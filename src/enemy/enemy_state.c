@@ -215,8 +215,8 @@ void beanie_start_rest(struct Room *room, struct FieldObj *enemy, EnemyFn *handl
     sprite = enemy->sprite;
     bit6 = sprite->oam.bits.flipX;
     obj_set_state(enemy, 1);
-    obj_sync_sub_slot(enemy, 0);
-    obj_set_cell_coord(enemy, sprite->anim + 4, 0);
+    obj_save_anim(enemy, 0);
+    obj_set_dir_anim(enemy, sprite->anim + 4, 0);
     set_flip_x(sprite, bit6);
     enemy->ai.waitTimer = enemy->ai.params.wander.wait[rand_below(4, mt19937_next())];
     if (enemy->ai.waitTimer != 0)
@@ -391,9 +391,9 @@ static inline u32 spawner_show_at(struct FieldObj *anchor, struct FieldObj *enem
     {
         return 0;
     }
-    obj_set_sprite_link(anchor, 1);
+    obj_set_visible(anchor, 1);
     obj_set_active(anchor, 1);
-    obj_set_or_add_pos(anchor, enemy->posX, enemy->posY + 0x100, enemy->posZ + enemy->zOffset + 0x1000, 1, 0);
+    obj_place(anchor, enemy->posX, enemy->posY + 0x100, enemy->posZ + enemy->zOffset + 0x1000, 1, 0);
     return 1;
 }
 
@@ -406,7 +406,7 @@ void enemy_spawner_spawn(struct Room *room, struct FieldObj *enemy)
     fields58 = &enemy->ai;
     if (enemy->sprite->flags.bits.animDone)
     {
-        obj_apply_state_a(enemy);
+        obj_undo_override_0(enemy);
         enemy->ai.state = enemy_spawner_open;
         if (!spawner_show_at(*(room->entries + enemy->index + 1), enemy))
         {
@@ -595,7 +595,7 @@ void enemy_pick_turn_move(struct FieldObj *enemy)
         turns[0] = DIR8_RIGHT;
         turns[1] = DIR8_LEFT;
     }
-    obj_set_stage(enemy, turns[rand_below(2, mt19937_next())]);
+    obj_set_dir(enemy, turns[rand_below(2, mt19937_next())]);
     enemy->moveDestX = enemy->posX;
     enemy->moveDestY = enemy->posY;
 

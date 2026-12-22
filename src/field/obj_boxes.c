@@ -315,7 +315,7 @@ void obj_reset_anim_code(struct FieldObj *unit)
     u8 code;
     u8 one;
 
-    obj_reset_link_fields(unit);
+    obj_clear_contacts(unit);
     unit->u.bro.contactIndex = 0x7F;
     unit->u.bro.contactByShot = 0;
     unit->u.enemy.statePending = 0;
@@ -475,9 +475,9 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                                             obj->standingOn = e->index;
                                             best = 0;
                                             if (obj->moveHeld)
-                                                obj_stop_motion(obj);
+                                                obj_end_jump(obj);
                                             else if (obj->jumpFrame >= 0)
-                                                obj_reset_move_state(obj);
+                                                obj_reset_jump(obj);
                                         }
                                         else if (vert == 1)
                                         {
@@ -732,8 +732,8 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
     }
     if (obj->objSides && obj->moveMode && obj->moveStopsAtObjs)
     {
-        obj_finish_move_step(obj);
-        obj_stop_motion(obj);
+        obj_end_move(obj);
+        obj_end_jump(obj);
     }
 }
 

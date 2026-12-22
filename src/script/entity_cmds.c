@@ -145,7 +145,7 @@ s8 apply_object_command(struct ScriptTask *owner, struct FieldObj *obj, void *un
     case 1: /* set active, then the sprite link */
         obj_set_active(obj, *args);
     case 0: /* set the sprite link */
-        obj_set_sprite_link(obj, *args);
+        obj_set_visible(obj, *args);
         break;
     case 2:
         FIELD_OBJ_SET(obj, stoppedByTiles, *args)
@@ -157,10 +157,10 @@ s8 apply_object_command(struct ScriptTask *owner, struct FieldObj *obj, void *un
             obj->depthLayer = 0xE;
             break;
         case 1:
-            obj_step_index(obj, NULL, 0);
+            obj_set_depth_layer(obj, NULL, 0);
             break;
         case 2:
-            obj_step_index(obj, NULL, 1);
+            obj_set_depth_layer(obj, NULL, 1);
             break;
         }
         break;
@@ -267,22 +267,22 @@ s8 dispatch_object_command(struct ScriptTask *owner, struct FieldObj *obj, void 
     switch (*args++)
     {
     case 0:
-        obj_step_index(obj, *(SCRIPT_ROOM(owner)->entries + operand), args[0]);
+        obj_set_depth_layer(obj, *(SCRIPT_ROOM(owner)->entries + operand), args[0]);
         break;
     case 1:
         if (*args++ != 0)
         {
             if (args[0] & 0x40)
-                flags_obj_set_mode(obj, args[0] & 0xF);
+                obj_set_anim_speed(obj, args[0] & 0xF);
             else
-                flags_obj_set_mode(obj, args[0] << 4);
+                obj_set_anim_speed(obj, args[0] << 4);
         }
         else
         {
             if (args[0] & 0x40)
-                set_half_23e(obj, (args[0] & 0xF) << 4);
+                obj_set_move_speed(obj, (args[0] & 0xF) << 4);
             else
-                set_half_23e(obj, args[0] << 8);
+                obj_set_move_speed(obj, args[0] << 8);
         }
         break;
     case 2:
@@ -330,7 +330,7 @@ typedef void (*ObjMethod)(void *self, u32 arg);
 
 /* More bits of FieldObjAi.thread.flags */
 #define REC_MOVE_RUNNING 0x02 /* a move started by a script command is running (set_flag_a0_2) */
-#define REC_MOTION_RUNNING 0x40 /* a motion is running (obj_stop_motion ends it) */
+#define REC_MOTION_RUNNING 0x40 /* a motion is running (obj_end_jump ends it) */
 #define REC_MODE_SET 0x400 /* FieldObjAi.state is a mode from gEntityModeDataTable (set_entity_mode) */
 #define REC_ANIM_THEN_IDLE \
     0x200 /* when that animation ends, the entity goes back to state 0 (update_obj_sub_state) */
@@ -340,7 +340,7 @@ struct ObjStateArgs
 {
     u8 methodArg;  /* passed to the entity's virtual method at vtable + 0x90 */
     u8 filler1[3];
-    u32 cell;      /* frame index for obj_set_cell_coord */
+    u32 cell;      /* frame index for obj_set_dir_anim */
     u8 flip;       /* XORed into the sprite's flip bit */
     u8 filler9[3];
     u32 wait;      /* nonzero: play the animation once and wait for it to end */
@@ -382,7 +382,7 @@ s8 command_on_list_entry(struct ScriptTask *owner, void *unused, u32 *args)
     switch (*args++)
     {
     case 0:
-        obj_set_sprite_link(ent, *args);
+        obj_set_visible(ent, *args);
         break;
     case 1:
         FIELD_OBJ_SET(ent, activeOffscreen, *args)
@@ -430,7 +430,7 @@ s8 command_on_list_entry(struct ScriptTask *owner, void *unused, u32 *args)
 }
 
 /* Script command: args are (op, slot, value). The slot picks an entity of the owner's list.
-   op 0: set the entity's 8.8 speed (set_half_23e) to a whole number or, with PARAM_FRACTION,
+   op 0: set the entity's 8.8 speed (obj_set_move_speed) to a whole number or, with PARAM_FRACTION,
          to n/16; a slot with bit 0x40 set means the leading bro.
    op 1: set the sprite's object mode.   op 2: set contactKind.   op 3: set boxOfsY.
    op 4: value bit 15 is the new state of the flags picked by bits 4..0 (what it is solid
@@ -450,9 +450,9 @@ s8 set_obj_flags_cmd(struct ScriptTask *owner, void *unused, u32 *args)
         else
             ent = *(SCRIPT_ROOM(owner)->entries + args[0]);
         if (args[1] & PARAM_FRACTION)
-            set_half_23e(ent, (args[1] & PARAM_FRACTION_MASK) << 4);
+            obj_set_move_speed(ent, (args[1] & PARAM_FRACTION_MASK) << 4);
         else
-            set_half_23e(ent, args[1] << 8);
+            obj_set_move_speed(ent, args[1] << 8);
         break;
     case 1:
         slot = *args++;
@@ -558,14 +558,14 @@ u32 set_obj_via_ptr(struct ScriptTask *owner, struct FieldObj *obj, struct Scrip
                     struct ObjStateArgs *args)
 {
     obj_set_state(obj, 1);
-    obj_sync_sub_slot(obj, args->wait);
+    obj_save_anim(obj, args->wait);
     if (args->wait != 0)
     {
         obj->prevSpriteKind = obj->spriteKind;
         obj->prevIdOverridden = 1;
     }
     OBJ_CALL(obj, setTableIdFlag7, args->methodArg);
-    obj_set_cell_coord(obj, args->cell, 0);
+    obj_set_dir_anim(obj, args->cell, 0);
     thread->flags = thread->flags | REC_ANIM_THEN_IDLE;
     return flags_vars_set_obj_state(owner->ctx, thread, obj->sprite, args->wait, args->flip);
 }
@@ -576,7 +576,7 @@ struct ListObjArgs
     u32 slot;      /* entity of the owner's list */
     u8 methodArg;  /* passed to the entity's virtual method at vtable + 0x90 */
     u8 filler5[3];
-    u32 cell;      /* frame index for obj_set_cell_coord */
+    u32 cell;      /* frame index for obj_set_dir_anim */
     u8 flip;       /* XORed into the sprite's flip bit */
     u8 filler[3];
     u32 wait;      /* nonzero: play the animation once and wait for it to end */
@@ -590,14 +590,14 @@ u32 set_list_obj_state(struct ScriptTask *owner, void *unused1, struct ListObjAr
 {
     struct FieldObj *obj = *(SCRIPT_ROOM(owner)->entries + args->slot);
     obj_set_state(obj, 1);
-    obj_sync_sub_slot(obj, 0);
+    obj_save_anim(obj, 0);
     if (args->wait != 0)
     {
         obj->prevSpriteKind = obj->spriteKind;
         obj->prevIdOverridden = 1;
     }
     OBJ_CALL(obj, setTableIdFlag7, args->methodArg);
-    obj_set_cell_coord(obj, args->cell, 0);
+    obj_set_dir_anim(obj, args->cell, 0);
     obj->ai.thread.flags = obj->ai.thread.flags | 0x200; /* flags of the script record at +0x58 */
     return flags_vars_set_obj_state(owner->ctx, &obj->ai.thread, obj->sprite, args->wait, args->flip);
 }
@@ -782,12 +782,12 @@ s8 cmd_move_toward(struct ScriptTask *owner, struct FieldObj *ent, struct Script
         else
             args->speed = args->speed << 8;
         if (args->speed != 0)
-            set_half_23e(ent, args->speed);
+            obj_set_move_speed(ent, args->speed);
     }
-    started = cell_motion_obj_move_toward_target(ent, (((s32)args->flags >> 2) & 3) + MOTION_BY_SPEED,
-                                                 ((s32)args->flags >> 1) & 1, x, y, z, skip_x << 8,
-                                                 skip_y << 8, skip_z << 8, 0x100, 0x100, 0x100, args->angle,
-                                                 args->speed, (args->flags & 1) ? 1 : -1, -1);
+    started =
+        obj_start_swing_move(ent, (((s32)args->flags >> 2) & 3) + MOTION_BY_SPEED,
+                             ((s32)args->flags >> 1) & 1, x, y, z, skip_x << 8, skip_y << 8, skip_z << 8,
+                             0x100, 0x100, 0x100, args->angle, args->speed, (args->flags & 1) ? 1 : -1, -1);
     if (started != 0)
     {
         set_flag_a0_2(owner, ent, thread, 0);
@@ -860,11 +860,11 @@ s8 cmd_move_slot(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptTh
         else
             args->speed = args->speed << 8;
         if (args->speed != 0)
-            set_half_23e(ent, *&args->slot);
+            obj_set_move_speed(ent, *&args->slot);
     }
-    started = cell_motion_obj_move_toward_target(
-        ent, (((s32)args->flags >> 1) & 3) + MOTION_BY_SPEED, 0, x, y, z, skip_x << 8, skip_y << 8,
-        skip_z << 8, 0x100, 0x100, 0x100, args->angle, args->speed, (args->flags & 1) ? 1 : -1, args->slot);
+    started = obj_start_swing_move(ent, (((s32)args->flags >> 1) & 3) + MOTION_BY_SPEED, 0, x, y, z,
+                                   skip_x << 8, skip_y << 8, skip_z << 8, 0x100, 0x100, 0x100, args->angle,
+                                   args->speed, (args->flags & 1) ? 1 : -1, args->slot);
     if (started != 0)
     {
         set_flag_a0_2(owner, ent, thread, 0);
@@ -873,7 +873,7 @@ s8 cmd_move_slot(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptTh
     return 1;
 }
 
-/* Script command: turns obj to face one of 8 directions (obj_set_stage), after finishing any move
+/* Script command: turns obj to face one of 8 directions (obj_set_dir), after finishing any move
  * or motion the script left running. args are (op, value):
  *   op 0: face direction value.        op 1: turn by value (wraps at 8).
  *   op 2: face the owner's list entry value (-1: the lead hero).
@@ -885,12 +885,12 @@ s8 apply_stage_command(struct ScriptTask *owner, struct FieldObj *obj, struct Sc
     struct FieldObj *target;
     if ((thread->flags & REC_MOVE_RUNNING) != 0)
     {
-        obj_finish_move_step(obj);
+        obj_end_move(obj);
         thread->flags = thread->flags & ~REC_MOVE_RUNNING;
     }
     if ((thread->flags & REC_MOTION_RUNNING) != 0)
     {
-        obj_stop_motion(obj);
+        obj_end_jump(obj);
         thread->flags = thread->flags & ~REC_MOTION_RUNNING;
     }
     switch ((s32)*args++)
@@ -911,7 +911,7 @@ s8 apply_stage_command(struct ScriptTask *owner, struct FieldObj *obj, struct Sc
         dir = rand_below(8, mt19937_next());
         break;
     }
-    obj_set_stage(obj, dir);
+    obj_set_dir(obj, dir);
     return 1;
 }
 

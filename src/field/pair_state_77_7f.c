@@ -84,16 +84,16 @@ void pair_state_77_start(struct Room *obj)
     obj->subB->followsFloor = 0;
     obj->subB->u.bro.insideObj = 1;
     obj->subB->u.bro.onTileCorners = 1;
-    obj_setup_aux_sprite(obj->subB, 2);
+    bro_attach_glow(obj->subB, 2);
 
     obj->unk26A_6 = 0;
     obj->timer26E = zero;
     obj->maySwitch = 0;
     obj->inAction = 1;
     obj->subA->state = 4;
-    obj_set_id(obj->subA, 0x1034);
+    bro_set_sprite(obj->subA, 0x1034);
     obj->subB->state = 4;
-    obj_set_id(obj->subB, 0x1040);
+    bro_set_sprite(obj->subB, 0x1040);
     obj->pairMove = PAIR_MOVE_6;
     play_sound(0x87, -1);
 }
@@ -227,8 +227,8 @@ void pair_state_7a_7f(struct Room *obj)
             x = lead->posX;
             y = lead->posY;
             pair_call_entry_routine(obj, lead);
-            obj_advance_motion(lead);
-            obj_advance_motion(follow);
+            obj_check_move_end(lead);
+            obj_check_move_end(follow);
             OBJ_CALL(lead, stepTowardGoal);
             follow->posX -= x - lead->posX;
             follow->posY -= y - lead->posY;
@@ -412,8 +412,8 @@ void pair_state_7a_7f(struct Room *obj)
             (*slotA)->state = 1;
             (*slotB)->state = 2;
             obj_load_record((*slotB)->u.bro.attached, 6, 0, NULL, 0);
-            obj_set_id(*slotA, 0x1035);
-            obj_set_id(*slotB, 0x104C);
+            bro_set_sprite(*slotA, 0x1035);
+            bro_set_sprite(*slotB, 0x104C);
             obj->timer26E = 0xF0;
             (*slotB)->u.bro.onTileCorners = obj_tile_corners_check(*slotB);
             (*slotB)->airborne = (*slotB)->u.bro.onTileCorners;
@@ -494,8 +494,8 @@ void pair_state_7a_7f(struct Room *obj)
             if ((s16)(*slotA)->action > 0x7B || (s16)obj->subB->action > 0x7B)
             {
                 slotB = &obj->subB;
-                obj_set_id(*slotB, 0x1002);
-                obj_set_id(*slotA, 0x1001);
+                bro_set_sprite(*slotB, 0x1002);
+                bro_set_sprite(*slotA, 0x1001);
                 (*slotB)->state = 2;
                 (*slotA)->state = 2;
                 unlink_d54((*slotB)->u.bro.attached);
@@ -524,20 +524,20 @@ void pair_state_7a_7f(struct Room *obj)
 
             if (!((overlaps_entry_lists(obj, *slotB) ||
                    ((*slotB)->zOffset != 0 && (*slotB)->standingOn == -1)) &&
-                  obj_flags_2b5_07_set(*slotB)))
+                  obj_move_running(*slotB)))
             {
-                if (obj_flags_2b5_07_set(obj->subB) == 1)
+                if (obj_move_running(obj->subB) == 1)
                 {
                     obj->subB->posX &= ~0xFF;
                     obj->subB->posY &= ~0xFF;
                 }
-                obj_finish_move_step(obj->subB);
+                obj_end_move(obj->subB);
                 settle = 2;
             }
             else
             {
-                advance_obj_motion(*slotB, obj->entries);
-                obj_advance_motion(*slotB);
+                obj_step_move(*slotB, obj->entries);
+                obj_check_move_end(*slotB);
                 update_linked_pos(*slotB, obj->entries, 0, 0);
             }
             break;
@@ -560,8 +560,8 @@ void pair_state_7a_7f(struct Room *obj)
         (*slotA)->heading = (*slotA)->dir << 5;
         (*slotB)->state = 3;
         (*slotA)->state = 3;
-        obj_set_id(*slotB, 0x1002);
-        obj_set_id(*slotA, 0x1001);
+        bro_set_sprite(*slotB, 0x1002);
+        bro_set_sprite(*slotA, 0x1001);
         unlink_d54((*slotB)->u.bro.attached);
         sound_stop_song(0x156);
         sound_stop_song(0xDA);
@@ -581,7 +581,7 @@ void pair_state_7a_7f(struct Room *obj)
             {
                 struct FieldObj *b = *slotB;
                 struct FieldObj *a = *slotA;
-                contacts_obj_start_move(b, 1, 0, a->posX / 0x100, a->posY / 0x100,
+                obj_start_straight_move(b, 1, 0, a->posX / 0x100, a->posY / 0x100,
                                         (a->posZ + a->zOffset) / 0x100, obj->move100);
             }
             {

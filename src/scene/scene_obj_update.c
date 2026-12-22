@@ -132,8 +132,8 @@ void scene_obj_update(struct Room *obj)
         obj_step_if_ready(obj, (u32)obj->keys);
         break;
     case ROOM_BROS_JOIN:
-        advance_obj_motion(obj->subB, obj->entries);
-        if (obj_flags_2b5_07_set(obj->subB))
+        obj_step_move(obj->subB, obj->entries);
+        if (obj_move_running(obj->subB))
             break;
         obj->subA->speedX = obj->subA->speedY = obj->subB->speedX = obj->subB->speedY = 0;
         obj->subA->moveStopsAtObjs = obj->subA->moveStopsAtTiles = obj->subB->moveStopsAtObjs =
@@ -430,8 +430,8 @@ void scene_obj_update(struct Room *obj)
                 pair_frame_update(obj);
         }
         update_sub_pair_layers(obj);
-        obj_select_state_code(obj->subA, obj->pairMove);
-        obj_select_state_code(obj->subB, obj->pairMove);
+        bro_select_pose(obj->subA, obj->pairMove);
+        bro_select_pose(obj->subB, obj->pairMove);
         if (obj->enemyCount != 0)
         {
             struct FieldObj **list = &obj->entries[obj->enemyStart];

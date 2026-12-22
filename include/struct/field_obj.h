@@ -247,7 +247,7 @@ struct SpriteSave
     }
 
 /* What only the two bros have (FIELD_OBJ_BRO). The prev fields are the frame before's
- * (obj_store_attrs). */
+ * (bro_end_frame). */
 struct FieldObjBro
 {
     /* 0x33C */
@@ -510,7 +510,7 @@ struct FieldObj
     u16 nextSpriteKind;
     u16 prevSpriteKind;
     u16 spriteExtra;
-    u8 slotAnim[2]; /* 0x220: sprite animation saved per slot (obj_sync_sub_slot) */
+    u8 slotAnim[2]; /* 0x220: sprite animation saved per slot (obj_save_anim) */
     u8 spriteKindIndex; /* index into spriteKinds, 0xFF: sprite 0x8006 */
     u8 spriteExtraIndex; /* index into spriteExtras */
     struct MapTile *hitTile; /* the map cell obj_step_toward_goal was last stopped by */
@@ -539,7 +539,7 @@ struct FieldObj
     u16 airSpeed;
     s16 defaultJumpSpeed;
     s16 defaultGravity;
-    u16 savedGravity; /* defaultGravity to restore (obj_set_limit) */
+    u16 savedGravity; /* defaultGravity to restore (obj_set_jump_gravity) */
     u8 filler26A[2];
     u16 entrySprite; /* 0x26C: sprite key of entry, 0xFFFF while the entry is free */
     u8 entry; /* sprite entry from sprite_alloc (see obj_alloc_entry), 0xFF = none */
@@ -566,7 +566,7 @@ struct FieldObj
     u8 *blinkPtr; /* 0x2B0: next {hidden, visible} frames of the blink sequence */
     u8 blinkTimer;
     /* 0x2B5 */
-    u8 moveMode : 3; /* how it moves to moveDest (obj_advance_motion), 0: not at all */
+    u8 moveMode : 3; /* how it moves to moveDest (obj_check_move_end), 0: not at all */
     u8 moveHeld : 1;
     u8 scaleXMode : 2; /* TweenMode of the sprite tweens below */
     u8 scaleYMode : 2;

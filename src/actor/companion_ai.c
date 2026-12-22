@@ -118,7 +118,7 @@ void enemy_pick_entry_sprite(struct Room *owner, struct FieldObj *ent, EnemyFn *
 
     rec = ent->ai.rec;
     ent->ai.index = rand_below(4, mt19937_next());
-    obj_set_sprite_link(ent, 1);
+    obj_set_visible(ent, 1);
     ent->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     ent->state = 1;
     obj_load_record(ent->sprite, 1, -1, NULL, 0);
@@ -156,7 +156,7 @@ void enemy_follow_or_hop(struct Room *owner, struct FieldObj *ent, EnemyFn *stat
         if (ent->sprite->flags.bits.animDone)
         {
             partner = enemy_target_bro(owner);
-            obj_set_or_add_pos(ent, ai->homeX, ai->homeY, ai->homeZ + ai->homeZOffset, 1, 0);
+            obj_place(ent, ai->homeX, ai->homeY, ai->homeZ + ai->homeZOffset, 1, 0);
             dx = partner->posX - ent->posX;
             dy = partner->posY - ent->posY;
             dist = DIV(SQRT(dx * dx + dy * dy), 0x100);
@@ -889,7 +889,7 @@ void state_change_hook(struct Room *parent, struct FieldObj *obj, u8 state)
         obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->state = 4;
         target = parent->subA;
-        obj_set_cell_coord(obj, vector_dir4(target->posX - obj->posX, target->posY - obj->posY), 0);
+        obj_set_dir_anim(obj, vector_dir4(target->posX - obj->posX, target->posY - obj->posY), 0);
     }
     else if (state == 2)
     {
@@ -959,7 +959,7 @@ void state_change_hook(struct Room *parent, struct FieldObj *obj, u8 state)
         obj->heading = vector_heading(obj->ai.homeX - obj->posX, obj->ai.homeY - obj->posY);
         obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->state = 4;
-        obj_set_cell_coord(obj, vector_dir4(base58->homeX - obj->posX, base58->homeY - obj->posY), 0);
+        obj_set_dir_anim(obj, vector_dir4(base58->homeX - obj->posX, base58->homeY - obj->posY), 0);
     }
     else if (state == 0xA)
     {
@@ -1124,7 +1124,7 @@ void set_idle_slot(struct Room *parent, struct FieldObj *obj, EnemyFn *handlers)
     const struct DiveParams *rec = obj->ai.rec;
 
     obj->ai.waitTimer = *(rec->leaveWait + obj->ai.index);
-    obj_set_sprite_link(obj, 0);
+    obj_set_visible(obj, 0);
     obj->activeOffscreen = 0;
     handlers[0] = enemy_wait;
     handlers[3] = handlers[1];
@@ -1212,8 +1212,8 @@ void start_handler_acfd(struct Room *parent, struct FieldObj *obj, EnemyFn *stat
 void reset_to_home(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
     obj->state = 0;
-    obj_set_sprite_link(obj, 0);
-    obj_set_or_add_pos(obj, obj->ai.homeX, obj->ai.homeY, obj->ai.homeZ + obj->ai.homeZOffset, 0, 0);
+    obj_set_visible(obj, 0);
+    obj_place(obj, obj->ai.homeX, obj->ai.homeY, obj->ai.homeZ + obj->ai.homeZOffset, 0, 0);
     slot[0] = hit_active_entry;
 }
 
@@ -1590,7 +1590,7 @@ void snap_to_linked(struct FieldObj *ent)
     struct FieldObj *linked;
 
     linked = ent->u.enemy.body;
-    obj_set_or_add_pos(linked, ent->posX, ent->posY, ent->posZ, 0, 0);
+    obj_place(linked, ent->posX, ent->posY, ent->posZ, 0, 0);
     linked->activeOffscreen = 0;
     linked->stoppedByTiles = 1;
     linked->allowsActions = 0;
@@ -1618,7 +1618,7 @@ void random_cell_walk(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     obj->sprite->animSpeed = *(wander->animSpeed + rand_below(4, mt19937_next()));
     /* facing (low 3 bits of dir) and bits 2-3 of dirMode pick the frame */
     frame = gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8];
-    obj_set_cell_coord(obj, frame, 0);
+    obj_set_dir_anim(obj, frame, 0);
     obj->state = 3;
     obj->heading = speed_heading(&obj->speedX, &obj->speedY);
     *slot = entry_overlap_or_zone;
@@ -1732,7 +1732,7 @@ void aim_at_entry_move(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         *(((const struct IceSnifitParams *)motion->rec)->walkSpeed + rand_below(2, mt19937_next())), one);
     obj->sprite->animSpeed = *(wander->animSpeed + rand_below(4, mt19937_next()));
     frame = gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8];
-    obj_set_cell_coord(obj, frame, 0);
+    obj_set_dir_anim(obj, frame, 0);
     obj->state = 3;
     obj->heading = speed_heading(&obj->speedX, &obj->speedY);
     *slot = entry_overlap_flags_zone;
@@ -1809,7 +1809,7 @@ void face_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHandler)
     beh = &obj->ai;
     targetIdx = find_active_entry(owner, &targetIdx) ? targetIdx : owner->playerSteers;
     target = *(owner->entries + targetIdx);
-    flags_obj_set_mode(obj, 0x28);
+    obj_set_anim_speed(obj, 0x28);
     dx = target->posX - obj->posX;
     dy = target->posY - obj->posY;
     absDx = dx;
@@ -1837,7 +1837,7 @@ void face_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHandler)
         obj->dir = dir;
     }
     cell = DIV(obj->dir, 2);
-    obj_set_cell_coord(obj, cell + 4, 0);
+    obj_set_dir_anim(obj, cell + 4, 0);
     obj->state = 1;
     obj->heading = vector_heading(target->posX - obj->posX, target->posY - obj->posY);
     beh->waitTimer = 6;
@@ -1915,7 +1915,7 @@ void ai_face_target_tick(struct Room *leader, struct FieldObj *obj, EnemyFn *nex
             ai->waitTimer = wait;
             ai->index = wait;
         }
-        obj_set_cell_coord(obj, DIV(obj->dir, 2) + 8, 0);
+        obj_set_dir_anim(obj, DIV(obj->dir, 2) + 8, 0);
         obj->sprite->animSpeed =
             *(((const struct IceSnifitParams *)ai->rec)->throwAnimSpeed + rand_below(2, mt19937_next()));
         ai->timer = 8;
@@ -1932,7 +1932,7 @@ void ai_face_target_tick(struct Room *leader, struct FieldObj *obj, EnemyFn *nex
             }
             else
             {
-                obj_set_cell_coord(obj, DIV(obj->dir, 2) + 0xC, 0);
+                obj_set_dir_anim(obj, DIV(obj->dir, 2) + 0xC, 0);
                 ai->timer = 0xC;
             }
         }
@@ -1992,7 +1992,7 @@ void ai_start_dash(struct Room *unused, struct FieldObj *obj, EnemyFn *slot)
         return;
     }
     obj_set_active(child, 1);
-    obj_set_sprite_link(child, 1);
+    obj_set_visible(child, 1);
     x = obj->posX;
     y = obj->posY;
     switch (dir)
@@ -2012,7 +2012,7 @@ void ai_start_dash(struct Room *unused, struct FieldObj *obj, EnemyFn *slot)
     }
     z = obj->posZ + 0x600;
     z += obj->zOffset;
-    obj_set_or_add_pos(child, x, y, z, 1, 0);
+    obj_place(child, x, y, z, 1, 0);
     child->tileBoxWidth = 0x800;
     child->boxWidth = 0x800;
     child->tileBoxHeight = 0x800;
@@ -2051,7 +2051,7 @@ void ai_dash_step(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     }
     obj->allowsActions = 1;
     obj_set_active(shot, 0);
-    obj_set_sprite_link(shot, 0);
+    obj_set_visible(shot, 0);
     *slot = slot[1];
 }
 
@@ -2073,7 +2073,7 @@ void ai_start_hop(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     shot = obj->u.enemy.body;
     obj->allowsActions = 0;
     obj_set_active(shot, 1);
-    obj_set_sprite_link(shot, 1);
+    obj_set_visible(shot, 1);
     if (obj->sprite->oam.bits.flipX)
     {
         offsetX = -0x300;
@@ -2087,7 +2087,7 @@ void ai_start_hop(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     y = obj->posY;
     z = obj->posZ + 0x1900;
     z += obj->zOffset;
-    obj_set_or_add_pos(shot, x, y, z, 1, 0);
+    obj_place(shot, x, y, z, 1, 0);
     shot->tileBoxWidth = 0x1000;
     shot->boxWidth = 0x1000;
     shot->tileBoxHeight = 0xA00;
@@ -2148,7 +2148,7 @@ void ai_airborne(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
         shot->posZ + shot->zOffset >= higher->posZ + higher->zOffset + 0xF000 || (s16)shot->prevSpriteY < 0 ||
         (s16)shot->prevSpriteY > 0x9F)
     {
-        obj_set_sprite_link(shot, 0);
+        obj_set_visible(shot, 0);
         roll = rand_below(2, mt19937_next());
         params = body->rec;
         timer = *(params->riseWait + roll);
@@ -2208,7 +2208,7 @@ void ai_leap_to_target(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
         dz = obj->zOffset + 0xF000;
     }
     shot->zOffset = dz;
-    obj_set_sprite_link(shot, 1);
+    obj_set_visible(shot, 1);
     roll = rand_below(2, mt19937_next());
     shot->gravity = *(((const struct IceSnifitParams *)body->rec)->fallGravity + roll);
     roll2 = rand_below(2, mt19937_next());
@@ -2253,7 +2253,7 @@ void ai_hop_fall(struct Room *unused, struct FieldObj *obj, EnemyFn *slot)
         shot->blinkMode = 0;
         obj->moveStepZ = 0;
         obj->activeOffscreen = 0;
-        obj_set_sprite_link(shot, 0);
+        obj_set_visible(shot, 0);
         *slot = slot[2];
     }
 }
@@ -2272,9 +2272,9 @@ void obj_enter_ai(void *parent, struct FieldObj *obj)
     obj_tween_scale_x(obj, 2, 0, 0x10, 1);
     obj_tween_scale_y(obj, 2, 0, 0x10, 1);
     obj_step_tweens(obj);
-    obj_clear_flags_2b5_30(obj);
-    obj_clear_flags_2b5_c0(obj);
-    obj_set_sprite_link(obj, 0);
+    obj_stop_scale_x_tween(obj);
+    obj_stop_scale_y_tween(obj);
+    obj_set_visible(obj, 0);
     obj->touchable = 0;
     obj->stoppedByBros = 0;
     obj->solidToBros = 0;
@@ -2301,7 +2301,7 @@ void ai_seek_target(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         {
             s8 speed;
 
-            obj_set_sprite_link(obj, 1);
+            obj_set_visible(obj, 1);
             speed = *(((const struct GlurpParams *)obj->ai.rec)->growSpeed + rand_below(4, mt19937_next()));
             obj_tween_scale_x(obj, 2, 0, 0x100, speed);
             obj_tween_scale_y(obj, 2, 0, 0x100, speed);
@@ -2322,14 +2322,14 @@ void ai_check_flags_c0(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     moving = obj_scale_x_tween_running(obj);
     if (moving == 0)
     {
-        obj_clear_flags_2b5_30(obj);
+        obj_stop_scale_x_tween(obj);
         obj->ai.bit2 = 1;
     }
-    moving = obj_flags_2b5_c0_set(obj);
+    moving = obj_scale_y_tween_running(obj);
     ai = &obj->ai;
     if (moving == 0)
     {
-        obj_clear_flags_2b5_c0(obj);
+        obj_stop_scale_y_tween(obj);
         ai->bit3 = 1;
     }
     if (ai->bit2 & ai->bit3)
@@ -2488,7 +2488,7 @@ void ai_aim_and_strike(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHa
     facingDir = vector_dir8(target->posX - obj->posX, target->posY - obj->posY);
     obj->dir = facingDir;
     cell = UDIV(obj->dir, 2);
-    obj_set_cell_coord(obj, cell, 0);
+    obj_set_dir_anim(obj, cell, 0);
     obj->state = 1;
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     roll = rand_below(4, mt19937_next());
@@ -2633,7 +2633,7 @@ void ai_set_facing_from_velocity(struct Room *owner, struct FieldObj *obj)
     obj->state = 1;
     obj->dir = speed_dir8(&obj->speedX, &obj->speedY);
     cell = UDIV(obj->dir, 2);
-    obj_set_cell_coord(obj, cell, 0);
+    obj_set_dir_anim(obj, cell, 0);
     roll = rand_below(4, mt19937_next());
     obj->sprite->animSpeed = *(seek->strikeAnimSpeed + roll);
     angle = vector_heading(target->posX - obj->posX, target->posY - obj->posY);
@@ -3099,24 +3099,24 @@ void spawn_random_offset(struct FieldObj *obj, u8 kind)
         parent = obj->u.enemy.body;
         if (parent->sprite->oam.bits.flipX)
         {
-            obj_set_or_add_pos(obj, parent->posX - 0x1400, parent->posY,
-                               parent->posZ + parent->zOffset + 0xB00, 1, variant);
+            obj_place(obj, parent->posX - 0x1400, parent->posY, parent->posZ + parent->zOffset + 0xB00, 1,
+                      variant);
             obj->speedX = -speed;
             obj->speedY = variant;
         }
         else
         {
             zOff = 0xB00;
-            obj_set_or_add_pos(obj, parent->posX + 0x1400, parent->posY,
-                               parent->posZ + zOff + parent->zOffset, 1, variant);
+            obj_place(obj, parent->posX + 0x1400, parent->posY, parent->posZ + zOff + parent->zOffset, 1,
+                      variant);
             obj->speedX = speed;
             obj->speedY = variant;
         }
         break;
     case 1:
         zOff = 0xB00;
-        obj_set_or_add_pos(obj, obj->u.enemy.body->posX, obj->u.enemy.body->posY + 0x800,
-                           obj->u.enemy.body->posZ + zOff + obj->u.enemy.body->zOffset, variant, 0);
+        obj_place(obj, obj->u.enemy.body->posX, obj->u.enemy.body->posY + 0x800,
+                  obj->u.enemy.body->posZ + zOff + obj->u.enemy.body->zOffset, variant, 0);
         obj->speedX = 0;
         obj->speedY = speed;
         break;
@@ -3124,7 +3124,7 @@ void spawn_random_offset(struct FieldObj *obj, u8 kind)
     obj->sprite->animSpeed = 0x10;
     obj->state = 1;
     obj_set_active(obj, 1);
-    obj_set_sprite_link(obj, 1);
+    obj_set_visible(obj, 1);
 }
 
 /* Tests whether the other object is inside the companion's hit volume (its position and reach, per variant).

@@ -72,8 +72,8 @@ void reset_sub_pair(struct Room *obj)
         obj->subA->state = 1;
         sub1->state = 1;
     }
-    obj_set_id(obj->subB, 0x1037);
-    obj_set_id(obj->subA, 0x104F);
+    bro_set_sprite(obj->subB, 0x1037);
+    bro_set_sprite(obj->subA, 0x104F);
     obj_refresh_anim_state(obj->subB, 1, 1, -1);
     obj_refresh_anim_state(obj->subA, 1, 2, -1);
     {
@@ -148,7 +148,7 @@ void probe_sub_pair_target(struct Room *obj, u8 flag)
     entry = obj->entries[sub0->u.bro.contactIndex];
     targetX = entry->posX / 0x100;
     targetY = entry->posY / 0x100;
-    contacts_obj_start_move(sub0, 1, 0, targetX, targetY, 0, 0x200);
+    obj_start_straight_move(sub0, 1, 0, targetX, targetY, 0, 0x200);
     set_bit1_26A(obj, flag);
 
     obj->inAction = 1;
@@ -208,8 +208,8 @@ void clear_sub_pair(struct Room *obj)
     obj->subA->u.bro.slot->savedPos[0] = 0xFF;
     obj->subB->u.bro.slot->listPos[1] = obj->subB->u.bro.slot->savedPosB[1];
     obj->subB->u.bro.slot->savedPosB[1] = zero - 1;
-    obj_set_id(obj->subB, 0x1001);
-    obj_set_id(obj->subA, 0x1002);
+    bro_set_sprite(obj->subB, 0x1001);
+    bro_set_sprite(obj->subA, 0x1002);
     follow_anchor(obj, 1);
 }
 
@@ -239,9 +239,9 @@ void pair_state_a1_b2_step(struct Room *obj)
         if (obj->phase != ROOM_IDLE && obj->entering)
         {
             obj->subA->stoppedByTiles = 0;
-            advance_obj_motion(obj->subA, obj->entries);
-            obj_advance_motion(obj->subA);
-            obj->entering = obj_flags_2b5_07_set(obj->subA);
+            obj_step_move(obj->subA, obj->entries);
+            obj_check_move_end(obj->subA);
+            obj->entering = obj_move_running(obj->subA);
             if (obj->entering == 0)
             {
                 obj->subA->stoppedByTiles = 1;
@@ -282,8 +282,8 @@ void pair_state_a1_b2_step(struct Room *obj)
             case 2:
                 if (!obj->subA->sprite->flags.bits.animDone)
                     break;
-                obj_set_id(obj->subB, 0x1038);
-                obj_set_id(obj->subA, 0x1050);
+                bro_set_sprite(obj->subB, 0x1038);
+                bro_set_sprite(obj->subA, 0x1050);
                 obj->subB->airborne = obj->subA->airborne = 0;
                 obj->subB->action = obj->subA->action = 0xA4;
                 /* fall through */
@@ -453,8 +453,8 @@ void pair_state_a1_b2_step(struct Room *obj)
                 break;
 
             case 7:
-                advance_obj_motion(obj->subA, obj->entries);
-                if (obj_flags_2b5_07_set(obj->subA))
+                obj_step_move(obj->subA, obj->entries);
+                if (obj_move_running(obj->subA))
                     break;
                 obj->timer26E = 0x3C;
                 obj->subB->action = obj->subA->action = 0xA9;
@@ -468,8 +468,8 @@ void pair_state_a1_b2_step(struct Room *obj)
                 if (obj->timer26E != 0)
                     break;
                 obj->subB->action = obj->subA->action = 0xAA;
-                obj_set_id(obj->subB, 0x1039);
-                obj_set_id(obj->subA, 0x1051);
+                bro_set_sprite(obj->subB, 0x1039);
+                bro_set_sprite(obj->subA, 0x1051);
                 obj_refresh_anim_state(obj->subB, 1, -1, -1);
                 obj_refresh_anim_state(obj->subA, 1, -1, -1);
                 obj->subB->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -479,12 +479,12 @@ void pair_state_a1_b2_step(struct Room *obj)
             case 9:
                 if (obj->subA->sprite->flags.bits.animDone)
                 {
-                    obj_set_sprite_link(obj->subA, 0);
+                    obj_set_visible(obj->subA, 0);
                     obj_set_active(obj->subA, 0);
                 }
                 if (obj->subB->sprite->flags.bits.animDone)
                 {
-                    obj_set_sprite_link(obj->subB, 0);
+                    obj_set_visible(obj->subB, 0);
                     obj_set_active(obj->subB, 0);
                 }
                 if (obj->subA->visible || obj->subB->visible || !obj->unk26A_1)
@@ -518,10 +518,10 @@ void pair_state_a1_b2_step(struct Room *obj)
                     obj->subB->blockedByOpenTop = obj->subA->blockedByOpenTop = 1;
                     obj->subB->airborne = obj->subA->airborne = 0;
                     obj->subA->state = 3;
-                    obj_set_id(obj->subB, 0x1001);
-                    contacts_obj_start_move(obj->subB, 2, 1, -(gSineTable[obj->subA->heading] * 24) / 0x4000,
+                    bro_set_sprite(obj->subB, 0x1001);
+                    obj_start_straight_move(obj->subB, 2, 1, -(gSineTable[obj->subA->heading] * 24) / 0x4000,
                                             gCosineTable[obj->subA->heading] * 24 / 0x4000, 0, 0x19);
-                    obj_set_move(obj->subB, 1, 0x20);
+                    obj_start_jump(obj->subB, 1, 0x20);
                     obj->subB->action = obj->subA->action = 0xAC;
                     OBJ_CALL(obj->subB, syncFacing, 1);
                     play_sound(0x2B, -1);
@@ -536,12 +536,12 @@ void pair_state_a1_b2_step(struct Room *obj)
                 }
                 /* fall through */
             case 12:
-                advance_obj_motion(obj->subB, obj->entries);
-                obj_advance_motion(obj->subB);
+                obj_step_move(obj->subB, obj->entries);
+                obj_check_move_end(obj->subB);
                 update_linked_pos(obj->subB, obj->entries, 0, 0);
                 if (obj->subB->jumpFrame != -1)
                     break;
-                obj_finish_move_step(obj->subB);
+                obj_end_move(obj->subB);
                 obj->subB->heading = obj->subB->dir << 5;
                 obj->subB->state = 3;
                 obj->subA->state = 1;
@@ -556,7 +556,7 @@ void pair_state_a1_b2_step(struct Room *obj)
                 obj->subB->state = 1;
                 obj->subA->state = 0;
                 obj->subB->action = obj->subA->action = 0xAF;
-                obj_set_id(obj->subB, 0x1038);
+                bro_set_sprite(obj->subB, 0x1038);
                 OBJ_CALL(obj->subB, syncFacing, 1);
                 obj->subB->sprite->flags.bits.mode = ANIM_HOLD_LAST;
                 break;
@@ -580,8 +580,8 @@ void pair_state_a1_b2_step(struct Room *obj)
                 obj->subA->state = 3;
                 obj->subA->dir += 4;
                 obj->subA->heading = obj->subA->dir << 5;
-                obj_set_id(obj->subB, 0x1001);
-                obj_set_id(obj->subA, 0x1002);
+                bro_set_sprite(obj->subB, 0x1001);
+                bro_set_sprite(obj->subA, 0x1002);
                 sound_stop_song(0xD7);
                 {
                     s32 px = obj->subA->posX;
@@ -591,7 +591,7 @@ void pair_state_a1_b2_step(struct Room *obj)
 
                     px += gSineTable[dir] * spd / 0x4000;
                     py -= gCosineTable[dir] * spd / 0x4000;
-                    contacts_obj_start_move(obj->subB, 1, 0, px / 256, py / 256, 0, obj->subB->moveSpeed);
+                    obj_start_straight_move(obj->subB, 1, 0, px / 256, py / 256, 0, obj->subB->moveSpeed);
                 }
                 subB = obj->subB;
 
@@ -603,11 +603,11 @@ void pair_state_a1_b2_step(struct Room *obj)
                 break;
 
             case 16:
-                advance_obj_motion(obj->subB, obj->entries);
-                obj_advance_motion(obj->subB);
-                if (obj_flags_2b5_07_set(obj->subB))
+                obj_step_move(obj->subB, obj->entries);
+                obj_check_move_end(obj->subB);
+                if (obj_move_running(obj->subB))
                     break;
-                obj_finish_move_step(obj->subB);
+                obj_end_move(obj->subB);
                 clear_sub_pair(obj);
                 return;
 
@@ -711,6 +711,6 @@ void pair_state_a1_b2_step(struct Room *obj)
             obj->subB->heading = obj->subA->heading;
         }
     }
-    obj_advance_motion(obj->subA);
-    obj_advance_motion(obj->subB);
+    obj_check_move_end(obj->subA);
+    obj_check_move_end(obj->subB);
 }

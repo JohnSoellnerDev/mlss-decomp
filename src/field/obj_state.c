@@ -8,14 +8,10 @@
 #include "globals.h"
 #include "field/obj_motion.h"
 
-/*
- * Shows frame `index` of an object whose frames face several directions (index = group *
- * directions + direction, see FIELD_OBJ_DIRS_MASK): stores the direction (four-direction indices
- * are doubled to 0, 2, 4, 6) as the object's facing, looks up the group's frame for it in
- * gFrameAttrTable, loads that record into the sprite and flips the sprite when the table says so.
- * An object with one direction just loads record `index`.
- */
-void obj_set_cell_coord(struct FieldObj *obj, s32 index, u32 loadFlags)
+/* Shows animation `index` of an object that is drawn in several directions: index = group * directions +
+ * direction (0-3 or 0-7, FieldObj.dirMode). The object turns to that direction; directions that are not
+ * drawn are mirrored (gFrameAttrTable). With one direction index is the animation itself. */
+void obj_set_dir_anim(struct FieldObj *obj, s32 index, u32 loadFlags)
 {
     u32 groupStart;
     u32 flipped;
@@ -67,7 +63,8 @@ void obj_set_cell_coord(struct FieldObj *obj, s32 index, u32 loadFlags)
     obj->sprite->oam.bits.flipX = flipped;
 }
 
-void obj_sync_sub_slot(struct FieldObj *obj, s32 slot)
+/* Keeps the sprite's animation and its flip in slot 0 or 1, for obj_undo_override_0 and _1. */
+void obj_save_anim(struct FieldObj *obj, s32 slot)
 {
     /* Saves the sprite's animation and its flip bit in slot 0 or 1 of the object, and marks the slot as used. */
     u32 flip;
@@ -97,9 +94,9 @@ struct FieldObjDepthWord
     u32 rest : 15;
 };
 
-/* Sets how far above its y position the object is drawn (depthLayer, 0-15): one step above that of `src` when
- * advance is set, or one step below it otherwise. Without a source object: at the top (15) or the bottom (0). */
-void obj_step_index(struct FieldObj *obj, struct FieldObj *src, u32 advance)
+/* Puts the object one step in front of `src` in the draw order, or one behind it. Without `src` it goes to
+ * the very front or back. */
+void obj_set_depth_layer(struct FieldObj *obj, struct FieldObj *src, u32 advance)
 {
     struct FieldObjDepthWord *depth = (struct FieldObjDepthWord *)obj;
 
@@ -120,8 +117,7 @@ void obj_step_index(struct FieldObj *obj, struct FieldObj *src, u32 advance)
         depth->layer = 0;
 }
 
-/* Sets the object's state, keeping the old one in the state byte as prev. States above 2 also reset heading
- * from dir, and state 3 reloads the sprite's animation. Sets bit6 at the end. */
+/* Changes what the sprite shows; the old state is kept for obj_undo_override_0 and _1. */
 void obj_set_state(struct FieldObj *obj, u8 state)
 {
     obj->prevState = obj->state;
@@ -144,13 +140,9 @@ void obj_set_state(struct FieldObj *obj, u8 state)
     obj->stateChanged = 1;
 }
 
-/*
- * Undoes a temporary override: a pending state change goes back to the previous state (facing
- * reset for states above 2), an id set by obj_set_table_id_flag7 goes back to the saved one, and
- * the sprite animation is refreshed with the one saved in slot 0 (or the default). Then the
- * override flags are cleared and the class callback runs with 1.
- */
-void obj_apply_state_a(struct FieldObj *obj)
+/* Puts back what was there before a temporary change: the state, the sprite of obj_override_table_sprite and
+ * the animation in slot 0. */
+void obj_undo_override_0(struct FieldObj *obj)
 {
     u32 slotFlags;
     s32 anim;
@@ -185,13 +177,8 @@ void obj_apply_state_a(struct FieldObj *obj)
     OBJ_CALL(obj, syncFacing, 1);
 }
 
-/*
- * The slot-1 twin of obj_apply_state_a: undoes a temporary override. A pending state change goes back to the
- * previous state (facing reset for states above 2), an overridden id goes back to prevSpriteKind, and the
- * sprite animation is refreshed with the one saved in slot 1 (or the default). Then prevIdOverridden and slot
- * 1 are cleared; no class callback runs.
- */
-void obj_apply_state_b(struct FieldObj *obj)
+/* The same for the sprite of obj_set_table_sprite and slot 1. */
+void obj_undo_override_1(struct FieldObj *obj)
 {
     u8 idOverridden;
     u32 slotFlags;
@@ -225,9 +212,9 @@ void obj_apply_state_b(struct FieldObj *obj)
     obj->hasAnim1 = 0;
 }
 
-/* Points obj at the sprite set in object-slot table entry `slot` (gObjSlotTable: kind in bits 10-13, id in
-   bits 0-9), and marks the table entries of its sprite as used, from `slot` on. */
-void obj_set_sprite_slot(struct FieldObj *obj, u32 slot)
+/* Gives the sprite the palette of table entry `slot` (gObjSlotTable: bank in bits 10-13, palette in bits
+ * 0-9) and marks the palettes it takes up from there on. */
+void obj_set_palette_slot(struct FieldObj *obj, u32 slot)
 {
     u16 key;
     u32 kind;

@@ -835,7 +835,7 @@ void register_effect_entry(struct FieldScript *script, u8 index, u32 pc, u8 stag
     {
         if (obj->unk20C_4 & stageMask)
         {
-            obj_set_stage(obj, stage);
+            obj_set_dir(obj, stage);
         }
         set_var(gEffectState->vars, NULL, gSaveData->roomFlags, NULL, FIELD_VAR_STAGE, stage);
     }
@@ -930,9 +930,9 @@ void update_object_states(struct FieldScript *script)
         objThread = &(*entry)->ai.thread;
         if ((objThread->flags & (SCRIPT_SUSPENDED | SCRIPT_PAUSED)) == 0)
         {
-            if ((objThread->flags & SCRIPT_WAIT_MOVE) && obj_flags_2b5_07_set(*entry) == 0)
+            if ((objThread->flags & SCRIPT_WAIT_MOVE) && obj_move_running(*entry) == 0)
                 objThread->flags ^= SCRIPT_WAIT_MOVE;
-            if ((objThread->flags & SCRIPT_WAIT_MOTION) && flag_2b5_bit3(*entry) == 0)
+            if ((objThread->flags & SCRIPT_WAIT_MOTION) && obj_jump_running(*entry) == 0)
                 objThread->flags ^= SCRIPT_WAIT_MOTION;
             if (objThread->flags & SCRIPT_WAIT_ANIM)
                 update_obj_sub_state(script->base, *entry, objThread);
@@ -1180,15 +1180,15 @@ void owner_table_apply_flags(struct FieldScript *script, u8 idx, u32 pc)
 
     if (thread->flags & SCRIPT_WAIT_MOVE)
     {
-        obj_finish_move_step(obj);
+        obj_end_move(obj);
     }
     if (thread->flags & SCRIPT_WAIT_MOTION)
     {
-        obj_stop_motion(obj);
+        obj_end_jump(obj);
     }
     if (thread->flags & SCRIPT_WAIT_ANIM)
     {
-        obj_apply_state_a(obj);
+        obj_undo_override_0(obj);
     }
     reset_obj_params_b(script->base->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
 }
@@ -1284,7 +1284,7 @@ struct PlaceArgs
     s32 y;
     s32 z;
     s32 unk10;
-    s32 warp; /* obj_set_or_add_pos's copy flag: the position becomes the object's base too */
+    s32 warp; /* obj_place's copy flag: the position becomes the object's base too */
     s32 relative; /* add to the object's position instead of setting it */
 };
 
@@ -2106,18 +2106,18 @@ s8 obj_flags_command(struct ScriptTask *owner, struct FieldObj *ent, struct Scri
     switch (args[0])
     {
     case 6:
-        obj_clear_flags_2b5_c0(ent);
+        obj_stop_scale_y_tween(ent);
     case 2:
-        obj_clear_flags_2b5_30(ent);
+        obj_stop_scale_x_tween(ent);
         break;
     case 4:
-        obj_clear_flags_2b5_c0(ent);
+        obj_stop_scale_y_tween(ent);
         break;
     case 16:
-        obj_clear_flags_2b6_30(ent);
+        obj_stop_rotation_tween(ent);
         break;
     case 7:
-        if (!obj_flags_2b5_c0_set(ent))
+        if (!obj_scale_y_tween_running(ent))
             break;
     case 3:
         if (obj_scale_x_tween_running(ent))
@@ -2127,14 +2127,14 @@ s8 obj_flags_command(struct ScriptTask *owner, struct FieldObj *ent, struct Scri
         }
         break;
     case 5:
-        if (obj_flags_2b5_c0_set(ent))
+        if (obj_scale_y_tween_running(ent))
         {
             thread->pc = thread->cmdStart;
             return 0;
         }
         break;
     case 17:
-        if (obj_flags_2b6_30_set(ent))
+        if (obj_rotation_tween_running(ent))
         {
             thread->pc = thread->cmdStart;
             return 0;
@@ -2152,7 +2152,7 @@ s8 set_move_params_block(void *unused0, struct FieldObj *obj, void *unused2, s32
     u32 mode = ((flags >> 1) & 1) + 1;
     u32 angle = (u16)block[1];
     s32 dir = (flags & 1) ? -1 : 1;
-    obj_set_move_params(obj, mode, angle, dir, (u16)block[2]);
+    obj_tween_rotation(obj, mode, angle, dir, (u16)block[2]);
     return 1;
 }
 
@@ -2201,16 +2201,16 @@ s8 obj_motion_command(void *unused0, struct FieldObj *obj, struct ScriptThread *
     u32 mode = *args++;
     if ((mode & 2) == 0)
     {
-        obj_set_move(obj, mode, args[0]);
+        obj_start_jump(obj, mode, args[0]);
         thread->flags |= SCRIPT_WAIT_MOTION | SCRIPT_WAIT_MOVE;
     }
     else if (mode == 2)
     {
-        obj_set_limit(obj, (s16)*args);
+        obj_set_jump_gravity(obj, (s16)*args);
     }
     else
     {
-        obj_stop_motion(obj);
+        obj_end_jump(obj);
     }
     return 1;
 }
@@ -2221,7 +2221,7 @@ s8 probe_object_entry(struct ScriptTask *owner, struct FieldObj *ent, struct Scr
 {
     struct FieldObj *entry = *(SCRIPT_ROOM(owner)->entries + block[0]);
     u32 result;
-    u32 started = contacts_obj_start_move(ent, 2, 0, (entry->posX >> 8) + block[1],
+    u32 started = obj_start_straight_move(ent, 2, 0, (entry->posX >> 8) + block[1],
                                           (entry->posY >> 8) + block[2], (entry->posZ >> 8) + block[3], 1);
     if (started == 0)
     {
@@ -2241,7 +2241,7 @@ s8 place_object_track(struct ScriptTask *owner, struct FieldObj *entity, void *u
 {
     struct FieldObj *entry = *(SCRIPT_ROOM(owner)->entries + block[0]);
     struct Room *room;
-    obj_set_or_add_pos(entity, entry->posX, entry->posY, entry->posZ + entry->zOffset, 1, 0);
+    obj_place(entity, entry->posX, entry->posY, entry->posZ + entry->zOffset, 1, 0);
     room = SCRIPT_ROOM(owner);
     if (room->cameraFollows)
     {
@@ -2273,7 +2273,7 @@ s8 place_object_scaled(struct ScriptTask *owner, struct FieldObj *obj, void *unu
             args->y = (args->y >> 4 << 4) + 8;
         }
     }
-    obj_set_or_add_pos(obj, args->x << 8, args->y << 8, args->z << 8, args->warp, args->relative);
+    obj_place(obj, args->x << 8, args->y << 8, args->z << 8, args->warp, args->relative);
     listFocus = 0;
     if (SCRIPT_ROOM(owner)->cameraFollows)
     {
@@ -2292,7 +2292,7 @@ s8 probe_object_entry_plain(struct ScriptTask *owner, struct FieldObj *ent, stru
 {
     struct FieldObj *entry = *(SCRIPT_ROOM(owner)->entries + block[0]);
     u32 result;
-    u32 started = contacts_obj_start_move(ent, 1, 0, entry->posX >> 8, entry->posY >> 8, entry->posZ >> 8, 0);
+    u32 started = obj_start_straight_move(ent, 1, 0, entry->posX >> 8, entry->posY >> 8, entry->posZ >> 8, 0);
     if (started == 0)
     {
         result = 1;
@@ -2323,9 +2323,9 @@ s8 unpack_and_set_flags(struct ScriptTask *owner, struct FieldObj *obj, struct S
         s32 speed = *block;
         *block = (speed & 0x40) ? ((speed & 0xF) << 4) : (speed << 8);
         if (*block != 0)
-            set_half_23e(obj, *block);
+            obj_set_move_speed(obj, *block);
     }
-    contacts_obj_start_move(obj, flags & 3, 1, x, y, z, block[0]);
+    obj_start_straight_move(obj, flags & 3, 1, x, y, z, block[0]);
     set_flag_a0_2(owner, obj, thread, 0);
     return 0;
 }
@@ -2349,9 +2349,9 @@ s8 scale_and_probe_block(struct ScriptTask *owner, struct FieldObj *obj, struct 
         s32 value = block[5];
         block[5] = (value & 0x40) ? ((value & 0xF) << 4) : (value << 8);
         if (block[5] != 0)
-            set_half_23e(obj, block[5]);
+            obj_set_move_speed(obj, block[5]);
     }
-    hit = contacts_obj_start_move(obj, (block[1] >> 1) & 3, block[1] & 1, block[2], block[3], block[4],
+    hit = obj_start_straight_move(obj, (block[1] >> 1) & 3, block[1] & 1, block[2], block[3], block[4],
                                   block[5]);
     if (hit == 0)
     {

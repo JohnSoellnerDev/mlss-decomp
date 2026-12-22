@@ -740,7 +740,7 @@ u8 enemy_check_move(struct Room *room, struct FieldObj *enemy)
         return 0;
     if (enemy->posX == enemy->moveDestX && enemy->posY == enemy->moveDestY)
     {
-        obj_finish_move_step(enemy);
+        obj_end_move(enemy);
         enemy->ai.thread.flags ^= 0x800;
         return 0;
     }
@@ -1031,9 +1031,9 @@ void enemy_spawner_open(struct Room *room, struct FieldObj *enemy)
        and its mode is 0x10. The next step is enemy_spawner_spawn. */
     room_entry_or_bro(room, wander->linkIndex);
     obj_set_state(enemy, 1);
-    obj_sync_sub_slot(enemy, 0);
-    obj_set_cell_coord(enemy, (enemy->dir >> 1) + 4, 0);
-    flags_obj_set_mode(enemy, 0x10);
+    obj_save_anim(enemy, 0);
+    obj_set_dir_anim(enemy, (enemy->dir >> 1) + 4, 0);
+    obj_set_anim_speed(enemy, 0x10);
     enemy->ai.state = enemy_spawner_spawn;
 }
 
@@ -1050,7 +1050,7 @@ void beanie_get_up(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     if (enemy->stateChanged)
     {
-        obj_apply_state_a(enemy);
+        obj_undo_override_0(enemy);
     }
     handler[0] = handler[1];
 }
@@ -1193,7 +1193,7 @@ void enemy_circle(struct Room *room, struct FieldObj *enemy)
     stage = vector_dir8_u16(enemy->posX - enemy->prev.posX, enemy->posY - enemy->prev.posY);
     if (stage != enemy->dir)
     {
-        obj_set_stage(enemy, stage);
+        obj_set_dir(enemy, stage);
     }
     enemy->speedX = 1;
 }
@@ -1244,7 +1244,7 @@ void enemy_end_wait(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     if (enemy->stateChanged)
     {
-        obj_apply_state_a(enemy);
+        obj_undo_override_0(enemy);
     }
     handler[1](room, enemy, handler);
 }
@@ -2366,7 +2366,7 @@ void enemy_start_random_wander(struct FieldObj *enemy, s8 (*callback)(struct Fie
 
     enemy->sprite->animSpeed = *(wander->animSpeed + idx);
     cell = gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8];
-    obj_set_cell_coord(enemy, cell, 0);
+    obj_set_dir_anim(enemy, cell, 0);
     enemy->state = 3;
 }
 
@@ -3478,7 +3478,7 @@ void beanie_chase(struct Room *room, struct FieldObj *enemy)
     bro = *(room->entries + activeIdx[0]);
     heading = vector_dir8_u16(bro->posX - enemy->posX, bro->posY - enemy->posY);
     if (heading != enemy->dir)
-        obj_set_stage(enemy, heading);
+        obj_set_dir(enemy, heading);
 
     handler = sub->handler;
     (*handler)(room, enemy, handler);
@@ -3586,7 +3586,7 @@ void beanie_zone_chase(struct Room *room, struct FieldObj *enemy)
     bro = *(room->entries + entryIdx[0]);
     heading = vector_dir8_u16(bro->posX - enemy->posX, bro->posY - enemy->posY);
     if (heading != enemy->dir)
-        obj_set_stage(enemy, heading);
+        obj_set_dir(enemy, heading);
 
     handler = sub->handler;
     (*handler)(room, enemy, handler);
@@ -3673,11 +3673,11 @@ void dry_bones_ready_bone(struct Room *arg, struct FieldObj *enemy, EnemyFn *han
 
     pick = rand_below(4, mt19937_next());
     enemy->allowsActions = 0;
-    obj_set_cell_coord(child, 8, enemy->dir >> 1);
-    flags_obj_set_mode(child, child->ai.params.wander.animSpeed[pick]);
-    set_half_23e(child, params->speed[pick]);
+    obj_set_dir_anim(child, 8, enemy->dir >> 1);
+    obj_set_anim_speed(child, child->ai.params.wander.animSpeed[pick]);
+    obj_set_move_speed(child, params->speed[pick]);
     obj_set_active(child, 1);
-    obj_set_sprite_link(child, 1);
+    obj_set_visible(child, 1);
     child->state = 1;
     child->blockedByOpenTop = 0;
     child->stoppedByTiles = 0;
@@ -3703,8 +3703,8 @@ void dry_bones_ready_bone(struct Room *arg, struct FieldObj *enemy, EnemyFn *han
         spawnY += 0x100;
         break;
     }
-    obj_set_or_add_pos(child, spawnX, spawnY, spawnZ, 1, 0);
-    obj_set_cell_coord(enemy, (enemy->dir >> 1) + 4, 0);
+    obj_place(child, spawnX, spawnY, spawnZ, 1, 0);
+    obj_set_dir_anim(enemy, (enemy->dir >> 1) + 4, 0);
     enemy->state = 1;
     sub->waitTimer = params->wait[pick];
     if (sub->waitTimer != 0)
@@ -3729,10 +3729,10 @@ void dry_bones_throw(struct Room *room, struct FieldObj *enemy)
     blocked = enemy_body_blocked(room, body, body->posX, body->posY, body->posZ + body->zOffset, 1, NULL);
     if (blocked != 0)
     {
-        obj_set_sprite_link(body, 0);
+        obj_set_visible(body, 0);
         obj_set_active(body, 0);
         enemy->state = 3;
-        obj_set_cell_coord(enemy, enemy->dir >> 1, 0);
+        obj_set_dir_anim(enemy, enemy->dir >> 1, 0);
         enemy->ai.state = dry_bones_enter_wander; /* state */
     }
     else
@@ -3880,10 +3880,10 @@ void dry_bones_zone_throw(struct Room *room, struct FieldObj *enemy)
             }
         }
     }
-    obj_set_sprite_link(body, 0);
+    obj_set_visible(body, 0);
     obj_set_active(body, 0);
     enemy->state = 3;
-    obj_set_cell_coord(enemy, enemy->dir >> 1, 0);
+    obj_set_dir_anim(enemy, enemy->dir >> 1, 0);
     behavior->state = dry_bones_zone_enter_wander;
 }
 
@@ -3917,11 +3917,11 @@ void dry_bones_catch_bone(struct Room *room, struct FieldObj *enemy)
     if (spriteCell == (enemy->dir >> 1))
     {
         enemy->allowsActions = 1;
-        obj_set_sprite_link(body, 0);
+        obj_set_visible(body, 0);
         obj_set_active(body, 0);
         body->shadowKind = 0;
         enemy->state = 3;
-        obj_set_cell_coord(enemy, enemy->dir >> 1, 0);
+        obj_set_dir_anim(enemy, enemy->dir >> 1, 0);
         enemy->ai.ready = 1;
         enemy->ai.busy = 0;
     }
@@ -4140,10 +4140,10 @@ void sworm_try_appear(struct Room *room, struct FieldObj *body, EnemyFn *handler
         if (subHit == 0 && (((u8)blocked16 ^ 1) & 1) != 0 &&
             enemy_on_buried_luigi(room, body, body->posX, body->posY, body->posZ + body->zOffset) == 0)
         {
-            obj_set_cell_coord(body, 0xC, 0);
+            obj_set_dir_anim(body, 0xC, 0);
             body->state = 1;
             body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-            obj_set_sprite_link(body, 1);
+            obj_set_visible(body, 1);
             obj_settle_on_tiles(body, 1);
             body->updateLevels = 1;
             body->activeOffscreen = 1;
@@ -4174,7 +4174,7 @@ void sworm_rise(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
         struct FieldObj *bro = room_entry_or_bro(room, 0xFF);
 
         enemy->dir = vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY);
-        obj_set_cell_coord(enemy, enemy->dir / 2, 0);
+        obj_set_dir_anim(enemy, enemy->dir / 2, 0);
         enemy->solidToBros = 1;
         enemy->stoppedByBros = 1;
         enemy->touchable = 1;
@@ -4200,7 +4200,7 @@ void sworm_stand(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
     {
         if (sprite->flags.bits.animDone)
         {
-            obj_set_cell_coord(enemy, (enemy->dir >> 1) + 4, 0);
+            obj_set_dir_anim(enemy, (enemy->dir >> 1) + 4, 0);
             pick = rand_below(4, mt19937_next());
             *holdTimer = enemy->ai.params.orbit.holdTimes[pick];
             sprite->flags.bits.animDone = 0;
@@ -4233,7 +4233,7 @@ void sworm_stand(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
             return;
         }
     }
-    obj_set_cell_coord(enemy, (enemy->dir >> 1) + 8, 0);
+    obj_set_dir_anim(enemy, (enemy->dir >> 1) + 8, 0);
     sprite->flags.bits.mode = ANIM_HOLD_LAST;
     sprite->flags.bits.animDone = 0;
     *handler = sworm_sink;
@@ -4249,7 +4249,7 @@ void sworm_sink(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
     {
         sprite->flags.bits.mode = ANIM_HOLD_LAST;
         enemy->activeOffscreen = 0;
-        obj_set_sprite_link(enemy, 0);
+        obj_set_visible(enemy, 0);
         if (enemy->ai.waitTimer != 0)
         {
             *handler = enemy_wait;
@@ -4286,7 +4286,7 @@ void sworm_start(void *room, struct FieldObj *enemy)
     enemy->stoppedByBros = 0;
     enemy->touchable = 0;
     enemy->boxHeight = 4;
-    obj_set_sprite_link(enemy, 0);
+    obj_set_visible(enemy, 0);
     sworm_enter_hidden(room, enemy);
 }
 
@@ -4454,7 +4454,7 @@ void troopea_start_return(struct Room *room, struct FieldObj *enemy, EnemyFn *ha
     enemy->state = 4;
     enemy->sprite->flags.bits.mode = ANIM_LOOP;
     cell = DIV(vector_dir8(ai->homeX - enemy->posX, ai->homeY - enemy->posY), 2);
-    obj_set_cell_coord(enemy, cell, 0);
+    obj_set_dir_anim(enemy, cell, 0);
     speed = *(rec->homeSpeed + ai->index);
     enemy_start_move(enemy, ai->homeX, ai->homeY, speed, zero);
     *handler = troopea_return;
@@ -4546,7 +4546,7 @@ void paratroopea_start_wander(struct Room *room, struct FieldObj *enemy, EnemyFn
     enemy->state = 4;
     enemy->sprite->flags.bits.mode = ANIM_LOOP;
     enemy->state = 4;
-    obj_set_cell_coord(enemy, gFrameAttrTable[enemy->dirMode * 0x10 + enemy->dir + 8], 0);
+    obj_set_dir_anim(enemy, gFrameAttrTable[enemy->dirMode * 0x10 + enemy->dir + 8], 0);
     bro = enemy_target_bro(room);
     pick = rand_below(4, mt19937_next());
     speed = *(wander->speed + pick);
@@ -4670,7 +4670,7 @@ void paratroopea_start_rise(struct Room *room, struct FieldObj *enemy, EnemyFn *
 
     enemy->state = 1;
     cell = gFrameAttrTable[enemy->dirMode * 0x10 + enemy->dir + 8];
-    obj_set_cell_coord(enemy, cell, 0);
+    obj_set_dir_anim(enemy, cell, 0);
 
     enemy->sprite->animSpeed = *(rec->riseAnimSpeed + ai->index);
 
@@ -4759,7 +4759,7 @@ void paratroopea_start_strike(struct Room *room, struct FieldObj *enemy, EnemyFn
         else
             enemy->dir = 0;
     }
-    obj_set_cell_coord(enemy, obj_dir(enemy) >> 1, 0);
+    obj_set_dir_anim(enemy, obj_dir(enemy) >> 1, 0);
     enemy->sprite->animSpeed = *(rec->strikeAnimSpeed + hop->index);
     *handler = paratroopea_strike;
 }
@@ -5107,7 +5107,7 @@ void paratroopea_start_fall(struct Room *room, struct FieldObj *enemy, EnemyFn *
     rec = enemy->ai.rec;
     enemy->state = 1;
     cell = gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8] + 4;
-    obj_set_cell_coord(enemy, cell, 0);
+    obj_set_dir_anim(enemy, cell, 0);
     enemy->u.enemy.unk33E_3 = 1;
     enemy->sprite->animSpeed = *(rec->fallAnimSpeed + enemy->ai.index);
     pick = rand_below(4, mt19937_next());
@@ -5143,7 +5143,7 @@ void paratroopea_start_climb(struct Room *room, struct FieldObj *enemy, EnemyFn 
     enemy_start_move_xyz(enemy, enemy->posX, enemy->posY, floorH + 0x3000, speed, zero);
     enemy->state = 4;
     cell = gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8];
-    obj_set_cell_coord(enemy, cell, 0);
+    obj_set_dir_anim(enemy, cell, 0);
     *handler = paratroopea_climb;
 }
 
@@ -5169,7 +5169,7 @@ void paratroopea_start_return(struct Room *r0, struct FieldObj *enemy, EnemyFn *
     enemy_start_move(enemy, base58->homeX, base58->homeY, speed, zero);
     enemy->state = 4;
     cell = gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8];
-    obj_set_cell_coord(enemy, cell, 0);
+    obj_set_dir_anim(enemy, cell, 0);
     enemy->sprite->animSpeed = *(rec->homeAnimSpeed + base58->index);
     *handler = paratroopea_return;
 }
@@ -5238,7 +5238,7 @@ void paratroopea_take_off(struct Room *room, struct FieldObj *enemy, EnemyFn *ha
 
     // The party slots are indexed by byte offset, as the original does.
     bro = enemy_target_bro(room);
-    obj_set_cell_coord(enemy, (u8)DIV(vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2), 0);
+    obj_set_dir_anim(enemy, (u8)DIV(vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2), 0);
     enemy->moveDestZ = enemy->posZ + enemy->zOffset + (rec->hover.height << 12);
     enemy->sprite->animSpeed = 0x10;
     enemy->state = 1;
@@ -5259,13 +5259,13 @@ void sharpea_held_start(struct Room *room, struct FieldObj *enemy)
     sibling = (&room->entries[enemy->index])[siblingOffset];
     if (!sibling->active)
     {
-        obj_set_sprite_link(enemy, 0);
+        obj_set_visible(enemy, 0);
         obj_set_active(enemy, 0);
     }
     else
     {
         enemy->hasShadow = 1;
-        obj_set_sprite_link(enemy, 0);
+        obj_set_visible(enemy, 0);
         enemy->allowsActions = 0;
         enemy->ai.state = sharpea_held;
         enemy->ai.handler[1] = sharpea_fly;
@@ -5355,7 +5355,7 @@ void sharpea_fly(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
     {
         enemy->followsFloor = 1;
         enemy->activeOffscreen = 0;
-        obj_set_cell_coord(enemy, 0, 0);
+        obj_set_dir_anim(enemy, 0, 0);
         sharpea_start_wander(room, enemy, handler);
     }
 }
@@ -5480,7 +5480,7 @@ void sharpea_start_rush(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     z = enemy->posZ + enemy->zOffset + *(rec->riseHeight + choice);
     enemy_start_leap_z(enemy, z, speed, 0, 0);
     bro = enemy_target_bro(room);
-    obj_set_cell_coord(enemy, vector_dir4(bro->posX - enemy->posX, bro->posY - enemy->posY), 7);
+    obj_set_dir_anim(enemy, vector_dir4(bro->posX - enemy->posX, bro->posY - enemy->posY), 7);
     enemy->state = 0;
     *handler = sharpea_rush;
 }
@@ -5564,7 +5564,7 @@ void lakipea_start(struct Room *room, struct FieldObj *enemy)
     {
         struct FieldObj *sibling = (&room->entries[enemy->index])[n];
         sibling->u.enemy.startsWithBody = 0;
-        obj_set_sprite_link(sibling, 0);
+        obj_set_visible(sibling, 0);
         obj_set_active(sibling, 0);
     }
     pick = rand_below(4, mt19937_next());
@@ -5641,8 +5641,8 @@ void lakipea_run(struct Room *room, struct FieldObj *enemy)
         {
             sibling->ai.state = sharpea_held;
             sibling->blinkMode = 0;
-            obj_set_sprite_link(sibling, 0);
-            obj_set_or_add_pos(sibling, enemy->posX, enemy->posY, enemy->posZ + enemy->zOffset, 1, 0);
+            obj_set_visible(sibling, 0);
+            obj_place(sibling, enemy->posX, enemy->posY, enemy->posZ + enemy->zOffset, 1, 0);
             sibling->solidToBros = 0;
             sibling->touchable = 0;
             sibling->stoppedByBros = 0;
@@ -5653,9 +5653,9 @@ void lakipea_run(struct Room *room, struct FieldObj *enemy)
         {
             sibling->ai.state = sharpea_held;
             sibling->blinkMode = 0;
-            obj_set_sprite_link(sibling, 0);
+            obj_set_visible(sibling, 0);
             obj_set_active(sibling, 0);
-            obj_set_or_add_pos(sibling, enemy->posX, enemy->posY, enemy->posZ + enemy->zOffset, 1, 0);
+            obj_place(sibling, enemy->posX, enemy->posY, enemy->posZ + enemy->zOffset, 1, 0);
             sibling->solidToBros = 0;
             sibling->touchable = 0;
             sibling->stoppedByBros = 0;
@@ -5680,7 +5680,7 @@ void lakipea_wait_throw(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
         enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST; /* play the animation once */
         enemy->sprite->animSpeed = *(rec->sendAnimSpeed + enemy->ai.index);
         dir4 = DIV(enemy->dir, 2);
-        obj_set_cell_coord(enemy, dir4 + 4, 0);
+        obj_set_dir_anim(enemy, dir4 + 4, 0);
         handler[0] = lakipea_throw_sharpea;
     }
 }
@@ -5862,13 +5862,12 @@ void lakipea_throw_sharpea(struct Room *room, struct FieldObj *enemy, EnemyFn *h
 
         cand->ai.state = sharpea_thrown_start;
         obj_set_active(cand, 1);
-        obj_set_sprite_link(cand, 1);
+        obj_set_visible(cand, 1);
         cand->ai.state = sharpea_thrown_start;
         cand->followsFloor = 0;
         cand->activeOffscreen = 1;
         cand->airborne = 0;
-        obj_set_or_add_pos(cand, enemy->posX, enemy->posY + 0x200, enemy->posZ + enemy->zOffset + 0x1000, 1,
-                           0);
+        obj_place(cand, enemy->posX, enemy->posY + 0x200, enemy->posZ + enemy->zOffset + 0x1000, 1, 0);
         enemy_start_leap_z(cand, cand->posZ + cand->zOffset + rise, 0xA0, 0, 0);
         ai->timer = k;
         speed = 0x180;
@@ -5889,7 +5888,7 @@ void lakipea_throw_sharpea(struct Room *room, struct FieldObj *enemy, EnemyFn *h
         return;
 
     enemy->sprite->flags.bits.mode = ANIM_LOOP;
-    obj_set_cell_coord(enemy, DIV(enemy->dir, 2), 0);
+    obj_set_dir_anim(enemy, DIV(enemy->dir, 2), 0);
     ai->waitTimer = *(rec->wait + ai->index);
     *handler = lakipea_wait_throw;
 }
@@ -5925,7 +5924,7 @@ void lakipea_push_bro(struct Room *room, struct FieldObj *enemy)
     {
         bro->followsFloor = 1;
         bro->activeOffscreen = 0;
-        obj_set_cell_coord(bro, 0, 0);
+        obj_set_dir_anim(bro, 0, 0);
         lakipea_pick_mood(enemy);
     }
 }

@@ -192,12 +192,12 @@ void obj_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
         state = bro->u.bro.contactKind;
         if (state == 2)
         {
-            obj_set_slot_value(bro, 1);
+            bro_set_action_set(bro, 1);
             advance_anim_frame(room, bro, bro->u.bro.leads ? 0 : room->together, 0);
         }
         else if (bro->u.bro.leads && state == 3)
         {
-            obj_set_slot_value(bro, 2);
+            bro_set_action_set(bro, 2);
             advance_anim_frame(room, bro, bro->u.bro.leads ? 0 : room->together, 0);
         }
         else
@@ -606,7 +606,7 @@ void obj_state_tick(struct Room *obj, struct FieldObj *sub)
         if ((obj->pairMove == PAIR_MOVE_NONE || obj->pairMove == PAIR_MOVE_MINI) && obj->underwater)
         {
             sub->animSpeed = sub->sprite->animSpeed = obj->animSpeed;
-            obj_enter_stage4(sub);
+            bro_swim_up(sub);
         }
         else
         {
@@ -622,11 +622,11 @@ void obj_state_tick(struct Room *obj, struct FieldObj *sub)
         break;
     case 1:
         sub->animSpeed = sub->sprite->animSpeed = obj->animSpeed;
-        obj_enter_stage4_slot(sub, obj->underwater != 0);
+        bro_swing_hammer(sub, obj->underwater != 0);
         break;
     case 2:
         sub->animSpeed = sub->sprite->animSpeed = obj->animSpeed;
-        obj_enter_stage4_aux(sub);
+        bro_charge_hand(sub);
         break;
     case 8:
         sub->animSpeed = sub->sprite->animSpeed = obj->animSpeed;
@@ -671,7 +671,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
         obj->inAction = 0;
         obj->maySwitch = 1;
         sub->state = 3;
-        obj_set_id(sub, 0x1001);
+        bro_set_sprite(sub, 0x1001);
         obj_release_oam(obj->shots[0]);
         pair_turn_and_sample(obj, 0);
         break;
@@ -797,7 +797,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
             break;
         if (sub->jumpFrame != -1 || sub->u.bro.counter <= 0x3B)
         {
-            obj_enter_stage3_unlink(sub);
+            bro_end_hand(sub);
             sub->u.bro.partner->u.bro.busy = 0;
             break;
         }
@@ -824,7 +824,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
             obj_load_record(sub->u.bro.attached, 6, 0, NULL, 0);
         if (sub->u.bro.counter != 0 && --sub->u.bro.counter == 0)
         {
-            obj_enter_stage3_unlink(sub);
+            bro_end_hand(sub);
             sub->u.bro.partner->u.bro.busy = 0;
         }
         break;
@@ -834,7 +834,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
         sub->state = 2;
         sub->dir = 5;
         motion_obj_set_move_target(sub, 0xC, 0x75 >> obj->underwater, -1);
-        obj_set_id(sub, 0x1002);
+        bro_set_sprite(sub, 0x1002);
         sub->airborne = 0;
         sub->u.bro.counter = 0;
         sub->action = 0x3F;
@@ -891,7 +891,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
     case 0x46:
         if (--sub->u.bro.counter != 0)
             break;
-        obj_set_id(sub, 0x1046);
+        bro_set_sprite(sub, 0x1046);
         motion_obj_set_move_target(sub, 0x10, 0x64, obj->move100);
         sub->action = 0x47;
         break;
@@ -1076,7 +1076,7 @@ void entity_update_obj_update_stage(struct Room *obj, u32 active)
                     obj->underwater)
                 {
                     obj->subB->animSpeed = obj->subB->sprite->animSpeed = obj->animSpeed;
-                    obj_enter_stage4(obj->subB);
+                    bro_swim_up(obj->subB);
                 }
                 else
                 {
@@ -1101,7 +1101,7 @@ void entity_update_obj_update_stage(struct Room *obj, u32 active)
                     obj->subB->animSpeed = obj->subB->sprite->animSpeed = obj->animSpeed;
                     if (obj->pairMove == PAIR_MOVE_UNDERGROUND)
                     {
-                        obj_enter_stage4_slot(obj->subB, obj->underwater != 0);
+                        bro_swing_hammer(obj->subB, obj->underwater != 0);
                         obj->subA->u.bro.busy = 1;
                     }
                     else
@@ -1111,7 +1111,7 @@ void entity_update_obj_update_stage(struct Room *obj, u32 active)
                     obj->subB->animSpeed = obj->subB->sprite->animSpeed = obj->animSpeed;
                     if (obj->pairMove == PAIR_MOVE_UNDERGROUND)
                     {
-                        obj_enter_stage4_aux(obj->subB);
+                        bro_charge_hand(obj->subB);
                         obj->subA->u.bro.busy = 1;
                     }
                     else
@@ -1187,10 +1187,10 @@ void dispatch_sub_state(struct Room *obj)
 
     if ((s16)obj->subB->action == SUB_MODE_FOLLOW)
     {
-        advance_obj_motion(obj->subB, obj->entries);
-        if (!obj_flags_2b5_07_set(obj->subB))
+        obj_step_move(obj->subB, obj->entries);
+        if (!obj_move_running(obj->subB))
             obj->subBApproaches = 0;
-        obj_advance_motion(obj->subB);
+        obj_check_move_end(obj->subB);
         update_linked_pos(obj->subB, obj->entries, 0, 0);
         follower = obj->subB;
         if (follower->posZ + follower->zOffset != obj->subA->posZ + obj->subA->zOffset)
@@ -1223,7 +1223,7 @@ void dispatch_sub_state(struct Room *obj)
         else if (obj->pairMove == PAIR_MOVE_BARREL)
             set_sub_pair_state_49(obj);
         else
-            obj_enter_stage4_slot(obj->subB, (ROOM_BYTE(obj, 0xFB) >> 2) & 1);
+            bro_swing_hammer(obj->subB, (ROOM_BYTE(obj, 0xFB) >> 2) & 1);
         break;
     case 2:
         if (obj->pairMove == PAIR_MOVE_NONE)
@@ -1247,7 +1247,7 @@ void dispatch_sub_state(struct Room *obj)
         else if (obj->pairMove == PAIR_MOVE_BARREL)
             init_sub_pair(obj);
         else
-            obj_enter_stage4_aux(obj->subB);
+            bro_charge_hand(obj->subB);
         break;
     default:
         return;
@@ -1560,7 +1560,7 @@ void follow_anchor(struct Room *obj, u32 allowMove)
     if (allowMove == 0 && (spotX >= follower->posX + 0x100 || spotX <= follower->posX - 0x100 ||
                            spotY >= follower->posY + 0x100 || spotY <= follower->posY - 0x100))
     {
-        contacts_obj_start_move(follower, 1, 0, spotX / 256, spotY / 256, 0, follower->moveSpeed);
+        obj_start_straight_move(follower, 1, 0, spotX / 256, spotY / 256, 0, follower->moveSpeed);
         follower->moveStopsAtTiles = 1;
         follower->moveStopsAtObjs = 1;
         anchor->u.bro.busy = 1;
@@ -1700,11 +1700,11 @@ void swap_sub_pair(struct Room *obj, s32 mode)
     {
         obj->subA->state = 2;
         obj->subB->state = 2;
-        contacts_obj_start_move(obj->subA, 1, 0, obj->subB->posX / 256, obj->subB->posY / 256, 0,
+        obj_start_straight_move(obj->subA, 1, 0, obj->subB->posX / 256, obj->subB->posY / 256, 0,
                                 0x200 >> ((struct RoomUnderwater *)obj)->underwater);
         obj->subA->moveStopsAtObjs = 1;
         obj->subA->moveStopsAtTiles = 1;
-        contacts_obj_start_move(obj->subB, 1, 0, obj->subA->posX / 256, obj->subA->posY / 256, 0,
+        obj_start_straight_move(obj->subB, 1, 0, obj->subA->posX / 256, obj->subA->posY / 256, 0,
                                 0x200 >> obj->underwater);
         obj->subB->moveStopsAtObjs = 1;
         obj->subB->moveStopsAtTiles = 1;
@@ -1716,8 +1716,8 @@ void swap_sub_pair(struct Room *obj, s32 mode)
         s32 y = obj->subA->posY;
         s32 z = obj->subA->posZ;
 
-        obj_set_or_add_pos(obj->subA, obj->subB->posX, obj->subB->posY, obj->subB->posZ, copyPos, 0);
-        obj_set_or_add_pos(obj->subB, x, y, z, copyPos, 0);
+        obj_place(obj->subA, obj->subB->posX, obj->subB->posY, obj->subB->posZ, copyPos, 0);
+        obj_place(obj->subB, x, y, z, copyPos, 0);
     }
     obj->savedCameraFollows = obj->cameraFollows;
     if (obj->cameraFollows && obj->cameraTarget == obj->leader)
@@ -1856,7 +1856,7 @@ static inline void pair_sub_set_land_id(struct FieldObj *sub)
     {
         id = 0x1052;
     }
-    obj_set_id(sub, id);
+    bro_set_sprite(sub, id);
 }
 
 /*
@@ -2065,7 +2065,7 @@ void pair_ring_pair_step(struct Room *obj)
     else
     {
         obj->subA->followsFloor = 0;
-        contacts_obj_start_move(obj->subA, 2, 1, moveX, moveY, moveZ, 0x10);
+        obj_start_straight_move(obj->subA, 2, 1, moveX, moveY, moveZ, 0x10);
     }
     if (obj->pairMove != PAIR_MOVE_7)
     {
@@ -2089,7 +2089,7 @@ void pair_ring_pair_step(struct Room *obj)
             if (obj->pairMove <= PAIR_MOVE_BARREL)
             {
                 obj->subB->followsFloor = 0;
-                contacts_obj_start_move(obj->subB, 2, 1, moveX, moveY, moveZ, 0x10);
+                obj_start_straight_move(obj->subB, 2, 1, moveX, moveY, moveZ, 0x10);
             }
         }
         pair_turn_and_sample(obj, 0);
@@ -2138,19 +2138,19 @@ void update_sub_pair(struct Room *obj)
     if (!obj->entering)
         return;
     obj->subA->stoppedByTiles = 0;
-    advance_obj_motion(obj->subA, obj->entries);
-    obj_advance_motion(obj->subA);
+    obj_step_move(obj->subA, obj->entries);
+    obj_check_move_end(obj->subA);
 
     if (!obj->subBHeldBack && obj->together)
     {
         obj->subB->stoppedByTiles = 0;
-        advance_obj_motion(obj->subB, obj->entries);
-        obj_advance_motion(obj->subB);
+        obj_step_move(obj->subB, obj->entries);
+        obj_check_move_end(obj->subB);
     }
     /* still moving while the leading sub is busy */
     if (obj->together)
     {
-        obj->entering = obj_flags_2b5_07_set(obj->subB);
+        obj->entering = obj_move_running(obj->subB);
         if (obj->subBHeldBack)
         {
             obj->timer26E--;
@@ -2160,7 +2160,7 @@ void update_sub_pair(struct Room *obj)
     }
     else
     {
-        obj->entering = obj_flags_2b5_07_set(obj->subA);
+        obj->entering = obj_move_running(obj->subA);
     }
 
     if (!obj->entering)

@@ -801,14 +801,13 @@ void update_entity_render(struct Room *obj)
         {
             if (obj->leftBroRoom == obj->room)
             {
-                obj_set_or_add_pos(partner, obj->leftBroX, obj->leftBroY, obj->leftBroZ + obj->leftBroZOffset,
-                                   1, 0);
+                obj_place(partner, obj->leftBroX, obj->leftBroY, obj->leftBroZ + obj->leftBroZOffset, 1, 0);
                 partner->dir = obj->leftBroDir;
                 obj->leftBro = 0x1f;
             }
             else
             {
-                obj_set_sprite_link(partner, 0);
+                obj_set_visible(partner, 0);
                 obj_set_active(partner, 0);
             }
         }

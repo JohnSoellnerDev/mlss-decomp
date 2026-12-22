@@ -679,7 +679,7 @@ u8 obj_probe_ledge(struct FieldObj *obj)
 }
 
 /* Steps the object's blinking while blinkMode is set: blinkPtr points at {unlinked frames, linked frames}
- * pairs. When the timer runs out it toggles obj_set_sprite_link, taking the next pair's first byte (stepping
+ * pairs. When the timer runs out it toggles obj_set_visible, taking the next pair's first byte (stepping
  * backward or forward) after unlinking, or the pair's second byte after linking. A timer of 0xFF ends the
  * sequence: the link is left on for a backward sequence, blinkMode is cleared and the sprite's mode is
  * restored. */
@@ -698,7 +698,7 @@ void obj_step_sequence(struct FieldObj *obj)
         {
             if (obj->visible)
             {
-                obj_set_sprite_link(obj, 0);
+                obj_set_visible(obj, 0);
                 cur = obj->blinkPtr;
                 if ((*seqFlags & SEQ_DIR_MASK) == SEQ_DIR_BACKWARD)
                     next = cur - 2;
@@ -709,7 +709,7 @@ void obj_step_sequence(struct FieldObj *obj)
             }
             else
             {
-                obj_set_sprite_link(obj, 1);
+                obj_set_visible(obj, 1);
                 obj->blinkTimer = obj->blinkPtr[1];
             }
         }
@@ -718,7 +718,7 @@ void obj_step_sequence(struct FieldObj *obj)
             link = 0;
             if (obj->blinkMode == 1)
                 link = 1;
-            obj_set_sprite_link(obj, link);
+            obj_set_visible(obj, link);
             obj->blinkMode = 0;
             obj->sprite->flags.bits.mode = obj->blinkEnd;
         }

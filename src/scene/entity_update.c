@@ -129,7 +129,7 @@ void obj_update_entities(struct Room *obj)
             struct FieldObj *e = *slot;
             if ((e->sprite->anim == 1) && e->sprite->flags.bits.animDone)
             {
-                obj_set_sprite_link(e, 0);
+                obj_set_visible(e, 0);
                 (*slot)->state = 0;
                 obj_load_record((*slot)->sprite, 0, 0, NULL, 0);
                 (*slot)->sprite->flags.bits.mode = ANIM_LOOP;
@@ -171,7 +171,7 @@ void process_obj_entries(struct Room *obj)
         remaining = obj->entryCount - first;
         while (remaining != 0)
         {
-            obj_advance_motion(*slot);
+            obj_check_move_end(*slot);
             {
                 /* virtual call: the method gets the entity adjusted by viewOff */
                 struct FieldObj *ent = *slot;

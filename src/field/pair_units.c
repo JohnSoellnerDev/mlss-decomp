@@ -30,7 +30,7 @@ void pair_sub_load_record(struct Room *owner, struct FieldObj *unit)
     u8 recB = unit->sprite->frame;
     u32 entry = step & 0x7F;
     u16 id = gPairUnitSpriteTable[entry + (unit->u.bro.statusIndex << 1)];
-    obj_set_id(unit, id);
+    bro_set_sprite(unit, id);
     obj_load_record(unit->sprite, recA, recB, NULL, 0);
     unit->sprite->scaleY = gPairUnitSpriteTable[(entry + (unit->u.bro.statusIndex << 1)) + 1];
     if (last != 0)
@@ -58,7 +58,7 @@ void setup_sub_unit(struct Room *obj, struct FieldObj *brother)
     brother->spriteOfsY = 0;
     brother->u.bro.drawnBelowAll = 0;
     brother->state = 4;
-    obj_set_id(brother, 0x1044);
+    bro_set_sprite(brother, 0x1044);
     brother->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     play_sound(0x38, -1);
 }
@@ -115,11 +115,11 @@ void setup_unit_move(struct Room *obj, struct FieldObj *unit)
         unit->u.bro.partner->u.bro.busy = 1;
         unit->u.bro.partner->spriteOfsY = 0;
     }
-    obj_set_id(unit, 0x1002);
+    bro_set_sprite(unit, 0x1002);
     motion_obj_set_move_target(unit, 0x18, 0x75, obj->move100);
     OBJ_CALL(unit, syncFacing, 1);
     unit->spriteOfsY = 0;
-    obj_setup_aux_1045(unit);
+    bro_attach_barrel_debris(unit);
     unit->u.bro.attached->animSpeed = obj->animSpeed;
     play_sound(0x46, -1); /* plays sound 0x46 */
 }
@@ -151,11 +151,11 @@ void setup_pair_move_58(struct Room *obj)
         a->spriteOfsY = 0;
         b->spriteOfsY = 0;
     }
-    obj_set_id(obj->subA, 0x1002);
+    bro_set_sprite(obj->subA, 0x1002);
     motion_obj_set_move_target(obj->subA, 0x18, 0x75, obj->move100);
     OBJ_CALL(obj->subA, syncFacing, 1);
     obj->frontBro = 0;
-    obj_setup_aux_1045(obj->subA);
+    bro_attach_barrel_debris(obj->subA);
     obj->subA->u.bro.attached->animSpeed = obj->animSpeed;
     play_sound(0x46, -1);
 }
@@ -175,7 +175,7 @@ void init_sub_unit_table(struct Room *obj, struct FieldObj *unit)
     unit->u.bro.busy = 1;
     unit->spriteOfsY = 0;
     unit->state = 4;
-    obj_set_id(unit, 0x1030);
+    bro_set_sprite(unit, 0x1030);
     sprite = unit->sprite;
     frame = obj->animSpeed;
     sprite->animSpeed = frame;
@@ -205,7 +205,7 @@ void release_unit(struct Room *obj, struct FieldObj *unit)
         id = 0x1001;
     else
         id = 0x1002;
-    obj_set_id(unit, id);
+    bro_set_sprite(unit, id);
     sprite = unit->sprite;
     sprite->scaleY = 0x100; /* scale 1.0 */
     sprite->scaleX = 0x100;

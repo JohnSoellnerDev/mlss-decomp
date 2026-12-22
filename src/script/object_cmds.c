@@ -49,7 +49,7 @@ s8 obj_entry_command(struct ScriptTask *owner, void *unused, u32 *block)
     switch (action)
     {
     case 0:
-        obj_release_entry(obj, 1);
+        obj_free_entry(obj, 1);
         break;
     case 1:
         obj_entry_release(obj);
@@ -79,7 +79,7 @@ s8 obj_entry_mode(void *unused0, struct FieldObj *obj, void *unused2, s32 *args)
     switch (mode)
     {
     case 0:
-        obj_release_entry(obj, 1);
+        obj_free_entry(obj, 1);
         break;
     case 1:
         obj_entry_release(obj);
@@ -110,8 +110,8 @@ u32 obj_state_entry(struct ScriptTask *owner, void *unused, u32 *args)
     struct FieldObj *target;
     target = *(SCRIPT_ROOM(owner)->entries + args[0]);
     obj_set_state(target, 1);
-    obj_sync_sub_slot(target, args[3]);
-    obj_set_cell_coord(target, args[1], 0);
+    obj_save_anim(target, args[3]);
+    obj_set_dir_anim(target, args[1], 0);
     if (args[3] != 0)
         target->prevIdOverridden = 0;
     else
@@ -134,8 +134,8 @@ u32 obj_state_entry(struct ScriptTask *owner, void *unused, u32 *args)
 u32 obj_state_direct(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread, s32 *block)
 {
     obj_set_state(obj, 1);
-    obj_sync_sub_slot(obj, block[2]);
-    obj_set_cell_coord(obj, block[0], 0);
+    obj_save_anim(obj, block[2]);
+    obj_set_dir_anim(obj, block[0], 0);
     if (block[2] != 0)
         obj->prevIdOverridden = 0;
     else
@@ -162,8 +162,8 @@ s8 obj_reset_command(struct ScriptTask *owner, void *unused, u32 *args)
     u32 bit;
     obj = *(list->entries + slot);
     obj_set_state(obj, 0);
-    obj_sync_sub_slot(obj, 0);
-    obj_set_cell_coord(obj, args[1], args[2]);
+    obj_save_anim(obj, 0);
+    obj_set_dir_anim(obj, args[1], args[2]);
     obj->idOverridden = 0;
     obj->sprite->flags.bits.mode = ANIM_LOOP;
     bit = obj->sprite->oam.flip.x;
@@ -180,8 +180,8 @@ u32 obj_state_entry_plain(struct ScriptTask *owner, void *unused, u32 *block)
     struct FieldObj *obj;
     obj = *(SCRIPT_ROOM(owner)->entries + block[0]);
     obj_set_state(obj, 1);
-    obj_sync_sub_slot(obj, block[3]);
-    obj_set_cell_coord(obj, block[1], 0);
+    obj_save_anim(obj, block[3]);
+    obj_set_dir_anim(obj, block[1], 0);
     if (block[3] != 0)
         obj->prevIdOverridden = 0;
     else
@@ -199,9 +199,9 @@ s8 obj_routine_entry(struct ScriptTask *owner, void *unused, s32 *args)
     struct FieldObj *entity = *(list_addr->entries + index);
     u32 bit6;
     obj_set_state(entity, 0);
-    obj_sync_sub_slot(entity, 0);
+    obj_save_anim(entity, 0);
     OBJ_CALL(entity, setTableIdFlag7, (u8)args[1]);
-    obj_set_cell_coord(entity, args[2], args[3]);
+    obj_set_dir_anim(entity, args[2], args[3]);
     entity->sprite->flags.bits.mode = ANIM_LOOP;
     bit6 = entity->sprite->oam.flip.x;
     bit6 ^= args[4];
@@ -219,7 +219,7 @@ u32 cmd_place_list_entry(struct ScriptTask *owner, void *unused, struct ListEntr
 
     entity = *(room->entries + index);
     obj_set_state(entity, 1);
-    obj_sync_sub_slot(entity, 0);
+    obj_save_anim(entity, 0);
     if (args->wait != 0)
     {
         OBJ_CALL(entity, setTableId, args->tableId);
@@ -228,7 +228,7 @@ u32 cmd_place_list_entry(struct ScriptTask *owner, void *unused, struct ListEntr
     {
         OBJ_CALL(entity, setTableIdFlag7, args->tableId);
     }
-    obj_set_cell_coord(entity, args->cell, 0);
+    obj_set_dir_anim(entity, args->cell, 0);
     return flags_vars_set_obj_state(owner->ctx, &entity->ai.thread, entity->sprite, args->wait, args->flip);
 }
 
@@ -243,12 +243,12 @@ s8 obj_set_state_entry(struct ScriptTask *owner, void *unused, u32 *block)
 }
 
 /* Command handler: reads an entry index (u32) from the command block, then applies that entry's pending
- * object state (obj_apply_state_a). Returns 1. */
+ * object state (obj_undo_override_0). Returns 1. */
 s8 cmd_apply_list_entry(struct ScriptTask *owner, void *unused, u32 *cmd)
 {
     u32 index = cmd[0];
     struct Room *list = SCRIPT_ROOM(owner);
-    obj_apply_state_a(*(list->entries + index));
+    obj_undo_override_0(*(list->entries + index));
     return 1;
 }
 
@@ -295,8 +295,8 @@ s8 obj_state_read_command(void *unused0, struct FieldObj *obj, void *unused2, u3
     obj_set_state(obj, 0);
     if (block[0] == 0xFF)
         block[0] = obj->sprite->anim;
-    obj_sync_sub_slot(obj, 0);
-    obj_set_cell_coord(obj, block[0], block[1]);
+    obj_save_anim(obj, 0);
+    obj_set_dir_anim(obj, block[0], block[1]);
     obj->idOverridden = 0;
     bit = obj->sprite->oam.flip.x;
     bit ^= block[2];
@@ -310,8 +310,8 @@ s8 obj_state_read_command(void *unused0, struct FieldObj *obj, void *unused2, u3
 u32 cmd_set_obj_state(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread, u32 *args)
 {
     obj_set_state(obj, 1);
-    obj_sync_sub_slot(obj, args[2]);
-    obj_set_cell_coord(obj, args[0], 0);
+    obj_save_anim(obj, args[2]);
+    obj_set_dir_anim(obj, args[0], 0);
     if (args[2] != 0)
         obj->prevIdOverridden = 0;
     else
@@ -327,9 +327,9 @@ s8 cmd_place_object_toggle(struct ScriptTask *owner, struct FieldObj *obj, struc
 {
     u32 flip;
     obj_set_state(obj, 0);
-    obj_sync_sub_slot(obj, 0);
+    obj_save_anim(obj, 0);
     OBJ_CALL(obj, setTableIdFlag7, (u8)*args);
-    obj_set_cell_coord(obj, args[1], args[2]);
+    obj_set_dir_anim(obj, args[1], args[2]);
     flip = obj->sprite->oam.flip.x;
     flip ^= args[3];
     obj->sprite->oam.flip.x = flip;
@@ -346,7 +346,7 @@ u32 cmd_set_obj_state_b(struct ScriptTask *owner, struct FieldObj *obj, struct S
                         u32 *args)
 {
     obj_set_state(obj, 1);
-    obj_sync_sub_slot(obj, args[3]);
+    obj_save_anim(obj, args[3]);
     if (args[3] != 0)
     {
         OBJ_CALL(obj, setTableId, (u8)*args);
@@ -355,7 +355,7 @@ u32 cmd_set_obj_state_b(struct ScriptTask *owner, struct FieldObj *obj, struct S
     {
         OBJ_CALL(obj, setTableIdFlag7, (u8)*args);
     }
-    obj_set_cell_coord(obj, args[1], 0);
+    obj_set_dir_anim(obj, args[1], 0);
     return flags_vars_set_obj_state(owner->ctx, thread, obj->sprite, args[3], args[2]);
 }
 
@@ -391,7 +391,7 @@ s8 cmd_toggle_flag(struct ScriptTask *owner, struct FieldObj *obj, void *unused,
 }
 
 /* Script command "set sprite slot": block[0] picks the object (an index into the owner's object list;
- * 0x3F means the object passed in), block[1] is the sprite slot to give it (obj_set_sprite_slot). */
+ * 0x3F means the object passed in), block[1] is the sprite slot to give it (obj_set_palette_slot). */
 s8 cmd_set_sprite_slot(struct ScriptTask *owner, struct FieldObj *obj, void *unused, volatile u32 *block)
 {
     register void *target asm("r4") = obj;
@@ -399,7 +399,7 @@ s8 cmd_set_sprite_slot(struct ScriptTask *owner, struct FieldObj *obj, void *unu
     if (listIndex != 0x3F)
         target = *(SCRIPT_ROOM(owner)->entries + listIndex);
     ++block;
-    obj_set_sprite_slot(target, *block);
+    obj_set_palette_slot(target, *block);
     return 1;
 }
 
@@ -505,11 +505,11 @@ s8 cmd_stop_move(struct ScriptTask *owner, struct ScriptThread *unused, u32 *cmd
 
     if (thread->flags & SCRIPT_WAIT_MOVE)
     {
-        obj_finish_move_step(obj);
+        obj_end_move(obj);
     }
     if (thread->flags & SCRIPT_WAIT_MOTION)
     {
-        obj_stop_motion(*entry);
+        obj_end_jump(*entry);
     }
     thread->flags = 0;
     thread->pc = thread->end;
@@ -612,7 +612,7 @@ void owner_reset_params_from_state(struct ScriptTask *owner, struct ScriptThread
 /* Ends the thread's wait for a motion once its object's motion is over. */
 void thread_toggle_flag40_unless_2b5(void *unused, struct FieldObj *obj, struct ScriptThread *thread)
 {
-    if (flag_2b5_bit3(obj) == 0)
+    if (obj_jump_running(obj) == 0)
     {
         thread->flags ^= SCRIPT_WAIT_MOTION;
     }
@@ -621,7 +621,7 @@ void thread_toggle_flag40_unless_2b5(void *unused, struct FieldObj *obj, struct 
 /* Ends the thread's wait for a move once its object's move is over. */
 void thread_toggle_flag02_unless_07(void *unused, struct FieldObj *obj, struct ScriptThread *thread)
 {
-    if (obj_flags_2b5_07_set(obj) == 0)
+    if (obj_move_running(obj) == 0)
     {
         thread->flags ^= SCRIPT_WAIT_MOVE;
     }

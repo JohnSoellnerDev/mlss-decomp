@@ -62,7 +62,7 @@ struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
     obj->entrySprite = 0xFFFF;
     obj->entry = 0xFF;
     obj->savedGravity = -1;
-    obj_set_motion_params(obj, 0x200, 0x200, 0x52C, 0x75);
+    obj_set_speeds(obj, 0x200, 0x200, 0x52C, 0x75);
     if (def != -1)
     {
         load_object_def(def, index, obj);
@@ -209,14 +209,14 @@ void motion_obj_step_motion(struct FieldObj *obj)
         {
             if (obj->zOffset <= 0)
             {
-                obj_reset_move_state(obj);
+                obj_reset_jump(obj);
                 obj->zOffset = 0;
                 return;
             }
         }
         else if (obj->posZ + obj->zOffset <= obj->jumpStartZ)
         {
-            obj_reset_move_state(obj);
+            obj_reset_jump(obj);
             if (obj->posZ + obj->zOffset < 0)
             {
                 obj->zOffset = -obj->posZ;
@@ -1145,7 +1145,7 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
                 obj->standingOn = other->index;
                 if (obj->moveHeld)
                 {
-                    obj_stop_motion(obj);
+                    obj_end_jump(obj);
                 }
                 else if (obj->jumpFrame >= 0)
                 {
@@ -1320,8 +1320,8 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
 
     if (obj->objSides && obj->moveMode && obj->moveStopsAtObjs)
     {
-        obj_finish_move_step(obj);
-        obj_stop_motion(obj);
+        obj_end_move(obj);
+        obj_end_jump(obj);
     }
 }
 
@@ -2644,7 +2644,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                     }
                 }
                 if (HIT_TILE(obj) && obj->moveMode && obj->moveStopsAtTiles)
-                    obj_finish_move_step(obj);
+                    obj_end_move(obj);
             }
         }
     }

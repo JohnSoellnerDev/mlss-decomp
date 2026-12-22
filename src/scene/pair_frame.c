@@ -97,7 +97,7 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         obj->subA->passesLedges = 1;
         obj->subA->airborne = 0;
         obj->subA->followsFloor = 1;
-        obj_set_id(obj->subA, obj->subA->index == 0 ? 0x1001 : 0x1002);
+        bro_set_sprite(obj->subA, obj->subA->index == 0 ? 0x1001 : 0x1002);
         unit_reset_scale(obj->subA->sprite);
         obj->subA->shadowOnGround = 0;
         obj->subA->spriteOfsY = 0;
@@ -120,7 +120,7 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         obj->subB->u.bro.busy = 0;
         obj->subB->airborne = 0;
         obj->subB->followsFloor = 1;
-        obj_set_id(obj->subB, obj->subB->index == 0 ? 0x1001 : 0x1002);
+        bro_set_sprite(obj->subB, obj->subB->index == 0 ? 0x1001 : 0x1002);
         unit_reset_scale(obj->subB->sprite);
         obj->subB->shadowOnGround = 0;
         obj->subB->spriteOfsY = 0;
@@ -153,13 +153,13 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         break;
     case 1:
         if (unit0->u.bro.exhausted)
-            obj_update_stage3_id(unit0);
+            bro_end_exhausted(unit0);
         find_or_alloc_obj_slots(0, 0x1004, 0, 0, 0, &slots, 0xC);
         BRO_SLOT_SET_ACTIONS(unit0->u.bro.slot, 5);
         unit_set_speed(unit0, 0x100 >> obj->underwater);
         unit0->u.bro.mini = 0;
         unit0->u.bro.waterFilled = 1;
-        obj_set_id(unit0, 0x102E);
+        bro_set_sprite(unit0, 0x102E);
         if (obj->waterShots == 0)
             obj->waterShots = 3;
         if (!obj->together && obj->leftBro == 31)
@@ -178,12 +178,12 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         break;
     case 2:
         if (unit0->u.bro.exhausted)
-            obj_update_stage3_id(unit0);
+            bro_end_exhausted(unit0);
         BRO_SLOT_SET_ACTIONS(unit0->u.bro.slot, 0xB);
         unit_set_speed(unit0, 0x200 >> obj->underwater);
         unit0->u.bro.mini = 1;
         unit0->u.bro.waterFilled = 0;
-        obj_set_id(unit0, 0x1028);
+        bro_set_sprite(unit0, 0x1028);
         BRO_SLOT_SET_ACTIONS(unit1->u.bro.slot, 0xB);
         unit1->u.bro.underground = 0;
         unit1->u.bro.inBarrel = 0;
@@ -195,10 +195,10 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         break;
     case 3:
         if (unit1->u.bro.exhausted)
-            obj_update_stage3_id(unit1);
+            bro_end_exhausted(unit1);
         BRO_SLOT_SET_ACTIONS(unit1->u.bro.slot, 6);
         unit_set_speed(unit1, 0x100 >> obj->underwater);
-        obj_set_id(unit1, 0x1043);
+        bro_set_sprite(unit1, 0x1043);
         unit1->u.bro.underground = 1;
         unit1->u.bro.inBarrel = 0;
         unit1->airborne = 1;
@@ -228,13 +228,13 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         break;
     case 4:
         if (unit1->u.bro.exhausted)
-            obj_update_stage3_id(unit1);
+            bro_end_exhausted(unit1);
         BRO_SLOT_SET_ACTIONS(unit1->u.bro.slot, 9);
         unit_set_speed(unit1, 0x100 >> obj->underwater);
         unit1->u.bro.underground = 0;
         unit1->u.bro.inBarrel = 1;
         unit1->u.bro.onlyMeetsBoards = 1;
-        obj_set_id(unit1, 0x1046);
+        bro_set_sprite(unit1, 0x1046);
         if (obj->together || unit1->u.bro.leads)
         {
             if (unit1->u.bro.slot->savedPos[0] == -1)
@@ -358,9 +358,9 @@ void update_sub_objects(struct Room *pair)
             (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN))
     {
         if (pair->subA->u.bro.exhausted)
-            obj_update_stage3_id(pair->subA);
+            bro_end_exhausted(pair->subA);
         if (pair->subB->u.bro.exhausted)
-            obj_update_stage3_id(pair->subB);
+            bro_end_exhausted(pair->subB);
     }
     else
     {
@@ -369,13 +369,13 @@ void update_sub_objects(struct Room *pair)
             ((s16)pair->subA->action) == 0 && gParty->bros[pair->subA->index].hp <= 1)
             obj_start_state_4(pair->subA);
         else if (pair->subA->u.bro.exhausted)
-            obj_update_stage3_id(pair->subA);
+            bro_end_exhausted(pair->subA);
         if ((!pair->subB->u.bro.mini && !pair->subB->u.bro.underground && !pair->subB->u.bro.waterFilled &&
              !pair->subB->u.bro.inBarrel) &&
             ((s16)pair->subB->action) == 0 && gParty->bros[pair->subB->index].hp <= 1)
             obj_start_state_4(pair->subB);
         else if (pair->subB->u.bro.exhausted)
-            obj_update_stage3_id(pair->subB);
+            bro_end_exhausted(pair->subB);
     }
 }
 
@@ -508,7 +508,7 @@ void pair_frame_update(struct Room *room)
                 if (room->subA->u.bro.attached->flags.bits.refresh ||
                     room->subA->u.bro.attached->spriteId != 0x54)
                 {
-                    obj_setup_aux_1054(room->subA);
+                    bro_attach_bean_sign(room->subA);
                     serial_schedule(0, 0x1E, 0);
                 }
                 if (hit & 0x80)
@@ -634,7 +634,7 @@ void pair_frame_update(struct Room *room)
             }
             if (room->subB->moveHeld && room->subB->jumpFrame == -1)
             {
-                obj_stop_motion(room->subB);
+                obj_end_jump(room->subB);
                 room->subB->moveSpeed = room->subA->moveSpeed;
             }
             {
@@ -715,9 +715,9 @@ void pair_frame_update(struct Room *room)
         obj_shift_state_slots(room->subB);
     }
     if (((s16)room->subA->action) <= 4)
-        flags_obj_update_stage(room->subA, room->underwater != 0);
+        bro_update_action(room->subA, room->underwater != 0);
     if (((s16)room->subB->action) <= 4)
-        flags_obj_update_stage(room->subB, room->underwater != 0);
+        bro_update_action(room->subB, room->underwater != 0);
     if (room->underwater && room->together && !(room->subA->moveMode || room->subA->moveHeld) &&
         !(room->subB->moveMode || room->subB->moveHeld) && ((s16)room->subA->action) <= 1 &&
         ((s16)room->subB->action) <= 1 && (room->subA->prev.action == 4 || room->subB->prev.action == 4))
@@ -764,7 +764,7 @@ void update_sub_frame(struct Room *room, struct FieldObj *bro)
             OBJ_CALL(bro, resolveContacts, &room->entries[firstIndex], room->entryCount - firstIndex, 0);
         }
     }
-    obj_advance_motion(bro);
+    obj_check_move_end(bro);
     OBJ_CALL(bro, stepTowardGoal);
     snap_to_tile_edge(bro);
     update_linked_pos(bro, room->entries, 0, 0);

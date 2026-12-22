@@ -690,7 +690,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                 pair_set_mode(obj, obj->pairMove, 0);
                 if (animA.actionSet == 10)
                 {
-                    obj_set_id(obj->subA, 0x1045);
+                    bro_set_sprite(obj->subA, 0x1045);
                     obj->frontBro = 2;
                     obj->orderSwitched = 0;
                     obj->subB->posX = obj->subA->posX;
@@ -713,8 +713,8 @@ void scene_obj_state_dispatch(struct Room *obj)
                 obj->turnSpeed = 0;
                 obj->subB->heading = obj->subA->heading;
                 obj->subB->dir = obj->subA->dir;
-                obj_set_id(obj->subB, 0x1038);
-                obj_set_id(obj->subA, 0x1050);
+                bro_set_sprite(obj->subB, 0x1038);
+                bro_set_sprite(obj->subA, 0x1050);
                 obj->subA->posZ = obj->subA->zOffset = obj->subB->posZ = obj->subB->zOffset = 0;
                 obj->frontBro = 2;
                 break;
@@ -728,12 +728,12 @@ void scene_obj_state_dispatch(struct Room *obj)
         else if (obj->resetsAction)
         {
             obj->pairMove = PAIR_MOVE_NONE;
-            obj_reset_move_state(obj->subA);
+            obj_reset_jump(obj->subA);
             if (obj->subA->zOffset > 0)
                 obj->subA->zOffset = 0;
             if (obj->together)
             {
-                obj_reset_move_state(obj->subB);
+                obj_reset_jump(obj->subB);
                 if (obj->subB->zOffset > 0)
                     obj->subB->zOffset = 0;
             }
@@ -743,17 +743,17 @@ void scene_obj_state_dispatch(struct Room *obj)
             {
                 obj->subB->posZ = obj->subA->posZ;
                 obj->subB->zOffset = obj->subA->zOffset;
-                if (contacts_obj_start_move(obj->subB, 1, 0, obj->subA->posX / 256, obj->subA->posY / 256,
+                if (obj_start_straight_move(obj->subB, 1, 0, obj->subA->posX / 256, obj->subA->posY / 256,
                                             obj->subA->posZ / 256, obj->move100))
                 {
                     while (unit_distance(obj->subB, obj->subA) > 0x1000 ||
                            overlaps_entry_lists(obj, obj->subB))
                     {
-                        advance_obj_motion(obj->subB, obj->entries);
-                        if (!obj_flags_2b5_07_set(obj->subB))
+                        obj_step_move(obj->subB, obj->entries);
+                        if (!obj_move_running(obj->subB))
                             break;
                     }
-                    obj_finish_move_step(obj->subB);
+                    obj_end_move(obj->subB);
                 }
                 obj->subB->prev.posX = obj->subB->posX;
                 obj->subB->prev.posY = obj->subB->posY;

@@ -28,11 +28,9 @@ static inline void obj_alloc_entry_inl(struct FieldObj *obj, u8 mode)
     }
 }
 
-// Links (linked != 0) or unlinks a FieldObj's sprite. Linking queues the sprite update and marks or
-// allocates its menu entry when ownEntry is set; unlinking unmarks the entry, stores the link
-// in shadow and takes the sprite off the list. Nothing happens if spriteKindIndex is 0xFF or the link is
-// unchanged.
-void obj_set_sprite_link(struct FieldObj *obj, u32 linked)
+/* Shows or hides the object's sprite. An object with a sprite entry of its own takes the entry or gives it
+ * up. */
+void obj_set_visible(struct FieldObj *obj, u32 linked)
 {
     if (obj->spriteKindIndex == 0xFF)
         return;
@@ -78,22 +76,21 @@ struct FieldBits379
     u8 rest : 6;
 };
 
-/* Sets the object's active flag (active: it takes part in contacts) to `on`. */
+/* Whether the object moves and takes part in contacts. */
 void obj_set_active(struct FieldObj *obj, u32 on)
 {
     obj->active = on;
 }
 
-/* Asks for the object's priority and levels to be worked out again. */
-void obj_mark_dirty(struct FieldObj *obj)
+/* Lets the sprite's priority follow the map cell again. */
+void obj_set_auto_priority(struct FieldObj *obj)
 {
     obj->autoPriority = 1;
     obj->updateLevels = 1;
 }
 
-/* Script command 85: sets the priorities of the object's sprite to low (0 and 1) and high (2 and 3), uses
- * high for the shadow and clears autoPriority. */
-void obj_set_sub_1f_bits(struct FieldObj *obj, u32 low, u32 high)
+/* Fixes the sprite's priorities: `low` below and `high` above the upper layer; the shadow takes `high`. */
+void obj_set_priority(struct FieldObj *obj, u32 low, u32 high)
 {
     obj->autoPriority = 0;
     obj->sprite->priority.bits.prio0 = low;
@@ -101,9 +98,8 @@ void obj_set_sub_1f_bits(struct FieldObj *obj, u32 low, u32 high)
     obj->shadowPriority = high;
 }
 
-/* Sets the object's id to entry tableIdx of its id table. If the id changed, the object's
- * special flag and animation are refreshed, and the object's request bit is set. */
-void obj_set_table_id(struct FieldObj *obj, u8 tableIdx)
+/* Shows sprite tableIdx of the object's table; obj_undo_override_1 undoes it. */
+void obj_set_table_sprite(struct FieldObj *obj, u8 tableIdx)
 {
     u16 newId = obj->spriteKinds[tableIdx];
 
@@ -117,9 +113,8 @@ void obj_set_table_id(struct FieldObj *obj, u8 tableIdx)
     obj->prevIdOverridden = 1;
 }
 
-/* Temporarily switches the object to the id in its id table at idx. The previous id is saved so the override
- * can undo it; a changed id refreshes the special flag and the animation. Sets idOverridden. */
-void obj_set_table_id_flag7(struct FieldObj *obj, u8 idx)
+/* Shows sprite idx of the object's table for a while; obj_undo_override_0 undoes it. */
+void obj_override_table_sprite(struct FieldObj *obj, u8 idx)
 {
     u16 newId = obj->spriteKinds[idx];
 
@@ -133,9 +128,8 @@ void obj_set_table_id_flag7(struct FieldObj *obj, u8 idx)
     obj->idOverridden = 1;
 }
 
-/* Turns obj to face direction stage (0-7): heading gets the angle (stage * 32), the previous direction and
- * heading the same values, and the object's data callback runs with 0. */
-void obj_set_stage(struct FieldObj *obj, u8 stage)
+/* Turns the object to direction `dir` (0-7). */
+void obj_set_dir(struct FieldObj *obj, u8 stage)
 {
     FIELD_OBJ_SET(obj, dir, stage);
     obj->heading = stage << 5;
@@ -144,52 +138,45 @@ void obj_set_stage(struct FieldObj *obj, u8 stage)
     OBJ_CALL(obj, syncFacing, 0);
 }
 
-/* Sets an object's mode and copies it to the object's main sprite (animSpeed). */
-void flags_obj_set_mode(struct FieldObj *obj, s8 mode)
+/* Sets the speed of the object's animations (0x10 = 1.0). */
+void obj_set_anim_speed(struct FieldObj *obj, s8 mode)
 {
     obj->animSpeed = mode;
     obj->sprite->animSpeed = mode;
 }
 
-/* Reloads the current animation of the object's main sprite. */
-void obj_refresh_sub_attr(struct FieldObj *obj)
+/* Starts the current animation again. */
+void obj_reload_anim(struct FieldObj *obj)
 {
     obj_load_record(obj->sprite, obj->sprite->anim, 0, NULL, 0);
 }
 
-/* Sets the object's current move speed (moveSpeed, 8.8 px a frame). The target speed (walkSpeed) is not
- * touched. */
-void set_half_23e(struct FieldObj *obj, s16 speed)
+void obj_set_move_speed(struct FieldObj *obj, s16 speed)
 {
     obj->moveSpeed = speed;
 }
 
-/* Sets the rotation tween's mode (rotationMode, axis E) to 0. */
-void obj_clear_flags_2b6_30(struct FieldObj *obj)
+void obj_stop_rotation_tween(struct FieldObj *obj)
 {
     obj->rotationMode = 0;
 }
 
-/* Stops the tween of the object's y stretch. */
-void obj_clear_flags_2b6_0c(struct FieldObj *obj)
+void obj_stop_stretch_y_tween(struct FieldObj *obj)
 {
     obj->stretchYMode = 0;
 }
 
-/* Clears the post-scale X tween mode (stretchXMode), leaving the other tween modes alone. */
-void obj_clear_flags_2b6_03(struct FieldObj *obj)
+void obj_stop_stretch_x_tween(struct FieldObj *obj)
 {
     obj->stretchXMode = 0;
 }
 
-/* Stops the tween of the object's y scale. */
-void obj_clear_flags_2b5_c0(struct FieldObj *obj)
+void obj_stop_scale_y_tween(struct FieldObj *obj)
 {
     obj->scaleYMode = 0;
 }
 
-/* Clears the scale tween mode of axis A (scaleXMode), leaving the other flags alone. */
-void obj_clear_flags_2b5_30(struct FieldObj *obj)
+void obj_stop_scale_x_tween(struct FieldObj *obj)
 {
     obj->scaleXMode = 0;
 }
@@ -197,8 +184,7 @@ void obj_clear_flags_2b5_30(struct FieldObj *obj)
 /* the two bytes from moveMode to moveStopsAtTiles */
 #define MOVE_BYTE(obj, n) (&(obj)->blinkTimer)[1 + (n)]
 
-/* Returns 1 if the rotation tween's mode (rotationMode) is nonzero, 0 otherwise. */
-u8 obj_flags_2b6_30_set(struct FieldObj *obj)
+u8 obj_rotation_tween_running(struct FieldObj *obj)
 {
     u32 v = MOVE_BYTE(obj, 1) & 0x30;
     u8 r = v;
@@ -211,8 +197,7 @@ u8 obj_flags_2b6_30_set(struct FieldObj *obj)
     return r;
 }
 
-/* Returns 1 if the tween mode in stretchYMode (axis D) is nonzero, 0 otherwise. */
-s32 obj_flags_2b6_0c_set(struct FieldObj *obj)
+s32 obj_stretch_y_tween_running(struct FieldObj *obj)
 {
     u32 modeBits = MOVE_BYTE(obj, 1) & 0xC;
     u8 result = modeBits;
@@ -225,8 +210,7 @@ s32 obj_flags_2b6_0c_set(struct FieldObj *obj)
     return result;
 }
 
-/* Returns 1 if the post-scale X tween's mode (stretchXMode) is nonzero, 0 otherwise. */
-s32 obj_flags_2b6_03_set(struct FieldObj *obj)
+s32 obj_stretch_x_tween_running(struct FieldObj *obj)
 {
     u32 mode = MOVE_BYTE(obj, 1) & 0x3;
     u8 active = mode;
@@ -239,8 +223,7 @@ s32 obj_flags_2b6_03_set(struct FieldObj *obj)
     return active;
 }
 
-/* Returns 1 if scaleYMode are set, 0 otherwise. */
-u8 obj_flags_2b5_c0_set(struct FieldObj *obj)
+u8 obj_scale_y_tween_running(struct FieldObj *obj)
 {
     u32 bits = MOVE_BYTE(obj, 0) & 0xC0;
     u8 anySet = bits;
@@ -253,7 +236,6 @@ u8 obj_flags_2b5_c0_set(struct FieldObj *obj)
     return anySet;
 }
 
-/* Returns 1 if the object's scale tween (axis A's TweenMode, scaleXMode) is not off, 0 otherwise. */
 u8 obj_scale_x_tween_running(struct FieldObj *obj)
 {
     u32 mode = MOVE_BYTE(obj, 0) & 0x30;
@@ -266,10 +248,9 @@ u8 obj_scale_x_tween_running(struct FieldObj *obj)
     return active;
 }
 
-/* Starts obj's rotation tween: turns `angle` (whole units, the sign of `dir` gives the way) from the
- * sprite's current rotation, by `stepOrFrames` per frame (mode 1, TWEEN_STEP) or over `stepOrFrames`
- * frames (mode 2, TWEEN_TIMED). A timed tween of angle 0 isn't started: returns 0, else 1. */
-u32 obj_set_move_params(struct FieldObj *obj, u32 mode, s32 angleArg, s32 dir, s32 stepOrFramesArg)
+/* Starts to turn the sprite by angleArg (0x100 = a full turn); the sign of dir is the way round. TWEEN_STEP
+ * turns by stepOrFramesArg a frame, TWEEN_TIMED takes that many frames. */
+u32 obj_tween_rotation(struct FieldObj *obj, u32 mode, s32 angleArg, s32 dir, s32 stepOrFramesArg)
 {
     u16 angle = angleArg;
     u16 stepOrFrames = stepOrFramesArg;
@@ -292,15 +273,14 @@ u32 obj_set_move_params(struct FieldObj *obj, u32 mode, s32 angleArg, s32 dir, s
     return 1;
 }
 
-/* Returns moveHeld (0 or 1). What the bit means is not known yet. */
-u8 flag_2b5_bit3(struct FieldObj *obj)
+/* Whether a jump started by obj_start_jump goes on. */
+u8 obj_jump_running(struct FieldObj *obj)
 {
     return obj->moveHeld != 0;
 }
 
-/* Starts a move to `value`: mode 0 goes through obj_init_motion, other modes through
-   motion_obj_set_move_target. The speed (moveSpeed) is kept across the call, and moveHeld is set. */
-void obj_set_move(struct FieldObj *obj, u32 mode, u32 value)
+/* Starts a jump with the launch speed `value` (mode 0) or `value` pixels high. */
+void obj_start_jump(struct FieldObj *obj, u32 mode, u32 value)
 {
     s32 speed = obj->moveSpeed;
 
@@ -312,15 +292,14 @@ void obj_set_move(struct FieldObj *obj, u32 mode, u32 value)
     obj->moveHeld = 1;
 }
 
-/* Sets the object's default gravity to limit; the previous one is kept in savedGravity. */
-void obj_set_limit(struct FieldObj *obj, s32 limit)
+/* Sets the gravity of the next jump; obj_end_jump puts the old one back. */
+void obj_set_jump_gravity(struct FieldObj *obj, s32 limit)
 {
     obj->savedGravity = obj->defaultGravity;
     obj->defaultGravity = limit;
 }
 
-/* Returns 1 if any of moveMode are set, 0 otherwise. */
-u8 obj_flags_2b5_07_set(struct FieldObj *obj)
+u8 obj_move_running(struct FieldObj *obj)
 {
     u32 bits = MOVE_BYTE(obj, 0) & 0x7;
     u8 anySet = bits;
@@ -335,19 +314,18 @@ u8 obj_flags_2b5_07_set(struct FieldObj *obj)
 
 extern const u8 gObjMoveTableMode1[];
 
-/* Starts blinking in the given mode: remembers the sprite's mode, takes the first time of the mode's table
- * into blinkTimer and links the sprite again. */
-void obj_set_motion_mode(struct FieldObj *obj, u32 mode)
+/* Starts blinking slower and slower (mode 1) or faster and faster. */
+void obj_start_blink(struct FieldObj *obj, u32 mode)
 {
     obj->blinkEnd = obj->sprite->flags.bits.mode;
     obj->blinkMode = mode;
     obj->blinkPtr = mode == 1 ? (u8 *)(gObjMoveTableMode1 + 1) : (u8 *)(gFrameAttrTable + 0x31);
     obj->blinkTimer = *obj->blinkPtr;
-    obj_set_sprite_link(obj, 0);
+    obj_set_visible(obj, 0);
 }
 
-/* Sort comparator for field objects: returns a->depth - b->depth (their sort depth), or 0 when the depths are
- * equal or both objects share a bit in the masks of the tile they stand on. */
+/* Compares two objects by height for the draw order. Objects on the same map layer with a slope below one of
+ * them count as equal. */
 s32 obj_compare_depth(struct FieldObj *a, struct FieldObj *b)
 {
     if (a->depth != b->depth &&
@@ -356,11 +334,9 @@ s32 obj_compare_depth(struct FieldObj *a, struct FieldObj *b)
     return 0;
 }
 
-/* Runs the object's data callback (data->callback, with the object's sub-offset and idx), then keeps
- * its link to list[linkIndex], the object it stands on. Once its height (posZ) reaches the top of
- * that object (posZ + zOffset + boxHeight), the link is dropped. depth gets the height the object is
- * drawn at: posZ, plus the linked object's top when it is still linked. */
-void obj_update_link_pos(struct FieldObj *obj, struct FieldObj **list, u8 idx)
+/* Lets the object settle on the floor and works out its height in the draw order. One that is linked to
+ * another counts as standing on it until it is above that one's top. */
+void obj_update_depth(struct FieldObj *obj, struct FieldObj **list, u8 idx)
 {
     struct FieldObj *linked;
     s32 drawH;
@@ -385,7 +361,7 @@ void obj_update_link_pos(struct FieldObj *obj, struct FieldObj **list, u8 idx)
 }
 
 /* Forgets what the object touches and stands on. */
-void obj_reset_link_fields(struct FieldObj *obj)
+void obj_clear_contacts(struct FieldObj *obj)
 {
     obj->touchedIndex = 0xFF;
     obj->standingOn = 0xFF;
@@ -398,23 +374,18 @@ void obj_reset_link_fields(struct FieldObj *obj)
     obj->tileContact = 0;
 }
 
-/* Activates the object's sprite entry: its entry in spriteTable goes from state 2 back to state 1
- * (menu_entry_mark_1). Other states are left alone. */
 void obj_entry_activate(struct FieldObj *obj)
 {
     menu_entry_mark_1(obj->spriteTable, obj->entry);
 }
 
-/* Releases the object's sprite entry: switches its slot in the entry table from state 1 to
- * state 2 (menu_entry_mark_2). */
 void obj_entry_release(struct FieldObj *obj)
 {
     menu_entry_mark_2(obj->spriteTable, obj->entry);
 }
 
-/* Frees the object's menu entry: refreshes it with restorePalette, clears the entry flag (ownEntry)
-   and marks the entry slot and sprite key as free. */
-void obj_release_entry(struct FieldObj *obj, u8 restorePalette)
+/* Gives up the object's sprite entry. */
+void obj_free_entry(struct FieldObj *obj, u8 restorePalette)
 {
     menu_entry_refresh(obj->spriteTable, obj->entry, restorePalette);
     obj->ownEntry = 0;
@@ -422,8 +393,7 @@ void obj_release_entry(struct FieldObj *obj, u8 restorePalette)
     obj->entrySprite = 0xFFFF;
 }
 
-/* Allocates the object's sprite entry from its key and sets the entry flag (entryAllocated).
- * The first slot in the object's slot mask gives the palette bank of the entry. */
+/* Takes a sprite entry for the object's own sprite; its palette is the first one the sprite uses. */
 void obj_alloc_entry(struct FieldObj *obj, u8 mode)
 {
     if (obj->entrySprite != 0xFFFF)
@@ -437,8 +407,7 @@ void obj_alloc_entry(struct FieldObj *obj, u8 mode)
     }
 }
 
-/* Sets the object's sprite key and its entry flag (ownEntry), then allocates the sprite entry
- * again using the object's current entry as its mode. */
+/* Gives the object a sprite entry of its own for sprite spriteKey. */
 void obj_request_entry(struct FieldObj *obj, u32 spriteKey)
 {
     obj->entrySprite = spriteKey;
@@ -446,19 +415,16 @@ void obj_request_entry(struct FieldObj *obj, u32 spriteKey)
     obj_alloc_entry(obj, obj->entry);
 }
 
-/* Angle (0..0xFFFF) from the object's position to its saved target point (fields 0x34/0x38),
-   or -1 when it is already there. */
-u32 obj_angle_to_saved_pos(struct FieldObj *obj)
+/* The direction the object has moved in since the last frame, -1 if it has not. */
+u32 obj_move_angle(struct FieldObj *obj)
 {
     if (obj->posY == obj->prev.posY && obj->posX == obj->prev.posX)
         return -1;
     return arc_tan2(obj->prev.posY - obj->posY, obj->posX - obj->prev.posX);
 }
 
-/* Clears an object's move state: no move counter (-1), rising cleared, the two
-   pending-move words (jumpStartZ, jumpStartOffset) set to -1 (none), and the current speed (moveSpeed) set
-   back to savedMoveSpeed. */
-void obj_reset_move_state(struct FieldObj *obj)
+/* Forgets the jump and goes back to the walking speed. */
+void obj_reset_jump(struct FieldObj *obj)
 {
     s32 *p24C;
     s32 *p250;
@@ -472,10 +438,8 @@ void obj_reset_move_state(struct FieldObj *obj)
     obj->moveSpeed = obj->savedMoveSpeed;
 }
 
-/* Sets an object's speed: the current speed (moveSpeed) and the target speed (walkSpeed) become `speed`,
-   airSpeed, defaultJumpSpeed and defaultGravity
-   take the other three values, and the motion counters reset (-1 means none pending). */
-void obj_set_motion_params(struct FieldObj *obj, u16 speed, u32 airSpeed, u32 jumpSpeed, u32 gravity)
+/* Sets the speeds for walking and in the air, and how the object jumps. */
+void obj_set_speeds(struct FieldObj *obj, u16 speed, u32 airSpeed, u32 jumpSpeed, u32 gravity)
 {
     obj->moveSpeed = speed;
     obj->walkSpeed = speed;
@@ -488,10 +452,9 @@ void obj_set_motion_params(struct FieldObj *obj, u16 speed, u32 airSpeed, u32 ju
     obj->jumpStartOffset = -1;
 }
 
-/* Sets the object's position to (x, y, z), or moves it by (x, y, z) plus its pending z step when addOffset is
-   set. With copyPos, the new position is also saved as the tween base, and an object with an owner runs its
-   data's tail callback so the sub-object follows. */
-void obj_set_or_add_pos(struct FieldObj *obj, s32 x, s32 y, s32 z, u32 copyPos, u32 addOffset)
+/* Puts the object at (x, y, z), or moves it by that if addOffset is set. With copyPos it counts as having
+ * been there before, so it does not collide on the way. */
+void obj_place(struct FieldObj *obj, s32 x, s32 y, s32 z, u32 copyPos, u32 addOffset)
 {
     if (addOffset == 0)
     {
@@ -520,9 +483,8 @@ void obj_set_or_add_pos(struct FieldObj *obj, s32 x, s32 y, s32 z, u32 copyPos, 
     obj->updateLevels = 1;
 }
 
-/* Updates the object's shadow sprite if it has one: marks it as changed, gives it the sprite's mode, and
- * loads it again if the object has an entry of its own (ownEntry). */
-void obj_sync_sprite_link(struct FieldObj *obj)
+/* Puts the sprite into the draw list, whether it is there or not (obj_set_visible does it only once). */
+void obj_show_sprite(struct FieldObj *obj)
 {
     u32 mode;
 
@@ -537,22 +499,16 @@ void obj_sync_sprite_link(struct FieldObj *obj)
     }
 }
 
-/* Points the object's data at the base class table (gObjBaseClass), then frees the object when flags bit 0
- * is set. */
-void obj_set_base_table(struct FieldObj *obj, u32 flags)
+/* Destructor: frees the object if bit 0 of flags is set. */
+void obj_destroy(struct FieldObj *obj, u32 flags)
 {
     obj->klass = &gObjBaseClass;
     if (flags & 1)
         heap_free_b(obj);
 }
 
-/*
- * Constructor of the default field object class: builds the base object (obj_init, which loads
- * object definition `def` when it isn't -1), switches the class table to gObjDefaultClass and
- * resets the class's own fields: the 7-bit values at 0x33C/0x33D to 0x7F, 0x33E to 0xFF, the
- * sprite flags in 0x352 and the attr sprite (none yet).
- */
-struct FieldObj *obj_init_defaults(struct FieldObj *obj, s32 def, u32 index)
+/* Constructor of a bro. */
+struct FieldObj *bro_init(struct FieldObj *obj, s32 def, u32 index)
 {
     obj_init(obj, def, index);
     obj->klass = &gObjDefaultClass;
@@ -587,7 +543,7 @@ extern u8 *gSelectStateCodePtrTable[];
  * one character or the other (rising picks between pairs); in mode 2 character 0 also turns 7 into 0xC and 9
  * into 0xE. Last, codes 7 and 0xC become their variants 8 and 0xD when last frame's code was that variant,
  * prevContactTool is set, or the previous action is 6 or 7. */
-void obj_select_state_code(struct FieldObj *obj, u32 mode)
+void bro_select_pose(struct FieldObj *obj, u32 mode)
 {
     s32 code = *(s8 *)(gSelectStateCodePtrTable[obj->index] + ((s16)obj->action));
 
@@ -648,9 +604,8 @@ void obj_select_state_code(struct FieldObj *obj, u32 mode)
     obj->u.bro.pose = code;
 }
 
-/* Refreshes the object's dirty data, then keeps what this frame found out about the bro in the prev fields
- * for the next one. */
-void obj_store_attrs(struct FieldObj *obj)
+/* Keeps what this frame found out about the bro for the next one. */
+void bro_end_frame(struct FieldObj *obj)
 {
     obj_refresh_dirty(obj);
     FIELD_OBJ_SET(obj, u.bro.prevContactIndex, obj->u.bro.contactIndex);
@@ -671,12 +626,8 @@ void obj_store_attrs(struct FieldObj *obj)
     obj->u.bro.slot->blockReasons = 0;
 }
 
-/* Places the object's sprites for a camera at (camX, camY). Objects flagged for simple placement
- * (drawnBelowAll) get their screen position straight from x, y and posZ, and their main sprite is
- * put there in front (depth 0xFFFF), unless they have no sprite yet or are culled; the rest go
- * through obj_update_screen_pos. Then the attr sprite, if shown and set to follow (attachedFollows),
- * is moved to the main sprite plus its offsets and takes the main sprite's priority bits. */
-void obj_place_sprite(struct FieldObj *obj, u16 camX, u16 camY, void *objs)
+/* Places the bro's sprite and the second one attached to him for a camera at (camX, camY). */
+void bro_place_sprite(struct FieldObj *obj, u16 camX, u16 camY, void *objs)
 {
     s32 sx;
     s32 sy;
@@ -708,10 +659,8 @@ void obj_place_sprite(struct FieldObj *obj, u16 camX, u16 camY, void *objs)
     }
 }
 
-/* Creates the object's sub sprite and its attr sprite. If obj_copy_sprite_attrs saved the attr sprite's
- * state earlier, the sprite is rebuilt from it (animation, frame, flags, timers) and the save is used up;
- * otherwise an empty attr sprite is made. */
-void init_pos_obj_refresh_sprite(struct FieldObj *obj, const u16 *ids, const u16 *extras, void *table)
+/* Creates the bro's two sprites, from what bro_save_sprites has saved if there is something. */
+void bro_create_sprites(struct FieldObj *obj, const u16 *ids, const u16 *extras, void *table)
 {
     obj_create_sub(obj, ids, extras, table);
     if (obj->u.bro.attachedSave.valid)
@@ -749,10 +698,8 @@ static inline void set_flags379_b0(u8 *p, u32 v)
     ((struct FieldBits379 *)p)->b0 = v;
 }
 
-/* Saves the object's sprites so init_pos_obj_refresh_sprite can rebuild them later: the main sprite through
- * obj_copy_sub_fields, then (unless it asks for a refresh) the attr sprite's flag bits, animation, frame and
- * timers, and marks that save valid. */
-void obj_copy_sprite_attrs(struct FieldObj *obj)
+/* Saves the bro's two sprites, so that bro_create_sprites can build them again. */
+void bro_save_sprites(struct FieldObj *obj)
 {
     obj_copy_sub_fields(obj);
     if (!obj->u.bro.attached->flags.bits.refresh)
@@ -761,12 +708,8 @@ void obj_copy_sprite_attrs(struct FieldObj *obj)
     }
 }
 
-/* Picks the animation record for a field object's sub-object: the frame index comes from the
-   gFrameAttrTable entry for the object's flags and stage (plus a per-state offset on the walking
-   and jumping states), and the record is reloaded only when the index, the direction bit or
-   force changes. For actions 0 to 3 the frame is kept as it is unless the flags select an attribute
-   entry, and the record is reloaded only when the frame or direction changes. */
-void obj_sub_frame_update(struct FieldObj *obj, u8 force)
+/* Animates the bro and places the sprites that belong to him. */
+void bro_update_anim(struct FieldObj *obj, u8 force)
 {
     u8 frameIndex;
     u32 dirBit;
@@ -1017,18 +960,15 @@ enum UnitState
     UNIT_STATE_WALK = 1, // velocity speedX/speedY not zero
     UNIT_STATE_AIR_UP = 2, // in the air (jumpFrame >= 0), not lower than in the last frame
     UNIT_STATE_AIR_DOWN = 3, // in the air, below that
-    UNIT_STATE_4 = 4, // stage 4 (obj_enter_stage4), sprite 0x103B/0x103C/0x1052
-    UNIT_STATE_5 = 5, // obj_enter_stage4_slot
-    UNIT_STATE_A = 0xA, // obj_enter_stage4_aux
+    UNIT_STATE_4 = 4, // stage 4 (bro_swim_up), sprite 0x103B/0x103C/0x1052
+    UNIT_STATE_5 = 5, // bro_swing_hammer
+    UNIT_STATE_A = 0xA, // bro_charge_hand
 };
 
 extern u8 gAuxOffsetTable[];
 
-/* Switches the unit's body sprite to `spriteId` (nothing to do when it already has it): gives back the
- * palette slot the old sprite held, flags the default sprites (0x1001, 0x1002, 0x1028) in defaultSprite,
- * loads the sprite into obj->sub, keeps its banks and paletteId in spriteExtra and refreshes the animation
- * state. */
-void obj_set_id(struct FieldObj *obj, u16 spriteId)
+/* Shows sprite `spriteId` as the bro's body, on the palettes it asks for itself. */
+void bro_set_sprite(struct FieldObj *obj, u16 spriteId)
 {
     u32 isDefault;
 
@@ -1049,10 +989,9 @@ void obj_set_id(struct FieldObj *obj, u16 spriteId)
     }
 }
 
-// Picks the unit's state from its motion: standing or walking on the ground, rising or coming down in the
-// air. With switchStage set (and no move running) a unit in the air goes to state 4 and stage 5 instead, and
-// one whose previous action was 4 gets its default sprite set and stage 3.
-void flags_obj_update_stage(struct FieldObj *obj, u8 switchStage)
+/* Standing, walking, rising or coming down, by how the bro moves. Under water, being in the air is swimming:
+ * he takes the swimming sprite and gives it back on the ground. */
+void bro_update_action(struct FieldObj *obj, u8 switchStage)
 {
     u32 spriteId;
 
@@ -1069,7 +1008,7 @@ void flags_obj_update_stage(struct FieldObj *obj, u8 switchStage)
                 spriteId = obj->u.bro.mini ? 0x103C : 0x103B;
             else
                 spriteId = 0x1052;
-            obj_set_id(obj, spriteId);
+            bro_set_sprite(obj, spriteId);
             if (obj->state != 4)
                 obj->state = 5;
         }
@@ -1096,15 +1035,12 @@ void flags_obj_update_stage(struct FieldObj *obj, u8 switchStage)
         spriteId = obj->u.bro.mini ? 0x1028 : 0x1001;
     else
         spriteId = 0x1002;
-    obj_set_id(obj, spriteId);
+    bro_set_sprite(obj, spriteId);
     obj->state = 3;
 }
 
-// Puts the bro in stage 4 and state UNIT_STATE_4: on entering it, body sprite 0x103B for Mario (0x103C when
-// mini) or 0x1052 for Luigi; already in it, the animation state is refreshed if the sprite is on hold. Then
-// starts the motion toward (defaultJumpSpeed, defaultGravity), sets counter and queues sound 0xD7
-// (play_sound).
-void obj_enter_stage4(struct FieldObj *obj)
+/* A stroke that takes the bro up in the water. */
+void bro_swim_up(struct FieldObj *obj)
 {
     u32 spriteId;
 
@@ -1115,7 +1051,7 @@ void obj_enter_stage4(struct FieldObj *obj)
             spriteId = obj->u.bro.mini ? 0x103C : 0x103B;
         else
             spriteId = 0x1052;
-        obj_set_id(obj, spriteId);
+        bro_set_sprite(obj, spriteId);
     }
     else if (obj->sprite->flags.bits.hold)
         obj_refresh_anim_state(obj, 1, -1, -1);
@@ -1125,10 +1061,8 @@ void obj_enter_stage4(struct FieldObj *obj)
     play_sound(0xD7, -1);
 }
 
-// Called for a unit whose exhausted is set. If it is a stage-3 body sprite already (0x103E for Mario, 0x1053
-// for Luigi), it goes to stage 3 with the default sprite for its variant (0x1028 or 0x1001 for Mario when
-// mini, 0x1002 for Luigi). Either way the flag is cleared.
-void obj_update_stage3_id(struct FieldObj *obj)
+/* The bro has his breath back: ends the exhausted pose if he shows it. */
+void bro_end_exhausted(struct FieldObj *obj)
 {
     u32 spriteId;
 
@@ -1139,15 +1073,13 @@ void obj_update_stage3_id(struct FieldObj *obj)
             spriteId = obj->u.bro.mini ? 0x1028 : 0x1001;
         else
             spriteId = 0x1002;
-        obj_set_id(obj, spriteId);
+        bro_set_sprite(obj, spriteId);
     }
     obj->u.bro.exhausted = 0;
 }
 
-// Puts the bro in stage 4 and state 5 (UNIT_STATE_5): body sprite 0x1025 for Mario ( 0x1029 with mini) or
-// 0x103F for Luigi, sprite mode 1, sound 0x3C (play_sound queues the song; both branches of `flag` play
-// the same one), then sets shadowOnGround and clears queueing and hasStruck.
-void obj_enter_stage4_slot(struct FieldObj *obj, u8 flag)
+/* Starts a hammer swing. The sound is the same under water. */
+void bro_swing_hammer(struct FieldObj *obj, u8 flag)
 {
     u32 spriteId;
 
@@ -1156,7 +1088,7 @@ void obj_enter_stage4_slot(struct FieldObj *obj, u8 flag)
         spriteId = obj->u.bro.mini ? 0x1029 : 0x1025;
     else
         spriteId = 0x103F;
-    obj_set_id(obj, spriteId);
+    bro_set_sprite(obj, spriteId);
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     if (flag == 0)
         play_sound(0x3C, -1);
@@ -1168,11 +1100,8 @@ void obj_enter_stage4_slot(struct FieldObj *obj, u8 flag)
     obj->u.bro.hasStruck = 0;
 }
 
-// Puts the bro in stage 4 and state UNIT_STATE_A: body sprite 0x1026 for Mario ( 0x102A with mini) or 0x1040
-// for Luigi, and shows the attached sprite (0x1059 / 0x105A, offset set 1 when the unit's slot value is 0xB,
-// else 0). Queues the looping sound 0x157 for Mario or 0x87 for Luigi (obj_enter_stage3_unlink stops it),
-// clears counter and queueing.
-void obj_enter_stage4_aux(struct FieldObj *obj)
+/* Mario begins to charge Firebrand or Luigi Thunderhand, with the glow at his hand. */
+void bro_charge_hand(struct FieldObj *obj)
 {
     u32 spriteId;
     u32 offsetSet;
@@ -1184,11 +1113,11 @@ void obj_enter_stage4_aux(struct FieldObj *obj)
         spriteId = obj->u.bro.mini ? 0x102A : 0x1026;
     else
         spriteId = 0x1040;
-    obj_set_id(obj, spriteId);
+    bro_set_sprite(obj, spriteId);
     offsetSet = 0;
     if (obj->u.bro.slot->actionSet == 0xB)
         offsetSet = 1;
-    obj_setup_aux_sprite(obj, offsetSet);
+    bro_attach_glow(obj, offsetSet);
     isLuigi = obj->index;
     song = 0x87;
     if (isLuigi == 0)
@@ -1199,10 +1128,8 @@ void obj_enter_stage4_aux(struct FieldObj *obj)
     obj->u.bro.queueing = 0;
 }
 
-/* Moves obj to stage 3: sets the stage bits, unlinks its aux sprite from the sprite list, picks the
-   sprite id (0x1028 for a flagged unit with variant 0, 0x1001 for the rest of variant 0, 0x1002
-   otherwise), stops the two sounds that belong to its variant and resets its state to UNIT_STATE_STAND. */
-void obj_enter_stage3_unlink(struct FieldObj *obj)
+/* Ends Firebrand or Thunderhand: glow and sounds go, the bro stands. */
+void bro_end_hand(struct FieldObj *obj)
 {
     u32 spriteId;
     u32 songFirst;
@@ -1215,7 +1142,7 @@ void obj_enter_stage3_unlink(struct FieldObj *obj)
         spriteId = obj->u.bro.mini ? 0x1028 : 0x1001;
     else
         spriteId = 0x1002;
-    obj_set_id(obj, spriteId);
+    bro_set_sprite(obj, spriteId);
     v = obj->index;
     songFirst = 0x87;
     if (v == 0)
@@ -1229,10 +1156,10 @@ void obj_enter_stage3_unlink(struct FieldObj *obj)
     obj->action = UNIT_STATE_STAND;
 }
 
-/* Sets up the unit's attached sprite as the aux sprite for its variant (0x1059 or 0x105A), places it at the
- * unit sprite's position plus the offset for the unit's facing from the offset set offsetSet in
- * gAuxOffsetTable, and starts it in animation mode 0. */
-void obj_setup_aux_sprite(struct FieldObj *obj, u32 offsetSet)
+/* Shows the glow of Firebrand or Thunderhand at the bro's hand. The place depends on his direction;
+ * gAuxOffsetTable has a set of places for him alone (0), in a room action set 0xB (1) and behind the other
+ * bro (2). */
+void bro_attach_glow(struct FieldObj *obj, u32 offsetSet)
 {
     u8 *offsets;
 
@@ -1254,10 +1181,8 @@ void obj_setup_aux_sprite(struct FieldObj *obj, u32 offsetSet)
     obj->u.bro.attached->flags.bits.mode = ANIM_LOOP;
 }
 
-/* Shows sprite 0x1045 (animation 1) as the unit's attached sprite: it takes the first two priorities of the
- * unit's sprite and sits at the unit sprite's position, offset by (0, 0, -4), animation mode 2 (stop at the
- * end). */
-void obj_setup_aux_1045(struct FieldObj *obj)
+/* Shows the barrel falling apart in front of the bro. */
+void bro_attach_barrel_debris(struct FieldObj *obj)
 {
     struct Sprite *aux;
     u32 bits01;
@@ -1285,9 +1210,8 @@ void obj_setup_aux_1045(struct FieldObj *obj)
     obj->u.bro.attached->flags.bits.mode = ANIM_VANISH;
 }
 
-/* Shows sprite 0x1054 as the unit's attached sprite: it takes the first two priorities of the unit's sprite
- * and sits at the unit sprite's position, offset by (0, -16, -4). */
-void obj_setup_aux_1054(struct FieldObj *obj)
+/* Shows the sign over the bro that something is buried here. */
+void bro_attach_bean_sign(struct FieldObj *obj)
 {
     struct Sprite *aux;
     u32 bits01;
@@ -1317,9 +1241,8 @@ void obj_setup_aux_1054(struct FieldObj *obj)
     obj->u.bro.attached->flags.bits.mode = ANIM_LOOP;
 }
 
-/* Shows sprite 0x8004 as the unit's attached sprite: it takes the first two priorities of the unit's sprite
- * and sits at the unit sprite's position, offset by (0, -32, -4). */
-void obj_setup_aux_8004(struct FieldObj *obj)
+/* Shows sprite 0x8004 above the bro. */
+void bro_attach_sign_unused(struct FieldObj *obj)
 {
     struct Sprite *aux;
     u32 bits01;
@@ -1349,10 +1272,8 @@ void obj_setup_aux_8004(struct FieldObj *obj)
     obj->u.bro.attached->flags.bits.mode = ANIM_LOOP;
 }
 
-/* Shows sprite 0x800B (bank 2, animation 2) as the unit's attached sprite, unlinked from the body
- * (attachedFollows clear) and with no offset: it takes the first two priorities of the unit's sprite and sits
- * at the unit sprite's position, animation mode 2 (stop at the end). */
-void attach_sprite_setup(struct FieldObj *obj)
+/* Shows the star of a hit where the bro is; it stays there. */
+void bro_attach_hit_star(struct FieldObj *obj)
 {
     struct Sprite *aux;
     u32 bits23;
@@ -1377,11 +1298,9 @@ void attach_sprite_setup(struct FieldObj *obj)
     obj->u.bro.attached->flags.bits.mode = ANIM_VANISH;
 }
 
-/* Mode 0: shows the attached sprite 0x800B (bank 2) with animation `anim`, unlinked from the body
- * (attachedFollows clear), copying the body sprite's first two priorities and depth. Mode 1: copies the body
- * sprite's fields back (obj_copy_sub_fields), saves its spriteKind, faces the way obj->dir says, and sets the
- * unit's own sprite id (0x104B for variant units, else 0x103D or 0x1032 by mini). */
-void attach_sprite_mode(struct FieldObj *obj, u32 mode, u32 anim)
+/* At the start of a battle: with mode 0 the attached sprite is the star of a hit (animation anim), with mode
+ * 1 the bro himself gets hurt. */
+void bro_show_battle_hit(struct FieldObj *obj, u32 mode, u32 anim)
 {
     struct Sprite *aux;
     u32 bits23;
@@ -1411,15 +1330,14 @@ void attach_sprite_mode(struct FieldObj *obj, u32 mode, u32 anim)
             spriteId = obj->u.bro.mini ? 0x103D : 0x1032;
         else
             spriteId = 0x104B;
-        obj_set_id(obj, spriteId);
+        bro_set_sprite(obj, spriteId);
         break;
     }
 }
 
-/* Sets the unit's current slot value. The first change from the old value saves it in prev and
-   takes the pending count from pair[] for the side the unit is on; the new value then clears that pair entry.
-   */
-void obj_set_slot_value(struct FieldObj *unit, u32 value)
+/* Changes to list `value` of actions. The first change remembers the old list and the place in it, for
+ * obj_shift_state_slots. */
+void bro_set_action_set(struct FieldObj *unit, u32 value)
 {
     u8 old = unit->u.bro.slot->actionSet;
     if (old != value)

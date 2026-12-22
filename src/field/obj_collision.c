@@ -22,7 +22,7 @@ struct MapTile;
 struct FieldMap;
 
 /* gFrameAttrTable row for eight directions with mirrored ones sharing frames
-   (see obj_set_cell_coord): frame in bits 0-6, drawn flipped in bit 7. */
+   (see obj_set_dir_anim): frame in bits 0-6, drawn flipped in bit 7. */
 #define FRAME_ATTR_8DIR_MIRRORED 0x20
 
 /* Inlined copy of obj_shift_state_slots. */

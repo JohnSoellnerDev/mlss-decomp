@@ -79,14 +79,14 @@ void pair_begin_state_6c(struct Room *obj)
         b->u.bro.joined = 1;
     }
     obj->subB->u.bro.onTileCorners = 1;
-    obj_setup_aux_sprite(obj->subB, 2);
+    bro_attach_glow(obj->subB, 2);
     obj->timer26E = 0;
     obj->maySwitch = 0;
     obj->inAction = 1;
     obj->subA->state = 4;
-    obj_set_id(obj->subA, 0x104D);
+    bro_set_sprite(obj->subA, 0x104D);
     obj->subB->state = 4;
-    obj_set_id(obj->subB, 0x1026);
+    bro_set_sprite(obj->subB, 0x1026);
     a = obj->subA;
     a->sprite->animSpeed = 8;
     a->animSpeed = 8;
@@ -156,7 +156,7 @@ void pair_state_6c_76_step(struct Room *obj)
         struct FieldObj *a;
 
         pair_call_entry_routine(obj, *slotA);
-        obj_advance_motion(*slotA);
+        obj_check_move_end(*slotA);
         a = *slotA;
         OBJ_CALL(a, stepTowardGoal);
         if (moved)
@@ -203,7 +203,7 @@ void pair_state_6c_76_step(struct Room *obj)
         {
             a->state = 3;
             (*slotA)->action = 0x74;
-            obj_set_id(*slotA, 0x1002);
+            bro_set_sprite(*slotA, 0x1002);
             {
                 struct FieldObj **slotB = &obj->subB;
 
@@ -256,7 +256,7 @@ void pair_state_6c_76_step(struct Room *obj)
         struct FieldObj *a;
 
         pair_call_entry_routine(obj, *slotB);
-        obj_advance_motion(*slotB);
+        obj_check_move_end(*slotB);
         b = *slotB;
         OBJ_CALL(b, stepTowardGoal);
         update_linked_pos(*slotB, obj->entries, 0, 0);
@@ -379,8 +379,8 @@ void pair_state_6c_76_step(struct Room *obj)
         pair_turn_and_sample(obj, 0);
         (*slotB)->state = 4;
         obj_load_record((*slotB)->u.bro.attached, 7, 0, NULL, 0);
-        obj_set_id(*slotA, 0x104E);
-        obj_set_id(*slotB, 0x1033);
+        bro_set_sprite(*slotA, 0x104E);
+        bro_set_sprite(*slotB, 0x1033);
         obj->flying = 0;
         a4 = *slotA;
 
@@ -462,7 +462,7 @@ void pair_state_6c_76_step(struct Room *obj)
         {
             b->state = 3;
             (*slotB)->action = 0x74;
-            obj_set_id(*slotB, 0x1001);
+            bro_set_sprite(*slotB, 0x1001);
             break;
         }
     }
@@ -568,7 +568,7 @@ void pair_state_6c_76_step(struct Room *obj)
                         {
                             struct FieldObj **slotA = &obj->subA;
 
-                            obj_set_id(*slotA, 0x1049);
+                            bro_set_sprite(*slotA, 0x1049);
                             unlink_d54((*slotB)->u.bro.attached);
                             obj->subB->dir = obj->subA->dir;
                             obj->subB->posX = obj->subA->posX - (gDirVectors[obj->subA->dir * 2] << 2);
@@ -654,20 +654,20 @@ void pair_state_6c_76_step(struct Room *obj)
 
         if ((overlaps_entry_lists(obj, *slotB) == 0 &&
              ((*slotB)->zOffset == 0 || (*slotB)->standingOn != -1)) ||
-            obj_flags_2b5_07_set(*slotB) == 0)
+            obj_move_running(*slotB) == 0)
         {
-            if (obj_flags_2b5_07_set(obj->subB) == 1)
+            if (obj_move_running(obj->subB) == 1)
             {
                 obj->subB->posX &= ~0xFF;
                 obj->subB->posY &= ~0xFF;
             }
-            obj_finish_move_step(obj->subB);
+            obj_end_move(obj->subB);
             mode = 3;
         }
         else
         {
-            advance_obj_motion(*slotB, obj->entries);
-            obj_advance_motion(*slotB);
+            obj_step_move(*slotB, obj->entries);
+            obj_check_move_end(*slotB);
             update_linked_pos(*slotB, obj->entries, 0, 0);
         }
         break;
@@ -743,8 +743,8 @@ void pair_state_6c_76_step(struct Room *obj)
             }
             (*slotB)->state = 3;
             (*slotA)->state = 3;
-            obj_set_id(*slotB, 0x1001);
-            obj_set_id(*slotA, 0x1002);
+            bro_set_sprite(*slotB, 0x1001);
+            bro_set_sprite(*slotA, 0x1002);
             unlink_d54((*slotB)->u.bro.attached);
             {
                 struct FieldObj *a = *slotA;
@@ -760,7 +760,7 @@ void pair_state_6c_76_step(struct Room *obj)
                     struct FieldObj *b = *slotB;
                     struct FieldObj *a = *slotA;
 
-                    contacts_obj_start_move(b, MOVE_BY_SPEED, 0, a->posX / 0x100, a->posY / 0x100,
+                    obj_start_straight_move(b, MOVE_BY_SPEED, 0, a->posX / 0x100, a->posY / 0x100,
                                             a->posZ / 0x100, obj->move100);
                 }
                 {

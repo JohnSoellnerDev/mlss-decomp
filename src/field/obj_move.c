@@ -25,12 +25,9 @@ enum MoveKind
 /* v / d rounded to nearest (d a power of two) */
 #define DIV_ROUND(v, d) ((v) / (d) + (((v) / ((d) / 2)) & 1))
 
-/*
- * Starts moving obj in a straight line to pixel (x, y, z), or by (x, y, z) when relative == 1.
- * MOVE_BY_SPEED steps speedOrFrames (obj->moveSpeed when 0) every frame; MOVE_BY_FRAMES arrives
- * after speedOrFrames frames. Returns 0 when obj is already there, 1 when the move has started.
- */
-u8 contacts_obj_start_move(struct FieldObj *obj, s32 kind, s32 relative, s32 x, s32 y, s32 z,
+/* Starts a move in a straight line to pixel (x, y, z), or by (x, y, z) if relative is 1. speedOrFrames
+ * depends on kind (enum MoveKind); 0 takes moveSpeed. Returns 0 if the object is there already. */
+u8 obj_start_straight_move(struct FieldObj *obj, s32 kind, s32 relative, s32 x, s32 y, s32 z,
                            u16 speedOrFrames)
 {
     s32 dx;
@@ -146,14 +143,12 @@ static inline u32 round_to_pixel(u32 v)
     return (v + ((v & 0x80) << 1)) & 0xFFFFFF00;
 }
 
-/* Starts a move of the object toward a target point (coordinates in whole units, <<8 internally).
-   move_mode 4 moves over a fixed duration (speed), 3 derives the duration from the distance and speed.
-   relative: the target is an offset from the object's current position. angle bends the path in an
-   arc, its sign (direction) picks the side. Returns 1 if a move was started, 0 if there is nothing to move. */
-u8 cell_motion_obj_move_toward_target(struct FieldObj *obj, u32 move_mode, u32 relative, s32 target_x,
-                                      s32 target_y, s32 target_z, s32 skip_x, s32 skip_y, s32 skip_z,
-                                      u16 scale_x, u16 scale_y, u16 scale_z, u16 angle, u16 speed,
-                                      s32 direction, u32 target_slot)
+/* Starts a move on an arc of `angle` around the pixel (target_x, target_y, target_z) or, if target_slot is
+ * not negative, around that room entry. move_mode 3 goes at `speed`, 4 takes `speed` frames; the sign of
+ * `direction` is the way round. Returns 0 if there is nothing to move. */
+u8 obj_start_swing_move(struct FieldObj *obj, u32 move_mode, u32 relative, s32 target_x, s32 target_y,
+                        s32 target_z, s32 skip_x, s32 skip_y, s32 skip_z, u16 scale_x, u16 scale_y,
+                        u16 scale_z, u16 angle, u16 speed, s32 direction, u32 target_slot)
 {
     s32 dist_x;
     s32 dist_y;
@@ -214,7 +209,8 @@ u8 cell_motion_obj_move_toward_target(struct FieldObj *obj, u32 move_mode, u32 r
     return 1;
 }
 
-void advance_obj_motion(struct FieldObj *obj, struct FieldObj **entries)
+/* One frame of the object's move and jump. On a slope the height follows. */
+void obj_step_move(struct FieldObj *obj, struct FieldObj **entries)
 {
     s32 vx;
     s32 vy;
@@ -326,13 +322,9 @@ void advance_obj_motion(struct FieldObj *obj, struct FieldObj **entries)
     }
 }
 
-/*
- * Checks whether the object's current move is over: a stepped move (mode 1) locks each axis once it has
- * reached or passed its target and ends when its main (fastest) axis has arrived, a swing (3/5) when arcPos
- * reaches arcAngle, a timed move (2/4) after moveDuration frames. Then ends the height motion once its
- * counter has run out, and clears each running scale animation that has reached its target.
- */
-void obj_advance_motion(struct FieldObj *obj)
+/* Ends the move once it has arrived: a straight move when its fastest axis is there, a swing at the end of
+ * its arc, a timed move after its frames. Ends the jump and the sprite tweens that are done as well. */
+void obj_check_move_end(struct FieldObj *obj)
 {
     s32 speedX;
     s32 speedY;
@@ -385,7 +377,7 @@ void obj_advance_motion(struct FieldObj *obj)
                 obj->posY = obj->moveDestY;
                 if (!obj->followsFloor && obj->jumpFrame == -1)
                     obj->zOffset = obj->moveDestZ - obj->posZ;
-                obj_finish_move_step(obj);
+                obj_end_move(obj);
             }
             break;
         case 3:
@@ -393,22 +385,22 @@ void obj_advance_motion(struct FieldObj *obj)
             if (obj->arcAngle > 0)
             {
                 if (obj->arcPos >= obj->arcAngle)
-                    obj_finish_move_step(obj);
+                    obj_end_move(obj);
             }
             else if (obj->arcAngle < 0)
             {
                 if (obj->arcPos <= obj->arcAngle)
-                    obj_finish_move_step(obj);
+                    obj_end_move(obj);
             }
             break;
         case 2:
         case 4:
             if (obj->moveTime >= obj->moveDuration)
-                obj_finish_move_step(obj);
+                obj_end_move(obj);
             break;
         }
         if (obj->moveHeld && obj->jumpFrame == -1)
-            obj_stop_motion(obj);
+            obj_end_jump(obj);
     }
     if (obj->visible)
     {
@@ -425,9 +417,8 @@ void obj_advance_motion(struct FieldObj *obj)
     }
 }
 
-/* Ends the current move once it has run: when one is active (moveMode), snaps the position to whole pixels (Z
- * only unless followsFloor is set), then clears the move's duration, the speeds and the move type. */
-void obj_finish_move_step(struct FieldObj *obj)
+/* Ends the current move on whole pixels. */
+void obj_end_move(struct FieldObj *obj)
 {
     if (obj->moveMode)
     {
@@ -445,9 +436,8 @@ void obj_finish_move_step(struct FieldObj *obj)
     }
 }
 
-/* Ends the motion obj is running (moveHeld): clears its counter and `rising`, resets jumpStartZ and
- * jumpStartOffset to -1, gives moveSpeed its saved value back, and also defaultGravity if that was saved. */
-void obj_stop_motion(struct FieldObj *obj)
+/* Ends the jump and gives back the speed and gravity from before it. */
+void obj_end_jump(struct FieldObj *obj)
 {
     s32 *p24C;
 

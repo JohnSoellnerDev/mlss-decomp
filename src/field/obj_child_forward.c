@@ -154,7 +154,7 @@ void obj_start_state(struct FieldObj *obj)
     {
         spriteId = 0x1002;
     }
-    obj_set_id(obj, spriteId);
+    bro_set_sprite(obj, spriteId);
     obj->action = 0;
     obj->shadowOnGround = 0;
 }
@@ -175,7 +175,7 @@ void obj_start_state_4(struct FieldObj *obj)
         spriteId = 0x1053;
         spriteId -= 0x15;
     }
-    obj_set_id(obj, spriteId);
+    bro_set_sprite(obj, spriteId);
     obj->u.bro.exhausted = 1;
 }
 
@@ -193,11 +193,11 @@ void obj_set_state_flags(struct FieldObj *obj, u8 table_id)
     }
     else if ((u16)(kind - 10) <= 2)
     {
-        obj_enter_stage3_unlink(obj);
+        bro_end_hand(obj);
     }
     obj->state = stage;
     obj->dir = facing;
-    obj_set_table_id(obj, table_id);
+    obj_set_table_sprite(obj, table_id);
 }
 
 /* Keeps the object's 3-bit state and direction, runs the start step for kinds 5-9 or the stage-3 unlink for
@@ -214,11 +214,11 @@ void obj_set_state_flags_alt(struct FieldObj *obj, u8 value)
     }
     else if ((u16)(kind - 10) <= 2)
     {
-        obj_enter_stage3_unlink(obj);
+        bro_end_hand(obj);
     }
     obj->state = state;
     obj->dir = dir;
-    obj_set_table_id_flag7(obj, value);
+    obj_override_table_sprite(obj, value);
 }
 
 /* Moves an object that forwards to a child, while its active is set: unless a move runs, the position
@@ -487,7 +487,7 @@ void forward_child_70(struct FieldObj *obj, struct FieldObj **entries, u32 cellS
     u8 step;
 
     step = cellStep;
-    obj_update_link_pos(obj, entries, step);
+    obj_update_depth(obj, entries, step);
     child = obj->u.enemy.body;
     if (child != NULL)
         OBJ_CALL(child, updateLinkPos, entries, step);
@@ -529,7 +529,7 @@ void forward_child_58(struct FieldObj *obj)
 {
     struct FieldObj *child;
 
-    obj_reset_link_fields(obj);
+    obj_clear_contacts(obj);
     child = obj->u.enemy.body;
     if (child != NULL)
         OBJ_CALL(child, resetLinks);
@@ -596,7 +596,7 @@ void forward_child_flag_20(struct FieldObj *obj)
 {
     struct FieldObj *child;
 
-    obj_sync_sprite_link(obj);
+    obj_show_sprite(obj);
     child = obj->u.enemy.body;
     if (child != NULL && child->active)
     {

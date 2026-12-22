@@ -45,7 +45,7 @@ void blooper_start_rise(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     enemy_wander_to(room, enemy, bro, kick, speed, wander->stepXChance, wander->stepYChance,
                     BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
     enemy_start_timed_move_z(enemy, enemy->posZ + (rise << 8), enemy->moveTime, 0);
-    obj_set_cell_coord(enemy, 0, 2);
+    obj_set_dir_anim(enemy, 0, 2);
     enemy->state = 1;
     enemy->dir = 0;
     enemy->sprite->animSpeed = *(wander->animSpeed + ai->index);
@@ -138,7 +138,7 @@ void blooper_start_chase(struct Room *room, struct FieldObj *enemy, EnemyFn *han
     z = bro->posZ + (rise << 8) - (enemy->posZ + enemy->zOffset);
     bro = enemy_target_bro(room);
     enemy_start_move_xyz(enemy, dx, dy, z, speed, (u8)1);
-    obj_set_cell_coord(enemy, 0, 2);
+    obj_set_dir_anim(enemy, 0, 2);
     enemy->state = 1;
     enemy->dir = 0;
     enemy->sprite->animSpeed = *(wander->animSpeed + ai->index);

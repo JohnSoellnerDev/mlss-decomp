@@ -1470,7 +1470,7 @@ void update_owner_objects(struct ScriptTask *owner)
             !(thread->flags & (SCRIPT_PAUSED | SCRIPT_SUSPENDED)))
         {
             if (!(*entry)->disabled)
-                advance_obj_motion(*entry, SCRIPT_ROOM(owner)->entries);
+                obj_step_move(*entry, SCRIPT_ROOM(owner)->entries);
         }
         else if ((thread->flags & (FIELD_SCRIPT_BEHAVE | SCRIPT_SUSPENDED | SCRIPT_PAUSED)) ==
                  FIELD_SCRIPT_BEHAVE)
@@ -1508,7 +1508,7 @@ void update_obj_sub_state(void *ctx, struct FieldObj *obj, struct ScriptThread *
                 thread->flags &= ~(FIELD_SCRIPT_THEN_IDLE | SCRIPT_WAIT_ANIM);
                 return;
             }
-            obj_apply_state_b(obj);
+            obj_undo_override_1(obj);
             thread->flags ^= SCRIPT_WAIT_ANIM;
         }
         obj->sprite->flags.bits.mode = ANIM_LOOP;
@@ -1908,16 +1908,16 @@ u32 obj_command_dispatch(struct ScriptTask *owner, struct FieldObj *ent, struct 
         break;
     }
     case 85:
-        obj_set_sub_1f_bits(ent, args[0], args[1]);
+        obj_set_priority(ent, args[0], args[1]);
         break;
     case 86:
-        obj_mark_dirty(ent);
+        obj_set_auto_priority(ent);
         break;
     case 87:
         free_slot_and_call_1588((s32)SCRIPT_ROOM(owner), 0, args[0], args[1]);
         break;
     case 109:
-        obj_apply_state_a(ent);
+        obj_undo_override_0(ent);
         break;
     case 110:
         obj_set_state(ent, args[0]);
@@ -2165,22 +2165,22 @@ s8 effect_entry_step(struct ScriptTask *owner, struct FieldObj *ent, struct Scri
     case 0:
     case 1:
         if (thread->flags & SCRIPT_WAIT_MOVE)
-            obj_finish_move_step(obj);
+            obj_end_move(obj);
         if (thread->flags & SCRIPT_WAIT_MOTION)
-            obj_stop_motion(obj);
+            obj_end_jump(obj);
         if (thread->flags & SCRIPT_WAIT_ANIM)
-            obj_apply_state_a(obj);
+            obj_undo_override_0(obj);
         reset_obj_params_b(owner->ctx, thread, rec->pc, args[2], flags, cur);
         rec->pc = args[2];
         break;
     case 2:
     case 3:
         if (thread->flags & SCRIPT_WAIT_MOVE)
-            obj_finish_move_step(obj);
+            obj_end_move(obj);
         if (thread->flags & SCRIPT_WAIT_MOTION)
-            obj_stop_motion(obj);
+            obj_end_jump(obj);
         if (thread->flags & SCRIPT_WAIT_ANIM)
-            obj_apply_state_a(obj);
+            obj_undo_override_0(obj);
         reset_obj_params_b(owner->ctx, thread, args[2], 0, flags, cur);
         break;
     case 4:
@@ -2189,11 +2189,11 @@ s8 effect_entry_step(struct ScriptTask *owner, struct FieldObj *ent, struct Scri
         if (idle)
         {
             if (thread->flags & SCRIPT_WAIT_MOVE)
-                obj_finish_move_step(obj);
+                obj_end_move(obj);
             if (thread->flags & SCRIPT_WAIT_MOTION)
-                obj_stop_motion(obj);
+                obj_end_jump(obj);
             if (thread->flags & SCRIPT_WAIT_ANIM)
-                obj_apply_state_a(obj);
+                obj_undo_override_0(obj);
             reset_obj_params_b(owner->ctx, thread, rec->pc, args[2], flags, cur);
         }
         else
@@ -2206,11 +2206,11 @@ s8 effect_entry_step(struct ScriptTask *owner, struct FieldObj *ent, struct Scri
         if (idle)
         {
             if (thread->flags & SCRIPT_WAIT_MOVE)
-                obj_finish_move_step(obj);
+                obj_end_move(obj);
             if (thread->flags & SCRIPT_WAIT_MOTION)
-                obj_stop_motion(obj);
+                obj_end_jump(obj);
             if (thread->flags & SCRIPT_WAIT_ANIM)
-                obj_apply_state_a(obj);
+                obj_undo_override_0(obj);
             reset_obj_params_b(owner->ctx, thread, args[2], 0, flags, cur);
         }
         else

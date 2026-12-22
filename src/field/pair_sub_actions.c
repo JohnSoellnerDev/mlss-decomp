@@ -136,9 +136,9 @@ u32 test_flag_stage(void *obj)
    samples the follower's trail. */
 void refresh_sub_pair_lists(struct Room *obj)
 {
-    advance_obj_motion(obj->subA, obj->entries);
-    advance_obj_motion(obj->subB, obj->entries);
-    if (obj_flags_2b5_07_set(obj->subA) == 0 && obj_flags_2b5_07_set(obj->subB) == 0)
+    obj_step_move(obj->subA, obj->entries);
+    obj_step_move(obj->subB, obj->entries);
+    if (obj_move_running(obj->subA) == 0 && obj_move_running(obj->subB) == 0)
     {
         select_sub_pair(obj);
         pair_turn_and_sample(obj, 0);
@@ -174,7 +174,7 @@ void advance_sub_a_state(struct Room *obj)
     }
     else if ((u16)(state - 0xA) <= 2)
     {
-        obj_enter_stage3_unlink(sub);
+        bro_end_hand(sub);
     }
 }
 
@@ -331,7 +331,7 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
             case BATTLE_START_STOMP:
             case BATTLE_START_SPIKE_GEAR:
                 motion_obj_set_move_target(unit, 0x10, -1, -1);
-                attach_sprite_mode(unit, 0, 0);
+                bro_show_battle_hit(unit, 0, 0);
                 unit->u.bro.attached->flags.bits.mode = ANIM_VANISH;
                 if (unit->spriteKind == 0x1001 || unit->spriteKind == 0x1028 || unit->spriteKind == 0x1002)
                 {
@@ -343,17 +343,17 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
                 unit->u.bro.attached->y = srcY - src->spriteHeight + 2;
                 break;
             case BATTLE_START_HAMMER:
-                attach_sprite_mode(unit, 0, 1);
+                bro_show_battle_hit(unit, 0, 1);
                 unit->u.bro.attached->x = srcX + 1;
                 unit->u.bro.attached->y = srcY - src->spriteHeight + 2;
                 break;
             case BATTLE_START_CAUGHT:
-                attach_sprite_mode(unit, 1, 0);
+                bro_show_battle_hit(unit, 1, 0);
                 break;
             case BATTLE_START_SPIKED:
-                obj_stop_motion(unit);
+                obj_end_jump(unit);
                 motion_obj_set_move_target(unit, 0x10, -1, -1);
-                attach_sprite_mode(unit, 1, 0);
+                bro_show_battle_hit(unit, 1, 0);
                 break;
             }
         }
@@ -423,7 +423,7 @@ void update_obj_pair_anim(struct Room *obj)
         case BATTLE_START_SPIKE_GEAR:
             if (unit->speedZ < 0)
             {
-                obj_reset_move_state(unit);
+                obj_reset_jump(unit);
             }
             if (unit->u.bro.attached->flags.bits.refresh)
             {
@@ -458,7 +458,7 @@ void update_obj_pair_anim(struct Room *obj)
         case BATTLE_START_SPIKED:
             if (unit->speedZ < 0)
             {
-                obj_reset_move_state(unit);
+                obj_reset_jump(unit);
                 obj->transitionTimer = 0;
                 obj->gfxState = 0xFF;
             }
@@ -471,10 +471,10 @@ void update_obj_pair_anim(struct Room *obj)
         {
             if (obj->subA->u.bro.joined)
             {
-                obj_finish_move_step(obj->subA);
-                obj_stop_motion(obj->subA);
-                obj_finish_move_step(obj->subB);
-                obj_stop_motion(obj->subB);
+                obj_end_move(obj->subA);
+                obj_end_jump(obj->subA);
+                obj_end_move(obj->subB);
+                obj_end_jump(obj->subB);
             }
             switch (obj->subA->u.bro.slot->actionSet)
             {
@@ -675,7 +675,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
             break;
         if (sub->u.bro.counter <= 0x3B)
         {
-            obj_enter_stage3_unlink(sub);
+            bro_end_hand(sub);
             sub->u.bro.partner->u.bro.busy = 0;
             break;
         }
@@ -700,14 +700,14 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
             obj_load_record(sub->u.bro.attached, 6, 0, NULL, 0);
         if (sub->u.bro.counter != 0 && --sub->u.bro.counter == 0)
         {
-            obj_enter_stage3_unlink(sub);
+            bro_end_hand(sub);
             sub->u.bro.partner->u.bro.busy = 0;
         }
         break;
     case 0x3A:
         if (--sub->u.bro.counter == 0)
         {
-            obj_set_id(sub, 0x1001);
+            bro_set_sprite(sub, 0x1001);
             obj_release_oam(obj->shots[0]);
             obj->gfxState = 0;
             obj->resetsAction = 1;
@@ -719,7 +719,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
         sub->state = 2;
         sub->dir = 5;
         motion_obj_set_move_target(sub, 0xC, 0x75 >> obj->underwater, -1);
-        obj_set_id(sub, 0x1002);
+        bro_set_sprite(sub, 0x1002);
         sub->airborne = 0;
         sub->u.bro.counter = 0;
         sub->action = 0x3F;
@@ -764,7 +764,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
         recB = sub->sprite->frame;
         entry = step & 0x7F;
         id = gIdTable14b4[entry + (sub->u.bro.statusIndex << 1)];
-        obj_set_id(sub, id);
+        bro_set_sprite(sub, id);
         obj_load_record(sub->sprite, recA, recB, NULL, 0);
         sub->sprite->scaleY = gIdTable14b4[(entry + (sub->u.bro.statusIndex << 1)) + 1];
         if (last != 0)
@@ -873,7 +873,7 @@ void update_sub_pair_d6ec(struct Room *pair)
         recordB = pair->subA->sprite->frame;
         spriteIndex = frameCode & 0x7F;
         spriteId = gPairSpriteIdTable[spriteIndex + (pair->subA->u.bro.statusIndex << 1)];
-        obj_set_id(pair->subA, spriteId);
+        bro_set_sprite(pair->subA, spriteId);
         obj_load_record(pair->subA->sprite, recordA, recordB, NULL, 0);
         pair->subA->sprite->scaleY =
             gPairSpriteIdTable[(spriteIndex + (pair->subA->u.bro.statusIndex << 1)) + 1];
