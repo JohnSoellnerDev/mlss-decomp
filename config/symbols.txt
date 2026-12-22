@@ -72,11 +72,11 @@
 03000D3C gLinkKeyMask ram
 03000D40 gSaveSlotCtl ram
 03000D44 gCurObj ram
-03000D48 gSpriteSortRoutine ram
-03000D4C gSpriteEmitRoutine ram
-03000D50 gSpriteThirdRoutine ram
-03000D58 gSpriteCmdHandlers ram
-03000D70 gSpriteHandlerMask ram
+03000D48 gSortOamNodes ram
+03000D4C gWriteOamNodes ram
+03000D50 gLinkOamNodes ram
+03000D58 gDrawPartsRoutines ram
+03000D70 gDrawPartsInRam ram
 03000D74 gModelCtx ram
 03000D78 gSpawnedEffect ram
 03000D7C gSpawnedSceneObj ram
@@ -131,7 +131,7 @@
 03000F64 gPhantomHitter ram
 03000F68 gPhantomHammerHero ram
 03000F6C gSoulHelperSpot ram
-03000F70 gSavedDispcnt ram
+03000F70 gTileWindowSavedDispcnt ram
 03000F78 gObjPaletteOwners ram
 03000F88 gVarBlockRoutineBase ram
 03000F8C gRectFillRoutinePtr ram
@@ -255,11 +255,11 @@
 08000800 reg_save_stub arm
 0800081C irq_registry_hook_pool data
 08000840 irq_registry_hook_pool_2 data
-08000850 sprite_pass_hook data
-080008B8 sprite_emit_hook data
-080008F0 sprite_hook_c data
-08000914 serial_routine_b arm
-0800098C serial_routine_a arm
+08000850 oam_nodes_sort_routine data
+080008B8 oam_nodes_write_routine data
+080008F0 oam_nodes_link_routine data
+08000914 clear_spans_routine arm
+0800098C canvas_tiles_routine arm
 08000AF0 gRamRoutinesRomEnd data size=80
 08000B70 var_block_routines data size=178
 08000CE8 rle_row_draw_routine data size=CC
@@ -420,30 +420,30 @@
 0801BCD4 anim_task_create thumb
 0801BD44 anim_global_free thumb
 0801BD64 anim_global_create thumb
-0801BD9C anim_load_gfx thumb
-0801BE98 clip_to_screen_rows thumb
-0801C124 draw_line_clipped thumb
-0801D358 draw_line_4bpp thumb
-0801D694 draw_edge thumb
-0801DA60 fill_span_rows thumb
-0801DB6C anim_dma_upload thumb
-0801DC14 fill_block_word thumb
-0801DC4C obj_call_hook_14 thumb
-0801DC60 draw_quad_face thumb
-0801DD94 draw_triangle_checked thumb
-0801DEA0 build_gradient_table thumb
-0801DF28 obj_dma_cancel_and_free thumb
-0801DFC4 setup_sprite_buffers thumb
-0801E164 obj_load_record thumb
-0801E400 decode_e400 thumb
-0801E6A0 sprite_step_e6a0 thumb
-0801E820 obj_gfx_step thumb
-0801EED0 draw_parts_rec6 thumb
-0801F384 draw_parts_rec5 thumb
-0801F7E4 draw_parts_rec4 thumb
-0801FBC0 draw_parts_one_pal thumb
-0801FFBC draw_parts_one_pal_rec3 thumb
-080203B0 draw_parts_one_pal_rec3_plain thumb
+0801BD9C canvas_init thumb
+0801BE98 canvas_clip_line thumb
+0801C124 canvas_draw_line_double_step thumb
+0801D358 canvas_draw_line thumb
+0801D694 canvas_draw_edge thumb
+0801DA60 canvas_fill_spans thumb
+0801DB6C canvas_upload_tiles thumb
+0801DC14 canvas_fill thumb
+0801DC4C canvas_make_tiles thumb
+0801DC60 canvas_draw_quad thumb
+0801DD94 canvas_draw_triangle thumb
+0801DEA0 canvas_upload_map thumb
+0801DF28 canvas_destroy thumb
+0801DFC4 sprite_routines_init thumb
+0801E164 sprite_set_anim thumb
+0801E400 sprite_make_tile_map thumb
+0801E6A0 sprite_step_anim thumb
+0801E820 sprite_draw thumb
+0801EED0 draw_parts_format0 thumb
+0801F384 draw_parts_format1 thumb
+0801F7E4 draw_parts_format2 thumb
+0801FBC0 draw_parts_format3 thumb
+0801FFBC draw_parts_format4 thumb
+080203B0 draw_parts_format5 thumb
 08020798 iwram_routine_03006c53 thumb
 080207BC sort_node_list thumb
 080207FC init_node_flags thumb
@@ -1954,27 +1954,27 @@
 0807A478 soul_helper_shoot_end thumb
 0807A4AC helper_shoot_begin_fan thumb
 0807A4D8 helper_shoot_fan thumb
-0807A558 spawn_kind_sprite thumb
-0807A750 iris_timer_step thumb
-0807AE94 sprite_release thumb
-0807AED4 sprite_frame_update thumb
-0807B568 update_slot_sprites thumb
-0807B7A0 update_sprite_list thumb
+0807A558 wipe_init thumb
+0807A750 wipe_step thumb
+0807AE94 wipe_destroy thumb
+0807AED4 battle_update_sprites thumb
+0807B568 hammer_sprites_set_colour thumb
+0807B7A0 model_tasks_step thumb
 0807B810 place_part_in_slot thumb
-0807BFE4 release_object thumb
-0807C074 place_from_table thumb
-0807C104 alloc_slot_for_node thumb
-0807C280 alloc_slot_refresh_for_node thumb
-0807C418 refresh_slots_for_mask thumb
-0807C4CC sprite_entry_update thumb
-0807C618 obj_bind_slots thumb
-0807C770 obj_spawn thumb
-0807C90C obj_spawn_linked thumb
-0807CA04 pool_slot_init thumb
-0807CAD4 obj_release thumb
-0807CC24 draw_sprite_nodes thumb
-0807CDA0 oam_place_points thumb
-0807CF0C emit_active_parts_oam thumb
+0807BFE4 part_release thumb
+0807C074 place_part_by_layout thumb
+0807C104 sprite_palette_anim_start thumb
+0807C280 sprite_palette_anim_replace thumb
+0807C418 sprite_palette_anim_stop thumb
+0807C4CC sprite_show thumb
+0807C618 sprite_release_palettes thumb
+0807C770 actor_spawn thumb
+0807C90C actor_spawn_child thumb
+0807CA04 fixed_actor_init thumb
+0807CAD4 actor_release thumb
+0807CC24 draw_nodes_step thumb
+0807CDA0 oam_rows_draw thumb
+0807CF0C shadows_draw thumb
 0807D478 number_popup thumb
 0807D554 number_popup_fly_right thumb
 0807D5D8 number_popup_rest_right thumb
@@ -2127,46 +2127,46 @@
 0808360C battle_map_init_at_origin thumb
 08083658 sprite_set_action thumb
 08083E1C sprite_copy_pose_to_ring thumb
-08084034 part_set_screen_position thumb
+08084034 oam_node_set_position thumb
 0808409C draw_text thumb
-08084170 vram_slots_draw_number thumb
-080842C8 find_frame_entry thumb
-080844B0 refresh_sprite_state thumb
-08084658 sprite_refresh_display thumb
-080846B4 signed_byte_e4 thumb
-080846C0 apply_offset_row thumb
-08084728 state_bits thumb
+08084170 draw_text_number thumb
+080842C8 actor_load_touch_box thumb
+080844B0 menu_palette_give_back thumb
+08084658 menu_palette_borrow thumb
+080846B4 part_height thumb
+080846C0 sprite_move_tiles thumb
+08084728 part_reaction_to thumb
 0808475C measure_text thumb
 080847C4 to_bcd thumb
 08084840 draw_decimal_digits thumb
-080849AC sprite_set_camera_offset thumb
-080849F4 block_flag_byte thumb
-08084A0C list_replace_active thumb
-08084A48 list_insert_before_active thumb
-08084A8C list_append_active thumb
-08084AD0 list_push_active thumb
-08084B14 list_remove_active thumb
-08084B74 spawn_obj_by_id thumb
-08084BFC init_sprite_object thumb
-08084D00 load_vram_tiles thumb
-08084DB4 set_tile_slot thumb
-08084E50 insert_span thumb
-08084EE0 alloc_tile_slot thumb
-08084FEC draw_slot_frame thumb
-080856C0 slot_block_ptr thumb
-080856D4 clear_map_rect thumb
-08085764 copy_map_rect_add thumb
-08085850 fill_map_rect thumb
-08085934 copy_slot_tiles thumb
-08085964 copy_into_slot thumb
-080859AC fill_slot thumb
-080859F0 draw_slot_number thumb
-08085A48 draw_slot_text thumb
-08085A9C release_tile_slot thumb
-08085B64 flush_copy_queue thumb
-08085BD8 free_slot_blocks thumb
-08085C7C reset_display thumb
-08085D34 restore_display thumb
+080849AC oam_node_place_at thumb
+080849F4 sprite_count_parts thumb
+08084A0C sprite_list_replace thumb
+08084A48 sprite_list_insert_before thumb
+08084A8C sprite_list_append thumb
+08084AD0 sprite_list_push thumb
+08084B14 sprite_list_remove thumb
+08084B74 sprite_create thumb
+08084BFC tile_window_init thumb
+08084D00 tile_window_load_frames thumb
+08084DB4 tile_slot_set thumb
+08084E50 tile_window_mark_changed thumb
+08084EE0 tile_slot_alloc thumb
+08084FEC tile_slot_draw_frame thumb
+080856C0 tile_slot_tiles thumb
+080856D4 tile_window_clear_rect thumb
+08085764 tile_window_copy_rect thumb
+08085850 tile_window_fill_rows thumb
+08085934 tile_slot_queue_tiles thumb
+08085964 tile_slot_set_tiles thumb
+080859AC tile_slot_fill thumb
+080859F0 tile_slot_draw_number thumb
+08085A48 tile_slot_draw_text thumb
+08085A9C tile_slot_release thumb
+08085B64 tile_window_flush thumb
+08085BD8 tile_window_free_blocks thumb
+08085C7C tile_window_show thumb
+08085D34 tile_window_destroy thumb
 08085D68 jump_velocity thumb
 08085F6C plan_jump_deltas_damped thumb
 080861A4 plan_jump_axis thumb
@@ -7698,8 +7698,8 @@
 081E3624 gHeapTagAnimGfxMid data size=8
 081E362C gHeapTagAnimTableA data size=8
 081E3634 gHeapTagAnimTableB data size=8
-081E363C gHeapTagSpriteBuffers data size=38
-081E3674 gKindTag data size=8
+081E363C gHeapTagOamRoutines data size=38
+081E3674 gHeapTagTileRuns data size=8
 081E367C gHeapTagSpriteNodes data size=8
 081E3684 gTagTask data size=8
 081E368C gTagEffect data size=8
@@ -7792,7 +7792,7 @@
 082010DC gHeapTagGoomdiverPath data size=8
 082010E4 gHeapTagKissPath data size=8
 082010EC gHeapTagBoomerangPath data size=8
-082010F4 gHeapTagKindSpriteBuf data size=8
+082010F4 gHeapTagWipePoints data size=8
 082010FC gBattleWordRecords data size=8
 08201104 gBattleWordSounds data size=10
 08201114 gBattleWordHalfWidths data size=8
@@ -7804,7 +7804,7 @@
 0820118C gHeapTagTileWindow data size=8
 08201194 gHeapTagBattleMap data size=8
 0820119C gHeapTagBattleScript data size=8
-082011A4 gSpriteObjectTag data size=8
+082011A4 gHeapTagTileWindowMap data size=8
 082011AC gSwingAdvPresses data size=3
 082011B0 gPairFxTag data size=8
 082011B8 gTagYbtb data size=8
@@ -11163,14 +11163,14 @@
 08390486 gUiXBoxesAndPuffs089f99acAnim015 data size=13
 08390499 gUiXBoxesAndPuffs089f99acAnim016 data size=13
 083904AC gUiXBoxesAndPuffs089f99acAnim017 data size=13
-083904C0 gRowsMode3 data size=7AA
-08390C6A gRowsMode1 data size=26
-08390C90 gAnimIndexMode3 data size=32A
-08390FBA gAnimIndexMode1 data size=136
+083904C0 gEnemyBoxes data size=7AA
+08390C6A gBroBoxes data size=26
+08390C90 gEnemyBoxOffsets data size=32A
+08390FBA gBroBoxOffsets data size=136
 083910F0 gEffectScriptTable data
 083910F2 gFxKeyframes data size=2
 083910F4 gLightShapePoints data size=32A4
-08394398 gAnimStepTable data size=36
+08394398 gDownShakeSteps data size=36
 083943CE gUnk_083943CE data size=C0DE
 083A04AC gKeyRepeatMaskPairs data size=10
 083A04BC gUnk_083A04BC data size=4
@@ -11179,10 +11179,10 @@
 083A0504 gGsysNamePtrTable data size=100
 083A0604 gUnk_083A0604 data size=40
 083A0644 gOamSizeTable data size=18
-083A065C gRomDefaults data size=18
-083A0674 gRomAllocSizes data size=C
-083A0680 gRomAllocTags data size=18
-083A0698 gE400RecordSizes data size=6
+083A065C gDrawPartsRomRoutines data size=18
+083A0674 gDrawPartsSizes data size=C
+083A0680 gHeapTagsDrawParts data size=18
+083A0698 gPartFormatSizes data size=6
 083A06A0 gTableEntryRows data size=2C
 083A06CC gBankRecordTablePtrs data size=2C
 083A06F8 gWindowData data size=2C
@@ -11392,7 +11392,7 @@
 083BA160 gMeteorSpotY data size=20
 083BA180 gPhantomTargetDx data size=10
 083BA190 gPhantomTargetDh data size=10
-083BA1A0 gShapeTable data size=28
+083BA1A0 gWipeStarPoints data size=28
 083BA1C8 gUnk_083BA1C8 data size=B8
 083BA280 gPoseTable data size=90
 083BA310 gChildChainOffsetTable data size=F
@@ -11415,8 +11415,8 @@
 083BA3AC gEffectRoutineTable data size=4D4
 083BA880 gParticleInitFns data size=10
 083BA890 gParticleStepFns data size=10
-083BA8A0 gModelPartWidthTable data size=C
-083BA8AC gModelPartHeightTable data size=C
+083BA8A0 gObjWidths data size=C
+083BA8AC gObjHeights data size=C
 083BA8B8 gRomPaletteStatus data size=40
 083BA8F8 gTextFrameTiles data size=5A0
 083BAE98 gStrNotEqual data size=4
@@ -11577,7 +11577,7 @@
 08500398 gLuigiBrosAttacks data size=D8
 08500470 gUnk_08500470 data size=1FF8
 08502468 gPartTemplates data size=207C
-085044E4 gRomMotionTable data size=4F8
+085044E4 gBattleLayouts data size=4F8
 085049DC gBattles data size=1760
 0850613C gBattleGfxSizes data size=C
 08506148 gFxPuffPairTinyStart data size=8
@@ -16898,7 +16898,7 @@
 08CDDC78 gBattleMapClass data size=10
 08CDDC88 gMapBg3ScrollClass data size=10
 08CDDC98 gMapObjLoaderClass data size=10
-08CDDCA8 gShapeTaskClass data size=10
+08CDDCA8 gWipeTaskClass data size=10
 08CDDCB8 gCellVtable data size=10
 08CDDCC8 gFieldScriptClass data size=10
 08CDDCD8 gSideScriptClass data size=10

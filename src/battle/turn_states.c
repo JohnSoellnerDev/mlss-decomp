@@ -101,7 +101,7 @@ void state_prepare_world(struct TaskNode *task)
 
     if (battle_fade_running() == 0)
     {
-        load_vram_tiles(gWorld->tileWindow);
+        tile_window_load_frames(gWorld->tileWindow);
         set_text_ptrs(0);
         for (bro = 0; bro < 2; bro++)
         {
@@ -363,15 +363,15 @@ void state_move(struct TaskNode *owner)
     switch (kind)
     {
     case 1:
-        heal_popup_spawn(owner->x, body->baseX / 0x100, body->baseY / 0x100, signed_byte_e4(bro), kind);
+        heal_popup_spawn(owner->x, body->baseX / 0x100, body->baseY / 0x100, part_height(bro), kind);
         break;
     case 2:
-        heal_popup_spawn(owner->y, body->baseX / 0x100, body->baseY / 0x100, signed_byte_e4(bro), 1);
+        heal_popup_spawn(owner->y, body->baseX / 0x100, body->baseY / 0x100, part_height(bro), 1);
         break;
     case 3:
-        heal_popup_spawn(owner->x, body->baseX / 0x100 + 0xC, body->baseY / 0x100 + 4, signed_byte_e4(bro),
+        heal_popup_spawn(owner->x, body->baseX / 0x100 + 0xC, body->baseY / 0x100 + 4, part_height(bro),
                          1);
-        heal_popup_spawn(owner->y, body->baseX / 0x100 - 0xC, body->baseY / 0x100 - 4, signed_byte_e4(bro),
+        heal_popup_spawn(owner->y, body->baseX / 0x100 - 0xC, body->baseY / 0x100 - 4, part_height(bro),
                          1);
         break;
     }
@@ -555,7 +555,7 @@ void state_camera(struct TaskNode *owner)
     }
     else
     {
-        refresh_sprite_state();
+        menu_palette_give_back();
         enter_task_state(owner, state_select_targets);
     }
 }
@@ -1836,8 +1836,8 @@ void hero_marker_create(struct TaskNode *owner)
         return;
     figSlot = gWorld->slots;
     gWorld->targetMarks = draw_node_take();
-    gWorld->targetMarks->sprite = spawn_obj_by_id(0x7001, 0x16, 1, 1);
-    sprite_entry_update(gWorld->targetMarks->sprite);
+    gWorld->targetMarks->sprite = sprite_create(0x7001, 0x16, 1, 1);
+    sprite_show(gWorld->targetMarks->sprite);
     mode = gWorld->targetMode;
     if (mode != SIDE_OUT)
     {
@@ -1871,8 +1871,8 @@ void hero_marker_create(struct TaskNode *owner)
         cand = other_active_hero(gWorld->active);
         if (cand != NULL)
         {
-            sprite = spawn_obj_by_id(0x7001, gWorld->cursorObj->sprite->anim, 2, 1);
-            sprite_entry_update(sprite);
+            sprite = sprite_create(0x7001, gWorld->cursorObj->sprite->anim, 2, 1);
+            sprite_show(sprite);
             sprite->x = (cand->body.baseX / 0x100) + 0x20;
             sprite->y = (cand->body.baseY / 0x100) - 4;
             sprite->frame = gWorld->cursorObj->sprite->frame;
@@ -2063,7 +2063,7 @@ void state_hero_menu_plain(struct TaskNode *owner)
         release_marker_object();
         spawn_linked_children();
         spawn_timer_child();
-        sprite_refresh_display();
+        menu_palette_borrow();
         return;
     }
 
@@ -2168,7 +2168,7 @@ void state_hero_menu_marker(struct TaskNode *owner)
             gWorld->active->body.touchFlags.menu.inList = 1;
             if (gWorld->markerSprite != NULL)
             {
-                sprite_entry_update(gWorld->markerSprite);
+                sprite_show(gWorld->markerSprite);
                 gWorld->markerSprite->frame = 0;
                 /* draw the marker just above the leader's sprite */
                 gWorld->markerSprite->frameTime = gWorld->cursorObj->sprite->frameTime + 1;
@@ -2213,7 +2213,7 @@ void state_hero_menu_marker(struct TaskNode *owner)
             release_marker_object();
             spawn_linked_children();
             spawn_timer_child();
-            sprite_refresh_display();
+            menu_palette_borrow();
         }
     }
     else

@@ -359,7 +359,7 @@ static inline void piece_set_value(struct MiniObj *piece, u8 value)
             piece->kind = 8;
             break;
         }
-        obj_load_record(piece->sprite, value - 1, 0, 0, 0);
+        sprite_set_anim(piece->sprite, value - 1, 0, 0, 0);
     }
 }
 
@@ -367,7 +367,7 @@ static inline void piece_set_value(struct MiniObj *piece, u8 value)
 #define START_CLEAR_ANIM(piece)                       \
     do                                                \
     {                                                 \
-        obj_load_record((piece)->sprite, 4, 0, 0, 0); \
+        sprite_set_anim((piece)->sprite, 4, 0, 0, 0); \
     } while (0)
 
 void obj_setup_move(struct MiniObj *obj, u32 x, u32 z, u32 y, s32 dist, s32 target, SlotFlagArg flag,
@@ -449,7 +449,7 @@ void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
                 child->frame = 1;
                 piece_set_value(child, board->values[row][col]);
                 board->pieces[row][col] = child;
-                obj_load_record(board->dealer->sprite, 6, 0, NULL, 0);
+                sprite_set_anim(board->dealer->sprite, 6, 0, NULL, 0);
                 board->dealer->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             }
             if (++board->timers[SLOT_COLUMNS][2] > 5)
@@ -484,7 +484,7 @@ void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
             board->flags &= ~SLOT_BOARD_DEALING;
             board->timers[SLOT_COLUMNS][0] = board->timers[SLOT_COLUMNS][1] = board->timers[SLOT_COLUMNS][2] =
                 0;
-            obj_load_record(board->dealer->sprite, 5, 0, NULL, 0);
+            sprite_set_anim(board->dealer->sprite, 5, 0, NULL, 0);
         }
     }
     else if (board->flags & SLOT_BOARD_CLEARING)
@@ -529,18 +529,18 @@ void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
             if (result == 1)
             {
                 play_sound(0xA7, -1);
-                obj_load_record(board->dealer->sprite, 6, 0, NULL, 0);
+                sprite_set_anim(board->dealer->sprite, 6, 0, NULL, 0);
                 board->dealer->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             }
             else if (result == 2)
             {
                 board->flags &= ~SLOT_BOARD_MOVING;
-                obj_load_record(board->dealer->sprite, 5, 0, NULL, 0);
+                sprite_set_anim(board->dealer->sprite, 5, 0, NULL, 0);
                 grid_draw_cells(8, 5, 6, 6, 0);
             }
             else if (board->dealer->sprite->flags.bits.hold)
             {
-                obj_load_record(board->dealer->sprite, 7, 0, NULL, 0);
+                sprite_set_anim(board->dealer->sprite, 7, 0, NULL, 0);
             }
         }
         else
@@ -583,18 +583,18 @@ void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
             if (result == 1)
             {
                 play_sound(0xA7, -1);
-                obj_load_record(board->dealer->sprite, 6, 0, NULL, 0);
+                sprite_set_anim(board->dealer->sprite, 6, 0, NULL, 0);
                 board->dealer->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             }
             else if (result == 2)
             {
                 board->flags &= ~SLOT_BOARD_MOVING;
-                obj_load_record(board->dealer->sprite, 5, 0, NULL, 0);
+                sprite_set_anim(board->dealer->sprite, 5, 0, NULL, 0);
                 grid_draw_cells(8, 5, 6, 6, 0);
             }
             else if (board->dealer->sprite->flags.bits.hold)
             {
-                obj_load_record(board->dealer->sprite, 7, 0, NULL, 0);
+                sprite_set_anim(board->dealer->sprite, 7, 0, NULL, 0);
             }
         }
     }

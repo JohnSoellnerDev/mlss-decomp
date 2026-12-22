@@ -181,7 +181,7 @@ void bros_step_bury(struct Room *obj)
         if (!(*slot)->sprite->flags.bits.animDone)
             break;
         obj->timer = 20;
-        obj_load_record((*slot)->sprite, (*slot)->sprite->anim + 5, 0, NULL, 0);
+        sprite_set_anim((*slot)->sprite, (*slot)->sprite->anim + 5, 0, NULL, 0);
         (*slot)->action = obj->front->action = BRO_BURY_PAUSE;
         break;
     }
@@ -485,7 +485,7 @@ void bros_step_barrel(struct Room *obj)
         if (obj->back->sprite->frameTime > (u32)obj->animSpeed)
             break;
         obj->timer = 20;
-        obj_load_record(obj->back->sprite, obj->back->sprite->anim + 10, 0, NULL, 0);
+        sprite_set_anim(obj->back->sprite, obj->back->sprite->anim + 10, 0, NULL, 0);
         slotA = &obj->front;
         bro_set_sprite(*slotA, 0x1002);
         bro_attach_barrel_debris(*slotA);
@@ -646,7 +646,7 @@ void bros_step_barrel_ride(struct Room *obj)
         record = group + 5;
         if (kind == 3)
             record += 5;
-        obj_load_record((*slotB)->sprite, record, 0, NULL, 0);
+        sprite_set_anim((*slotB)->sprite, record, 0, NULL, 0);
         (*slotB)->u.bro.counter = 20;
         break;
     }
@@ -681,7 +681,7 @@ void bros_step_barrel_ride(struct Room *obj)
             {
                 if (rec->count == obj->back->u.bro.counter)
                 {
-                    obj_load_record(obj->back->u.bro.attached, rec->record, 0, NULL, 0);
+                    sprite_set_anim(obj->back->u.bro.attached, rec->record, 0, NULL, 0);
                     if (obj->back->u.bro.counter == 0x3B)
                     {
                         sound_stop_song(obj->back->index == 0 ? 0x157 : 0x87);
@@ -720,13 +720,13 @@ void bros_step_barrel_ride(struct Room *obj)
             (*slotB)->u.bro.counter = 0x28;
         obj->back->state = 0;
         obj->back->action = BRO_HAND_FLAME;
-        obj_load_record(obj->back->u.bro.attached, 5, 0, NULL, 0);
+        sprite_set_anim(obj->back->u.bro.attached, 5, 0, NULL, 0);
         obj->back->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
         break;
     case BRO_HAND_FLAME:
 
         if (obj->back->u.bro.attached->anim == 5 && obj->back->u.bro.attached->flags.bits.animDone)
-            obj_load_record(obj->back->u.bro.attached, 6, 0, NULL, 0);
+            sprite_set_anim(obj->back->u.bro.attached, 6, 0, NULL, 0);
         slotB = &obj->back;
         if ((*slotB)->u.bro.counter == 0)
             break;

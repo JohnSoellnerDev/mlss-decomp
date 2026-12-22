@@ -36,7 +36,7 @@ void eeker_lob_charge(struct Actor *obj)
         play_sound(0x116, -1);
         obj->work.eeker.step = 0;
         sprite_set_action(obj, 5, 0, 0);
-        child = obj_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
+        child = actor_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
                           obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->flags.bits.noShadow = 1;
@@ -60,10 +60,10 @@ void eeker_lob_charge_on(struct Actor *obj)
     }
     if (obj->sprite->flags.bits.animDone)
     {
-        obj_release(obj->child);
+        actor_release(obj->child);
         obj->work.eeker.step |= 0x10;
         sprite_set_action(obj, 6, 0, 0);
-        child = obj_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
+        child = actor_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
                           obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->flags.bits.noShadow = 1;
@@ -84,11 +84,11 @@ void eeker_lob_step_back(struct Actor *obj)
     }
     if (obj->sprite->flags.bits.animDone)
     {
-        obj_release(obj->child);
+        actor_release(obj->child);
         contact_list_remove(obj);
         sprite_set_action(obj, 7, 0, 0);
         obj->sprite->animSpeed = 0x10;
-        child = obj_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
+        child = actor_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
                           obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->flags.bits.noShadow = 1;
@@ -106,7 +106,7 @@ void eeker_spawn_drop(struct Actor *obj)
     s32 frames;
     s32 curve;
 
-    child = obj_spawn(obj->part, 0x40A4, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
+    child = actor_spawn(obj->part, 0x40A4, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
                       obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
     /* walks to the end of the child list (the result is unused) */
     walk = obj->child;
@@ -196,7 +196,7 @@ void eeker_drop_fly(struct Actor *obj)
     if (obj->posZ <= 0x800)
     {
         effect_spawn_at(0x113D, BASE_PX(obj), obj);
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -231,7 +231,7 @@ s32 eeker_drop_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
         return status;
     }
     effect_spawn_at(0x113D, BASE_PX(obj), obj);
-    obj_release(obj);
+    actor_release(obj);
     return 0;
 }
 
@@ -244,7 +244,7 @@ s32 eeker_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
     }
     if (obj->child != NULL)
     {
-        obj_release(obj->child);
+        actor_release(obj->child);
     }
     sprite_set_action(obj, 1, 0, 0);
     obj->timer = 8;
@@ -256,7 +256,7 @@ void eeker_lob_ready(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        obj_release(obj->child);
+        actor_release(obj->child);
         obj->timer = 3;
         obj->state = eeker_lob_aim;
     }
@@ -487,10 +487,10 @@ void mecha_chomp_launch_shoot(struct Actor *obj)
     else
         sprite_set_action(obj, 0xB, 0, 0);
     if (obj->work.aim.hero == 0)
-        child = obj_spawn(obj->part, 0x4092, obj->baseX / 0x100 - 0xF, obj->baseY / 0x100 + 2,
+        child = actor_spawn(obj->part, 0x4092, obj->baseX / 0x100 - 0xF, obj->baseY / 0x100 + 2,
                           obj->baseZ / 0x100 + 0x13, obj->sprite->oam.bits.flipX, 1);
     else
-        child = obj_spawn(obj->part, 0x4093, obj->baseX / 0x100 - 0xF, obj->baseY / 0x100 + 2,
+        child = actor_spawn(obj->part, 0x4093, obj->baseX / 0x100 - 0xF, obj->baseY / 0x100 + 2,
                           obj->baseZ / 0x100 + 0x13, obj->sprite->oam.bits.flipX, 1);
     if (obj->work.aim.variant == 1)
         obj->child->child = child;
@@ -504,7 +504,7 @@ void mecha_chomp_launch_shoot(struct Actor *obj)
     child->drawGroup = obj->drawGroup;
     child->state = chomp_head_fly;
 
-    tail = obj_spawn(obj->part, 0x4094, obj->baseX / 0x100 - 9, obj->baseY / 0x100 + 2,
+    tail = actor_spawn(obj->part, 0x4094, obj->baseX / 0x100 - 9, obj->baseY / 0x100 + 2,
                      obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
     child->child = tail;
     obj_child_flags(obj, tail, 0);
@@ -557,8 +557,8 @@ void chomp_head_wait(struct Actor *obj)
         if (partObj->part->hp == 0)
         {
             enemy_defeat(partObj);
-            obj_release(obj->child);
-            obj_release(obj);
+            actor_release(obj->child);
+            actor_release(obj);
         }
         else
         {
@@ -632,8 +632,8 @@ void chomp_head_return(struct Actor *obj)
     chomp_chain_set_end(obj->child, obj->posX, obj->posY, obj->posZ);
     if (obj->motionLeft == 0)
     {
-        obj_release(obj->child);
-        obj_release(obj);
+        actor_release(obj->child);
+        actor_release(obj);
     }
 }
 
@@ -771,7 +771,7 @@ void mecha_chomp_launch_start(struct Actor *obj)
 
 void mecha_chomp_add_part(struct Actor *obj)
 {
-    struct Actor *child = obj_spawn_linked(obj, 0x4095, NULL);
+    struct Actor *child = actor_spawn_child(obj, 0x4095, NULL);
     child->flags.bits.noShadow = 1;
     child->flags.bits.attached = 1;
     child->drawDepth = obj->drawDepth - 2;

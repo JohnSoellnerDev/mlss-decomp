@@ -39,7 +39,7 @@ struct BattleParams
     u16 fadeColour;
 };
 
-/* An enemy of a battle; its place comes from gRomMotionTable */
+/* An enemy of a battle; its place comes from gBattleLayouts */
 struct BattleEnemy
 {
     u16 id; /* index in gPartTemplates */
@@ -58,7 +58,7 @@ struct BattleEnemy
 struct BattleEntry
 {
     u8 flags; /* BATTLE_CHANCE, BATTLE_NO_FLEE */
-    u8 layout; /* row of gRomMotionTable */
+    u8 layout; /* row of gBattleLayouts */
     u8 gfxSizes; /* entry of gBattleGfxSizes */
     s8 background; /* <= 0: the one of the room (gEffectIndexTable) */
     u32 script;
@@ -74,7 +74,7 @@ struct BattleGfxSizes
     u32 : 2;
 };
 
-/* The place of an enemy on the battle field (gRomMotionTable) */
+/* The place of an enemy on the battle field (gBattleLayouts) */
 struct MotionEntry
 {
     s32 x : 10;

@@ -91,7 +91,7 @@ void owner_release(struct Task *owner, u32 mode)
         set_irq_callback(2, gWorld->frameHook);
         for (obj = gWorld->layers; obj != NULL; obj = obj->next)
         {
-            obj_release(obj);
+            actor_release(obj);
         }
         if (gWorld->cur != NULL)
             free_task_state(gWorld->cur, 3);
@@ -100,7 +100,7 @@ void owner_release(struct Task *owner, u32 mode)
         if (gWorld->fader != NULL)
             menu_obj_free(gWorld->fader, 3);
         if (gWorld->tileWindow != NULL)
-            restore_display(gWorld->tileWindow, 3);
+            tile_window_destroy(gWorld->tileWindow, 3);
         if (gWorld->objHook != NULL)
             cell_grid_destroy(gWorld->objHook, 3);
         REG_BUF_BG0HOFS = 0;
@@ -190,16 +190,16 @@ void world_main_frame(void)
     if (gWorld->battleMap != NULL)
         battle_map_scroll(gWorld->battleMap);
     if (gWorld->tileWindow != NULL)
-        free_slot_blocks(gWorld->tileWindow);
-    sprite_frame_update();
+        tile_window_free_blocks(gWorld->tileWindow);
+    battle_update_sprites();
     run_task_list(&gWorld->blockingTasks);
-    update_sprite_list();
+    model_tasks_step();
     obj_list_pass_0a8c();
     run_task_list(&gWorld->modelTasks);
     run_task_list(&gWorld->drawTasks);
-    draw_sprite_nodes();
+    draw_nodes_step();
     if (gModelCtx->oamUsed != 0)
-        gSpriteSortRoutine(gModelCtx->oamNodes, gModelCtx->oamCur);
+        gSortOamNodes(gModelCtx->oamNodes, gModelCtx->oamCur);
     oam_link_slot_entries();
     update_world_objects();
     if (gModelCtx->oamUsed != 0)
@@ -207,12 +207,12 @@ void world_main_frame(void)
         // Unlink the model while its parts are emitted, then link it back.
         node = gModelCtx->oamCur->prev;
         node->next = NULL;
-        gSys.oamCur = gSpriteEmitRoutine(gObjLists.oamNodes, gSys.oamCur);
+        gSys.oamCur = gWriteOamNodes(gObjLists.oamNodes, gSys.oamCur);
         node->next = gModelCtx->oamCur;
     }
-    gSys.oamCur = emit_active_parts_oam(gSys.oamCur);
+    gSys.oamCur = shadows_draw(gSys.oamCur);
     update_obj_list();
-    update_slot_sprites();
+    hammer_sprites_set_colour();
     if (gWorld->paused == 0)
     {
         struct ActorPart **parts;

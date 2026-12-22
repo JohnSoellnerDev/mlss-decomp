@@ -69,7 +69,7 @@ void move_states_obj_pose_active_spawn_child(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        child = obj_spawn(obj->part, 0x4138, obj->baseX / 0x100 - 37, obj->baseY / 0x100 - 1,
+        child = actor_spawn(obj->part, 0x4138, obj->baseX / 0x100 - 37, obj->baseY / 0x100 - 1,
                           obj->baseZ / 0x100 + 38, obj->sprite->oam.bits.flipX, 1);
         child->child = obj->child;
         obj->child = child;
@@ -119,7 +119,7 @@ void obj_timed_spawn_child(struct Actor *obj)
     if (obj->work.vars[3] > 0)
     {
         obj->work.vars[3]--;
-        child = obj_spawn(obj->part, 0x417E, obj->targetX, obj->targetY, obj->targetZ,
+        child = actor_spawn(obj->part, 0x417E, obj->targetX, obj->targetY, obj->targetZ,
                           obj->sprite->oam.bits.flipX, 1);
         child->child = obj->child;
         obj->child = child;
@@ -185,7 +185,7 @@ void obj_timed_bounce_or_finish(struct Actor *obj)
     }
     obj->posZ = obj->ground;
     sound_stop_song(0x117);
-    obj_release(obj);
+    actor_release(obj);
 }
 
 /* One frame of the drop: slows the X/Y offsets to 253/256, adds dhStep to the height offset and places obj at
@@ -205,7 +205,7 @@ void obj_drop_land_spawn_child(struct Actor *obj)
         return;
     }
     // the last argument but one is the pose's mirror bit (PoseMirrorBits.mirror)
-    child = obj_spawn(obj->part, 0x4138, obj->baseX / 0x100 - 0x25, obj->baseY / 0x100 - 1,
+    child = actor_spawn(obj->part, 0x4138, obj->baseX / 0x100 - 0x25, obj->baseY / 0x100 - 1,
                       obj->baseZ / 0x100 + 0x26, obj->sprite->oam.bits.flipX, 1);
     child->child = obj->child;
     obj->child = child;
@@ -257,9 +257,9 @@ static inline void show_afterimage(struct Actor *obj, struct Sprite *ghost)
 {
     struct TaskNode *task;
 
-    obj_load_record(ghost, 0, -1, NULL, 0);
+    sprite_set_anim(ghost, 0, -1, NULL, 0);
     sprite_update_cd0(ghost);
-    obj_load_record(ghost, 0, obj->sprite->frame, NULL, 0);
+    sprite_set_anim(ghost, 0, obj->sprite->frame, NULL, 0);
     ghost->x = obj->sprite->x;
     ghost->y = obj->sprite->y;
     ghost->depth = obj->sprite->depth;
@@ -299,9 +299,9 @@ void obj_fall_spawn_fx_then_finish(struct Actor *obj)
         obj->timer = 2;
         // Afterimage: a sprite showing the object's current frame where the object is.
         ghost = create_obj_de4(0, 0x417E, 1, -1, -1, -1, -1);
-        obj_load_record(ghost, 0, -1, NULL, zero);
+        sprite_set_anim(ghost, 0, -1, NULL, zero);
         sprite_update_cd0(ghost);
-        obj_load_record(ghost, 0, obj->sprite->frame, NULL, zero);
+        sprite_set_anim(ghost, 0, obj->sprite->frame, NULL, zero);
         ghost->x = obj->sprite->x;
         ghost->y = obj->sprite->y;
         ghost->depth = obj->sprite->depth;
@@ -324,7 +324,7 @@ void obj_fall_spawn_fx_then_finish(struct Actor *obj)
     }
     obj->posZ = obj->ground;
     sound_stop_song(0x117);
-    obj_release(obj);
+    actor_release(obj);
 }
 
 /* Knocked-away state (set by obj_slot_found_recoil): the object flies on in x and falls (gravity
@@ -356,7 +356,7 @@ void obj_fall_spawn_fx_offscreen(struct Actor *obj)
     if (screenX < -0x10 || screenY > 0x110)
     {
         sound_stop_song(0x117);
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -375,11 +375,11 @@ void obj_spawn_aimed_child_pair(struct Actor *obj)
     struct ActorPart *targetPart;
     s32 dist;
 
-    child = obj_spawn(obj->part, 0x4152, x, y, h, 1, 1);
+    child = actor_spawn(obj->part, 0x4152, x, y, h, 1, 1);
     child->child = obj->child;
     obj->child = child;
     effect_spawn_at(0xCC1, x, y, h, obj);
-    trail = obj_spawn(obj->part, 0x417F, x, y, h, 1, 1);
+    trail = actor_spawn(obj->part, 0x417F, x, y, h, 1, 1);
     trail->child = child->child;
     child->child = trail;
     trail->flags.bits.noShadow = 1;
@@ -465,8 +465,8 @@ void obj_child_trail_update(struct Actor *obj)
     }
     if (child->life == 0)
     {
-        obj_release(child);
-        obj_release(obj);
+        actor_release(child);
+        actor_release(obj);
     }
 }
 
@@ -565,7 +565,7 @@ void obj_float_offscreen_finish(struct Actor *obj)
     get_screen_pos(obj, pos);
     if (pos[0] < -16 || pos[1] > 272)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 

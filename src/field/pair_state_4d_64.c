@@ -87,7 +87,7 @@ void bros_step_hand_no_effect(struct Room *pair)
             {
                 if (entry[0] == pair->timer)
                 {
-                    obj_load_record(pair->back->u.bro.attached, entry[1], 0, NULL, 0);
+                    sprite_set_anim(pair->back->u.bro.attached, entry[1], 0, NULL, 0);
                     pair->front->animSpeed = pair->front->sprite->animSpeed = entry[2];
                     if (pair->timer == 0x3B)
                     {
@@ -130,7 +130,7 @@ void bros_step_hand_no_effect(struct Room *pair)
             pair->back->state = 0;
             pair->back->action++;
             pair->front->action++;
-            obj_load_record(pair->back->u.bro.attached, 5, 0, NULL, 0);
+            sprite_set_anim(pair->back->u.bro.attached, 5, 0, NULL, 0);
             pair->back->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
         }
         break;
@@ -138,7 +138,7 @@ void bros_step_hand_no_effect(struct Room *pair)
     case BRO_MINI_HAND_FLAME:
 
         if (pair->back->u.bro.attached->anim == 5 && pair->back->u.bro.attached->flags.bits.animDone)
-            obj_load_record(pair->back->u.bro.attached, 6, 0, NULL, 0);
+            sprite_set_anim(pair->back->u.bro.attached, 6, 0, NULL, 0);
         if (pair->timer != 0 && --pair->timer == 0)
         {
             unlink_d54(pair->back->u.bro.attached);

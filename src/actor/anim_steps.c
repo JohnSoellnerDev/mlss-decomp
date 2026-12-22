@@ -432,7 +432,7 @@ void obj_spawn_child_part(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        child = obj_spawn(obj->part, 0x4138, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 1,
+        child = actor_spawn(obj->part, 0x4138, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 1,
                           obj->baseZ / 0x100 + 0x14, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
@@ -475,7 +475,7 @@ void anim_steps_obj_fall_step(struct Actor *obj)
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -499,7 +499,7 @@ void obj_damp_and_spawn_child(struct Actor *obj)
     if (obj->dh <= 0)
     {
         part = obj->part;
-        child = obj_spawn(part, 0x4138, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 1,
+        child = actor_spawn(part, 0x4138, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 1,
                           obj->baseZ / 0x100 + 0x14, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
@@ -559,7 +559,7 @@ void obj_fall_step_b(struct Actor *obj)
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -659,7 +659,7 @@ void anim_steps_obj_move_step_b(struct Actor *obj)
     get_screen_pos(obj, pos);
     if (pos[0] < -16 || pos[1] > 272)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -1808,6 +1808,6 @@ void obj_screen_cull_step(struct Actor *obj)
     get_screen_pos(obj, screen);
     if (screen[0] <= -0x10)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
 }

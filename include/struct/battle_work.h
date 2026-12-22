@@ -74,7 +74,7 @@ struct BattleWork
 {
     struct ActorPart parts[8]; /* World.slots */
     struct Actor fixedObjs[8]; /* taken by number: the slots 8-15 of the scripts (WORK_SLOT_ACTOR) */
-    struct Actor objPool[16]; /* obj_spawn */
+    struct Actor objPool[16]; /* actor_spawn */
     struct TaskNode tasks[72]; /* World.taskFree */
     struct SpriteNode spriteNodes[128]; /* World.nodePool, also the number popups */
     struct DrawNode drawNodes[16]; /* World.nodeFree */

@@ -1,9 +1,9 @@
 #ifndef GUARD_TILE_WINDOW_H
 #define GUARD_TILE_WINDOW_H
 
-// The window layer's tilemap manager (init_sprite_object in gfx/sprite_objects.c, the slot and span
+// The window layer's tilemap manager (tile_window_init in gfx/sprite_objects.c, the slot and span
 // functions in gfx/tile_slots.c). Windows draw into a RAM copy of two 32x20 BG tilemaps; every run
-// of cells they change is queued as a span, and flush_copy_queue copies the spans to VRAM.
+// of cells they change is queued as a span, and tile_window_flush copies the spans to VRAM.
 
 #define TILE_WINDOW_SLOT_COUNT 12
 #define TILE_WINDOW_SPAN_COUNT 32
@@ -51,7 +51,7 @@ struct TileWindow
     struct TileSlot slots[TILE_WINDOW_SLOT_COUNT];
     struct SpanNode spanPool[TILE_WINDOW_SPAN_COUNT];
     struct SpanNode *freeSpans;  // unused nodes of spanPool
-    struct SpanNode *dirtySpans; // waiting for flush_copy_queue, sorted by start
+    struct SpanNode *dirtySpans; // waiting for tile_window_flush, sorted by start
     struct TileWindowNode nodePool[TILE_WINDOW_NODE_COUNT];
     struct TileWindowNode *freeNodes;
     struct TileWindowNode *unk27C;

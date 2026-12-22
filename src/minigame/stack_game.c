@@ -70,7 +70,7 @@ void obj_update_anim_pair(struct Countdown *obj, u8 snap, u8 tick)
         {
             obj->prev[i] = digit[i];
             obj->shown[i] = digit[i];
-            obj_load_record(obj->digits[i]->sprite, digit[i] + 0x1B, 0, NULL, 0);
+            sprite_set_anim(obj->digits[i]->sprite, digit[i] + 0x1B, 0, NULL, 0);
             obj_set_fields_18(obj->digits[i], obj->digits[i]->pos.x, 0x3000, 0);
         }
     }
@@ -85,7 +85,7 @@ void obj_update_anim_pair(struct Countdown *obj, u8 snap, u8 tick)
                     obj->prev[i] = obj->shown[i];
                     if (--obj->shown[i] < 0)
                         obj->shown[i] = 9;
-                    obj_load_record(obj->digits[i]->sprite, obj->shown[i] + 0x1B, 0, NULL, 0);
+                    sprite_set_anim(obj->digits[i]->sprite, obj->shown[i] + 0x1B, 0, NULL, 0);
                     obj_set_fields_18(obj->digits[i], obj->digits[i]->pos.x, 0x2000, 0);
                     obj_setup_slot(obj->digits[i], obj->digits[i]->pos.x, 0x3000, 0, 6, (u8)1);
                 }
@@ -166,10 +166,10 @@ void obj_place_children(struct ScorePanel *obj, u8 flag)
         for (i = 0; i < 3; i++)
         {
             obj->counters[0].shown[i] = obj->counters[0].prev[i] = digitsA[i];
-            obj_load_record(obj->digits[0][i]->sprite, digitsA[i] + 0x11, 0, NULL, 0);
+            sprite_set_anim(obj->digits[0][i]->sprite, digitsA[i] + 0x11, 0, NULL, 0);
             obj_set_fields_18(obj->digits[0][i], obj->digits[0][i]->pos.x, 0x1800, 0);
             obj->counters[1].shown[i] = obj->counters[1].prev[i] = digitsB[i];
-            obj_load_record(obj->digits[1][i]->sprite, digitsB[i] + 0x11, 0, NULL, 0);
+            sprite_set_anim(obj->digits[1][i]->sprite, digitsB[i] + 0x11, 0, NULL, 0);
             obj_set_fields_18(obj->digits[1][i], obj->digits[1][i]->pos.x, 0x1800, 0);
         }
     }
@@ -184,7 +184,7 @@ void obj_place_children(struct ScorePanel *obj, u8 flag)
                     obj->counters[0].prev[i] = obj->counters[0].shown[i];
                     if (++obj->counters[0].shown[i] > 9)
                         obj->counters[0].shown[i] = 0;
-                    obj_load_record(obj->digits[0][i]->sprite, obj->counters[0].shown[i] + 0x11, 0, NULL, 0);
+                    sprite_set_anim(obj->digits[0][i]->sprite, obj->counters[0].shown[i] + 0x11, 0, NULL, 0);
                     obj_set_fields_18(obj->digits[0][i], obj->digits[0][i]->pos.x, 0x800, 0);
                     obj_setup_slot(obj->digits[0][i], obj->digits[0][i]->pos.x, 0x1800, 0, 6, (u8)1);
                 }
@@ -198,7 +198,7 @@ void obj_place_children(struct ScorePanel *obj, u8 flag)
                     obj->counters[1].prev[i] = obj->counters[1].shown[i];
                     if (++obj->counters[1].shown[i] > 9)
                         obj->counters[1].shown[i] = 0;
-                    obj_load_record(obj->digits[1][i]->sprite, obj->counters[1].shown[i] + 0x11, 0, NULL, 0);
+                    sprite_set_anim(obj->digits[1][i]->sprite, obj->counters[1].shown[i] + 0x11, 0, NULL, 0);
                     obj_set_fields_18(obj->digits[1][i], obj->digits[1][i]->pos.x, 0x800, 0);
                     obj_setup_slot(obj->digits[1][i], obj->digits[1][i]->pos.x, 0x1800, 0, 6, (u8)1);
                 }
@@ -1165,7 +1165,7 @@ void obj_step_stage2(struct StackGame *game)
         game->rightCatcher->upperGap += 0x100;
         if (game->rightCatcher->upperGap > 0x23FF)
         {
-            obj_load_record(game->host->sprite, 0xA, 0, NULL, 0);
+            sprite_set_anim(game->host->sprite, 0xA, 0, NULL, 0);
             obj_setup_slot(game->host, 0xFC00, 0x7000, 0, 0x5A, (u8)1);
             game->step = 2;
         }
@@ -1178,14 +1178,14 @@ void obj_step_stage2(struct StackGame *game)
             {
                 win_draw_text(game->window, LANG_TEXT(0x11C824), game->host->sprite->x - 8,
                               game->host->sprite->y - 0x10, 0);
-                obj_load_record(game->host->sprite, 0xB, 0, NULL, 0);
+                sprite_set_anim(game->host->sprite, 0xB, 0, NULL, 0);
                 game->step = 3;
             }
             else
             {
                 win_draw_text(game->window, LANG_TEXT(0x11C838), game->host->sprite->x - 8,
                               game->host->sprite->y - 0x10, 0);
-                obj_load_record(game->host->sprite, 0xB, 0, NULL, 0);
+                sprite_set_anim(game->host->sprite, 0xB, 0, NULL, 0);
                 game->step = 4;
             }
         }
@@ -1197,7 +1197,7 @@ void obj_step_stage2(struct StackGame *game)
             obj_release_and_flush(game->window, 0);
             win_draw_text(game->window, LANG_TEXT(0x11C838), game->host->sprite->x - 8,
                           game->host->sprite->y - 0x10, 0);
-            obj_load_record(game->host->sprite, 0xB, 0, NULL, 0);
+            sprite_set_anim(game->host->sprite, 0xB, 0, NULL, 0);
             game->step = 4;
         }
         break;
@@ -1206,7 +1206,7 @@ void obj_step_stage2(struct StackGame *game)
         if (r == 0)
         {
             obj_release_and_flush(game->window, 0);
-            obj_load_record(game->host->sprite, 0xA, 0, NULL, 0);
+            sprite_set_anim(game->host->sprite, 0xA, 0, NULL, 0);
             obj_setup_slot(game->host, 0x12000, 0x7000, 0, 0x1E, (u8)1);
             game->step = 5;
         }
@@ -1366,7 +1366,7 @@ void obj_spawn_phase(struct StackGame *game)
         obj_update_anim_pair(game->timeLeft, 0, 0);
         if (game->bonusTime == 0)
         {
-            obj_load_record(game->bonusLabel->sprite, 0x25, 0, NULL, 0);
+            sprite_set_anim(game->bonusLabel->sprite, 0x25, 0, NULL, 0);
             game->bonusLabel->sprite->flags.bits.hold = 1;
         }
     }
@@ -1441,7 +1441,7 @@ void obj_step_stage4(struct StackGame *game)
     case 0:
         zero = 0;
         game->bonusTime = zero;
-        obj_load_record(game->bonusLabel->sprite, 0x25, 0, NULL, zero);
+        sprite_set_anim(game->bonusLabel->sprite, 0x25, 0, NULL, zero);
         game->bonusLabel->sprite->flags.bits.hold = 1;
         flag88_slot97_set(game->bar);
         obj_setup_slot(&game->leftCatcher->base, game->leftCatcher->base.pos.x, 0x8000, 0, 0x3C, zero);
@@ -1464,7 +1464,7 @@ void obj_step_stage4(struct StackGame *game)
         game->rightCatcher->upperGap += 0x100;
         if (game->rightCatcher->upperGap > 0x23FF)
         {
-            obj_load_record(game->host->sprite, 0xA, 0, NULL, 0);
+            sprite_set_anim(game->host->sprite, 0xA, 0, NULL, 0);
             obj_setup_slot(game->host, 0xFC00, 0x7000, 0, 0x5A, (u8)1);
             game->step = 4;
         }
@@ -1487,14 +1487,14 @@ void obj_step_stage4(struct StackGame *game)
                     tween_groups_set_flag_bit(0x1F1, 1);
                     win_draw_text(game->window, LANG_TEXT(0x11C860), game->host->sprite->x - 8,
                                   game->host->sprite->y - 0x10, r);
-                    obj_load_record(game->host->sprite, 0xB, 0, NULL, r);
+                    sprite_set_anim(game->host->sprite, 0xB, 0, NULL, r);
                     game->step = 8;
                 }
                 else
                 {
                     win_draw_text(game->window, LANG_TEXT(0x11C9B4), game->host->sprite->x - 8,
                                   game->host->sprite->y - 0x10, 0);
-                    obj_load_record(game->host->sprite, 0xB, 0, NULL, 0);
+                    sprite_set_anim(game->host->sprite, 0xB, 0, NULL, 0);
                     game->step = 7;
                 }
             }
@@ -1502,7 +1502,7 @@ void obj_step_stage4(struct StackGame *game)
             {
                 win_draw_text(game->window, LANG_TEXT(0x11C9A0), game->host->sprite->x - 8,
                               game->host->sprite->y - 0x10, 0);
-                obj_load_record(game->host->sprite, 0xB, 0, NULL, 0);
+                sprite_set_anim(game->host->sprite, 0xB, 0, NULL, 0);
                 game->step = 7;
             }
         }
@@ -1512,13 +1512,13 @@ void obj_step_stage4(struct StackGame *game)
         {
         case 1:
             obj_release_and_flush(game->window, 0);
-            obj_load_record(game->host->sprite, 0xA, 0, NULL, 0);
+            sprite_set_anim(game->host->sprite, 0xA, 0, NULL, 0);
             obj_setup_slot(game->host, 0x12000, 0x7000, 0, 0x1E, (u8)r);
             game->step = 5;
             break;
         case 2:
         case DIALOG_CANCEL:
-            obj_load_record(game->host->sprite, 0xB, 0, NULL, 0);
+            sprite_set_anim(game->host->sprite, 0xB, 0, NULL, 0);
             obj_release_and_flush(game->window, 0);
             win_draw_text(game->window, LANG_TEXT(0x11C874), game->host->sprite->x - 8,
                           game->host->sprite->y - 0x10, 0);
@@ -1592,8 +1592,8 @@ void obj_tween_state(struct StackGame *game)
     obj_tween_step(game->pausePanel);
 }
 
-/* Draws the frame object list into OAM: sorts it with the copied routine gSpriteSortRoutine (called with the list head
- * and the last node), then writes its sprites with gSpriteEmitRoutine from the next free OAM entry, which is kept in
+/* Draws the frame object list into OAM: sorts it with the copied routine gSortOamNodes (called with the list head
+ * and the last node), then writes its sprites with gWriteOamNodes from the next free OAM entry, which is kept in
  * gSys.oamCur. */
 void obj_frame_callback(void)
 {

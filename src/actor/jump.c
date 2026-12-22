@@ -23,7 +23,7 @@ static inline void tanoomba_unmask(struct Actor *obj, struct Actor *tail)
     obj->work.fall.speed = 0x300;
     obj->work.fall.gravity = 0x66;
     obj->state = tanoomba_mimic_fall;
-    obj_release(tail);
+    actor_release(tail);
 }
 
 /* The disguised Tanoomba uses the pictures of the hero it looks like. */
@@ -133,7 +133,7 @@ void tanoomba_mimic_ready(struct Actor *obj)
         {
             sprite_set_action(obj, HERO_WIND_UP, SPRITE_LUIGI, 0);
         }
-        child = obj_spawn(obj->part, 0x4072, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
+        child = actor_spawn(obj->part, 0x4072, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->flags.bits.noShadow = 1;
         child->touchFlags.bits.hitOnce = obj->touchFlags.bits.hitOnce;
@@ -318,7 +318,7 @@ void tanoomba_mimic_stomp(struct Actor *obj)
         }
         if (obj->timer > obj->work.arc.frames / 2 && obj->posZ < obj->target->part->homeZ + 0x1800)
         {
-            obj_release(obj->child);
+            actor_release(obj->child);
             obj->timer = 10;
             obj->posY = obj->target->part->homeY;
             obj->posX = obj->target->part->homeX;

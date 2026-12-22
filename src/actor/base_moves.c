@@ -440,12 +440,12 @@ void piranha_plant_spit_shoot(struct Actor *obj)
         /* spawned 0x11 px to the left and 0x13 px up, facing the way the actor faces */
         if (obj->work.aim.variant == 0)
         {
-            shot = obj_spawn(obj->part, 0x40CB, obj->baseX / 0x100 - 0x11, obj->baseY / 0x100 + 2,
+            shot = actor_spawn(obj->part, 0x40CB, obj->baseX / 0x100 - 0x11, obj->baseY / 0x100 + 2,
                              obj->baseZ / 0x100 + 0x13, obj->sprite->oam.bits.flipX, 1);
         }
         else
         {
-            shot = obj_spawn(obj->part, 0x40CE, obj->baseX / 0x100 - 0x11, obj->baseY / 0x100,
+            shot = actor_spawn(obj->part, 0x40CE, obj->baseX / 0x100 - 0x11, obj->baseY / 0x100,
                              obj->baseZ / 0x100 + 0x13, obj->sprite->oam.bits.flipX, 1);
         }
         obj->child = shot;
@@ -508,7 +508,7 @@ void piranha_plant_sow_spit(struct Actor *obj)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         effect_spawn_at(0xC8E, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
-        child = obj_spawn(obj->part, 0x40CC, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
+        child = actor_spawn(obj->part, 0x40CC, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
                           obj->baseZ / 0x100 + 0x18, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
@@ -567,7 +567,7 @@ void piranha_plant_sow_grow(struct Actor *obj)
     {
         play_sound(0xAE, -1);
         effect_spawn_at(0xC95, obj->work.place.x, obj->work.place.y + 2, obj->baseZ / 256, obj);
-        spawned = obj_spawn(obj->part, 0x4011, obj->work.place.x, obj->work.place.y, obj->baseZ,
+        spawned = actor_spawn(obj->part, 0x4011, obj->work.place.x, obj->work.place.y, obj->baseZ,
                             obj->sprite->oam.bits.flipX, 1);
         sprite_set_action(spawned, 0xC, 0, 0);
         obj->child = spawned;
@@ -597,7 +597,7 @@ void piranha_seed_fly(struct Actor *obj)
     if (obj->posZ <= 0x3FF)
     {
         obj->timer = -1;
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -622,7 +622,7 @@ void piranha_ball_fly(struct Actor *obj)
     obj->posY = ((newX - (obj->u.dx << 8)) * obj->targetY) / obj->targetX + (obj->dy << 8);
     if (newX < -0x20)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -709,7 +709,7 @@ void piranha_plant_clear_sprout_now(struct Actor *obj)
 {
     if (obj->child != NULL)
     {
-        obj_release(obj->child);
+        actor_release(obj->child);
     }
     obj->state = enemy_go_home_when_there;
 }
@@ -731,7 +731,7 @@ void piranha_plant_spit_start(struct Actor *obj)
 {
     if (obj->child != NULL)
     {
-        obj_release(obj->child);
+        actor_release(obj->child);
     }
     if (is_unpacking() == 0)
     {

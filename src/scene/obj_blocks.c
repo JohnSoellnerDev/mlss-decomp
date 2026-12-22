@@ -429,7 +429,7 @@ struct UnpackJob *lookup_or_alloc_13b4(u32 bank, u32 index, s32 tiles, u8 reuse)
 
 /*
  * Finds or makes the tile map of a sprite's animation set (arguments as for create_obj_de4). A set can have it
- * in the ROM. Otherwise decode_e400 makes it in a new block; an existing one is returned only when reuse is
+ * in the ROM. Otherwise sprite_make_tile_map makes it in a new block; an existing one is returned only when reuse is
  * set, otherwise NULL.
  */
 void *lookup_or_alloc_14b8(u32 bank, u32 index, s32 mapSize, u8 reuse)
@@ -460,7 +460,7 @@ void *lookup_or_alloc_14b8(u32 bank, u32 index, s32 mapSize, u8 reuse)
         if (block == NULL)
         {
             block = alloc_list_entry(BLOCK_TILE_MAP, mapSize, bank & 0xFF, animSetId);
-            decode_e400(block, set);
+            sprite_make_tile_map(block, set);
         }
         else if (reuse == 0)
             return NULL;
@@ -960,7 +960,7 @@ void update_obj_list(void)
         next = obj->next;
         if (obj->gfx.bits.loaded)
         {
-            sprite_step_e6a0(obj);
+            sprite_step_anim(obj);
             if (obj->flags.bits.animDone)
             {
                 kind = obj->flags.byte & 6;

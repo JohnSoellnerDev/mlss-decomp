@@ -276,7 +276,7 @@ void bros_step_sync(struct Room *obj)
                 {
                     if (entry->tick == obj->timer)
                     {
-                        obj_load_record(obj->back->u.bro.attached, entry->rec, 0, NULL, 0);
+                        sprite_set_anim(obj->back->u.bro.attached, entry->rec, 0, NULL, 0);
                         if (obj->timer == 0x3B)
                         {
                             sound_stop_song(0x87);
@@ -311,7 +311,7 @@ void bros_step_sync(struct Room *obj)
                 break;
             obj->back->state = 0;
             obj->back->action = obj->front->action = BRO_SYNC_FLAME;
-            obj_load_record(obj->back->u.bro.attached, 5, 0, NULL, 0);
+            sprite_set_anim(obj->back->u.bro.attached, 5, 0, NULL, 0);
             obj->back->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
             break;
         case BRO_SYNC_FLAME:
@@ -329,7 +329,7 @@ void bros_step_sync(struct Room *obj)
             bros_line_up(obj, 0);
             obj->front->state = 1;
             (*slotB)->state = 2;
-            obj_load_record((*slotB)->u.bro.attached, 6, 0, NULL, 0);
+            sprite_set_anim((*slotB)->u.bro.attached, 6, 0, NULL, 0);
             bro_set_sprite(obj->front, 0x1035);
             bro_set_sprite(*slotB, 0x104C);
             obj->timer = 0xF0;

@@ -161,7 +161,7 @@ void thunder_adv_weak_hit(struct Actor *self)
     if (luigi->flags.motion.done)
     {
         play_sound(0x55, -1);
-        obj_release(luigi->child);
+        actor_release(luigi->child);
         SET_HIT_STATUS(luigi, 0, 0xE6);
         resolve_contact_action(luigi, target, 0, 0,
                                HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(4) | HIT_THUNDER |
@@ -395,7 +395,7 @@ void thunder_adv_toss_return(struct Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     if (luigi->sprite->flags.bits.animDone)
     {
-        obj_release(luigi->child);
+        actor_release(luigi->child);
         play_sound(0x53, -1);
 
         HERO_GO_HOME(mario, 0x400);
@@ -470,7 +470,7 @@ void thunder_adv_blast(struct Actor *self)
     struct Actor *target = self->target;
 
     play_sound(0x15E, -1);
-    obj_release(luigi->child);
+    actor_release(luigi->child);
     if (ACTOR_ACTIVE(target))
     {
         target->state = thunder_adv_enemy_blasted;

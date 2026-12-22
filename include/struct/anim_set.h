@@ -31,7 +31,7 @@ union TileArchive
 struct AnimSet
 {
     u8 cellsOffset[2]; /* the cells (struct CellTable) start that many bytes before the set */
-    u8 tileMapOffset[2]; /* the same for its tile map; 0: decode_e400 makes it */
+    u8 tileMapOffset[2]; /* the same for its tile map; 0: sprite_make_tile_map makes it */
     u8 tileCount[2]; /* the low 9 bits: all of its tiles, the others: most tiles of a cell; both minus 1 */
     u8 maxParts; /* the low 7 bits: most parts of a cell, minus 1; bit 7: has 256 colours */
     u8 animCount;

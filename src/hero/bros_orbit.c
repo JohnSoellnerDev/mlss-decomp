@@ -38,7 +38,7 @@ static inline void actor_end_action(struct Actor *self)
             self->part->battleFlags.bits.locked = 0;
         if (self->child != NULL)
         {
-            obj_release(self->child);
+            actor_release(self->child);
             self->child = NULL;
         }
         self->sprite->oam.bits.flipX = 0;
@@ -205,7 +205,7 @@ void orbit_slots_spawn_orbit_child(struct Actor *self)
 {
     struct Actor *child;
 
-    child = obj_spawn(self->part, 0, self->baseX / 256, self->baseY / 256, self->baseZ / 256, 0, 1);
+    child = actor_spawn(self->part, 0, self->baseX / 256, self->baseY / 256, self->baseZ / 256, 0, 1);
     self->child = child;
     child->mode.bits.side = SIDE_OUT;
     child->boxMinX = 0xF6;
@@ -430,7 +430,7 @@ void orbit_slots_spawn_orbit_child_b(struct Actor *self)
 {
     struct Actor *child;
 
-    child = obj_spawn(self->part, 0, self->baseX / 256, self->baseY / 256, self->baseZ / 256, 0, 1);
+    child = actor_spawn(self->part, 0, self->baseX / 256, self->baseY / 256, self->baseZ / 256, 0, 1);
     self->child = child;
     child->mode.bits.side = SIDE_OUT;
     child->boxMinX = -10;
@@ -668,7 +668,7 @@ void finish_orbit_b(struct Actor *self)
                     self->part->battleFlags.bits.locked = 0;
                 if (self->child != NULL)
                 {
-                    obj_release(self->child);
+                    actor_release(self->child);
                     self->child = NULL;
                 }
                 finish_pose_and_action(self);
@@ -836,7 +836,7 @@ void end_action(struct Actor *self)
             self->part->battleFlags.bits.locked = 0;
         if (self->child != NULL)
         {
-            obj_release(self->child);
+            actor_release(self->child);
             self->child = NULL;
         }
         self->sprite->oam.bits.flipX = 0;
@@ -1000,7 +1000,7 @@ void jump_orbit_spawn_orbit_child_a(struct Actor *self)
 {
     struct Actor *child;
 
-    child = obj_spawn(self->part, 0, BASE_PX(self), 0, 1);
+    child = actor_spawn(self->part, 0, BASE_PX(self), 0, 1);
     self->child = child;
     child->mode.bits.side = SIDE_OUT;
     child->boxMinX = 0xF6;
@@ -1216,7 +1216,7 @@ void jump_orbit_spawn_orbit_child_b(struct Actor *self)
 {
     struct Actor *child;
 
-    child = obj_spawn(self->part, 0, BASE_PX(self), 0, 1);
+    child = actor_spawn(self->part, 0, BASE_PX(self), 0, 1);
     self->child = child;
     child->mode.bits.side = SIDE_OUT;
     child->boxMinX = -10;
@@ -1678,7 +1678,7 @@ void jump_orbit_spawn_orbit_child_c(struct Actor *self)
 {
     struct Actor *child;
 
-    child = obj_spawn(self->part, 0, BASE_PX(self), 0, 1);
+    child = actor_spawn(self->part, 0, BASE_PX(self), 0, 1);
     self->child = child;
     child->mode.bits.side = SIDE_OUT;
     child->boxMinX = -10;
@@ -1921,7 +1921,7 @@ void hold_orbit_spawn_orbit_child_a(struct Actor *self)
 {
     struct Actor *child;
 
-    child = obj_spawn(self->part, 0, BASE_PX(self), 0, 1);
+    child = actor_spawn(self->part, 0, BASE_PX(self), 0, 1);
     self->child = child;
     child->mode.bits.side = SIDE_OUT;
     child->boxMinX = -10;

@@ -308,9 +308,9 @@ void obj_build_sprite(struct FieldObj *obj, const u16 *ids, const u16 *extras, v
         record = obj->defaultRecord;
         flip = 0;
     }
-    obj_load_record(sub, record, -1, NULL, 0);
+    sprite_set_anim(sub, record, -1, NULL, 0);
     if (frame != -1)
-        obj_load_record(sub, record, frame, NULL, 0);
+        sprite_set_anim(sub, record, frame, NULL, 0);
     if (sub->tileJob != NULL)
     {
         s32 width = read_varlen_plus1(sub->tileJob->src) >> 5;
@@ -383,7 +383,7 @@ void obj_restart_anim(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
         record = attr & 0x7F;
     if (flip == -1)
         flip = attr >> 7;
-    obj_load_record(obj->sprite, record, mode == 1 ? -1 : 0, NULL, 0);
+    sprite_set_anim(obj->sprite, record, mode == 1 ? -1 : 0, NULL, 0);
     if (mode == 1 && obj->sprite->tileJob != NULL)
     {
         s32 width = read_varlen_plus1(obj->sprite->tileJob->src) / 32;
@@ -511,7 +511,7 @@ void obj_sync_facing(struct FieldObj *obj, u8 force)
     }
     if (obj->sprite->anim != record || obj->sprite->oam.bits.flipX != flip || force != 0)
     {
-        obj_load_record(obj->sprite, record, 0, NULL, 0);
+        sprite_set_anim(obj->sprite, record, 0, NULL, 0);
         obj->sprite->oam.bits.flipX = flip;
     }
 }

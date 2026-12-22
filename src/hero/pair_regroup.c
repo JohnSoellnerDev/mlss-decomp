@@ -285,7 +285,7 @@ void swing_bros_spin_start(struct Actor *self)
     luigi->posZ = mario->baseZ;
     luigi->drawDepth = mario->drawDepth - 1;
     body_speed_reset(mario, luigi, target);
-    spawned = obj_spawn_linked(mario, 0, NULL);
+    spawned = actor_spawn_child(mario, 0, NULL);
     spawned->flags.bits.noShadow = 1;
     spawned->flags.bits.ownDepth = 1;
     lastPlace = target->part->slot;
@@ -418,7 +418,7 @@ void swing_bros_spin_fast(struct Actor *self)
     /* out of laps: pick an occupied slot at random (reservoir sampling) */
     hero_hide_button(mario);
     bros_undim_background();
-    obj_release(mario->child);
+    actor_release(mario->child);
     occupied = 0;
     for (i = 0; i < 6; i++)
     {
@@ -534,7 +534,7 @@ void swing_bros_slip_hit(struct Actor *self)
     if (!luigi->flags.motion.done)
         return;
     play_sound(0x55, -1);
-    obj_release(mario->child);
+    actor_release(mario->child);
     SET_HIT_STATUS(luigi, 0, 0x100);
     linked = resolve_contact_action(luigi, target, 0, 0,
                                     HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(1) |
@@ -618,7 +618,7 @@ void swing_bros_slip_hit(struct Actor *self)
         press = TIMING_RESULT(luigi);                                                                   \
         if (press != TIMING_PENDING && step_in_window(luigi, arrival, end) && press == TIMING_HIT)      \
         {                                                                                               \
-            obj_release(mario->child);                                                                  \
+            actor_release(mario->child);                                                                  \
             HERO_PLAY_ONCE(luigi, 0xD, 0x2061);                                                         \
             target->part->battleFlags.bits.staysUp = 1;                                                 \
             SET_HIT_STATUS(luigi, 0, 0x100);                                                            \
@@ -634,7 +634,7 @@ void swing_bros_slip_hit(struct Actor *self)
         if (!luigi->flags.motion.done)                                                                  \
             return;                                                                                     \
         play_sound(0x63, -1);                                                                           \
-        obj_release(mario->child);                                                                      \
+        actor_release(mario->child);                                                                      \
         HERO_PLAY_ONCE(luigi, 6, 0x2061);                                                               \
         SET_HIT_STATUS(luigi, 0, 0x100);                                                                \
         hurt = resolve_contact_action(luigi, target, 0, 0,                                              \

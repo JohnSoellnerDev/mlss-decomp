@@ -20,13 +20,13 @@ void init_obj_09a8(u16 a0, u8 a1, u8 a2, u8 a3);
 void obj_list_pass_0a8c(void);
 
 /* Sorts the OAM nodes of this frame by their key. */
-#define SORT_OAM_NODES() gSpriteSortRoutine(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1))
+#define SORT_OAM_NODES() gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1))
 
 /* Sorts the OAM nodes of this frame and writes them to the OAM entries from oam on, which moves behind them. */
 #define WRITE_OAM_NODES(oam)                                   \
     {                                                          \
         SORT_OAM_NODES();                                      \
-        (oam) = gSpriteEmitRoutine(gObjLists.oamNodes, (oam)); \
+        (oam) = gWriteOamNodes(gObjLists.oamNodes, (oam)); \
     }
 
 #endif /* GUARD_SCENE_SPRITE_NODES_H */

@@ -231,7 +231,7 @@ void bros_step_dash(struct Room *obj)
             {
                 if (row->tick == obj->timer)
                 {
-                    obj_load_record(obj->back->u.bro.attached, row->rec, 0, NULL, 0);
+                    sprite_set_anim(obj->back->u.bro.attached, row->rec, 0, NULL, 0);
                     obj->front->animSpeed = obj->front->sprite->animSpeed = row->value;
                     if (obj->timer == 59)
                     {
@@ -268,7 +268,7 @@ void bros_step_dash(struct Room *obj)
             break;
         obj->back->state = 0;
         obj->back->action = obj->front->action = BRO_DASH_FLAME;
-        obj_load_record(obj->back->u.bro.attached, 5, 0, NULL, 0);
+        sprite_set_anim(obj->back->u.bro.attached, 5, 0, NULL, 0);
         obj->back->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
         break;
 
@@ -289,7 +289,7 @@ void bros_step_dash(struct Room *obj)
         obj->front->action = obj->back->action = BRO_DASH_SPEED_UP;
         bros_line_up(obj, 0);
         obj->back->state = 4;
-        obj_load_record(obj->back->u.bro.attached, 7, 0, NULL, 0);
+        sprite_set_anim(obj->back->u.bro.attached, 7, 0, NULL, 0);
         bro_set_sprite(obj->front, 0x104E);
         bro_set_sprite(obj->back, 0x1033);
         obj->flying = 0;

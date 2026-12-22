@@ -42,7 +42,7 @@ void spawn_hero_children(struct Actor *body)
         hero = &gWorld->slots[i]->body;
         if (hero->mode.bits.side == SIDE_HERO)
         {
-            child = obj_spawn_linked(body, 0x4147, NULL);
+            child = actor_spawn_child(body, 0x4147, NULL);
             PLAY_LOOP(child, 2);
             child->flags.bits.noShadow = 1;
             child->drawDepth = hero->drawDepth - 1;
@@ -67,7 +67,7 @@ void spawn_pending_child(struct Actor *body)
 
     if (body->part->body.work.vars[3] == 0)
     {
-        child = obj_spawn_linked(body, 0x8031, NULL);
+        child = actor_spawn_child(body, 0x8031, NULL);
         child->flags.bits.noShadow = 1;
         child->drawDepth = body->drawDepth - 1;
         child->posX += 0x2000;
@@ -138,7 +138,7 @@ void spawn_twelve_parts(struct Actor *body)
         child->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         child->state = start_pair_motion;
         play_sound(0xD2, -1);
-        child = obj_spawn_linked(child, 0x4145, NULL);
+        child = actor_spawn_child(child, 0x4145, NULL);
         child->flags.bits.noShadow = 1;
         PLAY_ONCE(child, 0);
         prev = ACTOR_NODE(child);
@@ -258,7 +258,7 @@ s32 tick_timer_or_remove(struct Actor *body, struct Actor *hitter, s32 kind)
     {
         effect_spawn_at(0x22AB, BASE_PX(body), NULL);
         play_sound(0x55, -1); /* plays sound 0x55 */
-        obj_release(body);
+        actor_release(body);
         return -2;
     }
     body->dh = 0x300;
@@ -409,8 +409,8 @@ void arrange_child_or_remove(struct Actor *body)
     if (body->child->sprite->flags.bits.animDone)
     {
         sound_stop_song(0xD2);
-        obj_release(body->child);
-        obj_release(body);
+        actor_release(body->child);
+        actor_release(body);
     }
 }
 
@@ -434,7 +434,7 @@ void step_motion_or_remove(struct Actor *body)
 {
     if (path_step(body) == 0)
     {
-        obj_release(body);
+        actor_release(body);
     }
 }
 
@@ -537,7 +537,7 @@ void spawn_child_part(struct Actor *body)
         {
             art--;
         }
-        child = obj_spawn(body->part, art, body->baseX / 0x100 - 0xA, body->baseY / 0x100,
+        child = actor_spawn(body->part, art, body->baseX / 0x100 - 0xA, body->baseY / 0x100,
                           body->baseZ / 0x100 + 0xD, spr->oam.bits.flipX, 1);
         body->child = child;
         obj_child_flags(body, child, 1);
@@ -596,7 +596,7 @@ void companion_jump_land_step_toward_partner(struct Actor *body)
         owner->attack = body->attack;
         sprite_set_action(owner, 0x13, 0, 0);
         body->attack = NULL;
-        obj_release(body);
+        actor_release(body);
     }
 }
 
@@ -682,7 +682,7 @@ void fall_step_then_remove(struct Actor *body)
         {
             enemy_defeat(linked);
         }
-        obj_release(body);
+        actor_release(body);
     }
 }
 
@@ -855,7 +855,7 @@ void spawn_effect_child(struct Actor *body)
 
         effect_spawn_at(0x263A, body->posX / 0x100 + body->targetX, body->posY / 0x100 + body->targetY,
                         body->posZ / 0x100 + body->targetZ, body);
-        shot = obj_spawn_linked(body, 0x4040, NULL);
+        shot = actor_spawn_child(body, 0x4040, NULL);
         shot->posX += body->targetX << 8;
         shot->posY += body->targetY << 8;
         shot->posZ += body->targetZ << 8;
@@ -917,7 +917,7 @@ void remove_when_group_idle(struct Actor *body)
 {
     if (body->part->body.sprite->anim == 0)
     {
-        obj_release(body);
+        actor_release(body);
     }
 }
 
@@ -927,7 +927,7 @@ void step_then_remove_if_flagged(struct Actor *body)
     path_step(body);
     if (body->flags.motion.done)
     {
-        obj_release(body);
+        actor_release(body);
     }
 }
 
@@ -954,7 +954,7 @@ s32 link_partner_effect_remove(struct Actor *body, struct Actor *partner, s32 ki
 {
     s32 result = partner_link_update(body, partner, kind);
     effect_spawn_at(0x2651, POS_PX(body), body);
-    obj_release(body);
+    actor_release(body);
     return result;
 }
 

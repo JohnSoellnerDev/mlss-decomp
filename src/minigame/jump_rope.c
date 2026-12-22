@@ -541,11 +541,11 @@ void win_draw_text(struct DialogWindow *win, u8 *src, s32 x, s32 y, u32 flags)
     win_set_layout(win, src, boxX, boxY);
     if ((flags & 0xF0) == 0x10)
     {
-        obj_load_record(win->tail, 4, -1, NULL, 0);
+        sprite_set_anim(win->tail, 4, -1, NULL, 0);
     }
     else
     {
-        obj_load_record(win->tail, 2, -1, NULL, 0);
+        sprite_set_anim(win->tail, 2, -1, NULL, 0);
     }
     if ((flags & 0xF00) == 0x100)
     {
@@ -652,7 +652,7 @@ u32 obj_dialog_step(struct DialogWindow *win)
                 }
                 if (win->choiceCount == win->startChoice)
                 {
-                    obj_load_record(win->cursor, 0, -1, NULL, 0);
+                    sprite_set_anim(win->cursor, 0, -1, NULL, 0);
                     sprite_update_cd0(win->cursor);
                     win->cursor->x = win->choicePos[win->choiceCount][0];
                     win->cursor->y = win->choicePos[win->choiceCount][1];
@@ -737,11 +737,11 @@ u32 obj_dialog_step(struct DialogWindow *win)
                 }
                 if (*win->printer.text == 1)
                 {
-                    obj_load_record(win->cursor, 6, -1, NULL, 0);
+                    sprite_set_anim(win->cursor, 6, -1, NULL, 0);
                 }
                 else
                 {
-                    obj_load_record(win->cursor, 1, -1, NULL, 0);
+                    sprite_set_anim(win->cursor, 1, -1, NULL, 0);
                 }
                 sprite_update_cd0(win->cursor);
                 // the arrow goes in the window's bottom right corner
@@ -1197,7 +1197,7 @@ void obj_update_anim_state(struct MiniObj *obj)
             {
                 sprite = obj->sprite;
                 dirRecords = gFrameRecordOffsets + 4;
-                obj_load_record(sprite, dirRecords[obj->frame] + (gKeyRecOffsets + 1)[mode], 0, NULL, 0);
+                sprite_set_anim(sprite, dirRecords[obj->frame] + (gKeyRecOffsets + 1)[mode], 0, NULL, 0);
                 if (obj->anim == 0)
                     *&obj->sprite->flags.byte |= 0x10;
             }
@@ -2097,7 +2097,7 @@ static inline void phase4_child_setup(struct FourChildObj *sub, u32 arg)
 
     obj_set_table_fields(sub->childC, gPhase4ChildETable[idx - 2]);
     idx -= 2;
-    obj_load_record(sub->childD->sprite, gLoadRecordIds[idx], -1, 0, 0);
+    sprite_set_anim(sub->childD->sprite, gLoadRecordIds[idx], -1, 0, 0);
     obj_update_sprites(sub->childD);
     obj_set_table_fields(sub->childD, gObjScript08216806);
 }
@@ -2719,7 +2719,7 @@ void obj_phase4_child_setup(struct FourChildObj *sub, u32 score)
 
     obj_set_table_fields(sub->childC, gPhase4ChildETable[idx - 2]);
     idx -= 2;
-    obj_load_record(sub->childD->sprite, gLoadRecordIds[idx], -1, NULL, 0);
+    sprite_set_anim(sub->childD->sprite, gLoadRecordIds[idx], -1, NULL, 0);
     obj_update_sprites(sub->childD);
     obj_set_table_fields(sub->childD, gObjScript08216806);
 }
@@ -3129,7 +3129,7 @@ void obj_place_child(struct PairPart *obj, u32 mode, u32 angle, struct Vec3 *cen
         if (obj->base.anim != 4)
         {
             obj->base.anim = 4;
-            obj_load_record(obj->base.sprite, anim + 1, 0, NULL, 0);
+            sprite_set_anim(obj->base.sprite, anim + 1, 0, NULL, 0);
         }
         // blink: hidden while bit 1 of the hitTime is set
         if ((obj->hitTime >> 1) & 1)
@@ -3150,7 +3150,7 @@ void obj_place_child(struct PairPart *obj, u32 mode, u32 angle, struct Vec3 *cen
     }
     else if (mode != obj->base.prevAnim)
     {
-        obj_load_record(obj->base.sprite, anim, 0, NULL, 0);
+        sprite_set_anim(obj->base.sprite, anim, 0, NULL, 0);
         obj->base.anim = mode;
         if (mode == 0)
         {
@@ -3465,8 +3465,8 @@ void obj_line_bounce_step(struct Shot *shot, struct PlayerPair *pair, struct Min
         {
             play_sound(0x36, -1);
             shot->time = SHOT_LIFETIME;
-            obj_load_record(shot->base.sprite, 8, 0, NULL, 0);
-            obj_load_record(pair->middle->sprite, 0, 0, NULL, 0);
+            sprite_set_anim(shot->base.sprite, 8, 0, NULL, 0);
+            sprite_set_anim(pair->middle->sprite, 0, 0, NULL, 0);
             pair->middle->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             dx = pair->lineEnd.x - pair->lineStart.x;
             dy = pair->lineEnd.z - pair->lineStart.z;
@@ -3624,7 +3624,7 @@ u8 obj_check_contact(struct Shot *shot, struct PairPart *target)
                 part_clear_flag(target, PART_LOADED);
                 play_sound_default(0x4C);
                 shot->time = SHOT_LIFETIME;
-                obj_load_record(shot->base.sprite, 0xB, 0, NULL, 0);
+                sprite_set_anim(shot->base.sprite, 0xB, 0, NULL, 0);
                 distance = target->distance;
                 shot->velocity.x = -distance * (target->cosine >> 3);
                 shot->velocity.z = distance * (target->sine >> 3);
@@ -3748,13 +3748,13 @@ u8 obj_node_update(struct Orbiter *obj, struct PlayerPair *pair, u32 turn, struc
             {
                 obj_set_fields_18(&proj->base, obj->base.pos.x + (proj->velocity.x << 3), 0,
                                   obj->base.pos.z + (proj->velocity.z << 3));
-                obj_load_record(obj->base.sprite, 0x11, 0, NULL, 0);
+                sprite_set_anim(obj->base.sprite, 0x11, 0, NULL, 0);
             }
             else
             {
                 obj_set_fields_18(&proj->base, obj->base.pos.x + (proj->velocity.x << 4), 0,
                                   obj->base.pos.z + (proj->velocity.z << 4));
-                obj_load_record(obj->base.sprite, 5, 0, NULL, 0);
+                sprite_set_anim(obj->base.sprite, 5, 0, NULL, 0);
             }
             obj->base.sprite->flags.bits.mode = ANIM_HOLD_LAST;
             obj->state = ORBITER_FIRED;
@@ -3775,9 +3775,9 @@ u8 obj_node_update(struct Orbiter *obj, struct PlayerPair *pair, u32 turn, struc
         {
             obj->idleTime = rand_scaled(0, 0x80);
             if (obj->hits > 1)
-                obj_load_record(obj->base.sprite, 0x11, 0, NULL, 0);
+                sprite_set_anim(obj->base.sprite, 0x11, 0, NULL, 0);
             else
-                obj_load_record(obj->base.sprite, 5, 0, NULL, 0);
+                sprite_set_anim(obj->base.sprite, 5, 0, NULL, 0);
             obj->base.sprite->flags.bits.hold = 1;
             obj->state = ORBITER_ORBIT;
         }
@@ -3788,9 +3788,9 @@ u8 obj_node_update(struct Orbiter *obj, struct PlayerPair *pair, u32 turn, struc
         pair->score++;
         pair->catchable++;
         if (obj->hits > 1)
-            obj_load_record(obj->base.sprite, 0x12, 0, NULL, 0);
+            sprite_set_anim(obj->base.sprite, 0x12, 0, NULL, 0);
         else
-            obj_load_record(obj->base.sprite, 6, 0, NULL, 0);
+            sprite_set_anim(obj->base.sprite, 6, 0, NULL, 0);
         // Fly out to twice the orbit's radius over 60 frames.
         obj_setup_slot(
             &obj->base, obj->center.x + (((gSineTable[obj->angle & 0xFF] / 0x40) * obj->radiusX) << 1), 0,
@@ -3852,9 +3852,9 @@ u8 obj_node_update(struct Orbiter *obj, struct PlayerPair *pair, u32 turn, struc
         obj->idleTime = rand_scaled(0, 0x80);
         obj_update_sprites(&obj->base);
         if (obj->hits > 1)
-            obj_load_record(obj->base.sprite, 0x11, 0, NULL, 0);
+            sprite_set_anim(obj->base.sprite, 0x11, 0, NULL, 0);
         else
-            obj_load_record(obj->base.sprite, 5, 0, NULL, 0);
+            sprite_set_anim(obj->base.sprite, 5, 0, NULL, 0);
         obj->base.sprite->flags.bits.hold = 1;
         // Start at twice the orbit's radius and move back onto it over 60 frames.
         obj_set_fields_18(&obj->base,
@@ -3931,10 +3931,10 @@ void obj_counter_step(struct TimeBar *bar)
         switch (mode)
         {
         case 0:
-            obj_load_record(bar->icon->sprite, 0xE, 0, NULL, mode);
+            sprite_set_anim(bar->icon->sprite, 0xE, 0, NULL, mode);
             break;
         case 1:
-            obj_load_record(bar->icon->sprite, 0x14, 0, NULL, 0);
+            sprite_set_anim(bar->icon->sprite, 0x14, 0, NULL, 0);
             break;
         }
     }
@@ -4455,9 +4455,9 @@ static inline void obj_start_record(struct Orbiter *obj, struct Vec3 *target, u1
     obj->stateTimer = 0;
     obj->state = ORBITER_CHARGE;
     if (obj->hits > 1)
-        obj_load_record(obj->base.sprite, 0x13, 0, NULL, 0);
+        sprite_set_anim(obj->base.sprite, 0x13, 0, NULL, 0);
     else
-        obj_load_record(obj->base.sprite, 0x10, 0, NULL, 0);
+        sprite_set_anim(obj->base.sprite, 0x10, 0, NULL, 0);
 }
 
 /* One step of the screen's stage script, next to obj_run_phases: phase is the step of the script
@@ -5110,8 +5110,8 @@ void obj_update_children(struct RingGame *obj)
     *scrollTable = rows;
 }
 
-/* Sorts the object list with the copied sort routine (gSpriteSortRoutine), then has the copied emit
- * routine (gSpriteEmitRoutine) write its sprites into the OAM buffer, and keeps its result in gSys.oamCur. */
+/* Sorts the object list with the copied sort routine (gSortOamNodes), then has the copied emit
+ * routine (gWriteOamNodes) write its sprites into the OAM buffer, and keeps its result in gSys.oamCur. */
 void child_states_obj_list_pass_store(void)
 {
     obj_list_pass_0a8c();
@@ -5295,7 +5295,7 @@ void obj_set_speed_from(struct Shot *shot, struct PairPart *part)
     *flags = cleared;
     play_sound(0x4C, -1);
     shot->time = SHOT_LIFETIME;
-    obj_load_record(shot->base.sprite, 0xB, 0, NULL, zero);
+    sprite_set_anim(shot->base.sprite, 0xB, 0, NULL, zero);
     distance = part->distance;
     shot->velocity.x = -distance * (part->cosine >> 3);
     shot->velocity.z = distance * (part->sine >> 3);

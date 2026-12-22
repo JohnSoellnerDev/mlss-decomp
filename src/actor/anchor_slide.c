@@ -34,7 +34,7 @@ void fawful_ball_shoot(struct Actor *obj)
     {
         sprite_set_action(obj, 3, 0, 0);
         effect_spawn_at(0x2266, BASE_PX(obj), obj);
-        child = obj_spawn(obj->part, 0x4144, obj->baseX / 0x100, obj->baseY / 0x100,
+        child = actor_spawn(obj->part, 0x4144, obj->baseX / 0x100, obj->baseY / 0x100,
                           obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 3);
@@ -344,21 +344,21 @@ void fawful_beams_shoot(struct Actor *obj)
     obj->state = fawful_beams_sweep;
     effect_spawn_at(0x22D4, HOME_PX(obj->part), obj);
 
-    a = obj_spawn(obj->part, 0x414D, obj->posX / 0x100 - 8, obj->posY / 0x100, obj->posZ / 0x100 + 0x24,
+    a = actor_spawn(obj->part, 0x414D, obj->posX / 0x100 - 8, obj->posY / 0x100, obj->posZ / 0x100 + 0x24,
                   obj->sprite->oam.bits.flipX, 1);
     obj->child = a;
     a->drawGroup = obj->drawGroup;
     a->flags.bits.noShadow = 1;
     a->state = NULL;
 
-    b = obj_spawn(obj->part, 0x414D, obj->posX / 0x100 - 0x1C, obj->posY / 0x100, obj->posZ / 0x100 + 0x28,
+    b = actor_spawn(obj->part, 0x414D, obj->posX / 0x100 - 0x1C, obj->posY / 0x100, obj->posZ / 0x100 + 0x28,
                   obj->sprite->oam.bits.flipX, 1);
     a->child = b;
     b->drawGroup = obj->drawGroup;
     b->flags.bits.noShadow = 1;
     b->state = NULL;
 
-    c = obj_spawn(obj->part, 0x414B, obj->posX / 0x100 - 8, obj->posY / 0x100, obj->posZ / 0x100 + 0x24,
+    c = actor_spawn(obj->part, 0x414B, obj->posX / 0x100 - 8, obj->posY / 0x100, obj->posZ / 0x100 + 0x24,
                   obj->sprite->oam.bits.flipX, 1);
     b->child = c;
     c->showFlags.bits.shadow = 1;
@@ -387,7 +387,7 @@ void fawful_beams_shoot(struct Actor *obj)
     c->state = NULL;
     c->timer = 0;
 
-    d = obj_spawn(obj->part, 0x414B, obj->posX / 0x100 - 0x1C, obj->posY / 0x100 - 8,
+    d = actor_spawn(obj->part, 0x414B, obj->posX / 0x100 - 0x1C, obj->posY / 0x100 - 8,
                   obj->posZ / 0x100 + 0x24, obj->sprite->oam.bits.flipX, 1);
     c->child = d;
     d->showFlags.bits.shadow = 1;
@@ -421,7 +421,7 @@ void fawful_beams_shoot(struct Actor *obj)
     d->timer = 0;
     obj->timer = 0;
 
-    e = obj_spawn(obj->part, 0x414C, 0x100, 0x100, 0x100, obj->sprite->oam.bits.flipX, 1);
+    e = actor_spawn(obj->part, 0x414C, 0x100, 0x100, 0x100, obj->sprite->oam.bits.flipX, 1);
     d->child = e;
     e->showFlags.bits.shadow = 1;
     e->drawGroup = obj->drawGroup;
@@ -431,7 +431,7 @@ void fawful_beams_shoot(struct Actor *obj)
     e->handler68 = actor_end_attack;
     e->attack = obj->attack;
 
-    f = obj_spawn(obj->part, 0x414C, 0x100, 0x100, 0x100, obj->sprite->oam.bits.flipX, 1);
+    f = actor_spawn(obj->part, 0x414C, 0x100, 0x100, 0x100, obj->sprite->oam.bits.flipX, 1);
     e->child = f;
     f->showFlags.bits.shadow = 1;
     f->drawGroup = obj->drawGroup;
@@ -591,8 +591,8 @@ void fawful_beams_sweep(struct Actor *obj)
     case 0:
         if (armB->work.ring.angle > 0x6C00)
         {
-            obj_release(first);
-            obj_release(second);
+            actor_release(first);
+            actor_release(second);
             sprite_set_action(obj, 0, 0, 0);
             obj->state = fawful_beams_run_out;
         }
@@ -600,8 +600,8 @@ void fawful_beams_sweep(struct Actor *obj)
     case 1:
         if (armB->work.ring.angle > 0x8E00)
         {
-            obj_release(first);
-            obj_release(second);
+            actor_release(first);
+            actor_release(second);
             sprite_set_action(obj, 0, 0, 0);
             obj->state = fawful_beams_run_out;
         }
@@ -609,8 +609,8 @@ void fawful_beams_sweep(struct Actor *obj)
     case 2:
         if (armB->work.ring.angle < 0x5000)
         {
-            obj_release(first);
-            obj_release(second);
+            actor_release(first);
+            actor_release(second);
             sprite_set_action(obj, 0, 0, 0);
             obj->state = fawful_beams_run_out;
         }
@@ -660,7 +660,7 @@ void fawful_ring_create(struct Actor *obj)
         effect_spawn_at(0x22E8, HOME_PX(obj->part), obj);
         chainLen = &obj->work.orbs.count;
 
-        link = obj_spawn(obj->part, 0x414E, obj->baseX / 0x100, obj->baseY / 0x100 - 0xA, obj->baseZ / 0x100,
+        link = actor_spawn(obj->part, 0x414E, obj->baseX / 0x100, obj->baseY / 0x100 - 0xA, obj->baseZ / 0x100,
                          obj->sprite->oam.bits.flipX, 1);
         obj->child = link;
         link->showFlags.bits.shadow = 1;
@@ -680,7 +680,7 @@ void fawful_ring_create(struct Actor *obj)
 
         for (i = 1; i < *chainLen; i++)
         {
-            link->child = obj_spawn(obj->part, 0x414E, obj->baseX / 0x100, obj->baseY / 0x100 - 0xA,
+            link->child = actor_spawn(obj->part, 0x414E, obj->baseX / 0x100, obj->baseY / 0x100 - 0xA,
                                     obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
             link = link->child;
             link->showFlags.bits.shadow = 1;
@@ -813,7 +813,7 @@ void ring_ball_vanish(struct Actor *obj)
     *angle = nextAngle;
     if (obj->sprite->flags.bits.animDone)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -825,7 +825,7 @@ s32 ring_ball_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
         return found;
     }
     effect_spawn_at(0x22F0, BASE_PX(obj), obj);
-    obj_release(obj);
+    actor_release(obj);
     return 0;
 }
 
@@ -933,7 +933,7 @@ s32 fawful_ball_touch(struct Actor *obj, struct Actor *partner, s32 kind)
     effect_spawn_at(0x226E, HOME_PX(obj->target->part), obj);
     partner_link_update(obj, obj->target, 0xFF);
     obj->state = NULL;
-    obj_release(obj);
+    actor_release(obj);
     return 0;
 }
 
@@ -943,7 +943,7 @@ void fawful_ball_vanish(struct Actor *obj)
     if (obj->targetX <= 0)
     {
         obj->state = NULL;
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -951,7 +951,7 @@ void fawful_ball_missed(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -1049,10 +1049,10 @@ void fawful_beams_end(struct Actor *obj)
     struct Actor *child1 = obj->child;
     struct Actor *child2 = child1->child;
     struct Actor *child3 = child2->child;
-    obj_release(child3->child);
-    obj_release(child3);
-    obj_release(child2);
-    obj_release(child1);
+    actor_release(child3->child);
+    actor_release(child3);
+    actor_release(child2);
+    actor_release(child1);
     sound_stop_song(0x5E);
     obj->state = NULL;
 }

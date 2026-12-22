@@ -154,19 +154,19 @@ void obj_set_anim_from_offset(struct MiniObj *obj)
     if (obj->jumpY < -0x1400)
     {
         if (obj->shadow->anim != 2)
-            obj_load_record(obj->shadow, 2, 0, NULL, 0);
+            sprite_set_anim(obj->shadow, 2, 0, NULL, 0);
         sprite_update_cd0(obj->shadow);
     }
     else if (obj->jumpY < -0xA00)
     {
         if (obj->shadow->anim != 1)
-            obj_load_record(obj->shadow, 1, 0, NULL, 0);
+            sprite_set_anim(obj->shadow, 1, 0, NULL, 0);
         sprite_update_cd0(obj->shadow);
     }
     else if (obj->jumpY < 0)
     {
         if (obj->shadow->anim != 0)
-            obj_load_record(obj->shadow, 0, 0, NULL, 0);
+            sprite_set_anim(obj->shadow, 0, 0, NULL, 0);
         sprite_update_cd0(obj->shadow);
     }
     else
@@ -250,7 +250,7 @@ void obj_update_frame_flags(struct MiniObj *obj)
                     register u32 frame asm("r3") = frames[obj->frame];
                     mask = 0x7F;
                     mirror = frame >> 7;
-                    obj_load_record(obj->sprite, (mask & frame) + recordTable[mode], 0, NULL, 0);
+                    sprite_set_anim(obj->sprite, (mask & frame) + recordTable[mode], 0, NULL, 0);
                 }
                 obj->sprite->oam.flip.x = mirror;
                 if (obj->anim == 0)
@@ -380,12 +380,12 @@ u32 obj_script_step(struct MiniObj *obj)
             case 13:
                 setup_obj_10bc(obj->sprite, obj->script[obj->scriptPos], obj->script[obj->scriptPos + 1],
                                obj->script[obj->scriptPos + 2], -1, -1, -1, -1);
-                obj_load_record(obj->sprite, obj->script[obj->scriptPos + 3], -1, NULL, 0);
+                sprite_set_anim(obj->sprite, obj->script[obj->scriptPos + 3], -1, NULL, 0);
                 sprite_update_cd0(obj->sprite);
                 obj->scriptPos += 4;
                 break;
             case 14:
-                obj_load_record(obj->sprite, obj->script[obj->scriptPos++], -1, NULL, 0);
+                sprite_set_anim(obj->sprite, obj->script[obj->scriptPos++], -1, NULL, 0);
                 sprite_update_cd0(obj->sprite);
                 break;
             case 15:
@@ -493,7 +493,7 @@ u32 obj_script_step(struct MiniObj *obj)
                     obj->state = 0;
                     continue;
                 }
-                obj_load_record(obj->sprite, obj->sprite->anim, -1, NULL, 0);
+                sprite_set_anim(obj->sprite, obj->sprite->anim, -1, NULL, 0);
                 sprite_update_cd0(obj->sprite);
                 obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             }
@@ -613,7 +613,7 @@ struct Banner *create_obj_group_5005(struct Banner *banner)
         obj = obj_init_big(heap_alloc2(sizeof(struct MiniObj), 0, gTweenGroup5005Tag, 0), 0);
         *part = obj;
         obj->sprite = create_obj_de4(4, 0x5005, 1, -1, -1, -1, -1);
-        obj_load_record(obj->sprite, 0, -1, NULL, zero);
+        sprite_set_anim(obj->sprite, 0, -1, NULL, zero);
         sprite_update_cd0(obj->sprite);
         obj->sprite->priority.byte = 0;
         obj->sprite->depth = zero;
@@ -639,7 +639,7 @@ static inline void set_pair_child_table(struct MiniObj *child, const void *table
 
 static inline void load_pair_record(void *sprite, s16 *table)
 {
-    obj_load_record(sprite, *(s16 *)((u8 *)table + (gSys.lang << 1)), 0, 0, 0);
+    sprite_set_anim(sprite, *(s16 *)((u8 *)table + (gSys.lang << 1)), 0, 0, 0);
 }
 
 /* Shows the rope-jump level banner for `level` (1..ROPE_JUMP_LEVELS): its first part gets the
@@ -655,7 +655,7 @@ void obj_init_pair(struct Banner *banner, u32 level)
     {
         load_pair_record(banner->parts[1]->sprite, gAnimLangPairChildB);
         set_pair_child_table(banner->parts[1], gObjScript08213964);
-        obj_load_record(banner->parts[2]->sprite, level + 0x44, 0, NULL, 0);
+        sprite_set_anim(banner->parts[2]->sprite, level + 0x44, 0, NULL, 0);
         set_pair_child_table(banner->parts[2], gObjScript08213964);
     }
 }
@@ -690,7 +690,7 @@ struct MissMarks *create_obj_group_5001(struct MissMarks *marks)
             STORE_NEW(children[row * 3 + col],
                       obj = obj_init_big(heap_alloc2(sizeof(struct MiniObj), 0, gTweenGroup5001Tag, 0), 0));
             obj->sprite = create_obj_de4(4, 0x5001, 0, -1, -1, -1, -1);
-            obj_load_record(obj->sprite, row + 0x10, -1, NULL, 0);
+            sprite_set_anim(obj->sprite, row + 0x10, -1, NULL, 0);
             sprite_update_cd0(obj->sprite);
             sprite_set_priorities(obj->sprite, 1);
             obj->sprite->depth = 0;
@@ -739,7 +739,7 @@ struct NumberLabel *create_obj_group_500b(struct NumberLabel *number)
         STORE_NEW(children[i],
                   child = obj_init_big(heap_alloc2(sizeof(struct MiniObj), 0, gTweenGroup500bTag, 0), 0));
         child->sprite = create_obj_de4(4, 0x500B, 0, -1, -1, -1, -1);
-        obj_load_record(child->sprite, 0, -1, NULL, 0);
+        sprite_set_anim(child->sprite, 0, -1, NULL, 0);
         sprite_update_cd0(child->sprite);
         sprite_set_priorities(child->sprite, 1);
         child->sprite->depth = 0;
@@ -747,7 +747,7 @@ struct NumberLabel *create_obj_group_500b(struct NumberLabel *number)
         set_pair_child_table(children[i], gObjGroup500bClasses[i]);
     }
 
-    obj_load_record(number->parts[NUMBER_LABEL_TEXT]->sprite, gAnimLangChildC[gSys.lang], 0, NULL, 0);
+    sprite_set_anim(number->parts[NUMBER_LABEL_TEXT]->sprite, gAnimLangChildC[gSys.lang], 0, NULL, 0);
     obj_refresh_children(number);
     return number;
 }
@@ -781,13 +781,13 @@ void obj_init_children_classes(struct NumberLabel *number, u8 flagged)
     }
     if (flagged)
     {
-        obj_load_record(number->parts[NUMBER_LABEL_TEXT]->sprite, gAnimLangChildCFlagged[gSys.lang], 0, NULL,
+        sprite_set_anim(number->parts[NUMBER_LABEL_TEXT]->sprite, gAnimLangChildCFlagged[gSys.lang], 0, NULL,
                         0);
         big_obj_set_fields_18(number->parts[NUMBER_LABEL_TEXT], 0x3C00, -0x1000, 0);
     }
     else
     {
-        obj_load_record(number->parts[NUMBER_LABEL_TEXT]->sprite, gAnimLangChildC[gSys.lang], 0, NULL, 0);
+        sprite_set_anim(number->parts[NUMBER_LABEL_TEXT]->sprite, gAnimLangChildC[gSys.lang], 0, NULL, 0);
     }
 }
 
@@ -1100,11 +1100,11 @@ void obj_load_scaled_anims(struct NumberLabel *number, u32 value)
     s32 digit;
 
     digit = DIV(MOD(value, 1000), 100);
-    obj_load_record(number->parts[2]->sprite, digit, 0, NULL, 0);
+    sprite_set_anim(number->parts[2]->sprite, digit, 0, NULL, 0);
     digit = DIV(MOD(value, 100), 10);
-    obj_load_record(number->parts[1]->sprite, digit, 0, NULL, 0);
+    sprite_set_anim(number->parts[1]->sprite, digit, 0, NULL, 0);
     digit = MOD(value, 10);
-    obj_load_record(number->parts[0]->sprite, digit, 0, NULL, 0);
+    sprite_set_anim(number->parts[0]->sprite, digit, 0, NULL, 0);
 }
 
 /* Sets up the object's four child sprites (its first four words, each a child pointer). Each child is placed
@@ -1252,7 +1252,7 @@ void obj_init_single(struct Banner *banner)
     struct MiniObj *child;
 
     banner->active = 1;
-    obj_load_record(banner->parts[0]->sprite, gAnimLangSingleChild[gSys.lang], 0, NULL, 0);
+    sprite_set_anim(banner->parts[0]->sprite, gAnimLangSingleChild[gSys.lang], 0, NULL, 0);
     child = banner->parts[0];
     child->script = gObjScript08213936;
     child->scriptPos = 0;
@@ -1497,7 +1497,7 @@ void obj_create_sprite_14(struct MiniObj *obj, u32 bank, u32 spriteIndex, u32 wi
                           u32 prio)
 {
     obj->shadow = create_obj_de4(bank, spriteIndex, withSize, -1, -1, -1, -1);
-    obj_load_record(obj->shadow, recordId, -1, NULL, 0);
+    sprite_set_anim(obj->shadow, recordId, -1, NULL, 0);
     sprite_update_cd0(obj->shadow);
     obj->shadow->priority.bits.prio0 = prio & 3;
     obj->shadow->depth = 0xFFFF;
@@ -1508,7 +1508,7 @@ void obj_create_sprite_10(struct MiniObj *obj, u32 bank, u32 index, u32 withSize
     /* Creates the object's sprite from a bank/index pair, loads its animation
        record, and gives all four of its parts the same priority. */
     obj->sprite = create_obj_de4(bank, index, withSize, -1, -1, -1, -1);
-    obj_load_record(obj->sprite, anim, -1, NULL, 0);
+    sprite_set_anim(obj->sprite, anim, -1, NULL, 0);
     sprite_update_cd0(obj->sprite);
     sprite_set_priorities(obj->sprite, prio);
     obj->sprite->depth = 0;

@@ -184,7 +184,7 @@ void obj_spawn_child_a(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        child = obj_spawn(obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 + 0xC,
+        child = actor_spawn(obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 + 0xC,
                           obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
@@ -252,7 +252,7 @@ void obj_handoff_b(struct Actor *obj)
     if (obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
-        spawned = place_from_table(obj->work.vars[2], 0x16, 1);
+        spawned = place_part_by_layout(obj->work.vars[2], 0x16, 1);
         enemy_start_attack(&spawned->body, obj->target, 0);
         spawned->attackFlags.bits.hadTurn = 1;
         sprite_set_action(&spawned->body, 0, -1, 0);
@@ -261,7 +261,7 @@ void obj_handoff_b(struct Actor *obj)
         spawned->body.posZ = obj->posZ;
         spawned->body.state = owner_moves_obj_prepare_b;
         obj->part->body.work.vars[3] = 1;
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -327,7 +327,7 @@ void owner_moves_obj_spawn_child_b(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        child = obj_spawn(obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 + 0xC,
+        child = actor_spawn(obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 + 0xC,
                           obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
@@ -425,7 +425,7 @@ void obj_place_finish(struct Actor *obj)
         obj->posZ = obj->ground;
         effect_spawn_at(0xC6E, BASE_PX(obj), obj->target);
         play_sound(0xAD, -1);
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -555,7 +555,7 @@ void anim_steps_obj_move_step(struct Actor *obj)
     get_screen_pos(obj, screenPos);
     if (screenPos[0] < -16 || screenPos[1] > 272)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 

@@ -867,7 +867,7 @@ u32 cmd_slot_place(void *unused0, void *unused1, s32 *args)
     return 1;
 }
 
-/* Script command: records a hit on slot args[0], places that slot's part at its spot in gRomMotionTable
+/* Script command: records a hit on slot args[0], places that slot's part at its spot in gBattleLayouts
  * for the current layout, runs the slot's script and refreshes its sprite. Returns 1. */
 u32 cmd_slot_start_table(void *owner, void *rec, s32 *args)
 {
@@ -875,11 +875,11 @@ u32 cmd_slot_start_table(void *owner, void *rec, s32 *args)
     const struct MotionEntry *place;
 
     record_slot_hit(slot);
-    place = &gRomMotionTable[gWorld->pickedBattle->layout][args[0]];
+    place = &gBattleLayouts[gWorld->pickedBattle->layout][args[0]];
     place_part_in_slot(args[0], gWorld->pickedBattle->enemies[args[0]].id, place->x, place->y, place->z,
                        place->flag, 0);
     load_slot_effects(args[0]);
-    sprite_entry_update(slot->body.sprite);
+    sprite_show(slot->body.sprite);
     return 1;
 }
 
@@ -966,7 +966,7 @@ u32 cmd_world_bits318(void *unused0, void *unused1, u32 *args)
  * 1. */
 u32 cmd_slot_offset_row(void *unused0, void *unused1, u32 *args)
 {
-    apply_offset_row(gWorld->slots[args[0]]->body.sprite, args[1]);
+    sprite_move_tiles(gWorld->slots[args[0]]->body.sprite, args[1]);
     return 1;
 }
 
@@ -1014,7 +1014,7 @@ u32 buf_obj_call_if_state(void *unused0, void *unused1, s32 *p)
         struct Actor *obj = WORK_SLOT_ACTOR(slot);
 
         if (obj->mode.bits.side == SIDE_OUT)
-            obj_release(obj);
+            actor_release(obj);
     }
     return 1;
 }
@@ -1022,7 +1022,7 @@ u32 buf_obj_call_if_state(void *unused0, void *unused1, s32 *p)
 /* Script command: initialises pool slot args[0] with height args[1]. Returns 1 (done). */
 u32 cmd_call_ca04(void *unused0, void *unused1, u32 *args)
 {
-    pool_slot_init(args[0], args[1]);
+    fixed_actor_init(args[0], args[1]);
     return 1;
 }
 

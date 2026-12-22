@@ -193,7 +193,7 @@ void flee_first_run(struct Actor *self)
 
     if (self->sprite->flags.bits.animDone)
     {
-        child = obj_spawn(luigi->part, 0x2089, 0, -0x40, -1, 0, 1);
+        child = actor_spawn(luigi->part, 0x2089, 0, -0x40, -1, 0, 1);
         sprite_set_action(child, 0, 0, 0);
         child->showFlags.bits.shadow = 0;
         self->child = child;
@@ -522,7 +522,7 @@ void flee_leave_wait(struct Actor *self)
 {
     if (self->child->node->chain->next == NULL)
     {
-        obj_release(self->child);
+        actor_release(self->child);
         self->child = NULL;
         self->state = NULL;
     }
@@ -629,7 +629,7 @@ void flee_carrying_first_run(struct Actor *self)
 
     if (self->sprite->flags.bits.animDone)
     {
-        child = obj_spawn(luigi->part, 0x2089, 0, -0x40, -1, 0, 1);
+        child = actor_spawn(luigi->part, 0x2089, 0, -0x40, -1, 0, 1);
         sprite_set_action(child, 0, 0, 0);
         child->showFlags.bits.shadow = 0;
         self->child = child;
@@ -887,7 +887,7 @@ void flee_carrying_leave_wait(struct Actor *self)
 
     if (child->node->chain->next == NULL)
     {
-        obj_release(child);
+        actor_release(child);
         self->child = NULL;
         self->state = NULL;
     }

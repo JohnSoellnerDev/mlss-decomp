@@ -40,7 +40,7 @@ void fuzzbush_throw_release(struct Actor *obj)
         return;
     sprite_set_action(obj, 8, 0, 0);
     effect_spawn_at(0xCFA, BASE_PX(obj), obj);
-    child = obj_spawn(obj->part, 0x407F, obj->posX / 0x100 - 6, obj->posY / 0x100, obj->posZ / 0x100 + 0xC,
+    child = actor_spawn(obj->part, 0x407F, obj->posX / 0x100 - 6, obj->posY / 0x100, obj->posZ / 0x100 + 0xC,
                       obj->sprite->oam.bits.flipX, one = 1);
     if (obj->child != NULL)
     {
@@ -112,7 +112,7 @@ void burr_fly(struct Actor *obj)
         play_sound(0x7C, -1);
         if (obj->posX / 0x100 < -0x20)
         {
-            obj_release(obj);
+            actor_release(obj);
         }
         else
         {
@@ -140,7 +140,7 @@ s32 burr_touch(struct Actor *obj, struct Actor *other, s32 kind)
 {
     partner_link_update(obj, other, 0xFF);
     effect_spawn_at(0xD0C, BASE_PX(obj), obj);
-    obj_release(obj);
+    actor_release(obj);
     return 0;
 }
 
@@ -325,7 +325,7 @@ void virus_infect_step(struct Actor *obj)
 static inline struct Actor *virus_spawn_effect(struct Actor *obj, struct ActorPart *target, u32 kind, s32 sp8)
 {
     struct ActorPart *part = obj->part;
-    return obj_spawn(part, kind, HOME_PX(target), obj->sprite->oam.bits.flipX, sp8);
+    return actor_spawn(part, kind, HOME_PX(target), obj->sprite->oam.bits.flipX, sp8);
 }
 
 static inline void virus_spawn_sparks(struct Actor *obj, struct Actor *child, u32 id)
@@ -499,7 +499,7 @@ void virus_effect_wait(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -509,8 +509,8 @@ void virus_infect_leave(struct Actor *obj)
     {
         sound_stop_song(0x83);
         obj->target->state = NULL;
-        sprite_entry_update(obj->sprite);
-        sprite_entry_update(obj->target->sprite);
+        sprite_show(obj->sprite);
+        sprite_show(obj->target->sprite);
         sprite_set_action(obj, 6, 0, 0);
         obj->timer--;
         partner_link_update(obj, obj->target, 0xFF);
@@ -594,7 +594,7 @@ void ice_snifit_toss_throw(struct Actor *obj)
     {
         sprite_set_action(obj, 4, 0, 0);
         effect_spawn_at(0x1092, BASE_PX(obj), obj);
-        child = obj_spawn(obj->part, 0x4106, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
+        child = actor_spawn(obj->part, 0x4106, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
                           obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
@@ -667,7 +667,7 @@ void ice_snifit_shoot_fire(struct Actor *obj)
     {
         sprite_set_action(obj, 8, 0, 0);
         effect_spawn_at(0x10B5, BASE_PX(obj), obj);
-        spawned = obj_spawn(obj->part, 0x4107, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
+        spawned = actor_spawn(obj->part, 0x4107, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
                             obj->baseZ / 0x100 + 4, obj->sprite->oam.bits.flipX, 1);
         /* the walk always ends at NULL: a bug of the original, the store goes to address 0x30 */
         tail = obj->child;
@@ -741,7 +741,7 @@ void ice_shot_fly(struct Actor *obj)
     obj->posX -= 0x133;
     if (obj->posX / 0x100 <= -0x20)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -771,7 +771,7 @@ void ice_block_slide(struct Actor *obj)
     obj->posX -= obj->targetX;
     if (obj->posX / 0x100 < -0x20)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -807,14 +807,14 @@ void ice_shot_fall(struct Actor *obj)
     obj->posZ -= 0x200;
     if (obj->posX / 0x100 <= -0x20 || obj->posZ / 0x100 <= 0)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
 void ice_shot_burst(struct Actor *obj)
 {
     effect_spawn_at(0x10BE, BASE_PX(obj), obj);
-    obj_release(obj);
+    actor_release(obj);
 }
 
 void ice_snifit_shoot_charge(struct Actor *obj)
@@ -828,7 +828,7 @@ void ice_snifit_shoot_charge(struct Actor *obj)
 
 void ice_block_remove(struct Actor *obj)
 {
-    obj_release(obj);
+    actor_release(obj);
 }
 
 void ice_snifit_toss_start(struct Actor *obj)

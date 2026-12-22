@@ -148,7 +148,7 @@ void obj_set_anim_speed(struct FieldObj *obj, s8 mode)
 /* Starts the current animation again. */
 void obj_reload_anim(struct FieldObj *obj)
 {
-    obj_load_record(obj->sprite, obj->sprite->anim, 0, NULL, 0);
+    sprite_set_anim(obj->sprite, obj->sprite->anim, 0, NULL, 0);
 }
 
 void obj_set_move_speed(struct FieldObj *obj, s16 speed)
@@ -666,8 +666,8 @@ void bro_create_sprites(struct FieldObj *obj, const u16 *ids, const u16 *extras,
     if (obj->u.bro.attachedSave.valid)
     {
         obj->u.bro.attached = create_obj_de4(0, obj->u.bro.attachedKind, 1, -1, -1, -1, -1);
-        obj_load_record(obj->u.bro.attached, obj->u.bro.attachedSave.anim, -1, NULL, 0);
-        obj_load_record(obj->u.bro.attached, obj->u.bro.attachedSave.anim, obj->u.bro.attachedSave.frame,
+        sprite_set_anim(obj->u.bro.attached, obj->u.bro.attachedSave.anim, -1, NULL, 0);
+        sprite_set_anim(obj->u.bro.attached, obj->u.bro.attachedSave.anim, obj->u.bro.attachedSave.frame,
                         NULL, 0);
         obj_queue_update(obj->u.bro.attached);
         obj->u.bro.attached->oam.bits.flipX = obj->u.bro.attachedSave.flipX;
@@ -737,7 +737,7 @@ void bro_update_anim(struct FieldObj *obj, u8 force)
             extraFlag = 1;
         if (obj->sprite->anim != frameIndex || obj->sprite->oam.bits.flipX != dirBit || force != 0)
         {
-            obj_load_record(obj->sprite, frameIndex, extraFlag, NULL, 0);
+            sprite_set_anim(obj->sprite, frameIndex, extraFlag, NULL, 0);
             obj->sprite->oam.bits.flipX = dirBit;
         }
     }
@@ -948,7 +948,7 @@ void bro_update_anim(struct FieldObj *obj, u8 force)
         }
         if (obj->sprite->anim != frameIndex || obj->sprite->oam.bits.flipX != dirBit || force != 0)
         {
-            obj_load_record(obj->sprite, frameIndex, 0, NULL, 0);
+            sprite_set_anim(obj->sprite, frameIndex, 0, NULL, 0);
             obj->sprite->oam.bits.flipX = dirBit;
         }
     }
@@ -1166,7 +1166,7 @@ void bro_attach_glow(struct FieldObj *obj, u32 offsetSet)
 
     obj->u.bro.attachedKind = obj->index == 0 ? 0x1059 : 0x105A;
     setup_obj_10bc(obj->u.bro.attached, 0, obj->u.bro.attachedKind, 1, -1, -1, -1, -1);
-    obj_load_record(obj->u.bro.attached, 0, -1, NULL, 0);
+    sprite_set_anim(obj->u.bro.attached, 0, -1, NULL, 0);
     obj_queue_update(obj->u.bro.attached);
     offsets = gAuxOffsetTable + offsetSet * 24;
     obj->u.bro.attachedFollows = 1;
@@ -1190,7 +1190,7 @@ void bro_attach_barrel_debris(struct FieldObj *obj)
 
     obj->u.bro.attachedKind = 0x1045;
     setup_obj_10bc(obj->u.bro.attached, 0, 0x1045, 1, -1, -1, -1, -1);
-    obj_load_record(obj->u.bro.attached, 1, -1, NULL, 0);
+    sprite_set_anim(obj->u.bro.attached, 1, -1, NULL, 0);
     obj_queue_update(obj->u.bro.attached);
     obj->u.bro.attachedFollows = 1;
     obj->u.bro.attachedX = 0;
@@ -1218,7 +1218,7 @@ void bro_attach_bean_sign(struct FieldObj *obj)
 
     obj->u.bro.attachedKind = 0x1054;
     setup_obj_10bc(obj->u.bro.attached, 0, 0x1054, 1, -1, -1, -1, -1);
-    obj_load_record(obj->u.bro.attached, 0, -1, NULL, 0);
+    sprite_set_anim(obj->u.bro.attached, 0, -1, NULL, 0);
     obj_queue_update(obj->u.bro.attached);
     obj->u.bro.attachedFollows = 1;
     obj->u.bro.attachedX = 0;
@@ -1249,7 +1249,7 @@ void bro_attach_sign_unused(struct FieldObj *obj)
 
     obj->u.bro.attachedKind = 0x8004;
     setup_obj_10bc(obj->u.bro.attached, 0, 0x8004, 1, -1, -1, -1, -1);
-    obj_load_record(obj->u.bro.attached, 0, -1, NULL, 0);
+    sprite_set_anim(obj->u.bro.attached, 0, -1, NULL, 0);
     obj_queue_update(obj->u.bro.attached);
     obj->u.bro.attachedFollows = 1;
     obj->u.bro.attachedX = 0;
@@ -1275,7 +1275,7 @@ void bro_attach_hit_star(struct FieldObj *obj)
 {
     obj->u.bro.attachedKind = 0x800B;
     setup_obj_10bc(obj->u.bro.attached, 2, 0x800B, 1, -1, -1, -1, -1);
-    obj_load_record(obj->u.bro.attached, 2, -1, NULL, 0);
+    sprite_set_anim(obj->u.bro.attached, 2, -1, NULL, 0);
     obj_queue_update(obj->u.bro.attached);
     obj->u.bro.attachedFollows = 0;
     obj->u.bro.attachedX = 0;
@@ -1301,7 +1301,7 @@ void bro_show_battle_hit(struct FieldObj *obj, u32 mode, u32 anim)
     case 0:
         obj->u.bro.attachedKind = 0x800B;
         setup_obj_10bc(obj->u.bro.attached, 2, 0x800B, 1, -1, -1, -1, -1);
-        obj_load_record(obj->u.bro.attached, anim, -1, NULL, mode);
+        sprite_set_anim(obj->u.bro.attached, anim, -1, NULL, mode);
         obj_queue_update(obj->u.bro.attached);
         obj->u.bro.attachedFollows = 0;
         obj->u.bro.attached->oam.bits.flipX = 0;

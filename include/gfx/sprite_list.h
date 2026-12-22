@@ -12,24 +12,24 @@ struct TaskNode;
 /* Sprite nodes and object pool: per-frame sprite updates, slot allocation, object spawn and release, and
  * OAM output of active parts. */
 
-void sprite_frame_update(void);
-void update_slot_sprites(void);
-void update_sprite_list(void);
+void battle_update_sprites(void);
+void hammer_sprites_set_colour(void);
+void model_tasks_step(void);
 struct ActorPart *place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 keep);
-void release_object(struct ActorPart *part);
-struct ActorPart *place_from_table(s32 slot, s32 mode, s32 countBeaten);
-void alloc_slot_for_node(struct TaskNode *task);
-void alloc_slot_refresh_for_node(struct TaskNode *task);
-void refresh_slots_for_mask(struct Sprite *ent, s32 mode);
-void sprite_entry_update(struct Sprite *ent);
-void obj_bind_slots(struct Sprite *rec);
-struct Actor *obj_spawn(struct ActorPart *parent, u32 groupFlags, s32 x, s32 y, s32 z, u32 visible,
+void part_release(struct ActorPart *part);
+struct ActorPart *place_part_by_layout(s32 slot, s32 mode, s32 countBeaten);
+void sprite_palette_anim_start(struct TaskNode *task);
+void sprite_palette_anim_replace(struct TaskNode *task);
+void sprite_palette_anim_stop(struct Sprite *ent, s32 mode);
+void sprite_show(struct Sprite *ent);
+void sprite_release_palettes(struct Sprite *rec);
+struct Actor *actor_spawn(struct ActorPart *parent, u32 groupFlags, s32 x, s32 y, s32 z, u32 visible,
                         u32 extra);
-struct Actor *obj_spawn_linked(struct Actor *src, u16 type, struct Actor *at);
-struct Actor *pool_slot_init(s32 slot, u32 height);
-void obj_release(struct Actor *obj);
-void draw_sprite_nodes(void);
-void oam_place_points(void *oamList, u32 count, s32 x, s32 y, u32 zBits, u32 attr0Bits, u32 flipX);
-u16 *emit_active_parts_oam(u16 *oam);
+struct Actor *actor_spawn_child(struct Actor *src, u16 type, struct Actor *at);
+struct Actor *fixed_actor_init(s32 slot, u32 height);
+void actor_release(struct Actor *obj);
+void draw_nodes_step(void);
+void oam_rows_draw(void *oamList, u32 count, s32 x, s32 y, u32 zBits, u32 attr0Bits, u32 flipX);
+u16 *shadows_draw(u16 *oam);
 
 #endif /* GUARD_GFX_SPRITE_LIST_H */

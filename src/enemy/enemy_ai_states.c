@@ -252,8 +252,8 @@ void tanoomba_notice(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
     ai->waitTimer = *(rec->noticeTime + *variant);
     enemy->state = 1;
     enemy->sprite->animSpeed = *(rec->noticeAnimSpeed + *variant);
-    obj_load_record(enemy->sprite, 3, -1, NULL, zero);
-    sprite_step_e6a0(enemy->sprite);
+    sprite_set_anim(enemy->sprite, 3, -1, NULL, zero);
+    sprite_step_anim(enemy->sprite);
     *handler = tanoomba_notice_wait;
 }
 
@@ -266,15 +266,15 @@ void tanoomba_start_chase(struct Room *room, struct FieldObj *enemy, EnemyFn *ha
     u16 speed;
 
     enemy->ai.waitTimer = *(rec->walkTime + enemy->ai.index);
-    obj_load_record(enemy->sprite, 3, -1, NULL, 0);
-    sprite_step_e6a0(enemy->sprite);
+    sprite_set_anim(enemy->sprite, 3, -1, NULL, 0);
+    sprite_step_anim(enemy->sprite);
     enemy->sprite->animSpeed = *(rec->walkAnimSpeed + enemy->ai.index);
     enemy->sprite->flags.bits.mode = ANIM_LOOP;
     enemy->state = 1;
     bro = enemy_target_bro(room);
     enemy->state = 1;
-    obj_load_record(enemy->sprite, 3, -1, NULL, 0);
-    sprite_step_e6a0(enemy->sprite);
+    sprite_set_anim(enemy->sprite, 3, -1, NULL, 0);
+    sprite_step_anim(enemy->sprite);
     speed = *(rec->walkSpeed + ai->index);
     enemy_start_move(enemy, bro->posX, bro->posY, speed, (u8)0);
     ai->homeX = enemy->posX;
@@ -347,8 +347,8 @@ void tanoomba_chase(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
         else
         {
             enemy->state = 1;
-            obj_load_record(enemy->sprite, 3, -1, NULL, 0);
-            sprite_step_e6a0(enemy->sprite);
+            sprite_set_anim(enemy->sprite, 3, -1, NULL, 0);
+            sprite_step_anim(enemy->sprite);
             speed = *(rec->walkSpeed + ai->index);
         }
         facing = vector_heading(bro->posX - enemy->posX, bro->posY - enemy->posY);
@@ -835,8 +835,8 @@ void sharpea_thrown_start(struct Room *room, struct FieldObj *enemy, EnemyFn *ha
     enemy->ai.timer = 0;
     obj_set_visible(enemy, 1);
     enemy->state = 1;
-    obj_load_record(enemy->sprite, 3, -1, NULL, 0);
-    sprite_step_e6a0(enemy->sprite);
+    sprite_set_anim(enemy->sprite, 3, -1, NULL, 0);
+    sprite_step_anim(enemy->sprite);
     enemy->ai.state = enemy_run;
     enemy->ai.handler[0] = sharpea_fly;
 }
@@ -865,8 +865,8 @@ void paratroopea_take_off_rise(struct Room *room, struct FieldObj *enemy, EnemyF
 /* Sits down on the ground. */
 void paratroopea_sit(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
-    obj_load_record(enemy->sprite, enemy->sprite->anim, 2, NULL, 0);
-    sprite_step_e6a0(enemy->sprite);
+    sprite_set_anim(enemy->sprite, enemy->sprite->anim, 2, NULL, 0);
+    sprite_step_anim(enemy->sprite);
     enemy->zOffset = 0;
     handler[0] = paratroopea_sit_wait;
 }
@@ -1101,8 +1101,8 @@ void troopea_leave_shell(struct Room *room, struct FieldObj *enemy, EnemyFn *han
     enemy->sprite->animSpeed = *(rec->shrinkAnimSpeed + enemy->ai.index);
     enemy->state = 1;
     enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    obj_load_record(enemy->sprite, 5, 0, NULL, 0);
-    sprite_step_e6a0(enemy->sprite);
+    sprite_set_anim(enemy->sprite, 5, 0, NULL, 0);
+    sprite_step_anim(enemy->sprite);
     handler[0] = troopea_leave_shell_wait;
 }
 
@@ -1112,8 +1112,8 @@ void troopea_leave_shell_wait(struct Room *room, struct FieldObj *enemy, EnemyFn
     if (enemy->sprite->animTime > 0x18F)
     {
         enemy->boxHeight = 0x1200;
-        obj_load_record(enemy->sprite, 5, 7, NULL, 0);
-        sprite_step_e6a0(enemy->sprite);
+        sprite_set_anim(enemy->sprite, 5, 7, NULL, 0);
+        sprite_step_anim(enemy->sprite);
         enemy->state = 0;
         handler[0] = handler[2];
     }
@@ -1631,7 +1631,7 @@ void chuck_guy_throw(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
         s->anim = anim;
         enemy->sprite->oam.bits.flipX = 0;
     }
-    obj_load_record(enemy->sprite, enemy->sprite->anim, 1, NULL, 0);
+    sprite_set_anim(enemy->sprite, enemy->sprite->anim, 1, NULL, 0);
     enemy->state = 0;
     body->sprite->anim = enemy->sprite->anim + 3;
     body->sprite->oam.bits.flipX = enemy->sprite->oam.bits.flipX;
@@ -2388,8 +2388,8 @@ void virus_land(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
         enemy->sprite->anim = 9;
         break;
     }
-    obj_load_record(enemy->sprite, enemy->sprite->anim, -1, NULL, 0);
-    sprite_step_e6a0(enemy->sprite);
+    sprite_set_anim(enemy->sprite, enemy->sprite->anim, -1, NULL, 0);
+    sprite_step_anim(enemy->sprite);
     ai->waitTimer = 20; /* wait timer */
     handler[0] = virus_landed_wait;
 }
@@ -3016,12 +3016,12 @@ void anuboo_throw(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
             ay = -ay;
         if (ax >= ay)
         {
-            obj_load_record(body->sprite, 0xB, -1, NULL, 0);
+            sprite_set_anim(body->sprite, 0xB, -1, NULL, 0);
             body->sprite->oam.bits.flipX = (u32)body->speedX >> 31;
         }
         else
         {
-            obj_load_record(body->sprite, 9, -1, NULL, 0);
+            sprite_set_anim(body->sprite, 9, -1, NULL, 0);
             body->tileBoxWidth = 0x10;
             body->boxWidth = 0x10;
             body->tileBoxHeight = 6;
@@ -3040,12 +3040,12 @@ void anuboo_throw(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
             ay = -ay;
         if (ax <= ay)
         {
-            obj_load_record(body->sprite, 0xB, -1, NULL, 0);
+            sprite_set_anim(body->sprite, 0xB, -1, NULL, 0);
             body->sprite->oam.bits.flipX = (u32)~body->speedY >> 31;
         }
         else
         {
-            obj_load_record(body->sprite, 0xA, -1, NULL, 0);
+            sprite_set_anim(body->sprite, 0xA, -1, NULL, 0);
             body->tileBoxWidth = 6;
             body->boxWidth = 6;
             body->tileBoxHeight = 6;
@@ -3064,12 +3064,12 @@ void anuboo_throw(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
             ay = -ay;
         if (ax >= ay)
         {
-            obj_load_record(body->sprite, 0xB, -1, NULL, 0);
+            sprite_set_anim(body->sprite, 0xB, -1, NULL, 0);
             body->sprite->oam.bits.flipX = (u32)~body->speedX >> 31;
         }
         else
         {
-            obj_load_record(body->sprite, 9, -1, NULL, 0);
+            sprite_set_anim(body->sprite, 9, -1, NULL, 0);
             body->tileBoxWidth = 0x10;
             body->boxWidth = 0x10;
             body->tileBoxHeight = 6;
@@ -3088,12 +3088,12 @@ void anuboo_throw(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
             ay = -ay;
         if (ax <= ay)
         {
-            obj_load_record(body->sprite, 0xB, -1, NULL, 0);
+            sprite_set_anim(body->sprite, 0xB, -1, NULL, 0);
             body->sprite->oam.bits.flipX = (u32)body->speedY >> 31;
         }
         else
         {
-            obj_load_record(body->sprite, 0xA, -1, NULL, 0);
+            sprite_set_anim(body->sprite, 0xA, -1, NULL, 0);
             body->tileBoxWidth = 6;
             body->boxWidth = 6;
             body->tileBoxHeight = 6;
@@ -3103,7 +3103,7 @@ void anuboo_throw(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
         }
     }
 
-    sprite_step_e6a0(body->sprite);
+    sprite_step_anim(body->sprite);
     ai->waitTimer = 0xF;
     ai->bit4 = 0;
     enemy->allowsActions = 0;
@@ -3370,8 +3370,8 @@ void goomdiver_mark(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
     obj_set_active(enemy->u.enemy.body, 1);
     obj_set_visible(enemy->u.enemy.body, 1);
     enemy->u.enemy.body->state = 1;
-    obj_load_record(enemy->u.enemy.body->sprite, 1, -1, NULL, 0);
-    sprite_step_e6a0(enemy->u.enemy.body->sprite);
+    sprite_set_anim(enemy->u.enemy.body->sprite, 1, -1, NULL, 0);
+    sprite_step_anim(enemy->u.enemy.body->sprite);
     enemy->u.enemy.body->ai.vecY = enemy->u.enemy.body->prevSpriteY;
     ai->timer = 0;
     *handler = goomdiver_mark_wait;
@@ -4222,7 +4222,7 @@ void starkiss_reset_star(struct FieldObj *body)
     body->activeOffscreen = 1;
     body->shadowKind = 1;
     body->hasShadow = 1;
-    obj_load_record(body->sprite, 0xF, -1, NULL, 0);
+    sprite_set_anim(body->sprite, 0xF, -1, NULL, 0);
 }
 
 /* Goes up until it is off the screen. */

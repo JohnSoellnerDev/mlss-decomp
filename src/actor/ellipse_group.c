@@ -45,14 +45,14 @@ void build_part_chain(struct Actor *body)
     if (body->sprite->flags.bits.animDone)
     {
         PLAY_LOOP(body, 0x19);
-        part = obj_spawn_linked(body, 0x4032, NULL);
+        part = actor_spawn_child(body, 0x4032, NULL);
         part->showFlags.bits.shadow = 2;
         part->flags.bits.flatShadow = 1;
         part->state = arrange_group_on_ellipse;
-        part = obj_spawn_linked(part, 0x4031, NULL);
+        part = actor_spawn_child(part, 0x4031, NULL);
         part->showFlags.bits.shadow = 2;
         part->flags.bits.flatShadow = 1;
-        part = obj_spawn_linked(part, 0x4033, NULL);
+        part = actor_spawn_child(part, 0x4033, NULL);
         part->showFlags.bits.shadow = 2;
         part->flags.bits.flatShadow = 1;
         contact_list_add_enemy(part);
@@ -68,7 +68,7 @@ void build_part_chain(struct Actor *body)
         }
         node->next = NULL;
         part->state = place_chain_nodes;
-        part = obj_spawn_linked(part, 0x4033, NULL);
+        part = actor_spawn_child(part, 0x4033, NULL);
         part->showFlags.bits.shadow = 2;
         part->flags.bits.flatShadow = 1;
         contact_list_add_enemy(part);
@@ -330,10 +330,10 @@ void land_group_with_effect(struct Actor *body)
     negBody = -(u8)bodyMoving;
     if ((-(u8)childMoving | negBody) >= 0)
     {
-        obj_release(body->child->child->child);
-        obj_release(body->child->child);
-        obj_release(body->child);
-        obj_release(body);
+        actor_release(body->child->child->child);
+        actor_release(body->child->child);
+        actor_release(body->child);
+        actor_release(body);
         /* from here on `body` is the group's owner */
         body = &body->part->body;
         sprite_set_action(body, 0x18, 0, 0);
@@ -435,7 +435,7 @@ void build_twin_part_chain(struct Actor *body)
         PLAY_ONCE(body, 0x21);
         play_sound(0x118, -1); /* plays sound 0x118 */
 
-        partA = obj_spawn_linked(body, 0x4034, NULL);
+        partA = actor_spawn_child(body, 0x4034, NULL);
         partA->flags.bits.noShadow = 1;
         partA->targetX = 0x4000;
         partA->targetZ = 0x5000;
@@ -450,7 +450,7 @@ void build_twin_part_chain(struct Actor *body)
         partA->state = start_script_step;
 
         /* partB sits half a turn (0x80 of 0x100) from partA */
-        partB = obj_spawn_linked(partA, 0x4034, NULL);
+        partB = actor_spawn_child(partA, 0x4034, NULL);
         partB->flags.bits.noShadow = 1;
         partB->posX =
             0x2F00 -
@@ -464,7 +464,7 @@ void build_twin_part_chain(struct Actor *body)
         partB->state = place_members_on_orbit;
 
         /* the trail's node list: 20 nodes, each placed on the part it follows */
-        trail = obj_spawn_linked(partB, 0x4034, NULL);
+        trail = actor_spawn_child(partB, 0x4034, NULL);
         trail->flags.bits.noShadow = 1;
         sprite = trail->sprite;
         sprite->scaleY = 4;
@@ -653,9 +653,9 @@ void swing_then_draw(struct Actor *body)
     }
     else
     {
-        obj_release(body->child->child);
-        obj_release(body->child);
-        obj_release(body);
+        actor_release(body->child->child);
+        actor_release(body->child);
+        actor_release(body);
     }
 }
 

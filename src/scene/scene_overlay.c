@@ -177,7 +177,7 @@ struct GameOver *overlay_init(struct GameOver *obj, u8 kind, const u8 *tag, u8 s
     find_or_alloc_obj_slots(5, 0x6003, 0, 0, 0, &slots, -1);
     find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, &slots, -1);
     obj->cursorSprite = create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
-    obj_load_record(obj->cursorSprite, 0, -1, NULL, 0);
+    sprite_set_anim(obj->cursorSprite, 0, -1, NULL, 0);
     sprite_update_cd0(obj->cursorSprite);
     obj->cursorSprite->x = 0x20;
     obj->cursorSprite->y = obj->cursor * 28 + 0x31;
@@ -207,8 +207,8 @@ struct GameOver *overlay_init(struct GameOver *obj, u8 kind, const u8 *tag, u8 s
         else
             id = 0x6006;
         obj->broSprites[i] = create_obj_de4(0, id, 1, -1, -1, -1, -1);
-        obj_load_record(obj->broSprites[i], !hide ? party->sprites[i & 1].record : (i & 1), -1, NULL, 0);
-        obj_load_record(obj->broSprites[i], obj->broSprites[i]->anim, !hide ? party->sprites[i & 1].frame : 0,
+        sprite_set_anim(obj->broSprites[i], !hide ? party->sprites[i & 1].record : (i & 1), -1, NULL, 0);
+        sprite_set_anim(obj->broSprites[i], obj->broSprites[i]->anim, !hide ? party->sprites[i & 1].frame : 0,
                         NULL, 0);
         {
             struct Sprite *s = obj->broSprites[i];
@@ -238,7 +238,7 @@ struct GameOver *overlay_init(struct GameOver *obj, u8 kind, const u8 *tag, u8 s
     for (j = 0; j < 4; j++)
     {
         obj->signs[j] = create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
-        obj_load_record(obj->signs[j], j + 3, -1, NULL, 0);
+        sprite_set_anim(obj->signs[j], j + 3, -1, NULL, 0);
         sprite_update_cd0(obj->signs[j]);
         obj->signs[j]->x = gOverlayOamTemplate[j * 2];
         obj->signs[j]->y = gOverlayOamTemplate[j * 2 + 1];
@@ -675,16 +675,16 @@ struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const u8 *tag)
     } *)&gObjLists)
         ->b2 = 1;
     obj->mario = create_obj_de4(2, 0x1001, 1, -1, -1, -1, -1);
-    obj_load_record(obj->mario, 0xC, -1, NULL, 0);
+    sprite_set_anim(obj->mario, 0xC, -1, NULL, 0);
     obj->mario->x = 0x50;
     obj->mario->y = 0xFFDD;
     obj->mario->oam.flip.x = 1;
     obj->luigi = create_obj_de4(2, 0x1002, 1, -1, -1, -1, -1);
-    obj_load_record(obj->luigi, 0xC, -1, NULL, 0);
+    sprite_set_anim(obj->luigi, 0xC, -1, NULL, 0);
     obj->luigi->x = 0xA0;
     obj->luigi->y = 0xFFDD;
     obj->developer = create_obj_de4(7, 0x814F, 1, -1, -1, -1, -1);
-    obj_load_record(obj->developer, 0, -1, NULL, 0);
+    sprite_set_anim(obj->developer, 0, -1, NULL, 0);
     obj->developer->x = 0x78;
     obj->developer->y = 0x4A;
     lookup_or_alloc_13b4(0, 0x100D, -1, 1);
@@ -871,12 +871,12 @@ void scene_step(struct LogoScene *obj)
                 obj->marioY = 0x5E00;
                 obj->luigiY = 0x5E00;
                 setup_obj_10bc(obj->mario, 2, 0x100D, 1, -1, -1, -1, -1);
-                obj_load_record(obj->mario, 0, -1, NULL, 0);
+                sprite_set_anim(obj->mario, 0, -1, NULL, 0);
                 sprite_update_cd0(obj->mario);
                 obj->mario->oam.flip.x ^= 1;
                 obj->mario->flags.bits.mode = ANIM_HOLD_LAST;
                 setup_obj_10bc(obj->luigi, 2, 0x100E, 1, -1, -1, -1, -1);
-                obj_load_record(obj->luigi, 0, -1, NULL, 0);
+                sprite_set_anim(obj->luigi, 0, -1, NULL, 0);
                 sprite_update_cd0(obj->luigi);
                 obj->luigi->flags.bits.mode = ANIM_HOLD_LAST;
                 obj->brosMove = 0;
@@ -1046,11 +1046,11 @@ struct TitleScreen *scene_start_task(struct TitleScreen *obj, u32 prio, const u8
     code = first[gSys.lang];
     tbl = (u16 *)gMapStartObjectTable;
     obj->sprites[TITLE_PROMPT] = create_obj_de4(0, code, tbl[1], -1, -1, -1, -1);
-    obj_load_record(obj->sprites[TITLE_PROMPT], 0, -1, NULL, 0);
+    sprite_set_anim(obj->sprites[TITLE_PROMPT], 0, -1, NULL, 0);
     for (i = 1; i < 9; i++)
     {
         *(obj->sprites + i) = create_obj_de4(0, tbl[i * 2], tbl[(i * 2) + 1], -1, -1, -1, -1);
-        obj_load_record(*(obj->sprites + i), 0, -1, NULL, 0);
+        sprite_set_anim(*(obj->sprites + i), 0, -1, NULL, 0);
     }
 
     if (mode == 0)
@@ -1058,7 +1058,7 @@ struct TitleScreen *scene_start_task(struct TitleScreen *obj, u32 prio, const u8
         obj->heroX = 0x7800;
         obj->heroY = 0;
         obj->heroSpeedY = 0x200;
-        obj_load_record(obj->sprites[TITLE_HERO], 0, 0, NULL, 0);
+        sprite_set_anim(obj->sprites[TITLE_HERO], 0, 0, NULL, 0);
         obj->sprites[TITLE_HERO]->x = 0x78;
         obj->sprites[TITLE_HERO]->y = 0;
         obj->sprites[TITLE_HERO]->priority.bits.prio0 = 0;
@@ -1106,7 +1106,7 @@ struct TitleScreen *scene_start_task(struct TitleScreen *obj, u32 prio, const u8
 void scene_reset_sprites(struct TitleScreen *obj)
 {
     obj_release_slots(obj->sprites[TITLE_ZOOM2]);
-    obj_load_record(obj->sprites[TITLE_ZOOM1], 0, 0, NULL, 0);
+    sprite_set_anim(obj->sprites[TITLE_ZOOM1], 0, 0, NULL, 0);
     obj->sprites[TITLE_ZOOM1]->x = 0x79;
     obj->sprites[TITLE_ZOOM1]->y = 0x50;
     obj->sprites[TITLE_ZOOM1]->scaleX = 0x100;
@@ -1115,7 +1115,7 @@ void scene_reset_sprites(struct TitleScreen *obj)
     obj->sprites[TITLE_ZOOM1]->priority.bits.prio1 = 0;
     obj->sprites[TITLE_ZOOM1]->depth = 2;
     sprite_update_cd0(obj->sprites[TITLE_ZOOM1]);
-    obj_load_record(obj->sprites[TITLE_HERO], 2, 0, NULL, 0);
+    sprite_set_anim(obj->sprites[TITLE_HERO], 2, 0, NULL, 0);
     obj->sprites[TITLE_HERO]->x = 0x78;
     obj->sprites[TITLE_HERO]->y = 0x8C;
     obj->sprites[TITLE_HERO]->priority.bits.prio0 = 0;
@@ -1162,17 +1162,17 @@ void map_obj_draw_obj_setup_sprites(struct TitleScreen *obj, u32 count)
     lang = &gSysLang;
     for (y = 0x64; y < 0xA0; i++, j++, y += 20)
     {
-        obj_load_record(obj->sprites[i], table[((*lang) * 3) + j], 0, NULL, 0);
+        sprite_set_anim(obj->sprites[i], table[((*lang) * 3) + j], 0, NULL, 0);
         obj->sprites[i]->x = 0xB4;
         obj->sprites[i]->y = y;
         sprite_update_cd0(obj->sprites[i]);
     }
 
-    obj_load_record(obj->sprites[TITLE_CURSOR], 0xD, 0, NULL, 0);
+    sprite_set_anim(obj->sprites[TITLE_CURSOR], 0xD, 0, NULL, 0);
     obj->sprites[TITLE_CURSOR]->x = 0x70;
     obj->sprites[TITLE_CURSOR]->y = (obj->cursor * 20) + 0x5C;
     sprite_update_cd0(obj->sprites[TITLE_CURSOR]);
-    obj_load_record(obj->sprites[TITLE_ZOOM1], 0, 0, NULL, 0);
+    sprite_set_anim(obj->sprites[TITLE_ZOOM1], 0, 0, NULL, 0);
     obj->sprites[TITLE_ZOOM1]->x = 0x79;
     obj->sprites[TITLE_ZOOM1]->y = 0x50;
     obj->sprites[TITLE_ZOOM1]->scaleX = 0x100;
@@ -1181,14 +1181,14 @@ void map_obj_draw_obj_setup_sprites(struct TitleScreen *obj, u32 count)
     obj->sprites[TITLE_ZOOM1]->priority.bits.prio1 = 0;
     obj->sprites[TITLE_ZOOM1]->depth = 2;
     sprite_update_cd0(obj->sprites[TITLE_ZOOM1]);
-    obj_load_record(obj->sprites[TITLE_HERO], 4, 0, NULL, 0);
+    sprite_set_anim(obj->sprites[TITLE_HERO], 4, 0, NULL, 0);
     obj->sprites[TITLE_HERO]->x = 0x40;
     obj->sprites[TITLE_HERO]->y = 0x8C;
     obj->sprites[TITLE_HERO]->priority.bits.prio0 = 0;
     obj->sprites[TITLE_HERO]->priority.bits.prio1 = 1;
     obj->sprites[TITLE_HERO]->depth = 2;
     sprite_update_cd0(obj->sprites[TITLE_HERO]);
-    obj_load_record(obj->sprites[TITLE_ICON], ((count - 1) * 3) + 1, 0, NULL, 0);
+    sprite_set_anim(obj->sprites[TITLE_ICON], ((count - 1) * 3) + 1, 0, NULL, 0);
     obj->sprites[TITLE_ICON]->x = 0x40;
     obj->sprites[TITLE_ICON]->y = 0x8C;
     obj->sprites[TITLE_ICON]->priority.bits.prio0 = 1;
@@ -1323,7 +1323,7 @@ void map_scene_update(struct TitleScreen *obj)
                     if (obj->heroY > 0x8BFF)
                     {
                         obj->heroY = 0x8C00;
-                        obj_load_record(obj->sprites[TITLE_HERO], 1, 0, NULL, 0);
+                        sprite_set_anim(obj->sprites[TITLE_HERO], 1, 0, NULL, 0);
                         obj->sprites[TITLE_HERO]->flags.bits.mode = ANIM_HOLD_LAST;
                         obj->parts[0] = 1;
                     }
@@ -1331,7 +1331,7 @@ void map_scene_update(struct TitleScreen *obj)
                 case 1:
                     if (obj->sprites[TITLE_HERO]->flags.bits.animDone)
                     {
-                        obj_load_record(obj->sprites[TITLE_HERO], 2, 0, NULL, 0);
+                        sprite_set_anim(obj->sprites[TITLE_HERO], 2, 0, NULL, 0);
                         obj->sprites[TITLE_HERO]->flags.bits.mode = ANIM_HOLD_LAST;
                         obj->parts[0] = 2;
                     }
@@ -1339,7 +1339,7 @@ void map_scene_update(struct TitleScreen *obj)
                 case 2:
                     if (obj->sprites[TITLE_HERO]->flags.bits.animDone)
                     {
-                        obj_load_record(obj->sprites[TITLE_HERO], 3, 0, NULL, 0);
+                        sprite_set_anim(obj->sprites[TITLE_HERO], 3, 0, NULL, 0);
                         obj->sprites[TITLE_HERO]->flags.bits.mode = ANIM_HOLD_LAST;
                         obj->parts[0] = 3;
                     }
@@ -1347,7 +1347,7 @@ void map_scene_update(struct TitleScreen *obj)
                 case 3:
                     if (obj->sprites[TITLE_HERO]->flags.bits.animDone)
                     {
-                        obj_load_record(obj->sprites[TITLE_HERO], 4, 0, NULL, 0);
+                        sprite_set_anim(obj->sprites[TITLE_HERO], 4, 0, NULL, 0);
                         REG_BUF_DISPCNT |= DISPCNT_BG2_ON;
                         obj->zooms[0].t = 0xA00;
                         obj->zooms[0].y = 0x9100;
@@ -1375,7 +1375,7 @@ void map_scene_update(struct TitleScreen *obj)
                             obj->zooms[1].y = 0x9200;
                             obj->zooms[1].scaleX = 0x33;
                             obj->zooms[1].scaleY = 0x33;
-                            obj_load_record(obj->sprites[TITLE_ZOOM1], 0, 0, NULL, 0);
+                            sprite_set_anim(obj->sprites[TITLE_ZOOM1], 0, 0, NULL, 0);
                             obj->sprites[TITLE_ZOOM1]->x = 0x79;
                             obj->sprites[TITLE_ZOOM1]->y = 0x92;
                             obj->sprites[TITLE_ZOOM1]->scaleX = 0x33;
@@ -1391,7 +1391,7 @@ void map_scene_update(struct TitleScreen *obj)
                             obj->zooms[2].y = 0x8F00;
                             obj->zooms[2].scaleX = 0x33;
                             obj->zooms[2].scaleY = 0x33;
-                            obj_load_record(obj->sprites[TITLE_ZOOM2], 0, 0, NULL, 0);
+                            sprite_set_anim(obj->sprites[TITLE_ZOOM2], 0, 0, NULL, 0);
                             obj->sprites[TITLE_ZOOM2]->x = 0x76;
                             obj->sprites[TITLE_ZOOM2]->y = 0x8F;
                             obj->sprites[TITLE_ZOOM2]->scaleX = 0x33;
@@ -1409,7 +1409,7 @@ void map_scene_update(struct TitleScreen *obj)
                 case 5:
                     if (obj->sprites[TITLE_HERO]->flags.bits.animDone)
                     {
-                        obj_load_record(obj->sprites[TITLE_HERO], 2, 0, NULL, 0);
+                        sprite_set_anim(obj->sprites[TITLE_HERO], 2, 0, NULL, 0);
                         obj->sprites[TITLE_HERO]->flags.bits.hold = 1;
                         obj_release_slots(obj->sprites[TITLE_ZOOM2]);
                         obj->parts[0] = -1;
@@ -1516,7 +1516,7 @@ void map_scene_update(struct TitleScreen *obj)
                     obj->zooms[2].scaleY = gObjTweenSlot3[obj->zooms[2].t * 2 + 1];
                     if ((u16)++obj->zooms[2].t == 0x11)
                     {
-                        obj_load_record(obj->sprites[TITLE_HERO], 5, 0, NULL, 0);
+                        sprite_set_anim(obj->sprites[TITLE_HERO], 5, 0, NULL, 0);
                         obj->parts[0] = 5;
                         obj->canSkip = 0;
                         obj->parts[3] = -1;
@@ -1560,7 +1560,7 @@ void map_scene_update(struct TitleScreen *obj)
         if (--obj->timer == 0)
         {
             obj->promptY = 0x7800;
-            obj_load_record(obj->sprites[TITLE_PROMPT], 0, 0, NULL, 0);
+            sprite_set_anim(obj->sprites[TITLE_PROMPT], 0, 0, NULL, 0);
             obj->sprites[TITLE_PROMPT]->x = 0x78;
             obj->sprites[TITLE_PROMPT]->y = 0x78;
             obj->sprites[TITLE_PROMPT]->priority.bits.prio0 = 0;
@@ -1600,7 +1600,7 @@ void map_scene_update(struct TitleScreen *obj)
                     if (obj->heroX <= 0x2000)
                     {
                         obj->heroX = 0x4000;
-                        obj_load_record(obj->sprites[TITLE_HERO], 6, 0, NULL, 0);
+                        sprite_set_anim(obj->sprites[TITLE_HERO], 6, 0, NULL, 0);
                         obj->frame = 0;
                         obj->parts[0] = 7;
                     }
@@ -1608,7 +1608,7 @@ void map_scene_update(struct TitleScreen *obj)
                 case 7:
                     if (obj->sprites[TITLE_HERO]->flags.bits.animDone)
                     {
-                        obj_load_record(obj->sprites[TITLE_HERO], 4, 0, NULL, 0);
+                        sprite_set_anim(obj->sprites[TITLE_HERO], 4, 0, NULL, 0);
                         obj->parts[0] = -1;
                     }
                     if (obj->frame < 0xFFFF)
@@ -1619,7 +1619,7 @@ void map_scene_update(struct TitleScreen *obj)
                             obj->cursorY = 0x8200;
                             obj->cursorSpeedX = 0x180;
                             obj->cursorSpeedY = 0x600;
-                            obj_load_record(obj->sprites[TITLE_CURSOR], 0xB, 0, NULL, 0);
+                            sprite_set_anim(obj->sprites[TITLE_CURSOR], 0xB, 0, NULL, 0);
                             obj->sprites[TITLE_CURSOR]->x = 0x40;
                             obj->sprites[TITLE_CURSOR]->y = 0x82;
                             obj->sprites[TITLE_CURSOR]->priority.bits.prio0 = 0;
@@ -1665,14 +1665,14 @@ void map_scene_update(struct TitleScreen *obj)
                 case 1:
                     if (obj->cursorY / 256 <= obj->row * 20 + 0x5C)
                     {
-                        obj_load_record(obj->sprites[TITLE_ENTRIES + obj->row],
+                        sprite_set_anim(obj->sprites[TITLE_ENTRIES + obj->row],
                                         gAnimTable083a8e38[gSys.lang * 3 + obj->row], 0, NULL, 0);
                         obj->sprites[TITLE_ENTRIES + obj->row]->x = 0xB4;
                         obj->sprites[TITLE_ENTRIES + obj->row]->y = obj->row * 20 + 0x64;
                         sprite_update_cd0(obj->sprites[TITLE_ENTRIES + obj->row]);
                         if (obj->row == 0)
                         {
-                            obj_load_record(obj->sprites[TITLE_CURSOR], 0xC, 0, NULL, 0);
+                            sprite_set_anim(obj->sprites[TITLE_CURSOR], 0xC, 0, NULL, 0);
                             obj->parts[5] = 2;
                         }
                         else
@@ -1686,8 +1686,8 @@ void map_scene_update(struct TitleScreen *obj)
                 case 2:
                     if (obj->sprites[TITLE_CURSOR]->flags.bits.animDone)
                     {
-                        obj_load_record(obj->sprites[TITLE_CURSOR], 0xD, 0, NULL, 0);
-                        obj_load_record(obj->sprites[TITLE_ICON], 0, 0, NULL, 0);
+                        sprite_set_anim(obj->sprites[TITLE_CURSOR], 0xD, 0, NULL, 0);
+                        sprite_set_anim(obj->sprites[TITLE_ICON], 0, 0, NULL, 0);
                         obj->sprites[TITLE_ICON]->x = 0x40;
                         obj->sprites[TITLE_ICON]->y = 0x8C;
                         obj->sprites[TITLE_ICON]->priority.bits.prio0 = 1;
@@ -1752,7 +1752,7 @@ void map_scene_update(struct TitleScreen *obj)
             if (obj->cursor != prev)
             {
                 if (obj->iconAnim != 2)
-                    obj_load_record(obj->sprites[TITLE_ICON], prev * 3 + 2, 0, NULL, 0);
+                    sprite_set_anim(obj->sprites[TITLE_ICON], prev * 3 + 2, 0, NULL, 0);
                 obj->iconAnim = 2;
                 obj->sprites[TITLE_CURSOR]->y = obj->cursor * 20 + 0x5C;
             }
@@ -1809,14 +1809,14 @@ void map_scene_update(struct TitleScreen *obj)
     case 0:
         if (obj->sprites[TITLE_ICON]->flags.bits.animDone)
         {
-            obj_load_record(obj->sprites[TITLE_ICON], obj->cursor * 3 + 1, 0, NULL, 0);
+            sprite_set_anim(obj->sprites[TITLE_ICON], obj->cursor * 3 + 1, 0, NULL, 0);
             obj->iconAnim = 1;
         }
         break;
     case 2:
         if (obj->sprites[TITLE_ICON]->flags.bits.animDone)
         {
-            obj_load_record(obj->sprites[TITLE_ICON], obj->cursor * 3, 0, NULL, 0);
+            sprite_set_anim(obj->sprites[TITLE_ICON], obj->cursor * 3, 0, NULL, 0);
             obj->iconAnim = 0;
         }
         break;

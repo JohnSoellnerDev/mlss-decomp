@@ -45,7 +45,7 @@ void spawn_two_children(struct Actor *body)
         sprite_set_action(body, 5, 0x40BE, 0);
         body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
 
-        child = obj_spawn_linked(body, 0x40C0, NULL);
+        child = actor_spawn_child(body, 0x40C0, NULL);
         child->flags.bits.noShadow = 1;
         child->flags.bits.ownDepth = 1;
         child->state = init_random_timer;
@@ -53,7 +53,7 @@ void spawn_two_children(struct Actor *body)
         child->link.heroNode = (struct Sprite *)gPoseTable[0];          /* hero 0's first pose record */
         child->vz = 0;
 
-        child = obj_spawn_linked(body, 0x40C0, NULL);
+        child = actor_spawn_child(body, 0x40C0, NULL);
         child->flags.bits.noShadow = 1;
         child->flags.bits.ownDepth = 1;
         child->state = init_random_timer;
@@ -194,12 +194,12 @@ void seek_hero(struct Actor *body)
             continue;
         if (heroBody->state == NULL || heroBody->dh > 0)
             heroBody->dh = 0;
-        link = spawn_obj_by_id(0x40C1, 0, 2, 1);
-        sprite_entry_update(link);
+        link = sprite_create(0x40C1, 0, 2, 1);
+        sprite_show(link);
         frame = body->sprite->frame + 1;
         if (frame == body->sprite->frameCount)
             frame = 0;
-        obj_load_record(link, 0, frame, NULL, 0);
+        sprite_set_anim(link, 0, frame, NULL, 0);
         body->work.vars[3] = (s32)link;
         link->oam.bits.objMode = 1;
         link->x = body->sprite->x;
@@ -323,7 +323,7 @@ void update_pair_link(struct Actor *body)
 void draw_if_visible(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
-        obj_release(body);
+        actor_release(body);
 }
 
 /* Places the body by the focused hero: while the body still has HP it goes to the focus's last position plus
@@ -527,7 +527,7 @@ void choose_hero_target(struct Actor *body)
             struct Actor *child;
 
             body->target = target;
-            child = obj_spawn_linked(body, 0x40C2, target);
+            child = actor_spawn_child(body, 0x40C2, target);
             child->state = rise_stop;
             rise_stop(child);
         }
@@ -575,7 +575,7 @@ void spawn_child_anim(struct Actor *body)
     path_advance_flagged(body);
     if (body->flags.motion.done)
     {
-        child = obj_spawn_linked(body, 0x40C2, partner);
+        child = actor_spawn_child(body, 0x40C2, partner);
         child->state = rise_anim1;
         child->state(child);
         if (body->part->hp != 0)
@@ -725,7 +725,7 @@ void draw_if_visible_b(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
     {
-        obj_release(body);
+        actor_release(body);
     }
 }
 
@@ -734,7 +734,7 @@ void draw_if_visible_c(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
     {
-        obj_release(body);
+        actor_release(body);
     }
 }
 
@@ -776,7 +776,7 @@ void attach_to_heroes(struct Actor *body)
         if (heroA->body.mode.bits.side == SIDE_HERO)
         {
             body->target = bodyA;
-            strike = obj_spawn_linked(body, ART_HERO_STRIKE, bodyA);
+            strike = actor_spawn_child(body, ART_HERO_STRIKE, bodyA);
             firstState = rise_stop_b;
             strike->state = firstState;
             firstState(strike);
@@ -784,7 +784,7 @@ void attach_to_heroes(struct Actor *body)
         if (heroB->body.mode.bits.side == SIDE_HERO)
         {
             body->target = bodyB;
-            strike = obj_spawn_linked(body, ART_HERO_STRIKE, bodyB);
+            strike = actor_spawn_child(body, ART_HERO_STRIKE, bodyB);
             firstState = rise_stop_b;
             strike->state = firstState;
             firstState(strike);
@@ -876,7 +876,7 @@ void draw_if_visible_d(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
     {
-        obj_release(body);
+        actor_release(body);
     }
 }
 
@@ -985,7 +985,7 @@ void wander_step(struct Actor *body)
             delay = rand_below(15, mt19937_next()) + 35;
             body->vz = delay + body->vz;
             body->target = heroA;
-            shot = obj_spawn_linked(body, 0x40C4, NULL);
+            shot = actor_spawn_child(body, 0x40C4, NULL);
             launch = set_focus_pos_a;
             shot->state = launch;
             launch(shot);
@@ -1002,7 +1002,7 @@ void wander_step(struct Actor *body)
             delay = rand_below(15, mt19937_next()) + 35;
             body->vz = delay + body->vz;
             body->target = heroB;
-            shot = obj_spawn_linked(body, 0x40C4, NULL);
+            shot = actor_spawn_child(body, 0x40C4, NULL);
             launch = set_focus_pos_b;
             shot->state = launch;
             launch(shot);
@@ -1016,7 +1016,7 @@ void wander_step(struct Actor *body)
             delay = rand_below(15, mt19937_next()) + 35;
             body->vz = delay + body->vz;
             body->target = NULL;
-            shot = obj_spawn_linked(body, 0x40C4, NULL);
+            shot = actor_spawn_child(body, 0x40C4, NULL);
             launch = set_focus_pos_c;
             shot->state = launch;
             launch(shot);
@@ -1178,7 +1178,7 @@ void check_offscreen(struct Actor *body)
     path_coarse_step(body);
     if (body->sprite->x + body->boxMaxX <= 0)
     {
-        obj_release(body);
+        actor_release(body);
     }
 }
 
@@ -1209,7 +1209,7 @@ void check_offscreen_b(struct Actor *body)
     path_coarse_step(body);
     if (body->sprite->x + body->boxMaxX <= 0)
     {
-        obj_release(body);
+        actor_release(body);
     }
 }
 
@@ -1240,7 +1240,7 @@ void free_data_done(struct Actor *body)
 {
     if (body->child == NULL)
     {
-        release_object(body->part);
+        part_release(body->part);
         part_leave_ring(body->part);
     }
 }
@@ -1371,6 +1371,6 @@ void remove_when_expired(struct Actor *body)
     path_coarse_step(body);
     if (body->sprite->x + body->boxMaxX <= 0)
     {
-        obj_release(body);
+        actor_release(body);
     }
 }

@@ -81,7 +81,7 @@ s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 unused
             kind = (hit & HIT_AS_HAMMER) ? 1 : 2;
         else
             kind = 0;
-        code = state_bits(tPart, kind);
+        code = part_reaction_to(tPart, kind);
         if (code == REACTION_AVOID)
         {
             if ((hit & HIT_WEAPON) == HIT_JUMP)
@@ -409,7 +409,7 @@ s32 partner_link_update(struct Actor *obj, struct Actor *partner, s32 kind)
     if (obj->attack != NULL && (obj->attack->flags8 & 0x80) != 0 && obj->handler54 != NULL)
         obj->state = obj->handler54;
     if (partner->child != NULL)
-        obj_release(partner->child);
+        actor_release(partner->child);
     if (partner->handlers[0] != NULL)
         partner->handlers[0](partner, obj, 0);
     return 1;

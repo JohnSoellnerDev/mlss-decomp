@@ -385,7 +385,7 @@ void shot_create_sprite(struct WaterShot *obj)
     attr = gFrameAttrTable[FRAME_ATTR_8DIR_MIRRORED + obj->dir];
     anim = attr & 0x7F;
     flipped = attr >> 7;
-    obj_load_record(sprite, anim, -1, NULL, 0);
+    sprite_set_anim(sprite, anim, -1, NULL, 0);
     obj_queue_update(obj->sprite);
     if (obj->startFrame != 0)
     {
@@ -394,7 +394,7 @@ void shot_create_sprite(struct WaterShot *obj)
         {
             frame -= obj->sprite->frameCount;
         }
-        obj_load_record(obj->sprite, anim, frame, NULL, 0);
+        sprite_set_anim(obj->sprite, anim, frame, NULL, 0);
     }
     obj->sprite->oam.flip.x = flipped;
 }
@@ -428,14 +428,14 @@ void shot_start(struct WaterShot *obj, u32 kind, struct FieldObj *src, s32 frame
     attr = gFrameAttrTable[FRAME_ATTR_8DIR_MIRRORED + obj->dir];
     anim = attr & 0x7F;
     flipped = attr >> 7;
-    obj_load_record(sprite, anim, -1, NULL, 0);
+    sprite_set_anim(sprite, anim, -1, NULL, 0);
     obj_queue_update(obj->sprite);
     if (frame != 0)
     {
         obj->startFrame = frame;
         while (frame >= obj->sprite->frameCount)
             frame -= obj->sprite->frameCount;
-        obj_load_record(obj->sprite, anim, frame, NULL, 0);
+        sprite_set_anim(obj->sprite, anim, frame, NULL, 0);
     }
     obj->sprite->oam.flip.x = flipped;
 
@@ -491,7 +491,7 @@ void shot_step(struct WaterShot *obj, struct FieldObj **list, u32 count)
         }
         else if (obj->kind == 4)
         {
-            obj_load_record(obj->sprite, obj->sprite->anim + 5, 0, NULL, 0);
+            sprite_set_anim(obj->sprite, obj->sprite->anim + 5, 0, NULL, 0);
             shot_resolve_contacts(obj, list, count);
         }
         else
@@ -510,7 +510,7 @@ void shot_step(struct WaterShot *obj, struct FieldObj **list, u32 count)
                 shot_resolve_contacts(obj, list, count);
                 if (shot_stop_at_tiles(obj) != 0 || (((u8 *)obj)[2] & 0xF) != 0 /* objSides */)
                 {
-                    obj_load_record(obj->sprite, obj->sprite->anim + 5, 0, NULL, 0);
+                    sprite_set_anim(obj->sprite, obj->sprite->anim + 5, 0, NULL, 0);
                     if (obj->startFrame != 0)
                     {
                         /* wrapped to the animation's length */
@@ -519,7 +519,7 @@ void shot_step(struct WaterShot *obj, struct FieldObj **list, u32 count)
                         {
                             frame -= obj->sprite->frameCount;
                         }
-                        obj_load_record(obj->sprite, obj->sprite->anim, frame, NULL, 0);
+                        sprite_set_anim(obj->sprite, obj->sprite->anim, frame, NULL, 0);
                     }
                     obj->sprite->flags.bits.mode = ANIM_VANISH;
                 }

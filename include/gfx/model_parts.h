@@ -11,25 +11,25 @@ struct OamNode;
 /* Part sprite placement, text and number drawing, the active part list in the model context, and spawning
  * a part object by id. */
 
-void part_set_screen_position(struct OamNode *node, s32 x, s32 y);
+void oam_node_set_position(struct OamNode *node, s32 x, s32 y);
 void draw_text(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette);
-void vram_slots_draw_number(u8 *base, u8 maxTiles, u16 x, u16 y, s32 value, u8 palette, s32 align, u32 *font);
-s32 find_frame_entry(struct Actor *obj, s32 index);
-void refresh_sprite_state(void);
-void sprite_refresh_display(void);
-s32 signed_byte_e4(struct ActorPart *part);
-void apply_offset_row(struct Sprite *sprite, u32 row);
-s32 state_bits(struct ActorPart *part, s32 kind);
+void draw_text_number(u8 *base, u8 maxTiles, u16 x, u16 y, s32 value, u8 palette, s32 align, u32 *font);
+s32 actor_load_touch_box(struct Actor *obj, s32 index);
+void menu_palette_give_back(void);
+void menu_palette_borrow(void);
+s32 part_height(struct ActorPart *part);
+void sprite_move_tiles(struct Sprite *sprite, u32 row);
+s32 part_reaction_to(struct ActorPart *part, s32 kind);
 s32 measure_text(u32 index, const u8 *text, s32 spacing);
 s32 to_bcd(s32 value);
 s32 draw_decimal_digits(s32 value, void (*put_digit)(s32, s32, u32), u32 arg);
-void sprite_set_camera_offset(struct OamNode *node, s32 x, s32 y, s32 h);
-u32 block_flag_byte(struct Sprite *sprite);
-void list_replace_active(struct Sprite *node, struct Sprite *replacement);
-void list_insert_before_active(struct Sprite *node, struct Sprite *other);
-void list_append_active(struct Sprite *node);
-void list_push_active(struct Sprite *node);
-void list_remove_active(struct Sprite *node);
-struct Sprite *spawn_obj_by_id(u16 id, u32 variant, u32 attr, u32 mode);
+void oam_node_place_at(struct OamNode *node, s32 x, s32 y, s32 h);
+u32 sprite_count_parts(struct Sprite *sprite);
+void sprite_list_replace(struct Sprite *node, struct Sprite *replacement);
+void sprite_list_insert_before(struct Sprite *node, struct Sprite *other);
+void sprite_list_append(struct Sprite *node);
+void sprite_list_push(struct Sprite *node);
+void sprite_list_remove(struct Sprite *node);
+struct Sprite *sprite_create(u16 id, u32 variant, u32 attr, u32 mode);
 
 #endif /* GUARD_GFX_MODEL_PARTS_H */

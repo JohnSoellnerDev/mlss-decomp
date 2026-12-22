@@ -186,7 +186,7 @@ void zone_entry_handler(struct Room *parent, struct FieldObj *obj)
                     down = dy >= 0 ? 4 : 0;
                     obj->dir = down;
                 }
-                obj_load_record(obj->sprite, obj->sprite->anim, -1, NULL, 0);
+                sprite_set_anim(obj->sprite, obj->sprite->anim, -1, NULL, 0);
                 obj_set_dir_anim(obj, obj->dir >> 1, 0);
                 obj_halt(obj, 0);
             }
@@ -765,7 +765,7 @@ void obj_init_from_link(struct FieldObj *obj)
     obj_place(obj, obj->u.enemy.body->posX, obj->u.enemy.body->posY,
               obj->u.enemy.body->posZ + obj->u.enemy.body->zOffset, 1, 0);
     obj->state = 4;
-    obj_load_record(obj->sprite, 0xC, -1, NULL, 0);
+    sprite_set_anim(obj->sprite, 0xC, -1, NULL, 0);
     obj->stoppedByTiles = 1;
     obj->airborne = 0;
     obj->followsFloor = 0;
@@ -916,13 +916,13 @@ void obj_place_linked(struct FieldObj *obj, u8 alt)
     obj_place(linked, x, y, obj->posZ + obj->zOffset + 0x600, 1, 0);
     if (alt != 0)
     {
-        obj_load_record(linked->sprite, 0xC, -1, NULL, 0);
+        sprite_set_anim(linked->sprite, 0xC, -1, NULL, 0);
     }
     else
     {
-        obj_load_record(linked->sprite, 0xD, -1, NULL, 0);
+        sprite_set_anim(linked->sprite, 0xD, -1, NULL, 0);
     }
-    sprite_step_e6a0(linked->sprite);
+    sprite_step_anim(linked->sprite);
     obj_set_active(linked, 1);
     obj_set_visible(linked, 1);
 }
@@ -1162,10 +1162,10 @@ void obj_load_kind_record(struct Room *unused, struct FieldObj *obj, EnemyFn *ha
     switch (kind)
     {
     case 0:
-        obj_load_record(obj->sprite, 6, -1, NULL, kind);
+        sprite_set_anim(obj->sprite, 6, -1, NULL, kind);
         break;
     case 1:
-        obj_load_record(obj->sprite, 7, -1, NULL, 0);
+        sprite_set_anim(obj->sprite, 7, -1, NULL, 0);
         break;
     }
     obj->state = 1;

@@ -532,7 +532,7 @@ void swing_adv_shake(struct Actor *self)
             }
             if (fxId != 0)
             {
-                fxObj = obj_spawn_linked(mario, fxId, NULL);
+                fxObj = actor_spawn_child(mario, fxId, NULL);
                 fxObj->posX = target->posX + target->ofsX * 0x100;
                 fxObj->posY = target->posY + target->ofsY * 0x100;
                 fxObj->posZ = target->posZ + target->ofsZ * 0x100;
@@ -658,7 +658,7 @@ void swing_item_end(struct Actor *self)
     if (mario->state == NULL && luigi->state == NULL)
     {
         release_slot4_tiles();
-        obj_release(self);
+        actor_release(self);
     }
 }
 

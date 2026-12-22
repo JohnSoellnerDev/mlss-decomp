@@ -1254,7 +1254,7 @@ void status_slots_setup(struct StatusTask *task)
                 break;
         }
         if (gWorld->commandBlocks[i] != NULL)
-            obj_release(gWorld->commandBlocks[i]);
+            actor_release(gWorld->commandBlocks[i]);
         gWorld->commandBlocks[i] = picked;
         gWorld->takenBlock[gWorld->affine.bits.movingBlock - 5] = NULL;
         gWorld->affine.bits.movingBlock = i + 1;
@@ -1264,7 +1264,7 @@ void status_slots_setup(struct StatusTask *task)
         slot = gWorld->commandBlocks[i];
         if (slot == NULL)
         {
-            slot = obj_spawn(NULL, 0x7001, gWorld->active->body.baseX / 0x100,
+            slot = actor_spawn(NULL, 0x7001, gWorld->active->body.baseX / 0x100,
                              gWorld->active->body.baseY / 0x100, 0x30, 0, 1);
             slot->drawGroup = 0xFF;
             slot->showFlags.bits.shadow = 1;
@@ -1284,7 +1284,7 @@ void status_slots_setup(struct StatusTask *task)
     for (i = count; i < 4; i++)
     {
         if (gWorld->commandBlocks[i] != NULL)
-            obj_release(gWorld->commandBlocks[i]);
+            actor_release(gWorld->commandBlocks[i]);
         gWorld->commandBlocks[i] = NULL;
     }
     task->shown = count;
@@ -1396,7 +1396,7 @@ void state_status_release(struct StatusTask *owner)
             if (slot != NULL)
             {
                 ((struct MotionTask *)slot->state)->fn = NULL;
-                obj_release(slot);
+                actor_release(slot);
                 gWorld->commandBlocks[i] = NULL;
             }
         }
@@ -1822,7 +1822,7 @@ s32 slot_marker_step(u32 slot)
     {
         return 0;
     }
-    topZ = CMD_BLOCK_TOP_Z - (signed_byte_e4(bro->part) << 8);
+    topZ = CMD_BLOCK_TOP_Z - (part_height(bro->part) << 8);
     if (bro->posZ < topZ)
     {
         return 0;
@@ -2059,7 +2059,7 @@ void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
     }
     if (obj == NULL)
     {
-        obj = obj_spawn(NULL, (u16)kind, x, y, z, 0, 1);
+        obj = actor_spawn(NULL, (u16)kind, x, y, z, 0, 1);
         obj->flags.bits.noShadow = 1;
         sprite_set_action(obj, action, 0, 0);
         obj->drawGroup = 0x80;
@@ -2069,7 +2069,7 @@ void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
     {
         if (obj->sprite->flags.bits.refresh)
         {
-            sprite_entry_update(obj->sprite);
+            sprite_show(obj->sprite);
         }
         picBits = obj->sprite;
         picBits->priority.bits.prio3 = 2;
@@ -2107,7 +2107,7 @@ void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
 /* Puts the target cursor (sprite 0x7001, see place_world_object) on a figure, playing action
  * `action`. Actions above 16 put it 0x20 px right of the figure at height 4; otherwise it goes to
  * the figure's cursor offset (offsets[4], offsets[5]), at height +0x10 for a side-3 figure (ctrl
- * bits 1-2) and offsets[6] (signed_byte_e4) for the others. Coordinates are in pixels. */
+ * bits 1-2) and offsets[6] (part_height) for the others. Coordinates are in pixels. */
 void refresh_world_object(struct ActorPart *fig, s32 action)
 {
     s32 x;
@@ -2130,7 +2130,7 @@ void refresh_world_object(struct ActorPart *fig, s32 action)
     {
         x = fig->body.baseX / 0x100 + fig->setup->ofsX;
         y = fig->body.baseY / 0x100 + fig->setup->ofsY;
-        z = fig->body.baseZ / 0x100 + signed_byte_e4(fig);
+        z = fig->body.baseZ / 0x100 + part_height(fig);
     }
     place_world_object(x, y, z, action, 0x7001);
 }
@@ -2235,10 +2235,10 @@ void start_voice_message(struct VoiceTask *owner)
 
     owner->scroll = 0x40;
     owner->holdTime = 0;
-    set_tile_slot(gWorld->tileWindow, 4, 0, 0xf, 0x11, 0x11, 2);
-    draw_slot_frame(gWorld->tileWindow, 5, 4, 4);
-    fill_slot(gWorld->tileWindow, 4, 0x90);
-    tiles = slot_block_ptr(gWorld->tileWindow, 4);
+    tile_slot_set(gWorld->tileWindow, 4, 0, 0xf, 0x11, 0x11, 2);
+    tile_slot_draw_frame(gWorld->tileWindow, 5, 4, 4);
+    tile_slot_fill(gWorld->tileWindow, 4, 0x90);
+    tiles = tile_slot_tiles(gWorld->tileWindow, 4);
     voice = &gWorld->voice;
     text_printer_setup(voice, tiles, 0x11, 0, 0, 0, 1, 2, 1, 3);
     text = next_text_id();
@@ -2279,7 +2279,7 @@ void update_voice_message(struct RasterNode *owner)
         timerNext -= 0x800;
         timerObj->scroll = timerNext;
         /* the text moves one tile to the left, the last column is cleared */
-        tiles = slot_block_ptr(gWorld->tileWindow, 4);
+        tiles = tile_slot_tiles(gWorld->tileWindow, 4);
         MEM_COPY(tiles + 8, tiles, 0x420);
         CLEAR_TILE(tiles, 0x10);
         CLEAR_TILE(tiles, 0x21);
@@ -2488,7 +2488,7 @@ void draw_world_effect_rows(struct WorldEffect *obj)
             }
             y = row * 0xB + 1;
             draw_text(bank, 0xC, 0, y, (u8 *)attack->text[gSys.lang][0], pal);
-            vram_slots_draw_number(bank, 0xC, 0x60, y, frame, pal, 1, NULL);
+            draw_text_number(bank, 0xC, 0x60, y, frame, pal, 1, NULL);
             break;
         }
         case 2:
@@ -2583,7 +2583,7 @@ void draw_world_effect_rows(struct WorldEffect *obj)
             }
             y = row * 0xB + 1;
             draw_text(bank, 0xF, 8, y, *gItemTable[item].names[gSys.lang], pal);
-            vram_slots_draw_number(bank, 0xF, 0x78, y, heroValue, pal, 1, NULL);
+            draw_text_number(bank, 0xF, 0x78, y, heroValue, pal, 1, NULL);
             break;
         }
         }
@@ -2628,10 +2628,10 @@ void draw_world_effect_rows(struct WorldEffect *obj)
                     break;
                 }
                 }
-                set_tile_slot(gWorld->tileWindow, 2, 0, gSlotTableX[kind] + 1, gSlotTableZ[kind] + 1,
+                tile_slot_set(gWorld->tileWindow, 2, 0, gSlotTableX[kind] + 1, gSlotTableZ[kind] + 1,
                               gGaugeTableC[kind], gGaugeTableD[kind] - 2 < units ? 9 : units + 2);
-                draw_slot_frame(gWorld->tileWindow, 3, 2, 2);
-                fill_slot(gWorld->tileWindow, 2, 0x90);
+                tile_slot_draw_frame(gWorld->tileWindow, 3, 2, 2);
+                tile_slot_fill(gWorld->tileWindow, 2, 0x90);
                 obj->fn = copy_gauge_tiles;
             }
             else
@@ -2788,8 +2788,8 @@ void slide_window_panel(struct RasterNode *obj)
         obj->slide = 0x20;
         if (gWorld->voiceTask != NULL)
         {
-            release_tile_slot(world_slot4(), 4);
-            release_tile_slot(world_slot4(), 5);
+            tile_slot_release(world_slot4(), 4);
+            tile_slot_release(world_slot4(), 5);
             gWorld->voiceTask->fn = timer_object_state_db08;
         }
         obj->handler = battle_bg_scroll_callback;
@@ -2820,9 +2820,9 @@ void setup_status_panel(void)
 
     zero = 0;
     release_slot4_tiles();
-    set_tile_slot(world_slot4(), 0, zero, 0xD, zero, 0x12, 3);
-    draw_slot_frame(world_slot4(), 1, 0, 0);
-    draw_slot_text(world_slot4(), 0, 7, 6, (void *)zero, 0x91);
+    tile_slot_set(world_slot4(), 0, zero, 0xD, zero, 0x12, 3);
+    tile_slot_draw_frame(world_slot4(), 1, 0, 0);
+    tile_slot_draw_text(world_slot4(), 0, 7, 6, (void *)zero, 0x91);
     slideOut = raster_line_add(bg_slide_out, 0, NULL);
     slideOut->slide = 0x18;
     raster_line_add(bg_slide_timer, 2, NULL)->link = slideOut;
@@ -3332,10 +3332,10 @@ void update_slot_display(u32 index)
     }
     else
     {
-        rec = spawn_obj_by_id(0x7001, 0, 2, 1);
+        rec = sprite_create(0x7001, 0, 2, 1);
         obj->obj = rec;
     }
-    obj_load_record(rec, frame, -1, NULL, 0);
+    sprite_set_anim(rec, frame, -1, NULL, 0);
     rec->x = fig->homeX / 0x100 - 0xE;
     rec->y = (fig->homeY - fig->homeZ) / 0x100 - 0x34;
     rec->priority.bits.prio3 = 1;
@@ -3351,7 +3351,7 @@ void update_slot_display(u32 index)
     {
         if (rec->scaleX == 0x100)
         {
-            sprite_entry_update(rec);
+            sprite_show(rec);
             obj->fn = clear_slot_entry;
         }
         else
@@ -3457,7 +3457,7 @@ void step_slot_object(struct TaskNode *obj)
             child->flags.bits.hold = 0;
             obj->fn = clear_slot_entry;
         }
-        sprite_entry_update(child);
+        sprite_show(child);
     }
 }
 
@@ -3979,8 +3979,8 @@ void clear_world_effect(void)
     {
         gWorld->effect = NULL;
         effect->fn = NULL;
-        release_tile_slot(gWorld->tileWindow, 2);
-        release_tile_slot(gWorld->tileWindow, 3);
+        tile_slot_release(gWorld->tileWindow, 2);
+        tile_slot_release(gWorld->tileWindow, 3);
     }
 }
 
@@ -3999,7 +3999,7 @@ void copy_gauge_tiles(struct WorldEffect *obj)
     }
     slot = gWorld->tileWindow;
     height = (rows * 11 + 8) / 8;
-    copy_slot_tiles(slot, 2, bank, 0, gGaugeTableC[obj->kind & 0xF] * height);
+    tile_slot_queue_tiles(slot, 2, bank, 0, gGaugeTableC[obj->kind & 0xF] * height);
     obj->fn = draw_obj_display;
 }
 
@@ -4018,8 +4018,8 @@ void release_timer_tiles(void)
 {
     if (gWorld->voiceTask != NULL)
     {
-        release_tile_slot(gWorld->tileWindow, 4);
-        release_tile_slot(gWorld->tileWindow, 5);
+        tile_slot_release(gWorld->tileWindow, 4);
+        tile_slot_release(gWorld->tileWindow, 5);
         gWorld->voiceTask->fn = timer_object_state_db08;
     }
 }
@@ -4101,8 +4101,8 @@ void start_timer_display(void)
 
 static inline void release_slot4_pair(void)
 {
-    release_tile_slot(gWorld->tileWindow, 0);
-    release_tile_slot(gWorld->tileWindow, 1);
+    tile_slot_release(gWorld->tileWindow, 0);
+    tile_slot_release(gWorld->tileWindow, 1);
 }
 
 /* Shows a text line centred on the screen in the frame of slot 4: clears the slot pair, sets up the
@@ -4112,17 +4112,17 @@ void show_slot4_text_centered(void *text)
     s32 width;
 
     release_slot4_pair();
-    set_tile_slot(gWorld->tileWindow, 0, 0, 0, 0, 0xE, 3);
-    draw_slot_frame(gWorld->tileWindow, 1, 0, 1);
+    tile_slot_set(gWorld->tileWindow, 0, 0, 0, 0, 0xE, 3);
+    tile_slot_draw_frame(gWorld->tileWindow, 1, 0, 1);
     width = measure_text(3, text, 0);
-    draw_slot_text(gWorld->tileWindow, 0, 0x60 - width, 6, text, 0x91);
+    tile_slot_draw_text(gWorld->tileWindow, 0, 0x60 - width, 6, text, 0x91);
 }
 
 /* Frees tile slots 0 and 1 of the world's slot-4 window (the text frame). */
 void release_slot4_tiles(void)
 {
-    release_tile_slot(gWorld->tileWindow, 0);
-    release_tile_slot(gWorld->tileWindow, 1);
+    tile_slot_release(gWorld->tileWindow, 0);
+    tile_slot_release(gWorld->tileWindow, 1);
 }
 
 /* Shows a text line at the left of the screen in the frame of slot 4: clears the slot pair, sets up the
@@ -4130,9 +4130,9 @@ void release_slot4_tiles(void)
 void show_slot4_text_left(void *text)
 {
     release_slot4_tiles();
-    set_tile_slot(gWorld->tileWindow, 0, 0, 0xD, 0, 0x12, 3);
-    draw_slot_frame(gWorld->tileWindow, 1, 0, 0);
-    draw_slot_text(gWorld->tileWindow, 0, 7, 6, text, 0x91);
+    tile_slot_set(gWorld->tileWindow, 0, 0, 0xD, 0, 0x12, 3);
+    tile_slot_draw_frame(gWorld->tileWindow, 1, 0, 0);
+    tile_slot_draw_text(gWorld->tileWindow, 0, 7, 6, text, 0x91);
 }
 
 /* Uploads the OBJ tile frame of block `block` that the animation countdown shows now: the block's first
@@ -4163,7 +4163,7 @@ void queue_obj_upload_entry(void)
     gWorld->uploadState = 0;
 }
 
-/* Releases the world's marker object if it has one: clears its unk80 field, frees it with obj_release
+/* Releases the world's marker object if it has one: clears its unk80 field, frees it with actor_release
    and clears gWorld->markerObj. Does nothing when there is no marker. */
 void release_marker_object(void)
 {
@@ -4172,7 +4172,7 @@ void release_marker_object(void)
     if (marker != NULL)
     {
         marker->motionLeft = 0;
-        obj_release(marker);
+        actor_release(marker);
         gWorld->cursorObj = NULL;
     }
 }

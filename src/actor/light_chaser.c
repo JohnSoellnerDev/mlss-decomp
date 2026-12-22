@@ -43,7 +43,7 @@ struct TransObj *obj_init_e380(struct TransObj *obj, const struct TransSpawn *sp
     obj->u.chaser.phase = rand_below(0xFF, mt19937_next());
     obj_create_sprite(obj, 0);
     obj->u.chaser.puff = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    obj_load_record(obj->u.chaser.puff, 0x27, -1, NULL, 0);
+    sprite_set_anim(obj->u.chaser.puff, 0x27, -1, NULL, 0);
     obj->u.chaser.puff->depth = obj->depth;
     obj->u.chaser.puff->priority.bits.prio0 = obj->priority;
     obj->u.chaser.puff->priority.bits.prio1 = obj->priority;
@@ -199,13 +199,13 @@ struct TransObj *obj_init_e100(struct TransObj *obj, const struct TransSpawn *sp
     if ((u8)(gGamePtr->level - 1) <= 4)
     {
         if (gGamePtr->level == 5)
-            obj_load_record(obj->u.overlay.sprite, 0xA, -1, NULL, 0);
+            sprite_set_anim(obj->u.overlay.sprite, 0xA, -1, NULL, 0);
         else
-            obj_load_record(obj->u.overlay.sprite, gGamePtr->level + 0x2F, -1, NULL, 0);
+            sprite_set_anim(obj->u.overlay.sprite, gGamePtr->level + 0x2F, -1, NULL, 0);
     }
     else
     {
-        obj_load_record(obj->u.overlay.sprite, 0x30, -1, NULL, 0);
+        sprite_set_anim(obj->u.overlay.sprite, 0x30, -1, NULL, 0);
     }
     sprite_update_cd0(obj->u.overlay.sprite);
     obj->u.overlay.sprite->flags.bits.refresh = 1; /* hidden */

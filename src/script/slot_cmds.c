@@ -971,7 +971,7 @@ static inline struct Actor *slot_entity(s32 idx)
 /*
  * Script command: sets variable cmd[0] (set_var) to a value of slot cmd[2], picked by cmd[1]:
  * 0-2: its entity's x, y or height in whole pixels (slots 0-7 are gWorld's, 8 and up gWorkBuf's),
- * 3: the halfword at +0xEC of the slot, 4-6: its x, y or z in gRomMotionTable for the current
+ * 3: the halfword at +0xEC of the slot, 4-6: its x, y or z in gBattleLayouts for the current
  * layout (gWorld->pickedBattle->layout), 7-9: the same plus the slot's offsets (bytes 4-6 of its data at +0xE4).
  */
 u32 cmd_set_var_from_slot_field(struct BattleScript *owner, struct BattleThread *thread, s32 *cmd, u32 *vars)
@@ -1006,22 +1006,22 @@ u32 cmd_set_var_from_slot_field(struct BattleScript *owner, struct BattleThread 
         value = gWorld->slots[cmd[2]]->id;
         break;
     case 4:
-        value = gRomMotionTable[gWorld->pickedBattle->layout][cmd[2]].x;
+        value = gBattleLayouts[gWorld->pickedBattle->layout][cmd[2]].x;
         break;
     case 5:
-        value = gRomMotionTable[gWorld->pickedBattle->layout][cmd[2]].y;
+        value = gBattleLayouts[gWorld->pickedBattle->layout][cmd[2]].y;
         break;
     case 6:
-        value = gRomMotionTable[gWorld->pickedBattle->layout][cmd[2]].z;
+        value = gBattleLayouts[gWorld->pickedBattle->layout][cmd[2]].z;
         break;
     case 7:
-        value = gRomMotionTable[gWorld->pickedBattle->layout][cmd[2]].x + gWorld->slots[cmd[2]]->setup->ofsX;
+        value = gBattleLayouts[gWorld->pickedBattle->layout][cmd[2]].x + gWorld->slots[cmd[2]]->setup->ofsX;
         break;
     case 8:
-        value = gRomMotionTable[gWorld->pickedBattle->layout][cmd[2]].y + gWorld->slots[cmd[2]]->setup->ofsY;
+        value = gBattleLayouts[gWorld->pickedBattle->layout][cmd[2]].y + gWorld->slots[cmd[2]]->setup->ofsY;
         break;
     case 9:
-        value = gRomMotionTable[gWorld->pickedBattle->layout][cmd[2]].z + gWorld->slots[cmd[2]]->setup->ofsZ;
+        value = gBattleLayouts[gWorld->pickedBattle->layout][cmd[2]].z + gWorld->slots[cmd[2]]->setup->ofsZ;
         break;
     }
     set_var(vars, thread->thread.vars, &owner->state->localFlags, &thread->localFlags, *cmd, value);
@@ -1353,7 +1353,7 @@ u32 cmd_slot_spawn_b(struct BattleScript *owner, struct ScriptThread *thread, u3
 
 /* Script command: cmd[0] picks what to do with the object in slot cmd[1]:
    0: place its part again at its home position and rerun its script, 1: stop it, 2: release it and
-   take it off the task list, 3: part_remove, 4: release_object, 5: stop it and every object
+   take it off the task list, 3: part_remove, 4: part_release, 5: stop it and every object
    linked in its ring (enemy_defeat_all_parts). 1 and 5 wait (run the command again next frame) while
    it is busy; returns 0 then, 1 when done. */
 u32 cmd_slot_release(void *unused0, struct ScriptThread *thread, u32 *cmd)
@@ -1371,7 +1371,7 @@ u32 cmd_slot_release(void *unused0, struct ScriptThread *thread, u32 *cmd)
         home = gWorld->slots[args[0]];
         place_part_in_slot(args[0], home->id, HOME_PX(home), home->attackFlags.bits.flip, 0);
         load_slot_effects(args[0]);
-        sprite_entry_update(home->body.sprite);
+        sprite_show(home->body.sprite);
         break;
     case 1:
         slot = gWorld->slots[args[0]];
@@ -1388,11 +1388,11 @@ u32 cmd_slot_release(void *unused0, struct ScriptThread *thread, u32 *cmd)
         break;
     case 2:
         slot = gWorld->slots[args[0]];
-        release_object(slot);
+        part_release(slot);
         part_leave_ring(slot);
         break;
     case 4:
-        release_object(gWorld->slots[args[0]]);
+        part_release(gWorld->slots[args[0]]);
         break;
     case 5:
         slot = gWorld->slots[args[0]];
@@ -2029,7 +2029,7 @@ void slot_reload_record(void *unused0, s16 idx, s32 recordArg)
         SpriteCallback callback = sprite->callback;
         s32 callbackArg = sprite->callbackArg;
         u8 bit29 = sprite->gfx.bits.callAlways;
-        obj_load_record(sprite, sprite->anim, (s16)record, NULL, 0);
+        sprite_set_anim(sprite, sprite->anim, (s16)record, NULL, 0);
         sprite->oam.bits.flipX = flip;
         sprite->depth = savedE;
         sprite->callback = callback;

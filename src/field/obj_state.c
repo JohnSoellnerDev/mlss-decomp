@@ -59,7 +59,7 @@ void obj_set_dir_anim(struct FieldObj *obj, s32 index, u32 loadFlags)
         index = attr & 0x7F;
         flipped = attr >> 7;
     }
-    obj_load_record(obj->sprite, groupStart + index, loadFlags, NULL, 0);
+    sprite_set_anim(obj->sprite, groupStart + index, loadFlags, NULL, 0);
     obj->sprite->oam.bits.flipX = flipped;
 }
 
@@ -127,7 +127,7 @@ void obj_set_state(struct FieldObj *obj, u8 state)
             register u32 state3 asm("r0") = 7;
             state3 &= bits;
             if (state3 == 3)
-                obj_load_record(obj->sprite, obj->sprite->anim, 0, NULL, 0);
+                sprite_set_anim(obj->sprite, obj->sprite->anim, 0, NULL, 0);
         }
     }
     obj->stateChanged = 1;

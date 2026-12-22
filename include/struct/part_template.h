@@ -71,7 +71,7 @@ union PartStatusByte
     struct PartStatusBits bits;
 } __attribute__((packed));
 
-/* What happens when a hero hits it with a kind of attack (state_bits) */
+/* What happens when a hero hits it with a kind of attack (part_reaction_to) */
 enum PartReaction
 {
     REACTION_HIT = 0,

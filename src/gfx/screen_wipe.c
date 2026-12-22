@@ -24,12 +24,12 @@ static inline void wipe_rotate(s32 *pa, s32 *pb, u8 a)
 
 #define WIPE_VERTS(task) ((struct Vec2 *)(task)->buffer)
 
-extern const u8 gShapeTaskClass[];
+extern const u8 gWipeTaskClass[];
 
-/* sprite_release, for iris_timer_step to inline. */
+/* wipe_destroy, for wipe_step to inline. */
 static inline void shape_task_release(struct ShapeTask *obj, u32 freeMem)
 {
-    obj->task.vtable = gShapeTaskClass;
+    obj->task.vtable = gWipeTaskClass;
     if (obj->buffer != (void *)-1)
     {
         line_window_stop();
@@ -46,7 +46,7 @@ static inline void shape_task_release(struct ShapeTask *obj, u32 freeMem)
 }
 
 #define FX8(n) ((n) << 8)
-extern const u8 gHeapTagKindSpriteBuf[];
+extern const u8 gHeapTagWipePoints[];
 
 /*
  * Starts a screen wipe task of the given shape that runs for duration frames: opens the
@@ -56,17 +56,17 @@ extern const u8 gHeapTagKindSpriteBuf[];
  * without vertices, and 16-17 a polygon from the function shape (called with -1 for
  * its vertex count). If the window buffer can't be had, the task is released at once.
  */
-struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, const u8 *tag, u8 kind, u16 duration,
+struct ShapeTask *wipe_init(struct ShapeTask *obj, u8 taskKind, const u8 *tag, u8 kind, u16 duration,
                                     void *shape, u32 window, u32 windowArg, void (*release)(void *shape))
 {
     task_insert(&obj->task, taskKind, tag);
-    obj->task.vtable = gShapeTaskClass;
+    obj->task.vtable = gWipeTaskClass;
     if (line_window_start(window, windowArg) == 0)
     {
         obj->buffer = (void *)-1;
         if (obj != NULL)
         {
-            sprite_release(obj, 3);
+            wipe_destroy(obj, 3);
         }
         return obj;
     }
@@ -80,15 +80,15 @@ struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, const u8
     case 0:
     case 1:
         obj->vertexCount = 10;
-        obj->buffer = heap_alloc_raw(1, 10 * sizeof(struct Vec2), gHeapTagKindSpriteBuf);
+        obj->buffer = heap_alloc_raw(1, 10 * sizeof(struct Vec2), gHeapTagWipePoints);
         obj->time.left = duration;
-        iris_timer_step(obj);
+        wipe_step(obj);
         break;
     case 2:
     case 3:
         /* diamond: the edge midpoints, the others move */
         obj->vertexCount = 8;
-        obj->buffer = heap_alloc_raw(1, 8 * sizeof(struct Vec2), gHeapTagKindSpriteBuf);
+        obj->buffer = heap_alloc_raw(1, 8 * sizeof(struct Vec2), gHeapTagWipePoints);
         obj->time.left = duration;
         WIPE_VERTS(obj)[1].x = FX8(SCREEN_WIDTH / 2);
         WIPE_VERTS(obj)[1].y = 0;
@@ -98,13 +98,13 @@ struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, const u8
         WIPE_VERTS(obj)[5].y = FX8(SCREEN_HEIGHT);
         WIPE_VERTS(obj)[7].x = 0;
         WIPE_VERTS(obj)[7].y = FX8(SCREEN_HEIGHT / 2);
-        iris_timer_step(obj);
+        wipe_step(obj);
         break;
     case 4:
     case 5:
         /* rectangle: the corners and one coordinate of each edge midpoint */
         obj->vertexCount = 8;
-        obj->buffer = heap_alloc_raw(1, 8 * sizeof(struct Vec2), gHeapTagKindSpriteBuf);
+        obj->buffer = heap_alloc_raw(1, 8 * sizeof(struct Vec2), gHeapTagWipePoints);
         obj->time.left = duration;
         WIPE_VERTS(obj)[0].x = 0;
         WIPE_VERTS(obj)[0].y = 0;
@@ -118,13 +118,13 @@ struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, const u8
         WIPE_VERTS(obj)[6].x = 0;
         WIPE_VERTS(obj)[6].y = FX8(SCREEN_HEIGHT);
         WIPE_VERTS(obj)[7].y = FX8(SCREEN_HEIGHT / 2);
-        iris_timer_step(obj);
+        wipe_step(obj);
         break;
     case 6:
     case 7:
         /* three corners fixed, vertex 1 sweeps round */
         obj->vertexCount = 4;
-        obj->buffer = heap_alloc_raw(1, 4 * sizeof(struct Vec2), gHeapTagKindSpriteBuf);
+        obj->buffer = heap_alloc_raw(1, 4 * sizeof(struct Vec2), gHeapTagWipePoints);
         obj->time.left = duration;
         WIPE_VERTS(obj)[0].x = 0;
         WIPE_VERTS(obj)[0].y = 0;
@@ -132,12 +132,12 @@ struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, const u8
         WIPE_VERTS(obj)[2].y = FX8(SCREEN_HEIGHT);
         WIPE_VERTS(obj)[3].x = 0;
         WIPE_VERTS(obj)[3].y = FX8(SCREEN_HEIGHT);
-        iris_timer_step(obj);
+        wipe_step(obj);
         break;
     case 8:
     case 9:
         obj->vertexCount = 4;
-        obj->buffer = heap_alloc_raw(1, 4 * sizeof(struct Vec2), gHeapTagKindSpriteBuf);
+        obj->buffer = heap_alloc_raw(1, 4 * sizeof(struct Vec2), gHeapTagWipePoints);
     case 10:
     case 11:
     case 12:
@@ -145,14 +145,14 @@ struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, const u8
     case 14:
     case 15:
         obj->time.left = duration;
-        iris_timer_step(obj);
+        wipe_step(obj);
         break;
     case 16:
     case 17:
         obj->vertexCount = ((u8 (*)(s32))obj->shape)(-1);
-        obj->buffer = heap_alloc_raw(1, obj->vertexCount << 3, gHeapTagKindSpriteBuf);
+        obj->buffer = heap_alloc_raw(1, obj->vertexCount << 3, gHeapTagWipePoints);
         obj->time.left = duration;
-        ((u32 (*)(struct ShapeTask *))iris_timer_step)(obj);
+        ((u32 (*)(struct ShapeTask *))wipe_step)(obj);
         return obj;
     default:
         return obj;
@@ -160,7 +160,7 @@ struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, const u8
     return obj;
 }
 
-extern s16 gShapeTable[];
+extern s16 gWipeStarPoints[];
 /* Corner (a, b) rotated by the 256-step angle ang, in 1/256 pixels. */
 #define WIPE_ROT_X(a, b, ang) \
     ((a) * (gCosineTable[(ang) & 0xFF] / 64) - (b) * (gSineTable[(ang) & 0xFF] / 64))
@@ -168,7 +168,7 @@ extern s16 gShapeTable[];
     ((b) * (gCosineTable[(ang) & 0xFF] / 64) + (a) * (gSineTable[(ang) & 0xFF] / 64))
 
 /* Redraws the wipe shape for the frame, or releases the task when its time runs out. */
-void iris_timer_step(struct ShapeTask *task)
+void wipe_step(struct ShapeTask *task)
 {
     s32 i;
 
@@ -198,8 +198,8 @@ void iris_timer_step(struct ShapeTask *task)
         {
             s32 px, py;
 
-            px = gShapeTable[i * 2];
-            py = gShapeTable[i * 2 + 1];
+            px = gWipeStarPoints[i * 2];
+            py = gWipeStarPoints[i * 2 + 1];
             wipe_rotate(&px, &py, t * 3);
             px *= scale;
             py *= scale;
@@ -386,9 +386,9 @@ void iris_timer_step(struct ShapeTask *task)
 
 /* Releases a screen-wipe task: clears its class, frees its vertex buffer (unless it failed to
    allocate, -1) and calls its release callback, then removes it from the task list. */
-void sprite_release(struct ShapeTask *task, u32 freeMem)
+void wipe_destroy(struct ShapeTask *task, u32 freeMem)
 {
-    task->task.vtable = gShapeTaskClass;
+    task->task.vtable = gWipeTaskClass;
     if (task->buffer != (void *)-1)
     {
         line_window_stop();

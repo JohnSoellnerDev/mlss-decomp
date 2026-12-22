@@ -934,7 +934,7 @@ void bros_step_water(struct Room *obj)
                 return;
             obj->timer = 0x14;
 
-            obj_load_record(obj->back->sprite, obj->back->sprite->anim + 5, 0, NULL, 0);
+            sprite_set_anim(obj->back->sprite, obj->back->sprite->anim + 5, 0, NULL, 0);
             obj->back->action = obj->front->action = BRO_SPIT_PAUSE;
             return;
         case BRO_SPIT_PAUSE:

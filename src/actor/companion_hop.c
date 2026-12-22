@@ -45,9 +45,9 @@ void spawn_child_pose(struct Actor *body)
         spawnY = body->baseY / 0x100 + 1;
         spawnZ = body->baseZ / 0x100 + 0x1D;
         if (body->work.vars[0] < 0)
-            child = obj_spawn(body->part, 0x40D7, spawnX, spawnY, spawnZ, 1, 1);
+            child = actor_spawn(body->part, 0x40D7, spawnX, spawnY, spawnZ, 1, 1);
         else
-            child = obj_spawn(body->part, (body->work.vars[0] & 0x7F) + 0x4188, spawnX, spawnY, spawnZ, 1, 1);
+            child = actor_spawn(body->part, (body->work.vars[0] & 0x7F) + 0x4188, spawnX, spawnY, spawnZ, 1, 1);
         body->child = child;
         child->target = body->target;
         child->handler68 = actor_end_attack;
@@ -195,7 +195,7 @@ void apply_velocity_step(struct Actor *body)
             body->state = child_jump_to_pose;
         }
         else
-            obj_release(body);
+            actor_release(body);
     }
 }
 
@@ -222,7 +222,7 @@ s32 finish_and_remove(struct Actor *body, struct Actor *partner, s32 kind)
     change_item_count(body->work.vars[0] & 0x7F, 1);
     effect_spawn_at(0xF93, BASE_PX(body), body);
     play_sound(0x152, -1);
-    obj_release(body);
+    actor_release(body);
     return 0;
 }
 
@@ -273,9 +273,9 @@ void move_and_remove_offscreen(struct Actor *body)
     body->dh -= 0x5E;
     get_screen_pos(body, screen);
     if (screen[1] > 0x110)
-        obj_release(body);
+        actor_release(body);
     else if (screen[0] < -0x10)
-        obj_release(body);
+        actor_release(body);
 }
 
 /* Plays sprite action 2 on body, then moves body on to play_anim_by_flag1. */

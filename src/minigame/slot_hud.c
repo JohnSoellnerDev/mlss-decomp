@@ -464,7 +464,7 @@ void obj_phase_count_b(struct SlotGame *game)
 }
 
 /* Draws the object list into OAM: sorts it (obj_list_pass_0a8c, then the copied sprite pass
- * hook gSpriteSortRoutine), writes its entries through the copied emit hook gSpriteEmitRoutine, and keeps
+ * hook gSortOamNodes), writes its entries through the copied emit hook gWriteOamNodes, and keeps
  * the OAM write cursor in gSys.oamCur for the next vblank DMA. */
 void slot_hud_obj_list_pass_store(void)
 {
@@ -687,7 +687,7 @@ void stage_switch_2fa0(u32 unused, struct MiniObj *piece, u32 value)
             piece->kind = 8;
             break;
         }
-        obj_load_record(piece->sprite, value, 0, NULL, 0);
+        sprite_set_anim(piece->sprite, value, 0, NULL, 0);
     }
 }
 

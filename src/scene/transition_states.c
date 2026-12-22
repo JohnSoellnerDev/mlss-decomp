@@ -91,22 +91,22 @@ void obj_create_sprite_record(struct SlideSprite *title)
     switch (gSys.lang)
     {
     case 0:
-        obj_load_record(title->sprite, 0x1C, -1, NULL, 0);
+        sprite_set_anim(title->sprite, 0x1C, -1, NULL, 0);
         break;
     case 1:
-        obj_load_record(title->sprite, 0x1D, -1, NULL, 0);
+        sprite_set_anim(title->sprite, 0x1D, -1, NULL, 0);
         break;
     case 2:
-        obj_load_record(title->sprite, 0x1E, -1, NULL, 0);
+        sprite_set_anim(title->sprite, 0x1E, -1, NULL, 0);
         break;
     case 3:
-        obj_load_record(title->sprite, 0x1F, -1, NULL, 0);
+        sprite_set_anim(title->sprite, 0x1F, -1, NULL, 0);
         break;
     case 4:
-        obj_load_record(title->sprite, 0x20, -1, NULL, 0);
+        sprite_set_anim(title->sprite, 0x20, -1, NULL, 0);
         break;
     default:
-        obj_load_record(title->sprite, 0x1B, -1, NULL, 0);
+        sprite_set_anim(title->sprite, 0x1B, -1, NULL, 0);
         break;
     }
     sprite_update_cd0(title->sprite);
@@ -1730,13 +1730,13 @@ void obj_update_digits(struct DigitCounter *counter)
 
     digit = counter->digits[0];
     hundreds = counter->value / 0x64;
-    obj_load_record(digit, hundreds + counter->firstRecord, 0, NULL, 0);
+    sprite_set_anim(digit, hundreds + counter->firstRecord, 0, NULL, 0);
     digit = counter->digits[1];
     tens = (counter->value / 0xA) % 0xA;
-    obj_load_record(digit, tens + counter->firstRecord, 0, NULL, 0);
+    sprite_set_anim(digit, tens + counter->firstRecord, 0, NULL, 0);
     digit = counter->digits[2];
     ones = counter->value % 0xA;
-    obj_load_record(digit, ones + counter->firstRecord, 0, NULL, 0);
+    sprite_set_anim(digit, ones + counter->firstRecord, 0, NULL, 0);
 }
 
 /* Stops the counter's shaking or blinking. */
@@ -1852,7 +1852,7 @@ s32 obj_byte24_is_zero(struct TransObj *obj)
 void obj_init_timed_state(struct TransObj *obj)
 {
     obj->speedY = -gGamePtr->jumpSpeed;
-    obj_load_record(obj->sprite, 2, 0, NULL, 0);
+    sprite_set_anim(obj->sprite, 2, 0, NULL, 0);
     obj->u.mover.timer = 0xA;
     obj->state = 2;
 }
@@ -2423,7 +2423,7 @@ struct TransObj *obj_create_e280(struct TransObj *obj, const struct TransSpawn *
     obj->u.drop.shadow = NULL;
     obj_create_sprite_c0(obj);
     obj->u.drop.dust = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    obj_load_record(obj->u.drop.dust, 0x1B, -1, NULL, 0);
+    sprite_set_anim(obj->u.drop.dust, 0x1B, -1, NULL, 0);
     sprite_update_cd0(obj->u.drop.dust);
     obj->u.drop.dust->flags.bits.refresh = 1;
     return obj;
@@ -2484,7 +2484,7 @@ struct TransObj *obj_create_e2c0(struct TransObj *obj, const struct TransSpawn *
     obj->u.drop.shadow = NULL;
     obj_create_sprite(obj, 0);
     obj->u.drop.dust = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    obj_load_record(obj->u.drop.dust, 0x1B, -1, NULL, 0);
+    sprite_set_anim(obj->u.drop.dust, 0x1B, -1, NULL, 0);
     sprite_update_cd0(obj->u.drop.dust);
     obj->u.drop.dust->flags.bits.refresh = 1;
     return obj;

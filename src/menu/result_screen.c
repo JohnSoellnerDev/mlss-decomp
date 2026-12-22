@@ -91,30 +91,30 @@ void state_heroes_walk_to_end(struct TaskNode *owner)
     if (gWorld->fig[1] != NULL)
     {
         if (gWorld->fig[0]->body.mode.bits.side == 1)
-            copy_map_rect_add(gWorld->tileWindow, 1, 7, 5, 7, 6, LANG_LABELS(0, 0), 0x9000);
+            tile_window_copy_rect(gWorld->tileWindow, 1, 7, 5, 7, 6, LANG_LABELS(0, 0), 0x9000);
         if (gWorld->fig[1]->body.mode.bits.side == 1)
-            copy_map_rect_add(gWorld->tileWindow, 1, 7, 0xB, 7, 6, LANG_LABELS(6, 0), 0x9000);
+            tile_window_copy_rect(gWorld->tileWindow, 1, 7, 0xB, 7, 6, LANG_LABELS(6, 0), 0x9000);
     }
     else
     {
         anim = gWorld->fig[0]->id;
         if (anim == -1)
-            copy_map_rect_add(gWorld->tileWindow, 1, 7, 5, 7, 6, LANG_LABELS(0, 0), 0x9000);
+            tile_window_copy_rect(gWorld->tileWindow, 1, 7, 5, 7, 6, LANG_LABELS(0, 0), 0x9000);
         else if (anim == -2)
-            copy_map_rect_add(gWorld->tileWindow, 1, 7, 5, 7, 6, LANG_LABELS(6, 0), 0x9000);
+            tile_window_copy_rect(gWorld->tileWindow, 1, 7, 5, 7, 6, LANG_LABELS(6, 0), 0x9000);
     }
 
     /* Portrait and text rows; n is the number of rows, from the gWorld's mid count (WorldBits2BE). */
     n = 3;
     if (gWorld->status.bits.count != 0)
         n = (gWorld->status.bits.count * 11 + 1) / 8 + 2;
-    copy_map_rect_add(gWorld->tileWindow, 1, 0xE, 5, 0x10, n - 1, LANG_LABELS(0, 6) + 1, 0x8000);
-    copy_map_rect_add(gWorld->tileWindow, 1, 0xE, n + 4, 0x10, 1, LANG_LABELS(6, 7), 0x8000);
-    copy_map_rect_add(gWorld->tileWindow, 1, 0xE, n + 5, 0x10, 1, LANG_LABELS(7, 7), 0x8000);
-    copy_map_rect_add(gWorld->tileWindow, 1, 0xE, 0xD, 7, 4, LANG_LABELS(8, 7), 0x8000);
-    copy_map_rect_add(gWorld->tileWindow, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x9000);
-    set_tile_slot(gWorld->tileWindow, 2, 0, 0xF, 6, 0xF, 0xB);
-    fill_slot(gWorld->tileWindow, 2, 0x90);
+    tile_window_copy_rect(gWorld->tileWindow, 1, 0xE, 5, 0x10, n - 1, LANG_LABELS(0, 6) + 1, 0x8000);
+    tile_window_copy_rect(gWorld->tileWindow, 1, 0xE, n + 4, 0x10, 1, LANG_LABELS(6, 7), 0x8000);
+    tile_window_copy_rect(gWorld->tileWindow, 1, 0xE, n + 5, 0x10, 1, LANG_LABELS(7, 7), 0x8000);
+    tile_window_copy_rect(gWorld->tileWindow, 1, 0xE, 0xD, 7, 4, LANG_LABELS(8, 7), 0x8000);
+    tile_window_copy_rect(gWorld->tileWindow, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x9000);
+    tile_slot_set(gWorld->tileWindow, 2, 0, 0xF, 6, 0xF, 0xB);
+    tile_slot_fill(gWorld->tileWindow, 2, 0x90);
 
     /* Each walking-stopped figure switches to its stand sprite (Mario's when id is -1, else Luigi's)
      * and gets its sprite flags cleared. */
@@ -175,7 +175,7 @@ void state_draw_rows(struct TaskNode *owner)
         if (gWorld->status.bits.count != 0)
         {
             icon = gWorkBuf->rewards[row];
-            vram_slots_draw_number(tiles, 0xF, 0x68, row * 0xB + 1, gWorkBuf->rewardCounts[row], 1, 0, NULL);
+            draw_text_number(tiles, 0xF, 0x68, row * 0xB + 1, gWorkBuf->rewardCounts[row], 1, 0, NULL);
         }
         switch (icon >> 7)
         {
@@ -199,7 +199,7 @@ void state_draw_rows(struct TaskNode *owner)
         row++;
         if (rowCount <= row || (vcount_store((u8 *)&vcount) & 0xFF) > 0x8C)
         {
-            copy_slot_tiles(gWorld->tileWindow, 2, tiles + firstTile * 0xF * 0x20, firstTile * 0xF,
+            tile_slot_queue_tiles(gWorld->tileWindow, 2, tiles + firstTile * 0xF * 0x20, firstTile * 0xF,
                             ((row * 0xB + 8) / 8 - firstTile) * 0xF);
             if (row < rowCount)
                 owner->timer = row;
@@ -495,15 +495,15 @@ void state_result_wait_confirm(struct TaskNode *owner)
         {
             play_sound(0x79, -1);
             obj_apply_world_mode(gWorld->fig[0]);
-            copy_map_rect_add(gWorld->tileWindow, 1, 7, 5, 7, 6, LANG_LABELS(0, 0), 0x8000);
+            tile_window_copy_rect(gWorld->tileWindow, 1, 7, 5, 7, 6, LANG_LABELS(0, 0), 0x8000);
         }
         if (gWorld->fig[1]->body.mode.bits.side == 1 && owner->timer == 0x5A)
         {
             obj_apply_world_mode(gWorld->fig[1]);
-            copy_map_rect_add(gWorld->tileWindow, 1, 7, 0xB, 7, 6, LANG_LABELS(6, 0), 0x8000);
+            tile_window_copy_rect(gWorld->tileWindow, 1, 7, 0xB, 7, 6, LANG_LABELS(6, 0), 0x8000);
         }
         if (owner->timer == 0x5A)
-            copy_map_rect_add(gWorld->tileWindow, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x8000);
+            tile_window_copy_rect(gWorld->tileWindow, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x8000);
     }
     else
     {
@@ -515,10 +515,10 @@ void state_result_wait_confirm(struct TaskNode *owner)
                 banner_tiles = LANG_LABELS(0, 0);
             else
                 banner_tiles = LANG_LABELS(6, 0);
-            copy_map_rect_add(gWorld->tileWindow, 1, 7, 5, 7, 6, banner_tiles, 0x8000);
+            tile_window_copy_rect(gWorld->tileWindow, 1, 7, 5, 7, 6, banner_tiles, 0x8000);
         }
         if (owner->timer == 0x3C)
-            copy_map_rect_add(gWorld->tileWindow, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x8000);
+            tile_window_copy_rect(gWorld->tileWindow, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x8000);
     }
 
     if (owner->timer <= 0x6D)
@@ -530,15 +530,15 @@ void state_result_wait_confirm(struct TaskNode *owner)
                 if (gWorld->fig[0]->body.mode.bits.side == 1 && owner->timer <= 0x59)
                 {
                     obj_apply_world_mode(gWorld->fig[0]);
-                    copy_map_rect_add(gWorld->tileWindow, 1, 7, 5, 7, 6, LANG_LABELS(0, 0), 0x8000);
+                    tile_window_copy_rect(gWorld->tileWindow, 1, 7, 5, 7, 6, LANG_LABELS(0, 0), 0x8000);
                 }
                 if (gWorld->fig[1]->body.mode.bits.side == 1 && owner->timer <= 0x59)
                 {
                     obj_apply_world_mode(gWorld->fig[1]);
-                    copy_map_rect_add(gWorld->tileWindow, 1, 7, 0xB, 7, 6, LANG_LABELS(6, 0), 0x8000);
+                    tile_window_copy_rect(gWorld->tileWindow, 1, 7, 0xB, 7, 6, LANG_LABELS(6, 0), 0x8000);
                 }
                 if (owner->timer <= 0x59)
-                    copy_map_rect_add(gWorld->tileWindow, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x8000);
+                    tile_window_copy_rect(gWorld->tileWindow, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x8000);
             }
             else
             {
@@ -549,10 +549,10 @@ void state_result_wait_confirm(struct TaskNode *owner)
                         banner_tiles = LANG_LABELS(0, 0);
                     else
                         banner_tiles = LANG_LABELS(6, 0);
-                    copy_map_rect_add(gWorld->tileWindow, 1, 7, 5, 7, 6, banner_tiles, 0x8000);
+                    tile_window_copy_rect(gWorld->tileWindow, 1, 7, 5, 7, 6, banner_tiles, 0x8000);
                 }
                 if (owner->timer <= 0x3B)
-                    copy_map_rect_add(gWorld->tileWindow, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x8000);
+                    tile_window_copy_rect(gWorld->tileWindow, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x8000);
             }
             owner->timer = 0x6E;
         }
@@ -606,8 +606,8 @@ void state_assign_figure(struct TaskNode *owner)
         prevRec = &gLevelExpTable[partyIdx][level] - 1;
         if (member->exp < (u32)prevRec->exp)
             continue;
-        clear_map_rect(gWorld->tileWindow, 0, 0, 0, 0x1E, 0x14);
-        clear_map_rect(gWorld->tileWindow, 1, 0, 0, 0x1E, 0x14);
+        tile_window_clear_rect(gWorld->tileWindow, 0, 0, 0, 0x1E, 0x14);
+        tile_window_clear_rect(gWorld->tileWindow, 1, 0, 0, 0x1E, 0x14);
         if (gWorld->markerSprite != NULL)
         {
             hidden_sprite_release(gWorld->markerSprite);
@@ -625,12 +625,12 @@ void state_assign_figure(struct TaskNode *owner)
         }
         if (gWorld->arrowsObj != NULL)
         {
-            obj_release(gWorld->arrowsObj);
+            actor_release(gWorld->arrowsObj);
             gWorld->arrowsObj = NULL;
         }
         if (gWorld->ringObj != NULL)
         {
-            obj_release(gWorld->ringObj);
+            actor_release(gWorld->ringObj);
             gWorld->ringObj = NULL;
         }
         if (gWorld->listOut != NULL)
@@ -940,9 +940,9 @@ void state_figure_land(struct TaskNode *owner)
             fig->body.sprite->flags.bits.mode = ANIM_LOOP;
         }
         fig->body.sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        widget = spawn_obj_by_id(0x7003, fig->id != PART_ID_MARIO, 0, 1);
+        widget = sprite_create(0x7003, fig->id != PART_ID_MARIO, 0, 1);
         gWorld->markerSprite = widget;
-        sprite_entry_update(widget);
+        sprite_show(widget);
         widget->x = 0x78;
         widget->y = 0x1C;
         language = gSys.lang;
@@ -967,9 +967,9 @@ void state_figure_land(struct TaskNode *owner)
                 break;
             }
         }
-        widget = spawn_obj_by_id(labelId, 0, 0, 1);
+        widget = sprite_create(labelId, 0, 0, 1);
         gWorld->panelSprite = widget;
-        sprite_entry_update(widget);
+        sprite_show(widget);
         widget->x = 0x78;
         widget->y = 0x40;
         widget->flags.bits.hold = 1;
@@ -1116,12 +1116,12 @@ void state_create_result_entries(struct TaskNode *owner)
     }
     owner->timer = 0;
     REG_BUF_BG3HOFS = 0;
-    clear_map_rect(gWorld->tileWindow, 1, 8, 4, 0xE, 0xD);
+    tile_window_clear_rect(gWorld->tileWindow, 1, 8, 4, 0xE, 0xD);
     if (fig->id == PART_ID_MARIO)
-        copy_map_rect_add(gWorld->tileWindow, 1, 3, 4, 0xE, 0xD, MAP_TABLE_ENTRY(gGlyphIndexTable[0x24]),
+        tile_window_copy_rect(gWorld->tileWindow, 1, 3, 4, 0xE, 0xD, MAP_TABLE_ENTRY(gGlyphIndexTable[0x24]),
                           0x8000);
     else
-        copy_map_rect_add(gWorld->tileWindow, 1, 3, 4, 0xE, 0xD, MAP_TABLE_ENTRY(gGlyphIndexTable[0x25]),
+        tile_window_copy_rect(gWorld->tileWindow, 1, 3, 4, 0xE, 0xD, MAP_TABLE_ENTRY(gGlyphIndexTable[0x25]),
                           0x8000);
     width = 0xA8;
     i = 0;
@@ -1196,7 +1196,7 @@ void state_hero_entry_timeline(struct TaskNode *owner)
     for (; i < 6; i++)
     {
         if (gWorld->resultEntries[i]->u.gain->until == owner->timer + 1)
-            copy_map_rect_add(gWorld->tileWindow, 0, 0xC, layer, 6, 2, (void *)(gMapTable[*cell] + row),
+            tile_window_copy_rect(gWorld->tileWindow, 0, 0xC, layer, 6, 2, (void *)(gMapTable[*cell] + row),
                               0x8200);
         layer += 2;
         next = row + 0x80;
@@ -1210,7 +1210,7 @@ void state_hero_entry_timeline(struct TaskNode *owner)
         if (gSys.keys[1].pressed & 1)
         {
             owner->timer = 0x5C;
-            copy_map_rect_add(gWorld->tileWindow, 0, 0xC, 5, 6, 0xC, MAP_TABLE_ENTRY(gGlyphIndexTable[0x26]),
+            tile_window_copy_rect(gWorld->tileWindow, 0, 0xC, 5, 6, 0xC, MAP_TABLE_ENTRY(gGlyphIndexTable[0x26]),
                               0x8200);
         }
     }
@@ -1246,7 +1246,7 @@ void state_hero_entry_timeline(struct TaskNode *owner)
         hero->defBase = gWorkBuf->after.stat.def;
         hero->speedBase = gWorkBuf->after.stat.speed;
         hero->stacheBase = gWorkBuf->after.stat.stache;
-        arrows = obj_spawn(NULL, 0x401F, battle_map_camera_x(gWorld->battleMap) + 0x104,
+        arrows = actor_spawn(NULL, 0x401F, battle_map_camera_x(gWorld->battleMap) + 0x104,
                            battle_map_camera_y(gWorld->battleMap) + 0xA0, 0x84, 1, 1);
         gWorld->arrowsObj = arrows;
         arrows->sprite->priority.bits.prio0 = 0;
@@ -1656,8 +1656,8 @@ void state_draw_value_step(struct TaskNode *owner)
     draw_digits_c0_p11(value, rightEdge, rowY, 0);
     if (++owner->timer > 9)
     {
-        sprite = spawn_obj_by_id(0x7003, 8, 0, 1);
-        sprite_entry_update(sprite);
+        sprite = sprite_create(0x7003, 8, 0, 1);
+        sprite_show(sprite);
         sprite->x = 0xB8;
         sprite->y = rowY + 0xA;
         sprite->depth = 0;
@@ -1824,8 +1824,8 @@ void state_hero_select_confirm(struct TaskNode *owner)
  * (+0x8000), then lets state_toggle_map_tiles flip between its two frames (posX), timer from 0. */
 void state_init_map_tiles(struct TaskNode *owner)
 {
-    copy_map_rect_add(gWorld->tileWindow, 1, 0, 0, 0x1E, 2, MAP_TABLE_ENTRY(gGlyphIndexTable[0x27]), 0x8000);
-    copy_map_rect_add(gWorld->tileWindow, 1, 0, 0x12, 0x1E, 2, MAP_TABLE_ENTRY(gGlyphIndexTable[0x27]),
+    tile_window_copy_rect(gWorld->tileWindow, 1, 0, 0, 0x1E, 2, MAP_TABLE_ENTRY(gGlyphIndexTable[0x27]), 0x8000);
+    tile_window_copy_rect(gWorld->tileWindow, 1, 0, 0x12, 0x1E, 2, MAP_TABLE_ENTRY(gGlyphIndexTable[0x27]),
                       0x8000);
     owner->x = 0; /* border frame */
     owner->timer = 0;
@@ -1844,9 +1844,9 @@ void state_toggle_map_tiles(struct TaskNode *owner)
     {
         owner->timer = 0;
         owner->x = owner->x ^ 1;
-        copy_map_rect_add(gWorld->tileWindow, 1, 0, 0, 0x1E, 2,
+        tile_window_copy_rect(gWorld->tileWindow, 1, 0, 0, 0x1E, 2,
                           (u16 *)MAP_TABLE_ENTRY(gGlyphIndexTable[0x27]) + owner->x * 2, 0x8000);
-        copy_map_rect_add(gWorld->tileWindow, 1, 0, 0x12, 0x1E, 2,
+        tile_window_copy_rect(gWorld->tileWindow, 1, 0, 0x12, 0x1E, 2,
                           (u16 *)MAP_TABLE_ENTRY(gGlyphIndexTable[0x27]) + owner->x * 2, 0x8000);
     }
 }
@@ -1941,17 +1941,17 @@ void state_build_hero_sprites(struct TaskNode *owner)
     fig = owner->data;
     if (fig->id == PART_ID_MARIO)
     {
-        copy_map_rect_add(gWorld->tileWindow, 1, 8, 4, 0xE, 0xD, MAP_TABLE_ENTRY(gGlyphIndexTable[0x24]),
+        tile_window_copy_rect(gWorld->tileWindow, 1, 8, 4, 0xE, 0xD, MAP_TABLE_ENTRY(gGlyphIndexTable[0x24]),
                           0x8000);
     }
     else
     {
-        copy_map_rect_add(gWorld->tileWindow, 1, 8, 4, 0xE, 0xD, MAP_TABLE_ENTRY(gGlyphIndexTable[0x25]),
+        tile_window_copy_rect(gWorld->tileWindow, 1, 8, 4, 0xE, 0xD, MAP_TABLE_ENTRY(gGlyphIndexTable[0x25]),
                           0x8000);
     }
     x = battle_map_camera_x(gWorld->battleMap) + 0x78;
     y = battle_map_camera_y(gWorld->battleMap) + 0xA0;
-    orbit = obj_spawn(NULL, 0x7003, x, y, 0x50, 0, 1);
+    orbit = actor_spawn(NULL, 0x7003, x, y, 0x50, 0, 1);
     sprite_set_action(orbit, 2, 0, 0);
     orbit->sprite->priority.bits.prio0 = 0;
     orbit->sprite->priority.bits.prio1 = 0;
@@ -2002,7 +2002,7 @@ void state_orbit_sprites(struct TaskNode *owner)
     }
     if (chain->work.circle.radius > 159)
     {
-        obj_release(chain);
+        actor_release(chain);
         gWorld->ringObj = NULL;
         owner->timer = 0x28;
         owner->fn = NULL;
@@ -2291,9 +2291,9 @@ void state_marker_show(struct TaskNode *owner)
         s32 y;
 
         sprite_set_action(&hero->body, 0, gWorld->soloCount ? 0x2067 : 0x2038, 0);
-        marker = spawn_obj_by_id(0x8004, 3, 2, 0);
+        marker = sprite_create(0x8004, 3, 2, 0);
         owner->obj = marker;
-        sprite_entry_update(marker);
+        sprite_show(marker);
         /* positions are in 1/256 pixels; the screen y is y - z */
         marker->x = pose->baseX / 0x100;
         y = (pose->baseY - pose->baseZ) / 0x100;
@@ -2342,8 +2342,8 @@ void state_marker_place_hero(struct TaskNode *owner)
         s32 y;
 
         /* signedTimer is 0 here */
-        obj_load_record(marker, 1, -1, NULL, 0);
-        sprite_entry_update(marker);
+        sprite_set_anim(marker, 1, -1, NULL, 0);
+        sprite_show(marker);
         /* positions are in 1/256 pixels; the screen y is y - z */
         marker->x = pose->baseX / 0x100;
         y = (pose->baseY - pose->baseZ) / 0x100;
@@ -2392,8 +2392,8 @@ void state_marker_text_place(struct TaskNode *owner)
             hidden_sprite_set_id(marker, 0x20A6);
             break;
         }
-        obj_load_record(marker, 6, -1, NULL, 0);
-        sprite_entry_update(marker);
+        sprite_set_anim(marker, 6, -1, NULL, 0);
+        sprite_show(marker);
         marker->x = body->baseX / 0x100;
         y = (body->baseY - body->baseZ) / 0x100;
         marker->y = body->ofsY + y - body->ofsZ;
@@ -2422,8 +2422,8 @@ void state_marker_gfx_place(struct TaskNode *owner)
 
         hidden_sprite_set_id(marker, 0x8004);
         /* signedTimer is 0 here */
-        obj_load_record(marker, 0, -1, NULL, 0);
-        sprite_entry_update(marker);
+        sprite_set_anim(marker, 0, -1, NULL, 0);
+        sprite_show(marker);
         /* positions are in 1/256 pixels; the screen y is y - z */
         marker->x = pose->baseX / 0x100;
         y = (pose->baseY - pose->baseZ) / 0x100;
@@ -2522,9 +2522,9 @@ void state_menu_build(struct TaskNode *owner)
         for (i = 0; i < 8; i++)
             menu_entry_refresh(gWorld->fader, i, 0);
 
-        menu = spawn_obj_by_id(0x7009, gSys.lang, 0, 1);
+        menu = sprite_create(0x7009, gSys.lang, 0, 1);
         gWorld->markerSprite = menu;
-        sprite_entry_update(menu);
+        sprite_show(menu);
         menu->x = 0x78;
         menu->y = 0xFFF0; /* -16: just above the screen, state_menu_slide_in brings it down */
         menu->depth = 0;
@@ -2594,7 +2594,7 @@ void state_menu_alloc_scene(struct TaskNode *owner)
         gWorkBuf->before.wipeCircle.y = (pose->baseY - pose->baseZ) / 0x100 - 8;
         gWorkBuf->before.wipeCircle.radius = 0xF0;
         task = heap_alloc2(0x44, 0, gSceneTable0820218c, 0);
-        world->screen.wipe = spawn_kind_sprite(task, 7, gSceneTable0820218c, 15, 360,
+        world->screen.wipe = wipe_init(task, 7, gSceneTable0820218c, 15, 360,
                                                &gWorkBuf->before.wipeCircle, 0, 0x37, menu_init_clear);
         owner->fn = state_menu_clear_vram;
     }
@@ -2951,7 +2951,7 @@ void state_obj_anim_5_when_active(struct TaskNode *owner)
 void state_map_copy_and_list(struct TaskNode *owner)
 {
     REG_BUF_BG3HOFS = 0;
-    copy_map_rect_add(gWorld->tileWindow, 0, 0xC, 5, 6, 0xC, MAP_TABLE_ENTRY(gGlyphIndexTable[0x26]), 0x9200);
+    tile_window_copy_rect(gWorld->tileWindow, 0, 0xC, 5, 6, 0xC, MAP_TABLE_ENTRY(gGlyphIndexTable[0x26]), 0x9200);
     gWorld->listOut = task_list_add(&gWorld->lateTasks, state_init_map_tiles);
     owner->fn = state_hero_entry_timeline;
     play_sound(0x36, -1);
@@ -3000,9 +3000,9 @@ void state_load_record_when_free(struct TaskNode *owner)
 
         if (busy == 0)
         {
-            void *obj = spawn_obj_by_id(0x7002, 0, 0, 0);
+            void *obj = sprite_create(0x7002, 0, 0, 0);
 
-            obj_load_record(obj, 0, -1, NULL, 0);
+            sprite_set_anim(obj, 0, -1, NULL, 0);
             battle_fade_hold();
             owner->fn = state_heroes_walk_to_end;
         }
@@ -3359,7 +3359,7 @@ void state_scroll_clamp_then_finish(struct TaskNode *owner)
     if (screenX > 0x103)
     {
         release_marker_object();
-        obj_release(arrows);
+        actor_release(arrows);
         gWorld->arrowsObj = NULL;
         owner->fn = NULL;
     }

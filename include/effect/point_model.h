@@ -118,7 +118,7 @@ enum FxSprite
 #define MODEL_BEGIN(oam, partCount, oamTaken, sprite) \
     {                                                 \
         oam = sprite->oamNodes;                       \
-        partCount = block_flag_byte(sprite);          \
+        partCount = sprite_count_parts(sprite);          \
         oamTaken = 0;                                 \
         oam_nodes_copy(oam, partCount);               \
     }
@@ -179,7 +179,7 @@ static inline void model_point_to_screen(s32 *x, s32 *y, s32 *z)
  * take the next free ones of the OAM list. */
 #define MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z)     \
     {                                                           \
-        oam_place_points(&oam, partCount, x, y, z << 14, 0, 0); \
+        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0); \
         if (!oamTaken)                                          \
         {                                                       \
             oam = gModelCtx->oamCur;                            \

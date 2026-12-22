@@ -70,7 +70,7 @@ void mario_hand_raise(struct Actor *self)
     {
         play_sound(0x157, -1);
         HERO_PLAY_ONCE(mario, 0, 0x2026);
-        mario->link.heroNode = spawn_obj_by_id(0x208A, 0, 2, 1);
+        mario->link.heroNode = sprite_create(0x208A, 0, 2, 1);
         HERO_START_PATH(mario, 70);
         SET_TIMING_RESULT(mario, TIMING_PENDING);
         self->state = mario_hand_charge;
@@ -92,7 +92,7 @@ void mario_hand_charge(struct Actor *self)
     progressStart = 0;
     path_advance_flagged(mario);
     node = mario->link.heroNode;
-    sprite_entry_update(node);
+    sprite_show(node);
     node->x = mario->sprite->x + 0x14;
     node->y = mario->sprite->y - 0xE;
     node->depth = mario->sprite->depth - 1;
@@ -111,7 +111,7 @@ void mario_hand_charge(struct Actor *self)
         return;
     play_sound(0x158, -1);
     spr = mario->link.heroNode;
-    obj_load_record(spr, 1, -1, NULL, 0);
+    sprite_set_anim(spr, 1, -1, NULL, 0);
     spr->flags.bits.mode = ANIM_LOOP;
     HERO_START_PATH(mario, 0x78);
     SET_TIMING_RESULT(mario, TIMING_PENDING);
@@ -132,7 +132,7 @@ void mario_hand_charged(struct Actor *self)
     windowStart = 0;
     path_advance_flagged(mario);
     node = mario->link.heroNode;
-    sprite_entry_update(node);
+    sprite_show(node);
     node->x = mario->sprite->x + 0x14;
     node->y = mario->sprite->y - 0xE;
     node->depth = mario->sprite->depth - 1;
@@ -324,7 +324,7 @@ void luigi_hand_raise(struct Actor *self)
     {
         play_sound(0x87, -1);
         HERO_PLAY_ONCE(luigi, 0, 0x2055);
-        luigi->link.heroNode = spawn_obj_by_id(0x208B, 0, 2, 1);
+        luigi->link.heroNode = sprite_create(0x208B, 0, 2, 1);
         HERO_START_PATH(luigi, 82);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
         self->state = luigi_hand_charge;
@@ -345,7 +345,7 @@ void luigi_hand_charge(struct Actor *self)
     progressStart = 0;
     path_advance_flagged(luigi);
     node = luigi->link.heroNode;
-    sprite_entry_update(node);
+    sprite_show(node);
     node->x = luigi->sprite->x + 0x14;
     node->y = luigi->sprite->y - 0xE;
     node->depth = luigi->sprite->depth - 1;
@@ -365,7 +365,7 @@ void luigi_hand_charge(struct Actor *self)
     play_sound(0x156, -1);
     rec = luigi->link.heroNode;
 
-    obj_load_record(rec, 1, -1, NULL, 0);
+    sprite_set_anim(rec, 1, -1, NULL, 0);
     rec->flags.bits.mode = ANIM_LOOP;
     HERO_START_PATH(luigi, 0x78);
     SET_TIMING_RESULT(luigi, TIMING_PENDING);
@@ -385,7 +385,7 @@ void luigi_hand_charged(struct Actor *self)
     progressStart = 0;
     path_advance_flagged(luigi);
     node = luigi->link.heroNode;
-    sprite_entry_update(node);
+    sprite_show(node);
     node->x = luigi->sprite->x + 0x14;
     node->y = luigi->sprite->y - 0xE;
     node->depth = luigi->sprite->depth - 1;

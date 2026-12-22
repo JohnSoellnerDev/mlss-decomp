@@ -37,7 +37,7 @@ void birdo_lay_egg_spit(struct Actor *obj)
     {
         sprite_set_action(obj, 6, 0, 0);
         effect_spawn_at(0x2041, BASE_PX(obj), obj);
-        child = obj_spawn(obj->part, 0x40E3, obj->baseX / 0x100 - 16, obj->baseY / 0x100, obj->baseZ / 0x100,
+        child = actor_spawn(obj->part, 0x40E3, obj->baseX / 0x100 - 16, obj->baseY / 0x100, obj->baseZ / 0x100,
                           obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->drawGroup = obj->drawGroup;
@@ -148,7 +148,7 @@ void birdo_inhale_pull(struct Actor *obj)
         }
         heal = (damage * 60) / 100;
         newHp = menu_cursor_pos(part->hp, part->maxHp, heal);
-        popupZ = signed_byte_e4(obj->part);
+        popupZ = part_height(obj->part);
         heal_popup_spawn(newHp - obj->part->hp, obj->baseX / 0x100, obj->baseY / 0x100, popupZ, 1);
         obj->part->hp = newHp;
         obj->state = birdo_inhale_swallow;
@@ -164,7 +164,7 @@ void birdo_volley_show_hero(struct Actor *obj)
 
     slot = gBirdoVolleyOrders[gBirdoVolleyStep + gBirdoVolleyRow * 6];
     target = &gWorld->slots[slot + SLOT_MARIO]->body;
-    child = obj_spawn(obj->part, 0x40E8, target->part->homeX / 0x100, target->part->homeY / 0x100 + 4,
+    child = actor_spawn(obj->part, 0x40E8, target->part->homeX / 0x100, target->part->homeY / 0x100 + 4,
                       target->part->homeZ / 0x100, obj->sprite->oam.bits.flipX, 1);
     obj->child = child;
     child->drawGroup = obj->drawGroup;
@@ -214,7 +214,7 @@ void birdo_volley_turn(struct Actor *obj)
         {
             partner_a = &gWorld->slots[SLOT_MARIO]->body;
             partner_b = &gWorld->slots[SLOT_LUIGI]->body;
-            child = obj_spawn(obj->part, 0x40E5, obj->baseX / 0x100 - 8, obj->baseY / 0x100,
+            child = actor_spawn(obj->part, 0x40E5, obj->baseX / 0x100 - 8, obj->baseY / 0x100,
                               obj->baseZ / 0x100 + 0x18, obj->sprite->oam.bits.flipX, 1);
             obj->child = child;
             child->drawGroup = obj->drawGroup;
@@ -298,7 +298,7 @@ void birdo_shot_burst(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         effect_spawn_at(0x2071, BASE_PX(obj), obj);
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -590,18 +590,18 @@ void popple_throw_release(struct Actor *obj)
         switch (kind)
         {
         case 0:
-            launched = obj_spawn(obj->part, 0x4188, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
+            launched = actor_spawn(obj->part, 0x4188, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
             break;
         case 1:
-            launched = obj_spawn(obj->part, 0x2089, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
+            launched = actor_spawn(obj->part, 0x2089, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
             break;
         case 2:
         case 4:
-            launched = obj_spawn(obj->part, 0x40B1, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
+            launched = actor_spawn(obj->part, 0x40B1, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
             break;
         case 3:
         case 5:
-            launched = obj_spawn(obj->part, 0x40B2, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
+            launched = actor_spawn(obj->part, 0x40B2, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
             break;
         }
         launched->drawGroup = obj->drawGroup;
@@ -710,7 +710,7 @@ void popple_item_fly(struct Actor *obj)
     FLY_ARC_TO(obj, obj->targetY);
     if (obj->posX / 0x100 < -32)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
     else if (obj->timer >= obj->work.arc.frames / 2 && obj->posZ <= 0)
     {
@@ -731,7 +731,7 @@ s32 popple_item_touch(struct Actor *item, struct Actor *unit, s32 kind)
     case 0:
         hp = menu_cursor_pos(unit->part->hp, unit->part->maxHp, 8);
         heal_popup_spawn(hp - unit->part->hp, unit->baseX / 0x100, unit->baseY / 0x100,
-                         signed_byte_e4(unit->part), 1);
+                         part_height(unit->part), 1);
         unit->part->hp = hp;
         effect_spawn_at(0xF93, BASE_PX(unit), unit);
         break;
@@ -751,7 +751,7 @@ s32 popple_item_touch(struct Actor *item, struct Actor *unit, s32 kind)
         contact_list_remove(item);
         break;
     }
-    obj_release(item);
+    actor_release(item);
     return -1;
 }
 
@@ -1030,7 +1030,7 @@ void birdo_volley_show_next(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        obj_release(obj->child);
+        actor_release(obj->child);
         gBirdoVolleyStep++;
         if (gBirdoVolleyStep > 3 || gBirdoVolleyOrders[gBirdoVolleyRow * 6 + gBirdoVolleyStep] == 0xFF)
         {
@@ -1057,7 +1057,7 @@ void birdo_egg_landed(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -1196,7 +1196,7 @@ void birdo_inhale_spit_out(struct Actor *obj)
         play_sound(0x85, -1);
         effect_spawn_at(0x2061, BASE_PX(obj), obj);
         partner_link_update(obj, obj->target, 0xFF);
-        sprite_entry_update(obj->target->sprite);
+        sprite_show(obj->target->sprite);
         obj->target->state = enemy_go_home_when_there;
         obj->state = birdo_inhale_end;
     }
@@ -1288,7 +1288,7 @@ void egg_hatch_gone(struct Actor *obj)
     {
         sound_stop_song(0xA7);
         contact_list_remove(obj);
-        release_object(obj->part);
+        part_release(obj->part);
         part_leave_ring(obj->part);
     }
 }
@@ -1397,7 +1397,7 @@ void egg_hatch_explode_end(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        release_object(obj->part);
+        part_release(obj->part);
         part_leave_ring(obj->part);
     }
 }

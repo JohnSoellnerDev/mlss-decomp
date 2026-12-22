@@ -35,7 +35,7 @@ void bounce_adv_mario_jump(struct Actor *self)
     gWorld->mode.bits.advance = ADVANCE_RUNNING;
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    find_frame_entry(mario, 0);
+    actor_load_touch_box(mario, 0);
     play_sound(0x2B, -1);
     if (ACTOR_ACTIVE(mario))
     {

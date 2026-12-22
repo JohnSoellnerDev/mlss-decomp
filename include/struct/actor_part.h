@@ -234,7 +234,7 @@ struct ActorPart
     u16 turnCount; /* turns it has had */
     union ActorPartAttackFlagsByte attackFlags;
     union ActorPartBattleFlagsByte battleFlags;
-    u8 shakeFrame; /* frames into gAnimStepTable, the shaking of STATUS_DOWN */
+    u8 shakeFrame; /* frames into gDownShakeSteps, the shaking of STATUS_DOWN */
     /* a byte for the routines of the enemy: a phase or a count its objects share, or what it stole
      * (popple_steal_touch: 0x80 | item, 0xFF nothing) */
     u8 enemyState;

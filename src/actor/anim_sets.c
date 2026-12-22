@@ -33,7 +33,7 @@ void bowletta_countdown_add_blocks(struct Actor *obj)
         {
             bro = gWorld->slots[i + SLOT_MARIO];
             children[i] =
-                obj_spawn(obj->part, 0x4047, bro->body.part->homeX / 0x100, bro->body.part->homeY / 0x100,
+                actor_spawn(obj->part, 0x4047, bro->body.part->homeX / 0x100, bro->body.part->homeY / 0x100,
                           bro->body.part->homeZ / 0x100 + 0x28, 0, 1);
             sprite_set_action(children[i], obj->work.countdown.hits, 0, 0);
             children[i]->child = obj->child;
@@ -68,7 +68,7 @@ void bowletta_countdown_add_clock(struct Actor *obj)
     {
         sprite_set_action(obj, 5, 0, 0);
         part = obj->part;
-        digit = obj_spawn(part, OBJ_COUNTDOWN_DIGIT, part->homeX / 0x100, part->homeY / 0x100,
+        digit = actor_spawn(part, OBJ_COUNTDOWN_DIGIT, part->homeX / 0x100, part->homeY / 0x100,
                           (part->homeZ / 0x100) + 0x40, 0, 1);
         sprite_set_action(digit, obj->work.countdown.seconds, 0, 0);
         digit->child = obj->child;
@@ -105,7 +105,7 @@ void bowletta_countdown_blow(struct Actor *obj)
     {
         sprite_set_action(obj, 7, 0, 0);
         effect_spawn_at(0x2503, obj->baseX / 0x100, obj->baseY / 0x100 + 5, obj->baseZ / 0x100, obj);
-        child = obj_spawn(obj->part, 0x4046, obj->part->homeX / 0x100 - 72, obj->part->homeY / 0x100 + 2,
+        child = actor_spawn(obj->part, 0x4046, obj->part->homeX / 0x100 - 72, obj->part->homeY / 0x100 + 2,
                           obj->part->homeZ / 0x100, obj->sprite->oam.bits.flipX, 1);
         child->child = obj->child;
         obj->child = child;
@@ -148,7 +148,7 @@ void bowletta_spit_release(struct Actor *obj)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         place_effect_at_base(obj, 0x2539);
-        child = obj_spawn(obj->part, 0x4048, obj->part->homeX / 0x100 - 0x10, obj->part->homeY / 0x100 + 8,
+        child = actor_spawn(obj->part, 0x4048, obj->part->homeX / 0x100 - 0x10, obj->part->homeY / 0x100 + 8,
                           obj->part->homeZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
         sprite_set_action(child, 2, 0, 0);
         child->child = obj->child;
@@ -197,7 +197,7 @@ void spit_ball_fly(struct Actor *obj)
         if (obj->work.spitBall.spot > 2)
         {
             place_effect_at_base(obj, 0x254E);
-            obj_release(obj);
+            actor_release(obj);
             play_sound(0x8B, -1);
         }
         else
@@ -241,15 +241,15 @@ u32 bowletta_add_meteor(struct Actor *obj, u32 lastKindArg)
     switch (kind)
     {
     case 0:
-        child = obj_spawn(obj->part, 0x404A, obj->part->homeX / 0x100 + 0x40, obj->part->homeY / 0x100,
+        child = actor_spawn(obj->part, 0x404A, obj->part->homeX / 0x100 + 0x40, obj->part->homeY / 0x100,
                           obj->part->homeZ / 0x100 + 0xA0, obj->sprite->oam.bits.flipX, 1);
         break;
     case 1:
-        child = obj_spawn(obj->part, 0x404B, obj->part->homeX / 0x100 + 0x40, obj->part->homeY / 0x100,
+        child = actor_spawn(obj->part, 0x404B, obj->part->homeX / 0x100 + 0x40, obj->part->homeY / 0x100,
                           obj->part->homeZ / 0x100 + 0xA0, obj->sprite->oam.bits.flipX, kind);
         break;
     default:
-        child = obj_spawn(obj->part, 0x404C, obj->part->homeX / 0x100 + 0x40, obj->part->homeY / 0x100,
+        child = actor_spawn(obj->part, 0x404C, obj->part->homeX / 0x100 + 0x40, obj->part->homeY / 0x100,
                           obj->part->homeZ / 0x100 + 0xA0, obj->sprite->oam.bits.flipX, 1);
         break;
     }
@@ -303,7 +303,7 @@ void meteor_fly_back(struct Actor *obj)
     if (obj->timer >= obj->work.arc.frames)
     {
         place_effect_at_base(obj, 0x25C7);
-        obj_release(obj);
+        actor_release(obj);
         obj->part->body.work.meteors.hit = 1;
         play_sound(0xCC, -1);
     }
@@ -377,7 +377,7 @@ void flaret_fireball_throw(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        child = obj_spawn(obj->part, 0x4049, HOME_PX(obj->part), obj->sprite->oam.bits.flipX, 1);
+        child = actor_spawn(obj->part, 0x4049, HOME_PX(obj->part), obj->sprite->oam.bits.flipX, 1);
         child->child = obj->child;
         obj->child = child;
         child->showFlags.bits.shadow = 1;
@@ -443,7 +443,7 @@ void flaret_fireball_hop(struct Actor *obj)
 {
     if (obj->posX / 0x100 < -0x20)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
     else
     {
@@ -506,7 +506,7 @@ s32 meteor_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     partner_link_update(obj, partner, 0xFF);
     place_effect_at_base(obj, 0x25B9);
-    obj_release(obj);
+    actor_release(obj);
     return 0;
 }
 
@@ -516,7 +516,7 @@ void meteor_land(struct Actor *obj)
     {
         place_effect_at_base(obj, 0x25AB);
         play_sound(0x76, -1);
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -546,7 +546,7 @@ s32 count_block_touch(struct Actor *obj, struct Actor *other, s32 kind)
     {
         play_sound(0x55, -1);
         place_effect_at_base(obj, 0x24CB);
-        obj_release(obj);
+        actor_release(obj);
     }
     return 0;
 }
@@ -561,7 +561,7 @@ void count_clock_tick(struct Actor *obj)
         if (obj->timer == 0)
         {
             obj->part->body.work.countdown.running = 0;
-            obj_release(obj);
+            actor_release(obj);
             play_sound(0x10A, -1);
         }
         else
@@ -575,7 +575,7 @@ void bowletta_countdown_blow_stop(struct Actor *obj)
 {
     if (obj->child->sprite->flags.bits.animDone)
     {
-        obj_release(obj->child);
+        actor_release(obj->child);
         sprite_set_action(obj, 8, 0, 0);
         place_effect_at_base(obj, 0x2515);
         obj->state = bowletta_countdown_end;
@@ -693,7 +693,7 @@ void bowletta_clear_children(struct Actor *obj)
 {
     while (obj->child != NULL)
     {
-        obj_release(obj->child);
+        actor_release(obj->child);
     }
     obj->state = NULL;
 }
@@ -717,7 +717,7 @@ void bowletta_countdown_end(struct Actor *obj)
         while (obj->child != NULL)
         {
             effect_spawn_at(0x24E0, BASE_PX(obj->child), obj);
-            obj_release(obj->child);
+            actor_release(obj->child);
         }
         obj->state = NULL;
     }

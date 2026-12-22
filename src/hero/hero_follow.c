@@ -740,7 +740,7 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
             record += 10;
         else
             record += 5;
-        obj_load_record(sub->sprite, record, 0, NULL, 0);
+        sprite_set_anim(sub->sprite, record, 0, NULL, 0);
         sub->u.bro.counter = 20;
         break;
     }
@@ -767,7 +767,7 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
             {
                 if (rec->count == sub->u.bro.counter)
                 {
-                    obj_load_record(sub->u.bro.attached, rec->record, 0, NULL, 0);
+                    sprite_set_anim(sub->u.bro.attached, rec->record, 0, NULL, 0);
                     if (sub->u.bro.counter == 0x3B)
                     {
                         sound_stop_song(sub->index == 0 ? 0x157 : 0x87);
@@ -801,12 +801,12 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
             sub->u.bro.counter = 0x28;
         sub->state = 0;
         sub->action = BRO_HAND_FLAME;
-        obj_load_record(sub->u.bro.attached, 5, 0, NULL, 0);
+        sprite_set_anim(sub->u.bro.attached, 5, 0, NULL, 0);
         sub->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
         break;
     case BRO_HAND_FLAME:
         if (sub->u.bro.attached->anim == 5 && sub->u.bro.attached->flags.bits.animDone)
-            obj_load_record(sub->u.bro.attached, 6, 0, NULL, 0);
+            sprite_set_anim(sub->u.bro.attached, 6, 0, NULL, 0);
         if (sub->u.bro.counter != 0 && --sub->u.bro.counter == 0)
         {
             bro_end_hand(sub);

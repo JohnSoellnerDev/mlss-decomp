@@ -105,7 +105,7 @@ void part_launch_a(struct Actor *obj)
         sprite_set_action(obj, 7, 0, 0);
         play_sound(0x85, -1);
         effect_spawn_at(0x2177, obj->baseX / 256, obj->baseY / 256 + 2, obj->baseZ / 256, obj);
-        shot = obj_spawn(obj->part, 0x4103, obj->baseX / 256 - 0x11, obj->baseY / 256 + 5,
+        shot = actor_spawn(obj->part, 0x4103, obj->baseX / 256 - 0x11, obj->baseY / 256 + 5,
                          obj->baseZ / 256 + 0x17, obj->sprite->oam.flip.x, 1);
         obj->child = shot;
         shot->showFlags.bits.shadow = 1;
@@ -145,7 +145,7 @@ void part_launch_b(struct Actor *obj)
         sprite_set_action(obj, 0xB, 0, 0);
         play_sound(0x62, -1);
         effect_spawn_at(0x217F, obj->baseX / 256, obj->baseY / 256 + 2, obj->baseZ / 256, obj);
-        shot = obj_spawn(obj->part, 0x4104, obj->baseX / 256 - 0x18, obj->baseY / 256 + 5,
+        shot = actor_spawn(obj->part, 0x4104, obj->baseX / 256 - 0x18, obj->baseY / 256 + 5,
                          obj->baseZ / 256 + 0x1D, obj->sprite->oam.flip.x, 1);
         obj->child = shot;
         shot->showFlags.bits.shadow = 1;
@@ -245,7 +245,7 @@ void part_sink(struct Actor *part)
         sprite_set_action(&part->part->body, 0xD, 0, 0);
         part->part->body.sprite->oam.flip.x = 0;
         part->part->body.state = part_rest_idle;
-        obj_release(part);
+        actor_release(part);
     }
 }
 
@@ -258,7 +258,7 @@ void part_settle(struct Actor *obj)
     add_velocity(obj);
     if (obj->posX < -4096)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -430,7 +430,7 @@ void part_launch_c(struct Actor *obj)
             sprite_set_action(obj, 6, 0, 0);
         else
             sprite_set_action(obj, 9, 0, 0);
-        shot = obj_spawn(obj->part, 0x4135, obj->baseX / 256 - 0x20, obj->baseY / 256 + 5,
+        shot = actor_spawn(obj->part, 0x4135, obj->baseX / 256 - 0x20, obj->baseY / 256 + 5,
                          obj->baseZ / 256 + 0x14, obj->sprite->oam.flip.x, 1);
         obj->child = shot;
         shot->showFlags.bits.shadow = 1;
@@ -524,7 +524,7 @@ void part_land_check(struct Actor *part)
         sprite_set_action(&part->part->body, 0xA, 0, 0);
         play_sound(0x2E, -1);
         part->part->body.state = part_owner_idle;
-        obj_release(part);
+        actor_release(part);
     }
 }
 
@@ -599,11 +599,11 @@ void part_offscreen(struct Actor *obj)
     world_to_screen(&screenX, &screenY, &screenZ, 0);
     if (screenY > 0x110)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
     else if (screenX < -0x10)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -685,7 +685,7 @@ void part_fly_drop(struct Actor *obj)
         effect_spawn_at(0x273D, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
         play_sound(0x8B, -1);
 
-        chain = obj_spawn(obj->part, 0, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 8, obj->baseZ / 0x100,
+        chain = actor_spawn(obj->part, 0, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 8, obj->baseZ / 0x100,
                           1, 1);
         chain->child = obj->child;
         obj->child = chain;
@@ -770,7 +770,7 @@ void part_spawn_timed(struct Actor *obj)
         obj->timer += 1;
         if (obj->timer <= obj->work.vars[0])
         {
-            chain = obj_spawn(obj->part, 0, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 8,
+            chain = actor_spawn(obj->part, 0, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 8,
                               obj->baseZ / 0x100, 1, 1);
             chain->child = obj->child;
             obj->child = chain;
@@ -870,7 +870,7 @@ void part_update_nodes(struct Actor *obj)
     }
     if (radius > 0xC7)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 

@@ -495,7 +495,7 @@ void menu_screen_state_step(struct ShopMenu *obj)
         {
             if (poll_spline_path(obj->spline, &obj->handX, &obj->handY) == 0)
             {
-                obj_load_record(obj->hand, 6, -1, NULL, 0);
+                sprite_set_anim(obj->hand, 6, -1, NULL, 0);
                 sprite_update_cd0(obj->hand);
                 obj->hand->flags.bits.mode = ANIM_VANISH;
                 obj->redraw = 1;
@@ -549,7 +549,7 @@ void menu_screen_state_step(struct ShopMenu *obj)
                 owned[1] = gParty->gearCCount;
                 slots[0] = gParty->gearOrder;
                 slots[1] = gParty->gearCOrder;
-                obj_load_record(obj->hand, 6, -1, NULL, 0);
+                sprite_set_anim(obj->hand, 6, -1, NULL, 0);
                 sprite_update_cd0(obj->hand);
                 if (obj->bro != 0xFF)
                 {
@@ -1382,7 +1382,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
 void menu_sprites_init(struct ShopMenu *obj)
 {
     obj->cursor = create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
-    obj_load_record(obj->cursor, 0, -1, NULL, 0);
+    sprite_set_anim(obj->cursor, 0, -1, NULL, 0);
     sprite_update_cd0(obj->cursor);
     if (obj->buying == 0 || !(obj->shop & 1))
     {
@@ -1404,7 +1404,7 @@ void menu_sprites_init(struct ShopMenu *obj)
     obj->cursor->gfx.bits.unpackNow = 0;
 
     obj->hand = create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
-    obj_load_record(obj->hand, 6, -1, NULL, 0);
+    sprite_set_anim(obj->hand, 6, -1, NULL, 0);
     obj->hand->x = 0xC0;
     obj->hand->y = 0x2C;
     obj->hand->depth = 0xEFFF;

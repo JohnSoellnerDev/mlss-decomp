@@ -173,7 +173,7 @@ void obj_draw_desc_entries(struct Room *obj, s32 x, s32 y, s32 z, s32 h, s32 cou
     }
     x /= 256;
     y = (y - z - h) / 256;
-    obj_load_record(slot->sprite, recordId, 0, NULL, 0);
+    sprite_set_anim(slot->sprite, recordId, 0, NULL, 0);
     obj_queue_update(slot->sprite);
     slot->sprite->flags.bits.mode = ANIM_VANISH;
     slot->sprite->depth = 0x800 - y;
@@ -285,7 +285,7 @@ void sprites_obj_setup_sprites(struct Room *obj, u16 def)
     {
         sprite = create_obj_de4(0, 0x8009, 1, -1, -1, -1, -1);
         obj->gfx->popups[i].sprite = sprite;
-        obj_load_record(sprite, 0, -1, NULL, 0);
+        sprite_set_anim(sprite, 0, -1, NULL, 0);
     }
 
     OBJ_CALL(obj->entries[obj->leader], createSprite, obj->idTable, obj->resList, obj->fader);

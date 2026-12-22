@@ -23,7 +23,7 @@ struct ActorModeBits
     u8 savedFlip : 1; /* the sprite's flip while a script turns it (slot_cmds) */
     u8 side : 2; /* enum ActorSide */
     u8 hold : 3; /* not 0: the action is to be broken off */
-    u8 noContact : 1; /* touches nothing (find_frame_entry) */
+    u8 noContact : 1; /* touches nothing (actor_load_touch_box) */
     u8 hurt : 1; /* was hit in this turn */
 } __attribute__((packed));
 
@@ -587,7 +587,7 @@ struct Actor
     s16 life;
     u16 count;
     u16 timer2;
-    struct ActorPart *part; /* the battler it belongs to; pool objects: obj_spawn's parent */
+    struct ActorPart *part; /* the battler it belongs to; pool objects: actor_spawn's parent */
     struct Actor *target; /* the battler it attacks; the objects it spawns get the same one */
     /* pool objects: the next object of the same owner, chained from the owner's object */
     struct Actor *child;
@@ -598,7 +598,7 @@ struct Actor
         struct Actor *activeNext;
         /* hero bodies: the sprite they carry; companion children: their pose record */
         struct Sprite *heroNode;
-        /* pool objects (obj_spawn): the first OAM node draw_sprite_nodes fills for it */
+        /* pool objects (actor_spawn): the first OAM node draw_nodes_step fills for it */
         struct OamNode *oamStart;
     } link;
 
@@ -669,7 +669,7 @@ struct Actor
     u8 defMode; /* the mode sprite_set_action uses when it is given none */
     s8 biasX;
     /* the status its next hit inflicts (bits of ActorPart.status, 0: none), and what anim_dispatch gets with it;
-     * obj_spawn copies them from the owner's object */
+     * actor_spawn copies them from the owner's object */
     u16 hitStatus;
     u16 statusExtra;
     union ActorStatusArgByte statusArg; /* most often the chance in percent */

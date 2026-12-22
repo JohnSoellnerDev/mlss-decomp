@@ -476,7 +476,7 @@ void battle_vblank(void)
     step_task_list(&gWorld->frameTasks);
 
     if (gWorld->tileWindow != NULL)
-        flush_copy_queue(gWorld->tileWindow);
+        tile_window_flush(gWorld->tileWindow);
 
     if (gWorld->rasterList != NULL)
     {
@@ -782,7 +782,7 @@ void hero_ko_start(struct TaskNode *task)
 {
     struct Actor *obj = task->obj;
 
-    release_object(obj->part);
+    part_release(obj->part);
     obj->state = NULL;
     obj->handler68 = NULL;
     if (obj->part->id == PART_ID_MARIO)
@@ -1102,14 +1102,14 @@ static inline void part_copy_flags(struct Actor *body, struct Sprite *part)
 
 /* Gives a sprite that is not on the active list another sprite id (all is -1) */
 #define SET_HIDDEN_SPRITE_ID(sprite, id, all)             \
-    obj_bind_slots(sprite);                               \
+    sprite_release_palettes(sprite);                               \
     (sprite)->flags13.bits.ownsTiles = 0;                 \
     (sprite)->flags13.bits.ownsTileMap = 0;               \
     setup_obj_10bc(sprite, 0, id, 1, all, all, all, all); \
     (sprite)->flags13.bits.ownsTiles = 1;                 \
     (sprite)->flags13.bits.ownsTileMap = 1;               \
-    obj_load_record(sprite, 0, all, NULL, 0);             \
-    list_remove_active(sprite);
+    sprite_set_anim(sprite, 0, all, NULL, 0);             \
+    sprite_list_remove(sprite);
 
 /* Shows which button a bro has to press: a mark at the bro (A or B) and, at (dx, dy) from him, the
  * picture of the button. kind is the key mask, 3 both buttons, -1 an arrow in the direction of (dx, dy),
@@ -1146,14 +1146,14 @@ void hero_show_button(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 step)
         {
             if (side_part == NULL)
             {
-                side_part = spawn_obj_by_id(0x20B1, side, 0, 1);
-                sprite_entry_update(side_part);
+                side_part = sprite_create(0x20B1, side, 0, 1);
+                sprite_show(side_part);
                 part_copy_flags(body, side_part);
             }
             else if (side_part->anim != side)
             {
-                obj_load_record(side_part, side, -1, NULL, 0);
-                sprite_entry_update(side_part);
+                sprite_set_anim(side_part, side, -1, NULL, 0);
+                sprite_show(side_part);
             }
         }
     }
@@ -1184,20 +1184,20 @@ void hero_show_button(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 step)
         aim_dir = ((angle / 16 + 5) / 2) & 7;
         if (pose_part == NULL)
         {
-            pose_part = spawn_obj_by_id(0x20B2, aim_dir, 0, 1);
-            sprite_entry_update(pose_part);
+            pose_part = sprite_create(0x20B2, aim_dir, 0, 1);
+            sprite_show(pose_part);
             pose_part->depth = 0;
         }
         else if (part_key(pose_part) != 0x20B2)
         {
             SET_HIDDEN_SPRITE_ID(pose_part, 0x20B2, kind)
-            obj_load_record(pose_part, aim_dir, kind, NULL, 0);
-            sprite_entry_update(pose_part);
+            sprite_set_anim(pose_part, aim_dir, kind, NULL, 0);
+            sprite_show(pose_part);
         }
         else if (pose_part->anim != aim_dir)
         {
-            obj_load_record(pose_part, aim_dir, kind, NULL, 0);
-            sprite_entry_update(pose_part);
+            sprite_set_anim(pose_part, aim_dir, kind, NULL, 0);
+            sprite_show(pose_part);
         }
     }
     else
@@ -1266,14 +1266,14 @@ void hero_show_button(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 step)
         pose_index += step << 1;
         if (pose_part == NULL)
         {
-            pose_part = spawn_obj_by_id(0x2083, pose_index, 0, 1);
-            sprite_entry_update(pose_part);
+            pose_part = sprite_create(0x2083, pose_index, 0, 1);
+            sprite_show(pose_part);
             pose_part->depth = 0;
         }
         else if (pose_part->anim != pose_index)
         {
-            obj_load_record(pose_part, pose_index, -1, NULL, 0);
-            sprite_entry_update(pose_part);
+            sprite_set_anim(pose_part, pose_index, -1, NULL, 0);
+            sprite_show(pose_part);
         }
     }
     pose_part->x = body->sprite->x + dx;
@@ -1284,10 +1284,10 @@ void hero_show_button(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 step)
 /* Releases a sprite that is not on the active list. */
 static inline void release_hidden_sprite(struct Sprite *sprite)
 {
-    obj_bind_slots(sprite);
+    sprite_release_palettes(sprite);
     sprite->flags13.bits.ownsTiles = 0;
     sprite->flags13.bits.ownsTileMap = 0;
-    list_push_active(sprite);
+    sprite_list_push(sprite);
     release_obj_131c(sprite);
 }
 
@@ -1352,8 +1352,8 @@ void battle_word_show(u32 art, struct Actor *body, s32 x, s32 y)
 
         SET_HIDDEN_SPRITE_ID(part, key, -1)
     }
-    obj_load_record(part, unitByArt[art], -1, NULL, 0);
-    sprite_entry_update(part);
+    sprite_set_anim(part, unitByArt[art], -1, NULL, 0);
+    sprite_show(part);
     part->x = x;
     part->y = y;
     part->depth = z;
@@ -1874,8 +1874,8 @@ void hidden_sprite_release(struct Sprite *obj)
 void sprite_hide(void *obj)
 {
     // Frees the object's slots, then takes it off the active list.
-    obj_bind_slots(obj);
-    list_remove_active(obj);
+    sprite_release_palettes(obj);
+    sprite_list_remove(obj);
 }
 
 void hidden_sprite_set_id(struct Sprite *obj, u32 spriteId)
@@ -2025,7 +2025,7 @@ void part_leave_ring(struct ActorPart *head)
             node->link = first;
             head->link = NULL;
         }
-        obj_release(&head->body);
+        actor_release(&head->body);
     }
 }
 
@@ -2310,7 +2310,7 @@ void battle_setup_start(struct TaskNode *task)
     }
     set_irq_callback(2, battle_vblank);
     STORE_NEW(gWorld->tileWindow,
-              init_sprite_object(heap_alloc2(sizeof(struct TileWindow), 0, gHeapTagTileWindow, 0)));
+              tile_window_init(heap_alloc2(sizeof(struct TileWindow), 0, gHeapTagTileWindow, 0)));
     battle_create_sprites();
     battle_fill_palettes();
     task->fn = battle_setup_load_map;
@@ -2325,7 +2325,7 @@ void battle_setup_load_map(struct TaskNode *task)
         void *mem;
         struct BattleMap *map;
 
-        reset_display(gWorld->tileWindow);
+        tile_window_show(gWorld->tileWindow);
         battle_clear_bg_vram();
         if (gWorld->battleMap != NULL)
         {
@@ -2439,7 +2439,7 @@ void battle_setup_place_parts(struct TaskNode *task)
     for (i = 0; i < 6; i++)
     {
         if (!slots[i].later)
-            place_from_table(i, slots[i].id, 1);
+            place_part_by_layout(i, slots[i].id, 1);
     }
     for (i = 0; i < 6; i++)
     {
@@ -2531,12 +2531,12 @@ void battle_setup_make_shadows(struct TaskNode *task)
         {
             struct Sprite *obj = create_obj_de4(0, i + 0x700A, 0, -1, -1, -1, -1);
 
-            obj_load_record(obj, 0, -1, NULL, 0);
+            sprite_set_anim(obj, 0, -1, NULL, 0);
             sprite_update_cd0(obj);
             obj->x = 0x78;
             obj->y = 0x50;
             frameCount = 0;
-            obj_gfx_step(obj, gModelCtx->oamNodes, &frameCount);
+            sprite_draw(obj, gModelCtx->oamNodes, &frameCount);
             span = obj->vramSize;
             obj->flags13.bits.ownsTiles = 0;
             release_obj_131c(obj);
@@ -3325,7 +3325,7 @@ void battle_setup_swap_sprite(struct TaskNode *task)
 
         release_block(node->tileJob->dst);
         node = create_obj_de4(0, 0x2091, 0, -1, -1, -1, -1);
-        obj_load_record(node, 0, -1, NULL, 0);
+        sprite_set_anim(node, 0, -1, NULL, 0);
         gWorld->screen.sprite = node;
         task->fn = battle_setup_start_script;
     }
@@ -3341,10 +3341,10 @@ void battle_setup_make_sprites(struct TaskNode *task)
     {
         for (i = 0; i < 8; i++)
         {
-            gWorld->sprites[i] = spawn_obj_by_id(0x2084, 0, 2, 1);
+            gWorld->sprites[i] = sprite_create(0x2084, 0, 2, 1);
         }
         sceneObj = create_obj_de4(0, 0x7000, 0, -1, -1, -1, -1);
-        obj_load_record(sceneObj, 0, -1, NULL, 0);
+        sprite_set_anim(sceneObj, 0, -1, NULL, 0);
         gWorld->screen.sprite = sceneObj;
         task->fn = battle_setup_swap_sprite;
     }
@@ -3498,21 +3498,21 @@ void battle_create_sprites(void)
         sprite->gfx.bits.ownPalette = 1;
         parts[i].sprite = sprite;
         parts[i].body.sprite = sprite;
-        list_remove_active(sprite);
+        sprite_list_remove(sprite);
     }
     objs = gWorkBuf->fixedObjs;
     for (i = 0; i < 8; i++)
     {
         struct Sprite *sprite = create_obj_de4(0, -1, 1, -1, -1, -1, -1);
         objs[i].sprite = sprite;
-        list_remove_active(sprite);
+        sprite_list_remove(sprite);
     }
     objs = gWorkBuf->objPool;
     for (i = 0; i < 16; i++)
     {
         struct Sprite *sprite = create_obj_de4(0, -1, 1, -1, -1, -1, -1);
         objs[i].sprite = sprite;
-        list_remove_active(sprite);
+        sprite_list_remove(sprite);
     }
 }
 
@@ -4048,11 +4048,11 @@ struct BattleMap *battle_map_init_at_origin(struct BattleMap *obj, u8 prio, cons
 static inline void sprite_update_part(struct Sprite *p, s32 mode, u32 flags, s32 flip, s32 bit4, s32 anim)
 {
     u16 img = p->depth;
-    obj_load_record(p, mode, flags, NULL, 0);
+    sprite_set_anim(p, mode, flags, NULL, 0);
     p->depth = img;
     p->flags.bits.animDone = 0;
     p->oam.bits.flipX = flip;
-    sprite_entry_update(p);
+    sprite_show(p);
     p->animSpeed = anim;
     p->flags.bits.hold = bit4;
 }

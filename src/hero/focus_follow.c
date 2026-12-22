@@ -58,7 +58,7 @@ static inline void wave_add_node(struct Actor *self)
         play_sound(0x8C, -1);                                                                  \
         sprite_set_action(self, action, 0, 0);                                                 \
         effect_spawn_at(effect, BASE_PX(self), self);                                          \
-        wave = obj_spawn(self->part, picture, self->baseX / 0x100 - 0x32, self->baseY / 0x100, \
+        wave = actor_spawn(self->part, picture, self->baseX / 0x100 - 0x32, self->baseY / 0x100, \
                          self->baseZ / 0x100, 1, 1);                                           \
         self->child = wave;                                                                    \
         wave->work.circle.radius = 0;                                                          \
@@ -86,7 +86,7 @@ void queen_bean_slow_wave(struct Actor *self)
         play_sound(0x8C, -1);
         sprite_set_action(self, 0x14, 0, 0);
         effect_spawn_at(0x28DF, BASE_PX(self), self);
-        wave = obj_spawn(self->part, 0x403D, self->baseX / 0x100 - 0x32, self->baseY / 0x100,
+        wave = actor_spawn(self->part, 0x403D, self->baseX / 0x100 - 0x32, self->baseY / 0x100,
                          self->baseZ / 0x100, 1, 1);
         self->child = wave;
         wave->flags.bits.noShadow = 1;
@@ -185,7 +185,7 @@ void queen_bean_slow_wave_spread(struct Actor *self)
         WAVE_HITS(self, bro, bro->mode.bits.side == SIDE_HERO && !bro->mode.bits.hurt);
     }
     if (radius > 0xC7)
-        obj_release(self);
+        actor_release(self);
 }
 
 void queen_bean_slow_end(struct Actor *self)
@@ -256,7 +256,7 @@ void queen_bean_wave_b_spread(struct Actor *self)
         WAVE_HITS(self, bro, bro->mode.bits.side == SIDE_HERO && !bro->mode.bits.hurt);
     }
     if (radius > 0xC7)
-        obj_release(self);
+        actor_release(self);
 }
 
 void queen_bean_wave_b_end(struct Actor *self)
@@ -327,7 +327,7 @@ void queen_bean_wave_a_spread(struct Actor *self)
         WAVE_HITS(self, bro, bro->mode.bits.side == SIDE_HERO && !bro->mode.bits.hurt);
     }
     if (radius > 0xC7)
-        obj_release(self);
+        actor_release(self);
 }
 
 void queen_bean_wave_a_end(struct Actor *self)
@@ -406,7 +406,7 @@ void queen_bean_wave_a_strike(struct Actor *self)
             while (1)                                                                      \
             {                                                                              \
                 part = &entry->body;                                                       \
-                find_frame_entry(part, 0);                                                 \
+                actor_load_touch_box(part, 0);                                                 \
                 part->target = self->target;                                               \
                 part->touchFlags.bits.hitMario = 0;                                        \
                 part->touchFlags.bits.hitLuigi = 0;                                        \
@@ -567,7 +567,7 @@ void wiggler_stamp_wave(struct Actor *self)
     {
         sprite_set_action(self, 0xB, 0, 0);
         effect_spawn_at(0xD5F, BASE_PX(self), self);
-        trail = obj_spawn(self->part, 0, self->baseX / 0x100 - 0x14, self->baseY / 0x100 - 8,
+        trail = actor_spawn(self->part, 0, self->baseX / 0x100 - 0x14, self->baseY / 0x100 - 8,
                           self->baseZ / 0x100, 1, 1);
         self->child = trail;
         trail->work.circle.radius = 0;
@@ -616,7 +616,7 @@ void wiggler_wave_spread(struct Actor *self)
     if (radius > 0xC7)
     {
         sound_stop_song(0x8C);
-        obj_release(self);
+        actor_release(self);
     }
 }
 

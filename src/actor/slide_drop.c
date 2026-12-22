@@ -24,7 +24,7 @@ void gunner_guy_call_cannon(struct Actor *obj)
 
     if (is_unpacking() == 0)
     {
-        child = obj_spawn(obj->part, 0x412B, 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100 + 2,
+        child = actor_spawn(obj->part, 0x412B, 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100 + 2,
                           obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->flags.bits.noShadow = 1;
@@ -112,7 +112,7 @@ void gunner_guy_fire(struct Actor *obj)
         {
             sprite_set_action(obj, 5, 0, 0);
             effect_spawn_at(0x1C73, obj->baseX / 256, obj->baseY / 256 + 2, obj->baseZ / 256, obj);
-            shot = obj_spawn(obj->part, 0x412C, obj->baseX / 256 - 0x17, obj->baseY / 256 + 1,
+            shot = actor_spawn(obj->part, 0x412C, obj->baseX / 256 - 0x17, obj->baseY / 256 + 1,
                              obj->baseZ / 256 + 0x10, obj->sprite->oam.bits.flipX, 1);
             obj->child->child = shot;
             obj_child_flags(obj, shot, 1);
@@ -127,7 +127,7 @@ void gunner_guy_fire(struct Actor *obj)
         {
             sprite_set_action(obj, 8, 0, 0);
             effect_spawn_at(0x1C7A, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, obj);
-            shot = obj_spawn(obj->part, 0x412D, obj->baseX / 256 - 0x17, obj->baseY / 256 + 1,
+            shot = actor_spawn(obj->part, 0x412D, obj->baseX / 256 - 0x17, obj->baseY / 256 + 1,
                              obj->baseZ / 256 + 0x10, obj->sprite->oam.bits.flipX, 1);
             obj->child->child = shot;
             obj_child_flags(obj, shot, 1);
@@ -156,14 +156,14 @@ void cannon_ball_fly(struct Actor *obj)
         }
     }
     if (obj->posX / 0x100 <= -0x20)
-        obj_release(obj);
+        actor_release(obj);
 }
 
 void cannon_bullet_fly(struct Actor *obj)
 {
     obj->posX -= 0x233;
     if (obj->posX / 0x100 <= -0x20)
-        obj_release(obj);
+        actor_release(obj);
 }
 
 void cannon_roll_in(struct Actor *obj)
@@ -268,7 +268,7 @@ void cannon_roll_out(struct Actor *obj)
 {
     obj->posX += 0x200;
     if (obj->posX / 0x100 > 0xFF)
-        obj_release(obj);
+        actor_release(obj);
 }
 
 void gunner_guy_load_wait(struct Actor *obj)
@@ -653,7 +653,7 @@ void bob_omb_gone(struct Actor *obj)
 {
     if (--obj->timer > 0)
         return;
-    release_object(obj->part);
+    part_release(obj->part);
     part_leave_ring(obj->part);
 }
 

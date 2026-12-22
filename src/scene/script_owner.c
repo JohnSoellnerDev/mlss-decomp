@@ -1044,7 +1044,7 @@ u32 cmd_push_handle(struct MenuScript *owner, void *unused, u32 *args)
     u32 handle;
 
     handle = (u32)create_obj_de4(0, args[0], 1, -1, -1, -1, -1);
-    obj_load_record((void *)handle, 0, -1, NULL, 0);
+    sprite_set_anim((void *)handle, 0, -1, NULL, 0);
     state = owner->state;
     state->handles[state->handleCount++] = handle;
     owner->state->handlesBusy = 1;

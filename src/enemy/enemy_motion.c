@@ -4342,8 +4342,8 @@ void troopea_notice(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
     enemy->sprite->animSpeed = *(rec->noticeAnimSpeed + enemy->ai.index);
     enemy->state = 1;
     enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    obj_load_record(enemy->sprite, 3, 0, NULL, 0);
-    sprite_step_e6a0(enemy->sprite);
+    sprite_set_anim(enemy->sprite, 3, 0, NULL, 0);
+    sprite_step_anim(enemy->sprite);
     enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     handler[0] = troopea_notice_wait;
 }
@@ -4356,8 +4356,8 @@ void troopea_ready_dash(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     enemy->sprite->animSpeed = *(rec->noticeAnimSpeed + enemy->ai.index);
     enemy->state = 1;
     enemy->sprite->flags.bits.mode = ANIM_LOOP;
-    obj_load_record(enemy->sprite, 4, 0, NULL, 0);
-    sprite_step_e6a0(enemy->sprite);
+    sprite_set_anim(enemy->sprite, 4, 0, NULL, 0);
+    sprite_step_anim(enemy->sprite);
     enemy->ai.waitTimer = *(rec->noticeTime + enemy->ai.index);
     handler[0] = enemy_wait;
     handler[3] = troopea_start_dash;
@@ -5736,8 +5736,8 @@ void lakipea_throw_sharpea(struct Room *room, struct FieldObj *enemy, EnemyFn *h
         cand->u.enemy.afterBattle = 0;
         cand->sprite->flags.bits.hold = 0;
         cand->state = 3;
-        obj_load_record(cand->sprite, 3, 0, NULL, 0);
-        sprite_step_e6a0(cand->sprite);
+        sprite_set_anim(cand->sprite, 3, 0, NULL, 0);
+        sprite_step_anim(cand->sprite);
         break;
     }
     if (ai->timer == 0)

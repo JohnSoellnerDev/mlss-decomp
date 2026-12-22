@@ -82,7 +82,7 @@ void action_part_states_spawn_part_child(struct Actor *obj)
         if (partKind == 0x3C)
             childKind--;
         /* the target's position in pixels (8.8 fixed point, rounded toward zero) */
-        child = obj_spawn(obj->part, childKind, target->posX / 0x100, target->posY / 0x100, 0,
+        child = actor_spawn(obj->part, childKind, target->posX / 0x100, target->posY / 0x100, 0,
                           obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         sprite_set_action(child, 2, 0, 0);
@@ -115,7 +115,7 @@ void wait_child_then_place(struct Actor *obj)
             effectId -= 9;
         /* child base in pixels (8.8 fixed point, rounded toward zero) */
         effect_spawn_at(effectId, child->baseX / 0x100, child->baseY / 0x100, child->baseZ / 0x100, child);
-        obj_release(child);
+        actor_release(child);
         sound_stop_song(0x10F);
         part = obj->part;
         path_set_end(obj, HOME_PX(part), 0x100);
@@ -715,7 +715,7 @@ void timed_effect_then_step(struct Actor *obj)
     {
         if (--obj->arcHeight == 0)
         {
-            trail = obj_spawn_linked(obj, SPRITE_FLYER_TRAIL, NULL);
+            trail = actor_spawn_child(obj, SPRITE_FLYER_TRAIL, NULL);
             trail->flags.bits.noShadow = 1;
             trail->work.vars[3] = 0;
             trail->drawDepth = obj->drawDepth + 1;
@@ -892,7 +892,7 @@ void wait_progress_then_return_or_destroy(struct Actor *obj)
         }
         else
         {
-            obj_release(obj);
+            actor_release(obj);
         }
     }
 }
@@ -1036,7 +1036,7 @@ void obj_wait_motion_spawn_part(struct Actor *obj)
     if (busy == 0)
     {
         sprite_set_action(obj, 0x10, 0, 0);
-        sprite_entry_update(obj->sprite);
+        sprite_show(obj->sprite);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         effect_spawn_at(0x219E, 0, 0, 0, (struct Actor *)(u32)busy);
         contact_list_add_enemy(obj);

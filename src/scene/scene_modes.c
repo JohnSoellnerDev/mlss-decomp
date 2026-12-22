@@ -204,7 +204,7 @@ void object_setup_wipe(struct Room *obj, u32 mode, u32 duration, s16 x, s16 y)
         dist_y = pos < 0x50 ? 0xA0 - pos : pos;
         obj->circleWipe.radius = SQRT(dist_x * dist_x + dist_y * dist_y);
         STORE_NEW(obj->wipe,
-                  spawn_kind_sprite(heap_alloc2(sizeof(struct ShapeTask), 0, gTagWipe, 0), 1, gTagWipe,
+                  wipe_init(heap_alloc2(sizeof(struct ShapeTask), 0, gTagWipe, 0), 1, gTagWipe,
                                     mode + 8, duration, &obj->circleWipe, 3, 0x3E, clear_bd4_bit6));
         obj->fadeColour = 0;
         break;

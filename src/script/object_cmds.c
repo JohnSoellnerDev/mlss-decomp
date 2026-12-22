@@ -725,7 +725,7 @@ u8 cmd_spawn_obj(struct SlotTable *table, u8 objIndex, u8 record, u8 follow, s16
             {
                 hidden_sprite_set_id(sprite, 0x8004);
             }
-            obj_load_record(sprite, record, -1, NULL, 0);
+            sprite_set_anim(sprite, record, -1, NULL, 0);
             entry->objIndex = objIndex;
             entry->follow = follow;
             entry->baseX = baseX;
@@ -739,7 +739,7 @@ u8 cmd_spawn_obj(struct SlotTable *table, u8 objIndex, u8 record, u8 follow, s16
             sprite->priority.bits.prio1 = 1;
             sprite->priority.bits.prio0 = 1;
             sprite->depth = 0;
-            sprite_entry_update(sprite);
+            sprite_show(sprite);
             return slot;
         }
     }

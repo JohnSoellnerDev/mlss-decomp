@@ -52,7 +52,7 @@ extern s32 gLightningTargetH[];
 
 /* Creates one of the bolts at a place given relative to the soul, in pixels. */
 #define ADD_BOLT(shot, prev, id, ofsX, ofsY, ofsZ)                                              \
-    shot = obj_spawn(obj->part, 0x4025, obj->posX / 0x100 + (ofsX), obj->posY / 0x100 + (ofsY), \
+    shot = actor_spawn(obj->part, 0x4025, obj->posX / 0x100 + (ofsX), obj->posY / 0x100 + (ofsY), \
                      obj->posZ / 0x100 + (ofsZ), obj->sprite->oam.bits.flipX, 1);               \
     prev->child = shot;                                                                         \
     shot->u.dx = 0;                                                                             \
@@ -220,9 +220,9 @@ void soul_lightning_shoot(struct Actor *obj)
         play_sound(0x10B, -1);
         effect_spawn_at(0x29CA, BASE_PX(obj), obj);
 
-        muzzleA = obj_spawn(obj->part, 0x4026, obj->posX / 0x100 - 0x1A, obj->posY / 0x100 + 4,
+        muzzleA = actor_spawn(obj->part, 0x4026, obj->posX / 0x100 - 0x1A, obj->posY / 0x100 + 4,
                             obj->posZ / 0x100 + 0x57, obj->sprite->oam.bits.flipX, 1);
-        muzzleB = obj_spawn(obj->part, 0x4026, obj->posX / 0x100 - 0xE, obj->posY / 0x100 + 5,
+        muzzleB = actor_spawn(obj->part, 0x4026, obj->posX / 0x100 - 0xE, obj->posY / 0x100 + 5,
                             obj->posZ / 0x100 + 0x5A, obj->sprite->oam.bits.flipX, 1);
         obj->child = muzzleA;
         muzzleA->child = muzzleB;
@@ -342,7 +342,7 @@ void lightning_strike(struct Actor *obj)
     lightning_stretch(obj);
     parent = obj->part;
     parentBody = &parent->body;
-    hitCheck = obj_spawn(parent, 0x4025, gLightningTargetX[obj->work.bolt.index] / 0x100,
+    hitCheck = actor_spawn(parent, 0x4025, gLightningTargetX[obj->work.bolt.index] / 0x100,
                          gLightningTargetY[obj->work.bolt.index] / 0x100,
                          gLightningTargetH[obj->work.bolt.index] / 0x100, 0, 1);
     sprite_set_action(hitCheck, 1, 0, 0);
@@ -402,7 +402,7 @@ void lightning_fade(struct Actor *obj)
         affine->pc = -pb;
         affine->pd = pa;
         if (obj->timer == 1)
-            obj_release(obj);
+            actor_release(obj);
     }
 }
 
@@ -443,7 +443,7 @@ void lightning_impact(struct Actor *obj)
         }
     }
     if (obj->timer-- <= 0)
-        obj_release(obj);
+        actor_release(obj);
 }
 
 s32 lightning_stretch(struct Actor *obj)
@@ -531,7 +531,7 @@ void soul_dark_ball_throw(struct Actor *obj)
     {
         sprite_set_action(obj, 0x14, 0, 0);
         effect_spawn_at(0x29DB, BASE_PX(obj), obj);
-        child = obj_spawn(obj->part, 0x402B, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
+        child = actor_spawn(obj->part, 0x402B, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
                           obj->baseZ / 0x100 + 0x50, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->showFlags.bits.shadow = 4;
@@ -617,7 +617,7 @@ s32 dark_ball_hit_by_hammer(struct Actor *shot, struct Actor *hero, s32 kind)
             break;
         default:
             effect_spawn_at(0x2A32, BASE_PX(shot), shot);
-            obj_release(shot);
+            actor_release(shot);
             play_sound(0x3B, -1);
             return 0;
         }
@@ -649,7 +649,7 @@ void soul_phantoms_send(struct Actor *obj)
         {
             play_sound(0xD5, -1);
             effect_spawn_at(0x2A61, BASE_PX(obj), obj);
-            child = obj_spawn(obj->part, 0x402F, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
+            child = actor_spawn(obj->part, 0x402F, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
                               obj->baseZ / 0x100 + 0x30, obj->sprite->oam.bits.flipX, 1);
             child->child = obj->child;
             obj->child = child;
@@ -717,7 +717,7 @@ void phantom_dash_start(struct Actor *obj)
         contact_list_add_enemy(obj);
         obj->handlers[0] = phantom_touch;
         obj->handlers[2] = phantom_hit_by_hammer;
-        child = obj_spawn(obj->part, 0x4030, obj->baseX / 0x100, obj->baseY / 0x100 - 2, obj->baseZ / 0x100,
+        child = actor_spawn(obj->part, 0x4030, obj->baseX / 0x100, obj->baseY / 0x100 - 2, obj->baseZ / 0x100,
                           obj->sprite->oam.bits.flipX, 1);
         sprite_set_action(child, obj->work.turn.side, 0, 0);
         child->child = obj->child;
@@ -765,7 +765,7 @@ s32 phantom_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
     while (child != NULL)
     {
         if (child->dh == PHANTOM_TRAIL)
-            obj_release(child);
+            actor_release(child);
         child = child->child;
     }
     effect_spawn_at(0x2A6E, BASE_PX(obj), obj);
@@ -825,7 +825,7 @@ void soul_helper_call_send(struct Actor *obj)
         sprite_set_action(obj, 0x10, 0, 0);
         play_sound(0x114, -1);
         effect_spawn_at(0x2A94, BASE_PX(obj), obj);
-        child = obj_spawn(obj->part, 0x4028, obj->baseX / 0x100 - 16, obj->baseY / 0x100 + 2,
+        child = actor_spawn(obj->part, 0x4028, obj->baseX / 0x100 - 16, obj->baseY / 0x100 + 2,
                           obj->baseZ / 0x100 + 64, obj->sprite->oam.bits.flipX, 1);
         child->child = obj->child;
         obj->child = child;
@@ -906,7 +906,7 @@ void helper_shoot_add_shot(struct Actor *obj)
     destX = stepX * spot + 0x4000;
     destY = spot;
     destY = destY * stepY + 0x5000;
-    child = obj_spawn(obj->part, 0x4059, (obj->baseX / 0x100) - 16, (obj->baseY / 0x100) + 4,
+    child = actor_spawn(obj->part, 0x4059, (obj->baseX / 0x100) - 16, (obj->baseY / 0x100) + 4,
                       (obj->baseZ / 0x100) + 56, obj->sprite->oam.bits.flipX, 1);
     child->child = obj->child;
     obj->child = child;
@@ -1037,7 +1037,7 @@ void soul_helper_call_end(struct Actor *obj)
 
 void phantom_remove(struct Actor *obj)
 {
-    obj_release(obj);
+    actor_release(obj);
 }
 
 s32 phantom_touch(struct Actor *obj, struct Actor *partner, s32 kind)
@@ -1047,11 +1047,11 @@ s32 phantom_touch(struct Actor *obj, struct Actor *partner, s32 kind)
     effect_spawn_at(0x2A7E, BASE_PX(obj), obj);
     partner_link_update(obj, partner, 0xFF);
     contact_list_remove(obj);
-    obj_release(obj);
+    actor_release(obj);
     for (child = obj->part->body.child; child != NULL; child = child->child)
     {
         if (child->dh == PHANTOM_TRAIL)
-            obj_release(child);
+            actor_release(child);
     }
     return 0;
 }
@@ -1070,7 +1070,7 @@ void phantom_trail_dash(struct Actor *obj)
         carry = prev;
     }
     if (obj->posX / 0x100 <= -0x28)
-        obj_release(obj);
+        actor_release(obj);
 }
 
 void phantom_dash(struct Actor *obj)
@@ -1078,7 +1078,7 @@ void phantom_dash(struct Actor *obj)
     obj->posX -= 0x280;
     if (obj->posX / 0x100 <= -0x20)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -1149,7 +1149,7 @@ s32 dark_ball_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 
 void dark_ball_remove(struct Actor *obj)
 {
-    obj_release(obj);
+    actor_release(obj);
 }
 
 void dark_ball_above_hero(struct Actor *obj)
@@ -1192,7 +1192,7 @@ void lightning_hand_glow(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -1257,7 +1257,7 @@ s32 helper_strike_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 ki
     contact_list_remove(obj);
     play_sound(0xE3, -1);
     effect_spawn_at(0x2AA6, BASE_PX(obj), obj);
-    obj_release(obj);
+    actor_release(obj);
     part = obj->part;
     part->body.work.helperWatch.outcome = 1;
     part->enemyState = 1;
@@ -1269,7 +1269,7 @@ void soul_helper_remove(struct Actor *obj)
     struct Actor *child = obj->child;
 
     effect_spawn_at(0x2AA6, BASE_PX(child), child);
-    obj_release(obj->child);
+    actor_release(obj->child);
     obj->state = NULL;
     play_sound(0x55, -1);
     gSoulHelperTurns = 0;
@@ -1279,7 +1279,7 @@ void helper_shot_burst(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 

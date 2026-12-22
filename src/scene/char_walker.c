@@ -45,7 +45,7 @@ void obj_state_load_step(struct TransObj *obj)
     case WALKER_STAND:
         if (obj->speedX == 0)
             break;
-        obj_load_record(obj->sprite, WALKER_ANIM_WALK, 0, NULL, 0);
+        sprite_set_anim(obj->sprite, WALKER_ANIM_WALK, 0, NULL, 0);
         if (obj->pos.x >= WALKER_JUMP_X)
             obj->state = WALKER_WALK_PAST;
         else
@@ -55,7 +55,7 @@ void obj_state_load_step(struct TransObj *obj)
         if (obj->pos.x >= WALKER_JUMP_X)
         {
             obj->speedY = -gGamePtr->jumpSpeed;
-            obj_load_record(obj->sprite, WALKER_ANIM_JUMP_START, 0, NULL, 0);
+            sprite_set_anim(obj->sprite, WALKER_ANIM_JUMP_START, 0, NULL, 0);
             obj->u.mover.timer = 10;
             obj->state = WALKER_JUMP_START;
             break;
@@ -63,34 +63,34 @@ void obj_state_load_step(struct TransObj *obj)
         vx = obj->speedX;
         if (vx != 0)
             break;
-        obj_load_record(obj->sprite, WALKER_ANIM_STAND, 0, NULL, 0);
+        sprite_set_anim(obj->sprite, WALKER_ANIM_STAND, 0, NULL, 0);
         obj->state = vx; /* WALKER_STAND */
         break;
     case WALKER_WALK_PAST:
         vx = obj->speedX;
         if (vx != 0)
             break;
-        obj_load_record(obj->sprite, WALKER_ANIM_STAND, 0, NULL, 0);
+        sprite_set_anim(obj->sprite, WALKER_ANIM_STAND, 0, NULL, 0);
         obj->state = vx; /* WALKER_STAND */
         break;
     case WALKER_JUMP_START:
         if ((s16)--obj->u.mover.timer > 0)
             break;
-        obj_load_record(obj->sprite, WALKER_ANIM_JUMP_AIR, 0, NULL, 0);
+        sprite_set_anim(obj->sprite, WALKER_ANIM_JUMP_AIR, 0, NULL, 0);
         obj->u.mover.timer = 60;
         obj->state += 1;
         break;
     case WALKER_JUMP_AIR:
         if ((s16)--obj->u.mover.timer > 0)
             break;
-        obj_load_record(obj->sprite, WALKER_ANIM_JUMP_LAND, 0, NULL, 0);
+        sprite_set_anim(obj->sprite, WALKER_ANIM_JUMP_LAND, 0, NULL, 0);
         obj->u.mover.timer = 10;
         obj->state += 1;
         break;
     case WALKER_JUMP_LAND:
         if ((s16)--obj->u.mover.timer > 0)
             break;
-        obj_load_record(obj->sprite, WALKER_ANIM_WALK, 0, NULL, 0);
+        sprite_set_anim(obj->sprite, WALKER_ANIM_WALK, 0, NULL, 0);
         obj->state = WALKER_WALK_PAST;
         break;
     default:

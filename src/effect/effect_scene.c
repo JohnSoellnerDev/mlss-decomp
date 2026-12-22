@@ -753,7 +753,7 @@ void effect_child_refresh_sprite(struct EffectChild *child, u32 show)
 
     if (!sprite->gfx.bits.loaded)
     {
-        obj_load_record(sprite, child->init.record, -1, NULL, 0);
+        sprite_set_anim(sprite, child->init.record, -1, NULL, 0);
     }
     if (show != 0)
     {
@@ -982,22 +982,22 @@ void base_obj_init(struct BaseObj *obj)
     switch (gSys.lang)                                    \
     {                                                     \
     case 0:                                               \
-        obj_load_record(shown, (first), -1, NULL, 0);     \
+        sprite_set_anim(shown, (first), -1, NULL, 0);     \
         break;                                            \
     case 1:                                               \
-        obj_load_record(shown, (first) + 1, -1, NULL, 0); \
+        sprite_set_anim(shown, (first) + 1, -1, NULL, 0); \
         break;                                            \
     case 2:                                               \
-        obj_load_record(shown, (first) + 2, -1, NULL, 0); \
+        sprite_set_anim(shown, (first) + 2, -1, NULL, 0); \
         break;                                            \
     case 3:                                               \
-        obj_load_record(shown, (first) + 3, -1, NULL, 0); \
+        sprite_set_anim(shown, (first) + 3, -1, NULL, 0); \
         break;                                            \
     case 4:                                               \
-        obj_load_record(shown, (first) + 4, -1, NULL, 0); \
+        sprite_set_anim(shown, (first) + 4, -1, NULL, 0); \
         break;                                            \
     default:                                              \
-        obj_load_record(made, other, -1, NULL, 0);        \
+        sprite_set_anim(made, other, -1, NULL, 0);        \
         break;                                            \
     }
 
@@ -1126,30 +1126,30 @@ void slide_banner_start(struct SlideBanner *banner)
         switch (gSys.lang)
         {
         case 0:
-            obj_load_record(banner->sprites[i], i * 6 + 0x2E, -1, NULL, 0);
+            sprite_set_anim(banner->sprites[i], i * 6 + 0x2E, -1, NULL, 0);
             break;
         case 1:
-            obj_load_record(banner->sprites[i], i * 6 + 0x2F, -1, NULL, 0);
+            sprite_set_anim(banner->sprites[i], i * 6 + 0x2F, -1, NULL, 0);
             banner->xOfs[0] = -4;
             banner->xOfs[1] = 4;
             break;
         case 2:
-            obj_load_record(banner->sprites[i], i * 6 + 0x30, -1, NULL, 0);
+            sprite_set_anim(banner->sprites[i], i * 6 + 0x30, -1, NULL, 0);
             banner->xOfs[0] = -4;
             banner->xOfs[1] = 4;
             break;
         case 3:
-            obj_load_record(banner->sprites[i], i * 6 + 0x31, -1, NULL, 0);
+            sprite_set_anim(banner->sprites[i], i * 6 + 0x31, -1, NULL, 0);
             banner->xOfs[0] = -2;
             banner->xOfs[1] = 2;
             break;
         case 4:
-            obj_load_record(banner->sprites[i], i * 6 + 0x32, -1, NULL, 0);
+            sprite_set_anim(banner->sprites[i], i * 6 + 0x32, -1, NULL, 0);
             banner->xOfs[0] = -2;
             banner->xOfs[1] = 2;
             break;
         default:
-            obj_load_record(sprite, i * 6 + 0x2D, -1, NULL, 0);
+            sprite_set_anim(sprite, i * 6 + 0x2D, -1, NULL, 0);
             break;
         }
         sprite_update_cd0(banner->sprites[i]);

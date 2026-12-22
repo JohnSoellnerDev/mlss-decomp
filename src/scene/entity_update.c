@@ -131,7 +131,7 @@ void obj_update_entities(struct Room *obj)
             {
                 obj_set_visible(e, 0);
                 (*slot)->state = 0;
-                obj_load_record((*slot)->sprite, 0, 0, NULL, 0);
+                sprite_set_anim((*slot)->sprite, 0, 0, NULL, 0);
                 (*slot)->sprite->flags.bits.mode = ANIM_LOOP;
                 (*slot)->sprite->flags.bits.animDone = 0;
             }

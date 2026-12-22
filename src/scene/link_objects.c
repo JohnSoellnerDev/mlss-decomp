@@ -139,7 +139,7 @@ void world_link_a_setup(struct Actor *obj, u16 moveToTarget)
     struct SpriteNode *node;
     s32 i;
 
-    link = obj_spawn_linked(obj, 0x4031, NULL);
+    link = actor_spawn_child(obj, 0x4031, NULL);
     sprite_set_action(link, (obj->work.vars[0] != 0) ? 2 : 3, 0, 0);
     link->vx = obj->baseX / 0x100 - 0x1C;
     link->vy = obj->baseY / 0x100 - 8;
@@ -153,7 +153,7 @@ void world_link_a_setup(struct Actor *obj, u16 moveToTarget)
     link->drawDepth = obj->drawDepth - 1;
     link->state = NULL;
     link->showFlags.bits.shadow = 3;
-    chainObj = obj_spawn(obj->part, 0x4033, obj->baseX / 0x100 - 8, obj->baseY / 0x100 - 4,
+    chainObj = actor_spawn(obj->part, 0x4033, obj->baseX / 0x100 - 8, obj->baseY / 0x100 - 4,
                          obj->baseZ / 0x100 + 0x28, obj->sprite->oam.bits.flipX, 1);
     sprite_set_action(chainObj, 1, 0, 0);
     chainObj->flags.bits.noShadow = 1;
@@ -200,7 +200,7 @@ void world_link_b_setup(struct Actor *obj, u16 moveToTarget)
     struct SpriteNode *node;
     s32 i;
 
-    link = obj_spawn_linked(obj, 0x4032, NULL);
+    link = actor_spawn_child(obj, 0x4032, NULL);
     sprite_set_action(link, (obj->work.vars[0] != 0) ? 2 : 3, 0, 0);
     link->vx = obj->baseX / 0x100 + 0x20;
     link->vy = obj->baseY / 0x100 + 8;
@@ -214,7 +214,7 @@ void world_link_b_setup(struct Actor *obj, u16 moveToTarget)
     link->drawDepth = obj->drawDepth - 1;
     link->state = NULL;
     link->showFlags.bits.shadow = 3;
-    chainObj = obj_spawn(obj->part, 0x4033, obj->baseX / 0x100 + 8, obj->baseY / 0x100 + 4,
+    chainObj = actor_spawn(obj->part, 0x4033, obj->baseX / 0x100 + 8, obj->baseY / 0x100 + 4,
                          obj->baseZ / 0x100 + 0x28, obj->sprite->oam.bits.flipX, 1);
     sprite_set_action(chainObj, 1, 0, 0);
     chainObj->flags.bits.noShadow = 1;
@@ -284,7 +284,7 @@ void obj_spawn_effect_part(struct Actor *obj)
     {
         sprite_set_action(obj, 0x1F, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        piece = obj_spawn_linked(obj, 0x4036, NULL);
+        piece = actor_spawn_child(obj, 0x4036, NULL);
         piece->posX = piece->baseX = gModeStartX[*(sceneMode = &obj->part->enemyState)] << 8;
         piece->posY = piece->baseY = gModeStartY[*sceneMode] << 8;
         piece->posZ = piece->baseZ = gSceneStartHeights[*sceneMode] << 8;
@@ -314,7 +314,7 @@ void obj_circle_step(struct Actor *obj)
     {
         if (obj->sprite->flags.bits.animDone)
         {
-            obj_release(obj);
+            actor_release(obj);
             sound_stop_song(0x10C);
             return;
         }
@@ -394,7 +394,7 @@ void obj_finish_motion(struct Actor *obj)
     {
         if (obj->sprite->flags.bits.animDone)
         {
-            obj_release(obj);
+            actor_release(obj);
             sound_stop_song(0x10C);
             return;
         }
@@ -418,7 +418,7 @@ void obj_release_when_motion_done(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
-        obj_release(obj);
+        actor_release(obj);
         sound_stop_song(0x10C);
     }
 }
@@ -839,13 +839,13 @@ void world_links_release(struct Actor *obj)
     cursor = &gWorld->slots[2]->body;
     while (cursor->child != NULL)
     {
-        obj_release(cursor->child);
+        actor_release(cursor->child);
     }
     cursor->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     cursor = &gWorld->slots[3]->body;
     while (cursor->child != NULL)
     {
-        obj_release(cursor->child);
+        actor_release(cursor->child);
     }
     cursor->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->state = obj_unlink_if_flagged;
@@ -890,7 +890,7 @@ void screen_helpers_obj_release_when_idle(struct Actor *obj)
     if (path_step(obj) == 0 || obj->sprite->flags.bits.animDone)
     {
         sound_stop_song(0x10C);
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 

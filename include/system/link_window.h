@@ -18,7 +18,7 @@ struct ScreenFade
     u8 mode; /* 0 from black, 1 to black, 2 from white, 3 to white */
 };
 
-/* A picture loaded for the link cable (anim_load_gfx) */
+/* A picture loaded for the link cable (canvas_init) */
 struct AnimGfx
 {
     u8 *gfx;      /* 0xA000 bytes */
@@ -27,8 +27,8 @@ struct AnimGfx
     u16 vramOfs;
     u16 unkE;
     u8 unk10;
-    void *tableA; /* RAM copy of serial_routine_a .. gRamRoutinesRomEnd */
-    void *tableB; /* RAM copy of serial_routine_b .. serial_routine_a */
+    void *tableA; /* RAM copy of canvas_tiles_routine .. gRamRoutinesRomEnd */
+    void *tableB; /* RAM copy of clear_spans_routine .. canvas_tiles_routine */
 };
 
 /* Link window scene with its session buffers, link key checks, on-screen timer and animation tasks, and
@@ -70,6 +70,6 @@ void anim_task_free(struct ScreenTimer *timer, u32 prio);
 struct ScreenTimer *anim_task_create(struct ScreenTimer *timer, u8 prio, const u8 *tag);
 void anim_global_free(void);
 void anim_global_create(u32 prio);
-struct AnimGfx *anim_load_gfx(struct AnimGfx *obj, u16 vramOfs, u16 b, u8 c);
+struct AnimGfx *canvas_init(struct AnimGfx *obj, u16 vramOfs, u16 b, u8 c);
 
 #endif /* GUARD_SYSTEM_LINK_WINDOW_H */

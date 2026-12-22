@@ -139,12 +139,12 @@ void window_state_step(struct MapWindow *window)
         for (; i < 4; i++)
         {
             arrows[i] = create_obj_de4(0, 0x80FE, 1, -1, -1, -1, -1);
-            obj_load_record(arrows[i], i, -1, NULL, 0);
+            sprite_set_anim(arrows[i], i, -1, NULL, 0);
             arrows[i]->x = points[i].x;
             arrows[i]->y = points[i].y;
         }
         window->marker = create_obj_de4(0, 0x80FD, 1, -1, -1, -1, -1);
-        obj_load_record(window->marker, 0, -1, NULL, 0);
+        sprite_set_anim(window->marker, 0, -1, NULL, 0);
         window->marker->priority.bits.prio0 = 2;
         set_flags_2_3(window->block);
         copy_track_limits(window->map, 2, &window->mapWidth, &window->mapHeight);
@@ -653,7 +653,7 @@ struct OptionsMenu *textbox_open(struct OptionsMenu *menu, u8 prio, const u8 *ta
     }
     init_obj_09a8(0x3000, 8, 0, 0x80);
     menu->cursor = create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
-    obj_load_record(menu->cursor, 0, -1, NULL, 0);
+    sprite_set_anim(menu->cursor, 0, -1, NULL, 0);
     if (mode == 0)
     {
         sprite_update_cd0(menu->cursor);
@@ -1516,7 +1516,7 @@ struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, co
     init_obj_09a8(0x2000, 8, 0, 0);
     sprite = create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
     screen->cursor = sprite;
-    obj_load_record(sprite, 0, -1, NULL, 0);
+    sprite_set_anim(sprite, 0, -1, NULL, 0);
     sprite_update_cd0(screen->cursor);
     screen->cursor->x = gLangSpriteAttr[(gSys.lang * 2) + 1];
     screen->cursor->y = 0x5A;

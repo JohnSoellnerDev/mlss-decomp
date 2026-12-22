@@ -394,7 +394,7 @@ void screen_view_update(struct Task *task)
                     sprite_update_cd0(screen->bros[num]);
                 break;
             case PAUSE_PAGE_GEAR:
-                obj_load_record(screen->bro, screen->gearBro + 1, 0, NULL, 0);
+                sprite_set_anim(screen->bro, screen->gearBro + 1, 0, NULL, 0);
                 sprite_update_cd0(screen->bro);
                 screen->cursor->x = 0x68;
                 flag222a = test_flag(gSaveData->roomFlags, NULL, 0x222);
@@ -407,7 +407,7 @@ void screen_view_update(struct Task *task)
                 sprite_update_cd0(screen->cursor);
                 break;
             case PAUSE_PAGE_STATUS:
-                obj_load_record(screen->bro, screen->statusBro + 1, 0, NULL, 0);
+                sprite_set_anim(screen->bro, screen->statusBro + 1, 0, NULL, 0);
                 sprite_update_cd0(screen->bro);
                 break;
             case PAUSE_PAGE_MAP:
@@ -439,7 +439,7 @@ void screen_view_update(struct Task *task)
                 if (screen->mapForm != 0xFF)
                 {
                     setup_obj_10bc(screen->cursor, 7, langTiles[gSys.lang], 1, -1, -1, -1, -1);
-                    obj_load_record(screen->cursor, screen->mapForm, -1, NULL, 0);
+                    sprite_set_anim(screen->cursor, screen->mapForm, -1, NULL, 0);
                     sprite_update_cd0(screen->cursor);
                     screen->cursor->x = 0xDA;
                     screen->cursor->y = 0xA;
@@ -450,7 +450,7 @@ void screen_view_update(struct Task *task)
                 {
                     setup_obj_10bc(screen->cursor, 5, 0x6000, 1, -1, -1, -1, -1);
                 }
-                obj_load_record(screen->cursor, 0, -1, NULL, 0);
+                sprite_set_anim(screen->cursor, 0, -1, NULL, 0);
                 screen->cursor->x = 0x18;
                 screen->cursor->y = 0x46 - screen->rowCount * 8 + screen->row * 0x18;
                 sprite_update_cd0(screen->cursor);
@@ -584,7 +584,7 @@ u8 stub_return_0(struct PauseMenu *screen)
 /* Loads animation record animId, at frame cell, into the sprite of tween slot tweenIndex. */
 void set_tween_anim(struct PauseMenu *ctx, u8 tweenIndex, u32 animId, s32 cell)
 {
-    obj_load_record(ctx->tweens[tweenIndex].sprite, animId, cell, NULL, 0);
+    sprite_set_anim(ctx->tweens[tweenIndex].sprite, animId, cell, NULL, 0);
 }
 
 /* Makes sure tween slot idx has a sprite for spriteId (bank = (spriteId >> 12) - 1). A missing sprite is created
@@ -598,7 +598,7 @@ void ensure_tween_sprite(struct PauseMenu *ctx, u8 idx, s32 spriteId)
     {
         void *created = create_obj_de4((spriteId >> 12) - 1, spriteId, 1, -1, -1, -1, -1);
         entry->sprite = created;
-        obj_load_record(created, 0, -1, NULL, (u32)sprite);
+        sprite_set_anim(created, 0, -1, NULL, (u32)sprite);
     }
     else
     {

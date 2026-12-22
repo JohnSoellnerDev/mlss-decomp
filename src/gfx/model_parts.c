@@ -18,26 +18,26 @@
 #include "struct/obj_list_head.h"
 #include "struct/sprite.h"
 
-extern const u8 gModelPartWidthTable[];
-extern const u8 gModelPartHeightTable[];
+extern const u8 gObjWidths[];
+extern const u8 gObjHeights[];
 
 /* Frame rows: 9 bytes each (key, 6 box values, -, end flag); a key of -1 ends a block. */
-extern const s16 gAnimIndexMode1[];
-extern const s8 gRowsMode1[];
-extern const s16 gAnimIndexMode3[];
-extern const s8 gRowsMode3[];
+extern const s16 gBroBoxOffsets[];
+extern const s8 gBroBoxes[];
+extern const s16 gEnemyBoxOffsets[];
+extern const s8 gEnemyBoxes[];
 
 /* Puts an OBJ at (x, y) on the screen. One that lies outside it stays where it is and is marked hidden
  * (attr3 = 1); the OBJ's size comes from the shape and size bits of its attributes. */
-void part_set_screen_position(struct OamNode *node, s32 x, s32 y)
+void oam_node_set_position(struct OamNode *node, s32 x, s32 y)
 {
     s32 w;
     s32 h;
     s32 xMask;
     s32 yMask;
 
-    w = gModelPartWidthTable[(node->attr1 >> 14) + ((node->attr0 >> 14) << 2)];
-    h = gModelPartHeightTable[(node->attr1 >> 14) + ((node->attr0 >> 14) << 2)];
+    w = gObjWidths[(node->attr1 >> 14) + ((node->attr0 >> 14) << 2)];
+    h = gObjHeights[(node->attr1 >> 14) + ((node->attr0 >> 14) << 2)];
     if (x < -w || x > 0xEF || y < -h || y > 0x9F)
     {
         node->attr3 = 1;
@@ -91,7 +91,7 @@ void draw_text(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
 
 // Draws value in decimal with the font's glyphs into the VRAM slots at base, from x and y: align 1
 // right-aligns it on x, 2 centres it. Stops early when the next digit would pass maxTiles.
-void vram_slots_draw_number(u8 *base, u8 maxTiles, u16 x, u16 y, s32 value, u8 palette, s32 align, u32 *font)
+void draw_text_number(u8 *base, u8 maxTiles, u16 x, u16 y, s32 value, u8 palette, s32 align, u32 *font)
 {
     s32 count;
     s32 place;
@@ -135,7 +135,7 @@ void vram_slots_draw_number(u8 *base, u8 maxTiles, u16 x, u16 y, s32 value, u8 p
     }
 }
 
-s32 find_frame_entry(struct Actor *obj, s32 index)
+s32 actor_load_touch_box(struct Actor *obj, s32 index)
 {
     struct Sprite *sprite;
     const s8 *row;
@@ -160,16 +160,16 @@ s32 find_frame_entry(struct Actor *obj, s32 index)
             anim = 0;
         if (id == PART_ID_LUIGI)
             anim = 0x4D;
-        offset = gAnimIndexMode1[anim];
+        offset = gBroBoxOffsets[anim];
         if (offset < 0)
             return -1;
-        row = gRowsMode1 + offset + index * 9;
+        row = gBroBoxes + offset + index * 9;
         if (index == 0)
         {
             while (row[0] != sprite->frame && row[0] != -1)
             {
                 index++;
-                row = gRowsMode1 + offset + index * 9;
+                row = gBroBoxes + offset + index * 9;
             }
         }
         sx = sprite->scaleX;
@@ -187,16 +187,16 @@ s32 find_frame_entry(struct Actor *obj, s32 index)
     {
         s32 offset;
 
-        offset = gAnimIndexMode3[sprite->spriteId];
+        offset = gEnemyBoxOffsets[sprite->spriteId];
         if (offset < 0)
             return -1;
-        row = gRowsMode3 + offset + index * 9;
+        row = gEnemyBoxes + offset + index * 9;
         if (index == 0)
         {
             while (row[0] != sprite->frame && row[0] != -1)
             {
                 index++;
-                row = gRowsMode3 + offset + index * 9;
+                row = gEnemyBoxes + offset + index * 9;
             }
         }
         sx = sprite->scaleX;
@@ -213,7 +213,7 @@ s32 find_frame_entry(struct Actor *obj, s32 index)
     return -1;
 }
 
-void refresh_sprite_state(void)
+void menu_palette_give_back(void)
 {
     s32 i;
     struct Sprite *obj;
@@ -254,8 +254,8 @@ void refresh_sprite_state(void)
 
 /* Requests a palette refresh: restores the saved copy of the OBJ palette (gWorkBuf->savedPalettes[13]) into
    OBJ_PALETTE(13), clears the pending palette key (palSlots[13]) and sets the refresh bit in gWorld[0xC], which
-   refresh_sprite_state acts on. */
-void sprite_refresh_display(void)
+   menu_palette_give_back acts on. */
+void menu_palette_borrow(void)
 {
     MEM_COPY(OBJ_PALETTE(13), gWorkBuf->savedPalettes[13], 0x20);
     gModelCtx->palSlots[13] = 0xFFFF;
@@ -263,7 +263,7 @@ void sprite_refresh_display(void)
 }
 
 /* The height of the top of a battler, in pixels */
-s32 signed_byte_e4(struct ActorPart *part)
+s32 part_height(struct ActorPart *part)
 {
     return part->setup->ofsZ;
 }
@@ -271,7 +271,7 @@ s32 signed_byte_e4(struct ActorPart *part)
 /* Moves a block of a sprite's graphics as set by a gLightShapePoints row: row[0] is the size, row[1] the source
  * and row[2] the destination, each in 32-byte units. A negative source copies nothing and clears the
  * destination instead. Does nothing for a missing object or sprite. */
-void apply_offset_row(struct Sprite *sprite, u32 row)
+void sprite_move_tiles(struct Sprite *sprite, u32 row)
 {
     u8 *tiles;
     const s16 *entry;
@@ -303,7 +303,7 @@ void apply_offset_row(struct Sprite *sprite, u32 row)
 }
 
 /* How an enemy takes a hero's attack of a kind (0 jump, 1 hammer, 2 hand): enum PartReaction, -1 for other kinds */
-s32 state_bits(struct ActorPart *part, s32 kind)
+s32 part_reaction_to(struct ActorPart *part, s32 kind)
 {
     s32 stateByte = part->template->reaction.byte;
 
@@ -415,7 +415,7 @@ s32 draw_decimal_digits(s32 value, void (*put_digit)(s32, s32, u32), u32 arg)
 
 /* Moves (x, y, h) into camera space and places obj there. The height goes to the sort key with bit 30 set,
  * and its top two bits go to the priority in attr2. */
-void sprite_set_camera_offset(struct OamNode *node, s32 x, s32 y, s32 h)
+void oam_node_place_at(struct OamNode *node, s32 x, s32 y, s32 h)
 {
     s32 pos[3];
     u32 packedH;
@@ -424,14 +424,14 @@ void sprite_set_camera_offset(struct OamNode *node, s32 x, s32 y, s32 h)
     pos[1] = y;
     pos[2] = h;
     world_to_screen(&pos[0], &pos[1], &pos[2], 0);
-    part_set_screen_position(node, pos[0], pos[1]);
+    oam_node_set_position(node, pos[0], pos[1]);
     packedH = pos[2] | 0x40000000;
     node->key = packedH;
     node->attr2 = (node->attr2 & 0xF3FF) | ((packedH >> 30) << 10);
 }
 
 /* Returns the number of parts of the sprite's current cell. */
-u32 block_flag_byte(struct Sprite *sprite)
+u32 sprite_count_parts(struct Sprite *sprite)
 {
     u8 *cell = sprite->cellData;
     u8 count = cell[0];
@@ -443,7 +443,7 @@ u32 block_flag_byte(struct Sprite *sprite)
 
 /* Puts replacement in node's place in the active part list (gModelCtx->first/last) and clears node's
    links, so node is no longer on the list. */
-void list_replace_active(struct Sprite *node, struct Sprite *replacement)
+void sprite_list_replace(struct Sprite *node, struct Sprite *replacement)
 {
     struct Sprite *next = node->next;
     struct Sprite *prev = node->prev;
@@ -473,7 +473,7 @@ void list_replace_active(struct Sprite *node, struct Sprite *replacement)
 /* Links node into the active list in front of other (or as the head when other is the head). Does
  * nothing for a null node, a node that is already linked (it has neighbours) or one that is the
  * head already. Bumps the count in gModelCtx. */
-void list_insert_before_active(struct Sprite *node, struct Sprite *other)
+void sprite_list_insert_before(struct Sprite *node, struct Sprite *other)
 {
     struct Sprite *prev;
 
@@ -506,7 +506,7 @@ void list_insert_before_active(struct Sprite *node, struct Sprite *other)
 
 /* Appends an object to the end of the active list in gModelCtx (first, last, count). Does nothing if the
  * object is already linked (its prev and next differ), is NULL, or is already the head. */
-void list_append_active(struct Sprite *node)
+void sprite_list_append(struct Sprite *node)
 {
     struct Sprite *tail;
 
@@ -538,7 +538,7 @@ void list_append_active(struct Sprite *node)
 
 /* Puts node at the head of the active list in gModelCtx, unless node is NULL, is already the head, or
  * its next and prev links differ (it is already on a list). */
-void list_push_active(struct Sprite *node)
+void sprite_list_push(struct Sprite *node)
 {
     struct Sprite *head;
 
@@ -571,7 +571,7 @@ void list_push_active(struct Sprite *node)
 /* Unlinks an object from the active list in gModelCtx (first, last, count) and clears its
  * list links. A node with no neighbours that isn't the head is already off the list, so it
  * is left alone. */
-void list_remove_active(struct Sprite *node)
+void sprite_list_remove(struct Sprite *node)
 {
     struct Sprite *next;
     struct Sprite *prev;
@@ -611,19 +611,19 @@ void list_remove_active(struct Sprite *node)
 
 /* Creates a sprite of type id, loads its record variant, and gives all four of
  * its priorities the value attr. When mode is 1 the new object is taken off the active list before it is returned. */
-struct Sprite *spawn_obj_by_id(u16 id, u32 variant, u32 attr, u32 mode)
+struct Sprite *sprite_create(u16 id, u32 variant, u32 attr, u32 mode)
 {
     struct Sprite *obj;
 
     obj = create_obj_de4(0, id, mode, -1, -1, -1, -1);
-    obj_load_record(obj, variant, -1, NULL, 0);
+    sprite_set_anim(obj, variant, -1, NULL, 0);
     obj->priority.bits.prio0 = attr;
     obj->priority.bits.prio1 = attr;
     obj->priority.bits.prio2 = attr;
     obj->priority.bits.prio3 = attr;
     if (mode == 1)
     {
-        list_remove_active(obj);
+        sprite_list_remove(obj);
     }
     return obj;
 }

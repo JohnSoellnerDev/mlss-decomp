@@ -20,25 +20,25 @@ struct TileWindow;
         (tiles)[(n) * 8 + 7] = 0; \
     }
 
-struct TileWindow *init_sprite_object(struct TileWindow *win);
-void load_vram_tiles(struct TileWindow *win);
-void set_tile_slot(struct TileWindow *win, u8 idx, u32 tilemap, u32 column, u32 row, u32 width, u32 height);
-void insert_span(struct TileWindow *win, s32 start, s32 len);
-void alloc_tile_slot(struct TileWindow *win, u8 idx, u8 palette);
-void draw_slot_frame(struct TileWindow *win, u8 slot, u8 rect_index, u32 kind);
-void *slot_block_ptr(struct TileWindow *win, u8 idx);
-void clear_map_rect(struct TileWindow *win, u32 map, u32 x, u32 y, s32 width, s32 height);
-void copy_map_rect_add(struct TileWindow *win, u32 map, u32 x, u32 y, s32 w, s32 h, u16 *src, u32 add);
-void fill_map_rect(struct TileWindow *win, u32 map, u16 *src, u32 rows, u32 value);
-void copy_slot_tiles(struct TileWindow *win, u8 idx, void *tiles, u32 firstTile, u32 tileCount);
-void copy_into_slot(struct TileWindow *win, u8 slotIdx, u8 *src, u8 palette);
-void fill_slot(struct TileWindow *win, u8 idx, u32 colors);
-void draw_slot_number(struct TileWindow *win, u8 idx, u32 x, u32 y, u32 value, u8 palette, u32 align);
-void draw_slot_text(struct TileWindow *win, u8 slotIdx, u32 x, u32 y, u8 *text, u8 color);
-void release_tile_slot(struct TileWindow *win, u8 idx);
-void flush_copy_queue(struct TileWindow *win);
-void free_slot_blocks(struct TileWindow *win);
-void reset_display(struct TileWindow *win);
-void restore_display(struct TileWindow *win, u32 flags);
+struct TileWindow *tile_window_init(struct TileWindow *win);
+void tile_window_load_frames(struct TileWindow *win);
+void tile_slot_set(struct TileWindow *win, u8 idx, u32 tilemap, u32 column, u32 row, u32 width, u32 height);
+void tile_window_mark_changed(struct TileWindow *win, s32 start, s32 len);
+void tile_slot_alloc(struct TileWindow *win, u8 idx, u8 palette);
+void tile_slot_draw_frame(struct TileWindow *win, u8 slot, u8 rect_index, u32 kind);
+void *tile_slot_tiles(struct TileWindow *win, u8 idx);
+void tile_window_clear_rect(struct TileWindow *win, u32 map, u32 x, u32 y, s32 width, s32 height);
+void tile_window_copy_rect(struct TileWindow *win, u32 map, u32 x, u32 y, s32 w, s32 h, u16 *src, u32 add);
+void tile_window_fill_rows(struct TileWindow *win, u32 map, u16 *src, u32 rows, u32 value);
+void tile_slot_queue_tiles(struct TileWindow *win, u8 idx, void *tiles, u32 firstTile, u32 tileCount);
+void tile_slot_set_tiles(struct TileWindow *win, u8 slotIdx, u8 *src, u8 palette);
+void tile_slot_fill(struct TileWindow *win, u8 idx, u32 colors);
+void tile_slot_draw_number(struct TileWindow *win, u8 idx, u32 x, u32 y, u32 value, u8 palette, u32 align);
+void tile_slot_draw_text(struct TileWindow *win, u8 slotIdx, u32 x, u32 y, u8 *text, u8 color);
+void tile_slot_release(struct TileWindow *win, u8 idx);
+void tile_window_flush(struct TileWindow *win);
+void tile_window_free_blocks(struct TileWindow *win);
+void tile_window_show(struct TileWindow *win);
+void tile_window_destroy(struct TileWindow *win, u32 flags);
 
 #endif /* GUARD_GFX_TILE_SLOTS_H */

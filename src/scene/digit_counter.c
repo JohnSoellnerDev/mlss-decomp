@@ -31,7 +31,7 @@ struct DigitCounter *obj_create_digits(struct DigitCounter *counter)
     {
         digit = &counter->digits[i];
         *digit = create_obj_de4(4, 0x500C, 0, -1, -1, -1, -1);
-        obj_load_record(*digit, 0xA, -1, NULL, 0);
+        sprite_set_anim(*digit, 0xA, -1, NULL, 0);
         sprite_update_cd0(*digit);
         (*digit)->x = 0xD8 + i * 8;
         (*digit)->y = 0x10;

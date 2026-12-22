@@ -41,7 +41,7 @@ void anuboo_beam_shoot(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xC, 0, 0);
-        child = obj_spawn(obj->part, 0x40D9, obj->posX / 0x100 - 8, obj->posY / 0x100,
+        child = actor_spawn(obj->part, 0x40D9, obj->posX / 0x100 - 8, obj->posY / 0x100,
                           obj->posZ / 0x100 + 0x18, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->u.dx = 0;
@@ -190,7 +190,7 @@ void anuboo_beam_grow(struct Actor *obj)
         return;
     part = obj->part;
     partObj = &part->body;
-    child = obj_spawn(part, 0x40D9, part->body.targetX / 0x100, part->body.targetY / 0x100,
+    child = actor_spawn(part, 0x40D9, part->body.targetX / 0x100, part->body.targetY / 0x100,
                       part->body.targetZ / 0x100, 0, 1);
     sprite_set_action(child, 1, 0, 0);
     child->drawGroup = 0xFF;
@@ -227,7 +227,7 @@ void anuboo_beam_shrink(struct Actor *obj)
         if (obj->timer == 1)
         {
             obj->part->body.timer = 0;
-            obj_release(obj);
+            actor_release(obj);
         }
     }
 }
@@ -245,7 +245,7 @@ void anuboo_beam_hit(struct Actor *obj)
         {
             obj->part->body.timer = 0;
         }
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -397,7 +397,7 @@ void starkiss_kiss_blow(struct Actor *obj)
     {
         sprite_set_action(obj, 7, 0, 0);
         effect_spawn_at(0x12AB, BASE_PX(obj), obj);
-        child = obj_spawn(obj->part, 0x40F4, obj->baseX / 0x100 - 12, obj->baseY / 0x100 + 2,
+        child = actor_spawn(obj->part, 0x40F4, obj->baseX / 0x100 - 12, obj->baseY / 0x100 + 2,
                           obj->baseZ / 0x100 + 16, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
@@ -458,7 +458,7 @@ void kiss_fly(struct Actor *obj)
     else
     {
         heap_free_b(gActorSplinePath);
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -505,7 +505,7 @@ void kiss_burst(struct Actor *obj)
 {
     effect_spawn_at(0x12CD, BASE_PX(obj), obj);
     heap_free_b(gActorSplinePath);
-    obj_release(obj);
+    actor_release(obj);
 }
 
 void kiss_burst_on_hero(struct Actor *obj)
@@ -513,7 +513,7 @@ void kiss_burst_on_hero(struct Actor *obj)
     effect_spawn_at(0x12CD, BASE_PX(obj), obj);
     obj->state = NULL;
     heap_free_b(gActorSplinePath);
-    obj_release(obj);
+    actor_release(obj);
 }
 
 void starkiss_kiss_start(struct Actor *obj)
@@ -597,7 +597,7 @@ void sand_fish_emerge(struct Actor *obj)
         if (obj->work.pick.variant == 0)
         {
             effect_spawn_at(0x1296, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
-            child = obj_spawn(obj->part, 0x40F8, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
+            child = actor_spawn(obj->part, 0x40F8, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
             obj->child = child;
             obj_child_flags(obj, child, 1);
             child->handler68 = actor_end_attack;
@@ -655,7 +655,7 @@ void sand_cheep_leap_fly(struct Actor *obj)
     {
         play_sound(0x45, -1);
         contact_list_remove(obj);
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -738,7 +738,7 @@ void sand_cheep_hit_wait(struct Actor *obj)
         else
         {
             enemy_defeat(sub);
-            obj_release(obj);
+            actor_release(obj);
         }
     }
 }

@@ -118,7 +118,7 @@ void room_step_battle_star(struct Room *obj)
             run_pending_obj_callbacks();
             obj->callbacksPending = 0;
         }
-        STORE_NEW(gBattleStarGfx, anim_load_gfx(heap_alloc2(sizeof(struct AnimGfx), 0, gPointModelAnimTag, 1),
+        STORE_NEW(gBattleStarGfx, canvas_init(heap_alloc2(sizeof(struct AnimGfx), 0, gPointModelAnimTag, 1),
                                                 0xB000, 0xA800, 0xF));
         gBattleStarVerts = heap_alloc(0x78, 0, gPointModelVertsTag, 1);
         gBattleStarFaceOrder = heap_alloc(0x1A, 0, gPointModelOrderTag, 1);
@@ -130,7 +130,7 @@ void room_step_battle_star(struct Room *obj)
         obj->gfxState++;
         break;
     case 2:
-        build_gradient_table((struct GradObj *)gBattleStarGfx);
+        canvas_upload_map((struct GradObj *)gBattleStarGfx);
         gBgRequestPtr->bg0Vofs = 0;
         gBgRequestPtr->bg0Hofs = 0;
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(21);
@@ -159,7 +159,7 @@ void room_step_battle_star(struct Room *obj)
         }
         else
         {
-            fill_block_word((void **)gBattleStarGfx, 0);
+            canvas_fill((void **)gBattleStarGfx, 0);
             CpuCopy16(gBattleStarVertices, gBattleStarVerts, 0x78);
             v = gBattleStarVerts[0];
             for (vtx = 0; vtx < 20; vtx++)
@@ -236,20 +236,20 @@ void room_step_battle_star(struct Room *obj)
             if (face[0] == 0)
             {
                 cull2.enabled = FALSE;
-                draw_triangle_checked(gBattleStarGfx, gBattleStarVerts[face[1]][0],
+                canvas_draw_triangle(gBattleStarGfx, gBattleStarVerts[face[1]][0],
                                       gBattleStarVerts[face[1]][1], gBattleStarVerts[face[2]][0],
                                       gBattleStarVerts[face[2]][1], gBattleStarVerts[face[3]][0],
                                       gBattleStarVerts[face[3]][1], 0xF, cull);
             }
             else
-                draw_quad_face(gBattleStarGfx, gBattleStarVerts[face[1]][0], gBattleStarVerts[face[1]][1],
+                canvas_draw_quad(gBattleStarGfx, gBattleStarVerts[face[1]][0], gBattleStarVerts[face[1]][1],
                                gBattleStarVerts[face[2]][0], gBattleStarVerts[face[2]][1],
                                gBattleStarVerts[face[3]][0], gBattleStarVerts[face[3]][1],
                                gBattleStarVerts[face[4]][0], gBattleStarVerts[face[4]][1], 8, cull2);
             if (++cnt < 26)
                 goto draw;
-            obj_call_hook_14((struct HookObj14 *)gBattleStarGfx);
-            anim_dma_upload((struct DmaObj *)gBattleStarGfx);
+            canvas_make_tiles((struct HookObj14 *)gBattleStarGfx);
+            canvas_upload_tiles((struct DmaObj *)gBattleStarGfx);
             gBattleStarVblankSnap = gSys.vblankCount;
             gBattleStarScale += gBattleStarVblankSnap * 4;
             gBattleStarAngleY += gBattleStarVblankSnap * 4;
@@ -261,7 +261,7 @@ void room_step_battle_star(struct Room *obj)
         heap_free_b(gBattleStarFaceOrder);
         heap_free_b(gBattleStarVerts);
         if (gBattleStarGfx != NULL)
-            obj_dma_cancel_and_free((struct DmaObj *)gBattleStarGfx, 3);
+            canvas_destroy((struct DmaObj *)gBattleStarGfx, 3);
         obj->inTransition = 0;
         gSys.oamHold = 0;
         obj->battle.fadeColour = 0x3DE;
@@ -543,7 +543,7 @@ void room_run_triggers(struct Task *task)
                             if (hammer_level(obj) <= (ent->defWord1.word & 3))
                                 break;
                             ent->state = 1;
-                            obj_load_record(ent->sprite, 1, 0, NULL, 0);
+                            sprite_set_anim(ent->sprite, 1, 0, NULL, 0);
                             ent->sprite->flags.bits.mode = ANIM_VANISH;
                             obj_set_active(ent, 0);
                             set_flag(gSaveData->roomFlags, NULL, ent->defWord1.bits.flagId + 0x1160, 1);
@@ -552,7 +552,7 @@ void room_run_triggers(struct Task *task)
                             if (unit->u.bro.contactTool != 0)
                                 break;
                             ent->state = 1;
-                            obj_load_record(ent->sprite, 1, 0, NULL, 0);
+                            sprite_set_anim(ent->sprite, 1, 0, NULL, 0);
                             ent->sprite->flags.bits.mode = ANIM_HOLD_LAST;
                             obj_set_active(ent, 0);
                             break;

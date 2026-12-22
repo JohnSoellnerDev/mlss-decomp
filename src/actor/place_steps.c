@@ -95,13 +95,13 @@ void trunkle_shoot_fire(struct Actor *obj)
             heightBias = 0;
             if (obj->dy != 0)
             {
-                child = obj_spawn(obj->part, 0x4053, obj->baseX / 0x100 - 0x1D, obj->baseY / 0x100 - 6,
+                child = actor_spawn(obj->part, 0x4053, obj->baseX / 0x100 - 0x1D, obj->baseY / 0x100 - 6,
                                   obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
                 child->work.rowShot.crosses = 1;
             }
             else
             {
-                child = obj_spawn(obj->part, 0x4051, obj->baseX / 0x100 - 0x1D, obj->baseY / 0x100 - 6,
+                child = actor_spawn(obj->part, 0x4051, obj->baseX / 0x100 - 0x1D, obj->baseY / 0x100 - 6,
                                   obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
                 child->work.rowShot.crosses = 0;
                 heightBias = 0xC00;
@@ -126,13 +126,13 @@ void trunkle_shoot_fire(struct Actor *obj)
             heightBias = 0;
             if (obj->dy != 0)
             {
-                child = obj_spawn(obj->part, 0x4054, obj->baseX / 0x100, obj->baseY / 0x100 + 3,
+                child = actor_spawn(obj->part, 0x4054, obj->baseX / 0x100, obj->baseY / 0x100 + 3,
                                   obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
                 child->work.rowShot.crosses = 1;
             }
             else
             {
-                child = obj_spawn(obj->part, 0x4052, obj->baseX / 0x100, obj->baseY / 0x100 + 3,
+                child = actor_spawn(obj->part, 0x4052, obj->baseX / 0x100, obj->baseY / 0x100 + 3,
                                   obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
                 child->work.rowShot.crosses = 0;
                 heightBias = 0xC00;
@@ -213,7 +213,7 @@ void trunkle_shot_1_pass(struct Actor *obj)
     if (obj->posX / 0x100 <= -32)
     {
         sound_stop_song(0x8C);
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -274,7 +274,7 @@ void trunkle_shot_2_pass(struct Actor *obj)
     obj->posX -= obj->work.rowShot.speed;
     if (obj->posX / 0x100 <= -32)
     {
-        obj_release(obj);
+        actor_release(obj);
         sound_stop_song(0x8C);
     }
 }
@@ -339,13 +339,13 @@ void trunkle_inhale_add_item(struct Actor *obj)
     switch (kind)
     {
     case 0:
-        child = obj_spawn(obj->part, 0x4188, xStart / 0x100, y / 0x100, 0, 0, 1);
+        child = actor_spawn(obj->part, 0x4188, xStart / 0x100, y / 0x100, 0, 0, 1);
         break;
     case 1:
-        child = obj_spawn(obj->part, 0x40B1, xStart / 0x100, y / 0x100, 0, 0, kind);
+        child = actor_spawn(obj->part, 0x40B1, xStart / 0x100, y / 0x100, 0, 0, kind);
         break;
     default:
-        child = obj_spawn(obj->part, 0x4055, xStart / 0x100, y / 0x100, 0, 0, 1);
+        child = actor_spawn(obj->part, 0x4055, xStart / 0x100, y / 0x100, 0, 0, 1);
         break;
     }
 
@@ -433,7 +433,7 @@ void trunkle_inhale_heal(struct Actor *obj)
     {
         newHp = menu_cursor_pos(obj->part->hp, obj->part->maxHp, 0xA);
         heal_popup_spawn(newHp - obj->part->hp, obj->baseX / 0x100, obj->baseY / 0x100,
-                         signed_byte_e4(obj->part), 1);
+                         part_height(obj->part), 1);
         obj->part->hp = newHp;
         sprite_set_action(obj, 0, 0, 0);
         obj->state = trunkle_inhale_scroll_out;
@@ -450,16 +450,16 @@ s32 inhaled_item_touch(struct Actor *obj, struct Actor *owner, s32 kind)
     {
     case 0:
         newHp = menu_cursor_pos(owner->part->hp, owner->part->maxHp, 5);
-        popupZ = signed_byte_e4(owner->part);
+        popupZ = part_height(owner->part);
         heal_popup_spawn(newHp - owner->part->hp, owner->baseX / 0x100, owner->baseY / 0x100, popupZ, 1);
         owner->part->hp = newHp;
         effect_spawn_at(0xF93, BASE_PX(owner), owner);
-        obj_release(obj);
+        actor_release(obj);
         return 1;
     case 1:
         anim_bit1_chance(owner->part, 0xC8);
         effect_spawn_at(0x2396, BASE_PX(owner), owner);
-        obj_release(obj);
+        actor_release(obj);
         return 1;
     default:
         partner_link_update(obj, owner, 0xFF);
@@ -812,7 +812,7 @@ void inhaled_item_vanish(struct Actor *obj)
     }
     if (obj->motionLeft == 0)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -851,7 +851,7 @@ s32 trunkle_shot_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kin
         return found;
     }
     effect_spawn_at(0x2423, BASE_PX(obj), obj);
-    obj_release(obj);
+    actor_release(obj);
     sound_stop_song(0x8C);
     return 0;
 }

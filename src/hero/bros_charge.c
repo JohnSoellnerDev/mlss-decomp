@@ -96,7 +96,7 @@ void random_jump_spawn_orbit_child_a(struct Actor *self)
 {
     struct Actor *child;
 
-    child = obj_spawn(self->part, 0, self->baseX / 256, self->baseY / 256, self->baseZ / 256, 0, 1);
+    child = actor_spawn(self->part, 0, self->baseX / 256, self->baseY / 256, self->baseZ / 256, 0, 1);
     self->child = child;
     child->mode.bits.side = SIDE_OUT;
     child->boxMinX = 0xF6;
@@ -322,7 +322,7 @@ void random_jump_spawn_orbit_child_b(struct Actor *self)
 {
     struct Actor *child;
 
-    child = obj_spawn(self->part, 0, self->baseX / 256, self->baseY / 256, self->baseZ / 256, 0, 1);
+    child = actor_spawn(self->part, 0, self->baseX / 256, self->baseY / 256, self->baseZ / 256, 0, 1);
     self->child = child;
     child->mode.bits.side = SIDE_OUT;
     child->boxMinX = 0xF6;
@@ -892,7 +892,7 @@ void hold_orbit_spawn_orbit_child_b(struct Actor *self)
 {
     struct Actor *child;
 
-    child = obj_spawn(self->part, 0, self->baseX / 256, self->baseY / 256, self->baseZ / 256, 0, 1);
+    child = actor_spawn(self->part, 0, self->baseX / 256, self->baseY / 256, self->baseZ / 256, 0, 1);
     self->child = child;
     child->mode.bits.side = SIDE_OUT;
     child->boxMinX = -10;
@@ -1112,7 +1112,7 @@ void charge_release_spawn_orbit_child_a(struct Actor *self)
 {
     struct Actor *child;
 
-    child = obj_spawn(self->part, 0, self->baseX / 256, self->baseY / 256, self->baseZ / 256, 0, 1);
+    child = actor_spawn(self->part, 0, self->baseX / 256, self->baseY / 256, self->baseZ / 256, 0, 1);
     self->child = child;
     child->mode.bits.side = SIDE_OUT;
     child->boxMinX = 0xF6;
@@ -1625,7 +1625,7 @@ void charge_release_spawn_orbit_child_c(struct Actor *self)
 {
     struct Actor *child;
 
-    child = obj_spawn(self->part, 0, self->baseX / 256, self->baseY / 256, self->baseZ / 256, 0, 1);
+    child = actor_spawn(self->part, 0, self->baseX / 256, self->baseY / 256, self->baseZ / 256, 0, 1);
     self->child = child;
     child->mode.bits.side = SIDE_OUT;
     child->boxMinX = -10;
@@ -1842,7 +1842,7 @@ void hold_decay_spawn_orbit_child(struct Actor *self)
 {
     struct Actor *child;
 
-    child = obj_spawn(self->part, 0, self->baseX / 256, self->baseY / 256, self->baseZ / 256, 0, 1);
+    child = actor_spawn(self->part, 0, self->baseX / 256, self->baseY / 256, self->baseZ / 256, 0, 1);
     self->child = child;
     child->mode.bits.side = SIDE_OUT;
     child->boxMinX = 0xF6;

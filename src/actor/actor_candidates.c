@@ -277,7 +277,7 @@ s32 enemy_defeat(struct Actor *obj)
     obj->motionLeft = 0;
     late_task_add(enemy_defeat_land, part);
     part->battleFlags.bits.goingDown = 1;
-    release_object(obj->part);
+    part_release(obj->part);
     return 1;
 }
 
@@ -334,7 +334,7 @@ struct Actor *actor_spawn_hitbox(struct Actor *obj, u32 row)
     void (*follow)(struct Actor *);
     const u16 *header;
 
-    follower = obj_spawn(obj->part, 0, BASE_PX(obj), 0, 1);
+    follower = actor_spawn(obj->part, 0, BASE_PX(obj), 0, 1);
     header = &gLightShapePoints[row];
     follower->mode.bits.noContact = 1;
     follower->boxMinX = header[0];
@@ -379,7 +379,7 @@ void hitbox_follow(struct Actor *obj)
     pose = obj->child->sprite;
     if (pose == NULL || pose->anim != obj->motionSpeed || (pose->flags.byte & POSE_FREE) != 0)
     {
-        obj_release(obj);
+        actor_release(obj);
         return;
     }
     cur = gWorld->layers;
@@ -387,7 +387,7 @@ void hitbox_follow(struct Actor *obj)
     {
         if (cur == NULL)
         {
-            obj_release(obj);
+            actor_release(obj);
             return;
         }
         if (cur != obj && cur->state != NULL)
@@ -826,7 +826,7 @@ void part_remove(struct ActorPart *obj)
 {
     if (obj != NULL)
     {
-        release_object(obj);
+        part_release(obj);
         part_leave_ring(obj);
         if (obj->slot <= 5)
             obj->template = NULL;
@@ -959,11 +959,11 @@ u32 actors_touch(struct Actor *self, struct Actor *other)
     selfIdx = 0;
     while (selfIdx >= 0)
     {
-        selfIdx = find_frame_entry(self, selfIdx);
+        selfIdx = actor_load_touch_box(self, selfIdx);
         otherIdx = 0;
         while (otherIdx >= 0)
         {
-            otherIdx = find_frame_entry(other, otherIdx);
+            otherIdx = actor_load_touch_box(other, otherIdx);
             face = contact_face(self, other);
             if (face != 0)
                 return face;
@@ -1793,7 +1793,7 @@ void bill_blaster_fire_shoot(struct Actor *obj)
 {
     struct Actor *child;
 
-    child = obj_spawn(obj->part, 0x4004, obj->baseX / 0x100 - 0x20, obj->baseY / 0x100,
+    child = actor_spawn(obj->part, 0x4004, obj->baseX / 0x100 - 0x20, obj->baseY / 0x100,
                       obj->baseZ / 0x100 + 0xE, obj->sprite->oam.bits.flipX, 1);
     obj->child = child;
     obj_child_flags(obj, child, 1);
@@ -1983,7 +1983,7 @@ void dry_bones_throw_release(struct Actor *obj)
                 spriteType--;
         }
         val = spriteType;
-        child = obj_spawn(obj->part, val, obj->baseX / 0x100 - 0xA, obj->baseY / 0x100,
+        child = actor_spawn(obj->part, val, obj->baseX / 0x100 - 0xA, obj->baseY / 0x100,
                           obj->baseZ / 0x100 + 0xD, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
@@ -2040,7 +2040,7 @@ void dry_bones_head_fly(struct Actor *obj)
         spawner->attack = obj->attack;
         sprite_set_action(spawner, 6, 0, 0);
         obj->attack = NULL;
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -2295,7 +2295,7 @@ void dry_bones_head_return(struct Actor *obj)
         {
             enemy_defeat(partner);
         }
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -2506,11 +2506,11 @@ void bullet_bill_fall(struct Actor *obj)
     get_screen_pos(obj, camPos);
     if (camPos[1] > 0x110)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
     else if (camPos[0] < -16)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -2526,7 +2526,7 @@ void bullet_bill_fly(struct Actor *obj)
     world_to_screen(&screen[0], &screen[1], &screen[2], 0);
     if (screen[0] < -16)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 

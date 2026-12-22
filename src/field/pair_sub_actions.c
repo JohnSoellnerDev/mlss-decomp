@@ -303,7 +303,7 @@ void room_start_battle_transition(struct Room *obj, u32 unused, u32 flag)
                 unit->u.bro.attached->flags.bits.mode = ANIM_VANISH;
                 if (unit->spriteKind == 0x1001 || unit->spriteKind == 0x1028 || unit->spriteKind == 0x1002)
                 {
-                    obj_load_record(unit->sprite, (unit->sprite->anim % 5) + 5, 0, NULL, 0);
+                    sprite_set_anim(unit->sprite, (unit->sprite->anim % 5) + 5, 0, NULL, 0);
                 }
                 unit->u.bro.attached->x = srcX + 1;
                 unit->u.bro.attached->y = srcY - src->spriteHeight + 2;
@@ -623,7 +623,7 @@ void bro_step_battle_start(struct Room *obj, struct FieldObj *sub)
             for (pair = gRecPairs, i = 0; i < 4; i++, pair++)
             {
                 if (pair->frame == sub->u.bro.counter)
-                    obj_load_record(sub->u.bro.attached, pair->rec, 0, NULL, 0);
+                    sprite_set_anim(sub->u.bro.attached, pair->rec, 0, NULL, 0);
             }
         }
         if (obj->keys->held & sub->u.bro.button->key)
@@ -647,12 +647,12 @@ void bro_step_battle_start(struct Room *obj, struct FieldObj *sub)
             sub->u.bro.counter = 0x28;
         sub->state = 0;
         sub->action = BRO_HAND_FLAME;
-        obj_load_record(sub->u.bro.attached, 5, 0, NULL, 0);
+        sprite_set_anim(sub->u.bro.attached, 5, 0, NULL, 0);
         sub->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
         break;
     case BRO_HAND_FLAME:
         if (sub->u.bro.attached->anim == 5 && sub->u.bro.attached->flags.bits.animDone)
-            obj_load_record(sub->u.bro.attached, 6, 0, NULL, 0);
+            sprite_set_anim(sub->u.bro.attached, 6, 0, NULL, 0);
         if (sub->u.bro.counter != 0 && --sub->u.bro.counter == 0)
         {
             bro_end_hand(sub);
@@ -719,7 +719,7 @@ void bro_step_battle_start(struct Room *obj, struct FieldObj *sub)
         recB = sub->sprite->frame;
         entry = step & 0x7F;
         bro_set_sprite(sub, gIdTable14b4[entry + (sub->u.bro.statusIndex << 1)]);
-        obj_load_record(sub->sprite, recA, recB, NULL, 0);
+        sprite_set_anim(sub->sprite, recA, recB, NULL, 0);
         sub->sprite->scaleY = gIdTable14b4[(entry + (sub->u.bro.statusIndex << 1)) + 1];
         if (last != 0)
         {
@@ -823,7 +823,7 @@ void bros_step_joined_battle_start(struct Room *pair)
         recordB = pair->front->sprite->frame;
         spriteIndex = frameCode & 0x7F;
         bro_set_sprite(pair->front, gPairSpriteIdTable[spriteIndex + (pair->front->u.bro.statusIndex << 1)]);
-        obj_load_record(pair->front->sprite, recordA, recordB, NULL, 0);
+        sprite_set_anim(pair->front->sprite, recordA, recordB, NULL, 0);
         pair->front->sprite->scaleY =
             gPairSpriteIdTable[(spriteIndex + (pair->front->u.bro.statusIndex << 1)) + 1];
         if (lastFrame != 0)

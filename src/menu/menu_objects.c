@@ -1255,7 +1255,7 @@ struct PalTestScreen *screen_obj_setup(struct PalTestScreen *obj, u8 prio, const
     init_obj_09a8(0, 0, 0, 0);
     sprite = create_obj_de4(0, 0x1001, 0, -1, -1, -1, -1);
     obj->sprite = sprite;
-    obj_load_record(sprite, 4, -1, NULL, 0);
+    sprite_set_anim(sprite, 4, -1, NULL, 0);
     sprite_update_cd0(obj->sprite);
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->sprite->x = 80;
@@ -1323,7 +1323,7 @@ void screen_obj_update(struct PalTestScreen *screen)
 }
 
 // One frame of the object pass: updates the object list, sorts it (the sort routine copied to
-// gSpriteSortRoutine), then writes its sprites into the OAM buffer (gSpriteEmitRoutine). The OAM write
+// gSortOamNodes), then writes its sprites into the OAM buffer (gWriteOamNodes). The OAM write
 // pointer lives at gSys.oamCur and is saved and restored around the pass.
 void run_frame_hooks(void)
 {

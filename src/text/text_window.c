@@ -355,7 +355,7 @@ void *init_slot_table(struct SlotTable *table)
         entry->obj = obj;
         v = 0;
         obj->priority.byte = 0;
-        obj_load_record(obj, 0, -1, NULL, v);
+        sprite_set_anim(obj, 0, -1, NULL, v);
         next = (count << 16) + 0xFFFF0000;
         v = next;
         entry++;
@@ -380,7 +380,7 @@ u8 claim_table_slot(struct SlotTable *table, u8 objIndex, u8 record, u8 follow, 
         if (entry->inUse == 0)
         {
             obj = entry->obj;
-            obj_load_record(obj, record, -1, NULL, 0);
+            sprite_set_anim(obj, record, -1, NULL, 0);
             entry->objIndex = objIndex;
             entry->follow = follow;
             entry->baseX = x;

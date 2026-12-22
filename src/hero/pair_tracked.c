@@ -87,13 +87,13 @@ void thunder_bros_spark(struct Actor *self)
     {
         play_sound(0x87, -1);
         HERO_PLAY_ONCE(luigi, 0, 0x2055);
-        spawned = obj_spawn_linked(luigi, 0x208B, NULL);
+        spawned = actor_spawn_child(luigi, 0x208B, NULL);
         spawned->flags.bits.ownDepth = 1;
         spawned->sprite->depth = luigi->sprite->depth - 3;
         spawned->flags.bits.noShadow = 1;
         spawned->posX += 0x1200;
         spawned->posZ += 0xE00;
-        spawned = obj_spawn_linked(spawned, 0, NULL);
+        spawned = actor_spawn_child(spawned, 0, NULL);
         sprite_set_action(spawned, 0, 0x20B9, 0);
         spawned->posZ += 0x1000;
         spawned->sprite->flags.bits.mode = ANIM_LOOP;
@@ -170,8 +170,8 @@ void thunder_bros_charge(struct Actor *self)
     if (!luigi->flags.motion.done)
         return;
 
-    obj_release(luigi->child->child);
-    obj_release(luigi->child);
+    actor_release(luigi->child->child);
+    actor_release(luigi->child);
     play_sound(0x9B, -1);
     HERO_PLAY_ONCE(luigi, 3, 0x2055);
     if (ACTOR_ACTIVE(luigi))
@@ -245,7 +245,7 @@ void thunder_bros_glow(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    obj_release(luigi->child->child);
+    actor_release(luigi->child->child);
     luigi->child->posX = luigi->posX;
     luigi->child->posY = luigi->posY;
     luigi->child->posZ = luigi->posZ;
@@ -280,7 +280,7 @@ void thunder_bros_jump_on_mario(struct Actor *self)
                 height = mario->ofsZ;
             else
             {
-                find_frame_entry(mario, 0);
+                actor_load_touch_box(mario, 0);
                 height = mario->boxMaxZ;
             }
             height += mario->baseZ / 0x100;
@@ -510,7 +510,7 @@ void thunder_bros_weak_hit(struct Actor *self)
     }
     if (luigi->flags.motion.done)
     {
-        obj_release(luigi->child);
+        actor_release(luigi->child);
         play_sound(0x55, -1);
         HIT_TARGET(luigi, target,
                    HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(1) | HIT_THUNDER | HIT_PIERCES |
@@ -681,7 +681,7 @@ void thunder_bros_fizzled_hit(struct Actor *self)
     if (luigi->flags.motion.done)
     {
         play_sound(0x9B, -1);
-        obj_release(luigi->child);
+        actor_release(luigi->child);
         HERO_PLAY_LOOP(luigi, 0xB, 0x2066);
         if (luigi->child != NULL)
         {
@@ -732,7 +732,7 @@ void thunder_bros_strike(struct Actor *self)
         sprite_set_action(luigi->child, 8, 0x2095, 0);
         luigi->child->sprite->flags.bits.mode = ANIM_LOOP;
     }
-    obj_release(luigi->child);
+    actor_release(luigi->child);
     effect_spawn_at(0x69F, POS_PX(luigi), luigi);
     self->state = thunder_bros_strike_wait;
 }

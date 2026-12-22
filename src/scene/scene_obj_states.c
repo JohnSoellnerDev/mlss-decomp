@@ -42,14 +42,14 @@ void obj_spawn_part_chain(struct Actor *obj)
     {
         sprite_set_action(obj, (-obj->target->part->id != 1) ? 8 : 5, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        companion = obj_spawn_linked(obj, (-obj->target->part->id != 1) ? 0x40A8 : 0x40A7, NULL);
+        companion = actor_spawn_child(obj, (-obj->target->part->id != 1) ? 0x40A8 : 0x40A7, NULL);
         companion->posX = companion->baseX = obj->baseX - 0x1B00;
         companion->posY = companion->baseY = obj->baseY + 0x200;
         companion->posZ = companion->baseZ = obj->baseZ + 0xF00;
         companion->drawDepth = obj->drawDepth - 1;
         companion->state = obj_place_at_owner_target;
         companion->showFlags.bits.shadow = 1;
-        chainObj = obj_spawn(obj->part, 0x40A9, obj->baseX / 0x100 - 0xE, obj->baseY / 0x100 - 1,
+        chainObj = actor_spawn(obj->part, 0x40A9, obj->baseX / 0x100 - 0xE, obj->baseY / 0x100 - 1,
                              obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
         companion->child = chainObj;
         sprite_set_action(chainObj, 0, 0, 0);
@@ -313,8 +313,8 @@ void node_chain_obj_release_when_idle(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
-        obj_release(obj->child);
-        obj_release(obj);
+        actor_release(obj->child);
+        actor_release(obj);
     }
 }
 
@@ -548,7 +548,7 @@ void obj_anim6_spawn_child(struct Actor *obj)
         sprite_set_action(obj, 6, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         effect_spawn_at(0x270E, BASE_PX(obj), obj);
-        child = obj_spawn_linked(obj, 0x4040, NULL);
+        child = actor_spawn_child(obj, 0x4040, NULL);
         /* positions are in 1/256 pixels */
         x = child->baseX - 0x400;
         child->baseX = x;
@@ -633,7 +633,7 @@ void obj_spawn_and_place_part(struct Actor *obj)
     part = obj->child;
     if (part == NULL)
     {
-        part = obj_spawn_linked(obj, 0x4040, NULL);
+        part = actor_spawn_child(obj, 0x4040, NULL);
         /* positions are in 1/256 pixels */
         x = part->baseX + 0x400;
         part->baseX = x;
@@ -828,8 +828,8 @@ void obj_spawn_two_linked(struct Actor *obj, void *owner, s32 dx, s32 dy, s32 dz
     ofsY = dy;
     ofsZ = dz;
     stage = level;
-    childA = obj_spawn_linked(obj, 0x4041, NULL);
-    childB = obj_spawn_linked(obj, 0x4042, NULL);
+    childA = actor_spawn_child(obj, 0x4041, NULL);
+    childB = actor_spawn_child(obj, 0x4042, NULL);
     /* (s16)ofs << 8: whole pixels to 8.8 */
     x = childA->baseX + ((ofsX << 16) >> 8);
     childA->baseX = x;
@@ -1017,7 +1017,7 @@ void obj_phase_countdown(struct Actor *obj)
     path_step(obj);
     if (obj->flags.motion.done)
     {
-        obj_release(obj);
+        actor_release(obj);
         obj->state = NULL;
     }
 }
@@ -1385,7 +1385,7 @@ void obj_move_toward_owner(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         effect_spawn_at(0x2764, BASE_PX(obj), obj);
-        obj_release(obj);
+        actor_release(obj);
         play_sound(0x88, -1);
         play_sound(0xA3, -1);
     }
@@ -1572,7 +1572,7 @@ void obj_spawn_child(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0x18, 0, 0);
-        thrown = obj_spawn_linked(obj, 0x403E, NULL);
+        thrown = actor_spawn_child(obj, 0x403E, NULL);
         thrown->baseX -= 0xC00;
         thrown->posX = thrown->baseX;
         thrown->baseY += 0x200;
@@ -1657,7 +1657,7 @@ void obj_motion_step_a(struct Actor *obj)
     }
     if (obj->posX / 0x100 <= -0x20)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -1695,9 +1695,9 @@ void obj_place_sprite_part(struct Actor *obj)
     part->posY = item->homeY;
     part->posZ = item->homeZ;
     sprite_set_action(part, -1, -1, 0);
-    sprite_entry_update(part->sprite);
+    sprite_show(part->sprite);
     effect_spawn_at(0x2900, BASE_PX(obj), obj);
-    obj_release(obj);
+    actor_release(obj);
     obj->state = NULL;
     play_sound(0xAD, -1);
 }
@@ -1731,7 +1731,7 @@ s32 obj_query_contact_step(struct Actor *obj, struct Actor *other, s32 kind)
     if (slot > 2)
     {
         battle = gWorld->pickedBattle;
-        motion = &gRomMotionTable[battle->layout][slot];
+        motion = &gBattleLayouts[battle->layout][slot];
         part = place_part_in_slot(slot, battle->enemies[slot].id, motion->x, motion->y, motion->z,
                                   motion->flag, contact);
         part->body.mode.bits.side = SIDE_OUT;

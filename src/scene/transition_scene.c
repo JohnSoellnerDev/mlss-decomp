@@ -1470,7 +1470,7 @@ struct TransObj *set_class_e7e0_ex(struct TransObj *obj, const struct TransSpawn
     obj_create_sprite(obj, 0);
 
     obj->u.drop.shadow = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    obj_load_record(obj->u.drop.shadow, 0x1C, -1, NULL, 0);
+    sprite_set_anim(obj->u.drop.shadow, 0x1C, -1, NULL, 0);
     sprite_update_cd0(obj->u.drop.shadow);
     obj->u.drop.shadow->flags.bits.refresh = 1; /* hidden until armed */
     obj->u.drop.shadow->depth = obj->depth;
@@ -1480,7 +1480,7 @@ struct TransObj *set_class_e7e0_ex(struct TransObj *obj, const struct TransSpawn
     obj->u.drop.shadow->priority.bits.prio3 = obj->priority - 1;
 
     obj->u.drop.dust = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    obj_load_record(obj->u.drop.dust, 0x1B, -1, NULL, 0);
+    sprite_set_anim(obj->u.drop.dust, 0x1B, -1, NULL, 0);
     sprite_update_cd0(obj->u.drop.dust);
     obj->u.drop.dust->flags.bits.refresh = 1; /* hidden until it lands */
     return obj;
@@ -1577,7 +1577,7 @@ struct TransObj *set_class_e7a0_ex(struct TransObj *obj, const struct TransSpawn
     obj_finish_sprites_c0(obj);
 
     obj->u.drop.shadow = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    obj_load_record(obj->u.drop.shadow, 0x20, -1, NULL, 0);
+    sprite_set_anim(obj->u.drop.shadow, 0x20, -1, NULL, 0);
     sprite_update_cd0(obj->u.drop.shadow);
     obj->u.drop.shadow->depth = 0;
     obj->u.drop.shadow->priority.bits.prio0 = 2;
@@ -1586,7 +1586,7 @@ struct TransObj *set_class_e7a0_ex(struct TransObj *obj, const struct TransSpawn
     obj->u.drop.shadow->flags.bits.refresh = 1; /* hidden */
 
     obj->u.drop.dust = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    obj_load_record(obj->u.drop.dust, 0x1B, -1, NULL, 0);
+    sprite_set_anim(obj->u.drop.dust, 0x1B, -1, NULL, 0);
     sprite_update_cd0(obj->u.drop.dust);
     obj->u.drop.dust->flags.bits.refresh = 1; /* hidden */
     return obj;
@@ -2127,7 +2127,7 @@ struct TransObj *obj_init_e8a0(struct TransObj *obj, const struct TransSpawn *sp
     obj_create_sprite(obj, 0);
     child = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     obj->u.chaser.puff = child;
-    obj_load_record(child, 0x27, -1, NULL, 0);
+    sprite_set_anim(child, 0x27, -1, NULL, 0);
     obj->u.chaser.puff->depth = obj->depth;
     obj->u.chaser.puff->priority.bits.prio0 = obj->priority;
     obj->u.chaser.puff->priority.bits.prio1 = obj->priority;
@@ -2269,11 +2269,11 @@ struct TransObj *obj_init_e620(struct TransObj *obj, const struct TransSpawn *sp
     obj->u.overlay.sprite = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     if (gHblankFxState->level <= 3)
     {
-        obj_load_record(obj->u.overlay.sprite, gHblankFxState->level + 0x30, -1, NULL, 0);
+        sprite_set_anim(obj->u.overlay.sprite, gHblankFxState->level + 0x30, -1, NULL, 0);
     }
     else
     {
-        obj_load_record(obj->u.overlay.sprite, 0x30, -1, NULL, 0);
+        sprite_set_anim(obj->u.overlay.sprite, 0x30, -1, NULL, 0);
     }
     sprite_update_cd0(obj->u.overlay.sprite);
     obj->u.overlay.sprite->flags.bits.refresh = 1;
@@ -2509,13 +2509,13 @@ struct ScoreDisplay *sprite_group4_init(struct ScoreDisplay *g)
     for (i = 0; i < 3; i++)
     {
         g->digits[i] = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-        obj_load_record(g->digits[i], SCORE_DIGIT_RECORD, -1, NULL, 0);
+        sprite_set_anim(g->digits[i], SCORE_DIGIT_RECORD, -1, NULL, 0);
         sprite_update_cd0(g->digits[i]);
         g->digits[i]->x = 0xD8 + i * 8;
         g->digits[i]->y = 0x10;
     }
     g->marker = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    obj_load_record(g->marker, 0x26, -1, NULL, 0);
+    sprite_set_anim(g->marker, 0x26, -1, NULL, 0);
     sprite_update_cd0(g->marker);
     g->marker->x = SPRITE_OFFSCREEN;
     g->marker->y = SPRITE_OFFSCREEN;
@@ -2543,21 +2543,21 @@ void obj_update_sprites_e130(struct ScoreDisplay *obj)
     hundreds = obj->digits[0];
     if (digit != hundreds->anim - SCORE_DIGIT_RECORD)
     {
-        obj_load_record(hundreds, digit + SCORE_DIGIT_RECORD, 0, NULL, 0);
+        sprite_set_anim(hundreds, digit + SCORE_DIGIT_RECORD, 0, NULL, 0);
     }
     value = obj->value;
     digit = (s16)(value / 10);
     tens = obj->digits[1];
     if (digit != tens->anim - SCORE_DIGIT_RECORD)
     {
-        obj_load_record(tens, (s16)(digit % 10) + SCORE_DIGIT_RECORD, 0, NULL, 0);
+        sprite_set_anim(tens, (s16)(digit % 10) + SCORE_DIGIT_RECORD, 0, NULL, 0);
     }
     value = obj->value;
     digit = (s16)(value % 10);
     ones = obj->digits[2];
     if (digit != ones->anim - SCORE_DIGIT_RECORD)
     {
-        obj_load_record(ones, digit + SCORE_DIGIT_RECORD, 0, NULL, 0);
+        sprite_set_anim(ones, digit + SCORE_DIGIT_RECORD, 0, NULL, 0);
     }
     switch (obj->effect)
     {
@@ -2690,7 +2690,7 @@ struct PopBanner *sprite_group5_init(struct PopBanner *group)
     {
         part = create_obj_de4(4, 0x5005, 0, -1, -1, -1, -1);
         group->parts[i] = part;
-        obj_load_record(part, i, -1, NULL, 0);
+        sprite_set_anim(part, i, -1, NULL, 0);
         group->parts[i]->x = (i << 4) + 0x58;
         group->parts[i]->y = 0x3C;
         group->shown[i] = 0;
@@ -2763,7 +2763,7 @@ struct SlideBanner *obj_create_group_e4a0(struct SlideBanner *banner)
     {
         part = create_obj_de4(4, 0x5005, 0, -1, -1, -1, -1);
         banner->parts[i] = part;
-        obj_load_record(part, i, -1, NULL, 0);
+        sprite_set_anim(part, i, -1, NULL, 0);
         banner->parts[i]->x = (banner->x >> 8) + (i << 4);
         banner->parts[i]->y = banner->y >> 8;
         banner->shown[i] = 0;
@@ -2847,7 +2847,7 @@ struct EndBanner *obj_create_group_e714(struct EndBanner *group)
             next = index + 1;
         }
         group->parts[index]->y = 0x3C;
-        obj_load_record(group->parts[index], index + 0xA, -1, NULL, 0);
+        sprite_set_anim(group->parts[index], index + 0xA, -1, NULL, 0);
         group->shown[index] = 0;
         group->delay[index] = index * 5; /* index * 5 */
         group->phase[index] = 0;
@@ -2906,7 +2906,7 @@ struct FinalBanner *obj_create_group_e890(struct FinalBanner *group)
         group->parts[i] = create_obj_de4(4, 0x5005, 1, -1, -1, -1, -1);
         group->parts[i]->x = (i << 4) + 0x50;
         group->parts[i]->y = 0x3C;
-        obj_load_record(group->parts[i], i + 5, -1, NULL, 0);
+        sprite_set_anim(group->parts[i], i + 5, -1, NULL, 0);
         sprite_update_cd0(group->parts[i]);
         group->shown[i] = 0;
         group->delay[i] = i * 5;
@@ -4455,7 +4455,7 @@ void obj_create_sprite(struct TransObj *obj, u32 unused)
     obj->sprite->x = obj->pos.x >> 8;
     obj->sprite->y = obj->pos.y >> 8;
     /* the last argument is 0: the old, empty sprite pointer */
-    obj_load_record(obj->sprite, obj->anim, -1, NULL, (u32)sprite);
+    sprite_set_anim(obj->sprite, obj->anim, -1, NULL, (u32)sprite);
 }
 
 /* The object's sprite. */
@@ -4500,7 +4500,7 @@ void obj_set_sprite_kind(struct TransObj *obj, s16 kind)
 
     if (sprite != NULL && sprite->anim != kind)
     {
-        obj_load_record(sprite, kind, 0, NULL, 0);
+        sprite_set_anim(sprite, kind, 0, NULL, 0);
     }
 }
 

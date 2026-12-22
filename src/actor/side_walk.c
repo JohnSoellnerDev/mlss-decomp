@@ -98,7 +98,7 @@ void hermie_spit_shoot(struct Actor *obj)
         {
             sprite_set_action(obj, 0x16, 0, 0);
             effect_spawn_at(0x1DF0, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, obj);
-            shot = obj_spawn(obj->part, 0x4101, obj->baseX / 256 - 26, obj->baseY / 256 + 2,
+            shot = actor_spawn(obj->part, 0x4101, obj->baseX / 256 - 26, obj->baseY / 256 + 2,
                              obj->baseZ / 256 + 11, obj->sprite->oam.bits.flipX, 1);
             obj->child = shot;
             shot->showFlags.bits.shadow = 2;
@@ -140,7 +140,7 @@ void hermie_shot_aim(struct Actor *obj)
             found = 1;
         if (luigi->mode.bits.side != SIDE_HERO && mario->mode.bits.side != SIDE_HERO)
         {
-            obj_release(obj);
+            actor_release(obj);
             return;
         }
     } while (found == 0);
@@ -178,7 +178,7 @@ void hermie_shot_fly(struct Actor *obj)
     }
     if (obj->posX / 0x100 <= -0x20)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -190,7 +190,7 @@ s32 hermie_shot_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind
         return status;
     }
     effect_spawn_at(0x1DF8, BASE_PX(obj), obj);
-    obj_release(obj);
+    actor_release(obj);
     return 0;
 }
 
@@ -198,7 +198,7 @@ s32 hermie_shot_touch(struct Actor *obj, struct Actor *other, s32 kind)
 {
     effect_spawn_at(0x1E01, BASE_PX(obj), obj);
     partner_link_update(obj, other, 0xFF);
-    obj_release(obj);
+    actor_release(obj);
     return 0;
 }
 
@@ -942,7 +942,7 @@ void sister_hug_release(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        sprite_entry_update(obj->target->sprite);
+        sprite_show(obj->target->sprite);
         obj->target->state = NULL;
         partner_link_update(obj, obj->target, 0xFF);
         if (obj->work.sister.look == 0)
@@ -1102,7 +1102,7 @@ void sister_roll_hero_fly(struct Actor *obj)
             obj->work.sister.look = obj->targetZ;
             carried->state = NULL;
             partner_link_update(obj, carried, 0xFF);
-            sprite_entry_update(obj->child->sprite);
+            sprite_show(obj->child->sprite);
             if (obj->work.sister.look == 0)
             {
                 sprite_set_action(obj, 0, 0x4112, 0);
@@ -1159,7 +1159,7 @@ void sister_roll_knocked_back(struct Actor *obj)
     s32 *targetX;
 
     effect_spawn_at(0x1FCF, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 - 0x30, obj);
-    sprite_entry_update(obj->child->sprite);
+    sprite_show(obj->child->sprite);
     obj->child->flags.bits.attached = 1;
     if (obj->work.sister.look == 0)
     {
@@ -1222,7 +1222,7 @@ void jojora_freeze_strike(struct Actor *obj)
         obj->target->state = hero_held_wait;
         sprite_set_action(obj, 6, 0, 0);
         effect_spawn_at(0x1EC0, HOME_PX(obj->target->part), obj);
-        companion = obj_spawn(obj->part, 0x4111, HOME_PX(obj->target->part), obj->sprite->oam.bits.flipX, 1);
+        companion = actor_spawn(obj->part, 0x4111, HOME_PX(obj->target->part), obj->sprite->oam.bits.flipX, 1);
         obj->child = companion;
         companion->drawGroup = obj->drawGroup;
         companion->drawDepth = obj->drawDepth;
@@ -1243,7 +1243,7 @@ void jojora_ice_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -1442,7 +1442,7 @@ void sister_add_half_1(struct Actor *obj)
 {
     struct Actor *child;
 
-    child = obj_spawn_linked(obj, 0x4115, NULL);
+    child = actor_spawn_child(obj, 0x4115, NULL);
     child->flags.bits.noShadow = 1;
     child->flags.bits.attached = 1;
     child->drawDepth = obj->drawDepth + 1;
@@ -1455,7 +1455,7 @@ void sister_add_half_0(struct Actor *obj)
 {
     struct Actor *child;
 
-    child = obj_spawn_linked(obj, 0x4113, NULL);
+    child = actor_spawn_child(obj, 0x4113, NULL);
     child->flags.bits.noShadow = 1;
     child->flags.bits.attached = 1;
     child->drawDepth = obj->drawDepth + 1;

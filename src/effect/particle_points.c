@@ -475,7 +475,7 @@ void popple_steal_show_loot(struct Actor *obj)
         sprite_set_action(obj, 9, 0, 0);
         play_sound(0xA3, -1);
         itemSprite =
-            obj_spawn(obj->part, (u16)obj->work.args.spawnId, obj->baseX / 0x100 + 2, obj->baseY / 0x100 + 1,
+            actor_spawn(obj->part, (u16)obj->work.args.spawnId, obj->baseX / 0x100 + 2, obj->baseY / 0x100 + 1,
                       obj->baseZ / 0x100 + 0x27, obj->sprite->oam.bits.flipX, 1);
         obj->child = itemSprite;
         itemSprite->flags.bits.noShadow = 1;
@@ -494,7 +494,7 @@ void popple_steal_walk_home(struct Actor *obj)
     {
         if (obj->child != NULL)
         {
-            obj_release(obj->child);
+            actor_release(obj->child);
             obj->child = NULL;
         }
         obj->targetX = obj->part->homeX;
@@ -570,7 +570,7 @@ void actor_toss_used_item(struct Actor *obj)
     s32 height;
     s32 heightSq;
 
-    itemObj = obj_spawn_linked(obj, SPRITE_ITEM + world->usedItem->icon, NULL);
+    itemObj = actor_spawn_child(obj, SPRITE_ITEM + world->usedItem->icon, NULL);
     itemObj->baseZ += obj->ofsZ << 8;
     itemObj->posX = itemObj->baseX;
     itemObj->posY = itemObj->baseY;
@@ -589,7 +589,7 @@ void actor_toss_used_item(struct Actor *obj)
         }
         else
         {
-            find_frame_entry(receiver, 0);
+            actor_load_touch_box(receiver, 0);
             height = receiver->boxMaxZ;
         }
         height += receiver->baseZ / 0x100;
@@ -659,10 +659,10 @@ void used_item_fly(struct Actor *item)
             anim_chance_start(target->part, 0xC8);
             break;
         default:
-            obj_release(item);
+            actor_release(item);
             break;
         }
-        obj_release(item);
+        actor_release(item);
     }
 }
 
@@ -679,7 +679,7 @@ void popple_throw_item_release(struct Actor *obj)
         {
             struct Actor *item;
 
-            item = obj_spawn(data, (u16)obj->work.args.spawnId, obj->baseX / 0x100 - 0x14,
+            item = actor_spawn(data, (u16)obj->work.args.spawnId, obj->baseX / 0x100 - 0x14,
                              obj->baseY / 0x100 - 1, obj->baseZ / 0x100 + 0x14, pose->oam.bits.flipX,
                              1); /* bit 6: flipped */
             obj->child = item;
@@ -722,7 +722,7 @@ void thrown_item_fly(struct Actor *obj)
     if (obj->dh <= 0 && height <= obj->ground)
     {
         obj->posZ = obj->ground;
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -955,7 +955,7 @@ void popple_rush_wait(struct Actor *obj)
 
 void thrown_item_remove(struct Actor *obj)
 {
-    obj_release(obj);
+    actor_release(obj);
 }
 
 /* Without an item he does nothing. */
@@ -1084,7 +1084,7 @@ void point_model_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(struct Poin
     model->z = z;
     model->timer = frames;
     model->mirrored = mirrored;
-    sprite = spawn_obj_by_id(spriteId, anim, 2, 1);
+    sprite = sprite_create(spriteId, anim, 2, 1);
     sprite->oam.flip.x = flipX;
     model->sprite = sprite;
     total = count;
@@ -1379,13 +1379,13 @@ void fx_script_step(struct EffectTask *fx)
         {
             struct Actor *owner = fx->u.owner;
 
-            ((struct TaskNode *)late_task_add(alloc_slot_refresh_for_node, owner->sprite))->data =
+            ((struct TaskNode *)late_task_add(sprite_palette_anim_replace, owner->sprite))->data =
                 (void *)(s32)args[0];
             args++;
             break;
         }
         case FX_OP_SLOTS_REFRESH:
-            refresh_slots_for_mask(fx->u.owner->sprite, args[0]);
+            sprite_palette_anim_stop(fx->u.owner->sprite, args[0]);
             args++;
             break;
         case FX_OP_OWNER_ACTION:
@@ -1884,7 +1884,7 @@ void chain_step_and_draw(struct ChainLink *links, s32 count)
             spr->attr0 = zero;
             spr->attr1 = zero;
             spr->attr2 = zero;
-            part_set_screen_position(spr, pos[0], pos[1]);
+            oam_node_set_position(spr, pos[0], pos[1]);
             spr->attr2 = (spr->attr2 & 0xFC00) | 4 | bits;
             spr->attr2 = (spr->attr2 & 0x0FFF) | (pal << 12) | bits;
             spr->attr2 = (spr->attr2 & 0xF3FF) | ((spr->key >> 30) << 10);
@@ -2671,9 +2671,9 @@ void actor_apply_keyframes(struct Actor *obj, u32 offsetTrack, u32 sizeTrack)
 /* A sprite (id, animation) that is gone when its animation is over. */
 void fx_sprite_start(struct EffectTask *task)
 {
-    struct Sprite *sprite = spawn_obj_by_id(task->script[0], task->script[1], 2, 1);
+    struct Sprite *sprite = sprite_create(task->script[0], task->script[1], 2, 1);
 
-    sprite_entry_update(sprite);
+    sprite_show(sprite);
     task->u.sprite = sprite;
     task->fn = fx_sprite_step;
     fx_sprite_step(task);
@@ -3416,7 +3416,7 @@ void zoom_spin_end_vblank(void)
     DmaStop(0);
     set_irq_callback(2, gWorld->savedIrq);
     REG_BUF_BG2VOFS = 0;
-    load_vram_tiles(gWorld->tileWindow);
+    tile_window_load_frames(gWorld->tileWindow);
     gWorld->savedIrq = NULL;
     REG_BG0HOFS = REG_BUF_BG0HOFS;
     REG_BG1HOFS = REG_BUF_BG1HOFS;

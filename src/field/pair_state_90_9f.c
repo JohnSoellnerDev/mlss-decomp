@@ -136,7 +136,7 @@ void bros_step_burn(struct Room *obj)
             {
                 if (entry[0] == obj->timer)
                 {
-                    obj_load_record(obj->back->u.bro.attached, entry[1], 0, NULL, 0);
+                    sprite_set_anim(obj->back->u.bro.attached, entry[1], 0, NULL, 0);
                     obj->front->animSpeed = obj->front->sprite->animSpeed = entry[2];
                     if (obj->timer == 0x3B)
                     {
@@ -171,7 +171,7 @@ void bros_step_burn(struct Room *obj)
             obj->back->state = 0;
             obj->back->action++;
             obj->front->action++;
-            obj_load_record(obj->back->u.bro.attached, 5, 0, NULL, 0);
+            sprite_set_anim(obj->back->u.bro.attached, 5, 0, NULL, 0);
             obj->back->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
         }
         break;

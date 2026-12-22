@@ -71,7 +71,7 @@ static inline u8 clip_edge_rows(s16 *x0, s16 *y0, s16 *x1, s16 *y1)
  * screen rows, then walks it with a Bresenham line from both ends at once, widening each row's
  * min/max x, so the rows between the two ends are filled.
  */
-void draw_edge(void *obj, s16 x0, s16 y0, s16 x1, s16 y1)
+void canvas_draw_edge(void *obj, s16 x0, s16 y0, s16 x1, s16 y1)
 {
     s16 ax;
     s16 ay;
@@ -179,7 +179,7 @@ void draw_edge(void *obj, s16 x0, s16 y0, s16 x1, s16 y1)
 /* Fills each of the 160 rows of the 4bpp bitmap at obj[0] (0x80 bytes per row) between the
    pixel columns of the span table at obj[2] (first, last per row, clamped to 0..239) with the
    colour nibble `color`. Rows with first > last are skipped. */
-void fill_span_rows(void *obj, u8 color)
+void canvas_fill_spans(void *obj, u8 color)
 {
     s16 *span = ((s16 **)obj)[2];
     u8 *line = ((u8 **)obj)[0];
@@ -233,7 +233,7 @@ void fill_span_rows(void *obj, u8 color)
 struct DmaObj
 {
     u8 *buf0;
-    u8 *buf4;    /* tile graphics, 4 * DMA_OBJ_CHUNK_SIZE bytes (see anim_dma_upload) */
+    u8 *buf4;    /* tile graphics, 4 * DMA_OBJ_CHUNK_SIZE bytes (see canvas_upload_tiles) */
     u8 *buf8;
     u16 vramOff; /* where in VRAM buf4 goes */
     u8 filler0E[6];
@@ -252,7 +252,7 @@ struct GradObj
 
 /* Copies the object's 0x5000-byte tile buffer to VRAM + vramOff, in 4 chunks of
    DMA_OBJ_CHUNK_SIZE bytes, each copied (or queued) with interrupts off. */
-void anim_dma_upload(struct DmaObj *obj)
+void canvas_upload_tiles(struct DmaObj *obj)
 {
     REG_IME = 0;
     dma_copy_or_queue(obj->buf4, (void *)(VRAM + obj->vramOff), DMA_OBJ_CHUNK_SIZE, 0x20, 0);
@@ -273,7 +273,7 @@ void anim_dma_upload(struct DmaObj *obj)
 
 /* Fills the 0x5000-byte buffer at *dstSlot with a word that repeats the 4-bit value in every nibble
    (one colour index across a whole 8bpp-free tile block), using CpuFastSet's fill mode. */
-void fill_block_word(void **dstSlot, u32 value)
+void canvas_fill(void **dstSlot, u32 value)
 {
     register u32 nibble asm("r3") = value;
     register u32 word asm("r1");
@@ -296,7 +296,7 @@ void fill_block_word(void **dstSlot, u32 value)
 }
 
 /* Calls the object's hook (at +0x14) with the object's x and y; the hook's third argument is x again. */
-void obj_call_hook_14(struct HookObj14 *obj)
+void canvas_make_tiles(struct HookObj14 *obj)
 {
     s32 x = obj->x;
     s32 y = obj->y;
@@ -307,7 +307,7 @@ void obj_call_hook_14(struct HookObj14 *obj)
 /* Draws a quad into obj's bitmap: the outline runs 0 -> 1 -> 3 -> 2 -> 0 (the vertices are given in Z order), then
  * the inside is filled with color. With cull enabled, a quad whose first two edges turn the wrong way (facing away)
  * is skipped. The object's begin hook (vtable slot 6) runs before the first edge. */
-void draw_quad_face(void *obj, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, s16 x3, s16 y3, u8 color,
+void canvas_draw_quad(void *obj, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, s16 x3, s16 y3, u8 color,
                     struct CullFlag cull)
 {
     if (cull.enabled)
@@ -321,16 +321,16 @@ void draw_quad_face(void *obj, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, s
             return;
     }
     ((void (**)(void *))obj)[6](((void **)obj)[2]);
-    draw_edge(obj, x0, y0, x1, y1);
-    draw_edge(obj, x1, y1, x3, y3);
-    draw_edge(obj, x3, y3, x2, y2);
-    draw_edge(obj, x2, y2, x0, y0);
-    fill_span_rows(obj, color);
+    canvas_draw_edge(obj, x0, y0, x1, y1);
+    canvas_draw_edge(obj, x1, y1, x3, y3);
+    canvas_draw_edge(obj, x3, y3, x2, y2);
+    canvas_draw_edge(obj, x2, y2, x0, y0);
+    canvas_fill_spans(obj, color);
 }
 
 /* Draws the triangle (x0, y0), (x1, y1), (x2, y2) into the span table of `raster`: its three edges, then
    the rows between them. With cull.enabled set, a back-facing triangle (negative cross product) is skipped. */
-void draw_triangle_checked(void *raster, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, u8 color,
+void canvas_draw_triangle(void *raster, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, u8 color,
                            struct CullFlag cull)
 {
     if (cull.enabled)
@@ -344,16 +344,16 @@ void draw_triangle_checked(void *raster, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2,
             return;
     }
     ((void (**)(void *))raster)[6](((void **)raster)[2]);
-    draw_edge(raster, x0, y0, x1, y1);
-    draw_edge(raster, x1, y1, x2, y2);
-    draw_edge(raster, x2, y2, x0, y0);
-    fill_span_rows(raster, color);
+    canvas_draw_edge(raster, x0, y0, x1, y1);
+    canvas_draw_edge(raster, x1, y1, x2, y2);
+    canvas_draw_edge(raster, x2, y2, x0, y0);
+    canvas_fill_spans(raster, color);
 }
 
 /* Fills the object's 0x280-entry colour ramp (buf4): each entry is the object's 15-bit colour level
    scaled down by 5 bits, plus its index, with the top bits set. The ramp is then copied to
    VRAM + vramOff as 0x500 bytes. */
-void build_gradient_table(struct GradObj *obj)
+void canvas_upload_map(struct GradObj *obj)
 {
     u16 *dst = obj->buf4;
     s32 i;
@@ -367,9 +367,9 @@ void build_gradient_table(struct GradObj *obj)
 }
 
 /* Destructor of a DmaObj: cancels the four queued VRAM uploads of its tile buffer (each with
-   interrupts off, see anim_dma_upload), frees buf18, buf14, buf8 and buf0 (not buf4) and,
+   interrupts off, see canvas_upload_tiles), frees buf18, buf14, buf8 and buf0 (not buf4) and,
    when bit 0 of `flags` is set, the object itself. */
-void obj_dma_cancel_and_free(struct DmaObj *obj, u32 flags)
+void canvas_destroy(struct DmaObj *obj, u32 flags)
 {
     REG_IME = 0;
     dma_cancel_request(VRAM + obj->vramOff);

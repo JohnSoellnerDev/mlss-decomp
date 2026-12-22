@@ -27,7 +27,7 @@ void bro_step_regrow(struct Room *owner, struct FieldObj *unit)
     u8 recB = unit->sprite->frame;
     u32 entry = step & 0x7F;
     bro_set_sprite(unit, gPairUnitSpriteTable[entry + (unit->u.bro.statusIndex << 1)]);
-    obj_load_record(unit->sprite, recA, recB, NULL, 0);
+    sprite_set_anim(unit->sprite, recA, recB, NULL, 0);
     unit->sprite->scaleY = gPairUnitSpriteTable[(entry + (unit->u.bro.statusIndex << 1)) + 1];
     if (last != 0)
     {

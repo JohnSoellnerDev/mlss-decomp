@@ -23,7 +23,7 @@ struct TransObj *obj_init_e080(struct TransObj *obj, const struct TransSpawn *sp
     obj_create_sprite(obj, 0);
     obj->sprite->oam.bits.objMode = 1;
     obj->u.overlay.sprite = create_obj_de4(4, 0x500A, 0, -1, -1, -1, -1);
-    obj_load_record(obj->u.overlay.sprite, 2, -1, NULL, 0);
+    sprite_set_anim(obj->u.overlay.sprite, 2, -1, NULL, 0);
     sprite_update_cd0(obj->u.overlay.sprite);
     obj->u.overlay.sprite->flags.bits.refresh = 1; /* hidden */
     obj->u.overlay.sprite->x = 0x78;

@@ -28,7 +28,7 @@ void rookie_throw_pick_up(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        child = obj_spawn(obj->part, 0x40B5, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
+        child = actor_spawn(obj->part, 0x40B5, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->drawGroup = obj->drawGroup;
         child->drawDepth = obj->drawDepth - 1;
@@ -91,7 +91,7 @@ void rookie_throw_release(struct Actor *obj)
         sound_stop_song(0x6C);
         effect_spawn_at(0x21C6, BASE_PX(obj), obj);
         shot = &gWorld->slots[0]->body;
-        sprite_entry_update(shot->sprite);
+        sprite_show(shot->sprite);
         sprite_set_action(shot, 2, 0x40AE, 0);
         shot->posX = obj->posX - 0x2000;
         shot->posY = obj->posY;
@@ -142,7 +142,7 @@ void rookie_throw_watch(struct Actor *obj)
         else
         {
             sprite_set_action(obj, 2, 0x40B3, 0);
-            obj_release(obj->child);
+            actor_release(obj->child);
             WALK_TO(obj, obj->part->homeX, obj->part->homeY, obj->baseZ, 0x200);
             obj->state = enemy_go_home_when_there;
         }
@@ -237,7 +237,7 @@ void rookie_slam_pick_up(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_hide(gWorld->slots[0]->body.sprite);
-        child = obj_spawn(obj->part, 0x40B8, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
+        child = actor_spawn(obj->part, 0x40B8, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->drawGroup = obj->drawGroup;
         child->drawDepth = obj->drawDepth - 1;
@@ -274,7 +274,7 @@ void rookie_slam_turn_over(struct Actor *obj)
         sprite_set_action(obj->child, 5, 0, 0);
         obj->work.fall.speed = 0x66;
         obj->work.fall.gravity = 0x33;
-        rider = obj_spawn(obj->part, 0x40BB, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
+        rider = actor_spawn(obj->part, 0x40BB, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
         obj->child->child = rider;
         rider->drawGroup = obj->drawGroup;
         rider->drawDepth = obj->drawDepth + 10;
@@ -300,14 +300,14 @@ void rookie_slam_fall(struct Actor *obj)
     {
         obj->posZ = 0;
         play_sound(0x40, -1);
-        obj_release(obj->child->child);
+        actor_release(obj->child->child);
         sprite_set_action(obj, 6, 0x40B7, 0);
         sprite_set_action(obj->child, 6, 0, 0);
         effect_spawn_at(0x2204, POS_PX(obj), obj);
         effect_spawn_at(0x220C, POS_PX(obj), obj);
         obj->timer = 0x14;
 
-        leftA = obj_spawn(obj->part, 0x40BA, POS_PX(obj), 1, 1);
+        leftA = actor_spawn(obj->part, 0x40BA, POS_PX(obj), 1, 1);
         obj->child->child = leftA;
         leftA->drawGroup = obj->drawGroup;
         leftA->drawDepth = 0x7F;
@@ -324,7 +324,7 @@ void rookie_slam_fall(struct Actor *obj)
         leftA->timer = 0x3C;
         leftA->state = quake_wave_wait;
 
-        rightA = obj_spawn(obj->part, 0x40BA, POS_PX(obj), 0, 1);
+        rightA = actor_spawn(obj->part, 0x40BA, POS_PX(obj), 0, 1);
         leftA->child = rightA;
         rightA->drawGroup = obj->drawGroup;
         rightA->drawDepth = 0x7F;
@@ -333,7 +333,7 @@ void rookie_slam_fall(struct Actor *obj)
         rightA->timer = 0x3C;
         rightA->state = quake_wave_wait;
 
-        leftB = obj_spawn(obj->part, 0x40BA, POS_PX(obj), 1, 1);
+        leftB = actor_spawn(obj->part, 0x40BA, POS_PX(obj), 1, 1);
         rightA->child = leftB;
         leftB->drawGroup = obj->drawGroup;
         leftB->drawDepth = 0x7F;
@@ -350,7 +350,7 @@ void rookie_slam_fall(struct Actor *obj)
         leftB->handlers[0] = quake_ripple_touch;
         leftB->handlers[1] = NULL;
 
-        rightB = obj_spawn(obj->part, 0x40BA, POS_PX(obj), 0, 1);
+        rightB = actor_spawn(obj->part, 0x40BA, POS_PX(obj), 0, 1);
         leftB->child = rightB;
         rightB->drawGroup = obj->drawGroup;
         rightB->drawDepth = 0x7F;
@@ -369,7 +369,7 @@ void rookie_slam_part(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
         partner = &gWorld->slots[0]->body;
-        sprite_entry_update(partner->sprite);
+        sprite_show(partner->sprite);
         partner->posX = obj->posX;
         partner->posY = obj->posY;
         partner->posZ = obj->posZ;
@@ -412,7 +412,7 @@ void rookie_slam_jump_home(struct Actor *obj)
         obj->posZ = obj->part->homeZ;
         effect_spawn_at(0x2214, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, obj);
         sprite_set_action(obj, 0, 0x40B3, 0);
-        obj_release(obj->child);
+        actor_release(obj->child);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -446,7 +446,7 @@ void quake_ripple_run(struct Actor *obj)
             return;
         }
     }
-    obj_release(obj);
+    actor_release(obj);
 }
 
 /* A chance of 51 % that the hero stumbles. */
@@ -499,7 +499,7 @@ void quake_wave_run(struct Actor *obj)
         }
     }
     contact_list_remove(obj);
-    obj_release(obj);
+    actor_release(obj);
 }
 
 void quake_wave_wait(struct Actor *obj)
@@ -556,7 +556,7 @@ void rookie_throw_cheer(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 2, 0x40B3, 0);
-        obj_release(obj->child);
+        actor_release(obj->child);
         WALK_TO(obj, obj->part->homeX, obj->part->homeY, obj->baseZ, 0x200);
         obj->state = enemy_go_home_when_there;
     }

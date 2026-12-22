@@ -52,17 +52,17 @@ extern struct UnpackJob *gUnpackQueue[]; /* unpack queue: jobs waiting to decomp
 extern u16 gLinkKeyMask;
 extern union SaveSlotCtl gSaveSlotCtl; /* save/session state bits */
 extern struct ScreenTimer *gCurObj;
-/* The object-list routines copied into a heap block: gSpriteSortRoutine is the block itself and its
- * first routine (sorts the OAM nodes between the first and the last), gSpriteEmitRoutine writes
- * the objects to OAM and returns the next OAM entry, gSpriteThirdRoutine a third routine. */
-extern void (*gSpriteSortRoutine)(struct OamNode *first, struct OamNode *last);
-extern u16 *(*gSpriteEmitRoutine)(struct OamNode *list, u16 *oam);
-extern void (*gSpriteThirdRoutine)(struct OamNode *nodes, u32 count);
+/* The object-list routines copied into a heap block: gSortOamNodes is the block itself and its
+ * first routine (sorts the OAM nodes between the first and the last), gWriteOamNodes writes
+ * the objects to OAM and returns the next OAM entry, gLinkOamNodes a third routine. */
+extern void (*gSortOamNodes)(struct OamNode *first, struct OamNode *last);
+extern u16 *(*gWriteOamNodes)(struct OamNode *list, u16 *oam);
+extern void (*gLinkOamNodes)(struct OamNode *nodes, u32 count);
 /* The routines that draw the parts of a cell (DrawPartsFn), by the format of the parts */
-extern struct OamNode *(*gSpriteCmdHandlers[])(struct OamNode *node, struct Sprite *obj, u8 **cells,
+extern struct OamNode *(*gDrawPartsRoutines[])(struct OamNode *node, struct Sprite *obj, u8 **cells,
                                                s32 count, u8 *tiles, s8 *matrices, u32 nextMatrix, u8 *drawn);
-/* Bit i set: sprite-command handler i (gSpriteCmdHandlers[i]) has been loaded into its own heap block. */
-extern u8 gSpriteHandlerMask;
+/* Bit i set: sprite-command handler i (gDrawPartsRoutines[i]) has been loaded into its own heap block. */
+extern u8 gDrawPartsInRam;
 extern struct AreaEntry gAreaLayerCfg;
 extern u16 *gBg3GradientColors;
 extern u16 *gBg3GradientLines;
@@ -86,7 +86,7 @@ extern struct GameState *gGamePtr;
 extern const struct EepromType *gSaveLayoutCurrent;
 
 /* ROM tables and data */
-extern u8 sprite_hook_c[];
+extern u8 oam_nodes_link_routine[];
 extern u8 gRamRoutinesRomEnd[];
 extern u8 var_block_routines[];
 extern u8 rle_row_draw_routine[];
@@ -161,7 +161,7 @@ extern const struct Attack gMarioSoloAttacks[];
 extern const struct Attack gMarioSoloAttacksHammer[];
 extern const struct Attack gLuigiSoloAttacks[];
 extern const struct PartTemplate gPartTemplates[];
-extern const struct MotionEntry gRomMotionTable[][6];
+extern const struct MotionEntry gBattleLayouts[][6];
 extern const struct BattleEntry gBattles[];
 extern u32 **const gDriverParams[]; /* the fonts of the text printer */
 extern const u8 gRoom149Layer1[];
@@ -183,7 +183,7 @@ extern const struct MiniObjClass gClassSpriteA[];
 extern const struct MiniObjClass gClassCounter[];
 
 /* Routines that are copied to RAM and run there */
-extern u8 serial_routine_b[];
-extern u8 serial_routine_a[];
+extern u8 clear_spans_routine[];
+extern u8 canvas_tiles_routine[];
 
 #endif /* GUARD_GLOBALS_H */

@@ -391,7 +391,7 @@ void item_throw_food(struct Actor *self)
         spawned = 0;
         for (; spawned < 2; spawned++)
         {
-            child = obj_spawn_linked(self, FOOD_PICTURE + gWorld->usedItem->icon, NULL);
+            child = actor_spawn_child(self, FOOD_PICTURE + gWorld->usedItem->icon, NULL);
             child->showFlags.bits.shadow = 1;
             child->posX += 0x1000;
             child->baseX = child->posX;
@@ -457,7 +457,7 @@ static inline void food_jump_to(struct Actor *food, struct Actor *eater, struct 
         top = eater->ofsZ;
     else
     {
-        find_frame_entry(eater, 0);
+        actor_load_touch_box(eater, 0);
         top = eater->boxMaxZ;
     }
     top += target->baseZ / 0x100;
@@ -631,7 +631,7 @@ void item_take_effect(struct Actor *self)
             anim_chance_start(target->part, 200);
             break;
         default:
-            obj_release(self);
+            actor_release(self);
             break;
         }
         self->state = item_end;
@@ -718,7 +718,7 @@ void revive_mushroom_eaten(struct Actor *self)
             action -= 0x2F;
         }
         ACTOR_PLAY_ONCE(target, 2, action);
-        obj_release(self);
+        actor_release(self);
         target->timer = 0x18;
         target->state = revive_stand_up;
     }
@@ -789,7 +789,7 @@ void item_pour_drink(struct Actor *self)
     {
         for (count = 0; count < 2; count++)
         {
-            child = obj_spawn_linked(self, 0, NULL);
+            child = actor_spawn_child(self, 0, NULL);
             child->showFlags.bits.shadow = 1;
             child->posX += 0x1000;
             child->baseX = child->posX;
@@ -843,7 +843,7 @@ void item_throw_drink(struct Actor *self)
         {
             last = last->child;
         }
-        obj_release(last);
+        actor_release(last);
         play_sound(0xAE, -1);
         for (child = self->child; child != NULL; child = child->child)
         {
@@ -896,7 +896,7 @@ void item_open_drink(struct Actor *self)
     struct Actor *marker;
 
     BRO_PLAY(self, 1, LUIGI_ITEM_PICTURE);
-    marker = obj_spawn_linked(self, 0, NULL);
+    marker = actor_spawn_child(self, 0, NULL);
     sprite_set_action(marker, 1, DRINK_PICTURE, 0);
     marker->showFlags.bits.shadow = 1;
     self->state = item_pour_drink;
@@ -929,7 +929,7 @@ void revive_show_mushroom(struct Actor *self)
     }
     else
     {
-        obj_spawn_linked(self, MUSHROOM_PICTURE, NULL);
+        actor_spawn_child(self, MUSHROOM_PICTURE, NULL);
         self->child->drawDepth = self->drawDepth - 1;
         sprite_set_action(self->child, 0, 0, 0);
         self->state = revive_give_mushroom;
@@ -943,7 +943,7 @@ void item_end(struct Actor *self)
     if (target->sprite->flags.bits.animDone)
     {
         HERO_PLAY_LOOP(target, -1, -1);
-        obj_release(self);
+        actor_release(self);
     }
 }
 

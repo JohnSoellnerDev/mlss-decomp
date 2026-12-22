@@ -82,7 +82,7 @@ union WorldModeByte
 /* World.brosFlags as bits */
 struct WorldBrosFlagsBits
 {
-    u8 refreshPalette : 1; /* OBJ palette 13 has to be put back (sprite_refresh_display) */
+    u8 refreshPalette : 1; /* OBJ palette 13 has to be put back (menu_palette_borrow) */
     u8 dimmed : 1; /* the background is darkened; bros_undim_background undoes it */
     /* set up from the level of the bros attack: how much help the presses get */
     u8 dims : 1; /* the background darkens before a press */

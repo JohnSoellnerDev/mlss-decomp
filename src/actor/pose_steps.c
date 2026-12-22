@@ -50,7 +50,7 @@ void sniper_bill_fire_shoot(struct Actor *obj)
     {
         sprite_set_action(obj, 4, 0, 0);
         effect_spawn_at(0xE64, BASE_PX(obj), obj);
-        shot = obj_spawn(obj->part, 0x4132, obj->baseX / 0x100 - 0x20, obj->baseY / 0x100 + 2,
+        shot = actor_spawn(obj->part, 0x4132, obj->baseX / 0x100 - 0x20, obj->baseY / 0x100 + 2,
                          obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
         obj->child = shot;
         obj_child_flags(obj, shot, 2);
@@ -95,7 +95,7 @@ void sniper_bill_fire_launch(struct Actor *obj)
         obj->handlers[1] = sniper_bill_hit_by_jump;
         obj->handlers[2] = sniper_bill_hit_by_jump;
         obj->touchFlags.bits.skipHurt = 1;
-        effect = obj_spawn(obj->part, 0x4131, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
+        effect = actor_spawn(obj->part, 0x4131, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
         effect->flags.bits.noShadow = 1;
         pass_hit_flags(effect, obj);
         effect->handler68 = actor_end_attack;
@@ -156,7 +156,7 @@ void sniper_shot_fly_fast(struct Actor *obj)
     }
     if (screen[0] < -0x20)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -177,7 +177,7 @@ void sniper_shot_fly_slow(struct Actor *obj)
     }
     if (screen[0] < -0x20)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -223,7 +223,7 @@ void sniper_bill_flame_wait(struct Actor *obj)
 {
     if (obj->part->body.dh == 0)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -296,11 +296,11 @@ void sniper_shot_fall(struct Actor *obj)
     world_to_screen(&sx, &sy, &sz, 0);
     if (sy > 0x110)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
     else if (sx < -0x10)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 
@@ -393,7 +393,7 @@ void glurp_spit_shoot(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xB, 0, 0);
-        shot = obj_spawn(obj->part, 0x410E, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100,
+        shot = actor_spawn(obj->part, 0x410E, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100,
                          obj->baseZ / 0x100 + 8, obj->sprite->oam.bits.flipX, 1);
         obj->child = shot;
         shot->flags.bits.noShadow = 1;
@@ -419,7 +419,7 @@ s32 glurp_spittle_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind
         return contact;
     }
     effect_spawn_at(0x110F, BASE_PX(obj), obj);
-    obj_release(obj);
+    actor_release(obj);
     return 0;
 }
 
@@ -427,7 +427,7 @@ s32 glurp_spittle_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     partner_link_update(obj, partner, 0xFF);
     effect_spawn_at(0x1118, BASE_PX(obj), obj);
-    obj_release(obj);
+    actor_release(obj);
     return 0;
 }
 
@@ -527,7 +527,7 @@ void glurp_spittle_fly(struct Actor *obj)
     obj->posX -= 0x166;
     if (obj->posX / 0x100 <= -0x20)
     {
-        obj_release(obj);
+        actor_release(obj);
     }
 }
 

@@ -41,23 +41,23 @@ void spawn_five_children(struct Actor *body)
 {
     struct Actor *part;
 
-    part = obj_spawn_linked(body, 0x40EA, NULL);
+    part = actor_spawn_child(body, 0x40EA, NULL);
     part->flags.bits.noShadow = 1;
     part->flags.bits.attached = 1;
     part->drawDepth = body->drawDepth - 1;
-    part = obj_spawn_linked(body, 0x40EB, NULL);
+    part = actor_spawn_child(body, 0x40EB, NULL);
     part->flags.bits.noShadow = 1;
     part->flags.bits.attached = 1;
     part->drawDepth = body->drawDepth - 2;
-    part = obj_spawn_linked(body, 0x40EC, NULL);
+    part = actor_spawn_child(body, 0x40EC, NULL);
     part->flags.bits.noShadow = 1;
     part->flags.bits.attached = 1;
     part->drawDepth = body->drawDepth - 3;
-    part = obj_spawn_linked(body, 0x40ED, NULL);
+    part = actor_spawn_child(body, 0x40ED, NULL);
     part->flags.bits.noShadow = 1;
     part->flags.bits.attached = 1;
     part->drawDepth = body->drawDepth - 4;
-    part = obj_spawn_linked(body, 0x40EE, NULL);
+    part = actor_spawn_child(body, 0x40EE, NULL);
     part->flags.bits.noShadow = 1;
     part->flags.bits.attached = 1;
     part->drawDepth = body->drawDepth - 5;
@@ -200,7 +200,7 @@ void draw_while_group_busy(struct Actor *body)
             }
             member = member->child;
         }
-        obj_release(body);
+        actor_release(body);
     }
 }
 
@@ -327,7 +327,7 @@ void float_parts_spawn_part_child(struct Actor *body)
         play_sound(0x8C, -1);
         sprite_set_action(body, 7, 0, 0);
         effect_spawn_at(0x1E47, BASE_PX(body), body);
-        child = obj_spawn(body->part, 0x410C, body->baseX / 0x100 - 0x15, body->baseY / 0x100 + 1,
+        child = actor_spawn(body->part, 0x410C, body->baseX / 0x100 - 0x15, body->baseY / 0x100 + 1,
                           body->baseZ / 0x100, 1, 1);
         child->child = body->child;
         body->child = child;
@@ -435,7 +435,7 @@ void orbit_parts_falling(struct Actor *body)
     }
     if (on_screen == 0)
     {
-        obj_release(body);
+        actor_release(body);
     }
 }
 
@@ -464,7 +464,7 @@ void spawn_small_child(struct Actor *body)
         play_sound(0x8C, -1);
         sprite_set_action(body, 7, 0, 0);
         effect_spawn_at(0x1E47, BASE_PX(body), body);
-        orbit = obj_spawn(body->part, 0x403D, body->baseX / 0x100 - 0x15, body->baseY / 0x100 + 1,
+        orbit = actor_spawn(body->part, 0x403D, body->baseX / 0x100 - 0x15, body->baseY / 0x100 + 1,
                           body->baseZ / 0x100, 1, 1);
         orbit->child = body->child;
         body->child = orbit;
@@ -563,7 +563,7 @@ void orbit_parts_gentle(struct Actor *body)
     }
     if (on_screen == 0)
     {
-        obj_release(body);
+        actor_release(body);
     }
 }
 
@@ -632,7 +632,7 @@ void start_anim4_fx_b(struct Actor *body)
    body goes back to action 0 and clears its state. */
 void spawn_child_and_stop(struct Actor *body)
 {
-    struct Actor *child = obj_spawn_linked(body, 0x4109, NULL);
+    struct Actor *child = actor_spawn_child(body, 0x4109, NULL);
 
     child->flags.bits.noShadow = 1;
     child->flags.bits.attached = 1;
@@ -755,7 +755,7 @@ void hero_helper_spawn(struct Actor *body)
             hero = &gWorld->slots[slot]->body;
             if (hero->mode.bits.side == SIDE_HERO)
             {
-                child = obj_spawn_linked(hero, 0x208E, NULL);
+                child = actor_spawn_child(hero, 0x208E, NULL);
                 child->flags.bits.noShadow = 1;
                 child->drawDepth = hero->drawDepth - 1;
                 child->sprite->scaleY = 2;
@@ -815,7 +815,7 @@ void hero_pair_link(struct Actor *body)
                 }
                 if (hero->child != NULL)
                 {
-                    obj_release(hero->child);
+                    actor_release(hero->child);
                 }
             }
         }

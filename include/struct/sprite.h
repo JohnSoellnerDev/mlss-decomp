@@ -49,7 +49,7 @@ struct SpriteFlagsBits
     u8 animDone : 1; /* set when the animation has reached its end */
     u8 hold : 1; /* freezes the animation on its current frame */
     u8 refresh : 1; /* not in the object list: obj_queue_update puts it back */
-    u8 tilesReady : 2; /* 0, or gSys.oamSwap + 1 once the tile data is in place (obj_load_record) */
+    u8 tilesReady : 2; /* 0, or gSys.oamSwap + 1 once the tile data is in place (sprite_set_anim) */
 } __attribute__((packed));
 
 union SpriteFlagsByte
@@ -107,7 +107,7 @@ struct SpriteGfxBits
     u16 sharesAffine : 1; /* uses the affine matrices of another sprite */
     u16 ownPalette : 1; /* never shares its palette slots */
     u16 unpackNow : 1; /* unpack the tiles at once, not in the frame task */
-    u16 loaded : 1; /* has an animation (obj_load_record): it is drawn */
+    u16 loaded : 1; /* has an animation (sprite_set_anim): it is drawn */
     u16 noDoubleSize : 1; /* a rotation alone does not need the double-size affine mode */
 } __attribute__((packed, aligned(2)));
 
@@ -120,7 +120,7 @@ union SpriteGfx
 
 struct Sprite;
 
-/* Called by sprite_step_e6a0 at the end of an animation, or every step (Sprite.gfx.callAlways) */
+/* Called by sprite_step_anim at the end of an animation, or every step (Sprite.gfx.callAlways) */
 typedef void (*SpriteCallback)(struct Sprite *sprite, s32 arg);
 
 /* A sprite (made by create_obj_de4, listed in gObjLists): its screen position and affine values, tiles and
@@ -146,7 +146,7 @@ struct Sprite
     union SpriteBankByte banks;
     union SpritePrioByte priority;
     s8 animSpeed; /* 0x10 = normal, negative = backwards */
-    u8 anim; /* current animation of the set (obj_load_record) */
+    u8 anim; /* current animation of the set (sprite_set_anim) */
     u8 cell; /* the picture the current frame shows */
     u8 frame; /* current frame of the animation */
     u8 animCount; /* animations in the set */
@@ -163,13 +163,13 @@ struct Sprite
     const struct AnimSet *animSet;
     u8 *animData; /* the current animation (see ANIM_FRAME) */
     u8 *cellData; /* the parts of the current cell */
-    u8 *tileMap; /* where each cell's tiles went (decode_e400): 1 once it is filled */
+    u8 *tileMap; /* where each cell's tiles went (sprite_make_tile_map): 1 once it is filled */
     struct UnpackJob *tileJob; /* the unpacking of packedTiles to tiles */
     u8 *tiles;
     const u8 *packedTiles; /* NULL once they are unpacked */
     u16 *palettes;
     u8 *dmaList; /* the tiles the last frame asked to copy */
-    SpriteCallback callback; /* called by sprite_step_e6a0 with the sprite and callbackArg */
+    SpriteCallback callback; /* called by sprite_step_anim with the sprite and callbackArg */
     s32 callbackArg;
     struct Sprite *prev;
     struct Sprite *next;

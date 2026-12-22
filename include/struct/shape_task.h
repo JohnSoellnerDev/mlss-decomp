@@ -20,7 +20,7 @@ struct WipeTime
 };
 
 /*
- * A screen wipe (iris) task: iris_timer_step redraws the window shape each frame from
+ * A screen wipe (iris) task: wipe_step redraws the window shape each frame from
  * time, and the task ends (calling release with shape) when it runs out.
  */
 struct ShapeTask

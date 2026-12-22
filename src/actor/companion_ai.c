@@ -121,8 +121,8 @@ void enemy_pick_entry_sprite(struct Room *owner, struct FieldObj *ent, EnemyFn *
     obj_set_visible(ent, 1);
     ent->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     ent->state = 1;
-    obj_load_record(ent->sprite, 1, -1, NULL, 0);
-    sprite_step_e6a0(ent->sprite);
+    sprite_set_anim(ent->sprite, 1, -1, NULL, 0);
+    sprite_step_anim(ent->sprite);
     ent->sprite->animSpeed = *(rec->appearAnimSpeed + ent->ai.index);
     ent->touchable = 0;
     ent->stoppedByBros = 0;
@@ -165,8 +165,8 @@ void enemy_follow_or_hop(struct Room *owner, struct FieldObj *ent, EnemyFn *stat
             dx = speed * DIV(dx, dist);
             dy = speed * DIV(dy, dist);
             enemy_start_move_xyz(ent, dx, dy, dz, *(rec->diveSpeed + ai->index), (u8)1);
-            obj_load_record(ent->sprite, 0, 2, NULL, 0);
-            sprite_step_e6a0(ent->sprite);
+            sprite_set_anim(ent->sprite, 0, 2, NULL, 0);
+            sprite_step_anim(ent->sprite);
             ent->sprite->animSpeed = *(rec->diveAnimSpeed + ai->index);
             ent->touchable = 1;
             ent->stoppedByBros = 1;
@@ -398,8 +398,8 @@ void enemy_hop_phase(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
             /* mode bits 0-2 = 1, animation end mode = 1 (hold the last frame) */
             obj->state = 1;
             obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-            obj_load_record(obj->sprite, 2, -1, NULL, 0);
-            sprite_step_e6a0(obj->sprite);
+            sprite_set_anim(obj->sprite, 2, -1, NULL, 0);
+            sprite_step_anim(obj->sprite);
             obj->sprite->animSpeed = *(rec->leaveAnimSpeed + obj->ai.index);
             obj->touchable = 0;
             obj->stoppedByBros = 0;
@@ -894,8 +894,8 @@ void state_change_hook(struct Room *parent, struct FieldObj *obj, u8 state)
         obj->sprite->animSpeed = 0x31;
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = 1;
-        obj_load_record(obj->sprite, 3, 0, NULL, 0);
-        sprite_step_e6a0(obj->sprite);
+        sprite_set_anim(obj->sprite, 3, 0, NULL, 0);
+        sprite_step_anim(obj->sprite);
     }
     else if (state == 3)
     {
@@ -909,14 +909,14 @@ void state_change_hook(struct Room *parent, struct FieldObj *obj, u8 state)
         {
             obj->sprite->oam.bits.flipX = 1;
         }
-        obj_load_record(obj->sprite, 4, 0, NULL, 0);
-        sprite_step_e6a0(obj->sprite);
+        sprite_set_anim(obj->sprite, 4, 0, NULL, 0);
+        sprite_step_anim(obj->sprite);
     }
     else if (state == 4)
     {
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = 0;
-        obj_load_record(obj->sprite, 5, 0, NULL, 0);
+        sprite_set_anim(obj->sprite, 5, 0, NULL, 0);
         if (obj->moveDestX >= obj->posX)
         {
             obj->sprite->oam.bits.flipX = 0;
@@ -925,7 +925,7 @@ void state_change_hook(struct Room *parent, struct FieldObj *obj, u8 state)
         {
             obj->sprite->oam.bits.flipX = 1;
         }
-        sprite_step_e6a0(obj->sprite);
+        sprite_step_anim(obj->sprite);
     }
     else if (state == 5)
     {
@@ -934,22 +934,22 @@ void state_change_hook(struct Room *parent, struct FieldObj *obj, u8 state)
     {
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = 0;
-        obj_load_record(obj->sprite, 7, 0, NULL, 0);
-        sprite_step_e6a0(obj->sprite);
+        sprite_set_anim(obj->sprite, 7, 0, NULL, 0);
+        sprite_step_anim(obj->sprite);
     }
     else if (state == 7)
     {
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = 1;
-        obj_load_record(obj->sprite, 8, 0, NULL, 0);
-        sprite_step_e6a0(obj->sprite);
+        sprite_set_anim(obj->sprite, 8, 0, NULL, 0);
+        sprite_step_anim(obj->sprite);
     }
     else if (state == 8)
     {
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = 1;
-        obj_load_record(obj->sprite, 9, 0, NULL, 0);
-        sprite_step_e6a0(obj->sprite);
+        sprite_set_anim(obj->sprite, 9, 0, NULL, 0);
+        sprite_step_anim(obj->sprite);
     }
     else if (state == 9)
     {
@@ -964,8 +964,8 @@ void state_change_hook(struct Room *parent, struct FieldObj *obj, u8 state)
         /* walk animation in the direction of the velocity */
         obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->state = 1;
-        obj_load_record(obj->sprite, speed_dir8(&obj->speedX, &obj->speedY), -1, NULL, 0);
-        sprite_step_e6a0(obj->sprite);
+        sprite_set_anim(obj->sprite, speed_dir8(&obj->speedX, &obj->speedY), -1, NULL, 0);
+        sprite_step_anim(obj->sprite);
     }
     else if (state == 0xB)
     {
@@ -978,8 +978,8 @@ void state_change_hook(struct Room *parent, struct FieldObj *obj, u8 state)
         obj->sprite->animSpeed = 0x11;
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = 1;
-        obj_load_record(obj->sprite, 5, 0, NULL, 0);
-        sprite_step_e6a0(obj->sprite);
+        sprite_set_anim(obj->sprite, 5, 0, NULL, 0);
+        sprite_step_anim(obj->sprite);
     }
 }
 
@@ -1913,7 +1913,7 @@ void ai_face_target_tick(struct Room *leader, struct FieldObj *obj, EnemyFn *nex
             if (ai->index == ((const struct IceSnifitParams *)ai->rec)->longThrowWait)
             {
                 obj->sprite->anim = 0xC;
-                obj_load_record(obj->sprite, obj->sprite->anim, -1, NULL, 0);
+                sprite_set_anim(obj->sprite, obj->sprite->anim, -1, NULL, 0);
                 ai->timer = 0xC;
             }
             else
@@ -2005,7 +2005,7 @@ void ai_start_dash(struct Room *unused, struct FieldObj *obj, EnemyFn *slot)
     child->boxHeight = 0x800;
     child->tileBoxDepth = 0x800;
     child->boxDepth = 0x800;
-    obj_load_record(child->sprite, 0xD, -1, NULL, 0);
+    sprite_set_anim(child->sprite, 0xD, -1, NULL, 0);
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     *slot = ai_dash_step;
 }
@@ -2083,7 +2083,7 @@ void ai_start_hop(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     roll = rand_below(2, mt19937_next());
     shot->moveStepZ = *(((const struct IceSnifitParams *)body->rec)->riseSpeed + roll);
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    obj_load_record(shot->sprite, 0xE, -1, NULL, 0);
+    sprite_set_anim(shot->sprite, 0xE, -1, NULL, 0);
     obj->activeOffscreen = 1;
     *slot = ai_airborne;
 }
@@ -2254,7 +2254,7 @@ void obj_enter_ai(void *parent, struct FieldObj *obj)
 {
     obj->u.enemy.startsWithBody = 0;
     obj_load_anim_table(obj);
-    obj_load_record(obj->sprite, 9, -1, NULL, 0);
+    sprite_set_anim(obj->sprite, 9, -1, NULL, 0);
     obj_tween_scale_x(obj, 2, 0, 0x10, 1);
     obj_tween_scale_y(obj, 2, 0, 0x10, 1);
     obj_step_tweens(obj);
@@ -2550,7 +2550,7 @@ void ai_hold_at_home(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     if (timer > step)
         return;
     obj->state = 0;
-    obj_load_record(obj->sprite, 9, -1, NULL, 0);
+    sprite_set_anim(obj->sprite, 9, -1, NULL, 0);
     obj->boxWidth = 0xE00;
     obj->boxHeight = 0x100;
     obj->boxDepth = 0x800;
@@ -2629,7 +2629,7 @@ void ai_reload_sprite_mirrored(struct Room *parent, struct FieldObj *obj)
 
     sprp = &obj->sprite;
     zero = 0;
-    obj_load_record(*sprp, (*sprp)->anim, 5, NULL, zero);
+    sprite_set_anim(*sprp, (*sprp)->anim, 5, NULL, zero);
     obj->state = 1;
     (*sprp)->flags.bits.mode = ANIM_HOLD_LAST;
     (*sprp)->animSpeed = -(*sprp)->animSpeed;
@@ -2644,8 +2644,8 @@ void ai_set_anim_by_mode(struct FieldObj *obj, u8 mode)
     u32 roll;
 
     seek = &obj->ai.params.seek;
-    obj_load_record(obj->sprite, 9, -1, NULL, 0);
-    sprite_step_e6a0(obj->sprite);
+    sprite_set_anim(obj->sprite, 9, -1, NULL, 0);
+    sprite_step_anim(obj->sprite);
     obj->state = 4;
     obj->sprite->flags.bits.mode = ANIM_LOOP;
     switch (mode)
@@ -2659,8 +2659,8 @@ void ai_set_anim_by_mode(struct FieldObj *obj, u8 mode)
         obj->sprite->animSpeed = *(seek->moveAnimSpeed + roll);
         break;
     case 2:
-        obj_load_record(obj->sprite, 9, -1, NULL, 0);
-        sprite_step_e6a0(obj->sprite);
+        sprite_set_anim(obj->sprite, 9, -1, NULL, 0);
+        sprite_step_anim(obj->sprite);
         roll = rand_below(2, mt19937_next());
         obj->sprite->animSpeed = *(seek->homeAnimSpeed + roll);
         break;
@@ -2875,13 +2875,13 @@ void random_pose(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     switch (obj->ai.hopHeight)
     {
     case 0:
-        obj_load_record(obj->sprite, 4, -1, NULL, 0);
+        sprite_set_anim(obj->sprite, 4, -1, NULL, 0);
         break;
     case 1:
-        obj_load_record(obj->sprite, 5, -1, NULL, 0);
+        sprite_set_anim(obj->sprite, 5, -1, NULL, 0);
         break;
     }
-    sprite_step_e6a0(obj->sprite);
+    sprite_step_anim(obj->sprite);
     ai->index = rand_below(4, mt19937_next());
     *slot = obj_roll_spawn;
 }
@@ -3009,8 +3009,8 @@ void enter_idle_wait(struct FieldObj *obj, EnemyFn *handlers)
     obj->allowsActions = 1;
     obj->sprite->flags.bits.mode = ANIM_LOOP;
     obj->state = 1;
-    obj_load_record(obj->sprite, obj->ai.hopHeight, -1, NULL, 0);
-    sprite_step_e6a0(obj->sprite);
+    sprite_set_anim(obj->sprite, obj->ai.hopHeight, -1, NULL, 0);
+    sprite_step_anim(obj->sprite);
     obj->ai.waitTimer = *(wander->wait + rand_below(4, mt19937_next()));
     *handlers = enemy_wait;
     handlers[3] = entry_switch_handler;
@@ -3023,8 +3023,8 @@ void init_size_and_pose(struct FieldObj *obj)
 {
     obj->state = 4;
     obj->sprite->animSpeed = 0x10;
-    obj_load_record(obj->sprite, 8, -1, NULL, 0);
-    sprite_step_e6a0(obj->sprite);
+    sprite_set_anim(obj->sprite, 8, -1, NULL, 0);
+    sprite_step_anim(obj->sprite);
     obj->tileBoxWidth = 0x800;
     obj->boxWidth = 0x800;
     obj->tileBoxHeight = 0x600;

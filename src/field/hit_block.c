@@ -132,7 +132,7 @@ void block_create_sprites(struct FieldObj *obj, const u16 *sprite_ids, const u16
         if (obj->spriteKind == 0x8000)
             return;
         obj->u.block.pendingSprite = create_obj_de4(0, 0x8000, 0, -1, -1, -1, -1);
-        obj_load_record(obj->u.block.pendingSprite, 3, -1, NULL, 0);
+        sprite_set_anim(obj->u.block.pendingSprite, 3, -1, NULL, 0);
         if (obj->u.block.hittable)
             return;
         obj->u.block.pendingSprite->depth = obj->sprite->depth;
@@ -158,7 +158,7 @@ void block_create_sprites(struct FieldObj *obj, const u16 *sprite_ids, const u16
     spr = create_obj_de4(2, sel, 0, -1, -1, -1, -1);
     obj->dirMode = 0;
     obj->allDirsDrawn = 0;
-    obj_load_record(spr, anim, -1, NULL, 0);
+    sprite_set_anim(spr, anim, -1, NULL, 0);
     /* widen the sprite to its graphics' size */
     if (spr->tileJob != NULL)
     {
@@ -273,7 +273,7 @@ void block_refill(struct FieldObj *obj)
     }
     else
     {
-        obj_load_record(obj->sprite, gSpriteSelectAnimTable[obj->u.block.look * 2 + 1], 1, NULL, 0);
+        sprite_set_anim(obj->sprite, gSpriteSelectAnimTable[obj->u.block.look * 2 + 1], 1, NULL, 0);
         set_flag(GAME_FLAGS, NULL, BLOCK_HIT_FLAG(obj->u.block.blockId), 0);
         obj->u.block.drop = 0;
         block_reset_hits(obj);
@@ -306,7 +306,7 @@ void block_use_up(struct FieldObj *obj)
     }
     else
     {
-        obj_load_record(obj->sprite, 3, 0, NULL, 0);
+        sprite_set_anim(obj->sprite, 3, 0, NULL, 0);
     }
 }
 
@@ -340,7 +340,7 @@ void block_step_anim(struct FieldObj *obj, u32 frame)
     else if (obj->u.block.fromMap)
     {
         if (test_flag(GAME_FLAGS, NULL, BLOCK_HIT_FLAG(obj->u.block.blockId)) == 0)
-            obj_load_record(obj->sprite, gSpriteSelectAnimTable[obj->u.block.look * 2 + 1], 0, NULL, 0);
+            sprite_set_anim(obj->sprite, gSpriteSelectAnimTable[obj->u.block.look * 2 + 1], 0, NULL, 0);
     }
 }
 

@@ -11,64 +11,64 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 
-/* The ROM code of the object-list routines that setup_sprite_buffers copies into one heap block
-   (gSpriteSortRoutine, entry points gSpriteEmitRoutine / gSpriteThirdRoutine). */
-extern u8 sprite_pass_hook[];
-extern u8 sprite_emit_hook[];
-extern u8 gHeapTagSpriteBuffers[];
+/* The ROM code of the object-list routines that sprite_routines_init copies into one heap block
+   (gSortOamNodes, entry points gWriteOamNodes / gLinkOamNodes). */
+extern u8 oam_nodes_sort_routine[];
+extern u8 oam_nodes_write_routine[];
+extern u8 gHeapTagOamRoutines[];
 
 #define ROUTINE_SIZE(start, end) ((u32)(end) - (u32)(start))
 
-/* The ends of the three routine blocks setup_sprite_buffers copies. Each is the address of the
+/* The ends of the three routine blocks sprite_routines_init copies. Each is the address of the
    next routine, but the original loads it from a literal pool entry of its own, so it was a
    symbol of its own (as SERIAL_ROUTINE_B_END in system/agb_main.c). Spelled from symbols the
    function doesn't otherwise use (so the compiler neither merges nor folds them) until
    config/symbols.txt gets dup= names for them. */
-#define SPRITE_PASS_HOOK_END (serial_routine_a - 0xD4) /* = sprite_emit_hook, 0x080008B8 */
-#define SPRITE_EMIT_HOOK_END (gRamRoutinesRomEnd - 0x200)  /* = sprite_hook_c, 0x080008F0 */
-#define SPRITE_HOOK_C_END serial_routine_b             /* 0x08000914 */
-extern DrawPartsFn *const gRomDefaults[]; /* the drawing routines in the ROM, by the format they draw */
-extern u16 gRomAllocSizes[];
-extern const u8 *gRomAllocTags[];
+#define SPRITE_PASS_HOOK_END (canvas_tiles_routine - 0xD4) /* = oam_nodes_write_routine, 0x080008B8 */
+#define SPRITE_EMIT_HOOK_END (gRamRoutinesRomEnd - 0x200)  /* = oam_nodes_link_routine, 0x080008F0 */
+#define SPRITE_HOOK_C_END clear_spans_routine             /* 0x08000914 */
+extern DrawPartsFn *const gDrawPartsRomRoutines[]; /* the drawing routines in the ROM, by the format they draw */
+extern u16 gDrawPartsSizes[];
+extern const u8 *gHeapTagsDrawParts[];
 
 /* Sets up the sprite code: copies the three object-list routines (pass hook, emit hook and a
  * third hook) into one heap block, then fills the sprite-command handler table: for each ROM
  * handler bit set in mask it loads a fresh copy in the heap, otherwise it uses the ROM default.
- * mask is kept in gSpriteHandlerMask for the teardown. */
-void setup_sprite_buffers(u8 mask)
+ * mask is kept in gDrawPartsInRam for the teardown. */
+void sprite_routines_init(u8 mask)
 {
     s32 i;
 
-    gSpriteSortRoutine = heap_alloc_raw(0,
-                                        ROUTINE_SIZE(sprite_pass_hook, SPRITE_PASS_HOOK_END) +
-                                            ROUTINE_SIZE(sprite_emit_hook, SPRITE_EMIT_HOOK_END) +
-                                            ROUTINE_SIZE(sprite_hook_c, SPRITE_HOOK_C_END),
-                                        gHeapTagSpriteBuffers);
-    CpuCopy32(sprite_pass_hook, gSpriteSortRoutine, ROUTINE_SIZE(sprite_pass_hook, SPRITE_PASS_HOOK_END));
-    gSpriteEmitRoutine = (void *)(gSpriteSortRoutine + ROUTINE_SIZE(sprite_pass_hook, SPRITE_PASS_HOOK_END));
-    CpuCopy32(sprite_emit_hook, gSpriteEmitRoutine, ROUTINE_SIZE(sprite_emit_hook, SPRITE_EMIT_HOOK_END));
-    gSpriteThirdRoutine = (void *)(gSpriteEmitRoutine + ROUTINE_SIZE(sprite_emit_hook, SPRITE_EMIT_HOOK_END));
-    CpuCopy32(sprite_hook_c, gSpriteThirdRoutine, ROUTINE_SIZE(sprite_hook_c, SPRITE_HOOK_C_END));
-    CpuFill32(0, gSpriteCmdHandlers, SPRITE_CMD_HANDLER_COUNT * 4);
+    gSortOamNodes = heap_alloc_raw(0,
+                                        ROUTINE_SIZE(oam_nodes_sort_routine, SPRITE_PASS_HOOK_END) +
+                                            ROUTINE_SIZE(oam_nodes_write_routine, SPRITE_EMIT_HOOK_END) +
+                                            ROUTINE_SIZE(oam_nodes_link_routine, SPRITE_HOOK_C_END),
+                                        gHeapTagOamRoutines);
+    CpuCopy32(oam_nodes_sort_routine, gSortOamNodes, ROUTINE_SIZE(oam_nodes_sort_routine, SPRITE_PASS_HOOK_END));
+    gWriteOamNodes = (void *)(gSortOamNodes + ROUTINE_SIZE(oam_nodes_sort_routine, SPRITE_PASS_HOOK_END));
+    CpuCopy32(oam_nodes_write_routine, gWriteOamNodes, ROUTINE_SIZE(oam_nodes_write_routine, SPRITE_EMIT_HOOK_END));
+    gLinkOamNodes = (void *)(gWriteOamNodes + ROUTINE_SIZE(oam_nodes_write_routine, SPRITE_EMIT_HOOK_END));
+    CpuCopy32(oam_nodes_link_routine, gLinkOamNodes, ROUTINE_SIZE(oam_nodes_link_routine, SPRITE_HOOK_C_END));
+    CpuFill32(0, gDrawPartsRoutines, SPRITE_CMD_HANDLER_COUNT * 4);
     for (i = 0; i < SPRITE_CMD_HANDLER_COUNT; i++)
     {
         if ((mask >> i) & 1)
         {
-            gSpriteCmdHandlers[i] = heap_alloc_raw(0, gRomAllocSizes[i], gRomAllocTags[i]);
-            CpuCopy32(gRomDefaults[i], gSpriteCmdHandlers[i], gRomAllocSizes[i]);
-            gSpriteCmdHandlers[i] = (DrawPartsFn *)((u8 *)gSpriteCmdHandlers[i] + THUMB_BIT);
+            gDrawPartsRoutines[i] = heap_alloc_raw(0, gDrawPartsSizes[i], gHeapTagsDrawParts[i]);
+            CpuCopy32(gDrawPartsRomRoutines[i], gDrawPartsRoutines[i], gDrawPartsSizes[i]);
+            gDrawPartsRoutines[i] = (DrawPartsFn *)((u8 *)gDrawPartsRoutines[i] + THUMB_BIT);
         }
         else
         {
-            gSpriteCmdHandlers[i] = gRomDefaults[i];
+            gDrawPartsRoutines[i] = gDrawPartsRomRoutines[i];
         }
     }
-    gSpriteHandlerMask = mask;
+    gDrawPartsInRam = mask;
 }
 
 extern void (*gRamDecompressRoutine)(const void *src, void *dst); /* the RAM copy of the decompressor */
 
-void obj_load_record(struct Sprite *obj, u32 id, s32 cell, SpriteCallback cb, s32 cbArg)
+void sprite_set_anim(struct Sprite *obj, u32 id, s32 cell, SpriteCallback cb, s32 cbArg)
 {
     const struct AnimSet *set = obj->animSet;
     struct CellTable *table;
@@ -101,7 +101,7 @@ void obj_load_record(struct Sprite *obj, u32 id, s32 cell, SpriteCallback cb, s3
         obj->animSpeed = 0x10;
         src = obj->tileMap;
         if (src != NULL && *src != 1)
-            decode_e400(src, set);
+            sprite_make_tile_map(src, set);
         if (obj->packedTiles != NULL && obj->tileJob->state == UNPACK_PENDING &&
             (obj->gfx.bits.unpackNow || gUnpackTailRoutine != decompress_routine_tail))
         {
@@ -158,13 +158,13 @@ void obj_load_record(struct Sprite *obj, u32 id, s32 cell, SpriteCallback cb, s3
     obj->gfx.bits.loaded = 1;
 }
 
-extern const u8 gKindTag[];
-extern const u8 gE400RecordSizes[];
+extern const u8 gHeapTagTileRuns[];
+extern const u8 gPartFormatSizes[];
 
 /* Makes the tile map of an animation set in out: a 1, then for each cell a row with the place of each of its
  * parts' tiles among the tiles that are copied to VRAM for the cell. After the parts, whose size depends on their
  * format, a cell lists these tiles as runs: the first tile (2 bytes) and how many. */
-void decode_e400(u8 *out, const struct AnimSet *set)
+void sprite_make_tile_map(u8 *out, const struct AnimSet *set)
 {
     struct CellTable *table;
     s32 stride;
@@ -189,7 +189,7 @@ void decode_e400(u8 *out, const struct AnimSet *set)
     table = (struct CellTable *)((u8 *)set - READ_U16(set->cellsOffset));
     stride = ANIM_SET_PARTS(set);
     cellCount = table->count;
-    runs = heap_alloc(0x300, 0, gKindTag, 0);
+    runs = heap_alloc(0x300, 0, gHeapTagTileRuns, 0);
     *out++ = 1;
     for (cell = 0; cell < cellCount; cell++)
     {
@@ -202,7 +202,7 @@ void decode_e400(u8 *out, const struct AnimSet *set)
             partCount = *parts++;
         }
         format = *parts++;
-        partSize = gE400RecordSizes[format];
+        partSize = gPartFormatSizes[format];
         tiles = parts + partCount * partSize;
         runCount = *tiles++;
         place = 0;
@@ -260,7 +260,7 @@ static inline SpriteCallback sprite_callback(struct Sprite *s)
 /* Advances the animation of a sprite by its speed (backwards when that is negative) and picks the cell of
  * the frame it reaches. At the end the animation starts again, holds its last frame (mode 1) or stops
  * (mode 2), and the sprite's callback runs. */
-void sprite_step_e6a0(struct Sprite *s)
+void sprite_step_anim(struct Sprite *s)
 {
     u8 *anim;
     s32 count;
@@ -407,7 +407,7 @@ static inline void load_palettes(struct Sprite *obj)
     }
 }
 
-struct OamNode *obj_gfx_step(struct Sprite *obj, struct OamNode *node, u8 *count)
+struct OamNode *sprite_draw(struct Sprite *obj, struct OamNode *node, u8 *count)
 {
     struct GfxAffineSrc affA;
     u8 *cmd;
@@ -533,7 +533,7 @@ struct OamNode *obj_gfx_step(struct Sprite *obj, struct OamNode *node, u8 *count
             cmd = cur;
             *(s32 *)slots = -1;
             obj->oamNodes = node;
-            node = gSpriteCmdHandlers[op](node, obj, &cmd, n, tiles, slots, slot, count);
+            node = gDrawPartsRoutines[op](node, obj, &cmd, n, tiles, slots, slot, count);
             cur = cmd;
 
             if (!obj->gfx.bits.sharesAffine)
@@ -789,7 +789,7 @@ static inline void collect_palettes(u16 *slots, struct Sprite *obj)
     }
 
 /* Draws parts of format 0 (see OamPart6). */
-struct OamNode *draw_parts_rec6(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count, u8 *tiles,
+struct OamNode *draw_parts_format0(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count, u8 *tiles,
                                 s8 *matrices, u32 nextMatrix, u8 *drawn)
 {
     u16 palettes[16];
@@ -915,7 +915,7 @@ struct OamNode *draw_parts_rec6(struct OamNode *node, struct Sprite *obj, u8 **c
 }
 
 /* Draws parts of format 1: smaller, and the sprite decides on the OBJ mode and the mosaic. */
-struct OamNode *draw_parts_rec5(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count, u8 *tiles,
+struct OamNode *draw_parts_format1(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count, u8 *tiles,
                                 s8 *matrices, u32 nextMatrix, u8 *drawn)
 {
     u16 palettes[16];
@@ -1016,7 +1016,7 @@ struct OamNode *draw_parts_rec5(struct OamNode *node, struct Sprite *obj, u8 **c
 }
 
 /* Draws parts of format 2: no matrices of their own, and only the first of the priorities. */
-struct OamNode *draw_parts_rec4(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count, u8 *tiles,
+struct OamNode *draw_parts_format2(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count, u8 *tiles,
                                 s8 *matrices, u32 nextMatrix, u8 *drawn)
 {
     u16 palettes[16];
@@ -1098,7 +1098,7 @@ struct OamNode *draw_parts_rec4(struct OamNode *node, struct Sprite *obj, u8 **c
 }
 
 /* Draws parts of format 3: format 2 with a choice of priority instead of the palette. */
-struct OamNode *draw_parts_one_pal(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count, u8 *tiles,
+struct OamNode *draw_parts_format3(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count, u8 *tiles,
                                    s8 *matrices, u32 nextMatrix, u8 *drawn)
 {
     s32 palette;
@@ -1181,7 +1181,7 @@ struct OamNode *draw_parts_one_pal(struct OamNode *node, struct Sprite *obj, u8 
 }
 
 /* Draws parts of format 4: small offsets, one palette, only mirrored left-right. */
-struct OamNode *draw_parts_one_pal_rec3(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count,
+struct OamNode *draw_parts_format4(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count,
                                         u8 *tiles, s8 *matrices, u32 nextMatrix, u8 *drawn)
 {
     s32 palette;
@@ -1253,7 +1253,7 @@ struct OamNode *draw_parts_one_pal_rec3(struct OamNode *node, struct Sprite *obj
 }
 
 /* Draws parts of format 5: format 4 with 256 tiles instead of the mirroring. */
-struct OamNode *draw_parts_one_pal_rec3_plain(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count,
+struct OamNode *draw_parts_format5(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count,
                                               u8 *tiles, s8 *matrices, u32 nextMatrix, u8 *drawn)
 {
     s32 palette;

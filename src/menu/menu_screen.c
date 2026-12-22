@@ -893,7 +893,7 @@ struct Credits *status_obj_init(struct Credits *obj, u8 kind, const u8 *tag)
         else
             obj->sprites[i] =
                 create_obj_de4(9, CREDITS_SPRITE_DEFS[i].id, CREDITS_SPRITE_DEFS[i].withSize, -1, -1, -1, -1);
-        obj_load_record(obj->sprites[i], CREDITS_SPRITE_DEFS[i].anim, -1, NULL, 0);
+        sprite_set_anim(obj->sprites[i], CREDITS_SPRITE_DEFS[i].anim, -1, NULL, 0);
         obj->sprites[i]->priority.bits.prio0 = CREDITS_SPRITE_DEFS[i].prio;
         obj->sprites[i]->depth = CREDITS_SPRITE_DEFS[i].depth;
         obj->sprites[i]->x = gRomObjPairs[i * 2];
@@ -1137,7 +1137,7 @@ void status_obj_step_0a54(struct Credits *obj)
                     u32 idx = obj->cue->a;
 
                     if (idx == 0x11)
-                        obj_load_record(obj->sprites[0x11],
+                        sprite_set_anim(obj->sprites[0x11],
                                         (1 - test_flag(gSaveData->roomFlags, NULL, 0x297)) * 3, 0, NULL, 0);
                     sprite_update_cd0(obj->sprites[idx]);
                     obj->sprites[idx]->palMask <<= gRomObjRecords[idx * 6 + 5]; /* paletteShift */
@@ -1445,7 +1445,7 @@ void status_obj_step_0a54(struct Credits *obj)
                     }
                     break;
                 case CREDITS_SPRITE_ANIM:
-                    obj_load_record(obj->sprites[obj->cue->a], obj->cue->b, 0, NULL, 0);
+                    sprite_set_anim(obj->sprites[obj->cue->a], obj->cue->b, 0, NULL, 0);
                     break;
                 case CREDITS_HOLD_SPRITE:
                     obj->sprites[obj->cue->a]->flags.bits.hold = 1;
@@ -1673,11 +1673,11 @@ void status_obj_step_0a54(struct Credits *obj)
                 break;
             case 1:
                 if (obj->sprites[i]->anim == 3 && obj->sprites[i]->flags.bits.animDone)
-                    obj_load_record(obj->sprites[i], 0, 0, NULL, 0);
+                    sprite_set_anim(obj->sprites[i], 0, 0, NULL, 0);
                 break;
             case 2:
                 if (obj->sprites[i]->anim == 0)
-                    obj_load_record(obj->sprites[i], 3, 0, NULL, 0);
+                    sprite_set_anim(obj->sprites[i], 3, 0, NULL, 0);
                 break;
             case 3:
                 obj->spriteX[i] -= 0x40;
@@ -1696,7 +1696,7 @@ void status_obj_step_0a54(struct Credits *obj)
                 case 1:
                 case 2:
                 case 3:
-                    obj_load_record(obj->sprites[i], 4, 0, NULL, 0);
+                    sprite_set_anim(obj->sprites[i], 4, 0, NULL, 0);
                     obj->sprites[i]->flags.bits.mode = ANIM_HOLD_LAST;
                     break;
                 case 4:
@@ -1718,11 +1718,11 @@ void status_obj_step_0a54(struct Credits *obj)
                 break;
             case 1:
                 if (obj->sprites[i]->anim == 3 && obj->sprites[i]->flags.bits.animDone)
-                    obj_load_record(obj->sprites[i], 0, 0, NULL, 0);
+                    sprite_set_anim(obj->sprites[i], 0, 0, NULL, 0);
                 break;
             case 2:
                 if (obj->sprites[i]->anim == 0)
-                    obj_load_record(obj->sprites[i], 3, 0, NULL, 0);
+                    sprite_set_anim(obj->sprites[i], 3, 0, NULL, 0);
                 break;
             case 3:
                 obj->spriteX[i] -= 0x40;
@@ -1739,18 +1739,18 @@ void status_obj_step_0a54(struct Credits *obj)
                 case 1:
                 case 2:
                 case 3:
-                    obj_load_record(obj->sprites[i], 4, 0, NULL, 0);
+                    sprite_set_anim(obj->sprites[i], 4, 0, NULL, 0);
                     obj->spriteX[i] += 0x2F00;
                     break;
                 case 4:
                     if (obj->sprites[i]->flags.bits.animDone)
-                        obj_load_record(obj->sprites[i], 5, 0, NULL, 0);
+                        sprite_set_anim(obj->sprites[i], 5, 0, NULL, 0);
                     break;
                 case 5:
                     obj->spriteY[i] += 0x100;
                     if (obj->spriteY[i] > 0x77FF)
                     {
-                        obj_load_record(obj->sprites[i], 6, 0, NULL, 0);
+                        sprite_set_anim(obj->sprites[i], 6, 0, NULL, 0);
                         obj->sprites[i]->flags.bits.mode = ANIM_VANISH;
                     }
                     break;
@@ -1820,21 +1820,21 @@ void status_obj_step_0a54(struct Credits *obj)
             case 1:
                 obj->spriteX[i] += 0x80;
                 if (obj->sprites[i]->anim == 0)
-                    obj_load_record(obj->sprites[i], 1, 0, NULL, 0);
+                    sprite_set_anim(obj->sprites[i], 1, 0, NULL, 0);
                 else if (obj->sprites[i]->anim == 1)
                 {
                     if (obj->sprites[i]->flags.bits.animDone)
-                        obj_load_record(obj->sprites[i], 2, 0, NULL, 0);
+                        sprite_set_anim(obj->sprites[i], 2, 0, NULL, 0);
                 }
                 else if (obj->sprites[i]->anim == 2)
                     obj->spriteX[i] += 0x80;
                 break;
             case 2:
                 if (obj->sprites[i]->anim == 2)
-                    obj_load_record(obj->sprites[i], 3, 0, NULL, 0);
+                    sprite_set_anim(obj->sprites[i], 3, 0, NULL, 0);
                 else if (obj->sprites[i]->anim == 3 && obj->sprites[i]->flags.bits.animDone)
                 {
-                    obj_load_record(obj->sprites[i], 4, 0, NULL, 0);
+                    sprite_set_anim(obj->sprites[i], 4, 0, NULL, 0);
                     obj->sprites[i]->oam.bits.objMode = 1;
                     gBgRequestPtr->aBg0 = 0;
                     gBgRequestPtr->aBg1 = 0;
@@ -1898,7 +1898,7 @@ void status_obj_step_0a54(struct Credits *obj)
                 else if (obj->sprites[i]->animTime / 16 == gSlotBankTable[obj->sprites[i]->anim - 1])
                     play_sound(0xC7, -1);
                 if (obj->sprites[i]->flags.bits.animDone)
-                    obj_load_record(obj->sprites[i], 0, 0, NULL, 0);
+                    sprite_set_anim(obj->sprites[i], 0, 0, NULL, 0);
             }
             dy = -obj->scrollY;
             break;
@@ -1909,9 +1909,9 @@ void status_obj_step_0a54(struct Credits *obj)
                 struct Sprite *s = obj->sprites[i];
 
                 if (s->anim == 0 || s->anim == 3)
-                    obj_load_record(s, s->anim + 1, 0, NULL, 0);
+                    sprite_set_anim(s, s->anim + 1, 0, NULL, 0);
                 else if ((s->anim == 1 || s->anim == 4) && s->flags.bits.animDone)
-                    obj_load_record(s, s->anim + 1, 0, NULL, 0);
+                    sprite_set_anim(s, s->anim + 1, 0, NULL, 0);
             }
             break;
         case 18:
@@ -1929,13 +1929,13 @@ void status_obj_step_0a54(struct Credits *obj)
                 u8 m = s->anim % 3u;
 
                 if (m == 0)
-                    obj_load_record(s, s->anim + 1, 0, NULL, 0);
+                    sprite_set_anim(s, s->anim + 1, 0, NULL, 0);
                 else if (m == 1)
                 {
                     obj->spriteY[i] += 0x40;
                     if (s->flags.bits.animDone)
                     {
-                        obj_load_record(s, s->anim + 1, 0, NULL, 0);
+                        sprite_set_anim(s, s->anim + 1, 0, NULL, 0);
                         obj->sprites[i]->depth = 0;
                     }
                 }
@@ -1956,9 +1956,9 @@ void status_obj_step_0a54(struct Credits *obj)
             case 2:
                 obj->spriteX[i] += 0x80;
                 if (obj->sprites[i]->anim == 0)
-                    obj_load_record(obj->sprites[i], 1, 0, NULL, 0);
+                    sprite_set_anim(obj->sprites[i], 1, 0, NULL, 0);
                 else if (obj->sprites[i]->anim == 1 && obj->sprites[i]->flags.bits.animDone)
-                    obj_load_record(obj->sprites[i], 2, 0, NULL, 0);
+                    sprite_set_anim(obj->sprites[i], 2, 0, NULL, 0);
                 break;
             }
             break;
@@ -1970,20 +1970,20 @@ void status_obj_step_0a54(struct Credits *obj)
                 break;
             case 1:
                 if (obj->sprites[i]->anim == 0)
-                    obj_load_record(obj->sprites[i], 1, 0, NULL, 0);
+                    sprite_set_anim(obj->sprites[i], 1, 0, NULL, 0);
                 if (obj->sprites[i]->anim == 1 && obj->sprites[i]->flags.bits.animDone)
-                    obj_load_record(obj->sprites[i], 2, 0, NULL, 0);
+                    sprite_set_anim(obj->sprites[i], 2, 0, NULL, 0);
                 break;
             case 2:
                 if (obj->sprites[i]->anim == 2)
-                    obj_load_record(obj->sprites[i], 3, 0, NULL, 0);
+                    sprite_set_anim(obj->sprites[i], 3, 0, NULL, 0);
                 if (obj->sprites[i]->anim == 3 && obj->sprites[i]->flags.bits.animDone)
-                    obj_load_record(obj->sprites[i], 0, 0, NULL, 0);
+                    sprite_set_anim(obj->sprites[i], 0, 0, NULL, 0);
                 break;
             case 3:
                 obj->spriteX[i] += 0x80;
                 if (obj->sprites[i]->anim == 0)
-                    obj_load_record(obj->sprites[i], 4, 0, NULL, 0);
+                    sprite_set_anim(obj->sprites[i], 4, 0, NULL, 0);
                 break;
             }
             break;

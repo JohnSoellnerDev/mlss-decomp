@@ -388,7 +388,7 @@ void item_attach_sprite_8(struct AnimSub *sub, u32 bank, u32 index, u32 with_siz
     release_item_8(sub);
     sub->mode = anim;
     sub->sprite = create_obj_de4(bank, index, with_size, -1, -1, -1, -1);
-    obj_load_record(sub->sprite, anim, -1, NULL, 0);
+    sprite_set_anim(sub->sprite, anim, -1, NULL, 0);
     sprite_update_cd0(sub->sprite);
     sprite = sub->sprite;
     sprite->priority.bits.prio3 = prio;
@@ -420,7 +420,7 @@ void anim_update_frame(struct AnimSub *sub)
                     u32 record = 0x7F & frames[sub->framePos >> 8];
                     u32 mirror = frames[sub->framePos >> 8] >> 7;
 
-                    obj_load_record(sub->sprite, record + recordBases[mode], 0, sub->callback,
+                    sprite_set_anim(sub->sprite, record + recordBases[mode], 0, sub->callback,
                                     sub->callbackArg);
                     sub->sprite->oam.flip.x = mirror;
                     if (sub->mode == 0)
@@ -452,8 +452,8 @@ void anim_place_record(struct AnimSub *sub, s32 off_x, s32 off_y)
 }
 
 /* One frame of the scene's object list: runs every object's update, updates
-   the list, sorts it with the copied sort routine (gSpriteSortRoutine), then calls the copied emit routine
-   (gSpriteEmitRoutine) to write the objects' OAM entries and keeps the pointer it returns in sys + 0x880. */
+   the list, sorts it with the copied sort routine (gSortOamNodes), then calls the copied emit routine
+   (gWriteOamNodes) to write the objects' OAM entries and keeps the pointer it returns in sys + 0x880. */
 void scene_obj_list_pass(struct ObjList *head)
 {
     struct ListObj *obj;
@@ -641,7 +641,7 @@ void obj_zone_update(struct AnimSub *sub)
             if (sub->height < gZoneTable[zone][0])
             {
                 if (sub->shadow->anim != gZoneTable[zone][1])
-                    obj_load_record(sub->shadow, gZoneTable[zone][1], -1, NULL, 0);
+                    sprite_set_anim(sub->shadow, gZoneTable[zone][1], -1, NULL, 0);
                 sprite_update_cd0(sub->shadow);
                 break;
             }
@@ -788,7 +788,7 @@ void item_attach_sprite_c(struct AnimSub *sub, u32 bank, u32 index, u32 withSize
 {
     release_item_c(sub);
     sub->shadow = create_obj_de4(bank, index, withSize, -1, -1, -1, -1);
-    obj_load_record(sub->shadow, recordId, -1, NULL, 0);
+    sprite_set_anim(sub->shadow, recordId, -1, NULL, 0);
     sprite_update_cd0(sub->shadow);
     sub->shadow->priority.bits.prio0 = flags & 3;
     sub->shadow->depth = 0xFFFF;

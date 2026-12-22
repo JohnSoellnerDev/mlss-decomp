@@ -131,29 +131,29 @@ void fill_record_08f4(struct Sprite *src)
 }
 
 /* Frees the routines copied into RAM for drawing objects: the object-list routine block
- * (gSpriteSortRoutine, with its entry points gSpriteEmitRoutine / gSpriteThirdRoutine) and every loaded
- * sprite-command handler (gSpriteCmdHandlers[i] where bit i of gSpriteHandlerMask is set, its Thumb bit
+ * (gSortOamNodes, with its entry points gWriteOamNodes / gLinkOamNodes) and every loaded
+ * sprite-command handler (gDrawPartsRoutines[i] where bit i of gDrawPartsInRam is set, its Thumb bit
  * removed to get the block back), then marks them all unloaded. */
 void release_timers_0908(void)
 {
     s32 i;
 
-    heap_free(gSpriteSortRoutine);
-    gSpriteSortRoutine = NULL;
-    gSpriteEmitRoutine = NULL;
-    gSpriteThirdRoutine = NULL;
+    heap_free(gSortOamNodes);
+    gSortOamNodes = NULL;
+    gWriteOamNodes = NULL;
+    gLinkOamNodes = NULL;
     for (i = 0; i < SPRITE_CMD_HANDLER_COUNT; i++)
     {
-        if ((gSpriteHandlerMask >> i) & 1)
+        if ((gDrawPartsInRam >> i) & 1)
         {
-            DrawPartsFn **handler = &gSpriteCmdHandlers[i];
+            DrawPartsFn **handler = &gDrawPartsRoutines[i];
 
             *handler = (DrawPartsFn *)((u8 *)*handler - THUMB_BIT);
             heap_free(*handler);
             *handler = NULL;
         }
     }
-    gSpriteHandlerMask = 0;
+    gDrawPartsInRam = 0;
 }
 
 /* Stores v into a byte start value and into the cursor that begins at it. */
@@ -189,7 +189,7 @@ void init_obj_09a8(u16 a0, u8 a1, u8 a2, u8 a3)
         obj->palSlots[i] |= OBJ_SLOT_FREE;
     obj->oamNodes =
         heap_alloc(OAM_NODE_COUNT * sizeof(struct OamNode), (a3 >> 7) ^ 1, gHeapTagSpriteNodes, 0);
-    setup_sprite_buffers(a3);
+    sprite_routines_init(a3);
     init_node_list(obj->oamNodes, OAM_NODE_COUNT);
 }
 
@@ -208,7 +208,7 @@ void obj_list_pass_0a8c(void)
     s32 rangeShared;
 
     list->oamUsed = 0;
-    gSpriteThirdRoutine(list->oamNodes, OAM_NODE_COUNT);
+    gLinkOamNodes(list->oamNodes, OAM_NODE_COUNT);
     if (obj != NULL)
     {
         rangeNext = list->rangeEnd;
@@ -296,7 +296,7 @@ void obj_list_pass_0a8c(void)
                         obj->gfx.bits.sharesTiles = 0;
                     }
                 }
-                node = obj_gfx_step(obj, node, &list->oamUsed);
+                node = sprite_draw(obj, node, &list->oamUsed);
                 palNext += obj->oam.bits.affineCount;
                 if (obj->tileMap != NULL && !rangeShared)
                     rangeNext += obj->vramSize;
