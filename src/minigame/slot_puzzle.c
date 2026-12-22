@@ -2,7 +2,7 @@
  * objects. */
 
 #include "global.h"
-#include "struct/effect_obj.h"
+#include "struct/lang_text.h"
 #include "struct/sys.h"
 #include "struct/mini_obj.h"
 #include "struct/dialog_window.h"
@@ -35,24 +35,7 @@ extern const u8 gHeapTagHudCounterB[];
 extern const u8 gRowFillValuesLow[];
 extern const u8 gRowFillValuesMid[];
 extern const u8 gRowFillValuesCycle[];
-void obj_setup_slot(void *obj, u32 x, u32 y, u32 z, u32 offset, SlotFlagArg flag);
-
-struct HudCounter
-{
-    struct MiniObj *sprite0;
-    struct MiniObj *sprite1;
-    struct MiniObj *slots[6][6];
-    u8 filler98[0x10];
-    s32 unkA8[6];      /* row clear timers */
-    s32 unkC0[6];      /* column clear timers; spawn tick/row/col while refilling */
-    s32 unkD8;         /* score */
-    s32 unkDC;         /* best score */
-    s32 level;
-    s32 fillCount;
-    u16 unkE8;
-    u16 unkEA;
-    u8 grid[6][6];
-};
+void obj_setup_slot(struct MiniObj *obj, u32 x, u32 y, u32 z, u32 offset, SlotFlagArg flag);
 
 // A value placed in the grid, with the random key it is shuffled by.
 struct FillEntry
@@ -61,9 +44,8 @@ struct FillEntry
     u16 key;
 };
 
-// Draws the counter (obj->unk6C, 0-999) on the BG tilemap: the current language's 4x2-cell label
-// at (23, 0) and the three digits, each 1x2 cells, at (25, 2), (26, 2) and (27, 2). Sets byte 0x74.
-void obj_draw_counter(struct EffectObj *obj)
+/* Draws the clock's seconds (0-999) with its label on the BG map, and marks it as visible. */
+void obj_draw_counter(struct SlotClock *clock)
 {
     u16 *label;
     u16 *dst;
@@ -72,7 +54,7 @@ void obj_draw_counter(struct EffectObj *obj)
     s32 n;
     s32 digit;
 
-    *((u8 *)obj + 0x74) = 1;
+    clock->visible = 1;
     label = COUNTER_MAP + gLanguageRowOffsets[gSys.lang] * COUNTER_MAP_WIDTH;
     dst = COUNTER_MAP_CELL(23, 0);
     dst[0] = label[0];
@@ -85,7 +67,7 @@ void obj_draw_counter(struct EffectObj *obj)
     *COUNTER_MAP_CELL(26, 1) = label[COUNTER_MAP_WIDTH + 3];
 
     // hundreds
-    n = obj->unk6C;
+    n = clock->seconds;
     digit = 0;
     while (n > 99)
     {
@@ -117,16 +99,14 @@ void obj_draw_counter(struct EffectObj *obj)
     pos[COUNTER_MAP_WIDTH] = digitTile[COUNTER_MAP_WIDTH];
 }
 
-/* Clears the object's byte at +0x74, then restores the counter's tiles: the 8 halfwords at VRAM
- * 0x0600700C are copied to 0x0600702E (through a register save) and written back to their
- * original rows, so the counter's graphics come back. */
-void obj_restore_counter_tiles(struct EffectObj *obj)
+/* Takes the clock off the BG map again: copies blank cells over its label and digits. */
+void obj_restore_counter_tiles(struct SlotClock *clock)
 {
     u16 *src;
     vu16 *dst;
     u16 tile0, tile1, tile2, tile3, tile4, tile5, tile6, tile7;
 
-    *((u8 *)obj + 0x74) = 0;
+    clock->visible = 0;
     src = (u16 *)0x0600700C;
     dst = (vu16 *)0x0600702E;
     dst[0] = tile0 = src[0];
@@ -160,54 +140,53 @@ void obj_restore_counter_tiles(struct EffectObj *obj)
     *(vu16 *)src = tile7;
 }
 
-/* Sets up a HUD counter: its two sprites (added to list; sprite0 at scale 0x100), an empty 6x6 slot grid,
- * cleared row and column timers, score, best score and level, and unkE8 at 0x80. */
-struct HudCounter *obj_create_hud_counter(struct HudCounter *obj, void *list)
+/* Makes the board: empty and locked, with the dealer at its right. */
+struct SlotBoard *obj_create_hud_counter(struct SlotBoard *board, struct MiniObjList *list)
 {
     s32 i;
     s32 j;
     u16 *scalePtr;
     s32 scale;
 
-    obj->sprite0 = (struct MiniObj *)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagHudCounterA, 0), 2);
-    list_insert(list, obj->sprite0);
-    obj_create_sprite_10(obj->sprite0, 4, 0x5009, 0, 5, 2);
-    obj_set_fields_18(obj->sprite0, 0xD000, 0, 0x4C00);
-    scalePtr = &obj->sprite0->depth;
+    board->dealer = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagHudCounterA, 0), 2);
+    list_insert(list, board->dealer);
+    obj_create_sprite_10(board->dealer, 4, 0x5009, 0, 5, 2);
+    obj_set_fields_18(board->dealer, 0xD000, 0, 0x4C00);
+    scalePtr = &board->dealer->depth;
     scale = 0x100;
     *scalePtr = scale;
-    obj->sprite1 = (struct MiniObj *)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagHudCounterB, 0), 3);
-    list_insert(list, obj->sprite1);
-    obj_create_sprite_10(obj->sprite1, 4, 0x5009, 0, 8, 3);
-    obj_set_fields_18(obj->sprite1, 0xFA00, 0, 0x9000);
+    board->cheer = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagHudCounterB, 0), 3);
+    list_insert(list, board->cheer);
+    obj_create_sprite_10(board->cheer, 4, 0x5009, 0, 8, 3);
+    obj_set_fields_18(board->cheer, 0xFA00, 0, 0x9000);
     for (i = 0; i < 6; i++)
     {
         for (j = 0; j < 6; j++)
         {
-            obj->slots[i][j] = NULL;
+            board->pieces[i][j] = NULL;
         }
     }
     for (i = 0; i < 6; i++)
     {
-        obj->unkA8[i] = 0;
+        board->timers[SLOT_ROWS][i] = 0;
     }
     for (i = 0; i < 6; i++)
     {
-        obj->unkC0[i] = 0;
+        board->timers[SLOT_COLUMNS][i] = 0;
     }
-    obj->unkE8 = 0x80;
-    obj->unkDC = 0;
-    obj->unkD8 = 0;
-    obj->level = 0;
-    obj->fillCount = 0;
-    obj->unkEA = 0;
-    return obj;
+    board->flags = SLOT_BOARD_LOCKED;
+    board->bestScore = 0;
+    board->score = 0;
+    board->linesCleared = 0;
+    board->linesDealt = 0;
+    board->soundOn = 0;
+    return board;
 }
 
 // Fills the 6x6 grid of a board from a 36-byte table. Each cell gets a random key; with
 // shuffle set the cells are sorted by key, so the table's values land in random order.
 // With reset set, the board's flags and column timers are cleared first.
-void obj_build_jitter_table(struct HudCounter *obj, const u8 *src, u8 shuffle, u8 reset)
+void obj_build_jitter_table(struct SlotBoard *board, const u8 *src, u8 shuffle, u8 reset)
 {
     struct FillEntry cells[36];
     struct FillEntry swap;
@@ -216,11 +195,11 @@ void obj_build_jitter_table(struct HudCounter *obj, const u8 *src, u8 shuffle, u
 
     if (reset)
     {
-        obj->unkE8 |= 0x200;
-        obj->unkE8 &= 0xFE80;
-        obj->unkC0[0] = 0;
-        obj->unkC0[1] = 0;
-        obj->unkC0[2] = 0;
+        board->flags |= SLOT_BOARD_DEALING;
+        board->flags &= ~(SLOT_BOARD_MOVING | SLOT_BOARD_NEW_BEST);
+        board->timers[SLOT_COLUMNS][0] = 0;
+        board->timers[SLOT_COLUMNS][1] = 0;
+        board->timers[SLOT_COLUMNS][2] = 0;
     }
     for (i = 0; i < 6; i++)
     {
@@ -249,31 +228,29 @@ void obj_build_jitter_table(struct HudCounter *obj, const u8 *src, u8 shuffle, u
     {
         for (j = 0; j < 6; j++)
         {
-            obj->grid[i][j] = cells[i * 6 + j].value;
+            board->values[i][j] = cells[i * 6 + j].value;
         }
     }
 }
 
-/* Places every occupied grid slot of the HUD counter: slot (row, col) goes to x =
- * 0x4600 + col * 0x1000 and to a row offset of (6 - row) * 16 counted from the top
- * row. Sets the counter's flag bits in unkE8 and marks unkC0[0] as set up. */
-void obj_setup_slots_6x3(struct HudCounter *counter)
+/* Empties the board: every piece falls out at the bottom, the lowest row first. */
+void obj_setup_slots_6x3(struct SlotBoard *board)
 {
     s32 row;
     s32 col;
 
-    counter->unkE8 |= 0x400;
-    counter->unkE8 &= 0xFE80;
+    board->flags |= SLOT_BOARD_EMPTYING;
+    board->flags &= ~(SLOT_BOARD_MOVING | SLOT_BOARD_NEW_BEST);
     for (row = 0; row < 6; row++)
     {
         for (col = 0; col < 6; col++)
         {
-            if (counter->slots[row][col] != NULL)
-                obj_setup_slot(counter->slots[row][col], 0x4600 + col * 0x1000, 0, 0x9A00, (6 - row) * 16,
+            if (board->pieces[row][col] != NULL)
+                obj_setup_slot(board->pieces[row][col], 0x4600 + col * 0x1000, 0, 0x9A00, (6 - row) * 16,
                                (u8)0);
         }
     }
-    counter->unkC0[0] = 1;
+    board->timers[SLOT_COLUMNS][0] = 1;
 }
 
 /*
@@ -281,7 +258,7 @@ void obj_setup_slots_6x3(struct HudCounter *counter)
  * (levels 0-7 use the low table, 8-15 the mid table, above that a table that rotates with
  * fillCount). The cells are then sorted by key, which shuffles them, and written into the row.
  */
-void obj_fill_row_shuffled(struct HudCounter *obj, s32 row)
+void obj_fill_row_shuffled(struct SlotBoard *board, s32 row)
 {
     struct FillEntry cells[6];
     struct FillEntry swap;
@@ -292,9 +269,9 @@ void obj_fill_row_shuffled(struct HudCounter *obj, s32 row)
     for (i = 0; i < 6; i++)
     {
         cells[i].key = rand_scaled(0, 60000);
-        if (obj->level <= 7)
+        if (board->linesCleared <= 7)
             tier = 0;
-        else if (obj->level <= 15)
+        else if (board->linesCleared <= 15)
             tier = 1;
         else
             tier = 2;
@@ -307,7 +284,7 @@ void obj_fill_row_shuffled(struct HudCounter *obj, s32 row)
             cells[i].value = gRowFillValuesMid[i];
             break;
         case 2:
-            j = (obj->fillCount + i) & 7;
+            j = (board->linesDealt + i) & 7;
             cells[i].value = gRowFillValuesCycle[j];
             break;
         }
@@ -325,14 +302,14 @@ void obj_fill_row_shuffled(struct HudCounter *obj, s32 row)
         }
     }
     for (i = 0; i < 6; i++)
-        obj->grid[row][i] = cells[i].value;
-    obj->fillCount++;
+        board->values[row][i] = cells[i].value;
+    board->linesDealt++;
 }
 
 /* Fills column col of the grid with six values, the column version of obj_fill_row_shuffled: the
  * value set depends on the level (low, mid, or cycling through gRowFillValuesCycle by fillCount).
  * The values are shuffled by random keys, then written down the column, and fillCount advances. */
-void obj_fill_col_shuffled(struct HudCounter *obj, s32 col)
+void obj_fill_col_shuffled(struct SlotBoard *board, s32 col)
 {
     struct FillEntry cells[6];
     struct FillEntry swap;
@@ -343,9 +320,9 @@ void obj_fill_col_shuffled(struct HudCounter *obj, s32 col)
     for (i = 0; i < 6; i++)
     {
         cells[i].key = rand_scaled(0, 60000);
-        if (obj->level <= 7)
+        if (board->linesCleared <= 7)
             tier = 0;
-        else if (obj->level <= 15)
+        else if (board->linesCleared <= 15)
             tier = 1;
         else
             tier = 2;
@@ -358,7 +335,7 @@ void obj_fill_col_shuffled(struct HudCounter *obj, s32 col)
             cells[i].value = gRowFillValuesMid[i];
             break;
         case 2:
-            j = (obj->fillCount + i) & 7;
+            j = (board->linesDealt + i) & 7;
             cells[i].value = gRowFillValuesCycle[j];
             break;
         }
@@ -376,8 +353,8 @@ void obj_fill_col_shuffled(struct HudCounter *obj, s32 col)
         }
     }
     for (i = 0; i < 6; i++)
-        obj->grid[i][col] = cells[i].value;
-    obj->fillCount++;
+        board->values[i][col] = cells[i].value;
+    board->linesDealt++;
 }
 
 // Draws a w x h block of grid cells (2x2 tiles each, palette 15) on the BG map, starting at
@@ -439,13 +416,16 @@ static inline void piece_set_value(struct MiniObj *piece, u8 value)
         obj_load_record((piece)->sprite, 4, 0, 0, 0); \
     } while (0)
 
-void obj_setup_move(void *obj, u32 x, u32 z, u32 y, s32 dist, s32 target, SlotFlagArg flag,
+void obj_setup_move(struct MiniObj *obj, u32 x, u32 z, u32 y, s32 dist, s32 target, SlotFlagArg flag,
                     SlotFlagArg useRam);
 extern const u8 gHeapTagSpawnChild[];
 extern const u8 gCounterScriptStage3[];
 extern const u8 gCounterScriptStage4[];
 
-void owner_update_children(struct HudCounter *obj, void *list)
+/* One frame of the board: moves its pieces and goes on with what is under way (emptying, dealing, clearing
+   lines, sliding). Then clears each row and column of six equal pieces and counts the score: 1, 4, 8 and
+   16 points for one to four lines at once. */
+void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
 {
     s32 result;
     s32 count;
@@ -464,23 +444,23 @@ void owner_update_children(struct HudCounter *obj, void *list)
     {
         for (col = 0; col < 6; col++)
         {
-            if (obj->slots[row][col] != NULL)
-                obj_script_step(obj->slots[row][col]);
+            if (board->pieces[row][col] != NULL)
+                obj_script_step(board->pieces[row][col]);
         }
     }
 
-    if (obj->unkE8 & 0x400)
+    if (board->flags & SLOT_BOARD_EMPTYING)
     {
         for (row = 0, count = 0; row < 6; row++)
         {
             for (col = 0; col < 6; col++)
             {
-                if (obj->slots[row][col] != NULL)
+                if (board->pieces[row][col] != NULL)
                 {
-                    if (obj_is_done(obj->slots[row][col]))
+                    if (obj_is_done(board->pieces[row][col]))
                     {
-                        obj_list_remove_call(list, obj->slots[row][col]);
-                        obj->slots[row][col] = NULL;
+                        obj_list_remove_call(list, board->pieces[row][col]);
+                        board->pieces[row][col] = NULL;
                     }
                     else
                     {
@@ -491,20 +471,19 @@ void owner_update_children(struct HudCounter *obj, void *list)
         }
         if (count == 0)
         {
-            obj->unkC0[0] = 0;
-            obj->unkE8 &= ~0x400;
+            board->timers[SLOT_COLUMNS][0] = 0;
+            board->flags &= ~SLOT_BOARD_EMPTYING;
         }
     }
-    else if (obj->unkE8 & 0x200)
+    else if (board->flags & SLOT_BOARD_DEALING)
     {
-        if (obj->unkC0[1] <= 5 && ++obj->unkC0[0] > 15)
+        if (board->timers[SLOT_COLUMNS][1] <= 5 && ++board->timers[SLOT_COLUMNS][0] > 15)
         {
-            row = obj->unkC0[1];
-            col = obj->unkC0[2];
-            if (obj->grid[row][col] != 0)
+            row = board->timers[SLOT_COLUMNS][1];
+            col = board->timers[SLOT_COLUMNS][2];
+            if (board->values[row][col] != 0)
             {
-                struct MiniObj *child =
-                    (struct MiniObj *)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSpawnChild, 0), 0);
+                struct MiniObj *child = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSpawnChild, 0), 0);
 
                 list_insert(list, child);
                 obj_create_sprite_10(child, 4, 0x5009, 0, 0, 2);
@@ -513,17 +492,17 @@ void owner_update_children(struct HudCounter *obj, void *list)
                                (u8)0);
                 child->depth = 5 - col;
                 child->frame = 1;
-                piece_set_value(child, obj->grid[row][col]);
-                obj->slots[row][col] = child;
-                obj_load_record(obj->sprite0->sprite, 6, 0, NULL, 0);
-                obj->sprite0->sprite->flags.bits.mode = 1;
+                piece_set_value(child, board->values[row][col]);
+                board->pieces[row][col] = child;
+                obj_load_record(board->dealer->sprite, 6, 0, NULL, 0);
+                board->dealer->sprite->flags.bits.mode = 1;
             }
-            if (++obj->unkC0[2] > 5)
+            if (++board->timers[SLOT_COLUMNS][2] > 5)
             {
                 set_slot_value(0xA7, -1);
-                obj->unkC0[0] = 0;
-                obj->unkC0[1]++;
-                obj->unkC0[2] = 0;
+                board->timers[SLOT_COLUMNS][0] = 0;
+                board->timers[SLOT_COLUMNS][1]++;
+                board->timers[SLOT_COLUMNS][2] = 0;
             }
         }
         count = 0;
@@ -531,12 +510,12 @@ void owner_update_children(struct HudCounter *obj, void *list)
         {
             for (col = 0; col < 6; col++)
             {
-                if (obj->slots[row][col] != NULL && obj->slots[row][col]->frame == 1)
+                if (board->pieces[row][col] != NULL && board->pieces[row][col]->frame == 1)
                 {
-                    if (obj_is_done(obj->slots[row][col]))
+                    if (obj_is_done(board->pieces[row][col]))
                     {
-                        obj->slots[row][col]->frame = 0;
-                        obj->slots[row][col]->sprite->priority.bits.prio0 = 3;
+                        board->pieces[row][col]->frame = 0;
+                        board->pieces[row][col]->sprite->priority.bits.prio0 = 3;
                     }
                     else
                     {
@@ -545,31 +524,32 @@ void owner_update_children(struct HudCounter *obj, void *list)
                 }
             }
         }
-        if (obj->unkC0[1] > 5 && count == 0)
+        if (board->timers[SLOT_COLUMNS][1] > 5 && count == 0)
         {
-            obj->unkE8 &= ~0x200;
-            obj->unkC0[0] = obj->unkC0[1] = obj->unkC0[2] = 0;
-            obj_load_record(obj->sprite0->sprite, 5, 0, NULL, 0);
+            board->flags &= ~SLOT_BOARD_DEALING;
+            board->timers[SLOT_COLUMNS][0] = board->timers[SLOT_COLUMNS][1] = board->timers[SLOT_COLUMNS][2] =
+                0;
+            obj_load_record(board->dealer->sprite, 5, 0, NULL, 0);
         }
     }
-    else if (obj->unkE8 & 0x40)
+    else if (board->flags & SLOT_BOARD_CLEARING)
     {
-        if (obj->unkE8 & 1)
+        if (board->flags & SLOT_BOARD_ROW)
         {
             result = 0;
             for (row = 0; row < 6; row++)
             {
-                if (obj->unkA8[row] == 0)
+                if (board->timers[SLOT_ROWS][row] == 0)
                     continue;
                 for (col = 0; col < 6; col++)
                 {
-                    piece = obj->slots[row][col];
+                    piece = board->pieces[row][col];
                     if (obj_is_done(piece))
                     {
                         switch (piece->frame)
                         {
                         case 1:
-                            piece_set_value(piece, obj->grid[row][col]);
+                            piece_set_value(piece, board->values[row][col]);
                             piece->sprite->priority.bits.prio0 = 2;
                             obj_set_fields_18(piece, 0xC800, 0, 0x3400);
                             obj_setup_move(piece, 0x4600, 0, row * 0x1000 + 0x3A00, -0x20, 0x20, (u8)0,
@@ -587,25 +567,25 @@ void owner_update_children(struct HudCounter *obj, void *list)
                         }
                     }
                 }
-                if (--obj->unkA8[row] == 0)
+                if (--board->timers[SLOT_ROWS][row] == 0)
                     result = 2;
-                grid_draw_cells(8, row * 2 + 5, 6, 1, (obj->unkA8[row] >> 2) % 6 * 2);
+                grid_draw_cells(8, row * 2 + 5, 6, 1, (board->timers[SLOT_ROWS][row] >> 2) % 6 * 2);
             }
             if (result == 1)
             {
                 set_slot_value(0xA7, -1);
-                obj_load_record(obj->sprite0->sprite, 6, 0, NULL, 0);
-                obj->sprite0->sprite->flags.bits.mode = 1;
+                obj_load_record(board->dealer->sprite, 6, 0, NULL, 0);
+                board->dealer->sprite->flags.bits.mode = 1;
             }
             else if (result == 2)
             {
-                obj->unkE8 &= ~0x7F;
-                obj_load_record(obj->sprite0->sprite, 5, 0, NULL, 0);
+                board->flags &= ~SLOT_BOARD_MOVING;
+                obj_load_record(board->dealer->sprite, 5, 0, NULL, 0);
                 grid_draw_cells(8, 5, 6, 6, 0);
             }
-            else if (obj->sprite0->sprite->flags.bits.hold)
+            else if (board->dealer->sprite->flags.bits.hold)
             {
-                obj_load_record(obj->sprite0->sprite, 7, 0, NULL, 0);
+                obj_load_record(board->dealer->sprite, 7, 0, NULL, 0);
             }
         }
         else
@@ -613,17 +593,17 @@ void owner_update_children(struct HudCounter *obj, void *list)
             result = 0;
             for (col = 0; col < 6; col++)
             {
-                if (obj->unkC0[col] == 0)
+                if (board->timers[SLOT_COLUMNS][col] == 0)
                     continue;
                 for (row = 0; row < 6; row++)
                 {
-                    piece = obj->slots[row][col];
+                    piece = board->pieces[row][col];
                     if (obj_is_done(piece))
                     {
                         switch (piece->frame)
                         {
                         case 1:
-                            piece_set_value(piece, obj->grid[row][col]);
+                            piece_set_value(piece, board->values[row][col]);
                             piece->sprite->priority.bits.prio0 = 2;
                             obj_set_fields_18(piece, 0xC800, 0, 0x3400);
                             obj_setup_move(piece, col * 0x1000 + 0x4600, 0, 0x3A00, -0x20, 0x20, (u8)0,
@@ -641,67 +621,67 @@ void owner_update_children(struct HudCounter *obj, void *list)
                         }
                     }
                 }
-                if (--obj->unkC0[col] == 0)
+                if (--board->timers[SLOT_COLUMNS][col] == 0)
                     result = 2;
-                grid_draw_cells(col * 2 + 8, 5, 1, 6, (obj->unkC0[col] >> 2) % 6 * 2);
+                grid_draw_cells(col * 2 + 8, 5, 1, 6, (board->timers[SLOT_COLUMNS][col] >> 2) % 6 * 2);
             }
             if (result == 1)
             {
                 set_slot_value(0xA7, -1);
-                obj_load_record(obj->sprite0->sprite, 6, 0, NULL, 0);
-                obj->sprite0->sprite->flags.bits.mode = 1;
+                obj_load_record(board->dealer->sprite, 6, 0, NULL, 0);
+                board->dealer->sprite->flags.bits.mode = 1;
             }
             else if (result == 2)
             {
-                obj->unkE8 &= ~0x7F;
-                obj_load_record(obj->sprite0->sprite, 5, 0, NULL, 0);
+                board->flags &= ~SLOT_BOARD_MOVING;
+                obj_load_record(board->dealer->sprite, 5, 0, NULL, 0);
                 grid_draw_cells(8, 5, 6, 6, 0);
             }
-            else if (obj->sprite0->sprite->flags.bits.hold)
+            else if (board->dealer->sprite->flags.bits.hold)
             {
-                obj_load_record(obj->sprite0->sprite, 7, 0, NULL, 0);
+                obj_load_record(board->dealer->sprite, 7, 0, NULL, 0);
             }
         }
     }
-    else if (obj->unkE8 & 1)
+    else if (board->flags & SLOT_BOARD_ROW)
     {
         for (row = 0; row < 6; row++)
         {
-            if (obj->unkA8[row] != 0 && --obj->unkA8[row] == 0)
+            if (board->timers[SLOT_ROWS][row] != 0 && --board->timers[SLOT_ROWS][row] == 0)
             {
-                if (obj->unkE8 & 2)
-                    obj_setup_row_slots_a((struct SlotObj *)obj, row);
+                if (board->flags & SLOT_BOARD_LEFT)
+                    obj_setup_row_slots_a(board, row);
                 else
-                    obj_setup_row_slots_b((struct SlotObj *)obj, row);
+                    obj_setup_row_slots_b(board, row);
                 break;
             }
         }
     }
-    else if (obj->unkE8 & 8)
+    else if (board->flags & SLOT_BOARD_COLUMN)
     {
         for (col = 0; col < 6; col++)
         {
-            if (obj->unkC0[col] != 0 && --obj->unkC0[col] == 0)
+            if (board->timers[SLOT_COLUMNS][col] != 0 && --board->timers[SLOT_COLUMNS][col] == 0)
             {
-                if (obj->unkE8 & 0x10)
-                    obj_setup_row_slots_c((struct SlotObj *)obj, col);
+                if (board->flags & SLOT_BOARD_UP)
+                    obj_setup_row_slots_c(board, col);
                 else
-                    obj_fill_slot_group((struct SlotObj *)obj, col);
+                    obj_fill_slot_group(board, col);
                 break;
             }
         }
     }
 
-    if (!owner_has_children((struct OwnerSlots *)obj))
+    if (!owner_has_children(board))
     {
         for (row = 0; row < 6; row++)
         {
-            if (obj->slots[row][0] == NULL)
+            if (board->pieces[row][0] == NULL)
                 continue;
-            kind = obj->slots[row][0]->kind;
+            kind = board->pieces[row][0]->kind;
             for (count = 1; count < 6; count++)
             {
-                if (obj->slots[row][count] == NULL || obj->slots[row][count]->kind != kind)
+                if (board->pieces[row][count] == NULL || board->pieces[row][count]->kind != kind)
                     goto row_checked;
             }
         row_checked:
@@ -709,31 +689,31 @@ void owner_update_children(struct HudCounter *obj, void *list)
             {
                 for (col = 0; col < 6; col++)
                 {
-                    obj->slots[row][col]->kind = 8;
-                    START_CLEAR_ANIM(obj->slots[row][col]);
-                    obj_setup_slot(obj->slots[row][col], 0xA600, 0, row * 0x1000 + 0x3A00, (6 - col) * 16,
+                    board->pieces[row][col]->kind = 8;
+                    START_CLEAR_ANIM(board->pieces[row][col]);
+                    obj_setup_slot(board->pieces[row][col], 0xA600, 0, row * 0x1000 + 0x3A00, (6 - col) * 16,
                                    (u8)0);
-                    obj->slots[row][col]->frame = 1;
+                    board->pieces[row][col]->frame = 1;
                 }
-                obj->unkA8[row] = 0x82;
-                obj->unkE8 |= 0x41;
+                board->timers[SLOT_ROWS][row] = 0x82;
+                board->flags |= SLOT_BOARD_CLEARING | SLOT_BOARD_ROW;
                 lines++;
                 rowsCleared++;
-                if (!(obj->unkE8 & 0x800))
-                    obj_fill_row_shuffled(obj, row);
+                if (!(board->flags & SLOT_BOARD_NO_REFILL))
+                    obj_fill_row_shuffled(board, row);
             }
         }
     }
-    if (!owner_has_children((struct OwnerSlots *)obj))
+    if (!owner_has_children(board))
     {
         for (col = 0; col < 6; col++)
         {
-            if (obj->slots[0][col] == NULL)
+            if (board->pieces[0][col] == NULL)
                 continue;
-            kind = obj->slots[0][col]->kind;
+            kind = board->pieces[0][col]->kind;
             for (count = 1; count < 6; count++)
             {
-                if (obj->slots[count][col] == NULL || obj->slots[count][col]->kind != kind)
+                if (board->pieces[count][col] == NULL || board->pieces[count][col]->kind != kind)
                     goto col_checked;
             }
         col_checked:
@@ -741,18 +721,18 @@ void owner_update_children(struct HudCounter *obj, void *list)
             {
                 for (row = 0; row < 6; row++)
                 {
-                    obj->slots[row][col]->kind = 8;
-                    START_CLEAR_ANIM(obj->slots[row][col]);
-                    obj_setup_slot(obj->slots[row][col], col * 0x1000 + 0x4600, 0, 0x9A00, (6 - row) * 16,
+                    board->pieces[row][col]->kind = 8;
+                    START_CLEAR_ANIM(board->pieces[row][col]);
+                    obj_setup_slot(board->pieces[row][col], col * 0x1000 + 0x4600, 0, 0x9A00, (6 - row) * 16,
                                    (u8)0);
-                    obj->slots[row][col]->frame = 1;
+                    board->pieces[row][col]->frame = 1;
                 }
-                obj->unkC0[col] = 0x82;
-                obj->unkE8 |= 0x48;
+                board->timers[SLOT_COLUMNS][col] = 0x82;
+                board->flags |= SLOT_BOARD_CLEARING | SLOT_BOARD_COLUMN;
                 lines++;
                 colsCleared++;
-                if (!(obj->unkE8 & 0x800))
-                    obj_fill_col_shuffled(obj, col);
+                if (!(board->flags & SLOT_BOARD_NO_REFILL))
+                    obj_fill_col_shuffled(board, col);
             }
         }
     }
@@ -762,93 +742,41 @@ void owner_update_children(struct HudCounter *obj, void *list)
     case 0:
         break;
     case 1:
-        obj->unkD8 += 1;
+        board->score += 1;
         break;
     case 2:
-        obj->unkD8 += 4;
+        board->score += 4;
         break;
     case 3:
-        if (obj->unkE8 & 0x1000)
-            obj_set_table_fields(obj->sprite1, (void *)gCounterScriptStage3);
-        obj->unkD8 += 8;
+        if (board->flags & SLOT_BOARD_SCORE_SHOWN)
+            obj_set_table_fields(board->cheer, (void *)gCounterScriptStage3);
+        board->score += 8;
         break;
     case 4:
-        if (obj->unkE8 & 0x1000)
-            obj_set_table_fields(obj->sprite1, (void *)gCounterScriptStage4);
-        obj->unkD8 += 16;
+        if (board->flags & SLOT_BOARD_SCORE_SHOWN)
+            obj_set_table_fields(board->cheer, (void *)gCounterScriptStage4);
+        board->score += 16;
         break;
     }
     if (rowsCleared != 0)
         set_slot_value(0x7A, -1);
     else if (colsCleared != 0)
         set_slot_value(0x7B, -1);
-    obj->level += lines;
-    if (obj->unkE8 & 0x1000)
+    board->linesCleared += lines;
+    if (board->flags & SLOT_BOARD_SCORE_SHOWN)
     {
-        if (obj->unkD8 > obj->unkDC)
+        if (board->score > board->bestScore)
         {
-            obj->unkDC = obj->unkD8;
-            obj->unkE8 |= 0x100;
+            board->bestScore = board->score;
+            board->flags |= SLOT_BOARD_NEW_BEST;
         }
-        draw_two_numbers((struct SlotObj *)obj);
+        draw_two_numbers(board);
     }
-    obj_script_step(obj->sprite1);
+    obj_script_step(board->cheer);
 }
-
-struct SlotLink
-{
-    u8 filler0[0x10];
-    s16 offset;
-    u8 filler12[2];
-    void (*routine)(void *, u32);
-};
-
-struct SlotObj
-{
-    struct MiniObj *child0; /* the board's: its sprite holds the HUD text spot */
-    u8 filler4[0xC - 0x4];
-    const void *classPtr;
-    u8 filler10[0x18 - 0x10];
-    struct SlotLink *link;
-    void *list1C;           /* the HUD's object list */
-    struct DialogWindow *window20;         /* the HUD's text window */
-    u8 filler24[0x28 - 0x24];
-    void *scriptA;          /* parts B and C, stepped every frame */
-    void *scriptB;
-    struct SlotObj *board;
-    u8 filler34[0x38 - 0x34];
-    void *shadowSrc;
-    struct HudSprite *counters;
-    u32 timer40;
-    u32 state;
-    u32 stage48;            /* slot_hud_obj_run_stage's step */
-    u8 filler4C[0x50 - 0x4C];
-    u16 flags50;
-    u8 filler52[0x56 - 0x52];
-    u16 mode;
-    u16 prevMode;
-    u8 filler5A[0x6C - 0x5A];
-    struct MiniObj *childA;
-    struct MiniObj *childB;
-    u8 filler74[0xA8 - 0x74];
-    void *slotsA8[12];
-    s32 numD8;
-    s32 numDC;
-    s32 numE0;
-    u8 fillerE4[0xE8 - 0xE4];
-    u16 flagsE8;
-};
-
-struct SlotOwner
-{
-    u8 filler0[0xE8];
-    u16 state;
-};
-struct MiniObj;
 
 extern const u8 gHeapTagSpritePair0[];
 extern const u8 gHeapTagSpritePair1[];
-struct Timer;
 
 // Where the slot puzzle's row cursor draws its 2x2 marks in the BG map (two map rows per board row).
 #define SLOT_MAP ((u16 *)0x0600680C)
@@ -867,266 +795,156 @@ extern const u8 gSlotHudDownScript[];
 extern const u8 gSlotHudLeftScript[];
 extern const u8 gSlotHudRightScript[];
 
-/* TRUE while any of the twelve slot objects is still alive. */
-static inline u8 slots_in_use(struct SlotObj *obj)
+/* Whether a line is still moving. */
+static inline u8 slots_in_use(struct SlotBoard *board)
 {
     s32 i;
 
     for (i = 0; i < 12; i++)
     {
-        if (obj->slotsA8[i] != 0)
+        if (board->timers[0][i] != 0)
             return TRUE;
     }
     return FALSE;
 }
 
-/* Two neighbouring slots of a group: one holds the object that is moving in, the other is the slot it
-   fills. Which half is which depends on the group's direction (row_c fills from b into a, fill_slot_group
-   from a into b). */
-struct SlotPair
+/* Slides the pieces of a row left by one cell where there is room, with the sliding sound. */
+void obj_setup_row_slots_a(struct SlotBoard *board, s32 row)
 {
-    void *a;
-    u8 filler4[0x14];
-    void *b;
-};
-
-/* Moves every object of row `group` one column to the left where that cell is empty (starting its
-   slide with obj_setup_slot). If anything moved it claims slot 97 and sets the row's slotsA8 entry
-   to 8, otherwise it releases slot 97 and clears the entry. */
-void obj_setup_row_slots_a(struct SlotObj *obj, s32 group)
-{
-    u32 spawned;
+    u32 moved;
     s32 col;
 
-    spawned = 0;
-    for (col = 1; col < 6; col++)
+    moved = 0;
+    for (col = 1; col < SLOT_BOARD_SIZE; col++)
     {
-        u32 row;
-        u32 srcOfs;
-        u32 dstOfs;
-        u8 *cells;
-        void **src;
-        void **dst;
-        u32 cur;
-
-        row = group * 0x18;
-        cells = (u8 *)obj + 8;
-        dstOfs = row + (col - 1) * 4;
-        dst = (void **)(cells + dstOfs);
-        cur = (u32)*dst;
-        srcOfs = col * 4;
-        srcOfs += row;
-        src = (void **)(cells + srcOfs);
-        if (cur == 0 && *src != NULL)
+        if (board->pieces[row][col - 1] == NULL && board->pieces[row][col] != NULL)
         {
-            obj_setup_slot(*src, (col << 12) + 0x3600, 0, (group << 12) + 0x3A00, 8, (u8)cur);
-            *dst = *src;
-            ((struct SlotObj *)*dst)->flags50 = 6 - col;
-            *src = (void *)cur;
-            spawned++;
+            obj_setup_slot(board->pieces[row][col], (col << 12) + 0x3600, 0, (row << 12) + 0x3A00, 8, (u8)0);
+            board->pieces[row][col - 1] = board->pieces[row][col];
+            board->pieces[row][col - 1]->depth = 6 - col;
+            board->pieces[row][col] = NULL;
+            moved++;
         }
     }
-    if (spawned != 0)
+    if (moved != 0)
     {
-        obj_claim_slot_97((struct HudObj *)obj);
-        obj->slotsA8[group] = (void *)8;
-        obj->flagsE8 |= 3;
+        obj_claim_slot_97(board);
+        board->timers[SLOT_ROWS][row] = 8;
+        board->flags |= SLOT_BOARD_ROW | SLOT_BOARD_LEFT;
     }
     else
     {
-        obj_release_slot_97((struct HudObj *)obj);
-        obj->slotsA8[group] = NULL;
-        obj->flagsE8 &= 0xFF80;
+        obj_release_slot_97(board);
+        board->timers[SLOT_ROWS][row] = 0;
+        board->flags &= ~SLOT_BOARD_MOVING;
     }
 }
 
-void obj_setup_row_slots_b(struct SlotObj *obj, s32 group)
+/* Slides the pieces of a row right by one cell where there is room, with the sliding sound. */
+void obj_setup_row_slots_b(struct SlotBoard *board, s32 row)
 {
-    u32 spawned;
-    u8 *t;
-    u32 shift;
-    u32 order;
-    void **s;
+    u32 moved;
     s32 col;
-    u32 ofs;
-    u32 row;
-    u8 *b;
-    u32 cur;
 
-    spawned = 0;
-    col = 4;
-    row = group * 0x18;
-    order = 0x9600;
-    ofs = row + 0x14;
-    t = (u8 *)obj + 8;
-    shift = group << 12;
-    b = (u8 *)(row + (u32)t);
-    s = (void **)(b + 0x10);
-    for (; col >= 0; col--)
+    moved = 0;
+    for (col = 4; col >= 0; col--)
     {
-        struct SlotObj **a = (struct SlotObj **)(t + ofs);
-        void **next;
-
-        cur = (u32)*a;
-        if (cur == 0 && *s != NULL)
+        if (board->pieces[row][col + 1] == NULL && board->pieces[row][col] != NULL)
         {
-            obj_setup_slot(*s, order, 0, shift + 0x3A00, 8, (u8)cur);
-            *a = *s;
-            (*a)->flags50 = 4 - col;
-            *s = (void *)cur;
-            spawned++;
+            obj_setup_slot(board->pieces[row][col], (col << 12) + 0x5600, 0, (row << 12) + 0x3A00, 8, (u8)0);
+            board->pieces[row][col + 1] = board->pieces[row][col];
+            board->pieces[row][col + 1]->depth = 4 - col;
+            board->pieces[row][col] = NULL;
+            moved++;
         }
-        order -= 0x1000;
-        ofs -= 4;
-        next = s - 1;
-        s = next;
     }
-    if (spawned != 0)
+    if (moved != 0)
     {
-        obj_claim_slot_97((struct HudObj *)obj);
-        obj->slotsA8[group] = (void *)8;
-        obj->flagsE8 |= 5;
+        obj_claim_slot_97(board);
+        board->timers[SLOT_ROWS][row] = 8;
+        board->flags |= SLOT_BOARD_ROW | SLOT_BOARD_RIGHT;
     }
     else
     {
-        obj_release_slot_97((struct HudObj *)obj);
-        obj->slotsA8[group] = NULL;
-        obj->flagsE8 &= 0xFF80;
+        obj_release_slot_97(board);
+        board->timers[SLOT_ROWS][row] = 0;
+        board->flags &= ~SLOT_BOARD_MOVING;
     }
 }
 
-/* One row group of the slot board: every empty slot among its five pairs takes the object waiting
-   behind it (its flags50 gets the group's limit), and the group's count and flagsE8 bits are updated. */
-void obj_setup_row_slots_c(struct SlotObj *obj, s32 group)
+/* Slides the pieces of a column up by one cell where there is room, with the sliding sound. */
+void obj_setup_row_slots_c(struct SlotBoard *board, s32 col)
 {
-    struct SlotPair *pair;
-    u8 *base;
-    u8 *row;
-    s32 i;
-    u32 spawned;
-    u32 shift;
-    s32 limit;
-    u32 ofs;
-    u32 order;
-    u32 cur;
-    register void *next asm("r0");
-
-    spawned = 0;
-    cur = 0;
-    ofs = group << 2;
-    base = (u8 *)obj - 0x10;
-    row = (u8 *)(ofs + (u32)base);
-    pair = (struct SlotPair *)(row + 0x18);
-    order = 0x3A00;
-    shift = group << 12;
-    limit = 5 - group;
-    for (i = 4; i >= 0; i--)
-    {
-        cur = (u32)pair->a;
-        if (cur == 0 && (next = pair->b) != NULL)
-        {
-            obj_setup_slot(next, shift + 0x4600, 0, order, 8, (u8)cur);
-            pair->a = pair->b;
-            ((struct SlotObj *)pair->a)->flags50 = limit;
-            pair->b = (void *)cur;
-            spawned++;
-        }
-        pair = (struct SlotPair *)((u8 *)pair + 0x18);
-        order += 0x1000;
-    }
-    if (spawned != 0)
-    {
-        u8 *counts;
-        u16 flags;
-
-        obj_claim_slot_97((struct HudObj *)obj);
-        counts = (u8 *)obj + 0xC0;
-        *(u32 *)(counts + ofs) = 8;
-        flags = 0x18 | obj->flagsE8;
-        obj->flagsE8 = flags;
-    }
-    else
-    {
-        u8 *counts;
-
-        obj_release_slot_97((struct HudObj *)obj);
-        counts = (u8 *)obj + 0xC0;
-        *(u32 *)(counts + ofs) = 0;
-        obj->flagsE8 &= 0xFF80;
-    }
-}
-
-/* Fills the empty slots of one group from the back: an empty slot takes the object waiting in its
-   pair, which then moves into the slot. The group's counter becomes 8 (and the slot-97 sound is
-   claimed) when anything moved, otherwise it is 0 and the sound is released. */
-void obj_fill_slot_group(struct SlotObj *obj, s32 group)
-{
-    struct SlotPair *pair;
-    u8 *pairBase;
-    u8 *table;
-    s32 i;
-    u32 spawned;
-    u32 slotShift;
+    u32 moved;
     s32 row;
-    u32 groupOfs;
-    u32 order;
-    u32 occupant;
 
-    spawned = 0;
-    i = 4;
-    groupOfs = group << 2;
-    table = (u8 *)obj + 8;
-    pairBase = (u8 *)(groupOfs + (u32)table);
-    pair = (struct SlotPair *)(pairBase + 0x60);
-    order = 0x8A00;
-    slotShift = group << 12;
-    row = 5 - group;
-    for (; i >= 0; i--)
+    moved = 0;
+    for (row = 1; row < SLOT_BOARD_SIZE; row++)
     {
-        occupant = (u32)pair->b;
-        if (occupant == 0 && pair->a != NULL)
+        if (board->pieces[row - 1][col] == NULL && board->pieces[row][col] != NULL)
         {
-            obj_setup_slot(pair->a, slotShift + 0x4600, 0, order, 8, (u8)occupant);
-            pair->b = pair->a;
-            *(u16 *)(pair->b + 0x50) = row;
-            pair->a = (void *)occupant;
-            spawned++;
+            obj_setup_slot(board->pieces[row][col], (col << 12) + 0x4600, 0, (row << 12) + 0x2A00, 8, (u8)0);
+            board->pieces[row - 1][col] = board->pieces[row][col];
+            board->pieces[row - 1][col]->depth = 5 - col;
+            board->pieces[row][col] = NULL;
+            moved++;
         }
-        pair = (struct SlotPair *)((u8 *)pair - 0x18);
-        order -= 0x1000;
     }
-    if (spawned != 0)
+    if (moved != 0)
     {
-        u8 *counters;
-        u16 flags;
-
-        obj_claim_slot_97((struct HudObj *)obj);
-        counters = (u8 *)obj + 0xC0;
-        *(u32 *)(counters + groupOfs) = 8;
-        flags = 0x28 | obj->flagsE8;
-        obj->flagsE8 = flags;
+        obj_claim_slot_97(board);
+        board->timers[SLOT_COLUMNS][col] = 8;
+        board->flags |= SLOT_BOARD_COLUMN | SLOT_BOARD_UP;
     }
     else
     {
-        u8 *counters;
-
-        obj_release_slot_97((struct HudObj *)obj);
-        counters = (u8 *)obj + 0xC0;
-        *(u32 *)(counters + groupOfs) = 0;
-        obj->flagsE8 &= 0xFF80;
+        obj_release_slot_97(board);
+        board->timers[SLOT_COLUMNS][col] = 0;
+        board->flags &= ~SLOT_BOARD_MOVING;
     }
 }
 
-/* Draws the HUD's two numbers (numD8 and numDC, 0-999) as three 2-tile-tall digits each, copied
-   from the digit tiles at HUD_DIGITS: the upper one at row 5, the lower one at row 15, column 2. */
-void draw_two_numbers(struct SlotObj *obj)
+/* Slides the pieces of a column down by one cell where there is room, with the sliding sound. */
+void obj_fill_slot_group(struct SlotBoard *board, s32 col)
+{
+    u32 moved;
+    s32 row;
+
+    moved = 0;
+    for (row = 4; row >= 0; row--)
+    {
+        if (board->pieces[row + 1][col] == NULL && board->pieces[row][col] != NULL)
+        {
+            obj_setup_slot(board->pieces[row][col], (col << 12) + 0x4600, 0, (row << 12) + 0x4A00, 8, (u8)0);
+            board->pieces[row + 1][col] = board->pieces[row][col];
+            board->pieces[row + 1][col]->depth = 5 - col;
+            board->pieces[row][col] = NULL;
+            moved++;
+        }
+    }
+    if (moved != 0)
+    {
+        obj_claim_slot_97(board);
+        board->timers[SLOT_COLUMNS][col] = 8;
+        board->flags |= SLOT_BOARD_COLUMN | SLOT_BOARD_DOWN;
+    }
+    else
+    {
+        obj_release_slot_97(board);
+        board->timers[SLOT_COLUMNS][col] = 0;
+        board->flags &= ~SLOT_BOARD_MOVING;
+    }
+}
+
+/* Draws the score (upper) and the best score (lower) on the HUD map, three digits each. */
+void draw_two_numbers(struct SlotBoard *board)
 {
     u16 *src;
     u16 *dst;
     s32 value;
     s32 digit;
 
-    value = obj->numD8;
+    value = board->score;
     digit = 0;
     while (value > 99)
     {
@@ -1155,7 +973,7 @@ void draw_two_numbers(struct SlotObj *obj)
     dst[0] = src[0];
     dst[0x20] = src[0x20];
 
-    value = obj->numDC;
+    value = board->bestScore;
     digit = 0;
     while (value > 99)
     {
@@ -1185,13 +1003,11 @@ void draw_two_numbers(struct SlotObj *obj)
     dst[0x20] = src[0x20];
 }
 
-/* Draws the labels of the HUD's two numbers in the current language, then the numbers. The upper
-   number gets the 4x2 label at column 12 of the language's label row. For languages 2-4 the lower
-   number gets the one at column 8; for the others column 8's label goes two rows higher and the
-   lower number gets column 12's label too. */
-void hud_update_tiles(struct SlotObj *obj)
+/* Shows the score and the best score with their labels. In the languages 2 to 4 the best score has a label
+   of its own; in the others it is a word above the score's label. */
+void hud_update_tiles(struct SlotBoard *board)
 {
-    obj->flagsE8 |= 0x1000;
+    board->flags |= SLOT_BOARD_SCORE_SHOWN;
     switch (gSys.lang)
     {
     case 2:
@@ -1276,7 +1092,7 @@ void hud_update_tiles(struct SlotObj *obj)
         }
         break;
     }
-    draw_two_numbers(obj);
+    draw_two_numbers(board);
 }
 
 /* Copies a 4x2 tile block of the HUD map from src to dst. */
@@ -1292,9 +1108,10 @@ static inline void hud_copy_block(u16 *src, u16 *dst)
     dst[0x23] = src[0x23];
 }
 
-void obj_reset_hud_tiles(struct SlotObj *obj)
+/* Takes the two scores and their labels off the HUD map. */
+void obj_reset_hud_tiles(struct SlotBoard *board)
 {
-    obj->flagsE8 &= ~0x1000;
+    board->flags &= ~SLOT_BOARD_SCORE_SHOWN;
     hud_copy_block(HUD_MAP_AT(0, 6), HUD_MAP_AT(3, 0));
     {
         u16 *label = HUD_MAP_AT(0, 6);
@@ -1354,17 +1171,15 @@ void obj_reset_hud_tiles(struct SlotObj *obj)
     }
 }
 
-/* Frame update of the slot puzzle's column cursor. Holding LEFT/RIGHT moves it to the column beside
-   it (columns 0-5); holding A and pressing UP/DOWN shifts the whole column that way
-   (obj_setup_row_slots_c moves it up, obj_fill_slot_group down) once no slot is still moving, and
-   draws the column's arrow mark. While gate flag 1 is set the plain mark is drawn. */
-void obj_update_slot(struct HudSprite *cursor, struct SlotObj *board)
+/* One frame of Mario: LEFT and RIGHT walk to another column, UP and DOWN slide the column while A is held.
+   An arrow at the column shows the slide until gate flag 1. */
+void obj_update_slot(struct SlotCursor *cursor, struct SlotBoard *board)
 {
     obj_copy_mode_fields(&cursor->base);
     obj_script_step(&cursor->base);
     if (gate_flag_set(1))
     {
-        s32 col = cursor->unk6C * 2 + 8;
+        s32 col = cursor->line * 2 + 8;
         u16 *src = (u16 *)0x060068BC;
         u16 *dst = SLOT_COLUMN_MAP + col;
 
@@ -1373,18 +1188,18 @@ void obj_update_slot(struct HudSprite *cursor, struct SlotObj *board)
         dst[0x20] = *(u16 *)0x060068FC;
         dst[0x21] = *(u16 *)0x060068FE;
     }
-    if (obj_is_done(&cursor->base) && !(board->flagsE8 & 0x80))
+    if (obj_is_done(&cursor->base) && !(board->flags & SLOT_BOARD_LOCKED))
     {
-        if ((gSys.keys[0].held & A_BUTTON) && (((u8)cursor->unk74 ^ 1) & 1))
+        if ((gSys.keys[0].held & A_BUTTON) && (((u8)cursor->flags ^ 1) & 1))
         {
             cursor->base.frame = 4;
             if (!slots_in_use(board))
             {
                 if (gSys.keys[0].pressed & DPAD_UP)
                 {
-                    obj_setup_row_slots_c(board, cursor->unk6C);
+                    obj_setup_row_slots_c(board, cursor->line);
                     {
-                        s32 col = cursor->unk6C * 2 + 8;
+                        s32 col = cursor->line * 2 + 8;
                         u16 *src = (u16 *)0x0600693C;
                         u16 *dst = SLOT_COLUMN_MAP + col;
 
@@ -1393,13 +1208,13 @@ void obj_update_slot(struct HudSprite *cursor, struct SlotObj *board)
                         dst[0x20] = *(u16 *)0x0600697C;
                         dst[0x21] = *(u16 *)0x0600697E;
                     }
-                    obj_set_table_fields(&cursor->base, (void *)gSlotHudUpScript);
+                    obj_set_table_fields(&cursor->base, gSlotHudUpScript);
                 }
                 else if (gSys.keys[0].pressed & DPAD_DOWN)
                 {
-                    obj_fill_slot_group(board, cursor->unk6C);
+                    obj_fill_slot_group(board, cursor->line);
                     {
-                        s32 col = cursor->unk6C * 2 + 8;
+                        s32 col = cursor->line * 2 + 8;
                         u16 *src = (u16 *)0x060069BC;
                         u16 *dst = SLOT_COLUMN_MAP + col;
 
@@ -1408,34 +1223,34 @@ void obj_update_slot(struct HudSprite *cursor, struct SlotObj *board)
                         dst[0x20] = *(u16 *)0x060069FC;
                         dst[0x21] = *(u16 *)0x060069FE;
                     }
-                    obj_set_table_fields(&cursor->base, (void *)gSlotHudDownScript);
+                    obj_set_table_fields(&cursor->base, gSlotHudDownScript);
                 }
             }
         }
-        else if (!(cursor->unk74 & 2))
+        else if (!(cursor->flags & SLOT_CURSOR_NO_MOVE))
         {
             if (gSys.keys[0].held & DPAD_LEFT)
             {
-                if (cursor->unk6C > 0)
+                if (cursor->line > 0)
                 {
-                    cursor->unk6C--;
-                    obj_setup_slot(cursor, (cursor->unk6C << 12) + 0x4800, 0, 0x2400, 8, (u8)0);
+                    cursor->line--;
+                    obj_setup_slot(&cursor->base, (cursor->line << 12) + 0x4800, 0, 0x2400, 8, (u8)0);
                     cursor->base.anim = 1;
                     cursor->base.frame = 6;
                     obj_script_step(&cursor->base);
-                    cursor->unk70++;
+                    cursor->moves++;
                 }
             }
             else if (gSys.keys[0].held & DPAD_RIGHT)
             {
-                if (cursor->unk6C <= 4)
+                if (cursor->line <= 4)
                 {
-                    cursor->unk6C++;
-                    obj_setup_slot(cursor, (cursor->unk6C << 12) + 0x4800, 0, 0x2400, 8, (u8)0);
+                    cursor->line++;
+                    obj_setup_slot(&cursor->base, (cursor->line << 12) + 0x4800, 0, 0x2400, 8, (u8)0);
                     cursor->base.anim = 1;
                     cursor->base.frame = 2;
                     obj_script_step(&cursor->base);
-                    cursor->unk70++;
+                    cursor->moves++;
                 }
             }
             else
@@ -1444,19 +1259,18 @@ void obj_update_slot(struct HudSprite *cursor, struct SlotObj *board)
             }
         }
     }
-    obj_update_frame_flags((struct MiniObj *)cursor);
+    obj_update_frame_flags(&cursor->base);
 }
 
-/* Frame update of the slot puzzle's row cursor. Holding UP/DOWN moves it to the row above or below
-   (rows 0-5); holding A and pressing LEFT/RIGHT shifts the whole row that way (once no slot is
-   still moving) and draws the row's arrow mark. While gate flag 2 is set the plain mark is drawn. */
-void obj_update_slot_2(struct HudSprite *cursor, struct SlotObj *board)
+/* One frame of Luigi: UP and DOWN walk to another row, LEFT and RIGHT slide the row while A is held. An
+   arrow at the row shows the slide until gate flag 2. */
+void obj_update_slot_2(struct SlotCursor *cursor, struct SlotBoard *board)
 {
     obj_copy_mode_fields(&cursor->base);
     obj_script_step(&cursor->base);
     if (gate_flag_set(2))
     {
-        s32 col = cursor->unk6C * 0x40 + 0xC0;
+        s32 col = cursor->line * 0x40 + 0xC0;
         u16 *src = (u16 *)0x06006D04;
         u16 *dst = SLOT_MAP + col;
 
@@ -1465,18 +1279,18 @@ void obj_update_slot_2(struct HudSprite *cursor, struct SlotObj *board)
         dst[0x20] = *(u16 *)0x06006D44;
         dst[0x21] = *(u16 *)0x06006D46;
     }
-    if (obj_is_done(&cursor->base) && !(board->flagsE8 & 0x80))
+    if (obj_is_done(&cursor->base) && !(board->flags & SLOT_BOARD_LOCKED))
     {
-        if ((gSys.keys[0].held & A_BUTTON) && (((u8)cursor->unk74 ^ 1) & 1))
+        if ((gSys.keys[0].held & A_BUTTON) && (((u8)cursor->flags ^ 1) & 1))
         {
             cursor->base.frame = 2;
             if (!slots_in_use(board))
             {
                 if (gSys.keys[0].pressed & DPAD_LEFT)
                 {
-                    obj_setup_row_slots_a(board, cursor->unk6C);
+                    obj_setup_row_slots_a(board, cursor->line);
                     {
-                        s32 col = cursor->unk6C * 0x40 + 0xC0;
+                        s32 col = cursor->line * 0x40 + 0xC0;
                         u16 *src = (u16 *)0x06006D08;
                         u16 *dst = SLOT_MAP + col;
 
@@ -1485,13 +1299,13 @@ void obj_update_slot_2(struct HudSprite *cursor, struct SlotObj *board)
                         dst[0x20] = *(u16 *)0x06006D48;
                         dst[0x21] = *(u16 *)0x06006D4A;
                     }
-                    obj_set_table_fields(&cursor->base, (void *)gSlotHudLeftScript);
+                    obj_set_table_fields(&cursor->base, gSlotHudLeftScript);
                 }
                 else if (gSys.keys[0].pressed & DPAD_RIGHT)
                 {
-                    obj_setup_row_slots_b(board, cursor->unk6C);
+                    obj_setup_row_slots_b(board, cursor->line);
                     {
-                        s32 col = cursor->unk6C * 0x40 + 0xC0;
+                        s32 col = cursor->line * 0x40 + 0xC0;
                         u16 *src = (u16 *)0x06006D0C;
                         u16 *dst = SLOT_MAP + col;
 
@@ -1500,34 +1314,34 @@ void obj_update_slot_2(struct HudSprite *cursor, struct SlotObj *board)
                         dst[0x20] = *(u16 *)0x06006D4C;
                         dst[0x21] = *(u16 *)0x06006D4E;
                     }
-                    obj_set_table_fields(&cursor->base, (void *)gSlotHudRightScript);
+                    obj_set_table_fields(&cursor->base, gSlotHudRightScript);
                 }
             }
         }
-        else if (!(cursor->unk74 & 2))
+        else if (!(cursor->flags & SLOT_CURSOR_NO_MOVE))
         {
             if (gSys.keys[0].held & DPAD_UP)
             {
-                if (cursor->unk6C > 0)
+                if (cursor->line > 0)
                 {
-                    cursor->unk6C--;
-                    obj_setup_slot(cursor, 0x3000, 0, (cursor->unk6C << 12) + 0x3C00, 8, (u8)0);
+                    cursor->line--;
+                    obj_setup_slot(&cursor->base, 0x3000, 0, (cursor->line << 12) + 0x3C00, 8, (u8)0);
                     cursor->base.anim = 1;
                     cursor->base.frame = 0;
                     obj_script_step(&cursor->base);
-                    cursor->unk70++;
+                    cursor->moves++;
                 }
             }
             else if (gSys.keys[0].held & DPAD_DOWN)
             {
-                if (cursor->unk6C <= 4)
+                if (cursor->line <= 4)
                 {
-                    cursor->unk6C++;
-                    obj_setup_slot(cursor, 0x3000, 0, (cursor->unk6C << 12) + 0x3C00, 8, (u8)0);
+                    cursor->line++;
+                    obj_setup_slot(&cursor->base, 0x3000, 0, (cursor->line << 12) + 0x3C00, 8, (u8)0);
                     cursor->base.anim = 1;
                     cursor->base.frame = 4;
                     obj_script_step(&cursor->base);
-                    cursor->unk70++;
+                    cursor->moves++;
                 }
             }
             else
@@ -1536,93 +1350,62 @@ void obj_update_slot_2(struct HudSprite *cursor, struct SlotObj *board)
             }
         }
     }
-    obj_update_frame_flags((struct MiniObj *)cursor);
+    obj_update_frame_flags(&cursor->base);
 }
 
-// Sets obj up as the HUD's sprite pair (class gClassEc78): two child objects, each with a sprite
-// of sprite set 0x5009 (animations 0x11 and 0x10) and its flag bit 4 set (obj_update_sprite_mode
-// clears it while A is held), placed at +0x18 = 0x6E00 and +0x20 = 0x5C00; both children go into
-// list. Ends by releasing the children's sprite slots (obj_release_child_sprites).
-struct SlotObj *obj_init_sprite_pair(struct SlotObj *obj, void *list)
+/* Makes the two bars that mark the cursors' row and column, hidden at first. */
+struct SlotMarks *obj_init_sprite_pair(struct SlotMarks *marks, struct MiniObjList *list)
 {
     struct Sprite *sprite;
 
-    obj_init_big((struct MiniObj *)obj, 0xA);
-    obj->classPtr = gClassEc78;
-    obj->childA = (struct MiniObj *)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSpritePair0, 0), 0xB);
-    list_insert(list, obj->childA);
-    obj_create_sprite_10(obj->childA, 4, 0x5009, 0, 0x11, 2);
-    obj->childA->pos.x = 0x6E00;
-    sprite = obj->childA->sprite;
+    obj_init_big(&marks->base, 0xA);
+    marks->base.vtable = gClassEc78;
+    marks->row = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSpritePair0, 0), 0xB);
+    list_insert(list, marks->row);
+    obj_create_sprite_10(marks->row, 4, 0x5009, 0, 0x11, 2);
+    marks->row->pos.x = 0x6E00;
+    sprite = marks->row->sprite;
     sprite->flags.bits.hold = 1;
 
-    obj->childB = (struct MiniObj *)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSpritePair1, 0), 0xC);
-    list_insert(list, obj->childB);
-    obj_create_sprite_10(obj->childB, 4, 0x5009, 0, 0x10, 2);
-    obj->childB->pos.z = 0x5C00;
-    sprite = obj->childB->sprite;
+    marks->column = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSpritePair1, 0), 0xC);
+    list_insert(list, marks->column);
+    obj_create_sprite_10(marks->column, 4, 0x5009, 0, 0x10, 2);
+    marks->column->pos.z = 0x5C00;
+    sprite = marks->column->sprite;
     sprite->flags.bits.hold = 1;
 
-    obj_release_child_sprites((struct HudSprite *)obj);
-    return obj;
+    obj_release_child_sprites(marks);
+    return marks;
 }
 
-/* Per-frame update of the HUD sprite pair (see obj_init_sprite_pair): mode 5 while A is held and
- * owner->state bit 7 is clear, else mode 0. On a change, mode 5 clears both sprites' flag bit 4
- * (set at init) and their 2-bit mode field, mode 0 sets that field to 1. Then childB->unk18 follows
- * x and childA->unk20 follows y - 0x500. */
-void obj_update_sprite_mode(struct SlotObj *obj, struct SlotOwner *owner, u32 x, u32 y)
+/* Moves the bars to the cursors: x of the column, y of the row. They light up (animation 5) while A is
+   held and the board isn't locked. */
+void obj_update_sprite_mode(struct SlotMarks *marks, struct SlotBoard *board, u32 x, u32 y)
 {
-    obj_copy_mode_fields((struct MiniObj *)obj);
-    if ((gSys.keys[0].held & A_BUTTON) && !(owner->state & 0x80))
-        obj->mode = 5;
+    obj_copy_mode_fields(&marks->base);
+    if ((gSys.keys[0].held & A_BUTTON) && !(board->flags & SLOT_BOARD_LOCKED))
+        marks->base.anim = 5;
     else
-        obj->mode = 0;
-    if (obj->prevMode != obj->mode)
+        marks->base.anim = 0;
+    if (marks->base.prevAnim != marks->base.anim)
     {
-        switch (obj->mode)
+        switch (marks->base.anim)
         {
         case 5:
-            obj->childA->sprite->flags.bits.hold = 0;
-            obj->childB->sprite->flags.bits.hold = 0;
-            obj->childA->sprite->flags.bits.mode = 0;
-            obj->childB->sprite->flags.bits.mode = 0;
+            marks->row->sprite->flags.bits.hold = 0;
+            marks->column->sprite->flags.bits.hold = 0;
+            marks->row->sprite->flags.bits.mode = 0;
+            marks->column->sprite->flags.bits.mode = 0;
             break;
         case 0:
-            obj->childA->sprite->flags.bits.mode = 1;
-            obj->childB->sprite->flags.bits.mode = 1;
+            marks->row->sprite->flags.bits.mode = 1;
+            marks->column->sprite->flags.bits.mode = 1;
             break;
         }
     }
-    obj->childB->pos.x = x;
-    obj->childA->pos.z = y - 0x500;
+    marks->column->pos.x = x;
+    marks->row->pos.z = y - 0x500;
 }
-
-struct HudScene
-{
-    struct Task task;
-    void *list;
-    void *window;
-    void *hudTask;
-    void *spriteA;
-    void *spriteB;
-    void *hud;
-    void *pair;
-    void *clearBlock;
-    void *counters;
-    u32 timer40;
-    u32 unk44;
-    u32 unk48;
-    u32 limit;
-    u16 flags50;
-};
-
-struct HudTask
-{
-    struct Task task;
-    u32 unk1C;
-    u32 unk20;
-};
 
 extern const u8 gHeapTagSceneList[];
 extern const u8 gHeapTagHudWindow[];
@@ -1641,50 +1424,42 @@ extern const u8 gUnidentifiedDitherStrip0821b735[];
 extern const u8 gSlotPuzzleGfxSolo[];
 extern const u8 gSlotPuzzleGfxLink[];
 
-struct HudCounterObj
-{
-    u8 filler0[0xDC];
-    s32 value;
-};
-
 /* Sprite of a HUD figure: sprite id, frame table and frame mode 2. */
-static inline void hud_sprite_setup(struct HudSprite *sprite, u32 id)
+static inline void hud_sprite_setup(struct SlotCursor *sprite, u32 id)
 {
     obj_create_sprite_10(&sprite->base, 0, id, 1, 0, 3);
-    obj_set_frame_table(&sprite->base, (void *)gSpriteFrameBaseByMode);
+    obj_set_frame_table(&sprite->base, gSpriteFrameBaseByMode);
     sprite->base.frame = 2;
-    obj_update_frame_flags((struct MiniObj *)sprite);
+    obj_update_frame_flags(&sprite->base);
 }
 
-/* Builds a minigame scene: its task and timer, the sprite graphics it uses, the text window, the
-   background graphics and display setup, the two brothers' sprites, the sprite pair, the
-   counters and the HUD counter (which starts at the saved var 0x1CE2, at least 9). On the first
-   visit (flag 0x1F2) it sets the scene's flags 0x11. */
-struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u8 *taskArg)
+/* Makes the slot puzzle: graphics, backgrounds and palettes, the text window, the two brothers, the bars,
+   the clock and the board. On the first visit it greets the player and offers the tutorial first. */
+struct SlotGame *scene_build_hud(struct SlotGame *game, u8 prio, u8 *taskArg)
 {
     u32 found;
     u32 zero;
     s32 spriteId;
     s32 noParent;
     struct Sys *sys;
-    u16 winPrio;
+    u16 soundId;
 
-    task_insert((struct Task *)scene, prio, taskArg);
-    scene->task.vtable = gClassScene;
-    timer_init_default((struct Timer *)(&scene->timer40));
+    task_insert(&game->task, prio, taskArg);
+    game->task.vtable = gClassScene;
+    timer_init_default(&game->timer);
     clear_gate_flags();
-    timer_set((struct Timer *)(&scene->timer40), 0x20);
+    timer_set(&game->timer, 0x20);
     anim_task_start(heap_alloc2(0x24, 0, gAnim9fc0, 0), 8, gAnim9fc0, 0, 0x20);
-    scene->flags50 = 0;
+    game->flags = 0;
     if (get_flag_bit(0x1F2) == 0)
     {
         tween_groups_set_flag_bit(0x1F2, 1);
-        scene->flags50 |= 0x11;
+        game->flags |= SLOT_GAME_OFFER_TUTORIAL | SLOT_GAME_FIRST_TEXT;
     }
     if (get_flag_bit(0x1F3) != 0)
-        scene->flags50 |= 8;
+        game->flags |= SLOT_GAME_WON;
 
-    // tiles and palettes of the sprites 0x1001, 0x1002, 0x105F, 0x107D, 0x105D, 0x107B and 0x5009
+    // tiles and palettes of the marks 0x1001, 0x1002, 0x105F, 0x107D, 0x105D, 0x107B and 0x5009
     spriteId = 0x1001;
     noParent = -1;
     lookup_or_alloc_13b4(0, spriteId, noParent, 1);
@@ -1711,13 +1486,10 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u8 *taskArg)
     lookup_or_alloc_14b8(4, spriteId, noParent, 1);
     find_or_alloc_obj_slots(4, spriteId, 0, 0, 0, &found, noParent);
 
-    scene->list = obj_init_empty(heap_alloc2(0x10, 0, gHeapTagSceneList, 0));
-    {
-        void *window = window_obj_setup(heap_alloc2(0xA4, 0, gHeapTagHudWindow, 0), 1, 2, 0x17, 0xE);
-        scene->window = window;
-        winPrio = 0x93;
-        *(u16 *)(window + 0xA2) = winPrio;
-    }
+    game->objs = obj_init_empty(heap_alloc2(0x10, 0, gHeapTagSceneList, 0));
+    game->window = window_obj_setup(heap_alloc2(0xA4, 0, gHeapTagHudWindow, 0), 1, 2, 0x17, 0xE);
+    soundId = 0x93;
+    game->window->soundId = soundId;
 
     // backgrounds: tiles at VRAM + 0 (BG2, BG3) and + 0x4000 (BG0), maps at + 0x7000 (BG2),
     // + 0x6800 (BG3) and + 0x7800 (BG0, cleared)
@@ -1747,318 +1519,284 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u8 *taskArg)
                       DISPCNT_OBJ_ON;
 
     {
-        struct HudTask *task = heap_alloc2(0x24, 0, gHeapTagHudTask, 0);
+        struct MiniDrawTask *task = heap_alloc2(0x24, 0, gHeapTagHudTask, 0);
         task_insert(&task->task, 8, gHeapTagHudTask);
         task->task.vtable = gClassTask;
-        task->unk20 = 0;
-        task->unk1C = 0;
-        scene->hudTask = task;
-        task->task.parent = &scene->task;
+        task->scrollY = 0;
+        task->scrollX = 0;
+        game->drawTask = task;
+        task->task.parent = &game->task;
     }
-    scene->unk44 = 0;
-    scene->unk48 = 0;
+    game->state = SLOT_GAME_START;
+    game->step = 0;
 
     // the two brothers
     {
-        void *list = scene->list;
-        struct HudSprite *sprite = heap_alloc2(0x78, 0, gHeapTagHudSpriteA, 0);
-        obj_init_big((struct MiniObj *)sprite, 0);
-        sprite->base.vtable = gClassSpriteA;
-        hud_sprite_setup(sprite, 0x1001);
-        sprite->base.pos.x = 0x4800;
-        sprite->base.pos.z = 0x2400;
-        sprite->unk6C = 0;
-        sprite->unk70 = 0;
-        sprite->unk74 = 0;
-        scene->spriteA = sprite;
-        list_insert(list, &sprite->base);
+        struct MiniObjList *list = game->objs;
+        struct SlotCursor *cursor = heap_alloc2(0x78, 0, gHeapTagHudSpriteA, 0);
+        obj_init_big(&cursor->base, 0);
+        cursor->base.vtable = gClassSpriteA;
+        hud_sprite_setup(cursor, 0x1001);
+        cursor->base.pos.x = 0x4800;
+        cursor->base.pos.z = 0x2400;
+        cursor->line = 0;
+        cursor->moves = 0;
+        cursor->flags = 0;
+        game->mario = cursor;
+        list_insert(list, &cursor->base);
     }
     {
-        void *list = scene->list;
-        struct HudSprite *sprite = heap_alloc2(0x78, 0, gHeapTagHudSpriteB, 0);
-        obj_init_big((struct MiniObj *)sprite, 1);
-        sprite->base.vtable = gClassSpriteB;
-        hud_sprite_setup(sprite, 0x1002);
-        sprite->base.pos.x = 0x3000;
-        sprite->base.pos.z = 0x3C00;
-        sprite->unk6C = 0;
-        sprite->unk70 = 0;
-        sprite->unk74 = 0;
-        scene->spriteB = sprite;
-        list_insert(list, &sprite->base);
+        struct MiniObjList *list = game->objs;
+        struct SlotCursor *cursor = heap_alloc2(0x78, 0, gHeapTagHudSpriteB, 0);
+        obj_init_big(&cursor->base, 1);
+        cursor->base.vtable = gClassSpriteB;
+        hud_sprite_setup(cursor, 0x1002);
+        cursor->base.pos.x = 0x3000;
+        cursor->base.pos.z = 0x3C00;
+        cursor->line = 0;
+        cursor->moves = 0;
+        cursor->flags = 0;
+        game->luigi = cursor;
+        list_insert(list, &cursor->base);
     }
     {
-        void *list = scene->list;
-        void *pair = obj_init_sprite_pair(heap_alloc2(0x74, 0, gHeapTagHudPair, 0), scene->list);
-        scene->pair = pair;
-        list_insert(list, pair);
+        struct MiniObjList *list = game->objs;
+        struct SlotMarks *marks = obj_init_sprite_pair(heap_alloc2(0x74, 0, gHeapTagHudPair, 0), game->objs);
+        game->marks = marks;
+        list_insert(list, &marks->base);
     }
     {
-        void *list = scene->list;
-        struct HudSprite *counters = heap_alloc2(0x78, 0, gHeapTagHudCounters, 0);
-        obj_init_big((struct MiniObj *)counters, 0xD);
-        counters->base.vtable = gClassCounter;
-        obj_init_counters(counters);
-        obj_restore_counter_tiles((struct EffectObj *)counters);
-        scene->counters = counters;
-        list_insert(list, &counters->base);
+        struct MiniObjList *list = game->objs;
+        struct SlotClock *clock = heap_alloc2(0x78, 0, gHeapTagHudCounters, 0);
+        obj_init_big(&clock->base, 0xD);
+        clock->base.vtable = gClassCounter;
+        obj_init_counters(clock);
+        obj_restore_counter_tiles(clock);
+        game->clock = clock;
+        list_insert(list, &clock->base);
     }
-    scene->clearBlock = obj_clear(heap_alloc2(0x30, 0, gHeapTagHudCounterB, 0), 0xD);
-    scene->hud = obj_create_hud_counter(heap_alloc2(0x110, 0, gHeapTagHudCounterObj, 0), scene->list);
-    scene->limit = 9;
+    game->view = obj_clear(heap_alloc2(0x30, 0, gHeapTagHudCounterB, 0), 0xD);
+    game->board = obj_create_hud_counter(heap_alloc2(0x110, 0, gHeapTagHudCounterObj, 0), game->objs);
+    game->bestScore = 9;
     tween_groups_set_flag_bit(0x1EC, 0);
     write_var(0x1CDC, 0);
-    ((struct HudCounterObj *)scene->hud)->value = read_var(0x1CE2);
-    if (((struct HudCounterObj *)scene->hud)->value <= 8)
-        ((struct HudCounterObj *)scene->hud)->value = 9;
-    obj_list_update_pos(scene->list, 0, 0);
+    game->board->bestScore = read_var(0x1CE2);
+    if (game->board->bestScore <= 8)
+        game->board->bestScore = 9;
+    obj_list_update_pos(game->objs, 0, 0);
     *(u16 *)gBgPaletteShadow = 0;
     gSys.bgPalDirty = 0xFFFF; // upload every palette
-    return scene;
+    return game;
 }
 
-// The slot HUD object's per-frame state machine: 0 reloads every palette and starts song 3 on music
-// player 0, 1 waits out the timer, 2-5 run the HUD's stages, 6 waits again, and 7 blacks out the
-// palette, stops the music, clears the BLDCNT/BLDY shadows and deletes the object.
-void slot_hud_obj_run_state(struct SlotObj *obj)
+/* One frame of the slot puzzle. */
+void slot_hud_obj_run_state(struct SlotGame *game)
 {
-    struct SlotLink *link;
     struct Sys *sys;
     vu16 *blend;
 
     rand_scaled(0, 2);
-    switch (obj->state)
+    switch (game->state)
     {
-    case 0:
+    case SLOT_GAME_START:
         sys = &gSys;
         sys->palMask = -1; /* reload every palette */
         set_slot_target(0, 3, -1);
-        obj->state = 1;
+        game->state = SLOT_GAME_FADE_IN;
         /* fall through */
-    case 1:
-        if (timer_tick((struct Timer *)(&obj->timer40)))
-            obj->state = 2;
+    case SLOT_GAME_FADE_IN:
+        if (timer_tick(&game->timer))
+            game->state = SLOT_GAME_MENU;
         break;
-    case 2:
-        slot_hud_obj_run_stage(obj);
+    case SLOT_GAME_MENU:
+        slot_hud_obj_run_stage(game);
         break;
-    case 3:
-        obj_phase_slide_a((struct SlideHud *)obj);
+    case SLOT_GAME_TUTORIAL:
+        obj_phase_slide_a(game);
         break;
-    case 4:
-        obj_phase_count_b((struct SlideHud *)obj);
+    case SLOT_GAME_PLAY:
+        obj_phase_count_b(game);
         break;
-    case 5:
-        slot_hud_obj_state4_if_flag8((struct HudObj *)obj);
+    case SLOT_GAME_PAUSED:
+        slot_hud_obj_state4_if_flag8(game);
         break;
-    case 6:
-        if (timer_tick((struct Timer *)(&obj->timer40)))
-            obj->state = 7;
+    case SLOT_GAME_FADE_OUT:
+        if (timer_tick(&game->timer))
+            game->state = SLOT_GAME_EXIT;
         break;
-    case 7:
+    case SLOT_GAME_EXIT:
         palette_fill(0);
         slot_reset(0);
         blend = &gBldCntShadow; /* BLDCNT shadow, then BLDY */
         *blend = 0;
         blend += 2;
         *blend = 0;
-        if (obj == NULL)
+        if (game == NULL)
             return;
-        link = obj->link;
-        link->routine((u8 *)obj + link->offset, 3); /* delete */
+        task_delete(&game->task);
         return;
     default:
         break;
     }
-    obj_copy_pos_to_shadow(obj->shadowSrc);
+    obj_copy_pos_to_shadow(game->view);
 }
 
 extern const u8 gPartBScriptModes34[];
 extern const u8 gPartCScriptModes34[];
 
-/*
- * Runs the slot HUD's message stages: each stage waits for the window and the scripts to finish,
- * draws one line of text (from the language table in gText) above the board, then moves on.
- * Stage 2 picks the result: a win, a loss/lock, or one of the two mode results.
- */
-void slot_hud_obj_run_stage(struct SlotObj *obj)
+/* The menu before a game: a timed game, leave, practice or the tutorial. */
+void slot_hud_obj_run_stage(struct SlotGame *game)
 {
     struct Sprite *anchor;
     s32 textX;
     s32 textY;
     u32 drawFlags;
 
-    obj_script_step(obj->scriptA);
-    obj_script_step(obj->scriptB);
-    anchor = obj->board->child0->sprite;
+    obj_script_step(&game->mario->base);
+    obj_script_step(&game->luigi->base);
+    anchor = game->board->dealer->sprite;
     textX = anchor->x;
     textY = anchor->y - 0x18;
     drawFlags = 0;
-    switch (obj->stage48)
+    switch (game->step)
     {
     case 0:
-        if (obj_flush_anim(obj->window20) != 0)
+        if (obj_flush_anim(game->window) != 0)
             break;
-        if (!obj_is_done(obj->scriptA))
+        if (!obj_is_done(&game->mario->base))
             break;
-        obj->flags50 &= 0xFFF9;
-        if (obj->flags50 & 1)
+        game->flags &= ~(SLOT_GAME_NO_CLOCK | SLOT_GAME_AFTER_MENU_TUTORIAL);
+        if (game->flags & SLOT_GAME_FIRST_TEXT)
         {
-            void *win = obj->window20;
-            const u32 *text = (const u32 *)(gText + 0x11C590);
-
-            win_draw_text(win, (u8 *)text[gSys.lang], textX, textY, drawFlags);
-            obj->stage48 = 1;
+            win_draw_text(game->window, LANG_TEXT(0x11C590), textX, textY, drawFlags);
+            game->step = 1;
             break;
         }
-        if (obj->flags50 & 8)
-        {
-            void *win = obj->window20;
-            const u32 *text = (const u32 *)(gText + 0x11C93C);
-
-            win_draw_text(win, (u8 *)text[gSys.lang], textX, textY, drawFlags);
-        }
+        if (game->flags & SLOT_GAME_WON)
+            win_draw_text(game->window, LANG_TEXT(0x11C93C), textX, textY, drawFlags);
         else
         {
-            void *win = obj->window20;
-            const u32 *text = (const u32 *)(gText + 0x11C928);
-
-            win_draw_text(win, (u8 *)text[gSys.lang], textX, textY, drawFlags);
-            if (obj->flags50 & 0x10)
+            win_draw_text(game->window, LANG_TEXT(0x11C928), textX, textY, drawFlags);
+            if (game->flags & SLOT_GAME_OFFER_TUTORIAL)
             {
-                obj->flags50 &= 0xFFEF;
-                obj->window20->startChoice = 3;
-                obj->window20->choice = 3;
+                game->flags &= ~SLOT_GAME_OFFER_TUTORIAL;
+                game->window->startChoice = 3;
+                game->window->choice = 3;
             }
         }
-        obj->stage48 = 2;
+        game->step = 2;
         break;
     case 1:
     {
-        s32 res = obj_flush_anim(obj->window20);
+        s32 res = obj_flush_anim(game->window);
 
         if (res != 0)
             break;
-        obj->flags50 &= 0xFFFE;
-        obj->stage48 = res;
+        game->flags &= ~SLOT_GAME_FIRST_TEXT;
+        game->step = res;
         break;
     }
     case 2:
     {
-        s32 res = obj_flush_anim(obj->window20);
+        s32 res = obj_flush_anim(game->window);
 
         switch (res)
         {
         case 1:
         {
-            struct SlotObj *board;
-            struct HudSprite *counters;
+            struct SlotBoard *board;
+            struct SlotClock *clock;
 
-            obj_release_and_flush(obj->window20, 0);
-            obj_set_table_fields(obj->scriptA, (void *)gPartBScriptAfterARelease);
-            obj_set_table_fields(obj->scriptB, (void *)gPartCScriptAfterARelease);
-            obj->stage48 = 6;
-            board = obj->board;
-            board->numD8 = 0;
-            board->numE0 = 0;
-            board->flagsE8 &= 0xFEFF;
-            hud_update_tiles(obj->board);
-            counters = obj->counters;
-            counters->unk6C = 0xB4;
-            counters->unk70 = res;
-            if ((u8)counters->unk74 != 0)
-                obj_draw_counter((struct EffectObj *)counters);
-            obj_draw_counter((struct EffectObj *)obj->counters);
+            obj_release_and_flush(game->window, 0);
+            obj_set_table_fields(&game->mario->base, gPartBScriptAfterARelease);
+            obj_set_table_fields(&game->luigi->base, gPartCScriptAfterARelease);
+            game->step = 6;
+            board = game->board;
+            board->score = 0;
+            board->linesCleared = 0;
+            board->flags &= ~SLOT_BOARD_NEW_BEST;
+            hud_update_tiles(game->board);
+            clock = game->clock;
+            clock->seconds = SLOT_GAME_SECONDS;
+            clock->frames = res;
+            if (clock->visible)
+                obj_draw_counter(clock);
+            obj_draw_counter(game->clock);
             break;
         }
         case 2:
-        case 999:
-            obj_release_and_flush(obj->window20, 0);
-            obj_set_table_fields(obj->scriptA, (void *)gPartBScriptWindowLayout);
-            obj_set_table_fields(obj->scriptB, (void *)gPartCScriptWindowLayout);
-            obj->stage48 = 7;
+        case DIALOG_CANCEL:
+            obj_release_and_flush(game->window, 0);
+            obj_set_table_fields(&game->mario->base, gPartBScriptWindowLayout);
+            obj_set_table_fields(&game->luigi->base, gPartCScriptWindowLayout);
+            game->step = 7;
             break;
         case 3:
         {
-            struct SlotObj *board;
+            struct SlotBoard *board;
 
-            obj_release_and_flush(obj->window20, 0);
-            obj_set_table_fields(obj->scriptA, (void *)gPartBScriptModes34);
-            obj_set_table_fields(obj->scriptB, (void *)gPartCScriptModes34);
-            obj->flags50 |= 4;
-            obj->stage48 = 4;
-            board = obj->board;
-            board->numD8 = 0;
-            board->numE0 = 0;
-            board->flagsE8 &= 0xFEFF;
-            obj_reset_hud_tiles(obj->board);
+            obj_release_and_flush(game->window, 0);
+            obj_set_table_fields(&game->mario->base, gPartBScriptModes34);
+            obj_set_table_fields(&game->luigi->base, gPartCScriptModes34);
+            game->flags |= SLOT_GAME_NO_CLOCK;
+            game->step = 4;
+            board = game->board;
+            board->score = 0;
+            board->linesCleared = 0;
+            board->flags &= ~SLOT_BOARD_NEW_BEST;
+            obj_reset_hud_tiles(game->board);
             break;
         }
         case 4:
-            obj_release_and_flush(obj->window20, 0);
-            obj_set_table_fields(obj->scriptA, (void *)gPartBScriptModes34);
-            obj_set_table_fields(obj->scriptB, (void *)gPartCScriptModes34);
-            obj->flags50 |= 2;
-            obj->stage48 = 5;
-            obj_reset_hud_tiles(obj->board);
+            obj_release_and_flush(game->window, 0);
+            obj_set_table_fields(&game->mario->base, gPartBScriptModes34);
+            obj_set_table_fields(&game->luigi->base, gPartCScriptModes34);
+            game->flags |= SLOT_GAME_AFTER_MENU_TUTORIAL;
+            game->step = 5;
+            obj_reset_hud_tiles(game->board);
             break;
         }
         break;
     }
     case 4:
-        if (!obj_is_done(obj->scriptA))
+        if (!obj_is_done(&game->mario->base))
             break;
-        {
-            void *win = obj->window20;
-            const u32 *text = (const u32 *)(gText + 0x11C5E0);
-
-            win_draw_text(win, (u8 *)text[gSys.lang], textX, textY, drawFlags);
-        }
-        obj->stage48 = 6;
+        win_draw_text(game->window, LANG_TEXT(0x11C5E0), textX, textY, drawFlags);
+        game->step = 6;
         break;
     case 5:
-        if (!obj_is_done(obj->scriptA))
+        if (!obj_is_done(&game->mario->base))
             break;
-        {
-            void *win = obj->window20;
-            const u32 *text = (const u32 *)(gText + 0x11C680);
-
-            win_draw_text(win, (u8 *)text[gSys.lang], textX, textY, drawFlags);
-        }
-        obj->stage48 = 6;
+        win_draw_text(game->window, LANG_TEXT(0x11C680), textX, textY, drawFlags);
+        game->step = 6;
         break;
     case 6:
-        if (obj_flush_anim(obj->window20) != 0)
+        if (obj_flush_anim(game->window) != 0)
             break;
-        if (!obj_is_done(obj->scriptA))
+        if (!obj_is_done(&game->mario->base))
             break;
-        obj_release_and_flush(obj->window20, 0);
-        if (obj->flags50 & 2)
-            obj->state = 3;
+        obj_release_and_flush(game->window, 0);
+        if (game->flags & SLOT_GAME_AFTER_MENU_TUTORIAL)
+            game->state = SLOT_GAME_TUTORIAL;
         else
-            obj->state = 4;
-        obj->stage48 = 0;
+            game->state = SLOT_GAME_PLAY;
+        game->step = 0;
         break;
     case 7:
-        if (!obj_is_done(obj->scriptA))
+        if (!obj_is_done(&game->mario->base))
             break;
-        {
-            void *win = obj->window20;
-            const u32 *text = (const u32 *)(gText + 0x11C5CC);
-
-            win_draw_text(win, (u8 *)text[gSys.lang], textX, textY, drawFlags);
-        }
-        obj->stage48 = 8;
+        win_draw_text(game->window, LANG_TEXT(0x11C5CC), textX, textY, drawFlags);
+        game->step = 8;
         break;
     case 8:
-        if (obj_flush_anim(obj->window20) != 0)
+        if (obj_flush_anim(game->window) != 0)
             break;
-        obj_release_and_flush(obj->window20, 0);
-        timer_set((struct Timer *)(&obj->timer40), 0x20);
+        obj_release_and_flush(game->window, 0);
+        timer_set(&game->timer, 0x20);
         anim_task_start(heap_alloc2(0x24, 0, gAnim9fc0, 0), 8, gAnim9fc0, 1, 0x20);
-        obj->state = 6;
+        game->state = SLOT_GAME_FADE_OUT;
         break;
     }
-    obj_list_update_pos(obj->list1C, 0, 0);
+    obj_list_update_pos(game->objs, 0, 0);
     update_obj_list();
 }

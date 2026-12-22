@@ -25,13 +25,6 @@ struct AnimPose
     u8 kind21;
 };
 
-// One of the rope's 15 points (as in minigame/jump_rope.c).
-struct AvgSample
-{
-    s32 v;
-    s32 pad[2];
-};
-
 /* a count355 value and the record to load when the counter reaches it */
 struct CountRecord
 {

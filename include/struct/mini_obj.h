@@ -3,6 +3,7 @@
 
 #include "global.h"
 #include "struct/obj_method.h"
+#include "struct/task.h"
 #include "struct/triple.h"
 
 struct Sprite;
@@ -41,7 +42,7 @@ enum MiniObjState
    1/256 px; y goes into the screen, z and jumpY up and down. */
 struct MiniObj
 {
-    u32 kind;
+    s32 kind;
     struct MiniObj *prev; /* in its MiniObjList */
     struct MiniObj *next;
     const struct MiniObjClass *vtable;
@@ -128,6 +129,15 @@ struct MiniObjList
     struct MiniObj *tail;
     u32 count;
     const struct MiniObjClass *vtable;
+};
+
+/* The task that draws a minigame's sprites each frame, whatever the game itself does; the game is the
+   task's parent. */
+struct MiniDrawTask
+{
+    struct Task task;
+    s32 scrollX;
+    s32 scrollY;
 };
 
 #endif // GUARD_STRUCT_MINI_OBJ_H

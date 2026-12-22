@@ -10,4 +10,7 @@ struct LangText
     u8 *text[5];
 };
 
+/* The current language's text of the entry at gText + off (needs globals.h and struct/sys.h) */
+#define LANG_TEXT(off) (((const struct LangText *)(gText + (off)))->text[gSys.lang])
+
 #endif // GUARD_STRUCT_LANG_TEXT_H

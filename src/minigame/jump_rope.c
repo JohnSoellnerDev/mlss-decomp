@@ -1382,7 +1382,7 @@ struct RopeJump *scene_init_kind2(struct RopeJump *obj, u8 prio, const void *tag
     s32 bx;
     s32 bz;
     u32 slots;
-    struct RopeDrawTask *drawTask;
+    struct MiniDrawTask *drawTask;
     vu16 *reg;
     s32 ax;
     s32 az;
@@ -1582,7 +1582,7 @@ void obj_end_sequence(struct RopeJump *obj, u32 flags)
 {
     struct Rope *path;
     struct FourChildObj *children;
-    struct RopeDrawTask *drawTask;
+    struct MiniDrawTask *drawTask;
     struct MiniObjList *objs;
 
     obj->task.vtable = gClassEaf8;
@@ -1680,9 +1680,6 @@ void obj_state_machine(struct RopeJump *obj)
 
 extern const u8 gObjScript08215556[];
 
-// The current language's text of the LangText at gText + off.
-#define LANG_TEXT(off) (((const struct LangText *)(gText + (off)))->text[gSys.lang])
-
 extern const struct MiniObjClass gClassEb58[];
 
 // Like init_vt_08cdeb58: a class-Eb58 sprite object at (x, y, z).
@@ -1709,27 +1706,25 @@ static inline void phase4_set_tables_28_2c(struct RopeJump *obj, const void *tab
     obj_set_table_fields(obj->turners[1], table_b);
 }
 
-// The mean x (rope + 0) or z (rope + 8) of the rope's 15 points (avg_fields_sdiv15_b/_a).
-static inline s32 rope_mean_x(void *rope)
+// avg_fields_sdiv15_b and _a, inline
+static inline s32 rope_mean_x(struct Rope *rope)
 {
     s32 sum = 0;
-    struct AvgSample *e = (struct AvgSample *)rope;
     s32 i;
 
-    for (i = 0; i < 15; i++)
-        sum += e[i].v;
-    return sum / 15;
+    for (i = 0; i < ROPE_POINTS; i++)
+        sum += rope->points[i].x;
+    return sum / ROPE_POINTS;
 }
 
-static inline s32 rope_mean_z(void *rope)
+static inline s32 rope_mean_z(struct Rope *rope)
 {
     s32 sum = 0;
-    struct AvgSample *e = (struct AvgSample *)((u8 *)rope + 8);
     s32 i;
 
-    for (i = 0; i < 15; i++)
-        sum += e[i].v;
-    return sum / 15;
+    for (i = 0; i < ROPE_POINTS; i++)
+        sum += rope->points[i].z;
+    return sum / ROPE_POINTS;
 }
 
 // path_step_loop_call on the minigame's rope: nonzero if it comes within `dist` of the point.
@@ -2135,12 +2130,13 @@ extern const void *const gPhase4ChildETable[];
 extern const void *const gPhase4ChildCTable[];
 extern const void *const gPhase4ChildDTable[];
 
-#define PHASE4_TABLE(off) ((const u32 *)(gText + (off)))
+#define PHASE4_TABLE(off) ((const struct LangText *)(gText + (off)))
 
 // Draws the current language's entry of a text table at pos.
-static inline void win_draw_lang_text_pos(void *win, const u32 *table, struct Vec2 pos)
+static inline void win_draw_lang_text_pos(struct DialogWindow *win, const struct LangText *text,
+                                          struct Vec2 pos)
 {
-    win_draw_text(win, (u8 *)table[gSys.lang], pos.x, pos.y, 0);
+    win_draw_text(win, text->text[gSys.lang], pos.x, pos.y, 0);
 }
 
 static inline void child_reset_flags(struct RopeBrother *obj)
@@ -2690,7 +2686,7 @@ void grid_lines_obj_draw_grid(struct RopeJump *obj)
 
 /* Per-frame update of the object lists: runs the list pass, then the update routine on the root list
  * (its second part at +0xA14), builds the OAM entries, and draws the grid lines of obj's child. */
-void obj_frame_update(struct RopeDrawTask *obj)
+void obj_frame_update(struct MiniDrawTask *obj)
 {
     struct RopeJump *game = (struct RopeJump *)obj->task.parent;
     u8 *root;
@@ -2888,30 +2884,26 @@ struct MiniObj *init_vt_08cdeb58(struct MiniObj *obj, u32 anim, u32 x, u32 y, u3
     return obj;
 }
 
-/* Mean of the rope's 15 z values. The points are struct RopePoint (x, y, z), so the
- * z at offset 8 of each 12-byte point is read from obj + 8 with a stride of 12. */
-s32 avg_fields_sdiv15_a(void *rope)
+/* The mean z of the rope's points */
+s32 avg_fields_sdiv15_a(struct Rope *rope)
 {
     s32 sum = 0;
-    struct AvgSample *samples = (rope + 8);
     s32 i;
 
-    for (i = 0; i < 15; i++)
-        sum += samples[i].v;
-    return sum / 15;
+    for (i = 0; i < ROPE_POINTS; i++)
+        sum += rope->points[i].z;
+    return sum / ROPE_POINTS;
 }
 
-/* Mean x of the rope's 15 points: the x of each point is the first word of its 12-byte entry
- * (the z mean is avg_fields_sdiv15_a, which starts at rope + 8). */
-s32 avg_fields_sdiv15_b(void *rope)
+/* The mean x of the rope's points */
+s32 avg_fields_sdiv15_b(struct Rope *rope)
 {
     s32 sum = 0;
-    struct AvgSample *points = rope;
     s32 i;
 
-    for (i = 0; i < 15; i++)
-        sum += points[i].v;
-    return sum / 15;
+    for (i = 0; i < ROPE_POINTS; i++)
+        sum += rope->points[i].x;
+    return sum / ROPE_POINTS;
 }
 
 /* Runs the path's copy of path_step_loop on the point (x, y, z), with the squared distance dist * dist
@@ -2975,14 +2967,14 @@ struct Rope *path_init(struct Rope *obj, u32 gravity, u32 damping, u32 segmentLe
 
 /* Sets the object's class to gClassEb10 and removes it from the task list (flags: the list kind
  * task_remove takes). */
-void obj_remove_task_eb10(struct RopeDrawTask *obj, u32 flags)
+void obj_remove_task_eb10(struct MiniDrawTask *obj, u32 flags)
 {
     obj->task.vtable = gClassEb10;
     task_remove(&obj->task, flags);
 }
 
 /* Inserts obj as a task of the given kind, then sets its class to gClassEb10 and clears its scroll position. */
-struct RopeDrawTask *init_vt_08cdeb10(struct RopeDrawTask *obj, u8 kind, u8 *data)
+struct MiniDrawTask *init_vt_08cdeb10(struct MiniDrawTask *obj, u8 kind, u8 *data)
 {
     task_insert(&obj->task, kind, data);
     obj->task.vtable = gClassEb10;
@@ -3123,14 +3115,6 @@ struct TimeBar
     struct MiniObj *label;
 };
 
-/* Draws the sprites each frame. */
-struct RingDrawTask
-{
-    struct Task task;
-    s32 unk1C;
-    s32 unk20;
-};
-
 /* RingGame.stage */
 enum RingGameStage
 {
@@ -3159,7 +3143,7 @@ struct RingGame
     struct PlayerPair *pair;
     void *region; /* argument of grid_lines_obj_step_motion, not used */
     struct Banner *banner;
-    struct RingDrawTask *drawTask;
+    struct MiniDrawTask *drawTask;
     struct Scroller *view;
     u8 filler34[0x38 - 0x34];
     struct DialogWindow *window;
@@ -4323,7 +4307,7 @@ extern void *gHBlankScrollRows;
 struct RingGame *obj_init_screen(struct RingGame *screen, u8 prio, const void *tag)
 {
     u32 slots;
-    struct RingDrawTask *task;
+    struct MiniDrawTask *task;
     vu16 *reg;
     struct Sys *sys;
     u16 winPrio;
@@ -4371,8 +4355,8 @@ struct RingGame *obj_init_screen(struct RingGame *screen, u8 prio, const void *t
     task = heap_alloc2(0x24, 0, gHeapTagScreenTask, 0);
     task_insert(&task->task, 8, gHeapTagScreenTask);
     task->task.vtable = gClassEb80;
-    task->unk20 = 0;
-    task->unk1C = 0;
+    task->scrollY = 0;
+    task->scrollX = 0;
     screen->drawTask = task;
     task->task.parent = &screen->task;
     screen->banner = create_obj_group_5005(heap_alloc2(0x10, 0, gHeapTagScreenGroup5005, 0));
@@ -4428,7 +4412,7 @@ void obj_destroy_all(struct RingGame *screen, u32 freeMem)
 {
     struct TimeBar *timeBar;
     struct MiniObjList *objs;
-    struct RingDrawTask *drawTask;
+    struct MiniDrawTask *drawTask;
 
     screen->task.vtable = gClassEb68;
     set_irq_callback(2, NULL);
@@ -5506,7 +5490,7 @@ void start_hblank_scroll_dma(void)
 
 /* Points the task's class (offset 0x18) at gClassEb80, then removes it from the task list. flags as for
  * task_remove: bit 0 also frees the task's memory. */
-void obj_remove_eb80(struct RingDrawTask *task, u32 flags)
+void obj_remove_eb80(struct MiniDrawTask *task, u32 flags)
 {
     task->task.vtable = gClassEb80;
     task_remove(&task->task, flags);
@@ -5514,12 +5498,12 @@ void obj_remove_eb80(struct RingDrawTask *task, u32 flags)
 
 /* Initialises a freshly allocated object of class gClassEb80: inserts it into the task list with
  * priority `kind`, sets its class pointer (+0x18) and clears the two words at +0x1C and +0x20. */
-struct RingDrawTask *init_vt_08cdeb80(struct RingDrawTask *obj, u8 kind, u8 *data)
+struct MiniDrawTask *init_vt_08cdeb80(struct MiniDrawTask *obj, u8 kind, u8 *data)
 {
     task_insert(&obj->task, kind, data);
     obj->task.vtable = gClassEb80;
-    obj->unk20 = 0;
-    obj->unk1C = 0;
+    obj->scrollY = 0;
+    obj->scrollX = 0;
     return obj;
 }
 

@@ -451,7 +451,7 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
 
             ((struct TransWindow *)*win)->unkA2 = valA2;
         }
-        win_set_layout(*win, ((const struct LangText *)(gText + 0x11C518))->text[gSys.lang], 0x35, 0x3D);
+        win_set_layout(*win, LANG_TEXT(0x11C518), 0x35, 0x3D);
         step->base.state++;
         break;
 
@@ -539,8 +539,6 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
     }
     return 1;
 }
-
-#define DDF_TEXT(ofs) (((const struct LangText *)(gText + (ofs)))->text[gSys.lang])
 
 static inline struct TransObj *ddf_find_kind_sub(struct GameState *game, s32 kind, s32 sub)
 {
@@ -673,13 +671,13 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
     case 0x1E:
         if (--step->timer > 0)
             break;
-        obj_update_scroll(step, DDF_TEXT(0x11C43C));
+        obj_update_scroll(step, LANG_TEXT(0x11C43C));
         step->base.state = 0x15;
         break;
     case 0x15:
         if (obj_is_ready(step) != 0)
             break;
-        obj_update_scroll(step, DDF_TEXT(0x11CA54));
+        obj_update_scroll(step, LANG_TEXT(0x11CA54));
         step->base.state++;
         break;
     case 0x16:
@@ -715,7 +713,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
     case 0x1F:
         if (--step->timer > 0)
             break;
-        obj_update_scroll(step, DDF_TEXT(0x11C464));
+        obj_update_scroll(step, LANG_TEXT(0x11C464));
         step->base.state = 0x17;
         break;
     case 0x17:
@@ -730,7 +728,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
         if (--step->timer > 0)
             break;
         game->flags &= 0xFFFF & ~GAME_FLAG_LIGHT_KEYS;
-        obj_update_scroll(step, DDF_TEXT(0x11C478));
+        obj_update_scroll(step, LANG_TEXT(0x11C478));
         step->base.state++;
         break;
     case 0x19:
@@ -759,7 +757,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
         if (SQRT(dx * dx + dy * dy) > 0xFFF)
             break;
         game->flags &= 0xFFFF & ~GAME_FLAG_LIGHT_KEYS;
-        obj_update_scroll(step, DDF_TEXT(0x11CA40));
+        obj_update_scroll(step, LANG_TEXT(0x11CA40));
         step->base.state++;
         break;
     }
@@ -772,7 +770,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
     case 0x1C:
         if (--step->timer > 0)
             break;
-        obj_update_scroll(step, DDF_TEXT(0x11C9DC));
+        obj_update_scroll(step, LANG_TEXT(0x11C9DC));
         step->base.state++;
         break;
     case 0x1D:
@@ -785,7 +783,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
         gGamePtr->heroB->u.hero.flags |= CHAR_FLAG_NO_JUMP;
         game_set_chars_active(game, 0);
         game_set_chars_active(game, 1);
-        obj_update_scroll(step, DDF_TEXT(0x11C9F0));
+        obj_update_scroll(step, LANG_TEXT(0x11C9F0));
         step->base.state++;
         break;
     case 0x29:
@@ -804,7 +802,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
         gGamePtr->heroB->u.hero.flags &= 0xFFFF & ~CHAR_FLAG_NO_JUMP;
         if (ddf_char_falling(game->heroB))
         {
-            obj_update_scroll(step, DDF_TEXT(0x11C3B0));
+            obj_update_scroll(step, LANG_TEXT(0x11C3B0));
             game->flags &= 0xFFFF & ~GAME_FLAG_JUMP_KEYS;
             step->base.state = 0x32;
             break;
@@ -828,7 +826,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
     case 0x2C:
         step->base.state++;
     case 0x2D:
-        obj_update_scroll(step, DDF_TEXT(0x11C39C));
+        obj_update_scroll(step, LANG_TEXT(0x11C39C));
         step->base.state++;
     case 0x2E:
         if (obj_is_ready(step) != 0)
@@ -845,7 +843,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
         gGamePtr->heroB->u.hero.flags &= 0xFFFF & ~CHAR_FLAG_NO_JUMP;
         if (ddf_char_falling(game->heroA))
         {
-            obj_update_scroll(step, DDF_TEXT(0x11C3B0));
+            obj_update_scroll(step, LANG_TEXT(0x11C3B0));
             game->flags &= 0xFFFF & ~GAME_FLAG_JUMP_KEYS;
             step->base.state++;
             break;
@@ -863,7 +861,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
         if (ddf_char_falling(game->heroB))
             break;
         game->flags &= 0xFFFF & ~GAME_FLAG_JUMP_KEYS;
-        obj_update_scroll(step, DDF_TEXT(0x11CA04));
+        obj_update_scroll(step, LANG_TEXT(0x11CA04));
         step->base.state++;
     case 0x5B:
         if (obj_is_ready(step) != 0)
@@ -871,7 +869,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
         step->base.state = 0x64;
         break;
     case 0x64:
-        obj_update_scroll(step, DDF_TEXT(0x11C3C4));
+        obj_update_scroll(step, LANG_TEXT(0x11C3C4));
         step->base.state++;
     case 0x65:
         if (obj_is_ready(step) != 0)
@@ -879,7 +877,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
         step->base.state = 0x66;
         break;
     case 0x66:
-        obj_update_scroll(step, DDF_TEXT(0x11C3D8));
+        obj_update_scroll(step, LANG_TEXT(0x11C3D8));
         step->base.state++;
     case 0x67:
         if (obj_is_ready(step) != 0)
@@ -904,7 +902,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
             game_set_chars_active(game, 1);
             if (!ddf_char_idle(step->focus))
                 break;
-            obj_update_scroll(step, DDF_TEXT(0x11CA18));
+            obj_update_scroll(step, LANG_TEXT(0x11CA18));
             step->base.state = 0x71;
             break;
         }
@@ -950,7 +948,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
         step->base.state = 0x64;
         break;
     case 0x78:
-        obj_update_scroll(step, DDF_TEXT(0x11C3EC));
+        obj_update_scroll(step, LANG_TEXT(0x11C3EC));
         step->base.state++;
         break;
     case 0x79:
@@ -970,7 +968,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
             game_set_chars_active(game, 1);
             if (!ddf_char_idle(step->focus))
                 break;
-            obj_update_scroll(step, DDF_TEXT(0x11CA18));
+            obj_update_scroll(step, LANG_TEXT(0x11CA18));
             step->base.state = 0x7C;
             break;
         }
@@ -979,7 +977,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
         game_set_chars_active(game, 1);
         if (!ddf_char_idle(step->focus))
             break;
-        obj_update_scroll(step, DDF_TEXT(0x11CA2C));
+        obj_update_scroll(step, LANG_TEXT(0x11CA2C));
         step->base.state++;
         break;
     case 0x7B:
@@ -1018,12 +1016,12 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
         step->base.state = 0x78;
         break;
     case 0x82:
-        obj_update_scroll(step, DDF_TEXT(0x11C414));
+        obj_update_scroll(step, LANG_TEXT(0x11C414));
         step->base.state++;
     case 0x83:
         if (obj_flush_anim(game->window) != 0)
             break;
-        obj_update_scroll(step, DDF_TEXT(0x11C428));
+        obj_update_scroll(step, LANG_TEXT(0x11C428));
         step->base.state++;
     case 0x84:
         if (obj_flush_anim(game->window) != 0)
@@ -1054,7 +1052,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
         game_set_chars_active(game, 1);
         if (!ddf_char_idle(step->focus))
             break;
-        obj_update_scroll(step, DDF_TEXT(0x11CA18));
+        obj_update_scroll(step, LANG_TEXT(0x11CA18));
         step->base.state++;
         break;
     case 0x86:
@@ -1108,7 +1106,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
         step->base.state = 0x8C;
         break;
     case 0x8C:
-        obj_update_scroll(step, DDF_TEXT(0x11C504));
+        obj_update_scroll(step, LANG_TEXT(0x11C504));
         step->mark = ddf_find_kind(game, TRANS_KIND_BATTERY);
         step->base.state++;
         break;
@@ -1126,7 +1124,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
             game_set_chars_active(game, 1);
             if (!ddf_char_idle(step->focus))
                 break;
-            obj_update_scroll(step, DDF_TEXT(0x11CA18));
+            obj_update_scroll(step, LANG_TEXT(0x11CA18));
             step->base.state++;
             break;
         }
@@ -1172,7 +1170,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
         game_set_chars_active(game, 1);
         if (!ddf_char_idle(step->focus))
             break;
-        obj_update_scroll(step, DDF_TEXT(0x11C9C8));
+        obj_update_scroll(step, LANG_TEXT(0x11C9C8));
         step->base.state++;
     case 0x97:
         if (obj_flush_anim(game->window) != 0)

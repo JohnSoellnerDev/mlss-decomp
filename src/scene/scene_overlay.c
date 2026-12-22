@@ -220,8 +220,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
         obj->heap2C, obj->tiles24, 0x10, 0x20, zero, zero, 1, 2, 5, zero);
     if (obj->flags34.bits.hasSave)
     {
-        text_set_string(obj->heap2C, 0, 0x2B,
-                        ((const struct LangText *)(gText + 0x110DE4))->text[gSys.lang] + 2);
+        text_set_string(obj->heap2C, 0, 0x2B, LANG_TEXT(0x110DE4) + 2);
         do
         {
             struct TextPrinter *voice = obj->heap2C;

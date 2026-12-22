@@ -33,14 +33,6 @@ struct RopeBrother
     u16 misses;
 };
 
-// Draws the sprites and the rope each frame, whatever the phase is.
-struct RopeDrawTask
-{
-    struct Task task;
-    s32 scrollX;
-    s32 scrollY;
-};
-
 /* An object made of four sprite children (art 0x5002); obj_create_four_children makes them in
  * the order A, B, C, D. */
 struct FourChildObj
@@ -67,7 +59,7 @@ struct RopeJump
     struct Rope *rope;
     struct TileCanvas *canvas; // the rope and its shadow are drawn on it
     struct DialogWindow *window;
-    struct RopeDrawTask *drawTask;
+    struct MiniDrawTask *drawTask;
     struct Timer wait; // counted up in the two fade phases
     u32 phase; // ROPE_JUMP_PHASE_*
     u32 step; // within the phase
