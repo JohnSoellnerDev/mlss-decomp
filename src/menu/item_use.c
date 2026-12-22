@@ -126,15 +126,13 @@ u8 build_menu_list(u8 *out, u8 mask, u8 mode)
 
         for (i = 0; i < counts[mode]; i++)
         {
-            if (mode == 1 ? (lists[mode][i >> 3] >> (i & 7)) & 1
-                          : (lists[mode][i] != 0 && lists[mode][i] != 0xFF))
+            if ((mode == 1 ? (lists[mode][i >> 3] >> (i & 7)) & 1
+                           : (lists[mode][i] != 0 && lists[mode][i] != 0xFF)) &&
+                (mode != 0 || (gItemTable[i].flags4 & mask)))
             {
-                if (mode != 0 || (gItemTable[i].flags4 & mask))
-                {
-                    count++;
-                    if (out != NULL)
-                        *out++ = i;
-                }
+                count++;
+                if (out != NULL)
+                    *out++ = i;
             }
         }
         while (out < end)

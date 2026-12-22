@@ -37,12 +37,9 @@ void obj_pulse_zoom_point(struct PointModel *obj)
     {
         zoomStep--;
     }
-    if (zoomStep < 0)
+    if (zoomStep < 0 && zoom <= 255)
     {
-        if (zoom <= 255)
-        {
-            zoom = 0x100;
-        }
+        zoom = 0x100;
     }
     sprite->scaleX = zoom;
     sprite->scaleY = zoom;

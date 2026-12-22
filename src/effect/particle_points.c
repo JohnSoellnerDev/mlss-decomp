@@ -540,13 +540,10 @@ void obj_fall_settle_step(struct Actor *obj)
     obj->posY = obj->baseY + obj->dy;
     height = obj->baseZ + obj->dh;
     obj->posZ = height;
-    if (obj->dh <= 0)
+    if (obj->dh <= 0 && height <= obj->ground)
     {
-        if (height <= obj->ground)
-        {
-            obj->posZ = obj->ground;
-            obj_release(obj);
-        }
+        obj->posZ = obj->ground;
+        obj_release(obj);
     }
 }
 
@@ -936,16 +933,13 @@ void obj_pose_active_action11_notify(struct Actor *obj)
    on to obj_pose_active_arrive_idle. */
 void obj_wait_idle_then_action12(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && is_state_busy() == 0)
     {
-        if (is_state_busy() == 0)
-        {
-            obj_spawn_linked_child_jump(obj);
-            obj->attack = NULL;
-            sprite_set_action(obj, 0xC, 0, 0);
-            obj->sprite->flags.bits.mode = 1;
-            obj->state = obj_pose_active_arrive_idle;
-        }
+        obj_spawn_linked_child_jump(obj);
+        obj->attack = NULL;
+        sprite_set_action(obj, 0xC, 0, 0);
+        obj->sprite->flags.bits.mode = 1;
+        obj->state = obj_pose_active_arrive_idle;
     }
 }
 

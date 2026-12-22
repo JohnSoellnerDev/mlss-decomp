@@ -106,28 +106,25 @@ void obj_load_record(struct Sprite *obj, u32 id, s32 cell, void (*cb)(void *, s3
         p20 = &obj->animSpeed;
         if (src != NULL && *src != 1)
             decode_e400(src, tab);
-        if (obj->packedTiles != NULL)
+        if (obj->packedTiles != NULL && obj->tileJob->state == UNPACK_PENDING &&
+            (obj->gfx.bits.unpackNow || gUnpackTailRoutine != decompress_routine_tail))
         {
-            if (obj->tileJob->state == UNPACK_PENDING &&
-                (obj->gfx.bits.unpackNow || gUnpackTailRoutine != decompress_routine_tail))
-            {
-                s32 size;
-                s32 n;
-                s32 d;
+            s32 size;
+            s32 n;
+            s32 d;
 
-                size = obj->gfx.bits.tileCount << 5;
-                n = read_varlen_plus1(obj->packedTiles);
-                d = size - n;
-                if (d > 0)
-                {
-                    MEM_FILL(0, obj->tiles + n, d);
-                    obj->gfx.bits.tileCount = n / 0x20;
-                }
-                gRamDecompressRoutine(obj->tileJob->src, obj->tileJob->dst);
-                obj->tileJob->state = UNPACK_DONE;
-                obj->packedTiles = NULL;
-                obj->flags.bits.tilesReady = gSys.oamSwap + 1;
+            size = obj->gfx.bits.tileCount << 5;
+            n = read_varlen_plus1(obj->packedTiles);
+            d = size - n;
+            if (d > 0)
+            {
+                MEM_FILL(0, obj->tiles + n, d);
+                obj->gfx.bits.tileCount = n / 0x20;
             }
+            gRamDecompressRoutine(obj->tileJob->src, obj->tileJob->dst);
+            obj->tileJob->state = UNPACK_DONE;
+            obj->packedTiles = NULL;
+            obj->flags.bits.tilesReady = gSys.oamSwap + 1;
         }
         if (obj->packedTiles == NULL && obj->tileMap == NULL)
             obj->flags.bits.tilesReady = gSys.oamSwap + 1;
@@ -288,15 +285,8 @@ void sprite_step_e6a0(void *spr)
     void (*hook)(void *, s32);
     void (*cb)(void *, s32);
 
-    if (s->tileJob != NULL && s->tileJob->state != UNPACK_DONE)
-    {
-        goto tail;
-    }
-    if (s->tileMap != NULL && *s->tileMap != 1)
-    {
-        goto tail;
-    }
-    if ((s->flags.byte & 0x30) != 0)
+    if ((s->tileJob != NULL && s->tileJob->state != UNPACK_DONE) ||
+        (s->tileMap != NULL && *s->tileMap != 1) || (s->flags.byte & 0x30) != 0)
     {
         goto tail;
     }
@@ -377,12 +367,9 @@ void sprite_step_e6a0(void *spr)
 tail:
     hook = s->callback;
     cb = hook;
-    if (cb != NULL)
+    if (cb != NULL && (s->gfx.bits.callAlways || (s->flags.byte & 0x28) == 8))
     {
-        if (s->gfx.bits.callAlways || (s->flags.byte & 0x28) == 8)
-        {
-            cb(s, s->callbackArg);
-        }
+        cb(s, s->callbackArg);
     }
 }
 
@@ -1700,14 +1687,11 @@ u32 draw_parts_one_pal_rec3(struct OamNode *node, struct Sprite *obj, u32 **stre
                 node->key = key;
                 (*ctr)++;
                 slotKey = (b2 >> 7) ^ (obj->oam.bits.flipX | ((obj->oam.bytes[1] >> 7) << 1));
-                if (mode != 0)
+                if (mode != 0 && slotTable[slotKey] == (-1))
                 {
-                    if (slotTable[slotKey] == (-1))
-                    {
-                        slotTable[slotKey] = slotNext;
-                        slotNext++;
-                        obj->oam.bits.affineCount++;
-                    }
+                    slotTable[slotKey] = slotNext;
+                    slotNext++;
+                    obj->oam.bits.affineCount++;
                 }
                 node->attr3 = 0;
                 oam = node;
@@ -1887,14 +1871,11 @@ u32 draw_parts_one_pal_rec3_plain(struct OamNode *nodeIn, struct Sprite *obj, u3
                 nodeIn->key = key;
                 (*ctr)++;
                 slotKey = obj->oam.bits.flipX | (obj->oam.bits.flipY << 1);
-                if (mode != 0)
+                if (mode != 0 && slotTable[slotKey] == (-1))
                 {
-                    if (slotTable[slotKey] == (-1))
-                    {
-                        slotTable[slotKey] = slotNext;
-                        slotNext++;
-                        obj->oam.bits.affineCount++;
-                    }
+                    slotTable[slotKey] = slotNext;
+                    slotNext++;
+                    obj->oam.bits.affineCount++;
                 }
                 nodeIn->attr3 = 0;
                 oam = nodeIn;

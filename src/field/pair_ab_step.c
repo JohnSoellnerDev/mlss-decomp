@@ -396,17 +396,14 @@ void pair_ab_step_59_6a(struct Room *obj)
                 struct FieldObj *subB3;
                 struct FieldObj *subA4;
                 struct FieldObj *subB4;
-                if (!obj->orderSwitched)
+                if (!obj->orderSwitched && obj_compare_depth(obj->subB, obj->subA) != 0)
                 {
-                    if (obj_compare_depth(obj->subB, obj->subA) != 0)
-                    {
-                        obj->subB->posX = obj->subB->prev.posX;
-                        obj->subB->posY = obj->subB->prev.posY;
-                        obj->subB->posZ = obj->subB->prev.posZ;
-                        obj->subB->zOffset = obj->subB->prev.zOffset;
-                        obj_finish_move_step(obj->subB);
-                        obj->orderSwitched = 1;
-                    }
+                    obj->subB->posX = obj->subB->prev.posX;
+                    obj->subB->posY = obj->subB->prev.posY;
+                    obj->subB->posZ = obj->subB->prev.posZ;
+                    obj->subB->zOffset = obj->subB->prev.zOffset;
+                    obj_finish_move_step(obj->subB);
+                    obj->orderSwitched = 1;
                 }
                 slotB2 = &obj->subB;
                 subB2 = *slotB2;

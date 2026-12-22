@@ -198,14 +198,11 @@ void enemy_move_to_partner_3d(struct Room *owner, struct FieldObj *ent, EnemyFn 
             ai->bit4 = 1;
         }
     }
-    else
+    else if (ent->ai.bit4)
     {
-        if (ent->ai.bit4)
+        if (step_pos_xyz(ent) == 0)
         {
-            if (step_pos_xyz(ent) == 0)
-            {
-                *out = enemy_move_home_3d;
-            }
+            *out = enemy_move_home_3d;
         }
     }
 }
@@ -1161,12 +1158,9 @@ void enemy_box_point_then_collide(struct Room *owner, struct FieldObj *ent, Enem
     s16 box[8];
 
     obj_box_to_stack(box, ent, 0x22, 0);
-    if (!point_in_box(box, ent, box[4], box[5]))
+    if (!point_in_box(box, ent, box[4], box[5]) && step_pos_xy_plain(ent))
     {
-        if (step_pos_xy_plain(ent))
-        {
-            return;
-        }
+        return;
     }
     out[0] = random_collide;
 }
@@ -1248,13 +1242,10 @@ void enemy_start_motion_if_free(struct Room *owner, struct FieldObj *ent, EnemyF
             ent->ai.ready = 1;
         }
     }
-    else
+    else if (!obj_flags_2b5_30_set(ent))
     {
-        if (!obj_flags_2b5_30_set(ent))
-        {
-            ent->ai.waitTimer = rec->unk38;
-            nextState[0] = enemy_collide_then_idle;
-        }
+        ent->ai.waitTimer = rec->unk38;
+        nextState[0] = enemy_collide_then_idle;
     }
 }
 
@@ -2017,20 +2008,17 @@ void enemy_move_body(struct Room *owner, struct FieldObj *ent, EnemyFn *state_ou
         {
             struct FieldObj *other = *(owner->entries + i);
 
-            if (other->active)
+            if (other->active && body->posX + (body->boxWidth >> 1) >= other->posX - (other->boxWidth >> 1) &&
+                body->posX - (body->boxWidth >> 1) <= other->posX + (other->boxWidth >> 1) &&
+                body->posY >= other->posY - other->boxDepth && body->posY - body->boxDepth <= other->posY)
             {
-                if (body->posX + (body->boxWidth >> 1) >= other->posX - (other->boxWidth >> 1) &&
-                    body->posX - (body->boxWidth >> 1) <= other->posX + (other->boxWidth >> 1) &&
-                    body->posY >= other->posY - other->boxDepth && body->posY - body->boxDepth <= other->posY)
-                {
-                    s32 bz = body->posZ + body->zOffset;
+                s32 bz = body->posZ + body->zOffset;
 
-                    if (bz + body->boxHeight >= other->posZ + other->zOffset &&
-                        bz <= other->posZ + other->zOffset + other->boxHeight)
-                    {
-                        hit = 1;
-                        break;
-                    }
+                if (bz + body->boxHeight >= other->posZ + other->zOffset &&
+                    bz <= other->posZ + other->zOffset + other->boxHeight)
+                {
+                    hit = 1;
+                    break;
                 }
             }
         }
@@ -2055,12 +2043,9 @@ void enemy_move_body(struct Room *owner, struct FieldObj *ent, EnemyFn *state_ou
  * limit (unk20). Otherwise the state stays as it is. */
 void enemy_ready_check(struct Room *owner, struct FieldObj *ent, EnemyFn *state_out)
 {
-    if (ent->sprite->frame == 0)
+    if (ent->sprite->frame == 0 && ent->sprite->frameTime <= ent->sprite->animSpeed)
     {
-        if (ent->sprite->frameTime <= ent->sprite->animSpeed)
-        {
-            *state_out = enemy_chase_step;
-        }
+        *state_out = enemy_chase_step;
     }
 }
 
@@ -2327,32 +2312,29 @@ void enemy_idle_update(struct Room *owner, struct FieldObj *ent)
             ai->state = enemy_timer_step;
             ai->nextState = enemy_run_body_handler;
         }
-        else
+        else if ((ent->changed & 3) == 0)
         {
-            if ((ent->changed & 3) == 0)
-            {
-                u8 *rec;
-                u16 waitTime;
+            u8 *rec;
+            u16 waitTime;
 
-                ent->state = 3;
-                rec = ai->rec;
-                waitTime = *(u16 *)(rec + 0x16);
-                ai->waitTimer = waitTime;
-                if (*(u16 *)(rec + 0x16) != 0)
-                {
-                    ai->state = obj_state_run_advance;
-                    ai->handler[0] = tick_store;
-                    ai->nextState = enemy_setup_wait_b;
-                }
-                else
-                {
-                    ai->state = enemy_setup_wait_b;
-                }
+            ent->state = 3;
+            rec = ai->rec;
+            waitTime = *(u16 *)(rec + 0x16);
+            ai->waitTimer = waitTime;
+            if (*(u16 *)(rec + 0x16) != 0)
+            {
+                ai->state = obj_state_run_advance;
+                ai->handler[0] = tick_store;
+                ai->nextState = enemy_setup_wait_b;
             }
             else
             {
-                ai->state = enemy_setup_idle;
+                ai->state = enemy_setup_wait_b;
             }
+        }
+        else
+        {
+            ai->state = enemy_setup_idle;
         }
         {
             void (*state)(struct Room *, struct FieldObj *) = ai->state;
@@ -2555,13 +2537,10 @@ void enemy_push_by_mode(struct Room *owner, struct FieldObj *ent, EnemyFn *state
                 collide_react(owner, ent, partner, (u16)DIV(speed, 2), kind, ((s8 *)table)[0x40],
                               ((s8 *)table)[0x41], 0x22, 0);
         }
-        else
-        {
-            if (collide_wander_diag(owner, ent, partner, speed, kind, ((u8 *)table)[0x40],
-                                    ((u8 *)table)[0x41], 0x22, 0) == -1)
-                collide_wander_diag(owner, ent, partner, DIV(speed, 2), kind, ((u8 *)table)[0x40],
-                                    ((u8 *)table)[0x41], 0x22, 0);
-        }
+        else if (collide_wander_diag(owner, ent, partner, speed, kind, ((u8 *)table)[0x40],
+                                     ((u8 *)table)[0x41], 0x22, 0) == -1)
+            collide_wander_diag(owner, ent, partner, DIV(speed, 2), kind, ((u8 *)table)[0x40],
+                                ((u8 *)table)[0x41], 0x22, 0);
     }
     break;
     default:
@@ -3181,11 +3160,8 @@ void enemy_guard_aim(struct Room *owner, struct FieldObj *ent, EnemyFn *state_ou
             state_out[0] = enemy_move_to_partner;
         }
     }
-    else
-    {
-        if (z_approach(ent) == 0)
-            ent->ai.bit4 = 1;
-    }
+    else if (z_approach(ent) == 0)
+        ent->ai.bit4 = 1;
 }
 
 /* Starts the enemy's waiting behaviour: remembers where it stands now as its home position,
@@ -4184,13 +4160,11 @@ void enemy_bump_wait(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
         {
             brother = *(owner->entries + activeIdx);
             obj_box_mirror_to_stack(box, ent, 0x14, 0x22);
-            if ((u8)boxes_overlap(box, ent, brother, 0x7ff, 0x7fff) != 0)
+            if ((u8)boxes_overlap(box, ent, brother, 0x7ff, 0x7fff) != 0 &&
+                enemy_companion_hit(owner, ent) != 0)
             {
-                if (enemy_companion_hit(owner, ent) != 0)
-                {
-                    out[0] = enemy_aim_and_move;
-                    return;
-                }
+                out[0] = enemy_aim_and_move;
+                return;
             }
         }
         {

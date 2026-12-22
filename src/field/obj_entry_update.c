@@ -323,264 +323,272 @@ void obj_update_entry(struct Task *task)
     u32 n;
 
     obj = (struct Room *)task->parent;
-    if (obj->inTransition)
-        goto tail;
-    if (obj->fadeMode != 0 && !(u8)object_mode_check(obj))
+    if (!obj->inTransition)
     {
-        switch (obj->fadeMode)
+        if (obj->fadeMode != 0 && !(u8)object_mode_check(obj))
         {
-        case 2:
-            gSys.palMask &= ~((obj->unkF6 << 16) | obj->unkF4);
-        case 1:
-            obj->unkF6 = 0;
-            obj->unkF4 = 0;
-        }
-        obj->fadeMode = 0;
-    }
-    obj->unkF8_5 = 0;
-    entries = obj->entries;
-    subA = obj->subA;
-    subB = obj->subB;
-    stopped = 0;
-    if (obj->fastMoves)
-    {
-        stopped = obj->pendingZone != 0;
-        if (subA->u.bro.slot->actionSet <= 2)
-        {
-            obj->fastMoves = 0;
-            obj->subA->u.bro.busy = 0;
-            if (obj->subB != NULL)
-                obj->subB->u.bro.busy = 0;
-        }
-        if (obj->pendingZone != 0 && !obj->fastMoves)
-        {
-            start_effect_slot(obj->script, zone_script(obj->zones[obj->pendingZone != 1]), subA->index,
-                              subA->u.bro.pose);
-            obj->pendingZone = 0;
-        }
-    }
-    if ((ROOM_BYTE(obj, 0x208) & 2) && !stopped && !obj->changingPlaces && !subA->moveMode && !subB->moveMode)
-    {
-        struct RoomZone **zones;
-
-        for (i = 0, zones = obj->zones; i < 2; i++)
-        {
-            if (i == 0)
-                sub = obj->subA;
-            else
-                sub = obj->subB;
-            slot = sub->u.bro.slot;
-            if (obj->flying)
+            switch (obj->fadeMode)
             {
-                saved = sub->zOffset;
-                sub->zOffset = 0;
-            }
-            zone = find_table_entry(sub, obj->zoneTable);
-            if (obj->flying)
-                sub->zOffset = saved;
-            if (zone == NULL)
-            {
-                zone = find_entry_containing(obj->shots[0], obj->zoneTable);
-                if (zone == NULL)
-                    goto notfound;
-            }
-            type = ZONE_TRIGGER(zone);
-            hi = ZONE_ALWAYS(zone);
-            if (type > ZONE_INSIDE && !obj_test_mode(obj, i))
-                goto clear;
-            if (hi != 1 && sub->u.bro.pose == sub->u.bro.prevPose &&
-                (obj->zones[0] == zone || obj->zones[1] == zone))
-                goto clear;
-            if (!obj->entering && !obj->subBApproaches && (hi == 1 || !(obj->flying || obj->prevFlying)))
-            {
-                hi = ZONE_ENDS_ACTION(zone);
-                if (slot->actionSet > 2 && slot->actionSet != 0xB && hi == 1)
-                {
-                    pair_kind8_step(obj, 0, 0);
-                    obj->pendingZone = hi << i;
-                }
-                else
-                {
-                    start_effect_slot(obj->script, zone_script(zone), sub->index, sub->u.bro.pose);
-                }
-            }
-            zones[i] = zone;
-            break;
-        clear:
-            if (zones[i] != zone)
-                zones[i] = NULL;
-            goto next;
-        notfound:
-            zones[i] = zone;
-        next:
-            if (stopped)
-                break;
-        }
-    }
-    if ((u8)(obj->phase - ROOM_ENTER) > ROOM_PLAY - ROOM_ENTER)
-        goto tail;
-    {
-        struct BroSlot *slot;
-
-        unit = subA;
-        slot = unit->u.bro.slot;
-        i = 0;
-        while (1)
-        {
-            if (unit->u.bro.contactIndex == -1)
-                goto next2;
-            ent = entries[unit->u.bro.contactIndex];
-            switch (ent->type)
-            {
-            case 0:
-                if (obj->unk208_3)
-                    break;
-            case 1:
-                if (ent->defWord1.word != 0 && ent->interacts && unit->u.bro.meetsChars &&
-                    ((ent->contactKind == 0 && (unit->u.bro.contactIndex != unit->u.bro.prevContactIndex ||
-                                                (unit->u.bro.contactTool != -1 &&
-                                                 unit->u.bro.contactTool != unit->u.bro.prevContactTool))) ||
-                     (ent->contactKind == 4 && (unit->u.bro.contactIndex != unit->u.bro.prevContactIndex ||
-                                                unit->u.bro.pose != unit->u.bro.prevPose)) ||
-                     ent->contactKind == 1 ||
-                     (((ent->contactKind == 2 && slot->action == 5) ||
-                       (ent->contactKind == 3 && slot->action == 6)) &&
-                      obj_test_mode(obj, i))))
-                {
-                    apply_anim_state(obj, unit, ent);
-                    i = 2;
-                }
-                break;
             case 2:
-                if (ent->defWord1.word != 0 && ent->interacts && unit->u.bro.meetsBoards &&
-                    ((ent->contactKind == 0 && (unit->u.bro.contactIndex != unit->u.bro.prevContactIndex ||
-                                                (unit->u.bro.contactTool != -1 &&
-                                                 unit->u.bro.contactTool != unit->u.bro.prevContactTool))) ||
-                     (ent->contactKind == 4 && (unit->u.bro.contactIndex != unit->u.bro.prevContactIndex ||
-                                                unit->u.bro.pose != unit->u.bro.prevPose)) ||
-                     ent->contactKind == 1 ||
-                     (((ent->contactKind == 2 && slot->action == 5) ||
-                       (ent->contactKind == 3 && slot->action == 6)) &&
-                      obj_test_mode(obj, i))))
-                {
-                    apply_anim_state(obj, unit, ent);
-                    i = 2;
-                }
-                break;
-            case 7:
-                if (!ent->u.block.hittable || ent->u.block.bumpStep != -1)
-                    break;
-                if (!unit->u.bro.meetsBlocks)
-                    break;
-                if (FIELD_OBJ_CONTACT(unit) & 1)
-                    obj_clear_mask_if_timer(ent);
-                if (ent->u.block.fromMap)
-                {
-                    if (ent->u.block.hitsLeft <= 0)
-                        break;
-                    if (!(FIELD_OBJ_CONTACT(unit) & 1))
-                        break;
-                    if (ent->visible)
-                    {
-                        u8 code = obj_apply_anim_code(ent, unit->index);
-
-                        draw_desc_with_offset(obj, ent, ent->u.block.drop, code, 0, (u8)1);
-                        obj_build_message(obj, 0, ent->u.block.drop, ent->u.block.dropCount,
-                                          ent->sprite->y < 0x40);
-                    }
-                    else
-                    {
-                        OBJ_CALL(ent, syncSpriteLink);
-                        set_slot_value(0x95, -1);
-                    }
-                }
-                else if (FIELD_OBJ_CONTACT(unit) & 1)
-                {
-                    apply_anim_state(obj, unit, ent);
-                }
-                break;
-            case 3:
-                if (obj->phase != ROOM_PLAY)
-                    break;
-                if (!unit->u.bro.meetsEnemies)
-                {
-                    if (i != 0)
-                        break;
-                    if (obj->pairMove != PAIR_MOVE_BARREL)
-                        break;
-                    if (!(unit->u.bro.kind & 2))
-                        break;
-                }
-                if ((u8)(unit->u.bro.contactTool + 1) > 1)
-                    break;
-                if (unit->u.bro.kind & 2)
-                {
-                    if (i == 0 && unit->u.bro.inBarrel)
-                        mode = BATTLE_START_TOUCH;
-                    else if ((FIELD_OBJ_BYTE(ent, 0x33D) & 0xF0) == 0x10) /* spiked == 1 */
-                    {
-                        mode = gParty->bros[unit->index].gearStat[1] == 1 ? BATTLE_START_SPIKE_GEAR
-                                                                          : BATTLE_START_SPIKED;
-                    }
-                    else
-                        mode = BATTLE_START_STOMP;
-                }
-                else if ((u16)(unit->action - 8) <= 1)
-                    mode = BATTLE_START_HAMMER;
-                else
-                {
-                    if ((obj->together && unit->index != obj->leader) || ent->u.enemy.spinStep == 1)
-                        mode = BATTLE_START_CAUGHT;
-                    else
-                        mode = BATTLE_START_TOUCH;
-                }
-                {
-                    u8 flag = 0;
-                    u32 f = ROOM_BYTE(obj, 0x208);
-
-                    if (!(f & 0x10))
-                        flag = -(unit->index ^ ((f << 29) >> 31)) >> 31;
-                    obj_reset_sprites_and_state(obj, mode, unit, ent, flag);
-                }
-                obj->subA->speedX = obj->subA->speedY = 0;
-                if (obj->subB != NULL)
-                {
-                    obj->subB->speedX = obj->subB->speedY = 0;
-                }
-                unit->u.bro.contactIndex = -1;
-                return;
-            case 5:
-                if (unit->u.bro.contactTool != 0)
-                    break;
-                if (test_flag_stage(obj) <= (ent->defWord1.word & 3))
-                    break;
-                ent->state = 1;
-                obj_load_record(ent->sprite, 1, 0, NULL, 0);
-                ent->sprite->flags.bits.mode = 2;
-                obj_set_active(ent, 0);
-                set_flag(gSaveData->roomFlags, NULL, ent->defWord1.bits.flagId + 0x1160, 1);
-                break;
-            case 4:
-                if (unit->u.bro.contactTool != 0)
-                    break;
-                ent->state = 1;
-                obj_load_record(ent->sprite, 1, 0, NULL, 0);
-                ent->sprite->flags.bits.mode = 1;
-                obj_set_active(ent, 0);
-                break;
+                gSys.palMask &= ~((obj->unkF6 << 16) | obj->unkF4);
+            case 1:
+                obj->unkF6 = 0;
+                obj->unkF4 = 0;
             }
-        next2:
-            i++;
-            if (i > 1)
-                break;
-            if (i == 1)
+            obj->fadeMode = 0;
+        }
+        obj->unkF8_5 = 0;
+        entries = obj->entries;
+        subA = obj->subA;
+        subB = obj->subB;
+        stopped = 0;
+        if (obj->fastMoves)
+        {
+            stopped = obj->pendingZone != 0;
+            if (subA->u.bro.slot->actionSet <= 2)
             {
-                unit = obj->subB;
+                obj->fastMoves = 0;
+                obj->subA->u.bro.busy = 0;
+                if (obj->subB != NULL)
+                    obj->subB->u.bro.busy = 0;
+            }
+            if (obj->pendingZone != 0 && !obj->fastMoves)
+            {
+                start_effect_slot(obj->script, zone_script(obj->zones[obj->pendingZone != 1]), subA->index,
+                                  subA->u.bro.pose);
+                obj->pendingZone = 0;
+            }
+        }
+        if ((ROOM_BYTE(obj, 0x208) & 2) && !stopped && !obj->changingPlaces && !subA->moveMode &&
+            !subB->moveMode)
+        {
+            struct RoomZone **zones;
+
+            for (i = 0, zones = obj->zones; i < 2; i++)
+            {
+                if (i == 0)
+                    sub = obj->subA;
+                else
+                    sub = obj->subB;
+                slot = sub->u.bro.slot;
+                if (obj->flying)
+                {
+                    saved = sub->zOffset;
+                    sub->zOffset = 0;
+                }
+                zone = find_table_entry(sub, obj->zoneTable);
+                if (obj->flying)
+                    sub->zOffset = saved;
+                if (zone == NULL)
+                {
+                    zone = find_entry_containing(obj->shots[0], obj->zoneTable);
+                    if (zone == NULL)
+                        goto notfound;
+                }
+                type = ZONE_TRIGGER(zone);
+                hi = ZONE_ALWAYS(zone);
+                if ((type > ZONE_INSIDE && !obj_test_mode(obj, i)) ||
+                    (hi != 1 && sub->u.bro.pose == sub->u.bro.prevPose &&
+                     (obj->zones[0] == zone || obj->zones[1] == zone)))
+                    goto clear;
+                if (!obj->entering && !obj->subBApproaches && (hi == 1 || !(obj->flying || obj->prevFlying)))
+                {
+                    hi = ZONE_ENDS_ACTION(zone);
+                    if (slot->actionSet > 2 && slot->actionSet != 0xB && hi == 1)
+                    {
+                        pair_kind8_step(obj, 0, 0);
+                        obj->pendingZone = hi << i;
+                    }
+                    else
+                    {
+                        start_effect_slot(obj->script, zone_script(zone), sub->index, sub->u.bro.pose);
+                    }
+                }
+                zones[i] = zone;
+                break;
+            clear:
+                if (zones[i] != zone)
+                    zones[i] = NULL;
+                goto next;
+            notfound:
+                zones[i] = zone;
+            next:
+                if (stopped)
+                    break;
+            }
+        }
+        if ((u8)(obj->phase - ROOM_ENTER) <= ROOM_PLAY - ROOM_ENTER)
+        {
+            {
+                struct BroSlot *slot;
+
+                unit = subA;
                 slot = unit->u.bro.slot;
+                i = 0;
+                while (1)
+                {
+                    if (unit->u.bro.contactIndex != -1)
+                    {
+                        ent = entries[unit->u.bro.contactIndex];
+                        switch (ent->type)
+                        {
+                        case 0:
+                            if (obj->unk208_3)
+                                break;
+                        case 1:
+                            if (ent->defWord1.word != 0 && ent->interacts && unit->u.bro.meetsChars &&
+                                ((ent->contactKind == 0 &&
+                                  (unit->u.bro.contactIndex != unit->u.bro.prevContactIndex ||
+                                   (unit->u.bro.contactTool != -1 &&
+                                    unit->u.bro.contactTool != unit->u.bro.prevContactTool))) ||
+                                 (ent->contactKind == 4 &&
+                                  (unit->u.bro.contactIndex != unit->u.bro.prevContactIndex ||
+                                   unit->u.bro.pose != unit->u.bro.prevPose)) ||
+                                 ent->contactKind == 1 ||
+                                 (((ent->contactKind == 2 && slot->action == 5) ||
+                                   (ent->contactKind == 3 && slot->action == 6)) &&
+                                  obj_test_mode(obj, i))))
+                            {
+                                apply_anim_state(obj, unit, ent);
+                                i = 2;
+                            }
+                            break;
+                        case 2:
+                            if (ent->defWord1.word != 0 && ent->interacts && unit->u.bro.meetsBoards &&
+                                ((ent->contactKind == 0 &&
+                                  (unit->u.bro.contactIndex != unit->u.bro.prevContactIndex ||
+                                   (unit->u.bro.contactTool != -1 &&
+                                    unit->u.bro.contactTool != unit->u.bro.prevContactTool))) ||
+                                 (ent->contactKind == 4 &&
+                                  (unit->u.bro.contactIndex != unit->u.bro.prevContactIndex ||
+                                   unit->u.bro.pose != unit->u.bro.prevPose)) ||
+                                 ent->contactKind == 1 ||
+                                 (((ent->contactKind == 2 && slot->action == 5) ||
+                                   (ent->contactKind == 3 && slot->action == 6)) &&
+                                  obj_test_mode(obj, i))))
+                            {
+                                apply_anim_state(obj, unit, ent);
+                                i = 2;
+                            }
+                            break;
+                        case 7:
+                            if (!ent->u.block.hittable || ent->u.block.bumpStep != -1)
+                                break;
+                            if (!unit->u.bro.meetsBlocks)
+                                break;
+                            if (FIELD_OBJ_CONTACT(unit) & 1)
+                                obj_clear_mask_if_timer(ent);
+                            if (ent->u.block.fromMap)
+                            {
+                                if (ent->u.block.hitsLeft <= 0)
+                                    break;
+                                if (!(FIELD_OBJ_CONTACT(unit) & 1))
+                                    break;
+                                if (ent->visible)
+                                {
+                                    u8 code = obj_apply_anim_code(ent, unit->index);
+
+                                    draw_desc_with_offset(obj, ent, ent->u.block.drop, code, 0, (u8)1);
+                                    obj_build_message(obj, 0, ent->u.block.drop, ent->u.block.dropCount,
+                                                      ent->sprite->y < 0x40);
+                                }
+                                else
+                                {
+                                    OBJ_CALL(ent, syncSpriteLink);
+                                    set_slot_value(0x95, -1);
+                                }
+                            }
+                            else if (FIELD_OBJ_CONTACT(unit) & 1)
+                            {
+                                apply_anim_state(obj, unit, ent);
+                            }
+                            break;
+                        case 3:
+                            if (obj->phase != ROOM_PLAY)
+                                break;
+                            if (!unit->u.bro.meetsEnemies)
+                            {
+                                if (i != 0)
+                                    break;
+                                if (obj->pairMove != PAIR_MOVE_BARREL)
+                                    break;
+                                if (!(unit->u.bro.kind & 2))
+                                    break;
+                            }
+                            if ((u8)(unit->u.bro.contactTool + 1) > 1)
+                                break;
+                            if (unit->u.bro.kind & 2)
+                            {
+                                if (i == 0 && unit->u.bro.inBarrel)
+                                    mode = BATTLE_START_TOUCH;
+                                else if ((FIELD_OBJ_BYTE(ent, 0x33D) & 0xF0) == 0x10)
+                                {
+                                    /* spiked == 1 */
+                                    mode = gParty->bros[unit->index].gearStat[1] == 1
+                                               ? BATTLE_START_SPIKE_GEAR
+                                               : BATTLE_START_SPIKED;
+                                }
+                                else
+                                    mode = BATTLE_START_STOMP;
+                            }
+                            else if ((u16)(unit->action - 8) <= 1)
+                                mode = BATTLE_START_HAMMER;
+                            else
+                            {
+                                if ((obj->together && unit->index != obj->leader) ||
+                                    ent->u.enemy.spinStep == 1)
+                                    mode = BATTLE_START_CAUGHT;
+                                else
+                                    mode = BATTLE_START_TOUCH;
+                            }
+                            {
+                                u8 flag = 0;
+                                u32 f = ROOM_BYTE(obj, 0x208);
+
+                                if (!(f & 0x10))
+                                    flag = -(unit->index ^ ((f << 29) >> 31)) >> 31;
+                                obj_reset_sprites_and_state(obj, mode, unit, ent, flag);
+                            }
+                            obj->subA->speedX = obj->subA->speedY = 0;
+                            if (obj->subB != NULL)
+                            {
+                                obj->subB->speedX = obj->subB->speedY = 0;
+                            }
+                            unit->u.bro.contactIndex = -1;
+                            return;
+                        case 5:
+                            if (unit->u.bro.contactTool != 0)
+                                break;
+                            if (test_flag_stage(obj) <= (ent->defWord1.word & 3))
+                                break;
+                            ent->state = 1;
+                            obj_load_record(ent->sprite, 1, 0, NULL, 0);
+                            ent->sprite->flags.bits.mode = 2;
+                            obj_set_active(ent, 0);
+                            set_flag(gSaveData->roomFlags, NULL, ent->defWord1.bits.flagId + 0x1160, 1);
+                            break;
+                        case 4:
+                            if (unit->u.bro.contactTool != 0)
+                                break;
+                            ent->state = 1;
+                            obj_load_record(ent->sprite, 1, 0, NULL, 0);
+                            ent->sprite->flags.bits.mode = 1;
+                            obj_set_active(ent, 0);
+                            break;
+                        }
+                    }
+                    i++;
+                    if (i > 1)
+                        break;
+                    if (i == 1)
+                    {
+                        unit = obj->subB;
+                        slot = unit->u.bro.slot;
+                    }
+                }
             }
         }
     }
-tail:
     obj->prevScrollX = obj->scrollX;
     obj->prevScrollX = obj->scrollX;
     entries = obj->entries;
@@ -649,51 +657,45 @@ void obj_update_oam(struct Task *task)
         carrier = rideA;
     else if (rideB->spriteKind == 0x1025 || rideB->spriteKind == 0x103F)
         carrier = rideB;
-    if (carrier)
+    if (carrier && ((u16)(carrier->action - 8) <= 1 || (u16)(carrier->action - 0x59) <= 6 ||
+                    (u16)(carrier->action - 0x3B) <= 1 || (u16)(carrier->action - 0x80) <= 3 ||
+                    (u16)(carrier->action - 0x88) <= 3))
     {
-        if ((u16)(carrier->action - 8) <= 1 || (u16)(carrier->action - 0x59) <= 6 ||
-            (u16)(carrier->action - 0x3B) <= 1 || (u16)(carrier->action - 0x80) <= 3 ||
-            (u16)(carrier->action - 0x88) <= 3)
+        kind = carrier->dir;
+        if (kind > 1)
         {
-            kind = carrier->dir;
-            if (kind > 1)
+            if ((u16)kind <= 6)
             {
-                if ((u16)kind <= 6)
+                struct Sprite *sprite = carrier->sprite;
+
+                if (sprite->anim > 4 || sprite->frame > 4)
                 {
-                    struct Sprite *sprite = carrier->sprite;
-
-                    if (sprite->anim > 4 || sprite->frame > 4)
+                    if ((u16)(carrier->action - 8) <= 1)
                     {
-                        if ((u16)(carrier->action - 8) <= 1)
-                        {
-                            s32 off = (FIELD_OBJ_BYTE(carrier, 0x33C) << 25) >> 23;
-                            u8 *list = (u8 *)obj->entries;
+                        s32 off = (FIELD_OBJ_BYTE(carrier, 0x33C) << 25) >> 23;
+                        u8 *list = (u8 *)obj->entries;
 
-                            target = *(struct FieldObj **)(list + off);
-                        }
-                        else
-                        {
-                            target = rideA;
-                        }
-                        if (carrier->action == 8)
-                        {
-                            if (carrier->spriteKind == 0x1029)
-                                row = 0x18;
-                            else
-                                row = 8;
-                        }
-                        else
-                        {
-                            if (carrier->spriteKind == 0x1029)
-                                row = 0x10;
-                            else
-                                row = 0;
-                        }
-                        node = carrier->sprite->oamNodes;
-                        for (n = gCarrierTrackStepTable[row + carrier->dir]; n != 0; n--)
-                            node = node->next;
-                        node->key = target->sprite->oamNodes->key - 1;
+                        target = *(struct FieldObj **)(list + off);
                     }
+                    else
+                    {
+                        target = rideA;
+                    }
+                    if (carrier->action == 8)
+                    {
+                        if (carrier->spriteKind == 0x1029)
+                            row = 0x18;
+                        else
+                            row = 8;
+                    }
+                    else if (carrier->spriteKind == 0x1029)
+                        row = 0x10;
+                    else
+                        row = 0;
+                    node = carrier->sprite->oamNodes;
+                    for (n = gCarrierTrackStepTable[row + carrier->dir]; n != 0; n--)
+                        node = node->next;
+                    node->key = target->sprite->oamNodes->key - 1;
                 }
             }
         }
@@ -943,19 +945,16 @@ void decode_coord_mode(u32 bank, u32 index, s32 frame, u8 *outRecord, u8 *outFli
                 frame -= (frame / 8) * 8;
             }
         }
+        else if (dirMode == 1)
+        {
+            groupStart = (frame / 4) * 4;
+            frame -= groupStart;
+            frame *= 2;
+        }
         else
         {
-            if (dirMode == 1)
-            {
-                groupStart = (frame / 4) * 4;
-                frame -= groupStart;
-                frame *= 2;
-            }
-            else
-            {
-                groupStart = (frame / 8) * 8;
-                frame -= groupStart;
-            }
+            groupStart = (frame / 8) * 8;
+            frame -= groupStart;
         }
         attr = gFrameAttrTable[(dirMode << 4) + (allDirsDrawn << 3) + frame];
         *outRecord = groupStart + (attr & 0x7F);

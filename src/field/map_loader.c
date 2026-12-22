@@ -2578,13 +2578,10 @@ void map_put_rect(struct FieldMap *obj, u16 layer, u16 *rect)
             if (tile != 0)
             {
                 obj->tilemap[off + j] = tile;
-                if (obj->tilemap[off + j] != 0)
+                if (obj->tilemap[off + j] != 0 && (y + i) >= (by - 1) && (y + i) <= (by + 11) &&
+                    (x + j) >= (bx - 1) && (x + j) <= (bx + 16))
                 {
-                    if ((y + i) >= (by - 1) && (y + i) <= (by + 11) && (x + j) >= (bx - 1) &&
-                        (x + j) <= (bx + 16))
-                    {
-                        draw_metatile_2x2(obj, layer, x + j, y + i, obj->tilemap[off + j]);
-                    }
+                    draw_metatile_2x2(obj, layer, x + j, y + i, obj->tilemap[off + j]);
                 }
             }
             k++;
@@ -2643,16 +2640,13 @@ void map_entry_step(struct FieldMap *obj)
                     else
                         obj->blendFrame--;
                 }
-                else
+                else if (obj->blendKeys[obj->blendFrame].last)
                 {
-                    if (obj->blendKeys[obj->blendFrame].last)
-                    {
-                        obj->blendFrame--;
-                        obj->blendBounces++;
-                    }
-                    else
-                        obj->blendFrame++;
+                    obj->blendFrame--;
+                    obj->blendBounces++;
                 }
+                else
+                    obj->blendFrame++;
             }
             else if (mode == BLEND_ANIM_LOOP)
             {
@@ -3083,13 +3077,10 @@ void create_state_sprite(struct FieldMap *obj, u8 slot)
         u8 listIndex = gAreaLayerCfg.spriteSet;
         const struct MapSpriteEntry *list = gSpriteTable[listIndex];
 
-        if (list != NULL)
+        if (list != NULL && list[slot].flags & SPRITE_ENTRY_SKIP)
         {
-            if (list[slot].flags & SPRITE_ENTRY_SKIP)
-            {
-                obj->spriteSlots[slot] =
-                    sprite_alloc(obj->spriteCtx, 0xFF, list[slot].arg | 0x5000, 0xFF, 0xFFFF, 0xFFFF);
-            }
+            obj->spriteSlots[slot] =
+                sprite_alloc(obj->spriteCtx, 0xFF, list[slot].arg | 0x5000, 0xFF, 0xFFFF, 0xFFFF);
         }
     }
 }

@@ -932,15 +932,12 @@ void anim_stop_mode(struct ActorPart *obj)
 {
     if (obj->status & STATUS_POISONED)
     {
-        if (obj->id < 0)
+        if (obj->id < 0 && !obj->turns.b.flags.bits.statusEnds)
         {
-            if (!obj->turns.b.flags.bits.statusEnds)
-            {
-                struct TaskNode *task = task_create_list_40(task_wait_control);
+            struct TaskNode *task = task_create_list_40(task_wait_control);
 
-                task->obj = obj;
-                obj->turns.bits.statusEnds = 1;
-            }
+            task->obj = obj;
+            obj->turns.bits.statusEnds = 1;
         }
         obj->status &= ~STATUS_POISONED;
     }
@@ -1765,31 +1762,27 @@ s32 status_cursor_step(u32 cursor, u32 count)
     s32 next;
 
     sel = cursor & 0x7F;
-    if (gWorld->affine.bits.movingBlock == 0)
+    if (gWorld->affine.bits.movingBlock == 0 &&
+        (gWorld->commandBlocks[sel] == NULL || gWorld->commandBlocks[sel]->state == NULL) &&
+        gWorld->active->body.baseZ == 0)
     {
-        if (gWorld->commandBlocks[sel] == NULL || gWorld->commandBlocks[sel]->state == NULL)
+        if ((gSys.keys[1].fired & DPAD_LEFT) != 0 && count != 1)
         {
-            if (gWorld->active->body.baseZ == 0)
+            next = count - 1;
+            if (sel > 0)
             {
-                if ((gSys.keys[1].fired & DPAD_LEFT) != 0 && count != 1)
-                {
-                    next = count - 1;
-                    if (sel > 0)
-                    {
-                        next = sel - 1;
-                    }
-                    sel = next;
-                    gWorld->blockAngle -= 1;
-                    set_slot_value(0x78, -1);
-                }
-                if ((gSys.keys[1].fired & DPAD_RIGHT) != 0 && count != 1)
-                {
-                    next = count - 1;
-                    sel = (sel < next) ? sel + 1 : 0;
-                    gWorld->blockAngle += 1;
-                    set_slot_value(0x78, -1);
-                }
+                next = sel - 1;
             }
+            sel = next;
+            gWorld->blockAngle -= 1;
+            set_slot_value(0x78, -1);
+        }
+        if ((gSys.keys[1].fired & DPAD_RIGHT) != 0 && count != 1)
+        {
+            next = count - 1;
+            sel = (sel < next) ? sel + 1 : 0;
+            gWorld->blockAngle += 1;
+            set_slot_value(0x78, -1);
         }
     }
     gWorld->statusObj->index = sel;
@@ -2320,12 +2313,9 @@ void update_voice_message(struct RasterNode *owner)
             } while (more != 0);
             owner->ticks = 0;
         }
-        else
+        else if (++owner->ticks > 10)
         {
-            if (++owner->ticks > 10)
-            {
-                voice->text = next_text_id();
-            }
+            voice->text = next_text_id();
         }
     }
 }
@@ -2944,16 +2934,13 @@ struct TaskNode *spawn_slot_marker(u32 index)
     {
         marker->x = 0x20;
     }
+    else if (fig->id == PART_ID_MARIO)
+    {
+        marker->x = 0x3C;
+    }
     else
     {
-        if (fig->id == PART_ID_MARIO)
-        {
-            marker->x = 0x3C;
-        }
-        else
-        {
-            marker->x = 4;
-        }
+        marker->x = 4;
     }
     marker->y = 0xA0;
     marker->index = 0;
@@ -3879,29 +3866,26 @@ void set_mark_state(u32 index, u32 state)
     struct TaskNode *mark = gWorld->marks[index];
     void *callback;
 
-    if (mark != NULL)
+    if (mark != NULL && mark->index != state)
     {
-        if (mark->index != state)
+        mark->index = state;
+        dma_copy_or_queue(gWorld->tileBank + (((state * 3) << 8) + 0x1880), (void *)0x06010DE0, 0x300, 0x20,
+                          0);
+        switch ((s32)state)
         {
-            mark->index = state;
-            dma_copy_or_queue(gWorld->tileBank + (((state * 3) << 8) + 0x1880), (void *)0x06010DE0, 0x300,
-                              0x20, 0);
-            switch ((s32)state)
-            {
-            case 0:
-                callback = draw_panel_values;
-                break;
-            case 1:
-                callback = draw_counter_display;
-                break;
-            case 2:
-                callback = draw_counter_display;
-                break;
-            default:
-                return;
-            }
-            mark->fn = callback;
+        case 0:
+            callback = draw_panel_values;
+            break;
+        case 1:
+            callback = draw_counter_display;
+            break;
+        case 2:
+            callback = draw_counter_display;
+            break;
+        default:
+            return;
         }
+        mark->fn = callback;
     }
 }
 
@@ -4101,16 +4085,13 @@ void scroll_text_step(struct VoiceTask *obj)
     {
         voice_message_step(obj);
     }
-    else
+    else if (obj->holdTime > 0)
     {
-        if (obj->holdTime > 0)
-        {
-            obj->holdTime--;
-        }
-        else if (obj->fits == 0)
-        {
-            obj->scroll += 0x40;
-        }
+        obj->holdTime--;
+    }
+    else if (obj->fits == 0)
+    {
+        obj->scroll += 0x40;
     }
 }
 
@@ -4218,12 +4199,9 @@ void release_sprite_state(struct TaskNode *obj)
     struct Actor *sprite = obj->obj;
 
     sprite->flags.bits.taskMoves = 0;
-    if (sprite->motionLeft != 0)
+    if (sprite->motionLeft != 0 && motion_step(sprite) == 0)
     {
-        if (motion_step(sprite) == 0)
-        {
-            return;
-        }
+        return;
     }
     obj->fn = NULL;
 }

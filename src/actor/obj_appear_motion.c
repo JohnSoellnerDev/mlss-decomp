@@ -373,12 +373,9 @@ void appear_motion_obj_track_step(struct Actor *obj)
             obj_track_target(&part[1].body);
         }
     }
-    else
+    else if (part[-1].hp != 0)
     {
-        if (part[-1].hp != 0)
-        {
-            obj_track_target(&part[-1].body);
-        }
+        obj_track_target(&part[-1].body);
     }
 }
 
@@ -527,18 +524,15 @@ void list_drain(struct ObjList *list)
                     list->tail = node->prev;
                 }
             }
+            else if (node->next != NULL)
+            {
+                node->next->prev = NULL;
+                list->head = node->next;
+            }
             else
             {
-                if (node->next != NULL)
-                {
-                    node->next->prev = NULL;
-                    list->head = node->next;
-                }
-                else
-                {
-                    list->tail = NULL;
-                    list->head = NULL;
-                }
+                list->tail = NULL;
+                list->head = NULL;
             }
             list->count--;
         }
@@ -563,18 +557,15 @@ void list_remove_node(struct ObjList *list, struct ObjListNode *node)
                 list->tail = node->prev;
             }
         }
+        else if (node->next != NULL)
+        {
+            node->next->prev = NULL;
+            list->head = node->next;
+        }
         else
         {
-            if (node->next != NULL)
-            {
-                node->next->prev = NULL;
-                list->head = node->next;
-            }
-            else
-            {
-                list->tail = NULL;
-                list->head = NULL;
-            }
+            list->tail = NULL;
+            list->head = NULL;
         }
         list->count--;
     }

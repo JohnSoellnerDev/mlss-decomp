@@ -238,17 +238,14 @@ void motion_obj_step_motion(struct FieldObj *obj)
                 return;
             }
         }
-        else
+        else if (obj->posZ + obj->zOffset <= obj->jumpStartZ)
         {
-            if (obj->posZ + obj->zOffset <= obj->jumpStartZ)
+            obj_reset_move_state(obj);
+            if (obj->posZ + obj->zOffset < 0)
             {
-                obj_reset_move_state(obj);
-                if (obj->posZ + obj->zOffset < 0)
-                {
-                    obj->zOffset = -obj->posZ;
-                }
-                return;
+                obj->zOffset = -obj->posZ;
             }
+            return;
         }
         *frame += 1;
     }
@@ -622,25 +619,19 @@ void obj_update_screen_pos(struct FieldObj *obj, s16 camX, s16 camY, struct Fiel
 
     if (obj->type == FIELD_OBJ_BLOCK && obj->u.block.fromMap)
         return;
-    if (!obj->alwaysOnScreen)
-    {
-        if (subX < -16 - obj->spriteWidth || subX > obj->spriteWidth + 0x100 ||
-            subY > obj->spriteHeight + 0xD0 ||
-            (obj->screenY > subY && obj->screenY < -16 - obj->spriteHeight))
-            goto offscreen;
-    }
+    if (!obj->alwaysOnScreen &&
+        (subX < -16 - obj->spriteWidth || subX > obj->spriteWidth + 0x100 ||
+         subY > obj->spriteHeight + 0xD0 || (obj->screenY > subY && obj->screenY < -16 - obj->spriteHeight)))
+        goto offscreen;
     obj->disabled = 0;
-    if (obj->visible)
+    if (obj->visible && obj->sprite->flags.bits.refresh)
     {
-        if (obj->sprite->flags.bits.refresh)
-        {
-            obj->updateLevels = 1;
-            pair = obj->sprite->flags.bits.mode;
-            obj_queue_update(obj->sprite);
-            obj->sprite->flags.bits.mode = pair;
-            if (obj->entry != 0xFF)
-                menu_entry_mark_1(obj->spriteTable, obj->entry);
-        }
+        obj->updateLevels = 1;
+        pair = obj->sprite->flags.bits.mode;
+        obj_queue_update(obj->sprite);
+        obj->sprite->flags.bits.mode = pair;
+        if (obj->entry != 0xFF)
+            menu_entry_mark_1(obj->spriteTable, obj->entry);
     }
     return;
 
@@ -949,20 +940,17 @@ void obj_set_part_sizes(struct FieldObj *obj, u32 boxNo, u8 width, u8 depth, u8 
                 depth ? depth << 8 : ((((sizeRow[3] << 2) | (sizeRow[4] >> 6)) & 0x3F) + 1) * 0x100;
         }
     }
+    else if (boxNo == 0)
+    {
+        obj->boxWidth = width ? width << 8 : 16 << 8;
+        obj->boxHeight = height ? height << 8 : 32 << 8;
+        obj->boxDepth = depth ? depth << 8 : 8 << 8;
+    }
     else
     {
-        if (boxNo == 0)
-        {
-            obj->boxWidth = width ? width << 8 : 16 << 8;
-            obj->boxHeight = height ? height << 8 : 32 << 8;
-            obj->boxDepth = depth ? depth << 8 : 8 << 8;
-        }
-        else
-        {
-            obj->tileBoxWidth = width ? width << 8 : 16 << 8;
-            obj->tileBoxHeight = height ? height << 8 : 32 << 8;
-            obj->tileBoxDepth = depth ? depth << 8 : 8 << 8;
-        }
+        obj->tileBoxWidth = width ? width << 8 : 16 << 8;
+        obj->tileBoxHeight = height ? height << 8 : 32 << 8;
+        obj->tileBoxDepth = depth ? depth << 8 : 8 << 8;
     }
 }
 
@@ -1373,16 +1361,10 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
         }
     }
 
-    if (obj->objSides)
+    if (obj->objSides && obj->moveMode && obj->moveStopsAtObjs)
     {
-        if (obj->moveMode)
-        {
-            if (obj->moveStopsAtObjs)
-            {
-                obj_finish_move_step(obj);
-                obj_stop_motion(obj);
-            }
-        }
+        obj_finish_move_step(obj);
+        obj_stop_motion(obj);
     }
 }
 
@@ -1423,1279 +1405,1302 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
     u32 climb;
     s32 i;
 
-    if (!obj->active)
-        goto done;
-    if (obj->disabled)
-        goto done;
-    if (!obj->stoppedByTiles)
-        goto done;
-    x = obj->posX;
-    tx = obj->prev.posX;
-    y = obj->posY;
-    ty = obj->prev.posY;
-    if (x == tx && y == ty)
-        goto done;
-    if (y == ty && x == tx)
-        dir = -1;
-    else
-        dir = (u16)arc_tan2((s16)(ty - y), (s16)(x - tx));
-    if (dir == -1)
-        goto done;
-
-    w = obj->tileBoxWidth;
-    halfW = w >> 1;
-    tgtLeft = obj->prev.posX - halfW;
-    tgtRight = tgtLeft + w;
-    tgtFront = obj->prev.posY - (obj->tileBoxDepth - 0x100);
-    tgtBack = obj->prev.posY + 0x100;
-    z = obj->prev.posZ;
-    climb = FIELD_OBJ_BYTE(obj, 0x20D) & 0x20;
-    h = obj->tileBoxHeight;
-    tgtTop = z + obj->prev.zOffset + h;
-    curLeft = obj->posX - halfW;
-    curRight = curLeft + w;
-    curFront = obj->posY - (obj->tileBoxDepth - 0x100);
-    curBack = curFront + obj->tileBoxDepth;
-    curBase = obj->posZ;
-    if (!climb)
-        curBase += obj->zOffset;
-    curTop = curBase + h;
-    obj->hitTile = NULL;
-    idx = dir >> 13;
-    if (dir & 0x3FFF)
-        idx |= 1;
-    dir = idx;
-
+    if (obj->active && !obj->disabled && obj->stoppedByTiles)
     {
-        s32 pass;
-        const s8 *list;
-        s32 newX;
-        s32 newY;
-        u32 flags;
-        s32 step;
-
-        for (pass = 0; pass < 2; pass++)
+        x = obj->posX;
+        tx = obj->prev.posX;
+        y = obj->posY;
+        ty = obj->prev.posY;
+        if (x != tx || y != ty)
         {
-            list = gDirStepLists[dir];
-            for (;;)
+            if (y == ty && x == tx)
+                dir = -1;
+            else
+                dir = (u16)arc_tan2((s16)(ty - y), (s16)(x - tx));
+            if (dir != -1)
             {
-                newX = obj->posX;
-                newY = obj->posY;
-                flags = 0;
-                step = *list++;
-                if (step > 3 && (pass == 0 || HIT_TILE(obj)))
-                    break;
-                switch (step)
-                {
-                case 0:
-                {
-                    s32 row;
-                    s32 end;
-                    struct MapTile *tile;
-                    s32 sub;
-                    s32 x0;
-                    s32 x1;
-                    s32 y1;
-                    s32 ok;
+                w = obj->tileBoxWidth;
+                halfW = w >> 1;
+                tgtLeft = obj->prev.posX - halfW;
+                tgtRight = tgtLeft + w;
+                tgtFront = obj->prev.posY - (obj->tileBoxDepth - 0x100);
+                tgtBack = obj->prev.posY + 0x100;
+                z = obj->prev.posZ;
+                climb = FIELD_OBJ_BYTE(obj, 0x20D) & 0x20;
+                h = obj->tileBoxHeight;
+                tgtTop = z + obj->prev.zOffset + h;
+                curLeft = obj->posX - halfW;
+                curRight = curLeft + w;
+                curFront = obj->posY - (obj->tileBoxDepth - 0x100);
+                curBack = curFront + obj->tileBoxDepth;
+                curBase = obj->posZ;
+                if (!climb)
+                    curBase += obj->zOffset;
+                curTop = curBase + h;
+                obj->hitTile = NULL;
+                idx = dir >> 13;
+                if (dir & 0x3FFF)
+                    idx |= 1;
+                dir = idx;
 
-                    i = tgtLeft / 0x1000;
-                    row = tgtFront / 0x1000 - pass;
-                    end = (tgtRight - 1) / 0x1000;
-                    for (; i <= end; i++)
+                {
+                    s32 pass;
+                    const s8 *list;
+                    s32 newX;
+                    s32 newY;
+                    u32 flags;
+                    s32 step;
+
+                    for (pass = 0; pass < 2; pass++)
                     {
-                        tile = obj_probe_tile_heights(obj, i, row, &hBase, &hLow, &hHigh);
-                        if (pass != 0)
+                        list = gDirStepLists[dir];
+                        for (;;)
                         {
-                            sub = 0;
-                            if (tile->floorSlope > 3u)
+                            newX = obj->posX;
+                            newY = obj->posY;
+                            flags = 0;
+                            step = *list++;
+                            if (step > 3 && (pass == 0 || HIT_TILE(obj)))
+                                break;
+                            switch (step)
                             {
-                                if (obj->airborne && !obj->climbsInAir)
-                                    hBase += 0x400;
-                                else if (tile->layers & obj->layers)
-                                    sub = 0x1000;
-                                else if ((i << 12) <= obj->posX && ((i + 1) << 12) > obj->posX)
-                                {
-                                    if (tile->floorSlope == 4)
-                                        hBase += obj->posX & 0xF00;
-                                    else if (tile->floorSlope == 5)
-                                        hBase += 0x1000 - (obj->posX & 0xF00);
-                                }
-                                else
-                                    sub = obj->tileBoxWidth >> 1;
-                            }
-                            else if (tile->layers & obj->layers)
-                                sub = 0x1000;
-                            if ((hBase - sub > obj->prev.posZ && hBase - sub > curBase) ||
-                                (!obj->passesHardFloor && hBase == obj->prev.posZ && tile->floorSlope == 1 &&
-                                 tile->kind == 1))
+                            case 0:
                             {
-                                s32 edge;
+                                s32 row;
+                                s32 end;
+                                struct MapTile *tile;
+                                s32 sub;
+                                s32 x0;
+                                s32 x1;
+                                s32 y1;
+                                s32 ok;
 
-                                edge = (row + 1) << 12;
-                                if (edge > curFront)
+                                i = tgtLeft / 0x1000;
+                                row = tgtFront / 0x1000 - pass;
+                                end = (tgtRight - 1) / 0x1000;
+                                for (; i <= end; i++)
                                 {
-                                    newY = edge + (obj->tileBoxDepth - 0x100);
-                                    flags |= 2;
-                                    obj->hitTile = tile;
-                                    obj->tileSides |= OBJ_SIDE_UP;
-                                    break;
+                                    tile = obj_probe_tile_heights(obj, i, row, &hBase, &hLow, &hHigh);
+                                    if (pass != 0)
+                                    {
+                                        sub = 0;
+                                        if (tile->floorSlope > 3u)
+                                        {
+                                            if (obj->airborne && !obj->climbsInAir)
+                                                hBase += 0x400;
+                                            else if (tile->layers & obj->layers)
+                                                sub = 0x1000;
+                                            else if ((i << 12) <= obj->posX && ((i + 1) << 12) > obj->posX)
+                                            {
+                                                if (tile->floorSlope == 4)
+                                                    hBase += obj->posX & 0xF00;
+                                                else if (tile->floorSlope == 5)
+                                                    hBase += 0x1000 - (obj->posX & 0xF00);
+                                            }
+                                            else
+                                                sub = obj->tileBoxWidth >> 1;
+                                        }
+                                        else if (tile->layers & obj->layers)
+                                            sub = 0x1000;
+                                        if ((hBase - sub > obj->prev.posZ && hBase - sub > curBase) ||
+                                            (!obj->passesHardFloor && hBase == obj->prev.posZ &&
+                                             tile->floorSlope == 1 && tile->kind == 1))
+                                        {
+                                            s32 edge;
+
+                                            edge = (row + 1) << 12;
+                                            if (edge > curFront)
+                                            {
+                                                newY = edge + (obj->tileBoxDepth - 0x100);
+                                                flags |= 2;
+                                                obj->hitTile = tile;
+                                                obj->tileSides |= OBJ_SIDE_UP;
+                                                break;
+                                            }
+                                        }
+                                    }
+                                    if (obj->usesUpperFloor)
+                                    {
+                                        sub = 0;
+                                        if (pass != 0)
+                                        {
+                                            if ((u32)tile->blockShape - 4 <= 2)
+                                            {
+                                                if (obj->airborne && !obj->climbsInAir)
+                                                    hHigh += 0x400;
+                                                else if (tile->layers & obj->layers)
+                                                    sub = 0x1000;
+                                                else if ((i << 12) <= obj->posX &&
+                                                         ((i + 1) << 12) > obj->posX)
+                                                {
+                                                    if (tile->blockShape == 4)
+                                                        hHigh += obj->posX & 0xF00;
+                                                    else if (tile->blockShape == 5)
+                                                        hHigh += 0x1000 - (obj->posX & 0xF00);
+                                                }
+                                                else
+                                                    sub = obj->tileBoxWidth >> 1;
+                                            }
+                                            else if (tile->layers & obj->layers)
+                                                sub = 0x1000;
+                                        }
+                                        if ((pass != 0 || tile->blockShape > 7) &&
+                                            ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase &&
+                                              hLow < tgtTop && hHigh - sub > obj->prev.posZ) ||
+                                             (!obj->passesHardFloor && hHigh == obj->prev.posZ &&
+                                              tile->kind == 1 && tile->blockShape == 1)))
+                                        {
+                                            x0 = i << 12;
+                                            x1 = (i + 1) << 12;
+                                            y1 = (row + 1) << 12;
+                                            if (tile->blockShape == 14 && i == tgtLeft / 0x1000)
+                                            {
+                                                if (y1 - curFront - (curLeft - x0) > 0)
+                                                {
+                                                    s32 y0;
+                                                    s32 a;
+                                                    s32 b;
+
+                                                    a = curLeft - x0;
+                                                    y0 = y1 - 0x1000;
+                                                    b = curFront - y0;
+                                                    newX = a + (0x1000 - a - b) / 2 + x0 +
+                                                           (obj->tileBoxWidth >> 1);
+                                                    newY = b + (0x1000 - b - a) / 2 + y0 +
+                                                           (obj->tileBoxDepth - 0x100);
+                                                    flags = 3;
+                                                    obj->hitTile = tile;
+                                                    obj->tileSides |= OBJ_SIDE_UP;
+                                                }
+                                            }
+                                            else if (tile->blockShape == 12 && i == end)
+                                            {
+                                                if (y1 - curFront - (x1 - curRight) > 0)
+                                                {
+                                                    s32 y0;
+                                                    s32 a;
+                                                    s32 b;
+
+                                                    y0 = y1 - 0x1000;
+                                                    a = curRight - x0;
+                                                    b = curFront - y0;
+                                                    newX = b + (a - b) / 2 + x0 - (obj->tileBoxWidth >> 1);
+                                                    newY = a + (b - a) / 2 + y0 + (obj->tileBoxDepth - 0x100);
+                                                    flags = 3;
+                                                    obj->hitTile = tile;
+                                                    obj->tileSides |= OBJ_SIDE_UP;
+                                                }
+                                            }
+                                            else if (obj->passesLedges ||
+                                                     (tile->kind != 5 && tile->kind != 7))
+                                            {
+                                                ok = pass;
+                                                switch ((u32)tile->blockShape)
+                                                {
+                                                case 8:
+                                                    y1 -= 0x800;
+                                                    ok = 1;
+                                                    break;
+                                                case 9:
+                                                    break;
+                                                case 10:
+                                                    x0 += 0x800;
+                                                    ok = 1;
+                                                    break;
+                                                case 11:
+                                                    x1 -= 0x800;
+                                                    ok = 1;
+                                                    break;
+                                                }
+                                                if (ok &&
+                                                    ((x0 < tgtRight && x1 > curLeft) ||
+                                                     (x1 > tgtLeft && x0 < curRight)) &&
+                                                    y1 <= tgtFront && y1 > curFront)
+                                                {
+                                                    newY = y1 + (obj->tileBoxDepth - 0x100);
+                                                    flags |= 2;
+                                                    obj->hitTile = tile;
+                                                    obj->tileSides |= OBJ_SIDE_UP;
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if (obj->airborne && hBase < obj->prev.posZ &&
+                                        !(obj->climbsInAir && tile->layers & obj->layers))
+                                    {
+                                        if (hLow == -1 || hHigh != obj->prev.posZ)
+                                        {
+                                            s32 edge;
+
+                                            edge = (row + 1) << 12;
+                                            if (edge > curFront)
+                                            {
+                                                newY = edge + (obj->tileBoxDepth - 0x100);
+                                                flags |= 2;
+                                                obj->hitTile = tile;
+                                                obj->tileSides |= OBJ_SIDE_UP;
+                                                break;
+                                            }
+                                        }
+                                        else if (obj->usesUpperFloor)
+                                        {
+                                            x0 = i << 12;
+                                            x1 = (i + 1) << 12;
+                                            y1 = (row + 1) << 12;
+                                            if (tile->blockShape == 13 && i == tgtLeft / 0x1000)
+                                            {
+                                                if (y1 - curFront - (curLeft - x0) > 0)
+                                                {
+                                                    s32 y0;
+                                                    s32 a;
+                                                    s32 b;
+
+                                                    a = curLeft - x0;
+                                                    y0 = y1 - 0x1000;
+                                                    b = curFront - y0;
+                                                    newX = a + (0x1000 - a - b) / 2 + x0 +
+                                                           (obj->tileBoxWidth >> 1);
+                                                    newY = b + (0x1000 - b - a) / 2 + y0 +
+                                                           (obj->tileBoxDepth - 0x100);
+                                                    flags = 3;
+                                                    obj->hitTile = tile;
+                                                    obj->tileSides |= OBJ_SIDE_UP;
+                                                }
+                                            }
+                                            else if (tile->blockShape == 15 && i == end)
+                                            {
+                                                if (y1 - curFront - (x1 - curRight) > 0)
+                                                {
+                                                    s32 y0;
+                                                    s32 a;
+                                                    s32 b;
+
+                                                    y0 = y1 - 0x1000;
+                                                    a = curRight - x0;
+                                                    b = curFront - y0;
+                                                    newX = b + (a - b) / 2 + x0 - (obj->tileBoxWidth >> 1);
+                                                    newY = a + (b - a) / 2 + y0 + (obj->tileBoxDepth - 0x100);
+                                                    flags = 3;
+                                                    obj->hitTile = tile;
+                                                    obj->tileSides |= OBJ_SIDE_UP;
+                                                }
+                                            }
+                                            else
+                                            {
+                                                switch ((u32)tile->blockShape)
+                                                {
+                                                case 9:
+                                                    y1 -= 0x800;
+                                                    break;
+                                                case 10:
+                                                    x1 -= 0x800;
+                                                    break;
+                                                case 11:
+                                                    x0 += 0x800;
+                                                    break;
+                                                default:
+                                                    continue;
+                                                }
+                                                if (((x0 < tgtRight && x1 > curLeft) ||
+                                                     (x1 > tgtLeft && x0 < curRight)) &&
+                                                    y1 <= tgtFront && y1 > curFront)
+                                                {
+                                                    newY = y1 + (obj->tileBoxDepth - 0x100);
+                                                    flags |= 2;
+                                                    obj->hitTile = tile;
+                                                    obj->tileSides |= OBJ_SIDE_UP;
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
+                                break;
                             }
-                        }
-                        if (obj->usesUpperFloor)
-                        {
-                            sub = 0;
-                            if (pass != 0)
+                            case 1:
                             {
-                                if ((u32)tile->blockShape - 4 <= 2)
+                                s32 row;
+                                s32 end;
+                                struct MapTile *tile;
+                                s32 sub;
+                                s32 x0;
+                                s32 x1;
+                                s32 y0;
+                                s32 ok;
+
+                                i = tgtLeft / 0x1000;
+                                row = (tgtBack - 1) / 0x1000 + pass;
+                                end = (tgtRight - 1) / 0x1000;
+                                for (; i <= end; i++)
                                 {
-                                    if (obj->airborne && !obj->climbsInAir)
-                                        hHigh += 0x400;
+                                    tile = obj_probe_tile_heights(obj, i, row, &hBase, &hLow, &hHigh);
+                                    if (pass != 0)
+                                    {
+                                        sub = 0;
+                                        if (tile->floorSlope > 3u)
+                                        {
+                                            if (obj->airborne && !obj->climbsInAir)
+                                                hBase += 0x400;
+                                            else if (tile->layers & obj->layers)
+                                                sub = 0x1000;
+                                            else if ((i << 12) <= obj->posX && ((i + 1) << 12) > obj->posX)
+                                            {
+                                                if (tile->floorSlope == 4)
+                                                    hBase += obj->posX & 0xF00;
+                                                else if (tile->floorSlope == 5)
+                                                    hBase += 0x1000 - (obj->posX & 0xF00);
+                                            }
+                                            else
+                                                sub = obj->tileBoxWidth >> 1;
+                                        }
+                                        else if (tile->layers & obj->layers)
+                                            sub = 0x1000;
+                                        if ((hBase - sub > obj->prev.posZ && hBase - sub > curBase) ||
+                                            (!obj->passesHardFloor && hBase == obj->prev.posZ &&
+                                             tile->floorSlope == 1 && tile->kind == 1))
+                                        {
+                                            s32 edge;
+
+                                            edge = row << 12;
+                                            if (edge < curBack)
+                                            {
+                                                newY = edge - 0x100;
+                                                flags |= 2;
+                                                obj->hitTile = tile;
+                                                obj->tileSides |= OBJ_SIDE_DOWN;
+                                                break;
+                                            }
+                                        }
+                                    }
+                                    if (obj->usesUpperFloor)
+                                    {
+                                        sub = 0;
+                                        if (pass != 0)
+                                        {
+                                            if ((u32)tile->blockShape - 4 <= 2)
+                                            {
+                                                if (obj->airborne && !obj->climbsInAir)
+                                                    hHigh += 0x400;
+                                                else if (tile->layers & obj->layers)
+                                                    sub = 0x1000;
+                                                else if ((i << 12) <= obj->posX &&
+                                                         ((i + 1) << 12) > obj->posX)
+                                                {
+                                                    if (tile->blockShape == 4)
+                                                        hHigh += obj->posX & 0xF00;
+                                                    else if (tile->blockShape == 5)
+                                                        hHigh += 0x1000 - (obj->posX & 0xF00);
+                                                }
+                                                else
+                                                    sub = obj->tileBoxWidth >> 1;
+                                            }
+                                            else if (tile->layers & obj->layers)
+                                                sub = 0x1000;
+                                        }
+                                        if ((pass != 0 || tile->blockShape > 7) &&
+                                            ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase &&
+                                              hLow < tgtTop && hHigh - sub > obj->prev.posZ) ||
+                                             (!obj->passesHardFloor && hHigh == obj->prev.posZ &&
+                                              tile->kind == 1 && tile->blockShape == 1)))
+                                        {
+                                            x0 = i << 12;
+                                            x1 = (i + 1) << 12;
+                                            y0 = row << 12;
+                                            if (tile->blockShape == 15 && i == tgtLeft / 0x1000)
+                                            {
+                                                if ((curBack - y0) - (curLeft - x0) > 0)
+                                                {
+                                                    s32 a;
+                                                    s32 b;
+
+                                                    a = curBack - y0;
+                                                    b = curLeft - x0;
+                                                    newX = a + (b - a) / 2 + x0 + (obj->tileBoxWidth >> 1);
+                                                    newY = b + (a - b) / 2 + y0 - 0x100;
+                                                    flags = 3;
+                                                    obj->hitTile = tile;
+                                                    obj->tileSides |= OBJ_SIDE_DOWN;
+                                                }
+                                            }
+                                            else if (tile->blockShape == 13 && i == end)
+                                            {
+                                                if ((curBack - y0) - (x1 - curRight) > 0)
+                                                {
+                                                    s32 a;
+                                                    s32 b;
+
+                                                    a = curBack - y0;
+                                                    b = curRight - x0;
+                                                    newX = b + (0x1000 - b - a) / 2 + x0 -
+                                                           (obj->tileBoxWidth >> 1);
+                                                    newY = a + (0x1000 - a - b) / 2 + y0 - 0x100;
+                                                    flags = 3;
+                                                    obj->hitTile = tile;
+                                                    obj->tileSides |= OBJ_SIDE_DOWN;
+                                                }
+                                            }
+                                            else if (obj->passesLedges ||
+                                                     (tile->kind != 5 && tile->kind != 7))
+                                            {
+                                                ok = pass;
+                                                switch ((u32)tile->blockShape)
+                                                {
+                                                case 8:
+                                                    break;
+                                                case 9:
+                                                    y0 += 0x800;
+                                                    ok = 1;
+                                                    break;
+                                                case 10:
+                                                    x0 += 0x800;
+                                                    ok = 1;
+                                                    break;
+                                                case 11:
+                                                    x1 -= 0x800;
+                                                    ok = 1;
+                                                    break;
+                                                }
+                                                if (ok &&
+                                                    ((x0 < tgtRight && x1 > curLeft) ||
+                                                     (x1 > tgtLeft && x0 < curRight)) &&
+                                                    y0 >= tgtBack && y0 < curBack)
+                                                {
+                                                    newY = y0 - 0x100;
+                                                    flags |= 2;
+                                                    obj->hitTile = tile;
+                                                    obj->tileSides |= OBJ_SIDE_DOWN;
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if (obj->airborne && hBase < obj->prev.posZ &&
+                                        !(obj->climbsInAir && tile->layers & obj->layers))
+                                    {
+                                        if (hLow == -1 || hHigh != obj->prev.posZ)
+                                        {
+                                            s32 edge;
+
+                                            edge = row << 12;
+                                            if (edge < curBack)
+                                            {
+                                                newY = edge - 0x100;
+                                                flags |= 2;
+                                                obj->hitTile = tile;
+                                                obj->tileSides |= OBJ_SIDE_DOWN;
+                                                break;
+                                            }
+                                        }
+                                        else if (obj->usesUpperFloor)
+                                        {
+                                            x0 = i << 12;
+                                            x1 = (i + 1) << 12;
+                                            y0 = row << 12;
+                                            if (tile->blockShape == 12 && i == tgtLeft / 0x1000)
+                                            {
+                                                if ((curBack - y0) - (curLeft - x0) > 0)
+                                                {
+                                                    s32 a;
+                                                    s32 b;
+
+                                                    a = curBack - y0;
+                                                    b = curLeft - x0;
+                                                    newX = a + (b - a) / 2 + x0 + (obj->tileBoxWidth >> 1);
+                                                    newY = b + (a - b) / 2 + y0 - 0x100;
+                                                    flags = 3;
+                                                    obj->hitTile = tile;
+                                                    obj->tileSides |= OBJ_SIDE_DOWN;
+                                                }
+                                            }
+                                            else if (tile->blockShape == 14 && i == end)
+                                            {
+                                                if ((curBack - y0) - (x1 - curRight) > 0)
+                                                {
+                                                    s32 a;
+                                                    s32 b;
+
+                                                    a = curBack - y0;
+                                                    b = curRight - x0;
+                                                    newX = b + (0x1000 - b - a) / 2 + x0 -
+                                                           (obj->tileBoxWidth >> 1);
+                                                    newY = a + (0x1000 - a - b) / 2 + y0 - 0x100;
+                                                    flags = 3;
+                                                    obj->hitTile = tile;
+                                                    obj->tileSides |= OBJ_SIDE_DOWN;
+                                                }
+                                            }
+                                            else
+                                            {
+                                                switch ((u32)tile->blockShape)
+                                                {
+                                                case 8:
+                                                    y0 += 0x800;
+                                                    break;
+                                                case 10:
+                                                    x1 -= 0x800;
+                                                    break;
+                                                case 11:
+                                                    x0 += 0x800;
+                                                    break;
+                                                default:
+                                                    continue;
+                                                }
+                                                if (((x0 < tgtRight && x1 > curLeft) ||
+                                                     (x1 > tgtLeft && x0 < curRight)) &&
+                                                    y0 >= tgtBack && y0 < curBack)
+                                                {
+                                                    newY = y0 - 0x100;
+                                                    flags |= 2;
+                                                    obj->hitTile = tile;
+                                                    obj->tileSides |= OBJ_SIDE_DOWN;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                break;
+                            }
+                            case 2:
+                            {
+                                s32 col;
+                                s32 end;
+                                struct MapTile *tile;
+                                s32 sub;
+                                s32 x1;
+                                s32 y0;
+                                s32 y1;
+                                s32 ok;
+
+                                col = tgtLeft / 0x1000 - pass;
+                                i = tgtFront / 0x1000;
+                                end = (tgtBack - 1) / 0x1000;
+                                for (; i <= end; i++)
+                                {
+                                    tile = obj_probe_tile_heights(obj, col, i, &hBase, &hLow, &hHigh);
+                                    if (pass != 0)
+                                    {
+                                        sub = 0;
+                                        if (tile->floorSlope > 3u)
+                                        {
+                                            if (obj->airborne && !obj->climbsInAir)
+                                                hBase += 0x400;
+                                            else if (tile->layers & obj->layers)
+                                                sub = 0x1000;
+                                            else if ((i << 12) <= obj->posY &&
+                                                     ((i + 1) << 12) >= (obj->posY & ~0xFF))
+                                            {
+                                                if (tile->floorSlope == 6)
+                                                    hBase += 0x1000 - (obj->posY & 0xF00);
+                                                else if (tile->floorSlope == 4)
+                                                    hBase += 0x1000;
+                                            }
+                                            else
+                                                sub = obj->tileBoxDepth;
+                                        }
+                                        else if (tile->layers & obj->layers)
+                                            sub = 0x1000;
+                                        if ((hBase - sub > obj->prev.posZ && hBase - sub > curBase) ||
+                                            (!obj->passesHardFloor && hBase == obj->prev.posZ &&
+                                             tile->floorSlope == 1 && tile->kind == 1))
+                                        {
+                                            s32 edge;
+
+                                            edge = (col + 1) << 12;
+                                            if (edge > curLeft)
+                                            {
+                                                newX = edge + (obj->tileBoxWidth >> 1);
+                                                flags |= 1;
+                                                obj->hitTile = tile;
+                                                obj->tileSides |= OBJ_SIDE_LEFT;
+                                                break;
+                                            }
+                                        }
+                                    }
+                                    if (obj->usesUpperFloor)
+                                    {
+                                        sub = 0;
+                                        if (pass != 0)
+                                        {
+                                            if ((u32)tile->blockShape - 4 <= 2)
+                                            {
+                                                if (obj->airborne && !obj->climbsInAir)
+                                                    hHigh += 0x400;
+                                                else if (tile->layers & obj->layers)
+                                                    sub = 0x1000;
+                                                else if ((i << 12) <= obj->posY &&
+                                                         ((i + 1) << 12) >= (obj->posY & ~0xFF))
+                                                {
+                                                    if (tile->blockShape == 6)
+                                                        hHigh += 0x1000 - (obj->posY & 0xF00);
+                                                    else if (tile->blockShape == 4)
+                                                        hHigh += 0x1000;
+                                                }
+                                                else
+                                                    sub = obj->tileBoxDepth;
+                                            }
+                                            else if (tile->layers & obj->layers)
+                                                sub = 0x1000;
+                                        }
+                                        if ((pass != 0 || tile->blockShape > 7) &&
+                                            ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase &&
+                                              hLow < tgtTop && hHigh - sub > obj->prev.posZ) ||
+                                             (!obj->passesHardFloor && hHigh == obj->prev.posZ &&
+                                              tile->kind == 1 && tile->blockShape == 1)))
+                                        {
+                                            y0 = i << 12;
+                                            y1 = (i + 1) << 12;
+                                            x1 = (col + 1) << 12;
+                                            if (tile->blockShape == 14 && i == tgtFront / 0x1000)
+                                            {
+                                                if ((x1 - curLeft) - (curFront - y0) > 0)
+                                                {
+                                                    s32 x0;
+                                                    s32 a;
+                                                    s32 b;
+
+                                                    a = curFront - y0;
+                                                    x0 = x1 - 0x1000;
+                                                    b = curLeft - x0;
+                                                    newX = b + (0x1000 - b - a) / 2 +
+                                                           (obj->tileBoxWidth >> 1) + x0;
+                                                    newY = a + (0x1000 - a - b) / 2 +
+                                                           (obj->tileBoxDepth - 0x100) + y0;
+                                                    flags = 3;
+                                                    obj->hitTile = tile;
+                                                    obj->tileSides |= OBJ_SIDE_LEFT;
+                                                }
+                                            }
+                                            else if (tile->blockShape == 15 && i == end)
+                                            {
+                                                if ((x1 - curLeft) - (y1 - curBack) > 0)
+                                                {
+                                                    s32 x0;
+                                                    s32 a;
+                                                    s32 b;
+
+                                                    x0 = x1 - 0x1000;
+                                                    b = curLeft - x0;
+                                                    a = curBack - y0;
+                                                    newX = a + (b - a) / 2 + x0 + (obj->tileBoxWidth >> 1);
+                                                    newY = b + (a - b) / 2 + y0 - 0x100;
+                                                    flags = 3;
+                                                    obj->hitTile = tile;
+                                                    obj->tileSides |= OBJ_SIDE_LEFT;
+                                                }
+                                            }
+                                            else if (obj->passesLedges ||
+                                                     (tile->kind != 5 && tile->kind != 7))
+                                            {
+                                                ok = pass;
+                                                switch ((u32)tile->blockShape)
+                                                {
+                                                case 8:
+                                                    y1 -= 0x800;
+                                                    ok = 1;
+                                                    break;
+                                                case 9:
+                                                    y0 += 0x800;
+                                                    ok = 1;
+                                                    break;
+                                                case 10:
+                                                    break;
+                                                case 11:
+                                                    x1 -= 0x800;
+                                                    ok = 1;
+                                                    break;
+                                                }
+                                                if (ok &&
+                                                    ((y0 < tgtBack && y1 > curFront) ||
+                                                     (y1 > tgtFront && y0 < curBack)) &&
+                                                    x1 <= tgtLeft && x1 > curLeft)
+                                                {
+                                                    newX = x1 + (obj->tileBoxWidth >> 1);
+                                                    flags |= 1;
+                                                    obj->hitTile = tile;
+                                                    obj->tileSides |= OBJ_SIDE_LEFT;
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if (obj->airborne && hBase < obj->prev.posZ &&
+                                        !(obj->climbsInAir && tile->layers & obj->layers))
+                                    {
+                                        if (hLow == -1 || hHigh != obj->prev.posZ)
+                                        {
+                                            s32 edge;
+
+                                            edge = (col + 1) << 12;
+                                            if (edge > curLeft)
+                                            {
+                                                newX = edge + (obj->tileBoxWidth >> 1);
+                                                flags |= 1;
+                                                obj->hitTile = tile;
+                                                obj->tileSides |= OBJ_SIDE_LEFT;
+                                                break;
+                                            }
+                                        }
+                                        else if (obj->usesUpperFloor)
+                                        {
+                                            y0 = i << 12;
+                                            y1 = (i + 1) << 12;
+                                            x1 = (col + 1) << 12;
+                                            if (tile->blockShape == 13 && i == tgtFront / 0x1000)
+                                            {
+                                                if ((x1 - curLeft) - (curFront - y0) > 0)
+                                                {
+                                                    s32 x0;
+                                                    s32 a;
+                                                    s32 b;
+
+                                                    a = curFront - y0;
+                                                    x0 = x1 - 0x1000;
+                                                    b = curLeft - x0;
+                                                    newX = b + (0x1000 - b - a) / 2 +
+                                                           (obj->tileBoxWidth >> 1) + x0;
+                                                    newY = a + (0x1000 - a - b) / 2 +
+                                                           (obj->tileBoxDepth - 0x100) + y0;
+                                                    flags = 3;
+                                                    obj->hitTile = tile;
+                                                    obj->tileSides |= OBJ_SIDE_LEFT;
+                                                }
+                                            }
+                                            else if (tile->blockShape == 12 && i == end)
+                                            {
+                                                if ((x1 - curLeft) - (y1 - curBack) > 0)
+                                                {
+                                                    s32 x0;
+                                                    s32 a;
+                                                    s32 b;
+
+                                                    x0 = x1 - 0x1000;
+                                                    b = curLeft - x0;
+                                                    a = curBack - y0;
+                                                    newX = a + (b - a) / 2 + x0 + (obj->tileBoxWidth >> 1);
+                                                    newY = b + (a - b) / 2 + y0 - 0x100;
+                                                    flags = 3;
+                                                    obj->hitTile = tile;
+                                                    obj->tileSides |= OBJ_SIDE_LEFT;
+                                                }
+                                            }
+                                            else
+                                            {
+                                                switch ((u32)tile->blockShape)
+                                                {
+                                                case 8:
+                                                    y0 += 0x800;
+                                                    break;
+                                                case 9:
+                                                    y1 -= 0x800;
+                                                    break;
+                                                case 10:
+                                                    x1 -= 0x800;
+                                                    break;
+                                                default:
+                                                    continue;
+                                                }
+                                                if (((y0 < tgtBack && y1 > curFront) ||
+                                                     (y1 > tgtFront && y0 < curBack)) &&
+                                                    x1 <= tgtLeft && x1 > curLeft)
+                                                {
+                                                    newX = x1 + (obj->tileBoxWidth >> 1);
+                                                    flags |= 1;
+                                                    obj->hitTile = tile;
+                                                    obj->tileSides |= OBJ_SIDE_LEFT;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                break;
+                            }
+                            case 3:
+                            {
+                                s32 col;
+                                s32 end;
+                                struct MapTile *tile;
+                                s32 sub;
+                                s32 x0;
+                                s32 y0;
+                                s32 y1;
+                                s32 ok;
+
+                                col = (tgtRight - 1) / 0x1000 + pass;
+                                i = tgtFront / 0x1000;
+                                end = (tgtBack - 1) / 0x1000;
+                                for (; i <= end; i++)
+                                {
+                                    tile = obj_probe_tile_heights(obj, col, i, &hBase, &hLow, &hHigh);
+                                    if (pass != 0)
+                                    {
+                                        sub = 0;
+                                        if (tile->floorSlope > 3u)
+                                        {
+                                            if (obj->airborne && !obj->climbsInAir)
+                                                hBase += 0x400;
+                                            else if (tile->layers & obj->layers)
+                                                sub = 0x1000;
+                                            else if ((i << 12) <= obj->posY &&
+                                                     ((i + 1) << 12) >= (obj->posY & ~0xFF))
+                                            {
+                                                if (tile->floorSlope == 6)
+                                                    hBase += 0x1000 - (obj->posY & 0xF00);
+                                                else if (tile->floorSlope == 5)
+                                                    hBase += 0x1000;
+                                            }
+                                            else
+                                                sub = obj->tileBoxDepth;
+                                        }
+                                        else if (tile->layers & obj->layers)
+                                            sub = 0x1000;
+                                        if ((hBase - sub > obj->prev.posZ && hBase - sub > curBase) ||
+                                            (!obj->passesHardFloor && hBase == obj->prev.posZ &&
+                                             tile->floorSlope == 1 && tile->kind == 1))
+                                        {
+                                            s32 edge;
+
+                                            edge = col << 12;
+                                            if (edge < curRight)
+                                            {
+                                                newX = edge - (obj->tileBoxWidth >> 1);
+                                                flags |= 1;
+                                                obj->hitTile = tile;
+                                                obj->tileSides |= OBJ_SIDE_RIGHT;
+                                                break;
+                                            }
+                                        }
+                                    }
+                                    if (obj->usesUpperFloor)
+                                    {
+                                        sub = 0;
+                                        if (pass != 0)
+                                        {
+                                            if ((u32)tile->blockShape - 4 <= 2)
+                                            {
+                                                if (obj->airborne && !obj->climbsInAir)
+                                                    hHigh += 0x400;
+                                                else if (tile->layers & obj->layers)
+                                                    sub = 0x1000;
+                                                else if ((i << 12) <= obj->posY &&
+                                                         ((i + 1) << 12) >= (obj->posY & ~0xFF))
+                                                {
+                                                    if (tile->blockShape == 6)
+                                                        hHigh += 0x1000 - (obj->posY & 0xF00);
+                                                    else if (tile->blockShape == 5)
+                                                        hHigh += 0x1000;
+                                                }
+                                                else
+                                                    sub = obj->tileBoxDepth;
+                                            }
+                                            else if (tile->layers & obj->layers)
+                                                sub = 0x1000;
+                                        }
+                                        if ((pass != 0 || tile->blockShape > 7) &&
+                                            ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase &&
+                                              hLow < tgtTop && hHigh - sub > obj->prev.posZ) ||
+                                             (!obj->passesHardFloor && hHigh == obj->prev.posZ &&
+                                              tile->kind == 1 && tile->blockShape == 1)))
+                                        {
+                                            y0 = i << 12;
+                                            y1 = (i + 1) << 12;
+                                            x0 = col << 12;
+                                            if (tile->blockShape == 12 && i == tgtFront / 0x1000)
+                                            {
+                                                if ((curRight - x0) - (curFront - y0) > 0)
+                                                {
+                                                    s32 a;
+                                                    s32 b;
+
+                                                    a = curRight - x0;
+                                                    b = curFront - y0;
+                                                    newX = b + (a - b) / 2 + x0 - (obj->tileBoxWidth >> 1);
+                                                    newY = a + (b - a) / 2 + y0 + (obj->tileBoxDepth - 0x100);
+                                                    flags = 3;
+                                                    obj->hitTile = tile;
+                                                    obj->tileSides |= OBJ_SIDE_RIGHT;
+                                                }
+                                            }
+                                            else if (tile->blockShape == 13 && i == end)
+                                            {
+                                                if ((curRight - x0) - (y1 - curBack) > 0)
+                                                {
+                                                    s32 a;
+                                                    s32 b;
+
+                                                    a = curRight - x0;
+                                                    b = curBack - y0;
+                                                    newX = a + (0x1000 - a - b) / 2 + x0 -
+                                                           (obj->tileBoxWidth >> 1);
+                                                    newY = b + (0x1000 - b - a) / 2 + y0 - 0x100;
+                                                    flags = 3;
+                                                    obj->hitTile = tile;
+                                                    obj->tileSides |= OBJ_SIDE_RIGHT;
+                                                }
+                                            }
+                                            else if (obj->passesLedges ||
+                                                     (tile->kind != 5 && tile->kind != 7))
+                                            {
+                                                ok = pass;
+                                                switch ((u32)tile->blockShape)
+                                                {
+                                                case 8:
+                                                    y1 -= 0x800;
+                                                    ok = 1;
+                                                    break;
+                                                case 9:
+                                                    y0 += 0x800;
+                                                    ok = 1;
+                                                    break;
+                                                case 10:
+                                                    x0 += 0x800;
+                                                    ok = 1;
+                                                    break;
+                                                case 11:
+                                                    break;
+                                                }
+                                                if (ok &&
+                                                    ((y0 < tgtBack && y1 > curFront) ||
+                                                     (y1 > tgtFront && y0 < curBack)) &&
+                                                    x0 >= tgtRight && x0 < curRight)
+                                                {
+                                                    newX = x0 - (obj->tileBoxWidth >> 1);
+                                                    flags |= 1;
+                                                    obj->hitTile = tile;
+                                                    obj->tileSides |= OBJ_SIDE_RIGHT;
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if (obj->airborne && hBase < obj->prev.posZ &&
+                                        !(obj->climbsInAir && tile->layers & obj->layers))
+                                    {
+                                        if (hLow == -1 || hHigh != obj->prev.posZ)
+                                        {
+                                            s32 edge;
+
+                                            edge = col << 12;
+                                            if (edge < curRight)
+                                            {
+                                                newX = edge - (obj->tileBoxWidth >> 1);
+                                                flags |= 1;
+                                                obj->hitTile = tile;
+                                                obj->tileSides |= OBJ_SIDE_RIGHT;
+                                                break;
+                                            }
+                                        }
+                                        else if (obj->usesUpperFloor)
+                                        {
+                                            y0 = i << 12;
+                                            y1 = (i + 1) << 12;
+                                            x0 = col << 12;
+                                            if (tile->blockShape == 15 && i == tgtFront / 0x1000)
+                                            {
+                                                if ((curRight - x0) - (curFront - y0) > 0)
+                                                {
+                                                    s32 a;
+                                                    s32 b;
+
+                                                    a = curRight - x0;
+                                                    b = curFront - y0;
+                                                    newX = b + (a - b) / 2 + x0 - (obj->tileBoxWidth >> 1);
+                                                    newY = a + (b - a) / 2 + y0 + (obj->tileBoxDepth - 0x100);
+                                                    flags = 3;
+                                                    obj->hitTile = tile;
+                                                    obj->tileSides |= OBJ_SIDE_RIGHT;
+                                                }
+                                            }
+                                            else if (tile->blockShape == 14 && i == end)
+                                            {
+                                                if ((curRight - x0) - (y1 - curBack) > 0)
+                                                {
+                                                    s32 a;
+                                                    s32 b;
+
+                                                    a = curRight - x0;
+                                                    b = curBack - y0;
+                                                    newX = a + (0x1000 - a - b) / 2 + x0 -
+                                                           (obj->tileBoxWidth >> 1);
+                                                    newY = b + (0x1000 - b - a) / 2 + y0 - 0x100;
+                                                    flags = 3;
+                                                    obj->hitTile = tile;
+                                                    obj->tileSides |= OBJ_SIDE_RIGHT;
+                                                }
+                                            }
+                                            else
+                                            {
+                                                switch ((u32)tile->blockShape)
+                                                {
+                                                case 8:
+                                                    y0 += 0x800;
+                                                    break;
+                                                case 9:
+                                                    y1 -= 0x800;
+                                                    break;
+                                                case 11:
+                                                    x0 += 0x800;
+                                                    break;
+                                                default:
+                                                    continue;
+                                                }
+                                                if (((y0 < tgtBack && y1 > curFront) ||
+                                                     (y1 > tgtFront && y0 < curBack)) &&
+                                                    x0 >= tgtRight && x0 < curRight)
+                                                {
+                                                    newX = x0 - (obj->tileBoxWidth >> 1);
+                                                    flags |= 1;
+                                                    obj->hitTile = tile;
+                                                    obj->tileSides |= OBJ_SIDE_RIGHT;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                break;
+                            }
+                            case 4:
+                            {
+                                s32 cx;
+                                s32 cy;
+                                struct MapTile *tile;
+                                s32 sub;
+
+                                cx = tgtLeft / 0x1000 - 1;
+                                cy = tgtFront / 0x1000 - 1;
+                                if (((cx + 1) << 12) > curLeft && ((cy + 1) << 12) > curFront)
+                                {
+                                    tile = obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
+                                    sub = 0;
+                                    if (tile->floorSlope > 3u)
+                                    {
+                                        if (obj->airborne && !obj->climbsInAir)
+                                            hBase += 0x400;
+                                        else if (tile->layers & obj->layers)
+                                            sub = 0x1000;
+                                    }
                                     else if (tile->layers & obj->layers)
                                         sub = 0x1000;
-                                    else if ((i << 12) <= obj->posX && ((i + 1) << 12) > obj->posX)
+                                    if (hBase - sub > obj->prev.posZ && hBase - sub > curBase &&
+                                        ((cy + 1) << 12) > curFront)
                                     {
-                                        if (tile->blockShape == 4)
-                                            hHigh += obj->posX & 0xF00;
-                                        else if (tile->blockShape == 5)
-                                            hHigh += 0x1000 - (obj->posX & 0xF00);
-                                    }
-                                    else
-                                        sub = obj->tileBoxWidth >> 1;
-                                }
-                                else if (tile->layers & obj->layers)
-                                    sub = 0x1000;
-                            }
-                            if ((pass != 0 || tile->blockShape > 7) &&
-                                ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase && hLow < tgtTop &&
-                                  hHigh - sub > obj->prev.posZ) ||
-                                 (!obj->passesHardFloor && hHigh == obj->prev.posZ && tile->kind == 1 &&
-                                  tile->blockShape == 1)))
-                            {
-                                x0 = i << 12;
-                                x1 = (i + 1) << 12;
-                                y1 = (row + 1) << 12;
-                                if (tile->blockShape == 14 && i == tgtLeft / 0x1000)
-                                {
-                                    if (y1 - curFront - (curLeft - x0) > 0)
-                                    {
-                                        s32 y0;
-                                        s32 a;
-                                        s32 b;
-
-                                        a = curLeft - x0;
-                                        y0 = y1 - 0x1000;
-                                        b = curFront - y0;
-                                        newX = a + (0x1000 - a - b) / 2 + x0 + (obj->tileBoxWidth >> 1);
-                                        newY = b + (0x1000 - b - a) / 2 + y0 + (obj->tileBoxDepth - 0x100);
-                                        flags = 3;
-                                        obj->hitTile = tile;
-                                        obj->tileSides |= OBJ_SIDE_UP;
-                                    }
-                                }
-                                else if (tile->blockShape == 12 && i == end)
-                                {
-                                    if (y1 - curFront - (x1 - curRight) > 0)
-                                    {
-                                        s32 y0;
-                                        s32 a;
-                                        s32 b;
-
-                                        y0 = y1 - 0x1000;
-                                        a = curRight - x0;
-                                        b = curFront - y0;
-                                        newX = b + (a - b) / 2 + x0 - (obj->tileBoxWidth >> 1);
-                                        newY = a + (b - a) / 2 + y0 + (obj->tileBoxDepth - 0x100);
-                                        flags = 3;
-                                        obj->hitTile = tile;
-                                        obj->tileSides |= OBJ_SIDE_UP;
-                                    }
-                                }
-                                else if (obj->passesLedges || (tile->kind != 5 && tile->kind != 7))
-                                {
-                                    ok = pass;
-                                    switch ((u32)tile->blockShape)
-                                    {
-                                    case 8:
-                                        y1 -= 0x800;
-                                        ok = 1;
-                                        break;
-                                    case 9:
-                                        break;
-                                    case 10:
-                                        x0 += 0x800;
-                                        ok = 1;
-                                        break;
-                                    case 11:
-                                        x1 -= 0x800;
-                                        ok = 1;
-                                        break;
-                                    }
-                                    if (ok &&
-                                        ((x0 < tgtRight && x1 > curLeft) ||
-                                         (x1 > tgtLeft && x0 < curRight)) &&
-                                        y1 <= tgtFront && y1 > curFront)
-                                    {
-                                        newY = y1 + (obj->tileBoxDepth - 0x100);
+                                        newY = ((cy + 1) << 12) + (obj->tileBoxDepth - 0x100);
                                         flags |= 2;
                                         obj->hitTile = tile;
                                         obj->tileSides |= OBJ_SIDE_UP;
+                                        break;
+                                    }
+                                    if (obj->usesUpperFloor)
+                                    {
+                                        sub = 0;
+                                        if ((u32)tile->blockShape - 4 <= 2)
+                                        {
+                                            if (obj->airborne && !obj->climbsInAir)
+                                                hHigh += 0x400;
+                                            else if (tile->layers & obj->layers)
+                                                sub = 0x1000;
+                                        }
+                                        else if (tile->layers & obj->layers)
+                                            sub = 0x1000;
+                                        if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->prev.posZ &&
+                                            hLow < curTop && hHigh - sub > curBase &&
+                                            ((cy + 1) << 12) > curFront)
+                                        {
+                                            newY = ((cy + 1) << 12) + (obj->tileBoxDepth - 0x100);
+                                            flags |= 2;
+                                            obj->hitTile = tile;
+                                            obj->tileSides |= OBJ_SIDE_UP;
+                                        }
                                     }
                                 }
+                                break;
                             }
-                        }
-                        if (obj->airborne && hBase < obj->prev.posZ &&
-                            !(obj->climbsInAir && tile->layers & obj->layers))
-                        {
-                            if (hLow == -1 || hHigh != obj->prev.posZ)
+                            case 5:
                             {
-                                s32 edge;
+                                s32 cx;
+                                s32 cy;
+                                struct MapTile *tile;
+                                s32 sub;
 
-                                edge = (row + 1) << 12;
-                                if (edge > curFront)
+                                cx = (tgtRight - 0x100) / 0x1000 + 1;
+                                cy = tgtFront / 0x1000 - 1;
+                                if ((cx << 12) < curRight && ((cy + 1) << 12) > curFront)
                                 {
-                                    newY = edge + (obj->tileBoxDepth - 0x100);
-                                    flags |= 2;
-                                    obj->hitTile = tile;
-                                    obj->tileSides |= OBJ_SIDE_UP;
-                                    break;
-                                }
-                            }
-                            else if (obj->usesUpperFloor)
-                            {
-                                x0 = i << 12;
-                                x1 = (i + 1) << 12;
-                                y1 = (row + 1) << 12;
-                                if (tile->blockShape == 13 && i == tgtLeft / 0x1000)
-                                {
-                                    if (y1 - curFront - (curLeft - x0) > 0)
+                                    tile = obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
+                                    sub = 0;
+                                    if (tile->floorSlope > 3u)
                                     {
-                                        s32 y0;
-                                        s32 a;
-                                        s32 b;
-
-                                        a = curLeft - x0;
-                                        y0 = y1 - 0x1000;
-                                        b = curFront - y0;
-                                        newX = a + (0x1000 - a - b) / 2 + x0 + (obj->tileBoxWidth >> 1);
-                                        newY = b + (0x1000 - b - a) / 2 + y0 + (obj->tileBoxDepth - 0x100);
-                                        flags = 3;
-                                        obj->hitTile = tile;
-                                        obj->tileSides |= OBJ_SIDE_UP;
+                                        if (obj->airborne && !obj->climbsInAir)
+                                            hBase += 0x400;
+                                        else if (tile->layers & obj->layers)
+                                            sub = 0x1000;
                                     }
-                                }
-                                else if (tile->blockShape == 15 && i == end)
-                                {
-                                    if (y1 - curFront - (x1 - curRight) > 0)
+                                    else if (tile->layers & obj->layers)
+                                        sub = 0x1000;
+                                    if (hBase - sub > obj->prev.posZ && hBase - sub > curBase &&
+                                        ((cy + 1) << 12) > curFront)
                                     {
-                                        s32 y0;
-                                        s32 a;
-                                        s32 b;
-
-                                        y0 = y1 - 0x1000;
-                                        a = curRight - x0;
-                                        b = curFront - y0;
-                                        newX = b + (a - b) / 2 + x0 - (obj->tileBoxWidth >> 1);
-                                        newY = a + (b - a) / 2 + y0 + (obj->tileBoxDepth - 0x100);
-                                        flags = 3;
-                                        obj->hitTile = tile;
-                                        obj->tileSides |= OBJ_SIDE_UP;
-                                    }
-                                }
-                                else
-                                {
-                                    switch ((u32)tile->blockShape)
-                                    {
-                                    case 9:
-                                        y1 -= 0x800;
-                                        break;
-                                    case 10:
-                                        x1 -= 0x800;
-                                        break;
-                                    case 11:
-                                        x0 += 0x800;
-                                        break;
-                                    default:
-                                        continue;
-                                    }
-                                    if (((x0 < tgtRight && x1 > curLeft) ||
-                                         (x1 > tgtLeft && x0 < curRight)) &&
-                                        y1 <= tgtFront && y1 > curFront)
-                                    {
-                                        newY = y1 + (obj->tileBoxDepth - 0x100);
+                                        newY = ((cy + 1) << 12) + (obj->tileBoxDepth - 0x100);
                                         flags |= 2;
                                         obj->hitTile = tile;
                                         obj->tileSides |= OBJ_SIDE_UP;
+                                        break;
+                                    }
+                                    if (obj->usesUpperFloor)
+                                    {
+                                        sub = 0;
+                                        if ((u32)tile->blockShape - 4 <= 2)
+                                        {
+                                            if (obj->airborne && !obj->climbsInAir)
+                                                hHigh += 0x400;
+                                            else if (tile->layers & obj->layers)
+                                                sub = 0x1000;
+                                        }
+                                        else if (tile->layers & obj->layers)
+                                            sub = 0x1000;
+                                        if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->prev.posZ &&
+                                            hLow < curTop && hHigh - sub > curBase &&
+                                            ((cy + 1) << 12) > curFront)
+                                        {
+                                            newY = ((cy + 1) << 12) + (obj->tileBoxDepth - 0x100);
+                                            flags |= 2;
+                                            obj->hitTile = tile;
+                                            obj->tileSides |= OBJ_SIDE_UP;
+                                        }
                                     }
                                 }
+                                break;
                             }
-                        }
-                    }
-                    break;
-                }
-                case 1:
-                {
-                    s32 row;
-                    s32 end;
-                    struct MapTile *tile;
-                    s32 sub;
-                    s32 x0;
-                    s32 x1;
-                    s32 y0;
-                    s32 ok;
+                            case 6:
+                            {
+                                s32 cx;
+                                s32 cy;
+                                struct MapTile *tile;
+                                s32 sub;
 
-                    i = tgtLeft / 0x1000;
-                    row = (tgtBack - 1) / 0x1000 + pass;
-                    end = (tgtRight - 1) / 0x1000;
-                    for (; i <= end; i++)
-                    {
-                        tile = obj_probe_tile_heights(obj, i, row, &hBase, &hLow, &hHigh);
-                        if (pass != 0)
-                        {
-                            sub = 0;
-                            if (tile->floorSlope > 3u)
-                            {
-                                if (obj->airborne && !obj->climbsInAir)
-                                    hBase += 0x400;
-                                else if (tile->layers & obj->layers)
-                                    sub = 0x1000;
-                                else if ((i << 12) <= obj->posX && ((i + 1) << 12) > obj->posX)
+                                cx = tgtLeft / 0x1000 - 1;
+                                cy = (tgtBack - 0x100) / 0x1000 + 1;
+                                if (((cx + 1) << 12) > curLeft && (cy << 12) < curBack)
                                 {
-                                    if (tile->floorSlope == 4)
-                                        hBase += obj->posX & 0xF00;
-                                    else if (tile->floorSlope == 5)
-                                        hBase += 0x1000 - (obj->posX & 0xF00);
-                                }
-                                else
-                                    sub = obj->tileBoxWidth >> 1;
-                            }
-                            else if (tile->layers & obj->layers)
-                                sub = 0x1000;
-                            if ((hBase - sub > obj->prev.posZ && hBase - sub > curBase) ||
-                                (!obj->passesHardFloor && hBase == obj->prev.posZ && tile->floorSlope == 1 &&
-                                 tile->kind == 1))
-                            {
-                                s32 edge;
-
-                                edge = row << 12;
-                                if (edge < curBack)
-                                {
-                                    newY = edge - 0x100;
-                                    flags |= 2;
-                                    obj->hitTile = tile;
-                                    obj->tileSides |= OBJ_SIDE_DOWN;
-                                    break;
-                                }
-                            }
-                        }
-                        if (obj->usesUpperFloor)
-                        {
-                            sub = 0;
-                            if (pass != 0)
-                            {
-                                if ((u32)tile->blockShape - 4 <= 2)
-                                {
-                                    if (obj->airborne && !obj->climbsInAir)
-                                        hHigh += 0x400;
+                                    tile = obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
+                                    sub = 0;
+                                    if (tile->floorSlope > 3u)
+                                    {
+                                        if (obj->airborne && !obj->climbsInAir)
+                                            hBase += 0x400;
+                                        else if (tile->layers & obj->layers)
+                                            sub = 0x1000;
+                                    }
                                     else if (tile->layers & obj->layers)
                                         sub = 0x1000;
-                                    else if ((i << 12) <= obj->posX && ((i + 1) << 12) > obj->posX)
+                                    if (hBase - sub > obj->prev.posZ && hBase - sub > curBase &&
+                                        (cy << 12) < curBack)
                                     {
-                                        if (tile->blockShape == 4)
-                                            hHigh += obj->posX & 0xF00;
-                                        else if (tile->blockShape == 5)
-                                            hHigh += 0x1000 - (obj->posX & 0xF00);
-                                    }
-                                    else
-                                        sub = obj->tileBoxWidth >> 1;
-                                }
-                                else if (tile->layers & obj->layers)
-                                    sub = 0x1000;
-                            }
-                            if ((pass != 0 || tile->blockShape > 7) &&
-                                ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase && hLow < tgtTop &&
-                                  hHigh - sub > obj->prev.posZ) ||
-                                 (!obj->passesHardFloor && hHigh == obj->prev.posZ && tile->kind == 1 &&
-                                  tile->blockShape == 1)))
-                            {
-                                x0 = i << 12;
-                                x1 = (i + 1) << 12;
-                                y0 = row << 12;
-                                if (tile->blockShape == 15 && i == tgtLeft / 0x1000)
-                                {
-                                    if ((curBack - y0) - (curLeft - x0) > 0)
-                                    {
-                                        s32 a;
-                                        s32 b;
-
-                                        a = curBack - y0;
-                                        b = curLeft - x0;
-                                        newX = a + (b - a) / 2 + x0 + (obj->tileBoxWidth >> 1);
-                                        newY = b + (a - b) / 2 + y0 - 0x100;
-                                        flags = 3;
-                                        obj->hitTile = tile;
-                                        obj->tileSides |= OBJ_SIDE_DOWN;
-                                    }
-                                }
-                                else if (tile->blockShape == 13 && i == end)
-                                {
-                                    if ((curBack - y0) - (x1 - curRight) > 0)
-                                    {
-                                        s32 a;
-                                        s32 b;
-
-                                        a = curBack - y0;
-                                        b = curRight - x0;
-                                        newX = b + (0x1000 - b - a) / 2 + x0 - (obj->tileBoxWidth >> 1);
-                                        newY = a + (0x1000 - a - b) / 2 + y0 - 0x100;
-                                        flags = 3;
-                                        obj->hitTile = tile;
-                                        obj->tileSides |= OBJ_SIDE_DOWN;
-                                    }
-                                }
-                                else if (obj->passesLedges || (tile->kind != 5 && tile->kind != 7))
-                                {
-                                    ok = pass;
-                                    switch ((u32)tile->blockShape)
-                                    {
-                                    case 8:
-                                        break;
-                                    case 9:
-                                        y0 += 0x800;
-                                        ok = 1;
-                                        break;
-                                    case 10:
-                                        x0 += 0x800;
-                                        ok = 1;
-                                        break;
-                                    case 11:
-                                        x1 -= 0x800;
-                                        ok = 1;
-                                        break;
-                                    }
-                                    if (ok &&
-                                        ((x0 < tgtRight && x1 > curLeft) ||
-                                         (x1 > tgtLeft && x0 < curRight)) &&
-                                        y0 >= tgtBack && y0 < curBack)
-                                    {
-                                        newY = y0 - 0x100;
+                                        newY = (cy << 12) - 0x100;
                                         flags |= 2;
                                         obj->hitTile = tile;
                                         obj->tileSides |= OBJ_SIDE_DOWN;
+                                        break;
+                                    }
+                                    if (obj->usesUpperFloor)
+                                    {
+                                        sub = 0;
+                                        if ((u32)tile->blockShape - 4 <= 2)
+                                        {
+                                            if (obj->airborne && !obj->climbsInAir)
+                                                hHigh += 0x400;
+                                            else if (tile->layers & obj->layers)
+                                                sub = 0x1000;
+                                        }
+                                        else if (tile->layers & obj->layers)
+                                            sub = 0x1000;
+                                        if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->prev.posZ &&
+                                            hLow < curTop && hHigh - sub > curBase && (cy << 12) < curBack)
+                                        {
+                                            newY = (cy << 12) - 0x100;
+                                            flags |= 2;
+                                            obj->hitTile = tile;
+                                            obj->tileSides |= OBJ_SIDE_DOWN;
+                                        }
                                     }
                                 }
+                                break;
                             }
-                        }
-                        if (obj->airborne && hBase < obj->prev.posZ &&
-                            !(obj->climbsInAir && tile->layers & obj->layers))
-                        {
-                            if (hLow == -1 || hHigh != obj->prev.posZ)
+                            case 7:
                             {
-                                s32 edge;
+                                s32 cx;
+                                s32 cy;
+                                struct MapTile *tile;
+                                s32 sub;
 
-                                edge = row << 12;
-                                if (edge < curBack)
+                                cx = (tgtRight - 0x100) / 0x1000 + 1;
+                                cy = (tgtBack - 0x100) / 0x1000 + 1;
+                                if ((cx << 12) < curRight && (cy << 12) < curBack)
                                 {
-                                    newY = edge - 0x100;
-                                    flags |= 2;
-                                    obj->hitTile = tile;
-                                    obj->tileSides |= OBJ_SIDE_DOWN;
-                                    break;
-                                }
-                            }
-                            else if (obj->usesUpperFloor)
-                            {
-                                x0 = i << 12;
-                                x1 = (i + 1) << 12;
-                                y0 = row << 12;
-                                if (tile->blockShape == 12 && i == tgtLeft / 0x1000)
-                                {
-                                    if ((curBack - y0) - (curLeft - x0) > 0)
+                                    tile = obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
+                                    sub = 0;
+                                    if (tile->floorSlope > 3u)
                                     {
-                                        s32 a;
-                                        s32 b;
-
-                                        a = curBack - y0;
-                                        b = curLeft - x0;
-                                        newX = a + (b - a) / 2 + x0 + (obj->tileBoxWidth >> 1);
-                                        newY = b + (a - b) / 2 + y0 - 0x100;
-                                        flags = 3;
-                                        obj->hitTile = tile;
-                                        obj->tileSides |= OBJ_SIDE_DOWN;
+                                        if (obj->airborne && !obj->climbsInAir)
+                                            hBase += 0x400;
+                                        else if (tile->layers & obj->layers)
+                                            sub = 0x1000;
                                     }
-                                }
-                                else if (tile->blockShape == 14 && i == end)
-                                {
-                                    if ((curBack - y0) - (x1 - curRight) > 0)
+                                    else if (tile->layers & obj->layers)
+                                        sub = 0x1000;
+                                    if (hBase - sub > obj->prev.posZ && hBase - sub > curBase &&
+                                        (cy << 12) < curBack)
                                     {
-                                        s32 a;
-                                        s32 b;
-
-                                        a = curBack - y0;
-                                        b = curRight - x0;
-                                        newX = b + (0x1000 - b - a) / 2 + x0 - (obj->tileBoxWidth >> 1);
-                                        newY = a + (0x1000 - a - b) / 2 + y0 - 0x100;
-                                        flags = 3;
-                                        obj->hitTile = tile;
-                                        obj->tileSides |= OBJ_SIDE_DOWN;
-                                    }
-                                }
-                                else
-                                {
-                                    switch ((u32)tile->blockShape)
-                                    {
-                                    case 8:
-                                        y0 += 0x800;
-                                        break;
-                                    case 10:
-                                        x1 -= 0x800;
-                                        break;
-                                    case 11:
-                                        x0 += 0x800;
-                                        break;
-                                    default:
-                                        continue;
-                                    }
-                                    if (((x0 < tgtRight && x1 > curLeft) ||
-                                         (x1 > tgtLeft && x0 < curRight)) &&
-                                        y0 >= tgtBack && y0 < curBack)
-                                    {
-                                        newY = y0 - 0x100;
+                                        newY = (cy << 12) - 0x100;
                                         flags |= 2;
                                         obj->hitTile = tile;
                                         obj->tileSides |= OBJ_SIDE_DOWN;
+                                        break;
+                                    }
+                                    if (obj->usesUpperFloor)
+                                    {
+                                        sub = 0;
+                                        if ((u32)tile->blockShape - 4 <= 2)
+                                        {
+                                            if (obj->airborne && !obj->climbsInAir)
+                                                hHigh += 0x400;
+                                            else if (tile->layers & obj->layers)
+                                                sub = 0x1000;
+                                        }
+                                        else if (tile->layers & obj->layers)
+                                            sub = 0x1000;
+                                        if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->prev.posZ &&
+                                            hLow < curTop && hHigh - sub > curBase && (cy << 12) < curBack)
+                                        {
+                                            newY = (cy << 12) - 0x100;
+                                            flags |= 2;
+                                            obj->hitTile = tile;
+                                            obj->tileSides |= OBJ_SIDE_DOWN;
+                                        }
                                     }
                                 }
+                                break;
                             }
+                            }
+                            if (flags & 1)
+                            {
+                                u32 width;
+
+                                obj->posX = newX;
+                                width = obj->tileBoxWidth;
+                                curLeft = newX - (width >> 1);
+                                curRight = curLeft + width;
+                            }
+                            if (flags & 2)
+                            {
+                                obj->posY = newY;
+                                curFront = newY - (obj->tileBoxDepth - 0x100);
+                                curBack = curFront + obj->tileBoxDepth;
+                            }
+                            if (*list == -1)
+                                break;
                         }
                     }
-                    break;
                 }
-                case 2:
-                {
-                    s32 col;
-                    s32 end;
-                    struct MapTile *tile;
-                    s32 sub;
-                    s32 x1;
-                    s32 y0;
-                    s32 y1;
-                    s32 ok;
-
-                    col = tgtLeft / 0x1000 - pass;
-                    i = tgtFront / 0x1000;
-                    end = (tgtBack - 1) / 0x1000;
-                    for (; i <= end; i++)
-                    {
-                        tile = obj_probe_tile_heights(obj, col, i, &hBase, &hLow, &hHigh);
-                        if (pass != 0)
-                        {
-                            sub = 0;
-                            if (tile->floorSlope > 3u)
-                            {
-                                if (obj->airborne && !obj->climbsInAir)
-                                    hBase += 0x400;
-                                else if (tile->layers & obj->layers)
-                                    sub = 0x1000;
-                                else if ((i << 12) <= obj->posY && ((i + 1) << 12) >= (obj->posY & ~0xFF))
-                                {
-                                    if (tile->floorSlope == 6)
-                                        hBase += 0x1000 - (obj->posY & 0xF00);
-                                    else if (tile->floorSlope == 4)
-                                        hBase += 0x1000;
-                                }
-                                else
-                                    sub = obj->tileBoxDepth;
-                            }
-                            else if (tile->layers & obj->layers)
-                                sub = 0x1000;
-                            if ((hBase - sub > obj->prev.posZ && hBase - sub > curBase) ||
-                                (!obj->passesHardFloor && hBase == obj->prev.posZ && tile->floorSlope == 1 &&
-                                 tile->kind == 1))
-                            {
-                                s32 edge;
-
-                                edge = (col + 1) << 12;
-                                if (edge > curLeft)
-                                {
-                                    newX = edge + (obj->tileBoxWidth >> 1);
-                                    flags |= 1;
-                                    obj->hitTile = tile;
-                                    obj->tileSides |= OBJ_SIDE_LEFT;
-                                    break;
-                                }
-                            }
-                        }
-                        if (obj->usesUpperFloor)
-                        {
-                            sub = 0;
-                            if (pass != 0)
-                            {
-                                if ((u32)tile->blockShape - 4 <= 2)
-                                {
-                                    if (obj->airborne && !obj->climbsInAir)
-                                        hHigh += 0x400;
-                                    else if (tile->layers & obj->layers)
-                                        sub = 0x1000;
-                                    else if ((i << 12) <= obj->posY && ((i + 1) << 12) >= (obj->posY & ~0xFF))
-                                    {
-                                        if (tile->blockShape == 6)
-                                            hHigh += 0x1000 - (obj->posY & 0xF00);
-                                        else if (tile->blockShape == 4)
-                                            hHigh += 0x1000;
-                                    }
-                                    else
-                                        sub = obj->tileBoxDepth;
-                                }
-                                else if (tile->layers & obj->layers)
-                                    sub = 0x1000;
-                            }
-                            if ((pass != 0 || tile->blockShape > 7) &&
-                                ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase && hLow < tgtTop &&
-                                  hHigh - sub > obj->prev.posZ) ||
-                                 (!obj->passesHardFloor && hHigh == obj->prev.posZ && tile->kind == 1 &&
-                                  tile->blockShape == 1)))
-                            {
-                                y0 = i << 12;
-                                y1 = (i + 1) << 12;
-                                x1 = (col + 1) << 12;
-                                if (tile->blockShape == 14 && i == tgtFront / 0x1000)
-                                {
-                                    if ((x1 - curLeft) - (curFront - y0) > 0)
-                                    {
-                                        s32 x0;
-                                        s32 a;
-                                        s32 b;
-
-                                        a = curFront - y0;
-                                        x0 = x1 - 0x1000;
-                                        b = curLeft - x0;
-                                        newX = b + (0x1000 - b - a) / 2 + (obj->tileBoxWidth >> 1) + x0;
-                                        newY = a + (0x1000 - a - b) / 2 + (obj->tileBoxDepth - 0x100) + y0;
-                                        flags = 3;
-                                        obj->hitTile = tile;
-                                        obj->tileSides |= OBJ_SIDE_LEFT;
-                                    }
-                                }
-                                else if (tile->blockShape == 15 && i == end)
-                                {
-                                    if ((x1 - curLeft) - (y1 - curBack) > 0)
-                                    {
-                                        s32 x0;
-                                        s32 a;
-                                        s32 b;
-
-                                        x0 = x1 - 0x1000;
-                                        b = curLeft - x0;
-                                        a = curBack - y0;
-                                        newX = a + (b - a) / 2 + x0 + (obj->tileBoxWidth >> 1);
-                                        newY = b + (a - b) / 2 + y0 - 0x100;
-                                        flags = 3;
-                                        obj->hitTile = tile;
-                                        obj->tileSides |= OBJ_SIDE_LEFT;
-                                    }
-                                }
-                                else if (obj->passesLedges || (tile->kind != 5 && tile->kind != 7))
-                                {
-                                    ok = pass;
-                                    switch ((u32)tile->blockShape)
-                                    {
-                                    case 8:
-                                        y1 -= 0x800;
-                                        ok = 1;
-                                        break;
-                                    case 9:
-                                        y0 += 0x800;
-                                        ok = 1;
-                                        break;
-                                    case 10:
-                                        break;
-                                    case 11:
-                                        x1 -= 0x800;
-                                        ok = 1;
-                                        break;
-                                    }
-                                    if (ok &&
-                                        ((y0 < tgtBack && y1 > curFront) ||
-                                         (y1 > tgtFront && y0 < curBack)) &&
-                                        x1 <= tgtLeft && x1 > curLeft)
-                                    {
-                                        newX = x1 + (obj->tileBoxWidth >> 1);
-                                        flags |= 1;
-                                        obj->hitTile = tile;
-                                        obj->tileSides |= OBJ_SIDE_LEFT;
-                                    }
-                                }
-                            }
-                        }
-                        if (obj->airborne && hBase < obj->prev.posZ &&
-                            !(obj->climbsInAir && tile->layers & obj->layers))
-                        {
-                            if (hLow == -1 || hHigh != obj->prev.posZ)
-                            {
-                                s32 edge;
-
-                                edge = (col + 1) << 12;
-                                if (edge > curLeft)
-                                {
-                                    newX = edge + (obj->tileBoxWidth >> 1);
-                                    flags |= 1;
-                                    obj->hitTile = tile;
-                                    obj->tileSides |= OBJ_SIDE_LEFT;
-                                    break;
-                                }
-                            }
-                            else if (obj->usesUpperFloor)
-                            {
-                                y0 = i << 12;
-                                y1 = (i + 1) << 12;
-                                x1 = (col + 1) << 12;
-                                if (tile->blockShape == 13 && i == tgtFront / 0x1000)
-                                {
-                                    if ((x1 - curLeft) - (curFront - y0) > 0)
-                                    {
-                                        s32 x0;
-                                        s32 a;
-                                        s32 b;
-
-                                        a = curFront - y0;
-                                        x0 = x1 - 0x1000;
-                                        b = curLeft - x0;
-                                        newX = b + (0x1000 - b - a) / 2 + (obj->tileBoxWidth >> 1) + x0;
-                                        newY = a + (0x1000 - a - b) / 2 + (obj->tileBoxDepth - 0x100) + y0;
-                                        flags = 3;
-                                        obj->hitTile = tile;
-                                        obj->tileSides |= OBJ_SIDE_LEFT;
-                                    }
-                                }
-                                else if (tile->blockShape == 12 && i == end)
-                                {
-                                    if ((x1 - curLeft) - (y1 - curBack) > 0)
-                                    {
-                                        s32 x0;
-                                        s32 a;
-                                        s32 b;
-
-                                        x0 = x1 - 0x1000;
-                                        b = curLeft - x0;
-                                        a = curBack - y0;
-                                        newX = a + (b - a) / 2 + x0 + (obj->tileBoxWidth >> 1);
-                                        newY = b + (a - b) / 2 + y0 - 0x100;
-                                        flags = 3;
-                                        obj->hitTile = tile;
-                                        obj->tileSides |= OBJ_SIDE_LEFT;
-                                    }
-                                }
-                                else
-                                {
-                                    switch ((u32)tile->blockShape)
-                                    {
-                                    case 8:
-                                        y0 += 0x800;
-                                        break;
-                                    case 9:
-                                        y1 -= 0x800;
-                                        break;
-                                    case 10:
-                                        x1 -= 0x800;
-                                        break;
-                                    default:
-                                        continue;
-                                    }
-                                    if (((y0 < tgtBack && y1 > curFront) ||
-                                         (y1 > tgtFront && y0 < curBack)) &&
-                                        x1 <= tgtLeft && x1 > curLeft)
-                                    {
-                                        newX = x1 + (obj->tileBoxWidth >> 1);
-                                        flags |= 1;
-                                        obj->hitTile = tile;
-                                        obj->tileSides |= OBJ_SIDE_LEFT;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    break;
-                }
-                case 3:
-                {
-                    s32 col;
-                    s32 end;
-                    struct MapTile *tile;
-                    s32 sub;
-                    s32 x0;
-                    s32 y0;
-                    s32 y1;
-                    s32 ok;
-
-                    col = (tgtRight - 1) / 0x1000 + pass;
-                    i = tgtFront / 0x1000;
-                    end = (tgtBack - 1) / 0x1000;
-                    for (; i <= end; i++)
-                    {
-                        tile = obj_probe_tile_heights(obj, col, i, &hBase, &hLow, &hHigh);
-                        if (pass != 0)
-                        {
-                            sub = 0;
-                            if (tile->floorSlope > 3u)
-                            {
-                                if (obj->airborne && !obj->climbsInAir)
-                                    hBase += 0x400;
-                                else if (tile->layers & obj->layers)
-                                    sub = 0x1000;
-                                else if ((i << 12) <= obj->posY && ((i + 1) << 12) >= (obj->posY & ~0xFF))
-                                {
-                                    if (tile->floorSlope == 6)
-                                        hBase += 0x1000 - (obj->posY & 0xF00);
-                                    else if (tile->floorSlope == 5)
-                                        hBase += 0x1000;
-                                }
-                                else
-                                    sub = obj->tileBoxDepth;
-                            }
-                            else if (tile->layers & obj->layers)
-                                sub = 0x1000;
-                            if ((hBase - sub > obj->prev.posZ && hBase - sub > curBase) ||
-                                (!obj->passesHardFloor && hBase == obj->prev.posZ && tile->floorSlope == 1 &&
-                                 tile->kind == 1))
-                            {
-                                s32 edge;
-
-                                edge = col << 12;
-                                if (edge < curRight)
-                                {
-                                    newX = edge - (obj->tileBoxWidth >> 1);
-                                    flags |= 1;
-                                    obj->hitTile = tile;
-                                    obj->tileSides |= OBJ_SIDE_RIGHT;
-                                    break;
-                                }
-                            }
-                        }
-                        if (obj->usesUpperFloor)
-                        {
-                            sub = 0;
-                            if (pass != 0)
-                            {
-                                if ((u32)tile->blockShape - 4 <= 2)
-                                {
-                                    if (obj->airborne && !obj->climbsInAir)
-                                        hHigh += 0x400;
-                                    else if (tile->layers & obj->layers)
-                                        sub = 0x1000;
-                                    else if ((i << 12) <= obj->posY && ((i + 1) << 12) >= (obj->posY & ~0xFF))
-                                    {
-                                        if (tile->blockShape == 6)
-                                            hHigh += 0x1000 - (obj->posY & 0xF00);
-                                        else if (tile->blockShape == 5)
-                                            hHigh += 0x1000;
-                                    }
-                                    else
-                                        sub = obj->tileBoxDepth;
-                                }
-                                else if (tile->layers & obj->layers)
-                                    sub = 0x1000;
-                            }
-                            if ((pass != 0 || tile->blockShape > 7) &&
-                                ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase && hLow < tgtTop &&
-                                  hHigh - sub > obj->prev.posZ) ||
-                                 (!obj->passesHardFloor && hHigh == obj->prev.posZ && tile->kind == 1 &&
-                                  tile->blockShape == 1)))
-                            {
-                                y0 = i << 12;
-                                y1 = (i + 1) << 12;
-                                x0 = col << 12;
-                                if (tile->blockShape == 12 && i == tgtFront / 0x1000)
-                                {
-                                    if ((curRight - x0) - (curFront - y0) > 0)
-                                    {
-                                        s32 a;
-                                        s32 b;
-
-                                        a = curRight - x0;
-                                        b = curFront - y0;
-                                        newX = b + (a - b) / 2 + x0 - (obj->tileBoxWidth >> 1);
-                                        newY = a + (b - a) / 2 + y0 + (obj->tileBoxDepth - 0x100);
-                                        flags = 3;
-                                        obj->hitTile = tile;
-                                        obj->tileSides |= OBJ_SIDE_RIGHT;
-                                    }
-                                }
-                                else if (tile->blockShape == 13 && i == end)
-                                {
-                                    if ((curRight - x0) - (y1 - curBack) > 0)
-                                    {
-                                        s32 a;
-                                        s32 b;
-
-                                        a = curRight - x0;
-                                        b = curBack - y0;
-                                        newX = a + (0x1000 - a - b) / 2 + x0 - (obj->tileBoxWidth >> 1);
-                                        newY = b + (0x1000 - b - a) / 2 + y0 - 0x100;
-                                        flags = 3;
-                                        obj->hitTile = tile;
-                                        obj->tileSides |= OBJ_SIDE_RIGHT;
-                                    }
-                                }
-                                else if (obj->passesLedges || (tile->kind != 5 && tile->kind != 7))
-                                {
-                                    ok = pass;
-                                    switch ((u32)tile->blockShape)
-                                    {
-                                    case 8:
-                                        y1 -= 0x800;
-                                        ok = 1;
-                                        break;
-                                    case 9:
-                                        y0 += 0x800;
-                                        ok = 1;
-                                        break;
-                                    case 10:
-                                        x0 += 0x800;
-                                        ok = 1;
-                                        break;
-                                    case 11:
-                                        break;
-                                    }
-                                    if (ok &&
-                                        ((y0 < tgtBack && y1 > curFront) ||
-                                         (y1 > tgtFront && y0 < curBack)) &&
-                                        x0 >= tgtRight && x0 < curRight)
-                                    {
-                                        newX = x0 - (obj->tileBoxWidth >> 1);
-                                        flags |= 1;
-                                        obj->hitTile = tile;
-                                        obj->tileSides |= OBJ_SIDE_RIGHT;
-                                    }
-                                }
-                            }
-                        }
-                        if (obj->airborne && hBase < obj->prev.posZ &&
-                            !(obj->climbsInAir && tile->layers & obj->layers))
-                        {
-                            if (hLow == -1 || hHigh != obj->prev.posZ)
-                            {
-                                s32 edge;
-
-                                edge = col << 12;
-                                if (edge < curRight)
-                                {
-                                    newX = edge - (obj->tileBoxWidth >> 1);
-                                    flags |= 1;
-                                    obj->hitTile = tile;
-                                    obj->tileSides |= OBJ_SIDE_RIGHT;
-                                    break;
-                                }
-                            }
-                            else if (obj->usesUpperFloor)
-                            {
-                                y0 = i << 12;
-                                y1 = (i + 1) << 12;
-                                x0 = col << 12;
-                                if (tile->blockShape == 15 && i == tgtFront / 0x1000)
-                                {
-                                    if ((curRight - x0) - (curFront - y0) > 0)
-                                    {
-                                        s32 a;
-                                        s32 b;
-
-                                        a = curRight - x0;
-                                        b = curFront - y0;
-                                        newX = b + (a - b) / 2 + x0 - (obj->tileBoxWidth >> 1);
-                                        newY = a + (b - a) / 2 + y0 + (obj->tileBoxDepth - 0x100);
-                                        flags = 3;
-                                        obj->hitTile = tile;
-                                        obj->tileSides |= OBJ_SIDE_RIGHT;
-                                    }
-                                }
-                                else if (tile->blockShape == 14 && i == end)
-                                {
-                                    if ((curRight - x0) - (y1 - curBack) > 0)
-                                    {
-                                        s32 a;
-                                        s32 b;
-
-                                        a = curRight - x0;
-                                        b = curBack - y0;
-                                        newX = a + (0x1000 - a - b) / 2 + x0 - (obj->tileBoxWidth >> 1);
-                                        newY = b + (0x1000 - b - a) / 2 + y0 - 0x100;
-                                        flags = 3;
-                                        obj->hitTile = tile;
-                                        obj->tileSides |= OBJ_SIDE_RIGHT;
-                                    }
-                                }
-                                else
-                                {
-                                    switch ((u32)tile->blockShape)
-                                    {
-                                    case 8:
-                                        y0 += 0x800;
-                                        break;
-                                    case 9:
-                                        y1 -= 0x800;
-                                        break;
-                                    case 11:
-                                        x0 += 0x800;
-                                        break;
-                                    default:
-                                        continue;
-                                    }
-                                    if (((y0 < tgtBack && y1 > curFront) ||
-                                         (y1 > tgtFront && y0 < curBack)) &&
-                                        x0 >= tgtRight && x0 < curRight)
-                                    {
-                                        newX = x0 - (obj->tileBoxWidth >> 1);
-                                        flags |= 1;
-                                        obj->hitTile = tile;
-                                        obj->tileSides |= OBJ_SIDE_RIGHT;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    break;
-                }
-                case 4:
-                {
-                    s32 cx;
-                    s32 cy;
-                    struct MapTile *tile;
-                    s32 sub;
-
-                    cx = tgtLeft / 0x1000 - 1;
-                    cy = tgtFront / 0x1000 - 1;
-                    if (((cx + 1) << 12) > curLeft && ((cy + 1) << 12) > curFront)
-                    {
-                        tile = obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
-                        sub = 0;
-                        if (tile->floorSlope > 3u)
-                        {
-                            if (obj->airborne && !obj->climbsInAir)
-                                hBase += 0x400;
-                            else if (tile->layers & obj->layers)
-                                sub = 0x1000;
-                        }
-                        else if (tile->layers & obj->layers)
-                            sub = 0x1000;
-                        if (hBase - sub > obj->prev.posZ && hBase - sub > curBase &&
-                            ((cy + 1) << 12) > curFront)
-                        {
-                            newY = ((cy + 1) << 12) + (obj->tileBoxDepth - 0x100);
-                            flags |= 2;
-                            obj->hitTile = tile;
-                            obj->tileSides |= OBJ_SIDE_UP;
-                            break;
-                        }
-                        if (obj->usesUpperFloor)
-                        {
-                            sub = 0;
-                            if ((u32)tile->blockShape - 4 <= 2)
-                            {
-                                if (obj->airborne && !obj->climbsInAir)
-                                    hHigh += 0x400;
-                                else if (tile->layers & obj->layers)
-                                    sub = 0x1000;
-                            }
-                            else if (tile->layers & obj->layers)
-                                sub = 0x1000;
-                            if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->prev.posZ && hLow < curTop &&
-                                hHigh - sub > curBase && ((cy + 1) << 12) > curFront)
-                            {
-                                newY = ((cy + 1) << 12) + (obj->tileBoxDepth - 0x100);
-                                flags |= 2;
-                                obj->hitTile = tile;
-                                obj->tileSides |= OBJ_SIDE_UP;
-                            }
-                        }
-                    }
-                    break;
-                }
-                case 5:
-                {
-                    s32 cx;
-                    s32 cy;
-                    struct MapTile *tile;
-                    s32 sub;
-
-                    cx = (tgtRight - 0x100) / 0x1000 + 1;
-                    cy = tgtFront / 0x1000 - 1;
-                    if ((cx << 12) < curRight && ((cy + 1) << 12) > curFront)
-                    {
-                        tile = obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
-                        sub = 0;
-                        if (tile->floorSlope > 3u)
-                        {
-                            if (obj->airborne && !obj->climbsInAir)
-                                hBase += 0x400;
-                            else if (tile->layers & obj->layers)
-                                sub = 0x1000;
-                        }
-                        else if (tile->layers & obj->layers)
-                            sub = 0x1000;
-                        if (hBase - sub > obj->prev.posZ && hBase - sub > curBase &&
-                            ((cy + 1) << 12) > curFront)
-                        {
-                            newY = ((cy + 1) << 12) + (obj->tileBoxDepth - 0x100);
-                            flags |= 2;
-                            obj->hitTile = tile;
-                            obj->tileSides |= OBJ_SIDE_UP;
-                            break;
-                        }
-                        if (obj->usesUpperFloor)
-                        {
-                            sub = 0;
-                            if ((u32)tile->blockShape - 4 <= 2)
-                            {
-                                if (obj->airborne && !obj->climbsInAir)
-                                    hHigh += 0x400;
-                                else if (tile->layers & obj->layers)
-                                    sub = 0x1000;
-                            }
-                            else if (tile->layers & obj->layers)
-                                sub = 0x1000;
-                            if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->prev.posZ && hLow < curTop &&
-                                hHigh - sub > curBase && ((cy + 1) << 12) > curFront)
-                            {
-                                newY = ((cy + 1) << 12) + (obj->tileBoxDepth - 0x100);
-                                flags |= 2;
-                                obj->hitTile = tile;
-                                obj->tileSides |= OBJ_SIDE_UP;
-                            }
-                        }
-                    }
-                    break;
-                }
-                case 6:
-                {
-                    s32 cx;
-                    s32 cy;
-                    struct MapTile *tile;
-                    s32 sub;
-
-                    cx = tgtLeft / 0x1000 - 1;
-                    cy = (tgtBack - 0x100) / 0x1000 + 1;
-                    if (((cx + 1) << 12) > curLeft && (cy << 12) < curBack)
-                    {
-                        tile = obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
-                        sub = 0;
-                        if (tile->floorSlope > 3u)
-                        {
-                            if (obj->airborne && !obj->climbsInAir)
-                                hBase += 0x400;
-                            else if (tile->layers & obj->layers)
-                                sub = 0x1000;
-                        }
-                        else if (tile->layers & obj->layers)
-                            sub = 0x1000;
-                        if (hBase - sub > obj->prev.posZ && hBase - sub > curBase && (cy << 12) < curBack)
-                        {
-                            newY = (cy << 12) - 0x100;
-                            flags |= 2;
-                            obj->hitTile = tile;
-                            obj->tileSides |= OBJ_SIDE_DOWN;
-                            break;
-                        }
-                        if (obj->usesUpperFloor)
-                        {
-                            sub = 0;
-                            if ((u32)tile->blockShape - 4 <= 2)
-                            {
-                                if (obj->airborne && !obj->climbsInAir)
-                                    hHigh += 0x400;
-                                else if (tile->layers & obj->layers)
-                                    sub = 0x1000;
-                            }
-                            else if (tile->layers & obj->layers)
-                                sub = 0x1000;
-                            if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->prev.posZ && hLow < curTop &&
-                                hHigh - sub > curBase && (cy << 12) < curBack)
-                            {
-                                newY = (cy << 12) - 0x100;
-                                flags |= 2;
-                                obj->hitTile = tile;
-                                obj->tileSides |= OBJ_SIDE_DOWN;
-                            }
-                        }
-                    }
-                    break;
-                }
-                case 7:
-                {
-                    s32 cx;
-                    s32 cy;
-                    struct MapTile *tile;
-                    s32 sub;
-
-                    cx = (tgtRight - 0x100) / 0x1000 + 1;
-                    cy = (tgtBack - 0x100) / 0x1000 + 1;
-                    if ((cx << 12) < curRight && (cy << 12) < curBack)
-                    {
-                        tile = obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
-                        sub = 0;
-                        if (tile->floorSlope > 3u)
-                        {
-                            if (obj->airborne && !obj->climbsInAir)
-                                hBase += 0x400;
-                            else if (tile->layers & obj->layers)
-                                sub = 0x1000;
-                        }
-                        else if (tile->layers & obj->layers)
-                            sub = 0x1000;
-                        if (hBase - sub > obj->prev.posZ && hBase - sub > curBase && (cy << 12) < curBack)
-                        {
-                            newY = (cy << 12) - 0x100;
-                            flags |= 2;
-                            obj->hitTile = tile;
-                            obj->tileSides |= OBJ_SIDE_DOWN;
-                            break;
-                        }
-                        if (obj->usesUpperFloor)
-                        {
-                            sub = 0;
-                            if ((u32)tile->blockShape - 4 <= 2)
-                            {
-                                if (obj->airborne && !obj->climbsInAir)
-                                    hHigh += 0x400;
-                                else if (tile->layers & obj->layers)
-                                    sub = 0x1000;
-                            }
-                            else if (tile->layers & obj->layers)
-                                sub = 0x1000;
-                            if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->prev.posZ && hLow < curTop &&
-                                hHigh - sub > curBase && (cy << 12) < curBack)
-                            {
-                                newY = (cy << 12) - 0x100;
-                                flags |= 2;
-                                obj->hitTile = tile;
-                                obj->tileSides |= OBJ_SIDE_DOWN;
-                            }
-                        }
-                    }
-                    break;
-                }
-                }
-                if (flags & 1)
-                {
-                    u32 width;
-
-                    obj->posX = newX;
-                    width = obj->tileBoxWidth;
-                    curLeft = newX - (width >> 1);
-                    curRight = curLeft + width;
-                }
-                if (flags & 2)
-                {
-                    obj->posY = newY;
-                    curFront = newY - (obj->tileBoxDepth - 0x100);
-                    curBack = curFront + obj->tileBoxDepth;
-                }
-                if (*list == -1)
-                    break;
+                if (HIT_TILE(obj) && obj->moveMode && obj->moveStopsAtTiles)
+                    obj_finish_move_step(obj);
             }
         }
     }
-    if (HIT_TILE(obj) && obj->moveMode && obj->moveStopsAtTiles)
-        obj_finish_move_step(obj);
-done:
     return obj->tileSides;
 }

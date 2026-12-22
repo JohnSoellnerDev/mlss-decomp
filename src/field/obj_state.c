@@ -51,21 +51,18 @@ void obj_set_cell_coord(struct FieldObj *obj, s32 index, u32 loadFlags)
                 index -= group << 3;
             }
         }
+        else if (obj->dirMode == 1)
+        {
+            s32 group = index / 4;
+            groupStart = group << 2;
+            index -= groupStart;
+            index <<= 1;
+        }
         else
         {
-            if (obj->dirMode == 1)
-            {
-                s32 group = index / 4;
-                groupStart = group << 2;
-                index -= groupStart;
-                index <<= 1;
-            }
-            else
-            {
-                s32 group = index / 8;
-                groupStart = group << 3;
-                index -= groupStart;
-            }
+            s32 group = index / 8;
+            groupStart = group << 3;
+            index -= groupStart;
         }
         obj->dir = index;
         obj->prev.dir = index;
@@ -123,19 +120,13 @@ void obj_step_index(struct FieldObj *obj, struct FieldObj *src, u32 advance)
             if ((u32)depth->layer < 15)
                 depth->layer++;
         }
-        else
-        {
-            if (obj->depthLayer != 0)
-                depth->layer--;
-        }
+        else if (obj->depthLayer != 0)
+            depth->layer--;
     }
+    else if (advance)
+        depth->layer = 15;
     else
-    {
-        if (advance)
-            depth->layer = 15;
-        else
-            depth->layer = 0;
-    }
+        depth->layer = 0;
 }
 
 /* Sets the object's state, keeping the old one in the state byte as prev. States above 2 also reset heading
@@ -191,13 +182,10 @@ void obj_apply_state_a(struct FieldObj *obj)
             obj->heading = obj->dir << 5;
         *(s8 *)state &= -0x41;
     }
-    if (obj->idOverridden)
+    if (obj->idOverridden && obj->nextSpriteKind != obj->spriteKind)
     {
-        if (obj->nextSpriteKind != obj->spriteKind)
-        {
-            obj->spriteKind = obj->nextSpriteKind;
-            obj_update_special_flag(obj);
-        }
+        obj->spriteKind = obj->nextSpriteKind;
+        obj_update_special_flag(obj);
     }
     idOverridden = obj->idOverridden;
     if (obj->hasAnim0)
@@ -244,13 +232,10 @@ void obj_apply_state_b(struct FieldObj *obj)
             obj->heading = obj->dir << 5;
         *(s8 *)state &= -0x41;
     }
-    if (obj->prevIdOverridden)
+    if (obj->prevIdOverridden && obj->prevSpriteKind != obj->spriteKind)
     {
-        if (obj->prevSpriteKind != obj->spriteKind)
-        {
-            obj->spriteKind = obj->prevSpriteKind;
-            obj_update_special_flag(obj);
-        }
+        obj->spriteKind = obj->prevSpriteKind;
+        obj_update_special_flag(obj);
     }
     idOverridden = obj->prevIdOverridden != 0;
     if (obj->hasAnim1)

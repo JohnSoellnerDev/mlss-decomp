@@ -772,21 +772,21 @@ void pair_b_state_10_1c(struct Room *obj)
         set_slot_value(0x2B, -1);
         break;
     case 2:
-        if (obj->subB->speedZ >= 0)
-            goto settle;
-        obj_finish_move_step(obj->subB);
-        contacts_obj_start_move(obj->subB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0,
-                                obj->underwater ? 14 : 8);
-        obj->subB->state = 2;
-    case 11:
         if (obj->subB->speedZ < 0)
         {
-            obj->subB->action++;
-            obj->subA->action++;
+            obj_finish_move_step(obj->subB);
+            contacts_obj_start_move(obj->subB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0,
+                                    obj->underwater ? 14 : 8);
+            obj->subB->state = 2;
+        case 11:
+            if (obj->subB->speedZ < 0)
+            {
+                obj->subB->action++;
+                obj->subA->action++;
+            }
+        case 3:
+        case 12:
         }
-    case 3:
-    case 12:
-    settle:
         if (!obj->orderSwitched && obj_compare_depth(obj->subB, obj->subA))
         {
             obj->subB->posX = obj->subB->prev.posX & 0xFFFFFF00;
@@ -1361,21 +1361,21 @@ void pair_state_2e_3a(struct Room *obj)
         }
         break;
     case 2:
-        if (obj->subB->speedZ >= 0)
-            goto settle;
-        obj_finish_move_step(obj->subB);
-        contacts_obj_start_move(obj->subB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0,
-                                obj->underwater ? 14 : 8);
-        obj->subB->state = 2;
-    case 7:
         if (obj->subB->speedZ < 0)
         {
-            obj->subB->action++;
-            obj->subA->action++;
+            obj_finish_move_step(obj->subB);
+            contacts_obj_start_move(obj->subB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0,
+                                    obj->underwater ? 14 : 8);
+            obj->subB->state = 2;
+        case 7:
+            if (obj->subB->speedZ < 0)
+            {
+                obj->subB->action++;
+                obj->subA->action++;
+            }
+        case 3:
+        case 8:
         }
-    case 3:
-    case 8:
-    settle:
         if (!obj->orderSwitched && obj_compare_depth(obj->subB, obj->subA))
         {
             obj->subB->posX = obj->subB->prev.posX;

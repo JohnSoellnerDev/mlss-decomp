@@ -1094,13 +1094,10 @@ u32 branch_if_list_entry(void *ctx, struct SlotTable *table, struct ScriptThread
     entry = table->entries;
     for (; slot < SLOT_TABLE_COUNT; slot++, entry++)
     {
-        if (entry->inUse != 0)
+        if (entry->inUse != 0 && (entry->objIndex == *id || *id == 0x3F))
         {
-            if (entry->objIndex == *id || *id == 0x3F)
-            {
-                thread->pc = thread->cmdStart;
-                return 0;
-            }
+            thread->pc = thread->cmdStart;
+            return 0;
         }
     }
     return 1;

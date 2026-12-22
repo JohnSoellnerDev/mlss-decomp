@@ -488,31 +488,33 @@ void link_actor_if_free(struct Actor *obj)
         pattern = obj->work.shot.pattern;
         if (pattern == PAIR_SHOT_PAST_A || pattern == PAIR_SHOT_PAST_BOTH)
         {
-            if (heroA->body.mode.bits.hurt || bodyA->posZ <= 0x1000)
-                goto count_down;
-            partner_link_update(obj, bodyA, 0xFF);
-            goto count_down;
+            if (!heroA->body.mode.bits.hurt && bodyA->posZ > 0x1000)
+            {
+                partner_link_update(obj, bodyA, 0xFF);
+            }
         }
-        if (heroA->body.mode.bits.hurt || bodyA->posZ != 0)
-            goto count_down;
-        partner_link_update(obj, bodyA, 0xFF);
-        goto count_down;
+        else if (!heroA->body.mode.bits.hurt && bodyA->posZ == 0)
+        {
+            partner_link_update(obj, bodyA, 0xFF);
+        }
     }
-    pattern = obj->work.shot.pattern;
-    switch (pattern)
+    else
     {
-    case PAIR_SHOT_PAST_B:
-    case PAIR_SHOT_PAST_BOTH:
-        if (heroB->body.mode.bits.hurt || bodyB->posZ <= 0x1000)
+        pattern = obj->work.shot.pattern;
+        switch (pattern)
+        {
+        case PAIR_SHOT_PAST_B:
+        case PAIR_SHOT_PAST_BOTH:
+            if (heroB->body.mode.bits.hurt || bodyB->posZ <= 0x1000)
+                goto count_down;
+            partner_link_update(obj, bodyB, 0xFF);
             goto count_down;
-        partner_link_update(obj, bodyB, 0xFF);
-        goto count_down;
-    default:
-        goto hits_on_ground;
+        default:
+            break;
+        }
+        if (!bodyB->mode.bits.hurt && bodyB->posZ == 0)
+            partner_link_update(obj, bodyB, 0xFF);
     }
-hits_on_ground:
-    if (!bodyB->mode.bits.hurt && bodyB->posZ == 0)
-        partner_link_update(obj, bodyB, 0xFF);
 count_down:
     if (obj->timer-- <= 0)
         obj_release(obj);
@@ -1820,20 +1822,17 @@ void phase_step(struct Actor *obj)
         obj->work.vars[2] = 6;
         nextPhase = obj->work.sway.step + 1;
         obj->work.sway.step = nextPhase;
-        if (nextPhase > 5)
+        if (nextPhase > 5 && obj->sprite->flags.bits.animDone)
         {
-            if (obj->sprite->flags.bits.animDone)
+            if (gSpotSide == 0)
             {
-                if (gSpotSide == 0)
-                {
-                    sprite_set_action(obj, 6, 0x4029, 0);
-                }
-                else
-                {
-                    sprite_set_action(obj, 0xA, 0x4029, 0);
-                }
-                obj->state = toggle_mode_until_timer_done;
+                sprite_set_action(obj, 6, 0x4029, 0);
             }
+            else
+            {
+                sprite_set_action(obj, 0xA, 0x4029, 0);
+            }
+            obj->state = toggle_mode_until_timer_done;
         }
     }
 }

@@ -396,11 +396,8 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                 hops = 0;
                 while (1)
                 {
-                    if (!e->active)
-                        goto skip;
-                    if (e->disabled && e->index != obj->prev.standingOn)
-                        goto skip;
-                    if (e->prev.standingOn == obj->index)
+                    if (!e->active || (e->disabled && e->index != obj->prev.standingOn) ||
+                        e->prev.standingOn == obj->index)
                         goto skip;
                     if (!e->type)
                     {
@@ -426,294 +423,301 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                             dx = ex + ew - ox;
                         else
                             dx = ow + ox - ex;
-                        if (dx <= 0)
-                            goto skip;
-                        eyo = e->boxOfsY;
-                        eh = e->boxDepth;
-                        ey = e->posY + eyo;
-                        oyo = obj->boxOfsY;
-                        oh = obj->boxDepth;
-                        oy = top + oyo;
-                        if (ey > oy)
-                            dy = oy - (ey - eh);
-                        else
-                            dy = ey - (oy - oh);
-                        if (dy <= 0)
-                            goto skip;
-                        oz = z;
-                        ez = obj_box_bottom(e);
-                        if (ez <= oz)
+                        if (dx > 0)
                         {
-                            dz = ez + e->boxHeight - oz;
-                            if (dz <= 0 && ez + e->boxHeight >= obj->posZ &&
-                                (obj->linkIndex == -1 || -dz < best))
-                            {
-                                best = -dz;
-                                obj->linkIndex = e->index;
-                            }
-                        }
-                        else
-                        {
-                            dz = oz + obj->boxHeight - ez;
-                        }
-                        if (dz >= 0)
-                        {
-                            s32 side, eside, vert, evert, kind;
-                            s32 sx, esx, sy, esy;
-                            u32 dir;
-
-                            side = 0;
-                            eside = 0;
-                            vert = 0;
-                            evert = 0;
-                            if (obj->prev.standingOn == e->index)
-                            {
-                                vert = 2;
-                                evert = 1;
-                            }
-                            else if (obj->prev.posZ + obj->prev.zOffset + obj->boxHeight <= ez)
-                            {
-                                vert = 1;
-                                evert = 2;
-                            }
-                            else if (obj->prev.posZ + obj->prev.zOffset >= ez + e->boxHeight)
-                            {
-                                vert = 2;
-                                evert = 1;
-                            }
-                            if (e->standable && vert == 2)
-                            {
-                                if (obj->prev.standingOn != e->index)
-                                    obj->zOffset = (obj->zOffset + dz) & ~0xFF;
-                                obj->linkIndex = e->index;
-                                obj->standingOn = e->index;
-                                best = 0;
-                                if (obj->moveHeld)
-                                    obj_stop_motion(obj);
-                                else if (obj->jumpFrame >= 0)
-                                    obj_reset_move_state(obj);
-                            }
-                            else if (vert == 1)
-                            {
-                                if (obj->prev.objContact != 1 && e->prev.standingOn != obj->index)
-                                {
-                                    obj->zOffset -= dz;
-                                    if (obj->jumpFrame >= 0 && obj->speedZ > 0)
-                                        obj->speedZ = -obj->speedZ;
-                                }
-                            }
+                            eyo = e->boxOfsY;
+                            eh = e->boxDepth;
+                            ey = e->posY + eyo;
+                            oyo = obj->boxOfsY;
+                            oh = obj->boxDepth;
+                            oy = top + oyo;
+                            if (ey > oy)
+                                dy = oy - (ey - eh);
                             else
+                                dy = ey - (oy - oh);
+                            if (dy > 0)
                             {
-                                kind = 0;
-                                if (!e->standable)
+                                oz = z;
+                                ez = obj_box_bottom(e);
+                                if (ez <= oz)
                                 {
-                                    if (ez <= oz && obj->prev.zOffset > 0)
+                                    dz = ez + e->boxHeight - oz;
+                                    if (dz <= 0 && ez + e->boxHeight >= obj->posZ &&
+                                        (obj->linkIndex == -1 || -dz < best))
                                     {
-                                        ew = DIV(ew * dz, e->boxHeight);
-                                        ex = e->posX - ew / 2;
-                                        eh = DIV(eh * dz, e->boxHeight);
-                                        eyo = DIV(eyo * dz, e->boxHeight);
-                                        ey = e->posY + eyo;
-                                        kind = 1;
-                                    }
-                                    else if (vert == 0 && oz <= ez && e->prev.zOffset > 0)
-                                    {
-                                        ow = DIV(ow * dz, obj->boxHeight);
-                                        ox = obj->posX - ow / 2;
-                                        oh = DIV(oh * dz, obj->boxHeight);
-                                        oyo = DIV(oyo * dz, obj->boxHeight);
-                                        oy = obj->posY + oyo;
-                                        kind = 2;
-                                    }
-                                    if (kind != 0)
-                                    {
-                                        if (ex < ox)
-                                            dx = ex + ew - ox;
-                                        else
-                                            dx = ow + ox - ex;
-                                        if (dx <= 0)
-                                            goto skip;
-                                        if (ey > oy)
-                                            dy = oy - (ey - eh);
-                                        else
-                                            dy = ey - (oy - oh);
-                                        if (dy <= 0)
-                                            goto skip;
+                                        best = -dz;
+                                        obj->linkIndex = e->index;
                                     }
                                 }
-                                sx = obj->prev.posX;
-                                esx = e->prev.posX;
-                                sy = obj->prev.posY;
-                                esy = e->prev.posY;
-                                if (sx == esx && sy == esy)
+                                else
                                 {
-                                    dir = obj->dir;
-                                    if (dir < 2)
+                                    dz = oz + obj->boxHeight - ez;
+                                }
+                                if (dz >= 0)
+                                {
+                                    s32 side, eside, vert, evert, kind;
+                                    s32 sx, esx, sy, esy;
+                                    u32 dir;
+
+                                    side = 0;
+                                    eside = 0;
+                                    vert = 0;
+                                    evert = 0;
+                                    if (obj->prev.standingOn == e->index)
                                     {
-                                        side = 1;
-                                        eside = 4;
+                                        vert = 2;
+                                        evert = 1;
                                     }
-                                    else if (dir < 3)
+                                    else if (obj->prev.posZ + obj->prev.zOffset + obj->boxHeight <= ez)
                                     {
-                                        side = 8;
-                                        eside = 2;
+                                        vert = 1;
+                                        evert = 2;
                                     }
-                                    else if (dir < 6)
+                                    else if (obj->prev.posZ + obj->prev.zOffset >= ez + e->boxHeight)
                                     {
-                                        side = 4;
-                                        eside = 1;
+                                        vert = 2;
+                                        evert = 1;
                                     }
-                                    else if (dir < 7)
+                                    if (e->standable && vert == 2)
                                     {
-                                        side = 2;
-                                        eside = 8;
+                                        if (obj->prev.standingOn != e->index)
+                                            obj->zOffset = (obj->zOffset + dz) & ~0xFF;
+                                        obj->linkIndex = e->index;
+                                        obj->standingOn = e->index;
+                                        best = 0;
+                                        if (obj->moveHeld)
+                                            obj_stop_motion(obj);
+                                        else if (obj->jumpFrame >= 0)
+                                            obj_reset_move_state(obj);
+                                    }
+                                    else if (vert == 1)
+                                    {
+                                        if (obj->prev.objContact != 1 && e->prev.standingOn != obj->index)
+                                        {
+                                            obj->zOffset -= dz;
+                                            if (obj->jumpFrame >= 0 && obj->speedZ > 0)
+                                                obj->speedZ = -obj->speedZ;
+                                        }
                                     }
                                     else
                                     {
-                                        side = 1;
-                                        eside = 4;
-                                    }
-                                }
-                                else
-                                {
-                                    s32 oh2 = oh;
-                                    s32 eh2 = eh;
-                                    s32 oyo2 = oyo;
-                                    s32 eyo2 = eyo;
-
-                                    if (kind == 1)
-                                    {
-                                        s32 ob = obj->prev.posZ + obj->prev.zOffset;
-                                        s32 eb = e->prev.posZ + e->prev.zOffset;
-                                        s32 d = eb + e->boxHeight - ob;
-
-                                        eh2 = DIV(e->boxDepth * d, e->boxHeight);
-                                        eyo2 = DIV(e->boxOfsY * d, e->boxHeight);
-                                    }
-                                    else if (kind == 2)
-                                    {
-                                        s32 ob = obj->prev.posZ + obj->prev.zOffset;
-                                        s32 eb = e->prev.posZ + e->prev.zOffset;
-                                        s32 d = ob + obj->boxHeight - eb;
-
-                                        oh2 = DIV(obj->boxDepth * d, obj->boxHeight);
-                                        oyo2 = DIV(obj->boxOfsY * d, obj->boxHeight);
-                                    }
-                                    if (sy + oyo2 - oh2 < esy + eyo2 && sy + oyo2 > esy + eyo2 - eh2)
-                                    {
-                                        if (obj->prev.posX < e->prev.posX)
+                                        kind = 0;
+                                        if (!e->standable)
                                         {
-                                            side = 2;
-                                            eside = 8;
+                                            if (ez <= oz && obj->prev.zOffset > 0)
+                                            {
+                                                ew = DIV(ew * dz, e->boxHeight);
+                                                ex = e->posX - ew / 2;
+                                                eh = DIV(eh * dz, e->boxHeight);
+                                                eyo = DIV(eyo * dz, e->boxHeight);
+                                                ey = e->posY + eyo;
+                                                kind = 1;
+                                            }
+                                            else if (vert == 0 && oz <= ez && e->prev.zOffset > 0)
+                                            {
+                                                ow = DIV(ow * dz, obj->boxHeight);
+                                                ox = obj->posX - ow / 2;
+                                                oh = DIV(oh * dz, obj->boxHeight);
+                                                oyo = DIV(oyo * dz, obj->boxHeight);
+                                                oy = obj->posY + oyo;
+                                                kind = 2;
+                                            }
+                                            if (kind != 0)
+                                            {
+                                                if (ex < ox)
+                                                    dx = ex + ew - ox;
+                                                else
+                                                    dx = ow + ox - ex;
+                                                if (dx <= 0)
+                                                    goto skip;
+                                                if (ey > oy)
+                                                    dy = oy - (ey - eh);
+                                                else
+                                                    dy = ey - (oy - oh);
+                                                if (dy <= 0)
+                                                    goto skip;
+                                            }
+                                        }
+                                        sx = obj->prev.posX;
+                                        esx = e->prev.posX;
+                                        sy = obj->prev.posY;
+                                        esy = e->prev.posY;
+                                        if (sx == esx && sy == esy)
+                                        {
+                                            dir = obj->dir;
+                                            if (dir < 2)
+                                            {
+                                                side = 1;
+                                                eside = 4;
+                                            }
+                                            else if (dir < 3)
+                                            {
+                                                side = 8;
+                                                eside = 2;
+                                            }
+                                            else if (dir < 6)
+                                            {
+                                                side = 4;
+                                                eside = 1;
+                                            }
+                                            else if (dir < 7)
+                                            {
+                                                side = 2;
+                                                eside = 8;
+                                            }
+                                            else
+                                            {
+                                                side = 1;
+                                                eside = 4;
+                                            }
                                         }
                                         else
                                         {
-                                            side = 8;
-                                            eside = 2;
+                                            s32 oh2 = oh;
+                                            s32 eh2 = eh;
+                                            s32 oyo2 = oyo;
+                                            s32 eyo2 = eyo;
+
+                                            if (kind == 1)
+                                            {
+                                                s32 ob = obj->prev.posZ + obj->prev.zOffset;
+                                                s32 eb = e->prev.posZ + e->prev.zOffset;
+                                                s32 d = eb + e->boxHeight - ob;
+
+                                                eh2 = DIV(e->boxDepth * d, e->boxHeight);
+                                                eyo2 = DIV(e->boxOfsY * d, e->boxHeight);
+                                            }
+                                            else if (kind == 2)
+                                            {
+                                                s32 ob = obj->prev.posZ + obj->prev.zOffset;
+                                                s32 eb = e->prev.posZ + e->prev.zOffset;
+                                                s32 d = ob + obj->boxHeight - eb;
+
+                                                oh2 = DIV(obj->boxDepth * d, obj->boxHeight);
+                                                oyo2 = DIV(obj->boxOfsY * d, obj->boxHeight);
+                                            }
+                                            if (sy + oyo2 - oh2 < esy + eyo2 && sy + oyo2 > esy + eyo2 - eh2)
+                                            {
+                                                if (obj->prev.posX < e->prev.posX)
+                                                {
+                                                    side = 2;
+                                                    eside = 8;
+                                                }
+                                                else
+                                                {
+                                                    side = 8;
+                                                    eside = 2;
+                                                }
+                                            }
+                                            else if (obj->prev.posY > e->prev.posY)
+                                            {
+                                                side = 1;
+                                                eside = 4;
+                                            }
+                                            else
+                                            {
+                                                side = 4;
+                                                eside = 1;
+                                            }
+                                        }
+                                        if (side == 8)
+                                        {
+                                            if (obj->posX < obj->prev.posX ||
+                                                (kind == 1 && obj->prev.zOffset > 0))
+                                            {
+                                                s32 lim, pos;
+
+                                                if (pushed || (obj->followsFloor &&
+                                                               (obj->zOffset > 0 || obj->prev.zOffset > 0)))
+                                                    lim = e->posX + ((e->boxWidth + obj->boxWidth) >> 1);
+                                                else
+                                                    lim = obj->prev.posX;
+                                                pos = e->posX + (ew + ow) / 2;
+                                                if (pos > lim)
+                                                    pos = lim;
+                                                if (pos > obj->posX)
+                                                    obj->posX = pos;
+                                            }
+                                        }
+                                        else if (side == 2)
+                                        {
+                                            if (obj->posX > obj->prev.posX ||
+                                                (kind == 1 && obj->prev.zOffset > 0))
+                                            {
+                                                s32 lim, pos;
+
+                                                if (pushed || (obj->followsFloor &&
+                                                               (obj->zOffset > 0 || obj->prev.zOffset > 0)))
+                                                    lim = e->posX - ((e->boxWidth + obj->boxWidth) >> 1);
+                                                else
+                                                    lim = obj->prev.posX;
+                                                pos = e->posX - (ew + ow) / 2;
+                                                if (pos < lim)
+                                                    pos = lim;
+                                                if (pos < obj->posX)
+                                                    obj->posX = pos;
+                                            }
+                                        }
+                                        else if (side == 1)
+                                        {
+                                            if (obj->posY < obj->prev.posY ||
+                                                (kind == 1 && obj->prev.zOffset > 0))
+                                            {
+                                                s32 lim, pos;
+
+                                                if (pushed || (obj->followsFloor &&
+                                                               (obj->zOffset > 0 || obj->prev.zOffset > 0)))
+                                                    lim =
+                                                        e->posY + (e->boxOfsY + obj->boxDepth - obj->boxOfsY);
+                                                else
+                                                    lim = obj->prev.posY;
+                                                pos = e->posY + (eyo + oh - oyo);
+                                                if (pos > lim)
+                                                    pos = lim;
+                                                if (pos > obj->posY)
+                                                    obj->posY = pos;
+                                            }
+                                        }
+                                        else
+                                        {
+                                            if (obj->posY > obj->prev.posY ||
+                                                (kind == 1 && obj->prev.zOffset > 0))
+                                            {
+                                                s32 lim, pos;
+
+                                                if (pushed || (obj->followsFloor &&
+                                                               (obj->zOffset > 0 || obj->prev.zOffset > 0)))
+                                                    lim = e->posY + (e->boxOfsY - e->boxDepth - obj->boxOfsY);
+                                                else
+                                                    lim = obj->prev.posY;
+                                                pos = e->posY + (eyo - eh - oyo);
+                                                if (pos < lim)
+                                                    pos = lim;
+                                                if (pos < obj->posY)
+                                                    obj->posY = pos;
+                                            }
                                         }
                                     }
-                                    else if (obj->prev.posY > e->prev.posY)
+                                    if (push)
                                     {
-                                        side = 1;
-                                        eside = 4;
-                                    }
-                                    else
-                                    {
-                                        side = 4;
-                                        eside = 1;
-                                    }
-                                }
-                                if (side == 8)
-                                {
-                                    if (obj->posX < obj->prev.posX || (kind == 1 && obj->prev.zOffset > 0))
-                                    {
-                                        s32 lim, pos;
-
-                                        if (pushed || (obj->followsFloor &&
-                                                       (obj->zOffset > 0 || obj->prev.zOffset > 0)))
-                                            lim = e->posX + ((e->boxWidth + obj->boxWidth) >> 1);
+                                        obj->objSides |= side;
+                                        obj->objContact |= vert;
+                                        if (obj->touchedIndex == -1)
+                                            obj->touchedIndex = e->index;
+                                        if (!e->type)
+                                            obj->touchedBro = 1;
                                         else
-                                            lim = obj->prev.posX;
-                                        pos = e->posX + (ew + ow) / 2;
-                                        if (pos > lim)
-                                            pos = lim;
-                                        if (pos > obj->posX)
-                                            obj->posX = pos;
+                                            obj->touchedObj = 1;
                                     }
-                                }
-                                else if (side == 2)
-                                {
-                                    if (obj->posX > obj->prev.posX || (kind == 1 && obj->prev.zOffset > 0))
+                                    if (pushed)
                                     {
-                                        s32 lim, pos;
-
-                                        if (pushed || (obj->followsFloor &&
-                                                       (obj->zOffset > 0 || obj->prev.zOffset > 0)))
-                                            lim = e->posX - ((e->boxWidth + obj->boxWidth) >> 1);
-                                        else
-                                            lim = obj->prev.posX;
-                                        pos = e->posX - (ew + ow) / 2;
-                                        if (pos < lim)
-                                            pos = lim;
-                                        if (pos < obj->posX)
-                                            obj->posX = pos;
+                                        e->objSides |= eside;
+                                        e->objContact |= evert;
+                                        if (obj->touchedIndex == -1)
+                                            obj->touchedIndex = e->index;
+                                        e->touchedBro = 1;
                                     }
                                 }
-                                else if (side == 1)
-                                {
-                                    if (obj->posY < obj->prev.posY || (kind == 1 && obj->prev.zOffset > 0))
-                                    {
-                                        s32 lim, pos;
-
-                                        if (pushed || (obj->followsFloor &&
-                                                       (obj->zOffset > 0 || obj->prev.zOffset > 0)))
-                                            lim = e->posY + (e->boxOfsY + obj->boxDepth - obj->boxOfsY);
-                                        else
-                                            lim = obj->prev.posY;
-                                        pos = e->posY + (eyo + oh - oyo);
-                                        if (pos > lim)
-                                            pos = lim;
-                                        if (pos > obj->posY)
-                                            obj->posY = pos;
-                                    }
-                                }
-                                else
-                                {
-                                    if (obj->posY > obj->prev.posY || (kind == 1 && obj->prev.zOffset > 0))
-                                    {
-                                        s32 lim, pos;
-
-                                        if (pushed || (obj->followsFloor &&
-                                                       (obj->zOffset > 0 || obj->prev.zOffset > 0)))
-                                            lim = e->posY + (e->boxOfsY - e->boxDepth - obj->boxOfsY);
-                                        else
-                                            lim = obj->prev.posY;
-                                        pos = e->posY + (eyo - eh - oyo);
-                                        if (pos < lim)
-                                            pos = lim;
-                                        if (pos < obj->posY)
-                                            obj->posY = pos;
-                                    }
-                                }
-                            }
-                            if (push)
-                            {
-                                obj->objSides |= side;
-                                obj->objContact |= vert;
-                                if (obj->touchedIndex == -1)
-                                    obj->touchedIndex = e->index;
-                                if (!e->type)
-                                    obj->touchedBro = 1;
-                                else
-                                    obj->touchedObj = 1;
-                            }
-                            if (pushed)
-                            {
-                                e->objSides |= eside;
-                                e->objContact |= evert;
-                                if (obj->touchedIndex == -1)
-                                    obj->touchedIndex = e->index;
-                                e->touchedBro = 1;
                             }
                         }
                     }

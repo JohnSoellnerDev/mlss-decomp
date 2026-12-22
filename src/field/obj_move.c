@@ -65,11 +65,9 @@ u8 contacts_obj_start_move(struct FieldObj *obj, s32 kind, s32 relative, s32 x, 
     obj->moveDestY = y;
     obj->moveDestZ = z;
     /* already there in whole pixels: nothing to do */
-    if (obj->moveStartX >> 8 == obj->moveDestX >> 8 && obj->moveStartY >> 8 == obj->moveDestY >> 8)
-    {
-        if (obj->followsFloor || (obj->moveStartZ >> 8) == (z >> 8))
-            return 0;
-    }
+    if (obj->moveStartX >> 8 == obj->moveDestX >> 8 && obj->moveStartY >> 8 == obj->moveDestY >> 8 &&
+        (obj->followsFloor || (obj->moveStartZ >> 8) == (z >> 8)))
+        return 0;
 
     dx = obj->moveDestX - obj->moveStartX;
     dy = obj->moveStartY - obj->moveDestY;
@@ -81,7 +79,6 @@ u8 contacts_obj_start_move(struct FieldObj *obj, s32 kind, s32 relative, s32 x, 
     dxPixels = dx / 0x100;
     dyPixels = dy / 0x100;
     dzPixels = dz / 0x100;
-
     /* beyond 16 pixels the squares would overflow: work in whole pixels */
     if ((u32)(dx + 0x1000) > 0x2000 || dy < -0x1000 || dy > 0x1000 || dz < -0x1000 || dz > 0x1000)
     {
@@ -351,33 +348,26 @@ void obj_advance_motion(struct FieldObj *obj)
         switch (obj->moveMode)
         {
         case 1:
-            if ((u8)(obj->moveLock ^ 1) & 1)
+            if ((u8)(obj->moveLock ^ 1) & 1 &&
+                ((obj->moveDestX >= obj->moveStartX && obj->moveDestX <= obj->posX) ||
+                 (obj->moveDestX <= obj->moveStartX && obj->moveDestX >= obj->posX)))
             {
-                if ((obj->moveDestX >= obj->moveStartX && obj->moveDestX <= obj->posX) ||
-                    (obj->moveDestX <= obj->moveStartX && obj->moveDestX >= obj->posX))
-                {
-                    obj->posX = obj->moveDestX;
-                    obj->moveLock |= 1;
-                }
+                obj->posX = obj->moveDestX;
+                obj->moveLock |= 1;
             }
-            if (!(obj->moveLock & 2))
+            if (!(obj->moveLock & 2) && ((obj->moveDestY >= obj->moveStartY && obj->moveDestY <= obj->posY) ||
+                                         (obj->moveDestY <= obj->moveStartY && obj->moveDestY >= obj->posY)))
             {
-                if ((obj->moveDestY >= obj->moveStartY && obj->moveDestY <= obj->posY) ||
-                    (obj->moveDestY <= obj->moveStartY && obj->moveDestY >= obj->posY))
-                {
-                    obj->posY = obj->moveDestY;
-                    obj->moveLock |= 2;
-                }
+                obj->posY = obj->moveDestY;
+                obj->moveLock |= 2;
             }
-            if (!(obj->moveLock & 4) && !obj->followsFloor && obj->jumpFrame == -1)
+            if (!(obj->moveLock & 4) && !obj->followsFloor && obj->jumpFrame == -1 &&
+                ((obj->moveDestZ >= obj->moveStartZ && obj->moveDestZ <= obj->posZ + obj->zOffset) ||
+                 (obj->moveDestZ <= obj->moveStartZ && obj->moveDestZ >= obj->posZ + obj->zOffset)))
             {
-                if ((obj->moveDestZ >= obj->moveStartZ && obj->moveDestZ <= obj->posZ + obj->zOffset) ||
-                    (obj->moveDestZ <= obj->moveStartZ && obj->moveDestZ >= obj->posZ + obj->zOffset))
-                {
-                    obj->zOffset = obj->moveDestZ;
-                    obj->posZ = 0;
-                    obj->moveLock |= 4;
-                }
+                obj->zOffset = obj->moveDestZ;
+                obj->posZ = 0;
+                obj->moveLock |= 4;
             }
             speedX = obj->moveStepX;
             if (speedX < 0)

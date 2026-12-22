@@ -603,12 +603,9 @@ void forward_child_flag_20(struct FieldObj *obj)
 
     obj_sync_sprite_link(obj);
     child = obj->u.enemy.body;
-    if (child != NULL)
+    if (child != NULL && child->active)
     {
-        if (child->active)
-        {
-            OBJ_CALL(child, syncSpriteLink);
-        }
+        OBJ_CALL(child, syncSpriteLink);
     }
 }
 

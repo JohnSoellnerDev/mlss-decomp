@@ -558,7 +558,10 @@ u32 find_or_alloc_obj_slots(u32 bank, u32 index, u32 shared, u32 noCopy, u32 fla
             {
                 slot++;
                 if (slot == 16)
-                    goto full;
+                {
+                    *(u16 *)outMask = found;
+                    return 1;
+                }
             }
             found |= 1 << slot;
             slots[slot] = key;
@@ -571,9 +574,6 @@ u32 find_or_alloc_obj_slots(u32 bank, u32 index, u32 shared, u32 noCopy, u32 fla
         }
         *(u16 *)outMask = found;
         return 0;
-    full:
-        *(u16 *)outMask = found;
-        return 1;
     }
     *(u16 *)outMask = found;
     return 2;
@@ -656,14 +656,12 @@ struct Sprite *find_obj_1a2c(struct Sprite *obj, u32 mode)
     }
     do
     {
-        if (other != obj && other->banks.bits.bank == obj->banks.bits.bank)
-        {
-            if ((mode == 0 && other->tilesId == obj->tilesId) ||
-                (mode == 1 && other->animSetId == obj->animSetId) ||
-                (mode == 3 && other->vramOffset == obj->vramOffset) ||
-                (mode == 4 && other->tilesId == obj->tilesId && other->tileMap == NULL))
-                return other;
-        }
+        if (other != obj && other->banks.bits.bank == obj->banks.bits.bank &&
+            ((mode == 0 && other->tilesId == obj->tilesId) ||
+             (mode == 1 && other->animSetId == obj->animSetId) ||
+             (mode == 3 && other->vramOffset == obj->vramOffset) ||
+             (mode == 4 && other->tilesId == obj->tilesId && other->tileMap == NULL)))
+            return other;
         other = other->next;
     } while (other != NULL);
     return NULL;
@@ -787,11 +785,8 @@ void obj_release_blocks(struct Sprite *obj)
     else
     {
         list = &gObjLists;
-        if (obj->vramOffset + obj->vramSize == list->rangeEnd)
-        {
-            if (find_obj_1a2c(obj, 3) == NULL)
-                list->rangeEnd -= obj->vramSize;
-        }
+        if (obj->vramOffset + obj->vramSize == list->rangeEnd && find_obj_1a2c(obj, 3) == NULL)
+            list->rangeEnd -= obj->vramSize;
     }
 }
 

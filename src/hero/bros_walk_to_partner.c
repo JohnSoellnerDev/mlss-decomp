@@ -182,29 +182,32 @@ void hero_a_move_to_partner_step(struct Actor *body)
     hi = rate * 4 + end;
     if (hero->body.progress < hi)
         hero->body.flags.bits.absTarget = 0;
-    if (hero->body.u.dx >> 12 != 0)
-        goto after;
-    if (step_in_window(&hero->body, lo, hi) && (gSys.keys[1].pressed & 1))
-        a->u.dx = (a->u.dx & 0xFFF) | 0x2000;
-    if (a->u.dx >> 12 != 0)
-        goto after;
-    if (step_reached(a, hi))
+    if (hero->body.u.dx >> 12 == 0)
     {
-        world_mode_set_bit4();
-        a->u.dx = (a->u.dx & 0xFFF) | 0x1000;
-        goto after;
+        if (step_in_window(&hero->body, lo, hi) && (gSys.keys[1].pressed & 1))
+            a->u.dx = (a->u.dx & 0xFFF) | 0x2000;
+        if (a->u.dx >> 12 == 0)
+        {
+            if (step_reached(a, hi))
+            {
+                world_mode_set_bit4();
+                a->u.dx = (a->u.dx & 0xFFF) | 0x1000;
+            }
+            else if (a->progress <= hi)
+            {
+                if ((gSys.keys[1].pressed & 1) == 0)
+                {
+                    if ((gSys.keys[1].pressed & 3) == 0)
+                        goto after;
+                }
+                world_mode_set_bit4();
+                if (!world_mode_bit3())
+                {
+                    a->u.dx = (a->u.dx & 0xFFF) | 0x1000;
+                }
+            }
+        }
     }
-    if (a->progress > hi)
-        goto after;
-    if ((gSys.keys[1].pressed & 1) == 0)
-    {
-        if ((gSys.keys[1].pressed & 3) == 0)
-            goto after;
-    }
-    world_mode_set_bit4();
-    if (world_mode_bit3())
-        goto after;
-    a->u.dx = (a->u.dx & 0xFFF) | 0x1000;
 after:
     {
         s32 tmode = (u16)a->u.dx >> 12;
@@ -768,27 +771,27 @@ void hero_b_move_to_partner_step(struct Actor *body)
     hi = rate * 4 + mid;
     if (hero->body.progress < hi)
         hero->body.flags.bits.absTarget = 0;
-    if (hero->body.u.dx >> 12 != 0)
-        goto after;
-    if (step_in_window(&hero->body, lo, hi) && (gSys.keys[1].pressed & 2))
-        heroBody->u.dx = (heroBody->u.dx & 0xFFF) | 0x2000;
-    if (heroBody->u.dx >> 12 != 0)
-        goto after;
-    if (step_reached(heroBody, hi))
+    if (hero->body.u.dx >> 12 == 0)
     {
-        world_mode_set_bit5();
-        heroBody->u.dx = (heroBody->u.dx & 0xFFF) | 0x1000;
-        goto after;
+        if (step_in_window(&hero->body, lo, hi) && (gSys.keys[1].pressed & 2))
+            heroBody->u.dx = (heroBody->u.dx & 0xFFF) | 0x2000;
+        if (heroBody->u.dx >> 12 == 0)
+        {
+            if (step_reached(heroBody, hi))
+            {
+                world_mode_set_bit5();
+                heroBody->u.dx = (heroBody->u.dx & 0xFFF) | 0x1000;
+            }
+            else if (heroBody->progress <= hi && (gSys.keys[1].pressed & 3) != 0)
+            {
+                world_mode_set_bit5();
+                if (!world_mode_bit2())
+                {
+                    heroBody->u.dx = (heroBody->u.dx & 0xFFF) | 0x1000;
+                }
+            }
+        }
     }
-    if (heroBody->progress > hi)
-        goto after;
-    if ((gSys.keys[1].pressed & 3) == 0)
-        goto after;
-    world_mode_set_bit5();
-    if (world_mode_bit2())
-        goto after;
-    heroBody->u.dx = (heroBody->u.dx & 0xFFF) | 0x1000;
-after:
     {
         s32 tmode = (u16)heroBody->u.dx >> 12;
 
@@ -919,13 +922,10 @@ void hero_b_step_end_fx(struct Actor *body)
     }
     reached = 0;
 done:
-    if (reached)
+    if (reached && ACTOR_ACTIVE(heroBody))
     {
-        if (ACTOR_ACTIVE(heroBody))
-        {
-            HERO_SET_ACTION(heroBody, HERO_FALL);
-            heroBody->sprite->flags.bits.mode = 1;
-        }
+        HERO_SET_ACTION(heroBody, HERO_FALL);
+        heroBody->sprite->flags.bits.mode = 1;
     }
     if (heroBody->flags.motion.done)
     {

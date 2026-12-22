@@ -548,13 +548,10 @@ void move_by_speed_xy(struct Actor *obj)
     peakH = (obj->dh << 8) + 0x3000;
     obj->posZ = arc + peakH;
     obj->timer++;
-    if (obj->timer >= obj->work.arc.frames / 2)
+    if (obj->timer >= obj->work.arc.frames / 2 && obj->posZ <= 0)
     {
-        if (obj->posZ <= 0)
-        {
-            obj->posZ = obj->part->homeZ;
-            obj->state = NULL;
-        }
+        obj->posZ = obj->part->homeZ;
+        obj->state = NULL;
     }
 }
 
@@ -577,17 +574,14 @@ void move_by_speed_then_land(struct Actor *obj)
     peakH = (obj->dh << 8) + 0x3000;
     obj->posZ = h + peakH;
     obj->timer++;
-    if (obj->timer >= obj->work.arc.frames / 2)
+    if (obj->timer >= obj->work.arc.frames / 2 && obj->posZ <= 0)
     {
-        if (obj->posZ <= 0)
-        {
-            groundH = obj->part->homeZ;
-            obj->posZ = groundH;
-            effect_spawn_at(0x2214, obj->posX / 0x100, obj->posY / 0x100, groundH / 0x100, obj);
-            sprite_set_action(obj, 0, 0x40B3, 0);
-            obj_release(obj->child);
-            obj->state = wait_for_index;
-        }
+        groundH = obj->part->homeZ;
+        obj->posZ = groundH;
+        effect_spawn_at(0x2214, obj->posX / 0x100, obj->posY / 0x100, groundH / 0x100, obj);
+        sprite_set_action(obj, 0, 0x40B3, 0);
+        obj_release(obj->child);
+        obj->state = wait_for_index;
     }
 }
 

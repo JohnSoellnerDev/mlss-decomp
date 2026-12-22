@@ -138,22 +138,16 @@ void link_actors_when_ready(struct Actor *obj)
     struct Actor *hero;
 
     hero = &gWorld->slots[HERO_SLOT_A]->body;
-    if (hero->part->hp != 0 && hero->posZ <= 0)
+    if (hero->part->hp != 0 && hero->posZ <= 0 && obj->u.dx == 0)
     {
-        if (obj->u.dx == 0)
-        {
-            partner_link_update(obj, hero, 0xFF);
-            obj->u.dx = 1;
-        }
+        partner_link_update(obj, hero, 0xFF);
+        obj->u.dx = 1;
     }
     hero = &gWorld->slots[HERO_SLOT_B]->body;
-    if (hero->part->hp != 0 && hero->posZ <= 0)
+    if (hero->part->hp != 0 && hero->posZ <= 0 && obj->dy == 0)
     {
-        if (obj->dy == 0)
-        {
-            partner_link_update(obj, hero, 0xFF);
-            obj->dy = 1;
-        }
+        partner_link_update(obj, hero, 0xFF);
+        obj->dy = 1;
     }
     if (--obj->timer <= 0)
     {
@@ -558,16 +552,13 @@ void step_arc_move(struct Actor *obj)
         fromTop = obj->timer - obj->work.arc.frames / 2;
         obj->posZ = (fromTop * fromTop) * obj->work.arc.curve + (obj->targetZ << 8) + (obj->dh << 8);
         obj->timer++;
-        if (obj->timer > obj->work.arc.frames / 2)
+        if (obj->timer > obj->work.arc.frames / 2 && obj->posZ / 0x100 <= 7)
         {
-            if (obj->posZ / 0x100 <= 7)
-            {
-                /* landed: bounce from here */
-                obj->posZ = 0x800;
-                obj->u.dx = obj->posX / 0x100;
-                obj->dy = obj->posY / 0x100;
-                obj->timer = 0;
-            }
+            /* landed: bounce from here */
+            obj->posZ = 0x800;
+            obj->u.dx = obj->posX / 0x100;
+            obj->dy = obj->posY / 0x100;
+            obj->timer = 0;
         }
     }
 }

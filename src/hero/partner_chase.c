@@ -93,34 +93,29 @@ void pick_random_partner(struct Actor *body)
     s32 count = 0;
     s32 slot;
     s32 next;
-
     /* two list slots per pass */
     for (slot = 0; slot < 6; slot += 2)
     {
         candidate = &gWorld->slots[slot]->body;
-        if (candidate->mode.bits.side == SIDE_ENEMY && candidate != body)
+        if (candidate->mode.bits.side == SIDE_ENEMY && candidate != body &&
+            candidate->posZ < (body->boxMaxZ << 8))
         {
-            if (candidate->posZ < (body->boxMaxZ << 8))
+            /* keep the count-th candidate with chance 1/count */
+            count++;
+            if (rand_below(count, mt19937_next()) == 0)
             {
-                /* keep the count-th candidate with chance 1/count */
-                count++;
-                if (rand_below(count, mt19937_next()) == 0)
-                {
-                    partner = candidate;
-                }
+                partner = candidate;
             }
         }
         next = slot + 1;
         candidate = &gWorld->slots[next]->body;
-        if (candidate->mode.bits.side == SIDE_ENEMY && candidate != body)
+        if (candidate->mode.bits.side == SIDE_ENEMY && candidate != body &&
+            candidate->posZ < (body->boxMaxZ << 8))
         {
-            if (candidate->posZ < (body->boxMaxZ << 8))
+            count++;
+            if (rand_below(count, mt19937_next()) == 0)
             {
-                count++;
-                if (rand_below(count, mt19937_next()) == 0)
-                {
-                    partner = candidate;
-                }
+                partner = candidate;
             }
         }
     }
@@ -190,12 +185,9 @@ void partner_move_a(struct Actor *body)
             body->vy = 1;
         }
     }
-    else
+    else if (heroA->mode.bits.side == SIDE_HERO)
     {
-        if (heroA->mode.bits.side == SIDE_HERO)
-        {
-            body->vy = 0;
-        }
+        body->vy = 0;
     }
     partner = (body->vy == 0) ? heroA : heroB;
     body->owner = partner;
@@ -586,27 +578,24 @@ void partner_chase_pair_step(struct Actor *body)
                         set_motion_offsets(child, 0x480);
                     }
                 }
-                else
+                else if (ACTOR_ACTIVE(child))
                 {
-                    if (ACTOR_ACTIVE(child))
+                    place_targets(child, partner->baseX / 0x100 + partner->ofsX + 4,
+                                  partner->baseY / 0x100 + partner->ofsY,
+                                  partner->baseZ / 0x100 + partner->ofsZ - 8, -1);
+                    if (partner == &partner->part->body)
                     {
-                        place_targets(child, partner->baseX / 0x100 + partner->ofsX + 4,
-                                      partner->baseY / 0x100 + partner->ofsY,
-                                      partner->baseZ / 0x100 + partner->ofsZ - 8, -1);
-                        if (partner == &partner->part->body)
-                        {
-                            height = partner->ofsZ;
-                        }
-                        else
-                        {
-                            find_frame_entry(partner, 0);
-                            height = partner->boxMaxZ;
-                        }
-                        height += partner->baseZ / 0x100;
-                        height += DIV(0x640, (height * height) / 0x40 + 0x28);
-                        child->arcHeight = height;
-                        set_motion_offsets(child, 0x480);
+                        height = partner->ofsZ;
                     }
+                    else
+                    {
+                        find_frame_entry(partner, 0);
+                        height = partner->boxMaxZ;
+                    }
+                    height += partner->baseZ / 0x100;
+                    height += DIV(0x640, (height * height) / 0x40 + 0x28);
+                    child->arcHeight = height;
+                    set_motion_offsets(child, 0x480);
                 }
                 /* handle / (1 - order * handle * 18 / 0x4000), 1.14 fixed point */
                 child->motionStart = MATH_ROUTINE(s32 (*)(s32, s32, s32), iwram_div)(
@@ -1145,12 +1134,9 @@ void pair_children_end(struct Actor *obj)
                     child_place(child, obj, partner);
                 }
             }
-            else
+            else if (ACTOR_ACTIVE(child))
             {
-                if (ACTOR_ACTIVE(child))
-                {
-                    child_place(child, partner, partner);
-                }
+                child_place(child, partner, partner);
             }
             child->state = child_hold_settle;
             child = child->child;
@@ -1186,13 +1172,10 @@ void child_hold_settle(struct Actor *obj)
     }
     inWindow = 0;
 window_done:
-    if (inWindow)
+    if (inWindow && ACTOR_ACTIVE(obj))
     {
-        if (ACTOR_ACTIVE(obj))
-        {
-            sprite_set_action(obj, 2, 0, 0);
-            obj->sprite->flags.bits.mode = 1;
-        }
+        sprite_set_action(obj, 2, 0, 0);
+        obj->sprite->flags.bits.mode = 1;
     }
     if (obj->flags.motion.done)
     {

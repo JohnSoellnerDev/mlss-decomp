@@ -467,15 +467,12 @@ void enemy_hop_phase(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
             obj->ai.timer = 0;
         }
     }
-    else
+    else if (obj->sprite->animTime > 0x84F)
     {
-        if (obj->sprite->animTime > 0x84F)
-        {
-            obj->state = 0;
-            slot[0] = set_idle_slot;
-            slot[1] = reset_to_home;
-            set_idle_slot(parent, obj, slot);
-        }
+        obj->state = 0;
+        slot[0] = set_idle_slot;
+        slot[1] = reset_to_home;
+        set_idle_slot(parent, obj, slot);
     }
 }
 
@@ -499,13 +496,11 @@ void enemy_approach_target_step(struct Room *parent, struct FieldObj *obj)
         set_state(parent, obj, 0);
         return;
     }
-    if (((s16 *)obj->ai.sensor)[4] != 0 && (u8)target_in_box(parent, obj) != 0)
+    if (((s16 *)obj->ai.sensor)[4] != 0 && (u8)target_in_box(parent, obj) != 0 &&
+        (((s16 *)parent->subA)[2] == 2 || ((s16 *)parent->subB)[2] == 2))
     {
-        if (((s16 *)parent->subA)[2] == 2 || ((s16 *)parent->subB)[2] == 2)
-        {
-            set_state(parent, obj, 2);
-            return;
-        }
+        set_state(parent, obj, 2);
+        return;
     }
     bro = *(parent->entries + activeIdx);
     speed = *(u16 *)(ai->rec + ai->index * 2 + 0x28);
@@ -542,12 +537,9 @@ void enemy_land_wait_sprite(struct Room *parent, struct FieldObj *obj)
             obj->ai.timer = 0;
         }
     }
-    else
+    else if (cell->frame > 1 && cell->frameTime - cell->animSpeed <= 0)
     {
-        if (cell->frame > 1 && cell->frameTime - cell->animSpeed <= 0)
-        {
-            set_state(parent, obj, 4);
-        }
+        set_state(parent, obj, 4);
     }
 }
 
@@ -695,33 +687,30 @@ void chase_active_entry(struct Room *parent, struct FieldObj *obj)
     u8 zero;
 
     ai = &obj->ai;
-    if (find_active_entry(parent, &heroSlot) != 0)
+    if (find_active_entry(parent, &heroSlot) == 0)
     {
-        goto found;
+        obj_box_to_stack(box, obj, 0x22, 0);
+        if (point_in_box(box, obj, 0x7FFF, 0) != 0)
+        {
+            goto to_idle;
+        }
     }
-    obj_box_to_stack(box, obj, 0x22, 0);
-    if (point_in_box(box, obj, 0x7FFF, 0) != 0)
+    else
     {
-        goto to_idle;
+        obj_box_to_stack(box, obj, 0x22, 0);
+        if (point_in_box(box, obj, 0x7FFF, 0) != 0)
+        {
+            goto chase;
+        }
     }
-    goto to_wait;
-found:
-    obj_box_to_stack(box, obj, 0x22, 0);
-    if (point_in_box(box, obj, 0x7FFF, 0) != 0)
-    {
-        goto chase;
-    }
-to_wait:
     set_state(parent, obj, 9);
     return;
 chase:
-    if (parent->pairMove != PAIR_MOVE_UNDERGROUND)
+    if (parent->pairMove != PAIR_MOVE_UNDERGROUND && ((s16 *)obj->ai.sensor)[4] != 0 &&
+        (u8)target_in_box(parent, obj) != 0)
     {
-        if (((s16 *)obj->ai.sensor)[4] != 0 && (u8)target_in_box(parent, obj) != 0)
-        {
-            set_state(parent, obj, 2);
-            return;
-        }
+        set_state(parent, obj, 2);
+        return;
     }
     hero = *(parent->entries + heroSlot);
     speed = *(u16 *)(ai->rec + ai->index * 2 + 0x28);
@@ -769,12 +758,10 @@ void sidestep_drift(struct Room *parent, struct FieldObj *obj)
         }
         behavior->bit2 = !behavior->bit2;
     }
-    if (behavior->timer > 0x1D)
+    if (behavior->timer > 0x1D &&
+        position_blocked(parent, obj, obj->posX, obj->posY, obj->posZ + obj->zOffset) == 0)
     {
-        if (position_blocked(parent, obj, obj->posX, obj->posY, obj->posZ + obj->zOffset) == 0)
-        {
-            set_state(parent, obj, 0xD);
-        }
+        set_state(parent, obj, 0xD);
     }
 }
 
@@ -1247,12 +1234,9 @@ void behavior_fall_step(struct Room *parent, struct FieldObj *obj, EnemyFn *slot
     }
     dz = obj->zOffset - obj->moveStepZ;
     obj->zOffset = dz;
-    if (!(obj->tileContact & 1) && !(obj->tileContact & 2))
+    if (!(obj->tileContact & 1) && !(obj->tileContact & 2) && obj->posZ + dz > obj->moveDestZ)
     {
-        if (obj->posZ + dz > obj->moveDestZ)
-        {
-            return;
-        }
+        return;
     }
     slot[0] = slot[1];
 }
@@ -1349,12 +1333,9 @@ void fall_landing(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlo
  * enemy's mode goes to 5. When the z step is finished, the handler switches to enemy_start_fall_alt. */
 void walk_step_z(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
 {
-    if (obj->sprite->frame == 2)
+    if (obj->sprite->frame == 2 && obj->sprite->frameTime <= obj->sprite->animSpeed)
     {
-        if (obj->sprite->frameTime <= obj->sprite->animSpeed)
-        {
-            obj->state = 5;
-        }
+        obj->state = 5;
     }
     step_pos_xy_c(obj);
     if ((step_z(obj) << 24) == 0)
@@ -2996,14 +2977,9 @@ void companion_chase_tick(struct Room *owner, struct FieldObj *companion)
         return;
     bodyAi->handler[0](owner, body, bodyAi->handler);
     moveResult = OBJ_CALL(body, stepTowardGoal);
-    if (moveResult == 0)
-    {
-        if (!body->disabled && body->active)
-        {
-            if (probe_body_hit(owner, body, body->posX, body->posY, body->posZ + body->zOffset, 1, 0) == 0)
-                return;
-        }
-    }
+    if (moveResult == 0 && !body->disabled && body->active &&
+        probe_body_hit(owner, body, body->posX, body->posY, body->posZ + body->zOffset, 1, 0) == 0)
+        return;
     bodyAi->handler[0] = NULL;
     body->stoppedByTiles = 1;
     obj_deactivate(body);
@@ -3033,13 +3009,10 @@ void entry_switch_handler(struct Room *owner, struct FieldObj *obj, EnemyFn *slo
         /* the other brother */
         *idxp = !*idxp;
         bro = *(owner->entries + *idxp);
-        if (bro->active & bro->u.bro.meetsEnemies)
+        if (bro->active & bro->u.bro.meetsEnemies && entry_within_reach(obj, bro) != 0)
         {
-            if (entry_within_reach(obj, bro) != 0)
-            {
-                *slot = obj_load_kind_record;
-                return;
-            }
+            *slot = obj_load_kind_record;
+            return;
         }
         if (obj->u.enemy.body->ai.handler[0] == 0)
             *slot = random_pose;

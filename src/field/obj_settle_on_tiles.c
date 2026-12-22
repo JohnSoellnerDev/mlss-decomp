@@ -687,11 +687,8 @@ u8 obj_probe_ledge(struct FieldObj *obj)
     {
         tile = tile_query(obj->map, obj->posX + gTableLedge[step * 2], obj->posY + gTableLedge[step * 2 + 1],
                           &surf, &lo, &hi, (u8)0, (u8)(obj->stoppedByTiles != 0));
-        if (tile->kind == 5 || tile->kind == 7)
-        {
-            if (hi > obj->posZ && lo <= obj->posZ + obj->tileBoxHeight)
-                return 1;
-        }
+        if ((tile->kind == 5 || tile->kind == 7) && hi > obj->posZ && lo <= obj->posZ + obj->tileBoxHeight)
+            return 1;
     }
     return 0;
 }

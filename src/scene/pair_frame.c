@@ -133,13 +133,10 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
                 obj->subB->u.bro.slot->savedPos[0] = -1;
             }
         }
-        else
+        else if (obj->subB->u.bro.slot->savedPos[0] != -1)
         {
-            if (obj->subB->u.bro.slot->savedPos[0] != -1)
-            {
-                obj->subB->u.bro.slot->savedPosB[0] = obj->subB->u.bro.slot->savedPos[0];
-                obj->subB->u.bro.slot->savedPos[0] = -1;
-            }
+            obj->subB->u.bro.slot->savedPosB[0] = obj->subB->u.bro.slot->savedPos[0];
+            obj->subB->u.bro.slot->savedPos[0] = -1;
         }
         obj->subB->u.bro.mini = 0;
         obj->subB->u.bro.underground = 0;
@@ -303,35 +300,29 @@ void sync_mode_353(struct Room *pair)
                         else
                             second->u.bro.slowdown = 1;
                     }
-                    else
+                    else if (facing == 6 || facing == 2)
                     {
-                        if (facing == 6 || facing == 2)
-                        {
-                            sel = first->u.bro.slowdown;
-                            second->u.bro.slowdown = sel;
-                        }
-                        else
-                            second->u.bro.slowdown = first->u.bro.slowdown + 1;
+                        sel = first->u.bro.slowdown;
+                        second->u.bro.slowdown = sel;
                     }
+                    else
+                        second->u.bro.slowdown = first->u.bro.slowdown + 1;
                 }
                 else
                 {
                     second->u.bro.slowdown = 0;
                 }
             }
+            else if (second->slopeDir == 3)
+            {
+                if (facing == 6 || facing == 2)
+                    second->u.bro.slowdown = 1;
+                else
+                    second->u.bro.slowdown = 2;
+            }
             else
             {
-                if (second->slopeDir == 3)
-                {
-                    if (facing == 6 || facing == 2)
-                        second->u.bro.slowdown = 1;
-                    else
-                        second->u.bro.slowdown = 2;
-                }
-                else
-                {
-                    second->u.bro.slowdown = 1;
-                }
+                second->u.bro.slowdown = 1;
             }
         }
         else
@@ -340,22 +331,19 @@ void sync_mode_353(struct Room *pair)
             second->u.bro.slowdown = sel;
         }
     }
-    else
+    else if (second->slopeDir == 3)
     {
-        if (second->slopeDir == 3)
+        if (facing == 6 || facing == 2)
         {
-            if (facing == 6 || facing == 2)
-            {
-                sel = first->u.bro.slowdown;
-                second->u.bro.slowdown = sel;
-            }
-            else
-                second->u.bro.slowdown = first->u.bro.slowdown + 1;
+            sel = first->u.bro.slowdown;
+            second->u.bro.slowdown = sel;
         }
         else
-        {
-            second->u.bro.slowdown = 0;
-        }
+            second->u.bro.slowdown = first->u.bro.slowdown + 1;
+    }
+    else
+    {
+        second->u.bro.slowdown = 0;
     }
 }
 
@@ -433,39 +421,36 @@ void pair_frame_update(struct Room *room)
         obj_try_ride_platform(entries[0], entries);
         obj_try_ride_platform(entries[1], entries);
     }
-    if (room->underwater)
+    if (room->underwater && !(room->subA->moveMode || room->subA->moveHeld) &&
+        !(room->subB->moveMode || room->subB->moveHeld))
     {
-        if (!(room->subA->moveMode || room->subA->moveHeld) &&
-            !(room->subB->moveMode || room->subB->moveHeld))
+        if (((s16)room->subA->action) <= 1)
+            room->subA->u.bro.maxZ = room->subA->posZ + 0x1E00;
+        if (((s16)room->subB->action) <= 1)
+            room->subB->u.bro.maxZ = room->subB->posZ + 0x1E00;
+        if (((s16)room->subA->action) == 4 && ((s16)room->subB->action) == 4)
         {
-            if (((s16)room->subA->action) <= 1)
-                room->subA->u.bro.maxZ = room->subA->posZ + 0x1E00;
-            if (((s16)room->subB->action) <= 1)
-                room->subB->u.bro.maxZ = room->subB->posZ + 0x1E00;
-            if (((s16)room->subA->action) == 4 && ((s16)room->subB->action) == 4)
-            {
-                room->subA->walkSpeed = 0x200;
-                room->subB->walkSpeed = 0x200;
-            }
-            else if (((s16)room->subA->action) <= 1 || ((s16)room->subB->action) <= 1)
-            {
-                room->subA->walkSpeed = 0x100;
-                room->subB->walkSpeed = 0x100;
-            }
-            if (room->subA->moveSpeed < room->subA->walkSpeed)
-            {
-                room->subA->moveSpeed += 0x10;
-                if (room->subA->moveSpeed > room->subA->walkSpeed)
-                    room->subA->moveSpeed = room->subA->walkSpeed;
-            }
-            else if (room->subA->moveSpeed > room->subA->walkSpeed)
-            {
-                room->subA->moveSpeed -= 8;
-                if (room->subA->moveSpeed < room->subA->walkSpeed)
-                    room->subA->moveSpeed = room->subA->walkSpeed;
-            }
-            room->subB->moveSpeed = room->subA->moveSpeed;
+            room->subA->walkSpeed = 0x200;
+            room->subB->walkSpeed = 0x200;
         }
+        else if (((s16)room->subA->action) <= 1 || ((s16)room->subB->action) <= 1)
+        {
+            room->subA->walkSpeed = 0x100;
+            room->subB->walkSpeed = 0x100;
+        }
+        if (room->subA->moveSpeed < room->subA->walkSpeed)
+        {
+            room->subA->moveSpeed += 0x10;
+            if (room->subA->moveSpeed > room->subA->walkSpeed)
+                room->subA->moveSpeed = room->subA->walkSpeed;
+        }
+        else if (room->subA->moveSpeed > room->subA->walkSpeed)
+        {
+            room->subA->moveSpeed -= 8;
+            if (room->subA->moveSpeed < room->subA->walkSpeed)
+                room->subA->moveSpeed = room->subA->walkSpeed;
+        }
+        room->subB->moveSpeed = room->subA->moveSpeed;
     }
     if ((room->phase >= ROOM_ENTER && room->phase <= ROOM_FILL_WATER) || room->phase == ROOM_BATTLE ||
         room->phase == ROOM_MENU || room->phase == ROOM_SAVE_MENU || room->phase == ROOM_MAP ||

@@ -589,12 +589,9 @@ void list_remove_active(struct Sprite *node)
     node->flags.bits.refresh = 1;
     next = node->next;
     prev = node->prev;
-    if (next == prev)
+    if (next == prev && node != gModelCtx->first)
     {
-        if (node != gModelCtx->first)
-        {
-            return;
-        }
+        return;
     }
     if (prev != NULL)
     {

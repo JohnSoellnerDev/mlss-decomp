@@ -648,13 +648,10 @@ u32 obj_dialog_step(struct DialogWindow *win)
                 case DLG_CHOICE:
                     win->choicePos[win->choiceCount][0] = win->frame.x + win->printer.x + 0xB;
                     win->choicePos[win->choiceCount][1] = win->frame.y + win->printer.y - 7;
-                    if (win->choiceCount == 0)
+                    if (win->choiceCount == 0 && win->soundOn != 0)
                     {
-                        if (win->soundOn != 0)
-                        {
-                            sound_stop_song(win->soundId);
-                            win->soundOn = 0;
-                        }
+                        sound_stop_song(win->soundId);
+                        win->soundOn = 0;
                     }
                     if (win->choiceCount == win->startChoice)
                     {
@@ -1231,15 +1228,15 @@ void obj_update_anim_state(struct MiniObj *obj)
         mode = obj->anim;
         if (mode <= 3)
         {
-            if (mode < 0)
-                goto skip_record;
-            sprite = obj->sprite;
-            dirRecords = gFrameRecordOffsets + 4;
-            obj_load_record(sprite, dirRecords[obj->frame] + (gKeyRecOffsets + 1)[mode], 0, NULL, 0);
-            if (obj->anim == 0)
-                *&obj->sprite->flags.byte |= 0x10;
-        }
-    skip_record:;
+            if (mode >= 0)
+            {
+                sprite = obj->sprite;
+                dirRecords = gFrameRecordOffsets + 4;
+                obj_load_record(sprite, dirRecords[obj->frame] + (gKeyRecOffsets + 1)[mode], 0, NULL, 0);
+                if (obj->anim == 0)
+                    *&obj->sprite->flags.byte |= 0x10;
+            }
+        };
     }
     if (obj->pos.z <= 0x87FF)
     {
@@ -1791,11 +1788,10 @@ void obj_update_grid_children(struct RopeJump *obj)
         {
             struct KeyRecord *keys = &gSys.keys[0];
 
-            if (((keys->pressed & A_BUTTON) && brother == 0) || ((keys->pressed & B_BUTTON) && brother == 1))
-            {
-                if (obj_is_done(&child->base))
-                    obj_set_table_fields(&child->base, gObjScript08215556);
-            }
+            if ((((keys->pressed & A_BUTTON) && brother == 0) ||
+                 ((keys->pressed & B_BUTTON) && brother == 1)) &&
+                obj_is_done(&child->base))
+                obj_set_table_fields(&child->base, gObjScript08215556);
         }
         obj_script_step(&child->base);
         obj_refresh_flags(child, obj->rope->points[7].y);
@@ -2825,12 +2821,9 @@ struct RopeBrother *init_vt_08cdeb48(struct RopeBrother *obj, u32 a1, const void
 void obj_step_remove_when_done(struct MiniObj *obj, struct MiniObjList *list)
 {
     obj_script_step(obj);
-    if (obj->sprite->flags.byte & 0x10)
+    if (obj->sprite->flags.byte & 0x10 && obj_is_done(obj))
     {
-        if (obj_is_done(obj))
-        {
-            obj_list_remove_call(list, obj);
-        }
+        obj_list_remove_call(list, obj);
     }
 }
 
@@ -3386,15 +3379,12 @@ void grid_lines_obj_step_motion(struct PlayerPair *obj, void *region, struct Min
             list_insert(list, &proj->base);
             obj_set_speed_from(proj, obj->parts[0]);
         }
-        else
+        else if ((keys->pressed & L_BUTTON) && part_has_flag(obj->parts[1], PART_LOADED))
         {
-            if ((keys->pressed & L_BUTTON) && part_has_flag(obj->parts[1], PART_LOADED))
-            {
-                proj = obj_init_projectile(heap_alloc2(0x84, 0, gHeapTagProjectile, 0),
-                                           &obj->parts[1]->base.pos, &obj->pos, SHOT_FIRED);
-                list_insert(list, &proj->base);
-                obj_set_speed_from(proj, obj->parts[1]);
-            }
+            proj = obj_init_projectile(heap_alloc2(0x84, 0, gHeapTagProjectile, 0), &obj->parts[1]->base.pos,
+                                       &obj->pos, SHOT_FIRED);
+            list_insert(list, &proj->base);
+            obj_set_speed_from(proj, obj->parts[1]);
         }
     }
     obj->angle = (obj->angle + turn) & 0xFF;
@@ -3560,16 +3550,13 @@ void obj_line_bounce_step(struct Shot *shot, struct PlayerPair *pair, struct Min
                         break;
                     }
                 }
-                else
+                else if (distSq < 18 * 18)
                 {
-                    if (distSq < 18 * 18)
-                    {
-                        orbiter->base.kind = RING_OBJ_ORBITER_AWAY;
-                        orbiter->state = ORBITER_HIT;
-                        shot->time = SHOT_LIFETIME;
-                        shot->state = SHOT_HIT;
-                        break;
-                    }
+                    orbiter->base.kind = RING_OBJ_ORBITER_AWAY;
+                    orbiter->state = ORBITER_HIT;
+                    shot->time = SHOT_LIFETIME;
+                    shot->state = SHOT_HIT;
+                    break;
                 }
             }
         }
@@ -3596,16 +3583,13 @@ void obj_line_bounce_step(struct Shot *shot, struct PlayerPair *pair, struct Min
                         break;
                     }
                 }
-                else
+                else if (distSq < 24 * 24)
                 {
-                    if (distSq < 24 * 24)
-                    {
-                        orbiter->base.kind = RING_OBJ_ORBITER_AWAY;
-                        orbiter->state = ORBITER_HIT;
-                        shot->time = SHOT_LIFETIME;
-                        shot->state = SHOT_HIT;
-                        break;
-                    }
+                    orbiter->base.kind = RING_OBJ_ORBITER_AWAY;
+                    orbiter->state = ORBITER_HIT;
+                    shot->time = SHOT_LIFETIME;
+                    shot->state = SHOT_HIT;
+                    break;
                 }
             }
         }
@@ -3617,7 +3601,12 @@ void obj_line_bounce_step(struct Shot *shot, struct PlayerPair *pair, struct Min
         shot->state = SHOT_FADE;
     case SHOT_FADE:
         if (++shot->time > 9)
-            goto destroy;
+        {
+            obj_list_unlink(objs, &shot->base);
+            if (shot != NULL)
+                MINI_OBJ_DELETE(&shot->base);
+            return;
+        }
         shot->base.sprite->scaleX = shot->base.sprite->scaleY = smoothstep_lerp(0x100, 0x10, 10, shot->time);
         break;
     case SHOT_HIT:
@@ -3628,7 +3617,6 @@ void obj_line_bounce_step(struct Shot *shot, struct PlayerPair *pair, struct Min
     case SHOT_HIT_FADE:
         if (++shot->time > 19)
         {
-        destroy:
             obj_list_unlink(objs, &shot->base);
             if (shot != NULL)
                 MINI_OBJ_DELETE(&shot->base);

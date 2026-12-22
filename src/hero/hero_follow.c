@@ -85,136 +85,128 @@ void obj_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
     u32 type, sides, state;
     s32 against;
 
-    if (bro == NULL)
-        goto update_state;
-    if (bro->u.bro.contactIndex != CT_NO_CONTACT)
-        goto update_state;
-    if (!(FIELD_OBJ_BYTE(bro, 0x20C) & CT_ACTIVE))
-        goto update_state;
-    if (bro->disabled)
-        goto update_state;
-    if (!bro->interacts)
-        goto update_state;
-
-    bro->boxX = bro->posX - (bro->boxWidth >> 1);
-    bro->boxY = bro->posY + bro->boxOfsY;
-    bro->boxZ = (bro->zOffset > 0 || (bro->zOffset < 0 && bro->prev.zOffset < 0)) ? bro->posZ + bro->zOffset
-                                                                                  : bro->posZ;
-
-    if (!room->together && (FIELD_OBJ_BYTE(bro, 0x20C) & CT_BUMPS_PARTNER))
-        obj_push_out(bro, room->entries[bro->index ^ 1]);
-
-    if (!bro->stoppedByObjs)
-        goto update_state;
-    if (bro->u.bro.underground)
-        goto update_state;
-
-    // list C: an entity, or its partner
-    if (bro->u.bro.contactIndex == CT_NO_CONTACT && room->enemyStart != 0)
+    if (bro != NULL && bro->u.bro.contactIndex == CT_NO_CONTACT && FIELD_OBJ_BYTE(bro, 0x20C) & CT_ACTIVE &&
+        !bro->disabled && bro->interacts)
     {
-        slot = &room->entries[room->enemyStart];
-        for (left = room->enemyCount; left != 0; left--, slot++)
+        bro->boxX = bro->posX - (bro->boxWidth >> 1);
+        bro->boxY = bro->posY + bro->boxOfsY;
+        bro->boxZ = (bro->zOffset > 0 || (bro->zOffset < 0 && bro->prev.zOffset < 0))
+                        ? bro->posZ + bro->zOffset
+                        : bro->posZ;
+
+        if (!room->together && (FIELD_OBJ_BYTE(bro, 0x20C) & CT_BUMPS_PARTNER))
+            obj_push_out(bro, room->entries[bro->index ^ 1]);
+
+        if (bro->stoppedByObjs && !bro->u.bro.underground)
         {
-            entity = *slot;
-            if (obj_push_out(bro, entity))
+            // list C: an entity, or its partner
+            if (bro->u.bro.contactIndex == CT_NO_CONTACT && room->enemyStart != 0)
             {
-                bro->u.bro.contactChild = 0;
-                break;
-            }
-            partner = entity->u.enemy.body;
-            if (partner != NULL && (FIELD_OBJ_BYTE(partner, 0x20C) & CT_ACTIVE) && obj_push_out(bro, partner))
-            {
-                bro->u.bro.contactChild = 1;
-                break;
-            }
-        }
-    }
-
-    if (skipEntities != 0)
-        goto update_state;
-    if (bro->u.bro.contactIndex != CT_NO_CONTACT)
-        goto update_state;
-
-    // the entity list: from list P on, or only list A
-    if ((!room->together || bro->u.bro.leads || room->pairMove == PAIR_MOVE_UNDERGROUND ||
-         room->pairMove == PAIR_MOVE_6) &&
-        room->charStart != 0)
-        first = room->charStart;
-    else if (room->boardStart != 0)
-        first = room->boardStart;
-    else
-        first = 0;
-
-    if (first > 0)
-    {
-        slot = &room->entries[first];
-        for (left = room->charCount + room->boardCount - first + 2; left != 0; left--, slot++)
-        {
-            if (obj_push_out(bro, *slot) && !bro->u.bro.joined)
-            {
-                touched = room->entries[bro->u.bro.contactIndex];
-                type = FIELD_OBJ_BYTE(touched, 0x20E) & CT_TYPE_MASK;
-                if ((type == CT_TYPE_A && bro->u.bro.meetsChars) ||
-                    (type == CT_TYPE_B && bro->u.bro.meetsBoards))
+                slot = &room->entries[room->enemyStart];
+                for (left = room->enemyCount; left != 0; left--, slot++)
                 {
-                    if (touched->type == 1 && touched->contactKind > 1 && bro->zOffset == 0)
+                    entity = *slot;
+                    if (obj_push_out(bro, entity))
                     {
-                        broX = bro->posX;
-                        broY = bro->posY + bro->boxOfsY;
-                        touchedX = touched->posX;
-                        touchedY = touched->posY + touched->boxOfsY;
-                        halfWidths = (bro->boxWidth + touched->boxWidth) >> 1;
-                        against = 0;
-                        if (broX - halfWidths < touchedX && broX + halfWidths > touchedX &&
-                            broY - bro->boxDepth < touchedY && broY + touched->boxDepth > touchedY)
+                        bro->u.bro.contactChild = 0;
+                        break;
+                    }
+                    partner = entity->u.enemy.body;
+                    if (partner != NULL && (FIELD_OBJ_BYTE(partner, 0x20C) & CT_ACTIVE) &&
+                        obj_push_out(bro, partner))
+                    {
+                        bro->u.bro.contactChild = 1;
+                        break;
+                    }
+                }
+            }
+
+            if (skipEntities == 0 && bro->u.bro.contactIndex == CT_NO_CONTACT)
+            {
+                // the entity list: from list P on, or only list A
+                if ((!room->together || bro->u.bro.leads || room->pairMove == PAIR_MOVE_UNDERGROUND ||
+                     room->pairMove == PAIR_MOVE_6) &&
+                    room->charStart != 0)
+                    first = room->charStart;
+                else if (room->boardStart != 0)
+                    first = room->boardStart;
+                else
+                    first = 0;
+
+                if (first > 0)
+                {
+                    slot = &room->entries[first];
+                    for (left = room->charCount + room->boardCount - first + 2; left != 0; left--, slot++)
+                    {
+                        if (obj_push_out(bro, *slot) && !bro->u.bro.joined)
                         {
-                            against = 1;
-                        }
-                        else
-                        {
-                            // touched on the side he faces: does he overlap it along that side?
-                            if (gDirMask[((struct CtDir *)&bro->heading)->dir] & (sides = bro->u.bro.sides))
+                            touched = room->entries[bro->u.bro.contactIndex];
+                            type = FIELD_OBJ_BYTE(touched, 0x20E) & CT_TYPE_MASK;
+                            if ((type == CT_TYPE_A && bro->u.bro.meetsChars) ||
+                                (type == CT_TYPE_B && bro->u.bro.meetsBoards))
                             {
-                                switch (sides)
+                                if (touched->type == 1 && touched->contactKind > 1 && bro->zOffset == 0)
                                 {
-                                case 1:
-                                case 4:
-                                    if (broX + (bro->boxWidth >> 1) > touchedX - (touched->boxWidth >> 1) &&
-                                        broX - (bro->boxWidth >> 1) < touchedX + (touched->boxWidth >> 1))
+                                    broX = bro->posX;
+                                    broY = bro->posY + bro->boxOfsY;
+                                    touchedX = touched->posX;
+                                    touchedY = touched->posY + touched->boxOfsY;
+                                    halfWidths = (bro->boxWidth + touched->boxWidth) >> 1;
+                                    against = 0;
+                                    if (broX - halfWidths < touchedX && broX + halfWidths > touchedX &&
+                                        broY - bro->boxDepth < touchedY &&
+                                        broY + touched->boxDepth > touchedY)
+                                    {
                                         against = 1;
-                                    break;
-                                case 2:
-                                case 8:
-                                    if (broY > touchedY - touched->boxDepth &&
-                                        broY - bro->boxDepth < touchedY)
-                                        against = 1;
-                                    break;
+                                    }
+                                    else
+                                    {
+                                        // touched on the side he faces: does he overlap it along that side?
+                                        if (gDirMask[((struct CtDir *)&bro->heading)->dir] &
+                                            (sides = bro->u.bro.sides))
+                                        {
+                                            switch (sides)
+                                            {
+                                            case 1:
+                                            case 4:
+                                                if (broX + (bro->boxWidth >> 1) >
+                                                        touchedX - (touched->boxWidth >> 1) &&
+                                                    broX - (bro->boxWidth >> 1) <
+                                                        touchedX + (touched->boxWidth >> 1))
+                                                    against = 1;
+                                                break;
+                                            case 2:
+                                            case 8:
+                                                if (broY > touchedY - touched->boxDepth &&
+                                                    broY - bro->boxDepth < touchedY)
+                                                    against = 1;
+                                                break;
+                                            }
+                                        }
+                                    }
+                                    if (against)
+                                        bro->u.bro.contactKind = touched->contactKind;
                                 }
+                                break;
                             }
                         }
-                        if (against)
-                            bro->u.bro.contactKind = touched->contactKind;
                     }
-                    break;
+                }
+                // list D: the first entity touched
+                if (bro->u.bro.contactIndex == CT_NO_CONTACT && room->blockStart != 0)
+                {
+                    struct FieldObj **dSlot = &room->entries[room->blockStart];
+                    u32 dLeft;
+
+                    for (dLeft = room->blockCount; dLeft != 0; dLeft--, dSlot++)
+                    {
+                        if (obj_push_out(bro, *dSlot))
+                            break;
+                    }
                 }
             }
         }
     }
-
-    // list D: the first entity touched
-    if (bro->u.bro.contactIndex == CT_NO_CONTACT && room->blockStart != 0)
-    {
-        struct FieldObj **dSlot = &room->entries[room->blockStart];
-        u32 dLeft;
-
-        for (dLeft = room->blockCount; dLeft != 0; dLeft--, dSlot++)
-        {
-            if (obj_push_out(bro, *dSlot))
-                break;
-        }
-    }
-
-update_state:
     if (!room->changingPlaces && room->phase != ROOM_IDLE && room->phase <= ROOM_PLAY &&
         (room->together || bro->u.bro.leads))
     {
@@ -551,14 +543,11 @@ void step_offset_244(struct Room *obj)
         if (obj->iconsY > -0x38)
             obj->iconsY -= 8;
     }
-    else
+    else if (obj->iconsForce == 1 ||
+             (obj->iconsForce == 0 && (gSys.keyMask & (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT)) != 0))
     {
-        if (obj->iconsForce == 1 ||
-            (obj->iconsForce == 0 && (gSys.keyMask & (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT)) != 0))
-        {
-            if (obj->iconsY < 0)
-                obj->iconsY += 8;
-        }
+        if (obj->iconsY < 0)
+            obj->iconsY += 8;
     }
 }
 
@@ -580,13 +569,10 @@ void obj_anim_tick_queue_tiles(struct Room *obj, u32 idx, s32 count)
         if (count > 0)
             count--;
     }
-    else
-    {
-        if (!obj->together && count > 0)
-            count--;
-        else if (frame->actionSet == 0x0A)
-            count--;
-    }
+    else if (!obj->together && count > 0)
+        count--;
+    else if (frame->actionSet == 0x0A)
+        count--;
     frame->listPos[!part->u.bro.leads] = count;
     tiles = obj->gfx->tiles[4];
     tileStart = gRomTileOfsA;
@@ -756,32 +742,29 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
                 else
                     sub->action = (sub->sprite->frame == 3) ? 6 : 7;
             }
-            else
+            else if (sub->u.bro.hasStruck)
             {
-                if (sub->u.bro.hasStruck)
+                if (sub->sprite->frame == 4)
+                    sub->action = 9;
+            }
+            else if (contact != 0)
+            {
+                entry = obj->entries[sub->u.bro.contactIndex];
+                if (entry->type == 4 ||
+                    (entry->type == 5 && test_flag_stage(obj) > (entry->defWord1.word & 3)))
                 {
-                    if (sub->sprite->frame == 4)
-                        sub->action = 9;
-                }
-                else if (contact != 0)
-                {
-                    entry = obj->entries[sub->u.bro.contactIndex];
-                    if (entry->type == 4 ||
-                        (entry->type == 5 && test_flag_stage(obj) > (entry->defWord1.word & 3)))
+                    sub->u.bro.hasStruck = 1;
+                    if (entry->type == 5)
                     {
-                        sub->u.bro.hasStruck = 1;
-                        if (entry->type == 5)
-                        {
-                            serial_schedule(0, 0xF, 0);
-                            set_slot_value(0x46, -1);
-                        }
+                        serial_schedule(0, 0xF, 0);
+                        set_slot_value(0x46, -1);
                     }
-                    else
-                        sub->action = (sub->sprite->frame == 3) ? 8 : 9;
                 }
                 else
-                    sub->action = (sub->sprite->frame == 3) ? 6 : 7;
+                    sub->action = (sub->sprite->frame == 3) ? 8 : 9;
             }
+            else
+                sub->action = (sub->sprite->frame == 3) ? 6 : 7;
         }
         if (sub->sprite->flags.bits.animDone)
             sub->action = 7;
@@ -796,13 +779,10 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
             else
                 record += 5;
         }
+        else if (sprite->frame == 3)
+            record += 10;
         else
-        {
-            if (sprite->frame == 3)
-                record += 10;
-            else
-                record += 5;
-        }
+            record += 5;
         obj_load_record(sub->sprite, record, 0, NULL, 0);
         sub->u.bro.counter = 20;
         break;
@@ -1042,31 +1022,28 @@ void obj_step_if_ready(struct Room *obj, u32 animFlag)
 {
     struct FieldObj *lead;
 
-    if (obj->entering)
-        goto advance;
-    if (obj->inTransition)
-        goto advance;
-    lead = obj->subA;
-    if (lead->moveHeld)
-        goto advance;
-    if (animFlag == 0)
-        goto advance;
-    if (((s16)obj->subB->action) > 4)
-        goto advance;
-    if (!obj->underwater || lead->u.bro.slot->action != 0 || ((s16)lead->action) > 4)
+    if (!obj->entering && !obj->inTransition)
     {
-        if (((s16)obj->subA->action) > 1)
-            goto advance;
+        lead = obj->subA;
+        if (!lead->moveHeld && animFlag != 0 && ((s16)obj->subB->action) <= 4)
+        {
+            if ((!obj->underwater || lead->u.bro.slot->action != 0 || ((s16)lead->action) > 4) &&
+                ((s16)obj->subA->action) > 1)
+                goto advance;
+            if ((obj_test_mode(obj, 0) << 24) != 0)
+            {
+                lead = obj->subA;
+                if (!lead->u.bro.slot->blocked)
+                {
+                    obj_state_tick(obj, lead);
+                }
+                else
+                {
+                    reset_slot_50(obj);
+                }
+            }
+        }
     }
-    if ((obj_test_mode(obj, 0) << 24) == 0)
-        goto advance;
-    lead = obj->subA;
-    if (!lead->u.bro.slot->blocked)
-    {
-        obj_state_tick(obj, lead);
-        goto advance;
-    }
-    reset_slot_50(obj);
 advance:
     advance_anim_frame(obj, obj->subA, 0, animFlag);
 }
@@ -1290,13 +1267,10 @@ void dispatch_sub_state(struct Room *obj)
                     break;
                 }
             }
-            else
+            else if (test_flag(gSaveData->roomFlags, NULL, 0x207))
             {
-                if (test_flag(gSaveData->roomFlags, NULL, 0x207))
-                {
-                    pair_ab_jump_start(obj);
-                    break;
-                }
+                pair_ab_jump_start(obj);
+                break;
             }
             pair_state_80_start(obj);
         }
@@ -1317,13 +1291,10 @@ void dispatch_sub_state(struct Room *obj)
                 else
                     pair_state_90_start(obj);
             }
+            else if (test_flag(gSaveData->roomFlags, NULL, 0x20B))
+                pair_state_77_start(obj);
             else
-            {
-                if (test_flag(gSaveData->roomFlags, NULL, 0x20B))
-                    pair_state_77_start(obj);
-                else
-                    pair_start_linked_parts(obj);
-            }
+                pair_start_linked_parts(obj);
         }
         else if (obj->pairMove == PAIR_MOVE_MINI)
             init_sub_pair(obj);
@@ -1724,12 +1695,9 @@ u8 anchor_tile_matches(struct Room *obj, u32 mode)
             return 1;
         }
     }
-    else
+    else if (tile->kind == 5 || tile->kind == 7)
     {
-        if (tile->kind == 5 || tile->kind == 7)
-        {
-            return 1;
-        }
+        return 1;
     }
     return 0;
 }
@@ -1984,13 +1952,10 @@ u32 try_engage_pair(struct Room *obj, struct FieldObj *other, u8 engage, u8 zone
             {
                 obj_shift_state_slots(obj->subA);
                 obj_shift_state_slots(obj->subB);
-                if (obj->together)
+                if (obj->together && obj_compare_depth(other, other->u.bro.partner) != 0)
                 {
-                    if (obj_compare_depth(other, other->u.bro.partner) != 0)
-                    {
-                        obj->subBHeldBack = 1;
-                        obj->timer26E = 60;
-                    }
+                    obj->subBHeldBack = 1;
+                    obj->timer26E = 60;
                 }
 
                 set_object_mode(obj, 2, 0x10, 0, 0xFFFF, 0xFFFF);
@@ -2196,33 +2161,30 @@ void pair_ring_pair_step(struct Room *obj)
         }
         pair_turn_and_sample(obj, 0);
     }
-    if ((obj->pairMove == PAIR_MOVE_NONE) && obj->underwater)
+    if ((obj->pairMove == PAIR_MOVE_NONE) && obj->underwater && obj->subA->zOffset > 0)
     {
-        if (obj->subA->zOffset > 0)
+        if (obj->subA->zOffset < 0x100)
         {
-            if (obj->subA->zOffset < 0x100)
+            if (obj->subA->active)
             {
-                if (obj->subA->active)
-                {
-                    obj->subA->zOffset = 0;
-                }
-                if (obj->together && obj->subB->active)
-                {
-                    obj->subB->zOffset = 0;
-                }
+                obj->subA->zOffset = 0;
             }
-            else
+            if (obj->together && obj->subB->active)
             {
-                if (obj->subA->active)
-                {
-                    pair_sub_set_land_id(obj->subA);
-                    obj->subA->state = 5;
-                }
-                if (obj->together && obj->subB->active)
-                {
-                    pair_sub_set_land_id(obj->subB);
-                    obj->subB->state = 5;
-                }
+                obj->subB->zOffset = 0;
+            }
+        }
+        else
+        {
+            if (obj->subA->active)
+            {
+                pair_sub_set_land_id(obj->subA);
+                obj->subA->state = 5;
+            }
+            if (obj->together && obj->subB->active)
+            {
+                pair_sub_set_land_id(obj->subB);
+                obj->subB->state = 5;
             }
         }
     }

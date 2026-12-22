@@ -1287,9 +1287,8 @@ void screen_obj_update(struct PalTestScreen *screen)
             goto cursor_done;
         }
         index = index + 1;
-        goto cursor_store;
     }
-    if (gSys.keys[0].pressed & DPAD_DOWN)
+    else if (gSys.keys[0].pressed & DPAD_DOWN)
     {
         cursor = &screen->cursor;
         index = *cursor;
@@ -1303,7 +1302,6 @@ void screen_obj_update(struct PalTestScreen *screen)
     {
         goto cursor_done;
     }
-cursor_store:
     *cursor = index;
 cursor_done:
     if (gSys.keys[0].pressed & A_BUTTON)
@@ -1327,22 +1325,19 @@ cursor_done:
     {
         obj_toggle_1c(screen->toggle);
     }
-    if (gSys.keys[0].pressed & START_BUTTON)
+    if (gSys.keys[0].pressed & START_BUTTON && screen != NULL)
     {
-        if (screen != NULL)
+        screen->task.vtable = gScreenObjClass;
+        run_pending_obj_callbacks();
+        if (screen->fader != NULL)
         {
-            screen->task.vtable = gScreenObjClass;
-            run_pending_obj_callbacks();
-            if (screen->fader != NULL)
-            {
-                menu_obj_free(screen->fader, 3);
-            }
-            if (screen->toggle != NULL)
-            {
-                task_remove(&screen->toggle->task, 3);
-            }
-            task_remove(&screen->task, 3);
+            menu_obj_free(screen->fader, 3);
         }
+        if (screen->toggle != NULL)
+        {
+            task_remove(&screen->toggle->task, 3);
+        }
+        task_remove(&screen->task, 3);
     }
 }
 

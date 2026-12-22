@@ -138,13 +138,10 @@ void refresh_sub_pair_lists(struct Room *obj)
 {
     advance_obj_motion(obj->subA, obj->entries);
     advance_obj_motion(obj->subB, obj->entries);
-    if (obj_flags_2b5_07_set(obj->subA) == 0)
+    if (obj_flags_2b5_07_set(obj->subA) == 0 && obj_flags_2b5_07_set(obj->subB) == 0)
     {
-        if (obj_flags_2b5_07_set(obj->subB) == 0)
-        {
-            select_sub_pair(obj);
-            pair_turn_and_sample(obj, 0);
-        }
+        select_sub_pair(obj);
+        pair_turn_and_sample(obj, 0);
     }
 }
 
@@ -353,10 +350,11 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
                     phase = sprite->anim % 5;
                     obj_load_record(sprite, phase + 5, 0, NULL, 0);
                 }
-                goto offs;
+                unit->u.bro.attached->x = srcX + 1;
+                unit->u.bro.attached->y = srcY - src->spriteHeight + 2;
+                break;
             case BATTLE_START_HAMMER:
                 attach_sprite_mode(unit, 0, 1);
-            offs:
                 unit->u.bro.attached->x = srcX + 1;
                 unit->u.bro.attached->y = srcY - src->spriteHeight + 2;
                 break;

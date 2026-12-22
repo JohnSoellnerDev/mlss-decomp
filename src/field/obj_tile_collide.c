@@ -81,9 +81,7 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
 
     if (cellStep == 0)
     {
-        if (!obj->active)
-            goto corners;
-        if (obj->disabled)
+        if (!obj->active || obj->disabled)
             goto corners;
         if (obj->airborne && !obj->climbsInAir)
         {
@@ -141,7 +139,6 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
         topTgtExt = topTgt + obj->tileBoxHeight;
         topCur = z + obj->zOffset;
         topCurExt = topCur + obj->tileBoxHeight;
-
         /* probe 0: the object's position */
         tile = tile_query(obj->map, obj->posX, obj->posY, &outA, &outB, &outC, (u8)1,
                           (u8)(obj->stoppedByTiles != 0));
@@ -178,7 +175,6 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
             bestCY = bestAY;
             bestTile = bestATile;
         }
-
         /* probe 1: left edge */
         probeX = bestAX - (obj->floorBoxWidth >> 1);
         probeY = bestAY;
@@ -215,7 +211,6 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
             if (outB >= 0 && bestB > outB)
                 bestB = outB;
         }
-
         /* probe 2: right edge */
         probeX = obj->posX + ((obj->floorBoxWidth >> 1) - 0x100);
         probeY = obj->posY;
@@ -252,7 +247,6 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
             if (outB >= 0 && bestB > outB)
                 bestB = outB;
         }
-
         /* the cell at the back edge */
         cell = tile_ptr_at(obj->map, (obj->posX & ~0xFFF) / 0x1000,
                            ((obj->posY - (obj->floorBoxDepth - 0x100)) & ~0xFFF) / 0x1000);
@@ -260,7 +254,6 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
         {
             s32 modeA;
             s32 modeB;
-
             /* probe 3: back left corner */
             modeA = 0;
             probeX = obj->posX - (obj->floorBoxWidth >> 1);
@@ -313,7 +306,6 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
                 if (outB >= 0 && bestB > outB)
                     bestB = outB;
             }
-
             /* probe 4: back right corner */
             modeB = 0;
             probeX = obj->posX + ((obj->floorBoxWidth >> 1) - 0x100);
@@ -381,7 +373,6 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
 
         if (bestB == 0x00FFFFFF)
             bestB = 0;
-
         /* upper limit for the new height; bounce off a ceiling when rising into one */
         topLim = topCur;
         found = 0;
@@ -705,7 +696,6 @@ corners:
         obj->zOffset = 0;
         obj->jumpFrame = -1;
     }
-
     /* push the box out of the cells its corners stand in */
     flags.raw = FIELD_OBJ_BYTE(obj, 0x20D);
     if (flags.raw & 8)
@@ -750,7 +740,6 @@ corners:
             slope = 0;
             slopeHits = 0;
             hits = 0;
-
             /* corner 1: front left */
             tile0 = tile_query(obj->map, pxLo, pyLo, &cA, &cB, &cC, (u8)1, (u8)((flags.raw >> 3) & 1));
             if ((obj->slopeDir) == 0 && !(tile0->layers & obj->layers))

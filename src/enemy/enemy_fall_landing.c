@@ -236,14 +236,12 @@ void enemy_update_draw_flags(struct Room *owner, struct FieldObj *ent)
     flags = &FIELD_OBJ_BYTE(ent, 0x1D8);
     sprite->animSpeed = (*flags << 30) >> 31 ? 0x40 : 0x20;
     set_box_flag_1d8(owner, ent, ent->ai.handler);
-    if ((((*flags << 29) >> 31) == 0 && ((*flags << 30) >> 31) == 0 &&
-         ((s16)owner->entries[0]->action) == 4) ||
-        ((s16)owner->entries[1]->action) == 4)
+    if (((((*flags << 29) >> 31) == 0 && ((*flags << 30) >> 31) == 0 &&
+          ((s16)owner->entries[0]->action) == 4) ||
+         ((s16)owner->entries[1]->action) == 4) &&
+        find_active_entry(owner, &broIdx) != 0)
     {
-        if (find_active_entry(owner, &broIdx) != 0)
-        {
-            ai->chasesBro = 1;
-        }
+        ai->chasesBro = 1;
     }
     if (owner->subA->zOffset == 0 && owner->subB->zOffset == 0)
     {
@@ -440,24 +438,22 @@ void enemy_check_owner_box(struct Room *owner, struct FieldObj *ent)
     flags = &FIELD_OBJ_BYTE(ent, 0x1D8);
     sprite->animSpeed = (*flags << 30) < 0 ? 0x40 : 0x20;
     set_box_flag_1d8(owner, ent, ent->ai.handler);
-    if (((*flags << 29) >= 0 && (*flags << 30) >= 0 && ((s16)owner->entries[0]->action) == 4) ||
-        ((s16)owner->entries[1]->action) == 4)
+    if ((((*flags << 29) >= 0 && (*flags << 30) >= 0 && ((s16)owner->entries[0]->action) == 4) ||
+         ((s16)owner->entries[1]->action) == 4) &&
+        find_active_entry(owner, &slot) != 0)
     {
-        if (find_active_entry(owner, &slot) != 0)
+        partner = *(owner->entries + slot);
+        pixX = ent->posX / 0x100;
+        pixY = ent->posY / 0x100;
+        box[0] = pixX - sensor[0] * 0x10;
+        sensor++;
+        box[3] = pixY - sensor[0] * 0x10;
+        sensor++;
+        box[1] = pixX + sensor[0] * 0x10;
+        box[2] = pixY + sensor[1] * 0x10;
+        if (point_in_box(box, partner, 0x7FFF, 0))
         {
-            partner = *(owner->entries + slot);
-            pixX = ent->posX / 0x100;
-            pixY = ent->posY / 0x100;
-            box[0] = pixX - sensor[0] * 0x10;
-            sensor++;
-            box[3] = pixY - sensor[0] * 0x10;
-            sensor++;
-            box[1] = pixX + sensor[0] * 0x10;
-            box[2] = pixY + sensor[1] * 0x10;
-            if (point_in_box(box, partner, 0x7FFF, 0))
-            {
-                ai->chasesBro = 1;
-            }
+            ai->chasesBro = 1;
         }
     }
     if (owner->subA->zOffset == 0 && owner->subB->zOffset == 0)

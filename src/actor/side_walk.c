@@ -170,11 +170,8 @@ void actor_random_partner_link(struct Actor *obj)
             if (heroA->body.mode.bits.side == SIDE_HERO)
                 anyOnField = 1;
         }
-        else
-        {
-            if (baseB->mode.bits.side == SIDE_HERO)
-                anyOnField = 1;
-        }
+        else if (baseB->mode.bits.side == SIDE_HERO)
+            anyOnField = 1;
         if (baseB->mode.bits.side != SIDE_HERO && heroA->body.mode.bits.side != SIDE_HERO)
         {
             obj_release(obj);
@@ -211,13 +208,10 @@ void actor_linear_wave_step(struct Actor *obj)
     obj->posY = offsetY + (obj->dy << 8);
     obj->posZ = obj->targetZ + (gSineTable[(u8)obj->work.vars[1]] / 0x40 << 3);
     obj->work.vars[1] += mt19937_next() & 7;
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && obj->dh == 0)
     {
-        if (obj->dh == 0)
-        {
-            obj->dh++;
-            sprite_set_action(obj, 0, 0, 0);
-        }
+        obj->dh++;
+        sprite_set_action(obj, 0, 0, 0);
     }
     if (obj->posX / 0x100 <= -0x20)
     {
@@ -1116,18 +1110,15 @@ void obj_setup_partner_pose(struct Actor *obj)
                 sprite_set_action(obj, 0, 0x4116, 0);
             }
         }
+        else if (ownerFlagged != 0)
+        {
+            sprite_set_action(obj->child, 0, 0x4123, 0);
+            sprite_set_action(obj, 0, 0x4122, 0);
+        }
         else
         {
-            if (ownerFlagged != 0)
-            {
-                sprite_set_action(obj->child, 0, 0x4123, 0);
-                sprite_set_action(obj, 0, 0x4122, 0);
-            }
-            else
-            {
-                sprite_set_action(obj->child, 0, 0x411B, 0);
-                sprite_set_action(obj, 0, 0x411A, 0);
-            }
+            sprite_set_action(obj->child, 0, 0x411B, 0);
+            sprite_set_action(obj, 0, 0x411A, 0);
         }
         effect_spawn_at(0x1F5B, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
     }
@@ -1146,18 +1137,15 @@ void obj_setup_partner_pose(struct Actor *obj)
                 sprite_set_action(obj, 0, 0x4118, 0);
             }
         }
+        else if (ownerFlagged != 0)
+        {
+            sprite_set_action(obj->child, 0, 0x4125, 0);
+            sprite_set_action(obj, 0, 0x4124, 0);
+        }
         else
         {
-            if (ownerFlagged != 0)
-            {
-                sprite_set_action(obj->child, 0, 0x4125, 0);
-                sprite_set_action(obj, 0, 0x4124, 0);
-            }
-            else
-            {
-                sprite_set_action(obj->child, 0, 0x411D, 0);
-                sprite_set_action(obj, 0, 0x411C, 0);
-            }
+            sprite_set_action(obj->child, 0, 0x411D, 0);
+            sprite_set_action(obj, 0, 0x411C, 0);
         }
         effect_spawn_at(0x1F74, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
     }
@@ -1246,13 +1234,10 @@ void obj_pose_release_partner(struct Actor *obj)
             else
                 action = 0x4128;
         }
+        else if (obj->work.vars[0] == 0)
+            action = 0x4127;
         else
-        {
-            if (obj->work.vars[0] == 0)
-                action = 0x4127;
-            else
-                action = 0x4129;
-        }
+            action = 0x4129;
         sprite_set_action(obj, 0, action, 0);
         obj->posY = obj->owner->part->homeY;
         obj->posZ += 0x3000;
@@ -1452,12 +1437,9 @@ void obj_arc_step(struct Actor *obj)
     obj->child->posY = obj->posY;
     obj->child->posZ = obj->posZ;
     obj->timer++;
-    if (obj->timer >= obj->work.arc.frames / 2)
+    if (obj->timer >= obj->work.arc.frames / 2 && obj->posZ <= 0)
     {
-        if (obj->posZ <= 0)
-        {
-            obj->state = wait_for_index;
-        }
+        obj->state = wait_for_index;
     }
 }
 

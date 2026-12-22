@@ -107,16 +107,13 @@ void obj_arc_step_clamped(struct Actor *obj)
         obj->posY = obj->targetY;
     }
     obj->timer++;
-    if (obj->timer >= obj->work.arc.frames / 2)
+    if (obj->timer >= obj->work.arc.frames / 2 && obj->posZ <= 0)
     {
-        if (obj->posZ <= 0)
-        {
-            effect_spawn_at(0x2049, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-            set_slot_value(0x65, -1);
-            obj->posZ = 0;
-            obj->timer = 32;
-            obj->state = obj_timer_finish;
-        }
+        effect_spawn_at(0x2049, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        set_slot_value(0x65, -1);
+        obj->posZ = 0;
+        obj->timer = 32;
+        obj->state = obj_timer_finish;
     }
 }
 
@@ -350,19 +347,16 @@ void obj_arc_to_base_sprite(struct Actor *obj)
     startHeight = (obj->dh << 8) + 0x3000;
     obj->posZ = height + startHeight;
     obj->timer++;
-    if (obj->timer >= obj->work.arc.frames / 2)
+    if (obj->timer >= obj->work.arc.frames / 2 && obj->posZ <= 0)
     {
-        if (obj->posZ <= 0)
-        {
-            obj->posZ = 0;
-            set_slot_value(0x9C, -1);
-            effect_spawn_at(0x2069, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-            obj->u.dx = 0;
-            obj->sprite->rotation = 0;
-            sprite_set_action(obj, 0, 0x40E6, 0);
-            obj->timer = 0xE;
-            obj->state = obj_link_then_finish;
-        }
+        obj->posZ = 0;
+        set_slot_value(0x9C, -1);
+        effect_spawn_at(0x2069, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        obj->u.dx = 0;
+        obj->sprite->rotation = 0;
+        sprite_set_action(obj, 0, 0x40E6, 0);
+        obj->timer = 0xE;
+        obj->state = obj_link_then_finish;
     }
 }
 
@@ -375,13 +369,10 @@ void obj_link_then_finish(struct Actor *obj)
 {
     struct Actor *partner = &gWorld->slots[obj->targetX + 5]->body;
 
-    if (partner->posZ == 0)
+    if (partner->posZ == 0 && obj->u.dx == 0)
     {
-        if (obj->u.dx == 0)
-        {
-            partner_link_update(obj, partner, 0xFF);
-            obj->u.dx = 1;
-        }
+        partner_link_update(obj, partner, 0xFF);
+        obj->u.dx = 1;
     }
     if (--obj->timer <= 0)
     {
@@ -667,7 +658,6 @@ void obj_move_by_path(struct Actor *obj)
     s32 fromPeak;
     s32 fromPeakSq;
     s32 peakHeight = 0x3000;
-
     /* timer: frames since the launch; arc.frames: frames the whole jump takes */
     obj->posX = (obj->work.arc.dx * obj->timer / obj->work.arc.frames) + (obj->u.dx << 8);
     obj->posY = (obj->work.arc.dy * obj->timer / obj->work.arc.frames) + (obj->dy << 8);
@@ -675,17 +665,14 @@ void obj_move_by_path(struct Actor *obj)
     fromPeakSq = fromPeak * fromPeak;
     obj->posZ = obj->work.arc.curve * fromPeakSq + ((obj->dh << 8) + peakHeight);
     obj->timer++;
-    if (obj->timer >= obj->work.arc.frames / 2)
+    if (obj->timer >= obj->work.arc.frames / 2 && obj->posZ <= 0)
     {
-        if (obj->posZ <= 0)
-        {
-            obj->posZ = 0;
-            sprite_set_action(obj, 0x1A, 0, 0);
-            set_slot_value(0xA3, -1);
-            effect_spawn_at(0x2001, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-            obj->work.vars[0] = obj->targetZ;
-            obj->state = obj_random_pick_start;
-        }
+        obj->posZ = 0;
+        sprite_set_action(obj, 0x1A, 0, 0);
+        set_slot_value(0xA3, -1);
+        effect_spawn_at(0x2001, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        obj->work.vars[0] = obj->targetZ;
+        obj->state = obj_random_pick_start;
     }
 }
 

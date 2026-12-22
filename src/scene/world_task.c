@@ -289,12 +289,9 @@ void world_tick(void)
 void world_run_callback(struct Task *owner)
 {
     gWorldFrameFunc();
-    if (gWorldFrameFunc == NULL)
+    if (gWorldFrameFunc == NULL && owner != NULL)
     {
-        if (owner != NULL)
-        {
-            owner_release(owner, 3);
-        }
+        owner_release(owner, 3);
     }
 }
 

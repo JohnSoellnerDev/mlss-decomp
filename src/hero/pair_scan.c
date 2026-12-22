@@ -330,13 +330,10 @@ void hero_a_step_range_pose_fx(struct Actor *body)
     }
     reached = 0;
 done:
-    if (reached)
+    if (reached && ACTOR_ACTIVE(bodyA))
     {
-        if (ACTOR_ACTIVE(bodyA))
-        {
-            HERO_SET_ACTION(bodyA, HERO_FALL);
-            bodyA->sprite->flags.bits.mode = 1;
-        }
+        HERO_SET_ACTION(bodyA, HERO_FALL);
+        bodyA->sprite->flags.bits.mode = 1;
     }
     if (bodyA->flags.motion.done)
     {
@@ -474,56 +471,53 @@ void hero_b_step_window_a568(struct Actor *body)
     if (body_b->progress < stepEnd)
         body_b->flags.bits.absTarget = 0;
 
-    if (TIMING_RESULT(body_b) != TIMING_PENDING)
-        goto judged;
-
-    if (step_reached(body_b, 0))
+    if (TIMING_RESULT(body_b) == TIMING_PENDING)
     {
-        if (gWorld->brosFlags.bits.slowPress)
-            body_speed_40(body_a, body_b, partner);
-        else
-            body_speed_100(body_a, body_b, partner);
-        sprite_objects_draw_obj_tiles(0x4C, 0xC);
+        if (step_reached(body_b, 0))
+        {
+            if (gWorld->brosFlags.bits.slowPress)
+                body_speed_40(body_a, body_b, partner);
+            else
+                body_speed_100(body_a, body_b, partner);
+            sprite_objects_draw_obj_tiles(0x4C, 0xC);
+        }
+
+        if (step_in_window(body_b, stepStart, stepEnd))
+        {
+            set_body_part(body_a, 1, 0x16, 0, 1);
+            if ((gSys.keys[1].pressed & 1) != 0)
+                SET_TIMING_RESULT(body_b, TIMING_HIT);
+        }
+
+        if (TIMING_RESULT(body_b) == TIMING_PENDING)
+        {
+            if (step_reached(body_b, stepEnd))
+            {
+                world_mode_set_bit4();
+                SET_TIMING_RESULT(body_b, TIMING_MISSED);
+                body_speed_reset(body_a, body_b, partner);
+                display_flush();
+                obj_free_parts(body_a);
+            }
+            else if (body_b->progress <= stepEnd)
+            {
+                if ((gSys.keys[1].pressed & 1) == 0)
+                {
+                    if ((gSys.keys[1].pressed & 3) == 0)
+                        goto judged;
+                }
+
+                world_mode_set_bit4();
+                if (!world_mode_bit3())
+                {
+                    SET_TIMING_RESULT(body_b, TIMING_MISSED);
+                    body_speed_reset(body_a, body_b, partner);
+                    display_flush();
+                    obj_free_parts(body_a);
+                }
+            }
+        }
     }
-
-    if (step_in_window(body_b, stepStart, stepEnd))
-    {
-        set_body_part(body_a, 1, 0x16, 0, 1);
-        if ((gSys.keys[1].pressed & 1) != 0)
-            SET_TIMING_RESULT(body_b, TIMING_HIT);
-    }
-
-    if (TIMING_RESULT(body_b) != TIMING_PENDING)
-        goto judged;
-
-    if (step_reached(body_b, stepEnd))
-    {
-        world_mode_set_bit4();
-        SET_TIMING_RESULT(body_b, TIMING_MISSED);
-        body_speed_reset(body_a, body_b, partner);
-        display_flush();
-        obj_free_parts(body_a);
-        goto judged;
-    }
-
-    if (body_b->progress > stepEnd)
-        goto judged;
-
-    if ((gSys.keys[1].pressed & 1) == 0)
-    {
-        if ((gSys.keys[1].pressed & 3) == 0)
-            goto judged;
-    }
-
-    world_mode_set_bit4();
-    if (world_mode_bit3())
-        goto judged;
-
-    SET_TIMING_RESULT(body_b, TIMING_MISSED);
-    body_speed_reset(body_a, body_b, partner);
-    display_flush();
-    obj_free_parts(body_a);
-
 judged:
     {
         s32 timerMode = TIMING_RESULT(body_b);
@@ -906,67 +900,61 @@ void hero_b_step_window_cb508(struct Actor *body)
         if (body_b->progress < windowEnd)
             body_b->flags.bits.absTarget = 0;
 
-        if (TIMING_RESULT(body_b) != TIMING_PENDING)
-            goto after_zero;
-
-        if (step_reached(body_b, windowStart))
+        if (TIMING_RESULT(body_b) == TIMING_PENDING)
         {
-            if (gWorld->brosFlags.bits.slowPress)
-                body_speed_20(body_a, body_b, partner);
-            else
-                body_speed_100(body_a, body_b, partner);
-            sprite_objects_draw_obj_tiles(0x4C, 0xC);
-        }
-
-        if (step_in_window(body_b, windowStart, windowEnd))
-        {
-            set_body_part(body_b, 0xFF000002, -0x18, -0x30, 0);
-            if ((gSys.keys[1].pressed & 2) != 0)
+            if (step_reached(body_b, windowStart))
             {
-                body_set_pose(7, body_b, -0x2B, -0x28);
-                obj_free_parts(body_b);
-                world_mode_set_bit5();
-                if (!world_mode_other_keys(2))
+                if (gWorld->brosFlags.bits.slowPress)
+                    body_speed_20(body_a, body_b, partner);
+                else
+                    body_speed_100(body_a, body_b, partner);
+                sprite_objects_draw_obj_tiles(0x4C, 0xC);
+            }
+
+            if (step_in_window(body_b, windowStart, windowEnd))
+            {
+                set_body_part(body_b, 0xFF000002, -0x18, -0x30, 0);
+                if ((gSys.keys[1].pressed & 2) != 0)
                 {
+                    body_set_pose(7, body_b, -0x2B, -0x28);
+                    obj_free_parts(body_b);
+                    world_mode_set_bit5();
+                    if (!world_mode_other_keys(2))
+                    {
+                        body_speed_reset(body_a, body_b, partner);
+                        display_flush();
+                    }
+                    SET_TIMING_RESULT(body_b, TIMING_HIT);
+                }
+            }
+
+            if (TIMING_RESULT(body_b) == TIMING_PENDING)
+            {
+                if (step_reached(body_b, windowEnd))
+                {
+                    world_mode_set_bit5();
+                    SET_TIMING_RESULT(body_b, TIMING_MISSED);
                     body_speed_reset(body_a, body_b, partner);
                     display_flush();
+                    obj_free_parts(body_b);
                 }
-                SET_TIMING_RESULT(body_b, TIMING_HIT);
+                else if (body_b->progress <= windowEnd)
+                {
+                    if ((gSys.keys[1].pressed & 0xFF000002) == 0 && (gSys.keys[1].pressed & 3) == 0)
+                        goto after_zero;
+
+                    world_mode_set_bit5();
+                    if (!world_mode_other_keys(0xFF000002))
+                    {
+                        SET_TIMING_RESULT(body_b, TIMING_MISSED);
+                        body_speed_reset(body_a, body_b, partner);
+                        display_flush();
+                        obj_free_parts(body_b);
+                        body_set_pose(6, body_b, -0x2B, -0x28);
+                    }
+                }
             }
         }
-
-        if (TIMING_RESULT(body_b) != TIMING_PENDING)
-            goto after_zero;
-
-        if (step_reached(body_b, windowEnd))
-        {
-            world_mode_set_bit5();
-            SET_TIMING_RESULT(body_b, TIMING_MISSED);
-            body_speed_reset(body_a, body_b, partner);
-            display_flush();
-            obj_free_parts(body_b);
-            goto after_zero;
-        }
-
-        if (body_b->progress > windowEnd)
-            goto after_zero;
-
-        if ((gSys.keys[1].pressed & 0xFF000002) == 0)
-        {
-            if ((gSys.keys[1].pressed & 3) == 0)
-                goto after_zero;
-        }
-
-        world_mode_set_bit5();
-        if (world_mode_other_keys(0xFF000002))
-            goto after_zero;
-
-        SET_TIMING_RESULT(body_b, TIMING_MISSED);
-        body_speed_reset(body_a, body_b, partner);
-        display_flush();
-        obj_free_parts(body_b);
-        body_set_pose(6, body_b, -0x2B, -0x28);
-
     after_zero:
         {
             s32 tmode = TIMING_RESULT(body_b);
@@ -1042,13 +1030,10 @@ void hero_b_step_in_range_pose_fx(struct Actor *body)
     }
     reached = 0;
 reached_done:
-    if (reached)
+    if (reached && ACTOR_ACTIVE(bodyB))
     {
-        if (ACTOR_ACTIVE(bodyB))
-        {
-            HERO_SET_ACTION(bodyB, HERO_FALL);
-            bodyB->sprite->flags.bits.mode = 1;
-        }
+        HERO_SET_ACTION(bodyB, HERO_FALL);
+        bodyB->sprite->flags.bits.mode = 1;
     }
     if (bodyB->flags.motion.done)
     {

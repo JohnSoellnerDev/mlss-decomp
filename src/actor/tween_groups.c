@@ -238,29 +238,26 @@ void obj_update_frame_flags(struct MiniObj *obj)
     s32 mask;
 
     recordTable = obj->records;
-    if (recordTable == NULL)
-        goto done;
-    frames = obj->frames;
-    if (frames == NULL)
-        goto done;
-    if (obj->anim == obj->prevAnim && obj->frame == obj->prevFrame)
-        goto done;
-    mode = obj->anim;
-    if (mode < 0)
-        goto done;
-    if (mode > 3 && mode != 5)
-        goto done;
+    if (recordTable != NULL)
     {
-        register u32 frame asm("r3") = frames[obj->frame];
-        mask = 0x7F;
-        mirror = frame >> 7;
-        obj_load_record(obj->sprite, (mask & frame) + recordTable[mode], 0, NULL, 0);
+        frames = obj->frames;
+        if (frames == NULL || (obj->anim == obj->prevAnim && obj->frame == obj->prevFrame))
+            goto done;
+        mode = obj->anim;
+        if (mode < 0 || (mode > 3 && mode != 5))
+            goto done;
+        {
+            register u32 frame asm("r3") = frames[obj->frame];
+            mask = 0x7F;
+            mirror = frame >> 7;
+            obj_load_record(obj->sprite, (mask & frame) + recordTable[mode], 0, NULL, 0);
+        }
+        obj->sprite->oam.flip.x = mirror;
+        if (obj->anim == 0)
+        {
+            obj->sprite->flags.bits.hold = 1;
+        }
     }
-    obj->sprite->oam.flip.x = mirror;
-    if (obj->anim != 0)
-        goto done;
-    obj->sprite->flags.bits.hold = 1;
-
 done:
     if (obj->shadow != NULL)
         obj_set_anim_from_offset(obj);
@@ -579,13 +576,10 @@ void tween_groups_obj_step_move(struct MiniObj *obj)
     else
     {
         halfLength = (s16)obj->duration / 2;
-        if (obj->jumpFlags & MINI_OBJ_JUMP_RISING)
+        if (obj->jumpFlags & MINI_OBJ_JUMP_RISING && halfLength < (s16)obj->time)
         {
-            if (halfLength < (s16)obj->time)
-            {
-                obj->jumpFlags &= ~MINI_OBJ_JUMP_RISING;
-                obj->anim = MINI_OBJ_ANIM_JUMP_DOWN;
-            }
+            obj->jumpFlags &= ~MINI_OBJ_JUMP_RISING;
+            obj->anim = MINI_OBJ_ANIM_JUMP_DOWN;
         }
         fromTop = (s16)obj->time - halfLength;
     }
@@ -1739,18 +1733,15 @@ void obj_list_drain(struct MiniObjList *list)
                 list->tail = node->prev;
             }
         }
+        else if (node->next != NULL)
+        {
+            node->next->prev = 0;
+            list->head = node->next;
+        }
         else
         {
-            if (node->next != NULL)
-            {
-                node->next->prev = 0;
-                list->head = node->next;
-            }
-            else
-            {
-                list->tail = NULL;
-                list->head = NULL;
-            }
+            list->tail = NULL;
+            list->head = NULL;
         }
         list->count--;
         obj_run_behavior(node);
@@ -1777,18 +1768,15 @@ void obj_list_remove_call(struct MiniObjList *list, struct MiniObj *node)
             list->tail = node->prev;
         }
     }
+    else if (node->next != NULL)
+    {
+        node->next->prev = 0;
+        list->head = node->next;
+    }
     else
     {
-        if (node->next != NULL)
-        {
-            node->next->prev = 0;
-            list->head = node->next;
-        }
-        else
-        {
-            list->tail = NULL;
-            list->head = NULL;
-        }
+        list->tail = NULL;
+        list->head = NULL;
     }
     list->count--;
     if (node != NULL)
@@ -1818,18 +1806,15 @@ void obj_list_unlink(struct MiniObjList *list, struct MiniObj *node)
             list->tail = node->prev;
         }
     }
+    else if (node->next != NULL)
+    {
+        node->next->prev = 0;
+        list->head = node->next;
+    }
     else
     {
-        if (node->next != NULL)
-        {
-            node->next->prev = 0;
-            list->head = node->next;
-        }
-        else
-        {
-            list->tail = NULL;
-            list->head = NULL;
-        }
+        list->tail = NULL;
+        list->head = NULL;
     }
     list->count--;
 }

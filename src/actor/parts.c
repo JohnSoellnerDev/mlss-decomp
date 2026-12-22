@@ -80,16 +80,12 @@ void obj_spawn_part_sprite(struct Actor *obj)
 void obj_slide_step_then_cull(struct Actor *obj)
 {
     s32 offsetX;
-
     /* Slides the object one step left, puts its Y on the line from its start to its target, and releases
      * it once it is well off the left edge. */
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && obj->u.dx != 0)
     {
-        if (obj->u.dx != 0)
-        {
-            sprite_set_action(obj, 0, 0, 0);
-            obj->u.dx = 0;
-        }
+        sprite_set_action(obj, 0, 0, 0);
+        obj->u.dx = 0;
     }
     if (obj->work.vars[0] == 0)
         obj->posX += -0x219;
@@ -740,16 +736,13 @@ void obj_wait_then_state_5619(struct Actor *obj)
                 sprite_set_action(obj, 0xB, 0, 0);
             }
         }
+        else if (obj->work.aim.variant == 0)
+        {
+            sprite_set_action(obj, 8, 0, 0);
+        }
         else
         {
-            if (obj->work.aim.variant == 0)
-            {
-                sprite_set_action(obj, 8, 0, 0);
-            }
-            else
-            {
-                sprite_set_action(obj, 0xC, 0, 0);
-            }
+            sprite_set_action(obj, 0xC, 0, 0);
         }
         obj->state = parts_obj_pose_active_idle;
     }

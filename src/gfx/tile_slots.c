@@ -87,35 +87,34 @@ void insert_span(struct TileWindow *win, s32 start, s32 len)
     struct SpanNode *node = win->dirtySpans;
     struct SpanNode *freeNode;
 
-    if (node == NULL || end < node->start)
+    if (node != NULL && end >= node->start)
     {
+        do
+        {
+            if (node->start + node->len >= start)
+            {
+                goto merge;
+            }
+            prev = node;
+            node = node->next;
+            if (node == NULL)
+            {
+                goto alloc;
+            }
+        } while (end >= node->start);
         goto alloc;
-    }
-    do
-    {
-        if (node->start + node->len >= start)
+    merge:
+        if (start < node->start)
         {
-            goto merge;
+            node->len = node->start - start + node->len;
+            node->start = start;
         }
-        prev = node;
-        node = node->next;
-        if (node == NULL)
+        if (node->start + node->len < end)
         {
-            goto alloc;
+            node->len = end - node->start;
         }
-    } while (end >= node->start);
-    goto alloc;
-merge:
-    if (start < node->start)
-    {
-        node->len = node->start - start + node->len;
-        node->start = start;
+        return;
     }
-    if (node->start + node->len < end)
-    {
-        node->len = end - node->start;
-    }
-    return;
 alloc:
     freeNode = win->freeSpans;
     win->freeSpans = freeNode->next;

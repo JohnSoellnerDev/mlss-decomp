@@ -196,11 +196,8 @@ void obj_advance_axes(struct FieldObj *obj)
                 if (obj->sprite->scaleX > (s16)obj->scaleXTarget)
                     obj->sprite->scaleX = obj->scaleXTarget;
             }
-            else
-            {
-                if (obj->sprite->scaleX < (s16)obj->scaleXTarget)
-                    obj->sprite->scaleX = obj->scaleXTarget;
-            }
+            else if (obj->sprite->scaleX < (s16)obj->scaleXTarget)
+                obj->sprite->scaleX = obj->scaleXTarget;
         }
         else if (obj->scaleXMode == TWEEN_TIMED)
         {
@@ -218,11 +215,8 @@ void obj_advance_axes(struct FieldObj *obj)
                 if (obj->sprite->scaleY > (s16)obj->scaleYTarget)
                     obj->sprite->scaleY = obj->scaleYTarget;
             }
-            else
-            {
-                if (obj->sprite->scaleY < (s16)obj->scaleYTarget)
-                    obj->sprite->scaleY = obj->scaleYTarget;
-            }
+            else if (obj->sprite->scaleY < (s16)obj->scaleYTarget)
+                obj->sprite->scaleY = obj->scaleYTarget;
         }
         else if (obj->scaleYMode == TWEEN_TIMED)
         {
@@ -240,11 +234,8 @@ void obj_advance_axes(struct FieldObj *obj)
                 if (obj->sprite->stretchX > (s16)obj->stretchXTarget)
                     obj->sprite->stretchX = obj->stretchXTarget;
             }
-            else
-            {
-                if (obj->sprite->stretchX < (s16)obj->stretchXTarget)
-                    obj->sprite->stretchX = obj->stretchXTarget;
-            }
+            else if (obj->sprite->stretchX < (s16)obj->stretchXTarget)
+                obj->sprite->stretchX = obj->stretchXTarget;
         }
         else if (obj->stretchXMode == TWEEN_TIMED)
         {
@@ -263,11 +254,8 @@ void obj_advance_axes(struct FieldObj *obj)
                 if (obj->sprite->stretchY > (s16)obj->stretchYTarget)
                     obj->sprite->stretchY = obj->stretchYTarget;
             }
-            else
-            {
-                if (obj->sprite->stretchY < (s16)obj->stretchYTarget)
-                    obj->sprite->stretchY = obj->stretchYTarget;
-            }
+            else if (obj->sprite->stretchY < (s16)obj->stretchYTarget)
+                obj->sprite->stretchY = obj->stretchYTarget;
         }
         else if (obj->stretchYMode == TWEEN_TIMED)
         {

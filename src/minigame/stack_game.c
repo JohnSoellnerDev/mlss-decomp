@@ -586,15 +586,14 @@ void obj_move_child_step(struct Catcher *catcher)
         *ySpeed = -*ySpeed;
     }
 
-    if (catcher->state == CATCHER_OPENING)
-        goto spread;
-    if (catcher->state <= CATCHER_OPENING)
+    if (catcher->state != CATCHER_OPENING)
+    {
+        if (catcher->state <= CATCHER_OPENING)
+            goto sync;
+        if (catcher->state == CATCHER_CLOSING)
+            goto close;
         goto sync;
-    if (catcher->state == CATCHER_CLOSING)
-        goto close;
-    goto sync;
-
-spread:
+    }
     gap = catcher->upperGap + 0x100;
     catcher->upperGap = gap;
     catcher->lowerGap = gap;
@@ -1038,34 +1037,49 @@ void obj_step_children(struct StackGame *game)
     struct ScorePanel *scores;
 
     node = game->objs->head;
-    if (node == NULL)
-        goto place;
-    do
+    if (node != NULL)
     {
-        next = node->next;
-        switch (node->kind)
+        do
         {
-        case STACK_OBJ_BAR:
-            obj_step_child_speeds((struct Bar *)node);
-            break;
-        case STACK_OBJ_CATCHER:
-            obj_move_child_step((struct Catcher *)node);
-            break;
-        case STACK_OBJ_BALL:
-            points = obj_chase_step((struct Ball *)node, game->objs, game->bar, game->leftCatcher,
-                                    game->rightCatcher);
-            if (points == gChaseReturnTable[BALL_KIND_BONUS_TIME])
+            next = node->next;
+            switch (node->kind)
             {
-                game->bonusTime += 60;
-                game->bonusLabel->sprite->flags.bits.hold = 0;
-            }
-            if (points >= 0)
-            {
-                if (points > 0)
+            case STACK_OBJ_BAR:
+                obj_step_child_speeds((struct Bar *)node);
+                break;
+            case STACK_OBJ_CATCHER:
+                obj_move_child_step((struct Catcher *)node);
+                break;
+            case STACK_OBJ_BALL:
+                points = obj_chase_step((struct Ball *)node, game->objs, game->bar, game->leftCatcher,
+                                        game->rightCatcher);
+                if (points == gChaseReturnTable[BALL_KIND_BONUS_TIME])
                 {
-                    set_slot_value(0x2E, -1);
+                    game->bonusTime += 60;
+                    game->bonusLabel->sprite->flags.bits.hold = 0;
+                }
+                if (points >= 0)
+                {
+                    if (points > 0)
+                    {
+                        set_slot_value(0x2E, -1);
+                        scores = game->scores;
+                        scores->counters[SCORE_NOW].value += points;
+                        if (scores->counters[SCORE_NOW].value < 0)
+                            scores->counters[SCORE_NOW].value = 0;
+                        if (scores->counters[SCORE_NOW].value > SCORE_MAX)
+                            scores->counters[SCORE_NOW].value = SCORE_MAX;
+                        if (scores->counters[SCORE_BEST].value < scores->counters[SCORE_NOW].value)
+                        {
+                            scores->counters[SCORE_BEST].value = scores->counters[SCORE_NOW].value;
+                            scores->newBest = 1;
+                        }
+                    }
+                }
+                else
+                {
                     scores = game->scores;
-                    scores->counters[SCORE_NOW].value += points;
+                    scores->counters[SCORE_NOW].value -= points;
                     if (scores->counters[SCORE_NOW].value < 0)
                         scores->counters[SCORE_NOW].value = 0;
                     if (scores->counters[SCORE_NOW].value > SCORE_MAX)
@@ -1075,48 +1089,32 @@ void obj_step_children(struct StackGame *game)
                         scores->counters[SCORE_BEST].value = scores->counters[SCORE_NOW].value;
                         scores->newBest = 1;
                     }
-                }
-            }
-            else
-            {
-                scores = game->scores;
-                scores->counters[SCORE_NOW].value -= points;
-                if (scores->counters[SCORE_NOW].value < 0)
-                    scores->counters[SCORE_NOW].value = 0;
-                if (scores->counters[SCORE_NOW].value > SCORE_MAX)
-                    scores->counters[SCORE_NOW].value = SCORE_MAX;
-                if (scores->counters[SCORE_BEST].value < scores->counters[SCORE_NOW].value)
-                {
-                    scores->counters[SCORE_BEST].value = scores->counters[SCORE_NOW].value;
-                    scores->newBest = 1;
-                }
-                if (game->rightIsOpen == 0)
-                {
-                    catcher = game->leftCatcher;
-                    if (catcher->state == CATCHER_OPEN)
+                    if (game->rightIsOpen == 0)
                     {
-                        catcher->state = CATCHER_CLOSING;
-                        catcher->wobble += 0x10;
-                        set_slot_value(0x40, -1);
+                        catcher = game->leftCatcher;
+                        if (catcher->state == CATCHER_OPEN)
+                        {
+                            catcher->state = CATCHER_CLOSING;
+                            catcher->wobble += 0x10;
+                            set_slot_value(0x40, -1);
+                        }
+                    }
+                    else
+                    {
+                        catcher = game->rightCatcher;
+                        if (catcher->state == CATCHER_OPEN)
+                        {
+                            catcher->state = CATCHER_CLOSING;
+                            catcher->wobble += 0x10;
+                            set_slot_value(0x40, -1);
+                        }
                     }
                 }
-                else
-                {
-                    catcher = game->rightCatcher;
-                    if (catcher->state == CATCHER_OPEN)
-                    {
-                        catcher->state = CATCHER_CLOSING;
-                        catcher->wobble += 0x10;
-                        set_slot_value(0x40, -1);
-                    }
-                }
+                break;
             }
-            break;
-        }
-        node = next;
-    } while (node != NULL);
-
-place:
+            node = next;
+        } while (node != NULL);
+    }
     obj_place_children(game->scores, 0);
 }
 
@@ -1474,11 +1472,8 @@ void obj_step_stage4(struct StackGame *game)
         }
         break;
     case 2:
-        if (obj_is_done(&game->leftCatcher->base))
-        {
-            if (chaseCount == 0)
-                game->step = 3;
-        }
+        if (obj_is_done(&game->leftCatcher->base) && chaseCount == 0)
+            game->step = 3;
         break;
     case 3:
         game->rightCatcher->upperGap += 0x100;
@@ -1835,15 +1830,9 @@ void obj_free_flag_e924(void *obj, u32 flags)
 /* Whether the time is up and both digits have stopped rolling. */
 u32 obj_both_children_done(struct Countdown *countdown)
 {
-    if (countdown->value == 0)
+    if (countdown->value == 0 && obj_is_done(countdown->digits[0]) && obj_is_done(countdown->digits[1]))
     {
-        if (obj_is_done(countdown->digits[0]))
-        {
-            if (obj_is_done(countdown->digits[1]))
-            {
-                return 1;
-            }
-        }
+        return 1;
     }
     return 0;
 }

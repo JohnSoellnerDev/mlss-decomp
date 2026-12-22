@@ -123,41 +123,38 @@ void marker_flag100_update(struct ActorPart *obj)
         }
     }
     sprite = obj->body.sprite;
-    if (sprite->oamNodes != NULL && sprite->oamNodes->attr3 == 0)
+    if (sprite->oamNodes != NULL && sprite->oamNodes->attr3 == 0 && (sprite->flags.byte & 0x20) == 0)
     {
-        if ((sprite->flags.byte & 0x20) == 0)
+        sprA = gModelCtx->oamCur;
+        sprB = sprA->next;
+        frameIdx = gMarkerFrameIndexTable[obj->markFrame];
+        gModelCtx->oamCur = sprB->next;
+        gModelCtx->oamUsed += 2;
+        sprB->attr3 = 0;
+        sprA->attr3 = 0;
+        xA = obj->setup->ofsY + (u16)sprite->y - obj->setup->ofsZ;
+        sprA->attr0 = (gMarkerOffsetXTable[frameIdx] + xA) & 0xFF;
+        yA = obj->setup->ofsX + (u16)sprite->x;
+        sprA->attr1 = (gMarkerOffsetYTable[frameIdx] + yA) & 0x1FF;
+        sprA->attr2 = 0xB89B;
+        xB = obj->setup->ofsY + (u16)sprite->y - obj->setup->ofsZ;
+        otherIdx = frameIdx ^ 1;
+        sprB->attr0 = (gMarkerOffsetXTable[otherIdx] + xB) & 0xFF;
+        yB = obj->setup->ofsX + (u16)sprite->x;
+        sprB->attr1 = (gMarkerOffsetYTable[otherIdx] + yB) & 0x1FF;
+        sprB->attr2 = 0xB89C;
+        if (obj->lowestPose == NULL)
         {
-            sprA = gModelCtx->oamCur;
-            sprB = sprA->next;
-            frameIdx = gMarkerFrameIndexTable[obj->markFrame];
-            gModelCtx->oamCur = sprB->next;
-            gModelCtx->oamUsed += 2;
-            sprB->attr3 = 0;
-            sprA->attr3 = 0;
-            xA = obj->setup->ofsY + (u16)sprite->y - obj->setup->ofsZ;
-            sprA->attr0 = (gMarkerOffsetXTable[frameIdx] + xA) & 0xFF;
-            yA = obj->setup->ofsX + (u16)sprite->x;
-            sprA->attr1 = (gMarkerOffsetYTable[frameIdx] + yA) & 0x1FF;
-            sprA->attr2 = 0xB89B;
-            xB = obj->setup->ofsY + (u16)sprite->y - obj->setup->ofsZ;
-            otherIdx = frameIdx ^ 1;
-            sprB->attr0 = (gMarkerOffsetXTable[otherIdx] + xB) & 0xFF;
-            yB = obj->setup->ofsX + (u16)sprite->x;
-            sprB->attr1 = (gMarkerOffsetYTable[otherIdx] + yB) & 0x1FF;
-            sprB->attr2 = 0xB89C;
-            if (obj->lowestPose == NULL)
-            {
-                obj->lowestPose = find_lowest_order_pose(&obj->body);
-            }
-            sprA->prev->next = sprB->next;
-            sprB->next->prev = sprA->prev;
-            poseRing = obj->lowestPose->oamNodes;
-            sprB->next = poseRing;
-            ringPrev = poseRing->prev;
-            sprA->prev = ringPrev;
-            ringPrev->next = sprA;
-            sprB->next->prev = sprB;
+            obj->lowestPose = find_lowest_order_pose(&obj->body);
         }
+        sprA->prev->next = sprB->next;
+        sprB->next->prev = sprA->prev;
+        poseRing = obj->lowestPose->oamNodes;
+        sprB->next = poseRing;
+        ringPrev = poseRing->prev;
+        sprA->prev = ringPrev;
+        ringPrev->next = sprA;
+        sprB->next->prev = sprB;
     }
 }
 

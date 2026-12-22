@@ -682,23 +682,20 @@ void counter_then_begin_motion(struct Actor *body)
     {
         body->timer = body->timer - 1;
     }
-    else
+    else if (body->sprite->anim == 0)
     {
-        if (body->sprite->anim == 0)
-        {
-            struct ActorPart *data = body->part;
+        struct ActorPart *data = body->part;
 
-            body->targetX = data->body.baseX - 0xA00;
-            body->targetY = data->body.baseY;
-            body->targetZ = data->body.baseZ + 0xD00;
-            body->flags.bits.absTarget = 1;
-            body->motionSpeed = 0x400;
-            body->motionStart = 0;
-            start_motion(body);
-            body->dy = data->body.baseZ + 0x680;
-            body->dh = 0;
-            body->state = fall_step_then_remove;
-        }
+        body->targetX = data->body.baseX - 0xA00;
+        body->targetY = data->body.baseY;
+        body->targetZ = data->body.baseZ + 0xD00;
+        body->flags.bits.absTarget = 1;
+        body->motionSpeed = 0x400;
+        body->motionStart = 0;
+        start_motion(body);
+        body->dy = data->body.baseZ + 0x680;
+        body->dh = 0;
+        body->state = fall_step_then_remove;
     }
 }
 

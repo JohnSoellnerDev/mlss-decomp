@@ -53,7 +53,8 @@ void zone_move_handler(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     switch (zone_point_code(owner, obj, 0))
     {
     case -1:
-        goto halt;
+        obj_halt(obj, 1);
+        return;
     case 2:
         target = owner->subA;
         break;
@@ -67,7 +68,6 @@ void zone_move_handler(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     if ((sensor->unk18 << 8) > target->posZ + target->zOffset ||
         (sensor->unk1A << 8) < target->posZ + target->zOffset)
     {
-    halt:
         obj_halt(obj, 1);
         return;
     }
@@ -362,11 +362,8 @@ u32 obj_target_in_reach(struct FieldObj *obj, struct FieldObj *target)
                     if (target->dir == 1)
                         return 1;
                 }
-                else
-                {
-                    if (target->dir == 3)
-                        return 1;
-                }
+                else if (target->dir == 3)
+                    return 1;
             }
             else
             {
@@ -377,11 +374,8 @@ u32 obj_target_in_reach(struct FieldObj *obj, struct FieldObj *target)
                     if (target->dir == 7)
                         return 1;
                 }
-                else
-                {
-                    if (target->dir == 5)
-                        return 1;
-                }
+                else if (target->dir == 5)
+                    return 1;
             }
         }
         else
@@ -412,11 +406,8 @@ u32 obj_target_in_reach(struct FieldObj *obj, struct FieldObj *target)
                     if (target->dir == 5)
                         return 1;
                 }
-                else
-                {
-                    if (target->dir == 3)
-                        return 1;
-                }
+                else if (target->dir == 3)
+                    return 1;
             }
             else
             {
@@ -427,11 +418,8 @@ u32 obj_target_in_reach(struct FieldObj *obj, struct FieldObj *target)
                     if (target->dir == 7)
                         return 1;
                 }
-                else
-                {
-                    if (target->dir == 1)
-                        return 1;
-                }
+                else if (target->dir == 1)
+                    return 1;
             }
         }
         else
@@ -1137,24 +1125,18 @@ u32 edge_facing_ok(struct FieldObj *obj, s32 x, s32 y, u8 dirDiag, u8 dirY, u8 d
             if (obj_facing(obj) == dirDiag || obj_facing(obj) == dirY || obj_facing(obj) == dirX)
                 return 1;
         }
-        else
-        {
-            if (obj_facing(obj) == dirY)
-                return 1;
-        }
+        else if (obj_facing(obj) == dirY)
+            return 1;
+    }
+    else if (y <= edge)
+    {
+        if (obj_facing(obj) == dirX)
+            return 1;
     }
     else
     {
-        if (y <= edge)
-        {
-            if (obj_facing(obj) == dirX)
-                return 1;
-        }
-        else
-        {
-            if (obj_facing(obj) == dirDiag)
-                return 1;
-        }
+        if (obj_facing(obj) == dirDiag)
+            return 1;
     }
     return 0;
 }

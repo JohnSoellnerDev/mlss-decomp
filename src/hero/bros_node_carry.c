@@ -149,26 +149,30 @@ void hero_a_node_step_with_input(struct Actor *body)
     node->depth = body_a->sprite->depth - 1;
     if (hero->body.progress < progress_end)
         hero->body.flags.bits.absTarget = 0;
-    if (TIMING_RESULT(&hero->body) != TIMING_PENDING)
-        goto after_zero;
-    if (step_in_window(&hero->body, progress_start, progress_end) && (gSys.keys[1].pressed & A_BUTTON))
-        SET_TIMING_RESULT(body_a, TIMING_HIT);
-    if (TIMING_RESULT(body_a) != TIMING_PENDING)
-        goto after_zero;
-    if (step_reached(body_a, progress_end))
+    if (TIMING_RESULT(&hero->body) == TIMING_PENDING)
     {
-        world_mode_set_bit4();
-        SET_TIMING_RESULT(body_a, TIMING_MISSED);
-        goto after_zero;
+        if (step_in_window(&hero->body, progress_start, progress_end) && (gSys.keys[1].pressed & A_BUTTON))
+            SET_TIMING_RESULT(body_a, TIMING_HIT);
+        if (TIMING_RESULT(body_a) == TIMING_PENDING)
+        {
+            if (step_reached(body_a, progress_end))
+            {
+                world_mode_set_bit4();
+                SET_TIMING_RESULT(body_a, TIMING_MISSED);
+            }
+            else
+            {
+                if (body_a->progress > progress_end ||
+                    !((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON))))
+                    goto after_zero;
+                world_mode_set_bit4();
+                if (!world_mode_bit3())
+                {
+                    SET_TIMING_RESULT(body_a, TIMING_MISSED);
+                }
+            }
+        }
     }
-    if (body_a->progress > progress_end)
-        goto after_zero;
-    if (!((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON))))
-        goto after_zero;
-    world_mode_set_bit4();
-    if (world_mode_bit3())
-        goto after_zero;
-    SET_TIMING_RESULT(body_a, TIMING_MISSED);
 after_zero:
     timer_action = TIMING_RESULT(body_a);
     if (timer_action != TIMING_PENDING && step_in_window(body_a, progress_start, progress_end) &&
@@ -219,26 +223,30 @@ void hero_a_node_step_with_input_b(struct Actor *body)
     node->depth = heroBody->sprite->depth - 1;
     if (hero->body.progress < windowEnd)
         hero->body.flags.bits.absTarget = 0;
-    if (TIMING_RESULT(&hero->body) != TIMING_PENDING)
-        goto after_zero;
-    if (step_in_window(&hero->body, windowStart, windowEnd) && (gSys.keys[1].pressed & 1))
-        SET_TIMING_RESULT(heroBody, TIMING_HIT);
-    if (TIMING_RESULT(heroBody) != TIMING_PENDING)
-        goto after_zero;
-    if (step_reached(heroBody, windowEnd))
+    if (TIMING_RESULT(&hero->body) == TIMING_PENDING)
     {
-        world_mode_set_bit4();
-        SET_TIMING_RESULT(heroBody, TIMING_MISSED);
-        goto after_zero;
+        if (step_in_window(&hero->body, windowStart, windowEnd) && (gSys.keys[1].pressed & 1))
+            SET_TIMING_RESULT(heroBody, TIMING_HIT);
+        if (TIMING_RESULT(heroBody) == TIMING_PENDING)
+        {
+            if (step_reached(heroBody, windowEnd))
+            {
+                world_mode_set_bit4();
+                SET_TIMING_RESULT(heroBody, TIMING_MISSED);
+            }
+            else
+            {
+                if (heroBody->progress > windowEnd ||
+                    !((gSys.keys[1].pressed & 1) || (gSys.keys[1].pressed & 3)))
+                    goto after_zero;
+                world_mode_set_bit4();
+                if (!world_mode_bit3())
+                {
+                    SET_TIMING_RESULT(heroBody, TIMING_MISSED);
+                }
+            }
+        }
     }
-    if (heroBody->progress > windowEnd)
-        goto after_zero;
-    if (!((gSys.keys[1].pressed & 1) || (gSys.keys[1].pressed & 3)))
-        goto after_zero;
-    world_mode_set_bit4();
-    if (world_mode_bit3())
-        goto after_zero;
-    SET_TIMING_RESULT(heroBody, TIMING_MISSED);
 after_zero:
     timerMode = TIMING_RESULT(heroBody);
     if (timerMode != TIMING_PENDING && step_in_window(heroBody, windowStart, windowEnd) &&
@@ -641,27 +649,27 @@ void hero_b_node_input_step_67a8(struct Actor *body)
     node->depth = heroBody->sprite->depth - 1;
     if (hero->body.progress < progressEnd)
         hero->body.flags.bits.absTarget = 0;
-    if (TIMING_RESULT(&hero->body) != TIMING_PENDING)
-        goto after_zero;
-    if (step_in_window(&hero->body, progressStart, progressEnd) && (gSys.keys[1].pressed & B_BUTTON))
-        SET_TIMING_RESULT(heroBody, TIMING_HIT);
-    if (TIMING_RESULT(heroBody) != TIMING_PENDING)
-        goto after_zero;
-    if (step_reached(heroBody, progressEnd))
+    if (TIMING_RESULT(&hero->body) == TIMING_PENDING)
     {
-        world_mode_set_bit5();
-        SET_TIMING_RESULT(heroBody, TIMING_MISSED);
-        goto after_zero;
+        if (step_in_window(&hero->body, progressStart, progressEnd) && (gSys.keys[1].pressed & B_BUTTON))
+            SET_TIMING_RESULT(heroBody, TIMING_HIT);
+        if (TIMING_RESULT(heroBody) == TIMING_PENDING)
+        {
+            if (step_reached(heroBody, progressEnd))
+            {
+                world_mode_set_bit5();
+                SET_TIMING_RESULT(heroBody, TIMING_MISSED);
+            }
+            else if (heroBody->progress <= progressEnd && gSys.keys[1].pressed & (A_BUTTON | B_BUTTON))
+            {
+                world_mode_set_bit5();
+                if ((gWorld->mode.bits.pressOpen & ~2) == 0)
+                {
+                    SET_TIMING_RESULT(heroBody, TIMING_MISSED);
+                }
+            }
+        }
     }
-    if (heroBody->progress > progressEnd)
-        goto after_zero;
-    if (!(gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
-        goto after_zero;
-    world_mode_set_bit5();
-    if ((gWorld->mode.bits.pressOpen & ~2) != 0)
-        goto after_zero;
-    SET_TIMING_RESULT(heroBody, TIMING_MISSED);
-after_zero:
     timerMode = TIMING_RESULT(heroBody);
     if (timerMode != TIMING_PENDING && step_in_window(heroBody, progressStart, progressEnd) &&
         timerMode > TIMING_MISSED)
@@ -715,27 +723,27 @@ void hero_b_node_input_step_b_6a3c(struct Actor *body)
     node->depth = heroBody->sprite->depth - 1;
     if (hero->body.progress < progressEnd)
         hero->body.flags.bits.absTarget = 0;
-    if (TIMING_RESULT(&hero->body) != TIMING_PENDING)
-        goto after_zero;
-    if (step_in_window(&hero->body, progressStart, progressEnd) && (gSys.keys[1].pressed & 2))
-        SET_TIMING_RESULT(heroBody, TIMING_HIT);
-    if (TIMING_RESULT(heroBody) != TIMING_PENDING)
-        goto after_zero;
-    if (step_reached(heroBody, progressEnd))
+    if (TIMING_RESULT(&hero->body) == TIMING_PENDING)
     {
-        world_mode_set_bit5();
-        SET_TIMING_RESULT(heroBody, TIMING_MISSED);
-        goto after_zero;
+        if (step_in_window(&hero->body, progressStart, progressEnd) && (gSys.keys[1].pressed & 2))
+            SET_TIMING_RESULT(heroBody, TIMING_HIT);
+        if (TIMING_RESULT(heroBody) == TIMING_PENDING)
+        {
+            if (step_reached(heroBody, progressEnd))
+            {
+                world_mode_set_bit5();
+                SET_TIMING_RESULT(heroBody, TIMING_MISSED);
+            }
+            else if (heroBody->progress <= progressEnd && gSys.keys[1].pressed & 3)
+            {
+                world_mode_set_bit5();
+                if ((gWorld->mode.bits.pressOpen & ~2) == 0)
+                {
+                    SET_TIMING_RESULT(heroBody, TIMING_MISSED);
+                }
+            }
+        }
     }
-    if (heroBody->progress > progressEnd)
-        goto after_zero;
-    if (!(gSys.keys[1].pressed & 3))
-        goto after_zero;
-    world_mode_set_bit5();
-    if ((gWorld->mode.bits.pressOpen & ~2) != 0)
-        goto after_zero;
-    SET_TIMING_RESULT(heroBody, TIMING_MISSED);
-after_zero:
     timerMode = TIMING_RESULT(heroBody);
     if (timerMode != TIMING_PENDING && step_in_window(heroBody, progressStart, progressEnd) &&
         timerMode > TIMING_MISSED)

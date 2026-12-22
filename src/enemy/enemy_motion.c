@@ -2284,29 +2284,27 @@ u16 boxIndex;
     u8 code;
 
     code = collide_boxes(obj, other, dist, chanceX, chanceY, boxFlags, boxIndex);
-    if (code == COLLIDE_DIR_NONE)
-        goto wander;
-    dist = dist << 8;
-    if (code & (COLLIDE_DIR_POS_X | COLLIDE_DIR_NEG_X))
+    if (code != COLLIDE_DIR_NONE)
     {
-        if (code & (COLLIDE_DIR_NEG_Y | COLLIDE_DIR_POS_Y))
+        dist = dist << 8;
+        if (code & (COLLIDE_DIR_POS_X | COLLIDE_DIR_NEG_X))
         {
-            if (rand_below(100, mt19937_next()) & 1)
+            if (code & (COLLIDE_DIR_NEG_Y | COLLIDE_DIR_POS_Y))
             {
-                if (code & COLLIDE_DIR_POS_X)
+                if (rand_below(100, mt19937_next()) & 1)
                 {
-                    start_move_to(obj, dist, 0, speed, (u8)1);
-                    code = 2;
+                    if (code & COLLIDE_DIR_POS_X)
+                    {
+                        start_move_to(obj, dist, 0, speed, (u8)1);
+                        code = 2;
+                    }
+                    else
+                    {
+                        start_move_to(obj, -dist, 0, speed, (u8)1);
+                        code = 0;
+                    }
                 }
-                else
-                {
-                    start_move_to(obj, -dist, 0, speed, (u8)1);
-                    code = 0;
-                }
-            }
-            else
-            {
-                if (code & COLLIDE_DIR_POS_Y)
+                else if (code & COLLIDE_DIR_POS_Y)
                 {
                     start_move_to(obj, 0, dist, speed, (u8)1);
                     code = 1;
@@ -2317,38 +2315,36 @@ u16 boxIndex;
                     code = 3;
                 }
             }
+            else if (code & COLLIDE_DIR_POS_X)
+            {
+                start_move_to(obj, dist, 0, speed, (u8)1);
+                code = 2;
+            }
+            else
+            {
+                start_move_to(obj, -dist, 0, speed, (u8)1);
+                code = 0;
+            }
         }
-        else if (code & COLLIDE_DIR_POS_X)
+        else if (code & (COLLIDE_DIR_NEG_Y | COLLIDE_DIR_POS_Y))
         {
-            start_move_to(obj, dist, 0, speed, (u8)1);
-            code = 2;
+            if (code & COLLIDE_DIR_POS_Y)
+            {
+                start_move_to(obj, 0, dist, speed, (u8)1);
+                code = 1;
+            }
+            else
+            {
+                start_move_to(obj, 0, -dist, speed, (u8)1);
+                code = 3;
+            }
         }
-        else
         {
-            start_move_to(obj, -dist, 0, speed, (u8)1);
-            code = 0;
+            obj->heading = speed_heading(&obj->speedX, &obj->speedY);
+            obj->dir = speed_dir8(&obj->speedX, &obj->speedY);
+            return code;
         }
     }
-    else if (code & (COLLIDE_DIR_NEG_Y | COLLIDE_DIR_POS_Y))
-    {
-        if (code & COLLIDE_DIR_POS_Y)
-        {
-            start_move_to(obj, 0, dist, speed, (u8)1);
-            code = 1;
-        }
-        else
-        {
-            start_move_to(obj, 0, -dist, speed, (u8)1);
-            code = 3;
-        }
-    }
-    {
-        obj->heading = speed_heading(&obj->speedX, &obj->speedY);
-        obj->dir = speed_dir8(&obj->speedX, &obj->speedY);
-        return code;
-    }
-
-wander:
     code = wander_to_edge(obj, dist, speed);
     {
         obj->heading = speed_heading(&obj->speedX, &obj->speedY);
@@ -2372,49 +2368,44 @@ s8 collide_wander_diag(struct Room *unused, struct FieldObj *obj, struct FieldOb
 
     hasY = 1;
     code = collide_boxes(obj, other, dist, chanceX, chanceY, boxFlags, boxIndex);
-    if (code == COLLIDE_DIR_NONE)
-        goto wander;
-    if (code != COLLIDE_DIR_POS_X)
+    if (code != COLLIDE_DIR_NONE)
     {
-        if (code != COLLIDE_DIR_NEG_X)
+        if (code != COLLIDE_DIR_POS_X && code != COLLIDE_DIR_NEG_X)
             goto wander;
-    }
-    if (code != COLLIDE_DIR_NEG_Y)
-    {
-        if (code != COLLIDE_DIR_POS_Y)
+        if (code != COLLIDE_DIR_NEG_Y && code != COLLIDE_DIR_POS_Y)
             hasY = 0;
-    }
-    if (hasY == 0)
-        goto wander;
-    if (code & COLLIDE_DIR_POS_X)
-    {
-        if (code & COLLIDE_DIR_NEG_Y)
+        if (hasY != 0)
         {
-            start_move_to(obj, dist, -dist, speed, (u8)1);
-            code = 0;
+            if (code & COLLIDE_DIR_POS_X)
+            {
+                if (code & COLLIDE_DIR_NEG_Y)
+                {
+                    start_move_to(obj, dist, -dist, speed, (u8)1);
+                    code = 0;
+                    goto done;
+                }
+                if (code & COLLIDE_DIR_POS_Y)
+                {
+                    start_move_to(obj, dist, dist, speed, (u8)1);
+                    code = 1;
+                }
+                goto done;
+            }
+            if ((code & COLLIDE_DIR_NEG_X) == 0)
+                goto done;
+            if (code & COLLIDE_DIR_NEG_Y)
+            {
+                start_move_to(obj, -dist, -dist, speed, (u8)1);
+                code = 3;
+                goto done;
+            }
+            if ((code & COLLIDE_DIR_POS_Y) == 0)
+                goto done;
+            start_move_to(obj, -dist, dist, speed, (u8)1);
+            code = 2;
             goto done;
         }
-        if (code & COLLIDE_DIR_POS_Y)
-        {
-            start_move_to(obj, dist, dist, speed, (u8)1);
-            code = 1;
-        }
-        goto done;
     }
-    if ((code & COLLIDE_DIR_NEG_X) == 0)
-        goto done;
-    if (code & COLLIDE_DIR_NEG_Y)
-    {
-        start_move_to(obj, -dist, -dist, speed, (u8)1);
-        code = 3;
-        goto done;
-    }
-    if ((code & COLLIDE_DIR_POS_Y) == 0)
-        goto done;
-    start_move_to(obj, -dist, dist, speed, (u8)1);
-    code = 2;
-    goto done;
-
 wander:
     code = wander_diag(obj, dist, speed);
 done:
@@ -2454,7 +2445,9 @@ u8 z_approach(struct FieldObj *obj)
     if (obj->gravity > 0)
     {
         if ((s16)speed > 0)
-            goto moving;
+        {
+            return 1;
+        }
         limitp = &obj->moveStartOffset;
         dz = obj->zOffset;
         limit = *limitp;
@@ -2464,12 +2457,16 @@ u8 z_approach(struct FieldObj *obj)
     else
     {
         if ((s16)speed > 0)
-            goto moving;
+        {
+            return 1;
+        }
         limitp = &obj->moveStartOffset;
         dz = obj->zOffset;
         limit = *limitp;
         if (dz < limit)
-            goto moving;
+        {
+            return 1;
+        }
     }
     obj->zOffset = limit;
     return 0;
@@ -2917,12 +2914,9 @@ s32 box_overlap_check(struct FieldObj *a, struct FieldObj *b)
     s32 bSpan = b->boxHeight;
     s32 result = 0;
 
-    if (aStart + aSpan >= bStart)
+    if (aStart + aSpan >= bStart && aStart <= bStart + bSpan)
     {
-        if (aStart <= bStart + bSpan)
-        {
-            result = 1;
-        }
+        result = 1;
     }
     return result;
 }
@@ -2933,12 +2927,9 @@ u8 heights_overlap_y(struct FieldObj *actor, struct FieldObj *other)
 {
     s32 overlap = 0;
 
-    if (actor->posY >= other->posY - other->boxDepth)
+    if (actor->posY >= other->posY - other->boxDepth && actor->posY - actor->boxDepth <= other->posY)
     {
-        if (actor->posY - actor->boxDepth <= other->posY)
-        {
-            overlap = 1;
-        }
+        overlap = 1;
     }
     return overlap;
 }
@@ -2952,12 +2943,9 @@ u8 widths_overlap_x(struct FieldObj *a, struct FieldObj *b)
     u16 halfB = DIV(b->boxWidth, 2);
 
     result = 0;
-    if (a->posX + halfA >= b->posX - halfB)
+    if (a->posX + halfA >= b->posX - halfB && a->posX - halfA <= b->posX + halfB)
     {
-        if (a->posX - halfA <= b->posX + halfB)
-        {
-            result = 1;
-        }
+        result = 1;
     }
     return result;
 }
@@ -2974,11 +2962,8 @@ u32 tile_blocks_move(struct Room *obj, s32 x, s32 y, s32 z, s32 span, u8 dir, u1
 
     tile = ((struct MapTile * (*)(struct FieldMap *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, ByteArg))
                 tile_query)(obj->map, x, y, &floorZ, &stepZ, &ceilZ, (u8)1, (u8)(dir != 0));
-    if (hitFlags != NULL)
-    {
-        if (tile->kind == 1 || tile->kind == 6)
-            *hitFlags |= 1;
-    }
+    if (hitFlags != NULL && (tile->kind == 1 || tile->kind == 6))
+        *hitFlags |= 1;
     if (!tile->openTop)
     {
         if (z <= stepZ)
@@ -3594,26 +3579,23 @@ void box_hit_state_d4ed(struct Room *owner, struct FieldObj *obj)
 
     handler = obj->ai.handler;
     (*handler)(owner, obj, handler);
-    if (obj->ai.ready)
+    if (obj->ai.ready && find_active_entry(owner, &broIdx) != 0)
     {
-        if (find_active_entry(owner, &broIdx) != 0)
-        {
-            tile = obj->ai.sensor;
-            bro = *(owner->entries + broIdx);
-            out = bounds;
-            coord = tile[0];
-            out[0] = (coord << 4) + 8; /* min x */
-            tile++;
-            coord = tile[0];
-            out[3] = (coord << 4) + 8; /* min y */
-            tile++;
-            coord = tile[0];
-            out[1] = (coord << 4) + 8; /* max x */
-            coord = tile[1];
-            out[2] = (coord << 4) + 8; /* max y */
-            if (point_in_box(bounds, bro, 0x7FFF, 0) == 0)
-                obj->ai.state = start_state_d385;
-        }
+        tile = obj->ai.sensor;
+        bro = *(owner->entries + broIdx);
+        out = bounds;
+        coord = tile[0];
+        out[0] = (coord << 4) + 8; /* min x */
+        tile++;
+        coord = tile[0];
+        out[3] = (coord << 4) + 8; /* min y */
+        tile++;
+        coord = tile[0];
+        out[1] = (coord << 4) + 8; /* max x */
+        coord = tile[1];
+        out[2] = (coord << 4) + 8; /* max y */
+        if (point_in_box(bounds, bro, 0x7FFF, 0) == 0)
+            obj->ai.state = start_state_d385;
     }
 }
 
@@ -4211,35 +4193,33 @@ void probe_contact_move(struct Room *owner, struct FieldObj *ent)
     s16 *bounds;
 
     owner_entry(owner, 0xFF);
-    if (probe_body_hit(owner, body, body->posX, body->posY, body->posZ + body->zOffset, 1, NULL) == 0)
+    if (probe_body_hit(owner, body, body->posX, body->posY, body->posZ + body->zOffset, 1, NULL) == 0 &&
+        find_active_entry(owner, &loc.idx) != 0)
     {
-        if (find_active_entry(owner, &loc.idx) != 0)
+        partner = *(owner->entries + loc.idx);
+        /* the zone: tile coordinates to pixel centres */
+        zone = ent->ai.sensor;
+        bounds = loc.box;
+        bounds[0] = zone[4] * 0x10 + 8;
+        bounds[3] = zone[5] * 0x10 + 8;
+        bounds[1] = zone[6] * 0x10 + 8;
+        bounds[2] = zone[7] * 0x10 + 8;
+        if (point_in_box(bounds, partner, 0x7FFF, 0) != 0)
         {
-            partner = *(owner->entries + loc.idx);
-            /* the zone: tile coordinates to pixel centres */
-            zone = ent->ai.sensor;
-            bounds = loc.box;
-            bounds[0] = zone[4] * 0x10 + 8;
-            bounds[3] = zone[5] * 0x10 + 8;
-            bounds[1] = zone[6] * 0x10 + 8;
-            bounds[2] = zone[7] * 0x10 + 8;
-            if (point_in_box(bounds, partner, 0x7FFF, 0) != 0)
+            /* the record's hit box, 6 signed bytes in tiles; [4] and [5] are its z extent */
+            rec = ent->ai.rec;
+            bounds[0] = ((s8 *)rec)[0x18] * 0x10;
+            bounds[2] = ((s8 *)rec)[0x19] * 0x10;
+            bounds[4] = ((s8 *)rec)[0x1A] * 0x10;
+            bounds[1] = ((s8 *)rec)[0x1B] * 0x10;
+            bounds[3] = ((s8 *)rec)[0x1C] * 0x10;
+            bounds[5] = ((s8 *)rec)[0x1D] * 0x10;
+            if ((u8)boxes_overlap_oriented(bounds, ent, partner, bounds[4], bounds[5]) != 0)
             {
-                /* the record's hit box, 6 signed bytes in tiles; [4] and [5] are its z extent */
-                rec = ent->ai.rec;
-                bounds[0] = ((s8 *)rec)[0x18] * 0x10;
-                bounds[2] = ((s8 *)rec)[0x19] * 0x10;
-                bounds[4] = ((s8 *)rec)[0x1A] * 0x10;
-                bounds[1] = ((s8 *)rec)[0x1B] * 0x10;
-                bounds[3] = ((s8 *)rec)[0x1C] * 0x10;
-                bounds[5] = ((s8 *)rec)[0x1D] * 0x10;
-                if ((u8)boxes_overlap_oriented(bounds, ent, partner, bounds[4], bounds[5]) != 0)
-                {
-                    move_toward_partner(owner, ent, ent->ai.handler);
-                    ent->ai.state = obj_state_run_advance;
-                    ent->ai.nextState = enter_seek_state;
-                    return;
-                }
+                move_toward_partner(owner, ent, ent->ai.handler);
+                ent->ai.state = obj_state_run_advance;
+                ent->ai.nextState = enter_seek_state;
+                return;
             }
         }
     }
@@ -4535,23 +4515,18 @@ void tile_step_probe(struct Room *ctx, struct FieldObj *body, EnemyFn *nextFn)
     {
         table = ((u8 *)body->klass) + 0x68;
         subHit = (*(u8(**)(struct FieldObj *))(table + 4))((struct FieldObj *)((u8 *)body + *(s16 *)table));
-        if (subHit == 0)
+        if (subHit == 0 && ((*(u8 *)&blocked16 ^ 1) & 1) != 0 &&
+            position_blocked(ctx, body, body->posX, body->posY, body->posZ + body->zOffset) == 0)
         {
-            if (((*(u8 *)&blocked16 ^ 1) & 1) != 0)
-            {
-                if (position_blocked(ctx, body, body->posX, body->posY, body->posZ + body->zOffset) == 0)
-                {
-                    obj_set_cell_coord(body, 0xC, 0);
-                    body->state = 1;
-                    body->sprite->flags.bits.mode = 1;
-                    obj_set_sprite_link(body, 1);
-                    obj_settle_on_tiles(body, 1);
-                    body->updateLevels = 1;
-                    body->activeOffscreen = 1;
-                    *nextFn = face_partner;
-                    return;
-                }
-            }
+            obj_set_cell_coord(body, 0xC, 0);
+            body->state = 1;
+            body->sprite->flags.bits.mode = 1;
+            obj_set_sprite_link(body, 1);
+            obj_settle_on_tiles(body, 1);
+            body->updateLevels = 1;
+            body->activeOffscreen = 1;
+            *nextFn = face_partner;
+            return;
         }
     }
     if (aiBlock->waitTimer != 0)
@@ -5242,13 +5217,10 @@ void enemy_hop_land_on_partner(struct Room *owner, struct FieldObj *ent, EnemyFn
             else
                 ent->dir = 6;
         }
+        else if (dy >= 0)
+            ent->dir = 4;
         else
-        {
-            if (dy >= 0)
-                ent->dir = 4;
-            else
-                ent->dir = 0;
-        }
+            ent->dir = 0;
     }
     obj_set_cell_coord(ent, ((u32)FIELD_OBJ_BYTE(ent, 0x24) << 29) >> 30, 0);
     ent->sprite->animSpeed = rec[hop->index + 0x38];
@@ -5721,17 +5693,16 @@ u8 enemy_edge_limit_check(struct Room *owner, struct FieldObj *ent, s32 h0, s32 
         return 0;
     case 0:
     case 4:
-        goto check_floor;
+        break;
     case 6:
         if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == h1)
         {
             goto no_floor;
         }
-        goto check_floor;
+        break;
     default:
         return 1;
     }
-check_floor:
     if (h0 == 0 && h1 == 0 && h2 == 0x7FFFFFFF)
     {
         goto no_floor;
@@ -5837,19 +5808,16 @@ void enemy_run_move(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
         {
             obj_box_to_stack(box, ent, 0x22, ((k << 19) + 0xC0000) >> 16);
             if (!(ent->posX >= (box[0] << 8) && ent->posX <= (box[1] << 8) && ent->posY >= (box[3] << 8) &&
-                  ent->posY <= (box[2] << 8)))
+                  ent->posY <= (box[2] << 8)) &&
+                nextX >= (box[0] << 8) && nextX <= (box[1] << 8) && nextY >= (box[3] << 8) &&
+                nextY <= (box[2] << 8))
             {
-                if (nextX >= (box[0] << 8) && nextX <= (box[1] << 8) && nextY >= (box[3] << 8) &&
-                    nextY <= (box[2] << 8))
-                {
-                    ent->posX -= ent->speedX;
-                    ent->posY -= ent->speedY;
-                    ent->moveTime = 0;
-                }
+                ent->posX -= ent->speedX;
+                ent->posY -= ent->speedY;
+                ent->moveTime = 0;
             }
         }
     }
-
     // The corner of the collision box that leads in the direction of motion.
     halfWidth = DIV(ent->boxWidth, 2);
     if (ent->speedX <= 0)
@@ -6115,15 +6083,12 @@ void enemy_approach_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *o
         /* ai->flags, written as a plain byte for the match */
         ai->bit4 = 1;
     }
-    else
+    else if (step_pos_xy_plain(ent) == 0)
     {
-        if (step_pos_xy_plain(ent) == 0)
-        {
-            wait = ((u8 *)rec)[ent->ai.index + 0x3E];
-            ent->ai.waitTimer = wait;
-            out[0] = tick_store;
-            out[3] = enemy_kick_after_probe;
-        }
+        wait = ((u8 *)rec)[ent->ai.index + 0x3E];
+        ent->ai.waitTimer = wait;
+        out[0] = tick_store;
+        out[3] = enemy_kick_after_probe;
     }
 }
 

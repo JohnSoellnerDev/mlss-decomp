@@ -740,13 +740,10 @@ u32 ring_find_entry(struct BattleScript *script, struct ScriptThread *thread, u3
     struct SlotEntry *entry = script->slotTable->entries;
     do
     {
-        if (entry->inUse != 0)
+        if (entry->inUse != 0 && (entry->objIndex == *keyPtr || *keyPtr == 0x3F))
         {
-            if (entry->objIndex == *keyPtr || *keyPtr == 0x3F)
-            {
-                thread->pc = thread->cmdStart;
-                return 0;
-            }
+            thread->pc = thread->cmdStart;
+            return 0;
         }
         count++;
         entry++;
@@ -1246,18 +1243,15 @@ u32 cmd_effect_mode(void *obj, void *unused, u32 *args)
  * through change_item_count. Any other record is handed to cmd_update_and_store. */
 u8 cmd_reward_or_update(struct BattleScript *obj, struct ScriptThread *thread, u32 *cmd, u32 *vars)
 {
-    if (cmd[1] == 0)
+    if (cmd[1] == 0 && (s32)cmd[2] >> 7 == 4)
     {
-        if ((s32)cmd[2] >> 7 == 4)
+        cmd[2] &= 0x7F;
+        if (cmd[3] != 0)
         {
-            cmd[2] &= 0x7F;
-            if (cmd[3] != 0)
-            {
-                cmd[4] = -cmd[4];
-            }
-            change_item_count(((u8 *)cmd)[8], *(s16 *)((u8 *)cmd + 0x10));
-            return 1;
+            cmd[4] = -cmd[4];
         }
+        change_item_count(((u8 *)cmd)[8], *(s16 *)((u8 *)cmd + 0x10));
+        return 1;
     }
     return cmd_update_and_store(obj->ctx, thread, cmd, vars);
 }

@@ -621,12 +621,9 @@ void obj_rise_point(struct PointModel *obj)
     {
         growth--;
     }
-    if (growth < 0)
+    if (growth < 0 && scale <= 0xFF)
     {
-        if (scale <= 0xFF)
-        {
-            scale = 0x100;
-        }
+        scale = 0x100;
     }
     sprite->scaleX = scale;
     sprite->scaleY = scale;

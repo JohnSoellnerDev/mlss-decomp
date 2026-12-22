@@ -494,13 +494,10 @@ void anim_tick(struct ScreenFade *obj)
 {
     obj->counter++;
     set_blend_shadow((u32)obj, obj->mode, obj->counter, obj->duration);
-    if (obj->counter >= obj->duration)
+    if (obj->counter >= obj->duration && obj != NULL)
     {
-        if (obj != NULL)
-        {
-            obj->task.vtable = gAnimDescA;
-            task_remove(&obj->task, 3);
-        }
+        obj->task.vtable = gAnimDescA;
+        task_remove(&obj->task, 3);
     }
 }
 

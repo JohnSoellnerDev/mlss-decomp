@@ -225,13 +225,9 @@ u32 zone_facing_entry(struct Room *room, struct ScriptWatch *watch)
         bits = FIELD_OBJ_BYTE(member, 0x24);
         low = 7;
         low &= bits;
-        if (low == 0)
+        if (low == 0 || (((u32)bits << 29) >> 29) > 3)
         {
-            goto fail;
-        }
-        if ((((u32)bits << 29) >> 29) > 3)
-        {
-            goto fail;
+            return 0;
         }
     ok:
         return 1;
@@ -246,7 +242,7 @@ u32 zone_facing_entry(struct Room *room, struct ScriptWatch *watch)
     atmost2:
         if (dir > 2)
         {
-            goto fail;
+            break;
         }
         goto ok;
     case 6: /* facing 5-7 */
@@ -254,7 +250,7 @@ u32 zone_facing_entry(struct Room *room, struct ScriptWatch *watch)
     above4:
         if (dir <= 4)
         {
-            goto fail;
+            break;
         }
         goto ok;
     case 7: /* facing 6, 7 or 0 */
@@ -269,11 +265,10 @@ u32 zone_facing_entry(struct Room *room, struct ScriptWatch *watch)
         {
             goto ok;
         }
-        goto fail;
+        return 0;
     default:
-        goto fail;
+        break;
     }
-fail:
     return 0;
 }
 

@@ -1461,11 +1461,8 @@ void jump_orbit_end_b(struct Actor *obj)
         obj->part->battleFlags.bits.locked = 0;
     if (obj->mode.bits.hold)
         end_action(obj);
-    else
-    {
-        if (obj->timer++ > 0x17)
-            end_action(obj);
-    }
+    else if (obj->timer++ > 0x17)
+        end_action(obj);
 }
 
 /* Ending state of a jump-orbit: unlocks the actor's data, then ends the action at once if an action kind was
@@ -1476,11 +1473,8 @@ void jump_orbit_end_a(struct Actor *obj)
         obj->part->battleFlags.bits.locked = 0;
     if (obj->mode.bits.hold)
         end_action(obj);
-    else
-    {
-        if (obj->timer++ > 0x13)
-            end_action(obj);
-    }
+    else if (obj->timer++ > 0x13)
+        end_action(obj);
 }
 
 /* Ends the action when its action bits (0x38) are set, or when the pose's flag bit 8 is set. */
@@ -2216,12 +2210,9 @@ void orbit_end_wait_b(struct Actor *obj)
     {
         end_action(obj);
     }
-    else
+    else if (obj->timer++ > 0x17)
     {
-        if (obj->timer++ > 0x17)
-        {
-            end_action(obj);
-        }
+        end_action(obj);
     }
 }
 
@@ -2237,12 +2228,9 @@ void orbit_end_wait_a(struct Actor *obj)
     {
         end_action(obj);
     }
-    else
+    else if (obj->timer++ > 0x13)
     {
-        if (obj->timer++ > 0x13)
-        {
-            end_action(obj);
-        }
+        end_action(obj);
     }
 }
 

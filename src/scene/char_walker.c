@@ -61,10 +61,13 @@ void obj_state_load_step(struct TransObj *obj)
             break;
         }
         vx = obj->speedX;
-        goto check_stopped;
+        if (vx != 0)
+            break;
+        obj_load_record(obj->sprite, WALKER_ANIM_STAND, 0, NULL, 0);
+        obj->state = vx; /* WALKER_STAND */
+        break;
     case WALKER_WALK_PAST:
         vx = obj->speedX;
-    check_stopped:
         if (vx != 0)
             break;
         obj_load_record(obj->sprite, WALKER_ANIM_STAND, 0, NULL, 0);

@@ -176,26 +176,28 @@ u16 *draw_cursor_row(struct PauseMenu *obj, u16 *oam)
 
                 oam =
                     draw_decimal_sprites(0x11, cur[stat], oam, (u16)(0xA8 - member * 0x70), 0x6C, 3, -1, -1);
-                if (cur[stat] > max[stat])
-                    goto portraits;
-                if (cur[stat] + row->amount >= max[stat])
-                    oam =
-                        draw_decimal_sprites(0, max[stat], oam, (u16)(0xC8 - member * 0x70), 0x6C, 3, -1, -1);
-                else
-                    oam = draw_decimal_sprites(0, cur[stat] + row->amount, oam, (u16)(0xC8 - member * 0x70),
-                                               0x6C, 3, -1, -1);
-                oam = draw_sprite(oam, 0xC2 - member * 0x70, 0x74, 0, 0, 0, 0x4C, 1, 0, 0, 0);
+                if (cur[stat] <= max[stat])
+                {
+                    if (cur[stat] + row->amount >= max[stat])
+                        oam = draw_decimal_sprites(0, max[stat], oam, (u16)(0xC8 - member * 0x70), 0x6C, 3,
+                                                   -1, -1);
+                    else
+                        oam = draw_decimal_sprites(0, cur[stat] + row->amount, oam,
+                                                   (u16)(0xC8 - member * 0x70), 0x6C, 3, -1, -1);
+                    oam = draw_sprite(oam, 0xC2 - member * 0x70, 0x74, 0, 0, 0, 0x4C, 1, 0, 0, 0);
+                }
             }
             else if (obj->itemList == 0 &&
                      gItemTable[obj->items[obj->itemPick[obj->itemList] & 0x7F]].kind == 10)
             {
                 oam = draw_decimal_sprites(0x11, cur[obj->reelStat], oam, (u16)(0xA8 - member * 0x70), 0x6C,
                                            3, -1, -1);
-                if (cur[obj->reelStat] == max[obj->reelStat])
-                    goto portraits;
-                oam = draw_decimal_sprites(0, cur[obj->reelStat] + row->amount, oam,
-                                           (u16)(0xC8 - member * 0x70), 0x6C, 3, -1, -1);
-                oam = draw_sprite(oam, 0xC2 - member * 0x70, 0x74, 0, 0, 0, 0x4C, 1, 0, 0, 0);
+                if (cur[obj->reelStat] != max[obj->reelStat])
+                {
+                    oam = draw_decimal_sprites(0, cur[obj->reelStat] + row->amount, oam,
+                                               (u16)(0xC8 - member * 0x70), 0x6C, 3, -1, -1);
+                    oam = draw_sprite(oam, 0xC2 - member * 0x70, 0x74, 0, 0, 0, 0x4C, 1, 0, 0, 0);
+                }
             }
             else
             {
@@ -210,7 +212,6 @@ u16 *draw_cursor_row(struct PauseMenu *obj, u16 *oam)
                                            0x74, 3, -1, -1);
                 oam = draw_sprite(oam, 0xC2 - member * 0x70, 0x7C, 0, 0, 0, 0x49, 1, 0, 0, 0);
             }
-        portraits:
             oam = draw_sprite(oam, 0x78 - member * 0x70, 0x58, 0, 0, 2, (u16)(tileBases[member] + 0x20), 3,
                               palettes[member], 0, 0);
             oam = draw_sprite(oam, 0x78 - member * 0x70, 0x78, 0, 1, 1, (u16)(tileBases[member] + 0x30), 3,

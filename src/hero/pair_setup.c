@@ -182,14 +182,11 @@ void pair_end_heroes(struct Actor *obj)
             set_motion_offsets(obj, 0x200);
         }
     }
-    else
+    else if (ACTOR_ACTIVE(obj))
     {
-        if (ACTOR_ACTIVE(obj))
-        {
-            place_targets(obj, obj->baseX / 0x100 + obj->ofsX + 0xe, obj->baseY / 0x100 + obj->ofsY, 0, -1);
-            obj->arcHeight = obj->baseZ / 0x100 + 0xe;
-            set_motion_offsets(obj, 0x200);
-        }
+        place_targets(obj, obj->baseX / 0x100 + obj->ofsX + 0xe, obj->baseY / 0x100 + obj->ofsY, 0, -1);
+        obj->arcHeight = obj->baseZ / 0x100 + 0xe;
+        set_motion_offsets(obj, 0x200);
     }
     set_slot_value(0x2b, -1);
     obj->state = hero_motion_done;
@@ -664,14 +661,11 @@ void follow_focus_settle(struct Actor *obj)
             set_motion_offsets(obj, 0x200);
         }
     }
-    else
+    else if (ACTOR_ACTIVE(obj))
     {
-        if (ACTOR_ACTIVE(obj))
-        {
-            place_targets(obj, obj->baseX / 0x100 + obj->ofsX + 14, obj->baseY / 0x100 + obj->ofsY, 0, -1);
-            obj->arcHeight = obj->baseZ / 0x100 + 14;
-            set_motion_offsets(obj, 0x200);
-        }
+        place_targets(obj, obj->baseX / 0x100 + obj->ofsX + 14, obj->baseY / 0x100 + obj->ofsY, 0, -1);
+        obj->arcHeight = obj->baseZ / 0x100 + 14;
+        set_motion_offsets(obj, 0x200);
     }
     obj->state = end_hero_follow;
 }
@@ -826,19 +820,13 @@ void follow_focus_wait(struct Actor *body)
     }
     if (body->flags.motion.done)
     {
-        if (body == hero_a)
+        if (body == hero_a && hero_b->state == follow_focus_x)
         {
-            if (hero_b->state == follow_focus_x)
-            {
-                hero_b->state = prepare_follow_focus;
-            }
+            hero_b->state = prepare_follow_focus;
         }
-        if (body == hero_b)
+        if (body == hero_b && hero_a->state == follow_focus_x)
         {
-            if (hero_a->state == follow_focus_x)
-            {
-                hero_a->state = prepare_follow_focus;
-            }
+            hero_a->state = prepare_follow_focus;
         }
         {
             struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
@@ -888,19 +876,13 @@ void follow_focus_end(struct Actor *body)
     state_stack_advance_progress(body);
     if (body->flags.motion.done)
     {
-        if (body == hero_a)
+        if (body == hero_a && hero_b->state == follow_focus_x)
         {
-            if (hero_b->state == follow_focus_x)
-            {
-                hero_b->state = prepare_follow_focus;
-            }
+            hero_b->state = prepare_follow_focus;
         }
-        if (body == hero_b)
+        if (body == hero_b && hero_a->state == follow_focus_x)
         {
-            if (hero_a->state == follow_focus_x)
-            {
-                hero_a->state = prepare_follow_focus;
-            }
+            hero_a->state = prepare_follow_focus;
         }
         body->state = follow_focus_settle;
     }
@@ -941,32 +923,26 @@ void release_other_hero(struct Actor *body)
     step_motion(body);
     if (body->flags.motion.done)
     {
-        if (body == hero_a)
+        if (body == hero_a && hero_b->state != NULL)
         {
-            if (hero_b->state != NULL)
+            if (hero_b->child != NULL)
             {
-                if (hero_b->child != NULL)
-                {
-                    reset_follow_state(hero_b);
-                }
-                else
-                {
-                    follow_focus_settle(hero_b);
-                }
+                reset_follow_state(hero_b);
+            }
+            else
+            {
+                follow_focus_settle(hero_b);
             }
         }
-        if (body == hero_b)
+        if (body == hero_b && hero_a->state != NULL)
         {
-            if (hero_a->state != NULL)
+            if (hero_a->child != NULL)
             {
-                if (hero_a->child != NULL)
-                {
-                    reset_follow_state(hero_a);
-                }
-                else
-                {
-                    follow_focus_settle(hero_a);
-                }
+                reset_follow_state(hero_a);
+            }
+            else
+            {
+                follow_focus_settle(hero_a);
             }
         }
         body->state = drop_child_when_empty;

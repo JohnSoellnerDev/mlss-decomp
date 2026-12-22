@@ -97,11 +97,8 @@ void obj_timer_wave_state(struct Actor *obj)
         if (obj->timer == 30)
             set_slot_value(0x63, -1);
     }
-    else
-    {
-        if (obj->timer == 10)
-            set_slot_value(0x63, -1);
-    }
+    else if (obj->timer == 10)
+        set_slot_value(0x63, -1);
     if (obj->sprite->flags.bits.animDone)
     {
         if (obj->work.turn.side == 0)

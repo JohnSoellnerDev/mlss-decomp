@@ -589,12 +589,9 @@ u32 obj_ready_for_step(void *unused, struct FieldObj *obj)
     {
         return 0;
     }
-    if (obj->moveStopsAtObjs)
+    if (obj->moveStopsAtObjs && obj->objSides)
     {
-        if (obj->objSides)
-        {
-            return 0;
-        }
+        return 0;
     }
     if (!obj->moveStopsAtTiles)
     {

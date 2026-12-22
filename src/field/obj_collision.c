@@ -162,35 +162,33 @@ u8 find_obj_contact(struct FieldObj *obj, u32 mode, struct FieldObj **list, u32 
                     goto skip;
             }
             curZ = cur->posZ + cur->zOffset;
-            if (zMin >= curZ + cur->boxHeight || zMax <= curZ)
-                goto skip;
-
-            if (obj->stoppedByObjs & (mode == 0 ? cur->savedSolidToBros : cur->solidToBros))
-                obj->objSides |= gDirBits23b8[obj->dir];
-            pushes = cur->stoppedByBros;
-            if (pushes & obj->solidToObjs)
-                (*list)->objSides |= gDirBits23c0[obj->dir];
-            if (obj->interacts)
+            if (zMin < curZ + cur->boxHeight && zMax > curZ)
             {
-                u32 stops = obj->stoppedByObjs;
-
-                if ((stops & cur->touchable) && obj->u.bro.sides == 0)
+                if (obj->stoppedByObjs & (mode == 0 ? cur->savedSolidToBros : cur->solidToBros))
+                    obj->objSides |= gDirBits23b8[obj->dir];
+                pushes = cur->stoppedByBros;
+                if (pushes & obj->solidToObjs)
+                    (*list)->objSides |= gDirBits23c0[obj->dir];
+                if (obj->interacts)
                 {
-                    obj->u.bro.contactIndex = cur->index;
-                    obj->u.bro.contactChild = depth;
-                    obj->u.bro.sides = gDirBits23b8[obj->dir];
-                    obj->u.bro.contactTool = mode;
+                    u32 stops = obj->stoppedByObjs;
+
+                    if ((stops & cur->touchable) && obj->u.bro.sides == 0)
+                    {
+                        obj->u.bro.contactIndex = cur->index;
+                        obj->u.bro.contactChild = depth;
+                        obj->u.bro.sides = gDirBits23b8[obj->dir];
+                        obj->u.bro.contactTool = mode;
+                    }
                 }
+                if (mode == 0 ? cur->savedSolidToBros : cur->solidToBros)
+                    return 1;
             }
-            if (mode == 0 ? cur->savedSolidToBros : cur->solidToBros)
-                return 1;
         skip:
             if (cur->type != FIELD_OBJ_ENEMY)
                 goto next;
             child = cur->u.enemy.body;
-            if (child == NULL)
-                goto next;
-            if (!child->active)
+            if (child == NULL || !child->active)
                 goto next;
             cur = child;
             if (++depth > 1)
@@ -277,14 +275,11 @@ u8 probe_obj_cells(struct FieldObj *obj, u32 mode)
             if (mode != 0 || tile->kind != 8 || ((tile->layers ^ 1) & 1))
                 return 1;
         }
-        else
-        {
-            if (outB >= 0 && zLo <= outC && zHi > outB &&
-                (!(tile->openTop & (((u32)FIELD_OBJ_BYTE(obj, 0x20D) << 28) >> 31)) ||
-                 tile->floor + tile->height + tile->top != 0) &&
-                (mode != 0 || (*(u32 *)tile & 0x40000078) != 0x40000040))
-                return 1;
-        }
+        else if (outB >= 0 && zLo <= outC && zHi > outB &&
+                 (!(tile->openTop & (((u32)FIELD_OBJ_BYTE(obj, 0x20D) << 28) >> 31)) ||
+                  tile->floor + tile->height + tile->top != 0) &&
+                 (mode != 0 || (*(u32 *)tile & 0x40000078) != 0x40000040))
+            return 1;
     }
     return 0;
 }

@@ -287,11 +287,9 @@ void screen_obj_destroy(struct PauseMenu *obj, u32 flags)
         if (obj->pageMaps[i] != NULL)
             heap_free_a(obj->pageMaps[i]);
     }
-    if (test_flag(gSaveData->roomFlags, NULL, 0x225) << 24 != 0)
-    {
-        if (obj->mode == 0xFF && obj->mapPicture != NULL)
-            obj_free_buffers_and_remove(obj->mapPicture, 3);
-    }
+    if (test_flag(gSaveData->roomFlags, NULL, 0x225) << 24 != 0 && obj->mode == 0xFF &&
+        obj->mapPicture != NULL)
+        obj_free_buffers_and_remove(obj->mapPicture, 3);
     if (obj->script != NULL)
         owner_destroy(obj->script, 3);
     run_pending_obj_callbacks();
@@ -509,8 +507,9 @@ void window_obj_step(struct PauseMenu *obj)
                     while (*text != 0)
                     {
                         do
+                        {
                             c = *text++;
-                        while (c == 0xFF);
+                        } while (c == 0xFF);
                         font = 0xFF - c;
                         if (font == 0xFF)
                             break;
@@ -577,13 +576,10 @@ void window_obj_step(struct PauseMenu *obj)
                             else
                                 obj->labelY[1] += 12;
                         }
+                        else if (obj->labelY[1] < obj->labelY[0])
+                            obj->labelY[1] -= 12;
                         else
-                        {
-                            if (obj->labelY[1] < obj->labelY[0])
-                                obj->labelY[1] -= 12;
-                            else
-                                obj->labelY[0] -= 12;
-                        }
+                            obj->labelY[0] -= 12;
                     }
                 }
             }

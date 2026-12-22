@@ -643,16 +643,14 @@ void scene_obj_state_dispatch(struct Room *obj)
         obj->subB = obj->entries[obj->leader ^ 1];
         obj->subA->u.bro.partner = obj->subB;
         obj->subB->u.bro.partner = obj->subA;
-        if (obj->newRoom)
+        if (obj->newRoom &&
+            (obj->subA->u.bro.slot->actionSet == 3 || obj->subA->u.bro.slot->actionSet == 4 ||
+             obj->subA->u.bro.slot->actionSet == 14 || obj->subA->u.bro.slot->actionSet == 15 ||
+             obj->subA->u.bro.slot->actionSet == 16 || obj->subA->u.bro.slot->actionSet == 17 ||
+             obj->pairMove == PAIR_MOVE_5 || obj->pairMove == PAIR_MOVE_6))
         {
-            if (obj->subA->u.bro.slot->actionSet == 3 || obj->subA->u.bro.slot->actionSet == 4 ||
-                obj->subA->u.bro.slot->actionSet == 14 || obj->subA->u.bro.slot->actionSet == 15 ||
-                obj->subA->u.bro.slot->actionSet == 16 || obj->subA->u.bro.slot->actionSet == 17 ||
-                obj->pairMove == PAIR_MOVE_5 || obj->pairMove == PAIR_MOVE_6)
-            {
-                obj->pairMove = PAIR_MOVE_NONE;
-                pair_set_mode(obj, PAIR_MOVE_NONE, 0);
-            }
+            obj->pairMove = PAIR_MOVE_NONE;
+            pair_set_mode(obj, PAIR_MOVE_NONE, 0);
         }
         if (obj->fromSave)
         {

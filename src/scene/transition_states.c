@@ -1282,9 +1282,7 @@ u32 transition_state_step(struct TransLevelEndStep *step, struct GameState *scen
         step->base.state++;
         /* fall through */
     case 2:
-        if (trans_char_falling(scene->heroA))
-            goto move;
-        if (trans_char_falling(scene->heroB))
+        if (trans_char_falling(scene->heroA) || trans_char_falling(scene->heroB))
             goto move;
         step->base.state++;
         /* fall through */
@@ -1301,7 +1299,7 @@ u32 transition_state_step(struct TransLevelEndStep *step, struct GameState *scen
                  TRANS_MSG_LEVEL_END);
         step->timer = 65;
         step->base.state++;
-        goto move;
+        break;
     case 4:
         OBJ_CALL(step->signA, update, &scene->tileBufs[0], scene->gravity, &scene->scroll, TRANS_MSG_FRAME);
         OBJ_CALL(step->signB, update, &scene->tileBufs[0], scene->gravity, &scene->scroll, TRANS_MSG_FRAME);
@@ -1324,7 +1322,7 @@ u32 transition_state_step(struct TransLevelEndStep *step, struct GameState *scen
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;
         step->base.state++;
-        goto move;
+        break;
     case 5:
         gIrisHblankBuf->barLines = step->fade >> 8;
         step->fade += 0x200;
@@ -1420,7 +1418,7 @@ u32 transition_step_c(struct TransClearStep *step, struct GameState *scene)
         else
             effect_init_sprite_pair(scene->endEffect);
         step->base.state++;
-        goto move;
+        break;
     case 3:
         if (GAME_LEVEL == 1 || GAME_LEVEL == 6)
             done = effect_step_c(step->banner);
@@ -1445,7 +1443,7 @@ u32 transition_step_c(struct TransClearStep *step, struct GameState *scene)
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;
         step->base.state++;
-        goto move;
+        break;
     case 4:
         gIrisHblankBuf->barLines = step->irisRadius >> 8;
         step->irisRadius += 0x400;
@@ -1513,9 +1511,7 @@ u32 transition_states_transition_step_d(struct TransGameOverStep *step, struct G
         step->base.state++;
         /* fall through */
     case 1:
-        if (trans_char_falling(scene->heroA))
-            goto move;
-        if (trans_char_falling(scene->heroB))
+        if (trans_char_falling(scene->heroA) || trans_char_falling(scene->heroB))
             goto move;
         step->timer = 45;
         step->base.state++;
@@ -1858,31 +1854,28 @@ s32 transition_states_obj_move_step(struct TransObj *obj, struct TileRing *view,
 {
     s16 step;
 
-    if (msg == TRANS_MSG_ENTER)
+    if (msg != TRANS_MSG_ENTER)
     {
-        goto call_fn34;
+        if (msg == TRANS_MSG_LEAVE)
+        {
+            goto call_fn3c;
+        }
+        obj_state_load_step(obj);
+        obj_track_char_a(obj);
+        obj->speedX = obj->speedX + obj->accelX;
+        step = speed;
+        obj->speedY = step + obj->speedY;
+        obj->pos.x += obj->speedX;
+        obj->pos.y += obj->speedY;
+        if (obj->pos.y > view_coord(view, obj->pos.x) << 8)
+        {
+            obj->speedY = 0;
+            obj->pos.y = view_coord(view, obj->pos.x) << 8;
+        }
+        goto done;
     }
-    if (msg == TRANS_MSG_LEAVE)
-    {
-        goto call_fn3c;
-    }
-    obj_state_load_step(obj);
-    obj_track_char_a(obj);
-    obj->speedX = obj->speedX + obj->accelX;
-    step = speed;
-    obj->speedY = step + obj->speedY;
-    obj->pos.x += obj->speedX;
-    obj->pos.y += obj->speedY;
-    if (obj->pos.y > view_coord(view, obj->pos.x) << 8)
-    {
-        obj->speedY = 0;
-        obj->pos.y = view_coord(view, obj->pos.x) << 8;
-    }
-    goto done;
-
-call_fn34:
     OBJ_CALL(obj, showSprite);
-    goto done;
+    return 0;
 
 call_fn3c:
     OBJ_CALL(obj, hideSprite);
@@ -1933,30 +1926,27 @@ s32 transition_states_obj_move_step_b(struct TransObj *obj, struct TileRing *ctx
     s32 step = baseSpeed;
     s32 viewLimit;
 
-    if (msg == TRANS_MSG_ENTER)
+    if (msg != TRANS_MSG_ENTER)
     {
-        goto call_fn34;
+        if (msg == TRANS_MSG_LEAVE)
+        {
+            goto call_fn3c;
+        }
+        obj->speedX = obj->speedX + obj->accelX;
+        step = (s16)step;
+        step += obj->accelY;
+        obj->speedY = obj->speedY + step;
+        obj->pos.x += obj->speedX;
+        obj->pos.y += obj->speedY;
+        viewLimit = view_coord(ctx, obj->pos.x) << 8;
+        if (obj->pos.y > viewLimit)
+        {
+            obj->pos.y = view_coord(ctx, obj->pos.x) << 8;
+        }
+        goto done;
     }
-    if (msg == TRANS_MSG_LEAVE)
-    {
-        goto call_fn3c;
-    }
-    obj->speedX = obj->speedX + obj->accelX;
-    step = (s16)step;
-    step += obj->accelY;
-    obj->speedY = obj->speedY + step;
-    obj->pos.x += obj->speedX;
-    obj->pos.y += obj->speedY;
-    viewLimit = view_coord(ctx, obj->pos.x) << 8;
-    if (obj->pos.y > viewLimit)
-    {
-        obj->pos.y = view_coord(ctx, obj->pos.x) << 8;
-    }
-    goto done;
-
-call_fn34:
     OBJ_CALL(obj, showSprite);
-    goto done;
+    return 0;
 
 call_fn3c:
     OBJ_CALL(obj, hideSprite);
@@ -2171,21 +2161,18 @@ s32 obj_phase_update(struct TransObj *obj)
 
     s32 state = obj->state;
 
-    if (state == 1)
+    if (state != 1)
     {
-        goto phase_one;
+        if (state <= 1)
+        {
+            goto ret_zero;
+        }
+        if (state == 2)
+        {
+            goto ret_one;
+        }
+        return 0;
     }
-    if (state <= 1)
-    {
-        goto ret_zero;
-    }
-    if (state == 2)
-    {
-        goto ret_one;
-    }
-    goto ret_zero;
-
-phase_one:
     count = 0;
     hero = gGamePtr->heroA;
     if (obj->pos.x - hero->pos.x < 0)
@@ -2203,7 +2190,7 @@ phase_one:
     {
         obj->state = 2;
     }
-    goto ret_zero;
+    return 0;
 
 ret_one:
     return 1;

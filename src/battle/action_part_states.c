@@ -101,11 +101,8 @@ void action_part_states_spawn_part_child(struct Actor *obj)
 void wait_child_then_place(struct Actor *obj)
 {
     struct Actor *owner = obj->owner;
-    if (!owner->mode.bits.hurt)
-    {
-        if (owner->posZ == 0)
-            partner_link_update(obj, owner, 0xFF);
-    }
+    if (!owner->mode.bits.hurt && owner->posZ == 0)
+        partner_link_update(obj, owner, 0xFF);
     if (candidates_advance_progress(obj) == 0)
     {
         struct Actor *child = obj->child;

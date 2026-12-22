@@ -333,36 +333,33 @@ void state_choose_hero(struct TaskNode *owner)
         clear_cur_flags(0x200);
         set_cur_flags_pending(0x4000);
     }
-    else
+    else if (gWorld->displayFlags.bits.perfect)
     {
-        if (gWorld->displayFlags.bits.perfect)
+        figA = gWorld->fig[0];
+        figB = gWorld->fig[1];
+        pick = 0;
+        if (figA->body.mode.bits.side == SIDE_HERO && figB->body.mode.bits.side == SIDE_HERO &&
+            !(figA->status & STATUS_NO_TURN) && !(figB->status & STATUS_NO_TURN))
         {
-            figA = gWorld->fig[0];
-            figB = gWorld->fig[1];
-            pick = 0;
-            if (figA->body.mode.bits.side == SIDE_HERO && figB->body.mode.bits.side == SIDE_HERO &&
-                !(figA->status & STATUS_NO_TURN) && !(figB->status & STATUS_NO_TURN))
-            {
-                pick = hero_select_index();
-            }
-            if (pick != 0)
-            {
-                gWorld->soloCount = pick - 1;
-                gWorld->brosCount = -pick + 2;
-                owner->fn = state_queue_texts;
-            }
-            else
-            {
-                gWorld->displayFlags.bits.perfect = 0;
-            }
-            clear_cur_flags(8);
-            set_cur_flags_pending(0x80);
+            pick = hero_select_index();
+        }
+        if (pick != 0)
+        {
+            gWorld->soloCount = pick - 1;
+            gWorld->brosCount = -pick + 2;
+            owner->fn = state_queue_texts;
         }
         else
         {
-            clear_cur_flags(8);
-            set_cur_flags_pending(0x80);
+            gWorld->displayFlags.bits.perfect = 0;
         }
+        clear_cur_flags(8);
+        set_cur_flags_pending(0x80);
+    }
+    else
+    {
+        clear_cur_flags(8);
+        set_cur_flags_pending(0x80);
     }
     gWorld->brosFlags.bits.showButtons = 0;
 }
@@ -424,14 +421,12 @@ void state_wait_free_slots(struct TaskNode *owner)
     {
         return;
     }
-    if (gWorld->brosFlags.bits.carrying && gWorld->enemiesLeft == 0)
+    if (gWorld->brosFlags.bits.carrying && gWorld->enemiesLeft == 0 &&
+        !((gWorld->fig[0]->status | gWorld->fig[1]->status) & STATUS_NO_TURN))
     {
-        if (!((gWorld->fig[0]->status | gWorld->fig[1]->status) & STATUS_NO_TURN))
-        {
-            gWorkBuf->savedState = state_wait_free_slots;
-            owner->fn = figure_pair_begin;
-            return;
-        }
+        gWorkBuf->savedState = state_wait_free_slots;
+        owner->fn = figure_pair_begin;
+        return;
     }
     if (gWorld->command == 2)
     {

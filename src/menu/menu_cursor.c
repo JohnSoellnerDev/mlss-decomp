@@ -537,9 +537,8 @@ u8 menu_reel_state1(struct PauseMenu *obj)
         obj->redrawStep = 1;
         obj->reelMode = 1;
         obj->reelTimer = 0;
-        goto end;
+        return 0;
     }
-
     /* the icon sprite of place 1 is set up again once the redraw is done */
     if (obj->rebuildItem != 0 && (done = obj->redraw) == 0)
     {
@@ -549,280 +548,285 @@ u8 menu_reel_state1(struct PauseMenu *obj)
                         done);
         sprite_update_cd0(obj->item);
         obj->rebuildItem = done;
-        goto end;
     }
-
-    if (obj->itemPick[obj->itemList] & 0x80)
+    else if (obj->itemPick[obj->itemList] & 0x80)
     {
         /* an entry is chosen: R and L pick the target, A uses it, B takes the choice back */
         if ((obj->keySettings->pressed & 0x20) && obj->target != 0xFD)
         {
-            if (obj->target == 1)
-                goto end;
-            obj->target = 1;
-            set_slot_value(0x5F, -1);
-            obj->cursor->x = icons.image[obj->target];
-            obj->cursor->y = 0x5D;
-            goto end;
-        }
-        if ((obj->keySettings->pressed & 0x10) && obj->target != 0xFD)
-        {
-            if (obj->target == 0)
-                goto end;
-            obj->target = 0;
-            set_slot_value(0x5F, -1);
-            obj->cursor->x = icons.image[obj->target];
-            obj->cursor->y = 0x5D;
-            goto end;
-        }
-        pressed = obj->keySettings->pressed & 1;
-        if (pressed)
-        {
-            u16 stats[6] = {
-                gParty->bros[obj->target].maxHpBase,  gParty->bros[obj->target].speedBase,
-                gParty->bros[obj->target].stacheBase, gParty->bros[obj->target].maxBpBase,
-                gParty->bros[obj->target].powBase,    gParty->bros[obj->target].defBase,
-            };
-
-            result = 0;
-            if (gItemTable[obj->items[obj->itemPick[obj->itemList] & 0x7F]].kind == 0xA)
+            if (obj->target != 1)
             {
-                /* the reel: stop at a stat that is not maxed out yet */
-                if (!room->together && room->leader == obj->target)
-                {
-                    obj->reelStat = 0xFF;
-                }
-                else
-                {
-                    s32 tries;
-
-                    for (tries = 0; tries < 6; tries++)
-                    {
-                        if (stats[obj->reelStat] <= 0x3E6)
-                        {
-                            obj->reelMode = 1;
-                            break;
-                        }
-                        if (++obj->reelStat == 6)
-                            obj->reelStat = 0;
-                    }
-                    if (tries == 6)
-                        obj->reelStat = 0xFF;
-                }
-                if (obj->reelStat == 0xFF)
-                {
-                    set_slot_value(0x50, -1);
-                    goto end;
-                }
-                set_slot_value(0x67, -1);
-                obj_release_slots(obj->cursor);
-                obj->reelMode = 2;
-                obj->reelTimer = 0;
-                goto end;
-            }
-
-            obj->reelStat = 0xFF;
-            if (!room->together)
-            {
-                if (room->leader == obj->target &&
-                    text_slot_set(obj->items[obj->itemPick[obj->itemList] & 0x7F], obj->target,
-                                  obj->reelStat) == 1)
-                    result = 1;
-            }
-            else
-            {
-                if ((u8)(obj->items[obj->itemPick[obj->itemList] & 0x7F] - 4) <= 3)
-                {
-                    if (text_slot_set(obj->items[obj->itemPick[obj->itemList] & 0x7F], obj->target,
-                                      obj->reelStat) == 1)
-                        result = 1;
-                }
-                else if (text_slot_set(obj->items[obj->itemPick[obj->itemList] & 0x7F], obj->target,
-                                       obj->reelStat) == 1)
-                {
-                    result = 1;
-                }
-            }
-            if (!result)
-            {
-                set_slot_value(0x50, -1);
-                goto end;
-            }
-
-            /* the entry was used: collect the entries again */
-            {
-                u8 oldCount = obj->itemCount[obj->itemList];
-
-                obj->target = 0;
-                obj->itemCount[obj->itemList] = build_menu_list(obj->items, 3, 0);
-                REEL_FIX_COUNTS(obj, oldCount);
-            }
-            obj_load_record(obj->cursor, 0, 0, NULL, 0);
-            reel_place_marker(obj);
-            set_slot_value(0x67, -1);
-            obj->redraw = 1;
-            obj->redrawStep = 1;
-            goto end;
-        }
-        if (!(obj->keySettings->pressed & 2))
-            goto end;
-        obj->itemPick[obj->itemList] &= 0x7F;
-        obj->target = pressed;
-        set_slot_value(0x61, -1);
-        obj_load_record(obj->cursor, 0, 0, NULL, pressed);
-        PLACE_MARKER(obj);
-        obj->redraw = 1;
-        obj->redrawStep = 1;
-        goto end;
-    }
-
-    /* up: the previous entry of the place */
-    if ((obj->keySettings->fired & 0x40) && (count = obj->itemCount[obj->itemList]) != 0)
-    {
-        u16 oldSprite;
-        u8 place;
-
-        if (obj->itemList == 1)
-            oldSprite = gSymbolTable[obj->symbols[obj->itemPick[obj->itemList]]].sprite;
-        if (obj->itemPick[obj->itemList] == 0)
-            obj->itemPick[obj->itemList] = count - 1;
-        else
-            obj->itemPick[obj->itemList] = obj->itemPick[obj->itemList] - 1;
-        place = obj->itemList;
-        if (obj->itemCount[place] <= 6 && obj->itemPick[place] == obj->itemCount[place] - 1)
-            obj->itemRow[place] = obj->itemPick[place];
-        else if (obj->itemRow[obj->itemList] != 0)
-            obj->itemRow[obj->itemList]--;
-        REEL_ENTRY_CHANGED(obj, oldSprite);
-        goto end;
-    }
-
-    /* down: the next entry of the place */
-    if ((obj->keySettings->fired & 0x80) && obj->itemCount[obj->itemList] != 0)
-    {
-        u16 oldSprite;
-        u8 place;
-
-        if (obj->itemList == 1)
-            oldSprite = gSymbolTable[obj->symbols[obj->itemPick[obj->itemList]]].sprite;
-        if (obj->itemPick[obj->itemList] == obj->itemCount[obj->itemList] - 1)
-            obj->itemPick[obj->itemList] = 0;
-        else
-            obj->itemPick[obj->itemList]++;
-        place = obj->itemList;
-        if (obj->itemCount[place] <= 6 && obj->itemPick[place] == 0)
-            obj->itemRow[place] = 0;
-        else if (obj->itemRow[obj->itemList] != 5)
-            obj->itemRow[obj->itemList]++;
-        REEL_ENTRY_CHANGED(obj, oldSprite);
-        goto end;
-    }
-
-    /* A on place 0: choose the entry and find out whom it can be used on */
-    if ((obj->keySettings->pressed & 1) && (aPlace = obj->itemList) == 0)
-    {
-        u32 savedHp = 0;
-        u32 side;
-
-        if (!room->together)
-        {
-            savedHp = gParty->bros[(side = room->leader) ^ 1].hp;
-            gParty->bros[side ^ 1].hp = aPlace;
-        }
-        obj->target = text_slot_status(obj->items[obj->itemPick[obj->itemList]]);
-        if (!(gItemTable[obj->items[obj->itemPick[obj->itemList] & 0x7F]].flags4 & 1))
-            obj->target |= 0xFF;
-        if (gParty->bros[(side = room->leader) ^ 1].hp == 0)
-            gParty->bros[side ^ 1].hp = savedHp;
-        if (obj->target == 0xFF)
-        {
-            set_slot_value(0x50, -1);
-            goto end;
-        }
-        if (obj->target == 0xFD)
-        {
-            if (!room->together)
-            {
-                obj->target = room->leader;
+                obj->target = 1;
+                set_slot_value(0x5F, -1);
                 obj->cursor->x = icons.image[obj->target];
                 obj->cursor->y = 0x5D;
             }
+        }
+        else if ((obj->keySettings->pressed & 0x10) && obj->target != 0xFD)
+        {
+            if (obj->target != 0)
+            {
+                obj->target = 0;
+                set_slot_value(0x5F, -1);
+                obj->cursor->x = icons.image[obj->target];
+                obj->cursor->y = 0x5D;
+            }
+        }
+        else
+        {
+            pressed = obj->keySettings->pressed & 1;
+            if (pressed)
+            {
+                u16 stats[6] = {
+                    gParty->bros[obj->target].maxHpBase,  gParty->bros[obj->target].speedBase,
+                    gParty->bros[obj->target].stacheBase, gParty->bros[obj->target].maxBpBase,
+                    gParty->bros[obj->target].powBase,    gParty->bros[obj->target].defBase,
+                };
+
+                result = 0;
+                if (gItemTable[obj->items[obj->itemPick[obj->itemList] & 0x7F]].kind == 0xA)
+                {
+                    /* the reel: stop at a stat that is not maxed out yet */
+                    if (!room->together && room->leader == obj->target)
+                    {
+                        obj->reelStat = 0xFF;
+                    }
+                    else
+                    {
+                        s32 tries;
+
+                        for (tries = 0; tries < 6; tries++)
+                        {
+                            if (stats[obj->reelStat] <= 0x3E6)
+                            {
+                                obj->reelMode = 1;
+                                break;
+                            }
+                            if (++obj->reelStat == 6)
+                                obj->reelStat = 0;
+                        }
+                        if (tries == 6)
+                            obj->reelStat = 0xFF;
+                    }
+                    if (obj->reelStat == 0xFF)
+                    {
+                        set_slot_value(0x50, -1);
+                    }
+                    else
+                    {
+                        set_slot_value(0x67, -1);
+                        obj_release_slots(obj->cursor);
+                        obj->reelMode = 2;
+                        obj->reelTimer = 0;
+                    }
+                }
+                else
+                {
+                    obj->reelStat = 0xFF;
+                    if (!room->together)
+                    {
+                        if (room->leader == obj->target &&
+                            text_slot_set(obj->items[obj->itemPick[obj->itemList] & 0x7F], obj->target,
+                                          obj->reelStat) == 1)
+                            result = 1;
+                    }
+                    else if ((u8)(obj->items[obj->itemPick[obj->itemList] & 0x7F] - 4) <= 3)
+                    {
+                        if (text_slot_set(obj->items[obj->itemPick[obj->itemList] & 0x7F], obj->target,
+                                          obj->reelStat) == 1)
+                            result = 1;
+                    }
+                    else if (text_slot_set(obj->items[obj->itemPick[obj->itemList] & 0x7F], obj->target,
+                                           obj->reelStat) == 1)
+                    {
+                        result = 1;
+                    }
+                    if (!result)
+                    {
+                        set_slot_value(0x50, -1);
+                    }
+                    else
+                    {
+                        /* the entry was used: collect the entries again */
+                        {
+                            u8 oldCount = obj->itemCount[obj->itemList];
+
+                            obj->target = 0;
+                            obj->itemCount[obj->itemList] = build_menu_list(obj->items, 3, 0);
+                            REEL_FIX_COUNTS(obj, oldCount);
+                        }
+                        obj_load_record(obj->cursor, 0, 0, NULL, 0);
+                        reel_place_marker(obj);
+                        set_slot_value(0x67, -1);
+                        obj->redraw = 1;
+                        obj->redrawStep = 1;
+                    }
+                }
+            }
+            else if (obj->keySettings->pressed & 2)
+            {
+                obj->itemPick[obj->itemList] &= 0x7F;
+                obj->target = pressed;
+                set_slot_value(0x61, -1);
+                obj_load_record(obj->cursor, 0, 0, NULL, pressed);
+                PLACE_MARKER(obj);
+                obj->redraw = 1;
+                obj->redrawStep = 1;
+            }
+        }
+    }
+    else
+    {
+        /* up: the previous entry of the place */
+        if ((obj->keySettings->fired & 0x40) && (count = obj->itemCount[obj->itemList]) != 0)
+        {
+            u16 oldSprite;
+            u8 place;
+
+            if (obj->itemList == 1)
+                oldSprite = gSymbolTable[obj->symbols[obj->itemPick[obj->itemList]]].sprite;
+            if (obj->itemPick[obj->itemList] == 0)
+                obj->itemPick[obj->itemList] = count - 1;
+            else
+                obj->itemPick[obj->itemList] = obj->itemPick[obj->itemList] - 1;
+            place = obj->itemList;
+            if (obj->itemCount[place] <= 6 && obj->itemPick[place] == obj->itemCount[place] - 1)
+                obj->itemRow[place] = obj->itemPick[place];
+            else if (obj->itemRow[obj->itemList] != 0)
+                obj->itemRow[obj->itemList]--;
+            REEL_ENTRY_CHANGED(obj, oldSprite);
+        }
+        else
+        {
+            /* down: the next entry of the place */
+            if ((obj->keySettings->fired & 0x80) && obj->itemCount[obj->itemList] != 0)
+            {
+                u16 oldSprite;
+                u8 place;
+
+                if (obj->itemList == 1)
+                    oldSprite = gSymbolTable[obj->symbols[obj->itemPick[obj->itemList]]].sprite;
+                if (obj->itemPick[obj->itemList] == obj->itemCount[obj->itemList] - 1)
+                    obj->itemPick[obj->itemList] = 0;
+                else
+                    obj->itemPick[obj->itemList]++;
+                place = obj->itemList;
+                if (obj->itemCount[place] <= 6 && obj->itemPick[place] == 0)
+                    obj->itemRow[place] = 0;
+                else if (obj->itemRow[obj->itemList] != 5)
+                    obj->itemRow[obj->itemList]++;
+                REEL_ENTRY_CHANGED(obj, oldSprite);
+            }
             else
             {
-                obj->cursor->x = 0x66;
-                obj->cursor->y = 0x35;
-                obj_load_record(obj->cursor, 5, 0, NULL, aPlace);
+                /* A on place 0: choose the entry and find out whom it can be used on */
+                if ((obj->keySettings->pressed & 1) && (aPlace = obj->itemList) == 0)
+                {
+                    u32 savedHp = 0;
+                    u32 side;
+
+                    if (!room->together)
+                    {
+                        savedHp = gParty->bros[(side = room->leader) ^ 1].hp;
+                        gParty->bros[side ^ 1].hp = aPlace;
+                    }
+                    obj->target = text_slot_status(obj->items[obj->itemPick[obj->itemList]]);
+                    if (!(gItemTable[obj->items[obj->itemPick[obj->itemList] & 0x7F]].flags4 & 1))
+                        obj->target |= 0xFF;
+                    if (gParty->bros[(side = room->leader) ^ 1].hp == 0)
+                        gParty->bros[side ^ 1].hp = savedHp;
+                    if (obj->target == 0xFF)
+                    {
+                        set_slot_value(0x50, -1);
+                    }
+                    else if (obj->target == 0xFD)
+                    {
+                        if (!room->together)
+                        {
+                            obj->target = room->leader;
+                            obj->cursor->x = icons.image[obj->target];
+                            obj->cursor->y = 0x5D;
+                        }
+                        else
+                        {
+                            obj->cursor->x = 0x66;
+                            obj->cursor->y = 0x35;
+                            obj_load_record(obj->cursor, 5, 0, NULL, aPlace);
+                        }
+                        obj->itemPick[obj->itemList] |= 0x80;
+                        set_slot_value(0x60, -1);
+                        obj->redraw = 1;
+                        obj->redrawStep = 1;
+                    }
+                    else
+                    {
+                        obj->itemPick[obj->itemList] |= 0x80;
+                        set_slot_value(0x60, -1);
+                        obj->redraw = 1;
+                        obj->redrawStep = 1;
+                        obj->reelMode = aPlace;
+                        obj->cursor->x = icons.image[obj->target];
+                        obj->cursor->y = 0x5D;
+                    }
+                }
+                else
+                {
+                    /* B: close the menu */
+                    if (obj->keySettings->pressed & 2)
+                    {
+                        display_start_fade(obj->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
+                        obj->busy = 1;
+                        if (obj->itemList == 1)
+                            obj_release_slots(obj->item);
+                        obj->page = PAUSE_SLIDE_ITEMS;
+                        obj->dispcnt = 0x3E40;
+                        obj->transActive = 1;
+                        set_slot_value(0x61, -1);
+                        obj->layers->state = 3;
+                        obj->layers[1].charBase = obj->bgBase[1];
+                        obj->layers[1].state = 1;
+                        obj->layers[1].end = -0x80;
+                        obj->layers[1].stepBack = 0x10;
+                        obj->layers[1].target = -0x50;
+                        obj->layers[1].step = -0x8;
+                        obj->layers[1].on = 1;
+                        obj->layers[2].charBase = 0;
+                        obj->layers[2].state = 1;
+                        obj->layers[2].target = 0x50;
+                        obj->layers[2].step = 6;
+                        obj->layers[2].end = 0;
+                        obj->layers[2].stepBack = 0;
+                        obj->layers[2].on = 1;
+                        obj->redraw = 2;
+                        obj->slideSpeed = 1;
+                        obj->slidePhase = 0;
+                        obj->reelMode = 0;
+                        return 2;
+                    }
+                    /* L and R: the previous or next place */
+                    if (obj->keySettings->pressed & 0x200)
+                    {
+                        if (obj->itemList == 1)
+                            obj_release_slots(obj->item);
+                        if (obj->itemList == 0)
+                            obj->itemList = 2;
+                        else
+                            obj->itemList--;
+                        REEL_PLACE_CHANGED(obj);
+                    }
+                    else if (obj->keySettings->pressed & 0x100)
+                    {
+                        if (obj->itemList == 1)
+                            obj_release_slots(obj->item);
+                        if (obj->itemList == 2)
+                            obj->itemList = 0;
+                        else
+                            obj->itemList++;
+                        REEL_PLACE_CHANGED(obj);
+                    }
+                }
             }
-            obj->itemPick[obj->itemList] |= 0x80;
-            set_slot_value(0x60, -1);
-            obj->redraw = 1;
-            obj->redrawStep = 1;
-            goto end;
         }
-        obj->itemPick[obj->itemList] |= 0x80;
-        set_slot_value(0x60, -1);
-        obj->redraw = 1;
-        obj->redrawStep = 1;
-        obj->reelMode = aPlace;
-        obj->cursor->x = icons.image[obj->target];
-        obj->cursor->y = 0x5D;
-        goto end;
-    }
-
-    /* B: close the menu */
-    if (obj->keySettings->pressed & 2)
-    {
-        display_start_fade(obj->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
-        obj->busy = 1;
-        if (obj->itemList == 1)
-            obj_release_slots(obj->item);
-        obj->page = PAUSE_SLIDE_ITEMS;
-        obj->dispcnt = 0x3E40;
-        obj->transActive = 1;
-        set_slot_value(0x61, -1);
-        obj->layers->state = 3;
-        obj->layers[1].charBase = obj->bgBase[1];
-        obj->layers[1].state = 1;
-        obj->layers[1].end = -0x80;
-        obj->layers[1].stepBack = 0x10;
-        obj->layers[1].target = -0x50;
-        obj->layers[1].step = -0x8;
-        obj->layers[1].on = 1;
-        obj->layers[2].charBase = 0;
-        obj->layers[2].state = 1;
-        obj->layers[2].target = 0x50;
-        obj->layers[2].step = 6;
-        obj->layers[2].end = 0;
-        obj->layers[2].stepBack = 0;
-        obj->layers[2].on = 1;
-        obj->redraw = 2;
-        obj->slideSpeed = 1;
-        obj->slidePhase = 0;
-        obj->reelMode = 0;
-        return 2;
-    }
-
-    /* L and R: the previous or next place */
-    if (obj->keySettings->pressed & 0x200)
-    {
-        if (obj->itemList == 1)
-            obj_release_slots(obj->item);
-        if (obj->itemList == 0)
-            obj->itemList = 2;
-        else
-            obj->itemList--;
-        REEL_PLACE_CHANGED(obj);
-        goto end;
-    }
-    if (obj->keySettings->pressed & 0x100)
-    {
-        if (obj->itemList == 1)
-            obj_release_slots(obj->item);
-        if (obj->itemList == 2)
-            obj->itemList = 0;
-        else
-            obj->itemList++;
-        REEL_PLACE_CHANGED(obj);
     }
 end:
     return 0;
@@ -970,86 +974,83 @@ u8 char_menu_cursor_step(struct PauseMenu *obj)
                 obj->redrawStep = 1;
             }
         }
+        else if (obj->keySettings->pressed & 1)
+        {
+            obj->gearCursor = obj->gearCount[obj->gearList] - 1;
+            obj->gearScroll = 0;
+            obj->gearList |= 0x80;
+            obj->cursor->y = obj->gearScroll * 11 + 0x1C;
+            REG_BUF_BG1CNT = ((obj->bgBase[5] >> 11) << 8) | 2;
+            obj->redraw = 1;
+            obj->redrawStep = 1;
+            set_slot_value(0x5F, -1);
+        }
+        else if (obj->keySettings->pressed & 2)
+        {
+            obj->gearState = 2;
+            obj_release_slots(obj->bro);
+        }
         else
         {
-            if (obj->keySettings->pressed & 1)
+            if (obj->keySettings->fired & 0x40)
             {
-                obj->gearCursor = obj->gearCount[obj->gearList] - 1;
-                obj->gearScroll = 0;
-                obj->gearList |= 0x80;
-                obj->cursor->y = obj->gearScroll * 11 + 0x1C;
-                REG_BUF_BG1CNT = ((obj->bgBase[5] >> 11) << 8) | 2;
-                obj->redraw = 1;
-                obj->redrawStep = 1;
-                set_slot_value(0x5F, -1);
-            }
-            else if (obj->keySettings->pressed & 2)
-            {
-                obj->gearState = 2;
-                obj_release_slots(obj->bro);
-            }
-            else
-            {
-                if (obj->keySettings->fired & 0x40)
+                u8 before = obj->gearList;
+                if (menu_flag(0x220))
                 {
-                    u8 before = obj->gearList;
-                    if (menu_flag(0x220))
+                    if (menu_flag(0x222))
                     {
-                        if (menu_flag(0x222))
+                        if (obj->gearList == 0)
                         {
-                            if (obj->gearList == 0)
-                            {
-                                obj->gearList = 2;
-                                goto back_done;
-                            }
-                        }
-                        else if (obj->gearList == 0)
-                        {
-                            obj->gearList = 1;
+                            obj->gearList = 2;
                             goto back_done;
                         }
-                        obj->gearList--;
                     }
-                back_done:
-                    if (before != obj->gearList)
+                    else if (obj->gearList == 0)
                     {
-                        set_slot_value(0x5F, -1);
+                        obj->gearList = 1;
+                        goto back_done;
+                    }
+                    obj->gearList--;
+                }
+            back_done:
+                if (before != obj->gearList)
+                {
+                    set_slot_value(0x5F, -1);
+                    obj->redraw = 1;
+                    obj->redrawStep = 1;
+                    place_category(obj);
+                }
+            }
+            else if (obj->keySettings->fired & 0x80)
+            {
+                u8 before = obj->gearList;
+                if (menu_flag(0x220))
+                {
+                    if (menu_flag(0x222) && obj->gearList == 2)
+                    {
+                        obj->gearList = 0;
                         obj->redraw = 1;
                         obj->redrawStep = 1;
-                        place_category(obj);
+                    }
+                    else if (!menu_flag(0x222) && obj->gearList == 1)
+                    {
+                        obj->gearList = 0;
+                        obj->redraw = 1;
+                        obj->redrawStep = 1;
+                    }
+                    else
+                    {
+                        obj->gearList++;
+                        obj->redraw = 1;
+                        obj->redrawStep = 1;
                     }
                 }
-                else if (obj->keySettings->fired & 0x80)
+                if (before != obj->gearList)
                 {
-                    u8 before = obj->gearList;
-                    if (menu_flag(0x220))
-                    {
-                        if (menu_flag(0x222) && obj->gearList == 2)
-                        {
-                            obj->gearList = 0;
-                            obj->redraw = 1;
-                            obj->redrawStep = 1;
-                        }
-                        else if (!menu_flag(0x222) && obj->gearList == 1)
-                        {
-                            obj->gearList = 0;
-                            obj->redraw = 1;
-                            obj->redrawStep = 1;
-                        }
-                        else
-                        {
-                            obj->gearList++;
-                            obj->redraw = 1;
-                            obj->redrawStep = 1;
-                        }
-                    }
-                    if (before != obj->gearList)
-                    {
-                        set_slot_value(0x5F, -1);
-                        obj->redraw = 1;
-                        obj->redrawStep = 1;
-                        place_category(obj);
-                    }
+                    set_slot_value(0x5F, -1);
+                    obj->redraw = 1;
+                    obj->redrawStep = 1;
+                    place_category(obj);
                 }
             }
         }

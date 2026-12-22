@@ -530,165 +530,165 @@ u16 text_layer_step(struct TextHolder *holder)
         c = text_print_char(printer);
         if (c == 0)
             continue;
-        if (c == 0xFF00)
-            goto flush;
-        switch ((c & 0xFFE0) == 0xFF00 ? c & 0x1F : 0)
+        if (c != 0xFF00)
         {
-        case 0:
-            slot->fast = slot->fast | holder->obj->skip;
-            if (mode != 0)
-            {
-                if (slot->fast)
-                    mode = 2;
-            }
-            else
-            {
-                mode = 1;
-            }
-            slot->dirtyLength = 1;
-            if (slot->fast || c == 0xFF)
-                goto loop;
-            break;
-        case 1:
-            slot_tile_upload_draw_obj_tiles(holder, slot);
-            slot->cleared = 1;
-            slot->fast = 0;
-            mode = 0;
-            snd = slot->sound;
-            if (snd > 4)
-            {
-                sound_stop_song(gTextModeTable[snd]);
-                slot->sound = 1;
-            }
-            goto loop;
-        case 3:
-            slot->fast = 1;
-            mode = 2;
-            goto loop;
-        case 4:
-            if (gTextBoxState->count == 0)
-            {
-                if (slot->fast && (mode & 1))
-                    mode = 2;
-                gTextBoxState->kind = 2;
-                gTextBoxState->choice = 0;
-                holder->obj->cursorOff = 0;
-                holder->obj->cursorNew++;
-            }
-            gTextBoxState->choiceX[gTextBoxState->count] = ((slot->x & ~7) + printer->x) + 11;
-            gTextBoxState->choiceY[gTextBoxState->count] = (u16)((slot->y & ~7) + printer->y) + -7;
-            gTextBoxState->count++;
-            goto loop;
-        case 5:
-            if (slot->skipPauses)
-            {
-                slot->skipPauses--;
-                goto loop;
-            }
-            if (mode & 1)
-                mode = 0;
-            slot->paused = 1;
-            break;
-        case 11:
-            c = *printer->text++;
-            tmp = slot->y % 8;
-            memcpy(&copy, printer, 0x14);
-            w = layout_text_run(copy, 0) & 0xFFFF;
-            switch (c)
+            switch ((c & 0xFFE0) == 0xFF00 ? c & 0x1F : 0)
             {
             case 0:
-                lineY = 9;
+                slot->fast = slot->fast | holder->obj->skip;
+                if (mode != 0)
+                {
+                    if (slot->fast)
+                        mode = 2;
+                }
+                else
+                {
+                    mode = 1;
+                }
+                slot->dirtyLength = 1;
+                if (slot->fast || c == 0xFF)
+                    goto loop;
                 break;
             case 1:
-                lineY = (u16)((slot->height - 1) * 8 - w + 10) >> 1;
-                break;
-            case 2:
-                lineY = (slot->height - 1) * 8 - w - 4;
-                break;
-            }
-            text_set_string(printer, 0, tmp + lineY, printer->text);
-            goto loop;
-        case 12:
-            if (mode & 1)
+                slot_tile_upload_draw_obj_tiles(holder, slot);
+                slot->cleared = 1;
+                slot->fast = 0;
                 mode = 0;
-            slot->waitFrames = *printer->text++;
-            break;
-        case 13:
-            c = *printer->text++;
-            slot->resumeText = printer->text;
-            if (*gTextInsertState->compare != c)
-                printer->text = gStrNotEqual;
-            else
-                printer->text = gStrEqual;
-            goto loop;
-        case 14:
-            printer->text++;
-            slot->resumeText = printer->text;
-            printer->text = text_copy_entry(slot->insert, *gTextInsertState->itemId);
-            goto loop;
-        case 15:
-            printer->text++;
-            slot->resumeText = printer->text;
-            printer->text = format_decimal(slot->insert, 0, *gTextInsertState->number);
-            goto loop;
-        case 16:
-            c = *printer->text++;
-            slot->resumeText = printer->text;
-            printer->text = format_decimal(slot->insert, c, *gTextInsertState->number);
-            goto loop;
-        case 17:
-            if (gTextBoxState->count == 0)
-            {
-                u32 kind;
-
-                gTextBoxState->kind = (kind = *printer->text++) & 3;
-            }
-            else
-                printer->text++;
-            if (mode & 1)
-                mode = 0;
-            slot->fast = 0;
-            holder->obj->waitsForKey = 1;
-            holder->obj->choiceSlot = i;
-            break;
-        case 10:
-            if (mode & 1)
-                mode = 0;
-            if (slot->resumeText == NULL)
-            {
-                if (slot->flags & TEXT_SLOT_AUTO_CLOSE)
+                snd = slot->sound;
+                if (snd > 4)
                 {
-                    if (!holder->obj->cursorOff && !holder->obj->waitsForKey)
+                    sound_stop_song(gTextModeTable[snd]);
+                    slot->sound = 1;
+                }
+                goto loop;
+            case 3:
+                slot->fast = 1;
+                mode = 2;
+                goto loop;
+            case 4:
+                if (gTextBoxState->count == 0)
+                {
+                    if (slot->fast && (mode & 1))
+                        mode = 2;
+                    gTextBoxState->kind = 2;
+                    gTextBoxState->choice = 0;
+                    holder->obj->cursorOff = 0;
+                    holder->obj->cursorNew++;
+                }
+                gTextBoxState->choiceX[gTextBoxState->count] = ((slot->x & ~7) + printer->x) + 11;
+                gTextBoxState->choiceY[gTextBoxState->count] = (u16)((slot->y & ~7) + printer->y) + -7;
+                gTextBoxState->count++;
+                goto loop;
+            case 5:
+                if (slot->skipPauses)
+                {
+                    slot->skipPauses--;
+                    goto loop;
+                }
+                if (mode & 1)
+                    mode = 0;
+                slot->paused = 1;
+                break;
+            case 11:
+                c = *printer->text++;
+                tmp = slot->y % 8;
+                memcpy(&copy, printer, 0x14);
+                w = layout_text_run(copy, 0) & 0xFFFF;
+                switch (c)
+                {
+                case 0:
+                    lineY = 9;
+                    break;
+                case 1:
+                    lineY = (u16)((slot->height - 1) * 8 - w + 10) >> 1;
+                    break;
+                case 2:
+                    lineY = (slot->height - 1) * 8 - w - 4;
+                    break;
+                }
+                text_set_string(printer, 0, tmp + lineY, printer->text);
+                goto loop;
+            case 12:
+                if (mode & 1)
+                    mode = 0;
+                slot->waitFrames = *printer->text++;
+                break;
+            case 13:
+                c = *printer->text++;
+                slot->resumeText = printer->text;
+                if (*gTextInsertState->compare != c)
+                    printer->text = gStrNotEqual;
+                else
+                    printer->text = gStrEqual;
+                goto loop;
+            case 14:
+                printer->text++;
+                slot->resumeText = printer->text;
+                printer->text = text_copy_entry(slot->insert, *gTextInsertState->itemId);
+                goto loop;
+            case 15:
+                printer->text++;
+                slot->resumeText = printer->text;
+                printer->text = format_decimal(slot->insert, 0, *gTextInsertState->number);
+                goto loop;
+            case 16:
+                c = *printer->text++;
+                slot->resumeText = printer->text;
+                printer->text = format_decimal(slot->insert, c, *gTextInsertState->number);
+                goto loop;
+            case 17:
+                if (gTextBoxState->count == 0)
+                {
+                    u32 kind;
+
+                    gTextBoxState->kind = (kind = *printer->text++) & 3;
+                }
+                else
+                    printer->text++;
+                if (mode & 1)
+                    mode = 0;
+                slot->fast = 0;
+                holder->obj->waitsForKey = 1;
+                holder->obj->choiceSlot = i;
+                break;
+            case 10:
+                if (mode & 1)
+                    mode = 0;
+                if (slot->resumeText == NULL)
+                {
+                    if (slot->flags & TEXT_SLOT_AUTO_CLOSE)
                     {
-                        holder->obj->visibleSlots |= cleared;
-                        clear_slot_rect(holder, i);
-                        holder->obj->visibleSlots &= ~cleared;
-                        cleared = 0;
+                        if (!holder->obj->cursorOff && !holder->obj->waitsForKey)
+                        {
+                            holder->obj->visibleSlots |= cleared;
+                            clear_slot_rect(holder, i);
+                            holder->obj->visibleSlots &= ~cleared;
+                            cleared = 0;
+                            text_mode_update((u32)holder, slot->sound, mode);
+                            slot->soundMode = 0;
+                            continue;
+                        }
+                    }
+                    else
+                    {
+                        holder->obj->busySlots &= ~(1 << i);
+                    }
+                    printer->text -= 2;
+                    if (!(slot->fast | slot->cleared))
+                    {
+                        emit_oam_entry(holder, slot, i);
+                        drawn |= 1 << i;
                         text_mode_update((u32)holder, slot->sound, mode);
                         slot->soundMode = 0;
                         continue;
                     }
+                    break;
                 }
-                else
-                {
-                    holder->obj->busySlots &= ~(1 << i);
-                }
-                printer->text -= 2;
-                if (!(slot->fast | slot->cleared))
-                {
-                    emit_oam_entry(holder, slot, i);
-                    drawn |= 1 << i;
-                    text_mode_update((u32)holder, slot->sound, mode);
-                    slot->soundMode = 0;
-                    continue;
-                }
-                break;
+                printer->text = slot->resumeText;
+                slot->resumeText = NULL;
+                goto loop;
             }
-            printer->text = slot->resumeText;
-            slot->resumeText = NULL;
-            goto loop;
         }
-    flush:
         if (slot->dirtyLength)
         {
             dma_copy_or_queue((const void *)slot->buffer, (void *)(slot->buffer - holder->obj->bufferOffset),
@@ -801,17 +801,14 @@ void clear_slot_rect(struct TextHolder *holder, u16 slot)
         holder->obj->busySlots &= holder->obj->visibleSlots;
         slotRec->printer.text = NULL;
         curState = holder->obj;
-        if (curState->visibleSlots == 0)
+        if (curState->visibleSlots == 0 && curState->flags.bits.scrolling & one)
         {
-            if (curState->flags.bits.scrolling & one)
-            {
-                REG_BUF_DISPCNT ^= DISPCNT_WIN0_ON;
-                *curState->bgHofs = 0;
-                *curState->bgVofs = 0;
-                curState->scrollY = 0;
-                curState->scrollX = 0;
-                curState->flags.bits.scrolling = 0;
-            }
+            REG_BUF_DISPCNT ^= DISPCNT_WIN0_ON;
+            *curState->bgHofs = 0;
+            *curState->bgVofs = 0;
+            curState->scrollY = 0;
+            curState->scrollX = 0;
+            curState->flags.bits.scrolling = 0;
         }
     }
 }

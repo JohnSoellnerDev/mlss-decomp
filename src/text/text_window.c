@@ -1047,15 +1047,12 @@ void free_list_move(struct TileHeap *st, u32 blockStart)
             st->spare = cur;
         }
     }
-    if (prev != NULL)
+    if (prev != NULL && prev->start + prev->size == start)
     {
-        if (prev->start + prev->size == start)
-        {
-            prev->size = prev->size + head->size;
-            prev->next = head->next;
-            head->next = st->spare;
-            st->spare = head;
-        }
+        prev->size = prev->size + head->size;
+        prev->next = head->next;
+        head->next = st->spare;
+        st->spare = head;
     }
 }
 

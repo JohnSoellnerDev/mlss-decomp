@@ -392,15 +392,12 @@ void map_obj_orbit_out(struct Actor *obj)
         obj->work.coil.radius++;
     }
     obj->timer = (obj->timer + 2) & mask;
-    if (obj->targetX <= 0x4000)
+    if (obj->targetX <= 0x4000 && obj->targetY <= 0x4000)
     {
-        if (obj->targetY <= 0x4000)
-        {
-            obj->targetX = 0x4000;
-            obj->targetY = 0x4000;
-            obj->work.vars[2] = 0;
-            obj->state = map_obj_aim_down;
-        }
+        obj->targetX = 0x4000;
+        obj->targetY = 0x4000;
+        obj->work.vars[2] = 0;
+        obj->state = map_obj_aim_down;
     }
 }
 
@@ -835,14 +832,11 @@ void obj_orbit_place(struct Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 
     s32 nodeY;
     s32 nodeH;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && gOrbitCurAction != gOrbitRequestedAction)
     {
-        if (gOrbitCurAction != gOrbitRequestedAction)
-        {
-            sprite_set_action(obj, gOrbitRequestedAction, 0, 0);
-            if ((gOrbitCurAction = gOrbitRequestedAction) == 2)
-                obj->sprite->flags.bits.mode = 1;
-        }
+        sprite_set_action(obj, gOrbitRequestedAction, 0, 0);
+        if ((gOrbitCurAction = gOrbitRequestedAction) == 2)
+            obj->sprite->flags.bits.mode = 1;
     }
     spread = (gCosineTable[angle & 0xFF] / 0x40) * radius;
     ringY = (gCosineTable[tilt & 0xFF] / 0x40) * (spread / 0x100);

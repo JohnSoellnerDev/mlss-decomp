@@ -796,42 +796,38 @@ void task_countdown_digits(struct TaskNode *obj)
     {
         draw_digits_49_p11(obj->index, obj->x + 8, obj->y - 8, 0);
     }
-    else
+    else if (--obj->timer != 0)
     {
-        if (--obj->timer != 0)
+        affineIndex = gWorld->affine.bits.affineNext--;
+        affine = OAM_AFFINE(affineIndex);
+        /* 4x zoom */
+        affine->pa = 0x40;
+        affine->pb = 0;
+        affine->pc = 0;
+        affine->pd = 0x40;
+        /* two affine, double-size 32x32 objects sharing the affine slot */
+        oam = gSys.oamCur;
+        oam[4] = (0x44 - 0x20) | 0x300;
+        oam[0] = (0x44 - 0x20) | 0x300;
+        if (obj->index <= 8)
         {
-            affineIndex = gWorld->affine.bits.affineNext--;
-            affine = OAM_AFFINE(affineIndex);
-            /* 4x zoom */
-            affine->pa = 0x40;
-            affine->pb = 0;
-            affine->pc = 0;
-            affine->pd = 0x40;
-
-            /* two affine, double-size 32x32 objects sharing the affine slot */
-            oam = gSys.oamCur;
-            oam[4] = (0x44 - 0x20) | 0x300;
-            oam[0] = (0x44 - 0x20) | 0x300;
-            if (obj->index <= 8)
-            {
-                oam[5] = (affineIndex << 9) | (0x8000 | (0x68 - 0x20));
-                oam[1] = (affineIndex << 9) | (0x8000 | (0x68 - 0x20));
-            }
-            else
-            {
-                oam[5] = (affineIndex << 9) | (0x8000 | (0x78 - 0x20));
-                oam[1] = (affineIndex << 9) | (0x8000 | (0x78 - 0x20));
-            }
-            oam[2] = 0xB390;
-            oam[6] = 0xB3A0;
-            gSys.oamCur = oam + 8;
-            draw_digits_49_p11(obj->index, obj->x + 8, obj->y - 8, 0);
+            oam[5] = (affineIndex << 9) | (0x8000 | (0x68 - 0x20));
+            oam[1] = (affineIndex << 9) | (0x8000 | (0x68 - 0x20));
         }
         else
         {
-            obj->timer = 0xC0;
-            enter_task_state(obj, state_digits_slide);
+            oam[5] = (affineIndex << 9) | (0x8000 | (0x78 - 0x20));
+            oam[1] = (affineIndex << 9) | (0x8000 | (0x78 - 0x20));
         }
+        oam[2] = 0xB390;
+        oam[6] = 0xB3A0;
+        gSys.oamCur = oam + 8;
+        draw_digits_49_p11(obj->index, obj->x + 8, obj->y - 8, 0);
+    }
+    else
+    {
+        obj->timer = 0xC0;
+        enter_task_state(obj, state_digits_slide);
     }
 }
 
@@ -2160,16 +2156,12 @@ u8 *next_text_id(void)
             gWorld->heroTextIndex = index + 1;
         }
     } while (text == NULL);
-
     /* the text just taken was the second one */
     if (gWorld->heroTextIndex == 2)
     {
-        if (gWorld->commandCount <= 1)
+        if (gWorld->commandCount <= 1 && text == gLangTextA[gSys.lang])
         {
-            if (text == gLangTextA[gSys.lang])
-            {
-                text = gLangTextB[gSys.lang];
-            }
+            text = gLangTextB[gSys.lang];
         }
         if (gWorld->active->id == ~1)
         {
@@ -2754,14 +2746,11 @@ void state_wait_menu_clear(struct TaskNode *owner)
     {
         owner->timer = owner->timer - 1;
     }
-    else
+    else if (((u32)gWorld->marks[0] | (u32)gWorld->marks[1]) == 0)
     {
-        if (((u32)gWorld->marks[0] | (u32)gWorld->marks[1]) == 0)
-        {
-            display_pause();
-            owner->timer = 0x20;
-            owner->fn = state_menu_slide_in;
-        }
+        display_pause();
+        owner->timer = 0x20;
+        owner->fn = state_menu_slide_in;
     }
 }
 
@@ -3114,17 +3103,14 @@ void state_effect_release(struct TaskNode *owner)
  * both mark states, and it moves the owner on to world_objects_tick. */
 void state_wait_menu_ready(struct TaskNode *owner)
 {
-    if (world_list_idle())
+    if (world_list_idle() && !gWorld->turnFlags.bits.scriptBusy)
     {
-        if (!gWorld->turnFlags.bits.scriptBusy)
+        if (gWorld->command == 2)
         {
-            if (gWorld->command == 2)
-            {
-                set_mark_state(0, 0);
-                set_mark_state(1, 0);
-            }
-            owner->fn = world_objects_tick;
+            set_mark_state(0, 0);
+            set_mark_state(1, 0);
         }
+        owner->fn = world_objects_tick;
     }
 }
 
@@ -3135,13 +3121,10 @@ void state_countdown_then_clear(struct TaskNode *owner)
     s32 timer = (u16)owner->timer - 1;
 
     owner->timer = timer;
-    if ((s16)timer <= 0)
+    if ((s16)timer <= 0 && !(u8)is_state_busy())
     {
-        if (!(u8)is_state_busy())
-        {
-            update_slot_markers();
-            owner->fn = state_update_hero_markers;
-        }
+        update_slot_markers();
+        owner->fn = state_update_hero_markers;
     }
 }
 
@@ -3165,16 +3148,13 @@ void state_active_obj_release(struct TaskNode *owner)
    state_update_hero_markers with flag 8 set. */
 void state_obj_release_when_free(struct TaskNode *owner)
 {
-    if (!(u8)is_state_busy())
+    if (!(u8)is_state_busy() && !gWorld->displayFlags.bits.heroJumps)
     {
-        if (!gWorld->displayFlags.bits.heroJumps)
-        {
-            pair_begin(&gWorld->active->body);
-            change_item_count(gWorld->item, -1);
-            gWorld->item = 0xFF;
-            owner->fn = state_update_hero_markers;
-            set_cur_flags(8);
-        }
+        pair_begin(&gWorld->active->body);
+        change_item_count(gWorld->item, -1);
+        gWorld->item = 0xFF;
+        owner->fn = state_update_hero_markers;
+        set_cur_flags(8);
     }
 }
 
@@ -3399,13 +3379,10 @@ void state_cursor_anim_step(struct TaskNode *owner)
  * candidate_dispatch and moves the owner to state_fig_flags_reset. */
 void state_wait_free_then_2199(struct TaskNode *owner)
 {
-    if (!gWorld->displayFlags.bits.heroJumps)
+    if (!gWorld->displayFlags.bits.heroJumps && !(u8)is_state_busy())
     {
-        if (!(u8)is_state_busy())
-        {
-            candidate_dispatch();
-            owner->fn = state_fig_flags_reset;
-        }
+        candidate_dispatch();
+        owner->fn = state_fig_flags_reset;
     }
 }
 

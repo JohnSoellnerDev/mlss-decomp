@@ -1111,17 +1111,14 @@ void pair_b_state_step(struct Room *obj)
             struct FieldObj *subB2;
             struct FieldObj *subB3;
 
-            if (!obj->orderSwitched)
+            if (!obj->orderSwitched && obj_compare_depth(obj->subB, obj->subA) != 0)
             {
-                if (obj_compare_depth(obj->subB, obj->subA) != 0)
-                {
-                    obj->subB->posX = obj->subB->prev.posX;
-                    obj->subB->posY = obj->subB->prev.posY;
-                    obj->subB->posZ = obj->subB->prev.posZ;
-                    obj->subB->zOffset = obj->subB->prev.zOffset;
-                    obj_finish_move_step(obj->subB);
-                    obj->orderSwitched = 1;
-                }
+                obj->subB->posX = obj->subB->prev.posX;
+                obj->subB->posY = obj->subB->prev.posY;
+                obj->subB->posZ = obj->subB->prev.posZ;
+                obj->subB->zOffset = obj->subB->prev.zOffset;
+                obj_finish_move_step(obj->subB);
+                obj->orderSwitched = 1;
             }
             part = obj->subB;
             if (part->zOffset > 0 && part->prev.standingOn == -1)

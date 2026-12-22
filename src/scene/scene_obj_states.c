@@ -400,12 +400,9 @@ void obj_wave_step_a(struct Actor *obj)
             wave_next_slot(obj, (obj->timer << 16) + obj->ground);
         }
     }
-    else
+    else if (obj->dy <= 2)
     {
-        if (obj->dy <= 2)
-        {
-            wave_next_slot(obj, (obj->timer << 16) - obj->ground);
-        }
+        wave_next_slot(obj, (obj->timer << 16) - obj->ground);
     }
     if ((u32)(obj->ground + 0xFFFF) > 0x1FFFE)
     {
@@ -1251,13 +1248,10 @@ void obj_idle_anim_b_part(struct Actor *obj)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         obj->sprite->flags.bits.mode = 1;
-        if (gWorld->blockingTasks == NULL)
+        if (gWorld->blockingTasks == NULL && obj->work.scene.phase == 0)
         {
-            if (obj->work.scene.phase == 0)
-            {
-                world_set_link_callback(obj_detach_from_scene);
-                obj->work.scene.phase = 1;
-            }
+            world_set_link_callback(obj_detach_from_scene);
+            obj->work.scene.phase = 1;
         }
         effect_spawn_at(0x2689, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->state = obj_wait_world_then_flags;
@@ -1365,13 +1359,10 @@ void obj_release_when_idle_c(struct Actor *obj)
    seen and action -1 was set. With both set (phase 3), the object clears its state. */
 void obj_wait_world_then_flags(struct Actor *obj)
 {
-    if (gWorld->blockingTasks == NULL)
+    if (gWorld->blockingTasks == NULL && ((u8)(obj->work.scene.phase ^ 1) & 1) != 0)
     {
-        if (((u8)(obj->work.scene.phase ^ 1) & 1) != 0)
-        {
-            world_set_link_callback(obj_detach_from_scene);
-            obj->work.scene.phase |= 1;
-        }
+        world_set_link_callback(obj_detach_from_scene);
+        obj->work.scene.phase |= 1;
     }
     if (obj->sprite->flags.bits.animDone)
     {
@@ -1391,12 +1382,9 @@ void obj_move_toward_owner(struct Actor *obj)
 {
     struct Actor *owner = obj->owner;
 
-    if (!owner->mode.bits.hurt)
+    if (!owner->mode.bits.hurt && owner->baseZ <= obj->baseZ)
     {
-        if (owner->baseZ <= obj->baseZ)
-        {
-            partner_link_update(obj, owner, 0xFF);
-        }
+        partner_link_update(obj, owner, 0xFF);
     }
     if (obj->sprite->flags.bits.animDone)
     {

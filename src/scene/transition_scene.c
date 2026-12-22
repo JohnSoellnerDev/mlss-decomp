@@ -219,26 +219,23 @@ void cam_pan_by_keys(struct CamObj *cam)
 void cam_scroll_anim(struct CamObj *cam, u8 enable)
 {
     cam_pan_by_keys(cam);
-    if ((cam->flags.half & CAM_FLAG_ON) != 0)
+    if ((cam->flags.half & CAM_FLAG_ON) != 0 && enable != 0)
     {
-        if (enable != 0)
+        if ((cam->flags.half & CAM_FLAG_GROWING) != 0)
         {
-            if ((cam->flags.half & CAM_FLAG_GROWING) != 0)
+            cam->scale += cam->scaleStep;
+            if (cam->scale >= cam->targetScale)
             {
-                cam->scale += cam->scaleStep;
-                if (cam->scale >= cam->targetScale)
-                {
-                    cam->scale = cam->targetScale;
-                    cam->flags.half &= ~CAM_FLAG_GROWING;
-                }
+                cam->scale = cam->targetScale;
+                cam->flags.half &= ~CAM_FLAG_GROWING;
             }
-            else
+        }
+        else
+        {
+            cam->scale -= 0x20;
+            if (cam->scale < 0)
             {
-                cam->scale -= 0x20;
-                if (cam->scale < 0)
-                {
-                    cam->scale = 0;
-                }
+                cam->scale = 0;
             }
         }
     }
@@ -1044,17 +1041,14 @@ s32 transition_scene_step(struct TransScene *game)
                         game->objects[i] = NULL;
                     }
                 }
-                else
+                else if (OBJ_CALL(obj, update, &game->tileBufs[0], game->gravity, &game->scroll,
+                                  TRANS_MSG_FRAME))
                 {
-                    if (OBJ_CALL(obj, update, &game->tileBufs[0], game->gravity, &game->scroll,
-                                 TRANS_MSG_FRAME))
-                    {
-                        struct TransObj *dead = game->objects[i];
+                    struct TransObj *dead = game->objects[i];
 
-                        if (dead != NULL)
-                            OBJ_CALL(dead, destroy, 3);
-                        game->objects[i] = NULL;
-                    }
+                    if (dead != NULL)
+                        OBJ_CALL(dead, destroy, 3);
+                    game->objects[i] = NULL;
                 }
             }
             break;
@@ -1072,13 +1066,11 @@ s32 transition_scene_step(struct TransScene *game)
             }
             break;
         case TRANS_KIND_SIGN_A:
-            if (*flags & 1)
+            if (*flags & 1 &&
+                OBJ_CALL(obj, update, &game->tileBufs[0], game->gravity, &game->scroll, TRANS_MSG_FRAME))
             {
-                if (OBJ_CALL(obj, update, &game->tileBufs[0], game->gravity, &game->scroll, TRANS_MSG_FRAME))
-                {
-                    result = 1;
-                    obj_set_child_flag20(gHblankFxState->score);
-                }
+                result = 1;
+                obj_set_child_flag20(gHblankFxState->score);
             }
             break;
         case TRANS_KIND_SIGN_B:
@@ -1188,10 +1180,11 @@ struct TransObj *obj_spawn_by_kind(struct TransScene *scene, const struct TransS
     {
     case TRANS_KIND_HERO_A:
         heapTag = gHeapTagSpawnE8e0A;
-        goto spawn_e8e0;
+        obj = set_class_e8e0_ex(heap_alloc2(0x48, 1, heapTag, 0), spawn, 0);
+        OBJ_CALL(obj, update, 0, 0, 0, TRANS_MSG_CREATED);
+        return obj;
     case TRANS_KIND_HERO_B:
         heapTag = gHeapTagSpawnE8e0B;
-    spawn_e8e0:
         obj = set_class_e8e0_ex(heap_alloc2(0x48, 1, heapTag, 0), spawn, 0);
         OBJ_CALL(obj, update, 0, 0, 0, TRANS_MSG_CREATED);
         return obj;
@@ -1765,11 +1758,8 @@ u32 obj_cmd_approach_char(struct TransObj *obj, struct TileRing *ground, u16 gra
                 if (obj->pos.x - gHblankFxState->heroA->pos.x > 0xB3FF)
                     break;
             }
-            else
-            {
-                if (obj->pos.x - gHblankFxState->heroA->pos.x >= -0x2800)
-                    break;
-            }
+            else if (obj->pos.x - gHblankFxState->heroA->pos.x >= -0x2800)
+                break;
             obj_init_state3(obj, (s16)gravity);
         }
         else if (obj->state == APPROACH_FALL)
@@ -1921,20 +1911,17 @@ u32 obj_cmd_seek_char(struct TransObj *obj, u32 unused1, u16 gravity, s32 *view,
                     obj_get_sprite(obj)->rotation = (gCosineTable[obj->u.mover.phase & 0xFF] / 512) << 8;
                 }
             }
+            else if (obj->pos.x - gHblankFxState->heroA->pos.x < 0x6400)
+            {
+                obj->accelX = 0x4000;
+                obj_set_sprite_kind(obj, 0x16);
+                obj_get_sprite(obj)->rotation = 0;
+                obj->state = HOMING_CHASE;
+            }
             else
             {
-                if (obj->pos.x - gHblankFxState->heroA->pos.x < 0x6400)
-                {
-                    obj->accelX = 0x4000;
-                    obj_set_sprite_kind(obj, 0x16);
-                    obj_get_sprite(obj)->rotation = 0;
-                    obj->state = HOMING_CHASE;
-                }
-                else
-                {
-                    obj->u.mover.phase += 4;
-                    obj_get_sprite(obj)->rotation = (gCosineTable[obj->u.mover.phase & 0xFF] / 512) << 8;
-                }
+                obj->u.mover.phase += 4;
+                obj_get_sprite(obj)->rotation = (gCosineTable[obj->u.mover.phase & 0xFF] / 512) << 8;
             }
             break;
         case HOMING_CHASE:
@@ -3819,30 +3806,27 @@ s32 obj_move_dispatch(struct TransObj *obj, struct TileRing *ctx, u16 speed, u32
     s32 step = speed;
     s32 viewLimitY;
 
-    if (msg == TRANS_MSG_ENTER)
+    if (msg != TRANS_MSG_ENTER)
     {
-        goto call_fn34;
+        if (msg == TRANS_MSG_LEAVE)
+        {
+            goto call_fn3c;
+        }
+        obj->speedX = obj->speedX + obj->accelX;
+        step = (s16)speed;
+        step += obj->accelY;
+        obj->speedY = obj->speedY + step;
+        obj->pos.x += obj->speedX;
+        obj->pos.y += obj->speedY;
+        viewLimitY = view_coord(ctx, obj->pos.x) << 8;
+        if (obj->pos.y > viewLimitY)
+        {
+            obj->pos.y = view_coord(ctx, obj->pos.x) << 8;
+        }
+        goto done;
     }
-    if (msg == TRANS_MSG_LEAVE)
-    {
-        goto call_fn3c;
-    }
-    obj->speedX = obj->speedX + obj->accelX;
-    step = (s16)speed;
-    step += obj->accelY;
-    obj->speedY = obj->speedY + step;
-    obj->pos.x += obj->speedX;
-    obj->pos.y += obj->speedY;
-    viewLimitY = view_coord(ctx, obj->pos.x) << 8;
-    if (obj->pos.y > viewLimitY)
-    {
-        obj->pos.y = view_coord(ctx, obj->pos.x) << 8;
-    }
-    goto done;
-
-call_fn34:
     OBJ_CALL(obj, showSprite);
-    goto done;
+    return 0;
 
 call_fn3c:
     OBJ_CALL(obj, hideSprite);
@@ -4039,21 +4023,18 @@ s32 obj_check_chars(struct TransObj *obj)
 
     s32 state = obj->state;
 
-    if (state == 1)
+    if (state != 1)
     {
-        goto phase_one;
+        if (state <= 1)
+        {
+            goto ret_zero;
+        }
+        if (state == 2)
+        {
+            goto ret_one;
+        }
+        return 0;
     }
-    if (state <= 1)
-    {
-        goto ret_zero;
-    }
-    if (state == 2)
-    {
-        goto ret_one;
-    }
-    goto ret_zero;
-
-phase_one:
     behind = 0;
     other = gHblankFxState->heroA;
     if (obj->pos.x - other->pos.x < 0)
@@ -4071,7 +4052,7 @@ phase_one:
     {
         obj->state = 2;
     }
-    goto ret_zero;
+    return 0;
 
 ret_one:
     return 1;
@@ -4779,12 +4760,9 @@ void obj_set_sprite_kind(struct TransObj *obj, s16 kind)
 {
     struct Sprite *sprite = obj->sprite;
 
-    if (sprite != NULL)
+    if (sprite != NULL && sprite->anim != kind)
     {
-        if (sprite->anim != kind)
-        {
-            obj_load_record(sprite, kind, 0, NULL, 0);
-        }
+        obj_load_record(sprite, kind, 0, NULL, 0);
     }
 }
 

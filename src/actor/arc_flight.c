@@ -439,117 +439,114 @@ void part_arc_land_spawn(struct Actor *obj)
     apexHeight = 0x3000;
     obj->posZ = (fromApex * fromApex) * obj->work.arc.curve + ((obj->dh << 8) + apexHeight);
     obj->timer++;
-    if (obj->timer >= obj->work.arc.frames / 2)
+    if (obj->timer >= obj->work.arc.frames / 2 && obj->posZ <= 0x1000)
     {
-        if (obj->posZ <= 0x1000)
+        if (obj->owner->handler68 != NULL)
         {
-            if (obj->owner->handler68 != NULL)
-            {
-                obj->owner->handler68(obj->owner);
-            }
-            owner = obj->owner;
-            owner->state = actor_landing_idle;
-            ownerData = owner->part;
-            ownerAltMode = (ownerData->status & STATUS_POISONED) != 0;
-            variant = obj->targetX;
-            switch (variant)
-            {
-            case 0:
-                if (obj->targetZ == 0)
-                {
-                    if (ownerAltMode == 0)
-                    {
-                        child = spawn_land_child(obj, ownerData, 0x4096, 1);
-                    }
-                    else
-                    {
-                        child = spawn_land_child(obj, ownerData, 0x4098, 1);
-                    }
-                    land_effect(obj, child, 0x114F);
-                }
-                else
-                {
-                    if (ownerAltMode == 0)
-                    {
-                        child = spawn_land_child(obj, ownerData, 0x4097, 1);
-                    }
-                    else
-                    {
-                        child = spawn_land_child(obj, ownerData, 0x4099, 1);
-                    }
-                    land_effect(obj, child, 0x115C);
-                }
-                break;
-            case 1:
-                if (obj->targetZ == 0)
-                {
-                    if (ownerAltMode == 0)
-                    {
-                        child = spawn_land_child(obj, ownerData, 0x409A, variant);
-                    }
-                    else
-                    {
-                        child = spawn_land_child(obj, ownerData, 0x409C, variant);
-                    }
-                    land_effect(obj, child, 0x1172);
-                }
-                else
-                {
-                    if (ownerAltMode == 0)
-                    {
-                        child = spawn_land_child(obj, ownerData, 0x409B, variant);
-                    }
-                    else
-                    {
-                        child = spawn_land_child(obj, ownerData, 0x409D, variant);
-                    }
-                    land_effect(obj, child, 0x117F);
-                }
-                break;
-            case 2:
-                if (obj->targetZ == 0)
-                {
-                    if (ownerAltMode == 0)
-                    {
-                        child = spawn_land_child(obj, ownerData, 0x409E, 1);
-                    }
-                    else
-                    {
-                        child = spawn_land_child(obj, ownerData, 0x40A0, 1);
-                    }
-                    land_effect(obj, child, 0x1195);
-                }
-                else
-                {
-                    if (ownerAltMode == 0)
-                    {
-                        child = spawn_land_child(obj, ownerData, 0x409F, 1);
-                    }
-                    else
-                    {
-                        child = spawn_land_child(obj, ownerData, 0x40A1, 1);
-                    }
-                    land_effect(obj, child, 0x11A2);
-                }
-                break;
-            default:
-                break;
-            }
-
-            obj->child = child;
-            child->showFlags.bits.shadow = 1;
-            pass_hit_flags(child, obj);
-            child->handler68 = on_arrive;
-            child->attack = obj->attack;
-            child->owner = obj->owner;
-            child->drawGroup = obj->drawGroup;
-            child->timer = 30;
-            child->state = obj_timer_remove;
-            obj_detach_active(obj->sprite);
-            obj_detach_active(obj->owner->sprite);
-            obj->state = obj_child_lost_recover;
-            set_slot_value(0x83, -1);
+            obj->owner->handler68(obj->owner);
         }
+        owner = obj->owner;
+        owner->state = actor_landing_idle;
+        ownerData = owner->part;
+        ownerAltMode = (ownerData->status & STATUS_POISONED) != 0;
+        variant = obj->targetX;
+        switch (variant)
+        {
+        case 0:
+            if (obj->targetZ == 0)
+            {
+                if (ownerAltMode == 0)
+                {
+                    child = spawn_land_child(obj, ownerData, 0x4096, 1);
+                }
+                else
+                {
+                    child = spawn_land_child(obj, ownerData, 0x4098, 1);
+                }
+                land_effect(obj, child, 0x114F);
+            }
+            else
+            {
+                if (ownerAltMode == 0)
+                {
+                    child = spawn_land_child(obj, ownerData, 0x4097, 1);
+                }
+                else
+                {
+                    child = spawn_land_child(obj, ownerData, 0x4099, 1);
+                }
+                land_effect(obj, child, 0x115C);
+            }
+            break;
+        case 1:
+            if (obj->targetZ == 0)
+            {
+                if (ownerAltMode == 0)
+                {
+                    child = spawn_land_child(obj, ownerData, 0x409A, variant);
+                }
+                else
+                {
+                    child = spawn_land_child(obj, ownerData, 0x409C, variant);
+                }
+                land_effect(obj, child, 0x1172);
+            }
+            else
+            {
+                if (ownerAltMode == 0)
+                {
+                    child = spawn_land_child(obj, ownerData, 0x409B, variant);
+                }
+                else
+                {
+                    child = spawn_land_child(obj, ownerData, 0x409D, variant);
+                }
+                land_effect(obj, child, 0x117F);
+            }
+            break;
+        case 2:
+            if (obj->targetZ == 0)
+            {
+                if (ownerAltMode == 0)
+                {
+                    child = spawn_land_child(obj, ownerData, 0x409E, 1);
+                }
+                else
+                {
+                    child = spawn_land_child(obj, ownerData, 0x40A0, 1);
+                }
+                land_effect(obj, child, 0x1195);
+            }
+            else
+            {
+                if (ownerAltMode == 0)
+                {
+                    child = spawn_land_child(obj, ownerData, 0x409F, 1);
+                }
+                else
+                {
+                    child = spawn_land_child(obj, ownerData, 0x40A1, 1);
+                }
+                land_effect(obj, child, 0x11A2);
+            }
+            break;
+        default:
+            break;
+        }
+
+        obj->child = child;
+        child->showFlags.bits.shadow = 1;
+        pass_hit_flags(child, obj);
+        child->handler68 = on_arrive;
+        child->attack = obj->attack;
+        child->owner = obj->owner;
+        child->drawGroup = obj->drawGroup;
+        child->timer = 30;
+        child->state = obj_timer_remove;
+        obj_detach_active(obj->sprite);
+        obj_detach_active(obj->owner->sprite);
+        obj->state = obj_child_lost_recover;
+        set_slot_value(0x83, -1);
     }
 }
 

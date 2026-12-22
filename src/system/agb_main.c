@@ -633,17 +633,14 @@ void dma_queue_drain(void)
                 else
                     CpuCopy16((void *)e->src, (void *)e->dst, e->len);
             }
+            else if (e->is32 != 0)
+            {
+                MEM_FILL(e->src, (void *)e->dst, e->len);
+            }
             else
             {
-                if (e->is32 != 0)
-                {
-                    MEM_FILL(e->src, (void *)e->dst, e->len);
-                }
-                else
-                {
-                    fill = e->src;
-                    cpu_set(&fill, (void *)e->dst, CPU_SET_SRC_FIXED | e->len / 2);
-                }
+                fill = e->src;
+                cpu_set(&fill, (void *)e->dst, CPU_SET_SRC_FIXED | e->len / 2);
             }
             if (e->keep == 0)
                 e->dst = 0;
@@ -1354,25 +1351,22 @@ void set_slot_target(u32 slot, u32 song, s32 volume)
     {
         slot_reset(slot);
     }
-    else
+    else if ((u8)slot_bit_test(slot) == 0 || gSys.songSlot[slot] != song)
     {
-        if ((u8)slot_bit_test(slot) == 0 || gSys.songSlot[slot] != song)
+        queue_player_start(slot + 1, song);
+        if (volume == 0xFFFFFFFF)
         {
-            queue_player_start(slot + 1, song);
-            if (volume == 0xFFFFFFFF)
-            {
-                u16 lastVolume = gSys.slotSavedVol[slot];
-                if (lastVolume == 0)
-                    set_slot_fields(slot, 0xFF, 0);
-                else
-                    gSys.slotVol[slot] = lastVolume;
-            }
+            u16 lastVolume = gSys.slotSavedVol[slot];
+            if (lastVolume == 0)
+                set_slot_fields(slot, 0xFF, 0);
             else
-            {
-                set_slot_fields(slot, volume, 0);
-            }
-            gSys.slotWord[slot] = 0x4B00;
+                gSys.slotVol[slot] = lastVolume;
         }
+        else
+        {
+            set_slot_fields(slot, volume, 0);
+        }
+        gSys.slotWord[slot] = 0x4B00;
     }
     gSys.songSlot[slot] = song;
 }
@@ -2520,7 +2514,9 @@ u32 serial_check_packet(u8 phase)
         return 1;
     case GBPLAYER_PACKET_2:
         if (rxType == 2 && gSerialLinkBits.rxData == ((gSerialLinkBits.rx & 0xFFFFFFF) >> 4))
-            goto ok;
+        {
+            return 0;
+        }
         return 1;
     case GBPLAYER_PACKET_3:
         if (rxType == 3)

@@ -213,12 +213,9 @@ void obj_wait_action7(struct Actor *obj)
  * set. An index-0 object then takes action 3, its pose gets mode 0x10 and it moves to its owner. */
 void obj_count_timer_then_move(struct Actor *obj)
 {
-    if ((u16)obj->timer <= 0x3FFF)
+    if ((u16)obj->timer <= 0x3FFF && obj->owner->baseZ > 0)
     {
-        if (obj->owner->baseZ > 0)
-        {
-            obj->work.place.moved = 1;
-        }
+        obj->work.place.moved = 1;
     }
     obj->timer++;
     if (obj->motionLeft == 0)

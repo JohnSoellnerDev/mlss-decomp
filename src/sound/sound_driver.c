@@ -597,22 +597,22 @@ void cgb_sequencer(u32 channel)
         break;
     case 1:
         rec->phase++;
-        if (rec->attack == 0xFF)
-            goto decay;
-        rec->counter = 0;
-        *envRegs.reg[channel] = rec->env = ((0xFF - rec->attack) >> 5) | 8;
-        *freqRegs.reg[channel] = SOUND_INFO->cgbRec[0].freq | 0x8000;
-        if (lenRegs.reg[channel] != NULL)
-            *lenRegs.reg[channel] = rec->duty << 6;
-        break;
-    case 2:
-        level = cgb_env_level(channel);
-        if (level < rec->volume)
+        if (rec->attack != 0xFF)
         {
-            *freqRegs.reg[channel] = SOUND_INFO->cgbRec[channel].freq;
+            rec->counter = 0;
+            *envRegs.reg[channel] = rec->env = ((0xFF - rec->attack) >> 5) | 8;
+            *freqRegs.reg[channel] = SOUND_INFO->cgbRec[0].freq | 0x8000;
+            if (lenRegs.reg[channel] != NULL)
+                *lenRegs.reg[channel] = rec->duty << 6;
             break;
+        case 2:
+            level = cgb_env_level(channel);
+            if (level < rec->volume)
+            {
+                *freqRegs.reg[channel] = SOUND_INFO->cgbRec[channel].freq;
+                break;
+            }
         }
-    decay:
         rec->counter = 0;
         *envRegs.reg[channel] = rec->env = ((0xFF - rec->decay) >> 5) | (rec->volume << 4);
         *freqRegs.reg[channel] = SOUND_INFO->cgbRec[channel].freq | 0x8000;
@@ -913,13 +913,10 @@ void song_stop(u32 id)
 
     for (t = 0, tr = sound_info()->players[0].tracks; t <= 11; t++, tr++)
     {
-        if (tr->status & 1)
+        if (tr->status & 1 && sound_info()->trackSong[t] == id)
         {
-            if (sound_info()->trackSong[t] == id)
-            {
-                track_key_off(t, tr);
-                tr->status &= 0xFFFE;
-            }
+            track_key_off(t, tr);
+            tr->status &= 0xFFFE;
         }
     }
 }

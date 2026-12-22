@@ -213,11 +213,8 @@ void orbit_parts_sway(struct Actor *body)
             if (member->body.sprite->anim != 0x28)
                 sprite_set_action(&member->body, 0x28, 0, 0);
         }
-        else
-        {
-            if (member->body.sprite->anim != 0x27)
-                sprite_set_action(&member->body, 0x27, 0, 0);
-        }
+        else if (member->body.sprite->anim != 0x27)
+            sprite_set_action(&member->body, 0x27, 0, 0);
     }
 
     if ((u16)(angle - 0x2801) <= 0x57FE && body->dy > 0)
@@ -227,11 +224,8 @@ void orbit_parts_sway(struct Actor *body)
             if (member->body.sprite->anim != 0x28)
                 sprite_set_action(&member->body, 0x28, 0, 0);
         }
-        else
-        {
-            if (member->body.sprite->anim != 0x27)
-                sprite_set_action(&member->body, 0x27, 0, 0);
-        }
+        else if (member->body.sprite->anim != 0x27)
+            sprite_set_action(&member->body, 0x27, 0, 0);
     }
 
     if (angle > 0xA800 && body->dy > 0)
@@ -241,11 +235,8 @@ void orbit_parts_sway(struct Actor *body)
             if (member->body.sprite->anim != 0x28)
                 sprite_set_action(&member->body, 0x28, 0, 0);
         }
-        else
-        {
-            if (member->body.sprite->anim != 0x27)
-                sprite_set_action(&member->body, 0x27, 0, 0);
-        }
+        else if (member->body.sprite->anim != 0x27)
+            sprite_set_action(&member->body, 0x27, 0, 0);
     }
 
     if ((u16)(angle + 0x7FFF) <= 0x67FE && body->dy < 0)
@@ -255,11 +246,8 @@ void orbit_parts_sway(struct Actor *body)
             if (member->body.sprite->anim != 0x28)
                 sprite_set_action(&member->body, 0x28, 0, 0);
         }
-        else
-        {
-            if (member->body.sprite->anim != 0x27)
-                sprite_set_action(&member->body, 0x27, 0, 0);
-        }
+        else if (member->body.sprite->anim != 0x27)
+            sprite_set_action(&member->body, 0x27, 0, 0);
     }
 
     body->posX = group->baseX - gCosineTable[(body->targetX / 0x100) & 0xFF] / 0x40 * 160;
@@ -277,11 +265,8 @@ void orbit_parts_sway(struct Actor *body)
         if ((body->u.dx << 8) < body->targetX)
             return;
     }
-    else
-    {
-        if (body->targetX < (body->u.dx << 8))
-            return;
-    }
+    else if (body->targetX < (body->u.dx << 8))
+        return;
 
     body->dy = *(gScriptA + body->work.script.pos) << 4;
     if (body->dy != 0)
@@ -598,14 +583,12 @@ void move_base_toward_target(struct Actor *body)
             set_slot_value(0x10F, -1);
         }
     }
-
     /* the sprite grows as the radius closes in */
     scale = DIV(0x5000 - body->targetZ, 0x50 - body->dh);
     sprite = body->sprite;
     scale = (scale < 4) ? 4 : scale;
     sprite->scaleY = scale;
     sprite->scaleX = scale;
-
     /* turn, and place the body on the ellipse */
     body->targetX += body->targetY;
     trig = gCosineTable[(body->targetX / 0x100) & 0xFF] / 0x40;
@@ -613,18 +596,14 @@ void move_base_toward_target(struct Actor *body)
     body->posX = 0x2F00 - (offsetX * 0x280) / 0x100;
     trig = gSineTable[(body->targetX / 0x100) & 0xFF] / 0x40;
     body->posY = 0x6C00 - ((body->targetZ * trig) / 0x100);
-
     /* wait until the angle passes the current step's end */
     if (body->dy < 0)
     {
         if (body->u.dx << 8 < body->targetX)
             return;
     }
-    else
-    {
-        if (body->targetX < body->u.dx << 8)
-            return;
-    }
+    else if (body->targetX < body->u.dx << 8)
+        return;
     if (body->targetZ == body->dh << 8)
     {
         body->dy = (s8)gEllipseStepScript[body->work.script.pos++];

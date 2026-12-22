@@ -360,11 +360,9 @@ void obj_set_motion_mode(struct FieldObj *obj, u32 mode)
    when the depths are equal or both objects share a bit in their masks at ptr20 (bits 29-30). */
 s32 obj_compare_depth(struct FieldObj *a, struct FieldObj *b)
 {
-    if (a->depth != b->depth)
-    {
-        if ((a->slopeDir == 0 && b->slopeDir == 0) || !(a->tile->layers & b->tile->layers))
-            return a->depth - b->depth;
-    }
+    if (a->depth != b->depth &&
+        ((a->slopeDir == 0 && b->slopeDir == 0) || !(a->tile->layers & b->tile->layers)))
+        return a->depth - b->depth;
     return 0;
 }
 
@@ -698,18 +696,15 @@ void obj_place_sprite(struct FieldObj *obj, u16 camX, u16 camY, void *objs)
 
     if (obj->u.bro.drawnBelowAll)
     {
-        if (obj->visible)
+        if (obj->visible && !obj->disabled)
         {
-            if (!obj->disabled)
-            {
-                obj->screenX = sx = obj->posX / 0x100 - (s16)camX;
-                sy = (obj->posY - obj->posZ) / 0x100 - (s16)camY - 3;
-                obj->screenY = sy;
-                obj->sprite->x = obj->screenX + obj->spriteOfsX;
-                obj->sprite->y = (u16)(obj->screenY - obj->zOffset / 0x100 + (obj->spriteOfsY + 4));
-                obj->sprite->depth = 0xFFFF;
-                obj->screenZ = 0;
-            }
+            obj->screenX = sx = obj->posX / 0x100 - (s16)camX;
+            sy = (obj->posY - obj->posZ) / 0x100 - (s16)camY - 3;
+            obj->screenY = sy;
+            obj->sprite->x = obj->screenX + obj->spriteOfsX;
+            obj->sprite->y = (u16)(obj->screenY - obj->zOffset / 0x100 + (obj->spriteOfsY + 4));
+            obj->sprite->depth = 0xFFFF;
+            obj->screenZ = 0;
         }
     }
     else
@@ -717,15 +712,12 @@ void obj_place_sprite(struct FieldObj *obj, u16 camX, u16 camY, void *objs)
         obj_update_screen_pos(obj, camX, camY, objs);
     }
 
-    if (!obj->u.bro.attached->flags.bits.refresh)
+    if (!obj->u.bro.attached->flags.bits.refresh && obj->u.bro.attachedFollows)
     {
-        if (obj->u.bro.attachedFollows)
-        {
-            obj->u.bro.attached->x = obj->sprite->x + obj->u.bro.attachedX;
-            obj->u.bro.attached->y = obj->sprite->y + obj->u.bro.attachedY;
-            obj->u.bro.attached->depth = obj->sprite->depth + obj->u.bro.attachedDepth;
-            obj->u.bro.attached->priority.bits.prio0 = obj->sprite->priority.bits.prio0;
-        }
+        obj->u.bro.attached->x = obj->sprite->x + obj->u.bro.attachedX;
+        obj->u.bro.attached->y = obj->sprite->y + obj->u.bro.attachedY;
+        obj->u.bro.attached->depth = obj->sprite->depth + obj->u.bro.attachedDepth;
+        obj->u.bro.attached->priority.bits.prio0 = obj->sprite->priority.bits.prio0;
     }
 }
 
@@ -1099,23 +1091,17 @@ void flags_obj_update_stage(struct FieldObj *obj, u8 switchStage)
             if (obj->state != 4)
                 obj->state = 5;
         }
+        else if (obj->posZ + obj->zOffset >= obj->prev.posZ + obj->prev.zOffset)
+            obj->action = UNIT_STATE_AIR_UP;
         else
-        {
-            if (obj->posZ + obj->zOffset >= obj->prev.posZ + obj->prev.zOffset)
-                obj->action = UNIT_STATE_AIR_UP;
-            else
-                obj->action = UNIT_STATE_AIR_DOWN;
-        }
+            obj->action = UNIT_STATE_AIR_DOWN;
     }
+    else if (obj->speedX != 0)
+        obj->action = UNIT_STATE_WALK;
+    else if (obj->speedY != 0)
+        obj->action = UNIT_STATE_WALK;
     else
-    {
-        if (obj->speedX != 0)
-            obj->action = UNIT_STATE_WALK;
-        else if (obj->speedY != 0)
-            obj->action = UNIT_STATE_WALK;
-        else
-            obj->action = UNIT_STATE_STAND;
-    }
+        obj->action = UNIT_STATE_STAND;
     if (switchStage == 0)
         return;
     if (obj->moveMode || obj->moveHeld)
@@ -1149,11 +1135,8 @@ void obj_enter_stage4(struct FieldObj *obj)
             spriteId = 0x1052;
         obj_set_id(obj, spriteId);
     }
-    else
-    {
-        if (obj->sprite->flags.bits.hold)
-            obj_refresh_anim_state(obj, 1, -1, -1);
-    }
+    else if (obj->sprite->flags.bits.hold)
+        obj_refresh_anim_state(obj, 1, -1, -1);
     obj_init_motion(obj, obj->defaultJumpSpeed, obj->defaultGravity, -1);
     obj->u.bro.counter = 1;
     obj->action = UNIT_STATE_4;
@@ -1167,14 +1150,9 @@ void obj_update_stage3_id(struct FieldObj *obj)
 {
     u32 spriteId;
 
-    if (obj->index == 0)
-    {
-        if (obj->spriteKind == 0x103E)
-            goto setDefault;
-    }
-    if (obj->index != 1)
-        goto done;
-    if (obj->spriteKind != 0x1053)
+    if (obj->index == 0 && obj->spriteKind == 0x103E)
+        goto setDefault;
+    if (obj->index != 1 || obj->spriteKind != 0x1053)
         goto done;
 setDefault:
     obj->state = 3;

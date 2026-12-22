@@ -1368,12 +1368,9 @@ void step_end_action_a(struct Actor *obj)
     {
         end_action(obj);
     }
-    else
+    else if (obj->timer++ > 0x17)
     {
-        if (obj->timer++ > 0x17)
-        {
-            end_action(obj);
-        }
+        end_action(obj);
     }
 }
 
@@ -1418,12 +1415,9 @@ void step_end_action_b(struct Actor *obj)
     {
         end_action(obj);
     }
-    else
+    else if (obj->timer++ > 0x13)
     {
-        if (obj->timer++ > 0x13)
-        {
-            end_action(obj);
-        }
+        end_action(obj);
     }
 }
 
@@ -2143,12 +2137,9 @@ void step_end_action_23(struct Actor *obj)
     {
         end_action(obj);
     }
-    else
+    else if (obj->timer++ > 0x17)
     {
-        if (obj->timer++ > 0x17)
-        {
-            end_action(obj);
-        }
+        end_action(obj);
     }
 }
 
@@ -2193,12 +2184,9 @@ void step_end_action_19(struct Actor *obj)
     {
         end_action(obj);
     }
-    else
+    else if (obj->timer++ > 0x13)
     {
-        if (obj->timer++ > 0x13)
-        {
-            end_action(obj);
-        }
+        end_action(obj);
     }
 }
 

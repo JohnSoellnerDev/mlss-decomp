@@ -199,20 +199,17 @@ u32 obj_behavior_e1e0(struct TransObj *obj, u32 ctx, u16 gravity, s32 *view, u8 
                     obj_get_sprite(obj)->rotation = (gCosineTable[obj->u.mover.phase & 0xFF] / 512) << 8;
                 }
             }
+            else if (obj->pos.x - gGamePtr->heroA->pos.x < 0x6400)
+            {
+                obj->accelX = 0x4000;
+                obj_set_sprite_kind(obj, 4);
+                obj_get_sprite(obj)->rotation = 0;
+                obj->state = HOMING_CHASE;
+            }
             else
             {
-                if (obj->pos.x - gGamePtr->heroA->pos.x < 0x6400)
-                {
-                    obj->accelX = 0x4000;
-                    obj_set_sprite_kind(obj, 4);
-                    obj_get_sprite(obj)->rotation = 0;
-                    obj->state = HOMING_CHASE;
-                }
-                else
-                {
-                    obj->u.mover.phase += 4;
-                    obj_get_sprite(obj)->rotation = (gCosineTable[obj->u.mover.phase & 0xFF] / 512) << 8;
-                }
+                obj->u.mover.phase += 4;
+                obj_get_sprite(obj)->rotation = (gCosineTable[obj->u.mover.phase & 0xFF] / 512) << 8;
             }
             break;
         case HOMING_CHASE:

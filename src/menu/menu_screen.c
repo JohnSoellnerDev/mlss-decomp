@@ -1027,7 +1027,6 @@ void status_obj_step_0a54(struct Credits *obj)
             gBgRequestPtr->effect = 0;
         }
     }
-
     /* the two palette fades: each step mixes the start colours towards the target colours */
     for (j = 0; j < 2; j++)
     {
@@ -1642,18 +1641,15 @@ void status_obj_step_0a54(struct Credits *obj)
                         gBgRequestPtr->win1Top = 0xA0 - gBgRequestPtr->win0Bottom;
                     }
                 }
-                else
+                else if (obj->spriteY[1] > 0xBFF)
                 {
-                    if (obj->spriteY[1] > 0xBFF)
+                    gBgRequestPtr->win0Bottom = obj->spriteY[1] / 256 - 12;
+                    if (gBgRequestPtr->win0Bottom > 0x4F)
                     {
-                        gBgRequestPtr->win0Bottom = obj->spriteY[1] / 256 - 12;
-                        if (gBgRequestPtr->win0Bottom > 0x4F)
-                        {
-                            gBgRequestPtr->win0Bottom = 0x50;
-                            obj->windowsFollowY = 0;
-                        }
-                        gBgRequestPtr->win1Top = 0xA0 - gBgRequestPtr->win0Bottom;
+                        gBgRequestPtr->win0Bottom = 0x50;
+                        obj->windowsFollowY = 0;
                     }
+                    gBgRequestPtr->win1Top = 0xA0 - gBgRequestPtr->win0Bottom;
                 }
             }
             if (obj->sprites[i]->flags.bits.refresh)

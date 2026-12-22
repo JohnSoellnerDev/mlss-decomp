@@ -334,16 +334,13 @@ void update_slot_sprites(void)
                 MEM_COPY(map_table_palette(0x17), pal, 0x20);
             }
         }
-        else
+        else if (hero->status & STATUS_POISON)
         {
-            if (hero->status & STATUS_POISON)
-            {
-                MEM_COPY(map_table_palette(0x15), pal, 0x20);
-            }
-            else if (hero->status & STATUS_POISON_SHORT)
-            {
-                MEM_COPY(map_table_palette(0x13), pal, 0x20);
-            }
+            MEM_COPY(map_table_palette(0x15), pal, 0x20);
+        }
+        else if (hero->status & STATUS_POISON_SHORT)
+        {
+            MEM_COPY(map_table_palette(0x13), pal, 0x20);
         }
         if (gSys.gbPlayer == 0)
         {
@@ -360,20 +357,17 @@ void update_slot_sprites(void)
                 ((u16 *)pal)[1] = 0x33BF;
             }
         }
-        else
+        else if (level == 1)
         {
-            if (level == 1)
-            {
-                ((u16 *)pal)[1] = 0x14E6;
-            }
-            else if (level == 2)
-            {
-                ((u16 *)pal)[1] = 0x4A93;
-            }
-            else if (level == 3)
-            {
-                ((u16 *)pal)[1] = 0x275B;
-            }
+            ((u16 *)pal)[1] = 0x14E6;
+        }
+        else if (level == 2)
+        {
+            ((u16 *)pal)[1] = 0x4A93;
+        }
+        else if (level == 3)
+        {
+            ((u16 *)pal)[1] = 0x275B;
         }
     }
 }
@@ -425,27 +419,23 @@ void update_sprite_list(void)
             entry = node->obj;
             timer = --node->timer;
 
-            if (timer == 0)
+            if (timer != 0)
             {
-                goto release;
+                linkFlags = entry->flags.byte;
+                if (timer >= 0 || !(8 & linkFlags))
+                {
+                    entry->x = 0x78;
+                    entry->y = 0x50;
+                    visible = 0x20;
+                    visible &= linkFlags;
+                    if (visible)
+                    {
+                        sprite_entry_update(entry);
+                        node->fn(node);
+                    }
+                    goto next;
+                }
             }
-            linkFlags = entry->flags.byte;
-            if (timer < 0 && (8 & linkFlags))
-            {
-                goto release;
-            }
-            entry->x = 0x78;
-            entry->y = 0x50;
-            visible = 0x20;
-            visible &= linkFlags;
-            if (visible)
-            {
-                sprite_entry_update(entry);
-                node->fn(node);
-            }
-            goto next;
-
-        release:
             obj_release_node(entry);
             if (node->data != NULL)
             {
@@ -773,14 +763,11 @@ void alloc_slot_for_node(struct TaskNode *task)
         palIndex++;
     for (i = 0; i <= 7; i++)
     {
-        if (((((u16)(gWorld->spriteSlots >> i)) ^ 1) & 1) == 0)
+        if (((((u16)(gWorld->spriteSlots >> i)) ^ 1) & 1) == 0 &&
+            gWorld->fader->slots[i].rows.bits.row == palIndex && gWorld->fader->slots[i].kind.bits.state != 0)
         {
-            if (gWorld->fader->slots[i].rows.bits.row == palIndex &&
-                gWorld->fader->slots[i].kind.bits.state != 0)
-            {
-                task->fn = NULL;
-                return;
-            }
+            task->fn = NULL;
+            return;
         }
     }
     freeSlot = 0;
@@ -825,16 +812,13 @@ void alloc_slot_refresh_for_node(struct TaskNode *task)
         palIndex++;
     for (i = 0; i <= 7; i++)
     {
-        if (((((u16)(gWorld->spriteSlots >> i)) ^ 1) & 1) == 0)
+        if (((((u16)(gWorld->spriteSlots >> i)) ^ 1) & 1) == 0 &&
+            gWorld->fader->slots[i].rows.bits.row == palIndex && gWorld->fader->slots[i].kind.bits.state != 0)
         {
-            if (gWorld->fader->slots[i].rows.bits.row == palIndex &&
-                gWorld->fader->slots[i].kind.bits.state != 0)
-            {
-                menu_entry_refresh(gWorld->fader, i, 0);
-                sprite_alloc(gWorld->fader, i, key, palIndex + 0x10, 0xFFFF, 0xFFFF);
-                task->fn = NULL;
-                return;
-            }
+            menu_entry_refresh(gWorld->fader, i, 0);
+            sprite_alloc(gWorld->fader, i, key, palIndex + 0x10, 0xFFFF, 0xFFFF);
+            task->fn = NULL;
+            return;
         }
     }
     freeSlot = 0;
@@ -1155,16 +1139,15 @@ struct Actor *pool_slot_init(s32 slot, u32 height)
 
     if (slot <= OBJ_FIXED_FIRST - 1)
     {
-        goto none;
+        return NULL;
     }
     if (slot > OBJ_FIXED_LAST)
     {
-        goto none;
+        return NULL;
     }
     obj = WORK_SLOT_ACTOR(slot);
     if (obj->mode.bits.side == OBJ_MODE_FIXED)
     {
-    none:
         return NULL;
     }
     rec = obj->sprite;
@@ -1297,7 +1280,7 @@ void obj_release(struct Actor *obj)
                     prev->next = obj->next;
                 else
                     gWorld->layers = obj->next;
-                goto unlinked;
+                break;
             }
         unlinked:;
         }

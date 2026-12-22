@@ -64,24 +64,21 @@ void obj_random_pose(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
             }
         }
     }
-    else
+    else if (--params->path.next < 0)
     {
-        if (--params->path.next < 0)
+        switch (params->path.mode)
         {
-            switch (params->path.mode)
-            {
-            case 0:
-                params->path.next = params->path.count - 1;
-                break;
-            case 1:
-                params->path.backward = 0;
-                params->path.next += 2;
-                break;
-            case 2:
-                params->path.next = 0;
-                params->path.random = 0;
-                break;
-            }
+        case 0:
+            params->path.next = params->path.count - 1;
+            break;
+        case 1:
+            params->path.backward = 0;
+            params->path.next += 2;
+            break;
+        case 2:
+            params->path.next = 0;
+            params->path.random = 0;
+            break;
         }
     }
     params->path.cur = params->path.next;
@@ -585,24 +582,21 @@ void obj_random_offset_step(struct FieldObj *obj)
             }
         }
     }
-    else
+    else if (--params->path.cur < 0)
     {
-        if (--params->path.cur < 0)
+        switch (params->path.mode)
         {
-            switch (params->path.mode)
-            {
-            case 0:
-                params->path.cur = params->path.count - 1;
-                break;
-            case 1:
-                params->path.backward = 0;
-                params->path.cur += 2;
-                break;
-            case 2:
-                params->path.cur = 0;
-                params->path.random = 0;
-                break;
-            }
+        case 0:
+            params->path.cur = params->path.count - 1;
+            break;
+        case 1:
+            params->path.backward = 0;
+            params->path.cur += 2;
+            break;
+        case 2:
+            params->path.cur = 0;
+            params->path.random = 0;
+            break;
         }
     }
 }

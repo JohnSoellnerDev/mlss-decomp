@@ -249,77 +249,78 @@ s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 unused
                 if (targetLevel == 0x6300)
                 {
                     cap = 0;
-                    goto l_e99e;
-                }
-                range = targetLevel * 25;
-                code = range / 256;
-                if (val <= code + targetLevel + 1 && val >= targetLevel - code - 1)
-                {
-                    q = actorStrength * 0xA00 / targetStrength;
-                    if (q < 0)
-                    {
-                        q += 0xFF;
-                    }
-                    q >>= 8;
-                    if (q <= 5)
-                    {
-                        q = 6;
-                    }
-                    if (q > 16)
-                    {
-                        q = 0xF;
-                    }
                 }
                 else
                 {
-                    range = targetLevel / 4;
-                    if (val <= range + targetLevel + 2 && val >= targetLevel - range - 2)
+                    range = targetLevel * 25;
+                    code = range / 256;
+                    if (val <= code + targetLevel + 1 && val >= targetLevel - code - 1)
                     {
-                        q = actorStrength * 0xC00 / targetStrength;
+                        q = actorStrength * 0xA00 / targetStrength;
                         if (q < 0)
                         {
                             q += 0xFF;
                         }
                         q >>= 8;
-                        if (q <= 9)
+                        if (q <= 5)
                         {
-                            q = 10;
+                            q = 6;
                         }
-                        if (q > 20)
+                        if (q > 16)
                         {
-                            q = 0x14;
+                            q = 0xF;
                         }
                     }
                     else
                     {
-                        q = actorStrength * 0x600 / targetStrength;
-                        if (q < 0)
+                        range = targetLevel / 4;
+                        if (val <= range + targetLevel + 2 && val >= targetLevel - range - 2)
                         {
-                            q += 0xFF;
+                            q = actorStrength * 0xC00 / targetStrength;
+                            if (q < 0)
+                            {
+                                q += 0xFF;
+                            }
+                            q >>= 8;
+                            if (q <= 9)
+                            {
+                                q = 10;
+                            }
+                            if (q > 20)
+                            {
+                                q = 0x14;
+                            }
                         }
-                        q >>= 8;
-                        if (q <= 3)
+                        else
                         {
-                            q = 4;
-                        }
-                        if (q > 10)
-                        {
-                            q = 10;
+                            q = actorStrength * 0x600 / targetStrength;
+                            if (q < 0)
+                            {
+                                q += 0xFF;
+                            }
+                            q >>= 8;
+                            if (q <= 3)
+                            {
+                                q = 4;
+                            }
+                            if (q > 10)
+                            {
+                                q = 10;
+                            }
                         }
                     }
-                }
-                cap = q;
-                if (power != actorStrength)
-                {
-                    cap += 0xF;
-                    if (cap > 0x19)
+                    cap = q;
+                    if (power != actorStrength)
                     {
-                        cap = 0x19;
+                        cap += 0xF;
+                        if (cap > 0x19)
+                        {
+                            cap = 0x19;
+                        }
                     }
                 }
             }
 
-        l_e99e:
             if (roll < (u32)cap)
             {
                 effect = 2;
@@ -435,14 +436,11 @@ s32 partner_link_update(struct Actor *obj, struct Actor *partner, s32 kind)
         partner->dh = effect;
     }
     apply_partner_effect(obj, partner, amount, effect, partner->posX / 0x100, partner->posZ / 0x100, 0);
-    if (!partner->part->battleFlags.bits.staysUp)
+    if (!partner->part->battleFlags.bits.staysUp && partner->part->hp == 0)
     {
-        if (partner->part->hp == 0)
-        {
-            obj_stop(partner);
-            partner->part->status = 0;
-            return 1;
-        }
+        obj_stop(partner);
+        partner->part->status = 0;
+        return 1;
     }
     if (obj->attack != NULL && (obj->attack->flags8 & 0x80) != 0 && obj->handler54 != NULL)
         obj->state = obj->handler54;
@@ -473,13 +471,10 @@ u32 hero_random_offset(struct Actor *obj)
         state->hp = 0;
     else
         state->hp -= amount;
-    if (!state->battleFlags.bits.staysUp)
+    if (!state->battleFlags.bits.staysUp && state->hp == 0)
     {
-        if (state->hp == 0)
-        {
-            obj_stop(obj);
-            state->status = 0;
-        }
+        obj_stop(obj);
+        state->status = 0;
     }
     obj->damage = amount;
     obj->popupKind = 4;
@@ -655,13 +650,10 @@ void attach_marker_to_part(struct Actor *obj, struct Actor *marker, s32 damage, 
         if (kind == -2)
             set_slot_value(0x73, -1);
     }
-    else
-    {
-        if (kind == -1)
-            set_slot_value(0x72, -1);
-        else if (kind == -2)
-            set_slot_value(0x72, -1);
-    }
+    else if (kind == -1)
+        set_slot_value(0x72, -1);
+    else if (kind == -2)
+        set_slot_value(0x72, -1);
     part_flags = part->status;
     if (part->hp != 0 && obj->hitStatus != 0 &&
         (u8)anim_dispatch(part, obj->hitStatus, obj->statusArg.bits.value, obj->statusExtra))

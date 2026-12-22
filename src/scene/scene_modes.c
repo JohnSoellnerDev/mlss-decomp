@@ -619,18 +619,15 @@ ByteArg f;
 
     reset_pair_slots(obj);
     serial_link_disable();
-    if (keep == 1)
+    if (keep == 1 && !obj->together && !obj->switching && obj->leftBro == 31)
     {
-        if (!obj->together && !obj->switching && obj->leftBro == 31)
-        {
-            obj->leftBro = obj->leader ^ 1;
-            obj->leftBroRoom = obj->room;
-            obj->leftBroDir = obj->subB->dir;
-            obj->leftBroX = obj->subB->posX;
-            obj->leftBroY = obj->subB->posY;
-            obj->leftBroZ = obj->subB->posZ;
-            obj->leftBroZOffset = obj->subB->zOffset;
-        }
+        obj->leftBro = obj->leader ^ 1;
+        obj->leftBroRoom = obj->room;
+        obj->leftBroDir = obj->subB->dir;
+        obj->leftBroX = obj->subB->posX;
+        obj->leftBroY = obj->subB->posY;
+        obj->leftBroZ = obj->subB->posZ;
+        obj->leftBroZOffset = obj->subB->zOffset;
     }
     obj_destroy_children(obj);
     for (i = 0; i < 8; i++)
@@ -763,7 +760,9 @@ void update_entity_render(struct Room *obj)
     entity->posY = y;
     entity->zOffset = obj->enterZOffset;
     if (obj->enterZ >= 0)
+    {
         entity->posZ = obj->enterZ;
+    }
     else
     {
         s32 outA;
@@ -805,22 +804,19 @@ void update_entity_render(struct Room *obj)
             OBJ_CALL(partner, refreshMotion, 1);
             obj->leftBro = 0x1f;
         }
-        else
+        else if (!obj->switching && obj->leftBro != 31)
         {
-            if (!obj->switching && obj->leftBro != 31)
+            if (obj->leftBroRoom == obj->room)
             {
-                if (obj->leftBroRoom == obj->room)
-                {
-                    obj_set_or_add_pos(partner, obj->leftBroX, obj->leftBroY,
-                                       obj->leftBroZ + obj->leftBroZOffset, 1, 0);
-                    partner->dir = obj->leftBroDir;
-                    obj->leftBro = 0x1f;
-                }
-                else
-                {
-                    obj_set_sprite_link(partner, 0);
-                    obj_set_active(partner, 0);
-                }
+                obj_set_or_add_pos(partner, obj->leftBroX, obj->leftBroY, obj->leftBroZ + obj->leftBroZOffset,
+                                   1, 0);
+                partner->dir = obj->leftBroDir;
+                obj->leftBro = 0x1f;
+            }
+            else
+            {
+                obj_set_sprite_link(partner, 0);
+                obj_set_active(partner, 0);
             }
         }
     }

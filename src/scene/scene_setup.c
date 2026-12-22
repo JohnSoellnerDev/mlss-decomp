@@ -226,28 +226,25 @@ void obj_place_on_screen(struct IrisObj *iris, struct Vec2 *hero)
         }
     }
     frozen = (s16)(iris->flags & 0x20);
-    if (frozen == 0)
+    if (frozen == 0 && (s16)iris->wobblePhase > 0)
     {
-        if ((s16)iris->wobblePhase > 0)
+        iris->wobblePhase += 12;
+        if ((s16)iris->wobblePhase > 0xFF)
         {
-            iris->wobblePhase += 12;
-            if ((s16)iris->wobblePhase > 0xFF)
-            {
-                iris->wobblePhase = 0;
-            }
-            /* wobble = cos / 64 * 3, rounding towards zero */
-            v = gCosineTable[(u8)iris->wobblePhase];
-            if (v < 0)
-            {
-                v += 0x3F;
-            }
-            v >>= 6;
-            wobble = v * 3;
-            iris->unk20 = wobble;
-            iris->wobbleY = wobble;
-            iris->offset.x += iris->wobbleX;
-            iris->offset.y += (s16)iris->wobbleY;
+            iris->wobblePhase = 0;
         }
+        /* wobble = cos / 64 * 3, rounding towards zero */
+        v = gCosineTable[(u8)iris->wobblePhase];
+        if (v < 0)
+        {
+            v += 0x3F;
+        }
+        v >>= 6;
+        wobble = v * 3;
+        iris->unk20 = wobble;
+        iris->wobbleY = wobble;
+        iris->offset.x += iris->wobbleX;
+        iris->offset.y += (s16)iris->wobbleY;
     }
     iris->scroll.x = -(hero->x + iris->offset.x);
     iris->scroll.y = -(heroY + iris->offset.y);
@@ -1155,30 +1152,28 @@ s32 transition_scene_update(struct GameState *game)
             }
             break;
         case TRANS_KIND_SIGN_A:
-            if (*flags & 1)
+            if (*flags & 1 &&
+                OBJ_CALL(obj, update, &game->tileBufs[0], game->gravity, &game->scroll, TRANS_MSG_FRAME))
             {
-                if (OBJ_CALL(obj, update, &game->tileBufs[0], game->gravity, &game->scroll, TRANS_MSG_FRAME))
+                if (gGamePtr->flags & GAME_FLAG_MODE_6)
                 {
-                    if (gGamePtr->flags & GAME_FLAG_MODE_6)
-                    {
-                        s16 value = obj_get_value(gGamePtr->counter);
+                    s16 value = obj_get_value(gGamePtr->counter);
 
-                        if (value >= gSceneStateTable_083CCAC0[gGamePtr->level].coinGoal)
-                            result = 1;
-                        else
-                            result = 3;
-                    }
+                    if (value >= gSceneStateTable_083CCAC0[gGamePtr->level].coinGoal)
+                        result = 1;
                     else
-                    {
-                        s16 value = obj_get_value(gGamePtr->counter);
-
-                        if (value >= gSceneStateTable_083CCAC0[gGamePtr->level].coinGoal)
-                            result = 2;
-                        else
-                            result = 3;
-                    }
-                    obj_clear_field20(gGamePtr->counter);
+                        result = 3;
                 }
+                else
+                {
+                    s16 value = obj_get_value(gGamePtr->counter);
+
+                    if (value >= gSceneStateTable_083CCAC0[gGamePtr->level].coinGoal)
+                        result = 2;
+                    else
+                        result = 3;
+                }
+                obj_clear_field20(gGamePtr->counter);
             }
             break;
         case TRANS_KIND_SIGN_B:
@@ -1336,10 +1331,11 @@ struct TransObj *obj_create(void *unused, const struct TransSpawn *spawn)
     {
     case TRANS_KIND_HERO_A:
         heapTag = gHeapTagObjKind0;
-        goto generic;
+        obj = obj_create_e3c0(heap_alloc2(0x48, 1, heapTag, 0), spawn, 0);
+        OBJ_CALL(obj, update, NULL, 0, NULL, TRANS_MSG_CREATED);
+        return obj;
     case TRANS_KIND_HERO_B:
         heapTag = gHeapTagObjKind1;
-    generic:
         obj = obj_create_e3c0(heap_alloc2(0x48, 1, heapTag, 0), spawn, 0);
         OBJ_CALL(obj, update, NULL, 0, NULL, TRANS_MSG_CREATED);
         return obj;

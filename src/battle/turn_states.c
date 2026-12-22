@@ -337,14 +337,12 @@ void state_ready_check(struct TaskNode *owner)
 {
     void (*fn)(struct TaskNode *);
 
-    if (gWorld->active->id < 0 && gWorld->brosFlags.bits.carrying)
+    if (gWorld->active->id < 0 && gWorld->brosFlags.bits.carrying &&
+        ((gWorld->fig[0]->status | gWorld->fig[1]->status) & STATUS_DOWN) == 0)
     {
-        if (((gWorld->fig[0]->status | gWorld->fig[1]->status) & STATUS_DOWN) == 0)
-        {
-            gWorkBuf->savedState = owner->fn;
-            owner->fn = figure_pair_begin;
-            return;
-        }
+        gWorkBuf->savedState = owner->fn;
+        owner->fn = figure_pair_begin;
+        return;
     }
     owner->x = 2;
     owner->y = 2;
@@ -406,14 +404,12 @@ void state_wait_menu(struct TaskNode *owner)
     struct ActorPart *battler;
 
     battler = gWorld->active;
-    if (battler->id < 0 && gWorld->brosFlags.bits.carrying)
+    if (battler->id < 0 && gWorld->brosFlags.bits.carrying &&
+        ((gWorld->fig[0]->status | gWorld->fig[1]->status) & STATUS_DOWN) == 0)
     {
-        if (((gWorld->fig[0]->status | gWorld->fig[1]->status) & STATUS_DOWN) == 0)
-        {
-            gWorkBuf->savedState = owner->fn;
-            owner->fn = figure_pair_begin;
-            return;
-        }
+        gWorkBuf->savedState = owner->fn;
+        owner->fn = figure_pair_begin;
+        return;
     }
     sprite_load_active_tables();
     if ((battler->status & STATUS_POISONED) != 0 && battler->turns.b.byte0.bits.poison != 1)
@@ -789,11 +785,8 @@ void state_select_targets(struct TaskNode *obj)
         if (test_flag(gSaveData->roomFlags, NULL, 0x208))
             gWorld->soloAttacks[i++] = 2;
     }
-    else
-    {
-        if (test_flag(gSaveData->roomFlags, NULL, 0x209))
-            gWorld->soloAttacks[i++] = 2;
-    }
+    else if (test_flag(gSaveData->roomFlags, NULL, 0x209))
+        gWorld->soloAttacks[i++] = 2;
     gWorld->soloCount = i;
     party_entry = &gParty->bros[side];
     rows = gStatusRowA;
@@ -1871,24 +1864,18 @@ void hero_marker_create(struct TaskNode *owner)
         for (i = 7; i >= 0; i -= 2)
         {
             fig = figSlot[0];
-            if (fig->body.mode.bits.side == side)
+            if (fig->body.mode.bits.side == side && !fig->attackFlags.bits.untargetable)
             {
-                if (!fig->attackFlags.bits.untargetable)
-                {
-                    node = sprite_node_alloc(0x80000000, 0, 0);
-                    node->next = gWorld->targetMarks->chain;
-                    gWorld->targetMarks->chain = node;
-                }
+                node = sprite_node_alloc(0x80000000, 0, 0);
+                node->next = gWorld->targetMarks->chain;
+                gWorld->targetMarks->chain = node;
             }
             fig = figSlot[1];
-            if (fig->body.mode.bits.side == side)
+            if (fig->body.mode.bits.side == side && !fig->attackFlags.bits.untargetable)
             {
-                if (!fig->attackFlags.bits.untargetable)
-                {
-                    node = sprite_node_alloc(0x80000000, 0, 0);
-                    node->next = gWorld->targetMarks->chain;
-                    gWorld->targetMarks->chain = node;
-                }
+                node = sprite_node_alloc(0x80000000, 0, 0);
+                node->next = gWorld->targetMarks->chain;
+                gWorld->targetMarks->chain = node;
             }
             figSlot += 2;
         }

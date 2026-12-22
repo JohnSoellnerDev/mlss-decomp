@@ -113,7 +113,6 @@ void hero_b_step_window_d72e4(struct Actor *body)
     {
         b->flags.bits.absTarget = 0;
     }
-
     /* The marks before the end of the step only count while no timer mode is set. */
     do
     {
@@ -147,38 +146,35 @@ void hero_b_step_window_d72e4(struct Actor *body)
         }
     } while (0);
 
-    if (TIMING_RESULT(b) != TIMING_PENDING)
-        goto finish;
-
-    if (step_reached(b, full))
+    if (TIMING_RESULT(b) == TIMING_PENDING)
     {
-        world_mode_set_bit4();
-        SET_TIMING_RESULT(b, TIMING_MISSED);
-        body_speed_reset(a, b, partner);
-        display_flush();
-        obj_free_parts(a);
-        goto finish;
+        if (step_reached(b, full))
+        {
+            world_mode_set_bit4();
+            SET_TIMING_RESULT(b, TIMING_MISSED);
+            body_speed_reset(a, b, partner);
+            display_flush();
+            obj_free_parts(a);
+        }
+        else if (b->progress <= full)
+        {
+            if ((gSys.keys[1].pressed & 1) == 0)
+            {
+                if ((gSys.keys[1].pressed & 3) == 0)
+                    goto finish;
+            }
+
+            world_mode_set_bit4();
+            if (!world_mode_bit3())
+            {
+                SET_TIMING_RESULT(b, TIMING_MISSED);
+                body_speed_reset(a, b, partner);
+                display_flush();
+                obj_free_parts(a);
+                body_set_pose(6, a, 0x2E, -8);
+            }
+        }
     }
-
-    if (b->progress > full)
-        goto finish;
-
-    if ((gSys.keys[1].pressed & 1) == 0)
-    {
-        if ((gSys.keys[1].pressed & 3) == 0)
-            goto finish;
-    }
-
-    world_mode_set_bit4();
-    if (world_mode_bit3())
-        goto finish;
-
-    SET_TIMING_RESULT(b, TIMING_MISSED);
-    body_speed_reset(a, b, partner);
-    display_flush();
-    obj_free_parts(a);
-    body_set_pose(6, a, 0x2E, -8);
-
 finish:
     tmode = TIMING_RESULT(b);
     if (tmode != TIMING_PENDING && step_in_window(b, lead12, full) && tmode > TIMING_MISSED)
@@ -188,13 +184,10 @@ finish:
         return;
     }
 
-    if (step_reached(b, mark))
+    if (step_reached(b, mark) && ACTOR_ACTIVE(a))
     {
-        if (ACTOR_ACTIVE(a))
-        {
-            sprite_set_action(a, 1, 0x2024, 0);
-            a->sprite->flags.bits.mode = 0;
-        }
+        sprite_set_action(a, 1, 0x2024, 0);
+        a->sprite->flags.bits.mode = 0;
     }
 
     if (!b->flags.motion.done)
@@ -502,11 +495,8 @@ void hero_b_step_d8164(struct Actor *body)
         return;
 
     set_slot_value(0x9B, -1);
-    if (partner->baseZ == 0)
-    {
-        if (ACTOR_ACTIVE(partner))
-            partner->state = hero_b_link_a;
-    }
+    if (partner->baseZ == 0 && ACTOR_ACTIVE(partner))
+        partner->state = hero_b_link_a;
     if (ACTOR_ACTIVE(heroB))
     {
         sprite_set_action(heroB, 0x12, 0x2066, 0);
@@ -543,12 +533,10 @@ void hero_b_partner_place_height(struct Actor *obj)
     struct Actor *owner = obj->owner;
 
     state_stack_advance_progress(body);
-    if (owner->work.partner.joined != 0 && (owner->baseZ << 6) < body->ofsZ * body->progress)
+    if (owner->work.partner.joined != 0 && (owner->baseZ << 6) < body->ofsZ * body->progress &&
+        ACTOR_ACTIVE(owner))
     {
-        if (ACTOR_ACTIVE(owner))
-        {
-            owner->state = hero_b_link_a;
-        }
+        owner->state = hero_b_link_a;
     }
     if (body->flags.motion.done)
     {
@@ -588,12 +576,9 @@ void hero_b_follow_child_pos_then_next(struct Actor *obj)
     heroB->child->posX = heroB->posX;
     heroB->child->posY = heroB->posY;
     heroB->child->posZ = heroB->posZ;
-    if (owner->work.partner.joined != 0 && owner->baseZ < heroB->posZ + heroB->ofsZ)
+    if (owner->work.partner.joined != 0 && owner->baseZ < heroB->posZ + heroB->ofsZ && ACTOR_ACTIVE(owner))
     {
-        if (ACTOR_ACTIVE(owner))
-        {
-            owner->state = hero_b_link_a;
-        }
+        owner->state = hero_b_link_a;
     }
     if (heroB->flags.motion.done)
     {

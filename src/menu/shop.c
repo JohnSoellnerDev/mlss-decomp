@@ -1028,30 +1028,27 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                     else
                         obj->bro = obj->broPick & 0x7F;
                 }
+                else if (!room->together && !room->switching)
+                {
+                    if (!(obj->broPick & 0x7F))
+                        obj->bro = room->leader;
+                    else
+                        obj->bro = 0xFF;
+                }
                 else
                 {
-                    if (!room->together && !room->switching)
+                    u8 bro = obj->broPick & 0x7F;
+                    u8 wearers = gRowTable[obj->entries[obj->pick & 0x7F] & 0x7F].wearers11;
+
+                    if (bro != (wearers + 1) >> 1)
                     {
-                        if (!(obj->broPick & 0x7F))
-                            obj->bro = room->leader;
+                        if (wearers == 3)
+                            obj->bro = bro;
                         else
-                            obj->bro = 0xFF;
+                            obj->bro = wearers - 1;
                     }
                     else
-                    {
-                        u8 bro = obj->broPick & 0x7F;
-                        u8 wearers = gRowTable[obj->entries[obj->pick & 0x7F] & 0x7F].wearers11;
-
-                        if (bro != (wearers + 1) >> 1)
-                        {
-                            if (wearers == 3)
-                                obj->bro = bro;
-                            else
-                                obj->bro = wearers - 1;
-                        }
-                        else
-                            obj->bro = 0xFF;
-                    }
+                        obj->bro = 0xFF;
                 }
                 obj->handState = 1;
                 obj->handPath[0][0] = 0x1C;
@@ -1120,23 +1117,20 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                         obj->cursor->x = (obj->broPick & 0x7F) * 62 + 0x18;
                     }
                 }
-                else
+                else if (!room->together && !room->switching &&
+                         (gRowTable[obj->entries[obj->pick & 0x7F] & 0x7F].wearers11 >> room->leader) & 1)
                 {
-                    if (!room->together && !room->switching &&
-                        (gRowTable[obj->entries[obj->pick & 0x7F] & 0x7F].wearers11 >> room->leader) & 1)
+                    if ((obj->broPick & 0x7F) != 1)
                     {
-                        if ((obj->broPick & 0x7F) != 1)
-                        {
-                            obj->broPick = obj->broPick + 1;
-                            obj->cursor->x = (obj->broPick & 0x7F) * 62 + 0x18;
-                        }
-                    }
-                    else if ((obj->broPick & 0x7F) !=
-                             (gRowTable[obj->entries[obj->pick & 0x7F] & 0x7F].wearers11 + 1) >> 1)
-                    {
-                        obj->broPick++;
+                        obj->broPick = obj->broPick + 1;
                         obj->cursor->x = (obj->broPick & 0x7F) * 62 + 0x18;
                     }
+                }
+                else if ((obj->broPick & 0x7F) !=
+                         (gRowTable[obj->entries[obj->pick & 0x7F] & 0x7F].wearers11 + 1) >> 1)
+                {
+                    obj->broPick++;
+                    obj->cursor->x = (obj->broPick & 0x7F) * 62 + 0x18;
                 }
                 set_slot_value(0x5F, -1);
             }
@@ -1515,26 +1509,27 @@ u16 *draw_party_panel(struct ShopMenu *obj, u16 *oam)
             if (obj->row <= 1)
                 oam = draw_sprite(oam, 0xA0, 0x18, 0, 1, 1, 0x278, 2, 0, 0, 0);
             else if (obj->row <= 3)
+            {
                 oam = draw_sprite(oam, 0xA0, 0x18, 0, 2, 2, 0x27C, 2, 0, 0, 0);
+            }
             else
             {
                 oam = draw_sprite(oam, 0xA0, 0x18, 0, 2, 2, 0x284, 2, 0, 0, 0);
                 oam = draw_sprite(oam, 0xA0, 0x38, 0, 0, 1, 0x28C, 2, 0, 0, 0);
             }
         }
+        else if (obj->row == 0)
+            oam = draw_sprite(oam, 0xA0, 0x18, 0, 1, 1, 0x156, 2, 0, 0, 0);
+        else if (obj->row <= 2)
+            oam = draw_sprite(oam, 0xA0, 0x18, 0, 1, 1, 0x278, 2, 0, 0, 0);
+        else if (obj->row <= 4)
+        {
+            oam = draw_sprite(oam, 0xA0, 0x18, 0, 2, 2, 0x27C, 2, 0, 0, 0);
+        }
         else
         {
-            if (obj->row == 0)
-                oam = draw_sprite(oam, 0xA0, 0x18, 0, 1, 1, 0x156, 2, 0, 0, 0);
-            else if (obj->row <= 2)
-                oam = draw_sprite(oam, 0xA0, 0x18, 0, 1, 1, 0x278, 2, 0, 0, 0);
-            else if (obj->row <= 4)
-                oam = draw_sprite(oam, 0xA0, 0x18, 0, 2, 2, 0x27C, 2, 0, 0, 0);
-            else
-            {
-                oam = draw_sprite(oam, 0xA0, 0x18, 0, 2, 2, 0x284, 2, 0, 0, 0);
-                oam = draw_sprite(oam, 0xA0, 0x38, 0, 0, 1, 0x28C, 2, 0, 0, 0);
-            }
+            oam = draw_sprite(oam, 0xA0, 0x18, 0, 2, 2, 0x284, 2, 0, 0, 0);
+            oam = draw_sprite(oam, 0xA0, 0x38, 0, 0, 1, 0x28C, 2, 0, 0, 0);
         }
     }
 
@@ -1725,21 +1720,22 @@ rows:
         {
             u8 *count;
 
-            if (!(obj->gearList & 0x80))
-                goto cursor;
-            carried[0] = gParty->gearCount;
-            carried[1] = gParty->gearCCount;
-            if (obj->gearList & 0x7F)
-                oam = draw_sprite(oam, 0xC0, 0x2C, 0, 0, 0, 0x1DA, 2, 2, 0, 0);
-            else
-                oam = draw_sprite(oam, 0xC0, 0x2C, 0, 0, 0,
-                                  0x1DA + gRowTable[obj->entries[obj->pick & 0x7F] & 0x7F].wearers11, 2, 2, 0,
-                                  0);
-            count = &carried[obj->gearList & 0x7F][obj->entries[obj->pick & 0x7F] & 0x7F];
-            if (*count == 0xFF)
-                oam = draw_decimal_sprites(9, 0, oam, 0xC0, 0x30, 2, -1, -1);
-            else
-                oam = draw_decimal_sprites(9, *count, oam, 0xC0, 0x30, 2, -1, -1);
+            if (obj->gearList & 0x80)
+            {
+                carried[0] = gParty->gearCount;
+                carried[1] = gParty->gearCCount;
+                if (obj->gearList & 0x7F)
+                    oam = draw_sprite(oam, 0xC0, 0x2C, 0, 0, 0, 0x1DA, 2, 2, 0, 0);
+                else
+                    oam = draw_sprite(oam, 0xC0, 0x2C, 0, 0, 0,
+                                      0x1DA + gRowTable[obj->entries[obj->pick & 0x7F] & 0x7F].wearers11, 2,
+                                      2, 0, 0);
+                count = &carried[obj->gearList & 0x7F][obj->entries[obj->pick & 0x7F] & 0x7F];
+                if (*count == 0xFF)
+                    oam = draw_decimal_sprites(9, 0, oam, 0xC0, 0x30, 2, -1, -1);
+                else
+                    oam = draw_decimal_sprites(9, *count, oam, 0xC0, 0x30, 2, -1, -1);
+            }
         }
         else
         {
@@ -1777,7 +1773,6 @@ rows:
         oam = draw_decimal_sprites(9, carriedCount, oam, 0xC0, 0x30, 2, -1, -1);
     }
 
-cursor:
     if (obj->pick & 0x80)
     {
         if (!(obj->shop & 1) || obj->buying == 0)

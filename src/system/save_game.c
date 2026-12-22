@@ -253,13 +253,10 @@ u8 save_data_verify(void)
     {
         if ((save->slotsUsed >> i) & 1)
         {
-            if (save->slots[i].index == i && save->slots[i].tag[0] == 'A' && save->slots[i].tag[1] == 'D')
+            if (save->slots[i].index == i && save->slots[i].tag[0] == 'A' && save->slots[i].tag[1] == 'D' &&
+                save->slots[i].sum == (u8)save_checksum((u8 *)&save->slots[i].data, sizeof(struct SaveData)))
             {
-                if (save->slots[i].sum ==
-                    (u8)save_checksum((u8 *)&save->slots[i].data, sizeof(struct SaveData)))
-                {
-                    continue;
-                }
+                continue;
             }
             save->damaged |= 1 << (i + 1);
         }

@@ -346,15 +346,12 @@ void obj_slot_update(struct Actor *obj)
                 first->body.state = start_placement;
         }
     }
-    else
+    else if (second->body.mode.bits.side == SIDE_HERO)
     {
-        if (second->body.mode.bits.side == SIDE_HERO)
-        {
-            if (second->body.baseZ <= 0)
-                obj_track_target(&second->body);
-            else if (gWorld->brosFlags.bits.bothReturn)
-                second->body.state = start_placement;
-        }
+        if (second->body.baseZ <= 0)
+            obj_track_target(&second->body);
+        else if (gWorld->brosFlags.bits.bothReturn)
+            second->body.state = start_placement;
     }
     gWorld->brosFlags.bits.bothReturn = 0;
     obj->state = obj_place_start;
@@ -2395,23 +2392,20 @@ void tick_timer_then_move(struct Actor *obj)
     {
         obj->timer--;
     }
-    else
+    else if (obj->sprite->anim == 0)
     {
-        if (obj->sprite->anim == 0)
-        {
-            struct ActorPart *part = obj->part;
+        struct ActorPart *part = obj->part;
 
-            obj->targetX = part->body.baseX - 0xA00;
-            obj->targetY = part->body.baseY;
-            obj->targetZ = part->body.baseZ + 0xD00;
-            obj->flags.bits.absTarget = 1;
-            obj->motionSpeed = 0x400;
-            obj->motionStart = 0;
-            start_motion(obj);
-            obj->dy = part->body.baseZ + 0x680;
-            obj->dh = 0;
-            obj->state = height_step_finish;
-        }
+        obj->targetX = part->body.baseX - 0xA00;
+        obj->targetY = part->body.baseY;
+        obj->targetZ = part->body.baseZ + 0xD00;
+        obj->flags.bits.absTarget = 1;
+        obj->motionSpeed = 0x400;
+        obj->motionStart = 0;
+        start_motion(obj);
+        obj->dy = part->body.baseZ + 0x680;
+        obj->dh = 0;
+        obj->state = height_step_finish;
     }
 }
 
