@@ -2,53 +2,42 @@
 #define GUARD_STRUCT_IRIS_OBJ_H
 
 #include "global.h"
+#include "struct/vec2.h"
 
-/* Iris/table object (scene_setup.c, transition_states.c). */
+struct Sprite;
+
+enum IrisFlags
+{
+    IRIS_FLAG_ON = 1,
+    IRIS_FLAG_GROWING = 4,   /* scale grows towards targetScale (obj_set_value_steps) */
+    IRIS_FLAG_CHANGING = 8,  /* the scale changes: it grows, or else shrinks */
+    IRIS_FLAG_NO_WOBBLE = 0x20,
+};
+
+/* The circle of light around hero A in the second transition scene: a window whose edges are set per
+ * scanline (hblank_iris_window). 24.8 fixed point. */
 struct IrisObj
 {
-    void *rows;
-    s32 posX;
-    s32 posY;
-    s32 x;
-    s32 y;
-    s32 z;
-
-    union
-    {
-        u16 vy;
-        s32 dz;
-    } field18;
-
-    u16 count;
-    u8 filler1E[0x20 - 0x1E];
+    u16 *rows;          /* REG_WIN0H for each scanline */
+    struct Vec2 scroll; /* minus the centre */
+    struct Vec2 offset; /* the centre, from the hero */
+    s16 wobbleX;        /* added to the offset each frame of the wobble */
+    u8 filler16[2];
+    u16 wobbleY;
+    u8 filler1A[2];
+    u16 wobblePhase; /* gCosineTable index, +12 a frame from 1 until it passes 0xFF; 0: no wobble */
+    u8 filler1E[2];
     u16 unk20;
-    u8 filler22[0x24 - 0x22];
-    u8 unk24;
-    u8 filler25[0x28 - 0x25];
-
-    union
-    {
-        void *sub28;
-
-        struct
-        {
-            u8 halfW;
-            u8 halfH;
-        } half;
-    } field28;
-
-    u16 flags;
-    u8 filler2E[0x30 - 0x2E];
-
-    union
-    {
-        void *behavior;
-        s32 radius;
-    } field30;
-
-    s32 base;
-    s32 value;
-    s32 steps;
+    u8 filler22[2];
+    u16 unk24;
+    u8 filler26[2];
+    struct Sprite *sprite;
+    u16 flags; /* enum IrisFlags */
+    u8 filler2E[2];
+    s32 radius; /* pixels */
+    s32 scale;  /* 16.16: the part of the radius that counts as lit (obj_point_in_iris) */
+    s32 targetScale;
+    s32 scaleStep;
     s32 unk40;
 };
 

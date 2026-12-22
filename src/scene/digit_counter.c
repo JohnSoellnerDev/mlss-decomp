@@ -7,48 +7,29 @@
 #include "scene/digit_counter.h"
 #include "scene/transition_states.h"
 
-/* A three-digit counter on screen (obj_create_digits, obj_add_value, obj_update_digits). */
-struct DigitObj
-{
-    struct Sprite *unk00; /* hundreds digit */
-    struct Sprite *unk04; /* tens digit */
-    struct Sprite *unk08; /* ones digit */
-    u32 unk0C;
-    u32 unk10;
-    u32 unk14;
-    u32 unk18;
-    u32 unk1C; /* the value shown */
-    u32 unk20; /* 0 still, 1 shaking (value went down), 2 blinking (value went up) */
-    u32 unk24; /* frames left of the shake or blink */
-    u32 unk28; /* shake: x offset, 0 or 4 */
-    u32 unk2C;
-    u32 unk30; /* first digit record: 0, or 10 for the other colour while blinking */
-    u32 unk34; /* blink: frames until the colour flips */
-};
-
 /* Sets up a three-digit counter at 0: clears its state and creates one sprite per digit, 8 pixels
  * apart from (0xD8, 0x10), then shows the value. */
-struct DigitObj *obj_create_digits(struct DigitObj *obj)
+struct DigitCounter *obj_create_digits(struct DigitCounter *counter)
 {
     s32 i;
     struct Sprite **digit;
 
-    obj->unk1C = 0;
-    obj->unk08 = NULL;
-    obj->unk04 = NULL;
-    obj->unk00 = NULL;
-    obj->unk20 = 0;
-    obj->unk24 = 0;
-    obj->unk28 = 0;
-    obj->unk2C = 0;
-    obj->unk14 = 0xE800;
-    obj->unk18 = 0x1400;
-    obj->unk30 = 0;
-    obj->unk34 = 0;
+    counter->value = 0;
+    counter->digits[2] = NULL;
+    counter->digits[1] = NULL;
+    counter->digits[0] = NULL;
+    counter->effect = COUNTER_EFFECT_NONE;
+    counter->effectTimer = 0;
+    counter->shake = 0;
+    counter->unk2C = 0;
+    counter->unk14 = 0xE800;
+    counter->unk18 = 0x1400;
+    counter->firstRecord = 0;
+    counter->blinkTimer = 0;
 
     for (i = 0; i < 3; i++)
     {
-        digit = (struct Sprite **)obj + i; /* unk00, unk04, unk08 */
+        digit = &counter->digits[i];
         *digit = create_obj_de4(4, 0x500C, 0, -1, -1, -1, -1);
         obj_load_record(*digit, 0xA, -1, NULL, 0);
         sprite_update_cd0(*digit);
@@ -56,8 +37,8 @@ struct DigitObj *obj_create_digits(struct DigitObj *obj)
         (*digit)->y = 0x10;
     }
 
-    obj_update_digits((struct TransSlotObj *)obj);
-    return obj;
+    obj_update_digits(counter);
+    return counter;
 }
 
 /*
@@ -65,56 +46,56 @@ struct DigitObj *obj_create_digits(struct DigitObj *obj)
  * back and forth, for the frames left in unk24; then it's idle. While blinking (state 2), the first
  * digit record flips colour every 6 frames, and the counter returns to idle when its time runs out.
  */
-void obj_shake_or_countdown(struct DigitObj *obj)
+void obj_shake_or_countdown(struct DigitCounter *counter)
 {
-    if (obj->unk20 != 1)
+    if (counter->effect != COUNTER_EFFECT_SHAKE)
     {
-        if ((s32)obj->unk20 <= 1)
+        if (counter->effect <= COUNTER_EFFECT_SHAKE)
             return;
-        if (obj->unk20 == 2)
+        if (counter->effect == COUNTER_EFFECT_BLINK)
             goto blink;
         return;
     }
-    obj->unk24 -= 1;
-    if ((s32)obj->unk24 <= 0)
+    counter->effectTimer -= 1;
+    if (counter->effectTimer <= 0)
     {
-        obj->unk20 = 0;
+        counter->effect = COUNTER_EFFECT_NONE;
     }
     else
     {
-        obj->unk28 = 4 - obj->unk28;
+        counter->shake = 4 - counter->shake;
         {
-            s32 x = (u16)obj->unk00->x - 2;
-            obj->unk00->x = obj->unk28 + x;
+            s32 x = (u16)counter->digits[0]->x - 2;
+            counter->digits[0]->x = counter->shake + x;
         }
         {
-            s32 x = (u16)obj->unk04->x - 2;
-            obj->unk04->x = obj->unk28 + x;
+            s32 x = (u16)counter->digits[1]->x - 2;
+            counter->digits[1]->x = counter->shake + x;
         }
         {
-            s32 x = (u16)obj->unk08->x - 2;
-            obj->unk08->x = obj->unk28 + x;
+            s32 x = (u16)counter->digits[2]->x - 2;
+            counter->digits[2]->x = counter->shake + x;
         }
     }
     return;
 blink:
-    obj->unk24 -= 1;
-    if ((s32)obj->unk24 <= 0)
+    counter->effectTimer -= 1;
+    if (counter->effectTimer <= 0)
     {
-        obj->unk34 = 0;
-        obj->unk30 = 0;
-        obj->unk20 = 0;
-        obj_update_digits((struct TransSlotObj *)obj);
+        counter->blinkTimer = 0;
+        counter->firstRecord = 0;
+        counter->effect = COUNTER_EFFECT_NONE;
+        obj_update_digits(counter);
     }
     else
     {
-        obj->unk34 -= 1;
-        if ((s32)obj->unk34 < 0)
+        counter->blinkTimer -= 1;
+        if (counter->blinkTimer < 0)
         {
-            obj->unk30 = 0xA - obj->unk30;
-            obj->unk34 = 5;
-            obj_update_digits((struct TransSlotObj *)obj);
+            counter->firstRecord = 0xA - counter->firstRecord;
+            counter->blinkTimer = 5;
+            obj_update_digits(counter);
         }
-        obj->unk2C += 1;
+        counter->unk2C += 1;
     }
 }

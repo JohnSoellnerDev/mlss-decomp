@@ -2,9 +2,6 @@
 
 #include "global.h"
 #include "struct/game_state.h"
-#include "struct/cam_target.h"
-#include "struct/char_obj.h"
-#include "struct/homing_obj.h"
 #include "scene/transition_scene.h"
 #include "scene/transition_states.h"
 #include "scene/scene_setup.h"
@@ -12,57 +9,26 @@
 #include "system/ram_routines.h"
 #include "structs.h"
 #include "globals.h"
-#include "struct/mode_table.h"
 #include "actor/hero_chasers.h"
 #include "struct/sprite.h"
-
-/* An object that bobs in place until hero A comes near, then walks at it (obj_behavior_e220).
-   Positions are 24.8 fixed point, the u16 speeds are read as s16. */
-struct BobObj
-{
-    u8 filler0[4];
-    s32 x;
-    s32 y;
-    u8 filler0C[0x14 - 0x0C];
-    u16 vx;
-    u8 filler16[2];
-    u16 vy;
-    u8 filler1A[2];
-    u16 accelX;
-    u8 filler1E[2];
-    u16 accelY; /* added to the frame's gravity */
-    u8 filler22[2];
-    u8 state;
-    u8 filler25;
-    u8 unk26; /* 1: starts once hero A is less than 180 px left of it, else once it is past it */
-    u8 filler27[0x2E - 0x27];
-    u8 unk2E; /* bit 0 clear: gone */
-    u8 filler2F;
-    struct ModeTable *table;
-    u8 filler34[2];
-    u16 timer;
-    u16 bobPhase; /* index into gCosineTable for the up-and-down bob */
-};
+#include "struct/trans_obj.h"
 
 /* Behaviour of a bob object (a sprite that bobs, falls and is knocked away from hero A). States: 0 idle,
  * 1 knocked (falling after a hit), 2 stunned (timer counting down), 3 waiting, 4 falling towards the
  * floor, 5 bouncing off it, 6 done. Returns 1 when the object is finished. */
-u32 obj_behavior_e220(struct BobObj *obj, void *view, u16 gravity, u32 unused, u32 msg)
+u32 obj_behavior_e220(struct TransObj *obj, void *view, u16 gravity, u32 unused, u32 msg)
 {
-    struct ModeTable *table;
     register u32 grav asm("r8") = gravity;
 
     switch ((u8)msg)
     {
     case 3:
-        table = obj->table;
-        table->fn34((u8 *)obj + table->off30);
+        OBJ_CALL(obj, showSprite);
         obj->state = 3;
         break;
     case 4:
-        table = obj->table;
-        table->fn3C((u8 *)obj + table->off38);
-        obj->y = -0xA0;
+        OBJ_CALL(obj, hideSprite);
+        obj->pos.y = -0xA0;
         obj->state = 6;
         break;
     default:
@@ -70,28 +36,27 @@ u32 obj_behavior_e220(struct BobObj *obj, void *view, u16 gravity, u32 unused, u
             break;
         if (obj->state == 3)
         {
-            obj->bobPhase += 4;
-            obj_get_sprite((struct TransObj *)obj)->rotation = (gCosineTable[obj->bobPhase & 0xFF] / 512)
-                                                               << 8;
-            if (obj->unk26 == 1)
+            obj->u.mover.phase += 4;
+            obj_get_sprite(obj)->rotation = (gCosineTable[obj->u.mover.phase & 0xFF] / 512) << 8;
+            if (obj->variant == 1)
             {
-                if (obj->x - gGamePtr->charA->x <= 0xB3FF)
-                    obj_start_fall((struct TransObj *)obj, (s16)grav);
+                if (obj->pos.x - gGamePtr->heroA->pos.x <= 0xB3FF)
+                    obj_start_fall(obj, (s16)grav);
             }
-            else if (obj->x - gGamePtr->charA->x < 0)
+            else if (obj->pos.x - gGamePtr->heroA->pos.x < 0)
             {
-                obj_start_fall((struct TransObj *)obj, (s16)grav);
+                obj_start_fall(obj, (s16)grav);
             }
         }
         else if (obj->state == 2)
         {
-            if ((s16)--obj->timer < 0)
+            if ((s16)--obj->u.mover.timer < 0)
             {
-                if (obj->x > gGamePtr->charA->x)
-                    obj->vx = 0x200;
+                if (obj->pos.x > gGamePtr->heroA->pos.x)
+                    obj->speedX = 0x200;
                 else
-                    obj->vx = 0xFE00;
-                obj->vy = 0;
+                    obj->speedX = 0xFE00;
+                obj->speedY = 0;
                 obj->state = 1;
             }
         }
@@ -100,99 +65,90 @@ u32 obj_behavior_e220(struct BobObj *obj, void *view, u16 gravity, u32 unused, u
             s32 y;
             s32 fall;
 
-            obj->bobPhase += 4;
-            y = obj->y + ((gCosineTable[obj->bobPhase & 0xFF] / 64) >> 1);
-            obj->vx += obj->accelX;
+            obj->u.mover.phase += 4;
+            y = obj->pos.y + ((gCosineTable[obj->u.mover.phase & 0xFF] / 64) >> 1);
+            obj->speedX += obj->accelX;
             fall = (s16)grav + obj->accelY;
-            obj->vy += fall;
-            obj->x += (s16)obj->vx;
-            obj->y = y + (s16)obj->vy;
-            if ((obj->unk2E & 1) == 0)
+            obj->speedY += fall;
+            obj->pos.x += (s16)obj->speedX;
+            obj->pos.y = y + (s16)obj->speedY;
+            if ((obj->flags & 1) == 0)
             {
-                obj->x = 0;
+                obj->pos.x = 0;
                 obj->state = 6;
             }
         }
         else if (obj->state == 4)
         {
-            if (obj_point_in_iris((struct IrisObj *)gGamePtr->camTarget, &obj->x, &gGamePtr->charA->x) != 0)
+            if (obj_point_in_iris(gGamePtr->light, &obj->pos, &gGamePtr->heroA->pos) != 0)
             {
-                obj_enter_state2((struct TransObj *)obj);
+                obj_enter_state2(obj);
             }
             else
             {
                 s32 fall;
 
-                if (obj_get_sprite((struct TransObj *)obj) != NULL)
+                if (obj_get_sprite(obj) != NULL)
                 {
-                    obj_set_sprite_kind((struct TransObj *)obj, 4);
-                    if (obj->x > gGamePtr->charA->x)
-                        obj_get_sprite((struct TransObj *)obj)->oam.flip.x = 0;
+                    obj_set_sprite_kind(obj, 4);
+                    if (obj->pos.x > gGamePtr->heroA->pos.x)
+                        obj_get_sprite(obj)->oam.flip.x = 0;
                     else
-                        obj_get_sprite((struct TransObj *)obj)->oam.flip.x = 1;
+                        obj_get_sprite(obj)->oam.flip.x = 1;
                 }
-                obj_get_sprite((struct TransObj *)obj)->rotation = 0;
-                obj->vx += obj->accelX;
+                obj_get_sprite(obj)->rotation = 0;
+                obj->speedX += obj->accelX;
                 fall = (s16)grav + obj->accelY;
-                obj->vy += fall;
-                obj->x += (s16)obj->vx;
-                obj->y += (s16)obj->vy;
-                if (obj->y >= ((view_coord(view, obj->x) << 16) >> 8) - 0x1000)
+                obj->speedY += fall;
+                obj->pos.x += (s16)obj->speedX;
+                obj->pos.y += (s16)obj->speedY;
+                if (obj->pos.y >= ((view_coord(view, obj->pos.x) << 16) >> 8) - 0x1000)
                 {
-                    if (obj->x > gGamePtr->charA->x)
-                        obj->vx = 0xFE70;
+                    if (obj->pos.x > gGamePtr->heroA->pos.x)
+                        obj->speedX = 0xFE70;
                     else
-                        obj->vx = 400;
-                    obj->vy = 0;
+                        obj->speedX = 400;
+                    obj->speedY = 0;
                     obj->state = 5;
                 }
             }
-            obj->bobPhase += 4;
-            obj->y += (gCosineTable[obj->bobPhase & 0xFF] / 64) >> 1;
+            obj->u.mover.phase += 4;
+            obj->pos.y += (gCosineTable[obj->u.mover.phase & 0xFF] / 64) >> 1;
         }
         else if (obj->state == 5)
         {
-            if (obj_point_in_iris((struct IrisObj *)gGamePtr->camTarget, &obj->x, &gGamePtr->charA->x) != 0)
+            if (obj_point_in_iris(gGamePtr->light, &obj->pos, &gGamePtr->heroA->pos) != 0)
             {
-                obj_enter_state2((struct TransObj *)obj);
+                obj_enter_state2(obj);
             }
             else
             {
                 s32 y;
                 s32 fall;
 
-                obj->bobPhase += 6;
-                y = obj->y + ((gCosineTable[obj->bobPhase & 0xFF] / 64) >> 1);
-                obj->vx += obj->accelX;
+                obj->u.mover.phase += 6;
+                y = obj->pos.y + ((gCosineTable[obj->u.mover.phase & 0xFF] / 64) >> 1);
+                obj->speedX += obj->accelX;
                 fall = (s16)grav + obj->accelY;
-                obj->vy += fall;
-                obj->x += (s16)obj->vx;
-                obj->y = y + (s16)obj->vy;
-                if ((obj->unk2E & 1) == 0)
+                obj->speedY += fall;
+                obj->pos.x += (s16)obj->speedX;
+                obj->pos.y = y + (s16)obj->speedY;
+                if ((obj->flags & 1) == 0)
                 {
-                    obj->x = 0;
+                    obj->pos.x = 0;
                     obj->state = 6;
                 }
             }
         }
         else if (obj->state == 6)
         {
-            obj->y = -100;
+            obj->pos.y = -100;
             return 1;
         }
         break;
     }
     return 0;
 }
-
-/* Messages an object's behavior gets besides the per-frame update (0). */
-enum
-{
-    OBJ_MSG_START = 3,
-    OBJ_MSG_FREE = 4,
-    OBJ_MSG_JUMP_TO_HERO_A = 6, // jump so it comes down where hero A will be in 90 frames
-    OBJ_MSG_JUMP_AWAY = 0x12,   // jump and fall out of the screen
-};
 
 enum HomingState
 {
@@ -204,12 +160,9 @@ enum HomingState
     HOMING_DONE,
 };
 
-/* the hero it chases */
-#define HOMING_TARGET ((struct HomingObj *)gGamePtr->charA)
-
 /* Behaviour of a homing object (the thing that chases hero A): waits near the hero, then chases it, is
  * knocked away when hit, and is done once it leaves the view. Returns 1 when the object is finished. */
-u32 obj_behavior_e1e0(struct HomingObj *obj, u32 ctx, u16 gravity, s32 *view, u8 msg)
+u32 obj_behavior_e1e0(struct TransObj *obj, u32 ctx, u16 gravity, s32 *view, u8 msg)
 {
     s32 y;
     s32 angle;
@@ -217,14 +170,14 @@ u32 obj_behavior_e1e0(struct HomingObj *obj, u32 ctx, u16 gravity, s32 *view, u8
 
     switch (msg)
     {
-    case OBJ_MSG_START:
-        obj->klass->unk34((u8 *)obj + obj->klass->unk30);
+    case TRANS_MSG_ENTER:
+        OBJ_CALL(obj, showSprite);
         break;
-    case OBJ_MSG_FREE:
-        obj->klass->unk3C((u8 *)obj + obj->klass->unk38);
+    case TRANS_MSG_LEAVE:
+        OBJ_CALL(obj, hideSprite);
         obj->state = HOMING_DONE;
         break;
-    case 7:
+    case TRANS_MSG_LIT:
         break;
     default:
         switch (obj->state)
@@ -232,36 +185,34 @@ u32 obj_behavior_e1e0(struct HomingObj *obj, u32 ctx, u16 gravity, s32 *view, u8
         case HOMING_GONE:
             break;
         case HOMING_WAIT:
-            if (obj->waitBehind == 0)
+            if (obj->variant == 0)
             {
-                if (obj->x - HOMING_TARGET->x < -0x3200)
+                if (obj->pos.x - gGamePtr->heroA->pos.x < -0x3200)
                 {
-                    obj->heading = 0x4000;
-                    obj_set_sprite_kind((struct TransObj *)obj, 4);
-                    obj_get_sprite((struct TransObj *)obj)->rotation = 0;
+                    obj->accelX = 0x4000;
+                    obj_set_sprite_kind(obj, 4);
+                    obj_get_sprite(obj)->rotation = 0;
                     obj->state = HOMING_CHASE;
                 }
                 else
                 {
-                    obj->bobPhase += 4;
-                    obj_get_sprite((struct TransObj *)obj)->rotation =
-                        (gCosineTable[obj->bobPhase & 0xFF] / 512) << 8;
+                    obj->u.mover.phase += 4;
+                    obj_get_sprite(obj)->rotation = (gCosineTable[obj->u.mover.phase & 0xFF] / 512) << 8;
                 }
             }
             else
             {
-                if (obj->x - HOMING_TARGET->x < 0x6400)
+                if (obj->pos.x - gGamePtr->heroA->pos.x < 0x6400)
                 {
-                    obj->heading = 0x4000;
-                    obj_set_sprite_kind((struct TransObj *)obj, 4);
-                    obj_get_sprite((struct TransObj *)obj)->rotation = 0;
+                    obj->accelX = 0x4000;
+                    obj_set_sprite_kind(obj, 4);
+                    obj_get_sprite(obj)->rotation = 0;
                     obj->state = HOMING_CHASE;
                 }
                 else
                 {
-                    obj->bobPhase += 4;
-                    obj_get_sprite((struct TransObj *)obj)->rotation =
-                        (gCosineTable[obj->bobPhase & 0xFF] / 512) << 8;
+                    obj->u.mover.phase += 4;
+                    obj_get_sprite(obj)->rotation = (gCosineTable[obj->u.mover.phase & 0xFF] / 512) << 8;
                 }
             }
             break;
@@ -270,82 +221,82 @@ u32 obj_behavior_e1e0(struct HomingObj *obj, u32 ctx, u16 gravity, s32 *view, u8
             s32 dx;
             s32 bobY;
 
-            obj->x += (s16)obj->vx;
-            obj->y += (s16)obj->vy;
-            obj->bobPhase += 2;
-            bobY = obj->y + ((gCosineTable[obj->bobPhase & 0xFF] / 64) >> 1);
-            obj->y = bobY;
+            obj->pos.x += (s16)obj->speedX;
+            obj->pos.y += (s16)obj->speedY;
+            obj->u.mover.phase += 2;
+            bobY = obj->pos.y + ((gCosineTable[obj->u.mover.phase & 0xFF] / 64) >> 1);
+            obj->pos.y = bobY;
             /* turn towards a point 32 px below hero A, both angles wrapped to -127..127 */
-            dx = HOMING_TARGET->x - obj->x;
+            dx = gGamePtr->heroA->pos.x - obj->pos.x;
             bobY += 0x2000;
-            angle = atan2_angle(dx, HOMING_TARGET->y - bobY);
+            angle = atan2_angle(dx, gGamePtr->heroA->pos.y - bobY);
             if (angle > 0x7F)
                 angle -= 0x100;
             else if (angle < -0x7F)
                 angle = 0x100 - angle;
-            angle = ((s16)obj->heading >> 8) - angle;
+            angle = ((s16)obj->accelX >> 8) - angle;
             if (angle > 0x7F)
                 angle -= 0x100;
             else if (angle < -0x7F)
                 angle = 0x100 - angle;
             if (angle < 0)
-                obj->heading += 0x96;
+                obj->accelX += 0x96;
             else
-                obj->heading -= 0x96;
-            obj->vx = gCosineTable[obj->heading >> 8] / 64;
-            obj->vy = gSineTable[obj->heading >> 8] / 64;
+                obj->accelX -= 0x96;
+            obj->speedX = gCosineTable[obj->accelX >> 8] / 64;
+            obj->speedY = gSineTable[obj->accelX >> 8] / 64;
             /* face hero A */
-            if (obj->x - HOMING_TARGET->x > 0)
-                obj_get_sprite((struct TransObj *)obj)->oam.flip.x = 0;
+            if (obj->pos.x - gGamePtr->heroA->pos.x > 0)
+                obj_get_sprite(obj)->oam.flip.x = 0;
             else
-                obj_get_sprite((struct TransObj *)obj)->oam.flip.x = 1;
-            if (obj_point_in_iris((struct IrisObj *)gGamePtr->camTarget, &obj->x, &HOMING_TARGET->x) != 0)
-                obj_enter_state4((struct TransObj *)obj);
-            if ((obj->unk2E & 1) == 0)
+                obj_get_sprite(obj)->oam.flip.x = 1;
+            if (obj_point_in_iris(gGamePtr->light, &obj->pos, &gGamePtr->heroA->pos) != 0)
+                obj_enter_state4(obj);
+            if ((obj->flags & 1) == 0)
             {
-                obj->x = 0;
+                obj->pos.x = 0;
                 obj->state = HOMING_DONE;
             }
             break;
         }
         case HOMING_STUNNED:
-            if ((s16)--obj->stunTimer <= 0)
+            if ((s16)--obj->u.mover.timer <= 0)
             {
                 /* 2 px a frame away from hero A */
-                if (obj->x > HOMING_TARGET->x)
-                    obj->vx = 0x200;
+                if (obj->pos.x > gGamePtr->heroA->pos.x)
+                    obj->speedX = 0x200;
                 else
-                    obj->vx = 0xFE00;
-                obj->heading = 0;
-                obj->vy = 0;
-                if (obj_get_sprite((struct TransObj *)obj) != NULL)
+                    obj->speedX = 0xFE00;
+                obj->accelX = 0;
+                obj->speedY = 0;
+                if (obj_get_sprite(obj) != NULL)
                 {
-                    obj_set_sprite_kind((struct TransObj *)obj, 1);
-                    obj_get_sprite((struct TransObj *)obj)->rotation = 0;
+                    obj_set_sprite_kind(obj, 1);
+                    obj_get_sprite(obj)->rotation = 0;
                 }
                 obj->state = HOMING_KNOCKED;
             }
             break;
         case HOMING_KNOCKED:
-            obj->vx += obj->heading;
+            obj->speedX += obj->accelX;
             fall = (s16)gravity;
-            fall += obj->extraGravity;
-            obj->vy += fall;
-            obj->x += (s16)obj->vx;
-            y = obj->y + (s16)obj->vy;
-            obj->y = y;
+            fall += obj->accelY;
+            obj->speedY += fall;
+            obj->pos.x += (s16)obj->speedX;
+            y = obj->pos.y + (s16)obj->speedY;
+            obj->pos.y = y;
             /* gone once it is more than 256 px left of the view or 300 px right of it */
-            if (obj->x - *view < -0x10000 || obj->x - *view > 0x12C00)
+            if (obj->pos.x - *view < -0x10000 || obj->pos.x - *view > 0x12C00)
             {
-                obj->x = 0;
+                obj->pos.x = 0;
                 obj->state = HOMING_GONE;
                 return 1;
             }
-            obj->bobPhase += 4;
-            obj->y = y + ((gCosineTable[obj->bobPhase & 0xFF] / 64) >> 1);
+            obj->u.mover.phase += 4;
+            obj->pos.y = y + ((gCosineTable[obj->u.mover.phase & 0xFF] / 64) >> 1);
             break;
         case HOMING_DONE:
-            obj->x = 0;
+            obj->pos.x = 0;
             return 1;
         }
         break;

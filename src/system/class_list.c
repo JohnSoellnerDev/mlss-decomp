@@ -2,6 +2,7 @@
    asked (flags bit 0), and a doubly linked list of class objects. */
 
 #include "global.h"
+#include "struct/trans_step.h"
 #include "struct/field_obj.h"
 #include "struct/obj_list.h"
 #include "struct/obj_list_node.h"
@@ -17,13 +18,6 @@ struct ClassObjCopy
 {
     struct VtEntry *vtable;
     u8 end[0];
-};
-
-// An object whose class pointer sits at +4.
-struct ClassObj4
-{
-    u32 unk0;
-    const void *vtable;
 };
 
 extern const u8 gListClassVtable[];
@@ -67,11 +61,11 @@ void noop_methods_e400_slot14(void)
 }
 
 /* Resets the object's class to gClassE400; frees it when flags bit 0 is set. */
-void class_e400_destroy(struct ClassObj4 *obj, u32 flags)
+void class_e400_destroy(struct TransStep *step, u32 flags)
 {
-    obj->vtable = gClassE400;
+    step->klass = &gClassE400;
     if (flags & 1)
-        heap_free_b(obj);
+        heap_free_b(step);
 }
 
 void noop_methods_e920(void)
@@ -83,11 +77,11 @@ void noop_methods_e920_slot14(void)
 }
 
 /* Resets the object's class to gReleaseVtableE920; frees it when flags bit 0 is set. */
-void class_e920_destroy(struct ClassObj4 *obj, u32 flags)
+void class_e920_destroy(struct TransStep *step, u32 flags)
 {
-    obj->vtable = gReleaseVtableE920;
+    step->klass = &gReleaseVtableE920;
     if (flags & 1)
-        heap_free_b(obj);
+        heap_free_b(step);
 }
 
 void class_e9a0_destroy(void *obj, u32 flags)

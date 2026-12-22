@@ -3,22 +3,15 @@
 
 #include "global.h"
 #include "struct/vec2.h"
-#include "struct/game_state.h"
 #include "struct/sys.h"
 #include "struct/cam_obj.h"
 #include "struct/task_obj.h"
-#include "struct/transition_step.h"
+#include "struct/trans_step.h"
 #include "struct/bits12.h"
-#include "struct/class_vt.h"
-#include "struct/step_vt.h"
 #include "struct/game_mode_flags.h"
 #include "struct/vt_slot.h"
 #include "struct/sprite.h"
-#include "struct/pickup.h"
-#include "struct/homing_obj.h"
 #include "struct/part.h"
-#include "struct/trans_char.h"
-#include "struct/obj_class.h"
 #include "structs.h"
 #include "system/ram_routines.h"
 #include "effect/effect_scene.h"
@@ -34,58 +27,13 @@
 #include "agb/libagbsyscall.h"
 #include "struct/obj_list_head.h"
 #include "globals.h"
-#include "struct/tile_obj.h"
+#include "struct/tile_ring.h"
+#include "struct/trans_level.h"
 #include "struct/trans_obj.h"
+#include "struct/trans_scene.h"
 #include "struct/task.h"
 
-/* The transition scene (transition_scene_init builds it, transition_exit tears it down) and its
-   water effect (gHblankFxState points at the scene): below the water line the hblank handlers
-   swap in a darker palette and shift BG1 by a per-line wave offset. */
-struct HblankFxState
-{
-    struct Task task;
-    struct TileObj unk1C[3]; /* tile buffers (struct TileObj), freed with obj_free_tiles */
-    u8 filler1888[0x1C98 - 0x1888];
-    void *unk1C98;
-    s32 unk1C9C;
-    u8 filler1CA0[4];
-    s32 unk1CA4;            /* BG1 horizontal scroll, 24.8 fixed point */
-    u8 filler1CA8[0x1CB2 - 0x1CA8];
-    u8 unk1CB2;
-    u8 unk1CB3;
-    u16 unk1CB4;
-    u8 filler1CB6[2];
-    void *unk1CB8;          /* score sprite group (four child objects) */
-    u8 *unk1CBC;            /* the scene's camera (struct CamObj) */
-    u16 unk1CC0;
-    s16 unk1CC2;            /* water line (scanline); 0: no water effect */
-    u16 unk1CC4[0x40];      /* palette used below the water line (the scene palette halved) */
-    u16 unk1D44[0xA0];      /* wave offset added to BG1's horizontal scroll, per scanline */
-    u16 unk1E84;            /* wave phase, advanced by 2 each frame */
-    u8 filler1E86[2];
-    u32 unk1E88;
-    u32 unk1E8C;
-    u8 filler1E90[4];
-    void *unk1E94;          /* the scene's class gClassE4c0 object */
-    u16 unk1E98;
-    u16 unk1E9A;
-    u16 unk1E9C;
-    u16 unk1E9E;
-    u8 filler1EA0[2];
-    u8 unk1EA2;             /* gGameMode bits 0-4, signed */
-    u8 filler1EA3;
-    void *unk1EA4;          /* the scene's child task (class gClassE430) */
-};
-
 #define IRQ_SLOT_HBLANK 4 /* set_irq_callback */
-
-struct HblankLine
-{
-    u16 unk0;               /* BG2HOFS */
-    u16 unk2;               /* BG2VOFS */
-    u16 unk4;               /* BLDALPHA: EVA | EVB << 8 */
-    u16 unk6;
-};
 
 struct HblankTable
 {
@@ -95,7 +43,6 @@ struct HblankTable
 };
 
 extern u16 *gHblankTablePtr;
-extern u8 *gHblankFxState;
 extern const u8 gClassE420[];
 
 /* gGameMode's bits 7-9 and 10-14, read as signed */
@@ -110,14 +57,13 @@ struct GameModeFade
 };
 
 extern const u8 gClassE430[];
-extern const u8 gClassE4c0[];
 extern const u8 gHeapTagOtkd[];
 extern const u8 gHeapTagWork[];
 extern const u8 gHeapTagLigh[];
 extern const u8 gHeapTagScor[];
 extern const u8 gHeapTagHbwk[];
 extern const u8 gHeapTagPhaz[];
-extern const struct SceneStateEntry gSceneLayerSetupTable[];
+extern const struct TransLevel gSceneLayerSetupTable[];
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 
 /* Sets up a camera (struct CamObj) in a freshly allocated block: zeroes the scroll and
@@ -129,23 +75,23 @@ void *obj_init_ext_fields(void *obj)
     struct HblankLine *lines;
     s32 i;
 
-    cam->unk500 = 0;
-    cam->unk504 = 0;
-    cam->unk508 = 0;
-    cam->unk50C = -0x6400;
-    cam->unk510 = 0;
-    cam->unk514 = 0;
-    cam->unk518 = 0;
+    cam->scroll.x = 0;
+    cam->scroll.y = 0;
+    cam->offset.x = 0;
+    cam->offset.y = -0x6400;
+    cam->wobbleX = 0;
+    cam->wobbleY = 0;
+    cam->wobblePhase = 0;
     cam->unk51C = 0;
     cam->unk520 = 0;
-    cam->unk524 = NULL;
-    cam->unk528 = 0;
-    cam->unk52C = 0x50;
-    cam->unk530 = 0x10000;
+    cam->sprite = NULL;
+    cam->flags.half = 0;
+    cam->radius = 0x50;
+    cam->scale = 0x10000;
     cam->unk53C = 0;
-    cam->unk534 = cam->unk530;
+    cam->targetScale = cam->scale;
 
-    lines = (struct HblankLine *)cam;
+    lines = cam->lines;
     for (i = 0; i < 0xA0; i++)
     {
         lines[i].unk0 = 0;
@@ -175,44 +121,43 @@ void *obj_init_ext_fields(void *obj)
     return cam;
 }
 
-/* Moves the camera's pan offset by 0x400 (4 pixels in 8.8) per frame while the D-pad is held:
- * held 0x10 (right) / 0x20 (left) change unk508 (X), held 0x80 (down) / 0x40 (up) change unk50C (Y). */
+/* Moves the light 4 px a frame with the held D-pad. */
 void cam_pan_by_keys(struct CamObj *cam)
 {
     if (gSys.keys[0].held & 0x10)
-        cam->unk508 += 0x400;
+        cam->offset.x += 0x400;
     if (gSys.keys[0].held & 0x20)
-        cam->unk508 -= 0x400;
+        cam->offset.x -= 0x400;
     if (gSys.keys[0].held & 0x80)
-        cam->unk50C += 0x400;
+        cam->offset.y += 0x400;
     if (gSys.keys[0].held & 0x40)
-        cam->unk50C -= 0x400;
+        cam->offset.y -= 0x400;
 }
 
-/* Runs the camera's pan and its window animation. While bit 0 of unk528 is set and enable is on,
-   the window radius grows to unk534 (bit 2 set) or shrinks by 0x20 a frame down to 0. */
+/* Moves the light with the D-pad and, while it is on and enable is set, lets it grow to its target
+ * scale or shrink by 0x20 a frame. */
 void cam_scroll_anim(struct CamObj *cam, u8 enable)
 {
     cam_pan_by_keys(cam);
-    if ((cam->unk528 & 1) != 0)
+    if ((cam->flags.half & CAM_FLAG_ON) != 0)
     {
         if (enable != 0)
         {
-            if ((cam->unk528 & 4) != 0)
+            if ((cam->flags.half & CAM_FLAG_GROWING) != 0)
             {
-                cam->unk530 += cam->unk538;
-                if (cam->unk530 >= cam->unk534)
+                cam->scale += cam->scaleStep;
+                if (cam->scale >= cam->targetScale)
                 {
-                    cam->unk530 = cam->unk534;
-                    cam->unk528 &= -5;
+                    cam->scale = cam->targetScale;
+                    cam->flags.half &= ~CAM_FLAG_GROWING;
                 }
             }
             else
             {
-                cam->unk530 -= 0x20;
-                if (cam->unk530 < 0)
+                cam->scale -= 0x20;
+                if (cam->scale < 0)
                 {
-                    cam->unk530 = 0;
+                    cam->scale = 0;
                 }
             }
         }
@@ -224,8 +169,8 @@ void cam_scroll_anim(struct CamObj *cam, u8 enable)
    scroll to -(point + offset) and, during vblank, rebuilds the per-line table. */
 void cam_follow_target(struct CamObj *cam, struct Vec2 *target)
 {
-    s32 x = cam->unk508 + target->x;
-    s32 y = cam->unk50C + target->y;
+    s32 x = cam->offset.x + target->x;
+    s32 y = cam->offset.y + target->y;
     u16 phase;
     s32 step;
     s32 nextPhase;
@@ -233,42 +178,42 @@ void cam_follow_target(struct CamObj *cam, struct Vec2 *target)
 
     if (x > SCREEN_WIDTH << 8)
     {
-        cam->unk508 = (SCREEN_WIDTH << 8) - target->x;
+        cam->offset.x = (SCREEN_WIDTH << 8) - target->x;
     }
     else if (x < 0)
     {
-        cam->unk508 = -target->x;
+        cam->offset.x = -target->x;
     }
     if (y > SCREEN_HEIGHT << 8)
     {
-        cam->unk50C = (SCREEN_HEIGHT << 8) - target->y;
+        cam->offset.y = (SCREEN_HEIGHT << 8) - target->y;
     }
     else if (y < 0)
     {
-        cam->unk50C = -target->y;
+        cam->offset.y = -target->y;
     }
-    phase = cam->unk518;
-    if ((s16)cam->unk518 > 0)
+    phase = cam->wobblePhase;
+    if ((s16)cam->wobblePhase > 0)
     {
         nextPhase = phase + 0xC;
-        cam->unk518 = nextPhase;
+        cam->wobblePhase = nextPhase;
         if ((s16)nextPhase > 0xFF)
         {
-            cam->unk518 = 0;
+            cam->wobblePhase = 0;
         }
-        cosine = gCosineTable[*(u8 *)&cam->unk518];
+        cosine = gCosineTable[*(u8 *)&cam->wobblePhase];
         if (cosine < 0)
         {
             cosine += 0x3F;
         }
         step = (cosine >> 6) * 3;
         cam->unk51C = step;
-        cam->unk514 = step;
-        cam->unk508 += cam->unk510;
-        cam->unk50C += (s16)cam->unk514;
+        cam->wobbleY = step;
+        cam->offset.x += cam->wobbleX;
+        cam->offset.y += (s16)cam->wobbleY;
     }
-    cam->unk500 = -(target->x + cam->unk508);
-    cam->unk504 = -(target->y + cam->unk50C);
+    cam->scroll.x = -(target->x + cam->offset.x);
+    cam->scroll.y = -(target->y + cam->offset.y);
     if (REG_VCOUNT >= SCREEN_HEIGHT)
     {
         cam_build_line_table(cam, target);
@@ -276,16 +221,16 @@ void cam_follow_target(struct CamObj *cam, struct Vec2 *target)
 }
 
 /* Builds the per-scanline window table for a circular window of radius
-   cam->unk530 around the point pos, offset by the camera. Scanlines outside
+   cam->scale around the point pos, offset by the camera. Scanlines outside
    the circle are masked; inside, each line gets its left and right edges.
    The table is written over cam, which holds it as HblankLine entries. */
 void cam_build_line_table(struct CamObj *cam, struct Vec2 *pos)
 {
-    s32 cx = (pos->x + cam->unk508) >> 8;
-    s32 cy = (pos->y + cam->unk50C) >> 8;
-    s32 r = (cam->unk52C * (cam->unk530 / 256)) / 256;
+    s32 cx = (pos->x + cam->offset.x) >> 8;
+    s32 cy = (pos->y + cam->offset.y) >> 8;
+    s32 r = (cam->radius * (cam->scale / 256)) / 256;
     s32 i;
-    struct HblankLine *lines = (struct HblankLine *)cam;
+    struct HblankLine *lines = cam->lines;
 
     for (i = 0; i < 0xA0; i++)
     {
@@ -307,16 +252,15 @@ void cam_build_line_table(struct CamObj *cam, struct Vec2 *pos)
 /* Sets the camera's zoom factor, which scales the window radius for the range test and the line table. */
 void cam_set_factor(struct CamObj *cam, s32 factor)
 {
-    cam->unk52C = factor;
+    cam->radius = factor;
 }
 
-/* Starts the camera's window growing: sets flag bit 2 (unk528), makes `radius` the target
- * (unk534) and steps towards it by a tenth of the distance each frame (unk538). */
+/* Starts to grow the light to the given scale, in ten frames. */
 void cam_start_scroll_to(struct CamObj *cam, s32 radius)
 {
-    cam->unk528 |= 4;
-    cam->unk534 = radius;
-    cam->unk538 = (radius - cam->unk530) / 10;
+    cam->flags.half |= CAM_FLAG_GROWING;
+    cam->targetScale = radius;
+    cam->scaleStep = (radius - cam->scale) / 10;
 }
 
 /* Builds the camera's line table as if the target were at the origin (0, 0). */
@@ -329,25 +273,24 @@ void call_zeroed_arg_block_b(struct CamObj *cam)
     cam_build_line_table(cam, &origin);
 }
 
-/* Turns off the camera's per-line scroll (unk528 bit 0). The opposite of cam_enable_scroll. */
+/* Turns the light off: BG2's scroll and blend are no longer set per line. */
 void obj_clear_halfword_528_bit0(struct CamObj *cam)
 {
-    cam->unk528 &= ~1;
+    cam->flags.half &= ~CAM_FLAG_ON;
 }
 
-/* Sets flag bit 0 of the camera's flags (unk528): the hblank handlers then take BG2's scroll and
-   the blend per scanline from gHblankTablePtr. */
+/* Turns the light on: the hblank handlers take BG2's scroll and the blend per line from
+ * gHblankTablePtr. */
 void cam_enable_scroll(struct CamObj *cam)
 {
-    cam->unk528 |= 1;
+    cam->flags.half |= CAM_FLAG_ON;
 }
 
-/* Starts a vertical camera wobble: sets the phase (unk518) to 1 so cam_follow_target runs it, and the
-   wobble's offset step (unk514) to the given value. */
+/* Starts a vertical wobble of the light (cam_follow_target runs it), first step `step`. */
 void cam_start_wobble(struct CamObj *cam, s32 step)
 {
-    cam->unk518 = 1;
-    cam->unk514 = step;
+    cam->wobblePhase = 1;
+    cam->wobbleY = step;
 }
 
 /* Returns 1 when the target point lies within three quarters of the camera's window radius
@@ -363,13 +306,13 @@ s32 cam_target_within_range(struct CamObj *cam, struct Vec2 *target, struct Vec2
     s32 dist;
     s32 *factor;
 
-    originX = origin->x + cam->unk508;
-    originY = origin->y + cam->unk50C;
+    originX = origin->x + cam->offset.x;
+    originY = origin->y + cam->offset.y;
     dx = target->x - originX;
     dy = target->y - originY;
     dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
-    factor = &cam->unk52C;
-    radius = cam->unk530 / 0x100 * *factor;
+    factor = &cam->radius;
+    radius = cam->scale / 0x100 * *factor;
     reach = (radius << 1) + radius;
     if (reach < 0)
     {
@@ -389,11 +332,11 @@ void cam_setup_relative(struct CamObj *cam, struct Vec2 *target, struct Vec2 *an
        target - anchor, the line table is rebuilt around the anchor and scrolling is enabled. */
     struct Vec2 *offset;
 
-    cam->unk52C = zoom;
-    offset = (struct Vec2 *)&cam->unk508;
+    cam->radius = zoom;
+    offset = &cam->offset;
     *offset = *anchor;
     offset->x = target->x - offset->x;
-    cam->unk50C = target->y - cam->unk50C;
+    cam->offset.y = target->y - cam->offset.y;
     cam_build_line_table(cam, anchor);
     cam_enable_scroll(cam);
 }
@@ -407,9 +350,9 @@ void stub_nop_0815a8a8(void)
    flags is set. */
 void cam_free(struct CamObj *cam, u32 flags)
 {
-    if (cam->unk524 != NULL)
+    if (cam->sprite != NULL)
     {
-        release_obj_131c(cam->unk524);
+        release_obj_131c(cam->sprite);
     }
     if ((flags & 1) != 0)
     {
@@ -422,59 +365,57 @@ void cam_free(struct CamObj *cam, u32 flags)
    the per-scanline wave offsets from the water line down to the bottom of the screen. */
 void bg_update_wave(void)
 {
-    struct HblankFxState *fx;
+    struct TransScene *fx;
     struct HblankTable *table;
     u16 phase;
     s32 line;
 
-    dma3_copy_tilemap(&((struct HblankFxState *)gHblankFxState)->unk1C[0]);
-    dma3_copy_tilemap(&((struct HblankFxState *)gHblankFxState)->unk1C[1]);
-    dma3_copy_tilemap(&((struct HblankFxState *)gHblankFxState)->unk1C[2]);
+    dma3_copy_tilemap(&gHblankFxState->tileBufs[0]);
+    dma3_copy_tilemap(&gHblankFxState->tileBufs[1]);
+    dma3_copy_tilemap(&gHblankFxState->tileBufs[2]);
     REG_BG2HOFS = 0;
     REG_BG2VOFS = 0;
     gSys.bgPalDirty |= 0xF;
-    fx = (struct HblankFxState *)gHblankFxState;
-    if (fx->unk1CC2 != 0)
+    fx = gHblankFxState;
+    if (fx->waterLine != 0)
     {
-        fx->unk1E84 += 2;
+        fx->wavePhase += 2;
         table = (struct HblankTable *)gHblankTablePtr;
-        table->unk0 = ((gSineTable[(fx->unk1E84 / 2) & 0xFF] / 64) * 2 + (fx->unk1CC2 << 8)) >> 8;
-        phase = fx->unk1E84;
+        table->unk0 = ((gSineTable[(fx->wavePhase / 2) & 0xFF] / 64) * 2 + (fx->waterLine << 8)) >> 8;
+        phase = fx->wavePhase;
         for (line = table->unk0; line < 0xA0; line++)
         {
-            ((struct HblankFxState *)gHblankFxState)->unk1D44[line] = (gCosineTable[phase & 0xFF] / 64) >> 8;
+            gHblankFxState->waveOffsets[line] = (gCosineTable[phase & 0xFF] / 64) >> 8;
             phase++;
         }
     }
 }
 
-/*
- * HBlank handler for the water scene: below the water line it DMAs the dark palette into BG
- * palette RAM and adds the line's wave offset to BG1's scroll. BG2 gets a flat scroll, or
- * (camera unk528 bit 0) its per-line scroll and blend from gHblankTablePtr. Like
- * irq_hblank_fx_blend without the letterbox bars.
- */
+/* HBlank handler of the first transition scene: below the water line it DMAs the dark palette into BG
+ * palette RAM and adds the line's wave offset to BG1's scroll. BG2 gets a flat scroll or, while the
+ * light is on, its scroll and blend from the line table. Like irq_hblank_fx_blend without the black
+ * bars. */
 void irq_hblank_fx_bg(void)
 {
     u8 scanline = REG_VCOUNT;
 
     if (scanline < 0xA0)
     {
-        struct HblankFxState *fx = (struct HblankFxState *)gHblankFxState;
+        struct TransScene *fx = gHblankFxState;
 
-        if (fx->unk1CC2 != 0 && scanline >= ((struct HblankTable *)gHblankTablePtr)->unk0)
+        if (fx->waterLine != 0 && scanline >= ((struct HblankTable *)gHblankTablePtr)->unk0)
         {
             vu32 *dma = &REG_DMA0SAD;
             vu16 *hofs;
 
-            dma[0] = (u32)fx->unk1CC4;
+            dma[0] = (u32)fx->waterPalette;
             dma[1] = BG_PLTT;
             dma[2] = 0x84000020; /* enable, 32-bit, 0x20 words: 64 colours */
             dma[2];
             hofs = &REG_BG1HOFS;
-            *hofs = (fx->unk1CA4 >> 8) + fx->unk1D44[scanline];
+            *hofs = (fx->scroll.x >> 8) + fx->waveOffsets[scanline];
         }
-        if (((((struct HblankFxState *)gHblankFxState)->unk1CBC[0x528] ^ 1) & 1) != 0)
+        if (((gHblankFxState->cam->flags.byte ^ CAM_FLAG_ON) & CAM_FLAG_ON) != 0)
         {
             REG_BG2HOFS = 0;
             REG_BG2VOFS = 0x80 - scanline;
@@ -488,31 +429,27 @@ void irq_hblank_fx_bg(void)
     }
 }
 
-/*
- * HBlank handler for the water scene with letterbox bars: below the water line it DMAs the dark
- * palette into BG palette RAM and adds the line's wave offset to BG1's scroll. The top and bottom
- * gHblankTablePtr->unk2 lines are blacked out (brightness decrease, full strength); in between, BG2
- * gets a flat scroll, or (camera unk528 bit 0) its per-line scroll and an alpha blend over the rest.
- */
+/* irq_hblank_fx_bg with black bars: the top and bottom lines (gHblankTablePtr->unk2 each) are darkened
+ * to black, the lines in between blend BG2 over the rest. */
 void irq_hblank_fx_blend(void)
 {
     u8 scanline = REG_VCOUNT;
 
     if (scanline < 0xA0)
     {
-        struct HblankFxState *fx = (struct HblankFxState *)gHblankFxState;
+        struct TransScene *fx = gHblankFxState;
 
-        if (fx->unk1CC2 != 0 && scanline >= ((struct HblankTable *)gHblankTablePtr)->unk0)
+        if (fx->waterLine != 0 && scanline >= ((struct HblankTable *)gHblankTablePtr)->unk0)
         {
             vu32 *dma = &REG_DMA0SAD;
             vu16 *hofs;
 
-            dma[0] = (u32)fx->unk1CC4;
+            dma[0] = (u32)fx->waterPalette;
             dma[1] = BG_PLTT;
             dma[2] = 0x84000020; /* enable, 32-bit, 0x20 words: 64 colours */
             dma[2];
             hofs = &REG_BG1HOFS;
-            *hofs = (fx->unk1CA4 >> 8) + fx->unk1D44[scanline];
+            *hofs = (fx->scroll.x >> 8) + fx->waveOffsets[scanline];
         }
         if (scanline <= (s16)((struct HblankTable *)gHblankTablePtr)->unk2)
         {
@@ -524,7 +461,7 @@ void irq_hblank_fx_blend(void)
             REG_BLDCNT = 0xDF;
             REG_BLDY = 0x1F;
         }
-        else if (((((struct HblankFxState *)gHblankFxState)->unk1CBC[0x528] ^ 1) & 1) != 0)
+        else if (((gHblankFxState->cam->flags.byte ^ CAM_FLAG_ON) & CAM_FLAG_ON) != 0)
         {
             REG_BG2HOFS = 0;
             REG_BG2VOFS = 0x80 - scanline;
@@ -539,11 +476,7 @@ void irq_hblank_fx_blend(void)
     }
 }
 
-/*
- * Tests whether the boxes of two scene objects overlap. Each box is centred on the object's
- * position (x at unk04, y at unk08, 24.8 fixed point) and is unk28 wide and unk29 high. Returns 1
- * when they overlap, 0 when they are apart on either axis.
- */
+/* 1 when the boxes of two objects overlap (width x height px, centred on their positions). */
 u32 obj_overlap_box(struct TransObj *a, struct TransObj *b)
 {
     s32 halfWidthA;
@@ -559,13 +492,13 @@ u32 obj_overlap_box(struct TransObj *a, struct TransObj *b)
     halfHeightA = a->height >> 1;
     halfWidthB = b->width >> 1;
     halfHeightB = b->height >> 1;
-    dx = ((u32)((a->posX > b->posX)   ? a->posX - b->posX
-                : (a->posX < b->posX) ? b->posX - a->posX
-                                      : 0)
+    dx = ((u32)((a->pos.x > b->pos.x)   ? a->pos.x - b->pos.x
+                : (a->pos.x < b->pos.x) ? b->pos.x - a->pos.x
+                                        : 0)
           << 8) >>
          16;
-    topA = (a->posY >> 8) - halfHeightA;
-    topB = (b->posY >> 8) - halfHeightB;
+    topA = (a->pos.y >> 8) - halfHeightA;
+    topB = (b->pos.y >> 8) - halfHeightB;
     dy = (u16)((topA > topB) ? topA - topB : (topA < topB) ? topB - topA : 0);
     if ((s16)dx > halfWidthA + halfWidthB)
     {
@@ -607,29 +540,29 @@ static inline u16 palette_half(const u16 *c)
 }
 
 /* the transition scene's score sprite group into *slot */
-static inline void transition_score_create(void **slot)
+static inline void transition_score_create(struct ScoreDisplay **slot)
 {
     *slot = sprite_group4_init(heap_alloc2(0x20, 1, gHeapTagScor, 0));
 }
 
 /* creates the transition scene's child task (class gClassE430) into *slot */
-static inline void transition_task_create(void **slot, struct Task *scene)
+static inline void transition_task_create(struct Task **slot, struct Task *scene)
 {
-    struct TaskObj *task = heap_alloc2(0x1C, 1, gHeapTagOtkd, 0);
+    struct Task *task = heap_alloc2(0x1C, 1, gHeapTagOtkd, 0);
 
     ((void (*)(void *, u8, const void *))task_insert)(task, 8, gHeapTagOtkd);
-    task->task.vtable = gClassE430;
+    task->vtable = gClassE430;
     *slot = task;
-    task->task.parent = scene;
+    task->parent = scene;
 }
 
 /* creates the transition scene's class gClassE4c0 object into *slot */
-static inline void transition_phaz_create(void **slot)
+static inline void transition_phaz_create(struct TransStep **slot)
 {
-    struct TransitionStep *obj = heap_alloc2(8, 1, gHeapTagPhaz, 0);
+    struct TransStep *obj = heap_alloc2(8, 1, gHeapTagPhaz, 0);
 
     obj_reset_e920(obj);
-    obj->klass04 = (void *)gClassE4c0;
+    obj->klass = &gClassE4c0;
     *slot = obj;
 }
 
@@ -637,7 +570,7 @@ static inline void transition_phaz_create(void **slot)
    display shadows, unpacks its tiles into VRAM, loads the palette with every channel doubled, keeps
    a shifted copy of the first 64 colours, creates its camera, score sprites, hblank line table and
    phase object, and fills the hblank lines. */
-struct GameState *transition_scene_init(struct GameState *game, u8 kind, u8 *data)
+struct TransScene *transition_scene_init(struct TransScene *game, u8 kind, u8 *data)
 {
     const u8 *src;
     void *buf;
@@ -648,28 +581,26 @@ struct GameState *transition_scene_init(struct GameState *game, u8 kind, u8 *dat
 
     task_insert(&game->task, kind, data);
     game->task.vtable = gClassE420;
-    obj_clear_tile_ptrs(&((struct HblankFxState *)game)->unk1C[0]);
-    obj_clear_tile_ptrs(&((struct HblankFxState *)game)->unk1C[1]);
-    obj_clear_tile_ptrs(&((struct HblankFxState *)game)->unk1C[2]);
-    ((struct HblankFxState *)game)->unk1EA2 = (gGameMode[0] << 27) >> 27;
+    obj_clear_tile_ptrs(&game->tileBufs[0]);
+    obj_clear_tile_ptrs(&game->tileBufs[1]);
+    obj_clear_tile_ptrs(&game->tileBufs[2]);
+    game->level = (gGameMode[0] << 27) >> 27;
     zero = 0;
-    ((struct HblankFxState *)game)->unk1E98 =
-        gSceneLayerSetupTable[((struct HblankFxState *)game)->unk1EA2].unk1C;
-    ((struct HblankFxState *)game)->unk1E9A =
-        gSceneLayerSetupTable[((struct HblankFxState *)game)->unk1EA2].unk1C - 0x64;
-    ((struct HblankFxState *)game)->unk1E9C = 0x12;
-    ((struct HblankFxState *)game)->unk1E9E = 0x28A;
-    ((struct HblankFxState *)game)->unk1CB2 = 0;
-    ((struct HblankFxState *)game)->unk1CB3 = 0;
-    ((struct HblankFxState *)game)->unk1CBC = (u8 *)zero;
-    ((struct HblankFxState *)game)->unk1CC0 = zero;
-    game->charA = (void *)zero;
-    ((struct HblankFxState *)game)->unk1C9C = zero;
-    ((struct HblankFxState *)game)->unk1E88 = zero;
-    ((struct HblankFxState *)game)->unk1E8C = zero;
-    ((struct HblankFxState *)game)->unk1CB4 = zero;
-    transition_task_create(&((struct HblankFxState *)game)->unk1EA4, &game->task);
-    gHblankFxState = (u8 *)game;
+    game->heroSpeed = gSceneLayerSetupTable[game->level].walkSpeed;
+    game->heroSlowSpeed = gSceneLayerSetupTable[game->level].walkSpeed - 0x64;
+    game->startGravity = 0x12;
+    game->jumpSpeed = 0x28A;
+    game->unk1CB2 = 0;
+    game->unk1CB3 = 0;
+    game->cam = (void *)zero;
+    game->unk1CC0 = zero;
+    game->heroA = (void *)zero;
+    game->heroB = (void *)zero;
+    game->banner = (void *)zero;
+    game->endBanner = (void *)zero;
+    game->flags = zero;
+    transition_task_create(&game->drawTask, &game->task);
+    gHblankFxState = game;
 
     {
         vu16 *p = &gBldCntShadow;
@@ -708,17 +639,17 @@ struct GameState *transition_scene_init(struct GameState *game, u8 kind, u8 *dat
     gSys.bgPalDirty |= 0xFF;
     for (j = 0; j < 0x40; j++)
     {
-        ((struct HblankFxState *)game)->unk1CC4[j] = palette_half(&gScenePaletteA[j]);
+        game->waterPalette[j] = palette_half(&gScenePaletteA[j]);
     }
     {
-        u8 **cam = &((struct HblankFxState *)game)->unk1CBC;
+        struct CamObj **cam = &game->cam;
 
         *cam = obj_init_ext_fields(heap_alloc2(0x540, 0, gHeapTagLigh, 0));
     }
     gSys.oamSwap = 1;
-    transition_score_create(&((struct HblankFxState *)game)->unk1CB8);
+    transition_score_create(&game->score);
     gHblankTablePtr = heap_alloc_raw(1, 0x504, gHeapTagHbwk);
-    transition_phaz_create(&((struct HblankFxState *)game)->unk1E94);
+    transition_phaz_create(&game->step);
     for (k = 0; k < 0xA0; k++)
     {
         ((struct HblankTable *)gHblankTablePtr)->lines[k].unk0 = 0;
@@ -732,7 +663,7 @@ struct GameState *transition_scene_init(struct GameState *game, u8 kind, u8 *dat
    interrupt and its handler off, frees the scene's objects, score sprites, child task, camera
    and hblank line table, resumes the task it paused (set_flags_2_3), frees its tile buffers
    and removes its own task. */
-void transition_exit(struct HblankFxState *scene, u32 task)
+void transition_exit(struct TransScene *scene, u32 task)
 {
     void *child;
     struct CamObj *cam;
@@ -746,18 +677,18 @@ void transition_exit(struct HblankFxState *scene, u32 task)
     REG_IF |= IRQ_HBLANK;
     REG_IME = 1;
     set_irq_callback(IRQ_SLOT_HBLANK, NULL);
-    scene_free_objects((struct TransScene *)scene);
-    child = scene->unk1CB8;
+    scene_free_objects(scene);
+    child = scene->score;
     if (child != NULL)
     {
         obj_release_children_4(child, 3);
     }
-    child = scene->unk1EA4;
+    child = scene->drawTask;
     if (child != NULL)
     {
         task_remove(child, 3);
     }
-    cam = (struct CamObj *)scene->unk1CBC;
+    cam = scene->cam;
     if (cam != NULL)
     {
         cam_free(cam, 3);
@@ -767,62 +698,14 @@ void transition_exit(struct HblankFxState *scene, u32 task)
     gSys.oamSwap = 0;
     set_flags_2_3(scene->task.parent);
     obj_run_callbacks();
-    obj_free_tiles(&scene->unk1C[2], 2);
-    obj_free_tiles(&scene->unk1C[1], 2);
-    obj_free_tiles(&scene->unk1C[0], 2);
+    obj_free_tiles(&scene->tileBufs[2], 2);
+    obj_free_tiles(&scene->tileBufs[1], 2);
+    obj_free_tiles(&scene->tileBufs[0], 2);
     task_remove(&scene->task, task);
 }
 
-struct ObjClassVt
-{
-    u8 filler0[0x30];
-    s16 thisOffset30;
-    u16 filler32;
-    void (*fn34)(void *self, void *fn);
-};
-
-struct TransScene
-{
-    u8 filler0[0x1C - 0x0];
-    struct TileObj tileBufs[3]; /* tile buffer sets (effect/effect_scene.c TileObj) */
-    s32 bg1OffsetX; /* BG1 offset added to the camera scroll, 24.8 fixed point */
-    s32 bg1OffsetY;
-    s32 bg3OffsetX; /* BG3 offset; BG0 scrolls at a quarter of it */
-    s32 bg3OffsetY;
-    struct TransObj *objects[256];
-    struct TransObj *heroA; /* the lead character (LEAD_CHAR) */
-    struct TransObj *heroB; /* the second character */
-    s16 unk1CA0; /* speed passed to every object's update */
-    u8 filler1CA2[0x1CA4 - 0x1CA2];
-    s32 scrollX; /* BG1 scroll (camera), 24.8 fixed point */
-    s32 scrollY;
-    u8 filler1CAC[0x1CB0 - 0x1CAC];
-    u16 unk1CB0;
-    u8 filler1CB2[0x1CB4 - 0x1CB2];
-    u16 flags;
-    u8 filler1CB6[0x1CB8 - 0x1CB6];
-    void *spriteObj1CB8; /* obj_update_sprites_e130 */
-    struct CamObj *cam; /* the camera object (cam_start_wobble, cam_follow_target) */
-    u8 filler1CC0[0x1CC2 - 0x1CC0];
-    u16 unk1CC2;
-    u8 filler1CC4[0x1E88 - 0x1CC4];
-    void *banner; /* five-part banner (obj_release_children_5) */
-    void *group9; /* nine more sprites (obj_release_children_9) */
-    void *window; /* text window (window_destroy) */
-    void *step; /* the transition step running now */
-    u8 filler1E98[0x1E9C - 0x1E98];
-    u16 unk1E9C;
-    u16 jumpSpeed; /* upward speed a jumping object starts with */
-    u8 filler1EA0[0x1EA2 - 0x1EA0];
-    u8 level; /* index into gSceneLayerSetupTable */
-    u8 filler1EA3;
-};
-
-extern const u8 gClassE7a0[];
-extern const u8 gClassE7e0[];
-struct TileRing;
 extern const u8 gSlotTable[];
-struct TileObj;
+struct TileRing;
 extern const u8 gHeapTagSpawnE8e0A[];
 extern const u8 gHeapTagSpawnE8e0B[];
 extern const u8 gHeapTagSpawnE8a0[];
@@ -850,22 +733,6 @@ enum DropState
     DROP_STATE_DONE     /* landed and settled */
 };
 
-struct KlassInit
-{
-    u8 filler0[0x10];
-    s16 thisOffset10;
-    u16 filler12;
-    u32 (*fn14)(void *self, u32 a, u32 b, u32 c, u32 d);
-};
-
-struct KlassUpdate
-{
-    u8 filler0[0x18];
-    s16 thisOffset18;
-    u16 filler1A;
-    void (*fn1C)(void *self, u32 arg);
-};
-
 extern const u8 gHeapTagGroupA[];
 extern const u8 gHeapTagGroupB[];
 
@@ -875,25 +742,26 @@ extern const u8 gHeapTagGroupB[];
    and group objects, and clears the window. Levels above 3 clear the game-mode bit 5. */
 void scene_init_objects(struct TransScene *scene)
 {
-    u8 *objRecord;
-    void **groupSlot;
+    const struct TransSpawn *spawn;
+    struct SlideBanner **banner;
+    struct EndBanner **endBanner;
     s32 i;
 
     scene->bg1OffsetX = 0;
     scene->bg1OffsetY = 0;
     scene->bg3OffsetX = 0;
     scene->bg3OffsetY = 0;
-    scene->unk1CA0 = scene->unk1E9C;
-    scene->scrollX = 0;
-    scene->scrollY = 0;
+    scene->gravity = scene->startGravity;
+    scene->scroll.x = 0;
+    scene->scroll.y = 0;
     scene->unk1CB0 = 0;
-    scene->unk1CC2 = gSceneLayerSetupTable[scene->level].unk1B;
+    scene->waterLine = gSceneLayerSetupTable[scene->level].waterLine;
 
-    objRecord = gSceneLayerSetupTable[scene->level].objs;
-    for (i = 0; i < 0x100 && *(u32 *)objRecord != 0; i++)
+    spawn = gSceneLayerSetupTable[scene->level].spawns;
+    for (i = 0; i < 0x100 && *(u32 *)spawn != 0; i++)
     {
-        scene->objects[i] = obj_spawn_by_kind(scene, objRecord);
-        objRecord += 0x10;
+        scene->objects[i] = obj_spawn_by_kind(scene, spawn);
+        spawn++;
     }
     for (; i < 0x100; i++)
         scene->objects[i] = NULL;
@@ -901,19 +769,19 @@ void scene_init_objects(struct TransScene *scene)
     scene->heroA = scene->objects[0];
     scene->heroB = scene->objects[1];
 
-    obj_setup_tiles((struct TileRing *)&scene->tileBufs[0], gSceneLayerSetupTable[scene->level].tilesA,
-                    (s16)(gSceneLayerSetupTable[scene->level].unk18 << 5), 0x20, 0, 0, 0x0600A000,
-                    gSceneLayerSetupTable[scene->level].extraA);
-    obj_setup_tiles((struct TileRing *)&scene->tileBufs[1], gSceneLayerSetupTable[scene->level].tilesB,
-                    (s16)(gSceneLayerSetupTable[scene->level].unk18 << 5), 0x20, 0, 0, 0x06008800,
-                    gSceneLayerSetupTable[scene->level].extraB);
-    obj_setup_tiles((struct TileRing *)&scene->tileBufs[2], gSceneLayerSetupTable[scene->level].tilemap, 0x60,
-                    0x20, 0, 0, 0x0600F000, 0);
+    obj_setup_tiles(&scene->tileBufs[0], gSceneLayerSetupTable[scene->level].mapA,
+                    (s16)(gSceneLayerSetupTable[scene->level].width << 5), 0x20, 0, 0, 0x0600A000,
+                    gSceneLayerSetupTable[scene->level].surfacesA);
+    obj_setup_tiles(&scene->tileBufs[1], gSceneLayerSetupTable[scene->level].mapB,
+                    (s16)(gSceneLayerSetupTable[scene->level].width << 5), 0x20, 0, 0, 0x06008800,
+                    gSceneLayerSetupTable[scene->level].surfacesB);
+    obj_setup_tiles(&scene->tileBufs[2], gSceneLayerSetupTable[scene->level].mapBack, 0x60, 0x20, 0, 0,
+                    0x0600F000, 0);
 
-    groupSlot = &scene->banner;
-    *groupSlot = obj_create_group_e4a0(heap_alloc2(0x4C, 1, gHeapTagGroupA, 0));
-    groupSlot = &scene->group9;
-    *groupSlot = obj_create_group_e714(heap_alloc2(0x60, 1, gHeapTagGroupB, 0));
+    banner = &scene->banner;
+    *banner = obj_create_group_e4a0(heap_alloc2(0x4C, 1, gHeapTagGroupA, 0));
+    endBanner = &scene->endBanner;
+    *endBanner = obj_create_group_e714(heap_alloc2(0x60, 1, gHeapTagGroupB, 0));
     scene->window = NULL;
 
     if (scene->level > 3)
@@ -934,8 +802,9 @@ struct GameModeBit6
 void scene_free_objects(struct TransScene *scene)
 {
     struct TransObj *obj;
-    const struct ClassVt *table;
-    void **slot;
+    struct SlideBanner **banner;
+    struct EndBanner **endBanner;
+    void **window;
     s32 i;
 
     for (i = 0; i < 0x100; i++)
@@ -943,29 +812,28 @@ void scene_free_objects(struct TransScene *scene)
         obj = scene->objects[i];
         if (obj != NULL)
         {
-            table = obj->behavior;
-            table->fn0C((u8 *)obj + table->thisOffset, 3);
+            OBJ_CALL(obj, destroy, 3);
         }
         scene->objects[i] = NULL;
     }
 
-    slot = &scene->banner;
-    if (*slot != NULL)
+    banner = &scene->banner;
+    if (*banner != NULL)
     {
-        obj_release_children_5(*slot, 3);
-        *slot = NULL;
+        obj_release_children_5(*banner, 3);
+        *banner = NULL;
     }
-    slot = &scene->group9;
-    if (*slot != NULL)
+    endBanner = &scene->endBanner;
+    if (*endBanner != NULL)
     {
-        obj_release_children_9(*slot, 3);
-        *slot = NULL;
+        obj_release_children_9(*endBanner, 3);
+        *endBanner = NULL;
     }
-    slot = &scene->window;
-    if (*slot != NULL)
+    window = &scene->window;
+    if (*window != NULL)
     {
-        window_destroy(*slot, 3);
-        *slot = NULL;
+        window_destroy(*window, 3);
+        *window = NULL;
     }
     obj_free_tile_bufs(&scene->tileBufs[0]);
     obj_free_tile_bufs(&scene->tileBufs[1]);
@@ -981,9 +849,9 @@ s32 transition_scene_step(struct TransScene *game)
     s32 j;
 
     result = 0;
-    cam = *(struct Vec2 *)&game->scrollX;
+    cam = game->scroll;
     {
-        s32 dx = game->heroA->posX - game->heroB->posX;
+        s32 dx = game->heroA->pos.x - game->heroB->pos.x;
 
         if (dx > 0)
         {
@@ -1002,18 +870,16 @@ s32 transition_scene_step(struct TransScene *game)
         u32 mode;
         u32 follow;
 
-        ((const struct StepVt *)(*hero)->behavior)
-            ->update((u8 *)*hero + ((const struct StepVt *)(*hero)->behavior)->off10, &game->tileBufs[0],
-                     game->unk1CA0, &game->scrollX, 0);
+        OBJ_CALL(*hero, update, &game->tileBufs[0], game->gravity, &game->scroll, TRANS_MSG_FRAME);
         mode = game->flags;
         follow = 1;
         follow &= mode;
         if (follow)
         {
             cam_scroll_anim(game->cam, ((struct GameModeBit6 *)gGameMode)->bit6);
-            if (((*hero)->slot34.pair.timer ^ 1) & 1)
+            if (((*hero)->u.hero.flags ^ CHAR_FLAG_HURT) & 1)
             {
-                s32 v = game->cam->unk508 >> 8;
+                s32 v = game->cam->offset.x >> 8;
 
                 if (v > 10)
                     obj_set_sprite_kind(*hero, 0);
@@ -1024,9 +890,9 @@ s32 transition_scene_step(struct TransScene *game)
                 else
                     obj_set_sprite_kind(*hero, 6);
             }
-            *(struct Vec2 *)pos = *(struct Vec2 *)&game->heroA->posX;
-            pos[0] -= game->scrollX;
-            pos[1] -= game->scrollY;
+            *(struct Vec2 *)pos = *(struct Vec2 *)&game->heroA->pos.x;
+            pos[0] -= game->scroll.x;
+            pos[1] -= game->scroll.y;
             cam_follow_target(game->cam, (struct Vec2 *)pos);
         }
         obj_update_y_limit(game->heroA, &game->tileBufs[0]);
@@ -1034,9 +900,7 @@ s32 transition_scene_step(struct TransScene *game)
     {
         struct TransObj **hero = &game->heroB;
 
-        ((const struct StepVt *)(*hero)->behavior)
-            ->update((u8 *)*hero + ((const struct StepVt *)(*hero)->behavior)->off10, &game->tileBufs[1],
-                     game->unk1CA0, &game->scrollX, 0);
+        OBJ_CALL(*hero, update, &game->tileBufs[1], game->gravity, &game->scroll, TRANS_MSG_FRAME);
         obj_update_y_limit(*hero, &game->tileBufs[1]);
     }
 
@@ -1048,83 +912,67 @@ s32 transition_scene_step(struct TransScene *game)
 
         if (obj == NULL)
             continue;
-        if (obj->posX >= game->scrollX - 0x2000 && obj->posX <= game->scrollX + 0x11000)
+        if (obj->pos.x >= game->scroll.x - 0x2000 && obj->pos.x <= game->scroll.x + 0x11000)
             visible = 1;
         else
             visible = 0;
         if (visible)
         {
-            s32 on = obj->flags2E & 1;
+            s32 on = obj->flags & 1;
 
-            flags = &obj->flags2E;
+            flags = &obj->flags;
             if (!on)
             {
-                obj->flags2E |= 1;
-                ((const struct StepVt *)obj->behavior)
-                    ->update((u8 *)obj + ((const struct StepVt *)obj->behavior)->off10, NULL, 0,
-                             &game->scrollX, 3);
+                obj->flags |= 1;
+                OBJ_CALL(obj, update, NULL, 0, &game->scroll, TRANS_MSG_ENTER);
             }
         }
         else
         {
-            s32 on = obj->flags2E & 1;
+            s32 on = obj->flags & 1;
 
-            flags = &obj->flags2E;
+            flags = &obj->flags;
             if (on)
             {
                 *flags &= 0xFE;
-                ((const struct StepVt *)obj->behavior)
-                    ->update((u8 *)obj + ((const struct StepVt *)obj->behavior)->off10, NULL, 0,
-                             &game->scrollX, 4);
+                OBJ_CALL(obj, update, NULL, 0, &game->scroll, TRANS_MSG_LEAVE);
             }
         }
 
         switch (obj->kind)
         {
-        case 2:
+        case TRANS_KIND_LIGHT_CHASER:
             if (*flags & 1)
-                ((const struct StepVt *)obj->behavior)
-                    ->update((u8 *)obj + ((const struct StepVt *)obj->behavior)->off10, &game->tileBufs[0],
-                             game->unk1CA0, &game->scrollX, 0);
+                OBJ_CALL(obj, update, &game->tileBufs[0], game->gravity, &game->scroll, TRANS_MSG_FRAME);
             break;
-        case 4:
-            if (obj->unk26 == 1)
-                obj->slot34.pair.kind = (game->scrollX - cam.x) * 3;
+        case TRANS_KIND_CLOUD:
+            if (obj->variant == 1)
+                obj->u.cloud.drift = (game->scroll.x - cam.x) * 3;
             else
-                obj->slot34.pair.kind = (game->scrollX - cam.x) * 3 / 2;
-            ((const struct StepVt *)obj->behavior)
-                ->update((u8 *)obj + ((const struct StepVt *)obj->behavior)->off10, NULL, 0, &game->scrollX,
-                         0);
+                obj->u.cloud.drift = (game->scroll.x - cam.x) * 3 / 2;
+            OBJ_CALL(obj, update, NULL, 0, &game->scroll, TRANS_MSG_FRAME);
             break;
-        case 5:
+        case TRANS_KIND_DROPPER_A:
             if (*flags & 1)
             {
                 struct TransObj **hero = &game->heroA;
 
                 if (obj_overlap_box(obj, *hero))
-                    ((const struct StepVt *)(*hero)->behavior)
-                        ->update((u8 *)*hero + ((const struct StepVt *)(*hero)->behavior)->off10,
-                                 &game->tileBufs[0], game->unk1CA0, &game->scrollX, 5);
-                ((const struct StepVt *)obj->behavior)
-                    ->update((u8 *)obj + ((const struct StepVt *)obj->behavior)->off10, &game->tileBufs[0],
-                             game->unk1CA0, &game->scrollX, 0);
+                    OBJ_CALL(*hero, update, &game->tileBufs[0], game->gravity, &game->scroll, TRANS_MSG_HURT);
+                OBJ_CALL(obj, update, &game->tileBufs[0], game->gravity, &game->scroll, TRANS_MSG_FRAME);
             }
             break;
-        case 6:
+        case TRANS_KIND_DROPPER_B:
             if (*flags & 1)
             {
                 struct TransObj **hero = &game->heroB;
 
                 if (obj_overlap_box(obj, *hero))
-                    ((const struct StepVt *)(*hero)->behavior)
-                        ->update((u8 *)*hero + ((const struct StepVt *)(*hero)->behavior)->off10,
-                                 &game->tileBufs[1], game->unk1CA0, &game->scrollX, 5);
-                ((const struct StepVt *)obj->behavior)
-                    ->update((u8 *)obj + ((const struct StepVt *)obj->behavior)->off10, &game->tileBufs[1],
-                             game->unk1CA0, &game->scrollX, 0);
+                    OBJ_CALL(*hero, update, &game->tileBufs[1], game->gravity, &game->scroll, TRANS_MSG_HURT);
+                OBJ_CALL(obj, update, &game->tileBufs[1], game->gravity, &game->scroll, TRANS_MSG_FRAME);
             }
             break;
-        case 7:
+        case TRANS_KIND_WALKER:
             if (*flags & 1)
             {
                 struct TransObj *heroA;
@@ -1132,129 +980,100 @@ s32 transition_scene_step(struct TransScene *game)
                 if (obj_overlap_box(game->objects[i], game->heroA))
                 {
                     heroA = game->heroA;
-                    ((const struct StepVt *)heroA->behavior)
-                        ->update((u8 *)heroA + ((const struct StepVt *)heroA->behavior)->off10,
-                                 &game->tileBufs[0], game->unk1CA0, &game->scrollX, 5);
+                    OBJ_CALL(heroA, update, &game->tileBufs[0], game->gravity, &game->scroll, TRANS_MSG_HURT);
                 }
-                if (((const struct StepVt *)obj->behavior)
-                        ->update((u8 *)obj + ((const struct StepVt *)obj->behavior)->off10,
-                                 &game->tileBufs[0], game->unk1CA0, &game->scrollX, 0))
+                if (OBJ_CALL(obj, update, &game->tileBufs[0], game->gravity, &game->scroll, TRANS_MSG_FRAME))
                 {
                     struct TransObj *dead = game->objects[i];
 
                     if (dead != NULL)
-                        ((const struct StepVt *)dead->behavior)
-                            ->release((u8 *)dead + ((const struct StepVt *)dead->behavior)->off8, 3);
+                        OBJ_CALL(dead, destroy, 3);
                     game->objects[i] = NULL;
                 }
             }
             break;
-        case 9:
-            if (cam_target_within_range(game->cam, (struct Vec2 *)(&obj->posX),
-                                        (struct Vec2 *)(&game->heroA->posX)))
-                ((const struct StepVt *)obj->behavior)
-                    ->update((u8 *)obj + ((const struct StepVt *)obj->behavior)->off10, &game->tileBufs[0],
-                             game->unk1CA0, &game->scrollX, 7);
+        case TRANS_KIND_FLYER:
+            if (cam_target_within_range(game->cam, &obj->pos, &game->heroA->pos))
+                OBJ_CALL(obj, update, &game->tileBufs[0], game->gravity, &game->scroll, TRANS_MSG_LIT);
             if (obj_overlap_box(game->objects[i], game->heroA))
             {
                 struct TransObj *heroA = game->heroA;
 
-                ((const struct StepVt *)heroA->behavior)
-                    ->update((u8 *)heroA + ((const struct StepVt *)heroA->behavior)->off10,
-                             &game->tileBufs[0], game->unk1CA0, &game->scrollX, 5);
+                OBJ_CALL(heroA, update, &game->tileBufs[0], game->gravity, &game->scroll, TRANS_MSG_HURT);
             }
-            ((const struct StepVt *)obj->behavior)
-                ->update((u8 *)obj + ((const struct StepVt *)obj->behavior)->off10, &game->tileBufs[0],
-                         game->unk1CA0, &game->scrollX, 0);
+            OBJ_CALL(obj, update, &game->tileBufs[0], game->gravity, &game->scroll, TRANS_MSG_FRAME);
             break;
-        case 8:
-        case 16:
+        case TRANS_KIND_COIN:
+        case TRANS_KIND_COIN_16:
             if (*flags & 1)
             {
-                if (obj->unk26 == 1)
+                if (obj->variant == 1)
                 {
-                    if (((const struct StepVt *)obj->behavior)
-                            ->update((u8 *)obj + ((const struct StepVt *)obj->behavior)->off10,
-                                     &game->tileBufs[1], game->unk1CA0, &game->scrollX, 0))
+                    if (OBJ_CALL(obj, update, &game->tileBufs[1], game->gravity, &game->scroll,
+                                 TRANS_MSG_FRAME))
                     {
                         struct TransObj *dead = game->objects[i];
 
                         if (dead != NULL)
-                            ((const struct StepVt *)dead->behavior)
-                                ->release((u8 *)dead + ((const struct StepVt *)dead->behavior)->off8, 3);
+                            OBJ_CALL(dead, destroy, 3);
                         game->objects[i] = NULL;
                     }
                 }
                 else
                 {
-                    if (((const struct StepVt *)obj->behavior)
-                            ->update((u8 *)obj + ((const struct StepVt *)obj->behavior)->off10,
-                                     &game->tileBufs[0], game->unk1CA0, &game->scrollX, 0))
+                    if (OBJ_CALL(obj, update, &game->tileBufs[0], game->gravity, &game->scroll,
+                                 TRANS_MSG_FRAME))
                     {
                         struct TransObj *dead = game->objects[i];
 
                         if (dead != NULL)
-                            ((const struct StepVt *)dead->behavior)
-                                ->release((u8 *)dead + ((const struct StepVt *)dead->behavior)->off8, 3);
+                            OBJ_CALL(dead, destroy, 3);
                         game->objects[i] = NULL;
                     }
                 }
             }
             break;
-        case 11:
-            if (((const struct StepVt *)obj->behavior)
-                    ->update((u8 *)obj + ((const struct StepVt *)obj->behavior)->off10, &game->tileBufs[0],
-                             game->unk1CA0, &game->scrollX, 0))
+        case TRANS_KIND_COIN_GOAL:
+            if (OBJ_CALL(obj, update, &game->tileBufs[0], game->gravity, &game->scroll, TRANS_MSG_FRAME))
             {
                 struct TransObj *dead = game->objects[i];
 
                 if (dead != NULL)
-                    ((const struct StepVt *)dead->behavior)
-                        ->release((u8 *)dead + ((const struct StepVt *)dead->behavior)->off8, 3);
+                    OBJ_CALL(dead, destroy, 3);
                 game->objects[i] = NULL;
                 game->heroA->state = 6;
                 game->heroB->state = 6;
                 result = 2;
             }
             break;
-        case 12:
+        case TRANS_KIND_SIGN_A:
             if (*flags & 1)
             {
-                if (((const struct StepVt *)obj->behavior)
-                        ->update((u8 *)obj + ((const struct StepVt *)obj->behavior)->off10,
-                                 &game->tileBufs[0], game->unk1CA0, &game->scrollX, 0))
+                if (OBJ_CALL(obj, update, &game->tileBufs[0], game->gravity, &game->scroll, TRANS_MSG_FRAME))
                 {
                     result = 1;
-                    obj_set_child_flag20(*(void **)(gHblankFxState + 0x1CB8));
+                    obj_set_child_flag20(gHblankFxState->score);
                 }
             }
             break;
-        case 13:
+        case TRANS_KIND_SIGN_B:
             if (*flags & 1)
-                ((const struct StepVt *)obj->behavior)
-                    ->update((u8 *)obj + ((const struct StepVt *)obj->behavior)->off10, &game->tileBufs[1],
-                             game->unk1CA0, &game->scrollX, 0);
+                OBJ_CALL(obj, update, &game->tileBufs[1], game->gravity, &game->scroll, TRANS_MSG_FRAME);
             break;
-        case 14:
+        case TRANS_KIND_LEAPER:
             if (*flags & 1)
             {
                 struct TransObj **hero = &game->heroA;
 
                 if (obj_overlap_box(obj, *hero))
-                    ((const struct StepVt *)(*hero)->behavior)
-                        ->update((u8 *)*hero + ((const struct StepVt *)(*hero)->behavior)->off10,
-                                 &game->tileBufs[0], game->unk1CA0, &game->scrollX, 5);
-                ((const struct StepVt *)obj->behavior)
-                    ->update((u8 *)obj + ((const struct StepVt *)obj->behavior)->off10, &game->tileBufs[0],
-                             game->unk1CA0, &game->scrollX, 0);
+                    OBJ_CALL(*hero, update, &game->tileBufs[0], game->gravity, &game->scroll, TRANS_MSG_HURT);
+                OBJ_CALL(obj, update, &game->tileBufs[0], game->gravity, &game->scroll, TRANS_MSG_FRAME);
             }
             break;
-        case 15:
-            ((const struct StepVt *)obj->behavior)
-                ->update((u8 *)obj + ((const struct StepVt *)obj->behavior)->off10, &game->tileBufs[0],
-                         game->unk1CA0, &game->scrollX, 0);
+        case TRANS_KIND_LAMP:
+            OBJ_CALL(obj, update, &game->tileBufs[0], game->gravity, &game->scroll, TRANS_MSG_FRAME);
             break;
-        case 17:
+        case TRANS_KIND_BATTERY:
         {
             u32 hit = obj_overlap_box(obj, game->heroA);
 
@@ -1266,22 +1085,17 @@ s32 transition_scene_step(struct TransScene *game)
                 cam_start_scroll_to(game->cam, 0x10000);
                 dead = game->objects[i];
                 if (dead != NULL)
-                    ((const struct StepVt *)dead->behavior)
-                        ->release((u8 *)dead + ((const struct StepVt *)dead->behavior)->off8, 3);
+                    OBJ_CALL(dead, destroy, 3);
                 game->objects[i] = NULL;
             }
             else
             {
-                ((const struct StepVt *)obj->behavior)
-                    ->update((u8 *)obj + ((const struct StepVt *)obj->behavior)->off10, &game->tileBufs[0],
-                             game->unk1CA0, &game->scrollX, hit);
+                OBJ_CALL(obj, update, &game->tileBufs[0], game->gravity, &game->scroll, hit);
             }
             break;
         }
-        case 18:
-            ((const struct StepVt *)obj->behavior)
-                ->update((u8 *)obj + ((const struct StepVt *)obj->behavior)->off10, &game->tileBufs[1],
-                         game->unk1CA0, &game->scrollX, 0);
+        case TRANS_KIND_FLAME:
+            OBJ_CALL(obj, update, &game->tileBufs[1], game->gravity, &game->scroll, TRANS_MSG_FRAME);
             break;
         }
     }
@@ -1291,10 +1105,9 @@ s32 transition_scene_step(struct TransScene *game)
         struct TransObj *o = game->objects[j];
 
         if (o != NULL)
-            ((const struct StepVt *)o->behavior)
-                ->idle((u8 *)o + ((const struct StepVt *)o->behavior)->off18, &game->scrollX);
+            OBJ_CALL(o, placeSprite, &game->scroll);
     }
-    obj_update_sprites_e130(game->spriteObj1CB8);
+    obj_update_sprites_e130(game->score);
     if (result == 1)
         return 1;
     if (result == 2)
@@ -1322,13 +1135,13 @@ void camera_follow_chars(struct TransScene *scene)
     a = *heroA;
     heroB = (u32 *)&scene->heroB;
     b = *heroB;
-    ax = ((struct TransObj *)a)->posX;
-    bx = ((struct TransObj *)b)->posX;
+    ax = ((struct TransObj *)a)->pos.x;
+    bx = ((struct TransObj *)b)->pos.x;
     dx = ax - bx;
     /* positions are 24.8 fixed point */
-    scene->scrollX = bx + dx / 2 - 0x7800;
-    scrollX = &scene->scrollX;
-    scene->scrollY = (((struct TransObj *)*heroB)->posY + ((struct TransObj *)*heroA)->posY) / 2 - 0x8C00;
+    scene->scroll.x = bx + dx / 2 - 0x7800;
+    scrollX = &scene->scroll.x;
+    scene->scroll.y = (((struct TransObj *)*heroB)->pos.y + ((struct TransObj *)*heroA)->pos.y) / 2 - 0x8C00;
 
     x = *scrollX;
     if (x < 0)
@@ -1338,21 +1151,21 @@ void camera_follow_chars(struct TransScene *scene)
     else
     {
         s32 xPixels = x >> 8;
-        s32 lastBlock = gSceneLayerSetupTable[scene->level].unk18 - 1;
+        s32 lastBlock = gSceneLayerSetupTable[scene->level].width - 1;
         if (xPixels >= (lastBlock << 8))
         {
             *scrollX = lastBlock << 16;
         }
     }
 
-    y = scene->scrollY;
+    y = scene->scroll.y;
     if (y < 0)
     {
-        scene->scrollY = 0;
+        scene->scroll.y = 0;
     }
     else if ((y >> 8) > 0x5F)
     {
-        scene->scrollY = 0x6000;
+        scene->scroll.y = 0x6000;
     }
 }
 
@@ -1361,70 +1174,68 @@ void camera_follow_chars(struct TransScene *scene)
  * record[0xC]); each kind has its own size, heap tag and constructor. Returns the new
  * object, or NULL for an unknown kind (3, 10).
  */
-void *obj_spawn_by_kind(void *game, u8 *record)
+struct TransObj *obj_spawn_by_kind(struct TransScene *scene, const struct TransSpawn *spawn)
 {
     struct TransObj *obj;
-    const struct KlassInit *klass;
     const u8 *heapTag;
 
-    switch (record[0xC])
+    switch (spawn->kind)
     {
-    case 0:
+    case TRANS_KIND_HERO_A:
         heapTag = gHeapTagSpawnE8e0A;
         goto spawn_e8e0;
-    case 1:
+    case TRANS_KIND_HERO_B:
         heapTag = gHeapTagSpawnE8e0B;
     spawn_e8e0:
-        obj = set_class_e8e0_ex(heap_alloc2(0x48, 1, heapTag, 0), (u32)record, 0);
-        klass = obj->behavior;
-        klass->fn14((u8 *)obj + klass->thisOffset10, 0, 0, 0, 1);
+        obj = set_class_e8e0_ex(heap_alloc2(0x48, 1, heapTag, 0), spawn, 0);
+        OBJ_CALL(obj, update, 0, 0, 0, TRANS_MSG_CREATED);
         return obj;
-    case 2:
-        obj = obj_init_e8a0(heap_alloc2(0x44, 1, gHeapTagSpawnE8a0, 0), (u32)record, 0);
+    case TRANS_KIND_LIGHT_CHASER:
+        obj = obj_init_e8a0(heap_alloc2(0x44, 1, gHeapTagSpawnE8a0, 0), spawn, 0);
         return obj;
-    case 4:
-        obj = set_class_e820_ex(heap_alloc2(0x40, 1, gHeapTagSpawnE820, 0), (u32)record, 0);
+    case TRANS_KIND_CLOUD:
+        obj = set_class_e820_ex(heap_alloc2(0x40, 1, gHeapTagSpawnE820, 0), spawn, 0);
         obj_finish_sprites(obj);
         return obj;
-    case 5:
-        obj = set_class_e7e0_ex(heap_alloc2(0x44, 1, gHeapTagSpawnE7e0, 0), record, 0);
+    case TRANS_KIND_DROPPER_A:
+        obj = set_class_e7e0_ex(heap_alloc2(0x44, 1, gHeapTagSpawnE7e0, 0), spawn, 0);
         return obj;
-    case 6:
-        obj = set_class_e7a0_ex(heap_alloc2(0x44, 1, gHeapTagSpawnE7a0, 0), record, 0);
+    case TRANS_KIND_DROPPER_B:
+        obj = set_class_e7a0_ex(heap_alloc2(0x44, 1, gHeapTagSpawnE7a0, 0), spawn, 0);
         return obj;
-    case 7:
-        obj = set_class_e760_ex(heap_alloc2(0x3C, 1, gSpawnTagKoum, 0), (u32)record, 0);
+    case TRANS_KIND_WALKER:
+        obj = set_class_e760_ex(heap_alloc2(0x3C, 1, gSpawnTagKoum, 0), spawn, 0);
         return obj;
-    case 9:
-        obj = set_class_e720_ex(heap_alloc2(0x3C, 1, gSpawnTagKoub, 0), (u32)record, 0);
+    case TRANS_KIND_FLYER:
+        obj = set_class_e720_ex(heap_alloc2(0x3C, 1, gSpawnTagKoub, 0), spawn, 0);
         return obj;
-    case 8:
-        obj = set_class_e6e0_ex(heap_alloc2(0x38, 1, gSpawnTagCoin, 0), (u32)record, 0);
+    case TRANS_KIND_COIN:
+        obj = set_class_e6e0_ex(heap_alloc2(0x38, 1, gSpawnTagCoin, 0), spawn, 0);
         return obj;
-    case 16:
+    case TRANS_KIND_COIN_16:
         /* shares kind 8's heap tag */
-        obj = set_class_e6a0_ex(heap_alloc2(0x38, 1, gSpawnTagCoin, 0), (u32)record, 0);
+        obj = set_class_e6a0_ex(heap_alloc2(0x38, 1, gSpawnTagCoin, 0), spawn, 0);
         return obj;
-    case 11:
-        obj = set_class_e660_ex(heap_alloc2(0x38, 1, gSpawnTagCgoa, 0), (u32)record, 0);
+    case TRANS_KIND_COIN_GOAL:
+        obj = set_class_e660_ex(heap_alloc2(0x38, 1, gSpawnTagCgoa, 0), spawn, 0);
         return obj;
-    case 12:
-        obj = obj_init_e620(heap_alloc2(0x3C, 1, gSpawnTagJump, 0), (u32)record, 0);
+    case TRANS_KIND_SIGN_A:
+        obj = obj_init_e620(heap_alloc2(0x3C, 1, gSpawnTagJump, 0), spawn, 0);
         return obj;
-    case 13:
-        obj = set_class_e5e0_ex(heap_alloc2(0x38, 1, gSpawnTagJumb, 0), (u32)record, 0);
+    case TRANS_KIND_SIGN_B:
+        obj = set_class_e5e0_ex(heap_alloc2(0x38, 1, gSpawnTagJumb, 0), spawn, 0);
         return obj;
-    case 14:
-        obj = set_class_e5a0_ex(heap_alloc2(0x38, 1, gSpawnTagPuku, 0), (u32)record, 0);
+    case TRANS_KIND_LEAPER:
+        obj = set_class_e5a0_ex(heap_alloc2(0x38, 1, gSpawnTagPuku, 0), spawn, 0);
         return obj;
-    case 17:
-        obj = set_class_e520_ex(heap_alloc2(0x40, 1, gSpawnTagDenc, 0), (u32)record, 0);
+    case TRANS_KIND_BATTERY:
+        obj = set_class_e520_ex(heap_alloc2(0x40, 1, gSpawnTagDenc, 0), spawn, 0);
         return obj;
-    case 15:
-        obj = set_class_e560_ex(heap_alloc2(0x3C, 1, gSpawnTagLamp, 0), (u32)record, 0);
+    case TRANS_KIND_LAMP:
+        obj = set_class_e560_ex(heap_alloc2(0x3C, 1, gSpawnTagLamp, 0), spawn, 0);
         return obj;
-    case 18:
-        obj = set_class_e4e0_ex(heap_alloc2(0x38, 1, gSpawnTagFlam, 0), (u32)record, 0);
+    case TRANS_KIND_FLAME:
+        obj = set_class_e4e0_ex(heap_alloc2(0x38, 1, gSpawnTagFlam, 0), spawn, 0);
         return obj;
     default:
         return NULL;
@@ -1433,9 +1244,9 @@ void *obj_spawn_by_kind(void *game, u8 *record)
 
 /* Per-frame scroll update of the transition scene: runs the object list passes, refreshes the
    three tile rings from the camera scroll, and writes the BG0/BG1/BG3 scroll and BLDCNT shadows. */
-void update_bg_scroll_shadows(void *node)
+void update_bg_scroll_shadows(struct Task *task)
 {
-    struct TransScene *game = *(struct TransScene **)(node + 0x14);
+    struct TransScene *game = (struct TransScene *)task->parent;
     struct Sys *sys;
     u16 **oamCurSlot;
     struct ObjListHead *list;
@@ -1455,22 +1266,22 @@ void update_bg_scroll_shadows(void *node)
     oamCur = gSpriteEmitRoutine(list->buf3C, oamCur);
     *oamCurSlot = oamCur;
 
-    obj_scroll_tile_ring((struct TileRing *)&game->tileBufs[0], (game->bg1OffsetX + game->scrollX) >> 8,
-                         (game->bg1OffsetY + game->scrollY) >> 8);
-    obj_scroll_tile_ring((struct TileRing *)&game->tileBufs[1], (game->bg3OffsetX + game->scrollX) >> 8,
-                         (game->bg3OffsetY + game->scrollY) >> 8);
-    obj_scroll_tile_ring((struct TileRing *)&game->tileBufs[2], (game->bg3OffsetX + game->scrollX) / 4 >> 8,
-                         (game->bg3OffsetY + game->scrollY) / 4 >> 8);
+    obj_scroll_tile_ring(&game->tileBufs[0], (game->bg1OffsetX + game->scroll.x) >> 8,
+                         (game->bg1OffsetY + game->scroll.y) >> 8);
+    obj_scroll_tile_ring(&game->tileBufs[1], (game->bg3OffsetX + game->scroll.x) >> 8,
+                         (game->bg3OffsetY + game->scroll.y) >> 8);
+    obj_scroll_tile_ring(&game->tileBufs[2], (game->bg3OffsetX + game->scroll.x) / 4 >> 8,
+                         (game->bg3OffsetY + game->scroll.y) / 4 >> 8);
 
     bg1Shadow = &gBg1HOfsShadow;
-    *bg1Shadow++ = (game->bg1OffsetX + game->scrollX) >> 8;
-    *bg1Shadow = (game->bg1OffsetY + game->scrollY) >> 8;
+    *bg1Shadow++ = (game->bg1OffsetX + game->scroll.x) >> 8;
+    *bg1Shadow = (game->bg1OffsetY + game->scroll.y) >> 8;
     bg3Shadow = &gBg3HOfsShadow;
-    *bg3Shadow++ = (game->bg3OffsetX + *(vs32 *)&game->scrollX) >> 8;
-    *bg3Shadow = (game->bg3OffsetY + *(vs32 *)&game->scrollY) >> 8;
-    bg0ScrollX = (game->bg3OffsetX + *(vs32 *)&game->scrollX) / 4 >> 8;
+    *bg3Shadow++ = (game->bg3OffsetX + *(vs32 *)&game->scroll) >> 8;
+    *bg3Shadow = (game->bg3OffsetY + *(vs32 *)&game->scroll.y) >> 8;
+    bg0ScrollX = (game->bg3OffsetX + *(vs32 *)&game->scroll) / 4 >> 8;
     gBg0HOfsShadow = bg0ScrollX;
-    bg0ScrollY = (game->bg3OffsetY + *(vs32 *)&game->scrollY) / 4 >> 8;
+    bg0ScrollY = (game->bg3OffsetY + *(vs32 *)&game->scroll.y) / 4 >> 8;
     gBg0VOfsShadow = bg0ScrollY;
     gBldCntShadow = 0x1F44;
 }
@@ -1478,10 +1289,8 @@ void update_bg_scroll_shadows(void *node)
 /* Runs one command on an object: 1 calls its class hook, 5 arms the timer and switches the
  * sprite kind, 12 drops it to state 2 after picking a random slot for kind-0 objects; any
  * other command is passed on to obj_step_by_state. */
-u32 obj_command(struct TransObj *obj, struct TileObj *view, u16 speed, u32 cmd_arg, u8 cmd)
+u32 obj_command(struct TransObj *obj, struct TileRing *ground, u16 gravity, struct Vec2 *scroll, u8 msg)
 {
-    const struct ObjClassVt *cls;
-    u8 *arg;
     struct Sprite *sprite;
     const u8 *slotTable;
     u8 kind;
@@ -1489,36 +1298,34 @@ u32 obj_command(struct TransObj *obj, struct TileObj *view, u16 speed, u32 cmd_a
     u32 random;
     int timerClear;
 
-    switch (cmd)
+    switch (msg)
     {
-    case 1:
-        cls = obj->behavior;
-        arg = (u8 *)obj + cls->thisOffset30;
-        ((void (*)(void *))cls->fn34)(arg);
+    case TRANS_MSG_CREATED:
+        OBJ_CALL(obj, showSprite);
         break;
     case 2:
         break;
-    case 5:
-        timerClear = obj->slot34.pair.timer ^ 1;
+    case TRANS_MSG_HURT:
+        timerClear = obj->u.hero.flags ^ CHAR_FLAG_HURT;
         if ((((u16)timerClear) & 1) != 0)
         {
             u16 flag = 1;
-            obj->slot34.pair.timer = obj->slot34.pair.timer | flag;
-            obj->slot38.half = 0x96;
-            obj_step_pos18(*(void **)(gHblankFxState + 0x1CB8), -3);
+            obj->u.hero.flags = obj->u.hero.flags | flag;
+            obj->u.hero.hurtTimer = 0x96;
+            obj_step_pos18(gHblankFxState->score, -3);
             sprite = obj_get_sprite(obj);
             kind = sprite->anim;
-            obj->slot40.bytes.unk42 = kind;
+            obj->u.hero.savedAnim = kind;
             if (obj->kind == 0)
                 obj_set_sprite_kind(obj, 0x28);
             else
                 obj_set_sprite_kind(obj, 0x29);
         }
         break;
-    case 13:
+    case TRANS_MSG_PAST_SIGN:
         obj->state = 8;
         break;
-    case 12:
+    case TRANS_MSG_LEVEL_END:
         if (obj->kind == 0)
         {
             slotTable = gSlotTable;
@@ -1530,7 +1337,7 @@ u32 obj_command(struct TransObj *obj, struct TileObj *view, u16 speed, u32 cmd_a
         obj->state = 2;
         break;
     default:
-        return obj_step_by_state(obj, view, speed, cmd_arg);
+        return obj_step_by_state(obj, ground, gravity, scroll);
     }
     return 0;
 }
@@ -1540,7 +1347,7 @@ u32 obj_command(struct TransObj *obj, struct TileObj *view, u16 speed, u32 cmd_a
    the camera for kind 0 and either goes back to ready or slides (4) on a steep slope), slides until
    it leaves the screen (5), and settles on the floor (8). Then it runs the physics step, updates the
    child object and counts down the blink. Returns 0. */
-u32 obj_step_by_state(struct TransObj *obj, struct TileObj *view, s16 speed, u32 cmd_arg)
+u32 obj_step_by_state(struct TransObj *obj, struct TileRing *ground, s16 gravity, struct Vec2 *scroll)
 {
     s32 angle;
 
@@ -1553,41 +1360,41 @@ u32 obj_step_by_state(struct TransObj *obj, struct TileObj *view, s16 speed, u32
         if (obj->kind == 0)
         {
             if (gSys.keys[0].pressed & 1)
-                obj->slot34.pair.timer |= 0x100;
+                obj->u.hero.flags |= CHAR_FLAG_JUMP_HELD;
             else
-                obj->slot34.pair.timer &= ~0x100;
+                obj->u.hero.flags &= ~CHAR_FLAG_JUMP_HELD;
         }
         else if (obj->kind == 1)
         {
             if (gSys.keys[0].pressed & 2)
-                obj->slot34.pair.timer |= 0x100;
+                obj->u.hero.flags |= CHAR_FLAG_JUMP_HELD;
             else
-                obj->slot34.pair.timer &= ~0x100;
+                obj->u.hero.flags &= ~CHAR_FLAG_JUMP_HELD;
         }
-        if (obj->slot34.pair.timer & 0x100)
+        if (obj->u.hero.flags & CHAR_FLAG_JUMP_HELD)
         {
             set_slot_value(0x2F, -1);
-            obj->speedY = -((struct TransScene *)gHblankFxState)->jumpSpeed;
+            obj->speedY = -gHblankFxState->jumpSpeed;
             obj->state = 3;
         }
-        else if (obj->posY >= obj->unk44)
+        else if (obj->pos.y >= obj->u.hero.floorY)
         {
             if (obj->kind == 0)
-                angle = -view_angle(view, obj->posX - 0x800, obj->posX + 0x800);
+                angle = -view_angle(ground, obj->pos.x - 0x800, obj->pos.x + 0x800);
             else if (obj->kind == 1)
-                angle = -view_angle(view, obj->posX - 0x400, obj->posX + 0x400);
+                angle = -view_angle(ground, obj->pos.x - 0x400, obj->pos.x + 0x400);
             obj_get_sprite(obj)->rotation = angle << 8;
         }
         break;
     case 3:
-        if (obj->posY >= obj->unk44)
+        if (obj->pos.y >= obj->u.hero.floorY)
         {
             s32 slope;
 
-            obj->slot34.pair.timer &= ~0x100;
+            obj->u.hero.flags &= ~CHAR_FLAG_JUMP_HELD;
             if (obj->kind == 0)
-                cam_start_wobble(((struct TransScene *)gHblankFxState)->cam, obj->speedY);
-            slope = view_angle(view, obj->posX - 0x800, obj->posX + 0x800);
+                cam_start_wobble(gHblankFxState->cam, obj->speedY);
+            slope = view_angle(ground, obj->pos.x - 0x800, obj->pos.x + 0x800);
             if (slope <= 0x30 || slope >= 0xD0)
             {
                 obj->state = 2;
@@ -1600,14 +1407,14 @@ u32 obj_step_by_state(struct TransObj *obj, struct TileObj *view, s16 speed, u32
         }
         break;
     case 4:
-        if ((obj->posY >> 8) > 0xFF)
+        if ((obj->pos.y >> 8) > 0xFF)
         {
             obj->state = 5;
             obj->speedY = 0;
         }
         obj->speedX = 0;
-        obj->unk1C = 0;
-        obj->unk20 = 0;
+        obj->accelX = 0;
+        obj->accelY = 0;
         obj_get_sprite(obj)->rotation = obj->sprite->rotation - 0x100;
         break;
     case 5:
@@ -1619,48 +1426,42 @@ u32 obj_step_by_state(struct TransObj *obj, struct TileObj *view, s16 speed, u32
 
         obj_get_sprite(obj)->rotation = 0;
         obj->speedX = 0;
-        floor = obj->unk44;
-        if (obj->posY > floor)
+        floor = obj->u.hero.floorY;
+        if (obj->pos.y > floor)
         {
-            obj->posY = floor;
+            obj->pos.y = floor;
             obj->speedY = 0;
         }
         break;
     }
     }
-    obj_apply_092c(obj, view, speed);
-    if (obj_get_sprite(obj) != NULL && (obj->slot34.pair.timer & 1))
+    obj_apply_092c(obj, ground, gravity);
+    if (obj_get_sprite(obj) != NULL && (obj->u.hero.flags & CHAR_FLAG_HURT))
     {
-        if (obj->slot3C.child != NULL)
+        if (obj->u.hero.child != NULL)
         {
-            const struct KlassInit *klass = obj->slot3C.child->behavior;
-
-            if (klass->fn14((u8 *)obj->slot3C.child + klass->thisOffset10, (u32)view, speed, cmd_arg, 0) != 0)
+            if (OBJ_CALL(obj->u.hero.child, update, ground, gravity, scroll, TRANS_MSG_FRAME) != 0)
             {
-                if (obj->slot3C.child != NULL)
+                if (obj->u.hero.child != NULL)
                 {
-                    const struct ClassVt *table = obj->slot3C.child->behavior;
-
-                    table->fn0C((u8 *)obj->slot3C.child + table->thisOffset, 3);
+                    OBJ_CALL(obj->u.hero.child, destroy, 3);
                 }
-                obj->slot3C.child = NULL;
+                obj->u.hero.child = NULL;
             }
             else
             {
-                const struct KlassUpdate *update = obj->slot3C.child->behavior;
-
-                update->fn1C((u8 *)obj->slot3C.child + update->thisOffset18, cmd_arg);
+                OBJ_CALL(obj->u.hero.child, placeSprite, scroll);
             }
         }
-        if ((s16)-- * &obj->slot38.half < 0)
+        if ((s16)-- * &obj->u.hero.hurtTimer < 0)
         {
-            obj->slot34.pair.timer &= ~1;
+            obj->u.hero.flags &= ~CHAR_FLAG_HURT;
             obj_get_sprite(obj)->flags.bits.refresh = 0;
         }
-        else if ((s16)obj->slot38.half <= 0x81)
+        else if ((s16)obj->u.hero.hurtTimer <= 0x81)
         {
-            obj_set_sprite_kind(obj, obj->slot40.bytes.unk42);
-            if (obj->slot38.half & 8)
+            obj_set_sprite_kind(obj, obj->u.hero.savedAnim);
+            if (obj->u.hero.hurtTimer & 8)
                 obj_get_sprite(obj)->flags.bits.refresh = 0;
             else
                 obj_get_sprite(obj)->flags.bits.refresh = 1;
@@ -1673,32 +1474,32 @@ u32 obj_step_by_state(struct TransObj *obj, struct TileObj *view, s16 speed, u32
  * sets it up from its placement record, idle, and gives it two hidden child sprites: the hanging
  * marker (record 0x1C, counter byte2C, on the object's layer byte2D - 1) and the landing sprite
  * (record 0x1B). Returns obj. */
-struct TransObj *set_class_e7e0_ex(struct TransObj *obj, void *record, u16 classIdx)
+struct TransObj *set_class_e7e0_ex(struct TransObj *obj, const struct TransSpawn *spawn, u16 classIdx)
 {
-    obj_init_from_record(obj, record);
-    obj->behavior = gClassE7e0;
-    obj->slot34.pair.kind = classIdx;
+    obj_init_from_record(obj, spawn);
+    obj->klass = &gClassE7e0;
+    obj->u.drop.param = classIdx;
     obj->state = DROP_STATE_IDLE;
-    obj->slot34.pair.timer = 0;
-    obj->slot38.word = 0;
-    obj->slot40.sprite = NULL;
-    obj->slot3C.sprite = NULL;
+    obj->u.drop.timer = 0;
+    obj->u.drop.groundY = 0;
+    obj->u.drop.dust = NULL;
+    obj->u.drop.shadow = NULL;
     obj_create_sprite(obj, 0);
 
-    obj->slot3C.sprite = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    obj_load_record(obj->slot3C.sprite, 0x1C, -1, NULL, 0);
-    sprite_update_cd0(obj->slot3C.sprite);
-    obj->slot3C.sprite->flags.bits.refresh = 1; /* hidden until armed */
-    obj->slot3C.sprite->depth = obj->byte2C;
-    obj->slot3C.sprite->priority.bits.prio0 = obj->byte2D - 1;
-    obj->slot3C.sprite->priority.bits.prio1 = obj->byte2D - 1;
-    obj->slot3C.sprite->priority.bits.prio2 = obj->byte2D - 1;
-    obj->slot3C.sprite->priority.bits.prio3 = obj->byte2D - 1;
+    obj->u.drop.shadow = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+    obj_load_record(obj->u.drop.shadow, 0x1C, -1, NULL, 0);
+    sprite_update_cd0(obj->u.drop.shadow);
+    obj->u.drop.shadow->flags.bits.refresh = 1; /* hidden until armed */
+    obj->u.drop.shadow->depth = obj->depth;
+    obj->u.drop.shadow->priority.bits.prio0 = obj->priority - 1;
+    obj->u.drop.shadow->priority.bits.prio1 = obj->priority - 1;
+    obj->u.drop.shadow->priority.bits.prio2 = obj->priority - 1;
+    obj->u.drop.shadow->priority.bits.prio3 = obj->priority - 1;
 
-    obj->slot40.sprite = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    obj_load_record(obj->slot40.sprite, 0x1B, -1, NULL, 0);
-    sprite_update_cd0(obj->slot40.sprite);
-    obj->slot40.sprite->flags.bits.refresh = 1; /* hidden until it lands */
+    obj->u.drop.dust = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+    obj_load_record(obj->u.drop.dust, 0x1B, -1, NULL, 0);
+    sprite_update_cd0(obj->u.drop.dust);
+    obj->u.drop.dust->flags.bits.refresh = 1; /* hidden until it lands */
     return obj;
 }
 
@@ -1706,79 +1507,77 @@ struct TransObj *set_class_e7e0_ex(struct TransObj *obj, void *record, u16 class
  * other command except 1 and 2 updates it. Once armed it hangs until the lead character is within
  * 0x82 pixels, then falls under gravity; on hitting the ground it plays sound 0x44, shakes the
  * camera and shows its landing sprite for 20 frames. Always returns 0. */
-u32 obj_cmd_follow_a(struct TransObj *obj, struct TileObj *ground, u16 gravity, u32 cmd_arg, u8 cmd)
+u32 obj_cmd_follow_a(struct TransObj *obj, struct TileRing *ground, u16 gravity, struct Vec2 *scroll, u8 msg)
 {
-    const struct ObjClassVt *klass;
     struct Sprite *sprite;
     u8 *layer;
     s32 dist_to_lead;
     s32 fall_accel;
 
-    switch (cmd)
+    switch (msg)
     {
-    case 3:
-        klass = obj->behavior;
-        ((void (*)(void *))klass->fn34)((u8 *)obj + klass->thisOffset30);
-        obj->slot3C.sprite->flags.bits.refresh = 0; /* show the hanging marker */
+    case TRANS_MSG_ENTER:
+        OBJ_CALL(obj, showSprite);
+        obj->u.drop.shadow->flags.bits.refresh = 0; /* show the hanging marker */
         obj->state = DROP_STATE_WAIT;
         break;
-    case 4:
+    case TRANS_MSG_LEAVE:
         obj_release_sprite(obj);
         obj->state = DROP_STATE_IDLE;
         break;
-    case 1:
+    case TRANS_MSG_CREATED:
     case 2:
         break;
     default:
-        /* obj->slot38.word holds the ground height under the object here (24.8 fixed point) */
-        obj->slot38.word = (view_coord(ground, obj->posX) << 8);
+        /* obj->u.drop.groundY holds the ground height under the object here (24.8 fixed point) */
+        obj->u.drop.groundY = (view_coord(ground, obj->pos.x) << 8);
         switch (obj->state)
         {
         case DROP_STATE_IDLE:
         case DROP_STATE_DONE:
             break;
         case DROP_STATE_WAIT:
-            dist_to_lead = obj->posX - (*(struct TransObj **)(gHblankFxState + 0x1C98))->posX;
+            dist_to_lead = obj->pos.x - gHblankFxState->heroA->pos.x;
             if (dist_to_lead <= 0x81FF)
             {
-                obj->slot34.pair.timer = 0xF;
+                obj->u.drop.timer = 0xF;
                 obj_set_sprite_kind(obj, 0x19);
                 obj->state = DROP_STATE_FALL;
                 break;
             }
-            obj->slot3C.sprite->flags.bits.refresh = 0;
-            obj->slot3C.sprite->depth = 10;
-            obj->slot3C.sprite->priority.bits.prio0 = obj_get_sprite(obj)->priority.bits.prio0 - 1;
+            obj->u.drop.shadow->flags.bits.refresh = 0;
+            obj->u.drop.shadow->depth = 10;
+            obj->u.drop.shadow->priority.bits.prio0 = obj_get_sprite(obj)->priority.bits.prio0 - 1;
             break;
         case DROP_STATE_FALL:
-            if ((s16)--obj->slot34.pair.timer > 0)
+            if ((s16)--obj->u.drop.timer > 0)
                 break;
             obj_set_sprite_kind(obj, 0x1A);
-            obj->speedX += obj->unk1C;
+            obj->speedX += obj->accelX;
             fall_accel = (s16)gravity;
-            obj->speedY += fall_accel + obj->unk20;
-            obj->posX += obj->speedX;
-            obj->posY += obj->speedY;
-            if (obj->posY > obj->slot38.word)
+            obj->speedY += fall_accel + obj->accelY;
+            obj->pos.x += obj->speedX;
+            obj->pos.y += obj->speedY;
+            if (obj->pos.y > obj->u.drop.groundY)
             {
                 /* landed: hide the marker, play the thud, show the landing sprite */
-                obj->slot3C.sprite->flags.bits.refresh = 1;
+                obj->u.drop.shadow->flags.bits.refresh = 1;
                 set_slot_value(0x44, -1);
                 sprite = obj_get_sprite(obj);
-                layer = &obj->byte2D;
+                layer = &obj->priority;
                 sprite->priority.bits.prio0 = *layer - 1;
                 obj_get_sprite(obj)->priority.bits.prio1 = *layer - 1;
                 obj_get_sprite(obj)->priority.bits.prio2 = *layer - 1;
-                obj->slot40.sprite->flags.bits.refresh = 0;
-                cam_start_wobble(*(void **)(gHblankFxState + 0x1CBC), obj->speedY);
-                obj->slot34.pair.timer = 0x14;
+                obj->u.drop.dust->flags.bits.refresh = 0;
+                cam_start_wobble(gHblankFxState->cam, obj->speedY);
+                obj->u.drop.timer = 0x14;
                 obj->state = DROP_STATE_LANDED;
             }
             break;
         case DROP_STATE_LANDED:
-            if ((s16)--obj->slot34.pair.timer > 0)
+            if ((s16)--obj->u.drop.timer > 0)
                 break;
-            obj->slot40.sprite->flags.bits.refresh = 1;
+            obj->u.drop.dust->flags.bits.refresh = 1;
             obj->state = DROP_STATE_DONE;
             break;
         }
@@ -1790,59 +1589,47 @@ u32 obj_cmd_follow_a(struct TransObj *obj, struct TileObj *ground, u16 gravity, 
 /* Constructor of scene object kind 6 (class E7a0): sets it up from its placement record, idle, and
  * gives it two hidden child sprites: record 0x20 (counter 0, on layer 2) and the landing sprite
  * (record 0x1B), like the dropping object's set_class_e7e0_ex. Returns obj. */
-struct TransObj *set_class_e7a0_ex(struct TransObj *obj, void *record, u16 classIdx)
+struct TransObj *set_class_e7a0_ex(struct TransObj *obj, const struct TransSpawn *spawn, u16 classIdx)
 {
-    obj_init_from_record(obj, record);
-    obj->behavior = gClassE7a0;
-    obj->slot34.pair.kind = classIdx;
+    obj_init_from_record(obj, spawn);
+    obj->klass = &gClassE7a0;
+    obj->u.drop.param = classIdx;
     obj->state = 0;
-    obj->slot34.pair.timer = 0;
-    obj->slot40.sprite = NULL;
-    obj->slot3C.sprite = NULL;
+    obj->u.drop.timer = 0;
+    obj->u.drop.dust = NULL;
+    obj->u.drop.shadow = NULL;
     obj_finish_sprites_c0(obj);
 
-    obj->slot3C.sprite = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    obj_load_record(obj->slot3C.sprite, 0x20, -1, NULL, 0);
-    sprite_update_cd0(obj->slot3C.sprite);
-    obj->slot3C.sprite->depth = 0;
-    obj->slot3C.sprite->priority.bits.prio0 = 2;
-    obj->slot3C.sprite->priority.bits.prio1 = 2;
-    obj->slot3C.sprite->priority.bits.prio2 = 2;
-    obj->slot3C.sprite->flags.bits.refresh = 1; /* hidden */
+    obj->u.drop.shadow = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+    obj_load_record(obj->u.drop.shadow, 0x20, -1, NULL, 0);
+    sprite_update_cd0(obj->u.drop.shadow);
+    obj->u.drop.shadow->depth = 0;
+    obj->u.drop.shadow->priority.bits.prio0 = 2;
+    obj->u.drop.shadow->priority.bits.prio1 = 2;
+    obj->u.drop.shadow->priority.bits.prio2 = 2;
+    obj->u.drop.shadow->flags.bits.refresh = 1; /* hidden */
 
-    obj->slot40.sprite = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    obj_load_record(obj->slot40.sprite, 0x1B, -1, NULL, 0);
-    sprite_update_cd0(obj->slot40.sprite);
+    obj->u.drop.dust = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+    obj_load_record(obj->u.drop.dust, 0x1B, -1, NULL, 0);
+    sprite_update_cd0(obj->u.drop.dust);
     {
-        obj->slot40.sprite->flags.bits.refresh = 1; /* hidden */
+        obj->u.drop.dust->flags.bits.refresh = 1; /* hidden */
     }
     return obj;
 }
 
-struct MotionClass
+/* A 3-digit counter at the top right (heap tag "Scor"). */
+struct ScoreDisplay
 {
-    u8 filler0[0x10];
-    struct VtSlot slot10;
-    u8 filler18[0x30 - 0x18];
-    struct VtSlot slot30;
-    struct VtSlot slot38;
-};
-
-extern const u8 gClassE8a0[];
-extern const u8 gClassE620[];
-
-/* A 3-digit counter on screen (the game's score display, heap tag "Scor"). */
-struct SpriteGroup
-{
-    struct Sprite *digit[3]; /* hundreds, tens and ones digit sprites, at x 0xD8 + 8 * i, y 0x10 */
-    struct Sprite *childC; /* marker sprite (record 0x26), parked at SPRITE_OFFSCREEN when unused */
-    s32 unk10;               /* marker's base x, 8.8 fixed point */
-    s32 unk14;               /* marker's y, 8.8 fixed point */
-    u16 unk18;               /* the value shown */
-    u8 unk1A;                /* enum ScoreEffect */
-    u8 unk1B;                /* frames left of the effect */
-    u8 unk1C;                /* SCORE_SHAKE: 0 or 4, the digits move by it - 2 each frame */
-    u8 unk1D;                /* SCORE_SWING: the marker's cosine phase */
+    struct Sprite *digits[3]; /* hundreds, tens and ones */
+    struct Sprite *marker;    /* record 0x26, parked at SPRITE_OFFSCREEN when unused */
+    s32 markerX;              /* 8.8, the middle of its swing */
+    s32 markerY;
+    s16 value;
+    u8 effect;                /* enum ScoreEffect */
+    u8 effectTimer;           /* frames left of it */
+    u8 shake;                 /* SCORE_EFFECT_SHAKE: 0 or 4, the digits move by it - 2 each frame */
+    u8 swingPhase;            /* SCORE_EFFECT_SWING: gCosineTable index */
 };
 
 /* Record of digit 0 in the digit sprites; digit n is SCORE_DIGIT_RECORD + n. */
@@ -1866,15 +1653,6 @@ enum HomingState
     HOMING_KNOCKED,
 };
 
-/* the character it chases */
-#define HOMING_TARGET (*(struct TransObj **)(gHblankFxState + 0x1C98))
-
-/* the scene's lead character */
-#define LEAD_CHAR (*(struct TransObj **)(gHblankFxState + 0x1C98))
-
-/* the game's level: gGameMode & 0x1F, an index into gSceneLayerSetupTable */
-#define GAME_LEVEL (*(u8 *)(gHblankFxState + 0x1EA2))
-
 enum FallState
 {
     FALL_IDLE,
@@ -1884,80 +1662,72 @@ enum FallState
     FALL_DONE,
 };
 
-/* the scene's second character */
-#define SECOND_CHAR (*(struct TransObj **)(gHblankFxState + 0x1C9C))
-
-/* the camera that cam_target_within_range checks the lead character against */
-#define GAME_CAM1 (*(void **)(gHblankFxState + 0x1CBC))
-
 // Drives a falling object by its mode: 3 arms it, 4 releases its sprite. In the default mode it tracks the
 // ground under it and runs the fall: armed until hero B comes near, then it shakes 15 frames, falls
 // under gravity, lands and settles after 20 frames.
-u32 obj_cmd_follow_b(struct TransObj *obj, struct TileObj *groundCoord, u16 gravity, u32 unused, u8 mode)
+u32 obj_cmd_follow_b(struct TransObj *obj, struct TileRing *groundCoord, u16 gravity, u32 unused, u8 msg)
 {
-    const struct MotionClass *motion;
     s32 distX;
     s32 groundY;
     s32 accel;
 
-    switch (mode)
+    switch (msg)
     {
-    case 1:
+    case TRANS_MSG_CREATED:
     case 2:
         break;
-    case 3:
-        motion = obj->behavior;
-        motion->slot30.fn((u8 *)obj + motion->slot30.offset);
+    case TRANS_MSG_ENTER:
+        OBJ_CALL(obj, showSprite);
         obj->state = FALL_ARMED;
         break;
-    case 4:
+    case TRANS_MSG_LEAVE:
         obj_release_sprite(obj);
         obj->state = FALL_IDLE;
         break;
     default:
-        groundY = view_coord(groundCoord, obj->posX);
-        obj->slot38.word = (groundY << 16) >> 8;
+        groundY = view_coord(groundCoord, obj->pos.x);
+        obj->u.drop.groundY = (groundY << 16) >> 8;
         switch (obj->state)
         {
         case FALL_IDLE:
         case FALL_DONE:
             break;
         case FALL_ARMED:
-            distX = obj->posX - SECOND_CHAR->posX;
+            distX = obj->pos.x - gHblankFxState->heroB->pos.x;
             if (distX <= 0x81FF)
             {
-                obj->slot34.pair.timer = 15;
+                obj->u.drop.timer = 15;
                 obj_set_sprite_kind(obj, 0x19);
                 obj->state = FALL_SHAKING;
             }
             else
             {
-                obj->slot3C.sprite->flags.bits.refresh = 0;
+                obj->u.drop.shadow->flags.bits.refresh = 0;
             }
             break;
         case FALL_SHAKING:
-            if ((s16)--obj->slot34.pair.timer > 0)
+            if ((s16)--obj->u.drop.timer > 0)
                 break;
             obj_set_sprite_kind(obj, 0x1A);
-            obj->speedX += obj->unk1C;
+            obj->speedX += obj->accelX;
             accel = (s16)gravity;
-            accel += obj->unk20;
+            accel += obj->accelY;
             obj->speedY += accel;
-            obj->posX += obj->speedX;
-            obj->posY += obj->speedY;
-            if (obj->posY > obj->slot38.word)
+            obj->pos.x += obj->speedX;
+            obj->pos.y += obj->speedY;
+            if (obj->pos.y > obj->u.drop.groundY)
             {
-                obj->slot3C.sprite->flags.bits.refresh = 1;
+                obj->u.drop.shadow->flags.bits.refresh = 1;
                 set_slot_value(0x44, -1);
-                obj->slot40.sprite->flags.bits.refresh = 0;
-                obj->slot34.pair.timer = 20;
+                obj->u.drop.dust->flags.bits.refresh = 0;
+                obj->u.drop.timer = 20;
                 obj->state = FALL_LANDED;
             }
             break;
         case FALL_LANDED:
-            if ((s16)--obj->slot34.pair.timer > 0)
+            if ((s16)--obj->u.drop.timer > 0)
                 break;
-            obj->slot40.sprite->flags.bits.refresh = 1;
+            obj->u.drop.dust->flags.bits.refresh = 1;
             obj->state = FALL_DONE;
             break;
         }
@@ -1978,20 +1748,18 @@ enum ApproachState
 
 /* Approaching object: bobs in place until the lead character comes near, then walks at it and jumps, lands and
  * bounces, and finally goes away. Mode 3 starts it and mode 4 releases its sprite. Returns 1 once it is gone. */
-u32 obj_cmd_approach_char(struct TransObj *obj, struct TileObj *ground, u16 gravity, u32 arg3, u8 mode)
+u32 obj_cmd_approach_char(struct TransObj *obj, struct TileRing *ground, u16 gravity, struct Vec2 *scroll,
+                          u8 msg)
 {
-    const struct MotionClass *cls;
-
-    switch (mode)
+    switch (msg)
     {
-    case 3:
-        cls = obj->behavior;
-        cls->slot30.fn((u8 *)obj + cls->slot30.offset);
+    case TRANS_MSG_ENTER:
+        OBJ_CALL(obj, showSprite);
         obj->state = APPROACH_BOB;
         break;
-    case 4:
+    case TRANS_MSG_LEAVE:
         obj_release_sprite(obj);
-        obj->posY = -0xA0;
+        obj->pos.y = -0xA0;
         obj->state = APPROACH_GONE;
         break;
     default:
@@ -1999,16 +1767,16 @@ u32 obj_cmd_approach_char(struct TransObj *obj, struct TileObj *ground, u16 grav
             break;
         if (obj->state == APPROACH_BOB)
         {
-            obj->slot38.half += 4;
-            obj_get_sprite(obj)->rotation = (gCosineTable[obj->slot38.half & 0xFF] / 512) << 8;
-            if (obj->unk26 == 1)
+            obj->u.mover.phase += 4;
+            obj_get_sprite(obj)->rotation = (gCosineTable[obj->u.mover.phase & 0xFF] / 512) << 8;
+            if (obj->variant == 1)
             {
-                if (obj->posX - LEAD_CHAR->posX > 0xB3FF)
+                if (obj->pos.x - gHblankFxState->heroA->pos.x > 0xB3FF)
                     break;
             }
             else
             {
-                if (obj->posX - LEAD_CHAR->posX >= -0x2800)
+                if (obj->pos.x - gHblankFxState->heroA->pos.x >= -0x2800)
                     break;
             }
             obj_init_state3(obj, (s16)gravity);
@@ -2018,23 +1786,22 @@ u32 obj_cmd_approach_char(struct TransObj *obj, struct TileObj *ground, u16 grav
             s32 y;
             s32 fall;
 
-            obj->slot38.half += 4;
-            y = obj->posY + ((gCosineTable[obj->slot38.half & 0xFF] / 64) >> 1);
-            obj->speedX += obj->unk1C;
-            fall = (s16)gravity + obj->unk20;
+            obj->u.mover.phase += 4;
+            y = obj->pos.y + ((gCosineTable[obj->u.mover.phase & 0xFF] / 64) >> 1);
+            obj->speedX += obj->accelX;
+            fall = (s16)gravity + obj->accelY;
             obj->speedY = obj->speedY + fall;
-            obj->posX += obj->speedX;
-            obj->posY = y + obj->speedY;
-            if ((obj->flags2E & 1) == 0)
+            obj->pos.x += obj->speedX;
+            obj->pos.y = y + obj->speedY;
+            if ((obj->flags & 1) == 0)
             {
-                obj->posX = 0;
+                obj->pos.x = 0;
                 obj->state = APPROACH_GONE;
             }
         }
         else if (obj->state == APPROACH_CHASE)
         {
-            if (cam_target_within_range(GAME_CAM1, (struct Vec2 *)(&obj->posX),
-                                        (struct Vec2 *)(&LEAD_CHAR->posX)) != 0)
+            if (cam_target_within_range(gHblankFxState->cam, &obj->pos, &gHblankFxState->heroA->pos) != 0)
             {
                 obj_set_dir_to_char_a(obj);
             }
@@ -2045,20 +1812,20 @@ u32 obj_cmd_approach_char(struct TransObj *obj, struct TileObj *ground, u16 grav
                 if (obj_get_sprite(obj) != NULL)
                 {
                     obj_set_sprite_kind(obj, 0x16);
-                    if (obj->posX > LEAD_CHAR->posX)
+                    if (obj->pos.x > gHblankFxState->heroA->pos.x)
                         obj_get_sprite(obj)->oam.bits.flipX = 0;
                     else
                         obj_get_sprite(obj)->oam.bits.flipX = 1;
                 }
                 obj_get_sprite(obj)->rotation = 0;
-                obj->speedX += obj->unk1C;
-                fall = (s16)gravity + obj->unk20;
+                obj->speedX += obj->accelX;
+                fall = (s16)gravity + obj->accelY;
                 obj->speedY = obj->speedY + fall;
-                obj->posX += obj->speedX;
-                obj->posY += obj->speedY;
-                if (obj->posY >= ((view_coord(ground, obj->posX) << 16) >> 8) - 0x1000)
+                obj->pos.x += obj->speedX;
+                obj->pos.y += obj->speedY;
+                if (obj->pos.y >= ((view_coord(ground, obj->pos.x) << 16) >> 8) - 0x1000)
                 {
-                    if (obj->posX > LEAD_CHAR->posX)
+                    if (obj->pos.x > gHblankFxState->heroA->pos.x)
                         obj->speedX = -400;
                     else
                         obj->speedX = 400;
@@ -2066,13 +1833,12 @@ u32 obj_cmd_approach_char(struct TransObj *obj, struct TileObj *ground, u16 grav
                     obj->state = APPROACH_BOUNCE;
                 }
             }
-            obj->slot38.half += 4;
-            obj->posY += (gCosineTable[obj->slot38.half & 0xFF] / 64) >> 1;
+            obj->u.mover.phase += 4;
+            obj->pos.y += (gCosineTable[obj->u.mover.phase & 0xFF] / 64) >> 1;
         }
         else if (obj->state == APPROACH_BOUNCE)
         {
-            if (cam_target_within_range(GAME_CAM1, (struct Vec2 *)(&obj->posX),
-                                        (struct Vec2 *)(&LEAD_CHAR->posX)) != 0)
+            if (cam_target_within_range(gHblankFxState->cam, &obj->pos, &gHblankFxState->heroA->pos) != 0)
             {
                 obj_set_dir_to_char_a(obj);
             }
@@ -2081,23 +1847,23 @@ u32 obj_cmd_approach_char(struct TransObj *obj, struct TileObj *ground, u16 grav
                 s32 y;
                 s32 fall;
 
-                obj->slot38.half += 6;
-                y = obj->posY + ((gCosineTable[obj->slot38.half & 0xFF] / 64) >> 1);
-                obj->speedX += obj->unk1C;
-                fall = (s16)gravity + obj->unk20;
+                obj->u.mover.phase += 6;
+                y = obj->pos.y + ((gCosineTable[obj->u.mover.phase & 0xFF] / 64) >> 1);
+                obj->speedX += obj->accelX;
+                fall = (s16)gravity + obj->accelY;
                 obj->speedY = obj->speedY + fall;
-                obj->posX += obj->speedX;
-                obj->posY = y + obj->speedY;
-                if ((obj->flags2E & 1) == 0)
+                obj->pos.x += obj->speedX;
+                obj->pos.y = y + obj->speedY;
+                if ((obj->flags & 1) == 0)
                 {
-                    obj->posX = 0;
+                    obj->pos.x = 0;
                     obj->state = APPROACH_GONE;
                 }
             }
         }
         else if (obj->state == APPROACH_GONE)
         {
-            obj->posY = -100;
+            obj->pos.y = -100;
             return 1;
         }
         break;
@@ -2111,32 +1877,30 @@ u32 obj_cmd_approach_char(struct TransObj *obj, struct TileObj *ground, u16 grav
  * close, then flies at the character turning a little each frame, and once knocked away falls
  * until it is off screen. Returns 1 once it has left the screen (it is gone), else 0.
  */
-u32 obj_cmd_seek_char(struct TransObj *obj, u32 unused1, u16 gravity, s32 *view, u8 mode)
+u32 obj_cmd_seek_char(struct TransObj *obj, u32 unused1, u16 gravity, s32 *view, u8 msg)
 {
-    const struct MotionClass *cls;
     s32 y;
     s32 angle;
     s32 fall;
 
-    switch (mode)
+    switch (msg)
     {
-    case 3:
-        cls = obj->behavior;
-        cls->slot30.fn((u8 *)obj + cls->slot30.offset);
+    case TRANS_MSG_ENTER:
+        OBJ_CALL(obj, showSprite);
         break;
-    case 4:
+    case TRANS_MSG_LEAVE:
         break;
-    case 7:
+    case TRANS_MSG_LIT:
         if (obj->state == HOMING_WAIT)
             break;
         if (obj->state == HOMING_KNOCKED)
             break;
         /* 2 px a frame away from the character */
-        if (obj->posX > HOMING_TARGET->posX)
+        if (obj->pos.x > gHblankFxState->heroA->pos.x)
             obj->speedX = 0x200;
         else
             obj->speedX = -0x200;
-        obj->unk1C = 0;
+        obj->accelX = 0;
         obj->speedY = 0;
         if (obj_get_sprite(obj) != NULL)
         {
@@ -2151,34 +1915,34 @@ u32 obj_cmd_seek_char(struct TransObj *obj, u32 unused1, u16 gravity, s32 *view,
         case HOMING_GONE:
             break;
         case HOMING_WAIT:
-            if (obj->unk26 == 0)
+            if (obj->variant == 0)
             {
-                if (obj->posX - HOMING_TARGET->posX < -0x3200)
+                if (obj->pos.x - gHblankFxState->heroA->pos.x < -0x3200)
                 {
-                    obj->unk1C = 0x4000;
+                    obj->accelX = 0x4000;
                     obj_set_sprite_kind(obj, 0x16);
                     obj_get_sprite(obj)->rotation = 0;
                     obj->state = HOMING_CHASE;
                 }
                 else
                 {
-                    obj->slot38.half += 4;
-                    obj_get_sprite(obj)->rotation = (gCosineTable[obj->slot38.half & 0xFF] / 512) << 8;
+                    obj->u.mover.phase += 4;
+                    obj_get_sprite(obj)->rotation = (gCosineTable[obj->u.mover.phase & 0xFF] / 512) << 8;
                 }
             }
             else
             {
-                if (obj->posX - HOMING_TARGET->posX < 0x6400)
+                if (obj->pos.x - gHblankFxState->heroA->pos.x < 0x6400)
                 {
-                    obj->unk1C = 0x4000;
+                    obj->accelX = 0x4000;
                     obj_set_sprite_kind(obj, 0x16);
                     obj_get_sprite(obj)->rotation = 0;
                     obj->state = HOMING_CHASE;
                 }
                 else
                 {
-                    obj->slot38.half += 4;
-                    obj_get_sprite(obj)->rotation = (gCosineTable[obj->slot38.half & 0xFF] / 512) << 8;
+                    obj->u.mover.phase += 4;
+                    obj_get_sprite(obj)->rotation = (gCosineTable[obj->u.mover.phase & 0xFF] / 512) << 8;
                 }
             }
             break;
@@ -2187,65 +1951,60 @@ u32 obj_cmd_seek_char(struct TransObj *obj, u32 unused1, u16 gravity, s32 *view,
             s32 dx;
             s32 bobY;
 
-            obj->posX += obj->speedX;
-            obj->posY += obj->speedY;
-            obj->slot38.half += 2;
-            bobY = obj->posY + ((gCosineTable[obj->slot38.half & 0xFF] / 64) >> 1);
-            obj->posY = bobY;
+            obj->pos.x += obj->speedX;
+            obj->pos.y += obj->speedY;
+            obj->u.mover.phase += 2;
+            bobY = obj->pos.y + ((gCosineTable[obj->u.mover.phase & 0xFF] / 64) >> 1);
+            obj->pos.y = bobY;
             /* turn towards a point 32 px below the character, both angles wrapped to -127..127 */
-            dx = HOMING_TARGET->posX - obj->posX;
+            dx = gHblankFxState->heroA->pos.x - obj->pos.x;
             bobY += 0x2000;
-            angle = atan2_angle(dx, HOMING_TARGET->posY - bobY);
+            angle = atan2_angle(dx, gHblankFxState->heroA->pos.y - bobY);
             if (angle > 0x7F)
                 angle -= 0x100;
             else if (angle < -0x7F)
                 angle = 0x100 - angle;
-            angle = ((s16)obj->unk1C >> 8) - angle;
+            angle = ((s16)obj->accelX >> 8) - angle;
             if (angle > 0x7F)
                 angle -= 0x100;
             else if (angle < -0x7F)
                 angle = 0x100 - angle;
             if (angle < 0)
-                obj->unk1C += 0x96;
+                obj->accelX += 0x96;
             else
-                obj->unk1C -= 0x96;
-            obj->speedX = gCosineTable[obj->unk1C >> 8] / 64;
-            obj->speedY = gSineTable[obj->unk1C >> 8] / 64;
+                obj->accelX -= 0x96;
+            obj->speedX = gCosineTable[obj->accelX >> 8] / 64;
+            obj->speedY = gSineTable[obj->accelX >> 8] / 64;
             /* face the character */
-            if (obj->posX - HOMING_TARGET->posX > 0)
+            if (obj->pos.x - gHblankFxState->heroA->pos.x > 0)
                 obj_get_sprite(obj)->oam.bits.flipX = 0;
             else
                 obj_get_sprite(obj)->oam.bits.flipX = 1;
             break;
         }
         case HOMING_KNOCKED:
-            obj->speedX = obj->speedX + obj->unk1C;
+            obj->speedX = obj->speedX + obj->accelX;
             fall = (s16)gravity;
-            fall += obj->unk20;
+            fall += obj->accelY;
             obj->speedY = obj->speedY + fall;
-            obj->posX += obj->speedX;
-            y = obj->posY + obj->speedY;
-            obj->posY = y;
+            obj->pos.x += obj->speedX;
+            y = obj->pos.y + obj->speedY;
+            obj->pos.y = y;
             /* gone once it is more than 256 px left of the view or 300 px right of it */
-            if (obj->posX - *view < -0x10000 || obj->posX - *view > 0x12C00)
+            if (obj->pos.x - *view < -0x10000 || obj->pos.x - *view > 0x12C00)
             {
-                obj->posX = 0;
+                obj->pos.x = 0;
                 obj->state = HOMING_GONE;
                 return 1;
             }
-            obj->slot38.half += 4;
-            obj->posY = y + ((gCosineTable[obj->slot38.half & 0xFF] / 64) >> 1);
+            obj->u.mover.phase += 4;
+            obj->pos.y = y + ((gCosineTable[obj->u.mover.phase & 0xFF] / 64) >> 1);
             break;
         }
         break;
     }
     return 0;
 }
-
-#define PICKUP_HERO_A (*(struct TransObj **)(gHblankFxState + 0x1C98))
-#define PICKUP_HERO_B (*(struct TransObj **)(gHblankFxState + 0x1C9C))
-// The counter a collected pickup adds one to (obj_step_pos18).
-#define PICKUP_COUNTER (*(void **)(gHblankFxState + 0x1CB8))
 
 enum
 {
@@ -2280,18 +2039,15 @@ enum
 
 /* Behavior of a pickup whose sprite already exists (obj_cmd_move_spawn without the sprite
    creation) that one hero collects (collector 0: hero A, 1: hero B): it falls to the ground and
-   waits there; touched by its hero it plays SE_PICKUP, adds one to PICKUP_COUNTER and pops up out
+   waits there; touched by its hero it plays SE_PICKUP, adds one to gHblankFxState->score and pops up out
    of the hero until the top of its jump (returns 1, it is done). `gravity` is the frame's fall
    speed step, `ctx` gives the ground height (view_coord). */
-u32 obj_cmd_motion(struct TransObj *obj, struct TileObj *ctx, u16 gravity, u32 unused3, u8 msg)
+u32 obj_cmd_motion(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u32 unused3, u8 msg)
 {
-    const struct E0E0Table *klass;
-
     switch (msg)
     {
     case PICKUP_MSG_START:
-        klass = obj->behavior;
-        klass->unk34((u8 *)obj + klass->unk30);
+        OBJ_CALL(obj, showSprite);
         obj_get_sprite(obj)->animSpeed = 8;
         obj->state = PICKUP_WAITING;
         return 0;
@@ -2305,7 +2061,7 @@ u32 obj_cmd_motion(struct TransObj *obj, struct TileObj *ctx, u16 gravity, u32 u
     case PICKUP_MSG_JUMP_TO_HERO_A:
         if (obj->state == PICKUP_LANDING)
             return 0;
-        obj->speedX = (PICKUP_HERO_A->posX + PICKUP_HERO_A->speedX * 90 - obj->posX) / 90;
+        obj->speedX = (gHblankFxState->heroA->pos.x + gHblankFxState->heroA->speedX * 90 - obj->pos.x) / 90;
         obj->speedY = PICKUP_JUMP_SPEED;
         obj->state = PICKUP_LANDING;
         return 0;
@@ -2319,12 +2075,12 @@ u32 obj_cmd_motion(struct TransObj *obj, struct TileObj *ctx, u16 gravity, u32 u
     {
         s32 fall;
 
-        obj->speedX = obj->speedX + obj->unk1C;
+        obj->speedX = obj->speedX + obj->accelX;
         fall = (s16)gravity;
-        fall += obj->unk20;
+        fall += obj->accelY;
         obj->speedY = obj->speedY + fall;
-        obj->posX += obj->speedX;
-        obj->posY += obj->speedY;
+        obj->pos.x += obj->speedX;
+        obj->pos.y += obj->speedY;
         // Done at the top of the jump (speedY's high byte reaches 0).
         if (*(s8 *)((u8 *)obj + 0x19) == 0)
         {
@@ -2334,28 +2090,28 @@ u32 obj_cmd_motion(struct TransObj *obj, struct TileObj *ctx, u16 gravity, u32 u
         return 0;
     }
     case PICKUP_WAITING:
-        if (obj->unk26 == 0)
+        if (obj->variant == 0)
         {
-            if (obj_overlap_box(obj, PICKUP_HERO_A) == 0)
+            if (obj_overlap_box(obj, gHblankFxState->heroA) == 0)
                 return 0;
             set_slot_value(SE_PICKUP, -1);
-            obj_step_pos18(PICKUP_COUNTER, 1);
+            obj_step_pos18(gHblankFxState->score, 1);
             obj->speedY = PICKUP_JUMP_SPEED;
-            obj->speedX = PICKUP_HERO_A->speedX;
-            obj->posX = PICKUP_HERO_A->posX;
+            obj->speedX = gHblankFxState->heroA->speedX;
+            obj->pos.x = gHblankFxState->heroA->pos.x;
             obj_get_sprite(obj)->depth = 0x13;
             obj_set_sprite_kind(obj, 0x26);
             obj->state = PICKUP_COLLECTED;
         }
-        else if (obj->unk26 == 1)
+        else if (obj->variant == 1)
         {
-            if (obj_overlap_box(obj, PICKUP_HERO_B) == 0)
+            if (obj_overlap_box(obj, gHblankFxState->heroB) == 0)
                 return 0;
             set_slot_value(SE_PICKUP, -1);
-            obj_step_pos18(PICKUP_COUNTER, 1);
+            obj_step_pos18(gHblankFxState->score, 1);
             obj->speedY = PICKUP_JUMP_SPEED;
-            obj->speedX = PICKUP_HERO_B->speedX;
-            obj->posX = PICKUP_HERO_B->posX;
+            obj->speedX = gHblankFxState->heroB->speedX;
+            obj->pos.x = gHblankFxState->heroB->pos.x;
             obj_get_sprite(obj)->depth = 0x1D;
             obj_set_sprite_kind(obj, 0x26);
             obj->state = PICKUP_COLLECTED;
@@ -2365,14 +2121,14 @@ u32 obj_cmd_motion(struct TransObj *obj, struct TileObj *ctx, u16 gravity, u32 u
     {
         s32 fall;
 
-        obj->speedX = obj->speedX + obj->unk1C;
+        obj->speedX = obj->speedX + obj->accelX;
         fall = (s16)gravity;
-        fall += obj->unk20;
+        fall += obj->accelY;
         obj->speedY = obj->speedY + fall;
-        obj->posX += obj->speedX;
-        obj->posY += obj->speedY;
+        obj->pos.x += obj->speedX;
+        obj->pos.y += obj->speedY;
         // Gone once it has fallen below the screen.
-        if (obj->posY > 0x10000)
+        if (obj->pos.y > 0x10000)
             return 1;
         return 0;
     }
@@ -2380,16 +2136,16 @@ u32 obj_cmd_motion(struct TransObj *obj, struct TileObj *ctx, u16 gravity, u32 u
     {
         s32 fall;
 
-        obj->speedX = obj->speedX + obj->unk1C;
+        obj->speedX = obj->speedX + obj->accelX;
         fall = (s16)gravity;
-        fall += obj->unk20;
+        fall += obj->accelY;
         obj->speedY = obj->speedY + fall;
-        obj->posX += obj->speedX;
-        obj->posY += obj->speedY;
+        obj->pos.x += obj->speedX;
+        obj->pos.y += obj->speedY;
         // Lands on the ground height under it (whole pixels, to 8.8 fixed point).
-        if (obj->posY > (view_coord(ctx, obj->posX) << 16) >> 8)
+        if (obj->pos.y > (view_coord(ctx, obj->pos.x) << 16) >> 8)
         {
-            obj->posY = (view_coord(ctx, obj->posX) << 16) >> 8;
+            obj->pos.y = (view_coord(ctx, obj->pos.x) << 16) >> 8;
             obj->state = PICKUP_WAITING;
         }
         return 0;
@@ -2400,19 +2156,16 @@ u32 obj_cmd_motion(struct TransObj *obj, struct TileObj *ctx, u16 gravity, u32 u
 
 /* Behavior of a pickup with a sprite of its own (made on PICKUP_MSG_START, freed on PICKUP_MSG_FREE)
    that one hero collects (collector 0: hero A, 1: hero B): it falls to the ground and waits there;
-   touched by its hero it plays SE_PICKUP, adds one to PICKUP_COUNTER and pops up out of the hero
+   touched by its hero it plays SE_PICKUP, adds one to gHblankFxState->score and pops up out of the hero
    until the top of its jump (returns 1, it is done). `gravity` is the frame's fall speed step,
    `ctx` gives the ground height (view_coord). */
-u32 obj_cmd_move_spawn(struct TransObj *obj, struct TileObj *ctx, u16 gravity, u32 unused3, u8 msg)
+u32 obj_cmd_move_spawn(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u32 unused3, u8 msg)
 {
-    const struct E0E0Table *klass;
-
     switch (msg)
     {
     case PICKUP_MSG_START:
         obj_create_sprite(obj, 0);
-        klass = obj->behavior;
-        klass->unk34((u8 *)obj + klass->unk30);
+        OBJ_CALL(obj, showSprite);
         obj_get_sprite(obj)->animSpeed = 8;
         obj->state = PICKUP_WAITING;
         return 0;
@@ -2426,7 +2179,7 @@ u32 obj_cmd_move_spawn(struct TransObj *obj, struct TileObj *ctx, u16 gravity, u
     case PICKUP_MSG_JUMP_TO_HERO_A:
         if (obj->state == PICKUP_LANDING)
             return 0;
-        obj->speedX = (PICKUP_HERO_A->posX + PICKUP_HERO_A->speedX * 90 - obj->posX) / 90;
+        obj->speedX = (gHblankFxState->heroA->pos.x + gHblankFxState->heroA->speedX * 90 - obj->pos.x) / 90;
         obj->speedY = PICKUP_JUMP_SPEED;
         obj->state = PICKUP_LANDING;
         return 0;
@@ -2440,12 +2193,12 @@ u32 obj_cmd_move_spawn(struct TransObj *obj, struct TileObj *ctx, u16 gravity, u
     {
         s32 fall;
 
-        obj->speedX = obj->speedX + obj->unk1C;
+        obj->speedX = obj->speedX + obj->accelX;
         fall = (s16)gravity;
-        fall += obj->unk20;
+        fall += obj->accelY;
         obj->speedY = obj->speedY + fall;
-        obj->posX += obj->speedX;
-        obj->posY += obj->speedY;
+        obj->pos.x += obj->speedX;
+        obj->pos.y += obj->speedY;
         // Done at the top of the jump (speedY's high byte reaches 0).
         if (*(s8 *)((u8 *)obj + 0x19) == 0)
         {
@@ -2455,28 +2208,28 @@ u32 obj_cmd_move_spawn(struct TransObj *obj, struct TileObj *ctx, u16 gravity, u
         return 0;
     }
     case PICKUP_WAITING:
-        if (obj->unk26 == 0)
+        if (obj->variant == 0)
         {
-            if (obj_overlap_box(obj, PICKUP_HERO_A) == 0)
+            if (obj_overlap_box(obj, gHblankFxState->heroA) == 0)
                 return 0;
             set_slot_value(SE_PICKUP, -1);
-            obj_step_pos18(PICKUP_COUNTER, 1);
+            obj_step_pos18(gHblankFxState->score, 1);
             obj->speedY = PICKUP_JUMP_SPEED;
-            obj->speedX = PICKUP_HERO_A->speedX;
-            obj->posX = PICKUP_HERO_A->posX;
+            obj->speedX = gHblankFxState->heroA->speedX;
+            obj->pos.x = gHblankFxState->heroA->pos.x;
             obj_get_sprite(obj)->depth = 0x13;
             obj_set_sprite_kind(obj, 0x26);
             obj->state = PICKUP_COLLECTED;
         }
-        else if (obj->unk26 == 1)
+        else if (obj->variant == 1)
         {
-            if (obj_overlap_box(obj, PICKUP_HERO_B) == 0)
+            if (obj_overlap_box(obj, gHblankFxState->heroB) == 0)
                 return 0;
             set_slot_value(SE_PICKUP, -1);
-            obj_step_pos18(PICKUP_COUNTER, 1);
+            obj_step_pos18(gHblankFxState->score, 1);
             obj->speedY = PICKUP_JUMP_SPEED;
-            obj->speedX = PICKUP_HERO_B->speedX;
-            obj->posX = PICKUP_HERO_B->posX;
+            obj->speedX = gHblankFxState->heroB->speedX;
+            obj->pos.x = gHblankFxState->heroB->pos.x;
             obj_get_sprite(obj)->depth = 0x1D;
             obj_set_sprite_kind(obj, 0x26);
             obj->state = PICKUP_COLLECTED;
@@ -2486,14 +2239,14 @@ u32 obj_cmd_move_spawn(struct TransObj *obj, struct TileObj *ctx, u16 gravity, u
     {
         s32 fall;
 
-        obj->speedX = obj->speedX + obj->unk1C;
+        obj->speedX = obj->speedX + obj->accelX;
         fall = (s16)gravity;
-        fall += obj->unk20;
+        fall += obj->accelY;
         obj->speedY = obj->speedY + fall;
-        obj->posX += obj->speedX;
-        obj->posY += obj->speedY;
+        obj->pos.x += obj->speedX;
+        obj->pos.y += obj->speedY;
         // Gone once it has fallen below the screen.
-        if (obj->posY > 0x10000)
+        if (obj->pos.y > 0x10000)
             return 1;
         return 0;
     }
@@ -2501,16 +2254,16 @@ u32 obj_cmd_move_spawn(struct TransObj *obj, struct TileObj *ctx, u16 gravity, u
     {
         s32 fall;
 
-        obj->speedX = obj->speedX + obj->unk1C;
+        obj->speedX = obj->speedX + obj->accelX;
         fall = (s16)gravity;
-        fall += obj->unk20;
+        fall += obj->accelY;
         obj->speedY = obj->speedY + fall;
-        obj->posX += obj->speedX;
-        obj->posY += obj->speedY;
+        obj->pos.x += obj->speedX;
+        obj->pos.y += obj->speedY;
         // Lands on the ground height under it (whole pixels, to 8.8 fixed point).
-        if (obj->posY > (view_coord(ctx, obj->posX) << 16) >> 8)
+        if (obj->pos.y > (view_coord(ctx, obj->pos.x) << 16) >> 8)
         {
-            obj->posY = (view_coord(ctx, obj->posX) << 16) >> 8;
+            obj->pos.y = (view_coord(ctx, obj->pos.x) << 16) >> 8;
             obj->state = PICKUP_WAITING;
         }
         return 0;
@@ -2519,55 +2272,46 @@ u32 obj_cmd_move_spawn(struct TransObj *obj, struct TileObj *ctx, u16 gravity, u
     return 0;
 }
 
-/*
- * Sets up spawn kind 2 (obj_spawn_by_kind): class gClassE8a0, slot3C = param, its other fields
- * cleared, its own sprite and a child sprite with record 0x27. The child gets unkE from byte2C and
- * byte2D in all four 2-bit fields of its byte 0x1F (prio0..prio3). Returns obj.
- */
-struct TransObj *obj_init_e8a0(struct TransObj *obj, u32 rec, u16 param)
+/* Makes a light chaser: its sprite and a puff sprite (record 0x27) with the same depth and priority. */
+struct TransObj *obj_init_e8a0(struct TransObj *obj, const struct TransSpawn *spawn, u16 param)
 {
     struct Sprite *child;
 
-    obj_init_from_record(obj, (struct InitRecord *)rec);
-    obj->behavior = gClassE8a0;
-    obj->slot3C.pair.lo = param;
-    obj->slot34.word = 0;
+    obj_init_from_record(obj, spawn);
+    obj->klass = &gClassE8a0;
+    obj->u.chaser.param = param;
+    obj->u.chaser.child = 0;
     obj->state = 0;
-    obj->slot40.bytes.unk40 = 0;
-    obj->slot40.bytes.unk41 = 0;
-    obj->slot38.sprite = NULL;
-    obj->slot3C.pair.hi = 0;
+    obj->u.chaser.lightTimer = 0;
+    obj->u.chaser.shake = 0;
+    obj->u.chaser.puff = NULL;
+    obj->u.chaser.phase = 0;
     obj_create_sprite(obj, 0);
     child = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    obj->slot38.sprite = child;
+    obj->u.chaser.puff = child;
     obj_load_record(child, 0x27, -1, NULL, 0);
-    obj->slot38.sprite->depth = obj->byte2C;
-    obj->slot38.sprite->priority.bits.prio0 = obj->byte2D;
-    obj->slot38.sprite->priority.bits.prio1 = obj->byte2D;
-    obj->slot38.sprite->priority.bits.prio2 = obj->byte2D;
-    obj->slot38.sprite->priority.bits.prio3 = obj->byte2D;
+    obj->u.chaser.puff->depth = obj->depth;
+    obj->u.chaser.puff->priority.bits.prio0 = obj->priority;
+    obj->u.chaser.puff->priority.bits.prio1 = obj->priority;
+    obj->u.chaser.puff->priority.bits.prio2 = obj->priority;
+    obj->u.chaser.puff->priority.bits.prio3 = obj->priority;
     return obj;
 }
 
-/* The homing object's command handler. state is its state: 2 flies toward the lead character (and
-   switches to 6 once the camera shows it), 6 shrinks in view and wiggles, then hands its sprite to
-   slot38.sprite (state 5, which finishes and returns 1); 4 falls under gravity. Messages 3 (set up) and 4
-   (release) are handled first; 1 and 2 are ignored. */
-u32 obj_cmd_home(struct TransObj *obj, struct TileObj *ctx, u16 gravity, u32 arg3, u8 msg)
+/* Update of the light chaser: it flies at hero A and starts to shrink and wiggle once it is in the
+ * light; then it is replaced by its puff and is done (returns 1). Knocked down, it falls. */
+u32 obj_cmd_home(struct TransObj *obj, struct TileRing *ground, u16 gravity, struct Vec2 *scroll, u8 msg)
 {
-    const struct MotionClass *cls;
-
     switch (msg)
     {
-    case 3:
-        cls = obj->behavior;
-        cls->slot30.fn((u8 *)obj + cls->slot30.offset);
+    case TRANS_MSG_ENTER:
+        OBJ_CALL(obj, showSprite);
         obj->state = 2;
         return 0;
-    case 4:
+    case TRANS_MSG_LEAVE:
         obj_release_sprite(obj);
         return 0;
-    case 1:
+    case TRANS_MSG_CREATED:
     case 2:
         return 0;
     }
@@ -2575,54 +2319,52 @@ u32 obj_cmd_home(struct TransObj *obj, struct TileObj *ctx, u16 gravity, u32 arg
     switch (obj->state)
     {
     case 5:
-        if (!obj->slot38.sprite->flags.bits.animDone)
+        if (!obj->u.chaser.puff->flags.bits.animDone)
         {
-            obj->slot38.sprite->x = obj->sprite->x;
-            obj->slot38.sprite->y = obj->sprite->y;
+            obj->u.chaser.puff->x = obj->sprite->x;
+            obj->u.chaser.puff->y = obj->sprite->y;
             obj->sprite->flags.bits.refresh = 1;
             return 0;
         }
-        obj->slot38.sprite->flags.bits.refresh = 1;
+        obj->u.chaser.puff->flags.bits.refresh = 1;
         obj->state = 0;
         return 1;
     case 4:
     {
         s32 accel;
 
-        obj->posY += obj->speedY;
-        accel = (s16)gravity + obj->unk20;
+        obj->pos.y += obj->speedY;
+        accel = (s16)gravity + obj->accelY;
         obj->speedY = obj->speedY + accel;
-        obj->unk20 = 0;
+        obj->accelY = 0;
         break;
     }
     case 6:
-        if (cam_target_within_range(*(void **)(gHblankFxState + 0x1CBC), (struct Vec2 *)(&obj->posX),
-                                    (struct Vec2 *)(&LEAD_CHAR->posX)) == 0)
+        if (cam_target_within_range(gHblankFxState->cam, &obj->pos, &gHblankFxState->heroA->pos) == 0)
         {
             obj_set_sprite_kind(obj, 2);
             obj->state = 2;
             return 0;
         }
-        obj->slot40.bytes.unk40 += 1;
-        if (obj->slot40.bytes.unk40 > 0x1D)
+        obj->u.chaser.lightTimer += 1;
+        if (obj->u.chaser.lightTimer > 0x1D)
         {
             obj->sprite->scaleX -= 4;
             obj->sprite->scaleY -= 4;
             if (obj->sprite->scaleX <= 0x20)
             {
-                obj->slot38.sprite->x = obj->sprite->x;
-                obj->slot38.sprite->y = obj->sprite->y;
-                sprite_update_cd0(obj->slot38.sprite);
+                obj->u.chaser.puff->x = obj->sprite->x;
+                obj->u.chaser.puff->y = obj->sprite->y;
+                sprite_update_cd0(obj->u.chaser.puff);
                 obj->state = 5;
                 return 0;
             }
         }
-        obj->slot40.bytes.unk41 = 4 - obj->slot40.bytes.unk41;
-        obj->posX += ((s8)obj->slot40.bytes.unk41 - 2) << 8;
+        obj->u.chaser.shake = 4 - obj->u.chaser.shake;
+        obj->pos.x += ((s8)obj->u.chaser.shake - 2) << 8;
         return 0;
     case 2:
     {
-        const struct MotionClass *heroClass;
         s32 dx;
         s32 dy;
         s32 dist;
@@ -2631,38 +2373,36 @@ u32 obj_cmd_home(struct TransObj *obj, struct TileObj *ctx, u16 gravity, u32 arg
         s32 heightOffset;
 
         heightOffset = 0x2000;
-        if (cam_target_within_range(*(void **)(gHblankFxState + 0x1CBC), (struct Vec2 *)(&obj->posX),
-                                    (struct Vec2 *)(&LEAD_CHAR->posX)) != 0)
+        if (cam_target_within_range(gHblankFxState->cam, &obj->pos, &gHblankFxState->heroA->pos) != 0)
         {
-            obj->slot40.bytes.unk40 = 0;
+            obj->u.chaser.lightTimer = 0;
             obj_set_sprite_kind(obj, 7);
             obj->state = 6;
             return 0;
         }
-        if (obj_overlap_box(obj, LEAD_CHAR) != 0)
+        if (obj_overlap_box(obj, gHblankFxState->heroA) != 0)
         {
-            heroClass = LEAD_CHAR->behavior;
-            heroClass->slot10.fn((u8 *)LEAD_CHAR + heroClass->slot10.offset, ctx, (s16)gravity, arg3, 5);
+            OBJ_CALL(gHblankFxState->heroA, update, ground, (s16)gravity, scroll, TRANS_MSG_HURT);
         }
         if (obj->sprite->scaleX > 0xFF)
         {
             obj->sprite->scaleX = 0x100;
             obj->sprite->scaleY = 0x100;
-            dx = LEAD_CHAR->posX - obj->posX;
-            dy = LEAD_CHAR->posY - (obj->posY + heightOffset);
+            dx = gHblankFxState->heroA->pos.x - obj->pos.x;
+            dy = gHblankFxState->heroA->pos.y - (obj->pos.y + heightOffset);
             dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dx * dx + dy * dy);
             dy = (dy << 7) / dist;
             dx = (dx << 7) / dist;
             obj->speedX = dx;
             obj->speedY = dy;
-            obj->posX += obj->speedX;
-            baseY = obj->posY + obj->speedY;
-            obj->posY = baseY;
-            wobble = gSineTable[obj->slot3C.pair.hi & 0xFF];
+            obj->pos.x += obj->speedX;
+            baseY = obj->pos.y + obj->speedY;
+            obj->pos.y = baseY;
+            wobble = gSineTable[obj->u.chaser.phase & 0xFF];
             if (wobble < 0)
                 wobble += 0x3F;
-            obj->posY = baseY + ((wobble >> 6) << 1);
-            obj->slot3C.pair.hi = obj->slot3C.pair.hi + 2;
+            obj->pos.y = baseY + ((wobble >> 6) << 1);
+            obj->u.chaser.phase = obj->u.chaser.phase + 2;
         }
         else
         {
@@ -2679,13 +2419,9 @@ u32 obj_cmd_home(struct TransObj *obj, struct TileObj *ctx, u16 gravity, u32 arg
     return 0;
 }
 
-/*
- * Sets up spawn kind 12 (heap tag "JUMP"): class gClassE620, slot38.half = param, its own sprite and a
- * child sprite with record 0x30 + the game's level (levels above 3 use 0x30). The child sits at the
- * sprite's position with unkE 0x13 and copies the four 2-bit fields of its byte 0x1F (prio0..prio3)
- * one by one. Returns obj.
- */
-struct TransObj *obj_init_e620(struct TransObj *obj, u32 rec, u16 param)
+/* Makes the sign at the end of the level (heap tag "JUMP"): its sprite and a caption sprite, record
+ * 0x30 + the level (levels above 3 use 0x30), at the same place with the same priorities. */
+struct TransObj *obj_init_e620(struct TransObj *obj, const struct TransSpawn *spawn, u16 param)
 {
     struct Sprite *sprite;
     struct Sprite *child;
@@ -2695,33 +2431,33 @@ struct TransObj *obj_init_e620(struct TransObj *obj, u32 rec, u16 param)
     u32 bits;
     s32 cur;
 
-    obj_init_from_record(obj, (struct InitRecord *)rec);
-    obj->behavior = gClassE620;
+    obj_init_from_record(obj, spawn);
+    obj->klass = &gClassE620;
     zero = 0;
-    obj->slot38.half = param;
+    obj->u.overlay.value = param;
     obj_create_sprite(obj, 0);
-    obj->slot34.sprite = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+    obj->u.overlay.sprite = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     none = -1;
-    level = &GAME_LEVEL;
+    level = &gHblankFxState->level;
     if (*level <= 3)
     {
-        obj_load_record(obj->slot34.sprite, *level + 0x30, none, NULL, zero);
+        obj_load_record(obj->u.overlay.sprite, *level + 0x30, none, NULL, zero);
     }
     else
     {
-        obj_load_record(obj->slot34.sprite, 0x30, none, NULL, zero);
+        obj_load_record(obj->u.overlay.sprite, 0x30, none, NULL, zero);
     }
-    sprite_update_cd0(obj->slot34.sprite);
-    obj->slot34.sprite->flags.bits.refresh = 1;
+    sprite_update_cd0(obj->u.overlay.sprite);
+    obj->u.overlay.sprite->flags.bits.refresh = 1;
     sprite = obj_get_sprite(obj);
-    obj->slot34.sprite->x = sprite->x;
+    obj->u.overlay.sprite->x = sprite->x;
     sprite = obj_get_sprite(obj);
-    obj->slot34.sprite->y = sprite->y;
-    obj->slot34.sprite->depth = 0x13;
+    obj->u.overlay.sprite->y = sprite->y;
+    obj->u.overlay.sprite->depth = 0x13;
 
     /* child->prio0 = sprite's prio0 */
     sprite = obj_get_sprite(obj);
-    child = obj->slot34.sprite;
+    child = obj->u.overlay.sprite;
     bits = sprite->priority.byte;
     bits = bits << 30;
     bits = bits >> 30;
@@ -2730,21 +2466,21 @@ struct TransObj *obj_init_e620(struct TransObj *obj, u32 rec, u16 param)
     child->priority.byte = cur;
     /* prio1 */
     sprite = obj_get_sprite(obj);
-    child = obj->slot34.sprite;
+    child = obj->u.overlay.sprite;
     bits = sprite->priority.byte & 0xC;
     cur = child->priority.byte;
     cur = (cur & -13) | bits;
     child->priority.byte = cur;
     /* prio2 */
     sprite = obj_get_sprite(obj);
-    child = obj->slot34.sprite;
+    child = obj->u.overlay.sprite;
     bits = sprite->priority.byte & 0x30;
     cur = child->priority.byte;
     cur = (cur & -0x31) | bits;
     child->priority.byte = cur;
     /* prio3 */
     sprite = obj_get_sprite(obj);
-    child = obj->slot34.sprite;
+    child = obj->u.overlay.sprite;
     bits = sprite->priority.byte;
     bits = bits >> 6;
     bits = bits << 6;
@@ -2761,23 +2497,21 @@ struct TransObj *obj_init_e620(struct TransObj *obj, u32 rec, u16 param)
  * counted and sent its follow cue; once both are past, the follower waits. Returns 1 when both heroes
  * are idle, so the scene can go on.
  */
-u32 obj_cmd_follow(struct TransObj *obj, struct TileObj *ctx, u32 arg2, u32 arg3, u8 cmd)
+u32 obj_cmd_follow(struct TransObj *obj, struct TileRing *ground, u16 gravity, struct Vec2 *scroll, u8 msg)
 {
-    const struct MotionClass *cls;
     struct TransObj *hero;
 
-    switch (cmd)
+    switch (msg)
     {
-    case 3:
-        cls = obj->behavior;
-        cls->slot30.fn((u8 *)obj + cls->slot30.offset);
-        obj->slot34.sprite->flags.bits.refresh = 0;
+    case TRANS_MSG_ENTER:
+        OBJ_CALL(obj, showSprite);
+        obj->u.overlay.sprite->flags.bits.refresh = 0;
         obj->state = FOLLOW_WATCH;
         break;
-    case 4:
+    case TRANS_MSG_LEAVE:
         obj_release_sprite(obj);
         break;
-    case 0xC:
+    case TRANS_MSG_LEVEL_END:
         set_slot_value(0x59, -1);
         obj->state = FOLLOW_TRIGGERED;
         break;
@@ -2787,43 +2521,35 @@ u32 obj_cmd_follow(struct TransObj *obj, struct TileObj *ctx, u32 arg2, u32 arg3
         case FOLLOW_IDLE:
             break;
         case FOLLOW_WATCH:
-            obj->slot38.half = 0;
-            if (LEAD_CHAR->posX > obj->posX &&
-                obj_get_pos18(PICKUP_COUNTER) >= gSceneLayerSetupTable[GAME_LEVEL].unk1A)
+            obj->u.overlay.value = 0;
+            if (gHblankFxState->heroA->pos.x > obj->pos.x &&
+                obj_get_pos18(gHblankFxState->score) >= gSceneLayerSetupTable[gHblankFxState->level].coinGoal)
             {
-                LEAD_CHAR->speedX = 0;
-                hero = LEAD_CHAR;
-                if (hero->posY >=
-                    (view_coord(&((struct HblankFxState *)gHblankFxState)->unk1C[0], hero->posX) << 16) >> 8)
+                gHblankFxState->heroA->speedX = 0;
+                hero = gHblankFxState->heroA;
+                if (hero->pos.y >= (view_coord(&gHblankFxState->tileBufs[0], hero->pos.x) << 16) >> 8)
                 {
-                    obj->slot38.half++;
-                    ((const struct MotionClass *)LEAD_CHAR->behavior)
-                        ->slot10.fn((u8 *)LEAD_CHAR +
-                                        ((const struct MotionClass *)LEAD_CHAR->behavior)->slot10.offset,
-                                    0, 0, 0, 0xD);
+                    obj->u.overlay.value++;
+                    OBJ_CALL(gHblankFxState->heroA, update, 0, 0, 0, TRANS_MSG_PAST_SIGN);
                 }
             }
-            if (SECOND_CHAR->posX > obj->posX &&
-                obj_get_pos18(PICKUP_COUNTER) >= gSceneLayerSetupTable[GAME_LEVEL].unk1A)
+            if (gHblankFxState->heroB->pos.x > obj->pos.x &&
+                obj_get_pos18(gHblankFxState->score) >= gSceneLayerSetupTable[gHblankFxState->level].coinGoal)
             {
-                SECOND_CHAR->speedX = 0;
-                hero = SECOND_CHAR;
-                if (hero->posY >=
-                    (view_coord(&((struct HblankFxState *)gHblankFxState)->unk1C[1], hero->posX) << 16) >> 8)
+                gHblankFxState->heroB->speedX = 0;
+                hero = gHblankFxState->heroB;
+                if (hero->pos.y >= (view_coord(&gHblankFxState->tileBufs[1], hero->pos.x) << 16) >> 8)
                 {
-                    obj->slot38.half++;
-                    ((const struct MotionClass *)SECOND_CHAR->behavior)
-                        ->slot10.fn((u8 *)SECOND_CHAR +
-                                        ((const struct MotionClass *)SECOND_CHAR->behavior)->slot10.offset,
-                                    0, 0, 0, 0xD);
+                    obj->u.overlay.value++;
+                    OBJ_CALL(gHblankFxState->heroB, update, 0, 0, 0, TRANS_MSG_PAST_SIGN);
                 }
             }
-            if (obj->slot38.half > 1)
+            if (obj->u.overlay.value > 1)
                 obj->state = FOLLOW_WAIT;
-            obj->posY = (view_coord(ctx, obj->posX) << 16) >> 8;
+            obj->pos.y = (view_coord(ground, obj->pos.x) << 16) >> 8;
             break;
         case FOLLOW_WAIT:
-            if (LEAD_CHAR->state == 8 && SECOND_CHAR->state == 8)
+            if (gHblankFxState->heroA->state == 8 && gHblankFxState->heroB->state == 8)
                 return 1;
             break;
         case FOLLOW_TRIGGERED:
@@ -2836,30 +2562,21 @@ u32 obj_cmd_follow(struct TransObj *obj, struct TileObj *ctx, u32 arg2, u32 arg3
     return 0;
 }
 
-/*
- * Command handler of an object that paces and then hops away. mode 3 runs the class's slot-0x30
- * method and starts pacing, mode 4 releases its sprite, any other mode runs one frame. Pacing
- * (state 1), it swings left and right (x speed = 2/3 of a cosine wave, facing where it goes)
- * until the lead character is less than 40 px left of it; then it switches to sprite kind 0x35
- * and jumps (y speed -0x3E8). Jumping (state 2), it falls with the scene's gravity plus unk20,
- * changes its sprite's four 2-bit fields to 2 once it falls, and faces the character.
- * speedX/speedY are its 8.8 x/y speed, unk1C the wave phase (state 1) or x acceleration (state 2).
- * Always returns 0.
- */
-u32 obj_cmd_fly(struct TransObj *obj, u32 unused1, u16 gravity, u32 unused3, u8 mode)
+/* Update of a leaper: once on screen it swings left and right (x speed 2/3 of a cosine wave, facing
+ * where it goes) until hero A is less than 40 px left of it, then it jumps out (sprite kind 0x35) and
+ * falls. */
+u32 obj_cmd_fly(struct TransObj *obj, u32 unused1, u16 gravity, u32 unused3, u8 msg)
 {
-    const struct MotionClass *cls;
     s32 fall;
     u16 phase;
 
-    switch (mode)
+    switch (msg)
     {
-    case 3:
-        cls = obj->behavior;
-        cls->slot30.fn((u8 *)obj + cls->slot30.offset);
+    case TRANS_MSG_ENTER:
+        OBJ_CALL(obj, showSprite);
         obj->state = 1;
         break;
-    case 4:
+    case TRANS_MSG_LEAVE:
         obj_release_sprite(obj);
         break;
     default:
@@ -2868,30 +2585,30 @@ u32 obj_cmd_fly(struct TransObj *obj, u32 unused1, u16 gravity, u32 unused3, u8 
         case 0:
             break;
         case 1:
-            obj->posX += obj->speedX;
-            phase = obj->unk1C;
+            obj->pos.x += obj->speedX;
+            phase = obj->accelX;
             obj->speedX = gCosineTable[(u8)phase] / 64 * 2 / 3;
-            obj->unk1C = (phase + 1) & 0xFF;
+            obj->accelX = (phase + 1) & 0xFF;
             if (obj->speedX > 0)
                 obj_get_sprite(obj)->oam.bits.flipX = 1;
             else
                 obj_get_sprite(obj)->oam.bits.flipX = 0;
-            if (LEAD_CHAR->posX - obj->posX > -0x2800)
+            if (gHblankFxState->heroA->pos.x - obj->pos.x > -0x2800)
             {
                 obj_set_sprite_kind(obj, 0x35);
-                obj->unk1C = 0;
-                obj->unk20 = 0;
+                obj->accelX = 0;
+                obj->accelY = 0;
                 obj->speedY = -1000;
                 obj->speedX = 0;
                 obj->state = 2;
             }
             break;
         case 2:
-            obj->speedX += obj->unk1C;
-            fall = (s16)gravity + obj->unk20;
+            obj->speedX += obj->accelX;
+            fall = (s16)gravity + obj->accelY;
             obj->speedY = obj->speedY + fall;
-            obj->posX += obj->speedX;
-            obj->posY += obj->speedY;
+            obj->pos.x += obj->speedX;
+            obj->pos.y += obj->speedY;
             if (obj->speedY > 0)
             {
                 obj_get_sprite(obj)->priority.bits.prio0 = 2;
@@ -2900,7 +2617,7 @@ u32 obj_cmd_fly(struct TransObj *obj, u32 unused1, u16 gravity, u32 unused3, u8 
                 obj_get_sprite(obj)->priority.bits.prio3 = 2;
             }
             /* face the character */
-            if (LEAD_CHAR->posX - obj->posX > 0)
+            if (gHblankFxState->heroA->pos.x - obj->pos.x > 0)
                 obj_get_sprite(obj)->oam.bits.flipX = 1;
             else
                 obj_get_sprite(obj)->oam.bits.flipX = 0;
@@ -2911,50 +2628,42 @@ u32 obj_cmd_fly(struct TransObj *obj, u32 unused1, u16 gravity, u32 unused3, u8 
     return 0;
 }
 
-/*
- * Command handler of an object that keeps hopping from one spot (slot38, slot3C). mode 3 runs the
- * class's slot-0x30 method and starts the first hop (y speed -500), mode 4 runs the slot-0x38 method
- * and stops it (state 2), mode 5 does nothing, any other mode runs one frame. Hopping (state 1), it
- * moves by its 8.8 speeds (speedX x, speedY y); x speed grows by unk1C, y speed by the scene's gravity
- * plus unk20. Once it falls below its spot it is put back there and hops again. Always returns 0.
- */
-u32 obj_cmd_drop(struct TransObj *obj, u32 unused1, u16 gravity, u32 unused3, u8 mode)
+/* Update of an object that keeps hopping on its home spot: each hop starts with a y speed of -500 and
+ * ends when it is back at the height of its home. */
+u32 obj_cmd_drop(struct TransObj *obj, u32 unused1, u16 gravity, u32 unused3, u8 msg)
 {
-    const struct MotionClass *cls;
     s32 fall;
     s32 y;
 
-    switch (mode)
+    switch (msg)
     {
-    case 3:
-        cls = obj->behavior;
-        cls->slot30.fn((u8 *)obj + cls->slot30.offset);
+    case TRANS_MSG_ENTER:
+        OBJ_CALL(obj, showSprite);
         obj->speedY = -500;
         obj->state = 1;
         break;
-    case 4:
-        cls = obj->behavior;
-        cls->slot38.fn((u8 *)obj + cls->slot38.offset);
+    case TRANS_MSG_LEAVE:
+        OBJ_CALL(obj, hideSprite);
         obj->state = 2;
         break;
-    case 5:
+    case TRANS_MSG_HURT:
         break;
     default:
         if (obj->state == 1)
         {
-            obj->speedX += obj->unk1C;
-            fall = (s16)gravity + obj->unk20;
+            obj->speedX += obj->accelX;
+            fall = (s16)gravity + obj->accelY;
             obj->speedY = obj->speedY + fall;
-            obj->posX += obj->speedX;
-            y = obj->posY + obj->speedY;
-            obj->posY = y;
-            if (y > obj->slot3C.word)
+            obj->pos.x += obj->speedX;
+            y = obj->pos.y + obj->speedY;
+            obj->pos.y = y;
+            if (y > obj->u.hopper.home.y)
             {
-                s32 homeX = obj->slot38.word;
-                s32 homeY = *(volatile s32 *)&obj->slot3C.word;
+                s32 homeX = obj->u.hopper.home.x;
+                s32 homeY = *(volatile s32 *)&obj->u.hopper.home.y;
 
-                obj->posX = homeX;
-                obj->posY = homeY;
+                obj->pos.x = homeX;
+                obj->pos.y = homeY;
                 obj->speedY = -500;
             }
         }
@@ -2966,32 +2675,32 @@ u32 obj_cmd_drop(struct TransObj *obj, u32 unused1, u16 gravity, u32 unused3, u8
 /* Clears the score display and creates its sprites: the three digit sprites (record
    SCORE_DIGIT_RECORD, i.e. digit 0) at x 0xD8, 0xE0, 0xE8 and y 0x10, and the marker (record 0x26)
    parked off screen. */
-struct SpriteGroup *sprite_group4_init(struct SpriteGroup *g)
+struct ScoreDisplay *sprite_group4_init(struct ScoreDisplay *g)
 {
     s32 i;
 
-    g->unk18 = 0;
+    g->value = 0;
     for (i = 3; i > 0; i--)
-        g->digit[i - 1] = NULL;
-    g->unk1A = 0;
-    g->unk1B = 0;
-    g->unk1C = 0;
-    g->unk1D = 0;
-    g->unk10 = 0xE800;
-    g->unk14 = 0x1400;
+        g->digits[i - 1] = NULL;
+    g->effect = 0;
+    g->effectTimer = 0;
+    g->shake = 0;
+    g->swingPhase = 0;
+    g->markerX = 0xE800;
+    g->markerY = 0x1400;
     for (i = 0; i < 3; i++)
     {
-        g->digit[i] = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-        obj_load_record(g->digit[i], SCORE_DIGIT_RECORD, -1, NULL, 0);
-        sprite_update_cd0(g->digit[i]);
-        g->digit[i]->x = 0xD8 + i * 8;
-        g->digit[i]->y = 0x10;
+        g->digits[i] = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+        obj_load_record(g->digits[i], SCORE_DIGIT_RECORD, -1, NULL, 0);
+        sprite_update_cd0(g->digits[i]);
+        g->digits[i]->x = 0xD8 + i * 8;
+        g->digits[i]->y = 0x10;
     }
-    g->childC = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    obj_load_record(g->childC, 0x26, -1, NULL, 0);
-    sprite_update_cd0(g->childC);
-    g->childC->x = SPRITE_OFFSCREEN;
-    g->childC->y = SPRITE_OFFSCREEN;
+    g->marker = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+    obj_load_record(g->marker, 0x26, -1, NULL, 0);
+    sprite_update_cd0(g->marker);
+    g->marker->x = SPRITE_OFFSCREEN;
+    g->marker->y = SPRITE_OFFSCREEN;
     return g;
 }
 
@@ -3000,7 +2709,7 @@ struct SpriteGroup *sprite_group4_init(struct SpriteGroup *g)
  * then runs the current effect until its timer runs out (SCORE_EFFECT_SHAKE: the digits jitter 2 px;
  * SCORE_EFFECT_SWING: the marker swings around its base x), parking the marker off screen after it.
  */
-void obj_update_sprites_e130(struct SpriteGroup *obj)
+void obj_update_sprites_e130(struct ScoreDisplay *obj)
 {
     s32 minusTwo;
     struct Sprite *hundreds;
@@ -3012,91 +2721,88 @@ void obj_update_sprites_e130(struct SpriteGroup *obj)
     s32 x;
     s32 cos;
 
-    value = (s16)obj->unk18;
+    value = (s16)obj->value;
     digit = (s16)(value / 100);
-    hundreds = obj->digit[0];
+    hundreds = obj->digits[0];
     if (digit != hundreds->anim - SCORE_DIGIT_RECORD)
     {
         obj_load_record(hundreds, digit + SCORE_DIGIT_RECORD, 0, NULL, 0);
     }
-    value = (s16)obj->unk18;
+    value = (s16)obj->value;
     digit = (s16)(value / 10);
-    tens = obj->digit[1];
+    tens = obj->digits[1];
     if (digit != tens->anim - SCORE_DIGIT_RECORD)
     {
         obj_load_record(tens, (s16)(digit % 10) + SCORE_DIGIT_RECORD, 0, NULL, 0);
     }
-    value = (s16)obj->unk18;
+    value = (s16)obj->value;
     digit = (s16)(value % 10);
-    ones = obj->digit[2];
+    ones = obj->digits[2];
     if (digit != ones->anim - SCORE_DIGIT_RECORD)
     {
         obj_load_record(ones, digit + SCORE_DIGIT_RECORD, 0, NULL, 0);
     }
-    switch (obj->unk1A)
+    switch (obj->effect)
     {
     case SCORE_EFFECT_NONE:
         break;
     case SCORE_EFFECT_SHAKE:
-        timer = obj->unk1B - 1;
-        obj->unk1B = timer;
+        timer = obj->effectTimer - 1;
+        obj->effectTimer = timer;
         timer = (u8)timer;
         if (timer == 0)
         {
-            obj->unk1A = timer;
+            obj->effect = timer;
         }
         else
         {
-            obj->childC->x = SPRITE_OFFSCREEN;
-            obj->childC->y = SPRITE_OFFSCREEN;
-            obj->unk1C = 4 - obj->unk1C;
+            obj->marker->x = SPRITE_OFFSCREEN;
+            obj->marker->y = SPRITE_OFFSCREEN;
+            obj->shake = 4 - obj->shake;
             minusTwo = 0xFFFE; /* -2 in the u16 x */
-            obj->digit[0]->x = obj->unk1C + minusTwo + obj->digit[0]->x;
-            obj->digit[1]->x = obj->unk1C + minusTwo + obj->digit[1]->x;
-            obj->digit[2]->x = obj->unk1C + minusTwo + obj->digit[2]->x;
+            obj->digits[0]->x = obj->shake + minusTwo + obj->digits[0]->x;
+            obj->digits[1]->x = obj->shake + minusTwo + obj->digits[1]->x;
+            obj->digits[2]->x = obj->shake + minusTwo + obj->digits[2]->x;
         }
         break;
     case SCORE_EFFECT_SWING:
-        timer = obj->unk1B - 1;
-        obj->unk1B = timer;
+        timer = obj->effectTimer - 1;
+        obj->effectTimer = timer;
         if ((u8)timer == 0)
         {
-            obj->childC->x = SPRITE_OFFSCREEN;
-            obj->childC->y = SPRITE_OFFSCREEN;
-            obj->unk1A = SCORE_EFFECT_NONE;
+            obj->marker->x = SPRITE_OFFSCREEN;
+            obj->marker->y = SPRITE_OFFSCREEN;
+            obj->effect = SCORE_EFFECT_NONE;
         }
         else
         {
-            obj->unk1D = obj->unk1D + 1;
-            x = obj->unk10;
-            cos = gCosineTable[obj->unk1D];
+            obj->swingPhase = obj->swingPhase + 1;
+            x = obj->markerX;
+            cos = gCosineTable[obj->swingPhase];
             x = x + (cos / 0x40) * 8;
-            obj->childC->x = x >> 8;
-            obj->childC->y = obj->unk14 >> 8;
+            obj->marker->x = x >> 8;
+            obj->marker->y = obj->markerY >> 8;
         }
         break;
     }
 }
 
-/* The scene transition's banner: five sprites side by side, 16 px apart, moved by obj_anim_e620. */
-struct Anim
+/* The banner at the start of a level: five sprites side by side, 16 px apart, that slide in from the
+   left, wait and slide out to the right (obj_anim_e620). */
+struct SlideBanner
 {
-    u16 unk00;          /* frames it has waited on screen */
+    u16 timer;               /* frames it has waited on screen */
     u8 filler02[2];
-    void *child04;      /* the five parts (struct Part), left to right */
-    void *child08;
-    void *child0C;
-    void *child10;
-    void *child14;
-    u16 unk18[5];
-    s16 unk22[5];
-    s16 unk2C[5];
-    s16 state36;        /* 0 sliding in, 1 waiting, 2 sliding out */
-    s32 pos38;          /* X of the leftmost part, 8.8 */
-    s32 pos3C;          /* Y of the parts, 8.8 */
-    s32 speed40;        /* X speed, 8.8 px a frame */
+    struct Sprite *parts[5]; /* left to right */
+    u16 delay[5];
+    s16 shown[5];
+    s16 phase[5];
+    s16 state;               /* 0 sliding in, 1 waiting, 2 sliding out */
+    s32 x;                   /* of the leftmost part, 8.8 */
+    s32 y;
+    s32 speed;               /* 8.8 px a frame */
     s32 unk44;
-    s32 accel48;
+    s32 accel;
 };
 
 /* what obj_anim_e620 returns */
@@ -3107,99 +2813,64 @@ enum BannerResult
     BANNER_LEAVING = 3, /* the wait is over, it starts to slide out (returned once) */
 };
 
-struct Obj9
+/* The banner at the end of a level: nine sprites in a row (a gap after the fourth) that pop up one
+   after the other, growing to full size (obj_timer_e7c8). */
+struct EndBanner
 {
-    void *unk00;
-    void *unk04;
-    void *unk08;
-    void *unk0C;
-    void *unk10;
-    void *unk14;
-    void *unk18;
-    void *unk1C;
-    void *unk20;
-    void *unk24;
+    u16 timer;               /* frames left, from 1000 */
+    u8 filler02[2];
+    struct Sprite *parts[9]; /* left to right */
+    u16 shown[9];            /* the part has reached full size */
+    u16 delay[9];            /* frames before the part starts to grow */
+    u16 phase[9];            /* its growth (gCosineTable index, +4 a frame) */
 };
 
-/* The second banner: nine sprites in a row (a gap after the fourth) that pop up one after the
-   other, growing to full size (obj_timer_e7c8). */
-struct Group9
+/* Five sprites that pop up the same way (sprite_group5_update). */
+struct PopBanner
 {
-    u16 unk00;          /* frames left, from 1000 */
+    u16 timer;
     u8 filler02[2];
-    void *parts04[9];   /* struct Part, left to right */
-    u16 unk28[9];       /* the part has reached full size */
-    u16 unk3A[9];       /* frames before the part starts to grow */
-    u16 unk4C[9];       /* the part's growth phase (gCosineTable index, +4 a frame) */
-};
-
-/* Five sprites that pop up one after the other, growing to full size (sprite_group5_update). */
-struct Group5
-{
-    u16 unk00;          /* frames left */
-    u8 filler02[2];
-    void *parts04[5];   /* struct Part, left to right */
-    u16 unk18[5];       /* frames before the part starts to grow */
-    s16 unk22[5];       /* the part has reached full size */
-    s16 unk2C[5];       /* the part's growth phase (gCosineTable index, +4 a frame) */
+    struct Sprite *parts[5];
+    u16 delay[5];
+    s16 shown[5];
+    s16 phase[5];
     s16 unk36;
 };
 
-/* Another five sprites that grow in one after the other once the wait (state 0) is over
+/* The banner after the last level: five sprites that pop up once the wait (state 0) is over
    (obj_timer_ea04). */
-struct GrowGroup5
+struct FinalBanner
 {
-    void *parts00[5];   /* struct Part, left to right */
-    s16 unk14[5];       /* the part has reached full size */
-    u16 unk1E[5];       /* the part's growth phase (gCosineTable index, +4 a frame) */
-    u16 unk28[5];       /* frames before the part starts to grow */
+    struct Sprite *parts[5];
+    s16 shown[5];
+    u16 phase[5];
+    u16 delay[5];
     u8 filler32[0x3A - 0x32];
-    s16 state3A;        /* 0 waiting, 1 growing */
-    u16 timer3C;
+    s16 state;               /* 0 waiting, 1 growing */
+    u16 timer;
 };
 
-extern const u8 gClassE440[];
 extern const u8 gTransitionTagPhaz[];
-extern const u8 gClassE460[];
-
-extern const u8 gClassE4a0[];
-extern const u8 gClassE480[];
-
-/* Iris-in step of the scene transition: once the banner has dropped in, both heroes start
-   running and a circle closes on them over 30 frames. */
-struct TransIrisStep
-{
-    s32 state;
-    const struct ClassVt *klass04;
-    s32 unk08;
-    s32 timer;          /* frames of the iris left */
-    s32 radius;         /* 8.8 */
-    s32 unk14;
-    s32 stepX;          /* added to the iris offset each frame */
-    s32 stepY;
-    s32 shrink;         /* taken off the radius each frame */
-    s32 bg2Priority;    /* BG2CNT priority before the iris */
-};
 
 #define DISPCNT_SHADOW (*(u16 *)EWRAM_START)
 
 static inline void trans_char_start(struct TransObj *obj)
 {
     if (obj->kind == 0)
-        obj->speedX = gSceneLayerSetupTable[*(gHblankFxState + 0x1EA2)].unk1C;
+        obj->speedX = gSceneLayerSetupTable[gHblankFxState->level].walkSpeed;
     else
-        obj->speedX = gSceneLayerSetupTable[*(gHblankFxState + 0x1EA2)].unk1C - 0x64;
+        obj->speedX = gSceneLayerSetupTable[gHblankFxState->level].walkSpeed - 0x64;
     obj->state = 2;
 }
 
 /* Sets up the five-sprite banner group: creates each part at its row position, staggers their growth
    (each part starts 5 frames after the one before), and starts the group's 150-frame wait. */
-struct Group5 *sprite_group5_init(struct Group5 *group)
+struct PopBanner *sprite_group5_init(struct PopBanner *group)
 {
     s32 i;
     s32 delay;
     s32 unset;
-    void *part;
+    struct Sprite *part;
 
     i = 0;
     unset = -1;
@@ -3207,49 +2878,47 @@ struct Group5 *sprite_group5_init(struct Group5 *group)
     do
     {
         part = create_obj_de4(4, 0x5005, 0, unset, unset, unset, unset);
-        group->parts04[i] = part;
+        group->parts[i] = part;
         obj_load_record(part, i, unset, NULL, 0);
-        ((struct Part *)group->parts04[i])->unk00 = (i << 4) + 0x58;
-        ((struct Part *)group->parts04[i])->unk02 = 0x3C;
-        group->unk22[i] = 0;
-        group->unk18[i] = delay;
-        group->unk2C[i] = 0;
+        group->parts[i]->x = (i << 4) + 0x58;
+        group->parts[i]->y = 0x3C;
+        group->shown[i] = 0;
+        group->delay[i] = delay;
+        group->phase[i] = 0;
         delay += 5;
         i++;
     } while (i <= 4);
-    group->unk00 = 150;
+    group->timer = 150;
     group->unk36 = 0;
     return group;
 }
 
-/* Runs one frame of the five-sprite banner: counts down the group's frames and,
- * when they run out, releases all five parts and returns 2. Until then each part
- * waits out its own delay (unk18), then grows by 4 a frame along gCosineTable
- * until it passes 0x100, where it stays at full size. Returns 0 while running. */
-s32 sprite_group5_update(struct Group5 *group)
+/* One frame of the pop-up banner: each part waits out its delay, then grows along gCosineTable to full
+ * size. When the timer runs out, releases the parts and returns 2; 0 until then. */
+s32 sprite_group5_update(struct PopBanner *group)
 {
     s32 part;
     s16 cosine;
     u16 scale;
-    void **parts;
+    struct Sprite **parts;
     do
     {
-        if (((s16)(--group->unk00)) < 0)
+        if (((s16)(--group->timer)) < 0)
         {
-            parts = group->parts04;
-            obj_release_slots(group->parts04[0]);
+            parts = group->parts;
+            obj_release_slots(group->parts[0]);
             obj_release_slots(parts[1]);
-            obj_release_slots(group->parts04[2]);
-            obj_release_slots(group->parts04[3]);
-            obj_release_slots(group->parts04[4]);
+            obj_release_slots(group->parts[2]);
+            obj_release_slots(group->parts[3]);
+            obj_release_slots(group->parts[4]);
             return 2;
         }
         for (part = 0; part <= 4; part++)
         {
-            if ((((s16)(--group->unk18[part])) <= 0) && (group->unk22[part] == 0))
+            if ((((s16)(--group->delay[part])) <= 0) && (group->shown[part] == 0))
             {
-                group->unk2C[part] += 4;
-                cosine = gCosineTable[group->unk2C[part] & 0xFF] / 64;
+                group->phase[part] += 4;
+                cosine = gCosineTable[group->phase[part] & 0xFF] / 64;
                 if (cosine != 0)
                 {
                     scale = cosine;
@@ -3258,11 +2927,11 @@ s32 sprite_group5_update(struct Group5 *group)
                 {
                     scale = 10;
                 }
-                ((struct Part *)group->parts04[part])->unk04 = scale;
-                if (group->unk2C[part] > 0x100)
+                group->parts[part]->scaleX = scale;
+                if (group->phase[part] > 0x100)
                 {
-                    group->unk22[part] = 1;
-                    ((struct Part *)group->parts04[part])->unk04 = 0x100;
+                    group->shown[part] = 1;
+                    group->parts[part]->scaleX = 0x100;
                 }
             }
         }
@@ -3270,20 +2939,19 @@ s32 sprite_group5_update(struct Group5 *group)
     } while (0);
 }
 
-/* Sets up the scene transition's banner: its slide-in start (32 px left of the screen, 60 px down,
- * speed from accel48), then creates its five sprites (struct Part), 16 px apart, each set to start
- * 5 frames after the one before it (unk18), with the banner in the sliding-in state. */
-struct Anim *obj_create_group_e4a0(struct Anim *banner)
+/* Sets up the banner at the start of a level: 32 px left of the screen, 60 px down, five sprites 16 px
+ * apart, each starting 5 frames after the one before. */
+struct SlideBanner *obj_create_group_e4a0(struct SlideBanner *banner)
 {
     s32 i;
     s32 delay;
     s32 none;
-    void *part;
+    struct Sprite *part;
 
-    banner->accel48 = 30;
-    banner->pos38 = -0x2000;
-    banner->pos3C = 0x3C00;
-    banner->speed40 = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(banner->accel48 * 0xF000);
+    banner->accel = 30;
+    banner->x = -0x2000;
+    banner->y = 0x3C00;
+    banner->speed = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(banner->accel * 0xF000);
     banner->unk44 = 0;
     i = 0;
     none = -1;
@@ -3291,18 +2959,18 @@ struct Anim *obj_create_group_e4a0(struct Anim *banner)
     do
     {
         part = create_obj_de4(4, 0x5005, 0, none, none, none, none);
-        ((struct Group5 *)banner)->parts04[i] = part;
+        banner->parts[i] = part;
         obj_load_record(part, i, none, NULL, 0);
-        ((struct Part *)((struct Group5 *)banner)->parts04[i])->unk00 = (banner->pos38 >> 8) + (i << 4);
-        ((struct Part *)((struct Group5 *)banner)->parts04[i])->unk02 = banner->pos3C >> 8;
-        banner->unk22[i] = 0;
-        banner->unk18[i] = delay;
-        banner->unk2C[i] = 0;
+        banner->parts[i]->x = (banner->x >> 8) + (i << 4);
+        banner->parts[i]->y = banner->y >> 8;
+        banner->shown[i] = 0;
+        banner->delay[i] = delay;
+        banner->phase[i] = 0;
         delay += 5;
         i++;
     } while (i <= 4);
-    banner->unk00 = 0;
-    banner->state36 = 0;
+    banner->timer = 0;
+    banner->state = 0;
     return banner;
 }
 
@@ -3311,50 +2979,50 @@ struct Anim *obj_create_group_e4a0(struct Anim *banner)
  * until the speed turns negative, waits 60 frames (then returns BANNER_LEAVING), and slides out
  * speeding up until it is past X 240, when its parts are released (BANNER_GONE).
  */
-s32 obj_anim_e620(struct Anim *banner)
+s32 obj_anim_e620(struct SlideBanner *banner)
 {
-    void **parts;
+    struct Sprite **parts;
 
-    switch (banner->state36)
+    switch (banner->state)
     {
     case 0:
-        banner->speed40 = banner->speed40 - banner->accel48;
-        banner->pos38 = banner->pos38 + banner->speed40;
-        ((struct Part *)banner->child04)->unk00 = banner->pos38 >> 8;
-        ((struct Part *)banner->child08)->unk00 = (banner->pos38 >> 8) + 0x10;
-        ((struct Part *)banner->child0C)->unk00 = (banner->pos38 >> 8) + 0x20;
-        ((struct Part *)banner->child10)->unk00 = (banner->pos38 >> 8) + 0x30;
-        ((struct Part *)banner->child14)->unk00 = (banner->pos38 >> 8) + 0x40;
-        if (banner->speed40 < 0)
+        banner->speed = banner->speed - banner->accel;
+        banner->x = banner->x + banner->speed;
+        banner->parts[0]->x = banner->x >> 8;
+        banner->parts[1]->x = (banner->x >> 8) + 0x10;
+        banner->parts[2]->x = (banner->x >> 8) + 0x20;
+        banner->parts[3]->x = (banner->x >> 8) + 0x30;
+        banner->parts[4]->x = (banner->x >> 8) + 0x40;
+        if (banner->speed < 0)
         {
-            banner->unk00 = 0;
-            banner->state36 = 1;
+            banner->timer = 0;
+            banner->state = 1;
         }
         return BANNER_BUSY;
     case 1:
-        if ((s16)++banner->unk00 > 59)
+        if ((s16)++banner->timer > 59)
         {
-            banner->unk00 = 0;
-            banner->state36 = 2;
+            banner->timer = 0;
+            banner->state = 2;
             return BANNER_LEAVING;
         }
         return BANNER_BUSY;
     case 2:
-        banner->speed40 = banner->speed40 + banner->accel48;
-        banner->pos38 = banner->pos38 + banner->speed40;
-        parts = &banner->child04;
-        ((struct Part *)banner->child04)->unk00 = banner->pos38 >> 8;
-        ((struct Part *)parts[1])->unk00 = (banner->pos38 >> 8) + 0x10;
-        ((struct Part *)banner->child0C)->unk00 = (banner->pos38 >> 8) + 0x20;
-        ((struct Part *)banner->child10)->unk00 = (banner->pos38 >> 8) + 0x30;
-        ((struct Part *)banner->child14)->unk00 = (banner->pos38 >> 8) + 0x40;
-        if (banner->pos38 > 0xEFFF) /* past X 240 */
+        banner->speed = banner->speed + banner->accel;
+        banner->x = banner->x + banner->speed;
+        parts = banner->parts;
+        banner->parts[0]->x = banner->x >> 8;
+        parts[1]->x = (banner->x >> 8) + 0x10;
+        banner->parts[2]->x = (banner->x >> 8) + 0x20;
+        banner->parts[3]->x = (banner->x >> 8) + 0x30;
+        banner->parts[4]->x = (banner->x >> 8) + 0x40;
+        if (banner->x > 0xEFFF) /* past X 240 */
         {
-            obj_release_slots(banner->child04);
+            obj_release_slots(banner->parts[0]);
             obj_release_slots(parts[1]);
-            obj_release_slots(banner->child0C);
-            obj_release_slots(banner->child10);
-            obj_release_slots(banner->child14);
+            obj_release_slots(banner->parts[2]);
+            obj_release_slots(banner->parts[3]);
+            obj_release_slots(banner->parts[4]);
             return BANNER_GONE;
         }
         return BANNER_BUSY;
@@ -3365,43 +3033,43 @@ s32 obj_anim_e620(struct Anim *banner)
 /* Sets up the transition's second banner: nine sprites (records 10-18) 16 px apart from X 0x28 at
    Y 0x3C, with a 16 px gap after the fourth, each waiting 5 frames longer than the one before it
    to grow in; the banner lasts 1000 frames. */
-struct Group9 *obj_create_group_e714(struct Group9 *group)
+struct EndBanner *obj_create_group_e714(struct EndBanner *group)
 {
     s32 index;
     s32 next;
     s32 none;
     u32 zero;
-    void *part;
+    struct Sprite *part;
 
     index = 0;
     none = -1;
     do
     {
         part = create_obj_de4(4, 0x5005, 0, none, none, none, none);
-        group->parts04[index] = part;
+        group->parts[index] = part;
         zero = 0;
         if (index > 3)
         {
-            ((struct Part *)part)->unk00 = ((index + 1) << 4) + 0x28;
+            part->x = ((index + 1) << 4) + 0x28;
             next = index + 1;
         }
         else
         {
-            ((struct Part *)part)->unk00 = (index << 4) + 0x28;
+            part->x = (index << 4) + 0x28;
             next = index + 1;
         }
-        ((struct Part *)group->parts04[index])->unk02 = 0x3C;
-        obj_load_record(group->parts04[index], index + 0xA, -1, NULL, zero);
-        group->unk28[index] = zero;
-        group->unk3A[index] = (index << 2) + index; /* index * 5 */
-        group->unk4C[index] = zero;
+        group->parts[index]->y = 0x3C;
+        obj_load_record(group->parts[index], index + 0xA, -1, NULL, zero);
+        group->shown[index] = zero;
+        group->delay[index] = (index << 2) + index; /* index * 5 */
+        group->phase[index] = zero;
         index = next;
     } while (index <= 8);
-    group->unk00 = 1000;
+    group->timer = 1000;
     return group;
 }
 
-s32 obj_timer_e7c8(struct Group9 *group)
+s32 obj_timer_e7c8(struct EndBanner *group)
 {
     s32 i;
     s16 left;
@@ -3410,26 +3078,26 @@ s32 obj_timer_e7c8(struct Group9 *group)
 
     do
     {
-        left = --group->unk00;
+        left = --group->timer;
         if (left <= 0x31F)
             return 2;
         if (left > 0x3B6)
             return 1;
         for (i = 0; i <= 8; i++)
         {
-            if ((s16)--group->unk3A[i] <= 0 && (s16)group->unk28[i] == 0)
+            if ((s16)--group->delay[i] <= 0 && (s16)group->shown[i] == 0)
             {
-                group->unk4C[i] += 4;
-                grow = gCosineTable[group->unk4C[i] & 0xFF] / 64;
+                group->phase[i] += 4;
+                grow = gCosineTable[group->phase[i] & 0xFF] / 64;
                 if (grow != 0)
                     scale = grow;
                 else
                     scale = 10;
-                ((struct Part *)group->parts04[i])->unk04 = scale;
-                if ((s16)group->unk4C[i] > 0x100)
+                group->parts[i]->scaleX = scale;
+                if ((s16)group->phase[i] > 0x100)
                 {
-                    group->unk28[i] = 1;
-                    ((struct Part *)group->parts04[i])->unk04 = 0x100;
+                    group->shown[i] = 1;
+                    group->parts[i]->scaleX = 0x100;
                 }
             }
         }
@@ -3441,23 +3109,23 @@ s32 obj_timer_e7c8(struct Group9 *group)
  * Creates the group's five parts (one per row, each loaded with record i + 5 and spaced 16 units apart
  * from x = 0x50), sets each part's start values, and starts the group's timer at 90 frames.
  */
-struct GrowGroup5 *obj_create_group_e890(struct GrowGroup5 *group)
+struct FinalBanner *obj_create_group_e890(struct FinalBanner *group)
 {
     s32 i;
 
     for (i = 0; i <= 4; i++)
     {
-        group->parts00[i] = create_obj_de4(4, 0x5005, 1, -1, -1, -1, -1);
-        ((struct Part *)group->parts00[i])->unk00 = (i << 4) + 0x50;
-        ((struct Part *)group->parts00[i])->unk02 = 0x3C;
-        obj_load_record(group->parts00[i], i + 5, -1, NULL, 0);
-        sprite_update_cd0(group->parts00[i]);
-        group->unk14[i] = 0;
-        group->unk28[i] = i * 5;
-        group->unk1E[i] = 0;
+        group->parts[i] = create_obj_de4(4, 0x5005, 1, -1, -1, -1, -1);
+        group->parts[i]->x = (i << 4) + 0x50;
+        group->parts[i]->y = 0x3C;
+        obj_load_record(group->parts[i], i + 5, -1, NULL, 0);
+        sprite_update_cd0(group->parts[i]);
+        group->shown[i] = 0;
+        group->delay[i] = i * 5;
+        group->phase[i] = 0;
     }
-    group->state3A = 0;
-    group->timer3C = 90;
+    group->state = 0;
+    group->timer = 90;
     return group;
 }
 
@@ -3465,41 +3133,41 @@ struct GrowGroup5 *obj_create_group_e890(struct GrowGroup5 *group)
  * another (state 1): each part starts after its own delay, its growth phase
  * advances 4 a frame, and it is set to full size (0x100) once it passes that.
  * Returns 1 when the growing time is over, else 0. */
-s32 obj_timer_ea04(struct GrowGroup5 *group)
+s32 obj_timer_ea04(struct FinalBanner *group)
 {
     s32 part;
     s16 cosine;
     u16 scale;
 
-    switch (group->state3A)
+    switch (group->state)
     {
     case 0:
-        if ((s16)--group->timer3C <= 0)
+        if ((s16)--group->timer <= 0)
         {
-            group->timer3C = 200;
-            group->state3A++;
+            group->timer = 200;
+            group->state++;
         }
         break;
     case 1:
         for (part = 0; part <= 4; part++)
         {
-            if ((s16)--group->unk28[part] <= 0 && group->unk14[part] == 0)
+            if ((s16)--group->delay[part] <= 0 && group->shown[part] == 0)
             {
-                group->unk1E[part] += 4;
-                cosine = gCosineTable[group->unk1E[part] & 0xFF] / 64;
+                group->phase[part] += 4;
+                cosine = gCosineTable[group->phase[part] & 0xFF] / 64;
                 if (cosine != 0)
                     scale = cosine;
                 else
                     scale = 10;
-                ((struct Part *)group->parts00[part])->unk04 = scale;
-                if ((s16)group->unk1E[part] > 0x100)
+                group->parts[part]->scaleX = scale;
+                if ((s16)group->phase[part] > 0x100)
                 {
-                    group->unk14[part] = 1;
-                    ((struct Part *)group->parts00[part])->unk04 = 0x100;
+                    group->shown[part] = 1;
+                    group->parts[part]->scaleX = 0x100;
                 }
             }
         }
-        if ((s16)--group->timer3C <= 0)
+        if ((s16)--group->timer <= 0)
             return 1;
         break;
     }
@@ -3509,12 +3177,11 @@ s32 obj_timer_ea04(struct GrowGroup5 *group)
 /* Sets up a scene transition: places both heroes on the ground of their views, aims the scene's
    iris camera from heroB to heroA's midpoint, turns on the hblank effects, ends the previous step
    (if any) and creates the iris step. */
-s32 transition_setup(struct TransitionStep *prevStep, struct TransScene *scene)
+s32 transition_setup(struct TransStep *prevStep, struct TransScene *scene)
 {
     struct Sys *sys;
     struct TransObj *heroA;
     struct TransObj *heroB;
-    const struct ClassVt *prevClass;
     struct Vec2 ref;
     struct Vec2 pos;
     struct Vec2 *rel;
@@ -3523,19 +3190,19 @@ s32 transition_setup(struct TransitionStep *prevStep, struct TransScene *scene)
     sys = &gSys;
     sys->palMask = -1;
     heroA = scene->heroA;
-    heroA->posY = heroA->unk44 = view_coord(&scene->tileBufs[0], heroA->posX) << 8;
+    heroA->pos.y = heroA->u.hero.floorY = view_coord(&scene->tileBufs[0], heroA->pos.x) << 8;
     heroA->state = 9;
     heroB = scene->heroB;
-    heroB->posY = heroB->unk44 = view_coord(&scene->tileBufs[1], heroB->posX) << 8;
+    heroB->pos.y = heroB->u.hero.floorY = view_coord(&scene->tileBufs[1], heroB->pos.x) << 8;
     heroB->state = 9;
     ref.x = 0x7800;
-    ref.y = scene->heroB->posY;
+    ref.y = scene->heroB->pos.y;
     /* "*&pos": pos has to be addressable before it is used (it lives on the stack from here on) */
-    *&pos = *(struct Vec2 *)&scene->heroA->posX;
-    pos.x -= scene->scrollX;
+    *&pos = scene->heroA->pos;
+    pos.x -= scene->scroll.x;
     rel = &pos;
-    rel->y -= scene->scrollY;
-    cam_setup_relative(scene->cam, (struct Vec2 *)(&ref), (struct Vec2 *)rel, 0x7E);
+    rel->y -= scene->scroll.y;
+    cam_setup_relative(scene->cam, &ref, rel, 0x7E);
     cam_enable_scroll(scene->cam);
     set_slot_target(0, 1, -1);
     REG_IME = 0;
@@ -3552,8 +3219,7 @@ s32 transition_setup(struct TransitionStep *prevStep, struct TransScene *scene)
     REG_IME = 1;
     if (prevStep != NULL)
     {
-        prevClass = prevStep->klass04;
-        prevClass->fn0C((u8 *)prevStep + prevClass->thisOffset, 3);
+        OBJ_CALL(prevStep, destroy, 3);
     }
     scene->step = obj_init_e4a0(heap_alloc2(0x28, 1, gTransitionTagPhaz, 0));
     return 1;
@@ -3565,28 +3231,28 @@ s32 transition_setup(struct TransitionStep *prevStep, struct TransScene *scene)
    the next step (class E480). */
 s32 transition_children_transition_step_b(struct TransIrisStep *step, struct TransScene *scene)
 {
-    struct Anim *banner;
-    void **parts;
+    struct SlideBanner *banner;
+    struct Sprite **parts;
     s32 offsetX;
     const struct ClassVt *cls;
-    struct TransitionStep *next;
+    struct TransStep *next;
 
     transition_scene_step(scene);
-    switch (step->state)
+    switch (step->base.state)
     {
     case 0:
         DISPCNT_SHADOW &= ~DISPCNT_BG2_ON;
         step->unk08 = 0;
-        step->state++;
+        step->base.state++;
     case 1:
         banner = scene->banner;
-        parts = &banner->child04;
-        sprite_update_cd0(banner->child04);
+        parts = banner->parts;
+        sprite_update_cd0(banner->parts[0]);
         sprite_update_cd0(parts[1]);
-        sprite_update_cd0(banner->child0C);
-        sprite_update_cd0(banner->child10);
-        sprite_update_cd0(banner->child14);
-        step->state++;
+        sprite_update_cd0(banner->parts[2]);
+        sprite_update_cd0(banner->parts[3]);
+        sprite_update_cd0(banner->parts[4]);
+        step->base.state++;
     case 2:
         if (obj_anim_e620(scene->banner) != BANNER_LEAVING) /* still sliding in or waiting */
             break;
@@ -3597,25 +3263,25 @@ s32 transition_children_transition_step_b(struct TransIrisStep *step, struct Tra
         step->bg2Priority = gBg2CntShadow & BGCNT_PRIORITY_MASK;
         if (((struct GameModeFlags *)gGameMode)->sub7 == 3)
             gBg2CntShadow &= ~BGCNT_PRIORITY_MASK;
-        step->stepX = (((struct TransScene *)gHblankFxState)->heroB->posX - 0x7800) / 30;
-        step->stepY = (((struct TransScene *)gHblankFxState)->heroB->posY - 0x5000) / 30;
+        step->stepX = (gHblankFxState->heroB->pos.x - 0x7800) / 30;
+        step->stepY = (gHblankFxState->heroB->pos.y - 0x5000) / 30;
         step->radius = 0x7E00;
         step->shrink = 0x288;
         step->timer = 30;
-        step->state++;
+        step->base.state++;
     case 3:
         obj_anim_e620(scene->banner);
         if (--step->timer > 0)
         {
             scene->flags |= 1;
             cam_set_factor(scene->cam, step->radius >> 8);
-            cam_build_line_table(scene->cam, (struct Vec2 *)(&scene->heroA->posX));
-            scene->cam->unk508 += step->stepX;
-            scene->cam->unk50C += step->stepY;
+            cam_build_line_table(scene->cam, &scene->heroA->pos);
+            scene->cam->offset.x += step->stepX;
+            scene->cam->offset.y += step->stepY;
             step->radius -= step->shrink;
             if (step->radius <= 0x3200)
                 step->radius = 0x3200;
-            offsetX = scene->cam->unk508 >> 8;
+            offsetX = scene->cam->offset.x >> 8;
             if (offsetX > 10)
                 obj_set_sprite_kind(scene->heroA, 0);
             else if (offsetX > 4)
@@ -3626,15 +3292,14 @@ s32 transition_children_transition_step_b(struct TransIrisStep *step, struct Tra
                 obj_set_sprite_kind(scene->heroA, 6);
             break;
         }
-        step->state++;
+        step->base.state++;
     case 4:
         if (obj_anim_e620(scene->banner) == 2) /* banner gone */
         {
-            cls = step->klass04;
-            cls->fn0C((u8 *)step + cls->thisOffset, 3);
+            OBJ_CALL(&step->base, destroy, 3);
             next = heap_alloc2(8, 1, gTransitionTagPhaz, 0);
             obj_reset_e920(next);
-            next->klass04 = (void *)gClassE480;
+            next->klass = &gClassE480;
             scene->step = next;
         }
         break;
@@ -3645,30 +3310,27 @@ s32 transition_children_transition_step_b(struct TransIrisStep *step, struct Tra
 /* Runs the scene transition's step while obj is active. When the step returns 1 or 2 (the step is
  * over), obj is released (mode 3) and the game's child slot at +0x1E94 gets the next object: a
  * scan-pool child for 1, a fresh E440-class object for 2. Always returns 1. */
-s32 transition_spawn_child(struct TransitionStep *obj, u8 *game)
+s32 transition_spawn_child(struct TransStep *step, struct TransScene *scene)
 {
-    const struct ClassVt *klass;
-    void *child;
+    struct TransStep *child;
     s32 stepResult;
 
-    if (obj->unk00 == NULL)
+    if (step->state == 0)
     {
-        stepResult = transition_scene_step((struct TransScene *)game);
+        stepResult = transition_scene_step(scene);
         if (stepResult == 1)
         {
-            klass = obj->klass04;
-            klass->fn0C((u8 *)obj + klass->thisOffset, 3);
-            *(void **)(game + 0x1E94) =
-                transition_children_obj_init_scan_pool(heap_alloc2(0x1C, 1, gTransitionTagPhaz, 0), game);
+            OBJ_CALL(step, destroy, 3);
+            scene->step =
+                transition_children_obj_init_scan_pool(heap_alloc2(0x1C, 1, gTransitionTagPhaz, 0), scene);
         }
         else if (stepResult == 2)
         {
-            klass = obj->klass04;
-            klass->fn0C((u8 *)obj + klass->thisOffset, 3);
+            OBJ_CALL(step, destroy, 3);
             child = heap_alloc2(0x18, 1, gTransitionTagPhaz, 0);
             obj_reset_e920(child);
-            ((struct TransitionStep *)child)->klass04 = (void *)gClassE440;
-            *(void **)(game + 0x1E94) = child;
+            child->klass = &gClassE440;
+            scene->step = child;
         }
     }
     return 1;
@@ -3687,68 +3349,55 @@ static inline struct TransObj *pool_find_kind(struct TransScene *game, u8 kind)
     return 0;
 }
 
-/* Sets up the transition step of class E460 (transition_spawn_child makes it on mode 1): clears
-   its fields, finds the scene's pool objects of kind 0xC and 0xD, and shows (sprite_update_cd0)
-   each of the nine sprites of the scene's group9 that exists. Returns the step. */
-void *transition_children_obj_init_scan_pool(struct TransitionStep *step, u8 *game)
+/* Makes the step that ends a level: finds the two signs and shows the parts of the end banner. */
+struct TransStep *transition_children_obj_init_scan_pool(struct TransLevelEndStep *step,
+                                                         struct TransScene *scene)
 {
-    struct Obj9 *group;
-    void **sprites;
+    struct EndBanner *group;
+    struct Sprite **sprites;
 
-    step->unk00 = NULL;
-    step->klass04 = (void *)gClassE460;
-    step->unk10 = NULL;
-    step->unk14 = NULL;
-    *(void **)&step->filler18 = NULL;
-    step->unk08 = pool_find_kind((struct TransScene *)game, 0xC);
-    step->child0C = pool_find_kind((struct TransScene *)game, 0xD);
-    group = ((struct TransScene *)game)->group9;
-    sprites = &group->unk04;
-    if (group->unk04 != NULL)
-        sprite_update_cd0(group->unk04);
+    step->base.state = 0;
+    step->base.klass = &gClassE460;
+    step->timer = 0;
+    step->unk14 = 0;
+    step->fade = 0;
+    step->signA = pool_find_kind(scene, TRANS_KIND_SIGN_A);
+    step->signB = pool_find_kind(scene, TRANS_KIND_SIGN_B);
+    group = scene->endBanner;
+    sprites = group->parts;
+    if (group->parts[0] != NULL)
+        sprite_update_cd0(group->parts[0]);
     if (sprites[1] != NULL)
         sprite_update_cd0(sprites[1]);
-    if (group->unk0C != NULL)
-        sprite_update_cd0(group->unk0C);
-    if (group->unk10 != NULL)
-        sprite_update_cd0(group->unk10);
-    if (group->unk14 != NULL)
-        sprite_update_cd0(group->unk14);
-    if (group->unk18 != NULL)
-        sprite_update_cd0(group->unk18);
-    if (group->unk1C != NULL)
-        sprite_update_cd0(group->unk1C);
-    if (group->unk20 != NULL)
-        sprite_update_cd0(group->unk20);
-    if (group->unk24 != NULL)
-        sprite_update_cd0(group->unk24);
-    return step;
+    if (group->parts[2] != NULL)
+        sprite_update_cd0(group->parts[2]);
+    if (group->parts[3] != NULL)
+        sprite_update_cd0(group->parts[3]);
+    if (group->parts[4] != NULL)
+        sprite_update_cd0(group->parts[4]);
+    if (group->parts[5] != NULL)
+        sprite_update_cd0(group->parts[5]);
+    if (group->parts[6] != NULL)
+        sprite_update_cd0(group->parts[6]);
+    if (group->parts[7] != NULL)
+        sprite_update_cd0(group->parts[7]);
+    if (group->parts[8] != NULL)
+        sprite_update_cd0(group->parts[8]);
+    return &step->base;
 }
-
-/* Transition step of class E460 (set up by transition_children_obj_init_scan_pool) */
-struct TransFadeStep
-{
-    s32 state;
-    const struct ClassVt *klass04;
-    struct TransObj *objA;     /* the pool object of kind 0xC */
-    struct TransObj *objB;     /* the pool object of kind 0xD */
-    s32 timer;
-    s32 unk14;
-    s32 fade;                   /* 8.8 */
-};
 
 static inline void trans_track_view(struct TransObj *obj, void *view)
 {
-    s32 y = (s16)view_coord(view, obj->posX) << 8;
+    s32 y = (s16)view_coord(view, obj->pos.x) << 8;
 
-    obj->unk44 = y;
-    if (obj->posY > y)
+    obj->u.hero.floorY = y;
+    if (obj->pos.y > y)
     {
-        obj->posY = y;
-        obj->speedX = obj->posX - obj->prevX;
-        obj->speedY = y - obj->prevY;
-        obj->prevX = obj->posX;
-        obj->prevY = y;
+        obj->pos.y = y;
+        obj->speedX = obj->pos.x - obj->prev.x;
+        obj->speedY = y - obj->prev.y;
+        obj->prev.x = obj->pos.x;
+        obj->prev.y = y;
     }
     else
     {
@@ -3756,23 +3405,20 @@ static inline void trans_track_view(struct TransObj *obj, void *view)
     }
 }
 
-static inline void trans_fade_step_call(struct TransFadeStep *step)
+static inline void trans_fade_step_call(struct TransLevelEndStep *step)
 {
-    const struct ClassVt *cls = step->klass04;
-
-    cls->fn0C((u8 *)step + cls->thisOffset, 3);
+    OBJ_CALL(&step->base, destroy, 3);
 }
 
-/* Transition step that ends the stage: the heroes walk on until both are 260 px past the camera
-   (or, after the last scene, a GrowGroup5 banner grows in), then the screen fades out and in. */
+/* Step that ends the stage: the heroes walk on until both are 260 px past the camera (or, after the
+ * last scene, the final banner grows in), then the screen fades out and in. */
 struct TransEndStep
 {
-    s32 state;
-    const struct ClassVt *klass04;
+    struct TransStep base;
     s32 unk08;
     s32 fade;                   /* 8.8 */
     s32 timer;
-    struct GrowGroup5 *group;
+    struct FinalBanner *group;
 };
 
 extern const u8 gTransitionTagClea[];
@@ -3782,57 +3428,46 @@ extern const u8 gTransitionTagClea[];
    objects running (65 frames). State 1 keeps them moving and, when the timer runs out, starts the blend
    fade (HBLANK effect). State 2 raises the fade to 0x5000, then frees the scene's objects and either
    ends the transition or sets up the next step (class E4C0). */
-s32 transition_children_transition_step_d(struct TransFadeStep *step, struct TransScene *scene)
+s32 transition_children_transition_step_d(struct TransLevelEndStep *step, struct TransScene *scene)
 {
     vu16 *bldReg;
-    struct TransitionStep *nextStep;
-    const struct KlassInit *init;
+    struct TransStep *nextStep;
     const struct KlassUpdate *update;
 
-    switch (step->state)
+    switch (step->base.state)
     {
     case 0:
         scene->flags &= ~1;
-        if (obj_timer_e7c8((struct Group9 *)scene->group9) != 2)
+        if (obj_timer_e7c8(scene->endBanner) != 2)
             break;
-        init = scene->heroA->behavior;
-        init->fn14((u8 *)scene->heroA + init->thisOffset10, (u32)&scene->tileBufs[0], scene->unk1CA0,
-                   (u32)&scene->scrollX, 0xC);
-        init = scene->heroB->behavior;
-        init->fn14((u8 *)scene->heroB + init->thisOffset10, (u32)&scene->tileBufs[1], scene->unk1CA0,
-                   (u32)&scene->scrollX, 0xC);
-        init = step->objA->behavior;
-        init->fn14((u8 *)step->objA + init->thisOffset10, (u32)&scene->tileBufs[0], scene->unk1CA0,
-                   (u32)&scene->scrollX, 0xC);
-        init = step->objB->behavior;
-        init->fn14((u8 *)step->objB + init->thisOffset10, (u32)&scene->tileBufs[0], scene->unk1CA0,
-                   (u32)&scene->scrollX, 0xC);
+        OBJ_CALL(scene->heroA, update, &scene->tileBufs[0], scene->gravity, &scene->scroll,
+                 TRANS_MSG_LEVEL_END);
+        OBJ_CALL(scene->heroB, update, &scene->tileBufs[1], scene->gravity, &scene->scroll,
+                 TRANS_MSG_LEVEL_END);
+        OBJ_CALL(step->signA, update, &scene->tileBufs[0], scene->gravity, &scene->scroll,
+                 TRANS_MSG_LEVEL_END);
+        OBJ_CALL(step->signB, update, &scene->tileBufs[0], scene->gravity, &scene->scroll,
+                 TRANS_MSG_LEVEL_END);
         step->timer = 65;
-        step->state++;
+        step->base.state++;
         break;
     case 1:
     {
-        s32 speed = scene->unk1CA0;
+        s32 speed = scene->gravity;
 
         obj_move_by_speed(scene->heroA, speed);
     }
         {
-            s32 speed = scene->unk1CA0;
+            s32 speed = scene->gravity;
 
             obj_move_by_speed(scene->heroB, speed);
         }
         trans_track_view(scene->heroA, &scene->tileBufs[0]);
         trans_track_view(scene->heroB, &scene->tileBufs[1]);
-        update = scene->heroA->behavior;
-        update->fn1C((u8 *)scene->heroA + update->thisOffset18, (u32)&scene->scrollX);
-        update = scene->heroB->behavior;
-        update->fn1C((u8 *)scene->heroB + update->thisOffset18, (u32)&scene->scrollX);
-        init = step->objA->behavior;
-        init->fn14((u8 *)step->objA + init->thisOffset10, (u32)&scene->tileBufs[0], scene->unk1CA0,
-                   (u32)&scene->scrollX, 0);
-        init = step->objB->behavior;
-        init->fn14((u8 *)step->objB + init->thisOffset10, (u32)&scene->tileBufs[0], scene->unk1CA0,
-                   (u32)&scene->scrollX, 0);
+        OBJ_CALL(scene->heroA, placeSprite, &scene->scroll);
+        OBJ_CALL(scene->heroB, placeSprite, &scene->scroll);
+        OBJ_CALL(step->signA, update, &scene->tileBufs[0], scene->gravity, &scene->scroll, TRANS_MSG_FRAME);
+        OBJ_CALL(step->signB, update, &scene->tileBufs[0], scene->gravity, &scene->scroll, TRANS_MSG_FRAME);
         if (--step->timer > 0)
             break;
         bldReg = &gBldCntShadow;
@@ -3852,7 +3487,7 @@ s32 transition_children_transition_step_d(struct TransFadeStep *step, struct Tra
         REG_IE |= IRQ_HBLANK;
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;
-        step->state++;
+        step->base.state++;
         break;
     case 2:
         ((struct LineScroll *)gHblankTablePtr)->x = step->fade >> 8;
@@ -3871,7 +3506,7 @@ s32 transition_children_transition_step_d(struct TransFadeStep *step, struct Tra
         trans_fade_step_call(step);
         nextStep = heap_alloc2(8, 1, gTransitionTagPhaz, 0);
         obj_reset_e920(nextStep);
-        nextStep->klass04 = (void *)gClassE4c0;
+        nextStep->klass = &gClassE4c0;
         scene->step = nextStep;
         break;
     }
@@ -3884,7 +3519,7 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
     s32 distB;
     const struct ClassVt *cls;
 
-    switch (step->state)
+    switch (step->base.state)
     {
     case 0:
         if (scene->level > 3)
@@ -3892,31 +3527,27 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
             scene->heroA->sprite->rotation = 0;
             scene->heroB->sprite->rotation = 0;
             step->group = obj_create_group_e890(heap_alloc2(0x40, 1, gTransitionTagClea, 0));
-            step->state = 3;
+            step->base.state = 3;
             break;
         }
         {
-            s32 speed = scene->unk1CA0;
+            s32 speed = scene->gravity;
 
             obj_move_by_speed(scene->heroA, speed);
         }
         {
-            s32 speed = scene->unk1CA0;
+            s32 speed = scene->gravity;
 
             obj_move_by_speed(scene->heroB, speed);
         }
         trans_track_view(scene->heroA, &scene->tileBufs[0]);
         trans_track_view(scene->heroB, &scene->tileBufs[1]);
         {
-            const struct KlassUpdate *update;
-
-            update = scene->heroA->behavior;
-            update->fn1C((u8 *)scene->heroA + update->thisOffset18, (u32)&scene->scrollX);
-            update = scene->heroB->behavior;
-            update->fn1C((u8 *)scene->heroB + update->thisOffset18, (u32)&scene->scrollX);
+            OBJ_CALL(scene->heroA, placeSprite, &scene->scroll);
+            OBJ_CALL(scene->heroB, placeSprite, &scene->scroll);
         }
-        distA = scene->heroA->posX - scene->scrollX;
-        distB = scene->heroB->posX - scene->scrollX;
+        distA = scene->heroA->pos.x - scene->scroll.x;
+        distB = scene->heroB->pos.x - scene->scroll.x;
         if (distA <= 0x103FF || distB <= 0x103FF)
             break;
         *(vu16 *)0x02000050 = 0xDF;
@@ -3934,7 +3565,7 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
         REG_IE |= IRQ_HBLANK;
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;
-        step->state++;
+        step->base.state++;
         break;
     case 1:
         ((struct LineScroll *)gHblankTablePtr)->x = step->fade >> 8;
@@ -3942,7 +3573,7 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
         if (step->fade <= 0x5000)
             break;
         step->timer = 60;
-        step->state++;
+        step->base.state++;
     case 2:
         if (--step->timer > 0)
             break;
@@ -3958,8 +3589,7 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
             *(vu16 *)0x02000054 = 0x1F;
             REG_BLDY = *(vu16 *)0x02000054;
         }
-        cls = step->klass04;
-        cls->fn0C((u8 *)step + cls->thisOffset, 3);
+        OBJ_CALL(&step->base, destroy, 3);
         return 0;
     case 3:
         transition_scene_step(scene);
@@ -3980,7 +3610,7 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
         REG_IE |= IRQ_HBLANK;
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;
-        step->state++;
+        step->base.state++;
         break;
     case 4:
         transition_scene_step(scene);
@@ -3989,329 +3619,273 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
         if (step->fade > 0x5000)
         {
             step->timer = 60;
-            step->state = 2;
+            step->base.state = 2;
         }
         break;
     }
     return 1;
 }
 
-/* Sets up a scene transition step object: its class is gClassE4a0, its unk10 starts at 0x7E00 and the
- * rest is cleared. Returns obj. */
-struct TransitionStep *obj_init_e4a0(struct TransitionStep *obj)
+/* Makes the step that starts a level. */
+struct TransStep *obj_init_e4a0(struct TransIrisStep *step)
 {
-    obj->unk00 = NULL;
-    obj->klass04 = (void *)gClassE4a0;
-    obj->unk08 = NULL;
-    obj->child0C = NULL;
-    obj->unk10 = (void *)0x7E00;
-    obj->unk14 = NULL;
-    return obj;
+    step->base.state = 0;
+    step->base.klass = &gClassE4a0;
+    step->unk08 = 0;
+    step->timer = 0;
+    step->radius = 0x7E00;
+    step->unk14 = 0;
+    return &step->base;
 }
 
-/* Switches the object to the E920 release class (its klass04 becomes gReleaseVtableE920) and clears unk00. */
-void obj_reset_e920(struct TransitionStep *obj)
+/* Gives a step the base class and state 0. */
+void obj_reset_e920(struct TransStep *step)
 {
-    obj->klass04 = (void *)gReleaseVtableE920;
-    obj->unk00 = NULL;
+    step->klass = &gReleaseVtableE920;
+    step->state = 0;
 }
 
 /* Releases each of the object's five owned sub-objects that is set, and frees the object's own
  * memory when bit 0 of freeFlags is set. */
-void obj_free_slots_flag(struct TransitionStep *obj, u32 freeFlags)
+void obj_free_slots_flag(struct FinalBanner *obj, u32 freeFlags)
 {
-    if (obj->unk00 != NULL)
-        release_obj_131c(obj->unk00);
-    if (obj->klass04 != NULL)
-        release_obj_131c(obj->klass04);
-    if (obj->unk08 != NULL)
-        release_obj_131c(obj->unk08);
-    if (obj->child0C != NULL)
-        release_obj_131c(obj->child0C);
-    if (obj->unk10 != NULL)
-        release_obj_131c(obj->unk10);
+    if (obj->parts[0] != NULL)
+        release_obj_131c(obj->parts[0]);
+    if (obj->parts[1] != NULL)
+        release_obj_131c(obj->parts[1]);
+    if (obj->parts[2] != NULL)
+        release_obj_131c(obj->parts[2]);
+    if (obj->parts[3] != NULL)
+        release_obj_131c(obj->parts[3]);
+    if (obj->parts[4] != NULL)
+        release_obj_131c(obj->parts[4]);
     if (freeFlags & 1)
         heap_free_b(obj);
 }
 
-/* Runs sprite_update_cd0 on each of the group's nine sprite parts (unk04..unk24) that is set.
- * The counterpart of obj_release_children_9, which releases them instead. */
-void obj_free_ptr_fields_d(struct Obj9 *obj)
+/* Shows the nine parts of the end banner. */
+void obj_free_ptr_fields_d(struct EndBanner *obj)
 {
-    void **parts = &obj->unk04;
+    struct Sprite **parts = obj->parts;
 
-    if (obj->unk04 != NULL)
-        sprite_update_cd0(obj->unk04);
+    if (obj->parts[0] != NULL)
+        sprite_update_cd0(obj->parts[0]);
     if (parts[1] != NULL)
         sprite_update_cd0(parts[1]);
-    if (obj->unk0C != NULL)
-        sprite_update_cd0(obj->unk0C);
-    if (obj->unk10 != NULL)
-        sprite_update_cd0(obj->unk10);
-    if (obj->unk14 != NULL)
-        sprite_update_cd0(obj->unk14);
-    if (obj->unk18 != NULL)
-        sprite_update_cd0(obj->unk18);
-    if (obj->unk1C != NULL)
-        sprite_update_cd0(obj->unk1C);
-    if (obj->unk20 != NULL)
-        sprite_update_cd0(obj->unk20);
-    if (obj->unk24 != NULL)
-        sprite_update_cd0(obj->unk24);
+    if (obj->parts[2] != NULL)
+        sprite_update_cd0(obj->parts[2]);
+    if (obj->parts[3] != NULL)
+        sprite_update_cd0(obj->parts[3]);
+    if (obj->parts[4] != NULL)
+        sprite_update_cd0(obj->parts[4]);
+    if (obj->parts[5] != NULL)
+        sprite_update_cd0(obj->parts[5]);
+    if (obj->parts[6] != NULL)
+        sprite_update_cd0(obj->parts[6]);
+    if (obj->parts[7] != NULL)
+        sprite_update_cd0(obj->parts[7]);
+    if (obj->parts[8] != NULL)
+        sprite_update_cd0(obj->parts[8]);
 }
 
-/* Releases the nine sprite parts of a group (unk04..unk24, a gap at unk00), each one if it is
- * set; with bit 0 of flags the group block itself is freed too. */
-void obj_release_children_9(struct Obj9 *obj, u32 flags)
+/* Releases the nine parts of the end banner; flags bit 0 also frees the banner itself. */
+void obj_release_children_9(struct EndBanner *obj, u32 flags)
 {
-    void **p = &obj->unk04;
+    struct Sprite **p = obj->parts;
 
-    if (obj->unk04 != NULL)
-        release_obj_131c(obj->unk04);
+    if (obj->parts[0] != NULL)
+        release_obj_131c(obj->parts[0]);
     if (p[1] != NULL)
         release_obj_131c(p[1]);
-    if (obj->unk0C != NULL)
-        release_obj_131c(obj->unk0C);
-    if (obj->unk10 != NULL)
-        release_obj_131c(obj->unk10);
-    if (obj->unk14 != NULL)
-        release_obj_131c(obj->unk14);
-    if (obj->unk18 != NULL)
-        release_obj_131c(obj->unk18);
-    if (obj->unk1C != NULL)
-        release_obj_131c(obj->unk1C);
-    if (obj->unk20 != NULL)
-        release_obj_131c(obj->unk20);
-    if (obj->unk24 != NULL)
-        release_obj_131c(obj->unk24);
+    if (obj->parts[2] != NULL)
+        release_obj_131c(obj->parts[2]);
+    if (obj->parts[3] != NULL)
+        release_obj_131c(obj->parts[3]);
+    if (obj->parts[4] != NULL)
+        release_obj_131c(obj->parts[4]);
+    if (obj->parts[5] != NULL)
+        release_obj_131c(obj->parts[5]);
+    if (obj->parts[6] != NULL)
+        release_obj_131c(obj->parts[6]);
+    if (obj->parts[7] != NULL)
+        release_obj_131c(obj->parts[7]);
+    if (obj->parts[8] != NULL)
+        release_obj_131c(obj->parts[8]);
     if (flags & 1)
         heap_free_b(obj);
 }
 
-/* Releases the sprites this object holds: the slots at klass04 and unk08, child0C, unk10 and unk14. */
-void obj_free_ptr_fields_a(struct TransitionStep *obj)
+/* Releases the five parts of the banner at the start of a level. */
+void obj_free_ptr_fields_a(struct SlideBanner *obj)
 {
-    void **links = &obj->klass04;
+    struct Sprite **links = obj->parts;
 
-    sprite_update_cd0(obj->klass04);
+    sprite_update_cd0(obj->parts[0]);
     sprite_update_cd0(links[1]);
-    sprite_update_cd0(obj->child0C);
-    sprite_update_cd0(obj->unk10);
-    sprite_update_cd0(obj->unk14);
+    sprite_update_cd0(obj->parts[2]);
+    sprite_update_cd0(obj->parts[3]);
+    sprite_update_cd0(obj->parts[4]);
 }
 
 /* Releases the object's five child pointers (+0x04, +0x08, +0x0C, +0x10, +0x14) that are set, then frees
  * the object itself when flags bit 0 is set. */
-void obj_release_children_5(struct TransitionStep *obj, u32 flags)
+void obj_release_children_5(struct SlideBanner *obj, u32 flags)
 {
-    void **links = &obj->klass04;
+    struct Sprite **links = obj->parts;
 
-    if (obj->klass04 != NULL)
-        release_obj_131c(obj->klass04);
+    if (obj->parts[0] != NULL)
+        release_obj_131c(obj->parts[0]);
     if (links[1] != NULL)
         release_obj_131c(links[1]);
-    if (obj->child0C != NULL)
-        release_obj_131c(obj->child0C);
-    if (obj->unk10 != NULL)
-        release_obj_131c(obj->unk10);
-    if (obj->unk14 != NULL)
-        release_obj_131c(obj->unk14);
+    if (obj->parts[2] != NULL)
+        release_obj_131c(obj->parts[2]);
+    if (obj->parts[3] != NULL)
+        release_obj_131c(obj->parts[3]);
+    if (obj->parts[4] != NULL)
+        release_obj_131c(obj->parts[4]);
     if (flags & 1)
         heap_free_b(obj);
 }
 
 /* Refreshes the sprite of each of the object's five child pointers (+0x04, +0x08, +0x0C, +0x10, +0x14)
    with sprite_update_cd0. */
-void obj_free_ptr_fields_b(struct TransitionStep *obj)
+void obj_free_ptr_fields_b(struct PopBanner *obj)
 {
-    void **children = &obj->klass04;
+    struct Sprite **children = obj->parts;
 
-    sprite_update_cd0(obj->klass04);
+    sprite_update_cd0(obj->parts[0]);
     sprite_update_cd0(children[1]);
-    sprite_update_cd0(obj->child0C);
-    sprite_update_cd0(obj->unk10);
-    sprite_update_cd0(obj->unk14);
+    sprite_update_cd0(obj->parts[2]);
+    sprite_update_cd0(obj->parts[3]);
+    sprite_update_cd0(obj->parts[4]);
 }
 
 /* Releases the five child objects of obj (empty slots are skipped). If bit 0 of flags is set,
    obj's own memory is freed too. */
-void obj_free_ptr_fields_c(struct TransitionStep *obj, u32 flags)
+void obj_free_ptr_fields_c(struct PopBanner *obj, u32 flags)
 {
-    void **p = &obj->klass04;
+    struct Sprite **p = obj->parts;
 
-    if (obj->klass04 != NULL)
-        release_obj_131c(obj->klass04);
+    if (obj->parts[0] != NULL)
+        release_obj_131c(obj->parts[0]);
     if (p[1] != NULL)
         release_obj_131c(p[1]);
-    if (obj->child0C != NULL)
-        release_obj_131c(obj->child0C);
-    if (obj->unk10 != NULL)
-        release_obj_131c(obj->unk10);
-    if (obj->unk14 != NULL)
-        release_obj_131c(obj->unk14);
+    if (obj->parts[2] != NULL)
+        release_obj_131c(obj->parts[2]);
+    if (obj->parts[3] != NULL)
+        release_obj_131c(obj->parts[3]);
+    if (obj->parts[4] != NULL)
+        release_obj_131c(obj->parts[4]);
     if (flags & 1)
         heap_free_b(obj);
 }
 
-/* Unlinks the child sprite (Sprite.flags bit 5, SPRITE_ENTRY_UNLINKED) and clears the object's unk1A. */
-void obj_set_child_flag20(struct TransitionStep *obj)
+/* Hides the counter's marker and stops its effect. */
+void obj_set_child_flag20(struct ScoreDisplay *score)
 {
-    ((u8 *)obj->child0C)[0x12] |= 0x20;
-    obj->unk1A = 0;
+    score->marker->flags.bits.refresh = 1;
+    score->effect = SCORE_EFFECT_NONE;
 }
 
-/* One object's init data from the level table; obj_init_from_record copies it into the TransObj. */
-struct InitRecord
+/* Adds delta to the counter, not below 0: it shakes when the value goes down and its marker swings when
+ * it goes up, for 100 frames. */
+void obj_step_pos18(struct ScoreDisplay *score, s16 delta)
 {
-    s16 x;      /* pixels; the object keeps 8.8 fixed point */
-    s16 y;
-    u8 unk4;    /* -> obj->filler27[1] */
-    u8 unk5;    /* -> obj->filler27[2] */
-    u8 unk6;    /* -> obj->unk26 */
-    u8 unk7;    /* sprite bank -> obj->filler27[0] */
-    u8 unk8;    /* sprite id (0xFF: none) -> obj->filler27[3] */
-    u8 unk9;    /* animation -> obj->filler27[4] */
-    u8 unkA;    /* the sprite's unk0E -> obj->filler27[5] */
-    u8 unkB;    /* 2-bit value for the sprite's unk1F -> obj->filler27[6] */
-    u8 unkC;    /* -> obj->filler25 */
-};
-
-struct ChildPtrs
-{
-    void *c00;
-    void *c04;
-    void *c08;
-    void *c0C;
-};
-
-struct ChildRec
-{
-    void *unk00;
-    const void *klass04;
-    u8 filler08[0x18 - 0x08];
-    const void *vt18;
-};
-
-extern const u8 gClassE940[];
-extern const u8 gClassE4e0[];
-extern const u8 gClassE520[];
-extern const u8 gClassE560[];
-extern const u8 gClassE5a0[];
-extern const u8 gClassE5e0[];
-extern const u8 gClassE660[];
-extern const u8 gTransitionChildVtableE820[];
-extern const u8 gTransitionChildVtableE860[];
-extern const u8 gTransitionChildVtableE6a0[];
-extern const u8 gTransitionChildVtableE6e0[];
-extern const u8 gTransitionChildVtableE720[];
-extern const u8 gTransitionChildVtableE760[];
-extern const u8 gTransitionChildVtableE8e0[];
-
-/* Adds delta to the counter kept in speedY (it never goes below 0; obj_get_pos18 reads it back).
- * A negative delta sets unk1A to 1 and a positive one sets it to 2, with unk1B set to 100 either way. */
-void obj_step_pos18(struct TransObj *obj, s16 delta)
-{
-    if (obj->speedY + delta < 0)
+    if (score->value + delta < 0)
     {
-        obj->speedY = 0;
+        score->value = 0;
     }
     else
     {
-        obj->speedY = obj->speedY + delta;
+        score->value = score->value + delta;
     }
     if (delta < 0)
     {
-        obj->unk1B = 100;
-        obj->unk1A = 1;
+        score->effectTimer = 100;
+        score->effect = SCORE_EFFECT_SHAKE;
     }
     else if (delta > 0)
     {
-        obj->unk1B = 100;
-        obj->unk1A = 2;
+        score->effectTimer = 100;
+        score->effect = SCORE_EFFECT_SWING;
     }
 }
 
 /* Returns the object's vertical speed (TransObj.speedY, at +0x18). */
-s16 obj_get_pos18(struct TransObj *obj)
+s16 obj_get_pos18(struct ScoreDisplay *score)
 {
-    return obj->speedY;
+    return score->value;
 }
 
 /* Stores value in speedY, but never a negative one: a negative value is stored as 0. */
-void obj_store_nonneg_u16_18(struct TransObj *obj, s16 value)
+void obj_store_nonneg_u16_18(struct ScoreDisplay *score, s16 value)
 {
     if (value < 0)
     {
-        obj->speedY = 0;
+        score->value = 0;
     }
     else
     {
-        obj->speedY = value;
+        score->value = value;
     }
 }
 
 /* Releases the four child sprites of an object (c00, c04, c08, c0C; the null ones are skipped except
  * c0C), then frees the block itself when flags bit 0 is set. */
-void obj_release_children_4(struct ChildPtrs *children, u32 flags)
+void obj_release_children_4(struct ScoreDisplay *score, u32 flags)
 {
-    if (children->c00 != NULL)
+    if (score->digits[0] != NULL)
     {
-        release_obj_131c(children->c00);
+        release_obj_131c(score->digits[0]);
     }
-    if (children->c04 != NULL)
+    if (score->digits[1] != NULL)
     {
-        release_obj_131c(children->c04);
+        release_obj_131c(score->digits[1]);
     }
-    if (children->c08 != NULL)
+    if (score->digits[2] != NULL)
     {
-        release_obj_131c(children->c08);
+        release_obj_131c(score->digits[2]);
     }
-    release_obj_131c(children->c0C);
+    release_obj_131c(score->marker);
     if (flags & 1)
     {
-        heap_free_b(children);
+        heap_free_b(score);
     }
 }
 
-/* Moves a transition object one frame. Mode 3 and 4 hand the frame to the object's behavior (its fn34 or fn3C
- * callback, each on the sub-object at the given offset). Any other mode accelerates the object by its speed
- * (speedX and speedY gain unk1C and unk20 each frame) and moves it, and when it has fallen below the view's
- * bottom edge it is put back on that edge. */
-s32 obj_move_dispatch(struct TransObj *obj, struct TileObj *ctx, u16 speed, u32 unused, u8 mode)
+/* Update of an object that only moves: gains its acceleration, moves, and stays on the ground under it. */
+s32 obj_move_dispatch(struct TransObj *obj, struct TileRing *ctx, u16 speed, u32 unused, u8 msg)
 {
-    const struct ObjClass *klass;
     s32 step = speed;
     s32 viewLimitY;
 
-    if (mode == 3)
+    if (msg == TRANS_MSG_ENTER)
     {
         goto call_fn34;
     }
-    if (mode == 4)
+    if (msg == TRANS_MSG_LEAVE)
     {
         goto call_fn3c;
     }
-    obj->speedX = obj->speedX + obj->unk1C;
+    obj->speedX = obj->speedX + obj->accelX;
     step = (s16)speed;
-    step += obj->unk20;
+    step += obj->accelY;
     obj->speedY = obj->speedY + step;
-    obj->posX += obj->speedX;
-    obj->posY += obj->speedY;
-    viewLimitY = (view_coord(ctx, obj->posX) << 16) >> 8;
-    if (obj->posY > viewLimitY)
+    obj->pos.x += obj->speedX;
+    obj->pos.y += obj->speedY;
+    viewLimitY = (view_coord(ctx, obj->pos.x) << 16) >> 8;
+    if (obj->pos.y > viewLimitY)
     {
-        obj->posY = (view_coord(ctx, obj->posX) << 16) >> 8;
+        obj->pos.y = (view_coord(ctx, obj->pos.x) << 16) >> 8;
     }
     goto done;
 
 call_fn34:
-    klass = obj->behavior;
-    klass->fn34((u8 *)obj + klass->thisOffset30);
+    OBJ_CALL(obj, showSprite);
     goto done;
 
 call_fn3c:
-    klass = obj->behavior;
-    klass->fn3C((u8 *)obj + klass->thisOffset38);
+    OBJ_CALL(obj, hideSprite);
 
 done:
     return 0;
@@ -4320,17 +3894,17 @@ done:
 /* Switches obj to the gClassE4e0 class, then resets it. flags bit 0 also frees obj (see obj_reset). */
 void set_class_e4e0(struct TransObj *obj, u32 flags)
 {
-    obj->behavior = gClassE4e0;
+    obj->klass = &gClassE4e0;
     obj_reset(obj, flags);
 }
 
 /* Initialises a transition object from its init record, sets its behavior to gClassE4e0,
  * stores kind in its slot pair and creates the sprite. Returns obj. */
-struct TransObj *set_class_e4e0_ex(struct TransObj *obj, u32 record, u16 kind)
+struct TransObj *set_class_e4e0_ex(struct TransObj *obj, const struct TransSpawn *spawn, u16 kind)
 {
-    obj_init_from_record(obj, (struct InitRecord *)record);
-    obj->behavior = gClassE4e0;
-    obj->slot34.pair.kind = kind;
+    obj_init_from_record(obj, spawn);
+    obj->klass = &gClassE4e0;
+    obj->u.param = kind;
     obj_create_sprite(obj, 0);
     return obj;
 }
@@ -4340,26 +3914,18 @@ void stub_nop_0815fbf4(void)
 {
 }
 
-/* Frame dispatch for the children of a transition object, by mode. Mode 3 calls the behavior's
- * fn34 on its sub-object (at thisOffset30); mode 4 calls fn3C on the sub-object at thisOffset38
- * and then sets the object's state to 1. Other modes do nothing. */
+/* Update of an object that does nothing: shows its sprite near the screen and hides it when it leaves
+ * (state 1). */
 s32 transition_children_obj_dispatch_by_mode(struct TransObj *obj, u32 unused1, u32 unused2, u32 unused3,
-                                             u8 mode)
+                                             u8 msg)
 {
-    const struct ObjClass *klass;
-    void *sub;
-
-    switch (mode)
+    switch (msg)
     {
-    case 3:
-        klass = obj->behavior;
-        sub = (u8 *)obj + klass->thisOffset30;
-        klass->fn34(sub);
+    case TRANS_MSG_ENTER:
+        OBJ_CALL(obj, showSprite);
         break;
-    case 4:
-        klass = obj->behavior;
-        sub = (u8 *)obj + klass->thisOffset38;
-        klass->fn3C(sub);
+    case TRANS_MSG_LEAVE:
+        OBJ_CALL(obj, hideSprite);
         obj->state = 1;
         break;
     }
@@ -4370,17 +3936,16 @@ s32 transition_children_obj_dispatch_by_mode(struct TransObj *obj, u32 unused1, 
  * obj_reset). */
 void set_class_e560(struct TransObj *obj, u32 flags)
 {
-    obj->behavior = gClassE560;
+    obj->klass = &gClassE560;
     obj_reset(obj, flags);
 }
 
-/* Initialises obj from the init record at recAddr, gives it the class-E560 behaviour table with the given
- * kind, creates its sprite, and returns obj. */
-struct TransObj *set_class_e560_ex(struct TransObj *obj, u32 recAddr, u16 kind)
+/* Makes a lamp (class E560) with its sprite. */
+struct TransObj *set_class_e560_ex(struct TransObj *obj, const struct TransSpawn *spawn, u16 kind)
 {
-    obj_init_from_record(obj, (struct InitRecord *)recAddr);
-    obj->behavior = gClassE560;
-    obj->slot34.pair.kind = kind;
+    obj_init_from_record(obj, spawn);
+    obj->klass = &gClassE560;
+    obj->u.param = kind;
     obj_create_sprite(obj, 0);
     return obj;
 }
@@ -4388,24 +3953,23 @@ struct TransObj *set_class_e560_ex(struct TransObj *obj, u32 recAddr, u16 kind)
 /* Gives the transition object the E520 behaviour table, then resets it (obj_reset; arg is its flags). */
 void set_class_e520(struct TransObj *obj, u32 flags)
 {
-    obj->behavior = gClassE520;
+    obj->klass = &gClassE520;
     obj_reset(obj, flags);
 }
 
-/* Sets up a class E520 transition object from the level record at recAddr, with the given drift
- * speed. Its start position is kept in slot38/slot3C, and the object gets its sprite. */
-struct TransObj *set_class_e520_ex(struct TransObj *obj, u32 recAddr, u16 speed)
+/* Makes a battery (class E520) with its sprite; its start position is its home spot. */
+struct TransObj *set_class_e520_ex(struct TransObj *obj, const struct TransSpawn *spawn, u16 speed)
 {
     s32 startX;
     s32 startY;
 
-    obj_init_from_record(obj, (struct InitRecord *)recAddr);
-    obj->behavior = gClassE520;
-    obj->slot34.pair.kind = speed;
-    startX = obj->posX;
-    startY = obj->posY;
-    obj->slot38.word = startX;
-    obj->slot3C.word = startY;
+    obj_init_from_record(obj, spawn);
+    obj->klass = &gClassE520;
+    obj->u.hopper.param = speed;
+    startX = obj->pos.x;
+    startY = obj->pos.y;
+    obj->u.hopper.home.x = startX;
+    obj->u.hopper.home.y = startY;
     obj_create_sprite(obj, 0);
     return obj;
 }
@@ -4413,41 +3977,37 @@ struct TransObj *set_class_e520_ex(struct TransObj *obj, u32 recAddr, u16 speed)
 /* Gives a transition object the E5A0 behavior and resets it with the given flags (see obj_reset). */
 void set_class_e5a0(struct TransObj *obj, u32 flags)
 {
-    obj->behavior = gClassE5a0;
+    obj->klass = &gClassE5a0;
     obj_reset(obj, flags);
 }
 
 /* Initialises obj from record, gives it the class-E5A0 behaviour table with the given kind, creates its
  * sprite, and returns obj. */
-struct TransObj *set_class_e5a0_ex(struct TransObj *obj, u32 arg, u16 kind)
+struct TransObj *set_class_e5a0_ex(struct TransObj *obj, const struct TransSpawn *spawn, u16 kind)
 {
-    obj_init_from_record(obj, (struct InitRecord *)arg);
-    obj->behavior = gClassE5a0;
-    obj->slot34.pair.kind = kind;
+    obj_init_from_record(obj, spawn);
+    obj->klass = &gClassE5a0;
+    obj->u.param = kind;
     obj_create_sprite(obj, 0);
     return obj;
 }
 
-/* Applies a mode change to a transition object: mode 3 runs its class's fn34 hook and sets state 1,
- * mode 4 releases its sprite, mode 0xC sets state 2. Any other mode runs the step for the current
- * state: state 1 puts posY on the ground under posX (view_coord), state 2 sets sprite kind 0x3C and
- * sprite mode 1. Always returns 0. */
-s32 obj_set_state_by_mode(struct TransObj *obj, struct TileObj *ctx, u16 speed, u32 unused, u8 mode)
+/* Update of the end sign on hero B's ground: stands on the ground and, once the level ends, shows
+ * sprite kind 0x3C, whose animation holds its last frame. */
+s32 obj_set_state_by_mode(struct TransObj *obj, struct TileRing *ctx, u16 speed, u32 unused, u8 msg)
 {
-    const struct ObjClass *klass;
     struct Sprite *sprite;
 
-    switch (mode)
+    switch (msg)
     {
-    case 3:
-        klass = obj->behavior;
-        klass->fn34((u8 *)obj + klass->thisOffset30);
+    case TRANS_MSG_ENTER:
+        OBJ_CALL(obj, showSprite);
         obj->state = 1;
         break;
-    case 4:
+    case TRANS_MSG_LEAVE:
         obj_release_sprite(obj);
         break;
-    case 0xc:
+    case TRANS_MSG_LEVEL_END:
         obj->state = 2;
         break;
     default:
@@ -4456,7 +4016,7 @@ s32 obj_set_state_by_mode(struct TransObj *obj, struct TileObj *ctx, u16 speed, 
         case 0:
             break;
         case 1:
-            obj->posY = (view_coord(ctx, obj->posX) << 16) >> 8;
+            obj->pos.y = (view_coord(ctx, obj->pos.x) << 16) >> 8;
             break;
         case 2:
             obj_set_sprite_kind(obj, 0x3c);
@@ -4471,30 +4031,28 @@ s32 obj_set_state_by_mode(struct TransObj *obj, struct TileObj *ctx, u16 speed, 
 /* Gives a transition object the E5e0 class and resets it with the given flags (see obj_reset). */
 void set_class_e5e0(struct TransObj *obj, u32 flags)
 {
-    obj->behavior = gClassE5e0;
+    obj->klass = &gClassE5e0;
     obj_reset(obj, flags);
 }
 
-/* Sets up a transition object from the init record at recAddr, gives it the E5e0 behavior and the sprite
- * kind, then creates its sprite. Returns obj. */
-struct TransObj *set_class_e5e0_ex(struct TransObj *obj, u32 recAddr, u16 kind)
+/* Makes the end sign on hero B's ground (class E5e0) with its sprite. */
+struct TransObj *set_class_e5e0_ex(struct TransObj *obj, const struct TransSpawn *spawn, u16 kind)
 {
-    obj_init_from_record(obj, (struct InitRecord *)recAddr);
-    obj->behavior = gClassE5e0;
-    obj->slot34.pair.kind = kind;
+    obj_init_from_record(obj, spawn);
+    obj->klass = &gClassE5e0;
+    obj->u.param = kind;
     obj_create_sprite(obj, 0);
     return obj;
 }
 
-/* Places the object's own sprite relative to the camera, then the sprite in its slot34 (the child's
- * sprite) at the same place. */
+/* Places the object's sprite and its second sprite at its position relative to the camera. */
 void transition_children_obj_sync_sprite_pos(struct TransObj *obj, struct Vec2 *cam)
 {
     sprite_set_pos_rel_cam(obj, cam);
-    if (obj->slot34.sprite != NULL)
+    if (obj->u.overlay.sprite != NULL)
     {
-        obj->slot34.sprite->x = (-cam->x + obj->posX) >> 8;
-        obj->slot34.sprite->y = (-cam->y + obj->posY) >> 8;
+        obj->u.overlay.sprite->x = (-cam->x + obj->pos.x) >> 8;
+        obj->u.overlay.sprite->y = (-cam->y + obj->pos.y) >> 8;
     }
 }
 
@@ -4502,11 +4060,11 @@ void transition_children_obj_sync_sprite_pos(struct TransObj *obj, struct Vec2 *
  * object is reset with flags. */
 void set_class_e620(struct TransObj *obj, u32 flags)
 {
-    obj->behavior = gClassE620;
-    if (obj->slot34.child != NULL)
+    obj->klass = &gClassE620;
+    if (obj->u.overlay.sprite != NULL)
     {
-        release_obj_131c((struct Sprite *)obj->slot34.child);
-        obj->slot34.child = NULL;
+        release_obj_131c(obj->u.overlay.sprite);
+        obj->u.overlay.sprite = NULL;
     }
     obj_reset(obj, flags);
 }
@@ -4537,14 +4095,14 @@ s32 obj_check_chars(struct TransObj *obj)
 
 phase_one:
     behind = 0;
-    other = *(struct TransObj **)(gHblankFxState + 0x1C98);
-    if (obj->posX - other->posX < 0)
+    other = gHblankFxState->heroA;
+    if (obj->pos.x - other->pos.x < 0)
     {
         behind = 1;
         other->state = 6;
     }
-    other = *(struct TransObj **)(gHblankFxState + 0x1C9C);
-    if (obj->posX - other->posX < 0)
+    other = gHblankFxState->heroB;
+    if (obj->pos.x - other->pos.x < 0)
     {
         behind += 1;
         other->state = 6;
@@ -4565,68 +4123,63 @@ ret_zero:
 /* Gives the object the E660 behaviour table, then resets it (obj_reset; flags is its flags). */
 void set_class_e660(struct TransObj *obj, u32 flags)
 {
-    obj->behavior = gClassE660;
+    obj->klass = &gClassE660;
     obj_reset(obj, flags);
 }
 
 /* Initialises obj from record, gives it the class-E660 behaviour table with the given kind, sets its state
  * to 1, and returns obj. */
-struct TransObj *set_class_e660_ex(struct TransObj *obj, u32 arg, u16 kind)
+struct TransObj *set_class_e660_ex(struct TransObj *obj, const struct TransSpawn *spawn, u16 kind)
 {
-    obj_init_from_record(obj, (struct InitRecord *)arg);
-    obj->behavior = gClassE660;
-    obj->slot34.pair.kind = kind;
+    obj_init_from_record(obj, spawn);
+    obj->klass = &gClassE660;
+    obj->u.param = kind;
     obj->state = 1;
     return obj;
 }
 
-/* Per-frame drift to the left: moves the object by its speed slot34.pair.kind. Once it is more than
- * 0x2000 left of the scroll position, it wraps back to the right by a random 0x200..0x3FF (8.8 fixed point). */
+/* Update of a cloud: drifts left; once it is more than 32 px left of the screen it comes back 512-1023
+ * px further right. */
 u32 obj_drift_x(struct TransObj *obj, u32 unused1, u32 unused2, s32 *scrollX)
 {
-    obj->posX -= obj->slot34.pair.kind;
-    if (obj->posX - *scrollX < -0x2000)
+    obj->pos.x -= obj->u.cloud.drift;
+    if (obj->pos.x - *scrollX < -0x2000)
     {
-        obj->posX += ((mt19937_next() & 0x1FF) + 0x200) << 8;
+        obj->pos.x += ((mt19937_next() & 0x1FF) + 0x200) << 8;
     }
     return 0;
 }
 
-/* Finishes a TransObj's sprite: creates it, makes it 320 pixels wide and high when unk26 is 1, puts the
- * object at y 160 (8.8 fixed point, 0xA000), and runs the class's fn34 on its sub-block. */
+/* Creates a cloud's sprite (1.25 times as big when variant is 1), puts it at y 160 and shows it. */
 void obj_finish_sprites(struct TransObj *obj)
 {
-    const struct ObjClass *cls;
-
     obj_create_sprite(obj, 0);
-    if (obj->unk26 == 1)
+    if (obj->variant == 1)
     {
         obj_get_sprite(obj)->scaleX = 0x140;
         obj_get_sprite(obj)->scaleY = 0x140;
     }
-    obj->posY = 0xA000;
-    cls = obj->behavior;
-    cls->fn34((u8 *)obj + cls->thisOffset30);
+    obj->pos.y = 0xA000;
+    OBJ_CALL(obj, showSprite);
 }
 
 /* Gives a transition object the E820 child vtable as its behavior and resets it with the given flags (see
  * obj_reset). */
 void set_class_e820(struct TransObj *obj, u32 flags)
 {
-    obj->behavior = gTransitionChildVtableE820;
+    obj->klass = &gTransitionChildVtableE820;
     obj_reset(obj, flags);
 }
 
-/* Sets up a transition child object from its record and kind: it gets the E820 behavior table, kind goes in
- * slot3C, slot34 and slot38 are cleared, and posX is moved on by a random 0x200-0x3FF px (8.8 fixed point). */
-struct TransObj *set_class_e820_ex(struct TransObj *obj, u32 arg, u16 kind)
+/* Makes a cloud (class E820), moved right by a random 512-1023 px. */
+struct TransObj *set_class_e820_ex(struct TransObj *obj, const struct TransSpawn *spawn, u16 kind)
 {
-    obj_init_from_record(obj, (struct InitRecord *)arg);
-    obj->behavior = gTransitionChildVtableE820;
-    obj->slot3C.half = kind;
-    obj->slot34.pair.kind = 0;
-    obj->slot38.half = 0;
-    obj->posX += ((mt19937_next() & 0x1FF) + 0x200) << 8;
+    obj_init_from_record(obj, spawn);
+    obj->klass = &gTransitionChildVtableE820;
+    obj->u.cloud.param = kind;
+    obj->u.cloud.drift = 0;
+    obj->u.cloud.unk4 = 0;
+    obj->pos.x += ((mt19937_next() & 0x1FF) + 0x200) << 8;
     return obj;
 }
 
@@ -4639,17 +4192,17 @@ s32 stub_return_zero_0815ffac(void)
 /* Gives a transition child object the E860 behaviour table, then resets it from animation record `record`. */
 void set_class_e860(struct TransObj *obj, u32 record)
 {
-    obj->behavior = gTransitionChildVtableE860;
+    obj->klass = &gTransitionChildVtableE860;
     obj_reset(obj, record);
 }
 
 /* Initialises obj from its init record, gives it the gTransitionChildVtableE860 class and stores kind in
  * its slot pair. Returns obj. */
-struct TransObj *obj_set_class_e860_val(struct TransObj *obj, u32 record, u16 kind)
+struct TransObj *obj_set_class_e860_val(struct TransObj *obj, const struct TransSpawn *spawn, u16 kind)
 {
-    obj_init_from_record(obj, (struct InitRecord *)record);
-    obj->behavior = gTransitionChildVtableE860;
-    obj->slot34.pair.kind = kind;
+    obj_init_from_record(obj, spawn);
+    obj->klass = &gTransitionChildVtableE860;
+    obj->u.param = kind;
     return obj;
 }
 
@@ -4659,13 +4212,11 @@ void set_class_e8a0(struct TransObj *obj, u32 flags)
 {
     struct TransObj *child;
 
-    obj->behavior = gClassE8a0;
-    child = obj->slot34.child;
+    obj->klass = &gClassE8a0;
+    child = obj->u.chaser.child;
     if (child != NULL)
     {
-        const struct ClassVt *vt = child->behavior;
-
-        vt->fn0C((u8 *)child + vt->thisOffset, 3);
+        OBJ_CALL(child, destroy, 3);
     }
     obj_reset(obj, flags);
 }
@@ -4679,17 +4230,17 @@ void obj_prepare(struct TransObj *obj, struct Vec2 *cam)
 /* Gives a transition child object the E6A0 behaviour table, then resets it from animation record `record`. */
 void set_class_e6a0(struct TransObj *obj, u32 record)
 {
-    obj->behavior = gTransitionChildVtableE6a0;
+    obj->klass = &gTransitionChildVtableE6a0;
     obj_reset(obj, record);
 }
 
 /* Initialises a transition object from its init record, makes it a child with the
  * gTransitionChildVtableE6a0 behavior, stores kind in its slot pair and resets its state. Returns obj. */
-struct TransObj *set_class_e6a0_ex(struct TransObj *obj, u32 record, u16 kind)
+struct TransObj *set_class_e6a0_ex(struct TransObj *obj, const struct TransSpawn *spawn, u16 kind)
 {
-    obj_init_from_record(obj, (struct InitRecord *)record);
-    obj->behavior = gTransitionChildVtableE6a0;
-    obj->slot34.pair.kind = kind;
+    obj_init_from_record(obj, spawn);
+    obj->klass = &gTransitionChildVtableE6a0;
+    obj->u.param = kind;
     obj->state = 0;
     return obj;
 }
@@ -4704,21 +4255,19 @@ void obj_prepare_2(struct TransObj *obj, struct Vec2 *cam)
  * flags). */
 void set_class_e6e0(struct TransObj *obj, u32 flags)
 {
-    obj->behavior = gTransitionChildVtableE6e0;
+    obj->klass = &gTransitionChildVtableE6e0;
     obj_reset(obj, flags);
 }
 
-/* Sets up a transition child from its init record in the level table, gives it the
- * e6e0 behaviour and the given kind, and creates its sprite. An object whose unk26 is 0
- * has its sprite parked at the fixed position 0x120, 0x120. Returns obj. */
-struct TransObj *set_class_e6e0_ex(struct TransObj *obj, u32 record, u16 kind)
+/* Makes a coin (class E6e0) with its sprite; the sprite of a variant 0 coin starts at (0x120, 0x120). */
+struct TransObj *set_class_e6e0_ex(struct TransObj *obj, const struct TransSpawn *spawn, u16 kind)
 {
-    obj_init_from_record(obj, (struct InitRecord *)record);
-    obj->behavior = gTransitionChildVtableE6e0;
-    obj->slot34.pair.kind = kind;
+    obj_init_from_record(obj, spawn);
+    obj->klass = &gTransitionChildVtableE6e0;
+    obj->u.param = kind;
     obj->state = 0;
     obj_create_sprite(obj, 0);
-    if (obj->unk26 == 0)
+    if (obj->variant == 0)
     {
         obj->sprite->scaleX = 0x120;
         obj->sprite->scaleY = 0x120;
@@ -4729,31 +4278,29 @@ struct TransObj *set_class_e6e0_ex(struct TransObj *obj, u32 record, u16 kind)
 /* Gives a transition child the E720 class and resets it with the given flags (see obj_reset). */
 void set_class_e720(struct TransObj *obj, u32 flags)
 {
-    obj->behavior = gTransitionChildVtableE720;
+    obj->klass = &gTransitionChildVtableE720;
     obj_reset(obj, flags);
 }
 
-/* Sets up a transition child as class E720 from its init record (record), with kind stored in the
- * pair at slot34. The child starts in state 2 and gets its sprite. Returns obj. */
-struct TransObj *set_class_e720_ex(struct TransObj *obj, u32 record, u16 kind)
+/* Makes a flyer (class E720), waiting, with its sprite. */
+struct TransObj *set_class_e720_ex(struct TransObj *obj, const struct TransSpawn *spawn, u16 kind)
 {
-    obj_init_from_record(obj, (struct InitRecord *)record);
-    obj->behavior = gTransitionChildVtableE720;
-    obj->slot34.pair.kind = kind;
-    obj->slot34.pair.timer = 0;
-    obj->slot38.half = 0;
+    obj_init_from_record(obj, spawn);
+    obj->klass = &gTransitionChildVtableE720;
+    obj->u.mover.param = kind;
+    obj->u.mover.timer = 0;
+    obj->u.mover.phase = 0;
     obj->state = 2;
     obj_create_sprite(obj, 0);
     return obj;
 }
 
-/* Moves obj into state 3: sets its speedY to 100, stores -arg in unk20, clears slot38 and the sprite's
- * unk0C. */
+/* Knocks the object away: y speed 100, falling with -speed; its bob and its sprite's rotation stop. */
 void obj_init_state3(struct TransObj *obj, s32 arg)
 {
     obj->speedY = 0x64;
-    obj->unk20 = -arg;
-    obj->slot38.half = 0;
+    obj->accelY = -arg;
+    obj->u.mover.phase = 0;
     obj_get_sprite(obj)->rotation = 0;
     obj->state = 3;
 }
@@ -4770,8 +4317,8 @@ void obj_set_dir_to_char_a(struct TransObj *obj)
         obj_set_sprite_kind(obj, 0x16);
         obj_get_sprite(obj)->rotation = 0;
     }
-    leadChar = *(struct TransObj **)(gHblankFxState + 0x1C98);
-    if (obj->posX > leadChar->posX)
+    leadChar = gHblankFxState->heroA;
+    if (obj->pos.x > leadChar->pos.x)
     {
         obj->speedX = 0x200;
     }
@@ -4786,18 +4333,18 @@ void obj_set_dir_to_char_a(struct TransObj *obj)
 /* Gives a transition child object the E760 behaviour table, then resets it from animation record `record`. */
 void set_class_e760(struct TransObj *obj, u32 record)
 {
-    obj->behavior = gTransitionChildVtableE760;
+    obj->klass = &gTransitionChildVtableE760;
     obj_reset(obj, record);
 }
 
 /* Initialises a transition child from its init record, with the given kind, and creates its sprite. */
-struct TransObj *set_class_e760_ex(struct TransObj *obj, u32 recAddr, u16 kind)
+struct TransObj *set_class_e760_ex(struct TransObj *obj, const struct TransSpawn *spawn, u16 kind)
 {
-    obj_init_from_record(obj, (struct InitRecord *)recAddr);
-    obj->behavior = gTransitionChildVtableE760;
-    obj->slot34.pair.kind = kind;
-    obj->slot34.pair.timer = 0;
-    obj->slot38.half = 0;
+    obj_init_from_record(obj, spawn);
+    obj->klass = &gTransitionChildVtableE760;
+    obj->u.mover.param = kind;
+    obj->u.mover.timer = 0;
+    obj->u.mover.phase = 0;
     obj_create_sprite(obj, 0);
     return obj;
 }
@@ -4808,20 +4355,19 @@ struct TransObj *set_class_e760_ex(struct TransObj *obj, u32 recAddr, u16 kind)
 void obj_sync_sprites_a(struct TransObj *obj, struct Vec2 *cam)
 {
     sprite_set_pos_rel_cam(obj, cam);
-    if (obj->slot3C.sprite != NULL)
+    if (obj->u.drop.shadow != NULL)
     {
-        obj->slot3C.sprite->x = (-cam->x + obj->posX) >> 8;
-        obj->slot3C.sprite->y = ((-cam->y + obj->slot38.word) >> 8) + 8;
+        obj->u.drop.shadow->x = (-cam->x + obj->pos.x) >> 8;
+        obj->u.drop.shadow->y = ((-cam->y + obj->u.drop.groundY) >> 8) + 8;
     }
-    if (obj->slot40.sprite != NULL)
+    if (obj->u.drop.dust != NULL)
     {
-        obj->slot40.sprite->x = obj_get_sprite(obj)->x;
-        obj->slot40.sprite->y = obj_get_sprite(obj)->y;
+        obj->u.drop.dust->x = obj_get_sprite(obj)->x;
+        obj->u.drop.dust->y = obj_get_sprite(obj)->y;
     }
 }
 
-/* Creates the object's sprite and sets its scale (unk04/unk06, 0x100 = full size) to 0xC0 (three
- * quarters). */
+/* Creates the object's sprite at three quarters of its size. */
 void obj_finish_sprites_c0(struct TransObj *obj)
 {
     obj_create_sprite(obj, 0);
@@ -4829,20 +4375,20 @@ void obj_finish_sprites_c0(struct TransObj *obj)
     obj_get_sprite(obj)->scaleY = 0xC0;
 }
 
-/* Switches the object to the gClassE7a0 class: releases its two child
- * objects (slot40, then slot3C) and resets it with the given flags. */
+/* Gives the object the class E7a0, releases its dust and shadow sprites and resets it (flags bit 0
+ * frees it). */
 void set_class_e7a0(struct TransObj *obj, u32 flags)
 {
-    obj->behavior = gClassE7a0;
-    if (obj->slot40.child != NULL)
+    obj->klass = &gClassE7a0;
+    if (obj->u.drop.dust != NULL)
     {
-        release_obj_131c((struct Sprite *)obj->slot40.child);
-        obj->slot40.child = NULL;
+        release_obj_131c(obj->u.drop.dust);
+        obj->u.drop.dust = NULL;
     }
-    if (obj->slot3C.child != NULL)
+    if (obj->u.drop.shadow != NULL)
     {
-        release_obj_131c((struct Sprite *)obj->slot3C.child);
-        obj->slot3C.child = NULL;
+        release_obj_131c(obj->u.drop.shadow);
+        obj->u.drop.shadow = NULL;
     }
     obj_reset(obj, flags);
 }
@@ -4853,31 +4399,31 @@ void set_class_e7a0(struct TransObj *obj, u32 flags)
 void obj_sync_sprites_b(struct TransObj *obj, struct Vec2 *cam)
 {
     sprite_set_pos_rel_cam(obj, cam);
-    if (obj->slot40.sprite != NULL)
+    if (obj->u.drop.dust != NULL)
     {
-        obj->slot40.sprite->x = obj_get_sprite(obj)->x;
-        obj->slot40.sprite->y = obj_get_sprite(obj)->y;
+        obj->u.drop.dust->x = obj_get_sprite(obj)->x;
+        obj->u.drop.dust->y = obj_get_sprite(obj)->y;
     }
-    if (obj->slot3C.sprite != NULL)
+    if (obj->u.drop.shadow != NULL)
     {
-        obj->slot3C.sprite->x = (-cam->x + obj->posX) >> 8;
-        obj->slot3C.sprite->y = ((-cam->y + obj->slot38.word) >> 8) + 8;
+        obj->u.drop.shadow->x = (-cam->x + obj->pos.x) >> 8;
+        obj->u.drop.shadow->y = ((-cam->y + obj->u.drop.groundY) >> 8) + 8;
     }
 }
 
 /* Gives obj the gClassE7e0 behaviour: releases its two child objects, then resets it with flags. */
 void set_class_e7e0(struct TransObj *obj, u32 flags)
 {
-    obj->behavior = gClassE7e0;
-    if (obj->slot40.child != NULL)
+    obj->klass = &gClassE7e0;
+    if (obj->u.drop.dust != NULL)
     {
-        release_obj_131c((struct Sprite *)obj->slot40.child);
-        obj->slot40.child = NULL;
+        release_obj_131c(obj->u.drop.dust);
+        obj->u.drop.dust = NULL;
     }
-    if (obj->slot3C.child != NULL)
+    if (obj->u.drop.shadow != NULL)
     {
-        release_obj_131c((struct Sprite *)obj->slot3C.child);
-        obj->slot3C.child = NULL;
+        release_obj_131c(obj->u.drop.shadow);
+        obj->u.drop.shadow = NULL;
     }
     obj_reset(obj, flags);
 }
@@ -4888,53 +4434,50 @@ void clear_child_u16_0c(struct TransObj *obj)
     obj->sprite->rotation = 0;
 }
 
-/* Sets the object's horizontal speed from the current level's entry in gSceneLayerSetupTable (unk1C),
- * 0x64 less when kind is set, then moves the object to state 2. */
+/* Starts a hero running: the level's walk speed (100 less for the second hero), state 2. */
 void trans_obj_set_speed_from_level(struct TransObj *obj)
 {
     s32 speed;
 
     if (obj->kind == 0)
     {
-        speed = gSceneLayerSetupTable[*(gHblankFxState + 0x1EA2)].unk1C;
+        speed = gSceneLayerSetupTable[gHblankFxState->level].walkSpeed;
     }
     else
     {
-        speed = gSceneLayerSetupTable[*(gHblankFxState + 0x1EA2)].unk1C - 0x64;
+        speed = gSceneLayerSetupTable[gHblankFxState->level].walkSpeed - 0x64;
     }
     obj->speedX = speed;
     obj->state = 2;
 }
 
-/* Puts the object on the ground under its x: view_coord gives the height at posX, stored in 8.8 fixed
- * point in both unk44 and posY. Then the state becomes 9. */
-void set_pos_from_view_coord(struct TransObj *obj, struct TileObj *view)
+/* Puts a hero on the ground under it, state 9. */
+void set_pos_from_view_coord(struct TransObj *obj, struct TileRing *view)
 {
-    s32 ground = view_coord(view, obj->posX) << 8;
+    s32 ground = view_coord(view, obj->pos.x) << 8;
 
-    obj->unk44 = ground;
-    obj->posY = ground;
+    obj->u.hero.floorY = ground;
+    obj->pos.y = ground;
     obj->state = 9;
 }
 
-/* Keeps the object on or above the ground height under it (view_coord, in 8.8 fixed point). The ground height
- * is also stored in unk44. If the object has sunk below it, it is snapped up and its speed is set from the move;
- * otherwise the normal speed update runs. */
-void obj_update_y_limit(struct TransObj *obj, struct TileObj *view)
+/* Keeps a hero on or above the ground (kept in floorY): when it is below, it is snapped up and its
+ * speed set from the move, otherwise the speed is updated. */
+void obj_update_y_limit(struct TransObj *obj, struct TileRing *view)
 {
-    s32 ground = view_coord(view, obj->posX) << 8;
+    s32 ground = view_coord(view, obj->pos.x) << 8;
 
-    obj->unk44 = ground;
-    if (obj->posY > ground)
+    obj->u.hero.floorY = ground;
+    if (obj->pos.y > ground)
     {
         s32 x;
 
-        obj->posY = ground;
-        x = obj->posX;
-        obj->speedX = x - obj->prevX;
-        obj->speedY = ground - obj->prevY;
-        obj->prevX = x;
-        obj->prevY = ground;
+        obj->pos.y = ground;
+        x = obj->pos.x;
+        obj->speedX = x - obj->prev.x;
+        obj->speedY = ground - obj->prev.y;
+        obj->prev.x = x;
+        obj->prev.y = ground;
     }
     else
     {
@@ -4943,7 +4486,7 @@ void obj_update_y_limit(struct TransObj *obj, struct TileObj *view)
 }
 
 /* Moves the object by its speed, with dy as an extra vertical offset (see obj_move_by_speed). */
-void obj_apply_092c(struct TransObj *obj, struct TileObj *unused, s32 dy)
+void obj_apply_092c(struct TransObj *obj, struct TileRing *unused, s32 dy)
 {
     obj_move_by_speed(obj, dy);
 }
@@ -4952,9 +4495,9 @@ void obj_apply_092c(struct TransObj *obj, struct TileObj *unused, s32 dy)
  * speed is stopped too. */
 void clamp_max_reset_timer(struct TransObj *obj, s32 maxY)
 {
-    if (obj->posY > maxY)
+    if (obj->pos.y > maxY)
     {
-        obj->posY = maxY;
+        obj->pos.y = maxY;
         obj->speedY = 0;
     }
 }
@@ -4965,58 +4508,54 @@ void set_class_e8e0(struct TransObj *obj, u32 flags)
 {
     struct TransObj *child;
 
-    obj->behavior = gTransitionChildVtableE8e0;
-    if (obj->slot3C.child != NULL)
+    obj->klass = &gTransitionChildVtableE8e0;
+    if (obj->u.hero.child != NULL)
     {
-        obj_release_sprite(obj->slot3C.child);
-        child = obj->slot3C.child;
+        obj_release_sprite(obj->u.hero.child);
+        child = obj->u.hero.child;
         if (child != NULL)
         {
-            const struct ClassVt *vt = child->behavior;
-
-            vt->fn0C((u8 *)child + vt->thisOffset, 3);
+            OBJ_CALL(child, destroy, 3);
         }
     }
     obj_reset(obj, flags);
 }
 
-/* Initialises obj as a transition child of the e8e0 class from an init record (obj_init_from_record):
- * slot34 gets kind 0 in its pair's kind and the given kind in unk36, state and the other slots are
- * cleared, then the sprite is created. */
-struct TransObj *set_class_e8e0_ex(struct TransObj *obj, u32 record, u16 kind)
+/* Makes a hero (class E8e0) with its sprite; flags are its CHAR_FLAG_*. */
+struct TransObj *set_class_e8e0_ex(struct TransObj *obj, const struct TransSpawn *spawn, u16 kind)
 {
-    obj_init_from_record(obj, (struct InitRecord *)record);
-    obj->behavior = gTransitionChildVtableE8e0;
+    obj_init_from_record(obj, spawn);
+    obj->klass = &gTransitionChildVtableE8e0;
     obj->state = 0;
-    obj->slot34.pair.kind = 0;
-    obj->slot34.pair.timer = kind;
-    obj->slot40.half = 0;
-    obj->slot3C.word = 0;
-    obj->unk44 = 0;
+    obj->u.hero.param = 0;
+    obj->u.hero.flags = kind;
+    obj->u.hero.unkC = 0;
+    obj->u.hero.child = 0;
+    obj->u.hero.floorY = 0;
     obj_create_sprite(obj, 0);
     return obj;
 }
 
 /* Starts the transition's child list: allocates its 0x1C-byte table, stores the child scan pool that
  * uses it at game+0x1E94, and frees the previous pool's pointer fields (game+0x1E8C). */
-void transition_child_init(u8 *game)
+void transition_child_init(struct TransScene *scene)
 {
-    void *table = heap_alloc2(0x1C, 1, gTransitionTagPhaz, 0);
+    struct TransLevelEndStep *step = heap_alloc2(0x1C, 1, gTransitionTagPhaz, 0);
 
-    *(void **)(game + 0x1E94) = transition_children_obj_init_scan_pool(table, game);
-    obj_free_ptr_fields_d(*(void **)(game + 0x1E8C));
+    scene->step = transition_children_obj_init_scan_pool(step, scene);
+    obj_free_ptr_fields_d(scene->endBanner);
 }
 
 /* Sets the transition's child slot (game+0x1E94) to child; see transition_spawn_child. */
-void store_at_1e94(u8 *game, void *child)
+void store_at_1e94(struct TransScene *scene, struct TransStep *step)
 {
-    *(void **)(game + 0x1E94) = child;
+    scene->step = step;
 }
 
-struct TransObj *pool_find_kind1_2(struct GameState *game, s32 kind)
+struct TransObj *pool_find_kind1_2(struct TransScene *game, s32 kind)
 {
     s32 i = 0;
-    void **slot = game->objects;
+    struct TransObj **slot = game->objects;
     struct TransObj *obj;
 
     /* Returns the first object in the game's object pool (objects, 0x100 slots) whose kind
@@ -5033,7 +4572,7 @@ struct TransObj *pool_find_kind1_2(struct GameState *game, s32 kind)
 
 /* Spawns an object of the kind described by spec in the first free slot of the game's object pool
    (objects, 0x100 entries), stores it there and returns it. */
-void *pool_spawn_by_kind(struct GameState *game, u8 *spec)
+struct TransObj *pool_spawn_by_kind(struct TransScene *game, const struct TransSpawn *spawn)
 {
     s32 i;
     s32 slot;
@@ -5048,12 +4587,12 @@ void *pool_spawn_by_kind(struct GameState *game, u8 *spec)
     }
     slot = -1;
 found:
-    return game->objects[slot] = obj_spawn_by_kind(game, spec);
+    return game->objects[slot] = obj_spawn_by_kind(game, spawn);
 }
 
 /* Index of the first empty slot in the game's object pool (GameState.objects, 0x100 entries), or -1 if the
  * pool is full. */
-s32 pool_first_free_slot_3(struct GameState *game)
+s32 pool_first_free_slot_3(struct TransScene *game)
 {
     s32 slot;
 
@@ -5070,34 +4609,28 @@ s32 pool_first_free_slot_3(struct GameState *game)
  * (gHblankTablePtr, its lines start at +4) into the registers, then calls the scene's
  * frame handler. If the handler returns 0, the transition is over and transition_exit tears it down.
  */
-void game_dma3_scroll(struct GameState *gv)
+void game_dma3_scroll(struct TransScene *scene)
 {
     vu32 *dma3;
-    u8 *scene;
-    u8 *handler;
-    u32 done;
 
     dma3 = (vu32 *)0x040000D4;
-    dma3[0] = gv->camY;
+    dma3[0] = (u32)scene->cam;
     dma3[1] = (u32)gHblankTablePtr + 4;
     dma3[2] = 0x84000140;
     dma3[2];
-    scene = *(u8 **)((u8 *)gv + 0x1E94);
-    handler = *(u8 **)(scene + 4);
-    done = ((u32 (*)(void *, void *)) * (void **)(handler + 0x14))(scene + *(s16 *)(handler + 0x10), gv);
-    if (done == 0 && gv != NULL)
+    if (OBJ_CALL(scene->step, run, scene) == 0 && scene != NULL)
     {
-        transition_exit((struct HblankFxState *)gv, 3);
+        transition_exit(scene, 3);
     }
 }
 
 /* Inserts a transition child task at priority kind and sets its class to gClassE430 (the scene's child
  * task class). Returns obj. */
-struct ChildRec *init_vt_08cde430(struct ChildRec *obj, u8 kind, u8 *data)
+struct Task *init_vt_08cde430(struct Task *task, u8 kind, u8 *data)
 {
-    task_insert((struct Task *)obj, kind, data);
-    obj->vt18 = gClassE430;
-    return obj;
+    task_insert(task, kind, data);
+    task->vtable = gClassE430;
+    return task;
 }
 
 // Empty callback slot: does nothing. Its caller isn't identified yet, so it keeps the address-based name.
@@ -5107,21 +4640,21 @@ void stub_nop_08160640(void)
 
 /* Release handler for objects of the E920 class: switches the object to gReleaseVtableE920, then
  * frees its memory when flags bit 0 (free) is set. */
-void obj_class_e920_free(struct ChildRec *obj, u32 flags)
+void obj_class_e920_free(struct TransStep *step, u32 flags)
 {
-    obj->klass04 = gReleaseVtableE920;
+    step->klass = &gReleaseVtableE920;
     if (flags & 1)
     {
-        heap_free_b(obj);
+        heap_free_b(step);
     }
 }
 
-/* Resets a child record and gives it the E440 class (its klass04 vtable pointer). Returns the record. */
-struct ChildRec *init_child_e440(struct ChildRec *obj)
+/* Makes the step of class E440 (the end of the stage). */
+struct TransStep *init_child_e440(struct TransStep *step)
 {
-    obj_reset_e920((struct TransitionStep *)obj);
-    obj->klass04 = gClassE440;
-    return obj;
+    obj_reset_e920(step);
+    step->klass = &gClassE440;
+    return step;
 }
 
 /* Empty callback: a slot in a handler table that does nothing. */
@@ -5131,12 +4664,12 @@ void stub_nop_0816067c(void)
 
 /* Destructor for a ChildRec: sets its class to gReleaseVtableE920, then frees the object when flags bit 0
  * is set. */
-void obj_class_e920_free_2(struct ChildRec *obj, u32 flags)
+void obj_class_e920_free_2(struct TransStep *step, u32 flags)
 {
-    obj->klass04 = gReleaseVtableE920;
+    step->klass = &gReleaseVtableE920;
     if (flags & 1)
     {
-        heap_free_b(obj);
+        heap_free_b(step);
     }
 }
 
@@ -5146,21 +4679,21 @@ void stub_nop_081606a0(void)
 }
 
 /* Resets the child's class to gReleaseVtableE920. When flags bit 0 is set, also frees the child. */
-void obj_class_e920_free_3(struct ChildRec *obj, u32 flags)
+void obj_class_e920_free_3(struct TransStep *step, u32 flags)
 {
-    obj->klass04 = gReleaseVtableE920;
+    step->klass = &gReleaseVtableE920;
     if (flags & 1)
     {
-        heap_free_b(obj);
+        heap_free_b(step);
     }
 }
 
-/* Resets a child record and gives it the E480 class (its klass04 vtable pointer). Returns the record. */
-struct ChildRec *init_child_e480(struct ChildRec *obj)
+/* Makes the step of class E480. */
+struct TransStep *init_child_e480(struct TransStep *step)
 {
-    obj_reset_e920((struct TransitionStep *)obj);
-    obj->klass04 = gClassE480;
-    return obj;
+    obj_reset_e920(step);
+    step->klass = &gClassE480;
+    return step;
 }
 
 /* Empty placeholder callback: does nothing. */
@@ -5170,12 +4703,12 @@ void stub_nop_081606dc(void)
 
 /* Releases a ChildRec: sets its class to gReleaseVtableE920, then frees the object when flags bit 0 is
  * set. */
-void obj_class_e920_free_4(struct ChildRec *obj, u32 flags)
+void obj_class_e920_free_4(struct TransStep *step, u32 flags)
 {
-    obj->klass04 = gReleaseVtableE920;
+    step->klass = &gReleaseVtableE920;
     if (flags & 1)
     {
-        heap_free_b(obj);
+        heap_free_b(step);
     }
 }
 
@@ -5184,56 +4717,54 @@ void stub_nop_08160700(void)
 {
 }
 
-/* Releases a child record: resets its class pointer (klass04) to gReleaseVtableE920, and frees the
- * record itself when flags bit 0 is set. */
-void obj_class_e920_free_5(struct ChildRec *obj, u32 flags)
+/* Destroys a step: base class, and freed when flags bit 0 is set. */
+void obj_class_e920_free_5(struct TransStep *step, u32 flags)
 {
-    obj->klass04 = gReleaseVtableE920;
+    step->klass = &gReleaseVtableE920;
     if (flags & 1)
     {
-        heap_free_b(obj);
+        heap_free_b(step);
     }
 }
 
-/* Resets a child record and gives it the E4C0 class (its klass04 vtable pointer). Returns the record. */
-struct ChildRec *init_child_e4c0(struct ChildRec *child)
+/* Makes the step of class E4c0 (the setup of a level). */
+struct TransStep *init_child_e4c0(struct TransStep *step)
 {
-    obj_reset_e920((struct TransitionStep *)child);
-    child->klass04 = gClassE4c0;
-    return child;
+    obj_reset_e920(step);
+    step->klass = &gClassE4c0;
+    return step;
 }
 
 /* Sets up a TransObj from its level-table record: position (8.8 fixed point), speed and state
  * cleared, and the sprite fields copied for obj_create_sprite. */
-struct TransObj *obj_init_from_record(struct TransObj *obj, struct InitRecord *recAddr)
+struct TransObj *obj_init_from_record(struct TransObj *obj, const struct TransSpawn *spawn)
 {
-    struct InitRecord *rec = recAddr;
+    const struct TransSpawn *rec = spawn;
 
-    obj->behavior = gClassE940;
-    obj->posX = obj->prevX = rec->x << 8;
-    obj->posY = obj->prevY = rec->y << 8;
+    obj->klass = &gClassE940;
+    obj->pos.x = obj->prev.x = rec->x << 8;
+    obj->pos.y = obj->prev.y = rec->y << 8;
     obj->speedX = 0;
     obj->speedY = 0;
-    obj->unk1C = 0;
-    obj->unk20 = 0;
+    obj->accelX = 0;
+    obj->accelY = 0;
     obj->state = 0;
-    obj->kind = rec->unkC;
-    obj->unk26 = rec->unk6;
-    obj->spriteBank = rec->unk7;
-    obj->width = rec->unk4;
-    obj->height = rec->unk5;
-    obj->spriteId = rec->unk8;
-    obj->anim = rec->unk9;
-    obj->byte2C = rec->unkA;
-    obj->byte2D = rec->unkB;
+    obj->kind = rec->kind;
+    obj->variant = rec->variant;
+    obj->spriteBank = rec->spriteBank;
+    obj->width = rec->width;
+    obj->height = rec->height;
+    obj->spriteId = rec->spriteId;
+    obj->anim = rec->anim;
+    obj->depth = rec->depth;
+    obj->priority = rec->priority;
     obj->sprite = NULL;
-    obj->flags2E = 0;
+    obj->flags = 0;
     return obj;
 }
 
-/* Creates the object's sprite from its record fields unless it already has one or the record
- * has no sprite (id 0xFF): sets its unk0E and the four unk1F fields, puts it at the object's
- * position in pixels and loads its animation. */
+/* Creates the object's sprite, unless it has one or its record has none (spriteId 0xFF), at its
+ * position with its depth, priority and animation. */
 void obj_create_sprite(struct TransObj *obj, u32 unused)
 {
     struct Sprite *sprite;
@@ -5248,18 +4779,18 @@ void obj_create_sprite(struct TransObj *obj, u32 unused)
         return;
     }
     obj->sprite = create_obj_de4(obj->spriteBank, obj->spriteId, 0, -1, -1, -1, -1);
-    obj->sprite->depth = obj->byte2C;
-    obj->sprite->priority.bits.prio0 = obj->byte2D;
-    obj->sprite->priority.bits.prio1 = obj->byte2D;
-    obj->sprite->priority.bits.prio2 = obj->byte2D;
-    obj->sprite->priority.bits.prio3 = obj->byte2D;
-    obj->sprite->x = obj->posX >> 8;
-    obj->sprite->y = obj->posY >> 8;
+    obj->sprite->depth = obj->depth;
+    obj->sprite->priority.bits.prio0 = obj->priority;
+    obj->sprite->priority.bits.prio1 = obj->priority;
+    obj->sprite->priority.bits.prio2 = obj->priority;
+    obj->sprite->priority.bits.prio3 = obj->priority;
+    obj->sprite->x = obj->pos.x >> 8;
+    obj->sprite->y = obj->pos.y >> 8;
     /* the last argument is 0: the old, empty sprite pointer */
     obj_load_record(obj->sprite, obj->anim, -1, NULL, (u32)sprite);
 }
 
-/* Returns the object's sprite (the unk34 union read as a sprite pointer). */
+/* The object's sprite. */
 struct Sprite *obj_get_sprite(struct TransObj *obj)
 {
     return obj->sprite;
@@ -5291,11 +4822,10 @@ void stub_nop_081608a8(void)
 /* Gives the object the gClassE940 behavior (its class table of callbacks). */
 void obj_set_class_e940(struct TransObj *obj)
 {
-    obj->behavior = gClassE940;
+    obj->klass = &gClassE940;
 }
 
-/* Loads record `kind` into the object's sprite, unless that record is already the one loaded
- * (sprite->unk21 is the loaded record's group). Objects without a sprite are skipped. */
+/* Switches the object's sprite to animation `kind`, unless it already shows it. */
 void obj_set_sprite_kind(struct TransObj *obj, s16 kind)
 {
     struct Sprite *sprite = obj->sprite;
@@ -5315,31 +4845,29 @@ void sprite_set_pos_rel_cam(struct TransObj *obj, struct Vec2 *cam)
 {
     if (obj->sprite != NULL)
     {
-        obj->sprite->x = (-cam->x + obj->posX) >> 8;
-        obj->sprite->y = (-cam->y + obj->posY) >> 8;
+        obj->sprite->x = (-cam->x + obj->pos.x) >> 8;
+        obj->sprite->y = (-cam->y + obj->pos.y) >> 8;
     }
 }
 
-/* Sets speedX/speedY to how far the object moved since the last call (posX/posY minus prevX/prevY),
- * then saves its current position as the new prevX/prevY. */
+/* Sets the speed to how far the object moved since the last call. */
 void obj_update_speed(struct TransObj *obj)
 {
-    s32 x = obj->posX;
+    s32 x = obj->pos.x;
     s32 y;
 
-    obj->speedX = x - obj->prevX;
-    y = obj->posY;
-    obj->speedY = y - obj->prevY;
-    obj->prevX = x;
-    obj->prevY = y;
+    obj->speedX = x - obj->prev.x;
+    y = obj->pos.y;
+    obj->speedY = y - obj->prev.y;
+    obj->prev.x = x;
+    obj->prev.y = y;
 }
 
-/* Advances obj by one frame of its speed: posX by speedX, and posY by speedY plus the extra vertical
- * offset extraY (in the object's fixed-point units). */
+/* Moves the object by its speed; extraY is added to the y movement. */
 void obj_move_by_speed(struct TransObj *obj, s32 extraY)
 {
-    obj->posX += obj->speedX;
-    obj->posY = obj->posY + obj->speedY + extraY;
+    obj->pos.x += obj->speedX;
+    obj->pos.y = obj->pos.y + obj->speedY + extraY;
 }
 
 /* Frees the object's sprite (its list entry and slots, via release_obj_131c) and clears the pointer.
@@ -5357,7 +4885,7 @@ void obj_release_sprite(struct TransObj *obj)
  * frees the object. */
 void obj_reset(struct TransObj *obj, u32 flags)
 {
-    obj->behavior = gClassE940;
+    obj->klass = &gClassE940;
     obj_release_sprite(obj);
     if (flags & 1)
     {
@@ -5368,38 +4896,38 @@ void obj_reset(struct TransObj *obj, u32 flags)
 /* Clears bit 1 (0x2) of the object's flags2E. obj_bit2e_set sets the same bit. */
 void obj_bit2e_ops(struct TransObj *obj)
 {
-    obj->flags2E &= 0xFD;
+    obj->flags &= 0xFD;
 }
 
 /* Sets bit 1 (0x2) of the object's flags2E. obj_bit2e_ops clears it, obj_bit2e_test reads it. */
 void obj_bit2e_set(struct TransObj *obj)
 {
-    obj->flags2E |= 2;
+    obj->flags |= 2;
 }
 
 /* Returns the object's flags2E bit 1 (0x2), which obj_bit2e_set sets and obj_bit2e_ops clears. */
 u8 obj_bit2e_test(struct TransObj *obj)
 {
-    return obj->flags2E & 2;
+    return obj->flags & 2;
 }
 
 /* Clears bit 0 (0x1) of the object's flags2E (the "near the screen" flag). obj_near_flag_set sets it,
  * obj_near_flag_test reads it. */
 void obj_near_flag_clear(struct TransObj *obj)
 {
-    obj->flags2E &= 0xFE;
+    obj->flags &= 0xFE;
 }
 
 /* Sets bit 0 (near the screen) of the object's flags2E. obj_near_flag_clear clears it, obj_near_flag_test
  * reads it. */
 void obj_near_flag_set(struct TransObj *obj)
 {
-    obj->flags2E |= 1;
+    obj->flags |= 1;
 }
 
 /* Returns bit 0 (0x1) of the object's flags2E: set while the object is near the screen (obj_near_flag_set
  * sets it, obj_near_flag_clear clears it). */
 u32 obj_near_flag_test(struct TransObj *obj)
 {
-    return obj->flags2E & 1;
+    return obj->flags & 1;
 }

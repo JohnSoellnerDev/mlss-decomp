@@ -8,99 +8,39 @@
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
 #include "actor/leaper.h"
-#include "struct/char_obj.h"
+#include "scene/transition_scene.h"
 #include "globals.h"
-#include "struct/e0_e0_char.h"
+#include "struct/trans_obj.h"
 
-struct InitRecord;
-
-struct Sprite *obj_get_sprite(void *obj);
-
-void obj_init_from_record(void *obj, struct InitRecord *arg);
-void obj_create_sprite(void *obj, u32 zero);
-void obj_set_sprite_kind(void *obj, u32 kind);
-
-/* Messages an object's behavior gets besides the per-frame update (0). */
-enum
-{
-    OBJ_MSG_START = 3,
-    OBJ_MSG_FREE = 4,
-    OBJ_MSG_JUMP_TO_HERO_A = 6, // jump so it comes down where hero A will be in 90 frames
-    OBJ_MSG_JUMP_AWAY = 0x12,   // jump and fall out of the screen
-};
-
-// What a behavior function returns.
-enum
-{
-    OBJ_KEEP = 0,
-    OBJ_DONE = 1,     // remove it
-    OBJ_MISSED = 2,   // left behind by the bros
-};
-
-/* Class E080 object (made by obj_init_e080): a sprite with a hidden overlay sprite at the
-   screen centre. */
-struct E080Obj
-{
-    struct Sprite *sprite;
-    u8 filler04[0x2C];
-    const void *klass;
-    struct Sprite *overlay;
-    u16 kind;
-};
-
-/* Sets up a class E080 object of the given kind: its sprite (unk11 mode 1) and an overlay
-   sprite (record 2 of 0x500A), hidden, at the screen centre (120, 80), with the sprite's
-   2-bit fields at +0x1F copied one by one. */
-struct E080Obj *obj_init_e080(struct E080Obj *obj, u32 initArg, u16 kind)
+/* Makes a leaper (class E080): its sprite, whose animation holds its last frame, and a hidden splash
+ * sprite (record 2 of 0x500A) at the screen centre with the same priorities. */
+struct TransObj *obj_init_e080(struct TransObj *obj, const struct TransSpawn *spawn, u16 kind)
 {
     struct Sprite *sprite;
 
-    obj_init_from_record(obj, (struct InitRecord *)initArg);
-    obj->klass = gTransitionClassE080;
-    obj->kind = kind;
+    obj_init_from_record(obj, spawn);
+    obj->klass = &gTransitionClassE080;
+    obj->u.overlay.value = kind;
     obj_create_sprite(obj, 0);
     obj->sprite->oam.bits.objMode = 1;
-    obj->overlay = create_obj_de4(4, 0x500A, 0, -1, -1, -1, -1);
-    obj_load_record(obj->overlay, 2, -1, NULL, 0);
-    sprite_update_cd0(obj->overlay);
-    obj->overlay->flags.bits.refresh = 1; /* hidden */
-    obj->overlay->x = 0x78;
-    obj->overlay->y = 0x50;
-    obj->overlay->depth = 0x13;
+    obj->u.overlay.sprite = create_obj_de4(4, 0x500A, 0, -1, -1, -1, -1);
+    obj_load_record(obj->u.overlay.sprite, 2, -1, NULL, 0);
+    sprite_update_cd0(obj->u.overlay.sprite);
+    obj->u.overlay.sprite->flags.bits.refresh = 1; /* hidden */
+    obj->u.overlay.sprite->x = 0x78;
+    obj->u.overlay.sprite->y = 0x50;
+    obj->u.overlay.sprite->depth = 0x13;
 
     sprite = obj_get_sprite(obj);
-    obj->overlay->priority.bits.prio0 = sprite->priority.bits.prio0;
+    obj->u.overlay.sprite->priority.bits.prio0 = sprite->priority.bits.prio0;
     sprite = obj_get_sprite(obj);
-    obj->overlay->priority.bits.prio1 = (sprite->priority.byte & 0xC) >> 2;
+    obj->u.overlay.sprite->priority.bits.prio1 = (sprite->priority.byte & 0xC) >> 2;
     sprite = obj_get_sprite(obj);
-    obj->overlay->priority.bits.prio2 = (sprite->priority.byte & 0x30) >> 4;
+    obj->u.overlay.sprite->priority.bits.prio2 = (sprite->priority.byte & 0x30) >> 4;
     sprite = obj_get_sprite(obj);
-    obj->overlay->priority.bits.prio3 = sprite->priority.byte >> 6;
+    obj->u.overlay.sprite->priority.bits.prio3 = sprite->priority.byte >> 6;
     return obj;
 }
-
-/* An enemy (class E060) that sways from side to side under the surface until hero A comes
-   near, then leaps out with a splash and falls back. Positions are 8.8 pixels. */
-struct Leaper
-{
-    struct Sprite *sprite;  /* unk11 bit 6: mirror, unk1F: the parts' priorities */
-    s32 posX;
-    s32 posY;
-    u8 filler0C[8];
-    s16 velX;
-    u8 filler16[2];
-    u16 velY;
-    u8 filler1A[2];
-    u16 phase;              /* LEAPER_SWAY: gCosineTable index; LEAPER_LEAP: x acceleration */
-    u8 filler1E[2];
-    u16 fallAccel;          /* added to the frame's gravity */
-    u8 filler22[2];
-    u8 state;               /* LEAPER_* */
-    u8 filler25[0xB];
-    struct E0E0Table *klass;
-    struct Sprite *splash;  /* shown once where it breaks the surface */
-    u16 flags;              /* bit 0: the splash has been shown */
-};
 
 enum
 {
@@ -120,20 +60,20 @@ enum
    within LEAPER_TRIGGER_DIST, then leaps up. Rising past the surface line it shows its splash
    once and hides it when the splash's animation ends; falling, its parts go to priority 2.
    While leaping it faces hero A. `gravity` is the frame's fall speed step. */
-u32 obj_behavior_e060(struct Leaper *obj, u32 ctx, u16 gravity, u32 unused3, u8 msg)
+u32 obj_behavior_e060(struct TransObj *obj, u32 ctx, u16 gravity, u32 unused3, u8 msg)
 {
     u16 phase;
     s32 dv;
 
     switch (msg)
     {
-    case OBJ_MSG_START:
-        obj->klass->unk34((u8 *)obj + obj->klass->unk30);
+    case TRANS_MSG_ENTER:
+        OBJ_CALL(obj, showSprite);
         obj->state = LEAPER_SWAY;
         break;
-    case OBJ_MSG_FREE:
-        obj->klass->unk3C((u8 *)obj + obj->klass->unk38);
-        obj->splash->flags.bits.refresh = 1;
+    case TRANS_MSG_LEAVE:
+        OBJ_CALL(obj, hideSprite);
+        obj->u.overlay.sprite->flags.bits.refresh = 1;
         break;
     default:
         switch (obj->state)
@@ -141,52 +81,52 @@ u32 obj_behavior_e060(struct Leaper *obj, u32 ctx, u16 gravity, u32 unused3, u8 
         case LEAPER_IDLE:
             break;
         case LEAPER_SWAY:
-            obj->posX += obj->velX;
-            phase = obj->phase;
-            obj->velX = gCosineTable[(u8)phase] / 64 * 2 / 3;
-            obj->phase = (phase + 1) & 0xFF;
-            if (obj->velX > 0)
+            obj->pos.x += obj->speedX;
+            phase = obj->accelX;
+            obj->speedX = gCosineTable[(u8)phase] / 64 * 2 / 3;
+            obj->accelX = (phase + 1) & 0xFF;
+            if (obj->speedX > 0)
                 obj_get_sprite(obj)->oam.flip.x = 1;
             else
                 obj_get_sprite(obj)->oam.flip.x = 0;
-            if (gGamePtr->charA->x - obj->posX > -LEAPER_TRIGGER_DIST)
+            if (gGamePtr->heroA->pos.x - obj->pos.x > -LEAPER_TRIGGER_DIST)
             {
                 obj_set_sprite_kind(obj, 0x35);
-                obj->phase = 0;
-                obj->fallAccel = 0;
-                obj->velY = LEAPER_JUMP_SPEED;
-                obj->velX = 0;
+                obj->accelX = 0;
+                obj->accelY = 0;
+                obj->speedY = LEAPER_JUMP_SPEED;
+                obj->speedX = 0;
                 obj->state = LEAPER_LEAP;
             }
             break;
         case LEAPER_LEAP:
-            obj->velX += obj->phase;
-            dv = (s16)gravity + obj->fallAccel;
-            obj->velY += dv;
-            obj->posX += obj->velX;
-            obj->posY += (s16)obj->velY;
-            if ((s16)obj->velY > 0)
+            obj->speedX += obj->accelX;
+            dv = (s16)gravity + obj->accelY;
+            obj->speedY += dv;
+            obj->pos.x += obj->speedX;
+            obj->pos.y += (s16)obj->speedY;
+            if ((s16)obj->speedY > 0)
             {
                 obj_get_sprite(obj)->priority.bits.prio0 = 2;
                 obj_get_sprite(obj)->priority.bits.prio1 = 2;
                 obj_get_sprite(obj)->priority.bits.prio2 = 2;
                 obj_get_sprite(obj)->priority.bits.prio3 = 2;
             }
-            else if ((obj->posY >> 8) < *(s16 *)gIrisHblankBuf)
+            else if ((obj->pos.y >> 8) < *(s16 *)gIrisHblankBuf)
             {
-                if ((((u8)obj->flags ^ 1) & 1) != 0)
+                if ((((u8)obj->u.overlay.value ^ 1) & 1) != 0)
                 {
                     /* first time above the surface: show the splash */
-                    obj->splash->flags.bits.refresh = 0;
+                    obj->u.overlay.sprite->flags.bits.refresh = 0;
                     obj->sprite->oam.bits.objMode = 0;
-                    obj->flags |= 1;
+                    obj->u.overlay.value |= 1;
                 }
-                else if (obj->splash->flags.byte & 8)
+                else if (obj->u.overlay.sprite->flags.byte & 8)
                 {
-                    obj->splash->flags.bits.refresh = 1;
+                    obj->u.overlay.sprite->flags.bits.refresh = 1;
                 }
             }
-            if (gGamePtr->charA->x - obj->posX > 0)
+            if (gGamePtr->heroA->pos.x - obj->pos.x > 0)
                 obj_get_sprite(obj)->oam.flip.x = 1;
             else
                 obj_get_sprite(obj)->oam.flip.x = 0;
@@ -194,7 +134,7 @@ u32 obj_behavior_e060(struct Leaper *obj, u32 ctx, u16 gravity, u32 unused3, u8 
         }
         break;
     }
-    return OBJ_KEEP;
+    return TRANS_KEEP;
 }
 
 // Upward speed (-0x1F4 in velY's 8.8 fixed point) a hopper jumps with.
@@ -207,72 +147,46 @@ enum
     HOPPER_FREED = 2,
 };
 
-// An object that keeps hopping on its home spot (obj_behavior_dfe0).
-struct DfeObj
-{
-    u8 filler0[4];
-    s32 x;              // 24.8 fixed point
-    s32 y;
-    u8 filler0C[8];
-    u16 velX;           // read as s16
-    u8 filler16[2];
-    u16 velY;
-    u8 filler1A[2];
-    u16 accelX;
-    u8 filler1E[2];
-    u16 weight;         // added to the frame's gravity
-    u8 filler22[2];
-    u8 state;           // HOPPER_*
-    u8 filler25[0xB];
-    struct E0E0Table *klass;
-    u8 filler34[4];
-    s32 homeX;
-    s32 homeY;          // the ground: a hop ends once y passes it
-};
-
-/* Behavior of an object that keeps hopping on its home spot. OBJ_MSG_START runs its class's start
-   hook and sets it hopping; OBJ_MSG_FREE runs the class's free hook. Each frame (msg 0) while
+/* Behavior of an object that keeps hopping on its home spot. TRANS_MSG_ENTER runs its class's start
+   hook and sets it hopping; TRANS_MSG_LEAVE runs the class's free hook. Each frame (msg 0) while
    hopping, velX grows by accelX and velY by the frame's `gravity` plus weight; once y passes the
-   ground (homeY) it is put back on its home spot and jumps again. Always returns OBJ_KEEP. */
-u32 obj_behavior_dfe0(struct DfeObj *obj, u32 unused1, u16 gravity, u32 unused3, u8 msg)
+   ground (homeY) it is put back on its home spot and jumps again. Always returns TRANS_KEEP. */
+u32 obj_behavior_dfe0(struct TransObj *obj, u32 unused1, u16 gravity, u32 unused3, u8 msg)
 {
-    struct E0E0Table *klass;
     s32 dv;
     s32 y;
     switch (msg)
     {
-    case OBJ_MSG_START:
-        klass = obj->klass;
-        klass->unk34((u8 *)obj + klass->unk30);
-        obj->velY = HOPPER_JUMP_SPEED;
+    case TRANS_MSG_ENTER:
+        OBJ_CALL(obj, showSprite);
+        obj->speedY = HOPPER_JUMP_SPEED;
         obj->state = HOPPER_HOPPING;
         break;
-    case OBJ_MSG_FREE:
-        klass = obj->klass;
-        klass->unk3C((u8 *)obj + klass->unk38);
+    case TRANS_MSG_LEAVE:
+        OBJ_CALL(obj, hideSprite);
         obj->state = HOPPER_FREED;
         break;
-    case 5:
+    case TRANS_MSG_HURT:
         break;
     default:
         if (obj->state == HOPPER_HOPPING)
         {
-            obj->velX += obj->accelX;
-            dv = (s16)gravity + obj->weight;
-            obj->velY += dv;
-            obj->x += (s16)obj->velX;
-            y = obj->y + (s16)obj->velY;
-            obj->y = y;
-            if (y > obj->homeY)
+            obj->speedX += obj->accelX;
+            dv = (s16)gravity + obj->accelY;
+            obj->speedY += dv;
+            obj->pos.x += (s16)obj->speedX;
+            y = obj->pos.y + (s16)obj->speedY;
+            obj->pos.y = y;
+            if (y > obj->u.hopper.home.y)
             {
-                s32 homeX = obj->homeX;
-                s32 homeY = *(volatile s32 *)&obj->homeY;
-                obj->x = homeX;
-                obj->y = homeY;
-                obj->velY = HOPPER_JUMP_SPEED;
+                s32 homeX = obj->u.hopper.home.x;
+                s32 homeY = *(volatile s32 *)&obj->u.hopper.home.y;
+                obj->pos.x = homeX;
+                obj->pos.y = homeY;
+                obj->speedY = HOPPER_JUMP_SPEED;
             }
         }
         break;
     }
-    return OBJ_KEEP;
+    return TRANS_KEEP;
 }

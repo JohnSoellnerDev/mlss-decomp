@@ -2,33 +2,50 @@
 #define GUARD_STRUCT_CAM_OBJ_H
 
 #include "global.h"
+#include "struct/vec2.h"
 
-/* The transition scene's camera: scroll, pan offset, wobble and the hblank window. */
+struct Sprite;
+
+struct HblankLine
+{
+    u16 unk0;               /* BG2HOFS */
+    u16 unk2;               /* BG2VOFS */
+    u16 unk4;               /* BLDALPHA: EVA | EVB << 8 */
+    u16 unk6;
+};
+
+#define CAM_FLAG_ON 1      /* the lines give BG2's scroll and blend */
+#define CAM_FLAG_GROWING 4 /* scale grows towards targetScale, else it shrinks */
+
+/* The circle of light around hero A in the first transition scene, which BG2 draws scanline by scanline
+ * (irq_hblank_fx_bg). The second scene's struct IrisObj is the same without the lines. 24.8 fixed point. */
 struct CamObj
 {
-    u8 filler0[0x500];
-    s32 unk500; /* scroll X: -(target X + offset X), 8.8 fixed point */
-    s32 unk504; /* scroll Y */
-    s32 unk508; /* offset X from the followed point, 8.8 (the keys pan it) */
-    s32 unk50C; /* offset Y */
-    s16 unk510; /* wobble: added to offset X every wobble frame */
+    struct HblankLine lines[0xA0];
+    struct Vec2 scroll; /* minus the centre */
+    struct Vec2 offset; /* the centre, from the hero; the D-pad moves it */
+    s16 wobbleX;        /* added to the offset each frame of the wobble */
     u8 filler512[2];
-    u16 unk514; /* wobble: offset Y step this frame (3/64 of the cosine) */
+    u16 wobbleY;
     u8 filler516[2];
-    u16 unk518; /* wobble phase, +12 a frame from 1 until it passes 0xFF; 0: no wobble */
+    u16 wobblePhase; /* gCosineTable index, +12 a frame from 1 until it passes 0xFF; 0: no wobble */
     u8 filler51A[2];
-    s16 unk51C; /* copy of the wobble step */
+    s16 unk51C; /* copy of wobbleY */
     u8 filler51E[2];
     u16 unk520;
     u8 filler522[2];
-    void *unk524;
-    /* bit 0: the hblank handlers take BG2's scroll (and the blend) per line from gHblankTablePtr */
-    s16 unk528;
-    u8 filler52A[2];
-    s32 unk52C; /* zoom factor, set by cam_set_factor */
-    s32 unk530; /* window radius, scaled by the factor for the range test and the line table */
-    s32 unk534; /* radius the window grows to when bit 2 (unk528) is set */
-    s32 unk538; /* radius step per frame while growing */
+    struct Sprite *sprite;
+
+    union
+    {
+        s16 half;
+        u8 byte;
+    } flags; /* CAM_FLAG_* */
+
+    s32 radius; /* pixels */
+    s32 scale;  /* 16.16 */
+    s32 targetScale;
+    s32 scaleStep;
     s32 unk53C;
 };
 

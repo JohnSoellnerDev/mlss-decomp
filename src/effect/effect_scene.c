@@ -5,12 +5,12 @@
 #include "struct/vec2.h"
 #include "struct/dma_channel.h"
 #include "struct/child_obj.h"
-#include "struct/sprite_pos.h"
 #include "struct/effect_obj.h"
-#include "struct/tile_obj.h"
+#include "struct/tile_ring.h"
 #include "struct/obj_vtable.h"
 #include "struct/sys.h"
 #include "struct/vt_slot.h"
+#include "effect/banner_effects.h"
 #include "effect/effect_scene.h"
 #include "system/agb_main.h"
 #include "structs.h"
@@ -25,58 +25,33 @@
 #include "globals.h"
 #include "struct/sprite.h"
 
-// TileRing.cursor: where the next tile goes in the 32x32 ring
-struct RingCursor
-{
-    u8 col : 5;
-    u8 row : 5;
-    u8 rest : 6;
-    u8 filler2[2];
-};
-
-struct TileRing
-{
-    u16 ring[0x400];
-    struct RingCursor cursor;
-    u16 *mapBuf;         /* the unpacked map (obj_setup_tiles) */
-    u16 *srcMap;
-    s32 unk80C;
-    s32 unk810;
-    s32 lastX;
-    s32 lastY;
-    u16 tileCol;
-    u16 tileRow;
-    u16 mapW;
-    u16 mapH;
-};
-
 extern const u8 gTileBufferTag[];
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 /* Sets up the tile ring for a packed map: unpacks the map into a heap buffer, allocates the per-column table, and fills the ring's 32x32 tiles from the map at the camera's tile position (x, y in pixels).
- * Takes the same arguments as obj_fill_tilemap32; unk80C goes unused, as the column table is allocated here. */
-void obj_setup_tiles(ring, packedMap, mapW, mapH, x, y, unk810, unk80C) struct TileRing *ring;
+ * Takes the same arguments as obj_fill_tilemap32; surfaces goes unused, as the column table is allocated here. */
+void obj_setup_tiles(ring, packedMap, mapW, mapH, x, y, vramDest, surfaces) struct TileRing *ring;
 const void *packedMap;
 u16 mapW;
 u16 mapH;
 s32 x;
 s32 y;
-s32 unk810;
-s32 unk80C;
+s32 vramDest;
+u32 *surfaces;
 {
     struct RingCursor cursor;
     s32 row;
     s32 col;
     u16 **pMapBuf;
-    s32 *pColTable;
+    u32 **pColTable;
 
     ring->srcMap = (u16 *)packedMap;
     pMapBuf = &ring->mapBuf;
     *pMapBuf = heap_alloc((s16)mapH * (s16)mapW * 2, 1, gTileBufferTag, 0);
-    pColTable = &ring->unk80C;
-    *pColTable = (s32)heap_alloc((s16)mapW * 4, 1, gTileBufferTag, 0);
+    pColTable = &ring->surfaces;
+    *pColTable = heap_alloc((s16)mapW * 4, 1, gTileBufferTag, 0);
     gRamDecompressRoutine(packedMap, ring->mapBuf);
     ring->srcMap = ring->mapBuf;
-    ring->unk810 = unk810;
+    ring->vramDest = vramDest;
     ring->mapW = mapW;
     ring->mapH = mapH;
     ring->lastX = x;
@@ -85,7 +60,7 @@ s32 unk80C;
     ring->tileRow = y / 8;
     ring->cursor.col = ring->tileCol;
     ring->cursor.row = ring->tileRow;
-    obj_build_tile_table((struct TileObj *)ring);
+    obj_build_tile_table(ring);
     cursor = ring->cursor;
     for (row = 0; row < 32; row++)
     {
@@ -102,16 +77,16 @@ s32 unk80C;
 /* Fills the whole 32x32 tile ring from srcMap (mapW x mapH tiles, already unpacked) at the camera's
  * tile position (x, y in pixels), and sets the ring's position and cursor to match. obj_setup_tiles
  * does the same after unpacking. */
-void obj_fill_tilemap32(struct TileRing *ring, u16 *srcMap, u16 mapW, u16 mapH, s32 x, s32 y, s32 unk810,
-                        s32 unk80C)
+void obj_fill_tilemap32(struct TileRing *ring, u16 *srcMap, u16 mapW, u16 mapH, s32 x, s32 y, s32 vramDest,
+                        u32 *surfaces)
 {
     struct RingCursor cursor;
     s32 row;
     s32 col;
 
     ring->srcMap = srcMap;
-    ring->unk810 = unk810;
-    ring->unk80C = unk80C;
+    ring->vramDest = vramDest;
+    ring->surfaces = surfaces;
     ring->mapW = mapW;
     ring->mapH = mapH;
     ring->lastX = x;
@@ -289,8 +264,8 @@ struct EffectWorld
     u8 filler0[0x24];
     s32 posX;
     s32 posY;
-    struct TileObj *tilesA;
-    struct TileObj *tilesB;
+    struct TileRing *tilesA;
+    struct TileRing *tilesB;
     u8 filler34[0x3C - 0x34];
     struct EffectChild *child;
 };
@@ -298,14 +273,6 @@ struct EffectWorld
 extern u32 gClassEa60[];
 extern u32 gClassEa78[];
 extern u32 gClassE9e8[];
-
-struct EffectC
-{
-    struct Sprite *sprite;
-    s32 angle;
-    s32 state;
-    s32 timer;
-};
 
 extern u32 gEffectStateClass[];
 extern u32 gUnknownEffectStateTable[];
@@ -329,18 +296,6 @@ struct EffectHead
     u32 a;
     u32 b;
     u32 c;
-};
-
-struct EffectB
-{
-    u16 timer;
-    s16 state;
-    u16 ofsX;
-    u16 ofsY;
-    struct SpritePos *outX;
-    struct SpritePos *outY;
-    s32 posX;
-    s32 posY;
 };
 
 static inline void *obj_src_lookup(struct EffectObj *obj)
@@ -398,14 +353,14 @@ u32 classify_tile_code(void *obj, u32 tile, s32 row)
 
 /* Scans tilemap column `col` from the top for the first ground tile and returns its row and
  * surface kind (a slope's kind depends on its horizontal flip), or row 32 when there is none. */
-u32 obj_classify_row(struct TileObj *obj, u32 col)
+u32 obj_classify_row(struct TileRing *obj, u32 col)
 {
     struct RowClass result;
     s32 row;
 
     for (row = 0; row < TILEMAP_ROWS; row++)
     {
-        u16 tile = obj->tiles808[obj->tileWidth * row + col];
+        u16 tile = obj->srcMap[obj->mapW * row + col];
 
         switch (tile & TILE_NUM_MASK)
         {
@@ -456,14 +411,14 @@ u32 obj_classify_row(struct TileObj *obj, u32 col)
 }
 
 /* Returns the ground's y in pixels under x = pos (24.8 fixed point): the top row of the column's
- * surface entry (obj_build_tile_table, columns wrap at tileWidth) times 8, plus how far the
+ * surface entry (obj_build_tile_table, columns wrap at mapW) times 8, plus how far the
  * slope's top has dropped at x within the tile. */
-s16 view_coord(struct TileObj *obj, s32 pos)
+s16 view_coord(struct TileRing *obj, s32 pos)
 {
     s32 x = pos >> 8;
     u32 surface;
 
-    surface = ((u32 *)obj->tiles80C)[(s16)(((u32)x >> 3) % obj->tileWidth)];
+    surface = obj->surfaces[(s16)(((u32)x >> 3) % obj->mapW)];
     switch (SURFACE_KIND(surface))
     {
     case SURFACE_SOLID:
@@ -512,15 +467,15 @@ s16 view_coord(struct TileObj *obj, s32 pos)
 
 /* Scans the tilemap column at x down from row y >> 3 for the first ground tile (inlined copy of
    scan_classify_rows_up). */
-static inline u32 scan_rows_from(struct TileObj *obj, u32 x, u32 y)
+static inline u32 scan_rows_from(struct TileRing *obj, u32 x, u32 y)
 {
     s32 row;
     u32 result;
-    s16 col = (x >> 3) % obj->tileWidth;
+    s16 col = (x >> 3) % obj->mapW;
 
     for (row = y >> 3; row < TILEMAP_ROWS; row++)
     {
-        u32 tile = obj->tiles808[(obj->tileWidth * row) + (x >> 3)];
+        u32 tile = obj->srcMap[(obj->mapW * row) + (x >> 3)];
 
         result = classify_tile_code(obj, (u16)tile, row);
         if (SURFACE_ROW(result) != TILEMAP_ROWS)
@@ -530,7 +485,7 @@ found:
     return result;
 }
 
-s16 scan_special_run(struct TileObj *obj, s32 xpos, s32 ypos)
+s16 scan_special_run(struct TileRing *obj, s32 xpos, s32 ypos)
 {
     s32 x = xpos >> 8;
     u32 surface;
@@ -583,13 +538,13 @@ s16 scan_special_run(struct TileObj *obj, s32 xpos, s32 ypos)
 }
 
 /* Returns the slope step (0, +-0x10 or +-0x20) of the surface kind that the tile column at
-   pos has in tiles80C (see enum SurfaceKind). */
-s32 tile_step_by_mode(struct TileObj *obj, s32 pos)
+   pos has in surfaces (see enum SurfaceKind). */
+s32 tile_step_by_mode(struct TileRing *obj, s32 pos)
 {
     u32 entry;
     s32 kind;
 
-    entry = ((u32 *)obj->tiles80C)[(s16)(((u32)(pos >> 8) >> 3) % obj->tileWidth)];
+    entry = obj->surfaces[(s16)(((u32)(pos >> 8) >> 3) % obj->mapW)];
     kind = SURFACE_KIND(entry);
     switch (kind)
     {
@@ -611,7 +566,7 @@ s32 tile_step_by_mode(struct TileObj *obj, s32 pos)
 
 /* Returns the 8-bit angle of the view line between two positions x and y on obj's view: the rows at x and y
  * are projected with view_coord, and arc_tan2 turns their offset and the horizontal span (y - x) into an angle. */
-s32 view_angle(struct TileObj *obj, s32 x, s32 y)
+s32 view_angle(struct TileRing *obj, s32 x, s32 y)
 {
     u16 rowX = view_coord(obj, x);
     s16 rowY = view_coord(obj, y);
@@ -621,31 +576,31 @@ s32 view_angle(struct TileObj *obj, s32 x, s32 y)
     return (arc_tan2(dx, (s16)dy) << 16) >> 24;
 }
 
-/* Fills the per-column surface table (tiles80C) with obj_classify_row's entry
+/* Fills the per-column surface table (surfaces) with obj_classify_row's entry
  * for each tile column. */
-void obj_build_tile_table(struct TileObj *obj)
+void obj_build_tile_table(struct TileRing *obj)
 {
     u32 *table;
     u32 *entry;
     s32 col;
 
-    for (col = 0; col < obj->tileWidth; col++)
+    for (col = 0; col < obj->mapW; col++)
     {
-        table = obj->tiles80C;
+        table = obj->surfaces;
         entry = (u32 *)(col * 4 + (u32)table);
         *entry = obj_classify_row(obj, col);
     }
 }
 
-u32 scan_classify_rows_down(struct TileObj *obj, u32 x, u32 y)
+u32 scan_classify_rows_down(struct TileRing *obj, u32 x, u32 y)
 {
     s32 row;
     u32 result;
-    s16 col = (x >> 3) % obj->tileWidth;
+    s16 col = (x >> 3) % obj->mapW;
 
     for (row = y >> 3; row > 0; row--)
     {
-        u16 tile = obj->tiles808[obj->tileWidth * row + (x >> 3)];
+        u16 tile = obj->srcMap[obj->mapW * row + (x >> 3)];
 
         result = classify_tile_code(obj, tile & TILE_NUM_MASK, row);
         if ((s8)result != TILEMAP_ROWS)
@@ -654,15 +609,15 @@ u32 scan_classify_rows_down(struct TileObj *obj, u32 x, u32 y)
     return result;
 }
 
-u32 scan_classify_rows_up(struct TileObj *obj, u32 x, u32 y)
+u32 scan_classify_rows_up(struct TileRing *obj, u32 x, u32 y)
 {
     s32 row;
     u32 result;
-    s16 col = (x >> 3) % obj->tileWidth;
+    s16 col = (x >> 3) % obj->mapW;
 
     for (row = y >> 3; row < TILEMAP_ROWS; row++)
     {
-        u16 tile = obj->tiles808[(obj->tileWidth * row) + (x >> 3)];
+        u16 tile = obj->srcMap[(obj->mapW * row) + (x >> 3)];
         result = classify_tile_code(obj, tile, row);
         if (SURFACE_ROW(result) != TILEMAP_ROWS)
         {
@@ -673,43 +628,43 @@ u32 scan_classify_rows_up(struct TileObj *obj, u32 x, u32 y)
     return result;
 }
 
-/* Returns the surface entry (tiles80C) of the tile column at x (8 units per tile column; columns wrap
-   at tileWidth). */
-u32 tile_col_entry(struct TileObj *obj, u32 x)
+/* Returns the surface entry (surfaces) of the tile column at x (8 units per tile column; columns wrap
+   at mapW). */
+u32 tile_col_entry(struct TileRing *obj, u32 x)
 {
-    return ((u32 *)obj->tiles80C)[(s16)((x >> 3) % obj->tileWidth)];
+    return obj->surfaces[(s16)((x >> 3) % obj->mapW)];
 }
 
-/* Copies the object's 0x800-byte tilemap to VRAM at unk810 with DMA3 (32-bit words, enabled).
+/* Copies the object's 0x800-byte tilemap to VRAM at vramDest with DMA3 (32-bit words, enabled).
  * Returns the DMA control register. */
-u32 dma3_copy_tilemap(struct TileObj *obj)
+u32 dma3_copy_tilemap(struct TileRing *obj)
 {
     struct DmaChannel *dma = (struct DmaChannel *)REG_ADDR_DMA3SAD;
 
     dma->sad = (u32)obj;
-    dma->dad = obj->unk810;
+    dma->dad = obj->vramDest;
     dma->cnt.word = 0x84000200;
     return dma->cnt.word;
 }
 
-/* Frees the object's two tile buffers (tiles804 and the per-column surface table tiles80C), if
+/* Frees the object's two tile buffers (mapBuf and the per-column surface table surfaces), if
  * they are allocated, and clears their pointers. */
-void obj_free_tile_bufs(struct TileObj *obj)
+void obj_free_tile_bufs(struct TileRing *obj)
 {
-    if (obj->tiles804 != NULL)
+    if (obj->mapBuf != NULL)
     {
-        heap_free_a(obj->tiles804);
-        obj->tiles804 = NULL;
+        heap_free_a(obj->mapBuf);
+        obj->mapBuf = NULL;
     }
-    if (obj->tiles80C != NULL)
+    if (obj->surfaces != NULL)
     {
-        heap_free_a(obj->tiles80C);
-        obj->tiles80C = NULL;
+        heap_free_a(obj->surfaces);
+        obj->surfaces = NULL;
     }
 }
 
 /* Frees the tile buffers of obj, then obj itself when flags bit 0 is set. */
-void obj_free_tiles(struct TileObj *obj, u32 flags)
+void obj_free_tiles(struct TileRing *obj, u32 flags)
 {
     obj_free_tile_bufs(obj);
     if (flags & 1)
@@ -718,12 +673,12 @@ void obj_free_tiles(struct TileObj *obj, u32 flags)
     }
 }
 
-/* Forgets the object's two tile buffers (tiles804 and tiles80C) without freeing them; see
+/* Forgets the object's two tile buffers (mapBuf and surfaces) without freeing them; see
  * obj_free_tile_bufs. */
-struct TileObj *obj_clear_tile_ptrs(struct TileObj *obj)
+struct TileRing *obj_clear_tile_ptrs(struct TileRing *obj)
 {
-    obj->tiles804 = NULL;
-    obj->tiles80C = NULL;
+    obj->mapBuf = NULL;
+    obj->surfaces = NULL;
     return obj;
 }
 
@@ -914,7 +869,7 @@ void obj_step_clamped(struct EffectObj *obj)
 
     obj->unk14 += obj->unk24;
     obj->unk18 += obj->unk28 + obj->unk10;
-    groundLimit = view_coord((struct TileObj *)obj->unk30, obj->unk14) << 8;
+    groundLimit = view_coord((struct TileRing *)obj->unk30, obj->unk14) << 8;
     if (obj->unk18 > groundLimit)
     {
         obj->unk18 = groundLimit;
@@ -1104,12 +1059,10 @@ s32 effect_step(struct EffectObj *effect, struct EffectWorld *scene)
         gEffectWorld = scene;
         scene->tilesA = obj_clear_tile_ptrs(heap_alloc2(0x824, 1, (const u8 *)gEffectTilesATag, 0));
         tilemap = gSceneBgGfxPack + 4;
-        obj_setup_tiles((struct TileRing *)scene->tilesA, tilemap, 0xE0, 0x20, state, state, 0x0600B800,
-                        state);
+        obj_setup_tiles(scene->tilesA, tilemap, 0xE0, 0x20, state, state, 0x0600B800, (u32 *)state);
         scene->tilesB = obj_clear_tile_ptrs(heap_alloc2(0x824, 1, (const u8 *)gEffectTilesBTag, 0));
         tilemap = gSceneBgGfxPack + 0x2F34;
-        obj_setup_tiles((struct TileRing *)scene->tilesB, tilemap, 0xE0, 0x20, state, state, 0x0600E800,
-                        state);
+        obj_setup_tiles(scene->tilesB, tilemap, 0xE0, 0x20, state, state, 0x0600E800, (u32 *)state);
     }
         init_bg_gfx(scene);
         scene->child = obj_init_ex(heap_alloc2(0x34, 1, (const u8 *)gEffectChildTag, 0), gEffectChildInit,
@@ -1137,8 +1090,8 @@ s32 effect_step(struct EffectObj *effect, struct EffectWorld *scene)
         table->fn34((u8 *)scene->child + table->ofs30, cam);
         scrollX = scene->posX >> 8;
         scrollY = scene->posY >> 8;
-        obj_scroll_tile_ring((struct TileRing *)scene->tilesA, scrollX, scrollY);
-        obj_scroll_tile_ring((struct TileRing *)scene->tilesB, scrollX, scrollY);
+        obj_scroll_tile_ring(scene->tilesA, scrollX, scrollY);
+        obj_scroll_tile_ring(scene->tilesB, scrollX, scrollY);
         // BG1HOFS/BG1VOFS, then BG3HOFS/BG3VOFS shadows
         reg = &gBg1HOfsShadow;
         *reg = scrollX;
@@ -1274,197 +1227,142 @@ void obj_set_class_ea88_keep(struct BaseObj *obj)
     obj->vtable = gClassEa88;
 }
 
-/* The sprite part at the start of the drop effects below (DropInEffect, DropEffect). */
-struct DropSprite
-{
-    void *sprite;
-    s32 x;
-    s32 y;
-    s32 unkC;
-    s32 unk10;
-    s32 vx;
-    s32 vy;
-};
-
-/* A language-specific sprite that drops in from above the screen, bounces and rests
- * (the same layout as struct EffectObj, which effect_step_a steps). */
-struct DropInEffect
-{
-    struct DropSprite entries[1]; /* 0x00 */
-    s32 restX;                     /* 0x1C */
-    s32 restY;                     /* 0x20 */
-    s32 unk24;
-    s32 unk28;
-    s32 timer;                     /* 0x2C */
-    s32 state;                     /* 0x30 */
-};
-
-/* A sprite dropped from above the screen that bounces on the floor (0x34 bytes, made by
- * effect_init_sprites, moved by effect_step_a). Same layout as SpriteEntries, whose
- * entries[1] really holds the fields from startX on. */
-struct DropEffect
-{
-    struct DropSprite sprites[1]; /* unk10: fall speed; vx/vy: offset added on screen */
-    s32 startX;                    /* 1/256 px */
-    s32 floorY;                    /* 1/256 px */
-    s32 unk24;
-    s32 unk28;
-    s32 timer;                     /* frames to wait after the last bounce */
-    s32 phase;                     /* 0: falling, 1: waiting */
-};
-
 /* Sets up the bouncing drop effect in `p` (a 0x34-byte buffer): one sprite with the current
  * language's record (0x39 + language, or 0x3E), starting 40 px above the screen at x = 120 px,
  * falling onto y = 80 px. Returns the effect. */
-s32 effect_init_sprites(void *p)
+struct DropBanner *effect_init_sprites(struct DropBanner *banner)
 {
-    struct DropEffect *effect = p;
-    void *sprite;
+    struct Sprite *sprite;
     s32 i;
 
-    effect->startX = 0x7800;
-    effect->floorY = 0x5000;
-    effect->unk24 = 0;
-    effect->unk28 = 0;
-    effect->timer = 300;
-    effect->phase = 0;
+    banner->startX = 0x7800;
+    banner->floorY = 0x5000;
+    banner->unk24 = 0;
+    banner->unk28 = 0;
+    banner->timer = 300;
+    banner->state = 0;
     i = 0;
     do
     {
         sprite = create_obj_de4(4, 0x5005, 1, -1, -1, -1, -1);
-        effect->sprites[i].sprite = sprite;
+        banner->parts[i].sprite = sprite;
         switch (gSys.lang)
         {
         case 0:
-            obj_load_record(effect->sprites[i].sprite, i * 6 + 0x39, -1, NULL, 0);
+            obj_load_record(banner->parts[i].sprite, i * 6 + 0x39, -1, NULL, 0);
             break;
         case 1:
-            obj_load_record(effect->sprites[i].sprite, i * 6 + 0x3A, -1, NULL, 0);
+            obj_load_record(banner->parts[i].sprite, i * 6 + 0x3A, -1, NULL, 0);
             break;
         case 2:
-            obj_load_record(effect->sprites[i].sprite, i * 6 + 0x3B, -1, NULL, 0);
+            obj_load_record(banner->parts[i].sprite, i * 6 + 0x3B, -1, NULL, 0);
             break;
         case 3:
-            obj_load_record(effect->sprites[i].sprite, i * 6 + 0x3C, -1, NULL, 0);
+            obj_load_record(banner->parts[i].sprite, i * 6 + 0x3C, -1, NULL, 0);
             break;
         case 4:
-            obj_load_record(effect->sprites[i].sprite, i * 6 + 0x3D, -1, NULL, 0);
+            obj_load_record(banner->parts[i].sprite, i * 6 + 0x3D, -1, NULL, 0);
             break;
         default:
             obj_load_record(sprite, i * 6 + 0x3E, -1, NULL, 0);
             break;
         }
-        sprite_update_cd0(effect->sprites[i].sprite);
-        effect->sprites[i].x = effect->startX;
-        effect->sprites[i].y = -0x2800;
-        effect->sprites[i].vx = 0;
-        effect->sprites[i].vy = 0;
-        effect->sprites[i].unkC = 0;
-        effect->sprites[i].unk10 = 0;
-        ((struct SpritePos *)effect->sprites[i].sprite)->x =
-            (effect->sprites[i].x + effect->sprites[i].vx) >> 8;
-        ((struct SpritePos *)effect->sprites[i].sprite)->y =
-            (effect->sprites[i].y + effect->sprites[i].vy) >> 8;
+        sprite_update_cd0(banner->parts[i].sprite);
+        banner->parts[i].x = banner->startX;
+        banner->parts[i].y = -0x2800;
+        banner->parts[i].ofsX = 0;
+        banner->parts[i].ofsY = 0;
+        banner->parts[i].unkC = 0;
+        banner->parts[i].speedY = 0;
+        banner->parts[i].sprite->x = (banner->parts[i].x + banner->parts[i].ofsX) >> 8;
+        banner->parts[i].sprite->y = (banner->parts[i].y + banner->parts[i].ofsY) >> 8;
         i++;
     } while (i <= 0);
-    return (s32)effect;
+    return banner;
 }
 
 /* Steps an effect: in state 0 it accelerates the y position, bounces it once when it passes 0x4FFF, and
  * writes the sprite position. In state 1 it counts down a timer (unk2C) and returns 1 when that runs out.
  * Returns 1 when the effect is finished. */
-s32 effect_step_a(struct EffectObj *effect)
+s32 effect_step_a(struct DropBanner *banner)
 {
     s32 delta;
     register s32 pos asm("r1");
-    switch (effect->unk30)
+    switch (banner->state)
     {
     case 0:
-        delta = effect->unk10 + 0x14;
-        effect->unk10 = delta;
-        pos = effect->unk08 + delta;
-        effect->unk08 = pos;
+        delta = banner->parts[0].speedY + 0x14;
+        banner->parts[0].speedY = delta;
+        pos = banner->parts[0].y + delta;
+        banner->parts[0].y = pos;
         if (pos > 0x4FFF)
         {
-            effect->unk10 = (-delta * 2) / 3;
-            if ((effect->unk10 >> 8) == 0)
+            banner->parts[0].speedY = (-delta * 2) / 3;
+            if ((banner->parts[0].speedY >> 8) == 0)
                 goto finish;
         }
-        ((struct SpritePos *)effect->unk00)->x = (effect->unk04 + effect->unk14) >> 8;
-        ((struct SpritePos *)effect->unk00)->y = (effect->unk08 + effect->unk18) >> 8;
+        banner->parts[0].sprite->x = (banner->parts[0].x + banner->parts[0].ofsX) >> 8;
+        banner->parts[0].sprite->y = (banner->parts[0].y + banner->parts[0].ofsY) >> 8;
         break;
     case 1:
-        if (--effect->unk2C <= 0)
+        if (--banner->timer <= 0)
             return 1;
         break;
     }
     return 0;
 finish:
-    effect->unk2C = 0x50;
-    effect->unk30 = 1;
+    banner->timer = 0x50;
+    banner->state = 1;
     return 0;
 }
 
 /* Releases the child object in unk00; when flags has OBJ_FREE_SELF (bit 0) set, also frees this object. */
-void obj_release_child_free(struct EffectObj *obj, u32 flags)
+void obj_release_child_free(struct DropBanner *banner, u32 flags)
 {
-    release_obj_131c((void *)obj->unk00);
-    if (flags & OBJ_FREE_SELF)
+    release_obj_131c(banner->parts[0].sprite);
+    if (flags & 1)
     {
-        heap_free_b(obj);
+        heap_free_b(banner);
     }
 }
 
 /* One step of the effect. State 1 drifts the sprite pair (posX up, posY down by 1000 in 8.8
  * fixed point each step) until its timer runs out, then state 2 holds it for 0x50 more steps.
  * Returns 1 once that hold is over, 0 otherwise. */
-s32 effect_step_b(struct EffectB *obj)
+s32 effect_step_b(struct SpritePair *pair)
 {
-    switch (obj->state)
+    switch (pair->state)
     {
     case 0:
         break;
     case 1:
-        obj->timer--;
-        if ((s16)obj->timer < 0)
+        pair->timer--;
+        if ((s16)pair->timer < 0)
         {
-            obj->timer = 0x50;
-            obj->state++;
+            pair->timer = 0x50;
+            pair->state++;
         }
-        obj->posX += 1000;
-        obj->posY += -1000;
-        obj->outX->x = (obj->posX >> 8) + obj->ofsX;
-        obj->outY->x = (obj->posY >> 8) + obj->ofsY;
+        pair->x[0] += 1000;
+        pair->x[1] += -1000;
+        pair->sprites[0]->x = (pair->x[0] >> 8) + pair->xOfs[0];
+        pair->sprites[1]->x = (pair->x[1] >> 8) + pair->xOfs[1];
         break;
     case 2:
-        obj->timer--;
-        if ((s16)obj->timer > 0)
+        pair->timer--;
+        if ((s16)pair->timer > 0)
             return 0;
         return 1;
     }
     return 0;
 }
 
-/* Two sprites that start at the screen's left and right edges and slide together (0x18 bytes,
- * cleared by obj_clear_bounds, set up by effect_init_sprite_pair, moved by effect_step_b, which
- * sees the same object as a struct EffectB). */
-struct SpritePair
-{
-    u16 timer;       /* frames left to slide */
-    s16 state;       /* 1: sliding, 2: holding */
-    u16 xOfs[2];     /* per-language x nudge added to each sprite on screen, px */
-    void *sprites[2];
-    s32 x[2];        /* 1/256 px */
-};
-
 /* Sets up the sliding sprite pair in `p` (a struct SpritePair): two sprites with the current
  * language's records (0x2E + language and 0x34 + language, or 0x2D and 0x33 for others) at y 80,
  * the first at the screen's left edge and the second at x 240, each nudged by a few pixels in
  * languages 1-4, sliding together for 30 frames. */
-void effect_init_sprite_pair(void *p)
+void effect_init_sprite_pair(struct SpritePair *pair)
 {
-    struct SpritePair *pair = p;
-    void *sprite;
+    struct Sprite *sprite;
     s32 i;
 
     for (i = 0; i < 2; i++)
@@ -1502,8 +1400,8 @@ void effect_init_sprite_pair(void *p)
         }
         sprite_update_cd0(pair->sprites[i]);
         pair->x[i] = (i * 15) << 12; /* 0 or 240 px */
-        ((struct SpritePos *)pair->sprites[i])->x = pair->x[i] >> 8;
-        ((struct SpritePos *)pair->sprites[i])->y = 80;
+        pair->sprites[i]->x = pair->x[i] >> 8;
+        pair->sprites[i]->y = 80;
     }
     pair->timer = 30;
     pair->state = 1;
@@ -1511,45 +1409,44 @@ void effect_init_sprite_pair(void *p)
 
 /* Releases the effect's two child objects (unk08 and unk0C) when they are set. With flags bit 0 the
  * effect itself is freed too. */
-void obj_release_two_children(struct EffectObj *obj, u32 flags)
+void obj_release_two_children(struct SpritePair *pair, u32 flags)
 {
-    if (obj->unk08 != 0)
+    if (pair->sprites[0] != NULL)
     {
-        release_obj_131c((void *)obj->unk08);
+        release_obj_131c(pair->sprites[0]);
     }
-    if (obj->unk0C != NULL)
+    if (pair->sprites[1] != NULL)
     {
-        release_obj_131c(obj->unk0C);
+        release_obj_131c(pair->sprites[1]);
     }
     if (flags & 1)
     {
-        heap_free_b(obj);
+        heap_free_b(pair);
     }
 }
 
 /* Clears a sliding sprite pair (struct SpritePair): both sprite pointers, both x positions,
  * both per-language x nudges, the timer and the state. Returns the object. */
-struct EffectB *obj_clear_bounds(struct EffectB *obj)
+struct SpritePair *obj_clear_bounds(struct SpritePair *pair)
 {
-    struct SpritePair *p = (struct SpritePair *)obj;
     s32 i;
 
     for (i = 0; i < 2; i++)
     {
-        p->sprites[i] = NULL;
-        p->x[i] = 0;
+        pair->sprites[i] = NULL;
+        pair->x[i] = 0;
     }
-    p->timer = 0;
-    p->state = 0;
-    p->xOfs[0] = 0;
-    p->xOfs[1] = 0;
-    return obj;
+    pair->timer = 0;
+    pair->state = 0;
+    pair->xOfs[0] = 0;
+    pair->xOfs[1] = 0;
+    return pair;
 }
 
 /* Sets up the zoom-in banner of a transition (stepped by effect_step_c): creates its sprite from
  * record 0x22-0x26 (one per language in gSys[0x8C0], 0x21 otherwise) centred on screen at
  * (120, 80), and starts it at angle 0x100, state 0, timer 0. */
-struct EffectC *effect_create_sprites(struct EffectC *banner)
+struct ZoomBanner *effect_create_sprites(struct ZoomBanner *banner)
 {
     void *sprite;
     s32 y;
@@ -1586,7 +1483,7 @@ struct EffectC *effect_create_sprites(struct EffectC *banner)
     return banner;
 }
 
-static inline void effect_c_wave(struct EffectC *obj, s32 phase)
+static inline void effect_c_wave(struct ZoomBanner *obj, s32 phase)
 {
     obj->sprite->scaleX = (gSineTable[phase & 0xFF] / 64) * 2;
     obj->sprite->scaleY = (gSineTable[phase & 0xFF] / 64) * 2;
@@ -1596,7 +1493,7 @@ static inline void effect_c_wave(struct EffectC *obj, s32 phase)
  * follows a sine wave of `angle` (8.8, 0x100 steps a cycle): it grows while the angle runs up to
  * 0x40 at 2 steps a frame, eases back a little up to 0x60 at 4 steps a frame, then holds for 80
  * frames. Returns 1 once it is done, 0 while it runs. */
-u32 effect_step_c(struct EffectC *banner)
+u32 effect_step_c(struct ZoomBanner *banner)
 {
     s32 phase = banner->angle >> 8;
 
@@ -1631,112 +1528,111 @@ u32 effect_step_c(struct EffectC *banner)
 }
 
 /* Releases the object held in unk00 (its child), then frees the object itself when flags bit 0 is set. */
-void obj_release_child_free_b(struct EffectObj *obj, u32 flags)
+void obj_release_child_free_b(struct ZoomBanner *banner, u32 flags)
 {
-    release_obj_131c((void *)obj->unk00);
+    release_obj_131c(banner->sprite);
     if (flags & 1)
     {
-        heap_free_b(obj);
+        heap_free_b(banner);
     }
 }
 
 /* Sets up a drop-in effect: rests at screen (120, 80) for 300 frames, and creates its sprite
  * (records 0x4A-0x4F, one per language in gSys[0x8C0]) at x 120, 40 pixels above the screen. */
-s32 effect_init_sprites_b(void *p)
+struct DropBanner *effect_init_sprites_b(struct DropBanner *banner)
 {
-    struct DropInEffect *obj = p;
-    void *sprite;
+    struct Sprite *sprite;
     s32 i;
 
-    obj->restX = 0x7800;
-    obj->restY = 0x5000;
-    obj->unk24 = 0;
-    obj->unk28 = 0;
-    obj->timer = 300;
-    obj->state = 0;
+    banner->startX = 0x7800;
+    banner->floorY = 0x5000;
+    banner->unk24 = 0;
+    banner->unk28 = 0;
+    banner->timer = 300;
+    banner->state = 0;
     i = 0;
     do
     {
         sprite = create_obj_de4(4, 0x5005, 1, -1, -1, -1, -1);
-        obj->entries[i].sprite = sprite;
+        banner->parts[i].sprite = sprite;
         switch (gSys.lang) // language
         {
         case 0:
-            obj_load_record(obj->entries[i].sprite, i * 6 + 0x4B, -1, NULL, 0);
+            obj_load_record(banner->parts[i].sprite, i * 6 + 0x4B, -1, NULL, 0);
             break;
         case 1:
-            obj_load_record(obj->entries[i].sprite, i * 6 + 0x4C, -1, NULL, 0);
+            obj_load_record(banner->parts[i].sprite, i * 6 + 0x4C, -1, NULL, 0);
             break;
         case 2:
-            obj_load_record(obj->entries[i].sprite, i * 6 + 0x4D, -1, NULL, 0);
+            obj_load_record(banner->parts[i].sprite, i * 6 + 0x4D, -1, NULL, 0);
             break;
         case 3:
-            obj_load_record(obj->entries[i].sprite, i * 6 + 0x4E, -1, NULL, 0);
+            obj_load_record(banner->parts[i].sprite, i * 6 + 0x4E, -1, NULL, 0);
             break;
         case 4:
-            obj_load_record(obj->entries[i].sprite, i * 6 + 0x4F, -1, NULL, 0);
+            obj_load_record(banner->parts[i].sprite, i * 6 + 0x4F, -1, NULL, 0);
             break;
         default:
             obj_load_record(sprite, i * 6 + 0x4A, -1, NULL, 0);
             break;
         }
-        sprite_update_cd0(obj->entries[i].sprite);
-        obj->entries[i].x = obj->restX;
-        obj->entries[i].y = -0x2800;
-        obj->entries[i].vx = 0;
-        obj->entries[i].vy = 0;
-        obj->entries[i].unkC = 0;
-        obj->entries[i].unk10 = 0;
-        ((struct SpritePos *)obj->entries[i].sprite)->x = (obj->entries[i].x + obj->entries[i].vx) >> 8;
-        ((struct SpritePos *)obj->entries[i].sprite)->y = (obj->entries[i].y + obj->entries[i].vy) >> 8;
+        sprite_update_cd0(banner->parts[i].sprite);
+        banner->parts[i].x = banner->startX;
+        banner->parts[i].y = -0x2800;
+        banner->parts[i].ofsX = 0;
+        banner->parts[i].ofsY = 0;
+        banner->parts[i].unkC = 0;
+        banner->parts[i].speedY = 0;
+        banner->parts[i].sprite->x = (banner->parts[i].x + banner->parts[i].ofsX) >> 8;
+        banner->parts[i].sprite->y = (banner->parts[i].y + banner->parts[i].ofsY) >> 8;
         i++;
     } while (i <= 0);
-    return (s32)obj;
+    return banner;
 }
 
 /* Falling effect. In state 0 gravity adds 0x14 to the vertical speed (unk10) each frame and moves the
    height (unk08). When the height passes the floor (0x4FFF) it bounces at -2/3 of its speed; once the
    bounce is under a pixel it stops and goes to state 1 with a wait of 0x50 frames. State 1 counts that
    wait down and returns 1 when it is over. The sprite's position is the height and x/y plus their offsets. */
-s32 effect_step_d(struct EffectObj *obj)
+s32 effect_step_d(struct DropBanner *banner)
 {
     s32 vel;
     register s32 y asm("r1");
-    switch (obj->unk30)
+    switch (banner->state)
     {
     case 0:
-        vel = obj->unk10 + 0x14;
-        obj->unk10 = vel;
-        y = obj->unk08 + vel;
-        obj->unk08 = y;
+        vel = banner->parts[0].speedY + 0x14;
+        banner->parts[0].speedY = vel;
+        y = banner->parts[0].y + vel;
+        banner->parts[0].y = y;
         if (y > 0x4FFF)
         {
-            obj->unk10 = (-vel * 2) / 3;
-            if ((obj->unk10 >> 8) == 0)
+            banner->parts[0].speedY = (-vel * 2) / 3;
+            if ((banner->parts[0].speedY >> 8) == 0)
                 goto finish;
         }
-        ((struct SpritePos *)obj->unk00)->x = (obj->unk04 + obj->unk14) >> 8;
-        ((struct SpritePos *)obj->unk00)->y = (obj->unk08 + obj->unk18) >> 8;
+        banner->parts[0].sprite->x = (banner->parts[0].x + banner->parts[0].ofsX) >> 8;
+        banner->parts[0].sprite->y = (banner->parts[0].y + banner->parts[0].ofsY) >> 8;
         break;
     case 1:
-        if (--obj->unk2C <= 0)
+        if (--banner->timer <= 0)
             return 1;
         break;
     }
     return 0;
 finish:
-    obj->unk2C = 0x50;
-    obj->unk30 = 1;
+    banner->timer = 0x50;
+    banner->state = 1;
     return 0;
 }
 
 /* Releases the sprite whose pointer is the object's first word, then frees the object when free_flag bit 0
  * is set. */
-void obj_release_child_free_c(void *obj, u32 free_flag)
+void obj_release_child_free_c(struct DropBanner *banner, u32 flags)
 {
-    release_obj_131c(*(void **)obj);
-    if (free_flag & 1)
+    release_obj_131c(banner->parts[0].sprite);
+    if (flags & 1)
     {
-        heap_free_b(obj);
+        heap_free_b(banner);
     }
 }

@@ -131,15 +131,6 @@ struct TileObj
     u8 flags35B;
     u8 filler35C[0x368 - 0x35C];
     u8 *unk368;
-    u8 filler36C[0x800 - 0x36C];
-    u8 unk800[4];
-    void *tiles804;
-    u16 *tiles808;
-    void *tiles80C;
-    u32 unk810;
-    u8 filler814[0x820 - 0x814];
-    u16 tileWidth;
-    u8 filler822[0x824 - 0x822];
 };
 
 #endif // GUARD_STRUCT_TILE_OBJ_H

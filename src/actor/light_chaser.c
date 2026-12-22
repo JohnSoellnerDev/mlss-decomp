@@ -11,66 +11,13 @@
 #include "scene/scene_setup.h"
 #include "system/agb_main.h"
 #include "actor/light_chaser.h"
-#include "struct/char_obj.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "scene/transition_scene.h"
 #include "globals.h"
-#include "struct/e0_e0_char.h"
+#include "struct/trans_obj.h"
 
-struct InitRecord;
-struct TileObj;
-
-struct Sprite *obj_get_sprite(void *obj);
-
-void obj_init_from_record(void *obj, struct InitRecord *arg);
-void obj_create_sprite(void *obj, u32 zero);
-void obj_set_sprite_kind(void *obj, u32 kind);
-void obj_release_sprite(void *obj);
-
-/* Messages an object's behavior gets besides the per-frame update (0). */
-enum
-{
-    OBJ_MSG_START = 3,
-    OBJ_MSG_FREE = 4,
-    OBJ_MSG_JUMP_TO_HERO_A = 6, // jump so it comes down where hero A will be in 90 frames
-    OBJ_MSG_JUMP_AWAY = 0x12,   // jump and fall out of the screen
-};
-
-// What a behavior function returns.
-enum
-{
-    OBJ_KEEP = 0,
-    OBJ_DONE = 1,     // remove it
-    OBJ_MISSED = 2,   // left behind by the bros
-};
-
-/* An enemy (class E380, made by obj_init_e380) that floats towards hero A and vanishes
-   when it stays in the light circle around hero A. Positions are 8.8 pixels. 0x44 bytes. */
-struct LightChaser
-{
-    struct Sprite *sprite;  /* unk04/unk06: scale (0x100 = full size), unk11 bit 6: mirror */
-    s32 posX;
-    s32 posY;
-    u8 filler0C[8];
-    s16 velX;
-    u8 filler16[2];
-    u16 velY;
-    u8 filler1A[6];
-    u16 fallAccel;          /* added to the frame's gravity while falling */
-    u8 filler22[2];
-    u8 state;               /* LIGHT_CHASER_* */
-    u8 filler25[7];
-    u8 unk2C;               /* unk2C/unk2D: bytes 0xA/0xB of the init record */
-    u8 unk2D;
-    u8 filler2E[2];
-    struct E0E0Table *klass;
-    u32 unk34;
-    struct Sprite *poof;    /* puff shown where it vanishes */
-    u16 kind;
-    u16 bobPhase;           /* gSineTable index of the up-and-down bob */
-    u8 lightTimer;          /* frames spent in the light */
-    u8 shake;               /* 0 or 4: x jitter while in the light */
-};
+struct TileRing;
 
 enum
 {
@@ -81,28 +28,27 @@ enum
     LIGHT_CHASER_IN_LIGHT = 6,
 };
 
-/* Sets up a light chaser (class E380) of the given kind from its init record: a random bob phase,
-   its sprite, and the puff it shows where it vanishes (record 0x27; record bytes 0xA and 0xB go to
-   the puff's unkE and to each of its four 2-bit fields at +0x1F). */
-struct LightChaser *obj_init_e380(struct LightChaser *obj, u32 initArg, u16 kind)
+/* Makes a light chaser (class E380): a random bob phase, its sprite, and a puff sprite (record 0x27) with the
+ * same depth and priority. */
+struct TransObj *obj_init_e380(struct TransObj *obj, const struct TransSpawn *spawn, u16 kind)
 {
-    obj_init_from_record(obj, (struct InitRecord *)initArg);
-    obj->klass = (struct E0E0Table *)gClassE380;
-    obj->kind = kind;
-    obj->unk34 = 0;
+    obj_init_from_record(obj, spawn);
+    obj->klass = &gClassE380;
+    obj->u.chaser.param = kind;
+    obj->u.chaser.child = 0;
     obj->state = LIGHT_CHASER_GONE;
-    obj->lightTimer = 0;
-    obj->shake = 0;
-    obj->poof = NULL;
-    obj->bobPhase = rand_below(0xFF, mt19937_next());
+    obj->u.chaser.lightTimer = 0;
+    obj->u.chaser.shake = 0;
+    obj->u.chaser.puff = NULL;
+    obj->u.chaser.phase = rand_below(0xFF, mt19937_next());
     obj_create_sprite(obj, 0);
-    obj->poof = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    obj_load_record(obj->poof, 0x27, -1, NULL, 0);
-    obj->poof->depth = obj->unk2C;
-    obj->poof->priority.bits.prio0 = obj->unk2D;
-    obj->poof->priority.bits.prio1 = obj->unk2D;
-    obj->poof->priority.bits.prio2 = obj->unk2D;
-    obj->poof->priority.bits.prio3 = obj->unk2D;
+    obj->u.chaser.puff = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+    obj_load_record(obj->u.chaser.puff, 0x27, -1, NULL, 0);
+    obj->u.chaser.puff->depth = obj->depth;
+    obj->u.chaser.puff->priority.bits.prio0 = obj->priority;
+    obj->u.chaser.puff->priority.bits.prio1 = obj->priority;
+    obj->u.chaser.puff->priority.bits.prio2 = obj->priority;
+    obj->u.chaser.puff->priority.bits.prio3 = obj->priority;
     return obj;
 }
 
@@ -110,18 +56,18 @@ struct LightChaser *obj_init_e380(struct LightChaser *obj, u32 initArg, u16 kind
    way, sending hero A message 5 on touch). Caught in the light it shakes, and after 30
    frames shrinks to a puff and is gone (returns 1). Out of the light again, it chases on.
    `gravity` is the frame's fall speed step. */
-u32 obj_behavior_e360(struct LightChaser *obj, u32 ctx, u16 gravity, u32 arg3, u8 msg)
+u32 obj_behavior_e360(struct TransObj *obj, struct TileRing *ground, u16 gravity, struct Vec2 *scroll, u8 msg)
 {
     switch (msg)
     {
-    case OBJ_MSG_START:
-        obj->klass->unk34((u8 *)obj + obj->klass->unk30);
+    case TRANS_MSG_ENTER:
+        OBJ_CALL(obj, showSprite);
         obj->state = LIGHT_CHASER_CHASE;
         return 0;
-    case OBJ_MSG_FREE:
+    case TRANS_MSG_LEAVE:
         obj_release_sprite(obj);
         return 0;
-    case 1:
+    case TRANS_MSG_CREATED:
     case 2:
         return 0;
     }
@@ -129,49 +75,49 @@ u32 obj_behavior_e360(struct LightChaser *obj, u32 ctx, u16 gravity, u32 arg3, u
     switch (obj->state)
     {
     case LIGHT_CHASER_POOF:
-        if ((obj->poof->flags.byte & 8) == 0)
+        if ((obj->u.chaser.puff->flags.byte & 8) == 0)
         {
-            obj->poof->x = obj->sprite->x;
-            obj->poof->y = obj->sprite->y;
+            obj->u.chaser.puff->x = obj->sprite->x;
+            obj->u.chaser.puff->y = obj->sprite->y;
             obj->sprite->flags.bits.refresh = 1;
             return 0;
         }
-        obj->poof->flags.bits.refresh = 1;
+        obj->u.chaser.puff->flags.bits.refresh = 1;
         obj->state = LIGHT_CHASER_GONE;
         return 1;
     case LIGHT_CHASER_FALL:
     {
         s32 t;
 
-        obj->posY += (s16)obj->velY;
-        t = (s16)gravity + obj->fallAccel;
-        obj->velY += t;
-        obj->fallAccel = 0;
+        obj->pos.y += (s16)obj->speedY;
+        t = (s16)gravity + obj->accelY;
+        obj->speedY += t;
+        obj->accelY = 0;
         break;
     }
     case LIGHT_CHASER_IN_LIGHT:
-        if (obj_point_in_iris((struct IrisObj *)gGamePtr->camTarget, &obj->posX, &gGamePtr->charA->x) == 0)
+        if (obj_point_in_iris(gGamePtr->light, &obj->pos, &gGamePtr->heroA->pos) == 0)
         {
             obj_set_sprite_kind(obj, 2);
             obj->state = LIGHT_CHASER_CHASE;
             return 0;
         }
-        obj->lightTimer += 1;
-        if (obj->lightTimer > 0x1D)
+        obj->u.chaser.lightTimer += 1;
+        if (obj->u.chaser.lightTimer > 0x1D)
         {
             obj->sprite->scaleX -= 4;
             obj->sprite->scaleY -= 4;
             if ((s16)obj->sprite->scaleX <= 0x20)
             {
-                obj->poof->x = obj->sprite->x;
-                obj->poof->y = obj->sprite->y;
-                sprite_update_cd0(obj->poof);
+                obj->u.chaser.puff->x = obj->sprite->x;
+                obj->u.chaser.puff->y = obj->sprite->y;
+                sprite_update_cd0(obj->u.chaser.puff);
                 obj->state = LIGHT_CHASER_POOF;
                 return 0;
             }
         }
-        obj->shake = 4 - obj->shake;
-        obj->posX += ((s8)obj->shake - 2) << 8;
+        obj->u.chaser.shake = 4 - obj->u.chaser.shake;
+        obj->pos.x += ((s8)obj->u.chaser.shake - 2) << 8;
         return 0;
     case LIGHT_CHASER_CHASE:
     {
@@ -184,38 +130,37 @@ u32 obj_behavior_e360(struct LightChaser *obj, u32 ctx, u16 gravity, u32 arg3, u
         s32 heightOffset;
 
         heightOffset = 0x2000;
-        if (obj_point_in_iris((struct IrisObj *)gGamePtr->camTarget, &obj->posX, &gGamePtr->charA->x) != 0)
+        if (obj_point_in_iris(gGamePtr->light, &obj->pos, &gGamePtr->heroA->pos) != 0)
         {
-            obj->lightTimer = 0;
+            obj->u.chaser.lightTimer = 0;
             obj_set_sprite_kind(obj, 7);
             obj->state = LIGHT_CHASER_IN_LIGHT;
             return 0;
         }
-        if (hitboxes_overlap((struct IrisObj *)obj, (struct IrisObj *)gGamePtr->charA) != 0)
+        if (hitboxes_overlap(obj, gGamePtr->heroA) != 0)
         {
-            heroClass = ((struct E0E0Char *)gGamePtr->charA)->unk30;
-            heroClass->unk14((u8 *)gGamePtr->charA + heroClass->unk10, ctx, (s16)gravity, arg3, 5);
+            OBJ_CALL(gGamePtr->heroA, update, ground, (s16)gravity, scroll, TRANS_MSG_HURT);
         }
         if ((s16)obj->sprite->scaleX > 0xFF)
         {
             /* full size: move half a pixel a frame towards hero A */
             obj->sprite->scaleX = 0x100;
             obj->sprite->scaleY = 0x100;
-            dx = gGamePtr->charA->x - obj->posX;
-            dy = gGamePtr->charA->y - (obj->posY + heightOffset);
+            dx = gGamePtr->heroA->pos.x - obj->pos.x;
+            dy = gGamePtr->heroA->pos.y - (obj->pos.y + heightOffset);
             dist = SQRT(dx * dx + dy * dy);
             dy = (dy << 7) / dist;
             dx = (dx << 7) / dist;
-            obj->velX = dx;
-            obj->velY = dy;
-            obj->posX += obj->velX;
-            t = obj->posY + (s16)obj->velY;
-            obj->posY = t;
-            sn = gSineTable[obj->bobPhase & 0xFF];
+            obj->speedX = dx;
+            obj->speedY = dy;
+            obj->pos.x += obj->speedX;
+            t = obj->pos.y + (s16)obj->speedY;
+            obj->pos.y = t;
+            sn = gSineTable[obj->u.chaser.phase & 0xFF];
             if (sn < 0)
                 sn += 0x3F;
-            obj->posY = t + ((sn >> 6) << 1);
-            obj->bobPhase += 2;
+            obj->pos.y = t + ((sn >> 6) << 1);
+            obj->u.chaser.phase += 2;
         }
         else
         {
@@ -223,7 +168,7 @@ u32 obj_behavior_e360(struct LightChaser *obj, u32 ctx, u16 gravity, u32 arg3, u
             obj->sprite->scaleX += 4;
             obj->sprite->scaleY += 4;
         }
-        if (obj->velX > 0)
+        if (obj->speedX > 0)
         {
             obj->sprite->oam.flip.x = 1;
         }
@@ -243,144 +188,130 @@ struct GameModeLevel
     s8 mode : 5;
 };
 
-/* Class E100 object (made by obj_init_e100): a sprite with an overlay sprite that the scene
-   state picks. */
-struct E100Obj
-{
-    struct Sprite *sprite;
-    u8 filler04[0x2C];
-    const void *klass;
-    struct Sprite *overlay; /* 0 in game modes above 5 */
-    u16 kind;
-};
-
 /* Sets up a class E100 object of the given kind. In game modes above 5 it only gets sprite kind
    0x3B. Otherwise it gets an overlay sprite, hidden, at the sprite's position with the sprite's
    2-bit fields at +0x1F; the overlay's record is 0x30-0x33 for scene states 1-4, 0xA for
    scene state 5 and 0x30 for any other. */
-struct E100Obj *obj_init_e100(struct E100Obj *obj, u32 initArg, u16 kind)
+struct TransObj *obj_init_e100(struct TransObj *obj, const struct TransSpawn *spawn, u16 kind)
 {
     struct Sprite *sprite;
 
-    obj_init_from_record(obj, (struct InitRecord *)initArg);
-    obj->klass = gClassE100;
-    obj->kind = kind;
+    obj_init_from_record(obj, spawn);
+    obj->klass = &gClassE100;
+    obj->u.overlay.value = kind;
     obj_create_sprite(obj, 0);
-    obj->overlay = NULL;
+    obj->u.overlay.sprite = NULL;
     if (((struct GameModeLevel *)gGameMode)->mode > 5)
     {
         obj_set_sprite_kind(obj, 0x3B);
         return obj;
     }
-    obj->overlay = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    /* gGamePtr->unk1F20: the scene state */
-    if ((u8)(gGamePtr->sceneState - 1) <= 4)
+    obj->u.overlay.sprite = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+    if ((u8)(gGamePtr->level - 1) <= 4)
     {
-        if (gGamePtr->sceneState == 5)
-            obj_load_record(obj->overlay, 0xA, -1, NULL, 0);
+        if (gGamePtr->level == 5)
+            obj_load_record(obj->u.overlay.sprite, 0xA, -1, NULL, 0);
         else
-            obj_load_record(obj->overlay, gGamePtr->sceneState + 0x2F, -1, NULL, 0);
+            obj_load_record(obj->u.overlay.sprite, gGamePtr->level + 0x2F, -1, NULL, 0);
     }
     else
     {
-        obj_load_record(obj->overlay, 0x30, -1, NULL, 0);
+        obj_load_record(obj->u.overlay.sprite, 0x30, -1, NULL, 0);
     }
-    sprite_update_cd0(obj->overlay);
-    obj->overlay->flags.bits.refresh = 1; /* hidden */
+    sprite_update_cd0(obj->u.overlay.sprite);
+    obj->u.overlay.sprite->flags.bits.refresh = 1; /* hidden */
 
     /* the overlay sits on the sprite, with its 2-bit fields at +0x1F */
     sprite = obj_get_sprite(obj);
-    obj->overlay->x = sprite->x;
+    obj->u.overlay.sprite->x = sprite->x;
     sprite = obj_get_sprite(obj);
-    obj->overlay->y = sprite->y;
-    obj->overlay->depth = 0x13;
+    obj->u.overlay.sprite->y = sprite->y;
+    obj->u.overlay.sprite->depth = 0x13;
 
     sprite = obj_get_sprite(obj);
-    obj->overlay->priority.bits.prio0 = sprite->priority.bits.prio0;
+    obj->u.overlay.sprite->priority.bits.prio0 = sprite->priority.bits.prio0;
     sprite = obj_get_sprite(obj);
-    obj->overlay->priority.bits.prio1 = (sprite->priority.byte & 0xC) >> 2;
+    obj->u.overlay.sprite->priority.bits.prio1 = (sprite->priority.byte & 0xC) >> 2;
     sprite = obj_get_sprite(obj);
-    obj->overlay->priority.bits.prio2 = (sprite->priority.byte & 0x30) >> 4;
+    obj->u.overlay.sprite->priority.bits.prio2 = (sprite->priority.byte & 0x30) >> 4;
     sprite = obj_get_sprite(obj);
-    obj->overlay->priority.bits.prio3 = sprite->priority.byte >> 6;
+    obj->u.overlay.sprite->priority.bits.prio3 = sprite->priority.byte >> 6;
     return obj;
 }
 
-/* obj_behavior_e0e0's states (E0E0Char.unk24) */
+/* obj_behavior_e0e0's states */
 enum
 {
     E0E0_IDLE = 0,
-    E0E0_WATCH_HEROES = 1, // tells each hero past it (OBJ_MSG_HERO_PASSED), counts them
+    E0E0_WATCH_HEROES = 1, // tells each hero past it (TRANS_MSG_PAST_SIGN), counts them
     E0E0_WAIT_HEROES = 2,  // both are past: done once both heroes are in state 8
     E0E0_TRIGGERED = 3,    // shows its triggered sprite
 };
 
-#define OBJ_MSG_E0E0_TRIGGER 0xC // what obj_behavior_e0e0 gets to switch to E0E0_TRIGGERED
-#define OBJ_MSG_HERO_PASSED 0xD  // what obj_behavior_e0e0 sends a hero that is past it
 #define SE_E0E0_TRIGGER 0xAC
 
-/* Behavior of a marker on the bros' path: started (OBJ_MSG_START) it sits on the ground under it and,
-   each frame, sends OBJ_MSG_HERO_PASSED to every hero whose x is past its own; once both are past, it is
-   done (returns OBJ_DONE) when both heroes are in state 8. OBJ_MSG_E0E0_TRIGGER plays SE_E0E0_TRIGGER
+/* Behavior of a marker on the bros' path: started (TRANS_MSG_ENTER) it sits on the ground under it and,
+   each frame, sends TRANS_MSG_PAST_SIGN to every hero whose x is past its own; once both are past, it is
+   done (returns TRANS_DONE) when both heroes are in state 8. TRANS_MSG_LEVEL_END plays SE_E0E0_TRIGGER
    and switches it to its triggered sprite (0x2F, or 0x3C without a sprite of its own). */
-u32 obj_behavior_e0e0(struct E0E0Char *obj, struct TileObj *ctx, u32 unused2, u32 unused3, u8 msg)
+u32 obj_behavior_e0e0(struct TransObj *obj, struct TileRing *ctx, u32 unused2, u32 unused3, u8 msg)
 {
-    struct E0E0Char *hero;
+    struct TransObj *hero;
     struct Sprite *sprite;
 
     switch (msg)
     {
-    case OBJ_MSG_START:
-        obj->unk30->unk34((u8 *)obj + obj->unk30->unk30);
-        sprite = obj->unk34;
+    case TRANS_MSG_ENTER:
+        OBJ_CALL(obj, showSprite);
+        sprite = obj->u.overlay.sprite;
         if (sprite != NULL)
             sprite->flags.bits.refresh = 0;
-        obj->unk24 = E0E0_WATCH_HEROES;
-        return OBJ_KEEP;
-    case OBJ_MSG_FREE:
+        obj->state = E0E0_WATCH_HEROES;
+        return TRANS_KEEP;
+    case TRANS_MSG_LEAVE:
         obj_release_sprite(obj);
-        return OBJ_KEEP;
-    case OBJ_MSG_E0E0_TRIGGER:
+        return TRANS_KEEP;
+    case TRANS_MSG_LEVEL_END:
         set_slot_value(SE_E0E0_TRIGGER, -1);
-        obj->unk24 = E0E0_TRIGGERED;
-        return OBJ_KEEP;
+        obj->state = E0E0_TRIGGERED;
+        return TRANS_KEEP;
     }
 
-    switch (obj->unk24)
+    switch (obj->state)
     {
     case E0E0_IDLE:
-        return OBJ_KEEP;
+        return TRANS_KEEP;
     case E0E0_WATCH_HEROES:
-        /* unk38: how many heroes are past it this frame; each gets its class's message handler */
-        obj->unk38 = 0;
-        hero = (struct E0E0Char *)gGamePtr->charA;
-        if (hero->unk04 > obj->unk04)
+        /* counts the heroes that are past it this frame */
+        obj->u.overlay.value = 0;
+        hero = gGamePtr->heroA;
+        if (hero->pos.x > obj->pos.x)
         {
-            hero->unk30->unk14((u8 *)hero + hero->unk30->unk10, 0, 0, 0, OBJ_MSG_HERO_PASSED);
-            obj->unk38++;
+            OBJ_CALL(hero, update, 0, 0, 0, TRANS_MSG_PAST_SIGN);
+            obj->u.overlay.value++;
         }
-        hero = (struct E0E0Char *)gGamePtr->charB;
-        if (hero->unk04 > obj->unk04)
+        hero = gGamePtr->heroB;
+        if (hero->pos.x > obj->pos.x)
         {
-            hero->unk30->unk14((u8 *)hero + hero->unk30->unk10, 0, 0, 0, OBJ_MSG_HERO_PASSED);
-            obj->unk38++;
+            OBJ_CALL(hero, update, 0, 0, 0, TRANS_MSG_PAST_SIGN);
+            obj->u.overlay.value++;
         }
-        if (obj->unk38 > 1)
-            obj->unk24 = E0E0_WAIT_HEROES;
+        if (obj->u.overlay.value > 1)
+            obj->state = E0E0_WAIT_HEROES;
         /* stand on the ground height under it (whole pixels, to 8.8 fixed point) */
-        obj->unk08 = (view_coord(ctx, obj->unk04) << 16) >> 8;
-        return OBJ_KEEP;
+        obj->pos.y = (view_coord(ctx, obj->pos.x) << 16) >> 8;
+        return TRANS_KEEP;
     case E0E0_WAIT_HEROES:
-        if (gGamePtr->charA->unk24 != 8 || gGamePtr->charB->unk24 != 8)
-            return OBJ_KEEP;
-        return OBJ_DONE;
+        if (gGamePtr->heroA->state != 8 || gGamePtr->heroB->state != 8)
+            return TRANS_KEEP;
+        return TRANS_DONE;
     case E0E0_TRIGGERED:
-        if (obj->unk34 != NULL)
+        if (obj->u.overlay.sprite != NULL)
             obj_set_sprite_kind(obj, 0x2F);
         else
             obj_set_sprite_kind(obj, 0x3C);
         obj_get_sprite(obj)->flags.bits.mode = 1;
-        return OBJ_KEEP;
+        return TRANS_KEEP;
     }
-    return OBJ_KEEP;
+    return TRANS_KEEP;
 }

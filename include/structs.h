@@ -310,12 +310,6 @@ struct OamAffineParams
     vu16 pd : 16;
 };
 
-struct ObjPair
-{
-    s32 first;
-    s32 second;
-};
-
 struct ObjParamSrc
 {
     s16 a;
@@ -443,21 +437,6 @@ struct SceneBitsW
     u32 b7 : 1;
 } __attribute__((packed));
 
-struct SceneStateEntry
-{
-    const void *tilesA;  /* BG1 tile map for 0x0600B800 and its extra word (obj_setup_tiles) */
-    u32 extraA;
-    const void *tilesB;  /* BG3 tile map for 0x0600E800 and its extra word */
-    u32 extraB;
-    u8 *objs;            /* 16-byte object records, ended by a zero word */
-    const void *tilemap; /* BG0 tile map for 0x0600E000 */
-    u16 unk18;           /* level width in 256 px units */
-    u8 unk1A;            /* obj_cmd_follow: what PICKUP_COUNTER must reach before it lets the heroes on */
-    u8 unk1B;
-    u16 unk1C;
-    u8 filler1E[0x2];
-};
-
 struct SceneTable
 {
     struct DmaSource *unk0;
@@ -478,12 +457,6 @@ struct ScrollSlot
     s16 unk12;
     u8 filler14[2];
     u16 unk16;
-};
-
-struct ScrollSub
-{
-    s32 unk00;
-    s32 unk04;
 };
 
 struct SelRecord
@@ -535,17 +508,6 @@ struct SysFlags888View
 {
     u8 filler0[0x888];
     u8 flags888;
-};
-
-struct TransClass
-{
-    u8 filler0[0x10];
-    s16 thisOffset10;
-    u16 filler12;
-    void (*fn14)(void *self, void *view, s32 speed, void *cam, u32 seq);
-    s16 thisOffset18;
-    u16 filler1A;
-    void (*fn1C)(void *self, void *cam);
 };
 
 struct Triple

@@ -2,18 +2,10 @@
 #define GUARD_STRUCT_FIELD_OBJ_CLASS_H
 
 #include "global.h"
+#include "struct/obj_method.h"
 
 struct FieldObj;
 struct OamNode;
-
-/* One method of a class: thisOffset is added to the object's address for the call; index is always 0. */
-#define OBJ_METHOD(returnType, name, params...) \
-    struct                                      \
-    {                                           \
-        s16 thisOffset;                         \
-        s16 index;                              \
-        returnType (*fn)(params);               \
-    } name
 
 /* The class of a map object (FieldObj.klass): gObjBaseClass and the classes derived from it, which
    replace some of the methods. */
@@ -41,14 +33,6 @@ struct FieldObjClass
     OBJ_METHOD(void, setTableIdFlag7, struct FieldObj *self, u32 tableIdx);
     OBJ_METHOD(void, setTableId, struct FieldObj *self, u32 tableIdx);
 };
-
-/* Calls a method of the object's class: OBJ_CALL(obj, syncFacing, 1) */
-#define OBJ_CALL(obj, method, args...)                                               \
-    ({                                                                               \
-        struct FieldObj *self_ = (obj);                                              \
-        const __typeof__(self_->klass->method) *method_ = &self_->klass->method;     \
-        method_->fn((struct FieldObj *)((u8 *)self_ + method_->thisOffset), ##args); \
-    })
 
 extern const struct FieldObjClass gObjBaseClass;
 extern const struct FieldObjClass gObjDefaultClass;       /* the two bros */

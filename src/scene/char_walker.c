@@ -6,34 +6,8 @@
 #include "struct/game_state.h"
 #include "gfx/sprite_parts.h"
 #include "scene/char_walker.h"
-#include "struct/char_obj.h"
 #include "globals.h"
-
-/* A transition object that matches hero A's speed (obj_track_char_a): unk14 is its speed, unk38 its state. */
-struct CharTracker
-{
-    u8 filler0[4];
-    u32 unk04;
-    u8 filler8[0xC];
-    u16 unk14;
-    u8 filler16[0x22];
-    s16 unk38;
-};
-
-/* An object that walks after char A and hops once it passes WALKER_JUMP_X. */
-struct StateObj
-{
-    void *sprite;
-    s32 x; /* 24.8 fixed point */
-    u8 filler08[0xC];
-    s16 vx;
-    u8 filler16[2];
-    u16 vy;
-    u8 filler1A[0xA];
-    u8 state; /* enum WalkerState */
-    u8 filler25[0x11];
-    u16 timer; /* frames left in the current jump phase */
-};
+#include "struct/trans_obj.h"
 
 enum WalkerState
 {
@@ -62,34 +36,34 @@ enum WalkerAnim
  * while it moves, stands when it stops, and once past WALKER_JUMP_X it jumps
  * (start, air and land phases, each on a timer) and then walks on.
  */
-void obj_state_load_step(struct StateObj *obj)
+void obj_state_load_step(struct TransObj *obj)
 {
     s32 vx;
 
     switch (obj->state)
     {
     case WALKER_STAND:
-        if (obj->vx == 0)
+        if (obj->speedX == 0)
             break;
         obj_load_record(obj->sprite, WALKER_ANIM_WALK, 0, NULL, 0);
-        if (obj->x >= WALKER_JUMP_X)
+        if (obj->pos.x >= WALKER_JUMP_X)
             obj->state = WALKER_WALK_PAST;
         else
             obj->state = WALKER_WALK;
         break;
     case WALKER_WALK:
-        if (obj->x >= WALKER_JUMP_X)
+        if (obj->pos.x >= WALKER_JUMP_X)
         {
-            obj->vy = -gGamePtr->jumpSpeed;
+            obj->speedY = -gGamePtr->jumpSpeed;
             obj_load_record(obj->sprite, WALKER_ANIM_JUMP_START, 0, NULL, 0);
-            obj->timer = 10;
+            obj->u.mover.timer = 10;
             obj->state = WALKER_JUMP_START;
             break;
         }
-        vx = obj->vx;
+        vx = obj->speedX;
         goto check_stopped;
     case WALKER_WALK_PAST:
-        vx = obj->vx;
+        vx = obj->speedX;
     check_stopped:
         if (vx != 0)
             break;
@@ -97,21 +71,21 @@ void obj_state_load_step(struct StateObj *obj)
         obj->state = vx; /* WALKER_STAND */
         break;
     case WALKER_JUMP_START:
-        if ((s16)--obj->timer > 0)
+        if ((s16)--obj->u.mover.timer > 0)
             break;
         obj_load_record(obj->sprite, WALKER_ANIM_JUMP_AIR, 0, NULL, 0);
-        obj->timer = 60;
+        obj->u.mover.timer = 60;
         obj->state += 1;
         break;
     case WALKER_JUMP_AIR:
-        if ((s16)--obj->timer > 0)
+        if ((s16)--obj->u.mover.timer > 0)
             break;
         obj_load_record(obj->sprite, WALKER_ANIM_JUMP_LAND, 0, NULL, 0);
-        obj->timer = 10;
+        obj->u.mover.timer = 10;
         obj->state += 1;
         break;
     case WALKER_JUMP_LAND:
-        if ((s16)--obj->timer > 0)
+        if ((s16)--obj->u.mover.timer > 0)
             break;
         obj_load_record(obj->sprite, WALKER_ANIM_WALK, 0, NULL, 0);
         obj->state = WALKER_WALK_PAST;
@@ -121,38 +95,38 @@ void obj_state_load_step(struct StateObj *obj)
     }
 }
 
-/* Follows hero A for a CharTracker. State 0 waits until the hero starts moving; state 1 speeds the
-   object up by 2 a frame toward the hero's speed, and once the hero stops and the object is close
-   enough behind it goes to state 2, which resets the speed and waits again. */
-void obj_track_char_a(struct CharTracker *obj)
+/* Makes the object follow hero A. Phase 0 waits until the hero starts moving; phase 1 speeds up by 2 a
+ * frame to the hero's speed and, once the hero stops and the object is close enough behind him, goes to
+ * phase 2, which stops it and waits again. */
+void obj_track_char_a(struct TransObj *obj)
 {
-    struct CharObj *hero;
+    struct TransObj *hero;
     u16 heroSpeed;
     s16 speedNow;
 
-    hero = gGamePtr->charA;
-    switch (obj->unk38)
+    hero = gGamePtr->heroA;
+    switch ((s16)obj->u.mover.phase)
     {
     case 0:
-        if ((s16)hero->unk14 > 0)
-            obj->unk38 = 1;
+        if ((s16)hero->speedX > 0)
+            obj->u.mover.phase = 1;
         break;
     case 1:
-        heroSpeed = hero->unk14;
+        heroSpeed = hero->speedX;
         speedNow = heroSpeed;
         if (speedNow == 0)
         {
-            if ((s32)(hero->x - obj->unk04) <= 0x3BFF)
-                obj->unk38 = 2;
+            if ((s32)(hero->pos.x - obj->pos.x) <= 0x3BFF)
+                obj->u.mover.phase = 2;
         }
-        else if ((s16)obj->unk14 >= speedNow)
-            obj->unk14 = heroSpeed;
+        else if ((s16)obj->speedX >= speedNow)
+            obj->speedX = heroSpeed;
         else
-            obj->unk14 += 2;
+            obj->speedX += 2;
         break;
     case 2:
-        obj->unk14 = 0;
-        obj->unk38 = 0;
+        obj->speedX = 0;
+        obj->u.mover.phase = 0;
         break;
     }
 }

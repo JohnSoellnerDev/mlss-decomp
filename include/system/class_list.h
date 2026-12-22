@@ -3,8 +3,8 @@
 
 #include "global.h"
 
+struct TransStep;
 struct FieldObj;
-struct ClassObj4;
 struct ObjList;
 
 /* Class runtime helpers: destructors that reset an object's class pointer and free it when asked
@@ -16,10 +16,10 @@ void obj_state_destroy(struct FieldObj *obj, u32 flags);
 void obj_flags_destroy(struct FieldObj *obj, u32 flags);
 void noop_methods_e400(void);
 void noop_methods_e400_slot14(void);
-void class_e400_destroy(struct ClassObj4 *obj, u32 flags);
+void class_e400_destroy(struct TransStep *step, u32 flags);
 void noop_methods_e920(void);
 void noop_methods_e920_slot14(void);
-void class_e920_destroy(struct ClassObj4 *obj, u32 flags);
+void class_e920_destroy(struct TransStep *step, u32 flags);
 void class_e9a0_destroy(void *obj, u32 flags);
 struct ObjList *obj_list_init(struct ObjList *list);
 void obj_list_append(struct ObjList *list, void *obj);
