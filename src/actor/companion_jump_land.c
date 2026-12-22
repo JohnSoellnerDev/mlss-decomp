@@ -50,7 +50,7 @@ void spawn_hero_children(struct Actor *body)
             child->posX = hero->baseX;
             child->posY = hero->baseY;
             child->posZ = 0xA000;
-            child->owner = hero;
+            child->target = hero;
             child->state = pose_offset_place;
             body->part->body.work.vars[3]++;
         }
@@ -171,7 +171,7 @@ void spawn_twelve_parts(struct Actor *body)
 void pose_offset_place(struct Actor *body)
 {
     place_targets(body, body->baseX / 0x100, body->baseY / 0x100,
-                  (body->owner->part->id == PART_ID_MARIO) ? 0x22 : 0x26, 0x100);
+                  (body->target->part->id == PART_ID_MARIO) ? 0x22 : 0x26, 0x100);
     set_motion_start(body, 0x300);
     play_sound(0xA3, -1); /* plays sound 0xA3 */
     obj_list_push_default(body);
@@ -235,7 +235,7 @@ void body_fall_and_land(struct Actor *body)
             sprite_set_action(body, 0, 0, 0);
         }
     }
-    partner = body->owner;
+    partner = body->target;
     if (partner->mode.bits.side == SIDE_HERO && partner->sprite->anim == 8)
     {
         sprite_set_action(partner, 0, 0, 0);
@@ -489,7 +489,7 @@ void stop_anim_when_shown(struct Actor *body)
    start_timed_motion_if_free. */
 void move_between_poses(struct Actor *body)
 {
-    struct Actor *partner = body->owner;
+    struct Actor *partner = body->target;
     struct ActorPart *data = partner->part;
     struct ActorPart *second;
     struct ActorPart *first;
@@ -550,7 +550,7 @@ void spawn_child_part(struct Actor *body)
 
     if (spr->flags.bits.animDone)
     {
-        pose = body->owner->part->id;
+        pose = body->target->part->id;
         minusOne = -1;
         art = 0x4063;
         if (pose == minusOne)
@@ -570,8 +570,8 @@ void spawn_child_part(struct Actor *body)
         child->handlers[1] = contact_effect;
         child->handlers[2] = slot_contact_effect;
         pass_work(child, body);
-        partner = body->owner;
-        child->owner = partner;
+        partner = body->target;
+        child->target = partner;
         partnerData = partner->part;
         dx = (partnerData->homeX - child->baseX) / 4;
         dy = (partnerData->homeY - child->baseY) / 4;
@@ -595,7 +595,7 @@ void spawn_child_part(struct Actor *body)
 void companion_jump_land_step_toward_partner(struct Actor *body)
 {
     struct ActorPart *data = body->part;
-    struct Actor *partner = body->owner;
+    struct Actor *partner = body->target;
     s16 *speed = &body->u.dx;
     s16 offsetX;
     s16 offsetY;
@@ -740,7 +740,7 @@ void start_timed_motion_if_free(struct Actor *body)
 {
     if (body->motionLeft == 0)
     {
-        struct Actor *partner = body->owner;
+        struct Actor *partner = body->target;
 
         body->timer = body->work.vars[1];
         motion_timed(body, 0xF - partner->part->id, 0);
@@ -761,7 +761,7 @@ s32 part_step_move_between_poses(struct Actor *body)
    changes anything), then moves the body on to spawn_child_part. */
 void anim_by_partner_pose(struct Actor *body)
 {
-    struct Actor *partner = body->owner;
+    struct Actor *partner = body->target;
 
     if (partner->part->id == PART_ID_MARIO)
     {
@@ -904,7 +904,7 @@ void spawn_effect_child(struct Actor *body)
    member has targets, places them on the partner's position and starts the group's motion. */
 void setup_group_motion(struct Actor *body)
 {
-    struct Actor *partner = body->owner;
+    struct Actor *partner = body->target;
 
     obj_list_push_default(body);
     body->handlers[0] = link_partner_effect_remove;
@@ -926,12 +926,12 @@ void setup_group_motion(struct Actor *body)
  * partner, hides its own sprite and waits in remove_when_group_idle. */
 void step_and_detach_child(struct Actor *body)
 {
-    struct Actor *partner = body->owner;
+    struct Actor *partner = body->target;
 
     step_motion(body);
     if (body->flags.motion.done)
     {
-        struct Actor *member = body->part->body.owner;
+        struct Actor *member = body->part->body.target;
 
         play_sound(0xAD, -1);
         resolve_contact_action(member, partner, 0, 0,
@@ -974,7 +974,7 @@ s32 slot_effect_then_detach(struct Actor *body, struct Actor *other, s32 kind)
     {
         effect_spawn_at(0x2661, POS_PX(body), body);
         obj_list_remove(body);
-        body->owner = &body->part->body;
+        body->target = &body->part->body;
         body->state = group_targets_then_step;
     }
     return slot;
@@ -1017,7 +1017,7 @@ s32 enter_anim_by_sprite_key(struct Actor *body)
    (16 px up, then sets the motion offsets). Then the body goes on to step_and_detach_child. */
 void group_targets_then_step(struct Actor *body)
 {
-    struct Actor *partner = body->owner;
+    struct Actor *partner = body->target;
 
     if (body->part->hp != 0)
     {

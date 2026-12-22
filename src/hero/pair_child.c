@@ -110,7 +110,7 @@ void hero_a_press_pose_cdbd4(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     start = 0;
     full = PATH_END;
     state_stack_advance_progress(mario);
@@ -331,7 +331,7 @@ void hero_b_child_follow_partner(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     step_motion(luigi);
     mario->child->posX += luigi->posX - luigi->baseX;
@@ -365,7 +365,7 @@ void hero_b_active_link_partner_anchor(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     step_motion(luigi);
     mario->child->posX += luigi->posX - luigi->baseX;
@@ -452,7 +452,7 @@ void hero_a_spawn_linked_child(struct Actor *self)
     struct Actor *aChild;
     u16 height;
 
-    self->owner->part->battleFlags.bits.staysUp = 1;
+    self->target->part->battleFlags.bits.staysUp = 1;
     mario->work.press.shots--;
     child = obj_spawn_linked(mario, 0, NULL);
     /* drawn right above hero A, 14 px ahead and 16 px up */
@@ -507,7 +507,7 @@ void hero_a_child_window_eb9c(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     stepEnd = PATH_END;
     step_motion(mario->child);
     rate = mario->child->motionStart;
@@ -650,7 +650,7 @@ void hero_b_match_partner(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     step_motion(luigi);
     mario->child->posX += luigi->posX - luigi->baseX;
@@ -688,7 +688,7 @@ void hero_b_partner_link_fx(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI];
     struct Actor *luigi = &luigiPart->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     step_motion(luigi);
     mario->child->posX += luigi->posX - luigi->baseX;
@@ -762,7 +762,7 @@ void hero_pair_place_partner_height(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     s32 height;
 
     state_stack_advance_progress(luigi);
@@ -816,7 +816,7 @@ void hero_a_release_body_cf9f4(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     stepEnd = PATH_END;
     step_motion(self);
     mario->timer = self->timer;
@@ -1146,7 +1146,7 @@ void hero_a_step_press_pose_d0878(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     end = PATH_END;
     step_motion(mario->child);
     rate = mario->child->motionStart;
@@ -1339,7 +1339,7 @@ void hero_pair_place_both_finish_a_idle(struct Actor *self)
 void hero_child_place_on_partner(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     struct Actor *child = mario->child;
     struct Actor *jumper;
     u16 height;
@@ -1363,7 +1363,7 @@ void hero_child_place_on_partner(struct Actor *self)
 void hero_a_child_link_partner_fx(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     step_motion(mario->child);
     if (mario->child->flags.motion.done)
@@ -1415,7 +1415,7 @@ void body_place_at_partner_target(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     state_stack_advance_progress(luigi);
     step_motion(self);
@@ -1471,7 +1471,7 @@ void body_step_window_d16c0(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     step_motion(self);
     mario->timer = self->timer;
     mario->motionStart = self->motionStart;
@@ -1643,7 +1643,7 @@ void hero_a_step_window_20e8(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     step_motion(mario);
 
     if (luigi->sprite->scaleY <= 0xFF)
@@ -1850,7 +1850,7 @@ void body_place_at_midpoint(struct Actor *self)
     s32 sumZ;
     struct Actor *target;
 
-    target = self->owner;
+    target = self->target;
     if (ACTOR_ACTIVE(self))
     {
         sumX = target->baseX + self->baseX;
@@ -1886,7 +1886,7 @@ void body_place_at_midpoint_arc(struct Actor *self)
     s32 midX;
     s32 clearance;
 
-    target = self->owner;
+    target = self->target;
     step_motion(self);
     if (self->flags.motion.done)
     {
@@ -1938,7 +1938,7 @@ void body_link_partner_fx_slot55(struct Actor *self)
     s32 hitY;
     s32 hitX;
 
-    target = self->owner;
+    target = self->target;
     step_motion(self);
     if (self->flags.motion.done)
     {
@@ -2108,7 +2108,7 @@ void hero_pair_place_both_rebuild_alt(void)
  * with body_link_partner_fx_slot9d, which moves it there. */
 void body_fx_then_place_on_partner(struct Actor *self)
 {
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     switch (self->sprite->anim)
     {
@@ -2151,7 +2151,7 @@ void body_link_partner_fx_slot9d(struct Actor *self)
     s32 fxY;
     s32 fxX;
 
-    target = self->owner;
+    target = self->target;
     step_motion_scaled(self);
     if (self->flags.motion.done)
     {

@@ -23,9 +23,9 @@
         (obj)->part->damageScale = stats->jumpScale;      \
         heroA = &gWorld->slots[SLOT_MARIO]->body;         \
         heroB = &gWorld->slots[SLOT_LUIGI]->body;         \
-        partner = (obj)->owner;                           \
-        heroB->owner = partner;                           \
-        heroA->owner = partner;                           \
+        partner = (obj)->target;                          \
+        heroB->target = partner;                          \
+        heroA->target = partner;                          \
         attack = (obj)->attack;                           \
         heroB->attack = attack;                           \
         heroA->attack = attack;                           \

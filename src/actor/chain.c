@@ -54,7 +54,7 @@ void obj_begin_chain(struct Actor *obj)
         child->targetZ = child->baseZ;
         child->drawGroup = 0;
         child->mode.bits.side = SIDE_OUT;
-        child->owner = obj->owner;
+        child->target = obj->target;
         pass_work(child, obj);
         nextLink = ACTOR_NODE(child);
         child->node = sprite_node_take();
@@ -69,7 +69,7 @@ void obj_begin_chain(struct Actor *obj)
         }
         nextLink->next = NULL;
         child->state = chain_link_step;
-        ownerPart = obj->owner->part;
+        ownerPart = obj->target->part;
         obj->targetX = ownerPart->homeX;
         obj->targetY = ownerPart->homeY;
         obj->targetZ = ownerPart->homeZ;
@@ -205,7 +205,7 @@ void chain_link_step(struct Actor *obj)
     child->drawGroup = 0xFF;
     child->flags.bits.noShadow = 1;
     child->mode.bits.side = SIDE_OUT;
-    child->owner = partObj->owner;
+    child->target = partObj->target;
     child->attack = partObj->attack;
     obj_list_push_arg(child, NULL);
     copy_part_flags(child, part);
@@ -255,9 +255,9 @@ static inline void set_rebuild_flag(struct Actor *obj)
  * the object's part timer is cleared if the part has no child, and the object is released. */
 void obj_chain_cull(struct Actor *obj)
 {
-    if ((!obj->owner->mode.bits.hurt) && obj->owner->posZ == 0)
+    if ((!obj->target->mode.bits.hurt) && obj->target->posZ == 0)
     {
-        partner_link_update(obj, obj->owner, 0xFF);
+        partner_link_update(obj, obj->target, 0xFF);
     }
     if (obj->timer-- <= 0)
     {
@@ -455,7 +455,7 @@ void obj_spawn_child_11c(struct Actor *obj)
         obj_child_flags(obj, child, 1);
         child->handler68 = on_arrive;
         child->attack = obj->attack;
-        child->owner = obj->owner;
+        child->target = obj->target;
         obj_list_push_default(child);
         child->handlers[0] = obj_unlink_end;
         child->handlers[1] = obj_query_part3;
@@ -486,9 +486,9 @@ void obj_alloc_anim(struct Actor *obj)
     for (i = 1; i <= 4; i++)
     {
         gChainNodePosTable[i][0] =
-            obj->owner->part->homeX / 0x100 + gAnimOffsetTableA[obj->work.vars[3]][i - 1][0];
+            obj->target->part->homeX / 0x100 + gAnimOffsetTableA[obj->work.vars[3]][i - 1][0];
         gChainNodePosTable[i][1] =
-            obj->owner->part->homeY / 0x100 + gAnimOffsetTableA[obj->work.vars[3]][i - 1][1];
+            obj->target->part->homeY / 0x100 + gAnimOffsetTableA[obj->work.vars[3]][i - 1][1];
     }
     init_anim_record(gBuildAnimRecord, gChainNodePosTable, 5, gAnimTableSpeed[obj->work.vars[3]]);
     obj->state = obj_poll_anim;
@@ -545,7 +545,7 @@ s32 obj_query_part3(struct Actor *obj, struct Actor *partner, s32 kind)
  * to obj_free_clear_remove and stops the sound it played (song 0x11C). */
 s32 obj_unlink_end(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    partner_link_update(obj, obj->owner, 0xFF);
+    partner_link_update(obj, obj->target, 0xFF);
     obj->state = obj_free_clear_remove;
     sound_stop_song(0x11C);
     return 0;
@@ -665,10 +665,10 @@ void obj_motion_from_owner(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        struct Actor *owner = obj->owner;
+        struct Actor *target = obj->target;
 
-        obj->targetX = owner->part->homeX + 0x2000;
-        obj->targetY = owner->part->homeY + 0x100;
+        obj->targetX = target->part->homeX + 0x2000;
+        obj->targetY = target->part->homeY + 0x100;
         obj->targetZ = obj->baseZ;
         set_motion_absolute(obj);
         obj->motionSpeed = 0x100;
@@ -709,7 +709,7 @@ void chain_obj_spawn_child_launch(struct Actor *obj)
             obj_child_flags(obj, child, 1);
             child->handler68 = on_arrive;
             child->attack = obj->attack;
-            child->owner = obj->owner;
+            child->target = obj->target;
             obj_list_push_default(child);
             child->handlers[2] = obj_lookup_action1;
             child->drawGroup = obj->drawGroup;

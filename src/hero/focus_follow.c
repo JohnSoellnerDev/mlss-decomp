@@ -74,7 +74,7 @@ void focus_follow_spawn_orbit_child_a(struct Actor *self)
         orbit->node->sprite = orbit->sprite;
         orbit->node->chain = ACTOR_NODE(orbit);
         orbit->attack = self->attack;
-        orbit->owner = self->owner;
+        orbit->target = self->target;
         orbit->targetX = orbit->posX;
         orbit->targetY = orbit->posY;
         orbit->u.dx = 0;
@@ -137,7 +137,7 @@ void orbit_nodes_a(struct Actor *self)
         node = node->next;
     }
 
-    partner = self->owner;
+    partner = self->target;
     dxp = (partner->baseX - self->targetX) / 0x100;
     dyp = (partner->baseY - self->targetY) / 0x100;
     dist = SQRT(dxp * dxp + dyp * (dyp << 2));
@@ -227,7 +227,7 @@ void focus_follow_spawn_orbit_child_b(struct Actor *self)
         orbit->node->sprite = orbit->sprite;
         orbit->node->chain = ACTOR_NODE(orbit);
         orbit->attack = self->attack;
-        orbit->owner = self->owner;
+        orbit->target = self->target;
         orbit->targetX = orbit->posX;
         orbit->targetY = orbit->posY;
         orbit->u.dx = 0;
@@ -284,7 +284,7 @@ void orbit_nodes_b(struct Actor *self)
         node = node->next;
     }
 
-    partner = self->owner;
+    partner = self->target;
     dxp = (partner->baseX - self->targetX) / 0x100;
     dyp = (partner->baseY - self->targetY) / 0x100;
     dist = SQRT(dxp * dxp + dyp * (dyp << 2));
@@ -369,7 +369,7 @@ void focus_follow_spawn_orbit_child_c(struct Actor *self)
         orbit->node->sprite = orbit->sprite;
         orbit->node->chain = ACTOR_NODE(orbit);
         orbit->attack = self->attack;
-        orbit->owner = self->owner;
+        orbit->target = self->target;
         orbit->targetX = orbit->posX;
         orbit->targetY = orbit->posY;
         orbit->u.dx = 0;
@@ -426,7 +426,7 @@ void orbit_nodes_c(struct Actor *self)
         node = node->next;
     }
 
-    partner = self->owner;
+    partner = self->target;
     dxp = (partner->baseX - self->targetX) / 0x100;
     dyp = (partner->baseY - self->targetY) / 0x100;
     dist = SQRT(dxp * dxp + dyp * (dyp << 2));
@@ -502,7 +502,7 @@ void focus_follow_step_toward_partner(struct Actor *self)
 
     self->timer += 1;
     offsetY = &offset[1];
-    target = self->owner;
+    target = self->target;
     startX = self->targetX - 0x5000;
     dist = step_vector(&offset[0], offsetY, target->baseX - startX, target->baseY - self->targetY,
                        self->timer << 7);
@@ -513,7 +513,7 @@ void focus_follow_step_toward_partner(struct Actor *self)
         play_sound(0xD5, -1);
         sprite_set_action(self, 3, 0, 0);
         self->timer = 0;
-        target = self->owner;
+        target = self->target;
         self->posX = target->baseX + 0x5000;
         self->posY = target->baseY;
         self->state = start_parts_after_32;
@@ -536,7 +536,7 @@ void start_parts_after_32(struct Actor *self)
         {
             part = &entry->body;
             find_frame_entry(part, 0);
-            part->owner = self->owner;
+            part->target = self->target;
             part->touchFlags.bits.hitMario = 0;
             part->touchFlags.bits.hitLuigi = 0;
             pass_hit_flags(part, self);
@@ -588,7 +588,7 @@ void drop_to_focus(struct Actor *self)
             obj_list_remove(part);
 
             part->mode.bits.noContact = 0;
-            part->owner = 0;
+            part->target = 0;
             part->attack = 0;
             if (node == self->part)
             {
@@ -645,7 +645,7 @@ void approach_partner(struct Actor *self)
 
     self->timer += 1;
     offsetY = &offset[1];
-    target = self->owner;
+    target = self->target;
     fromX = self->targetX - PARTNER_SIDE_OFFSET;
     /* step_vector works in quarter units: offset and distance are 1/4 of the real ones */
     distance = step_vector(&offset[0], offsetY, target->baseX - fromX, target->baseY - self->targetY,
@@ -657,7 +657,7 @@ void approach_partner(struct Actor *self)
         play_sound(SE_PARTNER_ARRIVE, -1);
         sprite_set_action(self, 3, 0, 0);
         self->timer = 0;
-        target = self->owner;
+        target = self->target;
         self->posX = target->baseX + PARTNER_SIDE_OFFSET;
         self->posY = target->baseY;
         self->state = start_parts_after_16;
@@ -682,7 +682,7 @@ void start_parts_after_16(struct Actor *self)
         {
             part = &hero->body;
             find_frame_entry(part, 0);
-            part->owner = self->owner;
+            part->target = self->target;
             part->touchFlags.bits.hitMario = 0;
             part->touchFlags.bits.hitLuigi = 0;
             pass_hit_flags(part, self);
@@ -734,7 +734,7 @@ void drop_to_focus_b(struct Actor *self)
             obj_list_remove(part);
 
             part->mode.bits.noContact = 0;
-            part->owner = 0;
+            part->target = 0;
             part->attack = 0;
             if (node == self->part)
             {
@@ -818,7 +818,7 @@ void spawn_trail_part(struct Actor *self)
         self->child = trail;
         trail->work.circle.radius = 0;
         trail->attack = self->attack;
-        trail->owner = self->owner;
+        trail->target = self->target;
         trail->targetX = trail->posX;
         trail->targetY = trail->posY;
         trail->u.dx = 0;
@@ -876,7 +876,7 @@ void trail_follow_partner(struct Actor *self)
         node = node->next;
     }
 
-    partner = self->owner;
+    partner = self->target;
     dxp = (partner->baseX - self->targetX) / 0x100;
     dyp = (partner->baseY - self->targetY) / 0x100;
     dist = SQRT(dxp * dxp + dyp * (dyp << 2));

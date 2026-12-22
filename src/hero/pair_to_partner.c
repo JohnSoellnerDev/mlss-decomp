@@ -193,7 +193,7 @@ void hero_b_step_reach_13a4(struct Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigiPart = gWorld->slots[SLOT_LUIGI];
     luigi = &luigiPart->body;
-    target = self->owner;
+    target = self->target;
     windowLo = PATH_END;
     windowLo2 = PATH_END;
     stepEnd = PATH_END;
@@ -328,7 +328,7 @@ void hero_a_copy_partner_pos(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     u32 highBits;
     u32 timer2;
 
@@ -367,7 +367,7 @@ void hero_a_walk_toward_partner(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     s32 easedX;
     s32 easedY;
     s32 dist;
@@ -465,7 +465,7 @@ void hero_a_fall_settle_211c(struct Actor *self)
     marioPart = gWorld->slots[SLOT_MARIO];
     mario = &marioPart->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     end = PATH_END;
     zero = 0;
     full = PATH_END;
@@ -558,7 +558,7 @@ void hero_b_bind_partner_fx(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     s32 fxX;
     s32 fxY;
     s32 fxZ;
@@ -617,7 +617,7 @@ void hero_pair_scale_and_settle(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     step_motion(luigi);
     if (target->sprite->scaleY <= 0xFF)
@@ -734,7 +734,7 @@ void hero_pair_attach_2dac(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     struct PartTemplate *drops;
     struct Actor *fxObj;
     s32 weightTotal;
@@ -858,7 +858,7 @@ void hero_pair_arrive(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     step_motion(luigi);
     if (target->sprite->scaleY <= 0xFF)
@@ -1030,7 +1030,7 @@ void hero_b_set_fall_timers(struct Actor *self)
 void hero_b_enter_side(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     step_motion(luigi);
     if (luigi->flags.motion.done)

@@ -896,8 +896,8 @@ u32 cmd_set_var_from_source(struct BattleScript *owner, struct BattleThread *thr
             value = -1;
         break;
     case SOURCE_OWNER_SLOT:
-        if (gWorld->active->body.owner != NULL)
-            value = gWorld->active->body.owner->part->slot;
+        if (gWorld->active->body.target != NULL)
+            value = gWorld->active->body.target->part->slot;
         else
             value = -1;
         break;

@@ -813,32 +813,32 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 hit)
                 scale = 0x80;
                 break;
             case 2:
-                scale = gWorld->slots[SLOT_MARIO]->body.owner == gWorld->slots[SLOT_LUIGI]->body.owner
+                scale = gWorld->slots[SLOT_MARIO]->body.target == gWorld->slots[SLOT_LUIGI]->body.target
                             ? 0x180
                             : 0x100;
                 break;
             case 3:
-                scale = gWorld->slots[SLOT_MARIO]->body.owner == gWorld->slots[SLOT_LUIGI]->body.owner
+                scale = gWorld->slots[SLOT_MARIO]->body.target == gWorld->slots[SLOT_LUIGI]->body.target
                             ? 0x280
                             : 0x180;
                 break;
             case 4:
-                scale = gWorld->slots[SLOT_MARIO]->body.owner == gWorld->slots[SLOT_LUIGI]->body.owner
+                scale = gWorld->slots[SLOT_MARIO]->body.target == gWorld->slots[SLOT_LUIGI]->body.target
                             ? 0x180
                             : 0x100;
                 break;
             case 5:
-                scale = gWorld->slots[SLOT_MARIO]->body.owner == gWorld->slots[SLOT_LUIGI]->body.owner
+                scale = gWorld->slots[SLOT_MARIO]->body.target == gWorld->slots[SLOT_LUIGI]->body.target
                             ? 0x300
                             : 0x200;
                 break;
             case 6:
-                scale = gWorld->slots[SLOT_MARIO]->body.owner == gWorld->slots[SLOT_LUIGI]->body.owner
+                scale = gWorld->slots[SLOT_MARIO]->body.target == gWorld->slots[SLOT_LUIGI]->body.target
                             ? 0x180
                             : 0x100;
                 break;
             case 7:
-                scale = gWorld->slots[SLOT_MARIO]->body.owner == gWorld->slots[SLOT_LUIGI]->body.owner
+                scale = gWorld->slots[SLOT_MARIO]->body.target == gWorld->slots[SLOT_LUIGI]->body.target
                             ? 0x400
                             : 0x280;
                 break;

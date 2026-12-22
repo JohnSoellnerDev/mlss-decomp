@@ -50,13 +50,13 @@ u32 actor_init_linked(struct Actor *self)
 
     gWorld->brosFlags.bits.showButtons = 1;
     self->work.vars[3] = 0;
-    target = self->owner;
+    target = self->target;
     attack = self->attack;
     if (self->handler68 != NULL)
     {
         self->handler68(self);
     }
-    self->owner = target;
+    self->target = target;
     self->attack = attack;
     obj_list_push_default(self);
     self->touchFlags.bits.skipHurt = 0;
@@ -107,7 +107,7 @@ void pick_random_partner(struct Actor *self)
             }
         }
     }
-    self->owner = partner;
+    self->target = partner;
     if (partner != NULL)
     {
         place_targets(self, partner->baseX / 0x100, partner->baseY / 0x100, 0, -1);
@@ -143,7 +143,7 @@ void partner_move_a(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
 
     step_motion_d(self);
     if (--self->vz < 0)
@@ -178,7 +178,7 @@ void partner_move_a(struct Actor *self)
         self->vy = 0;
     }
     target = (self->vy == 0) ? mario : luigi;
-    self->owner = target;
+    self->target = target;
     if (target != NULL)
     {
         place_targets(self, target->baseX / 0x100, target->baseY / 0x100, 0, -1);
@@ -407,7 +407,7 @@ void pair_choose_partner(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     struct Actor *child;
     s32 spawned;
     s32 actionId;
@@ -430,7 +430,7 @@ void pair_choose_partner(struct Actor *self)
                 break;
             }
             target = (target == mario) ? luigi : mario;
-            self->owner = target;
+            self->target = target;
             if (target->mode.bits.side != SIDE_HERO)
             {
                 break;
@@ -537,7 +537,7 @@ void partner_chase_pair_step(struct Actor *self)
         order = 0;
         for (child = self->child; child != NULL; child = child->child)
         {
-            partner = child->owner;
+            partner = child->target;
             if (self == partner)
             {
                 if (ACTOR_ACTIVE(child))
@@ -598,7 +598,7 @@ void partner_step_wait(struct Actor *self)
     s32 action;
 
     heroA = &gWorld->slots[6]->body;
-    target = self->owner;
+    target = self->target;
     step_motion(self);
     if (self->flags.motion.done)
     {
@@ -633,7 +633,7 @@ void partner_step_wait(struct Actor *self)
 void state_partner_action8(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     struct Actor *user;
     s32 action;
     s32 points;
@@ -769,7 +769,7 @@ void state_partner_action8(struct Actor *self)
 void hero_start_move(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     s32 action;
 
     if (self->mode.bits.side == SIDE_HERO)
@@ -795,7 +795,7 @@ void hero_start_move(struct Actor *self)
 void step_motion_arrive(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     s32 action;
 
     if (step_motion(self) == 0)
@@ -844,8 +844,8 @@ void child_visible_check(struct Actor *self)
             self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         // the partner is the other brother: it uses the other animation set
-        sprite_set_action(self->owner, 1, self == mario ? ANIM_SET_HERO_B + 1 : ANIM_SET_HERO_A + 1, 0);
-        self->owner->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        sprite_set_action(self->target, 1, self == mario ? ANIM_SET_HERO_B + 1 : ANIM_SET_HERO_A + 1, 0);
+        self->target->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         sprite_set_action(self->child, 1, 0x208C, 0);
         self->child->state = child_launch;
         self->state = pose_switch;
@@ -889,7 +889,7 @@ void pose_switch(struct Actor *self)
 void child_launch(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     s32 action;
 
     if (self->sprite->flags.bits.animDone)
@@ -971,7 +971,7 @@ void pair_partner_swap(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     struct Actor *child;
     struct Actor *tail;
     s32 count;
@@ -993,7 +993,7 @@ void pair_partner_swap(struct Actor *self)
                 break;
             }
             target = (target == mario) ? luigi : mario;
-            self->owner = target;
+            self->target = target;
             if (target->mode.bits.side != SIDE_HERO)
             {
                 break;
@@ -1097,7 +1097,7 @@ void pair_children_end(struct Actor *self)
         play_sound(0xAE, -1);
         for (child = self->child; child != NULL; child = child->child)
         {
-            struct Actor *partner = child->owner;
+            struct Actor *partner = child->target;
 
             if (ACTOR_ACTIVE(child))
             {
@@ -1127,7 +1127,7 @@ void pair_children_end(struct Actor *self)
 void child_hold_settle(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     s32 phase;
 
     step_motion(self);
@@ -1235,7 +1235,7 @@ void pair_countdown_spawn(struct Actor *self)
    its pose mode, then releases this actor. */
 void release_partner_when_visible(struct Actor *self)
 {
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     if (target->sprite->flags.bits.animDone)
     {

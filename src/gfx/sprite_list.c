@@ -1078,7 +1078,7 @@ struct Actor *obj_spawn_linked(struct Actor *src, u16 type, struct Actor *at)
     child->mode.bits.side = src->mode.bits.side;
     pass_hit_flags(child, src);
     child->attack = src->attack;
-    child->owner = src->owner;
+    child->target = src->target;
     child->state = NULL;
     child->handler68 = NULL;
     child->motionSpeed = src->motionSpeed;

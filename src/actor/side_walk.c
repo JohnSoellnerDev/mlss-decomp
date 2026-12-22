@@ -130,7 +130,7 @@ void actor_spawn_lift_child(struct Actor *obj)
             shot->touchFlags.bits.skipHurt = 0;
             shot->handler68 = on_arrive;
             shot->attack = obj->attack;
-            shot->owner = obj->owner;
+            shot->target = obj->target;
             shot->drawGroup = obj->drawGroup;
             obj_list_push_default(shot);
             shot->handlers[0] = actor_link_and_release;        /* on hit */
@@ -971,8 +971,8 @@ s32 obj_lookup_part_pick_state(struct Actor *obj, struct Actor *part, s32 kind)
 void obj_init_pair_motion(struct Actor *obj)
 {
     gEffectFollower = NULL;
-    obj->drawGroup = obj->owner->drawGroup;
-    obj->child->drawGroup = obj->owner->drawGroup;
+    obj->drawGroup = obj->target->drawGroup;
+    obj->child->drawGroup = obj->target->drawGroup;
     sprite_set_action(obj, 3, 0, 0);
     sprite_set_action(obj->child, 3, 0, 0);
     obj->targetX = obj->baseX + 0x1000;
@@ -994,8 +994,8 @@ void obj_timer_follow_owner(struct Actor *obj)
     {
         sprite_set_action(obj, 4, 0, 0);
         sprite_set_action(obj->child, 4, 0, 0);
-        obj->targetX = obj->owner->part->homeX + 0x6800;
-        obj->targetY = obj->owner->part->homeY;
+        obj->targetX = obj->target->part->homeX + 0x6800;
+        obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->motionSpeed = 0x100;
         obj->flags.bits.absTarget = 1;
@@ -1024,8 +1024,8 @@ void side_walk_obj_timer_spawn_effect(struct Actor *obj)
             gEffectFollower = effect_from_table_obj(obj, 0x178E);
             obj->handlers[0] = actor_side_walk_steps;
             obj->work.vars[3] = 0;
-            obj->targetX = obj->owner->part->homeX + 0x1800;
-            obj->targetY = obj->owner->part->homeY;
+            obj->targetX = obj->target->part->homeX + 0x1800;
+            obj->targetY = obj->target->part->homeY;
             obj->targetZ = obj->baseZ;
             obj->motionSpeed = 0x199;
             obj->flags.bits.absTarget = 1;
@@ -1044,12 +1044,12 @@ void obj_effect_sync_bytes(struct Actor *obj)
     gEffectFollower->posX = obj->posX;
     gEffectFollower->posY = obj->posY;
     gEffectFollower->posZ = obj->posZ;
-    obj->drawDepth = obj->owner->drawDepth - 1;
-    obj->child->drawDepth = obj->owner->drawDepth + 5;
+    obj->drawDepth = obj->target->drawDepth - 1;
+    obj->child->drawDepth = obj->target->drawDepth + 5;
     if (obj->motionLeft == 0)
     {
-        obj->drawDepth = obj->owner->drawDepth;
-        obj->child->drawDepth = obj->owner->drawDepth + 1;
+        obj->drawDepth = obj->target->drawDepth;
+        obj->child->drawDepth = obj->target->drawDepth + 1;
         obj->state = obj_setup_partner_pose;
     }
 }
@@ -1064,7 +1064,7 @@ void obj_effect_sync_bytes(struct Actor *obj)
  */
 void obj_setup_partner_pose(struct Actor *obj)
 {
-    struct Actor *owner;
+    struct Actor *target;
     u32 ownerFlagged;
 
     if (obj->work.vars[3] == 0)
@@ -1081,14 +1081,14 @@ void obj_setup_partner_pose(struct Actor *obj)
         obj->state = obj_reset_when_index_zero;
         return;
     }
-    if (obj->owner->handler68 != NULL)
+    if (obj->target->handler68 != NULL)
     {
-        obj->owner->handler68(obj->owner);
+        obj->target->handler68(obj->target);
     }
-    owner = obj->owner;
-    owner->state = actor_side_walk_idle;
-    ownerFlagged = (owner->part->status & STATUS_POISONED) != 0;
-    obj_detach_active(owner->sprite);
+    target = obj->target;
+    target->state = actor_side_walk_idle;
+    ownerFlagged = (target->part->status & STATUS_POISONED) != 0;
+    obj_detach_active(target->sprite);
     if (obj->work.target.hero == 0)
     {
         if (obj->work.vars[0] == 0)
@@ -1154,9 +1154,9 @@ void obj_owner_release_motion(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        sprite_entry_update(obj->owner->sprite);
-        obj->owner->state = NULL;
-        partner_link_update(obj, obj->owner, 0xFF);
+        sprite_entry_update(obj->target->sprite);
+        obj->target->state = NULL;
+        partner_link_update(obj, obj->target, 0xFF);
         if (obj->work.vars[0] == 0)
         {
             sprite_set_action(obj, 0, 0x4112, 0);
@@ -1189,10 +1189,10 @@ void obj_owner_release_motion(struct Actor *obj)
  */
 void obj_copy_bytes_sprite_88(struct Actor *obj)
 {
-    obj->drawGroup = obj->owner->drawGroup;
-    obj->child->drawGroup = obj->owner->drawGroup;
-    obj->drawDepth = obj->owner->drawDepth;
-    obj->child->drawDepth = obj->owner->drawDepth + 1;
+    obj->drawGroup = obj->target->drawGroup;
+    obj->child->drawGroup = obj->target->drawGroup;
+    obj->drawDepth = obj->target->drawDepth;
+    obj->child->drawDepth = obj->target->drawDepth + 1;
     if (obj->work.target.hero == 0)
     {
         sprite_set_action(obj, 0xA, 0, 0);
@@ -1233,7 +1233,7 @@ void obj_pose_release_partner(struct Actor *obj)
         else
             action = 0x4129;
         sprite_set_action(obj, 0, action, 0);
-        obj->posY = obj->owner->part->homeY;
+        obj->posY = obj->target->part->homeY;
         obj->posZ += 0x3000;
         obj->dh = 0;
         obj->targetZ = 0x300; /* upward speed, slowed by 0x33 a frame */
@@ -1278,12 +1278,12 @@ void obj_timer_drift_left_exit(struct Actor *obj)
         effect_spawn_at(0x1FDC, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 - 0x30, obj);
         obj->timer = 10;
     }
-    obj->drawDepth = obj->owner->drawDepth + 5;
+    obj->drawDepth = obj->target->drawDepth + 5;
     obj->posX += -0x300;
     obj->sprite->rotation += 0x100;
-    if (obj->owner->state == actor_side_walk_idle)
+    if (obj->target->state == actor_side_walk_idle)
     {
-        obj->owner->posX += -0x300;
+        obj->target->posX += -0x300;
     }
     if (obj->posX / 0x100 <= -0x40)
     {
@@ -1317,11 +1317,11 @@ void obj_aim_at_owner(struct Actor *obj)
     obj->flags.bits.noShadow = 0;
     obj_list_remove(obj);
     obj->targetZ = obj->work.vars[0];
-    obj->targetX = obj->owner->part->homeX;
-    obj->targetY = obj->owner->part->homeY;
-    obj->u.dx = obj->owner->posX / 0x100;
-    obj->dy = obj->owner->posY / 0x100;
-    obj->dh = obj->owner->posZ / 0x100;
+    obj->targetX = obj->target->part->homeX;
+    obj->targetY = obj->target->part->homeY;
+    obj->u.dx = obj->target->posX / 0x100;
+    obj->dy = obj->target->posY / 0x100;
+    obj->dh = obj->target->posZ / 0x100;
     deltaX = obj->targetX - (obj->u.dx << 8);
     deltaY = obj->targetY - (obj->dy << 8);
     frames = SQRT(deltaX * deltaX + deltaY * deltaY) / 0x380;
@@ -1350,7 +1350,7 @@ void obj_arc_land(struct Actor *obj)
     s32 drop;
     s32 apexH;
 
-    owner = obj->owner;
+    owner = obj->target;
     owner->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
     owner->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
     fromApex = obj->timer - obj->work.arc.frames / 2;
@@ -1360,7 +1360,7 @@ void obj_arc_land(struct Actor *obj)
     obj->timer++;
     if (obj->timer >= obj->work.arc.frames / 2)
     {
-        struct Actor *carried = obj->owner;
+        struct Actor *carried = obj->target;
 
         if (carried->posZ <= 0)
         {
@@ -1391,10 +1391,10 @@ void obj_arc_land(struct Actor *obj)
             obj->child->posY = obj->posY;
             obj->child->posZ = obj->posZ;
             obj->child->flags.bits.attached = 1;
-            obj->drawGroup = obj->owner->drawGroup;
-            obj->child->drawGroup = obj->owner->drawGroup;
-            obj->drawDepth = obj->owner->drawDepth;
-            obj->child->drawDepth = obj->owner->drawDepth + 1;
+            obj->drawGroup = obj->target->drawGroup;
+            obj->child->drawGroup = obj->target->drawGroup;
+            obj->drawDepth = obj->target->drawDepth;
+            obj->child->drawDepth = obj->target->drawDepth + 1;
             /* then move to the part's target */
             obj->targetX = obj->part->homeX;
             obj->targetY = obj->part->homeY;
@@ -1470,10 +1470,10 @@ void obj_arc_start(struct Actor *obj)
         sprite_set_action(obj->child, 1, 0, 0);
     }
     obj->sprite->rotation = 0;
-    obj->drawGroup = obj->owner->drawGroup;
-    obj->child->drawGroup = obj->owner->drawGroup;
-    obj->drawDepth = obj->owner->drawDepth;
-    obj->child->drawDepth = obj->owner->drawDepth + 1;
+    obj->drawGroup = obj->target->drawGroup;
+    obj->child->drawGroup = obj->target->drawGroup;
+    obj->drawDepth = obj->target->drawDepth;
+    obj->child->drawDepth = obj->target->drawDepth + 1;
 
     /* start 0x30 pixels lower, but not below the ground */
     obj->posZ -= 0x3000;
@@ -1515,11 +1515,11 @@ void obj_arc_start(struct Actor *obj)
  */
 void obj_start_move_right(struct Actor *obj)
 {
-    obj->drawGroup = obj->owner->drawGroup;
-    obj->drawDepth = obj->owner->drawDepth - 5;
+    obj->drawGroup = obj->target->drawGroup;
+    obj->drawDepth = obj->target->drawDepth - 5;
     sprite_set_action(obj, 3, 0, 0);
-    obj->targetX = obj->owner->part->homeX + 0x1800;
-    obj->targetY = obj->owner->part->homeY;
+    obj->targetX = obj->target->part->homeX + 0x1800;
+    obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->baseZ;
     obj->motionSpeed = 0x199;
     obj->flags.bits.absTarget = 1;
@@ -1547,15 +1547,15 @@ void obj_wait_then_spawn_child(struct Actor *obj)
             return;
         }
         obj_list_remove(obj);
-        if (obj->owner->handler68 != NULL)
+        if (obj->target->handler68 != NULL)
         {
-            obj->owner->handler68(obj->owner);
+            obj->target->handler68(obj->target);
         }
-        obj->owner->state = actor_side_walk_idle;
+        obj->target->state = actor_side_walk_idle;
         sprite_set_action(obj, 6, 0, 0);
-        effect_spawn_at(0x1EC0, HOME_PX(obj->owner->part), obj);
+        effect_spawn_at(0x1EC0, HOME_PX(obj->target->part), obj);
         /* the spawn faces the same way */
-        companion = obj_spawn(obj->part, 0x4111, HOME_PX(obj->owner->part), obj->sprite->oam.bits.flipX, 1);
+        companion = obj_spawn(obj->part, 0x4111, HOME_PX(obj->target->part), obj->sprite->oam.bits.flipX, 1);
         obj->child = companion;
         companion->drawGroup = obj->drawGroup;
         companion->drawDepth = obj->drawDepth;
@@ -1564,13 +1564,13 @@ void obj_wait_then_spawn_child(struct Actor *obj)
         pass_hit_flags(companion, obj);
         companion->handler68 = on_arrive;
         companion->attack = obj->attack;
-        companion->owner = obj->owner;
+        companion->target = obj->target;
         gEffectFollower = effect_from_table_obj(companion, 0x173E);
         companion->handlers[2] = NULL;
 
         /* walk to 0x40 pixels right of the owner's part */
-        obj->targetX = obj->owner->part->homeX + 0x4000;
-        obj->targetY = obj->owner->part->homeY;
+        obj->targetX = obj->target->part->homeX + 0x4000;
+        obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->motionSpeed = 0x199;
         obj->flags.bits.absTarget = 1;
@@ -1596,7 +1596,7 @@ void obj_idle_when_active(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        obj->owner->state = NULL;
+        obj->target->state = NULL;
         sprite_set_action(obj, 7, 0, 0);
         obj->state = wait_for_index;
     }
@@ -1636,13 +1636,13 @@ s32 obj_lookup_slot_step(struct Actor *obj, struct Actor *partner, s32 kind)
    moves this object on to obj_timer_drift_left_exit. Returns 0. */
 s32 obj_owner_callback_step(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    void (*callback)(struct Actor *) = obj->owner->handler68;
+    void (*callback)(struct Actor *) = obj->target->handler68;
 
     if (callback != NULL)
     {
-        callback(obj->owner);
+        callback(obj->target);
     }
-    obj->owner->state = actor_side_walk_idle;
+    obj->target->state = actor_side_walk_idle;
     obj->state = obj_timer_drift_left_exit;
     return 0;
 }
@@ -1784,8 +1784,8 @@ void part_hook_spawn_4113(struct Actor *obj)
 void obj_move_to_part_x_offset(struct Actor *obj)
 {
     sprite_set_action(obj, 8, 0, 0);
-    obj->targetX = obj->owner->part->homeX + 0x3800;
-    obj->targetY = obj->owner->part->homeY;
+    obj->targetX = obj->target->part->homeX + 0x3800;
+    obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->baseZ;
     obj->motionSpeed = 0x180;
     obj->flags.bits.absTarget = 1;

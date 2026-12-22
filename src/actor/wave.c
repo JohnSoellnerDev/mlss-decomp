@@ -126,9 +126,9 @@ void obj_arc_step_clamped(struct Actor *obj)
  */
 void obj_countdown_place_and_setup(struct Actor *obj)
 {
-    struct Actor *owner;
+    struct Actor *target;
     struct ActorPart *part;
-    struct ActorPart *ownerPart;
+    struct ActorPart *targetPart;
     s32 power;
     s32 powScale;
     s32 defense;
@@ -140,9 +140,9 @@ void obj_countdown_place_and_setup(struct Actor *obj)
     s32 popupZ;
     s32 gained;
 
-    if (!obj->owner->sprite->flags.bits.refresh)
+    if (!obj->target->sprite->flags.bits.refresh)
     {
-        obj->owner->posX += 0x100;
+        obj->target->posX += 0x100;
     }
     if (--obj->work.target.count <= 0)
     {
@@ -156,13 +156,13 @@ void obj_countdown_place_and_setup(struct Actor *obj)
             play_sound(0xD5, -1);
             sprite_set_action(obj, 4, 0, 0);
             effect_spawn_at(0x2059, BASE_PX(obj), obj);
-            owner = obj->owner;
+            target = obj->target;
             power = ((const struct EnemyAttack *)obj->attack)->power;
             part = obj->part;
             powScale = part->powScale;
-            ownerPart = owner->part;
-            defense = ownerPart->def;
-            defScale = ownerPart->defScale;
+            targetPart = target->part;
+            defense = targetPart->def;
+            defScale = targetPart->defScale;
             damage = power * 0x66;
             damage = damage * powScale / 0x100;
             damage -= defScale * 0x33 * defense / 0x100;
@@ -388,7 +388,7 @@ void obj_start_wave_left(struct Actor *obj)
     struct ActorPart *home;
     obj->u.dx = obj->posX / 0x100;
     obj->dy = obj->posY / 0x100;
-    obj->work.arc.dx = (home = obj->owner->part)->homeX - (obj->u.dx << 8);
+    obj->work.arc.dx = (home = obj->target->part)->homeX - (obj->u.dx << 8);
     obj->work.arc.dy = home->homeY - (obj->dy << 8);
     sprite_set_action(obj, 4, 0, 0);
     obj->posZ = 0x1000;
@@ -551,7 +551,7 @@ void obj_land_random_target(struct Actor *obj)
         {
             obj->targetY = heroB->part->homeY;
         }
-        obj->targetX = obj->owner->part->homeX + 0x4000;
+        obj->targetX = obj->target->part->homeX + 0x4000;
         obj->targetZ = obj->baseZ;
         obj->motionSpeed = 0x280;
         obj->flags.bits.absTarget = 1;
@@ -571,7 +571,7 @@ void obj_timer_release(struct Actor *obj)
     {
         if (--obj->timer <= 0)
         {
-            if (obj->owner->part->id == PART_ID_MARIO)
+            if (obj->target->part->id == PART_ID_MARIO)
             {
                 sprite_set_action(obj, 3, 0, 0);
             }
@@ -600,8 +600,8 @@ void obj_timer_to_move(struct Actor *obj)
         obj->work.drift.x = obj->baseX;
         obj->work.drift.y = obj->baseY;
         obj->work.drift.moved = 0;
-        obj->targetX = obj->baseX - obj->owner->posX;
-        obj->targetY = obj->owner->posY - obj->baseY;
+        obj->targetX = obj->baseX - obj->target->posX;
+        obj->targetY = obj->target->posY - obj->baseY;
         obj_list_push_default(obj);
         obj->handlers[0] = obj_setup_wait_target;
         obj->handlers[2] = obj_lookup_part_setup;
@@ -1116,7 +1116,7 @@ s32 obj_setup_wait_target(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     partner_link_update(obj, partner, 0xFF);
     obj_list_remove(obj);
-    obj->posX = obj->owner->part->homeX;
+    obj->posX = obj->target->part->homeX;
     sprite_set_action(obj, 8, 0, 0);
     obj->timer = 2;
     obj->state = obj_timer_end_idle;
@@ -1201,8 +1201,8 @@ void obj_setup_part_motion(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        obj->targetX = obj->owner->part->homeX + 0x3000;
-        obj->targetY = obj->owner->part->homeY;
+        obj->targetX = obj->target->part->homeX + 0x3000;
+        obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->motionSpeed = 0x280;
         obj->flags.bits.absTarget = 1;
@@ -1237,7 +1237,7 @@ s32 obj_lookup_slot_start(struct Actor *obj, struct Actor *partner, s32 kind)
 /* Unlinks the wave from its owner (partner_link_update mode 0xFF), then moves it to obj_wave_left. */
 s32 obj_link_owner_go(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    partner_link_update(obj, obj->owner, 0xFF);
+    partner_link_update(obj, obj->target, 0xFF);
     obj->state = obj_wave_left;
     return 0;
 }
@@ -1487,7 +1487,7 @@ void obj_motion_start_prep(struct Actor *obj)
         obj->handlers[0] = arm_wait;
         obj->handlers[1] = query_or_arm_wait;
         obj->targetX = 0xFFFFE000;
-        obj->targetY = obj->owner->part->homeY;
+        obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->motionSpeed = 0x280;
         obj->flags.bits.absTarget = 1;
@@ -1538,9 +1538,9 @@ void obj_pose_action_6_finish(struct Actor *obj)
         sprite_set_action(obj, 6, 0, 0);
         play_sound(0x85, -1);
         effect_spawn_at(0x2061, BASE_PX(obj), obj);
-        partner_link_update(obj, obj->owner, 0xFF);
-        sprite_entry_update(obj->owner->sprite);
-        obj->owner->state = wait_for_index;
+        partner_link_update(obj, obj->target, 0xFF);
+        sprite_entry_update(obj->target->sprite);
+        obj->target->state = wait_for_index;
         obj->state = anim7_then_idle;
     }
 }
@@ -1550,8 +1550,8 @@ void obj_pose_action_6_finish(struct Actor *obj)
 void obj_motion_start_2(struct Actor *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
-    obj->targetX = obj->owner->part->homeX + 0x5000;
-    obj->targetY = obj->owner->part->homeY;
+    obj->targetX = obj->target->part->homeX + 0x5000;
+    obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->baseZ;
     obj->motionSpeed = 0x180;
     obj->flags.bits.absTarget = 1;
@@ -1683,7 +1683,7 @@ void anim7_then_idle(struct Actor *obj)
     {
         sprite_set_action(obj, 7, 0, 0);
         obj->state = wait_for_index;
-        obj->owner->state = NULL;
+        obj->target->state = NULL;
     }
 }
 
@@ -1726,7 +1726,7 @@ void wait_slot_then_place(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         effect_spawn_at(0x207A, BASE_PX(obj), obj);
-        partner_link_update(obj, obj->owner, 0xFF);
+        partner_link_update(obj, obj->target, 0xFF);
         obj->timer = 5;
         obj->state = timer_then_release_part;
     }
@@ -1745,7 +1745,7 @@ s32 obj_cb_link_or_wait(struct Actor *obj, struct Actor *partner, s32 kind)
         sprite_set_action(obj, 1, 0, 0);
         obj->targetX = 0x3C;
         obj->state = timer_then_anim7;
-        obj->owner->state = wait_for_index;
+        obj->target->state = wait_for_index;
         return 0;
     }
     return slot;
@@ -1756,12 +1756,12 @@ s32 obj_cb_link_or_wait(struct Actor *obj, struct Actor *partner, s32 kind)
 s32 finish_owner_pose(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0xD2);
-    if (obj->owner->handler68 != NULL)
+    if (obj->target->handler68 != NULL)
     {
-        obj->owner->handler68(obj->owner);
+        obj->target->handler68(obj->target);
     }
-    obj->owner->state = actor_speed_move_idle;
-    obj_detach_active(obj->owner->sprite);
+    obj->target->state = actor_speed_move_idle;
+    obj_detach_active(obj->target->sprite);
     obj->state = obj_countdown_place_and_setup;
     return 0;
 }

@@ -172,7 +172,7 @@ void hero_a_step_wait_press(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     near = PATH_END;
     full = PATH_END;
     step_motion(mario);
@@ -231,7 +231,7 @@ void hero_b_sprite_grow_a_place(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     s32 arcHeight;
     s32 x;
     s32 y;
@@ -302,7 +302,7 @@ void hero_a_step_end_82ec(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     stepEnd = PATH_END;
     stepFull = PATH_END;
     step_motion(mario);
@@ -467,7 +467,7 @@ void hero_a_active_place_partner_z(struct Actor *self)
 {
     struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
     struct Actor *mario = &marioPart->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     s32 x;
     s32 z;
     u16 arcHeight;
@@ -509,7 +509,7 @@ void hero_a_step_reach_input(struct Actor *self)
     marioPart = gWorld->slots[SLOT_MARIO];
     mario = &marioPart->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     step_motion(mario);
     stepEnd = DIV(marioPart->body.ground << 14, marioPart->body.dhStep);
     rate = marioPart->body.motionStart;
@@ -637,7 +637,7 @@ void hero_a_active_place_partner_aux(struct Actor *self)
 {
     struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
     struct Actor *mario = &marioPart->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     s32 x;
     s32 y;
 
@@ -676,7 +676,7 @@ void hero_a_timing_window_9804(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     stepEnd = PATH_END;
     stepFull = PATH_END;
     step_motion_scaled(mario);
@@ -784,7 +784,7 @@ void hero_pair_finish_b_place_a_action_copy(struct Actor *self)
 void hero_b_move_to_partner_pose(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     s32 x;
 
     if (ACTOR_ACTIVE(luigi))

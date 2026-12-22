@@ -45,7 +45,7 @@ void spawn_actor_children(struct Actor *obj)
             children[i]->touchFlags.bits.skipHurt = 0;
             children[i]->handler68 = on_arrive;
             children[i]->attack = obj->attack;
-            children[i]->owner = obj->owner;
+            children[i]->target = obj->target;
             obj_list_push_default(children[i]);
             children[i]->handlers[0] = step_countdown_notify_or_place;
             children[i]->timer = obj->work.vars[0];
@@ -86,7 +86,7 @@ void spawn_child_8031(struct Actor *obj)
         digit->touchFlags.bits.skipHurt = 0;
         digit->handler68 = on_arrive;
         digit->attack = obj->attack;
-        digit->owner = obj->owner;
+        digit->target = obj->target;
         digit->timer = obj->work.vars[1];
         digit->work.vars[0] = 60;
         digit->state = step_timer_anim_then_remove;
@@ -180,15 +180,15 @@ void spawn_child_4048_aim(struct Actor *obj)
         child->touchFlags.bits.skipHurt = 0;
         child->handler68 = on_arrive;
         child->attack = obj->attack;
-        child->owner = obj->owner;
+        child->target = obj->target;
         obj_list_push_default(child);
         child->state = update_pose_index;
 
         /* spots 3 and 4: wherever the owner is headed */
         if ((u32)(obj->work.vars[0] - 3) <= 1)
         {
-            child->targetX = obj->owner->part->homeX;
-            child->targetY = obj->owner->part->homeY;
+            child->targetX = obj->target->part->homeX;
+            child->targetY = obj->target->part->homeY;
         }
         else
         {
@@ -300,7 +300,7 @@ u32 anim_sets_spawn_random_child(struct Actor *obj, u32 lastKindArg)
     child->touchFlags.bits.skipHurt = 0;
     child->handler68 = on_arrive;
     child->attack = obj->attack;
-    child->owner = obj->owner;
+    child->target = obj->target;
     obj_list_push_default(child);
 
     /* Hitting a hero links and removes it; hit back, it flies to the home position. */
@@ -393,8 +393,8 @@ void step_link_or_countdown_a(struct Actor *obj)
 {
     if (obj->work.vars[3] != 0)
     {
-        resolve_contact_action(obj->owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                               HIT_BY(obj->owner) | HIT_HAMMER | HIT_COUNTER);
+        resolve_contact_action(obj->target, obj, obj->posX / 0x100, obj->posZ / 0x100,
+                               HIT_BY(obj->target) | HIT_HAMMER | HIT_COUNTER);
         sprite_set_action(obj, 1, 0, 0);
         obj->u.dx = 0x1E;
         obj->state = step_countdown_then_select;
@@ -427,8 +427,8 @@ void step_link_or_wait_b(struct Actor *obj)
 {
     if (obj->work.vars[3] != 0)
     {
-        resolve_contact_action(obj->owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                               HIT_BY(obj->owner) | HIT_HAMMER | HIT_COUNTER);
+        resolve_contact_action(obj->target, obj, obj->posX / 0x100, obj->posZ / 0x100,
+                               HIT_BY(obj->target) | HIT_HAMMER | HIT_COUNTER);
         sprite_set_action(obj, 1, 0, 0);
         obj->u.dx = 0x1E;
         obj->state = step_countdown_then_select;
@@ -472,14 +472,14 @@ void spawn_child_4049_move(struct Actor *obj)
         child->touchFlags.bits.skipHurt = 0;
         child->handler68 = on_arrive;
         child->attack = obj->attack;
-        child->owner = obj->owner;
+        child->target = obj->target;
         obj_list_push_default(child);
 
         // One hop's displacement (8.8 fixed point) and its peak height (whole units).
         startX = child->posX;
         startY = child->posY;
-        aimX = obj->owner->part->homeX;
-        aimY = obj->owner->part->homeY;
+        aimX = obj->target->part->homeX;
+        aimY = obj->target->part->homeY;
         hopX = &child->targetX;
         dx = aimX - startX;
         *hopX = dx;

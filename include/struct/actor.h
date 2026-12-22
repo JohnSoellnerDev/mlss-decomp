@@ -380,7 +380,7 @@ struct Actor
     u16 count;
     u16 timer2;
     struct ActorPart *part; /* the battler it belongs to; pool objects: obj_spawn's parent */
-    struct Actor *owner;
+    struct Actor *target; /* the battler it attacks; the objects it spawns get the same one */
     /* pool objects: the next object of the same owner, chained from the owner's object */
     struct Actor *child;
 

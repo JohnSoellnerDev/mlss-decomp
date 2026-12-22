@@ -49,7 +49,7 @@ void spawn_child_pose(struct Actor *body)
         else
             child = obj_spawn(body->part, (body->work.vars[0] & 0x7F) + 0x4188, spawnX, spawnY, spawnZ, 1, 1);
         body->child = child;
-        child->owner = body->owner;
+        child->target = body->target;
         child->handler68 = on_arrive;
         child->attack = body->attack;
         obj_list_push_default(child);
@@ -80,7 +80,7 @@ void spawn_child_pose(struct Actor *body)
    (ground & 3), and jump_velocity works out the launch velocity. apply_velocity_step flies it from there. */
 void child_jump_to_pose(struct Actor *body)
 {
-    struct Actor *partner = body->owner;
+    struct Actor *partner = body->target;
     struct ActorPart *partnerData = partner->part;
     s32 dx = (partnerData->homeX - body->baseX) / 4;
     s32 dy = (partnerData->homeY - body->baseY) / 4;
@@ -241,7 +241,7 @@ u32 set_pose_mode_6_or_7(struct Actor *body)
 {
     body->state = anim2_then_play_flag1;
     body->handler68 = on_arrive;
-    if (body->owner->part->id == PART_ID_MARIO)
+    if (body->target->part->id == PART_ID_MARIO)
         body->ground = 6;
     else
         body->ground = 7;
@@ -257,7 +257,7 @@ u32 set_pose_mode_0_or_1(struct Actor *body)
     body->state = anim2_then_play_flag1;
     body->handler68 = on_arrive;
     mode = 1;
-    if (body->owner->part->id == PART_ID_MARIO)
+    if (body->target->part->id == PART_ID_MARIO)
         body->ground = 0;
     else
         body->ground = mode;

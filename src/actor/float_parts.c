@@ -123,7 +123,7 @@ void start_child_chain(struct Actor *body)
                     child->flags.bits.attached = 0;
                     sprite_set_action(child, 0, 0x40EF, 0);
                     child->sprite->flags.bits.mode = ANIM_LOOP;
-                    child->owner = body->owner;
+                    child->target = body->target;
                     child->work.vars[0] = *srcTime;
                     child->work.vars[1] = *srcA0;
                     child->work.vars[2] = *srcA4;
@@ -231,7 +231,7 @@ u32 check_child_gone(struct Actor *body)
  * body over to float_above_focus. */
 void place_beside_partner(struct Actor *body)
 {
-    struct Actor *partner = body->owner;
+    struct Actor *partner = body->target;
 
     if (body->part->hp != 0)
     {
@@ -341,7 +341,7 @@ void float_parts_spawn_part_child(struct Actor *body)
         child->node->sprite = child->sprite;
         child->node->chain = ACTOR_NODE(child);
         child->attack = body->attack;
-        child->owner = body->owner;
+        child->target = body->target;
         child->targetX = child->posX;
         child->targetY = child->posY;
         child->u.dx = 0x14;
@@ -415,7 +415,7 @@ void orbit_parts_falling(struct Actor *body)
         prev = part;
         part = part->next;
     }
-    partner = body->owner;
+    partner = body->target;
     dx = (partner->baseX - body->targetX) / 0x100;
     dy = (partner->baseY - body->targetY) / 0x100;
     dist = SQRT(dx * dx + dy * (dy * 4));
@@ -478,7 +478,7 @@ void spawn_small_child(struct Actor *body)
         orbit->node->sprite = orbit->sprite;
         orbit->node->chain = ACTOR_NODE(orbit);
         orbit->attack = body->attack;
-        orbit->owner = body->owner;
+        orbit->target = body->target;
         orbit->targetX = orbit->posX;
         orbit->targetY = orbit->posY;
         orbit->u.dx = 2;
@@ -543,7 +543,7 @@ void orbit_parts_gentle(struct Actor *body)
             break;
         }
     }
-    partner = body->owner;
+    partner = body->target;
     dx = (partner->baseX - body->targetX) / 0x100;
     dy = (partner->baseY - body->targetY) / 0x100;
     dist = SQRT(dx * dx + dy * (dy * 4));
@@ -733,7 +733,7 @@ void place_by_heroes(struct Actor *body)
         /* the midpoint, in pixels */
         y = (heroA->baseY + heroB->baseY) / 0x200;
     }
-    place_targets(body, body->owner->baseX / 0x100 + 0x38, y, 0, 0x100);
+    place_targets(body, body->target->baseX / 0x100 + 0x38, y, 0, 0x100);
     set_motion_start(body, 0x180);
     play_sound(0x99, -1);
     body->state = step_then_effect;

@@ -51,8 +51,8 @@ void start_move_to_part_target(struct Actor *obj)
         play_sound(0x6C, -1);
         sprite_set_action(obj, 3, 0x40B4, 0);
         sprite_set_action(obj->child, 3, 0, 0);
-        obj->targetX = obj->owner->part->homeX + 0xA000;
-        obj->targetY = obj->owner->part->homeY;
+        obj->targetX = obj->target->part->homeX + 0xA000;
+        obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->motionSpeed = 0x100;
         obj->flags.bits.absTarget = 1;
@@ -117,14 +117,14 @@ void spawn_slot_sprite(struct Actor *obj)
         shooter->body.touchFlags.bits.skipHurt = 0;
         shot->handler68 = on_arrive;
         shot->attack = obj->attack;
-        shot->owner = obj->owner;
+        shot->target = obj->target;
         obj_list_push_default(shot);
         shot->handlers[0] = obj_setup_and_place;
         shot->handlers[2] = lookup_part_b_then_step;
         shooter->body.work.vars[0] = 0;
         shooter->body.dy = timerStart;
         obj->state = handle_group_mode;
-        shooter->body.targetX = obj->owner->part->homeX + 0x800;
+        shooter->body.targetX = obj->target->part->homeX + 0x800;
         shooter->body.u.dx = shot->posX / 0x100;
         shooter->body.dh = shot->posZ / 0x100;
         dx = (shooter->body.u.dx << 8) - shooter->body.targetX;
@@ -214,7 +214,7 @@ void accelerate_height(struct Actor *obj)
     {
         obj->posZ = 0;
         sprite_set_action(obj, 4, 0x40AE, 0);
-        obj->drawDepth = obj->owner->drawDepth;
+        obj->drawDepth = obj->target->drawDepth;
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->baseZ;
@@ -251,12 +251,12 @@ void wait_timer_then_place(struct Actor *obj)
 s32 obj_setup_and_place(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     obj_list_remove(obj);
-    obj->posX = obj->owner->part->homeX;
-    obj->posY = obj->owner->part->homeY;
-    obj->posZ = obj->owner->part->homeZ;
-    partner_link_update(obj, obj->owner, 0xFF);
+    obj->posX = obj->target->part->homeX;
+    obj->posY = obj->target->part->homeY;
+    obj->posZ = obj->target->part->homeZ;
+    partner_link_update(obj, obj->target, 0xFF);
     play_sound(0x55, -1);
-    obj->drawDepth = obj->owner->drawDepth - 2;
+    obj->drawDepth = obj->target->drawDepth - 2;
     sprite_set_action(obj, 3, 0x40AE, 0);
     effect_spawn_at(0x21E1, BASE_PX(obj), obj);
     obj->work.hop.speed = 0x300; /* upward speed */
@@ -273,7 +273,7 @@ void reset_height_motion(struct Actor *obj)
 {
     obj->posZ = 0;
     sprite_set_action(obj, 5, 0x40AE, 0);
-    obj->drawDepth = obj->owner->drawDepth;
+    obj->drawDepth = obj->target->drawDepth;
     obj->targetX = obj->part->homeX;
     obj->targetY = obj->part->homeY;
     obj->targetZ = obj->posZ;
@@ -396,7 +396,7 @@ void obj_fall_and_split(struct Actor *obj)
         leftA->touchFlags.bits.skipHurt = 0;
         leftA->handler68 = on_arrive;
         leftA->attack = obj->attack;
-        leftA->owner = obj->owner;
+        leftA->target = obj->target;
         obj_list_push_default(leftA);
         leftA->handlers[0] = bind_part_then_step;
         leftA->handlers[1] = NULL;
@@ -425,7 +425,7 @@ void obj_fall_and_split(struct Actor *obj)
         leftB->touchFlags.bits.skipHurt = 0;
         leftB->handler68 = on_arrive;
         leftB->attack = obj->attack;
-        leftB->owner = obj->owner;
+        leftB->target = obj->target;
         obj_list_push_default(leftB);
         leftB->handlers[0] = roll_action_chance;
         leftB->handlers[1] = NULL;

@@ -159,7 +159,7 @@ void hero_b_step_window_d3c38(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     stepMark = PATH_END;
     stepEnd = PATH_END;
     state_stack_advance_progress(luigi);
@@ -275,7 +275,7 @@ void hero_pair_anim_place_b_at_partner(struct Actor *self)
     struct Actor *mario = &marioPart->body;
     struct ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI];
     struct Actor *luigi = &luigiPart->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     step_motion(luigi);
     if (luigiPart->body.flags.motion.done)
@@ -312,7 +312,7 @@ void hero_b_link_partner_step16(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI];
     struct Actor *luigi = &luigiPart->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     struct ActorPart *data;
     s32 x;
     s32 y;
@@ -472,7 +472,7 @@ void hero_b_step_keys_d4a18(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     end = PATH_END;
     step_motion(luigi);
     child = luigi->child;
@@ -587,7 +587,7 @@ void hero_b_window_d5114(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     stepEnd = PATH_END;
     step_motion(luigi);
     child = luigi->child;
@@ -690,7 +690,7 @@ void hero_b_link_partner_after_a(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     step_motion(luigi);
     luigi->child->posX = luigi->posX;
@@ -855,7 +855,7 @@ void hero_pair_b_window_5f5c(struct Actor *self)
     marioPart = gWorld->slots[SLOT_MARIO];
     mario = &marioPart->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     step_motion(luigi);
     luigi->child->posX = luigi->posX;
     luigi->child->posY = luigi->posY;

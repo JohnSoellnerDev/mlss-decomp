@@ -110,7 +110,7 @@ void hero_b_step_end_d354(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     windowEnd = PATH_END;
     landing = PATH_END;
     step_motion(luigi);
@@ -247,7 +247,7 @@ void hero_b_place_beside_partner(struct Actor *self)
 {
     struct ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI];
     struct Actor *luigi = &luigiPart->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     if ((target->posX - luigi->posX) / 0x10 < -0x2D0)
     {
@@ -291,7 +291,7 @@ void hero_b_join_partner(struct Actor *self)
 {
     struct ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI];
     struct Actor *luigi = &luigiPart->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     struct ActorPart *targetData;
     u32 result;
 
@@ -411,7 +411,7 @@ void pair_regroup(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     struct Actor *node;
     struct Actor *entry;
     struct Actor *spawned;
@@ -490,8 +490,8 @@ void pair_regroup(struct Actor *self)
     luigi->work.queue.turns = 1;
     luigi->work.queue.raised = 1;
     luigi->work.queue.height = 0x1400;
-    mario->owner = &gWorld->slots[luigi->work.queue.next]->body;
-    copy_pose_offsets(mario->owner, mario->child);
+    mario->target = &gWorld->slots[luigi->work.queue.next]->body;
+    copy_pose_offsets(mario->target, mario->child);
     sprite_set_action(mario->child, gWorld->brosFlags.bits.showButtons ? 0 : 2, 0x2093, 0);
     mario->child->sprite->depth = find_lowest_order_pose(mario->child)->depth - 2;
     self->state = pair_action_a_start;
@@ -555,8 +555,8 @@ void pair_action_a_start(struct Actor *self)
         luigi->work.queue.turns--;
         luigi->work.queue.next = mario->work.queue.next;
     }
-    mario->owner = &gWorld->slots[luigi->work.queue.next]->body;
-    copy_pose_offsets(mario->owner, mario->child);
+    mario->target = &gWorld->slots[luigi->work.queue.next]->body;
+    copy_pose_offsets(mario->target, mario->child);
     mario->child->sprite->depth = find_lowest_order_pose(mario->child)->depth - 2;
     if (luigi->work.queue.turns > 0)
         return;
@@ -633,8 +633,8 @@ void pair_action_a_hold(struct Actor *self)
         luigi->work.queue.turns--;
         luigi->work.queue.next = mario->work.queue.next;
     }
-    mario->owner = &gWorld->slots[luigi->work.queue.next]->body;
-    copy_pose_offsets(mario->owner, mario->child);
+    mario->target = &gWorld->slots[luigi->work.queue.next]->body;
+    copy_pose_offsets(mario->target, mario->child);
     mario->child->sprite->depth = find_lowest_order_pose(mario->child)->depth - 2;
     if (luigi->work.queue.turns > 0)
         return;
@@ -716,8 +716,8 @@ void pair_action_pick_partner(struct Actor *self)
         luigi->work.queue.turns--;
         luigi->work.queue.next = mario->work.queue.next;
     }
-    mario->owner = &gWorld->slots[luigi->work.queue.next]->body;
-    copy_pose_offsets(mario->owner, mario->child);
+    mario->target = &gWorld->slots[luigi->work.queue.next]->body;
+    copy_pose_offsets(mario->target, mario->child);
     mario->child->sprite->depth = find_lowest_order_pose(mario->child)->depth - 2;
     if (luigi->work.queue.turns > 0)
         return;
@@ -734,7 +734,7 @@ void pair_action_pick_partner(struct Actor *self)
         {
             occupied++;
             if (rand_below(occupied, mt19937_next()) == 0)
-                mario->owner = slot;
+                mario->target = slot;
         }
     }
     self->state = pair_action_b_follow_a;
@@ -771,7 +771,7 @@ void pair_action_b_follow_a(struct Actor *self)
 void pair_action_approach(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     s32 dx;
     s32 dy;
     s32 dist;
@@ -860,7 +860,7 @@ void hero_b_motion_end_edac(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     s32 linked;
     s32 px;
     s32 py;
@@ -911,7 +911,7 @@ void pair_action_b_follow_partner(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     if (mario->sprite->flags.bits.animDone)
     {
@@ -969,7 +969,7 @@ void hero_b_walk_to_partner_then_pair_af2bc(struct Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigiPart = gWorld->slots[SLOT_LUIGI];
     luigi = &luigiPart->body;
-    target = self->owner;
+    target = self->target;
     end = PATH_END;
     fullProgress = PATH_END;
     step_motion(luigi);
@@ -1058,7 +1058,7 @@ void hero_b_to_partner_slow(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     if (mario->sprite->flags.bits.animDone)
     {
@@ -1116,7 +1116,7 @@ void hero_b_step_threshold_fc4c(struct Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigiPart = gWorld->slots[SLOT_LUIGI];
     luigi = &luigiPart->body;
-    target = self->owner;
+    target = self->target;
     stepEnd = PATH_END;
     stepMid = PATH_END;
     step_motion(luigi);
@@ -1205,7 +1205,7 @@ void hero_b_to_partner_fast(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     if (mario->sprite->flags.bits.animDone)
     {
@@ -1269,7 +1269,7 @@ void hero_b_step_threshold_b05dc(struct Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigiPart = gWorld->slots[SLOT_LUIGI];
     luigi = &luigiPart->body;
-    target = self->owner;
+    target = self->target;
     end = PATH_END;
     full = PATH_END;
     step_motion(luigi);

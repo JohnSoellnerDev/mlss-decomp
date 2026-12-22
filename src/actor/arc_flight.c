@@ -55,7 +55,7 @@ void obj_spawn_part_start(struct Actor *obj)
     do
     {
         child->attack = obj->attack;
-        child->owner = obj->owner;
+        child->target = obj->target;
     } while (0);
     obj_list_push_default(child);
     child->drawGroup = obj->drawGroup;
@@ -306,8 +306,8 @@ void obj_aim_at_owner_then_wait(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        obj->targetX = obj->owner->part->homeX + 0x3800;
-        obj->targetY = obj->owner->part->homeY;
+        obj->targetX = obj->target->part->homeX + 0x3800;
+        obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
@@ -328,8 +328,8 @@ void obj_wait_slot_then_follow(struct Actor *obj)
     {
         sound_stop_song(0x11C);
         sprite_set_action(obj, 4, 0, 0);
-        obj->targetX = obj->owner->part->homeX + 0x1600;
-        obj->targetY = obj->owner->part->homeY;
+        obj->targetX = obj->target->part->homeX + 0x1600;
+        obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->flags.bits.absTarget = 1; /* target is absolute, not relative to the current position */
         obj->motionSpeed = 0x200;
@@ -361,8 +361,8 @@ void obj_follow_owner_step(struct Actor *obj)
 
             sprite_set_action(obj, 5, 0, 0);
             obj->targetZ = obj->work.vars[0];
-            obj->targetX = obj->owner->part->homeX;
-            obj->targetY = obj->owner->part->homeY;
+            obj->targetX = obj->target->part->homeX;
+            obj->targetY = obj->target->part->homeY;
             obj->u.dx = obj->baseX / 0x100;
             obj->dy = obj->baseY / 0x100;
             obj->dh = obj->baseZ / 0x100;
@@ -390,8 +390,8 @@ void obj_follow_owner_step(struct Actor *obj)
         }
         else
         {
-            obj->targetX = obj->owner->part->homeX + 0x2600 + ((mt19937_next() & 0x1D) << 8);
-            obj->targetY = obj->owner->part->homeY;
+            obj->targetX = obj->target->part->homeX + 0x2600 + ((mt19937_next() & 0x1D) << 8);
+            obj->targetY = obj->target->part->homeY;
             obj->targetZ = obj->baseZ;
             obj->flags.bits.absTarget = 1;
             obj->motionSpeed = 0x200;
@@ -424,8 +424,8 @@ static inline void land_effect(struct Actor *obj, struct Actor *child, u32 id)
 void part_arc_land_spawn(struct Actor *obj)
 {
     struct Actor *child;
-    struct Actor *owner;
-    struct ActorPart *ownerData;
+    struct Actor *target;
+    struct ActorPart *targetPart;
     s32 fromApex;
     s32 apexHeight;
     s32 variant;
@@ -439,14 +439,14 @@ void part_arc_land_spawn(struct Actor *obj)
     obj->timer++;
     if (obj->timer >= obj->work.arc.frames / 2 && obj->posZ <= 0x1000)
     {
-        if (obj->owner->handler68 != NULL)
+        if (obj->target->handler68 != NULL)
         {
-            obj->owner->handler68(obj->owner);
+            obj->target->handler68(obj->target);
         }
-        owner = obj->owner;
-        owner->state = actor_landing_idle;
-        ownerData = owner->part;
-        ownerAltMode = (ownerData->status & STATUS_POISONED) != 0;
+        target = obj->target;
+        target->state = actor_landing_idle;
+        targetPart = target->part;
+        ownerAltMode = (targetPart->status & STATUS_POISONED) != 0;
         variant = obj->targetX;
         switch (variant)
         {
@@ -455,11 +455,11 @@ void part_arc_land_spawn(struct Actor *obj)
             {
                 if (ownerAltMode == 0)
                 {
-                    child = spawn_land_child(obj, ownerData, 0x4096, 1);
+                    child = spawn_land_child(obj, targetPart, 0x4096, 1);
                 }
                 else
                 {
-                    child = spawn_land_child(obj, ownerData, 0x4098, 1);
+                    child = spawn_land_child(obj, targetPart, 0x4098, 1);
                 }
                 land_effect(obj, child, 0x114F);
             }
@@ -467,11 +467,11 @@ void part_arc_land_spawn(struct Actor *obj)
             {
                 if (ownerAltMode == 0)
                 {
-                    child = spawn_land_child(obj, ownerData, 0x4097, 1);
+                    child = spawn_land_child(obj, targetPart, 0x4097, 1);
                 }
                 else
                 {
-                    child = spawn_land_child(obj, ownerData, 0x4099, 1);
+                    child = spawn_land_child(obj, targetPart, 0x4099, 1);
                 }
                 land_effect(obj, child, 0x115C);
             }
@@ -481,11 +481,11 @@ void part_arc_land_spawn(struct Actor *obj)
             {
                 if (ownerAltMode == 0)
                 {
-                    child = spawn_land_child(obj, ownerData, 0x409A, variant);
+                    child = spawn_land_child(obj, targetPart, 0x409A, variant);
                 }
                 else
                 {
-                    child = spawn_land_child(obj, ownerData, 0x409C, variant);
+                    child = spawn_land_child(obj, targetPart, 0x409C, variant);
                 }
                 land_effect(obj, child, 0x1172);
             }
@@ -493,11 +493,11 @@ void part_arc_land_spawn(struct Actor *obj)
             {
                 if (ownerAltMode == 0)
                 {
-                    child = spawn_land_child(obj, ownerData, 0x409B, variant);
+                    child = spawn_land_child(obj, targetPart, 0x409B, variant);
                 }
                 else
                 {
-                    child = spawn_land_child(obj, ownerData, 0x409D, variant);
+                    child = spawn_land_child(obj, targetPart, 0x409D, variant);
                 }
                 land_effect(obj, child, 0x117F);
             }
@@ -507,11 +507,11 @@ void part_arc_land_spawn(struct Actor *obj)
             {
                 if (ownerAltMode == 0)
                 {
-                    child = spawn_land_child(obj, ownerData, 0x409E, 1);
+                    child = spawn_land_child(obj, targetPart, 0x409E, 1);
                 }
                 else
                 {
-                    child = spawn_land_child(obj, ownerData, 0x40A0, 1);
+                    child = spawn_land_child(obj, targetPart, 0x40A0, 1);
                 }
                 land_effect(obj, child, 0x1195);
             }
@@ -519,11 +519,11 @@ void part_arc_land_spawn(struct Actor *obj)
             {
                 if (ownerAltMode == 0)
                 {
-                    child = spawn_land_child(obj, ownerData, 0x409F, 1);
+                    child = spawn_land_child(obj, targetPart, 0x409F, 1);
                 }
                 else
                 {
-                    child = spawn_land_child(obj, ownerData, 0x40A1, 1);
+                    child = spawn_land_child(obj, targetPart, 0x40A1, 1);
                 }
                 land_effect(obj, child, 0x11A2);
             }
@@ -537,12 +537,12 @@ void part_arc_land_spawn(struct Actor *obj)
         pass_hit_flags(child, obj);
         child->handler68 = on_arrive;
         child->attack = obj->attack;
-        child->owner = obj->owner;
+        child->target = obj->target;
         child->drawGroup = obj->drawGroup;
         child->timer = 30;
         child->state = obj_timer_remove;
         obj_detach_active(obj->sprite);
-        obj_detach_active(obj->owner->sprite);
+        obj_detach_active(obj->target->sprite);
         obj->state = obj_child_lost_recover;
         play_sound(0x83, -1);
     }
@@ -616,12 +616,12 @@ void obj_child_lost_recover(struct Actor *obj)
     if (obj->child == NULL)
     {
         sound_stop_song(0x83);
-        obj->owner->state = NULL;
+        obj->target->state = NULL;
         sprite_entry_update(obj->sprite);
-        sprite_entry_update(obj->owner->sprite);
+        sprite_entry_update(obj->target->sprite);
         sprite_set_action(obj, 6, 0, 0);
         obj->timer--;
-        partner_link_update(obj, obj->owner, 0xFF);
+        partner_link_update(obj, obj->target, 0xFF);
         obj->state = obj_drift_step;
     }
 }
@@ -637,8 +637,8 @@ void obj_restart_follow(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        obj->targetX = obj->owner->part->homeX + 0x1600;
-        obj->targetY = obj->owner->part->homeY;
+        obj->targetX = obj->target->part->homeX + 0x1600;
+        obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
@@ -740,15 +740,15 @@ void obj_spawn_arc_child(struct Actor *obj)
         pass_hit_flags(child, obj);
         child->handler68 = on_arrive;
         child->attack = obj->attack;
-        child->owner = obj->owner;
+        child->target = obj->target;
         obj_list_push_default(child);
         child->handlers[2] = obj_owner_check_place;
         child->drawGroup = obj->drawGroup;
         child->timer = 0;
 
         // Start (dx, dy, dh, whole units) and target (8.8 fixed point) of the flight.
-        child->targetX = obj->owner->part->homeX + 0x3600;
-        child->targetY = obj->owner->part->homeY;
+        child->targetX = obj->target->part->homeX + 0x3600;
+        child->targetY = obj->target->part->homeY;
         child->targetZ = child->baseZ;
         child->u.dx = child->baseX / 0x100;
         child->dy = child->baseY / 0x100;
@@ -797,7 +797,7 @@ void obj_child_arc_land(struct Actor *obj)
     if (obj->posZ / 0x100 <= 8)
     {
         obj->posZ = 8;
-        obj->posY = obj->owner->part->homeY + 2;
+        obj->posY = obj->target->part->homeY + 2;
         effect_spawn_at(0x10A5, BASE_PX(obj), obj);
         sprite_set_action(obj, 1, 0, 0);
         obj->flags.bits.noShadow = 1;
@@ -825,8 +825,8 @@ void obj_wait_free_action5(struct Actor *obj)
     if (is_state_busy() == 0)
     {
         sprite_set_action(obj, 5, 0, 0);
-        obj->targetX = obj->owner->part->homeX + 0x3800;
-        obj->targetY = obj->owner->part->homeY;
+        obj->targetX = obj->target->part->homeX + 0x3800;
+        obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
@@ -862,7 +862,7 @@ void obj_spawn_child_append(struct Actor *obj)
         pass_hit_flags(spawned, obj);
         spawned->handler68 = on_arrive;
         spawned->attack = obj->attack;
-        spawned->owner = obj->owner;
+        spawned->target = obj->target;
         obj_list_push_default(spawned);
         spawned->handlers[0] = obj_link_owner_callback;
         spawned->handlers[1] = obj_contact_callback;
@@ -922,7 +922,7 @@ s32 obj_contact_callback(struct Actor *obj, struct Actor *partner, s32 kind)
 // and remove it. Returns 0.
 s32 obj_link_owner_callback(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    partner_link_update(obj, obj->owner, 0xFF);
+    partner_link_update(obj, obj->target, 0xFF);
     obj->state = obj_place_sprite_and_remove;
     return 0;
 }

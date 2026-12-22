@@ -43,7 +43,7 @@ void map_view_map_obj_setup_sprites(struct Actor *obj)
         upper->state = slide_in_step;
         upper->handler68 = on_arrive;
         upper->attack = obj->attack;
-        upper->owner = obj->owner;
+        upper->target = obj->target;
         obj_list_push_default(upper);
         upper->u.dx = 0x100;
         upper->timer = 0;
@@ -59,7 +59,7 @@ void map_view_map_obj_setup_sprites(struct Actor *obj)
         lower->state = slide_in_step;
         lower->handler68 = on_arrive;
         lower->attack = obj->attack;
-        lower->owner = obj->owner;
+        lower->target = obj->target;
         obj_list_push_default(lower);
         lower->u.dx = 0x100;
         lower->timer = 0;
@@ -145,11 +145,11 @@ u32 set_obj_callback_0805e648(struct Actor *obj)
    map_obj_wait_index. */
 void map_obj_begin_move(struct Actor *obj)
 {
-    struct Actor *owner = obj->owner;
+    struct Actor *target = obj->target;
 
-    obj->targetX = owner->part->homeX + (obj->work.vars[0] << 8);
-    obj->targetY = owner->part->homeY;
-    obj->targetZ = owner->part->homeZ;
+    obj->targetX = target->part->homeX + (obj->work.vars[0] << 8);
+    obj->targetY = target->part->homeY;
+    obj->targetZ = target->part->homeZ;
     obj->flags.bits.absTarget = 1;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
@@ -252,7 +252,7 @@ void map_obj_action5_spawn(struct Actor *obj)
         pass_hit_flags(head, obj);
         head->handler68 = on_arrive;
         head->attack = obj->attack;
-        head->owner = obj->owner;
+        head->target = obj->target;
         head->drawGroup = obj->drawGroup;
 
         switch (obj->work.pick.variant)
@@ -278,7 +278,7 @@ void map_obj_action5_spawn(struct Actor *obj)
             head->targetX = head->u.dx << 8;
             head->targetY = head->dy << 8;
             head->targetZ = head->dh << 8;
-            head->work.coil.x = (home = obj->owner->part)->homeX + 0x3000;
+            head->work.coil.x = (home = obj->target->part)->homeX + 0x3000;
             head->work.coil.y = home->homeY;
             head->work.coil.radius = 0xC;
             head->work.coil.angle = 0x180;
@@ -296,7 +296,7 @@ void map_obj_action5_spawn(struct Actor *obj)
             head->targetX = head->u.dx << 8;
             head->targetY = head->dy << 8;
             head->targetZ = head->dh << 8;
-            head->work.coil.x = (home = obj->owner->part)->homeX + 0x2800;
+            head->work.coil.x = (home = obj->target->part)->homeX + 0x2800;
             head->work.coil.y = home->homeY;
             head->work.coil.radius = 0x1000;
             head->work.coil.angle = 0x160;
@@ -333,7 +333,7 @@ void map_obj_action5_spawn(struct Actor *obj)
         pass_hit_flags(piece0, obj);
         piece0->handler68 = on_arrive;
         piece0->attack = obj->attack;
-        piece0->owner = obj->owner;
+        piece0->target = obj->target;
         obj_list_push_default(piece0);
         piece0->drawGroup = obj->drawGroup;
         piece0->work.vars[0] = 0;
@@ -350,7 +350,7 @@ void map_obj_action5_spawn(struct Actor *obj)
         pass_hit_flags(piece1, obj);
         piece1->handler68 = on_arrive;
         piece1->attack = obj->attack;
-        piece1->owner = obj->owner;
+        piece1->target = obj->target;
         obj_list_push_default(piece1);
         piece1->drawGroup = obj->drawGroup;
         piece1->work.vars[0] = 0;
@@ -554,7 +554,7 @@ void map_obj_slide_by_angle(struct Actor *obj)
     obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer, obj->work.coil.radius);
     obj_set_sprite_offsets(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22);
     obj->timer = (obj->timer + 4) & 0xFF;
-    if (obj->targetX < obj->owner->part->homeX - 0x3000)
+    if (obj->targetX < obj->target->part->homeX - 0x3000)
     {
         obj->state = map_obj_orbit_dh_down;
         obj->dh = 0x30;

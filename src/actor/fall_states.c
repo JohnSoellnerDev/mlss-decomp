@@ -83,7 +83,7 @@ void move_states_obj_pose_active_spawn_child(struct Actor *obj)
         child->state = obj_begin_fall_to_owner_alt;
         child->handler68 = on_arrive;
         child->attack = obj->attack;
-        child->owner = obj->owner;
+        child->target = obj->target;
         obj_list_push_default(child);
         child->handlers[2] = obj_slot_found_recoil_kids;
         pass_work(child, obj);
@@ -136,7 +136,7 @@ void obj_timed_spawn_child(struct Actor *obj)
         child->state = obj_begin_fall_to_owner_alt;
         child->handler68 = on_arrive;
         child->attack = obj->attack;
-        child->owner = obj->owner;
+        child->target = obj->target;
         pass_work(child, obj);
         child->drawGroup = 0xFF;
         sprite_set_action(child, 0, 0, 0);
@@ -225,7 +225,7 @@ void obj_drop_land_spawn_child(struct Actor *obj)
     child->state = obj_begin_fall_to_owner;
     child->handler68 = on_arrive;
     child->attack = obj->attack;
-    child->owner = obj->owner;
+    child->target = obj->target;
     obj_list_push_default(child);
     child->handlers[2] = obj_slot_found_recoil;
     pass_work(child, obj);
@@ -385,11 +385,11 @@ void obj_spawn_aimed_child_pair(struct Actor *obj)
     s32 x = obj->posX / 0x100 - 0x14;
     s32 y = obj->posY / 0x100 + 1;
     s32 h = obj->posZ / 0x100 + 0x10;
-    struct Actor *owner = obj->owner;
+    struct Actor *target = obj->target;
     struct Actor *child;
     struct Actor *trail;
     struct DrawNode *node;
-    struct ActorPart *ownerPart;
+    struct ActorPart *targetPart;
     s32 dist;
 
     child = obj_spawn(obj->part, 0x4152, x, y, h, 1, 1);
@@ -407,15 +407,15 @@ void obj_spawn_aimed_child_pair(struct Actor *obj)
     trail->life = 20;
     trail->timer = 1;
     trail->work.vars[3] = 5;
-    ownerPart = owner->part;
-    x = (ownerPart->homeX - obj->posX) / 4;
-    y = (ownerPart->homeY - obj->posY) / 4;
+    targetPart = target->part;
+    x = (targetPart->homeX - obj->posX) / 4;
+    y = (targetPart->homeY - obj->posY) / 4;
     dist = SQRT(x * x + y * y);
     child->targetX = DIV(x << 14, dist);
     child->targetY = DIV(y << 14, dist);
     child->u.dx = 0x200;
     child->drawGroup = 0xFF;
-    child->owner = owner;
+    child->target = target;
     child->showFlags.bits.shadow = 2;
     pass_hit_flags(child, obj);
     child->attack = obj->attack;
@@ -523,7 +523,7 @@ s32 obj_slot_found_recoil(struct Actor *obj, struct Actor *partner, s32 kind)
 void obj_begin_fall_to_owner(struct Actor *obj)
 {
     s32 *ground = &obj->ground;
-    struct ActorPart *ownerPart = obj->owner->part;
+    struct ActorPart *ownerPart = obj->target->part;
     s32 targetH = ownerPart->homeZ;
     s32 offY = -1;
     s32 offH = -8;
@@ -541,7 +541,7 @@ void obj_begin_fall_to_owner(struct Actor *obj)
 void obj_begin_fall_to_owner_alt(struct Actor *obj)
 {
     s32 *ground = &obj->ground;
-    struct ActorPart *data = obj->owner->part;
+    struct ActorPart *data = obj->target->part;
     s32 targetH = data->homeZ;
     s32 offY = 3;
     s32 offH = -8;
@@ -557,7 +557,7 @@ void obj_begin_fall_to_owner_alt(struct Actor *obj)
 static inline void obj_base_effect(struct Actor *obj)
 {
     effect_spawn_at(0xCAC, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 + 1, obj->baseZ / 0x100 + 0x10,
-                    obj->owner);
+                    obj->target);
 }
 
 /* Idle wait of an object that has just been sent to action 15 (see move_states_obj_pose_active_spawn_child):

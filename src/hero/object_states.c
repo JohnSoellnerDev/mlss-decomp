@@ -98,7 +98,7 @@ void hero_b_step_window_d72e4(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     mark = 0x4000;
     full = PATH_END;
     state_stack_advance_progress(luigi);
@@ -206,7 +206,7 @@ void hero_b_step_window_d72e4(struct Actor *self)
 void hero_b_active_place_at_partner(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     state_stack_advance_progress(luigi);
     if (luigi->flags.motion.done)
@@ -239,7 +239,7 @@ void hero_b_active_place_at_partner(struct Actor *self)
 void hero_b_link_partner_child_fx(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     s32 x;
     s32 y;
 
@@ -397,7 +397,7 @@ void hero_b_sprite_idle_start_step10(struct Actor *self)
 void hero_b_active_partner_anim_place(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     s32 x;
     s32 y;
 
@@ -445,7 +445,7 @@ void hero_b_step_d8164(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     stepEnd = PATH_END;
     stepStart = PATH_END;
     step_motion(luigi);
@@ -518,7 +518,7 @@ extern u8 gRoom149Layer0[];
 void hero_b_partner_place_height(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     state_stack_advance_progress(luigi);
     if (target->work.partner.joined != 0 && (target->baseZ << 6) < luigi->ofsZ * luigi->progress &&
@@ -558,7 +558,7 @@ void hero_b_partner_place_height(struct Actor *self)
 void hero_b_follow_child_pos_then_next(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     step_motion(luigi);
     luigi->child->posX = luigi->posX;
@@ -682,7 +682,7 @@ void hero_b_link_a(struct Actor *self)
         self = &root->body;
         root->body.motionSpeed = hitObj->motionSpeed;
     }
-    self->owner = hitObj;
+    self->target = hitObj;
     if (ACTOR_ACTIVE(self))
     {
         part = self->part;
@@ -700,7 +700,7 @@ void hero_b_link_a(struct Actor *self)
 void hero_b_unlink_a(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     play_sound(0x15E, -1);
     obj_release(luigi->child);
@@ -895,7 +895,7 @@ void hero_b_link_b(struct Actor *self)
         self = &walk->body;
         walk->body.motionSpeed = hitObj->motionSpeed;
     }
-    self->owner = hitObj;
+    self->target = hitObj;
     if (ACTOR_ACTIVE(self))
     {
         part = self->part;
@@ -911,7 +911,7 @@ void hero_b_link_b(struct Actor *self)
  * the owner stops if the part is finished (hp == 0), otherwise only the owner's state is reset. */
 void obj_stop_a(struct Actor *self)
 {
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     step_motion(self);
     if (self->flags.motion.done)
     {
@@ -934,7 +934,7 @@ void obj_stop_a(struct Actor *self)
  * state when the part's flag 0xF6 is set. */
 void obj_stop_b(struct Actor *self)
 {
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     step_motion(self);
     if (self->flags.motion.done)

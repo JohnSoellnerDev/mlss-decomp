@@ -39,7 +39,7 @@ void hero_a_sprite_place_partner(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     /* sprite flags bit 3: the animation has finished */
     if (mario->sprite->flags.bits.animDone)
@@ -103,7 +103,7 @@ void hero_a_partner_action_b054(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     end = PATH_END;
     full = PATH_END;
     step_motion(mario);
@@ -289,7 +289,7 @@ void hero_a_active_fx_start_step(struct Actor *self)
 void sprite_fx_hero_a_active_link_partner(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     struct ActorPart *partnerData;
 
     state_stack_advance_progress(mario);
@@ -411,7 +411,7 @@ void hero_a_place_jump_arc(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     s32 top;
     s32 divisor;
     s32 (*div)(s32, s32);
@@ -475,7 +475,7 @@ void hero_a_jump_step_bc114(struct Actor *self)
     s32 result;
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     promptStart = PATH_END;
     windowStart = PATH_END;
     step_motion(mario);
@@ -591,7 +591,7 @@ void hero_a_z_cross_link_fx(struct Actor *self)
 {
     struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
     struct Actor *mario = &marioPart->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     s32 hitZ;
     s32 x;
     s32 y;
@@ -743,7 +743,7 @@ void hero_pair_b_follow_partner(struct Actor *self)
     marioPart = gWorld->slots[SLOT_MARIO];
     mario = &marioPart->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     step_motion(mario);
     if (marioPart->body.flags.motion.done)
     {
@@ -782,7 +782,7 @@ void hero_b_step_window_bcd28(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     stepEnd = PATH_END;
     step_motion(luigi);
     rate = luigi->motionStart;
@@ -890,7 +890,7 @@ void hero_a_link_partner_fx(struct Actor *self)
 
     marioPart = gWorld->slots[SLOT_MARIO];
     mario = &marioPart->body;
-    target = self->owner;
+    target = self->target;
     state_stack_advance_progress(mario);
     if (marioPart->body.flags.motion.done)
     {
@@ -1075,7 +1075,7 @@ void hero_a_link_partner_anim(struct Actor *self)
 
     marioPart = gWorld->slots[SLOT_MARIO];
     mario = &marioPart->body;
-    target = self->owner;
+    target = self->target;
     target->part->battleFlags.bits.staysUp = 1;
     marioPart->body.statusArg.bits.value = 0;
     mario->statusExtra = 0x100;
@@ -1111,7 +1111,7 @@ void hero_a_place_at_partner_rate(struct Actor *self)
 
     marioPart = gWorld->slots[SLOT_MARIO];
     mario = &marioPart->body;
-    target = self->owner;
+    target = self->target;
     if (ACTOR_ACTIVE(&marioPart->body))
     {
         place_targets(mario, mario->baseX / 0x100, mario->baseY / 0x100, target->baseZ / 0x100, -1);
@@ -1136,7 +1136,7 @@ void hero_a_press_link_080bdbb0(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     step_motion(mario);
     set_body_part(mario, 1, 0x18, 4, 0);
     if (gSys.keys[1].pressed & 1)
@@ -1265,7 +1265,7 @@ void hero_a_place_pose_finish_2(struct Actor *self)
 void hero_b_link_partner_fx_rate(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     target->part->battleFlags.bits.staysUp = 1;
     target->work.partner.joined = 1;
@@ -1295,7 +1295,7 @@ void hero_b_follow_partner_offset(struct Actor *self)
 {
     struct ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI];
     struct Actor *luigi = &luigiPart->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     state_stack_advance_progress(luigi);
     if (target->work.partner.joined != 0 &&
@@ -1327,7 +1327,7 @@ void hero_b_ratio_release_a(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI];
     struct Actor *luigi = &luigiPart->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     u32 wideLo;
     u32 wideHi;
     u32 *partnerLink;
@@ -1405,7 +1405,7 @@ void hero_a_timer_step_080be698(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     end = PATH_END;
     start = 0;
     state_stack_advance_progress(mario);
@@ -1602,7 +1602,7 @@ void hero_a_join_partner_next(struct Actor *self)
             self = &part->body;
             self->motionSpeed = owner->motionSpeed;
         }
-        self->owner = owner;
+        self->target = owner;
         if (ACTOR_ACTIVE(self))
         {
             place_targets(self, HOME_PX(self->part), -1);
@@ -1652,7 +1652,7 @@ void hero_a_effect_link_rate_next(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    self->owner->work.partner.joined = 1;
+    self->target->work.partner.joined = 1;
     effect_spawn_at(0x2FE6, mario->posX / 0x100 + 0x1C, mario->posY / 0x100, mario->posZ / 0x100 + 0x10,
                     mario);
     if (ACTOR_ACTIVE(mario))
@@ -1754,7 +1754,7 @@ void hero_a_random_jitter_rate_next(struct Actor *self)
 void hero_wait_then_hand_over(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     if ((gSys.keys[1].pressed & 3) != 0 && ACTOR_ACTIVE(self))
         self->state = hero_a_hand_over;
@@ -1782,7 +1782,7 @@ void hero_a_step_wait_f5c8(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     stepEnd = PATH_END;
     stepStart = 0;
     state_stack_advance_progress(mario);
@@ -1871,7 +1871,7 @@ void hero_a_hand_over(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     state_stack_advance_progress(mario);
     if (mario->flags.motion.done)
@@ -2040,7 +2040,7 @@ void hero_b_visible_place(struct Actor *self)
 void link_partner_and_hero_b(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     target->work.partner.joined = 1;
     if (target->baseZ == 0 && ACTOR_ACTIVE(target))
@@ -2068,7 +2068,7 @@ void hero_b_follow_partner(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     s16 count;
     s32 jitterX;
     s32 jitterY;
@@ -2138,7 +2138,7 @@ void hero_b_step_and_release(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI];
     struct Actor *luigi = &luigiPart->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     u32 wideLo;
     u32 wideHi;
     u32 *link;
@@ -2218,7 +2218,7 @@ void hero_pair_timer_step_06f0(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     markA = 0x4000;
     markB = 0x4000;
     state_stack_advance_progress(mario);
@@ -2297,7 +2297,7 @@ void hero_b_active_place_and_finish(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI];
     struct Actor *luigi = &luigiPart->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     step_motion(luigi);
     if (luigiPart->body.flags.motion.done)
@@ -2327,7 +2327,7 @@ void hero_b_start_anim_f(struct Actor *self)
  * body clears its own state and hands its partner over to owner_take_link_state. */
 void step_end_and_partner_next(struct Actor *self)
 {
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     step_motion(self);
     if (self->flags.motion.done)

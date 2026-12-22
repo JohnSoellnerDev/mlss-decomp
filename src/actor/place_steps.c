@@ -122,7 +122,7 @@ void spawn_phase_child(struct Actor *obj)
             pass_hit_flags(child, obj);
             child->handler68 = on_arrive;
             child->attack = obj->attack;
-            child->owner = obj->owner;
+            child->target = obj->target;
             obj_list_push_default(child);
             child->handlers[2] = lookup_slot_place_finish;
             child->work.roll.speed = obj->work.vars[0];
@@ -161,7 +161,7 @@ void spawn_phase_child(struct Actor *obj)
             pass_hit_flags(child, obj);
             child->handler68 = on_arrive;
             child->attack = obj->attack;
-            child->owner = obj->owner;
+            child->target = obj->target;
             obj_list_push_default(child);
             child->handlers[2] = lookup_slot_place_finish;
             child->work.roll.speed = obj->work.vars[0];
@@ -212,7 +212,7 @@ void approach_then_place_a(struct Actor *obj)
         else
         {
             other = gWorld->slots[SLOT_LUIGI];
-            obj->targetX = obj->owner->part->homeX + 0x2000;
+            obj->targetX = obj->target->part->homeX + 0x2000;
             obj->targetY = other->body.part->homeY;
             obj->targetZ = obj->posZ;
             obj->flags.bits.absTarget = 1;
@@ -287,7 +287,7 @@ void approach_then_place_b(struct Actor *obj)
         else
         {
             other = gWorld->slots[SLOT_MARIO];
-            obj->targetX = obj->owner->part->homeX + 0x2000;
+            obj->targetX = obj->target->part->homeX + 0x2000;
             obj->targetY = other->body.part->homeY;
             obj->targetZ = obj->posZ;
             obj->flags.bits.absTarget = 1;
@@ -403,7 +403,7 @@ void place_steps_spawn_random_child(struct Actor *obj)
     pass_hit_flags(child, obj);
     child->handler68 = on_arrive;
     child->attack = obj->attack;
-    child->owner = obj->owner;
+    child->target = obj->target;
     obj_list_push_default(child);
     child->handlers[0] = kind_place_or_finish;
     child->state = slide_step_to_target;
@@ -552,9 +552,9 @@ void start_move_then_wait_slot(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
-        obj->targetX = obj->owner->part->homeX + 0x1C00;
-        obj->targetY = obj->owner->part->homeY;
-        obj->targetZ = obj->owner->part->homeZ;
+        obj->targetX = obj->target->part->homeX + 0x1C00;
+        obj->targetY = obj->target->part->homeY;
+        obj->targetZ = obj->target->part->homeZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
@@ -722,9 +722,9 @@ void place_then_start_move(struct Actor *obj)
         obj->posZ += 0xC00;
         sprite_set_action(obj, 0xB, 0, 0);
         play_sound(0x8C, -1); /* plays sound 0x8C */
-        obj->targetX = obj->owner->part->homeX;
-        obj->targetY = obj->owner->part->homeY;
-        obj->targetZ = obj->owner->part->homeZ + 0xC00;
+        obj->targetX = obj->target->part->homeX;
+        obj->targetY = obj->target->part->homeY;
+        obj->targetZ = obj->target->part->homeZ + 0xC00;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x380;
         obj->motionStart = 0;

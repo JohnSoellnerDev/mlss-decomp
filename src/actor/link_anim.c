@@ -267,7 +267,7 @@ void countdown_spawn_pair_link(struct Actor *obj)
         shotA->targetZ = shotA->baseZ;
         shotA->drawGroup = 0;
         shotA->mode.bits.side = SIDE_OUT;
-        shotA->owner = obj->owner;
+        shotA->target = obj->target;
         attach_sprite(shotA, ACTOR_NODE(shotA));
         prev = ACTOR_NODE(shotA);
         for (i = 0; i < 11; i++)
@@ -291,7 +291,7 @@ void countdown_spawn_pair_link(struct Actor *obj)
         shotB->targetZ = shotB->baseZ;
         shotB->drawGroup = 0;
         shotB->mode.bits.side = SIDE_OUT;
-        shotB->owner = obj->owner;
+        shotB->target = obj->target;
         attach_sprite(shotB, ACTOR_NODE(shotB));
         prev = ACTOR_NODE(shotB);
         for (i = 0; i < 11; i++)
@@ -401,7 +401,7 @@ void spawn_child_4025_adopt(struct Actor *obj)
     hitCheck->drawGroup = 0xFF;
     hitCheck->flags.bits.noShadow = 1;
     hitCheck->mode.bits.side = SIDE_OUT;
-    hitCheck->owner = parentBody->owner;
+    hitCheck->target = parentBody->target;
     hitCheck->attack = parentBody->attack;
     pass_hit_flags(hitCheck, obj);
     hitCheck->sprite->flags.bits.mode = ANIM_LOOP;
@@ -608,13 +608,13 @@ void set_anim_14_spawn_child(struct Actor *obj)
         child->touchFlags.bits.skipHurt = 0;
         child->handler68 = on_arrive;
         child->attack = obj->attack;
-        child->owner = obj->owner;
+        child->target = obj->target;
         obj_list_push_default(child);
         child->handlers[0] = actor_link_anim_minus1;
         child->handlers[2] = slot_step_or_remove;
         /* where the child flies to */
-        child->targetX = obj->owner->part->homeX;
-        child->targetY = obj->owner->part->homeY;
+        child->targetX = obj->target->part->homeX;
+        child->targetY = obj->target->part->homeY;
         child->targetZ = 0xC000;
         child->flags.bits.absTarget = 1;
         child->motionSpeed = 0x200;
@@ -665,7 +665,7 @@ void tick_mode_and_remove_when_low(struct Actor *shot)
         {
             shot->part->onceScale = 0;
         }
-        partner_link_update(shot, shot->owner, 0xFF);
+        partner_link_update(shot, shot->target, 0xFF);
         play_sound(0x3B, -1);
         shot->part->onceScale = 0x100;
         effect_spawn_at(0x2A0C, BASE_PX(shot), shot);
@@ -751,7 +751,7 @@ void timer_spawn_child_402f(struct Actor *obj)
             child->touchFlags.bits.skipHurt = 0;
             child->handler68 = on_arrive;
             child->attack = obj->attack;
-            child->owner = obj->owner;
+            child->target = obj->target;
             child->drawGroup = obj->drawGroup;
             child->state = set_anim1_mode4;
             child->dh = 0x1111;
@@ -976,7 +976,7 @@ void set_anim_10_spawn_child_random(struct Actor *obj)
         child->touchFlags.bits.skipHurt = 0;
         child->handler68 = on_arrive;
         child->attack = obj->attack;
-        child->owner = obj->owner;
+        child->target = obj->target;
         side = mt19937_next() & 1;
         gSpotSide = side;
         if (side == 0)
@@ -1109,7 +1109,7 @@ void spawn_child_4059_moving(struct Actor *obj)
     child->touchFlags.bits.skipHurt = 0;
     child->handler68 = on_arrive;
     child->attack = obj->attack;
-    child->owner = obj->owner;
+    child->target = obj->target;
     obj_list_push_default(child);
 }
 
@@ -1134,14 +1134,14 @@ void start_child_at_main(struct Actor *obj)
         {
             struct Actor *child = obj->child;
 
-            child->targetX = obj->owner->part->homeX + 0x1C00;
-            child->targetY = obj->owner->part->homeY;
+            child->targetX = obj->target->part->homeX + 0x1C00;
+            child->targetY = obj->target->part->homeY;
             child->targetZ = 0;
             child->flags.bits.absTarget = 1;
             child->motionSpeed = 0x300;
             child->motionStart = 0;
             start_motion(child);
-            if (obj->owner->part->id == PART_ID_MARIO)
+            if (obj->target->part->id == PART_ID_MARIO)
                 child->u.dx = 0;
             else
                 child->u.dx = 1;

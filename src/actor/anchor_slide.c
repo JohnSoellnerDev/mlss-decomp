@@ -46,7 +46,7 @@ void spawn_child_at_base(struct Actor *obj)
         pass_hit_flags(child, obj);
         child->handler68 = on_arrive;
         child->attack = obj->attack;
-        child->owner = obj->owner;
+        child->target = obj->target;
         obj_list_push_default(child);
         child->handlers[0] = notify_effect_unlink_finish;
         child->handlers[2] = lookup_then_notify;
@@ -72,9 +72,9 @@ void timer_then_target_from_owner(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 1, 0, 0);
-        obj->targetX = obj->owner->part->homeX;
-        obj->targetY = obj->owner->part->homeY;
-        obj->targetZ = obj->owner->part->homeZ;
+        obj->targetX = obj->target->part->homeX;
+        obj->targetY = obj->target->part->homeY;
+        obj->targetZ = obj->target->part->homeZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x280;
         obj->motionStart = 0;
@@ -148,7 +148,7 @@ void slide_step(struct Actor *obj)
         effect_spawn_at(0x226E, HOME_PX(part), obj);
         /* the object the part embeds at +8 */
         hitObj = &obj->part->body;
-        hitOwner = hitObj->owner;
+        hitOwner = hitObj->target;
         resolve_contact_action(hitOwner, hitObj, hitObj->posX / 0x100, hitObj->posZ / 0x100,
                                HIT_BY(hitOwner) | HIT_HAMMER | HIT_COUNTER);
         sprite_set_action(hitObj, 1, 0, 0);
@@ -199,7 +199,7 @@ void start_slide_to_owner(struct Actor *obj)
     obj->u.dx = obj->baseX / 0x100;
     obj->dy = obj->baseY / 0x100;
     obj->dh = obj->baseZ / 0x100;
-    part = obj->owner->part;
+    part = obj->target->part;
     distX = part->homeX - (obj->u.dx << 8);
     distY = part->homeY - (obj->dy << 8);
     steps = SQRT(distX * distX + distY * distY) / 0x300;
@@ -276,7 +276,7 @@ void hover_bob_step(struct Actor *obj)
     reset = 0;
     none = -1;
     set_hover_phase(obj, phase);
-    part = obj->owner->part;
+    part = obj->target->part;
     tgtX = part->homeX;
     tgtY = part->homeY;
     tgtH = part->homeZ + 0x4800;
@@ -290,7 +290,7 @@ void hover_bob_step(struct Actor *obj)
     }
     if (now <= 0x3FFF && obj->work.vars[1] != 0)
     {
-        if (obj->owner->mode.bits.side != SIDE_HERO)
+        if (obj->target->mode.bits.side != SIDE_HERO)
         {
             play_sound(0xD3, none);
             sprite_set_action(obj, 4, 0, 0);
@@ -468,7 +468,7 @@ void spawn_orbit_chain(struct Actor *obj)
     c->dh = 0;
     c->drawGroup = obj->drawGroup;
     c->mode.bits.side = SIDE_OUT;
-    c->owner = obj->owner;
+    c->target = obj->target;
     link = ACTOR_NODE(c);
     c->node = sprite_node_take();
     c->node->sprite = c->sprite;
@@ -497,7 +497,7 @@ void spawn_orbit_chain(struct Actor *obj)
     d->dh = 0;
     d->drawGroup = obj->drawGroup;
     d->mode.bits.side = SIDE_OUT;
-    d->owner = obj->owner;
+    d->target = obj->target;
     link = ACTOR_NODE(d);
     d->node = sprite_node_take();
     d->node->sprite = d->sprite;
@@ -522,7 +522,7 @@ void spawn_orbit_chain(struct Actor *obj)
     d->child = e;
     e->showFlags.bits.shadow = 1;
     e->drawGroup = obj->drawGroup;
-    e->owner = obj->owner;
+    e->target = obj->target;
     e->touchFlags.bits.hitOnce = 0;
     e->touchFlags.bits.skipHurt = 0;
     e->handler68 = on_arrive;
@@ -532,7 +532,7 @@ void spawn_orbit_chain(struct Actor *obj)
     e->child = f;
     f->showFlags.bits.shadow = 1;
     f->drawGroup = obj->drawGroup;
-    f->owner = obj->owner;
+    f->target = obj->target;
     f->touchFlags.bits.hitOnce = 0;
     f->touchFlags.bits.skipHurt = 0;
     f->handler68 = on_arrive;
@@ -772,7 +772,7 @@ void spawn_child_chain(struct Actor *obj)
         obj->child = link;
         link->showFlags.bits.shadow = 1;
         link->drawGroup = obj->drawGroup;
-        link->owner = obj->owner;
+        link->target = obj->target;
         link->touchFlags.bits.hitOnce = 0;
         link->touchFlags.bits.skipHurt = 0;
         link->handler68 = on_arrive;
@@ -794,7 +794,7 @@ void spawn_child_chain(struct Actor *obj)
             link = next;
             link->showFlags.bits.shadow = 1; /* kind = 1 */
             link->drawGroup = obj->drawGroup;
-            link->owner = obj->owner;
+            link->target = obj->target;
             link->touchFlags.bits.hitOnce = 0;
             link->touchFlags.bits.skipHurt = 0;
             link->handler68 = on_arrive;
@@ -1014,14 +1014,14 @@ void chain_then_wait_counters(struct Actor *obj)
  * moving to wait_timer_then_stop. */
 void link_owner_then_wait(struct Actor *obj)
 {
-    struct Actor *owner;
+    struct Actor *target;
 
     if (obj->motionLeft == 0)
     {
         obj->sprite->rotation = 0;
-        owner = obj->owner;
-        resolve_contact_action(owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                               HIT_BY(owner) | HIT_HAMMER | HIT_COUNTER);
+        target = obj->target;
+        resolve_contact_action(target, obj, obj->posX / 0x100, obj->posZ / 0x100,
+                               HIT_BY(target) | HIT_HAMMER | HIT_COUNTER);
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, 1, 0, 0);
         obj->timer = 0x1E;
@@ -1088,9 +1088,9 @@ s32 notify_effect_unlink_finish(struct Actor *obj, struct Actor *partner, s32 ki
 {
     struct ActorPart *part;
     play_sound(0xAD, -1);
-    part = obj->owner->part;
+    part = obj->target->part;
     effect_spawn_at(0x226E, HOME_PX(part), obj);
-    partner_link_update(obj, obj->owner, 0xFF);
+    partner_link_update(obj, obj->target, 0xFF);
     obj->state = NULL;
     obj_release(obj);
     return 0;
@@ -1125,7 +1125,7 @@ void settle_to_owner_data(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         s32 *targetX = &obj->targetX;
-        struct ActorPart *part = obj->owner->part;
+        struct ActorPart *part = obj->target->part;
         *targetX = part->homeX;
         obj->targetY = part->homeY;
         obj->targetZ = part->homeZ + 0x8000;
@@ -1263,7 +1263,7 @@ void wait_timer_then_stop(struct Actor *obj)
 void action_by_owner_slot_then_wait(struct Actor *obj)
 {
     u16 *timer;
-    if (obj->owner->part->id == PART_ID_MARIO)
+    if (obj->target->part->id == PART_ID_MARIO)
     {
         sprite_set_action(obj, 0xC, 0, 0);
         timer = &obj->timer;

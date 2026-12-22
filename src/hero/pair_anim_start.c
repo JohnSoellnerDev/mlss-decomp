@@ -134,7 +134,7 @@ void hero_a_move_ba294(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     stepStart = 0;
     stepEnd = PATH_END;
     state_stack_advance_progress(mario);
@@ -211,7 +211,7 @@ void hero_pair_anim_start(struct Actor *self)
 void hero_b_sprite_fx_partner_target(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     if (luigi->sprite->flags.bits.animDone)
     {
@@ -240,7 +240,7 @@ void hero_b_sprite_fx_partner_target(struct Actor *self)
 void hero_b_active_link_partner(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     struct ActorPart *partnerData;
     s32 fxX;
     s32 fxY;

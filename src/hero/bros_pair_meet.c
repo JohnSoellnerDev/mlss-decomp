@@ -41,7 +41,7 @@ void hero_a_go_to_partner(struct Actor *self)
     s32 y;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
-    target = self->owner;
+    target = self->target;
     if (self->part->status & STATUS_HEAVY)
     {
         self->motionSpeed = 0xCC;
@@ -201,7 +201,7 @@ void hero_a_link_to_partner(struct Actor *self)
 {
     struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
     struct Actor *mario = &marioPart->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     state_stack_advance_progress(mario);
     if (marioPart->body.flags.motion.done)
@@ -316,7 +316,7 @@ void hero_a_link_to_partner_b(struct Actor *self)
 {
     struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
     struct Actor *mario = &marioPart->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     state_stack_advance_progress(mario);
     if (marioPart->body.flags.motion.done)
@@ -456,7 +456,7 @@ void hero_b_go_to_partner(struct Actor *self)
 {
     struct ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI];
     struct Actor *luigi = &luigiPart->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     s32 x;
 
     if ((self->part->status & STATUS_HEAVY) != 0)
@@ -613,7 +613,7 @@ void hero_b_link_to_partner(struct Actor *self)
 {
     struct ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI];
     struct Actor *luigi = &luigiPart->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     state_stack_advance_progress(luigi);
     if (luigiPart->body.flags.motion.done)
@@ -717,7 +717,7 @@ void hero_b_link_to_partner_b(struct Actor *self)
 {
     struct ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI];
     struct Actor *luigi = &luigiPart->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     state_stack_advance_progress(luigi);
     if (luigiPart->body.flags.motion.done)

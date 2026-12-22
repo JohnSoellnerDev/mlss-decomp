@@ -26,8 +26,8 @@ void actor_slide_to_owner_part(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 4, 0, 0);
-        obj->targetX = obj->owner->part->homeX + 0x5000;
-        obj->targetY = obj->owner->part->homeY;
+        obj->targetX = obj->target->part->homeX + 0x5000;
+        obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x100;
@@ -61,7 +61,7 @@ void obj_spawn_part_child(struct Actor *obj)
         child->touchFlags.bits.skipHurt = 0;
         child->handler68 = on_arrive;
         child->attack = obj->attack;
-        child->owner = obj->owner;
+        child->target = obj->target;
         obj_list_push_default(child);
         child->handlers[0] = obj_pair_link_state;
         child->handlers[2] = actor_lookup_or_remove;
@@ -109,7 +109,7 @@ void actor_timed_effect_spawn_slide_child(struct Actor *obj)
             pass_hit_flags(child, obj);
             child->handler68 = on_arrive;
             child->attack = obj->attack;
-            child->owner = obj->owner;
+            child->target = obj->target;
             child->targetX = obj->baseX;
             child->drawGroup = obj->drawGroup;
             child->state = obj_slide_x_finish;
@@ -164,15 +164,15 @@ void obj_spawn_child_by_slot(struct Actor *obj)
             child->touchFlags.bits.skipHurt = 0;
             child->handler68 = on_arrive;
             child->attack = obj->attack;
-            child->owner = obj->owner;
+            child->target = obj->target;
             child->drawGroup = obj->drawGroup;
             obj_list_push_default(child);
             child->handlers[0] = obj_link_owner;
             child->handlers[1] = obj_query_part_finish;
 
             /* fly to the owner's part target */
-            child->targetX = obj->owner->part->homeX;
-            child->targetY = obj->owner->part->homeY;
+            child->targetX = obj->target->part->homeX;
+            child->targetY = obj->target->part->homeY;
             child->targetZ = obj->baseZ;
             child->flags.bits.absTarget = 1;
             child->motionSpeed = 0x300;
@@ -181,11 +181,11 @@ void obj_spawn_child_by_slot(struct Actor *obj)
             child->state = actor_begin_offset_motion;
 
             /* then on past it: the start point mirrored across the target */
-            pastY = obj->owner->part->homeY - child->baseY;
-            pastX = obj->owner->part->homeX - child->baseX;
+            pastY = obj->target->part->homeY - child->baseY;
+            pastX = obj->target->part->homeX - child->baseX;
             child->dh = child->baseZ / 0x100;
-            child->dy = (obj->owner->part->homeY + pastY) / 0x100;
-            child->u.dx = (obj->owner->part->homeX + pastX) / 0x100;
+            child->dy = (obj->target->part->homeY + pastY) / 0x100;
+            child->u.dx = (obj->target->part->homeX + pastX) / 0x100;
             play_sound(0x85, -1);
         }
     }
@@ -199,8 +199,8 @@ void obj_pose_active_move_high(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
-        obj->targetX = obj->owner->part->homeX + 0x4000;
-        obj->targetY = obj->owner->part->homeY;
+        obj->targetX = obj->target->part->homeX + 0x4000;
+        obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x100;
@@ -242,8 +242,8 @@ void obj_timer_move_sprite(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 4, 0, 0);
-        obj->targetX = obj->owner->part->homeX + 0x1000;
-        obj->targetY = obj->owner->part->homeY;
+        obj->targetX = obj->target->part->homeX + 0x1000;
+        obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
@@ -315,7 +315,7 @@ s32 obj_lookup_part_b_then_state(struct Actor *obj, struct Actor *partner, s32 k
  * and waits 10 frames before obj_timer_place_sprite_index_zero takes over. */
 s32 obj_link_owner_move_part(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    partner_link_update(obj, obj->owner, 0xFF);
+    partner_link_update(obj, obj->target, 0xFF);
     sprite_set_action(obj, 5, 0, 0);
     obj->targetX = obj->part->homeX;
     obj->targetY = obj->part->homeY;
@@ -362,7 +362,7 @@ s32 obj_query_part_finish(struct Actor *obj, struct Actor *other, s32 kind)
 /* Unlinks obj from its owner (partner_link_update mode 0xFF). Used as a handler: returns 0. */
 s32 obj_link_owner(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    partner_link_update(obj, obj->owner, 0xFF);
+    partner_link_update(obj, obj->target, 0xFF);
     return 0;
 }
 
@@ -417,7 +417,7 @@ s32 actor_lookup_or_remove(struct Actor *obj, struct Actor *partner, s32 kind)
  * actor_drift_left_release. */
 s32 obj_pair_link_state(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    partner_link_update(obj, obj->owner, 0xFF);
+    partner_link_update(obj, obj->target, 0xFF);
     obj->state = actor_drift_left_release;
     return 0;
 }
@@ -611,13 +611,13 @@ void actor_spawn_motion_child(struct Actor *obj)
         pass_hit_flags(child, obj);
         child->handler68 = on_arrive;
         child->attack = obj->attack;
-        child->owner = obj->owner;
+        child->target = obj->target;
         obj_list_push_default(child);
         child->handlers[0] = actor_unlink_partners_and_release;
         child->handlers[2] = actor_wait_for_slot;
-        child->targetX = obj->owner->part->homeX;
-        child->targetY = obj->owner->part->homeY;
-        child->targetZ = obj->owner->part->homeZ + 0x8000;
+        child->targetX = obj->target->part->homeX;
+        child->targetY = obj->target->part->homeY;
+        child->targetZ = obj->target->part->homeZ + 0x8000;
         child->flags.bits.absTarget = 1;
         child->motionSpeed = 0x400;
         child->motionStart = 0;
@@ -635,9 +635,9 @@ void actor_retarget_to_owner_part(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        obj->targetX = obj->owner->part->homeX;
-        obj->targetY = obj->owner->part->homeY;
-        obj->targetZ = obj->owner->part->homeZ;
+        obj->targetX = obj->target->part->homeX;
+        obj->targetY = obj->target->part->homeY;
+        obj->targetZ = obj->target->part->homeZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x166;
         obj->motionStart = 0;
@@ -714,7 +714,7 @@ void actor_arc_move_step(struct Actor *obj)
         part = obj->part;
         effect_spawn_at(0x1C19, HOME_PX(part), obj);
         partObj = &obj->part->body;
-        slot = obj->owner->part->id;
+        slot = obj->target->part->id;
         noSlot = -1;
         hit = HIT_MARIO | HIT_HAMMER | HIT_COUNTER;
         if (slot != noSlot)
@@ -727,7 +727,7 @@ void actor_arc_move_step(struct Actor *obj)
             partner = &entry->body;
             if (entry->body.mode.bits.side == SIDE_ENEMY)
             {
-                resolve_contact_action(partObj->owner, partner, partner->posX / 0x100, partner->posZ / 0x100,
+                resolve_contact_action(partObj->target, partner, partner->posX / 0x100, partner->posZ / 0x100,
                                        hit);
                 sprite_set_action(partner, 1, 0, 0);
             }
@@ -792,7 +792,7 @@ void actor_spawn_counted_child(struct Actor *obj)
             pass_hit_flags(child, obj);
             child->handler68 = on_arrive;
             child->attack = obj->attack;
-            child->owner = obj->owner;
+            child->target = obj->target;
             child->drawDepth = obj->drawDepth + 1;
             obj->state = actor_action8_or_10_timer;
         }
@@ -1031,7 +1031,7 @@ s32 actor_unlink_partners_and_release(struct Actor *obj, struct Actor *partner, 
     struct ActorPart *entryB;
     struct Actor *heroB;
 
-    part = obj->owner->part;
+    part = obj->target->part;
     effect_spawn_at(0x1C19, HOME_PX(part), obj);
     play_sound(0x40, -1);
     entryA = gWorld->slots[SLOT_MARIO];

@@ -7,13 +7,13 @@
 #include "struct/party.h"
 #include "struct/task.h"
 
-/* Which hero (PARTY_*) the object attacks: its owner. A macro because the stores have to stay in both branches. */
-#define SET_ATTACKED_HERO(var, obj)                  \
-    {                                                \
-        if ((obj)->owner->part->id == PART_ID_MARIO) \
-            var = PARTY_MARIO;                       \
-        else                                         \
-            var = PARTY_LUIGI;                       \
+/* Which hero (PARTY_*) the object attacks. A macro because the stores have to stay in both branches. */
+#define SET_ATTACKED_HERO(var, obj)                   \
+    {                                                 \
+        if ((obj)->target->part->id == PART_ID_MARIO) \
+            var = PARTY_MARIO;                        \
+        else                                          \
+            var = PARTY_LUIGI;                        \
     }
 
 /* Goes on to another state and runs it right away */

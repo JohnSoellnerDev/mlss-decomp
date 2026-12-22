@@ -32,14 +32,14 @@ extern const u32 gSlotAngle[];
 void obj_setup_world_links(struct Actor *obj)
 {
     struct Actor *link;
-    struct Actor *owner;
+    struct Actor *target;
 
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0x1C, 0, 0);
         link = &gWorld->slots[2]->body;
         link->part->enemyState = 0;
-        link->owner = obj->owner;
+        link->target = obj->target;
         link->work.vars[0] = obj->work.vars[0];
         link->work.vars[1] = obj->work.vars[1];
         link->work.vars[2] = obj->work.vars[2];
@@ -49,14 +49,14 @@ void obj_setup_world_links(struct Actor *obj)
         }
         link = &gWorld->slots[3]->body;
         link->part->enemyState = 0;
-        owner = obj->owner;
-        link->owner = owner;
+        target = obj->target;
+        link->target = target;
         link->work.vars[0] = obj->work.vars[0];
         link->work.vars[1] = obj->work.vars[1];
         link->work.vars[2] = obj->work.vars[2];
         if (obj->part->enemyState == 3)
         {
-            link->owner = &OTHER_HERO(owner->part)->body;
+            link->target = &OTHER_HERO(target->part)->body;
         }
         if (link->mode.bits.side == 2)
         {
@@ -81,7 +81,7 @@ void obj_timer_release_hold(struct Actor *obj)
     {
         obj->state = obj_wait_target_anim6;
         obj = obj->child->child; /* from here on: the held object */
-        obj->drawDepth = obj->owner->drawDepth - 1;
+        obj->drawDepth = obj->target->drawDepth - 1;
         sprite_set_action(obj, 5, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         effect_spawn_at(0x2ABF, BASE_PX(obj), obj);
@@ -261,7 +261,7 @@ void obj_begin_effect(struct Actor *obj)
     obj->u.dx = 0;
     scene = obj->part;
     mode = 0;
-    if (obj->owner->part->homeY > 0x6C00)
+    if (obj->target->part->homeY > 0x6C00)
     {
         mode = 1;
     }
@@ -480,7 +480,7 @@ s32 obj_claim_partner(struct Actor *obj, struct Actor *partner, s32 kind)
 
     if (obj->work.vars[3] != 0)
         return -1;
-    partner->owner = obj;
+    partner->target = obj;
     partner->state = obj_place_target_b;
     obj->part->enemyState = 1;
     if (gWorld->brosFlags.bits.carrying)
@@ -588,7 +588,7 @@ void obj_move_to_scene_target(struct Actor *obj)
 
     obj->state = obj_select_callback;
     obj = obj->child->child;
-    scene = obj->owner->part;
+    scene = obj->target->part;
     obj_list_push_default(obj);
     obj->handlers[0] = obj_claim_partner;
     obj->handlers[2] = obj_link_to_partner;
@@ -643,22 +643,22 @@ u32 sprite_state_step_c(struct Actor *obj)
  * after its target's slot instead of its own owner; then the scene shows the object in mode 2. */
 u32 obj_attach_to_scene(struct Actor *obj)
 {
-    struct Actor *owner;
+    struct Actor *target;
     struct ActorPart *scene;
 
     if (obj->work.vars[0] != 0)
     {
-        owner = &OTHER_HERO(obj->owner->part)->body;
+        target = &OTHER_HERO(obj->target->part)->body;
     }
     else
     {
-        owner = obj->owner;
+        target = obj->target;
     }
-    obj->owner = owner;
+    obj->target = target;
     obj->state = callback_noop_idle;
     scene = gWorld->slots[0];
     scene->enemyState = 2;
-    scene->body.owner = obj->owner;
+    scene->body.target = obj->target;
     scene->body.work.vars[0] = obj->work.vars[0];
     scene->body.work.vars[1] = obj->work.vars[1];
     scene->body.work.vars[2] = obj->work.vars[2];
@@ -669,22 +669,22 @@ u32 obj_attach_to_scene(struct Actor *obj)
 /* Same hand-over as obj_attach_to_scene, but the scene shows the object in mode 1. */
 u32 scene_attach_mode1(struct Actor *obj)
 {
-    struct Actor *owner;
+    struct Actor *target;
     struct ActorPart *scene;
 
     if (obj->work.vars[0] != 0)
     {
-        owner = &OTHER_HERO(obj->owner->part)->body;
+        target = &OTHER_HERO(obj->target->part)->body;
     }
     else
     {
-        owner = obj->owner;
+        target = obj->target;
     }
-    obj->owner = owner;
+    obj->target = target;
     obj->state = callback_noop_idle;
     scene = gWorld->slots[0];
     scene->enemyState = 1;
-    scene->body.owner = obj->owner;
+    scene->body.target = obj->target;
     scene->body.work.vars[0] = obj->work.vars[0];
     scene->body.work.vars[1] = obj->work.vars[1];
     scene->body.work.vars[2] = obj->work.vars[2];
@@ -700,22 +700,22 @@ u32 scene_attach_mode1(struct Actor *obj)
  */
 u32 scene_attach_mode3(struct Actor *obj)
 {
-    struct Actor *owner;
+    struct Actor *target;
     struct ActorPart *scene;
 
     if (obj->work.vars[0] != 0)
     {
-        owner = &OTHER_HERO(obj->owner->part)->body;
+        target = &OTHER_HERO(obj->target->part)->body;
     }
     else
     {
-        owner = obj->owner;
+        target = obj->target;
     }
-    obj->owner = owner;
+    obj->target = target;
     obj->state = callback_noop_idle;
     scene = gWorld->slots[0];
     scene->enemyState = 3;
-    scene->body.owner = obj->owner;
+    scene->body.target = obj->target;
     scene->body.work.vars[0] = obj->work.vars[0];
     scene->body.work.vars[1] = obj->work.vars[1];
     scene->body.work.vars[2] = obj->work.vars[2];
@@ -765,20 +765,20 @@ void obj_close_if_free(struct Actor *obj)
  * owner's vars[3] is set to the step result (0). */
 void obj_begin_when_free(struct Actor *obj)
 {
-    struct Actor *owner;
+    struct Actor *target;
 
     if (step_motion(obj) == 0)
     {
-        owner = obj->owner;
+        target = obj->target;
         obj->state = obj_clear_when_unflagged;
         obj->sprite->animSpeed = 0x10;
-        partner_link_update(owner, obj, 0xFF);
+        partner_link_update(target, obj, 0xFF);
         if (obj->part->hp == 0)
         {
-            owner->part->body.state = obj_remove_target;
-            owner->part->enemyState = 1;
+            target->part->body.state = obj_remove_target;
+            target->part->enemyState = 1;
         }
-        owner->work.vars[3] = 0;
+        target->work.vars[3] = 0;
     }
 }
 
@@ -901,7 +901,7 @@ void obj_clear_when_unflagged(struct Actor *obj)
     if (!obj->mode.bits.hold)
     {
         obj->state = NULL;
-        obj->owner->part->enemyState = 0;
+        obj->target->part->enemyState = 0;
     }
 }
 
@@ -923,8 +923,8 @@ void obj_place_from_entry(struct Actor *obj)
 
     obj->state = obj_start_if_free;
     obj = obj->child->child;
-    cursor = &OTHER_HERO(obj->owner->part)->body;
-    obj->owner = cursor;
+    cursor = &OTHER_HERO(obj->target->part)->body;
+    obj->target = cursor;
     part = cursor->part;
     place_targets(obj, part->homeX / 0x100 + 0x1C, part->homeY / 0x100 + 1, part->homeZ / 0x100 + 0x18,
                   0x100);

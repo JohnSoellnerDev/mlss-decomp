@@ -37,14 +37,14 @@ extern struct ParamEntry gParamTable[];
 // action 4, spawns effect 0x1071 at its base and moves on to obj_begin_hover_at_base.
 void obj_pose_active_aim_at_owner_part(struct Actor *obj)
 {
-    struct Actor *owner;
+    struct Actor *target;
 
     if (obj->sprite->flags.bits.animDone)
     {
         play_sound(0xD9, -1);
-        owner = obj->owner;
-        obj->targetX = owner->part->homeX + ((obj->work.place.x << 8) - owner->part->homeX) * 2 / 3;
-        obj->targetY = owner->part->homeY + ((obj->work.place.y << 8) - owner->part->homeY) * 2 / 3;
+        target = obj->target;
+        obj->targetX = target->part->homeX + ((obj->work.place.x << 8) - target->part->homeX) * 2 / 3;
+        obj->targetY = target->part->homeY + ((obj->work.place.y << 8) - target->part->homeY) * 2 / 3;
         obj->targetZ = (obj->work.place.z + 0x30) << 8;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x380;
@@ -63,16 +63,16 @@ void obj_pose_active_aim_at_owner_part(struct Actor *obj)
  * base point and goes on to obj_begin_idle_at_base. */
 void obj_begin_approach(struct Actor *obj)
 {
-    struct Actor *owner;
+    struct Actor *target;
 
     /* animation over */
     if (obj->sprite->flags.bits.animDone)
     {
         sound_stop_song(0xD9);
         play_sound(0xD9, -1);
-        owner = obj->owner;
-        obj->targetX = owner->part->homeX + ((obj->work.place.x << 8) - owner->part->homeX) / 3;
-        obj->targetY = owner->part->homeY + ((obj->work.place.y << 8) - owner->part->homeY) / 3;
+        target = obj->target;
+        obj->targetX = target->part->homeX + ((obj->work.place.x << 8) - target->part->homeX) / 3;
+        obj->targetY = target->part->homeY + ((obj->work.place.y << 8) - target->part->homeY) / 3;
         obj->targetZ = (obj->work.place.z + 0x30) << 8;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x380;
@@ -114,16 +114,16 @@ void obj_begin_idle_at_base(struct Actor *obj)
  * obj_begin_drop_to_base. */
 void obj_begin_move_to_owner(struct Actor *obj)
 {
-    struct Actor *owner;
+    struct Actor *target;
 
     /* animation over */
     if (obj->sprite->flags.bits.animDone)
     {
         sound_stop_song(0xD9);
         play_sound(0xD9, -1);
-        owner = obj->owner;
-        obj->targetX = owner->part->homeX;
-        obj->targetY = owner->part->homeY;
+        target = obj->target;
+        obj->targetX = target->part->homeX;
+        obj->targetY = target->part->homeY;
         if (obj->work.place.moved == 0)
         {
             obj->targetZ = (obj->work.place.z + 0x30) << 8;
@@ -211,7 +211,7 @@ void obj_wait_action7(struct Actor *obj)
  * set. An index-0 object then takes action 3, its pose gets mode 0x10 and it moves to its owner. */
 void obj_count_timer_then_move(struct Actor *obj)
 {
-    if ((u16)obj->timer <= 0x3FFF && obj->owner->baseZ > 0)
+    if ((u16)obj->timer <= 0x3FFF && obj->target->baseZ > 0)
     {
         obj->work.place.moved = 1;
     }
@@ -351,9 +351,9 @@ void obj_begin_table_move(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         variant = obj->work.pick.variant;
-        obj->targetX = obj->owner->part->homeX + (gParamTable[variant].dx << 8);
-        obj->targetY = obj->owner->part->homeY + (gParamTable[variant].dy << 8);
-        obj->targetZ = obj->owner->part->homeZ + (gParamTable[variant].dh << 8);
+        obj->targetX = obj->target->part->homeX + (gParamTable[variant].dx << 8);
+        obj->targetY = obj->target->part->homeY + (gParamTable[variant].dy << 8);
+        obj->targetZ = obj->target->part->homeZ + (gParamTable[variant].dh << 8);
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = gParamTable[variant].speed;
         obj->motionStart = 0;
@@ -386,9 +386,9 @@ void obj_begin_table_jump(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         variant = obj->work.pick.variant;
-        obj->targetX = obj->owner->part->homeX;
-        obj->targetY = obj->owner->part->homeY;
-        obj->targetZ = obj->owner->part->homeZ + (gParamTable[variant].jumpHeight << 8);
+        obj->targetX = obj->target->part->homeX;
+        obj->targetY = obj->target->part->homeY;
+        obj->targetZ = obj->target->part->homeZ + (gParamTable[variant].jumpHeight << 8);
         obj->flags.bits.absTarget = 1; /* start_motion: targetX/Y/H are a position, not an offset */
         obj->motionSpeed = gParamTable[variant].jumpSpeed;
         obj->motionStart = 0;
@@ -552,7 +552,7 @@ void obj_spawn_child_sprite(struct Actor *obj)
         pass_hit_flags(shot, obj);
         shot->handler68 = on_arrive;
         shot->attack = obj->attack;
-        shot->owner = obj->owner;
+        shot->target = obj->target;
         obj_list_push_default(shot);
         shot->handlers[1] = NULL;
         shot->handlers[2] = NULL;
@@ -565,8 +565,8 @@ void obj_spawn_child_sprite(struct Actor *obj)
         {
         case 0:
         case 1:
-            shot->targetX = obj->owner->part->homeX + shot->u.dx * -0x100;
-            shot->targetY = obj->owner->part->homeY + shot->dy * -0x100;
+            shot->targetX = obj->target->part->homeX + shot->u.dx * -0x100;
+            shot->targetY = obj->target->part->homeY + shot->dy * -0x100;
             break;
         case 2:
             shot->targetX = shot->u.dx * -0x100 + 0x3000;
@@ -620,7 +620,7 @@ void obj_spawn_child_glide(struct Actor *obj)
         pass_hit_flags(child, obj);
         child->handler68 = on_arrive;
         child->attack = obj->attack;
-        child->owner = obj->owner;
+        child->target = obj->target;
         obj_list_push_default(child);
         child->handlers[1] = NULL;
         child->handlers[2] = NULL;
@@ -690,7 +690,7 @@ void obj_spawn_child_when_none(struct Actor *obj)
         spawned->showFlags.bits.shadow = 1;
         pass_hit_flags(spawned, obj);
         spawned->handler68 = on_arrive;
-        spawned->owner = obj->owner;
+        spawned->target = obj->target;
         spawned->attack = NULL; /* 0 */
         obj->timer = 1;
         obj->state = wait_for_index;
@@ -920,8 +920,8 @@ void obj_begin_linked_wait(struct Actor *obj)
         obj_list_push_default(obj);
         obj->handlers[0] = obj_release_link_idle;
         obj->handlers[2] = obj_try_link_slot;
-        obj->targetX = obj->owner->part->homeX;
-        obj->targetY = obj->owner->part->homeY;
+        obj->targetX = obj->target->part->homeX;
+        obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x199;

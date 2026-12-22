@@ -169,7 +169,7 @@ void hero_b_step_window_4008(struct Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigiPart = gWorld->slots[SLOT_LUIGI];
     luigi = &luigiPart->body;
-    target = self->owner;
+    target = self->target;
     step_motion(luigi);
     if (arc_mark_reached(&luigiPart->body))
     {
@@ -346,7 +346,7 @@ void hero_b_step_scaled(struct Actor *self)
 void hero_b_go_to_partner_height(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     s32 t;
     s32 height;
 
@@ -405,7 +405,7 @@ void hero_b_partner_height_4c48(struct Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigiPart = gWorld->slots[SLOT_LUIGI];
     luigi = &luigiPart->body;
-    target = self->owner;
+    target = self->target;
     endStep = 0x4000;
     fullStep = 0x4000;
     step_motion(luigi);
@@ -577,7 +577,7 @@ void hero_b_step_scaled_flags(struct Actor *self)
 void hero_b_go_to_partner_height_2(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     s32 term;
     s32 height;
 
@@ -654,7 +654,7 @@ void hero_b_arrive_59a8(struct Actor *self)
     marioPart = gWorld->slots[SLOT_MARIO];
     mario = &marioPart->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     step_motion(luigi);
 
     if (mario->sprite->scaleY <= 0xFF)
@@ -742,7 +742,7 @@ void hero_b_step_done_6274(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     end = PATH_END;
     step_motion(luigi);
 
@@ -891,7 +891,7 @@ void hero_pair_anim_set(struct Actor *self)
 void hero_b_go_to_partner_aux(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
 
     /* sprite flags bit 3: the animation has finished */
     if (luigi->sprite->flags.bits.animDone)
@@ -949,7 +949,7 @@ void hero_b_step_to_partner_6da0(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     near = PATH_END;
     lead10 = 0x4000;
     end = PATH_END;

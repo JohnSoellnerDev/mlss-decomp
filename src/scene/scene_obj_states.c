@@ -40,9 +40,9 @@ void obj_spawn_part_chain(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        sprite_set_action(obj, (-obj->owner->part->id != 1) ? 8 : 5, 0, 0);
+        sprite_set_action(obj, (-obj->target->part->id != 1) ? 8 : 5, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        companion = obj_spawn_linked(obj, (-obj->owner->part->id != 1) ? 0x40A8 : 0x40A7, NULL);
+        companion = obj_spawn_linked(obj, (-obj->target->part->id != 1) ? 0x40A8 : 0x40A7, NULL);
         companion->posX = companion->baseX = obj->baseX - 0x1B00;
         companion->posY = companion->baseY = obj->baseY + 0x200;
         companion->posZ = companion->baseZ = obj->baseZ + 0xF00;
@@ -127,7 +127,7 @@ extern const u16 gWaveSlotTable[];
  * draws it one behind the part, and moves on to the state that plays the part once it has arrived. */
 void obj_place_at_owner_target(struct Actor *obj)
 {
-    struct ActorPart *part = obj->owner->part;
+    struct ActorPart *part = obj->target->part;
 
     place_targets(obj, part->homeX / 0x100, part->homeY / 0x100, part->homeZ / 0x100 + 4, 0x100);
     set_motion_start(obj, 0x300);
@@ -144,7 +144,7 @@ void obj_anim_6_or_9_unless_held(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
-        s32 kind = -obj->owner->part->id;
+        s32 kind = -obj->target->part->id;
         s32 anim = 6;
 
         if (kind != 1)
@@ -192,7 +192,7 @@ void obj_motion_then_place_part(struct Actor *obj)
     {
         sprite_set_action(obj, 1, 0, 0);
         set_motion_from_value(obj, 4);
-        partKind = -obj->owner->part->id;
+        partKind = -obj->target->part->id;
         effectId = 0x20CD;
         if (partKind != 1)
         {
@@ -209,7 +209,7 @@ void obj_motion_then_place_part(struct Actor *obj)
  * marks the record's animation as running and moves on to obj_anim_10_or_11_if_active. */
 void obj_anim_11_or_12(struct Actor *obj)
 {
-    s32 negKind = -obj->owner->part->id;
+    s32 negKind = -obj->target->part->id;
     s32 anim = 0x11;
 
     if (negKind != 1)
@@ -237,7 +237,7 @@ void obj_stop_anim_if_active(struct Actor *obj)
  * obj_anim_4_or_7_if_active and sets slot 0x89 to -1. */
 void obj_anim_15_or_16(struct Actor *obj)
 {
-    s32 kind = -obj->owner->part->id;
+    s32 kind = -obj->target->part->id;
     s32 anim = 0xF;
 
     if (kind != 1)
@@ -275,7 +275,7 @@ void obj_anim_10_or_11_if_active(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        s32 negKind = -obj->owner->part->id;
+        s32 negKind = -obj->target->part->id;
         s32 anim = 0xA;
 
         if (negKind != 1)
@@ -294,7 +294,7 @@ void obj_anim_4_or_7_if_active(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        s32 kind = -obj->owner->part->id;
+        s32 kind = -obj->target->part->id;
         s32 anim = 4;
 
         if (kind != 1)
@@ -672,7 +672,7 @@ void obj_place_by_owner_kind(struct Actor *part)
     struct Sprite *sprite;
     u32 kind;
 
-    ownerData = part->owner->part;
+    ownerData = part->target->part;
     kind = part->part->body.work.scene.phase;
     /* positions are in 1/256 pixels */
     place_targets(part, ownerData->homeX / 0x100 - 8, ownerData->homeY / 0x100,
@@ -767,7 +767,7 @@ void obj_wait_blend_then_detach(struct Actor *obj)
         obj_list_push_default(obj);
         obj->handlers[1] = partner_link_update;
     }
-    count = (s8)obj->owner->drawDepth;
+    count = (s8)obj->target->drawDepth;
     if (obj->work.scene.phase != 0)
         level = count - 2;
     else
@@ -847,8 +847,8 @@ void obj_spawn_two_linked(struct Actor *obj, void *owner, s32 dx, s32 dy, s32 dz
     childB->baseZ = z;
     childA->posZ = z;
     childB->posZ = z;
-    childA->owner = owner;
-    childB->owner = owner;
+    childA->target = owner;
+    childB->target = owner;
     spriteB = childB->sprite;
     childA->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     spriteB->flags.bits.mode = ANIM_HOLD_LAST;
@@ -975,7 +975,7 @@ void obj_wait_scene_mode(struct Actor *obj)
    motion keys 0x280 / 0x3C. */
 void obj_place_owner_target_a(struct Actor *obj)
 {
-    place_targets(obj, obj->owner->part->homeX / 0x100, obj->owner->part->homeY / 0x100, obj->baseZ / 0x100,
+    place_targets(obj, obj->target->part->homeX / 0x100, obj->target->part->homeY / 0x100, obj->baseZ / 0x100,
                   0x100);
     obj_set_motion_from_keys(obj, 0x380, 0xA4);
     obj->state = obj_wait_blend_then_detach;
@@ -986,7 +986,7 @@ void obj_place_owner_target_a(struct Actor *obj)
  * for the blend to finish and detaches. The _a variant moves at 0x380 for 0xA4 frames. */
 void obj_place_owner_target_b(struct Actor *obj)
 {
-    place_targets(obj, obj->owner->part->homeX / 0x100, obj->owner->part->homeY / 0x100, obj->baseZ / 0x100,
+    place_targets(obj, obj->target->part->homeX / 0x100, obj->target->part->homeY / 0x100, obj->baseZ / 0x100,
                   0x100);
     obj_set_motion_from_keys(obj, 0x280, 0x3C);
     obj->state = obj_wait_blend_then_detach;
@@ -1045,8 +1045,8 @@ void obj_link_owner_part(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
-        resolve_contact_action(obj->owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                               HIT_BY(obj->owner) | HIT_HAMMER | HIT_COUNTER);
+        resolve_contact_action(obj->target, obj, obj->posX / 0x100, obj->posZ / 0x100,
+                               HIT_BY(obj->target) | HIT_HAMMER | HIT_COUNTER);
         obj->jumpInit = 0x1B45;
         obj->state = obj_place_scene_target;
         play_sound(0xAD, -1);
@@ -1269,7 +1269,7 @@ void obj_anim9_slot_value(struct Actor *obj)
  * to obj_move_toward_owner. */
 void obj_anim6_owner_flag(struct Actor *obj)
 {
-    struct Actor *owner;
+    struct Actor *target;
     u8 *ownerFlags;
     s32 flag;
 
@@ -1277,13 +1277,13 @@ void obj_anim6_owner_flag(struct Actor *obj)
     {
         sprite_set_action(obj, 6, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        owner = obj->owner;
+        target = obj->target;
         flag = 0;
-        if (owner->part->hp == 0)
+        if (target->part->hp == 0)
         {
             flag = 1;
         }
-        ownerFlags = &owner->mode.byte;
+        ownerFlags = &target->mode.byte;
         flag <<= 7;
         *ownerFlags = (*ownerFlags & 0x7F) | flag;
         obj->state = obj_move_toward_owner;
@@ -1377,11 +1377,11 @@ void obj_wait_world_then_flags(struct Actor *obj)
    releases it and plays sounds 0x88 and 0xA3. */
 void obj_move_toward_owner(struct Actor *obj)
 {
-    struct Actor *owner = obj->owner;
+    struct Actor *target = obj->target;
 
-    if (!owner->mode.bits.hurt && owner->baseZ <= obj->baseZ)
+    if (!target->mode.bits.hurt && target->baseZ <= obj->baseZ)
     {
-        partner_link_update(obj, owner, 0xFF);
+        partner_link_update(obj, target, 0xFF);
     }
     if (obj->sprite->flags.bits.animDone)
     {
@@ -1427,7 +1427,7 @@ void obj_set_scene_state(struct Actor *obj)
 {
     struct ActorPart *ownerData;
 
-    ownerData = obj->owner->part;
+    ownerData = obj->target->part;
     if (obj->part->enemyState != 0)
     {
         obj->u.dx = ownerData->homeX / 0x100 + 0x2E;
@@ -1605,7 +1605,7 @@ void obj_setup_motion_from_scene(struct Actor *obj)
     s32 fall;
     s32 *phase;
 
-    target = obj->part->body.owner->part;
+    target = obj->part->body.target->part;
     obj->targetX = target->homeX;
     obj->targetY = target->homeY;
     obj->targetZ = 0x800;
@@ -1860,7 +1860,7 @@ u32 sprite_state_scene_mode0(struct Actor *obj)
  * otherwise 0x15, holds it for 2 frames and then runs obj_timer_countdown_anim17. */
 void obj_anim_slot_15_16(struct Actor *obj)
 {
-    u32 slot = (u16)~obj->owner->part->id;
+    u32 slot = (u16)~obj->target->part->id;
     u32 anim;
 
     anim = 0x15;

@@ -114,7 +114,7 @@ void hero_b_step_frames_7954(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     end = PATH_END;
     full = PATH_END;
     step_motion(luigi);
@@ -220,7 +220,7 @@ void hero_b_settle_on_partner(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     s32 height;
 
     /* sprite flags bit 3: the animation has finished */
@@ -300,7 +300,7 @@ void hero_pair_link_fx(struct Actor *self)
     struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
     struct Actor *mario = &marioPart->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     s32 result;
     s32 x;
     s32 y;
@@ -367,7 +367,7 @@ void hero_pair_settle_b(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     s32 height;
 
     if (ACTOR_ACTIVE(mario))
@@ -421,7 +421,7 @@ void hero_pair_confirm_85ec(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     end = PATH_END;
     step_motion(luigi);
 
@@ -575,7 +575,7 @@ void hero_b_pair_finish(struct Actor *self)
 void hero_a_pick_partner(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     struct ActorPart *enemy;
     u32 candidates = 0;
     s32 index;
@@ -589,14 +589,14 @@ void hero_a_pick_partner(struct Actor *self)
     {
         enemy = gWorld->slots[index];
         if (enemy->body.mode.bits.side == SIDE_ENEMY && !enemy->attackFlags.bits.untargetable &&
-            enemy != self->owner->part)
+            enemy != self->target->part)
         {
             candidates++;
             if (rand_below(candidates, mt19937_next()) == 0)
                 target = &enemy->body;
         }
     }
-    self->owner = target;
+    self->target = target;
     play_sound(0x2B, -1);
     if (ACTOR_ACTIVE(mario))
     {
@@ -647,7 +647,7 @@ void hero_a_approach_91e0(struct Actor *self)
     marioPart = gWorld->slots[SLOT_MARIO];
     mario = &marioPart->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     end = PATH_END;
     step_motion(mario);
     if (target->mode.bits.side == SIDE_OUT)

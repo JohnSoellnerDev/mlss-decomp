@@ -24,8 +24,8 @@ void obj_active_move_to_owner(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
-        obj->targetX = obj->owner->part->homeX + 0x1800;
-        obj->targetY = obj->owner->part->homeY;
+        obj->targetX = obj->target->part->homeX + 0x1800;
+        obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
@@ -115,8 +115,8 @@ void obj_respawn_child_7_move(struct Actor *obj)
         obj->child = child;
         child->flags.bits.noShadow = 1;
         child->flags.bits.attached = 1;
-        obj->targetX = obj->owner->part->homeX + 0x3000;
-        obj->targetY = obj->owner->part->homeY;
+        obj->targetX = obj->target->part->homeX + 0x3000;
+        obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
@@ -150,11 +150,11 @@ void obj_spawn_linked_child(struct Actor *obj)
     obj_child_flags(obj, child, 1);
     child->handler68 = on_arrive;
     child->attack = obj->attack;
-    child->owner = obj->owner;
+    child->target = obj->target;
     obj_list_push_default(child);
     child->handlers[2] = obj_lookup_slot_or_finish;
     child->drawGroup = obj->drawGroup;
-    child->targetX = obj->owner->part->homeX;
+    child->targetX = obj->target->part->homeX;
     child->u.dx = child->baseX / 0x100;
     child->dh = child->baseZ / 0x100;
     offsetX = (child->u.dx << 8) - child->targetX;
@@ -255,8 +255,8 @@ void obj_active_move_to_owner_action_d(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xD, 0, 0);
-        obj->targetX = obj->owner->part->homeX + 0x3000;
-        obj->targetY = obj->owner->part->homeY;
+        obj->targetX = obj->target->part->homeX + 0x3000;
+        obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x180;
@@ -462,8 +462,8 @@ void obj_active_spawn_part_sprite(struct Actor *obj)
    base height, at speed 0x200, then waits for it to arrive (obj_init_timer_14). */
 void obj_motion_to_owner_800(struct Actor *obj)
 {
-    obj->targetX = obj->owner->part->homeX + 0x800;
-    obj->targetY = obj->owner->part->homeY;
+    obj->targetX = obj->target->part->homeX + 0x800;
+    obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->baseZ;
     obj->flags.bits.absTarget = 1;
     obj->motionSpeed = 0x200;
@@ -572,7 +572,7 @@ void obj_active_motion_14c(struct Actor *obj)
         {
             sprite_set_action(obj, 4, 0, 0);
         }
-        obj->targetX = obj->owner->part->homeX + 0x4000;
+        obj->targetX = obj->target->part->homeX + 0x4000;
         obj->targetY = 0x6800;
         obj->targetZ = obj->baseZ;
         obj->flags.bits.absTarget = 1;
@@ -623,7 +623,7 @@ void obj_spawn_pair_child(struct Actor *obj)
     pass_hit_flags(child, obj);
     child->handler68 = on_arrive;
     child->attack = obj->attack;
-    child->owner = obj->owner;
+    child->target = obj->target;
     obj_list_push_default(child);
     child->handlers[1] = obj_query_contact_action1;
     child->drawGroup = obj->drawGroup;
@@ -636,7 +636,7 @@ void obj_spawn_pair_child(struct Actor *obj)
     pass_hit_flags(tail, obj);
     tail->handler68 = on_arrive;
     tail->attack = obj->attack;
-    tail->owner = child;
+    tail->target = child;
     tail->drawGroup = obj->drawGroup;
     tail->state = obj_fan_out_children;
     chainLink = ACTOR_NODE(tail);
@@ -672,9 +672,9 @@ void obj_motion_init_600(struct Actor *obj)
     obj->u.dx = obj->baseX / 0x100;
     obj->dy = obj->baseY / 0x100;
     obj->dh = obj->baseZ / 0x100;
-    obj->targetX = obj->owner->part->homeX;
-    obj->targetY = obj->owner->part->homeY + 2;
-    obj->targetZ = obj->owner->part->homeZ + 0x1000;
+    obj->targetX = obj->target->part->homeX;
+    obj->targetY = obj->target->part->homeY + 2;
+    obj->targetZ = obj->target->part->homeZ + 0x1000;
     obj->flags.bits.absTarget = 1;
     obj->motionSpeed = 0x600;
     obj->motionStart = 0;

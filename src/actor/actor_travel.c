@@ -82,7 +82,7 @@ void spawn_child_4059(struct Actor *obj)
         sprite_set_action(obj, 6, 0, 0);
         play_sound(0x85, -1);
         obj->state = pose_update_if_visible_g;
-        owner = obj->owner;
+        owner = obj->target;
         shot = obj_spawn(obj->part, 0x4059, obj->posX / 0x100 - 12, obj->posY / 0x100, obj->posZ / 0x100 + 50,
                          1, 1);
         obj->child = shot;
@@ -110,7 +110,7 @@ void spawn_child_4059(struct Actor *obj)
  */
 void spawn_child_4059_b(struct Actor *obj)
 {
-    struct Actor *owner;
+    struct Actor *target;
     struct Actor *child;
 
     if (obj->sprite->flags.bits.animDone)
@@ -118,16 +118,16 @@ void spawn_child_4059_b(struct Actor *obj)
         sprite_set_action(obj, 0xA, 0, 0);
         obj->state = pose_update_if_visible_f;
         play_sound(0x85, -1);
-        owner = obj->owner;
+        target = obj->target;
         child = obj_spawn(obj->part, 0x4059, obj->posX / 0x100 - 0xC, obj->posY / 0x100,
                           obj->posZ / 0x100 + 0x32, 1, 1);
         obj->child = child;
         child->drawGroup = 0xFF;
         child->showFlags.bits.shadow = 1;
         pass_work(child, obj);
-        child->targetX = owner->part->homeX;
-        child->targetY = owner->part->homeY;
-        child->targetZ = owner->part->homeZ;
+        child->targetX = target->part->homeX;
+        child->targetY = target->part->homeY;
+        child->targetZ = target->part->homeZ;
         child->flags.bits.absTarget = 1;
         child->motionSpeed = 0x300;
         child->motionStart = 0;
@@ -199,7 +199,7 @@ static inline s32 part_jump_overshoot(struct Actor *obj)
 void spawn_child_4068_sprite(struct Actor *obj)
 {
     struct Actor *shot;
-    struct Actor *owner;
+    struct Actor *target;
     s32 pixelX;
     s32 pixelY;
     s32 pixelH;
@@ -214,7 +214,7 @@ void spawn_child_4068_sprite(struct Actor *obj)
         pixelX = obj->posX / 0x100;
         pixelY = obj->posY / 0x100;
         pixelH = obj->posZ / 0x100;
-        owner = obj->owner;
+        target = obj->target;
         shot = obj_spawn(obj->part, 0x4068, pixelX - 12, pixelY, pixelH + 50, 1, 1);
         effect_spawn_at(0xC52, pixelX, pixelY, pixelH, obj);
         obj->child = shot;
@@ -224,9 +224,9 @@ void spawn_child_4068_sprite(struct Actor *obj)
         pass_work(shot, obj);
         shot->timer = 0;
 
-        shot->targetX = owner->part->homeX - 0x2000;
-        shot->targetY = owner->part->homeY - 0x400;
-        shot->targetZ = owner->part->homeZ + 0x1000;
+        shot->targetX = target->part->homeX - 0x2000;
+        shot->targetY = target->part->homeY - 0x400;
+        shot->targetZ = target->part->homeZ + 0x1000;
         shot->flags.bits.absTarget = 1;
         shot->motionSpeed = 0x400;
         shot->motionStart = 0;
@@ -245,7 +245,7 @@ void spawn_child_4068_sprite(struct Actor *obj)
 void spawn_child_4068_sprite_b(struct Actor *obj)
 {
     struct Actor *shot;
-    struct Actor *owner;
+    struct Actor *target;
     s32 pixelX;
     s32 pixelY;
     s32 pixelH;
@@ -260,7 +260,7 @@ void spawn_child_4068_sprite_b(struct Actor *obj)
         pixelX = obj->posX / 0x100;
         pixelY = obj->posY / 0x100;
         pixelH = obj->posZ / 0x100;
-        owner = obj->owner;
+        target = obj->target;
         shot = obj_spawn(obj->part, 0x4068, pixelX - 10, pixelY, pixelH + 40, 1, 1);
         effect_spawn_at(0xC52, pixelX, pixelY, pixelH, obj);
         obj->child = shot;
@@ -270,9 +270,9 @@ void spawn_child_4068_sprite_b(struct Actor *obj)
         pass_work(shot, obj);
         shot->timer = 0;
 
-        shot->targetX = owner->part->homeX - 0x2000;
-        shot->targetY = owner->part->homeY + 0x400;
-        shot->targetZ = owner->part->homeZ + 0x1200;
+        shot->targetX = target->part->homeX - 0x2000;
+        shot->targetY = target->part->homeY + 0x400;
+        shot->targetZ = target->part->homeZ + 0x1200;
         shot->flags.bits.absTarget = 1;
         shot->motionSpeed = 0x400;
         shot->motionStart = 0;
@@ -306,7 +306,7 @@ void spawn_child_4068_sprite_c(struct Actor *obj)
         pixelX = obj->posX / 0x100;
         pixelY = obj->posY / 0x100;
         pixelH = obj->posZ / 0x100;
-        owner = obj->owner;
+        owner = obj->target;
         shot = obj_spawn(obj->part, 0x4068, pixelX - 12, pixelY, pixelH + 50, 1, 1);
         effect_spawn_at(0xC59, pixelX, pixelY, pixelH, obj);
         obj->child = shot;
@@ -353,7 +353,7 @@ void spawn_child_4068_sprite_d(struct Actor *obj)
         pixelX = obj->posX / 0x100;
         pixelY = obj->posY / 0x100;
         pixelH = obj->posZ / 0x100;
-        owner = obj->owner;
+        owner = obj->target;
         shot = obj_spawn(obj->part, 0x4068, pixelX - 10, pixelY, pixelH + 22, 1, 1);
         effect_spawn_at(0xC59, pixelX, pixelY, pixelH, obj);
         obj->child = shot;
@@ -513,7 +513,7 @@ void wait_then_spawn_traveler(struct Actor *obj)
         traveler->targetZ = traveler->baseZ;
         traveler->drawGroup = 0;
         traveler->mode.bits.side = SIDE_OUT;
-        traveler->owner = obj->owner;
+        traveler->target = obj->target;
         pass_work(traveler, obj);
         sprite_node_take_link(traveler);
         traveler->node->layer = gWorld->affine.bits.affineNext--;
@@ -528,7 +528,7 @@ void wait_then_spawn_traveler(struct Actor *obj)
         link->next = NULL;
         traveler->state = travel_then_spawn_home;
 
-        ownerData = obj->owner->part;
+        ownerData = obj->target->part;
         obj->targetX = ownerData->homeX;
         obj->targetY = ownerData->homeY;
         obj->targetZ = ownerData->homeZ;
@@ -565,7 +565,7 @@ void travel_then_spawn_home(struct Actor *obj)
         spawned->drawGroup = 0xFF;
         spawned->flags.bits.noShadow = 1;
         spawned->mode.bits.side = SIDE_OUT;
-        spawned->owner = template->owner;
+        spawned->target = template->target;
         spawned->attack = template->attack;
         obj_list_push_arg(spawned, NULL);
         copy_template_flags(spawned, data);
@@ -643,7 +643,7 @@ void wait_then_spawn_walker(struct Actor *obj)
         walker->targetZ = walker->baseZ;
         walker->drawGroup = 0;
         walker->mode.bits.side = SIDE_OUT;
-        walker->owner = obj->owner;
+        walker->target = obj->target;
         pass_work(walker, obj);
         link = ACTOR_NODE(walker);
         head = sprite_node_take();
@@ -662,19 +662,19 @@ void wait_then_spawn_walker(struct Actor *obj)
         link->next = NULL;
         walker->state = walk_then_spawn_home;
 
-        firstData = obj->owner->part;
+        firstData = obj->target->part;
         if (firstData->id == PART_ID_LUIGI)
             firstData--;
         secondData = firstData + 1;
         dy = -0x20;
         move_step(&offsetX, &offsetY, &offsetH, 0xE, dy, 0, 0x2000);
-        if (obj->owner->part == secondData)
+        if (obj->target->part == secondData)
         {
             offsetX = -offsetX;
             offsetY = -offsetY;
             offsetH = -offsetH;
         }
-        ownerData = obj->owner->part;
+        ownerData = obj->target->part;
         obj->targetX = ownerData->homeX + offsetX;
         obj->targetY = ownerData->homeY + offsetY;
         obj->targetZ = ownerData->homeZ + offsetH;
@@ -708,7 +708,7 @@ void walk_then_spawn_home(struct Actor *obj)
     sprite_set_action(spawned, 1, 0, 0);
     spawned->sprite->flags.bits.mode = ANIM_LOOP;
     spawned->drawGroup = 0xFF;
-    spawned->owner = template->owner;
+    spawned->target = template->target;
     spawned->flags.bits.noShadow = 1;
     spawned->attack = template->attack;
     obj_list_push_arg(spawned, NULL);
@@ -761,10 +761,10 @@ void wait_then_start_motion(struct Actor *obj)
     if (obj->timer-- <= 0)
     {
         struct ActorPart *entry;
-        if (obj->owner->part->id == PART_ID_LUIGI)
-            entry = obj->owner->part - 1;
+        if (obj->target->part->id == PART_ID_LUIGI)
+            entry = obj->target->part - 1;
         else
-            entry = obj->owner->part + 1;
+            entry = obj->target->part + 1;
         obj->targetX = entry->homeX;
         obj->targetY = entry->homeY;
         obj->targetZ = entry->homeZ;
@@ -824,7 +824,7 @@ void spawn_part_by_mode(struct Actor *obj)
     s32 x;
     s32 y;
     struct Actor *part;
-    struct Actor *owner;
+    struct Actor *target;
 
     if (obj->sprite->flags.bits.animDone)
     {
@@ -843,7 +843,7 @@ void spawn_part_by_mode(struct Actor *obj)
         }
         obj->state = pose_update_if_visible_a;
         play_sound(0x11A, -1);
-        owner = obj->owner;
+        target = obj->target;
         switch (obj->ground)
         {
         case 1:
@@ -879,7 +879,7 @@ void spawn_part_by_mode(struct Actor *obj)
         pass_work(part, obj);
         part->attack = obj->attack;
         part->ground = obj->ground;
-        part->owner = owner;
+        part->target = target;
         part_jump_setup(part);
     }
 }
@@ -892,8 +892,8 @@ void spawn_part_by_mode(struct Actor *obj)
  */
 void part_jump_setup(struct Actor *obj)
 {
-    struct Actor *owner = obj->owner;
-    struct ActorPart *data = owner->part;
+    struct Actor *target = obj->target;
+    struct ActorPart *data = target->part;
     s32 dx = (data->homeX - obj->baseX) / 4;
     s32 dy = (data->homeY - obj->baseY) / 4;
     s32 dist = SQRT(dx * dx + dy * dy);
@@ -905,7 +905,7 @@ void part_jump_setup(struct Actor *obj)
 
     obj->targetX = obj->baseX + DIV(dx * (dist + (part_jump_overshoot(obj) << 6)), dist) * 2;
     obj->targetY = obj->baseY + DIV(dy * (dist + (part_jump_overshoot(obj) << 6)), dist) * 2;
-    obj->targetZ = owner->part->homeZ;
+    obj->targetZ = target->part->homeZ;
     switch (obj->ground)
     {
     case 0:
@@ -968,7 +968,7 @@ void part_jump_setup(struct Actor *obj)
 // on the mode. Then it switches to the landing state.
 void jump_arc_step(struct Actor *obj)
 {
-    struct Actor *owner;
+    struct Actor *target;
     s32 dx;
     s32 dy;
     s32 dist;
@@ -982,13 +982,13 @@ void jump_arc_step(struct Actor *obj)
         obj->posX = obj->targetX;
         obj->posY = obj->targetY;
         obj->posZ = obj->targetZ;
-        owner = obj->owner;
-        dx = (owner->part->homeX - obj->baseX) / 4;
-        dy = (owner->part->homeY - obj->baseY) / 4;
+        target = obj->target;
+        dx = (target->part->homeX - obj->baseX) / 4;
+        dy = (target->part->homeY - obj->baseY) / 4;
         dist = SQRT(dx * dx + dy * dy);
         obj->targetX = obj->baseX + DIV(dx * (dist + (part_jump_overshoot(obj) << 6)), dist) * 4;
         obj->targetY = obj->baseY + DIV(dy * (dist + (part_jump_overshoot(obj) << 6)), dist) * 4;
-        obj->targetZ = owner->part->homeZ;
+        obj->targetZ = target->part->homeZ;
         {
             s32 apexPx;
             s32 apexH;
@@ -1180,11 +1180,11 @@ s32 part_step_arm_timed_motion_art2_v12(struct Actor *obj)
  * song 0x5E stops, and the part is released. */
 void wait_then_remove_part(struct Actor *obj)
 {
-    struct Actor *owner = obj->owner;
+    struct Actor *target = obj->target;
     s32 v;
 
-    if (!owner->mode.bits.hurt && owner->posZ == 0)
-        partner_link_update(obj, owner, 0xFF);
+    if (!target->mode.bits.hurt && target->posZ == 0)
+        partner_link_update(obj, target, 0xFF);
     if (obj->timer-- <= 0)
     {
         v = (s32)obj->part->body.child;
@@ -1372,7 +1372,7 @@ s32 part_step_start_move_to_owner(struct Actor *obj)
    slot is -1 (motion 2) or -2 (motion 6), and moves on to set_action_by_mode. */
 void arm_wait_by_mode(struct Actor *obj)
 {
-    struct Actor *owner = obj->owner;
+    struct Actor *target = obj->target;
     u32 frames;
 
     switch (obj->ground)
@@ -1391,9 +1391,9 @@ void arm_wait_by_mode(struct Actor *obj)
         break;
     }
     obj->timer = frames;
-    if (owner->part->id == PART_ID_MARIO)
+    if (target->part->id == PART_ID_MARIO)
         motion_timed(obj, 2, 8);
-    if (owner->part->id == PART_ID_LUIGI)
+    if (target->part->id == PART_ID_LUIGI)
         motion_timed(obj, 6, 8);
     obj->savedState = set_action_by_mode;
 }
@@ -1431,9 +1431,9 @@ void arm_timed_motion_art2_v12(struct Actor *obj)
 void arm_slot_motions(struct Actor *obj)
 {
     obj->timer = 0x18;
-    if (obj->owner->part->id == PART_ID_MARIO)
+    if (obj->target->part->id == PART_ID_MARIO)
         motion_timed(obj, 4, 0);
-    if (obj->owner->part->id == PART_ID_LUIGI)
+    if (obj->target->part->id == PART_ID_LUIGI)
         motion_timed(obj, 6, 0);
     obj->savedState = wait_then_spawn_traveler;
 }
@@ -1488,12 +1488,12 @@ void reset_index_and_act2(struct Actor *obj)
    in flags79, speed 0x200, then the action 2 and the slot 0x81 setting; the state then waits to begin. */
 void move_to_owner_base_3000(struct Actor *obj)
 {
-    struct Actor *owner;
+    struct Actor *target;
 
-    owner = obj->owner;
-    obj->targetX = owner->baseX + 0x3000;
-    obj->targetY = owner->baseY;
-    obj->targetZ = owner->baseZ;
+    target = obj->target;
+    obj->targetX = target->baseX + 0x3000;
+    obj->targetY = target->baseY;
+    obj->targetZ = target->baseZ;
     obj->flags.bits.absTarget = 1;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
@@ -1535,10 +1535,10 @@ void finish_if_posed(struct Actor *obj)
  * finish_child_and_move. */
 void wait_release_child(struct Actor *obj)
 {
-    struct Actor *owner = obj->owner;
+    struct Actor *target = obj->target;
 
-    if (!owner->mode.bits.hurt && owner->posZ == 0)
-        partner_link_update(obj, owner, 0xFF);
+    if (!target->mode.bits.hurt && target->posZ == 0)
+        partner_link_update(obj, target, 0xFF);
     if (obj->timer-- <= 0)
     {
         sprite_set_action(obj, 7, 0, 0);
@@ -1552,12 +1552,12 @@ void wait_release_child(struct Actor *obj)
    position shifted 0x4800 in X, then the motion and the walk sprite action are started. */
 void start_move_to_owner(struct Actor *obj)
 {
-    struct Actor *owner = obj->owner;
+    struct Actor *target = obj->target;
 
     play_sound(0x6c, -1);
-    obj->targetX = owner->baseX + 0x4800;
-    obj->targetY = owner->baseY;
-    obj->targetZ = owner->baseZ;
+    obj->targetX = target->baseX + 0x4800;
+    obj->targetY = target->baseY;
+    obj->targetZ = target->baseZ;
     obj->flags.bits.absTarget = 1;
     obj->motionSpeed = 0x200; /* travel speed */
     obj->motionStart = 0;     /* travel start */
@@ -1708,11 +1708,11 @@ void wait_then_act4_b(struct Actor *obj)
  * release_then_move. */
 void start_move_to_owner_b(struct Actor *obj)
 {
-    struct Actor *owner;
+    struct Actor *target;
 
-    owner = obj->owner;
-    obj->targetX = owner->baseX;
-    obj->targetY = owner->baseY;
+    target = obj->target;
+    obj->targetX = target->baseX;
+    obj->targetY = target->baseY;
     obj->targetZ = obj->baseZ;
     obj->flags.bits.absTarget = 1;
     obj->motionSpeed = 0x200;

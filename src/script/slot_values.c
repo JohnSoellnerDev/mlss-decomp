@@ -180,11 +180,11 @@ u32 world_frame_index(struct BattleScript *owner)
     entry = gWorld->commandBlocks[gWorld->statusObj->index];
     if (entry == NULL)
         return -1;
-    if (gWorld->active->body.owner != NULL)
+    if (gWorld->active->body.target != NULL)
     {
         if (gWorld->stateTask.fn != state_hero_menu_plain)
             return -1;
-        return gWorld->active->body.owner->part->slot + 0x11;
+        return gWorld->active->body.target->part->slot + 0x11;
     }
     if (entry->work.icon.kind == 5)
         return 0x10;
@@ -210,11 +210,11 @@ u32 world_frame_index_b(struct BattleScript *owner)
     entry = gWorld->commandBlocks[gWorld->statusObj->index];
     if (entry == NULL)
         return -1;
-    if (gWorld->active->body.owner != NULL)
+    if (gWorld->active->body.target != NULL)
     {
         if (gWorld->stateTask.fn != state_hero_menu_plain)
             return -1;
-        return gWorld->active->body.owner->part->slot + 0x11;
+        return gWorld->active->body.target->part->slot + 0x11;
     }
     if (entry->work.icon.kind == 5)
         return 0x10;

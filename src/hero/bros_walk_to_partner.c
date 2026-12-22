@@ -124,7 +124,7 @@ void hero_a_move_to_partner_target(struct Actor *self)
     s32 height;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
-    target = self->owner;
+    target = self->target;
     /* sprite flags bit 3: the animation has finished */
     if (mario->sprite->flags.bits.animDone)
     {
@@ -177,7 +177,7 @@ void hero_a_move_to_partner_step(struct Actor *self)
 
     marioPart = gWorld->slots[SLOT_MARIO];
     mario = &marioPart->body;
-    target = self->owner;
+    target = self->target;
     lo = 0x4000;
     end = PATH_END;
     step_motion(mario);
@@ -243,7 +243,7 @@ void hero_a_move_to_partner_step(struct Actor *self)
         }
         if (target->baseZ > 0x800)
         {
-            target->owner = mario;
+            target->target = mario;
             if (ACTOR_ACTIVE(target))
                 target->state = enter_body_speed_z_step;
         }
@@ -381,10 +381,10 @@ void hero_a_link_when_ready(struct Actor *self)
     s32 result;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
-    target = self->owner;
+    target = self->target;
     if (target->state == NULL && target->baseZ > 0x800)
     {
-        target->owner = self;
+        target->target = self;
         /* mode bits 1-2 are 2 or 4 while the self is on the field */
         if (ACTOR_ACTIVE(target))
         {
@@ -526,7 +526,7 @@ void body_speed_z_step(struct Actor *self)
 {
     struct Actor *target;
 
-    target = self->owner;
+    target = self->target;
     self->dh += 0x26;
     if (self->dh < 0)
     {
@@ -661,7 +661,7 @@ void hero_b_advance_anim4(struct Actor *self)
 void hero_b_move_to_partner_target(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = self->owner;
+    struct Actor *target = self->target;
     s32 term;
     s32 height;
 
@@ -723,7 +723,7 @@ void hero_b_move_to_partner_step(struct Actor *self)
 
     luigiPart = gWorld->slots[SLOT_LUIGI];
     luigi = &luigiPart->body;
-    target = self->owner;
+    target = self->target;
     lo = 0x4000;
     mid = 0x4000;
     step_motion(luigi);
@@ -777,7 +777,7 @@ void hero_b_move_to_partner_step(struct Actor *self)
         }
         if (target->baseZ > 0x800)
         {
-            target->owner = self;
+            target->target = self;
             if (ACTOR_ACTIVE(target))
                 target->state = enter_body_fall_with_speed;
         }
@@ -913,10 +913,10 @@ void hero_b_link_when_ready(struct Actor *self)
     s32 result;
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->owner;
+    target = self->target;
     if (target->state == NULL && target->baseZ > 0x800)
     {
-        target->owner = self;
+        target->target = self;
         if (ACTOR_ACTIVE(target))
         {
             target->state = enter_body_fall_with_speed;
@@ -1051,7 +1051,7 @@ void body_fall_with_speed(struct Actor *self)
 {
     struct Actor *target;
 
-    target = self->owner;
+    target = self->target;
     self->dh += 0x26;
     if (self->dh < 0)
     {

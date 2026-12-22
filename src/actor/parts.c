@@ -44,7 +44,7 @@ void obj_spawn_part_sprite(struct Actor *obj)
             obj_child_flags(obj, shot, 1);
             shot->handler68 = on_arrive;
             shot->attack = obj->attack;
-            shot->owner = obj->owner;
+            shot->target = obj->target;
             obj_list_push_default(shot);
             shot->handlers[1] = obj_query_part_then_state;
         }
@@ -59,7 +59,7 @@ void obj_spawn_part_sprite(struct Actor *obj)
             obj_child_flags(obj, shot, 1);
             shot->handler68 = on_arrive;
             shot->attack = obj->attack;
-            shot->owner = obj->owner;
+            shot->target = obj->target;
             obj_list_push_default(shot);
             shot->handlers[2] = obj_lookup_slot_then_state;
         }
@@ -67,8 +67,8 @@ void obj_spawn_part_sprite(struct Actor *obj)
         shot->timer = 0;
         sprite_set_action(shot, 1, 0, 0);
         shot->u.dx = 1;
-        shot->targetX = obj->owner->part->homeX - shot->baseX;
-        shot->targetY = obj->owner->part->homeY - shot->baseY;
+        shot->targetX = obj->target->part->homeX - shot->baseX;
+        shot->targetY = obj->target->part->homeY - shot->baseY;
         shot->work.vars[0] = obj->work.vars[0];
         shot->work.vars[1] = shot->baseX;
         shot->work.vars[2] = shot->baseY;
@@ -121,14 +121,14 @@ void parts_obj_spawn_child_launch(struct Actor *obj)
         obj_child_flags(obj, shot, 1);
         shot->handler68 = on_arrive;
         shot->attack = obj->attack;
-        shot->owner = obj->owner;
+        shot->target = obj->target;
         obj_list_push_default(shot);
         shot->handlers[2] = obj_slot_check_action1;
         shot->drawGroup = obj->drawGroup;
 
         /* aim at the owner's part; dx/dy/dh keep the start in pixels */
-        shot->targetX = obj->owner->part->homeX + 0x800;
-        shot->targetY = obj->owner->part->homeY;
+        shot->targetX = obj->target->part->homeX + 0x800;
+        shot->targetY = obj->target->part->homeY;
         shot->targetZ = shot->baseZ;
         shot->u.dx = shot->baseX / 0x100;
         shot->dy = shot->baseY / 0x100;
@@ -485,13 +485,13 @@ void parts_obj_spawn_child_b(struct Actor *obj)
         pass_hit_flags(shot, obj);
         shot->handler68 = on_arrive;
         shot->attack = obj->attack;
-        shot->owner = obj->owner;
+        shot->target = obj->target;
         obj_list_push_default(shot);
         shot->drawGroup = obj->drawGroup;
         if (obj->work.aim.variant == 0)
         {
-            shot->u.dx = (shot->baseX - obj->owner->part->homeX) / 0x100;
-            shot->dy = (shot->baseY - obj->owner->part->homeY) / 0x100;
+            shot->u.dx = (shot->baseX - obj->target->part->homeX) / 0x100;
+            shot->dy = (shot->baseY - obj->target->part->homeY) / 0x100;
             shot->targetX = shot->baseX;
             shot->targetY = shot->baseY;
             shot->work.vars[0] = 0x500;
@@ -504,7 +504,7 @@ void parts_obj_spawn_child_b(struct Actor *obj)
         {
             sprite_set_action(shot, 1, 0, 0);
             shot->u.dx = (shot->baseX - 0x4000) / 0x100;
-            shot->dy = (shot->baseY - obj->owner->part->homeY) / 0x100;
+            shot->dy = (shot->baseY - obj->target->part->homeY) / 0x100;
             shot->targetX = shot->baseX;
             shot->targetY = shot->baseY;
             shot->work.vars[0] = 0x480;
@@ -531,8 +531,8 @@ void obj_setup_point_buffer(struct Actor *obj)
     gPartsNodePosTable[0][1] = obj->baseZ / 0x100;
     for (i = 1; i <= 4; i++)
     {
-        gPartsNodePosTable[i][0] = obj->owner->part->homeX / 0x100 + gPartsPointOffsets[i - 1][0];
-        gPartsNodePosTable[i][1] = obj->owner->part->homeZ / 0x100 + gPartsPointOffsets[i - 1][1];
+        gPartsNodePosTable[i][0] = obj->target->part->homeX / 0x100 + gPartsPointOffsets[i - 1][0];
+        gPartsNodePosTable[i][1] = obj->target->part->homeZ / 0x100 + gPartsPointOffsets[i - 1][1];
     }
     init_anim_record(gBuildAnimRecord, gPartsNodePosTable, 5, 0x300);
     obj->state = obj_poll_buffer_or_free;
@@ -608,7 +608,7 @@ void obj_wait_then_slide_and_finish(struct Actor *obj)
             obj->posZ += obj->work.velocity.y;
             obj->work.velocity.y -= 0x2C;
         }
-        if (obj->posX - obj->owner->part->homeX <= 0x5DFF)
+        if (obj->posX - obj->target->part->homeX <= 0x5DFF)
         {
             obj->work.velocity.x -= 0x19;
         }
@@ -636,7 +636,7 @@ void obj_move_step_c(struct Actor *obj)
     x = obj->posX - obj->work.velocity.x;
     obj->posX = x;
     obj->posY = (obj->dy * ((x - obj->targetX) << 8)) / (obj->u.dx << 8) + obj->targetY;
-    x -= obj->owner->part->homeX;
+    x -= obj->target->part->homeX;
     if (x <= 0x5DFF)
     {
         obj->work.velocity.x -= 0x11;
@@ -813,7 +813,7 @@ void obj_pose_active_place_sprite_a(struct Actor *obj)
         sprite_set_action(obj, 3, 0, 0);
         effect_spawn_at(0xEDB, BASE_PX(obj), obj);
         obj->timer = 0x4A;
-        effect_spawn_at(0xEEA, obj->owner->part->homeX / 0x100 + 0x30, obj->owner->part->homeY / 0x100,
+        effect_spawn_at(0xEEA, obj->target->part->homeX / 0x100 + 0x30, obj->target->part->homeY / 0x100,
                         obj->baseZ / 0x100 + 0x48, obj);
         obj->timer = 0x4A;
         play_sound(0x10C, -1); /* plays sound 0x10C */
@@ -832,13 +832,14 @@ void obj_timer_spawn_child_a(struct Actor *obj)
     if (--obj->timer > 0)
         return;
     sprite_set_action(obj, 4, 0, 0);
-    child = obj_spawn(obj->part, 0x40DC, obj->owner->part->homeX / 256 + 0x30, obj->owner->part->homeY / 256,
-                      obj->baseZ / 256 + 0x48, obj->sprite->oam.bits.flipX, 1);
+    child =
+        obj_spawn(obj->part, 0x40DC, obj->target->part->homeX / 256 + 0x30, obj->target->part->homeY / 256,
+                  obj->baseZ / 256 + 0x48, obj->sprite->oam.bits.flipX, 1);
     obj->child = child;
     obj_child_flags(obj, child, 2);
     child->handler68 = on_arrive;
     child->attack = obj->attack;
-    child->owner = obj->owner;
+    child->target = obj->target;
     obj_list_push_default(child);
     child->handlers[2] = obj_lookup_slot_then_state_bc0;
     child->targetX = child->baseX;
@@ -859,13 +860,13 @@ void obj_timer_spawn_child_b(struct Actor *obj)
 
     if (--obj->timer > 0)
         return;
-    child = obj_spawn(obj->part, 0x40DD, obj->owner->part->homeX / 256, obj->owner->part->homeY / 256 + 2,
+    child = obj_spawn(obj->part, 0x40DD, obj->target->part->homeX / 256, obj->target->part->homeY / 256 + 2,
                       obj->baseZ / 256, obj->sprite->oam.bits.flipX, 1);
     obj->child = child;
     obj_child_flags(obj, child, 1);
     child->handler68 = on_arrive;
     child->attack = obj->attack;
-    child->owner = obj->owner;
+    child->target = obj->target;
     obj_list_push_default(child);
     child->timer = 8;
     child->state = obj_timer_spawn_effect_place;

@@ -21,9 +21,9 @@ void start_part_place(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        struct ActorPart *ownerPart = obj->owner->part;
+        struct ActorPart *ownerPart = obj->target->part;
 
-        obj->drawDepth = obj->owner->drawDepth - 1;
+        obj->drawDepth = obj->target->drawDepth - 1;
         if (obj->work.vars[0] != 0)
         {
             place_targets(obj, ownerPart->homeX / 0x100 + 0x2A, ownerPart->homeY / 0x100,
@@ -50,7 +50,7 @@ void start_part_place_b(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        struct ActorPart *part = obj->owner->part;
+        struct ActorPart *part = obj->target->part;
 
         place_targets(obj, part->homeX / 0x100 + 0x22, part->homeY / 0x100, part->homeZ / 0x100, 0x100);
         set_motion_start(obj, obj->work.entrance.start);
@@ -69,7 +69,7 @@ void action_part_states_spawn_part_child(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        struct Actor *owner;
+        struct Actor *target;
         struct Actor *child;
         s32 partKind;
         u32 childKind;
@@ -77,19 +77,19 @@ void action_part_states_spawn_part_child(struct Actor *obj)
 
         sprite_set_action(obj, 0x11, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        owner = obj->owner;
+        target = obj->target;
         partKind = obj->part->id;
         childKind = 0x40E1;
         if (partKind == 0x3C)
             childKind--;
-        /* the owner's position in pixels (8.8 fixed point, rounded toward zero) */
-        x = owner->posX / 0x100;
-        child = obj_spawn(obj->part, childKind, x, owner->posY / 0x100, 0, obj->sprite->oam.bits.flipX, 1);
+        /* the target's position in pixels (8.8 fixed point, rounded toward zero) */
+        x = target->posX / 0x100;
+        child = obj_spawn(obj->part, childKind, x, target->posY / 0x100, 0, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         sprite_set_action(child, 2, 0, 0);
         child->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         child->flags.bits.noShadow = 1;
-        child->drawDepth = owner->drawDepth - 1;
+        child->drawDepth = target->drawDepth - 1;
         obj->state = wait_child_then_progress;
     }
 }
@@ -100,9 +100,9 @@ void action_part_states_spawn_part_child(struct Actor *obj)
  * 0x11B and waits in wait_move_then_clear. */
 void wait_child_then_place(struct Actor *obj)
 {
-    struct Actor *owner = obj->owner;
-    if (!owner->mode.bits.hurt && owner->posZ == 0)
-        partner_link_update(obj, owner, 0xFF);
+    struct Actor *target = obj->target;
+    if (!target->mode.bits.hurt && target->posZ == 0)
+        partner_link_update(obj, target, 0xFF);
     if (candidates_advance_progress(obj) == 0)
     {
         struct Actor *child = obj->child;
@@ -140,9 +140,9 @@ void start_part_place_list(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        struct ActorPart *ownerPart = obj->owner->part;
+        struct ActorPart *ownerPart = obj->target->part;
 
-        obj->drawDepth = obj->owner->drawDepth - 1;
+        obj->drawDepth = obj->target->drawDepth - 1;
         if (obj->work.vars[0] != 0)
         {
             place_targets(obj, ownerPart->homeX / 0x100 + 0x2A, ownerPart->homeY / 0x100,
@@ -170,7 +170,7 @@ void start_part_place_c(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        struct ActorPart *ownerPart = obj->owner->part;
+        struct ActorPart *ownerPart = obj->target->part;
 
         place_targets(obj, ownerPart->homeX / 0x100 + 0x22, ownerPart->homeY / 0x100,
                       ownerPart->homeZ / 0x100, 0x100);
@@ -197,12 +197,12 @@ void start_part_offset_effect(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        struct ActorPart *part = obj->owner->part;
+        struct ActorPart *part = obj->target->part;
 
         place_left_targets(obj, part->homeY / 0x100, part->homeZ / 0x100);
         set_motion_start(obj, 0x300);
         sprite_set_action(obj, 0xC, 0, 0);
-        obj->drawDepth = obj->owner->drawDepth - 1;
+        obj->drawDepth = obj->target->drawDepth - 1;
         effect_from_table_obj(obj, 0x1830);
         obj->handlers[2] = action_handler_return_minus1;
         play_sound(0x86, -1);
@@ -482,7 +482,7 @@ void start_place_on_part_44(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        struct ActorPart *part = obj->owner->part;
+        struct ActorPart *part = obj->target->part;
 
         place_targets(obj, part->homeX / 0x100 + 0x44, part->homeY / 0x100, part->homeZ / 0x100, 0x100);
         set_motion_start(obj, 0x280);
@@ -526,7 +526,7 @@ void start_place_on_part_44_b(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        struct ActorPart *part = obj->owner->part;
+        struct ActorPart *part = obj->target->part;
 
         place_targets(obj, part->homeX / 0x100 + 0x44, part->homeY / 0x100, part->homeZ / 0x100, 0x100);
         set_motion_start(obj, 0x280);
@@ -622,7 +622,7 @@ void arc_step(struct Actor *obj)
     obj->posZ = (obj->timer * obj->timer) * obj->work.entrance.curve + obj->part->homeZ;
     if (++obj->timer > obj->dh)
     {
-        ownerKind = -obj->owner->part->id;
+        ownerKind = -obj->target->part->id;
         action = 4;
         if (ownerKind != 1)
         {
@@ -658,7 +658,7 @@ void ease_step(struct Actor *obj)
     obj->posZ = height;
     if (--obj->timer == 0)
     {
-        dest = obj->owner->part;
+        dest = obj->target->part;
         obj->targetX = dest->homeX;
         obj->targetY = dest->homeY;
         obj->targetZ = dest->homeZ;
@@ -909,13 +909,13 @@ void wait_progress_then_return_or_destroy(struct Actor *obj)
  * flag. Always returns 0. */
 s32 link_and_start_action_from_flags(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    struct Actor *owner = obj->owner;
-    u16 *partFlags = &owner->part->status;
+    struct Actor *target = obj->target;
+    u16 *partFlags = &target->part->status;
     s32 newBits = (*partFlags & 0xF000) ^ 0xFFFF;
     u32 hit;
     s16 action;
 
-    partner_link_update(obj, owner, 0xFF);
+    partner_link_update(obj, target, 0xFF);
     obj->state = timed_effect_then_step;
     newBits &= *partFlags & 0xF000;
     hit = newBits << 16;
@@ -983,7 +983,7 @@ u32 sprite_state_pair_e(struct Actor *obj)
  * starts, and the marker waits in hero_marker_arrive until its record reports arrival (flags bit 3). */
 void hero_marker_begin(struct Actor *obj)
 {
-    sprite_set_action(obj, -obj->owner->part->id + 0xD, 0, 0);
+    sprite_set_action(obj, -obj->target->part->id + 0xD, 0, 0);
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     play_sound(0x119, -1);
     obj->state = hero_marker_arrive;
@@ -1021,11 +1021,11 @@ void hero_marker_arrive(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         set_motion_from_value(obj, 0x20);
-        obj->posX = obj->owner->part->homeX + 0x2000;
+        obj->posX = obj->target->part->homeX + 0x2000;
         obj->baseX = obj->posX;
-        obj->posY = obj->owner->part->homeY;
+        obj->posY = obj->target->part->homeY;
         obj->baseY = obj->posY;
-        obj->posZ = obj->owner->part->homeZ + 0x800;
+        obj->posZ = obj->target->part->homeZ + 0x800;
         obj->baseZ = obj->posZ;
         obj_detach_active(obj->sprite);
         sound_stop_song(0x119);
@@ -1074,7 +1074,7 @@ void obj_start_anim11_if_active(struct Actor *obj)
     {
         sprite_set_action(obj, 0x11, 0, 0);
         set_motion_from_value(obj, 0x10);
-        obj->drawDepth = obj->owner->drawDepth + 1;
+        obj->drawDepth = obj->target->drawDepth + 1;
         sound_stop_song(0xD5);
         obj->state = obj_slide_in_from_left;
     }

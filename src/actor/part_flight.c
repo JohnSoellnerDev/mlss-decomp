@@ -37,7 +37,7 @@ u32 set_state_motion_begin(struct Actor *obj)
  * to whole units) plus 0x28 on the first axis, starts a 0x280 motion and moves on to motion_step_1. */
 void motion_begin(struct Actor *obj)
 {
-    place_targets(obj, obj->owner->baseX / 0x100 + 0x28, obj->owner->baseY / 0x100, 0, 0x100);
+    place_targets(obj, obj->target->baseX / 0x100 + 0x28, obj->target->baseY / 0x100, 0, 0x100);
     set_motion_start(obj, 0x280);
     obj->state = motion_step_1;
 }
@@ -60,7 +60,7 @@ void motion_step_2(struct Actor *obj)
 {
     if (candidates_advance_progress(obj) == 0)
     {
-        place_targets(obj, obj->owner->baseX / 0x100, obj->owner->baseY / 0x100, 0, 0x100);
+        place_targets(obj, obj->target->baseX / 0x100, obj->target->baseY / 0x100, 0, 0x100);
         set_motion_start(obj, 0x300);
         obj_list_push_default(obj);
         obj->state = motion_step_3;
@@ -112,8 +112,8 @@ void part_launch_a(struct Actor *obj)
         part_child_flags(obj, shot);
         shot->handler68 = on_arrive;
         shot->attack = obj->attack;
-        target = obj->owner;
-        shot->owner = target;
+        target = obj->target;
+        shot->target = target;
         target->mode.bits.hurt = 0;
         obj_list_push_default(shot);
         for (i = 1; i < 4; i++)
@@ -125,8 +125,8 @@ void part_launch_a(struct Actor *obj)
         shot->u.dx = shot->baseX / 256;
         shot->dy = shot->baseY / 256;
         shot->dh = shot->baseZ / 256;
-        shot->targetX = obj->owner->part->homeX - ((shot->u.dx - 4) << 8);
-        shot->targetY = obj->owner->part->homeY - (shot->dy << 8);
+        shot->targetX = obj->target->part->homeX - ((shot->u.dx - 4) << 8);
+        shot->targetY = obj->target->part->homeY - (shot->dy << 8);
         shot->targetZ = 0x600 - (shot->dh << 8);
         shot->state = part_flight_a;
         obj->state = part_rest_idle_b;
@@ -153,7 +153,7 @@ void part_launch_b(struct Actor *obj)
         part_child_flags(obj, shot);
         shot->handler68 = on_arrive;
         shot->attack = obj->attack;
-        shot->owner = obj->owner;
+        shot->target = obj->target;
         obj_list_push_default(shot);
         for (i = 1; i < 4; i++)
             shot->handlers[i] = NULL;
@@ -163,8 +163,8 @@ void part_launch_b(struct Actor *obj)
         shot->u.dx = shot->baseX / 256;
         shot->dy = shot->baseY / 256;
         shot->dh = shot->baseZ / 256;
-        shot->targetX = obj->owner->part->homeX - (shot->u.dx << 8);
-        shot->targetY = obj->owner->part->homeY - (shot->dy << 8);
+        shot->targetX = obj->target->part->homeX - (shot->u.dx << 8);
+        shot->targetY = obj->target->part->homeY - (shot->dy << 8);
         shot->targetZ = 0x600 - (shot->dh << 8);
         shot->state = part_flight_b;
         obj->state = part_stop;
@@ -445,7 +445,7 @@ void part_launch_c(struct Actor *obj)
         part_child_flags(obj, shot);
         shot->handler68 = on_arrive;
         shot->attack = obj->attack;
-        shot->owner = obj->owner;
+        shot->target = obj->target;
         obj_list_push_default(shot);
         shot->handlers[1] = part_check_contact;
         shot->handlers[2] = part_check_contact;
@@ -455,8 +455,8 @@ void part_launch_c(struct Actor *obj)
         shot->work.vars[1] = obj->work.vars[1];
         shot->work.line.x = obj->baseX + 0xFFFFE000;
         shot->work.line.y = obj->baseY + 0x500;
-        shot->targetX = obj->owner->part->homeX;
-        shot->targetY = obj->owner->part->homeY;
+        shot->targetX = obj->target->part->homeX;
+        shot->targetY = obj->target->part->homeY;
         shot->state = part_track;
         shot->u.dx = 0x280;
         obj->state = part_owner_idle_b;
@@ -709,7 +709,7 @@ void part_fly_drop(struct Actor *obj)
         obj->child = chain;
         chain->work.vars[2] = 0;
         chain->attack = obj->attack;
-        chain->owner = obj->owner;
+        chain->target = obj->target;
         chain->targetX = chain->posX;
         chain->targetY = chain->posY;
         chain->u.dx = 0;
@@ -797,7 +797,7 @@ void part_spawn_timed(struct Actor *obj)
             chain->work.vars[1] = 0;
             chain->work.vars[2] = 0;
             chain->attack = obj->attack;
-            chain->owner = obj->owner;
+            chain->target = obj->target;
             chain->targetX = chain->posX;
             chain->targetY = chain->posY;
             chain->u.dx = 0;
@@ -864,7 +864,7 @@ void part_update_nodes(struct Actor *obj)
         node = node->next;
     }
 
-    partner = obj->owner;
+    partner = obj->target;
     dxp = (partner->baseX - obj->targetX) / 0x100;
     dyp = (partner->baseY - obj->targetY) / 0x100;
     dist = SQRT(dxp * dxp + dyp * (dyp << 2));

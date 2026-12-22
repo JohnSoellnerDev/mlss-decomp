@@ -79,7 +79,7 @@ extern struct LightCtx *gLightShadeCtx;
 /* Aims 0x40 px past the point between the bros, or past the one that is still there. */
 static inline void aim_past_bros(struct Actor *obj)
 {
-    struct ActorPart *part = obj->owner->part;
+    struct ActorPart *part = obj->target->part;
     struct ActorPart *mario;
     struct ActorPart *luigi;
     register s32 *targetX asm("r3");
@@ -121,7 +121,7 @@ static inline void aim_past_bros(struct Actor *obj)
         targetX = last;
     }
     targetZ = &obj->targetZ;
-    *targetZ = obj->owner->part->homeZ;
+    *targetZ = obj->target->part->homeZ;
     *targetX += 0x4000;
     if (targetZ == last)
         targetZ = NULL;
@@ -158,9 +158,9 @@ void obj_timer_move_to_owner_then_f358(struct Actor *obj)
         obj_list_push_default(obj);
         obj->handlers[0] = obj_random_slot_link_then_next;
         obj->handlers[2] = link_slot_lookup_clear_11c;
-        obj->targetX = obj->owner->part->homeX;
-        obj->targetY = obj->owner->part->homeY;
-        obj->targetZ = obj->owner->part->homeZ;
+        obj->targetX = obj->target->part->homeX;
+        obj->targetY = obj->target->part->homeY;
+        obj->targetZ = obj->target->part->homeZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x199;
         obj->motionStart = 0;
@@ -182,7 +182,7 @@ void obj_timer_pair_move_then_e640(struct Actor *obj)
     if (--obj->timer < 0)
     {
         sound_stop_song(0x126);
-        obj->owner->state = NULL;
+        obj->target->state = NULL;
         aim_past_bros(obj);
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
@@ -236,7 +236,7 @@ void obj_slot_spawn_child_anim9(struct Actor *obj)
                       obj->baseZ / 0x100 + 0x27, obj->sprite->oam.bits.flipX, 1);
         obj->child = itemSprite;
         itemSprite->flags.bits.noShadow = 1;
-        itemSprite->owner = obj->owner;
+        itemSprite->target = obj->target;
         itemSprite->drawGroup = 0xFF;
         sprite_set_action(itemSprite, 0, 0, 0);
     }
@@ -316,9 +316,9 @@ s32 obj_random_slot_link_then_next(struct Actor *obj, struct Actor *hit, s32 kin
     {
         obj->part->enemyState = 0xFF;
     }
-    if (obj->owner->handler68 != NULL)
+    if (obj->target->handler68 != NULL)
     {
-        obj->owner->handler68(obj->owner);
+        obj->target->handler68(obj->target);
     }
     hit->state = obj_lower_height_512;
     return 1;
@@ -332,7 +332,7 @@ s32 obj_random_slot_link_then_next(struct Actor *obj, struct Actor *hit, s32 kin
 void obj_spawn_linked_child_jump(struct Actor *obj)
 {
     struct World *world = gWorld;
-    struct Actor *receiver = obj->owner;
+    struct Actor *receiver = obj->target;
     struct Actor *itemObj;
     s32 height;
     s32 heightSq;
@@ -343,7 +343,7 @@ void obj_spawn_linked_child_jump(struct Actor *obj)
     itemObj->posY = itemObj->baseY;
     itemObj->posZ = itemObj->baseZ;
     itemObj->showFlags.bits.shadow = 1;
-    itemObj->owner = obj->owner;
+    itemObj->target = obj->target;
     itemObj->motionSpeed = obj->motionSpeed;
     if (itemObj->mode.bits.side == SIDE_HERO || itemObj->mode.bits.side == SIDE_ENEMY)
     {
@@ -373,58 +373,58 @@ void obj_spawn_linked_child_jump(struct Actor *obj)
 void obj_rebuild_after_motion(struct Actor *item)
 {
     struct World **pw = &gWorld;
-    struct Actor *owner = item->owner;
+    struct Actor *target = item->target;
     s32 cursor;
 
     step_motion(item);
     if (item->flags.bits.absTarget)
     {
-        effect_spawn_at(gEffectCodeTable[(*pw)->item], owner->posX / 0x100, owner->posY / 0x100 + 2,
-                        owner->posZ / 0x100 - 2, owner);
+        effect_spawn_at(gEffectCodeTable[(*pw)->item], target->posX / 0x100, target->posY / 0x100 + 2,
+                        target->posZ / 0x100 - 2, target);
         switch ((*pw)->usedItem->kind - 1)
         {
         case 0: /* HP */
-            cursor = menu_cursor_pos(owner->part->hp, owner->part->maxHp, gWorld->usedItem->amount);
-            popup_digit_spawn(cursor - owner->part->hp, owner->baseX / 0x100, owner->baseY / 0x100,
-                              owner->ofsZ, 1);
-            owner->part->hp = cursor;
+            cursor = menu_cursor_pos(target->part->hp, target->part->maxHp, gWorld->usedItem->amount);
+            popup_digit_spawn(cursor - target->part->hp, target->baseX / 0x100, target->baseY / 0x100,
+                              target->ofsZ, 1);
+            target->part->hp = cursor;
             break;
         case 1: /* cure: clear the status ailments */
-            anim_stop_mode(owner->part);
-            anim_bit100_release(owner->part);
-            anim_end_mode(owner->part);
-            anim_bit8_scale10a(owner->part);
-            anim_bit20_scale10c(owner->part);
-            anim_bit80_scale11c(owner->part);
-            anim_clear_high_bits(owner->part);
+            anim_stop_mode(target->part);
+            anim_bit100_release(target->part);
+            anim_end_mode(target->part);
+            anim_bit8_scale10a(target->part);
+            anim_bit20_scale10c(target->part);
+            anim_bit80_scale11c(target->part);
+            anim_clear_high_bits(target->part);
             break;
         case 10: /* SP */
-            cursor = menu_cursor_pos(owner->part->bp, owner->part->maxBp, gWorld->usedItem->amount);
-            popup_digit_spawn(cursor - owner->part->bp, owner->baseX / 0x100, owner->baseY / 0x100,
-                              owner->ofsZ, 1);
-            owner->part->bp = cursor;
+            cursor = menu_cursor_pos(target->part->bp, target->part->maxBp, gWorld->usedItem->amount);
+            popup_digit_spawn(cursor - target->part->bp, target->baseX / 0x100, target->baseY / 0x100,
+                              target->ofsZ, 1);
+            target->part->bp = cursor;
             break;
         case 11: /* HP and SP */
-            cursor = menu_cursor_pos(owner->part->bp, owner->part->maxBp, gWorld->usedItem->amount);
-            popup_digit_spawn(cursor - owner->part->bp, owner->baseX / 0x100 - 0xC, owner->baseY / 0x100 - 4,
-                              owner->ofsZ, 1);
-            owner->part->bp = cursor;
-            cursor = menu_cursor_pos(owner->part->hp, owner->part->maxHp, gWorld->usedItem->amount);
-            popup_digit_spawn(cursor - owner->part->hp, owner->baseX / 0x100 + 0xC, owner->baseY / 0x100 + 4,
-                              owner->ofsZ, 1);
-            owner->part->hp = cursor;
+            cursor = menu_cursor_pos(target->part->bp, target->part->maxBp, gWorld->usedItem->amount);
+            popup_digit_spawn(cursor - target->part->bp, target->baseX / 0x100 - 0xC,
+                              target->baseY / 0x100 - 4, target->ofsZ, 1);
+            target->part->bp = cursor;
+            cursor = menu_cursor_pos(target->part->hp, target->part->maxHp, gWorld->usedItem->amount);
+            popup_digit_spawn(cursor - target->part->hp, target->baseX / 0x100 + 0xC,
+                              target->baseY / 0x100 + 4, target->ofsZ, 1);
+            target->part->hp = cursor;
             break;
         case 12: /* stat boost A */
-            effect_spawn_at(0xCB, owner->posX / 0x100, owner->posY / 0x100 + 2, owner->posZ / 0x100 - 2,
-                            owner);
-            anim_set_motion_a(owner->part, gWorld->usedItem->amount + 0x100, 0xC8);
-            anim_bit400_step(owner->part, 0xC8);
+            effect_spawn_at(0xCB, target->posX / 0x100, target->posY / 0x100 + 2, target->posZ / 0x100 - 2,
+                            target);
+            anim_set_motion_a(target->part, gWorld->usedItem->amount + 0x100, 0xC8);
+            anim_bit400_step(target->part, 0xC8);
             break;
         case 13: /* stat boost B */
-            effect_spawn_at(0xCB, owner->posX / 0x100, owner->posY / 0x100 + 2, owner->posZ / 0x100 - 2,
-                            owner);
-            anim_set_motion_b(owner->part, gWorld->usedItem->amount + 0x100, 0xC8);
-            anim_chance_start(owner->part, 0xC8);
+            effect_spawn_at(0xCB, target->posX / 0x100, target->posY / 0x100 + 2, target->posZ / 0x100 - 2,
+                            target);
+            anim_set_motion_b(target->part, gWorld->usedItem->amount + 0x100, 0xC8);
+            anim_chance_start(target->part, 0xC8);
             break;
         default:
             obj_release(item);
@@ -516,7 +516,7 @@ void obj_state_spawn_child(struct Actor *obj)
             item->state = obj_begin_jump_to_data;
             item->handler68 = on_arrive;
             item->attack = obj->attack;
-            item->owner = obj->owner;
+            item->target = obj->target;
             obj_list_push_default(item);
             item->handlers[0] = obj_unlink_release_code;
             item->work.args.delay = obj->work.args.delay;
@@ -583,9 +583,9 @@ void obj_timer_begin_move_to_data(struct Actor *obj)
         obj_list_push_default(obj);
         obj->handlers[0] = part_unlink_clear_11a;
         obj->handlers[1] = part_lookup_clear_11a;
-        obj->targetX = obj->owner->part->homeX;
-        obj->targetY = obj->owner->part->homeY;
-        obj->targetZ = obj->owner->part->homeZ;
+        obj->targetX = obj->target->part->homeX;
+        obj->targetY = obj->target->part->homeY;
+        obj->targetZ = obj->target->part->homeZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
@@ -649,7 +649,7 @@ void obj_wait_link_then_timer(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x11C);
-        sprite_set_action(obj, obj->owner->part->id != PART_ID_MARIO ? 0x11 : 0xF, 0, 0);
+        sprite_set_action(obj, obj->target->part->id != PART_ID_MARIO ? 0x11 : 0xF, 0, 0);
         obj->timer = obj->work.args.delay;
         obj->state = obj_timer_begin_move_to_data;
     }
@@ -673,7 +673,7 @@ s32 obj_unlink_release_code(struct Actor *obj, struct Actor *partner, s32 kind)
 void obj_begin_jump_to_data(struct Actor *obj)
 {
     s32 *ground = &obj->ground;
-    struct ActorPart *data = obj->owner->part;
+    struct ActorPart *data = obj->target->part;
     s32 targetH = data->homeZ;
 
     *ground = targetH;
@@ -743,7 +743,7 @@ void obj_partner_action_timer(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, obj->owner->part->id != PART_ID_MARIO ? 6 : 4, 0, 0);
+        sprite_set_action(obj, obj->target->part->id != PART_ID_MARIO ? 6 : 4, 0, 0);
         sound_stop_song(0x11C);
         obj->timer = obj->work.args.delay;
         obj->state = obj_timer_move_to_owner_then_f358;

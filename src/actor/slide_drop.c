@@ -35,7 +35,7 @@ void obj_spawn_child_412b(struct Actor *obj)
         pass_hit_flags(child, obj);
         child->handler68 = on_arrive;
         child->attack = obj->attack;
-        child->owner = obj->owner;
+        child->target = obj->target;
         child->drawGroup = obj->drawGroup;
         child->targetX = obj->baseX + 0x2200;
         child->timer = 0;
@@ -68,8 +68,8 @@ void obj_wait_child_then_place(struct Actor *obj)
         obj->child->posX = 0x10000;
         obj->u.dx = obj->baseX / 0x100;
         obj->dy = obj->baseY / 0x100;
-        obj->targetX = obj->owner->part->homeX + (((mt19937_next() % 0x30) + 0x30) << 8);
-        obj->targetY = obj->owner->part->homeY;
+        obj->targetX = obj->target->part->homeX + (((mt19937_next() % 0x30) + 0x30) << 8);
+        obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x166;
@@ -142,7 +142,7 @@ void actor_start_pair(struct Actor *obj)
             pass_hit_flags(shot, obj);
             shot->handler68 = on_arrive;
             shot->attack = obj->attack;
-            shot->owner = obj->owner;
+            shot->target = obj->target;
             shot->drawGroup = obj->drawGroup;
             obj_list_push_default(shot);
             shot->state = sprite_slide_left;
@@ -159,7 +159,7 @@ void actor_start_pair(struct Actor *obj)
             pass_hit_flags(shot, obj);
             shot->handler68 = on_arrive;
             shot->attack = obj->attack;
-            shot->owner = obj->owner;
+            shot->target = obj->target;
             shot->drawGroup = obj->drawGroup;
             obj_list_push_default(shot);
             shot->state = sprite_drop_left;
@@ -376,8 +376,8 @@ void actor_drop_to_ground(struct Actor *obj)
         obj->posZ = 0;
     }
     sprite_set_action(obj, 3, 0, 0);
-    obj->targetX = obj->owner->part->homeX + 0x4000;
-    obj->targetY = obj->owner->part->homeY;
+    obj->targetX = obj->target->part->homeX + 0x4000;
+    obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->posZ;
     obj->flags.bits.absTarget = 1;
     obj->motionSpeed = 0x199;
@@ -541,7 +541,7 @@ void actor_start_entry(struct Actor *obj)
 // left. Returns 0.
 s32 actor_link_owner_scroll(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    partner_link_update(obj, obj->owner, 0xFF);
+    partner_link_update(obj, obj->target, 0xFF);
     obj->state = actor_scroll_out_left;
     return 0;
 }
@@ -567,7 +567,7 @@ void actor_slide_left_to_part_x(struct Actor *obj)
     s32 stopX;
 
     obj->posX -= obj->work.turn.speed;
-    stopX = obj->owner->part->homeX + 0x1600;
+    stopX = obj->target->part->homeX + 0x1600;
     if (stopX >= obj->posX)
     {
         obj->posX = stopX;
@@ -610,8 +610,8 @@ void actor_land_and_move(struct Actor *obj)
         sprite_set_action(obj, 3, 0, 0);
         if (obj->u.dx == 0)
         {
-            obj->targetX = obj->owner->part->homeX + (obj->work.drop.distance << 8);
-            obj->targetY = obj->owner->part->homeY;
+            obj->targetX = obj->target->part->homeX + (obj->work.drop.distance << 8);
+            obj->targetY = obj->target->part->homeY;
             obj->motionSpeed = 0x100;
         }
         else
@@ -648,8 +648,8 @@ void actor_start_motion_wait(struct Actor *obj)
             sprite_set_action(obj, 5, 0, 0);
             if (obj->u.dx == 0)
             {
-                obj->targetX = obj->owner->part->homeX;
-                obj->targetY = obj->owner->part->homeY;
+                obj->targetX = obj->target->part->homeX;
+                obj->targetY = obj->target->part->homeY;
                 obj->motionSpeed = obj->work.drop.speed;
             }
             else
@@ -685,7 +685,7 @@ void actor_wait_index_action6(struct Actor *obj)
 {
     s16 aimMode = obj->u.dx;
 
-    if (aimMode == 0 && obj->owner->part->battleFlags.bits.locked)
+    if (aimMode == 0 && obj->target->part->battleFlags.bits.locked)
     {
         obj->state = actor_fall_place_sprite;
         obj->work.drop.fallSpeed = 0x280; /* upward speed */
@@ -728,7 +728,7 @@ void actor_link_partners_jump(struct Actor *obj)
     {
         if (obj->u.dx == 0)
         {
-            partner_link_update(obj, obj->owner, 0xFF);
+            partner_link_update(obj, obj->target, 0xFF);
         }
         else
         {

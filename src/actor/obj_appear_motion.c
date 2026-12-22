@@ -109,15 +109,15 @@ u32 obj_pick_follow_mode(struct Actor *obj)
     {
     case 0:
     case 1:
-        obj->owner = &gWorld->slots[followMode + SLOT_MARIO]->body;
+        obj->target = &gWorld->slots[followMode + SLOT_MARIO]->body;
         obj->touchFlags.bits.hitOnce = 0;
         obj->touchFlags.bits.skipHurt = 0;
         obj_list_push_default(obj);
         obj->timer = 8;
         obj->work.follow.x = obj->baseX;
         obj->work.follow.y = obj->baseY;
-        obj->targetX = obj->owner->part->homeX;
-        obj->targetY = obj->owner->part->homeY;
+        obj->targetX = obj->target->part->homeX;
+        obj->targetY = obj->target->part->homeY;
         obj->u.dx = obj->work.follow.speed;
         obj->state = appear_motion_obj_fall_step;
         play_sound(0xDB, -1);

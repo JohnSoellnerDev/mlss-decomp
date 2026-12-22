@@ -1519,7 +1519,7 @@ void status_slots_update(struct StatusTask *owner)
         case 5:
             gWorld->statusObj->index = 0;
             statusSlot = 0;
-            if (active->body.owner != 0)
+            if (active->body.target != 0)
             {
                 state = 2;
             }
@@ -3485,7 +3485,7 @@ u8 pick_target_by_input(struct ActorPart *actor, s32 mode)
     s32 distSq;
     s32 score;
 
-    target = actor->body.owner;
+    target = actor->body.target;
 
     for (i = 0; i < 8; i++)
     {
@@ -3725,7 +3725,7 @@ u8 pick_target_by_input(struct ActorPart *actor, s32 mode)
         }
     }
 
-    actor->body.owner = target;
+    actor->body.target = target;
     return 1;
 }
 

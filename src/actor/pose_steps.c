@@ -33,11 +33,11 @@ void map_obj_place_owner_sprite(struct Actor *obj)
         play_sound(0x3A, -1);
         if (obj->dy == 0)
         {
-            effect_spawn_at(0xDCE, HOME_PX(obj->owner->part), obj);
+            effect_spawn_at(0xDCE, HOME_PX(obj->target->part), obj);
         }
         else
         {
-            effect_spawn_at(0xE1F, HOME_PX(obj->owner->part), obj);
+            effect_spawn_at(0xE1F, HOME_PX(obj->target->part), obj);
         }
         obj->state = map_obj_spawn_child;
     }
@@ -63,7 +63,7 @@ void map_obj_spawn_child(struct Actor *obj)
         obj_child_flags(obj, shot, 2);
         shot->handler68 = on_arrive;
         shot->attack = obj->attack;
-        shot->owner = obj->owner;
+        shot->target = obj->target;
         obj_list_push_default(shot);
         shot->handlers[1] = obj_query_part_settle;
         shot->handlers[2] = obj_query_part_settle;
@@ -74,8 +74,8 @@ void map_obj_spawn_child(struct Actor *obj)
         // the flight line: from (line.x, line.y) to (targetX, targetY)
         shot->work.line.x = obj->baseX - 0x2000;
         shot->work.line.y = obj->baseY;
-        shot->targetX = obj->owner->part->homeX;
-        shot->targetY = obj->owner->part->homeY;
+        shot->targetX = obj->target->part->homeX;
+        shot->targetY = obj->target->part->homeY;
         if (obj->dy == 0)
         {
             shot->state = obj_drift_fast;
@@ -114,7 +114,7 @@ void pose_steps_obj_pose_active_spawn_child(struct Actor *obj)
         pass_hit_flags(effect, obj);
         effect->handler68 = on_arrive;
         effect->attack = obj->attack;
-        effect->owner = obj->owner;
+        effect->target = obj->target;
         effect->drawGroup = obj->drawGroup;
         effect->state = obj_part_ba_zero_finish;
         obj->timer = 0; /* counts frames between the trail effects of the slide */
@@ -308,8 +308,8 @@ void obj_pose_active_action5_then_spawn(struct Actor *obj)
 s32 obj_setup_owner_drift_slow(struct Actor *obj)
 {
     obj->u.dx = 0x100;
-    obj->targetX = obj->owner->part->homeX;
-    obj->targetY = obj->owner->part->homeY;
+    obj->targetX = obj->target->part->homeX;
+    obj->targetY = obj->target->part->homeY;
     obj->work.line.homeX = obj->posX;
     obj->work.line.homeY = obj->posY;
     obj->dy = 1;
@@ -323,8 +323,8 @@ s32 obj_setup_owner_drift_slow(struct Actor *obj)
 s32 obj_setup_owner_target_drift(struct Actor *obj)
 {
     obj->u.dx = 0x100;
-    obj->targetX = obj->owner->part->homeX;
-    obj->targetY = obj->owner->part->homeY;
+    obj->targetX = obj->target->part->homeX;
+    obj->targetY = obj->target->part->homeY;
     obj->work.line.homeX = obj->posX;
     obj->work.line.homeY = obj->posY;
     obj->dy = 0;
@@ -413,17 +413,17 @@ void obj_pose_active_choose_motion(struct Actor *obj)
         switch (obj->work.pick.variant)
         {
         case 0:
-            obj->targetX = (ownerPart = obj->owner->part)->homeX + 0x1800;
+            obj->targetX = (ownerPart = obj->target->part)->homeX + 0x1800;
             obj->targetY = ownerPart->homeY - 2;
             obj->targetZ = ownerPart->homeZ;
             break;
         case 1:
-            obj->targetX = (ownerPart = obj->owner->part)->homeX + 0x4000;
+            obj->targetX = (ownerPart = obj->target->part)->homeX + 0x4000;
             obj->targetY = ownerPart->homeY - 2;
             obj->targetZ = ownerPart->homeZ;
             break;
         case 2:
-            obj->targetX = (ownerPart = obj->owner->part)->homeX;
+            obj->targetX = (ownerPart = obj->target->part)->homeX;
             obj->targetY = ownerPart->homeY + 2;
             obj->targetZ = ownerPart->homeZ;
             break;
@@ -473,7 +473,7 @@ void obj_pose_active_spawn_child_b(struct Actor *obj)
         shot->state = obj_pose_active_action1_timer8;
         shot->handler68 = on_arrive;
         shot->attack = obj->attack;
-        shot->owner = obj->owner;
+        shot->target = obj->target;
         obj_list_push_default(shot);
         shot->handlers[0] = obj_place_sprite_1118_and_finish;
         shot->handlers[1] = obj_query_part_place_and_finish;
@@ -819,13 +819,13 @@ void obj_wait_ready_setup_motion(struct Actor *obj)
         s32 distY;
         s32 frames;
         s32 curve;
-        struct Actor *owner;
+        struct Actor *target;
 
         obj_list_push_default(obj);
         play_sound(0xD8, -1);
-        owner = obj->owner;
-        obj->targetX = owner->part->homeX;
-        obj->targetY = owner->part->homeY;
+        target = obj->target;
+        obj->targetX = target->part->homeX;
+        obj->targetY = target->part->homeY;
         obj->targetZ = obj->part->homeZ;
         obj->u.dx = obj->baseX / 0x100;
         obj->dy = obj->baseY / 0x100;
@@ -900,9 +900,9 @@ void obj_timer_end_build_anim_record(struct Actor *obj)
         for (i = 1; i <= 4; i++)
         {
             gBuildAnimPoints[i][0] =
-                obj->owner->part->homeX / 0x100 + gAnimOffsetTable[obj->work.vars[3]][i - 1][0];
+                obj->target->part->homeX / 0x100 + gAnimOffsetTable[obj->work.vars[3]][i - 1][0];
             gBuildAnimPoints[i][1] =
-                obj->owner->part->homeY / 0x100 + gAnimOffsetTable[obj->work.vars[3]][i - 1][1];
+                obj->target->part->homeY / 0x100 + gAnimOffsetTable[obj->work.vars[3]][i - 1][1];
         }
         init_anim_record(gBuildAnimRecord, gBuildAnimPoints, 5, 0x100);
         obj->state = obj_poll_anim_buffer;
@@ -922,8 +922,8 @@ void obj_timer_expired_set_motion(struct Actor *obj)
         if (--obj->timer <= 0)
         {
             sprite_set_action(obj, 6, 0, 0);
-            obj->targetX = obj->owner->part->homeX;
-            obj->targetY = obj->owner->part->homeY;
+            obj->targetX = obj->target->part->homeX;
+            obj->targetY = obj->target->part->homeY;
             obj->targetZ = (obj->dh - 0x10) << 8;
             obj->dh = obj->posZ / 0x100;
             obj->flags.bits.absTarget = 1;
@@ -944,8 +944,8 @@ void obj_index_zero_set_motion(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 7, 0, 0);
-        obj->targetX = obj->owner->part->homeX;
-        obj->targetY = obj->owner->part->homeY;
+        obj->targetX = obj->target->part->homeX;
+        obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->dh << 8;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x100;
@@ -1072,7 +1072,7 @@ void obj_wait_ready_setup_offsets(struct Actor *obj)
 s32 obj_lookup_slot_free_heap_then_wait(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 found;
-    struct Actor *owner;
+    struct Actor *target;
 
     found = lookup_slot(obj, partner, kind);
     if (found != 0)
@@ -1080,9 +1080,9 @@ s32 obj_lookup_slot_free_heap_then_wait(struct Actor *obj, struct Actor *partner
         return found;
     }
     heap_free_b(gBuildAnimRecord);
-    owner = obj->owner;
-    resolve_contact_action(owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                           HIT_BY(owner) | HIT_HAMMER | HIT_COUNTER);
+    target = obj->target;
+    resolve_contact_action(target, obj, obj->posX / 0x100, obj->posZ / 0x100,
+                           HIT_BY(target) | HIT_HAMMER | HIT_COUNTER);
     sprite_set_action(obj, 1, 0, 0);
     obj->timer = 0x20;
     obj->state = obj_timer_down_action4_then_idle;

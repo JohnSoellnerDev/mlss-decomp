@@ -104,7 +104,7 @@ void update_pose_timers(struct Actor *body)
     attached = (struct Sprite *)child->work.vars[3];
     if (attached != NULL)
     {
-        u16 partnerOrder = child->owner->sprite->depth;
+        u16 partnerOrder = child->target->sprite->depth;
 
         child->sprite->depth = partnerOrder + 1;
         attached->depth = partnerOrder - 1;
@@ -116,7 +116,7 @@ void update_pose_timers(struct Actor *body)
     if (grand != NULL && grand->work.vars[3] != 0)
     {
         struct Sprite *grandAttached = (struct Sprite *)grand->work.vars[3];
-        u16 grandPartnerOrder = grand->owner->sprite->depth;
+        u16 grandPartnerOrder = grand->target->sprite->depth;
 
         grand->sprite->depth = grandPartnerOrder + 1;
         grandAttached->depth = grandPartnerOrder - 1;
@@ -153,7 +153,7 @@ void update_pose_timers(struct Actor *body)
  * (0x14 plus a random number). Its state becomes hide_and_reset_slot, with drawGroup at 0x7F. */
 void init_random_timer(struct Actor *body)
 {
-    body->owner = NULL;
+    body->target = NULL;
     body->work.vars[3] = 0;
     sprite_set_action(body, 0, 0x40C0, 0);
     body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -174,7 +174,7 @@ void seek_hero(struct Actor *body)
     struct Sprite *link;
     u32 frame;
 
-    if (body->owner != NULL)
+    if (body->target != NULL)
         return;
     step_motion(body);
     for (i = 0; i < 2; i++)
@@ -205,8 +205,8 @@ void seek_hero(struct Actor *body)
         link->y = body->sprite->y;
         link->depth = heroBody->sprite->depth - 1;
         REG_BUF_BLDALPHA = BLDALPHA_BLEND(0, 16);
-        body->owner = heroBody;
-        heroBody->owner = body;
+        body->target = heroBody;
+        heroBody->target = body;
         heroBody->motionSpeed = body->motionSpeed;
         if (ACTOR_ACTIVE(heroBody))
             heroBody->state = fall_and_release;
@@ -257,7 +257,7 @@ void fall_and_release(struct Actor *body)
 {
     struct Actor *heroA = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *heroB = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *partner = body->owner;
+    struct Actor *partner = body->target;
 
     body->posZ += body->dh;
     body->dh -= 0x33;
@@ -274,8 +274,8 @@ void fall_and_release(struct Actor *body)
         }
         obj_release_node((void *)partner->work.vars[3]);
         partner->work.vars[3] = 0;
-        body->owner = &partner->part->body;
-        partner->owner = NULL;
+        body->target = &partner->part->body;
+        partner->target = NULL;
         body->state = place_at_focus_y;
     }
 }
@@ -288,7 +288,7 @@ void place_at_focus_y(struct Actor *body)
 {
     struct World *world = gWorld;
 
-    if (body->owner->child == NULL)
+    if (body->target->child == NULL)
     {
         REG_BUF_BLDALPHA = BLDALPHA_BLEND(8, 8);
         sprite_set_action(body, 0, gActionCodes[world->brosFlags.bits.carrying][0][0] + ~body->part->id, 0);
@@ -307,7 +307,7 @@ void place_at_focus_y(struct Actor *body)
    (partner_link_update with mode 0xFF) and switches the body to clear_state. */
 void update_pair_link(struct Actor *body)
 {
-    struct Actor *partner = body->owner;
+    struct Actor *partner = body->target;
 
     step_motion_scaled(body);
     if (body->flags.motion.done)
@@ -429,7 +429,7 @@ void start_anim4_fx(struct Actor *body)
 void start_anim_by_hero(struct Actor *body)
 {
     struct Actor *heroA = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *partner = body->owner;
+    struct Actor *partner = body->target;
 
     if (body->work.vars[0] != 0)
     {
@@ -453,7 +453,7 @@ void start_anim_by_hero(struct Actor *body)
 void start_anim_by_partner(struct Actor *body)
 {
     struct Actor *heroA = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *partner = body->owner;
+    struct Actor *partner = body->target;
 
     if (body->sprite->flags.bits.animDone)
     {
@@ -506,7 +506,7 @@ void choose_hero_target(struct Actor *body)
     u8 unused[4];
     struct Actor *heroA = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *heroB = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *target = body->owner;
+    struct Actor *target = body->target;
 
     state_stack_advance_progress(body);
     if (body->sprite->anim != 0 && body->sprite->flags.bits.animDone)
@@ -523,7 +523,7 @@ void choose_hero_target(struct Actor *body)
         {
             struct Actor *child;
 
-            body->owner = target;
+            body->target = target;
             child = obj_spawn_linked(body, 0x40C2, target);
             child->state = rise_stop;
             rise_stop(child);
@@ -565,7 +565,7 @@ void wait_child_gone(struct Actor *body)
  * rise. A body with an effect gives up its handle and active flag, then moves on to choose_hero_target. */
 void spawn_child_anim(struct Actor *body)
 {
-    struct Actor *partner = body->owner;
+    struct Actor *partner = body->target;
     struct Actor *child;
     void (*riseAnim)(struct Actor *body);
 
@@ -592,7 +592,7 @@ void spawn_child_anim(struct Actor *body)
 void follow_hero_anim(struct Actor *body)
 {
     struct Actor *hero_a = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *partner = body->owner;
+    struct Actor *partner = body->target;
 
     if (body->work.vars[0] == 0 || body->sprite->flags.bits.animDone)
     {
@@ -655,7 +655,7 @@ void rise_anim1(struct Actor *body)
  * spawns effect 0x1202 at the partner's position and hands over to link_anim3_a. */
 void fx_at_partner_a(struct Actor *body)
 {
-    struct Actor *partner = body->owner;
+    struct Actor *partner = body->target;
 
     if (body->sprite->flags.bits.animDone)
     {
@@ -670,7 +670,7 @@ void fx_at_partner_a(struct Actor *body)
  * 1, spawns the partner's hit effect at the partner's position, and moves on to link_anim3_b. */
 void fx_at_partner_b(struct Actor *body)
 {
-    struct Actor *partner = body->owner;
+    struct Actor *partner = body->target;
 
     if (body->sprite->flags.bits.animDone)
     {
@@ -686,7 +686,7 @@ void fx_at_partner_b(struct Actor *body)
  * its sprite mode to 1 and moves on to draw_if_visible_b. */
 void link_anim3_a(struct Actor *body)
 {
-    struct Actor *partner = body->owner;
+    struct Actor *partner = body->target;
 
     if (partner->baseZ == 0 && (partner->mode.bits.side == SIDE_HERO && partner->mode.bits.hold == 0))
     {
@@ -704,7 +704,7 @@ void link_anim3_a(struct Actor *body)
  * mode 0xFF. Once the sprite reaches its end flag, it plays action 3 and switches to draw_if_visible_c. */
 void link_anim3_b(struct Actor *body)
 {
-    struct Actor *partner = body->owner;
+    struct Actor *partner = body->target;
 
     if (partner->baseZ == 0 && (partner->mode.bits.side == SIDE_HERO && partner->mode.bits.hold == 0))
     {
@@ -773,7 +773,7 @@ void attach_to_heroes(struct Actor *body)
         effect_spawn_at(0x11F0, POS_PX(body), body);
         if (heroA->body.mode.bits.side == SIDE_HERO)
         {
-            body->owner = bodyA;
+            body->target = bodyA;
             strike = obj_spawn_linked(body, ART_HERO_STRIKE, bodyA);
             firstState = rise_stop_b;
             strike->state = firstState;
@@ -781,7 +781,7 @@ void attach_to_heroes(struct Actor *body)
         }
         if (heroB->body.mode.bits.side == SIDE_HERO)
         {
-            body->owner = bodyB;
+            body->target = bodyB;
             strike = obj_spawn_linked(body, ART_HERO_STRIKE, bodyB);
             firstState = rise_stop_b;
             strike->state = firstState;
@@ -796,7 +796,7 @@ void attach_to_heroes(struct Actor *body)
 // moves on to start_anim3_c.
 void fx_at_partner_link(struct Actor *body)
 {
-    struct Actor *partner = body->owner;
+    struct Actor *partner = body->target;
 
     if (body->sprite->flags.bits.animDone)
     {
@@ -982,7 +982,7 @@ void wander_step(struct Actor *body)
             body->vx = delay + body->vx;
             delay = rand_below(15, mt19937_next()) + 35;
             body->vz = delay + body->vz;
-            body->owner = heroA;
+            body->target = heroA;
             shot = obj_spawn_linked(body, 0x40C4, NULL);
             launch = set_focus_pos_a;
             shot->state = launch;
@@ -999,7 +999,7 @@ void wander_step(struct Actor *body)
             body->vy = delay + body->vy;
             delay = rand_below(15, mt19937_next()) + 35;
             body->vz = delay + body->vz;
-            body->owner = heroB;
+            body->target = heroB;
             shot = obj_spawn_linked(body, 0x40C4, NULL);
             launch = set_focus_pos_b;
             shot->state = launch;
@@ -1013,7 +1013,7 @@ void wander_step(struct Actor *body)
         {
             delay = rand_below(15, mt19937_next()) + 35;
             body->vz = delay + body->vz;
-            body->owner = NULL;
+            body->target = NULL;
             shot = obj_spawn_linked(body, 0x40C4, NULL);
             launch = set_focus_pos_c;
             shot->state = launch;
@@ -1063,7 +1063,7 @@ static inline void *world_focus(struct World *world)
 void release_fx_a(struct Actor *body)
 {
     struct World **world = &gWorld;
-    struct Actor *partner = body->owner;
+    struct Actor *partner = body->target;
 
     step_motion(body);
     if (body->flags.motion.done)
@@ -1110,7 +1110,7 @@ void set_focus_pos_b(struct Actor *body)
 void release_fx_b(struct Actor *body)
 {
     struct World **world = &gWorld;
-    struct Actor *partner = body->owner;
+    struct Actor *partner = body->target;
 
     /* Steps the effect. Once its release flag (0x20) is set, it notifies the partner if there is one,
      * moves to the spot over the focus if it has an effect, then hands over to check_offscreen. */
