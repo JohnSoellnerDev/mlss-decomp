@@ -1060,8 +1060,8 @@ void update_setup_bg_layer(struct FieldScript *script, u16 screenOfs, u16 charOf
     gEffectState->mapBuf = mapBuf;
     MEM_FILL(0x01800180, mapBuf, 0x800);
     flags_vars_setup_bg_layer(gEffectTextHolder, 0, 0xF, gEffectState->mapBuf, 2, 0x180,
-                              (u32)&state->vars[SCRIPT_VAR(52)], (u32)&state->vars[SCRIPT_VAR(50)],
-                              (u32)&state->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)]);
+                              &state->vars[SCRIPT_VAR(52)], (u16 *)&state->vars[SCRIPT_VAR(50)],
+                              &state->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)]);
 }
 
 /* Clears the script state for a new room: threads 0-2, the held objects, the room's flags and 8-bit variables, the

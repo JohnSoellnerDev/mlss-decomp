@@ -2458,7 +2458,7 @@ void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
     s32 fontIdx;
     s32 nextX;
 
-    fonts = (u32 **)table_085213b8(1);
+    fonts = table_085213b8(1);
     y = ((fonts[0][0] & 0xF) << 2) + y;
     y++;
     palette &= 0xF;
@@ -2767,7 +2767,7 @@ void save_menu_step(struct SaveMenu *obj)
         }
         else
         {
-            fonts = (u32 **)table_085213b8(3);
+            fonts = table_085213b8(3);
             {
                 if (obj->saveFile->slots[CUR_SAVE_SLOT].index == 0xFF)
                 {
@@ -3220,7 +3220,7 @@ u32 save_menu_update(struct SaveMenu *menu)
             }
             else
             {
-                fontTables = (u32 **)table_085213b8(3);
+                fontTables = table_085213b8(3);
                 {
                     s32 valid = menu->saveFile->slotsUsed;
                     if ((valid >> CUR_SAVE_SLOT) & 1)

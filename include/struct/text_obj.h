@@ -130,4 +130,14 @@ struct TextCursor
     u8 cancelChoice;
 };
 
+/* gTextInsertState: what the insert codes of a text print */
+struct TextInsert
+{
+    u32 *number; /* TEXT_CODE_NUMBER and TEXT_CODE_NUMBER_WIDTH */
+    u16 *itemId; /* TEXT_CODE_ITEM_NAME */
+    u32 *compare; /* a code that skips text compares its argument with it */
+    u8 *resumeText; /* where the text goes on after the inserted string; NULL: none */
+    u8 string[0x24]; /* the inserted string, ended by 0xFF, TEXT_CODE_RETURN */
+};
+
 #endif // GUARD_STRUCT_TEXT_OBJ_H

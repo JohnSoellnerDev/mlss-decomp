@@ -236,8 +236,8 @@ next:
     text_set_string(obj->heap2C, 0, voiceId, choice->text[*lang] + 2);
     do
     {
-        void *voice = obj->heap2C;
-        u8 *d = ((struct TextPrinter *)voice)->text;
+        struct TextPrinter *voice = obj->heap2C;
+        u8 *d = voice->text;
         u8 c = d[0];
 
         tr = voice;
@@ -265,8 +265,8 @@ done:
         text_set_string(obj->heap2C, 0, 0, text);
         do
         {
-            void *voice = obj->heap2C;
-            u8 *d = ((struct TextPrinter *)voice)->text;
+            struct TextPrinter *voice = obj->heap2C;
+            u8 *d = voice->text;
             u8 c = d[0];
 
             tr = voice;
@@ -285,8 +285,8 @@ done:
         text_set_string(obj->heap2C, 0, ++k << 4, text);
         do
         {
-            void *voice = obj->heap2C;
-            u8 *d = ((struct TextPrinter *)voice)->text;
+            struct TextPrinter *voice = obj->heap2C;
+            u8 *d = voice->text;
             u8 c = d[0];
 
             tr = voice;

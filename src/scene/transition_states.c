@@ -2,6 +2,7 @@
  * sprites and state changes. */
 
 #include "global.h"
+#include "struct/dialog_window.h"
 #include "struct/iris_buf.h"
 #include "struct/game_mode.h"
 #include "struct/vec2.h"
@@ -163,7 +164,7 @@ struct TransTutorialStep
     s32 savedCounter;
     struct Vec2 savedDropA; /* of the objects of the kinds 5 and 6 */
     struct Vec2 savedDropB;
-    void *window;
+    struct DialogWindow *window;
     u8 filler34[4];
     struct TransObj *mark; /* the exercise fails once hero A is 48 px past it */
     s32 savedScale;        /* the light's */
@@ -199,7 +200,7 @@ s32 transition_setup_scene(struct TransStep *step, struct GameState *scene)
     heroB->state = 9;
     ref.x = 0x7800;
     ref.y = scene->heroB->pos.y;
-    *&pos = scene->heroA->pos;
+    VEC2_COPY(&pos, &scene->heroA->pos);
     pos.x -= scene->scroll.x;
     rel = &pos;
     rel->y -= scene->scroll.y;
@@ -263,9 +264,7 @@ struct GameState;
 s32 transition_step_a(struct TransIrisStep *step, struct GameState *game)
 {
     u16 skip_flag;
-    /* u32: with typed pointers the compiler loads the objects only once */
-    u32 *light;
-    u32 *player;
+
     s32 lightX;
     struct TransPlayStep *playStep;
 
@@ -301,9 +300,8 @@ s32 transition_step_a(struct TransIrisStep *step, struct GameState *game)
         if (obj_anim_fall_step(game->title) != 3)
             break;
         step->bg2Priority = REG_BUF_BG2CNT & 3;
-        player = (u32 *)&gGamePtr->heroB;
-        step->stepX = (((struct TransObj *)*player)->pos.x - 0x7800) / 50;
-        step->stepY = (((struct TransObj *)*player)->pos.y - 0x5000) / 50;
+        step->stepX = (gGamePtr->heroB->pos.x - 0x7800) / 50;
+        step->stepY = (gGamePtr->heroB->pos.y - 0x5000) / 50;
         step->radius = 0xA000;
         step->shrink = 0x233;
         step->timer = 0x1E;
@@ -313,12 +311,11 @@ s32 transition_step_a(struct TransIrisStep *step, struct GameState *game)
         {
             if (step->radius <= 0x3200)
                 step->radius = 0x3200;
-            light = (u32 *)&game->light;
-            obj_build_iris_rows((struct IrisObj *)*light, &game->heroA->pos);
-            ((struct IrisObj *)*light)->offset.x += step->stepX;
-            ((struct IrisObj *)*light)->offset.y += step->stepY;
+            obj_build_iris_rows(game->light, &game->heroA->pos);
+            game->light->offset.x += step->stepX;
+            game->light->offset.y += step->stepY;
             step->radius -= step->shrink;
-            lightX = ((struct IrisObj *)*light)->offset.x >> 8;
+            lightX = game->light->offset.x >> 8;
             if (lightX > 10)
                 obj_set_sprite_kind(game->heroA, 0);
             else if (lightX > 4)
@@ -352,13 +349,6 @@ s32 transition_step_a(struct TransIrisStep *step, struct GameState *game)
 }
 
 extern const struct TransLevel gSceneStateTable_083CCAC0[];
-
-/* the transition's window object (window_obj_setup) */
-struct TransWindow
-{
-    u8 filler0[0xA2];
-    u16 unkA2;
-};
 
 extern const u8 gHeapTagTransitionObjDec0[];
 extern const u8 gHeapTagTransitionObjDea0[];
@@ -443,9 +433,9 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
                   window_obj_setup(heap_alloc2(0xA4, 0, gHeapTagWindowObj, 0), 0, 2, 0x1C, 0xD));
         {
             /* the constant in a variable: a plain constant store adds the field offset first */
-            u16 valA2 = 0x6F;
+            u16 soundId = 0x6F;
 
-            ((struct TransWindow *)game->window)->unkA2 = valA2;
+            game->window->soundId = soundId;
         }
         win_set_layout(game->window, LANG_TEXT(0x11C518), 0x35, 0x3D);
         step->base.state++;
@@ -621,17 +611,15 @@ static inline void ddf_hblank_line(void)
     REG_IME = 1;
 }
 
-/* Puts the camera back over character A. */
-static inline void ddf_cam_to_char(struct GameState *game)
+/* Puts the light around hero A. */
+static inline void trans_place_cam_obj(struct GameState *game)
 {
     struct Vec2 pos;
-    struct Vec2 *rel;
 
-    *&pos = game->heroA->pos;
+    VEC2_COPY(&pos, &game->heroA->pos);
     pos.x -= game->scroll.x;
-    rel = &pos;
-    rel->y -= game->scroll.y;
-    obj_place_on_screen(game->light, rel);
+    pos.y -= game->scroll.y;
+    obj_place_on_screen(game->light, &pos);
 }
 
 s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
@@ -691,7 +679,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
             break;
         set_slot_value(0x54, -1);
         game->light->offset.x += 0x3C00;
-        *&pos = game->heroA->pos;
+        VEC2_COPY(&pos, &game->heroA->pos);
         pos.x -= game->scroll.x;
         pos.y -= game->scroll.y;
         obj_place_on_screen(game->light, &pos);
@@ -738,7 +726,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
         s32 dy;
 
         obj_slide_advance(game->window);
-        *&pos = game->heroA->pos;
+        VEC2_COPY(&pos, &game->heroA->pos);
         pos.x += obj_ofs_addr(game->light)->x;
         ofs = obj_ofs_addr(game->light);
         rel = &pos;
@@ -924,7 +912,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
         obj_release_and_flush(game->window, 1);
         game->light->offset.x = 0;
         game->light->offset.y = 0;
-        ddf_cam_to_char(game);
+        trans_place_cam_obj(game);
         ddf_char_put(game->heroA, &step->savedA);
         ddf_char_put(game->heroB, &step->savedB);
         step->focus->pos = step->savedFocus;
@@ -992,7 +980,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
         obj_release_and_flush(game->window, 1);
         game->light->offset.x = 0;
         game->light->offset.y = 0;
-        ddf_cam_to_char(game);
+        trans_place_cam_obj(game);
         ddf_char_put(game->heroA, &step->savedA);
         ddf_char_put(game->heroB, &step->savedB);
         step->focus->pos = step->savedFocus;
@@ -1074,7 +1062,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
         ch->state = 0;
         game->light->offset.x = 0;
         game->light->offset.y = 0;
-        ddf_cam_to_char(game);
+        trans_place_cam_obj(game);
         ddf_char_put(game->heroA, &step->savedA);
         ddf_char_put(game->heroB, &step->savedB);
         ddf_counter_set(game->counter, step->savedCounter);
@@ -1140,7 +1128,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
         obj_release_and_flush(game->window, 1);
         game->light->offset.x = 0;
         game->light->offset.y = 0;
-        ddf_cam_to_char(game);
+        trans_place_cam_obj(game);
         ddf_char_put(game->heroA, &step->savedA);
         ddf_char_put(game->heroB, &step->savedB);
         game->light->scale = step->savedScale;
@@ -1404,18 +1392,6 @@ move:
     trans_sync_cam(scene->heroA, scene);
     trans_sync_cam(scene->heroB, scene);
     return 1;
-}
-
-static inline void trans_place_cam_obj(struct GameState *game)
-{
-    struct Vec2 pos;
-    s32 *p;
-
-    pos = game->heroA->pos;
-    p = &pos.x;
-    p[0] -= game->scroll.x;
-    p[1] -= game->scroll.y;
-    obj_place_on_screen(game->light, (struct Vec2 *)p);
 }
 
 /* One frame of a scene transition, like transition_state_step but with a camera object that
@@ -2950,16 +2926,15 @@ s32 pool_first_free_slot(struct GameState *game)
     return -1;
 }
 
-/* Puts the light around hero A (the same as trans_place_cam_obj). */
+/* Puts the light around hero A (trans_place_cam_obj). */
 void transition_place_camera_obj(struct GameState *game)
 {
     struct Vec2 pos;
-    s32 *p;
-    pos = game->heroA->pos;
-    p = &pos.x;
-    p[0] -= game->scroll.x;
-    p[1] -= game->scroll.y;
-    obj_place_on_screen(game->light, (struct Vec2 *)p);
+
+    VEC2_COPY(&pos, &game->heroA->pos);
+    pos.x -= game->scroll.x;
+    pos.y -= game->scroll.y;
+    obj_place_on_screen(game->light, &pos);
 }
 
 /* Runs the scene's step; when it returns 0 the scene is over and is torn down. */

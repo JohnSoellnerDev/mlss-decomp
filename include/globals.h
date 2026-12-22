@@ -80,7 +80,7 @@ extern u16 *gBg3GradientLines;
 extern struct SplinePath *gBuildAnimRecord;
 extern u8 *gTileShiftCodeRam;
 extern struct TextCursor *gTextBoxState;
-extern void *gTextInsertState;
+extern struct TextInsert *gTextInsertState;
 extern struct SlotTable *gEffectSlotTable;
 extern struct TextHolder *gEffectTextHolder;
 extern struct FieldScriptState *gEffectState;
@@ -168,7 +168,7 @@ extern const struct Attack gAnim374[];
 extern const struct PartTemplate gPartTemplates[];
 extern const struct MotionEntry gRomMotionTable[][6];
 extern const struct BattleEntry gTaskPickTable[];
-extern u32 gDriverParams[];
+extern u32 **const gDriverParams[]; /* the fonts of the text printer */
 extern const u8 gRoom149Layer1[];
 extern const u8 gPictureArchiveData[];
 extern u32 gMapTable[];

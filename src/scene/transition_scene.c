@@ -797,7 +797,7 @@ s32 transition_scene_step(struct TransScene *game)
 {
     s32 result;
     struct Vec2 cam;
-    s32 pos[2];
+    struct Vec2 pos;
     s32 i;
     s32 j;
 
@@ -843,10 +843,10 @@ s32 transition_scene_step(struct TransScene *game)
                 else
                     obj_set_sprite_kind(*hero, 6);
             }
-            *(struct Vec2 *)pos = *(struct Vec2 *)&game->heroA->pos.x;
-            pos[0] -= game->scroll.x;
-            pos[1] -= game->scroll.y;
-            cam_follow_target(game->cam, (struct Vec2 *)pos);
+            VEC2_COPY(&pos, &game->heroA->pos);
+            pos.x -= game->scroll.x;
+            pos.y -= game->scroll.y;
+            cam_follow_target(game->cam, &pos);
         }
         obj_update_y_limit(game->heroA, &game->tileBufs[0]);
     }
@@ -1073,26 +1073,14 @@ s32 transition_scene_step(struct TransScene *game)
    gSceneLayerSetupTable entry gives its width in 256 px units) and 0..96 px vertically. */
 void camera_follow_chars(struct TransScene *scene)
 {
-    /* the character slots are read as words, so they are read again after the scroll store */
-    u32 *heroA = (u32 *)&scene->heroA;
-    u32 *heroB;
-    u32 a;
-    u32 b;
-    s32 ax;
-    s32 bx;
     s32 x;
     s32 y;
     s32 dx;
 
-    a = *heroA;
-    heroB = (u32 *)&scene->heroB;
-    b = *heroB;
-    ax = ((struct TransObj *)a)->pos.x;
-    bx = ((struct TransObj *)b)->pos.x;
-    dx = ax - bx;
+    dx = scene->heroA->pos.x - scene->heroB->pos.x;
     /* positions are 24.8 fixed point */
-    scene->scroll.x = bx + dx / 2 - 0x7800;
-    scene->scroll.y = (((struct TransObj *)*heroB)->pos.y + ((struct TransObj *)*heroA)->pos.y) / 2 - 0x8C00;
+    scene->scroll.x = scene->heroB->pos.x + dx / 2 - 0x7800;
+    scene->scroll.y = (scene->heroB->pos.y + scene->heroA->pos.y) / 2 - 0x8C00;
 
     x = scene->scroll.x;
     if (x < 0)
@@ -3138,7 +3126,7 @@ s32 transition_setup(struct TransStep *prevStep, struct TransScene *scene)
     ref.x = 0x7800;
     ref.y = scene->heroB->pos.y;
     /* "*&pos": pos has to be addressable before it is used (it lives on the stack from here on) */
-    *&pos = scene->heroA->pos;
+    VEC2_COPY(&pos, &scene->heroA->pos);
     pos.x -= scene->scroll.x;
     rel = &pos;
     rel->y -= scene->scroll.y;

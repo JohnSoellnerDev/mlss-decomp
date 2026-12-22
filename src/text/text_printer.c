@@ -10,36 +10,8 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 
-extern void *gTextControlHandler;
-extern u32 *gTextFonts;
-
-struct SoundVoiceFlags
-{
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 hi2 : 2;
-};
-
-/* TextPrinter.flags and .width as one u16 */
-struct TextFlags16
-{
-    u16 lo6 : 6;
-    u16 table : 4; // set by command 0x5n
-    u16 hi6 : 6;
-};
-
-/* TextPrinter.width */
-struct TextWidth
-{
-    u8 lo2 : 2;
-    u8 tiles : 6; // line width in tiles
-};
-
-#define TEXT_ALIGN_LEFT 0
-#define TEXT_ALIGN_CENTER 1
-#define TEXT_ALIGN_RIGHT 2
-
-#define TEXT_LEVELS(p) ((struct TextLevels *)&(p)->levels)
+extern void (*gTextControlHandler)(struct TextPrinter *printer, u32 noScan);
+extern u32 **const *gTextFonts;
 
 extern u32 gTextRoutines[];
 
@@ -48,7 +20,7 @@ extern u32 gTextRoutines[];
  * routines of the gTextRoutines table run from ROM (iwram_overlay); with one, the code from
  * iwram_overlay up to the end of this code (umull_high) is copied there and the table points at the copies.
  * Returns the end of the copy in the buffer, or NULL. */
-u8 *text_printer_init(u8 *ramBuf, u32 *fonts)
+u8 *text_printer_init(u8 *ramBuf, u32 **const *fonts)
 {
     u32 romBase;
     u32 size;
@@ -124,31 +96,27 @@ u32 text_print_char(struct TextPrinter *printer)
 
     if (printer->text == NULL || (c = *printer->text) == 0)
         return 0;
-    if (!TEXT_FLAGS(printer)->bit5)
+    if (!printer->inLine)
     {
         struct TextPrinter copy;
         u32 measure;
 
-        TEXT_FLAGS(printer)->bit5 = 1;
+        printer->inLine = 1;
         memcpy(&copy, printer, 0x14);
         measure = text_measure_line(copy);
-        printer->y += measure + ((struct {
-                                     s8 lo : 4;
-                                     s8 hi : 4;
-                                 } *)&printer->unk10)
-                                    ->hi;
-        switch ((u32)TEXT_FLAGS(printer)->align)
+        printer->y += measure + printer->spacing.bits.lineGap;
+        switch ((u32)printer->align)
         {
         case TEXT_ALIGN_LEFT:
             printer->x = printer->leftMargin;
             break;
         case TEXT_ALIGN_CENTER:
-            printer->x = (((printer->width >> 2) << 3) + printer->leftMargin - printer->rightMargin -
-                          (measure >> 16)) >>
-                         1;
+            printer->x =
+                ((printer->lineTiles << 3) + printer->leftMargin - printer->rightMargin - (measure >> 16)) >>
+                1;
             break;
         case TEXT_ALIGN_RIGHT:
-            printer->x = ((printer->width >> 2) << 3) - printer->rightMargin - (measure >> 16);
+            printer->x = (printer->lineTiles << 3) - printer->rightMargin - (measure >> 16);
             break;
         }
     }
@@ -161,7 +129,7 @@ u32 text_print_char(struct TextPrinter *printer)
     }
     if (c == 0x20)
     {
-        printer->x += (u32)(*(u16 *)&printer->flags << 22) >> 28;
+        printer->x += printer->spaceWidth;
     }
     else
     {
@@ -173,27 +141,27 @@ u32 text_print_char(struct TextPrinter *printer)
         u8 hdr;
         register u32 x asm("r9");
 
-        if (0xFF - c <= 5 && (g = ((u32 **)printer->font)[0xFF - c]) != NULL)
+        if (0xFF - c <= 5 && (g = printer->font[0xFF - c]) != NULL)
         {
             c = ((u8)c << 8) | *++printer->text;
             glyphs = g;
         }
         else
-            glyphs = ((u32 **)printer->font)[0];
+            glyphs = printer->font[0];
         ch = c;
         hdr = glyphs[0];
         wadv = (hdr >> 4) << 2;
         adv = ((glyphs[(ch >> 3) + 1] >> ((ch & 7) << 2)) & 0xF) + 1;
         x = printer->x;
-        if (!TEXT_FLAGS(printer)->bit4)
+        if (!printer->proportional)
             x = (u8)(x + (wadv - adv) / 2);
-        glyph_draw((u32 *)printer->unk0, printer->width >> 2, x, printer->y, glyphs, ch, printer->levels >> 4,
-                   TEXT_FLAGS(printer)->bit0 | (TEXT_FLAGS(printer)->bit1 << 1));
-        printer->x += ((struct TextSpacing *)&printer->unk10)->charGap;
-        if (TEXT_FLAGS(printer)->bit4)
-            printer->x += adv << TEXT_FLAGS(printer)->bit1;
+        glyph_draw(printer->tiles, printer->lineTiles, x, printer->y, glyphs, ch, printer->colour.bits.cur,
+                   printer->tall | (printer->wide << 1));
+        printer->x += printer->spacing.bits.charGap;
+        if (printer->proportional)
+            printer->x += adv << printer->wide;
         else
-            printer->x += wadv << TEXT_FLAGS(printer)->bit1;
+            printer->x += wadv << printer->wide;
     }
     printer->text = printer->text + 1;
     return c;
@@ -212,15 +180,15 @@ void text_run_command(struct TextPrinter *printer, u32 noScan)
     if (cmd < 0x20)
     {
         if ((cmd & 0x1F) == 0)
-            TEXT_FLAGS(printer)->bit5 = 0;
+            printer->inLine = 0;
         else if (gTextControlHandler != NULL)
-            ((void (*)(struct TextPrinter *, u32))gTextControlHandler)(printer, noScan);
+            gTextControlHandler(printer, noScan);
     }
     else if (cmd < 0x30)
     {
-        TEXT_LEVELS(printer)->cur = TEXT_LEVELS(printer)->base + (cmd & 0xF);
-        if (TEXT_LEVELS(printer)->cur > 14)
-            TEXT_LEVELS(printer)->cur = 14;
+        printer->colour.bits.cur = printer->colour.bits.base + (cmd & 0xF);
+        if (printer->colour.bits.cur > 14)
+            printer->colour.bits.cur = 14;
     }
     else if (cmd < 0x40)
     {
@@ -230,9 +198,9 @@ void text_run_command(struct TextPrinter *printer, u32 noScan)
         {
             u32 bit = 1;
 
-            TEXT_FLAGS(printer)->bit0 = arg & bit;
+            printer->tall = arg & bit;
             bit = arg;
-            TEXT_FLAGS(printer)->bit1 = bit >> 1;
+            printer->wide = bit >> 1;
         }
         else if (arg < 7)
         {
@@ -244,21 +212,21 @@ void text_run_command(struct TextPrinter *printer, u32 noScan)
                 // Measure the rest of the line on a copy; its width in pixels is the upper half.
                 memcpy(&copy, printer, 0x14);
                 measure = text_measure_line(copy);
-                if (TEXT_FLAGS(printer)->align != arg - 4)
+                if (printer->align != arg - 4)
                 {
-                    TEXT_FLAGS(printer)->align = arg - 4;
-                    switch ((u32)TEXT_FLAGS(printer)->align)
+                    printer->align = arg - 4;
+                    switch ((u32)printer->align)
                     {
                     case TEXT_ALIGN_LEFT:
                         printer->x = printer->leftMargin;
                         break;
                     case TEXT_ALIGN_CENTER:
-                        printer->x = (((printer->width >> 2) << 3) + printer->leftMargin -
-                                      printer->rightMargin - (measure >> 16)) >>
+                        printer->x = ((printer->lineTiles << 3) + printer->leftMargin - printer->rightMargin -
+                                      (measure >> 16)) >>
                                      1;
                         break;
                     case TEXT_ALIGN_RIGHT:
-                        printer->x = ((printer->width >> 2) << 3) - printer->rightMargin - (measure >> 16);
+                        printer->x = (printer->lineTiles << 3) - printer->rightMargin - (measure >> 16);
                         break;
                     }
                 }
@@ -266,16 +234,16 @@ void text_run_command(struct TextPrinter *printer, u32 noScan)
         }
         else if (arg < 9)
         {
-            TEXT_FLAGS(printer)->bit4 = arg;
+            printer->proportional = arg;
         }
     }
     else if (cmd < 0x50)
     {
-        text_set_font((u32 *)printer, cmd & 0xF);
+        text_set_font(printer, cmd & 0xF);
     }
     else if (cmd < 0x60)
     {
-        ((struct TextFlags16 *)&printer->flags)->table = cmd & 0xF;
+        printer->spaceWidth = cmd & 0xF;
     }
     else if (cmd < 0x80)
     {
@@ -311,12 +279,12 @@ u32 text_measure_line(struct TextPrinter printer)
         return 0;
     printer.x = 0;
     maxRight = 0;
-    lineHeight = (**(u32 **)printer.font & 0xF) << 2;
-    TEXT_FLAGS(&printer)->bit5 = 1;
+    lineHeight = (**printer.font & 0xF) << 2;
+    printer.inLine = 1;
     for (;;)
     {
         ch = *printer.text;
-        if (ch == 0 || !TEXT_FLAGS(&printer)->bit5)
+        if (ch == 0 || !printer.inLine)
             return (lineHeight & 0xFFFF) | (maxRight << 16);
         if (ch == 0xFF)
         {
@@ -326,36 +294,36 @@ u32 text_measure_line(struct TextPrinter printer)
         }
         if (ch == 0x20)
         {
-            printer.x += (u32)(*(u16 *)&printer.flags << 22) >> 28;
+            printer.x += printer.spaceWidth;
         }
         else
         {
-            if (0xFF - ch <= 5 && ((u32 **)printer.font)[0xFF - ch] != NULL)
+            if (0xFF - ch <= 5 && printer.font[0xFF - ch] != NULL)
             {
                 printer.text = printer.text + 1;
-                glyphs = ((u32 **)printer.font)[0xFF - ch];
+                glyphs = printer.font[0xFF - ch];
             }
             else
             {
-                glyphs = ((u32 **)printer.font)[0];
+                glyphs = printer.font[0];
             }
             glyphHeader = glyphs[0];
             ch = *printer.text;
             glyphH = (glyphHeader & 0xF) << 2;
-            if (TEXT_FLAGS(&printer)->bit0)
+            if (printer.tall)
                 glyphH = (glyphHeader & 0xF) << 3;
             if (lineHeight < glyphH)
                 lineHeight = glyphH;
-            printer.x += ((struct TextSpacing *)&printer.unk10)->charGap;
-            if (TEXT_FLAGS(&printer)->bit4)
+            printer.x += printer.spacing.bits.charGap;
+            if (printer.proportional)
             {
                 u32 adv = ((glyphs[(ch >> 3) + 1] >> ((ch & 7) * 4)) & 0xF) + 1;
-                printer.x += adv << TEXT_FLAGS(&printer)->bit1;
+                printer.x += adv << printer.wide;
             }
             else
             {
                 u32 adv = (glyphHeader >> 4) << 2;
-                printer.x += adv << TEXT_FLAGS(&printer)->bit1;
+                printer.x += adv << printer.wide;
             }
         }
         printer.text = printer.text + 1;
@@ -383,8 +351,8 @@ u32 text_measure_block(struct TextPrinter printer)
     printer.y += 0x20;
     right = 0;
     bottom = 0;
-    lineHeight = (**(u32 **)printer.font & 0xF) << 2;
-    if (TEXT_FLAGS(&printer)->bit5)
+    lineHeight = (**printer.font & 0xF) << 2;
+    if (printer.inLine)
     {
         struct TextPrinter copy;
 
@@ -393,24 +361,19 @@ u32 text_measure_block(struct TextPrinter printer)
     }
     else
     {
-        TEXT_FLAGS(&printer)->bit5 = 1;
+        printer.inLine = 1;
     }
     for (;;)
     {
         ch = *printer.text;
         if (right < printer.x)
             right = printer.x;
-        if (!TEXT_FLAGS(&printer)->bit5)
+        if (!printer.inLine)
         {
             printer.x = 0;
-            printer.y += ((struct {
-                              s8 lo : 4;
-                              s8 hi : 4;
-                          } *)&printer.unk10)
-                             ->hi +
-                         lineHeight;
-            lineHeight = (**(u32 **)printer.font & 0xF) << 2;
-            TEXT_FLAGS(&printer)->bit5 = 1;
+            printer.y += printer.spacing.bits.lineGap + lineHeight;
+            lineHeight = (**printer.font & 0xF) << 2;
+            printer.inLine = 1;
         }
         if (bottom < printer.y + lineHeight)
             bottom = printer.y + lineHeight;
@@ -428,32 +391,31 @@ u32 text_measure_block(struct TextPrinter printer)
         }
         if (ch == 0x20)
         {
-            printer.x += (u32)(*(u16 *)&printer.flags << 22) >> 28;
+            printer.x += printer.spaceWidth;
         }
         else
         {
-            if (0xFF - ch <= 5 && ((u32 **)printer.font)[0xFF - ch] != NULL)
+            if (0xFF - ch <= 5 && printer.font[0xFF - ch] != NULL)
             {
                 printer.text = printer.text + 1;
-                glyphs = ((u32 **)printer.font)[0xFF - ch];
+                glyphs = printer.font[0xFF - ch];
             }
             else
             {
-                glyphs = ((u32 **)printer.font)[0];
+                glyphs = printer.font[0];
             }
             hdr = glyphs[0];
             ch = *printer.text;
             glyphH = (hdr & 0xF) << 2;
-            if (TEXT_FLAGS(&printer)->bit0)
+            if (printer.tall)
                 glyphH = (hdr & 0xF) << 3;
             if (lineHeight < glyphH)
                 lineHeight = glyphH;
-            printer.x += ((struct TextSpacing *)&printer.unk10)->charGap;
-            if (TEXT_FLAGS(&printer)->bit4)
-                printer.x += (((glyphs[(ch >> 3) + 1] >> ((ch & 7) * 4)) & 0xF) + 1)
-                             << TEXT_FLAGS(&printer)->bit1;
+            printer.x += printer.spacing.bits.charGap;
+            if (printer.proportional)
+                printer.x += (((glyphs[(ch >> 3) + 1] >> ((ch & 7) * 4)) & 0xF) + 1) << printer.wide;
             else
-                printer.x += (hdr >> 4) * ((TEXT_FLAGS(&printer)->bit1 + 1) << 2);
+                printer.x += (hdr >> 4) * ((printer.wide + 1) << 2);
         }
         printer.text = printer.text + 1;
     }
@@ -461,9 +423,9 @@ u32 text_measure_block(struct TextPrinter printer)
 
 /* Stores font table entry `font` (from gTextFonts) in the text printer's font word (printer[1]). Returns
  * 0. */
-u32 text_set_font(u32 *printer, u32 font)
+u32 text_set_font(struct TextPrinter *printer, u32 font)
 {
-    printer[1] = gTextFonts[font];
+    printer->font = gTextFonts[font];
     return 0;
 }
 
@@ -475,7 +437,7 @@ void *text_set_string(struct TextPrinter *printer, u8 x, u8 y, void *text)
     printer->x = x;
     printer->y = y;
     printer->text = text;
-    ((struct SoundVoiceFlags *)&printer->flags)->bit5 = 0;
+    printer->inLine = 0;
     return oldText;
 }
 
@@ -491,38 +453,38 @@ static inline u8 pack_nibbles(u32 lo, u32 hi, u32 mask)
  * signed line spacing dy in the high one. */
 static inline void set_spacing(struct TextPrinter *printer, s16 dx, u8 dy, u32 mask)
 {
-    printer->unk10 = pack_nibbles(dx, (s8)dy, mask);
+    printer->spacing.byte = pack_nibbles(dx, (s8)dy, mask);
 }
 
 /* Sets the spacing, the glyph table and the font of a text printer. */
-static inline void set_font(struct TextPrinter *printer, s16 dx, u8 dy, u8 table, u8 font, u32 mask)
+static inline void set_font(struct TextPrinter *printer, s16 dx, u8 dy, u8 spaceWidth, u8 font, u32 mask)
 {
     set_spacing(printer, dx, dy, mask);
-    ((struct TextFlags16 *)&printer->flags)->table = table;
-    text_set_font((u32 *)printer, font);
+    printer->spaceWidth = spaceWidth;
+    text_set_font(printer, font);
 }
 
 /* Sets up a text printer on a 32-byte aligned buffer: line width, margins, spacing, flag table,
  * font and levels. Returns 0, or -1 when buf is not aligned. */
 s32 text_printer_setup(struct TextPrinter *printer, void *buf, u32 width, u8 leftMargin, u8 rightMargin,
-                       u8 lo, u8 hi, u8 table, u8 level, u8 font)
+                       u8 charGap, u8 lineGap, u8 spaceWidth, u8 colour, u8 font)
 {
     s32 ret;
     u32 mask;
 
     if (((u32)buf & 0x1F) == 0)
     {
-        printer->unk0 = (u32)buf;
-        ((struct TextWidth *)&printer->width)->tiles = width;
+        printer->tiles = buf;
+        printer->lineTiles = width;
         printer->leftMargin = leftMargin;
         printer->rightMargin = rightMargin;
         mask = 0xF;
-        set_font(printer, lo, hi, table, font, mask);
-        printer->levels = pack_nibbles(level, level, mask);
-        TEXT_FLAGS(printer)->bit0 = 0;
-        TEXT_FLAGS(printer)->bit1 = 0;
-        TEXT_FLAGS(printer)->align = TEXT_ALIGN_LEFT;
-        TEXT_FLAGS(printer)->bit4 = 1;
+        set_font(printer, charGap, lineGap, spaceWidth, font, mask);
+        printer->colour.byte = pack_nibbles(colour, colour, mask);
+        printer->tall = 0;
+        printer->wide = 0;
+        printer->align = TEXT_ALIGN_LEFT;
+        printer->proportional = 1;
         ret = 0;
     }
     else
@@ -568,7 +530,7 @@ u8 flags;
 
 /* Installs fn as the text printer's control-code handler (gTextControlHandler, called for bytes
  * 0x01-0x1F). */
-void text_set_control_handler(void *fn)
+void text_set_control_handler(void (*fn)(struct TextPrinter *printer, u32 noScan))
 {
     gTextControlHandler = fn;
 }

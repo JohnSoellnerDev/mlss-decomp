@@ -10,4 +10,6 @@ struct Vec2
     s32 y;
 };
 
+#define VEC2_COPY(dst, src) (*(dst) = *(src))
+
 #endif // GUARD_STRUCT_VEC2_H

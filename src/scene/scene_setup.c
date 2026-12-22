@@ -2,6 +2,7 @@
  * and dropping-object message handlers. */
 
 #include "global.h"
+#include "struct/dialog_window.h"
 #include "struct/iris_buf.h"
 #include "struct/vec2.h"
 #include "struct/sprite.h"
@@ -818,11 +819,6 @@ extern const u8 gHeapTagBounds[];
 extern const u8 gHeapTagDigits[];
 struct TileRing;
 
-static inline void window_set_unkA2(void *window, u16 value)
-{
-    *(u16 *)((u8 *)window + 0xA2) = value;
-}
-
 /* Builds the scene's per-state parts: the iris colour and window tables, the BG tiles of the
    current state, the timer, bounds and digit objects, the window or the BG2 tiles, and the
    scene's object list (one per table entry, up to 256). */
@@ -837,7 +833,7 @@ void scene_build_state(struct GameState *scene)
     struct TileRing *bg0Tiles;
     s32 objIndex;
     const struct TransSpawn *spawn;
-    void **dst;
+    struct DialogWindow **window;
 
     if (scene->level == 0)
         scene->flags &= 4;
@@ -874,21 +870,22 @@ void scene_build_state(struct GameState *scene)
                     (gSceneStateTable_083CCAC0[scene->level].width << 21) >> 16, 0x20, 0, 0, 0x0600E800,
                     gSceneStateTable_083CCAC0[scene->level].surfacesB);
 
-    dst = (void **)&scene->title;
-    *dst = obj_init_timer(heap_alloc2(0x20, 1, gHeapTagTimer, 0));
-    dst = (void **)&scene->endEffect;
-    *dst = obj_clear_bounds(heap_alloc2(0x18, 1, gHeapTagBounds, 0));
-    dst = (void **)&scene->counter;
-    *dst = obj_create_digits(heap_alloc2(0x38, 1, gHeapTagDigits, 0));
+    STORE_NEW(scene->title, obj_init_timer(heap_alloc2(0x20, 1, gHeapTagTimer, 0)));
+    STORE_NEW(scene->endEffect, obj_clear_bounds(heap_alloc2(0x18, 1, gHeapTagBounds, 0)));
+    STORE_NEW(scene->counter, obj_create_digits(heap_alloc2(0x38, 1, gHeapTagDigits, 0)));
     if (gGameMode.level > 5)
         obj_set_value(scene->counter, scene->score);
 
-    dst = &scene->window;
-    *dst = NULL;
+    window = &scene->window;
+    *window = NULL;
     if ((scene->flags & GAME_FLAG_BG0) == 0)
     {
-        *dst = window_obj_setup(heap_alloc2(0xA4, 0, gHeapTagWindowObj, 0), 0, 2, 0x1C, 0xD);
-        window_set_unkA2(*dst, 0x6F);
+        *window = window_obj_setup(heap_alloc2(0xA4, 0, gHeapTagWindowObj, 0), 0, 2, 0x1C, 0xD);
+        {
+            u16 soundId = 0x6F;
+
+            (*window)->soundId = soundId;
+        }
     }
     else
     {
@@ -1270,8 +1267,7 @@ s32 transition_scene_update(struct GameState *game)
  * down to -4 px, else 6. Then puts the light around hero A. */
 void game_update_camera(struct GameState *game)
 {
-    struct Vec2 heroPos;
-    s32 *screenPos;
+    struct Vec2 pos;
     s32 lightX;
 
     if (game->flags & GAME_FLAG_LIGHT_KEYS)
@@ -1299,11 +1295,10 @@ void game_update_camera(struct GameState *game)
         }
     }
 
-    heroPos = game->heroA->pos;
-    screenPos = &heroPos.x;
-    screenPos[0] -= game->scroll.x;
-    screenPos[1] -= game->scroll.y;
-    obj_place_on_screen(game->light, (struct Vec2 *)screenPos);
+    VEC2_COPY(&pos, &game->heroA->pos);
+    pos.x -= game->scroll.x;
+    pos.y -= game->scroll.y;
+    obj_place_on_screen(game->light, &pos);
 }
 
 /* Centres the camera between the two heroes, clamped to the level's width and to 0..96 px vertically. */

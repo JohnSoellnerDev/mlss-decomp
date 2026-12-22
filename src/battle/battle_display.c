@@ -2321,7 +2321,7 @@ void start_voice_message(struct VoiceTask *owner)
     voice->text = text;
     voice->x = 0;
     voice->y = 0xd;
-    TEXT_FLAGS(voice)->bit5 = 1;
+    voice->inLine = 1;
     do
     {
         if ((s8)voice->x < 0)

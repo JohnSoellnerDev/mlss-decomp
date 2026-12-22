@@ -350,16 +350,14 @@ struct TileHeap *owner_init_entry(struct MenuScript *owner, u8 layer, u8 pal, u3
 {
     struct MenuScriptState *state = owner->state;
     struct ScreenTimer *timer = gCurObj;
-    u32 zero;
     s32 ownSlots;
     struct TextHolder *text;
 
-    zero = 0;
     timer->tile = timerTile;
     timer->palette = timerPalette;
     text = init_text_obj(heap_alloc2(8, 0, gOwnerEntryTag, 0), vramAddr, textSize, 0xA);
     owner->text = text;
-    flags_vars_setup_bg_layer(text, layer, pal, gfx, 2, bgArg, (u32)&state->vars[SCRIPT_VAR(52)], zero, zero);
+    flags_vars_setup_bg_layer(text, layer, pal, gfx, 2, bgArg, &state->vars[SCRIPT_VAR(52)], NULL, NULL);
     owner->text->obj->flags.bits.keepMap = 0;
     owner->slotTable = init_slot_table(heap_alloc2(4, 0, gOwnerAuxTag, 0));
     owner->state->ownSlots = keep_slots == 0;

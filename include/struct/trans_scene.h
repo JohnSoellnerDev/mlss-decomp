@@ -46,7 +46,7 @@ struct TransScene
     u8 filler1E86[2];
     struct SlideBanner *banner;
     struct EndBanner *endBanner;
-    void *window;
+    struct DialogWindow *window;
     struct TransStep *step; /* the step running now */
     u16 heroSpeed;           /* the level's walkSpeed */
     u16 heroSlowSpeed;       /* the same less 100 */

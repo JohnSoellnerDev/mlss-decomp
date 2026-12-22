@@ -38,7 +38,7 @@ struct GameState
     struct TransObj *heroB;
     struct SlideSprite *title;
     struct SpritePair *endEffect;
-    void *window;
+    struct DialogWindow *window;
     struct TransStep *step; /* the step running now */
     struct DigitCounter *counter;
     struct IrisObj *light;

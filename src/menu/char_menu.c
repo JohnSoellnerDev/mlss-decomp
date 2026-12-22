@@ -468,7 +468,7 @@ void window_obj_step(struct PauseMenu *obj)
         obj->mapForm = 0;
         if (test_flag(gSaveData->roomFlags, NULL, 0x225) && obj->mode == 0xFF)
         {
-            void **fonts = (void **)table_085213b8(1);
+            u32 **fonts = table_085213b8(1);
             u8 *text;
             s32 n;
             s32 c;
@@ -529,8 +529,7 @@ void window_obj_step(struct PauseMenu *obj)
                                 continue;
                             c = *text++;
                         }
-                        obj->labelWidth[n] +=
-                            ((((u32 *)fonts[font])[(c / 8) + 1] >> ((c & 7) * 4)) & 0xF) + 1;
+                        obj->labelWidth[n] += ((fonts[font][(c / 8) + 1] >> ((c & 7) * 4)) & 0xF) + 1;
                     }
                     if (obj->labelWidth[n] == 0)
                     {

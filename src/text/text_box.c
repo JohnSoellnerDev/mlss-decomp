@@ -19,16 +19,6 @@ extern const u8 gTextTableTag[];
 extern const u8 gTextBlockTag[];
 extern u8 gTextFrameTiles[];
 
-/* gTextInsertState: what the text's insert codes print (flags_vars_setup_bg_layer sets them). */
-struct TextVars
-{
-    u32 *number;        /* code 0x0F, 0x10: the number */
-    u16 *itemId;        /* code 0x0E: the item whose name */
-    u32 *compare;       /* code 0x0D: compared with the code's argument */
-};
-
-#define TEXT_VARS ((struct TextVars *)gTextInsertState)
-
 /* Sets up a text object: clears both 0x34-byte text states (gTextBoxState gets its defaults),
    allocates and clears the TextObj, builds a chain of recordCount records over the region
    [regionBase, regionBase + regionSize), and allocates textBlock, a 32-byte aligned buffer of
@@ -107,16 +97,12 @@ void release_obj_parts(struct TextHolder *holder, u32 keep)
     }
 }
 
-/* Binds the text object to background layer `layer`: points bgCnt/bgHofs/bgVofs at that layer's
-   shadow registers (plain EWRAM addresses), stores the layer, palette row, a3, a5 and the a4 flags,
-   clears the counters at 0x1B2-0x1B4 and hands a6..a8 to the insert-code variables. A palette row
-   below 16 is copied from ROM to the palette shadow and marked dirty in gSys + 2. */
-void flags_vars_setup_bg_layer(struct TextHolder *holder, u8 layer, u8 palette, u16 *tileMap, u8 a4, u16 a5,
-                               u32 a6, u32 a7, u32 a8)
+/* Shows the text object on background layer `layer`, with its tile map and palette row (below 16: that of the
+ * text, which is loaded into it). number, itemId and compare are what the insert codes of the texts print. */
+void flags_vars_setup_bg_layer(struct TextHolder *holder, u8 layer, u8 palette, u16 *tileMap, u8 fontGroup,
+                               u16 blankTile, u32 *number, u16 *itemId, u32 *compare)
 {
     const u8 *src;
-    u32 *vars;
-
     {
         struct TextObj *obj = holder->obj;
 
@@ -130,7 +116,7 @@ void flags_vars_setup_bg_layer(struct TextHolder *holder, u8 layer, u8 palette, 
         struct TextObj *obj = holder->obj;
 
         obj->tileMap = tileMap;
-        obj->blankTile = a5;
+        obj->blankTile = blankTile;
     }
     {
         struct TextObj *obj = holder->obj;
@@ -139,11 +125,10 @@ void flags_vars_setup_bg_layer(struct TextHolder *holder, u8 layer, u8 palette, 
         obj->visibleSlots = 0;
     }
     holder->obj->busySlots = 0;
-    holder->obj->fontGroup = a4;
-    vars = gTextInsertState;
-    vars[0] = a6;
-    vars[1] = a7;
-    vars[2] = a8;
+    holder->obj->fontGroup = fontGroup;
+    gTextInsertState->number = number;
+    gTextInsertState->itemId = itemId;
+    gTextInsertState->compare = compare;
     if (palette < 16)
     {
         src = gRomPaletteStatus;
@@ -637,7 +622,7 @@ u16 text_layer_step(struct TextHolder *holder)
         case 13:
             c = *printer->text++;
             slot->resumeText = printer->text;
-            if (*TEXT_VARS->compare != c)
+            if (*gTextInsertState->compare != c)
                 printer->text = gStrNotEqual;
             else
                 printer->text = gStrEqual;
@@ -645,17 +630,17 @@ u16 text_layer_step(struct TextHolder *holder)
         case 14:
             printer->text++;
             slot->resumeText = printer->text;
-            printer->text = text_copy_entry(slot->insert, *TEXT_VARS->itemId);
+            printer->text = text_copy_entry(slot->insert, *gTextInsertState->itemId);
             goto loop;
         case 15:
             printer->text++;
             slot->resumeText = printer->text;
-            printer->text = format_decimal(slot->insert, 0, *TEXT_VARS->number);
+            printer->text = format_decimal(slot->insert, 0, *gTextInsertState->number);
             goto loop;
         case 16:
             c = *printer->text++;
             slot->resumeText = printer->text;
-            printer->text = format_decimal(slot->insert, c, *TEXT_VARS->number);
+            printer->text = format_decimal(slot->insert, c, *gTextInsertState->number);
             goto loop;
         case 17:
             if (gTextBoxState->count == 0)

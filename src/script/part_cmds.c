@@ -424,14 +424,12 @@ void setup_bg_entry(struct BattleScript *script, u8 idx, u8 layer, u8 pal, void 
     struct BattleScriptState *state = script->state;
     struct ScreenTimer *timer = gCurObj;
     struct TextHolder *text;
-    u32 zero;
 
-    zero = 0;
     timer->tile = timerTile;
     timer->palette = timerPalette;
     text = script->texts[idx];
     script->bgText = text;
-    flags_vars_setup_bg_layer(text, layer, pal, gfx, 2, bgArg, (u32)&state->vars[SCRIPT_VAR(52)], zero, zero);
+    flags_vars_setup_bg_layer(text, layer, pal, gfx, 2, bgArg, &state->vars[SCRIPT_VAR(52)], NULL, NULL);
     script->slotTable = init_obj_slot_table(heap_alloc2(4, 0, gLayerEntryTag, 0));
 }
 

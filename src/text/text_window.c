@@ -337,12 +337,12 @@ void slot_tile_upload_draw_obj_tiles(struct TextHolder *holder, struct TextSlot 
     printed->printer.x = 0;
     yInTile = (printed->y % 8);
     printed->printer.y = yInTile + 9 + (printed->height - 4 <= 5 ? gHeightTable[printed->height - 4] : 3);
-    TEXT_FLAGS(&printed->printer)->bit5 = 0;
+    printed->printer.inLine = 0;
     printed->printer.text++;
-    TEXT_FLAGS(&printed->printer)->bit0 = 0;
-    TEXT_FLAGS(&printed->printer)->bit1 = 0;
-    TEXT_FLAGS(&printed->printer)->align = 0;
-    TEXT_FLAGS(&printed->printer)->bit4 = 1;
+    printed->printer.tall = 0;
+    printed->printer.wide = 0;
+    printed->printer.align = 0;
+    printed->printer.proportional = 1;
 }
 
 #define PARTY_HERO_COUNT 2
@@ -459,22 +459,22 @@ u32 layout_text_run(struct TextPrinter printer, u32 mode)
     maxRight = 0;
     boxH = 0;
     boxW = 0;
-    lineHeight = (**(u32 **)printer.font & 0xF) << 2;
+    lineHeight = (**printer.font & 0xF) << 2;
     printer.y = 0x20;
     lineStartX = printer.x;
     lineStartY = printer.y;
-    TEXT_FLAGS(&printer)->bit5 = 1;
+    printer.inLine = 1;
     ch = *printer.text;
     for (;;)
     {
         if (maxRight < printer.x)
             maxRight = printer.x;
-        if (!TEXT_FLAGS(&printer)->bit5)
+        if (!printer.inLine)
         {
             printer.x = 0;
-            printer.y += ((struct TextSpacing *)&printer.unk10)->lineGap + lineHeight;
-            lineHeight = (**(u32 **)printer.font & 0xF) << 2;
-            TEXT_FLAGS(&printer)->bit5 = 1;
+            printer.y += printer.spacing.bits.lineGap + lineHeight;
+            lineHeight = (**printer.font & 0xF) << 2;
+            printer.inLine = 1;
         }
         if (maxBottom < printer.y + lineHeight)
             maxBottom = printer.y + lineHeight;
@@ -503,7 +503,7 @@ u32 layout_text_run(struct TextPrinter printer, u32 mode)
                 {
                     printer.x = lineStartX;
                     printer.y = lineStartY;
-                    TEXT_FLAGS(&printer)->bit5 = 1;
+                    printer.inLine = 1;
                     maxBottom -= 0x20;
                     if (boxW < maxRight)
                         boxW = maxRight;
@@ -523,32 +523,31 @@ u32 layout_text_run(struct TextPrinter printer, u32 mode)
         {
             if (ch == 0x20)
             {
-                printer.x += (u32)(*(u16 *)&printer.flags << 22) >> 28;
+                printer.x += printer.spaceWidth;
             }
             else
             {
-                if (0xFF - ch <= 5 && ((u32 **)printer.font)[0xFF - ch] != NULL)
+                if (0xFF - ch <= 5 && printer.font[0xFF - ch] != NULL)
                 {
                     printer.text = printer.text + 1;
-                    glyphs = ((u32 **)printer.font)[0xFF - ch];
+                    glyphs = printer.font[0xFF - ch];
                 }
                 else
                 {
-                    glyphs = ((u32 **)printer.font)[0];
+                    glyphs = printer.font[0];
                 }
                 glyphHeader = glyphs[0];
                 ch = *printer.text;
                 glyphH = (glyphHeader & 0xF) << 2;
-                if (TEXT_FLAGS(&printer)->bit0)
+                if (printer.tall)
                     glyphH = (glyphHeader & 0xF) << 3;
                 if (lineHeight < glyphH)
                     lineHeight = glyphH;
-                printer.x += ((struct TextSpacing *)&printer.unk10)->charGap;
-                if (TEXT_FLAGS(&printer)->bit4)
-                    printer.x += (((glyphs[(ch >> 3) + 1] >> ((ch & 7) * 4)) & 0xF) + 1)
-                                 << TEXT_FLAGS(&printer)->bit1;
+                printer.x += printer.spacing.bits.charGap;
+                if (printer.proportional)
+                    printer.x += (((glyphs[(ch >> 3) + 1] >> ((ch & 7) * 4)) & 0xF) + 1) << printer.wide;
                 else
-                    printer.x += ((glyphHeader >> 2) & 0xFC) << TEXT_FLAGS(&printer)->bit1;
+                    printer.x += ((glyphHeader >> 2) & 0xFC) << printer.wide;
             }
             printer.text = printer.text + 1;
         }
@@ -557,22 +556,6 @@ u32 layout_text_run(struct TextPrinter printer, u32 mode)
         ch = *printer.text;
     }
 }
-
-struct TextStream
-{
-    u8 filler0[8];
-    u8 *cursor; /* the next byte of the text */
-};
-
-/* The text window's insert state (gTextInsertState, 0x34 bytes, text_state_alloc). */
-struct TextStreamState
-{
-    u32 *number;       /* the value TEXT_CODE_NUMBER and TEXT_CODE_NUMBER_WIDTH print */
-    u16 *itemId;       /* the item TEXT_CODE_ITEM_NAME prints */
-    u8 filler8[4];
-    u32 returnCursor;  /* where the text goes on after the inserted string; 0: none */
-    u8 insert[0x24];   /* the inserted string, ended by 0xFF, TEXT_CODE_RETURN */
-};
 
 /* Text control codes text_stream_step handles. Codes above TEXT_CODE_RETURN take one argument byte. */
 #define TEXT_CODE_RETURN 0x0A       /* end of an inserted string: go back to the text */
@@ -584,14 +567,14 @@ struct TextStreamState
  * codes above TEXT_CODE_RETURN take one argument byte, which is skipped. The insert codes save the
  * cursor and point it at the inserted string (an item name or a number) instead; the
  * TEXT_CODE_RETURN at that string's end goes back to the saved cursor. Nothing when `advance` is 0. */
-void text_stream_step(struct TextStream *st, u32 advance)
+void text_stream_step(struct TextPrinter *printer, u32 advance)
 {
     u8 *p;
     u8 code;
     u8 arg;
-    struct TextStreamState *state;
+    struct TextInsert *state;
 
-    p = st->cursor;
+    p = printer->text;
     code = p[-1];
     arg = *p;
     if (advance == 0)
@@ -600,31 +583,31 @@ void text_stream_step(struct TextStream *st, u32 advance)
     }
     if (code > TEXT_CODE_RETURN)
     {
-        st->cursor = p + 1;
+        printer->text = p + 1;
     }
     switch (code)
     {
     case TEXT_CODE_ITEM_NAME:
         state = gTextInsertState;
-        state->returnCursor = (u32)st->cursor;
-        st->cursor = text_copy_entry(state->insert, *state->itemId);
+        state->resumeText = printer->text;
+        printer->text = text_copy_entry(state->string, *state->itemId);
         break;
     case TEXT_CODE_NUMBER:
         state = gTextInsertState;
-        state->returnCursor = (u32)st->cursor;
-        st->cursor = format_decimal(state->insert, 0, *state->number);
+        state->resumeText = printer->text;
+        printer->text = format_decimal(state->string, 0, *state->number);
         break;
     case TEXT_CODE_NUMBER_WIDTH:
         state = gTextInsertState;
-        state->returnCursor = (u32)st->cursor;
-        st->cursor = format_decimal(state->insert, arg, *state->number);
+        state->resumeText = printer->text;
+        printer->text = format_decimal(state->string, arg, *state->number);
         break;
     case TEXT_CODE_RETURN:
         state = gTextInsertState;
-        if (state->returnCursor != 0)
+        if (state->resumeText != NULL)
         {
-            st->cursor = (u8 *)state->returnCursor;
-            state->returnCursor = 0;
+            printer->text = state->resumeText;
+            state->resumeText = NULL;
         }
         break;
     }
@@ -730,14 +713,14 @@ void text_state_free(void)
     }
 }
 
-/* Allocates the text window's insert state (gTextInsertState, a struct TextStreamState) and clears it. */
+/* Allocates the text window's insert state (gTextInsertState, a struct TextInsert) and clears it. */
 void text_state_alloc(void)
 {
-    void **statePtr = &gTextInsertState;
-    void *state = heap_alloc_raw(1, sizeof(struct TextStreamState), gTagTextState);
+    struct TextInsert **statePtr = &gTextInsertState;
+    struct TextInsert *state = heap_alloc_raw(1, sizeof(struct TextInsert), gTagTextState);
 
     *statePtr = state;
-    MEM_FILL(0, state, sizeof(struct TextStreamState));
+    MEM_FILL(0, state, sizeof(struct TextInsert));
 }
 
 /* Closes the text window: frees the engine block, the text box state (gTextBoxState) and the insert state. */
@@ -756,12 +739,6 @@ extern u8 gTagWindow[];
 extern u8 gTagWindowBuf[];
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 
-struct WindowData
-{
-    u8 filler0[0x1C];
-    u8 *unk1C;
-};
-
 /* Opens the text window: loads the engine block, hooks the control-code handler, allocates the
  * window's text box state (gTextBoxState) and text state, then unpacks the window's graphics
  * (gRamDecompressRoutine is the RAM copy of the decompressor) into a temporary buffer and DMAs them to
@@ -770,7 +747,6 @@ void text_window_open(void)
 {
     u8 **boxSlot;
     void *box;
-    struct WindowData *windowData;
     u8 *gfxRecord;
     u32 bufSize;
     u8 *gfxBuf;
@@ -782,8 +758,7 @@ void text_window_open(void)
     *boxSlot = box;
     MEM_FILL(0, box, 0x34);
     text_state_alloc();
-    windowData = (struct WindowData *)gWindowData;
-    gfxRecord = windowData->unk1C;
+    gfxRecord = gWindowData[7];
     gfxRecord = gfxRecord + *(u32 *)(gfxRecord + 0xC);
     bufSize = read_varlen_plus1(gfxRecord);
     gfxBuf = heap_alloc_raw(1, bufSize, gTagWindowBuf);

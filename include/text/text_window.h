@@ -19,7 +19,6 @@ struct Sprite;
 struct TextHolder;
 struct TextItemRec;
 struct TextSlot;
-struct TextStream;
 struct TileHeap;
 struct VarCmd;
 
@@ -35,7 +34,7 @@ void *init_slot_table(struct SlotTable *table);
 u8 claim_table_slot(struct SlotTable *table, s32 objIndex, s32 record, s32 follow, s32 x, s32 y,
                     s32 lifetime);
 u32 layout_text_run(struct TextPrinter printer, u32 mode);
-void text_stream_step(struct TextStream *st, u32 advance);
+void text_stream_step(struct TextPrinter *printer, u32 advance);
 void *format_decimal(void *dst, u16 width, s32 value);
 char *text_copy_entry(char *dst, u16 idx);
 void text_state_free(void);
