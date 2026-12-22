@@ -68,6 +68,75 @@ struct ListWindow
     u16 count; /* rows */
 };
 
+/* What the hint window tells about (World.menuMode) */
+enum HintMode
+{
+    HINT_COMMANDS = 0,
+    HINT_SOLO_LIST = 1,
+    HINT_SOLO_TARGET = 2,
+    HINT_BROS_LIST = 3,
+    HINT_BROS_TARGET = 5,
+    HINT_ITEM_LIST = 6,
+    HINT_ITEM_TARGET = 7
+};
+
+/* Animations of the target cursor */
+enum CursorAnim
+{
+    CURSOR_ON_ENEMY = 0xD,
+    CURSOR_ON_ACTIVE = 0xF, /* the bro whose turn it is */
+    CURSOR_ON_BRO = 0x11
+};
+
+/* Sets `useful` when an item of that kind would do something for the bro: he lacks HP or BP, is down, or has a status it
+ * ends (weight counts when it has a time limit or is not the one his gear gives him). */
+#define CHECK_ITEM_USEFUL(itemKind, bro, useful)                                       \
+    switch (itemKind)                                                                  \
+    {                                                                                  \
+    case ITEM_KIND_HEAL_HP:                                                            \
+        if ((bro)->body.mode.bits.side == SIDE_HERO && (bro)->hp < (bro)->maxHp)       \
+            useful = 1;                                                                \
+        break;                                                                         \
+    case ITEM_KIND_REVIVE:                                                             \
+        if ((bro)->body.mode.bits.side == SIDE_OUT)                                    \
+            useful = 1;                                                                \
+        break;                                                                         \
+    case ITEM_KIND_HEAL_BP:                                                            \
+        if ((bro)->body.mode.bits.side == SIDE_HERO && (bro)->bp < (bro)->maxBp)       \
+            useful = 1;                                                                \
+        break;                                                                         \
+    case ITEM_KIND_HEAL_HP_BP:                                                         \
+        if ((bro)->body.mode.bits.side == SIDE_HERO &&                                 \
+            ((bro)->hp < (bro)->maxHp || (bro)->bp < (bro)->maxBp))                    \
+            useful = 1;                                                                \
+        break;                                                                         \
+    case ITEM_KIND_CURE:                                                               \
+        if ((bro)->body.mode.bits.side != SIDE_HERO)                                   \
+            break;                                                                     \
+        switch ((bro)->gearEffect[1])                                                  \
+        {                                                                              \
+        case GEAR_EFFECT_LIGHT:                                                        \
+            if (!((bro)->status & STATUS_LIGHT))                                       \
+                useful = 1;                                                            \
+            break;                                                                     \
+        case GEAR_EFFECT_HEAVY:                                                        \
+            if (!((bro)->status & STATUS_HEAVY))                                       \
+                useful = 1;                                                            \
+            break;                                                                     \
+        default:                                                                       \
+            if (((bro)->status & STATUS_WEIGHT) && ((bro)->turns.word & TURNS_WEIGHT)) \
+                useful = 1;                                                            \
+            break;                                                                     \
+        }                                                                              \
+        if ((bro)->status & STATUS_CURABLE)                                            \
+            useful = 1;                                                                \
+        break;                                                                         \
+    case ITEM_KIND_BOOST_A:                                                            \
+    case ITEM_KIND_BOOST_B:                                                            \
+        useful = 1;                                                                    \
+        break;                                                                         \
+    }
+
 s32 status_inflict(struct ActorPart *battler, u32 mask, s32 value, u32 extra);
 void status_copy(struct ActorPart *src, struct ActorPart *dst);
 s32 status_try_poison_short(struct ActorPart *battler, s32 chance);

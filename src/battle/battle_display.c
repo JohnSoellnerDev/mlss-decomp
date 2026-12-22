@@ -2089,68 +2089,7 @@ void list_window_fill(struct ListWindow *list)
                 {
                     continue;
                 }
-                switch (gItemTable[item].kind)
-                {
-                case ITEM_KIND_HEAL_HP:
-                    if (fig->body.mode.bits.side == SIDE_HERO && fig->hp < fig->maxHp)
-                    {
-                        marked = 1;
-                    }
-                    break;
-                case ITEM_KIND_REVIVE:
-                    if (fig->body.mode.bits.side == SIDE_OUT)
-                    {
-                        marked = 1;
-                    }
-                    break;
-                case ITEM_KIND_HEAL_BP:
-                    if (fig->body.mode.bits.side == SIDE_HERO && fig->bp < fig->maxBp)
-                    {
-                        marked = 1;
-                    }
-                    break;
-                case ITEM_KIND_HEAL_HP_BP:
-                    if (fig->body.mode.bits.side == SIDE_HERO &&
-                        (fig->hp < fig->maxHp || fig->bp < fig->maxBp))
-                    {
-                        marked = 1;
-                    }
-                    break;
-                case ITEM_KIND_CURE:
-                    if (fig->body.mode.bits.side == SIDE_HERO)
-                    {
-                        switch (fig->gearEffect[1])
-                        {
-                        default:
-                            if ((fig->status & STATUS_WEIGHT) != 0 && (fig->turns.word & TURNS_WEIGHT) != 0)
-                            {
-                                marked = 1;
-                            }
-                            break;
-                        case GEAR_EFFECT_LIGHT:
-                            if ((fig->status & STATUS_LIGHT) == 0)
-                            {
-                                marked = 1;
-                            }
-                            break;
-                        case GEAR_EFFECT_HEAVY:
-                            if ((fig->status & STATUS_HEAVY) == 0)
-                            {
-                                marked = 1;
-                            }
-                            break;
-                        }
-                        if ((fig->status & STATUS_CURABLE) != 0)
-                        {
-                            marked = 1;
-                        }
-                    }
-                    break;
-                case ITEM_KIND_BOOST_A:
-                case ITEM_KIND_BOOST_B:
-                    marked = 1;
-                    break;
-                }
+                CHECK_ITEM_USEFUL(gItemTable[item].kind, fig, marked);
             }
             if (marked == 0)
             {
