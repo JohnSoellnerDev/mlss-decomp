@@ -2,7 +2,6 @@
  * frame draw flags. */
 
 #include "global.h"
-#include "struct/enemy.h"
 #include "struct/flags8.h"
 #include "struct/field_obj.h"
 #include "struct/room.h"
@@ -18,12 +17,12 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 
-u8 step_pos_xyz(struct Enemy *obj);
-void start_move_to_3d(struct Enemy *obj, s32 x, s32 y, s32 z, u16 speed, SlotFlagArg flag);
-s8 wander_to_edge(struct Enemy *obj, u16 dist, s32 speed);
-void start_move_2d(struct Enemy *obj, s32 x, s32 y, u16 frames, ByteArg flag);
-void start_axis_move(struct Enemy *ent, s32 a, s32 b, s32 c);
-s8 collide_react(u32 unused, struct Enemy *obj, struct Enemy *other, s32 dist, s32 speed, s32 chanceX,
+u8 step_pos_xyz(struct FieldObj *obj);
+void start_move_to_3d(struct FieldObj *obj, s32 x, s32 y, s32 z, u16 speed, SlotFlagArg flag);
+s8 wander_to_edge(struct FieldObj *obj, u16 dist, s32 speed);
+void start_move_2d(struct FieldObj *obj, s32 x, s32 y, u16 frames, ByteArg flag);
+void start_axis_move(struct FieldObj *ent, s32 a, s32 b, s32 c);
+s8 collide_react(u32 unused, struct FieldObj *obj, struct FieldObj *other, s32 dist, s32 speed, s32 chanceX,
                  s32 chanceY, s32 boxFlags, s32 boxIndex);
 
 /*
@@ -33,7 +32,7 @@ s8 collide_react(u32 unused, struct Enemy *obj, struct Enemy *other, s32 dist, s
  * sensor[5] pixels along z, takes the entry's sprite value from +0x108, clears the landing flag
  * (+0x1D6 bit 0) and moves on to enemy_fall_landing_step.
  */
-void enemy_move_axis(struct Room *owner, struct Enemy *ent, u32 *stateOut)
+void enemy_move_axis(struct Room *owner, struct FieldObj *ent, u32 *stateOut)
 {
     u8 *ai;
     u8 *params;
@@ -47,9 +46,9 @@ void enemy_move_axis(struct Room *owner, struct Enemy *ent, u32 *stateOut)
 
     ai = (u8 *)ent + 0x58;
     params = (u8 *)ent + 0x100;
-    sensor = ent->sensor;
-    ent->index = rand_below(4, mt19937_next());
-    speed = *(u16 *)(params + ent->index * 2);
+    sensor = ent->ai.sensor;
+    ent->ai.index = rand_below(4, mt19937_next());
+    speed = *(u16 *)(params + ent->ai.index * 2);
     kick = *(u16 *)(params + rand_below(2, mt19937_next()) * 2 + 0x30);
     rise = (u16)sensor[5];
     if (find_active_entry(owner, &activeIdx) != 0)
@@ -62,12 +61,12 @@ void enemy_move_axis(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     }
     /* owner->party[broIdx] */
     bro = *(owner->entries + broIdx);
-    collide_react((u32)owner, ent, (struct Enemy *)bro, kick, speed, (s8)params[0x40], (s8)params[0x41], 0x22,
-                  0);
-    start_axis_move(ent, ent->posZ + (rise << 8), ent->steps, 0);
+    collide_react((u32)owner, ent, (struct FieldObj *)bro, kick, speed, (s8)params[0x40], (s8)params[0x41],
+                  0x22, 0);
+    start_axis_move(ent, ent->posZ + (rise << 8), ent->moveTime, 0);
     obj_set_cell_coord((struct FieldObj *)ent, 0, 2);
-    ent->unk214.bits.mode = 1;
-    ((struct Mode3 *)&ent->unk24)->mode = 0;
+    ent->flags.bits.state = 1;
+    ((struct Mode3 *)&ent->touch.bytes.b24)->mode = 0;
     /* ai + 0x178 is ent->index */
     ent->sprite->animSpeed = *(u16 *)(params + *(u16 *)(ai + 0x178) * 2 + 8);
     ((struct Flags8 *)(ai + 0x17E))->bit0 = 0;
@@ -80,41 +79,41 @@ void enemy_move_axis(struct Room *owner, struct Enemy *ent, u32 *stateOut)
  * picked entry's u16 at params + 0x28) and sets the flag. Then drops the height unk18 by zspeed
  * each frame; on reaching the floor it either lunges again or hops to its partner, at random.
  */
-void enemy_fall_landing_step(struct Room *owner, struct Enemy *ent, u32 *stateOut)
+void enemy_fall_landing_step(struct Room *owner, struct FieldObj *ent, u32 *stateOut)
 {
     u8 *params;
     s16 *sensor;
     u8 moving;
 
     params = (u8 *)ent + 0x100;
-    sensor = ent->sensor;
-    if (((struct Flags8 *)&ent->unk1D6)->bit0 == 0)
+    sensor = ent->ai.sensor;
+    if (((struct Flags8 *)&ent->ai.flags.byte)->bit0 == 0)
     {
         if (ent->sprite->frame > 1)
         {
-            ent->unk214.bits.mode = 0;
+            ent->flags.bits.state = 0;
         }
         moving = step_pos_xyz(ent);
         if (moving == 0)
         {
             /* unk2D4: floor height, 24.8 fixed point */
-            ent->unk2D4 = (u16)sensor[4] << 8;
-            ent->unk2DC = *(u16 *)(params + ent->index * 2 + 0x28);
-            ent->unk214.bits.mode = 1;
-            ((struct Mode3 *)&ent->unk24)->mode = 0;
-            ((struct Flags8 *)&ent->unk1D6)->bit0 = 1;
+            ent->moveDestZ = (u16)sensor[4] << 8;
+            ent->moveStepZ = *(u16 *)(params + ent->ai.index * 2 + 0x28);
+            ent->flags.bits.state = 1;
+            ((struct Mode3 *)&ent->touch.bytes.b24)->mode = 0;
+            ((struct Flags8 *)&ent->ai.flags.byte)->bit0 = 1;
         }
     }
     else
     {
         if (ent->sprite->flags.bits.animDone)
         {
-            ent->unk214.bits.mode = 0;
+            ent->flags.bits.state = 0;
         }
-        ent->unk18 = ent->unk18 - ent->unk2DC;
-        if (ent->unk18 <= ent->unk2D4)
+        ent->zOffset = ent->zOffset - ent->moveStepZ;
+        if (ent->zOffset <= ent->moveDestZ)
         {
-            ent->unk18 = ent->unk2D4;
+            ent->zOffset = ent->moveDestZ;
             if (rand_below(0x64, mt19937_next()) & 1)
             {
                 *stateOut = (u32)enemy_move_axis;
@@ -127,7 +126,7 @@ void enemy_fall_landing_step(struct Room *owner, struct Enemy *ent, u32 *stateOu
     }
 }
 
-void enemy_hop_to_partner(struct Room *owner, struct Enemy *ent, u32 *stateOut)
+void enemy_hop_to_partner(struct Room *owner, struct FieldObj *ent, u32 *stateOut)
 {
     u8 *ai;
     u8 *params;
@@ -145,11 +144,11 @@ void enemy_hop_to_partner(struct Room *owner, struct Enemy *ent, u32 *stateOut)
 
     ai = (u8 *)ent + 0x58;
     params = (u8 *)ent + 0x100;
-    rec = ent->rec;
-    sensor = ent->sensor;
-    ent->index = rand_below(4, mt19937_next());
-    speed = *(u16 *)(ent->index * 2 + (u32)rec + 0x26);
-    scale = *(u8 *)(ent->index + (u32)rec + 0x2E);
+    rec = ent->ai.rec;
+    sensor = ent->ai.sensor;
+    ent->ai.index = rand_below(4, mt19937_next());
+    speed = *(u16 *)(ent->ai.index * 2 + (u32)rec + 0x26);
+    scale = *(u8 *)(ent->ai.index + (u32)rec + 0x2E);
     rise = (u16)sensor[5];
     /* owner->party[...] */
     if (find_active_entry(owner, &activeIdx) != 0)
@@ -163,15 +162,15 @@ void enemy_hop_to_partner(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy) << 4;
     dx = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx, len) * scale;
     dy = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy, len) * scale;
-    z = bro->posZ + (rise << 8) - (ent->posZ + ent->unk18);
+    z = bro->posZ + (rise << 8) - (ent->posZ + ent->zOffset);
     if (find_active_entry(owner, &activeIdx) != 0)
         bro = *(owner->entries + activeIdx);
     else
         bro = *(struct FieldObj **)(owner + ((owner->flags208 << 30) >> 31) * 4 + 0x28);
     start_move_to_3d(ent, dx, dy, z, speed, (u8)1);
     obj_set_cell_coord((struct FieldObj *)ent, 0, 2);
-    ent->unk214.bits.mode = 1;
-    ((struct Mode3 *)&ent->unk24)->mode = 0;
+    ent->flags.bits.state = 1;
+    ((struct Mode3 *)&ent->touch.bytes.b24)->mode = 0;
     /* ai + 0x178 is ent->index */
     ent->sprite->animSpeed = *(u16 *)(params + *(u16 *)(ai + 0x178) * 2 + 8);
     ((struct Flags8 *)(ai + 0x17E))->bit0 = 0;
@@ -185,41 +184,41 @@ void enemy_hop_to_partner(struct Room *owner, struct Enemy *ent, u32 *stateOut)
  * floor height (sensor[4] pixels) and the fall speed and sets the flag. Then drops the height
  * unk18 by zspeed each frame until it reaches the floor.
  */
-void enemy_state_step_xyz(struct Room *owner, struct Enemy *ent, u32 *stateOut)
+void enemy_state_step_xyz(struct Room *owner, struct FieldObj *ent, u32 *stateOut)
 {
     struct Record *rec;
     s16 *sensor;
     u8 moving;
 
-    rec = ent->rec;
-    sensor = ent->sensor;
-    if (((struct Flags8 *)&ent->unk1D6)->bit0 == 0)
+    rec = ent->ai.rec;
+    sensor = ent->ai.sensor;
+    if (((struct Flags8 *)&ent->ai.flags.byte)->bit0 == 0)
     {
         if (ent->sprite->frame > 1)
         {
-            ent->unk214.bits.mode = 0;
+            ent->flags.bits.state = 0;
         }
         moving = step_pos_xyz(ent);
         if (moving == 0)
         {
             /* unk2D4: floor height, 24.8 fixed point */
-            ent->unk2D4 = (u16)sensor[4] << 8;
-            ent->unk2DC = *(u16 *)((u8 *)rec + ent->index * 2 + 0x32);
-            ent->unk214.bits.mode = 1;
-            ((struct Mode3 *)&ent->unk24)->mode = 0;
-            ((struct Flags8 *)&ent->unk1D6)->bit0 = 1;
+            ent->moveDestZ = (u16)sensor[4] << 8;
+            ent->moveStepZ = *(u16 *)((u8 *)rec + ent->ai.index * 2 + 0x32);
+            ent->flags.bits.state = 1;
+            ((struct Mode3 *)&ent->touch.bytes.b24)->mode = 0;
+            ((struct Flags8 *)&ent->ai.flags.byte)->bit0 = 1;
         }
     }
     else
     {
         if (ent->sprite->flags.bits.animDone)
         {
-            ent->unk214.bits.mode = 0;
+            ent->flags.bits.state = 0;
         }
-        ent->unk18 = ent->unk18 - ent->unk2DC;
-        if (ent->unk18 <= ent->unk2D4)
+        ent->zOffset = ent->zOffset - ent->moveStepZ;
+        if (ent->zOffset <= ent->moveDestZ)
         {
-            ent->unk18 = ent->unk2D4;
+            ent->zOffset = ent->moveDestZ;
             *stateOut = (u32)enemy_move_axis;
         }
     }
@@ -229,7 +228,7 @@ void enemy_state_step_xyz(struct Room *owner, struct Enemy *ent, u32 *stateOut)
  * refreshes the "bro inside the enemy's box" bit 0 (set_box_flag_1d8), sets bit 1 when a bro has
  * state 4 (bro 0 only while bits 1 and 2 are clear) and a bro is active, clears it again once both
  * bros are at height 0, then runs the current state handler (unk1A0[0], the Ai's slot 0x148). */
-void enemy_update_draw_flags(struct Room *owner, struct Enemy *ent)
+void enemy_update_draw_flags(struct Room *owner, struct FieldObj *ent)
 {
     u8 *ai;
     struct Sprite *sprite;
@@ -241,7 +240,7 @@ void enemy_update_draw_flags(struct Room *owner, struct Enemy *ent)
     sprite = ent->sprite;
     flags = &ent->unk1D8;
     sprite->animSpeed = (*flags << 30) >> 31 ? 0x40 : 0x20;
-    set_box_flag_1d8(owner, ent, (u32 *)ent->unk1A0);
+    set_box_flag_1d8(owner, ent, (u32 *)ent->ai.handler);
     if ((((*flags << 29) >> 31) == 0 && ((*flags << 30) >> 31) == 0 &&
          ((s16)((struct FieldObj *)owner->entries[0])->action) == 4) ||
         ((s16)((struct FieldObj *)owner->entries[1])->action) == 4)
@@ -257,20 +256,20 @@ void enemy_update_draw_flags(struct Room *owner, struct Enemy *ent)
         ((struct Flags8 *)(ai + 0x180))->bit1 = 0;
     }
     stateSlot = ai + 0x148;
-    ((void (*)(struct Room *, struct Enemy *, u8 *))(*(void **)stateSlot))(owner, ent, stateSlot);
+    ((void (*)(struct Room *, struct FieldObj *, u8 *))(*(void **)stateSlot))(owner, ent, stateSlot);
 }
 
 /* Sets bit 0 of the enemy's flags at 0x1D8 while the owner's active partner stands inside the
  * enemy's sensor box (ent->sensor, in 16-px tiles, grown by 0x20 px on each side); clears it
  * when there is no active partner or it is outside. */
-void set_box_flag_1d8(struct Room *owner, struct Enemy *ent, u32 *stateOut)
+void set_box_flag_1d8(struct Room *owner, struct FieldObj *ent, u32 *stateOut)
 {
     s16 *sensor;
     s16 box[8];
     u8 activeSlot;
     struct FieldObj *partner;
 
-    sensor = ent->sensor;
+    sensor = ent->ai.sensor;
     if (find_active_entry(owner, &activeSlot) == 0)
     {
         ((struct Flags8 *)&ent->unk1D8)->bit0 = 0;
@@ -299,24 +298,24 @@ void set_box_flag_1d8(struct Room *owner, struct Enemy *ent, u32 *stateOut)
    (posZ + unk18) in unk2C4 and picks where the fall ends (unk2D4, compared with posZ + unk18): with
    a 3% chance at height 0x1800, otherwise 0x2400 (36 px) below where it is now. Clears the landing
    flag (+0x1D6 bit 0), sets bit 1 and goes on in fall_landing_active. */
-void enemy_start_fall(struct Room *owner, struct Enemy *ent, u32 *stateOut)
+void enemy_start_fall(struct Room *owner, struct FieldObj *ent, u32 *stateOut)
 {
     u8 *ai = (u8 *)ent + 0x58;
     u8 chance[2];
     u8 *roll;
     s32 percent;
 
-    ent->unk2C4 = ent->posZ + ent->unk18;
+    ent->moveStartZ = ent->posZ + ent->zOffset;
     chance[0] = 3; /* percent */
     roll = &chance[1];
     *roll = rand_below(100, mt19937_next());
     percent = (s8) * (volatile u8 *)chance;
     if ((s8) * (volatile u8 *)roll - percent < 0)
-        ent->unk2D4 = 0x1800;
+        ent->moveDestZ = 0x1800;
     else
-        ent->unk2D4 = ent->posZ + ent->unk18 - 0x2400;
-    ent->unk2DC = 0x100;
-    ent->unk214.bits.mode = 4;
+        ent->moveDestZ = ent->posZ + ent->zOffset - 0x2400;
+    ent->moveStepZ = 0x100;
+    ent->flags.bits.state = 4;
     /* ai + 0x17E is ent->unk1D6 */
     ((struct Flags8 *)(ai + 0x17E))->bit0 = 0;
     ((struct Flags8 *)(ai + 0x17E))->bit1 = 1;
@@ -328,13 +327,13 @@ void enemy_start_fall(struct Room *owner, struct Enemy *ent, u32 *stateOut)
  * chase that bro (enemy_seek_partner_axis) if unk1D8 bit 0 (the bro is inside the enemy's box,
  * see set_box_flag_1d8) and bit 1 are both set, otherwise wander (start_axis_wander_alt).
  * With no active bro the in-box flag is cleared and the fall goes on. */
-void fall_landing_pick_1d8(struct Room *owner, struct Enemy *ent, u32 *stateOut)
+void fall_landing_pick_1d8(struct Room *owner, struct FieldObj *ent, u32 *stateOut)
 {
     u8 broIdx;
     struct FieldObj *bro;
 
-    ent->unk18 = ent->unk18 - ent->unk2DC;
-    if ((*(u32 *)&ent->unk24 & 0x18000) != 0)
+    ent->zOffset = ent->zOffset - ent->moveStepZ;
+    if ((*(u32 *)&ent->touch.bytes.b24 & 0x18000) != 0)
     {
         if ((ent->unk1D8 << 31) != 0 && (ent->unk1D8 << 30) < 0 && find_active_entry(owner, &broIdx) != 0)
         {
@@ -351,7 +350,7 @@ void fall_landing_pick_1d8(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     }
     /* owner->party[broIdx] */
     bro = *(owner->entries + broIdx);
-    if (ent->posZ + ent->unk18 > bro->posZ + bro->zOffset + 0x2D00)
+    if (ent->posZ + ent->zOffset > bro->posZ + bro->zOffset + 0x2D00)
     {
         return;
     }
@@ -365,7 +364,7 @@ void fall_landing_pick_1d8(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     }
 }
 
-void enemy_seek_partner_axis(struct Room *owner, struct Enemy *ent, u32 *stateOut)
+void enemy_seek_partner_axis(struct Room *owner, struct FieldObj *ent, u32 *stateOut)
 {
     s32 wanderDist = 0x200;
     s32 height = 0x6C00;
@@ -376,9 +375,9 @@ void enemy_seek_partner_axis(struct Room *owner, struct Enemy *ent, u32 *stateOu
     {
         wander_to_edge(ent, 0x40, wanderDist);
         start_axis_move(ent, height, 0, 1);
-        ent->unk214.bits.mode = 4;
-        ((struct Flags8 *)&ent->unk1D6)->bit0 = 0;
-        ((struct Flags8 *)&ent->unk1D6)->bit1 = 1;
+        ent->flags.bits.state = 4;
+        ((struct Flags8 *)&ent->ai.flags.byte)->bit0 = 0;
+        ((struct Flags8 *)&ent->ai.flags.byte)->bit1 = 1;
         *stateOut = (u32)walk_step_z_plain;
     }
     else
@@ -400,9 +399,9 @@ void enemy_seek_partner_axis(struct Room *owner, struct Enemy *ent, u32 *stateOu
         start_axis_move(ent, zTarget, 0x28, 1);
         do
         {
-            ent->unk214.bits.mode = 4;
-            ((struct Flags8 *)&ent->unk1D6)->bit0 = 0;
-            ((struct Flags8 *)&ent->unk1D6)->bit1 = 1;
+            ent->flags.bits.state = 4;
+            ((struct Flags8 *)&ent->ai.flags.byte)->bit0 = 0;
+            ((struct Flags8 *)&ent->ai.flags.byte)->bit1 = 1;
             ((struct Flags8 *)&ent->unk1D8)->bit2 = 1;
         } while (0);
         *stateOut = (u32)advance_and_step_z_alt;
@@ -413,7 +412,7 @@ void enemy_seek_partner_axis(struct Room *owner, struct Enemy *ent, u32 *stateOu
    active party member in its sensor box, bit 1 of the enemy's AI block (ai + 0x180) is set. The bit is
    cleared once both of the owner's unk200 partners are idle. Then the enemy's state handler (ai + 0x148)
    runs with the owner, the enemy and its slot. */
-void enemy_check_owner_box(struct Room *owner, struct Enemy *ent)
+void enemy_check_owner_box(struct Room *owner, struct FieldObj *ent)
 {
     u8 *ai;
     u8 *flags;
@@ -427,11 +426,11 @@ void enemy_check_owner_box(struct Room *owner, struct Enemy *ent)
     u8 *handler;
 
     ai = (u8 *)ent + 0x58;
-    sensor = (s16 *)((u8 *)ent->sensor + 8);
+    sensor = (s16 *)((u8 *)ent->ai.sensor + 8);
     sprite = ent->sprite;
     flags = &ent->unk1D8;
     sprite->animSpeed = (*flags << 30) < 0 ? 0x40 : 0x20;
-    set_box_flag_1d8(owner, ent, (u32 *)ent->unk1A0);
+    set_box_flag_1d8(owner, ent, (u32 *)ent->ai.handler);
     if (((*flags << 29) >= 0 && (*flags << 30) >= 0 &&
          ((s16)((struct FieldObj *)owner->entries[0])->action) == 4) ||
         ((s16)((struct FieldObj *)owner->entries[1])->action) == 4)
@@ -458,31 +457,31 @@ void enemy_check_owner_box(struct Room *owner, struct Enemy *ent)
         ((struct Flags8 *)(ai + 0x180))->bit1 = 0;
     }
     handler = ai + 0x148;
-    ((void (*)(struct Room *, struct Enemy *, u8 *))(*(void **)handler))(owner, ent, handler);
+    ((void (*)(struct Room *, struct FieldObj *, u8 *))(*(void **)handler))(owner, ent, handler);
 }
 
 /* Enemy state: enemy_start_fall, but the fall goes on in fall_landing. Starts a slow fall (1 px a
    frame, sprite mode 4), remembers its current height (posZ + unk18) in unk2C4 and picks where the
    fall ends (unk2D4): with a 3% chance at height 0x1800, otherwise 0x2400 (36 px) below where it is
    now. Clears the landing flag (+0x1D6 bit 0) and sets bit 1. */
-void enemy_start_fall_alt(struct Room *owner, struct Enemy *ent, u32 *stateOut)
+void enemy_start_fall_alt(struct Room *owner, struct FieldObj *ent, u32 *stateOut)
 {
     u8 *ai = (u8 *)ent + 0x58;
     u8 chance[2];
     u8 *roll;
     s32 percent;
 
-    ent->unk2C4 = ent->posZ + ent->unk18;
+    ent->moveStartZ = ent->posZ + ent->zOffset;
     chance[0] = 3; /* percent */
     roll = &chance[1];
     *roll = rand_below(100, mt19937_next());
     percent = (s8) * (volatile u8 *)chance;
     if ((s8) * (volatile u8 *)roll - percent < 0)
-        ent->unk2D4 = 0x1800;
+        ent->moveDestZ = 0x1800;
     else
-        ent->unk2D4 = ent->posZ + ent->unk18 - 0x2400;
-    ent->unk2DC = 0x100;
-    ent->unk214.bits.mode = 4;
+        ent->moveDestZ = ent->posZ + ent->zOffset - 0x2400;
+    ent->moveStepZ = 0x100;
+    ent->flags.bits.state = 4;
     /* ai + 0x17E is ent->unk1D6 */
     ((struct Flags8 *)(ai + 0x17E))->bit0 = 0;
     ((struct Flags8 *)(ai + 0x17E))->bit1 = 1;

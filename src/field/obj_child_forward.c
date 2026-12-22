@@ -329,8 +329,8 @@ struct FieldObj *obj_init_with_child(struct FieldObj *obj, u32 defId, u32 childA
 
         *childSlot = (struct FieldObj *)obj_attach_child(block, -1, childArg, defIndex, (u8 *)obj);
     }
-    ((struct SpinRecoverBits *)&obj->u.bro.contact.byte)->b0 = 1;
-    ((struct SpinRecoverBits *)&obj->u.bro.contact.byte)->mid12 = 0;
+    ((struct SpinRecoverBits *)&obj->u.enemy.flags.bytes.b33C)->b0 = 1;
+    ((struct SpinRecoverBits *)&obj->u.enemy.flags.bytes.b33C)->mid12 = 0;
     if (test_flag(gSaveData + 0x38C, NULL, ((*(u32 *)((u8 *)obj + 0x22C) << 10) >> 20) + 0x960) == 1)
     {
         ((struct Bit0 *)&obj->flags.bytes.b20C)->b0 = 0;
@@ -350,15 +350,16 @@ struct FieldObj *obj_init_with_child(struct FieldObj *obj, u32 defId, u32 childA
    0x20D bit 5 and slot33C bit 0, sets state 5 and makes the object hop (height 0x40, gravity 0x20). */
 void obj_reset_movement(struct FieldObj *obj)
 {
-    ((struct Bits33E *)&obj->u.bro.blockIndex)->mode = 1;
-    ((struct Bits33E *)&obj->u.bro.blockIndex)->b2 = obj->flags.bits.airborne & 1;
+    ((struct Bits33E *)(s8 *)&obj->u.enemy.flags.bytes.b33E)->mode = 1;
+    ((struct Bits33E *)(s8 *)&obj->u.enemy.flags.bytes.b33E)->b2 = obj->flags.bits.airborne & 1;
     obj->flags.bits.airborne = 0;
-    ((struct SpinRecoverBits *)&obj->u.bro.contact.byte)->b0 = 0;
-    obj->u.bro.prevBlockIndex = obj->heading;
-    if (((struct SpinRecoverBits *)&obj->u.bro.contact.byte)->b3 == 0)
+    ((struct SpinRecoverBits *)&obj->u.enemy.flags.bytes.b33C)->b0 = 0;
+    obj->u.enemy.savedHeading = obj->heading;
+    if (((struct SpinRecoverBits *)&obj->u.enemy.flags.bytes.b33C)->b3 == 0)
     {
-        ((struct SpinRecoverBits *)&obj->u.bro.contact.byte)->b3 = 1;
-        ((struct SpinRecoverBits *)&obj->u.bro.contact.byte)->bits4 = (obj->flags.bytes.b214 << 29) >> 29;
+        ((struct SpinRecoverBits *)&obj->u.enemy.flags.bytes.b33C)->b3 = 1;
+        ((struct SpinRecoverBits *)&obj->u.enemy.flags.bytes.b33C)->bits4 =
+            (obj->flags.bytes.b214 << 29) >> 29;
     }
     ((struct Lo3Bits *)&obj->flags.bytes.b214)->lo3 = 5;
     motion_obj_set_move_target((struct FieldObj *)obj, 0x40, 0x20, -1);
@@ -380,7 +381,7 @@ void obj_update_mode(struct FieldObj *obj)
 
     if ((*(u32 *)&obj->flags.bytes.b20C & (u32)gDispCntHiShadow) == (u32)gDispCntHiShadow)
     {
-        mode = ((u32)((u8)obj->u.bro.blockIndex) << 30) >> 30;
+        mode = ((u32)((u8)((s8)obj->u.enemy.flags.bytes.b33E)) << 30) >> 30;
         switch (mode)
         {
         case 1:
@@ -388,8 +389,8 @@ void obj_update_mode(struct FieldObj *obj)
             {
                 obj->heading = 0x80;
                 obj->zOffset = 0;
-                obj->u.bro.contactKind = 3;
-                ((struct Bits33E *)(u8 *)&obj->u.bro.blockIndex)->mode = 2;
+                obj->u.enemy.spinTimer = 3;
+                ((struct Bits33E *)(u8 *)(s8 *)&obj->u.enemy.flags.bytes.b33E)->mode = 2;
             }
             else
             {
@@ -398,41 +399,43 @@ void obj_update_mode(struct FieldObj *obj)
             break;
         case 2:
         {
-            u32 timer = obj->u.bro.contactKind - 1;
+            u32 timer = obj->u.enemy.spinTimer - 1;
 
-            obj->u.bro.contactKind = timer;
+            obj->u.enemy.spinTimer = timer;
             if ((timer << 24) == 0)
             {
-                obj->u.bro.contactKind = 60;
-                ((struct Bits33E *)(u8 *)&obj->u.bro.blockIndex)->mode = 3;
+                obj->u.enemy.spinTimer = 60;
+                ((struct Bits33E *)(u8 *)(s8 *)&obj->u.enemy.flags.bytes.b33E)->mode = 3;
             }
             break;
         }
         case 3:
         {
-            u32 timer = obj->u.bro.contactKind - 1;
+            u32 timer = obj->u.enemy.spinTimer - 1;
             s32 left;
 
-            obj->u.bro.contactKind = timer;
+            obj->u.enemy.spinTimer = timer;
             left = (s8)timer;
             if (left == 0)
             {
-                u32 savedBit5 = (((u8)obj->u.bro.blockIndex) << 29) >> 31;
+                u32 savedBit5 = (((u8)((s8)obj->u.enemy.flags.bytes.b33E)) << 29) >> 31;
 
                 obj->flags.bits.airborne = savedBit5;
-                obj->heading = ((u8)obj->u.bro.prevBlockIndex);
+                obj->heading = ((u8)((s8)obj->u.enemy.savedHeading));
                 obj->spriteOfsX = left;
-                ((struct Bits33CByte *)&obj->u.bro.contact.byte)->b0 = 1;
-                if (((struct Bits33CByte *)&obj->u.bro.contact.byte)->b7)
+                ((struct Bits33CByte *)&obj->u.enemy.flags.bytes.b33C)->b0 = 1;
+                if (((struct Bits33CByte *)&obj->u.enemy.flags.bytes.b33C)->b7)
                 {
-                    ((struct ObjBits33D *)obj)->lo3 = ((struct Bits33CByte *)&obj->u.bro.contact.byte)->bits4;
+                    ((struct ObjBits33D *)obj)->lo3 =
+                        ((struct Bits33CByte *)&obj->u.enemy.flags.bytes.b33C)->bits4;
                 }
                 else
                 {
-                    ((struct ObjBits214 *)obj)->lo3 = ((struct Bits33CByte *)&obj->u.bro.contact.byte)->bits4;
+                    ((struct ObjBits214 *)obj)->lo3 =
+                        ((struct Bits33CByte *)&obj->u.enemy.flags.bytes.b33C)->bits4;
                 }
-                ((struct SpinRecoverBits *)&obj->u.bro.contact.byte)->b3 = 0;
-                ((struct Bits33E *)(u8 *)&obj->u.bro.blockIndex)->mode = 0;
+                ((struct SpinRecoverBits *)&obj->u.enemy.flags.bytes.b33C)->b3 = 0;
+                ((struct Bits33E *)(u8 *)(s8 *)&obj->u.enemy.flags.bytes.b33E)->mode = 0;
             }
             else
             {

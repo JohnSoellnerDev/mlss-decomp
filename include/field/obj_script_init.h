@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-struct Enemy;
+struct FieldObj;
 
 /* Flags-class constructor and sprite sync helpers, the wander state and the no-op callback stubs. */
 
@@ -17,7 +17,7 @@ void obj_script_slot_nop_3(void);
 void obj_script_slot_nop_4(void);
 void obj_script_slot_nop_5(void);
 void obj_random_pick(u32 owner, u8 *obj, u32 *state);
-void obj_random_enter(struct Enemy *owner, u8 *obj, u32 *state);
+void obj_random_enter(struct FieldObj *owner, u8 *obj, u32 *state);
 void obj_bind_callbacks(u32 owner, u8 *obj);
 void obj_bind_callbacks_entry(u32 owner, u8 *obj);
 void obj_call_hook_1a0(u32 arg, u8 *obj);

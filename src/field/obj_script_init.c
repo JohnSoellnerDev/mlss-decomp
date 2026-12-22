@@ -15,6 +15,7 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "struct/main_obj.h"
+#include "struct/field_obj.h"
 
 struct HookObj
 {
@@ -122,7 +123,7 @@ void obj_random_pick(u32 owner, u8 *obj, u32 *state)
     dists = obj + 0x130;
     dist = *(u16 *)(dists + distOfs);
     speed = *(s16 *)(speeds + (rand_below(4, mt19937_next()) << 1));
-    wander_to_edge((struct Enemy *)obj, dist, speed);
+    wander_to_edge((struct FieldObj *)obj, dist, speed);
     vx = (u16 *)(obj + 0x242);
     vy = (u16 *)(obj + 0x244);
     vxRaw = *vx;
@@ -143,15 +144,15 @@ void obj_random_pick(u32 owner, u8 *obj, u32 *state)
 /* Walk-mode step: moves the object one frame. Once its walk ends (moving is 0), it either enters zone
  * mode 4 when it overlaps a zone, or picks a random wait from the table at +0x128, stores it in the wait
  * timer at +0x1D2, and hands over to tick_store, which counts the wait down and then calls obj_random_pick. */
-void obj_random_enter(struct Enemy *owner, u8 *obj, u32 *state)
+void obj_random_enter(struct FieldObj *owner, u8 *obj, u32 *state)
 {
     u8 moving;
     u32 ofs;
     u16 *waitTimes;
     u16 wait;
 
-    moving = step_pos_xy_c((struct Enemy *)obj);
-    if (zone_overlap_code(owner, (struct Enemy *)obj, 0) != 0)
+    moving = step_pos_xy_c((struct FieldObj *)obj);
+    if (zone_overlap_code((struct Room *)owner, (struct FieldObj *)obj, 0) != 0)
     {
         ((struct Mode3 *)(obj + 0x214))->mode = 4;
     }
@@ -172,7 +173,7 @@ void obj_random_enter(struct Enemy *owner, u8 *obj, u32 *state)
  * and hook1A0 is the random-wait state obj_random_pick. */
 void obj_bind_callbacks(u32 owner, u8 *obj)
 {
-    reset_record_fields((struct Enemy *)obj);
+    reset_record_fields((struct FieldObj *)obj);
     ((struct HookObj *)obj)->hook198 = obj_call_hook_1a0;
     ((struct HookObj *)obj)->hook1A0 = obj_random_pick;
 }

@@ -441,14 +441,44 @@ struct FieldObjBro
     struct FieldObj *partner; /* 0x388 */
 };
 
+/* FieldObjEnemy.flags */
+struct FieldObjEnemyFlagBits
+{
+    /* 0x33C */
+    u8 unk33C_0 : 1;
+    u8 linkMode : 2; /* 1, 2: its body is active in its place */
+    u8 stateSaved : 1; /* savedState holds the state from before the spin */
+    u8 savedState : 3;
+    u8 statePending : 1;
+    /* 0x33D */
+    u8 pendingState : 3; /* the state to take when linkMode ends */
+    u8 unk33D_3 : 1;
+    u8 unk33D_4 : 4;
+    /* 0x33E */
+    u8 spinStep : 2; /* step of the spin-and-recover sequence (obj_update_mode), 0: none */
+    u8 savedAirborne : 1; /* airborne from before the spin */
+    u8 unk33E_3 : 1;
+    u8 unk33E_4 : 1;
+    u8 unk33E_5 : 3;
+} __attribute__((packed));
+
+union FieldObjEnemyFlags
+{
+    struct
+    {
+        u8 b33C;
+        u8 b33D;
+        u8 b33E;
+    } __attribute__((packed)) bytes;
+    struct FieldObjEnemyFlagBits bits;
+} __attribute__((packed));
+
 /* What only enemies have (FIELD_OBJ_ENEMY). */
 struct FieldObjEnemy
 {
-    u8 flags33C;
-    u8 flags33D;
-    u8 flags33E;
-    u8 savedHeading; /* 0x33F */
-    u8 shakeTimer; /* 0x340 */
+    union FieldObjEnemyFlags flags; /* 0x33C */
+    u8 savedHeading; /* 0x33F: from before the spin */
+    u8 spinTimer; /* 0x340 */
     u8 filler5[3];
     struct FieldObj *body; /* 0x344: the second object it is made of */
 };
