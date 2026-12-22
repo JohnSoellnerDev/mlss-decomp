@@ -300,7 +300,7 @@ void hero_b_join_partner(struct Actor *body)
     {
         if (body_b->work.vars[0] != 0)
         {
-            effect_spawn_at(0x2FF9, body_b->posX / 0x100, body_b->posY / 0x100, body_b->posZ / 0x100, body_b);
+            effect_spawn_at(0x2FF9, POS_PX(body_b), body_b);
             set_slot_value(0x30, -1);
             if (ACTOR_ACTIVE(body))
             {
@@ -843,7 +843,7 @@ void pair_action_settle(struct Actor *body)
     if (body_b->flags.motion.done)
     {
         set_slot_value(0x30, -1);
-        effect_spawn_at(0x2FF9, body_b->posX / 0x100, body_b->posY / 0x100, body_b->posZ / 0x100, body_b);
+        effect_spawn_at(0x2FF9, POS_PX(body_b), body_b);
         if (ACTOR_ACTIVE(body_b))
         {
             sprite_set_action(body_b, 0xB, 0x2061, 0);

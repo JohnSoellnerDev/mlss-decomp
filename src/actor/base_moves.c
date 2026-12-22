@@ -52,7 +52,7 @@ void obj_pose_active_aim_at_owner_part(struct Actor *obj)
         start_motion(obj);
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->animSpeed = 0x10;
-        effect_spawn_at(0x1071, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x1071, BASE_PX(obj), obj);
         obj->state = obj_begin_hover_at_base;
     }
 }
@@ -80,7 +80,7 @@ void obj_begin_approach(struct Actor *obj)
         start_motion(obj);
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->animSpeed = 0x10;
-        effect_spawn_at(0x1071, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x1071, BASE_PX(obj), obj);
         obj->state = obj_begin_idle_at_base;
     }
 }
@@ -138,7 +138,7 @@ void obj_begin_move_to_owner(struct Actor *obj)
         start_motion(obj);
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->animSpeed = 0x10;
-        effect_spawn_at(0x1071, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x1071, BASE_PX(obj), obj);
         obj->state = obj_begin_drop_to_base;
     }
 }
@@ -309,11 +309,11 @@ void obj_tick_counter_place(struct Actor *obj)
         obj->work.pick.frame = 0;
         if (obj->work.pick.variant == 0)
         {
-            effect_spawn_at(0x125C, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+            effect_spawn_at(0x125C, BASE_PX(obj), obj);
         }
         else
         {
-            effect_spawn_at(0x1274, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+            effect_spawn_at(0x1274, BASE_PX(obj), obj);
         }
     }
 }
@@ -328,12 +328,12 @@ void base_moves_obj_wait_ready_place_sprite(struct Actor *obj)
         sprite_set_action(obj, 2, 0, 0);
         if (obj->work.pick.variant == 0)
         {
-            effect_spawn_at(0x1254, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+            effect_spawn_at(0x1254, BASE_PX(obj), obj);
             set_slot_value(0x88, -1);
         }
         else
         {
-            effect_spawn_at(0x126C, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+            effect_spawn_at(0x126C, BASE_PX(obj), obj);
             set_slot_value(0x88, -1);
         }
         obj->state = obj_begin_table_move;
@@ -928,7 +928,7 @@ void obj_begin_linked_wait(struct Actor *obj)
         obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, 9, 0, 0);
-        effect_spawn_at(0xED2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0xED2, BASE_PX(obj), obj);
         obj->timer = 0;
         obj->state = obj_wait_timer_sprite_notify;
         set_slot_value(0x81, -1);
@@ -947,7 +947,7 @@ void obj_wait_timer_sprite_notify(struct Actor *obj)
 {
     if (++obj->timer > 15)
     {
-        effect_spawn_at(0xED2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0xED2, BASE_PX(obj), obj);
         obj->timer = 0;
     }
     if (obj->motionLeft == 0)
@@ -1023,7 +1023,7 @@ void obj_action3_place_sprite(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        effect_spawn_at(0xE92, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0xE92, BASE_PX(obj), obj);
         sprite_set_action(obj, 3, 0, 0);
         obj->state = obj_begin_move_fixed_x;
         set_slot_value(0x127, -1);

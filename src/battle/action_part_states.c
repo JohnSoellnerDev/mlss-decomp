@@ -125,7 +125,7 @@ void wait_child_then_place(struct Actor *obj)
         obj_release(child);
         sound_stop_song(0x10F);
         part = obj->part;
-        place_targets(obj, part->homeX / 0x100, part->homeY / 0x100, part->homeZ / 0x100, 0x100);
+        place_targets(obj, HOME_PX(part), 0x100);
         set_motion_start(obj, 0x300);
         set_slot_value(0x11B, -1);
         obj->state = wait_move_then_clear;
@@ -308,7 +308,7 @@ void wait_move_then_place_base(struct Actor *obj)
         sprite_set_action(obj, 6, 0, 0);
         obj->sprite->flags.bits.mode = 1;
         sound_stop_song(0x112);
-        effect_spawn_at(0x215C, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x215C, BASE_PX(obj), obj);
         obj->state = start_progress_30_then_wait;
     }
 }
@@ -360,7 +360,7 @@ void wait_move_then_place_base_b(struct Actor *obj)
         sprite_set_action(obj, 6, 0, 0);
         obj->sprite->flags.bits.mode = 1;
         sound_stop_song(0x112);
-        effect_spawn_at(0x215C, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x215C, BASE_PX(obj), obj);
         obj->state = start_progress_30_then_wait_b;
     }
 }
@@ -1120,7 +1120,7 @@ void obj_fly_to_scene_target(struct Actor *obj)
         obj->posZ = targetZ;
         obj->baseZ = targetZ;
         sprite_set_action(obj, 3, 0, 0);
-        place_targets(obj, part->homeX / 0x100, part->homeY / 0x100, part->homeZ / 0x100, 0x100);
+        place_targets(obj, HOME_PX(part), 0x100);
         set_motion_start(obj, 0x300);
         sound_stop_song(0x83);
         obj->state = obj_finish_when_idle;

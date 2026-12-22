@@ -33,7 +33,7 @@ void map_view_map_obj_setup_sprites(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 6, 0, 0);
-        effect_spawn_at(0x10EE, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x10EE, BASE_PX(obj), obj);
         obj->state = map_obj_hide_step;
         upper = obj_spawn(obj->part, 0x408E, obj->baseX / 0x100, obj->baseY / 0x100 + 1,
                           obj->baseZ / 0x100 + obj->work.vars[1], obj->sprite->oam.bits.flipX, 1);
@@ -190,7 +190,7 @@ void map_obj_place_and_count(struct Actor *obj)
         sprite_set_action(obj, 4, 0, 0);
         obj->timer = obj->work.vars[2];
         obj->state = map_obj_count_down;
-        effect_spawn_at(0x10E6, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x10E6, BASE_PX(obj), obj);
         set_slot_value(0x120, -1);
     }
 }
@@ -241,7 +241,7 @@ void map_obj_action5_spawn(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 5, 0, 0);
-        effect_spawn_at(0x12E2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x12E2, BASE_PX(obj), obj);
         head = obj_spawn(obj->part, 0x412E, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
                          obj->baseZ / 0x100 + 0x30, obj->sprite->oam.bits.flipX, 1);
         sprite_set_action(head, 1, 0, 0);
@@ -969,7 +969,7 @@ void map_obj_place_at_base(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
-        effect_spawn_at(0x12D5, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x12D5, BASE_PX(obj), obj);
         obj->state = map_obj_action4_wait;
     }
 }

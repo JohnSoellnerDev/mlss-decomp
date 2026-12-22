@@ -38,9 +38,9 @@ void spawn_child_pose(struct Actor *body)
             sprite_set_action(body, 8, 0, 0);
         body->state = update_pose_if_shown_b;
         if (body->work.vars[0] < 0)
-            effect_spawn_at(0xF69, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
+            effect_spawn_at(0xF69, BASE_PX(body), body);
         else
-            effect_spawn_at(0xF75, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
+            effect_spawn_at(0xF75, BASE_PX(body), body);
         spawnX = body->baseX / 0x100 - 0x12;
         spawnY = body->baseY / 0x100 + 1;
         spawnZ = body->baseZ / 0x100 + 0x1D;
@@ -222,7 +222,7 @@ s32 try_lookup_slot(struct Actor *body, struct Actor *partner, s32 kind)
 s32 finish_and_remove(struct Actor *body, struct Actor *partner, s32 kind)
 {
     change_item_count(body->work.vars[0] & 0x7F, 1);
-    effect_spawn_at(0xF93, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
+    effect_spawn_at(0xF93, BASE_PX(body), body);
     set_slot_value(0x152, -1);
     obj_release(body);
     return 0;

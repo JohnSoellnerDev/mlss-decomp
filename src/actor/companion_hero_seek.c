@@ -61,7 +61,7 @@ void spawn_two_children(struct Actor *body)
         child->vz = 1;
 
         set_slot_value(0x15D, -1);
-        effect_spawn_at(0x2C7D, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
+        effect_spawn_at(0x2C7D, POS_PX(body), body);
         body->state = random_timers_init;
     }
 }
@@ -95,7 +95,7 @@ void update_pose_timers(struct Actor *body)
     }
     if (--body->work.vars[3] < 0)
     {
-        effect_spawn_at(0x2C7D, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
+        effect_spawn_at(0x2C7D, POS_PX(body), body);
         body->work.vars[3] = rand_below(10, mt19937_next()) + 50;
     }
     /* bit 0: the child was placed by its attached sprite, bit 1: the grandchild */
@@ -418,7 +418,7 @@ void start_anim4_fx(struct Actor *body)
     {
         sprite_set_action(body, 4, 0x40BE, 0);
         body->sprite->flags.bits.mode = 1;
-        effect_spawn_at(0x11B8, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
+        effect_spawn_at(0x11B8, POS_PX(body), body);
         body->state = spawn_two_children;
     }
 }
@@ -444,7 +444,7 @@ void start_anim_by_hero(struct Actor *body)
             body->sprite->flags.bits.mode = 1;
         }
     }
-    effect_spawn_at(0x11E6, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
+    effect_spawn_at(0x11E6, POS_PX(body), body);
     body->state = follow_hero_anim;
 }
 
@@ -487,7 +487,7 @@ void fx_then_stop(struct Actor *body)
     state_stack_advance_progress(body);
     if (body->flags.motion.done)
     {
-        effect_spawn_at(0x11F0, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
+        effect_spawn_at(0x11F0, POS_PX(body), body);
         if (body->part->hp != 0)
         {
             body->motionStart = UDIV(PROGRESS_FULL, 40);
@@ -770,7 +770,7 @@ void attach_to_heroes(struct Actor *body)
     state_stack_advance_progress(body);
     if (body->flags.motion.done)
     {
-        effect_spawn_at(0x11F0, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
+        effect_spawn_at(0x11F0, POS_PX(body), body);
         if (heroA->body.mode.bits.side == SIDE_HERO)
         {
             body->owner = bodyA;
@@ -901,7 +901,7 @@ void fx_anim8(struct Actor *body)
         sprite_set_action(body, 8, 0x40BF, 0);
         body->sprite->flags.bits.mode = 1;
     }
-    effect_spawn_at(0x11E6, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
+    effect_spawn_at(0x11E6, POS_PX(body), body);
     body->state = start_anim9;
 }
 
@@ -1363,7 +1363,7 @@ void anim_0c_fx_at_pos(struct Actor *body)
         sprite_set_action(body, 0xC, 0x40BF, 0);
         body->sprite->flags.bits.mode = 1;
         set_slot_value(0xD5, -1);
-        effect_spawn_at(0x1B78, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
+        effect_spawn_at(0x1B78, POS_PX(body), body);
         body->state = start_wander_timers;
     }
 }

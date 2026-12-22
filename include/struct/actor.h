@@ -501,6 +501,10 @@ static inline s16 actor_progress(struct Actor *actor)
 #define TIMING_RESULT(actor) ((actor)->u.timing >> 12)
 #define SET_TIMING_RESULT(actor, result) ((actor)->u.timing = TIMING_COUNT(actor) | ((result) << 12))
 
+/* The position in whole pixels: the arguments x, y and z of a call */
+#define POS_PX(actor) (actor)->posX / 0x100, (actor)->posY / 0x100, (actor)->posZ / 0x100
+#define BASE_PX(actor) (actor)->baseX / 0x100, (actor)->baseY / 0x100, (actor)->baseZ / 0x100
+
 /* The moves along a path (place_targets, step_motion) keep both ends of an axis, in pixels, in targetX, targetY and
  * targetZ: PATH_ENDS(actor->targetX) */
 struct PathEnds

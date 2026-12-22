@@ -96,7 +96,7 @@ void timed_child_effects(struct Actor *body)
         if (body->work.vars[3] == 0)
         {
             body->work.vars[3] = 20;
-            effect_spawn_at(0x227F, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
+            effect_spawn_at(0x227F, BASE_PX(body), body);
         }
     }
     if (++body->timer > 49)
@@ -110,7 +110,7 @@ void timed_child_effects(struct Actor *body)
         else
         {
             obj_detach_active(body->child->sprite);
-            effect_spawn_at(0x2291, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
+            effect_spawn_at(0x2291, BASE_PX(body), body);
             sprite_set_action(body, 9, 0, 0);
             body->sprite->flags.bits.mode = 0;
             body->state = spawn_twelve_parts;
@@ -133,7 +133,7 @@ void spawn_twelve_parts(struct Actor *body)
 
     if (body->sprite->flags.bits.animDone)
     {
-        effect_spawn_at(0x229B, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
+        effect_spawn_at(0x229B, BASE_PX(body), body);
         child = body->child;
         child->posX = body->posX;
         child->posY = body->posY;
@@ -266,7 +266,7 @@ s32 tick_timer_or_remove(struct Actor *body, struct Actor *hitter, s32 kind)
     }
     if (body->u.dx == 0)
     {
-        effect_spawn_at(0x22AB, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, NULL);
+        effect_spawn_at(0x22AB, BASE_PX(body), NULL);
         set_slot_value(0x55, -1); /* plays sound 0x55 */
         obj_release(body);
         return -2;
@@ -938,7 +938,7 @@ void step_and_detach_child(struct Actor *body)
                                (member->part->id != -1) ? HIT_LUIGI | HIT_HAMMER | HIT_COUNTER
                                                         : HIT_MARIO | HIT_HAMMER | HIT_COUNTER);
         partner->jumpInit = 0x193;
-        effect_spawn_at(0x2659, partner->posX / 0x100, partner->posY / 0x100, partner->posZ / 0x100, partner);
+        effect_spawn_at(0x2659, POS_PX(partner), partner);
         obj_detach_active(body->sprite);
         body->state = remove_when_group_idle;
     }
@@ -972,7 +972,7 @@ s32 slot_effect_then_detach(struct Actor *body, struct Actor *other, s32 kind)
 
     if (slot == 0)
     {
-        effect_spawn_at(0x2661, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
+        effect_spawn_at(0x2661, POS_PX(body), body);
         obj_list_remove(body);
         body->owner = &body->part->body;
         body->state = group_targets_then_step;
@@ -985,7 +985,7 @@ s32 slot_effect_then_detach(struct Actor *body, struct Actor *other, s32 kind)
 s32 link_partner_effect_remove(struct Actor *body, struct Actor *partner, s32 kind)
 {
     s32 result = partner_link_update(body, partner, kind);
-    effect_spawn_at(0x2651, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
+    effect_spawn_at(0x2651, POS_PX(body), body);
     obj_release(body);
     return result;
 }

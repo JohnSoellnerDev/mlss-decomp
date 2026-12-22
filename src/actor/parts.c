@@ -32,7 +32,7 @@ void obj_spawn_part_sprite(struct Actor *obj)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->flags.bits.mode = 1;
-        effect_spawn_at(0x1079, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x1079, BASE_PX(obj), obj);
         if (obj->work.vars[0] == 0)
         {
             set_slot_value(0x113, -1);
@@ -308,7 +308,7 @@ void parts_obj_wait_ready_place_sprite(struct Actor *obj)
     {
         sprite_set_action(obj, 5, 0, 0);
         obj->sprite->flags.bits.mode = 1;
-        effect_spawn_at(0x1089, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x1089, BASE_PX(obj), obj);
         obj->timer = 0;
         obj->state = obj_timer_up_then_idle;
     }
@@ -355,7 +355,7 @@ void parts_obj_fall_step(struct Actor *obj)
  * divided by 0x100 for pixels), then releases the object. */
 void obj_place_sprite_and_finish(struct Actor *obj)
 {
-    effect_spawn_at(0x1081, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+    effect_spawn_at(0x1081, BASE_PX(obj), obj);
     obj_release(obj);
 }
 
@@ -435,12 +435,12 @@ void obj_active_place_then_wait(struct Actor *obj)
         if (obj->work.aim.hero == 0)
         {
             sprite_set_action(obj, 3, 0, 0);
-            effect_spawn_at(0x1284, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+            effect_spawn_at(0x1284, BASE_PX(obj), obj);
         }
         else
         {
             sprite_set_action(obj, 4, 0, 0);
-            effect_spawn_at(0x128D, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+            effect_spawn_at(0x128D, BASE_PX(obj), obj);
         }
         // both variants play the same sound
         if (obj->work.aim.variant == 0)
@@ -811,7 +811,7 @@ void obj_pose_active_place_sprite_a(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
-        effect_spawn_at(0xEDB, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0xEDB, BASE_PX(obj), obj);
         obj->timer = 0x4A;
         effect_spawn_at(0xEEA, obj->owner->part->homeX / 0x100 + 0x30, obj->owner->part->homeY / 0x100,
                         obj->baseZ / 0x100 + 0x48, obj);
@@ -885,7 +885,7 @@ void obj_timer_spawn_effect_place(struct Actor *obj)
             sprite_set_action(obj, 1, 0, 0);
             gEffectFollower = effect_from_table_obj(obj, 0x14F2);
             obj->handlers[1] = obj_lookup_place_cull;
-            effect_spawn_at(0xF16, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+            effect_spawn_at(0xF16, BASE_PX(obj), obj);
             obj->state = obj_pose_active_effect_b;
         }
     }
@@ -899,7 +899,7 @@ s32 obj_lookup_place_cull(struct Actor *obj, struct Actor *partner, s32 kind)
 
     if (contact == 0)
     {
-        effect_spawn_at(0xF24, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0xF24, BASE_PX(obj), obj);
         obj_release(obj);
         obj->state = obj_pose_active_finish;
     }
@@ -959,7 +959,7 @@ void obj_move_place_cull(struct Actor *obj)
     obj->posZ = height;
     if (height <= 2047)
     {
-        effect_spawn_at(0xF08, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0xF08, BASE_PX(obj), obj);
         obj_release(obj);
     }
 }
@@ -1033,7 +1033,7 @@ void obj_pose_active_effect_c(struct Actor *obj)
 void obj_place_sprite_finish_b(struct Actor *obj)
 {
     set_slot_value(0xAD, -1);
-    effect_spawn_at(0xEFF, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+    effect_spawn_at(0xEFF, BASE_PX(obj), obj);
     obj_release(obj);
 }
 
@@ -1073,7 +1073,7 @@ void obj_active_place_wait(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
-        effect_spawn_at(EFFECT_ACTIVE_BURST, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(EFFECT_ACTIVE_BURST, BASE_PX(obj), obj);
         obj->timer = 0x4A;
         set_slot_value(0x119, -1);
         obj->state = obj_timer_spawn_child_b;

@@ -56,7 +56,7 @@ void hero_pose_and_fx(struct Actor *body)
         body->motionSpeed = 0x66;
         body->sprite->animSpeed = 6;
     }
-    effect_spawn_at(1, bodyA->posX / 0x100, bodyA->posY / 0x100, bodyA->posZ / 0x100, bodyA);
+    effect_spawn_at(1, POS_PX(bodyA), bodyA);
     if (ACTOR_ACTIVE(bodyA))
     {
         place_targets(bodyA, bodyA->part->homeX / 0x100 + 0x18, bodyA->part->homeY / 0x100,
@@ -341,7 +341,7 @@ void hero_a_step_end_fx(struct Actor *body)
             sprite_set_action(heroA, 0, 0x2004, 0);
             heroA->sprite->flags.bits.mode = 1;
         }
-        effect_spawn_at(0x33, heroA->posX / 0x100, heroA->posY / 0x100, heroA->posZ / 0x100, heroA);
+        effect_spawn_at(0x33, POS_PX(heroA), heroA);
         body->state = hero_pair_place_finish_t3cc;
     }
 }
@@ -447,7 +447,7 @@ void hero_a_place_at_data_target(struct Actor *body)
         {
             /* the data's target, from 8.8 fixed point to pixels */
             data = heroBody->part;
-            place_targets(heroBody, data->homeX / 0x100, data->homeY / 0x100, data->homeZ / 0x100, -1);
+            place_targets(heroBody, HOME_PX(data), -1);
             heroBody->arcHeight = heroBody->baseZ / 0x100 + 0x16;
             set_motion_offsets(heroBody, 0x833);
         }
@@ -871,8 +871,7 @@ void hero_b_step_end_fx(struct Actor *body)
             sprite_set_action(heroBody, 0, 0x2005, 0);
             heroBody->sprite->flags.bits.mode = 1;
         }
-        effect_spawn_at(0x33, heroBody->posX / 0x100, heroBody->posY / 0x100, heroBody->posZ / 0x100,
-                        heroBody);
+        effect_spawn_at(0x33, POS_PX(heroBody), heroBody);
         body->state = hero_pair_place_both_finish_t399;
     }
 }
@@ -974,7 +973,7 @@ void hero_b_place_at_data_target(struct Actor *body)
         if (ACTOR_ACTIVE(heroBody))
         {
             data = heroBody->part;
-            place_targets(heroBody, data->homeX / 0x100, data->homeY / 0x100, data->homeZ / 0x100, -1);
+            place_targets(heroBody, HOME_PX(data), -1);
             heroBody->arcHeight = heroBody->baseZ / 0x100 + 26;
             set_motion_offsets(heroBody, 0x880);
         }

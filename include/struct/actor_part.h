@@ -247,4 +247,7 @@ struct ActorPart
     u8 filler12E[0x130 - 0x12E];
 };
 
+/* The home position in whole pixels: the arguments x, y and z of a call */
+#define HOME_PX(part) (part)->homeX / 0x100, (part)->homeY / 0x100, (part)->homeZ / 0x100
+
 #endif /* GUARD_STRUCT_ACTOR_PART_H */

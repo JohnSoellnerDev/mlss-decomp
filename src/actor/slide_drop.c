@@ -398,7 +398,7 @@ void actor_scroll_out_left(struct Actor *obj)
 {
     if ((++obj->timer) > 0x10)
     {
-        effect_spawn_at(0x1C81, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x1C81, BASE_PX(obj), obj);
         obj->timer = 0;
     }
     obj->posX -= obj->work.turn.speed;
@@ -418,7 +418,7 @@ void actor_move_to_part_x(struct Actor *obj)
 {
     if ((++obj->timer) > 0x10)
     {
-        effect_spawn_at(0x1C81, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x1C81, BASE_PX(obj), obj);
         obj->timer = 0;
     }
     obj->posX -= obj->work.turn.speed;
@@ -697,7 +697,7 @@ void actor_wait_index_action6(struct Actor *obj)
     }
     if ((--obj->timer << 16) <= 0)
     {
-        effect_spawn_at(0x1C9F, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x1C9F, BASE_PX(obj), obj);
         obj->timer = 15;
     }
     if (obj->motionLeft == 0)

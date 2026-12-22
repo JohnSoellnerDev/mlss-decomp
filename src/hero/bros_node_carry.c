@@ -361,7 +361,7 @@ void hero_a_advance_place_pair_5d20(struct Actor *body)
         if (ACTOR_ACTIVE(bodyB))
         {
             data = bodyB->part;
-            place_targets(bodyB, data->homeX / 0x100, data->homeY / 0x100, data->homeZ / 0x100, -1);
+            place_targets(bodyB, HOME_PX(data), -1);
             set_motion_start(bodyB, 0x400);
         }
         if (MODE_IS_ACTIVE(bodyB->mode.byte))
@@ -454,7 +454,6 @@ void hero_a_advance_place_pair_6100(struct Actor *body)
     {
         if (ACTOR_ACTIVE(&hero_a->body))
         {
-            /* home position, 24.8 fixed point to whole units (rounding toward zero) */
             HERO_WALK_HOME(body_a, 0x400);
         }
         if (ACTOR_ACTIVE(body_a))
@@ -468,7 +467,7 @@ void hero_a_advance_place_pair_6100(struct Actor *body)
         if (ACTOR_ACTIVE(body_b))
         {
             data = body_b->part;
-            place_targets(body_b, data->homeX / 0x100, data->homeY / 0x100, data->homeZ / 0x100, -1);
+            place_targets(body_b, HOME_PX(data), -1);
             set_motion_start(body_b, 0x400);
         }
         if (MODE_IS_ACTIVE(body_b->mode.byte))
@@ -863,7 +862,7 @@ void hero_b_gate_place_pair_6e34(struct Actor *body)
         if (ACTOR_ACTIVE(bodyB))
         {
             data = bodyB->part;
-            place_targets(bodyB, data->homeX / 0x100, data->homeY / 0x100, data->homeZ / 0x100, -1);
+            place_targets(bodyB, HOME_PX(data), -1);
             set_motion_start(bodyB, 0x400);
         }
         if (MODE_IS_ACTIVE(bodyB->mode.byte))
@@ -980,7 +979,7 @@ void hero_pair_place_finish_on_b_active(struct Actor *body)
         if (ACTOR_ACTIVE(bodyB))
         {
             data = bodyB->part;
-            place_targets(bodyB, data->homeX / 0x100, data->homeY / 0x100, data->homeZ / 0x100, -1);
+            place_targets(bodyB, HOME_PX(data), -1);
             set_motion_start(bodyB, 0x400);
         }
         if (MODE_IS_ACTIVE(bodyB->mode.byte))

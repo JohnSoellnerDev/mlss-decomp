@@ -367,7 +367,7 @@ struct Actor *effect_from_table_obj(struct Actor *obj, u32 row)
     void (*follow)(struct Actor *);
     const u16 *header;
 
-    follower = obj_spawn(obj->part, 0, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, 0, 1);
+    follower = obj_spawn(obj->part, 0, BASE_PX(obj), 0, 1);
     header = &gOffsetRows[row];
     follower->mode.bits.noContact = 1;
     follower->boxMinX = header[0];
@@ -503,7 +503,7 @@ void obj_finish_placement(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         hero = obj->part;
-        place_targets(obj, hero->homeX / 0x100, hero->homeY / 0x100, hero->homeZ / 0x100, 0x100);
+        place_targets(obj, HOME_PX(hero), 0x100);
         set_motion_start(obj, 0x400);
         sprite_set_action(obj, 0, (hero->id == PART_ID_MARIO) ? 0x2002 : 0x204F, 0);
         obj->sprite->oam.bits.flipX = 1;
@@ -1353,7 +1353,7 @@ void finish_step_and_place(struct Actor *obj)
     {
         set_slot_value(0x2E, -1);
         obj->sprite->flags.bits.hold = 0;
-        effect_spawn_at(0x33, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x33, BASE_PX(obj), obj);
         obj->sprite->flags.bits.mode = 1;
         obj->state = obj_finish_placement;
     }
@@ -2031,7 +2031,7 @@ void spawn_pose_child(struct Actor *obj)
     child->work.args.x = obj->work.args.x;
     child->work.args.spawnId = obj->work.args.spawnId;
     child->drawGroup = 0xFF;
-    effect_spawn_at(0xBDA, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+    effect_spawn_at(0xBDA, BASE_PX(obj), obj);
     sprite_set_action(obj, 3, 0, 0);
     obj->attack = NULL;
     obj->state = on_arrive_if_posed;

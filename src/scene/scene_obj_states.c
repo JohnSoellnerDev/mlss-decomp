@@ -198,7 +198,7 @@ void obj_motion_then_place_part(struct Actor *obj)
         {
             effectId += 8;
         }
-        effect_spawn_at(effectId, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(effectId, BASE_PX(obj), obj);
         obj->state = obj_place_at_scene_offset;
         sound_stop_song(0x89);
         set_slot_value(0x41, -1);
@@ -331,7 +331,7 @@ void obj_place_at_slot_offset(struct Actor *obj)
         place_targets(obj, 0x60 - obj->u.dx / 2, 0x6C, 0, 0x100);
         set_motion_start(obj, 0x300);
         sprite_set_action(obj, 0xA, 0, 0);
-        effect_spawn_at(0x2669, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x2669, BASE_PX(obj), obj);
         obj->state = obj_wait_motion_then_flags;
     }
 }
@@ -427,7 +427,7 @@ void obj_wave_step_a(struct Actor *obj)
         {
             effect -= 9;
         }
-        effect_spawn_at(effect, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(effect, BASE_PX(obj), obj);
         obj->motionSpeed = 4;
     }
     obj->motionSpeed--;
@@ -475,7 +475,7 @@ void obj_wave_step_b(struct Actor *obj)
         {
             effect -= 9;
         }
-        effect_spawn_at(effect, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(effect, BASE_PX(obj), obj);
         obj->motionSpeed = 6; /* effect countdown */
     }
     obj->motionSpeed--;
@@ -516,7 +516,7 @@ void obj_countdown_then_place(struct Actor *obj)
         {
             if (obj->timer == 0)
             {
-                effect_spawn_at(0x2700, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+                effect_spawn_at(0x2700, BASE_PX(obj), obj);
                 obj->timer = 0x3E7;
             }
             obj->timer--;
@@ -548,7 +548,7 @@ void obj_anim6_spawn_child(struct Actor *obj)
     {
         sprite_set_action(obj, 6, 0, 0);
         obj->sprite->flags.bits.mode = 1;
-        effect_spawn_at(0x270E, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x270E, BASE_PX(obj), obj);
         child = obj_spawn_linked(obj, 0x4040, NULL);
         /* positions are in 1/256 pixels */
         x = child->baseX - 0x400;
@@ -656,7 +656,7 @@ void obj_spawn_and_place_part(struct Actor *obj)
     }
     obj_list_push_default(part);
     part->handlers[2] = obj_lookup_slot_or_place;
-    effect_spawn_at(0x2716, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+    effect_spawn_at(0x2716, BASE_PX(obj), obj);
     part->state = obj_place_by_owner_kind;
     obj->state = obj_anim_d_if_active;
     set_slot_value(0x6A, -1);
@@ -706,7 +706,7 @@ s32 obj_lookup_slot_or_place(struct Actor *part, struct Actor *hitter, s32 kind)
         place_targets(part, thrower->baseX / 0x100 + 4, thrower->baseY / 0x100 + 1,
                       thrower->baseZ / 0x100 + 0x28, -1);
         set_step_and_offsets(part, gNodeChainStepTable[data->body.work.scene.phase], 0x50);
-        effect_spawn_at(0x2661, hitter->baseX / 0x100, hitter->baseY / 0x100, hitter->baseZ / 0x100, hitter);
+        effect_spawn_at(0x2661, BASE_PX(hitter), hitter);
         part->sprite->oam.bits.flipX = 0;
         part->work.scene.phase = 0;
         part->state = obj_phase_countdown;
@@ -1030,8 +1030,7 @@ void obj_place_scene_target(struct Actor *obj)
 {
     if (gWorld->blockingTasks == NULL)
     {
-        place_targets(obj, obj->part->homeX / 0x100, obj->part->homeY / 0x100, obj->part->homeZ / 0x100,
-                      0x100);
+        place_targets(obj, HOME_PX(obj->part), 0x100);
         set_motion_start(obj, 0x400);
         sprite_set_action(obj, 2, 0, 0);
         obj->state = obj_release_when_idle_a;
@@ -1121,7 +1120,7 @@ s32 callback_return_0(struct Actor *obj, struct Actor *partner, s32 kind)
  * over to obj_idle_anim_b_part. */
 void obj_start_scene_move(struct Actor *obj)
 {
-    place_targets(obj, obj->part->homeX / 0x100, obj->part->homeY / 0x100, obj->part->homeZ / 0x100, 0x100);
+    place_targets(obj, HOME_PX(obj->part), 0x100);
     set_motion_start(obj, 0x300);
     obj->work.scene.phase = 0;
     obj->state = obj_idle_anim_b_part;
@@ -1232,7 +1231,7 @@ void callback_noop(struct Actor *obj)
    sets its motion start to 0x300, plays action 0xC, and moves on to obj_release_when_idle_c. */
 void obj_place_scene_anim_c(struct Actor *obj)
 {
-    place_targets(obj, obj->part->homeX / 0x100, obj->part->homeY / 0x100, obj->part->homeZ / 0x100, 0x100);
+    place_targets(obj, HOME_PX(obj->part), 0x100);
     set_motion_start(obj, 0x300);
     sprite_set_action(obj, 0xC, 0, 0);
     obj->state = obj_release_when_idle_c;
@@ -1252,7 +1251,7 @@ void obj_idle_anim_b_part(struct Actor *obj)
             world_set_link_callback(obj_detach_from_scene);
             obj->work.scene.phase = 1;
         }
-        effect_spawn_at(0x2689, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x2689, BASE_PX(obj), obj);
         obj->state = obj_wait_world_then_flags;
     }
 }
@@ -1298,8 +1297,7 @@ void obj_place_scene_hold(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
-        place_targets(obj, obj->part->homeX / 0x100, obj->part->homeY / 0x100, obj->part->homeZ / 0x100,
-                      0x100);
+        place_targets(obj, HOME_PX(obj->part), 0x100);
         set_motion_start(obj, 0x400);
         sprite_set_action(obj, 0xA, 0, 0);
         obj->state = obj_release_when_idle_b;
@@ -1387,7 +1385,7 @@ void obj_move_toward_owner(struct Actor *obj)
     }
     if (obj->sprite->flags.bits.animDone)
     {
-        effect_spawn_at(0x2764, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x2764, BASE_PX(obj), obj);
         obj_release(obj);
         set_slot_value(0x88, -1);
         set_slot_value(0xA3, -1);
@@ -1414,7 +1412,7 @@ void obj_place_part_timer(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 4, 0, 0);
-        effect_spawn_at(0x2700, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x2700, BASE_PX(obj), obj);
         obj->timer = 0;
         obj->work.scene.phase = 4;
         obj->state = obj_countdown_then_place;
@@ -1468,7 +1466,7 @@ void obj_track_scene_part(struct Actor *obj)
             {
                 trailEffect = 0x2971;
             }
-            effect_spawn_at(trailEffect, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+            effect_spawn_at(trailEffect, BASE_PX(obj), obj);
             obj->work.scene.phase = 10;
         }
         obj->work.scene.phase--;
@@ -1531,7 +1529,7 @@ void obj_place_part_mode_anim7(struct Actor *obj)
         {
             effect += 0xE;
         }
-        effect_spawn_at(effect, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(effect, BASE_PX(obj), obj);
         obj->state = obj_scene_move_or_stop;
         set_slot_value(0x55, -1);
     }
@@ -1548,8 +1546,7 @@ void obj_scene_move_or_stop(struct Actor *obj)
     {
         if (obj->work.vars[0] != 0)
         {
-            place_targets(obj, obj->part->homeX / 0x100, obj->part->homeY / 0x100, obj->part->homeZ / 0x100,
-                          0x100);
+            place_targets(obj, HOME_PX(obj->part), 0x100);
             set_motion_start(obj, 0x200);
             sprite_set_action(obj, 0x19, 0, 0);
             obj->work.scene.phase = 0;
@@ -1588,7 +1585,7 @@ void obj_spawn_child(struct Actor *obj)
         thrown->showFlags.bits.shadow = 2;
         obj_list_push_default(thrown);
         thrown->handlers[1] = obj_query_contact_step;
-        effect_spawn_at(0x28F8, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x28F8, BASE_PX(obj), obj);
         obj->state = obj_stop_anim_clear_cb;
         set_slot_value(0xA0, -1);
     }
@@ -1700,7 +1697,7 @@ void obj_place_sprite_part(struct Actor *obj)
     part->posZ = item->homeZ;
     sprite_set_action(part, -1, -1, 0);
     sprite_entry_update(part->sprite);
-    effect_spawn_at(0x2900, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+    effect_spawn_at(0x2900, BASE_PX(obj), obj);
     obj_release(obj);
     obj->state = NULL;
     set_slot_value(0xAD, -1);
@@ -1809,7 +1806,7 @@ void obj_phase_wait_idle(struct Actor *obj)
 {
     if (obj->work.scene.phase == 0)
     {
-        effect_spawn_at(EFFECT_MOTION_TRAIL, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(EFFECT_MOTION_TRAIL, BASE_PX(obj), obj);
         obj->work.scene.phase = 10;
     }
     obj->work.scene.phase -= 1;

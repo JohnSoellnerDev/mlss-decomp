@@ -29,8 +29,7 @@ void spawn_child_and_arm(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        child = obj_spawn(obj->part, 0x40B5, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
-                          obj->sprite->oam.bits.flipX, 1);
+        child = obj_spawn(obj->part, 0x40B5, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->drawGroup = obj->drawGroup;
         child->drawDepth = obj->drawDepth - 1;
@@ -71,7 +70,7 @@ void wait_timer_then_move(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        effect_spawn_at(0x21A6, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x21A6, BASE_PX(obj), obj);
         obj->timer = 8;
     }
     if (obj->motionLeft == 0)
@@ -105,7 +104,7 @@ void spawn_slot_sprite(struct Actor *obj)
         sprite_set_action(obj, 6, 0x40B4, 0);
         sprite_set_action(obj->child, 6, 0, 0);
         sound_stop_song(0x6C);
-        effect_spawn_at(0x21C6, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x21C6, BASE_PX(obj), obj);
         shooter = gWorld->slots[0];
         shot = &shooter->body;
         sprite_entry_update(shot->sprite);
@@ -235,7 +234,7 @@ void wait_timer_then_place(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        effect_spawn_at(0x21E9, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x21E9, BASE_PX(obj), obj);
         obj->timer = 8;
     }
     if (obj->motionLeft == 0)
@@ -259,7 +258,7 @@ s32 obj_setup_and_place(struct Actor *obj, struct Actor *partner, s32 kind)
     set_slot_value(0x55, -1);
     obj->drawDepth = obj->owner->drawDepth - 2;
     sprite_set_action(obj, 3, 0x40AE, 0);
-    effect_spawn_at(0x21E1, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+    effect_spawn_at(0x21E1, BASE_PX(obj), obj);
     obj->work.hop.speed = 0x300; /* upward speed */
     obj->work.hop.gravity = 0x33;  /* gravity */
     obj->work.hop.phase = 1;
@@ -299,8 +298,7 @@ void spawn_child_and_place(struct Actor *obj)
     {
         obj_detach_active(gWorld->slots[0]->body.sprite);
         /* bit 6 of pose->oam: facing (mirrored) */
-        child = obj_spawn(obj->part, 0x40B8, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
-                          obj->sprite->oam.bits.flipX, 1);
+        child = obj_spawn(obj->part, 0x40B8, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->drawGroup = obj->drawGroup;
         child->drawDepth = obj->drawDepth - 1;
@@ -308,7 +306,7 @@ void spawn_child_and_place(struct Actor *obj)
         child->state = 0;
         sprite_set_action(obj, 2, 0x40B7, 0);
         sprite_set_action(obj->child, 2, 0, 0);
-        effect_spawn_at(0x21F2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x21F2, BASE_PX(obj), obj);
         obj->state = count_dx_and_notify;
         obj->u.dx = 0;
     }
@@ -323,7 +321,7 @@ void place_and_move_fixed(struct Actor *obj)
     {
         sprite_set_action(obj, 4, 0x40B7, 0);
         sprite_set_action(obj->child, 4, 0, 0);
-        effect_spawn_at(0x21FB, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x21FB, BASE_PX(obj), obj);
         obj->targetX = 0xA000;
         obj->targetY = 0x6800;
         obj->targetZ = 0xA000;
@@ -351,8 +349,7 @@ void timer_spawn_grandchild(struct Actor *obj)
         obj->work.fall.speed = 0x66;
         obj->work.fall.gravity = 0x33;
         /* bit 6 of pose->oam: facing (mirrored) */
-        rider = obj_spawn(obj->part, 0x40BB, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
-                          obj->sprite->oam.bits.flipX, 1);
+        rider = obj_spawn(obj->part, 0x40BB, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
         obj->child->child = rider;
         rider->drawGroup = obj->drawGroup;
         rider->drawDepth = obj->drawDepth + 10;
@@ -384,11 +381,11 @@ void obj_fall_and_split(struct Actor *obj)
         obj_release(obj->child->child);
         sprite_set_action(obj, 6, 0x40B7, 0);
         sprite_set_action(obj->child, 6, 0, 0);
-        effect_spawn_at(0x2204, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, obj);
-        effect_spawn_at(0x220C, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, obj);
+        effect_spawn_at(0x2204, POS_PX(obj), obj);
+        effect_spawn_at(0x220C, POS_PX(obj), obj);
         obj->timer = 0x14;
 
-        leftA = obj_spawn(obj->part, 0x40BA, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, 1, 1);
+        leftA = obj_spawn(obj->part, 0x40BA, POS_PX(obj), 1, 1);
         obj->child->child = leftA;
         leftA->drawGroup = obj->drawGroup;
         leftA->drawDepth = 0x7F;
@@ -406,7 +403,7 @@ void obj_fall_and_split(struct Actor *obj)
         leftA->timer = 0x3C;
         leftA->state = timer_then_step_2b35;
 
-        rightA = obj_spawn(obj->part, 0x40BA, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, 0, 1);
+        rightA = obj_spawn(obj->part, 0x40BA, POS_PX(obj), 0, 1);
         leftA->child = rightA;
         rightA->drawGroup = obj->drawGroup;
         rightA->drawDepth = 0x7F;
@@ -415,7 +412,7 @@ void obj_fall_and_split(struct Actor *obj)
         rightA->timer = 0x3C;
         rightA->state = timer_then_step_2b35;
 
-        leftB = obj_spawn(obj->part, 0x40BA, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, 1, 1);
+        leftB = obj_spawn(obj->part, 0x40BA, POS_PX(obj), 1, 1);
         rightA->child = leftB;
         leftB->drawGroup = obj->drawGroup;
         leftB->drawDepth = 0x7F;
@@ -433,7 +430,7 @@ void obj_fall_and_split(struct Actor *obj)
         leftB->handlers[0] = roll_action_chance;
         leftB->handlers[1] = NULL;
 
-        rightB = obj_spawn(obj->part, 0x40BA, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, 0, 1);
+        rightB = obj_spawn(obj->part, 0x40BA, POS_PX(obj), 0, 1);
         leftB->child = rightB;
         rightB->drawGroup = obj->drawGroup;
         rightB->drawDepth = 0x7F;
@@ -858,7 +855,7 @@ void begin_fx_wait(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 0x13, 0, 0);
-        effect_spawn_at(0x2222, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x2222, BASE_PX(obj), obj);
         obj->state = advance_offset_then_notify;
         obj->u.dx = 0;
     }

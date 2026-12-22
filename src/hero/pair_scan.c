@@ -177,7 +177,7 @@ void hero_b_active_fx_a_anim(struct Actor *body)
             sprite_set_action(body_a, 9, 0x2034, 0);
             body_a->sprite->flags.bits.mode = 1;
         }
-        effect_spawn_at(0, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, body_a);
+        effect_spawn_at(0, POS_PX(body_a), body_a);
         body->state = hero_b_sprite_active_start_step;
     }
 }
@@ -217,7 +217,7 @@ void hero_a_active_place_partner_fx(struct Actor *body)
     if (body_b->flags.motion.done)
     {
         set_slot_value(0x7E, -1);
-        effect_spawn_at(0, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, body_a);
+        effect_spawn_at(0, POS_PX(body_a), body_a);
         if (ACTOR_ACTIVE(body_a))
         {
             place_targets(body_a, partner->baseX / 0x100 + partner->ofsX - 0xA,
@@ -254,7 +254,6 @@ void hero_b_step_link_partner_fx(struct Actor *body)
         body_a->count++;
         if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
         {
-            /* partner's spot, 24.8 fixed point to whole units */
             effect_spawn_at(0, partner->baseX / 0x100 + partner->ofsX, partner->baseY / 0x100 + partner->ofsY,
                             0, partner);
         }
@@ -287,7 +286,6 @@ void hero_a_sprite_active_target_or_next(struct Actor *body)
         {
             if (ACTOR_ACTIVE(body_a))
             {
-                /* 24.8 fixed point to whole units */
                 place_targets(body_a, body_a->baseX / 0x100 + body_a->ofsX - 0x3A,
                               body_a->baseY / 0x100 + body_a->ofsY, 0, -1);
                 body_a->arcHeight = body_a->baseZ / 0x100 + 8;
@@ -323,7 +321,7 @@ void hero_a_step_range_pose_fx(struct Actor *body)
             sprite_set_action(bodyA, HERO_LAND, SPRITE_MARIO, 0);
             bodyA->sprite->flags.bits.mode = 1;
         }
-        effect_spawn_at(0x33, bodyA->posX / 0x100, bodyA->posY / 0x100, bodyA->posZ / 0x100, bodyA);
+        effect_spawn_at(0x33, POS_PX(bodyA), bodyA);
         body->state = hero_pair_pose_a_anim;
     }
 }
@@ -373,7 +371,7 @@ void hero_b_active_fx_a_step_rate(struct Actor *body)
     state_stack_advance_progress(body_b);
     if (body_b->flags.motion.done)
     {
-        effect_spawn_at(0x2FE6, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, body_a);
+        effect_spawn_at(0x2FE6, POS_PX(body_a), body_a);
         set_slot_value(0x7C, -1);
         if (ACTOR_ACTIVE(body_a))
         {
@@ -417,7 +415,7 @@ void hero_a_active_place_b_anim_fx(struct Actor *body)
             sprite_set_action(body_a, 0, 0x2035, 0);
             body_a->sprite->flags.bits.mode = 0;
         }
-        effect_spawn_at(0x2FF9, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, body_a);
+        effect_spawn_at(0x2FF9, POS_PX(body_a), body_a);
         body_a->work.press.hits = 0;
         body_a->work.press.stage = 1;
         SET_TIMING_RESULT(body_b, TIMING_PENDING);
@@ -534,8 +532,7 @@ void hero_b_step_window_a568(struct Actor *body)
             body_set_pose(1, body_a, 0x16, -0x18);
             if (body_a->work.press.stage == firstMark + 1)
             {
-                effect_spawn_at(0x2FF9, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100,
-                                body_a);
+                effect_spawn_at(0x2FF9, POS_PX(body_a), body_a);
                 if (ACTOR_ACTIVE(body_a))
                 {
                     sprite_set_action(body_a, 1, 0x2035, 0);
@@ -544,8 +541,7 @@ void hero_b_step_window_a568(struct Actor *body)
             }
             if (body_a->work.press.stage == secondMark + 1)
             {
-                effect_spawn_at(0x2FF9, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100,
-                                body_a);
+                effect_spawn_at(0x2FF9, POS_PX(body_a), body_a);
                 if (ACTOR_ACTIVE(body_a))
                 {
                     sprite_set_action(body_a, 2, 0x2035, 0);
@@ -629,7 +625,7 @@ void hero_pair_follow_ae14(struct Actor *body)
     if (!hero->body.flags.motion.done)
         return;
 
-    effect_spawn_at(0x2FF9, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, body_a);
+    effect_spawn_at(0x2FF9, POS_PX(body_a), body_a);
     hero->body.work.press.stage--;
     if (gWorld->turnFlags.bits.brosLevel == 0)
     {
@@ -1009,7 +1005,7 @@ reached_done:
             HERO_SET_ACTION(bodyB, HERO_LAND);
             bodyB->sprite->flags.bits.mode = 1;
         }
-        effect_spawn_at(0x33, bodyB->posX / 0x100, bodyB->posY / 0x100, bodyB->posZ / 0x100, bodyB);
+        effect_spawn_at(0x33, POS_PX(bodyB), bodyB);
         body->state = hero_b_sprite_active_place_finish;
     }
 }
@@ -1028,7 +1024,6 @@ void hero_b_sprite_active_place_finish(struct Actor *body)
         set_slot_value(0x53, -1);
         if (ACTOR_ACTIVE(body_b))
         {
-            /* home position, 24.8 fixed point to whole units */
             HERO_WALK_HOME(body_b, 0x400);
         }
         if (ACTOR_ACTIVE(body_b))

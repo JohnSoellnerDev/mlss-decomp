@@ -156,7 +156,7 @@ void float_above_focus(struct Actor *body)
     if (body->work.vars[3]++ > 5)
     {
         body->work.vars[3] = 0;
-        effect_spawn_at(0xE89, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
+        effect_spawn_at(0xE89, POS_PX(body), body);
     }
     if (body->flags.motion.done)
     {
@@ -186,7 +186,7 @@ void draw_while_group_busy(struct Actor *body)
     if (body->work.vars[3]++ > 5)
     {
         body->work.vars[3] = 0;
-        effect_spawn_at(0xE89, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
+        effect_spawn_at(0xE89, POS_PX(body), body);
     }
     if (body->flags.motion.done)
     {
@@ -330,7 +330,7 @@ void float_parts_spawn_part_child(struct Actor *body)
         set_slot_value(0x8B, -1);
         set_slot_value(0x8C, -1);
         sprite_set_action(body, 7, 0, 0);
-        effect_spawn_at(0x1E47, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
+        effect_spawn_at(0x1E47, BASE_PX(body), body);
         child = obj_spawn(body->part, 0x410C, body->baseX / 0x100 - 0x15, body->baseY / 0x100 + 1,
                           body->baseZ / 0x100, 1, 1);
         child->child = body->child;
@@ -467,7 +467,7 @@ void spawn_small_child(struct Actor *body)
         set_slot_value(0x8B, -1);
         set_slot_value(0x8C, -1);
         sprite_set_action(body, 7, 0, 0);
-        effect_spawn_at(0x1E47, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
+        effect_spawn_at(0x1E47, BASE_PX(body), body);
         orbit = obj_spawn(body->part, 0x403D, body->baseX / 0x100 - 0x15, body->baseY / 0x100 + 1,
                           body->baseZ / 0x100, 1, 1);
         orbit->child = body->child;
@@ -617,7 +617,7 @@ void start_anim4_fx_a(struct Actor *body)
 {
     set_slot_value(0xAF, -1);
     sprite_set_action(body, 4, 0, 0);
-    effect_spawn_at(0x1E3D, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
+    effect_spawn_at(0x1E3D, BASE_PX(body), body);
     body->state = start_pair_anims_a;
 }
 
@@ -628,7 +628,7 @@ void start_anim4_fx_b(struct Actor *body)
 {
     set_slot_value(0xAF, -1);
     sprite_set_action(body, 4, 0, 0);
-    effect_spawn_at(0x1E3D, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
+    effect_spawn_at(0x1E3D, BASE_PX(body), body);
     body->state = start_pair_anims_b;
 }
 
@@ -811,14 +811,12 @@ void hero_pair_link(struct Actor *body)
             {
                 if (attachment->sprite->scaleY == 0x100)
                 {
-                    effect_spawn_at(0xE8, attachment->baseX / 0x100, attachment->baseY / 0x100,
-                                    attachment->baseZ / 0x100, hero);
+                    effect_spawn_at(0xE8, BASE_PX(attachment), hero);
                     partner_link_update(body, hero, 0xFF);
                 }
                 else
                 {
-                    effect_spawn_at(0xDF, attachment->baseX / 0x100, attachment->baseY / 0x100,
-                                    attachment->baseZ / 0x100, hero);
+                    effect_spawn_at(0xDF, BASE_PX(attachment), hero);
                 }
                 if (hero->child != NULL)
                 {
@@ -869,8 +867,8 @@ void slide_and_settle(struct Actor *body)
     {
         body->sprite->scaleY = 2;
     }
-    effect_spawn_at(0xDF, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
-    place_targets(body, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, fullScale);
+    effect_spawn_at(0xDF, BASE_PX(body), body);
+    place_targets(body, POS_PX(body), fullScale);
     /* the hero hops: action 5, lifted by 2 pixels */
     body->part->body.mode.bits.hold = 0;
     sprite_set_action(&body->part->body, 5, 0, 0);
@@ -912,7 +910,7 @@ void step_then_effect(struct Actor *body)
         sprite_set_action(body, 9, 0, 0);
         set_slot_value(0x118, -1);
         set_slot_value(0x127, -1);
-        effect_spawn_at(0x1E8A, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
+        effect_spawn_at(0x1E8A, BASE_PX(body), body);
         body->timer = 0x96;
         body->state = hero_helper_spawn;
     }

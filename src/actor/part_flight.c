@@ -73,8 +73,7 @@ void motion_step_3(struct Actor *part)
 {
     if (step_motion(part) == 0)
     {
-        place_targets(part, part->part->homeX / 0x100, part->part->homeY / 0x100, part->part->homeZ / 0x100,
-                      0x100);
+        place_targets(part, HOME_PX(part->part), 0x100);
         set_motion_start(part, 0x380);
         obj_list_remove(part);
         part->state = motion_end;

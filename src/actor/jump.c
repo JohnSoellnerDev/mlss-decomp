@@ -77,12 +77,12 @@ void actor_wait_ready_show_sprite(struct Actor *obj)
         if (obj->work.aim.hero == 1)
         {
             sprite_set_action(obj, 7, 0, 0);
-            effect_spawn_at(0x1D5A, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+            effect_spawn_at(0x1D5A, BASE_PX(obj), obj);
         }
         else
         {
             sprite_set_action(obj, 9, 0, 0);
-            effect_spawn_at(0x1D6E, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+            effect_spawn_at(0x1D6E, BASE_PX(obj), obj);
         }
         obj->state = actor_spawn_child_4072;
     }
@@ -106,8 +106,7 @@ void actor_spawn_child_4072(struct Actor *obj)
         {
             sprite_set_action(obj, HERO_WIND_UP, SPRITE_LUIGI, 0);
         }
-        child = obj_spawn(obj->part, 0x4072, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
-                          obj->sprite->oam.bits.flipX, 1);
+        child = obj_spawn(obj->part, 0x4072, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->flags.bits.noShadow = 1;
         child->touchFlags.bits.hitOnce = obj->touchFlags.bits.hitOnce;
@@ -537,12 +536,12 @@ void jump_obj_fall_step(struct Actor *obj)
         if (obj->targetY == 1)
         {
             sprite_set_action(obj, 8, 0, 0);
-            effect_spawn_at(0x1D82, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+            effect_spawn_at(0x1D82, BASE_PX(obj), obj);
         }
         else
         {
             sprite_set_action(obj, 0xA, 0, 0);
-            effect_spawn_at(0x1D90, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+            effect_spawn_at(0x1D90, BASE_PX(obj), obj);
         }
         obj->state = obj_land_pose_link;
     }

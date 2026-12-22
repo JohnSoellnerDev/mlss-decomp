@@ -100,7 +100,7 @@ in_range_done:
             body_b->sprite->flags.bits.mode = 1;
         }
         /* positions are 24.8 fixed point */
-        effect_spawn_at(0x1E, body_b->posX / 0x100, body_b->posY / 0x100, body_b->posZ / 0x100, body_b);
+        effect_spawn_at(0x1E, POS_PX(body_b), body_b);
         body->state = pair_end_place_both_a;
     }
 }
@@ -647,8 +647,8 @@ void hero_pair_scale_and_settle(struct Actor *body)
     {
         set_slot_value(0x2E, -1);
         partner->sprite->scaleY = 0x100;
-        effect_spawn_at(0x1E, body_b->posX / 0x100, body_b->posY / 0x100, body_b->posZ / 0x100, body_b);
-        effect_spawn_at(0x1E, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, body_a);
+        effect_spawn_at(0x1E, POS_PX(body_b), body_b);
+        effect_spawn_at(0x1E, POS_PX(body_a), body_a);
         if (ACTOR_ACTIVE(body_a))
         {
             HERO_SET_ACTION(body_a, HERO_LAND);
@@ -677,7 +677,6 @@ void pair_end_place_both_b(struct Actor *body)
         set_slot_value(0x53, -1);
         if (ACTOR_ACTIVE(&hero_b->body))
         {
-            /* home position, 24.8 fixed point to whole units (rounding toward zero) */
             HERO_WALK_HOME(body_b, 0x400);
         }
         if (ACTOR_ACTIVE(body_b))
@@ -889,8 +888,8 @@ void hero_pair_arrive(struct Actor *body)
     {
         set_slot_value(0x2E, -1);
         partner->sprite->scaleY = 0x100;
-        effect_spawn_at(0x1E, body_b->posX / 0x100, body_b->posY / 0x100, body_b->posZ / 0x100, body_b);
-        effect_spawn_at(0x1E, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, body_a);
+        effect_spawn_at(0x1E, POS_PX(body_b), body_b);
+        effect_spawn_at(0x1E, POS_PX(body_a), body_a);
         if (ACTOR_ACTIVE(body_a))
         {
             HERO_SET_ACTION(body_a, HERO_LAND);
@@ -1037,7 +1036,7 @@ void hero_b_enter_side(struct Actor *body)
     step_motion(heroB);
     if (heroB->flags.motion.done)
     {
-        effect_spawn_at(0x2FF9, heroB->posX / 0x100, heroB->posY / 0x100, heroB->posZ / 0x100, heroB);
+        effect_spawn_at(0x2FF9, POS_PX(heroB), heroB);
         set_slot_value(0x30, -1);
         heroB->posX += 0x12000;
         heroB->baseX = heroB->posX;

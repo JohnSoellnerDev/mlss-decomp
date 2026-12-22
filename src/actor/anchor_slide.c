@@ -37,7 +37,7 @@ void spawn_child_at_base(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
-        effect_spawn_at(0x2266, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x2266, BASE_PX(obj), obj);
         /* the last argument but one: the pose's mirror bit (bit 6 of oam) */
         child = obj_spawn(obj->part, 0x4144, obj->baseX / 0x100, obj->baseY / 0x100,
                           obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
@@ -145,7 +145,7 @@ void slide_step(struct Actor *obj)
     {
         set_slot_value(0xCC, -1);
         part = obj->part;
-        effect_spawn_at(0x226E, part->homeX / 0x100, part->homeY / 0x100, part->homeZ / 0x100, obj);
+        effect_spawn_at(0x226E, HOME_PX(part), obj);
         /* the object the part embeds at +8 */
         hitObj = &obj->part->body;
         hitOwner = hitObj->owner;
@@ -231,7 +231,7 @@ void slide_step_with_pose(struct Actor *obj)
 
     if (--obj->targetX <= 0)
     {
-        effect_spawn_at(EFFECT_SLIDE_TRAIL, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(EFFECT_SLIDE_TRAIL, BASE_PX(obj), obj);
         obj->targetX = 5;
     }
     obj->sprite->rotation = (-(obj->timer << 14)) / obj->work.arc.frames;
@@ -269,7 +269,7 @@ void hover_bob_step(struct Actor *obj)
 
     if (--obj->targetX <= 0)
     {
-        effect_spawn_at(0x2276, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x2276, BASE_PX(obj), obj);
         obj->targetX = 5;
     }
     phase[0] = obj->timer - 0x180;
@@ -439,8 +439,7 @@ void spawn_orbit_chain(struct Actor *obj)
 
     sprite_set_action(obj, 3, 0, 0);
     obj->state = rotate_duo_step;
-    effect_spawn_at(0x22D4, obj->part->homeX / 0x100, obj->part->homeY / 0x100, obj->part->homeZ / 0x100,
-                    obj);
+    effect_spawn_at(0x22D4, HOME_PX(obj->part), obj);
 
     a = obj_spawn(obj->part, 0x414D, obj->posX / 0x100 - 8, obj->posY / 0x100, obj->posZ / 0x100 + 0x24,
                   obj->sprite->oam.bits.flipX, 1);
@@ -764,8 +763,7 @@ void spawn_child_chain(struct Actor *obj)
         sprite_set_action(obj, 5, 0, 0);
         set_slot_value(0x116, -1);
         set_slot_value(0xD5, -1);
-        effect_spawn_at(0x22E8, obj->part->homeX / 0x100, obj->part->homeY / 0x100, obj->part->homeZ / 0x100,
-                        obj);
+        effect_spawn_at(0x22E8, HOME_PX(obj->part), obj);
         chainLen = &obj->work.vars[0];
 
         /* first link: hangs off obj */
@@ -957,7 +955,7 @@ s32 lookup_then_finish(struct Actor *obj, struct Actor *partner, s32 kind)
     u32 found = lookup_slot(obj, partner, kind);
     if (found == 0)
     {
-        effect_spawn_at(0x22F0, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x22F0, BASE_PX(obj), obj);
         obj_release(obj);
         return 0;
     }
@@ -1091,7 +1089,7 @@ s32 notify_effect_unlink_finish(struct Actor *obj, struct Actor *partner, s32 ki
     struct ActorPart *part;
     set_slot_value(0xAD, -1);
     part = obj->owner->part;
-    effect_spawn_at(0x226E, part->homeX / 0x100, part->homeY / 0x100, part->homeZ / 0x100, obj);
+    effect_spawn_at(0x226E, HOME_PX(part), obj);
     partner_link_update(obj, obj->owner, 0xFF);
     obj->state = NULL;
     obj_release(obj);
@@ -1194,7 +1192,7 @@ u32 step_goto_action2_spawn(struct Actor *obj)
 void action6_effect_event(struct Actor *obj)
 {
     sprite_set_action(obj, 6, 0, 0);
-    effect_spawn_at(0x22E2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+    effect_spawn_at(0x22E2, BASE_PX(obj), obj);
     sound_stop_song(0x116);
     obj->state = stop_when_pose_active;
 }
@@ -1223,8 +1221,7 @@ void wait_child_then_next(struct Actor *obj)
 void action4_effect_then_chain(struct Actor *obj)
 {
     sprite_set_action(obj, 4, 0, 0);
-    effect_spawn_at(0x22DC, obj->part->homeX / 0x100, obj->part->homeY / 0x100, obj->part->homeZ / 0x100,
-                    obj);
+    effect_spawn_at(0x22DC, HOME_PX(obj->part), obj);
     obj->state = spawn_child_chain;
 }
 
@@ -1248,7 +1245,7 @@ void finish_child_chain(struct Actor *obj)
 void obj_place_part_then_step(struct Actor *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
-    effect_spawn_at(0x22C0, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+    effect_spawn_at(0x22C0, BASE_PX(obj), obj);
     obj->state = spawn_orbit_chain;
 }
 

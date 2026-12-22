@@ -35,8 +35,7 @@ void spawn_child_405a(struct Actor *obj)
         set_slot_value(0x9D, -1);
         obj->sprite->flags.bits.mode = 0;
         /* bit 6 of pose->oam: facing (mirrored) */
-        obj->child = obj_spawn(obj->part, 0x405A, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100,
-                               obj->sprite->oam.bits.flipX, 1);
+        obj->child = obj_spawn(obj->part, 0x405A, POS_PX(obj), obj->sprite->oam.bits.flipX, 1);
         sprite_set_action(obj->child, 0, 0, 0);
         /* mode 1: hold the last frame */
         obj->child->sprite->flags.bits.mode = 1;
@@ -1278,7 +1277,7 @@ void place_effect_and_remove(struct Actor *shot)
     if (shot->motionLeft == 0)
     {
         set_slot_value(0xAD, -1);
-        effect_spawn_at(0xC4B, shot->posX / 0x100, shot->posY / 0x100, shot->posZ / 0x100, shot);
+        effect_spawn_at(0xC4B, POS_PX(shot), shot);
         obj_release(shot);
     }
 }

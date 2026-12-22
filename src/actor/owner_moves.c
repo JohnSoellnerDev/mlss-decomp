@@ -482,7 +482,7 @@ void obj_place_finish(struct Actor *obj)
     if (height <= obj->ground)
     {
         obj->posZ = obj->ground;
-        effect_spawn_at(0xC6E, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj->owner);
+        effect_spawn_at(0xC6E, BASE_PX(obj), obj->owner);
         set_slot_value(0xAD, -1);
         obj_release(obj);
     }

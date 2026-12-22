@@ -767,7 +767,6 @@ void hero_b_place_at_target_h(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_b))
         {
-            /* 24.8 fixed point to whole units */
             place_targets(body_b, body_b->baseX / 0x100 + body_b->ofsX - 0x18,
                           body_b->baseY / 0x100 + body_b->ofsY, 0, -1);
             body_b->arcHeight = body_b->baseZ / 0x100 + 0xC;
@@ -812,7 +811,7 @@ void hero_b_fx_place_tracked(struct Actor *owner)
     struct Actor *bodyB = &heroB->body;
     u16 height;
 
-    effect_spawn_at(0x2F7D, owner->posX / 0x100, owner->posY / 0x100, owner->posZ / 0x100, owner);
+    effect_spawn_at(0x2F7D, POS_PX(owner), owner);
     if (ACTOR_ACTIVE(&heroB->body))
     {
         sprite_set_action(bodyB, 4, 0x2066, 0);
@@ -1040,7 +1039,7 @@ void hero_b_remove_child_fx(struct Actor *body)
         body_b->child->sprite->flags.bits.mode = 0;
     }
     obj_release(body_b->child);
-    effect_spawn_at(0x69F, body_b->posX / 0x100, body_b->posY / 0x100, body_b->posZ / 0x100, body_b);
+    effect_spawn_at(0x69F, POS_PX(body_b), body_b);
     body->state = hero_b_start_step_14th;
 }
 

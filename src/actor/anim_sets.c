@@ -104,7 +104,7 @@ extern const s32 gSpawnTargetY[];
 // Spawns effect `id` at the object's base position (each axis divided by 0x100).
 static inline void place_effect_at_base(struct Actor *obj, u32 id)
 {
-    effect_spawn_at(id, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+    effect_spawn_at(id, BASE_PX(obj), obj);
 }
 
 /* Actor state after set_anim_06_place_part: once the pose has finished it takes action 7, spawns effect
@@ -464,8 +464,7 @@ void spawn_child_4049_move(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        child = obj_spawn(obj->part, 0x4049, obj->part->homeX / 0x100, obj->part->homeY / 0x100,
-                          obj->part->homeZ / 0x100, obj->sprite->oam.bits.flipX, 1);
+        child = obj_spawn(obj->part, 0x4049, HOME_PX(obj->part), obj->sprite->oam.bits.flipX, 1);
         child->child = obj->child;
         obj->child = child;
         child->showFlags.bits.shadow = 1;
@@ -863,8 +862,7 @@ void step_place_children_then_idle(struct Actor *obj)
         sprite_set_action(obj, 0, 0, 0);
         while (obj->child != NULL)
         {
-            effect_spawn_at(0x24E0, obj->child->baseX / 0x100, obj->child->baseY / 0x100,
-                            obj->child->baseZ / 0x100, obj);
+            effect_spawn_at(0x24E0, BASE_PX(obj->child), obj);
             obj_release(obj->child);
         }
         obj->state = NULL;

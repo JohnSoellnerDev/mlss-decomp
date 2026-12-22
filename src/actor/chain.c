@@ -325,7 +325,7 @@ void obj_timer_place_a(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 0xA, 0, 0);
-        effect_spawn_at(0x105D, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x105D, BASE_PX(obj), obj);
         obj->state = obj_pose_action_b;
     }
 }
@@ -347,7 +347,7 @@ void obj_place_and_notify(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xA, 0, 0);
-        effect_spawn_at(0x105D, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x105D, BASE_PX(obj), obj);
         set_slot_value(0x10A, -1);
         obj->state = obj_pose_action_b;
     }
@@ -448,7 +448,7 @@ void obj_spawn_child_11c(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 7, 0, 0);
-        effect_spawn_at(0x12AB, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x12AB, BASE_PX(obj), obj);
         child = obj_spawn(obj->part, 0x40F4, obj->baseX / 0x100 - 12, obj->baseY / 0x100 + 2,
                           obj->baseZ / 0x100 + 16, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
@@ -577,7 +577,7 @@ u32 obj_random_action(struct Actor *obj)
  * position (in whole units, /0x100), frees the path's anim record (gBuildAnimRecord) and releases the object. */
 void obj_free_place_remove(struct Actor *obj)
 {
-    effect_spawn_at(0x12CD, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+    effect_spawn_at(0x12CD, BASE_PX(obj), obj);
     heap_free_b(gBuildAnimRecord);
     obj_release(obj);
 }
@@ -586,7 +586,7 @@ void obj_free_place_remove(struct Actor *obj)
  * frees the path's anim record (gBuildAnimRecord), and releases the object. */
 void obj_free_clear_remove(struct Actor *obj)
 {
-    effect_spawn_at(0x12CD, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+    effect_spawn_at(0x12CD, BASE_PX(obj), obj);
     obj->state = NULL;
     heap_free_b(gBuildAnimRecord);
     obj_release(obj);
@@ -599,7 +599,7 @@ void obj_wait_ready_place(struct Actor *obj)
     if (is_state_busy() == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
-        effect_spawn_at(0x12A3, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x12A3, BASE_PX(obj), obj);
         obj->state = obj_motion_slow_start;
     }
 }
@@ -704,8 +704,7 @@ void chain_obj_spawn_child_launch(struct Actor *obj)
         if (obj->work.pick.variant == 0)
         {
             effect_spawn_at(0x1296, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
-            child = obj_spawn(obj->part, 0x40F8, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
-                              obj->sprite->oam.bits.flipX, 1);
+            child = obj_spawn(obj->part, 0x40F8, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
             obj->child = child;
             obj_child_flags(obj, child, 1);
             child->handler68 = on_arrive;

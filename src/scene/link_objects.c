@@ -84,7 +84,7 @@ void obj_timer_release_hold(struct Actor *obj)
         obj->drawDepth = obj->owner->drawDepth - 1;
         sprite_set_action(obj, 5, 0, 0);
         obj->sprite->flags.bits.mode = 1;
-        effect_spawn_at(0x2ABF, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x2ABF, BASE_PX(obj), obj);
         effect_from_table_obj(obj, 0x18CE);
         obj->handlers[0] = obj_claim_partner;
         obj->handlers[2] = obj_link_to_partner;
@@ -266,7 +266,7 @@ void obj_begin_effect(struct Actor *obj)
         mode = 1;
     }
     scene->enemyState = mode;
-    effect_spawn_at(0x2AE3, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+    effect_spawn_at(0x2AE3, BASE_PX(obj), obj);
     obj->state = obj_spawn_effect_part;
     set_slot_value(0xD5, -1);
 }
@@ -289,7 +289,7 @@ void obj_spawn_effect_part(struct Actor *obj)
         piece->posY = piece->baseY = gModeStartY[*sceneMode] << 8;
         piece->posZ = piece->baseZ = gSceneStartHeights[*sceneMode] << 8;
         piece->state = obj_start_anim1_timer;
-        effect_spawn_at(0x2AED, piece->baseX / 0x100, piece->baseY / 0x100, piece->baseZ / 0x100, piece);
+        effect_spawn_at(0x2AED, BASE_PX(piece), piece);
         obj->state = obj_stop_anim;
         sound_stop_song(0xD5);
         set_slot_value(0x118, -1);
@@ -376,7 +376,7 @@ s32 obj_partner_step(struct Actor *obj, struct Actor *other, s32 kind)
         sprite_set_action(obj, 3, 0, 0);
         obj->sprite->flags.bits.mode = 1;
     }
-    effect_spawn_at(0x2AFB, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+    effect_spawn_at(0x2AFB, BASE_PX(obj), obj);
     set_slot_value(0x119, -1);
     return -1;
 }
@@ -539,7 +539,7 @@ void obj_place_target_b(struct Actor *obj)
     sprite_set_action(obj, 0xC, actionFlags, 0);
     obj->sprite->animSpeed = 0xF0;
     scene = obj->part;
-    place_targets(obj, scene->homeX / 0x100, scene->homeY / 0x100, scene->homeZ / 0x100, 0x100);
+    place_targets(obj, HOME_PX(scene), 0x100);
     set_step_and_offsets(obj, 0x800, 0x50);
     obj->state = obj_begin_when_free;
 }
@@ -857,7 +857,7 @@ void screen_helpers_obj_show_at(struct Actor *obj)
 {
     sprite_set_action(obj, 0x1B, 0, 0);
     obj->sprite->flags.bits.mode = 1;
-    effect_spawn_at(0x2AAF, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+    effect_spawn_at(0x2AAF, BASE_PX(obj), obj);
     obj->state = obj_setup_world_links;
 }
 
@@ -879,7 +879,7 @@ s32 obj_step_path(struct Actor *obj, struct Actor *partner, s32 kind)
         obj->sprite->flags.bits.mode = 1;
         obj->state = screen_helpers_obj_release_when_idle;
     }
-    effect_spawn_at(0x2B03, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, partner);
+    effect_spawn_at(0x2B03, BASE_PX(obj), partner);
     return 0;
 }
 

@@ -199,7 +199,7 @@ void hero_a_step_wait_press(struct Actor *body)
     if (tmode != TIMING_PENDING && step_in_window(heroA, full, end) && tmode == TIMING_HIT)
     {
         if (heroA->work.press.hits == 0)
-            effect_spawn_at(0x2F7D, heroA->posX / 0x100, heroA->posY / 0x100, heroA->posZ / 0x100, heroA);
+            effect_spawn_at(0x2F7D, POS_PX(heroA), heroA);
         heroA->work.press.hits = 1;
     }
 
@@ -350,10 +350,9 @@ void hero_a_step_end_82ec(struct Actor *body)
             return;
         }
         if (timing_mode > TIMING_MISSED)
-            effect_spawn_at(0x2E10, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100,
-                            partner);
+            effect_spawn_at(0x2E10, POS_PX(body_a), partner);
         else
-            effect_spawn_at(0x6E3, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, partner);
+            effect_spawn_at(0x6E3, POS_PX(body_a), partner);
         SET_TIMING_RESULT(body_a, TIMING_PENDING);
         body_a->flags.bits.absTarget = 1;
     }
@@ -394,7 +393,7 @@ void hero_pair_finish_b_place_a_action(struct Actor *obj)
         if (ACTOR_ACTIVE(body_a))
         {
             data = body_a->part;
-            place_targets(body_a, data->homeX / 0x100, data->homeY / 0x100, data->homeZ / 0x100, -1);
+            place_targets(body_a, HOME_PX(data), -1);
             // The arc peaks 0x28 above the target height.
             body_a->arcHeight = body_a->baseZ / 0x100 + 0x28;
             set_motion_offsets(body_a, 0x7CC);
@@ -627,7 +626,7 @@ void hero_a_step_reach_input(struct Actor *body)
         {
             START_PATH(body_a, 0x10);
         }
-        effect_spawn_at(0, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, body_a);
+        effect_spawn_at(0, POS_PX(body_a), body_a);
         body->state = hero_a_active_place_partner_aux;
     }
 }
@@ -726,10 +725,9 @@ void hero_a_timing_window_9804(struct Actor *body)
             return;
         }
         if (timer_mode > TIMING_MISSED)
-            effect_spawn_at(0x2E29, a_body->posX / 0x100, a_body->posY / 0x100, a_body->posZ / 0x100,
-                            partner);
+            effect_spawn_at(0x2E29, POS_PX(a_body), partner);
         else
-            effect_spawn_at(0x6F7, a_body->posX / 0x100, a_body->posY / 0x100, a_body->posZ / 0x100, partner);
+            effect_spawn_at(0x6F7, POS_PX(a_body), partner);
         SET_TIMING_RESULT(a_body, TIMING_PENDING);
         a_body->flags.bits.absTarget = 1;
     }
@@ -769,7 +767,7 @@ void hero_pair_finish_b_place_a_action_copy(struct Actor *body)
         if (ACTOR_ACTIVE(body_a))
         {
             data = body_a->part;
-            place_targets(body_a, data->homeX / 0x100, data->homeY / 0x100, data->homeZ / 0x100, -1);
+            place_targets(body_a, HOME_PX(data), -1);
             body_a->arcHeight = body_a->baseZ / 0x100 + 0x28;
             set_motion_offsets(body_a, 0x7CC);
         }

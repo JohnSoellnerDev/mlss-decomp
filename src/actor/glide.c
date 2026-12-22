@@ -242,7 +242,7 @@ void obj_lift_step_finish(struct Actor *obj)
     obj->timer++;
     if (obj->posZ <= 0x800)
     {
-        effect_spawn_at(0x113D, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x113D, BASE_PX(obj), obj);
         obj_release(obj);
     }
 }
@@ -290,7 +290,7 @@ s32 obj_lookup_slot_or_finish(struct Actor *obj, struct Actor *partner, s32 kind
     {
         return status;
     }
-    effect_spawn_at(0x113D, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+    effect_spawn_at(0x113D, BASE_PX(obj), obj);
     obj_release(obj);
     return 0;
 }
@@ -451,7 +451,7 @@ void obj_active_spawn_part_sprite(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 9, 0, 0);
-        effect_spawn_at(0x112B, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x112B, BASE_PX(obj), obj);
         obj_spawn_linked_child(obj);
         set_slot_value(0x9C, -1);
         obj->state = obj_timer_dispatch_10_11;

@@ -1867,7 +1867,7 @@ void obj_update_pose(struct TaskNode *task)
         else
             sprite_set_action(obj, 0, 0x2068, 0);
         obj->sprite->flags.bits.mode = 1;
-        effect_spawn_at(0x33, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x33, BASE_PX(obj), obj);
         task->fn = task_finish_anim;
     }
 }
@@ -2544,7 +2544,7 @@ void obj_start_anim(struct Actor *obj)
         }
         sprite_set_action(obj, 0xC, anim, 0);
         obj->sprite->flags.bits.mode = 1;
-        effect_spawn_at(0x33, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x33, BASE_PX(obj), obj);
         obj->state = obj_finish_anim;
     }
 }
@@ -3350,8 +3350,7 @@ void move_slots_toward(struct Actor *obj)
             }
             number_popup(damage, target->baseX / 0x100, target->baseY / 0x100,
                          target->baseZ / 0x100 + target->ofsZ, 0, 0xB, NULL);
-            effect_spawn_at(0x17B, target->baseX / 0x100, target->baseY / 0x100, target->baseZ / 0x100,
-                            target);
+            effect_spawn_at(0x17B, BASE_PX(target), target);
             hitAction = target->part->setup->mode8;
             if (hitAction != -1)
                 hitAction = 1;
@@ -3402,7 +3401,7 @@ void state_show_and_scale(struct SpriteTask *task)
     }
     sprite_set_action(obj, 3, anim, 0);
     obj->sprite->flags.bits.mode = 0;
-    effect_spawn_at(0x1E0, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+    effect_spawn_at(0x1E0, BASE_PX(obj), obj);
     for (part = 0; part < 6; part++)
         show_part_scaled(obj, part);
     task->timer = 0x1E;
@@ -3544,7 +3543,7 @@ void state_draw_pose(struct SpriteTask *task)
     {
         effectType -= 0xC;
     }
-    effect_spawn_at(effectType, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+    effect_spawn_at(effectType, BASE_PX(obj), obj);
     task->timer = 0x3C;
     task->next = state_start_idle;
 }

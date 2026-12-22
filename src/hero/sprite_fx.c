@@ -305,7 +305,6 @@ void sprite_fx_hero_a_active_link_partner(struct Actor *body)
         partnerData = partner->part;
         if (partnerData->hp > 0 || partnerData->battleFlags.bits.staysUp)
         {
-            /* partner's spot, 24.8 fixed point to whole units */
             s32 fxX = partner->baseX / 0x100 + partner->ofsX - 0x14;
             s32 fxY = partner->baseY / 0x100 + partner->ofsY;
             effect_spawn_at(0x2FE6, fxX, fxY, 0x10, partner);
@@ -325,7 +324,6 @@ void hero_a_sprite_place_pose5(struct Actor *body)
     {
         if (ACTOR_ACTIVE(body_a))
         {
-            /* 24.8 fixed point to whole units */
             place_targets(body_a, body_a->baseX / 0x100 + body_a->ofsX - 0x20,
                           body_a->baseY / 0x100 + body_a->ofsY, 0, -1);
             body_a->arcHeight = body_a->baseZ / 0x100 + 4;
@@ -355,7 +353,6 @@ void hero_pair_a_active_place_finish(struct Actor *body)
             body_b->state = hero_b_anim_c_then_clear;
         if (ACTOR_ACTIVE(body_a))
         {
-            /* home position, 24.8 fixed point to whole units */
             HERO_WALK_HOME(body_a, 0x400);
         }
         HERO_REST_AND_END(body_a);
@@ -380,7 +377,6 @@ void hero_b_sprite_place_mirror(struct Actor *body)
         body_b->sprite->oam.bits.flipX = 1;
         if (ACTOR_ACTIVE(body_b))
         {
-            /* 24.8 fixed point to whole units */
             place_targets(body_b, body_b->baseX / 0x100 + body_b->ofsX - 0x18,
                           body_b->baseY / 0x100 + body_b->ofsY, 0, -1);
             body_b->arcHeight = body_b->baseZ / 0x100 + 0x20;
@@ -401,7 +397,6 @@ void hero_b_active_place_finish(struct Actor *body)
     {
         if (ACTOR_ACTIVE(body_b))
         {
-            /* home position, 24.8 fixed point to whole units */
             HERO_WALK_HOME(body_b, 0x400);
         }
         HERO_REST_AND_END(body_b);
@@ -667,7 +662,7 @@ void hero_b_fx_anim_reset(struct Actor *body)
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     set_slot_value(0x62, -1);
-    effect_spawn_at(0x5DF, body_b->posX / 0x100, body_b->posY / 0x100, body_b->posZ / 0x100, body_b);
+    effect_spawn_at(0x5DF, POS_PX(body_b), body_b);
     if (ACTOR_ACTIVE(body_b))
     {
         sprite_set_action(body_b, 3, 0x2062, 0);
@@ -1277,7 +1272,7 @@ void hero_b_link_partner_fx_rate(struct Actor *body)
     partner->work.partner.joined = 1;
     if (partner->baseZ == 0 && ACTOR_ACTIVE(partner))
         partner->state = hero_a_join_partner_next;
-    effect_spawn_at(0x5DF, body_b->posX / 0x100, body_b->posY / 0x100, body_b->posZ / 0x100, body_b);
+    effect_spawn_at(0x5DF, POS_PX(body_b), body_b);
     if (ACTOR_ACTIVE(body_b))
     {
         sprite_set_action(body_b, 4, 0x2062, 0);
@@ -1610,8 +1605,7 @@ void hero_a_join_partner_next(struct Actor *joined)
         joined->owner = owner;
         if (ACTOR_ACTIVE(joined))
         {
-            place_targets(joined, joined->part->homeX / 0x100, joined->part->homeY / 0x100,
-                          joined->part->homeZ / 0x100, -1);
+            place_targets(joined, HOME_PX(joined->part), -1);
             joined->arcHeight = joined->part->homeZ / 0x100 + 0x60;
             set_motion_offsets(joined, 0x600);
         }
@@ -1993,7 +1987,7 @@ void hero_b_take_a_position(struct Actor *body)
         if (ACTOR_ACTIVE(body_a))
         {
             data = body_a->part;
-            place_targets(body_a, data->homeX / 0x100, data->homeY / 0x100, data->homeZ / 0x100, -1);
+            place_targets(body_a, HOME_PX(data), -1);
             body_a->arcHeight = body_a->part->homeZ / 0x100 + 0x20;
             set_motion_offsets(body_a, 0x500);
         }
@@ -2028,7 +2022,7 @@ void hero_b_visible_place(struct Actor *body)
         if (ACTOR_ACTIVE(body_b))
         {
             data = body_b->part;
-            place_targets(body_b, data->homeX / 0x100, data->homeY / 0x100, data->homeZ / 0x100, -1);
+            place_targets(body_b, HOME_PX(data), -1);
             body_b->arcHeight = body_b->part->homeZ / 0x100 + 0x20;
             set_motion_offsets(body_b, 0x500);
         }
@@ -2053,7 +2047,7 @@ void link_partner_and_hero_b(struct Actor *body)
     {
         partner->state = hero_a_join_partner_next;
     }
-    effect_spawn_at(0x5DF, body_b->posX / 0x100, body_b->posY / 0x100, body_b->posZ / 0x100, body_b);
+    effect_spawn_at(0x5DF, POS_PX(body_b), body_b);
     if (ACTOR_ACTIVE(body_b))
     {
         sprite_set_action(body_b, 4, 0x2062, 0);
@@ -2368,7 +2362,7 @@ void hero_b_fx_and_end(struct Actor *body)
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     set_slot_value(0x2E, -1);
-    effect_spawn_at(0x1E, body_b->posX / 0x100, body_b->posY / 0x100, body_b->posZ / 0x100, body_b);
+    effect_spawn_at(0x1E, POS_PX(body_b), body_b);
     body_b->state = NULL;
 }
 
@@ -2436,7 +2430,7 @@ void hero_b_active_fx(struct Actor *body)
     if (body_b->flags.motion.done)
     {
         set_slot_value(0x2E, -1);
-        effect_spawn_at(0x1E, body_b->posX / 0x100, body_b->posY / 0x100, body_b->posZ / 0x100, body_b);
+        effect_spawn_at(0x1E, POS_PX(body_b), body_b);
         body->state = hero_pair_place_finish_b_sprite;
     }
 }

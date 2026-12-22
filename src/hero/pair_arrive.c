@@ -453,9 +453,9 @@ void hero_b_partner_height_4c48(struct Actor *body)
             return;
         }
         if (timerMode > TIMING_MISSED)
-            effect_spawn_at(0x2E10, bodyB->posX / 0x100, bodyB->posY / 0x100, bodyB->posZ / 0x100, partner);
+            effect_spawn_at(0x2E10, POS_PX(bodyB), partner);
         else
-            effect_spawn_at(0x6E3, bodyB->posX / 0x100, bodyB->posY / 0x100, bodyB->posZ / 0x100, partner);
+            effect_spawn_at(0x6E3, POS_PX(bodyB), partner);
         SET_TIMING_RESULT(bodyB, TIMING_PENDING);
         bodyB->flags.bits.absTarget = 1;
     }
@@ -492,7 +492,7 @@ void hero_b_partner_height_4c48(struct Actor *body)
         if (ACTOR_ACTIVE(bodyB))
         {
             data = bodyB->part;
-            place_targets(bodyB, data->homeX / 0x100, data->homeY / 0x100, data->homeZ / 0x100, -1);
+            place_targets(bodyB, HOME_PX(data), -1);
             bodyB->arcHeight = bodyB->baseZ / 0x100 + 0x28;
             set_motion_offsets(bodyB, 0x7CC);
         }
@@ -565,7 +565,7 @@ void hero_b_step_scaled_flags(struct Actor *body)
         set_cur_flags_both(0x40000000);
     if (body_b->flags.motion.done)
     {
-        effect_spawn_at(0x2F7D, body_b->posX / 0x100, body_b->posY / 0x100, body_b->posZ / 0x100, body_b);
+        effect_spawn_at(0x2F7D, POS_PX(body_b), body_b);
         body->state = hero_b_go_to_partner_height_2;
     }
 }
@@ -800,9 +800,9 @@ void hero_b_step_done_6274(struct Actor *body)
             return;
         }
         if (tmode > TIMING_MISSED)
-            effect_spawn_at(0x2E29, b->posX / 0x100, b->posY / 0x100, b->posZ / 0x100, partner);
+            effect_spawn_at(0x2E29, POS_PX(b), partner);
         else
-            effect_spawn_at(0x6F7, b->posX / 0x100, b->posY / 0x100, b->posZ / 0x100, partner);
+            effect_spawn_at(0x6F7, POS_PX(b), partner);
         SET_TIMING_RESULT(b, TIMING_PENDING);
         b->flags.bits.absTarget = 1;
     }
@@ -814,7 +814,7 @@ void hero_b_step_done_6274(struct Actor *body)
     set_slot_value(0x2B, -1);
     if (ACTOR_ACTIVE(b))
     {
-        place_targets(b, b->part->homeX / 0x100, b->part->homeY / 0x100, b->part->homeZ / 0x100, -1);
+        place_targets(b, HOME_PX(b->part), -1);
         b->arcHeight = b->baseZ / 0x100 + 0x28;
         set_motion_offsets(b, 0x7CC);
     }
@@ -838,7 +838,7 @@ void hero_a_go_to_b_target(struct Actor *body)
     /* sprite flags bit 3: the animation has finished */
     if (body_a->sprite->flags.bits.animDone)
     {
-        effect_spawn_at(0x2FAC, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, body_a);
+        effect_spawn_at(0x2FAC, POS_PX(body_a), body_a);
         /* mode bits 1-2 are 2 or 4 while the body is on the field */
         if (ACTOR_ACTIVE(body_a))
         {
@@ -1023,9 +1023,9 @@ void hero_b_step_to_partner_6da0(struct Actor *body)
             return;
         }
         if (tmode > TIMING_MISSED)
-            effect_spawn_at(0x2E47, b->posX / 0x100, b->posY / 0x100, b->posZ / 0x100, partner);
+            effect_spawn_at(0x2E47, POS_PX(b), partner);
         else
-            effect_spawn_at(0x70B, b->posX / 0x100, b->posY / 0x100, b->posZ / 0x100, partner);
+            effect_spawn_at(0x70B, POS_PX(b), partner);
         SET_TIMING_RESULT(b, TIMING_PENDING);
         b->flags.bits.absTarget = 1;
     }
@@ -1046,8 +1046,7 @@ void hero_pair_settle(struct Actor *obj)
     {
         if (ACTOR_ACTIVE(hero_a))
         {
-            place_targets(hero_a, hero_a->part->homeX / 0x100, hero_a->part->homeY / 0x100,
-                          hero_a->part->homeZ / 0x100, -1);
+            place_targets(hero_a, HOME_PX(hero_a->part), -1);
             hero_a->arcHeight = hero_a->baseZ / 0x100 + 0x28;
             set_motion_offsets(hero_a, 0x7CC);
         }
@@ -1059,8 +1058,7 @@ void hero_pair_settle(struct Actor *obj)
         set_slot_value(0x2B, -1);
         if (ACTOR_ACTIVE(hero_b))
         {
-            place_targets(hero_b, hero_b->part->homeX / 0x100, hero_b->part->homeY / 0x100,
-                          hero_b->part->homeZ / 0x100, -1);
+            place_targets(hero_b, HOME_PX(hero_b->part), -1);
             hero_b->arcHeight = hero_b->baseZ / 0x100 + 0x28;
             set_motion_offsets(hero_b, 0x7CC);
         }

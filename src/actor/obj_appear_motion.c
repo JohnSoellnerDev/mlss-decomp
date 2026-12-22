@@ -168,11 +168,11 @@ void appear_motion_obj_fall_step(struct Actor *obj)
     {
         if (obj->ground > 0x8000)
         {
-            effect_spawn_at(0x27A9, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+            effect_spawn_at(0x27A9, BASE_PX(obj), obj);
         }
         else
         {
-            effect_spawn_at(0x27B2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+            effect_spawn_at(0x27B2, BASE_PX(obj), obj);
         }
         obj->timer = 8;
     }
@@ -214,11 +214,11 @@ void appear_motion_obj_orbit_step(struct Actor *obj)
     {
         if (obj->ground > 0x8000)
         {
-            effect_spawn_at(0x27A9, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+            effect_spawn_at(0x27A9, BASE_PX(obj), obj);
         }
         else
         {
-            effect_spawn_at(0x27B2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+            effect_spawn_at(0x27B2, BASE_PX(obj), obj);
         }
         obj->timer = 8;
     }
@@ -250,11 +250,11 @@ void obj_orbit_step_fixed(struct Actor *obj)
     {
         if (obj->ground > 0x8000)
         {
-            effect_spawn_at(0x27A9, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+            effect_spawn_at(0x27A9, BASE_PX(obj), obj);
         }
         else
         {
-            effect_spawn_at(0x27B2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+            effect_spawn_at(0x27B2, BASE_PX(obj), obj);
         }
         obj->timer = 8;
     }

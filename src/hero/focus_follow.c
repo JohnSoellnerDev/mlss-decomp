@@ -64,7 +64,7 @@ void focus_follow_spawn_orbit_child_a(struct Actor *body)
         set_slot_value(0x8B, -1);
         set_slot_value(0x8C, -1);
         sprite_set_action(body, 0x14, 0, 0);
-        effect_spawn_at(0x28DF, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
+        effect_spawn_at(0x28DF, BASE_PX(body), body);
         orbit = obj_spawn(body->part, 0x403D, body->baseX / 0x100 - 0x32, body->baseY / 0x100,
                           body->baseZ / 0x100, 1, 1);
         body->child = orbit;
@@ -197,7 +197,7 @@ void anim_13_fx_then_spawn(struct Actor *body)
     if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, 0x13, 0, 0);
-        effect_spawn_at(0x2841, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
+        effect_spawn_at(0x2841, BASE_PX(body), body);
         set_slot_value(0x10C, -1);
         body->state = focus_follow_spawn_orbit_child_a;
     }
@@ -218,7 +218,7 @@ void focus_follow_spawn_orbit_child_b(struct Actor *body)
         set_slot_value(0x8B, -1);
         set_slot_value(0x8C, -1);
         sprite_set_action(body, 0x11, 0, 0);
-        effect_spawn_at(0x28C6, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
+        effect_spawn_at(0x28C6, BASE_PX(body), body);
         orbit = obj_spawn(body->part, 0x403C, body->baseX / 0x100 - 0x32, body->baseY / 0x100,
                           body->baseZ / 0x100, 1, 1);
         body->child = orbit;
@@ -339,7 +339,7 @@ void anim_10_fx_then_child(struct Actor *body)
     if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, 0x10, 0, 0);
-        effect_spawn_at(0x2829, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
+        effect_spawn_at(0x2829, BASE_PX(body), body);
         set_slot_value(0x10C, -1);
         body->state = focus_follow_spawn_orbit_child_b;
     }
@@ -360,7 +360,7 @@ void focus_follow_spawn_orbit_child_c(struct Actor *body)
         set_slot_value(0x8B, -1);
         set_slot_value(0x8C, -1);
         sprite_set_action(body, 0xE, 0, 0);
-        effect_spawn_at(0x28AD, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
+        effect_spawn_at(0x28AD, BASE_PX(body), body);
         orbit = obj_spawn(body->part, 0x403C, body->baseX / 0x100 - 0x32, body->baseY / 0x100,
                           body->baseZ / 0x100, 1, 1);
         body->child = orbit;
@@ -482,7 +482,7 @@ void anim_0d_fx_then_spawn_c(struct Actor *body)
     if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, 0xD, 0, 0);
-        effect_spawn_at(0x2811, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
+        effect_spawn_at(0x2811, BASE_PX(body), body);
         set_slot_value(0x10C, -1);
         body->state = focus_follow_spawn_orbit_child_c;
     }
@@ -573,7 +573,7 @@ void drop_to_focus(struct Actor *body)
     if (body->timer > 5)
     {
         body->timer = 0;
-        effect_spawn_at(0xD1D, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
+        effect_spawn_at(0xD1D, BASE_PX(body), body);
     }
     if (body->sprite->x < -0x30)
     {
@@ -719,7 +719,7 @@ void drop_to_focus_b(struct Actor *body)
     if (body->timer > 5)
     {
         body->timer = 0;
-        effect_spawn_at(0xD1D, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
+        effect_spawn_at(0xD1D, BASE_PX(body), body);
     }
     if (body->sprite->x < -0x30)
     {
@@ -812,7 +812,7 @@ void spawn_trail_part(struct Actor *body)
     if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, 0xB, 0, 0);
-        effect_spawn_at(0xD5F, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
+        effect_spawn_at(0xD5F, BASE_PX(body), body);
         trail = obj_spawn(body->part, 0, body->baseX / 0x100 - 0x14, body->baseY / 0x100 - 8,
                           body->baseZ / 0x100, 1, 1);
         body->child = trail;
@@ -1019,7 +1019,7 @@ void effect_0d26_then_wait(struct Actor *body)
     if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, 7, 0, 0);
-        effect_spawn_at(0xD26, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
+        effect_spawn_at(0xD26, BASE_PX(body), body);
         body->state = anim8_when_shown;
     }
 }

@@ -148,7 +148,7 @@ void partner_move_a(struct Actor *body)
     step_motion_d(body);
     if (--body->vz < 0)
     {
-        effect_spawn_at(0x1CF0, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
+        effect_spawn_at(0x1CF0, POS_PX(body), body);
         body->vz = 10;
     }
     screenY = body->sprite->x;
@@ -165,7 +165,7 @@ void partner_move_a(struct Actor *body)
     savedC8 = body->hitStatus;
     sprite_objects_obj_show_at(body, partner, (body->work.vars[3] << 1) + 6);
     body->hitStatus = savedC8;
-    effect_spawn_at(0x1D00, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
+    effect_spawn_at(0x1D00, POS_PX(body), body);
     if (body->vy == 0)
     {
         if (heroB->mode.bits.side == SIDE_HERO)
@@ -207,7 +207,7 @@ void move_until_offscreen(struct Actor *body)
     step_motion_d(body);
     if (--body->vz < 0)
     {
-        effect_spawn_at(0x1CE7, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
+        effect_spawn_at(0x1CE7, POS_PX(body), body);
         body->vz = 10;
     }
     screenY = body->sprite->x;
@@ -269,7 +269,7 @@ s32 contact_check(struct Actor *body, struct Actor *other, s32 kind)
 s32 partner_link_hook(struct Actor *body, struct Actor *partner, s32 kind)
 {
     partner_link_update(body, partner, kind);
-    effect_spawn_at(0x1CF9, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
+    effect_spawn_at(0x1CF9, POS_PX(body), body);
     return 0;
 }
 
@@ -949,8 +949,7 @@ void menu_cursor_follow(struct Actor *body)
     homeX = data->homeX;
     homeY = data->homeY;
     homeH = data->homeZ;
-    place_part_in_slot(data->slot, data->id, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, 0,
-                       1);
+    place_part_in_slot(data->slot, data->id, BASE_PX(body), 0, 1);
     data->homeX = homeX;
     data->homeY = homeY;
     data->homeZ = homeH;

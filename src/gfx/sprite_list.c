@@ -1072,8 +1072,7 @@ struct Actor *obj_spawn_linked(struct Actor *src, u16 type, struct Actor *at)
     {
         at = src;
     }
-    child = obj_spawn(src->part, type, at->baseX / 0x100, at->baseY / 0x100, at->baseZ / 0x100,
-                      src->sprite->oam.bits.flipX, 1);
+    child = obj_spawn(src->part, type, BASE_PX(at), src->sprite->oam.bits.flipX, 1);
     child->child = src->child;
     src->child = child;
     child->mode.bits.side = src->mode.bits.side;

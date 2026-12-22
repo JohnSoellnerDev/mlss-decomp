@@ -346,7 +346,7 @@ void hero_pair_spawn_fx_anim_next(struct Actor *body)
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
-    effect_spawn_at(0x2FE6, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
+    effect_spawn_at(0x2FE6, POS_PX(body), body);
     /* mode bits 1-2 are 2 or 4 while the body is on the field */
     if (ACTOR_ACTIVE(body_a))
     {
@@ -684,7 +684,7 @@ void hero_b_link_a(struct Actor *obj)
     if (ACTOR_ACTIVE(obj))
     {
         part = obj->part;
-        place_targets(obj, part->homeX / 0x100, part->homeY / 0x100, part->homeZ / 0x100, -1);
+        place_targets(obj, HOME_PX(part), -1);
         obj->arcHeight = obj->part->homeZ / 0x100 + 0x30;
         set_motion_offsets(obj, 0x600);
     }
@@ -706,7 +706,7 @@ void hero_b_unlink_a(struct Actor *obj)
     {
         owner->state = hero_b_link_b;
     }
-    effect_spawn_at(0x6AF, heroB->posX / 0x100, heroB->posY / 0x100, heroB->posZ / 0x100, heroB);
+    effect_spawn_at(0x6AF, POS_PX(heroB), heroB);
     heroB->drawGroup = 0;
     heroB->drawDepth = 0;
     if (ACTOR_ACTIVE(heroB))
@@ -770,7 +770,7 @@ void hero_b_flagged_a(struct Actor *obj)
     if (body->flags.motion.done)
     {
         set_slot_value(0x2E, -1);
-        effect_spawn_at(0x1E, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
+        effect_spawn_at(0x1E, POS_PX(body), body);
         if (ACTOR_ACTIVE(body))
         {
             HERO_SET_ACTION(body, HERO_LAND);
@@ -895,7 +895,7 @@ void hero_b_link_b(struct Actor *target)
     if (ACTOR_ACTIVE(target))
     {
         part = target->part;
-        place_targets(target, part->homeX / 0x100, part->homeY / 0x100, part->homeZ / 0x100, -1);
+        place_targets(target, HOME_PX(part), -1);
         target->arcHeight = target->part->homeZ / 0x100 + 0x40;
         set_motion_offsets(target, 0x580);
     }

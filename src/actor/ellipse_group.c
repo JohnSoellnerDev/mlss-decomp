@@ -341,7 +341,7 @@ void land_group_with_effect(struct Actor *body)
         sprite_set_action(body, 0x18, 0, 0);
         /* SpriteModeBits.mode = 0 */
         body->sprite->flags.bits.mode = 0;
-        effect_spawn_at(0x2AB7, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
+        effect_spawn_at(0x2AB7, POS_PX(body), body);
         body->state = end_anim_when_active_b;
     }
 }
@@ -752,7 +752,7 @@ void place_members_on_orbit(struct Actor *body)
  * links the body to its partner with partner_link_update and returns that result. */
 s32 link_to_partner_fx(struct Actor *body, struct Actor *partner, s32 kind)
 {
-    effect_spawn_at(0x2ADB, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, partner);
+    effect_spawn_at(0x2ADB, POS_PX(body), partner);
     return partner_link_update(body, partner, kind);
 }
 
@@ -822,7 +822,7 @@ void start_fx_then_twin_chain(struct Actor *body)
 {
     sprite_set_action(body, 0x20, 0, 0);
     body->sprite->flags.bits.mode = 1;
-    effect_spawn_at(0x2AC7, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
+    effect_spawn_at(0x2AC7, POS_PX(body), body);
     set_slot_value(0xD5, -1);
     body->state = build_twin_part_chain;
 }
@@ -833,6 +833,6 @@ void start_fx_then_part_chain(struct Actor *body)
 {
     sprite_set_action(body, 0x18, 0, 0);
     body->sprite->flags.bits.mode = 0;
-    effect_spawn_at(0x2AAF, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
+    effect_spawn_at(0x2AAF, POS_PX(body), body);
     body->state = build_part_chain;
 }

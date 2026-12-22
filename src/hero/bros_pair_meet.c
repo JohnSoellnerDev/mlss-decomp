@@ -55,7 +55,6 @@ void hero_a_go_to_partner(struct Actor *body)
     set_slot_value(0x3F, -1);
     if (ACTOR_ACTIVE(heroBody))
     {
-        /* 24.8 target to whole pixels */
         x = partner->baseX / 0x100 + partner->ofsX - 0x20;
         y = partner->baseY / 0x100 + partner->ofsY;
         place_targets(heroBody, x, y, 0, -1);
@@ -399,7 +398,6 @@ void pair_meet_hero_pair_place_finish_b(struct Actor *body)
     {
         if (ACTOR_ACTIVE(&hero_a->body))
         {
-            /* home position, 24.8 fixed point to whole units (rounding toward zero) */
             HERO_WALK_HOME(body_a, 0x400);
         }
         HERO_REST_AND_END(body_a);
@@ -476,7 +474,6 @@ void hero_b_go_to_partner(struct Actor *body)
     set_slot_value(0x3F, -1);
     if (ACTOR_ACTIVE(&hero_b->body))
     {
-        /* 24.8 target to whole pixels */
         x = partner->baseX / 0x100 + partner->ofsX - 0x28;
         place_targets(body_b, x, partner->baseY / 0x100 + partner->ofsY, 0, -1);
         set_motion_start(body_b, 0x300);

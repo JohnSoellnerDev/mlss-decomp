@@ -2094,7 +2094,6 @@ void hero_pair_place_both_rebuild_alt(void)
         set_slot_value(0x53, -1);
         if (ACTOR_ACTIVE(body_b))
         {
-            /* home position, 24.8 fixed point to whole units (rounding toward zero) */
             HERO_WALK_HOME(body_b, 0x400);
         }
         HERO_REST_AND_END(body_b);

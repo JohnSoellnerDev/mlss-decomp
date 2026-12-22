@@ -29,11 +29,11 @@
     }
 
 /* Sends the hero back to its place in the line-up */
-#define HERO_WALK_HOME(body, speed)                                                             \
-    {                                                                                           \
-        struct ActorPart *home = (body)->part;                                                  \
-        place_targets(body, home->homeX / 0x100, home->homeY / 0x100, home->homeZ / 0x100, -1); \
-        set_motion_start(body, speed);                                                          \
+#define HERO_WALK_HOME(body, speed)             \
+    {                                           \
+        struct ActorPart *home = (body)->part;  \
+        place_targets(body, HOME_PX(home), -1); \
+        set_motion_start(body, speed);          \
     }
 
 /* Gives the hero its resting pose, turned the way it is going */

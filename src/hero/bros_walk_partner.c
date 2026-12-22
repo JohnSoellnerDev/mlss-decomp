@@ -170,10 +170,9 @@ void hero_a_walk_to_partner_then_pair(struct Actor *body)
             return;
         }
         if (timer_mode > TIMING_MISSED)
-            effect_spawn_at(0x2E47, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100,
-                            partner);
+            effect_spawn_at(0x2E47, POS_PX(body_a), partner);
         else
-            effect_spawn_at(0x70B, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, partner);
+            effect_spawn_at(0x70B, POS_PX(body_a), partner);
         SET_TIMING_RESULT(body_a, TIMING_PENDING);
         body_a->flags.bits.absTarget = 1;
     }
@@ -219,7 +218,7 @@ void hero_pair_place_action_both(struct Actor *obj)
         {
             // Home position, 8.8 fixed point rounded toward 0.
             data = body_b->part;
-            place_targets(body_b, data->homeX / 0x100, data->homeY / 0x100, data->homeZ / 0x100, -1);
+            place_targets(body_b, HOME_PX(data), -1);
             body_b->arcHeight = body_b->baseZ / 0x100 + 0x28;
             set_motion_offsets(body_b, 0x7CC);
         }
@@ -232,7 +231,7 @@ void hero_pair_place_action_both(struct Actor *obj)
         if (ACTOR_ACTIVE(body_a))
         {
             data = body_a->part;
-            place_targets(body_a, data->homeX / 0x100, data->homeY / 0x100, data->homeZ / 0x100, -1);
+            place_targets(body_a, HOME_PX(data), -1);
             body_a->arcHeight = body_a->baseZ / 0x100 + 0x28;
             set_motion_offsets(body_a, 0x7CC);
         }
@@ -292,7 +291,7 @@ void hero_b_active_start_step(struct Actor *body)
     step_motion(body_b);
     if (body_b->flags.motion.done)
     {
-        effect_spawn_at(0x2F7D, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, body_a);
+        effect_spawn_at(0x2F7D, POS_PX(body_a), body_a);
         set_slot_value(0x54, -1);
         if (ACTOR_ACTIVE(body_b))
         {
@@ -578,7 +577,7 @@ void hero_a_active_fx_mirror(struct Actor *body)
     if (hero_a->body.flags.motion.done)
     {
         set_slot_value(0x2E, -1);
-        effect_spawn_at(0x1E, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, body_a);
+        effect_spawn_at(0x1E, POS_PX(body_a), body_a);
         if (ACTOR_ACTIVE(&hero_a->body))
         {
             sprite_set_action(body_a, 8, 0x2034, 0);
@@ -622,7 +621,7 @@ void hero_a_on_partner(struct Actor *body)
     s32 arcHeight;
 
     set_slot_value(0x62, -1);
-    effect_spawn_at(0x2F9E, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, body_a);
+    effect_spawn_at(0x2F9E, POS_PX(body_a), body_a);
     if (ACTOR_ACTIVE(&hero_a->body))
     {
         place_targets(body_a, (partner->baseX / 0x100) + partner->ofsX,
@@ -780,16 +779,16 @@ void hero_a_step_threshold_c16c(struct Actor *body)
             return;
         }
         if (tmode > TIMING_MISSED)
-            effect_spawn_at(0x2E47, heroA->posX / 0x100, heroA->posY / 0x100, heroA->posZ / 0x100, partner);
+            effect_spawn_at(0x2E47, POS_PX(heroA), partner);
         else
-            effect_spawn_at(0x70B, heroA->posX / 0x100, heroA->posY / 0x100, heroA->posZ / 0x100, partner);
+            effect_spawn_at(0x70B, POS_PX(heroA), partner);
         SET_TIMING_RESULT(heroA, TIMING_PENDING);
         heroA->flags.bits.absTarget = 1;
     }
 
     if (heroA->flags.bits.absTarget == 0)
         return;
-    effect_spawn_at(0x2FF9, heroA->posX / 0x100, heroA->posY / 0x100, heroA->posZ / 0x100, heroA);
+    effect_spawn_at(0x2FF9, POS_PX(heroA), heroA);
     if (ACTOR_ACTIVE(heroA))
     {
         sprite_set_action(heroA, 0xB, 0x2030, 0);
@@ -857,7 +856,7 @@ void hero_a_step_stage_fx(struct Actor *body)
     if (heroA->flags.motion.done)
     {
         set_slot_value(0x2E, -1);
-        effect_spawn_at(0x1E, heroA->posX / 0x100, heroA->posY / 0x100, heroA->posZ / 0x100, heroA);
+        effect_spawn_at(0x1E, POS_PX(heroA), heroA);
         if (ACTOR_ACTIVE(heroA))
         {
             sprite_set_action(heroA, 8, 0x2034, 0);

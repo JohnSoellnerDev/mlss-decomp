@@ -1143,7 +1143,7 @@ u32 cmd_slot_link_list(void *unused0, void *unused1, u32 *cmd)
     case 0:
         entry->body.showFlags.bits.noPoseNext = entry->body.showFlags.bits.noPose;
         entry->body.showFlags.bits.noPose = 1;
-        effect_spawn_at(*cursor, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(*cursor, BASE_PX(obj), obj);
         break;
     case 1:
         list_splice_pair(entry, gWorld->slots[*cursor]);
@@ -1369,8 +1369,7 @@ u32 cmd_slot_release(void *unused0, struct ScriptThread *thread, u32 *cmd)
     {
     case 0:
         home = gWorld->slots[args[0]];
-        place_part_in_slot(args[0], home->id, home->homeX / 0x100, home->homeY / 0x100, home->homeZ / 0x100,
-                           home->attackFlags.bits.flip, 0);
+        place_part_in_slot(args[0], home->id, HOME_PX(home), home->attackFlags.bits.flip, 0);
         run_slot_script(args[0]);
         sprite_entry_update(home->body.sprite);
         break;
@@ -1577,8 +1576,7 @@ u32 cmd_world_slot(void *unused0, void *unused1, u32 *cmd)
     case 2:
         home = gWorld->slots[args[1]];
         /* value: the place flag */
-        place_part_in_slot(args[1], args[0], home->homeX / 0x100, home->homeY / 0x100, home->homeZ / 0x100, 1,
-                           value = args[2] == 0);
+        place_part_in_slot(args[1], args[0], HOME_PX(home), 1, value = args[2] == 0);
         run_slot_script(args[1]);
         break;
     }

@@ -32,12 +32,12 @@ void place_parts_by_phase_then_wait(struct Actor *obj)
     {
         if (obj->u.dx == 0 || obj->u.dx == 2)
         {
-            effect_spawn_at(0x242B, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+            effect_spawn_at(0x242B, BASE_PX(obj), obj);
         }
         /* phase 1 or 2 */
         if ((u16)(obj->u.dx - 1) <= 1)
         {
-            effect_spawn_at(0x2434, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+            effect_spawn_at(0x2434, BASE_PX(obj), obj);
         }
         obj->timer = 8;
     }
@@ -101,7 +101,7 @@ void spawn_phase_child(struct Actor *obj)
         {
             s32 heightBias;
 
-            effect_spawn_at(0x23A9, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+            effect_spawn_at(0x23A9, BASE_PX(obj), obj);
             heightBias = 0;
             if (obj->dy != 0)
             {
@@ -139,7 +139,7 @@ void spawn_phase_child(struct Actor *obj)
         {
             s32 heightBias;
 
-            effect_spawn_at(0x23B6, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+            effect_spawn_at(0x23B6, BASE_PX(obj), obj);
             heightBias = 0;
             if (obj->dy != 0)
             {
@@ -199,7 +199,7 @@ void approach_then_place_a(struct Actor *obj)
         }
         else
         {
-            effect_spawn_at(0x23CC, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+            effect_spawn_at(0x23CC, BASE_PX(obj), obj);
         }
         obj->timer = 10;
     }
@@ -242,7 +242,7 @@ void slide_fire_then_finish(struct Actor *obj)
         }
         else
         {
-            effect_spawn_at(0x23CC, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+            effect_spawn_at(0x23CC, BASE_PX(obj), obj);
         }
         obj->timer = 10;
     }
@@ -274,7 +274,7 @@ void approach_then_place_b(struct Actor *obj)
         }
         else
         {
-            effect_spawn_at(0x23CC, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+            effect_spawn_at(0x23CC, BASE_PX(obj), obj);
         }
         obj->timer = 10;
     }
@@ -317,7 +317,7 @@ void slide_finish_then_fire(struct Actor *obj)
         }
         else
         {
-            effect_spawn_at(0x23CC, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+            effect_spawn_at(0x23CC, BASE_PX(obj), obj);
         }
         obj->timer = 10;
     }
@@ -482,7 +482,7 @@ void periodic_spawn_step(struct Actor *obj)
     }
     if (--obj->timer <= 0)
     {
-        effect_spawn_at(0x23D5, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x23D5, BASE_PX(obj), obj);
         obj->timer = 16;
     }
     if (obj->sprite->flags.bits.animDone)
@@ -530,12 +530,12 @@ s32 kind_place_or_finish(struct Actor *obj, struct Actor *owner, s32 kind)
         popupZ = signed_byte_e4(owner->part);
         popup_digit_spawn(newHp - owner->part->hp, owner->baseX / 0x100, owner->baseY / 0x100, popupZ, 1);
         owner->part->hp = newHp;
-        effect_spawn_at(0xF93, owner->baseX / 0x100, owner->baseY / 0x100, owner->baseZ / 0x100, owner);
+        effect_spawn_at(0xF93, BASE_PX(owner), owner);
         obj_release(obj);
         return 1;
     case 1:
         anim_bit1_chance(owner->part, 0xC8);
-        effect_spawn_at(0x2396, owner->baseX / 0x100, owner->baseY / 0x100, owner->baseZ / 0x100, owner);
+        effect_spawn_at(0x2396, BASE_PX(owner), owner);
         obj_release(obj);
         return 1;
     default:
@@ -572,7 +572,7 @@ void timer_place_then_fire(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        effect_spawn_at(0x244B, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x244B, BASE_PX(obj), obj);
         obj->timer = 8;
     }
     if (obj->motionLeft == 0)
@@ -580,7 +580,7 @@ void timer_place_then_fire(struct Actor *obj)
         sound_stop_song(0x58);
         set_slot_value(0x12B, -1);
         sprite_set_action(obj, 4, 0, 0);
-        effect_spawn_at(0x2454, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x2454, BASE_PX(obj), obj);
         obj->state = pose_action5_prep_then_effect;
     }
 }
@@ -599,7 +599,7 @@ void effect_timer_step(struct Actor *obj)
         {
             sprite_set_action(obj, 6, 0, 0);
             set_slot_value(0xAF, -1);
-            effect_spawn_at(0x2470, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+            effect_spawn_at(0x2470, BASE_PX(obj), obj);
             gEffectFollower = effect_from_table_obj(obj, 0x183E);
             obj->handlers[0] = unlink_then_step_64c8;
             obj->handlers[2] = lookup_part_b_then_prep;
@@ -634,14 +634,14 @@ void timer_place_then_fire_b(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        effect_spawn_at(0x2487, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x2487, BASE_PX(obj), obj);
         obj->timer = 8;
     }
     if (obj->motionLeft == 0)
     {
         set_slot_value(0x12B, -1);
         sprite_set_action(obj, 9, 0, 0);
-        effect_spawn_at(0x2462, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x2462, BASE_PX(obj), obj);
         obj->state = stop_when_pose_active_c;
     }
 }
@@ -912,7 +912,7 @@ void pose_action7_place_then_move(struct Actor *obj)
     {
         sprite_set_action(obj, 7, 0, 0);
         set_slot_value(0x12B, -1);
-        effect_spawn_at(0x2479, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x2479, BASE_PX(obj), obj);
         obj->state = pose_start_move_then_wait;
     }
 }
@@ -955,7 +955,7 @@ void child_gone_place_notify(struct Actor *obj)
     {
         sprite_set_action(obj, 0x10, 0, 0);
         obj->state = menu_cursor_place_step;
-        effect_spawn_at(0x23DE, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x23DE, BASE_PX(obj), obj);
         set_slot_value(0x46, -1);
     }
 }
@@ -992,7 +992,7 @@ void place_then_wait_slide_b(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        effect_spawn_at(0x23CC, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x23CC, BASE_PX(obj), obj);
         obj->timer = 0xA;
     }
     if (obj->motionLeft == 0)
@@ -1007,7 +1007,7 @@ void place_then_wait_slide_a(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        effect_spawn_at(0x23CC, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x23CC, BASE_PX(obj), obj);
         obj->timer = 0xA;
     }
     if (obj->motionLeft == 0)
@@ -1026,7 +1026,7 @@ s32 lookup_slot_place_finish(struct Actor *obj, struct Actor *partner, s32 kind)
     {
         return found;
     }
-    effect_spawn_at(0x2423, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+    effect_spawn_at(0x2423, BASE_PX(obj), obj);
     obj_release(obj);
     sound_stop_song(0x8C);
     return 0;
@@ -1112,7 +1112,7 @@ void set_anim_02_place_part(struct Actor *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
     set_slot_value(0x12B, -1);
-    effect_spawn_at(0x243D, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+    effect_spawn_at(0x243D, BASE_PX(obj), obj);
     obj->state = start_move_then_wait_slot;
 }
 

@@ -38,7 +38,7 @@ void obj_spawn_part_start(struct Actor *obj)
     if (!obj->sprite->flags.bits.animDone)
         return;
     sprite_set_action(obj, 8, 0, 0);
-    effect_spawn_at(0xCFA, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+    effect_spawn_at(0xCFA, BASE_PX(obj), obj);
     child = obj_spawn(obj->part, 0x407F, obj->posX / 0x100 - 6, obj->posY / 0x100, obj->posZ / 0x100 + 0xC,
                       obj->sprite->oam.bits.flipX, one = 1);
     if (obj->child != NULL)
@@ -153,7 +153,7 @@ void part_arc_move(struct Actor *obj)
 s32 obj_link_place_remove(struct Actor *obj, struct Actor *other, s32 kind)
 {
     partner_link_update(obj, other, 0xFF);
-    effect_spawn_at(0xD0C, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+    effect_spawn_at(0xD0C, BASE_PX(obj), obj);
     obj_release(obj);
     return 0;
 }
@@ -406,8 +406,7 @@ static inline struct Actor *spawn_land_child(struct Actor *obj, struct ActorPart
                                              s32 sp8)
 {
     struct ActorPart *part = obj->part;
-    return obj_spawn(part, kind, ownerData->homeX / 0x100, ownerData->homeY / 0x100, ownerData->homeZ / 0x100,
-                     obj->sprite->oam.bits.flipX, sp8);
+    return obj_spawn(part, kind, HOME_PX(ownerData), obj->sprite->oam.bits.flipX, sp8);
 }
 
 static inline void land_effect(struct Actor *obj, struct Actor *child, u32 id)
@@ -733,7 +732,7 @@ void obj_spawn_arc_child(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 4, 0, 0);
-        effect_spawn_at(0x1092, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x1092, BASE_PX(obj), obj);
         child = obj_spawn(obj->part, 0x4106, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
                           obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
@@ -799,7 +798,7 @@ void obj_child_arc_land(struct Actor *obj)
     {
         obj->posZ = 8;
         obj->posY = obj->owner->part->homeY + 2;
-        effect_spawn_at(0x10A5, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x10A5, BASE_PX(obj), obj);
         sprite_set_action(obj, 1, 0, 0);
         obj->flags.bits.noShadow = 1;
         switch (obj->targetZ)
@@ -849,7 +848,7 @@ void obj_spawn_child_append(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 8, 0, 0);
-        effect_spawn_at(0x10B5, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x10B5, BASE_PX(obj), obj);
         spawned = obj_spawn(obj->part, 0x4107, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
                             obj->baseZ / 0x100 + 4, obj->sprite->oam.bits.flipX, 1);
         /* the walk always ends at NULL, so the store below goes to address 0x30, as in the original */
@@ -915,7 +914,7 @@ s32 obj_contact_callback(struct Actor *obj, struct Actor *partner, s32 kind)
         return result;
     }
     obj->state = obj_fall_and_remove;
-    effect_spawn_at(0x10C6, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+    effect_spawn_at(0x10C6, BASE_PX(obj), obj);
     return 0;
 }
 
@@ -971,7 +970,7 @@ s32 obj_owner_check_place(struct Actor *obj, struct Actor *other, s32 kind)
     }
     else
     {
-        effect_spawn_at(0x10AD, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x10AD, BASE_PX(obj), obj);
         obj->state = obj_remove_callback;
         result = 0;
     }
@@ -1060,7 +1059,7 @@ void obj_fall_and_remove(struct Actor *obj)
    releases the object. */
 void obj_place_sprite_and_remove(struct Actor *obj)
 {
-    effect_spawn_at(0x10BE, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+    effect_spawn_at(0x10BE, BASE_PX(obj), obj);
     obj_release(obj);
 }
 
