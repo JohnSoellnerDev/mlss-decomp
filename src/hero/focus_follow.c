@@ -620,7 +620,7 @@ void drop_to_focus(struct Actor *body)
     }
 }
 
-/* Loads picture gTileHalfTable[picture] (the next one when gSys.linkMode is set) as a 16-colour palette
+/* Loads picture gTileHalfTable[picture] (the next one when gSys.gbPlayer is set) as a 16-colour palette
  * into OBJ palette (first palette of entry `entry`'s part) + entry, and marks that palette dirty
  * in gSys.objPalDirty. */
 void load_obj_palette_picture(s32 entry, s32 picture)
@@ -636,7 +636,7 @@ void load_obj_palette_picture(s32 entry, s32 picture)
         palette++;
     palette += entry;
     copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-    archiveEntry = gTileHalfTable[gSys.linkMode != 0 ? picture + 1 : picture];
+    archiveEntry = gTileHalfTable[gSys.gbPlayer != 0 ? picture + 1 : picture];
     copy((u8 *)gPictureArchiveData + *(u32 *)(gPictureArchiveData + (archiveEntry << 2)),
          gObjPaletteShadow + (palette << 5), 0x20);
     gSys.objPalDirty |= 1 << palette;

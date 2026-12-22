@@ -868,8 +868,8 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
             obj->state14F = 8;
             obj->blend17E = 0x3E40;
             *(u16 *)0x02000040 = 0xF0; /* WIN0H shadow */
-            *(u16 *)0x02000048 = 0x19; /* WININ shadow */
-            *(u16 *)0x0200004A = 0x1F; /* WINOUT shadow */
+            REG_BUF_WININ = 0x19; /* WININ shadow */
+            REG_BUF_WINOUT = 0x1F; /* WINOUT shadow */
             obj->byte154 = 1;
             set_slot_value(0x61, -1);
             obj->slide88->state = 3;

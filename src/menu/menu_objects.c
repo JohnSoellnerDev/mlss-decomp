@@ -345,7 +345,7 @@ u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u
             new_var = 0x20;
             if (((e2->byte2 << 28) == (e2->byte1 << 28)) || (((bits = SLOT_AT(obj, slot).byte0) & 4) != 0))
             {
-                if (gSys.linkMode == 0)
+                if (gSys.gbPlayer == 0)
                 {
                     cpu_set(recTable[idx] + 0xC, e2->buf10, 0x04000008);
                 }
@@ -358,7 +358,7 @@ u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u
                 {
                     struct TableEntry *e3 = &SLOT_AT(obj, slot);
                     e3->buf14 = heap_alloc(new_var, 0, gSpriteBufTagThird, 0);
-                    if (gSys.linkMode == 0)
+                    if (gSys.gbPlayer == 0)
                     {
                         cpu_set(recTable[idx] + 0x4C, SLOT_AT(obj, slot).buf14, 0x04000008);
                     }

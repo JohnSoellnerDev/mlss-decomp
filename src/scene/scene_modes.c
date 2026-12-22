@@ -90,8 +90,8 @@ extern const u8 gTagLoad[];
 void apply_display_state(struct Room *obj)
 {
     // REG_DISPCNT shadow
-    *(u16 *)0x02000000 = DISPCNT_OBJ_ON | DISPCNT_BG3_ON | DISPCNT_BG2_ON | DISPCNT_BG1_ON | DISPCNT_BG0_ON |
-                         DISPCNT_OBJ_1D_MAP;
+    REG_BUF_DISPCNT = DISPCNT_OBJ_ON | DISPCNT_BG3_ON | DISPCNT_BG2_ON | DISPCNT_BG1_ON | DISPCNT_BG0_ON |
+                      DISPCNT_OBJ_1D_MAP;
     if (obj->unk291_1)
     {
         gBg0CntShadow = obj->half294; // REG_BG0CNT shadow

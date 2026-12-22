@@ -265,7 +265,7 @@ s32 *window_obj_setup(s32 *win, u16 layer, u16 charBlock, u16 screenBlock, u16 p
     win[15] = 0x06000000 + screenBlock * 0x800;
     win[16] = (s32)(pal = (u8 *)0x02000080 + palette * 0x20);
     src = gRomPaletteStatus;
-    if (gSys.linkMode)
+    if (gSys.gbPlayer)
         src += 0x20;
     cpu_fast_set(src, pal, 8);
     win[7] = (s32)heap_alloc_raw(1, 0x301F, gHeapTagWindowTiles);
@@ -1569,7 +1569,7 @@ struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *t
     clear_gate_flags();
     vram_load_packed(gBuildingArchitectureTiles, (void *)0x06000000);
     vram_load_packed(gUnknownNoiseTiles, (void *)0x06007000);
-    if (gSys.linkMode == 1)
+    if (gSys.gbPlayer == 1)
         vram_load_packed(gUnidentifiedDitherStrip082151f9, gBgPaletteShadow);
     else
         vram_load_packed(gUnidentifiedDitherStrip08215106, gBgPaletteShadow);
@@ -4583,7 +4583,7 @@ struct ChildStatesObj *obj_init_screen(struct ChildStatesObj *screen, u8 prio, c
     vram_load_packed(gTerrainTilesRocksRipples08216e6f, (void *)0x06000000);
     vram_load_packed(gGridScreenMap7000, (void *)0x06007000);
     vram_load_packed(gGridScreenMap7800, (void *)0x06007800);
-    if (gSys.linkMode == 1)
+    if (gSys.gbPlayer == 1)
         vram_load_packed(gUnidentifiedGlyphStrip08217acd, gBgPaletteShadow);
     else
         vram_load_packed(gUnidentifiedGlyphStrip08217a77, gBgPaletteShadow);

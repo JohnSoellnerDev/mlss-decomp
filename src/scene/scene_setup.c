@@ -634,7 +634,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
     obj_clear_tile_ptrs(&scene->tileBufs[0]);
     obj_clear_tile_ptrs(&scene->tileBufs[1]);
     obj_clear_tile_ptrs(&scene->tileBufs[2]);
-    *(u16 *)0x02000000 = 0;
+    REG_BUF_DISPCNT = 0;
     scene->flags = 0;
 
     mode = (gGameMode[0] << 27) >> 27;
@@ -680,7 +680,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
     REG_BLDCNT = *(vu16 *)0x02000050;
     *(vu16 *)0x02000054 = 0x1F;
     REG_BLDY = *(vu16 *)0x02000054;
-    *(u16 *)0x04000000 = *(u16 *)0x02000000 & 0xFBFF;
+    *(u16 *)0x04000000 = REG_BUF_DISPCNT & 0xFBFF;
     *(vu16 *)0x0200000A = 0x1701;
     *(vu16 *)0x0200000C = 0x5801;
     *(vu16 *)0x0200000E = 0x1D02;
@@ -692,7 +692,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
     if (unpacked != NULL)
         heap_free_a(unpacked);
 
-    if (gSys.linkMode == 1)
+    if (gSys.gbPlayer == 1)
         cpu_fast_set(gScenePaletteB, gBgPaletteShadow, 0x80);
     else
         cpu_fast_set(gScenePaletteA, gBgPaletteShadow, 0x80);
@@ -819,7 +819,7 @@ void scene_teardown(struct GameState *state, u32 flags)
     gSys.oamSwap = 0;
     set_flags_2_3(state->task.parent);
     obj_run_callbacks();
-    *(u16 *)0x02000000 = DISPCNT_OBJ_1D_MAP;
+    REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP;
     obj_free_tiles(&state->tileBufs[2], 2);
     obj_free_tiles(&state->tileBufs[1], 2);
     obj_free_tiles(&state->tileBufs[0], 2);

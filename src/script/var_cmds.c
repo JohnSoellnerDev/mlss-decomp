@@ -680,7 +680,7 @@ u32 compare_op(void *ctx, u32 op, u32 a, u32 b)
     return 0;
 }
 
-/* Script command: stores the system language (gSys.lang8C0) in the variable cmd->index, in the
+/* Script command: stores the system language (gSys.lang) in the variable cmd->index, in the
  * variable bank midSlots. Only when cmd->word4 is 0: otherwise the value is left unset, as in the
  * original. Always returns 1 (the command is done). */
 u32 cmd_set_var_lang(void *ctx, struct ScriptThread *thread, struct VarCmd *cmd, u32 *vars)

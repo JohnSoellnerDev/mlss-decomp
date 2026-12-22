@@ -1771,12 +1771,12 @@ extern const u8 gMapPalettesB[];
 extern const u8 gRomBlockTable[];
 
 /* Copies the current map's BG palette set into the 0x78-byte buffer that obj points to at obj+0x78:
- * gMapPalettesB in link mode, else gMapPalettesA. The set starts with a table of offsets, and the
+ * gMapPalettesB on a Game Boy Player, else gMapPalettesA. The set starts with a table of offsets, and the
  * entry is picked by gRomBlockTable[the current area entry's palette byte]. */
 void obj_copy_rom_block(struct MapPicture *obj)
 {
     register const u8 *src asm("r2");
-    if (gSys.linkMode != 1)
+    if (gSys.gbPlayer != 1)
         goto use_default;
     src = gMapPalettesB;
     goto copy;
@@ -1902,7 +1902,7 @@ static inline struct SysWords *sys_words(void)
 void copy_rom_block_fixed_dst(struct FieldMap *obj)
 {
     register const u8 *palettes asm("r2");
-    if (gSys.linkMode != 1)
+    if (gSys.gbPlayer != 1)
         goto use_default;
     palettes = gMapPalettesB;
     goto copy;
@@ -2244,7 +2244,7 @@ void map_obj_draw(struct BattleMap *obj)
     map_load_metatiles(obj);
     map_blit_chunks(obj);
     dma_copy_or_queue(obj->bgBuf, (void *)0x0600D000, 0x2000, 0x20, 0);
-    if (gSys.linkMode != 1)
+    if (gSys.gbPlayer != 1)
         goto use_b;
     palettes = gObjectPalettesA;
     goto copy;
@@ -3277,7 +3277,7 @@ u8 *init_bg3_scroll_obj(u8 *scroll, u8 kind, u8 *arg, u16 mapId)
     *lineDst = heap_alloc(0x280, 0, gTagGrdt, 0);
     if (gMapGradientLineTable[tableIdx] != 0xFF)
     {
-        if (gSys.linkMode == 1)
+        if (gSys.gbPlayer == 1)
             paletteSet = gMapPalettesB;
         else
             paletteSet = gMapPalettesA;
@@ -4146,7 +4146,7 @@ void map_obj_loader_step(struct MenuMap *obj)
     }
 }
 
-/* Loads the current map's BG palettes (from gMapPalettesB in link mode, else gMapPalettesA; the
+/* Loads the current map's BG palettes (from gMapPalettesB on a Game Boy Player, else gMapPalettesA; the
    set starts with a table of offsets, picked by gRomBlockTable[gAreaLayerCfg[5]]) into the BG
    palette shadow gBgPaletteShadow. Each of palettes 0-14 is copied only if one of its colours 1-15
    isn't black, so palettes the map leaves empty keep what's there. Then all 15 are marked dirty. */
@@ -4158,7 +4158,7 @@ void upload_map_palettes(struct MenuMap *obj)
     u16 color;
     u8 used;
 
-    if (gSys.linkMode != 1) /* not in link mode */
+    if (gSys.gbPlayer != 1)
     {
         goto single_player;
     }

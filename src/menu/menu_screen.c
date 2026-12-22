@@ -719,7 +719,7 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     task_insert(&obj->task, kind, data);
     obj->task.vtable = gClassStatusObj;
     clear_anim_record(&obj->animRecord);
-    *(u16 *)0x02000000 = 0;
+    REG_BUF_DISPCNT = 0;
     *(u16 *)0x02000080 = 0;
     sys = &gSys;
     sys->bgPalDirty |= 1;
@@ -845,7 +845,7 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     }
     copy = MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy);
     pal = gRomPaletteStatus;
-    if (gSys.linkMode)
+    if (gSys.gbPlayer)
         pal += 0x20;
     copy(pal, gBgPalette15Shadow, 0x20);
     gSys.bgPalDirty |= 0x8000;
@@ -970,19 +970,19 @@ void status_obj_step_0a54(struct StatusObj *obj)
             case 1:
                 break;
             case 2:
-                *(u16 *)0x02000000 &= 0xFDFF;
+                REG_BUF_DISPCNT &= 0xFDFF;
                 break;
             case 3:
-                *(u16 *)0x02000000 &= 0xFBFF;
+                REG_BUF_DISPCNT &= 0xFBFF;
                 break;
             case 4:
-                *(u16 *)0x02000000 = 0x1040;
+                REG_BUF_DISPCNT = 0x1040;
                 break;
             case 5:
                 dma_stop_and_reset();
                 break;
             case 6:
-                *(u16 *)0x02000000 &= 0xFEFF;
+                REG_BUF_DISPCNT &= 0xFEFF;
                 break;
             case 7:
                 obj->objs[0]->oam.bits.objMode = 0;
@@ -1082,7 +1082,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
             gBgRequestPtr->outObj = 1;
             gBgRequestPtr->outEff = 1;
             set_flags_2_3(obj->menu);
-            *(u16 *)0x02000000 |= 0x1740;
+            REG_BUF_DISPCNT |= 0x1740;
             obj->task.state = 1;
         }
         break;
@@ -1209,14 +1209,14 @@ void status_obj_step_0a54(struct StatusObj *obj)
                     {
                         gBgRequestPtr->eva = 0x10;
                         gBgRequestPtr->evb = 0;
-                        *(u16 *)0x02000000 |= 0x400;
+                        REG_BUF_DISPCNT |= 0x400;
                         obj->mode23 = 2;
                     }
                     else
                     {
                         gBgRequestPtr->eva = 0;
                         gBgRequestPtr->evb = 0x10;
-                        *(u16 *)0x02000000 |= 0x200;
+                        REG_BUF_DISPCNT |= 0x200;
                         obj->mode23 = 3;
                     }
                     obj->timer24 = obj->timerLen26 = obj->curRec->a;
@@ -1317,11 +1317,11 @@ void status_obj_step_0a54(struct StatusObj *obj)
                     else if (bg == 2)
                         gStatusScrollObj->flags.bits.mode3 = 0;
                     ((u16 *)0x02000008)[bg] = gStatusBgSetupTable[obj->curRec->a * 4 + 3];
-                    *(u16 *)0x02000000 |= 0x100 << bg;
+                    REG_BUF_DISPCNT |= 0x100 << bg;
                     break;
                 }
                 case 20:
-                    *(u16 *)0x02000000 &= ~(0x100 << gStatusBgSetupTable[obj->curRec->a * 4]);
+                    REG_BUF_DISPCNT &= ~(0x100 << gStatusBgSetupTable[obj->curRec->a * 4]);
                     break;
                 case 21:
                     gBgRequestPtr->win0On = 1;
@@ -1358,7 +1358,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                             sys = &gSys;
                             bank = (u8)((obj->curRec->b >> 12) - 1);
                             n = obj->curRec->b & 0xFFF;
-                            obj->palSrc[k] = (sys->linkMode == 1 && gPartListsA[bank] != NULL)
+                            obj->palSrc[k] = (sys->gbPlayer == 1 && gPartListsA[bank] != NULL)
                                                  ? gPartListsB[bank][n]
                                                  : gPartListsA[bank][n];
                             obj->palCount[k] = obj->palLen[k] = obj->curRec->c;
@@ -1379,7 +1379,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                             /* sys is the start of gSys (gSysLinkModeByte is its link-mode byte at +0x888). It is
                                set inside the condition, after the destination address, so the mode byte is
                                reached through sys + 0x888 as in command 24. */
-                            obj->palSrc[j] = (sys = &gSys, sys->linkMode == 1)
+                            obj->palSrc[j] = (sys = &gSys, sys->gbPlayer == 1)
                                                  ? gItemPalettePtrsAlt[obj->curRec->b]
                                                  : gItemPalettePtrs[obj->curRec->b];
                             obj->palCount[j] = obj->palLen[j] = obj->curRec->c;
@@ -1542,7 +1542,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
         obj->trackWait--;
     }
 
-    if (gStatusScrollObj->flags.bits.on && (*(u16 *)0x02000000 & 0x800))
+    if (gStatusScrollObj->flags.bits.on && (REG_BUF_DISPCNT & 0x800))
     {
         s32 v = obj->unk260;
 

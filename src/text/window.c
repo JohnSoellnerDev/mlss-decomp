@@ -3,11 +3,9 @@
 
 #include "global.h"
 #include "struct/sys.h"
-#include "struct/sprite_pos.h"
 #include "struct/io_shadow.h"
 #include "struct/save_opts.h"
 #include "struct/lang_text.h"
-#include "struct/sys_flags888.h"
 #include "field/map_loader.h"
 #include "menu/menu_objects.h"
 #include "gfx/sprite_parts.h"
@@ -25,7 +23,6 @@
 #include "agb/libagbsyscall.h"
 #include "struct/obj_list_head.h"
 #include "globals.h"
-#include "struct/byte_bits.h"
 #include "struct/task.h"
 #include "struct/sprite.h"
 #include "struct/field_map.h"
@@ -73,7 +70,7 @@ struct MapWindow *window_create(struct MapWindow *window, u8 kind, u8 *taskData,
 
     task_insert(&window->task, kind, taskData);
     window->task.vtable = gWindowStateClass;
-    *(u16 *)0x02000000 = 0; /* display control: everything off */
+    REG_BUF_DISPCNT = 0; /* display control: everything off */
     sys = &gSys;
     sys->palMask = 0; /* no palettes to reload */
     window->id = id;
@@ -163,7 +160,7 @@ void window_state_step(struct MapWindow *window)
         window->scrollX = window->markerX - 0x78;
         window->scrollY = window->markerY - 0x58;
         scroll_clamp(window);
-        scene_update_sprites((u8 *)window);
+        scene_update_sprites(window);
         window->task.state = 2;
         break;
     case 2:
@@ -174,7 +171,7 @@ void window_state_step(struct MapWindow *window)
         sys = &gSys;
         sys->palMask = -1; /* reload every palette */
         display_start_fade((struct MenuTable *)window->fader, 0, 0, 0x10, 0xFFFF, 0xFFFF, 0, 0);
-        *(u16 *)0x02000000 =
+        REG_BUF_DISPCNT =
             DISPCNT_OBJ_ON | DISPCNT_BG3_ON | DISPCNT_BG2_ON | DISPCNT_BG1_ON | DISPCNT_OBJ_1D_MAP;
         window->task.state = 3;
         break;
@@ -199,7 +196,7 @@ void window_state_step(struct MapWindow *window)
             window->scrollY += gWindowScrollTable[dir * 2 + 1];
         }
         scroll_clamp(window);
-        scene_update_sprites((u8 *)window);
+        scene_update_sprites(window);
         break;
     case 5:
         if ((u8)display_fade_running((struct MenuTable *)window->fader) != 0) /* still fading out */
@@ -236,11 +233,8 @@ void window_state_step(struct MapWindow *window)
 
 /* Moves the map window's marker to its scrolled position, then shows each edge arrow only
    while there is map beyond that edge (released otherwise). */
-void scene_update_sprites(u8 *obj)
+void scene_update_sprites(struct MapWindow *window)
 {
-    struct MapWindow *window;
-
-    window = (struct MapWindow *)obj;
     window->marker->x = window->markerX - window->scrollX;
     window->marker->y = window->markerY - window->scrollY;
     if (window->scrollY == 0)
@@ -277,9 +271,7 @@ void scene_update_sprites(u8 *obj)
     }
 }
 
-/* Builds this frame's OAM: runs the object list's pass, sorts the list with the sort routine in the
-   copied heap block (gSpriteSortRoutine), then writes its sprites into the OAM shadow with the emit
-   routine (gSpriteEmitRoutine). The OAM write pointer lives in gSys at +0x880. */
+/* Task that sorts the object list and writes its sprites into the OAM buffer. */
 void obj_emit_oam(void)
 {
     struct Sys *base;
@@ -298,8 +290,6 @@ void obj_emit_oam(void)
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 
 extern u8 **gVoiceListTable[];
-struct WinObj;
-struct TextBox;
 extern u8 **gRowPtrTable[];
 extern u16 gBoxTileTable[];
 extern const u8 gTagSceneObj[];
@@ -322,159 +312,186 @@ extern const u8 gTextboxObjPaletteB[];
 extern const u8 gPaletteRomA[];
 extern const u8 gPaletteRomB[];
 
-struct BoxFlags
+/* A message window opening or closing, shown through window 0 (window_anim_step). */
+struct WindowAnim
 {
-    u8 mode : 1;
-    u8 lang : 3;
-    u8 bitA : 1;
-    u8 bitB : 1;
-    u8 bitC : 1;
-    u8 hi : 1;
-} __attribute__((packed));
-
-/* TextBox.unk3C with bits 4-6 taken as one field (apply_display_flags). */
-struct BoxOpts
-{
-    u8 mode : 1;
-    u8 lang : 3;
-    u8 opts : 3;
-    u8 hi : 1;
-} __attribute__((packed));
-
-struct TextBox
-{
-    struct Task task;
-    s8 unk1C;
-    s8 unk1D;
-    u8 filler1E[0x20 - 0x1E];
-    struct Task *unk20;
-    void *unk24;
-    void *unk28;
-    void *unk2C;
-    void *unk30;
-    void *unk34;
-    void *unk38;
-    u8 unk3C;                 /* BoxOpts / BoxFlags: language, option bits */
-    u8 unk3D;
-    u8 unk3E;
-    u8 filler3F;
-    void *unk40;
-    u8 unk44;
-    u8 unk45;
-    u8 filler46[0x48 - 0x46];
-    u8 unk48[8];
-    void *unk50;
-};
-
-/* A box's open/close animation, drawn as window 0 (window_anim_step). */
-struct AnimWin
-{
-    u8 flags; /* bit 0: closing */
-    s8 step;  /* 0: idle, else the step (1-8) of the animation */
-    u8 x;     /* the box's rectangle in pixels */
+    u8 closing : 1;
+    s8 step; /* 0: idle, else the step (1-8) of the animation */
+    u8 x;    /* the window's rectangle in pixels */
     u8 y;
     u8 width;
     u8 height;
 };
 
-/* AnimWin.flags as bits */
-struct AnimWinFlags
+/* OptionsMenu.options, in the order of the menu's items after the language */
+enum OptionBits
 {
-    u8 closing : 1;
-    u8 rest : 7;
+    OPTION_EASY_SLEEP = 1,
+    OPTION_RUMBLE = 2, /* only on a Game Boy Player */
+    OPTION_AUTO_SLEEP = 4
 };
 
-struct WinObj
+/* Task.state of the options menu */
+enum OptionsState
+{
+    OPTIONS_FADE_IN,
+    OPTIONS_SELECT,
+    OPTIONS_LANGUAGE,
+    OPTIONS_EASY_SLEEP_INFO, /* the page shown when an option is turned on */
+    OPTIONS_RUMBLE_INFO,
+    OPTIONS_AUTO_SLEEP_INFO,
+    OPTIONS_SAVE_ERROR,
+    OPTIONS_SAVE_ERROR_WAIT,
+    OPTIONS_CLOSE
+};
+
+/* The options menu: language, Easy Sleep, Rumble Feature, Auto Sleep. */
+struct OptionsMenu
 {
     struct Task task;
-    s16 unk1C;
-    s16 unk1E;
-    u16 unk20;
-    u16 unk22;
-    u16 unk24;
-    u16 unk26;
-    u8 *unk28;                  /* menu screen: 32-byte aligned tile buffer the item text is drawn into */
-    u8 filler2C[0xC];
-    struct TextPrinter *unk38;  /* menu screen: its text printer */
-    u8 unk3C;                   /* menu screen: bits 1-3 language (struct BoxFlags) */
-    u8 filler3D[3];
-    u8 *unk40;
-    u8 *unk44;
-    u8 *unk48;
+    s8 timer;            /* frames left of the fade or the error message */
+    s8 inputDelay;       /* frames left without input after the rumble was turned on */
+    u8 filler1E[0x20 - 0x1E];
+    struct Task *oamTask; /* writes the sprites (textbox_emit_oam) */
+    u8 *textBuf;
+    u8 *itemTiles;       /* textBuf, aligned: the text of the menu's items */
+    u8 *pageTiles;       /* the text of the three info pages, OPTION_PAGE_TILES each */
+    u16 *pageMaps;       /* their tilemaps, OPTION_PAGE_MAP entries each */
+    void *printerCode;
+    struct TextPrinter *printer;
+    u8 languageOnly : 1; /* only asks for the language, when the game starts for the first time */
+    u8 lang : 3;
+    u8 options : 3;      /* enum OptionBits */
+    s8 item;             /* item the cursor is on */
+    s8 langItem;         /* the same in the language window */
+    u16 *windowMap;
+    u8 promptX;          /* the A button at the bottom of the info pages */
+    u8 promptY;
+    u8 filler46[0x48 - 0x46];
+    struct WindowAnim window;
+    struct Sprite *cursor;
 };
 
-/* Keeps the window's scroll inside the map: below 0 it goes to 0, and above
-   map size minus the 240 x 160 screen it is cut back to that edge. Then the camera is
-   clamped to the new scroll. */
-void scroll_clamp(struct MapWindow *w)
+#define OPTION_PAGE_TILES 0x4B00
+#define OPTION_PAGE_MAP 0x280
+
+/* Task.state of the format screen */
+enum FormatState
+{
+    FORMAT_ASK,       /* "Format save files?" */
+    FORMAT_ASK_AGAIN, /* "Erase the save data?" */
+    FORMAT_RUN,
+    FORMAT_DONE,
+    FORMAT_FAILED,
+    FORMAT_CLOSE
+};
+
+/* The screen that erases all save data, opened with L+R+Select+A+B at the start. */
+struct FormatScreen
+{
+    struct Task task;
+    u8 answerNo : 1;
+    u8 timer;            /* frames left of the last message */
+    u8 filler1E[0x20 - 0x1E];
+    u8 *textBuf;
+    u8 *pageTiles;       /* textBuf, aligned: the text of the five pages, FORMAT_PAGE_TILES each */
+    u16 *pageMaps;       /* their tilemaps, FORMAT_PAGE_MAP entries each */
+    void *printerCode;
+    struct TextPrinter *printer;
+    struct Task *oamTask;
+    u16 *windowMap;
+    u16 nextBlock;       /* save block to erase next */
+    u8 filler3E[0x40 - 0x3E];
+    struct WindowAnim window;
+    struct Sprite *cursor;
+};
+
+#define FORMAT_PAGE_TILES 0x3C00
+#define FORMAT_PAGE_MAP 0x400
+
+/* The notice that saving in Mario Bros. failed. */
+struct NoticeScreen
+{
+    struct Task task;    /* state 0: shown, 1: closing */
+    u8 timer;            /* frames left until it closes by itself */
+    u8 filler1D[0x20 - 0x1D];
+    u8 *textBuf;
+    u8 *tiles;           /* textBuf, aligned */
+    u16 *map;
+    void *printerCode;
+    struct TextPrinter *printer;
+    u16 *windowMap;
+    struct WindowAnim window;
+};
+
+/* Keeps the map screen's scroll inside the map and scrolls the map there. */
+void scroll_clamp(struct MapWindow *window)
 {
     s32 clamped;
     s32 cur;
 
-    if (w->scrollX < 0)
+    if (window->scrollX < 0)
     {
         clamped = 0;
     }
     else
     {
-        cur = w->scrollX;
-        clamped = w->mapWidth - 0xF0;
+        cur = window->scrollX;
+        clamped = window->mapWidth - SCREEN_WIDTH;
         if (cur <= clamped)
         {
             goto keep_x;
         }
     }
-    w->scrollX = clamped;
+    window->scrollX = clamped;
 keep_x:
-    if (w->scrollY < 0)
+    if (window->scrollY < 0)
     {
         clamped = 0;
     }
     else
     {
-        cur = w->scrollY;
-        clamped = w->mapHeight - 0xA0;
+        cur = window->scrollY;
+        clamped = window->mapHeight - SCREEN_HEIGHT;
         if (cur <= clamped)
         {
             goto keep_y;
         }
     }
-    w->scrollY = clamped;
+    window->scrollY = clamped;
 keep_y:
-    clamp_camera_to_map(w->map, w->scrollX, w->scrollY);
+    clamp_camera_to_map(window->map, window->scrollX, window->scrollY);
 }
 
-/* Frees a window: marks it as a window-state object, releases its parts, sub-block and menu object
- * (each one only if set), then removes the window's task of the given kind. */
-void window_free(struct MapWindow *w, u32 kind)
+/* Frees the map screen: its map, its sub-task and its fader. */
+void window_free(struct MapWindow *window, u32 kind)
 {
-    w->task.vtable = gWindowStateClass;
+    window->task.vtable = gWindowStateClass;
     run_pending_obj_callbacks();
-    if (w->map != NULL)
+    if (window->map != NULL)
     {
-        obj_release_parts(w->map, 3);
+        obj_release_parts(window->map, 3);
     }
-    if (w->block != NULL)
+    if (window->block != NULL)
     {
-        *(u32 *)(w->block + 0x18) = (u32)gWindowSubBlockClass;
-        task_remove((struct Task *)w->block, 3);
+        *(u32 *)(window->block + 0x18) = (u32)gWindowSubBlockClass;
+        task_remove((struct Task *)window->block, 3);
     }
-    if (w->fader != NULL)
+    if (window->fader != NULL)
     {
-        menu_obj_free((struct MenuTable *)w->fader, 3);
+        menu_obj_free((struct MenuTable *)window->fader, 3);
     }
-    task_remove(&w->task, kind);
+    task_remove(&window->task, kind);
 }
 
-/* Sets a window sub-block's class (+0x18) to gWindowSubBlockClass, then removes it from its task list with
- * the given kind. */
+/* Destroys the map screen's sub-task. */
 void window_sub_block_remove(void *block, u32 kind)
 {
     *(u32 *)(block + 0x18) = (u32)gWindowSubBlockClass;
     task_remove(block, kind);
 }
 
-/* Inserts obj as a task of the given kind, then sets its class at +0x18 to the window sub-block class. */
+/* Makes the map screen's sub-task. */
 void *window_sub_block_init(void *obj, u8 kind, u8 *data)
 {
     task_insert(obj, kind, data);
@@ -482,10 +499,9 @@ void *window_sub_block_init(void *obj, u8 kind, u8 *data)
     return obj;
 }
 
-/* Sets up a message window at tile (x, y), w by h tiles: draws its frame into the tile map (corner, edge
- * and fill tiles, the flipped ones on the right), copies the map to VRAM and starts the window's
- * open animation with its window-layer registers. */
-void window_place(window, map, x, y, w, h, vram) void *window;
+/* Draws a message window's frame, w by h tiles at tile (x, y), into the tilemap, copies it to VRAM and
+ * starts the window's opening animation. */
+void window_place(window, map, x, y, w, h, vram) struct WindowAnim *window;
 u16 *map;
 u8 x;
 u8 y;
@@ -531,12 +547,12 @@ u16 vram;
             *row++ = 0x6B;
     }
     dma_copy_or_queue(map, (void *)(vram + 0x06000000), 0x800, 0x20, 0);
-    ((struct AnimWinFlags *)window)->closing = 0;
-    ((struct AnimWin *)window)->step = 1;
-    ((struct AnimWin *)window)->x = x * 8;
-    ((struct AnimWin *)window)->y = y * 8;
-    ((struct AnimWin *)window)->width = w * 8;
-    ((struct AnimWin *)window)->height = h * 8;
+    window->closing = 0;
+    window->step = 1;
+    window->x = x * 8;
+    window->y = y * 8;
+    window->width = w * 8;
+    window->height = h * 8;
     gBgRequestPtr->win0On = 1;
     gBgRequestPtr->win0Right = (w >> 1) + x;
     gBgRequestPtr->win0Left = (w >> 1) + x;
@@ -560,14 +576,13 @@ u16 vram;
 /* One frame of a box opening or closing: sets window 0 to the box's rectangle scaled about its
  * centre by step/8 (step 1-8). Opening counts up and turns window 0 off once the box is fully
  * open; closing counts down and turns off window 0 and BG1 once it reaches 0. */
-void window_anim_step(struct AnimWin *win)
+void window_anim_step(struct WindowAnim *win)
 {
     s32 step;
     s32 next;
     u32 width;
     u8 halfWidth;
     u8 halfHeight;
-    u8 closing;
     u8 oldStep;
 
     if (win->step == 0)
@@ -584,14 +599,13 @@ void window_anim_step(struct AnimWin *win)
     gBgRequestPtr->win0Bottom = halfHeight + ((win->height >> 1) + win->y);
     gBgRequestPtr->win0Top = ((win->height >> 1) + win->y) - halfHeight;
 
-    closing = win->flags & 1;
-    if (closing == 0)
+    if (!win->closing)
     {
         oldStep = win->step;
         if (win->step == 8)
         {
             gBgRequestPtr->win0On = 0;
-            win->step = closing;
+            win->step = 0;
         }
         else
         {
@@ -610,7 +624,8 @@ void window_anim_step(struct AnimWin *win)
     }
 }
 
-struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u8 *tag, u32 mode)
+/* Opens the options menu, or only its language window (mode 1: the game starts for the first time). */
+struct OptionsMenu *textbox_open(struct OptionsMenu *menu, u8 prio, u8 *tag, u32 mode)
 {
     struct Task *child;
     u8 *buf;
@@ -619,28 +634,27 @@ struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u8 *tag, u32 mode)
     vu16 *ofs;
     u32 aligned;
     u32 zeroWord;
-    task_insert(&tb->task, prio, tag);
-    tb->task.vtable = gDescTextbox;
+    task_insert(&menu->task, prio, tag);
+    menu->task.vtable = gDescTextbox;
     gBldCntShadow = 0xBF;
     gBldYShadow = 0x10;
     *((u16 *)(((u8 *)(&gBldYShadow)) - 0x54)) = 0;
     frame_update();
     gSys.keys[0].interval = 8;
-    ((struct BoxOpts *)(&tb->unk3C))->mode = mode;
+    menu->languageOnly = mode;
     serial_link_enable();
     child = heap_alloc2(0x1C, 0, gTagOtdr, 0);
     task_insert(child, 8, gTagOtdr);
     child->vtable = gDescChild;
-    tb->unk20 = child;
-    child->parent = &tb->task;
-    tb->unk3D = 0;
-    tb->unk1C = 0x10;
-    tb->unk40 = heap_alloc(0x800, 1, gTagWinMap, 0);
-    ((struct BoxOpts *)(&tb->unk3C))->lang = gSys.lang;
-    ((struct BoxOpts *)(&tb->unk3C))->opts =
-        (gSys.optA | (gSys.optB << 1)) | (((((u32)gSaveImageBuf[8]) << 26) >> 31) << 2);
-    tb->unk1D = 0;
-    ((void (*)(u32, u8 *, u32))gMemRoutines)(0, tb->unk48, 8);
+    menu->oamTask = child;
+    child->parent = &menu->task;
+    menu->item = 0;
+    menu->timer = 0x10;
+    menu->windowMap = heap_alloc(0x800, 1, gTagWinMap, 0);
+    menu->lang = gSys.lang;
+    menu->options = (gSys.easySleep | (gSys.rumble << 1)) | (((((u32)gSaveImageBuf[8]) << 26) >> 31) << 2);
+    menu->inputDelay = 0;
+    ((void (*)(u32, void *, u32))gMemRoutines)(0, &menu->window, 8);
     buf = heap_alloc(0x8000, 1, gTagDecomp, 0);
     gRamDecompressRoutine(gSharedBg083a26d4, buf);
     cpu_fast_set(buf, (void *)0x06000000, (read_varlen_plus1(gSharedBg083a26d4) >> 2) & 0x1FFFFF);
@@ -676,15 +690,15 @@ struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u8 *tag, u32 mode)
         heap_free_a(buf);
     }
     init_obj_09a8(0x3000, 8, 0, 0x80);
-    tb->unk50 = create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
-    obj_load_record(tb->unk50, 0, -1, NULL, 0);
+    menu->cursor = create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
+    obj_load_record(menu->cursor, 0, -1, NULL, 0);
     if (mode == 0)
     {
-        sprite_update_cd0(tb->unk50);
-        ((struct SpritePos *)tb->unk50)->x = 0x28;
-        ((struct SpritePos *)tb->unk50)->y = 0x2F;
+        sprite_update_cd0(menu->cursor);
+        menu->cursor->x = 0x28;
+        menu->cursor->y = 0x2F;
     }
-    if (gSys.linkMode == 0)
+    if (gSys.gbPlayer == 0)
     {
         cpu_fast_set(gTextboxObjPaletteA, gObjPaletteShadow, 0x10);
         cpu_fast_set(gPaletteRomA, gBgPaletteShadow, 0x78);
@@ -700,18 +714,18 @@ struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u8 *tag, u32 mode)
     }
     gSys.objPalDirty = 0xFFFF;
     gSys.bgPalDirty = 0xFFFF;
-    tb->unk34 = heap_alloc(((u32)umull_high) - ((u32)iwram_overlay), 0, gTagDriver081e37c4, 1);
-    text_printer_init(tb->unk34, gDriverParams);
-    tb->unk38 = heap_alloc2(0x14, 0, gTagVoice, 1);
-    tb->unk24 = heap_alloc(0x0001C21F, 1, gTagTextBuf, 1);
-    aligned = (((u32)tb->unk24) + 0x1F) & (~0x1F);
-    tb->unk28 = (void *)aligned;
-    tb->unk2C = (void *)(aligned + 0xE100);
-    tb->unk30 = heap_alloc(0xF00, 1, gTagBwsw, 1);
+    menu->printerCode = heap_alloc(((u32)umull_high) - ((u32)iwram_overlay), 0, gTagDriver081e37c4, 1);
+    text_printer_init(menu->printerCode, gDriverParams);
+    menu->printer = heap_alloc2(0x14, 0, gTagVoice, 1);
+    menu->textBuf = heap_alloc(0x0001C21F, 1, gTagTextBuf, 1);
+    aligned = (((u32)menu->textBuf) + 0x1F) & (~0x1F);
+    menu->itemTiles = (void *)aligned;
+    menu->pageTiles = (void *)(aligned + 0xE100);
+    menu->pageMaps = heap_alloc(0xF00, 1, gTagBwsw, 1);
     {
         u16 *row;
         s32 i;
-        for (row = ((u16 *)tb->unk30) + 0xA0, i = 0, map = tb->unk30; i <= 3; i++, bg = (row += 0x60))
+        for (row = menu->pageMaps + 0xA0, i = 0, map = menu->pageMaps; i <= 3; i++, bg = (row += 0x60))
         {
             u16 tile = ((i << 6) + 0x80) | 0xE000;
             u16 *a;
@@ -729,21 +743,21 @@ struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u8 *tag, u32 mode)
     cpu_fast_set(map, (void *)0x0600D000, 0x200);
     zeroWord = 0;
     cpu_fast_set(&zeroWord, (void *)0x06004000, 0x01000008);
-    load_tiles_and_voice((struct WinObj *)tb, 0);
-    ((void (*)(u32, u8 *, u32))gMemRoutines)(0, tb->unk2C, 0xE100);
-    textbox_draw_rows(tb, 1);
+    load_tiles_and_voice(menu, 0);
+    ((void (*)(u32, u8 *, u32))gMemRoutines)(0, menu->pageTiles, 0xE100);
+    textbox_draw_rows(menu, 1);
     frame_update();
-    textbox_draw_rows(tb, 2);
+    textbox_draw_rows(menu, 2);
     frame_update();
-    textbox_draw_rows(tb, 3);
+    textbox_draw_rows(menu, 3);
     frame_update();
-    textbox_draw_rows(tb, 4);
+    textbox_draw_rows(menu, 4);
     frame_update();
-    textbox_draw_rows(tb, 5);
+    textbox_draw_rows(menu, 5);
     frame_update();
-    textbox_draw_rows(tb, 6);
+    textbox_draw_rows(menu, 6);
     frame_update();
-    textbox_draw_rows(tb, 7);
+    textbox_draw_rows(menu, 7);
     frame_update();
     if (mode == 0)
     {
@@ -751,9 +765,9 @@ struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u8 *tag, u32 mode)
     }
     else
     {
-        window_place(tb->unk48, tb->unk40, 9, 4, 0xC, 0xD, 0xC800);
-        tb->unk3E = (((u32)tb->unk3C) << 28) >> 29;
-        tb->task.state = 2;
+        window_place(&menu->window, menu->windowMap, 9, 4, 0xC, 0xD, 0xC800);
+        menu->langItem = menu->lang;
+        menu->task.state = OPTIONS_LANGUAGE;
     }
     bg = &gBg0CntShadow;
     *(bg++) = 0x1805;
@@ -771,400 +785,402 @@ struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u8 *tag, u32 mode)
     *(ofs++) = 0;
     if (mode == 0)
     {
-        *((u16 *)0x02000000) = 0x1C40;
+        REG_BUF_DISPCNT = 0x1C40;
         set_slot_target(0, 0x1E, -1);
         set_slot_fields(0, 0xFF, 0x10);
     }
     else
     {
-        *((u16 *)0x02000000) = 0x3240;
-        *((u16 *)0x02000054) = 0;
+        REG_BUF_DISPCNT = 0x3240;
+        REG_BUF_BLDY = 0;
     }
-    return tb;
+    return menu;
 }
 
-void textbox_task_step(struct TextBox *tb)
+/* One frame of the options menu. */
+void textbox_task_step(struct OptionsMenu *menu)
 {
     s8 anim;
 
-    switch (tb->task.state)
+    switch (menu->task.state)
     {
-    case 0:
+    case OPTIONS_FADE_IN:
     {
         s32 t;
 
-        tb->unk1C--;
-        gBldYShadow = tb->unk1C;
-        t = tb->unk1C;
+        menu->timer--;
+        gBldYShadow = menu->timer;
+        t = menu->timer;
         if (t != 0)
             break;
-        tb->task.state = 1;
+        menu->task.state = OPTIONS_SELECT;
         break;
     }
 
-    case 1:
-        if (tb->unk1D > 0)
-            tb->unk1D--;
-        if ((s8)tb->unk48[1] > 0)
+    case OPTIONS_SELECT:
+        if (menu->inputDelay > 0)
+            menu->inputDelay--;
+        if (menu->window.step > 0)
         {
-            if ((u8)(tb->unk48[1] - 1) <= 6)
-                textbox_draw_rows(tb, 8 - (s8)tb->unk48[1]);
-            window_anim_step((struct AnimWin *)&tb->unk48);
+            if ((u8)(menu->window.step - 1) <= 6)
+                textbox_draw_rows(menu, 8 - menu->window.step);
+            window_anim_step(&menu->window);
             break;
         }
-        if (tb->unk1D != 0)
+        if (menu->inputDelay != 0)
             break;
         if (gSys.keys[0].pressed & 1)
         {
-            if ((s8)tb->unk3D != 0)
+            if (menu->item != 0)
                 break;
-            window_place(&tb->unk48, tb->unk40, 9, 4, 0xC, 0xD, 0xC800);
-            tb->unk3E = ((struct BoxOpts *)&tb->unk3C)->lang;
+            window_place(&menu->window, menu->windowMap, 9, 4, 0xC, 0xD, 0xC800);
+            menu->langItem = menu->lang;
             set_slot_value(0x60, -1);
-            tb->task.state = 2;
+            menu->task.state = OPTIONS_LANGUAGE;
             break;
         }
         if (gSys.keys[0].pressed & 2)
         {
-            if ((u8)apply_display_flags(tb))
+            if ((u8)apply_display_flags(menu))
             {
-                tb->unk1C = 0x10;
+                menu->timer = 0x10;
                 set_slot_fields(0, 0, 0x10);
-                tb->task.state = 8;
+                menu->task.state = OPTIONS_CLOSE;
                 break;
             }
-            tb->task.state = 6;
+            menu->task.state = OPTIONS_SAVE_ERROR;
             break;
         }
         if (gSys.keys[0].fired & 0x40)
         {
-            tb->unk3D--;
-            if ((s8)tb->unk3D < 0)
-                tb->unk3D = 3;
+            menu->item--;
+            if (menu->item < 0)
+                menu->item = 3;
             set_slot_value(0x5F, -1);
         }
         else if (gSys.keys[0].fired & 0x80)
         {
-            tb->unk3D++;
-            if ((s8)tb->unk3D > 3)
-                tb->unk3D = 0;
+            menu->item++;
+            if (menu->item > 3)
+                menu->item = 0;
             set_slot_value(0x5F, -1);
         }
-        ((struct SpritePos *)tb->unk50)->y = (s8)tb->unk3D * 24 + 0x2F;
-        switch ((s8)tb->unk3D)
+        menu->cursor->y = menu->item * 24 + 0x2F;
+        switch (menu->item)
         {
         case 0:
             break;
         case 1:
-            if ((((struct BoxOpts *)&tb->unk3C)->opts ^ 1) & 1)
+            if ((menu->options ^ 1) & 1)
             {
                 if ((gSys.keys[0].pressed & 0x20) == 0)
                     break;
-                ((struct BoxOpts *)&tb->unk3C)->opts |= 1;
-                textbox_place_anchor((struct TextboxObj *)tb,
-                                     gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6],
-                                     gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6 + 1]);
+                menu->options |= OPTION_EASY_SLEEP;
+                textbox_place_anchor(menu, gBoxWidthTable[menu->lang * 6],
+                                     gBoxWidthTable[menu->lang * 6 + 1]);
                 set_slot_value(0x5F, -1);
-                tb->task.state = 3;
+                menu->task.state = OPTIONS_EASY_SLEEP_INFO;
                 break;
             }
             if ((gSys.keys[0].pressed & 0x10) == 0)
                 break;
-            ((struct BoxOpts *)&tb->unk3C)->opts &= 0xFE;
+            menu->options &= (u8)~OPTION_EASY_SLEEP;
             set_slot_value(0x5F, -1);
             break;
         case 2:
-            if (gSys.linkMode != 1)
+            if (gSys.gbPlayer != 1)
                 break;
-            if (!(2 & ((struct BoxOpts *)&tb->unk3C)->opts))
+            if (!(OPTION_RUMBLE & menu->options))
             {
                 if ((gSys.keys[0].pressed & 0x20) == 0)
                     break;
-                ((struct BoxOpts *)&tb->unk3C)->opts |= 2;
-                textbox_place_anchor((struct TextboxObj *)tb,
-                                     gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6 + 2],
-                                     gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6 + 3]);
+                menu->options |= OPTION_RUMBLE;
+                textbox_place_anchor(menu, gBoxWidthTable[menu->lang * 6 + 2],
+                                     gBoxWidthTable[menu->lang * 6 + 3]);
                 set_slot_value(0x5F, -1);
-                tb->task.state = 4;
+                menu->task.state = OPTIONS_RUMBLE_INFO;
                 break;
             }
             if ((gSys.keys[0].pressed & 0x10) == 0)
                 break;
-            ((struct BoxOpts *)&tb->unk3C)->opts &= 0xFD;
-            gSys.optB = 0;
+            menu->options &= (u8)~OPTION_RUMBLE;
+            gSys.rumble = 0;
             set_slot_value(0x5F, -1);
             break;
         case 3:
-            if (!(((struct BoxOpts *)&tb->unk3C)->opts & 4))
+            if (!(menu->options & OPTION_AUTO_SLEEP))
             {
                 if ((gSys.keys[0].pressed & 0x20) == 0)
                     break;
-                ((struct BoxOpts *)&tb->unk3C)->opts |= 4;
-                textbox_place_anchor((struct TextboxObj *)tb,
-                                     gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6 + 4],
-                                     gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6 + 5]);
+                menu->options |= OPTION_AUTO_SLEEP;
+                textbox_place_anchor(menu, gBoxWidthTable[menu->lang * 6 + 4],
+                                     gBoxWidthTable[menu->lang * 6 + 5]);
                 set_slot_value(0x5F, -1);
-                tb->task.state = 5;
+                menu->task.state = OPTIONS_AUTO_SLEEP_INFO;
                 break;
             }
             if ((gSys.keys[0].pressed & 0x10) == 0)
                 break;
-            ((struct BoxOpts *)&tb->unk3C)->opts &= 0xFB;
+            menu->options &= (u8)~OPTION_AUTO_SLEEP;
             set_slot_value(0x5F, -1);
             break;
         }
         break;
 
-    case 2:
-        if ((s8)tb->unk48[1] == 0)
+    case OPTIONS_LANGUAGE:
+        if (menu->window.step == 0)
         {
             if (gSys.keys[0].pressed & 3)
             {
-                if ((tb->unk3C & 1) == 0)
+                if (!menu->languageOnly)
                 {
-                    ((struct SpritePos *)tb->unk50)->x = 0x28;
-                    ((struct SpritePos *)tb->unk50)->y = (s8)tb->unk3D * 24 + 0x2F;
+                    menu->cursor->x = 0x28;
+                    menu->cursor->y = menu->item * 24 + 0x2F;
                     if (gSys.keys[0].pressed & 1)
                     {
-                        ((struct BoxOpts *)&tb->unk3C)->lang = tb->unk3E;
-                        load_tiles_and_voice((struct WinObj *)tb, 1);
+                        menu->lang = menu->langItem;
+                        load_tiles_and_voice(menu, 1);
                     }
                     gBgRequestPtr->win0On = 1;
-                    tb->unk48[0] |= 1;
-                    tb->unk48[1] = 7;
+                    menu->window.closing = 1;
+                    menu->window.step = 7;
                     set_slot_value(0x60, -1);
-                    tb->task.state = 1;
+                    menu->task.state = OPTIONS_SELECT;
                     break;
                 }
-                ((struct BoxOpts *)&tb->unk3C)->lang = tb->unk3E;
-                if ((u8)apply_display_flags(tb))
+                menu->lang = menu->langItem;
+                if ((u8)apply_display_flags(menu))
                 {
                     gBgRequestPtr->win0On = 1;
-                    tb->unk48[0] |= 1;
-                    tb->unk48[1] = 7;
-                    tb->task.state = 8;
+                    menu->window.closing = 1;
+                    menu->window.step = 7;
+                    menu->task.state = OPTIONS_CLOSE;
                 }
                 else
                 {
-                    tb->task.state = 6;
+                    menu->task.state = OPTIONS_SAVE_ERROR;
                 }
                 set_slot_value(0x60, -1);
-                obj_release_slots(tb->unk50);
+                obj_release_slots(menu->cursor);
                 break;
             }
             if (gSys.keys[0].fired & 0x40)
             {
-                if ((s8)tb->unk3E == 0)
-                    tb->unk3E = 4;
+                if (menu->langItem == 0)
+                    menu->langItem = 4;
                 else
-                    tb->unk3E--;
+                    menu->langItem--;
                 set_slot_value(0x5F, -1);
             }
             else if (gSys.keys[0].fired & 0x80)
             {
-                if ((s8)tb->unk3E == 4)
-                    tb->unk3E = 0;
+                if (menu->langItem == 4)
+                    menu->langItem = 0;
                 else
-                    tb->unk3E++;
+                    menu->langItem++;
                 set_slot_value(0x5F, -1);
             }
-            ((struct SpritePos *)tb->unk50)->y = (s8)tb->unk3E * 18 + 0x2F;
+            menu->cursor->y = menu->langItem * 18 + 0x2F;
             break;
         }
-        window_anim_step((struct AnimWin *)&tb->unk48);
-        if ((s8)tb->unk48[1] != 0)
+        window_anim_step(&menu->window);
+        if (menu->window.step != 0)
             break;
-        ((struct SpritePos *)tb->unk50)->x = 0x58;
-        ((struct SpritePos *)tb->unk50)->y = ((struct BoxOpts *)&tb->unk3C)->lang * 18 + 0x2F;
-        if (tb->unk3C & 1)
-            sprite_update_cd0(tb->unk50);
+        menu->cursor->x = 0x58;
+        menu->cursor->y = menu->lang * 18 + 0x2F;
+        if (menu->languageOnly)
+            sprite_update_cd0(menu->cursor);
         break;
 
-    case 3:
-        if ((s8)tb->unk48[1] == 0)
+    case OPTIONS_EASY_SLEEP_INFO:
+        if (menu->window.step == 0)
         {
             if ((gSys.keys[0].pressed & 1) == 0)
                 break;
-            ((struct SpritePos *)tb->unk50)->x = 0x28;
-            ((struct SpritePos *)tb->unk50)->y = (s8)tb->unk3D * 24 + 0x2F;
+            menu->cursor->x = 0x28;
+            menu->cursor->y = menu->item * 24 + 0x2F;
             gBgRequestPtr->win0On = 1;
-            ((struct AnimWinFlags *)&tb->unk48[0])->closing = 1;
-            tb->unk48[1] = 7;
-            *(u16 *)0x02000000 &= 0xFEFF;
+            menu->window.closing = 1;
+            menu->window.step = 7;
+            REG_BUF_DISPCNT &= 0xFEFF;
             set_slot_value(0x60, -1);
-            tb->task.state = 1;
+            menu->task.state = OPTIONS_SELECT;
             break;
         }
-        window_anim_step((struct AnimWin *)&tb->unk48);
-        anim = tb->unk48[1];
+        window_anim_step(&menu->window);
+        anim = menu->window.step;
         if (anim == 6)
-            dma_copy_or_queue(tb->unk2C, (void *)0x06004020, 0x4B00, 0x20, 0);
+            dma_copy_or_queue(menu->pageTiles, (void *)0x06004020, OPTION_PAGE_TILES, 0x20, 0);
         else if (anim == 7)
-            dma_copy_or_queue(tb->unk30, (void *)0x0600C000, 0x500, 0x20, 0);
+            dma_copy_or_queue(menu->pageMaps, (void *)0x0600C000, OPTION_PAGE_MAP * 2, 0x20, 0);
         else if (anim == 0)
         {
-            ((struct SpritePos *)tb->unk50)->x = tb->unk44 + 6;
-            ((struct SpritePos *)tb->unk50)->y = tb->unk45 + 7;
-            *(u16 *)0x02000000 |= 0x100;
+            menu->cursor->x = menu->promptX + 6;
+            menu->cursor->y = menu->promptY + 7;
+            REG_BUF_DISPCNT |= 0x100;
         }
         break;
 
-    case 4:
-        if ((s8)tb->unk48[1] == 0)
+    case OPTIONS_RUMBLE_INFO:
+        if (menu->window.step == 0)
         {
             if ((gSys.keys[0].pressed & 1) == 0)
                 break;
-            ((struct SpritePos *)tb->unk50)->x = 0x28;
-            ((struct SpritePos *)tb->unk50)->y = (s8)tb->unk3D * 24 + 0x2F;
+            menu->cursor->x = 0x28;
+            menu->cursor->y = menu->item * 24 + 0x2F;
             gBgRequestPtr->win0On = 1;
-            tb->unk48[0] |= 1;
-            tb->unk48[1] = 7;
-            *(u16 *)0x02000000 &= 0xFEFF;
-            gSys.optB = 1;
-            tb->unk1D = 0x10;
+            menu->window.closing = 1;
+            menu->window.step = 7;
+            REG_BUF_DISPCNT &= 0xFEFF;
+            gSys.rumble = 1;
+            menu->inputDelay = 0x10;
             serial_schedule(0, 0x10, 0);
             set_slot_value(0x60, -1);
-            tb->task.state = 1;
+            menu->task.state = OPTIONS_SELECT;
             break;
         }
-        window_anim_step((struct AnimWin *)&tb->unk48);
-        anim = tb->unk48[1];
+        window_anim_step(&menu->window);
+        anim = menu->window.step;
         if (anim == 6)
-            dma_copy_or_queue(tb->unk2C + 0x4B00, (void *)0x06004020, 0x4B00, 0x20, 0);
+            dma_copy_or_queue(menu->pageTiles + OPTION_PAGE_TILES, (void *)0x06004020, OPTION_PAGE_TILES,
+                              0x20, 0);
         else if (anim == 7)
-            dma_copy_or_queue(tb->unk30 + 0x500, (void *)0x0600C000, 0x500, 0x20, 0);
+            dma_copy_or_queue(menu->pageMaps + OPTION_PAGE_MAP, (void *)0x0600C000, OPTION_PAGE_MAP * 2, 0x20,
+                              0);
         else if (anim == 0)
         {
-            ((struct SpritePos *)tb->unk50)->x = tb->unk44 + 6;
-            ((struct SpritePos *)tb->unk50)->y = tb->unk45 + 7;
-            *(u16 *)0x02000000 |= 0x100;
+            menu->cursor->x = menu->promptX + 6;
+            menu->cursor->y = menu->promptY + 7;
+            REG_BUF_DISPCNT |= 0x100;
         }
         break;
 
-    case 5:
-        if ((s8)tb->unk48[1] == 0)
+    case OPTIONS_AUTO_SLEEP_INFO:
+        if (menu->window.step == 0)
         {
             if ((gSys.keys[0].pressed & 1) == 0)
                 break;
-            ((struct SpritePos *)tb->unk50)->x = 0x28;
-            ((struct SpritePos *)tb->unk50)->y = (s8)tb->unk3D * 24 + 0x2F;
+            menu->cursor->x = 0x28;
+            menu->cursor->y = menu->item * 24 + 0x2F;
             gBgRequestPtr->win0On = 1;
-            ((struct AnimWinFlags *)&tb->unk48[0])->closing = 1;
-            tb->unk48[1] = 7;
-            *(u16 *)0x02000000 &= 0xFEFF;
+            menu->window.closing = 1;
+            menu->window.step = 7;
+            REG_BUF_DISPCNT &= 0xFEFF;
             set_slot_value(0x60, -1);
-            tb->task.state = 1;
+            menu->task.state = OPTIONS_SELECT;
             break;
         }
-        window_anim_step((struct AnimWin *)&tb->unk48);
-        anim = tb->unk48[1];
+        window_anim_step(&menu->window);
+        anim = menu->window.step;
         if (anim == 6)
-            dma_copy_or_queue(tb->unk2C + 0x9600, (void *)0x06004020, 0x4B00, 0x20, 0);
+            dma_copy_or_queue(menu->pageTiles + 2 * OPTION_PAGE_TILES, (void *)0x06004020, OPTION_PAGE_TILES,
+                              0x20, 0);
         else if (anim == 7)
-            dma_copy_or_queue(tb->unk30 + 0xA00, (void *)0x0600C000, 0x500, 0x20, 0);
+            dma_copy_or_queue(menu->pageMaps + 2 * OPTION_PAGE_MAP, (void *)0x0600C000, OPTION_PAGE_MAP * 2,
+                              0x20, 0);
         else if (anim == 0)
         {
-            ((struct SpritePos *)tb->unk50)->x = tb->unk44 + 6;
-            ((struct SpritePos *)tb->unk50)->y = tb->unk45 + 7;
-            *(u16 *)0x02000000 |= 0x100;
+            menu->cursor->x = menu->promptX + 6;
+            menu->cursor->y = menu->promptY + 7;
+            REG_BUF_DISPCNT |= 0x100;
         }
         break;
 
-    case 6:
-        textbox_setup_tiles((struct TextboxObj *)tb);
-        textbox_place((struct TextboxObj *)tb);
-        tb->unk1C = 0xF0;
-        tb->task.state = 7;
+    case OPTIONS_SAVE_ERROR:
+        textbox_setup_tiles(menu);
+        textbox_place(menu);
+        menu->timer = 0xF0;
+        menu->task.state = OPTIONS_SAVE_ERROR_WAIT;
         break;
 
-    case 7:
-        if ((s8)tb->unk48[1] == 0)
+    case OPTIONS_SAVE_ERROR_WAIT:
+        if (menu->window.step == 0)
         {
-            if (--tb->unk1C != 0 && (gSys.keys[0].pressed & 0xB) == 0)
+            if (--menu->timer != 0 && (gSys.keys[0].pressed & (A_BUTTON | B_BUTTON | START_BUTTON)) == 0)
                 break;
-            if ((tb->unk3C & 1) == 0)
+            if (!menu->languageOnly)
             {
-                tb->unk1C = 0x10;
+                menu->timer = 0x10;
                 set_slot_fields(0, 0, 0x10);
             }
             else
             {
                 gBgRequestPtr->win0On = 1;
-                tb->unk48[0] |= 1;
-                tb->unk48[1] = 7;
+                menu->window.closing = 1;
+                menu->window.step = 7;
             }
-            tb->task.state = 8;
+            menu->task.state = OPTIONS_CLOSE;
             break;
         }
-        window_anim_step((struct AnimWin *)&tb->unk48);
-        anim = tb->unk48[1];
+        window_anim_step(&menu->window);
+        anim = menu->window.step;
         if (anim == 6)
-            dma_copy_or_queue(tb->unk2C, (void *)0x06004020, 0x4B00, 0x20, 0);
+            dma_copy_or_queue(menu->pageTiles, (void *)0x06004020, OPTION_PAGE_TILES, 0x20, 0);
         else if (anim == 7)
-            dma_copy_or_queue(tb->unk30, (void *)0x0600C000, 0x500, 0x20, 0);
+            dma_copy_or_queue(menu->pageMaps, (void *)0x0600C000, OPTION_PAGE_MAP * 2, 0x20, 0);
         else if (anim == 0)
-            *(u16 *)0x02000000 |= 0x100;
+            REG_BUF_DISPCNT |= 0x100;
         break;
 
-    case 8:
-        if ((tb->unk3C & 1) == 0)
+    case OPTIONS_CLOSE:
+        if (!menu->languageOnly)
         {
             s32 t;
 
-            tb->unk1C--;
-            gBldYShadow = 0x10 - tb->unk1C;
-            t = tb->unk1C;
+            menu->timer--;
+            gBldYShadow = 0x10 - menu->timer;
+            t = menu->timer;
             if (t != 0)
                 break;
-            if (tb != NULL)
+            if (menu != NULL)
             {
-                tb->task.vtable = gDescTextbox;
+                menu->task.vtable = gDescTextbox;
                 run_pending_obj_callbacks();
-                if (tb->unk20 != NULL)
-                    task_remove(tb->unk20, 3);
-                if (tb->unk40 != NULL)
-                    heap_free_a(tb->unk40);
-                if (tb->unk24 != NULL)
-                    heap_free_a(tb->unk24);
-                if (tb->unk30 != NULL)
-                    heap_free_a(tb->unk30);
-                if (tb->unk34 != NULL)
-                    heap_free_a(tb->unk34);
-                heap_free_b(tb->unk38);
-                if ((tb->unk3C & 1) == 0)
+                if (menu->oamTask != NULL)
+                    task_remove(menu->oamTask, 3);
+                if (menu->windowMap != NULL)
+                    heap_free_a(menu->windowMap);
+                if (menu->textBuf != NULL)
+                    heap_free_a(menu->textBuf);
+                if (menu->pageMaps != NULL)
+                    heap_free_a(menu->pageMaps);
+                if (menu->printerCode != NULL)
+                    heap_free_a(menu->printerCode);
+                heap_free_b(menu->printer);
+                if (!menu->languageOnly)
                     serial_link_disable();
                 gSys.keys[0].interval = 2;
-                *(u16 *)0x02000000 = 0;
-                *(u16 *)0x02000050 = 0x10;
-                task_remove(&tb->task, 3);
+                REG_BUF_DISPCNT = 0;
+                REG_BUF_BLDCNT = 0x10;
+                task_remove(&menu->task, 3);
             }
             scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, (u8 *)gTagSceneObj, 3);
             return;
         }
-        window_anim_step((struct AnimWin *)&tb->unk48);
-        if ((s8)tb->unk48[1] != 0)
+        window_anim_step(&menu->window);
+        if (menu->window.step != 0)
             break;
-        if (tb != NULL)
+        if (menu != NULL)
         {
-            tb->task.vtable = gDescTextbox;
+            menu->task.vtable = gDescTextbox;
             run_pending_obj_callbacks();
-            if (tb->unk20 != NULL)
-                task_remove(tb->unk20, 3);
-            if (tb->unk40 != NULL)
-                heap_free_a(tb->unk40);
-            if (tb->unk24 != NULL)
-                heap_free_a(tb->unk24);
-            if (tb->unk30 != NULL)
-                heap_free_a(tb->unk30);
-            if (tb->unk34 != NULL)
-                heap_free_a(tb->unk34);
-            heap_free_b(tb->unk38);
-            if ((tb->unk3C & 1) == 0)
+            if (menu->oamTask != NULL)
+                task_remove(menu->oamTask, 3);
+            if (menu->windowMap != NULL)
+                heap_free_a(menu->windowMap);
+            if (menu->textBuf != NULL)
+                heap_free_a(menu->textBuf);
+            if (menu->pageMaps != NULL)
+                heap_free_a(menu->pageMaps);
+            if (menu->printerCode != NULL)
+                heap_free_a(menu->printerCode);
+            heap_free_b(menu->printer);
+            if (!menu->languageOnly)
                 serial_link_disable();
             gSys.keys[0].interval = 2;
-            *(u16 *)0x02000000 = 0;
+            REG_BUF_DISPCNT = 0;
             gBldCntShadow = 0x10;
-            task_remove(&tb->task, 3);
+            task_remove(&menu->task, 3);
         }
         scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, (u8 *)gTagSceneObj, 0);
         return;
@@ -1172,79 +1188,74 @@ void textbox_task_step(struct TextBox *tb)
     update_obj_list();
 }
 
-/* Copies the option bits of a text box (its BoxOpts at unk3C) into the system settings
-   (gSys: language at 0x8C0, opt0/opt1 at 0x88A/0x88B) and the EEPROM save image's byte 8
-   (gSaveImageBuf + 8: language, opt0..opt2), then writes the save image to EEPROM. */
-u32 apply_display_flags(struct TextBox *tb)
+/* Takes over the menu's settings into the system block and the save image and writes the image to the
+ * EEPROM. */
+u32 apply_display_flags(struct OptionsMenu *menu)
 {
     u32 bit;
 
-    gSys.lang = ((struct BoxOpts *)&tb->unk3C)->lang;
-    gSys.optA = ((struct BoxOpts *)&tb->unk3C)->opts & 1;
-    bit = (((struct BoxOpts *)&tb->unk3C)->opts >> 1) & 1;
-    gSys.optB = bit;
-    ((struct SaveOpts *)(gSaveImageBuf + 8))->lang = ((struct BoxOpts *)&tb->unk3C)->lang;
-    ((struct SaveOpts *)(gSaveImageBuf + 8))->opt0 = ((struct BoxOpts *)&tb->unk3C)->opts & 1;
-    ((struct SaveOpts *)(gSaveImageBuf + 8))->opt1 = (((struct BoxOpts *)&tb->unk3C)->opts >> 1) & 1;
-    ((struct SaveOpts *)(gSaveImageBuf + 8))->opt2 = (((struct BoxOpts *)&tb->unk3C)->opts >> 2) & 1;
+    gSys.lang = menu->lang;
+    gSys.easySleep = menu->options & 1;
+    bit = (menu->options >> 1) & 1;
+    gSys.rumble = bit;
+    ((struct SaveOpts *)(gSaveImageBuf + 8))->lang = menu->lang;
+    ((struct SaveOpts *)(gSaveImageBuf + 8))->easySleep = menu->options & 1;
+    ((struct SaveOpts *)(gSaveImageBuf + 8))->rumble = (menu->options >> 1) & 1;
+    ((struct SaveOpts *)(gSaveImageBuf + 8))->autoSleep = (menu->options >> 2) & 1;
     return save_to_eeprom();
 }
 
-/* Draws the text of the menu's 4 items in the current language (obj->unk3C bits 1-3) into the tile
-   buffer obj->unk28 (0x2000 bytes: one 16-pixel row of 32 tiles per item) and copies it to VRAM
-   tile 0x80 (0x06001000): through the DMA queue when `queue` is set, at once otherwise. Item 2 is
-   drawn in colour 7 instead of 5 unless the link mode is 1. A FF 0B 01 control code at the cursor
-   is skipped. (text_printer_setup = text printer init, text_set_string = start a string,
-   text_print_char = draw the next glyph, 0 at the end; gVoiceListTable = each item's string per language.) */
-void load_tiles_and_voice(struct WinObj *obj, u32 queue)
+/* Draws the menu's four items in the current language and copies them to VRAM: through the DMA queue
+ * when `queue` is set, at once otherwise. The rumble's item is grey unless the game runs on a Game Boy
+ * Player. */
+void load_tiles_and_voice(struct OptionsMenu *menu, u32 queue)
 {
     s32 item;
     u32 ch;
 
-    ((void (*)(u32, u8 *, u32))gMemRoutines)(0, obj->unk28, 0x2000);
+    ((void (*)(u32, u8 *, u32))gMemRoutines)(0, menu->itemTiles, 0x2000);
     item = 0;
     do
     {
         /* printer, tiles, line width 32 tiles, margins 4/0, spacing 0/1, space width 2, colour, font 0 */
-        if (gSys.linkMode != 1 && item == 2)
+        if (gSys.gbPlayer != 1 && item == 2)
         {
-            text_printer_setup(obj->unk38, obj->unk28, 0x20, 4, 0, 0, 1, item, 7, 0);
+            text_printer_setup(menu->printer, menu->itemTiles, 0x20, 4, 0, 0, 1, item, 7, 0);
         }
         else
         {
-            text_printer_setup(obj->unk38, obj->unk28, 0x20, 4, 0, 0, 1, 2, 5, 0);
+            text_printer_setup(menu->printer, menu->itemTiles, 0x20, 4, 0, 0, 1, 2, 5, 0);
         }
         /* x 0, y = item * 16 + 2; the string's 2-byte header is skipped */
-        text_set_string(obj->unk38, 0, ((item << 4) + 2),
-                        gVoiceListTable[item][((u32)obj->unk3C << 28) >> 29] + 2);
+        text_set_string(menu->printer, 0, ((item << 4) + 2), gVoiceListTable[item][menu->lang] + 2);
         item++;
         do
         {
-            struct TextPrinter *printer = obj->unk38;
+            struct TextPrinter *printer = menu->printer;
             u8 *text = printer->text;
 
             if (text[0] == 0xFF && text[1] == 0xB && text[2] == 1)
             {
                 printer->text = text + 3;
             }
-            ch = (u16)text_print_char(obj->unk38);
+            ch = (u16)text_print_char(menu->printer);
         } while (ch != 0);
     } while (item <= 3);
 
     if (queue != 0)
     {
-        dma_copy_or_queue(obj->unk28, (void *)0x06001000, 0x2000, 0x20, ch);
+        dma_copy_or_queue(menu->itemTiles, (void *)0x06001000, 0x2000, 0x20, ch);
     }
     else
     {
-        cpu_fast_set(obj->unk28, (void *)0x06001000, 0x800);
+        cpu_fast_set(menu->itemTiles, (void *)0x06001000, 0x800);
     }
 }
 
-/* Draws the box's text lines into its tile buffer (unk2C) and tilemap (unk30). stage 0 draws all six
-   lines, 1 only clears the buffers, 2-7 draws line stage-2. Lines come in pairs per page: the even line
-   is the top half (also writes the frame tilemap), the odd line the bottom half. */
-void textbox_draw_rows(struct TextBox *tb, s32 stage)
+/* Draws the text of the three info pages, a heading and a body each, with the pages' tilemaps: 0 does
+ * all of it, 1 only clears the buffers, 2-7 draws one of the six texts, so that the work can be spread
+ * over frames. */
+void textbox_draw_rows(struct OptionsMenu *menu, s32 stage)
 {
     s32 line;
     s32 page;
@@ -1265,15 +1276,15 @@ void textbox_draw_rows(struct TextBox *tb, s32 stage)
 
     if (stage <= 1)
     {
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, tb->unk2C, 0xE100);
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, tb->unk30, 0xF00);
+        ((void (*)(u32, void *, u32))gMemRoutines)(0, menu->pageTiles, 0xE100);
+        ((void (*)(u32, void *, u32))gMemRoutines)(0, menu->pageMaps, 0xF00);
         if (stage == 1)
             return;
     }
     for (line = (stage != 0) ? stage - 2 : 0; line <= ((stage != 0) ? stage - 2 : 5); line++)
     {
         page = line / 2;
-        lang = ((struct BoxFlags *)&tb->unk3C)->lang;
+        lang = menu->lang;
         top_text = gRowPtrTable[page * 2][lang];
         bottom_text = gRowPtrTable[page * 2 + 1][lang];
         width = gBoxWidthTable[lang * 6 + page * 2] - 4;
@@ -1285,17 +1296,18 @@ void textbox_draw_rows(struct TextBox *tb, s32 stage)
         is_top = (u8)(line ^ 1) & 1;
         if (is_top)
         {
-            text_printer_setup(tb->unk38, tb->unk2C + page * 0x4B00, (s16)width, margin, 0, 0, 1, 2, 5, 0);
-            text_set_string(tb->unk38, 0, (top_tile + y_off), top_text + 2);
+            text_printer_setup(menu->printer, menu->pageTiles + page * OPTION_PAGE_TILES, (s16)width, margin,
+                               0, 0, 1, 2, 5, 0);
+            text_set_string(menu->printer, 0, (top_tile + y_off), top_text + 2);
             do
             {
-                struct TextPrinter *printer = tb->unk38;
+                struct TextPrinter *printer = menu->printer;
                 u8 *text = printer->text;
 
                 if (text[0] == 0xFF && text[1] == 0xB && text[2] == 1)
                     printer->text = text + 3;
-            } while ((u16)text_print_char(tb->unk38) != 0);
-            map_dst = (tb->unk30 + page * 0x500);
+            } while ((u16)text_print_char(menu->printer) != 0);
+            map_dst = menu->pageMaps + page * OPTION_PAGE_MAP;
             tile_num = 0xE001;
             for (y = 0; y < 16; y++)
             {
@@ -1307,56 +1319,26 @@ void textbox_draw_rows(struct TextBox *tb, s32 stage)
         }
         else
         {
-            text_printer_setup(tb->unk38, tb->unk2C + page * 0x4B00, (s16)width, margin, 0, 0, 1, 2, 5, 0);
-            text_set_string(tb->unk38, 0, (y_off + bottom_tile), bottom_text + 2);
+            text_printer_setup(menu->printer, menu->pageTiles + page * OPTION_PAGE_TILES, (s16)width, margin,
+                               0, 0, 1, 2, 5, 0);
+            text_set_string(menu->printer, 0, (y_off + bottom_tile), bottom_text + 2);
             do
             {
-                struct TextPrinter *printer = tb->unk38;
+                struct TextPrinter *printer = menu->printer;
                 u8 *text = printer->text;
 
                 if (text[0] == 0xFF && text[1] == 0xB && text[2] == 1)
                     printer->text = text + 3;
-            } while ((u16)text_print_char(tb->unk38) != 0);
+            } while ((u16)text_print_char(menu->printer) != 0);
         }
     }
 }
 
-/* TextboxObj.unk3C */
-struct TextboxFlags
-{
-    u8 noArrows : 1;
-    u8 style : 3;
-    u8 marks : 3;
-    u8 hi : 1;
-} __attribute__((packed));
-
-struct TextboxObj
-{
-    struct Task task;
-    u8 unk1C;
-    u8 filler1D[0x20 - 0x1D];
-    void *unk20;
-    void *unk24;
-    void *unk28;
-    void *unk2C;
-    void *unk30;
-    void *unk34;
-    void *unk38;
-    u8 unk3C;
-    u8 filler3D[0x40 - 0x3D];
-    void *unk40;
-    u8 unk44;
-    u8 unk45;
-    u8 filler46[0x48 - 0x46];
-    u8 unk48[0x10];
-};
-
 extern const u8 gTaskDescrBox[];
 extern const u8 gTextboxTaskClass[];
 extern const u8 gTaskDescrTextbox[];
-extern const u8 gBoxStyleSizes[];
-struct AnimWin;
-extern const u8 gLangBoxSizes[];
+extern const u16 gBoxStyleSizes[];
+extern const u16 gLangBoxSizes[];
 extern const u8 gTagBoxTask[];
 extern const u8 gTagMapTmp[];
 extern const u8 gTagTrack[];
@@ -1365,54 +1347,42 @@ extern u16 gLangVoiceId[];
 extern u16 gLangBoxSize[];
 extern u32 gLangTrackPtrs[];
 
-struct VoiceTrack
-{
-    u8 filler0[8];
-    u8 *data;
-};
-
 extern const u8 gBoxStyleVoice[];
 
-/*
- * Prepares a textbox's tiles and map: clears its tile buffer and map, lays out the text of
- * the box style chosen by unk3C for the box's width, then writes the map entries of a
- * centred 16-row block of consecutive tiles, from 0xE001 on, in 32-entry rows.
- */
-void textbox_setup_tiles(struct TextboxObj *obj)
+/* Draws the page "Settings Save Error" over the first info page. */
+void textbox_setup_tiles(struct OptionsMenu *menu)
 {
-    u32 styleIdx;
-    const u8 *sizeTab;
+    u32 lang;
+    u16 yOffset;
     u16 boxWidth;
-    u16 voiceOff;
     const u8 *margin;
-    u16 voiceId;
+    u16 y;
     u8 *text;
     u16 *map;
     u16 tile;
     s32 row;
     s32 col;
 
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->unk2C, 0x4B00);
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->unk30, 0x500);
-    styleIdx = ((u32)obj->unk3C << 28) >> 29;
-    sizeTab = gBoxStyleSizes;
-    boxWidth = *(u16 *)(sizeTab + styleIdx * 4);
-    voiceOff = (styleIdx * 2 + 1) * 2;
-    margin = &gBoxStyleVoice[styleIdx * 4];
-    voiceId = *(u16 *)(gBoxStyleVoice + voiceOff);
-    text = ((u8 **)(gText + 0x110EC0))[styleIdx];
-    text_printer_setup(obj->unk38, obj->unk2C, (s16)boxWidth, *margin, 0, 0, 1, 2, 5, 3);
-    text_set_string(obj->unk38, 0, (voiceId + 1), text + 2);
+    ((void (*)(u32, void *, u32))gMemRoutines)(0, menu->pageTiles, OPTION_PAGE_TILES);
+    ((void (*)(u32, void *, u32))gMemRoutines)(0, menu->pageMaps, OPTION_PAGE_MAP * 2);
+    lang = menu->lang;
+    boxWidth = gBoxStyleSizes[lang * 2];
+    yOffset = (lang * 2 + 1) * 2;
+    margin = &gBoxStyleVoice[lang * 4];
+    y = *(u16 *)(gBoxStyleVoice + yOffset);
+    text = ((u8 **)(gText + 0x110EC0))[lang];
+    text_printer_setup(menu->printer, menu->pageTiles, (s16)boxWidth, *margin, 0, 0, 1, 2, 5, 3);
+    text_set_string(menu->printer, 0, (y + 1), text + 2);
     do
     {
-        struct VoiceTrack *track = obj->unk38;
-        u8 *data = track->data;
+        struct TextPrinter *printer = menu->printer;
+        u8 *data = printer->text;
 
         /* skip a leading FF 0B 01 command */
         if (data[0] == 0xFF && data[1] == 0x0B && data[2] == 1)
-            track->data = data + 3;
-    } while ((text_print_char(obj->unk38) << 16) != 0);
-    map = obj->unk30;
+            printer->text = data + 3;
+    } while ((text_print_char(menu->printer) << 16) != 0);
+    map = menu->pageMaps;
     tile = 0xE001;
     for (row = 0; row < 16; row++)
     {
@@ -1423,55 +1393,50 @@ void textbox_setup_tiles(struct TextboxObj *obj)
     }
 }
 
-/* Places the box window for obj's style (lang, bits 1-3 of unk3C): the size comes from gBoxStyleSizes
-   (width at lang * 4, height at lang * 2 + 1), and the window is centred on the 30x20 tile screen. */
-void textbox_place(struct TextboxObj *obj)
+/* Opens the window for the save error, centred on the screen. */
+void textbox_place(struct OptionsMenu *menu)
 {
-    u32 bits = obj->unk3C << 28;
-    u32 widthBits = gBoxStyleSizes[(bits >> 29) * 4] << 24;
+    /* the byte with the menu's language in bits 1-3 */
+    u32 bits = ((u8 *)&menu->item)[-1] << 28;
+    u32 widthBits = (u8)gBoxStyleSizes[(bits >> 29) * 2] << 24;
     u32 w = widthBits >> 24;
-    u32 heightBits = gBoxStyleSizes[(((u8)(bits >> 28) >> 1) * 2 + 1) * 2] << 24;
+    u32 heightBits = (u8)gBoxStyleSizes[((u8)(bits >> 28) >> 1) * 2 + 1] << 24;
     u32 h = heightBits >> 24;
     u8 x = 15 - (widthBits >> 25), y = 10 - (heightBits >> 25);
 
-    window_place(&obj->unk48, obj->unk40, x, y, w, h, 0xC800);
+    window_place(&menu->window, menu->windowMap, x, y, w, h, 0xC800);
 }
 
 extern const u8 gOamStyleBytes[];
 extern const u16 gOamTextHalves[];
 extern const u16 gOamArrowHalves[];
 
-/*
- * Appends the textbox's sprites at the shadow OAM pointer (gSys + 0x880). While unk48[1] is 0 it
- * adds one sprite at (unk44, unk45) in box states 3-5, or five rows of two in state 2. Then the
- * object lists add theirs, and unless bit 0 of unk3C is set it adds the style label, three mark
- * pairs (from bits 4-6 of unk3C; outside link mode 2, bits 1-2 of gSys[0x888], the middle pair
- * uses 1 for both halves), four fixed sprites and the two arrow halves.
- */
-void textbox_emit_oam(struct TextboxObj *task)
+/* Task that writes the sprites of the options menu: the A button of an info page or the names in the
+ * language window, the object list, then the chosen language and "on"/"off" for each option. */
+void textbox_emit_oam(struct Task *task)
 {
-    struct TextboxObj *box;
+    struct OptionsMenu *menu;
     u16 *oam;
     u8 x;
     s32 i;
     u16 bit;
-    box = (struct TextboxObj *)task->task.parent;
+    menu = (struct OptionsMenu *)task->parent;
     oam = gSys.oamCur;
     x = 0x40;
-    if (((s8)box->unk48[1]) == 0)
+    if (menu->window.step == 0)
     {
-        switch (box->task.state)
+        switch (menu->task.state)
         {
-        case 3:
-        case 4:
-        case 5:
-            oam[0] = box->unk45 | 0x4000;
-            oam[1] = box->unk44 | 0x8000;
+        case OPTIONS_EASY_SLEEP_INFO:
+        case OPTIONS_RUMBLE_INFO:
+        case OPTIONS_AUTO_SLEEP_INFO:
+            oam[0] = menu->promptY | 0x4000;
+            oam[1] = menu->promptX | 0x8000;
             oam[2] = 0x78;
             oam += 4;
             break;
 
-        case 2:
+        case OPTIONS_LANGUAGE:
             for (i = 0; i < 5; i++)
             {
                 oam[0] = (0x28 + (i * 0x12)) | 0x4000;
@@ -1489,38 +1454,37 @@ void textbox_emit_oam(struct TextboxObj *task)
     obj_list_pass_0a8c();
     gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
     oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
-    if ((box->unk3C & 1) == 0)
+    if (!menu->languageOnly)
     {
         oam[0] = 0x4028;
-        oam[1] = gOamStyleBytes[(((u32)box->unk3C) << 28) >> 29] | 0x8000;
-        oam[2] = ((((((u32)box->unk3C) << 28) >> 29) * 16) + 0x28) | 0xC00;
+        oam[1] = gOamStyleBytes[menu->lang] | 0x8000;
+        oam[2] = (((menu->lang) * 16) + 0x28) | 0xC00;
         oam += 4;
         oam[0] = 0x4028;
-        oam[1] = ((u16)(gOamStyleBytes[(((u32)box->unk3C) << 28) >> 29] + 0x20)) | 0x8000;
-        oam[2] = ((((((u32)box->unk3C) << 28) >> 29) * 16) + 0x30) | 0xC00;
+        oam[1] = ((u16)(gOamStyleBytes[menu->lang] + 0x20)) | 0x8000;
+        oam[2] = (((menu->lang) * 16) + 0x30) | 0xC00;
         oam += 4;
         for (i = 0; i < 3; i++, x += 0x18)
         {
-            if ((gSys.linkMode != 1) && (i == 1))
+            if ((gSys.gbPlayer != 1) && (i == 1))
             {
                 bit = 1;
             }
             else
             {
-                bit = ((u8)((((struct TextboxFlags *)&box->unk3C)->marks >> i) ^ 1)) & 1;
+                bit = ((u8)((menu->options >> i) ^ 1)) & 1;
             }
             oam[0] = x | 0x4000;
             oam[1] = 0x8098;
-            oam[2] = ((bit << 12) | 0xC00) | gOamTextHalves[((struct TextboxFlags *)&box->unk3C)->style];
+            oam[2] = ((bit << 12) | 0xC00) | gOamTextHalves[menu->lang];
             oam += 4;
-            if ((gSys.linkMode == 1) || (i != 1))
+            if ((gSys.gbPlayer == 1) || (i != 1))
             {
                 bit ^= 1;
             }
             oam[0] = x | 0x4000;
             oam[1] = 0x80B0;
-            oam[2] =
-                ((bit << 12) | 0xC00) | (gOamTextHalves[((struct TextboxFlags *)&box->unk3C)->style] + 8);
+            oam[2] = ((bit << 12) | 0xC00) | (gOamTextHalves[menu->lang] + 8);
             oam += 4;
         }
 
@@ -1542,25 +1506,24 @@ void textbox_emit_oam(struct TextboxObj *task)
         oam += 4;
         oam[0] = 0x4000;
         oam[1] = 0x8010;
-        oam[2] = gOamArrowHalves[((struct TextboxFlags *)&box->unk3C)->style] | 0x1C00;
+        oam[2] = gOamArrowHalves[menu->lang] | 0x1C00;
         oam += 4;
         oam[0] = 0x4000;
         oam[1] = 0x8030;
-        oam[2] = (gOamArrowHalves[((struct TextboxFlags *)&box->unk3C)->style] + 8) | 0x1C00;
+        oam[2] = (gOamArrowHalves[menu->lang] + 8) | 0x1C00;
         oam += 4;
     }
     gSys.oamCur = oam;
 }
 
-struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u8 *data)
+/* Opens the format screen and draws its five pages. */
+struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, u8 *data)
 {
     u32 zero;
     u8 *track;
     s32 rowAdd;
     s32 next;
-    u8 *base;
-    struct SysFlags888 *flags;
-    struct TextboxObj *child;
+    struct Task *child;
     void *gfx;
     void *sprite;
     u16 *map;
@@ -1577,32 +1540,30 @@ struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u8 *data)
     u16 tile;
     s32 row;
     s32 x;
-    task_insert(&obj->task, prio, data);
-    obj->task.vtable = gTaskDescrTextbox;
+    task_insert(&screen->task, prio, data);
+    screen->task.vtable = gTaskDescrTextbox;
     p = &gBldCntShadow;
     *p = 0xBF;
     gBldYShadow = 0x10;
     p -= 0x28;
     *p = 0;
     frame_update();
-    base = (u8 *)&gSys;
     gSys.keys[0].interval = 2;
-    flags = (struct SysFlags888 *)(base + 0x888);
-    flags->bit5 = 1;
-    flags->bit6 = 1;
-    if (gSys.lang == 7)
+    gSys.oamSwap = 1;
+    gSys.cpuCopy = 1;
+    if (gSys.lang == LANG_NONE)
     {
-        base[0x8C0] = 1;
+        gSys.lang = 1;
     }
     child = heap_alloc2(0x1C, 0, gTagBoxTask, 0);
-    task_insert(&child->task, 8, gTagBoxTask);
-    child->task.vtable = gTaskDescrBox;
-    obj->unk34 = child;
-    child->task.parent = &obj->task;
-    obj->unk1C |= 1;
-    *((u16 *)(&obj->unk3C)) = 0;
-    obj->filler1D[0] = 0x10;
-    obj->unk38 = heap_alloc(0x800, 1, gTagWinMap, 0);
+    task_insert(child, 8, gTagBoxTask);
+    child->vtable = gTaskDescrBox;
+    screen->oamTask = child;
+    child->parent = &screen->task;
+    screen->answerNo = 1;
+    screen->nextBlock = 0;
+    screen->timer = 0x10;
+    screen->windowMap = heap_alloc(0x800, 1, gTagWinMap, 0);
     gfx = heap_alloc(0x8000, 1, gTagDecomp, 0);
     gRamDecompressRoutine(gSharedBg083a26d4, gfx);
     cpu_fast_set(gfx, (void *)0x06000000, (read_varlen_plus1(gSharedBg083a26d4) << 9) >> 11);
@@ -1623,12 +1584,12 @@ struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u8 *data)
     }
     init_obj_09a8(0x2000, 8, 0, 0);
     sprite = create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
-    *((void **)obj->unk48) = sprite;
+    screen->cursor = sprite;
     obj_load_record(sprite, 0, -1, NULL, 0);
-    sprite_update_cd0(*((void **)obj->unk48));
-    ((union { u16 raw; } *)(*((void **)obj->unk48)))->raw = gLangSpriteAttr[(gSys.lang * 2) + 1];
-    ((u16 *)(*((void **)obj->unk48)))[1] = 0x5A;
-    if (gSys.linkMode == 0)
+    sprite_update_cd0(screen->cursor);
+    screen->cursor->x = gLangSpriteAttr[(gSys.lang * 2) + 1];
+    screen->cursor->y = 0x5A;
+    if (gSys.gbPlayer == 0)
     {
         cpu_fast_set(gPaletteRomA, gBgPaletteShadow, 0x78);
     }
@@ -1638,12 +1599,12 @@ struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u8 *data)
     }
     *(u16 *)gBgPaletteShadow = 0x7FFF;
     gSys.bgPalDirty = 0xFFFF;
-    obj->unk2C = heap_alloc(((u32)umull_high) - ((u32)iwram_overlay), 0, gTagDriver081e37c4, 1);
-    text_printer_init(obj->unk2C, gDriverParams);
-    obj->unk30 = heap_alloc2(0x14, 0, gTagVoice, 1);
-    obj->unk20 = heap_alloc(0x12C1F, 1, gTagTextBuf, 1);
-    obj->unk24 = (void *)((((u32)obj->unk20) + 0x1F) & 0xFFFFFFE0);
-    obj->unk28 = heap_alloc(0x2800, 1, gTagBwsw, 1);
+    screen->printerCode = heap_alloc(((u32)umull_high) - ((u32)iwram_overlay), 0, gTagDriver081e37c4, 1);
+    text_printer_init(screen->printerCode, gDriverParams);
+    screen->printer = heap_alloc2(0x14, 0, gTagVoice, 1);
+    screen->textBuf = heap_alloc(0x12C1F, 1, gTagTextBuf, 1);
+    screen->pageTiles = (void *)((((u32)screen->textBuf) + 0x1F) & 0xFFFFFFE0);
+    screen->pageMaps = heap_alloc(0x2800, 1, gTagBwsw, 1);
     zero = 0;
     cpu_fast_set(&zero, (void *)0x06004000, 0x01000008);
     track = heap_alloc(0x100, 0, gTagTrack, 0);
@@ -1656,20 +1617,21 @@ struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u8 *data)
         track[0] = 0xFF;
         track[1] = 0x35;
         cpu_set(((u8 *)trackSrc) + 2, track + 2, 0x7F);
-        text_printer_setup(obj->unk30, obj->unk24 + (channel * 0x3C00), (s16)boxW, 0, 0, 0, 1, 2, 5, 3);
-        text_set_string(obj->unk30, 0, voiceId, track);
+        text_printer_setup(screen->printer, screen->pageTiles + (channel * FORMAT_PAGE_TILES), (s16)boxW, 0,
+                           0, 0, 1, 2, 5, 3);
+        text_set_string(screen->printer, 0, voiceId, track);
         offset = channel * 0x800;
         next = channel + 1;
         do
         {
-            struct VoiceTrack *tr = obj->unk30;
-            u8 *d = tr->data;
+            struct TextPrinter *printer = screen->printer;
+            u8 *d = printer->text;
             if (((d[0] == 0xFF) && (d[1] == 0x0B)) && (d[2] == 1))
             {
-                tr->data = d + 3;
+                printer->text = d + 3;
             }
-        } while ((text_print_char(obj->unk30) << 16) != 0);
-        row8 = obj->unk28 + offset;
+        } while ((text_print_char(screen->printer) << 16) != 0);
+        row8 = (u8 *)screen->pageMaps + offset;
         tile = 0xE001;
         for (row = 0; row < 16; row++)
         {
@@ -1685,8 +1647,8 @@ struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u8 *data)
     }
 
     heap_free_a(track);
-    cpu_fast_set(obj->unk24, (void *)0x06004020, 0xF00);
-    cpu_fast_set(obj->unk28, (void *)0x06002000, 0x200);
+    cpu_fast_set(screen->pageTiles, (void *)0x06004020, 0xF00);
+    cpu_fast_set(screen->pageMaps, (void *)0x06002000, 0x200);
     p = &gBg0CntShadow;
     *p = 0x406;
     p++;
@@ -1705,158 +1667,143 @@ struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u8 *data)
     *q = 0;
     q++;
     *q = 0;
-    textbox_place_rect(obj, gLangBoxSize[gSys.lang * 10], gLangBoxSize[(gSys.lang * 10) + 1]);
+    textbox_place_rect(screen, gLangBoxSize[gSys.lang * 10], gLangBoxSize[(gSys.lang * 10) + 1]);
     p = &gBldCntShadow;
     *p = 0xBF;
     gBldYShadow = 0;
     p -= 0x28;
     *p = 0x3340;
-    return obj;
+    return screen;
 }
 
-/* Frees a textbox: its voice and buffers, the sound and display state it set up
- * (sys flags, the sys state byte and the DISPCNT shadow), then its task node. */
-void textbox_free(struct TextboxObj *obj, u32 taskKind)
+/* Frees the format screen and puts the soft reset, the repeat of the keys and the display back. */
+void textbox_free(struct FormatScreen *screen, u32 taskKind)
 {
-    u8 *sys;
-    struct SysFlags888 *sysFlags;
-
-    obj->task.vtable = gTaskDescrTextbox;
-    if (obj->unk34)
-        task_remove(obj->unk34, 3);
-    if (obj->unk38)
-        heap_free_a(obj->unk38);
-    if (obj->unk20)
-        heap_free_a(obj->unk20);
-    if (obj->unk28)
-        heap_free_a(obj->unk28);
-    if (obj->unk2C)
-        heap_free_a(obj->unk2C);
-    heap_free_b(obj->unk30);
+    screen->task.vtable = gTaskDescrTextbox;
+    if (screen->oamTask)
+        task_remove(screen->oamTask, 3);
+    if (screen->windowMap)
+        heap_free_a(screen->windowMap);
+    if (screen->textBuf)
+        heap_free_a(screen->textBuf);
+    if (screen->pageMaps)
+        heap_free_a(screen->pageMaps);
+    if (screen->printerCode)
+        heap_free_a(screen->printerCode);
+    heap_free_b(screen->printer);
     run_pending_obj_callbacks();
-    sys = (u8 *)&gSys;
-    sysFlags = (struct SysFlags888 *)(sys + 0x888);
-    sysFlags->bit5 = 0;
-    sysFlags->bit6 = 0;
-    sysFlags->bit3 = 0;
-    {
-        u8 *state = sys + 0x31;
-        u16 zero = 0;
-        u16 *dispcntShadow;
-
-        *state = 2;
-        dispcntShadow = (u16 *)0x02000000;
-        *dispcntShadow = zero;
-        dispcntShadow[0x28] = zero;
-    }
-    task_remove(&obj->task, taskKind);
+    gSys.oamSwap = 0;
+    gSys.cpuCopy = 0;
+    gSys.oamBank = 0;
+    gSys.keys[0].interval = 2;
+    REG_BUF_DISPCNT = 0;
+    REG_BUF_BLDCNT = 0;
+    task_remove(&screen->task, taskKind);
 }
 
-#define CHANNEL_SLICE 0x3C00
-#define MAP_BYTES 0x800
 #define KEY_LEFT_RIGHT 0x30
 #define NO_SAVE_BLOCK 0xFFFF
 #define SAVE_INDEX_END 0x400
-#define LANG_RESET 7
-
-/* TextboxObj of the save screen (textbox_step): unk3C is the next save block to write */
-struct SaveTextbox
-{
-    u8 filler0[0x3C];
-    u32 saveIndex : 16;
-    u32 rest3E : 16;
-};
 
 extern const u8 gTagSceneKind[];
 
-/* One frame of a text box: state 0 is the open box (A or left/right answers the prompt), 1 is the answer
- * box, 2 writes the save block and moves the window, 3-4 wait and close, 5 frees the box and starts the
- * next scene. */
-void textbox_step(struct TextboxObj *obj)
+/* One frame of the format screen: asks twice, then erases 8 bytes of the EEPROM a frame with a bar that
+ * shows how far it is. */
+void textbox_step(struct FormatScreen *screen)
 {
     u32 nextIndex;
-    u16 *spriteAttr;
+    struct Sprite *cursor;
 
-    switch (obj->task.state)
+    switch (screen->task.state)
     {
-    case 0:
-        if (((s8 *)&obj->unk40)[1] > 0)
+    case FORMAT_ASK:
+        if (screen->window.step > 0)
         {
-            window_anim_step((struct AnimWin *)(&obj->unk40));
-            if (((s8 *)&obj->unk40)[1] == 0 && (((u8 *)&obj->unk40)[0] & 1))
+            window_anim_step(&screen->window);
+            if (screen->window.step == 0)
             {
-                dma_copy_or_queue(obj->unk24 + CHANNEL_SLICE, (void *)0x06004020, CHANNEL_SLICE, 0, 0x20);
-                dma_copy_or_queue(obj->unk28 + MAP_BYTES, (void *)0x06002000, MAP_BYTES, 0, 0x20);
-                ((struct ByteBits *)&obj->unk1C)->b0 = 1;
-                textbox_place_rect(obj, gLangBoxSize[gSys.lang * 10 + 2], gLangBoxSize[gSys.lang * 10 + 3]);
-                ((u16 *)*(void **)obj->unk48)[1] = 0x62;
-                obj->task.state = 1;
+                if (screen->window.closing)
+                {
+                    dma_copy_or_queue(screen->pageTiles + FORMAT_PAGE_TILES, (void *)0x06004020,
+                                      FORMAT_PAGE_TILES, 0, 0x20);
+                    dma_copy_or_queue(screen->pageMaps + FORMAT_PAGE_MAP, (void *)0x06002000,
+                                      FORMAT_PAGE_MAP * 2, 0, 0x20);
+                    screen->answerNo = 1;
+                    textbox_place_rect(screen, gLangBoxSize[gSys.lang * 10 + 2],
+                                       gLangBoxSize[gSys.lang * 10 + 3]);
+                    screen->cursor->y = 0x62;
+                    screen->task.state = FORMAT_ASK_AGAIN;
+                }
             }
         }
         else if (gSys.keys[0].pressed & A_BUTTON)
         {
             gBgRequestPtr->win0On = 1;
-            ((struct ByteBits *)&obj->unk40)->b0 = 1;
-            ((s8 *)&obj->unk40)[1] = 7;
+            screen->window.closing = 1;
+            screen->window.step = 7;
             set_slot_value(0x60, 0xFFFFFFFF);
-            if (obj->unk1C & 1)
-                obj->task.state = 5;
+            if (screen->answerNo)
+                screen->task.state = FORMAT_CLOSE;
         }
         else if (gSys.keys[0].pressed & KEY_LEFT_RIGHT)
         {
-            ((struct ByteBits *)&obj->unk1C)->b0 ^= 1;
+            screen->answerNo ^= 1;
             set_slot_value(0x5F, 0xFFFFFFFF);
         }
-        spriteAttr = *(u16 **)obj->unk48;
-        *spriteAttr =
-            (obj->unk1C & 1) == 0 ? gLangSpriteAttr[gSys.lang * 2] : gLangSpriteAttr[gSys.lang * 2 + 1];
+        cursor = screen->cursor;
+        cursor->x = !screen->answerNo ? gLangSpriteAttr[gSys.lang * 2] : gLangSpriteAttr[gSys.lang * 2 + 1];
         break;
-    case 1:
-        if (((s8 *)&obj->unk40)[1] > 0)
+    case FORMAT_ASK_AGAIN:
+        if (screen->window.step > 0)
         {
-            s32 now;
-
-            window_anim_step((struct AnimWin *)(&obj->unk40));
-            now = ((s8 *)&obj->unk40)[1];
-            if (now == 1 && (now &= ((u8 *)&obj->unk40)[0]))
+            window_anim_step(&screen->window);
+            if (screen->window.step == 1)
             {
-                dma_copy_or_queue(obj->unk24 + 0x7800, (void *)0x06004020, CHANNEL_SLICE, 0, 0x20);
-                dma_copy_or_queue(obj->unk28 + 0x1000, (void *)0x06002000, MAP_BYTES, 0, 0x20);
+                if (screen->window.closing)
+                {
+                    dma_copy_or_queue(screen->pageTiles + 2 * FORMAT_PAGE_TILES, (void *)0x06004020,
+                                      FORMAT_PAGE_TILES, 0, 0x20);
+                    dma_copy_or_queue(screen->pageMaps + 2 * FORMAT_PAGE_MAP, (void *)0x06002000,
+                                      FORMAT_PAGE_MAP * 2, 0, 0x20);
+                }
             }
-            if (((s8 *)&obj->unk40)[1] == 0 && (((u8 *)&obj->unk40)[0] & 1))
+            if (screen->window.step == 0)
             {
-                textbox_place_rect(obj, gLangBoxSize[gSys.lang * 10 + 4], gLangBoxSize[gSys.lang * 10 + 5]);
-                gBgRequestPtr->outObj = 1;
-                obj_release_slots(*(void **)obj->unk48);
-                obj->task.state = 2;
+                if (screen->window.closing)
+                {
+                    textbox_place_rect(screen, gLangBoxSize[gSys.lang * 10 + 4],
+                                       gLangBoxSize[gSys.lang * 10 + 5]);
+                    gBgRequestPtr->outObj = 1;
+                    obj_release_slots(screen->cursor);
+                    screen->task.state = FORMAT_RUN;
+                }
             }
         }
         else if (gSys.keys[0].pressed & A_BUTTON)
         {
             gBgRequestPtr->win0On = 1;
-            ((struct ByteBits *)&obj->unk40)->b0 = 1;
-            ((s8 *)&obj->unk40)[1] = 7;
+            screen->window.closing = 1;
+            screen->window.step = 7;
             set_slot_value(0x60, 0xFFFFFFFF);
-            if (obj->unk1C & 1)
-                obj->task.state = 5;
+            if (screen->answerNo)
+                screen->task.state = FORMAT_CLOSE;
         }
         else if (gSys.keys[0].pressed & KEY_LEFT_RIGHT)
         {
-            ((struct ByteBits *)&obj->unk1C)->b0 ^= 1;
+            screen->answerNo ^= 1;
             set_slot_value(0x5F, 0xFFFFFFFF);
         }
-        spriteAttr = *(u16 **)obj->unk48;
-        *spriteAttr =
-            (obj->unk1C & 1) == 0 ? gLangSpriteAttr[gSys.lang * 2] : gLangSpriteAttr[gSys.lang * 2 + 1];
+        cursor = screen->cursor;
+        cursor->x = !screen->answerNo ? gLangSpriteAttr[gSys.lang * 2] : gLangSpriteAttr[gSys.lang * 2 + 1];
         break;
-    case 2:
-        if (((s8 *)&obj->unk40)[1] > 0)
+    case FORMAT_RUN:
+        if (screen->window.step > 0)
         {
             s32 frames;
             struct Sys *sys;
 
-            window_anim_step((struct AnimWin *)(&obj->unk40));
-            frames = ((s8 *)&obj->unk40)[1];
+            window_anim_step(&screen->window);
+            frames = screen->window.step;
             if (frames != 0)
                 break;
             init_save_buffer();
@@ -1877,83 +1824,85 @@ void textbox_step(struct TextboxObj *obj)
             gBgRequestPtr->outBg3 = 1;
             gBgRequestPtr->outObj = 1;
             gBgRequestPtr->outEff = 0;
-            *(u16 *)0x02000000 |= 0x400;
+            REG_BUF_DISPCNT |= 0x400;
             sys = &gSys;
             sys->resetCombo = 0;
             sys->unk88C_0 = 0;
             break;
         }
-        nextIndex = save_blocks_write(((struct SaveTextbox *)obj)->saveIndex, 8);
+        nextIndex = save_blocks_write(screen->nextBlock, 8);
         if (nextIndex == NO_SAVE_BLOCK)
         {
             struct Sys *sys = &gSys;
 
             sys->unk88C_0 = 1;
-            sys->lang = LANG_RESET;
-            sys->optA = 0;
-            sys->optB = 0;
+            sys->lang = LANG_NONE;
+            sys->easySleep = 0;
+            sys->rumble = 0;
             sys->resetCombo = 1;
-            dma_copy_or_queue(obj->unk24 + 0xF000, (void *)0x06004020, CHANNEL_SLICE, 0, 0x20);
-            dma_copy_or_queue(obj->unk28 + 0x2000, (void *)0x06002000, MAP_BYTES, 0, 0x20);
-            obj->filler1D[0] = 0xF0;
-            *(u16 *)0x02000000 &= 0xFBFF;
-            obj->task.state = 4;
+            dma_copy_or_queue(screen->pageTiles + 4 * FORMAT_PAGE_TILES, (void *)0x06004020,
+                              FORMAT_PAGE_TILES, 0, 0x20);
+            dma_copy_or_queue(screen->pageMaps + 4 * FORMAT_PAGE_MAP, (void *)0x06002000, FORMAT_PAGE_MAP * 2,
+                              0, 0x20);
+            screen->timer = 0xF0;
+            REG_BUF_DISPCNT &= 0xFBFF;
+            screen->task.state = FORMAT_FAILED;
             break;
         }
-        ((struct SaveTextbox *)obj)->saveIndex = nextIndex;
-        gBgRequestPtr->win1Right = (*(volatile u16 *)&obj->unk3C >> 3) + 0x38;
-        if (*(volatile u16 *)&obj->unk3C != SAVE_INDEX_END)
+        screen->nextBlock = nextIndex;
+        gBgRequestPtr->win1Right = screen->nextBlock / 8 + 0x38;
+        if (screen->nextBlock != SAVE_INDEX_END)
             break;
         {
             struct Sys *sys = &gSys;
 
             sys->unk88C_0 = 1;
-            sys->lang = LANG_RESET;
-            sys->optA = 0;
-            sys->optB = 0;
+            sys->lang = LANG_NONE;
+            sys->easySleep = 0;
+            sys->rumble = 0;
             sys->resetCombo = 1;
         }
         gBgRequestPtr->win1On = 0;
-        dma_copy_or_queue(obj->unk24 + 0xB400, (void *)0x06004020, CHANNEL_SLICE, 0, 0x20);
-        dma_copy_or_queue(obj->unk28 + 0x1800, (void *)0x06002000, MAP_BYTES, 0, 0x20);
-        obj->filler1D[0] = 0xF0;
-        obj->task.state = 3;
+        dma_copy_or_queue(screen->pageTiles + 3 * FORMAT_PAGE_TILES, (void *)0x06004020, FORMAT_PAGE_TILES, 0,
+                          0x20);
+        dma_copy_or_queue(screen->pageMaps + 3 * FORMAT_PAGE_MAP, (void *)0x06002000, FORMAT_PAGE_MAP * 2, 0,
+                          0x20);
+        screen->timer = 0xF0;
+        screen->task.state = FORMAT_DONE;
         break;
-    case 3:
-    case 4:
-        if (--obj->filler1D[0] == 0 || (gSys.keys[0].pressed & 0xB))
+    case FORMAT_DONE:
+    case FORMAT_FAILED:
+        if (--screen->timer == 0 || (gSys.keys[0].pressed & (A_BUTTON | B_BUTTON | START_BUTTON)))
         {
             gBgRequestPtr->win0On = 1;
             gBgRequestPtr->outBg0 = 0;
             gBgRequestPtr->outBg1 = 0;
             gBgRequestPtr->outBg2 = 0;
-            ((struct ByteBits *)&obj->unk40)->b0 = 1;
-            ((s8 *)&obj->unk40)[1] = 7;
-            obj->task.state = 5;
+            screen->window.closing = 1;
+            screen->window.step = 7;
+            screen->task.state = FORMAT_CLOSE;
         }
         break;
-    case 5:
-        window_anim_step((struct AnimWin *)(&obj->unk40));
-        if (((s8 *)&obj->unk40)[1] != 0)
+    case FORMAT_CLOSE:
+        window_anim_step(&screen->window);
+        if (screen->window.step != 0)
             break;
-        if (obj != NULL)
-            textbox_free(obj, 3);
+        if (screen != NULL)
+            textbox_free(screen, 3);
         scene_create(heap_alloc2(0x4C, 0, gTagSceneObj, 0), 8, gTagSceneKind);
         return;
     }
     update_obj_list();
 }
 
-/* Set up a textbox task: its font tiles and palette, the voice/text player for the box's language, and the
- * box's tilemap (a 16-row window centred in the 30-column screen). */
-struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind, const u8 *tag)
+/* Opens the notice that saving in Mario Bros. failed. */
+struct NoticeScreen *textbox_create(struct NoticeScreen *screen, u32 kind, const u8 *tag)
 {
     u32 zero_word;
     void *tiles;
     struct Sys *sys;
     u32 lang_idx;
     u8 *text_ptr;
-    const u8 *box_sizes;
     s32 margin;
     u16 box_w;
     u16 *tilemap;
@@ -1964,8 +1913,8 @@ struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind, const u8 *ta
     s32 x;
     s32 y;
 
-    task_insert(&obj->task, kind & 0xFF, tag);
-    obj->task.vtable = gTextboxTaskClass;
+    task_insert(&screen->task, kind & 0xFF, tag);
+    screen->task.vtable = gTextboxTaskClass;
     p = &gBldCntShadow;
     *p = 0xBF;
     p += 2;
@@ -1973,14 +1922,14 @@ struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind, const u8 *ta
     p -= 0x2A;
     *p = 0;
     frame_update();
-    obj->unk1C = 0xF0;
-    obj->unk34 = heap_alloc(0x800, 1, gTagWinMap, 0);
+    screen->timer = 0xF0;
+    screen->windowMap = heap_alloc(0x800, 1, gTagWinMap, 0);
     tiles = heap_alloc(0x8000, 1, gTagDecomp, 0);
     gRamDecompressRoutine(gSharedBg083a26d4, tiles);
     cpu_fast_set(tiles, (void *)0x06000000, (read_varlen_plus1(gSharedBg083a26d4) << 9) >> 11);
     if (tiles != NULL)
         heap_free_a(tiles);
-    if (gSys.linkMode == 0)
+    if (gSys.gbPlayer == 0)
     {
         cpu_fast_set(gPaletteRomA, gBgPaletteShadow, 0x78);
     }
@@ -1991,32 +1940,31 @@ struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind, const u8 *ta
     *(u16 *)gBgPaletteShadow = 0x7FFF;
     sys = &gSys;
     sys->bgPalDirty = 0xFFFF;
-    obj->unk2C = heap_alloc((u32)umull_high - (u32)iwram_overlay, 0, gTagDriver081e37c4, 1);
-    text_printer_init(obj->unk2C, gDriverParams);
-    obj->unk30 = heap_alloc2(0x14, 0, gTagVoice, 1);
-    obj->unk20 = heap_alloc(0x1001F, 1, gTagTextBuf, 1);
-    obj->unk24 = (void *)(((u32)obj->unk20 + 0x1F) & 0xFFFFFFE0);
-    obj->unk28 = heap_alloc(0x2000, 1, gTagBwsw, 1);
+    screen->printerCode = heap_alloc((u32)umull_high - (u32)iwram_overlay, 0, gTagDriver081e37c4, 1);
+    text_printer_init(screen->printerCode, gDriverParams);
+    screen->printer = heap_alloc2(0x14, 0, gTagVoice, 1);
+    screen->textBuf = heap_alloc(0x1001F, 1, gTagTextBuf, 1);
+    screen->tiles = (void *)(((u32)screen->textBuf + 0x1F) & 0xFFFFFFE0);
+    screen->map = heap_alloc(0x2000, 1, gTagBwsw, 1);
     zero_word = 0;
     cpu_fast_set(&zero_word, (void *)0x06004000, 0x01000008);
-    lang_idx = sys->lang == 7 ? 0 : sys->lang;
+    lang_idx = sys->lang == LANG_NONE ? 0 : sys->lang;
     text_ptr = ((const struct LangText *)(gText + 0x110DD0))->text[lang_idx];
-    box_sizes = gLangBoxSizes;
-    box_w = *(const u16 *)(box_sizes + (sys->lang << 2));
-    text_printer_setup(obj->unk30, obj->unk24, box_w, 0, 0, 0, 1, 2, 5, 0);
-    text_set_string(obj->unk30, 0, 0x48, text_ptr + 2);
+    box_w = gLangBoxSizes[sys->lang * 2];
+    text_printer_setup(screen->printer, screen->tiles, box_w, 0, 0, 0, 1, 2, 5, 0);
+    text_set_string(screen->printer, 0, 0x48, text_ptr + 2);
     do
     {
-        struct VoiceTrack *track = obj->unk30;
-        u8 *data = track->data;
+        struct TextPrinter *printer = screen->printer;
+        u8 *data = printer->text;
 
         if (data[0] == 0xFF && data[1] == 0x0B && data[2] == 1)
-            track->data = data + 3;
-    } while ((text_print_char(obj->unk30) << 16) != 0);
-    tilemap = obj->unk28;
+            printer->text = data + 3;
+    } while ((text_print_char(screen->printer) << 16) != 0);
+    tilemap = screen->map;
     tile_num = 0xE001;
     y = 0;
-    aligned_gfx = obj->unk24;
+    aligned_gfx = screen->tiles;
     margin = (0x1E - box_w) / 2;
     for (; y < 16; y++)
     {
@@ -2028,7 +1976,7 @@ struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind, const u8 *ta
         tilemap += margin + 2;
     }
     cpu_fast_set(aligned_gfx, (void *)0x06004020, 0x1000);
-    cpu_fast_set(obj->unk28, (void *)0x06002000, 0x200);
+    cpu_fast_set(screen->map, (void *)0x06002000, 0x200);
     p = &gBg0CntShadow;
     *p = 0x406;
     p++;
@@ -2041,68 +1989,65 @@ struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind, const u8 *ta
     *q = 0;
     q++;
     *q = 0;
-    textbox_place_style(obj);
+    textbox_place_style(screen);
     p = &gBldCntShadow;
     *p = 0xBF;
     gBldYShadow = 0;
     p -= 0x28;
     *p = 0x3340;
-    return obj;
+    return screen;
 }
 
-/* Frame update of a notice textbox (textbox_create). State 0: lets the window's open animation
-   (window at unk38: byte 0 bit 0 = closing, byte 1 = frames left) run, then waits until unk1C
-   frames have passed or A, B or START is pressed and starts closing the window. State 1: once it
-   has closed, frees the textbox (as textbox_task_free does) and starts the next scene task. */
-void textbox_update(struct TextboxObj *obj)
+/* One frame of the notice: it closes after 240 frames or with A, B or START, then the title starts. */
+void textbox_update(struct NoticeScreen *screen)
 {
-    switch (obj->task.state)
+    switch (screen->task.state)
     {
     case 0:
     {
         s32 frames;
         s32 timeLeft;
 
-        frames = ((s8 *)&obj->unk38)[1];
+        frames = screen->window.step;
         if (frames > 0)
         {
-            window_anim_step((struct AnimWin *)(&obj->unk38));
+            window_anim_step(&screen->window);
             break;
         }
-        timeLeft = obj->unk1C - 1;
-        obj->unk1C = timeLeft;
+        timeLeft = screen->timer - 1;
+        screen->timer = timeLeft;
         /* still counting down (low byte) and no key pressed */
         if ((timeLeft << 24) != 0 && (gSys.keys[0].pressed & (A_BUTTON | B_BUTTON | START_BUTTON)) == 0)
             break;
         gBgRequestPtr->win0On = 1;
-        ((u8 *)&obj->unk38)[0] |= 1;
-        ((u8 *)&obj->unk38)[1] = 7;
-        obj->task.state = 1;
+        screen->window.closing = 1;
+        screen->window.step = 7;
+        screen->task.state = 1;
         break;
     }
     case 1:
     {
         s32 frames;
 
-        window_anim_step((struct AnimWin *)(&obj->unk38));
-        frames = ((s8 *)&obj->unk38)[1];
+        window_anim_step(&screen->window);
+        frames = screen->window.step;
         if (frames != 0)
             break;
-        if (obj != NULL)
+        if (screen != NULL)
         {
-            obj->task.vtable = gTextboxTaskClass;
-            if (obj->unk34 != NULL)
-                heap_free_a(obj->unk34);
-            if (obj->unk20 != NULL)
-                heap_free_a(obj->unk20);
-            if (obj->unk28 != NULL)
-                heap_free_a(obj->unk28);
-            if (obj->unk2C != NULL)
-                heap_free_a(obj->unk2C);
-            heap_free_b(obj->unk30);
-            *(u16 *)0x02000000 = 0;
-            *(u16 *)0x02000050 = 0;
-            task_remove(&obj->task, 3);
+            screen->task.vtable = gTextboxTaskClass;
+            if (screen->windowMap != NULL)
+                heap_free_a(screen->windowMap);
+            if (screen->textBuf != NULL)
+                heap_free_a(screen->textBuf);
+            if (screen->map != NULL)
+                heap_free_a(screen->map);
+            if (screen->printerCode != NULL)
+                heap_free_a(screen->printerCode);
+            heap_free_b(screen->printer);
+            REG_BUF_DISPCNT = 0;
+            REG_BUF_BLDCNT = 0;
+            task_remove(&screen->task, 3);
         }
         scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, (u8 *)gTagSceneObj, 2);
         break;
@@ -2110,44 +2055,36 @@ void textbox_update(struct TextboxObj *obj)
     }
 }
 
-/* Places the textbox window centred on the screen, sized for the box of the current language
-   (gLangBoxSizes: a 4-byte entry per language, width at +0 and height at +2, in tiles). */
-void textbox_place_style(struct TextboxObj *obj)
+/* Opens the notice's window, centred on the screen. */
+void textbox_place_style(struct NoticeScreen *screen)
 {
-    const u8 *sizes = gLangBoxSizes;
-    u32 lang = gSys.lang;
-    u32 wt = sizes[lang * 4] << 24;
-    u32 w = wt >> 24;
-    u32 ht = sizes[(u16)(lang * 2 + 1) * 2] << 24;
-    u32 h = ht >> 24;
-    u8 x = 15 - (wt >> 25), y = 10 - (ht >> 25);
+    u8 w = gLangBoxSizes[gSys.lang * 2];
+    u8 h = gLangBoxSizes[gSys.lang * 2 + 1];
+    u8 x = 15 - w / 2, y = 10 - h / 2;
 
-    window_place(&obj->unk38, obj->unk34, x, y, w, h, 0xE000);
+    window_place(&screen->window, screen->windowMap, x, y, w, h, 0xE000);
     gBgRequestPtr->outObj = 1;
 }
 
-/* Frees a textbox's buffers (unk20, unk28, unk2C, unk34 when set; unk30 always), resets the 0x02000000
- * and BLDCNT (0x02000050) shadow registers, points its task class back at gTextboxTaskClass and
- * removes the object from the task list under kind. Used when a notice textbox closes. */
-void textbox_task_free(struct TextboxObj *obj, u32 kind)
+/* Frees the notice and turns the display off. */
+void textbox_task_free(struct NoticeScreen *screen, u32 kind)
 {
-    obj->task.vtable = gTextboxTaskClass;
-    if (obj->unk34 != NULL)
-        heap_free_a(obj->unk34);
-    if (obj->unk20 != NULL)
-        heap_free_a(obj->unk20);
-    if (obj->unk28 != NULL)
-        heap_free_a(obj->unk28);
-    if (obj->unk2C != NULL)
-        heap_free_a(obj->unk2C);
-    heap_free_b(obj->unk30);
-    *(u16 *)0x02000000 = 0;
-    *(u16 *)0x02000050 = 0;
-    task_remove(&obj->task, kind);
+    screen->task.vtable = gTextboxTaskClass;
+    if (screen->windowMap != NULL)
+        heap_free_a(screen->windowMap);
+    if (screen->textBuf != NULL)
+        heap_free_a(screen->textBuf);
+    if (screen->map != NULL)
+        heap_free_a(screen->map);
+    if (screen->printerCode != NULL)
+        heap_free_a(screen->printerCode);
+    heap_free_b(screen->printer);
+    REG_BUF_DISPCNT = 0;
+    REG_BUF_BLDCNT = 0;
+    task_remove(&screen->task, kind);
 }
 
-/* Draws the object list into OAM: sorts it with the copied routine gSpriteSortRoutine, writes its objects
-   with gSpriteEmitRoutine from the next free OAM entry, and keeps that entry in gSys + 0x880. */
+/* Task that sorts the object list and writes its sprites into the OAM buffer. */
 void oam_emit_objects(void)
 {
     struct Sys *sys;
@@ -2163,9 +2100,8 @@ void oam_emit_objects(void)
     *oamNext = oam;
 }
 
-/* Centres a width x height box of tiles on the screen (tile 15, 10 is the centre) and places the
- * textbox's window there, then flags the window layer in the buffered I/O copy for upload. */
-void textbox_place_rect(struct TextboxObj *obj, s32 width, s32 height)
+/* Opens the format screen's window, width by height tiles, centred on the screen. */
+void textbox_place_rect(struct FormatScreen *screen, s32 width, s32 height)
 {
     u32 left;
     u32 top;
@@ -2174,54 +2110,51 @@ void textbox_place_rect(struct TextboxObj *obj, s32 width, s32 height)
 
     left = 0xF - width / 2;
     top = 0xA - height / 2;
-    window = &obj->unk40;
-    data = obj->unk38;
+    window = &screen->window;
+    data = screen->windowMap;
     window_place(window, data, (u8)left, (u8)top, (u8)width, (u8)height, 0xE000);
     gBgRequestPtr->outObj = 1;
 }
 
-/* Centres a w x h box of tiles on the screen (tile 15, 10 is the centre), places its window there, and
- * stores where a pointer for the box sits: unk44 is the box's centre x and unk45 its bottom edge, in
- * pixels, less the sprite offsets 0x10 and 0x16. */
-void textbox_place_anchor(struct TextboxObj *obj, s32 w, s32 h)
+/* Opens the window of an info page, w by h tiles, centred on the screen, with the A button at its
+ * bottom edge. */
+void textbox_place_anchor(struct OptionsMenu *menu, s32 w, s32 h)
 {
     u32 left;
     u32 top;
 
     left = (u8)(0xF - w / 2);
     top = (u8)(0xA - h / 2);
-    window_place(&obj->unk48, obj->unk40, left, top, (u8)w, (u8)h, 0xC800);
-    obj->unk44 = ((left << 3) + (w << 2) - 0x10);
-    obj->unk45 = (((top + h) << 3) - 0x16);
+    window_place(&menu->window, menu->windowMap, left, top, (u8)w, (u8)h, 0xC800);
+    menu->promptX = ((left << 3) + (w << 2) - 0x10);
+    menu->promptY = (((top + h) << 3) - 0x16);
 }
 
-/* Frees a textbox: clears its description, runs its pending callbacks, removes its task, and frees its
- * buffers. The serial link is turned off unless the box's flag bit 0 says it was never using it, and the
- * BLDCNT shadow (gBldCntShadow) is reset to its normal value. */
-void textbox_free_disable_link(struct TextboxObj *obj, u32 taskKind)
+/* Frees the options menu. */
+void textbox_free_disable_link(struct OptionsMenu *menu, u32 taskKind)
 {
-    obj->task.vtable = gDescTextbox;
+    menu->task.vtable = gDescTextbox;
     run_pending_obj_callbacks();
-    if (obj->unk20 != NULL)
-        task_remove(obj->unk20, 3);
-    if (obj->unk40 != NULL)
-        heap_free_a(obj->unk40);
-    if (obj->unk24 != NULL)
-        heap_free_a(obj->unk24);
-    if (obj->unk30 != NULL)
-        heap_free_a(obj->unk30);
-    if (obj->unk34 != NULL)
-        heap_free_a(obj->unk34);
-    heap_free_b(obj->unk38);
-    if ((obj->unk3C & 1) == 0)
+    if (menu->oamTask != NULL)
+        task_remove(menu->oamTask, 3);
+    if (menu->windowMap != NULL)
+        heap_free_a(menu->windowMap);
+    if (menu->textBuf != NULL)
+        heap_free_a(menu->textBuf);
+    if (menu->pageMaps != NULL)
+        heap_free_a(menu->pageMaps);
+    if (menu->printerCode != NULL)
+        heap_free_a(menu->printerCode);
+    heap_free_b(menu->printer);
+    if (!menu->languageOnly)
         serial_link_disable();
     gSys.keys[0].interval = 2;
-    *(u16 *)0x02000000 = 0;
+    REG_BUF_DISPCNT = 0;
     gBldCntShadow = 0x10;
-    task_remove(&obj->task, taskKind);
+    task_remove(&menu->task, taskKind);
 }
 
-/* Inserts a description-box task at the given priority and points it at the box's description data. */
+/* Makes the format screen's task that writes the sprites. */
 struct Task *task_descr_box_init(struct Task *obj, u8 prio, u8 *data)
 {
     task_insert(obj, prio, data);
@@ -2229,7 +2162,7 @@ struct Task *task_descr_box_init(struct Task *obj, u8 prio, u8 *data)
     return obj;
 }
 
-/* Inserts a child task at the given priority and points it at the child description data (gDescChild). */
+/* Makes the options menu's task that writes the sprites. */
 struct Task *desc_child_init(struct Task *obj, u8 prio, u8 *data)
 {
     task_insert(obj, prio, data);

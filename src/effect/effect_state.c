@@ -906,7 +906,7 @@ void show_text_window(u32 unused, u16 y, u8 *text, u16 width)
         top = 0x94 - lines * 8;
     }
     pal = gRomPaletteStatus;
-    if (gSys.linkMode != 0)
+    if (gSys.gbPlayer != 0)
     {
         pal += 0x20;
     }

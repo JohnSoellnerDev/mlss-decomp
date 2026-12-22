@@ -340,13 +340,13 @@ void update_slot_sprites(void)
             if (hero->status & 2)
             {
                 copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-                idx = gGlyphIndexTable[gSys.linkMode ? 0x1A : 0x19];
+                idx = gGlyphIndexTable[gSys.gbPlayer ? 0x1A : 0x19];
                 copy((u8 *)gMapTable + *(gMapTable + idx), pal, 0x20);
             }
             else if (hero->status & 1)
             {
                 copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-                idx = gGlyphIndexTable[gSys.linkMode ? 0x18 : 0x17];
+                idx = gGlyphIndexTable[gSys.gbPlayer ? 0x18 : 0x17];
                 copy((u8 *)gMapTable + *(gMapTable + idx), pal, 0x20);
             }
         }
@@ -355,17 +355,17 @@ void update_slot_sprites(void)
             if (hero->status & 2)
             {
                 copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-                idx = gGlyphIndexTable[gSys.linkMode ? 0x16 : 0x15];
+                idx = gGlyphIndexTable[gSys.gbPlayer ? 0x16 : 0x15];
                 copy((u8 *)gMapTable + *(gMapTable + idx), pal, 0x20);
             }
             else if (hero->status & 1)
             {
                 copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-                idx = gGlyphIndexTable[gSys.linkMode ? 0x14 : 0x13];
+                idx = gGlyphIndexTable[gSys.gbPlayer ? 0x14 : 0x13];
                 copy((u8 *)gMapTable + *(gMapTable + idx), pal, 0x20);
             }
         }
-        if (gSys.linkMode == 0)
+        if (gSys.gbPlayer == 0)
         {
             if (level == 1)
             {

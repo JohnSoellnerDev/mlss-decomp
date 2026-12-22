@@ -109,7 +109,7 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
     mt19937_seed(sys->mt, sys->frameCount1C);
     gSpawnedSceneObj = obj;
     gSpawnedEffect = *slot;
-    *(u16 *)0x02000000 = 0;
+    REG_BUF_DISPCNT = 0;
     *(u8 **)(((u8 *)o) + 0xD0) = ((u8 *)&gSys) + 0x3C;
 
     obj->table = heap_alloc2(0x2C0, 1, gHeapTagObjBuf1c, 1);
@@ -355,7 +355,7 @@ void scene_obj_state_dispatch(struct Room *obj)
 
         *(u16 *)gBgPaletteShadow = obj->half128;
         *(u16 *)0x05000000 = *(volatile u16 *)((u8 *)obj + 0x128);
-        *(u16 *)0x02000000 = 0;
+        REG_BUF_DISPCNT = 0;
         sys = &gSys;
         sys->palMask = 0;
         obj->underwater = 0;
@@ -486,7 +486,7 @@ void scene_obj_state_dispatch(struct Room *obj)
     {
         struct Sys *sys;
 
-        *(u16 *)0x02000000 = 0;
+        REG_BUF_DISPCNT = 0;
         sys = &gSys;
         sys->palMask = 0;
         text_window_open();
@@ -498,7 +498,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         struct Sys *sys;
         void **slot;
 
-        *(u16 *)0x02000000 = 0;
+        REG_BUF_DISPCNT = 0;
         sys = &gSys;
         sys->palMask = 0;
         if (obj->map != NULL)
@@ -513,7 +513,7 @@ void scene_obj_state_dispatch(struct Room *obj)
     {
         u8 *sys;
 
-        *(u16 *)0x02000000 = 0;
+        REG_BUF_DISPCNT = 0;
         sys = (u8 *)&gSys;
         *(u32 *)(sys + 0x884) = 0;
         obj->linksReported = 0;

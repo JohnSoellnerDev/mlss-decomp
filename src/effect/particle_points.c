@@ -1969,7 +1969,7 @@ void start_obj_frame(struct FrameObj *obj)
         (void *)0x06016800, 0x100, 0, 0);
     copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
     palEntry = rec->index + 1;
-    if (gSys.linkMode != 0)
+    if (gSys.gbPlayer != 0)
     {
         palEntryOfs = (palEntry + 1) << 1;
     }
@@ -2043,7 +2043,7 @@ void effect_obj_frame(struct NodeFxObj *obj)
         {
             u8 *pal;
 
-            if (gSys.linkMode == 1 && gPartListsA[7] != NULL)
+            if (gSys.gbPlayer == 1 && gPartListsA[7] != NULL)
                 pal = (u8 *)gPartListsB[7][1];
             else
                 pal = (u8 *)gPartListsA[7][1];
@@ -2160,7 +2160,7 @@ void effect_obj_frame(struct NodeFxObj *obj)
     {
         u8 *pal;
 
-        if (gSys.linkMode == 1 && gPartListsA[7] != NULL)
+        if (gSys.gbPlayer == 1 && gPartListsA[7] != NULL)
             pal = (u8 *)gPartListsB[7][1];
         else
             pal = (u8 *)gPartListsA[7][1];
@@ -2695,7 +2695,7 @@ void show_frame_pair(u32 index)
     saveCopy(gBgPalette8Shadow, gWorkBuf->savedPalettes + 0x300, palSize);
     loadCopy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
     srcEntry = palEntry;
-    if (gSys.linkMode != 0)
+    if (gSys.gbPlayer != 0)
     {
         srcEntry = altPalEntry;
     }

@@ -147,7 +147,7 @@ void flags_vars_setup_bg_layer(struct TextHolder *holder, u8 layer, u8 palette, 
     if (palette < 16)
     {
         src = gRomPaletteStatus;
-        if (gSys.linkMode)
+        if (gSys.gbPlayer)
             src += 0x20;
         cpu_fast_set(src, (u16 *)0x02000080 + palette * 16, 8);
         gSys.bgPalDirty |= 1 << palette;
@@ -788,7 +788,7 @@ void clear_active_slot_rects(struct TextHolder *holder)
     curState = holder->obj;
     if (curState->flags.byte & 4)
     {
-        *(u16 *)0x02000000 ^= 0x2000;
+        REG_BUF_DISPCNT ^= 0x2000;
         *curState->bgHofs = 0;
         *curState->bgVofs = 0;
         curState->scrollY = 0;
@@ -834,7 +834,7 @@ void clear_slot_rect(struct TextHolder *holder, u16 slot)
         {
             if (curState->flags.bits.scrolling & one)
             {
-                *(u16 *)0x02000000 ^= 0x2000;
+                REG_BUF_DISPCNT ^= 0x2000;
                 *curState->bgHofs = 0;
                 *curState->bgVofs = 0;
                 curState->scrollY = 0;
@@ -944,7 +944,7 @@ void set_box_and_flags(struct TextHolder *holder, u8 mode, s16 x, s16 y, s16 spe
         *state->bgHofs = 0;
         *state->bgVofs = 0;
         /* DISPCNT: enable window 0; WIN0H/WIN0V, WININ and WINOUT are shadowed at 0x02000040+ */
-        *(u16 *)0x02000000 |= 0x2000;
+        REG_BUF_DISPCNT |= 0x2000;
         *(u16 *)0x02000040 = (state->boxX0 << 8) | state->boxX1;
         *(u16 *)0x02000044 = (state->boxY0 << 8) | state->boxY1;
         *(vu16 *)0x02000048 = 0x3F;

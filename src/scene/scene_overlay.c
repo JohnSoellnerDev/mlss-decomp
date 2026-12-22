@@ -158,7 +158,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     src = (void *)rom_table_entry(0x2D, NULL);
     gRamDecompressRoutine(src, gfx);
     cpu_fast_set(gfx, (void *)0x0600C800, (read_varlen_plus1(src) / 4) & 0x1FFFFF);
-    src = (void *)rom_table_entry(gSys.linkMode == 0 ? 0x2B : 0x2C, &size);
+    src = (void *)rom_table_entry(gSys.gbPlayer == 0 ? 0x2B : 0x2C, &size);
     {
         u32 n = (size / 4) & 0x1FFFFF;
 
@@ -363,7 +363,7 @@ done:
             *map++ = tile++;
     cpu_fast_set(obj->heap20 + obj->sel36 * 0x80, (void *)0x0600C400, 0x20);
     gUnpackTailRoutine = decompress_routine_tail;
-    cpu_fast_set(gSys.linkMode == 0 ? gOverlayPalB : gOverlayPalA, gObjPalette12Shadow, 8);
+    cpu_fast_set(gSys.gbPlayer == 0 ? gOverlayPalB : gOverlayPalA, gObjPalette12Shadow, 8);
     gSys.objPalDirty = 0xFFFF;
     *(u16 *)gBgPaletteShadow = 0;
     gSys.bgPalDirty |= 1;
@@ -374,7 +374,7 @@ done:
     *(vu16 *)0x0200001A = gBg2HOfsShadow = 0;
     *(vu16 *)0x0200001E = gBg3HOfsShadow = 0;
     set_slot_target(1, 0x1E, -1);
-    *(u16 *)0x02000000 = 0x1C40;
+    REG_BUF_DISPCNT = 0x1C40;
     return obj;
 }
 
@@ -721,7 +721,7 @@ struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const void *tag)
     obj->task.vtable = gSceneStepClass;
     *(u16 *)0x02000080 = 0x7FFF;
     gSys.bgPalDirty = 1;
-    *(u16 *)0x02000000 = 0;
+    REG_BUF_DISPCNT = 0;
     frame_update();
     child = heap_alloc2(0x1C, 0, gDigitsObjTag, 0);
     ((void (*)(void *, u32, const void *))task_insert)(child, 8, gDigitsObjTag);
@@ -776,7 +776,7 @@ struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const void *tag)
     flags->b2 = cfg->b3;
     flags->b3 = cfg->b5;
     flags->b4 = cfg->lo3;
-    flags->b7 = gSys.linkMode;
+    flags->b7 = gSys.gbPlayer;
     reg = &gBg0CntShadow;
     *reg = 0x1C08;
     gBg0HOfsShadow = 0;
@@ -796,7 +796,7 @@ struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const void *tag)
      } *)&obj->flags1D)
         ->b0 = 1;
     obj->task.state = 0;
-    *(u16 *)0x02000000 = 0x1140;
+    REG_BUF_DISPCNT = 0x1140;
     return obj;
 }
 
@@ -917,7 +917,7 @@ void scene_step(struct LogoScene *obj)
                     task_remove(obj->child3C, 3);
                 task_remove(&obj->task, 3);
             }
-            if (gSys.lang == 7)
+            if (gSys.lang == LANG_NONE)
             {
                 gSys.lang = 0;
                 textbox_open(heap_alloc2(0x54, 0, gTextboxOpenTag, 0), 8, (u8 *)gTextboxOpenTag, 1);
@@ -1058,7 +1058,7 @@ struct MapScene *scene_start_task(struct MapScene *obj, u32 prio, u8 *tag, u32 m
     *(u16 *)gBgPaletteShadow = 0x7FFF;
     sys = &gSys;
     sys->bgPalDirty = 1;
-    *((u16 *)0x02000000) = 0;
+    REG_BUF_DISPCNT = 0;
     frame_update();
     sys->keys[0].interval = 8;
     save = ptr_03000ffc_plus_1ff8();
@@ -1070,7 +1070,7 @@ struct MapScene *scene_start_task(struct MapScene *obj, u32 prio, u8 *tag, u32 m
     flags->b2 = cfg->b3;
     flags->b3 = cfg->b5;
     flags->b4 = cfg->lo3;
-    flags->b7 = sys->linkMode;
+    flags->b7 = sys->gbPlayer;
     gMapScrollBuf = (u8 *)heap_alloc2(0x154, 0, gMapScrollTag, 1);
     digitsSlot = &obj->digits;
     *digitsSlot = set_obj_digits(heap_alloc2(0x24, 0, gDigitsObjTag, 0), 8, gDigitsObjTag,
@@ -1136,7 +1136,7 @@ struct MapScene *scene_start_task(struct MapScene *obj, u32 prio, u8 *tag, u32 m
     *(vu16 *)0x02000012 = 0;
     *(vu16 *)0x02000014 = 0;
     *(vu16 *)0x02000016 = 0;
-    if (gSys.linkMode == 0)
+    if (gSys.gbPlayer == 0)
     {
         palette = gMapPaletteB;
     }
@@ -1153,12 +1153,12 @@ struct MapScene *scene_start_task(struct MapScene *obj, u32 prio, u8 *tag, u32 m
     if (mode == 0)
     {
         obj->fadeNext = 0;
-        *((u16 *)0x02000000) |= 0x1241;
+        REG_BUF_DISPCNT |= 0x1241;
     }
     else
     {
         obj->fadeNext = 2;
-        *((u16 *)0x02000000) |= 0x1741;
+        REG_BUF_DISPCNT |= 0x1741;
     }
     return obj;
 }
@@ -1200,7 +1200,7 @@ void scene_reset_sprites(struct MapScene *obj)
     gBg0CntShadow = 0x1802;
     *(u16 *)0x02000010 = 0;
     *(u16 *)0x02000012 = 0;
-    *(u16 *)0x02000000 |= 0x100;
+    REG_BUF_DISPCNT |= 0x100;
     obj->tweens[0].y = 0;
     obj->tweens[0].scaleX = 0x100;
     obj->tweens[0].scaleY = 0x100;
@@ -1426,7 +1426,7 @@ void map_scene_update(struct MapScene *obj)
                     if (obj->sprites[5]->flags.bits.animDone)
                     {
                         obj_load_record(obj->sprites[5], 4, 0, NULL, 0);
-                        *(u16 *)0x02000000 |= 0x400;
+                        REG_BUF_DISPCNT |= 0x400;
                         obj->tweens[0].t = 0xA00;
                         obj->tweens[0].y = 0x9100;
                         obj->tweens[0].scaleX = 0x33;
@@ -1498,7 +1498,7 @@ void map_scene_update(struct MapScene *obj)
                         *bg = 0;
                         bg++;
                         *bg = 0;
-                        *(u16 *)0x02000000 |= 0x100;
+                        REG_BUF_DISPCNT |= 0x100;
                         if (!obj->closing)
                         {
                             obj->timer = 60;
@@ -1634,7 +1634,7 @@ void map_scene_update(struct MapScene *obj)
                 obj->fadeNext = 1;
                 obj->timer = 0x10;
                 scene_reset_sprites(obj);
-                *(u16 *)0x02000000 |= 0x1741;
+                REG_BUF_DISPCNT |= 0x1741;
             }
         }
         break;
@@ -1861,7 +1861,7 @@ void map_scene_update(struct MapScene *obj)
             run_pending_obj_callbacks();
             *(u16 *)gBgPaletteShadow = 0x7FFF;
             gSys.bgPalDirty |= 1;
-            *(u16 *)0x02000000 = 0;
+            REG_BUF_DISPCNT = 0;
             gSys.keys[0].interval = 2;
             frame_update();
             task_remove(&obj->task, 3);
@@ -2018,7 +2018,7 @@ void map_scene_free(struct MapObj *obj, u32 kind)
     zero = 0;
     bits |= oldFlags;
     sys->bgPalDirty = bits;
-    *(u16 *)0x02000000 = zero;
+    REG_BUF_DISPCNT = zero;
     sys->keys[0].interval = 2;
     frame_update();
     task_remove((struct Task *)obj, kind);

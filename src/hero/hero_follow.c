@@ -2418,13 +2418,13 @@ void apply_test_level(struct Room *obj)
         entry = ctx->palSlots[0];
         if ((entry & 0x1FF) == 1 && ((entry >> 9) & 0xF) == 0)
         {
-            gObjPalette0Color1Shadow = gRomLevelTable[(gSys.linkMode * 3) + index];
+            gObjPalette0Color1Shadow = gRomLevelTable[(gSys.gbPlayer * 3) + index];
             gSys.objPalDirty = 1 | gSys.objPalDirty;
         }
         entry = ctx->palSlots[1];
         if ((entry & 0x1FF) == 2 && ((entry >> 9) & 0xF) == 0)
         {
-            gObjPalette1Color1Shadow = gRomLevelTable[(gSys.linkMode * 3) + index];
+            gObjPalette1Color1Shadow = gRomLevelTable[(gSys.gbPlayer * 3) + index];
             gSys.objPalDirty = 2 | gSys.objPalDirty;
         }
     }

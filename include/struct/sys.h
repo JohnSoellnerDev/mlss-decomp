@@ -20,6 +20,17 @@ struct KeyRecord
     u8 filler12[2];
 };
 
+/* Sys.lang */
+enum Language
+{
+    LANG_ENGLISH,
+    LANG_FRENCH,
+    LANG_GERMAN,
+    LANG_ITALIAN,
+    LANG_SPANISH,
+    LANG_NONE = 7 /* not chosen yet */
+};
+
 /* One entry of the shadow OAM. */
 struct OamSlot
 {
@@ -60,7 +71,7 @@ struct Sys
     u16 *oamCur;               /* next free entry of the OAM buffer being filled */
     u32 palMask;               /* palettes flush_palette_blocks may copy: BG in bits 0-15, OBJ in 16-31 */
     u8 unk888_0 : 1;
-    u8 linkMode : 2;
+    u8 gbPlayer : 2;           /* 1: the game runs on a Game Boy Player */
     u32 oamBank : 1;           /* the OAM buffer being filled */
     u8 oamHold : 1;
     u32 oamSwap : 1; /* set: the buffers swap every frame (the other one is shown); scene_init_display
@@ -73,11 +84,11 @@ struct Sys
     u8 unk88A_1 : 1;
     u8 saveValid : 1; /* save_data_verify passed */
     u8 resetCombo : 1;
-    u8 optA : 1; /* save option bit 3 */
+    u8 easySleep : 1; /* option: L+R+Select puts the console to sleep */
     u8 unk88A_5 : 1;
     u8 sleepArmed : 1;
     u8 asleep : 1;
-    u8 optB : 1; /* save option bit 4 */
+    u8 rumble : 1; /* option: rumble (Game Boy Player) */
     u8 unk88B_1 : 7;
     u8 unk88C_0 : 1;
     u8 vcountMode : 2; /* 1: the VCOUNT interrupt is on (set_vcount_mode) */
@@ -108,7 +119,7 @@ struct Sys
     u8 slotWordCount[2];
     u16 slotWordTarget[2];
     s16 slotWordStep[2];
-    u8 lang; /* language of the text */
+    u8 lang; /* enum Language */
     u8 vblankCount;
     u8 filler8C2[0x8C4 - 0x8C2];
     u32 irqCallback;

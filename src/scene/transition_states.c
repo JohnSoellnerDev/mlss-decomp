@@ -292,7 +292,7 @@ s32 transition_step_a(struct TransIrisStep *step, struct GameState *game)
         }
         step->base.state++;
     case 1:
-        *(u16 *)0x02000000 |= 0x1B40;
+        REG_BUF_DISPCNT |= 0x1B40;
         obj_create_sprite_record(game->title);
         step->base.state++;
     case 2:

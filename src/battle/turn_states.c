@@ -1062,7 +1062,7 @@ void figure_vectors_setup(struct TaskNode *owner)
 
 /* Waits until neither bro's body is busy (flag 0x10 at +0x81), then sets each bro on the field
    to its idle action (action 1 for the current battler, -1 for the other) facing right again,
-   loads OBJ palette 14 (entry 0xF, or 0x10 in link mode) into the palette shadow, creates the
+   loads OBJ palette 14 (entry 0xF, or 0x10 on a Game Boy Player) into the palette shadow, creates the
    status objects and goes on to hero_select_begin. */
 void figure_status_enter(struct TaskNode *owner)
 {
@@ -1090,7 +1090,7 @@ void figure_status_enter(struct TaskNode *owner)
         }
     }
     copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-    copy((u8 *)gMapTable + *(gMapTable + gGlyphIndexTable[gSys.linkMode ? 0x10 : 0xF]), gObjPalette14Shadow,
+    copy((u8 *)gMapTable + *(gMapTable + gGlyphIndexTable[gSys.gbPlayer ? 0x10 : 0xF]), gObjPalette14Shadow,
          0x20);
     // The palette shadow changed.
     gSys.objPalDirty |= 0x4000;

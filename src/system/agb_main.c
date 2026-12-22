@@ -106,18 +106,18 @@ struct ResetInfo
     u8 warmReset : 1;  /* from check_warm_reset_counter */
     u8 bootMode : 2;   /* 2: restarted by the game */
     u8 unk7_2 : 2;
-    u8 unk7_4 : 3;     /* copied to gSys + 0x8C0 */
-    u8 unk7_7 : 1;     /* copied to bits 1-2 of gSys + 0x888 */
+    u8 lang : 3;       /* Sys.lang */
+    u8 gbPlayer : 1;   /* Sys.gbPlayer */
 };
 
 #define RESET_INFO ((struct ResetInfo *)gResetInfo)
 
-/* agb_main stores the link mode through a word-sized bitfield (struct Sys has it in a byte) */
+/* agb_main stores Sys.gbPlayer through a word-sized bitfield (struct Sys has it in a byte) */
 struct SysInitFlags
 {
     u8 filler0[0x888];
     u32 unk888_0 : 1;
-    u32 linkMode : 2;
+    u32 gbPlayer : 2;
 };
 
 #define SYS_INIT ((struct SysInitFlags *)&gSys)
@@ -143,7 +143,7 @@ void agb_main(void)
             0x05000000 | ((((*((const u32 *)(((u32)gRomBootWords) + 4))) - 0x03000200) / 4) & 0x1FFFFF));
     tmp = 0;
     cpu_set(&tmp, (void *)0x02000000, 0x0500FFFE);
-    SYS_INIT->linkMode = RESET_INFO->unk7_7;
+    SYS_INIT->gbPlayer = RESET_INFO->gbPlayer;
     gSys.unk88A_5 = 0;
     REG_IME = 0;
     REG_IE = 0x2000;
@@ -220,9 +220,9 @@ void agb_main(void)
     if (RESET_INFO->bootMode == 2)
     {
         update_key_state((u16)(~REG_KEYINPUT), 0);
-        if (gSys.lang == 7)
+        if (gSys.lang == LANG_NONE)
         {
-            gSys.lang = RESET_INFO->unk7_4;
+            gSys.lang = RESET_INFO->lang;
         }
         RESET_INFO->bootMode = 0;
         if (!RESET_INFO->warmReset)
@@ -270,7 +270,7 @@ void frame_update(void)
 
     /* sleep: hold L+R+Select (no other key), then release them; after waking, asleep stays set
        until they are released, so the wake combo doesn't arm it again */
-    if (gSys.optA && gSys.unk88A_5)
+    if (gSys.easySleep && gSys.unk88A_5)
     {
         if (gSys.asleep)
         {
@@ -2435,7 +2435,7 @@ void anim_state_step(struct PictureTask *task)
         if (lastPress != 0 && now - lastPress <= 3)
         {
             struct Sys *sys = &gSys;
-            sys->linkMode = 1;
+            sys->gbPlayer = 1;
             ((struct LinkStateBits *)gSerialLinkBits)->b1_3 = 0;
         }
     }
@@ -2451,7 +2451,7 @@ void serial_link_enable(void)
     struct Sys *base = &gSys;
     u32 zero;
 
-    if (base->linkMode == 1)
+    if (base->gbPlayer == 1)
     {
         serial_clear_timer();
         ((struct LinkStateBits *)gSerialLinkBits)->b4_5 = 0;
@@ -2499,7 +2499,7 @@ void serial_link_disable(void)
 {
     struct Sys *base = &gSys;
 
-    if (base->linkMode == 1)
+    if (base->gbPlayer == 1)
     {
         ((struct LinkStateBits *)gSerialLinkBits)->b0 = 0;
         ((struct LinkStateBits *)gSerialLinkBits)->b1_3 = 0;
@@ -2787,7 +2787,7 @@ void serial_schedule(u16 delay, u16 frames, u32 finalState)
 {
     u32 value = frames;
 
-    if (gSys.linkMode == 1)
+    if (gSys.gbPlayer == 1)
     {
         if (delay != 0)
         {
@@ -2798,7 +2798,7 @@ void serial_schedule(u16 delay, u16 frames, u32 finalState)
         }
         else
         {
-            if (gSys.optB != 0)
+            if (gSys.rumble != 0)
             {
                 ((struct Bits18 *)gSerialLinkBits)->field45 = 2;
             }
@@ -2867,7 +2867,7 @@ void serial_timer_tick(void)
  * state (gSerialLinkBits bits 4-5) to 1 and clears the timer's phase (gLinkTimerSchedule bits 0-1). */
 void serial_enter_phase_1(void)
 {
-    if (gSys.linkMode == 1)
+    if (gSys.gbPlayer == 1)
     {
         ((struct Bits18 *)gSerialLinkBits)->field45 = 1;
         ((struct Bits28 *)gLinkTimerSchedule)->lo2 = 0;
@@ -2878,7 +2878,7 @@ void serial_enter_phase_1(void)
  * (gSerialLinkBits bits 4-5) and the timer's phase (gLinkTimerSchedule bits 0-1). */
 void serial_clear_phase(void)
 {
-    if (gSys.linkMode == 1)
+    if (gSys.gbPlayer == 1)
     {
         ((struct Bits18 *)gSerialLinkBits)->field45 = 0;
         ((struct Bits28 *)gLinkTimerSchedule)->lo2 = 0;
@@ -2889,9 +2889,9 @@ void serial_clear_phase(void)
    link mode 2 (gSys[0x888] bits 1-2) also moves the link state to 2 when gSys[0x88B] bit 0 is set. */
 void serial_start_phase_2(void)
 {
-    if (gSys.linkMode == 1)
+    if (gSys.gbPlayer == 1)
     {
-        if (gSys.optB != 0)
+        if (gSys.rumble != 0)
         {
             ((struct Bits18 *)gSerialLinkBits)->field45 = 2;
         }
@@ -2992,7 +2992,7 @@ void init_vt_08cdd748_reset(struct AnimTask *task, u32 kind)
 
         sys->resetCombo = 1;
     }
-    *(u16 *)0x02000000 = 0;
-    *(u16 *)0x02000050 = 0;
+    REG_BUF_DISPCNT = 0;
+    REG_BUF_BLDCNT = 0;
     task_remove((struct Task *)task, kind);
 }

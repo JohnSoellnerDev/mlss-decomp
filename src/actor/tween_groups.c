@@ -1227,7 +1227,7 @@ static inline void obj_run_behavior(struct GroupObj *child)
 }
 
 /* Gives the object's child its class for the current language: the entry of gChildTableByLang at the
- * language index in gSys (lang8C0), then clears the child's counters. */
+ * language index in gSys, then clears the child's counters. */
 void obj_set_child_table(struct GroupObj *obj)
 {
     const void **langTable = gChildTableByLang;

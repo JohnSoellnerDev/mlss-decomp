@@ -783,7 +783,7 @@ u32 cmd_slot_copy_tile(struct BattleScript *owner, struct BattleThread *thread, 
     palette += idx;
     args++;
     copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-    archiveEntry = gTileHalfTable[*args + (gSys.linkMode != 0)];
+    archiveEntry = gTileHalfTable[*args + (gSys.gbPlayer != 0)];
     src = (u8 *)gPictureArchiveData + *(u32 *)(gPictureArchiveData + (archiveEntry << 2));
     copy(src, gObjPaletteShadow + (palette << 5), 0x20);
     gSys.objPalDirty |= 1 << palette;

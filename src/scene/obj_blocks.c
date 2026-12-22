@@ -153,7 +153,7 @@ struct Sprite *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32 
         {
             struct Sys *sys = &gSys;
 
-            if (sys->linkMode == 1 && gPartListsA[bank2] != NULL && !(gObjLists.mode & 4))
+            if (sys->gbPlayer == 1 && gPartListsA[bank2] != NULL && !(gObjLists.mode & 4))
                 part = gPartListsB[bank2][index2];
             else
                 part = gPartListsA[bank2][index2];
@@ -307,7 +307,7 @@ void setup_obj_10bc(struct Sprite *obj, u32 bank, u32 index, u32 withSize, s32 t
     {
         struct Sys *sys = &gSys;
 
-        if (sys->linkMode == 1 && gPartListsA[bank2] != NULL && !(gObjLists.mode & 4))
+        if (sys->gbPlayer == 1 && gPartListsA[bank2] != NULL && !(gObjLists.mode & 4))
             partList = gPartListsB[bank2][index2];
         else
             partList = gPartListsA[bank2][index2];
@@ -554,7 +554,7 @@ u32 find_or_alloc_obj_slots(u32 bank, u32 index, u32 shared, u32 noCopy, u32 fla
         {
             struct Sys *sys = &gSys;
 
-            if (sys->linkMode == 1 && gPartListsA[bank] != NULL &&
+            if (sys->gbPlayer == 1 && gPartListsA[bank] != NULL &&
                 !(((struct ObjListHead *)0x0203FFB8)->mode & 4))
                 src = (u8 *)gPartListsB[bank][index];
             else

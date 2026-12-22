@@ -68,7 +68,7 @@ static inline u32 save_checksum(u8 *data, s32 size)
 extern const u8 gPartyStateTag[];
 extern const u32 gAreaPtrTable[];
 
-/* Returns the 32-bit value of area idx for the language set in gSys (lang8C0): gAreaPtrTable[idx]
+/* Returns the 32-bit value of area idx for the language set in gSys: gAreaPtrTable[idx]
  * points at a list of per-language pointers, and the one for the current language is followed. */
 u32 area_ptr_lookup(u16 idx)
 {
@@ -211,9 +211,9 @@ u8 save_data_verify(void)
         {
             eeprom_save_slots(hdr, 1);
         }
-        gSys.lang = 7;
-        gSys.optA = 0;
-        gSys.optB = 0;
+        gSys.lang = LANG_NONE;
+        gSys.easySleep = 0;
+        gSys.rumble = 0;
     }
     else
     {
@@ -240,14 +240,14 @@ u8 save_data_verify(void)
         if (save->opts.sum == ((u8)save_checksum((u8 *)&save->opts, 7)))
         {
             gSys.lang = save->opts.lang;
-            gSys.optA = save->opts.opt0;
-            gSys.optB = save->opts.opt1;
+            gSys.easySleep = save->opts.easySleep;
+            gSys.rumble = save->opts.rumble;
         }
         else
         {
             gSys.lang = 0;
-            gSys.optA = 0;
-            gSys.optB = 0;
+            gSys.easySleep = 0;
+            gSys.rumble = 0;
         }
     }
     save->unk7 = 0;
@@ -1265,7 +1265,7 @@ struct SaveScreen *open_screen(struct SaveScreen *obj, u8 kind, u8 *arg, u16 fla
     frame_update();
     gKeySettings[0x84C] |= 0x20;
     gKeySettings[0x84C] |= 0x40;
-    *(u16 *)0x02000000 = 0;
+    REG_BUF_DISPCNT = 0;
     return obj;
 }
 
@@ -1275,10 +1275,10 @@ struct SaveScreen *open_screen(struct SaveScreen *obj, u8 kind, u8 *arg, u16 fla
 void close_screen(struct SaveScreen *screen, u32 kind)
 {
     screen->task.vtable = gSaveScreenClass;
-    *(u16 *)0x02000000 = 0;
-    *(u16 *)0x02000048 = 0;
-    *(u16 *)0x0200004A = 0;
-    *(u16 *)0x02000050 = 0;
+    REG_BUF_DISPCNT = 0;
+    REG_BUF_WININ = 0;
+    REG_BUF_WINOUT = 0;
+    REG_BUF_BLDCNT = 0;
     gSys.oamSwap = 0;
     gSys.oamBank = 0;
     gSys.cpuCopy = 0;
@@ -1418,7 +1418,7 @@ void save_screen_task(struct SaveScreen *obj)
         vu16 *bg;
 
         sys = &gSys;
-        if (sys->linkMode == 0)
+        if (sys->gbPlayer == 0)
             obj->dataC8 = (u8 *)rom_table_entry(0x2B, &obj->sizeD4);
         else
             obj->dataC8 = (u8 *)rom_table_entry(0x2C, &obj->sizeD4);
@@ -1819,7 +1819,7 @@ u8 obj_anim_step(struct AnimObj *obj)
         {
             obj->unkE6 = 0x1940;
         }
-        *(u16 *)0x02000000 = obj->unkE6;
+        REG_BUF_DISPCNT = obj->unkE6;
         obj->unkEE = 1;
         obj->unkF2 = 0;
         return 0;
@@ -2503,7 +2503,7 @@ void reset_child_anim(struct SaveScreen *obj)
     display_start_fade((struct MenuTable *)obj->childObj15C, 0, obj->flagsE4, 0x10, 0xFFFF, 0xFFFF, 0, 0);
     set_slot_target(0, 0x1E, 0);
     set_slot_fields(0, 0xFF, 0x10);
-    *(u16 *)0x02000000 = obj->dispcntE6;
+    REG_BUF_DISPCNT = obj->dispcntE6;
     obj->unkEF = 1;
 }
 
@@ -2858,10 +2858,10 @@ void *menu_obj_open(struct MenuHost *obj, u32 kind, void *arg, s32 b)
 void screen_obj_free(struct MenuHost *screen, u32 taskKind)
 {
     screen->task.vtable = gSaveMenuClass;
-    *(u16 *)0x02000000 = 0;
-    *(u16 *)0x02000048 = 0;
-    *(u16 *)0x0200004A = 0;
-    *(u16 *)0x02000050 = 0;
+    REG_BUF_DISPCNT = 0;
+    REG_BUF_WININ = 0;
+    REG_BUF_WINOUT = 0;
+    REG_BUF_BLDCNT = 0;
     gSys.oamSwap = 0;
     gSys.oamBank = 0;
     gSys.cpuCopy = 0;
@@ -4474,7 +4474,7 @@ void save_menu_fade_in(struct SaveMenu *obj)
     sys = (u8 *)&gSys;
     *(u32 *)(sys + 0x884) = -1;
     display_start_fade(obj->fader, 0, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
-    *(u16 *)0x02000000 = obj->dispcnt;
+    REG_BUF_DISPCNT = obj->dispcnt;
     obj->fading = 1;
 }
 

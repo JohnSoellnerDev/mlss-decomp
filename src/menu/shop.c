@@ -99,10 +99,10 @@ void menu_screen_destroy(struct MenuObj *obj, u32 mode)
     void *last;
 
     obj->task.vtable = gScreenCallbacks;
-    *(u16 *)0x02000000 = 0; /* DISPCNT */
-    *(u16 *)0x02000048 = 0; /* WININ */
-    *(u16 *)0x0200004A = 0; /* WINOUT */
-    *(u16 *)0x02000050 = 0; /* BLDCNT */
+    REG_BUF_DISPCNT = 0; /* DISPCNT */
+    REG_BUF_WININ = 0; /* WININ */
+    REG_BUF_WINOUT = 0; /* WINOUT */
+    REG_BUF_BLDCNT = 0; /* BLDCNT */
     dma_cancel_request(0x0600D000);
     run_pending_obj_callbacks();
     if (obj->owner24 != NULL)

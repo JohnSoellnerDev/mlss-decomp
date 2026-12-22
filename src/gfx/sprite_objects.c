@@ -311,7 +311,7 @@ struct TaskNode *popup_digit_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
 
     copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
     table = (const u8 *)gGlyphIndexTable;
-    glyphIndex = (gSys.linkMode != 0) ? 0x1C : 0x1A;
+    glyphIndex = (gSys.gbPlayer != 0) ? 0x1C : 0x1A;
     glyphTile = *(const u16 *)(table + glyphIndex);
     copy((u8 *)gMapTable + *(u32 *)((u8 *)gMapTable + (glyphTile << 2)), gObjPalette14Shadow, 0x20);
     gSys.objPalDirty |= 0x4000;
@@ -688,7 +688,7 @@ void obj_draw_part(struct Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32 z)
             number_popup(value, x, y, z, 0, POPUP_PAL_SPECIAL, (u8 *)&obj->popupY);
         copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
         table = (const u8 *)gGlyphIndexTable;
-        paletteEntry = (gSys.linkMode != 0) ? 0x24 : 0x22;
+        paletteEntry = (gSys.gbPlayer != 0) ? 0x24 : 0x22;
         copy((u8 *)gMapTable + *(u32 *)((u8 *)gMapTable + (*(const u16 *)(table + paletteEntry) << 2)),
              gObjPalette14Shadow, 0x20);
         gSys.objPalDirty |= 0x4000;
@@ -749,7 +749,7 @@ void draw_obj_pose(struct Actor *obj)
                 number_popup(popupValue, posX, posY, posZ, 0, POPUP_PAL_SPECIAL, (u8 *)popupPos);
             copyFn = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
             glyphTable = (const u8 *)gGlyphIndexTable;
-            paletteEntry = (gSys.linkMode != 0) ? 0x24 : 0x22;
+            paletteEntry = (gSys.gbPlayer != 0) ? 0x24 : 0x22;
             copyFn((u8 *)gMapTable +
                        *(u32 *)((u8 *)gMapTable + (*(const u16 *)(glyphTable + paletteEntry) << 2)),
                    gObjPalette14Shadow, 0x20);
@@ -3213,7 +3213,7 @@ void task_run_parts(struct TaskNode *task)
 
         copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
         paletteSrc = (u8 *)gPictureArchiveData +
-                     *(u32 *)(gPictureArchiveData + (gTileHalfTable[gSys.linkMode != 0 ? 56 : 55] << 2));
+                     *(u32 *)(gPictureArchiveData + (gTileHalfTable[gSys.gbPlayer != 0 ? 56 : 55] << 2));
         copy(paletteSrc, gObjPalette10Shadow, 0x20);
     }
     gSys.objPalDirty |= 0x400;

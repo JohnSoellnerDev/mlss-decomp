@@ -1733,7 +1733,7 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u8 *taskArg)
     vram_load_packed(gHudScreenMap6800, (void *)(VRAM + 0x6800));
     vram_load_packed(gSparkleStars, (void *)(VRAM + 0x4000));
     sys = &gSys;
-    if (sys->linkMode == 1)
+    if (sys->gbPlayer == 1)
     {
         vram_load_packed(gUnidentifiedDitherStrip0821b851, gBgPaletteShadow);
         vram_load_packed(gSlotPuzzleGfxLink + 1, gBgPalette15Shadow);
@@ -1747,9 +1747,9 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u8 *taskArg)
     cpu_set(&zero, (void *)(VRAM + 0x7800), 0x05000200); // fill 0x200 words
     /* shadows of the display registers, written by address */
     *(u16 *)0x02000008 = 0xF04;  // BG0CNT: priority 0, tiles 0x4000, map 0x7800
-    *(u16 *)0x0200000C = 0xE02;  // BG2CNT: priority 2, tiles 0, map 0x7000
-    *(u16 *)0x0200000E = 0xD03;  // BG3CNT: priority 3, tiles 0, map 0x6800
-    *(u16 *)0x02000000 = 0x1F40; // DISPCNT: mode 0, 1D sprites, BG0-3 and sprites on
+    REG_BUF_BG2CNT = 0xE02;  // BG2CNT: priority 2, tiles 0, map 0x7000
+    REG_BUF_BG3CNT = 0xD03;  // BG3CNT: priority 3, tiles 0, map 0x6800
+    REG_BUF_DISPCNT = 0x1F40; // DISPCNT: mode 0, 1D sprites, BG0-3 and sprites on
 
     {
         struct HudTask *task = heap_alloc2(0x24, 0, gHeapTagHudTask, 0);

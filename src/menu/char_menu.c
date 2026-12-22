@@ -815,7 +815,7 @@ void window_obj_step(struct WindowObj *obj)
     }
     case 10:
     {
-        if (!gSys.linkMode)
+        if (!gSys.gbPlayer)
             obj->packed170 = (void *)rom_table_entry(0x13, &size);
         else
             obj->packed170 = (void *)rom_table_entry(0x14, &size);

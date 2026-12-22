@@ -39,5 +39,6 @@
 #define REG_BUF_WINOUT (*(u16 *)(EWRAM_START + 0x04A))
 #define REG_BUF_BLDCNT (*(u16 *)(EWRAM_START + 0x050))
 #define REG_BUF_BLDALPHA (*(u16 *)(EWRAM_START + 0x052))
+#define REG_BUF_BLDY (*(u16 *)(EWRAM_START + 0x054))
 
 #endif // GUARD_GBA_GBA_H
