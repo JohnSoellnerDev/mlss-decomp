@@ -1174,7 +1174,7 @@ void field_script_free_text(struct FieldScript *script)
     }
     if (gFieldEmotes != NULL)
     {
-        emotes_destroy((void **)gFieldEmotes, 3);
+        emotes_destroy(gFieldEmotes, 3);
         gFieldEmotes = NULL;
     }
 }

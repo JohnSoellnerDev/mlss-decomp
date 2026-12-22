@@ -1,5 +1,6 @@
 /* agbcc: -fno-builtin */
-/* Text object and text box setup, drawing, and the animated box sprites. */
+/* The text layer: up to five text boxes on a background layer. text_layer_update prints their texts letter by letter,
+ * runs the control codes in them and takes the keys at the end of a page and at a choice. */
 
 #include <string.h>
 #include "global.h"
@@ -13,17 +14,24 @@
 #include "text/text_printer.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
+#include "struct/menu_sound.h"
+
+/* What the text cursor looks like (TextCursor.kind) */
+#define TEXT_CURSOR_ARROW 0 /* there is more text */
+#define TEXT_CURSOR_END 1
+#define TEXT_CURSOR_HAND 2 /* at a choice */
+
+/* Whether box i is closed, from TextLayerState.openBoxes */
+#define TEXT_BOX_IS_CLOSED(openBoxes, i) (((u8)((openBoxes) >> (i)) ^ 1) & 1)
 
 extern const u8 gHeapTagTextLayer[];
 extern const u8 gHeapTagTextTileHeap[];
 extern const u8 gHeapTagTextTileBuffer[];
 extern u8 gTextFrameTiles[];
 
-/* Sets up a text object: clears both 0x34-byte text states (gTextCursor gets its defaults),
-   allocates and clears the TextLayerState, builds a chain of recordCount records over the region
-   [regionBase, regionBase + regionSize), and allocates textBlock, a 32-byte aligned buffer of
-   regionSize bytes that mirrors the region (bufferOffset converts region addresses to it). */
-struct TextLayer *text_layer_init(struct TextLayer *holder, u32 regionBase, u32 regionSize, u32 recordCount)
+/* Makes a text layer whose tiles lie in VRAM from regionBase on; recordCount: how many blocks they may be divided into. The
+ * boxes are drawn in a copy of that region in the RAM (tileBlock, bufferOffset). */
+struct TextLayer *text_layer_init(struct TextLayer *layer, u32 regionBase, u32 regionSize, u32 recordCount)
 {
     void *table;
     u32 block;
@@ -31,96 +39,82 @@ struct TextLayer *text_layer_init(struct TextLayer *holder, u32 regionBase, u32 
 
     MEM_FILL(0, gTextCursor, 0x34);
     MEM_FILL(0, gTextInsert, 0x34);
-    gTextCursor->nextKeys = 1;
-    gTextCursor->chooseKeys = 1;
-    gTextCursor->cancelKeys = 2;
-    gTextCursor->skipKeys = 1;
+    gTextCursor->nextKeys = A_BUTTON;
+    gTextCursor->chooseKeys = A_BUTTON;
+    gTextCursor->cancelKeys = B_BUTTON;
+    gTextCursor->skipKeys = A_BUTTON;
     gTextCursor->cancelChoice = 1;
-    holder->state = heap_alloc_block(1, 0x1BC, gHeapTagTextLayer);
-    MEM_FILL(0, holder->state, 0x1BC);
-    table = heap_new(0x10, 1, gHeapTagTextTileHeap, 0);
-    holder->heap = tile_heap_init(table, regionBase, regionSize, recordCount);
+    layer->state = heap_alloc_block(1, sizeof(struct TextLayerState), gHeapTagTextLayer);
+    MEM_FILL(0, layer->state, sizeof(struct TextLayerState));
+    table = heap_new(sizeof(struct TileHeap), 1, gHeapTagTextTileHeap, 0);
+    layer->heap = tile_heap_init(table, regionBase, regionSize, recordCount);
     block = (u32)heap_alloc_block(1, regionSize + 0x20, gHeapTagTextTileBuffer);
-    holder->state->tileBlock = (u8 *)block;
+    layer->state->tileBlock = (u8 *)block;
     aligned = (block + 0x1F) & 0xFFFFFFE0;
-    holder->state->bufferOffset = aligned - regionBase;
-    holder->state->frameTiles = gTextFrameTiles;
-    return holder;
+    layer->state->bufferOffset = aligned - regionBase;
+    layer->state->frameTiles = gTextFrameTiles;
+    return layer;
 }
 
-/* Releases a text holder: frees its records, stops the song of each of the object's text
-   boxes that is marked in visibleSlots (the song is picked by its mode in gTextSounds), then
-   frees the object and its text block. keep bit 0 also frees the holder itself. */
-void text_layer_destroy(struct TextLayer *holder, u32 keep)
+/* Frees a text layer and stops the sounds of its open boxes. */
+void text_layer_destroy(struct TextLayer *layer, u32 keep)
 {
-    struct TextLayerState *obj;
-    u8 *base;
-    s32 index;
-    if (holder->heap != NULL)
+    struct TextLayerState *state;
+    struct TextBox *box;
+    s32 i;
+
+    if (layer->heap != NULL)
+        tile_heap_destroy(layer->heap, 3);
+    layer->heap = NULL;
+    state = layer->state;
+    if (state != NULL)
     {
-        tile_heap_destroy(holder->heap, 3);
-    }
-    holder->heap = NULL;
-    obj = holder->state;
-    if (obj != NULL)
-    {
-        index = 0;
-        base = (u8 *)obj;
-        for (; index < TEXT_BOX_COUNT; index++, base += 0x4C)
+        for (i = 0, box = state->boxes; i < TEXT_BOX_COUNT; i++, box++)
         {
-            if (((((u8)(text_open_boxes(holder->state) >> index)) ^ 1) & 1) == 0)
+            if (!TEXT_BOX_IS_CLOSED(text_open_boxes(layer->state), i))
             {
-                const u16 *songTable = gTextSounds;
-                u8 *partMode = base + 0x41;
-                if (sound_is_playing(songTable[(*partMode) >> 5]))
-                {
-                    sound_stop_song(songTable[(*partMode) >> 5]);
-                }
+                if (sound_is_playing(gTextSounds[box->sound]))
+                    sound_stop_song(gTextSounds[box->sound]);
             }
         }
-
-        if (holder->state->tileBlock != NULL)
-        {
-            heap_free(holder->state->tileBlock);
-        }
-        heap_free(holder->state);
-        holder->state = NULL;
+        if (layer->state->tileBlock != NULL)
+            heap_free(layer->state->tileBlock);
+        heap_free(layer->state);
+        layer->state = NULL;
     }
     if (keep & 1)
-    {
-        heap_delete(holder);
-    }
+        heap_delete(layer);
 }
 
-/* Shows the text object on background layer `layer`, with its tile map and palette row (below 16: that of the
- * text, which is loaded into it). number, itemId and compare are what the insert codes of the texts print. */
-void text_layer_set_bg(struct TextLayer *holder, u8 layer, u8 palette, u16 *tileMap, u8 fontGroup,
-                       u16 blankTile, u32 *number, u16 *itemId, u32 *compare)
+/* Shows the text layer on a background layer, with its tile map and palette (loaded, if it is one of the 16). number,
+ * itemId and compare are what the texts insert. */
+void text_layer_set_bg(struct TextLayer *layer, u8 bg, u8 palette, u16 *tileMap, u8 fontGroup, u16 blankTile,
+                       u32 *number, u16 *itemId, u32 *compare)
 {
     const u8 *src;
     {
-        struct TextLayerState *obj = holder->state;
+        struct TextLayerState *obj = layer->state;
 
-        obj->bgCnt = (u16 *)&REG_BUF_BG0CNT + layer;
-        obj->bgHofs = (u16 *)&REG_BUF_BG0HOFS + layer * 2;
-        obj->bgVofs = (u16 *)&REG_BUF_BG0VOFS + layer * 2;
-        obj->bgLayer = layer;
+        obj->bgCnt = (u16 *)&REG_BUF_BG0CNT + bg;
+        obj->bgHofs = (u16 *)&REG_BUF_BG0HOFS + bg * 2;
+        obj->bgVofs = (u16 *)&REG_BUF_BG0VOFS + bg * 2;
+        obj->bgLayer = bg;
     }
-    holder->state->palette = palette;
+    layer->state->palette = palette;
     {
-        struct TextLayerState *obj = holder->state;
+        struct TextLayerState *obj = layer->state;
 
         obj->tileMap = tileMap;
         obj->blankTile = blankTile;
     }
     {
-        struct TextLayerState *obj = holder->state;
+        struct TextLayerState *obj = layer->state;
 
         obj->mappedBoxes = 0;
         obj->openBoxes = 0;
     }
-    holder->state->busyBoxes = 0;
-    holder->state->fontGroup = fontGroup;
+    layer->state->busyBoxes = 0;
+    layer->state->fontGroup = fontGroup;
     gTextInsert->number = number;
     gTextInsert->itemId = itemId;
     gTextInsert->compare = compare;
@@ -134,226 +128,158 @@ void text_layer_set_bg(struct TextLayer *holder, u8 layer, u8 palette, u16 *tile
     }
 }
 
-/* Draws one text box into a slot of the text holder: sizes the box (w/h are in tiles, 0 w = measure the
- * text from the language table), clears the slot's old box, allocates and clears its tile buffer,
- * draws the frame in the style given by TEXT_BOX_FRAME(flags), and DMAs the buffer to VRAM (or queues the DMA
- * when the slot is in the queue mask). */
-void text_box_open(holder, slotIndex, left, top, width, height, a6, flags, sound,
-                   langTable) struct TextLayer *holder;
-u8 slotIndex;
-u16 left;
-u16 top;
-u8 width;
-u8 height;
-u16 a6;
-u16 flags;
-u8 sound;
-u8 **langTable;
+/* The size of a box with its frame. A shout's frame repeats in steps of 3 x 2 tiles. */
+#define TEXT_BOX_ADD_FRAME(width, height, flags)       \
+    {                                                  \
+        if (TEXT_BOX_FRAME(flags) == TEXT_FRAME_SHOUT) \
+        {                                              \
+            if (height < 4)                            \
+                height = 4;                            \
+            width = (width + 2) / 3 * 3;               \
+            height = (height + 1) & ~1;                \
+        }                                              \
+        width += 4;                                    \
+        height += 2;                                   \
+    }
+
+/* A new box: nothing printed, no pointer */
+#define TEXT_BOX_SET(slot, posX, posY, w, h, boxFlags, boxSound) \
+    {                                                            \
+        (slot)->x = (posX);                                      \
+        (slot)->y = (posY);                                      \
+        (slot)->width = (w);                                     \
+        (slot)->height = (h);                                    \
+        (slot)->flags = (boxFlags);                              \
+        (slot)->sound = (boxSound);                              \
+        (slot)->soundMode = 0;                                   \
+        (slot)->fast = 0;                                        \
+        (slot)->cleared = 1;                                     \
+        (slot)->paused = 0;                                      \
+        (slot)->skipPauses = 0;                                  \
+        (slot)->resumeText = NULL;                               \
+        (slot)->waitFrames = 0;                                  \
+        (slot)->tall = 0;                                        \
+        (slot)->size16 = 0;                                      \
+        (slot)->hflip = 0;                                       \
+        (slot)->vflip = 0;                                       \
+        (slot)->ofsY = 0;                                        \
+        (slot)->ofsX = 0;                                        \
+    }
+
+/* Draws the frame and copies the box to VRAM, with the next frame's copies if it is already on the screen */
+#define TEXT_BOX_DRAW(layer, index, tiles, x, y, width, height, flags)                                 \
+    {                                                                                                  \
+        switch (TEXT_BOX_FRAME(flags))                                                                 \
+        {                                                                                              \
+        case TEXT_FRAME_SPEECH:                                                                        \
+            text_box_draw_speech_frame(layer, tiles, x, y, width, height);                             \
+            text_box_fill_white(layer, tiles, x, y, width, height);                                    \
+            break;                                                                                     \
+        case TEXT_FRAME_SHOUT:                                                                         \
+            text_box_draw_shout_frame(layer, tiles, x, y, width, height);                              \
+            text_box_fill_white(layer, tiles, x, y, width, height);                                    \
+            break;                                                                                     \
+        case TEXT_FRAME_PLAQUE:                                                                        \
+            text_box_draw_plaque_frame(layer, tiles, x, y, width, height);                             \
+            text_box_fill_blue(layer, tiles, x, y, width, height);                                     \
+            break;                                                                                     \
+        default:                                                                                       \
+            MEM_FILL(0, (void *)tiles, (width + 1) * 4 * (height + 1) * 8);                            \
+            break;                                                                                     \
+        }                                                                                              \
+        obj = layer->state;                                                                            \
+        if ((obj->mappedBoxes >> index) & 1)                                                           \
+        {                                                                                              \
+            dma_copy_or_queue((const void *)tiles, (void *)(tiles - obj->bufferOffset),                \
+                              (width + 1) * 4 * (height + 1) * 8, 0x20, 0);                            \
+        }                                                                                              \
+        else                                                                                           \
+        {                                                                                              \
+            DmaSet(3, tiles, tiles - obj->bufferOffset,                                                \
+                   (u32)((width + 1) * 4 * (height + 1) * 8) >> 2 | ((DMA_ENABLE | DMA_32BIT) << 16)); \
+        }                                                                                              \
+    }
+
+/* Opens a text box at (x, y) with the text of the current language. The size is in tiles without the frame; width 0: that
+ * of the text. pointerX is where the pointer to the speaker stands. The last box closes when another one opens. */
+void text_box_open(struct TextLayer *layer, u8 index, s16 x, s16 y, u8 width, u8 height, u16 pointerX,
+                   u16 flags, u8 sound, u8 **langTable)
 {
-    struct TextBox *slot;
+    struct TextBox *box;
     struct TextLayerState *obj;
     u8 *text;
-    u32 tileBuf;
-    u32 size;
-    s16 sx;
-    s16 sy;
-
-    if (width == 0)
-        width = lang_text_size(holder, langTable) >> 16;
-    text = langTable[gSys.lang];
-    if (TEXT_BOX_FRAME(flags) == 2)
-    {
-        if (height < 4)
-            height = 4;
-        width = (width + 2) / 3 * 3;
-        height = (height + 1) & ~1;
-    }
-    width += 4;
-    height += 2;
-    if (slotIndex != 4)
-    {
-        text_box_close(holder, 4);
-        text_layer_copy_maps(holder, 0x10);
-    }
-    slot = &holder->state->boxes[slotIndex];
-    slot->x = left;
-    slot->y = top;
-    slot->width = width;
-    slot->height = height;
-    slot->flags = flags;
-    slot->sound = sound;
-    slot->soundMode = 0;
-    slot->fast = 0;
-    slot->cleared = 1;
-    slot->paused = 0;
-    slot->skipPauses = 0;
-    slot->resumeText = NULL;
-    slot->waitFrames = 0;
-    slot->tall = 0;
-    slot->size16 = 0;
-    slot->hflip = 0;
-    slot->vflip = 0;
-    slot->ofsY = 0;
-    slot->ofsX = 0;
-    size = (width + 1) * (height + 1) * 32;
-    tileBuf = slot->buffer = tile_heap_alloc(holder->heap, size) + holder->state->bufferOffset;
-    MEM_FILL(0, (void *)tileBuf, size);
-    sx = left;
-    sy = top;
-    text_box_map_tiles(holder, slot, sx, sy, width + 1, height + 1);
-    text_box_set_pointer((u32)holder, slot, slotIndex, width, height, a6, flags);
-    text += 2;
-    left = sx % 8;
-    top = sy % 8;
-    text_printer_setup(&slot->printer, (void *)tileBuf, width + 1, left + 16, 24 - left, 0, 0, 6, 1,
-                       holder->state->fontGroup);
-    text_set_string(&slot->printer, 0, (s16)top + 9 + (height - 4 <= 5 ? gTextBoxTopGaps[height - 4] : 3),
-                    text);
-    holder->state->busyBoxes |= holder->state->openBoxes |= 1 << slotIndex;
-    switch (TEXT_BOX_FRAME(flags))
-    {
-    case 1:
-        text_box_draw_speech_frame(holder, tileBuf, left, top, width, height);
-        text_box_fill_white((u32)holder, tileBuf, left, top, width, height);
-        break;
-    case 2:
-        text_box_draw_shout_frame(holder, tileBuf, left, top, width, height);
-        text_box_fill_white((u32)holder, tileBuf, left, top, width, height);
-        break;
-    case 3:
-        text_box_draw_plaque_frame(holder, tileBuf, left, top, width, height);
-        text_box_fill_blue((u32)holder, tileBuf, left, top, width, height);
-        break;
-    default:
-        MEM_FILL(0, (void *)tileBuf, (width + 1) * 4 * (height + 1) * 8);
-        break;
-    }
-    obj = holder->state;
-    if ((obj->mappedBoxes >> slotIndex) & 1)
-    {
-        dma_copy_or_queue((const void *)tileBuf, (void *)(tileBuf - obj->bufferOffset),
-                          (width + 1) * 4 * (height + 1) * 8, 0x20, 0);
-    }
-    else
-    {
-        DmaSet(3, tileBuf, tileBuf - obj->bufferOffset,
-               (u32)((width + 1) * 4 * (height + 1) * 8) >> 2 | ((DMA_ENABLE | DMA_32BIT) << 16));
-    }
-}
-
-/*
- * Sets up text box `index` of the holder at (x, y), sized in 8x8 tiles (width, height): fills in the
- * slot's geometry, flags and sound, clears its tile buffer, lays the text out, draws the box frame for
- * its style (TEXT_BOX_FRAME(flags)) and queues the tiles for DMA upload.
- */
-void text_box_open_text(struct TextLayer *holder, u8 index, s16 x, s16 y, u8 width, u8 height, u16 a6,
-                        u16 flags, u8 sound, u8 *text)
-{
-    struct TextBox *slot;
-    struct TextLayerState *obj;
     u32 tiles;
-    u32 byteSize;
-    s32 row;
-    s32 pos;
-    u8 line;
+    u32 size;
 
     if (width == 0)
-        width = text_box_text_size(holder, text, 0) >> 16;
-    if (TEXT_BOX_FRAME(flags) == 2)
+        width = lang_text_size(layer, langTable) >> 16;
+    text = langTable[gSys.lang];
+    TEXT_BOX_ADD_FRAME(width, height, flags);
+    if (index != 4)
     {
-        if (height < 4)
-            height = 4;
-        width = (width + 2) / 3 * 3;
-        height = (height + 1) & ~1;
+        text_box_close(layer, 4);
+        text_layer_copy_maps(layer, 0x10);
     }
-    width += 4;
-    height += 2;
-    slot = &holder->state->boxes[index];
-    slot->x = x;
-    slot->y = y;
-    slot->width = width;
-    slot->height = height;
-    slot->flags = flags;
-    slot->sound = sound;
-    slot->soundMode = 0;
-    slot->fast = 0;
-    slot->cleared = 1;
-    slot->paused = 0;
-    slot->skipPauses = 0;
-    slot->resumeText = NULL;
-    slot->waitFrames = 0;
-    slot->tall = 0;
-    slot->size16 = 0;
-    slot->hflip = 0;
-    slot->vflip = 0;
-    slot->ofsY = 0;
-    slot->ofsX = 0;
-    byteSize = (width + 1) * (height + 1) * 32;
-    tiles = slot->buffer = tile_heap_alloc(holder->heap, byteSize) + holder->state->bufferOffset;
-    MEM_FILL(0, (void *)tiles, byteSize);
-    text_box_map_tiles(holder, slot, x, y, width + 1, height + 1);
-    text_box_set_pointer((u32)holder, slot, index, width, height, a6, flags);
+    box = &layer->state->boxes[index];
+    TEXT_BOX_SET(box, x, y, width, height, flags, sound);
+    size = (width + 1) * (height + 1) * 32;
+    tiles = box->buffer = tile_heap_alloc(layer->heap, size) + layer->state->bufferOffset;
+    MEM_FILL(0, (void *)tiles, size);
+    text_box_map_tiles(layer, box, x, y, width + 1, height + 1);
+    text_box_set_pointer(layer, box, index, width, height, pointerX, flags);
     text += 2;
     x = x % 8;
     y = y % 8;
-    text_printer_setup(&slot->printer, (void *)tiles, width + 1, x + 16, 24 - x, 0, 0, 6, 1,
-                       holder->state->fontGroup);
-    row = y + 9;
-    if (height - 4 <= 5)
-    {
-        pos = row + gTextBoxTopGaps[height - 4];
-        line = pos;
-    }
-    else
-    {
-        pos = row + 3;
-        line = pos;
-    }
-    text_set_string(&slot->printer, 0, line, text);
-    holder->state->busyBoxes |= holder->state->openBoxes |= 1 << index;
-    switch (TEXT_BOX_FRAME(flags))
-    {
-    case 1:
-        text_box_draw_speech_frame(holder, tiles, x, y, width, height);
-        text_box_fill_white((u32)holder, tiles, x, y, width, height);
-        break;
-    case 2:
-        text_box_draw_shout_frame(holder, tiles, x, y, width, height);
-        text_box_fill_white((u32)holder, tiles, x, y, width, height);
-        break;
-    case 3:
-        text_box_draw_plaque_frame(holder, tiles, x, y, width, height);
-        text_box_fill_blue((u32)holder, tiles, x, y, width, height);
-        break;
-    default:
-        MEM_FILL(0, (void *)tiles, (width + 1) * 4 * (height + 1) * 8);
-        break;
-    }
-    obj = holder->state;
-    if ((obj->mappedBoxes >> index) & 1)
-    {
-        dma_copy_or_queue((const void *)tiles, (void *)(tiles - obj->bufferOffset),
-                          (width + 1) * 4 * (height + 1) * 8, 0x20, 0);
-    }
-    else
-    {
-        DmaSet(3, tiles, tiles - obj->bufferOffset,
-               (u32)((width + 1) * 4 * (height + 1) * 8) >> 2 | ((DMA_ENABLE | DMA_32BIT) << 16));
-    }
+    text_printer_setup(&box->printer, (void *)tiles, width + 1, x + 16, 24 - x, 0, 0, 6, 1,
+                       layer->state->fontGroup);
+    text_set_string(&box->printer, 0, y + 9 + TEXT_TOP_GAP(height), text);
+    layer->state->busyBoxes |= layer->state->openBoxes |= 1 << index;
+    TEXT_BOX_DRAW(layer, index, tiles, x, y, width, height, flags);
+}
+
+/* The same for a text of its own: without a width the text is measured. */
+void text_box_open_text(struct TextLayer *layer, u8 index, s16 x, s16 y, u8 width, u8 height, u16 pointerX,
+                        u16 flags, u8 sound, u8 *text)
+{
+    struct TextBox *box;
+    struct TextLayerState *obj;
+    u32 tiles;
+    u32 size;
+
+    if (width == 0)
+        width = text_box_text_size(layer, text, 0) >> 16;
+    TEXT_BOX_ADD_FRAME(width, height, flags);
+    box = &layer->state->boxes[index];
+    TEXT_BOX_SET(box, x, y, width, height, flags, sound);
+    size = (width + 1) * (height + 1) * 32;
+    tiles = box->buffer = tile_heap_alloc(layer->heap, size) + layer->state->bufferOffset;
+    MEM_FILL(0, (void *)tiles, size);
+    text_box_map_tiles(layer, box, x, y, width + 1, height + 1);
+    text_box_set_pointer(layer, box, index, width, height, pointerX, flags);
+    text += 2;
+    x = x % 8;
+    y = y % 8;
+    text_printer_setup(&box->printer, (void *)tiles, width + 1, x + 16, 24 - x, 0, 0, 6, 1,
+                       layer->state->fontGroup);
+    text_set_string(&box->printer, 0, y + 9 + TEXT_TOP_GAP(height), text);
+    layer->state->busyBoxes |= layer->state->openBoxes |= 1 << index;
+    TEXT_BOX_DRAW(layer, index, tiles, x, y, width, height, flags);
 }
 
 extern u8 *gTextMarkSelected;
 extern u8 *gTextMarkOther;
 
-u16 text_layer_update(struct TextLayer *holder)
+/* One frame of the text layer: the cursor and the keys, then the boxes, each of which prints a letter every other frame, or
+ * the rest of its page at once. Returns the boxes that are still there, bit i for box i. */
+u16 text_layer_update(struct TextLayer *layer)
 {
-    struct TextCursor *st;
-    struct TextBox *slot;
+    struct TextCursor *cursor;
+    struct TextBox *box;
     struct TextPrinter *printer;
     struct TextPrinter copy;
     u16 lineY;
     u16 drawn;
-    u16 tmp;
+    u16 idle;
     u16 cleared;
     s16 i;
     u8 count;
@@ -362,98 +288,98 @@ u16 text_layer_update(struct TextLayer *holder)
     u32 w;
     u32 snd;
 
-    if (holder->state->openBoxes == 0)
+    if (layer->state->openBoxes == 0)
         return 0;
-    holder->state->frame++;
-    if (holder->state->cursorOff)
+    layer->state->frame++;
+    if (layer->state->cursorOff)
     {
         gTextCursor->kind = 0;
         gTextCursor->on = 0;
-        holder->state->cursorOff = 0;
+        layer->state->cursorOff = 0;
     }
-    else if (holder->state->waitsForKey)
+    else if (layer->state->waitsForKey)
     {
-        st = gTextCursor;
-        if ((count = st->count) > 1)
+        cursor = gTextCursor;
+        if ((count = cursor->count) > 1)
         {
-            if (gSys.keys[0].held & 0x40)
+            if (gSys.keys[0].held & DPAD_UP)
             {
-                if (gSys.keys[0].fired & 0x40)
+                if (gSys.keys[0].fired & DPAD_UP)
                 {
-                    if (st->choice != 0)
-                        st->choice--;
+                    if (cursor->choice != 0)
+                        cursor->choice--;
                     else
-                        st->choice = count - 1;
-                    play_sound(0x4E, -1);
+                        cursor->choice = count - 1;
+                    play_sound(SE_CHOICE_MOVE, -1);
                 }
             }
-            else if (gSys.keys[0].held & 0x20)
+            else if (gSys.keys[0].held & DPAD_LEFT)
             {
-                if (gSys.keys[0].fired & 0x20)
+                if (gSys.keys[0].fired & DPAD_LEFT)
                 {
-                    if (st->choice != 0)
-                        st->choice--;
+                    if (cursor->choice != 0)
+                        cursor->choice--;
                     else
-                        st->choice = count - 1;
-                    play_sound(0x4E, -1);
+                        cursor->choice = count - 1;
+                    play_sound(SE_CHOICE_MOVE, -1);
                 }
             }
-            else if (gSys.keys[0].held & 0x80)
+            else if (gSys.keys[0].held & DPAD_DOWN)
             {
-                if (gSys.keys[0].fired & 0x80)
+                if (gSys.keys[0].fired & DPAD_DOWN)
                 {
-                    if (st->choice < *(vu8 *)&st->count - 1)
-                        st->choice++;
+                    if (cursor->choice < *(vu8 *)&cursor->count - 1)
+                        cursor->choice++;
                     else
-                        st->choice = 0;
-                    play_sound(0x4E, -1);
+                        cursor->choice = 0;
+                    play_sound(SE_CHOICE_MOVE, -1);
                 }
             }
-            else if (gSys.keys[0].held & 0x10)
+            else if (gSys.keys[0].held & DPAD_RIGHT)
             {
-                if (gSys.keys[0].fired & 0x10)
+                if (gSys.keys[0].fired & DPAD_RIGHT)
                 {
-                    if (st->choice < *(vu8 *)&st->count - 1)
-                        st->choice++;
+                    if (cursor->choice < *(vu8 *)&cursor->count - 1)
+                        cursor->choice++;
                     else
-                        st->choice = 0;
-                    play_sound(0x4E, -1);
+                        cursor->choice = 0;
+                    play_sound(SE_CHOICE_MOVE, -1);
                 }
             }
-            st->x = gTextCursor->choiceX[gTextCursor->choice];
-            st->y = gTextCursor->choiceY[gTextCursor->choice];
+            cursor->x = gTextCursor->choiceX[gTextCursor->choice];
+            cursor->y = gTextCursor->choiceY[gTextCursor->choice];
         }
-        else if (st->count == 0)
+        else if (cursor->count == 0)
         {
-            slot = &holder->state->boxes[holder->state->choiceBox];
-            st->x = slot->width * 8 + slot->x - 0x11;
-            st->y = slot->height * 8 + slot->y - 0x14;
-            holder->state->cursorNew++;
+            box = &layer->state->boxes[layer->state->choiceBox];
+            cursor->x = box->width * 8 + box->x - 0x11;
+            cursor->y = box->height * 8 + box->y - 0x14;
+            layer->state->cursorNew++;
             gTextCursor->count++;
         }
-        if (holder->state->cursorNew)
+        if (layer->state->cursorNew)
         {
-            st->on = 1;
-            st->frame = 0;
-            st->timer = 1;
-            holder->state->cursorNew = 0;
+            cursor->on = 1;
+            cursor->frame = 0;
+            cursor->timer = 1;
+            layer->state->cursorNew = 0;
         }
         else if (gTextCursor->count > 1)
         {
             if (gTextCursor->chooseKeys & gSys.keys[0].pressed)
             {
-                play_sound(0x60, -1);
-                holder->state->waitsForKey = 0;
-                holder->state->cursorOff = 1;
+                play_sound(SE_MENU_CONFIRM, -1);
+                layer->state->waitsForKey = 0;
+                layer->state->cursorOff = 1;
                 gTextCursor->cancelChoice = 1;
                 gTextCursor->count = 0;
             }
             else if (gTextCursor->cancelChoice < gTextCursor->count &&
                      (gTextCursor->cancelKeys & gSys.keys[0].pressed))
             {
-                play_sound(0x61, -1);
-                holder->state->waitsForKey = 0;
-                holder->state->cursorOff = 1;
+                play_sound(SE_MENU_BACK, -1);
+                layer->state->waitsForKey = 0;
+                layer->state->cursorOff = 1;
                 gTextCursor->choice = gTextCursor->cancelChoice;
                 gTextCursor->cancelChoice = 1;
                 gTextCursor->count = 0;
@@ -461,69 +387,69 @@ u16 text_layer_update(struct TextLayer *holder)
         }
         else if (gTextCursor->nextKeys & gSys.keys[0].pressed)
         {
-            holder->state->waitsForKey = 0;
-            holder->state->cursorOff = 1;
+            layer->state->waitsForKey = 0;
+            layer->state->cursorOff = 1;
             gTextCursor->count = 0;
         }
-        text_cursor_draw(holder, st);
+        text_cursor_draw(layer, cursor);
     }
     else if (gTextCursor->skipKeys & gSys.keys[0].pressed)
     {
-        holder->state->skip = 1;
+        layer->state->skip = 1;
     }
 
     cleared = 0;
     drawn = 0;
-    tmp = 0;
-    holder->state->busyBoxes = 0x7F;
-    if (!holder->state->skip)
-        tmp = holder->state->frame != 1;
-    for (i = 0, slot = holder->state->boxes; i < TEXT_BOX_COUNT; i++, slot++)
+    idle = 0;
+    layer->state->busyBoxes = 0x7F;
+    if (!layer->state->skip)
+        idle = layer->state->frame != 1;
+    for (i = 0, box = layer->state->boxes; i < TEXT_BOX_COUNT; i++, box++)
     {
-        if ((((u8)(holder->state->openBoxes >> i)) ^ 1) & 1)
+        if (TEXT_BOX_IS_CLOSED(layer->state->openBoxes, i))
             continue;
-        if (tmp)
+        if (idle)
         {
-            text_box_draw_pointer(holder, slot, i);
+            text_box_draw_pointer(layer, box, i);
             drawn |= 1 << i;
             continue;
         }
-        if (slot->cleared)
+        if (box->cleared)
         {
-            text_box_draw_pointer(holder, slot, i);
-            holder->state->openBoxes &= ~(1 << i);
-            holder->state->mappedBoxes |= 1 << i;
-            slot->soundMode = 0;
-            slot->cleared = 0;
+            text_box_draw_pointer(layer, box, i);
+            layer->state->openBoxes &= ~(1 << i);
+            layer->state->mappedBoxes |= 1 << i;
+            box->soundMode = 0;
+            box->cleared = 0;
             cleared |= 1 << i;
             drawn |= 1 << i;
             continue;
         }
-        if (slot->paused)
+        if (box->paused)
         {
-            text_box_draw_pointer(holder, slot, i);
-            slot->soundMode = 0;
+            text_box_draw_pointer(layer, box, i);
+            box->soundMode = 0;
             drawn |= 1 << i;
             continue;
         }
-        if (holder->state->waitsForKey && holder->state->choiceBox == i)
+        if (layer->state->waitsForKey && layer->state->choiceBox == i)
         {
-            text_box_draw_pointer(holder, slot, i);
-            slot->soundMode = 0;
+            text_box_draw_pointer(layer, box, i);
+            box->soundMode = 0;
             drawn |= 1 << i;
             continue;
         }
-        if (slot->waitFrames != 0)
+        if (box->waitFrames != 0)
         {
-            text_box_draw_pointer(holder, slot, i);
-            slot->soundMode = 0;
-            slot->waitFrames--;
+            text_box_draw_pointer(layer, box, i);
+            box->soundMode = 0;
+            box->waitFrames--;
             drawn |= 1 << i;
             continue;
         }
-        printer = &slot->printer;
-        slot->dirtyLength = 0;
-        mode = slot->soundMode;
+        printer = &box->printer;
+        box->dirtyLength = 0;
+        mode = box->soundMode;
     loop:
         c = text_print_char(printer);
         if (c == 0)
@@ -533,63 +459,63 @@ u16 text_layer_update(struct TextLayer *holder)
             switch ((c & 0xFFE0) == 0xFF00 ? c & 0x1F : 0)
             {
             case 0:
-                slot->fast = slot->fast | holder->state->skip;
+                box->fast = box->fast | layer->state->skip;
                 if (mode != 0)
                 {
-                    if (slot->fast)
+                    if (box->fast)
                         mode = 2;
                 }
                 else
                 {
                     mode = 1;
                 }
-                slot->dirtyLength = 1;
-                if (slot->fast || c == 0xFF)
+                box->dirtyLength = 1;
+                if (box->fast || c == 0xFF)
                     goto loop;
                 break;
-            case 1:
-                text_box_new_page(holder, slot);
-                slot->cleared = 1;
-                slot->fast = 0;
+            case TEXT_CODE_NEW_PAGE:
+                text_box_new_page(layer, box);
+                box->cleared = 1;
+                box->fast = 0;
                 mode = 0;
-                snd = slot->sound;
+                snd = box->sound;
                 if (snd > 4)
                 {
                     sound_stop_song(gTextSounds[snd]);
-                    slot->sound = 1;
+                    box->sound = 1;
                 }
                 goto loop;
-            case 3:
-                slot->fast = 1;
+            case TEXT_CODE_FAST:
+                box->fast = 1;
                 mode = 2;
                 goto loop;
-            case 4:
+            case TEXT_CODE_CHOICE:
                 if (gTextCursor->count == 0)
                 {
-                    if (slot->fast && (mode & 1))
+                    if (box->fast && (mode & 1))
                         mode = 2;
-                    gTextCursor->kind = 2;
+                    gTextCursor->kind = TEXT_CURSOR_HAND;
                     gTextCursor->choice = 0;
-                    holder->state->cursorOff = 0;
-                    holder->state->cursorNew++;
+                    layer->state->cursorOff = 0;
+                    layer->state->cursorNew++;
                 }
-                gTextCursor->choiceX[gTextCursor->count] = ((slot->x & ~7) + printer->x) + 11;
-                gTextCursor->choiceY[gTextCursor->count] = (u16)((slot->y & ~7) + printer->y) + -7;
+                gTextCursor->choiceX[gTextCursor->count] = ((box->x & ~7) + printer->x) + 11;
+                gTextCursor->choiceY[gTextCursor->count] = (u16)((box->y & ~7) + printer->y) + -7;
                 gTextCursor->count++;
                 goto loop;
-            case 5:
-                if (slot->skipPauses)
+            case TEXT_CODE_PAUSE:
+                if (box->skipPauses)
                 {
-                    slot->skipPauses--;
+                    box->skipPauses--;
                     goto loop;
                 }
                 if (mode & 1)
                     mode = 0;
-                slot->paused = 1;
+                box->paused = 1;
                 break;
-            case 11:
+            case TEXT_CODE_PLACE:
                 c = *printer->text++;
-                tmp = slot->y % 8;
+                idle = box->y % 8;
                 memcpy(&copy, printer, 0x14);
                 w = text_measure_pages(copy, 0) & 0xFFFF;
                 switch (c)
@@ -598,43 +524,43 @@ u16 text_layer_update(struct TextLayer *holder)
                     lineY = 9;
                     break;
                 case 1:
-                    lineY = (u16)((slot->height - 1) * 8 - w + 10) >> 1;
+                    lineY = (u16)((box->height - 1) * 8 - w + 10) >> 1;
                     break;
                 case 2:
-                    lineY = (slot->height - 1) * 8 - w - 4;
+                    lineY = (box->height - 1) * 8 - w - 4;
                     break;
                 }
-                text_set_string(printer, 0, tmp + lineY, printer->text);
+                text_set_string(printer, 0, idle + lineY, printer->text);
                 goto loop;
-            case 12:
+            case TEXT_CODE_WAIT:
                 if (mode & 1)
                     mode = 0;
-                slot->waitFrames = *printer->text++;
+                box->waitFrames = *printer->text++;
                 break;
-            case 13:
+            case TEXT_CODE_MARK:
                 c = *printer->text++;
-                slot->resumeText = printer->text;
+                box->resumeText = printer->text;
                 if (*gTextInsert->compare != c)
                     printer->text = gTextMarkOther;
                 else
                     printer->text = gTextMarkSelected;
                 goto loop;
-            case 14:
+            case TEXT_CODE_ITEM_NAME:
                 printer->text++;
-                slot->resumeText = printer->text;
-                printer->text = copy_item_name(slot->insert, *gTextInsert->itemId);
+                box->resumeText = printer->text;
+                printer->text = copy_item_name(box->insert, *gTextInsert->itemId);
                 goto loop;
-            case 15:
+            case TEXT_CODE_NUMBER:
                 printer->text++;
-                slot->resumeText = printer->text;
-                printer->text = format_decimal(slot->insert, 0, *gTextInsert->number);
+                box->resumeText = printer->text;
+                printer->text = format_decimal(box->insert, 0, *gTextInsert->number);
                 goto loop;
-            case 16:
+            case TEXT_CODE_NUMBER_WIDTH:
                 c = *printer->text++;
-                slot->resumeText = printer->text;
-                printer->text = format_decimal(slot->insert, c, *gTextInsert->number);
+                box->resumeText = printer->text;
+                printer->text = format_decimal(box->insert, c, *gTextInsert->number);
                 goto loop;
-            case 17:
+            case TEXT_CODE_KEY:
                 if (gTextCursor->count == 0)
                 {
                     u32 kind;
@@ -645,117 +571,124 @@ u16 text_layer_update(struct TextLayer *holder)
                     printer->text++;
                 if (mode & 1)
                     mode = 0;
-                slot->fast = 0;
-                holder->state->waitsForKey = 1;
-                holder->state->choiceBox = i;
+                box->fast = 0;
+                layer->state->waitsForKey = 1;
+                layer->state->choiceBox = i;
                 break;
-            case 10:
+            case TEXT_CODE_RETURN:
                 if (mode & 1)
                     mode = 0;
-                if (slot->resumeText == NULL)
+                if (box->resumeText == NULL)
                 {
-                    if (slot->flags & TEXT_BOX_AUTO_CLOSE)
+                    if (box->flags & TEXT_BOX_AUTO_CLOSE)
                     {
-                        if (!holder->state->cursorOff && !holder->state->waitsForKey)
+                        if (!layer->state->cursorOff && !layer->state->waitsForKey)
                         {
-                            holder->state->openBoxes |= cleared;
-                            text_box_close(holder, i);
-                            holder->state->openBoxes &= ~cleared;
+                            layer->state->openBoxes |= cleared;
+                            text_box_close(layer, i);
+                            layer->state->openBoxes &= ~cleared;
                             cleared = 0;
-                            text_sound_update((u32)holder, slot->sound, mode);
-                            slot->soundMode = 0;
+                            text_sound_update(layer, box->sound, mode);
+                            box->soundMode = 0;
                             continue;
                         }
                     }
                     else
                     {
-                        holder->state->busyBoxes &= ~(1 << i);
+                        layer->state->busyBoxes &= ~(1 << i);
                     }
                     printer->text -= 2;
-                    if (!(slot->fast | slot->cleared))
+                    if (!(box->fast | box->cleared))
                     {
-                        text_box_draw_pointer(holder, slot, i);
+                        text_box_draw_pointer(layer, box, i);
                         drawn |= 1 << i;
-                        text_sound_update((u32)holder, slot->sound, mode);
-                        slot->soundMode = 0;
+                        text_sound_update(layer, box->sound, mode);
+                        box->soundMode = 0;
                         continue;
                     }
                     break;
                 }
-                printer->text = slot->resumeText;
-                slot->resumeText = NULL;
+                printer->text = box->resumeText;
+                box->resumeText = NULL;
                 goto loop;
             }
         }
-        if (slot->dirtyLength)
+        if (box->dirtyLength)
         {
-            dma_copy_or_queue((const void *)slot->buffer,
-                              (void *)(slot->buffer - holder->state->bufferOffset),
-                              (slot->width + 1) * (slot->height + 1) * 32, 0x20, 0);
-            slot->dirtyLength = 0;
+            dma_copy_or_queue((const void *)box->buffer, (void *)(box->buffer - layer->state->bufferOffset),
+                              (box->width + 1) * (box->height + 1) * 32, 0x20, 0);
+            box->dirtyLength = 0;
         }
-        text_box_draw_pointer(holder, slot, i);
+        text_box_draw_pointer(layer, box, i);
         drawn |= 1 << i;
-        text_sound_update((u32)holder, slot->sound, mode);
-        slot->soundMode = (mode == 0 || mode == 2) ? 0 : 3;
+        text_sound_update(layer, box->sound, mode);
+        box->soundMode = (mode == 0 || mode == 2) ? 0 : 3;
     }
-    if (drawn == 0 || holder->state->frame > 1)
-        holder->state->frame = 0;
-    if (!(holder->state->flags.byte & 2))
-        text_layer_copy_maps(holder, holder->state->openBoxes ^ holder->state->mappedBoxes);
-    holder->state->mappedBoxes = holder->state->openBoxes;
-    holder->state->busyBoxes &= drawn;
+    if (drawn == 0 || layer->state->frame > 1)
+        layer->state->frame = 0;
+    if (!(layer->state->flags.byte & 2))
+        text_layer_copy_maps(layer, layer->state->openBoxes ^ layer->state->mappedBoxes);
+    layer->state->mappedBoxes = layer->state->openBoxes;
+    layer->state->busyBoxes &= drawn;
     do
     {
-        holder->state->skip = 0;
+        layer->state->skip = 0;
     } while (0);
     return drawn;
 }
 
-#define OAM_ATTR1_SIZE_1 0x4000 // 16x16 for a square sprite
+#define CURSOR_NEXT_FRAME(condition) \
+    if (condition)                   \
+    {                                \
+        cursor->frame++;             \
+        cursor->timer = 0;           \
+    }
+
+#define OAM_ATTR1_SIZE_1 0x4000 /* 16x16 for a square sprite */
 #define OAM_ATTR2_PALETTE(n) ((n) << 12)
 
-/* Fills row y of the slot map, columns x to xEnd - 1, with the fill tile. */
-static inline void fill_map_row(struct TextLayer *holder, u16 y, u16 x, u8 xEnd)
+/* Clears the tiles x to xEnd - 1 of row y of the tile map. */
+static inline void fill_map_row(struct TextLayer *layer, u16 y, u16 x, u8 xEnd)
 {
     for (; x < xEnd; x++)
-        holder->state->tileMap[(y << 5) + x] = holder->state->blankTile;
+        layer->state->tileMap[(y << 5) + x] = layer->state->blankTile;
 }
 
-void text_layer_close_boxes(struct TextLayer *holder)
+/* Closes all boxes. */
+void text_layer_close_boxes(struct TextLayer *layer)
 {
-    struct TextLayerState *st;
+    struct TextLayerState *state;
     struct TextLayerState *curState;
     u16 i;
-    u8 inactive;
+    u8 closed;
     u16 col;
     u16 row;
     u8 colEnd;
     u8 rowEnd;
     u16 y;
-    struct TextBox *slot;
+    struct TextBox *box;
 
-    for (i = 0, slot = holder->state->boxes; i < TEXT_BOX_COUNT; i++, slot++)
+    for (i = 0, box = layer->state->boxes; i < TEXT_BOX_COUNT; i++, box++)
     {
-        inactive = ((holder->state->openBoxes >> i) ^ 1) & 1;
-        st = holder->state;
-        if (inactive == 0)
+        closed = ((layer->state->openBoxes >> i) ^ 1) & 1;
+        state = layer->state;
+        if (closed == 0)
         {
-            col = slot->x >> 3;
-            row = slot->y >> 3;
-            colEnd = slot->width + col + 1;
-            rowEnd = slot->height + row + 1;
-            tile_heap_free(holder->heap, slot->buffer - st->bufferOffset);
-            slot->buffer = 0;
+            col = box->x >> 3;
+            row = box->y >> 3;
+            colEnd = box->width + col + 1;
+            rowEnd = box->height + row + 1;
+            tile_heap_free(layer->heap, box->buffer - state->bufferOffset);
+            box->buffer = 0;
             for (y = row; y < rowEnd; y++)
-                fill_map_row(holder, y, col, colEnd);
-            slot->printer.text = NULL;
-            st = holder->state;
+                fill_map_row(layer, y, col, colEnd);
+            box->printer.text = NULL;
+            state = layer->state;
         }
     }
-    st->busyBoxes = 0;
-    st->openBoxes = 0;
-    curState = holder->state;
+    state->busyBoxes = 0;
+    state->openBoxes = 0;
+    curState = layer->state;
     if (curState->flags.byte & 4)
     {
         REG_BUF_DISPCNT ^= DISPCNT_WIN0_ON;
@@ -767,14 +700,12 @@ void text_layer_close_boxes(struct TextLayer *holder)
     }
 }
 
-/* Clears the map rectangle of an active slot: frees its heap block, blanks its cells, and clears
- * its bit in slotMask. When no slot is active any more, resets the scroll position if flag bit 2
- * is set. */
-void text_box_close(struct TextLayer *holder, u16 slot)
+/* Closes a box, if it is open. */
+void text_box_close(struct TextLayer *layer, u16 index)
 {
     struct TextLayerState *state;
     struct TextLayerState *curState;
-    struct TextBox *slotRec;
+    struct TextBox *box;
     u16 col;
     u16 row;
     u8 colEnd;
@@ -782,22 +713,22 @@ void text_box_close(struct TextLayer *holder, u16 slot)
     u16 y;
     u32 one;
 
-    state = holder->state;
-    if (!text_box_closed(state, slot))
+    state = layer->state;
+    if (!text_box_closed(state, index))
     {
-        slotRec = &state->boxes[slot];
-        col = slotRec->x >> 3;
-        row = slotRec->y >> 3;
-        colEnd = slotRec->width + col + 1;
-        rowEnd = slotRec->height + row + 1;
-        tile_heap_free(holder->heap, slotRec->buffer - state->bufferOffset);
-        slotRec->buffer = 0;
+        box = &state->boxes[index];
+        col = box->x >> 3;
+        row = box->y >> 3;
+        colEnd = box->width + col + 1;
+        rowEnd = box->height + row + 1;
+        tile_heap_free(layer->heap, box->buffer - state->bufferOffset);
+        box->buffer = 0;
         for (y = row; y < rowEnd; y++)
-            fill_map_row(holder, y, col, colEnd);
-        holder->state->openBoxes &= ~((one = 1) << slot);
-        holder->state->busyBoxes &= holder->state->openBoxes;
-        slotRec->printer.text = NULL;
-        curState = holder->state;
+            fill_map_row(layer, y, col, colEnd);
+        layer->state->openBoxes &= ~((one = 1) << index);
+        layer->state->busyBoxes &= layer->state->openBoxes;
+        box->printer.text = NULL;
+        curState = layer->state;
         if (curState->openBoxes == 0 && curState->flags.bits.scrolling & one)
         {
             REG_BUF_DISPCNT ^= DISPCNT_WIN0_ON;
@@ -810,36 +741,31 @@ void text_box_close(struct TextLayer *holder, u16 slot)
     }
 }
 
-/*
- * Copies the map rectangles of the object's state to VRAM by DMA. Bit i of mask selects slot i (5 slots): a set
- * bit copies now, a clear bit is passed on as deferred. The rectangle starts at the slot's tile (x, y) in the
- * 32-tile-wide map, and its byte size runs from there to its last row and column.
- */
-void text_layer_copy_maps(struct TextLayer *holder, u8 mask)
+/* Copies the parts of the tile map under the boxes in mask to VRAM. */
+void text_layer_copy_maps(struct TextLayer *layer, u8 mask)
 {
     struct TextLayerState *state;
-    struct TextBox *slot;
+    struct TextBox *box;
     u8 *vram;
     s16 i;
 
     if (mask != 0)
     {
-        state = holder->state;
-        vram = (u8 *)(((*state->bgCnt & 0x1F00) << 3) + 0x06000000);
-        for (i = 0, slot = state->boxes; i < TEXT_BOX_COUNT; i++, slot++)
+        state = layer->state;
+        vram = (u8 *)(((*state->bgCnt & 0x1F00) << 3) + VRAM);
+        for (i = 0, box = state->boxes; i < TEXT_BOX_COUNT; i++, box++)
         {
             u8 deferred = ((mask >> i) ^ 1) & 1;
             if (deferred == 0)
             {
-                u16 tileX = slot->x >> 3;
-                u16 tileY = slot->y >> 3;
+                u16 tileX = box->x >> 3;
+                u16 tileY = box->y >> 3;
                 register u32 row asm("r0") = tileY << 5;
                 register u32 cell asm("r1") = row + tileX;
-                u8 **pmap = (u8 **)&holder->state->tileMap;
+                u8 **pmap = (u8 **)&layer->state->tileMap;
                 register u32 index asm("r5") = cell << 1;
                 u8 *dst = *pmap + index;
-                u32 size =
-                    *pmap + ((slot->height + tileY + 1) << 6) + (((slot->width + tileX) << 1) + 4) - dst;
+                u32 size = *pmap + ((box->height + tileY + 1) << 6) + (((box->width + tileX) << 1) + 4) - dst;
 
                 dma_copy_or_queue(dst, vram + index, size, 0x20, deferred);
             }
@@ -847,16 +773,15 @@ void text_layer_copy_maps(struct TextLayer *holder, u8 mask)
     }
 }
 
-/* Sets the state's velocity and wall position from (x, y) and speed, and when the box is not
-   set up yet, sizes the box to the active slot rectangles and turns on the window. mode bit 0:
-   x and y are in tiles (shifted to 1/16 units); mode bits 1-2 == 1: (x, y) is a direction and
-   speed is an encoded speed (bit 6 set: 4 * low nibble, else speed * 64), normalised by its length. */
-void text_layer_scroll_start(struct TextLayer *holder, u8 mode, s16 x, s16 y, s16 speed)
+/* Starts to move the boxes by (x, y), in pixels, or in map tiles (16 pixels) if mode bit 0 is set. The way takes `speed`
+ * frames; if mode bits 1-2 are 1, `speed` is the pixels per frame, or with bit 6 set in it, 1/16 pixels. A window around
+ * the boxes hides what the layer repeats beside them. */
+void text_layer_scroll_start(struct TextLayer *layer, u8 mode, s16 x, s16 y, s16 speed)
 {
     struct TextLayerState *state;
-    struct TextBox *slot;
+    struct TextBox *box;
     s16 i;
-    u8 inactive;
+    u8 closed;
 
     if (mode & 1)
     {
@@ -871,43 +796,41 @@ void text_layer_scroll_start(struct TextLayer *holder, u8 mode, s16 x, s16 y, s1
             speed = (speed & 0xF) << 2;
         else
             speed = speed << 6;
-        holder->state->velX = speed * x / dist;
-        holder->state->velY = speed * y / dist;
+        layer->state->velX = speed * x / dist;
+        layer->state->velY = speed * y / dist;
     }
     else
     {
-        holder->state->velX = (x << 4) / speed;
-        holder->state->velY = (y << 4) / speed;
+        layer->state->velX = (x << 4) / speed;
+        layer->state->velY = (y << 4) / speed;
     }
-    holder->state->targetX = (x << 16) >> 12;
-    holder->state->targetY = (y << 16) >> 12;
-    if ((holder->state->flags.byte & 4) == 0)
+    layer->state->targetX = (x << 16) >> 12;
+    layer->state->targetY = (y << 16) >> 12;
+    if ((layer->state->flags.byte & 4) == 0)
     {
-        holder->state->boxX1 = holder->state->boxY1 = holder->state->posX = holder->state->posY = 0;
-        holder->state->boxX0 = 0xF0;
-        holder->state->boxY0 = 0xA0;
-        holder->state->flags.bits.scrolling = 1;
-        /* the box is the bounding rectangle of the active slots */
-        for (i = 0, slot = holder->state->boxes; i < TEXT_BOX_COUNT; i++, slot++)
+        layer->state->boxX1 = layer->state->boxY1 = layer->state->posX = layer->state->posY = 0;
+        layer->state->boxX0 = SCREEN_WIDTH;
+        layer->state->boxY0 = SCREEN_HEIGHT;
+        layer->state->flags.bits.scrolling = 1;
+        for (i = 0, box = layer->state->boxes; i < TEXT_BOX_COUNT; i++, box++)
         {
-            state = holder->state;
-            inactive = ((state->openBoxes >> i) ^ 1) & 1;
-            if (inactive == 0)
+            state = layer->state;
+            closed = ((state->openBoxes >> i) ^ 1) & 1;
+            if (closed == 0)
             {
-                if (slot->x < state->boxX0)
-                    state->boxX0 = slot->x;
-                if (slot->y < holder->state->boxY0)
-                    holder->state->boxY0 = slot->y;
-                if (slot->x + slot->width * 8 > holder->state->boxX1)
-                    holder->state->boxX1 = slot->x + slot->width * 8;
-                if (slot->y + slot->height * 8 > holder->state->boxY1)
-                    holder->state->boxY1 = slot->y + slot->height * 8;
+                if (box->x < state->boxX0)
+                    state->boxX0 = box->x;
+                if (box->y < layer->state->boxY0)
+                    layer->state->boxY0 = box->y;
+                if (box->x + box->width * 8 > layer->state->boxX1)
+                    layer->state->boxX1 = box->x + box->width * 8;
+                if (box->y + box->height * 8 > layer->state->boxY1)
+                    layer->state->boxY1 = box->y + box->height * 8;
             }
         }
-        state = holder->state;
+        state = layer->state;
         *state->bgHofs = 0;
         *state->bgVofs = 0;
-        /* DISPCNT: enable window 0; WIN0H/WIN0V, WININ and WINOUT are shadowed at 0x02000040+ */
         REG_BUF_DISPCNT |= DISPCNT_WIN0_ON;
         REG_BUF_WIN0H = (state->boxX0 << 8) | state->boxX1;
         REG_BUF_WIN0V = (state->boxY0 << 8) | state->boxY1;
@@ -916,105 +839,99 @@ void text_layer_scroll_start(struct TextLayer *holder, u8 mode, s16 x, s16 y, s1
     }
 }
 
-/* While the box is moving (flag 4): advances its position and velocity, stops each axis at its wall,
-   keeps the box edges on screen (240x160), and sets the scroll registers and the box window registers
-   to follow the box. */
-void text_layer_scroll_step(struct TextLayer *holder)
+/* Moves the boxes one step, with the window around them, which stays on the screen (240 x 160). */
+void text_layer_scroll_step(struct TextLayer *layer)
 {
     s16 dx;
     s16 dy;
     s32 scrollX;
     s32 scrollY;
 
-    if (holder->state->flags.byte & 4)
+    if (layer->state->flags.byte & 4)
     {
-        holder->state->posX += holder->state->velX;
-        holder->state->posY += holder->state->velY;
-        dx = (s16)holder->state->posX / 16 - holder->state->scrollX;
-        dy = (s16)holder->state->posY / 16 - holder->state->scrollY;
-        holder->state->boxX0 += dx;
-        holder->state->boxY0 += dy;
-        holder->state->boxX1 += dx;
-        holder->state->boxY1 += dy;
-        if ((s16)holder->state->velX >= 0)
+        layer->state->posX += layer->state->velX;
+        layer->state->posY += layer->state->velY;
+        dx = (s16)layer->state->posX / 16 - layer->state->scrollX;
+        dy = (s16)layer->state->posY / 16 - layer->state->scrollY;
+        layer->state->boxX0 += dx;
+        layer->state->boxY0 += dy;
+        layer->state->boxX1 += dx;
+        layer->state->boxY1 += dy;
+        if ((s16)layer->state->velX >= 0)
         {
-            if ((s16)holder->state->posX >= (s16)holder->state->targetX)
+            if ((s16)layer->state->posX >= (s16)layer->state->targetX)
             {
-                holder->state->posX = holder->state->targetX;
-                holder->state->velX = 0;
+                layer->state->posX = layer->state->targetX;
+                layer->state->velX = 0;
             }
-            if (holder->state->boxX0 > 0xF0)
-                holder->state->boxX0 = 0xF0;
-            if (holder->state->boxX1 > 0xF0)
-                holder->state->boxX1 = 0xF0;
+            if (layer->state->boxX0 > SCREEN_WIDTH)
+                layer->state->boxX0 = SCREEN_WIDTH;
+            if (layer->state->boxX1 > SCREEN_WIDTH)
+                layer->state->boxX1 = SCREEN_WIDTH;
         }
         else
         {
-            if ((s16)holder->state->posX <= (s16)holder->state->targetX)
+            if ((s16)layer->state->posX <= (s16)layer->state->targetX)
             {
-                holder->state->posX = holder->state->targetX;
-                holder->state->velX = 0;
+                layer->state->posX = layer->state->targetX;
+                layer->state->velX = 0;
             }
-            if (holder->state->boxX0 < 0)
-                holder->state->boxX0 = 0;
-            if (holder->state->boxX1 < 0)
-                holder->state->boxX1 = 0;
+            if (layer->state->boxX0 < 0)
+                layer->state->boxX0 = 0;
+            if (layer->state->boxX1 < 0)
+                layer->state->boxX1 = 0;
         }
-        if ((s16)holder->state->velY >= 0)
+        if ((s16)layer->state->velY >= 0)
         {
-            if ((s16)holder->state->posY >= (s16)holder->state->targetY)
+            if ((s16)layer->state->posY >= (s16)layer->state->targetY)
             {
-                holder->state->posY = holder->state->targetY;
-                holder->state->velY = 0;
+                layer->state->posY = layer->state->targetY;
+                layer->state->velY = 0;
             }
-            if (holder->state->boxY0 > 0xA0)
-                holder->state->boxY0 = 0xA0;
-            if (holder->state->boxY1 > 0xA0)
-                holder->state->boxY1 = 0xA0;
+            if (layer->state->boxY0 > SCREEN_HEIGHT)
+                layer->state->boxY0 = SCREEN_HEIGHT;
+            if (layer->state->boxY1 > SCREEN_HEIGHT)
+                layer->state->boxY1 = SCREEN_HEIGHT;
         }
         else
         {
-            if ((s16)holder->state->posY <= (s16)holder->state->targetY)
+            if ((s16)layer->state->posY <= (s16)layer->state->targetY)
             {
-                holder->state->posY = holder->state->targetY;
-                holder->state->velY = 0;
+                layer->state->posY = layer->state->targetY;
+                layer->state->velY = 0;
             }
-            if (holder->state->boxY0 < 0)
-                holder->state->boxY0 = 0;
-            if (holder->state->boxY1 < 0)
-                holder->state->boxY1 = 0;
+            if (layer->state->boxY0 < 0)
+                layer->state->boxY0 = 0;
+            if (layer->state->boxY1 < 0)
+                layer->state->boxY1 = 0;
         }
-        scrollX = (s16)holder->state->posX / 16;
-        holder->state->scrollX = scrollX;
+        scrollX = (s16)layer->state->posX / 16;
+        layer->state->scrollX = scrollX;
         scrollX = -scrollX;
         REG_BUF_BG0HOFS = scrollX;
-        scrollY = (s16)holder->state->posY / 16;
-        holder->state->scrollY = scrollY;
+        scrollY = (s16)layer->state->posY / 16;
+        layer->state->scrollY = scrollY;
         scrollY = -scrollY;
         REG_BUF_BG0VOFS = scrollY;
-        REG_BUF_WIN0H = (holder->state->boxX0 << 8) | holder->state->boxX1;
-        REG_BUF_WIN0V = (holder->state->boxY0 << 8) | holder->state->boxY1;
+        REG_BUF_WIN0H = (layer->state->boxX0 << 8) | layer->state->boxX1;
+        REG_BUF_WIN0V = (layer->state->boxY0 << 8) | layer->state->boxY1;
     }
 }
 
-/*
- * Writes the OAM entry of one animated box sprite (palette 15) at its position in the scrolled
- * box, skipping it when it is off screen, and steps its animation: kind 0 bobs up and down
- * (tile 4), kind 1 blinks between tiles 0x11 and 0x12, kind 2 is a 16x16 sprite that sways
- * left and right (tile 0).
- */
-void text_cursor_draw(struct TextLayer *holder, struct TextCursor *box)
+/* Draws the cursor of the texts at its place in the scrolled layer, if that is on the screen: an arrow that goes up and
+ * down, the sign for the end of a text, or a hand that points to a choice. */
+void text_cursor_draw(struct TextLayer *layer, struct TextCursor *cursor)
 {
-    struct TextLayerState *st;
+    struct TextLayerState *state;
     u16 *oam;
     s16 x;
     u16 y;
     s16 screenY;
 
     oam = gSys.oamCur;
-    st = holder->state;
-    x = box->x + st->scrollX;
-    y = box->y + st->scrollY;
+    state = layer->state;
+    x = cursor->x + state->scrollX;
+    y = cursor->y + state->scrollY;
     if (x >= -12 && x <= 252)
     {
         screenY = y;
@@ -1022,11 +939,11 @@ void text_cursor_draw(struct TextLayer *holder, struct TextCursor *box)
         {
             if (screenY <= 172)
             {
-                switch ((u32)box->kind)
+                switch ((u32)cursor->kind)
                 {
-                case 0:
-                    /* attr0: bob 3 pixels every 20 frames */
-                    switch (box->frame)
+                case TEXT_CURSOR_ARROW:
+                    /* goes up and down by 3 pixels every 20 frames */
+                    switch (cursor->frame)
                     {
                     case 0:
                         *oam++ = (screenY + 3) & 0xFF;
@@ -1036,111 +953,83 @@ void text_cursor_draw(struct TextLayer *holder, struct TextCursor *box)
                         break;
                     }
                     *oam++ = (x + 1) & 0x1FF;
-                    if (box->timer > 20)
+                    if (cursor->timer > 20)
                     {
-                        box->frame ^= 1;
-                        box->timer = 0;
+                        cursor->frame ^= 1;
+                        cursor->timer = 0;
                     }
                     *oam++ = OAM_ATTR2_PALETTE(15) | 4;
                     break;
-                case 1:
-                    /* the original masks y with 0x1FF and x with 0xFF here */
+                case TEXT_CURSOR_END:
+                    /* BUG: the masks for x and y are swapped */
                     *oam++ = (screenY + 3) & 0x1FF;
-                    *oam++ = (box->x + st->scrollX + 1) & 0xFF;
-                    /* tile 0x11 for 40 frames, then 0x12 for 20 */
-                    switch (box->frame)
+                    *oam++ = (cursor->x + state->scrollX + 1) & 0xFF;
+                    /* blinks */
+                    switch (cursor->frame)
                     {
                     case 0:
-                        if (box->timer > 40)
+                        if (cursor->timer > 40)
                         {
-                            box->frame = 1;
-                            box->timer = 0;
+                            cursor->frame = 1;
+                            cursor->timer = 0;
                         }
                         break;
                     case 1:
-                        if (box->timer > 20)
+                        if (cursor->timer > 20)
                         {
-                            box->frame = 0;
-                            box->timer = 0;
+                            cursor->frame = 0;
+                            cursor->timer = 0;
                         }
                         break;
                     }
-                    *oam++ = (box->frame + 0x11) | 0xF000U;
+                    *oam++ = (cursor->frame + 0x11) | 0xF000U;
                     break;
-                case 2:
+                case TEXT_CURSOR_HAND:
                     *oam++ = (screenY - 8) & 0xFF;
-                    /* attr1: sway from x-16 to x-12 and back, slower at the far end */
-                    switch (box->frame)
+                    /* moves 4 pixels to the right and back, slower at the end */
+                    switch (cursor->frame)
                     {
                     case 0:
                         *oam++ = ((x - 16) & 0x1FF) | OAM_ATTR1_SIZE_1;
-                        if (box->timer != 0)
-                        {
-                            box->frame++;
-                            box->timer = 0;
-                        }
+                        CURSOR_NEXT_FRAME(cursor->timer != 0);
                         break;
                     case 1:
                         *oam++ = ((x - 15) & 0x1FF) | OAM_ATTR1_SIZE_1;
-                        if (box->timer != 0)
-                        {
-                            box->frame++;
-                            box->timer = 0;
-                        }
+                        CURSOR_NEXT_FRAME(cursor->timer != 0);
                         break;
                     case 2:
                         *oam++ = ((x - 14) & 0x1FF) | OAM_ATTR1_SIZE_1;
-                        if (box->timer > 2)
-                        {
-                            box->frame++;
-                            box->timer = 0;
-                        }
+                        CURSOR_NEXT_FRAME(cursor->timer > 2);
                         break;
                     case 3:
                         *oam++ = ((x - 13) & 0x1FF) | OAM_ATTR1_SIZE_1;
-                        if (box->timer > 4)
-                        {
-                            box->frame++;
-                            box->timer = 0;
-                        }
+                        CURSOR_NEXT_FRAME(cursor->timer > 4);
                         break;
                     case 4:
                         *oam++ = ((x - 12) & 0x1FF) | OAM_ATTR1_SIZE_1;
-                        if (box->timer > 6)
-                        {
-                            box->frame++;
-                            box->timer = 0;
-                        }
+                        CURSOR_NEXT_FRAME(cursor->timer > 6);
                         break;
                     case 5:
                         *oam++ = ((x - 13) & 0x1FF) | OAM_ATTR1_SIZE_1;
-                        if (box->timer > 4)
-                        {
-                            box->frame++;
-                            box->timer = 0;
-                        }
+                        CURSOR_NEXT_FRAME(cursor->timer > 4);
                         break;
                     case 6:
                         *oam++ = ((x - 14) & 0x1FF) | OAM_ATTR1_SIZE_1;
-                        if (box->timer > 2)
-                        {
-                            box->frame++;
-                            box->timer = 0;
-                        }
+                        CURSOR_NEXT_FRAME(cursor->timer > 2);
                         break;
                     case 7:
                         *oam++ = ((x - 15) & 0x1FF) | OAM_ATTR1_SIZE_1;
-                        if (box->timer != 0)
+                        if (cursor->timer != 0)
                         {
-                            box->frame = 0;
-                            box->timer = 0;
+                            cursor->frame = 0;
+                            cursor->timer = 0;
                         }
                         break;
                     }
                     *oam++ = OAM_ATTR2_PALETTE(15);
                     break;
                 }
-                box->timer++;
+                cursor->timer++;
                 oam++; /* attr3 is left alone */
                 gSys.oamCur = oam;
             }
@@ -1148,45 +1037,25 @@ void text_cursor_draw(struct TextLayer *holder, struct TextCursor *box)
     }
 }
 
-/* Writes one OAM entry (palette 15, attr3 left alone) for a text box's pointer sprite at its
- * position plus offsets and the object's scroll, unless it has no style or is off screen. */
-void text_box_draw_pointer(struct TextLayer *holder, struct TextBox *ent, u16 index)
+/* Draws a box's pointer to the speaker, if it has one that is on the screen. */
+void text_box_draw_pointer(struct TextLayer *layer, struct TextBox *box, u16 index)
 {
-    struct TextLayerState *st;
     u16 *oam;
-    s32 xSum;
     s16 x;
-    u16 y;
-    s16 screenY;
+    s16 y;
 
-    if ((ent->flags & TEXT_BOX_POINTER_SHOWN) != 0)
+    if ((box->flags & TEXT_BOX_POINTER_SHOWN) != 0)
     {
-        s32 ofsX = ent->ofsX;
-        xSum = (u16)ent->x + ofsX;
-        st = holder->state;
-        xSum += st->scrollX;
-        y = ent->y + ent->ofsY + st->scrollY;
-        x = xSum;
-        if (x >= -12 && x <= 252)
+        x = box->x + box->ofsX + layer->state->scrollX;
+        y = box->y + box->ofsY + layer->state->scrollY;
+        if (x >= -12 && x <= 252 && y >= -12 && y <= 172)
         {
-            screenY = y;
-            if (screenY >= -12)
-            {
-                if (screenY <= 172)
-                {
-                    oam = gSys.oamCur;
-                    /* attr0: y, tall shape */
-                    *oam = (ent->tall << 15) | (screenY & 0xFF);
-                    oam++;
-                    /* attr1: x, 16x16 size, vertical and horizontal flip */
-                    *oam = (ent->size16 << 14) | (x & 0x1FF) | (ent->vflip << 13) | (ent->hflip << 12);
-                    oam++;
-                    /* attr2: tile, palette 15 */
-                    *oam = ent->tile | OAM_ATTR2_PALETTE(15);
-                    oam += 2;
-                    gSys.oamCur = oam;
-                }
-            }
+            oam = gSys.oamCur;
+            *oam++ = (box->tall << 15) | (y & 0xFF);
+            *oam++ = (box->size16 << 14) | (x & 0x1FF) | (box->vflip << 13) | (box->hflip << 12);
+            *oam = box->tile | OAM_ATTR2_PALETTE(15);
+            oam += 2;
+            gSys.oamCur = oam;
         }
     }
 }

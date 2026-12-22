@@ -1,5 +1,7 @@
 /* agbcc: -fno-builtin */
-/* Text window with its slot tile uploads, text layout, and the heap for text records. */
+/* What the text boxes are made of: their frames and pointers, the text's length, the item names and numbers inserted
+ * in it, and the heap for their tiles. Also the emotes (the balloons with "!", "?" ... over a character), and the
+ * reader of the script commands with the flags and variables. */
 
 #include <string.h>
 #include "global.h"
@@ -58,13 +60,14 @@ extern const u8 gHeapTagTiles[];
 /* Loads a tile of the frame set as the i-th tile to draw */
 #define LOAD_TILE(i, tile) DmaCopy32(3, src + (tile) * 0x20, buf + (i) * 0x20, 0x20)
 
-void text_box_draw_speech_frame(struct TextLayer *holder, u32 target, s16 x, s16 y, u8 w, u8 h)
+/* The frame of a speech balloon: round corners, thin edges. w and h are the size of the box in tiles. */
+void text_box_draw_speech_frame(struct TextLayer *layer, u32 target, s16 x, s16 y, u8 w, u8 h)
 {
     u8 *src;
     u8 *buf;
     u8 stride;
 
-    src = holder->state->frameTiles;
+    src = layer->state->frameTiles;
     stride = w + 1;
     buf = heap_alloc_block(1, 0x80, gHeapTagTiles);
 
@@ -101,13 +104,14 @@ void text_box_draw_speech_frame(struct TextLayer *holder, u32 target, s16 x, s16
     heap_free(buf);
 }
 
-void text_box_draw_shout_frame(struct TextLayer *holder, u32 target, s16 x, s16 y, u8 w, u8 h)
+/* The jagged frame of a shout. w is a multiple of 3, h is even: that is how the edges repeat. */
+void text_box_draw_shout_frame(struct TextLayer *layer, u32 target, s16 x, s16 y, u8 w, u8 h)
 {
     u8 *src;
     u8 *buf;
     u8 stride;
 
-    src = holder->state->frameTiles;
+    src = layer->state->frameTiles;
     stride = w + 1;
     buf = heap_alloc_block(1, 0x80, gHeapTagTiles);
 
@@ -164,13 +168,14 @@ void text_box_draw_shout_frame(struct TextLayer *holder, u32 target, s16 x, s16 
     heap_free(buf);
 }
 
-void text_box_draw_plaque_frame(struct TextLayer *holder, u32 target, s16 x, s16 y, u8 w, u8 h)
+/* The frame of a plaque, for messages nobody says. */
+void text_box_draw_plaque_frame(struct TextLayer *layer, u32 target, s16 x, s16 y, u8 w, u8 h)
 {
     u8 *src;
     u8 *buf;
     u8 stride;
 
-    src = holder->state->frameTiles;
+    src = layer->state->frameTiles;
     stride = w + 1;
     buf = heap_alloc_block(1, 0x80, gHeapTagTiles);
 
@@ -203,14 +208,10 @@ void text_box_draw_plaque_frame(struct TextLayer *holder, u32 target, s16 x, s16
     heap_free(buf);
 }
 
-/*
- * Sets up a text box's pointer sprite (OAM bits and offsets) from its flags word (TextBox.flags): placing
- * mode 0 flips it vertically, mode 1 puts it at tile row `row`; bit 7 flips it horizontally, and
- * the style picks the tile and size: 1 and 3 tile 5, 2 tile 7 (8x16, centred 4 pixels left of `x`),
- * 9 and 11 tile 9, 10 tile 13 (16x16, centred 8 pixels left). Other modes are left alone.
- */
-void text_box_set_pointer(u32 unused0, struct TextBox *rec, u32 unused2, u32 unused3, u8 row, u16 x,
-                          u16 flags)
+/* The sprite that points from the box to the speaker, as the flags say: at the upper edge (upside down) or below tile
+ * row `row`, mirrored or not, small (8x16) or large (16x16). x is its place from the left edge of the box. */
+void text_box_set_pointer(struct TextLayer *unused0, struct TextBox *rec, u32 unused2, u32 unused3, u8 row,
+                          u16 x, u16 flags)
 {
     s32 mode;
     s32 style;
@@ -268,54 +269,56 @@ void text_box_set_pointer(u32 unused0, struct TextBox *rec, u32 unused2, u32 unu
     }
 }
 
+/* Four pixels of each of the box colours, twice */
+#define TEXT_FILL_WHITE 0x55555555
+#define TEXT_FILL_BLUE 0x88888888
+
 extern void (*gRectFillRoutinePtr)(u32, u32, u32, u32, u32, u32, u32);
 
 /* The rectangle fills of this file (text_box_fill_white, text_box_fill_blue, text_box_clear),
  * inlined: fill the tile rectangle at (x, y), cols x rows tiles, with a pattern. */
-static inline void slot_fill_55(s16 x, s16 y, u8 cols, u8 rows, u32 tiles)
+static inline void fill_white(s16 x, s16 y, u8 cols, u8 rows, u32 tiles)
 {
     gRectFillRoutinePtr(tiles, (u8)(cols + 1), x + 8, y + 8, x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8,
-                        0x55555555);
+                        TEXT_FILL_WHITE);
 }
 
-static inline void slot_fill_88(s16 x, s16 y, u8 cols, u8 rows, u32 tiles)
+static inline void fill_blue(s16 x, s16 y, u8 cols, u8 rows, u32 tiles)
 {
     gRectFillRoutinePtr(tiles, (u8)(cols + 1), x + 8, y + 8, x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8,
-                        0x88888888);
+                        TEXT_FILL_BLUE);
 }
 
-static inline void slot_fill_0(s16 x, s16 y, u8 cols, u8 rows, u32 tiles)
+static inline void fill_none(s16 x, s16 y, u8 cols, u8 rows, u32 tiles)
 {
     gRectFillRoutinePtr(tiles, (u8)(cols + 1), x, y, x + (cols << 3), y + (rows << 3), 0);
 }
 
-/* Draws the slot's rectangle of tiles (the fill depends on rect.mode: 1-2 use slot_fill_55, 3 uses
-   slot_fill_88, anything else slot_fill_0), copies those tiles to the object's VRAM block, then
-   resets the slot's flags, bumps its update count and sets its height from the rectangle's rows. */
-void text_box_new_page(struct TextLayer *holder, struct TextBox *slot)
+/* Empties a box for the next page: fills it, copies it to VRAM and puts the printer back to its first line. */
+void text_box_new_page(struct TextLayer *layer, struct TextBox *slot)
 {
     struct TextBox *printed;
     s32 yInTile;
 
     switch (TEXT_BOX_FRAME(slot->flags))
     {
-    case 1:
-    case 2:
-        slot_fill_55(slot->x % 8, slot->y % 8, slot->width, slot->height, slot->buffer);
+    case TEXT_FRAME_SPEECH:
+    case TEXT_FRAME_SHOUT:
+        fill_white(slot->x % 8, slot->y % 8, slot->width, slot->height, slot->buffer);
         break;
-    case 3:
-        slot_fill_88(slot->x % 8, slot->y % 8, slot->width, slot->height, slot->buffer);
+    case TEXT_FRAME_PLAQUE:
+        fill_blue(slot->x % 8, slot->y % 8, slot->width, slot->height, slot->buffer);
         break;
     default:
-        slot_fill_0(slot->x % 8, slot->y % 8, slot->width, slot->height, slot->buffer);
+        fill_none(slot->x % 8, slot->y % 8, slot->width, slot->height, slot->buffer);
         break;
     }
-    dma_copy_or_queue((void *)slot->buffer, (void *)(slot->buffer - holder->state->bufferOffset),
+    dma_copy_or_queue((void *)slot->buffer, (void *)(slot->buffer - layer->state->bufferOffset),
                       (slot->width + 1) * ((slot->height + 1) << 2) << 3, 0x20, 0);
     printed = slot;
     printed->printer.x = 0;
     yInTile = printed->y % 8;
-    printed->printer.y = yInTile + 9 + (printed->height - 4 <= 5 ? gTextBoxTopGaps[printed->height - 4] : 3);
+    printed->printer.y = yInTile + 9 + TEXT_TOP_GAP(printed->height);
     printed->printer.inLine = 0;
     printed->printer.text++;
     printed->printer.tall = 0;
@@ -334,89 +337,84 @@ extern u8 gHeapTagScriptReader[];
 extern u8 gHeapTagEmotes[];
 extern u32 gDecPowers[];
 
-/* Allocates the entries of a slot table, clears them and gives each its own sprite and no slot object
-   (objIndex 0xFF). Returns table. */
-void *emotes_init(struct Emotes *table)
+static inline void emote_turn_off(struct Emotes *table, u8 idx)
 {
-    struct Emote *entry;
-    int next;
-    u16 slotMask;
-    u16 count;
-    s32 v;
-    struct Sprite *obj;
+    struct Emote *entry = &table->entries[idx];
 
-    entry = (table->entries = heap_alloc_block(1, 0x40, gHeapTagEmotes));
-    MEM_FILL(0, entry, 0x40);
-    obj_palettes_load(7, 0x8001, 1, 0, 0, &slotMask, 0xF);
-    count = EMOTE_COUNT;
-    do
-    {
-        entry->entity = 0xFF;
-        obj = sprite_new(0, 0x8004, 1, -1, -1, -1, -1);
-        entry->sprite = obj;
-        v = 0;
-        obj->priority.byte = 0;
-        sprite_set_anim(obj, 0, -1, NULL, v);
-        next = (count << 16) + 0xFFFF0000;
-        v = next;
-        entry++;
-        count = v >> 16;
-    } while (v > 0);
-    return table;
+    sprite_turn_off(entry->sprite);
+    entry->inUse = 0;
 }
 
-/* Takes the first free one of the table's 4 sprite slots: loads animation record `record` into its
- * sprite and places it at (x, y), following slot object objIndex when `follow` is set, for
- * `lifetime` frames (0: until cleared). Returns the slot's index, or 0xFF when all are in use. */
-u8 emote_show(struct Emotes *table, u8 objIndex, u8 record, u8 follow, s16 x, s16 y, u8 lifetime)
+/* Allocates the emotes with their sprites; none is shown yet. */
+void *emotes_init(struct Emotes *emotes)
 {
-    struct Emote *entry;
-    struct Sprite *obj;
+    struct Emote *emote;
+    struct Sprite *sprite;
+    u16 slotMask;
+    s16 i;
+
+    emote = emotes->entries = heap_alloc_block(1, 0x40, gHeapTagEmotes);
+    MEM_FILL(0, emote, 0x40);
+    obj_palettes_load(7, 0x8001, 1, 0, 0, &slotMask, 0xF);
+    for (i = EMOTE_COUNT; i > 0; i--, emote++)
+    {
+        emote->entity = 0xFF;
+        emote->sprite = sprite = sprite_new(0, 0x8004, 1, -1, -1, -1, -1);
+        sprite->priority.byte = 0;
+        sprite_set_anim(sprite, 0, -1, NULL, 0);
+    }
+    return emotes;
+}
+
+/* Shows an emote (`record`: which one) at (x, y), or with `follow` at that place from the entity, for `lifetime` frames
+ * (0: until it is hidden). Returns its index, 0xFF if all are in use. */
+u8 emote_show(struct Emotes *emotes, u8 objIndex, u8 record, u8 follow, s16 x, s16 y, u8 lifetime)
+{
+    struct Emote *emote;
+    struct Sprite *sprite;
     s16 i;
 
     i = 0;
-    entry = table->entries;
-    for (; i < EMOTE_COUNT; i++, entry++)
+    emote = emotes->entries;
+    for (; i < EMOTE_COUNT; i++, emote++)
     {
-        if (entry->inUse == 0)
+        if (emote->inUse == 0)
         {
-            obj = entry->sprite;
-            sprite_set_anim(obj, record, -1, NULL, 0);
-            entry->entity = objIndex;
-            entry->follow = follow;
-            entry->baseX = x;
-            entry->baseY = y;
-            entry->offsetX = 0;
-            entry->offsetY = 0;
-            entry->lifetime = lifetime;
-            entry->inUse = 1;
-            sprite_set_priorities(obj, 1);
-            obj->depth = 0;
-            sprite_turn_on(obj);
+            sprite = emote->sprite;
+            sprite_set_anim(sprite, record, -1, NULL, 0);
+            emote->entity = objIndex;
+            emote->follow = follow;
+            emote->baseX = x;
+            emote->baseY = y;
+            emote->offsetX = 0;
+            emote->offsetY = 0;
+            emote->lifetime = lifetime;
+            emote->inUse = 1;
+            sprite_set_priorities(sprite, 1);
+            sprite->depth = 0;
+            sprite_turn_on(sprite);
             return i;
         }
     }
     return 0xFF;
 }
 
-/* Measures a text run without drawing it: walks the string, advancing the printer over each glyph
-   (its width from the font's glyph header, scaled by the text flags), spaces and escape codes, and
-   starts a new line at a line break. Returns the box size: height in the low 16 bits, width in the
-   high 16 bits. A break code (0x11 with bit 1 set) ends a line and returns to the start when `mode`
-   has that bit set, and is skipped otherwise. */
+/* Measures a text without drawing it: the width in the upper half of the result, the height in the lower one. With mode
+ * bit 0 the text is measured page by page (the wait for a key starts a page) and the largest page counts, otherwise
+ * it ends at the first wait for a key. */
 u32 text_measure_pages(struct TextPrinter printer, u32 mode)
 {
     u32 *glyphs;
     u8 glyphHeader;
     u8 ch;
-    u8 ctrlCode;
-    u8 ctrlByte;
+    u8 code;
+    u8 command;
     u32 glyphH;
     u32 lineHeight;
     u32 maxRight;
     u32 maxBottom;
-    u32 boxW;
-    u32 boxH;
+    u32 width;
+    u32 height;
     u8 lineStartX;
     u8 lineStartY;
     u8 *savedText;
@@ -426,8 +424,8 @@ u32 text_measure_pages(struct TextPrinter printer, u32 mode)
     savedText = NULL;
     maxBottom = 0;
     maxRight = 0;
-    boxH = 0;
-    boxW = 0;
+    height = 0;
+    width = 0;
     lineHeight = (**printer.font & 0xF) << 2;
     printer.y = 0x20;
     lineStartX = printer.x;
@@ -450,23 +448,23 @@ u32 text_measure_pages(struct TextPrinter printer, u32 mode)
         if (ch == 0)
         {
             maxBottom -= 0x20;
-            if (boxW < maxRight)
-                boxW = maxRight;
-            if (boxH < maxBottom)
-                boxH = maxBottom;
-            return (boxH & 0xFFFF) | (boxW << 16);
+            if (width < maxRight)
+                width = maxRight;
+            if (height < maxBottom)
+                height = maxBottom;
+            return (height & 0xFFFF) | (width << 16);
         }
         if (ch == 0xFF)
         {
-            ctrlByte = printer.text[1];
-            if ((ctrlByte & 0xE0) == 0)
-                ctrlCode = ctrlByte & 0x1F;
+            command = printer.text[1];
+            if ((command & 0xE0) == 0)
+                code = command & 0x1F;
             else
-                ctrlCode = 0;
+                code = 0;
             ch = printer.text[2];
             printer.text = printer.text + 2;
             text_run_command(&printer, 1);
-            if (ctrlCode == 0x11 && ch == 1)
+            if (code == TEXT_CODE_KEY && ch == 1)
             {
                 if (ch & mode)
                 {
@@ -474,10 +472,10 @@ u32 text_measure_pages(struct TextPrinter printer, u32 mode)
                     printer.y = lineStartY;
                     printer.inLine = 1;
                     maxBottom -= 0x20;
-                    if (boxW < maxRight)
-                        boxW = maxRight;
-                    if (boxH < maxBottom)
-                        boxH = maxBottom;
+                    if (width < maxRight)
+                        width = maxRight;
+                    if (height < maxBottom)
+                        height = maxBottom;
                     maxBottom = 0;
                     maxRight = 0;
                 }
@@ -526,16 +524,9 @@ u32 text_measure_pages(struct TextPrinter printer, u32 mode)
     }
 }
 
-/* Text control codes text_insert_command handles. Codes above TEXT_CODE_RETURN take one argument byte. */
-#define TEXT_CODE_RETURN 0x0A       /* end of an inserted string: go back to the text */
-#define TEXT_CODE_ITEM_NAME 0x0E    /* insert the name of item *itemId */
-#define TEXT_CODE_NUMBER 0x0F       /* insert *number, unpadded */
-#define TEXT_CODE_NUMBER_WIDTH 0x10 /* insert *number right-aligned in (argument) digits */
-
-/* The text window's control-code hook (text_set_control_handler). `code` is the byte the window has just read;
- * codes above TEXT_CODE_RETURN take one argument byte, which is skipped. The insert codes save the
- * cursor and point it at the inserted string (an item name or a number) instead; the
- * TEXT_CODE_RETURN at that string's end goes back to the saved cursor. Nothing when `advance` is 0. */
+/* The control codes of a text that inserts something, for a printer without a text box (text_set_control_handler). The
+ * printer goes through the inserted string and then back to the text. While a text is only measured (advance 0)
+ * nothing is inserted. */
 void text_insert_command(struct TextPrinter *printer, u32 advance)
 {
     u8 *p;
@@ -582,11 +573,13 @@ void text_insert_command(struct TextPrinter *printer, u32 advance)
     }
 }
 
+/* Writes a number to dst, right-aligned in `width` places or, with 0, from the left. The minus sign stands before the first
+ * digit. Ends with TEXT_CODE_RETURN. */
 void *format_decimal(void *dst, u16 width, s32 value)
 {
     s16 pad = width;
     u8 *p = dst;
-    u32 negLater = FALSE;
+    u32 signLast = FALSE;
     u32 started;
     u32 i;
     u16 first;
@@ -597,7 +590,7 @@ void *format_decimal(void *dst, u16 width, s32 value)
     {
         if (pad != 0)
         {
-            negLater = TRUE;
+            signLast = TRUE;
         }
         else
         {
@@ -636,7 +629,7 @@ void *format_decimal(void *dst, u16 width, s32 value)
     p[0] = 0xFF;
     p[1] = '\n';
     p[2] = 0;
-    if (negLater)
+    if (signLast)
     {
         do
         {
@@ -649,9 +642,7 @@ void *format_decimal(void *dst, u16 width, s32 value)
     return dst;
 }
 
-/* Copies the name of item idx, in the current language (gSys.lang), to dst and ends it with 0xFF, 0x0A
- * and 0. Returns dst. An item record is 16 bytes in gItemTable; at +0xC it holds the pointers to the
- * name in each language. */
+/* Writes the name of an item in the current language to dst, ended by TEXT_CODE_RETURN. */
 char *copy_item_name(char *dst, u16 idx)
 {
     u8 *src;
@@ -671,8 +662,6 @@ char *copy_item_name(char *dst, u16 idx)
     return dst;
 }
 
-/* Frees the text window's insert state (gTextInsert, see text_insert_alloc) if it exists, and clears
- * the pointer. */
 void text_insert_free(void)
 {
     if (gTextInsert != NULL)
@@ -682,7 +671,6 @@ void text_insert_free(void)
     }
 }
 
-/* Allocates the text window's insert state (gTextInsert, a struct TextInsert) and clears it. */
 void text_insert_alloc(void)
 {
     struct TextInsert **statePtr = &gTextInsert;
@@ -692,7 +680,7 @@ void text_insert_alloc(void)
     MEM_FILL(0, state, sizeof(struct TextInsert));
 }
 
-/* Closes the text window: frees the engine block, the text box state (gTextCursor) and the insert state. */
+/* Frees what text_system_open allocated. */
 void text_system_close(void)
 {
     free_engine_block();
@@ -708,10 +696,8 @@ extern u8 gHeapTagTextCursor[];
 extern u8 gHeapTagTextGfx[];
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 
-/* Opens the text window: loads the engine block, hooks the control-code handler, allocates the
- * window's text box state (gTextCursor) and text state, then unpacks the window's graphics
- * (gRamDecompressRoutine is the RAM copy of the decompressor) into a temporary buffer and DMAs them to
- * VRAM at 0x06010000. */
+/* Prepares for text: the drawing routines, the text cursor and what the texts insert, and the tiles of the cursor and the
+ * boxes' pointers, which go to the start of the sprite tiles. */
 void text_system_open(void)
 {
     u8 **boxSlot;
@@ -737,76 +723,56 @@ void text_system_open(void)
     heap_free(gfxBuf);
 }
 
-/* Moves slot idx's sprite to its base position plus the camera offset it follows, and sets its
- * draw order: 0x7FFF - y, so lower sprites are drawn in front. */
-void emote_place(struct Emotes *table, u8 idx)
+/* Puts an emote to its place, drawn over what stands higher on the screen. */
+void emote_place(struct Emotes *emotes, u8 index)
 {
-    struct Emote *entry = &table->entries[idx];
-    struct Sprite *obj = entry->sprite;
+    struct Emote *emote = &emotes->entries[index];
+    struct Sprite *sprite = emote->sprite;
 
-    obj->x = entry->baseX + entry->offsetX;
-    obj->y = entry->baseY + entry->offsetY;
-    obj->depth = 0x7FFF - obj->y;
+    sprite->x = emote->baseX + emote->offsetX;
+    sprite->y = emote->baseY + emote->offsetY;
+    sprite->depth = 0x7FFF - sprite->y;
 }
 
-/* Counts down the lifetime of slot idx. Returns 0 if the slot is not in use, 1 while it is still counting down
- * (or has no lifetime, 0 = until cleared). When the lifetime runs out, releases the slot's sprite and marks the
- * slot unused. */
-u8 emote_countdown(struct Emotes *table, u8 idx)
+/* Counts an emote's frames down and hides it at the end. Returns whether it is still shown. */
+u8 emote_countdown(struct Emotes *emotes, u8 index)
 {
-    struct Emote *entry = &table->entries[idx];
-    u8 framesLeft;
-    struct Emote *slot;
+    struct Emote *emote = &emotes->entries[index];
 
-    if (entry->inUse == 0)
-    {
+    if (emote->inUse == 0)
         return 0;
-    }
-    if (entry->lifetime == 0)
-    {
+    if (emote->lifetime == 0)
         return 1;
-    }
-    framesLeft = --entry->lifetime;
-    if (framesLeft != 0)
-    {
+    if (--emote->lifetime != 0)
         return 1;
-    }
-    slot = &table->entries[idx];
-    sprite_turn_off(slot->sprite);
-    slot->inUse = framesLeft;
+    emote_turn_off(emotes, index);
     return 0;
 }
 
-/* Frees slot entry `idx` of a slot table: releases its sprite and marks the entry unused. */
-void emote_hide(struct Emotes *table, u8 idx)
+void emote_hide(struct Emotes *emotes, u8 index)
 {
-    struct Emote *entry = &table->entries[idx];
+    struct Emote *emote = &emotes->entries[index];
 
-    sprite_turn_off(entry->sprite);
-    entry->inUse = 0;
+    sprite_turn_off(emote->sprite);
+    emote->inUse = 0;
 }
 
-/* Frees the block that *slot points to. When bit 0 of flags is set, the slot's own block is freed too. */
-void emotes_destroy(void **slot, u32 flags)
+void emotes_destroy(struct Emotes *emotes, u32 flags)
 {
-    heap_free(*slot);
+    heap_free(emotes->entries);
     if (flags & 1)
-    {
-        heap_delete(slot);
-    }
+        heap_delete(emotes);
 }
 
-/* Returns the tile index (32 bytes each) of a text buffer address: its offset from the screen block
- * picked by bits 2-3 (the character base block) of the shadow BGxCNT that TextLayerState.bgCnt points at. Used by text_box_map_tiles. */
-u32 text_tile_number(struct TextLayer *holder, u32 addr)
+/* The number of a tile at a VRAM offset within the tile block of the text's background layer. */
+u32 text_tile_number(struct TextLayer *layer, u32 addr)
 {
-    return ((addr - ((0xC & *holder->state->bgCnt) << 12)) << 16) >> 21;
+    return ((addr - ((0xC & *layer->state->bgCnt) << 12)) << 16) >> 21;
 }
 
-/* Applies a text sound mode to the sound at index `sound` of gTextSounds (index 0 means none).
- * Mode 0 stops its song, mode 1 sets its slot to -1, mode 2 does both, and also sets the slot
- * 7 entries further on (the second voice of the pair). */
-void text_sound_update(u32 unused, u32 sound, u32 mode)
+/* The sound of the letters (index into gTextSounds, 0: none). mode 0: the text stops, 1: it starts, 2: the rest of the
+ * page comes at once, with the shorter sound of the second half of the table. */
+void text_sound_update(struct TextLayer *unused, u32 sound, u32 mode)
 {
     u16 index;
     u16 modeValue;
@@ -837,18 +803,14 @@ void text_sound_update(u32 unused, u32 sound, u32 mode)
     }
 }
 
-/* Fills a rectangle of the text object's tile map (32 tiles a row) with consecutive tile
- * numbers. The first tile takes the palette of the text's slot and the column of the slot's
- * tile buffer; x, y, width and height are in pixels and become
- * 8x8 tile units. */
-void text_box_map_tiles(struct TextLayer *holder, struct TextBox *slot, u16 x, u16 y, u8 width, u8 height)
+/* Enters the tiles of a box into the tile map at (x, y), in pixels. The size is in tiles. */
+void text_box_map_tiles(struct TextLayer *layer, struct TextBox *slot, u16 x, u16 y, u8 width, u8 height)
 {
     u16 tile;
     u16 row;
     u16 col;
 
-    tile =
-        (holder->state->palette << 12) | text_tile_number(holder, slot->buffer - holder->state->bufferOffset);
+    tile = (layer->state->palette << 12) | text_tile_number(layer, slot->buffer - layer->state->bufferOffset);
     x >>= 3;
     y >>= 3;
     width += x;
@@ -856,12 +818,11 @@ void text_box_map_tiles(struct TextLayer *holder, struct TextBox *slot, u16 x, u
     for (row = y; row < height; row++)
     {
         for (col = x; col < width; col++)
-            holder->state->tileMap[row * 32 + col] = tile++;
+            layer->state->tileMap[row * 32 + col] = tile++;
     }
 }
 
-/* Marks the tiles from (left, top) to (right, bottom) of the slot's buffer as changed. A range that is
- * marked already grows by them. */
+/* Marks the tiles from (left, top) to (right, bottom) of a box as changed, besides those marked already (not used). */
 void text_box_mark_dirty(struct TextLayer *unused, struct TextBox *slot, s16 left, s16 top, s16 right,
                          s16 bottom)
 {
@@ -890,66 +851,58 @@ void text_box_mark_dirty(struct TextLayer *unused, struct TextBox *slot, s16 lef
     }
 }
 
-/* Fills a cols x rows block of tiles at (x, y) in tile buffer tiles with palette index 8 (0x88888888), through the
-   rect-fill routine. The rectangle is inset by 8 pixels from its corner, and the last row and column are 8 pixels per tile apart. */
-void text_box_fill_blue(u32 unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows)
+/* Fills the inside of a box of cols x rows tiles with the colour of a plaque; the frame is one tile wide. */
+void text_box_fill_blue(struct TextLayer *unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows)
 {
     gRectFillRoutinePtr(tiles, (u8)(cols + 1), x + 8, y + 8, x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8,
-                        0x88888888);
+                        TEXT_FILL_BLUE);
 }
 
-/* Fills the tile rectangle at (x, y), cols x rows tiles, with the 0x55 pattern.
- * Calls through gRectFillRoutinePtr, the RAM copy of rect_fill_routine. */
-void text_box_fill_white_2(u32 unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows)
+/* The same as text_box_fill_white (not used). */
+void text_box_fill_white_2(struct TextLayer *unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows)
 {
     gRectFillRoutinePtr(tiles, (u8)(cols + 1), x + 8, y + 8, x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8,
-                        0x55555555);
+                        TEXT_FILL_WHITE);
 }
 
-/* Fills a cols x rows rectangle of 8-pixel tiles at (x, y) with pattern 0x55, through the rect fill
- * routine pointer gRectFillRoutinePtr (it takes the start and the far corner). */
-void text_box_fill_white(u32 unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows)
+/* Fills the inside of a box with the colour of a balloon. */
+void text_box_fill_white(struct TextLayer *unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows)
 {
     gRectFillRoutinePtr(tiles, (u8)(cols + 1), x + 8, y + 8, x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8,
-                        0x55555555);
+                        TEXT_FILL_WHITE);
 }
 
-/* Clears a cols x rows rectangle of 8-pixel tiles at (x, y) in tile buffer tiles (pattern 0), through the
-   RAM rect fill routine gRectFillRoutinePtr: it takes the start and the far corner. */
-void text_box_clear(u32 unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows)
+/* Clears a box with its frame (not used). */
+void text_box_clear(struct TextLayer *unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows)
 {
     gRectFillRoutinePtr(tiles, (u8)(cols + 1), x, y, x + (cols << 3), y + (rows << 3), 0);
 }
 
-/* Fills a cols x rows block of tiles from the origin (0, 0) of tile buffer tiles with pattern,
- * through the RAM rect fill routine gRectFillRoutinePtr. Unlike the fill_rect_* helpers, the rectangle is
- * not inset and the far corner is cols/rows tiles of 8 pixels from the origin. */
-void text_box_fill_buffer(u32 unused0, u32 tiles, u32 unused2, u32 unused3, u8 cols, u8 rows, u32 pattern)
+/* Fills cols x rows tiles from the start of the buffer (not used). */
+void text_box_fill_buffer(struct TextLayer *unused0, u32 tiles, u32 unused2, u32 unused3, u8 cols, u8 rows,
+                          u32 pattern)
 {
     gRectFillRoutinePtr(tiles, (u8)(cols + 1), 0, 0, cols << 3, rows << 3, pattern);
 }
 
-/* The heap the text object's tiles come from */
-struct TileHeap *text_layer_heap(struct TextLayer *holder)
+struct TileHeap *text_layer_heap(struct TextLayer *layer)
 {
-    return holder->heap;
+    return layer->heap;
 }
 
-/* Sets up a text printer for the text run in data, with the font group from the text object
-   (its fontGroup), and returns the run's size packed as text_measure_pages does. */
-u32 text_box_text_size(struct TextLayer *holder, void *data, u32 mode)
+/* The size of a text in the font of the text boxes, as text_measure_pages gives it. */
+u32 text_box_text_size(struct TextLayer *layer, void *data, u32 mode)
 {
     struct TextPrinter voice[2];
 
-    text_printer_setup(&voice[0], NULL, 0x20, 0, 0, 0, 0, 6, 1, holder->state->fontGroup);
+    text_printer_setup(&voice[0], NULL, 0x20, 0, 0, 0, 0, 6, 1, layer->state->fontGroup);
     text_set_string(&voice[0], 0, 0, data);
     memcpy(&voice[1], &voice[0], 0x14);
     return text_measure_pages(voice[1], mode);
 }
 
-/* Returns the first two bytes of the current language's entry in table (indexed by gSys.lang,
- * the language): the first byte in bits 16-23, which callers read as a width (`>> 16`), and the
- * second in bits 0-7. unused0 is not read. */
+/* The texts of the scripts start with their size: the width in tiles goes to the upper half of the result, the height
+ * to the lower one. */
 u32 lang_text_size(struct TextLayer *unused, u8 **table)
 {
     u8 *entry = table[gSys.lang];
@@ -957,14 +910,13 @@ u32 lang_text_size(struct TextLayer *unused, u8 **table)
     return (entry[0] << 16) | entry[1];
 }
 
-/* If text box k is open: lets its text go on when it is paused, else makes it skip one more of its next
-   pauses. */
-void text_box_unpause(struct TextLayer *holder, u16 k)
+/* Lets the text of an open box go on after a pause or, when it isn't at one yet, go through the next one. */
+void text_box_unpause(struct TextLayer *layer, u16 k)
 {
     struct TextLayerState *table;
     struct TextBox *slot;
 
-    table = holder->state;
+    table = layer->state;
     if (text_box_closed(table, k))
         return;
     slot = &table->boxes[k];
@@ -974,28 +926,19 @@ void text_box_unpause(struct TextLayer *holder, u16 k)
         slot->skipPauses++;
 }
 
-/* Frees the block that starts at blockStart: it moves from the used list (st->used) to the free list (st->free), which is
-   sorted by start address, and merges it with a free neighbour before or after it. Descriptors absorbed by a merge go back
-   to the spare pool (st->spare). A block that isn't in the used list never returns. */
-void tile_heap_free(struct TileHeap *st, u32 blockStart)
+/* Frees the block at blockStart and joins it with the free blocks before and behind it. The program hangs if there is no
+ * such block. */
+void tile_heap_free(struct TileHeap *heap, u32 blockStart)
 {
     struct TileHeapBlock *prev;
-    struct TileHeapBlock *head;
-    struct TileHeapBlock *cur;
+    struct TileHeapBlock *block;
+    struct TileHeapBlock *next;
     u32 size;
-    u32 start;
 
     prev = NULL;
-    for (head = st->used; head != NULL; head = head->next)
-    {
-        start = head->start;
-        if (start == blockStart)
-        {
-            break;
-        }
-        prev = head;
-    }
-    if (head == NULL)
+    for (block = heap->used; block != NULL && block->start != blockStart; block = block->next)
+        prev = block;
+    if (block == NULL)
     {
         while (1)
         {
@@ -1003,100 +946,95 @@ void tile_heap_free(struct TileHeap *st, u32 blockStart)
     }
     if (prev != NULL)
     {
-        prev->next = head->next;
+        prev->next = block->next;
     }
     else
     {
-        st->used = head->next;
+        heap->used = block->next;
     }
     prev = NULL;
-    for (cur = st->free; cur != NULL && cur->start <= blockStart; cur = cur->next)
+    for (next = heap->free; next != NULL && next->start <= blockStart; next = next->next)
     {
-        prev = cur;
+        prev = next;
     }
     if (prev != NULL)
     {
-        prev->next = head;
+        prev->next = block;
     }
     else
     {
-        st->free = head;
+        heap->free = block;
     }
-    head->next = cur;
-    if (cur != NULL)
+    block->next = next;
+    if (next != NULL)
     {
-        size = head->size;
-        if (start + size == cur->start)
+        size = block->size;
+        if (block->start + size == next->start)
         {
-            head->size = size + cur->size;
-            head->next = cur->next;
-            cur->next = st->spare;
-            st->spare = cur;
+            block->size = size + next->size;
+            block->next = next->next;
+            next->next = heap->spare;
+            heap->spare = next;
         }
     }
-    if (prev != NULL && prev->start + prev->size == start)
+    if (prev != NULL && prev->start + prev->size == block->start)
     {
-        prev->size = prev->size + head->size;
-        prev->next = head->next;
-        head->next = st->spare;
-        st->spare = head;
+        prev->size = prev->size + block->size;
+        prev->next = block->next;
+        block->next = heap->spare;
+        heap->spare = block;
     }
 }
 
-/*
- * Allocates a block of `wanted` bytes from the free list (st->free). An exact-size free block is
- * moved to the used list (st->used) and returned at once. Otherwise the first larger free block
- * is split: the block is taken from its end and a descriptor from the spare pool (st->spare)
- * records it as used. Returns the block's start, or 0 when nothing fits.
- */
-u32 tile_heap_alloc(struct TileHeap *st, u32 wanted)
+/* Allocates `wanted` bytes: a free block of that size, otherwise the end of the first larger one. Returns the start of the
+ * block, 0 if there is none. */
+u32 tile_heap_alloc(struct TileHeap *heap, u32 wanted)
 {
-    struct TileHeapBlock *best;
+    struct TileHeapBlock *larger;
     struct TileHeapBlock *prev;
-    struct TileHeapBlock *cur;
+    struct TileHeapBlock *block;
     u32 blockSize;
 
-    if (st->spare == NULL)
+    if (heap->spare == NULL)
         return 0;
-    best = NULL;
+    larger = NULL;
     prev = NULL;
-    for (cur = st->free; cur != NULL; cur = cur->next)
+    for (block = heap->free; block != NULL; block = block->next)
     {
-        blockSize = cur->size;
+        blockSize = block->size;
         if (blockSize > wanted)
         {
-            if (best == NULL)
-                best = cur;
+            if (larger == NULL)
+                larger = block;
         }
         else if (blockSize == wanted)
         {
             if (prev != NULL)
-                prev->next = cur->next;
+                prev->next = block->next;
             else
-                st->free = cur->next;
-            cur->next = st->used;
-            st->used = cur;
-            return cur->start;
+                heap->free = block->next;
+            block->next = heap->used;
+            heap->used = block;
+            return block->start;
         }
-        prev = cur;
+        prev = block;
     }
-    if (best != NULL)
+    if (larger != NULL)
     {
-        cur = st->spare;
-        cur->size = wanted;
-        best->size -= wanted;
-        cur->start = best->start + best->size;
-        st->spare = cur->next;
-        cur->next = st->used;
-        st->used = cur;
-        return cur->start;
+        block = heap->spare;
+        block->size = wanted;
+        larger->size -= wanted;
+        block->start = larger->start + larger->size;
+        heap->spare = block->next;
+        block->next = heap->used;
+        heap->used = block;
+        return block->start;
     }
     return 0;
 }
 
 void tile_heap_destroy(struct TileHeap *heap, u32 flags)
 {
-    /* Frees the pair's buffer, then the pair itself when bit 0 of flags is set. */
     if (heap->records != NULL)
     {
         heap_free(heap->records);
@@ -1110,50 +1048,46 @@ void tile_heap_destroy(struct TileHeap *heap, u32 flags)
 
 extern u8 gHeapTagTileHeapBlocks[];
 
-/* Sets up a free list over a new heap array of `count` descriptors: the first one holds the region
-   [start, start + size), and the others are chained up as spare descriptors. Leaves the list empty when
-   size or count is 0. */
-struct TileHeap *tile_heap_init(struct TileHeap *state, u32 start, u32 size, u32 count)
+/* Makes a heap of `size` bytes at `start` with records for `count` blocks. */
+struct TileHeap *tile_heap_init(struct TileHeap *heap, u32 start, u32 size, u32 count)
 {
     struct TileHeapBlock *desc;
     u32 bytes;
 
-    state->records = NULL;
-    state->used = NULL;
+    heap->records = NULL;
+    heap->used = NULL;
     if (size != 0 && count != 0)
     {
         bytes = count * sizeof(struct TileHeapBlock);
-        state->records = heap_alloc_block(1, bytes, gHeapTagTileHeapBlocks);
-        MEM_FILL(0, state->records, bytes);
-        state->free = state->records;
-        state->records->next = NULL;
-        state->records->start = start;
-        state->records->size = size;
+        heap->records = heap_alloc_block(1, bytes, gHeapTagTileHeapBlocks);
+        MEM_FILL(0, heap->records, bytes);
+        heap->free = heap->records;
+        heap->records->next = NULL;
+        heap->records->start = start;
+        heap->records->size = size;
         count--;
         if (count == 0)
         {
-            state->spare = NULL;
+            heap->spare = NULL;
         }
         else
         {
             count--;
-            desc = &state->records[count];
-            state->spare = desc;
+            desc = &heap->records[count];
+            heap->spare = desc;
             while (count != 0)
             {
                 count--;
-                desc->next = &state->records[count];
+                desc->next = &heap->records[count];
                 desc = desc->next;
             }
             desc->next = NULL;
         }
     }
-    return state;
+    return heap;
 }
 
-/* Angle of the vector (x, y) in 16-bit units (0x10000 is a full turn), plus 0x5000 as arc_tan2's
-   result is offset. Both components are shifted down until they fit in 15 bits (keeping their signs),
-   so arc_tan2 gets 16-bit values. */
+/* The angle of a vector (0x10000: a full turn), counted from 5/16 of a turn. The BIOS takes only 16 bits per part. */
 u16 vector_angle(s32 x, s32 y)
 {
     s32 absX;
@@ -1197,85 +1131,47 @@ u16 vector_angle(s32 x, s32 y)
     return arc_tan2(absX, absY) + 0x5000;
 }
 
-/* Sets bit `bitIndex` in one of party member `slot`'s bit fields: `field` 0 is the 6-bit field in its
- * byte 7 (bits 2-7), 1 the one in its byte 8 (bits 0-5), 2 the one in its halfword at 8 (bits 6-11). */
-void bros_attack_enable(s16 slot, s16 field, u16 bitIndex)
+/* Lets a bro use one of the Bros. Attacks of a kind (0 jump, 1 hammer, 2 hand); not used. */
+void bros_attack_enable(s16 index, s16 kind, u16 attack)
 {
-    struct
-    {
-        u8 unused[7];
-        u8 low : 2;
-        u8 first : 6;
-        u16 second : 6;
-        u16 third : 6;
-    } *record;
+    struct BroStats *bro = &gParty->bros[index];
 
-    record = (void *)&gParty->bros[slot];
-    switch (field)
+    switch (kind)
     {
     case 0:
-    {
-        u32 bits = ((u8 *)record)[7];
-        u32 high = (bits >> 2) | (1 << (s16)bitIndex);
-        s32 value;
-        high <<= 2;
-        value = 3;
-        value &= bits;
-        value |= high;
-        ((u8 *)record)[7] = value;
+        bro->brosJump |= 1 << (s16)attack;
         break;
-    }
     case 1:
-        record->second |= 1 << (s16)bitIndex;
+        bro->brosHammer |= 1 << (s16)attack;
         break;
     case 2:
-        record->third |= 1 << (s16)bitIndex;
+        bro->brosHand |= 1 << (s16)attack;
         break;
     }
 }
 
-/* Clears bit `bitIndex` in one of party member `slot`'s bit fields, the counterpart of
- * bros_attack_enable: `field` 0 is the 6-bit field in its byte 7 (bits 2-7), 1 the one in its
- * byte 8 (bits 0-5), 2 the one in its halfword at 8 (bits 6-11). */
-void bros_attack_disable(s16 slot, s16 field, u16 bitIndex)
+/* The opposite of bros_attack_enable; not used. */
+void bros_attack_disable(s16 index, s16 kind, u16 attack)
 {
-    struct
-    {
-        u8 unused[7];
-        u8 low : 2;
-        u8 first : 6;
-        u16 second : 6;
-        u16 third : 6;
-    } *record;
+    struct BroStats *bro = &gParty->bros[index];
 
-    record = (void *)&gParty->bros[slot];
-    switch (field)
+    switch (kind)
     {
     case 0:
-    {
-        u32 bits = ((u8 *)record)[7];
-        u32 high = (bits >> 2) & ~(1 << (s16)bitIndex);
-        s32 value;
-        high <<= 2;
-        value = 3;
-        value &= bits;
-        value |= high;
-        ((u8 *)record)[7] = value;
+        bro->brosJump &= ~(1 << (s16)attack);
         break;
-    }
     case 1:
-        record->second &= ~(1 << (s16)bitIndex);
+        bro->brosHammer &= ~(1 << (s16)attack);
         break;
     case 2:
-        record->third &= ~(1 << (s16)bitIndex);
+        bro->brosHand &= ~(1 << (s16)attack);
         break;
     }
 }
 
-/* Decodes the command at the thread's pc: its opcode goes to thread->command, its arguments to out. The
- * opcode's entries in the command tables give the argument count, the bit width of each argument (0x80: a
- * 4-byte literal) and whether it's signed. Arguments whose bit is set in the mask are variable ids,
- * replaced by the variable's value (get_var). Returns the new pc. */
+/* Reads the next command of a script: its number into thread->command, its arguments into out. The command tables say
+ * how many arguments it has, how many bits each takes (0x80: 4 whole bytes) and which are signed. An argument whose
+ * bit is set in the mask before them is the number of a variable (get_var). Returns the new pc. */
 u32 script_fetch_command(struct ScriptThread *thread, u32 *out, struct GameVars *unused, u32 *vars,
                          u32 *localFlags, u32 *threadFlags)
 {
@@ -1354,35 +1250,34 @@ u32 script_fetch_command(struct ScriptThread *thread, u32 *out, struct GameVars 
     return stream->pc;
 }
 
-/* Reads flag `flag` (0 or 1). Flags 0-0x1B5F are the game's (gGameVars->flags), 0x1B60-0x1B7F the 32 bits at
- * localFlags, 0x1B80-0x1B8F the 16 at threadFlags, or the ones after the 32 when that is NULL. Anything
- * above reads as 0. */
+/* Whether a flag is set: one of the game, of the room (roomFlags), or of a thread, whose flags follow those of the room if
+ * threadFlags is NULL. */
 u8 test_flag(u32 *localFlags, u32 *threadFlags, u16 flag)
 {
     u32 bit;
 
-    if (flag <= 0x1B5F)
+    if (flag <= FLAG_LAST)
     {
         bit = flag & 0x1F;
         flag = (gGameVars->flags[flag >> 5] >> bit) & 1;
     }
-    else if (flag <= 0x1B7F)
+    else if (flag <= ROOM_FLAG_LAST)
     {
-        flag = flag - 0x1B60;
+        flag = flag - ROOM_FLAG_FIRST;
         bit = flag & 0x1F;
         flag = (localFlags[flag >> 5] >> bit) & 1;
     }
-    else if (flag <= 0x1B8F)
+    else if (flag <= THREAD_FLAG_LAST)
     {
         if (threadFlags != NULL)
         {
-            flag = flag - 0x1B80;
+            flag = flag - THREAD_FLAG_FIRST;
             bit = flag & 0x1F;
             flag = (threadFlags[flag >> 5] >> bit) & 1;
         }
         else
         {
-            flag = flag - 0x1B60;
+            flag = flag - ROOM_FLAG_FIRST;
             bit = flag & 0x1F;
             flag = (localFlags[flag >> 5] >> bit) & 1;
         }
@@ -1394,35 +1289,35 @@ u8 test_flag(u32 *localFlags, u32 *threadFlags, u16 flag)
     return flag;
 }
 
-/* Sets flag `flag` to value & 1; see test_flag for what the ids mean. */
+/* Sets a flag to the lowest bit of value. */
 void set_flag(u32 *localFlags, u32 *threadFlags, u16 flag, u8 value)
 {
     u32 *word;
     u32 bit;
 
-    if (flag <= 0x1B5F)
+    if (flag <= FLAG_LAST)
     {
         word = &gGameVars->flags[flag >> 5];
     }
-    else if (flag <= 0x1B7F)
+    else if (flag <= ROOM_FLAG_LAST)
     {
-        flag = flag - 0x1B60;
+        flag = flag - ROOM_FLAG_FIRST;
         word = &localFlags[flag >> 5];
     }
     else
     {
-        if (flag > 0x1B8F)
+        if (flag > THREAD_FLAG_LAST)
         {
             return;
         }
         if (threadFlags != NULL)
         {
-            flag = flag - 0x1B80;
+            flag = flag - THREAD_FLAG_FIRST;
             word = &threadFlags[flag >> 5];
         }
         else
         {
-            flag = flag - 0x1B60;
+            flag = flag - ROOM_FLAG_FIRST;
             word = &localFlags[flag >> 5];
         }
     }
@@ -1430,25 +1325,24 @@ void set_flag(u32 *localFlags, u32 *threadFlags, u16 flag, u8 value)
     *word = (*word & ~(1 << bit)) | ((value & 1) << bit);
 }
 
-/* Returns game variable `id`: ids 0x1B90-0x1CB7 are bytes in vars8, 0x1CB8-0x1CD7 bytes in
-   vars8b, 0x1CD8-0x1D17 halfwords in vars16; any other id reads as 0. */
+/* The value of a game variable (8 bits, 8 bits of the room, 16 bits). */
 u16 read_var(u16 id)
 {
     u32 value;
 
-    if (id <= 0x1CB7)
+    if (id <= VAR8_LAST)
     {
-        id = id - 0x1B90;
+        id = id - VAR8_FIRST;
         value = gGameVars->vars8[id];
     }
-    else if (id <= 0x1CD7)
+    else if (id <= ROOM_VAR8_LAST)
     {
-        id = id - 0x1CB8;
+        id = id - ROOM_VAR8_FIRST;
         value = gGameVars->roomVars8[id];
     }
-    else if (id <= 0x1D17)
+    else if (id <= VAR16_LAST)
     {
-        id = id - 0x1CD8;
+        id = id - VAR16_FIRST;
         value = gGameVars->vars16[id];
     }
     else
@@ -1458,35 +1352,31 @@ u16 read_var(u16 id)
     return value;
 }
 
-/* Sets game variable `id` to `value`. Ids 0x1B90-0x1CB7 are bytes in vars8, 0x1CB8-0x1CD7 bytes in
-   vars8b, and 0x1CD8-0x1D17 halfwords in vars16; ids outside those ranges are ignored. */
 void write_var(u16 id, u16 value)
 {
-    if (id <= 0x1CB7)
+    if (id <= VAR8_LAST)
     {
-        id = id - 0x1B90;
+        id = id - VAR8_FIRST;
         gGameVars->vars8[id] = value;
     }
-    else if (id <= 0x1CD7)
+    else if (id <= ROOM_VAR8_LAST)
     {
-        id = id - 0x1CB8;
+        id = id - ROOM_VAR8_FIRST;
         gGameVars->roomVars8[id] = value;
     }
-    else if (id <= 0x1D17)
+    else if (id <= VAR16_LAST)
     {
-        id = id - 0x1CD8;
+        id = id - VAR16_FIRST;
         gGameVars->vars16[id] = value;
     }
 }
 
-/* Frees the variable-block routine buffer that script_reader_alloc put on the heap. */
 void script_reader_free(void)
 {
     heap_free(gScriptReadBits);
 }
 
-/* Allocates the variable-block routine in the heap and copies it there from ROM: the code runs from
-   var_block_routine up to tile_shift_copy. The buffer's pointer is stored in gScriptReadBits. */
+/* Copies the routine that reads the bits of the script commands into the RAM. */
 void script_reader_alloc(void)
 {
     void **dst = (void **)&gScriptReadBits;
@@ -1500,141 +1390,114 @@ void script_reader_alloc(void)
     CpuCopy16(var_block_routine, block, size);
 }
 
-/* Counts down game variable `id`, one of the u16 ones (0x1CD8-0x1D17); it stays at 0 once it's there.
- * Returns the new value, or 0 for an id above. */
+/* Counts a 16-bit game variable down to 0 and returns it (not used). */
 u32 var_count_down(u16 id)
 {
     u16 *counter;
-    struct GameVars *save;
-    u8 *vars;
-    u32 offset;
     u16 value;
 
-    if (id <= 0x1D17)
+    if (id <= VAR16_LAST)
     {
-        u16 index = id - 0x1CD8;
-
-        save = gGameVars;
-        offset = index * 2;
-        vars = (u8 *)save->vars16;
-        counter = (u16 *)(vars + offset);
-        value = *counter;
+        id -= VAR16_FIRST;
+        value = gGameVars->vars16[id];
         if (value != 0)
-        {
             value--;
-        }
-        *counter = value;
+        gGameVars->vars16[id] = value;
         return value;
     }
     return 0;
 }
 
-/* Adds 1 to game variable `id`, one of the u16 ones (0x1CD8-0x1D17), and returns the new value. A counter
- * stops at 0xFFFF. Ids above return 0. */
+/* Counts a 16-bit game variable up to 0xFFFF and returns it. */
 u16 var_count_up(u16 id)
 {
-    u16 index;
-    u16 *counter;
-    struct GameVars *save;
-    u8 *vars;
-    u32 offset;
     u16 value;
 
-    if (id <= 0x1D17)
+    if (id <= VAR16_LAST)
     {
-        index = id - 0x1CD8;
-        save = gGameVars;
-        offset = index * 2;
-        vars = (u8 *)save->vars16;
-        counter = (u16 *)(vars + offset);
-        value = *counter;
-        if (value <= 0xFFFE)
-        {
-            value = value + 1;
-        }
-        *counter = value;
+        id -= VAR16_FIRST;
+        value = gGameVars->vars16[id];
+        if (value < 0xFFFF)
+            value++;
+        gGameVars->vars16[id] = value;
         return value;
     }
     return 0;
 }
 
-/* Stores value in script variable `index`: 0-15 are the thread's, 16-52 the ones of the script's state,
-   53-60 the first words of the save block. */
+/* Sets a script variable: one of the thread, of the script or of the game. */
 void set_script_var(u32 *vars, u32 *threadVars, s16 index, u32 value)
 {
-    if (index <= 15)
+    if (index <= VAR_THREAD_LAST)
     {
         threadVars[index] = value;
     }
-    else if (index <= 52)
+    else if (index <= VAR_SCRIPT_LAST)
     {
-        vars[index - 16] = value;
+        vars[index - (VAR_THREAD_LAST + 1)] = value;
     }
     else
     {
-        gGameVars->words[index - 53] = value;
+        gGameVars->words[index - (VAR_SCRIPT_LAST + 1)] = value;
     }
 }
 
-/* Reads script variable `index`, the counterpart of set_script_var. */
 u32 get_script_var(u32 *vars, u32 *threadVars, s16 index)
 {
     u32 value;
 
-    if (index <= 15)
+    if (index <= VAR_THREAD_LAST)
     {
         value = threadVars[index];
     }
-    else if (index > 52)
+    else if (index > VAR_SCRIPT_LAST)
     {
-        value = gGameVars->words[index - 53];
+        value = gGameVars->words[index - (VAR_SCRIPT_LAST + 1)];
     }
     else
     {
-        value = vars[index - 16];
+        value = vars[index - (VAR_THREAD_LAST + 1)];
     }
     return value;
 }
 
-/* Stores value in variable `id`: 0-60 are script variables (set_script_var), from 61 on the flags (set_flag),
- * then the game variables (write_var). */
+/* Sets a variable of a script command: a script variable, a flag or a game variable. */
 void set_var(u32 *vars, u32 *threadVars, u32 *localFlags, u32 *threadFlags, s16 id, u32 value)
 {
     s16 flagId;
 
-    if (id <= 60)
+    if (id <= VAR_GAME_LAST)
     {
         set_script_var(vars, threadVars, id, value);
         return;
     }
-    flagId = id - 61;
-    if (flagId <= 0x1B8F)
+    flagId = id - (VAR_GAME_LAST + 1);
+    if (flagId <= THREAD_FLAG_LAST)
     {
         set_flag(localFlags, threadFlags, flagId, value);
         return;
     }
-    if (flagId <= 0x1D17)
+    if (flagId <= VAR16_LAST)
     {
         write_var(flagId, value);
     }
 }
 
-/* Reads variable `id`, the counterpart of set_var. Ids past the game variables read as 0. */
 u32 get_var(u32 *vars, u32 *threadVars, u32 *localFlags, u32 *threadFlags, s16 id)
 {
     s16 offset;
     u32 value;
 
-    if (id <= 60)
+    if (id <= VAR_GAME_LAST)
     {
         return get_script_var(vars, threadVars, id);
     }
-    offset = id - 61;
-    if (offset <= 0x1B8F)
+    offset = id - (VAR_GAME_LAST + 1);
+    if (offset <= THREAD_FLAG_LAST)
     {
         return test_flag(localFlags, threadFlags, offset);
     }
-    if (offset > 0x1D17)
+    if (offset > VAR16_LAST)
     {
         value = 0;
     }
@@ -1645,14 +1508,13 @@ u32 get_var(u32 *vars, u32 *threadVars, u32 *localFlags, u32 *threadFlags, s16 i
     return value;
 }
 
-/* Frees the save block that holds the game flags and variables (gGameVars) and clears the pointer. */
 void game_vars_free(void)
 {
     heap_free(gGameVars);
     gGameVars = NULL;
 }
 
-/* Allocates and clears the game's flags and variables (gGameVars). */
+/* Allocates the flags and variables of the game, all 0. */
 void game_vars_alloc(void)
 {
     struct GameVars **dst = &gGameVars;
@@ -1663,10 +1525,10 @@ void game_vars_alloc(void)
     MEM_FILL(0, block, size);
 }
 
-/* Draws one text item from its record: args[0] slot, args[1] top, args[2] the size index (height from
-   gTextBoxHeights, width in the high byte, or from the language table when 0), args[3] flags, args[4]
-   sound, args[5] the language table. The item is kept on screen (left 10..0xE8, top 10..0x94). */
-u32 cmd_text_box(void *ctx, struct TextLayer *obj, void *unused, s32 *args)
+/* Script command: opens a text box. Arguments: the box, its top, the size (low byte: one of four heights, high byte: the
+ * width in tiles, 0: that of the text), the frame and whether the box closes by itself, the sound, the texts. The box
+ * stands in the middle and is kept on the screen. */
+u32 cmd_text_box(void *ctx, struct TextLayer *text, void *unused, s32 *args)
 {
     s32 top = args[1];
     u32 flags = args[3];
@@ -1676,7 +1538,7 @@ u32 cmd_text_box(void *ctx, struct TextLayer *obj, void *unused, s32 *args)
     s32 left;
 
     if (width == 0)
-        width = (lang_text_size(obj, (u8 **)args[5]) >> 16) & 0xFF;
+        width = (lang_text_size(text, (u8 **)args[5]) >> 16) & 0xFF;
     left = 0x70 - (width + 2) * 4;
     if (left < 0)
         left = 10;
@@ -1686,15 +1548,13 @@ u32 cmd_text_box(void *ctx, struct TextLayer *obj, void *unused, s32 *args)
         top = 10;
     else if (top > 0x94 - height * 8)
         top = 0x94 - height * 8;
-    text_box_open(obj, (u8)args[0], (s16)left, (s16)top, width, (u8)height, 0, drawFlags, (u8)args[4],
+    text_box_open(text, (u8)args[0], (s16)left, (s16)top, width, (u8)height, 0, drawFlags, (u8)args[4],
                   (u8 **)args[5]);
     return 1;
 }
 
-/* The on-screen timer task (screen_timer_open); byte 2 holds its task flags. */
-
-/* Script command for the on-screen timer: args[0] is 0 to hide it, 1 to show it (and load its glyphs), 2
-   to let it run, 3 to stop it. A timer that is neither shown nor stopped is put to sleep. */
+/* Script command for the timer on the screen: hides it (0), shows it (1), lets it run (2) or stops it (3). Its task sleeps while
+ * it is hidden and runs neither. */
 u32 cmd_screen_timer(void *unused0, void *unused1, s32 *args)
 {
     switch (*args)
@@ -1722,65 +1582,55 @@ u32 cmd_screen_timer(void *unused0, void *unused1, s32 *args)
     return 1;
 }
 
-/* Script command: add to or take from a hero's HP or BP, kept within 0 (1 for HP) and the
- * maximum. cmd: hero index, or bit 1 set for both heroes; stat (0 HP, 1 BP); 0 add, 1 subtract;
- * amount. */
-u32 cmd_change_bro_stats(void *unused0, void *unused1, u32 *cmd)
+/* Script command: adds to or takes from the HP or BP of a bro or of both. Arguments: the bro (2: both), HP or BP, add or
+ * take, the amount. The HP stay above 0. */
+u32 cmd_change_bro_stats(void *unused0, void *unused1, s32 *args)
 {
-    register u32 amount asm("r1");
     struct BroStats *hero;
     u32 stat;
     u32 op;
     s16 n;
-    s32 sum;
     s16 value;
 
-    if ((*cmd & 2) == 0)
+    if ((*args & 2) == 0)
     {
-        hero = &gParty->bros[*cmd];
-        cmd++;
-        stat = *cmd++;
+        hero = &gParty->bros[*args];
+        args++;
+        stat = *args++;
         switch (stat)
         {
         case 0:
             value = hero->hp;
-            op = *cmd++;
+            op = *args++;
             switch (op)
             {
             case 0:
-                amount = *cmd;
-                sum = value + amount;
-                value = sum;
-                if ((s16)sum > hero->maxHp)
+                value += *args;
+                if (value > hero->maxHp)
                     value = hero->maxHp;
                 break;
             case 1:
-                amount = *cmd;
-                sum = value - amount;
-                value = sum;
-                if ((s16)sum <= 0)
+                value -= *args;
+                if (value <= 0)
                     value = 1;
                 break;
             }
             hero->hp = value;
             break;
+
         case 1:
             value = hero->bp;
-            op = *cmd++;
+            op = *args++;
             switch (op)
             {
             case 0:
-                amount = *cmd;
-                sum = value + amount;
-                value = sum;
-                if ((s16)sum > hero->maxBp)
+                value += *args;
+                if (value > hero->maxBp)
                     value = hero->maxBp;
                 break;
             case 1:
-                amount = *cmd;
-                sum = value - amount;
-                value = sum;
-                if ((s16)sum < 0)
+                value -= *args;
+                if (value < 0)
                     value = 0;
                 break;
             }
@@ -1791,21 +1641,19 @@ u32 cmd_change_bro_stats(void *unused0, void *unused1, u32 *cmd)
     else
     {
         hero = gParty->bros;
-        cmd++;
-        stat = *cmd++;
+        args++;
+        stat = *args++;
         switch (stat)
         {
         case 0:
-            op = *cmd++;
+            op = *args++;
             switch (op)
             {
             case 0:
                 for (n = PARTY_HERO_COUNT; n > 0; n--, hero++)
                 {
-                    amount = *cmd;
-                    sum = hero->hp + amount;
-                    value = sum;
-                    if ((s16)sum > hero->maxHp)
+                    value = hero->hp + *args;
+                    if (value > hero->maxHp)
                         value = hero->maxHp;
                     hero->hp = value;
                 }
@@ -1813,27 +1661,24 @@ u32 cmd_change_bro_stats(void *unused0, void *unused1, u32 *cmd)
             case 1:
                 for (n = PARTY_HERO_COUNT; n > 0; n--, hero++)
                 {
-                    amount = *cmd;
-                    sum = hero->hp - amount;
-                    value = sum;
-                    if ((s16)sum <= 0)
+                    value = hero->hp - *args;
+                    if (value <= 0)
                         value = 1;
                     hero->hp = value;
                 }
                 break;
             }
             break;
+
         case 1:
-            op = *cmd++;
+            op = *args++;
             switch (op)
             {
             case 0:
                 for (n = PARTY_HERO_COUNT; n > 0; n--, hero++)
                 {
-                    amount = *cmd;
-                    sum = hero->bp + amount;
-                    value = sum;
-                    if ((s16)sum > hero->maxBp)
+                    value = hero->bp + *args;
+                    if (value > hero->maxBp)
                         value = hero->maxBp;
                     hero->bp = value;
                 }
@@ -1841,10 +1686,8 @@ u32 cmd_change_bro_stats(void *unused0, void *unused1, u32 *cmd)
             case 1:
                 for (n = PARTY_HERO_COUNT; n > 0; n--, hero++)
                 {
-                    amount = *cmd;
-                    sum = hero->bp - amount;
-                    value = sum;
-                    if ((s16)sum < 0)
+                    value = hero->bp - *args;
+                    if (value < 0)
                         value = 0;
                     hero->bp = value;
                 }

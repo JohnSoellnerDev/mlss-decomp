@@ -21,6 +21,24 @@ struct GameVars
     u16 *cmdFirstArg;   /* where the command's entries start in cmdArgWidth and cmdArgSigned */
 };
 
+/* Numbers of the flags and game variables. Threads of a script have flags of their own; a script variable is meant by a
+ * number up to VAR_GAME_LAST, behind which script commands count the flags and game variables. */
+#define FLAG_LAST 0x1B5F
+#define ROOM_FLAG_FIRST 0x1B60
+#define ROOM_FLAG_LAST 0x1B7F
+#define THREAD_FLAG_FIRST 0x1B80
+#define THREAD_FLAG_LAST 0x1B8F
+#define VAR8_FIRST 0x1B90
+#define VAR8_LAST 0x1CB7
+#define ROOM_VAR8_FIRST 0x1CB8
+#define ROOM_VAR8_LAST 0x1CD7
+#define VAR16_FIRST 0x1CD8
+#define VAR16_LAST 0x1D17
+
+#define VAR_THREAD_LAST 15
+#define VAR_SCRIPT_LAST 52
+#define VAR_GAME_LAST 60
+
 /* Flags and variables the code itself uses */
 #define FLAG_MENU_ON 0x224 /* the menu can be opened */
 #define FLAG_ACTIONS_OFF 0x2A2 /* the bros can do nothing with their buttons */

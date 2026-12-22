@@ -23,6 +23,14 @@ struct TileHeap
 /* TextBox.flags: bits 0-2 the frame style, bits 3-6 the pointer sprite's style (none when bits 3-5 are
  * clear), bits 8-10 how it is placed (0: flipped vertically, 1: at a tile row). */
 #define TEXT_BOX_FRAME(flags) ((flags) & 7)
+
+enum TextFrame
+{
+    TEXT_FRAME_SPEECH = 1, /* a balloon */
+    TEXT_FRAME_SHOUT,      /* a jagged one */
+    TEXT_FRAME_PLAQUE      /* a dark one with four rivets */
+};
+
 #define TEXT_BOX_POINTER_SHOWN 0x38
 #define TEXT_BOX_POINTER(flags) (((flags) & 0x78) >> 3)
 #define TEXT_BOX_POINTER_HFLIP 0x80
@@ -59,6 +67,9 @@ struct TextBox
     s32 ofsX; /* the pointer sprite's offset from x, y */
     s32 ofsY;
 };
+
+/* Pixels above the text in a box of `height` tiles, besides 9 */
+#define TEXT_TOP_GAP(height) ((height) - 4 <= 5 ? gTextBoxTopGaps[(height) - 4] : 3)
 
 #define TEXT_BOX_COUNT 5
 
@@ -112,8 +123,6 @@ struct TextLayerState
             u8 unk3 : 5;
         } bits;
     } flags;
-
-    u8 filler1B9[0x1BC - 0x1B9];
 };
 
 /* What the text functions work on: a text object and the heap of its tile buffers. */
@@ -143,6 +152,24 @@ struct TextCursor
     u8 choice; /* the selected choice */
     u8 count; /* number of choices */
     u8 cancelChoice;
+};
+
+/* The control codes of the texts (after 0xFF; 0x20 and above are the printer's own, text_run_command). Those from
+ * TEXT_CODE_PLACE on have an argument. */
+enum TextCode
+{
+    TEXT_CODE_NEW_PAGE = 1,
+    TEXT_CODE_FAST = 3, /* the rest of the page comes at once */
+    TEXT_CODE_CHOICE = 4, /* a choice starts here */
+    TEXT_CODE_PAUSE = 5, /* wait for the script (text_box_unpause) */
+    TEXT_CODE_RETURN = 0x0A, /* end of an inserted string or of the whole text */
+    TEXT_CODE_PLACE = 0x0B, /* the page goes to the top, the middle or the bottom of the box */
+    TEXT_CODE_WAIT = 0x0C, /* wait for that many frames */
+    TEXT_CODE_MARK = 0x0D, /* insert the mark of the option that is on, or of another one */
+    TEXT_CODE_ITEM_NAME = 0x0E,
+    TEXT_CODE_NUMBER = 0x0F, /* insert the number */
+    TEXT_CODE_NUMBER_WIDTH = 0x10, /* insert it right-aligned in so many digits */
+    TEXT_CODE_KEY = 0x11 /* wait for a key or a choice; the argument is TextCursor.kind */
 };
 
 /* gTextInsert: what the insert codes of a text print */

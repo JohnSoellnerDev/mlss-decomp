@@ -5,6 +5,7 @@
 enum MenuSound
 {
     SE_MENU_REFUSE = 0x47,
+    SE_CHOICE_MOVE = 0x4E, /* in a text box */
     SE_MENU_MOVE = 0x5F,
     SE_MENU_CONFIRM = 0x60,
     SE_MENU_BACK = 0x61,

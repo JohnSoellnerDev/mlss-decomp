@@ -201,7 +201,7 @@ void text_bubble_show_at(struct MenuScript *owner, s32 x, s32 y, u32 text)
         x = 0xD0 - (cols << 3);
     tailOfs = tailX - x;
     flags = (u16)(flags - SPEECH_BOX_BELOW);
-    text_box_open(owner->text, 4, (s16)x, (s16)y, cols, 3, (u16)tailOfs, flags, 0, (u8 **)text);
+    TEXT_BOX_OPEN_WORD_FLAGS(owner->text, 4, (s16)x, (s16)y, cols, 3, (u16)tailOfs, flags, 0, (u8 **)text);
 }
 
 extern const u8 gOwnerEntryTag[];
@@ -1397,7 +1397,7 @@ void owner_destroy(struct MenuScript *owner, u32 arg)
     owner_stop(owner);
     if (owner->slotTable != NULL)
     {
-        emotes_destroy((void **)owner->slotTable, 3);
+        emotes_destroy(owner->slotTable, 3);
         owner->slotTable = NULL;
     }
     if (owner->text != NULL)

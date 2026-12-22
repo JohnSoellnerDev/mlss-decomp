@@ -170,58 +170,62 @@
         }                                                                                \
     }
 
-/* Places the box of a command (args: slot, speaker, size, flags, sound, text table) and draws it. */
-#define SPEECH_BOX_SHOW(text, args, x, y, tailX, rows, height, flags, tailMax)                   \
-    {                                                                                            \
-        u16 cols;                                                                                \
-        u8 width;                                                                                \
-        s32 boxLeft;                                                                             \
-        s32 tailOfs;                                                                             \
-                                                                                                 \
-        SPEECH_BOX_PLACE_Y(y, rows, height, flags, flags & SPEECH_BOX_SIDE);                     \
-        cols = ((s32)args[2] >> 8) & 0xFF;                                                       \
-        if (cols == 0)                                                                           \
-            cols = (lang_text_size(text, (u8 **)args[5]) >> 16) & 0xFF;                          \
-        if (SPEECH_BOX_BIG_FRAME(flags))                                                         \
-        {                                                                                        \
-            cols = ((cols + 2) / 3) * 3;                                                         \
-            if (cols & 1)                                                                        \
-                x += 4;                                                                          \
-        }                                                                                        \
-        width = cols;                                                                            \
-        if (width == 0)                                                                          \
-        {                                                                                        \
-            cols = 2;                                                                            \
-            width = 2;                                                                           \
-        }                                                                                        \
-        SPEECH_BOX_PLACE_X(x, tailX, cols, flags, tailMax);                                      \
-        if (x < 0)                                                                               \
-        {                                                                                        \
-            if (SPEECH_BOX_BIG_FRAME(flags))                                                     \
-                x = tailX % 8;                                                                   \
-            else                                                                                 \
-                x = 0;                                                                           \
-        }                                                                                        \
-        else                                                                                     \
-        {                                                                                        \
-            s32 right = cols << 3;                                                               \
-            s32 maxX;                                                                            \
-                                                                                                 \
-            if (x + right + 0x20 > 0xF0)                                                         \
-            {                                                                                    \
-                right = 0xD0 - right;                                                            \
-                if (SPEECH_BOX_BIG_FRAME(flags))                                                 \
-                    maxX = right + ((tailX % 8) - 8);                                            \
-                else                                                                             \
-                    maxX = right;                                                                \
-                x = maxX;                                                                        \
-            }                                                                                    \
-        }                                                                                        \
-        boxLeft = x;                                                                             \
-        tailOfs = tailX - boxLeft;                                                               \
-        flags = (u16)(flags - SPEECH_BOX_BELOW);                                                 \
-        text_box_open(text, (u8)args[0], (s16)boxLeft, (s16)y, width, rows, (u16)tailOfs, flags, \
-                      (u8)args[4], (u8 **)args[5]);                                              \
+/* text_box_open with the flags passed as a full word: they are cut to 16 bits before the other arguments are loaded */
+#define TEXT_BOX_OPEN_WORD_FLAGS \
+    ((void (*)(struct TextLayer *, u8, s16, s16, u8, u8, u16, u32, u8, u8 **))text_box_open)
+
+/* Places the box of a command (args: slot, speaker, size, flags, sound, text table) and opens it. */
+#define SPEECH_BOX_SHOW(text, args, x, y, tailX, rows, height, flags, tailMax)                              \
+    {                                                                                                       \
+        u16 cols;                                                                                           \
+        u8 width;                                                                                           \
+        s32 boxLeft;                                                                                        \
+        s32 tailOfs;                                                                                        \
+                                                                                                            \
+        SPEECH_BOX_PLACE_Y(y, rows, height, flags, flags & SPEECH_BOX_SIDE);                                \
+        cols = ((s32)args[2] >> 8) & 0xFF;                                                                  \
+        if (cols == 0)                                                                                      \
+            cols = (lang_text_size(text, (u8 **)args[5]) >> 16) & 0xFF;                                     \
+        if (SPEECH_BOX_BIG_FRAME(flags))                                                                    \
+        {                                                                                                   \
+            cols = ((cols + 2) / 3) * 3;                                                                    \
+            if (cols & 1)                                                                                   \
+                x += 4;                                                                                     \
+        }                                                                                                   \
+        width = cols;                                                                                       \
+        if (width == 0)                                                                                     \
+        {                                                                                                   \
+            cols = 2;                                                                                       \
+            width = 2;                                                                                      \
+        }                                                                                                   \
+        SPEECH_BOX_PLACE_X(x, tailX, cols, flags, tailMax);                                                 \
+        if (x < 0)                                                                                          \
+        {                                                                                                   \
+            if (SPEECH_BOX_BIG_FRAME(flags))                                                                \
+                x = tailX % 8;                                                                              \
+            else                                                                                            \
+                x = 0;                                                                                      \
+        }                                                                                                   \
+        else                                                                                                \
+        {                                                                                                   \
+            s32 right = cols << 3;                                                                          \
+            s32 maxX;                                                                                       \
+                                                                                                            \
+            if (x + right + 0x20 > 0xF0)                                                                    \
+            {                                                                                               \
+                right = 0xD0 - right;                                                                       \
+                if (SPEECH_BOX_BIG_FRAME(flags))                                                            \
+                    maxX = right + ((tailX % 8) - 8);                                                       \
+                else                                                                                        \
+                    maxX = right;                                                                           \
+                x = maxX;                                                                                   \
+            }                                                                                               \
+        }                                                                                                   \
+        boxLeft = x;                                                                                        \
+        tailOfs = tailX - boxLeft;                                                                          \
+        flags = (u16)(flags - SPEECH_BOX_BELOW);                                                            \
+        TEXT_BOX_OPEN_WORD_FLAGS(text, (u8)args[0], (s16)boxLeft, (s16)y, width, rows, (u16)tailOfs, flags, \
+                                 (u8)args[4], (u8 **)args[5]);                                              \
     }
 
 #endif /* GUARD_TEXT_SPEECH_BOX_H */

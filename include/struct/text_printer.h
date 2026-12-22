@@ -34,6 +34,23 @@ enum TextAlign
     TEXT_ALIGN_RIGHT
 };
 
+/* The byte after 0xFF in a text. 0x01-0x1F go to the control handler (enum TextCode); most of the others contain a number. */
+enum TextCommand
+{
+    TEXT_CMD_END_LINE = 0,
+    TEXT_CMD_COLOUR = 0x20, /* + n: colour base + n */
+    TEXT_CMD_SIZE = 0x30, /* + 0-3: bit 0 tall, bit 1 wide */
+    TEXT_CMD_ALIGN = 0x34, /* + enum TextAlign */
+    TEXT_CMD_PROPORTIONAL = 0x37, /* each glyph takes its own width; 0x38: all the same */
+    TEXT_CMD_FONT = 0x40, /* + entry of gTextFonts */
+    TEXT_CMD_SPACE = 0x50, /* + pixels a blank takes */
+    TEXT_CMD_RIGHT = 0x60, /* + pixels - 1: moves the cursor */
+    TEXT_CMD_LEFT = 0x80,
+    TEXT_CMD_DOWN = 0xA0,
+    TEXT_CMD_UP = 0xC0,
+    TEXT_CMD_COUNT = 0xE0
+};
+
 /* A text printer: reads a byte string from `text` and draws it glyph by glyph into a block of 4bpp tiles.
  * Command bytes are handled by text_run_command, control codes 0x01-0x1F by the handler
  * text_set_control_handler installs (text_insert_command). */
