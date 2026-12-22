@@ -166,7 +166,7 @@ void obj_spawn_linked_child(struct Actor *obj)
     }
     obj_child_flags(obj, child, 0x20);
     child->handler68 = on_arrive;
-    child->anim = obj->anim;
+    child->attack = obj->attack;
     child->owner = obj->owner;
     obj_list_push_default(child);
     child->handlers[2] = obj_lookup_slot_or_finish;
@@ -648,7 +648,7 @@ void obj_spawn_pair_child(struct Actor *obj)
     child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
     child->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
     child->handler68 = on_arrive;
-    child->anim = obj->anim;
+    child->attack = obj->attack;
     child->owner = obj->owner;
     obj_list_push_default(child);
     child->handlers[1] = obj_query_contact_action1;
@@ -662,7 +662,7 @@ void obj_spawn_pair_child(struct Actor *obj)
     tail->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
     tail->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
     tail->handler68 = on_arrive;
-    tail->anim = obj->anim;
+    tail->attack = obj->attack;
     tail->owner = child;
     tail->drawGroup = obj->drawGroup;
     tail->state = obj_fan_out_children;
@@ -723,8 +723,8 @@ void obj_child_timer_finish(struct Actor *obj)
     {
         partObj = &obj->part->body;
         partObj->handler68 = on_arrive;
-        partObj->anim = obj->anim;
-        obj->anim = NULL;
+        partObj->attack = obj->attack;
+        obj->attack = NULL;
         if (partObj->part->hp == 0)
         {
             obj_stop(partObj);

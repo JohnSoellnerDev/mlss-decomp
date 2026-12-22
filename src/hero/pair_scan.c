@@ -1811,7 +1811,7 @@ u32 hero_pair_init_pose_partner(struct Actor *body)
     struct Actor *heroA;
     struct Actor *heroB;
     struct Actor *partner;
-    const u8 *anim;
+    const struct Attack *attack;
 
     poseRecord = gParty->bros - (body->part->id + 1);
     body->part->damageScale = poseRecord->unk2A;
@@ -1820,9 +1820,9 @@ u32 hero_pair_init_pose_partner(struct Actor *body)
     partner = body->owner;
     heroB->owner = partner;
     heroA->owner = partner;
-    anim = body->anim;
-    heroB->anim = anim;
-    heroA->anim = anim;
+    attack = body->attack;
+    heroB->attack = attack;
+    heroA->attack = attack;
     partner->savedState = NULL;
     heroB->savedState = NULL;
     heroA->savedState = NULL;

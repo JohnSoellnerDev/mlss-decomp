@@ -19,7 +19,7 @@ struct MenuSpriteObj
     void *child24;
     struct MenuScene *scene;
     struct MenuEntry *entry;
-    struct MenuOwner *owner;
+    struct TaskNode *owner;
     u8 filler34[0x38 - 0x34];
     s32 posX;
     s32 posY;

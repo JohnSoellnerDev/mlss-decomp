@@ -64,18 +64,18 @@ struct Actor;
 u32 actor_init_linked(struct Actor *body)
 {
     struct Actor *partner;
-    const u8 *anim;
+    const struct Attack *attack;
 
     gWorld->flagsC.bits.bit4 = 1;
     body->paramA8 = 0;
     partner = body->owner;
-    anim = body->anim;
+    attack = body->attack;
     if (body->handler68 != NULL)
     {
         body->handler68(body);
     }
     body->owner = partner;
-    body->anim = anim;
+    body->attack = attack;
     obj_list_push_default(body);
     body->flags77.bits.unk77_5 = 0;
     body->flags77.bits.unk77_6 = 0;
@@ -351,7 +351,7 @@ u32 pair_begin(struct Actor *body)
     struct Actor *partner;
     struct Actor *hero_a_body;
     struct Actor *hero_b_body;
-    const u8 *anim;
+    const struct Attack *attack;
     struct BroStats *entry;
 
     entry = (*party)->bros - (data->id + 1);
@@ -361,9 +361,9 @@ u32 pair_begin(struct Actor *body)
     partner = body->owner;
     hero_b_body->owner = partner;
     hero_a_body->owner = partner;
-    anim = body->anim;
-    hero_b_body->anim = anim;
-    hero_a_body->anim = anim;
+    attack = body->attack;
+    hero_b_body->attack = attack;
+    hero_a_body->attack = attack;
     partner->savedState = NULL;
     hero_b_body->savedState = NULL;
     hero_a_body->savedState = NULL;

@@ -408,7 +408,7 @@ void spawn_child_4025_adopt(struct Actor *obj)
         hitCheck->mode.bits.side = SIDE_OUT;
     }
     hitCheck->owner = parentBody->owner;
-    hitCheck->anim = parentBody->anim;
+    hitCheck->attack = parentBody->attack;
     hitCheck->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
     hitCheck->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
     hitCheck->sprite->flags.bits.mode = 0;
@@ -633,7 +633,7 @@ void set_anim_14_spawn_child(struct Actor *obj)
         child->flags77.bits.unk77_6 = 0;
         child->flags77.bits.unk77_5 = 0;
         child->handler68 = on_arrive;
-        child->anim = obj->anim;
+        child->attack = obj->attack;
         child->owner = obj->owner;
         obj_list_push_default(child);
         child->handlers[0] = actor_link_anim_minus1;
@@ -777,7 +777,7 @@ void timer_spawn_child_402f(struct Actor *obj)
             child->flags77.bits.unk77_6 = 0;
             child->flags77.bits.unk77_5 = 0;
             child->handler68 = on_arrive;
-            child->anim = obj->anim;
+            child->attack = obj->attack;
             child->owner = obj->owner;
             child->drawGroup = obj->drawGroup;
             child->state = set_anim1_mode4;
@@ -1007,7 +1007,7 @@ void set_anim_10_spawn_child_random(struct Actor *obj)
         child->flags77.bits.unk77_6 = 0;
         child->flags77.bits.unk77_5 = 0;
         child->handler68 = on_arrive;
-        child->anim = obj->anim;
+        child->attack = obj->attack;
         child->owner = obj->owner;
         side = mt19937_next() & 1;
         gSpotSide = side;
@@ -1140,7 +1140,7 @@ void spawn_child_4059_moving(struct Actor *obj)
     child->flags77.bits.unk77_6 = 0;
     child->flags77.bits.unk77_5 = 0;
     child->handler68 = on_arrive;
-    child->anim = obj->anim;
+    child->attack = obj->attack;
     child->owner = obj->owner;
     obj_list_push_default(child);
 }

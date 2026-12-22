@@ -34,7 +34,7 @@ s32 pair_start_pose_then_place(struct Actor *body)
     struct Actor *hero_a_body;
     struct Actor *hero_b_body;
     struct Actor *partner;
-    const u8 *anim;
+    const struct Attack *attack;
     struct BroStats *record;
     struct World *world;
     struct Party **party = &gParty;
@@ -48,9 +48,9 @@ s32 pair_start_pose_then_place(struct Actor *body)
     partner = body->owner;
     hero_b_body->owner = partner;
     hero_a_body->owner = partner;
-    anim = body->anim;
-    hero_b_body->anim = anim;
-    hero_a_body->anim = anim;
+    attack = body->attack;
+    hero_b_body->attack = attack;
+    hero_a_body->attack = attack;
     partner->savedState = NULL;
     hero_b_body->savedState = NULL;
     hero_a_body->savedState = NULL;

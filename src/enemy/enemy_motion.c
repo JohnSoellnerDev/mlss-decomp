@@ -11,7 +11,6 @@
 #include "struct/vec3.h"
 #include "struct/sensor_box.h"
 #include "struct/behavior.h"
-#include "struct/flags20_c.h"
 #include "struct/flags20_d.h"
 #include "struct/flags1_d6.h"
 #include "struct/vt_slot.h"

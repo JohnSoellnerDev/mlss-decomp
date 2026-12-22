@@ -612,7 +612,7 @@ void spawn_child_part(struct Actor *body)
         child->state = companion_jump_land_step_toward_partner;
         child->handler68 = on_arrive;
         child->handler54 = reset_to_counter_state;
-        child->anim = body->anim;
+        child->attack = body->attack;
         obj_list_push_default(child);
         child->handlers[1] = contact_effect;
         child->handlers[2] = slot_contact_effect;
@@ -634,7 +634,7 @@ void spawn_child_part(struct Actor *body)
         child->dy = divide(-jumpDX * jumpDX + span / 2, span);
         set_slot_value(0x89, minusOne);
         sprite_set_action(body, 0x12, 0, 0);
-        body->anim = NULL;
+        body->attack = NULL;
         body->state = NULL;
         body->handler68 = NULL;
     }
@@ -668,9 +668,9 @@ void companion_jump_land_step_toward_partner(struct Actor *body)
 
         owner->state = set_state_when_shown;
         owner->handler68 = on_arrive;
-        owner->anim = body->anim;
+        owner->attack = body->attack;
         sprite_set_action(owner, 0x13, 0, 0);
-        body->anim = NULL;
+        body->attack = NULL;
         obj_release(body);
     }
 }
@@ -866,8 +866,8 @@ void fall_step_then_remove(struct Actor *body)
         struct Actor *linked = &body->part->body;
 
         linked->handler68 = on_arrive;
-        linked->anim = body->anim;
-        body->anim = (const u8 *)pending;
+        linked->attack = body->attack;
+        body->attack = NULL;
         if (linked->part->hp != 0)
         {
             linked->state = set_state_when_shown;

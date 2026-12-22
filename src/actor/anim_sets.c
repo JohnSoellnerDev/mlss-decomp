@@ -48,7 +48,7 @@ void spawn_actor_children(struct Actor *obj)
             children[i]->flags77.bits.unk77_6 = 0;
             children[i]->flags77.bits.unk77_5 = 0;
             children[i]->handler68 = on_arrive;
-            children[i]->anim = obj->anim;
+            children[i]->attack = obj->attack;
             children[i]->owner = obj->owner;
             obj_list_push_default(children[i]);
             children[i]->handlers[0] = step_countdown_notify_or_place;
@@ -89,7 +89,7 @@ void spawn_child_8031(struct Actor *obj)
         digit->flags77.bits.unk77_6 = 0;
         digit->flags77.bits.unk77_5 = 0;
         digit->handler68 = on_arrive;
-        digit->anim = obj->anim;
+        digit->attack = obj->attack;
         digit->owner = obj->owner;
         digit->timer = obj->paramA0;
         digit->param9C = 60;
@@ -189,7 +189,7 @@ void spawn_child_4048_aim(struct Actor *obj)
         child->flags77.bits.unk77_6 = 0;
         child->flags77.bits.unk77_5 = 0;
         child->handler68 = on_arrive;
-        child->anim = obj->anim;
+        child->attack = obj->attack;
         child->owner = obj->owner;
         obj_list_push_default(child);
         child->state = update_pose_index;
@@ -312,7 +312,7 @@ u32 anim_sets_spawn_random_child(struct Actor *obj, u32 lastKindArg)
     child->flags77.bits.unk77_6 = 0;
     child->flags77.bits.unk77_5 = 0;
     child->handler68 = on_arrive;
-    child->anim = obj->anim;
+    child->attack = obj->attack;
     child->owner = obj->owner;
     obj_list_push_default(child);
 
@@ -487,7 +487,7 @@ void spawn_child_4049_move(struct Actor *obj)
         child->flags77.bits.unk77_6 = 0;
         child->flags77.bits.unk77_5 = 0;
         child->handler68 = on_arrive;
-        child->anim = obj->anim;
+        child->attack = obj->attack;
         child->owner = obj->owner;
         obj_list_push_default(child);
 

@@ -26,7 +26,7 @@ u32 random_jump_c(struct Actor *obj)
     struct BroStats *member;
     s32 (*sqrt_fn)(u32);
 
-    obj->anim = gAnim278;
+    obj->attack = gAnim278;
     member = gParty->bros;
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
@@ -58,7 +58,7 @@ u32 random_jump_d(struct Actor *obj)
     struct BroStats *member;
     s32 (*sqrt_fn)(u32);
 
-    obj->anim = gAnim374;
+    obj->attack = gAnim374;
     member = gParty->bros;
     member++;
     obj->flags77.bits.unk77_6 = 0;
@@ -253,7 +253,7 @@ u32 random_jump_e(struct Actor *obj)
     struct BroStats *member;
     s32 (*sqrt_fn)(u32);
 
-    obj->anim = gAnim278;
+    obj->attack = gAnim278;
     member = gParty->bros;
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
@@ -285,7 +285,7 @@ u32 random_jump_f(struct Actor *obj)
     struct BroStats *member;
     s32 (*sqrt)(u32);
 
-    obj->anim = gAnim374;
+    obj->attack = gAnim374;
     member = gParty->bros;
     member++; /* entry 1 */
     obj->flags77.bits.unk77_6 = 0;
@@ -481,7 +481,7 @@ u32 random_pause_jump_c(struct Actor *obj)
     struct BroStats *member;
     s32 (*sqrt_fn)(u32);
 
-    obj->anim = gAnim278;
+    obj->attack = gAnim278;
     member = gParty->bros;
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
@@ -513,7 +513,7 @@ u32 random_pause_jump_d(struct Actor *obj)
     struct BroStats *member;
     s32 (*sqrt_fn)(u32);
 
-    obj->anim = gAnim374;
+    obj->attack = gAnim374;
     member = gParty->bros;
     member++;
     obj->flags77.bits.unk77_6 = 0;

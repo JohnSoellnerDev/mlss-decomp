@@ -66,7 +66,7 @@ void map_obj_spawn_child(struct Actor *obj)
         obj->child = shot;
         obj_child_flags(obj, shot, 0x40);
         shot->handler68 = on_arrive;
-        shot->anim = obj->anim;
+        shot->attack = obj->attack;
         shot->owner = obj->owner;
         obj_list_push_default(shot);
         shot->handlers[1] = obj_query_part_settle;
@@ -118,7 +118,7 @@ void pose_steps_obj_pose_active_spawn_child(struct Actor *obj)
         effect->flags.bits.bit0 = 1;
         copy_flags77_bits(obj, effect);
         effect->handler68 = on_arrive;
-        effect->anim = obj->anim;
+        effect->attack = obj->attack;
         effect->owner = obj->owner;
         effect->drawGroup = obj->drawGroup;
         effect->state = obj_part_ba_zero_finish;
@@ -395,7 +395,7 @@ void obj_pose_active_callback_clear_link(struct Actor *obj)
         {
             onArrive(obj);
         }
-        obj->anim = NULL;
+        obj->attack = NULL;
     }
 }
 
@@ -483,7 +483,7 @@ void obj_pose_active_spawn_child_b(struct Actor *obj)
         copy_flags77_bits(obj, shot);
         shot->state = obj_pose_active_action1_timer8;
         shot->handler68 = on_arrive;
-        shot->anim = obj->anim;
+        shot->attack = obj->attack;
         shot->owner = obj->owner;
         obj_list_push_default(shot);
         shot->handlers[0] = obj_place_sprite_1118_and_finish;

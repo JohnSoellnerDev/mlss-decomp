@@ -16,22 +16,6 @@ struct ActBits
     u8 unk6 : 2;
 };
 
-struct AnimFlags
-{
-    u8 low2 : 2;
-    u8 mode : 3;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct AnimMode121
-{
-    u8 low4 : 4;
-    u8 mid : 3;
-    u8 top : 1;
-};
-
 struct AnimPic
 {
     struct AnimPose *sprite;

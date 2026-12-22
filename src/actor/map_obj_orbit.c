@@ -44,7 +44,7 @@ void map_view_map_obj_setup_sprites(struct Actor *obj)
         inherit_flags_77(obj, upper);
         upper->state = slide_in_step;
         upper->handler68 = on_arrive;
-        upper->anim = obj->anim;
+        upper->attack = obj->attack;
         upper->owner = obj->owner;
         obj_list_push_default(upper);
         upper->u.dx = 0x100;
@@ -63,7 +63,7 @@ void map_view_map_obj_setup_sprites(struct Actor *obj)
         inherit_flags_77(obj, lower);
         lower->state = slide_in_step;
         lower->handler68 = on_arrive;
-        lower->anim = obj->anim;
+        lower->attack = obj->attack;
         lower->owner = obj->owner;
         obj_list_push_default(lower);
         lower->u.dx = 0x100;
@@ -261,7 +261,7 @@ void map_obj_action5_spawn(struct Actor *obj)
         head->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
         head->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
         head->handler68 = on_arrive;
-        head->anim = obj->anim;
+        head->attack = obj->attack;
         head->owner = obj->owner;
         head->drawGroup = obj->drawGroup;
 
@@ -337,7 +337,7 @@ void map_obj_action5_spawn(struct Actor *obj)
         piece0->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
         piece0->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
         piece0->handler68 = on_arrive;
-        piece0->anim = obj->anim;
+        piece0->attack = obj->attack;
         piece0->owner = obj->owner;
         obj_list_push_default(piece0);
         piece0->drawGroup = obj->drawGroup;
@@ -355,7 +355,7 @@ void map_obj_action5_spawn(struct Actor *obj)
         piece1->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
         piece1->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
         piece1->handler68 = on_arrive;
-        piece1->anim = obj->anim;
+        piece1->attack = obj->attack;
         piece1->owner = obj->owner;
         obj_list_push_default(piece1);
         piece1->drawGroup = obj->drawGroup;

@@ -13,11 +13,11 @@ struct TaskNode
     void (*fn)(struct TaskNode *);
     void *obj; /* the object the task works on */
     void *data;
-    u16 timer; /* list_add_task and the others clear it */
-    s16 unk12;
-    s16 unk14;
-    s16 unk16;
-    s16 unk18;
+    s16 timer; /* list_add_task and the others clear it */
+    s16 x;
+    s16 y;
+    s16 index;
+    s16 step;
     u8 filler1A[2];
 };
 

@@ -234,7 +234,7 @@ void orbit_slots_spawn_orbit_child(struct Actor *obj)
     child->flags77.bits.phase = 2;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
-    child->anim = gAnim284;
+    child->attack = gAnim284;
     flags = &child->mode.byte;
     *flags = *flags | 0x40;
     child->handler68 = on_arrive;
@@ -474,7 +474,7 @@ void orbit_slots_spawn_orbit_child_b(struct Actor *obj)
     child->flags77.bits.phase = 2;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
-    child->anim = gAnim284;
+    child->attack = gAnim284;
     flags = &child->mode.byte;
     *flags = *flags | 0x40;
     child->handler68 = on_arrive;
@@ -907,7 +907,7 @@ s32 jump_orbit_setup_list_slot_a(struct Actor *obj)
 {
     struct BroStats *entry;
 
-    obj->anim = gAnim374;
+    obj->attack = gAnim374;
     entry = &gParty->bros[1];
     clear_switches(obj);
     obj->part->damageScale = entry->unk2A;
@@ -923,7 +923,7 @@ s32 jump_orbit_setup_list_slot_b(struct Actor *obj)
     u8 *party;
     s32 (*isqrt)(s32);
 
-    obj->anim = gAnim278;
+    obj->attack = gAnim278;
     party = (u8 *)gParty;
     clear_switches(obj);
     obj->part->damageScale = ((struct BroStats *)party)->unk2A;
@@ -1078,7 +1078,7 @@ void jump_orbit_spawn_orbit_child_a(struct Actor *obj)
     child->flags77.bits.phase = 2;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
-    child->anim = gAnim284;
+    child->attack = gAnim284;
     child->mode.bits.bit6 = 1;
     child->handler68 = on_arrive;
     child->flags.bits.bit0 = 1;
@@ -1296,7 +1296,7 @@ void jump_orbit_spawn_orbit_child_b(struct Actor *obj)
     child->flags77.bits.phase = 2;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
-    child->anim = gAnim284;
+    child->attack = gAnim284;
     child->mode.bits.bit6 = 1;
     child->handler68 = on_arrive;
     child->flags.bits.bit0 = 1;
@@ -1582,7 +1582,7 @@ s32 pause_jump_b(struct Actor *obj)
 {
     struct BroStats *entry;
 
-    obj->anim = gAnim374;
+    obj->attack = gAnim374;
     entry = &gParty->bros[1];
     clear_switches(obj);
     obj->part->damageScale = entry->unk2A;
@@ -1600,7 +1600,7 @@ s32 pause_jump_a(struct Actor *obj)
 {
     struct BroStats *lead;
 
-    obj->anim = gAnim278;
+    obj->attack = gAnim278;
     lead = gParty->bros;
     clear_switches(obj);
     obj->part->damageScale = lead->unk2A;
@@ -1793,7 +1793,7 @@ void jump_orbit_spawn_orbit_child_c(struct Actor *obj)
     child->flags77.bits.phase = 2;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
-    child->anim = gAnim284;
+    child->attack = gAnim284;
     child->mode.bits.bit6 = 1;
     child->handler68 = on_arrive;
     child->flags.bits.bit0 = 1;
@@ -2039,7 +2039,7 @@ void hold_orbit_spawn_orbit_child_a(struct Actor *obj)
     child->flags77.bits.phase = 2;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
-    child->anim = gAnim284;
+    child->attack = gAnim284;
     child->mode.bits.bit6 = 1;
     child->handler68 = on_arrive;
     child->flags.bits.bit0 = 1;
@@ -2380,7 +2380,7 @@ s32 slot_begin_a(struct Actor *obj)
 {
     struct BroStats *member;
 
-    obj->anim = gAnim374;
+    obj->attack = gAnim374;
     member = &gParty->bros[1];
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
@@ -2399,7 +2399,7 @@ s32 slot_begin_b(struct Actor *obj)
 {
     struct BroStats *party;
 
-    obj->anim = gAnim278;
+    obj->attack = gAnim278;
     party = gParty->bros;
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;

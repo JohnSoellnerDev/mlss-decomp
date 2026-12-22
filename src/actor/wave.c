@@ -169,7 +169,7 @@ void obj_countdown_place_and_setup(struct Actor *obj)
             sprite_set_action(obj, 4, 0, 0);
             effect_spawn_at(0x2059, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
             owner = obj->owner;
-            power = *(u16 *)(obj->anim + 0xC); /* the halfword at 0xC of the anim record */
+            power = ((const struct EnemyAttack *)obj->attack)->power;
             part = obj->part;
             powScale = part->powScale;
             ownerPart = owner->part;
@@ -303,7 +303,7 @@ void obj_spawn_child_seq(struct Actor *obj)
             child->timer = 0;
             child->targetZ = 0;
             child->targetX = pick;
-            child->anim = obj->anim;
+            child->attack = obj->attack;
             effect_spawn_at(0x2061, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
             set_slot_value(0x85, -1);
         }
@@ -879,7 +879,7 @@ void random_launch_step(struct Actor *obj)
         launched->targetX = dist;
         launched->targetZ = kind;
         launched->state = obj_move_by_velocity_b;
-        launched->anim = obj->anim;
+        launched->attack = obj->attack;
         launched->handler68 = on_arrive;
         launched->flags77.bits.unk77_6 = 1;
         launched->flags77.bits.unk77_5 = 0;

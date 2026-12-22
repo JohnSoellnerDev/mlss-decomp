@@ -33,7 +33,7 @@ s32 hero_pair_start_c(struct Actor *body)
     struct Actor *heroA;
     struct Actor *heroB;
     struct Actor *partner;
-    const u8 *anim;
+    const struct Attack *attack;
     struct BroStats *poseRecord;
     struct World *world;
     struct Party **party = &gParty;
@@ -47,9 +47,9 @@ s32 hero_pair_start_c(struct Actor *body)
     partner = body->owner;
     heroB->owner = partner;
     heroA->owner = partner;
-    anim = body->anim;
-    heroB->anim = anim;
-    heroA->anim = anim;
+    attack = body->attack;
+    heroB->attack = attack;
+    heroA->attack = attack;
     partner->savedState = NULL;
     heroB->savedState = NULL;
     heroA->savedState = NULL;

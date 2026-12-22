@@ -3,7 +3,7 @@
  * screen. */
 
 #include "global.h"
-#include "struct/menu_owner.h"
+#include "struct/task_node.h"
 #include "struct/menu_entry.h"
 #include "struct/menu_table.h"
 #include "struct/table_entry.h"

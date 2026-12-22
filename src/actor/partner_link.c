@@ -62,7 +62,7 @@ void obj_spawn_part_child(struct Actor *obj)
         child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
         child->flags77.bits.unk77_5 = 0;
         child->handler68 = on_arrive;
-        child->anim = obj->anim;
+        child->attack = obj->attack;
         child->owner = obj->owner;
         obj_list_push_default(child);
         child->handlers[0] = obj_pair_link_state;
@@ -110,7 +110,7 @@ void actor_timed_effect_spawn_slide_child(struct Actor *obj)
             child->flags78.bits.kind = 4;
             copy_flags77_bits(obj, child);
             child->handler68 = on_arrive;
-            child->anim = obj->anim;
+            child->attack = obj->attack;
             child->owner = obj->owner;
             child->targetX = obj->baseX;
             child->drawGroup = obj->drawGroup;
@@ -165,7 +165,7 @@ void obj_spawn_child_by_slot(struct Actor *obj)
             child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
             child->flags77.bits.unk77_5 = 0;
             child->handler68 = on_arrive;
-            child->anim = obj->anim;
+            child->attack = obj->attack;
             child->owner = obj->owner;
             child->drawGroup = obj->drawGroup;
             obj_list_push_default(child);
@@ -621,7 +621,7 @@ void actor_spawn_motion_child(struct Actor *obj)
         child->flags78.bits.kind = 6;
         copy_flags77_bits(obj, child);
         child->handler68 = on_arrive;
-        child->anim = obj->anim;
+        child->attack = obj->attack;
         child->owner = obj->owner;
         obj_list_push_default(child);
         child->handlers[0] = actor_unlink_partners_and_release;
@@ -814,7 +814,7 @@ void actor_spawn_counted_child(struct Actor *obj)
             child->flags.bits.bit0 = 1;
             copy_flags77_bits(obj, child);
             child->handler68 = on_arrive;
-            child->anim = obj->anim;
+            child->attack = obj->attack;
             child->owner = obj->owner;
             child->drawDepth = obj->drawDepth + 1;
             obj->state = actor_action8_or_10_timer;

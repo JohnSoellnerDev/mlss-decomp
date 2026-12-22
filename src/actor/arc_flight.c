@@ -58,7 +58,7 @@ void obj_spawn_part_start(struct Actor *obj)
     child->handler68 = on_arrive;
     do
     {
-        child->anim = obj->anim;
+        child->attack = obj->attack;
         child->owner = obj->owner;
     } while (0);
     obj_list_push_default(child);
@@ -556,7 +556,7 @@ void part_arc_land_spawn(struct Actor *obj)
             child->flags78.bits.kind = 1;
             inherit_flags_77(obj, child);
             child->handler68 = on_arrive;
-            child->anim = obj->anim;
+            child->attack = obj->attack;
             child->owner = obj->owner;
             child->drawGroup = obj->drawGroup;
             child->timer = 30;
@@ -780,7 +780,7 @@ void obj_spawn_arc_child(struct Actor *obj)
         child->flags78.bits.kind = 1;
         inherit_flags_77(obj, child);
         child->handler68 = on_arrive;
-        child->anim = obj->anim;
+        child->attack = obj->attack;
         child->owner = obj->owner;
         obj_list_push_default(child);
         child->handlers[2] = obj_owner_check_place;
@@ -908,7 +908,7 @@ void obj_spawn_child_append(struct Actor *obj)
         spawned->flags78.bits.kind = 1;
         inherit_flags_77(obj, spawned);
         spawned->handler68 = on_arrive;
-        spawned->anim = obj->anim;
+        spawned->attack = obj->attack;
         spawned->owner = obj->owner;
         obj_list_push_default(spawned);
         spawned->handlers[0] = obj_link_owner_callback;

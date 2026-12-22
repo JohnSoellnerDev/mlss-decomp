@@ -31,7 +31,7 @@ u32 hero_pair_start(struct Actor *body)
     struct Actor *partner;
     struct Actor *hero_a_body;
     struct Actor *hero_b_body;
-    u32 anim;
+    const struct Attack *attack;
     struct BroStats *entry;
 
     entry = (*party)->bros - (data->id + 1);
@@ -41,9 +41,9 @@ u32 hero_pair_start(struct Actor *body)
     partner = body->owner;
     hero_b_body->owner = partner;
     hero_a_body->owner = partner;
-    anim = (u32)body->anim;
-    hero_b_body->anim = (const u8 *)anim;
-    hero_a_body->anim = (const u8 *)anim;
+    attack = body->attack;
+    hero_b_body->attack = attack;
+    hero_a_body->attack = attack;
     partner->savedState = NULL;
     hero_b_body->savedState = NULL;
     hero_a_body->savedState = NULL;
@@ -487,7 +487,7 @@ u32 pair_meet_hero_pair_start_b(struct Actor *body)
     struct Actor *body_a;
     struct Actor *body_b;
     struct Actor *partner;
-    const u8 *anim;
+    const struct Attack *attack;
 
     party_rec = gParty->bros - (body->part->id + 1);
     body->part->damageScale = party_rec->unk2A;
@@ -496,9 +496,9 @@ u32 pair_meet_hero_pair_start_b(struct Actor *body)
     partner = body->owner;
     body_b->owner = partner;
     body_a->owner = partner;
-    anim = body->anim;
-    body_b->anim = anim;
-    body_a->anim = anim;
+    attack = body->attack;
+    body_b->attack = attack;
+    body_a->attack = attack;
     partner->savedState = NULL;
     body_b->savedState = NULL;
     body_a->savedState = NULL;

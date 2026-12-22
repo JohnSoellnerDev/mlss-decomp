@@ -311,7 +311,7 @@ struct TaskNode *popup_digit_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
     u32 glyphIndex;
     u32 glyphTile;
     const u8 *table;
-    u32 fn;
+    void (*fn)(struct TaskNode *);
     u32 zero;
     void (*copy)(u8 *, u8 *, u32);
 
@@ -324,11 +324,11 @@ struct TaskNode *popup_digit_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
     zero = 0;
     pworld = &gWorld;
     state = *pworld;
-    fn = (u32)task_anim_countdown;
+    fn = task_anim_countdown;
     t = state->taskFree;
     state->taskFree = t->next;
     t->next = state->taskList;
-    t->fn = (void *)fn;
+    t->fn = fn;
     t->timer = zero;
     state->taskList = t;
     task = t;
@@ -2489,7 +2489,6 @@ struct PoolNode10
     u8 filler4[0x10 - 0x04];
 };
 
-struct TaskNode;
 struct SpriteTask;
 struct MapObj;
 struct PartObj;
@@ -4124,7 +4123,7 @@ void noop_callback_0808261C(void)
  * group's ids are made resident with ensure_code_entry. A 0 ends the list early. */
 void run_sequence_of_obj(struct Actor *obj)
 {
-    u16 *base = *((u16 **)obj->anim);
+    u16 *base = *((u16 **)obj->attack);
     u16 *cursor = base + 1;
     u16 item;
 
@@ -4168,7 +4167,7 @@ void run_sequence_of_obj(struct Actor *obj)
    ensure_code_entry. Returns at the 0 that ends the list. */
 void run_sequence_of_obj_b(struct Actor *obj)
 {
-    u16 *cursor = *((u16 **)obj->anim);
+    u16 *cursor = *((u16 **)obj->attack);
     u16 id;
 
     if (cursor == NULL)
@@ -4603,8 +4602,9 @@ void init_sprite_pools(void)
  * into gObjPaletteShadow (the OBJ palette shadow), then handles the top tile upload
  * (starts its decompression, or copies the unpacked tiles to VRAM and pops it),
  * and sets unpackBusy while gUnpackQueue still holds decompression jobs.
+ * startLine, the scanline the frame started on, is not used.
  */
-void refresh_sprite_display(void)
+void refresh_sprite_display(u8 startLine)
 {
     u32 dirty;
     u8 *palDst;

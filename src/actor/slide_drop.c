@@ -37,7 +37,7 @@ void obj_spawn_child_412b(struct Actor *obj)
         child->flags.bits.bit0 = 1;
         inherit_flags_77(obj, child);
         child->handler68 = on_arrive;
-        child->anim = obj->anim;
+        child->attack = obj->attack;
         child->owner = obj->owner;
         child->drawGroup = obj->drawGroup;
         child->targetX = obj->baseX + 0x2200;
@@ -154,7 +154,7 @@ void actor_start_pair(struct Actor *obj)
             shot->flags78.bits.kind = 1;
             copy_flags77_bits(obj, shot);
             shot->handler68 = on_arrive;
-            shot->anim = obj->anim;
+            shot->attack = obj->attack;
             shot->owner = obj->owner;
             shot->drawGroup = obj->drawGroup;
             obj_list_push_default(shot);
@@ -171,7 +171,7 @@ void actor_start_pair(struct Actor *obj)
             shot->flags78.bits.kind = 1;
             copy_flags77_bits(obj, shot);
             shot->handler68 = on_arrive;
-            shot->anim = obj->anim;
+            shot->attack = obj->attack;
             shot->owner = obj->owner;
             shot->drawGroup = obj->drawGroup;
             obj_list_push_default(shot);

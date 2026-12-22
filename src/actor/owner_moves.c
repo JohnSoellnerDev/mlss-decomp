@@ -219,7 +219,7 @@ void obj_spawn_child_a(struct Actor *obj)
         child->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
         child->state = obj_retarget_a;
         child->handler68 = on_arrive;
-        child->anim = obj->anim;
+        child->attack = obj->attack;
         child->owner = obj->owner;
         obj_list_push_default(child);
         child->handlers[2] = obj_start_move_if_zero;
@@ -240,7 +240,7 @@ void obj_spawn_child_a(struct Actor *obj)
         thirdY = (ownerPart->homeY - child->baseY) / 3;
         child->dhStep =
             jump_velocity(dxp, dyp, dhp, thirdX, thirdY, *limitp - child->baseZ, 0x3C00, 0x4CC, 0xFD, NULL);
-        obj->anim = NULL;
+        obj->attack = NULL;
         sprite_set_action(obj, (obj->owner->part->id == -1) ? 5 : 9, 0, 0);
         obj->sprite->flags.bits.mode = 1;
         obj->state = obj_pose_update_if_active;
@@ -393,7 +393,7 @@ void owner_moves_obj_spawn_child_b(struct Actor *obj)
         child->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
         child->state = obj_retarget_b;
         child->handler68 = on_arrive;
-        child->anim = obj->anim;
+        child->attack = obj->attack;
         child->owner = obj->owner;
         obj_list_push_default(child);
         child->handlers[2] = obj_start_move_if_zero;
@@ -414,7 +414,7 @@ void owner_moves_obj_spawn_child_b(struct Actor *obj)
         thirdY = (ownerPart->homeY - child->baseY) / 3;
         child->dhStep = jump_velocity(dxp, dyp, dhp, thirdX, thirdY, obj->ground - child->baseZ, 0x3C00,
                                       0x4CC, 0xFD, NULL);
-        obj->anim = NULL;
+        obj->attack = NULL;
         sprite_set_action(obj, (obj->owner->part->id == -1) ? 5 : 9, 0, 0);
         obj->sprite->flags.bits.mode = 1;
         obj->state = obj_pose_update_b;

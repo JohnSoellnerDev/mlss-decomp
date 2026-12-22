@@ -48,13 +48,6 @@ struct Word208Bits
     u8 rest : 5;
 } __attribute__((packed));
 
-/* PairSub+0x33C / +0x33D: bits 0-6 a signed index into Room.entries (-1: none). */
-struct EntryIndex7
-{
-    s8 idx : 7;
-    u8 rest : 1;
-} __attribute__((packed));
-
 /* Room.flags2A9: bits 2-4 pick the sound in a gSlotValueTable row. */
 struct Field2A9Bits
 {
@@ -365,13 +358,6 @@ struct PairHalves
     u16 h27A;
     u8 filler27C[0x282 - 0x27C];
     u16 h282;
-};
-
-/* PairSub byte 0x214, bits 0-2. */
-struct SubLo3
-{
-    u8 lo3 : 3;
-    u8 rest : 5;
 };
 
 u8 object_mode_check(void *obj);
@@ -691,13 +677,6 @@ struct ObjFlags209
     u8 bit0 : 1;
     u8 dirty : 4;
     u8 hi3 : 3;
-};
-
-struct ObjKind24
-{
-    u8 filler0[0x24];
-    u8 kind : 3;
-    u8 rest : 5;
 };
 
 void obj_update_oam(struct Task *task)

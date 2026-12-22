@@ -130,7 +130,7 @@ void start_child_chain(struct Actor *body)
                     child->param9C = *srcTime;
                     child->paramA0 = *srcA0;
                     child->paramA4 = *srcA4;
-                    child->anim = body->anim;
+                    child->attack = body->attack;
                     child->flags.bits.bit0 = 0;
                     bits = &child->flags78.byte;
                     *bits = (*bits & 0x1F) | 0x40;
@@ -346,7 +346,7 @@ void float_parts_spawn_part_child(struct Actor *body)
         child->node = sprite_node_take();
         child->node->sprite = child->sprite;
         child->node->chain = &child->nodes;
-        child->anim = body->anim;
+        child->attack = body->attack;
         child->owner = body->owner;
         child->targetX = child->posX;
         child->targetY = child->posY;
@@ -492,7 +492,7 @@ void spawn_small_child(struct Actor *body)
         orbit->node = sprite_node_take();
         orbit->node->sprite = orbit->sprite;
         orbit->node->chain = &orbit->nodes;
-        orbit->anim = body->anim;
+        orbit->attack = body->attack;
         orbit->owner = body->owner;
         orbit->targetX = orbit->posX;
         orbit->targetY = orbit->posY;

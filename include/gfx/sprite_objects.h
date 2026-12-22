@@ -143,7 +143,7 @@ void state_move_then_image(struct SpriteTask *task);
 void state_move_then_check_bit3(struct SpriteTask *task);
 void state_wait_mode_bit1(struct SpriteTask *task);
 void init_sprite_pools(void);
-void refresh_sprite_display(void);
+void refresh_sprite_display(u8 startLine);
 void preload_resource_list(u16 *list);
 void queue_display_entry(u32 mode, void *packed, void *dst, u32 size, u32 unpackBuf, u32 srcOffset);
 void load_table_entries(u16 code);

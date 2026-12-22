@@ -512,7 +512,7 @@ void start_place_on_part_44(struct Actor *obj)
     }
 }
 
-/* Counts (s16)obj->timer down one frame at a time. When it reaches zero, starts
+/* Counts obj->timer down one frame at a time. When it reaches zero, starts
  * animation 0x10 and hands the object over to action_part_states_spawn_part_child. */
 void count_down_then_action_16(struct Actor *obj)
 {

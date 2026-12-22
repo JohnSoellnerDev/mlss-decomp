@@ -5,13 +5,13 @@
 #include "struct/party.h"
 #include "struct/bro_attack_flags.h"
 #include "struct/bit4_bits.h"
+#include "struct/work.h"
 #include "struct/world.h"
-#include "struct/state_owner.h"
-#include "struct/status_row.h"
+#include "struct/task_node.h"
+#include "struct/bros_attack.h"
 #include "struct/sys.h"
 #include "struct/byte_bits.h"
 #include "struct/sys_keys.h"
-#include "struct/menu_owner.h"
 #include "struct/sprite.h"
 #include "battle/battle_display.h"
 #include "battle/battle_end.h"
@@ -41,7 +41,7 @@
 /* Starts a scene: turns on the serial link, puts every world part back at its home position,
    sets the two brothers' motions for their current poses, lists the party slots that are in use
    (unit ids 1..17, not 0xFF) into unk32C, and moves the task on to state_prepare_world. */
-void world_begin_scene(u32 *task)
+void world_begin_scene(struct TaskNode *task)
 {
     s32 i;
     struct ActorPart *part;
@@ -92,13 +92,13 @@ void world_begin_scene(u32 *task)
     }
     gWorld->itemCount = listCount;
     gWorld->round = 1;
-    task[1] = (u32)state_prepare_world;
+    task->fn = state_prepare_world;
 }
 
 /* State: once the world entry is ready, loads the VRAM tiles, clears the text pointers, resets both
  * brothers' bytes at 0x34A, fills 0x200 bytes of sprite VRAM (0x06017600) with 0x33, sets world mode
  * bits 2 and the current flags, and moves the task on to world_objects_tick. */
-void state_prepare_world(u32 *task)
+void state_prepare_world(struct TaskNode *task)
 {
     u8 ready;
     s32 bro;
@@ -119,59 +119,47 @@ void state_prepare_world(u32 *task)
         gWorld->mode.bits.lo2 = 2;
         set_cur_flags_both(1);
         gWorld->params->fadeColour = ready;
-        task[1] = (u32)world_objects_tick; /* the task's state */
+        task->fn = world_objects_tick; /* the task's state */
     }
 }
 
-/* Ends the world's eight objects (WORLD->parts; each holds an actor at +8): runs each one's
-   callback once, and takes each one that still has a sprite off the object list, clearing its motion
-   (+0xB6..+0xBB), flag bits and callbacks. Then clears the list entries and goes on to
-   state_select_target, or to state_wait_free_slots while world byte 4 or 5 is 0. */
-void world_objects_tick(u32 *owner)
+/* Ends the actions of the eight battlers: runs each one's handler68 once, and takes each one that still has a
+   sprite off the object list, clearing its speed counters, flag bits and handlers. Then clears the list entries
+   and goes on to state_select_target, or to state_wait_free_slots when one side has nobody left. */
+void world_objects_tick(struct TaskNode *owner)
 {
     s32 i;
-    u8 *part;
-    u8 *parts;
-    s32 off;
-    u32 zero;
-    void (*next)(void);
-    void (*callback)(u8 *);
+    struct ActorPart *part;
+    void (*next)(struct TaskNode *);
 
-    for (i = 0, zero = 0; i < 8; i++)
+    for (i = 0; i < 8; i++)
     {
-        parts = (u8 *)gWorld;
-        off = i << 2;
-        parts += 0x58; /* WORLD->parts */
-        part = *(u8 **)(parts + off);
-        callback = *(void (**)(u8 *))(part + 0x70);
-        if (callback != NULL)
+        part = gWorld->slots[i];
+        if (part->body.handler68 != NULL)
+            part->body.handler68(&part->body);
+        if (part->body.sprite != NULL)
         {
-            callback(part + 8);
-        }
-        /* WorldPart.gfx: the actor has a sprite */
-        if (*(void **)(part + 0x10) != NULL)
-        {
-            obj_list_remove((struct Actor *)(part + 8));
-            *(u16 *)(part + 0xB6) = zero;
-            *(u16 *)(part + 0xB8) = zero;
-            *(u16 *)(part + 0xBA) = zero;
-            part[0x7E] &= 0x7F;
-            ((struct Bit4Bits *)(part + 0x80))->bit4 = 0;
-            *(u32 *)(part + 0x74) = zero;
-            *(u32 *)(part + 0x70) = zero;
-            *(u32 *)(part + 0x5C) = zero;
+            obj_list_remove(&part->body);
+            part->body.u.dx = 0;
+            part->body.dy = 0;
+            part->body.dh = 0;
+            part->body.mode.bits.bit7 = 0;
+            part->body.flags78.bits.b4 = 0;
+            part->body.attack = NULL;
+            part->body.handler68 = NULL;
+            part->body.handler54 = NULL;
         }
     }
     clear_list_entries();
     if (gWorld->heroesLeft == 0 || gWorld->enemiesLeft == 0)
     {
-        next = (void (*)(void))state_wait_free_slots;
+        next = state_wait_free_slots;
     }
     else
     {
-        next = (void (*)(void))state_select_target;
+        next = state_select_target;
     }
-    owner[1] = (u32)next; /* the owner task's state */
+    owner->fn = next; /* the owner task's state */
 }
 
 /* Picks the next acting figure for the state's turn: among the eight world parts whose ctrl bits (0x7E & 6)
@@ -179,7 +167,7 @@ void world_objects_tick(u32 *owner)
    0x11C / 256; a part at 0x12C == 0xE scores highest) wins, ties broken at random. The second bro can
    replace the pick depending on bro2Pose. With no candidate, the parts are released and the skip counter
    goes up. Otherwise the figure is marked busy, its turn count goes up and the task starts state_start. */
-void state_select_target(u32 *task)
+void state_select_target(struct TaskNode *task)
 {
     struct ActorPart *target;
     s32 bestScore;
@@ -283,16 +271,16 @@ void state_select_target(u32 *task)
     gWorld->active = target;
     target->flags110.bits.hadTurn = 1;
     target->turnCount++;
-    task[1] = (u32)state_start;
+    task->fn = state_start;
     spawn_slot_markers();
-    *(u16 *)(task + 6) = 0;
+    task->step = 0;
     if (target->id < 0)
     {
         release_slot_objects();
         if (target->gearEffect[1] == 0xB)
-            *(u16 *)(task + 6) = 1;
+            task->step = 1;
         if (target->gearEffect[0] == 3)
-            *(u16 *)(task + 6) |= 2;
+            task->step |= 2;
     }
 }
 
@@ -312,36 +300,27 @@ struct ObjMode12
     u8 hi : 5;
 };
 
-struct FigObj
-{
-    u8 filler0[4];
-    u32 unk4;
-    u32 unk8;
-    u8 filler0C[0x10 - 0xC];
-    u16 unk10;
-};
-
 struct Actor;
 
 /* Starts the active bro's turn: the turn goes on to state_ready_check when owner->unk18 is set, else to
    state_wait_menu. Status bits 8-9 (0x100, 0x200) count down in timer12; when it runs out, bit 8 is
    lifted by anim_bit100_release, or for bit 9 the bro is put back on the ground with action 5 and the
    bits are cleared. That turn first runs the follow-up (state_call_saved_if_flag /
-   state_call_active_callback) and keeps the chosen state as the saved one (gWorkBuf + 0x8E58). */
-void state_start(struct StateOwner *owner)
+   state_call_active_callback) and keeps the chosen state as the saved one (Work.savedState). */
+void state_start(struct TaskNode *owner)
 {
     struct ActorPart *battler;
-    u32 next;
+    void (*next)(struct TaskNode *);
     s32 kind;
 
     battler = gWorld->active;
     sprite_load_active_tables();
-    kind = owner->unk18;
-    next = (u32)state_wait_menu;
+    kind = owner->step;
+    next = state_wait_menu;
     if (kind != 0)
-        next = (u32)state_ready_check;
-    owner->callback = next;
-    battler->turns.bits.bit21 = 0;
+        next = state_ready_check;
+    owner->fn = next;
+    battler->turns.bits.statusEnds = 0;
     if (battler->status & 0x100)
     {
         u32 left = battler->turns.bits.status8 - 1;
@@ -350,8 +329,8 @@ void state_start(struct StateOwner *owner)
         if ((left & 7) == 0)
         {
             anim_bit100_release(battler);
-            *(u32 *)(gWorkBuf + 0x8E58) = owner->callback;
-            owner->callback = (u32)state_call_saved_if_flag;
+            ((struct Work *)gWorkBuf)->savedState = owner->fn;
+            owner->fn = state_call_saved_if_flag;
         }
     }
     else if (battler->status & 0x200)
@@ -362,8 +341,8 @@ void state_start(struct StateOwner *owner)
         if ((left & 7) == 0)
         {
             place_and_start_action5(&battler->body, 0x10, 0x500);
-            *(u32 *)(gWorkBuf + 0x8E58) = owner->callback;
-            owner->callback = (u32)state_call_active_callback;
+            ((struct Work *)gWorkBuf)->savedState = owner->fn;
+            owner->fn = state_call_active_callback;
             battler->status &= 0xFCFF;
         }
     }
@@ -373,32 +352,32 @@ void state_start(struct StateOwner *owner)
    flags0C bit 7). When neither bro is under status bit 8, the joint move starts (figure_pair_begin),
    keeping this state as the saved one; otherwise the turn goes on to state_select_by_status, with
    state_wait_menu as the saved state. */
-void state_ready_check(struct StateOwner *owner)
+void state_ready_check(struct TaskNode *owner)
 {
     struct World *world;
-    void (*fn)(struct StateOwner *);
+    void (*fn)(struct TaskNode *);
 
     world = gWorld;
     if (world->active->id < 0 && (world->flagsC.byte & 0x80))
     {
         if (((world->fig[0]->status | world->fig[1]->status) & 0x100) == 0)
         {
-            *(u32 *)(gWorkBuf + 0x8E58) = owner->callback;
-            owner->callback = (u32)figure_pair_begin;
+            ((struct Work *)gWorkBuf)->savedState = owner->fn;
+            owner->fn = figure_pair_begin;
             return;
         }
     }
-    owner->unk12 = 2;
-    owner->unk14 = 2;
-    fn = (void (*)(struct StateOwner *))state_select_by_status;
-    owner->callback = (u32)fn;
-    *(u32 *)(gWorkBuf + 0x8E58) = (u32)state_wait_menu;
+    owner->x = 2;
+    owner->y = 2;
+    fn = state_select_by_status;
+    owner->fn = fn;
+    ((struct Work *)gWorkBuf)->savedState = state_wait_menu;
     fn(owner);
 }
 
 /* Heals the active bro after its effect (state_place_sprite_at_obj): owner->unk18 bit 0 adds owner->unk12 HP,
  * bit 1 adds owner->unk14 BP, each shown as popup digits and capped at the maximum. */
-void state_move(struct StateOwner *owner)
+void state_move(struct TaskNode *owner)
 {
     struct World *world;
     struct ActorPart *bro;
@@ -410,37 +389,37 @@ void state_move(struct StateOwner *owner)
         return;
     bro = world->active;
     body = &bro->body;
-    kind = owner->unk18;
+    kind = owner->step;
     switch (kind)
     {
     case 1:
-        popup_digit_spawn((s16)owner->unk12, body->baseX / 0x100, body->baseY / 0x100,
+        popup_digit_spawn((s16)owner->x, body->baseX / 0x100, body->baseY / 0x100,
                           signed_byte_e4((struct PartObj *)bro), kind);
         break;
     case 2:
-        popup_digit_spawn((s16)owner->unk14, body->baseX / 0x100, body->baseY / 0x100,
+        popup_digit_spawn((s16)owner->y, body->baseX / 0x100, body->baseY / 0x100,
                           signed_byte_e4((struct PartObj *)bro), 1);
         break;
     case 3:
-        popup_digit_spawn((s16)owner->unk12, body->baseX / 0x100 + 0xC, body->baseY / 0x100 + 4,
+        popup_digit_spawn((s16)owner->x, body->baseX / 0x100 + 0xC, body->baseY / 0x100 + 4,
                           signed_byte_e4((struct PartObj *)bro), 1);
-        popup_digit_spawn((s16)owner->unk14, body->baseX / 0x100 - 0xC, body->baseY / 0x100 - 4,
+        popup_digit_spawn((s16)owner->y, body->baseX / 0x100 - 0xC, body->baseY / 0x100 - 4,
                           signed_byte_e4((struct PartObj *)bro), 1);
         break;
     }
-    if (owner->unk18 & 1)
+    if (owner->step & 1)
     {
-        bro->hp += owner->unk12;
+        bro->hp += owner->x;
         if (bro->hp > bro->maxHp)
             bro->hp = bro->maxHp;
     }
-    if (owner->unk18 & 2)
+    if (owner->step & 2)
     {
-        bro->bp += owner->unk14;
+        bro->bp += owner->y;
         if (bro->bp > bro->maxBp)
             bro->bp = bro->maxBp;
     }
-    owner->callback = (u32)state_restore_saved_when_flag;
+    owner->fn = state_restore_saved_when_flag;
 }
 
 /* Battle state before the active battler picks an action. A bro's turn (slot < 0) with a joint move
@@ -448,7 +427,7 @@ void state_move(struct StateOwner *owner)
    (figure_pair_begin, keeping this state as the saved one). Otherwise a battler that can't act
    (status bits 0-1) and has more than this turn of it left (timer0 != 1) wobbles in place and the
    turn goes to state_obj_wait_then_select; else on to state_update_bits. */
-void state_wait_menu(struct StateOwner *owner)
+void state_wait_menu(struct TaskNode *owner)
 {
     struct World *world;
     struct ActorPart *battler;
@@ -459,21 +438,21 @@ void state_wait_menu(struct StateOwner *owner)
     {
         if (((world->fig[0]->status | world->fig[1]->status) & 0x100) == 0)
         {
-            *(u32 *)(gWorkBuf + 0x8E58) = owner->callback;
-            owner->callback = (u32)figure_pair_begin;
+            ((struct Work *)gWorkBuf)->savedState = owner->fn;
+            owner->fn = figure_pair_begin;
             return;
         }
     }
     sprite_load_active_tables();
     /* status bits 0-1, and the low byte of the countdown word after it (timer0) */
-    if ((battler->status & 3) != 0 && (battler->turns.bytes[0] & 7) != 1)
+    if ((battler->status & 3) != 0 && (battler->turns.b.byte0 & 7) != 1)
     {
         hero_random_offset(&battler->body);
         draw_obj_pose(&battler->body);
-        owner->callback = (u32)state_obj_wait_then_select;
+        owner->fn = state_obj_wait_then_select;
         return;
     }
-    owner->callback = (u32)state_update_bits;
+    owner->fn = state_update_bits;
 }
 
 /* Battle state at the start of the current battler's turn: picks the next state (state_camera, or
@@ -482,7 +461,7 @@ void state_wait_menu(struct StateOwner *owner)
    and resets its multiplier to 0x100; when the bit-0 status runs out the animation stops and,
    unless bits 8-9 are set, the chosen state runs after state_call_saved_if_flag. With status bits
    8-9 set the turn goes to state_select_target. */
-void state_update_bits(struct StateOwner *owner)
+void state_update_bits(struct TaskNode *owner)
 {
     struct World *world;
     struct ActorPart *battler;
@@ -491,11 +470,11 @@ void state_update_bits(struct StateOwner *owner)
     battler = world->active;
     if ((world->figMode2C0.byte & 3) != 1 || (world->flagsC.byte & 0x80) ||
         ((world->fig[0]->status | world->fig[1]->status) & 0x300))
-        owner->callback = (u32)state_camera;
+        owner->fn = state_camera;
     else
-        owner->callback = (u32)state_message;
+        owner->fn = state_message;
 
-    if (battler->turns.bytes[2] & 0x1C)
+    if (battler->turns.b.flags.byte & 0x1C)
     {
         u32 left = battler->turns.bits.status12 - 1;
 
@@ -546,13 +525,13 @@ void state_update_bits(struct StateOwner *owner)
             if ((battler->status & 0x300) == 0)
             {
                 // Run the chosen state after state_call_saved_if_flag.
-                *(u32 *)(gWorkBuf + 0x8E58) = owner->callback;
-                owner->callback = (u32)state_call_saved_if_flag;
-                battler->turns.bits.bit21 = 0;
+                ((struct Work *)gWorkBuf)->savedState = owner->fn;
+                owner->fn = state_call_saved_if_flag;
+                battler->turns.bits.statusEnds = 0;
             }
             else
             {
-                battler->turns.bits.bit21 = 1;
+                battler->turns.bits.statusEnds = 1;
             }
             anim_stop_mode(battler);
         }
@@ -569,7 +548,7 @@ void state_update_bits(struct StateOwner *owner)
         }
     }
     if (battler->status & 0x300)
-        owner->callback = (u32)state_select_target;
+        owner->fn = state_select_target;
 }
 
 /*
@@ -580,7 +559,7 @@ void state_update_bits(struct StateOwner *owner)
  * (also kept as the saved state); with nothing pending it goes to world_objects_tick. In any other
  * mode the sprites are refreshed and state_select_targets runs right away.
  */
-void state_camera(struct StateOwner *owner)
+void state_camera(struct TaskNode *owner)
 {
     struct ActorPart *battler;
     struct ActorPart *bro1;
@@ -588,7 +567,7 @@ void state_camera(struct StateOwner *owner)
     u32 busy;
     s32 mask;
     s32 off;
-    void (*next)(struct StateOwner *);
+    void (*next)(struct TaskNode *);
 
     battler = gWorld->active;
     busy = (u8)is_state_busy();
@@ -601,14 +580,15 @@ void state_camera(struct StateOwner *owner)
             bro1 = gWorld->fig[0];
             bro2 = gWorld->fig[1];
             if (bro1 != NULL && bro1->body.mode.bits.side == SIDE_HERO)
-                *(u32 *)((u8 *)bro1 + 0x74) = busy; /* 0 */
+                bro1->body.attack = NULL;
             if (bro2 != NULL && bro2->body.mode.bits.side == SIDE_HERO)
-                *(u32 *)((u8 *)bro2 + 0x74) = 0;
+                bro2->body.attack = NULL;
             gWorld->figMode2C0.bits.spawned = 0;
             noop_stub_080826AC();
             /* the saved state, run by state_call_saved_if_flag and the like */
-            *(u32 *)(gWorkBuf + 0x8E58) = (u32)state_menu_open_active;
-            owner->callback = (u32)state_menu_open_active;
+            ((struct Work *)gWorkBuf)->savedState = state_menu_open_active;
+            owner->fn = state_menu_open_active;
+            /* find_lowest_order_pose has to look again: turns.b.flags.bits.poseCached = 0 for all eight */
             off = 0x122;
             mask = ~0x40;
             *((u8 *)gWorld->slots[0] + off) &= mask;
@@ -623,14 +603,14 @@ void state_camera(struct StateOwner *owner)
         }
         else
         {
-            owner->callback = (u32)world_objects_tick;
+            owner->fn = world_objects_tick;
         }
     }
     else
     {
         refresh_sprite_state();
-        next = (void (*)(struct StateOwner *))state_select_targets;
-        owner->callback = (u32)next;
+        next = state_select_targets;
+        owner->fn = next;
         next(owner);
     }
 }
@@ -638,7 +618,7 @@ void state_camera(struct StateOwner *owner)
 /* Message state: once nothing is busy and unkB bit 2 is clear, plays the message sound (3, or 0x15 when flags2C0
    bit 2 is clear), shows the message text (0x2039 or 0x2068 by the same bit) on the figure part that isn't the
    active one, sets that figure to mode 2 and hands the owner to state_fig_active_call. */
-void state_message(struct StateOwner *owner)
+void state_message(struct TaskNode *owner)
 {
     struct World *world;
 
@@ -651,7 +631,7 @@ void state_message(struct StateOwner *owner)
     sprite_set_action(&world->fig[1 ^ world->figMode2C0.bits.figLead2]->body, 2,
                       (world->figMode2C0.byte & 4) ? 0x2039 : 0x2068, 0);
     gWorld->figMode2C0.bits.mode = 2;
-    owner->callback = (u32)state_fig_active_call;
+    owner->fn = state_fig_active_call;
 }
 
 /* Unless gWorld->unkB bit 2 is set: frees the slot objects, then the bro who isn't taking the turn
@@ -659,14 +639,14 @@ void state_message(struct StateOwner *owner)
    jumps to its screen spot (0x28, 0x7C) or (0x36, 0x5C) with step 0x400 and offsets 0x20. The state
    goes on to state_show_figs (run once right away), which waits for it to land; sound 0x2B plays
    (set_slot_value). */
-void state_setup_menu(struct StateOwner *owner)
+void state_setup_menu(struct TaskNode *owner)
 {
     struct World *world;
     struct Actor *body;
     u32 dest_x;
     u32 dest_y;
     u32 images;
-    void (*next)(struct StateOwner *);
+    void (*next)(struct TaskNode *);
 
     if (gWorld->flags0B.bits.bit2)
         return;
@@ -689,8 +669,8 @@ void state_setup_menu(struct StateOwner *owner)
     sprite_set_action(body, 3, images, 0);
     place_targets(body, dest_x, dest_y, 0, 0x100);
     set_step_and_offsets(body, 0x400, 0x20);
-    next = (void (*)(struct StateOwner *))state_show_figs;
-    owner->callback = (u32)next;
+    next = state_show_figs;
+    owner->fn = next;
     next(owner);
     set_slot_value(0x2B, -1);
 }
@@ -700,7 +680,7 @@ void state_setup_menu(struct StateOwner *owner)
    animation has ended (sprite +0x12 bit 3): flags0C bit 7 is set, both bros start their next
    animation (the second bro's set is 0x2F further on), the other bro's position becomes its home
    (its data's +0xD8 x/y/h) and the state goes back to the saved one (unk8). */
-void figure_sync_step(struct FigObj *obj)
+void figure_sync_step(struct TaskNode *obj)
 {
     struct World *world;
     struct Actor *part_other;
@@ -745,7 +725,7 @@ void figure_sync_step(struct FigObj *obj)
         *(u32 *)home_y = part_other->posY;
         home_h = home_y + 4;
         *(u32 *)home_h = part_other->posZ;
-        obj->unk4 = obj->unk8;
+        obj->fn = obj->obj;
     }
 }
 
@@ -753,7 +733,7 @@ void figure_sync_step(struct FigObj *obj)
    active one, each with its own image (hero A's images start at 0x2039, hero B's 0x2F further on),
    sets both sprites' +0x12 mode to 1, moves the active bro 22 px back (x is 24.8 fixed point) and
    goes on to figure_pair_place. */
-void figure_pair_begin(struct StateOwner *owner)
+void figure_pair_begin(struct TaskNode *owner)
 {
     struct World *world;
     struct Actor *part_other;
@@ -780,14 +760,14 @@ void figure_pair_begin(struct StateOwner *owner)
     ((struct ObjMode12 *)part_active->sprite)->mode = 1;
     ((struct ObjMode12 *)sprite_other)->mode = 1;
     part_active->posX -= 0x1600;
-    owner->callback = (u32)figure_pair_place;
+    owner->fn = figure_pair_place;
 }
 
 /* Once the other bro's animation has ended (sprite +0x12 bit 3): the other bro plays mode 6 and the
    active one mode 1, the other bro jumps to screen spot (0x28, 0x7C), or (0x36, 0x5C) when hero B is
    the active one, with step 0x400 and offsets 0x20, the state goes on to figure_pair_step (run once
    right away) and sound 0x2B plays. */
-void figure_pair_place(struct StateOwner *owner)
+void figure_pair_place(struct TaskNode *owner)
 {
     struct World *world;
     struct Actor *part_other;
@@ -795,7 +775,7 @@ void figure_pair_place(struct StateOwner *owner)
     u32 dest_x;
     u32 dest_y;
     u8 hero_b_active;
-    void (*next)(struct StateOwner *);
+    void (*next)(struct TaskNode *);
 
     world = gWorld;
     part_other = &world->fig[1 ^ world->figMode2C0.bits.figLead2]->body;
@@ -813,8 +793,8 @@ void figure_pair_place(struct StateOwner *owner)
             dest_y = 0x5C;
         place_targets(part_other, dest_x, dest_y, 0, 0x100);
         set_step_and_offsets(part_other, 0x400, 0x20);
-        next = (void (*)(struct StateOwner *))figure_pair_step;
-        owner->callback = (u32)next;
+        next = figure_pair_step;
+        owner->fn = next;
         next(owner);
         set_slot_value(0x2B, -1); /* plays sound 0x2B */
     }
@@ -825,7 +805,7 @@ void figure_pair_place(struct StateOwner *owner)
  * When its motion is done it stops, copies its position into the part's target block, marks the
  * pair as finished (mode 2) and sets obj's timer to 10.
  */
-void figure_pair_step(struct FigObj *obj)
+void figure_pair_step(struct TaskNode *obj)
 {
     struct World *world;
     struct Actor *part;
@@ -850,8 +830,8 @@ void figure_pair_step(struct FigObj *obj)
         dstH = dstY + 4;
         *(u32 *)dstH = part->posZ;
         gWorld->figMode2C0.bits.mode = 2;
-        obj->unk4 = *(u32 *)(gWorkBuf + 0x8E58);
-        obj->unk10 = 0xA;
+        obj->fn = ((struct Work *)gWorkBuf)->savedState;
+        obj->timer = 0xA;
     }
 }
 
@@ -867,13 +847,13 @@ struct PartyBits
     u16 hi8 : 4;
 };
 
-extern struct StatusRow gStatusRowA[];
-extern struct StatusRow gStatusRowB[];
+extern struct BrosAttack gStatusRowA[];
+extern struct BrosAttack gStatusRowB[];
 
 /* Fills the target menus for the current battler: the two-entry status list (list0, with the
    hero-only entries), the status rows the party can pick (list1 with the affordable count) and the
    status flags for the fighter pair. Waits while the battler's timer (unk10) runs down. */
-void state_select_targets(struct FigObj *obj)
+void state_select_targets(struct TaskNode *obj)
 {
     struct ActorPart *cur;
     struct ActorPart *other;
@@ -882,14 +862,14 @@ void state_select_targets(struct FigObj *obj)
     s32 side;
     s32 i;
     struct PartyBits *party_entry;
-    struct StatusRow *rows;
+    struct BrosAttack *rows;
     s32 n_unaffordable;
     s32 n_list1;
     s32 bit;
 
-    if ((s16)obj->unk10 != 0)
+    if (obj->timer != 0)
     {
-        obj->unk10--;
+        obj->timer--;
         return;
     }
     cur = gWorld->active;
@@ -1011,7 +991,7 @@ void state_select_targets(struct FigObj *obj)
         }
     }
     gWorld->brosCount = (n_list1 > n_unaffordable) ? n_list1 : 0;
-    obj->unk4 = (u32)figure_vectors_setup;
+    obj->fn = figure_vectors_setup;
     set_cur_flags_pending(2);
 }
 
@@ -1019,7 +999,7 @@ void state_select_targets(struct FigObj *obj)
    its home X over 4 frames, with its move animation and facing the way it goes: in front of home
    when it's the current battler, behind it otherwise (alone, hero A goes a little in front). Then
    the state goes on to figure_status_enter. */
-void figure_vectors_setup(struct StateOwner *owner)
+void figure_vectors_setup(struct TaskNode *owner)
 {
     struct World *world;
     struct ActorPart *bro;
@@ -1079,14 +1059,14 @@ void figure_vectors_setup(struct StateOwner *owner)
         if (bro->body.targetX < bro->body.baseX)
             bro->body.sprite->oam.bits.flipX = 1;
     }
-    owner->callback = (u32)figure_status_enter;
+    owner->fn = figure_status_enter;
 }
 
 /* Waits until neither bro's body is busy (flag 0x10 at +0x81), then sets each bro on the field
    to its idle action (action 1 for the current battler, -1 for the other) facing right again,
    loads OBJ palette 14 (entry 0xF, or 0x10 in link mode) into the palette shadow, creates the
    status objects and goes on to hero_select_begin. */
-void figure_status_enter(struct StateOwner *owner)
+void figure_status_enter(struct TaskNode *owner)
 {
     struct World *world;
     struct ActorPart *bro;
@@ -1117,10 +1097,10 @@ void figure_status_enter(struct StateOwner *owner)
     // The palette shadow changed.
     gSys.objPalDirty |= 0x4000;
     create_status_objects();
-    owner->callback = (u32)hero_select_begin;
+    owner->fn = hero_select_begin;
 }
 
-void hero_select_begin(struct StateOwner *owner)
+void hero_select_begin(struct TaskNode *owner)
 {
     u8 *new_var;
     s32 hero;
@@ -1212,7 +1192,7 @@ void hero_select_begin(struct StateOwner *owner)
     set_status_entry(gWorld->commandCount, gWorld->commands, 0);
     gWorld->unk3A5 = 0;
     gWorld->active->body.flags77.bits.unk77_3 = 0;
-    owner->callback = (u32)hero_select_step;
+    owner->fn = hero_select_step;
 }
 
 /* Fig.ctrl7E bits 1-2: the side a figure is on (hero_select_target picks from side 2). */
@@ -1246,11 +1226,11 @@ extern const u32 gStatusTable[];
 /* Runs one frame of the hero-select menu: moves the status cursor, shows the
  * chosen row's text, and when the cursor is confirmed opens the matching
  * sub-menu (attack, item, mark, or leaving the menu for the setup screens). */
-void hero_select_step(struct MenuOwner *owner)
+void hero_select_step(struct TaskNode *owner)
 {
     u32 cursor;
     u8 command;
-    void (*next_state)(struct MenuOwner *);
+    void (*next_state)(struct TaskNode *);
 
     hero_select_input();
     cursor = status_cursor_step(gWorld->commandCursor, gWorld->commandCount);
@@ -1274,7 +1254,7 @@ void hero_select_step(struct MenuOwner *owner)
             gWorld->active->body.flags77.bits.unk77_3 = 1;
             set_world_mode_byte(1);
             set_world_effect(0);
-            owner->state = hero_select_cursor;
+            owner->fn = hero_select_cursor;
             release_slot4_tiles();
         }
         else
@@ -1289,7 +1269,7 @@ void hero_select_step(struct MenuOwner *owner)
         set_world_effect(1);
         gWorld->brosAttackRows = (gWorld->active == gWorld->slots[6]) ? gStatusRowA : gStatusRowB;
         queue_obj_upload_entry();
-        owner->state = hero_select_pick_step;
+        owner->fn = hero_select_pick_step;
         break;
     case 2:
         gWorld->active->body.flags77.bits.unk77_3 = 1;
@@ -1299,7 +1279,7 @@ void hero_select_step(struct MenuOwner *owner)
          } *)&gWorld->itemCursor)
             ->bit7 = 1;
         set_world_mode_byte(6);
-        owner->state = hero_select_frame;
+        owner->fn = hero_select_frame;
         set_world_effect(2);
         queue_mark_display();
         break;
@@ -1307,13 +1287,13 @@ void hero_select_step(struct MenuOwner *owner)
         state_status_release(gWorld->statusObj);
         release_marker_object();
         command &= gWorld->figMode2C0.byte;
-        next_state = (void (*)(struct MenuOwner *))state_setup_menu;
+        next_state = state_setup_menu;
         if (command == 0)
         {
-            next_state = (void (*)(struct MenuOwner *))state_wait_free_slots;
+            next_state = state_wait_free_slots;
         }
-        owner->state = next_state;
-        owner->state2 = (void (*)(struct MenuOwner *))state_wait_free_slots;
+        owner->fn = next_state;
+        owner->obj = state_wait_free_slots;
         release_slot4_tiles();
         return;
     default:
@@ -1337,7 +1317,7 @@ void hero_select_target(void)
     u8 *flags110;
     u32 oldFlags;
     s32 newFlags;
-    const u8 *anim;
+    const struct Attack *attack;
 
     hero = gWorld->active;
     if ((u8)pick_target_by_input(hero, 2) != 0)
@@ -1380,13 +1360,13 @@ void hero_select_target(void)
         newFlags |= animRow;
         *flags110 = newFlags;
         if (hero == gWorld->slots[6])
-            anim = gAnim278 + (((u32)newFlags << 27) >> 27) * 12;
+            attack = gAnim278 + (((u32)newFlags << 27) >> 27);
         else
-            anim = gAnim374 + (((u32)newFlags << 27) >> 27) * 12;
-        hero->body.anim = anim;
+            attack = gAnim374 + (((u32)newFlags << 27) >> 27);
+        hero->body.attack = attack;
         gWorld->mode2BD = 2;
         set_slot_value(0x77, -1);
-        gWorld->stateTask.fn = (void (*)(struct TaskNode *))hero_marker_create;
+        gWorld->stateTask.fn = hero_marker_create;
     }
 }
 
@@ -1395,7 +1375,7 @@ void hero_select_target(void)
    menu returns to hero_select_step. Otherwise the up/down keys move the selection over the rows
    (wrapping), the marker follows it, and a press on a row sends the figure to pick a target or plays
    the refusal sound. */
-void hero_select_cursor(struct MenuOwner *owner)
+void hero_select_cursor(struct TaskNode *owner)
 {
     struct ActorPart *active;
     s32 cursor;
@@ -1423,7 +1403,7 @@ void hero_select_cursor(struct MenuOwner *owner)
         gWorld->soloCursor |= 0x80;
         gWorld->commandCursor = cursor | 0x80;
         set_world_mode_byte(0);
-        owner->state = hero_select_step;
+        owner->fn = hero_select_step;
     }
     else
     {
@@ -1463,7 +1443,7 @@ void hero_select_cursor(struct MenuOwner *owner)
     }
 }
 
-void hero_select_pick_step(struct MenuOwner *owner)
+void hero_select_pick_step(struct TaskNode *owner)
 {
     struct ActorPart *active;
     s32 cursor;
@@ -1471,7 +1451,7 @@ void hero_select_pick_step(struct MenuOwner *owner)
     s32 sel;
     s32 level;
     s32 oldLevel;
-    struct StatusRow *row;
+    struct BrosAttack *row;
     struct BroAttackFlags *hero;
     u8 kind;
     u16 cost;
@@ -1497,14 +1477,14 @@ void hero_select_pick_step(struct MenuOwner *owner)
         gWorld->brosCursor |= 0x80;
         gWorld->commandCursor = cursor | 0x80;
         set_world_mode_byte(0);
-        owner->state = hero_select_step;
+        owner->fn = hero_select_step;
         return;
     }
 
     cursor = gWorld->brosCursor & 0x7F;
     last = gWorld->brosCount - 1;
     up = gSys.keys[1].fired & 0x40;
-    row = (struct StatusRow *)&gSys;
+    row = (struct BrosAttack *)&gSys;
     if (up)
     {
         if (last != 0)
@@ -1539,8 +1519,8 @@ void hero_select_pick_step(struct MenuOwner *owner)
         level = 2;
     if (level > 2)
         level = 0;
-    row = (struct StatusRow *)gWorld->brosAttackRows + sel;
-    gWorld->active->body.anim = (const u8 *)row;
+    row = gWorld->brosAttackRows + sel;
+    gWorld->active->body.attack = &row->attack;
     if (cursor != gWorld->brosCursor)
     {
         gWorld->brosCursor = cursor;
@@ -1596,7 +1576,7 @@ void hero_select_pick_step(struct MenuOwner *owner)
 
                 best = NULL;
                 i = 0;
-                row = (struct StatusRow *)&gSys;
+                row = (struct BrosAttack *)&gSys;
                 for (; i < 8; i++)
                 {
                     obj = gWorld->slots[i];
@@ -1624,7 +1604,7 @@ void hero_select_pick_step(struct MenuOwner *owner)
                 set_world_mode_byte(5);
                 active->flags110.bits.attack = sel + 3;
                 gWorld->mode2BD = 2;
-                owner->state = hero_marker_create;
+                owner->fn = hero_marker_create;
             }
             set_slot_value(0x77, -1);
             return;
@@ -1663,19 +1643,12 @@ static inline void hero_actor_cancel(struct Actor *actor)
     ((struct FigFlags7F *)((u8 *)actor + 0x77))->bit3 = 1;
 }
 
-/* gWorkBuf + 0x8E58: the state state_free_saved_list goes back to. */
-struct WorkBufSaved
-{
-    u8 filler0[0x8E58];
-    void (*saved)(struct MenuOwner *);
-};
-
 /* Hero select, item cursor: a cancel or a repeat-key step moves the cursor over the item list,
    the item's name is shown, and the item's marks are set. When the item can be used on one of the
    two heroes, the target is picked (the active hero or a candidate) and the marker state is
    started; otherwise the buzzer plays. If the step-cursor check at the top moved, the owner goes
    to hero_select_step instead. */
-void hero_select_frame(struct MenuOwner *owner)
+void hero_select_frame(struct TaskNode *owner)
 {
     struct ActorPart *active;
     s32 cursor;
@@ -1709,7 +1682,7 @@ void hero_select_frame(struct MenuOwner *owner)
         gWorld->item = 0xFF;
         gWorld->commandCursor = cursor | 0x80;
         set_world_mode_byte(0);
-        owner->state = hero_select_step;
+        owner->fn = hero_select_step;
         return;
     }
 
@@ -1837,13 +1810,13 @@ void hero_select_frame(struct MenuOwner *owner)
                 gWorld->mode2BD = 1;
             }
             active->body.owner = &target->body;
-            owner->state = hero_marker_create;
+            owner->fn = hero_marker_create;
             break;
         case 3:
             target = candidate_for_slot(active);
             active->body.owner = &target->body;
             gWorld->mode2BD = 3;
-            owner->state = hero_marker_create;
+            owner->fn = hero_marker_create;
             break;
         case 11:
         {
@@ -1855,7 +1828,7 @@ void hero_select_frame(struct MenuOwner *owner)
                 target = cand;
             active->body.owner = &target->body;
             gWorld->mode2BD = 1;
-            owner->state = hero_marker_create;
+            owner->fn = hero_marker_create;
             break;
         }
         case 12:
@@ -1869,7 +1842,7 @@ void hero_select_frame(struct MenuOwner *owner)
                 target = cand;
             gWorld->mode2BD = 1;
             active->body.owner = &target->body;
-            owner->state = hero_marker_create;
+            owner->fn = hero_marker_create;
             break;
         }
         case 2:
@@ -1895,7 +1868,7 @@ void hero_select_frame(struct MenuOwner *owner)
             }
             gWorld->mode2BD = 1;
             active->body.owner = &target->body;
-            owner->state = hero_marker_create;
+            owner->fn = hero_marker_create;
             break;
         case 13:
         case 14:
@@ -1903,7 +1876,7 @@ void hero_select_frame(struct MenuOwner *owner)
             target = active;
             active->body.owner = &active->body;
             gWorld->mode2BD = 1;
-            owner->state = hero_marker_create;
+            owner->fn = hero_marker_create;
             break;
         default:
             set_slot_value(0x47, -1);
@@ -2016,7 +1989,7 @@ void hero_marker_sync(void)
    puts a second marker (frame, b23 and h2A + 1 taken from the hero's sprite) next to the active
    figure's candidate (markerSprite), and the menu goes on in state_hero_menu_marker, else in
    state_hero_menu_plain. */
-void hero_marker_create(struct MenuOwner *owner)
+void hero_marker_create(struct TaskNode *owner)
 {
     struct World *world;
     struct StatusTask *panel;
@@ -2092,17 +2065,17 @@ void hero_marker_create(struct MenuOwner *owner)
             sprite->frameTime = gWorld->cursorObj->sprite->frameTime + 1;
             gWorld->markerSprite = sprite;
         }
-        owner->state = (void (*)(struct MenuOwner *))state_hero_menu_marker;
+        owner->fn = state_hero_menu_marker;
     }
     else
     {
-        owner->state = state_hero_menu_plain;
+        owner->fn = state_hero_menu_plain;
     }
 }
 
 extern u8 **gHeroMenuTextA[];
 
-void state_hero_menu_plain(struct MenuOwner *owner)
+void state_hero_menu_plain(struct TaskNode *owner)
 {
     struct ActorPart *fig;
     struct Actor *target;
@@ -2261,8 +2234,8 @@ void state_hero_menu_plain(struct MenuOwner *owner)
             gWorld->lastTarget[idx] = target->part->slot;
         if (gWorld->command == 2)
         {
-            ((struct WorkBufSaved *)gWorkBuf)->saved = (void (*)(struct MenuOwner *))state_stop_menu_obj;
-            owner->state = (void (*)(struct MenuOwner *))state_free_saved_list;
+            ((struct Work *)gWorkBuf)->savedState = state_stop_menu_obj;
+            owner->fn = state_free_saved_list;
             for (i = 0; i < 8; i++)
                 gWorld->slots[i]->turns.bits.poseCached = 0;
             gWorld->figMode2C0.bits.bit3 = 1;
@@ -2270,8 +2243,8 @@ void state_hero_menu_plain(struct MenuOwner *owner)
         else
         {
             set_slot_value(0x60, -1);
-            *(u32 *)(gWorkBuf + 0x8E58) = (u32)state_active_obj_release;
-            owner->state = (void (*)(struct MenuOwner *))state_free_saved_list;
+            ((struct Work *)gWorkBuf)->savedState = state_active_obj_release;
+            owner->fn = state_free_saved_list;
             for (i = 0; i < 8; i++)
                 gWorld->slots[i]->turns.bits.poseCached = 0;
             gWorld->figMode2C0.bits.bit3 = 1;
@@ -2303,8 +2276,8 @@ void state_hero_menu_plain(struct MenuOwner *owner)
             release_slot4_tiles();
             status_anim_wait();
             set_status_entry(gWorld->commandCount, gWorld->commands, 0);
-            *(u32 *)(gWorkBuf + 0x8E58) = (u32)hero_select_cursor;
-            owner->state = (void (*)(struct MenuOwner *))state_free_saved_list;
+            ((struct Work *)gWorkBuf)->savedState = hero_select_cursor;
+            owner->fn = state_free_saved_list;
         }
         else
         {
@@ -2316,8 +2289,8 @@ void state_hero_menu_plain(struct MenuOwner *owner)
             set_world_mode_byte(0);
             status_anim_wait();
             set_status_entry(gWorld->commandCount, gWorld->commands, 0);
-            *(u32 *)(gWorkBuf + 0x8E58) = (u32)hero_select_step;
-            owner->state = (void (*)(struct MenuOwner *))state_free_saved_list;
+            ((struct Work *)gWorkBuf)->savedState = hero_select_step;
+            owner->fn = state_free_saved_list;
         }
         break;
     case 1:
@@ -2327,8 +2300,8 @@ void state_hero_menu_plain(struct MenuOwner *owner)
         status_anim_wait();
         set_status_entry(gWorld->commandCount, gWorld->commands, 0);
         queue_obj_upload_entry();
-        *(u32 *)(gWorkBuf + 0x8E58) = (u32)hero_select_pick_step;
-        owner->state = (void (*)(struct MenuOwner *))state_free_saved_list;
+        ((struct Work *)gWorkBuf)->savedState = hero_select_pick_step;
+        owner->fn = state_free_saved_list;
         break;
     case 2:
         gWorld->itemCursor |= 0x80;
@@ -2336,8 +2309,8 @@ void state_hero_menu_plain(struct MenuOwner *owner)
         set_world_effect(2);
         status_anim_wait();
         set_status_entry(gWorld->commandCount, gWorld->commands, 0);
-        *(u32 *)(gWorkBuf + 0x8E58) = (u32)hero_select_frame;
-        owner->state = (void (*)(struct MenuOwner *))state_free_saved_list;
+        ((struct Work *)gWorkBuf)->savedState = hero_select_frame;
+        owner->fn = state_free_saved_list;
         break;
     }
     if (gWorld->commandCursor & 0x80)
@@ -2352,7 +2325,7 @@ void state_hero_menu_plain(struct MenuOwner *owner)
  * starts it (or buzzes when neither bro could use it: both at full HP); the cancel
  * block or R/L goes back to the command blocks.
  */
-void state_hero_menu_marker(struct StateOwner *owner)
+void state_hero_menu_marker(struct TaskNode *owner)
 {
     struct ActorPart *bro;
     struct Actor *target;
@@ -2421,8 +2394,8 @@ void state_hero_menu_marker(struct StateOwner *owner)
         }
         else
         {
-            *(u32 *)(gWorkBuf + 0x8E58) = (u32)state_stop_menu_obj;
-            owner->callback = (u32)state_free_saved_list;
+            ((struct Work *)gWorkBuf)->savedState = state_stop_menu_obj;
+            owner->fn = state_free_saved_list;
             for (i = 0; i < 8; i++)
                 gWorld->slots[i]->turns.bits.poseCached = 0;
             gWorld->figMode2C0.bits.bit3 = 1;
@@ -2454,8 +2427,8 @@ void state_hero_menu_marker(struct StateOwner *owner)
             set_world_effect(2);
             status_anim_wait();
             set_status_entry(gWorld->commandCount, gWorld->commands, 0);
-            *(u32 *)(gWorkBuf + 0x8E58) = (u32)hero_select_frame;
-            owner->callback = (u32)state_free_saved_list;
+            ((struct Work *)gWorkBuf)->savedState = hero_select_frame;
+            owner->fn = state_free_saved_list;
             if (gWorld->commandCursor & 0x80)
                 setup_status_panel();
             set_slot_value(0x61, -1);

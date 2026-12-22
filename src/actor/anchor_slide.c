@@ -50,7 +50,7 @@ void spawn_child_at_base(struct Actor *obj)
         child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
         child->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
         child->handler68 = on_arrive;
-        child->anim = obj->anim;
+        child->attack = obj->attack;
         child->owner = obj->owner;
         obj_list_push_default(child);
         child->handlers[0] = notify_effect_unlink_finish;
@@ -551,7 +551,7 @@ void spawn_orbit_chain(struct Actor *obj)
     e->flags77.bits.unk77_6 = 0;
     e->flags77.bits.unk77_5 = 0;
     e->handler68 = on_arrive;
-    e->anim = obj->anim;
+    e->attack = obj->attack;
 
     f = obj_spawn(obj->part, 0x414C, 0x100, 0x100, 0x100, obj->sprite->oam.bits.flipX, 1);
     e->child = f;
@@ -561,7 +561,7 @@ void spawn_orbit_chain(struct Actor *obj)
     f->flags77.bits.unk77_6 = 0;
     f->flags77.bits.unk77_5 = 0;
     f->handler68 = on_arrive;
-    f->anim = obj->anim;
+    f->attack = obj->attack;
 
     switch (obj->param9C)
     {
@@ -799,7 +799,7 @@ void spawn_child_chain(struct Actor *obj)
         link->flags77.bits.unk77_6 = 0;
         link->flags77.bits.unk77_5 = 0;
         link->handler68 = on_arrive;
-        link->anim = obj->anim;
+        link->attack = obj->attack;
         link->param9C = 0;
         link->paramA4 = 0;
         obj_list_push_default(link);
@@ -821,7 +821,7 @@ void spawn_child_chain(struct Actor *obj)
             link->flags77.bits.unk77_6 = 0;
             link->flags77.bits.unk77_5 = 0;
             link->handler68 = on_arrive;
-            link->anim = obj->anim;
+            link->attack = obj->attack;
             link->param9C = i;
             link->paramA4 = ((i << 8) / *chainLen) << 8;
             obj_list_push_default(link);

@@ -563,7 +563,7 @@ void obj_spawn_child_sprite(struct Actor *obj)
         shot->flags78.bits.kind = 1;
         copy_flags77_bits(obj, shot);
         shot->handler68 = on_arrive;
-        shot->anim = obj->anim;
+        shot->attack = obj->attack;
         shot->owner = obj->owner;
         obj_list_push_default(shot);
         shot->handlers[1] = NULL;
@@ -631,7 +631,7 @@ void obj_spawn_child_glide(struct Actor *obj)
         child->flags78.bits.kind = 1;
         copy_flags77_bits(obj, child);
         child->handler68 = on_arrive;
-        child->anim = obj->anim;
+        child->attack = obj->attack;
         child->owner = obj->owner;
         obj_list_push_default(child);
         child->handlers[1] = NULL;
@@ -705,7 +705,7 @@ void obj_spawn_child_when_none(struct Actor *obj)
         copy_flags77_bits(obj, spawned);
         spawned->handler68 = on_arrive;
         spawned->owner = obj->owner;
-        spawned->anim = (const u8 *)thrown; /* 0 */
+        spawned->attack = NULL; /* 0 */
         obj->timer = 1;
         obj->state = wait_for_index;
     }

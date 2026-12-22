@@ -8,7 +8,7 @@
 
 struct Actor;
 struct BattleParams;
-struct StatusRow;
+struct BrosAttack;
 struct BlockListEntry;
 struct DispEntry;
 struct DrawNode;
@@ -220,7 +220,7 @@ struct World
     struct ActorPart *active; /* the battler whose turn it is */
     struct ActorPart *fig[2]; /* the two heroes: slots[HERO_SLOT_A] and [HERO_SLOT_B] */
     struct ActorPart savedPart; /* what place_part_in_slot keeps of a slot while it fills it anew */
-    struct StatusRow *brosAttackRows; /* gStatusRowA or gStatusRowB, the bros attacks of the active hero */
+    struct BrosAttack *brosAttackRows; /* gStatusRowA or gStatusRowB, the bros attacks of the active hero */
     struct Actor *target;
     u16 *frames[8];
     u8 filler1E0[0x1F0 - 0x1E0];
@@ -286,7 +286,7 @@ struct World
     void *objHook; /* reset_obj_hook gets it at the end */
     u32 pending2F4;
     u8 paused; /* nonzero: the state and the objects do not run */
-    u8 stateByte;
+    u8 dodge; /* enum DodgeKind of the attack going on (Attack.dodge) */
     u8 filler2FA[0x2FC - 0x2FA];
     struct Actor *commandBlocks[5]; /* the blocks of the battle menu, on a ring over the hero */
     struct StatusTask *statusObj;

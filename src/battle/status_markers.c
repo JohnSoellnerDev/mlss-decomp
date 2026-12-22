@@ -8,53 +8,8 @@
 #include "actor/actor_candidates.h"
 #include "struct/world.h"
 #include "globals.h"
-#include "struct/mode_block.h"
 #include "struct/oam_node.h"
 #include "struct/obj_list_head.h"
-
-struct MarkerLink
-{
-    u16 unk0; /* the unit sprite's screen x */
-    s16 y2;   /* its screen y */
-    u8 filler4[0x12 - 0x4];
-    u8 flags12;
-    u8 filler13[0x14 - 0x13];
-    u16 mask14;
-    u8 filler16[0x34 - 0x16];
-    struct OamNode *poseList;
-};
-
-struct MarkerData
-{
-    u8 filler0[4];
-    s8 unk4;
-    s8 unk5;
-    s8 unk6;
-    u8 filler7[0xB - 0x7];
-    u8 unkB;
-    u8 unkC;
-};
-
-struct MarkerObj
-{
-    u32 self0;
-    u8 filler4[0xC];
-    struct MarkerLink *link;
-    u8 filler14[0x7E - 0x14];
-    u8 mode7E;
-    u8 filler7F[0xE4 - 0x7F];
-    struct MarkerData *data;
-    u8 fillerE8[0x118 - 0xE8];
-    struct Sprite *poseCache;
-    u8 filler11C[0x11E - 0x11C];
-    u16 flags11E;
-    u8 filler120[0x122 - 0x120];
-    u8 flags122;
-    u8 filler123[0x126 - 0x123];
-    u16 timer;
-    u8 frame;
-    u8 subframe;
-};
 
 extern s8 gTable400Timer[];
 extern s8 gTable400Y[];
@@ -77,47 +32,47 @@ extern u8 gTable800Tile[];
  */
 void update_world_objects(void)
 {
-    struct MarkerObj **slot;
-    struct MarkerObj *unit;
+    struct ActorPart **slot;
+    struct ActorPart *unit;
     s32 i;
 
-    slot = (struct MarkerObj **)gWorld->slots;
+    slot = gWorld->slots;
     for (i = 6; i > 0; slot++, i--)
     {
         unit = *slot;
-        if (unit == NULL || (unit->mode7E & 6) != 4)
+        if (unit == NULL || unit->body.mode.bits.side != SIDE_ENEMY)
         {
             continue;
         }
-        if ((unit->flags11E & 0x100) != 0)
+        if ((unit->status & 0x100) != 0)
         {
             /* the cached pose is only valid while the unit is linked to itself */
-            if ((u32)unit != unit->self0 || unit->link != (void *)unit->poseCache)
+            if (unit != unit->link || unit->body.sprite != unit->lowestPose)
             {
-                unit->poseCache = find_lowest_order_pose((struct Actor *)((u8 *)unit + 8));
+                unit->lowestPose = find_lowest_order_pose(&unit->body);
             }
             marker_flag100_update(unit);
-            if ((unit->flags122 & 0x40) == 0)
+            if (!unit->turns.b.flags.bits.poseCached)
             {
                 continue;
             }
         }
         else
         {
-            if ((unit->flags122 & 0x40) == 0)
+            if (!unit->turns.b.flags.bits.poseCached)
             {
                 continue;
             }
-            if ((unit->flags11E & 1) != 0)
+            if ((unit->status & 1) != 0)
             {
                 marker_flag1_update(unit);
             }
-            else if ((unit->flags11E & 2) != 0)
+            else if ((unit->status & 2) != 0)
             {
                 marker_flag2_update(unit);
             }
         }
-        if ((unit->flags11E & 0xFC) != 0)
+        if ((unit->status & 0xFC) != 0)
         {
             marker_cursor_update(unit);
         }
@@ -126,13 +81,13 @@ void update_world_objects(void)
     for (i = 0; i < 2; i++, slot++)
     {
         unit = *slot;
-        if (unit != NULL && (unit->mode7E & 6) == 2 && (unit->flags122 & 0x40) != 0)
+        if (unit != NULL && unit->body.mode.bits.side == SIDE_HERO && unit->turns.b.flags.bits.poseCached)
         {
-            if ((unit->flags11E & 0x400) != 0)
+            if ((unit->status & 0x400) != 0)
             {
                 marker_flag400_update(unit);
             }
-            else if ((unit->flags11E & 0x800) != 0)
+            else if ((unit->status & 0x800) != 0)
             {
                 marker_flag800_update(unit);
             }
@@ -145,9 +100,9 @@ void update_world_objects(void)
  * the unit is shown and its pose slot is free, the marker's two OAM sprites are placed at this
  * frame's offsets and appended to the unit's pose ring.
  */
-void marker_flag100_update(struct MarkerObj *obj)
+void marker_flag100_update(struct ActorPart *obj)
 {
-    struct MarkerLink *link;
+    struct Sprite *sprite;
     struct ObjListHead *oamPool;
     struct OamNode *sprA;
     struct OamNode *sprB;
@@ -161,47 +116,47 @@ void marker_flag100_update(struct MarkerObj *obj)
     u8 frameIdx;
     s32 otherIdx;
 
-    if (--obj->timer == 0)
+    if (--obj->markTimer == 0)
     {
-        frame = obj->frame + 1;
-        obj->frame = frame;
-        obj->timer = (((frame ^ 1) & 1) << 1) + 2;
-        if ((s8)obj->frame > 7)
+        frame = (u8)obj->markFrame + 1;
+        obj->markFrame = frame;
+        obj->markTimer = (((frame ^ 1) & 1) << 1) + 2;
+        if (obj->markFrame > 7)
         {
-            obj->frame = 0;
+            obj->markFrame = 0;
         }
     }
-    link = obj->link;
-    if (link->poseList != NULL && link->poseList->attr3 == 0)
+    sprite = obj->body.sprite;
+    if (sprite->oamNodes != NULL && sprite->oamNodes->attr3 == 0)
     {
-        if ((link->flags12 & 0x20) == 0)
+        if ((sprite->flags.byte & 0x20) == 0)
         {
             oamPool = gModelCtx;
             sprA = oamPool->oamCur;
             sprB = sprA->next;
-            frameIdx = gMarkerFrameIndexTable[(s8)obj->frame];
+            frameIdx = gMarkerFrameIndexTable[obj->markFrame];
             oamPool->oamCur = sprB->next;
             oamPool->oamUsed += 2;
             sprB->attr3 = 0;
             sprA->attr3 = 0;
-            xA = obj->data->unk5 + (u16)link->y2 - obj->data->unk6;
+            xA = obj->setup->ofsY + (u16)sprite->y - obj->setup->ofsZ;
             sprA->attr0 = (gMarkerOffsetXTable[frameIdx] + xA) & 0xFF;
-            yA = obj->data->unk4 + link->unk0;
+            yA = obj->setup->ofsX + (u16)sprite->x;
             sprA->attr1 = (gMarkerOffsetYTable[frameIdx] + yA) & 0x1FF;
             sprA->attr2 = 0xB89B;
-            xB = obj->data->unk5 + (u16)link->y2 - obj->data->unk6;
+            xB = obj->setup->ofsY + (u16)sprite->y - obj->setup->ofsZ;
             otherIdx = frameIdx ^ 1;
             sprB->attr0 = (gMarkerOffsetXTable[otherIdx] + xB) & 0xFF;
-            yB = obj->data->unk4 + link->unk0;
+            yB = obj->setup->ofsX + (u16)sprite->x;
             sprB->attr1 = (gMarkerOffsetYTable[otherIdx] + yB) & 0x1FF;
             sprB->attr2 = 0xB89C;
-            if (obj->poseCache == NULL)
+            if (obj->lowestPose == NULL)
             {
-                obj->poseCache = find_lowest_order_pose((struct Actor *)((u8 *)obj + 8));
+                obj->lowestPose = find_lowest_order_pose(&obj->body);
             }
             sprA->prev->next = sprB->next;
             sprB->next->prev = sprA->prev;
-            poseRing = obj->poseCache->oamNodes;
+            poseRing = obj->lowestPose->oamNodes;
             sprB->next = poseRing;
             ringPrev = poseRing->prev;
             sprA->prev = ringPrev;
@@ -217,20 +172,20 @@ void marker_flag100_update(struct MarkerObj *obj)
  * pose ring so it is drawn with it. Nothing is drawn while the unit's sprite is hidden
  * (flags12 bit 5).
  */
-void marker_flag1_update(struct MarkerObj *obj)
+void marker_flag1_update(struct ActorPart *obj)
 {
-    register struct MarkerLink *link asm("r6");
-    if (--obj->timer == 0)
+    register struct Sprite *sprite asm("r6");
+    if (--obj->markTimer == 0)
     {
-        obj->frame++;
-        obj->timer = 0xC;
-        if ((s8)obj->frame > 7)
+        obj->markFrame++;
+        obj->markTimer = 0xC;
+        if (obj->markFrame > 7)
         {
-            obj->frame = 0;
+            obj->markFrame = 0;
         }
     }
-    link = obj->link;
-    if (link->poseList != NULL && link->poseList->attr3 == 0 && (link->flags12 & 0x20) == 0)
+    sprite = obj->body.sprite;
+    if (sprite->oamNodes != NULL && sprite->oamNodes->attr3 == 0 && (sprite->flags.byte & 0x20) == 0)
     {
         struct ObjListHead *pool = gModelCtx;
         struct OamNode *oam = pool->oamCur;
@@ -244,26 +199,26 @@ void marker_flag1_update(struct MarkerObj *obj)
         pool->oamCur = oam->next;
         pool->oamUsed++;
         oam->attr3 = 0;
-        top = link->y2 + obj->data->unk5 - obj->data->unk6;
+        top = sprite->y + obj->setup->ofsY - obj->setup->ofsZ;
         rest = top - 8;
         /* up by one pixel a frame for frames 0-4, back down for 5-7 */
-        if ((s8)obj->frame <= 4)
+        if (obj->markFrame <= 4)
         {
-            screenY = rest - (s8)obj->frame;
+            screenY = rest - obj->markFrame;
         }
         else
         {
             register s32 low asm("r0") = top - 0x10;
 
-            screenY = low + (s8)obj->frame;
+            screenY = low + obj->markFrame;
         }
         oam->attr0 = screenY & 0xFF;
-        oam->attr1 = (obj->data->unk4 + link->unk0 - 3) & 0x1FF;
+        oam->attr1 = (obj->setup->ofsX + sprite->x - 3) & 0x1FF;
         oam->attr2 = 0xB899;
-        cache = &obj->poseCache;
+        cache = &obj->lowestPose;
         if (*cache == NULL)
         {
-            *cache = find_lowest_order_pose((struct Actor *)((u8 *)obj + 8));
+            *cache = find_lowest_order_pose(&obj->body);
         }
         /* move the entry from the free list into the pose's ring */
         oam->prev->next = oam->next;
@@ -283,18 +238,18 @@ void marker_flag1_update(struct MarkerObj *obj)
  * linked into the unit's pose ring so it is drawn with it. Nothing is drawn while the unit's sprite
  * is hidden (flags12 bit 5).
  */
-void marker_flag2_update(struct MarkerObj *obj)
+void marker_flag2_update(struct ActorPart *obj)
 {
-    register struct MarkerLink *link asm("r6");
-    u16 *timer = &obj->timer;
+    register struct Sprite *sprite asm("r6");
+    u16 *timer = &obj->markTimer;
     s32 left = *timer - 1;
     s32 frameTicks;
 
     *timer = left;
     if ((left << 16) == 0)
     {
-        obj->frame++;
-        if ((s8)obj->frame == 2 || (s8)obj->frame == 6)
+        obj->markFrame++;
+        if (obj->markFrame == 2 || obj->markFrame == 6)
         {
             frameTicks = 6;
         }
@@ -303,13 +258,13 @@ void marker_flag2_update(struct MarkerObj *obj)
             frameTicks = 0xC;
         }
         *timer = frameTicks;
-        if ((s8)obj->frame > 7)
+        if (obj->markFrame > 7)
         {
-            obj->frame = 0;
+            obj->markFrame = 0;
         }
     }
-    link = obj->link;
-    if (link->poseList != NULL && link->poseList->attr3 == 0 && (link->flags12 & 0x20) == 0)
+    sprite = obj->body.sprite;
+    if (sprite->oamNodes != NULL && sprite->oamNodes->attr3 == 0 && (sprite->flags.byte & 0x20) == 0)
     {
         struct ObjListHead *pool = gModelCtx;
         struct OamNode *oam = pool->oamCur;
@@ -323,26 +278,26 @@ void marker_flag2_update(struct MarkerObj *obj)
         pool->oamCur = oam->next;
         pool->oamUsed++;
         oam->attr3 = 0;
-        top = link->y2 + obj->data->unk5 - obj->data->unk6;
+        top = sprite->y + obj->setup->ofsY - obj->setup->ofsZ;
         rest = top - 8;
         /* up by one pixel a frame for frames 0-4, back down for 5-7 */
-        if ((s8)obj->frame <= 4)
+        if (obj->markFrame <= 4)
         {
-            screenY = rest - (s8)obj->frame;
+            screenY = rest - obj->markFrame;
         }
         else
         {
             register s32 low asm("r0") = top - 0x10;
 
-            screenY = low + (s8)obj->frame;
+            screenY = low + obj->markFrame;
         }
         oam->attr0 = screenY & 0xFF;
-        oam->attr1 = (obj->data->unk4 + link->unk0 - 3) & 0x1FF;
+        oam->attr1 = (obj->setup->ofsX + sprite->x - 3) & 0x1FF;
         oam->attr2 = 0xB89A;
-        cache = &obj->poseCache;
+        cache = &obj->lowestPose;
         if (*cache == NULL)
         {
-            *cache = find_lowest_order_pose((struct Actor *)((u8 *)obj + 8));
+            *cache = find_lowest_order_pose(&obj->body);
         }
         /* move the entry from the free list into the pose's ring */
         oam->prev->next = oam->next;
@@ -356,14 +311,14 @@ void marker_flag2_update(struct MarkerObj *obj)
     }
 }
 
-void marker_cursor_update(struct MarkerObj *obj)
+void marker_cursor_update(struct ActorPart *obj)
 {
-    s16 sel = (s8)obj->subframe;
-    struct MarkerLink *link;
+    s16 sel = obj->statMark;
+    struct Sprite *sprite;
 
     if (!gWorld->figMode2C0.bits.bit3 && (gWorld->frameCount & 0x3F) == 0x20)
     {
-        s32 mask = (obj->flags11E & 0xFC) >> 2;
+        s32 mask = (obj->status & 0xFC) >> 2;
         u8 off;
 
         do
@@ -375,14 +330,14 @@ void marker_cursor_update(struct MarkerObj *obj)
             }
             off = ((mask >> sel) ^ 1) & 1;
         } while (off != 0);
-        obj->subframe = sel;
+        obj->statMark = sel;
     }
     if (sel < 0)
     {
         return;
     }
-    link = obj->link;
-    if (link->poseList != NULL && link->poseList->attr3 == 0 && (link->flags12 & 0x20) == 0)
+    sprite = obj->body.sprite;
+    if (sprite->oamNodes != NULL && sprite->oamNodes->attr3 == 0 && (sprite->flags.byte & 0x20) == 0)
     {
         struct ObjListHead *pool = gModelCtx;
         struct OamNode *a = pool->oamCur;
@@ -394,8 +349,8 @@ void marker_cursor_update(struct MarkerObj *obj)
         pool->oamUsed += 2;
         b->attr3 = 0;
         a->attr3 = 0;
-        a->attr0 = ((s8)obj->data->unkC + link->y2 - 0xC) & 0xFF;
-        a->attr1 = (((s8)obj->data->unkB + link->unk0 - 8) & 0x1FF) | 0x4000;
+        a->attr0 = (obj->setup->markY + sprite->y - 0xC) & 0xFF;
+        a->attr1 = ((obj->setup->markX + sprite->x - 8) & 0x1FF) | 0x4000;
         {
             s32 attr2;
 
@@ -408,19 +363,19 @@ void marker_cursor_update(struct MarkerObj *obj)
         {
             bob = 1;
         }
-        bx = link->y2 + (s8)obj->data->unkC - 0xC + (sel ? 2 : -2) * bob;
+        bx = sprite->y + obj->setup->markY - 0xC + (sel ? 2 : -2) * bob;
         bx = (bx & 0xFF) | 0x8000;
         b->attr0 = bx;
-        b->attr1 = ((s8)obj->data->unkB + link->unk0 + 8) & 0x1FF;
+        b->attr1 = (obj->setup->markX + sprite->x + 8) & 0x1FF;
         b->attr2 = (sel * 2 + 0x95) | 0xB800;
-        if (obj->poseCache == NULL)
+        if (obj->lowestPose == NULL)
         {
-            obj->poseCache = find_lowest_order_pose((struct Actor *)((u8 *)obj + 8));
+            obj->lowestPose = find_lowest_order_pose(&obj->body);
         }
         /* move the two entries from the free list into the pose's ring */
         a->prev->next = b->next;
         b->next->prev = a->prev;
-        b->next = obj->poseCache->oamNodes;
+        b->next = obj->lowestPose->oamNodes;
         a->prev = b->next->prev;
         a->prev->next = a;
         b->next->prev = b;
@@ -431,42 +386,42 @@ void marker_cursor_update(struct MarkerObj *obj)
    linked unit is visible and not hidden, it takes a pair of OAM entries from the sprite
    pool, places them over the unit at the marker's offset (gTable400Y) and puts them on
    the unit's ring of entries. */
-void marker_flag400_update(struct MarkerObj *obj)
+void marker_flag400_update(struct ActorPart *obj)
 {
-    struct MarkerLink *link;
+    struct Sprite *sprite;
     struct ObjListHead *pool;
     struct OamNode *partA;
     struct OamNode *partB;
     struct OamNode *ring;
     struct OamNode *ringPrev;
-    s32 remaining = obj->timer - 1;
+    s32 remaining = obj->markTimer - 1;
     s16 bank;
     s32 screenY;
     s32 unitX;
     s32 tileBank;
     u16 mask;
 
-    obj->timer = remaining;
+    obj->markTimer = remaining;
     if ((remaining << 16) == 0)
     {
-        obj->frame++;
-        if ((s8)obj->frame > 9)
+        obj->markFrame++;
+        if (obj->markFrame > 9)
         {
-            obj->frame = 0;
+            obj->markFrame = 0;
         }
-        obj->timer = gTable400Timer[(s8)obj->frame];
+        obj->markTimer = gTable400Timer[obj->markFrame];
     }
-    link = obj->link;
-    if (link->poseList != NULL && link->poseList->attr3 == 0 && (link->flags12 & 0x20) == 0)
+    sprite = obj->body.sprite;
+    if (sprite->oamNodes != NULL && sprite->oamNodes->attr3 == 0 && (sprite->flags.byte & 0x20) == 0)
     {
         bank = 0;
-        mask = link->mask14;
+        mask = sprite->palMask;
         while (bank < 16 && !((mask >> bank) & 1))
             bank++;
         pool = gModelCtx;
         partA = pool->oamCur;
-        unitX = (s16)link->unk0;
-        screenY = link->y2 + gTable400Y[(s8)obj->frame];
+        unitX = (s16)sprite->x;
+        screenY = sprite->y + gTable400Y[obj->markFrame];
         partB = partA->next;
         pool->oamCur = partB->next;
         pool->oamUsed += 2;
@@ -482,7 +437,7 @@ void marker_flag400_update(struct MarkerObj *obj)
 
         partA->prev->next = partB->next;
         partB->next->prev = partA->prev;
-        ring = link->poseList;
+        ring = sprite->oamNodes;
         partB->next = ring;
         ringPrev = ring->prev;
         partA->prev = ringPrev;
@@ -494,9 +449,9 @@ void marker_flag400_update(struct MarkerObj *obj)
 /* Animates a flag-0x800 marker: its frame ticks every 5 steps (wrapping after 25), and when the link's pose ring
  * is idle the five ring sprites of the current frame are drawn from the sprite pool into the link's ring, in a
  * palette bank picked from the link's mask. */
-void marker_flag800_update(struct MarkerObj *obj)
+void marker_flag800_update(struct ActorPart *obj)
 {
-    struct MarkerLink *link;
+    struct Sprite *sprite;
     struct OamNode *head;
     struct OamNode *cur;
     struct OamNode *ring;
@@ -517,21 +472,21 @@ void marker_flag800_update(struct MarkerObj *obj)
     s32 tileIdx;
     s32 baseX;
 
-    if (--obj->timer == 0)
+    if (--obj->markTimer == 0)
     {
-        obj->timer = 5;
-        frame = obj->frame + 1;
-        obj->frame = frame;
+        obj->markTimer = 5;
+        frame = (u8)obj->markFrame + 1;
+        obj->markFrame = frame;
         if ((s8)frame > 25)
         {
-            obj->frame = 0;
+            obj->markFrame = 0;
         }
     }
-    link = obj->link;
-    if (link->poseList != NULL && link->poseList->attr3 == 0 && (link->flags12 & 0x20) == 0)
+    sprite = obj->body.sprite;
+    if (sprite->oamNodes != NULL && sprite->oamNodes->attr3 == 0 && (sprite->flags.byte & 0x20) == 0)
     {
         bank = 0;
-        mask = link->mask14;
+        mask = sprite->palMask;
         if ((mask & 1) == 0)
         {
             bankBits = mask;
@@ -545,11 +500,11 @@ void marker_flag800_update(struct MarkerObj *obj)
         }
         head = gModelCtx->oamCur;
         cur = head;
-        linkX = (s16)link->unk0;
-        linkY = link->y2;
+        linkX = (s16)sprite->x;
+        linkY = sprite->y;
         for (ringIndex = 0; ringIndex <= 4; ringIndex++)
         {
-            frameS = (s8)obj->frame;
+            frameS = obj->markFrame;
             rangeLo = gTable800Lo[ringIndex];
             if (frameS >= rangeLo && frameS <= (s8)gTable800Hi[ringIndex])
             {
@@ -568,7 +523,7 @@ void marker_flag800_update(struct MarkerObj *obj)
         cur = cur->prev;
         head->prev->next = cur->next;
         cur->next->prev = head->prev;
-        ring = link->poseList;
+        ring = sprite->oamNodes;
         cur->next = ring;
         ringPrev = ring->prev;
         head->prev = ringPrev;

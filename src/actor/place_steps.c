@@ -126,7 +126,7 @@ void spawn_phase_child(struct Actor *obj)
             child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
             child->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
             child->handler68 = on_arrive;
-            child->anim = obj->anim;
+            child->attack = obj->attack;
             child->owner = obj->owner;
             obj_list_push_default(child);
             child->handlers[2] = lookup_slot_place_finish;
@@ -166,7 +166,7 @@ void spawn_phase_child(struct Actor *obj)
             child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
             child->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
             child->handler68 = on_arrive;
-            child->anim = obj->anim;
+            child->attack = obj->attack;
             child->owner = obj->owner;
             obj_list_push_default(child);
             child->handlers[2] = lookup_slot_place_finish;
@@ -412,7 +412,7 @@ void place_steps_spawn_random_child(struct Actor *obj)
     obj->child = child;
     copy_flags77_bits(obj, child);
     child->handler68 = on_arrive;
-    child->anim = obj->anim;
+    child->attack = obj->attack;
     child->owner = obj->owner;
     obj_list_push_default(child);
     child->handlers[0] = kind_place_or_finish;

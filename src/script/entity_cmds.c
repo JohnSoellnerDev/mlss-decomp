@@ -7,7 +7,6 @@
 #include "struct/flags8.h"
 #include "struct/record.h"
 #include "struct/bits1.h"
-#include "struct/flags20_c.h"
 #include "struct/method_entry.h"
 #include "field/obj_state.h"
 #include "text/text_window.h"

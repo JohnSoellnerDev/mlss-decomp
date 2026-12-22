@@ -118,7 +118,7 @@ void spawn_slot_sprite(struct Actor *obj)
         shooter->body.flags77.bits.unk77_6 = 0;
         shooter->body.flags77.bits.unk77_5 = 0;
         shot->handler68 = on_arrive;
-        shot->anim = obj->anim;
+        shot->attack = obj->attack;
         shot->owner = obj->owner;
         obj_list_push_default(shot);
         shot->handlers[0] = obj_setup_and_place;
@@ -407,7 +407,7 @@ void obj_fall_and_split(struct Actor *obj)
         leftA->flags77.bits.unk77_6 = 0;
         leftA->flags77.bits.unk77_5 = 0;
         leftA->handler68 = on_arrive;
-        leftA->anim = obj->anim;
+        leftA->attack = obj->attack;
         leftA->owner = obj->owner;
         obj_list_push_default(leftA);
         leftA->handlers[0] = bind_part_then_step;
@@ -436,7 +436,7 @@ void obj_fall_and_split(struct Actor *obj)
         leftB->flags77.bits.unk77_6 = 0;
         leftB->flags77.bits.unk77_5 = 0;
         leftB->handler68 = on_arrive;
-        leftB->anim = obj->anim;
+        leftB->attack = obj->attack;
         leftB->owner = obj->owner;
         obj_list_push_default(leftB);
         leftB->handlers[0] = roll_action_chance;

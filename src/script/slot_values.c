@@ -1453,7 +1453,7 @@ u32 cmd_effect_mode(void *obj, void *unused, u32 *args)
         result = BATTLE_WON;
     }
     params->result = result;
-    gWorld->stateTask.fn = (void (*)(struct TaskNode *))state_apply_hero_stats;
+    gWorld->stateTask.fn = state_apply_hero_stats;
     return 1;
 }
 

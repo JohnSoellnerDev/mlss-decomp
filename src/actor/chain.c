@@ -229,7 +229,7 @@ void chain_link_step(struct Actor *obj)
     child->flags.bits.bit0 = 1;
     child->mode.bits.side = SIDE_OUT;
     child->owner = partObj->owner;
-    child->anim = partObj->anim;
+    child->attack = partObj->attack;
     obj_list_push_arg(child, NULL);
     copy_part_flags(child, part);
     child->sprite->flags.bits.mode = 0;
@@ -493,7 +493,7 @@ void obj_spawn_child_11c(struct Actor *obj)
         obj->child = child;
         obj_child_flags(obj, child, 0x20);
         child->handler68 = on_arrive;
-        child->anim = obj->anim;
+        child->attack = obj->attack;
         child->owner = obj->owner;
         obj_list_push_default(child);
         child->handlers[0] = obj_unlink_end;
@@ -762,7 +762,7 @@ void chain_obj_spawn_child_launch(struct Actor *obj)
             obj->child = child;
             obj_child_flags(obj, child, 0x20);
             child->handler68 = on_arrive;
-            child->anim = obj->anim;
+            child->attack = obj->attack;
             child->owner = obj->owner;
             obj_list_push_default(child);
             child->handlers[2] = obj_lookup_action1;
@@ -934,8 +934,8 @@ void obj_counter_release(struct Actor *obj)
         struct Actor *sub = &obj->part->body;
 
         sub->handler68 = on_arrive;
-        sub->anim = obj->anim;
-        obj->anim = NULL;
+        sub->attack = obj->attack;
+        obj->attack = NULL;
         if (sub->part->hp != 0)
         {
             sprite_set_action(obj, 0, 0, 0);

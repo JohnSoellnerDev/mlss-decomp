@@ -70,7 +70,7 @@ void focus_follow_spawn_orbit_child_a(struct Actor *body)
         orbit->node = sprite_node_take();
         orbit->node->sprite = orbit->sprite;
         orbit->node->chain = &orbit->nodes;
-        orbit->anim = body->anim;
+        orbit->attack = body->attack;
         orbit->owner = body->owner;
         orbit->targetX = orbit->posX;
         orbit->targetY = orbit->posY;
@@ -228,7 +228,7 @@ void focus_follow_spawn_orbit_child_b(struct Actor *body)
         orbit->node = sprite_node_take();
         orbit->node->sprite = orbit->sprite;
         orbit->node->chain = &orbit->nodes;
-        orbit->anim = body->anim;
+        orbit->attack = body->attack;
         orbit->owner = body->owner;
         orbit->targetX = orbit->posX;
         orbit->targetY = orbit->posY;
@@ -373,7 +373,7 @@ void focus_follow_spawn_orbit_child_c(struct Actor *body)
         orbit->node = sprite_node_take();
         orbit->node->sprite = orbit->sprite;
         orbit->node->chain = &orbit->nodes;
-        orbit->anim = body->anim;
+        orbit->attack = body->attack;
         orbit->owner = body->owner;
         orbit->targetX = orbit->posX;
         orbit->targetY = orbit->posY;
@@ -549,7 +549,7 @@ void start_parts_after_32(struct Actor *body)
             part->flags77.bits.unk77_4 = 0;
             part->flags77.bits.unk77_6 = body->flags77.bits.unk77_6;
             part->flags77.bits.unk77_5 = body->flags77.bits.unk77_5;
-            part->anim = body->anim;
+            part->attack = body->attack;
             part->part->flags110.bits.attack = body->part->flags110.bits.attack;
             part->param9C = body->param9C;
             part->paramA0 = body->paramA0;
@@ -598,7 +598,7 @@ void drop_to_focus(struct Actor *body)
 
             part->mode.bits.bit6 = 0;
             part->owner = 0;
-            part->anim = 0;
+            part->attack = 0;
             if (node == body->part)
             {
                 break;
@@ -700,7 +700,7 @@ void start_parts_after_16(struct Actor *body)
             part->flags77.bits.unk77_4 = 0;
             part->flags77.bits.unk77_6 = body->flags77.bits.unk77_6;
             part->flags77.bits.unk77_5 = body->flags77.bits.unk77_5;
-            part->anim = body->anim;
+            part->attack = body->attack;
             part->part->flags110.bits.attack = body->part->flags110.bits.attack;
             part->param9C = body->param9C;
             part->paramA0 = body->paramA0;
@@ -749,7 +749,7 @@ void drop_to_focus_b(struct Actor *body)
 
             part->mode.bits.bit6 = 0;
             part->owner = 0;
-            part->anim = 0;
+            part->attack = 0;
             if (node == body->part)
             {
                 break;
@@ -834,7 +834,7 @@ void spawn_trail_part(struct Actor *body)
                           body->baseZ / 0x100, 1, 1);
         body->child = trail;
         trail->param9C = 0;
-        trail->anim = body->anim;
+        trail->attack = body->attack;
         trail->owner = body->owner;
         trail->targetX = trail->posX;
         trail->targetY = trail->posY;

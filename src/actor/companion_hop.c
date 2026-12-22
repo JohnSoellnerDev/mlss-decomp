@@ -50,7 +50,7 @@ void spawn_child_pose(struct Actor *body)
         body->child = child;
         child->owner = body->owner;
         child->handler68 = on_arrive;
-        child->anim = body->anim;
+        child->attack = body->attack;
         obj_list_push_default(child);
         child->drawGroup = 0xFF;
         child->flags77.bits.unk77_6 = body->flags77.bits.unk77_6;

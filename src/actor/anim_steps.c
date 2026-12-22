@@ -469,7 +469,7 @@ void obj_spawn_child_part(struct Actor *obj)
         copy_flags77_bits(obj, child);
         child->state = anim_steps_obj_fall_step;
         child->handler68 = on_arrive;
-        child->anim = obj->anim;
+        child->attack = obj->attack;
         child->owner = obj->owner;
         obj_list_push_default(child);
         child->handlers[2] = obj_start_move_if_zero_b;
@@ -486,7 +486,7 @@ void obj_spawn_child_part(struct Actor *obj)
         child->dhStep = jump_velocity(&child->u.dx, &child->dy, &child->dh,
                                       target->homeX - (child->baseX - aimXOfs), target->homeY - child->baseY,
                                       child->ground - (child->baseZ - aimHOfs), 0x5C00, 0x466, 0x100, NULL);
-        obj->anim = NULL;
+        obj->attack = NULL;
         sprite_set_action(obj, 3, 0, 0);
         pose_set_mode_2(obj);
         set_slot_value(0x117, -1);
@@ -543,7 +543,7 @@ void obj_damp_and_spawn_child(struct Actor *obj)
         copy_flags77_bits(obj, child);
         child->state = obj_fall_step_b;
         child->handler68 = on_arrive;
-        child->anim = obj->anim;
+        child->attack = obj->attack;
         child->owner = obj->owner;
         obj_list_push_default(child);
         child->handlers[2] = obj_start_move_if_zero_b;
@@ -561,7 +561,7 @@ void obj_damp_and_spawn_child(struct Actor *obj)
         child->dhStep = jump_velocity(&child->u.dx, &child->dy, &child->dh,
                                       part->homeX - (child->baseX - aimXOfs), part->homeY - child->baseY,
                                       child->ground - (child->baseZ - aimHOfs), 0x5C00, 0x466, 0x100, NULL);
-        obj->anim = NULL;
+        obj->attack = NULL;
         sprite_set_action(obj, 5, 0, 0);
         pose_set_mode_2(obj);
         set_slot_value(0x117, -1);

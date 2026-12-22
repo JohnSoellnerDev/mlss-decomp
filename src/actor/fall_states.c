@@ -38,7 +38,7 @@ void obj_drop_land_stop(struct Actor *obj)
     if (obj->dh <= 0)
     {
         obj_spawn_aimed_child_pair(obj);
-        obj->anim = NULL;
+        obj->attack = NULL;
         sprite_set_action(obj, 0xC, 0, 0);
         obj->sprite->flags.bits.mode = 1;
         obj->state = obj_drop_clamp_to_limit;
@@ -85,7 +85,7 @@ void move_states_obj_pose_active_spawn_child(struct Actor *obj)
         child->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
         child->state = obj_begin_fall_to_owner_alt;
         child->handler68 = on_arrive;
-        child->anim = obj->anim;
+        child->attack = obj->attack;
         child->owner = obj->owner;
         obj_list_push_default(child);
         child->handlers[2] = obj_slot_found_recoil_kids;
@@ -99,7 +99,7 @@ void move_states_obj_pose_active_spawn_child(struct Actor *obj)
         child->drawGroup = 0xFF;
         sprite_set_action(child, 0, 0, 0);
         child->timer = 2;
-        obj->anim = NULL;
+        obj->attack = NULL;
         sprite_set_action(obj, 15, 0, 0);
         obj->sprite->flags.bits.mode = 1;
         obj->state = obj_pose_active_idle_arrive;
@@ -143,7 +143,7 @@ void obj_timed_spawn_child(struct Actor *obj)
         child->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
         child->state = obj_begin_fall_to_owner_alt;
         child->handler68 = on_arrive;
-        child->anim = obj->anim;
+        child->attack = obj->attack;
         child->owner = obj->owner;
         child->param9C = obj->param9C;
         child->paramA0 = obj->paramA0;
@@ -237,7 +237,7 @@ void obj_drop_land_spawn_child(struct Actor *obj)
     child->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
     child->state = obj_begin_fall_to_owner;
     child->handler68 = on_arrive;
-    child->anim = obj->anim;
+    child->attack = obj->attack;
     child->owner = obj->owner;
     obj_list_push_default(child);
     child->handlers[2] = obj_slot_found_recoil;
@@ -248,7 +248,7 @@ void obj_drop_land_spawn_child(struct Actor *obj)
     child->drawGroup = 0xFF;
     sprite_set_action(child, 0, 0, 0);
     child->timer = 2;
-    obj->anim = NULL;
+    obj->attack = NULL;
     sprite_set_action(obj, 0xF, 0, 0);
     pose_set_mode_one(obj);
     obj->state = obj_settle_step_land_slot69;
@@ -327,7 +327,7 @@ void obj_fall_spawn_fx_then_finish(struct Actor *obj)
         ((struct FxBits1F *)ghost)->d = obj->sprite->priority.bits.prio3;
         task = task_create_list_4c(fx_task_tick_release, ghost);
         task->timer = zero;
-        task->unk18 = zero;
+        task->step = zero;
     }
     if (obj->dh > 0)
     {
@@ -384,7 +384,7 @@ void obj_fall_spawn_fx_offscreen(struct Actor *obj)
         // fx_task_tick_release frees it after 10 frames.
         task = task_create_list_4c(fx_task_tick_release, ghost);
         task->timer = 0;
-        task->unk18 = 0;
+        task->step = 0;
     }
     if (screenX < -0x10 || screenY > 0x110)
     {
@@ -435,7 +435,7 @@ void obj_spawn_aimed_child_pair(struct Actor *obj)
     child->flags78.bits.kind = 2;
     child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
     child->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
-    child->anim = obj->anim;
+    child->attack = obj->attack;
     obj_list_push_arg(child, NULL);
     child->state = obj_child_trail_update;
 }
@@ -860,7 +860,7 @@ void obj_active_pair_action_c_then_e2f8(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         obj_spawn_aimed_child_pair(obj);
-        obj->anim = NULL;
+        obj->attack = NULL;
         sprite_set_action(obj, 0xC, 0, 0);
         pose_set_mode_one(obj);
         obj->state = obj_pose_active_idle_arrive_b;

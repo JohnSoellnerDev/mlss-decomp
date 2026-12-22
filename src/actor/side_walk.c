@@ -145,7 +145,7 @@ void actor_spawn_lift_child(struct Actor *obj)
             shot->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
             shot->flags77.bits.unk77_5 = 0;
             shot->handler68 = on_arrive;
-            shot->anim = obj->anim;
+            shot->attack = obj->attack;
             shot->owner = obj->owner;
             shot->drawGroup = obj->drawGroup;
             obj_list_push_default(shot);
@@ -1626,7 +1626,7 @@ void obj_wait_then_spawn_child(struct Actor *obj)
         companion->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
         companion->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
         companion->handler68 = on_arrive;
-        companion->anim = obj->anim;
+        companion->attack = obj->attack;
         companion->owner = obj->owner;
         gEffectFollower = effect_from_table_obj(companion, 0x173E);
         companion->handlers[2] = NULL;

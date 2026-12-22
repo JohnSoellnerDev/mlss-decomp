@@ -51,11 +51,41 @@ struct ActorPartTurns
     u32 status8 : 3; /* status bits 8-9 */
     u32 status10 : 3; /* status bits 10-11 */
     u32 status12 : 3; /* status bits 12-15 */
-    u32 bit21 : 1; /* a task plays the end of a status (anim_bit100_release, anim_stop_mode) */
+    u32 statusEnds : 1; /* a task plays the end of a status (anim_bit100_release, anim_stop_mode) */
     u32 poseCached : 1; /* lowestPose is set */
     u32 dropState : 2; /* not 0: the item drop roll is done */
     u32 unused25 : 7;
 };
+
+/* the second and the third byte of ActorPart.turns */
+struct ActorPartTurnsByte1
+{
+    u8 defHi : 1;
+    u8 speed : 3;
+    u8 status8 : 3;
+    u8 status10Lo : 1;
+} __attribute__((packed));
+
+union ActorPartTurnsByte1Byte
+{
+    u8 byte;
+    struct ActorPartTurnsByte1 bits;
+} __attribute__((packed));
+
+struct ActorPartTurnFlags
+{
+    u8 status10Hi : 2;
+    u8 status12 : 3;
+    u8 statusEnds : 1;
+    u8 poseCached : 1;
+    u8 dropStateLo : 1;
+} __attribute__((packed));
+
+union ActorPartTurnFlagsByte
+{
+    u8 byte;
+    struct ActorPartTurnFlags bits;
+} __attribute__((packed));
 
 union ActorPartTurnsWord
 {
@@ -68,7 +98,13 @@ union ActorPartTurnsWord
         s16 hi;
     } half;
 
-    u8 bytes[4];
+    struct
+    {
+        u8 byte0;
+        union ActorPartTurnsByte1Byte byte1;
+        union ActorPartTurnFlagsByte flags;
+        u8 byte3;
+    } b;
 };
 
 /* A battler, one of gWorld->slots: a hero or a part of an enemy. Its own object is body; more objects
@@ -113,9 +149,9 @@ struct ActorPart
     u16 status; /* enum ActorPartStatus */
     union ActorPartTurnsWord turns;
     u16 onceScale; /* 8.8 damage multiplier for the next hit only; a pair shot sets it to 0x100 - 51 per hit */
-    u16 unk126;
-    u8 unk128;
-    u8 unk129;
+    u16 markTimer; /* its status mark (update_world_objects): frames until the next picture */
+    s8 markFrame;
+    s8 statMark; /* which of the raised and lowered stats (status bits 2-7) is shown, -1: none */
     u8 unk12A;
     /* heroes: the special effects of the worn gear, 0 for none (BroStats.gearStat[1], [3], [4] + 1) */
     u8 gearEffect[3];

@@ -66,7 +66,7 @@ u32 pair_begin_setup(struct Actor *obj)
     struct Actor *bodyA;
     struct Actor *bodyB;
     struct Actor *partner;
-    const u8 *anim;
+    const struct Attack *attack;
 
     obj->part->damageScale = record->unk2A;
     heroA = gWorld->slots[HERO_SLOT_A];
@@ -76,9 +76,9 @@ u32 pair_begin_setup(struct Actor *obj)
     partner = obj->owner;
     bodyB->owner = partner;
     bodyA->owner = partner;
-    anim = obj->anim;
-    bodyB->anim = anim;
-    bodyA->anim = anim;
+    attack = obj->attack;
+    bodyB->attack = attack;
+    bodyA->attack = attack;
     partner->savedState = NULL;
     bodyB->savedState = NULL;
     bodyA->savedState = NULL;
@@ -641,7 +641,7 @@ u32 pair_begin_setup_b(struct Actor *obj)
     struct Actor *bodyA;
     struct Actor *bodyB;
     struct Actor *partner;
-    const u8 *anim;
+    const struct Attack *attack;
 
     obj->part->damageScale = member->unk2A;
     heroA = gWorld->slots[HERO_SLOT_A];
@@ -651,9 +651,9 @@ u32 pair_begin_setup_b(struct Actor *obj)
     partner = obj->owner;
     bodyB->owner = partner;
     bodyA->owner = partner;
-    anim = obj->anim;
-    bodyB->anim = anim;
-    bodyA->anim = anim;
+    attack = obj->attack;
+    bodyB->attack = attack;
+    bodyA->attack = attack;
     partner->savedState = NULL;
     bodyB->savedState = NULL;
     bodyA->savedState = NULL;

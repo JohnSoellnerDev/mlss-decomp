@@ -1259,7 +1259,7 @@ u32 cmd_slot_spawn_a(struct BattleScript *owner, struct BattleThread *thread, u3
     {
         owner_state_set_flags(owner, 0x200);
         world->stateTask.timer = 10;
-        world->stateTask.fn = (void (*)(struct TaskNode *))state_countdown_then_clear;
+        world->stateTask.fn = state_countdown_then_clear;
     }
     return 0;
 }
@@ -1346,7 +1346,7 @@ u32 cmd_slot_spawn_b(struct BattleScript *owner, struct ScriptThread *thread, u3
         flag = 0x200;
         owner->state->vars[SCRIPT_VAR(BATTLE_VAR_FLAGS)] |= flag;
         world->stateTask.timer = 10;
-        world->stateTask.fn = (void (*)(struct TaskNode *))state_countdown_then_clear;
+        world->stateTask.fn = state_countdown_then_clear;
     }
     return 0;
 }
@@ -1979,7 +1979,7 @@ u32 list_slot_ops_cmd_world_mode(void *unused0, void *unused1, s32 *cmd)
         {
             obj_track_target((struct Actor *)(fig + 8));
         }
-        gWorld->stateTask.fn = (void (*)(struct TaskNode *))state_update_hero_markers;
+        gWorld->stateTask.fn = state_update_hero_markers;
         break;
     case 2:
         gWorld->blockedKeys = 0;

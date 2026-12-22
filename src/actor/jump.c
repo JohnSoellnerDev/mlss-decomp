@@ -113,7 +113,7 @@ void actor_spawn_child_4072(struct Actor *obj)
         child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
         child->flags77.bits.unk77_5 = 0;
         child->handler68 = on_arrive;
-        child->anim = obj->anim;
+        child->attack = obj->attack;
         child->owner = obj->owner;
         child->drawGroup = obj->drawGroup;
         child->flags.bits.bit3 = 0;

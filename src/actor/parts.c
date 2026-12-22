@@ -45,7 +45,7 @@ void obj_spawn_part_sprite(struct Actor *obj)
             obj->child = shot;
             obj_child_flags(obj, shot, 0x20);
             shot->handler68 = on_arrive;
-            shot->anim = obj->anim;
+            shot->attack = obj->attack;
             shot->owner = obj->owner;
             obj_list_push_default(shot);
             shot->handlers[1] = obj_query_part_then_state;
@@ -60,7 +60,7 @@ void obj_spawn_part_sprite(struct Actor *obj)
             obj->child = shot;
             obj_child_flags(obj, shot, 0x20);
             shot->handler68 = on_arrive;
-            shot->anim = obj->anim;
+            shot->attack = obj->attack;
             shot->owner = obj->owner;
             obj_list_push_default(shot);
             shot->handlers[2] = obj_lookup_slot_then_state;
@@ -131,7 +131,7 @@ void parts_obj_spawn_child_launch(struct Actor *obj)
         obj->child = shot;
         obj_child_flags(obj, shot, 0x20);
         shot->handler68 = on_arrive;
-        shot->anim = obj->anim;
+        shot->attack = obj->attack;
         shot->owner = obj->owner;
         obj_list_push_default(shot);
         shot->handlers[2] = obj_slot_check_action1;
@@ -504,7 +504,7 @@ void parts_obj_spawn_child_b(struct Actor *obj)
         shot->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
         shot->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
         shot->handler68 = on_arrive;
-        shot->anim = obj->anim;
+        shot->attack = obj->attack;
         shot->owner = obj->owner;
         obj_list_push_default(shot);
         shot->drawGroup = obj->drawGroup;
@@ -876,7 +876,7 @@ void obj_timer_spawn_child_a(struct Actor *obj)
     obj->child = child;
     obj_child_flags(obj, child, 0x40);
     child->handler68 = on_arrive;
-    child->anim = obj->anim;
+    child->attack = obj->attack;
     child->owner = obj->owner;
     obj_list_push_default(child);
     child->handlers[2] = obj_lookup_slot_then_state_bc0;
@@ -903,7 +903,7 @@ void obj_timer_spawn_child_b(struct Actor *obj)
     obj->child = child;
     obj_child_flags(obj, child, 0x20);
     child->handler68 = on_arrive;
-    child->anim = obj->anim;
+    child->attack = obj->attack;
     child->owner = obj->owner;
     obj_list_push_default(child);
     child->timer = 8;

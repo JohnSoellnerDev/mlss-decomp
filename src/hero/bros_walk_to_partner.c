@@ -40,7 +40,7 @@ u32 pair_heroes_with_partner(struct Actor *body)
     struct Actor *bodyB;
     struct Actor *partner;
     u8 *poseEntry;
-    u32 anim;
+    const struct Attack *attack;
 
     poseEntry = (u8 *)gParty - (body->part->id * 60 + 0x3C);
     body->part->damageScale = ((struct PoseTable *)poseEntry)->value2A;
@@ -49,9 +49,9 @@ u32 pair_heroes_with_partner(struct Actor *body)
     partner = body->owner;
     bodyB->owner = partner;
     bodyA->owner = partner;
-    anim = (u32)body->anim;
-    bodyB->anim = (const u8 *)anim;
-    bodyA->anim = (const u8 *)anim;
+    attack = body->attack;
+    bodyB->attack = attack;
+    bodyA->attack = attack;
     partner->savedState = NULL;
     bodyB->savedState = NULL;
     bodyA->savedState = NULL;
@@ -695,7 +695,7 @@ u32 hero_pair_setup_pose(struct Actor *body)
     struct Actor *partner;
     struct Actor *body_a;
     struct Actor *body_b;
-    u32 anim;
+    const struct Attack *attack;
     struct BroStats *record;
 
     record = (*party)->bros - (data->id + 1);
@@ -705,9 +705,9 @@ u32 hero_pair_setup_pose(struct Actor *body)
     partner = body->owner;
     body_b->owner = partner;
     body_a->owner = partner;
-    anim = (u32)body->anim;
-    body_b->anim = (const u8 *)anim;
-    body_a->anim = (const u8 *)anim;
+    attack = body->attack;
+    body_b->attack = attack;
+    body_a->attack = attack;
     partner->savedState = NULL;
     body_b->savedState = NULL;
     body_a->savedState = NULL;

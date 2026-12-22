@@ -1082,7 +1082,7 @@ u32 pair_start_pose(struct Actor *body)
     struct Actor *body_a;
     struct Actor *body_b;
     struct Actor *partner;
-    const u8 *anim;
+    const struct Attack *attack;
     struct BroStats *partyRecord;
     struct World *world;
     struct Party **party = &gParty;
@@ -1096,9 +1096,9 @@ u32 pair_start_pose(struct Actor *body)
     partner = body->owner;
     body_b->owner = partner;
     body_a->owner = partner;
-    anim = body->anim;
-    body_b->anim = anim;
-    body_a->anim = anim;
+    attack = body->attack;
+    body_b->attack = attack;
+    body_a->attack = attack;
     partner->savedState = NULL;
     body_b->savedState = NULL;
     body_a->savedState = NULL;

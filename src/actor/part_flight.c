@@ -111,7 +111,7 @@ void part_launch_a(struct Actor *obj)
         shot->flags78.bits.kind = 1;
         part_child_flags(obj, shot);
         shot->handler68 = on_arrive;
-        shot->anim = obj->anim;
+        shot->attack = obj->attack;
         target = obj->owner;
         shot->owner = target;
         target->mode.bits.bit7 = 0;
@@ -152,7 +152,7 @@ void part_launch_b(struct Actor *obj)
         shot->flags78.bits.kind = 1;
         part_child_flags(obj, shot);
         shot->handler68 = on_arrive;
-        shot->anim = obj->anim;
+        shot->attack = obj->attack;
         shot->owner = obj->owner;
         obj_list_push_default(shot);
         shot->handlers[1] = NULL;
@@ -445,7 +445,7 @@ void part_launch_c(struct Actor *obj)
         shot->flags78.bits.kind = 1;
         part_child_flags(obj, shot);
         shot->handler68 = on_arrive;
-        shot->anim = obj->anim;
+        shot->attack = obj->attack;
         shot->owner = obj->owner;
         obj_list_push_default(shot);
         shot->handlers[1] = part_check_contact;
@@ -716,7 +716,7 @@ void part_fly_drop(struct Actor *obj)
         chain->child = obj->child;
         obj->child = chain;
         chain->paramA4 = 0;
-        chain->anim = obj->anim;
+        chain->attack = obj->attack;
         chain->owner = obj->owner;
         chain->targetX = chain->posX;
         chain->targetY = chain->posY;
@@ -804,7 +804,7 @@ void part_spawn_timed(struct Actor *obj)
             chain->param9C = 0;
             chain->paramA0 = 0;
             chain->paramA4 = 0;
-            chain->anim = obj->anim;
+            chain->attack = obj->attack;
             chain->owner = obj->owner;
             chain->targetX = chain->posX;
             chain->targetY = chain->posY;

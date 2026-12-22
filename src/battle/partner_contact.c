@@ -20,14 +20,6 @@
 #include "globals.h"
 #include "battle/battle_display.h"
 
-struct ObjAux
-{
-    u8 filler0[8];
-    u8 unk8;
-    u8 filler9[3];
-    u16 unkC;
-};
-
 /* A partner's strength (s16 at +0x108) as 8.8 fixed point. */
 static inline s32 strength_8_8(struct ActorPart *p)
 {
@@ -85,9 +77,9 @@ s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 a2, s3
     effect = 0;
     if (target->mode.bits.side == SIDE_ENEMY)
     {
-        struct ObjAux *link = (struct ObjAux *)target->anim;
+        const struct Attack *attack = target->attack;
 
-        if (link != NULL && (flags & 6) == 0 && (((u8 *)link)[9] & 0x80) == 0)
+        if (attack != NULL && (flags & 6) == 0 && (attack->flags9 & 0x80) == 0)
         {
             return 2;
         }
@@ -434,7 +426,7 @@ u32 partner_link_update(struct Actor *obj, struct Actor *partner, u32 mode)
     default:
         return 1;
     }
-    power = ((struct ObjAux *)obj->anim)->unkC;
+    power = ((const struct EnemyAttack *)obj->attack)->power;
     powerScale = obj->part->powScale;
     resist = partner->part->def;
     resistScale = partner->part->defScale;
@@ -478,7 +470,7 @@ u32 partner_link_update(struct Actor *obj, struct Actor *partner, u32 mode)
             return 1;
         }
     }
-    if (obj->anim != NULL && (((struct ObjAux *)obj->anim)->unk8 & 0x80) != 0 && obj->handler54 != NULL)
+    if (obj->attack != NULL && (obj->attack->flags8 & 0x80) != 0 && obj->handler54 != NULL)
         obj->state = obj->handler54;
     if (partner->child != NULL)
         obj_release(partner->child);
@@ -500,7 +492,7 @@ u32 hero_random_offset(struct Actor *obj)
     s32 amount;
     s32 remaining;
 
-    if (state->turns.bytes[0] & 7)
+    if (state->turns.b.byte0 & 7)
         amount = rand_below(5, mt19937_next()) + 2;
     else
         amount = rand_below(9, mt19937_next()) + 4;
@@ -570,7 +562,7 @@ void apply_partner_effect(struct Actor *attacker, struct Actor *target, s32 amou
                           s32 pos_z, s32 extra)
 {
     struct ActorPart *attacker_stats;
-    u16 *codes;
+    const u16 *codes;
 
     if (target->part == NULL)
     {
@@ -629,9 +621,9 @@ void apply_partner_effect(struct Actor *attacker, struct Actor *target, s32 amou
         obj_task_attach((struct TaskObj *)target->part);
     }
     target->attacker = attacker;
-    if (attacker->anim != NULL)
+    if (attacker->attack != NULL)
     {
-        codes = *(u16 **)attacker->anim;
+        codes = attacker->attack->codes;
         if (codes[0] != 0x193)
             target->jumpInit = codes[code_idx];
         else
@@ -653,7 +645,7 @@ void attach_marker_to_part(struct Actor *obj, struct Actor *marker, s32 damage, 
     struct ActorPart *part = marker->part;
     struct ActorPart *obj_part;
     s32 kind;
-    u16 **codes;
+    const struct Attack *attack;
     u16 part_flags;
 
     if (part == NULL)
@@ -682,9 +674,9 @@ void attach_marker_to_part(struct Actor *obj, struct Actor *marker, s32 damage, 
     {
         part->hp -= damage;
     }
-    codes = (u16 **)obj->anim;
-    marker->jumpInit = codes != NULL ? gActionCodes[gWorld->flagsC.byte >> 7][**codes][column] : 0;
-    if (codes != NULL && **codes != 0)
+    attack = obj->attack;
+    marker->jumpInit = attack != NULL ? gActionCodes[gWorld->flagsC.byte >> 7][attack->codes[0]][column] : 0;
+    if (attack != NULL && attack->codes[0] != 0)
     {
         if (kind == -1)
             set_slot_value(0x73, -1);

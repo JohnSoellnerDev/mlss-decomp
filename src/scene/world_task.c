@@ -23,6 +23,7 @@
 #include "globals.h"
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
+#include "gfx/sprite_objects.h"
 #include "struct/battle_params.h"
 #include "struct/task.h"
 #include "struct/room.h"
@@ -41,8 +42,6 @@ extern const u8 gTypeB[];
 extern const u8 gEffectIndexTable[];
 
 extern void (*gWorldFrameFunc)(void);
-void run_task_list(void *list);
-void refresh_sprite_display(u8 mode);
 struct MapObj;
 void destroy_map_obj(struct MapObj *obj, u32 kind);
 
@@ -185,7 +184,6 @@ void owner_release(u8 *owner, u32 mode)
     task_remove((struct Task *)owner, mode);
 }
 
-void task_init_sprites(u32 *task);
 extern const u8 gWorldTag[];
 extern const u8 gEffectTag[];
 
@@ -210,7 +208,7 @@ void world_init(void)
     gWorld->tileBank = (u8 *)((u32)(gWorkBuf + 0x548F) & ~0x1F);
     for (i = 0; i < 8; i++)
         gWorld->slots[i] = (struct ActorPart *)(gWorkBuf + i * 0x130);
-    gWorld->stateTask.fn = (void (*)(struct TaskNode *))task_init_sprites;
+    gWorld->stateTask.fn = task_init_sprites;
     gWorldFrameFunc = world_tick;
     hdr = gWorld->params;
     gWorld->battle = hdr->battle;
@@ -223,7 +221,6 @@ void world_init(void)
     gObjLists.mode |= 2;
 }
 
-void sync_obj_impulse(void *mapObj);
 void update_active_objs(void);
 
 // One frame of the running world: reads the keys (buzzing for blocked ones), waits out a display hold,
@@ -330,16 +327,10 @@ void world_main_frame(void)
 void world_tick(void)
 {
     u8 vcount;
-    u8 *world;
-    u8 *stateObj;
-    void (*state)(u8 *);
 
     vcount_store(&vcount);
-    world = (u8 *)gWorld;
-    stateObj = world + 0x20;
-    state = *(void (**)(u8 *))(world + 0x24);
-    state(stateObj);
-    run_task_list(((u8 *)gWorld) + 0x4C);
+    gWorld->stateTask.fn(&gWorld->stateTask);
+    run_task_list(&gWorld->list4C);
     refresh_sprite_display(vcount);
     if (gWorld->focus24C != NULL)
     {

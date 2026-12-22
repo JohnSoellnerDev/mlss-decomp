@@ -106,7 +106,7 @@ void spawn_child_4059(struct Actor *obj)
         shot->motionSpeed = 0x300;
         shot->motionStart = 0;
         start_motion(shot);
-        shot->anim = obj->anim;
+        shot->attack = obj->attack;
         obj_list_push_arg(shot, NULL);
         shot->state = remove_if_no_index;
     }
@@ -145,7 +145,7 @@ void spawn_child_4059_b(struct Actor *obj)
         child->motionSpeed = 0x300;
         child->motionStart = 0;
         start_motion(child);
-        child->anim = obj->anim;
+        child->attack = obj->attack;
         obj_list_push_arg(child, NULL);
         child->state = remove_if_no_index;
     }
@@ -176,15 +176,6 @@ void release_then_move(struct Actor *obj)
         }
     }
 }
-
-// The template record starts 8 bytes into the data record and has the layout of an actor.
-struct Template
-{
-    u8 filler0[0x2C];
-    struct Actor *owner;
-    u8 filler30[0x6C - 0x30];
-    const u8 *anim;
-};
 
 struct AffineSet
 {
@@ -281,7 +272,7 @@ void spawn_child_4068_sprite(struct Actor *obj)
         shot->motionStart = 0;
         start_motion(shot);
 
-        shot->anim = obj->anim;
+        shot->attack = obj->attack;
         obj_list_push_arg(shot, NULL);
         shot->state = place_effect_and_remove;
     }
@@ -330,7 +321,7 @@ void spawn_child_4068_sprite_b(struct Actor *obj)
         shot->motionStart = 0;
         start_motion(shot);
 
-        shot->anim = obj->anim;
+        shot->attack = obj->attack;
         obj_list_push_arg(shot, NULL);
         shot->state = place_effect_and_remove;
     }
@@ -380,7 +371,7 @@ void spawn_child_4068_sprite_c(struct Actor *obj)
         shot->motionStart = 0;
         start_motion(shot);
 
-        shot->anim = obj->anim;
+        shot->attack = obj->attack;
         obj_list_push_arg(shot, NULL);
         shot->state = place_effect_and_remove;
     }
@@ -430,7 +421,7 @@ void spawn_child_4068_sprite_d(struct Actor *obj)
         shot->motionStart = 0;
         start_motion(shot);
 
-        shot->anim = obj->anim;
+        shot->attack = obj->attack;
         obj_list_push_arg(shot, NULL);
         shot->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
         shot->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
@@ -609,7 +600,7 @@ void wait_then_spawn_traveler(struct Actor *obj)
 void travel_then_spawn_home(struct Actor *obj)
 {
     struct ActorPart *data;
-    struct Template *template;
+    struct Actor *template;
     struct Actor *spawned;
     s32 pathLength;
     u16 *distance;
@@ -620,7 +611,7 @@ void travel_then_spawn_home(struct Actor *obj)
     if (((s16)*distance << 1) >= pathLength)
     {
         data = obj->part;
-        template = (struct Template *)((u8 *)data + 8);
+        template = &data->body;
         spawned = obj_spawn(data, 0x4066, data->body.targetX / 0x100, data->body.targetY / 0x100,
                             data->body.targetZ / 0x100, 0, 1);
         sprite_set_action(spawned, 1, 0, 0);
@@ -628,7 +619,7 @@ void travel_then_spawn_home(struct Actor *obj)
         spawned->flags.bits.bit0 = 1;
         spawned->mode.bits.side = SIDE_OUT;
         spawned->owner = template->owner;
-        spawned->anim = template->anim;
+        spawned->attack = template->attack;
         obj_list_push_arg(spawned, NULL);
         copy_template_flags(spawned, data);
         spawned->sprite->flags.bits.mode = 0;
@@ -760,7 +751,7 @@ void wait_then_spawn_walker(struct Actor *obj)
 void walk_then_spawn_home(struct Actor *obj)
 {
     struct ActorPart *data;
-    struct Template *template;
+    struct Actor *template;
     struct Actor *spawned;
     s32 pathLength;
 
@@ -769,7 +760,7 @@ void walk_then_spawn_home(struct Actor *obj)
     if ((obj->u.dx << 1) < pathLength)
         return;
     data = obj->part;
-    template = (struct Template *)((u8 *)data + 8);
+    template = &data->body;
     spawned = obj_spawn(data, 0x4066, data->body.targetX / 0x100, data->body.targetY / 0x100,
                         data->body.targetZ / 0x100, 0, 1);
     sprite_set_action(spawned, 1, 0, 0);
@@ -777,7 +768,7 @@ void walk_then_spawn_home(struct Actor *obj)
     spawned->drawGroup = 0xFF;
     spawned->owner = template->owner;
     spawned->flags.bits.bit0 = 1;
-    spawned->anim = template->anim;
+    spawned->attack = template->attack;
     obj_list_push_arg(spawned, NULL);
     copy_template_flags(spawned, data);
     spawned->timer = 60;
@@ -947,7 +938,7 @@ void spawn_part_by_mode(struct Actor *obj)
         part->paramA0 = obj->paramA0;
         part->paramA4 = obj->paramA4;
         part->paramA8 = obj->paramA8;
-        part->anim = obj->anim;
+        part->attack = obj->attack;
         part->ground = obj->ground;
         part->owner = owner;
         part_jump_setup(part);

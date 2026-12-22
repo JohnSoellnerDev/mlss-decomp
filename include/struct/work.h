@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-struct ResultOwner;
+struct TaskNode;
 
 /* gWorkBuf: the status icons of the result screen (World.statusCount of them), as in menu/result_screen.c */
 struct Work
@@ -12,7 +12,7 @@ struct Work
     u8 statusValue[4];
     u16 statusIcons[4]; /* kind << 7 | index, sorted */
     u8 filler8E56[0x8E58 - 0x8E56];
-    void (*savedState)(struct ResultOwner *);
+    void (*savedState)(struct TaskNode *);
 };
 
 #endif // GUARD_STRUCT_WORK_H

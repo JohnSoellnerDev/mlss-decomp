@@ -34,7 +34,7 @@ s32 hero_pair_start_pose_done(struct Actor *body)
     struct Actor *bodyA;
     struct Actor *bodyB;
     struct Actor *partner;
-    const u8 *anim;
+    const struct Attack *attack;
     struct BroStats *poseRecord;
     struct World *world;
     struct Party **party = &gParty;
@@ -48,9 +48,9 @@ s32 hero_pair_start_pose_done(struct Actor *body)
     partner = body->owner;
     bodyB->owner = partner;
     bodyA->owner = partner;
-    anim = body->anim;
-    bodyB->anim = anim;
-    bodyA->anim = anim;
+    attack = body->attack;
+    bodyB->attack = attack;
+    bodyA->attack = attack;
     partner->savedState = NULL;
     bodyB->savedState = NULL;
     bodyA->savedState = NULL;
@@ -574,7 +574,7 @@ s32 hero_pair_pose_start_63d0(struct Actor *body)
     struct Actor *heroA;
     struct Actor *heroB;
     struct Actor *partner;
-    const u8 *anim;
+    const struct Attack *attack;
     struct BroStats *poseRecord;
     struct World *world;
     struct Party **party = &gParty;
@@ -588,9 +588,9 @@ s32 hero_pair_pose_start_63d0(struct Actor *body)
     partner = body->owner;
     heroB->owner = partner;
     heroA->owner = partner;
-    anim = body->anim;
-    heroB->anim = anim;
-    heroA->anim = anim;
+    attack = body->attack;
+    heroB->attack = attack;
+    heroA->attack = attack;
     partner->savedState = NULL;
     heroB->savedState = NULL;
     heroA->savedState = NULL;

@@ -53,7 +53,8 @@ enum ActorSide
 /* Actor.flags78 as bits */
 struct ActorFlags78Bits
 {
-    u8 low5 : 5;
+    u8 low4 : 4;
+    u8 b4 : 1;
     u8 kind : 3;
 } __attribute__((packed));
 
@@ -82,6 +83,7 @@ union ActorFlagsByte
     struct ActorFlagsBits bits;
 } __attribute__((packed));
 
+struct Attack;
 struct OamNode;
 
 /* A battle object (0xD0 bytes): positions are 8.8 fixed point, Z is the height. */
@@ -134,7 +136,7 @@ struct Actor
      * part's index (obj_run_part) */
     void *handlers[4];
     void (*handler68)(struct Actor *); /* pool objects: run with the object when it is released (0: none) */
-    const u8 *anim;
+    const struct Attack *attack; /* the one it is carrying out; its extra objects get it, too */
     u16 unk70;
     u16 unk72;
     s8 drawGroup;

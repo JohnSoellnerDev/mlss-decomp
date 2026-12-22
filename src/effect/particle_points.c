@@ -23,7 +23,6 @@
 #include "struct/stream_obj.h"
 #include "struct/script.h"
 #include "struct/scroll_obj.h"
-#include "struct/bits7_e.h"
 #include "struct/light_ctx.h"
 #include "struct/vt_obj_ref.h"
 #include "structs.h"
@@ -646,7 +645,7 @@ void obj_state_spawn_child(struct Actor *obj)
             copy_flags77_bits(obj, item);
             item->state = obj_begin_jump_to_data;
             item->handler68 = on_arrive;
-            item->anim = obj->anim;
+            item->attack = obj->attack;
             item->owner = obj->owner;
             obj_list_push_default(item);
             item->handlers[0] = obj_unlink_release_code;
@@ -657,7 +656,7 @@ void obj_state_spawn_child(struct Actor *obj)
             item->drawGroup = 0xFF;
             sprite_set_action(item, 0, 0, 0);
         }
-        obj->anim = NULL;
+        obj->attack = NULL;
         sprite_set_action(obj, 0xC, 0, 0);
         obj->sprite->flags.bits.mode = 1;
         obj->state = obj_pose_active_arrive;
@@ -1200,7 +1199,7 @@ void obj_wait_idle_then_action12(struct Actor *obj)
         if (busy == 0)
         {
             obj_spawn_linked_child_jump(obj);
-            obj->anim = (const u8 *)busy;
+            obj->attack = NULL;
             sprite_set_action(obj, 0xC, 0, 0);
             obj->sprite->flags.bits.mode = 1;
             obj->state = obj_pose_active_arrive_idle;
@@ -2926,10 +2925,10 @@ void set_scroll_slot(s32 x, s32 y)
     {
         block = task_create_list_40(update_scroll_shadows);
     }
-    block->unk12 = x;
-    block->unk14 = y;
+    block->x = x;
+    block->y = y;
     block->timer = gBg2HOfsShadow << 8;
-    block->unk18 = gBg2VOfsShadow << 8;
+    block->step = gBg2VOfsShadow << 8;
     gWorld->scrollBlock = block;
 }
 
@@ -4203,12 +4202,12 @@ struct TaskNode *zoom_spin_start(s32 n)
     set_irq_callback(2, copy_scroll_and_start_dma);
     gWorld->flags0B.bits.bit5 = 0;
     task = task_create_list_4c(zoom_spin_task, NULL);
-    task->unk12 = (n > 0) ? 0 : 0x4000;
-    task->unk14 = n;
+    task->x = (n > 0) ? 0 : 0x4000;
+    task->y = n;
     if (n < 0)
-        task->unk16 = 0x43;
+        task->index = 0x43;
     else
-        task->unk16 = 0x34;
+        task->index = 0x34;
     zoom_spin_task(task);
     return task;
 }
@@ -4310,11 +4309,11 @@ void zoom_spin_task(struct TaskNode *task)
     u16 *mat;
 
     gWorld->flags0B.bits.bit5 ^= 1;
-    flags = task->unk16;
-    flags2 = task->unk16 >> 4;
-    speed = task->unk14;
-    task->unk12 += speed;
-    angle = task->unk12 / 0x100;
+    flags = task->index;
+    flags2 = task->index >> 4;
+    speed = task->y;
+    task->x += speed;
+    angle = task->x / 0x100;
     if ((speed > 0 && angle > 0x3F) || (speed < 0 && angle <= 0))
     {
         set_irq_callback(2, apply_bg_scroll_shadows);
@@ -4522,9 +4521,9 @@ struct TaskNode *zoom_spin_start_layers(s32 dir)
 {
     u32 task = (u32)zoom_spin_start(dir);
     if (dir < 0)
-        ((struct TaskNode *)task)->unk16 = 0x34;
+        ((struct TaskNode *)task)->index = 0x34;
     else
-        ((struct TaskNode *)task)->unk16 = 0x43;
+        ((struct TaskNode *)task)->index = 0x43;
     return (struct TaskNode *)task;
 }
 

@@ -160,7 +160,7 @@ s32 slot_begin_c(struct Actor *obj)
 {
     struct BroStats *bro;
 
-    obj->anim = gAnim374;
+    obj->attack = gAnim374;
     bro = &gParty->bros[1];
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
@@ -175,7 +175,7 @@ s32 slot_begin_d(struct Actor *obj)
 {
     struct BroStats *entry;
 
-    obj->anim = gAnim278;
+    obj->attack = gAnim278;
     entry = gParty->bros;
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
@@ -350,7 +350,7 @@ u32 random_jump_setup_list_slot_a(struct Actor *obj)
 {
     struct BroStats *luigi;
 
-    obj->anim = gAnim374;
+    obj->attack = gAnim374;
     luigi = &gParty->bros[1];
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
@@ -365,7 +365,7 @@ u32 random_jump_setup_list_slot_b(struct Actor *obj)
 {
     struct BroStats *mario;
 
-    obj->anim = gAnim278;
+    obj->attack = gAnim278;
     mario = gParty->bros;
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
@@ -525,7 +525,7 @@ u32 begin_hold_a(struct Actor *obj)
 {
     struct BroStats *entry;
 
-    obj->anim = gAnim374;
+    obj->attack = gAnim374;
     entry = &gParty->bros[1];
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
@@ -544,7 +544,7 @@ u32 begin_hold_b(struct Actor *obj)
 {
     struct BroStats *lead;
 
-    obj->anim = gAnim278;
+    obj->attack = gAnim278;
     lead = gParty->bros;
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;

@@ -18,15 +18,35 @@ struct PartSetup
     s8 mode8;
     u8 filler9;
     u8 drawDepth;
+    s8 markX; /* where the marks of raised and lowered stats are, from the sprite's position */
+    s8 markY;
+};
+
+/* How the heroes get out of an attack's way; both heroes' marks show the button (update_slot_markers) */
+enum DodgeKind
+{
+    DODGE_NONE = 0,
+    DODGE_JUMP = 1,
+    DODGE_HAMMER = 2
+};
+
+/* What every attack starts with (Actor.attack). The heroes' solo attacks are just this: gAnim278 (Mario) and
+ * gAnim374 (Luigi), indexed by World.soloAttack. */
+struct Attack
+{
+    const u16 *codes; /* the reaction codes of a target that is hit, [0]: the kind of the attack */
+    void (*routine)(struct Actor *); /* the attacker's first state */
+    u8 flags8; /* bits 5, 6: cleared ones set the actor's flags77 bits 6, 5; bit 7: a hit runs handler54 */
+    u8 flags9; /* bit 7: the heroes can hit the enemy during it */
+    u8 dodge; /* enum DodgeKind */
+    u8 fillerB;
 };
 
 /* An attack in an enemy's list; the enemy runs its routine once it is attached to it (obj_attach). */
 struct EnemyAttack
 {
-    u8 filler0[0x4];
-    void (*routine)(struct Actor *);
-    u8 flags8; /* bits 5, 6: cleared ones set the actor's flags77 bits 6, 5 */
-    u8 filler9[0xE - 0x9];
+    struct Attack attack;
+    u16 power;
     s16 offE;
     s16 off10;
     u16 unk12;
