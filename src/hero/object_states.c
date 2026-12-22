@@ -540,7 +540,7 @@ void hero_b_step_d8164(struct Actor *body)
     {
         START_PATH(heroB, 8);
     }
-    partner->paramA8 = 1;
+    partner->work.partner.joined = 1;
     body->state = hero_b_partner_place_height;
 }
 
@@ -562,7 +562,7 @@ void hero_b_partner_place_height(struct Actor *obj)
     struct Actor *owner = obj->owner;
 
     state_stack_advance_progress(body);
-    if (owner->paramA8 != 0 && (owner->baseZ << 6) < body->ofsZ * body->progress)
+    if (owner->work.partner.joined != 0 && (owner->baseZ << 6) < body->ofsZ * body->progress)
     {
         if (ACTOR_ACTIVE(owner))
         {
@@ -607,7 +607,7 @@ void hero_b_follow_child_pos_then_next(struct Actor *obj)
     heroB->child->posX = heroB->posX;
     heroB->child->posY = heroB->posY;
     heroB->child->posZ = heroB->posZ;
-    if (owner->paramA8 != 0 && owner->baseZ < heroB->posZ + heroB->ofsZ)
+    if (owner->work.partner.joined != 0 && owner->baseZ < heroB->posZ + heroB->ofsZ)
     {
         if (ACTOR_ACTIVE(owner))
         {
@@ -727,7 +727,7 @@ void hero_b_link_a(struct Actor *obj)
         s32 y = obj->baseY / 0x100 + obj->ofsY;
         effect_spawn_at(0x6C4, x, y, 0, obj);
     }
-    obj->paramA8 = 0;
+    obj->work.partner.joined = 0;
     head = obj->part;
     if (head->link != NULL)
     {

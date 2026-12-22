@@ -531,7 +531,7 @@ u32 begin_hold_a(struct Actor *obj)
     obj->part->damageScale = stats->jumpScale;
     sprite_set_action(obj, HERO_ACTION_WIND_UP, LUIGI_ANIM_BASE, 0);
     obj->sprite->animSpeed = 0x60;
-    obj->param9C = 1;
+    obj->work.swing.wait = 1;
     obj->state = random_jump_timer_arc_c;
     return 1;
 }
@@ -550,7 +550,7 @@ u32 begin_hold_b(struct Actor *obj)
     obj->part->damageScale = stats->jumpScale;
     sprite_set_action(obj, 4, 0x2000, 0);
     obj->sprite->animSpeed = 0x60;
-    obj->param9C = 1;
+    obj->work.swing.wait = 1;
     obj->state = random_jump_timer_arc_d;
     return 1;
 }
@@ -559,7 +559,7 @@ u32 begin_hold_b(struct Actor *obj)
  * animation speed to 0x10 and starts the jump arc (random_jump_start_jump_arc_c). */
 void random_jump_timer_arc_c(struct Actor *obj)
 {
-    if (--obj->param9C <= 0)
+    if (--obj->work.swing.wait <= 0)
     {
         obj->sprite->animSpeed = 0x10;
         random_jump_start_jump_arc_c(obj);
@@ -570,7 +570,7 @@ void random_jump_timer_arc_c(struct Actor *obj)
  * d. */
 void random_jump_timer_arc_d(struct Actor *obj)
 {
-    if (--obj->param9C <= 0)
+    if (--obj->work.swing.wait <= 0)
     {
         obj->sprite->animSpeed = 0x10;
         random_jump_start_jump_arc_d(obj);

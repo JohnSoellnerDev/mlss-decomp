@@ -244,18 +244,18 @@ void hero_random_walk(struct Actor *hero)
         set_body_part(hero, 2, 0, -0x24, 1);
 
     particleDelay = FLEE.coinDelay + rand_below(FLEE.coinDelayRange, mt19937_next());
-    if (particleDelay < (u32)hero->paramA0)
+    if (particleDelay < (u32)hero->work.flee.frames)
     {
-        hero->paramA0 = 0;
+        hero->work.flee.frames = 0;
         spawn_fall_particle(hero);
     }
-    hero->paramA0++;
+    hero->work.flee.frames++;
 
     if ((hero == heroA && (gSys.keys[1].pressed & 1) != 0) ||
         (hero == heroB && (gSys.keys[1].pressed & 2) != 0))
     {
         rnd = rand_below(FLEE.speedFactor, mt19937_next());
-        hero->param9C -=
+        hero->work.flee.x -=
             (s32)((FLEE.runBase * 1.4 +
                    FLEE.runRandom *
                        (rnd * 0.5 + 0.3 + ((hero->part->speed << 8) / hero->vz) * FLEE.speedFactor / 0x100)) *
@@ -265,11 +265,11 @@ void hero_random_walk(struct Actor *hero)
     }
     if (hero->sprite->flags.bits.animDone)
         sprite_set_action(hero, 1, 0, 0);
-    hero->param9C -= 0x19;
+    hero->work.flee.x -= 0x19;
 
     hero->posX -= 0x200;
-    if (hero->posX < hero->param9C)
-        hero->posX = hero->param9C;
+    if (hero->posX < hero->work.flee.x)
+        hero->posX = hero->work.flee.x;
 
     stopX = (s16)obj_last_x(walk_focus()) * 0x100 + 0xC00;
     if (stopX >= hero->posX)
@@ -310,8 +310,8 @@ void pair_finish_handle(struct Actor *obj)
         obj->progress = 0;
         obj->flags.bits.absTarget = 0;
     }
-    obj->paramA0 = 0;
-    obj->paramA4 = FLEE.stumbleCoins;
+    obj->work.flee.frames = 0;
+    obj->work.flee.stumbles = FLEE.stumbleCoins;
     obj->state = pair_repeat_countdown;
 }
 
@@ -336,12 +336,12 @@ void pair_repeat_countdown(struct Actor *obj)
     struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
 
     state_stack_advance_progress(obj);
-    if (obj->paramA4 != 0)
+    if (obj->work.flee.stumbles != 0)
     {
-        if (--obj->paramA0 <= 0)
+        if (--obj->work.flee.frames <= 0)
         {
-            obj->paramA0 = rand_below(4, mt19937_next()) + 2;
-            obj->paramA4--;
+            obj->work.flee.frames = rand_below(4, mt19937_next()) + 2;
+            obj->work.flee.stumbles--;
             spawn_fall_particle(obj);
         }
     }
@@ -369,8 +369,8 @@ void pair_repeat_countdown(struct Actor *obj)
             }
         }
         obj->sprite->flags.bits.mode = 0;
-        obj->param9C = obj->baseX;
-        obj->paramA0 = 0;
+        obj->work.flee.x = obj->baseX;
+        obj->work.flee.frames = 0;
         obj->motionStart = 0;
         obj->state = hero_random_walk;
         play_sound(SOUND_PAIR_END);
@@ -497,8 +497,8 @@ void hero_random_walk_reset(struct Actor *obj)
         sprite_set_action(obj, 1, 0x2056, 0);
     }
     obj->sprite->flags.bits.mode = 0;
-    obj->param9C = obj->baseX;
-    obj->paramA0 = 0;
+    obj->work.flee.x = obj->baseX;
+    obj->work.flee.frames = 0;
     obj->motionStart = 0;
     obj->state = hero_random_walk;
     set_slot_value(0x3F, -1);
@@ -729,30 +729,30 @@ void follow_focus_x(struct Actor *body)
         set_body_part(body, 2, 0, -0x24, 1);
 
     /* a falling particle every 16-19 frames */
-    if ((rand_below(4, mt19937_next()) + 0x10) < (u32)body->paramA0)
+    if ((rand_below(4, mt19937_next()) + 0x10) < (u32)body->work.flee.frames)
     {
-        body->paramA0 = 0;
+        body->work.flee.frames = 0;
         spawn_fall_particle(body);
     }
-    body->paramA0++;
+    body->work.flee.frames++;
 
     /* the hero's button pushes the limit 4 pixels further and plays the push action */
     if ((body == hero_a && (gSys.keys[1].pressed & 1) != 0) ||
         (body == hero_b && (gSys.keys[1].pressed & 2) != 0))
     {
-        body->param9C -= 0x400;
+        body->work.flee.x -= 0x400;
         if (body->sprite->anim != 2)
             sprite_set_action(body, 2, 0, 0);
     }
     if (body->sprite->flags.bits.animDone)
         sprite_set_action(body, 1, 0, 0);
-    body->param9C -= 0x19;
+    body->work.flee.x -= 0x19;
 
     /* slide left, but not past the limit */
     speed = ((body->part->speed / ((body->vz * 0x99) / 0x100)) + 1.2) * 256.0;
     body->posX -= speed;
-    if (body->posX < body->param9C)
-        body->posX = body->param9C;
+    if (body->posX < body->work.flee.x)
+        body->posX = body->work.flee.x;
 
     stopX = (s16)obj_last_x(focus_obj()) * 0x100 + 0xC00;
     if (stopX >= body->posX)
@@ -795,8 +795,8 @@ void prepare_follow_focus(struct Actor *body)
         body->progress = 0;
         body->flags.bits.absTarget = 0;
     }
-    body->paramA0 = 0;
-    body->paramA4 = rand_below(3, mt19937_next()) + 2;
+    body->work.flee.frames = 0;
+    body->work.flee.stumbles = rand_below(3, mt19937_next()) + 2;
     body->state = follow_focus_wait;
 }
 
@@ -816,14 +816,14 @@ void follow_focus_wait(struct Actor *body)
     s32 delay;
 
     state_stack_advance_progress(body);
-    if (body->paramA4 != 0)
+    if (body->work.flee.stumbles != 0)
     {
-        delay = body->paramA0 - 1;
-        body->paramA0 = delay;
+        delay = body->work.flee.frames - 1;
+        body->work.flee.frames = delay;
         if (delay <= 0)
         {
-            body->paramA0 = rand_below(4, mt19937_next()) + 4;
-            body->paramA4--;
+            body->work.flee.frames = rand_below(4, mt19937_next()) + 4;
+            body->work.flee.stumbles--;
             spawn_fall_particle(body);
         }
     }
@@ -857,8 +857,8 @@ void follow_focus_wait(struct Actor *body)
             }
         }
         body->sprite->flags.bits.mode = 0;
-        body->param9C = body->baseX;
-        body->paramA0 = 0;
+        body->work.flee.x = body->baseX;
+        body->work.flee.frames = 0;
         body->motionStart = 0;
         body->state = follow_focus_x;
     }
@@ -925,8 +925,8 @@ void reset_follow_state(struct Actor *body)
         sprite_set_action(body, 1, 0x2056, 0);
     }
     body->sprite->flags.bits.mode = 0;
-    body->param9C = body->baseX;
-    body->paramA0 = 0;
+    body->work.flee.x = body->baseX;
+    body->work.flee.frames = 0;
     body->motionStart = 0;
     body->state = follow_focus_x;
 }

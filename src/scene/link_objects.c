@@ -26,7 +26,7 @@ extern const u32 gSlotAngle[];
 
 /*
  * On the sprite's event flag (8): plays action 0x1C and hands this object's owner and parameters
- * (param9C..unkA4) to both world links (A and B, held by gWorld). Link B gets the world hero of the
+ * (vars[0]..unkA4) to both world links (A and B, held by gWorld). Link B gets the world hero of the
  * owner's target slot + 2 instead when the scene mode is 3. Each link that is on the field (mode 2)
  * is set up, and moves to the scene's target if its scene-mode bit (A: bit 0, B: bit 1) is set.
  * Then idles in world_links_idle_step.
@@ -44,9 +44,9 @@ void obj_setup_world_links(struct Actor *obj)
         link->part->enemyState = 0;
         zero = 0;
         link->owner = obj->owner;
-        link->param9C = obj->param9C;
-        link->paramA0 = obj->paramA0;
-        link->paramA4 = obj->paramA4;
+        link->work.vars[0] = obj->work.vars[0];
+        link->work.vars[1] = obj->work.vars[1];
+        link->work.vars[2] = obj->work.vars[2];
         if (link->mode.bits.side == 2)
         {
             world_link_a_setup(link, obj->part->enemyState & 1);
@@ -55,9 +55,9 @@ void obj_setup_world_links(struct Actor *obj)
         link->part->enemyState = zero;
         owner = obj->owner;
         link->owner = owner;
-        link->param9C = obj->param9C;
-        link->paramA0 = obj->paramA0;
-        link->paramA4 = obj->paramA4;
+        link->work.vars[0] = obj->work.vars[0];
+        link->work.vars[1] = obj->work.vars[1];
+        link->work.vars[2] = obj->work.vars[2];
         if (obj->part->enemyState == 3)
         {
             link->owner = &gWorld->fig[owner->part->id + 2]->body;
@@ -150,7 +150,7 @@ void world_link_a_setup(struct Actor *obj, u16 moveToTarget)
     s32 i;
 
     link = obj_spawn_linked(obj, 0x4031, NULL);
-    anim = (obj->param9C != 0) ? 2 : 3;
+    anim = (obj->work.vars[0] != 0) ? 2 : 3;
     sprite_set_action(link, anim, 0, 0);
     link->vx = obj->baseX / 0x100 - 0x1C;
     link->vy = obj->baseY / 0x100 - 8;
@@ -213,7 +213,7 @@ void world_link_b_setup(struct Actor *obj, u16 moveToTarget)
     s32 i;
 
     link = obj_spawn_linked(obj, 0x4032, NULL);
-    anim = (obj->param9C != 0) ? 2 : 3;
+    anim = (obj->work.vars[0] != 0) ? 2 : 3;
     sprite_set_action(link, anim, 0, 0);
     link->vx = obj->baseX / 0x100 + 0x20;
     link->vy = obj->baseY / 0x100 + 8;
@@ -369,7 +369,7 @@ void obj_circle_step(struct Actor *obj)
 /* Contact handler (cb60) of an object running off to the left: only the scene's main object
  * counts (1 for any other). Unless obj is left of the part's baseX, or posX is still left of dispX,
  * the object is knocked back: it moves to x 0x50 at gSlotMotion[slot] speed, flips the scene's
- * direction and then circles (obj_finish_motion). Each knock counts in slot; at param9C it plays
+ * direction and then circles (obj_finish_motion). Each knock counts in slot; at vars[0] it plays
  * action 3. Spawns effect 0x2AFB, plays sound 0x119. Returns -1 for the main object. */
 u32 obj_partner_step(struct Actor *obj, struct Actor *other)
 {
@@ -390,7 +390,7 @@ u32 obj_partner_step(struct Actor *obj, struct Actor *other)
     obj->part->enemyState ^= 1;
     obj->state = obj_finish_motion;
     (&obj->u.dx)[0] = (&obj->u.dx)[0] + 1; // one more knock
-    if (obj->u.dx >= obj->param9C)
+    if (obj->u.dx >= obj->work.vars[0])
     {
         sprite_set_action(obj, 3, 0, 0);
         obj->sprite->flags.bits.mode = 1;
@@ -477,7 +477,7 @@ u32 obj_link_to_partner(struct Actor *obj, struct Actor *partner)
     set_slot_value(0x7D, -1);
     resolve_contact_action(partner, obj, 0, 0, partner->part->id == -1 ? 0x8032012 : 0x8032013);
     obj->jumpInit = 0x1B58;
-    obj->paramA8 = 1;
+    obj->work.vars[3] = 1;
     obj->state = NULL;
     obj->handler54 = NULL;
     obj->part->body.state = obj_remove_target;
@@ -495,7 +495,7 @@ u32 obj_claim_partner(struct Actor *obj, struct Actor *partner)
 {
     struct ActorPart *entry;
 
-    if (obj->paramA8 != 0)
+    if (obj->work.vars[3] != 0)
         return -1;
     partner->owner = obj;
     partner->state = obj_place_target_b;
@@ -656,14 +656,14 @@ u32 sprite_state_step_c(struct Actor *obj)
     return 1;
 }
 
-/* Hands the object over to the scene: if it is flagged (param9C), it attaches to the owner of the entry
+/* Hands the object over to the scene: if it is flagged (vars[0]), it attaches to the owner of the entry
  * after its target's slot instead of its own owner; then the scene shows the object in mode 2. */
 u32 obj_attach_to_scene(struct Actor *obj)
 {
     struct Actor *owner;
     struct ActorPart *scene;
 
-    if (obj->param9C != 0)
+    if (obj->work.vars[0] != 0)
     {
         owner = &gWorld->fig[obj->owner->part->id + 2]->body;
     }
@@ -676,9 +676,9 @@ u32 obj_attach_to_scene(struct Actor *obj)
     scene = gWorld->slots[0];
     scene->enemyState = 2;
     scene->body.owner = obj->owner;
-    scene->body.param9C = obj->param9C;
-    scene->body.paramA0 = obj->paramA0;
-    scene->body.paramA4 = obj->paramA4;
+    scene->body.work.vars[0] = obj->work.vars[0];
+    scene->body.work.vars[1] = obj->work.vars[1];
+    scene->body.work.vars[2] = obj->work.vars[2];
     scene->body.state = screen_helpers_obj_show_at;
     return 1;
 }
@@ -689,7 +689,7 @@ u32 scene_attach_mode1(struct Actor *obj)
     struct Actor *owner;
     struct ActorPart *scene;
 
-    if (obj->param9C != 0)
+    if (obj->work.vars[0] != 0)
     {
         owner = &gWorld->fig[obj->owner->part->id + 2]->body;
     }
@@ -702,16 +702,16 @@ u32 scene_attach_mode1(struct Actor *obj)
     scene = gWorld->slots[0];
     scene->enemyState = 1;
     scene->body.owner = obj->owner;
-    scene->body.param9C = obj->param9C;
-    scene->body.paramA0 = obj->paramA0;
-    scene->body.paramA4 = obj->paramA4;
+    scene->body.work.vars[0] = obj->work.vars[0];
+    scene->body.work.vars[1] = obj->work.vars[1];
+    scene->body.work.vars[2] = obj->work.vars[2];
     scene->body.state = screen_helpers_obj_show_at;
     return 1;
 }
 
 /*
  * Attaches the object to the world's scene in mode 3. If the object has its
- * own offsets (param9C set), the owner is the world entry for the target's slot
+ * own offsets (vars[0] set), the owner is the world entry for the target's slot
  * (+8); otherwise the object keeps its owner. The scene gets the owner and the
  * three copied values, and its state callback becomes screen_helpers_obj_show_at.
  */
@@ -720,7 +720,7 @@ u32 scene_attach_mode3(struct Actor *obj)
     struct Actor *owner;
     struct ActorPart *scene;
 
-    if (obj->param9C != 0)
+    if (obj->work.vars[0] != 0)
     {
         owner = &gWorld->fig[obj->owner->part->id + 2]->body;
     }
@@ -733,9 +733,9 @@ u32 scene_attach_mode3(struct Actor *obj)
     scene = gWorld->slots[0];
     scene->enemyState = 3;
     scene->body.owner = obj->owner;
-    scene->body.param9C = obj->param9C;
-    scene->body.paramA0 = obj->paramA0;
-    scene->body.paramA4 = obj->paramA4;
+    scene->body.work.vars[0] = obj->work.vars[0];
+    scene->body.work.vars[1] = obj->work.vars[1];
+    scene->body.work.vars[2] = obj->work.vars[2];
     scene->body.state = screen_helpers_obj_show_at;
     return 1;
 }
@@ -781,7 +781,7 @@ void obj_close_if_free(struct Actor *obj)
 /* Steps the object's motion. When step_motion returns 0, the object takes
  * obj_clear_when_unflagged as its callback and its owner's partner link is updated. If the
  * scene's hp is 0, the owner's target gets obj_remove_target and mode 1. Finally the
- * owner's paramA8 is set to the step result (0). */
+ * owner's vars[3] is set to the step result (0). */
 void obj_begin_when_free(struct Actor *obj)
 {
     u32 done = step_motion(obj);
@@ -798,7 +798,7 @@ void obj_begin_when_free(struct Actor *obj)
             owner->part->body.state = obj_remove_target;
             owner->part->enemyState = 1;
         }
-        owner->paramA8 = done;
+        owner->work.vars[3] = done;
     }
 }
 
@@ -816,7 +816,7 @@ void obj_reset_when_free(struct Actor *obj)
     }
 }
 
-/* Counts down obj's wait (paramA0) while the linked target's sprite has bit 3 of its mode set. When the
+/* Counts down obj's wait (vars[1]) while the linked target's sprite has bit 3 of its mode set. When the
  * wait runs out, obj's callback becomes obj_remove_target; until then it goes back to obj_begin_wait. */
 void obj_wait_then_callback(struct Actor *obj)
 {
@@ -824,8 +824,8 @@ void obj_wait_then_callback(struct Actor *obj)
 
     if (target->sprite->flags.bits.animDone)
     {
-        obj->paramA0 -= 1;
-        obj->state = (obj->paramA0 != 0) ? obj_begin_wait : obj_remove_target;
+        obj->work.vars[1] -= 1;
+        obj->state = (obj->work.vars[1] != 0) ? obj_begin_wait : obj_remove_target;
     }
 }
 
@@ -841,12 +841,12 @@ void obj_begin_wait(struct Actor *obj)
 }
 
 /* Runs while the owner's target moves. When the motion is done, the callback becomes
- * obj_place_from_entry if param9C is set, else obj_end_wait. */
+ * obj_place_from_entry if vars[0] is set, else obj_end_wait. */
 void obj_select_callback(struct Actor *obj)
 {
     if (step_motion(obj->child->child) == 0)
     {
-        obj->state = (obj->param9C != 0) ? obj_place_from_entry : obj_end_wait;
+        obj->state = (obj->work.vars[0] != 0) ? obj_place_from_entry : obj_end_wait;
     }
 }
 
@@ -886,7 +886,7 @@ void screen_helpers_obj_show_at(struct Actor *obj)
 }
 
 // One step of obj's path to partner: links it through partner_link_update (non-zero while that is
-// busy, and returned as is). Each step counts u.dx; once it reaches param9C the object plays
+// busy, and returned as is). Each step counts u.dx; once it reaches vars[0] the object plays
 // action 3 and its task goes to mode 1, and it releases when idle. Spawns effect 0x2B03 at obj.
 u32 obj_step_path(struct Actor *obj, struct Actor *partner)
 {
@@ -897,7 +897,7 @@ u32 obj_step_path(struct Actor *obj, struct Actor *partner)
         return result;
     }
     obj->u.dx++;
-    if (obj->u.dx >= obj->param9C)
+    if (obj->u.dx >= obj->work.vars[0])
     {
         sprite_set_action(obj, 3, 0, 0);
         obj->sprite->flags.bits.mode = 1;

@@ -120,14 +120,14 @@ void orbit_parts_step(struct Actor *body)
     if ((candidates_advance_progress(body) << 24) != 0)
         return;
     pos = 0;
-    for (count = body->param9C; count > 0; count--)
+    for (count = body->work.vars[0]; count > 0; count--)
     {
         while ((byte = gScriptA[pos++]) != 0)
             ;
     }
-    body->paramA8 = pos;
+    body->work.script.pos = pos;
     body->targetY = 0;
-    cmd = gScriptA[body->paramA8 + 1];
+    cmd = gScriptA[body->work.script.pos + 1];
     switch (cmd)
     {
     case 1:
@@ -144,7 +144,7 @@ void orbit_parts_step(struct Actor *body)
         break;
     }
     body->dh = modeA;
-    cmd = gScriptA[body->paramA8 + 1];
+    cmd = gScriptA[body->work.script.pos + 1];
     switch (cmd)
     {
     case 1:
@@ -161,8 +161,8 @@ void orbit_parts_step(struct Actor *body)
         break;
     }
     body->child->dh = modeB;
-    body->dy = gScriptA[body->paramA8] << 4;
-    body->paramA8 += 2;
+    body->dy = gScriptA[body->work.script.pos] << 4;
+    body->work.script.pos += 2;
     if (body->dy < 0)
         body->u.dx = (u8)(body->targetX / 0x100) <= 0xC0 ? -0x40 : 0xC0;
     else
@@ -289,7 +289,7 @@ void orbit_parts_sway(struct Actor *body)
             return;
     }
 
-    body->dy = *(gScriptA + body->paramA8) << 4;
+    body->dy = *(gScriptA + body->work.script.pos) << 4;
     if (body->dy != 0)
     {
         if (body->dy > 0)
@@ -297,7 +297,7 @@ void orbit_parts_sway(struct Actor *body)
         else
             body->u.dx -= 0x100;
 
-        switch (gScriptA[body->paramA8 + 1])
+        switch (gScriptA[body->work.script.pos + 1])
         {
         case 1:
             poseA = 0;
@@ -313,7 +313,7 @@ void orbit_parts_sway(struct Actor *body)
             break;
         }
         body->dh = poseA;
-        switch (gScriptA[body->paramA8 + 1])
+        switch (gScriptA[body->work.script.pos + 1])
         {
         case 1:
             poseB = 0;
@@ -329,7 +329,7 @@ void orbit_parts_sway(struct Actor *body)
             break;
         }
         body->child->dh = poseB;
-        body->paramA8 += 2;
+        body->work.script.pos += 2;
     }
     else
     {
@@ -532,7 +532,7 @@ void start_script_step(struct Actor *body)
     u8 angle;
 
     pos = 0;
-    scriptsToSkip = body->param9C;
+    scriptsToSkip = body->work.script.skip;
     if (scriptsToSkip > 0)
     {
         for (;;)
@@ -554,9 +554,9 @@ void start_script_step(struct Actor *body)
             }
         }
     }
-    body->paramA8 = pos;
+    body->work.script.pos = pos;
     body->dy = (s8)gEllipseStepScript[pos];
-    body->paramA8 = pos + 1;
+    body->work.script.pos = pos + 1;
     /* gMathRoutines + 0 is the square root */
     body->dh = ((s32 (*)(s32))gMathRoutines)(0x4C4) / 2;
     if (body->dy < 0)
@@ -640,7 +640,7 @@ void move_base_toward_target(struct Actor *body)
     }
     if (body->targetZ == body->dh << 8)
     {
-        body->dy = (s8)gEllipseStepScript[body->paramA8++];
+        body->dy = (s8)gEllipseStepScript[body->work.script.pos++];
     }
     if (body->dy > 0)
     {

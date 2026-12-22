@@ -43,7 +43,7 @@ void obj_load_target_motion(struct Actor *obj)
 }
 
 /* For the first object of its group (index 0): counts the wait timer down; when it runs out, clears
-   paramA8, plays animation 9, spawns effect 0x138A, sets slot 0xAF to -1, makes obj_lookup_part_then_check
+   vars[3], plays animation 9, spawns effect 0x138A, sets slot 0xAF to -1, makes obj_lookup_part_then_check
    the object's handler, clears the saved state and timer, and moves on to obj_wait_then_state_78c. */
 void obj_wait_then_effect(struct Actor *obj)
 {
@@ -53,7 +53,7 @@ void obj_wait_then_effect(struct Actor *obj)
     {
         if (--obj->timer < 0)
         {
-            obj->paramA8 = index;
+            obj->work.vars[3] = index;
             sprite_set_action(obj, 9, 0, 0);
             effect_from_table_obj(obj, 0x138A);
             set_slot_value(0xAF, -1);
@@ -147,13 +147,13 @@ void obj_state_if_part_active(struct Actor *obj)
     }
 }
 
-/* While the pose's flag bit 3 is set: play action 0xA if paramA8 is set, else action 0xB with effect 0x13CA and
+/* While the pose's flag bit 3 is set: play action 0xA if vars[3] is set, else action 0xB with effect 0x13CA and
  * the part-lookup handler. Then wait 0x18 frames and move on to obj_wait_then_notify_action2. */
 void obj_action_a_or_b_then_state(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        s32 flag = obj->paramA8;
+        s32 flag = obj->work.vars[3];
 
         if (flag != 0)
         {
@@ -473,10 +473,7 @@ void obj_spawn_child_part(struct Actor *obj)
         child->owner = obj->owner;
         obj_list_push_default(child);
         child->handlers[2] = obj_start_move_if_zero_b;
-        child->param9C = obj->param9C;
-        child->paramA0 = obj->paramA0;
-        child->paramA4 = obj->paramA4;
-        child->paramA8 = obj->paramA8;
+        pass_work(child, obj);
         child->drawGroup = 0xFF;
         sprite_set_action(child, 0, 0, 0);
 
@@ -547,10 +544,7 @@ void obj_damp_and_spawn_child(struct Actor *obj)
         child->owner = obj->owner;
         obj_list_push_default(child);
         child->handlers[2] = obj_start_move_if_zero_b;
-        child->param9C = obj->param9C;
-        child->paramA0 = obj->paramA0;
-        child->paramA4 = obj->paramA4;
-        child->paramA8 = obj->paramA8;
+        pass_work(child, obj);
         child->drawGroup = 0xFF;
         sprite_set_action(child, 0, 0, 0);
 
@@ -1082,7 +1076,7 @@ void obj_settle_step_roll_bounces(struct Actor *obj)
     {
         obj->posZ = obj->ground;
         sprite_set_action(obj, 4, 0, 0);
-        obj->paramA8 = rand_below(3, mt19937_next());
+        obj->work.vars[3] = rand_below(3, mt19937_next());
         obj->timer = 8;
         obj->state = obj_settle_wait_bounce;
     }
@@ -1099,7 +1093,7 @@ void obj_settle_wait_bounce(struct Actor *obj)
         struct ActorPart *ownerData;
         s32 groundH;
 
-        if (--obj->paramA8 >= 0)
+        if (--obj->work.vars[3] >= 0)
         {
             obj->state = obj_begin_settle;
         }
@@ -1300,7 +1294,7 @@ void obj_wait_then_follow_owner(struct Actor *obj)
 }
 
 /* Counts the wait timer down. When it runs out, the actor joins the default list, takes its owner's
- * target position, sets flag 0x20, and moves at its own speed param (param9C, in 8.8 fixed point)
+ * target position, sets flag 0x20, and moves at its own speed param (vars[0], in 8.8 fixed point)
  * for 8 frames before the next state. */
 void obj_wait_then_follow_owner_speed(struct Actor *obj)
 {
@@ -1313,7 +1307,7 @@ void obj_wait_then_follow_owner_speed(struct Actor *obj)
         obj->targetY = data->homeY;
         obj->targetZ = data->homeZ;
         obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = obj->param9C << 8;
+        obj->motionSpeed = obj->work.vars[0] << 8;
         obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, 4, 0, 0);
@@ -1385,7 +1379,7 @@ void obj_drop_until_ground(struct Actor *obj)
 }
 
 // Counts the timer down; when it runs out the object takes its target from the owner's data,
-// fixes targetX at 0x11000, flags itself, starts a motion at the speed in paramA4 and moves
+// fixes targetX at 0x11000, flags itself, starts a motion at the speed in vars[2] and moves
 // on to obj_wait_then_place_at_owner with the timer at 0x14.
 void obj_wait_then_move_to_edge(struct Actor *obj)
 {
@@ -1393,12 +1387,12 @@ void obj_wait_then_move_to_edge(struct Actor *obj)
     {
         struct ActorPart *ownerData;
 
-        obj->targetX = (ownerData = obj->owner->part)->homeX + (obj->param9C << 8);
+        obj->targetX = (ownerData = obj->owner->part)->homeX + (obj->work.vars[0] << 8);
         obj->targetY = ownerData->homeY;
         obj->targetZ = ownerData->homeZ;
         obj->targetX = 0x11000;
         obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = obj->paramA4 << 8;
+        obj->motionSpeed = obj->work.vars[2] << 8;
         obj->motionStart = 0;
         start_motion(obj);
         obj->timer = 0x14;
@@ -1407,8 +1401,8 @@ void obj_wait_then_move_to_edge(struct Actor *obj)
 }
 
 /* State: once the move to the edge has ended (index 0) and 20 more frames have passed, joins the
- * object list (handler obj_await_part), reappears paramA0 px right of the owner's target point and
- * walks (action 4) to 4 px right of it at speed paramA4, then goes on with obj_setup_move_to_data. */
+ * object list (handler obj_await_part), reappears vars[1] px right of the owner's target point and
+ * walks (action 4) to 4 px right of it at speed vars[2], then goes on with obj_setup_move_to_data. */
 void obj_wait_then_place_at_owner(struct Actor *obj)
 {
     s32 moving = obj->motionLeft;
@@ -1425,7 +1419,7 @@ void obj_wait_then_place_at_owner(struct Actor *obj)
             obj_list_push_default(obj);
             obj->handlers[1] = obj_await_part;
             data = obj->owner->part;
-            startX = data->homeX + (obj->paramA0 << 8);
+            startX = data->homeX + (obj->work.vars[1] << 8);
             obj->baseX = startX;
             obj->posX = startX;
             startY = data->homeY;
@@ -1438,7 +1432,7 @@ void obj_wait_then_place_at_owner(struct Actor *obj)
             obj->targetY = data->homeY;
             obj->targetZ = data->homeZ;
             obj->flags.bits.absTarget = 1; /* moving */
-            obj->motionSpeed = obj->paramA4 << 8;
+            obj->motionSpeed = obj->work.vars[2] << 8;
             obj->motionStart = moving;
             start_motion(obj);
             sprite_set_action(obj, 4, 0, 0);
@@ -1509,13 +1503,13 @@ void obj_wait_index_release_11a(struct Actor *obj)
 }
 
 /* Waiting state for the first object of a link pair: plays sprite action 3, arms the timer with
-   paramA0 frames, then moves to obj_wait_then_follow_owner_speed. Other objects are left alone. */
+   args.speed frames, then moves to obj_wait_then_follow_owner_speed. Other objects are left alone. */
 void obj_wait_index_action3_timer(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 3, 0, 0);
-        obj->timer = obj->paramA0;
+        obj->timer = obj->work.args.speed;
         obj->state = obj_wait_then_follow_owner_speed;
     }
 }

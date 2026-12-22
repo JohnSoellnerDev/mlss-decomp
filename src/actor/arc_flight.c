@@ -87,18 +87,18 @@ void obj_spawn_part_start(struct Actor *obj)
     }
     else
     {
-        dx = gArcSpanX[obj->paramA0 & one] - (child->u.dx << 8);
-        dy = gArcSpanY[obj->paramA0 & one] - (child->dy << 8);
+        dx = gArcSpanX[obj->work.vars[1] & one] - (child->u.dx << 8);
+        dy = gArcSpanY[obj->work.vars[1] & one] - (child->dy << 8);
     }
     duration = SQRT(dx * dx + dy * dy) / 0x1CC;
     half = duration / 2;
     curve = 0x800 / (half * half);
     if (curve == 1)
         curve = 2;
-    child->param9C = -curve;
-    child->paramA0 = duration;
-    child->paramA4 = dx;
-    child->paramA8 = dy;
+    child->work.arc.curve = -curve;
+    child->work.arc.frames = duration;
+    child->work.arc.dx = dx;
+    child->work.arc.dy = dy;
     child->timer = 0;
     child->targetZ = 8;
     child->state = part_arc_move;
@@ -115,8 +115,8 @@ static inline s32 base_to_px(s32 v)
     return v >> 8;
 }
 
-/* Flies the part along a parabolic arc (paramA0 frames, paramA4/paramA8 the total X/Y travel,
-   param9C the curve, targetH the apex height). On landing it plays sound 0x7C and either
+/* Flies the part along a parabolic arc (arc.frames frames, arc.dx/arc.dy the total X/Y travel,
+   arc.curve the curve, targetH the apex height). On landing it plays sound 0x7C and either
    disappears once it is past the left edge or starts a small 8-pixel hop to the left. */
 void part_arc_move(struct Actor *obj)
 {
@@ -125,10 +125,10 @@ void part_arc_move(struct Actor *obj)
     s32 halfFrames;
     s32 curve;
 
-    obj->posX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
-    obj->posY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
-    fromApex = obj->timer - obj->paramA0 / 2;
-    obj->posZ = (fromApex * fromApex) * obj->param9C + (obj->targetZ << 8) + (obj->dh << 8);
+    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
+    obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
+    fromApex = obj->timer - obj->work.arc.frames / 2;
+    obj->posZ = (fromApex * fromApex) * obj->work.arc.curve + (obj->targetZ << 8) + (obj->dh << 8);
     obj->timer++;
     if (obj->posZ < 0)
     {
@@ -152,10 +152,10 @@ void part_arc_move(struct Actor *obj)
             {
                 curve = 2;
             }
-            obj->param9C = -curve;
-            obj->paramA0 = frames;
-            obj->paramA4 = -0x800;
-            obj->paramA8 = 0;
+            obj->work.arc.curve = -curve;
+            obj->work.arc.frames = frames;
+            obj->work.arc.dx = -0x800;
+            obj->work.arc.dy = 0;
             obj->timer = 0;
         }
     }
@@ -184,26 +184,26 @@ void obj_start_countdown_action9(struct Actor *obj)
     }
 }
 
-/* Drop init, variant 1: marks the part as dropping (param9C = 1) and hands it to the wait-for-free-action
+/* Drop init, variant 1: marks the part as dropping (pick.variant = 1) and hands it to the wait-for-free-action
  * state. */
 u32 obj_drop_init_flag1(struct Actor *obj)
 {
-    obj->param9C = 1;
+    obj->work.pick.variant = 1;
     obj->state = obj_wait_free_action2_drop;
     return 1;
 }
 
-/* Starts the drop with variant 0 (param9C = 0) and hands the object to obj_wait_free_action2_drop. Returns
+/* Starts the drop with variant 0 (pick.variant = 0) and hands the object to obj_wait_free_action2_drop. Returns
  * 1. */
 u32 obj_drop_init_flag0(struct Actor *obj)
 {
-    obj->param9C = 0;
+    obj->work.pick.variant = 0;
     obj->state = obj_wait_free_action2_drop;
     return 1;
 }
 
 /* Once the current animation has finished (pose flag 8), counts the timer down. When it runs out,
- * paramA0 goes up by one and paramA4 down by one: while paramA4 is still above 0 the object plays
+ * vars[1] goes up by one and vars[2] down by one: while vars[2] is still above 0 the object plays
  * action 7 and goes back to obj_spawn_part_start, otherwise it plays action 0xA and moves on to
  * obj_action11_then_idle. */
 void obj_countdown_step(struct Actor *obj)
@@ -212,8 +212,8 @@ void obj_countdown_step(struct Actor *obj)
     {
         if (--obj->timer <= 0)
         {
-            obj->paramA0++;
-            if (--obj->paramA4 > 0)
+            obj->work.vars[1]++;
+            if (--obj->work.vars[2] > 0)
             {
                 sprite_set_action(obj, 7, 0, 0);
                 obj->state = obj_spawn_part_start;
@@ -267,13 +267,13 @@ void obj_begin_drop_motion(struct Actor *obj)
     }
 }
 
-/* For the first object in its chain (index 0): plays action 4, or action 5 when param9C is set, with a 4-frame timer
+/* For the first object in its chain (index 0): plays action 4, or action 5 when pick.variant is set, with a 4-frame timer
  * before obj_timer_random_jump, and plays sound 0xD5. Other objects in the chain do nothing. */
 void obj_wait_index_then_action(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        if (obj->param9C == 0)
+        if (obj->work.pick.variant == 0)
         {
             sprite_set_action(obj, 4, 0, 0);
         }
@@ -288,7 +288,7 @@ void obj_wait_index_then_action(struct Actor *obj)
 }
 
 /* While the part's pose is flagged (bit 3), counts its timer down. When it runs out, the
-   part is set to action 6, takes its stored param9C as paramA0, picks a random paramA4
+   part is set to action 6, takes its stored vars[0] as vars[1], picks a random vars[2]
    of 3 or 4, and goes back to waiting in obj_reset_to_spawn. */
 void obj_timer_random_jump(struct Actor *obj)
 {
@@ -297,8 +297,8 @@ void obj_timer_random_jump(struct Actor *obj)
         if (--obj->timer <= 0)
         {
             sprite_set_action(obj, 6, 0, 0);
-            obj->paramA0 = obj->param9C;
-            obj->paramA4 = (mt19937_next() & 1) + 3;
+            obj->work.vars[1] = obj->work.vars[0];
+            obj->work.vars[2] = (mt19937_next() & 1) + 3;
             obj->state = obj_reset_to_spawn;
         }
     }
@@ -377,7 +377,7 @@ void obj_follow_owner_step(struct Actor *obj)
             s32 curve;
 
             sprite_set_action(obj, 5, 0, 0);
-            obj->targetZ = obj->param9C;
+            obj->targetZ = obj->work.vars[0];
             obj->targetX = obj->owner->part->homeX;
             obj->targetY = obj->owner->part->homeY;
             obj->u.dx = base_to_px(obj->baseX);
@@ -397,11 +397,11 @@ void obj_follow_owner_step(struct Actor *obj)
             {
                 curve = 2;
             }
-            obj->param9C = -curve;
-            obj->targetX = obj->paramA0;
-            obj->paramA0 = distPx;
-            obj->paramA4 = toTargetX;
-            obj->paramA8 = toTargetY;
+            obj->work.arc.curve = -curve;
+            obj->targetX = obj->work.arc.frames;
+            obj->work.arc.frames = distPx;
+            obj->work.arc.dx = toTargetX;
+            obj->work.arc.dy = toTargetY;
             obj->timer = index;
             obj->state = part_arc_land_spawn;
         }
@@ -435,7 +435,7 @@ static inline void land_effect(struct Actor *obj, struct Actor *child, u32 id)
     effect_spawn_at(id, x, y, h, obj);
 }
 
-// Flies the part along a parabolic arc (timer frames out of paramA0, apex 0x3000 above
+// Flies the part along a parabolic arc (timer frames out of arc.frames, apex 0x3000 above
 // the start) toward its owner's target. Once it comes down there, it spawns the landed
 // child (kind chosen by variant, targetH and the owner's mode), plays its effect and
 // hands the owner and the child over to their next states.
@@ -449,13 +449,13 @@ void part_arc_land_spawn(struct Actor *obj)
     s32 variant;
     s32 ownerAltMode;
 
-    obj->posX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
-    obj->posY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
-    fromApex = obj->timer - obj->paramA0 / 2;
+    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
+    obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
+    fromApex = obj->timer - obj->work.arc.frames / 2;
     apexHeight = 0x3000;
-    obj->posZ = (fromApex * fromApex) * obj->param9C + ((obj->dh << 8) + apexHeight);
+    obj->posZ = (fromApex * fromApex) * obj->work.arc.curve + ((obj->dh << 8) + apexHeight);
     obj->timer++;
-    if (obj->timer >= obj->paramA0 / 2)
+    if (obj->timer >= obj->work.arc.frames / 2)
     {
         if (obj->posZ <= 0x1000)
         {
@@ -571,16 +571,16 @@ void part_arc_land_spawn(struct Actor *obj)
 
 /* Flies the object back along its arc (see obj_spawn_arc_child), one frame per call with the
  * timer counting down: x and y go linearly from the start toward the target, the height follows
- * the parabola param9C * (timer - duration / 2)^2 on top of the start height + 0x30. Past the
+ * the parabola arc.curve * (timer - duration / 2)^2 on top of the start height + 0x30. Past the
  * start it plays action 7 and waits in wait_for_index. */
 void obj_drift_step(struct Actor *obj)
 {
-    obj->posX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
-    obj->posY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
+    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
+    obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
     {
-        s32 fromPeak = obj->timer - obj->paramA0 / 2;
+        s32 fromPeak = obj->timer - obj->work.arc.frames / 2;
         s32 fromPeakSq = fromPeak * fromPeak;
-        s32 drop = obj->param9C * fromPeakSq;
+        s32 drop = obj->work.arc.curve * fromPeakSq;
         s32 peakH = (obj->dh << 8) + 0x3000;
         obj->posZ = drop + peakH;
     }
@@ -669,51 +669,51 @@ void obj_restart_follow(struct Actor *obj)
 
 u32 obj_owner_slot_mode2(struct Actor *obj)
 {
-    /* Mode 2: store it in paramA0, record in param9C whether the owner's data
+    /* Mode 2: store it in aim.variant, record in aim.hero whether the owner's data
        has a slot (1) or none (0, slot == -1), then wait for the owner to free up
        in obj_wait_free_action2_follow. Returns 1. */
-    obj->paramA0 = 2;
+    obj->work.aim.variant = 2;
     if (obj->owner->part->id == -1)
     {
-        obj->param9C = 0;
+        obj->work.aim.hero = 0;
     }
     else
     {
-        obj->param9C = 1;
+        obj->work.aim.hero = 1;
     }
     obj->state = obj_wait_free_action2_follow;
     return 1;
 }
 
-/* Mode 1 of the owner-slot check: param9C records whether the owner has a slot (1) or not (0),
+/* Mode 1 of the owner-slot check: aim.hero records whether the owner has a slot (1) or not (0),
    then the object follows its owner in action 2. Returns 1. */
 u32 obj_owner_slot_mode1(struct Actor *obj)
 {
-    obj->paramA0 = 1;
+    obj->work.aim.variant = 1;
     if (obj->owner->part->id == -1)
     {
-        obj->param9C = 0;
+        obj->work.aim.hero = 0;
     }
     else
     {
-        obj->param9C = 1;
+        obj->work.aim.hero = 1;
     }
     obj->state = obj_wait_free_action2_follow;
     return 1;
 }
 
-/* Mode 0 of the owner-slot check: paramA0 = 0, and param9C records whether the owner has a slot
+/* Mode 0 of the owner-slot check: aim.variant = 0, and aim.hero records whether the owner has a slot
  * (1) or not (0, slot == -1). Then moves on to obj_wait_free_action2_follow. Returns 1. */
 u32 obj_owner_slot_mode0(struct Actor *obj)
 {
-    obj->paramA0 = 0;
+    obj->work.aim.variant = 0;
     if (obj->owner->part->id == -1)
     {
-        obj->param9C = 0;
+        obj->work.aim.hero = 0;
     }
     else
     {
-        obj->param9C = 1;
+        obj->work.aim.hero = 1;
     }
     obj->state = obj_wait_free_action2_follow;
     return 1;
@@ -760,7 +760,7 @@ void obj_fall_bounce_step(struct Actor *obj)
 /* Once the object's animation ends (pose flag 8): plays action 4 and effect 0x1092 and throws
  * a child object 0x4106 to 0x36 units right of its owner's target. The child flies along a
  * parabola (obj_child_arc_land) that lasts one frame per 2 units of distance and peaks 0x30
- * units high, spinning by the object's param9C each frame. */
+ * units high, spinning by the object's vars[0] each frame. */
 void obj_spawn_arc_child(struct Actor *obj)
 {
     struct Actor *child;
@@ -805,20 +805,20 @@ void obj_spawn_arc_child(struct Actor *obj)
         {
             curve = 2;
         }
-        child->param9C = -curve;
-        child->paramA0 = duration;
-        child->paramA4 = dx;
-        child->paramA8 = dy;
+        child->work.arc.curve = -curve;
+        child->work.arc.frames = duration;
+        child->work.arc.dx = dx;
+        child->work.arc.dy = dy;
         child->timer = 0;
         child->state = obj_child_arc_land;
-        child->targetZ = obj->param9C; // spin per frame while in flight
+        child->targetZ = obj->work.vars[0]; // spin per frame while in flight
         set_slot_value(0x57, -1);
         obj->state = obj_idle_when_pose_active;
     }
 }
 
-// Flight of a child thrown by obj_spawn_arc_child: over paramA0 frames it moves in a straight line
-// from (dx, dy) by (paramA4, paramA8) and along a parabola that peaks 0x30 units above dh, spinning
+// Flight of a child thrown by obj_spawn_arc_child: over arc.frames frames it moves in a straight line
+// from (dx, dy) by (arc.dx, arc.dy) and along a parabola that peaks 0x30 units above dh, spinning
 // its pose by targetH each frame. Once it is down to 8 units it lands next to its owner's target
 // with effect 0x10A5 and action 1, and drifts left faster the faster it spun.
 void obj_child_arc_land(struct Actor *obj)
@@ -829,10 +829,10 @@ void obj_child_arc_land(struct Actor *obj)
     u32 effect;
 
     obj->sprite->rotation += obj->targetZ;
-    obj->posX = obj->paramA4 * obj->timer / obj->paramA0 + (obj->u.dx << 8);
-    obj->posY = obj->paramA8 * obj->timer / obj->paramA0 + (obj->dy << 8);
-    fromMid = obj->timer - obj->paramA0 / 2;
-    drop = (fromMid * fromMid) * obj->param9C;
+    obj->posX = obj->work.arc.dx * obj->timer / obj->work.arc.frames + (obj->u.dx << 8);
+    obj->posY = obj->work.arc.dy * obj->timer / obj->work.arc.frames + (obj->dy << 8);
+    fromMid = obj->timer - obj->work.arc.frames / 2;
+    drop = (fromMid * fromMid) * obj->work.arc.curve;
     peakH = (obj->dh << 8) + 0x3000;
     obj->posZ = drop + peakH;
     obj->timer++;
@@ -876,7 +876,7 @@ void obj_wait_free_action5(struct Actor *obj)
         obj->motionSpeed = 0x200;
         obj->motionStart = busy;
         start_motion(obj);
-        obj->timer = obj->param9C;
+        obj->timer = obj->work.vars[0];
         set_slot_value(0x81, -1);
         obj->state = obj_wait_index_then_dx;
     }
@@ -915,7 +915,7 @@ void obj_spawn_child_append(struct Actor *obj)
         spawned->handlers[1] = obj_contact_callback;
         spawned->drawGroup = obj->drawGroup;
         spawned->state = obj_drift_left_child;
-        obj->u.dx = obj->paramA0;
+        obj->u.dx = obj->work.vars[1];
         set_slot_value(0x85, -1);
         obj->state = obj_timer_dx_steps;
     }
@@ -998,13 +998,13 @@ void obj_drift_left_child(struct Actor *obj)
 }
 
 /* Waits until the object's index reaches 0, then switches the sprite to action 6, takes the jump arc's
-   height curve (param9C) as its dx and hands over to obj_dx_timer_then_action7. */
+   height curve (vars[0]) as its dx and hands over to obj_dx_timer_then_action7. */
 void obj_wait_index_then_dx(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 6, 0, 0);
-        obj->u.dx = obj->param9C;
+        obj->u.dx = obj->work.vars[0];
         obj->state = obj_dx_timer_then_action7;
     }
 }
@@ -1054,14 +1054,14 @@ void obj_idle_when_pose_active(struct Actor *obj)
     }
 }
 
-/* Starts the curve when the object has no curve counter yet: sets it to 2 and paramA0 to 1. Then moves
+/* Starts the curve when the object has no curve counter yet: sets it to 2 and vars[1] to 1. Then moves
  * on to obj_wait_free_action5. Always returns 1. */
 u32 obj_init_curve_then_action5(struct Actor *obj)
 {
-    if (obj->param9C == 0)
+    if (obj->work.vars[0] == 0)
     {
-        obj->param9C = 2;
-        obj->paramA0 = 1;
+        obj->work.vars[0] = 2;
+        obj->work.vars[1] = 1;
     }
     obj->state = obj_wait_free_action5;
     return 1;

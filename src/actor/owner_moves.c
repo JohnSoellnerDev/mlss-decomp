@@ -59,7 +59,7 @@ void hero_b_end_a(struct Actor *obj)
 
 /* Moves the object one frame along the jump obj_spawn_part started: the horizontal offsets from
    its base grow by 1/64 a frame and dh by the jump's per-frame change (partHandle). Once it comes
-   down to its part's target height it lands there, waits param9C frames (motion_timed) and then
+   down to its part's target height it lands there, waits args.delay frames (motion_timed) and then
    goes on with obj_start_move_a. */
 void obj_move_clamp_a(struct Actor *obj)
 {
@@ -72,7 +72,7 @@ void obj_move_clamp_a(struct Actor *obj)
     if (obj->posZ <= obj->part->homeZ)
     {
         obj->posZ = obj->part->homeZ;
-        obj->timer = obj->param9C;
+        obj->timer = obj->work.args.delay;
         motion_timed(obj, 3, 0);
         obj->savedState = obj_start_move_a;
     }
@@ -223,10 +223,7 @@ void obj_spawn_child_a(struct Actor *obj)
         child->owner = obj->owner;
         obj_list_push_default(child);
         child->handlers[2] = obj_start_move_if_zero;
-        child->param9C = obj->param9C;
-        child->paramA0 = obj->paramA0;
-        child->paramA4 = obj->paramA4;
-        child->paramA8 = obj->paramA8;
+        pass_work(child, obj);
         child->drawGroup = 0xFF;
         sprite_set_action(child, 2, 0, 0);
         /* the child lands at the owner's part height; jump a third of the way there */
@@ -278,7 +275,7 @@ void obj_retarget_a(struct Actor *obj)
 }
 
 /* Moves the jumping child one frame on the second jump obj_retarget_a started. When it comes down to
- * limitH it hands over to a real actor: places entry paramA4 of table 0x16, attaches it to the owner,
+ * limitH it hands over to a real actor: places entry vars[2] of table 0x16, attaches it to the owner,
  * puts it in its default action at the landing spot with owner_moves_obj_prepare_b as its state,
  * marks the part (dy) and releases itself. */
 void obj_handoff_b(struct Actor *obj)
@@ -292,7 +289,7 @@ void obj_handoff_b(struct Actor *obj)
     if (obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
-        spawned = place_from_table(obj->paramA4, 0x16, 1);
+        spawned = place_from_table(obj->work.vars[2], 0x16, 1);
         obj_attach(&spawned->body, obj->owner, 0);
         spawned->flags110.bits.hadTurn = 1;
         sprite_set_action(&spawned->body, 0, -1, 0);
@@ -300,14 +297,14 @@ void obj_handoff_b(struct Actor *obj)
         spawned->body.posY = obj->posY;
         spawned->body.posZ = obj->posZ;
         spawned->body.state = owner_moves_obj_prepare_b;
-        obj->part->body.paramA8 = 1;
+        obj->part->body.work.vars[3] = 1;
         obj_release(obj);
     }
 }
 
 /* Moves the object one frame along the jump obj_create_part_then_action3 started: the horizontal
    offsets from its base grow by 1/64 a frame and dh by the jump's per-frame change (partHandle).
-   Once it comes down to limitH (its data's target height) it lands there, waits param9C frames
+   Once it comes down to limitH (its data's target height) it lands there, waits args.delay frames
    (motion_timed) and then goes on with obj_start_move_c. Like obj_move_clamp_a. */
 void obj_move_clamp_b(struct Actor *obj)
 {
@@ -320,7 +317,7 @@ void obj_move_clamp_b(struct Actor *obj)
     if (obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
-        obj->timer = obj->param9C;
+        obj->timer = obj->work.args.delay;
         motion_timed(obj, 3, 0);
         obj->savedState = obj_start_move_c;
     }
@@ -397,10 +394,7 @@ void owner_moves_obj_spawn_child_b(struct Actor *obj)
         child->owner = obj->owner;
         obj_list_push_default(child);
         child->handlers[2] = obj_start_move_if_zero;
-        child->param9C = obj->param9C;
-        child->paramA0 = obj->paramA0;
-        child->paramA4 = obj->paramA4;
-        child->paramA8 = obj->paramA8;
+        pass_work(child, obj);
         child->drawGroup = 0xFF;
         sprite_set_action(child, 2, 0, 0);
         /* the child lands at the owner's part height; jump a third of the way there */
@@ -447,7 +441,7 @@ void obj_retarget_b(struct Actor *obj)
         halfY = (ownerPart->homeY - obj->baseY) / 2;
         obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, halfX, halfY, landH - obj->baseZ, 0x2800,
                                     0x4CC, 0xFD, NULL);
-        obj->part->body.paramA8 = 1;
+        obj->part->body.work.vars[3] = 1;
         obj->state = obj_retarget_c;
     }
 }
@@ -565,13 +559,13 @@ u32 obj_to_wait_ready_then_anim_b(struct Actor *obj)
     return 1;
 }
 
-/* Looks for a visible slot of kind 0x16 and keeps its index in paramA4 (-1 if there is none). The
+/* Looks for a visible slot of kind 0x16 and keeps its index in vars[2] (-1 if there is none). The
    object then waits for the slot's anim when one was found, and for the plain ready anim otherwise. */
 u32 obj_choose_state_by_query(struct Actor *obj)
 {
     s32 slot = find_slot_by_kind(0x16);
 
-    obj->paramA4 = slot;
+    obj->work.vars[2] = slot;
     if (slot >= 0)
     {
         obj->state = obj_wait_ready_then_anim_b;

@@ -88,18 +88,18 @@ u32 obj_pick_follow_mode(struct Actor *obj)
     s32 followMode;
     s32 *centreX;
 
-    if (obj->param9C == 0)
+    if (obj->work.follow.speed == 0)
     {
-        obj->param9C = 0x200;
-        obj->paramA0 = mt19937_next() & 3;
-        obj->paramA4 = mt19937_next() & 1;
+        obj->work.follow.speed = 0x200;
+        obj->work.follow.mode = mt19937_next() & 3;
+        obj->work.follow.x = mt19937_next() & 1;
     }
     obj->timer = 0;
-    if (obj->paramA4 != 0)
+    if (obj->work.follow.x != 0)
     {
-        obj->param9C = -obj->param9C;
+        obj->work.follow.speed = -obj->work.follow.speed;
     }
-    followMode = obj->paramA0;
+    followMode = obj->work.follow.mode;
     switch (followMode)
     {
     case 0:
@@ -109,11 +109,11 @@ u32 obj_pick_follow_mode(struct Actor *obj)
         obj->flags77.bits.skipHurt = 0;
         obj_list_push_default(obj);
         obj->timer = 8;
-        obj->paramA4 = obj->baseX;
-        obj->paramA8 = obj->baseY;
+        obj->work.follow.x = obj->baseX;
+        obj->work.follow.y = obj->baseY;
         obj->targetX = obj->owner->part->homeX;
         obj->targetY = obj->owner->part->homeY;
-        obj->u.dx = obj->param9C;
+        obj->u.dx = obj->work.follow.speed;
         obj->state = appear_motion_obj_fall_step;
         set_slot_value(0xDB, -1);
         break;
@@ -153,7 +153,7 @@ u32 obj_pick_follow_mode(struct Actor *obj)
 
 /*
  * Motion state set up by obj_pick_follow_mode (modes 0 and 1): the object flies along the line from
- * its start point (paramA4, paramA8) through the target point (targetX, targetY), moving param9C per frame in x.
+ * its start point (follow.x, follow.y) through the target point (targetX, targetY), moving follow.speed per frame in x.
  * Past x = -32 px it turns round and flies back; back at the start it leaves the list, stops and
  * silences its sound (0xDB). Every 8 frames it drops a trail effect.
  */
@@ -162,8 +162,8 @@ void appear_motion_obj_fall_step(struct Actor *obj)
     s32 lineDx;
     s32 lineDy;
 
-    lineDx = obj->paramA4 - obj->targetX;
-    lineDy = obj->paramA8 - obj->targetY;
+    lineDx = obj->work.follow.x - obj->targetX;
+    lineDy = obj->work.follow.y - obj->targetY;
     if (--obj->timer <= 0)
     {
         if (obj->ground > 0x8000)
@@ -178,17 +178,17 @@ void appear_motion_obj_fall_step(struct Actor *obj)
     }
 
     /* x moves at constant speed, y follows the line */
-    obj->posX -= obj->param9C;
-    obj->posY = lineDy * (obj->posX - obj->paramA4) / lineDx + obj->paramA8;
+    obj->posX -= obj->work.follow.speed;
+    obj->posY = lineDy * (obj->posX - obj->work.follow.x) / lineDx + obj->work.follow.y;
 
     if (obj->posX / 0x100 < -0x20)
     {
         /* off the left edge: turn round */
         obj_list_remove(obj);
-        obj->param9C = -obj->param9C;
+        obj->work.follow.speed = -obj->work.follow.speed;
         obj_list_push_default(obj);
     }
-    else if (obj->posX > obj->paramA4)
+    else if (obj->posX > obj->work.follow.x)
     {
         /* back where it started: done */
         obj_list_remove(obj);
@@ -200,7 +200,7 @@ void appear_motion_obj_fall_step(struct Actor *obj)
 /*
  * Motion state set up by obj_pick_follow_mode (mode 2): the object circles the
  * point between the two heroes (targetX, targetY), radius targetZ px in x and 16 px
- * in y. Its angle (ground, 0x100 per sine-table step) moves param9C per frame;
+ * in y. Its angle (ground, 0x100 per sine-table step) moves follow.speed per frame;
  * after a full turn either way it leaves the list, stops and silences its
  * sound (0xDB). Every 8 frames it drops a trail effect (0x27A9 once past half
  * a turn, 0x27B2 before).
@@ -224,7 +224,7 @@ void appear_motion_obj_orbit_step(struct Actor *obj)
     }
     obj->posX = (gCosineTable[angle] / 0x40) * obj->targetZ + obj->targetX;
     obj->posY = (gSineTable[angle] / 0x40) * 0x10 + obj->targetY;
-    obj->ground += obj->param9C;
+    obj->ground += obj->work.follow.speed;
     /* the angle left -0x10000 .. 0x10000: a full turn is done */
     if ((u32)(obj->ground + 0x10000) > 0x20000)
     {
@@ -237,7 +237,7 @@ void appear_motion_obj_orbit_step(struct Actor *obj)
 /*
  * Motion state set up by obj_pick_follow_mode (mode 3), like appear_motion_obj_orbit_step but
  * around the fixed point (84, 108) px: radius targetX px in x (its start x minus 84) and 32 px in
- * y. Its angle (ground, 0x100 per sine-table step) moves param9C per frame; after a full turn
+ * y. Its angle (ground, 0x100 per sine-table step) moves follow.speed per frame; after a full turn
  * either way it leaves the list, stops and silences its sound (0xDB). Every 8 frames it drops a
  * trail effect (0x27A9 once past half a turn, 0x27B2 before).
  */
@@ -260,7 +260,7 @@ void obj_orbit_step_fixed(struct Actor *obj)
     }
     obj->posX = (gCosineTable[angle] / 0x40) * obj->targetX + (84 << 8);
     obj->posY = (gSineTable[angle] / 0x40) * 0x20 + (108 << 8);
-    obj->ground += obj->param9C;
+    obj->ground += obj->work.follow.speed;
     /* the angle left -0x10000 .. 0x10000: a full turn is done */
     if ((u32)(obj->ground + 0x10000) > 0x20000)
     {

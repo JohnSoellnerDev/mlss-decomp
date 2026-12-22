@@ -20,7 +20,7 @@ struct Actor;
 typedef void (*BodyFunc)(struct Actor *);
 
 /* When the body's sprite has flag 8, plays its launch action and effect at the target, spawns its child
-   item (kind 0x40D7 for the special item, where param9C < 0; otherwise one picked by param9C's low bits),
+   item (kind 0x40D7 for the special item, where vars[0] < 0; otherwise one picked by vars[0]'s low bits),
    copies the body's settings into the child, and starts the child's hop to the pose. */
 void spawn_child_pose(struct Actor *body)
 {
@@ -36,17 +36,17 @@ void spawn_child_pose(struct Actor *body)
         else
             sprite_set_action(body, 8, 0, 0);
         body->state = update_pose_if_shown_b;
-        if (body->param9C < 0)
+        if (body->work.vars[0] < 0)
             effect_spawn_at(0xF69, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
         else
             effect_spawn_at(0xF75, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
         spawnX = body->baseX / 0x100 - 0x12;
         spawnY = body->baseY / 0x100 + 1;
         spawnZ = body->baseZ / 0x100 + 0x1D;
-        if (body->param9C < 0)
+        if (body->work.vars[0] < 0)
             child = obj_spawn(body->part, 0x40D7, spawnX, spawnY, spawnZ, 1, 1);
         else
-            child = obj_spawn(body->part, (body->param9C & 0x7F) + 0x4188, spawnX, spawnY, spawnZ, 1, 1);
+            child = obj_spawn(body->part, (body->work.vars[0] & 0x7F) + 0x4188, spawnX, spawnY, spawnZ, 1, 1);
         body->child = child;
         child->owner = body->owner;
         child->handler68 = on_arrive;
@@ -55,12 +55,9 @@ void spawn_child_pose(struct Actor *body)
         child->drawGroup = 0xFF;
         child->flags77.bits.hitOnce = body->flags77.bits.hitOnce;
         child->flags77.bits.skipHurt = body->flags77.bits.skipHurt;
-        child->param9C = body->param9C;
-        child->paramA0 = body->paramA0;
-        child->paramA4 = body->paramA4;
-        child->paramA8 = body->paramA8;
+        pass_work(child, body);
         child->ground = body->ground;
-        if (body->param9C < 0)
+        if (body->work.vars[0] < 0)
         {
             child->handlers[2] = try_lookup_slot;
             child->flags78.bits.shadow = 1;
@@ -174,7 +171,7 @@ void child_jump_to_pose(struct Actor *body)
 }
 
 /* One frame of a spawned item's hop: adds gravity (dhStep) to the z speed (dh), moves by the
-   x/y/z speed (dx/dy/dh) and spins the sprite for the special kind (param9C < 0). Landing on
+   x/y/z speed (dx/dy/dh) and spins the sprite for the special kind (vars[0] < 0). Landing on
    the ground height (targetZ) plays sound 0x6A; the first landing (bit 2 of ground) restarts the jump
    from the start position, the second releases the item. */
 void apply_velocity_step(struct Actor *body)
@@ -183,7 +180,7 @@ void apply_velocity_step(struct Actor *body)
     body->posX += body->u.dx;
     body->posY += body->dy;
     body->posZ += body->dh;
-    if (body->param9C < 0)
+    if (body->work.vars[0] < 0)
         body->sprite->rotation += 0xA00;
     if (body->targetZ >= body->posZ)
     {
@@ -226,10 +223,10 @@ u32 try_lookup_slot(struct Actor *body, struct Actor *arg)
 }
 
 /* Last step of a hero body that has reached its target: gives the player back the item it carries
- * (the low 7 bits of param9C), plays the effect at the target, sets slot 0x152 and releases the body. */
+ * (the low 7 bits of vars[0]), plays the effect at the target, sets slot 0x152 and releases the body. */
 u32 finish_and_remove(struct Actor *body)
 {
-    change_item_count(body->param9C & 0x7F, 1);
+    change_item_count(body->work.vars[0] & 0x7F, 1);
     effect_spawn_at(0xF93, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
     set_slot_value(0x152, -1);
     obj_release(body);

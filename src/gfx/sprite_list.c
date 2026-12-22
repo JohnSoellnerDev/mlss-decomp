@@ -1157,7 +1157,7 @@ struct Actor *obj_spawn(struct ActorPart *parent, u32 groupFlags, s32 x, s32 y, 
 /*
  * Spawns an object of type `type` for src's owner at `at`'s position (src's own when NULL), facing
  * as src's record does, and chains it into src's sibling list. The child copies src's busy mode
- * and flag bits 5-6, attack, owner, motionSpeed and the four state parameters (param9C-paramA8), and starts
+ * and flag bits 5-6, attack, owner, motionSpeed and the four state parameters (vars[0]-vars[3]), and starts
  * with no state and no release callback.
  */
 struct Actor *obj_spawn_linked(struct Actor *src, u16 type, struct Actor *at)
@@ -1180,10 +1180,7 @@ struct Actor *obj_spawn_linked(struct Actor *src, u16 type, struct Actor *at)
     child->state = NULL;
     child->handler68 = NULL;
     child->motionSpeed = src->motionSpeed;
-    child->param9C = src->param9C;
-    child->paramA0 = src->paramA0;
-    child->paramA4 = src->paramA4;
-    child->paramA8 = src->paramA8;
+    pass_work(child, src);
     return child;
 }
 

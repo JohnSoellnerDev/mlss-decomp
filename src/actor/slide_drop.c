@@ -22,7 +22,7 @@
 
 // Once the state isn't busy: spawns a 0x412B child at x = 0x100 px, 2 px below and above the
 // object, that slides left (actor_slide_left_to_target) until it is 0x22 px right of the object,
-// then sets slot 0x81 (both paramA8 branches do the same) and waits for the child
+// then sets slot 0x81 (both turn.side branches do the same) and waits for the child
 // (obj_wait_child_then_place).
 void obj_spawn_child_412b(struct Actor *obj)
 {
@@ -42,7 +42,7 @@ void obj_spawn_child_412b(struct Actor *obj)
         child->targetX = obj->baseX + 0x2200;
         child->timer = 0;
         child->state = actor_slide_left_to_target;
-        if (obj->paramA8 == 0)
+        if (obj->work.turn.side == 0)
         {
             set_slot_value(0x81, -1);
         }
@@ -57,12 +57,12 @@ void obj_spawn_child_412b(struct Actor *obj)
 /* State: once the child's timer is set, stops song 0x81, plays action 2 and parks the child off
  * screen (x = 0x100 px). Remembers its base position (px) in dx/dy and moves, at speed 0x166 and
  * at its base height, to 0x30-0x5F px (random) right of the owner's part target. Plays sound
- * 0x11B and waits in actor_announce_then_act. Both variants (paramA8) do the same. */
+ * 0x11B and waits in actor_announce_then_act. Both variants (turn.side) do the same. */
 void obj_wait_child_then_place(struct Actor *obj)
 {
     if (obj->child->timer != 0)
     {
-        if (obj->paramA8 == 0)
+        if (obj->work.turn.side == 0)
             sound_stop_song(0x81);
         else
             sound_stop_song(0x81);
@@ -79,7 +79,7 @@ void obj_wait_child_then_place(struct Actor *obj)
         obj->motionSpeed = 0x166;
         obj->motionStart = 0;
         start_motion(obj);
-        if (obj->paramA8 == 0)
+        if (obj->work.turn.side == 0)
             set_slot_value(0x11B, -1);
         else
             set_slot_value(0x11B, -1);
@@ -88,13 +88,13 @@ void obj_wait_child_then_place(struct Actor *obj)
 }
 
 /* State: counts frames in timer and plays sound 0x63 at frame 30 (variant 0) or 10 (variant 1,
- * paramA8). Once the pose has finished (flag 8): stops song 0x11B, starts action 3 (variant 0, one
+ * turn.side). Once the pose has finished (flag 8): stops song 0x11B, starts action 3 (variant 0, one
  * pass) or action 6 (variant 1, 3 passes, counted down in timer), places the child 0x22 px right of
  * the base and goes on with actor_timed_restart. */
 void obj_timer_wave_state(struct Actor *obj)
 {
     obj->timer++;
-    if (obj->paramA8 == 0)
+    if (obj->work.turn.side == 0)
     {
         if (obj->timer == 30)
             set_slot_value(0x63, -1);
@@ -108,11 +108,11 @@ void obj_timer_wave_state(struct Actor *obj)
     {
         s32 variant;
 
-        if (obj->paramA8 == 0)
+        if (obj->work.turn.side == 0)
             sound_stop_song(0x11B);
         else
             sound_stop_song(0x11B);
-        variant = obj->paramA8;
+        variant = obj->work.turn.side;
         if (variant == 0)
         {
             sprite_set_action(obj, 3, 0, 0);
@@ -131,7 +131,7 @@ void obj_timer_wave_state(struct Actor *obj)
 
 /*
  * State: once the pose has finished (flag 8), play the attack for the
- * actor's variant (paramA8): spawn its effect at the base and a projectile
+ * actor's variant (turn.side): spawn its effect at the base and a projectile
  * 0x17 px left, 1 px down and 0x10 up, linked after obj's child, that slides
  * left (variant 0: action 5, effect 0x1C73, object 0x412C, slot 0x85) or
  * drops left (variant 1: action 8, effect 0x1C7A, object 0x412D, slot 0x86).
@@ -143,7 +143,7 @@ void actor_start_pair(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        if (obj->paramA8 == 0)
+        if (obj->work.turn.side == 0)
         {
             sprite_set_action(obj, 5, 0, 0);
             effect_spawn_at(0x1C73, obj->baseX / 256, obj->baseY / 256 + 2, obj->baseZ / 256, obj);
@@ -250,14 +250,14 @@ void actor_wait_child_then_move(struct Actor *obj)
 }
 
 /* Once the pose's animation is done (pose flags bit 3), counts the timer down. When it runs out,
-   plays sprite action 4 (or 7 when paramA8 is set) and goes on to actor_start_pair. */
+   plays sprite action 4 (or 7 when turn.side is set) and goes on to actor_start_pair. */
 void actor_timed_restart(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         if ((--obj->timer << 16) <= 0)
         {
-            if (obj->paramA8 == 0)
+            if (obj->work.turn.side == 0)
                 sprite_set_action(obj, 4, 0, 0);
             else
                 sprite_set_action(obj, 7, 0, 0);
@@ -266,17 +266,17 @@ void actor_timed_restart(struct Actor *obj)
     }
 }
 
-/* For the object at index 0: stops song 0x11B, starts action 0xB or 0xE depending on paramA8 (0 picks
+/* For the object at index 0: stops song 0x11B, starts action 0xB or 0xE depending on turn.side (0 picks
  * 0xB), and switches to actor_begin_action_c_or_f. */
 void actor_announce_then_act(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        if (obj->paramA8 == 0)
+        if (obj->work.turn.side == 0)
             sound_stop_song(0x11B);
         else
             sound_stop_song(0x11B);
-        if (obj->paramA8 == 0)
+        if (obj->work.turn.side == 0)
             sprite_set_action(obj, 0xB, 0, 0);
         else
             sprite_set_action(obj, 0xE, 0, 0);
@@ -284,24 +284,24 @@ void actor_announce_then_act(struct Actor *obj)
     }
 }
 
-/* Mode 1 init: sets the paramA8 flag (obj_spawn_child_412b checks it to pick the
+/* Mode 1 init: sets the turn.side flag (obj_spawn_child_412b checks it to pick the
  * set_slot_value branch) and hands the actor over to obj_spawn_child_412b. Returns 1 (done). */
 u32 actor_init_mode1(struct Actor *obj)
 {
-    obj->paramA8 = 1;
+    obj->work.turn.side = 1;
     obj->state = obj_spawn_child_412b;
     return 1;
 }
 
-/* Mode 0 init: clears the paramA8 flag, and if no param9C mode is set yet, starts mode 2 with a 0x30
- * countdown in paramA0. Then hands the actor over to obj_spawn_child_412b. Returns 1 (done). */
+/* Mode 0 init: clears the turn.side flag, and if no vars[0] mode is set yet, starts mode 2 with a 0x30
+ * countdown in vars[1]. Then hands the actor over to obj_spawn_child_412b. Returns 1 (done). */
 u32 actor_init_mode0(struct Actor *obj)
 {
-    obj->paramA8 = 0;
-    if (obj->param9C == 0)
+    obj->work.turn.side = 0;
+    if (obj->work.vars[0] == 0)
     {
-        obj->param9C = 2;
-        obj->paramA0 = 0x30;
+        obj->work.vars[0] = 2;
+        obj->work.vars[1] = 0x30;
     }
     obj->state = obj_spawn_child_412b;
     return 1;
@@ -321,13 +321,13 @@ void actor_setup_part_wait(struct Actor *obj)
     }
 }
 
-/* When the actor's pose has flag 0x8 set, starts its action: action 0xC when paramA8 (the jump's
+/* When the actor's pose has flag 0x8 set, starts its action: action 0xC when turn.side (the jump's
  * distance in Y) is 0, else action 0xF. The timer is set to 1 and the next state waits for it. */
 void actor_begin_action_c_or_f(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        if (obj->paramA8 == 0)
+        if (obj->work.turn.side == 0)
         {
             sprite_set_action(obj, 0xC, 0, 0);
             obj->timer = 1;
@@ -353,14 +353,14 @@ void part_drift_right(struct Actor *obj)
 }
 
 /* While the pose's flag 8 is set, counts the actor's timer down. When it runs out, plays action 0xD (or
- * 0x10 if paramA8 is set) and moves to obj_timer_wave_state. */
+ * 0x10 if turn.side is set) and moves to obj_timer_wave_state. */
 void actor_wait_then_action_d(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         if ((--obj->timer << 16) <= 0)
         {
-            if (obj->paramA8 == 0)
+            if (obj->work.turn.side == 0)
                 sprite_set_action(obj, 0xD, 0, 0);
             else
                 sprite_set_action(obj, 0x10, 0, 0);
@@ -370,13 +370,13 @@ void actor_wait_then_action_d(struct Actor *obj)
     }
 }
 
-/* Variant 0 (paramA8 == 0) hops: targetH is its vertical speed here (0x300 from
+/* Variant 0 (turn.side == 0) hops: targetH is its vertical speed here (0x300 from
    actor_wait_ready_then_jump, less 0x80 a frame) until it lands at height 0; variant 1 just waits
    for its animation to end. Then it plays action 3, starts a move (speed 0x199) to 0x40 px right of
    its owner's part target, plays sound slot 0x81 and goes on in actor_start_countdown. */
 void actor_drop_to_ground(struct Actor *obj)
 {
-    s32 variant = obj->paramA8;
+    s32 variant = obj->work.turn.side;
 
     if (variant != 0)
     {
@@ -401,13 +401,13 @@ void actor_drop_to_ground(struct Actor *obj)
     start_motion(obj);
     obj->timer = 0;
     obj->state = actor_start_countdown;
-    if (obj->paramA8 == 0)
+    if (obj->work.turn.side == 0)
         set_slot_value(0x81, -1);
     else
         set_slot_value(0x81, -1);
 }
 
-/* Scrolls obj left by paramA0 a frame. Every 16 frames it puts up a dust effect (0x1C81). Once obj is
+/* Scrolls obj left by turn.speed a frame. Every 16 frames it puts up a dust effect (0x1C81). Once obj is
    48 pixels past the left edge, it leaves the object list and is reset to x = 0x10000 (256 px),
    at its part's target height, moving to actor_move_to_part_x. */
 void actor_scroll_out_left(struct Actor *obj)
@@ -417,7 +417,7 @@ void actor_scroll_out_left(struct Actor *obj)
         effect_spawn_at(0x1C81, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->timer = 0;
     }
-    obj->posX -= obj->paramA0;
+    obj->posX -= obj->work.turn.speed;
     if (obj->posX / 0x100 <= -0x30)
     {
         obj_list_remove(obj);
@@ -427,7 +427,7 @@ void actor_scroll_out_left(struct Actor *obj)
     }
 }
 
-/* Moves the actor left by paramA0 each frame while it is still right of its part's target X. Every 16
+/* Moves the actor left by turn.speed each frame while it is still right of its part's target X. Every 16
    frames it spawns a puff effect at its base and resets the timer. When it reaches the target X it stops
    the song, plays action 0xC and switches to actor_idle_reset. */
 void actor_move_to_part_x(struct Actor *obj)
@@ -437,7 +437,7 @@ void actor_move_to_part_x(struct Actor *obj)
         effect_spawn_at(0x1C81, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->timer = 0;
     }
-    obj->posX -= obj->paramA0;
+    obj->posX -= obj->work.turn.speed;
     if (obj->posX <= obj->part->homeX)
     {
         sound_stop_song(0x11A);
@@ -458,59 +458,59 @@ void actor_idle_reset(struct Actor *obj)
 }
 
 /* Starts the countdown on the first actor (index 0): stops song 0x81, plays
- * sprite action 4 (or 7 when paramA8 is set), loads the countdown from param9C,
+ * sprite action 4 (or 7 when turn.side is set), loads the countdown from turn.time,
  * plays sound 0x88 and moves to actor_countdown_then_act. */
 void actor_start_countdown(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        if (obj->paramA8 == 0)
+        if (obj->work.turn.side == 0)
         {
             sound_stop_song(0x81);
             sprite_set_action(obj, 4, 0, 0);
-            obj->timer = obj->param9C;
+            obj->timer = obj->work.turn.time;
             set_slot_value(0x88, -1);
         }
         else
         {
             sound_stop_song(0x81);
             sprite_set_action(obj, 7, 0, 0);
-            obj->timer = obj->param9C;
+            obj->timer = obj->work.turn.time;
             set_slot_value(0x88, -1);
         }
         obj->state = actor_countdown_then_act;
     }
 }
 
-/* Init for jump mode 1: sets paramA8 to 1, picks a random wait of 48-77 frames in param9C if none is set yet,
+/* Init for jump mode 1: sets turn.side to 1, picks a random wait of 48-77 frames in turn.time if none is set yet,
    then waits for the actor to be ready before it jumps (actor_wait_ready_then_jump). Returns 1 (done). */
 u32 actor_init_random_wait_mode1(struct Actor *obj)
 {
-    obj->paramA8 = 1;
-    if (obj->param9C == 0)
-        obj->param9C = mt19937_next() % 30 + 0x30;
+    obj->work.turn.side = 1;
+    if (obj->work.turn.time == 0)
+        obj->work.turn.time = mt19937_next() % 30 + 0x30;
     obj->state = actor_wait_ready_then_jump;
     return 1;
 }
 
-/* Starts a random wait: clears paramA8 and, if no wait is set yet (param9C), picks one of 48-77
+/* Starts a random wait: clears turn.side and, if no wait is set yet (turn.time), picks one of 48-77
  * frames. The object then waits in actor_wait_ready_then_jump. Returns 1. */
 u32 actor_init_random_wait_mode0(struct Actor *obj)
 {
-    obj->paramA8 = 0;
-    if (obj->param9C == 0)
-        obj->param9C = mt19937_next() % 30 + 0x30;
+    obj->work.turn.side = 0;
+    if (obj->work.turn.time == 0)
+        obj->work.turn.time = mt19937_next() % 30 + 0x30;
     obj->state = actor_wait_ready_then_jump;
     return 1;
 }
 
-/* Counts the object's timer down one frame; when it runs out, plays action 5 (or 8 when paramA8
+/* Counts the object's timer down one frame; when it runs out, plays action 5 (or 8 when turn.side
    is set) and moves the object to actor_start_entry. */
 void actor_countdown_then_act(struct Actor *obj)
 {
     if ((--obj->timer << 16) <= 0)
     {
-        if (obj->paramA8 == 0)
+        if (obj->work.turn.side == 0)
             sprite_set_action(obj, 5, 0, 0);
         else
             sprite_set_action(obj, 8, 0, 0);
@@ -530,13 +530,13 @@ void actor_wait_ready_then_jump(struct Actor *obj)
     }
 }
 
-/* Starts an actor's entry once its pose's animation has played out. paramA8 0 scrolls the actor out to the
+/* Starts an actor's entry once its pose's animation has played out. turn.side 0 scrolls the actor out to the
  * left after linking it to its owner and looking up the part; any other value slides it left to the part's X. */
 void actor_start_entry(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        s32 mode = obj->paramA8;
+        s32 mode = obj->work.turn.side;
 
         if (mode == 0)
         {
@@ -578,14 +578,14 @@ u32 actor_lookup_part_then_idle(struct Actor *obj, struct Actor *partner, u32 ki
     return part;
 }
 
-/* Slides the actor left by its speed (paramA0) each frame until it reaches the stop point, 0x1600
+/* Slides the actor left by its speed (turn.speed) each frame until it reaches the stop point, 0x1600
    right of its owner part's target X. There it snaps to the stop point, plays action 0xA, starts
    effect 0x1608 (kept in gEffectFollower), clears slot 0xAF and goes to actor_action_b_idle. */
 void actor_slide_left_to_part_x(struct Actor *obj)
 {
     s32 stopX;
 
-    obj->posX -= obj->paramA0;
+    obj->posX -= obj->work.turn.speed;
     stopX = obj->owner->part->homeX + 0x1600;
     if (stopX >= obj->posX)
     {
@@ -615,28 +615,28 @@ void actor_action_b_idle(struct Actor *obj)
     }
 }
 
-/* The hop actor_wait_ready_then_fly starts (height speed paramA4, gravity paramA8). On landing it
- * plays action 3 and walks at speed 0x100 to where it attacks from: param9C px beside the owner's
- * part when aimed (obj->dx == 0), else the fixed spot (param9C, paramA0). Sound 0x81 starts and
+/* The hop actor_wait_ready_then_fly starts (height speed drop.fallSpeed, gravity drop.gravity). On landing it
+ * plays action 3 and walks at speed 0x100 to where it attacks from: drop.distance px beside the owner's
+ * part when aimed (obj->dx == 0), else the fixed spot (drop.distance, drop.speed). Sound 0x81 starts and
  * actor_wait_index_action4 waits for it to arrive. */
 void actor_land_and_move(struct Actor *obj)
 {
-    obj->posZ += obj->paramA4;
-    obj->paramA4 -= obj->paramA8;
+    obj->posZ += obj->work.drop.fallSpeed;
+    obj->work.drop.fallSpeed -= obj->work.drop.gravity;
     if (obj->posZ <= 0)
     {
         obj->posZ = 0;
         sprite_set_action(obj, 3, 0, 0);
         if (obj->u.dx == 0)
         {
-            obj->targetX = obj->owner->part->homeX + (obj->param9C << 8);
+            obj->targetX = obj->owner->part->homeX + (obj->work.drop.distance << 8);
             obj->targetY = obj->owner->part->homeY;
             obj->motionSpeed = 0x100;
         }
         else
         {
-            obj->targetX = obj->param9C;
-            obj->targetY = obj->paramA0;
+            obj->targetX = obj->work.drop.distance;
+            obj->targetY = obj->work.drop.speed;
             obj->motionSpeed = 0x100;
         }
         obj->targetZ = obj->baseZ;
@@ -655,7 +655,7 @@ void actor_land_and_move(struct Actor *obj)
 
 /* Wind-up before the actor's flight: counts timer down once per finished animation (action 4), then
  * takes the flight action 5 and starts moving: aimed (obj->dx == 0) at the owner's part at speed
- * paramA0, else to the fixed spot x = 48 px on its own row at speed 0x200. Its trail effect fires every
+ * drop.speed, else to the fixed spot x = 48 px on its own row at speed 0x200. Its trail effect fires every
  * 15 frames, an aimed flight stops at a slot it hits (actor_lookup_slot_wait), and the flight itself
  * runs in actor_wait_index_action6 with sound 0x81 playing. */
 void actor_start_motion_wait(struct Actor *obj)
@@ -669,7 +669,7 @@ void actor_start_motion_wait(struct Actor *obj)
             {
                 obj->targetX = obj->owner->part->homeX;
                 obj->targetY = obj->owner->part->homeY;
-                obj->motionSpeed = obj->paramA0;
+                obj->motionSpeed = obj->work.drop.speed;
             }
             else
             {
@@ -707,8 +707,8 @@ void actor_wait_index_action6(struct Actor *obj)
     if (aimMode == 0 && obj->owner->part->flags111.bits.locked)
     {
         obj->state = actor_fall_place_sprite;
-        obj->paramA4 = 0x280; /* upward speed */
-        obj->paramA8 = 0x66;  /* gravity */
+        obj->work.drop.fallSpeed = 0x280; /* upward speed */
+        obj->work.drop.gravity = 0x66;  /* gravity */
         obj->motionLeft = aimMode;
         sprite_set_action(obj, 7, 0, 0);
         sound_stop_song(0x81);
@@ -773,12 +773,12 @@ void actor_link_partners_jump(struct Actor *obj)
 
 void actor_fall_place_sprite(struct Actor *obj)
 {
-    /* One step of a fall: moves the object left by 0x80 and its height by the fall speed paramA4, which
-       drops by paramA8 each step. On reaching the ground it spawns effect 0x1CA8 at its base cell, plays
+    /* One step of a fall: moves the object left by 0x80 and its height by the fall speed drop.fallSpeed, which
+       drops by drop.gravity each step. On reaching the ground it spawns effect 0x1CA8 at its base cell, plays
        sprite action 8 and goes to actor_action9_idle. */
     obj->posX -= 0x80;
-    obj->posZ += obj->paramA4;
-    obj->paramA4 -= obj->paramA8;
+    obj->posZ += obj->work.drop.fallSpeed;
+    obj->work.drop.fallSpeed -= obj->work.drop.gravity;
     if (obj->posZ <= 0)
     {
         obj->posZ = 0;
@@ -846,14 +846,14 @@ u32 actor_set_dx1_wait_fly(struct Actor *obj)
     return 1;
 }
 
-/* Sets up the pose's default param9C (0x48) and paramA0 (0x200) if they are still zero, clears dx,
+/* Sets up the pose's default drop.distance (0x48) and drop.speed (0x200) if they are still zero, clears dx,
  * and makes the actor wait until it is ready, then fly (actor_wait_ready_then_fly). */
 u32 actor_init_pose_wait(struct Actor *obj)
 {
-    if (obj->param9C == 0)
+    if (obj->work.drop.distance == 0)
     {
-        obj->param9C = 0x48;
-        obj->paramA0 = 0x200;
+        obj->work.drop.distance = 0x48;
+        obj->work.drop.speed = 0x200;
     }
     obj->u.dx = 0;
     obj->state = actor_wait_ready_then_fly;
@@ -871,15 +871,15 @@ void actor_action9_idle(struct Actor *obj)
     }
 }
 
-/* Waits until the actor is not busy, then starts its hop: action 2, height speed paramA4 = 0x300,
- * gravity paramA8 = 0x66. The state moves to actor_land_and_move, which runs once the hop lands. */
+/* Waits until the actor is not busy, then starts its hop: action 2, height speed drop.fallSpeed = 0x300,
+ * gravity drop.gravity = 0x66. The state moves to actor_land_and_move, which runs once the hop lands. */
 void actor_wait_ready_then_fly(struct Actor *obj)
 {
     if (is_state_busy() == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
-        obj->paramA4 = 0x300;
-        obj->paramA8 = 0x66;
+        obj->work.drop.fallSpeed = 0x300;
+        obj->work.drop.gravity = 0x66;
         obj->state = actor_land_and_move;
     }
 }

@@ -109,13 +109,13 @@ void spawn_phase_child(struct Actor *obj)
             {
                 child = obj_spawn(obj->part, 0x4053, obj->baseX / 0x100 - 0x1D, obj->baseY / 0x100 - 6,
                                   obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
-                child->param9C = 1;
+                child->work.roll.side = 1;
             }
             else
             {
                 child = obj_spawn(obj->part, 0x4051, obj->baseX / 0x100 - 0x1D, obj->baseY / 0x100 - 6,
                                   obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
-                child->param9C = 0;
+                child->work.roll.side = 0;
                 heightBias = 0xC00;
             }
             child->state = approach_then_place_a;
@@ -128,12 +128,12 @@ void spawn_phase_child(struct Actor *obj)
             child->owner = obj->owner;
             obj_list_push_default(child);
             child->handlers[2] = lookup_slot_place_finish;
-            child->paramA0 = obj->param9C;
+            child->work.roll.speed = obj->work.vars[0];
             child->targetX = obj->posX - 0x2000;
             child->targetY = first->part->homeY;
             child->targetZ = obj->posZ + heightBias;
             child->flags.bits.absTarget = 1;
-            child->motionSpeed = child->paramA0;
+            child->motionSpeed = child->work.roll.speed;
             child->motionStart = 0;
             start_motion(child);
             child->timer = 10;
@@ -148,13 +148,13 @@ void spawn_phase_child(struct Actor *obj)
             {
                 child = obj_spawn(obj->part, 0x4054, obj->baseX / 0x100, obj->baseY / 0x100 + 3,
                                   obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
-                child->param9C = 1;
+                child->work.roll.side = 1;
             }
             else
             {
                 child = obj_spawn(obj->part, 0x4052, obj->baseX / 0x100, obj->baseY / 0x100 + 3,
                                   obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
-                child->param9C = 0;
+                child->work.roll.side = 0;
                 heightBias = 0xC00;
             }
             child->state = approach_then_place_b;
@@ -168,12 +168,12 @@ void spawn_phase_child(struct Actor *obj)
             child->owner = obj->owner;
             obj_list_push_default(child);
             child->handlers[2] = lookup_slot_place_finish;
-            child->paramA0 = obj->param9C;
+            child->work.roll.speed = obj->work.vars[0];
             child->targetX = obj->posX - 0x3000;
             child->targetY = second->part->homeY;
             child->targetZ = obj->posZ + heightBias;
             child->flags.bits.absTarget = 1;
-            child->motionSpeed = child->paramA0;
+            child->motionSpeed = child->work.roll.speed;
             child->motionStart = 0;
             start_motion(child);
             child->timer = 10;
@@ -192,13 +192,13 @@ void approach_then_place_a(struct Actor *obj)
     struct ActorPart *other;
     s32 index;
 
-    if (obj->param9C == 0)
+    if (obj->work.roll.side == 0)
     {
         obj->sprite->rotation += 0x600;
     }
     if (--obj->timer <= 0)
     {
-        if (obj->param9C == 0)
+        if (obj->work.roll.side == 0)
         {
             effect_spawn_at(0x23C3, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 - 12, obj);
         }
@@ -211,7 +211,7 @@ void approach_then_place_a(struct Actor *obj)
     index = obj->motionLeft;
     if (index == 0)
     {
-        if (obj->param9C == 0)
+        if (obj->work.roll.side == 0)
         {
             obj->state = slide_fire_then_finish;
         }
@@ -222,7 +222,7 @@ void approach_then_place_a(struct Actor *obj)
             obj->targetY = other->body.part->homeY;
             obj->targetZ = obj->posZ;
             obj->flags.bits.absTarget = 1;
-            obj->motionSpeed = obj->paramA0;
+            obj->motionSpeed = obj->work.roll.speed;
             obj->motionStart = index;
             start_motion(obj);
             obj->state = place_then_wait_slide_a;
@@ -230,19 +230,19 @@ void approach_then_place_a(struct Actor *obj)
     }
 }
 
-/* Actor state after approach_then_place_a (mode 0): slides left by paramA0 a frame. In mode 0
+/* Actor state after approach_then_place_a (mode 0): slides left by roll.speed a frame. In mode 0
    (timer == 0) the sprite spins; every 10 frames a trail effect is spawned at the base position
    (0x23C3 12 px lower in mode 0, else 0x23CC). Once it is 32 px past the left edge of the screen,
    song 0x8C is stopped and the actor is released. */
 void slide_fire_then_finish(struct Actor *obj)
 {
-    if (obj->param9C == 0)
+    if (obj->work.roll.side == 0)
     {
         obj->sprite->rotation += 0x400;
     }
     if (--obj->timer <= 0)
     {
-        if (obj->param9C == 0)
+        if (obj->work.roll.side == 0)
         {
             effect_spawn_at(0x23C3, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 - 12, obj);
         }
@@ -252,7 +252,7 @@ void slide_fire_then_finish(struct Actor *obj)
         }
         obj->timer = 10;
     }
-    obj->posX -= obj->paramA0;
+    obj->posX -= obj->work.roll.speed;
     if (obj->posX / 0x100 <= -32)
     {
         sound_stop_song(0x8C);
@@ -269,13 +269,13 @@ void approach_then_place_b(struct Actor *obj)
     struct ActorPart *other;
     s32 index;
 
-    if (obj->param9C == 0)
+    if (obj->work.roll.side == 0)
     {
         obj->sprite->rotation += 0x600;
     }
     if (--obj->timer <= 0)
     {
-        if (obj->param9C == 0)
+        if (obj->work.roll.side == 0)
         {
             effect_spawn_at(0x23C3, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 - 12, obj);
         }
@@ -288,7 +288,7 @@ void approach_then_place_b(struct Actor *obj)
     index = obj->motionLeft;
     if (index == 0)
     {
-        if (obj->param9C == 0)
+        if (obj->work.roll.side == 0)
         {
             obj->state = slide_finish_then_fire;
         }
@@ -299,7 +299,7 @@ void approach_then_place_b(struct Actor *obj)
             obj->targetY = other->body.part->homeY;
             obj->targetZ = obj->posZ;
             obj->flags.bits.absTarget = 1;
-            obj->motionSpeed = obj->paramA0;
+            obj->motionSpeed = obj->work.roll.speed;
             obj->motionStart = index;
             start_motion(obj);
             obj->state = place_then_wait_slide_b;
@@ -308,18 +308,18 @@ void approach_then_place_b(struct Actor *obj)
 }
 
 /* Actor state after approach_then_place_b (mode 0), the twin of slide_fire_then_finish: slides left
-   by paramA0 a frame. In mode 0 (timer == 0) the sprite spins; every 10 frames a trail effect is
+   by roll.speed a frame. In mode 0 (timer == 0) the sprite spins; every 10 frames a trail effect is
    spawned at the base position (0x23C3 12 px lower in mode 0, else 0x23CC). Once it is 32 px past
    the left edge of the screen, the actor is released and song 0x8C is stopped. */
 void slide_finish_then_fire(struct Actor *obj)
 {
-    if (obj->param9C == 0)
+    if (obj->work.roll.side == 0)
     {
         obj->sprite->rotation += 0x400;
     }
     if (--obj->timer <= 0)
     {
-        if (obj->param9C == 0)
+        if (obj->work.roll.side == 0)
         {
             effect_spawn_at(0x23C3, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 - 12, obj);
         }
@@ -329,7 +329,7 @@ void slide_finish_then_fire(struct Actor *obj)
         }
         obj->timer = 10;
     }
-    obj->posX -= obj->paramA0;
+    obj->posX -= obj->work.roll.speed;
     if (obj->posX / 0x100 <= -32)
     {
         obj_release(obj);
@@ -421,9 +421,9 @@ void place_steps_spawn_random_child(struct Actor *obj)
     *&child->u.dx = (zero = 0, px);
     child->dy = y0 / 0x100;
     child->targetZ = 0x200;
-    child->param9C = kind;
-    child->sprite->rotation = child->paramA0 = zero;
-    child->sprite->scaleX = child->sprite->scaleY = child->paramA4 = 0x100;
+    child->work.spin.kind = kind;
+    child->sprite->rotation = child->work.spin.rotation = zero;
+    child->sprite->scaleX = child->sprite->scaleY = child->work.spin.scale = 0x100;
 }
 
 /*
@@ -435,16 +435,16 @@ void place_steps_spawn_random_child(struct Actor *obj)
  */
 void slide_step_to_target(struct Actor *obj)
 {
-    if (obj->param9C == 2)
+    if (obj->work.spin.kind == 2)
     {
-        obj->paramA0 += -0x600;
-        obj->sprite->rotation = obj->paramA0;
+        obj->work.spin.rotation += -0x600;
+        obj->sprite->rotation = obj->work.spin.rotation;
     }
     obj->posX += 0x200;
     obj->posY = (obj->dy << 8) + (((obj->u.dx << 8) - obj->posX) * obj->targetY) / obj->targetX;
     obj->posZ += obj->targetZ;
     obj->targetZ -= 0x80;
-    if (obj->param9C == 2)
+    if (obj->work.spin.kind == 2)
     {
         if (obj->posZ <= 0x7FF)
         {
@@ -534,7 +534,7 @@ s32 kind_place_or_finish(struct Actor *obj, struct Actor *owner)
     s32 newHp;
     s32 popupZ;
 
-    switch (obj->param9C)
+    switch (obj->work.spin.kind)
     {
     case 0:
         newHp = menu_cursor_pos(owner->part->hp, owner->part->maxHp, 5);
@@ -680,7 +680,7 @@ void loop_targets_then_move(struct Actor *obj)
 
     if (--obj->timer <= 0)
     {
-        if (--obj->param9C <= 0)
+        if (--obj->work.vars[0] <= 0)
         {
             obj->state = pose_action7_place_then_move;
         }
@@ -693,7 +693,7 @@ void loop_targets_then_move(struct Actor *obj)
             flags = &obj->flags.byte;
             motionSpeedPtr = &obj->motionSpeed;
             motionStartPtr = &obj->motionStart;
-            candToggle = &obj->paramA8;
+            candToggle = &obj->work.vars[3];
             do
             {
                 world = gWorld;
@@ -744,7 +744,7 @@ void place_then_start_move(struct Actor *obj)
         obj_list_push_default(obj);
         obj->handlers[0] = unlink_then_move_end;
         obj->handlers[1] = lookup_part_then_wait;
-        obj->param9C = 0;
+        obj->work.vars[0] = 0;
         obj->timer = 10;
         obj->state = drift_then_wait_index;
     }
@@ -755,8 +755,8 @@ void place_then_start_move(struct Actor *obj)
  * waits 16 frames and goes on to move_speed280_then_wait. */
 void drift_then_wait_index(struct Actor *obj)
 {
-    obj->param9C += 0x1000;
-    obj->sprite->rotation = obj->param9C;
+    obj->work.vars[0] += 0x1000;
+    obj->sprite->rotation = obj->work.vars[0];
     if (--obj->timer <= 0)
     {
         effect_spawn_at(0x2490, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 - 0xC, obj);
@@ -797,8 +797,8 @@ void drift_back_then_index(struct Actor *obj)
 {
     s32 index;
 
-    obj->param9C += -0x1000;
-    obj->sprite->rotation = obj->param9C;
+    obj->work.vars[0] += -0x1000;
+    obj->sprite->rotation = obj->work.vars[0];
     if (--obj->timer <= 0)
     {
         effect_spawn_at(0x2499, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 - 0xC, obj);
@@ -977,22 +977,22 @@ void child_gone_place_notify(struct Actor *obj)
 }
 
 /* Shrinks the object's pose a step at a time and releases the object once its index runs out.
-   At timer 2, paramA0 drops by 0x600 and the pose's +0xC field takes the new value. While paramA4 is
+   At timer 2, spin.rotation drops by 0x600 and the pose's +0xC field takes the new value. While spin.scale is
    positive it drops by 8 each frame and is copied to the pose's +4 and +6 fields. */
 void shrink_then_finish(struct Actor *obj)
 {
     struct Sprite *pose;
 
-    if (obj->param9C == 2)
+    if (obj->work.spin.kind == 2)
     {
-        obj->paramA0 += -0x600;
-        obj->sprite->rotation = obj->paramA0;
+        obj->work.spin.rotation += -0x600;
+        obj->sprite->rotation = obj->work.spin.rotation;
     }
-    if (obj->paramA4 > 0)
+    if (obj->work.spin.scale > 0)
     {
-        obj->paramA4 -= 8;
+        obj->work.spin.scale -= 8;
         pose = obj->sprite;
-        pose->scaleX = pose->scaleY = obj->paramA4;
+        pose->scaleX = pose->scaleY = obj->work.spin.scale;
     }
     if (obj->motionLeft == 0)
     {
@@ -1067,21 +1067,21 @@ s32 step_to_anim_0a(struct Actor *obj)
 }
 
 /* Arms the object for its placement: starts the 3-frame timer if it is idle,
- * records whether the owner's part has a slot (paramA8 = 1) or not (0), then
+ * records whether the owner's part has a slot (vars[3] = 1) or not (0), then
  * hands over to set_anim_02_place_part. */
 s32 set_counter_by_owner_slot(struct Actor *obj)
 {
-    if (obj->param9C == 0)
+    if (obj->work.vars[0] == 0)
     {
-        obj->param9C = 3;
+        obj->work.vars[0] = 3;
     }
     if (obj->owner->part->id == -1)
     {
-        obj->paramA8 = 0;
+        obj->work.vars[3] = 0;
     }
     else
     {
-        obj->paramA8 = 1;
+        obj->work.vars[3] = 1;
     }
     obj->state = set_anim_02_place_part;
     return 1;
@@ -1150,9 +1150,9 @@ void set_anim_0e_next(struct Actor *obj)
  * action for the current phase (2, 6, or A for later phases), then moves on to set_anim_by_phase_b. */
 void set_anim_by_phase_a(struct Actor *obj)
 {
-    if (obj->param9C == 0)
+    if (obj->work.vars[0] == 0)
     {
-        obj->param9C = 0x100;
+        obj->work.vars[0] = 0x100;
     }
     switch (obj->u.dx)
     {
@@ -1188,7 +1188,7 @@ void set_anim_0f_start_wait(struct Actor *obj)
 
 /* Once the actor's pose has finished its animation: plays sound 0x6C, switches to the action for the current
  * phase (3, 7, or 11 for later phases), sets the wait counter to 8 and moves on to place_parts_by_phase_then_wait.
- * The move target is taken from paramA0. */
+ * The move target is taken from vars[1]. */
 void set_anim_by_phase_b(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1206,7 +1206,7 @@ void set_anim_by_phase_b(struct Actor *obj)
             sprite_set_action(obj, 0xB, 0, 0);
             break;
         }
-        obj->targetX = obj->paramA0;
+        obj->targetX = obj->work.vars[1];
         obj->timer = 8;
         obj->state = place_parts_by_phase_then_wait;
     }

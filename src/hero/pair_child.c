@@ -70,7 +70,7 @@ void hero_a_spawn_child(struct Actor *body)
 
 /* State of a hero pair scene: waits for hero A's animation to finish, then plays sound 0x158,
  * puts A (anim 0x2036) and its child sprite into action 1, starts an 80-frame motion for A,
- * clears param9C/paramA0 and the timer's top 4 bits, and moves on to hero_a_press_pose_cdbd4. */
+ * clears press.hits/vars[1] and the timer's top 4 bits, and moves on to hero_a_press_pose_cdbd4. */
 void hero_a_child_anim_then_done(struct Actor *body)
 {
     struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
@@ -90,8 +90,8 @@ void hero_a_child_anim_then_done(struct Actor *body)
         }
         sprite_set_action(body_a->child, 1, 0, 0);
         body_a->child->sprite->flags.bits.mode = 0;
-        body_a->param9C = 0;
-        body_a->paramA0 = 0;
+        body_a->work.press.hits = 0;
+        body_a->work.vars[1] = 0;
         SET_TIMING_RESULT(body_a, TIMING_PENDING);
         body->state = hero_a_press_pose_cdbd4;
     }
@@ -189,7 +189,7 @@ after_zero:
         s32 tmode = TIMING_RESULT(a);
         if (tmode != TIMING_PENDING && step_in_window(a, start, full) && tmode == TIMING_HIT)
         {
-            s32 n = a->param9C++;
+            s32 n = a->work.press.hits++;
             s32 limit;
             if (gWorld->flags2BF.bits.brosLevel == 0)
                 limit = 8 - DIV(0x70, n + 0xF);
@@ -197,9 +197,9 @@ after_zero:
                 limit = 0x14 - DIV(400, n + 0x15);
             else
                 limit = 0x1E - DIV(900, n + 0x1F);
-            if (a->paramA0 < limit)
+            if (a->work.press.shots < limit)
             {
-                a->paramA0++;
+                a->work.press.shots++;
                 body_set_pose(3, a, 0, -0x20);
             }
             SET_TIMING_RESULT(a, TIMING_PENDING);
@@ -211,9 +211,9 @@ after_zero:
         body_speed_reset(a, b, partner);
         display_flush();
         obj_free_parts(a);
-        if (a->paramA0 > 0)
+        if (a->work.press.shots > 0)
         {
-            b->paramA4 = 0;
+            b->work.press.stage = 0;
             obj_release(a->child);
             if (ACTOR_ACTIVE(a))
                 a->state = hero_a_spawn_linked_child;
@@ -472,7 +472,7 @@ void hero_a_spawn_linked_child(struct Actor *body)
     u16 height;
 
     body->owner->part->flags111.bits.bit1 = 1;
-    body_a->paramA0--;
+    body_a->work.press.shots--;
     child = obj_spawn_linked(body_a, 0, NULL);
     /* drawn right above hero A, 14 px ahead and 16 px up */
     child->drawDepth = body_a->drawDepth + 1;
@@ -605,9 +605,9 @@ after_zero:
         if (timer_mode != TIMING_PENDING && step_in_window(hero_a->child, lead22, step_end) &&
             timer_mode == TIMING_HIT)
         {
-            if (hero_b->paramA4 <= 1)
+            if (hero_b->work.press.stage <= 1)
             {
-                hero_b->paramA4++;
+                hero_b->work.press.stage++;
                 body_set_pose(1, hero_b, 0, -0x28);
             }
             else
@@ -822,7 +822,7 @@ void hero_pair_place_partner_height(struct Actor *body)
         }
         body->sprite->oam.bits.flipX = 1;
         SET_TIMING_RESULT(body_a, TIMING_PENDING);
-        body->paramA8 = 1;
+        body->work.press.waiting = 1;
         SET_TIMING_RESULT(body, TIMING_PENDING);
         body->state = hero_a_release_body_cf9f4;
     }
@@ -941,11 +941,11 @@ void hero_a_release_body_cf9f4(struct Actor *body)
         }
     }
 
-    if (body_a->paramA0 > 0)
+    if (body_a->work.press.shots > 0)
     {
-        if (step_reached(body, stepEnd) && body->paramA8 != 0)
+        if (step_reached(body, stepEnd) && body->work.press.waiting != 0)
         {
-            body->paramA8 = 0;
+            body->work.press.waiting = 0;
             if (ACTOR_ACTIVE(body_a))
                 body_a->state = hero_a_spawn_linked_child;
         }
@@ -965,7 +965,7 @@ void hero_a_release_body_cf9f4(struct Actor *body)
     obj_release(body);
     if (body_a->child != NULL)
         return;
-    if (body_a->paramA0 > 0)
+    if (body_a->work.press.shots > 0)
         return;
 
     partner->part->flags111.bits.bit1 = 0;
@@ -981,7 +981,7 @@ void hero_a_release_body_cf9f4(struct Actor *body)
  * State of an object hero A threw: it glides towards hero A in x/y (by 26/256 every frame) and
  * sinks towards z 0x5000. Once it is down to 0x80 above its target z it plays sound 0x120 and
  * lands on the oldest object in A's child list (the last one): a later object is released and
- * counts as one more on the oldest (param9C, which the oldest itself resets to 0). Every odd count
+ * counts as one more on the oldest (vars[0], which the oldest itself resets to 0). Every odd count
  * while the oldest's animation is at most 0xA, the pile grows: the oldest plays its next
  * animation (step bits = count / 3) and goes to body_anim_next_then_end; otherwise an active
  * oldest object goes to hero_start_step_eighth.
@@ -1013,10 +1013,10 @@ void hero_body_blend_to_a(struct Actor *body)
     }
     else
     {
-        body->param9C = 0;
+        body->work.vars[0] = 0;
     }
-    count = body->param9C + 1;
-    body->param9C = count;
+    count = body->work.vars[0] + 1;
+    body->work.vars[0] = count;
     if ((((u8)count ^ 1) & 1) != 0 || body->sprite->anim > 0xA)
     {
         if (ACTOR_ACTIVE(body))
@@ -1115,7 +1115,7 @@ void hero_pair_clear_anim_mirror(struct Actor *body)
 }
 
 /*
- * Hero A's scripted sequence, one spawn per call while A's counter paramA0 lasts: each call spawns
+ * Hero A's scripted sequence, one spawn per call while A's counter press.shots lasts: each call spawns
  * object 0x208A as A's newest child (obj_spawn_linked puts it at the head of A's child list), 14
  * pixels ahead of A and 16 up, plays A's and B's press poses and sends the new object in a 0x64-high
  * jump to 6 pixels right of B's target; then waits in hero_a_step_press_pose_d0878. Once the counter
@@ -1129,7 +1129,7 @@ void hero_a_spawn_child_counted(struct Actor *body)
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *spawned;
 
-    if (body_a->paramA0 <= 0)
+    if (body_a->work.press.shots <= 0)
     {
         if (body_a->child->state == NULL)
         {
@@ -1142,7 +1142,7 @@ void hero_a_spawn_child_counted(struct Actor *body)
     else
     {
         set_slot_value(0x9C, -1);
-        body_a->paramA0--;
+        body_a->work.press.shots--;
         spawned = obj_spawn_linked(body_a, 0x208A, NULL);
         spawned->posX += 0xE00;
         spawned->posZ += 0x1000;
@@ -1282,9 +1282,9 @@ after_zero:
 
         if (tmode != TIMING_PENDING && step_in_window(heroA->child, lead22, end) && tmode == TIMING_HIT)
         {
-            if (heroB->paramA4 <= 1)
+            if (heroB->work.press.stage <= 1)
             {
-                heroB->paramA4++;
+                heroB->work.press.stage++;
                 body_set_pose(1, heroB, 0, -0x28);
             }
             else
@@ -1518,7 +1518,7 @@ void body_place_at_partner_target(struct Actor *body)
         }
         body->sprite->oam.bits.flipX = 1;
         SET_TIMING_RESULT(body_a, TIMING_PENDING);
-        body->paramA8 = 1;
+        body->work.press.waiting = 1;
         SET_TIMING_RESULT(body, TIMING_PENDING);
         body->state = body_step_window_d16c0;
     }
@@ -1580,9 +1580,9 @@ void body_step_window_d16c0(struct Actor *body)
         }
     }
 
-    if (step_reached(body, window_end) && body->paramA8 != 0)
+    if (step_reached(body, window_end) && body->work.press.waiting != 0)
     {
-        body->paramA8 = 0;
+        body->work.press.waiting = 0;
         if (ACTOR_ACTIVE(hero_a))
             hero_a->state = hero_a_spawn_child_counted;
     }

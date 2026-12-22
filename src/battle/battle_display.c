@@ -1320,7 +1320,7 @@ void status_slots_setup(struct StatusTask *task)
                 kind = 4;
             else if (kinds != NULL)
                 kind += kindBase;
-            if (kind == picked->param9C)
+            if (kind == picked->work.icon.kind)
                 break;
         }
         if (gWorld->commandBlocks[i] != NULL)
@@ -1348,8 +1348,8 @@ void status_slots_setup(struct StatusTask *task)
             kind = 4;
         else if (kinds != NULL)
             kind += kindBase;
-        slot->param9C = kind;
-        slot->paramA0 = 0;
+        slot->work.icon.kind = kind;
+        slot->work.icon.state = 0;
     }
     for (i = count; i < 4; i++)
     {
@@ -1557,7 +1557,7 @@ void status_slots_update(struct StatusTask *owner)
             continue;
         }
         state = 0;
-        switch (slot->param9C)
+        switch (slot->work.icon.kind)
         {
         case 0:
         case 4:
@@ -1593,12 +1593,12 @@ void status_slots_update(struct StatusTask *owner)
             }
             break;
         }
-        slot->paramA0 = state;
+        slot->work.icon.state = state;
         if (i == gWorld->affine.bits.movingBlock - 1)
         {
             continue;
         }
-        anim = slot->param9C;
+        anim = slot->work.icon.kind;
         if (anim == 5)
         {
             anim = 4;
@@ -1756,8 +1756,8 @@ struct MotionTask *obj_motion_start(struct Actor *obj, s32 x, s32 y, s32 height,
         obj->state = (void (*)(struct Actor *))motion;
     }
     clamp_reflect_offsets(&offsetX, &offsetY, obj->posZ, height, kind);
-    obj->paramA4 = offsetX;
-    obj->paramA8 = offsetY;
+    obj->work.vars[2] = offsetX;
+    obj->work.vars[3] = offsetY;
     obj->motionSpeed = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x2CC000, offsetX / 32 * offsetX / 64);
     obj->targetX = x;
     obj->targetY = y;
@@ -1829,7 +1829,7 @@ void state_motion_step(struct MotionTask *task)
             delta += 0xFF;
         }
         obj->posY = fromY + (delta >> 8);
-        obj->posZ = parabola_height(t, obj->paramA4, obj->paramA8, obj->ground);
+        obj->posZ = parabola_height(t, obj->work.vars[2], obj->work.vars[3], obj->ground);
         startScale = obj->dhStep;
         pic = obj->sprite;
         delta = frac * (0x100 - startScale);
@@ -1908,7 +1908,7 @@ s32 slot_marker_step(u32 slot)
     {
         return 0;
     }
-    if (block->paramA0 == CMD_BLOCK_STATE_PASS_THROUGH)
+    if (block->work.icon.state == CMD_BLOCK_STATE_PASS_THROUGH)
     {
         return 0;
     }
@@ -1925,17 +1925,17 @@ s32 slot_marker_step(u32 slot)
     bro->posZ = topZ;
     speed = -bro->dh;
     bro->dh = (s32)(speed + ((u32)speed >> 31)) >> 1;
-    if (block->paramA0 == CMD_BLOCK_STATE_DISABLED)
+    if (block->work.icon.state == CMD_BLOCK_STATE_DISABLED)
     {
         return 0;
     }
-    if (block->param9C == 4)
+    if (block->work.icon.kind == 4)
     {
         return -1;
     }
-    if (block->param9C > 4)
+    if (block->work.icon.kind > 4)
     {
-        if (block->param9C == 5)
+        if (block->work.icon.kind == 5)
         {
             return -1;
         }

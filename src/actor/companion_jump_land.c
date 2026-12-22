@@ -44,7 +44,7 @@ void spawn_hero_children(struct Actor *body)
     s32 flags;
     s32 i;
 
-    body->part->body.paramA8 = 0;
+    body->part->body.work.vars[3] = 0;
     for (i = HERO_SLOT_A; i <= HERO_SLOT_B; i++)
     {
         hero = &gWorld->slots[i]->body;
@@ -63,7 +63,7 @@ void spawn_hero_children(struct Actor *body)
             child->posZ = 0xA000;
             child->owner = hero;
             child->state = pose_offset_place;
-            body->part->body.paramA8++;
+            body->part->body.work.vars[3]++;
         }
     }
     body->part->enemyState = 1;
@@ -81,7 +81,7 @@ void spawn_pending_child(struct Actor *body)
     u8 *flagsPtr;
     s32 flags;
 
-    childCount = body->part->body.paramA8;
+    childCount = body->part->body.work.vars[3];
     if (childCount == 0)
     {
         child = obj_spawn_linked(body, 0x8031, NULL);
@@ -96,7 +96,7 @@ void spawn_pending_child(struct Actor *body)
         child->sprite->oam.bits.flipX = 0;
         sprite_set_action(body, 8, 0, 0);
         body->timer = childCount;
-        body->paramA8 = 0x14;
+        body->work.vars[3] = 0x14;
         body->sprite->flags.bits.mode = 0;
         body->state = timed_child_effects;
     }
@@ -108,12 +108,12 @@ void spawn_pending_child(struct Actor *body)
  * and goes on to spawn_twelve_parts. */
 void timed_child_effects(struct Actor *body)
 {
-    if (body->paramA8 > 0)
+    if (body->work.vars[3] > 0)
     {
-        body->paramA8--;
-        if (body->paramA8 == 0)
+        body->work.vars[3]--;
+        if (body->work.vars[3] == 0)
         {
-            body->paramA8 = 20;
+            body->work.vars[3] = 20;
             effect_spawn_at(0x227F, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
         }
     }
@@ -201,7 +201,7 @@ void pose_offset_place(struct Actor *body)
     body->handlers[0] = tick_timer_or_remove;
     body->flags77.bits.hitOnce = 0;
     body->flags77.bits.skipHurt = 0;
-    body->u.dx = body->param9C;
+    body->u.dx = body->work.vars[0];
     sprite_set_action(body, 0, 0, 0);
     body->sprite->flags.bits.mode = 0;
     body->state = focus_follow_fall_step;
@@ -216,21 +216,21 @@ void focus_follow_fall_step(struct Actor *body)
     u8 moving;
 
     moving = step_motion(body);
-    if (body->paramA8 != 0)
+    if (body->work.vars[3] != 0)
     {
         body->dh = body->dh - 0xA0;
-        body->paramA8 = body->paramA8 + body->dh;
-        if (!(body->paramA8 > 0))
+        body->work.vars[3] = body->work.vars[3] + body->dh;
+        if (!(body->work.vars[3] > 0))
         {
-            body->paramA8 = 0;
+            body->work.vars[3] = 0;
             body->dh = 0;
             sprite_set_action(body, 0, 0, 0);
         }
-        body->posZ += body->paramA8;
+        body->posZ += body->work.vars[3];
     }
     if (moving == 0)
     {
-        body->part->body.paramA8--;
+        body->part->body.work.vars[3]--;
         body->state = body_fall_and_land;
     }
 }
@@ -246,10 +246,10 @@ void body_fall_and_land(struct Actor *body)
     ground = (struct BodyGround *)&body->targetZ;
     if (body->baseZ > (ground->floorZ << 8) || body->dh > 0)
     {
-        if (body->paramA8 != 0)
+        if (body->work.vars[3] != 0)
         {
-            body->posZ += body->paramA8;
-            body->paramA8 = 0;
+            body->posZ += body->work.vars[3];
+            body->work.vars[3] = 0;
         }
         body->dh = body->dh - 0xA0;
         body->posZ += body->dh;
@@ -300,7 +300,7 @@ s32 tick_timer_or_remove(struct Actor *body, struct Actor *hitter)
         return -2;
     }
     body->dh = 0x300;
-    body->paramA8 = 0x300;
+    body->work.vars[3] = 0x300;
     sprite_set_action(body, 1, 0, 0);
     body->sprite->flags.bits.mode = 0;
     set_slot_value(0x47, -1); /* plays sound 0x47 */
@@ -319,7 +319,7 @@ void start_pair_motion(struct Actor *body)
 
     speed = &body->dh;
     *speed = 0;
-    body->paramA8 = gPairStartByte << 8;
+    body->work.vars[3] = gPairStartByte << 8;
     arrange_child_nodes(body);
     if (body->child->sprite->flags.bits.animDone)
     {
@@ -362,13 +362,13 @@ void approach_heroes_step(struct Actor *body)
     startBytes = &gPairStartByte;
     nextSpeed = body->dh + 1;
     goal = startBytes[nextSpeed] << 8;
-    tick = body->paramA8 + step;
+    tick = body->work.vars[3] + step;
     if ((goal - tick) * step <= 0)
     {
         tick = goal;
         goal = 0x10000;
     }
-    body->paramA8 = tick;
+    body->work.vars[3] = tick;
     arrange_child_nodes(body);
     for (i = HERO_SLOT_A; i <= HERO_SLOT_B; i++)
     {
@@ -435,7 +435,7 @@ void arrange_child_nodes(struct Actor *body)
     s32 dz;
     s32 step;
 
-    angle = body->paramA8;
+    angle = body->work.vars[3];
     child = body->child;
     child->sprite->rotation = angle;
     baseX = body->baseX;
@@ -527,7 +527,7 @@ void stop_anim_when_shown(struct Actor *body)
 }
 
 /* The partner's data is one of a pair (0x130 bytes apart). Sends the body (speed 0x600) to 2 below
-   and paramA4 pixels beside the middle of the pair's home spots when both are filled, or to the one
+   and vars[2] pixels beside the middle of the pair's home spots when both are filled, or to the one
    filled entry's position, at the partner's home height; then starts action 0xF and goes on with
    start_timed_motion_if_free. */
 void move_between_poses(struct Actor *body)
@@ -551,18 +551,18 @@ void move_between_poses(struct Actor *body)
     {
         if (second->id != 0)
         {
-            body->targetX = (first->homeX + second->homeX) / 2 + body->paramA4 * 0x100;
+            body->targetX = (first->homeX + second->homeX) / 2 + body->work.vars[2] * 0x100;
             body->targetY = (first->homeY + second->homeY) / 2 + 0x200;
         }
         else
         {
-            body->targetX = first->body.baseX + body->paramA4 * 0x100;
+            body->targetX = first->body.baseX + body->work.vars[2] * 0x100;
             body->targetY = first->body.baseY + 0x200;
         }
     }
     else
     {
-        body->targetX = second->body.baseX + body->paramA4 * 0x100;
+        body->targetX = second->body.baseX + body->work.vars[2] * 0x100;
         body->targetY = second->body.baseY + 0x200;
     }
     body->targetZ = partner->part->homeZ;
@@ -616,10 +616,7 @@ void spawn_child_part(struct Actor *body)
         obj_list_push_default(child);
         child->handlers[1] = contact_effect;
         child->handlers[2] = slot_contact_effect;
-        child->param9C = body->param9C;
-        child->paramA0 = body->paramA0;
-        child->paramA4 = body->paramA4;
-        child->paramA8 = body->paramA8;
+        pass_work(child, body);
         partner = body->owner;
         child->owner = partner;
         partnerData = partner->part;
@@ -627,7 +624,7 @@ void spawn_child_part(struct Actor *body)
         dy = (partnerData->homeY - child->baseY) / 4;
         dz = (partnerData->homeZ - child->baseZ + 0x800) / 4;
         distance = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy + dz * dz);
-        child->u.dx = body->param9C;
+        child->u.dx = body->work.vars[0];
         jumpDX = child->u.dx;
         span = jumpDX + (distance << 3);
         divide = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
@@ -643,7 +640,7 @@ void spawn_child_part(struct Actor *body)
 /* One frame of a part's jump toward the partner's home spot: adds the acceleration jumpDY to the
    speed jumpDX and places the body that far (move_step) from its target position, in the direction
    of the partner's home spot seen from 0x500 above the data's position. Once the speed has come down
-   to -param9C (the launch speed, negated) it lands: the body inside the data (at +8) takes over attack,
+   to -vars[0] (the launch speed, negated) it lands: the body inside the data (at +8) takes over attack,
    plays action 0x13 and waits in set_state_when_shown, and this part is released. */
 void companion_jump_land_step_toward_partner(struct Actor *body)
 {
@@ -662,7 +659,7 @@ void companion_jump_land_step_toward_partner(struct Actor *body)
     body->posX = body->baseX + offsetX;
     body->posY = body->baseY + offsetY;
     body->posZ = body->baseZ + offsetZ;
-    if (*speed <= -body->param9C)
+    if (*speed <= -body->work.vars[0])
     {
         struct Actor *owner = &data->body;
 
@@ -900,7 +897,7 @@ void set_state_when_shown(struct Actor *body)
 }
 
 /* When the body is free (unk80 == 0), starts a timed motion whose action mirrors the partner's
- * pose (0xF - pose), sets the counter from paramA0, switches the state to anim_by_partner_pose and
+ * pose (0xF - pose), sets the counter from vars[1], switches the state to anim_by_partner_pose and
  * sets slot 0x62 to -1. */
 void start_timed_motion_if_free(struct Actor *body)
 {
@@ -908,7 +905,7 @@ void start_timed_motion_if_free(struct Actor *body)
     {
         struct Actor *partner = body->owner;
 
-        body->timer = body->paramA0;
+        body->timer = body->work.vars[1];
         motion_timed(body, 0xF - partner->part->id, 0);
         body->savedState = anim_by_partner_pose;
         set_slot_value(0x62, -1);
@@ -1015,22 +1012,22 @@ void anim4_with_effect_rate(struct Actor *body)
             body->progress = 0;
             body->flags.bits.absTarget = 0;
         }
-        body->paramA8 = 0;
+        body->work.vars[3] = 0;
         body->state = advance_and_fx_when_ready;
     }
 }
 
 /* State after anim4_with_effect_rate: steps the body's motion (state_stack_advance_progress) and
- * every 13 frames (paramA8 counts them) spawns effect 0x2622 at its position plus its
+ * every 13 frames (vars[3] counts them) spawns effect 0x2622 at its position plus its
  * (landX, landY, landZ) pixel offset. Once the motion is done (flags bit 5) it plays sound 0x85,
  * starts action 5 in sprite mode 1 and goes on to spawn_effect_child. */
 void advance_and_fx_when_ready(struct Actor *body)
 {
     state_stack_advance_progress(body);
-    body->paramA8 += 1;
-    if (body->paramA8 > 12)
+    body->work.vars[3] += 1;
+    if (body->work.vars[3] > 12)
     {
-        body->paramA8 = 0;
+        body->work.vars[3] = 0;
         effect_spawn_at(0x2622, body->posX / 0x100 + body->targetX, body->posY / 0x100 + body->targetY,
                         body->posZ / 0x100 + body->targetZ, body);
     }
@@ -1085,11 +1082,11 @@ void setup_group_motion(struct Actor *body)
     body->handlers[2] = slot_effect_then_detach;
     if (body->part->hp != 0)
     {
-        s32 height = body->param9C;
+        s32 height = body->work.vars[0];
 
         place_targets(body, partner->baseX / 0x100, partner->baseY / 0x100, height, -1);
-        body->arcHeight = body->paramA4;
-        set_motion_offsets(body, body->paramA0 << 8);
+        body->arcHeight = body->work.vars[2];
+        set_motion_offsets(body, body->work.vars[1] << 8);
     }
     body->state = step_then_remove_if_flagged;
 }

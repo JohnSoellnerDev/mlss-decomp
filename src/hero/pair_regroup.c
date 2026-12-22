@@ -278,7 +278,7 @@ void hero_b_place_beside_partner(struct Actor *body)
             }
             set_motion_offsets(body_b, 0x600);
         }
-        body_b->param9C = 1;
+        body_b->work.vars[0] = 1;
     }
     else
     {
@@ -292,7 +292,7 @@ void hero_b_place_beside_partner(struct Actor *body)
             }
             set_motion_offsets(body_b, 0x600);
         }
-        body_b->param9C = 0;
+        body_b->work.vars[0] = 0;
     }
     body->state = hero_b_join_partner;
 }
@@ -315,7 +315,7 @@ void hero_b_join_partner(struct Actor *body)
     step_motion(body_b);
     if (hero_b->body.flags.motion.done)
     {
-        if (body_b->param9C != 0)
+        if (body_b->work.vars[0] != 0)
         {
             effect_spawn_at(0x2FF9, body_b->posX / 0x100, body_b->posY / 0x100, body_b->posZ / 0x100, body_b);
             set_slot_value(0x30, -1);
@@ -477,8 +477,8 @@ void pair_regroup(struct Actor *body)
     spawned->flags.bits.ownDepth = 1;
     last_place = partner->part->slot;
     place = last_place;
-    body_a->param9C = last_place;
-    body_a->paramA0 = 0;
+    body_a->work.queue.next = last_place;
+    body_a->work.queue.turns = 0;
     for (;;)
     {
         if (++place == 6)
@@ -486,15 +486,15 @@ void pair_regroup(struct Actor *body)
         if (place == partner->part->slot)
             break;
         slot = &gWorld->slots[place]->body;
-        slot->param9C = -2;
+        slot->work.queue.next = -2;
         if (slot->mode.bits.side == SIDE_ENEMY && !slot->part->flags110.bits.bit5)
         {
-            gWorld->slots[last_place]->body.param9C = place;
+            gWorld->slots[last_place]->body.work.queue.next = place;
             last_place = place;
-            body_a->paramA0++;
+            body_a->work.queue.turns++;
         }
     }
-    gWorld->slots[last_place]->body.param9C = -1;
+    gWorld->slots[last_place]->body.work.queue.next = -1;
     set_slot_value(0x116, -1);
     if (ACTOR_ACTIVE(body_a))
     {
@@ -506,11 +506,11 @@ void pair_regroup(struct Actor *body)
         sprite_set_action(body_b, 2, 0x2061, 0);
         body_b->sprite->flags.bits.mode = 0;
     }
-    body_b->param9C = body_a->param9C;
-    body_b->paramA0 = 1;
-    body_b->paramA4 = 1;
-    body_b->paramA8 = 0x1400;
-    body_a->owner = &gWorld->slots[body_b->param9C]->body;
+    body_b->work.queue.next = body_a->work.queue.next;
+    body_b->work.queue.turns = 1;
+    body_b->work.queue.raised = 1;
+    body_b->work.queue.height = 0x1400;
+    body_a->owner = &gWorld->slots[body_b->work.queue.next]->body;
     copy_pose_offsets(body_a->owner, body_a->child);
     sprite_set_action(body_a->child, gWorld->flagsC.bits.showButtons ? 0 : 2, 0x2093, 0);
     body_a->child->sprite->depth = find_lowest_order_pose(body_a->child)->depth - 2;
@@ -536,7 +536,7 @@ void pair_action_a_start(struct Actor *body)
     {
         display_flush();
         obj_free_parts(body_a);
-        if (body_b->paramA4 != 0)
+        if (body_b->work.queue.raised != 0)
         {
             body_set_pose(6, body_a, 0x16, -0x28);
             if (ACTOR_ACTIVE(body))
@@ -549,36 +549,36 @@ void pair_action_a_start(struct Actor *body)
         return;
     }
 
-    cursor_timer = &hero_b->body.paramA8;
+    cursor_timer = &hero_b->body.work.queue.height;
     remaining = *cursor_timer;
     next_remaining = gWorld->flagsC.bits.slowPress ? remaining - 0xCC : remaining - 0x100;
     *cursor_timer = next_remaining;
-    if (body_b->paramA8 > 0)
+    if (body_b->work.queue.height > 0)
         return;
 
     /* blink off */
-    if (body_b->paramA4 != 0)
+    if (body_b->work.queue.raised != 0)
     {
-        body_b->paramA4 = 0;
-        body_b->paramA8 = 0x1E00;
+        body_b->work.queue.raised = 0;
+        body_b->work.queue.height = 0x1E00;
         sprite_set_action(body_a->child, gWorld->flagsC.bits.showButtons ? 1 : 3, 0x2093, 0);
         return;
     }
 
     /* blink on, over the next slot of the ring (-1 ends a lap) */
-    body_b->paramA4 = 1;
-    body_b->paramA8 = 0x1400;
+    body_b->work.queue.raised = 1;
+    body_b->work.queue.height = 0x1400;
     sprite_set_action(body_a->child, gWorld->flagsC.bits.showButtons ? 0 : 2, 0x2093, 0);
-    body_b->param9C = gWorld->slots[body_b->param9C]->body.param9C;
-    if (body_b->param9C == -1)
+    body_b->work.queue.next = gWorld->slots[body_b->work.queue.next]->body.work.queue.next;
+    if (body_b->work.queue.next == -1)
     {
-        body_b->paramA0--;
-        body_b->param9C = body_a->param9C;
+        body_b->work.queue.turns--;
+        body_b->work.queue.next = body_a->work.queue.next;
     }
-    body_a->owner = &gWorld->slots[body_b->param9C]->body;
+    body_a->owner = &gWorld->slots[body_b->work.queue.next]->body;
     copy_pose_offsets(body_a->owner, body_a->child);
     body_a->child->sprite->depth = find_lowest_order_pose(body_a->child)->depth - 2;
-    if (body_b->paramA0 > 0)
+    if (body_b->work.queue.turns > 0)
         return;
 
     /* out of laps: next pose for both heroes, then the faster round */
@@ -593,8 +593,8 @@ void pair_action_a_start(struct Actor *body)
         sprite_set_action(body_b, 3, 0x2061, 0);
         body_b->sprite->flags.bits.mode = 0;
     }
-    body_b->paramA0 = 2;
-    body_b->paramA8 = 0xF00;
+    body_b->work.queue.turns = 2;
+    body_b->work.queue.height = 0xF00;
     body->state = pair_action_a_hold;
 }
 
@@ -616,7 +616,7 @@ void pair_action_a_hold(struct Actor *body)
     {
         display_flush();
         obj_free_parts(body_a);
-        if (body_b->paramA4 != 0)
+        if (body_b->work.queue.raised != 0)
         {
             body_set_pose(6, body_a, 0x16, -0x28);
             if (ACTOR_ACTIVE(body))
@@ -629,34 +629,34 @@ void pair_action_a_hold(struct Actor *body)
         return;
     }
 
-    cursor_timer = &hero_b->body.paramA8;
+    cursor_timer = &hero_b->body.work.queue.height;
     timer = *cursor_timer;
     next_timer = gWorld->flagsC.bits.slowPress ? timer - 0xCC : timer - 0x100;
     *cursor_timer = next_timer;
-    if (body_b->paramA8 > 0)
+    if (body_b->work.queue.height > 0)
         return;
 
-    if (body_b->paramA4 != 0)
+    if (body_b->work.queue.raised != 0)
     {
-        body_b->paramA4 = 0;
-        body_b->paramA8 = 0x1400;
+        body_b->work.queue.raised = 0;
+        body_b->work.queue.height = 0x1400;
         sprite_set_action(body_a->child, gWorld->flagsC.bits.showButtons ? 1 : 3, 0x2093, 0);
         return;
     }
 
-    body_b->paramA4 = 1;
-    body_b->paramA8 = 0xF00;
+    body_b->work.queue.raised = 1;
+    body_b->work.queue.height = 0xF00;
     sprite_set_action(body_a->child, gWorld->flagsC.bits.showButtons ? 0 : 2, 0x2093, 0);
-    body_b->param9C = gWorld->slots[body_b->param9C]->body.param9C;
-    if (body_b->param9C == -1)
+    body_b->work.queue.next = gWorld->slots[body_b->work.queue.next]->body.work.queue.next;
+    if (body_b->work.queue.next == -1)
     {
-        body_b->paramA0--;
-        body_b->param9C = body_a->param9C;
+        body_b->work.queue.turns--;
+        body_b->work.queue.next = body_a->work.queue.next;
     }
-    body_a->owner = &gWorld->slots[body_b->param9C]->body;
+    body_a->owner = &gWorld->slots[body_b->work.queue.next]->body;
     copy_pose_offsets(body_a->owner, body_a->child);
     body_a->child->sprite->depth = find_lowest_order_pose(body_a->child)->depth - 2;
-    if (body_b->paramA0 > 0)
+    if (body_b->work.queue.turns > 0)
         return;
 
     set_slot_value(0x116, -1);
@@ -672,8 +672,8 @@ void pair_action_a_hold(struct Actor *body)
         body_b->sprite->flags.bits.mode = 0;
     }
     body_a->drawDepth = body_b->drawDepth - 1;
-    body_b->paramA0 = 5;
-    body_b->paramA8 = 0x700;
+    body_b->work.queue.turns = 5;
+    body_b->work.queue.height = 0x700;
     body->state = pair_action_pick_partner;
 }
 
@@ -697,7 +697,7 @@ void pair_action_pick_partner(struct Actor *body)
     {
         display_flush();
         obj_free_parts(body_a);
-        if (body_b->paramA4 != 0)
+        if (body_b->work.queue.raised != 0)
         {
             body_set_pose(6, body_a, 0x16, -0x28);
             if (ACTOR_ACTIVE(body))
@@ -710,36 +710,36 @@ void pair_action_pick_partner(struct Actor *body)
         return;
     }
 
-    cursor_timer = &hero_b->body.paramA8;
+    cursor_timer = &hero_b->body.work.queue.height;
     remaining = *cursor_timer;
     next_remaining = gWorld->flagsC.bits.slowPress ? remaining - 0xCC : remaining - 0x100;
     *cursor_timer = next_remaining;
-    if (body_b->paramA8 > 0)
+    if (body_b->work.queue.height > 0)
         return;
 
     /* blink off */
-    if (body_b->paramA4 != 0)
+    if (body_b->work.queue.raised != 0)
     {
-        body_b->paramA4 = 0;
-        body_b->paramA8 = 0xA00;
+        body_b->work.queue.raised = 0;
+        body_b->work.queue.height = 0xA00;
         sprite_set_action(body_a->child, gWorld->flagsC.bits.showButtons ? 1 : 3, 0x2093, 0);
         return;
     }
 
     /* blink on, over the next slot of the ring (-1 ends a lap) */
-    body_b->paramA4 = 1;
-    body_b->paramA8 = 0x700;
+    body_b->work.queue.raised = 1;
+    body_b->work.queue.height = 0x700;
     sprite_set_action(body_a->child, gWorld->flagsC.bits.showButtons ? 0 : 2, 0x2093, 0);
-    body_b->param9C = gWorld->slots[body_b->param9C]->body.param9C;
-    if (body_b->param9C == -1)
+    body_b->work.queue.next = gWorld->slots[body_b->work.queue.next]->body.work.queue.next;
+    if (body_b->work.queue.next == -1)
     {
-        body_b->paramA0--;
-        body_b->param9C = body_a->param9C;
+        body_b->work.queue.turns--;
+        body_b->work.queue.next = body_a->work.queue.next;
     }
-    body_a->owner = &gWorld->slots[body_b->param9C]->body;
+    body_a->owner = &gWorld->slots[body_b->work.queue.next]->body;
     copy_pose_offsets(body_a->owner, body_a->child);
     body_a->child->sprite->depth = find_lowest_order_pose(body_a->child)->depth - 2;
-    if (body_b->paramA0 > 0)
+    if (body_b->work.queue.turns > 0)
         return;
 
     /* out of laps: pick an occupied slot at random (reservoir sampling) */
@@ -750,7 +750,7 @@ void pair_action_pick_partner(struct Actor *body)
     for (i = 0; i < 6; i++)
     {
         struct Actor *slot = &gWorld->slots[i]->body;
-        if (slot->param9C != -2)
+        if (slot->work.queue.next != -2)
         {
             occupied++;
             if (rand_below(occupied, mt19937_next()) == 0)

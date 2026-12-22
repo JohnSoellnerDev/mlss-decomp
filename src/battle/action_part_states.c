@@ -25,7 +25,7 @@ void start_part_place(struct Actor *obj)
         struct ActorPart *ownerPart = obj->owner->part;
 
         obj->drawDepth = obj->owner->drawDepth - 1;
-        if (obj->param9C != 0)
+        if (obj->work.vars[0] != 0)
         {
             place_targets(obj, ownerPart->homeX / 0x100 + 0x2A, ownerPart->homeY / 0x100,
                           ownerPart->homeZ / 0x1000, 0x100);
@@ -37,15 +37,15 @@ void start_part_place(struct Actor *obj)
                           ownerPart->homeZ / 0x100, 0x100);
             obj->state = wait_move_then_action_15;
         }
-        set_motion_start(obj, obj->paramA0);
+        set_motion_start(obj, obj->work.entrance.start);
         sprite_set_action(obj, 5, 0, 0);
-        obj->sprite->animSpeed = obj->paramA4;
+        obj->sprite->animSpeed = obj->work.entrance.animSpeed;
         set_slot_value(0x112, -1);
     }
 }
 
 /* State: once the record's animation ends, moves to the owner's part target 0x22 px right, at speed
- * obj->paramA0 (target pixels rounded toward zero). Plays action 5, sets the record's display, plays
+ * obj->work.entrance.start (target pixels rounded toward zero). Plays action 5, sets the record's display, plays
  * sound 0x112 and waits in wait_move_then_action_15. */
 void start_part_place_b(struct Actor *obj)
 {
@@ -58,9 +58,9 @@ void start_part_place_b(struct Actor *obj)
         if (fixed < 0)
             fixed += 0xFF;
         place_targets(obj, (fixed >> 8) + 0x22, part->homeY / 0x100, part->homeZ / 0x100, 0x100);
-        set_motion_start(obj, obj->paramA0);
+        set_motion_start(obj, obj->work.entrance.start);
         sprite_set_action(obj, 5, 0, 0);
-        obj->sprite->animSpeed = obj->paramA4;
+        obj->sprite->animSpeed = obj->work.entrance.animSpeed;
         set_slot_value(0x112, -1);
         obj->state = wait_move_then_action_15;
     }
@@ -160,7 +160,7 @@ void start_part_place_list(struct Actor *obj)
         struct ActorPart *ownerPart = obj->owner->part;
 
         obj->drawDepth = obj->owner->drawDepth - 1;
-        if (obj->param9C != 0)
+        if (obj->work.vars[0] != 0)
         {
             place_targets(obj, ownerPart->homeX / 0x100 + 0x2A, ownerPart->homeY / 0x100,
                           ownerPart->homeZ / 0x100, 0x100);
@@ -172,9 +172,9 @@ void start_part_place_list(struct Actor *obj)
                           ownerPart->homeZ / 0x100, 0x100);
             obj->state = wait_move_then_start_progress;
         }
-        set_motion_start(obj, obj->paramA0);
+        set_motion_start(obj, obj->work.entrance.start);
         sprite_set_action(obj, 5, 0, 0);
-        obj->sprite->animSpeed = obj->paramA4;
+        obj->sprite->animSpeed = obj->work.entrance.animSpeed;
         set_slot_value(0x112, -1);
         obj_list_push_default(obj);
         obj->handlers[2] = link_to_slot;
@@ -194,9 +194,9 @@ void start_part_place_c(struct Actor *obj)
         if (t < 0)
             t += 0xFF;
         place_targets(obj, (t >> 8) + 0x22, ownerPart->homeY / 0x100, ownerPart->homeZ / 0x100, 0x100);
-        set_motion_start(obj, obj->paramA0);
+        set_motion_start(obj, obj->work.entrance.start);
         sprite_set_action(obj, 5, 0, 0);
-        obj->sprite->animSpeed = obj->paramA4;
+        obj->sprite->animSpeed = obj->work.entrance.animSpeed;
         set_slot_value(0x112, -1);
         obj->state = wait_move_then_start_progress;
     }
@@ -268,7 +268,7 @@ void wait_move_then_place(struct Actor *obj)
         place_targets(obj, x, y, fixed >> 8, 0x100);
         set_motion_start(obj, 0x200);
         sprite_set_action(obj, 5, 0, 0);
-        obj->sprite->animSpeed = obj->paramA4;
+        obj->sprite->animSpeed = obj->work.entrance.animSpeed;
         obj->state = wait_move_then_action_8;
     }
 }
@@ -606,7 +606,7 @@ void start_move_to_fixed_target(struct Actor *obj)
         dz = obj->targetZ - obj->baseZ;
         steps = SQRT(dx * dx + dy * dy + dz * dz) / 0x200;
         curve = dz / (steps * steps);
-        level = &obj->paramA8;
+        level = &obj->work.entrance.curve;
         if (curve <= 1)
         {
             if (curve < 0)
@@ -639,7 +639,7 @@ void arc_step(struct Actor *obj)
 
     obj->posX = ((obj->u.dx * obj->timer) << 8) / obj->dh + obj->part->homeX;
     obj->posY = ((obj->dy * obj->timer) << 8) / obj->dh + obj->part->homeY;
-    obj->posZ = (obj->timer * obj->timer) * obj->paramA8 + obj->part->homeZ;
+    obj->posZ = (obj->timer * obj->timer) * obj->work.entrance.curve + obj->part->homeZ;
     if (++obj->timer > obj->dh)
     {
         ownerKind = -obj->owner->part->id;
@@ -688,7 +688,7 @@ void ease_step(struct Actor *obj)
         dy = obj->targetY - obj->baseY;
         steps = SQRT(dx * dx + dy * dy) / 0x100;
         curve = obj->baseZ / (steps * steps);
-        level = &obj->paramA8;
+        level = &obj->work.entrance.curve;
         if (curve <= 1)
         {
             if (curve < 0)
@@ -746,7 +746,7 @@ void timed_effect_then_step(struct Actor *obj)
         {
             trail = obj_spawn_linked(obj, SPRITE_FLYER_TRAIL, NULL);
             trail->flags.bits.noShadow = 1;
-            trail->paramA8 = left;
+            trail->work.vars[3] = left;
             trail->drawDepth = obj->drawDepth + 1;
             /* the afterimage copies the pose the flyer is showing */
             rec = obj->sprite;
@@ -773,7 +773,7 @@ void timed_effect_then_step(struct Actor *obj)
     obj->posY = (obj->dy * *progress) / *apex + (s16)obj->vy;
     fromApex = *progress / 0x100 - *apex;
     dist = fromApex * fromApex;
-    obj->posZ = obj->paramA8 * dist;
+    obj->posZ = obj->work.entrance.curve * dist;
     obj->timer += 20;
     *progress += obj->timer;
     dist = *progress / 0x100;
@@ -811,7 +811,7 @@ void start_move_to_part(struct Actor *obj)
         dz = part->homeZ - obj->posZ;
         steps = SQRT(dx * dx + dy * dy) / 0x300;
         curve = dz / (steps * steps);
-        level = &obj->paramA8;
+        level = &obj->work.entrance.curve;
         if (curve <= 1)
         {
             if (curve < 0)
@@ -850,7 +850,8 @@ void linear_step_then_arrive(struct Actor *obj)
 
     obj->posX = ((obj->u.dx * obj->timer) << 8) / obj->dh + obj->targetX;
     obj->posY = ((obj->dy * obj->timer) << 8) / obj->dh + obj->targetY;
-    obj->posZ = ((obj->timer - obj->dh) * (obj->timer - obj->dh)) * obj->paramA8 + obj->part->homeZ;
+    obj->posZ =
+        ((obj->timer - obj->dh) * (obj->timer - obj->dh)) * obj->work.entrance.curve + obj->part->homeZ;
     if (++obj->timer > obj->dh)
     {
         part = obj->part;
@@ -895,7 +896,7 @@ void wait_progress_then_return_or_destroy(struct Actor *obj)
     if (candidates_advance_progress(obj) == 0)
     {
         flyer = &obj->part->body;
-        if (obj->paramA8 == 0 && flyer->posX < flyer->part->homeX)
+        if (obj->work.vars[3] == 0 && flyer->posX < flyer->part->homeX)
         {
             x = flyer->posX;
             obj->baseX = x;
@@ -968,7 +969,7 @@ u32 mark_chain_then_state(struct Actor *obj)
     {
         for (node = obj->child; node != NULL; node = node->child)
         {
-            node->paramA8 = 1;
+            node->work.vars[3] = 1;
         }
         obj->state = countdown_anim_18;
         sound_stop_song(0x10F);

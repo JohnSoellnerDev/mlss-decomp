@@ -48,7 +48,7 @@ void map_obj_place_owner_sprite(struct Actor *obj)
 
 /* Once obj's animation has played out (pose flag 8): plays action 4 with effect 0xE64 at obj's base
  * point and launches a child (0x4132, kind 2, facing like obj) left of it. The child flies along
- * the line from 0x20 px left of obj's base point (paramA4/A8) towards the target position of the
+ * the line from 0x20 px left of obj's base point (line.x/A8) towards the target position of the
  * owner's part, fast (obj_drift_fast) when obj's dy is 0, else slow (obj_drift_slow), and settles
  * on contact (obj_query_part_settle). Sound 0x85 plays and obj goes on in
  * obj_pose_active_action5_then_spawn. */
@@ -73,11 +73,11 @@ void map_obj_spawn_child(struct Actor *obj)
         shot->handlers[2] = obj_query_part_settle;
         shot->drawGroup = obj->drawGroup;
         shot->timer = 0;
-        shot->param9C = obj->param9C;
-        shot->paramA0 = obj->paramA0;
-        // the flight line: from (paramA4, paramA8) to (targetX, targetY)
-        shot->paramA4 = obj->baseX - 0x2000;
-        shot->paramA8 = obj->baseY;
+        shot->work.line.homeX = obj->work.line.homeX;
+        shot->work.line.homeY = obj->work.line.homeY;
+        // the flight line: from (line.x, line.y) to (targetX, targetY)
+        shot->work.line.x = obj->baseX - 0x2000;
+        shot->work.line.y = obj->baseY;
         shot->targetX = obj->owner->part->homeX;
         shot->targetY = obj->owner->part->homeY;
         if (obj->dy == 0)
@@ -97,7 +97,7 @@ void map_obj_spawn_child(struct Actor *obj)
 
 /* Once obj's animation has played out (pose flag 8): obj starts a charge. It plays action 6, joins the
  * active list with obj_query_part_start_motion as its contact handlers (on a hit it flies back to
- * (param9C, paramA0)) and spawns sprite 0x4131 at its base point, facing like obj. That sprite gets
+ * (vars[0], vars[1])) and spawns sprite 0x4131 at its base point, facing like obj. That sprite gets
  * obj's flags bits 5-6, link, owner and byte74, and is released once the part's valueBA is 0
  * (obj_part_ba_zero_finish). Sound 0x86 plays and obj slides left in obj_slide_step_then_wrap. */
 void pose_steps_obj_pose_active_spawn_child(struct Actor *obj)
@@ -129,13 +129,13 @@ void pose_steps_obj_pose_active_spawn_child(struct Actor *obj)
 }
 
 /* The charge started by pose_steps_obj_pose_active_spawn_child: obj slides left, speeding up by
- * 0x10 (dy set) or 0x13 a frame, along the line from (param9C, paramA0) toward (targetX, targetY),
+ * 0x10 (dy set) or 0x13 a frame, along the line from (line.homeX, line.homeY) toward (targetX, targetY),
  * leaving trail effect 0xE72 every 8 frames. Once it is off the left edge it leaves the active list,
- * reappears at the right (x = 272 px, y = paramA0) and slides back in obj_advance_x_until_param. */
+ * reappears at the right (x = 272 px, y = line.homeY) and slides back in obj_advance_x_until_param. */
 void obj_slide_step_then_wrap(struct Actor *obj)
 {
-    s32 lineDX = obj->param9C - obj->targetX;
-    s32 lineDY = obj->paramA0 - obj->targetY;
+    s32 lineDX = obj->work.line.homeX - obj->targetX;
+    s32 lineDY = obj->work.line.homeY - obj->targetY;
 
     if (obj->dy != 0)
     {
@@ -146,7 +146,7 @@ void obj_slide_step_then_wrap(struct Actor *obj)
         obj->u.dx += 0x13;
     }
     obj->posX -= obj->u.dx;
-    obj->posY = (obj->posX - obj->param9C) * lineDY / lineDX + obj->paramA0;
+    obj->posY = (obj->posX - obj->work.line.homeX) * lineDY / lineDX + obj->work.line.homeY;
     {
         if (++obj->timer > 7)
         {
@@ -158,23 +158,23 @@ void obj_slide_step_then_wrap(struct Actor *obj)
     {
         obj_list_remove(obj);
         obj->posX = 0x11000;
-        obj->posY = obj->paramA0;
+        obj->posY = obj->work.line.homeY;
         obj->state = obj_advance_x_until_param;
     }
 }
 
 /* The fast shot launched by map_obj_spawn_child: it flies left, speeding up by 0xC a frame, along
- * the line from (paramA4, paramA8) toward (targetX, targetY), leaving trail effect 0xE7A every 12
+ * the line from (line.x, line.y) toward (targetX, targetY), leaving trail effect 0xE7A every 12
  * frames. Once it is more than 0x20 px off the left edge of the screen it is released. */
 void obj_drift_fast(struct Actor *obj)
 {
     s32 screen[3];
-    s32 lineDX = obj->paramA4 - obj->targetX;
-    s32 lineDY = obj->paramA8 - obj->targetY;
+    s32 lineDX = obj->work.line.x - obj->targetX;
+    s32 lineDY = obj->work.line.y - obj->targetY;
 
     obj->u.dx += 0xC;
     obj->posX -= obj->u.dx;
-    obj->posY = (obj->posX - obj->paramA4) * lineDY / lineDX + obj->paramA8;
+    obj->posY = (obj->posX - obj->work.line.x) * lineDY / lineDX + obj->work.line.y;
     /* position in pixels, made relative to the camera */
     screen[0] = obj->posX / 0x100;
     screen[1] = obj->posY / 0x100;
@@ -194,18 +194,18 @@ void obj_drift_fast(struct Actor *obj)
 }
 
 /* The slow shot launched by map_obj_spawn_child: like obj_drift_fast, but it speeds up by only 4 a
- * frame. It flies left along the line from (paramA4, paramA8) toward (targetX, targetY), leaving
+ * frame. It flies left along the line from (line.x, line.y) toward (targetX, targetY), leaving
  * trail effect 0xE7A every 12 frames, and is released once it is more than 0x20 px off the left edge
  * of the screen. */
 void obj_drift_slow(struct Actor *obj)
 {
     s32 screen[3];
-    s32 lineDX = obj->paramA4 - obj->targetX;
-    s32 lineDY = obj->paramA8 - obj->targetY;
+    s32 lineDX = obj->work.line.x - obj->targetX;
+    s32 lineDY = obj->work.line.y - obj->targetY;
 
     obj->u.dx += 4;
     obj->posX -= obj->u.dx;
-    obj->posY = (obj->posX - obj->paramA4) * lineDY / lineDX + obj->paramA8;
+    obj->posY = (obj->posX - obj->work.line.x) * lineDY / lineDX + obj->work.line.y;
     /* position in pixels, made relative to the camera */
     screen[0] = obj->posX / 0x100;
     screen[1] = obj->posY / 0x100;
@@ -249,7 +249,7 @@ s32 obj_query_part_settle(struct Actor *obj, struct Actor *other, u32 kind)
 }
 
 /* Waits while query_contact reports a contact (returns it). Otherwise the object leaves its
-   list and starts an absolute motion to its stored target (param9C/paramA0) at speed 0x300,
+   list and starts an absolute motion to its stored target (line.homeX/line.homeY) at speed 0x300,
    with sprite action 7, and then runs obj_index_zero_reset_x. Returns 0. */
 s32 obj_query_part_start_motion(struct Actor *obj)
 {
@@ -260,8 +260,8 @@ s32 obj_query_part_start_motion(struct Actor *obj)
         return found;
     obj_list_remove(obj);
     obj->sprite->oam.bits.flipX = 0;
-    obj->targetX = obj->param9C;
-    obj->targetY = obj->paramA0;
+    obj->targetX = obj->work.line.homeX;
+    obj->targetY = obj->work.line.homeY;
     obj->flags.bits.absTarget = 1;
     obj->motionSpeed = 0x300;
     obj->motionStart = found;
@@ -281,7 +281,7 @@ void obj_part_ba_zero_finish(struct Actor *obj)
 }
 
 /* Slides obj left: dx (its leftward speed) grows by 0x10, or 0x13 when dy is 0, and posX moves by
- * dx each frame. Once posX passes param9C the object stops there, loses its dh, plays action 8 and
+ * dx each frame. Once posX passes line.homeX the object stops there, loses its dh, plays action 8 and
  * its state becomes obj_pose_active_callback_clear_link. */
 void obj_advance_x_until_param(struct Actor *obj)
 {
@@ -294,10 +294,10 @@ void obj_advance_x_until_param(struct Actor *obj)
         obj->u.dx += 0x13;
     }
     obj->posX -= obj->u.dx;
-    if (obj->posX < obj->param9C)
+    if (obj->posX < obj->work.line.homeX)
     {
         obj->dh = 0;
-        obj->posX = obj->param9C;
+        obj->posX = obj->work.line.homeX;
         sprite_set_action(obj, 8, 0, 0);
         obj->state = obj_pose_active_callback_clear_link;
     }
@@ -321,23 +321,23 @@ s32 obj_setup_owner_drift_slow(struct Actor *obj)
     obj->u.dx = 0x100;
     obj->targetX = obj->owner->part->homeX;
     obj->targetY = obj->owner->part->homeY;
-    obj->param9C = obj->posX;
-    obj->paramA0 = obj->posY;
+    obj->work.line.homeX = obj->posX;
+    obj->work.line.homeY = obj->posY;
     obj->dy = 1;
     obj->state = obj_wait_ready_action2_external;
     return 1;
 }
 
 /* Starts a drift toward the owner part's target: the object keeps its current position as its
-   stored home (param9C / paramA0), moves at x speed 0x100 and no y speed, and then waits for the
+   stored home (line.homeX / line.homeY), moves at x speed 0x100 and no y speed, and then waits for the
    ready action 2 handler. Always returns 1. */
 s32 obj_setup_owner_target_drift(struct Actor *obj)
 {
     obj->u.dx = 0x100;
     obj->targetX = obj->owner->part->homeX;
     obj->targetY = obj->owner->part->homeY;
-    obj->param9C = obj->posX;
-    obj->paramA0 = obj->posY;
+    obj->work.line.homeX = obj->posX;
+    obj->work.line.homeY = obj->posY;
     obj->dy = 0;
     obj->state = obj_wait_ready_action2_external;
     return 1;
@@ -369,7 +369,7 @@ void obj_move_and_cull(struct Actor *obj)
 }
 
 /* Object state after obj_query_part_start_motion has started its move: once the object is back at
-   index 0, parks it at its target column (param9C): sets pose flag 0x40, zeroes dh, plays sprite
+   index 0, parks it at its target column (line.homeX): sets pose flag 0x40, zeroes dh, plays sprite
    action 8 and hands over to obj_pose_active_callback_clear_link. */
 void obj_index_zero_reset_x(struct Actor *obj)
 {
@@ -377,7 +377,7 @@ void obj_index_zero_reset_x(struct Actor *obj)
     {
         obj->sprite->oam.bits.flipX = 1;
         obj->dh = 0;
-        obj->posX = obj->param9C;
+        obj->posX = obj->work.line.homeX;
         sprite_set_action(obj, 8, 0, 0);
         obj->state = obj_pose_active_callback_clear_link;
     }
@@ -411,7 +411,7 @@ void obj_wait_ready_action2_external(struct Actor *obj)
 }
 
 /* Actor state: once the pose's flag 8 is set, moves towards a spot next to the owner's part chosen by the
- * mode in param9C (0: 0x18 px ahead, 1: 0x40 px ahead, 2: at its x one row further), plays sound 0x5C and
+ * mode in pick.variant (0: 0x18 px ahead, 1: 0x40 px ahead, 2: at its x one row further), plays sound 0x5C and
  * continues with the state for that mode. */
 void obj_pose_active_choose_motion(struct Actor *obj)
 {
@@ -421,7 +421,7 @@ void obj_pose_active_choose_motion(struct Actor *obj)
         s32 mode;
         void (*nextState)(struct Actor *);
 
-        switch (obj->param9C)
+        switch (obj->work.pick.variant)
         {
         case 0:
             obj->targetX = (ownerPart = obj->owner->part)->homeX + 0x1800;
@@ -444,7 +444,7 @@ void obj_pose_active_choose_motion(struct Actor *obj)
         obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, 3, 0, 0);
-        mode = obj->param9C;
+        mode = obj->work.pick.variant;
         if (mode == 0)
         {
             set_slot_value(0x5C, -1);
@@ -618,29 +618,29 @@ s32 obj_query_link_slot_wait(struct Actor *obj)
     return result;
 }
 
-/* Step handler: sets the object's param9C mode to 2 and switches it to the ready-wait state
+/* Step handler: sets the object's pick.variant mode to 2 and switches it to the ready-wait state
  * (pose_steps_obj_wait_ready_action2_b). Returns 1 (step done). Its siblings use modes 1 and 0. */
 s32 pose_steps_obj_wait_mode2(struct Actor *obj)
 {
-    obj->param9C = 2;
+    obj->work.pick.variant = 2;
     obj->state = pose_steps_obj_wait_ready_action2_b;
     return 1;
 }
 
-/* Puts the object into wait mode 1 (param9C = 1) and hands it to pose_steps_obj_wait_ready_action2_b.
+/* Puts the object into wait mode 1 (pick.variant = 1) and hands it to pose_steps_obj_wait_ready_action2_b.
  * Returns 1. */
 s32 pose_steps_obj_wait_mode1(struct Actor *obj)
 {
-    obj->param9C = 1;
+    obj->work.pick.variant = 1;
     obj->state = pose_steps_obj_wait_ready_action2_b;
     return 1;
 }
 
-/* Step handler: sets the object's param9C wait mode to 0 and switches it to the ready-wait state
+/* Step handler: sets the object's pick.variant wait mode to 0 and switches it to the ready-wait state
  * (pose_steps_obj_wait_ready_action2_b). Returns 1 (step done). */
 s32 pose_steps_obj_wait_mode0(struct Actor *obj)
 {
-    obj->param9C = 0;
+    obj->work.pick.variant = 0;
     obj->state = pose_steps_obj_wait_ready_action2_b;
     return 1;
 }
@@ -858,10 +858,10 @@ void obj_wait_ready_setup_motion(struct Actor *obj)
         {
             curve = 2;
         }
-        obj->param9C = -curve;
-        obj->paramA0 = frames;
-        obj->paramA4 = distX;
-        obj->paramA8 = distY;
+        obj->work.arc.curve = -curve;
+        obj->work.arc.frames = frames;
+        obj->work.arc.dx = distX;
+        obj->work.arc.dy = distY;
         obj->timer = busy;
         sprite_set_action(obj, 5, 0, 0);
         effect_spawn_at(0x120A, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
@@ -869,8 +869,8 @@ void obj_wait_ready_setup_motion(struct Actor *obj)
     }
 }
 
-/* One frame of a jump along an arc: x and y go linearly from the start point by (paramA4,
- * paramA8) over paramA0 frames, the height follows a parabola around its middle frame. When the
+/* One frame of a jump along an arc: x and y go linearly from the start point by (arc.dx,
+ * arc.dy) over arc.frames frames, the height follows a parabola around its middle frame. When the
  * arc is over it plays sound 0xD8, lands (action 6, effect 0x120A at the base point) and waits 18
  * frames in obj_timer_down_action7_then_idle. */
 void obj_arc_step_timer(struct Actor *obj)
@@ -879,13 +879,13 @@ void obj_arc_step_timer(struct Actor *obj)
     s32 fromMiddle;
     s32 fromMiddleSq;
 
-    obj->posX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
-    obj->posY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
-    fromMiddle = obj->timer - obj->paramA0 / 2;
+    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
+    obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
+    fromMiddle = obj->timer - obj->work.arc.frames / 2;
     fromMiddleSq = fromMiddle * fromMiddle;
-    obj->posZ = obj->param9C * fromMiddleSq + (obj->dh * 0x100 + hOffset);
+    obj->posZ = obj->work.arc.curve * fromMiddleSq + (obj->dh * 0x100 + hOffset);
     obj->timer++;
-    if (obj->timer > obj->paramA0)
+    if (obj->timer > obj->work.arc.frames)
     {
         set_slot_value(0xD8, -1);
         obj->timer = 18;
@@ -911,7 +911,7 @@ void obj_timer_end_build_anim_record(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 4, 0, 0);
-        obj->paramA4 = 0;
+        obj->work.vars[2] = 0;
         set_slot_value(0xD8, -1);
         gBuildAnimRecord = clear_anim_record(heap_alloc2(0x10, 0, gHeapTagAnimRecord, 0));
         gBuildAnimPoints[0][0] = obj->baseX / 0x100;
@@ -919,9 +919,9 @@ void obj_timer_end_build_anim_record(struct Actor *obj)
         for (i = 1; i <= 4; i++)
         {
             gBuildAnimPoints[i][0] =
-                obj->owner->part->homeX / 0x100 + gAnimOffsetTable[obj->paramA8][i - 1][0];
+                obj->owner->part->homeX / 0x100 + gAnimOffsetTable[obj->work.vars[3]][i - 1][0];
             gBuildAnimPoints[i][1] =
-                obj->owner->part->homeY / 0x100 + gAnimOffsetTable[obj->paramA8][i - 1][1];
+                obj->owner->part->homeY / 0x100 + gAnimOffsetTable[obj->work.vars[3]][i - 1][1];
         }
         init_anim_record(gBuildAnimRecord, gBuildAnimPoints, 5, 0x100);
         obj->state = obj_poll_anim_buffer;
@@ -1008,29 +1008,29 @@ void obj_timer_down_action7_then_idle(struct Actor *obj)
     }
 }
 
-/* Picks offset row 2 for the object (paramA8, an index into the offset tables) and moves on to
+/* Picks offset row 2 for the object (vars[3], an index into the offset tables) and moves on to
  * obj_wait_ready_setup_offsets. Returns 1 (done). Its sibling obj_offset_row1_step picks row 1. */
 s32 obj_offset_row2_step(struct Actor *obj)
 {
-    obj->paramA8 = 2;
+    obj->work.vars[3] = 2;
     obj->state = obj_wait_ready_setup_offsets;
     return 1;
 }
 
-/* Sets the object's offset row to 1 (paramA8, an index into the offset tables) and moves on to
+/* Sets the object's offset row to 1 (vars[3], an index into the offset tables) and moves on to
  * obj_wait_ready_setup_offsets. Returns 1 (done). */
 s32 obj_offset_row1_step(struct Actor *obj)
 {
-    obj->paramA8 = 1;
+    obj->work.vars[3] = 1;
     obj->state = obj_wait_ready_setup_offsets;
     return 1;
 }
 
-/* Picks a random offset row for the object (paramA8, 0-2, as an index into the offset tables) and
+/* Picks a random offset row for the object (vars[3], 0-2, as an index into the offset tables) and
  * moves on to obj_wait_ready_setup_offsets. Returns 1 (done). */
 s32 obj_choose_random_param_a8(struct Actor *obj)
 {
-    obj->paramA8 = rand_below(3, mt19937_next());
+    obj->work.vars[3] = rand_below(3, mt19937_next());
     obj->state = obj_wait_ready_setup_offsets;
     return 1;
 }

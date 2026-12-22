@@ -1036,13 +1036,13 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
                 scale = 0x40;
                 break;
             case 3:
-                scale = obj->param9C * 0.1 * 256.0;
+                scale = obj->work.press.hits * 0.1 * 256.0;
                 break;
             case 4:
-                scale = obj->param9C * 0.25 * 256.0;
+                scale = obj->work.press.hits * 0.25 * 256.0;
                 break;
             case 5:
-                scale = obj->param9C * 0.45 * 256.0;
+                scale = obj->work.press.hits * 0.45 * 256.0;
                 break;
             default:
                 scale = 0x100;

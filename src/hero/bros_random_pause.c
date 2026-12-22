@@ -36,7 +36,7 @@ u32 random_jump_c(struct Actor *obj)
     {
         sprite_set_action(obj, 4, 0x2000, 0);
         obj->sprite->flags.bits.mode = 0; /* loop the wait animation */
-        obj->param9C = delay;
+        obj->work.swing.wait = delay;
         obj->state = hold_decay_jump_timer_arc_d;
     }
     else
@@ -68,7 +68,7 @@ u32 random_jump_d(struct Actor *obj)
     {
         sprite_set_action(obj, 4, 0x204D, 0);
         obj->sprite->flags.bits.mode = 0; /* loop the wait animation */
-        obj->param9C = delay;
+        obj->work.swing.wait = delay;
         obj->state = hold_decay_jump_timer_arc_c;
     }
     else
@@ -95,7 +95,7 @@ void hold_decay_start_jump_arc_c(struct Actor *obj)
    sets the pose result to 0x10 and starts the jump arc (hold_decay_start_jump_arc_c). */
 void hold_decay_jump_timer_arc_c(struct Actor *obj)
 {
-    if (--obj->param9C <= 0)
+    if (--obj->work.swing.wait <= 0)
     {
         obj->sprite->animSpeed = 0x10;
         hold_decay_start_jump_arc_c(obj);
@@ -116,7 +116,7 @@ void hold_decay_start_jump_arc_d(struct Actor *obj)
 void hold_decay_jump_timer_arc_d(struct Actor *obj)
 {
     /* Counts down the crouch timer; when it runs out, sets the pose speed to 0x10 and starts the jump. */
-    if (--obj->param9C <= 0)
+    if (--obj->work.swing.wait <= 0)
     {
         obj->sprite->animSpeed = 0x10;
         hold_decay_start_jump_arc_d(obj);
@@ -262,7 +262,7 @@ u32 random_jump_e(struct Actor *obj)
     {
         sprite_set_action(obj, 4, 0x2000, 0);
         obj->sprite->flags.bits.mode = 0; /* loop the wait animation */
-        obj->param9C = delay;
+        obj->work.swing.wait = delay;
         obj->state = hold_decay_jump_timer_arc_f;
     }
     else
@@ -294,7 +294,7 @@ u32 random_jump_f(struct Actor *obj)
     {
         sprite_set_action(obj, 4, 0x204D, 0);
         obj->sprite->flags.bits.mode = 0;
-        obj->param9C = delay;
+        obj->work.swing.wait = delay;
         obj->state = hold_decay_jump_timer_arc_e;
     }
     else
@@ -322,7 +322,7 @@ void hold_decay_start_jump_arc_e(struct Actor *obj)
  * e. */
 void hold_decay_jump_timer_arc_e(struct Actor *obj)
 {
-    if (--obj->param9C <= 0)
+    if (--obj->work.swing.wait <= 0)
     {
         obj->sprite->animSpeed = 0x10;
         hold_decay_start_jump_arc_e(obj);
@@ -344,7 +344,7 @@ void hold_decay_start_jump_arc_f(struct Actor *obj)
  * jump (hold_decay_start_jump_arc_f). */
 void hold_decay_jump_timer_arc_f(struct Actor *obj)
 {
-    if (--obj->param9C <= 0)
+    if (--obj->work.swing.wait <= 0)
     {
         obj->sprite->animSpeed = 0x10;
         hold_decay_start_jump_arc_f(obj);
@@ -489,7 +489,7 @@ u32 random_pause_jump_c(struct Actor *obj)
     {
         sprite_set_action(obj, 4, 0x2000, 0);
         obj->sprite->flags.bits.mode = 0; /* loop the wait animation */
-        obj->param9C = delay;
+        obj->work.swing.wait = delay;
         obj->state = timer_start_jump_d;
     }
     else
@@ -521,7 +521,7 @@ u32 random_pause_jump_d(struct Actor *obj)
     {
         sprite_set_action(obj, 4, 0x204D, 0);
         obj->sprite->flags.bits.mode = 0; /* loop the wait animation */
-        obj->param9C = delay;
+        obj->work.swing.wait = delay;
         obj->state = timer_start_jump_c;
     }
     else
@@ -549,7 +549,7 @@ void charge_release_start_jump_arc_c(struct Actor *obj)
    0x10 and starts the jump arc (charge_release_start_jump_arc_c). */
 void timer_start_jump_c(struct Actor *obj)
 {
-    if (--obj->param9C <= 0)
+    if (--obj->work.swing.wait <= 0)
     {
         obj->sprite->animSpeed = 0x10;
         charge_release_start_jump_arc_c(obj);
@@ -571,7 +571,7 @@ void charge_release_start_jump_arc_d(struct Actor *obj)
  * the charge-release jump arc. */
 void timer_start_jump_d(struct Actor *obj)
 {
-    if (--obj->param9C <= 0)
+    if (--obj->work.swing.wait <= 0)
     {
         obj->sprite->animSpeed = 0x10;
         charge_release_start_jump_arc_d(obj);

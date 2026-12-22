@@ -18,7 +18,7 @@
 #include "gfx/sprite_list.h"
 #include "actor/actor_inline.h"
 
-/* gParamTable is indexed by Actor.param9C (the variant, 0 or 1). */
+/* gParamTable is indexed by Actor.work.vars[0] (the variant, 0 or 1). */
 struct ParamEntry
 {
     s32 dx;       /* move target: pixels from the owner part's target (obj_begin_table_move) */
@@ -29,7 +29,7 @@ struct ParamEntry
     s32 jumpHeight;    /* jump height in pixels above the owner part's target (obj_begin_table_jump) */
     s32 jumpSpeed;    /* motionSpeed of the jump */
     s32 jumpWait;    /* timer after the jump (obj_tick_wait_table_timer) */
-    s32 duration; /* frames between the effects obj_tick_counter_place spawns (paramA4) */
+    s32 duration; /* frames between the effects obj_tick_counter_place spawns (vars[2]) */
 };
 extern struct ParamEntry gParamTable[];
 
@@ -46,9 +46,9 @@ void obj_pose_active_aim_at_owner_part(struct Actor *obj)
     {
         set_slot_value(0xD9, -1);
         owner = obj->owner;
-        obj->targetX = (part = owner->part)->homeX + ((obj->param9C << 8) - part->homeX) * 2 / 3;
-        obj->targetY = part->homeY + ((obj->paramA0 << 8) - part->homeY) * 2 / 3;
-        obj->targetZ = (obj->paramA4 + 0x30) << 8;
+        obj->targetX = (part = owner->part)->homeX + ((obj->work.place.x << 8) - part->homeX) * 2 / 3;
+        obj->targetY = part->homeY + ((obj->work.place.y << 8) - part->homeY) * 2 / 3;
+        obj->targetZ = (obj->work.place.z + 0x30) << 8;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x380;
         obj->motionStart = 0;
@@ -61,7 +61,7 @@ void obj_pose_active_aim_at_owner_part(struct Actor *obj)
 }
 
 /* Once the current animation has ended: restarts sound 0xD9 and flies (speed 0x380, action 4) to a
- * point a third of the way from the owner's part to obj's home point (param9C, paramA0, saved in
+ * point a third of the way from the owner's part to obj's home point (place.x, place.y, saved in
  * pixels by obj_store_base_as_params), 0x30 above the home height. Spawns effect 0x1071 at the
  * base point and goes on to obj_begin_idle_at_base. */
 void obj_begin_approach(struct Actor *obj)
@@ -74,9 +74,9 @@ void obj_begin_approach(struct Actor *obj)
         sound_stop_song(0xD9);
         set_slot_value(0xD9, -1);
         owner = obj->owner;
-        obj->targetX = (part = owner->part)->homeX + ((obj->param9C << 8) - part->homeX) / 3;
-        obj->targetY = part->homeY + ((obj->paramA0 << 8) - part->homeY) / 3;
-        obj->targetZ = (obj->paramA4 + 0x30) << 8;
+        obj->targetX = (part = owner->part)->homeX + ((obj->work.place.x << 8) - part->homeX) / 3;
+        obj->targetY = part->homeY + ((obj->work.place.y << 8) - part->homeY) / 3;
+        obj->targetZ = (obj->work.place.z + 0x30) << 8;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x380;
         obj->motionStart = 0;
@@ -108,14 +108,14 @@ void obj_begin_idle_at_base(struct Actor *obj)
         obj->handlers[0] = obj_unlink_reset;
         obj->flags77.bits.skipHurt = 1;
         obj->timer = 0;
-        obj->paramA8 = 0;
+        obj->work.place.moved = 0;
         obj->state = obj_count_timer_then_move;
     }
 }
 
 /* Once the current animation has ended: restarts sound 0xD9 and flies (speed 0x380, action 4) to the
  * owner's part, 0x30 pixels above obj's home height, or 0x48 if obj_count_timer_then_move saw the
- * owner off the ground (paramA8). Spawns effect 0x1071 at the base point and goes on to
+ * owner off the ground (place.moved). Spawns effect 0x1071 at the base point and goes on to
  * obj_begin_drop_to_base. */
 void obj_begin_move_to_owner(struct Actor *obj)
 {
@@ -129,13 +129,13 @@ void obj_begin_move_to_owner(struct Actor *obj)
         owner = obj->owner;
         obj->targetX = (part = owner->part)->homeX;
         obj->targetY = part->homeY;
-        if (obj->paramA8 == 0)
+        if (obj->work.place.moved == 0)
         {
-            obj->targetZ = (obj->paramA4 + 0x30) << 8;
+            obj->targetZ = (obj->work.place.z + 0x30) << 8;
         }
         else
         {
-            obj->targetZ = (obj->paramA4 + 0x48) << 8;
+            obj->targetZ = (obj->work.place.z + 0x48) << 8;
         }
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x380;
@@ -180,9 +180,9 @@ void obj_begin_move_to_params(struct Actor *obj)
 
     if (idx == 0)
     {
-        obj->targetX = obj->param9C << 8;
-        obj->targetY = obj->paramA0 << 8;
-        obj->targetZ = obj->paramA4 << 8;
+        obj->targetX = obj->work.place.x << 8;
+        obj->targetY = obj->work.place.y << 8;
+        obj->targetZ = obj->work.place.z << 8;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x300;
         obj->motionStart = idx;
@@ -213,7 +213,7 @@ void obj_wait_action7(struct Actor *obj)
     }
 }
 
-/* Counts the object's timer up (it stops at 0x3FFF). While the owner's base height is above 0, paramA8 is
+/* Counts the object's timer up (it stops at 0x3FFF). While the owner's base height is above 0, place.moved is
  * set. An index-0 object then takes action 3, its pose gets mode 0x10 and it moves to its owner. */
 void obj_count_timer_then_move(struct Actor *obj)
 {
@@ -221,7 +221,7 @@ void obj_count_timer_then_move(struct Actor *obj)
     {
         if (obj->owner->baseZ > 0)
         {
-            obj->paramA8 = 1;
+            obj->work.place.moved = 1;
         }
     }
     obj->timer++;
@@ -258,9 +258,9 @@ void obj_begin_hover_at_base(struct Actor *obj)
  * switches the object to base_moves_obj_wait_ready_action2. Returns 1. */
 s32 obj_store_base_as_params(struct Actor *obj)
 {
-    obj->param9C = obj->baseX / 0x100;
-    obj->paramA0 = obj->baseY / 0x100;
-    obj->paramA4 = obj->baseZ / 0x100;
+    obj->work.place.x = obj->baseX / 0x100;
+    obj->work.place.y = obj->baseY / 0x100;
+    obj->work.place.z = obj->baseZ / 0x100;
     obj->state = base_moves_obj_wait_ready_action2;
     return 1;
 }
@@ -310,15 +310,15 @@ void obj_action3_wait_pose(struct Actor *obj)
     }
 }
 
-/* Counts paramA0 up to paramA4 (the frames between placements). Each time it gets there, it starts
+/* Counts pick.frame up to pick.duration (the frames between placements). Each time it gets there, it starts
    again from 0 and spawns a placement effect at the unit's base: 0x125C for variant 0, 0x1274
-   for the other variant (param9C). */
+   for the other variant (pick.variant). */
 void obj_tick_counter_place(struct Actor *obj)
 {
-    if (++obj->paramA0 >= obj->paramA4)
+    if (++obj->work.pick.frame >= obj->work.pick.duration)
     {
-        obj->paramA0 = 0;
-        if (obj->param9C == 0)
+        obj->work.pick.frame = 0;
+        if (obj->work.pick.variant == 0)
         {
             effect_spawn_at(0x125C, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         }
@@ -337,7 +337,7 @@ void base_moves_obj_wait_ready_place_sprite(struct Actor *obj)
     if (is_state_busy() == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
-        if (obj->param9C == 0)
+        if (obj->work.pick.variant == 0)
         {
             effect_spawn_at(0x1254, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
             set_slot_value(0x88, -1);
@@ -362,7 +362,7 @@ void obj_begin_table_move(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        variant = obj->param9C;
+        variant = obj->work.pick.variant;
         obj->targetX = (part = obj->owner->part)->homeX + (gParamTable[variant].dx << 8);
         obj->targetY = part->homeY + (gParamTable[variant].dy << 8);
         obj->targetZ = part->homeZ + (gParamTable[variant].dh << 8);
@@ -371,9 +371,9 @@ void obj_begin_table_move(struct Actor *obj)
         obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, 3, 0, 0);
-        obj->paramA0 = 0;
-        obj->paramA4 = gParamTable[variant].duration;
-        if (obj->param9C == 0)
+        obj->work.pick.frame = 0;
+        obj->work.pick.duration = gParamTable[variant].duration;
+        if (obj->work.pick.variant == 0)
         {
             set_slot_value(0xD8, -1);
         }
@@ -397,7 +397,7 @@ void obj_begin_table_jump(struct Actor *obj)
     obj_tick_counter_place(obj);
     if (obj->sprite->flags.bits.animDone) /* animation over */
     {
-        variant = obj->param9C;
+        variant = obj->work.pick.variant;
         obj->targetX = (part = obj->owner->part)->homeX;
         obj->targetY = part->homeY;
         obj->targetZ = part->homeZ + (gParamTable[variant].jumpHeight << 8);
@@ -418,7 +418,7 @@ void obj_tick_wait_table_timer(struct Actor *obj)
     obj_tick_counter_place(obj);
     if (obj->motionLeft == 0)
     {
-        s32 variant = obj->param9C;
+        s32 variant = obj->work.pick.variant;
 
         obj->timer = gParamTable[variant].jumpWait;
         obj->state = obj_timer_down_idle7;
@@ -435,9 +435,9 @@ void obj_tick_action4_timer(struct Actor *obj)
         s32 paramIdx;
 
         sprite_set_action(obj, 4, 0, 0);
-        paramIdx = obj->param9C;
+        paramIdx = obj->work.pick.variant;
         obj->timer = gParamTable[paramIdx].moveWait;
-        if (obj->param9C == 0)
+        if (obj->work.pick.variant == 0)
         {
             sound_stop_song(0xD8);
             set_slot_value(0x88, -1);
@@ -451,20 +451,20 @@ void obj_tick_action4_timer(struct Actor *obj)
     }
 }
 
-/* Sets the wait mode (param9C) to 1 and moves the object on to base_moves_obj_wait_ready_place_sprite.
+/* Sets the wait mode (pick.variant) to 1 and moves the object on to base_moves_obj_wait_ready_place_sprite.
  * Returns 1. */
 s32 step_wait_mode1_ready(struct Actor *obj)
 {
-    obj->param9C = 1;
+    obj->work.pick.variant = 1;
     obj->state = base_moves_obj_wait_ready_place_sprite;
     return 1;
 }
 
-/* Puts the object into wait variant 0 (param9C = 0) and hands it to
+/* Puts the object into wait variant 0 (pick.variant = 0) and hands it to
  * base_moves_obj_wait_ready_place_sprite. Returns 1. */
 s32 step_wait_mode0_ready(struct Actor *obj)
 {
-    obj->param9C = 0;
+    obj->work.pick.variant = 0;
     obj->state = base_moves_obj_wait_ready_place_sprite;
     return 1;
 }
@@ -497,13 +497,13 @@ void obj_timer_down_action5(struct Actor *obj)
 }
 
 /* Once the actor's pose has flag 8 set, it sets slots 0 and 0x88 to -1 and starts sprite action 3
-   or 7 (by bit 0 of param9C) for 4 frames, then waits in obj_timer_action4_or_8. */
+   or 7 (by bit 0 of aim.hero) for 4 frames, then waits in obj_timer_action4_or_8. */
 void obj_slot_notify_action(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         set_slot_value(0, -1);
-        if (obj->paramA0 == 0)
+        if (obj->work.aim.variant == 0)
         {
             set_slot_value(0x88, -1);
         }
@@ -511,7 +511,7 @@ void obj_slot_notify_action(struct Actor *obj)
         {
             set_slot_value(0x88, -1);
         }
-        switch (obj->param9C & 1)
+        switch (obj->work.aim.hero & 1)
         {
         case 0:
             sprite_set_action(obj, 3, 0, 0);
@@ -527,9 +527,9 @@ void obj_slot_notify_action(struct Actor *obj)
 }
 
 /* State: once the throw animation is done (pose flag 8), plays the throw effect, starts the
-   follow-up action (5, or 9 when param9C is set) and spawns a projectile (kind 0x40CB, or 0x40CE
-   when paramA0 is set) beside the actor. The projectile flies left in a straight line from where
-   it starts towards a target picked by param9C: 0/1 the owner's part's target, 2/3/other the
+   follow-up action (5, or 9 when aim.hero is set) and spawns a projectile (kind 0x40CB, or 0x40CE
+   when aim.variant is set) beside the actor. The projectile flies left in a straight line from where
+   it starts towards a target picked by aim.hero: 0/1 the owner's part's target, 2/3/other the
    screen points (0x30, 0x30)/(0x30, 0x68)/(0x30, 0x98) (obj_update_scroll_left). The actor then
    waits for its animation to end (obj_action0_to_idle_b); a sound marks the throw. */
 void obj_spawn_child_sprite(struct Actor *obj)
@@ -540,7 +540,7 @@ void obj_spawn_child_sprite(struct Actor *obj)
     {
         set_slot_value(0, -1);
         effect_spawn_at(0xC7F, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
-        if (obj->param9C == 0)
+        if (obj->work.aim.hero == 0)
         {
             sprite_set_action(obj, 5, 0, 0);
         }
@@ -549,7 +549,7 @@ void obj_spawn_child_sprite(struct Actor *obj)
             sprite_set_action(obj, 9, 0, 0);
         }
         /* spawned 0x11 px to the left and 0x13 px up, facing the way the actor faces */
-        if (obj->paramA0 == 0)
+        if (obj->work.aim.variant == 0)
         {
             shot = obj_spawn(obj->part, 0x40CB, obj->baseX / 0x100 - 0x11, obj->baseY / 0x100 + 2,
                              obj->baseZ / 0x100 + 0x13, obj->sprite->oam.bits.flipX, 1);
@@ -573,7 +573,7 @@ void obj_spawn_child_sprite(struct Actor *obj)
         /* start point in pixels; targetX/Y become the flight vector (8.8 fixed point) */
         shot->u.dx = shot->baseX / 0x100;
         shot->dy = shot->baseY / 0x100;
-        switch (obj->param9C)
+        switch (obj->work.aim.hero)
         {
         case 0:
         case 1:
@@ -595,7 +595,7 @@ void obj_spawn_child_sprite(struct Actor *obj)
         }
         shot->state = obj_update_scroll_left;
         obj->state = obj_action0_to_idle_b;
-        if (obj->paramA0 == 0)
+        if (obj->work.aim.variant == 0)
         {
             set_slot_value(0x9C, -1);
         }
@@ -607,7 +607,7 @@ void obj_spawn_child_sprite(struct Actor *obj)
 }
 
 // Once the object's animation ends (pose flag 8): plays action 0xB and effect 0xC8E and
-// throws a child object 0x40CC from 0x18 units above itself to the point (param9C, paramA0).
+// throws a child object 0x40CC from 0x18 units above itself to the point (vars[0], vars[1]).
 // The child flies along a parabola (obj_update_jump_arc): the flight lasts one frame per 0x80
 // units of distance (0x100 when it is 0x3000 or more), and the arc peaks 0x1E (0x50) units high.
 void obj_spawn_child_glide(struct Actor *obj)
@@ -640,8 +640,8 @@ void obj_spawn_child_glide(struct Actor *obj)
         child->drawGroup = 3;
 
         // Start (dx, dy, dh, whole units) and target (8.8 fixed point) of the flight.
-        child->targetX = obj->param9C << 8;
-        child->targetY = obj->paramA0 << 8;
+        child->targetX = obj->work.place.x << 8;
+        child->targetY = obj->work.place.y << 8;
         child->u.dx = child->baseX / 0x100;
         child->dy = child->baseY / 0x100;
         child->dh = child->baseZ / 0x100;
@@ -673,10 +673,10 @@ void obj_spawn_child_glide(struct Actor *obj)
         {
             curve = 2;
         }
-        child->param9C = -curve;
-        child->paramA0 = duration;
-        child->paramA4 = dx;
-        child->paramA8 = dy;
+        child->work.arc.curve = -curve;
+        child->work.arc.frames = duration;
+        child->work.arc.dx = dx;
+        child->work.arc.dy = dy;
         child->timer = 0;
         child->state = obj_update_jump_arc;
         obj->state = obj_action0_then_spawn;
@@ -686,7 +686,7 @@ void obj_spawn_child_glide(struct Actor *obj)
 
 // Waits until the object thrown by obj_spawn_child_glide is gone (obj->child is NULL again), then
 // plays sound 0xAE and effect 0xC95 and spawns object 0x4011 with action 0xC where it landed
-// (param9C, paramA0), facing the way obj's sprite does, as obj's new child. Goes on to wait_for_index.
+// (place.x, place.y), facing the way obj's sprite does, as obj's new child. Goes on to wait_for_index.
 void obj_spawn_child_when_none(struct Actor *obj)
 {
     struct Actor *spawned;
@@ -696,8 +696,8 @@ void obj_spawn_child_when_none(struct Actor *obj)
     if (thrown == NULL)
     {
         set_slot_value(0xAE, -1);
-        effect_spawn_at(0xC95, obj->param9C, obj->paramA0 + 2, obj->baseZ / 256, obj);
-        spawned = obj_spawn(obj->part, 0x4011, obj->param9C, obj->paramA0, obj->baseZ,
+        effect_spawn_at(0xC95, obj->work.place.x, obj->work.place.y + 2, obj->baseZ / 256, obj);
+        spawned = obj_spawn(obj->part, 0x4011, obj->work.place.x, obj->work.place.y, obj->baseZ,
                             obj->sprite->oam.bits.flipX /* unk11 bit 6: mirrored */, 1);
         sprite_set_action(spawned, 0xC, 0, 0);
         obj->child = spawned;
@@ -712,8 +712,8 @@ void obj_spawn_child_when_none(struct Actor *obj)
 }
 
 /* One frame of the flight set up by obj_spawn_child_glide: x and y go linearly from the start
- * (dx, dy) by the distance (paramA4, paramA8) over paramA0 frames, the height follows the parabola
- * peak (targetH) + curve (param9C, negative) * (frame + 6 - paramA0 / 2)^2 above dh, and the pose's
+ * (dx, dy) by the distance (arc.dx, arc.dy) over arc.frames frames, the height follows the parabola
+ * peak (targetH) + curve (arc.curve, negative) * (frame + 6 - arc.frames / 2)^2 above dh, and the pose's
  * unkC turns by 0x800. Once the height drops below 4 units, the timer is set to -1 and the object
  * is released. */
 void obj_update_jump_arc(struct Actor *obj)
@@ -722,12 +722,12 @@ void obj_update_jump_arc(struct Actor *obj)
     s32 drop;
 
     obj->sprite->rotation += 0x800;
-    obj->posX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
-    obj->posY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
+    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
+    obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
     fromPeak = obj->timer + 6;
-    fromPeak -= obj->paramA0 / 2;
+    fromPeak -= obj->work.arc.frames / 2;
     drop = fromPeak * fromPeak;
-    drop = obj->param9C * drop;
+    drop = obj->work.arc.curve * drop;
     obj->posZ = drop + (obj->targetZ << 8) + (obj->dh << 8);
     obj->timer++;
     if (obj->posZ <= 0x3FF)
@@ -778,14 +778,14 @@ void obj_action0_to_idle_b(struct Actor *obj)
 }
 
 /* Once the pose flag 8 is set, counts obj->timer down. When it runs out, the object plays action 4
- * (variant param9C == 0) or action 8 (variant 1) and goes on to obj_spawn_child_sprite. */
+ * (variant aim.hero == 0) or action 8 (variant 1) and goes on to obj_spawn_child_sprite. */
 void obj_timer_action4_or_8(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         if (--obj->timer <= 0)
         {
-            if ((obj->param9C & 1) == 0)
+            if ((obj->work.aim.hero & 1) == 0)
             {
                 sprite_set_action(obj, 4, 0, 0);
             }
@@ -798,11 +798,11 @@ void obj_timer_action4_or_8(struct Actor *obj)
     }
 }
 
-/* Jump arc setup, variant a: param9C (the arc's height curve) goes up by 2, or to 2 when it is
- * already above 2. Then paramA0 (the arc's frames) is set to 1 and the object waits for its flag. */
+/* Jump arc setup, variant a: aim.hero (the arc's height curve) goes up by 2, or to 2 when it is
+ * already above 2. Then aim.variant (the arc's frames) is set to 1 and the object waits for its flag. */
 s32 obj_bump_param_9c_a(struct Actor *obj)
 {
-    s32 *param = &obj->param9C;
+    s32 *param = &obj->work.aim.hero;
     u32 value = *param;
 
     if (value > 2)
@@ -814,24 +814,24 @@ s32 obj_bump_param_9c_a(struct Actor *obj)
         value += 2;
     }
     *param = value;
-    obj->paramA0 = 1;
+    obj->work.aim.variant = 1;
     obj->state = obj_wait_ready_action_flag;
     return 1;
 }
 
-// Step: param9C is 0 when the owner part has no slot (slot -1), else 1. Then it arms
-// paramA0 and moves the object on to obj_wait_ready_action_flag. Returns 1 (step done).
+// Step: aim.hero is 0 when the owner part has no slot (slot -1), else 1. Then it arms
+// aim.variant and moves the object on to obj_wait_ready_action_flag. Returns 1 (step done).
 s32 obj_param_from_slot_a(struct Actor *obj)
 {
     if (obj->owner->part->id == -1)
     {
-        obj->param9C = 0;
+        obj->work.aim.hero = 0;
     }
     else
     {
-        obj->param9C = 1;
+        obj->work.aim.hero = 1;
     }
-    obj->paramA0 = 1;
+    obj->work.aim.variant = 1;
     obj->state = obj_wait_ready_action_flag;
     return 1;
 }
@@ -844,11 +844,11 @@ s32 step_goto_remove_child_idle(struct Actor *obj)
     return 1;
 }
 
-/* Step: param9C is stepped to 2 if it is above 2, else up by 2, paramA0 is cleared, and the object
+/* Step: aim.hero is stepped to 2 if it is above 2, else up by 2, aim.variant is cleared, and the object
  * moves on to obj_wait_ready_action_flag. Returns 1 (step done). */
 s32 obj_bump_param_9c_b(struct Actor *obj)
 {
-    s32 *param = &obj->param9C;
+    s32 *param = &obj->work.aim.hero;
     u32 value = *param;
 
     if (value > 2)
@@ -860,7 +860,7 @@ s32 obj_bump_param_9c_b(struct Actor *obj)
         value += 2;
     }
     *param = value;
-    obj->paramA0 = 0;
+    obj->work.aim.variant = 0;
     obj->state = obj_wait_ready_action_flag;
     return 1;
 }
@@ -872,19 +872,19 @@ s32 step_goto_spawn_glide(struct Actor *obj)
     return 1;
 }
 
-/* Sets param9C to 0 when the owner part has no link slot (slot == -1), otherwise to 1, clears
- * paramA0 and waits for the ready flag. Always returns 1. */
+/* Sets aim.hero to 0 when the owner part has no link slot (slot == -1), otherwise to 1, clears
+ * aim.variant and waits for the ready flag. Always returns 1. */
 s32 obj_param_from_slot_b(struct Actor *obj)
 {
     if (obj->owner->part->id == -1)
     {
-        obj->param9C = 0;
+        obj->work.aim.hero = 0;
     }
     else
     {
-        obj->param9C = 1;
+        obj->work.aim.hero = 1;
     }
-    obj->paramA0 = 0;
+    obj->work.aim.variant = 0;
     obj->state = obj_wait_ready_action_flag;
     return 1;
 }
@@ -915,7 +915,7 @@ void obj_wait_ready_spawn_glide(struct Actor *obj)
     }
 }
 
-/* Wait until the world is free, then pick the sprite action from bit 0 of param9C (action 6 when
+/* Wait until the world is free, then pick the sprite action from bit 0 of aim.hero (action 6 when
    it is set, 2 when not) and move on to obj_slot_notify_action. Drops the child first. */
 void obj_wait_ready_action_flag(struct Actor *obj)
 {
@@ -925,7 +925,7 @@ void obj_wait_ready_action_flag(struct Actor *obj)
     }
     if (is_state_busy() == 0)
     {
-        switch (obj->param9C & 1)
+        switch (obj->work.aim.hero & 1)
         {
         case 0:
             sprite_set_action(obj, 2, 0, 0);
@@ -1031,17 +1031,17 @@ void obj_timer_action_a_idle(struct Actor *obj)
     }
 }
 
-/* Sets param9C to 0 when the owner part has no link slot (slot == -1), otherwise to 1, then waits
+/* Sets aim.hero to 0 when the owner part has no link slot (slot == -1), otherwise to 1, then waits
  * for the action-2 ready state in obj_wait_ready_action2_next. Always returns 1. */
 u32 obj_param_from_slot_c(struct Actor *obj)
 {
     if (obj->owner->part->id == -1)
     {
-        obj->param9C = 0;
+        obj->work.aim.hero = 0;
     }
     else
     {
-        obj->param9C = 1;
+        obj->work.aim.hero = 1;
     }
     obj->state = obj_wait_ready_action2_next;
     return 1;
@@ -1072,14 +1072,14 @@ void obj_action3_place_sprite(struct Actor *obj)
 }
 
 /* Starts a move to a fixed X target when the object's pose has flag 8:
- * sets the target (X 0x6800, Y from paramA0, height from baseH), starts the
+ * sets the target (X 0x6800, Y from place.y, height from baseH), starts the
  * motion and sprite action 4, and hands the object to obj_notify_action5_or_7. */
 void obj_begin_move_fixed_x(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         obj->targetX = 0x6800;
-        obj->targetY = obj->paramA0 << 8;
+        obj->targetY = obj->work.place.y << 8;
         obj->targetZ = obj->baseZ;
         set_rebuild_flag(obj);
         obj->motionSpeed = 0x200;
@@ -1092,13 +1092,13 @@ void obj_begin_move_fixed_x(struct Actor *obj)
 }
 
 /* Runs when the fixed-X move ends for the first object: stops song 0x81, plays sprite action 5 (or 7
-   when param9C is set), and waits 4 frames in obj_timer_action6_or_8. */
+   when aim.hero is set), and waits 4 frames in obj_timer_action6_or_8. */
 void obj_notify_action5_or_7(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x81);
-        if (obj->param9C == 0)
+        if (obj->work.aim.hero == 0)
         {
             sprite_set_action(obj, 5, 0, 0);
         }
@@ -1112,14 +1112,14 @@ void obj_notify_action5_or_7(struct Actor *obj)
 }
 
 /* While the pose has flag 8, counts the object's timer down. When it runs below zero, plays action 6
- * (or action 8 when param9C is set) and moves the object on to obj_begin_linked_wait. */
+ * (or action 8 when aim.hero is set) and moves the object on to obj_begin_linked_wait. */
 void obj_timer_action6_or_8(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         if (--obj->timer < 0)
         {
-            if (obj->param9C == 0)
+            if (obj->work.aim.hero == 0)
             {
                 sprite_set_action(obj, 6, 0, 0);
             }

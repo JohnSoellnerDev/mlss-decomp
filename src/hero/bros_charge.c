@@ -59,7 +59,7 @@ u32 random_jump_a(struct Actor *obj)
     {
         sprite_set_action(obj, HERO_ACTION_WIND_UP, MARIO_ANIM_BASE, 0);
         obj->sprite->flags.bits.mode = POSE_MODE_LOOP;
-        obj->param9C = waitFrames;
+        obj->work.swing.wait = waitFrames;
         obj->state = random_jump_timer_arc_e;
     }
     else
@@ -93,7 +93,7 @@ u32 random_jump_b(struct Actor *obj)
     {
         sprite_set_action(obj, HERO_ACTION_WIND_UP, LUIGI_ANIM_BASE, 0);
         obj->sprite->flags.bits.mode = POSE_MODE_LOOP;
-        obj->param9C = waitFrames;
+        obj->work.swing.wait = waitFrames;
         obj->state = random_jump_timer_arc_f;
     }
     else
@@ -162,7 +162,7 @@ void random_jump_orbit_step_a(struct Actor *obj)
     if (obj->timer != 12)
     {
         sys = &gSys;
-        if ((sys->keys[1].held & obj->paramA8) == 0)
+        if ((sys->keys[1].held & obj->work.swing.button) == 0)
         {
             obj->timer *= 2;
             obj->state = random_jump_orbit_step_b;
@@ -234,7 +234,7 @@ void random_jump_orbit_step_b(struct Actor *obj)
     }
 }
 
-/* Charge state after random_jump_orbit_step_a: while the attack's button (obj->paramA8, matched against
+/* Charge state after random_jump_orbit_step_a: while the attack's button (obj->work.swing.button, matched against
  * gSys.keys[1].held) stays down, step counts up and the pose's hold flag goes off after 24
  * frames. Letting go waits a random 10..31 frames (orbit_timer_a) before the orbit starts. Held past 49
  * frames the charge fails (action 5); data kind 0x1E instead waits there until gWorld[9]'s high nibble
@@ -249,9 +249,9 @@ void random_jump_orbit_hold_a(struct Actor *obj)
         return;
     }
     sys = &gSys;
-    if ((sys->keys[1].held & obj->paramA8) == 0)
+    if ((sys->keys[1].held & obj->work.swing.button) == 0)
     {
-        obj->param9C = rand_below(0x16, mt19937_next()) + 10;
+        obj->work.swing.wait = rand_below(0x16, mt19937_next()) + 10;
         sprite_set_action(obj, 6, 0, 0);
         obj->sprite->flags.bits.mode = 0;
         obj->state = orbit_timer_a;
@@ -306,15 +306,15 @@ void random_jump_orbit_circle_a(struct Actor *obj)
     }
     child = obj->child;
     child->mode.bits.side = SIDE_HERO;
-    child->paramA0 += child->paramA4;
-    tableIdx = DIV(child->paramA0, 360);
+    child->work.swing.angle += child->work.swing.spin;
+    tableIdx = DIV(child->work.swing.angle, 360);
     child->posX = obj->baseX + (gCosineTable[tableIdx & 0xFF] / 64) * 22;
     centerH = obj->baseZ + 0x1600;
     child->posZ = centerH + (gSineTable[tableIdx & 0xFF] / 64) * 22;
     if (obj->sprite->oam.bits.flipX)
-        child->paramA4 += 0xC00;
+        child->work.swing.spin += 0xC00;
     else
-        child->paramA4 -= 0xC00;
+        child->work.swing.spin -= 0xC00;
     if (obj->timer == 2)
         sprite_set_action(obj, 2, 0x2025, 1);
     if (obj->timer == 3)
@@ -400,7 +400,7 @@ void random_jump_orbit_step_c(struct Actor *obj)
     if (obj->timer != 8)
     {
         sys = &gSys;
-        if ((sys->keys[1].held & obj->paramA8) == 0)
+        if ((sys->keys[1].held & obj->work.swing.button) == 0)
         {
             /* let go early: wind back down */
             obj->timer *= 3;
@@ -479,9 +479,9 @@ void random_jump_orbit_hold_b(struct Actor *obj)
         return;
     }
     sys = &gSys;
-    if ((sys->keys[1].held & obj->paramA8) == 0)
+    if ((sys->keys[1].held & obj->work.swing.button) == 0)
     {
-        obj->param9C = rand_below(6, mt19937_next()) + 8;
+        obj->work.swing.wait = rand_below(6, mt19937_next()) + 8;
         sprite_set_action(obj, 6, 0, 0);
         obj->sprite->flags.bits.mode = 0;
         obj->state = orbit_timer_b;
@@ -536,15 +536,15 @@ void random_jump_orbit_circle_b(struct Actor *obj)
     }
     child = obj->child;
     child->mode.bits.side = SIDE_HERO;
-    child->paramA0 += child->paramA4;
-    tableIdx = DIV(child->paramA0, 360);
+    child->work.swing.angle += child->work.swing.spin;
+    tableIdx = DIV(child->work.swing.angle, 360);
     child->posX = obj->baseX + (gCosineTable[tableIdx & 0xFF] / 64) * 24;
     centerH = obj->baseZ + 0x1A00;
     child->posZ = centerH + (gSineTable[tableIdx & 0xFF] / 64) * 24;
     if (obj->sprite->oam.bits.flipX)
-        child->paramA4 += 0x998;
+        child->work.swing.spin += 0x998;
     else
-        child->paramA4 -= 0x998;
+        child->work.swing.spin -= 0x998;
     if (obj->timer == 3)
         sprite_set_action(obj, 2, ANIM_ORBIT_WINDUP, 1);
     if (obj->timer == 5)
@@ -608,14 +608,14 @@ void orbit_timer_b(struct Actor *obj)
         end_action(obj);
         return;
     }
-    if (obj->param9C > 0)
+    if (obj->work.swing.wait > 0)
     {
-        obj->param9C--;
+        obj->work.swing.wait--;
         return;
     }
     child = obj->child;
-    child->paramA0 = 0xB400;
-    child->paramA4 = 0xA00;
+    child->work.swing.angle = 0xB400;
+    child->work.swing.spin = 0xA00;
     sprite_set_action(obj, 2, 0, 0);
     poseByte = (u8 *)obj->sprite + 0x12;
     *poseByte = *poseByte | 0x10;
@@ -656,14 +656,14 @@ void orbit_timer_a(struct Actor *obj)
         end_action(obj);
         return;
     }
-    if (obj->param9C > 0)
+    if (obj->work.swing.wait > 0)
     {
-        obj->param9C--;
+        obj->work.swing.wait--;
         return;
     }
     child = obj->child;
-    child->paramA0 = 0xB400;
-    child->paramA4 = -0x1CC;
+    child->work.swing.angle = 0xB400;
+    child->work.swing.spin = -0x1CC;
     sprite_set_action(obj, 2, 0, 0);
     poseFlags = (u8 *)obj->sprite + 0x12;
     *poseFlags = *poseFlags | 0x10;
@@ -713,7 +713,7 @@ void random_jump_start_jump_arc_f(struct Actor *obj)
 void random_jump_timer_arc_f(struct Actor *obj)
 {
     /* Counts down the crouch timer; when it runs out, sets the pose speed to 0x10 and starts the jump. */
-    if (--obj->param9C <= 0)
+    if (--obj->work.swing.wait <= 0)
     {
         obj->sprite->animSpeed = 0x10;
         random_jump_start_jump_arc_f(obj);
@@ -735,7 +735,7 @@ void random_jump_start_jump_arc_e(struct Actor *obj)
  * random jump. */
 void random_jump_timer_arc_e(struct Actor *obj)
 {
-    if (--obj->param9C <= 0)
+    if (--obj->work.swing.wait <= 0)
     {
         obj->sprite->animSpeed = 0x10;
         random_jump_start_jump_arc_e(obj);
@@ -898,7 +898,7 @@ s32 hold_orbit_random_pause_jump_a(struct Actor *obj)
     {
         sprite_set_action(obj, 4, 0x2000, 0);
         obj->sprite->flags.bits.mode = 0;
-        obj->param9C = delay;
+        obj->work.swing.wait = delay;
         next = timer_start_jump_b;
     }
     else
@@ -934,7 +934,7 @@ s32 hold_orbit_random_pause_jump_b(struct Actor *obj)
     {
         sprite_set_action(obj, 4, 0x204D, 0);
         obj->sprite->flags.bits.mode = 0;
-        obj->param9C = delay;
+        obj->work.swing.wait = delay;
         next = timer_start_jump_a;
     }
     else
@@ -1003,7 +1003,7 @@ void hold_charge_a(struct Actor *obj)
         sprite_set_action(obj, 0, 0x2025, 3);
     if (obj->timer != 8)
     {
-        if ((gSys.keys[1].held & obj->paramA8) == 0)
+        if ((gSys.keys[1].held & obj->work.swing.button) == 0)
         {
             obj->timer *= 2;
             obj->state = charge_release_hold_release_a;
@@ -1078,10 +1078,10 @@ void charge_release_hold_idle_a(struct Actor *obj)
         end_action(obj);
         return;
     }
-    held = gSys.keys[1].held & obj->paramA8;
+    held = gSys.keys[1].held & obj->work.swing.button;
     if (held == 0)
     {
-        obj->param9C = rand_below(5, mt19937_next()) + 0xA;
+        obj->work.swing.wait = rand_below(5, mt19937_next()) + 0xA;
         sprite_set_action(obj, 6, 0, 0);
         obj->sprite->flags.bits.mode = 0;
         obj->state = charge_release_timer_start_orbit_a;
@@ -1136,15 +1136,15 @@ void charge_release_orbit_circle_a(struct Actor *obj)
     }
     child = obj->child;
     child->mode.bits.side = SIDE_HERO;
-    child->paramA0 += child->paramA4;
-    tableIdx = DIV(child->paramA0, 360);
+    child->work.swing.angle += child->work.swing.spin;
+    tableIdx = DIV(child->work.swing.angle, 360);
     child->posX = obj->baseX + (gCosineTable[tableIdx & 0xFF] / 64) * 22;
     centerH = obj->baseZ + 0x1600;
     child->posZ = centerH + (gSineTable[tableIdx & 0xFF] / 64) * 22;
     if (obj->sprite->oam.bits.flipX)
-        child->paramA4 += 0xC00;
+        child->work.swing.spin += 0xC00;
     else
-        child->paramA4 -= 0xC00;
+        child->work.swing.spin -= 0xC00;
     if (obj->timer == 2)
         sprite_set_action(obj, 2, 0x2025, 1);
     if (obj->timer == 3)
@@ -1228,7 +1228,7 @@ void charge_release_hold_step_a(struct Actor *obj)
         sprite_set_action(obj, 0, 0x2054, 3);
     if (obj->timer != 12)
     {
-        if ((gSys.keys[1].held & obj->paramA8) == 0)
+        if ((gSys.keys[1].held & obj->work.swing.button) == 0)
         {
             obj->timer *= 3;
             obj->state = hold_release_b;
@@ -1299,10 +1299,10 @@ void charge_release_hold_idle_b(struct Actor *obj)
         end_action(obj);
         return;
     }
-    held = gSys.keys[1].held & obj->paramA8;
+    held = gSys.keys[1].held & obj->work.swing.button;
     if (held == 0)
     {
-        obj->param9C = rand_below(5, mt19937_next()) + 0xA;
+        obj->work.swing.wait = rand_below(5, mt19937_next()) + 0xA;
         sprite_set_action(obj, 6, 0, 0);
         obj->sprite->flags.bits.mode = 0;
         obj->state = charge_release_timer_start_orbit_b;
@@ -1357,15 +1357,15 @@ void charge_release_orbit_circle_b(struct Actor *obj)
     }
     child = obj->child;
     child->mode.bits.side = SIDE_HERO;
-    child->paramA0 += child->paramA4;
-    tableIdx = DIV(child->paramA0, 360);
+    child->work.swing.angle += child->work.swing.spin;
+    tableIdx = DIV(child->work.swing.angle, 360);
     child->posX = obj->baseX + (gCosineTable[tableIdx & 0xFF] / 64) * 24;
     centerH = obj->baseZ + 0x1A00;
     child->posZ = centerH + (gSineTable[tableIdx & 0xFF] / 64) * 24;
     if (obj->sprite->oam.bits.flipX)
-        child->paramA4 += 0x998;
+        child->work.swing.spin += 0x998;
     else
-        child->paramA4 -= 0x998;
+        child->work.swing.spin -= 0x998;
     if (obj->timer == 3)
         sprite_set_action(obj, 2, 0x2054, 1);
     if (obj->timer == 5)
@@ -1427,14 +1427,17 @@ void charge_release_timer_start_orbit_b(struct Actor *obj)
     {
         end_action(obj);
     }
-    else if (obj->param9C > 0)
+    else if (obj->work.swing.wait > 0)
     {
-        obj->param9C--;
+        obj->work.swing.wait--;
     }
     else
     {
-        obj->child->paramA0 = 0xB400;
-        obj->child->paramA4 = 0xA00;
+        struct Actor *child;
+
+        child = obj->child;
+        child->work.swing.angle = 0xB400;
+        child->work.swing.spin = 0xA00;
         sprite_set_action(obj, 2, 0, 0);
         obj->sprite->flags.bits.hold = 1;
         obj->state = charge_release_orbit_circle_b;
@@ -1475,14 +1478,17 @@ void charge_release_timer_start_orbit_a(struct Actor *obj)
     {
         end_action(obj);
     }
-    else if (obj->param9C > 0)
+    else if (obj->work.swing.wait > 0)
     {
-        obj->param9C--;
+        obj->work.swing.wait--;
     }
     else
     {
-        obj->child->paramA0 = 0xB400;
-        obj->child->paramA4 = -0x1CC;
+        struct Actor *child;
+
+        child = obj->child;
+        child->work.swing.angle = 0xB400;
+        child->work.swing.spin = -0x1CC;
         sprite_set_action(obj, 2, 0, 0);
         obj->sprite->flags.bits.hold = 1;
         obj->state = charge_release_orbit_circle_a;
@@ -1535,8 +1541,8 @@ void timer_start_jump_a(struct Actor *obj)
 {
     s32 timer;
 
-    timer = obj->param9C - 1;
-    obj->param9C = timer;
+    timer = obj->work.swing.wait - 1;
+    obj->work.swing.wait = timer;
     if (timer <= 0)
     {
         obj->sprite->animSpeed = 0x10;
@@ -1556,14 +1562,14 @@ void charge_release_start_jump_arc_b(struct Actor *obj)
     obj->state = charge_release_arc_rise_b;
 }
 
-/* Counts obj->param9C down one frame at a time. When it runs out, sets the pose result to 0x10 and starts
+/* Counts obj->work.swing.wait down one frame at a time. When it runs out, sets the pose result to 0x10 and starts
  * the charge-release jump arc. */
 void timer_start_jump_b(struct Actor *obj)
 {
     s32 remaining;
 
-    remaining = obj->param9C - 1;
-    obj->param9C = remaining;
+    remaining = obj->work.swing.wait - 1;
+    obj->work.swing.wait = remaining;
     if (remaining <= 0)
     {
         obj->sprite->animSpeed = 0x10;
@@ -1762,7 +1768,7 @@ void hold_charge_b(struct Actor *obj)
         sprite_set_action(obj, 0, ANIM_CHARGE_WINDUP, 3);
     if (obj->timer != 8)
     {
-        if ((gSys.keys[1].held & obj->paramA8) == 0)
+        if ((gSys.keys[1].held & obj->work.swing.button) == 0)
         {
             obj->timer *= 2;
             obj->state = hold_release_c;
@@ -1833,10 +1839,10 @@ void hold_decay_hold_idle_a(struct Actor *obj)
         end_action(obj);
         return;
     }
-    held = gSys.keys[1].held & obj->paramA8;
+    held = gSys.keys[1].held & obj->work.swing.button;
     if (held == 0)
     {
-        obj->param9C = rand_below(5, mt19937_next()) + 10;
+        obj->work.swing.wait = rand_below(5, mt19937_next()) + 10;
         sprite_set_action(obj, 6, 0, 0);
         obj->sprite->flags.bits.mode = 0;
         obj->state = hold_decay_timer_start_orbit_a;
@@ -1892,15 +1898,15 @@ void hold_decay_orbit_step_a(struct Actor *obj)
     }
     child = obj->child;
     child->mode.bits.side = SIDE_HERO;
-    child->paramA0 += child->paramA4;
-    tableIdx = DIV(child->paramA0, 360);
+    child->work.swing.angle += child->work.swing.spin;
+    tableIdx = DIV(child->work.swing.angle, 360);
     child->posX = obj->baseX + (gCosineTable[tableIdx & 0xFF] / 64) * 22;
     centerH = obj->baseZ + 0x1600;
     child->posZ = centerH + (gSineTable[tableIdx & 0xFF] / 64) * 22;
     if (obj->sprite->oam.bits.flipX)
-        child->paramA4 += 0xC00;
+        child->work.swing.spin += 0xC00;
     else
-        child->paramA4 -= 0xC00;
+        child->work.swing.spin -= 0xC00;
     if (obj->timer == 2)
         sprite_set_action(obj, 2, 0x2025, 1);
     if (obj->timer == 3)
@@ -1994,7 +2000,7 @@ void hold_decay_hold_step_a(struct Actor *obj)
     }
     if (obj->timer != 12)
     {
-        if ((gSys.keys[1].held & obj->paramA8) == 0)
+        if ((gSys.keys[1].held & obj->work.swing.button) == 0)
         {
             /* let go early: rewind the charge */
             obj->timer *= 3;
@@ -2074,10 +2080,10 @@ void hold_decay_hold_idle_b(struct Actor *obj)
         end_action(obj);
         return;
     }
-    held = gSys.keys[1].held & obj->paramA8;
+    held = gSys.keys[1].held & obj->work.swing.button;
     if (held == 0)
     {
-        obj->param9C = rand_below(5, mt19937_next()) + 10;
+        obj->work.swing.wait = rand_below(5, mt19937_next()) + 10;
         sprite_set_action(obj, 6, 0, 0);
         obj->sprite->flags.bits.mode = 0;
         obj->state = hold_decay_timer_start_orbit_b;
@@ -2134,15 +2140,15 @@ void hold_decay_orbit_step_b(struct Actor *obj)
     }
     child = obj->child;
     child->mode.bits.side = SIDE_HERO;
-    child->paramA0 += child->paramA4;
-    tableIdx = DIV(child->paramA0, 360);
+    child->work.swing.angle += child->work.swing.spin;
+    tableIdx = DIV(child->work.swing.angle, 360);
     child->posX = obj->baseX + (gCosineTable[tableIdx & 0xFF] / 64) * 24;
     centerH = obj->baseZ + 0x1A00;
     child->posZ = centerH + (gSineTable[tableIdx & 0xFF] / 64) * 24;
     if (obj->sprite->oam.bits.flipX)
-        child->paramA4 += 0x998;
+        child->work.swing.spin += 0x998;
     else
-        child->paramA4 -= 0x998;
+        child->work.swing.spin -= 0x998;
     if (obj->timer == 3)
         sprite_set_action(obj, 2, 0x2054, 1);
     if (obj->timer == 5)
@@ -2206,15 +2212,15 @@ void hold_decay_timer_start_orbit_b(struct Actor *obj)
     {
         end_action(obj);
     }
-    else if (obj->param9C > 0)
+    else if (obj->work.swing.wait > 0)
     {
-        obj->param9C--;
+        obj->work.swing.wait--;
     }
     else
     {
         child = obj->child;
-        child->paramA0 = 0xB400;
-        child->paramA4 = 0xA00;
+        child->work.swing.angle = 0xB400;
+        child->work.swing.spin = 0xA00;
         sprite_set_action(obj, 2, 0, 0);
         obj->sprite->flags.bits.hold = 1;
         obj->state = hold_decay_orbit_step_b;
@@ -2256,15 +2262,15 @@ void hold_decay_timer_start_orbit_a(struct Actor *obj)
     {
         end_action(obj);
     }
-    else if (obj->param9C > 0)
+    else if (obj->work.swing.wait > 0)
     {
-        obj->param9C--;
+        obj->work.swing.wait--;
     }
     else
     {
         child = obj->child;
-        child->paramA0 = 0xB400;
-        child->paramA4 = -0x1CC;
+        child->work.swing.angle = 0xB400;
+        child->work.swing.spin = -0x1CC;
         sprite_set_action(obj, 2, 0, 0);
         obj->sprite->flags.bits.hold = 1;
         obj->state = hold_decay_orbit_step_a;
@@ -2347,7 +2353,7 @@ u32 hold_decay_random_pause_jump_a(struct Actor *obj)
     {
         sprite_set_action(obj, 4, 0x204D, 0);
         obj->sprite->flags.bits.mode = 0; /* loop the wait animation */
-        obj->param9C = delay;
+        obj->work.swing.wait = delay;
         obj->state = hold_decay_jump_timer_arc_a;
     }
     else
@@ -2375,7 +2381,7 @@ u32 hold_decay_random_pause_jump_b(struct Actor *obj)
     {
         sprite_set_action(obj, 4, 0x2000, 0);
         obj->sprite->flags.bits.mode = 0; /* loop the wait animation */
-        obj->param9C = delay;
+        obj->work.swing.wait = delay;
         obj->state = hold_decay_jump_timer_arc_b;
     }
     else
@@ -2405,7 +2411,7 @@ void hold_decay_start_jump_arc_a(struct Actor *obj)
    after the hold decays. */
 void hold_decay_jump_timer_arc_a(struct Actor *obj)
 {
-    if (--obj->param9C <= 0)
+    if (--obj->work.swing.wait <= 0)
     {
         obj->sprite->animSpeed = 0x10;
         hold_decay_start_jump_arc_a(obj);
@@ -2431,7 +2437,7 @@ void hold_decay_start_jump_arc_b(struct Actor *obj)
 void hold_decay_jump_timer_arc_b(struct Actor *obj)
 {
     /* Counts down the crouch timer; when it runs out, sets the pose speed to 0x10 and starts the jump. */
-    if (--obj->param9C <= 0)
+    if (--obj->work.swing.wait <= 0)
     {
         obj->sprite->animSpeed = 0x10;
         hold_decay_start_jump_arc_b(obj);

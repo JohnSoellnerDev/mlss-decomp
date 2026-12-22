@@ -450,7 +450,7 @@ void hero_a_walk_toward_partner(struct Actor *body)
         }
         body_a->dh = body_a->posZ - body_a->baseZ;
         body_a->targetZ = partner->posZ + (partner->ofsZ << 8);
-        body_a->paramA8 = 1;
+        body_a->work.mash.landed = 1;
         body->state = hero_a_drop_and_land_with_b;
     }
 }
@@ -466,12 +466,12 @@ void hero_a_drop_and_land_with_b(struct Actor *body)
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
-    if (body_a->paramA8 != 0)
+    if (body_a->work.mash.landed != 0)
     {
         if ((gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
         {
             body_set_pose(6, body_b, 0x16, 0);
-            body_a->paramA8 = 0;
+            body_a->work.mash.landed = 0;
         }
     }
     body_a->dh = (body_a->dh * 217 - 0x4CCC) / 0x100;
@@ -483,8 +483,8 @@ void hero_a_drop_and_land_with_b(struct Actor *body)
         {
             START_PATH(body_b, 11);
         }
-        body_a->param9C = 0;
-        body_a->paramA0 = 1;
+        body_a->work.mash.presses = 0;
+        body_a->work.mash.button = 1;
         body_a->dh /= 2;
         SET_TIMING_RESULT(body_b, TIMING_PENDING);
         body->state = hero_a_fall_settle_211c;
@@ -525,7 +525,7 @@ void hero_a_fall_settle_211c(struct Actor *body)
     bodyB->posZ = bodyA->posZ;
     partner->sprite->scaleY = DIV(bodyB->posZ - partner->posZ, partner->ofsZ);
 
-    if (bodyA->paramA8 == 0)
+    if (bodyA->work.mash.landed == 0)
         goto flags;
 
     if (bodyB->progress < end)
@@ -596,10 +596,10 @@ after_zero:
     }
 
 flags:
-    if (TIMING_RESULT(bodyB) == TIMING_HIT && (gSys.keys[1].pressed & bodyA->paramA0) != 0)
+    if (TIMING_RESULT(bodyB) == TIMING_HIT && (gSys.keys[1].pressed & bodyA->work.mash.button) != 0)
     {
-        bodyA->param9C++;
-        bodyA->paramA0 ^= 3;
+        bodyA->work.mash.presses++;
+        bodyA->work.mash.button ^= 3;
     }
     if (bodyB->flags.motion.done)
         body->state = hero_b_bind_partner_fx;
@@ -803,10 +803,10 @@ void hero_a_key_toggle_step(struct Actor *body)
     struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
 
-    if ((gSys.keys[1].pressed & body_a->paramA0) != 0)
+    if ((gSys.keys[1].pressed & body_a->work.mash.button) != 0)
     {
-        body_a->param9C++;
-        body_a->paramA0 ^= A_BUTTON | B_BUTTON;
+        body_a->work.mash.presses++;
+        body_a->work.mash.button ^= A_BUTTON | B_BUTTON;
     }
     if (body_a->sprite->flags.bits.animDone)
     {
@@ -845,15 +845,15 @@ void hero_pair_attach_2dac(struct Actor *body)
     state_stack_advance_progress(body_a);
     drops = partner->part->template;
     weight_total = drops->dropWeight1 + drops->dropWeight0;
-    if (weight_total != 0 && (gSys.keys[1].pressed & body_a->paramA0) != 0)
+    if (weight_total != 0 && (gSys.keys[1].pressed & body_a->work.mash.button) != 0)
     {
-        body_a->param9C++;
-        body_a->paramA0 ^= A_BUTTON | B_BUTTON;
+        body_a->work.mash.presses++;
+        body_a->work.mash.button ^= A_BUTTON | B_BUTTON;
         memcpy(phase, gAttachPhaseTable, 3);
         if ((partner->part->turns.half.hi & 0x180) == 0 &&
-            DIV(phase[gWorld->flags2BF.bits.brosLevel] * 8, weight_total + 4) < body_a->param9C)
+            DIV(phase[gWorld->flags2BF.bits.brosLevel] * 8, weight_total + 4) < body_a->work.mash.presses)
         {
-            body_a->paramA0 = 0;
+            body_a->work.mash.button = 0;
             if (gWorld->flagsC.bits.slowPress)
                 body_speed_100(body_a, body_b, partner);
             else

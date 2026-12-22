@@ -98,11 +98,11 @@ s32 slot_get_field(void *unused0, s16 slotIdx, s32 field)
     case 17:
         return slot->status;
     case 18:
-        return slot->body.param9C;
+        return slot->body.work.vars[0];
     case 19:
-        return slot->body.paramA0;
+        return slot->body.work.vars[1];
     case 20:
-        return slot->body.paramA4;
+        return slot->body.work.vars[2];
     case 24:
         return slot->turnCount;
     case 25:
@@ -193,7 +193,7 @@ u32 world_frame_index(struct BattleScript *owner)
             return -1;
         return gWorld->active->body.owner->part->slot + 0x11;
     }
-    if (entry->param9C == 5)
+    if (entry->work.icon.kind == 5)
         return 0x10;
     if ((gWorld->soloCursor & 0x80) == 0)
         return gWorld->soloCursor + 4;
@@ -225,7 +225,7 @@ u32 world_frame_index_b(struct BattleScript *owner)
             return -1;
         return gWorld->active->body.owner->part->slot + 0x11;
     }
-    if (entry->param9C == 5)
+    if (entry->work.icon.kind == 5)
         return 0x10;
     if ((gWorld->brosCursor & 0x80) == 0)
         return gWorld->flags2BF.byte >> 6;

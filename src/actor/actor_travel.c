@@ -92,10 +92,7 @@ void spawn_child_4059(struct Actor *obj)
         obj->child = shot;
         shot->drawGroup = 0xFF;
         shot->flags78.bits.shadow = 1;
-        shot->param9C = obj->param9C;
-        shot->paramA0 = obj->paramA0;
-        shot->paramA4 = obj->paramA4;
-        shot->paramA8 = obj->paramA8;
+        pass_work(shot, obj);
         /* fly to the owner part's target (absolute target, speed 3.0) */
         shot->targetX = owner->part->homeX;
         shot->targetY = owner->part->homeY;
@@ -132,10 +129,7 @@ void spawn_child_4059_b(struct Actor *obj)
         obj->child = child;
         child->drawGroup = 0xFF;
         child->flags78.bits.shadow = 1;
-        child->param9C = obj->param9C;
-        child->paramA0 = obj->paramA0;
-        child->paramA4 = obj->paramA4;
-        child->paramA8 = obj->paramA8;
+        pass_work(child, obj);
         child->targetX = owner->part->homeX;
         child->targetY = owner->part->homeY;
         child->targetZ = owner->part->homeZ;
@@ -234,10 +228,7 @@ void spawn_child_4068_sprite(struct Actor *obj)
 
         shot->drawGroup = 0xFF;
         shot->flags78.bits.shadow = 1;
-        shot->param9C = obj->param9C;
-        shot->paramA0 = obj->paramA0;
-        shot->paramA4 = obj->paramA4;
-        shot->paramA8 = obj->paramA8;
+        pass_work(shot, obj);
         shot->timer = 0;
 
         shot->targetX = owner->part->homeX - 0x2000;
@@ -283,10 +274,7 @@ void spawn_child_4068_sprite_b(struct Actor *obj)
 
         shot->drawGroup = 0xFF;
         shot->flags78.bits.shadow = 1;
-        shot->param9C = obj->param9C;
-        shot->paramA0 = obj->paramA0;
-        shot->paramA4 = obj->paramA4;
-        shot->paramA8 = obj->paramA8;
+        pass_work(shot, obj);
         shot->timer = 0;
 
         shot->targetX = owner->part->homeX - 0x2000;
@@ -305,7 +293,7 @@ void spawn_child_4068_sprite_b(struct Actor *obj)
 
 // Once the current animation has ended: switch to action 5, play sound 0x85 and launch a shot
 // (object 0x4068, with effect 0xC59) from just in front of the actor toward the owner's target
-// position, offset by (timer, paramA0, paramA4) pixels. The shot bursts into an effect when it
+// position, offset by (timer, vars[1], vars[2]) pixels. The shot bursts into an effect when it
 // arrives (place_effect_and_remove).
 void spawn_child_4068_sprite_c(struct Actor *obj)
 {
@@ -332,16 +320,13 @@ void spawn_child_4068_sprite_c(struct Actor *obj)
 
         shot->drawGroup = 0xFF;
         shot->flags78.bits.shadow = 1;
-        shot->param9C = obj->param9C;
-        shot->paramA0 = obj->paramA0;
-        shot->paramA4 = obj->paramA4;
-        shot->paramA8 = obj->paramA8;
+        pass_work(shot, obj);
         shot->timer = 0;
 
-        // Fly to the owner's target, offset by the pixel offsets kept in timer/paramA0/paramA4.
-        shot->targetX = owner->part->homeX + (obj->param9C << 8);
-        shot->targetY = owner->part->homeY + (obj->paramA0 << 8);
-        shot->targetZ = owner->part->homeZ + (obj->paramA4 << 8);
+        // Fly to the owner's target, offset by the pixel offsets kept in timer/vars[1]/vars[2].
+        shot->targetX = owner->part->homeX + (obj->work.vars[0] << 8);
+        shot->targetY = owner->part->homeY + (obj->work.vars[1] << 8);
+        shot->targetZ = owner->part->homeZ + (obj->work.vars[2] << 8);
         shot->flags.bits.absTarget = 1;
         shot->motionSpeed = 0x300;
         shot->motionStart = 0;
@@ -355,7 +340,7 @@ void spawn_child_4068_sprite_c(struct Actor *obj)
 
 // Once the current animation has ended: switch to action 9, play sound 0x85 and launch a shot
 // (object 0x4068) from just in front of the actor toward the owner's target position, offset by
-// (timer, paramA0, paramA4) pixels. The shot inherits the actor's flags77 bits 5 and 6 and bursts
+// (timer, vars[1], vars[2]) pixels. The shot inherits the actor's flags77 bits 5 and 6 and bursts
 // into an effect when it arrives (place_effect_and_remove).
 void spawn_child_4068_sprite_d(struct Actor *obj)
 {
@@ -382,16 +367,13 @@ void spawn_child_4068_sprite_d(struct Actor *obj)
 
         shot->drawGroup = 0xFF;
         shot->flags78.bits.shadow = 1;
-        shot->param9C = obj->param9C;
-        shot->paramA0 = obj->paramA0;
-        shot->paramA4 = obj->paramA4;
-        shot->paramA8 = obj->paramA8;
+        pass_work(shot, obj);
         shot->timer = 0;
 
-        // Fly to the owner's target, offset by the pixel offsets kept in timer/paramA0/paramA4.
-        shot->targetX = owner->part->homeX + (obj->param9C << 8);
-        shot->targetY = owner->part->homeY + (obj->paramA0 << 8);
-        shot->targetZ = owner->part->homeZ + (obj->paramA4 << 8);
+        // Fly to the owner's target, offset by the pixel offsets kept in timer/vars[1]/vars[2].
+        shot->targetX = owner->part->homeX + (obj->work.vars[0] << 8);
+        shot->targetY = owner->part->homeY + (obj->work.vars[1] << 8);
+        shot->targetZ = owner->part->homeZ + (obj->work.vars[2] << 8);
         shot->flags.bits.absTarget = 1;
         shot->motionSpeed = 0x300;
         shot->motionStart = 0;
@@ -540,10 +522,7 @@ void wait_then_spawn_traveler(struct Actor *obj)
         traveler->drawGroup = 0;
         traveler->mode.bits.side = SIDE_OUT;
         traveler->owner = obj->owner;
-        traveler->param9C = obj->param9C;
-        traveler->paramA0 = obj->paramA0;
-        traveler->paramA4 = obj->paramA4;
-        traveler->paramA8 = obj->paramA8;
+        pass_work(traveler, obj);
         sprite_node_take_link(traveler);
         traveler->node->layer = gWorld->affine.bits.affineNext--;
 
@@ -582,7 +561,7 @@ void travel_then_spawn_home(struct Actor *obj)
     u16 *distance;
 
     distance = &obj->u.dx;
-    *distance = (obj->param9C << 7) + *distance;
+    *distance = (obj->work.vars[0] << 7) + *distance;
     pathLength = travel_aim_at_target(obj);
     if (((s16)*distance << 1) >= pathLength)
     {
@@ -675,10 +654,7 @@ void wait_then_spawn_walker(struct Actor *obj)
         walker->drawGroup = 0;
         walker->mode.bits.side = SIDE_OUT;
         walker->owner = obj->owner;
-        walker->param9C = obj->param9C;
-        walker->paramA0 = obj->paramA0;
-        walker->paramA4 = obj->paramA4;
-        walker->paramA8 = obj->paramA8;
+        pass_work(walker, obj);
         link = &walker->nodes;
         head = sprite_node_take();
         walker->node = head;
@@ -910,10 +886,7 @@ void spawn_part_by_mode(struct Actor *obj)
         obj->child = part;
         part->drawGroup = 0xFF;
         part->flags78.bits.shadow = 1;
-        part->param9C = obj->param9C;
-        part->paramA0 = obj->paramA0;
-        part->paramA4 = obj->paramA4;
-        part->paramA8 = obj->paramA8;
+        pass_work(part, obj);
         part->attack = obj->attack;
         part->ground = obj->ground;
         part->owner = owner;

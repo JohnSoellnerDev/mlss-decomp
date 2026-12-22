@@ -356,13 +356,13 @@ void part_hold_start(struct Actor *obj)
 }
 
 /* Once the part's sprite animation has finished, starts action 5, loads the hold timer
- * from param9C, clears slot 0xA0 and moves on to part_countdown_b. */
+ * from args.delay, clears slot 0xA0 and moves on to part_countdown_b. */
 void part_hold_from_9c(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 5, 0, 0);
-        obj->timer = obj->param9C;
+        obj->timer = obj->work.args.delay;
         set_slot_value(0xA0, -1);
         obj->state = part_countdown_b;
     }
@@ -394,7 +394,7 @@ void part_countdown_b(struct Actor *obj)
 /*
  * Waiting part state after its sprite's animation has ended: the animation speed ticks up
  * to 0x20 while the timer runs. When the timer runs out it resets the frame to 0x10, stops song 0x117,
- * plays the closing action (8 when param9C is set, else 5), clears slot value 0x8C and moves on to
+ * plays the closing action (8 when aim.hero is set, else 5), clears slot value 0x8C and moves on to
  * part_launch_c.
  */
 void part_anim_wait(struct Actor *obj)
@@ -413,7 +413,7 @@ void part_anim_wait(struct Actor *obj)
         {
             obj->sprite->animSpeed = 0x10;
             sound_stop_song(0x117);
-            if (obj->param9C == 0)
+            if (obj->work.aim.hero == 0)
             {
                 sprite_set_action(obj, 5, 0, 0);
             }
@@ -436,7 +436,7 @@ void part_launch_c(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        if (obj->param9C == 0)
+        if (obj->work.aim.hero == 0)
             sprite_set_action(obj, 6, 0, 0);
         else
             sprite_set_action(obj, 9, 0, 0);
@@ -453,10 +453,10 @@ void part_launch_c(struct Actor *obj)
         shot->handlers[2] = part_check_contact;
         shot->drawGroup = obj->drawGroup;
         shot->timer = 0;
-        shot->param9C = obj->param9C;
-        shot->paramA0 = obj->paramA0;
-        shot->paramA4 = obj->baseX + 0xFFFFE000;
-        shot->paramA8 = obj->baseY + 0x500;
+        shot->work.vars[0] = obj->work.aim.hero;
+        shot->work.vars[1] = obj->work.vars[1];
+        shot->work.line.x = obj->baseX + 0xFFFFE000;
+        shot->work.line.y = obj->baseY + 0x500;
         shot->targetX = obj->owner->part->homeX;
         shot->targetY = obj->owner->part->homeY;
         shot->state = part_track;
@@ -474,18 +474,18 @@ struct PartTileTask
 };
 
 /* State of the shot part_launch_c fires: each frame it moves dx left and takes the y on the line
- * from its launch point (paramA4, paramA8) to its target (targetX, targetY). Once it is more than 32 px
+ * from its launch point (line.x, line.y) to its target (targetX, targetY). Once it is more than 32 px
  * past the left edge of the screen it is put back at x 0xF600 by its owner, taken off the object list
  * and goes on to part_land_check. */
 void part_track(struct Actor *obj)
 {
     s32 screen[3];
-    s32 spanX = obj->paramA4 - obj->targetX;
-    s32 spanY = obj->paramA8 - obj->targetY;
+    s32 spanX = obj->work.line.x - obj->targetX;
+    s32 spanY = obj->work.line.y - obj->targetY;
     register s16 *speed asm("r4") = &obj->u.dx;
 
     obj->posX -= *speed;
-    obj->posY = (obj->posX - obj->paramA4) * spanY / spanX + obj->paramA8;
+    obj->posY = (obj->posX - obj->work.line.x) * spanY / spanX + obj->work.line.y;
     screen[0] = obj->posX / 0x100;
     screen[1] = obj->posY / 0x100;
     screen[2] = obj->posZ / 0x100;
@@ -583,18 +583,18 @@ void part_owner_idle_b(struct Actor *obj)
     }
 }
 
-/* Clears the owner's enemyState, sets param9C from whether the linked part's owner has no
+/* Clears the owner's enemyState, sets aim.hero from whether the linked part's owner has no
  * id (-1 means none), then moves on to part_wait_ready_2. */
 u32 part_check_link(struct Actor *obj)
 {
     obj->part->enemyState = 0;
     if (obj->owner->part->id == -1)
     {
-        obj->param9C = 0;
+        obj->work.aim.hero = 0;
     }
     else
     {
-        obj->param9C = 1;
+        obj->work.aim.hero = 1;
     }
     obj->state = part_wait_ready_2;
     return 1;
@@ -670,14 +670,14 @@ void part_setup_sprite(struct Actor *obj)
 }
 
 /* Waits while the part's candidate (motionLeft) is still set. Once it is gone, stops the 0x6C song and
-   starts the rest pose: action 4, or action 7 when param9C is set. Sets a 10-frame timer, frame 0x10,
+   starts the rest pose: action 4, or action 7 when aim.hero is set. Sets a 10-frame timer, frame 0x10,
    and slot value 0x117 to -1, then goes on to part_anim_wait. */
 void part_motion_wait(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x6C);
-        if (obj->param9C == 0)
+        if (obj->work.aim.hero == 0)
         {
             sprite_set_action(obj, 4, 0, 0);
         }
@@ -716,7 +716,7 @@ void part_fly_drop(struct Actor *obj)
                           1, 1);
         chain->child = obj->child;
         obj->child = chain;
-        chain->paramA4 = 0;
+        chain->work.vars[2] = 0;
         chain->attack = obj->attack;
         chain->owner = obj->owner;
         chain->targetX = chain->posX;
@@ -783,29 +783,29 @@ void part_refresh_tiles(struct PartTileTask *task)
     }
 }
 
-/* After the drop, every paramA0 frames (counted in paramA8) spawns one more chain object 20 px left
+/* After the drop, every vars[1] frames (counted in vars[3]) spawns one more chain object 20 px left
    and 8 px up of the base position with 19 sprite nodes (run by part_update_nodes), counting the
-   chains in timer; once timer passes param9C, plays action 0x10 and goes on to wait_for_index. */
+   chains in timer; once timer passes vars[0], plays action 0x10 and goes on to wait_for_index. */
 void part_spawn_timed(struct Actor *obj)
 {
     struct Actor *chain;
     struct SpriteNode *node;
     s32 i;
 
-    obj->paramA8 += 1;
-    if (obj->paramA8 >= obj->paramA0)
+    obj->work.vars[3] += 1;
+    if (obj->work.vars[3] >= obj->work.vars[1])
     {
-        obj->paramA8 = 0;
+        obj->work.vars[3] = 0;
         obj->timer += 1;
-        if (obj->timer <= obj->param9C)
+        if (obj->timer <= obj->work.vars[0])
         {
             chain = obj_spawn(obj->part, 0, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 8,
                               obj->baseZ / 0x100, 1, 1);
             chain->child = obj->child;
             obj->child = chain;
-            chain->param9C = 0;
-            chain->paramA0 = 0;
-            chain->paramA4 = 0;
+            chain->work.vars[0] = 0;
+            chain->work.vars[1] = 0;
+            chain->work.vars[2] = 0;
             chain->attack = obj->attack;
             chain->owner = obj->owner;
             chain->targetX = chain->posX;
@@ -828,7 +828,7 @@ void part_spawn_timed(struct Actor *obj)
     }
 }
 
-/* One frame of a chain's orbit: its radius (param9C, 8.8) grows by its speed (dx, +0x14 a frame),
+/* One frame of a chain's orbit: its radius (circle.radius, 8.8) grows by its speed (dx, +0x14 a frame),
    and the trail nodes are laid out on an ellipse around the orbit centre, trimmed where a node's y
    reaches 0x4000. The orbit links the object to its partner (or the partner's active candidate) when
    the radius reaches the partner's distance, and the object is released once the radius passes 0xC7. */
@@ -846,8 +846,8 @@ void part_update_nodes(struct Actor *obj)
     s32 dist;
 
     obj->u.dx += 0x14;
-    obj->param9C += obj->u.dx;
-    radius = obj->param9C / 0x100;
+    obj->work.circle.radius += obj->u.dx;
+    radius = obj->work.circle.radius / 0x100;
     node = (struct SpriteNode *)&obj->nodes;
     prev = node;
     if (radius == 10)
@@ -882,10 +882,10 @@ void part_update_nodes(struct Actor *obj)
     dyp = (partner->baseY - obj->targetY) / 0x100;
     dist = SQRT(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-        obj->paramA0 == 0)
+        obj->work.vars[1] == 0)
     {
         partner_link_update(obj, partner, 0xFF);
-        obj->paramA0 = 1;
+        obj->work.vars[1] = 1;
     }
     cand = active_candidate(partner->part);
     if (cand != NULL)
@@ -895,10 +895,10 @@ void part_update_nodes(struct Actor *obj)
         dyp = (partner->baseY - obj->targetY) / 0x100;
         dist = SQRT(dxp * dxp + dyp * (dyp << 2));
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-            obj->paramA4 == 0)
+            obj->work.vars[2] == 0)
         {
             partner_link_update(obj, partner, 0xFF);
-            obj->paramA4 = 1;
+            obj->work.vars[2] = 1;
         }
     }
     if (radius > 0xC7)
@@ -931,14 +931,14 @@ void part_setup_render(struct Actor *obj)
 }
 
 /* Fade step of an appearing part, once its animation has ended: while its counter
- * (timer) is below the target (param9C), the part moves one step up (posZ += 0x1000), plays action 0xC,
+ * (timer) is below the target (vars[0]), the part moves one step up (posZ += 0x1000), plays action 0xC,
  * queues sound 0xD5 and goes on to part_fade_3. When the counter has reached the target it is
  * reset, plays action 0xE and goes on to part_fly_drop. */
 void part_fade_2(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        if (obj->timer < obj->param9C)
+        if (obj->timer < obj->work.vars[0])
         {
             obj->posZ += 0x1000;
             sprite_set_action(obj, 0xC, 0, 0);
@@ -955,17 +955,17 @@ void part_fade_2(struct Actor *obj)
 }
 
 /* Fade step that follows part_fade_2 while the part rises: each frame the record's fade counter (rotation)
- * grows by 0x1400. After paramA4 frames the part has moved one step (posZ -= 0x1000), one more step is
+ * grows by 0x1400. After vars[2] frames the part has moved one step (posZ -= 0x1000), one more step is
  * counted in timer, the fade counter and frame count are reset, action 0xD plays, and the part goes back
  * to part_fade_2. */
 void part_fade_3(struct Actor *obj)
 {
     obj->sprite->rotation = obj->sprite->rotation + 0x1400;
-    if (++obj->paramA8 >= obj->paramA4)
+    if (++obj->work.vars[3] >= obj->work.vars[2])
     {
         obj->timer++;
         obj->sprite->rotation = 0;
-        obj->paramA8 = 0;
+        obj->work.vars[3] = 0;
         obj->posZ += 0xFFFFF000;
         obj->state = part_fade_2;
         sprite_set_action(obj, 0xD, 0, 0);
@@ -983,8 +983,8 @@ void part_drop_wait(struct Actor *obj)
     if (obj->targetZ <= 0)
     {
         obj->posZ += 0x1000;
-        obj->paramA4 = 0xC;
-        obj->paramA8 = 0;
+        obj->work.vars[2] = 0xC;
+        obj->work.vars[3] = 0;
         sprite_set_action(obj, 0xC, 0, 0);
         set_slot_value(0xD5, -1);
         obj->state = part_fade_3;
@@ -1017,7 +1017,7 @@ void obj_init_unindexed(struct Actor *obj)
     }
 }
 
-/* When the game state is idle, starts the object's motion: target X (paramA4 in whole pixels, stored in 1/256
+/* When the game state is idle, starts the object's motion: target X (vars[2] in whole pixels, stored in 1/256
  * units), target Y 0x6A00, target height baseZ, speed 0x280, then plays sprite action 9 and hands the object
  * over to obj_init_unindexed. */
 void obj_start_motion_when_idle(struct Actor *obj)
@@ -1025,7 +1025,7 @@ void obj_start_motion_when_idle(struct Actor *obj)
     s32 busy = is_state_busy();
     if (busy == 0)
     {
-        obj->targetX = obj->paramA4 << 8;
+        obj->targetX = obj->work.vars[2] << 8;
         obj->targetY = 0x6A00;
         obj->targetZ = obj->baseZ;
         obj->flags.bits.absTarget = 1;
@@ -1037,15 +1037,15 @@ void obj_start_motion_when_idle(struct Actor *obj)
     }
 }
 
-/* Arms an appearing object: on first use it gets a random timer (1-4, in param9C) and the values 0x28 and 0x8C in
- * paramA0 and paramA4. Then it clears timer and hands the object to obj_start_motion_when_idle. Returns 1. */
+/* Arms an appearing object: on first use it gets a random timer (1-4, in vars[0]) and the values 0x28 and 0x8C in
+ * vars[1] and vars[2]. Then it clears timer and hands the object to obj_start_motion_when_idle. Returns 1. */
 u32 obj_randomize_timer(struct Actor *obj)
 {
-    if (obj->param9C == 0)
+    if (obj->work.vars[0] == 0)
     {
-        obj->param9C = (mt19937_next() & 3) + 1;
-        obj->paramA0 = 0x28;
-        obj->paramA4 = 0x8C;
+        obj->work.vars[0] = (mt19937_next() & 3) + 1;
+        obj->work.vars[1] = 0x28;
+        obj->work.vars[2] = 0x8C;
     }
     obj->timer = 0;
     obj->state = obj_start_motion_when_idle;

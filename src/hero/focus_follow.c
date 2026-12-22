@@ -67,7 +67,7 @@ void focus_follow_spawn_orbit_child_a(struct Actor *body)
                           body->baseZ / 0x100, 1, 1);
         body->child = orbit;
         orbit->flags.bits.noShadow = 1;
-        orbit->param9C = 0;
+        orbit->work.circle.radius = 0;
         orbit->node = sprite_node_take();
         orbit->node->sprite = orbit->sprite;
         orbit->node->chain = &orbit->nodes;
@@ -109,8 +109,8 @@ void orbit_nodes_a(struct Actor *body)
     s32 dist;
 
     body->u.dx += 0xC;
-    body->param9C += body->u.dx;
-    radius = body->param9C / 0x100;
+    body->work.circle.radius += body->u.dx;
+    radius = body->work.circle.radius / 0x100;
     node = (struct SpriteNode *)&body->nodes;
     prev = node;
     i = 0;
@@ -225,7 +225,7 @@ void focus_follow_spawn_orbit_child_b(struct Actor *body)
         orbit = obj_spawn(body->part, 0x403C, body->baseX / 0x100 - 0x32, body->baseY / 0x100,
                           body->baseZ / 0x100, 1, 1);
         body->child = orbit;
-        orbit->param9C = 0;
+        orbit->work.circle.radius = 0;
         orbit->node = sprite_node_take();
         orbit->node->sprite = orbit->sprite;
         orbit->node->chain = &orbit->nodes;
@@ -259,8 +259,8 @@ void orbit_nodes_b(struct Actor *body)
     s32 dist;
 
     body->u.dx += 0x19;
-    body->param9C += body->u.dx;
-    radius = body->param9C / 0x100;
+    body->work.circle.radius += body->u.dx;
+    radius = body->work.circle.radius / 0x100;
     node = (struct SpriteNode *)&body->nodes;
     prev = node;
     i = 0;
@@ -370,7 +370,7 @@ void focus_follow_spawn_orbit_child_c(struct Actor *body)
         orbit = obj_spawn(body->part, 0x403C, body->baseX / 0x100 - 0x32, body->baseY / 0x100,
                           body->baseZ / 0x100, 1, 1);
         body->child = orbit;
-        orbit->param9C = 0;
+        orbit->work.circle.radius = 0;
         orbit->node = sprite_node_take();
         orbit->node->sprite = orbit->sprite;
         orbit->node->chain = &orbit->nodes;
@@ -404,8 +404,8 @@ void orbit_nodes_c(struct Actor *body)
     s32 dist;
 
     body->u.dx += 0x19;
-    body->param9C += body->u.dx;
-    radius = body->param9C / 0x100;
+    body->work.circle.radius += body->u.dx;
+    radius = body->work.circle.radius / 0x100;
     node = (struct SpriteNode *)&body->nodes;
     prev = node;
     i = 0;
@@ -552,9 +552,9 @@ void start_parts_after_32(struct Actor *body)
             part->flags77.bits.skipHurt = body->flags77.bits.skipHurt;
             part->attack = body->attack;
             part->part->flags110.bits.attack = body->part->flags110.bits.attack;
-            part->param9C = body->param9C;
-            part->paramA0 = body->paramA0;
-            part->paramA4 = body->paramA4;
+            part->work.vars[0] = body->work.vars[0];
+            part->work.vars[1] = body->work.vars[1];
+            part->work.vars[2] = body->work.vars[2];
             obj_list_push_default(part);
             part->handlers[1] = lookup_part_or_wait;
             part->handlers[2] = NULL;
@@ -703,9 +703,9 @@ void start_parts_after_16(struct Actor *body)
             part->flags77.bits.skipHurt = body->flags77.bits.skipHurt;
             part->attack = body->attack;
             part->part->flags110.bits.attack = body->part->flags110.bits.attack;
-            part->param9C = body->param9C;
-            part->paramA0 = body->paramA0;
-            part->paramA4 = body->paramA4;
+            part->work.vars[0] = body->work.vars[0];
+            part->work.vars[1] = body->work.vars[1];
+            part->work.vars[2] = body->work.vars[2];
             obj_list_push_default(part);
             part->handlers[1] = lookup_part_or_wait;
             part->handlers[2] = NULL;
@@ -835,7 +835,7 @@ void spawn_trail_part(struct Actor *body)
         trail = obj_spawn(body->part, 0, body->baseX / 0x100 - 0x14, body->baseY / 0x100 - 8,
                           body->baseZ / 0x100, 1, 1);
         body->child = trail;
-        trail->param9C = 0;
+        trail->work.circle.radius = 0;
         trail->attack = body->attack;
         trail->owner = body->owner;
         trail->targetX = trail->posX;
@@ -853,7 +853,7 @@ void spawn_trail_part(struct Actor *body)
     }
 }
 
-/* One frame of a trail's orbit around its start point: the radius (param9C, 8.8) grows by its speed
+/* One frame of a trail's orbit around its start point: the radius (circle.radius, 8.8) grows by its speed
    (dx, +0x14 a frame), and the trail nodes are laid out on an ellipse around the start, trimmed
    where a node's y reaches 0x4000. The body links to its partner (or the partner's active candidate)
    when the radius reaches the partner's distance, and is released once the radius passes 0xC7. */
@@ -871,8 +871,8 @@ void trail_follow_partner(struct Actor *body)
     s32 dist;
 
     body->u.dx += 0x14;
-    body->param9C += body->u.dx;
-    radius = body->param9C / 0x100;
+    body->work.circle.radius += body->u.dx;
+    radius = body->work.circle.radius / 0x100;
     node = (struct SpriteNode *)&body->nodes;
     prev = node;
     i = 0;

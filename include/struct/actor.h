@@ -101,6 +101,262 @@ union ActorFlagsByte
 struct Attack;
 struct OamNode;
 
+/*
+ * Four numbers the steps of an actor keep for themselves: first the arguments of the entry that started it
+ * (often passed on to the objects it spawns), later whatever its kind needs.
+ */
+union ActorWork
+{
+    s32 vars[4];
+
+    struct
+    {
+        s32 delay;
+        s32 speed; /* pixels per frame */
+        s32 x;
+        s32 spawnId;
+    } args;
+
+    /* flies on an arc from (dx, dy, dh) over frames; the height follows curve * (frames from the top)^2 */
+    struct
+    {
+        s32 curve; /* negative */
+        s32 frames;
+        s32 dx; /* distance to the target (8.8) */
+        s32 dy;
+    } arc;
+
+    struct
+    {
+        s32 speed;
+        s32 gravity;
+    } fall;
+
+    struct
+    {
+        s32 phase;
+        s32 speed;
+        s32 gravity;
+    } hop;
+
+    struct
+    {
+        s32 distance; /* how far from the target it stops, in pixels */
+        s32 speed;
+        s32 fallSpeed;
+        s32 gravity;
+    } drop;
+
+    struct
+    {
+        s32 x;
+        s32 y;
+    } velocity;
+
+    struct
+    {
+        s32 x;
+        s32 y;
+        s32 z;
+        s32 moved;
+    } place;
+
+    struct
+    {
+        s32 x;
+        s32 y;
+        s32 moved; /* how far it has slid from there */
+    } drift;
+
+    /* moves on the straight line between its target and (x, y) */
+    struct
+    {
+        s32 homeX;
+        s32 homeY;
+        s32 x;
+        s32 y;
+    } line;
+
+    struct
+    {
+        s32 speed;
+        s32 mode;
+        s32 x;
+        s32 y;
+    } follow;
+
+    struct
+    {
+        s32 hero; /* PARTY_* of the hero it attacks */
+        s32 variant;
+    } aim;
+
+    struct
+    {
+        s32 count;
+        s32 hero; /* PARTY_* of the hero it attacks */
+    } target;
+
+    struct
+    {
+        s32 variant;
+        s32 frame;
+        s32 duration;
+    } pick;
+
+    struct
+    {
+        s32 time;
+        s32 speed;
+        s32 action;
+        s32 side;
+    } turn;
+
+    struct
+    {
+        s32 side;
+        s32 count;
+        s32 speed;
+        s32 step;
+    } sway;
+
+    struct
+    {
+        s32 side;
+        s32 speed;
+    } roll;
+
+    struct
+    {
+        s32 kind;
+        s32 rotation;
+        s32 scale;
+    } spin;
+
+    /* a link of a chain that circles a point */
+    struct
+    {
+        s32 angle; /* 8.8, 256 for a full turn */
+        s32 radius;
+        s32 centerX;
+        s32 centerY;
+    } ring;
+
+    /* sprites on a circle around the actor */
+    struct
+    {
+        s32 radius; /* 8.8 */
+    } circle;
+
+    /* a snake-like body: its parts circle the point it moves along */
+    struct
+    {
+        s32 radius;
+        s32 x;
+        s32 y;
+        s32 angle;
+    } coil;
+
+    struct
+    {
+        s32 row; /* of gStepSequenceTable */
+        s32 launched;
+        s32 frame;
+        s32 loops;
+    } sequence;
+
+    struct
+    {
+        s32 skip;
+        s32 unused[2];
+        s32 pos;
+    } script;
+
+    struct
+    {
+        s32 index; /* 0 or 1: which of the pair */
+        s32 pattern;
+    } shot;
+
+    struct
+    {
+        s32 unused;
+        s32 start; /* frames until it moves */
+        s32 animSpeed;
+        s32 curve;
+    } entrance;
+
+    /* icons of the battle display */
+    struct
+    {
+        s32 kind;
+        s32 state;
+    } icon;
+
+    struct
+    {
+        s32 index; /* of gAngleStepTable */
+        s32 up;
+        s32 unused;
+        s32 phase;
+    } scene;
+
+    /* bros attacks: the hero who swings the hammer; button is the one that has to stay held */
+    struct
+    {
+        s32 wait; /* frames before the next jump */
+        s32 angle; /* 8.8 degrees */
+        s32 spin; /* added to angle every frame */
+        s32 button;
+    } swing;
+
+    struct
+    {
+        s32 hits; /* presses in time */
+        s32 shots;
+        s32 stage;
+        s32 waiting;
+    } press;
+
+    struct
+    {
+        s32 presses;
+        s32 button; /* the next one to press, A and B in turn */
+        s32 unused;
+        s32 landed;
+    } mash;
+
+    struct
+    {
+        s32 unused[2];
+        s32 presses;
+        s32 until; /* progress after which presses no longer count */
+    } dash;
+
+    struct
+    {
+        s32 unused[3];
+        s32 joined;
+    } partner;
+
+    /* the enemies a bros attack hits one after the other */
+    struct
+    {
+        s32 next; /* World.slots index, -1: none */
+        s32 turns;
+        s32 raised;
+        s32 height;
+    } queue;
+
+    /* the heroes run from the battle */
+    struct
+    {
+        s32 x;
+        s32 frames;
+        s32 stumbles;
+    } flee;
+};
+
 /* A battle object (0xD0 bytes): positions are 8.8 fixed point, Z is the height. */
 struct Actor
 {
@@ -171,10 +427,7 @@ struct Actor
     s16 arcHeight; /* height of a jump arc set up by place_targets / set_motion_offsets */
     s32 dhStep; /* vertical velocity, added to dh every step */
     s32 ground;
-    s32 param9C; /* arc flight: height curve (negative); else a mode / spin value */
-    s32 paramA0; /* arc flight: its length in frames */
-    s32 paramA4; /* arc flight: x distance to the target (8.8) */
-    s32 paramA8; /* arc flight: y distance to the target (8.8) */
+    union ActorWork work;
     s16 timer; /* frames in the current state; step_motion keeps the progress before its last step here */
 
     union
@@ -204,6 +457,15 @@ struct Actor
     union ActorStatusArgByte statusArg; /* most often the chance in percent */
     u8 fillerCD[0xD0 - 0xCD];
 };
+
+/* Hands the entry's arguments on to an object the actor spawned */
+static inline void pass_work(struct Actor *to, const struct Actor *from)
+{
+    to->work.vars[0] = from->work.vars[0];
+    to->work.vars[1] = from->work.vars[1];
+    to->work.vars[2] = from->work.vars[2];
+    to->work.vars[3] = from->work.vars[3];
+}
 
 /* Actor.u.timing, bits 12-15: how the button press that a hero's move waits for turned out */
 enum TimingResult

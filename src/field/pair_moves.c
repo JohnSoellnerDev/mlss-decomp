@@ -8,7 +8,6 @@
 #include "struct/field_obj.h"
 #include "struct/lo3_bits.h"
 #include "struct/vt_slot.h"
-#include "struct/bits1.h"
 #include "struct/pair_vt_slot.h"
 #include "struct/sprite.h"
 #include "structs.h"

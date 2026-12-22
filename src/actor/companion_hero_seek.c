@@ -22,7 +22,7 @@
 #include "system/interwork_glue.h"
 #include "globals.h"
 
-/* A sprite attached to a body (kept in its paramA8), drawn at the body's sprite position. */
+/* A sprite attached to a body (kept in its vars[3]), drawn at the body's sprite position. */
 struct PoseTimer
 {
     u16 unk0;                   /* screen x */
@@ -83,7 +83,7 @@ void spawn_two_children(struct Actor *body)
 /*
  * Idle loop of a body with up to two children (the child and its child); ends when there is no child.
  * Plays sound 0x15D every 30-69 frames and effect 0x2C7D every 50-59 frames. A child carrying an
- * attached sprite (paramA8) is drawn just in front of its partner with the attached sprite just behind
+ * attached sprite (vars[3]) is drawn just in front of its partner with the attached sprite just behind
  * it, at the same spot. When only one of the two has one, the other is ordered against it by y; when
  * neither has one, both take SPRITE_ORDER_DEFAULT.
  */
@@ -107,15 +107,15 @@ void update_pose_timers(struct Actor *body)
         set_slot_value(0x15D, -1);
         body->u.timing = rand_below(40, mt19937_next()) + 30;
     }
-    if (--body->paramA8 < 0)
+    if (--body->work.vars[3] < 0)
     {
         effect_spawn_at(0x2C7D, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
-        body->paramA8 = rand_below(10, mt19937_next()) + 50;
+        body->work.vars[3] = rand_below(10, mt19937_next()) + 50;
     }
     /* bit 0: the child was placed by its attached sprite, bit 1: the grandchild */
     placed = 0;
     child = body->child;
-    attached = (struct PoseTimer *)child->paramA8;
+    attached = (struct PoseTimer *)child->work.vars[3];
     if (attached != NULL)
     {
         u16 partnerOrder = child->owner->sprite->depth;
@@ -127,9 +127,9 @@ void update_pose_timers(struct Actor *body)
         placed = 1;
     }
     grand = body->child->child;
-    if (grand != NULL && grand->paramA8 != 0)
+    if (grand != NULL && grand->work.vars[3] != 0)
     {
-        struct PoseTimer *grandAttached = (struct PoseTimer *)grand->paramA8;
+        struct PoseTimer *grandAttached = (struct PoseTimer *)grand->work.vars[3];
         u16 grandPartnerOrder = grand->owner->sprite->depth;
 
         grand->sprite->depth = grandPartnerOrder + 1;
@@ -169,7 +169,7 @@ void update_pose_timers(struct Actor *body)
 void init_random_timer(struct Actor *body)
 {
     body->owner = NULL;
-    body->paramA8 = 0;
+    body->work.vars[3] = 0;
     sprite_set_action(body, 0, 0x40C0, 0);
     body->sprite->flags.bits.mode = 1;
     body->vx = rand_below(0, mt19937_next()) + 0x14;
@@ -226,7 +226,7 @@ void seek_hero(struct Actor *body)
         if (frame == body->sprite->frameCount)
             frame = 0;
         obj_load_record(link, 0, frame, NULL, 0);
-        body->paramA8 = (s32)link;
+        body->work.vars[3] = (s32)link;
         link->oam.bits.objMode = 1;
         link->x = body->sprite->x;
         link->y = body->sprite->y;
@@ -301,8 +301,8 @@ void fall_and_release(struct Actor *body)
                 otherHero = heroA;
             obj_detach_active(otherHero->sprite);
         }
-        obj_release_node((void *)partner->paramA8);
-        partner->paramA8 = 0;
+        obj_release_node((void *)partner->work.vars[3]);
+        partner->work.vars[3] = 0;
         body->owner = &partner->part->body;
         partner->owner = NULL;
         body->state = place_at_focus_y;
@@ -392,7 +392,7 @@ void hide_and_reset_slot(struct Actor *body)
 }
 
 /* Once the body's sprite is idle (flags bit 3), sets it to sprite 0x40BE in mode 0 and picks
-   two random pose timers: dx in 30..69 and paramA8 in 50..59. Then the body goes to
+   two random pose timers: dx in 30..69 and vars[3] in 50..59. Then the body goes to
    update_pose_timers. */
 void random_timers_init(struct Actor *body)
 {
@@ -401,7 +401,7 @@ void random_timers_init(struct Actor *body)
         sprite_set_action(body, 0, 0x40BE, 0);
         body->sprite->flags.bits.mode = 0;
         body->u.timing = rand_below(0x28, mt19937_next()) + 0x1E;
-        body->paramA8 = rand_below(0xA, mt19937_next()) + 0x32;
+        body->work.vars[3] = rand_below(0xA, mt19937_next()) + 0x32;
         body->state = update_pose_timers;
     }
 }
@@ -456,7 +456,7 @@ void start_anim4_fx(struct Actor *body)
     }
 }
 
-/* Starts a hero body's animation: if its param9C is set, plays action 2 when its partner is hero A and
+/* Starts a hero body's animation: if its vars[0] is set, plays action 2 when its partner is hero A and
  * action 5 otherwise (sprite mode 1). Then spawns effect 0x11E6 on the body and hands over to
  * follow_hero_anim. */
 void start_anim_by_hero(struct Actor *body)
@@ -464,7 +464,7 @@ void start_anim_by_hero(struct Actor *body)
     struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *partner = body->owner;
 
-    if (body->param9C != 0)
+    if (body->work.vars[0] != 0)
     {
         if (partner == heroA)
         {
@@ -631,7 +631,7 @@ void follow_hero_anim(struct Actor *body)
     struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *partner = body->owner;
 
-    if (body->param9C == 0 || body->sprite->flags.bits.animDone)
+    if (body->work.vars[0] == 0 || body->sprite->flags.bits.animDone)
     {
         set_slot_value(0x65, -1);
         if (partner == hero_a)
@@ -939,7 +939,7 @@ void start_anim1_b(struct Actor *body)
  * always spawns effect 0x11E6 at the body's position and moves on to start_anim9. */
 void fx_anim8(struct Actor *body)
 {
-    if (body->param9C != 0)
+    if (body->work.vars[0] != 0)
     {
         sprite_set_action(body, 8, 0x40BF, 0);
         body->sprite->flags.bits.mode = 1;
@@ -952,7 +952,7 @@ void fx_anim8(struct Actor *body)
  * 0x65, plays art 0x40BF with sprite mode 1, then moves on to start_anim10. */
 void start_anim9(struct Actor *body)
 {
-    if (body->param9C == 0 || body->sprite->flags.bits.animDone)
+    if (body->work.vars[0] == 0 || body->sprite->flags.bits.animDone)
     {
         set_slot_value(0x65, -1);
         sprite_set_action(body, 9, 0x40BF, 0);

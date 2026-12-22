@@ -17,14 +17,14 @@
 #include "battle/partner_contact.h"
 #include "system/mt19937.h"
 
-/* The hop this actor flies in (height speed in targetH, gravity paramA8). On landing it
+/* The hop this actor flies in (height speed in targetH, gravity vars[3]). On landing it
  * plays action 3 and walks at speed 0x180 to 48 px beside the owner's part, back on the ground
  * (baseH), with handlers obj_link_owner_then_wait / obj_query_part_then_idle; sound 0x81 plays while
  * obj_pick_random_target waits for it to arrive. */
 void actor_fly_then_land_ext(struct Actor *obj)
 {
     obj->posZ += obj->targetZ;    /* targetH: height speed while hopping */
-    obj->targetZ -= obj->paramA8; /* gravity */
+    obj->targetZ -= obj->work.vars[3]; /* gravity */
     if (obj->posZ <= 0)
     {
         obj->posZ = 0;
@@ -60,21 +60,21 @@ void actor_move_countdown_next(struct Actor *obj)
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
         start_motion(obj);
-        movesLeft = obj->param9C - 1;
-        obj->param9C = movesLeft;
+        movesLeft = obj->work.vars[0] - 1;
+        obj->work.vars[0] = movesLeft;
         obj->state = movesLeft > 0 ? obj_pick_random_target : obj_index_zero_idle;
     }
 }
 
 /* Waits until the state system is free, then queues sound 0x55 and shows the actor picking up its
-   child: variant 1 (param9C == 1) plays action 7 with effect 0x1D5A, the other plays action 9 with
+   child: variant 1 (aim.hero == 1) plays action 7 with effect 0x1D5A, the other plays action 9 with
    effect 0x1D6E, both at its base position. Then actor_spawn_child_4072 spawns the child. */
 void actor_wait_ready_show_sprite(struct Actor *obj)
 {
     if (is_state_busy() == 0)
     {
         set_slot_value(0x55, -1);
-        if (obj->param9C == 1)
+        if (obj->work.aim.hero == 1)
         {
             sprite_set_action(obj, 7, 0, 0);
             effect_spawn_at(0x1D5A, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
@@ -88,9 +88,9 @@ void actor_wait_ready_show_sprite(struct Actor *obj)
     }
 }
 
-/* Once the animation is done, plays action 4 (variant by param9C) and spawns the carried child
+/* Once the animation is done, plays action 4 (variant by aim.hero) and spawns the carried child
    (object 0x4072) at the actor's base position, set up like the actor (owner, link, facing),
-   its param9C (hit flag) cleared. Then starts 3 hops toward the owner's part
+   its aim.hero (hit flag) cleared. Then starts 3 hops toward the owner's part
    (actor_aim_and_count; targetX counts the hops left, targetY keeps the sprite variant). */
 void actor_spawn_child_4072(struct Actor *obj)
 {
@@ -98,7 +98,7 @@ void actor_spawn_child_4072(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        if (obj->param9C == 1)
+        if (obj->work.aim.hero == 1)
         {
             sprite_set_action(obj, 4, 0x2000, 0);
         }
@@ -121,16 +121,16 @@ void actor_spawn_child_4072(struct Actor *obj)
         child->handlers[0] = NULL;
         child->handlers[2] = obj_find_slot;
         child->state = NULL;
-        child->param9C = 0;
+        child->work.aim.hero = 0;
         /* hops left, sprite variant */
         obj->targetX = 3;
-        obj->targetY = obj->param9C;
+        obj->targetY = obj->work.aim.hero;
         obj->state = actor_aim_and_count;
     }
 }
 
 /* Between hops toward the owner's part (targetX counts the hops left, targetY picks the sprite
-   variant). If the child (0x4072) was hit (its param9C set), drops it and falls
+   variant). If the child (0x4072) was hit (its vars[0] set), drops it and falls
    (jump_obj_fall_step). Otherwise, once the animation is done, plays action 5 and starts the next
    hop: actor_jump_to_target_a with more than one left, actor_jump_to_target_b with one, and with
    none a 40-frame arc of random height 0x30-0x3F straight to the owner's part (obj_jump_arc_land). */
@@ -138,10 +138,10 @@ void actor_aim_and_count(struct Actor *obj)
 {
     struct Actor *child = obj->child;
 
-    if (child->param9C != 0)
+    if (child->work.vars[0] != 0)
     {
-        obj->param9C = 0x300;
-        obj->paramA0 = 0x66;
+        obj->work.fall.speed = 0x300;
+        obj->work.fall.gravity = 0x66;
         obj->state = jump_obj_fall_step;
         obj_release(child);
         return;
@@ -180,10 +180,10 @@ void actor_aim_and_count(struct Actor *obj)
             curve = (peak << 8) / 400;
             if (curve == 1)
                 curve = 2;
-            obj->param9C = -curve;
-            obj->paramA0 = 0x28;
-            obj->paramA4 = distX;
-            obj->paramA8 = distY;
+            obj->work.arc.curve = -curve;
+            obj->work.fall.gravity = 0x28;
+            obj->work.arc.dx = distX;
+            obj->work.arc.dy = distY;
             obj->timer = 0;
             obj->state = obj_jump_arc_land;
         }
@@ -191,18 +191,18 @@ void actor_aim_and_count(struct Actor *obj)
 }
 
 /* One of several hops toward the owner's part (targetX counts the hops left). If the child (0x4072)
-   was hit (its param9C set), drops it and falls (jump_obj_fall_step). Otherwise starts a 40-frame
+   was hit (its vars[0] set), drops it and falls (jump_obj_fall_step). Otherwise starts a 40-frame
    arc (obj_jump_arc) of random height 0x30-0x3F that covers an even share of the x distance to
    16 px right of the owner's part, landing at a random y of 0x50-0x8F px. */
 void actor_jump_to_target_a(struct Actor *obj)
 {
     struct Actor *child = obj->child;
-    s32 childHit = child->param9C;
+    s32 childHit = child->work.vars[0];
 
     if (childHit != 0)
     {
-        obj->param9C = 0x300;
-        obj->paramA0 = 0x66;
+        obj->work.fall.speed = 0x300;
+        obj->work.fall.gravity = 0x66;
         obj->state = jump_obj_fall_step;
         obj_release(child);
     }
@@ -237,27 +237,27 @@ void actor_jump_to_target_a(struct Actor *obj)
         curve = (peak << 8) / 400;
         if (curve == 1)
             curve = 2;
-        obj->param9C = -curve;
-        obj->paramA0 = 0x28;
-        obj->paramA4 = distX;
-        obj->paramA8 = distY;
+        obj->work.arc.curve = -curve;
+        obj->work.fall.gravity = 0x28;
+        obj->work.arc.dx = distX;
+        obj->work.arc.dy = distY;
         obj->timer = childHit;
         obj->state = obj_jump_arc;
     }
 }
 
-/* The last hop toward the owner's part. If the child (0x4072) was hit (its param9C set), drops
+/* The last hop toward the owner's part. If the child (0x4072) was hit (its vars[0] set), drops
    it and falls (jump_obj_fall_step). Otherwise starts a 40-frame arc (obj_jump_arc) of random
    height 0x30-0x3F that lands 28 px right of the owner's part, on its y. */
 void actor_jump_to_target_b(struct Actor *obj)
 {
     struct Actor *child = obj->child;
-    s32 childHit = child->param9C;
+    s32 childHit = child->work.vars[0];
 
     if (childHit != 0)
     {
-        obj->param9C = 0x300;
-        obj->paramA0 = 0x66;
+        obj->work.fall.speed = 0x300;
+        obj->work.fall.gravity = 0x66;
         obj->state = jump_obj_fall_step;
         obj_release(child);
     }
@@ -286,10 +286,10 @@ void actor_jump_to_target_b(struct Actor *obj)
         curve = (peak << 8) / 400;
         if (curve == 1)
             curve = 2;
-        obj->param9C = -curve;
-        obj->paramA0 = 0x28;
-        obj->paramA4 = distX;
-        obj->paramA8 = distY;
+        obj->work.arc.curve = -curve;
+        obj->work.fall.gravity = 0x28;
+        obj->work.arc.dx = distX;
+        obj->work.arc.dy = distY;
         obj->timer = childHit;
         obj->state = obj_jump_arc;
     }
@@ -302,10 +302,10 @@ void obj_jump_arc(struct Actor *obj)
 {
     struct Actor *child = obj->child;
 
-    if (child->param9C != 0)
+    if (child->work.vars[0] != 0)
     {
-        obj->param9C = 0x300;
-        obj->paramA0 = 0x66;
+        obj->work.fall.speed = 0x300;
+        obj->work.fall.gravity = 0x66;
         obj->state = jump_obj_fall_step;
         obj_release(child);
     }
@@ -314,20 +314,20 @@ void obj_jump_arc(struct Actor *obj)
         s32 arcX;
         s32 arcY;
 
-        arcX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
+        arcX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
         obj->posX = arcX;
-        arcY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
+        arcY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
         obj->posY = arcY;
         {
-            s32 fromPeak = obj->timer - obj->paramA0 / 2;
+            s32 fromPeak = obj->timer - obj->work.arc.frames / 2;
 
-            obj->posZ = (fromPeak * fromPeak) * obj->param9C + (obj->targetZ << 8) + (obj->dh << 8);
+            obj->posZ = (fromPeak * fromPeak) * obj->work.arc.curve + (obj->targetZ << 8) + (obj->dh << 8);
         }
         child->posX = arcX;
         child->posY = obj->posY;
         child->posZ = obj->posZ;
         obj->timer++;
-        if (obj->timer == obj->paramA0 / 2)
+        if (obj->timer == obj->work.arc.frames / 2)
         {
             register u32 variant asm("r2");
 
@@ -338,7 +338,7 @@ void obj_jump_arc(struct Actor *obj)
             sprite_set_action(obj, 6, variant, 0);
             obj->sprite->flags.bits.mode = 1;
         }
-        if (obj->timer > obj->paramA0)
+        if (obj->timer > obj->work.arc.frames)
         {
             if (obj->targetY == 1)
                 sprite_set_action(obj, 4, 0x2000, 0);
@@ -363,25 +363,26 @@ void obj_jump_arc_land(struct Actor *obj)
     s32 arcX;
 
     child = obj->child;
-    if (child->param9C != 0)
+    if (child->work.vars[0] != 0)
     {
-        obj->param9C = 0x300;
-        obj->paramA0 = 0x66;
+        obj->work.fall.speed = 0x300;
+        obj->work.fall.gravity = 0x66;
         obj->state = jump_obj_fall_step;
         obj_release(child);
     }
     else
     {
-        arcX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
+        arcX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
         obj->posX = arcX;
-        obj->posY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
-        obj->posZ = (obj->timer - obj->paramA0 / 2) * (obj->timer - obj->paramA0 / 2) * obj->param9C +
+        obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
+        obj->posZ = (obj->timer - obj->work.arc.frames / 2) * (obj->timer - obj->work.arc.frames / 2) *
+                        obj->work.arc.curve +
                     (obj->targetZ << 8) + (obj->dh << 8);
         child->posX = arcX;
         child->posY = obj->posY;
         child->posZ = obj->posZ;
         obj->timer++;
-        if (obj->timer == obj->paramA0 / 2)
+        if (obj->timer == obj->work.arc.frames / 2)
         {
             register u32 variant asm("r2");
 
@@ -392,7 +393,7 @@ void obj_jump_arc_land(struct Actor *obj)
             sprite_set_action(obj, 6, variant, 0);
             obj->sprite->flags.bits.mode = 1;
         }
-        if (obj->timer > obj->paramA0 / 2 && obj->posZ < obj->owner->part->homeZ + 0x1800)
+        if (obj->timer > obj->work.arc.frames / 2 && obj->posZ < obj->owner->part->homeZ + 0x1800)
         {
             register u32 variant asm("r2");
 
@@ -461,17 +462,17 @@ void obj_jump_setup(struct Actor *obj)
         {
             curve = 2;
         }
-        obj->param9C = -curve;
-        obj->paramA0 = duration;
-        obj->paramA4 = spanX;
-        obj->paramA8 = spanY;
+        obj->work.arc.curve = -curve;
+        obj->work.arc.frames = duration;
+        obj->work.arc.dx = spanX;
+        obj->work.arc.dy = spanY;
         obj->timer = 0;
         obj->state = obj_jump_arc_fly;
     }
 }
 
 /* One frame of the jump set up by obj_jump_setup: moves obj (and its child with it) along a
- * parabola over paramA0 frames; at the apex it takes the falling pose (action 6), and when the
+ * parabola over arc.frames frames; at the apex it takes the falling pose (action 6), and when the
  * time is up it lands with action 8 and effect 0x1D82 (targetY == 1) or action 0xA and effect
  * 0x1D90 at its part's target, then waits in jump_obj_pose_active_idle. */
 void obj_jump_arc_fly(struct Actor *obj)
@@ -479,16 +480,17 @@ void obj_jump_arc_fly(struct Actor *obj)
     struct Actor *child;
     struct ActorPart *part;
 
-    obj->posX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
-    obj->posY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
-    obj->posZ = (obj->timer - obj->paramA0 / 2) * (obj->timer - obj->paramA0 / 2) * obj->param9C +
+    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
+    obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
+    obj->posZ = (obj->timer - obj->work.arc.frames / 2) * (obj->timer - obj->work.arc.frames / 2) *
+                    obj->work.arc.curve +
                 (obj->targetZ << 8) + (obj->dh << 8);
     obj->timer++;
     child = obj->child;
     child->posX = obj->posX;
     child->posY = obj->posY;
     child->posZ = obj->posZ;
-    if (obj->timer == obj->paramA0 / 2)
+    if (obj->timer == obj->work.arc.frames / 2)
     {
         register u32 animId asm("r2");
 
@@ -499,7 +501,7 @@ void obj_jump_arc_fly(struct Actor *obj)
         sprite_set_action(obj, 6, animId, 0);
         obj->sprite->flags.bits.mode = 1;
     }
-    if (obj->timer > obj->paramA0)
+    if (obj->timer > obj->work.arc.frames)
     {
         if (obj->targetY == 1)
         {
@@ -518,7 +520,7 @@ void obj_jump_arc_fly(struct Actor *obj)
 }
 
 /* Knocked out of a hop (its child was hit): drifts right 0x133 a frame while the height follows
-   the vertical speed (param9C) and the gravity (paramA0) slows it. On the ground: plays the
+   the vertical speed (fall.speed) and the gravity (fall.gravity) slows it. On the ground: plays the
    landing action and effect for its sprite variant (targetY 1: Mario's, action 8 and effect
    0x1D82; otherwise Luigi's, action 0xA and effect 0x1D90) at its base position, then waits in
    obj_land_pose_link. */
@@ -527,8 +529,8 @@ void jump_obj_fall_step(struct Actor *obj)
     if (obj->posZ > 0)
     {
         obj->posX += 0x133;
-        obj->posZ += obj->param9C;
-        obj->param9C -= obj->paramA0;
+        obj->posZ += obj->work.fall.speed;
+        obj->work.fall.speed -= obj->work.fall.gravity;
     }
     else
     {
@@ -562,7 +564,7 @@ void obj_land_pose_link(struct Actor *obj)
     }
 }
 
-/* Returns the slot lookup_slot finds for obj. If there is none, sets obj's param9C to 1 and returns 0. */
+/* Returns the slot lookup_slot finds for obj. If there is none, sets obj's aim.hero to 1 and returns 0. */
 u32 obj_find_slot(struct Actor *obj, u32 slot)
 {
     u32 found = lookup_slot(obj, slot);
@@ -571,7 +573,7 @@ u32 obj_find_slot(struct Actor *obj, u32 slot)
     {
         return found;
     }
-    obj->param9C = 1;
+    obj->work.aim.hero = 1;
     return 0;
 }
 
@@ -630,8 +632,8 @@ void obj_index_zero_timer(struct Actor *obj)
     }
 }
 
-/* For the index-0 object: stops song 0x81, picks a random target between paramA0 and paramA4
- * into paramA8, and moves on to obj_counter_motion_to_owner. */
+/* For the index-0 object: stops song 0x81, picks a random target between vars[1] and vars[2]
+ * into vars[3], and moves on to obj_counter_motion_to_owner. */
 void obj_pick_random_target(struct Actor *obj)
 {
     s32 range;
@@ -639,37 +641,37 @@ void obj_pick_random_target(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x81);
-        range = obj->paramA4 - obj->paramA0;
-        obj->paramA8 = obj->paramA0 + mt19937_next() % range;
+        range = obj->work.vars[2] - obj->work.vars[1];
+        obj->work.vars[3] = obj->work.vars[1] + mt19937_next() % range;
         obj->state = obj_counter_motion_to_owner;
     }
 }
 
-/* Records in param9C whether the owner's part holds a slot (1) or none (0, slot == -1), then moves the
+/* Records in aim.hero whether the owner's part holds a slot (1) or none (0, slot == -1), then moves the
  * object to actor_wait_ready_show_sprite. Always returns 1. */
 u32 obj_check_owner_slot(struct Actor *obj)
 {
     if (obj->owner->part->id == -1)
     {
-        obj->param9C = 0;
+        obj->work.aim.hero = 0;
     }
     else
     {
-        obj->param9C = 1;
+        obj->work.aim.hero = 1;
     }
     obj->state = actor_wait_ready_show_sprite;
     return 1;
 }
 
-/* First-run setup for a random step sequence: when param9C is unset, picks 1-4 (mt19937 & 3 + 1) and sets
-   the 20 and 60 frame counters (paramA0, paramA4). Then the object waits in obj_wait_busy_then_state. */
+/* First-run setup for a random step sequence: when vars[0] is unset, picks 1-4 (mt19937 & 3 + 1) and sets
+   the 20 and 60 frame counters (vars[1], vars[2]). Then the object waits in obj_wait_busy_then_state. */
 u32 obj_init_random_steps(struct Actor *obj)
 {
-    if (obj->param9C == 0)
+    if (obj->work.vars[0] == 0)
     {
-        obj->param9C = (mt19937_next() & 3) + 1;
-        obj->paramA0 = 0x14;
-        obj->paramA4 = 0x3C;
+        obj->work.vars[0] = (mt19937_next() & 3) + 1;
+        obj->work.vars[1] = 0x14;
+        obj->work.vars[2] = 0x3C;
     }
     obj->state = obj_wait_busy_then_state;
     return 1;
@@ -688,15 +690,15 @@ void obj_timer_effect_then_state(struct Actor *obj)
     }
 }
 
-/* Counts down paramA8 each frame. When it runs out, the counter sprite switches to action 4 and
+/* Counts down vars[3] each frame. When it runs out, the counter sprite switches to action 4 and
  * starts moving to a spot 0x1600 to the right of its owner's part target, at the owner's
  * target Y and its base height, then waits in obj_index_zero_timer. */
 void obj_counter_motion_to_owner(struct Actor *obj)
 {
-    s32 timer = obj->paramA8;
+    s32 timer = obj->work.vars[3];
 
     timer--;
-    obj->paramA8 = timer;
+    obj->work.vars[3] = timer;
     if (timer <= 0)
     {
         sprite_set_action(obj, 4, 0, 0);
@@ -712,19 +714,19 @@ void obj_counter_motion_to_owner(struct Actor *obj)
 }
 
 /* Waits until the world is free (is_state_busy is 0), then starts the hop: sprite action 2, height speed 0x300
- * (targetH), gravity 0x66 (paramA8). The state then becomes actor_fly_then_land_ext. */
+ * (targetH), gravity 0x66 (vars[3]). The state then becomes actor_fly_then_land_ext. */
 void obj_wait_busy_then_state(struct Actor *obj)
 {
     if (is_state_busy() == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
         obj->targetZ = 0x300;
-        obj->paramA8 = 0x66;
+        obj->work.vars[3] = 0x66;
         obj->state = actor_fly_then_land_ext;
     }
 }
 
-/* Once the pose is active (flags & 8), starts the object's motion to its owner's part target, paramA4 px
+/* Once the pose is active (flags & 8), starts the object's motion to its owner's part target, vars[2] px
  * to the side (<< 8 for 1/256 px), at height baseH and speed 0x200, then waits in obj_index_zero_random_wait.
  * Sound slot 0x81 is set to its current volume (-1) at the same time. */
 void obj_pose_active_move_to_owner(struct Actor *obj)
@@ -732,7 +734,7 @@ void obj_pose_active_move_to_owner(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
-        obj->targetX = obj->owner->part->homeX + (obj->paramA4 << 8);
+        obj->targetX = obj->owner->part->homeX + (obj->work.vars[2] << 8);
         obj->targetY = obj->owner->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->flags.bits.absTarget = 1;
@@ -767,7 +769,7 @@ void obj_timer_move_then_sprite(struct Actor *obj)
 }
 
 /* Counts the timer down; when it runs out, plans a parabolic jump from the current position to the
-   owner's part target: duration = horizontal distance / speed (param9C), height curve = baseH / duration^2,
+   owner's part target: duration = horizontal distance / speed (vars[0]), height curve = baseH / duration^2,
    then hands over to obj_arc_descend and plays sound 0x111 (set_slot_value queues a song). */
 void obj_timer_arc_setup(struct Actor *obj)
 {
@@ -787,16 +789,16 @@ void obj_timer_arc_setup(struct Actor *obj)
         obj->dh = obj->baseZ / 0x100;
         spanX = obj->targetX - (obj->u.dx << 8);
         spanY = obj->targetY - (obj->dy << 8);
-        duration = SQRT(spanX * spanX + spanY * spanY) / obj->param9C;
+        duration = SQRT(spanX * spanX + spanY * spanY) / obj->work.vars[0];
         curve = obj->baseZ / (duration * duration);
         if (curve == 1)
         {
             curve = 2;
         }
-        obj->param9C = curve;
-        obj->paramA0 = duration;
-        obj->paramA4 = spanX;
-        obj->paramA8 = spanY;
+        obj->work.arc.curve = curve;
+        obj->work.arc.frames = duration;
+        obj->work.arc.dx = spanX;
+        obj->work.arc.dy = spanY;
         obj->timer = 0;
         obj->flags77.bits.hitOnce = 1;
         obj_list_push_default(obj);
@@ -807,18 +809,19 @@ void obj_timer_arc_setup(struct Actor *obj)
     }
 }
 
-/* Flies the arc obj_timer_arc_setup planned: x/y move linearly by (paramA4, paramA8) per paramA0
- * frames from (dx, dy), and the height is param9C * (t - paramA0)^2, so the object comes down on
- * the target at t = paramA0 and swings back up past it. After 2 * paramA0 frames it leaves the
+/* Flies the arc obj_timer_arc_setup planned: x/y move linearly by (arc.dx, arc.dy) per arc.frames
+ * frames from (dx, dy), and the height is arc.curve * (t - arc.frames)^2, so the object comes down on
+ * the target at t = arc.frames and swings back up past it. After 2 * arc.frames frames it leaves the
  * update list, re-enters from x = 0x100 at its part's target y and height, moves (speed 0x180)
  * onto its part's target, stops sound 0x111 and waits in obj_index_zero_clear_state. */
 void obj_arc_descend(struct Actor *obj)
 {
-    obj->posX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
-    obj->posY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
-    obj->posZ = ((obj->timer - obj->paramA0) * (obj->timer - obj->paramA0)) * obj->param9C;
+    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
+    obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
+    obj->posZ =
+        ((obj->timer - obj->work.arc.frames) * (obj->timer - obj->work.arc.frames)) * obj->work.arc.curve;
     obj->timer++;
-    if (obj->timer > obj->paramA0 * 2)
+    if (obj->timer > obj->work.arc.frames * 2)
     {
         obj_list_remove(obj);
         obj->posX = 0x100 << 8;
@@ -924,14 +927,14 @@ void obj_index_zero_slot_timer(struct Actor *obj)
 }
 
 /* For the object at index 0: stops song 0x81, switches to sprite action 4 and waits a random
-   time, param9C plus a random amount below paramA0 frames, before obj_timer_move_then_sprite. */
+   time, vars[0] plus a random amount below vars[1] frames, before obj_timer_move_then_sprite. */
 void obj_index_zero_random_wait(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x81);
         sprite_set_action(obj, 4, 0, 0);
-        obj->timer = obj->param9C + mt19937_next() % obj->paramA0;
+        obj->timer = obj->work.vars[0] + mt19937_next() % obj->work.vars[1];
         obj->state = obj_timer_move_then_sprite;
     }
 }

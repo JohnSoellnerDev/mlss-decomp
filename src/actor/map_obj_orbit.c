@@ -1,4 +1,4 @@
-/* Orbit actors: the paramA4, move and slide states of map objects, and the chain head's orbit,
+/* Orbit actors: the vars[2], move and slide states of map objects, and the chain head's orbit,
  * slide and drop moves. */
 
 #include "global.h"
@@ -38,7 +38,7 @@ void map_view_map_obj_setup_sprites(struct Actor *obj)
         effect_spawn_at(0x10EE, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->state = map_obj_hide_step;
         upper = obj_spawn(obj->part, 0x408E, obj->baseX / 0x100, obj->baseY / 0x100 + 1,
-                          obj->baseZ / 0x100 + obj->paramA0, obj->sprite->oam.bits.flipX, 1);
+                          obj->baseZ / 0x100 + obj->work.vars[1], obj->sprite->oam.bits.flipX, 1);
         obj->child = upper;
         upper->flags78.bits.shadow = 2;
         inherit_flags_77(obj, upper);
@@ -49,15 +49,12 @@ void map_view_map_obj_setup_sprites(struct Actor *obj)
         obj_list_push_default(upper);
         upper->u.dx = 0x100;
         upper->timer = 0;
-        upper->param9C = obj->param9C;
-        upper->paramA0 = obj->paramA0;
-        upper->paramA4 = obj->paramA4;
-        upper->paramA8 = obj->paramA8;
+        pass_work(upper, obj);
         upper->drawGroup = obj->drawGroup;
         upper->sprite->scaleX = 0x10;
         upper->sprite->scaleY = 0x10;
         lower = obj_spawn(obj->part, 0x408F, obj->baseX / 0x100, obj->baseY / 0x100 - 1,
-                          obj->baseZ / 0x100 + obj->paramA0, obj->sprite->oam.bits.flipX, 1);
+                          obj->baseZ / 0x100 + obj->work.vars[1], obj->sprite->oam.bits.flipX, 1);
         upper->child = lower;
         lower->flags78.bits.shadow = 2;
         inherit_flags_77(obj, lower);
@@ -68,10 +65,7 @@ void map_view_map_obj_setup_sprites(struct Actor *obj)
         obj_list_push_default(lower);
         lower->u.dx = 0x100;
         lower->timer = 0;
-        lower->param9C = obj->param9C;
-        lower->paramA0 = obj->paramA0;
-        lower->paramA4 = obj->paramA4;
-        lower->paramA8 = obj->paramA8;
+        pass_work(lower, obj);
         lower->drawGroup = obj->drawGroup;
         lower->sprite->scaleX = 0x10;
         lower->sprite->scaleY = 0x10;
@@ -148,14 +142,14 @@ u32 set_obj_callback_0805e648(struct Actor *obj)
     return 1;
 }
 
-/* Starts a map object's move: its target is the owner part's target, shifted by its param9C column
+/* Starts a map object's move: its target is the owner part's target, shifted by its vars[0] column
    offset (8.8); sets an absolute target, starts the motion at speed 0x200 and switches to action 2 and
    map_obj_wait_index. */
 void map_obj_begin_move(struct Actor *obj)
 {
     struct Actor *owner = obj->owner;
 
-    obj->targetX = owner->part->homeX + (obj->param9C << 8);
+    obj->targetX = owner->part->homeX + (obj->work.vars[0] << 8);
     obj->targetY = owner->part->homeY;
     obj->targetZ = owner->part->homeZ;
     obj->flags.bits.absTarget = 1;
@@ -190,14 +184,14 @@ void map_obj_wait_ready(struct Actor *obj)
 }
 
 /* Once the object's pose reports its animation done (flags bit 3), plays action 4, starts the
- * paramA4 count-down (map_obj_count_down) with the object's paramA4 time, spawns effect 0x10E6 at its
+ * vars[2] count-down (map_obj_count_down) with the object's vars[2] time, spawns effect 0x10E6 at its
  * base position and clears slot 0x120 to -1. */
 void map_obj_place_and_count(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 4, 0, 0);
-        obj->timer = obj->paramA4;
+        obj->timer = obj->work.vars[2];
         obj->state = map_obj_count_down;
         effect_spawn_at(0x10E6, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         set_slot_value(0x120, -1);
@@ -227,15 +221,15 @@ static inline void map_obj_release_chain(struct Actor *obj)
     struct Actor *sprite = obj->child;
     struct Actor *sub = sprite->child;
 
-    sub->param9C = 1;
-    sub->child->param9C = 1;
+    sub->work.vars[0] = 1;
+    sub->child->work.vars[0] = 1;
     obj_release(sprite);
     obj_release(obj);
 }
 
 // When the current animation ends: switches to action 5, plays effect 0x12E2 and
 // spawns the attack: a head object (0x412E) trailing a chain of 11 sprite nodes, whose
-// movement depends on param9C (orbit out, slide left, slide fast left), plus a holder
+// movement depends on vars[0] (orbit out, slide left, slide fast left), plus a holder
 // (0x700C) and two pieces (0x412F) placed from offsets. Then waits in map_obj_settle.
 void map_obj_action5_spawn(struct Actor *obj)
 {
@@ -265,49 +259,57 @@ void map_obj_action5_spawn(struct Actor *obj)
         head->owner = obj->owner;
         head->drawGroup = obj->drawGroup;
 
-        switch (obj->param9C)
+        switch (obj->work.pick.variant)
         {
         case 0:
             head->targetX = obj->baseX - 0x1000;
             head->targetY = obj->baseY + 0x200;
             head->targetZ = obj->baseZ + 0x3000;
             head->timer = 0;
-            head->param9C = 0;
-            head->paramA8 =
+            head->work.coil.radius = 0;
+            head->work.coil.angle =
                 (arc_tan2((s16)((0x4000 - head->targetX) / 0x100), (s16)((0x4000 - head->targetY) / 0x100))
                  << 16) >>
                 24;
-            head->paramA0 = 0x200;
+            head->work.vars[1] = 0x200;
             head->state = map_obj_orbit_out;
             break;
         case 1:
+        {
+            struct ActorPart *home;
+
             head->u.dx = obj->baseX / 0x100 - 0x10;
             head->dy = obj->baseY / 0x100 + 2;
             head->dh = obj->baseZ / 0x100 + 0x30;
             head->targetX = head->u.dx << 8;
             head->targetY = head->dy << 8;
             head->targetZ = head->dh << 8;
-            head->paramA0 = obj->owner->part->homeX + 0x3000;
-            head->paramA4 = obj->owner->part->homeY;
-            head->param9C = 0xC;
-            head->paramA8 = 0x180;
+            head->work.coil.x = (home = obj->owner->part)->homeX + 0x3000;
+            head->work.coil.y = home->homeY;
+            head->work.coil.radius = 0xC;
+            head->work.coil.angle = 0x180;
             head->timer = 0;
             head->state = map_obj_slide_left;
             break;
+        }
         case 2:
+        {
+            struct ActorPart *home;
+
             head->u.dx = obj->baseX / 0x100 - 0x10;
             head->dy = obj->baseY / 0x100 + 2;
             head->dh = obj->baseZ / 0x100 + 0x30;
             head->targetX = head->u.dx << 8;
             head->targetY = head->dy << 8;
             head->targetZ = head->dh << 8;
-            head->paramA0 = obj->owner->part->homeX + 0x2800;
-            head->paramA4 = obj->owner->part->homeY;
-            head->param9C = 0x1000;
-            head->paramA8 = 0x160;
+            head->work.coil.x = (home = obj->owner->part)->homeX + 0x2800;
+            head->work.coil.y = home->homeY;
+            head->work.coil.radius = 0x1000;
+            head->work.coil.angle = 0x160;
             head->timer = 0;
             head->state = map_obj_slide_fast_left;
             break;
+        }
         }
 
         tail = ACTOR_NODE(head);
@@ -341,7 +343,7 @@ void map_obj_action5_spawn(struct Actor *obj)
         piece0->owner = obj->owner;
         obj_list_push_default(piece0);
         piece0->drawGroup = obj->drawGroup;
-        piece0->param9C = 0;
+        piece0->work.vars[0] = 0;
         piece0->u.dx = obj->baseX / 0x100 - 0x10;
         piece0->dy = obj->baseY / 0x100 + 2;
         piece0->dh = obj->baseZ / 0x100 + 0x30;
@@ -359,7 +361,7 @@ void map_obj_action5_spawn(struct Actor *obj)
         piece1->owner = obj->owner;
         obj_list_push_default(piece1);
         piece1->drawGroup = obj->drawGroup;
-        piece1->param9C = 0;
+        piece1->work.vars[0] = 0;
         piece1->u.dx = obj->baseX / 0x100 - 0x10;
         piece1->dy = obj->baseY / 0x100 + 2;
         piece1->dh = obj->baseZ / 0x100 + 0x30;
@@ -371,8 +373,8 @@ void map_obj_action5_spawn(struct Actor *obj)
     }
 }
 
-/* Chain head, first move of pattern 0: draws the chain, then moves the head `paramA0` (24.8) per frame
- * along `paramA8` toward (0x40, 0x40) px, while its wave (param9C, up to 0x38) widens and its phase
+/* Chain head, first move of pattern 0: draws the chain, then moves the head `vars[1]` (24.8) per frame
+ * along `coil.angle` toward (0x40, 0x40) px, while its wave (coil.radius, up to 0x38) widens and its phase
  * (timer) advances. Once there it holds still in map_obj_aim_down. */
 void map_obj_orbit_out(struct Actor *obj)
 {
@@ -381,18 +383,18 @@ void map_obj_orbit_out(struct Actor *obj)
     s32 speed;
     s32 mask;
 
-    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer, obj->param9C);
+    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer, obj->work.coil.radius);
     obj_set_sprite_offsets(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22);
-    speed = obj->paramA0 / 0x100;
+    speed = obj->work.vars[1] / 0x100;
     cosTable = gCosineTable;
-    angle = &obj->paramA8;
+    angle = &obj->work.coil.angle;
     mask = 0xFF;
     obj->targetX += speed * (cosTable[(u8)*angle] / 0x40);
-    speed = obj->paramA0 / 0x100;
+    speed = obj->work.vars[1] / 0x100;
     obj->targetY += speed * (gSineTable[*angle & mask] / 0x40);
-    if (obj->param9C <= 0x37)
+    if (obj->work.coil.radius <= 0x37)
     {
-        obj->param9C++;
+        obj->work.coil.radius++;
     }
     obj->timer = (obj->timer + 2) & mask;
     if (obj->targetX <= 0x4000)
@@ -401,37 +403,37 @@ void map_obj_orbit_out(struct Actor *obj)
         {
             obj->targetX = 0x4000;
             obj->targetY = 0x4000;
-            obj->paramA4 = 0;
+            obj->work.vars[2] = 0;
             obj->state = map_obj_aim_down;
         }
     }
 }
 
 /* Chain head, pattern 0, between map_obj_orbit_out and the fall: draws the chain while its wave
- * (param9C, up to 0x38) widens and its phase (timer) advances; once `paramA4` runs out it aims the
- * head at (0, 0xF0) px (8-bit paramA8), sets its speed to 1.5 px (0x180, 24.8) and goes on to
+ * (coil.radius, up to 0x38) widens and its phase (timer) advances; once `vars[2]` runs out it aims the
+ * head at (0, 0xF0) px (8-bit coil.angle), sets its speed to 1.5 px (0x180, 24.8) and goes on to
  * map_obj_orbit_wait. */
 void map_obj_aim_down(struct Actor *obj)
 {
     s32 toX;
     s32 toY;
 
-    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer, obj->param9C);
+    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer, obj->work.coil.radius);
     obj_set_sprite_offsets(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22);
     obj->timer = (obj->timer + 2) & 0xFF;
-    if (obj->param9C <= 0x37)
+    if (obj->work.coil.radius <= 0x37)
     {
-        obj->param9C++;
+        obj->work.coil.radius++;
     }
-    if (--obj->paramA4 <= 0)
+    if (--obj->work.vars[2] <= 0)
     {
         obj->state = map_obj_orbit_wait;
         toX = (s16)((0 - obj->targetX) / 0x100);
         toY = (s16)((0xF000 - obj->targetY) / 0x100);
         {
-            obj->paramA8 = (arc_tan2(toX, toY) << 16) >> 24;
+            obj->work.coil.angle = (arc_tan2(toX, toY) << 16) >> 24;
         }
-        obj->paramA0 = 0x180;
+        obj->work.vars[1] = 0x180;
         obj->timer = 0;
     }
 }
@@ -443,7 +445,7 @@ void map_obj_orbit_wait(struct Actor *obj)
 {
     s32 phase;
 
-    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer, obj->param9C);
+    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer, obj->work.coil.radius);
     obj_set_sprite_offsets(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22);
     phase = ((u16)obj->timer + 4) & 0xFF;
     phase--;
@@ -456,7 +458,7 @@ void map_obj_orbit_wait(struct Actor *obj)
 }
 
 /* Chain head, last move of pattern 0 (after map_obj_aim_down aimed it at (0, 0xF0) px): draws the
- * chain and moves the head `paramA0` (24.8) per frame along `paramA8` while its wave phase (timer)
+ * chain and moves the head `vars[1]` (24.8) per frame along `coil.angle` while its wave phase (timer)
  * advances; once it is below y 0xF0 px (off the bottom of the screen) the head and its chain are
  * released. */
 void map_obj_fall(struct Actor *obj)
@@ -468,12 +470,12 @@ void map_obj_fall(struct Actor *obj)
     s32 mask;
     s32 delta;
 
-    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer, obj->param9C);
+    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer, obj->work.coil.radius);
     obj_set_sprite_offsets(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22);
-    speedPtr = &obj->paramA0;
+    speedPtr = &obj->work.vars[1];
     speed = *speedPtr / 0x100;
     cosTable = gCosineTable;
-    anglePtr = &obj->paramA8;
+    anglePtr = &obj->work.coil.angle;
     mask = 0xFF;
     delta = speed * (cosTable[(u8)*anglePtr] / 0x40);
     obj->targetX += delta;
@@ -487,7 +489,7 @@ void map_obj_fall(struct Actor *obj)
 }
 
 /* Chain head, first move of pattern 1: moves the head 1.5 px (0x180, 24.8) left per frame along the
- * straight line from its start (dx, dy, in px) to (paramA0, paramA4) (the owner's part, 0x30 px to the
+ * straight line from its start (dx, dy, in px) to (coil.x, coil.y) (the owner's part, 0x30 px to the
  * right), drawing the chain while its wave phase (timer) advances. Past the end point it goes on
  * to map_obj_orbit_dy_down. */
 void map_obj_slide_left(struct Actor *obj)
@@ -501,26 +503,26 @@ void map_obj_slide_left(struct Actor *obj)
     obj->targetX -= 0x180;
     startX = obj->u.dx << 8;
     travelled = startX - obj->targetX;
-    spanX = startX - obj->paramA0;
+    spanX = startX - obj->work.coil.x;
     startY = obj->dy << 8;
-    spanY = startY - obj->paramA4;
+    spanY = startY - obj->work.coil.y;
     obj->targetY = startY - ((spanY * travelled) / spanX);
-    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer, obj->param9C);
+    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer, obj->work.coil.radius);
     obj_set_sprite_offsets(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22);
     obj->timer = (obj->timer + 2) & 0xFF;
-    if (obj->targetX < obj->paramA0)
+    if (obj->targetX < obj->work.coil.x)
     {
-        obj->paramA0 -= 0x30;
+        obj->work.coil.x -= 0x30;
         obj->dy = 0;
         obj->state = map_obj_orbit_dy_down;
     }
 }
 
-/* Orbit step that shrinks dy: keeps the object on its orbit around its target (paramA0 0x22),
- * advances the paramA8 timer by 2 a frame and takes 1 off dy. At dy 0 it switches to map_obj_orbit_dy_reset. */
+/* Orbit step that shrinks dy: keeps the object on its orbit around its target (vars[1] 0x22),
+ * advances the vars[3] timer by 2 a frame and takes 1 off dy. At dy 0 it switches to map_obj_orbit_dy_reset. */
 void map_obj_orbit_dy_down(struct Actor *obj)
 {
-    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer, obj->param9C);
+    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer, obj->work.coil.radius);
     obj_set_sprite_offsets(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22);
     obj->timer = (obj->timer + 2) & 0xFF;
     if (--obj->dy <= 0)
@@ -532,22 +534,22 @@ void map_obj_orbit_dy_down(struct Actor *obj)
 
 /* Chain head, pause before the second move: keeps the head where it is and draws the chain with
  * its wave phase (timer) advancing 4 a frame while dy counts down. Then dy becomes the start Y (in
- * px) of the next slide, the current end Y (paramA4), sound 0x10F is queued and the head goes on to
+ * px) of the next slide, the current end Y (coil.y), sound 0x10F is queued and the head goes on to
  * map_obj_slide_by_angle. */
 void map_obj_orbit_dy_reset(struct Actor *obj)
 {
-    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer, obj->param9C);
+    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer, obj->work.coil.radius);
     obj_set_sprite_offsets(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22);
     obj->timer = (obj->timer + 4) & 0xFF;
     if (--obj->dy <= 0)
     {
-        obj->dy = obj->paramA4 / 0x100;
+        obj->dy = obj->work.coil.y / 0x100;
         obj->state = map_obj_slide_by_angle;
         set_slot_value(0x10F, -1);
     }
 }
 
-/* Slides the object along a shallow arc: targetX moves by its paramA8 step, and targetY follows the line from the
+/* Slides the object along a shallow arc: targetX moves by its coil.angle step, and targetY follows the line from the
  * start point (dx, dy) to the target. Each frame it moves the sprite and advances its timer; once it passes
  * owner's part by 0x3000 it switches to map_obj_orbit_dh_down. */
 void map_obj_slide_by_angle(struct Actor *obj)
@@ -559,15 +561,15 @@ void map_obj_slide_by_angle(struct Actor *obj)
     s32 drop;
     register s32 angle asm("r1");
 
-    angle = obj->paramA8;
+    angle = obj->work.coil.angle;
     obj->targetX -= angle;
     startX = obj->u.dx << 8;
     travelled = startX - obj->targetX;
-    span = startX - obj->paramA0;
+    span = startX - obj->work.coil.x;
     startY = obj->dy << 8;
-    drop = startY - obj->paramA4;
+    drop = startY - obj->work.coil.y;
     obj->targetY = startY - ((drop * travelled) / span);
-    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer, obj->param9C);
+    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer, obj->work.coil.radius);
     obj_set_sprite_offsets(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22);
     obj->timer = (obj->timer + 4) & 0xFF;
     if (obj->targetX < obj->owner->part->homeX - 0x3000)
@@ -582,7 +584,7 @@ void map_obj_slide_by_angle(struct Actor *obj)
    hands over to map_obj_orbit_dh_reset. */
 void map_obj_orbit_dh_down(struct Actor *obj)
 {
-    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer, obj->param9C);
+    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer, obj->work.coil.radius);
     obj_set_sprite_offsets(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22);
     obj->timer = (obj->timer + 2) & 0xFF;
     if (--obj->dh <= 0)
@@ -594,23 +596,23 @@ void map_obj_orbit_dh_down(struct Actor *obj)
 
 /* Chain head, pause before the last slide (pattern 1): keeps the head where it is and draws the chain
  * with its wave phase (timer) advancing 4 a frame while dh counts down. Then the chain length (dh)
- * goes back to 0x22, `paramA8` becomes the slide speed (0x180: 1.5 px, 24.8), sound 0x10F is queued
+ * goes back to 0x22, `coil.angle` becomes the slide speed (0x180: 1.5 px, 24.8), sound 0x10F is queued
  * and the head goes on to map_obj_slide_drop. */
 void map_obj_orbit_dh_reset(struct Actor *obj)
 {
-    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer, obj->param9C);
+    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer, obj->work.coil.radius);
     obj_set_sprite_offsets(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22);
     obj->timer = (obj->timer + 4) & 0xFF;
     if (--obj->dh <= 0)
     {
         obj->state = map_obj_slide_drop;
         obj->dh = 0x22;
-        obj->paramA8 = 0x180;
+        obj->work.coil.angle = 0x180;
         set_slot_value(0x10F, -1);
     }
 }
 
-/* The chain head's last slide: it moves on by paramA8 each frame and drops along the line from its
+/* The chain head's last slide: it moves on by vars[3] each frame and drops along the line from its
    start height to the end point (endX, endY), with the chain drawn trailing behind it. Near the end
    it sets sprite action 2 (gOrbitRequestedAction), raises the head and shortens the chain dh to nothing, then
    releases the chain; past the end point the chain is released at once. */
@@ -623,15 +625,16 @@ void map_obj_slide_drop(struct Actor *obj)
     s32 lift;
     register s32 speed asm("r1");
 
-    speed = obj->paramA8;
+    speed = obj->work.vars[3];
     obj->targetX += speed;
     endX = obj->u.dx << 8;
     remX = endX - obj->targetX;
-    span = endX - obj->paramA0;
+    span = endX - obj->work.coil.x;
     endY = obj->dy << 8;
-    lift = endY - obj->paramA4;
+    lift = endY - obj->work.coil.y;
     obj->targetY = endY - ((lift * remX) / span);
-    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, obj->dh, obj->timer, obj->param9C);
+    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, obj->dh, obj->timer,
+                    obj->work.coil.radius);
     obj_set_sprite_offsets(obj, obj->targetX, obj->targetY, obj->targetZ, obj->dh);
     obj->timer = (obj->timer + 4) & 0xFF;
     if (obj->targetX > ((obj->u.dx - 0x18) << 8))
@@ -654,7 +657,7 @@ void map_obj_slide_drop(struct Actor *obj)
 }
 
 /* Chain head: slides left 2.5 px (0x280, 24.8) per frame along the straight line from its start
- * (dx, dy px) to its end point (paramA0, paramA4; 24.8), with y following x on that line, and draws the
+ * (dx, dy px) to its end point (coil.x, coil.y; 24.8), with y following x on that line, and draws the
  * chain with the wave's phase (timer) advancing by 2. Once past the end it stops there and holds for
  * 0x96 frames (map_obj_orbit_dh_hold). */
 void map_obj_slide_fast_left(struct Actor *obj)
@@ -668,17 +671,18 @@ void map_obj_slide_fast_left(struct Actor *obj)
     obj->targetX -= 0x280;
     startX = obj->u.dx << 8;
     doneX = startX - obj->targetX;
-    spanX = startX - obj->paramA0;
+    spanX = startX - obj->work.coil.x;
     startY = obj->dy << 8;
-    spanY = startY - obj->paramA4;
+    spanY = startY - obj->work.coil.y;
     obj->targetY = startY - ((spanY * doneX) / spanX);
-    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer, obj->param9C / 0x100);
+    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer,
+                    obj->work.coil.radius / 0x100);
     obj_set_sprite_offsets(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22);
     obj->timer = (obj->timer + 2) & 0xFF;
-    if (obj->targetX < obj->paramA0)
+    if (obj->targetX < obj->work.coil.x)
     {
-        obj->targetX = obj->paramA0;
-        obj->targetY = obj->paramA4;
+        obj->targetX = obj->work.coil.x;
+        obj->targetY = obj->work.coil.y;
         obj->dh = 0x96;
         obj->state = map_obj_orbit_dh_hold;
     }
@@ -689,7 +693,8 @@ void map_obj_slide_fast_left(struct Actor *obj)
  * 0x96; then it moves on to map_obj_orbit_dh_turn. */
 void map_obj_orbit_dh_hold(struct Actor *obj)
 {
-    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer, obj->param9C / 0x100);
+    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer,
+                    obj->work.coil.radius / 0x100);
     obj_set_sprite_offsets(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22);
     obj->timer = (obj->timer + 2) & 0xFF;
     if (--obj->dh <= 0)
@@ -700,25 +705,26 @@ void map_obj_orbit_dh_hold(struct Actor *obj)
 }
 
 /* Chain head, after its hold: draws the chain with the wave's phase (timer) advancing by 4 while dh
- * counts down; then sets up the drift to come (paramA4 = 32 px down if it is in the top 0x60 px, else
- * 32 px up; paramA8 = the wave width's change per drift step; dx = 0x160 slide speed, dy = 0x22),
+ * counts down; then sets up the drift to come (vars[2] = 32 px down if it is in the top 0x60 px, else
+ * 32 px up; vars[3] = the wave width's change per drift step; dx = 0x160 slide speed, dy = 0x22),
  * plays sound 0x10F and slides in along X (map_obj_slide_in_x). */
 void map_obj_orbit_dh_turn(struct Actor *obj)
 {
-    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer, obj->param9C / 0x100);
+    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer,
+                    obj->work.coil.radius / 0x100);
     obj_set_sprite_offsets(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22);
     obj->timer = (obj->timer + 4) & 0xFF;
     if (--obj->dh <= 0)
     {
         if (obj->targetY <= 0x5FFF)
         {
-            obj->paramA4 = 0x2000;
+            obj->work.vars[2] = 0x2000;
         }
         else
         {
-            obj->paramA4 = -0x2000;
+            obj->work.vars[2] = -0x2000;
         }
-        obj->paramA8 = 0x800000 / obj->paramA4;
+        obj->work.vars[3] = 0x800000 / obj->work.vars[2];
         obj->u.dx = 0x160;
         obj->dy = 0x22;
         obj->state = map_obj_slide_in_x;
@@ -733,7 +739,8 @@ void map_obj_slide_in_x(struct Actor *obj)
     register s16 *step asm("r1") = &obj->u.dx;
 
     obj->targetX -= *step;
-    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer, obj->param9C / 0x100);
+    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer,
+                    obj->work.coil.radius / 0x100);
     obj_set_sprite_offsets(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22);
     obj->timer = (obj->timer + 4) & 0xFF;
     if (obj->targetX <= 0x7FF)
@@ -742,19 +749,19 @@ void map_obj_slide_in_x(struct Actor *obj)
     }
 }
 
-/* Chain head, after sliding in from the right: moves 1 px per frame toward its Y goal (`paramA4` holds
+/* Chain head, after sliding in from the right: moves 1 px per frame toward its Y goal (`vars[2]` holds
  * the distance left, signed; down while it is positive, up while negative) while the wave width
- * (param9C, 24.8) changes by `paramA8` per frame, and goes on to map_obj_drift_x once there. Draws the
+ * (coil.radius, 24.8) changes by `vars[3]` per frame, and goes on to map_obj_drift_x once there. Draws the
  * chain with the wave's phase (timer) advancing by 2, sets dx to 0x160 for the next slide and keeps
  * sound 0x10F playing. */
 void map_obj_drift_y(struct Actor *obj)
 {
-    if (obj->paramA4 >= 0)
+    if (obj->work.vars[2] >= 0)
     {
         obj->targetY += 0x100;
-        obj->param9C += obj->paramA8;
-        obj->paramA4 -= 0x100;
-        if (obj->paramA4 <= 0)
+        obj->work.coil.radius += obj->work.vars[3];
+        obj->work.vars[2] -= 0x100;
+        if (obj->work.vars[2] <= 0)
         {
             obj->state = map_obj_drift_x;
         }
@@ -762,14 +769,15 @@ void map_obj_drift_y(struct Actor *obj)
     else
     {
         obj->targetY -= 0x100;
-        obj->param9C += obj->paramA8;
-        obj->paramA4 += 0x100;
-        if (obj->paramA4 >= 0)
+        obj->work.coil.radius += obj->work.vars[3];
+        obj->work.vars[2] += 0x100;
+        if (obj->work.vars[2] >= 0)
         {
             obj->state = map_obj_drift_x;
         }
     }
-    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer, obj->param9C / 0x100);
+    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer,
+                    obj->work.coil.radius / 0x100);
     obj_set_sprite_offsets(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22);
     obj->timer = (obj->timer + 2) & 0xFF;
     obj->u.dx = 0x160;
@@ -781,24 +789,25 @@ static inline void obj_release_chain(struct Actor *obj)
     struct Actor *child = obj->child;
     struct Actor *grandchild = child->child;
 
-    grandchild->param9C = 1;
-    grandchild->child->param9C = 1;
+    grandchild->work.vars[0] = 1;
+    grandchild->child->work.vars[0] = 1;
     obj_release(child);
     obj_release(obj);
 }
 
 /* Drifts a map object along x at its speed (dx) and places it on its orbit. Near its end point
-   (paramA0 - 0x3000) the sprite action switches to 2 and the orbit paramA0 (dy) shrinks step by step until
+   (coil.x - 0x3000) the sprite action switches to 2 and the orbit coil.x (dy) shrinks step by step until
    it is zero, then the chain is released; past the end point the chain is released at once. */
 void map_obj_drift_x(struct Actor *obj)
 {
     register s16 *speed asm("r1") = &obj->u.dx;
 
     obj->targetX += *speed;
-    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, obj->dy, obj->timer, obj->param9C / 0x100);
+    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, obj->dy, obj->timer,
+                    obj->work.coil.radius / 0x100);
     obj_set_sprite_offsets(obj, obj->targetX, obj->targetY, obj->targetZ, obj->dy);
     obj->timer = (obj->timer + 2) & 0xFF;
-    if (obj->targetX > obj->paramA0 - 0x3000)
+    if (obj->targetX > obj->work.coil.x - 0x3000)
     {
         gOrbitRequestedAction = 2;
         if (obj->dy > 0)
@@ -810,13 +819,13 @@ void map_obj_drift_x(struct Actor *obj)
             obj_release_chain(obj);
         }
     }
-    if (obj->targetX > obj->paramA0)
+    if (obj->targetX > obj->work.coil.x)
     {
         obj_release_chain(obj);
     }
 }
 
-/* Places obj on an orbit around the centre (cx, cy, ch): the paramA8 sets how high it is and how far
+/* Places obj on an orbit around the centre (cx, cy, ch): the vars[3] sets how high it is and how far
  * round it swings, and the tilt sets the direction. Each trail node follows the same orbit, a little
  * further round than the one before it. A changed sprite action (gOrbitRequestedAction) is applied first. */
 void obj_orbit_place(struct Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 angle, s32 tilt)
@@ -868,7 +877,7 @@ void obj_orbit_place(struct Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 
 }
 
 /* Places a map object at its offsets dx, dy, dh (whole pixels): stores its position in 8.8 fixed
- * point, converts it back to pixels for the camera offset, and releases the object when param9C is set. */
+ * point, converts it back to pixels for the camera offset, and releases the object when pick.variant is set. */
 void map_obj_place_from_offsets(struct Actor *obj)
 {
     s32 screenPos[3];
@@ -880,7 +889,7 @@ void map_obj_place_from_offsets(struct Actor *obj)
     screenPos[1] = obj->posY / 0x100;
     screenPos[2] = obj->posZ / 0x100;
     offset_three_words_camera(&screenPos[0], &screenPos[1], &screenPos[2], 0);
-    if (obj->param9C != 0)
+    if (obj->work.pick.variant != 0)
     {
         obj_release(obj);
     }
@@ -900,61 +909,61 @@ void obj_set_sprite_offsets(struct Actor *obj, s32 x, s32 y, s32 h, s32 depthOfs
 }
 
 /* Once the pose's animation is done (pose flags bit 3), plays sprite action 0. Then it waits for
-   the next index when param9C is 0; otherwise it counts down from paramA0 (0 for param9C 1, 0x96
+   the next index when pick.variant is 0; otherwise it counts down from pick.frame (0 for pick.variant 1, 0x96
    for the rest) in map_obj_settle_count. */
 void map_obj_settle(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
-        if (obj->param9C == 0)
+        if (obj->work.pick.variant == 0)
         {
             obj->state = wait_for_index;
         }
         else
         {
-            if (obj->param9C == 1)
+            if (obj->work.pick.variant == 1)
             {
-                obj->paramA0 = 0;
+                obj->work.pick.frame = 0;
             }
             else
             {
-                obj->paramA0 = 0x96;
+                obj->work.pick.frame = 0x96;
             }
             obj->state = map_obj_settle_count;
         }
     }
 }
 
-/* Sets the paramA4 mode (param9C) to 2 and moves obj on to map_obj_wait_action2. Like map_obj_wait_mode0 and
+/* Sets the vars[2] mode (pick.variant) to 2 and moves obj on to map_obj_wait_action2. Like map_obj_wait_mode0 and
  * map_obj_wait_mode1, it returns 1 for the step. */
 s32 map_obj_wait_mode2(struct Actor *obj)
 {
-    obj->param9C = 2;
+    obj->work.pick.variant = 2;
     obj->state = map_obj_wait_action2;
     return 1;
 }
 
-/* Puts the object into paramA4 mode 1 (param9C = 1) and hands it to map_obj_wait_action2. Returns 1. */
+/* Puts the object into vars[2] mode 1 (pick.variant = 1) and hands it to map_obj_wait_action2. Returns 1. */
 s32 map_obj_wait_mode1(struct Actor *obj)
 {
-    obj->param9C = 1;
+    obj->work.pick.variant = 1;
     obj->state = map_obj_wait_action2;
     return 1;
 }
 
-/* Sets the paramA4 mode (param9C) to 0 and moves the object on to map_obj_wait_action2. Returns 1. */
+/* Sets the vars[2] mode (pick.variant) to 0 and moves the object on to map_obj_wait_action2. Returns 1. */
 s32 map_obj_wait_mode0(struct Actor *obj)
 {
-    obj->param9C = 0;
+    obj->work.pick.variant = 0;
     obj->state = map_obj_wait_action2;
     return 1;
 }
 
-/* Counts down paramA0 one frame. When it runs out, the object goes to wait_for_index. */
+/* Counts down pick.frame one frame. When it runs out, the object goes to wait_for_index. */
 void map_obj_settle_count(struct Actor *obj)
 {
-    if (--obj->paramA0 < 0)
+    if (--obj->work.pick.frame < 0)
     {
         obj->state = wait_for_index;
     }

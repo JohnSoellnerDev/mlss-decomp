@@ -121,10 +121,10 @@ void prepare_slide_timing(struct Actor *obj)
     {
         arcFactor = 2;
     }
-    obj->param9C = -arcFactor;
-    obj->paramA0 = steps;
-    obj->paramA4 = distX;
-    obj->paramA8 = distY;
+    obj->work.arc.curve = -arcFactor;
+    obj->work.arc.frames = steps;
+    obj->work.arc.dx = distX;
+    obj->work.arc.dy = distY;
     obj->timer = 0;
     obj->state = slide_step;
 }
@@ -144,15 +144,15 @@ void slide_step(struct Actor *obj)
     s32 base;
 
     obj->sprite->rotation += 0x400;
-    obj->posX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
-    obj->posY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
-    fromMid = obj->timer - obj->paramA0 / 2;
-    arc = fromMid * fromMid * obj->param9C;
+    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
+    obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
+    fromMid = obj->timer - obj->work.arc.frames / 2;
+    arc = fromMid * fromMid * obj->work.arc.curve;
     base = obj->dh << 8;
     base += 0x3000;
     obj->posZ = arc + base;
     obj->timer++;
-    if (obj->timer > obj->paramA0)
+    if (obj->timer > obj->work.arc.frames)
     {
         set_slot_value(0xCC, -1);
         part = obj->part;
@@ -194,7 +194,7 @@ void wait_timer_then_settle(struct Actor *obj)
 
 /* Plays action 5 and sets up a dive from the obj's base (dx, dy, dh) down to its owner's part target:
    one step per 3 pixels of ground distance, with a height arc factor that brings the height from dh to 0
-   over those steps (at least 2). Keeps param9C in targetH until the dive ends, clears flags77 bits 5-6,
+   over those steps (at least 2). Keeps vars[0] in targetH until the dive ends, clears flags77 bits 5-6,
    puts the obj back on the default list (handler60 = lookup_then_slide) and goes on to
    slide_step_with_pose, with targetX as its 5-frame trail-effect countdown. */
 void start_slide_to_owner(struct Actor *obj)
@@ -206,7 +206,7 @@ void start_slide_to_owner(struct Actor *obj)
     s32 arcFactor;
 
     sprite_set_action(obj, 5, 0, 0);
-    obj->targetZ = obj->param9C;
+    obj->targetZ = obj->work.vars[0];
     obj->u.dx = obj->baseX / 0x100;
     obj->dy = obj->baseY / 0x100;
     obj->dh = obj->baseZ / 0x100;
@@ -219,10 +219,10 @@ void start_slide_to_owner(struct Actor *obj)
     {
         arcFactor = 2;
     }
-    obj->param9C = arcFactor;
-    obj->paramA0 = steps;
-    obj->paramA4 = distX;
-    obj->paramA8 = distY;
+    obj->work.arc.curve = arcFactor;
+    obj->work.arc.frames = steps;
+    obj->work.arc.dx = distX;
+    obj->work.arc.dy = distY;
     obj->timer = 0;
     obj->flags77.bits.hitOnce = 0;
     obj->flags77.bits.skipHurt = 0;
@@ -234,7 +234,7 @@ void start_slide_to_owner(struct Actor *obj)
 
 /* One step of the dive start_slide_to_owner set up: leaves a trail effect every 5 frames, turns the
  * pose by up to a quarter turn, moves X and Y linearly and the height along a parabola down to 0.
- * After the last step it restores param9C from targetH and goes on to hover_bob_step at angle
+ * After the last step it restores vars[0] from targetH and goes on to hover_bob_step at angle
  * 0xC000. */
 void slide_step_with_pose(struct Actor *obj)
 {
@@ -245,17 +245,17 @@ void slide_step_with_pose(struct Actor *obj)
         effect_spawn_at(EFFECT_SLIDE_TRAIL, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->targetX = 5;
     }
-    obj->sprite->rotation = (-(obj->timer << 14)) / obj->paramA0;
-    obj->posX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
-    obj->posY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
-    stepsLeft = obj->timer - obj->paramA0;
-    obj->posZ = (stepsLeft * stepsLeft) * obj->param9C;
+    obj->sprite->rotation = (-(obj->timer << 14)) / obj->work.arc.frames;
+    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
+    obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
+    stepsLeft = obj->timer - obj->work.arc.frames;
+    obj->posZ = (stepsLeft * stepsLeft) * obj->work.arc.curve;
     obj->timer++;
-    if (obj->timer > obj->paramA0)
+    if (obj->timer > obj->work.arc.frames)
     {
         obj->timer = 0xC000;
-        obj->paramA0 = 0;
-        obj->param9C = obj->targetZ;
+        obj->work.arc.frames = 0;
+        obj->work.vars[0] = obj->targetZ;
         obj->state = hover_bob_step;
     }
 }
@@ -297,9 +297,9 @@ void hover_bob_step(struct Actor *obj)
     now = obj->timer;
     if (now > 0x8000)
     {
-        obj->paramA0 = 1;
+        obj->work.vars[1] = 1;
     }
-    if (now <= 0x3FFF && obj->paramA0 != 0)
+    if (now <= 0x3FFF && obj->work.vars[1] != 0)
     {
         if (obj->owner->mode.bits.side != SIDE_HERO)
         {
@@ -309,8 +309,8 @@ void hover_bob_step(struct Actor *obj)
         }
         else
         {
-            obj->paramA0 = reset;
-            if (--obj->param9C > 0)
+            obj->work.vars[1] = reset;
+            if (--obj->work.vars[0] > 0)
             {
                 set_slot_value(0x10E, none);
                 return;
@@ -482,7 +482,7 @@ void spawn_orbit_chain(struct Actor *obj)
                   obj->sprite->oam.bits.flipX, 1);
     b->child = c;
     c->flags78.bits.shadow = 1;
-    c->param9C = 0;
+    c->work.ring.angle = 0;
     c->targetX = c->baseX;
     c->targetY = c->baseY;
     c->targetZ = c->baseZ;
@@ -511,7 +511,7 @@ void spawn_orbit_chain(struct Actor *obj)
                   obj->posZ / 0x100 + 0x24, obj->sprite->oam.bits.flipX, 1);
     c->child = d;
     d->flags78.bits.shadow = 1;
-    d->param9C = 0;
+    d->work.ring.angle = 0;
     d->targetX = d->baseX;
     d->targetY = d->baseY;
     d->targetZ = d->baseZ;
@@ -525,10 +525,10 @@ void spawn_orbit_chain(struct Actor *obj)
     d->node = sprite_node_take();
     d->node->sprite = d->sprite;
     d->node->chain = link;
-    cScale = &c->param9C;
-    cParamA0 = &c->paramA0;
-    cParamA4 = &c->paramA4;
-    cCount = &c->paramA8;
+    cScale = &c->work.ring.angle;
+    cParamA0 = &c->work.ring.radius;
+    cParamA4 = &c->work.ring.centerX;
+    cCount = &c->work.ring.centerY;
     for (j = 0; j < 11; j++)
     {
         node = sprite_node_alloc(d->posX, d->posY, d->posZ);
@@ -561,46 +561,46 @@ void spawn_orbit_chain(struct Actor *obj)
     f->handler68 = on_arrive;
     f->attack = obj->attack;
 
-    switch (obj->param9C)
+    switch (obj->work.vars[0])
     {
     case 0:
-        d->param9C = 0x4000;
+        d->work.ring.angle = 0x4000;
         *cScale = 0xB600;
-        d->paramA0 = 0x7C;
+        d->work.ring.radius = 0x7C;
         *cParamA0 = 0x7C;
-        d->paramA4 = 0x84;
+        d->work.ring.centerX = 0x84;
         *cParamA4 = 0xA0;
-        d->paramA8 = 0xCC;
+        d->work.ring.centerY = 0xCC;
         *cCount = 0x1E;
         break;
     case 1:
-        d->param9C = 0x5000;
+        d->work.ring.angle = 0x5000;
         *cScale = 0x8E00;
-        d->paramA0 = 0x3C;
+        d->work.ring.radius = 0x3C;
         *cParamA0 = 0x3C;
-        d->paramA4 = 0x61;
+        d->work.ring.centerX = 0x61;
         *cParamA4 = 0x61;
-        d->paramA8 = 0x81;
+        d->work.ring.centerY = 0x81;
         *cCount = 0x81;
         break;
     case 2:
-        d->param9C = 0x6E00;
+        d->work.ring.angle = 0x6E00;
         *cScale = 0x6E00;
-        d->paramA0 = 0x3C;
+        d->work.ring.radius = 0x3C;
         *cParamA0 = 0x3C;
-        d->paramA4 = 0x61;
+        d->work.ring.centerX = 0x61;
         *cParamA4 = 0x61;
-        d->paramA8 = 0x81;
+        d->work.ring.centerY = 0x81;
         *cCount = 0x81;
         break;
     default:
-        d->param9C = 0x6E00;
+        d->work.ring.angle = 0x6E00;
         *cScale = 0x6E00;
-        d->paramA0 = 0x3C;
+        d->work.ring.radius = 0x3C;
         *cParamA0 = 0x3C;
-        d->paramA4 = 0x61;
+        d->work.ring.centerX = 0x61;
         *cParamA4 = 0x61;
-        d->paramA8 = 0x81;
+        d->work.ring.centerY = 0x81;
         *cCount = 0x81;
         break;
     }
@@ -622,27 +622,31 @@ void rotate_duo_step(struct Actor *obj)
     struct Actor *second;
     s32 i;
 
-    armA->u.dx = armA->paramA4 + gCosineTable[(armA->param9C / 0x100) & 0xFF] / 64 * armA->paramA0 / 256;
-    armA->dy = armA->paramA8 - gSineTable[(armA->param9C / 0x100) & 0xFF] / 64 * armA->paramA0 / 256;
-    armB->u.dx = armB->paramA4 + gCosineTable[(armB->param9C / 0x100) & 0xFF] / 64 * armB->paramA0 / 256;
-    armB->dy = armB->paramA8 - gSineTable[(armB->param9C / 0x100) & 0xFF] / 64 * armB->paramA0 / 256;
+    armA->u.dx = armA->work.ring.centerX +
+                 gCosineTable[(armA->work.ring.angle / 0x100) & 0xFF] / 64 * armA->work.ring.radius / 256;
+    armA->dy = armA->work.ring.centerY -
+               gSineTable[(armA->work.ring.angle / 0x100) & 0xFF] / 64 * armA->work.ring.radius / 256;
+    armB->u.dx = armB->work.ring.centerX +
+                 gCosineTable[(armB->work.ring.angle / 0x100) & 0xFF] / 64 * armB->work.ring.radius / 256;
+    armB->dy = armB->work.ring.centerY -
+               gSineTable[(armB->work.ring.angle / 0x100) & 0xFF] / 64 * armB->work.ring.radius / 256;
     if (armB->timer != 0)
     {
         if (obj->targetX <= 0)
         {
-            switch (obj->param9C)
+            switch (obj->work.vars[0])
             {
             case 0:
-                armB->param9C += 0x100;
+                armB->work.ring.angle += 0x100;
                 break;
             case 1:
-                armB->param9C += 0x180;
+                armB->work.ring.angle += 0x180;
                 break;
             case 2:
-                armB->param9C -= 0x100;
+                armB->work.ring.angle -= 0x100;
                 break;
             case 3:
-                armB->param9C -= 0x100;
+                armB->work.ring.angle -= 0x100;
                 break;
             }
         }
@@ -654,19 +658,19 @@ void rotate_duo_step(struct Actor *obj)
     {
         if (obj->targetX <= 0)
         {
-            switch (obj->param9C)
+            switch (obj->work.vars[0])
             {
             case 0:
-                armA->param9C -= 0x100;
+                armA->work.ring.angle -= 0x100;
                 break;
             case 1:
-                armA->param9C -= 0x180;
+                armA->work.ring.angle -= 0x180;
                 break;
             case 2:
-                armA->param9C += 0x100;
+                armA->work.ring.angle += 0x100;
                 break;
             case 3:
-                armA->param9C += 0x100;
+                armA->work.ring.angle += 0x100;
                 break;
             }
         }
@@ -705,10 +709,10 @@ void rotate_duo_step(struct Actor *obj)
     step_child_chain_b(armB);
     first = obj->child;
     second = first->child;
-    switch (obj->param9C)
+    switch (obj->work.vars[0])
     {
     case 0:
-        if (armB->param9C > 0x6C00)
+        if (armB->work.ring.angle > 0x6C00)
         {
             obj_release(first);
             obj_release(second);
@@ -717,7 +721,7 @@ void rotate_duo_step(struct Actor *obj)
         }
         break;
     case 1:
-        if (armB->param9C > 0x8E00)
+        if (armB->work.ring.angle > 0x8E00)
         {
             obj_release(first);
             obj_release(second);
@@ -726,7 +730,7 @@ void rotate_duo_step(struct Actor *obj)
         }
         break;
     case 2:
-        if (armB->param9C < 0x5000)
+        if (armB->work.ring.angle < 0x5000)
         {
             obj_release(first);
             obj_release(second);
@@ -735,9 +739,9 @@ void rotate_duo_step(struct Actor *obj)
         }
         break;
     case 3:
-        if (armB->param9C < 0x5000)
+        if (armB->work.ring.angle < 0x5000)
         {
-            obj->param9C = 4;
+            obj->work.vars[0] = 4;
             obj->u.dx = 0x3C;
         }
         break;
@@ -746,15 +750,15 @@ void rotate_duo_step(struct Actor *obj)
         {
             sprite_set_action(armA, 0, 0, 0);
             sprite_set_action(armB, 0, 0, 0);
-            armB->param9C = 0x5A00;
-            armA->param9C = 0x8400;
-            armB->paramA0 = 0x3C;
-            armA->paramA0 = 0x3C;
-            armB->paramA4 = 0x61;
-            armA->paramA4 = 0x61;
-            armB->paramA8 = 0x81;
-            armA->paramA8 = 0x81;
-            obj->param9C = 1;
+            armB->work.ring.angle = 0x5A00;
+            armA->work.ring.angle = 0x8400;
+            armB->work.ring.radius = 0x3C;
+            armA->work.ring.radius = 0x3C;
+            armB->work.ring.centerX = 0x61;
+            armA->work.ring.centerX = 0x61;
+            armB->work.ring.centerY = 0x81;
+            armA->work.ring.centerY = 0x81;
+            obj->work.vars[0] = 1;
         }
         else if (obj->u.dx == 8)
         {
@@ -785,7 +789,7 @@ void spawn_child_chain(struct Actor *obj)
         set_slot_value(0xD5, -1);
         effect_spawn_at(0x22E8, obj->part->homeX / 0x100, obj->part->homeY / 0x100, obj->part->homeZ / 0x100,
                         obj);
-        chainLen = &obj->param9C;
+        chainLen = &obj->work.vars[0];
 
         /* first link: hangs off obj */
         link = obj_spawn(obj->part, 0x414E, obj->baseX / 0x100, obj->baseY / 0x100 - 0xA, obj->baseZ / 0x100,
@@ -798,8 +802,8 @@ void spawn_child_chain(struct Actor *obj)
         link->flags77.bits.skipHurt = 0;
         link->handler68 = on_arrive;
         link->attack = obj->attack;
-        link->param9C = 0;
-        link->paramA4 = 0;
+        link->work.vars[0] = 0;
+        link->work.vars[2] = 0;
         obj_list_push_default(link);
         link->state = orbit_step_action1;
         link->handlers[2] = lookup_then_finish;
@@ -820,8 +824,8 @@ void spawn_child_chain(struct Actor *obj)
             link->flags77.bits.skipHurt = 0;
             link->handler68 = on_arrive;
             link->attack = obj->attack;
-            link->param9C = i;
-            link->paramA4 = ((i << 8) / *chainLen) << 8;
+            link->work.vars[0] = i;
+            link->work.vars[2] = ((i << 8) / *chainLen) << 8;
             obj_list_push_default(link);
             link->state = orbit_step_action1;
             link->handlers[2] = lookup_then_finish;
@@ -829,8 +833,8 @@ void spawn_child_chain(struct Actor *obj)
             link->targetY = obj->baseY - 0xA00;
         }
         link->child = NULL;
-        obj->paramA0 = 0;
-        obj->paramA8 = 0x30;
+        obj->work.vars[1] = 0;
+        obj->work.vars[3] = 0x30;
         obj->state = count_frames_then_timer;
     }
 }
@@ -848,7 +852,7 @@ void wait_scene_objects_then_timer(struct Actor *obj)
         obj->timer = 0;
     if (--obj->timer <= 0)
     {
-        obj->paramA8 = 0;
+        obj->work.vars[3] = 0;
         obj->timer = 0x3C;
         obj->state = timer_down_then_step;
     }
@@ -856,17 +860,17 @@ void wait_scene_objects_then_timer(struct Actor *obj)
 
 /*
  * State of an orbiting chain link (spawn_child_chain): circles its centre (targetX/targetY) on a
- * flattened ellipse, part->radiusB0 wide and a third of that high. paramA4 is the angle in 1/256
+ * flattened ellipse, part->radiusB0 wide and a third of that high. vars[2] is the angle in 1/256
  * steps of a 256-step turn; it goes on by one step a frame while part->countA8 is set, else by
  * 0xE0. Once the pose has finished (flag 8) it takes action 1 and orbit_step_action2 takes over.
  */
 void orbit_step_action1(struct Actor *obj)
 {
     struct ActorPart *part = obj->part;
-    s32 radius = part->body.paramA8;
+    s32 radius = part->body.work.vars[3];
     s32 *centerX = &obj->targetX;
     s16 *table = gCosineTable;
-    s32 *angle = &obj->paramA4;
+    s32 *angle = &obj->work.vars[2];
     s32 *centerY;
     s32 step;
     s32 value;
@@ -897,7 +901,7 @@ void orbit_step_action1(struct Actor *obj)
         value += 0x3F;
     }
     obj->posY = *centerY - (value >> 6) * (radius / 3);
-    if (part->body.paramA0 != 0)
+    if (part->body.work.vars[1] != 0)
     {
         nextAngle = *angle + 0x100;
     }
@@ -916,16 +920,16 @@ void orbit_step_action1(struct Actor *obj)
 /*
  * State of an orbiting chain link after orbit_step_action1: keeps circling its centre
  * (targetX/targetY) on the same flattened ellipse, part->radiusB0 wide and a third of that high,
- * the angle (paramA4) going on by 0x100 a frame while part->countA8 is set, else by 0xE0. Once
+ * the angle (vars[2]) going on by 0x100 a frame while part->countA8 is set, else by 0xE0. Once
  * the part's radius is down to 0 it takes action 2 and orbit_step_finish takes over.
  */
 void orbit_step_action2(struct Actor *obj)
 {
     struct ActorPart *part = obj->part;
-    s32 radius = part->body.paramA8;
+    s32 radius = part->body.work.vars[3];
     s32 *centerX = &obj->targetX;
     s16 *table = gCosineTable;
-    s32 *angle = &obj->paramA4;
+    s32 *angle = &obj->work.vars[2];
     s32 *centerY;
     s32 step;
     s32 value;
@@ -956,7 +960,7 @@ void orbit_step_action2(struct Actor *obj)
         value += 0x3F;
     }
     obj->posY = *centerY - (value >> 6) * (radius / 3);
-    if (part->body.paramA0 != 0)
+    if (part->body.work.vars[1] != 0)
     {
         nextAngle = *angle + 0x100;
     }
@@ -965,7 +969,7 @@ void orbit_step_action2(struct Actor *obj)
         nextAngle = *angle + 0xE0;
     }
     *angle = nextAngle;
-    if (obj->part->body.paramA8 == 0)
+    if (obj->part->body.work.vars[3] == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
         obj->state = orbit_step_finish;
@@ -974,7 +978,7 @@ void orbit_step_action2(struct Actor *obj)
 
 /*
  * Last state of an orbiting chain link (after orbit_step_action2, action 2): circles its centre
- * (targetX/targetY) on a fixed ellipse 0x90 wide and 0x30 high, the angle (paramA4) going on by
+ * (targetX/targetY) on a fixed ellipse 0x90 wide and 0x30 high, the angle (vars[2]) going on by
  * 0x100 a frame while part->countA8 is set, else by 0xE0. Once the pose has finished (flag 8) the
  * link is released.
  */
@@ -982,7 +986,7 @@ void orbit_step_finish(struct Actor *obj)
 {
     s32 *centerX = &obj->targetX;
     s16 *table = gCosineTable;
-    s32 *angle = &obj->paramA4;
+    s32 *angle = &obj->work.vars[2];
     s32 *centerY;
     s32 step;
     s32 value;
@@ -1017,7 +1021,7 @@ void orbit_step_finish(struct Actor *obj)
         value += 0x3F;
     }
     obj->posY = *centerY - (value >> 6) * radiusY;
-    if (obj->part->body.paramA0 != 0)
+    if (obj->part->body.work.vars[1] != 0)
     {
         nextAngle = *angle + 0x100;
     }
@@ -1060,11 +1064,11 @@ void timer_down_then_step(struct Actor *obj)
  * 0x12C (0x72 + 0xBA) and moves on to wait_child_then_next. */
 void count_frames_then_timer(struct Actor *obj)
 {
-    s32 n = obj->paramA8 + 1;
-    obj->paramA8 = n;
+    s32 n = obj->work.vars[3] + 1;
+    obj->work.vars[3] = n;
     if (n > 0x71)
     {
-        obj->paramA8 = 0x72;
+        obj->work.vars[3] = 0x72;
         obj->timer = 0x72 + 0xBA;
         obj->state = wait_child_then_next;
     }
@@ -1247,9 +1251,9 @@ u32 step_goto_action4_chain(struct Actor *obj)
  * Always returns 1. */
 u32 random_scale_then_next(struct Actor *obj)
 {
-    if (obj->param9C == 0)
+    if (obj->work.vars[0] == 0)
     {
-        obj->param9C = mt19937_next() & 3;
+        obj->work.vars[0] = mt19937_next() & 3;
     }
     obj->state = obj_place_part_then_step;
     return 1;
@@ -1259,9 +1263,9 @@ u32 random_scale_then_next(struct Actor *obj)
  * action_by_owner_slot_then_wait. Returns 1. */
 u32 init_counter_then_next(struct Actor *obj)
 {
-    if (obj->param9C == 0)
+    if (obj->work.vars[0] == 0)
     {
-        obj->param9C = 5;
+        obj->work.vars[0] = 5;
     }
     obj->state = action_by_owner_slot_then_wait;
     return 1;
@@ -1297,7 +1301,7 @@ void wait_child_then_next(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         set_slot_state(1);
-        obj->paramA0 = 1;
+        obj->work.vars[1] = 1;
         obj->timer = 0xB4;
         obj->state = timer_then_wait_child;
     }
@@ -1417,8 +1421,8 @@ void wait_child_then_count(struct Actor *obj)
         obj->state = action6_effect_event;
         return;
     }
-    frames = obj->paramA8 + 1;
-    obj->paramA8 = frames;
+    frames = obj->work.vars[3] + 1;
+    obj->work.vars[3] = frames;
     if (frames > 0x8F)
     {
         obj->timer = 0x12C;

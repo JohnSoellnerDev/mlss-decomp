@@ -466,8 +466,8 @@ void hero_a_active_place_b_anim_fx(struct Actor *body)
             body_a->sprite->flags.bits.mode = 0;
         }
         effect_spawn_at(0x2FF9, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, body_a);
-        body_a->param9C = 0;
-        body_a->paramA4 = 1;
+        body_a->work.press.hits = 0;
+        body_a->work.press.stage = 1;
         SET_TIMING_RESULT(body_b, TIMING_PENDING);
         body->state = hero_b_step_window_a568;
     }
@@ -475,7 +475,7 @@ void hero_a_active_place_b_anim_fx(struct Actor *body)
 
 /* Hero B steps toward hero A: its progress advances and its scale follows its height. Inside the step
    window the A key sets the top nibble of its timer (a pending command, low 12 bits kept). A pending
-   command of 2 counts a hit on hero A (param9C) and sets hero A's pose and effects at two marks of that
+   command of 2 counts a hit on hero A (press.hits) and sets hero A's pose and effects at two marks of that
    count; at the end of the step hero B takes hero A's height and passes to hero_pair_z_step_place_partner. */
 void hero_b_step_window_a568(struct Actor *body)
 {
@@ -558,11 +558,11 @@ judged:
         if (timerMode != TIMING_PENDING && step_in_window(body_b, stepStart, stepEnd) &&
             timerMode == TIMING_HIT)
         {
-            body_a->param9C++;
+            body_a->work.press.hits++;
             SET_TIMING_RESULT(body_b, TIMING_PENDING);
             if (gWorld->flags2BF.bits.brosLevel == 0)
             {
-                limit = 3 - DIV(0x3C, body_a->param9C + 0x14);
+                limit = 3 - DIV(0x3C, body_a->work.press.hits + 0x14);
                 if (limit > 3)
                     limit = 3;
                 firstMark = DIV(3, 3);
@@ -570,7 +570,7 @@ judged:
             }
             else if (gWorld->flags2BF.bits.brosLevel == 1)
             {
-                limit = 10 - DIV(200, body_a->param9C + 0x14);
+                limit = 10 - DIV(200, body_a->work.press.hits + 0x14);
                 if (limit > 6)
                     limit = 6;
                 firstMark = DIV(6, 3);
@@ -578,17 +578,17 @@ judged:
             }
             else
             {
-                limit = 13 - DIV(0x104, body_a->param9C + 0x14);
+                limit = 13 - DIV(0x104, body_a->work.press.hits + 0x14);
                 if (limit > 9)
                     limit = 9;
                 firstMark = DIV(9, 3);
                 secondMark = DIV(0x14, 3);
             }
-            if (body_a->paramA4 < limit + 1)
+            if (body_a->work.press.stage < limit + 1)
             {
-                body_a->paramA4++;
+                body_a->work.press.stage++;
                 body_set_pose(1, body_a, 0x16, -0x18);
-                if (body_a->paramA4 == firstMark + 1)
+                if (body_a->work.press.stage == firstMark + 1)
                 {
                     effect_spawn_at(0x2FF9, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100,
                                     body_a);
@@ -598,7 +598,7 @@ judged:
                         body_a->sprite->flags.bits.mode = 0;
                     }
                 }
-                if (body_a->paramA4 == secondMark + 1)
+                if (body_a->work.press.stage == secondMark + 1)
                 {
                     effect_spawn_at(0x2FF9, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100,
                                     body_a);
@@ -687,7 +687,7 @@ void hero_pair_follow_ae14(struct Actor *body)
         return;
 
     effect_spawn_at(0x2FF9, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, body_a);
-    hero->body.paramA4--;
+    hero->body.work.press.stage--;
     if (gWorld->flags2BF.bits.brosLevel == 0)
     {
         first = DIV(3, 3);
@@ -703,7 +703,7 @@ void hero_pair_follow_ae14(struct Actor *body)
         first = DIV(13, 3);
         last = DIV(0x1C, 3);
     }
-    if (body_a->paramA4 == last)
+    if (body_a->work.press.stage == last)
     {
         if (ACTOR_ACTIVE(body_a))
         {
@@ -712,7 +712,7 @@ void hero_pair_follow_ae14(struct Actor *body)
         }
         sprite_set_action(body_b, body_a->sprite->anim, 0, 0);
     }
-    if (body_a->paramA4 == first)
+    if (body_a->work.press.stage == first)
     {
         if (ACTOR_ACTIVE(body_a))
         {
@@ -734,7 +734,7 @@ void hero_pair_follow_ae14(struct Actor *body)
             break;
         }
     }
-    if (body_a->paramA4 <= 0)
+    if (body_a->work.press.stage <= 0)
         partner->part->flags111.bits.bit1 = 1;
     body_set_pose(2, body_b, 0, -0x30);
     body_a->statusArg.bits.value = 0;
@@ -774,11 +774,11 @@ void hero_pair_follow_ae14(struct Actor *body)
         }
         }
         if (partner->part->flags111.bits.bit1 && partner->part->hp <= 0)
-            body_a->paramA4 = 0;
+            body_a->work.press.stage = 0;
     }
-    if (body_a->paramA4 <= 0)
+    if (body_a->work.press.stage <= 0)
     {
-        body_a->paramA4 = 0;
+        body_a->work.press.stage = 0;
         body_a->u.dx = -SQRT((body_a->u.dx / 64) * body_a->u.dx + body_a->dy * (body_a->dy / 64)) * 8;
         body_a->dy = 0;
         if (ACTOR_ACTIVE(body_a))
@@ -796,9 +796,9 @@ void hero_pair_follow_ae14(struct Actor *body)
     }
     else
     {
-        body_a->param9C = 40;
-        body_a->paramA0 = partner_scan_flags(body_b);
-        if (body_a->paramA0 != 0)
+        body_a->work.press.hits = 40;
+        body_a->work.vars[1] = partner_scan_flags(body_b);
+        if (body_a->work.vars[1] != 0)
             sprite_objects_draw_obj_tiles(0x4C, 0xC);
         body->state = hero_a_jitter_apply_partner;
     }
@@ -815,9 +815,9 @@ void hero_a_jitter_apply_partner(struct Actor *body)
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
-    if (body_a->paramA0 != 0)
+    if (body_a->work.vars[1] != 0)
     {
-        set_body_part(body_b, body_a->paramA0, 0, -0x30, 0);
+        set_body_part(body_b, body_a->work.vars[1], 0, -0x30, 0);
     }
     /* timer and jitterY are the slide's X and Y velocity */
     body_a->u.dx = body_a->u.dx * 0xE6 / 0x100;
@@ -826,12 +826,12 @@ void hero_a_jitter_apply_partner(struct Actor *body)
     body_b->posX = body_a->posX;
     body_a->posY += body_a->dy;
     body_b->posY = body_a->posY;
-    if (body_a->paramA0 != 0)
+    if (body_a->work.vars[1] != 0)
     {
         hero_pair_find_partner(body_b);
         if ((gSys.keys[1].held & 0xF3) != 0) /* A, B or the D-pad */
         {
-            body_a->paramA0 = 0;
+            body_a->work.vars[1] = 0;
             if (body_a->owner != body_b->owner)
             {
                 body_a->owner = body_b->owner;
@@ -840,9 +840,9 @@ void hero_a_jitter_apply_partner(struct Actor *body)
             display_flush();
         }
     }
-    if (body_a->param9C > 0)
+    if (body_a->work.vars[0] > 0)
     {
-        body_a->param9C--;
+        body_a->work.vars[0]--;
     }
     else
     {

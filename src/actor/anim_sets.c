@@ -39,7 +39,7 @@ void spawn_actor_children(struct Actor *obj)
             children[i] =
                 obj_spawn(obj->part, 0x4047, bro->body.part->homeX / 0x100, bro->body.part->homeY / 0x100,
                           bro->body.part->homeZ / 0x100 + 0x28, 0, 1);
-            sprite_set_action(children[i], obj->param9C, 0, 0);
+            sprite_set_action(children[i], obj->work.vars[0], 0, 0);
             children[i]->child = obj->child;
             obj->child = children[i];
             children[i]->flags.bits.noShadow = 1;
@@ -50,7 +50,7 @@ void spawn_actor_children(struct Actor *obj)
             children[i]->owner = obj->owner;
             obj_list_push_default(children[i]);
             children[i]->handlers[0] = step_countdown_notify_or_place;
-            children[i]->timer = obj->param9C;
+            children[i]->timer = obj->work.vars[0];
             children[i]->state = NULL;
             effect_spawn_at(0x24C2, children[i]->posX / 0x100, children[i]->posY / 0x100,
                             children[i]->posZ / 0x100, children[i]);
@@ -64,8 +64,8 @@ void spawn_actor_children(struct Actor *obj)
 #define OBJ_COUNTDOWN_DIGIT 0x8031
 
 /* Once the actor's animation is done: plays action 5 and spawns a countdown digit 0x40 above its part's
- * target, starting at obj->paramA0 and linked into obj's children; it counts down once a second
- * (step_timer_anim_then_remove). The actor then waits in step_countdown_place_then_wait until paramA4 is
+ * target, starting at obj->work.vars[1] and linked into obj's children; it counts down once a second
+ * (step_timer_anim_then_remove). The actor then waits in step_countdown_place_then_wait until vars[2] is
  * cleared. */
 void spawn_child_8031(struct Actor *obj)
 {
@@ -80,7 +80,7 @@ void spawn_child_8031(struct Actor *obj)
         x = part->homeX / 0x100;
         digit =
             obj_spawn(part, OBJ_COUNTDOWN_DIGIT, x, part->homeY / 0x100, (part->homeZ / 0x100) + 0x40, 0, 1);
-        sprite_set_action(digit, obj->paramA0, 0, 0);
+        sprite_set_action(digit, obj->work.vars[1], 0, 0);
         digit->child = obj->child;
         obj->child = digit;
         digit->flags.bits.noShadow = 1;
@@ -89,12 +89,12 @@ void spawn_child_8031(struct Actor *obj)
         digit->handler68 = on_arrive;
         digit->attack = obj->attack;
         digit->owner = obj->owner;
-        digit->timer = obj->paramA0;
-        digit->param9C = 60;
+        digit->timer = obj->work.vars[1];
+        digit->work.vars[0] = 60;
         digit->state = step_timer_anim_then_remove;
-        obj->paramA4 = 1;
+        obj->work.vars[2] = 1;
         obj->state = step_countdown_place_then_wait;
-        obj->paramA8 = 10;
+        obj->work.vars[3] = 10;
     }
 }
 
@@ -166,8 +166,8 @@ void link_actors_when_ready(struct Actor *obj)
 
 // Once the object's animation ends (pose flag 8): plays action 0xB with effect 0x2539, spawns child
 // object 0x4048 just left of and above the object's part and sends it (speed 0x400, height 0x800) to
-// aim spot param9C: the owner's target for spots 3 and 4, else gAimTargetX/Y. The child's sprite is
-// turned towards that spot (paramA0, applied by update_pose_index) and it inherits param9C.
+// aim spot vars[0]: the owner's target for spots 3 and 4, else gAimTargetX/Y. The child's sprite is
+// turned towards that spot (vars[1], applied by update_pose_index) and it inherits vars[0].
 void spawn_child_4048_aim(struct Actor *obj)
 {
     struct Actor *child;
@@ -193,35 +193,35 @@ void spawn_child_4048_aim(struct Actor *obj)
         child->state = update_pose_index;
 
         /* spots 3 and 4: wherever the owner is headed */
-        if ((u32)(obj->param9C - 3) <= 1)
+        if ((u32)(obj->work.vars[0] - 3) <= 1)
         {
             child->targetX = obj->owner->part->homeX;
             child->targetY = obj->owner->part->homeY;
         }
         else
         {
-            child->targetX = gAimTargetX[obj->param9C] << 8;
-            child->targetY = gAimTargetY[obj->param9C] << 8;
+            child->targetX = gAimTargetX[obj->work.vars[0]] << 8;
+            child->targetY = gAimTargetY[obj->work.vars[0]] << 8;
         }
         child->targetZ = 0x800;
         child->motionSpeed = 0x400;
         child->flags.bits.absTarget = 1;
         child->motionStart = 0;
         start_motion(child);
-        child->param9C = obj->param9C;
-        child->paramA0 = 0;
+        child->work.vars[0] = obj->work.vars[0];
+        child->work.vars[1] = 0;
 
         /* sprite rotation: the angle from the spawn point to the aim spot */
-        aimDx = gAimTargetX[obj->param9C] + 0x10;
+        aimDx = gAimTargetX[obj->work.vars[0]] + 0x10;
         aimDx -= obj->part->homeX / 0x100;
         aimDy = -8 - obj->part->homeZ / 0x100;
-        child->paramA0 = ((arc_tan2((s16)aimDx, (s16)aimDy) << 16) >> 24) + 0xFFFFC000;
+        child->work.vars[1] = ((arc_tan2((s16)aimDx, (s16)aimDy) << 16) >> 24) + 0xFFFFC000;
         set_slot_value(0x86, -1);
         obj->state = reset_anim_if_active_c;
     }
 }
 
-// State of the 0x4048 object thrown by spawn_child_4048_aim: keeps its sprite turned by paramA0 while
+// State of the 0x4048 object thrown by spawn_child_4048_aim: keeps its sprite turned by vars[1] while
 // the move runs. Once it has arrived (index, the frames left, is 0) the sprite turns back and sound
 // 0x8B plays: at aim spots 3 and up it bursts (effect 0x254E) and is freed, else it lands on the
 // ground (effect 0x2541, action 0) and stays there without a state.
@@ -229,12 +229,12 @@ void update_pose_index(struct Actor *obj)
 {
     s32 framesLeft;
 
-    obj->sprite->rotation = obj->paramA0;
+    obj->sprite->rotation = obj->work.vars[1];
     framesLeft = obj->motionLeft;
     if (framesLeft == 0)
     {
         obj->sprite->rotation = framesLeft;
-        if (obj->param9C > 2)
+        if (obj->work.vars[0] > 2)
         {
             place_effect_at_base(obj, 0x254E);
             obj_release(obj);
@@ -325,8 +325,8 @@ u32 anim_sets_spawn_random_child(struct Actor *obj, u32 lastKindArg)
 
 // handler60 of the thrown projectiles: once lookup_slot reports the hit (0), plays effect 0x25D5 and
 // sends the projectile back to the home position saved in phase/linkB along a parabola. It flies at
-// 4 px per frame (paramA0 frames, paramA4/paramA8 the whole move) and peaks 0x38 px above its start
-// halfway there; param9C is the parabola's (negative) curvature. step_move_and_finish flies it.
+// 4 px per frame (arc.frames frames, arc.dx/arc.dy the whole move) and peaks 0x38 px above its start
+// halfway there; arc.curve is the parabola's (negative) curvature. step_move_and_finish flies it.
 u32 move_to_target_if_found(struct Actor *obj, struct Actor *partner)
 {
     u32 result;
@@ -359,10 +359,10 @@ u32 move_to_target_if_found(struct Actor *obj, struct Actor *partner)
     {
         curve = 2;
     }
-    obj->param9C = -curve;
-    obj->paramA0 = frames;
-    obj->paramA4 = dx;
-    obj->paramA8 = dy;
+    obj->work.arc.curve = -curve;
+    obj->work.arc.frames = frames;
+    obj->work.arc.dx = dx;
+    obj->work.arc.dy = dy;
     obj->timer = result;
     obj->state = step_move_and_finish;
     obj->targetZ = result;
@@ -370,7 +370,7 @@ u32 move_to_target_if_found(struct Actor *obj, struct Actor *partner)
 }
 
 // One frame of a projectile's flight home (set up by move_to_target_if_found): frame `wait` of
-// paramA0 moves it on a straight line in x/y from (phase, linkB) px by paramA4/paramA8, and on a
+// arc.frames moves it on a straight line in x/y from (phase, linkB) px by arc.dx/vars[3], and on a
 // parabola in height that peaks 0x38 px above linkH halfway; it spins (pose unkC, 0x800 a frame).
 // At the end: effect 0x25C7, the projectile is released, part->dy = 1 and sound 0xCC plays.
 void step_move_and_finish(struct Actor *obj)
@@ -381,71 +381,71 @@ void step_move_and_finish(struct Actor *obj)
 
     obj->targetZ -= 0x800;
     obj->sprite->rotation = obj->targetZ;
-    obj->posX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
-    obj->posY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
-    fromMiddle = obj->timer - obj->paramA0 / 2;
-    drop = (fromMiddle * fromMiddle) * obj->param9C; // param9C < 0
+    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
+    obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
+    fromMiddle = obj->timer - obj->work.arc.frames / 2;
+    drop = (fromMiddle * fromMiddle) * obj->work.arc.curve; // arc.curve < 0
     peak = (obj->dh << 8) + 0x3800;
     obj->posZ = drop + peak;
     obj->timer++;
-    if (obj->timer >= obj->paramA0)
+    if (obj->timer >= obj->work.arc.frames)
     {
         place_effect_at_base(obj, 0x25C7);
         obj_release(obj);
-        obj->part->body.paramA8 = 1;
+        obj->part->body.work.vars[3] = 1;
         set_slot_value(0xCC, -1);
     }
 }
 
 // Throwing state (set up by set_anim_0e_save_timer): every 0x32 frames throws a random projectile
-// (param9C counts down, linkH is the last kind thrown) until `wait` throws are done, then moves on
-// to step_link_or_wait_b; every 0x14 frames (paramA0) plays effect 0x25A3. Once hit (paramA8 set),
+// (vars[0] counts down, linkH is the last kind thrown) until `wait` throws are done, then moves on
+// to step_link_or_wait_b; every 0x14 frames (vars[1]) plays effect 0x25A3. Once hit (vars[3] set),
 // reacts to the contact and pauses 0x1E frames in step_countdown_then_select, which comes back here
-// (paramA8 = 0x10).
+// (vars[3] = 0x10).
 void step_link_or_countdown_a(struct Actor *obj)
 {
-    if (obj->paramA8 != 0)
+    if (obj->work.vars[3] != 0)
     {
         resolve_contact_action(obj->owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
                                obj->owner->part->id != -1 ? 0x13 : 0x12);
         sprite_set_action(obj, 1, 0, 0);
         obj->u.dx = 0x1E;
         obj->state = step_countdown_then_select;
-        obj->paramA8 = 0x10;
+        obj->work.vars[3] = 0x10;
     }
     else
     {
-        if (--obj->param9C <= 0)
+        if (--obj->work.vars[0] <= 0)
         {
             obj->dh = anim_sets_spawn_random_child(obj, obj->dh);
-            obj->param9C = 0x32;
+            obj->work.vars[0] = 0x32;
             if (--obj->timer <= 0)
             {
                 obj->state = step_link_or_wait_b;
             }
             set_slot_value(0x8C, -1);
         }
-        if (--obj->paramA0 <= 0)
+        if (--obj->work.vars[1] <= 0)
         {
             place_effect_at_base(obj, 0x25A3);
-            obj->paramA0 = 0x14;
+            obj->work.vars[1] = 0x14;
         }
     }
 }
 
-/* While the step's paramA8 is set, resolves the contact action with the owner (a link when the owner's
+/* While the step's vars[3] is set, resolves the contact action with the owner (a link when the owner's
  * part has a slot, otherwise the plain one) and starts the countdown. With no pending action and no child,
  * plays the idle animation and waits in reset_anim_if_active_b. */
 void step_link_or_wait_b(struct Actor *obj)
 {
-    if (obj->paramA8 != 0)
+    if (obj->work.vars[3] != 0)
     {
         resolve_contact_action(obj->owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
                                obj->owner->part->id != -1 ? 0x13 : 0x12);
         sprite_set_action(obj, 1, 0, 0);
         obj->u.dx = 0x1E;
         obj->state = step_countdown_then_select;
-        obj->paramA8 = 0x11;
+        obj->work.vars[3] = 0x11;
     }
     else if (obj->child == NULL)
     {
@@ -456,7 +456,7 @@ void step_link_or_wait_b(struct Actor *obj)
 
 // Once the object's animation ends (pose flag 8): spawns child object 0x4049 at the object's
 // part and throws it at its owner's target. The child bounces along repeated parabolas
-// (step_arc_move) until it leaves the screen on the left. Without param9C (action 4) each hop
+// (step_arc_move) until it leaves the screen on the left. Without vars[0] (action 4) each hop
 // covers the whole distance and peaks a third of it high; with it (action 6) a hop covers 2/3
 // of the distance and peaks half of that high, at least 0x30. A hop lasts distance / 0x1B3 frames.
 void spawn_child_4049_move(struct Actor *obj)
@@ -500,7 +500,7 @@ void spawn_child_4049_move(struct Actor *obj)
         hopY = &child->targetY;
         dy = aimY - startY;
         *hopY = dy;
-        if (obj->param9C == 0)
+        if (obj->work.vars[0] == 0)
         {
             sprite_set_action(obj, 4, 0, 0);
             dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * dy);
@@ -532,10 +532,10 @@ void spawn_child_4049_move(struct Actor *obj)
         {
             curve = 2;
         }
-        child->param9C = -curve;
-        child->paramA0 = duration;
-        child->paramA4 = dx;
-        child->paramA8 = dy;
+        child->work.arc.curve = -curve;
+        child->work.arc.frames = duration;
+        child->work.arc.dx = dx;
+        child->work.arc.dy = dy;
         child->timer = 0;
         child->state = step_arc_move;
         set_slot_value(0x9C, -1);
@@ -544,8 +544,8 @@ void spawn_child_4049_move(struct Actor *obj)
 }
 
 // State of the bouncing child that spawn_child_4049_move throws: spins its sprite, and flies the
-// current hop from (phase, linkB) by (paramA4, paramA8) over paramA0 frames on the parabola
-// height = peak (targetH) + curvature (param9C, negative) * (wait - paramA0 / 2)^2. Past the top,
+// current hop from (phase, linkB) by (arc.dx, arc.dy) over arc.frames frames on the parabola
+// height = peak (targetH) + curvature (arc.curve, negative) * (wait - arc.frames / 2)^2. Past the top,
 // once it is down to 7 units it starts the next hop from where it is. It is released once it is
 // 0x20 px off the left edge of the screen.
 void step_arc_move(struct Actor *obj)
@@ -559,12 +559,12 @@ void step_arc_move(struct Actor *obj)
     else
     {
         obj->sprite->rotation += 0x600;
-        obj->posX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
-        obj->posY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
-        fromTop = obj->timer - obj->paramA0 / 2;
-        obj->posZ = (fromTop * fromTop) * obj->param9C + (obj->targetZ << 8) + (obj->dh << 8);
+        obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
+        obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
+        fromTop = obj->timer - obj->work.arc.frames / 2;
+        obj->posZ = (fromTop * fromTop) * obj->work.arc.curve + (obj->targetZ << 8) + (obj->dh << 8);
         obj->timer++;
-        if (obj->timer > obj->paramA0 / 2)
+        if (obj->timer > obj->work.arc.frames / 2)
         {
             if (obj->posZ / 0x100 <= 7)
             {
@@ -589,8 +589,8 @@ void reset_anim_if_active_a(struct Actor *obj)
 }
 
 /* Counts down obj->phase. When it runs out: if the actor's part has no hp left, the actor stops;
-   otherwise it takes action 0xE and moves on to step_link_or_countdown_a (when paramA8 is 0x10)
-   or step_link_or_wait_b, and clears paramA8. */
+   otherwise it takes action 0xE and moves on to step_link_or_countdown_a (when vars[3] is 0x10)
+   or step_link_or_wait_b, and clears vars[3]. */
 void step_countdown_then_select(struct Actor *obj)
 {
     if (--obj->u.dx <= 0)
@@ -602,7 +602,7 @@ void step_countdown_then_select(struct Actor *obj)
         else
         {
             sprite_set_action(obj, 0xE, 0, 0);
-            if (obj->paramA8 == 0x10)
+            if (obj->work.vars[3] == 0x10)
             {
                 obj->state = step_link_or_countdown_a;
             }
@@ -610,7 +610,7 @@ void step_countdown_then_select(struct Actor *obj)
             {
                 obj->state = step_link_or_wait_b;
             }
-            obj->paramA8 = 0;
+            obj->work.vars[3] = 0;
         }
     }
 }
@@ -684,22 +684,22 @@ u32 step_countdown_notify_or_place(struct Actor *obj, struct Actor *other)
     return 0;
 }
 
-/* Counts down param9C; every 60 frames it steps the remaining count (wait) down and plays that
+/* Counts down vars[0]; every 60 frames it steps the remaining count (wait) down and plays that
    action. When wait reaches 0 it clears the part's timer, releases the object and sets slot 0x10A
    to -1; otherwise it sets slot 0xA8 to -1. */
 void step_timer_anim_then_remove(struct Actor *obj)
 {
     s16 wait;
 
-    if (--obj->param9C <= 0)
+    if (--obj->work.vars[0] <= 0)
     {
-        obj->param9C = 0x3C;
+        obj->work.vars[0] = 0x3C;
         obj->timer--;
         sprite_set_action(obj, obj->timer, 0, 0);
         wait = obj->timer;
         if (wait == 0)
         {
-            obj->part->body.paramA4 = wait;
+            obj->part->body.work.vars[2] = wait;
             obj_release(obj);
             set_slot_value(0x10A, -1);
         }
@@ -737,17 +737,17 @@ void step_start_child_anim(struct Actor *obj)
     }
 }
 
-/* Ticks the countdown in paramA8. Each time it reaches zero, spawns effect 0x24E9 at the base
- * and restarts it at 10 frames. Once paramA4 (the placement count) runs out, moves on to
+/* Ticks the countdown in vars[3]. Each time it reaches zero, spawns effect 0x24E9 at the base
+ * and restarts it at 10 frames. Once vars[2] (the placement count) runs out, moves on to
  * set_anim_06_place_part. */
 void step_countdown_place_then_wait(struct Actor *obj)
 {
-    if (--obj->paramA8 <= 0)
+    if (--obj->work.vars[3] <= 0)
     {
         place_effect_at_base(obj, 0x24E9);
-        obj->paramA8 = 0xA;
+        obj->work.vars[3] = 0xA;
     }
-    if (obj->paramA4 == 0)
+    if (obj->work.vars[2] == 0)
     {
         obj->state = set_anim_06_place_part;
     }
@@ -798,28 +798,28 @@ s32 step_goto_anim_0a(struct Actor *obj)
     return 1;
 }
 
-/* Sets the step's default timers, param9C = 5 and paramA0 = 4, where they are still zero, then moves
+/* Sets the step's default timers, vars[0] = 5 and vars[1] = 4, where they are still zero, then moves
  * the actor on to set_anim_02_place_part_24ba. */
 s32 step_init_timers(struct Actor *obj)
 {
-    if (obj->param9C == 0)
+    if (obj->work.vars[0] == 0)
     {
-        obj->param9C = 5;
+        obj->work.vars[0] = 5;
     }
-    if (obj->paramA0 == 0)
+    if (obj->work.vars[1] == 0)
     {
-        obj->paramA0 = 4;
+        obj->work.vars[1] = 4;
     }
     obj->state = set_anim_02_place_part_24ba;
     return 1;
 }
 
 /* Picks one of two sprite actions at random: action 3 or action 5, the choice (0 or 1) kept in
-   param9C. Then the object moves on to spawn_child_4049_move. */
+   vars[0]. Then the object moves on to spawn_child_4049_move. */
 void step_random_anim_3_or_5(struct Actor *obj)
 {
-    obj->param9C = mt19937_next() & 1;
-    if (obj->param9C == 0)
+    obj->work.vars[0] = mt19937_next() & 1;
+    if (obj->work.vars[0] == 0)
     {
         sprite_set_action(obj, 3, 0, 0);
     }
@@ -917,18 +917,18 @@ void set_anim_02_place_part_24ba(struct Actor *obj)
     obj->state = spawn_actor_children;
 }
 
-/* Once the pose has finished (flag 8), plays action 0xE, saves the old param9C in obj->wait and sets
-   up the throwing countdown (param9C = 0x32 frames, paramA0 = 0x14), then moves on to
+/* Once the pose has finished (flag 8), plays action 0xE, saves the old vars[0] in obj->wait and sets
+   up the throwing countdown (vars[0] = 0x32 frames, vars[1] = 0x14), then moves on to
    step_link_or_countdown_a. */
 void set_anim_0e_save_timer(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xE, 0, 0);
-        obj->timer = obj->param9C;
-        obj->param9C = 0x32;
-        obj->paramA0 = 0x14;
-        obj->paramA8 = 0;
+        obj->timer = obj->work.vars[0];
+        obj->work.vars[0] = 0x32;
+        obj->work.vars[1] = 0x14;
+        obj->work.vars[3] = 0;
         obj->dh = 3;
         obj->state = step_link_or_countdown_a;
     }

@@ -147,7 +147,7 @@ void hero_a_sprite_place_at_b(struct Actor *body)
             sprite_set_action(body_a, 0xE, 0x2030, 0);
             body_a->sprite->flags.bits.mode = 1;
         }
-        body_a->param9C = 0;
+        body_a->work.press.hits = 0;
         SET_TIMING_RESULT(body_a, TIMING_PENDING);
         body->state = hero_a_step_wait_press;
     }
@@ -197,9 +197,9 @@ void hero_a_step_wait_press(struct Actor *body)
     tmode = TIMING_RESULT(heroA);
     if (tmode != TIMING_PENDING && step_in_window(heroA, full, end) && tmode == TIMING_HIT)
     {
-        if (heroA->param9C == 0)
+        if (heroA->work.press.hits == 0)
             effect_spawn_at(0x2F7D, heroA->posX / 0x100, heroA->posY / 0x100, heroA->posZ / 0x100, heroA);
-        heroA->param9C = 1;
+        heroA->work.press.hits = 1;
     }
 
     if (step_reached(heroA, lead8))
@@ -224,7 +224,7 @@ void hero_a_step_wait_press(struct Actor *body)
         body->state = hero_b_sprite_grow_a_place;
 }
 
-/* Grows hero B's sprite back to full size (0x10 a frame). Once it is full: if A's param9C is 1, A goes
+/* Grows hero B's sprite back to full size (0x10 a frame). Once it is full: if A's press.hits is 1, A goes
    on in hero_b_ready_a_place_anim; otherwise A takes jump frame 8, plays sound 0x2B and jumps in an
    arc onto this body's partner (the higher the partner's top, the higher the arc), and this body goes
    on in hero_a_step_end_82ec. */
@@ -252,7 +252,7 @@ void hero_b_sprite_grow_a_place(struct Actor *body)
         body_b->sprite->scaleY = 0x100;
     }
     body_b->sprite->scaleY = 0x100;
-    if (body_a->param9C == 1)
+    if (body_a->work.press.hits == 1)
     {
         if (ACTOR_ACTIVE(body_a))
             body_a->state = hero_b_ready_a_place_anim;

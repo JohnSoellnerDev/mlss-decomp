@@ -259,7 +259,7 @@ void orbit_slots_orbit_step_a(struct Actor *obj)
             set_cur_flags_both(0x40000000);
         if (obj->timer != 8)
         {
-            if ((gSys.keys[1].held & obj->paramA8) == 0)
+            if ((gSys.keys[1].held & obj->work.swing.button) == 0)
             {
                 /* let go too early */
                 obj->timer *= 2;
@@ -331,12 +331,15 @@ void hold_then_orbit(struct Actor *obj)
 
     if (poll_action_end(obj) != 0)
         return;
-    held = gSys.keys[1].held & obj->paramA8;
+    held = gSys.keys[1].held & obj->work.swing.button;
     if (held == 0)
     {
-        obj->param9C = 1;
-        obj->child->paramA0 = 0xB400;
-        obj->child->paramA4 = -0x1CC;
+        struct Actor *child;
+
+        obj->work.swing.wait = 1;
+        child = obj->child;
+        child->work.swing.angle = 0xB400;
+        child->work.swing.spin = -0x1CC;
         sprite_set_action(obj, 2, 0, 0);
         obj->sprite->flags.bits.hold = 1;
         obj->state = orbit_position_a;
@@ -374,7 +377,7 @@ void hold_then_orbit(struct Actor *obj)
 }
 
 /* One frame of orbit a: swings the child around a circle above obj's base point (child angle
- * paramA0 += its speed paramA4, the speed bent by 0xC00 towards obj's facing), steps obj's
+ * swing.angle += its speed swing.spin, the speed bent by 0xC00 towards obj's facing), steps obj's
  * animation 0x2025 through frames 1-5, and at step 7 releases the child (action mode 3),
  * locks obj's data and goes on to finish_orbit. */
 void orbit_position_a(struct Actor *obj)
@@ -391,8 +394,8 @@ void orbit_position_a(struct Actor *obj)
         return;
     child = obj->child;
     child->mode.bits.side = SIDE_HERO;
-    angle = &child->paramA0;
-    speed = &child->paramA4;
+    angle = &child->work.swing.angle;
+    speed = &child->work.swing.spin;
     *angle += *speed;
     wrapped = DIV(*angle, 360);
     cosTable = gCosineTable;
@@ -491,7 +494,7 @@ void orbit_slots_orbit_step_c(struct Actor *obj)
             set_cur_flags_both(0x40000000);
         if (obj->timer != 12)
         {
-            if ((gSys.keys[1].held & obj->paramA8) == 0)
+            if ((gSys.keys[1].held & obj->work.swing.button) == 0)
             {
                 /* let go early: wind back down */
                 obj->timer *= 3;
@@ -569,12 +572,15 @@ void hold_then_orbit_b(struct Actor *obj)
 
     if (poll_action_end(obj) != 0)
         return;
-    held = gSys.keys[1].held & obj->paramA8;
+    held = gSys.keys[1].held & obj->work.swing.button;
     if (held == 0)
     {
-        obj->param9C = 1;
-        obj->child->paramA0 = 0xB400;
-        obj->child->paramA4 = 0xA00;
+        struct Actor *child;
+
+        obj->work.swing.wait = 1;
+        child = obj->child;
+        child->work.swing.angle = 0xB400;
+        child->work.swing.spin = 0xA00;
         sprite_set_action(obj, 2, 0, 0);
         obj->sprite->flags.bits.hold = 1; // PoseFlagBits.hold
         obj->state = orbit_position_b;
@@ -615,7 +621,7 @@ void hold_then_orbit_b(struct Actor *obj)
 }
 
 /* One frame of orbit b: swings the child around a circle of radius 24 above obj's base point
- * (child angle paramA0 += its speed paramA4, the speed bent towards obj's facing), steps obj's
+ * (child angle swing.angle += its speed swing.spin, the speed bent towards obj's facing), steps obj's
  * animation 0x2054 through frames 1-5, and at step 9 releases the child (action mode 3), locks
  * obj's data and goes on to finish_orbit_b. */
 void orbit_position_b(struct Actor *obj)
@@ -630,17 +636,17 @@ void orbit_position_b(struct Actor *obj)
         return;
     child = obj->child;
     child->mode.bits.side = SIDE_HERO;
-    child->paramA0 += child->paramA4;
-    angle = DIV(child->paramA0, 360);
+    child->work.swing.angle += child->work.swing.spin;
+    angle = DIV(child->work.swing.angle, 360);
     cosTable = gCosineTable;
     tableIdx = angle & 0xFF;
     child->posX = obj->baseX + (cosTable[tableIdx] / 64) * 24;
     centerH = obj->baseZ + 0x1A00;
     child->posZ = centerH + (gSineTable[tableIdx] / 64) * 24;
     if (obj->sprite->oam.bits.flipX)
-        child->paramA4 += 0x998;
+        child->work.swing.spin += 0x998;
     else
-        child->paramA4 += -0x998;
+        child->work.swing.spin += -0x998;
     if (obj->timer == 3)
         sprite_set_action(obj, 2, 0x2054, 1);
     if (obj->timer == 5)
@@ -1089,7 +1095,7 @@ void jump_orbit_step_a(struct Actor *obj)
         sprite_set_action(obj, 0, 0x2025, 3);
     if (obj->timer != 20)
     {
-        if ((gSys.keys[1].held & obj->paramA8) == 0)
+        if ((gSys.keys[1].held & obj->work.swing.button) == 0)
         {
             obj->timer *= 4;
             obj->state = jump_orbit_step_b;
@@ -1160,12 +1166,15 @@ void jump_orbit_hold_a(struct Actor *obj)
         end_action(obj);
         return;
     }
-    held = gSys.keys[1].held & obj->paramA8;
+    held = gSys.keys[1].held & obj->work.swing.button;
     if (held == 0)
     {
-        obj->param9C = 1;
-        obj->child->paramA0 = 0xB400;
-        obj->child->paramA4 = -0x1CC;
+        struct Actor *child;
+
+        obj->work.swing.wait = 1;
+        child = obj->child;
+        child->work.swing.angle = 0xB400;
+        child->work.swing.spin = -0x1CC;
         sprite_set_action(obj, 2, 0, 0);
         obj->sprite->flags.bits.hold = 1; // PoseFlagBits.hold
         obj->state = jump_orbit_circle_a;
@@ -1200,7 +1209,7 @@ void jump_orbit_hold_a(struct Actor *obj)
 }
 
 /* One frame of jump orbit a: swings the child around a circle of radius 22 above obj's base
- * point (child angle paramA0 += its speed paramA4, the speed bent by 0xC00 towards obj's facing),
+ * point (child angle swing.angle += its speed swing.spin, the speed bent by 0xC00 towards obj's facing),
  * steps obj's animation 0x2025 through frames 1-5, and at step 7 releases the child (action
  * mode 3), locks obj's data and goes on to jump_orbit_end_a. */
 void jump_orbit_circle_a(struct Actor *obj)
@@ -1218,17 +1227,17 @@ void jump_orbit_circle_a(struct Actor *obj)
     }
     child = obj->child;
     child->mode.bits.side = SIDE_HERO;
-    child->paramA0 += child->paramA4;
-    angle = DIV(child->paramA0, 360);
+    child->work.swing.angle += child->work.swing.spin;
+    angle = DIV(child->work.swing.angle, 360);
     cosTable = gCosineTable;
     tableIdx = angle & 0xFF;
     child->posX = obj->baseX + (cosTable[tableIdx] / 64) * 22;
     centerH = obj->baseZ + 0x1600;
     child->posZ = centerH + (gSineTable[tableIdx] / 64) * 22;
     if (obj->sprite->oam.bits.flipX)
-        child->paramA4 += 0xC00;
+        child->work.swing.spin += 0xC00;
     else
-        child->paramA4 += -0xC00;
+        child->work.swing.spin += -0xC00;
     if (obj->timer == 2)
         sprite_set_action(obj, 2, 0x2025, 1);
     if (obj->timer == 3)
@@ -1307,7 +1316,7 @@ void jump_orbit_step_c(struct Actor *obj)
         sprite_set_action(obj, 0, 0x2054, 3);
     if (obj->timer != 32)
     {
-        if ((gSys.keys[1].held & obj->paramA8) == 0)
+        if ((gSys.keys[1].held & obj->work.swing.button) == 0)
         {
             obj->timer *= 6;
             obj->state = jump_orbit_step_d;
@@ -1377,12 +1386,15 @@ void jump_orbit_hold_b(struct Actor *obj)
         end_action(obj);
         return;
     }
-    held = gSys.keys[1].held & obj->paramA8;
+    held = gSys.keys[1].held & obj->work.swing.button;
     if (held == 0)
     {
-        obj->param9C = 1;
-        obj->child->paramA0 = 0xB400;
-        obj->child->paramA4 = 0xA00;
+        struct Actor *child;
+
+        obj->work.swing.wait = 1;
+        child = obj->child;
+        child->work.swing.angle = 0xB400;
+        child->work.swing.spin = 0xA00;
         sprite_set_action(obj, 2, 0, 0);
         obj->sprite->flags.bits.hold = 1; // PoseFlagBits.hold
         obj->state = jump_orbit_circle_b;
@@ -1434,17 +1446,17 @@ void jump_orbit_circle_b(struct Actor *obj)
     }
     child = obj->child;
     child->mode.bits.side = SIDE_HERO;
-    child->paramA0 += child->paramA4;
-    angleIdx = DIV(child->paramA0, 360);
+    child->work.swing.angle += child->work.swing.spin;
+    angleIdx = DIV(child->work.swing.angle, 360);
     cosTable = gCosineTable;
     tableIdx = angleIdx & 0xFF;
     child->posX = obj->baseX + (cosTable[tableIdx] / 64) * 24;
     centerH = obj->baseZ + 0x1A00;
     child->posZ = centerH + (gSineTable[tableIdx] / 64) * 24;
     if (obj->sprite->oam.bits.flipX)
-        child->paramA4 += 0x998;
+        child->work.swing.spin += 0x998;
     else
-        child->paramA4 += -0x998;
+        child->work.swing.spin += -0x998;
     if (obj->timer == 3)
         sprite_set_action(obj, 2, 0x2054, 1);
     if (obj->timer == 5)
@@ -1559,7 +1571,7 @@ s32 pause_jump_b(struct Actor *obj)
     obj->part->damageScale = stats->jumpScale;
     sprite_set_action(obj, 4, 0x204D, 0);
     obj->sprite->animSpeed = 0x30;
-    obj->param9C = 2;
+    obj->work.swing.wait = 2;
     obj->state = jump_orbit_jump_timer_arc_a;
     return 1;
 }
@@ -1577,7 +1589,7 @@ s32 pause_jump_a(struct Actor *obj)
     obj->part->damageScale = stats->jumpScale;
     sprite_set_action(obj, 4, 0x2000, 0);
     obj->sprite->animSpeed = 0x30;
-    obj->param9C = 2;
+    obj->work.swing.wait = 2;
     obj->state = jump_orbit_jump_timer_arc_b;
     return 1;
 }
@@ -1586,9 +1598,9 @@ s32 pause_jump_a(struct Actor *obj)
    result to 0x10 and starts the jump arc (jump_orbit_start_jump_arc_c). */
 void jump_orbit_jump_timer_arc_a(struct Actor *obj)
 {
-    s32 timer = obj->param9C - 1;
+    s32 timer = obj->work.swing.wait - 1;
 
-    obj->param9C = timer;
+    obj->work.swing.wait = timer;
     if (timer <= 0)
     {
         obj->sprite->animSpeed = 0x10;
@@ -1600,9 +1612,9 @@ void jump_orbit_jump_timer_arc_a(struct Actor *obj)
  * half of the orbit jump. */
 void jump_orbit_jump_timer_arc_b(struct Actor *obj)
 {
-    s32 timer = obj->param9C - 1;
+    s32 timer = obj->work.swing.wait - 1;
 
-    obj->param9C = timer;
+    obj->work.swing.wait = timer;
     if (timer <= 0)
     {
         obj->sprite->animSpeed = 0x10;
@@ -1804,7 +1816,7 @@ void orbit_step_e(struct Actor *obj)
     }
     if (obj->timer != 4)
     {
-        if ((gSys.keys[1].held & obj->paramA8) == 0)
+        if ((gSys.keys[1].held & obj->work.swing.button) == 0)
         {
             obj->state = orbit_wait_c;
             return;
@@ -1880,13 +1892,13 @@ void hold_wait_a(struct Actor *obj)
         end_action(obj);
         return;
     }
-    held = gSys.keys[1].held & obj->paramA8;
+    held = gSys.keys[1].held & obj->work.swing.button;
     if (held == 0)
     {
-        obj->param9C = 1;
+        obj->work.swing.wait = 1;
         child = obj->child;
-        child->paramA0 = 0xB400;
-        child->paramA4 = -0x1CC;
+        child->work.swing.angle = 0xB400;
+        child->work.swing.spin = -0x1CC;
         sprite_set_action(obj, 2, 0, 0);
         obj->sprite->flags.bits.hold = 1;
         obj->state = hold_orbit_circle_a;
@@ -1940,17 +1952,17 @@ void hold_orbit_circle_a(struct Actor *obj)
     }
     child = obj->child;
     child->mode.bits.side = SIDE_HERO;
-    child->paramA0 += child->paramA4;
-    child->posX = obj->baseX + 22 * (gCosineTable[tableIdx = DIV(child->paramA0, 360) & 0xFF] / 64);
+    child->work.swing.angle += child->work.swing.spin;
+    child->posX = obj->baseX + 22 * (gCosineTable[tableIdx = DIV(child->work.swing.angle, 360) & 0xFF] / 64);
     centerH = obj->baseZ + 0x1600;
     child->posZ = centerH + 22 * (gSineTable[tableIdx] / 64);
     if (obj->sprite->oam.bits.flipX)
     {
-        child->paramA4 += 0xC00;
+        child->work.swing.spin += 0xC00;
     }
     else
     {
-        child->paramA4 += -0xC00;
+        child->work.swing.spin += -0xC00;
     }
     if (obj->timer == 2)
     {
@@ -2050,7 +2062,7 @@ void orbit_start_a(struct Actor *obj)
     }
     if (obj->timer != 8)
     {
-        if ((gSys.keys[1].held & obj->paramA8) == 0)
+        if ((gSys.keys[1].held & obj->work.swing.button) == 0)
         {
             obj->state = hold_countdown_a;
             return;
@@ -2126,13 +2138,13 @@ void hold_wait_b(struct Actor *obj)
         end_action(obj);
         return;
     }
-    heldButtons = gSys.keys[1].held & obj->paramA8;
+    heldButtons = gSys.keys[1].held & obj->work.swing.button;
     if (heldButtons == 0)
     {
-        obj->param9C = 1;
+        obj->work.swing.wait = 1;
         child = obj->child;
-        child->paramA0 = 0xB400;
-        child->paramA4 = 0xA00;
+        child->work.swing.angle = 0xB400;
+        child->work.swing.spin = 0xA00;
         sprite_set_action(obj, 2, 0, 0);
         obj->sprite->flags.bits.hold = 1;
         obj->state = hold_orbit_circle_b;
@@ -2188,18 +2200,18 @@ void hold_orbit_circle_b(struct Actor *obj)
     }
     child = obj->child;
     child->mode.bits.side = SIDE_HERO;
-    child->paramA0 += child->paramA4;
+    child->work.swing.angle += child->work.swing.spin;
     // childAngle / 360 is the angle in 256ths of a turn.
-    child->posX = obj->baseX + 24 * (gCosineTable[angle = DIV(child->paramA0, 0x168) & 0xFF] / 64);
+    child->posX = obj->baseX + 24 * (gCosineTable[angle = DIV(child->work.swing.angle, 0x168) & 0xFF] / 64);
     centerH = obj->baseZ + 0x1A00;
     child->posZ = centerH + 24 * (gSineTable[angle] / 64);
     if (obj->sprite->oam.bits.flipX)
     {
-        child->paramA4 += 0x998;
+        child->work.swing.spin += 0x998;
     }
     else
     {
-        child->paramA4 += -0x998;
+        child->work.swing.spin += -0x998;
     }
     if (obj->timer == 3)
     {
@@ -2354,7 +2366,7 @@ s32 slot_begin_a(struct Actor *obj)
     obj->part->damageScale = stats->jumpScale;
     sprite_set_action(obj, 4, 0x204D, 0);
     obj->sprite->animSpeed = 0x10;
-    obj->param9C = 6;
+    obj->work.swing.wait = 6;
     obj->state = timer_wait_a;
     return 1;
 }
@@ -2373,7 +2385,7 @@ s32 slot_begin_b(struct Actor *obj)
     obj->part->damageScale = stats->jumpScale;
     sprite_set_action(obj, 4, 0x2000, 0);
     obj->sprite->animSpeed = 0x30;
-    obj->param9C = 2;
+    obj->work.swing.wait = 2;
     obj->state = timer_wait_b;
     return 1;
 }
@@ -2382,9 +2394,9 @@ s32 slot_begin_b(struct Actor *obj)
  * hold-orbit jump. */
 void timer_wait_a(struct Actor *obj)
 {
-    s32 timer = obj->param9C - 1;
+    s32 timer = obj->work.swing.wait - 1;
 
-    obj->param9C = timer;
+    obj->work.swing.wait = timer;
     if (timer <= 0)
     {
         obj->sprite->animSpeed = 0x10;
@@ -2396,9 +2408,9 @@ void timer_wait_a(struct Actor *obj)
  * the hold-orbit jump arc. */
 void timer_wait_b(struct Actor *obj)
 {
-    s32 timer = obj->param9C - 1;
+    s32 timer = obj->work.swing.wait - 1;
 
-    obj->param9C = timer;
+    obj->work.swing.wait = timer;
     if (timer <= 0)
     {
         obj->sprite->animSpeed = 0x10;

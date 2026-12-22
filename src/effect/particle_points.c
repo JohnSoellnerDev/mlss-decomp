@@ -60,7 +60,7 @@
 /*
  * Moves the object to the two heroes: its target is the midpoint of both heroes' targets (or the one
  * hero's whose partner field is set, when only one is), 0x40 px further along x, at the owner's
- * height. Starts the move at paramA0 px per frame, plays slot 0x11C and action 2, then waits in
+ * height. Starts the move at args.speed px per frame, plays slot 0x11C and action 2, then waits in
  * obj_partner_action_timer.
  */
 void obj_pair_midpoint_move_then_f3b4(struct Actor *obj)
@@ -115,7 +115,7 @@ void obj_pair_midpoint_move_then_f3b4(struct Actor *obj)
     if (pTargetH == pLast)
         pTargetH = NULL;
     obj->flags.bits.absTarget = 1;
-    obj->motionSpeed = obj->paramA0 << 8;
+    obj->motionSpeed = obj->work.args.speed << 8;
     obj->motionStart = 0;
     start_motion(obj);
     set_slot_value(0x11C, -1);
@@ -235,7 +235,7 @@ void obj_timer_pair_move_then_e640(struct Actor *obj)
         if ((code & 0x80) && code != 0xFF)
         {
             u32 slotMask = 0x7F;
-            s32 *spawnId = &obj->paramA8;
+            s32 *spawnId = &obj->work.args.spawnId;
             s32 id = (gItemTable[slotMask & *(volatile u8 *)itemCode].icon & 7) + 0x4188;
 
             *spawnId = id;
@@ -272,8 +272,8 @@ void obj_slot_spawn_child_anim9(struct Actor *obj)
         sprite_set_action(obj, 9, 0, 0);
         set_slot_value(0xA3, -1);
         itemSprite =
-            obj_spawn(obj->part, *(u16 *)&obj->paramA8, obj->baseX / 0x100 + 2, obj->baseY / 0x100 + 1,
-                      obj->baseZ / 0x100 + 0x27, obj->sprite->oam.bits.flipX, 1);
+            obj_spawn(obj->part, *(u16 *)&obj->work.args.spawnId, obj->baseX / 0x100 + 2,
+                      obj->baseY / 0x100 + 1, obj->baseZ / 0x100 + 0x27, obj->sprite->oam.bits.flipX, 1);
         obj->child = itemSprite;
         itemSprite->flags.bits.noShadow = 1;
         itemSprite->owner = obj->owner;
@@ -630,8 +630,9 @@ void obj_state_spawn_child(struct Actor *obj)
         {
             struct Actor *item;
 
-            item = obj_spawn(data, *(u16 *)&obj->paramA8, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 1,
-                             obj->baseZ / 0x100 + 0x14, pose->oam.bits.flipX, 1); /* bit 6: flipped */
+            item = obj_spawn(data, *(u16 *)&obj->work.args.spawnId, obj->baseX / 0x100 - 0x14,
+                             obj->baseY / 0x100 - 1, obj->baseZ / 0x100 + 0x14, pose->oam.bits.flipX,
+                             1); /* bit 6: flipped */
             obj->child = item;
             item->flags78.bits.shadow = 0;
             copy_flags77_bits(obj, item);
@@ -641,10 +642,10 @@ void obj_state_spawn_child(struct Actor *obj)
             item->owner = obj->owner;
             obj_list_push_default(item);
             item->handlers[0] = obj_unlink_release_code;
-            item->param9C = obj->param9C;
-            item->paramA0 = obj->paramA0;
-            item->paramA4 = obj->paramA4;
-            item->paramA8 = obj->paramA8;
+            item->work.args.delay = obj->work.args.delay;
+            item->work.args.speed = obj->work.args.speed;
+            item->work.args.x = obj->work.args.x;
+            item->work.args.spawnId = obj->work.args.spawnId;
             item->drawGroup = 0xFF;
             sprite_set_action(item, 0, 0, 0);
         }
@@ -693,7 +694,7 @@ void obj_fall_settle_step(struct Actor *obj)
 }
 
 /* Sends the object 64 px right of the owner pair's targets (their midpoint when both are there,
- * else the one that is) at the owner's target height, moving at speed paramA0; plays sound 0x11C
+ * else the one that is) at the owner's target height, moving at speed args.speed; plays sound 0x11C
  * and action 0xD, then waits in obj_wait_link_then_timer. */
 void obj_begin_move_pair(struct Actor *obj)
 {
@@ -745,7 +746,7 @@ void obj_begin_move_pair(struct Actor *obj)
     if (pTargetH == pLast)
         pTargetH = NULL;
     obj->flags.bits.absTarget = 1;
-    obj->motionSpeed = obj->paramA0 << 8;
+    obj->motionSpeed = obj->work.args.speed << 8;
     obj->motionStart = 0;
     start_motion(obj);
     set_slot_value(0x11C, -1);
@@ -871,7 +872,7 @@ u32 part_unlink_clear_11a(struct Actor *obj, struct Actor *partner, u32 mode)
 }
 
 /* Waits until the object is unlinked (link == 0), then stops song 0x11C, starts action 0x11 when the
-   owner's partner is present (0xF otherwise), loads the timer from param9C and moves on to
+   owner's partner is present (0xF otherwise), loads the timer from args.delay and moves on to
    obj_timer_begin_move_to_data. */
 void obj_wait_link_then_timer(struct Actor *obj)
 {
@@ -879,7 +880,7 @@ void obj_wait_link_then_timer(struct Actor *obj)
     {
         sound_stop_song(0x11C);
         sprite_set_action(obj, obj->owner->part->id != -1 ? 0x11 : 0xF, 0, 0);
-        obj->timer = obj->param9C;
+        obj->timer = obj->work.args.delay;
         obj->state = obj_timer_begin_move_to_data;
     }
 }
@@ -988,7 +989,7 @@ void obj_partner_action_timer(struct Actor *obj)
     {
         sprite_set_action(obj, obj->owner->part->id != -1 ? 6 : 4, 0, 0);
         sound_stop_song(0x11C);
-        obj->timer = obj->param9C;
+        obj->timer = obj->work.args.delay;
         obj->state = obj_timer_move_to_owner_then_f358;
     }
 }
@@ -1084,7 +1085,7 @@ void obj_load_code_entry_then_wait(struct Actor *obj)
     else
     {
         u32 indexMask = 0x7F;
-        u32 *codeIdSlot = &obj->paramA8;
+        u32 *codeIdSlot = &obj->work.args.spawnId;
         u32 codeId = (gItemTable[indexMask & *(volatile u8 *)enemyState].icon & 7) + 0x4188;
 
         *codeIdSlot = codeId;

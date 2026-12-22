@@ -100,9 +100,9 @@ void start_child_chain(struct Actor *body)
             body->sprite->flags.bits.mode = 1;
             apply_pose_to_parts(body);
             child = body->child;
-            srcTime = &body->param9C;
-            srcA0 = &body->paramA0;
-            srcA4 = &body->paramA4;
+            srcTime = &body->work.vars[0];
+            srcA0 = &body->work.vars[1];
+            srcA4 = &body->work.vars[2];
             table = gChildChainOffsetTable;
             cursor = table;
             offset = 0;
@@ -126,9 +126,9 @@ void start_child_chain(struct Actor *body)
                     sprite_set_action(child, 0, 0x40EF, 0);
                     child->sprite->flags.bits.mode = 0;
                     child->owner = body->owner;
-                    child->param9C = *srcTime;
-                    child->paramA0 = *srcA0;
-                    child->paramA4 = *srcA4;
+                    child->work.vars[0] = *srcTime;
+                    child->work.vars[1] = *srcA0;
+                    child->work.vars[2] = *srcA4;
                     child->attack = body->attack;
                     child->flags.bits.noShadow = 0;
                     child->flags78.bits.shadow = 2;
@@ -156,9 +156,9 @@ void float_above_focus(struct Actor *body)
     s32 toFocus;
 
     step_motion(body);
-    if (body->paramA8++ > 5)
+    if (body->work.vars[3]++ > 5)
     {
-        body->paramA8 = 0;
+        body->work.vars[3] = 0;
         effect_spawn_at(0xE89, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
     }
     if (body->flags.motion.done)
@@ -186,9 +186,9 @@ void draw_while_group_busy(struct Actor *body)
     struct Actor *member;
 
     step_motion_scaled(body);
-    if (body->paramA8++ > 5)
+    if (body->work.vars[3]++ > 5)
     {
-        body->paramA8 = 0;
+        body->work.vars[3] = 0;
         effect_spawn_at(0xE89, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
     }
     if (body->flags.motion.done)
@@ -241,7 +241,7 @@ void place_beside_partner(struct Actor *body)
         place_targets(body, partner->baseX / 0x100 + 0x48, partner->baseY / 0x100, 0x14, -1);
         set_motion_start(body, 0x200);
     }
-    body->paramA8 = 0;
+    body->work.vars[3] = 0;
     body->state = float_above_focus;
 }
 
@@ -340,7 +340,7 @@ void float_parts_spawn_part_child(struct Actor *body)
         child->child = body->child;
         body->child = child;
         child->flags.bits.noShadow = 1; /* child->flags */
-        child->param9C = 0;
+        child->work.circle.radius = 0;
         child->node = sprite_node_take();
         child->node->sprite = child->sprite;
         child->node->chain = &child->nodes;
@@ -388,8 +388,8 @@ void orbit_parts_falling(struct Actor *body)
     s32 y;
 
     body->u.dx += 0x23;
-    body->param9C += body->u.dx;
-    height_px = body->param9C / 0x100;
+    body->work.circle.radius += body->u.dx;
+    height_px = body->work.circle.radius / 0x100;
     part = (struct SpriteNode *)&body->nodes;
     prev = part;
     on_screen = 0;
@@ -486,7 +486,7 @@ void spawn_small_child(struct Actor *body)
         orbit->child = body->child;
         body->child = orbit;
         orbit->flags.bits.noShadow = 1;
-        orbit->param9C = 0;
+        orbit->work.circle.radius = 0;
         orbit->node = sprite_node_take();
         orbit->node->sprite = orbit->sprite;
         orbit->node->chain = &orbit->nodes;
@@ -524,8 +524,8 @@ void orbit_parts_gentle(struct Actor *body)
     s32 y;
 
     body->u.dx += 5;
-    body->param9C += body->u.dx;
-    height_px = body->param9C / 0x100;
+    body->work.circle.radius += body->u.dx;
+    height_px = body->work.circle.radius / 0x100;
     node = (struct SpriteNode *)&body->nodes;
     prev = node;
     on_screen = 0;

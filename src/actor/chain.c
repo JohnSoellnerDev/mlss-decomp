@@ -61,10 +61,7 @@ void obj_begin_chain(struct Actor *obj)
         child->drawGroup = 0;
         child->mode.bits.side = SIDE_OUT;
         child->owner = obj->owner;
-        child->param9C = obj->param9C;
-        child->paramA0 = obj->paramA0;
-        child->paramA4 = obj->paramA4;
-        child->paramA8 = obj->paramA8;
+        pass_work(child, obj);
         nextLink = &child->nodes;
         child->node = sprite_node_take();
         child->node->sprite = child->sprite;
@@ -283,7 +280,7 @@ void obj_chain_cull(struct Actor *obj)
 }
 
 /* Waits until the object's child has finished, then stops song 0x10B and sets sprite action 0xD. One
- * placement is used up (paramA0 counts the placements left): with more to go it waits 12 frames
+ * placement is used up (vars[1] counts the placements left): with more to go it waits 12 frames
  * and places again, otherwise it goes idle. */
 void obj_chain_wait(struct Actor *obj)
 {
@@ -291,7 +288,7 @@ void obj_chain_wait(struct Actor *obj)
     {
         sound_stop_song(0x10B);
         sprite_set_action(obj, 0xD, 0, 0);
-        if (--obj->paramA0 > 0)
+        if (--obj->work.vars[1] > 0)
         {
             obj->timer = 0xC;
             obj->state = obj_timer_place_a;
@@ -303,36 +300,36 @@ void obj_chain_wait(struct Actor *obj)
     }
 }
 
-/* Records in param9C whether the owner's part has a slot (slot != -1), marks the object as one step
-   from placing (paramA0 = 1) and moves it to obj_place_and_notify. */
+/* Records in aim.hero whether the owner's part has a slot (slot != -1), marks the object as one step
+   from placing (vars[1] = 1) and moves it to obj_place_and_notify. */
 u32 obj_check_target_slot(struct Actor *obj)
 {
     if (obj->owner->part->id == -1)
     {
-        obj->param9C = 0;
+        obj->work.aim.hero = 0;
     }
     else
     {
-        obj->param9C = 1;
+        obj->work.aim.hero = 1;
     }
-    obj->paramA0 = 1;
+    obj->work.vars[1] = 1;
     obj->state = obj_place_and_notify;
     return 1;
 }
 
-/* Random wait step: param9C is 0 when the owner's part has no slot (slot -1), 1 otherwise. paramA0 gets a
+/* Random wait step: aim.hero is 0 when the owner's part has no slot (slot -1), 1 otherwise. vars[1] gets a
    random 2 or 3, and the object waits for the ready action 2 state. */
 u32 step_random_wait_ready(struct Actor *obj)
 {
     if (obj->owner->part->id == -1)
     {
-        obj->param9C = 0;
+        obj->work.aim.hero = 0;
     }
     else
     {
-        obj->param9C = 1;
+        obj->work.aim.hero = 1;
     }
-    obj->paramA0 = (mt19937_next() & 1) + 2;
+    obj->work.vars[1] = (mt19937_next() & 1) + 2;
     obj->state = chain_obj_wait_ready_action2;
     return 1;
 }
@@ -409,13 +406,13 @@ void obj_motion_fast_start(struct Actor *obj)
     }
 }
 
-/* Waiting for the chain: once the object's index reaches 0, it plays action 4 (or 7 when param9C
+/* Waiting for the chain: once the object's index reaches 0, it plays action 4 (or 7 when aim.hero
  * is set) and hands over to the timer state. */
 void chain_obj_index_wait_action4(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        if (obj->param9C == 0)
+        if (obj->work.aim.hero == 0)
         {
             sprite_set_action(obj, 4, 0, 0);
         }
@@ -427,13 +424,13 @@ void chain_obj_index_wait_action4(struct Actor *obj)
     }
 }
 
-/* When the pose's flag 8 is set, plays action 5 (action 8 if param9C is set), waits 30
+/* When the pose's flag 8 is set, plays action 5 (action 8 if aim.hero is set), waits 30
    frames, then hands over to obj_timer_action6. */
 void obj_timer_action5(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        if (obj->param9C == 0)
+        if (obj->work.aim.hero == 0)
         {
             sprite_set_action(obj, 5, 0, 0);
         }
@@ -447,12 +444,12 @@ void obj_timer_action5(struct Actor *obj)
 }
 
 /* Counts the object's timer down one frame at a time. When it runs out, plays sprite action 6
- * (action 9 if param9C is set) and moves on to obj_place_and_notify. */
+ * (action 9 if aim.hero is set) and moves on to obj_place_and_notify. */
 void obj_timer_action6(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        if (obj->param9C == 0)
+        if (obj->work.aim.hero == 0)
         {
             sprite_set_action(obj, 6, 0, 0);
         }
@@ -466,7 +463,7 @@ void obj_timer_action6(struct Actor *obj)
 
 /* Once the current animation ends: action 7, effect 0x12AB at the base point, and spawns child
    object 0x40F4 12 px left of, 2 px below and 16 px above it, facing the same way. The child
-   inherits the owner, tag, flags and paramA8, gets its contact handlers and starts in
+   inherits the owner, tag, flags and vars[3], gets its contact handlers and starts in
    obj_alloc_anim; sound 0x11C plays and obj idles in obj_idle_action8. */
 void obj_spawn_child_11c(struct Actor *obj)
 {
@@ -488,7 +485,7 @@ void obj_spawn_child_11c(struct Actor *obj)
         child->handlers[1] = obj_query_part3;
         child->drawGroup = obj->drawGroup;
         child->timer = 0;
-        child->paramA8 = obj->paramA8;
+        child->work.vars[3] = obj->work.vars[3];
         child->state = obj_alloc_anim;
         set_slot_value(0x11C, -1);
         obj->state = obj_idle_action8;
@@ -501,7 +498,7 @@ extern const s16 gAnimTableSpeed[];
 extern const u8 gHeapTagAnimBuf[];
 
 /* Starts the object's animation: a new anim record (gBuildAnimRecord) is set up with five points, the base
- * position (in 1/256 units) and four points offset from the owner's part target, picked by paramA8. The
+ * position (in 1/256 units) and four points offset from the owner's part target, picked by vars[3]. The
  * object then polls that record in obj_poll_anim. */
 void obj_alloc_anim(struct Actor *obj)
 {
@@ -513,11 +510,11 @@ void obj_alloc_anim(struct Actor *obj)
     for (i = 1; i <= 4; i++)
     {
         gChainNodePosTable[i][0] =
-            obj->owner->part->homeX / 0x100 + gAnimOffsetTableA[obj->paramA8][i - 1][0];
+            obj->owner->part->homeX / 0x100 + gAnimOffsetTableA[obj->work.vars[3]][i - 1][0];
         gChainNodePosTable[i][1] =
-            obj->owner->part->homeY / 0x100 + gAnimOffsetTableA[obj->paramA8][i - 1][1];
+            obj->owner->part->homeY / 0x100 + gAnimOffsetTableA[obj->work.vars[3]][i - 1][1];
     }
-    init_anim_record(gBuildAnimRecord, gChainNodePosTable, 5, gAnimTableSpeed[obj->paramA8]);
+    init_anim_record(gBuildAnimRecord, gChainNodePosTable, 5, gAnimTableSpeed[obj->work.vars[3]]);
     obj->state = obj_poll_anim;
 }
 
@@ -596,19 +593,19 @@ void obj_idle_action8(struct Actor *obj)
     }
 }
 
-/* Starts the object's random action: param9C is 0 when its owner part has no slot (slot -1), 1 otherwise, and
- * paramA8 is a random 0-2. Then it waits for its place (obj_wait_ready_place). Returns 1 (done). */
+/* Starts the object's random action: aim.hero is 0 when its owner part has no slot (slot -1), 1 otherwise, and
+ * vars[3] is a random 0-2. Then it waits for its place (obj_wait_ready_place). Returns 1 (done). */
 u32 obj_random_action(struct Actor *obj)
 {
     if (obj->owner->part->id == -1)
     {
-        obj->param9C = 0;
+        obj->work.aim.hero = 0;
     }
     else
     {
-        obj->param9C = 1;
+        obj->work.aim.hero = 1;
     }
-    obj->paramA8 = mt19937_next() % 3;
+    obj->work.vars[3] = mt19937_next() % 3;
     obj->state = obj_wait_ready_place;
     return 1;
 }
@@ -663,12 +660,12 @@ void obj_motion_slow_start(struct Actor *obj)
 }
 
 /* Waiting state of the first object in a chain: once its index is 0, it plays action 4 or 5 (by
- * param9C) and moves on to obj_timer_action6_spawn after one frame. */
+ * aim.hero) and moves on to obj_timer_action6_spawn after one frame. */
 void obj_index_wait_action5(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        if (obj->param9C == 0)
+        if (obj->work.aim.hero == 0)
         {
             sprite_set_action(obj, 4, 0, 0);
         }
@@ -715,7 +712,7 @@ void obj_motion_from_owner(struct Actor *obj)
         obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, 4, 0, 0);
-        if (obj->param9C == 0)
+        if (obj->work.pick.variant == 0)
         {
             set_slot_value(0x58, -1);
         }
@@ -727,7 +724,7 @@ void obj_motion_from_owner(struct Actor *obj)
     }
 }
 
-/* Waits for the pose's event flag (bit 3). With param9C == 0 the object hops 64 px to the left: it
+/* Waits for the pose's event flag (bit 3). With vars[0] == 0 the object hops 64 px to the left: it
    spawns a stand-in child (type 0x40F8) that flies there on a parabola 48 px high, spinning a quarter
    turn, hides itself off the map and waits for the child to land (obj_sync_target_place); sound 0x57.
    Otherwise it shows effect 0x129B, plays action 8 and goes on with obj_action_a_timer; sound 0x38. */
@@ -742,7 +739,7 @@ void chain_obj_spawn_child_launch(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        if (obj->param9C == 0)
+        if (obj->work.pick.variant == 0)
         {
             effect_spawn_at(0x1296, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
             child = obj_spawn(obj->part, 0x40F8, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
@@ -773,10 +770,10 @@ void chain_obj_spawn_child_launch(struct Actor *obj)
             curve = 0x3000 / ((frames / 2) * (frames / 2));
             if (curve == 1)
                 curve = 2;
-            child->param9C = -curve;
-            child->paramA0 = frames;
-            child->paramA4 = deltaX;
-            child->paramA8 = deltaY;
+            child->work.arc.curve = -curve;
+            child->work.arc.frames = frames;
+            child->work.arc.dx = deltaX;
+            child->work.arc.dy = deltaY;
             child->timer = 0;
             child->state = obj_arc_motion_step;
             /* spin speed: a quarter turn over the flight */
@@ -802,8 +799,8 @@ void chain_obj_spawn_child_launch(struct Actor *obj)
 }
 
 /* One frame of the parabolic flight set up by chain_obj_spawn_child_launch: spins the pose by
-   targetH, moves linearly from the start pixel (dx, dy) by (paramA4, paramA8) over paramA0 frames,
-   and sets the height to dh + 0x3000 + param9C * (t - frames / 2)^2 (param9C < 0, so it peaks
+   targetH, moves linearly from the start pixel (dx, dy) by (arc.dx, arc.dy) over arc.frames frames,
+   and sets the height to dh + 0x3000 + arc.curve * (t - frames / 2)^2 (arc.curve < 0, so it peaks
    mid-flight). On landing it plays sound 0x45 and removes and frees itself. */
 void obj_arc_motion_step(struct Actor *obj)
 {
@@ -812,14 +809,14 @@ void obj_arc_motion_step(struct Actor *obj)
     s32 peakH;
 
     obj->sprite->rotation += obj->targetZ;
-    obj->posX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
-    obj->posY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
-    fromMid = obj->timer - obj->paramA0 / 2;
-    drop = (fromMid * fromMid) * obj->param9C;
+    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
+    obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
+    fromMid = obj->timer - obj->work.arc.frames / 2;
+    drop = (fromMid * fromMid) * obj->work.arc.curve;
     peakH = (obj->dh << 8) + 0x3000;
     obj->posZ = drop + peakH;
     obj->timer++;
-    if (obj->timer > obj->paramA0)
+    if (obj->timer > obj->work.arc.frames)
     {
         set_slot_value(0x45, -1);
         obj_list_remove(obj);
@@ -891,20 +888,20 @@ void obj_index_action5(struct Actor *obj)
     }
 }
 
-/* Step handler: sets the object's param9C wait mode to 1 and switches it to the ready-wait state
+/* Step handler: sets the object's pick.variant wait mode to 1 and switches it to the ready-wait state
  * (obj_wait_ready_action3). Returns 1 (step done). */
 u32 step_wait_mode1_action3(struct Actor *obj)
 {
-    obj->param9C = 1;
+    obj->work.pick.variant = 1;
     obj->state = obj_wait_ready_action3;
     return 1;
 }
 
-/* Sets the object's wait mode (param9C) to 0 and moves it on to obj_wait_ready_action3. Returns 1 (step
+/* Sets the object's wait mode (pick.variant) to 0 and moves it on to obj_wait_ready_action3. Returns 1 (step
  * done). */
 u32 step_wait_mode0_action3(struct Actor *obj)
 {
-    obj->param9C = 0;
+    obj->work.pick.variant = 0;
     obj->state = obj_wait_ready_action3;
     return 1;
 }

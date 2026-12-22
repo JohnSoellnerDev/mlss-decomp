@@ -983,7 +983,7 @@ void state_figure_jump_start(struct TaskNode *owner)
     dx = ((s16)obj_last_x(gWorld->battleMap) << 8) - (fig->body.posX - 0x7800);
     dy = ((s16)obj_last_y(gWorld->battleMap) << 8) - (fig->body.posY - 0xA000);
     dh = 0x3800 - fig->body.posZ;
-    fig->body.param9C = jump_velocity(&vx, &vy, &vh, dx, dy, dh, dh + 0x1E00, 0xA00, 0x100, NULL);
+    fig->body.work.vars[0] = jump_velocity(&vx, &vy, &vh, dx, dy, dh, dh + 0x1E00, 0xA00, 0x100, NULL);
     fig->body.u.dx = vx;
     fig->body.dy = vy;
     fig->body.dh = vh;
@@ -1191,7 +1191,7 @@ void state_figure_land(struct TaskNode *owner)
     s32 points;
 
     fig = owner->data;
-    fig->body.dh += fig->body.param9C;
+    fig->body.dh += fig->body.work.vars[0];
     fig->body.posX += fig->body.u.dx;
     fig->body.posY += fig->body.dy;
     fig->body.posZ += fig->body.dh;
@@ -2275,9 +2275,9 @@ void state_build_hero_sprites(struct TaskNode *owner)
     flags = (s8 *)&orbit->sprite->priority;
     *flags &= ~0x30;
     orbit->sprite->priority.bits.prio3 = 0;
-    orbit->param9C = 0x30;
-    orbit->posX += (gCosineTable[0] / 0x40) * orbit->param9C;
-    orbit->posZ += (gSineTable[0] / 0x40) * orbit->param9C;
+    orbit->work.circle.radius = 0x30;
+    orbit->posX += (gCosineTable[0] / 0x40) * orbit->work.circle.radius;
+    orbit->posZ += (gSineTable[0] / 0x40) * orbit->work.circle.radius;
     orbitLink = sprite_node_take();
     orbit->node = orbitLink;
     orbitLink->sprite = orbit->sprite;
@@ -2285,9 +2285,9 @@ void state_build_hero_sprites(struct TaskNode *owner)
     for (i = 1; i < 12; i++)
     {
         angle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(i << 8, 0xC);
-        node = sprite_node_alloc(orbit->baseX + (gCosineTable[angle & 0xFF] / 0x40) * orbit->param9C,
-                                 orbit->baseY,
-                                 orbit->baseZ + (gSineTable[angle & 0xFF] / 0x40) * orbit->param9C);
+        node = sprite_node_alloc(
+            orbit->baseX + (gCosineTable[angle & 0xFF] / 0x40) * orbit->work.circle.radius, orbit->baseY,
+            orbit->baseZ + (gSineTable[angle & 0xFF] / 0x40) * orbit->work.circle.radius);
         node->next = orbit->nodes;
         orbit->nodes = node;
     }
@@ -2308,17 +2308,17 @@ void state_orbit_sprites(struct TaskNode *owner)
     s32 centerX;
 
     chain = gWorld->ringObj;
-    chain->param9C += 6;
+    chain->work.circle.radius += 6;
     for (node = ACTOR_NODE(chain), i = 0; i < 12; i++)
     {
         angle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(i << 8, 0xC);
-        scale = &chain->param9C;
+        scale = &chain->work.circle.radius;
         centerX = ((obj_last_x(gWorld->battleMap) << 16) >> 8) + 0x7800;
         node->x = centerX + (gCosineTable[angle & 0xFF] / 0x40) * *scale;
         node->z = (gSineTable[angle & 0xFF] / 0x40) * *scale + 0x5000;
         node = node->next;
     }
-    if (chain->param9C > 159)
+    if (chain->work.circle.radius > 159)
     {
         obj_release(chain);
         gWorld->ringObj = NULL;

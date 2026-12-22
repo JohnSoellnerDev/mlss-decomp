@@ -193,7 +193,7 @@ u32 entry_flag_store(struct BattleScript *owner, void *unused, u32 *cmd)
 
 /* Script command: starts a motion on the owner's slot. Whole-pixel coordinates (cmd->unk0 set) are
  * scaled to 1/16 pixel, then the slot gets its value (cmd->posY), its position (cmd->unk8, unkC, posX),
- * and the motion starts; the object is flagged by bit 1 of its paramA0. */
+ * and the motion starts; the object is flagged by bit 1 of its vars[1]. */
 u32 owner_entry_cmds_cmd_slot_set_motion(struct BattleScript *owner, struct ScriptThread *thread,
                                          struct Cmd *cmd)
 {
@@ -293,7 +293,7 @@ u32 cmd_copy_slot_flag(struct BattleScript *owner, struct ScriptThread *thread, 
 
 /* Restarts the slot a script owner runs on: copies the entry's base speed (baseSpeed) into its
  * current speed (motionSpeed), clears motionStart, moves the slot to the position read from the command's
- * first argument and starts its motion. Sets bit 1 of dst's paramA0 flags. Returns 0. */
+ * first argument and starts its motion. Sets bit 1 of dst's vars[1] flags. Returns 0. */
 u32 cmd_slot_restart(struct BattleScript *owner, struct ScriptThread *thread, struct Cmd *cmd)
 {
     u8 slot;
@@ -458,7 +458,7 @@ u32 cmd_slot_reset_record(struct BattleScript *owner, void *unused, struct SlotR
 
 /* Script command: moves the slot cmd->unk0 onto its sprite action (cmd->unk8, cmd->unk4), keeps the object's
  * shade (vz) and clears its bit4 status, then sets its object state with cmd->posX. When cmd->posX is set
- * the script's record is also linked to that slot (paramA0 bit 11). */
+ * the script's record is also linked to that slot (vars[1] bit 11). */
 u32 cmd_slot_set_record_state(struct BattleScript *owner, struct BattleThread *thread, struct Cmd *cmd)
 {
     struct Actor *entry;
@@ -1052,13 +1052,13 @@ u32 cmd_slot_set_field(void *unused0, void *unused1, u32 *cmd)
     }
     break;
     case SLOT_FIELD_A4:
-        slot->body.param9C = cmd[1];
+        slot->body.work.vars[0] = cmd[1];
         break;
     case SLOT_FIELD_A8:
-        slot->body.paramA0 = cmd[1];
+        slot->body.work.vars[1] = cmd[1];
         break;
     case SLOT_FIELD_AC:
-        slot->body.paramA4 = cmd[1];
+        slot->body.work.vars[2] = cmd[1];
         break;
     case SLOT_FIELD_10E:
     {
@@ -1150,8 +1150,8 @@ u32 slot_cmds_cmd_slot_set_motion(void *unused0, void *unused1, u32 *args)
 
 /* Script command 0x71: attaches the thread's slot object to slot cmd[0] at attach index cmd[1]
  * (cmd[2]: 1 sets flag 0x200 on the thread, 2 attaches as an entry). When cmd[0] > 8 it picks a
- * random slot on a side instead: side 1 for 15, side 2 otherwise. cmd[3..5] set the slot's paramA4,
- * paramA8 and timer unless they are -0x10000. The thread waits (its pc goes back to cmdStart) while
+ * random slot on a side instead: side 1 for 15, side 2 otherwise. cmd[3..5] set the slot's vars[2],
+ * vars[3] and timer unless they are -0x10000. The thread waits (its pc goes back to cmdStart) while
  * the slot is busy or a ko is pending; otherwise the owner gets flag 0x200 and the world's
  * countdown starts (unless the hero markers are running). */
 u32 cmd_slot_spawn_a(struct BattleScript *owner, struct BattleThread *thread, u32 *cmd)
@@ -1217,11 +1217,11 @@ u32 cmd_slot_spawn_a(struct BattleScript *owner, struct BattleThread *thread, u3
         *flags = target;
     }
     if ((s32)cmd[3] > -0x10000)
-        slot->body.param9C = cmd[3];
+        slot->body.work.vars[0] = cmd[3];
     if ((s32)cmd[4] > -0x10000)
-        slot->body.paramA0 = cmd[4];
+        slot->body.work.vars[1] = cmd[4];
     if ((s32)cmd[5] > -0x10000)
-        slot->body.paramA4 = cmd[5];
+        slot->body.work.vars[2] = cmd[5];
     world = gWorld;
     if (world->stateTask.fn != (void (*)(struct TaskNode *))state_update_hero_markers)
     {
@@ -1303,11 +1303,11 @@ u32 cmd_slot_spawn_b(struct BattleScript *owner, struct ScriptThread *thread, u3
         *flags = target;
     }
     if ((s32)args[3] > -0x10000)
-        slot->body.param9C = args[3];
+        slot->body.work.vars[0] = args[3];
     if ((s32)args[4] > -0x10000)
-        slot->body.paramA0 = args[4];
+        slot->body.work.vars[1] = args[4];
     if ((s32)args[5] > -0x10000)
-        slot->body.paramA4 = args[5];
+        slot->body.work.vars[2] = args[5];
     world = gWorld;
     if (world->stateTask.fn != (void (*)(struct TaskNode *))state_update_hero_markers)
     {

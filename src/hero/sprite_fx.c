@@ -1176,7 +1176,7 @@ void hero_b_step_place_pose_finish(struct Actor *body)
 
 /* Hero A's first hit on its target (owner->partner): the target can't be defeated by it (flags111
    bit 1), the attack 0x0403248A is resolved and counted, and a surviving target gets effect 0x733.
-   Then the A-press count (paramA4) and its deadline (paramA8) are reset, an active hero A plays action
+   Then the A-press count (dash.presses) and its deadline (dash.until) are reset, an active hero A plays action
    0x2033, and the next state is hero_a_place_at_partner_rate. */
 void hero_a_link_partner_anim(struct Actor *owner)
 {
@@ -1208,8 +1208,8 @@ void hero_a_link_partner_anim(struct Actor *owner)
         y = (ty >> 8) + target->ofsY;
         effect_spawn_at(0x733, x, y, 0x10, target);
     }
-    a->paramA8 = a->progress + 0x28000;
-    a->paramA4 = 0;
+    a->work.dash.until = a->progress + 0x28000;
+    a->work.dash.presses = 0;
     if (ACTOR_ACTIVE(a))
     {
         sprite_set_action(a, 1, 0x2033, 0);
@@ -1259,8 +1259,8 @@ void hero_a_press_link_080bdbb0(struct Actor *body)
     step_motion(bodyA);
     set_body_part(bodyA, 1, 0x18, 4, 0);
     if (gSys.keys[1].pressed & 1)
-        bodyA->paramA4++;
-    if ((bodyA->motionSpeed == 0x100 && bodyA->paramA4 > 0) || bodyA->paramA4 > 2)
+        bodyA->work.dash.presses++;
+    if ((bodyA->motionSpeed == 0x100 && bodyA->work.dash.presses > 0) || bodyA->work.dash.presses > 2)
     {
         body_set_pose(2, bodyA, -8, -0x24);
         bodyA->statusArg.bits.value = 0;
@@ -1283,10 +1283,10 @@ void hero_a_press_link_080bdbb0(struct Actor *body)
             y += partner->ofsY;
             effect_spawn_at(0x733, x, y, 0x10, partner);
         }
-        bodyA->paramA8 = bodyA->progress + 0x28000;
-        bodyA->paramA4 = 0;
+        bodyA->work.dash.until = bodyA->progress + 0x28000;
+        bodyA->work.dash.presses = 0;
     }
-    if (bodyA->paramA8 < bodyA->progress)
+    if (bodyA->work.dash.until < bodyA->progress)
         bodyA->flags.bits.absTarget = 1;
     if (!bodyA->flags.motion.done)
         return;
@@ -1414,7 +1414,7 @@ void hero_b_link_partner_fx_rate(struct Actor *body)
     struct Actor *partner = body->owner;
 
     partner->part->flags111.bits.bit1 = 1;
-    partner->paramA8 = 1;
+    partner->work.partner.joined = 1;
     if (partner->baseZ == 0)
     {
         if (ACTOR_ACTIVE(partner))
@@ -1448,7 +1448,7 @@ void hero_b_follow_partner_offset(struct Actor *body)
     struct Actor *partner = body->owner;
 
     state_stack_advance_progress(body_b);
-    if (partner->paramA8 != 0)
+    if (partner->work.partner.joined != 0)
     {
         if ((partner->baseZ << 6) < hero_b->body.ofsZ * hero_b->body.progress)
         {
@@ -1507,7 +1507,7 @@ void hero_b_ratio_release_a(struct Actor *body)
         if (progress < release_step)
             reached = FALSE;
     }
-    partner_link = &partner->paramA8;
+    partner_link = &partner->work.partner.joined;
     if (reached != FALSE)
     {
         if (*partner_link != 0)
@@ -1769,7 +1769,7 @@ void hero_a_join_partner_next(struct Actor *joined)
             s32 fy = joined->baseY / 0x100 + joined->ofsY;
             effect_spawn_at(0x2E93, fx, fy, 0x16, joined);
         }
-        joined->paramA8 = 0;
+        joined->work.partner.joined = 0;
         if (joined->part->link != NULL)
         {
             /* a multi-part object: data->first starts its list of parts */
@@ -1838,7 +1838,7 @@ void hero_a_effect_link_rate_next(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
 
-    body->owner->paramA8 = 1;
+    body->owner->work.partner.joined = 1;
     effect_spawn_at(0x2FE6, body_a->posX / 0x100 + 0x1C, body_a->posY / 0x100, body_a->posZ / 0x100 + 0x10,
                     body_a);
     if (ACTOR_ACTIVE(body_a))
@@ -2080,7 +2080,7 @@ void hero_a_hand_over(struct Actor *body)
     state_stack_advance_progress(body_a);
     if (body_a->flags.motion.done)
     {
-        partner->paramA8 = 0;
+        partner->work.partner.joined = 0;
         set_slot_value(0x30, -1);
         if (ACTOR_ACTIVE(body_a))
         {
@@ -2270,7 +2270,7 @@ void link_partner_and_hero_b(struct Actor *body)
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
 
-    partner->paramA8 = 1;
+    partner->work.partner.joined = 1;
     if (partner->baseZ == 0)
     {
         if (ACTOR_ACTIVE(partner))
@@ -2307,7 +2307,7 @@ void hero_b_follow_partner(struct Actor *body)
     s32 limit;
 
     state_stack_advance_progress(body_b);
-    if (partner->paramA8 != 0)
+    if (partner->work.partner.joined != 0)
     {
         if ((partner->baseZ << 6) < body_b->ofsZ * body_b->progress)
         {
@@ -2399,7 +2399,7 @@ void hero_b_step_and_release(struct Actor *body)
         if (progress < release_step)
             reached = FALSE;
     }
-    link = &partner->paramA8;
+    link = &partner->work.partner.joined;
     if (reached != FALSE)
     {
         if (*link != 0)
@@ -2513,7 +2513,7 @@ void hero_pair_timer_step_06f0(struct Actor *body)
     if (!heroA->flags.motion.done)
         return;
 
-    partner->paramA8 = 0;
+    partner->work.partner.joined = 0;
     if (ACTOR_ACTIVE(heroB))
     {
         sprite_set_action(heroB, 0xF, 0x2062, 0);
@@ -2557,7 +2557,7 @@ void hero_b_active_place_and_finish(struct Actor *body)
     if (hero_b->body.flags.motion.done)
     {
         set_slot_value(0x2E, -1);
-        partner->paramA8 = 0;
+        partner->work.partner.joined = 0;
         HERO_RETURN_HOME(body_b, 0x400);
         HERO_RETURN_HOME(body_a, 0x400);
     }
@@ -2734,14 +2734,14 @@ void hero_a_active_anim_none(struct Actor *body)
     }
 }
 
-/* Waits until the body's linked next state (paramA8) is set, the state a partner was handed over with.
+/* Waits until the body's linked next state (partner.joined) is set, the state a partner was handed over with.
  * If there is none, clears the body's flag bit1 in the data and stops the body when its hp is 0;
  * otherwise the body moves on to that linked state. */
 void owner_take_link_state(struct Actor *body)
 {
     s32 link;
 
-    link = body->paramA8;
+    link = body->work.partner.joined;
     if (link == 0)
     {
         body->part->flags111.bits.bit1 = 0;

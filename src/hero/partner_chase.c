@@ -52,7 +52,7 @@ u32 actor_init_linked(struct Actor *body)
     const struct Attack *attack;
 
     gWorld->flagsC.bits.showButtons = 1;
-    body->paramA8 = 0;
+    body->work.vars[3] = 0;
     partner = body->owner;
     attack = body->attack;
     if (body->handler68 != NULL)
@@ -184,7 +184,7 @@ void partner_move_a(struct Actor *body)
         return;
     }
     savedC8 = body->hitStatus;
-    sprite_objects_obj_show_at(body, partner, (body->paramA8 << 1) + 6);
+    sprite_objects_obj_show_at(body, partner, (body->work.vars[3] << 1) + 6);
     body->hitStatus = savedC8;
     effect_spawn_at(0x1D00, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
     if ((s16)body->vy == 0)
@@ -283,7 +283,7 @@ s32 contact_check(struct Actor *body, struct Actor *other, u32 kind)
             speed = 0x380;
         set_motion_start(body, rate + 0x4C);
     }
-    body->paramA8++;
+    body->work.vars[3]++;
     body->mode.bits.hold = 0;
     return -2;
 }

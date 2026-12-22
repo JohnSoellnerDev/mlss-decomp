@@ -164,7 +164,7 @@ void obj_anim_6_or_9_unless_held(struct Actor *obj)
  * obj_anim_15_or_16. Stores it in obj->state and returns 1. */
 u32 obj_choose_state_by_stored_x(struct Actor *obj)
 {
-    s32 variant = obj->param9C;
+    s32 variant = obj->work.pick.variant;
     void (*next)(struct Actor *) = obj_anim_15_or_16;
 
     if (variant != 0)
@@ -355,8 +355,8 @@ void obj_wait_motion_then_flags(struct Actor *obj)
         obj->handlers[2] = obj_link_or_cancel;
         obj->ground = 0;
         accum = &obj->dhStep;
-        angleStep = gAngleStepTable[obj->param9C].step[0];
-        *accum = angleStep * (obj->paramA0 * 2 - 1);
+        angleStep = gAngleStepTable[obj->work.scene.index].step[0];
+        *accum = angleStep * (obj->work.scene.up * 2 - 1);
         obj->dy = 0;
         obj->motionSpeed = 0;
         obj->timer = 0;
@@ -374,7 +374,7 @@ extern const u16 gLevelLimitTable[][4];
    next slot (starting its song) and takes the next slot's angle step, signed by the direction. */
 static inline void wave_next_slot(struct Actor *obj, s32 progress)
 {
-    if (progress > (gLevelLimitTable[obj->param9C][obj->dy] << 8))
+    if (progress > (gLevelLimitTable[obj->work.scene.index][obj->dy] << 8))
     {
         if (gWaveSlotTable[obj->dy] != 0)
         {
@@ -385,7 +385,7 @@ static inline void wave_next_slot(struct Actor *obj, s32 progress)
         {
             set_slot_value(gWaveSlotTable[obj->dy], -1);
         }
-        obj->dhStep = gAngleStepTable[obj->param9C].step[obj->dy] * (obj->paramA0 * 2 - 1);
+        obj->dhStep = gAngleStepTable[obj->work.scene.index].step[obj->dy] * (obj->work.scene.up * 2 - 1);
     }
 }
 
@@ -399,7 +399,7 @@ void obj_wave_step_a(struct Actor *obj)
     s32 angle;
 
     obj_update_orbit_pos(obj);
-    if (obj->paramA0 != 0)
+    if (obj->work.scene.up != 0)
     {
         if (obj->dy <= 2)
         {
@@ -420,9 +420,9 @@ void obj_wave_step_a(struct Actor *obj)
         {
             effect_spawn_at(0x2697, obj->u.dx / 2 + 0x19, 0x6C, 0, NULL);
             obj_list_remove(obj);
-            obj->paramA8 = 0;
+            obj->work.scene.phase = 0;
             obj->timer = 0;
-            obj->dhStep = (obj->paramA0 * 2 - 1) * 0x300;
+            obj->dhStep = (obj->work.scene.up * 2 - 1) * 0x300;
             gWorld->flags2BF.bits.canDodge = 0;
             obj->state = obj_wave_step_b;
             set_slot_value(0x116, -1);
@@ -471,10 +471,10 @@ void obj_wave_step_b(struct Actor *obj)
             sound_stop_song(gWaveSlotTable[obj->dy]);
         }
     }
-    if (obj->paramA8 == 0)
+    if (obj->work.scene.phase == 0)
     {
         world_set_link_callback(obj_anim1_for_slot);
-        obj->paramA8 = 1;
+        obj->work.scene.phase = 1;
     }
     if (obj->motionSpeed == 0)
     {
@@ -521,7 +521,7 @@ void obj_countdown_then_place(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        if (--obj->paramA8 != 0)
+        if (--obj->work.scene.phase != 0)
         {
             if (obj->timer == 0)
             {
@@ -570,9 +570,9 @@ void obj_anim6_spawn_child(struct Actor *obj)
         z = child->baseZ + 0x1400;
         child->baseZ = z;
         child->posZ = z;
-        if (gPhaseLevelTable[obj->paramA8] != 0)
+        if (gPhaseLevelTable[obj->work.scene.phase] != 0)
         {
-            child->flags78.bits.shadow = gPhaseLevelTable[obj->paramA8] - 1;
+            child->flags78.bits.shadow = gPhaseLevelTable[obj->work.scene.phase] - 1;
         }
         else
         {
@@ -612,12 +612,12 @@ void obj_random_chance_or_wait(struct Actor *obj)
     {
         return;
     }
-    if ((u32)rand_below(100, mt19937_next()) < gPhaseChanceTable[obj->paramA8])
+    if ((u32)rand_below(100, mt19937_next()) < gPhaseChanceTable[obj->work.scene.phase])
     {
         sprite_set_action(obj, 0xF, 0, 0);
         obj->sprite->flags.bits.mode = 1;
         obj->state = obj_spawn_and_place_part;
-        obj->paramA8++;
+        obj->work.scene.phase++;
     }
     else
     {
@@ -655,9 +655,9 @@ void obj_spawn_and_place_part(struct Actor *obj)
         z = part->baseZ + 0x2800;
         part->baseZ = z;
         part->posZ = z;
-        if (gPhaseLevelTable[obj->paramA8] != 0)
+        if (gPhaseLevelTable[obj->work.scene.phase] != 0)
         {
-            part->flags78.bits.shadow = gPhaseLevelTable[obj->paramA8] - 1;
+            part->flags78.bits.shadow = gPhaseLevelTable[obj->work.scene.phase] - 1;
         }
         else
         {
@@ -673,7 +673,7 @@ void obj_spawn_and_place_part(struct Actor *obj)
 }
 
 /* A thrown part's first step: it flies to its owner's data target, 8 px left of it and 16 px
-   up, at the chain speed for its kind (data->body.paramA8) with an arc of 0x50. The kind's tables also
+   up, at the chain speed for its kind (data->body.scene.phase) with an arc of 0x50. The kind's tables also
    give data->onceScale and both sprite scales (unk4, unk6). Sets sprite bit 6 of unk11, then the
    part counts down in obj_phase_countdown. */
 void obj_place_by_owner_kind(struct Actor *part)
@@ -683,7 +683,7 @@ void obj_place_by_owner_kind(struct Actor *part)
     u32 kind;
 
     ownerData = part->owner->part;
-    kind = part->part->body.paramA8;
+    kind = part->part->body.work.scene.phase;
     /* positions are in 1/256 pixels */
     place_targets(part, ownerData->homeX / 0x100 - 8, ownerData->homeY / 0x100,
                   ownerData->homeZ / 0x100 + 0x10, -1);
@@ -693,7 +693,7 @@ void obj_place_by_owner_kind(struct Actor *part)
     sprite->scaleY = gNodeChainSpriteScale[kind];
     sprite->scaleX = gNodeChainSpriteScale[kind];
     part->sprite->oam.bits.flipX = 1;
-    part->paramA8 = 0;
+    part->work.scene.phase = 0;
     part->state = obj_phase_countdown;
 }
 
@@ -715,10 +715,10 @@ u32 obj_lookup_slot_or_place(struct Actor *part, struct Actor *hitter)
         /* positions are in 1/256 pixels */
         place_targets(part, thrower->baseX / 0x100 + 4, thrower->baseY / 0x100 + 1,
                       thrower->baseZ / 0x100 + 0x28, -1);
-        set_step_and_offsets(part, gNodeChainStepTable[data->body.paramA8], 0x50);
+        set_step_and_offsets(part, gNodeChainStepTable[data->body.work.scene.phase], 0x50);
         effect_spawn_at(0x2661, hitter->baseX / 0x100, hitter->baseY / 0x100, hitter->baseZ / 0x100, hitter);
         part->sprite->oam.bits.flipX = 0;
-        part->paramA8 = result;
+        part->work.scene.phase = result;
         part->state = obj_phase_countdown;
     }
     return result;
@@ -779,7 +779,7 @@ void obj_wait_blend_then_detach(struct Actor *obj)
         obj->handlers[1] = partner_link_update;
     }
     count = (s8)obj->owner->drawDepth;
-    if (obj->paramA8 != 0)
+    if (obj->work.scene.phase != 0)
         level = count - 2;
     else
         level = count + 2;
@@ -870,8 +870,8 @@ void obj_spawn_two_linked(struct Actor *obj, void *owner, s32 dx, s32 dy, s32 dz
     /* draw layer */
     childB->drawDepth = obj->drawDepth + 1;
     childA->drawDepth = obj->drawDepth - 1;
-    childB->paramA8 = 0;
-    childA->paramA8 = 1;
+    childB->work.scene.phase = 0;
+    childA->work.scene.phase = 1;
     obj->part->enemyState += 2;
     if (stage != 0)
     {
@@ -1026,12 +1026,12 @@ void obj_anim_d_if_timer(struct Actor *obj)
    released and its state cleared. */
 void obj_phase_countdown(struct Actor *obj)
 {
-    if (obj->paramA8 == 0)
+    if (obj->work.scene.phase == 0)
     {
         effect_spawn_at(0x264C, obj->baseX / 0x100, obj->baseY / 0x100 - 1, obj->baseZ / 0x100 - 1, obj);
-        obj->paramA8 = 4;
+        obj->work.scene.phase = 4;
     }
-    obj->paramA8--;
+    obj->work.scene.phase--;
     step_motion(obj);
     if (obj->flags.motion.done)
     {
@@ -1140,7 +1140,7 @@ void obj_start_scene_move(struct Actor *obj)
 {
     place_targets(obj, obj->part->homeX / 0x100, obj->part->homeY / 0x100, obj->part->homeZ / 0x100, 0x100);
     set_motion_start(obj, 0x300);
-    obj->paramA8 = 0;
+    obj->work.scene.phase = 0;
     obj->state = obj_idle_anim_b_part;
 }
 
@@ -1229,11 +1229,11 @@ void obj_anim_e_if_active(struct Actor *obj)
     }
 }
 
-/* Scene state: places the object at the position stored in its param9C/paramA0 words, starts its motion
+/* Scene state: places the object at the position stored in its place.x/place.y words, starts its motion
  * at 0x300, plays action 2, sets slot 0x11B to -1, and moves on to obj_idle_anim_3. */
 void obj_place_stored_xy(struct Actor *obj)
 {
-    place_targets(obj, obj->param9C, obj->paramA0, 0, 0x100);
+    place_targets(obj, obj->work.place.x, obj->work.place.y, 0, 0x100);
     set_motion_start(obj, 0x300);
     sprite_set_action(obj, 2, 0, 0);
     obj->state = obj_idle_anim_3;
@@ -1267,10 +1267,10 @@ void obj_idle_anim_b_part(struct Actor *obj)
         obj->sprite->flags.bits.mode = 1;
         if (gWorld->list40 == NULL)
         {
-            if (obj->paramA8 == 0)
+            if (obj->work.scene.phase == 0)
             {
                 world_set_link_callback(obj_detach_from_scene);
-                obj->paramA8 = 1;
+                obj->work.scene.phase = 1;
             }
         }
         effect_spawn_at(0x2689, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
@@ -1382,18 +1382,18 @@ void obj_wait_world_then_flags(struct Actor *obj)
 {
     if (gWorld->list40 == NULL)
     {
-        if (((u8)(obj->paramA8 ^ 1) & 1) != 0)
+        if (((u8)(obj->work.scene.phase ^ 1) & 1) != 0)
         {
             world_set_link_callback(obj_detach_from_scene);
-            obj->paramA8 |= 1;
+            obj->work.scene.phase |= 1;
         }
     }
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, -1, -1, 0);
-        obj->paramA8 |= 2;
+        obj->work.scene.phase |= 2;
     }
-    if (obj->paramA8 > 2)
+    if (obj->work.scene.phase > 2)
     {
         obj->state = NULL;
     }
@@ -1446,7 +1446,7 @@ void obj_place_part_timer(struct Actor *obj)
         sprite_set_action(obj, 4, 0, 0);
         effect_spawn_at(0x2700, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->timer = 0;
-        obj->paramA8 = 4;
+        obj->work.scene.phase = 4;
         obj->state = obj_countdown_then_place;
         set_slot_value(0x116, -1);
     }
@@ -1474,7 +1474,7 @@ void obj_set_scene_state(struct Actor *obj)
     }
     set_motion_start(obj, 0x100);
     sprite_set_action(obj, 0x19, 0, 0);
-    obj->paramA8 = 0;
+    obj->work.scene.phase = 0;
     obj->state = obj_track_scene_part;
 }
 
@@ -1488,7 +1488,7 @@ void obj_track_scene_part(struct Actor *obj)
 
     if ((obj->targetX & 0xFFFFFF00) != (obj->baseX & 0xFFFFFF00))
     {
-        if (obj->paramA8 == 0)
+        if (obj->work.scene.phase == 0)
         {
             if (obj->baseX / 0x100 < obj->u.dx)
             {
@@ -1499,9 +1499,9 @@ void obj_track_scene_part(struct Actor *obj)
                 trailEffect = 0x2971;
             }
             effect_spawn_at(trailEffect, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-            obj->paramA8 = 10;
+            obj->work.scene.phase = 10;
         }
-        obj->paramA8--;
+        obj->work.scene.phase--;
     }
     if (step_motion(obj) == 0)
     {
@@ -1568,7 +1568,7 @@ void obj_place_part_mode_anim7(struct Actor *obj)
 }
 
 /*
- * When the sprite's flags12 has 0x08 set: if param9C is set, the object moves to its data's
+ * When the sprite's flags12 has 0x08 set: if vars[0] is set, the object moves to its data's
  * target (rounded to whole pixels, scale 0x100) at speed 0x200 with action 0x19 and waits in
  * obj_phase_wait_idle. Otherwise it stops (action -1) and clears its state.
  */
@@ -1576,13 +1576,13 @@ void obj_scene_move_or_stop(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        if (obj->param9C != 0)
+        if (obj->work.vars[0] != 0)
         {
             place_targets(obj, obj->part->homeX / 0x100, obj->part->homeY / 0x100, obj->part->homeZ / 0x100,
                           0x100);
             set_motion_start(obj, 0x200);
             sprite_set_action(obj, 0x19, 0, 0);
-            obj->paramA8 = 0;
+            obj->work.scene.phase = 0;
             obj->state = obj_phase_wait_idle;
         }
         else
@@ -1651,7 +1651,7 @@ void obj_setup_motion_from_scene(struct Actor *obj)
     dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
     frames = dist / 0x1CC;
     fall = obj->baseZ / (frames * frames);
-    phase = &obj->paramA8;
+    phase = &obj->work.scene.phase;
     if (fall <= 1)
     {
         if (fall < -1)
@@ -1715,7 +1715,7 @@ void obj_motion_step_b(struct Actor *obj)
     }
 }
 
-/* Last step of a thrown object's flight back (obj_motion_step_b): the world slot param9C names gets
+/* Last step of a thrown object's flight back (obj_motion_step_b): the world slot scene.index names gets
  * its part back. The part's object (embedded at +8 of the slot's item) takes the item's mirror bit
  * and its target spot, stops its animation (action -1) and refreshes its sprite. Then effect 0x2900
  * appears on the thrown object, it is released, and sound 0xAD plays. */
@@ -1725,7 +1725,7 @@ void obj_place_sprite_part(struct Actor *obj)
     struct Actor *part;
     s32 none;
 
-    item = gWorld->slots[obj->param9C];
+    item = gWorld->slots[obj->work.scene.index];
     part = &item->body;
     item->sprite->oam.bits.flipX = item->flags110.bits.flip;
     part->posX = item->homeX;
@@ -1766,7 +1766,7 @@ u32 obj_query_contact_step(struct Actor *obj, struct Actor *other, u32 kind)
     }
     obj->posZ = 0x800;
     obj->arcHeight = contact;
-    slot = obj->param9C;
+    slot = obj->work.scene.index;
     if (slot > 2)
     {
         battle = gWorld->pickedBattle;
@@ -1785,7 +1785,7 @@ u32 obj_query_contact_step(struct Actor *obj, struct Actor *other, u32 kind)
         dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
         steps = dist / 0x280;
         q = obj->baseZ / (steps * steps);
-        phase = &obj->paramA8;
+        phase = &obj->work.scene.phase;
         if (q <= 1)
         {
             if (q < -1)
@@ -1846,12 +1846,12 @@ void obj_phase_wait_idle(struct Actor *obj)
 {
     u32 moving;
 
-    if (obj->paramA8 == 0)
+    if (obj->work.scene.phase == 0)
     {
         effect_spawn_at(EFFECT_MOTION_TRAIL, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-        obj->paramA8 = 10;
+        obj->work.scene.phase = 10;
     }
-    obj->paramA8 -= 1;
+    obj->work.scene.phase -= 1;
     moving = step_motion(obj);
     if (moving == 0)
     {

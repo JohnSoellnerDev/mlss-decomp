@@ -210,7 +210,7 @@ void state_update_hero_markers(struct TaskNode *owner)
                 {
                     if (gWorld->attackKinds == 0)
                         gWorld->attackKinds = 2;
-                    hero->body.paramA8 = 1;
+                    hero->body.work.vars[3] = 1;
                     setup_slot_by_flags(&hero->body);
                 }
                 break;
@@ -242,7 +242,7 @@ void state_update_hero_markers(struct TaskNode *owner)
                 {
                     if (gWorld->attackKinds == 0)
                         gWorld->attackKinds = 8;
-                    hero->body.paramA8 = 2;
+                    hero->body.work.vars[3] = 2;
                     setup_slot_by_flags(&hero->body);
                 }
                 break;

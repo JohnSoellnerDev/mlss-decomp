@@ -3402,18 +3402,18 @@ void task_state_machine(struct TaskNode *task)
                 task_create_list_4c(owner_wait_entry, NULL);
                 break;
             case 1:
-                animSlot = &obj->param9C;
+                animSlot = &obj->work.vars[0];
                 animValue = 0;
                 goto anim_store;
             case 2:
                 task->fn = (void *)state_show_and_scale;
                 break;
             case 3:
-                obj->param9C = 0;
+                obj->work.vars[0] = 0;
                 task->fn = (void *)state_random_step;
                 break;
             case 5:
-                animSlot = &obj->param9C;
+                animSlot = &obj->work.vars[0];
                 animValue = 1;
             anim_store:
                 *animSlot = animValue;
@@ -3584,7 +3584,7 @@ static inline s32 hit_damage(s32 attack, s32 defense)
 }
 
 /* Hits the active battle slots (gWorld->part58, flags7E bits 1-2 == 2) with obj's attack: damage
- * is attack vs defense, doubled when obj->param9C is set or the world flag is on, and modified by the
+ * is attack vs defense, doubled when obj->work.vars[0] is set or the world flag is on, and modified by the
  * party gear bonus for record kind 9. The slot loses HP (knocked out at 0), shows the damage number
  * and the hit effect, and plays its hit action. */
 void move_slots_toward(struct Actor *obj)
@@ -3602,7 +3602,7 @@ void move_slots_toward(struct Actor *obj)
         if (slotPart->body.mode.bits.side == 2)
         {
             damage = hit_damage(obj->part->pow, target->part->def);
-            if (obj->param9C != 0)
+            if (obj->work.vars[0] != 0)
                 damage *= 2;
             if (obj->part->gearEffect[0] == 9)
                 damage = (damage > 0) ? damage + party_gear_bonus() : damage - party_gear_bonus();

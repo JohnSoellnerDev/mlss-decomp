@@ -77,7 +77,7 @@ void wait_timer_then_move(struct Actor *obj)
     }
     if (obj->motionLeft == 0)
     {
-        obj->timer = obj->param9C;
+        obj->timer = obj->work.args.delay;
         obj->state = timer_then_anim5;
     }
 }
@@ -123,7 +123,7 @@ void spawn_slot_sprite(struct Actor *obj)
         obj_list_push_default(shot);
         shot->handlers[0] = obj_setup_and_place;
         shot->handlers[2] = lookup_part_b_then_step;
-        shooter->body.param9C = 0;
+        shooter->body.work.vars[0] = 0;
         shooter->body.dy = timerStart;
         obj->state = handle_group_mode;
         shooter->body.targetX = obj->owner->part->homeX + 0x800;
@@ -137,9 +137,9 @@ void spawn_slot_sprite(struct Actor *obj)
         {
             ratio = 2;
         }
-        shooter->body.paramA8 = -ratio;
-        shooter->body.paramA0 = speed;
-        shooter->body.paramA4 = -dx;
+        shooter->body.work.vars[3] = -ratio;
+        shooter->body.work.vars[1] = speed;
+        shooter->body.work.vars[2] = -dx;
         shooter->body.timer = 0;
         set_slot_value(0x8C, -1);
     }
@@ -152,7 +152,7 @@ void spawn_slot_sprite(struct Actor *obj)
    at speed 0x200, then waits in wait_for_index. */
 void handle_group_mode(struct Actor *obj)
 {
-    s32 result = gWorld->slots[0]->body.param9C;
+    s32 result = gWorld->slots[0]->body.work.vars[0];
 
     if (result != 0)
     {
@@ -190,17 +190,17 @@ void move_by_velocity(struct Actor *obj)
     s32 peakH;
 
     obj->dy--;
-    obj->posX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
-    fromMid = obj->timer - obj->paramA0 / 2;
+    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
+    fromMid = obj->timer - obj->work.arc.frames / 2;
     fromMidSq = fromMid * fromMid;
-    drop = obj->paramA8 * fromMidSq;
+    drop = obj->work.arc.dy * fromMidSq;
     peakH = (obj->dh << 8) + 0x4000;
     obj->posZ = drop + peakH;
     obj->timer++;
-    if (obj->timer >= obj->paramA0)
+    if (obj->timer >= obj->work.arc.frames)
     {
         sprite_set_action(obj, 0, 0x40AA, 0);
-        obj->param9C = 2;
+        obj->work.hop.phase = 2;
         obj->state = wait_for_index;
     }
 }
@@ -210,8 +210,8 @@ void move_by_velocity(struct Actor *obj)
  * target, aims at its base height and moves on to wait_timer_then_place after 8 frames. */
 void accelerate_height(struct Actor *obj)
 {
-    obj->posZ += obj->paramA0;
-    obj->paramA0 -= obj->paramA4;
+    obj->posZ += obj->work.hop.speed;
+    obj->work.hop.speed -= obj->work.hop.gravity;
     if (obj->posZ <= 0)
     {
         obj->posZ = 0;
@@ -261,9 +261,9 @@ u32 obj_setup_and_place(struct Actor *obj)
     obj->drawDepth = obj->owner->drawDepth - 2;
     sprite_set_action(obj, 3, 0x40AE, 0);
     effect_spawn_at(0x21E1, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-    obj->paramA0 = 0x300; /* upward speed */
-    obj->paramA4 = 0x33;  /* gravity */
-    obj->param9C = 1;
+    obj->work.hop.speed = 0x300; /* upward speed */
+    obj->work.hop.gravity = 0x33;  /* gravity */
+    obj->work.hop.phase = 1;
     obj->state = accelerate_height;
     return 0;
 }
@@ -290,7 +290,7 @@ void reset_height_motion(struct Actor *obj)
     obj->motionStart = 0;
     start_motion(obj);
     obj->timer = 8;
-    obj->param9C = 2;
+    obj->work.hop.phase = 2;
     obj->state = wait_timer_then_place;
 }
 
@@ -346,7 +346,7 @@ void place_and_move_fixed(struct Actor *obj)
 }
 
 /* Counts the timer down (set by timer_30_when_idle). When it runs out: action 5 on the object (sprite
- * 0x40B7) and its child, fall speed 0x66 growing by 0x33 per frame (param9C/paramA0), and a 0x40BB
+ * 0x40B7) and its child, fall speed 0x66 growing by 0x33 per frame (fall.speed/fall.gravity), and a 0x40BB
  * rider is spawned at the base point as the child's child, facing the same way, ten layers in front
  * and without a state of its own. Then the object falls in obj_fall_and_split. */
 void timer_spawn_grandchild(struct Actor *obj)
@@ -357,8 +357,8 @@ void timer_spawn_grandchild(struct Actor *obj)
     {
         sprite_set_action(obj, 5, 0x40B7, 0);
         sprite_set_action(obj->child, 5, 0, 0);
-        obj->param9C = 0x66;
-        obj->paramA0 = 0x33;
+        obj->work.fall.speed = 0x66;
+        obj->work.fall.gravity = 0x33;
         /* bit 6 of pose->unk11: facing (mirrored) */
         rider = obj_spawn(obj->part, 0x40BB, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
                           obj->sprite->oam.bits.flipX, 1);
@@ -371,10 +371,10 @@ void timer_spawn_grandchild(struct Actor *obj)
     }
 }
 
-/* Drops the object by its fall speed (param9C, growing by paramA0 each frame) with its
+/* Drops the object by its fall speed (vars[0], growing by vars[1] each frame) with its
    grandchild riding 0x10 above it. On landing: sound 0x40, two impact effects, and the
-   object splits into four 0x40BA pieces that slide off sideways (param9C: 0 left, 1 right;
-   paramA0: slide speed). The first pair waits 60 frames, the second goes at once; the two
+   object splits into four 0x40BA pieces that slide off sideways (vars[0]: 0 left, 1 right;
+   vars[1]: slide speed). The first pair waits 60 frames, the second goes at once; the two
    left pieces can hit things. */
 void obj_fall_and_split(struct Actor *obj)
 {
@@ -384,8 +384,8 @@ void obj_fall_and_split(struct Actor *obj)
     struct Actor *rightB;
 
     obj->child->child->posZ = obj->posZ + 0x1000;
-    obj->posZ -= obj->param9C;
-    obj->param9C += obj->paramA0;
+    obj->posZ -= obj->work.fall.speed;
+    obj->work.fall.speed += obj->work.fall.gravity;
     if (obj->posZ <= 0)
     {
         obj->posZ = 0;
@@ -401,8 +401,8 @@ void obj_fall_and_split(struct Actor *obj)
         obj->child->child = leftA;
         leftA->drawGroup = obj->drawGroup;
         leftA->drawDepth = 0x7F;
-        leftA->param9C = 0;
-        leftA->paramA0 = 0;
+        leftA->work.roll.side = 0;
+        leftA->work.roll.speed = 0;
         leftA->flags.bits.noShadow = 1;
         leftA->flags77.bits.hitOnce = 0;
         leftA->flags77.bits.skipHurt = 0;
@@ -419,8 +419,8 @@ void obj_fall_and_split(struct Actor *obj)
         leftA->child = rightA;
         rightA->drawGroup = obj->drawGroup;
         rightA->drawDepth = 0x7F;
-        rightA->param9C = 1;
-        rightA->paramA0 = 0;
+        rightA->work.roll.side = 1;
+        rightA->work.roll.speed = 0;
         rightA->timer = 0x3C;
         rightA->state = timer_then_step_2b35;
 
@@ -428,8 +428,8 @@ void obj_fall_and_split(struct Actor *obj)
         rightA->child = leftB;
         leftB->drawGroup = obj->drawGroup;
         leftB->drawDepth = 0x7F;
-        leftB->param9C = 0;
-        leftB->paramA0 = 0x33;
+        leftB->work.roll.side = 0;
+        leftB->work.roll.speed = 0x33;
         leftB->sprite->scaleX = 0x80;
         leftB->flags.bits.noShadow = 1;
         leftB->state = scroll_obj_out;
@@ -446,8 +446,8 @@ void obj_fall_and_split(struct Actor *obj)
         leftB->child = rightB;
         rightB->drawGroup = obj->drawGroup;
         rightB->drawDepth = 0x7F;
-        rightB->param9C = 1;
-        rightB->paramA0 = 0x33;
+        rightB->work.roll.side = 1;
+        rightB->work.roll.speed = 0x33;
         rightB->state = scroll_obj_out;
         rightB->sprite->scaleX = 0x80;
         obj->state = anim_track_slot;
@@ -458,8 +458,8 @@ void obj_fall_and_split(struct Actor *obj)
  * Once the current animation has finished and the timer has run out, the first partner
  * reappears at this object's position (sprite 0x40AA) and both jump back to their own part's
  * target on a parabola 0x30 pixels high: the partner at 0x66 and this object at 0x180 per
- * frame (action 7, landing in move_by_speed_then_land). For each jump param9C holds the
- * parabola's (negative) coefficient, paramA0 its length in frames, paramA4/paramA8 the
+ * frame (action 7, landing in move_by_speed_then_land). For each jump arc.curve holds the
+ * parabola's (negative) coefficient, arc.frames its length in frames, arc.dx/arc.dy the
  * distance to cover and dx/dy/dh the start position in pixels.
  */
 void anim_track_slot(struct Actor *obj)
@@ -501,10 +501,10 @@ void anim_track_slot(struct Actor *obj)
             {
                 coef = 2;
             }
-            partner->param9C = -coef;
-            partner->paramA0 = frames;
-            partner->paramA4 = partnerDistX;
-            partner->paramA8 = partnerDistY;
+            partner->work.arc.curve = -coef;
+            partner->work.arc.frames = frames;
+            partner->work.arc.dx = partnerDistX;
+            partner->work.arc.dy = partnerDistY;
             partner->timer = 0;
 
             sprite_set_action(obj, 7, 0x40B7, 0);
@@ -524,10 +524,10 @@ void anim_track_slot(struct Actor *obj)
             {
                 coef = 2;
             }
-            obj->param9C = -coef;
-            obj->paramA0 = frames;
-            obj->paramA4 = distX;
-            obj->paramA8 = distY;
+            obj->work.arc.curve = -coef;
+            obj->work.arc.frames = frames;
+            obj->work.arc.dx = distX;
+            obj->work.arc.dy = distY;
             obj->timer = 0;
             obj->state = move_by_speed_then_land;
         }
@@ -535,7 +535,7 @@ void anim_track_slot(struct Actor *obj)
 }
 
 /* One frame of the partner's jump that anim_track_slot set up: moves linearly from the start
- * (dx, dy) by (paramA4, paramA8) over paramA0 frames, on a parabola (coefficient param9C < 0)
+ * (dx, dy) by (arc.dx, arc.dy) over arc.frames frames, on a parabola (coefficient arc.curve < 0)
  * 0x30 px above the start height dh at its middle. Once past the middle and down to the ground,
  * it lands on its part's target height and stops (state = 0). Positions are 24.8 fixed point. */
 void move_by_speed_xy(struct Actor *obj)
@@ -544,14 +544,14 @@ void move_by_speed_xy(struct Actor *obj)
     s32 arc;
     s32 peakH;
 
-    obj->posX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
-    obj->posY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
-    fromMiddle = obj->timer - obj->paramA0 / 2;
-    arc = fromMiddle * fromMiddle * obj->param9C;
+    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
+    obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
+    fromMiddle = obj->timer - obj->work.arc.frames / 2;
+    arc = fromMiddle * fromMiddle * obj->work.arc.curve;
     peakH = (obj->dh << 8) + 0x3000;
     obj->posZ = arc + peakH;
     obj->timer++;
-    if (obj->timer >= obj->paramA0 / 2)
+    if (obj->timer >= obj->work.arc.frames / 2)
     {
         if (obj->posZ <= 0)
         {
@@ -562,7 +562,7 @@ void move_by_speed_xy(struct Actor *obj)
 }
 
 /* One frame of the jump anim_track_slot set up: moves linearly from the start (dx, dy) by
- * (paramA4, paramA8) over paramA0 frames, on a parabola (coefficient param9C) 0x30 px above the
+ * (arc.dx, arc.dy) over arc.frames frames, on a parabola (coefficient arc.curve) 0x30 px above the
  * start height at its middle. Once past the middle and down to the ground, it lands on its
  * part's target height, spawns effect 0x2214 there, shows sprite 0x40B3, releases its child and
  * waits (wait_for_index). */
@@ -573,14 +573,14 @@ void move_by_speed_then_land(struct Actor *obj)
     s32 peakH;
     s32 groundH;
 
-    obj->posX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
-    obj->posY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
-    fromMiddle = obj->timer - obj->paramA0 / 2;
-    h = fromMiddle * fromMiddle * obj->param9C;
+    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
+    obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
+    fromMiddle = obj->timer - obj->work.arc.frames / 2;
+    h = fromMiddle * fromMiddle * obj->work.arc.curve;
     peakH = (obj->dh << 8) + 0x3000;
     obj->posZ = h + peakH;
     obj->timer++;
-    if (obj->timer >= obj->paramA0 / 2)
+    if (obj->timer >= obj->work.arc.frames / 2)
     {
         if (obj->posZ <= 0)
         {
@@ -594,16 +594,16 @@ void move_by_speed_then_land(struct Actor *obj)
     }
 }
 
-/* Scrolls the object off-screen: its speed (paramA0) grows by 0x14 a frame. With param9C 0 it moves
+/* Scrolls the object off-screen: its speed (roll.speed) grows by 0x14 a frame. With roll.side 0 it moves
    left and is unlinked once it is 0x20 pixels past the left edge; otherwise it moves right and is
    released past pixel 0xFF. Positions are in 1/256 pixel. */
 void scroll_obj_out(struct Actor *obj)
 {
-    s32 speed = obj->paramA0 + 0x14;
+    s32 speed = obj->work.roll.speed + 0x14;
     s32 posX;
 
-    obj->paramA0 = speed;
-    if (obj->param9C == 0)
+    obj->work.roll.speed = speed;
+    if (obj->work.roll.side == 0)
     {
         posX = obj->posX - speed;
         obj->posX = posX;
@@ -658,16 +658,16 @@ u32 bind_part_then_step(struct Actor *obj, struct Actor *part)
     return result;
 }
 
-/* Scrolls the object off the screen: its speed (paramA0) grows by 0x14 each frame, and it moves
- * left (param9C == 0) or right by that speed. Once it is past the screen edge, it is removed from
+/* Scrolls the object off the screen: its speed (roll.speed) grows by 0x14 each frame, and it moves
+ * left (roll.side == 0) or right by that speed. Once it is past the screen edge, it is removed from
  * the object list and freed. */
 void scroll_obj_out_and_free(struct Actor *obj)
 {
-    s32 speed = obj->paramA0 + 0x14;
+    s32 speed = obj->work.roll.speed + 0x14;
     s32 newX;
 
-    obj->paramA0 = speed;
-    if (obj->param9C == 0)
+    obj->work.roll.speed = speed;
+    if (obj->work.roll.side == 0)
     {
         newX = obj->posX - speed;
         obj->posX = newX;

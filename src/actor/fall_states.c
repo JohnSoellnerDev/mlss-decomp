@@ -89,10 +89,7 @@ void move_states_obj_pose_active_spawn_child(struct Actor *obj)
         child->owner = obj->owner;
         obj_list_push_default(child);
         child->handlers[2] = obj_slot_found_recoil_kids;
-        child->param9C = obj->param9C;
-        child->paramA0 = obj->paramA0;
-        child->paramA4 = obj->paramA4;
-        child->paramA8 = obj->paramA8;
+        pass_work(child, obj);
         child->targetX = obj->baseX / 0x100 - 37;
         child->targetY = obj->baseY / 0x100 - 1;
         child->targetZ = obj->baseZ / 0x100 + 38;
@@ -131,9 +128,9 @@ void obj_timed_spawn_child(struct Actor *obj)
         obj->timer--;
         return;
     }
-    if (obj->paramA8 > 0)
+    if (obj->work.vars[3] > 0)
     {
-        obj->paramA8--;
+        obj->work.vars[3]--;
         child = obj_spawn(obj->part, 0x417E, obj->targetX, obj->targetY, obj->targetZ,
                           obj->sprite->oam.bits.flipX, 1);
         child->child = obj->child;
@@ -145,10 +142,7 @@ void obj_timed_spawn_child(struct Actor *obj)
         child->handler68 = on_arrive;
         child->attack = obj->attack;
         child->owner = obj->owner;
-        child->param9C = obj->param9C;
-        child->paramA0 = obj->paramA0;
-        child->paramA4 = obj->paramA4;
-        child->paramA8 = obj->paramA8;
+        pass_work(child, obj);
         child->drawGroup = 0xFF;
         sprite_set_action(child, 0, 0, 0);
         child->timer = 2;
@@ -241,10 +235,7 @@ void obj_drop_land_spawn_child(struct Actor *obj)
     child->owner = obj->owner;
     obj_list_push_default(child);
     child->handlers[2] = obj_slot_found_recoil;
-    child->param9C = obj->param9C;
-    child->paramA0 = obj->paramA0;
-    child->paramA4 = obj->paramA4;
-    child->paramA8 = obj->paramA8;
+    pass_work(child, obj);
     child->drawGroup = 0xFF;
     sprite_set_action(child, 0, 0, 0);
     child->timer = 2;
@@ -422,7 +413,7 @@ void obj_spawn_aimed_child_pair(struct Actor *obj)
     node->chain = &trail->nodes;
     trail->life = 20;
     trail->timer = 1;
-    trail->paramA8 = 5;
+    trail->work.vars[3] = 5;
     ownerPart = owner->part;
     x = (ownerPart->homeX - obj->posX) / 4;
     y = (ownerPart->homeY - obj->posY) / 4;
@@ -479,14 +470,14 @@ void obj_child_trail_update(struct Actor *obj)
     offset_three_words_camera(&screenX, &screenY, &screenH, 0);
     if (child->timer <= 15 && screenX > 0)
     {
-        if (child->paramA8 != 0)
+        if (child->work.vars[3] != 0)
         {
-            child->paramA8--;
+            child->work.vars[3]--;
         }
         else
         {
             child->timer++;
-            child->paramA8 = 5;
+            child->work.vars[3] = 5;
             node = sprite_node_alloc(obj->posX, obj->posY, obj->posZ);
             node->life = 20;
             tail->next = node;
@@ -549,7 +540,7 @@ void obj_begin_fall_to_owner(struct Actor *obj)
     *ground = targetH;
     obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, ownerPart->homeX - obj->baseX,
                                 ownerPart->homeY - (obj->baseY + offY), targetH - (obj->baseZ + offH), 0x4800,
-                                obj->param9C, 0x100, NULL);
+                                obj->work.vars[0], 0x100, NULL);
     obj->state = obj_fall_spawn_fx_then_finish;
 }
 
@@ -568,7 +559,7 @@ void obj_begin_fall_to_owner_alt(struct Actor *obj)
     /* ground + 0x18 is obj->dy: the arc's Y velocity is reached through the ground pointer */
     obj->dhStep = jump_velocity(&obj->u.dx, (s16 *)((u8 *)ground + 0x18), &obj->dh, data->homeX - obj->baseX,
                                 data->homeY - (obj->baseY + offY), targetH - (obj->baseZ + offH), 0x4800,
-                                obj->param9C, 0x100, NULL);
+                                obj->work.vars[0], 0x100, NULL);
     obj->state = obj_timed_spawn_child;
 }
 
@@ -792,7 +783,7 @@ void obj_active_action_e_then_d090(struct Actor *obj)
         sprite_set_action(obj, 0xE, 0, 0);
         pose_set_mode_one(obj);
         set_slot_value(0x117, -1);
-        obj->paramA8 = 2;
+        obj->work.vars[3] = 2;
         obj->state = move_states_obj_pose_active_spawn_child;
     }
 }
