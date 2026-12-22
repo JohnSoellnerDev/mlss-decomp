@@ -47,7 +47,7 @@ void destroy_map_obj(struct BattleMap *obj, u32 kind);
  * flags and makes world_init the next frame function. When the parameters' byte 2 isn't set
  * (<= 0), it comes from byte 3 of the battle's 32-byte gTaskPickTable entry, or from
  * gEffectIndexTable when that is unset too. */
-struct Task *effect_start(struct Task *owner, u32 kind, const u8 *tag, u8 *params)
+struct Task *effect_start(struct Task *owner, u32 kind, const u8 *tag, struct BattleParams *params)
 {
     struct Sys *sys;
     u8 value;
@@ -64,16 +64,14 @@ struct Task *effect_start(struct Task *owner, u32 kind, const u8 *tag, u8 *param
     sys->keys[1].delay = 10;
     sys->keys[1].interval = 8;
     gWorldFrameFunc = world_init;
-    if ((s8)params[2] <= 0)
+    if ((s8)params->background <= 0)
     {
-        {
-            value = gTaskPickTable[*(u16 *)params].background;
-        }
-        params[2] = value;
+        value = gTaskPickTable[params->battle].background;
+        params->background = value;
         if ((s8)value <= 0)
         {
             value = gEffectIndexTable[((struct Room *)owner->parent)->room];
-            params[2] = value;
+            params->background = value;
         }
     }
     return owner;
@@ -83,11 +81,11 @@ struct Task *effect_start(struct Task *owner, u32 kind, const u8 *tag, u8 *param
 // what the world holds (task state, map object, menu, display slots, object hook), clears the BG
 // scroll shadows, frees the world and the work buffer, resumes the task that started it and
 // removes the owner's own task.
-void owner_release(u8 *owner, u32 mode)
+void owner_release(struct Task *owner, u32 mode)
 {
     struct Actor *obj;
 
-    ((struct Task *)owner)->vtable = gTypeB;
+    owner->vtable = gTypeB;
     gSys.keys[1].delay = 10;
     gSys.keys[1].interval = 2;
     if (gWorld != NULL)
@@ -130,9 +128,9 @@ void owner_release(u8 *owner, u32 mode)
         heap_free(gWorkBuf);
         gWorkBuf = NULL;
     }
-    set_flags_2_3(((struct Task *)owner)->parent);
+    set_flags_2_3(owner->parent);
     gSys.noPoll = 0;
-    task_remove((struct Task *)owner, mode);
+    task_remove(owner, mode);
 }
 
 extern const u8 gWorldTag[];
@@ -291,7 +289,7 @@ void world_tick(void)
 
 /* Frame hook of the world (gWorldFrameFunc, the callback world_init, world_tick or world_main_frame sets).
  * Runs the current hook; when the hook has cleared itself (set to 0), releases the owner, if any, with mode 3. */
-void world_run_callback(u8 *owner)
+void world_run_callback(struct Task *owner)
 {
     gWorldFrameFunc();
     if (gWorldFrameFunc == NULL)
@@ -305,8 +303,8 @@ void world_run_callback(u8 *owner)
 
 /* Once the fade that opens the battle is over, starts its music: the song of the battle's parameters if
  * it names one, the usual song for -1 (for -2 and -3 only when it isn't playing yet), none for 0.
- * Then clears the owner's wait counter. */
-void owner_wait_entry(u8 *owner)
+ * Then its node ends. */
+void owner_wait_entry(struct TaskNode *node)
 {
     struct BattleParams *params;
     u8 kind;
@@ -331,6 +329,6 @@ void owner_wait_entry(u8 *owner)
             if (params->music == 0)
                 slot_reset(1);
         }
-        *(u32 *)(owner + 4) = 0;
+        node->fn = NULL;
     }
 }

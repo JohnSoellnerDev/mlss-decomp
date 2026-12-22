@@ -331,7 +331,7 @@ u16 stepOrFrames;
 }
 
 /* Returns moveHeld (0 or 1). What the bit means is not known yet. */
-u32 flag_2b5_bit3(struct FieldObj *obj)
+u8 flag_2b5_bit3(struct FieldObj *obj)
 {
     return obj->moveHeld != 0;
 }

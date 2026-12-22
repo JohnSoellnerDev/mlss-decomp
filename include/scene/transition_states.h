@@ -45,7 +45,7 @@ struct SlideSprite *obj_init_timer(struct SlideSprite *title);
 void obj_update_digits(struct DigitCounter *counter);
 void obj_clear_field20(struct DigitCounter *counter);
 void obj_add_value(struct DigitCounter *counter, s16 value);
-s32 obj_get_value(struct DigitCounter *counter);
+s16 obj_get_value(struct DigitCounter *counter);
 void obj_set_value(struct DigitCounter *counter, s16 value);
 void obj_release_all(struct DigitCounter *counter, u32 flags);
 s32 transition_states_obj_move_step(struct TransObj *obj, struct TileRing *view, u16 speed, u32 unused,

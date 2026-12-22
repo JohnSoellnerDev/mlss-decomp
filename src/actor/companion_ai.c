@@ -595,7 +595,7 @@ void aim_ahead_step(struct Room *parent, struct FieldObj *obj)
             /* landed */
             obj->zOffset = 0;
             obj->hasShadow = 0;
-            if ((u8)position_blocked(parent, obj, obj->posX, obj->posY, obj->posZ + obj->zOffset) != 0)
+            if (position_blocked(parent, obj, obj->posX, obj->posY, obj->posZ + obj->zOffset) != 0)
             {
                 set_state(parent, obj, 0xC);
             }
@@ -745,8 +745,8 @@ chase:
     zero = 0;
     *((u8 *)obj + 2) = heading;
     start_move_to(obj, hero->posX, hero->posY, speed, zero);
-    if ((u8)position_blocked(parent, obj, obj->posX + obj->speedX, obj->posY + obj->speedY,
-                             obj->posZ + obj->zOffset) != 0)
+    if (position_blocked(parent, obj, obj->posX + obj->speedX, obj->posY + obj->speedY,
+                         obj->posZ + obj->zOffset) != 0)
     {
     to_idle:
         set_state(parent, obj, 0);
@@ -787,7 +787,7 @@ void sidestep_drift(struct Room *parent, struct FieldObj *obj)
     }
     if (behavior->timer > 0x1D)
     {
-        if ((u8)position_blocked(parent, obj, obj->posX, obj->posY, obj->posZ + obj->zOffset) == 0)
+        if (position_blocked(parent, obj, obj->posX, obj->posY, obj->posZ + obj->zOffset) == 0)
         {
             set_state(parent, obj, 0xD);
         }
@@ -843,7 +843,7 @@ void hop_fall(struct Room *parent, struct FieldObj *obj)
     {
         obj->zOffset = 0;
         obj->hasShadow = 0;
-        if ((u8)position_blocked(parent, obj, obj->posX, obj->posY, obj->posZ + obj->zOffset) != 0)
+        if (position_blocked(parent, obj, obj->posX, obj->posY, obj->posZ + obj->zOffset) != 0)
         {
             set_state(parent, obj, 0xC);
         }

@@ -239,8 +239,8 @@ void hero_b_follow_tracked_object(struct Actor *body)
         if (ACTOR_ACTIVE(body_b))
         {
             s32 spriteOfsY = body_b->sprite->y;
-            x = (s16)obj_last_x(tracked_obj()) - 0x18;
-            place_targets(body_b, x, (s16)obj_last_y(tracked_obj()) + spriteOfsY, 0, -1);
+            x = obj_last_x(tracked_obj()) - 0x18;
+            place_targets(body_b, x, obj_last_y(tracked_obj()) + spriteOfsY, 0, -1);
             {
                 u16 height = 0x28;
                 body_b->arcHeight = height;

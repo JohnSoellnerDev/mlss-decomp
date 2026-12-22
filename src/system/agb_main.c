@@ -1479,7 +1479,7 @@ void set_ramp0_target(u8 level, u8 period)
 
 /* Returns 1 while the sound driver has any track playing (the track mask from sound_player0_tracks_on_song
  * is non-zero), else 0. */
-u32 sound_is_playing(u32 kind)
+u8 sound_is_playing(u32 kind)
 {
     s32 trackMask = sound_player0_tracks_on_song(kind);
     return ((-trackMask) | (u32)trackMask) >> 31;
@@ -1864,7 +1864,7 @@ void run_tasks(void)
 }
 
 /* Returns 1 if task is in the task list (gSys.listHead), 0 if not. */
-u32 task_is_linked(struct Task *task)
+u8 task_is_linked(struct Task *task)
 {
     struct Task *node = gSys.listHead;
     if (node != NULL)

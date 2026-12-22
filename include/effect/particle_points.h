@@ -176,7 +176,7 @@ void stop_dma_channel(void);
 void start_dma_window(void);
 void clip_edges_to_lines(struct Vec2 *pts, s32 count);
 void fill_iris_spans(s32 cx, s32 cy, s32 scale, s32 radius);
-u32 start_window_buffer(s32 dmaChannel, u32 layers);
+u8 start_window_buffer(s32 dmaChannel, u32 layers);
 void line_scroll_fill_wave(s32 phase, s32 lines, s32 start, s32 amp, s32 freq);
 void line_scroll_stop(void);
 void line_scroll_start(s32 first, s32 last);

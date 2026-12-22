@@ -8,7 +8,7 @@
    IWRAM overlay, runs the text control codes and measures strings for alignment. */
 
 u8 *text_printer_init(u8 *ramBuf, u32 **const *fonts);
-u32 text_print_char(struct TextPrinter *printer);
+u16 text_print_char(struct TextPrinter *printer);
 void text_run_command(struct TextPrinter *printer, u32 noScan);
 u32 text_measure_line(struct TextPrinter printer);
 u32 text_measure_block(struct TextPrinter printer);

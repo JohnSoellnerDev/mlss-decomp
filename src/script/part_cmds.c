@@ -319,7 +319,7 @@ u32 cmd_node_stream(struct BattleScript *script, struct BattleThread *node)
     {
         return 0;
     }
-    while ((u8)node_step(script, node) == 0)
+    while (node_step(script, node) == 0)
     {
         decode_stream_run(&node->thread, args, gSaveData, script->state->vars, &script->state->localFlags,
                           &node->localFlags);

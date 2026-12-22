@@ -2616,7 +2616,7 @@ void enemy_wait_sense(struct Room *owner, struct FieldObj *ent, EnemyFn *state_o
     }
     if (ent->ai.timer == 0)
     {
-        if ((u8)box_hit_kind(owner, ent, 0x11, 0x1E, BOX_HIT_EITHER) != 0)
+        if (box_hit_kind(owner, ent, 0x11, 0x1E, BOX_HIT_EITHER) != 0)
         {
             if (companion_in_sight(owner, ent) == 0)
             {
@@ -3146,7 +3146,7 @@ void enemy_seek_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *state
             return;
         }
     }
-    else if ((u8)box_hit_kind(owner, ent, 0x11, 0x18, 3))
+    else if (box_hit_kind(owner, ent, 0x11, 0x18, 3))
     {
         state_out[0] = enemy_start_guard;
         return;
@@ -3250,7 +3250,7 @@ void enemy_wait_scan(struct Room *owner, struct FieldObj *ent, EnemyFn *state_ou
         obj_set_cell_coord(ent, randomFacing, 0);
         ent->ai.waitTimer = 30;
     }
-    if ((u8)box_hit_kind(owner, ent, 0x11, 0, 3) != 0)
+    if (box_hit_kind(owner, ent, 0x11, 0, 3) != 0)
     {
         u32 heroIndex = find_active_entry(owner, &heroSlot) ? heroSlot : owner->playerSteers;
         hero = *(owner->entries + heroIndex);

@@ -17,7 +17,7 @@ void obj_view_frame(struct Task *task);
 u8 menu_sub_is_running(struct ShopMenu *menu);
 void menu_sub_fade_out(struct ShopMenu *obj);
 void menu_sub_reset_fade(struct ShopMenu *menu);
-void *init_menu_sub_view(void *sub, u8 prio, const u8 *tag);
+struct Task *init_menu_sub_view(struct Task *sub, u8 prio, const u8 *tag);
 void menu_screen_open(u32 buying, u32 shop);
 struct Credits *status_obj_init(struct Credits *obj, u8 kind, const u8 *tag);
 void status_obj_step_0a54(struct Credits *obj);

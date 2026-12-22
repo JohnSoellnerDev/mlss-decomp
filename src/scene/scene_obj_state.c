@@ -159,11 +159,11 @@ void set_obj_fc_state(struct Room *obj, s32 value)
     switch (obj->fadeMode)
     {
     case 1:
-        display_run_update(obj->menu314, value);
+        display_run_update(obj->fader, value);
         obj->fadeMode = value + 1;
         break;
     case 2:
-        display_run_update(obj->menu314, value);
+        display_run_update(obj->fader, value);
         obj->fadeMode = 2 - value;
         break;
     }
@@ -179,7 +179,7 @@ void call_7380_for_state(struct Room *obj)
     {
     case 1:
     case 2:
-        display_save_frame_count(obj->menu314);
+        display_save_frame_count(obj->fader);
         break;
     }
 }
@@ -203,7 +203,7 @@ void sync_and_draw_obj(struct Room *obj, u32 loadBlocks, u32 p2, u16 p3, u16 p5,
     }
     obj->unkF4 = p5;
     obj->unkF6 = p6;
-    display_start_fade(obj->menu314, loadBlocks, p3, (u16)p2, p5, p6, (p5 & 1) ? gBg3GradientColors : NULL,
+    display_start_fade(obj->fader, loadBlocks, p3, (u16)p2, p5, p6, (p5 & 1) ? gBg3GradientColors : NULL,
                        (p5 & 1) ? gBg3GradientLines : NULL);
 }
 

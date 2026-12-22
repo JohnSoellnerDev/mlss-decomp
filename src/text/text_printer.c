@@ -90,7 +90,7 @@ static inline void glyph_draw(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 c
                                                                                 pitch, font, 0x11111111);
 }
 
-u32 text_print_char(struct TextPrinter *printer)
+u16 text_print_char(struct TextPrinter *printer)
 {
     u16 c;
 

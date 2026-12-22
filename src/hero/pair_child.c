@@ -322,8 +322,8 @@ void hero_b_follow_tracked(struct Actor *body)
         if (ACTOR_ACTIVE(body_b))
         {
             s32 offsetY = body_b->sprite->y;
-            place_targets(body_b, (s16)obj_last_x(tracked_obj()) - 0x10,
-                          (s16)obj_last_y(tracked_obj()) + offsetY, 0, -1);
+            place_targets(body_b, obj_last_x(tracked_obj()) - 0x10, obj_last_y(tracked_obj()) + offsetY, 0,
+                          -1);
             set_motion_start(body_b, 0x380);
         }
         body->state = hero_b_child_follow_partner;
@@ -655,8 +655,7 @@ void hero_b_follow_tracked_place(struct Actor *body)
         if (ACTOR_ACTIVE(bodyB))
         {
             s32 ownY = bodyB->posY / 0x100;
-            place_targets(bodyB, (s16)obj_last_x(tracked_obj()) - 0x10, (s16)obj_last_y(tracked_obj()) + ownY,
-                          0, -1);
+            place_targets(bodyB, obj_last_x(tracked_obj()) - 0x10, obj_last_y(tracked_obj()) + ownY, 0, -1);
             set_motion_start(bodyB, 0x380);
         }
         body->state = hero_b_match_partner;

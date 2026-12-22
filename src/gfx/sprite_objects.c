@@ -1634,7 +1634,7 @@ static inline u8 flags_test(u8 flags, u8 mask)
 /* Bumps the hero counter for the current mode and returns the hero index of that mode once its
    counter has reached the threshold (flag 0x22F set, index nonzero, open and done bits clear),
    marking it open; 0 otherwise. */
-u32 hero_select_index(void)
+u16 hero_select_index(void)
 {
     s32 count;
     u8 counterIds[8];
@@ -1652,16 +1652,16 @@ u32 hero_select_index(void)
         switch (gWorld->lastPick[1][0])
         {
         case 0:
-            count = (u16)inc_counter(counterIds[0] + 0x1CD8);
+            count = inc_counter(counterIds[0] + 0x1CD8);
             break;
         case 1:
-            count = (u16)inc_counter(counterIds[1] + 0x1CD8);
+            count = inc_counter(counterIds[1] + 0x1CD8);
             break;
         case 3:
-            count = (u16)inc_counter(counterIds[2] + 0x1CD8);
+            count = inc_counter(counterIds[2] + 0x1CD8);
             break;
         case 6:
-            count = (u16)inc_counter(counterIds[3] + 0x1CD8);
+            count = inc_counter(counterIds[3] + 0x1CD8);
             break;
         }
     }
@@ -1670,16 +1670,16 @@ u32 hero_select_index(void)
         switch (gWorld->lastPick[1][1])
         {
         case 0:
-            count = (u16)inc_counter(counterIds[4] + 0x1CD8);
+            count = inc_counter(counterIds[4] + 0x1CD8);
             break;
         case 3:
-            count = (u16)inc_counter(counterIds[5] + 0x1CD8);
+            count = inc_counter(counterIds[5] + 0x1CD8);
             break;
         case 4:
-            count = (u16)inc_counter(counterIds[6] + 0x1CD8);
+            count = inc_counter(counterIds[6] + 0x1CD8);
             break;
         case 6:
-            count = (u16)inc_counter(counterIds[7] + 0x1CD8);
+            count = inc_counter(counterIds[7] + 0x1CD8);
             break;
         }
     }
@@ -4835,13 +4835,13 @@ void set_obj_target(struct BattleMap *obj, s32 x, s32 y)
 }
 
 /* Returns the Y position the object had at the previous frame. */
-s32 obj_last_y(struct BattleMap *obj)
+s16 obj_last_y(struct BattleMap *obj)
 {
     return obj->cameraY;
 }
 
 /* Returns the X position the object had at the previous frame. */
-s32 obj_last_x(struct BattleMap *obj)
+s16 obj_last_x(struct BattleMap *obj)
 {
     return obj->cameraX;
 }

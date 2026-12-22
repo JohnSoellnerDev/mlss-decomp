@@ -1236,7 +1236,7 @@ void load_tiles_and_voice(struct OptionsMenu *menu, u32 queue)
             {
                 printer->text = text + 3;
             }
-            ch = (u16)text_print_char(menu->printer);
+            ch = text_print_char(menu->printer);
         } while (ch != 0);
     } while (item <= 3);
 
@@ -1304,7 +1304,7 @@ void textbox_draw_rows(struct OptionsMenu *menu, s32 stage)
 
                 if (text[0] == 0xFF && text[1] == 0xB && text[2] == 1)
                     printer->text = text + 3;
-            } while ((u16)text_print_char(menu->printer) != 0);
+            } while (text_print_char(menu->printer) != 0);
             map_dst = menu->pageMaps + page * OPTION_PAGE_MAP;
             tile_num = 0xE001;
             for (y = 0; y < 16; y++)
@@ -1327,7 +1327,7 @@ void textbox_draw_rows(struct OptionsMenu *menu, s32 stage)
 
                 if (text[0] == 0xFF && text[1] == 0xB && text[2] == 1)
                     printer->text = text + 3;
-            } while ((u16)text_print_char(menu->printer) != 0);
+            } while (text_print_char(menu->printer) != 0);
         }
     }
 }
@@ -1379,7 +1379,7 @@ void textbox_setup_tiles(struct OptionsMenu *menu)
         /* skip a leading FF 0B 01 command */
         if (data[0] == 0xFF && data[1] == 0x0B && data[2] == 1)
             printer->text = data + 3;
-    } while ((text_print_char(menu->printer) << 16) != 0);
+    } while (text_print_char(menu->printer) != 0);
     map = menu->pageMaps;
     tile = 0xE001;
     for (row = 0; row < 16; row++)
@@ -1625,7 +1625,7 @@ struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, co
             {
                 printer->text = d + 3;
             }
-        } while ((text_print_char(screen->printer) << 16) != 0);
+        } while (text_print_char(screen->printer) != 0);
         row8 = (u8 *)screen->pageMaps + offset;
         tile = 0xE001;
         for (row = 0; row < 16; row++)
@@ -1946,7 +1946,7 @@ struct NoticeScreen *textbox_create(struct NoticeScreen *screen, u32 kind, const
 
         if (data[0] == 0xFF && data[1] == 0x0B && data[2] == 1)
             printer->text = data + 3;
-    } while ((text_print_char(screen->printer) << 16) != 0);
+    } while (text_print_char(screen->printer) != 0);
     tilemap = screen->map;
     tile_num = 0xE001;
     y = 0;

@@ -153,7 +153,7 @@ void owner_step(struct MenuScript *owner)
         entry = owner->slotTable->entries;
         do
         {
-            if ((u8)slot_countdown(owner->slotTable, (u8)i) != 0)
+            if (slot_countdown(owner->slotTable, (u8)i) != 0)
             {
                 if (entry->follow != 0)
                 {
@@ -451,11 +451,9 @@ void owner_reset(struct MenuScript *owner)
 /* Saves the settings of a slot's sprite (depth, animSpeed and the four priorities) in
  * its entry, or the defaults when the slot has no sprite yet, so that they survive the
  * sprite being set up again; slot_store_object writes them back. */
-void slot_load_object(struct MenuScript *owner, u32 index)
+void slot_load_object(struct MenuScript *owner, u8 index)
 {
-    u32 shifted = index << 24;
-    struct TweenEntry **slots = &SCRIPT_SCREEN(owner)->tweens;
-    struct TweenEntry *entry = (struct TweenEntry *)((u8 *)*slots + (shifted >> 18));
+    struct TweenEntry *entry = &SCRIPT_SCREEN(owner)->tweens[index];
     struct Sprite *sprite = entry->sprite;
 
     if (sprite != NULL)
@@ -479,11 +477,9 @@ void slot_load_object(struct MenuScript *owner, u32 index)
 }
 
 /* Writes the sprite settings saved in slot entry idx (see slot_load_object) back into its sprite. */
-void slot_store_object(struct MenuScript *owner, u32 idx)
+void slot_store_object(struct MenuScript *owner, u8 idx)
 {
-    u32 offset = idx << 24;
-    struct TweenEntry **slots = &SCRIPT_SCREEN(owner)->tweens;
-    struct TweenEntry *entry = (struct TweenEntry *)((u8 *)*slots + (offset >> 18));
+    struct TweenEntry *entry = &SCRIPT_SCREEN(owner)->tweens[idx];
     struct Sprite *node = entry->sprite;
 
     node->depth = entry->savedDepth;
@@ -498,7 +494,7 @@ void slot_store_object(struct MenuScript *owner, u32 idx)
  * a queued script was started in its place (the thread waits on nothing else). Otherwise the thread
  * stops (flags 0, unless it still waits on something) and 1 is returned. At the end it unpauses its
  * caller if SCRIPT_RESUME_CALLER asks for it; the main thread ending also clears mode9A1 unless it's 1. */
-u32 record_advance(struct MenuScript *owner, struct ScriptThread *thread)
+u8 record_advance(struct MenuScript *owner, struct ScriptThread *thread)
 {
     struct MenuScriptState *state;
     register u32 waits asm("r4");
@@ -1014,10 +1010,10 @@ u32 cmd_place_object(struct MenuScript *owner, struct ScriptThread *thread, u32 
 {
     struct Sprite *sprite;
 
-    slot_load_object(owner, (u8)args[0]);
+    slot_load_object(owner, args[0]);
     ensure_tween_sprite(SCRIPT_SCREEN(owner), args[0], args[1]);
     set_tween_anim(SCRIPT_SCREEN(owner), args[0], args[2], 0);
-    slot_store_object(owner, (u8)args[0]);
+    slot_store_object(owner, args[0]);
     sprite = SCRIPT_SCREEN(owner)->tweens[args[0]].sprite;
     sprite->flags.bits.hold = 0;
     sprite_set_flip(sprite, args[3]);
@@ -1315,7 +1311,7 @@ u32 cmd_list_toggle(struct MenuScript *owner, void *unused, u32 *args)
  * to 2 and returns 1. */
 u32 cmd_set_mode2_or_latch(struct MenuScript *owner, struct ScriptThread *thread)
 {
-    if ((u8)stub_return_0(SCRIPT_SCREEN(owner)) != 1)
+    if (stub_return_0(SCRIPT_SCREEN(owner)) != 1)
     {
         thread->pc = thread->cmdStart;
         return 0;
@@ -1441,10 +1437,10 @@ u32 cmd_obj_op_ae49(struct MenuScript *owner, struct ScriptThread *thread, u32 *
    (cmd[4]) and bit 0x10 of byte 0x12. Returns 1. */
 u32 cmd_place_slot_flags(struct MenuScript *owner, void *unused, u32 *cmd)
 {
-    slot_load_object(owner, (u8)cmd[0]);
+    slot_load_object(owner, cmd[0]);
     ensure_tween_sprite(SCRIPT_SCREEN(owner), cmd[0], cmd[1]);
     set_tween_anim(SCRIPT_SCREEN(owner), cmd[0], cmd[2], cmd[3]);
-    slot_store_object(owner, (u8)cmd[0]);
+    slot_store_object(owner, cmd[0]);
     sprite_set_flip(SCRIPT_SCREEN(owner)->tweens[cmd[0]].sprite, cmd[4]);
     SCRIPT_SCREEN(owner)->tweens[cmd[0]].sprite->flags.bits.hold = 1;
     return 1;
@@ -1512,7 +1508,8 @@ u32 cmd_place_obj_flags3(struct MenuScript *owner, struct ScriptThread *thread, 
  * 1, mask 0xFF). */
 u32 cmd_obj_setup_global(struct MenuScript *owner, void *unused, u32 *cmd)
 {
-    reset_obj_params_b(owner->ctx, &gEffectState->threads[FIELD_THREAD_3], cmd[1], 0, SCRIPT_RUNNING, 0xFF);
+    reset_obj_params_b(owner->ctx, &gEffectState->threads[FIELD_THREAD_SIDE], cmd[1], 0, SCRIPT_RUNNING,
+                       0xFF);
     return 1;
 }
 
@@ -1608,7 +1605,7 @@ u32 run_record(struct MenuScript *owner, struct ScriptThread *thread)
 
     if (SCRIPT_THREAD_IDLE(thread))
         return 0;
-    while ((advanced = (u8)record_advance(owner, thread)) == 0)
+    while ((advanced = record_advance(owner, thread)) == 0)
     {
         decode_stream_run(thread, words, gSaveData, owner->state->vars, &owner->state->localFlags,
                           (u32 *)advanced);

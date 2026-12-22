@@ -1212,7 +1212,7 @@ static inline void trans_reset_char(struct TransObj *o)
 
 static inline void trans_track_view(struct TransObj *o, void *view)
 {
-    s32 vy = (s32)(view_coord(view, o->pos.x) << 16) >> 8;
+    s32 vy = view_coord(view, o->pos.x) << 8;
     o->u.hero.floorY = vy;
     if (o->pos.y > vy)
     {
@@ -1841,7 +1841,7 @@ void obj_add_value(struct DigitCounter *counter, s16 value)
 }
 
 /* The counter's value. */
-s32 obj_get_value(struct DigitCounter *counter)
+s16 obj_get_value(struct DigitCounter *counter)
 {
     return (s16)counter->value;
 }
@@ -1903,10 +1903,10 @@ s32 transition_states_obj_move_step(struct TransObj *obj, struct TileRing *view,
     obj->speedY = step + obj->speedY;
     obj->pos.x += obj->speedX;
     obj->pos.y += obj->speedY;
-    if (obj->pos.y > (view_coord(view, obj->pos.x) << 16) >> 8)
+    if (obj->pos.y > view_coord(view, obj->pos.x) << 8)
     {
         obj->speedY = 0;
-        obj->pos.y = (view_coord(view, obj->pos.x) << 16) >> 8;
+        obj->pos.y = view_coord(view, obj->pos.x) << 8;
     }
     goto done;
 
@@ -1977,10 +1977,10 @@ s32 transition_states_obj_move_step_b(struct TransObj *obj, struct TileRing *ctx
     obj->speedY = obj->speedY + step;
     obj->pos.x += obj->speedX;
     obj->pos.y += obj->speedY;
-    viewLimit = (view_coord(ctx, obj->pos.x) << 16) >> 8;
+    viewLimit = view_coord(ctx, obj->pos.x) << 8;
     if (obj->pos.y > viewLimit)
     {
-        obj->pos.y = (view_coord(ctx, obj->pos.x) << 16) >> 8;
+        obj->pos.y = view_coord(ctx, obj->pos.x) << 8;
     }
     goto done;
 
@@ -2128,7 +2128,7 @@ s32 obj_mode_update(struct TransObj *obj, struct TileRing *ctx, u16 speed, u32 u
         case 0:
             break;
         case 1:
-            obj->pos.y = (view_coord(ctx, obj->pos.x) << 16) >> 8;
+            obj->pos.y = view_coord(ctx, obj->pos.x) << 8;
             break;
         case 2:
             obj_set_sprite_kind(obj, 0x3c);
@@ -2711,7 +2711,7 @@ void obj_set_char_offset(struct TransObj *obj)
 /* Puts a hero on the ground under him, state 9. */
 void obj_init_value_9(struct TransObj *obj, struct TileRing *pos)
 {
-    s32 view = (view_coord(pos, obj->pos.x) << 16) >> 8;
+    s32 view = view_coord(pos, obj->pos.x) << 8;
     obj->u.hero.floorY = view;
     obj->pos.y = view;
     obj->state = 9;
@@ -2721,7 +2721,7 @@ void obj_init_value_9(struct TransObj *obj, struct TileRing *pos)
  * speed set from the move, otherwise the speed is updated. */
 void obj_update_view_pos(struct TransObj *obj, struct TileRing *pos)
 {
-    s32 view = (view_coord(pos, obj->pos.x) << 16) >> 8;
+    s32 view = view_coord(pos, obj->pos.x) << 8;
 
     obj->u.hero.floorY = view;
     if (obj->pos.y > view)

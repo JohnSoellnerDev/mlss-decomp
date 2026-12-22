@@ -417,7 +417,7 @@ void set_dir_and_offsets(struct Room *obj, u8 dir)
  * With no direction held, a lead in rate 4 slides on with its saved offsets (unk362/unk364),
  * which shrink by 8 towards 0 each frame along with its speed (copied to partB); otherwise
  * it stops. */
-void follow_obj_move_step(struct Room *obj, u16 *keys)
+void follow_obj_move_step(struct Room *obj, struct KeyRecord *keys)
 {
     struct FieldObj *lead;
     u32 zero;
@@ -433,7 +433,7 @@ void follow_obj_move_step(struct Room *obj, u16 *keys)
     /* zero: busy, which is clear inside this block */
     if (obj->phase == ROOM_PLAY && (zero = FIELD_OBJ_BYTE(lead, 0x351) & 0x40) == 0 && keys != NULL)
     {
-        dpad = (*keys & 0xF0) >> 4;
+        dpad = (keys->held & DPAD_ANY) >> 4;
         dir = gNibbleDirTable[dpad];
         if (dir != 0xFF)
         {
@@ -841,7 +841,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
         }
         motion_obj_step_motion(sub);
         update_linked_pos(sub, obj->entries, 0, 0);
-        if ((*obj->keys & sub->u.bro.slot->button) && sub->jumpFrame == -1)
+        if ((obj->keys->held & sub->u.bro.slot->button) && sub->jumpFrame == -1)
             break;
         if (sub->jumpFrame != -1 || sub->u.bro.counter <= 0x3B)
         {

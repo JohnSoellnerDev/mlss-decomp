@@ -2380,7 +2380,7 @@ void obj_redraw_box(struct SaveScreen *obj)
                 u8 *cp = obj->areaPrinter.text;
                 if (cp[0] == 0xFF && cp[1] == 0)
                     obj->areaPrinter.text = cp + 2;
-            } while ((u16)text_print_char(&obj->areaPrinter) != 0);
+            } while (text_print_char(&obj->areaPrinter) != 0);
         }
         else if ((obj->slotsUsed >> obj->slot) & 1)
         {
@@ -2391,7 +2391,7 @@ void obj_redraw_box(struct SaveScreen *obj)
                 u8 *cp = obj->areaPrinter.text;
                 if (cp[0] == 0xFF && cp[1] == 0)
                     obj->areaPrinter.text = cp + 2;
-            } while ((u16)text_print_char(&obj->areaPrinter) != 0);
+            } while (text_print_char(&obj->areaPrinter) != 0);
         }
         dma_copy_or_queue(obj->areaTiles, obj->areaTiles - TEXT_VRAM_BASE(obj), 0x8A0, 0x20, 0);
     }

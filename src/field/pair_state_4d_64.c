@@ -125,7 +125,7 @@ void pair_b_state_4d_64_step(struct Room *pair)
                 }
             }
         }
-        if (*pair->keys & pair->subB->u.bro.slot->button)
+        if (pair->keys->held & pair->subB->u.bro.slot->button)
             break;
         slotB = &pair->subB;
         if (pair->timer26E < 0x3C)

@@ -253,7 +253,7 @@ struct FieldObj *obj_init_with_child(struct FieldObj *obj, u32 defId, u32 childA
     obj_init(obj, defId, childArg);
     obj->klass = &gObjForwardChildClass;
     obj->climbsInAir = 0;
-    if ((u8)find_def_index(defId, &defIndex, obj) != 0)
+    if (find_def_index(defId, &defIndex, obj) != 0)
     {
         struct FieldObj **childSlot = &obj->u.enemy.body;
         void *block = heap_alloc2(0x348, 1, gObjInitChildTag, 1);

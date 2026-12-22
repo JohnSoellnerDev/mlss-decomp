@@ -6,6 +6,7 @@
 #include "struct/hit_entry.h"
 #include "struct/battle_params.h"
 #include "struct/bro_slot.h"
+#include "struct/sys.h"
 #include "struct/task.h"
 #include "struct/unpack_job.h"
 
@@ -161,7 +162,7 @@ struct Room
     struct WaterShot *shots[8]; /* the water the bros spit out */
     u16 *idTable;
     u16 *resList;
-    u16 *keys; /* points at the held keys in gSys; bits 4-7: the d-pad */
+    struct KeyRecord *keys; /* &gSys.keys[1] */
     const struct AreaEntry *area;
     struct RoomZoneTable *zoneTable;
     u8 *blockTable; /* count, first block id (u16), offset back to its 8-byte entries (u16) */
@@ -346,7 +347,7 @@ struct Room
     s16 camX;
     s16 camY;
     u16 prevScrollX;
-    u8 filler284[2];
+    u16 prevScrollY;
     u16 mapWidth; /* pixels */
     u16 mapHeight;
     /* The camera moves when the bro it follows leaves this part of the screen */
@@ -419,12 +420,12 @@ struct Room
     u8 filler2FF[0x304 - 0x2FF];
     struct FieldMap *map; /* the map tile_query reads */
     struct GradientTask *gradient; /* never made */
-    void *task30C;
-    struct Task *task310;
-    void *menu314;
-    void *sub318;
-    struct FieldScript *effect31C;
-    void *taskSlot;
+    struct Task *oamTask; /* class gObjUpdateOamTaskClass */
+    struct Task *entryTask; /* class gEntryUpdateTaskClass */
+    struct PaletteFader *fader;
+    struct ShapeTask *wipe; /* the fade modes 6 and 7 */
+    struct FieldScript *script; /* runs all threads but the side thread */
+    struct FieldScript *sideScript; /* runs the side thread */
 };
 
 /* A byte of the room, for code that handles several of its bit fields at once */

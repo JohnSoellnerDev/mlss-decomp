@@ -114,7 +114,7 @@ enum FieldThreadId
     FIELD_THREAD_ROOM,
     FIELD_THREAD_EVENT_1,
     FIELD_THREAD_EVENT_2, /* only while eventsOverlap is set */
-    FIELD_THREAD_3,
+    FIELD_THREAD_SIDE, /* a script beside the others, in a task of its own (Room.sideScript) */
     FIELD_THREAD_OBJECT
 };
 

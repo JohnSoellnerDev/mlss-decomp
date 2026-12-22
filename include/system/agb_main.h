@@ -48,7 +48,7 @@ void set_slot_target(u32 slot, u32 song, s32 volume);
 void set_slot_fields(u32 slot, u8 level, u8 frames);
 void set_slot_fields_45(u32 slot, u8 level, u8 period);
 void set_ramp0_target(u8 level, u8 period);
-u32 sound_is_playing(u32 kind);
+u8 sound_is_playing(u32 kind);
 void sound_stop_all(void);
 void sound_stop_song(u32 song);
 void set_slot_value(u32 id, s32 volume); /* plays sound/song id (queue_song_play); -1 keeps the volume */
@@ -71,7 +71,7 @@ u32 read_varlen_plus1(const u8 *src);
 void load_rom_table(void);
 struct Task *task_insert(struct Task *task, u8 prio, const u8 *tag);
 void run_tasks(void);
-u32 task_is_linked(struct Task *task);
+u8 task_is_linked(struct Task *task);
 void obj_list_set_flags_3(void);
 void obj_list_update_flags(void);
 void set_flags_2_3(struct Task *task); /* resumes a task */

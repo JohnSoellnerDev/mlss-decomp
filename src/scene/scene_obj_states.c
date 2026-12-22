@@ -780,7 +780,7 @@ void obj_wait_blend_then_detach(struct Actor *obj)
     else
         level = count + 2;
     obj->drawDepth = level;
-    if ((u8)obj_blend_position(obj) == 0)
+    if (obj_blend_position(obj) == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
         obj_list_remove(obj);
@@ -925,7 +925,7 @@ void obj_set_motion_from_keys(struct Actor *obj, u32 speed, u32 b)
    position moves from the start point (low halves of targetX/88/8C, pixels) to the end point (high
    halves), y on a parabola (parabola_height) when ground is set. Past 0x3FFF obj snaps to the
    end point, gets flag 0x79 bit 5 (motion done) and 0 is returned; 1 while it is still moving. */
-u32 obj_blend_position(struct Actor *obj)
+u8 obj_blend_position(struct Actor *obj)
 {
     s32 progress;
 

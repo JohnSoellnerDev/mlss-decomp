@@ -25,7 +25,7 @@ void obj_place_linked(struct FieldObj *obj, u8 alt);
 u32 depth_scale_a(s16 depth);
 u32 depth_scale_b(s16 depth);
 u32 depth_scale_c(s16 depth);
-u32 kind_value(s8 kind);
+s16 kind_value(s8 kind);
 u32 obj_near(struct FieldObj *self, struct FieldObj *other);
 void obj_init_ai(s32 unused, struct FieldObj *obj);
 void obj_halt(struct FieldObj *obj, u8 entry);

@@ -288,7 +288,7 @@ u32 obj_behavior_e0e0(struct TransObj *obj, struct TileRing *ctx, u32 unused2, u
         if (obj->u.overlay.value > 1)
             obj->state = E0E0_WAIT_HEROES;
         /* stand on the ground height under it (whole pixels, to 8.8 fixed point) */
-        obj->pos.y = (view_coord(ctx, obj->pos.x) << 16) >> 8;
+        obj->pos.y = view_coord(ctx, obj->pos.x) << 8;
         return TRANS_KEEP;
     case E0E0_WAIT_HEROES:
         if (gGamePtr->heroA->state != 8 || gGamePtr->heroB->state != 8)

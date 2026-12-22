@@ -556,7 +556,7 @@ void display_start_fade(struct PaletteFader *obj, u8 mode, u16 colour, u32 frame
 /* Looks up a graphic key (bits 12-15: bank + 1, bits 0-11: id) in the lookup table of its bank and
    returns its code, (table number << 12) | index in that table, or 0xFFFF when no entry of the
    table has that id. The first argument (gWorld->fader at the call) is not used. */
-u32 find_entry_code(u32 unused, u32 key)
+u16 find_entry_code(u32 unused, u32 key)
 {
     const struct PaletteAnim *const *entries;
     u32 shifted = key << 16;

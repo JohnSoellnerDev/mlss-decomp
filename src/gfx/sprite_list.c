@@ -775,7 +775,7 @@ void alloc_slot_for_node(struct TaskNode *task)
         task->fn = NULL;
         return;
     }
-    entryKey = (u16)find_entry_code((u32)gWorld->fader, (u16)SPRITE_ID(ent));
+    entryKey = find_entry_code((u32)gWorld->fader, (u16)SPRITE_ID(ent));
     palIndex = 0;
     while (((((u16)(ent->palMask >> palIndex)) ^ 1) & 1) != 0)
         palIndex++;

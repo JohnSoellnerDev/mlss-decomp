@@ -115,8 +115,7 @@ void build_scene_children(struct Room *obj, u32 def)
             obj->rockCount++;
             break;
         case 6:
-            obj->entries[index] =
-                (struct FieldObj *)obj_init_flags(heap_alloc2(0x33C, 1, gSceneObjKind6Tag, 1), def, index);
+            obj->entries[index] = obj_init_flags(heap_alloc2(0x33C, 1, gSceneObjKind6Tag, 1), def, index);
             if (obj->screenStart == 0)
                 obj->screenStart = index;
             obj->screenCount++;

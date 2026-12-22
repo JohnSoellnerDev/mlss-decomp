@@ -1833,7 +1833,7 @@ u32 obj_cmd_approach_char(struct TransObj *obj, struct TileRing *ground, u16 gra
                 obj->speedY = obj->speedY + fall;
                 obj->pos.x += obj->speedX;
                 obj->pos.y += obj->speedY;
-                if (obj->pos.y >= ((view_coord(ground, obj->pos.x) << 16) >> 8) - 0x1000)
+                if (obj->pos.y >= (view_coord(ground, obj->pos.x) << 8) - 0x1000)
                 {
                     if (obj->pos.x > gHblankFxState->heroA->pos.x)
                         obj->speedX = -400;
@@ -2153,9 +2153,9 @@ u32 obj_cmd_motion(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u32 
         obj->pos.x += obj->speedX;
         obj->pos.y += obj->speedY;
         // Lands on the ground height under it (whole pixels, to 8.8 fixed point).
-        if (obj->pos.y > (view_coord(ctx, obj->pos.x) << 16) >> 8)
+        if (obj->pos.y > view_coord(ctx, obj->pos.x) << 8)
         {
-            obj->pos.y = (view_coord(ctx, obj->pos.x) << 16) >> 8;
+            obj->pos.y = view_coord(ctx, obj->pos.x) << 8;
             obj->state = PICKUP_WAITING;
         }
         return 0;
@@ -2271,9 +2271,9 @@ u32 obj_cmd_move_spawn(struct TransObj *obj, struct TileRing *ctx, u16 gravity, 
         obj->pos.x += obj->speedX;
         obj->pos.y += obj->speedY;
         // Lands on the ground height under it (whole pixels, to 8.8 fixed point).
-        if (obj->pos.y > (view_coord(ctx, obj->pos.x) << 16) >> 8)
+        if (obj->pos.y > view_coord(ctx, obj->pos.x) << 8)
         {
-            obj->pos.y = (view_coord(ctx, obj->pos.x) << 16) >> 8;
+            obj->pos.y = view_coord(ctx, obj->pos.x) << 8;
             obj->state = PICKUP_WAITING;
         }
         return 0;
@@ -2533,7 +2533,7 @@ u32 obj_cmd_follow(struct TransObj *obj, struct TileRing *ground, u16 gravity, s
             {
                 gHblankFxState->heroA->speedX = 0;
                 hero = gHblankFxState->heroA;
-                if (hero->pos.y >= (view_coord(&gHblankFxState->tileBufs[0], hero->pos.x) << 16) >> 8)
+                if (hero->pos.y >= view_coord(&gHblankFxState->tileBufs[0], hero->pos.x) << 8)
                 {
                     obj->u.overlay.value++;
                     OBJ_CALL(gHblankFxState->heroA, update, 0, 0, 0, TRANS_MSG_PAST_SIGN);
@@ -2544,7 +2544,7 @@ u32 obj_cmd_follow(struct TransObj *obj, struct TileRing *ground, u16 gravity, s
             {
                 gHblankFxState->heroB->speedX = 0;
                 hero = gHblankFxState->heroB;
-                if (hero->pos.y >= (view_coord(&gHblankFxState->tileBufs[1], hero->pos.x) << 16) >> 8)
+                if (hero->pos.y >= view_coord(&gHblankFxState->tileBufs[1], hero->pos.x) << 8)
                 {
                     obj->u.overlay.value++;
                     OBJ_CALL(gHblankFxState->heroB, update, 0, 0, 0, TRANS_MSG_PAST_SIGN);
@@ -2552,7 +2552,7 @@ u32 obj_cmd_follow(struct TransObj *obj, struct TileRing *ground, u16 gravity, s
             }
             if (obj->u.overlay.value > 1)
                 obj->state = FOLLOW_WAIT;
-            obj->pos.y = (view_coord(ground, obj->pos.x) << 16) >> 8;
+            obj->pos.y = view_coord(ground, obj->pos.x) << 8;
             break;
         case FOLLOW_WAIT:
             if (gHblankFxState->heroA->state == 8 && gHblankFxState->heroB->state == 8)
@@ -3872,10 +3872,10 @@ s32 obj_move_dispatch(struct TransObj *obj, struct TileRing *ctx, u16 speed, u32
     obj->speedY = obj->speedY + step;
     obj->pos.x += obj->speedX;
     obj->pos.y += obj->speedY;
-    viewLimitY = (view_coord(ctx, obj->pos.x) << 16) >> 8;
+    viewLimitY = view_coord(ctx, obj->pos.x) << 8;
     if (obj->pos.y > viewLimitY)
     {
-        obj->pos.y = (view_coord(ctx, obj->pos.x) << 16) >> 8;
+        obj->pos.y = view_coord(ctx, obj->pos.x) << 8;
     }
     goto done;
 
@@ -4015,7 +4015,7 @@ s32 obj_set_state_by_mode(struct TransObj *obj, struct TileRing *ctx, u16 speed,
         case 0:
             break;
         case 1:
-            obj->pos.y = (view_coord(ctx, obj->pos.x) << 16) >> 8;
+            obj->pos.y = view_coord(ctx, obj->pos.x) << 8;
             break;
         case 2:
             obj_set_sprite_kind(obj, 0x3c);

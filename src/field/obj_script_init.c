@@ -16,7 +16,7 @@
 /* Constructs an object of class gObjFlagsClass: the base object (obj_init, loading definition def
  * unless it is -1), then clears most of the object flags at 0x20C-0x20F (0x20E bit 2 set) and the
  * 4-bit field unk214_13 (which goes to bits 12-15 of the sprite's unkE). Returns obj. */
-u32 obj_init_flags(struct FieldObj *obj, u32 def, u32 index)
+struct FieldObj *obj_init_flags(struct FieldObj *obj, u32 def, u32 index)
 {
     obj_init(obj, def, index);
     obj->klass = &gObjFlagsClass;
@@ -32,7 +32,7 @@ u32 obj_init_flags(struct FieldObj *obj, u32 def, u32 index)
     obj->activeOffscreen = 1;
     obj->interacts = 0;
     obj->depthLayer = 0;
-    return (u32)obj;
+    return obj;
 }
 
 /* Copies the object's position into its sprite (whole pixels from the 8.8 x and y, and the

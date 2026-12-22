@@ -663,8 +663,8 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         body->moveStepZ -= body->gravity;
         if (obj->u.enemy.body->moveStepZ <= 0)
         {
-            obj_set_motion_a_08046AA4(obj->u.enemy.body, 2, 0, 5, (u16)((s16)kind_value(3) / 2));
-            obj_set_motion_b(obj->u.enemy.body, 2, 0, 5, (u16)((s16)kind_value(3) / 2));
+            obj_set_motion_a_08046AA4(obj->u.enemy.body, 2, 0, 5, (u16)(kind_value(3) / 2));
+            obj_set_motion_b(obj->u.enemy.body, 2, 0, 5, (u16)(kind_value(3) / 2));
             obj->ai.index = 30;
             obj->u.enemy.body->state = 4;
             obj->u.enemy.body->sprite->animSpeed = table[rand_below(4, mt19937_next()) + WANDER_ANIM_SPEED];
@@ -1058,7 +1058,7 @@ u32 depth_scale_c(s16 depth)
 
 /* Returns the motion scale for a kind, in 8.8 fixed point (0x100 is 1.0): 0 -> 1.0, 1 -> 1.5,
  * 2 and up -> 1.375, negative -> 1/16. */
-u32 kind_value(s8 kind)
+s16 kind_value(s8 kind)
 {
     if (kind == 0)
         return 0x100;

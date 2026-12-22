@@ -855,7 +855,7 @@ u8 advance_move_step(struct Room *ctx, struct FieldObj *obj)
  * second party member: only while the owner's mode (bits 2-4 of unk246) is 3, the partner's
  * active is set and both are on the same height. The boxes get 2 px of slack; obj's
  * height is compared unscaled. */
-u32 position_blocked(struct Room *owner, struct FieldObj *obj, u32 x, u32 y, u32 z)
+u8 position_blocked(struct Room *owner, struct FieldObj *obj, u32 x, u32 y, u32 z)
 {
     struct FieldObj *partner;
     s32 partnerX, partnerY, partnerZ;
@@ -1945,7 +1945,7 @@ s8 zone_overlap_code(struct Room *obj, struct FieldObj *zone, u32 margin)
 
 /* Loads other's hit box (boxFmt/boxOffset, see load_box_oriented) and tests it against owner's
  * targets as kind (enum BoxHitKind) says. Returns 1 on a hit, 0 otherwise; unknown kinds count as hits. */
-u32 box_hit_kind(struct Room *owner, struct FieldObj *other, u16 boxFmt, u16 boxOffset, u16 kind)
+u8 box_hit_kind(struct Room *owner, struct FieldObj *other, u16 boxFmt, u16 boxOffset, u16 kind)
 {
     s16 box[8];
 
@@ -4569,7 +4569,7 @@ void tile_step_probe(struct Room *ctx, struct FieldObj *body, EnemyFn *nextFn)
         {
             if (((*(u8 *)&blocked16 ^ 1) & 1) != 0)
             {
-                if ((u8)position_blocked(ctx, body, body->posX, body->posY, body->posZ + body->zOffset) == 0)
+                if (position_blocked(ctx, body, body->posX, body->posY, body->posZ + body->zOffset) == 0)
                 {
                     obj_set_cell_coord(body, 0xC, 0);
                     body->state = 1;
@@ -5351,7 +5351,7 @@ void enemy_hop_land_next(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
         }
         if (owner->room == 0x83)
         {
-            if ((u8)enemy_edge_limit_check(owner, ent, h0, h1, h2) == 0)
+            if (enemy_edge_limit_check(owner, ent, h0, h1, h2) == 0)
                 return;
             if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF && ent->posX <= 0x8000)
                 break;
@@ -5494,7 +5494,7 @@ void enemy_hop_land_next(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
         }
         if (owner->room == 0x83)
         {
-            if ((u8)enemy_edge_limit_check(owner, ent, h0, h1, h2) == 0)
+            if (enemy_edge_limit_check(owner, ent, h0, h1, h2) == 0)
                 return;
             if (ent->posY > 0x26BFF && ent->posZ + ent->zOffset <= 0x2000)
                 break;
@@ -5587,7 +5587,7 @@ void enemy_hop_land_next(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
         }
         if (owner->room == 0x83)
         {
-            if ((u8)enemy_edge_limit_check(owner, ent, h0, h1, h2) == 0)
+            if (enemy_edge_limit_check(owner, ent, h0, h1, h2) == 0)
                 return;
             if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF)
             {
@@ -5759,7 +5759,7 @@ u8 enemy_partner_in_sensor(struct Room *owner, struct FieldObj *ent)
 /* Returns 1 if the enemy may land on the floor its probe found, 0 at a ledge or past the
  * left map limit (x <= 0x5000). owner is unused. h0..h2 are the probe heights from
  * obj_probe_tile_heights; 0x7FFFFFFF and -1 mark the sentinel values for "no floor". */
-u32 enemy_edge_limit_check(struct Room *owner, struct FieldObj *ent, s32 h0, s32 h1, s32 h2)
+u8 enemy_edge_limit_check(struct Room *owner, struct FieldObj *ent, s32 h0, s32 h1, s32 h2)
 {
     u32 dir = ent->dir;
 

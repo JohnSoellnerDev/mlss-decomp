@@ -102,23 +102,23 @@ void update_obj_gfx_state(struct Room *obj)
     case 0:
         gSys.oamHold = 1;
         gBgRequestPtr->bg0On = 0;
-        set_flag_2_2(&obj->effect31C->base->task);
-        if (obj->menu314 != NULL)
-            menu_obj_free(obj->menu314, 3);
-        obj->menu314 = NULL;
-        free_effect_state(obj->effect31C);
+        set_flag_2_2(&obj->script->base->task);
+        if (obj->fader != NULL)
+            menu_obj_free(obj->fader, 3);
+        obj->fader = NULL;
+        free_effect_state(obj->script);
         if (obj->ringWipe != NULL)
             free_block_if_bit0(obj->ringWipe, 3);
         obj->ringWipe = NULL;
         if (obj->map != NULL)
             obj_release_parts(obj->map, 3);
         obj->map = NULL;
-        if (obj->task310 != NULL)
+        if (obj->entryTask != NULL)
         {
-            obj->task310->vtable = gEntryUpdateTaskClass;
-            task_remove(obj->task310, 3);
+            obj->entryTask->vtable = gEntryUpdateTaskClass;
+            task_remove(obj->entryTask, 3);
         }
-        obj->task310 = NULL;
+        obj->entryTask = NULL;
         load_dirty_blocks(obj, 0xFFFF, 0xFFFF);
         set_0d80_slot(NULL, 0);
         {
@@ -127,9 +127,9 @@ void update_obj_gfx_state(struct Room *obj)
         obj->gfxState++;
         break;
     case 1:
-        if (obj->task30C != NULL)
-            task_remove(obj->task30C, 3);
-        obj->task30C = NULL;
+        if (obj->oamTask != NULL)
+            task_remove(obj->oamTask, 3);
+        obj->oamTask = NULL;
         for (n = 0; n < 128; n++)
         {
             if (((struct SysRam *)&gSys)->oam[n].priority == 0)
@@ -287,7 +287,7 @@ void update_obj_gfx_state(struct Room *obj)
         gSys.oamHold = 0;
         obj->battle.fadeColour = 0x3DE;
         if (!(obj->transitionToBattle))
-            set_flags_2_3(&obj->effect31C->base->task);
+            set_flags_2_3(&obj->script->base->task);
         break;
     }
 }
@@ -355,7 +355,7 @@ void obj_update_entry(struct Task *task)
         }
         if (obj->pendingZone != 0 && !(obj->fastMoves))
         {
-            start_effect_slot(obj->effect31C, zone_script(obj->zones[obj->pendingZone != 1]), subA->index,
+            start_effect_slot(obj->script, zone_script(obj->zones[obj->pendingZone != 1]), subA->index,
                               subA->u.bro.pose);
             obj->pendingZone = 0;
         }
@@ -404,7 +404,7 @@ void obj_update_entry(struct Task *task)
                 }
                 else
                 {
-                    start_effect_slot(obj->effect31C, zone_script(zone), sub->index, sub->u.bro.pose);
+                    start_effect_slot(obj->script, zone_script(zone), sub->index, sub->u.bro.pose);
                 }
             }
             zones[i] = zone;
@@ -617,7 +617,7 @@ void obj_update_oam(struct Task *task)
     s32 i;
 
     obj = (struct Room *)task->parent;
-    update_effect_slots(obj->effect31C);
+    update_effect_slots(obj->script);
     oam = gSys.oamCur;
     if (obj->iconsY > -0x38)
     {

@@ -57,8 +57,7 @@ void hero_pair_place_both_tracked(struct Actor *body)
     /* hero A */
     if (ACTOR_ACTIVE(body_a))
     {
-        place_targets(body_a, (s16)obj_last_x(focus_obj()) + 0x40, (s16)obj_last_y(focus_obj()) + 0x6E, 0,
-                      -1);
+        place_targets(body_a, obj_last_x(focus_obj()) + 0x40, obj_last_y(focus_obj()) + 0x6E, 0, -1);
         set_motion_start(body_a, 0x200);
     }
     HERO_REST_AND_END(body_a);
@@ -66,8 +65,7 @@ void hero_pair_place_both_tracked(struct Actor *body)
     /* hero B */
     if (ACTOR_ACTIVE(body_b))
     {
-        place_targets(body_b, (s16)obj_last_x(focus_obj()) + 0x1E, (s16)obj_last_y(focus_obj()) + 0x6E, 0,
-                      -1);
+        place_targets(body_b, obj_last_x(focus_obj()) + 0x1E, obj_last_y(focus_obj()) + 0x6E, 0, -1);
         set_motion_start(body_b, 0x200);
     }
     if (ACTOR_ACTIVE(body_b))
@@ -857,8 +855,7 @@ void hero_b_fx_place_tracked(struct Actor *owner)
     bodyB->child->sprite->flags.bits.mode = 1;
     if (ACTOR_ACTIVE(bodyB))
     {
-        place_targets(bodyB, (s16)obj_last_x(tracked_obj()) + 0xA0, (s16)obj_last_y(tracked_obj()) + 0x73,
-                      0x55, -1);
+        place_targets(bodyB, obj_last_x(tracked_obj()) + 0xA0, obj_last_y(tracked_obj()) + 0x73, 0x55, -1);
         {
             u16 height = 0x5C;
             bodyB->arcHeight = height;

@@ -355,7 +355,7 @@ void pair_state_a1_b2_step(struct Room *obj)
 
             for (j = 0; j < 4; j++, row++)
             {
-                if ((*obj->keys & 0xF0) == *row)
+                if ((obj->keys->held & DPAD_ANY) == *row)
                 {
                     ((struct Lo3BitsU *)&FIELD_OBJ_BYTE(obj->subA, 0x24))->lo3 += gCellStepTable[j] / 32;
                     break;
@@ -365,7 +365,7 @@ void pair_state_a1_b2_step(struct Room *obj)
         }
         if ((u16)(obj->subA->action - 0xA5) <= 1)
         {
-            u8 dirv = *(gNibbleDirTable + ((*obj->keys & 0xF0) >> 4));
+            u8 dirv = *(gNibbleDirTable + ((obj->keys->held & DPAD_ANY) >> 4));
 
             if (dirv != 0xFF)
                 obj->subA->dir = dirv >> 5;
@@ -381,7 +381,7 @@ void pair_state_a1_b2_step(struct Room *obj)
 
             for (j = 0; j < 3; j++, row++)
             {
-                if ((*obj->keys & 0xF0) == *row)
+                if ((obj->keys->held & DPAD_ANY) == *row)
                 {
                     obj->braking = 1;
                     obj->subA->moveSpeed -= 12;

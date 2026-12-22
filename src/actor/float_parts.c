@@ -168,7 +168,7 @@ void float_above_focus(struct Actor *body)
         if (body->part->hp != 0)
         {
             /* positions are 24.8 fixed point */
-            toFocus = ((s16)obj_last_x(world_focus(gWorld))) - body->baseX / 0x100;
+            toFocus = (obj_last_x(world_focus(gWorld))) - body->baseX / 0x100;
             place_targets(body, body->baseX / 0x100 + toFocus, body->baseY / 0x100, body->baseZ / 0x100, -1);
             set_motion_speed_aux(body, 0x100, 0xC);
         }
@@ -397,10 +397,9 @@ void orbit_parts_falling(struct Actor *body)
         angle = DIV((part_index * 3) << 5, 6) + 0x50;
         x = body->targetX + height_px * (gCosineTable[angle & 0xFF] / 0x40);
         y = body->targetY + (height_px * (gSineTable[angle & 0xFF] / 0x40)) / 2;
-        if ((((s16)obj_last_x(gWorld->battleMap) << 8) - 0x1000) < x &&
-            (((s16)obj_last_x(gWorld->battleMap) << 8) + 0x10000) > x &&
-            ((s16)obj_last_y(gWorld->battleMap) << 8) < y &&
-            (((s16)obj_last_y(gWorld->battleMap) << 8) + 0xC000) > y)
+        if (((obj_last_x(gWorld->battleMap) << 8) - 0x1000) < x &&
+            ((obj_last_x(gWorld->battleMap) << 8) + 0x10000) > x &&
+            (obj_last_y(gWorld->battleMap) << 8) < y && ((obj_last_y(gWorld->battleMap) << 8) + 0xC000) > y)
         {
             on_screen |= 1;
         }
@@ -533,10 +532,9 @@ void orbit_parts_gentle(struct Actor *body)
         angle = DIV((part_index * 3) << 5, 4) + 0x50;
         x = body->targetX + (gCosineTable[angle & 0xFF] / 0x40) * height_px;
         y = body->targetY + ((gSineTable[angle & 0xFF] / 0x40) * height_px) / 2;
-        if ((((s16)obj_last_x(gWorld->battleMap) << 8) - 0x1000) < x &&
-            (((s16)obj_last_x(gWorld->battleMap) << 8) + 0x10000) > x &&
-            ((s16)obj_last_y(gWorld->battleMap) << 8) < y &&
-            (((s16)obj_last_y(gWorld->battleMap) << 8) + 0xC000) > y)
+        if (((obj_last_x(gWorld->battleMap) << 8) - 0x1000) < x &&
+            ((obj_last_x(gWorld->battleMap) << 8) + 0x10000) > x &&
+            (obj_last_y(gWorld->battleMap) << 8) < y && ((obj_last_y(gWorld->battleMap) << 8) + 0xC000) > y)
         {
             on_screen |= 1;
         }

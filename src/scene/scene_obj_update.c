@@ -576,7 +576,7 @@ void scene_obj_update(struct Room *obj)
         update_entry_sprites(obj);
         update_obj_list();
         if (obj->subA->u.bro.sides || obj->subA->u.bro.kind)
-            obj->contactKeys = *obj->keys;
+            obj->contactKeys = obj->keys->held;
     }
 
     clamp_camera_to_map(obj->map, obj->camX, obj->camY);
@@ -584,7 +584,7 @@ void scene_obj_update(struct Room *obj)
     {
         u8 *text = obj->gfx->message;
 
-        show_text_window((u32)obj->effect31C, !(obj->messageAtBottom) ? 4 : 0x74, text, 0);
+        show_text_window((u32)obj->script, !(obj->messageAtBottom) ? 4 : 0x74, text, 0);
         obj->messageDue = 0;
     }
 }

@@ -36,6 +36,7 @@
 #include "system/agb_main.h"
 #include "struct/bro_slot.h"
 #include "struct/field_map.h"
+#include "struct/palette_fader.h"
 #include "struct/water_shot.h"
 
 extern const u8 gSceneObjClass[];
@@ -63,52 +64,46 @@ void run_pending_obj_callbacks(void)
 }
 
 /* Sets up a scene object: task, task slot, effect state, RNG seed, buffers and the initial flags. */
-struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed, ByteArg arg5, ByteArg arg6)
+struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 room, ByteArg arg5, ByteArg arg6)
 {
     u32 a5;
     u32 a6;
     struct Room *o;
-    u32 noSpeed;
-    void **slot;
-    void *task;
-    void *effect;
+    u32 fromSave;
+    struct FieldScript **slot;
+    struct FieldScript *script;
     struct Sys *sys;
-    u8 *byte;
-    u16 *half;
-    u32 val;
 
     o = obj;
     a5 = arg5.value;
     a6 = arg6.value;
     task_insert(&obj->task, kind, tag);
     obj->task.vtable = gSceneObjClass;
-    noSpeed = 0;
-    /* speed -1 means "no speed"; the -1 sits in task until the allocations below reuse it */
-    task = (void *)0xFFFFFFFF;
-    if (speed == (u32)task)
-        noSpeed = 1;
-    o->fromSave = noSpeed;
+    fromSave = 0;
+    if (room == -1)
+        fromSave = 1;
+    o->fromSave = fromSave;
 
-    slot = &obj->taskSlot;
-    task = heap_alloc2(0x24, 0, gTagTask, 0);
-    task = task_slot_attach(task, 1, 7, gTagTask);
-    *slot = task;
-    *(struct Room **)(*(u8 **)task + 0x14) = obj;
-    set_flag_2_2(*(void **)task);
+    slot = &obj->sideScript;
+    script = heap_alloc2(sizeof(struct FieldScript), 0, gTagTask, 0);
+    script = task_slot_attach(script, 1, 7, gTagTask);
+    *slot = script;
+    script->base->task.parent = &obj->task;
+    set_flag_2_2(&script->base->task);
 
-    slot = (void **)&obj->effect31C;
-    effect = heap_alloc2(0x24, 0, gTagEffect, 0);
-    effect = init_effect_state(effect, 1, 6, gTagEffect);
-    *slot = effect;
-    *(struct Room **)(*(u8 **)effect + 0x14) = obj;
-    set_flag_2_2(*(void **)effect);
+    slot = &obj->script;
+    script = heap_alloc2(sizeof(struct FieldScript), 0, gTagEffect, 0);
+    script = init_effect_state(script, 1, 6, gTagEffect);
+    *slot = script;
+    script->base->task.parent = &obj->task;
+    set_flag_2_2(&script->base->task);
 
     sys = &gSys;
     mt19937_seed(sys->mt, sys->frameCount1C);
     gSpawnedSceneObj = obj;
     gSpawnedEffect = *slot;
     REG_BUF_DISPCNT = 0;
-    *(u8 **)(((u8 *)o) + 0xD0) = (u8 *)&gSys.keys[1];
+    o->keys = &gSys.keys[1];
 
     obj->gfx = heap_alloc2(sizeof(struct RoomGfx), 1, gHeapTagObjBuf1c, 1);
     obj->backup = heap_alloc2(0x574, 1, gHeapTagObjBuf20, 1);
@@ -133,7 +128,7 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
     o->savedSwapUpDown = 0;
     o->savedSwapRightLeft = 0;
     o->unk122 = 0;
-    o->room = speed;
+    o->room = room;
     o->fadeColour = 0;
     o->unkFC_7 = 0xF;
     o->restoresColour9 = 0;
@@ -141,39 +136,37 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
     o->inTransition = 0;
     o->restoresBg0 = 0;
     o->startsBattle = 0;
-    *(((u8 *)o) + 0x2B9) = 0xFF;
+    o->enterMusic = -1;
     o->unk2B8_6 = 0;
-    byte = ((u8 *)o) + 0x12B;
-    val = -1;
-    *byte = val;
+    o->slot = -1;
     o->menuId = 0x3E;
     o->unk12C_1 = 0;
     o->unk12D_0 = 0;
     o->gameOver = 0;
     o->unk12D_5 = 0;
     o->messageDue = 0;
-    *(((u8 *)o) + 0x10A) = 0;
+    o->messageDelay = 0;
     o->restoresVolume = 0;
     o->shakeX = 0;
     o->shakeY = 0;
     o->noContacts = 0;
     {
-        u32 lo = (u8)a5;
+        u32 runs = (u8)a5;
 
-        o->suspended = lo ^ 1;
+        o->suspended = runs ^ 1;
     }
     o->scrollX = 0;
     o->scrollY = 0;
     o->camX = 0;
     o->camY = 0;
-    *(u16 *)(((u8 *)o) + 0x282) = 0;
-    *(u16 *)(((u8 *)o) + 0x284) = 0;
-    *(((u8 *)o) + 0x28A) = 0x68;
-    *(((u8 *)o) + 0x28B) = 0x88;
-    *(((u8 *)o) + 0x28C) = 0x50;
-    *(((u8 *)o) + 0x28D) = 0x6A;
-    *(((u8 *)o) + 0x28E) = 0x26;
-    *(((u8 *)o) + 0x28F) = 0x6A;
+    o->prevScrollX = 0;
+    o->prevScrollY = 0;
+    o->followLeft = 0x68;
+    o->followRight = 0x88;
+    o->followTop = 0x50;
+    o->followBottom = 0x6A;
+    o->jumpFollowTop = 0x26;
+    o->jumpFollowBottom = 0x6A;
     o->leader = 0;
     o->unk208_3 = 1;
     o->changingPlaces = 0;
@@ -204,28 +197,21 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
     o->noCombos = 0;
     o->tornDown = 0;
     o->unkFA_4 = 1;
-    *(((u8 *)o) + 0x26C) = 0;
+    o->pushFrames = 0;
     o->pairMove = PAIR_MOVE_NONE;
     o->battleScrolling = 0;
     o->scrollsBack = 0;
     o->unkF8_3 = a6;
-    half = &o->timer1FA;
-    val = 0xFF00;
-    *half = val;
+    o->timer1FA = 0xFF00;
     o->map = NULL;
     o->gradient = 0;
-    o->task30C = 0;
-    o->task310 = 0;
-    o->menu314 = 0;
-    {
-        u16 *p = &o->seqTimer;
-        u32 v = 0xFFFF;
-
-        *p = v;
-    }
-    *(((u8 *)o) + 0x1F8) = 0;
+    o->oamTask = 0;
+    o->entryTask = 0;
+    o->fader = 0;
+    o->seqTimer = 0xFFFF;
+    o->seqIndex = 0;
     o->battle.menu = -2;
-    o->sub318 = 0;
+    o->wipe = 0;
     init_obj_slots(obj);
 
     sys = &gSys;
@@ -240,23 +226,23 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
    gSys flag init_scene_obj set and removes the object's own task. */
 void obj_teardown_subs(struct Room *obj, u32 flags)
 {
-    struct Room *entryTask;
+    struct Task *entryTask;
     struct Sys *sys;
 
     obj->task.vtable = gSceneObjClass;
-    if (obj->menu314 != NULL)
+    if (obj->fader != NULL)
     {
-        menu_obj_free(obj->menu314, 3);
+        menu_obj_free(obj->fader, 3);
     }
-    if (obj->task30C != NULL)
+    if (obj->oamTask != NULL)
     {
-        task_remove(obj->task30C, 3);
+        task_remove(obj->oamTask, 3);
     }
-    entryTask = (void *)obj->task310;
+    entryTask = obj->entryTask;
     if (entryTask != NULL)
     {
-        entryTask->task.vtable = gEntryUpdateTaskClass;
-        task_remove(&entryTask->task, 3);
+        entryTask->vtable = gEntryUpdateTaskClass;
+        task_remove(entryTask, 3);
     }
     if (obj->ringWipe != NULL)
     {
@@ -275,15 +261,15 @@ void obj_teardown_subs(struct Room *obj, u32 flags)
     heap_free_b(obj->backup);
     heap_free_b(obj->queue);
     heap_free_b(obj->blocks);
-    if (obj->effect31C != NULL)
+    if (obj->script != NULL)
     {
-        teardown_effect_task(obj->effect31C, 3);
+        teardown_effect_task(obj->script, 3);
     }
-    if (obj->taskSlot != NULL)
+    if (obj->sideScript != NULL)
     {
-        task_slot_release(obj->taskSlot, 3);
+        task_slot_release(obj->sideScript, 3);
     }
-    free_effect_state(obj->effect31C);
+    free_effect_state(obj->script);
     run_pending_obj_callbacks();
     set_irq_callback(2, NULL);
     sys = &gSys;
@@ -398,10 +384,10 @@ void scene_obj_state_dispatch(struct Room *obj)
             obj->underwater = bit;
         }
         obj->recordSet = obj->area->recordSet;
-        obj->zoneTable = (struct RoomZoneTable *)table_083d8e28(obj->area->zones);
-        obj->blockTable = (void *)table_085213d0(obj->area->blocks);
+        obj->zoneTable = table_083d8e28(obj->area->zones);
+        obj->blockTable = table_085213d0(obj->area->blocks);
         obj->exits = table_083b0dac(obj->room);
-        reset_effect_state(obj->effect31C);
+        reset_effect_state(obj->script);
         MEM_FILL(0, obj->entries, 0x80);
         build_scene_children(obj, obj->recordSet);
         if (obj->fromSave)
@@ -484,15 +470,12 @@ void scene_obj_state_dispatch(struct Room *obj)
     }
     case 2:
     {
-        void **slot;
-
         REG_BUF_DISPCNT = 0;
         gSys.palMask = 0;
         if (obj->map != NULL)
             set_flag_2_2(&obj->map->task);
-        slot = &obj->menu314;
-        *slot = menu_obj_init(heap_alloc2(0x5C, 0, gHeapTagMenuObj, 0), 8, gHeapTagMenuObj, 8);
-        set_flag_2_2(obj->menu314);
+        STORE_NEW(obj->fader, menu_obj_init(heap_alloc2(0x5C, 0, gHeapTagMenuObj, 0), 8, gHeapTagMenuObj, 8));
+        set_flag_2_2(&obj->fader->task);
         obj->task.state = 3;
         break;
     }
@@ -520,7 +503,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         else
         {
             obj->map = map_obj_start(heap_alloc2(0x59C, 0, gHeapTagMapObj, 0), 8, gHeapTagMapObj, obj->room,
-                                     0, 0, obj->menu314);
+                                     0, 0, obj->fader);
         }
         init_obj_09a8(0x15C0, 0, 1, 0xBE);
         obj->callbacksPending = 1;
@@ -568,8 +551,8 @@ void scene_obj_state_dispatch(struct Room *obj)
         obj->task.state = 11;
         break;
     case 11:
-        update_setup_bg_layer(obj->effect31C, 0xA800, 0xB000);
-        init_effect_pool(obj->effect31C, 0x7000, 0xF);
+        update_setup_bg_layer(obj->script, 0xA800, 0xB000);
+        init_effect_pool(obj->script, 0x7000, 0xF);
         obj->task.state = 12;
         break;
     case 12:
@@ -638,19 +621,19 @@ void scene_obj_state_dispatch(struct Room *obj)
                 OBJ_CALL(e, syncSpriteLink);
         }
         {
-            void **slot = &obj->task30C;
-            struct Room *task = heap_alloc2(0x1C, 0, gHeapTagPartA, 0);
+            struct Task **slot = &obj->oamTask;
+            struct Task *task = heap_alloc2(sizeof(struct Task), 0, gHeapTagPartA, 0);
 
-            task_insert(&task->task, 8, gHeapTagPartA);
-            task->task.vtable = gObjUpdateOamTaskClass;
+            task_insert(task, 8, gHeapTagPartA);
+            task->vtable = gObjUpdateOamTaskClass;
             *slot = task;
         }
         {
-            void **slot = (void **)&obj->task310;
-            struct Room *task = heap_alloc2(0x1C, 0, gHeapTagPartB, 0);
+            struct Task **slot = &obj->entryTask;
+            struct Task *task = heap_alloc2(sizeof(struct Task), 0, gHeapTagPartB, 0);
 
-            task_insert(&task->task, 5, gHeapTagPartB);
-            task->task.vtable = gEntryUpdateTaskClass;
+            task_insert(task, 5, gHeapTagPartB);
+            task->vtable = gEntryUpdateTaskClass;
             *slot = task;
         }
         obj->subA = obj->entries[obj->leader];
@@ -790,10 +773,10 @@ void scene_obj_state_dispatch(struct Room *obj)
         }
         reset_0d80_table();
         set_flags_2_3(&obj->map->task);
-        set_flags_2_3(obj->menu314);
+        set_flags_2_3(&obj->fader->task);
         if (!obj->tornDown)
         {
-            void *effect = obj->effect31C;
+            struct FieldScript *task = obj->script;
             u32 script;
 
             if (obj->runsEnterScript)
@@ -807,7 +790,7 @@ void scene_obj_state_dispatch(struct Room *obj)
             {
                 script = (u32)(gScript08220949 + 0x5D);
             }
-            start_effect(effect, script);
+            start_effect(task, script);
         }
         else
         {
@@ -888,8 +871,8 @@ void scene_obj_state_dispatch(struct Room *obj)
         }
         else
         {
-            set_flags_2_3(&obj->effect31C->base->task);
-            set_flags_2_3(*(void **)obj->taskSlot);
+            set_flags_2_3(&obj->script->base->task);
+            set_flags_2_3(&obj->sideScript->base->task);
             obj->task.state = 15;
         }
         obj->startsBattle = 0;
@@ -905,8 +888,8 @@ void scene_obj_state_dispatch(struct Room *obj)
         break;
     case 14:
         set_object_mode(obj, 1, 8, 0, 0xFFFF, 0xFFFF);
-        set_flags_2_3(&obj->effect31C->base->task);
-        set_flags_2_3(*(void **)obj->taskSlot);
+        set_flags_2_3(&obj->script->base->task);
+        set_flags_2_3(&obj->sideScript->base->task);
         if (obj->scrollsBack)
         {
             s32 top;

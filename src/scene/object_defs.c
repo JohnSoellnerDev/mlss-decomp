@@ -122,13 +122,13 @@ void init_object_from_def(u8 index, struct FieldObj *source, struct FieldObj *ob
     obj->interacts = source->interacts;
 }
 
-extern const u32 gEffectArgTable[];
-extern const u32 gSceneObjDataPtrTable[];
+extern struct RoomZoneTable *const gEffectArgTable[];
+extern u8 *const gSceneObjDataPtrTable[];
 
 /* Looks up the object's def key (the halfword at its record's table, indexed by the object's byte
    0x222) in the 9-byte rows of gTeeheeValleyRodsAndOrbsAnim from 0x15E1E, up to a zero row. Returns
    1 with the row number in *index when the key is found, 0 otherwise. */
-u32 find_def_index(u16 bank, u8 *index, struct FieldObj *obj)
+u8 find_def_index(u16 bank, u8 *index, struct FieldObj *obj)
 {
     u8 *header;
     u8 *base;
@@ -201,14 +201,14 @@ u8 *bank_data_6bit(u16 bank, u8 *count)
     return header - ((header[3] << 8) | header[2]);
 }
 
-// Returns entry `index` of gEffectArgTable (a table of u32 argument words).
-u32 table_083d8e28(u16 index)
+/* The room zones numbered index */
+struct RoomZoneTable *table_083d8e28(u16 index)
 {
     return *(gEffectArgTable + index);
 }
 
-/* Returns entry index of the scene object data pointer table (gSceneObjDataPtrTable). */
-u32 table_085213d0(u16 index)
+/* The room's blocks numbered index */
+u8 *table_085213d0(u16 index)
 {
     return *(gSceneObjDataPtrTable + index);
 }

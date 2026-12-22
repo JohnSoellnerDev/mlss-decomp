@@ -79,7 +79,7 @@ void pair_frame4_step(struct Room *obj)
     {
         u8 dir;
 
-        pad = (*obj->keys & 0xF0) >> 4;
+        pad = (obj->keys->held & DPAD_ANY) >> 4;
         dir = gNibbleDirTable[pad];
         if (dir == 0xFF)
             break;
@@ -106,7 +106,7 @@ void pair_frame4_step(struct Room *obj)
     case 0x29:
         obj->count251--;
     case 0x28:
-        pad = (*obj->keys & 0xF0) >> 4;
+        pad = (obj->keys->held & DPAD_ANY) >> 4;
         if (gTileCodeOffsets[pad * 2] != 0 || gTileCodeOffsets[pad * 2 + 1] != 0)
         {
             struct FieldObj *subB;

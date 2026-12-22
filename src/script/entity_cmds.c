@@ -30,7 +30,7 @@ void obj_set_sprite_link(struct FieldObj *obj, u32 linked);
 /* Script command "start": runs script args[1]. args[0] is the thread: 0 the room's, 1 thread 3, 2 the first
    event thread, or, when that is busy, 3 the second (only if eventsOverlap is set). A script on the first event
    thread stops the bros from noticing objects meanwhile. */
-u32 register_effect_slot(struct ScriptTask *owner, struct ScriptThread *unused, u32 *args)
+s8 register_effect_slot(struct ScriptTask *owner, struct ScriptThread *unused, u32 *args)
 {
     s32 kind = *args++;
     struct ScriptThread *thread;
@@ -43,7 +43,7 @@ u32 register_effect_slot(struct ScriptTask *owner, struct ScriptThread *unused, 
         reset_obj_params_b(owner->ctx, thread, *args, 0, SCRIPT_RUNNING, 0xFF);
         break;
     case 1:
-        thread = &gEffectState->threads[FIELD_THREAD_3];
+        thread = &gEffectState->threads[FIELD_THREAD_SIDE];
         reset_obj_params_b(owner->ctx, thread, *args, 0, kind, 0xFF);
         break;
     case 2:
@@ -88,7 +88,7 @@ u32 register_effect_slot(struct ScriptTask *owner, struct ScriptThread *unused, 
 
 /* Script command: ends the script of thread args[0] (as register_effect_slot numbers them), along with the
  * scripts it started on other threads, and takes the objects it started one on off it. Always returns 1. */
-u32 reset_state_slot_kind(struct ScriptTask *owner, struct ScriptThread *thread, s32 *args)
+s8 reset_state_slot_kind(struct ScriptTask *owner, struct ScriptThread *thread, s32 *args)
 {
     struct ScriptThread *other;
     struct Room *room;
@@ -103,8 +103,8 @@ u32 reset_state_slot_kind(struct ScriptTask *owner, struct ScriptThread *thread,
         thread = &gEffectState->threads[FIELD_THREAD_ROOM];
         break;
     case 1:
-        id = FIELD_THREAD_3;
-        thread = &gEffectState->threads[FIELD_THREAD_3];
+        id = FIELD_THREAD_SIDE;
+        thread = &gEffectState->threads[FIELD_THREAD_SIDE];
         break;
     case 2:
         id = FIELD_THREAD_EVENT_1;
@@ -147,7 +147,7 @@ u32 reset_state_slot_kind(struct ScriptTask *owner, struct ScriptThread *thread,
  * themselves in the two-bit mask at gEffectState[0x55A] when their visibility flags change.
  * Always returns 1 (the script goes on).
  */
-u32 apply_object_command(struct ScriptTask *owner, struct FieldObj *obj, void *unused, s32 *args)
+s8 apply_object_command(struct ScriptTask *owner, struct FieldObj *obj, void *unused, s32 *args)
 {
     switch (*args++)
     {
@@ -269,7 +269,7 @@ u32 apply_object_command(struct ScriptTask *owner, struct FieldObj *obj, void *u
  * args[1]; 3: the mode bits of +0x20C; 4: the half at +0x270.
  * Always returns 1 (the script goes on).
  */
-u32 dispatch_object_command(struct ScriptTask *owner, struct FieldObj *obj, void *unused, u32 *args)
+s8 dispatch_object_command(struct ScriptTask *owner, struct FieldObj *obj, void *unused, u32 *args)
 {
     s32 operand = args[2];
 
@@ -382,7 +382,7 @@ void obj_set_stage(void *obj, u32 stage);
          gEffectState[0x55A] bits 6-7 set and 0x20C bits 5-7 cleared.
    op 4: set (value != 0) or clear bit 4 of byte 0x33D.
    Always returns 1. */
-u32 command_on_list_entry(struct ScriptTask *owner, void *unused, u32 *args)
+s8 command_on_list_entry(struct ScriptTask *owner, void *unused, u32 *args)
 {
     u32 slot;
     struct FieldObj *ent;
@@ -448,7 +448,7 @@ u32 command_on_list_entry(struct ScriptTask *owner, void *unused, u32 *args)
    op 4: value bit 15 is the new state of the flags picked by bits 4..0 (0x20C bits 5-7,
          0x20D bits 0-1); entities 0 and 1 also mark their bit in gEffectState[0x55A] bits 6-7.
    Always returns 1. */
-u32 set_obj_flags_cmd(struct ScriptTask *owner, void *unused, u32 *args)
+s8 set_obj_flags_cmd(struct ScriptTask *owner, void *unused, u32 *args)
 {
     struct FieldObj *ent;
     u32 slot;
@@ -520,7 +520,7 @@ u32 set_obj_flags_cmd(struct ScriptTask *owner, void *unused, u32 *args)
 /* Script command: sets the object the camera follows. args[0] is its entry index (the camera then follows it), or
  * CAMERA_TARGET_LEAD for the leading bro, with args[1] saying whether the camera follows. If it does, the camera
  * moves there now. */
-u32 set_host_flags(struct ScriptTask *owner, void *unused1, u32 *args)
+s8 set_host_flags(struct ScriptTask *owner, void *unused1, u32 *args)
 {
     if (args[0] != CAMERA_TARGET_LEAD)
     {
@@ -546,7 +546,7 @@ u32 set_host_flags(struct ScriptTask *owner, void *unused1, u32 *args)
 
 /* Resets one entity of the owner's list for reuse: idles it, reloads its record from args[1], clears
  * two flags, and flips bit 6 of its sub-object by args[2]. Returns 1. */
-u32 reset_host_entry(struct ScriptTask *owner, void *unused, u32 *args)
+s8 reset_host_entry(struct ScriptTask *owner, void *unused, u32 *args)
 {
     u32 index = args[0];
     struct Room *room = SCRIPT_ROOM(owner);
@@ -623,7 +623,7 @@ u32 set_list_obj_state(struct ScriptTask *owner, void *unused1, struct ListObjAr
    (gPartySpriteRecs) to sprite `entry` of the owner list's record set (gRecordPtrTable), decodes `frame`
    into that sprite's record and flip (decode_coord_mode) and flips it again when `flip` bit 0 is set.
    Always returns 1 (go on with the script). */
-u32 set_record_from_args(struct ScriptTask *owner, void *unused, u32 *args)
+s8 set_record_from_args(struct ScriptTask *owner, void *unused, u32 *args)
 {
     u8 record;
     u8 flipped;
@@ -648,7 +648,7 @@ u32 set_record_from_args(struct ScriptTask *owner, void *unused, u32 *args)
 
 /* Script command: allows only the keys in args[0] (0: all again), for everything (args[1] = 0) or until this thread
  * ends (1). */
-u32 set_effect_key(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *thread, u32 *args)
+s8 set_effect_key(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *thread, u32 *args)
 {
     u32 slot = args[1];
 
@@ -683,7 +683,7 @@ u32 set_effect_key(struct ScriptTask *owner, struct FieldObj *ent, struct Script
    visible, 1 whether it runs a script, 2 whether it touches another object, 3 or a blocking map cell, 4 whether a bro
    touches it, 5 whether it is active. If the answer is bit 0 of test, the script goes on at the address. Returns
    1. */
-u32 cmd_test_and_store(struct ScriptTask *owner, struct ScriptThread *thread, u32 *args)
+s8 cmd_test_and_store(struct ScriptTask *owner, struct ScriptThread *thread, u32 *args)
 {
     struct FieldObj *entity;
     struct ScriptThread *entityThread;
@@ -740,8 +740,8 @@ struct MoveTowardArgs
 /* Script command: start moving the entity to a point, keeping its position on args->fixed_axis
    (or not moving on it, when the targets are relative). Speed mode sets the entity's speed first.
    Returns 0 (and marks the record's move as running) when a move started, 1 when it is already there. */
-u32 cmd_move_toward(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *thread,
-                    struct MoveTowardArgs *args)
+s8 cmd_move_toward(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *thread,
+                   struct MoveTowardArgs *args)
 {
     s32 x;
     s32 y;
@@ -833,8 +833,8 @@ struct MoveToSlotArgs
    keeping its own position on args->fixed_axis. Speed mode first converts args->speed to 8.8 and,
    if it isn't 0, sets the entity's speed - from the low half of args->slot, as the game does.
    Returns 0 (and marks the record's move as running) when a move started, 1 when it is already there. */
-u32 cmd_move_slot(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *thread,
-                  struct MoveToSlotArgs *args)
+s8 cmd_move_slot(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *thread,
+                 struct MoveToSlotArgs *args)
 {
     struct FieldObj *target;
     s32 x;
@@ -902,8 +902,7 @@ u32 cmd_move_slot(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptT
  *   op 2: face the owner's list entry value (-1: the lead hero).
  *   op 3: face a random direction.
  * Always returns 1. */
-u32 apply_stage_command(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread,
-                        u32 *args)
+s8 apply_stage_command(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread, u32 *args)
 {
     u32 dir;
     struct FieldObj *target;
@@ -929,7 +928,7 @@ u32 apply_stage_command(struct ScriptTask *owner, struct FieldObj *obj, struct S
         if (*args == -1)
             *args = SCRIPT_ROOM(owner)->leader;
         target = *(SCRIPT_ROOM(owner)->entries + *args);
-        dir = (u8)direction_octant(owner->ctx, obj->posX, obj->posY, target->posX, target->posY);
+        dir = direction_octant(owner->ctx, obj->posX, obj->posY, target->posX, target->posY);
         break;
     case 3:
         dir = (u8)rand_below(8, mt19937_next());
@@ -943,7 +942,7 @@ u32 apply_stage_command(struct ScriptTask *owner, struct FieldObj *obj, struct S
  * cmds[0] bit 0: cmds[1..4] (left, top, right, bottom) are 16-px tiles, measured to the tile's
  * centre; bit 1: they are relative to the entity's position (24.8 fixed point, rounded toward 0).
  * Returns 1. */
-u32 set_entity_box(void *unused0, struct FieldObj *entity, void *unused2, u32 *cmds)
+s8 set_entity_box(void *unused0, struct FieldObj *entity, void *unused2, u32 *cmds)
 {
     struct FieldObjWander *wander = &entity->ai.params.wander;
     s16 scale;
@@ -972,7 +971,7 @@ u32 set_entity_box(void *unused0, struct FieldObj *entity, void *unused2, u32 *c
     return 1;
 }
 
-u32 step_entity_track(void *unused0, struct FieldObj *entity, void *unused2, struct Track *track)
+s8 step_entity_track(void *unused0, struct FieldObj *entity, void *unused2, struct Track *track)
 {
     struct FieldObjPath *path = &entity->ai.params.path;
     s32 kind;
@@ -1030,7 +1029,7 @@ u32 step_entity_track(void *unused0, struct FieldObj *entity, void *unused2, str
 /* Script command: reads a flags word and eight halfwords from the script args and stores the
  * halfwords in the entity's quad coordinates (unk146). Bit 1 of the flags word picks the entity's
  * linked partner (link344) instead of the entity itself. */
-u32 set_quad_coords(struct ScriptTask *owner, struct FieldObj *entity, struct ScriptThread *thread, u32 *cmds)
+s8 set_quad_coords(struct ScriptTask *owner, struct FieldObj *entity, struct ScriptThread *thread, u32 *cmds)
 {
     struct FieldObj *target;
     if ((*cmds++ & 2) != 0)
@@ -1053,7 +1052,7 @@ u32 set_quad_coords(struct ScriptTask *owner, struct FieldObj *entity, struct Sc
  * cmds[1] selects the field and cmds[2] is the value stored in it (see the switch for each field).
  * Always returns 1.
  */
-u32 set_entity_field(void *unused0, struct FieldObj *entity, void *unused2, u32 *cmds)
+s8 set_entity_field(void *unused0, struct FieldObj *entity, void *unused2, u32 *cmds)
 {
     if (*cmds++ != 0)
         entity = entity->u.enemy.body;
@@ -1089,7 +1088,7 @@ u32 set_entity_field(void *unused0, struct FieldObj *entity, void *unused2, u32 
 
 /* Script command: cmds[0] picks the entity (0) or its linked entity, cmds[1] picks one of its
  * four-halfword parameter groups, and cmds[2..5] are stored into it. */
-u32 set_box_fields(void *unused0, struct FieldObj *entity, void *unused2, u32 *cmds)
+s8 set_box_fields(void *unused0, struct FieldObj *entity, void *unused2, u32 *cmds)
 {
     struct FieldObj *target;
     struct FieldObjWander *params;
@@ -1217,7 +1216,7 @@ u32 set_box_fields(void *unused0, struct FieldObj *entity, void *unused2, u32 *c
 
 /* Script command: picks the entity's mode from gEntityModeDataTable (args[0] is the index). An index past the
  * table takes the mode away. */
-u32 set_entity_mode(void *unused0, struct FieldObj *entity, void *unused2, u32 *args)
+s8 set_entity_mode(void *unused0, struct FieldObj *entity, void *unused2, u32 *args)
 {
     struct FieldObjAi *ai = &entity->ai;
     entity->moveStopsAtTiles = 1;
@@ -1248,7 +1247,7 @@ u32 set_entity_mode(void *unused0, struct FieldObj *entity, void *unused2, u32 *
 /* Script command, set_entity_mode plus two words: args[0] is the mode (0 and 1 also set and clear
  * moveStopsAtObjs; a mode past the table clears REC_MODE_SET), args[1] and args[2] go to the
  * entity's unk1B0/unk1B4 (Record unk158/unk15C) and to those of the entity linked at link344. */
-u32 set_entity_mode_and_link(void *unused0, struct FieldObj *entity, void *unused2, u32 *args)
+s8 set_entity_mode_and_link(void *unused0, struct FieldObj *entity, void *unused2, u32 *args)
 {
     struct FieldObjAi *ai = &entity->ai;
     struct FieldObj *body;
@@ -1287,7 +1286,7 @@ u32 set_entity_mode_and_link(void *unused0, struct FieldObj *entity, void *unuse
 
 /* Starts a scripted camera move to a track's offset from the camera. Whole-pixel values are shifted to
  * 1/16 units, and a packed speed is unpacked, then the move is handed to the sprite list. */
-u32 start_track_move(struct ScriptTask *owner, struct ScriptThread *thread, struct Track *track)
+s8 start_track_move(struct ScriptTask *owner, struct ScriptThread *thread, struct Track *track)
 {
     s32 camX;
     s32 camY;
@@ -1316,7 +1315,7 @@ u32 start_track_move(struct ScriptTask *owner, struct ScriptThread *thread, stru
 
 /* Script command: starts motion cmd[0] by (cmd[2], cmd[3]). cmd[1]: bit 0 set means that is in cells, bits 1-2 = 1
    that cmd[4] is the speed in pixels per frame (0x40 | n: n/16) instead of the number of frames. Returns 1. */
-u32 set_motion_slot(void *unused0, struct FieldObj *obj, void *unused2, u32 *cmd)
+s8 set_motion_slot(void *unused0, struct FieldObj *obj, void *unused2, u32 *cmd)
 {
     u32 *p = cmd;
     struct MotionSlot *slot = &gEffectState->motions[*p];
@@ -1361,7 +1360,7 @@ u32 set_motion_slot(void *unused0, struct FieldObj *obj, void *unused2, u32 *cmd
 
 /* Script command: shakes the scene. args: 1 to shake it up and down (0: sideways), how far, the step per frame and
    the number of swings. Returns 1. */
-u32 set_effect_flags(void *unused0, void *unused1, s32 *args)
+s8 set_effect_flags(void *unused0, void *unused1, s32 *args)
 {
     gEffectState->shakeVertical = *args++;
     gEffectState->shakeAmp = *args++;

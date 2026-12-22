@@ -450,7 +450,7 @@ static inline s32 text_raise(u16 *p, s32 range, s32 step)
 // revives, or raises a stat (by amount, up to STAT_MAX), `stat` picking the stat for
 // ITEM_KIND_RAISE_CHOSEN. Returns 1 and takes the item if it was used, 0 if not.
 // Note: raising max BP clamps maxBpBase twice and never maxBp (original behaviour).
-u32 text_slot_set(u8 id, u8 target, u8 stat)
+u8 text_slot_set(u8 id, u8 target, u8 stat)
 {
     const struct ItemEntry *item = &gItemTable[id];
     u8 kind;

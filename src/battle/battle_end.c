@@ -343,7 +343,7 @@ void state_choose_hero(struct TaskNode *owner)
             if (figA->body.mode.bits.side == SIDE_HERO && figB->body.mode.bits.side == SIDE_HERO &&
                 !(figA->status & STATUS_NO_TURN) && !(figB->status & STATUS_NO_TURN))
             {
-                pick = (u16)hero_select_index();
+                pick = hero_select_index();
             }
             if (pick != 0)
             {

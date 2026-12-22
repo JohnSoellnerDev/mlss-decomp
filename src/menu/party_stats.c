@@ -585,7 +585,7 @@ void update_sprite_obj(struct PauseMenu *ctx)
 }
 
 /* Stub that always returns 0 (false / no action). */
-u32 stub_return_0(struct PauseMenu *screen)
+u8 stub_return_0(struct PauseMenu *screen)
 {
     return 0;
 }

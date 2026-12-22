@@ -604,7 +604,7 @@ u32 obj_dialog_step(struct DialogWindow *win)
             {
                 u32 code;
 
-                c = (u16)text_print_char(&win->printer);
+                c = text_print_char(&win->printer);
                 if (c == 0)
                 {
                     obj_release_slots(win->cursor);

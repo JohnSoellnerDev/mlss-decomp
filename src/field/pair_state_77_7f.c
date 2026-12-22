@@ -146,7 +146,7 @@ void pair_state_7a_7f(struct Room *obj)
 
             if (!a->u.bro.busy && obj->keys != NULL)
             {
-                u32 code = (*obj->keys & 0xF0) >> 4;
+                u32 code = (obj->keys->held & DPAD_ANY) >> 4;
 
                 dir = gNibbleDirTable[code];
                 if (dir != 0xFF)
@@ -351,10 +351,10 @@ void pair_state_7a_7f(struct Room *obj)
                 break;
             }
             {
-                u16 *tile = obj->keys;
+                struct KeyRecord *keys = obj->keys;
                 struct FieldObj **slotB = &obj->subB;
 
-                if (*tile & (*slotB)->u.bro.slot->button)
+                if (keys->held & (*slotB)->u.bro.slot->button)
                     break;
                 if (obj->timer26E <= 0x3B)
                 {

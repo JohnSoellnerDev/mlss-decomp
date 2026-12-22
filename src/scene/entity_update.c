@@ -265,19 +265,11 @@ u32 obj_collision_mask(struct Room *room, u32 idx)
 
 extern u8 gBgPalette4Shadow[];
 
-/* A bro's key table (SubObj.table) */
-struct BroKeyTable
-{
-    u8 filler0[4];
-    u16 actionKeys; /* the bro's own action button */
-    u16 unk6;
-};
-
-/* Tests one key condition for a controllable obj (testLevel 2 and up), returns 1 when it holds:
- * 0/1: bro 0x200's / 0x204's action button pressed with neither L nor R held;
- * 2/3: bro 0x200's / 0x204's unk6 key pressed while the other bro's isn't held;
+/* Whether a key combination is there (sense level 2 and up):
+ * 0, 1: the button of the first, second bro pressed, with neither L nor R held;
+ * 2, 3: their switch button pressed, while the other bro's isn't held;
  * 4: Start pressed; 5: only Select pressed, without L or R held;
- * 6: L held and R pressed, or R held and L pressed; 7: L and R both held (gSys keys). */
+ * 6: L held and R pressed, or R held and L pressed; 7: L and R both held. */
 u8 obj_test_mode(struct Room *room, u32 mode)
 {
     if (room->phase <= ROOM_ENTER)
@@ -288,50 +280,50 @@ u8 obj_test_mode(struct Room *room, u32 mode)
     {
     case 0:
     {
-        struct KeyRecord *keys = (struct KeyRecord *)room->keys;
+        struct KeyRecord *keys = room->keys;
         if ((keys->held & (L_BUTTON | R_BUTTON)) == 0)
         {
-            struct BroKeyTable *bro = (struct BroKeyTable *)room->subA->u.bro.slot;
-            if (keys->pressed & bro->actionKeys)
+            struct BroSlot *bro = room->subA->u.bro.slot;
+            if (keys->pressed & bro->button)
                 return 1;
         }
         break;
     }
     case 1:
     {
-        struct KeyRecord *keys = (struct KeyRecord *)room->keys;
+        struct KeyRecord *keys = room->keys;
         if ((keys->held & (L_BUTTON | R_BUTTON)) == 0)
         {
-            struct BroKeyTable *bro = (struct BroKeyTable *)room->subB->u.bro.slot;
-            if (keys->pressed & bro->actionKeys)
+            struct BroSlot *bro = room->subB->u.bro.slot;
+            if (keys->pressed & bro->button)
                 return 1;
         }
         break;
     }
     case 2:
     {
-        struct KeyRecord *keys = (struct KeyRecord *)room->keys;
-        struct BroKeyTable *bro = (struct BroKeyTable *)room->subB->u.bro.slot;
-        if (keys->held & bro->unk6)
+        struct KeyRecord *keys = room->keys;
+        struct BroSlot *bro = room->subB->u.bro.slot;
+        if (keys->held & bro->switchButton)
             break;
-        bro = (struct BroKeyTable *)room->subA->u.bro.slot;
-        if (keys->pressed & bro->unk6)
+        bro = room->subA->u.bro.slot;
+        if (keys->pressed & bro->switchButton)
             return 1;
         break;
     }
     case 3:
     {
-        struct KeyRecord *keys = (struct KeyRecord *)room->keys;
-        struct BroKeyTable *bro = (struct BroKeyTable *)room->subA->u.bro.slot;
-        if (keys->held & bro->unk6)
+        struct KeyRecord *keys = room->keys;
+        struct BroSlot *bro = room->subA->u.bro.slot;
+        if (keys->held & bro->switchButton)
             break;
-        bro = (struct BroKeyTable *)room->subB->u.bro.slot;
-        if (keys->pressed & bro->unk6)
+        bro = room->subB->u.bro.slot;
+        if (keys->pressed & bro->switchButton)
             return 1;
         break;
     }
     case 4:
-        if (((struct KeyRecord *)room->keys)->pressed & START_BUTTON)
+        if (room->keys->pressed & START_BUTTON)
             return 1;
         break;
     case 5:

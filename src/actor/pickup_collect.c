@@ -150,9 +150,9 @@ u32 obj_behavior_e1a0(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u
         obj->speedY += fall;
         obj->pos.x += obj->speedX;
         obj->pos.y += (s16)obj->speedY;
-        if (obj->pos.y > (view_coord(ctx, obj->pos.x) << 16) >> 8)
+        if (obj->pos.y > view_coord(ctx, obj->pos.x) << 8)
         {
-            obj->pos.y = (view_coord(ctx, obj->pos.x) << 16) >> 8;
+            obj->pos.y = view_coord(ctx, obj->pos.x) << 8;
             obj->state = PICKUP_WAITING;
         }
         return TRANS_KEEP;
@@ -268,9 +268,9 @@ u32 obj_behavior_e160(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u
         obj->pos.x += obj->speedX;
         obj->pos.y += (s16)obj->speedY;
         // Lands on the ground height under it (whole pixels, to 8.8 fixed point).
-        if (obj->pos.y > (view_coord(ctx, obj->pos.x) << 16) >> 8)
+        if (obj->pos.y > view_coord(ctx, obj->pos.x) << 8)
         {
-            obj->pos.y = (view_coord(ctx, obj->pos.x) << 16) >> 8;
+            obj->pos.y = view_coord(ctx, obj->pos.x) << 8;
             obj->state = PICKUP_WAITING;
         }
         return TRANS_KEEP;

@@ -76,7 +76,7 @@ void release_obj_parts(struct TextHolder *holder, u32 keep)
                 u8 *partMode = base + 0x41;
                 do
                 {
-                    if ((u8)sound_is_playing(songTable[(*partMode) >> 5]))
+                    if (sound_is_playing(songTable[(*partMode) >> 5]))
                     {
                         sound_stop_song(songTable[(*partMode) >> 5]);
                     }
@@ -533,7 +533,7 @@ u16 text_layer_step(struct TextHolder *holder)
         slot->dirty = 0;
         mode = slot->soundMode;
     loop:
-        c = (u16)text_print_char(printer);
+        c = text_print_char(printer);
         if (c == 0)
             continue;
         if (c == 0xFF00)

@@ -871,7 +871,7 @@ void pair_b_state_step(struct Room *obj)
     }
     case 0x55:
     {
-        u32 idx = (*obj->keys & 0xF0) >> 4;
+        u32 idx = (obj->keys->held & DPAD_ANY) >> 4;
         u8 dir = gNibbleDirTable[idx];
 
         if (dir != 0xFF)
@@ -955,7 +955,7 @@ void pair_b_state_step(struct Room *obj)
     case 10:
     {
         s8 *count;
-        u16 *keys;
+        struct KeyRecord *keys;
         struct FieldObj *subB;
 
         count = &obj->subB->u.bro.counter;
@@ -981,7 +981,7 @@ void pair_b_state_step(struct Room *obj)
         }
         keys = obj->keys;
         slotB = &obj->subB;
-        if (*keys & (*slotB)->u.bro.slot->button)
+        if (keys->held & (*slotB)->u.bro.slot->button)
             break;
         subB = *slotB;
         if (subB->u.bro.counter <= 0x3B)

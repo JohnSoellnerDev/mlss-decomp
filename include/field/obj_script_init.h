@@ -9,7 +9,7 @@ struct Room;
 
 /* Flags-class constructor and sprite sync helpers, the wander state and the no-op callback stubs. */
 
-u32 obj_init_flags(struct FieldObj *obj, u32 def, u32 index);
+struct FieldObj *obj_init_flags(struct FieldObj *obj, u32 def, u32 index);
 void script_init_obj_sync_sprite_pos(struct FieldObj *obj);
 void script_init_obj_setup_sprite(struct FieldObj *obj, const u16 *spriteIds, const u16 *animIds,
                                   void *codes);

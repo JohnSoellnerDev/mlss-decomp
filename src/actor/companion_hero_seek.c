@@ -306,7 +306,7 @@ void place_at_focus_y(struct Actor *body)
         REG_BUF_BLDALPHA = BLDALPHA_BLEND(8, 8);
         sprite_set_action(body, 0, gActionCodes[world->brosFlags.bits.carrying][0][0] + ~body->part->id, 0);
         body->sprite->flags.bits.hold = 1;
-        body->baseZ = body->posZ = ((obj_last_y((*pworld)->battleMap) << 16) >> 8) + body->part->homeY;
+        body->baseZ = body->posZ = (obj_last_y((*pworld)->battleMap) << 8) + body->part->homeY;
         if (body->part->hp != 0)
         {
             place_targets(body, body->baseX / 0x100, body->baseY / 0x100, 0, -1);
@@ -350,8 +350,7 @@ void follow_focus_then_pose(struct Actor *body)
         u8 offX = follow[1];
         u8 offY = follow[2];
 
-        place_targets(body, (s16)obj_last_x(world->battleMap) + offX, (s16)obj_last_y(focus_obj()) + offY, 0,
-                      -1);
+        place_targets(body, obj_last_x(world->battleMap) + offX, obj_last_y(focus_obj()) + offY, 0, -1);
         set_motion_start(body, 0);
     }
     set_motion_start(body, follow[0] << 2);
@@ -1062,7 +1061,7 @@ void set_focus_pos_a(struct Actor *body)
     s32 destX;
     s32 startX;
 
-    startX = (s16)obj_last_x(gWorld->battleMap) * 0x100 + 0x10000;
+    startX = obj_last_x(gWorld->battleMap) * 0x100 + 0x10000;
     body->posX = startX;
     body->baseX = startX;
     body->posZ = 0x7800;
@@ -1070,8 +1069,8 @@ void set_focus_pos_a(struct Actor *body)
     body->showFlags.bits.shadow = 1;
     if (body->part->hp != 0)
     {
-        destX = (s16)obj_last_x(gWorld->battleMap) + 0xE0;
-        place_targets(body, destX, (s16)obj_last_y(gWorld->battleMap) + 0x5C, 0x3C, -1);
+        destX = obj_last_x(gWorld->battleMap) + 0xE0;
+        place_targets(body, destX, obj_last_y(gWorld->battleMap) + 0x5C, 0x3C, -1);
         set_motion_start(body, 0x140);
     }
     set_slot_value(0x88, -1);
@@ -1101,8 +1100,8 @@ void release_fx_a(struct Actor *body)
         }
         if (body->part->hp != 0)
         {
-            place_targets(body, (s16)obj_last_x(world_focus(*world)) + 0x36,
-                          (s16)obj_last_y(world_focus(*world)) + 0x5c, 10, -1);
+            place_targets(body, obj_last_x(world_focus(*world)) + 0x36,
+                          obj_last_y(world_focus(*world)) + 0x5c, 10, -1);
             set_motion_start(body, 0x2c0);
         }
         body->state = check_offscreen_b;
@@ -1118,15 +1117,15 @@ void set_focus_pos_b(struct Actor *body)
     s32 startX;
 
     /* positions are 24.8 fixed point */
-    startX = (s16)obj_last_x(gWorld->battleMap) * 0x100 + 0x10000;
+    startX = obj_last_x(gWorld->battleMap) * 0x100 + 0x10000;
     body->posX = startX;
     body->baseX = startX;
     body->posZ = 0x7800;
     body->baseZ = 0x7800;
     if (body->part->hp != 0)
     {
-        x = (s16)obj_last_x(gWorld->battleMap) + 0xD2;
-        place_targets(body, x, (s16)obj_last_y(gWorld->battleMap) + 0x7C, 0x3C, -1);
+        x = obj_last_x(gWorld->battleMap) + 0xD2;
+        place_targets(body, x, obj_last_y(gWorld->battleMap) + 0x7C, 0x3C, -1);
         set_motion_start(body, 0x140);
     }
     set_slot_value(0x88, -1);
@@ -1150,8 +1149,8 @@ void release_fx_b(struct Actor *body)
         }
         if (body->part->hp != 0)
         {
-            place_targets(body, (s16)obj_last_x(world_focus(*world)) + 0x28,
-                          (s16)obj_last_y(world_focus(*world)) + 0x7c, 10, -1);
+            place_targets(body, obj_last_x(world_focus(*world)) + 0x28,
+                          obj_last_y(world_focus(*world)) + 0x7c, 10, -1);
             set_motion_start(body, 0x2c0);
         }
         body->state = check_offscreen;
@@ -1167,15 +1166,15 @@ void set_focus_pos_c(struct Actor *body)
     s32 startX;
 
     /* positions are 24.8 fixed point */
-    startX = (s16)obj_last_x(gWorld->battleMap) * 0x100 + 0x10000;
+    startX = obj_last_x(gWorld->battleMap) * 0x100 + 0x10000;
     body->posX = startX;
     body->baseX = startX;
     body->posZ = 0x7800;
     body->baseZ = 0x7800;
     if (body->part->hp != 0)
     {
-        x = (s16)obj_last_x(gWorld->battleMap) + 0xD9;
-        place_targets(body, x, (s16)obj_last_y(gWorld->battleMap) + 0x6C, 0x3C, -1);
+        x = obj_last_x(gWorld->battleMap) + 0xD9;
+        place_targets(body, x, obj_last_y(gWorld->battleMap) + 0x6C, 0x3C, -1);
         set_motion_start(body, 0xC0);
     }
     set_slot_value(0x88, -1);
@@ -1194,8 +1193,8 @@ void fx_only_a(struct Actor *body)
     {
         if (body->part->hp != 0)
         {
-            place_targets(body, (s16)obj_last_x(world_focus(*world)) + 0xb1,
-                          (s16)obj_last_y(world_focus(*world)) + 0x6c, 0x18, -1);
+            place_targets(body, obj_last_x(world_focus(*world)) + 0xb1,
+                          obj_last_y(world_focus(*world)) + 0x6c, 0x18, -1);
             set_motion_start(body, 0x100);
         }
         body->state = follow_focus_while_effect;
@@ -1225,8 +1224,8 @@ void fx_only_b(struct Actor *body)
     {
         if (body->part->hp != 0)
         {
-            focusX = (s16)obj_last_x(world_focus(*world)) + 0xaa;
-            place_targets(body, focusX, (s16)obj_last_y(world_focus(*world)) + 0x7c, 0x18, -1);
+            focusX = obj_last_x(world_focus(*world)) + 0xaa;
+            place_targets(body, focusX, obj_last_y(world_focus(*world)) + 0x7c, 0x18, -1);
             set_motion_start(body, 0x180);
         }
         body->state = place_on_focus_a;
@@ -1257,8 +1256,8 @@ void fx_only_c(struct Actor *body)
     {
         if (body->part->hp != 0)
         {
-            focusX = (s16)obj_last_x(world_focus(*world)) + 0xb8;
-            place_targets(body, focusX, (s16)obj_last_y(world_focus(*world)) + 0x5c, 0x18, -1);
+            focusX = obj_last_x(world_focus(*world)) + 0xb8;
+            place_targets(body, focusX, obj_last_y(world_focus(*world)) + 0x5c, 0x18, -1);
             set_motion_start(body, 0x180);
         }
         body->state = place_on_focus_b;
@@ -1299,8 +1298,8 @@ void follow_focus_while_effect(struct Actor *body)
     {
         if (body->part->hp != 0)
         {
-            spotX = (s16)obj_last_x(world_focus(*world)) + 0x89;
-            place_targets(body, spotX, (s16)obj_last_y(world_focus(*world)) + 0x6c, 10, -1);
+            spotX = obj_last_x(world_focus(*world)) + 0x89;
+            place_targets(body, spotX, obj_last_y(world_focus(*world)) + 0x6c, 10, -1);
             set_motion_start(body, 0x140);
         }
         body->state = place_on_focus_c;
@@ -1320,8 +1319,8 @@ void place_on_focus_a(struct Actor *body)
     {
         if (body->part->hp != 0)
         {
-            x = (s16)obj_last_x(world_focus(*worldRef)) + 0x82;
-            y = (s16)obj_last_y(world_focus(*worldRef)) + 0x7c;
+            x = obj_last_x(world_focus(*worldRef)) + 0x82;
+            y = obj_last_y(world_focus(*worldRef)) + 0x7c;
             place_targets(body, x, y, 10, -1);
             set_motion_start(body, 0x200);
         }
@@ -1342,8 +1341,8 @@ void place_on_focus_b(struct Actor *body)
     {
         if (body->part->hp != 0)
         {
-            targetX = (s16)obj_last_x(world_focus(*world)) + 0x90;
-            place_targets(body, targetX, (s16)obj_last_y(world_focus(*world)) + 0x5c, 10, -1);
+            targetX = obj_last_x(world_focus(*world)) + 0x90;
+            place_targets(body, targetX, obj_last_y(world_focus(*world)) + 0x5c, 10, -1);
             set_motion_start(body, 0x200);
         }
         body->state = release_fx_a;
@@ -1372,8 +1371,8 @@ void place_on_focus_c(struct Actor *body)
     {
         if (body->part->hp != 0)
         {
-            focusX = (s16)obj_last_x(world_focus(*worldPtr)) + 0x2F;
-            focusY = (s16)obj_last_y(world_focus(*worldPtr)) + 0x6C;
+            focusX = obj_last_x(world_focus(*worldPtr)) + 0x2F;
+            focusY = obj_last_y(world_focus(*worldPtr)) + 0x6C;
             place_targets(body, focusX, focusY, 10, -1);
             set_motion_start(body, 0x14C);
         }

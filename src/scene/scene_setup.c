@@ -499,7 +499,7 @@ void sync_script_vars(void)
         write_var(0x1CDF, level);
     }
     write_var(0x1CDA, obj_get_value(gGamePtr->counter));
-    if ((s16)obj_get_value(gGamePtr->counter) > gGamePtr->scoreRecord)
+    if (obj_get_value(gGamePtr->counter) > gGamePtr->scoreRecord)
     {
         write_var(0x1CE0, obj_get_value(gGamePtr->counter));
     }

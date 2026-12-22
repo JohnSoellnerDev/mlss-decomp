@@ -1178,7 +1178,7 @@ void hero_select_target(void)
     const struct Attack *attack;
 
     hero = gWorld->active;
-    if ((u8)pick_target_by_input(hero, 2) != 0)
+    if (pick_target_by_input(hero, 2) != 0)
     {
         target = NULL;
         i = 0;
@@ -1425,7 +1425,7 @@ void hero_select_pick_step(struct TaskNode *owner)
 
         if (sel > 2 ? !(bits & (sel <= 5 ? 2 : 4)) : (bits ^ 1) & 1)
         {
-            if ((u8)pick_target_by_input(active, 2) != 0)
+            if (pick_target_by_input(active, 2) != 0)
             {
                 struct ActorPart *best;
                 struct ActorPart *obj;

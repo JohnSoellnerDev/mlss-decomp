@@ -300,10 +300,10 @@ void pair_state_6c_76_step(struct Room *obj)
             break;
         }
         {
-            u16 *keys = obj->keys;
+            struct KeyRecord *keys = obj->keys;
             struct FieldObj **slotB = &obj->subB;
 
-            if (*keys & (*slotB)->u.bro.slot->button)
+            if (keys->held & (*slotB)->u.bro.slot->button)
                 break;
             if (obj->timer26E < 60)
             {
@@ -587,7 +587,7 @@ void pair_state_6c_76_step(struct Room *obj)
             }
             else if ((s16)obj->subB->action == 0x70)
             {
-                u16 mask = *obj->keys & 0xF0;
+                u16 mask = obj->keys->held & DPAD_ANY;
 
                 if (mask)
                 {
@@ -602,7 +602,7 @@ void pair_state_6c_76_step(struct Room *obj)
                     if (i == 0)
                         mode = 1;
                 }
-                if (*obj->keys & obj->subA->u.bro.slot->button)
+                if (obj->keys->held & obj->subA->u.bro.slot->button)
                     mode = 1;
             }
         }

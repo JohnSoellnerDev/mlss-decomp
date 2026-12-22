@@ -49,7 +49,7 @@ struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, const u8
 {
     task_insert(&obj->task, taskKind, tag);
     obj->task.vtable = gShapeTaskClass;
-    if ((u8)start_window_buffer(window, windowArg) == 0)
+    if (start_window_buffer(window, windowArg) == 0)
     {
         obj->buffer = (void *)-1;
         if (obj != NULL)

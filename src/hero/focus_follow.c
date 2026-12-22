@@ -587,7 +587,7 @@ void drop_to_focus(struct Actor *body)
     }
     if (body->sprite->x < -0x30)
     {
-        body->posX = ((s16)obj_last_x(gWorld->battleMap) << 8) + (0x120 << 8);
+        body->posX = (obj_last_x(gWorld->battleMap) << 8) + (0x120 << 8);
         body->posY = body->part->homeY;
         /* the parts form a ring that ends at the body's own record */
         node = body->part->link;
@@ -733,7 +733,7 @@ void drop_to_focus_b(struct Actor *body)
     }
     if (body->sprite->x < -0x30)
     {
-        body->posX = ((s16)obj_last_x(gWorld->battleMap) << 8) + (0x120 << 8);
+        body->posX = (obj_last_x(gWorld->battleMap) << 8) + (0x120 << 8);
         body->posY = body->part->homeY;
         /* the parts form a ring that ends at the body's own record */
         node = body->part->link;

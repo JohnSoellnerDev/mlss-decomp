@@ -264,7 +264,7 @@ struct GameOver *overlay_init(struct GameOver *obj, u8 kind, const u8 *tag, u8 s
 
             if (d[0] == 0xFF && d[1] == 0x0B && d[2] == 1)
                 voice->text = d + 3;
-        } while ((text_print_char(obj->printer) << 16) != 0);
+        } while (text_print_char(obj->printer) != 0);
     }
     voiceId = 0x45;
     choice = gStyleRecordPtrs[style];
@@ -314,7 +314,7 @@ done:
                 else if (d[1] == 0x0B && d[2] == 1)
                     tr->text = d + 3;
             }
-        } while ((u16)text_print_char(tr) != 0);
+        } while (text_print_char(tr) != 0);
     }
     for (k = 0; k < obj->lastChoice;)
     {
@@ -334,7 +334,7 @@ done:
                 else if (d[1] == 0x0B && d[2] == 1)
                     tr->text = d + 3;
             }
-        } while ((u16)text_print_char(tr) != 0);
+        } while (text_print_char(tr) != 0);
     }
     CpuFastCopy(obj->canvas, (void *)0x06002000, 0x1800);
     map = obj->canvasBuf;
@@ -588,7 +588,7 @@ void overlay_update(struct GameOver *obj)
             draw_entity_sprite(owner);
             owner->unkF8_2 = 1;
             gSys.tickOn = 1;
-            bros = (struct BroStats *)gParty;
+            bros = gParty->bros;
             bros[0].hp = bros[0].maxHp;
             bros[0].bp = bros[0].maxBp;
             bros[1].hp = bros[1].maxHp;

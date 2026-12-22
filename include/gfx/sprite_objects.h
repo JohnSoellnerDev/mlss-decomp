@@ -43,7 +43,7 @@ void sprite_objects_draw_obj_tiles(u32 tileCol, u32 tileRow);
 void set_body_part(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 step);
 void obj_free_parts(struct Actor *obj);
 void body_set_pose(u32 art, struct Actor *body, s32 x, s32 y);
-u32 hero_select_index(void);
+u16 hero_select_index(void);
 s32 sprite_objects_obj_show_at(void *attacker, struct Actor *victim, u32 damage);
 void display_flush(void);
 void obj_list_remove(struct Actor *obj);
@@ -163,8 +163,8 @@ void write_entry_offsets_fixed(struct BattleMap *camera, u16 *entry, s32 x, s32 
 void write_entry_offsets(struct BattleMap *camera, u16 *entry, u32 x, u32 y, u32 z, u32 f);
 void add_obj_target_offset(struct BattleMap *obj, s32 dx, s32 dy);
 void set_obj_target(struct BattleMap *obj, s32 x, s32 y);
-s32 obj_last_y(struct BattleMap *obj);
-s32 obj_last_x(struct BattleMap *obj);
+s16 obj_last_y(struct BattleMap *obj);
+s16 obj_last_x(struct BattleMap *obj);
 void destroy_map_obj(struct BattleMap *obj, u32 kind);
 struct BattleMap *create_map_object(struct BattleMap *obj, u8 prio, const u8 *tag, u8 cfg, s16 x, s16 y,
                                     u32 ptr);

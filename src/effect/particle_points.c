@@ -5621,7 +5621,7 @@ void fill_iris_spans(s32 cx, s32 cy, s32 scale, s32 radius)
    layers outside, makes both windows full height, allocates the two-bank line table and hooks
    start_dma_window in as the VBlank callback (saving the old one). dmaChannel (clamped to 0-3) is
    the DMA channel that streams the table into WIN0H/WIN1H. */
-u32 start_window_buffer(s32 dmaChannel, u32 layers)
+u8 start_window_buffer(s32 dmaChannel, u32 layers)
 {
     u32 started;
 

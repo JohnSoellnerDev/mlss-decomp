@@ -1052,8 +1052,7 @@ void hero_b_place_last_pose(struct Actor *owner)
         if (ACTOR_ACTIVE(&hero_b->body))
         {
             offsetY = body_b->baseY / 0x100;
-            place_targets(body_b, (s16)obj_last_x(focus_obj()) + 0x110,
-                          (s16)obj_last_y(focus_obj()) + offsetY, 0, -1);
+            place_targets(body_b, obj_last_x(focus_obj()) + 0x110, obj_last_y(focus_obj()) + offsetY, 0, -1);
             set_motion_start(body_b, 0x400);
         }
         if (ACTOR_ACTIVE(body_b))
@@ -1698,8 +1697,8 @@ void hero_b_shift_place_pose_next(struct Actor *self)
         if (ACTOR_ACTIVE(body))
         {
             target_y = body->baseY / 0x100;
-            x = (s16)obj_last_x(world_tracked_obj()) + 0x110;
-            y = (s16)obj_last_y(world_tracked_obj()) + target_y;
+            x = obj_last_x(world_tracked_obj()) + 0x110;
+            y = obj_last_y(world_tracked_obj()) + target_y;
             place_targets(body, x, y, 0, -1);
             set_motion_start(body, 0x400);
         }

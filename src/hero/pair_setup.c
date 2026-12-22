@@ -270,7 +270,7 @@ void hero_random_walk(struct Actor *hero)
     if (hero->posX < hero->work.flee.x)
         hero->posX = hero->work.flee.x;
 
-    stopX = (s16)obj_last_x(walk_focus()) * 0x100 + 0xC00;
+    stopX = obj_last_x(walk_focus()) * 0x100 + 0xC00;
     if (stopX >= hero->posX)
     {
         hero->posX = stopX;
@@ -279,8 +279,7 @@ void hero_random_walk(struct Actor *hero)
         {
             s32 offsetY = hero->sprite->y;
 
-            place_targets(hero, (s16)obj_last_x(walk_focus()) - 0xC, (s16)obj_last_y(walk_focus()) + offsetY,
-                          0, -1);
+            place_targets(hero, obj_last_x(walk_focus()) - 0xC, obj_last_y(walk_focus()) + offsetY, 0, -1);
             set_motion_start(hero, 0x200);
         }
         hero->state = hero_detach_wait;
@@ -753,7 +752,7 @@ void follow_focus_x(struct Actor *body)
     if (body->posX < body->work.flee.x)
         body->posX = body->work.flee.x;
 
-    stopX = (s16)obj_last_x(focus_obj()) * 0x100 + 0xC00;
+    stopX = obj_last_x(focus_obj()) * 0x100 + 0xC00;
     if (stopX >= body->posX)
     {
         body->posX = stopX;
@@ -762,8 +761,7 @@ void follow_focus_x(struct Actor *body)
         {
             s32 offsetY = body->sprite->y;
 
-            place_targets(body, (s16)obj_last_x(focus_obj()) - 0x30, (s16)obj_last_y(focus_obj()) + offsetY,
-                          0, -1);
+            place_targets(body, obj_last_x(focus_obj()) - 0x30, obj_last_y(focus_obj()) + offsetY, 0, -1);
             set_motion_start(body, 0x200);
         }
         body->state = release_other_hero;

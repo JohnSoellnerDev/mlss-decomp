@@ -42,7 +42,7 @@ void text_state_alloc(void);
 void text_window_close(void);
 void text_window_open(void);
 void update_slot_bounds(struct SlotTable *table, u8 idx);
-u32 slot_countdown(struct SlotTable *table, u32 idx);
+u8 slot_countdown(struct SlotTable *table, u32 idx);
 void slot_obj_clear(struct SlotTable *table, u8 idx);
 void free_ptr_pair(void **slot, u32 flags);
 u32 slot_column(struct TextHolder *holder, u32 addr);
@@ -75,7 +75,7 @@ void write_var(u16 id, u16 value);
 void free_var_block(void);
 void alloc_var_block(void);
 u32 save_counter_countdown(u16 id);
-u32 inc_counter(u16 id);
+u16 inc_counter(u16 id);
 void set_word_slot(u32 *vars, u32 *threadVars, s16 index, u32 value);
 u32 get_word_slot(u32 *vars, u32 *threadVars, s16 index);
 void set_var(u32 *vars, u32 *threadVars, u32 *localFlags, u32 *threadFlags, s16 id, u32 value);
@@ -95,10 +95,10 @@ void clear_obj_fields(void *ctx, struct ScriptThread *thread, struct ScriptThrea
 void reset_obj_params_a(void *ctx, struct ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller);
 void reset_obj_params_b(void *ctx, struct ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller);
 u8 flags_vars_set_obj_state(void *ctx, struct ScriptThread *thread, struct Sprite *sub, u8 wait, u8 flip);
-u32 direction_octant(void *root, s32 from_x, s32 from_y, s32 to_x, s32 to_y);
+u8 direction_octant(void *root, s32 from_x, s32 from_y, s32 to_x, s32 to_y);
 void unpack_stream_values(void *ctx, u32 *args, u32 *outX, u32 *outY, u32 *outZ);
 void tick_obj_timer(void *ctx, struct ScriptThread *thread);
-u32 compare_op(void *ctx, u32 op, u32 a, u32 b);
+u8 compare_op(void *ctx, u32 op, u32 a, u32 b);
 u32 cmd_set_var_lang(void *ctx, struct ScriptThread *thread, struct VarCmd *cmd, u32 *vars);
 u32 request_if_idle(void *ctx, void *unused, u32 *rec);
 u32 dispatch_obj_mode_call(void *ctx, void *unused, u32 *mode_ptr);
@@ -149,10 +149,10 @@ u32 reset_cursor(void *ctx, struct ScriptThread *thread);
 void update_owner_objects(struct ScriptTask *owner);
 void update_obj_sub_state(void *ctx, struct FieldObj *obj, struct ScriptThread *thread);
 void set_obj_mode(struct ScriptTask *owner, struct FieldObj *obj, u8 mode, u32 pc);
-u32 step_effect_slot(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread);
+u8 step_effect_slot(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread);
 u32 obj_command_dispatch(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *thread,
                          u32 *args);
-u32 effect_entry_step(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *rec, u32 *args,
-                      u8 cur);
+s8 effect_entry_step(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *rec, u32 *args,
+                     u8 cur);
 
 #endif /* GUARD_TEXT_TEXT_WINDOW_H */

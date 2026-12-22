@@ -31,7 +31,7 @@ void load_hit_box(struct FieldObj *obj, s16 index);
 void load_path_points(struct FieldObj *obj, s16 index);
 void load_part_offsets(struct FieldObj *obj, s16 index);
 u8 advance_move_step(struct Room *ctx, struct FieldObj *obj);
-u32 position_blocked(struct Room *owner, struct FieldObj *obj, u32 x, u32 y, u32 z);
+u8 position_blocked(struct Room *owner, struct FieldObj *obj, u32 x, u32 y, u32 z);
 u32 div_scaled_fixed(u32 frames, u32 dist, u32 height, u32 speed);
 struct FieldObj *owner_entry(struct Room *owner, u16 index);
 void load_hop_entry(struct FieldObj *ent, s16 index);
@@ -80,7 +80,7 @@ void obj_box_mirror_to_stack(s16 *out, struct FieldObj *ent, u16 flags, u16 inde
 void load_box_oriented(s16 *out, struct FieldObj *obj, u32 flagsArg, u32 offsetArg);
 s8 zone_point_code(struct Room *obj, struct FieldObj *zone, s32 margin);
 s8 zone_overlap_code(struct Room *obj, struct FieldObj *zone, u32 margin);
-u32 box_hit_kind(struct Room *owner, struct FieldObj *other, u16 boxFmt, u16 boxOffset, u16 kind);
+u8 box_hit_kind(struct Room *owner, struct FieldObj *other, u16 boxFmt, u16 boxOffset, u16 kind);
 u8 probe_body_hit(struct Room *ctx, struct FieldObj *obj, s32 x, s32 y, s32 z, u8 dir, u16 *flags);
 u32 box_overlap_xy(struct FieldObj *a, struct FieldObj *b);
 void start_move_to(struct FieldObj *obj, s32 x, s32 y, s32 speed, SlotFlagArg relative);
@@ -219,7 +219,7 @@ void enemy_hop_start_kick(struct Room *owner, struct FieldObj *ent, EnemyFn *out
 void enemy_hop_wait_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *out);
 void enemy_hop_jump_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *out);
 u8 enemy_partner_in_sensor(struct Room *owner, struct FieldObj *ent);
-u32 enemy_edge_limit_check(struct Room *owner, struct FieldObj *ent, s32 h0, s32 h1, s32 h2);
+u8 enemy_edge_limit_check(struct Room *owner, struct FieldObj *ent, s32 h0, s32 h1, s32 h2);
 void enemy_hop_face_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *out);
 void enemy_group_sibling_setup(struct Room *owner, struct FieldObj *ent);
 void enemy_run_move(struct Room *owner, struct FieldObj *ent, EnemyFn *out);

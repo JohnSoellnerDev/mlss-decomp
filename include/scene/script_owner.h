@@ -16,9 +16,9 @@ struct TileHeap *owner_init_entry(struct MenuScript *owner, u8 layer, u8 pal, u3
                                   void *gfx, u16 bgArg, u32 timerTile, u8 timerPalette, u8 keep_slots);
 void owner_tick_records(struct MenuScript *owner);
 void owner_reset(struct MenuScript *owner);
-void slot_load_object(struct MenuScript *owner, u32 index);
-void slot_store_object(struct MenuScript *owner, u32 idx);
-u32 record_advance(struct MenuScript *owner, struct ScriptThread *thread);
+void slot_load_object(struct MenuScript *owner, u8 index);
+void slot_store_object(struct MenuScript *owner, u8 idx);
+u8 record_advance(struct MenuScript *owner, struct ScriptThread *thread);
 u32 record_dispatch(struct MenuScript *owner, struct ScriptThread *thread, u32 *args);
 u32 cmd_set_value(struct MenuScript *owner, struct ScriptThread *thread, u32 *args, u8 caller);
 u32 cmd_slot_value_by_kind(struct MenuScript *owner, void *unused, u32 *args);

@@ -12,6 +12,7 @@ struct GradientTask;
 struct FieldMap;
 struct MenuMap;
 struct MapPicture;
+struct RoomExit;
 
 /* Map loader object: tilemap and layer loading, scroll and line-scroll drawing, tile animations, layer-3
  * edits and palette upload. */
@@ -50,7 +51,7 @@ void obj_free_buffers_and_remove(struct MapPicture *obj, u32 kind);
 u8 area_entry_byte1(u32 unused, u16 areaIdx);
 u8 area_table_lookup_0805A6EC(u32 unused, u16 idx);
 void map_obj_draw_load_map_state(struct FieldMap *obj, u16 areaIdx);
-void *table_083b0dac(u16 index);
+struct RoomExit *table_083b0dac(u16 index);
 u16 count_area_entries(void);
 void write_scroll_shadows(struct FieldMap *obj);
 void copy_rom_block_fixed_dst(struct FieldMap *obj);

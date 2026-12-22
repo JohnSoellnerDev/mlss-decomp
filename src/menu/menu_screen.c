@@ -573,10 +573,10 @@ void menu_sub_reset_fade(struct ShopMenu *menu)
 
 /* Inserts a menu sub-view into the task list at priority prio, then gives it the sub-view callback class
  * (gSubCallbacks). Returns sub. */
-void *init_menu_sub_view(void *sub, u8 prio, const u8 *tag)
+struct Task *init_menu_sub_view(struct Task *sub, u8 prio, const u8 *tag)
 {
     task_insert(sub, prio, tag);
-    ((struct Task *)sub)->vtable = gSubCallbacks;
+    sub->vtable = gSubCallbacks;
     return sub;
 }
 
@@ -1547,7 +1547,7 @@ void status_obj_step_0a54(struct Credits *obj)
 
                         if (text[0] == 0xFF && text[1] == 0xB && text[2] == 1)
                             printer->text = text + 3;
-                    } while ((u16)text_print_char(obj->printer) != 0);
+                    } while (text_print_char(obj->printer) != 0);
                     obj->textLine++;
                     rows++;
                     line += 7;

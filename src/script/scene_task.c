@@ -455,7 +455,7 @@ void world_target_motion(struct BattleScript *script)
 /* Called before each command of a thread. Returns 0 when it is to run a command. At the end of its
  * script it unpauses the thread that started it and goes on with the queued script, or with the one
  * interrupted by task_slot_write, if there is one; returns 1 when the thread has to wait or is done. */
-u32 node_step(struct BattleScript *script, struct BattleThread *thread)
+u8 node_step(struct BattleScript *script, struct BattleThread *thread)
 {
     struct BattleScriptState *state;
     struct Actor *entry;

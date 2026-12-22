@@ -1040,8 +1040,7 @@ void hero_b_on_object(struct Actor *body)
     /* hero B: walk to the object, play the arrive action and rebuild */
     if (ACTOR_ACTIVE(bodyB))
     {
-        place_targets(bodyB, (s16)obj_last_x(tracked_obj()) + 0x50, (s16)obj_last_y(tracked_obj()) + 0x6E, 0,
-                      -1);
+        place_targets(bodyB, obj_last_x(tracked_obj()) + 0x50, obj_last_y(tracked_obj()) + 0x6E, 0, -1);
         set_motion_start(bodyB, 0x200);
     }
     HERO_REST_AND_END(bodyB);
@@ -1049,8 +1048,7 @@ void hero_b_on_object(struct Actor *body)
     /* hero A: walk to the object and play the arrive action */
     if (ACTOR_ACTIVE(bodyA))
     {
-        place_targets(bodyA, (s16)obj_last_x(tracked_obj()) + 0x28, (s16)obj_last_y(tracked_obj()) + 0x6E, 0,
-                      -1);
+        place_targets(bodyA, obj_last_x(tracked_obj()) + 0x28, obj_last_y(tracked_obj()) + 0x6E, 0, -1);
         set_motion_start(bodyA, 0x200);
     }
     if (ACTOR_ACTIVE(bodyA))

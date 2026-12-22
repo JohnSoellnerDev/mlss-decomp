@@ -40,7 +40,7 @@ void set_sub_pair_state_b2(struct Room *obj)
 }
 
 /* 1 when subA's kind byte (union f344) is 0x1C or 0x15, otherwise 0. Script condition 8 tests it. */
-u32 test_sub_a_kind_1c_15(struct Room *pair)
+u8 test_sub_a_kind_1c_15(struct Room *pair)
 {
     u32 hit = 0;
     s8 kind = pair->subA->u.bro.pose;
@@ -53,7 +53,7 @@ u32 test_sub_a_kind_1c_15(struct Room *pair)
 
 /* Returns 1 while the sub-pair's subA is in state 0x2A or 0x2B (busy). Otherwise clears bits 7 and 8
  * (mask ~0x180) of the pair's halfword at +0x20A and returns 0. */
-u32 wait_sub_a_state_2a_2b(struct Room *obj)
+u8 wait_sub_a_state_2a_2b(struct Room *obj)
 {
     u16 *flags;
     s32 mask = ~0x180;
@@ -66,7 +66,7 @@ u32 wait_sub_a_state_2a_2b(struct Room *obj)
 
 /* Returns 1 while sub A is in state 0x27 or 0x28 (the pair is busy). Once it has left, clears bits 7 and 8
  * of the pair's flags20A-flags20B halfword and returns 0. */
-u32 wait_sub_a_state_27_28(struct Room *pair)
+u8 wait_sub_a_state_27_28(struct Room *pair)
 {
     if ((u16)(pair->subA->action - 0x27) <= 1)
         return 1;
@@ -76,7 +76,7 @@ u32 wait_sub_a_state_27_28(struct Room *pair)
 
 /* 1 while the pair is mid-jump: subA's state is in 0x10-0x18 (B jumps onto A) or
  * 0x1D-0x21 (B jumps over to A's spot), otherwise 0. */
-u32 is_pair_mid_jump(struct Room *pair)
+u8 is_pair_mid_jump(struct Room *pair)
 {
     u16 state = pair->subA->action;
     if ((u16)(state - 0x10) <= 8)
@@ -91,7 +91,7 @@ u32 is_pair_mid_jump(struct Room *pair)
 }
 
 /* Returns 1 when either sub of the pair has a state above 12, 0 when both are at 12 or below. */
-u32 is_either_sub_above_12(struct Room *pair)
+u8 is_either_sub_above_12(struct Room *pair)
 {
     if ((s16)pair->subA->action > 12)
     {
@@ -185,7 +185,7 @@ void advance_sub_a_state(struct Room *obj)
 /* Reads one of the pair's two counters for entry idx. Bit 7 of mode352 picks the counter (cnt10 or cnt11,
  * the bytes at frames + 0x10), and the value is run through gEntryValueRemap when that bit is set, when
  * together is clear, or when the frame count is 0xA. */
-u32 entry_table_value(struct Room *obj, u32 idx)
+u8 entry_table_value(struct Room *obj, u32 idx)
 {
     struct FieldObj *entry = obj->entries[idx];
     struct BroSlot *frames = entry->u.bro.slot;
@@ -334,7 +334,7 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
     set_slot_fields(0, 0, 0x10);
     if (active != 0)
     {
-        set_flag_2_2(&obj->effect31C->base->task);
+        set_flag_2_2(&obj->script->base->task);
         if (obj->battleStart != BATTLE_START_TOUCH)
         {
             unit = obj->entries[obj->battleBro];
@@ -693,7 +693,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
                     obj_load_record(sub->u.bro.attached, pair->rec, 0, NULL, 0);
             }
         }
-        if (*obj->keys & sub->u.bro.slot->button)
+        if (obj->keys->held & sub->u.bro.slot->button)
             break;
         if (sub->u.bro.counter <= 0x3B)
         {

@@ -18,7 +18,7 @@ void tilemap_fill_block(void *unused, u16 *map, s32 x, s32 y, s32 w, s32 h, u16 
 u32 vram_addr_to_tile_num(u32 unused, u32 addr);
 void release_obj_slots(struct PauseMenu *ctx);
 void update_sprite_obj(struct PauseMenu *ctx);
-u32 stub_return_0(struct PauseMenu *screen);
+u8 stub_return_0(struct PauseMenu *screen);
 void set_tween_anim(struct PauseMenu *ctx, u8 tweenIndex, u32 animId, s32 cell);
 void ensure_tween_sprite(struct PauseMenu *ctx, u8 idx, s32 spriteId);
 u32 unpack_queue_empty(void);

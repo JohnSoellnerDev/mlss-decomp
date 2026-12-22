@@ -2198,7 +2198,7 @@ void update_slot_marker(s32 index, s32 list, s32 highlighted, s32 modeBase)
     {
         mode = 0xB;
     }
-    x = (gSlotTableX[list] << 3) + 4 + (s16)obj_last_x(gWorld->battleMap);
+    x = (gSlotTableX[list] << 3) + 4 + obj_last_x(gWorld->battleMap);
     y = obj_last_y(gWorld->battleMap);
     rowOffset = index * 0xB + (gSlotTableZ[list] << 3);
     place_world_object(x, 0, (s16)y - rowOffset - 0x18, (s16)mode, 0x7001);
@@ -3500,7 +3500,7 @@ void step_slot_object(struct TaskNode *obj)
    nearest one ahead of the current target in the pressed direction (0x40 up, 0x80 down, 0x20
    left, 0x10 right), else the nearest behind it. Mode 1, 3 and 0x81 pick the actor's own
    figures and the default target. Returns 1. */
-u32 pick_target_by_input(struct ActorPart *actor, s32 mode)
+u8 pick_target_by_input(struct ActorPart *actor, s32 mode)
 {
     struct Actor *target;
     struct Actor *self;

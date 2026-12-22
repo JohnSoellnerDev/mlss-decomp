@@ -18,7 +18,7 @@ void task_tick_objects(struct BattleScript *script);
 void cmd_update_kind(struct BattleScript *script, struct BattleThread *thread, u8 slot);
 void world_scroll_step(struct BattleScript *script, struct BattleThread *thread);
 void world_target_motion(struct BattleScript *script);
-u32 node_step(struct BattleScript *script, struct BattleThread *thread);
+u8 node_step(struct BattleScript *script, struct BattleThread *thread);
 s8 run_node_command(struct BattleScript *script, struct BattleThread *thread, u32 *args);
 u32 cmd_reset_slot_node(struct BattleScript *script, struct ScriptThread *thread, struct SlotStartCmd *cmd,
                         u8 caller);

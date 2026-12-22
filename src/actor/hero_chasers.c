@@ -101,7 +101,7 @@ u32 obj_behavior_e220(struct TransObj *obj, void *view, u16 gravity, u32 unused,
                 obj->speedY += fall;
                 obj->pos.x += (s16)obj->speedX;
                 obj->pos.y += (s16)obj->speedY;
-                if (obj->pos.y >= ((view_coord(view, obj->pos.x) << 16) >> 8) - 0x1000)
+                if (obj->pos.y >= (view_coord(view, obj->pos.x) << 8) - 0x1000)
                 {
                     if (obj->pos.x > gGamePtr->heroA->pos.x)
                         obj->speedX = 0xFE70;

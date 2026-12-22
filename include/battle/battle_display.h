@@ -135,7 +135,7 @@ void panel_slide_end(struct TaskNode *obj);
 void update_slot_display(u32 index);
 void clear_slot_entry(struct TaskNode *obj);
 void step_slot_object(struct TaskNode *obj);
-u32 pick_target_by_input(struct ActorPart *actor, s32 mode);
+u8 pick_target_by_input(struct ActorPart *actor, s32 mode);
 void release_slot_objects(void);
 void release_slot_object(u32 index);
 struct TaskNode *world_get_slot_object(u32 index);

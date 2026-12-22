@@ -21,7 +21,7 @@ u8 sprite_alloc(struct PaletteFader *obj, u8 mode, u16 key, u8 attr, u16 unused4
 u32 menu_entry_refresh(struct PaletteFader *obj, u8 slotIndex, u8 restorePalette);
 void display_start_fade(struct PaletteFader *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows,
                         u16 *extraSrc, u16 *extraDst);
-u32 find_entry_code(u32 unused, u32 key);
+u16 find_entry_code(u32 unused, u32 key);
 void menu_table_update(struct PaletteFader *obj);
 void obj_draw_tile_rows(struct PaletteFader *obj, u8 *src, u8 *dst, u16 level, u16 rows, u16 colour, u8 fill);
 void display_run_update(struct PaletteFader *obj, u32 fade);

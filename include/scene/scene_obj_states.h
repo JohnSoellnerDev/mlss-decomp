@@ -38,7 +38,7 @@ void obj_wait_blend_then_detach(struct Actor *obj);
 void obj_wait_scene_b4_then_anim4(struct Actor *obj);
 void obj_spawn_two_linked(struct Actor *obj, void *owner, s32 dx, s32 dy, s32 dz, s32 level, void *state);
 void obj_set_motion_from_keys(struct Actor *obj, u32 speed, u32 b);
-u32 obj_blend_position(struct Actor *obj);
+u8 obj_blend_position(struct Actor *obj);
 void obj_start_anim4_if_active(struct Actor *obj);
 void obj_wait_scene_mode(struct Actor *obj);
 void obj_place_owner_target_a(struct Actor *obj);

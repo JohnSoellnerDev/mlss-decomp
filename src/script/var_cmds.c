@@ -435,7 +435,7 @@ u32 counter_step_and_branch(void *ctx, struct ScriptThread *thread, struct Count
     {
         *counter = *counter - 1;
     }
-    cmpResult = (u8)compare_op(ctx, rec->op, rec->limit, *counter);
+    cmpResult = compare_op(ctx, rec->op, rec->limit, *counter);
     if (cmpResult != 0)
     {
         thread->pc = rec->loopPc;
@@ -531,7 +531,7 @@ u8 flags_vars_set_obj_state(void *ctx, struct ScriptThread *thread, struct Sprit
 /* Which of the 8 headings (0..7, 45 degrees each) points from (from_x, from_y) to (to_x, to_y).
  * The offset is scaled down until it fits in 15 bits, then atan2_angle gives the angle.
  * `root` is not used here. */
-u32 direction_octant(void *root, s32 from_x, s32 from_y, s32 to_x, s32 to_y)
+u8 direction_octant(void *root, s32 from_x, s32 from_y, s32 to_x, s32 to_y)
 {
     s32 neg_x;
     s32 neg_y;
@@ -633,7 +633,7 @@ void tick_obj_timer(void *ctx, struct ScriptThread *thread)
 }
 
 /* Evaluates a script condition: whether `a OP b` holds for the CompareOp op (1 or 0). */
-u32 compare_op(void *ctx, u32 op, u32 a, u32 b)
+u8 compare_op(void *ctx, u32 op, u32 a, u32 b)
 {
     switch ((u8)op)
     {
@@ -717,7 +717,7 @@ u32 dispatch_obj_mode_call(void *ctx, void *unused, u32 *mode_ptr)
 /* Script command: jumps to rec->pc if the comparison of rec->a with the switch value holds. */
 u32 set_obj_if_cmp(void *ctx, struct ScriptThread *thread, struct CmpRecord *rec)
 {
-    if ((u8)compare_op(ctx, rec->op, rec->a, thread->switchValue))
+    if (compare_op(ctx, rec->op, rec->a, thread->switchValue))
     {
         thread->pc = rec->pc;
     }
@@ -1204,7 +1204,7 @@ u32 slot_value_cmd(void *ctx, struct ScriptThread *thread, u32 *args)
         }
         break;
     case 2:
-        if ((u8)sound_is_playing(*args) != 0)
+        if (sound_is_playing(*args) != 0)
         {
             thread->pc = thread->cmdStart;
             return 0;
@@ -1465,14 +1465,14 @@ void update_owner_objects(struct ScriptTask *owner)
         scripted = *entry;
         if (SCRIPT_THREAD_IDLE(thread))
             continue;
-        done = (u8)step_effect_slot(owner, scripted, thread);
+        done = step_effect_slot(owner, scripted, thread);
         while (done == 0)
         {
             decode_stream_run(thread, cmdArgs, gSaveData, gEffectState->vars, gSaveData->roomFlags,
                               (u32 *)done);
             if ((u8)obj_command_dispatch(owner, scripted, thread, cmdArgs) == 0)
                 break;
-            done = (u8)step_effect_slot(owner, scripted, thread);
+            done = step_effect_slot(owner, scripted, thread);
         }
     }
 
@@ -1583,7 +1583,7 @@ void set_obj_mode(struct ScriptTask *owner, struct FieldObj *obj, u8 mode, u32 p
             reset_obj_params_b(owner->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
         break;
     case 1:
-        thread = &gEffectState->threads[FIELD_THREAD_3];
+        thread = &gEffectState->threads[FIELD_THREAD_SIDE];
         if (SCRIPT_THREAD_IDLE(thread))
             reset_obj_params_b(owner->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
         break;
@@ -1627,7 +1627,7 @@ void set_obj_mode(struct ScriptTask *owner, struct FieldObj *obj, u8 mode, u32 p
         {
             struct FieldScriptState *state = gEffectState;
 
-            thread = &state->threads[FIELD_THREAD_3];
+            thread = &state->threads[FIELD_THREAD_SIDE];
             if (SCRIPT_THREAD_IDLE(thread))
             {
                 reset_obj_params_b(owner->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
@@ -1645,7 +1645,7 @@ void set_obj_mode(struct ScriptTask *owner, struct FieldObj *obj, u8 mode, u32 p
  * for it go on, then takes the queued script. Without one the thread stops, and the bros and keys are freed again.
  * obj is the object it belongs to, NULL for the threads of gEffectState. Returns whether the thread is done for this
  * frame. */
-u32 step_effect_slot(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread)
+u8 step_effect_slot(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread)
 {
     struct FieldScriptState *state;
     struct FieldScriptState *keys;
@@ -1757,44 +1757,44 @@ u32 obj_command_dispatch(struct ScriptTask *owner, struct FieldObj *ent, struct 
     case 3:
         return (s8)set_obj_word9c_flag(owner->ctx, thread, args);
     case 4:
-        return (s8)effect_entry_step(owner, ent, thread, args, gEffectState->curThread);
+        return effect_entry_step(owner, ent, thread, args, gEffectState->curThread);
     case 5:
-        return (s8)cmd_set_clear_flag4(owner, thread, args);
+        return cmd_set_clear_flag4(owner, thread, args);
     case 6:
-        return (s8)cmd_find_slot(owner, ent, thread, args, gEffectState->curThread,
-                                 SCRIPT_ROOM(owner)->entryCount);
+        return cmd_find_slot(owner, ent, thread, args, gEffectState->curThread,
+                             SCRIPT_ROOM(owner)->entryCount);
     case 7:
-        return (s8)cmd_stop_move(owner, thread, args);
+        return cmd_stop_move(owner, thread, args);
     case 8:
-        return (s8)cmd_set_global_flag(owner, thread, args);
+        return cmd_set_global_flag(owner, thread, args);
     case 9:
-        return (s8)register_effect_slot(owner, thread, args);
+        return register_effect_slot(owner, thread, args);
     case 10:
-        return (s8)reset_state_slot_kind(owner, thread, args);
+        return reset_state_slot_kind(owner, thread, args);
     case 11:
-        return (s8)cmd_copy_if_flag(owner, thread, args);
+        return cmd_copy_if_flag(owner, thread, args);
     case 12:
-        return (s8)cmd_set_var_from_flag(owner, thread, args, gEffectState->vars);
+        return cmd_set_var_from_flag(owner, thread, args, gEffectState->vars);
     case 13:
-        return (s8)unpack_and_set_flags(owner, ent, thread, args);
+        return unpack_and_set_flags(owner, ent, thread, args);
     case 14:
-        return (s8)probe_object_entry_plain(owner, ent, thread, args);
+        return probe_object_entry_plain(owner, ent, thread, args);
     case 15:
-        return (s8)place_object_track(owner, ent, thread, args);
+        return place_object_track(owner, ent, thread, args);
     case 16:
         return (s8)cmd_set_obj_state(owner, ent, thread, args);
     case 17:
-        return (s8)obj_state_read_command(owner, ent, thread, args);
+        return obj_state_read_command(owner, ent, thread, args);
     case 18:
         return (s8)obj_state_entry_plain(owner, thread, args);
     case 19:
-        return (s8)obj_reset_command(owner, thread, args);
+        return obj_reset_command(owner, thread, args);
     case 20:
-        return (s8)reset_host_entry(owner, thread, args);
+        return reset_host_entry(owner, thread, args);
     case 21:
         return (s8)draw_text_item_raw(owner->ctx, gEffectTextHolder, thread, (struct TextItemRec *)args);
     case 23:
-        return (s8)place_list_text(owner, thread, args);
+        return place_list_text(owner, thread, args);
     case 22:
         return (s8)draw_text_item(owner->ctx, gEffectTextHolder, thread, args);
     case 24:
@@ -1825,7 +1825,7 @@ u32 obj_command_dispatch(struct ScriptTask *owner, struct FieldObj *ent, struct 
     case 32:
         return (s8)clear_list_entry(owner->ctx, gEffectSlotTable, thread, args);
     case 33:
-        return (s8)claim_effect_slot(owner, thread, args);
+        return claim_effect_slot(owner, thread, args);
     case 34:
         return (s8)branch_if_list_entry(owner->ctx, gEffectSlotTable, thread, args);
     case 39:
@@ -1839,15 +1839,15 @@ u32 obj_command_dispatch(struct ScriptTask *owner, struct FieldObj *ent, struct 
     case 43:
         return (s8)store_obj_byte_to_var(owner->ctx, thread, args, gEffectState->vars);
     case 44:
-        return (s8)obj_display_command(owner, thread, args);
+        return obj_display_command(owner, thread, args);
     case 45:
-        return (s8)set_object_mode_limit(owner, thread, args);
+        return set_object_mode_limit(owner, thread, args);
     case 46:
-        return (s8)set_object_mode_block(owner, thread, args);
+        return set_object_mode_block(owner, thread, args);
     case 47:
-        return (s8)obj_mode_check_copy(owner, thread);
+        return obj_mode_check_copy(owner, thread);
     case 48:
-        return (s8)obj_fc_state_command(owner, thread, args);
+        return obj_fc_state_command(owner, thread, args);
     case 49:
         return (s8)update_obj_counters(owner->ctx, thread, args);
     case 50:
@@ -1899,28 +1899,28 @@ u32 obj_command_dispatch(struct ScriptTask *owner, struct FieldObj *ent, struct 
     case 74:
         return (s8)cmd_set_var_lang(owner->ctx, thread, (struct VarCmd *)args, gEffectState->vars);
     case 75:
-        return (s8)cmd_copy_if_equal(owner, thread, args);
+        return cmd_copy_if_equal(owner, thread, args);
     case 76:
-        return (s8)copy_word(owner, thread, args);
+        return copy_word(owner, thread, args);
     case 80:
-        return (s8)apply_object_command(owner, ent, thread, args);
+        return apply_object_command(owner, ent, thread, args);
     case 81:
-        return (s8)dispatch_object_command(owner, ent, thread, args);
+        return dispatch_object_command(owner, ent, thread, args);
     case 82:
-        return (s8)command_on_list_entry(owner, thread, args);
+        return command_on_list_entry(owner, thread, args);
     case 83:
-        return (s8)set_obj_flags_cmd(owner, thread, args);
+        return set_obj_flags_cmd(owner, thread, args);
     case 84:
-        return (s8)cmd_set_obj_bit(owner, ent, thread, args);
+        return cmd_set_obj_bit(owner, ent, thread, args);
     case 88:
-        return (s8)cmd_set_sprite_slot(owner, ent, thread, args);
+        return cmd_set_sprite_slot(owner, ent, thread, args);
     case 89:
-        return (s8)cmd_toggle_flag(owner, ent, thread, args);
+        return cmd_toggle_flag(owner, ent, thread, args);
     case 90:
         obj_set_part_sizes(ent, args[0], args[1], args[3], args[2]);
         break;
     case 91:
-        return (s8)cmd_commit_or_activate(owner, ent, thread, args);
+        return cmd_commit_or_activate(owner, ent, thread, args);
     case 92:
     {
         struct Room *room = SCRIPT_ROOM(owner);
@@ -1944,21 +1944,21 @@ u32 obj_command_dispatch(struct ScriptTask *owner, struct FieldObj *ent, struct 
         obj_set_state(ent, args[0]);
         break;
     case 111:
-        return (s8)obj_sub_pair_command(owner, thread, args);
+        return obj_sub_pair_command(owner, thread, args);
     case 112:
-        return (s8)set_host_flags(owner, thread, args);
+        return set_host_flags(owner, thread, args);
     case 105:
         return (s8)cmd_set_obj_state_b(owner, ent, thread, args);
     case 106:
-        return (s8)cmd_place_object_toggle(owner, ent, thread, args);
+        return cmd_place_object_toggle(owner, ent, thread, args);
     case 107:
         return (s8)cmd_place_list_entry(owner, thread, (struct ListEntryArgs *)args);
     case 108:
-        return (s8)obj_routine_entry(owner, thread, args);
+        return obj_routine_entry(owner, thread, args);
     case 113:
-        return (s8)cmd_apply_list_entry(owner, thread, args);
+        return cmd_apply_list_entry(owner, thread, args);
     case 114:
-        return (s8)obj_set_state_entry(owner, thread, args);
+        return obj_set_state_entry(owner, thread, args);
     case 115:
         return (s8)obj_state_direct(owner, ent, thread, args);
     case 116:
@@ -1968,95 +1968,95 @@ u32 obj_command_dispatch(struct ScriptTask *owner, struct FieldObj *ent, struct 
     case 118:
         return (s8)set_list_obj_state(owner, thread, (struct ListObjArgs *)args);
     case 119:
-        return (s8)set_record_from_args(owner, thread, args);
+        return set_record_from_args(owner, thread, args);
     case 120:
-        return (s8)obj_request_halfword(owner, ent, thread, (u16 *)args);
+        return obj_request_halfword(owner, ent, thread, (u16 *)args);
     case 121:
-        return (s8)obj_entry_mode(owner, ent, thread, args);
+        return obj_entry_mode(owner, ent, thread, args);
     case 122:
-        return (s8)obj_request_command(owner, thread, args);
+        return obj_request_command(owner, thread, args);
     case 123:
-        return (s8)obj_entry_command(owner, thread, args);
+        return obj_entry_command(owner, thread, args);
     case 124:
-        return (s8)set_effect_key(owner, ent, thread, args);
+        return set_effect_key(owner, ent, thread, args);
     case 125:
-        return (s8)cmd_test_and_store(owner, thread, args);
+        return cmd_test_and_store(owner, thread, args);
     case 93:
-        return (s8)scale_and_probe_block(owner, ent, thread, args);
+        return scale_and_probe_block(owner, ent, thread, args);
     case 94:
-        return (s8)cmd_move_toward(owner, ent, thread, (struct MoveTowardArgs *)args);
+        return cmd_move_toward(owner, ent, thread, (struct MoveTowardArgs *)args);
     case 95:
-        return (s8)cmd_move_slot(owner, ent, thread, (struct MoveToSlotArgs *)args);
+        return cmd_move_slot(owner, ent, thread, (struct MoveToSlotArgs *)args);
     case 96:
-        return (s8)place_object_scaled(owner, ent, thread, args);
+        return place_object_scaled(owner, ent, thread, args);
     case 97:
-        return (s8)probe_object_entry(owner, ent, thread, args);
+        return probe_object_entry(owner, ent, thread, args);
     case 98:
-        return (s8)obj_motion_command(owner, ent, thread, args);
+        return obj_motion_command(owner, ent, thread, args);
     case 99:
-        return (s8)obj_top_bit_store(owner, ent, thread, args);
+        return obj_top_bit_store(owner, ent, thread, args);
     case 100:
-        return (s8)obj_top_bit_check(owner, thread, args);
+        return obj_top_bit_check(owner, thread, args);
     case 101:
-        return (s8)apply_stage_command(owner, ent, thread, args);
+        return apply_stage_command(owner, ent, thread, args);
     case 102:
-        return (s8)set_motion_channels(owner, ent, thread, args);
+        return set_motion_channels(owner, ent, thread, args);
     case 103:
-        return (s8)set_move_params_block(owner, ent, thread, args);
+        return set_move_params_block(owner, ent, thread, args);
     case 104:
-        return (s8)obj_flags_command(owner, ent, thread, args);
+        return obj_flags_command(owner, ent, thread, args);
     case 126:
-        return (s8)set_entity_box(owner, ent, thread, args);
+        return set_entity_box(owner, ent, thread, args);
     case 127:
-        return (s8)step_entity_track(owner, ent, thread, (struct Track *)args);
+        return step_entity_track(owner, ent, thread, (struct Track *)args);
     case 128:
-        return (s8)store_scaled_pair(owner, ent, thread, args);
+        return store_scaled_pair(owner, ent, thread, args);
     case 129:
-        return (s8)set_quad_coords(owner, ent, thread, args);
+        return set_quad_coords(owner, ent, thread, args);
     case 130:
-        return (s8)set_entity_field(owner, ent, thread, args);
+        return set_entity_field(owner, ent, thread, args);
     case 131:
-        return (s8)set_box_fields(owner, ent, thread, args);
+        return set_box_fields(owner, ent, thread, args);
     case 132:
-        return (s8)store_param_block(owner, ent, thread, args);
+        return store_param_block(owner, ent, thread, args);
     case 133:
-        return (s8)set_entity_mode(owner, ent, thread, args);
+        return set_entity_mode(owner, ent, thread, args);
     case 134:
-        return (s8)set_entity_mode_and_link(owner, ent, thread, args);
+        return set_entity_mode_and_link(owner, ent, thread, args);
     case 135:
-        return (s8)reinit_object_block_scaled(owner, thread, (struct ReinitBlock *)args);
+        return reinit_object_block_scaled(owner, thread, (struct ReinitBlock *)args);
     case 136:
-        return (s8)reinit_object_block(owner, thread, (struct ReinitBlock *)args);
+        return reinit_object_block(owner, thread, (struct ReinitBlock *)args);
     case 137:
-        return (s8)start_move_params(owner, thread, args);
+        return start_move_params(owner, thread, args);
     case 138:
-        return (s8)start_track_move(owner, thread, (struct Track *)args);
+        return start_track_move(owner, thread, (struct Track *)args);
     case 139:
-        return (s8)write_packed_entry(owner, thread, args);
+        return write_packed_entry(owner, thread, args);
     case 140:
-        return (s8)start_move_to_target(owner, thread, args);
+        return start_move_to_target(owner, thread, args);
     case 141:
-        return (s8)set_motion_slot(owner, ent, thread, args);
+        return set_motion_slot(owner, ent, thread, args);
     case 142:
-        return (s8)find_motion_slot(owner, ent, thread);
+        return find_motion_slot(owner, ent, thread);
     case 143:
-        return (s8)call_table_half_b(owner, thread, (u16 *)args);
+        return call_table_half_b(owner, thread, (u16 *)args);
     case 144:
-        return (s8)call_table_half_a(owner, thread, (u16 *)args);
+        return call_table_half_a(owner, thread, (u16 *)args);
     case 145:
-        return (s8)call_table_byte(owner, thread, (u8 *)args);
+        return call_table_byte(owner, thread, (u8 *)args);
     case 146:
-        return (s8)call_table_two_bytes(owner, thread, (u8 *)args);
+        return call_table_two_bytes(owner, thread, (u8 *)args);
     case 147:
-        return (s8)set_effect_flags(owner, thread, args);
+        return set_effect_flags(owner, thread, args);
     case 148:
-        return (s8)effect_flag_55f_set(owner, thread, args);
+        return effect_flag_55f_set(owner, thread, args);
     case 149:
-        return (s8)effect_idle_copy_word(owner, thread, args);
+        return effect_idle_copy_word(owner, thread, args);
     case 150:
-        return (s8)set_flag_from_row(owner, thread, args);
+        return set_flag_from_row(owner, thread, args);
     case 151:
-        return (s8)obj_set_bit2_f9(owner, thread, args);
+        return obj_set_bit2_f9(owner, thread, args);
     case 152:
     {
         struct Room *room = SCRIPT_ROOM(owner);
@@ -2078,35 +2078,35 @@ u32 obj_command_dispatch(struct ScriptTask *owner, struct FieldObj *ent, struct 
         set_obj_flags_12c_bit1(SCRIPT_ROOM(owner));
         return 0;
     case 154:
-        return (s8)obj_12c_command(owner, thread, args);
+        return obj_12c_command(owner, thread, args);
     case 157:
-        return (s8)scene_mode_command(owner, thread, args);
+        return scene_mode_command(owner, thread, args);
     case 158:
-        return (s8)obj_status_check_copy(owner, thread, args);
+        return obj_status_check_copy(owner, thread, args);
     case 155:
         set_scene_state(SCRIPT_ROOM(owner), args[0], args[1]);
         return 0;
     case 159:
-        return (s8)obj_set_bit0_208(owner, thread, args);
+        return obj_set_bit0_208(owner, thread, args);
     case 160:
-        return (s8)apply_anchor_command(owner, thread, args);
+        return apply_anchor_command(owner, thread, args);
     case 161:
-        return (s8)obj_bit4_copy_word(owner, thread, args);
+        return obj_bit4_copy_word(owner, thread, args);
     case 163:
-        return (s8)obj_mode_dispatch(owner, thread, args);
+        return obj_mode_dispatch(owner, thread, args);
     case 164:
-        return (s8)obj_list_command(owner, thread, args);
+        return obj_list_command(owner, thread, args);
     case 165:
-        return (s8)obj_mode_notify(owner, thread, args);
+        return obj_mode_notify(owner, thread, args);
     case 78:
     case 166:
-        return (s8)check_object_condition(owner, thread, args);
+        return check_object_condition(owner, thread, args);
     case 167:
-        return (s8)obj_fc_command(owner, thread, args);
+        return obj_fc_command(owner, thread, args);
     case 168:
-        return (s8)list_probe_copy_word(owner, thread);
+        return list_probe_copy_word(owner, thread);
     case 169:
-        return (s8)apply_record_setting(owner, thread, args);
+        return apply_record_setting(owner, thread, args);
     case 170:
         obj_anim_tick_queue_tiles(SCRIPT_ROOM(owner), args[0], args[1]);
         break;
@@ -2120,11 +2120,11 @@ u32 obj_command_dispatch(struct ScriptTask *owner, struct FieldObj *ent, struct 
         call_faf8_pair(SCRIPT_ROOM(owner), args[0]);
         break;
     case 173:
-        return (s8)list_query_copy_word(owner, thread);
+        return list_query_copy_word(owner, thread);
     case 174:
-        return (s8)entity_setup_set_flag_bit(owner, thread, args);
+        return entity_setup_set_flag_bit(owner, thread, args);
     case 175:
-        return (s8)process_list_if_idle(owner, thread, args);
+        return process_list_if_idle(owner, thread, args);
     case 176:
         REG_BUF_BLDALPHA = (args[1] << 8) | args[0];
         return 1;
@@ -2138,27 +2138,27 @@ u32 obj_command_dispatch(struct ScriptTask *owner, struct FieldObj *ent, struct 
         break;
     }
     case 178:
-        return (s8)set_var_from_entry(owner, thread, (s16 *)args, gEffectState->vars);
+        return set_var_from_entry(owner, thread, (s16 *)args, gEffectState->vars);
     case 179:
-        return (s8)set_var_from_source(owner, thread, (struct EntityPropCmd *)args, gEffectState->vars);
+        return set_var_from_source(owner, thread, (struct EntityPropCmd *)args, gEffectState->vars);
     case 180:
-        return (s8)cmd_set_var_direction(owner, thread, (struct VarDirCmd *)args, gEffectState->vars);
+        return cmd_set_var_direction(owner, thread, (struct VarDirCmd *)args, gEffectState->vars);
     case 181:
-        return (s8)set_var_from_point(owner, thread, args, gEffectState->vars);
+        return set_var_from_point(owner, thread, args, gEffectState->vars);
     case 182:
-        return (s8)set_var_from_halfwords(owner, thread, (s16 *)args, gEffectState->vars);
+        return set_var_from_halfwords(owner, thread, (s16 *)args, gEffectState->vars);
     case 183:
-        return (s8)setup_effect_record(owner, thread, args);
+        return setup_effect_record(owner, thread, args);
     case 184:
-        return (s8)set_state_rect(owner, thread, args);
+        return set_state_rect(owner, thread, args);
     case 185:
-        return (s8)set_state_rect_ext(owner, thread, args);
+        return set_state_rect_ext(owner, thread, args);
     case 186:
-        return (s8)set_state_slot(owner, ent, thread, args);
+        return set_state_slot(owner, ent, thread, args);
     case 187:
-        return (s8)clear_effect_bit_54a(owner, ent, thread, args);
+        return clear_effect_bit_54a(owner, ent, thread, args);
     case 188:
-        return (s8)dispatch_kind_handler(owner, ent, thread, args);
+        return dispatch_kind_handler(owner, ent, thread, args);
     }
     return 1;
 }
@@ -2166,8 +2166,8 @@ u32 obj_command_dispatch(struct ScriptTask *owner, struct FieldObj *ent, struct 
 /* Script command: starts the script args[2] on entry args[1] of the room, or the commands from here to args[2], which
  * this thread then skips. args[0]: bit 0 set means this thread waits for it, bit 1 that args[2] is a script of its
  * own, bit 2 that it is queued behind the one the object runs instead of replacing it. */
-u32 effect_entry_step(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *rec, u32 *args,
-                      u8 cur)
+s8 effect_entry_step(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *rec, u32 *args,
+                     u8 cur)
 {
     struct FieldObj *obj = *(SCRIPT_ROOM(owner)->entries + args[1]);
     struct ScriptThread *thread = &obj->ai.thread;

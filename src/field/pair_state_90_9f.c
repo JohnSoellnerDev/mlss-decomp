@@ -188,7 +188,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
                 }
             }
         }
-        if (*obj->keys & obj->subB->u.bro.slot->button)
+        if (obj->keys->held & obj->subB->u.bro.slot->button)
             break;
         slotB = &obj->subB;
         if (obj->timer26E < 0x3C)

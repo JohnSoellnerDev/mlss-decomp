@@ -6,6 +6,7 @@
 #include "struct/screen_timer.h"
 #include "struct/script.h"
 #include "struct/room.h"
+#include "struct/shape_task.h"
 #include "struct/sprite.h"
 #include "struct/io_shadow.h"
 #include "struct/sys.h"
@@ -169,7 +170,7 @@ void object_setup_wipe(struct Room *obj, u32 mode, u32 duration, s16 x, s16 y)
     u16 dist_y;
     void **wipe_slot;
 
-    refresh_bg_layer(obj->effect31C);
+    refresh_bg_layer(obj->script);
     obj->messageDelay = 0;
     MEM_FILL(0x99999999, (void *)0x0600C000, 0x20);
     MEM_FILL(0xF000F000, (void *)0x0600C800, 0x800);
@@ -203,9 +204,9 @@ void object_setup_wipe(struct Room *obj, u32 mode, u32 duration, s16 x, s16 y)
         pos = y;
         dist_y = pos < 0x50 ? 0xA0 - pos : pos;
         obj->wipeRadius = SQRT((s16)dist_x * (s16)dist_x + (s16)dist_y * (s16)dist_y);
-        wipe_slot = &obj->sub318;
-        *wipe_slot = spawn_kind_sprite(heap_alloc2(0x44, 0, gTagWipe, 0), 1, gTagWipe, mode + 8, duration,
-                                       (u32)(&obj->wipeX), 3, 0x3E, (void (*)(u32))clear_bd4_bit6);
+        STORE_NEW(obj->wipe,
+                  spawn_kind_sprite(heap_alloc2(0x44, 0, gTagWipe, 0), 1, gTagWipe, mode + 8, duration,
+                                    (u32)(&obj->wipeX), 3, 0x3E, (void (*)(u32))clear_bd4_bit6));
         obj->fadeColour = 0;
         break;
     }
@@ -219,14 +220,14 @@ void object_setup_wipe(struct Room *obj, u32 mode, u32 duration, s16 x, s16 y)
 }
 
 /* Reports whether the object's current mode is still busy: modes 0-2 wait on its menu,
-   modes 3-5 on the flag at byte 0xA of its bg view, modes 6-7 on its linked task. */
+   modes 3-5 on its tile wipe, modes 6-7 on its screen wipe. */
 u32 object_mode_check(struct Room *obj)
 {
     u32 running;
 
     if (obj->fadeMode <= 2)
     {
-        running = display_fade_running(obj->menu314);
+        running = display_fade_running(obj->fader);
         if ((u8)running)
             running = 1;
         return running;
@@ -241,7 +242,7 @@ u32 object_mode_check(struct Room *obj)
     }
     else if (obj->fadeMode >= 6 && obj->fadeMode <= 7)
     {
-        return (u8)task_is_linked(obj->sub318);
+        return task_is_linked(&obj->wipe->task);
     }
 }
 
@@ -271,31 +272,31 @@ void object_teardown(struct Room *obj)
         map_view_map_obj_destroy(obj->gradient, 3);
         obj->gradient = NULL;
     }
-    if (obj->task310 != NULL)
+    if (obj->entryTask != NULL)
     {
-        obj->task310->vtable = gEntryUpdateTaskClass;
-        task_remove(obj->task310, 3);
-        obj->task310 = NULL;
+        obj->entryTask->vtable = gEntryUpdateTaskClass;
+        task_remove(obj->entryTask, 3);
+        obj->entryTask = NULL;
     }
-    if (obj->task30C != NULL)
+    if (obj->oamTask != NULL)
     {
-        task_remove(obj->task30C, 3);
-        obj->task30C = NULL;
+        task_remove(obj->oamTask, 3);
+        obj->oamTask = NULL;
     }
-    free_effect_state(obj->effect31C);
+    free_effect_state(obj->script);
     if (obj->callbacksPending)
     {
         run_pending_obj_callbacks();
         obj->callbacksPending = 0;
     }
-    if (obj->menu314 != NULL)
+    if (obj->fader != NULL)
     {
-        menu_obj_free(obj->menu314, 3);
-        obj->menu314 = NULL;
+        menu_obj_free(obj->fader, 3);
+        obj->fader = NULL;
     }
     // each of these holds its task node first
-    set_flag_2_2(&obj->effect31C->base->task);
-    set_flag_2_2(*(void **)obj->taskSlot);
+    set_flag_2_2(&obj->script->base->task);
+    set_flag_2_2(&obj->sideScript->base->task);
     set_flag_2_2(&obj->task);
     for (i = 0; i < obj->entryCount; i++)
     {
@@ -438,7 +439,7 @@ void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct FieldObj *le
     u32 bro;
 
     sound_stop_all();
-    refresh_bg_layer(obj->effect31C);
+    refresh_bg_layer(obj->script);
     popup = obj->gfx->popups;
     for (i = 0; i < 4; i++, popup++)
     {
@@ -558,7 +559,7 @@ void obj_start_battle(struct Room *obj)
     gFlowState = 1;
     if (gUnpackTailRoutine == NULL)
         gUnpackTailRoutine = decompress_routine_tail;
-    effect_start(heap_alloc2(0x1C, 0, gTagBtl, 0), 8, gTagBtl, (u8 *)&obj->battle);
+    effect_start(heap_alloc2(0x1C, 0, gTagBtl, 0), 8, gTagBtl, &obj->battle);
 }
 
 /* Calls each child entity's destroy method with code 3 (the loop destroy_obj_children has, inlined). */
@@ -657,28 +658,28 @@ ByteArg f;
     obj_destroy_children(obj);
     for (i = 0; i < 8; i++)
         heap_free_b(obj->shots[i]);
-    if (obj->task310 != NULL)
+    if (obj->entryTask != NULL)
     {
-        obj->task310->vtable = gEntryUpdateTaskClass;
-        task_remove(obj->task310, 3);
-        obj->task310 = NULL;
+        obj->entryTask->vtable = gEntryUpdateTaskClass;
+        task_remove(obj->entryTask, 3);
+        obj->entryTask = NULL;
     }
-    if (obj->task30C != NULL)
+    if (obj->oamTask != NULL)
     {
-        task_remove(obj->task30C, 3);
-        obj->task30C = NULL;
+        task_remove(obj->oamTask, 3);
+        obj->oamTask = NULL;
     }
-    free_effect_state(obj->effect31C);
+    free_effect_state(obj->script);
     text_window_close();
     if (obj->gradient != NULL)
     {
         map_view_map_obj_destroy(obj->gradient, 3);
         obj->gradient = NULL;
     }
-    if (obj->menu314 != NULL)
+    if (obj->fader != NULL)
     {
-        menu_obj_free(obj->menu314, 3);
-        obj->menu314 = NULL;
+        menu_obj_free(obj->fader, 3);
+        obj->fader = NULL;
     }
     if (obj->ringWipe != NULL)
     {
@@ -692,8 +693,8 @@ ByteArg f;
     }
     set_irq_callback(2, NULL);
     // each of these holds its task node first
-    set_flag_2_2(&obj->effect31C->base->task);
-    set_flag_2_2(*(void **)obj->taskSlot);
+    set_flag_2_2(&obj->script->base->task);
+    set_flag_2_2(&obj->sideScript->base->task);
     obj->entering = flag;
     obj->enterDir = dir;
     obj->enterX = x;
@@ -1092,7 +1093,7 @@ void apply_anim_state(struct Room *room, struct FieldObj *bro, struct FieldObj *
         }
     }
 
-    register_effect_entry(room->effect31C, bro->u.bro.contactIndex, other->defWord1.word, facing, altFacing,
+    register_effect_entry(room->script, bro->u.bro.contactIndex, other->defWord1.word, facing, altFacing,
                           bro->u.bro.pose != 0x10, bro->u.bro.pose);
 }
 
@@ -1308,6 +1309,6 @@ void start_battle_block(struct Room *obj)
         gUnpackTailRoutine = decompress_routine_tail;
     {
         void *effect = heap_alloc2(0x1C, 0, gTagBtl, 0);
-        effect_start(effect, 8, gTagBtl, (u8 *)&obj->battle);
+        effect_start(effect, 8, gTagBtl, &obj->battle);
     }
 }

@@ -39,7 +39,7 @@ struct ListEntryArgs
 /* Script command: block[0] is an index into the owner's list, block[1] the action on that object's
  * menu entry: 0 releases it and restores its palette, 1 releases its entry mark, 2 activates the
  * entry mark. Always returns 1. */
-u32 obj_entry_command(struct ScriptTask *owner, void *unused, u32 *block)
+s8 obj_entry_command(struct ScriptTask *owner, void *unused, u32 *block)
 {
     u32 index = *block++;
     struct Room *list = SCRIPT_ROOM(owner);
@@ -63,7 +63,7 @@ u32 obj_entry_command(struct ScriptTask *owner, void *unused, u32 *block)
 
 /* Script command: reads an entry index and a sprite key from block (u32 index, then u16 key) and
    requests the sprite key on the owner's list entry at that index. Always returns 1. */
-u32 obj_request_command(struct ScriptTask *owner, void *unused, u32 *block)
+s8 obj_request_command(struct ScriptTask *owner, void *unused, u32 *block)
 {
     u32 entryIndex = *block++;
     struct Room *list = SCRIPT_ROOM(owner);
@@ -73,7 +73,7 @@ u32 obj_request_command(struct ScriptTask *owner, void *unused, u32 *block)
 
 /* Script command 121: runs the entry action picked by args[0]: 0 releases the entry with flag 1,
    1 releases it, 2 activates it. Always returns 1. */
-u32 obj_entry_mode(void *unused0, struct FieldObj *obj, void *unused2, s32 *args)
+s8 obj_entry_mode(void *unused0, struct FieldObj *obj, void *unused2, s32 *args)
 {
     s32 mode = *args;
     switch (mode)
@@ -93,7 +93,7 @@ u32 obj_entry_mode(void *unused0, struct FieldObj *obj, void *unused2, s32 *args
 
 /* Script command: passes the halfword at args[0] to obj_request_entry for obj. The first and third
  * arguments are unused by it; returns 1. */
-u32 obj_request_halfword(void *unused0, struct FieldObj *obj, void *unused2, u16 *args)
+s8 obj_request_halfword(void *unused0, struct FieldObj *obj, void *unused2, u16 *args)
 {
     obj_request_entry(obj, *args);
     return 1;
@@ -154,7 +154,7 @@ u32 obj_state_direct(struct ScriptTask *owner, struct FieldObj *obj, struct Scri
 
 /* Command: resets the object in slot args[0] of the owner's list to state 0 at cell args[1] (load flags
    args[2]), clears its bit7 and its sub-record's field1, and toggles the sub-record's bit6 by args[3]. Returns 1. */
-u32 obj_reset_command(struct ScriptTask *owner, void *unused, u32 *args)
+s8 obj_reset_command(struct ScriptTask *owner, void *unused, u32 *args)
 {
     struct FieldObj *obj;
     u32 slot = args[0];
@@ -193,7 +193,7 @@ u32 obj_state_entry_plain(struct ScriptTask *owner, void *unused, u32 *block)
 /* Script command: entry args[0] of the owner's object list is set to state 0 and synced; its placement
    method (0x90 table entry) runs with args[1]; it moves to cell args[2] / args[3]; then its sub-object's
    bit 6 is flipped when args[4] is set (XOR). Always returns 1. */
-u32 obj_routine_entry(struct ScriptTask *owner, void *unused, s32 *args)
+s8 obj_routine_entry(struct ScriptTask *owner, void *unused, s32 *args)
 {
     u32 index = args[0];
     struct Room *list_addr = SCRIPT_ROOM(owner);
@@ -236,7 +236,7 @@ u32 cmd_place_list_entry(struct ScriptTask *owner, void *unused, struct ListEntr
 
 /* Command handler: reads an entry index (u32) from the command block, then sets that entry's object state
  * to the byte after it. */
-u32 obj_set_state_entry(struct ScriptTask *owner, void *unused, u32 *block)
+s8 obj_set_state_entry(struct ScriptTask *owner, void *unused, u32 *block)
 {
     u32 index = *block++;
     struct Room *list = SCRIPT_ROOM(owner);
@@ -246,7 +246,7 @@ u32 obj_set_state_entry(struct ScriptTask *owner, void *unused, u32 *block)
 
 /* Command handler: reads an entry index (u32) from the command block, then applies that entry's pending
  * object state (obj_apply_state_a). Returns 1. */
-u32 cmd_apply_list_entry(struct ScriptTask *owner, void *unused, u32 *cmd)
+s8 cmd_apply_list_entry(struct ScriptTask *owner, void *unused, u32 *cmd)
 {
     u32 index = cmd[0];
     struct Room *list = SCRIPT_ROOM(owner);
@@ -258,7 +258,7 @@ u32 cmd_apply_list_entry(struct ScriptTask *owner, void *unused, u32 *cmd)
    sub. When the pair's bit 1 differs from the wanted state, the pair is swapped if its bit 4 (moves
    together) is set, otherwise a sub step starts. The state is then stored in the effect state at
    0x528. Always returns 0. */
-u32 obj_sub_pair_command(struct ScriptTask *owner, void *unused, u32 *block)
+s8 obj_sub_pair_command(struct ScriptTask *owner, void *unused, u32 *block)
 {
     u32 want = block[0];
     u32 stored;
@@ -291,7 +291,7 @@ u32 obj_sub_pair_command(struct ScriptTask *owner, void *unused, u32 *block)
 /* Reads a state command from the script block: block[0] and block[1] are the
  * cell coordinates (block[0] == 0xFF means the sub-object's default value,
  * unk21), and block[2] toggles bit6 of the sub-object's flags. Returns 1. */
-u32 obj_state_read_command(void *unused0, struct FieldObj *obj, void *unused2, u32 *block)
+s8 obj_state_read_command(void *unused0, struct FieldObj *obj, void *unused2, u32 *block)
 {
     obj_set_state(obj, 0);
     if (block[0] == 0xFF)
@@ -325,8 +325,8 @@ u32 cmd_set_obj_state(struct ScriptTask *owner, struct FieldObj *obj, struct Scr
 /* Script command place-object-toggle: sets the object to state 0 and saves its animation in sub-slot 0,
  * calls the object's method (table entry 0x90) with args[0] as a byte, puts the object on cell args[1]
  * with load flags args[2], and flips the sub-object's flip bit by args[3]. Returns 1. */
-u32 cmd_place_object_toggle(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread,
-                            u32 *args)
+s8 cmd_place_object_toggle(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread,
+                           u32 *args)
 {
     obj_set_state(obj, 0);
     obj_sync_sub_slot(obj, 0);
@@ -365,7 +365,7 @@ u32 cmd_set_obj_state_b(struct ScriptTask *owner, struct FieldObj *obj, struct S
 
 /* Command handler: *kind 0 spends the hit block obj (obj_commit_sprite), *kind 1 makes it hittable
    again (obj_activate_sprite). Always returns 1. */
-u32 cmd_commit_or_activate(void *unused0, struct FieldObj *obj, void *unused2, u32 *kind)
+s8 cmd_commit_or_activate(void *unused0, struct FieldObj *obj, void *unused2, u32 *kind)
 {
     switch (*kind)
     {
@@ -381,7 +381,7 @@ u32 cmd_commit_or_activate(void *unused0, struct FieldObj *obj, void *unused2, u
 
 /* Script command: XORs the flip bit (bit 6 of byte 0x11) of an entity's sub-object with the next word.
  * The first word selects the entity: 0x3F is the current one, anything else an entry of the owner's list. */
-u32 cmd_toggle_flag(struct ScriptTask *owner, struct FieldObj *obj, void *unused, volatile u32 *block)
+s8 cmd_toggle_flag(struct ScriptTask *owner, struct FieldObj *obj, void *unused, volatile u32 *block)
 {
     u32 index = *block;
     if (index != 0x3F)
@@ -397,7 +397,7 @@ u32 cmd_toggle_flag(struct ScriptTask *owner, struct FieldObj *obj, void *unused
 
 /* Script command "set sprite slot": block[0] picks the object (an index into the owner's object list;
  * 0x3F means the object passed in), block[1] is the sprite slot to give it (obj_set_sprite_slot). */
-u32 cmd_set_sprite_slot(struct ScriptTask *owner, struct FieldObj *obj, void *unused, volatile u32 *block)
+s8 cmd_set_sprite_slot(struct ScriptTask *owner, struct FieldObj *obj, void *unused, volatile u32 *block)
 {
     struct ScriptTask *self = owner;
     register void *target asm("r4") = obj;
@@ -410,7 +410,7 @@ u32 cmd_set_sprite_slot(struct ScriptTask *owner, struct FieldObj *obj, void *un
 }
 
 /* Command 84: block[0] picks moveStopsAtTiles (nonzero) or bit 6 (zero); block[1] is the bit's new value. */
-u32 cmd_set_obj_bit(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread, u32 *block)
+s8 cmd_set_obj_bit(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread, u32 *block)
 {
     if (*block++ != 0)
     {
@@ -427,14 +427,14 @@ u32 cmd_set_obj_bit(struct ScriptTask *owner, struct FieldObj *obj, struct Scrip
 
 /* Script command: copies one word from *src to *dst (the thread's variable) and continues. The owner is
  * not used. */
-u32 copy_word(void *unused, struct ScriptThread *thread, u32 *src)
+s8 copy_word(void *unused, struct ScriptThread *thread, u32 *src)
 {
     thread->pc = *src;
     return 1;
 }
 
 /* Script command: if the script an object started last (scriptId) is args[0], jumps to args[1]. Always returns 1. */
-u32 cmd_copy_if_equal(struct ScriptTask *owner, struct ScriptThread *thread, u32 *args)
+s8 cmd_copy_if_equal(struct ScriptTask *owner, struct ScriptThread *thread, u32 *args)
 {
     u32 cur = gEffectState->scriptId;
     u32 expect = *args++;
@@ -445,7 +445,7 @@ u32 cmd_copy_if_equal(struct ScriptTask *owner, struct ScriptThread *thread, u32
 
 /* Script command: stores in variable args[0] whether thread args[1] (as register_effect_slot numbers them) runs a
  * script. Returns 1. */
-u32 cmd_set_var_from_flag(void *unused0, struct ScriptThread *thread, s32 *args, u32 *vars)
+s8 cmd_set_var_from_flag(void *unused0, struct ScriptThread *thread, s32 *args, u32 *vars)
 {
     s32 kind = args[1];
     struct ScriptThread *asked;
@@ -457,7 +457,7 @@ u32 cmd_set_var_from_flag(void *unused0, struct ScriptThread *thread, s32 *args,
         asked = &gEffectState->threads[FIELD_THREAD_ROOM];
         break;
     case 1:
-        asked = &gEffectState->threads[FIELD_THREAD_3];
+        asked = &gEffectState->threads[FIELD_THREAD_SIDE];
         break;
     case 2:
         asked = &gEffectState->threads[FIELD_THREAD_EVENT_1];
@@ -474,7 +474,7 @@ u32 cmd_set_var_from_flag(void *unused0, struct ScriptThread *thread, s32 *args,
 
 /* Script command: jumps to args[1] if thread args[0] (as register_effect_slot numbers them) runs a script. Always
  * returns 1. */
-u32 cmd_copy_if_flag(struct ScriptTask *owner, struct ScriptThread *thread, s32 *args)
+s8 cmd_copy_if_flag(struct ScriptTask *owner, struct ScriptThread *thread, s32 *args)
 {
     struct ScriptThread *asked = (struct ScriptThread *)owner;
     s32 kind = *args++;
@@ -484,7 +484,7 @@ u32 cmd_copy_if_flag(struct ScriptTask *owner, struct ScriptThread *thread, s32 
         asked = &gEffectState->threads[FIELD_THREAD_ROOM];
         break;
     case 1:
-        asked = &gEffectState->threads[FIELD_THREAD_3];
+        asked = &gEffectState->threads[FIELD_THREAD_SIDE];
         break;
     case 2:
         asked = &gEffectState->threads[FIELD_THREAD_EVENT_1];
@@ -501,14 +501,14 @@ u32 cmd_copy_if_flag(struct ScriptTask *owner, struct ScriptThread *thread, s32 
 extern const u8 gSlotTableTag[];
 
 /* Script command: allows (args[0] = 1) or forbids a second event script while one runs. Returns 1. */
-u32 cmd_set_global_flag(void *unused0, void *unused1, u32 *args)
+s8 cmd_set_global_flag(void *unused0, void *unused1, u32 *args)
 {
     gEffectState->eventsOverlap = *args;
     return 1;
 }
 
 /* Script command: ends the move and the script of entry cmd[0] of the room. Returns 1. */
-u32 cmd_stop_move(struct ScriptTask *owner, struct ScriptThread *unused, u32 *cmd)
+s8 cmd_stop_move(struct ScriptTask *owner, struct ScriptThread *unused, u32 *cmd)
 {
     struct FieldObj **entry = &SCRIPT_ROOM(owner)->entries[cmd[0]];
     struct FieldObj *obj = *entry;
@@ -530,8 +530,8 @@ u32 cmd_stop_move(struct ScriptTask *owner, struct ScriptThread *unused, u32 *cm
 
 /* Script command: waits while an object started by thread `caller` runs its script. That is the thread of objRef when
    given. All countArg entries of the room are looked at (rec[0] nonzero), or only entry rec[1]. */
-u32 cmd_find_slot(struct ScriptTask *owner, struct FieldObj *objRef, struct ScriptThread *thread, u32 *rec,
-                  u32 callerArg, u32 countArg)
+s8 cmd_find_slot(struct ScriptTask *owner, struct FieldObj *objRef, struct ScriptThread *thread, u32 *rec,
+                 u32 callerArg, u32 countArg)
 {
     u8 caller;
     u16 count;
@@ -572,7 +572,7 @@ u32 cmd_find_slot(struct ScriptTask *owner, struct FieldObj *objRef, struct Scri
 }
 
 /* Script command: pauses (cmd[0] = 0) the script of entry cmd[1] of the room or lets it go on (1). Returns 1. */
-u32 cmd_set_clear_flag4(struct ScriptTask *owner, struct ScriptThread *unused, u32 *cmd)
+s8 cmd_set_clear_flag4(struct ScriptTask *owner, struct ScriptThread *unused, u32 *cmd)
 {
     struct FieldObj *obj = *(SCRIPT_ROOM(owner)->entries + cmd[1]);
 
@@ -626,7 +626,7 @@ void owner_reset_params_from_state(struct ScriptTask *owner, struct ScriptThread
 /* Ends the thread's wait for a motion once its object's motion is over. */
 void thread_toggle_flag40_unless_2b5(void *unused, struct FieldObj *obj, struct ScriptThread *thread)
 {
-    if ((u8)flag_2b5_bit3(obj) == 0)
+    if (flag_2b5_bit3(obj) == 0)
     {
         thread->flags ^= SCRIPT_WAIT_MOTION;
     }
@@ -675,20 +675,20 @@ u32 script_thread_run_step(struct ScriptTask *owner, struct FieldObj *obj, struc
     return 1;
 }
 
-void task_unlink_reset_desc(u8 *task, u32 flags)
+void task_unlink_reset_desc(struct Task *task, u32 flags)
 {
     // Clears the task's description to the default one, then unlinks it from the task list
     // (flags bit 0 also frees it).
-    *(const struct TaskDesc **)(task + 0x18) = &gDefaultTaskDesc;
-    task_remove((struct Task *)task, flags);
+    task->vtable = &gDefaultTaskDesc;
+    task_remove(task, flags);
 }
 
 /* Inserts obj into the task list with priority kind and data, then sets its description (+0x18) to the
  * default task desc. */
-u8 *task_insert_default_desc(u8 *obj, u8 kind, const u8 *tag)
+struct Task *task_insert_default_desc(struct Task *obj, u8 kind, const u8 *tag)
 {
-    task_insert((struct Task *)obj, kind, tag);
-    *(const struct TaskDesc **)(obj + 0x18) = &gDefaultTaskDesc;
+    task_insert(obj, kind, tag);
+    obj->vtable = &gDefaultTaskDesc;
     return obj;
 }
 

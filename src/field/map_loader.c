@@ -950,7 +950,7 @@ struct SysWords
     u16 unk2;
 };
 
-extern void *const gSceneDataPtrTable[];
+extern struct RoomExit *const gSceneDataPtrTable[];
 extern const u8 gClassDc68[];
 extern const u8 gMapObjLoadClass[];
 extern struct MapTile gTilePtrNone[];
@@ -1589,8 +1589,8 @@ void map_obj_draw_load_map_state(struct FieldMap *obj, u16 areaIdx)
     gAreaLayerCfg = *entry;
 }
 
-/* Returns entry index of the scene data pointer table (gSceneDataPtrTable). */
-void *table_083b0dac(u16 index)
+/* The exits of a room */
+struct RoomExit *table_083b0dac(u16 index)
 {
     return gSceneDataPtrTable[index];
 }

@@ -227,7 +227,7 @@ void obj_build_message(struct Room *obj, u32 unused, u32 kind, u32 id, u32 flag)
 check:
     if (name != NULL)
     {
-        refresh_bg_layer(obj->effect31C);
+        refresh_bg_layer(obj->script);
         dst = obj->gfx->message;
         prefix = gPrefixPtr;
         ch = *prefix;
@@ -305,7 +305,7 @@ void sprites_obj_setup_sprites(struct Room *obj, u16 def)
 
     {
         struct FieldObj *active = obj->entries[obj->leader];
-        OBJ_CALL(active, createSprite, obj->idTable, obj->resList, obj->menu314);
+        OBJ_CALL(active, createSprite, obj->idTable, obj->resList, obj->fader);
     }
     {
         u32 other = obj->leader;
@@ -315,13 +315,13 @@ void sprites_obj_setup_sprites(struct Room *obj, u16 def)
         e = obj->entries[other];
         if (e != NULL)
         {
-            OBJ_CALL(e, createSprite, obj->idTable, obj->resList, obj->menu314);
+            OBJ_CALL(e, createSprite, obj->idTable, obj->resList, obj->fader);
         }
     }
     for (i = 2; i < obj->entryCount; i++)
     {
         struct FieldObj *entry = obj->entries[i];
-        OBJ_CALL(entry, createSprite, obj->idTable, obj->resList, obj->menu314);
+        OBJ_CALL(entry, createSprite, obj->idTable, obj->resList, obj->fader);
     }
     for (i = 0; i < 8; i++)
         attached_sprite_obj_setup_sprite(obj->shots[i]);

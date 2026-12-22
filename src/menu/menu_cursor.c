@@ -625,20 +625,20 @@ u8 menu_reel_state1(struct PauseMenu *obj)
             if (!room->together)
             {
                 if ((s8)room->leader == obj->target &&
-                    (u8)text_slot_set(obj->items[obj->itemPick[obj->itemList] & 0x7F], obj->target,
-                                      obj->reelStat) == 1)
+                    text_slot_set(obj->items[obj->itemPick[obj->itemList] & 0x7F], obj->target,
+                                  obj->reelStat) == 1)
                     result = 1;
             }
             else
             {
                 if ((u8)(obj->items[obj->itemPick[obj->itemList] & 0x7F] - 4) <= 3)
                 {
-                    if ((u8)text_slot_set(obj->items[obj->itemPick[obj->itemList] & 0x7F], obj->target,
-                                          obj->reelStat) == 1)
+                    if (text_slot_set(obj->items[obj->itemPick[obj->itemList] & 0x7F], obj->target,
+                                      obj->reelStat) == 1)
                         result = 1;
                 }
-                else if ((u8)text_slot_set(obj->items[obj->itemPick[obj->itemList] & 0x7F], obj->target,
-                                           obj->reelStat) == 1)
+                else if (text_slot_set(obj->items[obj->itemPick[obj->itemList] & 0x7F], obj->target,
+                                       obj->reelStat) == 1)
                 {
                     result = 1;
                 }

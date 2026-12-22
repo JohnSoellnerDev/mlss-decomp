@@ -1783,16 +1783,14 @@ void hero_pair_pose_b_mode(struct Actor *body)
 
     if (ACTOR_ACTIVE(&hero_b->body))
     {
-        place_targets(body_b, (s16)obj_last_x(tracked_obj()) + 0xC, (s16)obj_last_y(tracked_obj()) + 0x64, 0,
-                      -1);
+        place_targets(body_b, obj_last_x(tracked_obj()) + 0xC, obj_last_y(tracked_obj()) + 0x64, 0, -1);
         set_motion_start(body_b, 0x200);
     }
     body_b->targetY = ((partner->baseY / 0x100) << 16) | (u16)(body_b->baseY / 0x100);
     HERO_REST_AND_END(body_b);
     if (ACTOR_ACTIVE(body_a))
     {
-        place_targets(body_a, (s16)obj_last_x(tracked_obj()) + 0x50, (s16)obj_last_y(tracked_obj()) + 0x64, 0,
-                      -1);
+        place_targets(body_a, obj_last_x(tracked_obj()) + 0x50, obj_last_y(tracked_obj()) + 0x64, 0, -1);
         set_motion_start(body_a, 0x200);
     }
     body_a->targetY = ((partner->baseY / 0x100) << 16) | (u16)(body_a->baseY / 0x100);
