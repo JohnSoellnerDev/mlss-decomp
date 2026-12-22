@@ -238,6 +238,26 @@
         (actor)->statusExtra = (amount);           \
     }
 
+/* Both bros' way home at the end of an attack */
+#define BROS_RETURN_HOME(mario, luigi, speed) \
+    HERO_RETURN_HOME(mario, speed);           \
+    HERO_RETURN_HOME(luigi, speed)
+
+/* Somebody who was pressed flat grows back, by `step` of 0x100 each frame. */
+#define SPRING_BACK(actor, step)             \
+    if ((actor)->sprite->scaleY <= 0xFF)     \
+    {                                        \
+        (actor)->sprite->scaleY += step;     \
+        if ((actor)->sprite->scaleY > 0x100) \
+            (actor)->sprite->scaleY = 0x100; \
+    }
+
+/* Puts an actor where another one is. */
+#define PUT_AT_ACTOR(actor, other) \
+    (actor)->posX = (other)->posX; \
+    (actor)->posY = (other)->posY; \
+    (actor)->posZ = (other)->posZ
+
 /* The actor strikes its target (hits: HIT_ flags). Returns 1 when it gets hurt itself, by spikes or fire. */
 static inline s32 hit_target(struct Actor *actor, struct Actor *target, u32 hits)
 {

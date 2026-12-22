@@ -92,7 +92,6 @@ void mario_hammer_wait_press(struct Actor *self)
     struct Actor *mario;
     s32 stepEnd;
     s32 stepStart;
-    s32 timerMode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     stepEnd = PATH_END;
@@ -101,13 +100,7 @@ void mario_hammer_wait_press(struct Actor *self)
     if (mario->progress < stepEnd)
         mario->flags.bits.absTarget = 0;
     PRESS_ALONE(mario, A_BUTTON, stepStart, stepEnd);
-    timerMode = TIMING_RESULT(mario);
-    if (timerMode != TIMING_PENDING && step_in_window(mario, stepStart, stepEnd) && timerMode > TIMING_MISSED)
-    {
-        SET_TIMING_RESULT(mario, TIMING_PENDING);
-        enter_state(self, mario_hammer_good_swing);
-        return;
-    }
+    ON_GOOD_PRESS(mario, stepStart, stepEnd, mario_hammer_good_swing)
     if (!mario->flags.motion.done)
         return;
     HERO_PLAY_ONCE(mario, 3, 0x2024);
@@ -163,9 +156,7 @@ void mario_hammer_weak_return(struct Actor *self)
     path_advance_flagged(mario);
     if (mario->flags.motion.done)
     {
-        HERO_RETURN_HOME(mario, 0x400);
-
-        HERO_RETURN_HOME(luigi, 0x400);
+        BROS_RETURN_HOME(mario, luigi, 0x400);
     }
 }
 
@@ -226,8 +217,7 @@ void mario_hammer_good_return(struct Actor *self)
     path_advance_flagged(mario);
     if (mario->flags.motion.done)
     {
-        HERO_RETURN_HOME(mario, 0x400);
-        HERO_RETURN_HOME(luigi, 0x400);
+        BROS_RETURN_HOME(mario, luigi, 0x400);
     }
 }
 
@@ -321,7 +311,6 @@ void luigi_hammer_wait_press(struct Actor *self)
     struct Actor *luigi;
     s32 stepEnd;
     s32 stepStart;
-    s32 tmode;
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     stepEnd = PATH_END;
@@ -330,13 +319,7 @@ void luigi_hammer_wait_press(struct Actor *self)
     if (luigi->progress < stepEnd)
         luigi->flags.bits.absTarget = 0;
     PRESS_ALONE(luigi, B_BUTTON, stepStart, stepEnd);
-    tmode = TIMING_RESULT(luigi);
-    if (tmode != TIMING_PENDING && step_in_window(luigi, stepStart, stepEnd) && tmode > TIMING_MISSED)
-    {
-        SET_TIMING_RESULT(luigi, TIMING_PENDING);
-        enter_state(self, luigi_hammer_good_swing);
-        return;
-    }
+    ON_GOOD_PRESS(luigi, stepStart, stepEnd, luigi_hammer_good_swing)
     if (!luigi->flags.motion.done)
         return;
     HERO_PLAY_ONCE(luigi, 3, 0x2053);
@@ -392,8 +375,7 @@ void luigi_hammer_weak_return(struct Actor *self)
     path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
-        HERO_RETURN_HOME(mario, 0x400);
-        HERO_RETURN_HOME(luigi, 0x400);
+        BROS_RETURN_HOME(mario, luigi, 0x400);
     }
 }
 

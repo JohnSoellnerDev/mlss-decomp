@@ -119,7 +119,6 @@ void swing_adv_grab(struct Actor *self)
     s32 rate;
     s32 lead4;
     s32 windowLo2;
-    s32 timingMode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -152,15 +151,7 @@ void swing_adv_grab(struct Actor *self)
                 PRESS_MISSED(luigi, stepEnd, mario, PRESS_KEY_A_OR_BOTH, 8, -0x28, mario, luigi, target);
             }
         }
-        timingMode = TIMING_RESULT(luigi);
-
-        if (timingMode != TIMING_PENDING && step_in_window(luigi, windowLo2, stepEnd) &&
-            timingMode > TIMING_MISSED)
-        {
-            SET_TIMING_RESULT(luigi, TIMING_PENDING);
-            enter_state(self, swing_adv_grab_start);
-            return;
-        }
+        ON_GOOD_PRESS(luigi, windowLo2, stepEnd, swing_adv_grab_start)
     }
 
     if (step_reached(luigi, windowLo))
@@ -230,9 +221,7 @@ void swing_adv_hover(struct Actor *self)
     mario->posX += (easedX - mario->baseX + mario->u.dx) / 2;
     mario->posY += (easedY - mario->baseY + mario->dy) / 2;
     mario->posZ += 0x100;
-    luigi->posX = mario->posX;
-    luigi->posY = mario->posY;
-    luigi->posZ = mario->posZ;
+    PUT_AT_ACTOR(luigi, mario);
     mario->u.dx = mario->posX - mario->baseX;
     mario->dy = mario->posY - mario->baseY;
 
@@ -292,7 +281,6 @@ void swing_adv_squash(struct Actor *self)
     s32 full;
     s32 vel;
     s32 newVel;
-    s32 tmode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -350,14 +338,7 @@ void swing_adv_squash(struct Actor *self)
                 }
             }
         }
-        tmode = TIMING_RESULT(luigi);
-
-        if (tmode != TIMING_PENDING && step_in_window(luigi, full, end) && tmode > TIMING_MISSED)
-        {
-            SET_TIMING_RESULT(luigi, TIMING_PENDING);
-            enter_state(self, swing_adv_shake_start);
-            return;
-        }
+        ON_GOOD_PRESS(luigi, full, end, swing_adv_shake_start)
     }
     if (TIMING_RESULT(luigi) == TIMING_HIT && (gSys.keys[1].pressed & mario->work.mash.button) != 0)
     {

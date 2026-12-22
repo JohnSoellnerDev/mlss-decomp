@@ -93,7 +93,6 @@ void chopper_bros_hammer_luigi(struct Actor *self)
     struct Actor *target;
     s32 stepStart;
     s32 stepEnd;
-    s32 timerMode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -116,13 +115,7 @@ void chopper_bros_hammer_luigi(struct Actor *self)
     {
         PRESS_MISSED(mario, stepEnd, mario, A_BUTTON, 0x16, 0, mario, luigi, target);
     }
-    timerMode = TIMING_RESULT(mario);
-    if (timerMode != TIMING_PENDING && step_in_window(mario, stepStart, stepEnd) && timerMode > TIMING_MISSED)
-    {
-        SET_TIMING_RESULT(mario, TIMING_PENDING);
-        enter_state(self, chopper_bros_bury_luigi);
-        return;
-    }
+    ON_GOOD_PRESS(mario, stepStart, stepEnd, chopper_bros_bury_luigi)
 
     if (!mario->flags.motion.done)
         return;

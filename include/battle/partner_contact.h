@@ -5,8 +5,6 @@
 
 struct Actor;
 
-/* Resolves contacts between partner heroes and the hits, marker damage and effects that follow. */
-
 /* The hits of a battle: how much damage an attack does, what else it does to the target (statuses, items, HP
  * for the attacker) and what is shown of it. */
 #define HIT_MARIO 0

@@ -128,7 +128,6 @@ void bounce_bros_over_mario(struct Actor *self)
     s32 leadFar;
     s32 leadMid;
     s32 nearEdge;
-    s32 tmode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -159,23 +158,7 @@ void bounce_bros_over_mario(struct Actor *self)
             PRESS_FORK_MISSED(luigi, end, 0x2E, 0, mario, luigi, target);
         }
     }
-    tmode = TIMING_RESULT(luigi);
-
-    if (tmode != TIMING_PENDING && step_in_window(luigi, nearEdge, end))
-    {
-        if (tmode == TIMING_HIT)
-        {
-            SET_TIMING_RESULT(luigi, TIMING_PENDING);
-            enter_state(self, bounce_bros_good_drop);
-            return;
-        }
-        if (tmode == TIMING_ADVANCED)
-        {
-            SET_TIMING_RESULT(luigi, TIMING_PENDING);
-            enter_state(self, bounce_adv_mario_jump);
-            return;
-        }
-    }
+    ON_FORKED_PRESS(luigi, nearEdge, end, bounce_bros_good_drop, bounce_adv_mario_jump)
 
     if (step_reached(luigi, leadMid))
     {
@@ -252,7 +235,6 @@ void bounce_bros_low_fly(struct Actor *self)
     s32 rate;
     s32 lead10;
     s32 lead7;
-    s32 timerMode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -277,22 +259,12 @@ void bounce_bros_low_fly(struct Actor *self)
     {
         PRESS_MISSED(luigi, endStep, luigi, B_BUTTON, -0x2A, 0, mario, luigi, target);
     }
-    timerMode = TIMING_RESULT(luigi);
+    PRESS_HIT(luigi, fullStep, endStep, target,
+              HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
+                  HIT_POPUP_ON_BODY,
+              0, 1, 0x6E3, 0x2E10);
 
-    if (timerMode != TIMING_PENDING && step_in_window(luigi, fullStep, endStep))
-    {
-        PRESS_HIT(luigi, target, timerMode,
-                  HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
-                      HIT_POPUP_ON_BODY,
-                  0, 1, 0x6E3, 0x2E10);
-    }
-
-    if (mario->sprite->scaleY <= 0xFF)
-    {
-        mario->sprite->scaleY += 8;
-        if (mario->sprite->scaleY > 0x100)
-            mario->sprite->scaleY = 0x100;
-    }
+    SPRING_BACK(mario, 8);
 
     if (arc_mark_reached(luigi) && ACTOR_ACTIVE(luigi))
     {
@@ -414,7 +386,6 @@ void bounce_bros_high_rise(struct Actor *self)
     s32 near;
     s32 lead2;
     s32 end;
-    s32 tmode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -462,14 +433,7 @@ void bounce_bros_high_rise(struct Actor *self)
     {
         PRESS_MISSED(luigi, end, mario, A_BUTTON, -0x16, -0x22, mario, luigi, target);
     }
-    tmode = TIMING_RESULT(luigi);
-
-    if (tmode != TIMING_PENDING && step_in_window(luigi, lead2, end) && tmode > TIMING_MISSED)
-    {
-        SET_TIMING_RESULT(luigi, TIMING_PENDING);
-        enter_state(self, bounce_bros_mario_wind_up);
-        return;
-    }
+    ON_GOOD_PRESS(luigi, lead2, end, bounce_bros_mario_wind_up)
 
     if (step_reached(luigi, near) && ACTOR_ACTIVE(mario))
     {
@@ -629,7 +593,6 @@ void bounce_bros_joint_fall(struct Actor *self)
     s32 full;
     s32 rate;
     s32 lead10;
-    s32 tmode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -638,9 +601,7 @@ void bounce_bros_joint_fall(struct Actor *self)
     lead10 = 0x4000;
     end = PATH_END;
     path_accel_step(luigi);
-    mario->posX = luigi->posX;
-    mario->posY = luigi->posY;
-    mario->posZ = luigi->posZ;
+    PUT_AT_ACTOR(mario, luigi);
 
     if (step_reached(luigi, end))
     {
@@ -672,15 +633,10 @@ void bounce_bros_joint_fall(struct Actor *self)
     {
         PRESS_MISSED(luigi, end, luigi, B_BUTTON, -0x2A, 0, mario, luigi, target);
     }
-    tmode = TIMING_RESULT(luigi);
-
-    if (tmode != TIMING_PENDING && step_in_window(luigi, full, end))
-    {
-        PRESS_HIT(luigi, target, tmode,
-                  HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
-                      HIT_POPUP_ON_BODY,
-                  4, 5, 0x70B, 0x2E47);
-    }
+    PRESS_HIT(luigi, full, end, target,
+              HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
+                  HIT_POPUP_ON_BODY,
+              4, 5, 0x70B, 0x2E47);
 
     gWorld->brosFlags.bits.bothReturn = 0;
     if (luigi->flags.motion.done)

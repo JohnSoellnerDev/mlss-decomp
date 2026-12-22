@@ -4,7 +4,6 @@
 #include "global.h"
 
 struct TaskNode;
-struct TaskNode;
 
 /* The turns of a battle, as states of gWorld->stateTask: who is next, what the statuses do at the start of a
  * turn, picking up a bro who is down, and the player's choice of command, attack or item and target

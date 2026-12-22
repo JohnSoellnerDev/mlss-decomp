@@ -227,7 +227,6 @@ void splash_bros_low_drop(struct Actor *self)
     s32 rate;
     s32 lead10;
     s32 lead7;
-    s32 timingMode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -252,15 +251,10 @@ void splash_bros_low_drop(struct Actor *self)
     {
         PRESS_MISSED(mario, stepEnd, mario, A_BUTTON, -0x2A, 0, mario, luigi, target);
     }
-    timingMode = TIMING_RESULT(mario);
-
-    if (timingMode != TIMING_PENDING && step_in_window(mario, stepFull, stepEnd))
-    {
-        PRESS_HIT(mario, target, timingMode,
-                  HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
-                      HIT_POPUP_ON_BODY,
-                  0, 1, 0x6E3, 0x2E10);
-    }
+    PRESS_HIT(mario, stepFull, stepEnd, target,
+              HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
+                  HIT_POPUP_ON_BODY,
+              0, 1, 0x6E3, 0x2E10);
 
     if (step_reached(mario, PATH_END))
     {
@@ -350,7 +344,6 @@ void splash_bros_over_target(struct Actor *self)
     s32 lead13;
     s32 lead10;
     s32 windowStart;
-    s32 timingMode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -378,23 +371,7 @@ void splash_bros_over_target(struct Actor *self)
             PRESS_FORK_MISSED(mario, stepEnd, 0x16, 0, mario, luigi, target);
         }
     }
-    timingMode = TIMING_RESULT(mario);
-
-    if (timingMode != TIMING_PENDING && step_in_window(mario, windowStart, stepEnd))
-    {
-        if (timingMode == TIMING_HIT)
-        {
-            SET_TIMING_RESULT(mario, TIMING_PENDING);
-            enter_state(self, splash_bros_luigi_join);
-            return;
-        }
-        if (timingMode == TIMING_ADVANCED)
-        {
-            SET_TIMING_RESULT(mario, TIMING_PENDING);
-            enter_state(self, splash_adv_turn_back);
-            return;
-        }
-    }
+    ON_FORKED_PRESS(mario, windowStart, stepEnd, splash_bros_luigi_join, splash_adv_turn_back)
 
     if (step_reached(mario, lead10))
     {
@@ -440,7 +417,6 @@ void splash_bros_solo_dive(struct Actor *self)
     s32 rate;
     s32 leadNear;
     s32 leadFar;
-    s32 timerMode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -466,15 +442,10 @@ void splash_bros_solo_dive(struct Actor *self)
     {
         PRESS_MISSED(mario, stepEnd, mario, A_BUTTON, -0x2A, 0x14, mario, luigi, target);
     }
-    timerMode = TIMING_RESULT(mario);
-
-    if (timerMode != TIMING_PENDING && step_in_window(mario, stepFull, stepEnd))
-    {
-        PRESS_HIT(mario, target, timerMode,
-                  HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
-                      HIT_POPUP_ON_BODY,
-                  2, 3, 0x6F7, 0x2E29);
-    }
+    PRESS_HIT(mario, stepFull, stepEnd, target,
+              HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
+                  HIT_POPUP_ON_BODY,
+              2, 3, 0x6F7, 0x2E29);
 
     if (step_reached(mario, PATH_END))
     {

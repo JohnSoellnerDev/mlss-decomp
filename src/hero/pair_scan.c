@@ -78,7 +78,6 @@ void cyclone_bros_hammer_mario(struct Actor *self)
     struct Actor *target;
     s32 stepEnd;
     s32 stepStart;
-    s32 timerMode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -101,13 +100,7 @@ void cyclone_bros_hammer_mario(struct Actor *self)
     {
         PRESS_MISSED(luigi, stepEnd, luigi, B_BUTTON, 0, -0x28, mario, luigi, target);
     }
-    timerMode = TIMING_RESULT(luigi);
-    if (timerMode != TIMING_PENDING && step_in_window(luigi, stepStart, stepEnd) && timerMode > TIMING_MISSED)
-    {
-        SET_TIMING_RESULT(luigi, TIMING_PENDING);
-        enter_state(self, cyclone_bros_strike);
-        return;
-    }
+    ON_GOOD_PRESS(luigi, stepStart, stepEnd, cyclone_bros_strike)
 
     if (!luigi->flags.motion.done)
         return;
@@ -437,9 +430,7 @@ void cyclone_bros_spin(struct Actor *self)
     s32 i;
 
     path_accel_step(mario);
-    luigi->posX = mario->posX;
-    luigi->posY = mario->posY;
-    luigi->posZ = mario->posZ;
+    PUT_AT_ACTOR(luigi, mario);
     if (!mario->flags.motion.done)
     {
         mario->u.dx = mario->baseX - mario->posX;
@@ -613,7 +604,6 @@ void cyclone_bros_dizzy(struct Actor *self)
     struct Actor *target;
     s32 windowStart;
     s32 windowEnd;
-    s32 tmode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -640,13 +630,7 @@ void cyclone_bros_dizzy(struct Actor *self)
                              target);
             }
         }
-        tmode = TIMING_RESULT(luigi);
-        if (tmode != TIMING_PENDING && step_in_window(luigi, windowStart, windowEnd) && tmode > TIMING_MISSED)
-        {
-            SET_TIMING_RESULT(luigi, TIMING_PENDING);
-            enter_state(self, cyclone_adv_start);
-            return;
-        }
+        ON_GOOD_PRESS(luigi, windowStart, windowEnd, cyclone_adv_start)
     }
 
     if (luigi->flags.motion.done)
@@ -897,7 +881,6 @@ void cyclone_adv_swing(struct Actor *self)
     struct Actor *target;
     s32 stepStart;
     s32 stepFull;
-    s32 timerMode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -919,14 +902,7 @@ void cyclone_adv_swing(struct Actor *self)
     {
         PRESS_MISSED(luigi, stepFull, mario, A_BUTTON, -0x28, -0x18, mario, luigi, target);
     }
-    timerMode = TIMING_RESULT(luigi);
-    if (timerMode != TIMING_PENDING && step_in_window(luigi, stepStart, stepFull) &&
-        timerMode > TIMING_MISSED)
-    {
-        SET_TIMING_RESULT(luigi, TIMING_PENDING);
-        enter_state(self, cyclone_adv_good_swing);
-        return;
-    }
+    ON_GOOD_PRESS(luigi, stepStart, stepFull, cyclone_adv_good_swing)
 
     if (luigi->flags.motion.done)
     {

@@ -78,6 +78,19 @@
             SET_TIMING_RESULT(mover, TIMING_HIT);                      \
     }
 
+/* Between the progresses `start` and `end`: a hit on time leads to the state `next` at once */
+#define ON_GOOD_PRESS(mover, start, end, next)                                                       \
+    {                                                                                                \
+        s32 result = TIMING_RESULT(mover);                                                           \
+                                                                                                     \
+        if (result != TIMING_PENDING && step_in_window(mover, start, end) && result > TIMING_MISSED) \
+        {                                                                                            \
+            SET_TIMING_RESULT(mover, TIMING_PENDING);                                                \
+            enter_state(self, next);                                                                 \
+            return;                                                                                  \
+        }                                                                                            \
+    }
+
 /* Mario's button for the advanced form of a Bros. Attack: always shown once it is known, else only a glimpse */
 #define SHOW_ADVANCE_PROMPT(mario, x, y)                \
     if (gWorld->mode.bits.advance == ADVANCE_KNOWN)     \
@@ -137,6 +150,28 @@
             }                                                                                          \
             SET_TIMING_RESULT(mover, TIMING_HIT);                                                      \
         }                                                                                              \
+    }
+
+/* The way on after such a window: `good` for Luigi's button, `advanced` for Mario's */
+#define ON_FORKED_PRESS(mover, start, end, good, advanced)                 \
+    {                                                                      \
+        s32 result = TIMING_RESULT(mover);                                 \
+                                                                           \
+        if (result != TIMING_PENDING && step_in_window(mover, start, end)) \
+        {                                                                  \
+            if (result == TIMING_HIT)                                      \
+            {                                                              \
+                SET_TIMING_RESULT(mover, TIMING_PENDING);                  \
+                enter_state(self, good);                                   \
+                return;                                                    \
+            }                                                              \
+            if (result == TIMING_ADVANCED)                                 \
+            {                                                              \
+                SET_TIMING_RESULT(mover, TIMING_PENDING);                  \
+                enter_state(self, advanced);                               \
+                return;                                                    \
+            }                                                              \
+        }                                                                  \
     }
 
 /* A miss in such a window */
@@ -215,36 +250,42 @@
         }                                                                 \
     }
 
-/* The blow after such a window: a hit counts as step `goodStep` of the attack and shows `goodEffect`, a miss as
- * `weakStep` with `weakEffect`; `hits` are the other HIT_ flags. Leaves the state when the hero is hurt by it. */
-#define PRESS_HIT(hero, target, press, hits, weakStep, goodStep, weakEffect, goodEffect) \
-    {                                                                                    \
-        s32 hit;                                                                         \
-        s32 contact;                                                                     \
-                                                                                         \
-        if ((press) > TIMING_MISSED)                                                     \
-        {                                                                                \
-            hit = (hits) | HIT_STEP(goodStep);                                           \
-            SET_HIT_STATUS(hero, 0, 0x100);                                              \
-        }                                                                                \
-        else                                                                             \
-        {                                                                                \
-            hit = (hits) | HIT_STEP(weakStep);                                           \
-            SET_HIT_STATUS(hero, 0, 0x100);                                              \
-        }                                                                                \
-        contact = bro_attack_hit(hero, target, 0, 0, hit);                               \
-        (hero)->count++;                                                                 \
-        if (!(hit & HIT_PIERCES) && contact == 1)                                        \
-        {                                                                                \
-            hero_start_return(hero);                                                     \
-            return;                                                                      \
-        }                                                                                \
-        if ((press) > TIMING_MISSED)                                                     \
-            effect_spawn_at(goodEffect, POS_PX(hero), target);                           \
-        else                                                                             \
-            effect_spawn_at(weakEffect, POS_PX(hero), target);                           \
-        SET_TIMING_RESULT(hero, TIMING_PENDING);                                         \
-        (hero)->flags.bits.absTarget = 1;                                                \
+/* The blow after such a window (`start` to `end`): a hit counts as step `goodStep` of the attack and shows
+ * `goodEffect`, a miss as `weakStep` with `weakEffect`; `hits` are the other HIT_ flags. Leaves the state when the
+ * hero is hurt by it. */
+#define PRESS_HIT(hero, start, end, target, hits, weakStep, goodStep, weakEffect, goodEffect) \
+    {                                                                                         \
+        s32 result = TIMING_RESULT(hero);                                                     \
+                                                                                              \
+        if (result != TIMING_PENDING && step_in_window(hero, start, end))                     \
+        {                                                                                     \
+            s32 hit;                                                                          \
+            s32 contact;                                                                      \
+                                                                                              \
+            if (result > TIMING_MISSED)                                                       \
+            {                                                                                 \
+                hit = (hits) | HIT_STEP(goodStep);                                            \
+                SET_HIT_STATUS(hero, 0, 0x100);                                               \
+            }                                                                                 \
+            else                                                                              \
+            {                                                                                 \
+                hit = (hits) | HIT_STEP(weakStep);                                            \
+                SET_HIT_STATUS(hero, 0, 0x100);                                               \
+            }                                                                                 \
+            contact = bro_attack_hit(hero, target, 0, 0, hit);                                \
+            (hero)->count++;                                                                  \
+            if (!(hit & HIT_PIERCES) && contact == 1)                                         \
+            {                                                                                 \
+                hero_start_return(hero);                                                      \
+                return;                                                                       \
+            }                                                                                 \
+            if (result > TIMING_MISSED)                                                       \
+                effect_spawn_at(goodEffect, POS_PX(hero), target);                            \
+            else                                                                              \
+                effect_spawn_at(weakEffect, POS_PX(hero), target);                            \
+            SET_TIMING_RESULT(hero, TIMING_PENDING);                                          \
+            (hero)->flags.bits.absTarget = 1;                                                 \
+        }                                                                                     \
     }
 
 /* The one press of a solo attack: `key` between the progresses `start` and `end`. Nothing slows down or shows the

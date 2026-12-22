@@ -87,7 +87,6 @@ void bounce_adv_land(struct Actor *self)
     s32 rate;
     s32 lead10;
     s32 lead6;
-    s32 tmode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -95,9 +94,7 @@ void bounce_adv_land(struct Actor *self)
     end = PATH_END;
     full = PATH_END;
     path_step(luigi);
-    mario->posX = luigi->posX;
-    mario->posY = luigi->posY;
-    mario->posZ = luigi->posZ;
+    PUT_AT_ACTOR(mario, luigi);
     rate = luigi->motionStart;
     lead10 = end - rate * 10;
     lead6 = end - rate * 6;
@@ -153,13 +150,7 @@ void bounce_adv_land(struct Actor *self)
             }
         }
     }
-    tmode = TIMING_RESULT(luigi);
-    if (tmode != TIMING_PENDING && step_in_window(luigi, full, end) && tmode > TIMING_MISSED)
-    {
-        SET_TIMING_RESULT(luigi, TIMING_PENDING);
-        enter_state(self, bounce_adv_split);
-        return;
-    }
+    ON_GOOD_PRESS(luigi, full, end, bounce_adv_split)
 
     if (step_reached(luigi, PATH_END))
     {
@@ -199,9 +190,7 @@ void bounce_adv_joint_fly(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(luigi);
-    mario->posX = luigi->posX;
-    mario->posY = luigi->posY;
-    mario->posZ = luigi->posZ;
+    PUT_AT_ACTOR(mario, luigi);
     if (luigi->flags.motion.done)
     {
         play_sound(0x55, -1);
@@ -273,7 +262,6 @@ void bounce_adv_luigi_fly(struct Actor *self)
     s32 lead12;
     s32 lead8;
     s32 end;
-    s32 tmode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -308,15 +296,10 @@ void bounce_adv_luigi_fly(struct Actor *self)
     {
         PRESS_MISSED(luigi, end, luigi, B_BUTTON, 0x2E, 0, mario, luigi, target);
     }
-    tmode = TIMING_RESULT(luigi);
-
-    if (tmode != TIMING_PENDING && step_in_window(luigi, full, end))
-    {
-        PRESS_HIT(luigi, target, tmode,
-                  HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
-                      HIT_POPUP_ON_BODY,
-                  7, 8, 0x6E3, 0x2E29);
-    }
+    PRESS_HIT(luigi, full, end, target,
+              HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
+                  HIT_POPUP_ON_BODY,
+              7, 8, 0x6E3, 0x2E29);
 
     if (luigi->flags.motion.done)
     {
@@ -411,7 +394,6 @@ void bounce_adv_mario_fly(struct Actor *self)
     s32 rate;
     s32 lead12;
     s32 lead8;
-    s32 tmode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -445,15 +427,10 @@ void bounce_adv_mario_fly(struct Actor *self)
     {
         PRESS_MISSED(mario, end, mario, A_BUTTON, 0x2E, 0, mario, luigi, target);
     }
-    tmode = TIMING_RESULT(mario);
-
-    if (tmode != TIMING_PENDING && step_in_window(mario, full, end))
-    {
-        PRESS_HIT(mario, target, tmode,
-                  HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
-                      HIT_POPUP_ON_BODY,
-                  9, 10, 0x6E3, 0x2E29);
-    }
+    PRESS_HIT(mario, full, end, target,
+              HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
+                  HIT_POPUP_ON_BODY,
+              9, 10, 0x6E3, 0x2E29);
 
     if (mario->flags.bits.absTarget == 0)
         return;

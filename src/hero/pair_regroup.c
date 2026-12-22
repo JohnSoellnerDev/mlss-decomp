@@ -82,7 +82,6 @@ void swing_bros_grab(struct Actor *self)
     s32 rate;
     s32 promptStart;
     s32 windowStart;
-    s32 result;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -118,13 +117,7 @@ void swing_bros_grab(struct Actor *self)
             PRESS_MISSED(luigi, windowEnd, mario, A_BUTTON, 0x18, -0x18, mario, luigi, target);
         }
     }
-    result = TIMING_RESULT(luigi);
-    if (result != TIMING_PENDING && step_in_window(luigi, landing, windowEnd) && result > TIMING_MISSED)
-    {
-        SET_TIMING_RESULT(luigi, TIMING_PENDING);
-        enter_state(self, swing_bros_spin_start);
-        return;
-    }
+    ON_GOOD_PRESS(luigi, landing, windowEnd, swing_bros_spin_start)
 
     if (!luigi->flags.motion.done)
         return;

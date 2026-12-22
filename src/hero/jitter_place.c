@@ -83,7 +83,6 @@ void knockback_bros_hammer_mario(struct Actor *self)
     struct Actor *target;
     s32 stepEnd;
     s32 stepStart;
-    s32 tmode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -106,13 +105,7 @@ void knockback_bros_hammer_mario(struct Actor *self)
     {
         PRESS_MISSED(luigi, stepEnd, luigi, B_BUTTON, 0, -0x28, mario, luigi, target);
     }
-    tmode = TIMING_RESULT(luigi);
-    if (tmode != TIMING_PENDING && step_in_window(luigi, stepStart, stepEnd) && tmode > TIMING_MISSED)
-    {
-        SET_TIMING_RESULT(luigi, TIMING_PENDING);
-        enter_state(self, knockback_bros_strike);
-        return;
-    }
+    ON_GOOD_PRESS(luigi, stepStart, stepEnd, knockback_bros_strike)
 
     if (!luigi->flags.motion.done)
         return;
@@ -254,9 +247,7 @@ void knockback_bros_missed_return(struct Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     if (mario->sprite->flags.bits.animDone)
     {
-        HERO_RETURN_HOME(mario, 0x400);
-
-        HERO_RETURN_HOME(luigi, 0x400);
+        BROS_RETURN_HOME(mario, luigi, 0x400);
     }
 }
 
@@ -296,7 +287,6 @@ void knockback_bros_flatten(struct Actor *self)
     s32 end;
     s32 zero;
     s32 full;
-    s32 tmode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -332,13 +322,7 @@ void knockback_bros_flatten(struct Actor *self)
                 PRESS_MISSED(mario, end, mario, A_BUTTON, 0x16, 0, mario, luigi, target);
             }
         }
-        tmode = TIMING_RESULT(mario);
-        if (tmode != TIMING_PENDING && step_in_window(mario, zero, full) && tmode > TIMING_MISSED)
-        {
-            SET_TIMING_RESULT(mario, TIMING_PENDING);
-            enter_state(self, knockback_adv_start);
-            return;
-        }
+        ON_GOOD_PRESS(mario, zero, full, knockback_adv_start)
     }
     if (!mario->flags.motion.done)
         return;
@@ -373,7 +357,6 @@ void knockback_bros_bat(struct Actor *self)
     s32 rate;
     s32 leadStep;
     s32 stepLo;
-    s32 timerMode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -400,13 +383,7 @@ void knockback_bros_bat(struct Actor *self)
     {
         PRESS_MISSED(mario, stepEnd, luigi, B_BUTTON, 0, -0x28, mario, luigi, target);
     }
-    timerMode = TIMING_RESULT(mario);
-    if (timerMode != TIMING_PENDING && step_in_window(mario, stepMid, stepEnd) && timerMode > TIMING_MISSED)
-    {
-        SET_TIMING_RESULT(mario, TIMING_PENDING);
-        enter_state(self, knockback_bros_shoot);
-        return;
-    }
+    ON_GOOD_PRESS(mario, stepMid, stepEnd, knockback_bros_shoot)
 
     if (!mario->flags.motion.done)
         return;
@@ -467,8 +444,7 @@ void knockback_bros_weak_return(struct Actor *self)
 
     if (mario->sprite->flags.bits.animDone)
     {
-        HERO_RETURN_HOME(mario, 0x400);
-        HERO_RETURN_HOME(luigi, 0x400);
+        BROS_RETURN_HOME(mario, luigi, 0x400);
     }
 }
 
@@ -511,7 +487,6 @@ void knockback_adv_bat(struct Actor *self)
     s32 rate;
     s32 lead10;
     s32 lead8;
-    s32 timerMode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -538,13 +513,7 @@ void knockback_adv_bat(struct Actor *self)
     {
         PRESS_MISSED(mario, stepEnd, luigi, B_BUTTON, 0, -0x28, mario, luigi, target);
     }
-    timerMode = TIMING_RESULT(mario);
-    if (timerMode != TIMING_PENDING && step_in_window(mario, stepStart, stepEnd) && timerMode > TIMING_MISSED)
-    {
-        SET_TIMING_RESULT(mario, TIMING_PENDING);
-        enter_state(self, knockback_adv_shoot);
-        return;
-    }
+    ON_GOOD_PRESS(mario, stepStart, stepEnd, knockback_adv_shoot)
 
     if (!mario->flags.motion.done)
         return;
@@ -604,8 +573,7 @@ void knockback_adv_weak_return(struct Actor *self)
 
     if (mario->sprite->flags.bits.animDone)
     {
-        HERO_RETURN_HOME(mario, 0x400);
-        HERO_RETURN_HOME(luigi, 0x400);
+        BROS_RETURN_HOME(mario, luigi, 0x400);
     }
 }
 
@@ -815,8 +783,7 @@ void knockback_bros_return(struct Actor *self)
 
     if (mario->sprite->flags.bits.animDone)
     {
-        HERO_RETURN_HOME(mario, 0x400);
-        HERO_RETURN_HOME(luigi, 0x400);
+        BROS_RETURN_HOME(mario, luigi, 0x400);
     }
 }
 
@@ -866,7 +833,6 @@ void knockback_adv_fly(struct Actor *self)
     s32 rate;
     s32 leadStep;
     s32 stepLo;
-    s32 timerMode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -892,13 +858,7 @@ void knockback_adv_fly(struct Actor *self)
         }
     }
 
-    timerMode = TIMING_RESULT(mario);
-    if (timerMode != TIMING_PENDING && step_in_window(mario, stepMid, stepEnd) && timerMode > TIMING_MISSED)
-    {
-        SET_TIMING_RESULT(mario, TIMING_PENDING);
-        enter_state(self, knockback_adv_kick);
-        return;
-    }
+    ON_GOOD_PRESS(mario, stepMid, stepEnd, knockback_adv_kick)
 
     if (mario->sprite->flags.bits.animDone)
     {
@@ -926,7 +886,6 @@ void knockback_adv_fly_on(struct Actor *self)
     s32 lo;
     s32 x;
     s32 y;
-    s32 timerMode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -951,13 +910,7 @@ void knockback_adv_fly_on(struct Actor *self)
     {
         PRESS_MISSED(mario, stepEnd, mario, A_BUTTON, 0x14, -0x14, mario, luigi, target);
     }
-    timerMode = TIMING_RESULT(mario);
-    if (timerMode != TIMING_PENDING && step_in_window(mario, stepStart, stepEnd) && timerMode > TIMING_MISSED)
-    {
-        SET_TIMING_RESULT(mario, TIMING_PENDING);
-        enter_state(self, knockback_adv_kick);
-        return;
-    }
+    ON_GOOD_PRESS(mario, stepStart, stepEnd, knockback_adv_kick)
 
     if (step_reached(mario, PATH_END))
         play_sound(0x55, -1);
@@ -1013,9 +966,7 @@ void knockback_adv_short_return(struct Actor *self)
 
     if (mario->sprite->flags.bits.animDone)
     {
-        HERO_RETURN_HOME(mario, 0x400);
-
-        HERO_RETURN_HOME(luigi, 0x400);
+        BROS_RETURN_HOME(mario, luigi, 0x400);
     }
 }
 
@@ -1128,7 +1079,6 @@ void knockback_adv_bat_back(struct Actor *self)
     s32 lead20;
     s32 stepLo;
     s32 oldMode;
-    s32 tmode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -1156,13 +1106,7 @@ void knockback_adv_bat_back(struct Actor *self)
             PRESS_MISSED(mario, stepEnd, luigi, B_BUTTON, 0, -0x28, mario, luigi, target);
         }
     }
-    tmode = TIMING_RESULT(mario);
-    if (tmode != TIMING_PENDING && step_in_window(mario, stepStart, stepEnd) && tmode > TIMING_MISSED)
-    {
-        SET_TIMING_RESULT(mario, TIMING_PENDING);
-        enter_state(self, knockback_adv_shoot_again);
-        return;
-    }
+    ON_GOOD_PRESS(mario, stepStart, stepEnd, knockback_adv_shoot_again)
 
     if (TIMING_RESULT(mario) == TIMING_MISSED && TIMING_RESULT(mario) != oldMode &&
         mario->progress < stepEnd && ACTOR_ACTIVE(luigi))
@@ -1191,8 +1135,7 @@ void knockback_adv_drop_return(struct Actor *self)
     path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
-        HERO_RETURN_HOME(mario, 0x400);
-        HERO_RETURN_HOME(luigi, 0x400);
+        BROS_RETURN_HOME(mario, luigi, 0x400);
     }
 }
 
@@ -1259,7 +1202,6 @@ void knockback_adv_fly_again(struct Actor *self)
     s32 rate;
     s32 leadStep;
     s32 stepLo;
-    s32 timerMode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -1284,13 +1226,7 @@ void knockback_adv_fly_again(struct Actor *self)
     {
         PRESS_MISSED(mario, stepEnd, mario, A_BUTTON, 0x14, -0x14, mario, luigi, target);
     }
-    timerMode = TIMING_RESULT(mario);
-    if (timerMode != TIMING_PENDING && step_in_window(mario, stepFull, stepEnd) && timerMode > TIMING_MISSED)
-    {
-        SET_TIMING_RESULT(mario, TIMING_PENDING);
-        enter_state(self, knockback_adv_kick);
-        return;
-    }
+    ON_GOOD_PRESS(mario, stepFull, stepEnd, knockback_adv_kick)
 
     if (mario->sprite->flags.bits.animDone)
     {
@@ -1312,7 +1248,6 @@ void knockback_adv_fly_on_again(struct Actor *self)
     s32 stepLo;
     s32 fxX;
     s32 fxY;
-    s32 timerMode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -1337,13 +1272,7 @@ void knockback_adv_fly_on_again(struct Actor *self)
     {
         PRESS_MISSED(mario, stepEnd, mario, A_BUTTON, 0x14, -0x14, mario, luigi, target);
     }
-    timerMode = TIMING_RESULT(mario);
-    if (timerMode != TIMING_PENDING && step_in_window(mario, stepFull, stepEnd) && timerMode > TIMING_MISSED)
-    {
-        SET_TIMING_RESULT(mario, TIMING_PENDING);
-        enter_state(self, knockback_adv_kick);
-        return;
-    }
+    ON_GOOD_PRESS(mario, stepFull, stepEnd, knockback_adv_kick)
 
     if (mario->flags.motion.done)
     {
@@ -1394,9 +1323,7 @@ void knockback_adv_finish_return(struct Actor *self)
 
     if (mario->sprite->flags.bits.animDone)
     {
-        HERO_RETURN_HOME(mario, 0x400);
-
-        HERO_RETURN_HOME(luigi, 0x400);
+        BROS_RETURN_HOME(mario, luigi, 0x400);
     }
 }
 

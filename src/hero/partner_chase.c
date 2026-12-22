@@ -659,9 +659,7 @@ void revive_land(struct Actor *self)
     if (path_step(self) == 0)
     {
         BRO_PLAY(self, 4, LUIGI_REVIVE_PICTURE);
-        self->posX = target->posX;
-        self->posY = target->posY;
-        self->posZ = target->posZ;
+        PUT_AT_ACTOR(self, target);
         self->timer = 0x18;
         play_sound(0xAE, -1);
         self->state = revive_show_mushroom;

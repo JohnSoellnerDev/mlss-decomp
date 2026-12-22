@@ -63,7 +63,6 @@ void chopper_bros_fly(struct Actor *self)
     s32 rate;
     s32 leadFar;
     s32 leadNear;
-    s32 tmode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -93,23 +92,7 @@ void chopper_bros_fly(struct Actor *self)
             PRESS_FORK_MISSED(mario, end, 0x2E, -8, mario, luigi, target);
         }
     }
-    tmode = TIMING_RESULT(mario);
-
-    if (tmode != TIMING_PENDING && step_in_window(mario, full, end))
-    {
-        if (tmode == TIMING_HIT)
-        {
-            SET_TIMING_RESULT(mario, TIMING_PENDING);
-            enter_state(self, chopper_bros_lift_off);
-            return;
-        }
-        if (tmode == TIMING_ADVANCED)
-        {
-            SET_TIMING_RESULT(mario, TIMING_PENDING);
-            enter_state(self, chopper_adv_start);
-            return;
-        }
-    }
+    ON_FORKED_PRESS(mario, full, end, chopper_bros_lift_off, chopper_adv_start)
 
     if (step_reached(mario, PATH_END) && ACTOR_ACTIVE(mario))
     {
@@ -456,7 +439,6 @@ void chopper_adv_burrow(struct Actor *self)
     s32 leadFar;
     s32 leadNear;
     s32 stepFull;
-    s32 timerMode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -482,13 +464,7 @@ void chopper_adv_burrow(struct Actor *self)
             PRESS_MISSED_QUIET(luigi, stepEnd, luigi, B_BUTTON, mario, luigi, target);
         }
     }
-    timerMode = TIMING_RESULT(luigi);
-    if (timerMode != TIMING_PENDING && step_in_window(luigi, stepFull, stepEnd) && timerMode > TIMING_MISSED)
-    {
-        SET_TIMING_RESULT(luigi, TIMING_PENDING);
-        enter_state(self, chopper_adv_pop_up);
-        return;
-    }
+    ON_GOOD_PRESS(luigi, stepFull, stepEnd, chopper_adv_pop_up)
 
     if (luigi->flags.motion.done)
     {
@@ -819,7 +795,6 @@ void chopper_adv_hammer_luigi(struct Actor *self)
     struct Actor *target;
     s32 end;
     s32 start;
-    s32 timerMode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -844,13 +819,7 @@ void chopper_adv_hammer_luigi(struct Actor *self)
             PRESS_MISSED(mario, end, mario, A_BUTTON, -0x2A, 0x10, mario, luigi, target);
         }
     }
-    timerMode = TIMING_RESULT(mario);
-    if (timerMode != TIMING_PENDING && step_in_window(mario, start, end) && timerMode > TIMING_MISSED)
-    {
-        SET_TIMING_RESULT(mario, TIMING_PENDING);
-        enter_state(self, chopper_adv_bury_luigi);
-        return;
-    }
+    ON_GOOD_PRESS(mario, start, end, chopper_adv_bury_luigi)
 
     if (!mario->flags.motion.done)
         return;
@@ -1076,7 +1045,6 @@ void chopper_adv_wait_press(struct Actor *self)
     struct Actor *target;
     s32 stepEnd;
     s32 stepStart;
-    s32 timerMode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -1101,13 +1069,7 @@ void chopper_adv_wait_press(struct Actor *self)
             PRESS_MISSED_QUIET(mario, stepEnd, luigi, B_BUTTON, mario, luigi, target);
         }
     }
-    timerMode = TIMING_RESULT(mario);
-    if (timerMode != TIMING_PENDING && step_in_window(mario, stepStart, stepEnd) && timerMode > TIMING_MISSED)
-    {
-        SET_TIMING_RESULT(mario, TIMING_PENDING);
-        enter_state(self, chopper_adv_pop_up_again);
-        return;
-    }
+    ON_GOOD_PRESS(mario, stepStart, stepEnd, chopper_adv_pop_up_again)
 
     if (!mario->flags.motion.done)
         return;
@@ -1352,7 +1314,6 @@ void chopper_adv_hammer_again(struct Actor *self)
     s32 markB;
     s32 rate;
     s32 lower;
-    s32 tmode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -1380,13 +1341,7 @@ void chopper_adv_hammer_again(struct Actor *self)
     {
         PRESS_MISSED(mario, markB, mario, A_BUTTON, -0x2A, 0, mario, luigi, target);
     }
-    tmode = TIMING_RESULT(mario);
-    if (tmode != TIMING_PENDING && step_in_window(mario, markA2, markB) && tmode > TIMING_MISSED)
-    {
-        SET_TIMING_RESULT(mario, TIMING_PENDING);
-        enter_state(self, chopper_adv_bury_luigi);
-        return;
-    }
+    ON_GOOD_PRESS(mario, markA2, markB, chopper_adv_bury_luigi)
 
     if (step_reached(mario, markA) && ACTOR_ACTIVE(mario))
     {

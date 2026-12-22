@@ -1089,19 +1089,13 @@ void fire_adv_final_swing(struct Actor *self)
     s32 rate;
     s32 start;
     s32 end;
-    s32 tmode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
     path_step(mario);
 
-    if (luigi->sprite->scaleY <= 0xFF)
-    {
-        luigi->sprite->scaleY += 0x10;
-        if (luigi->sprite->scaleY > 0x100)
-            luigi->sprite->scaleY = 0x100;
-    }
+    SPRING_BACK(luigi, 0x10);
 
     rate = mario->motionStart;
     start = -(rate << 2) + 0x4000;
@@ -1122,13 +1116,7 @@ void fire_adv_final_swing(struct Actor *self)
             PRESS_MISSED(mario, end, mario, A_BUTTON, 0x2E, 0, mario, luigi, target);
         }
     }
-    tmode = TIMING_RESULT(mario);
-    if (tmode != 0 && step_in_window(mario, full, end) && tmode > 1)
-    {
-        SET_TIMING_RESULT(mario, TIMING_PENDING);
-        enter_state(self, fire_adv_good_strike);
-        return;
-    }
+    ON_GOOD_PRESS(mario, full, end, fire_adv_good_strike)
 
     if (step_reached(mario, full) && ACTOR_ACTIVE(mario))
     {
