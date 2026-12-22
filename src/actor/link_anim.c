@@ -388,14 +388,12 @@ static inline s32 scale_by_18(s32 h)
 /* In the last 18 frames the bolt gets thinner. */
 void lightning_fade(struct Actor *obj)
 {
-    s32 pa;
-    s32 pb;
-
     lightning_stretch(obj);
     if (--obj->timer <= 18)
     {
-        pa = DIV(gLightningCos[obj->work.bolt.index] * 18, obj->timer);
-        pb = DIV(gLightningSin[obj->work.bolt.index] * 18, obj->timer);
+        s32 pa = DIV(gLightningCos[obj->work.bolt.index] * 18, obj->timer);
+        s32 pb = DIV(gLightningSin[obj->work.bolt.index] * 18, obj->timer);
+
         beam_set_affine(obj, pa, pb);
         if (obj->timer == 1)
             actor_release(obj);
@@ -659,9 +657,6 @@ void soul_phantoms_send(struct Actor *obj)
 /* Turns up at two places first and then beside one of the heroes. */
 void phantom_vanish(struct Actor *obj)
 {
-    u8 tries;
-    u8 hero;
-
     if (--obj->work.turn.time <= 0)
     {
         if (--obj->timer > 0)
@@ -671,8 +666,9 @@ void phantom_vanish(struct Actor *obj)
         }
         else
         {
-            tries = 0;
-            hero = mt19937_next() & 1;
+            u8 tries = 0;
+            u8 hero = mt19937_next() & 1;
+
             do
             {
                 tries++;
@@ -774,13 +770,12 @@ s32 phantom_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
 
 void phantom_fly_back(struct Actor *obj)
 {
-    struct Actor *shooter;
-
     TRAIL_EFFECT(obj, 0x2A86, 8);
     obj->sprite->rotation += 0x1200;
     if (obj->motionLeft == 0)
     {
-        shooter = &gWorld->slots[gPhantomHammerHero + SLOT_MARIO]->body;
+        struct Actor *shooter = &gWorld->slots[gPhantomHammerHero + SLOT_MARIO]->body;
+
         if (gPhantomTarget != NULL)
         {
             bro_attack_hit(shooter, gPhantomTarget, gPhantomTarget->posX / 0x100,

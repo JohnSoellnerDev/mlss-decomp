@@ -422,17 +422,15 @@ void hero_hop_home(struct Actor *obj)
 /* Each hop covers an equal part of the way that is left. */
 void hero_hop_home_step(struct Actor *obj)
 {
-    s32 jumpsLeft;
-    s32 x;
-    s32 y;
-
     if (path_step(obj) == 0)
     {
-        jumpsLeft = obj->work.hopHome.left;
+        s32 jumpsLeft = obj->work.hopHome.left;
+
         if (jumpsLeft != 0)
         {
-            x = DIV((obj->part->homeX + obj->baseX * (jumpsLeft - 1)) / 0x100, jumpsLeft);
-            y = DIV((obj->part->homeY + obj->baseY * (jumpsLeft - 1)) / 0x100, jumpsLeft);
+            s32 x = DIV((obj->part->homeX + obj->baseX * (jumpsLeft - 1)) / 0x100, jumpsLeft);
+            s32 y = DIV((obj->part->homeY + obj->baseY * (jumpsLeft - 1)) / 0x100, jumpsLeft);
+
             path_set_end(obj, x, y, 0, 0x100);
             path_set_jump(obj, 0x700, (obj->baseZ / 0x100) + 0x14);
             obj->work.hopHome.left--;
@@ -448,11 +446,10 @@ void hero_hop_home_step(struct Actor *obj)
 /* Gets up and walks home. */
 void hero_drop_back_walk(struct Actor *obj)
 {
-    struct ActorPart *hero;
-
     if (obj->sprite->flags.bits.animDone)
     {
-        hero = obj->part;
+        struct ActorPart *hero = obj->part;
+
         path_set_end(obj, HOME_PX(hero), 0x100);
         path_set_speed(obj, 0x400);
         sprite_set_action(obj, 0, (hero->id == PART_ID_MARIO) ? 0x2002 : 0x204F, 0);
@@ -612,8 +609,6 @@ void heroes_in_front_step(struct TaskNode *task)
     struct Sprite *sprite = task->obj;
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    s32 marioDepth;
-    s32 luigiDepth;
 
     if (mario->mode.bits.side == SIDE_HERO)
         mario->sprite->depth = sprite->depth - 2;
@@ -623,8 +618,9 @@ void heroes_in_front_step(struct TaskNode *task)
     {
         if (luigi->mode.bits.side == SIDE_HERO)
         {
-            marioDepth = mario->drawGroup + (s8)mario->drawDepth;
-            luigiDepth = luigi->drawGroup + (s8)luigi->drawDepth;
+            s32 marioDepth = mario->drawGroup + (s8)mario->drawDepth;
+            s32 luigiDepth = luigi->drawGroup + (s8)luigi->drawDepth;
+
             if (marioDepth < luigiDepth)
                 luigi->sprite->depth++;
             else if (luigiDepth < marioDepth)
@@ -713,7 +709,6 @@ s32 enemy_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     s32 result = hammer_contact_check(obj, partner, kind);
     struct ActorPart *part;
-    u8 found;
 
     if (result != 0)
         return result;
@@ -725,7 +720,8 @@ s32 enemy_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
     part = obj->part;
     if (part != NULL)
     {
-        found = FALSE;
+        u8 found = FALSE;
+
         if (obj != &part->body)
         {
             FIND_PART_CHILD(found, part, obj);
@@ -1343,15 +1339,14 @@ u32 path_accel_step(struct Actor *obj)
     s32 dx;
     s32 dy;
     s32 dh;
-    s32 quadWeight;
-    s32 linWeight;
 
     obj->timer = obj->progress;
     obj->progress = p;
     if (p <= 0x3FFF && obj->motionStart != 0)
     {
-        quadWeight = obj->ground;
-        linWeight = obj->dhStep;
+        s32 quadWeight = obj->ground;
+        s32 linWeight = obj->dhStep;
+
         dist = ((quadWeight * p) / 0x100 * p) / 0x40 + linWeight * p;
         dx = PATH_TO(obj->targetX) - PATH_FROM(obj->targetX);
         dy = PATH_TO(obj->targetY) - PATH_FROM(obj->targetY);

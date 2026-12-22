@@ -611,12 +611,12 @@ void shock_wave_tile_task(struct ShockWaveTask *task)
     struct Actor *part = task->part;
     struct Actor *chain;
     struct SpriteNode *node;
-    u32 tile;
     s32 i;
 
     if (part->child != NULL)
     {
-        tile = 0x200;
+        u32 tile = 0x200;
+
         layer_tile_find_free_palettes();
         for (chain = part->child; chain != NULL; chain = chain->child)
         {
@@ -672,7 +672,6 @@ void shock_wave_spread(struct Actor *obj)
     struct ActorPart *cand;
     s32 radius;
     s32 i;
-    s32 angle;
     s32 dxp;
     s32 dyp;
     s32 dist;
@@ -689,7 +688,8 @@ void shock_wave_spread(struct Actor *obj)
     i = 0;
     while (node != NULL)
     {
-        angle = DIV(i * 0x60, 0x14) + 0x50;
+        s32 angle = DIV(i * 0x60, 0x14) + 0x50;
+
         node->x = obj->targetX + radius * (gCosineTable[angle & 0xFF] / 0x40);
         node->y = obj->targetY + (radius * (gSineTable[angle & 0xFF] / 0x40)) / 2;
         if (node->y <= 0x4000)

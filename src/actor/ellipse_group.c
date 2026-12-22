@@ -434,7 +434,6 @@ void twin_orbs_start(struct Actor *body)
 {
     s32 pos = 0;
     s32 rows;
-    u8 angle;
 
     for (rows = body->work.script.skip; rows > 0; rows--)
     {
@@ -447,7 +446,8 @@ void twin_orbs_start(struct Actor *body)
     body->dh = SQRT(0x4C4) / 2;
     if (body->dy < 0)
     {
-        angle = body->targetX / 0x100;
+        u8 angle = body->targetX / 0x100;
+
         body->u.dx = angle <= 0x80 ? -0x80 : 0x80;
     }
     else

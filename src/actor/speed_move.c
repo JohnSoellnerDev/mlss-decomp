@@ -25,11 +25,10 @@
 /* The flames are a child of Rookie with the same pictures. */
 void rookie_throw_pick_up(struct Actor *obj)
 {
-    struct Actor *child;
-
     if (obj->sprite->flags.bits.animDone)
     {
-        child = actor_spawn(obj->part, 0x40B5, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
+        struct Actor *child = actor_spawn(obj->part, 0x40B5, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
+
         obj->child = child;
         child->drawGroup = obj->drawGroup;
         child->drawDepth = obj->drawDepth - 1;
@@ -344,11 +343,10 @@ void rookie_slam_fall(struct Actor *obj)
 
 void rookie_slam_part(struct Actor *obj)
 {
-    struct Actor *partner;
-
     if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        partner = &gWorld->slots[0]->body;
+        struct Actor *partner = &gWorld->slots[0]->body;
+
         sprite_show(partner->sprite);
         partner->posX = obj->posX;
         partner->posY = obj->posY;

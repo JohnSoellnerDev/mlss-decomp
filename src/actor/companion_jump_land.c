@@ -30,17 +30,17 @@ extern const s16 gLaserBeamSpeeds[];
 
 void fawful_laser_add_blocks(struct Actor *body)
 {
-    struct Actor *hero;
-    struct Actor *child;
     s32 i;
 
     body->part->body.work.laserSweep.blocks = 0;
     for (i = SLOT_MARIO; i <= SLOT_LUIGI; i++)
     {
-        hero = &gWorld->slots[i]->body;
+        struct Actor *hero = &gWorld->slots[i]->body;
+
         if (hero->mode.bits.side == SIDE_HERO)
         {
-            child = actor_spawn_child(body, 0x4147, NULL);
+            struct Actor *child = actor_spawn_child(body, 0x4147, NULL);
+
             PLAY_LOOP(child, 2);
             child->flags.bits.noShadow = 1;
             child->drawDepth = hero->drawDepth - 1;
@@ -59,11 +59,10 @@ void fawful_laser_add_blocks(struct Actor *body)
 
 void fawful_laser_add_clock(struct Actor *body)
 {
-    struct Actor *child;
-
     if (body->part->body.work.laserSweep.blocks == 0)
     {
-        child = actor_spawn_child(body, 0x8031, NULL);
+        struct Actor *child = actor_spawn_child(body, 0x8031, NULL);
+
         child->flags.bits.noShadow = 1;
         child->drawDepth = body->drawDepth - 1;
         child->posX += 0x2000;
@@ -266,11 +265,7 @@ void sweep_laser_sweep(struct Actor *body)
     s32 goal = startBytes[nextSpeed] << 8;
     s32 tick = body->work.sweepLaser.angle + step;
     s32 i;
-    struct Actor *hero;
     struct Actor *child;
-    s32 fromX;
-    s32 fromY;
-    s32 fromZ;
     s32 toX;
     s32 toY;
     s32 toZ;
@@ -285,14 +280,16 @@ void sweep_laser_sweep(struct Actor *body)
     sweep_laser_stretch(body);
     for (i = SLOT_MARIO; i <= SLOT_LUIGI; i++)
     {
-        hero = &gWorld->slots[i]->body;
+        struct Actor *hero = &gWorld->slots[i]->body;
+
         if (hero->mode.bits.side == SIDE_HERO)
         {
             if (hero->mode.bits.hold == 0 && hero->baseZ <= 0xC00)
             {
-                fromX = body->baseX;
-                fromY = body->baseY;
-                fromZ = body->baseZ;
+                s32 fromX = body->baseX;
+                s32 fromY = body->baseY;
+                s32 fromZ = body->baseZ;
+
                 battle_map_world_to_screen(gWorld->battleMap, &fromX, &fromY, &fromZ, 0);
                 toX = hero->baseX;
                 toY = hero->baseY - 0x1400;
@@ -426,11 +423,11 @@ void dry_bones_toss_head_release(struct Actor *body)
 {
     struct Sprite *spr = body->sprite;
     struct Actor *child;
-    s32 art;
 
     if (spr->flags.bits.animDone)
     {
-        art = body->target->part->id == PART_ID_MARIO ? 0x4062 : 0x4063;
+        s32 art = body->target->part->id == PART_ID_MARIO ? 0x4062 : 0x4063;
+
         child = actor_spawn(body->part, art, body->baseX / 0x100 - 0xA, body->baseY / 0x100,
                             body->baseZ / 0x100 + 0xD, spr->oam.bits.flipX, 1);
         body->child = child;

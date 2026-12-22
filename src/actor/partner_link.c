@@ -499,7 +499,6 @@ void mom_fireball_fly_back(struct Actor *obj)
 /* Hit with the hammer it goes back to Mom Piranha and hurts every enemy. */
 void mom_fireball_return(struct Actor *obj)
 {
-    struct Actor *enemy;
     struct Actor *body;
     u32 hit;
     s32 i;
@@ -512,7 +511,8 @@ void mom_fireball_return(struct Actor *obj)
         hit = HIT_BY(obj->target) | HIT_HAMMER | HIT_COUNTER;
         for (i = 0; i < SLOT_MARIO; i++)
         {
-            enemy = &gWorld->slots[i]->body;
+            struct Actor *enemy = &gWorld->slots[i]->body;
+
             if (enemy->mode.bits.side == SIDE_ENEMY)
             {
                 bro_attack_hit(body->target, enemy, enemy->posX / 0x100, enemy->posZ / 0x100, hit);
@@ -762,14 +762,14 @@ s32 mom_fireball_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 
 void mom_fireball_enemies_wait(struct Actor *obj)
 {
-    struct Actor *enemy;
     s32 i;
 
     if (--obj->targetX <= 0)
     {
         for (i = 0; i < SLOT_MARIO; i++)
         {
-            enemy = &gWorld->slots[i]->body;
+            struct Actor *enemy = &gWorld->slots[i]->body;
+
             if (enemy->mode.bits.side == SIDE_ENEMY)
             {
                 if (enemy->part->hp != 0)

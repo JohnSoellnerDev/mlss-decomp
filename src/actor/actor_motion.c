@@ -198,12 +198,11 @@ static inline s32 jump_height_at(struct Actor *o, s32 tm)
 /* One frame of a jump that start_jump_to_point has set up; progress counts down from 0x4000. Returns 1 at its end. */
 u32 glide_step_to_base(struct Actor *mover)
 {
-    s32 remaining;
-
     mover->progress -= mover->motionSpeed;
     if (mover->progress > 0)
     {
-        remaining = mover->progress;
+        s32 remaining = mover->progress;
+
         mover->posX = mover->targetX - (mover->u.dx * remaining) / 0x1000;
         mover->posY = mover->targetY - (mover->dy * remaining) / 0x1000;
         mover->posZ = jump_height_at(mover, remaining);

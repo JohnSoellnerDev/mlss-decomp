@@ -119,13 +119,12 @@ u32 trans_light_chaser_update(struct TransObj *obj, struct TileRing *ground, u16
         return 0;
     case LIGHT_CHASER_CHASE:
     {
+        s32 heightOffset = 0x2000;
         s32 dx;
         s32 dy;
         s32 dist;
         s32 t;
-        s32 heightOffset;
 
-        heightOffset = 0x2000;
         if (obj_point_in_iris(gGamePtr->light, &obj->pos, &gGamePtr->heroA->pos) != 0)
         {
             obj->u.chaser.lightTimer = 0;

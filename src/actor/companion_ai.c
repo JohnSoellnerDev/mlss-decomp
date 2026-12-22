@@ -55,16 +55,12 @@ void drifter_start_chase(struct Room *owner, struct FieldObj *ent, EnemyFn *stat
     }
     else
     {
-        struct FieldObj *partner;
-        s32 dx;
-        s32 dy;
-        s32 scale;
+        struct FieldObj *partner = room_entry(owner, idx);
+        s32 dx = partner->posX - ent->posX;
+        s32 dy = partner->posY - ent->posY;
+        s32 scale = SQRT(dx * dx + dy * dy + 0x6C00 * 0x6C00) / 0x100;
         s32 zTarget;
 
-        partner = room_entry(owner, idx);
-        dx = partner->posX - ent->posX;
-        dy = partner->posY - ent->posY;
-        scale = SQRT(dx * dx + dy * dy + 0x6C00 * 0x6C00) / 0x100;
         dx = dx / scale * 0xA0;
         dy = dy / scale * 0xA0;
         zTarget = partner->posZ + partner->zOffset + 0x2000;
@@ -132,7 +128,6 @@ void hidden_blooper_first_dive(struct Room *owner, struct FieldObj *ent, EnemyFn
     struct FieldObjAi *ai = &ent->ai;
     const struct DiveParams *rec = ent->ai.rec;
     const struct DiveSensor *sensor = ent->ai.sensor;
-    struct FieldObj *partner;
     s32 dx;
     s32 dy;
     s32 dist;
@@ -143,7 +138,8 @@ void hidden_blooper_first_dive(struct Room *owner, struct FieldObj *ent, EnemyFn
     {
         if (ent->sprite->flags.bits.animDone)
         {
-            partner = enemy_target_bro(owner);
+            struct FieldObj *partner = enemy_target_bro(owner);
+
             obj_place(ent, ai->homeX, ai->homeY, ai->homeZ + ai->homeZOffset, 1, 0);
             dx = partner->posX - ent->posX;
             dy = partner->posY - ent->posY;
@@ -445,15 +441,14 @@ static inline void buried_fish_land(struct Room *parent, struct FieldObj *obj)
 void buried_fish_leap(struct Room *parent, struct FieldObj *obj)
 {
     s32 dir = DIV(obj->moveDestZ - obj->moveStartZ, 4);
-    s32 absDir;
-    s32 rise;
     struct FieldObj *target;
     s32 vx;
 
     if (dir != 0)
     {
-        absDir = SQRT(dir * dir);
-        rise = DIV(dir * obj->moveStepZ, absDir);
+        s32 absDir = SQRT(dir * dir);
+        s32 rise = DIV(dir * obj->moveStepZ, absDir);
+
         obj->zOffset += rise;
     }
     obj->moveStepZ -= obj->gravity;
@@ -523,7 +518,6 @@ void buried_fish_dig_in(struct Room *parent, struct FieldObj *obj)
 void buried_fish_wander(struct Room *parent, struct FieldObj *obj)
 {
     struct FieldObjWander *wander = &obj->ai.params.wander;
-    u16 speed;
 
     if (obj->ai.waitTimer == 0)
     {
@@ -540,7 +534,8 @@ void buried_fish_wander(struct Room *parent, struct FieldObj *obj)
     }
     if (!enemy_move_step_4(obj))
     {
-        speed = RANDOM_OF(wander->length, 2);
+        u16 speed = RANDOM_OF(wander->length, 2);
+
         enemy_wander_straight(obj, speed, (s16)RANDOM_OF(wander->speed, 4));
     }
 }
@@ -638,7 +633,6 @@ static inline s32 hop_step_len(s32 height, s32 speed, s32 gravity)
 void buried_fish_hop_off(struct Room *parent, struct FieldObj *obj)
 {
     s32 scale;
-    s32 dzPart;
 
     if (obj->ai.timer == 0)
     {
@@ -662,7 +656,8 @@ void buried_fish_hop_off(struct Room *parent, struct FieldObj *obj)
     scale = DIV(obj->moveDestZ - obj->moveStartZ, 4);
     if (scale != 0)
     {
-        dzPart = SQRT(scale * scale);
+        s32 dzPart = SQRT(scale * scale);
+
         obj->zOffset += DIV(scale * obj->moveStepZ, dzPart);
     }
     obj->moveStepZ -= obj->gravity;
@@ -960,11 +955,11 @@ u32 buried_fish_bro_in_reach(struct Room *owner, struct FieldObj *other)
 void buried_fish_leap_upright(struct Room *parent, struct FieldObj *obj)
 {
     s32 dir = DIV(obj->moveDestZ - obj->moveStartZ, 4);
-    s32 absDir;
 
     if (dir != 0)
     {
-        absDir = SQRT(dir * dir);
+        s32 absDir = SQRT(dir * dir);
+
         obj->zOffset += DIV(dir * obj->moveStepZ, absDir);
     }
     obj->moveStepZ -= obj->gravity;
@@ -1230,12 +1225,12 @@ void hidden_blooper_wait(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {
     s16 box[8];
     u8 idx;
-    struct FieldObj *partner;
     s32 z;
 
     if (find_active_entry(owner, &idx))
     {
-        partner = room_entry(owner, idx);
+        struct FieldObj *partner = room_entry(owner, idx);
+
         enemy_load_box(box, ent, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
         z = DIV(ent->posZ + ent->zOffset, 0x100);
         if (point_in_box(box, partner, (z * 0x10000 + 0x200000) >> 16, (z * 0x10000 - 0x200000) >> 16))
@@ -1396,14 +1391,13 @@ void ice_snifit_stroll(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 {
     s16 box[8];
     u8 idx;
-    struct FieldObj *target;
     void **recPtr = &obj->ai.rec;
-    const struct IceSnifitParams *rec;
 
     if (find_active_entry(owner, &idx))
     {
-        target = room_entry(owner, idx);
-        rec = *recPtr;
+        struct FieldObj *target = room_entry(owner, idx);
+        const struct IceSnifitParams *rec = *recPtr;
+
         enemy_edges_to_pixels(box, &rec->sight.x0);
         if ((u8)boxes_overlap_oriented(box, obj, target, box[4], box[5]))
         {
@@ -1434,13 +1428,12 @@ void ice_snifit_start_chase(struct Room *owner, struct FieldObj *obj, EnemyFn *s
     struct FieldObj *target = room_entry(owner, entryIdx);
     s32 aimX;
     s32 aimY;
-    s32 absDx;
     s32 absDy;
-    u32 seed;
 
     if (motion->bit2 || motion->bit3)
     {
-        seed = mt19937_next();
+        u32 seed = mt19937_next();
+
         if (rand_below(10000, seed) & 1)
         {
             aimX = obj->posX;
@@ -1456,7 +1449,8 @@ void ice_snifit_start_chase(struct Room *owner, struct FieldObj *obj, EnemyFn *s
     }
     else
     {
-        absDx = target->posX - obj->posX;
+        s32 absDx = target->posX - obj->posX;
+
         if (absDx < 0)
         {
             absDx = -absDx;
@@ -1491,15 +1485,14 @@ void ice_snifit_chase(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 {
     s16 box[8];
     u8 idx;
-    struct FieldObj *target;
     struct FieldObjAi *base;
-    const struct IceSnifitParams *rec;
 
     base = &obj->ai;
     if (find_active_entry(owner, &idx))
     {
-        target = room_entry(owner, idx);
-        rec = obj->ai.rec;
+        struct FieldObj *target = room_entry(owner, idx);
+        const struct IceSnifitParams *rec = obj->ai.rec;
+
         enemy_edges_to_pixels(box, &rec->sight.x0);
         if ((u8)boxes_overlap_oriented(box, obj, target, box[4], box[5]))
         {
@@ -1587,25 +1580,24 @@ void ice_snifit_aim(struct Room *leader, struct FieldObj *obj, EnemyFn *nextAi)
     struct FieldObjAi *ai = &obj->ai;
     u8 targetIdx = find_active_entry(leader, &targetIdx) ? targetIdx : leader->playerSteers;
     struct FieldObj *target = room_entry(leader, targetIdx);
-    s32 dx;
-    s32 dy;
     s32 adx;
     s32 ady;
     s32 facing;
     const struct IceSnifitParams *rec;
-    u32 roll;
     s8 wait;
 
     if (ai->timer != 0xC)
     {
-        dx = target->posX - obj->posX;
-        dy = target->posY - obj->posY;
+        s32 dx = target->posX - obj->posX;
+        s32 dy = target->posY - obj->posY;
+
         TURN_TO_SIDE(obj, adx, ady, facing);
         obj->prev.dir = obj->dir;
     }
     if (ai->timer == 4 && obj->sprite->frame == 1 && obj->sprite->frameTime <= obj->sprite->animSpeed)
     {
-        roll = RANDOM(100);
+        u32 roll = RANDOM(100);
+
         rec = ai->rec;
         if (roll < rec->longThrowChance)
         {
@@ -1728,7 +1720,6 @@ void ice_snifit_throw_ahead(struct Room *unused, struct FieldObj *obj, EnemyFn *
 void ice_snifit_shot_slide(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
     struct FieldObj *shot = obj->u.enemy.body;
-    u8 hit;
 
     DIV(obj->spriteWidth, 2); /* result unused */
     if (obj->sprite->flags.bits.animDone)
@@ -1739,7 +1730,8 @@ void ice_snifit_shot_slide(struct Room *parent, struct FieldObj *obj, EnemyFn *s
     shot->posY += shot->speedY;
     if (!shot->disabled)
     {
-        hit = OBJ_CALL(shot, stopAtTiles);
+        u8 hit = OBJ_CALL(shot, stopAtTiles);
+
         if (!hit && !(shot->tileContact & 1) && !(shot->tileContact & 2) && shot->active && shot->visible)
         {
             return;
@@ -1843,23 +1835,21 @@ void ice_snifit_shot_aim(struct Room *parent, struct FieldObj *obj, EnemyFn *slo
 {
     struct FieldObjAi *body = &obj->ai;
     struct FieldObj *shot = obj->u.enemy.body;
-    struct FieldObj *target;
     u8 idx;
     s32 floorZ;
     s32 lowZ;
     s32 highZ;
     const struct IceSnifitParams *params;
-    s32 tileX;
-    s32 tileY;
     s32 dz;
     s32 roll;
     s32 roll2;
 
     if (find_active_entry(parent, &idx))
     {
-        target = room_entry(parent, idx);
-        tileX = (target->posX + target->speedX * 24) / 0x1000;
-        tileY = (target->posY + target->speedY * 24) / 0x1000;
+        struct FieldObj *target = room_entry(parent, idx);
+        s32 tileX = (target->posX + target->speedX * 24) / 0x1000;
+        s32 tileY = (target->posY + target->speedY * 24) / 0x1000;
+
         obj_tile_heights(obj, tileX, tileY, &floorZ, &lowZ, &highZ);
         if (floorZ == 0x7FFFFFFF || (lowZ != 0x7FFFFFFF && highZ == 0x7FFFFFFF))
         {
@@ -1952,11 +1942,11 @@ void glurp_lurk(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 {
     s16 box[8];
     u8 activeIdx;
-    struct FieldObj *partner;
 
     if (find_active_entry(owner, &activeIdx) != 0)
     {
-        partner = room_entry(owner, activeIdx);
+        struct FieldObj *partner = room_entry(owner, activeIdx);
+
         enemy_load_box(box, obj, BOX_IN_SENSOR | BOX_U16, OFFSET_OF(struct GlurpSensor, zone));
         if (point_in_box(box, partner, 0x7FFF, 0) != 0)
         {
@@ -2013,7 +2003,6 @@ void glurp_start_crawl(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     s16 box[8];
     u8 chance;
     u32 seed;
-    s32 dx;
     s32 dy;
 
     if (!owner->entries[0]->active || !owner->entries[1]->active)
@@ -2048,7 +2037,8 @@ void glurp_start_crawl(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     }
     else
     {
-        dx = obj->posX - target->posX;
+        s32 dx = obj->posX - target->posX;
+
         if (dx < 0)
             dx = -dx;
         dy = obj->posY - target->posY;
@@ -2074,7 +2064,6 @@ void glurp_crawl(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     u16 savedSizeY;
     u16 savedSizeZ;
     s32 speed;
-    u32 roll;
 
     ai = &obj->ai;
     seek = &obj->ai.params.seek;
@@ -2101,7 +2090,8 @@ void glurp_crawl(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         {
             if ((u8)glurp_is_in_home(obj) == 0)
             {
-                roll = RANDOM(4);
+                u32 roll = RANDOM(4);
+
                 speed = *(seek->homeSpeed + roll);
                 enemy_start_move(obj, ai->homeX, ai->homeY, speed, (u8)0);
                 glurp_play_crawl(obj, 2);
@@ -2169,7 +2159,6 @@ void glurp_bite_back_down(struct Room *parent, struct FieldObj *obj, EnemyFn *sl
     s32 timer;
     s32 step;
     s32 speed;
-    u32 roll;
 
     if (obj->sprite->frame == 0)
     {
@@ -2200,7 +2189,8 @@ void glurp_bite_back_down(struct Room *parent, struct FieldObj *obj, EnemyFn *sl
     obj->boxDepth = 0x800;
     if ((u8)glurp_is_in_home(obj) == 0)
     {
-        roll = RANDOM(4);
+        u32 roll = RANDOM(4);
+
         speed = *(seek->homeSpeed + roll);
         enemy_start_move(obj, ai->homeX, ai->homeY, speed, (u8)0);
         *slot = glurp_go_home;
@@ -2432,11 +2422,11 @@ void gunner_guy_watch(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 {
     u8 unused[0x10];
     u8 broIdx;
-    struct FieldObj *bro;
 
     if (find_active_entry(owner, &broIdx) != 0)
     {
-        bro = room_entry(owner, broIdx);
+        struct FieldObj *bro = room_entry(owner, broIdx);
+
         if (gunner_guy_bro_beside(obj, bro) != 0)
         {
             *slot = gunner_guy_start_follow;
@@ -2613,15 +2603,14 @@ void gunner_shot_launch(struct FieldObj *obj, u8 kind)
     s32 variant;
     u32 speed;
     u32 length;
-    u32 pick;
     u32 *lengthCopy;
-    u32 *lengthLeft;
     s32 zOff;
 
     if (kind == 0)
     {
-        pick = RANDOM(4);
-        lengthLeft = &obj->moveStartOffset;
+        u32 pick = RANDOM(4);
+        u32 *lengthLeft = &obj->moveStartOffset;
+
         lengthCopy = &obj->gravity;
         length = *(shot->fallSpeed + pick);
         *lengthCopy = length;

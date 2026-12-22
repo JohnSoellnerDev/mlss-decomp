@@ -82,14 +82,12 @@ void anuboo_beam_grow(struct Actor *obj)
 
 void anuboo_beam_shrink(struct Actor *obj)
 {
-    s32 cosScaled;
-    s32 sinScaled;
-
     anuboo_beam_place(obj);
     if (--obj->timer <= 0x12)
     {
-        cosScaled = DIV(obj->part->body.u.dx * 18, obj->timer);
-        sinScaled = DIV(obj->part->body.dy * 18, obj->timer);
+        s32 cosScaled = DIV(obj->part->body.u.dx * 18, obj->timer);
+        s32 sinScaled = DIV(obj->part->body.dy * 18, obj->timer);
+
         beam_set_affine(obj, cosScaled, sinScaled);
         if (obj->timer == 1)
         {

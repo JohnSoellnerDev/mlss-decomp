@@ -84,12 +84,12 @@ void hermie_slam_strike(struct Actor *obj)
 
 void hermie_spit_shoot(struct Actor *obj)
 {
-    struct ActorPart *heroA;
     struct Actor *shot;
 
     if (obj->sprite->flags.bits.animDone)
     {
-        heroA = gWorld->slots[SLOT_MARIO];
+        struct ActorPart *heroA = gWorld->slots[SLOT_MARIO];
+
         if (!(gWorld->slots[SLOT_LUIGI]->body.mode.bits.side == SIDE_HERO ||
               heroA->body.mode.bits.side == SIDE_HERO))
         {

@@ -1089,10 +1089,6 @@ void pestnut_roll_curl_up(struct Actor *obj)
 
 void gold_beanie_flee_run(struct Actor *obj)
 {
-    struct ActorPart *data;
-    s32 screenX;
-    s32 screenY;
-    s32 screenH;
     s32 dist;
 
     set_world_flag0(0);
@@ -1105,10 +1101,11 @@ void gold_beanie_flee_run(struct Actor *obj)
     }
     else
     {
-        data = obj->part;
-        screenX = data->homeX / 0x100;
-        screenY = data->homeY / 0x100;
-        screenH = data->homeZ / 0x100;
+        struct ActorPart *data = obj->part;
+        s32 screenX = data->homeX / 0x100;
+        s32 screenY = data->homeY / 0x100;
+        s32 screenH = data->homeZ / 0x100;
+
         world_to_screen(&screenX, &screenY, &screenH, 0);
         dist = 0x110 - screenX;
         MOVE_TO(obj, obj->part->homeX + dist * 0x100, obj->part->homeY, obj->part->homeZ, 0x400);
@@ -1131,18 +1128,15 @@ void gold_beanie_flee_part_way(struct Actor *obj)
 
 void gold_beanie_flee_on(struct Actor *obj)
 {
-    struct ActorPart *data;
-    s32 screenX;
-    s32 screenY;
-    s32 screenH;
     s32 dist;
 
     if (--obj->timer < 0)
     {
-        data = obj->part;
-        screenX = data->homeX / 0x100;
-        screenY = data->homeY / 0x100;
-        screenH = data->homeZ / 0x100;
+        struct ActorPart *data = obj->part;
+        s32 screenX = data->homeX / 0x100;
+        s32 screenY = data->homeY / 0x100;
+        s32 screenH = data->homeZ / 0x100;
+
         world_to_screen(&screenX, &screenY, &screenH, 0);
         dist = 0x110 - screenX;
         MOVE_TO(obj, obj->part->homeX + dist * 0x100, obj->part->homeY, obj->part->homeZ, 0x400);

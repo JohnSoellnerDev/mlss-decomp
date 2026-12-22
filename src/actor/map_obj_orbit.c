@@ -661,7 +661,6 @@ void ring_place(struct Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 angle
     s32 i;
     s32 spread;
     s32 ringY;
-    s32 nodeAngle;
     s32 nodeX;
     s32 nodeY;
     s32 nodeH;
@@ -683,7 +682,7 @@ void ring_place(struct Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 angle
     obj->child->posZ = 0;
     for (node = ACTOR_NODE(obj), i = 0; node != NULL; node = node->next, i++)
     {
-        nodeAngle = (angle + (i << 8) / 11) & 0xFF;
+        s32 nodeAngle = (angle + (i << 8) / 11) & 0xFF;
 
         spread = (gCosineTable[nodeAngle] / 0x40) * radius;
         ringY = (gCosineTable[tilt & 0xFF] / 0x40) * (spread / 0x100);

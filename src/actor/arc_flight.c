@@ -30,7 +30,6 @@ void fuzzbush_throw_release(struct Actor *obj)
     struct Actor *child;
     struct Actor *a;
     struct ActorPart *bPart;
-    struct ActorPart *part;
     s32 dx;
     s32 dy;
     s32 duration;
@@ -67,7 +66,8 @@ void fuzzbush_throw_release(struct Actor *obj)
     bPart = gWorld->slots[SLOT_LUIGI]->body.part;
     if (bPart->id >= 0 || a->part->id >= 0)
     {
-        part = a->part;
+        struct ActorPart *part = a->part;
+
         if (part->id < 0)
         {
             dx = part->homeX + 0x2800 - (child->u.dx << 8);

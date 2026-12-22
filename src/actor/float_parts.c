@@ -58,9 +58,6 @@ void mecha_blooper_launch_part(struct Actor *body)
 {
     struct Actor *child;
     s32 i;
-    s32 x;
-    s32 y;
-    s32 z;
 
     if (body->sprite->flags.bits.animDone)
     {
@@ -78,9 +75,10 @@ void mecha_blooper_launch_part(struct Actor *body)
             {
                 if (child->child == NULL || child->child->state != NULL)
                 {
-                    x = gMechaBlooperPartOffsets[i][0];
-                    y = gMechaBlooperPartOffsets[i][1];
-                    z = gMechaBlooperPartOffsets[i][2];
+                    s32 x = gMechaBlooperPartOffsets[i][0];
+                    s32 y = gMechaBlooperPartOffsets[i][1];
+                    s32 z = gMechaBlooperPartOffsets[i][2];
+
                     child->posX += x << 8;
                     child->posY += y << 8;
                     child->posZ += z << 8;
@@ -110,8 +108,6 @@ void mecha_blooper_launch_part(struct Actor *body)
 
 void bullet_bill_get_ready(struct Actor *body)
 {
-    s32 toFocus;
-
     path_step(body);
     if (body->work.wand.effectTimer++ > 5)
     {
@@ -126,7 +122,8 @@ void bullet_bill_get_ready(struct Actor *body)
         body->u.dx = 0xFE00;
         if (body->part->hp != 0)
         {
-            toFocus = (battle_map_camera_x(world_focus(gWorld))) - body->baseX / 0x100;
+            s32 toFocus = (battle_map_camera_x(world_focus(gWorld))) - body->baseX / 0x100;
+
             path_set_end(body, body->baseX / 0x100 + toFocus, body->baseY / 0x100, body->baseZ / 0x100, -1);
             path_set_accel(body, 0x100, 0xC);
         }
@@ -513,8 +510,6 @@ void jojora_breath_walk(struct Actor *body)
 
 void jojora_breath_blow(struct Actor *body)
 {
-    struct Actor *hero;
-    struct Actor *child;
     s32 slot;
 
     if (body->sprite->flags.bits.animDone && body->sprite->anim == 9)
@@ -525,10 +520,12 @@ void jojora_breath_blow(struct Actor *body)
     {
         for (slot = SLOT_MARIO; slot <= SLOT_LUIGI; slot++)
         {
-            hero = &gWorld->slots[slot]->body;
+            struct Actor *hero = &gWorld->slots[slot]->body;
+
             if (hero->mode.bits.side == SIDE_HERO)
             {
-                child = actor_spawn_child(hero, 0x208E, NULL);
+                struct Actor *child = actor_spawn_child(hero, 0x208E, NULL);
+
                 child->flags.bits.noShadow = 1;
                 child->drawDepth = hero->drawDepth - 1;
                 child->sprite->scaleY = 2;
@@ -543,16 +540,14 @@ void jojora_breath_blow(struct Actor *body)
 /* Hurts every hero whose ice has reached its full height. */
 void jojora_breath_end(struct Actor *body)
 {
-    struct Actor *heroA;
-    struct Actor *heroB;
-    struct Actor *hero;
     struct Actor *attachment;
     s32 slot;
 
     if (--body->timer > 0)
     {
-        heroA = &gWorld->slots[SLOT_MARIO]->body;
-        heroB = &gWorld->slots[SLOT_LUIGI]->body;
+        struct Actor *heroA = &gWorld->slots[SLOT_MARIO]->body;
+        struct Actor *heroB = &gWorld->slots[SLOT_LUIGI]->body;
+
         if (heroA->mode.bits.side == SIDE_HERO && heroA->child->state != NULL)
         {
             return;
@@ -565,7 +560,8 @@ void jojora_breath_end(struct Actor *body)
     sprite_set_action(body, 0xB, 0, 0);
     for (slot = SLOT_MARIO; slot <= SLOT_LUIGI; slot++)
     {
-        hero = &gWorld->slots[slot]->body;
+        struct Actor *hero = &gWorld->slots[slot]->body;
+
         if (hero->mode.bits.side == SIDE_HERO)
         {
             hero->mode.bits.hold = 0;

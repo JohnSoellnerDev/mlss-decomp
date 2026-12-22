@@ -534,12 +534,11 @@ void chomp_head_fly(struct Actor *obj)
 
 void chomp_head_wait(struct Actor *obj)
 {
-    struct Actor *partObj;
-
     chomp_chain_set_end(obj->child, obj->posX, obj->posY, obj->posZ);
     if (--obj->timer <= 0)
     {
-        partObj = &obj->part->body;
+        struct Actor *partObj = &obj->part->body;
+
         partObj->onEnd = actor_end_attack;
         partObj->attack = obj->attack;
         obj->attack = NULL;

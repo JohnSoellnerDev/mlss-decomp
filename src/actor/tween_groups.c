@@ -103,7 +103,6 @@ struct MiniObj *mini_obj_init(struct MiniObj *obj, u32 kind)
 void mini_obj_place_sprites(struct MiniObj *obj, u32 camX, u32 camY)
 {
     struct Sprite *spriteA = obj->sprite;
-    struct Sprite *spriteB;
     struct Sprite *spriteA2;
     struct Sprite *spriteB2;
     struct Sprite *spriteA3;
@@ -113,7 +112,8 @@ void mini_obj_place_sprites(struct MiniObj *obj, u32 camX, u32 camY)
 
     if (spriteA != NULL)
     {
-        spriteB = obj->shadow;
+        struct Sprite *spriteB = obj->shadow;
+
         if (spriteB != NULL)
         {
             screenX = (obj->pos.x >> 8) - camX;
@@ -218,15 +218,15 @@ static inline s32 tween_ease(s32 from, s32 to, s32 n, s32 t)
 void mini_obj_update_frame(struct MiniObj *obj)
 {
     const u8 *recordTable = obj->records;
-    const u8 *frames;
-    s32 mode;
 
     if (recordTable != NULL)
     {
-        frames = obj->frames;
+        const u8 *frames = obj->frames;
+
         if (frames != NULL && (obj->anim != obj->prevAnim || obj->frame != obj->prevFrame))
         {
-            mode = obj->anim;
+            s32 mode = obj->anim;
+
             if (mode >= 0 && (mode <= 3 || mode == 5))
             {
                 u32 record = 0x7F & frames[obj->frame];
@@ -487,7 +487,6 @@ u32 mini_obj_run_script(struct MiniObj *obj)
 void mini_obj_start_jump(struct MiniObj *obj, s32 height, s32 length, u8 oneWay)
 {
     s16 *jumpLength;
-    s32 half;
     u16 *flags;
     register s32 zero asm("r6");
 
@@ -517,7 +516,8 @@ void mini_obj_start_jump(struct MiniObj *obj, s32 height, s32 length, u8 oneWay)
     }
     else
     {
-        half = length / 2;
+        s32 half = length / 2;
+
         obj->jumpCurve = DIV((half * half) << 8, height);
         obj->jumpPeak = height << 8;
         obj->anim = MINI_OBJ_ANIM_JUMP_UP;
@@ -532,7 +532,6 @@ void mini_obj_start_jump(struct MiniObj *obj, s32 height, s32 length, u8 oneWay)
 void mini_obj_jump_step(struct MiniObj *obj)
 {
     s32 fromTop;
-    s32 halfLength;
 
     if (obj->jumpFlags & MINI_OBJ_JUMP_ONE_WAY)
     {
@@ -549,7 +548,8 @@ void mini_obj_jump_step(struct MiniObj *obj)
     }
     else
     {
-        halfLength = (s16)obj->duration / 2;
+        s32 halfLength = (s16)obj->duration / 2;
+
         if (obj->jumpFlags & MINI_OBJ_JUMP_RISING && halfLength < (s16)obj->time)
         {
             obj->jumpFlags &= ~MINI_OBJ_JUMP_RISING;
@@ -624,7 +624,6 @@ struct MissMarks *miss_marks_init(struct MissMarks *marks)
     s32 row;
     s32 col;
     s32 slot;
-    struct MiniObj **children;
     struct MiniObj *obj;
 
     lookup_or_alloc_13b4(4, 0x5001, -1, 1);
@@ -634,7 +633,8 @@ struct MissMarks *miss_marks_init(struct MissMarks *marks)
     {
         for (col = 0; col <= 2; col++)
         {
-            children = marks->marks[0];
+            struct MiniObj **children = marks->marks[0];
+
             STORE_NEW(children[row * 3 + col],
                       obj = mini_obj_init(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagMissMark, 0), 0));
             obj->sprite = create_obj_de4(4, 0x5001, 0, -1, -1, -1, -1);
@@ -1004,12 +1004,12 @@ void number_label_set_value(struct NumberLabel *number, u32 value)
 
 void number_label_hide(struct NumberLabel *number)
 {
-    const s16 *script;
     s32 i;
 
     for (i = 0; i < 4; i++)
     {
-        script = gNumberLabelHideScript;
+        const s16 *script = gNumberLabelHideScript;
+
         mini_obj_set_state(number->parts[i], MINI_OBJ_WAIT, i * 8);
         number->parts[i]->script = script;
         number->parts[i]->scriptPos = 0;

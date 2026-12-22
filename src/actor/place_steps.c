@@ -171,8 +171,6 @@ void trunkle_shoot_fire(struct Actor *obj)
 
 void trunkle_shot_1_approach(struct Actor *obj)
 {
-    struct ActorPart *other;
-
     TRUNKLE_SHOT_TRAIL(obj, 0x600);
     if (obj->motionLeft == 0)
     {
@@ -182,7 +180,8 @@ void trunkle_shot_1_approach(struct Actor *obj)
         }
         else
         {
-            other = gWorld->slots[SLOT_LUIGI];
+            struct ActorPart *other = gWorld->slots[SLOT_LUIGI];
+
             MOVE_TO(obj, obj->target->part->homeX + 0x2000, other->body.part->homeY, obj->posZ,
                     obj->work.rowShot.speed);
             obj->state = trunkle_shot_1_cross;
@@ -203,8 +202,6 @@ void trunkle_shot_1_pass(struct Actor *obj)
 
 void trunkle_shot_2_approach(struct Actor *obj)
 {
-    struct ActorPart *other;
-
     TRUNKLE_SHOT_TRAIL(obj, 0x600);
     if (obj->motionLeft == 0)
     {
@@ -214,7 +211,8 @@ void trunkle_shot_2_approach(struct Actor *obj)
         }
         else
         {
-            other = gWorld->slots[SLOT_MARIO];
+            struct ActorPart *other = gWorld->slots[SLOT_MARIO];
+
             MOVE_TO(obj, obj->target->part->homeX + 0x2000, other->body.part->homeY, obj->posZ,
                     obj->work.rowShot.speed);
             obj->state = trunkle_shot_2_cross;
@@ -368,11 +366,10 @@ void trunkle_inhale_pull(struct Actor *obj)
 
 void trunkle_inhale_heal(struct Actor *obj)
 {
-    s32 newHp;
-
     if (obj->sprite->flags.bits.animDone)
     {
-        newHp = points_restored(obj->part->hp, obj->part->maxHp, 0xA);
+        s32 newHp = points_restored(obj->part->hp, obj->part->maxHp, 0xA);
+
         heal_popup_spawn(newHp - obj->part->hp, obj->baseX / 0x100, obj->baseY / 0x100,
                          part_height(obj->part), 1);
         obj->part->hp = newHp;

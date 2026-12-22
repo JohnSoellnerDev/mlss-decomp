@@ -359,19 +359,16 @@ void magikoopa_wander(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 {
     struct FieldObjAi *base58 = &obj->ai;
     struct FieldObjWander *wander = &obj->ai.params.wander;
-    struct FieldObj *target;
     u8 idx;
-    s32 dir;
     s32 aimX;
     s32 aimY;
     s32 z;
     u8 blocked;
-    u16 wanderA;
-    s16 wanderB;
 
     if (find_active_entry(owner, &idx) != 0)
     {
-        target = *(owner->entries + idx);
+        struct FieldObj *target = *(owner->entries + idx);
+
         if ((u8)magikoopa_sees(obj, target) != 0)
         {
             if ((RANDOM(100) & 1) != 0)
@@ -398,7 +395,8 @@ void magikoopa_wander(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
             }
             else
             {
-                dir = vector_dir8(target->posX - obj->posX, target->posY - obj->posY);
+                s32 dir = vector_dir8(target->posX - obj->posX, target->posY - obj->posY);
+
                 switch (dir)
                 {
                 case 0:
@@ -432,8 +430,9 @@ void magikoopa_wander(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     }
     if (enemy_move_step_4(obj) == 0)
     {
-        wanderA = RANDOM_OF(wander->length, 2);
-        wanderB = wander->speed[RANDOM(4)];
+        u16 wanderA = RANDOM_OF(wander->length, 2);
+        s16 wanderB = wander->speed[RANDOM(4)];
+
         enemy_wander_straight(obj, wanderA, wanderB);
     }
 }
@@ -721,9 +720,6 @@ void magikoopa_spell_init(struct FieldObj *obj)
 void magikoopa_play_cast(struct Room *owner, struct FieldObj *obj, u16 mode, u8 face_target)
 {
     struct FieldObjWander *wander = &obj->ai.params.wander;
-    struct FieldObj *target;
-    s32 dx;
-    s32 dy;
     s32 absDx;
     s32 absDy;
     u32 frame;
@@ -733,9 +729,10 @@ void magikoopa_play_cast(struct Room *owner, struct FieldObj *obj, u16 mode, u8 
     obj->state = 1;
     if (face_target != 0)
     {
-        target = enemy_target_bro(owner);
-        dx = target->posX - obj->posX;
-        dy = target->posY - obj->posY;
+        struct FieldObj *target = enemy_target_bro(owner);
+        s32 dx = target->posX - obj->posX;
+        s32 dy = target->posY - obj->posY;
+
         SHOW_SIDE(obj, absDx, absDy, down);
     }
     switch (mode)

@@ -291,15 +291,13 @@ void pillar_beam_reach(struct Actor *obj)
 /* In the last 18 frames the beam gets thinner. */
 void pillar_beam_fade(struct Actor *obj)
 {
-    s32 cosScaled;
-    s32 sinScaled;
-
     beam_stretch(obj);
     obj->timer--;
     if (obj->timer <= 0x12)
     {
-        cosScaled = DIV(obj->part->body.u.dx * 18, obj->timer);
-        sinScaled = DIV(obj->part->body.dy * 18, obj->timer);
+        s32 cosScaled = DIV(obj->part->body.u.dx * 18, obj->timer);
+        s32 sinScaled = DIV(obj->part->body.dy * 18, obj->timer);
+
         beam_set_affine(obj, cosScaled, sinScaled);
         if (obj->timer == 1)
         {

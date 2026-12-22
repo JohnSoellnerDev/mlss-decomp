@@ -194,7 +194,6 @@ void hole_open(struct Actor *body)
 void hole_wander(struct Actor *body)
 {
     s32 i;
-    struct Actor *heroBody;
     struct Sprite *link;
     u32 frame;
 
@@ -205,8 +204,8 @@ void hole_wander(struct Actor *body)
     {
         s32 dx16;
         s32 dy8;
+        struct Actor *heroBody = &gWorld->slots[SLOT_MARIO + i]->body;
 
-        heroBody = &gWorld->slots[SLOT_MARIO + i]->body;
         if (heroBody->mode.bits.side != SIDE_HERO)
             continue;
         if (heroBody->baseZ < 0)
@@ -520,12 +519,12 @@ void cackletta_thunder_end(struct Actor *body)
 void cackletta_thunder_strike(struct Actor *body)
 {
     struct Actor *partner = body->target;
-    struct Actor *child;
 
     path_advance_flagged(body);
     if (body->flags.motion.done)
     {
-        child = actor_spawn_child(body, 0x40C2, partner);
+        struct Actor *child = actor_spawn_child(body, 0x40C2, partner);
+
         child->state = thunder_first_appear;
         child->state(child);
         START_WAIT(body, 1);

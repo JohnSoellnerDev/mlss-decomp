@@ -185,16 +185,15 @@ void birdo_volley_turn(struct Actor *obj)
 {
     struct Actor *child;
     struct Actor *partner_b;
-    struct Actor *partner_a;
     struct ActorPart *src;
-    s32 pick;
 
     sprite_set_action(obj, obj->work.sequence.frame + 8, 0, 0);
     obj->timer = 2;
     obj->state = birdo_volley_turn_wait;
     if (obj->work.sequence.loops != 0)
     {
-        pick = 0;
+        s32 pick = 0;
+
         if (obj->work.sequence.frame == 0)
         {
             if (obj->work.sequence.row == 0 || obj->work.sequence.row == 2)
@@ -208,7 +207,8 @@ void birdo_volley_turn(struct Actor *obj)
         }
         if (pick != 0)
         {
-            partner_a = &gWorld->slots[SLOT_MARIO]->body;
+            struct Actor *partner_a = &gWorld->slots[SLOT_MARIO]->body;
+
             partner_b = &gWorld->slots[SLOT_LUIGI]->body;
             child = actor_spawn(obj->part, 0x40E5, obj->baseX / 0x100 - 8, obj->baseY / 0x100,
                                 obj->baseZ / 0x100 + 0x18, obj->sprite->oam.bits.flipX, 1);

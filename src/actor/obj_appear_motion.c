@@ -450,11 +450,10 @@ static inline void node_list_unlink(struct ObjList *list, struct ObjListNode *no
 
 void node_list_clear(struct ObjList *list)
 {
-    struct ObjListNode *node;
-
     while (list->head != NULL)
     {
-        node = list->head;
+        struct ObjListNode *node = list->head;
+
         if (node_list_contains(list, node))
         {
             node_list_unlink(list, node);

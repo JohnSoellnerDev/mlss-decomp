@@ -25,7 +25,6 @@
 void bowletta_countdown_add_blocks(struct Actor *obj)
 {
     struct Actor *children[2];
-    struct ActorPart *bro;
     s32 i;
 
     if (obj->sprite->flags.bits.animDone)
@@ -33,7 +32,8 @@ void bowletta_countdown_add_blocks(struct Actor *obj)
         sprite_set_action(obj, 3, 0, 0);
         for (i = 0; i < 2; i++)
         {
-            bro = gWorld->slots[i + SLOT_MARIO];
+            struct ActorPart *bro = gWorld->slots[i + SLOT_MARIO];
+
             children[i] =
                 actor_spawn(obj->part, 0x4047, bro->body.part->homeX / 0x100, bro->body.part->homeY / 0x100,
                             bro->body.part->homeZ / 0x100 + 0x28, 0, 1);
@@ -356,7 +356,6 @@ void bowletta_meteors_last(struct Actor *obj)
 /* One long hop to the hero, or two thirds of the way and then another one. */
 void flaret_fireball_throw(struct Actor *obj)
 {
-    struct Actor *child;
     s32 startX;
     s32 startY;
     s32 aimX;
@@ -370,7 +369,9 @@ void flaret_fireball_throw(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        child = actor_spawn(obj->part, 0x4049, HOME_PX(obj->part), obj->sprite->oam.bits.flipX, 1);
+        struct Actor *child =
+            actor_spawn(obj->part, 0x4049, HOME_PX(obj->part), obj->sprite->oam.bits.flipX, 1);
+
         child->child = obj->child;
         obj->child = child;
         child->showFlags.bits.shadow = 1;
