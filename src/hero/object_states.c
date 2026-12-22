@@ -68,24 +68,24 @@ void thunder_adv_swing(struct Actor *self)
     struct Actor *mario;
     struct Actor *luigi;
     struct Actor *target;
-    s32 mark;
-    s32 full;
-    s32 rate;
-    s32 lead14;
-    s32 lead12;
+    s32 pressStart;
+    s32 pressEnd;
+    s32 perFrame;
+    s32 slowStart;
+    s32 goOnFrom;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    mark = 0x4000;
-    full = PATH_END;
+    pressStart = 0x4000;
+    pressEnd = PATH_END;
     path_advance_flagged(luigi);
-    rate = luigi->motionStart;
-    lead14 = mark - rate * 14;
-    mark -= rate * 12;
-    lead12 = mark;
+    perFrame = luigi->motionStart;
+    slowStart = pressStart - perFrame * 14;
+    pressStart -= perFrame * 12;
+    goOnFrom = pressStart;
 
-    if (luigi->progress < full)
+    if (luigi->progress < pressEnd)
     {
         luigi->flags.bits.absTarget = 0;
     }
@@ -94,18 +94,19 @@ void thunder_adv_swing(struct Actor *self)
         if (TIMING_RESULT(luigi) != TIMING_PENDING)
             break;
 
-        PRESS_SLOW_DOWN(luigi, lead14, 30, mario, luigi, target);
+        PRESS_SLOW_DOWN(luigi, slowStart, 30, mario, luigi, target);
 
-        PRESS_WINDOW(luigi, mark, full, mario, A_BUTTON, -8, -0x24, 1, 0x2E, -8, mario, luigi, target);
+        PRESS_WINDOW(luigi, pressStart, pressEnd, mario, A_BUTTON, -8, -0x24, 1, 0x2E, -8, mario, luigi,
+                     target);
     } while (0);
 
     if (TIMING_RESULT(luigi) == TIMING_PENDING)
     {
-        PRESS_MISSED(luigi, full, mario, A_BUTTON, 0x2E, -8, mario, luigi, target);
+        PRESS_MISSED(luigi, pressEnd, mario, A_BUTTON, 0x2E, -8, mario, luigi, target);
     }
-    ON_GOOD_PRESS(luigi, lead12, full, thunder_adv_bat)
+    ON_GOOD_PRESS(luigi, goOnFrom, pressEnd, thunder_adv_bat)
 
-    if (step_reached(luigi, mark) && ACTOR_ACTIVE(mario))
+    if (step_reached(luigi, pressStart) && ACTOR_ACTIVE(mario))
     {
         ACTOR_PLAY_LOOP(mario, 1, 0x2024);
     }
@@ -241,38 +242,38 @@ void thunder_adv_fly(struct Actor *self)
     struct Actor *luigi;
     struct Actor *target;
     struct Actor *child;
-    s32 stepEnd;
-    s32 stepStart;
-    s32 rate;
-    s32 lead;
+    s32 pressEnd;
+    s32 pressStart;
+    s32 perFrame;
+    s32 slowStart;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    stepEnd = PATH_END;
-    stepStart = PATH_END;
+    pressEnd = PATH_END;
+    pressStart = PATH_END;
     path_step(luigi);
     child = luigi->child;
     PUT_AT_ACTOR(child, luigi);
-    rate = luigi->motionStart;
-    lead = stepEnd - (rate << 2);
-    stepEnd += rate * 10;
+    perFrame = luigi->motionStart;
+    slowStart = pressEnd - perFrame * 4;
+    pressEnd += perFrame * 10;
 
-    if (luigi->progress < stepEnd)
+    if (luigi->progress < pressEnd)
     {
         luigi->flags.bits.absTarget = 0;
     }
 
     if (TIMING_RESULT(luigi) == TIMING_PENDING)
     {
-        PRESS_SLOW_DOWN(luigi, lead, 25, mario, luigi, target);
-        PRESS_WINDOW(luigi, stepStart, stepEnd, luigi, B_BUTTON, 0x18, 0, 2, 0x2E, 0, mario, luigi, target);
+        PRESS_SLOW_DOWN(luigi, slowStart, 25, mario, luigi, target);
+        PRESS_WINDOW(luigi, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, 2, 0x2E, 0, mario, luigi, target);
     }
     if (TIMING_RESULT(luigi) == TIMING_PENDING)
     {
-        PRESS_MISSED(luigi, stepEnd, luigi, B_BUTTON, 0x2E, 0, mario, luigi, target);
+        PRESS_MISSED(luigi, pressEnd, luigi, B_BUTTON, 0x2E, 0, mario, luigi, target);
     }
-    ON_GOOD_PRESS(luigi, stepStart, stepEnd, thunder_adv_blast)
+    ON_GOOD_PRESS(luigi, pressStart, pressEnd, thunder_adv_blast)
 
     if (!luigi->flags.motion.done)
         return;

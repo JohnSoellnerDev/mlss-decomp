@@ -90,17 +90,17 @@ void mario_hammer_hold(struct Actor *self)
 void mario_hammer_wait_press(struct Actor *self)
 {
     struct Actor *mario;
-    s32 stepEnd;
-    s32 stepStart;
+    s32 pressEnd;
+    s32 pressStart;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
-    stepEnd = PATH_END;
-    stepStart = 0;
+    pressEnd = PATH_END;
+    pressStart = 0;
     path_advance_flagged(mario);
-    if (mario->progress < stepEnd)
+    if (mario->progress < pressEnd)
         mario->flags.bits.absTarget = 0;
-    PRESS_ALONE(mario, A_BUTTON, stepStart, stepEnd);
-    ON_GOOD_PRESS(mario, stepStart, stepEnd, mario_hammer_good_swing)
+    PRESS_ALONE(mario, A_BUTTON, pressStart, pressEnd);
+    ON_GOOD_PRESS(mario, pressStart, pressEnd, mario_hammer_good_swing)
     if (!mario->flags.motion.done)
         return;
     HERO_PLAY_ONCE(mario, 3, 0x2024);
@@ -309,17 +309,17 @@ void luigi_hammer_hold(struct Actor *self)
 void luigi_hammer_wait_press(struct Actor *self)
 {
     struct Actor *luigi;
-    s32 stepEnd;
-    s32 stepStart;
+    s32 pressEnd;
+    s32 pressStart;
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    stepEnd = PATH_END;
-    stepStart = 0;
+    pressEnd = PATH_END;
+    pressStart = 0;
     path_advance_flagged(luigi);
-    if (luigi->progress < stepEnd)
+    if (luigi->progress < pressEnd)
         luigi->flags.bits.absTarget = 0;
-    PRESS_ALONE(luigi, B_BUTTON, stepStart, stepEnd);
-    ON_GOOD_PRESS(luigi, stepStart, stepEnd, luigi_hammer_good_swing)
+    PRESS_ALONE(luigi, B_BUTTON, pressStart, pressEnd);
+    ON_GOOD_PRESS(luigi, pressStart, pressEnd, luigi_hammer_good_swing)
     if (!luigi->flags.motion.done)
         return;
     HERO_PLAY_ONCE(luigi, 3, 0x2053);

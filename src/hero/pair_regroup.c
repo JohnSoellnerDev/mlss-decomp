@@ -77,32 +77,32 @@ void swing_bros_grab(struct Actor *self)
     struct Actor *mario;
     struct Actor *luigi;
     struct Actor *target;
-    s32 windowEnd;
-    s32 landing;
-    s32 rate;
-    s32 promptStart;
-    s32 windowStart;
+    s32 pressEnd;
+    s32 pathEnd;
+    s32 perFrame;
+    s32 slowStart;
+    s32 pressStart;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    windowEnd = PATH_END;
-    landing = PATH_END;
+    pressEnd = PATH_END;
+    pathEnd = PATH_END;
     path_step(luigi);
-    rate = luigi->motionStart;
-    promptStart = windowEnd + rate * -7;
-    windowStart = windowEnd - rate * 6;
-    windowEnd += rate << 2;
+    perFrame = luigi->motionStart;
+    slowStart = pressEnd + perFrame * -7;
+    pressStart = pressEnd - perFrame * 6;
+    pressEnd += perFrame * 4;
 
-    if (luigi->progress < windowEnd)
+    if (luigi->progress < pressEnd)
     {
         luigi->flags.bits.absTarget = 0;
     }
 
     if ((TIMING_RESULT(luigi) & 0xF) == TIMING_PENDING)
     {
-        PRESS_SLOW_DOWN(luigi, promptStart, 40, mario, luigi, target);
-        if (step_in_window(luigi, windowStart, windowEnd))
+        PRESS_SLOW_DOWN(luigi, slowStart, 40, mario, luigi, target);
+        if (step_in_window(luigi, pressStart, pressEnd))
         {
             hero_show_button(mario, 1, 0, -0x28, 2);
             if ((gSys.keys[1].pressed & A_BUTTON) != 0)
@@ -114,10 +114,10 @@ void swing_bros_grab(struct Actor *self)
 
         if (TIMING_RESULT(luigi) == TIMING_PENDING)
         {
-            PRESS_MISSED(luigi, windowEnd, mario, A_BUTTON, 0x18, -0x18, mario, luigi, target);
+            PRESS_MISSED(luigi, pressEnd, mario, A_BUTTON, 0x18, -0x18, mario, luigi, target);
         }
     }
-    ON_GOOD_PRESS(luigi, landing, windowEnd, swing_bros_spin_start)
+    ON_GOOD_PRESS(luigi, pathEnd, pressEnd, swing_bros_spin_start)
 
     if (!luigi->flags.motion.done)
         return;

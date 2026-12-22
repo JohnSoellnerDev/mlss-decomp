@@ -76,31 +76,32 @@ void cyclone_bros_hammer_mario(struct Actor *self)
     struct Actor *mario;
     struct Actor *luigi;
     struct Actor *target;
-    s32 stepEnd;
-    s32 stepStart;
+    s32 pressEnd;
+    s32 pressStart;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    stepEnd = PATH_END;
-    stepStart = 0;
+    pressEnd = PATH_END;
+    pressStart = 0;
     path_advance_flagged(luigi);
 
-    if (luigi->progress < stepEnd)
+    if (luigi->progress < pressEnd)
     {
         luigi->flags.bits.absTarget = 0;
     }
 
     if (TIMING_RESULT(luigi) == TIMING_PENDING)
     {
-        PRESS_SLOW_DOWN(luigi, stepStart, 40, mario, luigi, target);
-        PRESS_WINDOW(luigi, stepStart, stepEnd, luigi, B_BUTTON, 0, 0x14, 3, 0, -0x28, mario, luigi, target);
+        PRESS_SLOW_DOWN(luigi, pressStart, 40, mario, luigi, target);
+        PRESS_WINDOW(luigi, pressStart, pressEnd, luigi, B_BUTTON, 0, 0x14, 3, 0, -0x28, mario, luigi,
+                     target);
     }
     if (TIMING_RESULT(luigi) == TIMING_PENDING)
     {
-        PRESS_MISSED(luigi, stepEnd, luigi, B_BUTTON, 0, -0x28, mario, luigi, target);
+        PRESS_MISSED(luigi, pressEnd, luigi, B_BUTTON, 0, -0x28, mario, luigi, target);
     }
-    ON_GOOD_PRESS(luigi, stepStart, stepEnd, cyclone_bros_strike)
+    ON_GOOD_PRESS(luigi, pressStart, pressEnd, cyclone_bros_strike)
 
     if (!luigi->flags.motion.done)
         return;
@@ -299,9 +300,9 @@ void cyclone_bros_wind_up(struct Actor *self)
     struct Actor *mario;
     struct Actor *luigi;
     struct Actor *target;
-    s32 stepStart;
-    s32 stepEnd;
-    s32 timerMode;
+    s32 pressStart;
+    s32 pressEnd;
+    s32 result;
     s32 limit;
     s32 firstMark;
     s32 secondMark;
@@ -309,30 +310,30 @@ void cyclone_bros_wind_up(struct Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    stepStart = 0;
-    stepEnd = PATH_END;
+    pressStart = 0;
+    pressEnd = PATH_END;
     path_step(luigi);
 
     if (luigi->posZ < luigi->baseZ && luigi->posZ / 0x100 < 0x10)
         mario->sprite->scaleY = DIV(luigi->posZ, 0x10);
 
-    if (luigi->progress < stepEnd)
+    if (luigi->progress < pressEnd)
         luigi->flags.bits.absTarget = 0;
 
     if (TIMING_RESULT(luigi) == TIMING_PENDING)
     {
         PRESS_SLOW_DOWN(luigi, 0, 40, mario, luigi, target);
 
-        PRESS_FIRST(luigi, stepStart, stepEnd, mario, A_BUTTON, 0x16, 0);
+        PRESS_FIRST(luigi, pressStart, pressEnd, mario, A_BUTTON, 0x16, 0);
 
         if (TIMING_RESULT(luigi) == TIMING_PENDING)
         {
-            PRESS_MISSED_QUIET(luigi, stepEnd, mario, A_BUTTON, mario, luigi, target);
+            PRESS_MISSED_QUIET(luigi, pressEnd, mario, A_BUTTON, mario, luigi, target);
         }
     }
-    timerMode = TIMING_RESULT(luigi);
+    result = TIMING_RESULT(luigi);
 
-    if (timerMode != TIMING_PENDING && step_in_window(luigi, stepStart, stepEnd) && timerMode == TIMING_HIT)
+    if (result != TIMING_PENDING && step_in_window(luigi, pressStart, pressEnd) && result == TIMING_HIT)
     {
         mario->work.press.hits++;
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
@@ -602,35 +603,34 @@ void cyclone_bros_dizzy(struct Actor *self)
     struct Actor *mario;
     struct Actor *luigi;
     struct Actor *target;
-    s32 windowStart;
-    s32 windowEnd;
+    s32 pressStart;
+    s32 pressEnd;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    windowStart = 0;
-    windowEnd = PATH_END;
+    pressStart = 0;
+    pressEnd = PATH_END;
     path_advance_flagged(luigi);
 
     if (gWorld->mode.bits.advance != ADVANCE_NONE)
     {
-        if (luigi->progress < windowEnd)
+        if (luigi->progress < pressEnd)
             luigi->flags.bits.absTarget = 0;
 
         if (TIMING_RESULT(luigi) == TIMING_PENDING)
         {
-            PRESS_SLOW_DOWN(luigi, windowStart, 20, mario, luigi, target);
+            PRESS_SLOW_DOWN(luigi, pressStart, 20, mario, luigi, target);
 
-            PRESS_WINDOW_SHOWN(luigi, windowStart, windowEnd, luigi, PRESS_KEY_B_OR_BOTH, B_BUTTON, -0x18,
+            PRESS_WINDOW_SHOWN(luigi, pressStart, pressEnd, luigi, PRESS_KEY_B_OR_BOTH, B_BUTTON, -0x18,
                                -0x30, 7, -0x2B, -0x28, mario, luigi, target);
 
             if (TIMING_RESULT(luigi) == TIMING_PENDING)
             {
-                PRESS_MISSED(luigi, windowEnd, luigi, PRESS_KEY_B_OR_BOTH, -0x2B, -0x28, mario, luigi,
-                             target);
+                PRESS_MISSED(luigi, pressEnd, luigi, PRESS_KEY_B_OR_BOTH, -0x2B, -0x28, mario, luigi, target);
             }
         }
-        ON_GOOD_PRESS(luigi, windowStart, windowEnd, cyclone_adv_start)
+        ON_GOOD_PRESS(luigi, pressStart, pressEnd, cyclone_adv_start)
     }
 
     if (luigi->flags.motion.done)
@@ -879,30 +879,30 @@ void cyclone_adv_swing(struct Actor *self)
     struct Actor *mario;
     struct Actor *luigi;
     struct Actor *target;
-    s32 stepStart;
-    s32 stepFull;
+    s32 pressStart;
+    s32 pressEnd;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    stepStart = 0;
-    stepFull = PATH_END;
+    pressStart = 0;
+    pressEnd = PATH_END;
     path_advance_flagged(luigi);
 
-    if (luigi->progress < stepFull)
+    if (luigi->progress < pressEnd)
         luigi->flags.bits.absTarget = 0;
 
     if (TIMING_RESULT(luigi) == TIMING_PENDING)
     {
-        PRESS_SLOW_DOWN(luigi, stepStart, 20, mario, luigi, target);
-        PRESS_WINDOW(luigi, stepStart, stepFull, mario, A_BUTTON, -0x1C, -0xC, 2, -0x28, -0x18, mario, luigi,
+        PRESS_SLOW_DOWN(luigi, pressStart, 20, mario, luigi, target);
+        PRESS_WINDOW(luigi, pressStart, pressEnd, mario, A_BUTTON, -0x1C, -0xC, 2, -0x28, -0x18, mario, luigi,
                      target);
     }
     if (TIMING_RESULT(luigi) == TIMING_PENDING)
     {
-        PRESS_MISSED(luigi, stepFull, mario, A_BUTTON, -0x28, -0x18, mario, luigi, target);
+        PRESS_MISSED(luigi, pressEnd, mario, A_BUTTON, -0x28, -0x18, mario, luigi, target);
     }
-    ON_GOOD_PRESS(luigi, stepStart, stepFull, cyclone_adv_good_swing)
+    ON_GOOD_PRESS(luigi, pressStart, pressEnd, cyclone_adv_good_swing)
 
     if (luigi->flags.motion.done)
     {

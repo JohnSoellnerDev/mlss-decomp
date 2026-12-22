@@ -114,52 +114,52 @@ void swing_adv_grab(struct Actor *self)
     struct Actor *mario;
     struct Actor *luigi;
     struct Actor *target;
-    s32 stepEnd;
-    s32 windowLo;
-    s32 rate;
-    s32 lead4;
-    s32 windowLo2;
+    s32 pressEnd;
+    s32 pressStart;
+    s32 perFrame;
+    s32 slowStart;
+    s32 pathEnd;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    windowLo = PATH_END;
-    windowLo2 = PATH_END;
-    stepEnd = PATH_END;
+    pressStart = PATH_END;
+    pathEnd = PATH_END;
+    pressEnd = PATH_END;
     path_step(luigi);
     if (gWorld->mode.bits.advance != ADVANCE_NONE)
     {
-        stepEnd = DIV(luigi->ground << 14, luigi->dhStep);
-        rate = luigi->motionStart;
-        lead4 = stepEnd - (rate << 2);
-        windowLo = stepEnd - (rate << 1);
-        windowLo2 = windowLo;
-        stepEnd += rate * 6;
+        pressEnd = DIV(luigi->ground << 14, luigi->dhStep);
+        perFrame = luigi->motionStart;
+        slowStart = pressEnd - perFrame * 4;
+        pressStart = pressEnd - perFrame * 2;
+        pathEnd = pressStart;
+        pressEnd += perFrame * 6;
 
-        if (luigi->progress < stepEnd)
+        if (luigi->progress < pressEnd)
             luigi->flags.bits.absTarget = 0;
 
         if (TIMING_RESULT(luigi) == TIMING_PENDING)
         {
-            PRESS_SLOW_DOWN(luigi, lead4, 30, mario, luigi, target);
+            PRESS_SLOW_DOWN(luigi, slowStart, 30, mario, luigi, target);
 
-            PRESS_WINDOW_SHOWN(luigi, windowLo, stepEnd, mario, PRESS_KEY_A_OR_BOTH, A_BUTTON, 8, -0x28, 7, 8,
-                               -0x28, mario, luigi, target);
+            PRESS_WINDOW_SHOWN(luigi, pressStart, pressEnd, mario, PRESS_KEY_A_OR_BOTH, A_BUTTON, 8, -0x28, 7,
+                               8, -0x28, mario, luigi, target);
 
             if (TIMING_RESULT(luigi) == TIMING_PENDING)
             {
-                PRESS_MISSED(luigi, stepEnd, mario, PRESS_KEY_A_OR_BOTH, 8, -0x28, mario, luigi, target);
+                PRESS_MISSED(luigi, pressEnd, mario, PRESS_KEY_A_OR_BOTH, 8, -0x28, mario, luigi, target);
             }
         }
-        ON_GOOD_PRESS(luigi, windowLo2, stepEnd, swing_adv_grab_start)
+        ON_GOOD_PRESS(luigi, pathEnd, pressEnd, swing_adv_grab_start)
     }
 
-    if (step_reached(luigi, windowLo))
+    if (step_reached(luigi, pressStart))
     {
         HERO_PLAY_LOOP(luigi, 0x10, 0x2061);
         HERO_PLAY_LOOP(mario, 0xC, 0x2032);
     }
-    if (step_reached(luigi, stepEnd))
+    if (step_reached(luigi, pressEnd))
     {
         HERO_PLAY_ONCE(luigi, 1, 0x2061);
         HERO_STAND(mario);
@@ -276,18 +276,18 @@ void swing_adv_squash(struct Actor *self)
     struct Actor *mario;
     struct Actor *luigi;
     struct Actor *target;
-    s32 end;
+    s32 pressEnd;
     s32 zero;
-    s32 full;
+    s32 pathEnd;
     s32 vel;
     s32 newVel;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    end = PATH_END;
+    pressEnd = PATH_END;
     zero = 0;
-    full = PATH_END;
+    pathEnd = PATH_END;
     path_advance_flagged(luigi);
     vel = mario->dh;
     if (target->sprite->scaleY < 0xA0)
@@ -301,14 +301,14 @@ void swing_adv_squash(struct Actor *self)
 
     if (mario->work.mash.landed != 0)
     {
-        if (luigi->progress < end)
+        if (luigi->progress < pressEnd)
             luigi->flags.bits.absTarget = 0;
 
         if (TIMING_RESULT(luigi) == TIMING_PENDING)
         {
             PRESS_SLOW_DOWN(luigi, 0, 60, mario, luigi, target);
 
-            if (step_in_window(luigi, zero, full))
+            if (step_in_window(luigi, zero, pathEnd))
             {
                 hero_show_button(luigi, 3, 0, -0x10, 1);
                 if ((gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
@@ -317,7 +317,7 @@ void swing_adv_squash(struct Actor *self)
 
             if (TIMING_RESULT(luigi) == TIMING_PENDING)
             {
-                if (step_reached(luigi, end))
+                if (step_reached(luigi, pressEnd))
                 {
                     gWorld->mode.bits.pressDone |= 3;
                     SET_TIMING_RESULT(luigi, TIMING_MISSED);
@@ -325,7 +325,7 @@ void swing_adv_squash(struct Actor *self)
                     bros_undim_background();
                     hero_hide_button(luigi);
                 }
-                else if (luigi->progress <= end && (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
+                else if (luigi->progress <= pressEnd && (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
                 {
                     gWorld->mode.bits.pressDone |= 3;
                     if ((gWorld->mode.bits.pressDone & ~3) == 0)
@@ -338,7 +338,7 @@ void swing_adv_squash(struct Actor *self)
                 }
             }
         }
-        ON_GOOD_PRESS(luigi, full, end, swing_adv_shake_start)
+        ON_GOOD_PRESS(luigi, pathEnd, pressEnd, swing_adv_shake_start)
     }
     if (TIMING_RESULT(luigi) == TIMING_HIT && (gSys.keys[1].pressed & mario->work.mash.button) != 0)
     {

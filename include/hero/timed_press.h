@@ -312,4 +312,33 @@
         }                                                                            \
     }
 
+/* The random windows of PICK_NEXT_WINDOW; `startField` is dy of Mario. */
+#define PICK_RANDOM_WINDOW(mario, startField, range) \
+    {                                                \
+        const s8 *bounds = range;                    \
+        s32 start;                                   \
+        s32 end;                                     \
+                                                     \
+        RAND_BETWEEN(start, bounds[0], bounds[2]);   \
+        startField = start;                          \
+        RAND_BETWEEN(end, bounds[1], bounds[3]);     \
+        mario->dh = end;                             \
+    }
+
+/* The next press of an advanced form that goes on round after round: dy and dh of Mario get the frames from the
+ * end of the path to the start and the end of the window. The first `known` rounds have fixed windows (start, end),
+ * the later ones random ones out of `range` (lowest start and end, highest start and end). Needs hero_inline.h. */
+#define PICK_NEXT_WINDOW(mario, startField, known, first, range) \
+    {                                                            \
+        s16 round = TIMING_COUNT(mario);                         \
+                                                                 \
+        if ((u16)round < known)                                  \
+        {                                                        \
+            mario->dy = first[round][0];                         \
+            mario->dh = first[TIMING_COUNT(mario)][1];           \
+        }                                                        \
+        else                                                     \
+            PICK_RANDOM_WINDOW(mario, startField, range)         \
+    }
+
 #endif // GUARD_HERO_TIMED_PRESS_H

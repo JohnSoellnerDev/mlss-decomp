@@ -36,7 +36,6 @@ void chopper_bros_line_up(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *luigi;
-    struct ActorPart *data;
 
     gWorld->brosMove = BROS_CHOPPER;
     gWorld->mode.bits.advance = (gParty->bros[0].hintHammer & 1) + (gParty->bros[0].advancedHammer & 1) * 2;
@@ -46,16 +45,14 @@ void chopper_bros_line_up(struct Actor *self)
 
     if (ACTOR_ACTIVE(luigi))
     {
-        data = luigi->part;
-        path_set_end(luigi, data->homeX / 0x100 + 0x14, data->homeY / 0x100 - 0x10, data->homeZ / 0x100, -1);
+        AIM_NEAR_HOME(luigi, 0x14, -0x10);
         path_set_speed(luigi, 0x200);
     }
     HERO_REST_AND_END(luigi);
 
     if (ACTOR_ACTIVE(mario))
     {
-        data = mario->part;
-        path_set_end(mario, data->homeX / 0x100 - 0x14, data->homeY / 0x100 + 0x10, data->homeZ / 0x100, -1);
+        AIM_NEAR_HOME(mario, -0x14, 0x10);
         path_set_speed(mario, 0x200);
     }
     HERO_REST(mario);
@@ -91,31 +88,31 @@ void chopper_bros_hammer_luigi(struct Actor *self)
     struct Actor *mario;
     struct Actor *luigi;
     struct Actor *target;
-    s32 stepStart;
-    s32 stepEnd;
+    s32 pressStart;
+    s32 pressEnd;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    stepStart = 0;
-    stepEnd = PATH_END;
+    pressStart = 0;
+    pressEnd = PATH_END;
     path_advance_flagged(mario);
 
-    if (mario->progress < stepEnd)
+    if (mario->progress < pressEnd)
     {
         mario->flags.bits.absTarget = 0;
     }
 
     if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_SLOW_DOWN(mario, stepStart, 20, mario, luigi, target);
-        PRESS_WINDOW(mario, stepStart, stepEnd, mario, A_BUTTON, 0, 0, 3, 0x16, 0, mario, luigi, target);
+        PRESS_SLOW_DOWN(mario, pressStart, 20, mario, luigi, target);
+        PRESS_WINDOW(mario, pressStart, pressEnd, mario, A_BUTTON, 0, 0, 3, 0x16, 0, mario, luigi, target);
     }
     if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_MISSED(mario, stepEnd, mario, A_BUTTON, 0x16, 0, mario, luigi, target);
+        PRESS_MISSED(mario, pressEnd, mario, A_BUTTON, 0x16, 0, mario, luigi, target);
     }
-    ON_GOOD_PRESS(mario, stepStart, stepEnd, chopper_bros_bury_luigi)
+    ON_GOOD_PRESS(mario, pressStart, pressEnd, chopper_bros_bury_luigi)
 
     if (!mario->flags.motion.done)
         return;

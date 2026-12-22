@@ -43,8 +43,7 @@ void mario_jump_step_forward(struct Actor *self)
     effect_spawn_at(1, POS_PX(mario), mario);
     if (ACTOR_ACTIVE(mario))
     {
-        path_set_end(mario, mario->part->homeX / 0x100 + 0x18, mario->part->homeY / 0x100,
-                     mario->part->homeZ / 0x100, -1);
+        AIM_NEAR_HOME(mario, 0x18, 0);
         path_set_speed(mario, 0x300);
     }
     HERO_REST(mario);
@@ -104,10 +103,10 @@ void mario_jump_fly(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *target;
-    s32 lo;
-    s32 end;
-    s32 hi;
-    s32 rate;
+    s32 pressStart;
+    s32 pathEnd;
+    s32 pressEnd;
+    s32 perFrame;
     s32 result;
     s32 x;
     s32 dx;
@@ -115,17 +114,17 @@ void mario_jump_fly(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     target = self->target;
-    lo = 0x4000;
-    end = PATH_END;
+    pressStart = 0x4000;
+    pathEnd = PATH_END;
     path_step(mario);
-    rate = mario->motionStart;
-    lo -= rate * 8;
-    hi = rate * 4 + end;
-    if (mario->progress < hi)
+    perFrame = mario->motionStart;
+    pressStart -= perFrame * 8;
+    pressEnd = perFrame * 4 + pathEnd;
+    if (mario->progress < pressEnd)
         mario->flags.bits.absTarget = 0;
-    PRESS_ALONE(mario, A_BUTTON, lo, hi);
-    ON_GOOD_PRESS(mario, end, hi, mario_jump_good_hit)
-    x = lo;
+    PRESS_ALONE(mario, A_BUTTON, pressStart, pressEnd);
+    ON_GOOD_PRESS(mario, pathEnd, pressEnd, mario_jump_good_hit)
+    x = pressStart;
 
     if (x < 0)
         x = 0;
@@ -381,15 +380,13 @@ u32 luigi_jump_start(struct Actor *self)
 void luigi_jump_step_forward(struct Actor *self)
 {
     struct Actor *luigi;
-    struct ActorPart *data;
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     SET_SPEED_BY_WEIGHT(self, 160, 40);
     effect_spawn_at(1, POS_PX(luigi), luigi);
     if (ACTOR_ACTIVE(luigi))
     {
-        data = luigi->part;
-        path_set_end(luigi, data->homeX / 0x100 + 0x23, data->homeY / 0x100, data->homeZ / 0x100, -1);
+        AIM_NEAR_HOME(luigi, 0x23, 0);
         path_set_speed(luigi, 0x200);
     }
     HERO_REST(luigi);
@@ -445,30 +442,30 @@ void luigi_jump_fly(struct Actor *self)
 {
     struct Actor *luigi;
     struct Actor *target;
-    s32 lo;
-    s32 mid;
-    s32 hi;
-    s32 rate;
+    s32 pressStart;
+    s32 pathEnd;
+    s32 pressEnd;
+    s32 perFrame;
     s32 result;
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    lo = 0x4000;
-    mid = 0x4000;
+    pressStart = 0x4000;
+    pathEnd = 0x4000;
     path_step(luigi);
-    rate = luigi->motionStart;
-    lo -= rate * 8;
-    hi = rate * 4 + mid;
-    if (luigi->progress < hi)
+    perFrame = luigi->motionStart;
+    pressStart -= perFrame * 8;
+    pressEnd = perFrame * 4 + pathEnd;
+    if (luigi->progress < pressEnd)
         luigi->flags.bits.absTarget = 0;
-    PRESS_ALONE(luigi, B_BUTTON, lo, hi);
-    ON_GOOD_PRESS(luigi, mid, hi, luigi_jump_good_hit)
+    PRESS_ALONE(luigi, B_BUTTON, pressStart, pressEnd);
+    ON_GOOD_PRESS(luigi, pathEnd, pressEnd, luigi_jump_good_hit)
     if (arc_mark_reached(luigi) && ACTOR_ACTIVE(luigi))
     {
         HERO_SET_ACTION(luigi, HERO_FALL);
         luigi->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
-    if (step_reached(luigi, lo))
+    if (step_reached(luigi, pressStart))
         set_cur_flags_both(0x40000000);
     if (step_reached(luigi, PATH_END))
     {

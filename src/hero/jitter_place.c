@@ -81,31 +81,32 @@ void knockback_bros_hammer_mario(struct Actor *self)
     struct Actor *mario;
     struct Actor *luigi;
     struct Actor *target;
-    s32 stepEnd;
-    s32 stepStart;
+    s32 pressEnd;
+    s32 pressStart;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    stepEnd = PATH_END;
-    stepStart = 0;
+    pressEnd = PATH_END;
+    pressStart = 0;
     path_advance_flagged(luigi);
 
-    if (luigi->progress < stepEnd)
+    if (luigi->progress < pressEnd)
     {
         luigi->flags.bits.absTarget = 0;
     }
 
     if (TIMING_RESULT(luigi) == TIMING_PENDING)
     {
-        PRESS_SLOW_DOWN(luigi, stepStart, 20, mario, luigi, target);
-        PRESS_WINDOW(luigi, stepStart, stepEnd, luigi, B_BUTTON, 0, 0x14, 3, 0, -0x28, mario, luigi, target);
+        PRESS_SLOW_DOWN(luigi, pressStart, 20, mario, luigi, target);
+        PRESS_WINDOW(luigi, pressStart, pressEnd, luigi, B_BUTTON, 0, 0x14, 3, 0, -0x28, mario, luigi,
+                     target);
     }
     if (TIMING_RESULT(luigi) == TIMING_PENDING)
     {
-        PRESS_MISSED(luigi, stepEnd, luigi, B_BUTTON, 0, -0x28, mario, luigi, target);
+        PRESS_MISSED(luigi, pressEnd, luigi, B_BUTTON, 0, -0x28, mario, luigi, target);
     }
-    ON_GOOD_PRESS(luigi, stepStart, stepEnd, knockback_bros_strike)
+    ON_GOOD_PRESS(luigi, pressStart, pressEnd, knockback_bros_strike)
 
     if (!luigi->flags.motion.done)
         return;
@@ -285,14 +286,14 @@ void knockback_bros_flatten(struct Actor *self)
     struct Actor *luigi;
     struct Actor *target;
     s32 end;
-    s32 zero;
+    s32 pressStart;
     s32 full;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
     end = PATH_END;
-    zero = 0;
+    pressStart = 0;
     full = PATH_END;
     path_advance_flagged(mario);
     mario->sprite->scaleY = 0x110 - mario->progress / 0x40;
@@ -315,14 +316,14 @@ void knockback_bros_flatten(struct Actor *self)
                 bros_dim_background(0x4C, 0xC);
             }
 
-            PRESS_WINDOW_ADVANCE(mario, zero, full, 0x18, 0, 0x16, 0, mario, luigi, target);
+            PRESS_WINDOW_ADVANCE(mario, pressStart, full, 0x18, 0, 0x16, 0, mario, luigi, target);
 
             if (TIMING_RESULT(mario) == TIMING_PENDING)
             {
                 PRESS_MISSED(mario, end, mario, A_BUTTON, 0x16, 0, mario, luigi, target);
             }
         }
-        ON_GOOD_PRESS(mario, zero, full, knockback_adv_start)
+        ON_GOOD_PRESS(mario, pressStart, full, knockback_adv_start)
     }
     if (!mario->flags.motion.done)
         return;
@@ -352,38 +353,39 @@ void knockback_bros_bat(struct Actor *self)
     struct Actor *mario;
     struct Actor *luigi;
     struct Actor *target;
-    s32 stepEnd;
-    s32 stepMid;
-    s32 rate;
-    s32 leadStep;
-    s32 stepLo;
+    s32 pressEnd;
+    s32 pathEnd;
+    s32 perFrame;
+    s32 slowStart;
+    s32 pressStart;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    stepEnd = PATH_END;
-    stepMid = PATH_END;
+    pressEnd = PATH_END;
+    pathEnd = PATH_END;
     path_advance_flagged(mario);
-    rate = mario->motionStart;
-    leadStep = stepEnd - rate * 10;
-    stepLo = stepEnd - (rate << 3);
-    stepEnd += rate << 1;
+    perFrame = mario->motionStart;
+    slowStart = pressEnd - perFrame * 10;
+    pressStart = pressEnd - perFrame * 8;
+    pressEnd += perFrame * 2;
 
-    if (mario->progress < stepEnd)
+    if (mario->progress < pressEnd)
     {
         mario->flags.bits.absTarget = 0;
     }
 
     if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_SLOW_DOWN(mario, leadStep, 20, mario, luigi, target);
-        PRESS_WINDOW(mario, stepLo, stepEnd, luigi, B_BUTTON, 0x14, 0, 1, 0, -0x28, mario, luigi, target);
+        PRESS_SLOW_DOWN(mario, slowStart, 20, mario, luigi, target);
+        PRESS_WINDOW(mario, pressStart, pressEnd, luigi, B_BUTTON, 0x14, 0, 1, 0, -0x28, mario, luigi,
+                     target);
     }
     if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_MISSED(mario, stepEnd, luigi, B_BUTTON, 0, -0x28, mario, luigi, target);
+        PRESS_MISSED(mario, pressEnd, luigi, B_BUTTON, 0, -0x28, mario, luigi, target);
     }
-    ON_GOOD_PRESS(mario, stepMid, stepEnd, knockback_bros_shoot)
+    ON_GOOD_PRESS(mario, pathEnd, pressEnd, knockback_bros_shoot)
 
     if (!mario->flags.motion.done)
         return;
@@ -414,8 +416,7 @@ void knockback_bros_weak_hit(struct Actor *self)
         SPAWN_HIT_EFFECT_AT(0x6E3, target, 4, 0x10);
         if (ACTOR_ACTIVE(mario))
         {
-            path_set_end(mario, mario->part->homeX / 0x100 + 9, mario->part->homeY / 0x100 + 0x10,
-                         mario->part->homeZ / 0x100, -1);
+            AIM_NEAR_HOME(mario, 9, 0x10);
             SET_JUMP_ARC(mario, mario->baseZ / 0x100 + 0x20, 0x400);
         }
         HERO_PLAY_LOOP(mario, 5, 0x2034);
@@ -482,38 +483,39 @@ void knockback_adv_bat(struct Actor *self)
     struct Actor *mario;
     struct Actor *luigi;
     struct Actor *target;
-    s32 stepEnd;
-    s32 stepStart;
-    s32 rate;
-    s32 lead10;
-    s32 lead8;
+    s32 pressEnd;
+    s32 pathEnd;
+    s32 perFrame;
+    s32 slowStart;
+    s32 pressStart;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    stepEnd = PATH_END;
-    stepStart = PATH_END;
+    pressEnd = PATH_END;
+    pathEnd = PATH_END;
     path_advance_flagged(mario);
-    rate = mario->motionStart;
-    lead10 = stepEnd - rate * 10;
-    lead8 = stepEnd - (rate << 3);
-    stepEnd += rate << 1;
+    perFrame = mario->motionStart;
+    slowStart = pressEnd - perFrame * 10;
+    pressStart = pressEnd - perFrame * 8;
+    pressEnd += perFrame * 2;
 
-    if (mario->progress < stepEnd)
+    if (mario->progress < pressEnd)
     {
         mario->flags.bits.absTarget = 0;
     }
 
     if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_SLOW_DOWN(mario, lead10, 20, mario, luigi, target);
-        PRESS_WINDOW(mario, lead8, stepEnd, luigi, B_BUTTON, 0x18, 0, 1, 0, -0x28, mario, luigi, target);
+        PRESS_SLOW_DOWN(mario, slowStart, 20, mario, luigi, target);
+        PRESS_WINDOW(mario, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, 1, 0, -0x28, mario, luigi,
+                     target);
     }
     if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_MISSED(mario, stepEnd, luigi, B_BUTTON, 0, -0x28, mario, luigi, target);
+        PRESS_MISSED(mario, pressEnd, luigi, B_BUTTON, 0, -0x28, mario, luigi, target);
     }
-    ON_GOOD_PRESS(mario, stepStart, stepEnd, knockback_adv_shoot)
+    ON_GOOD_PRESS(mario, pathEnd, pressEnd, knockback_adv_shoot)
 
     if (!mario->flags.motion.done)
         return;
@@ -543,8 +545,7 @@ void knockback_adv_weak_hit(struct Actor *self)
         SPAWN_HIT_EFFECT_AT(0x6F7, target, 6, 0x14);
         if (ACTOR_ACTIVE(mario))
         {
-            path_set_end(mario, mario->part->homeX / 0x100 + 9, mario->part->homeY / 0x100 + 0x10,
-                         mario->part->homeZ / 0x100, -1);
+            AIM_NEAR_HOME(mario, 9, 0x10);
             SET_JUMP_ARC(mario, mario->baseZ / 0x100 + 0x20, 0x400);
         }
         HERO_PLAY_LOOP(mario, 5, 0x2034);
@@ -577,10 +578,23 @@ void knockback_adv_weak_return(struct Actor *self)
     }
 }
 
-/* (x, y) jitter of hero A for the first repeats, indexed by the repeat count. */
-extern s8 gKnockbackKickFirst[];
-/* Box for the later repeats' random jitter: two corners (x0, y0, x1, y1). */
-extern s8 gKnockbackKickRange[];
+/* PICK_NEXT_WINDOW as it is compiled here */
+#define PICK_NEXT_KNOCKBACK(mario, startField, known, first, range) \
+    {                                                               \
+        s32 round = TIMING_COUNT(mario);                            \
+                                                                    \
+        if (round < known)                                          \
+        {                                                           \
+            mario->dy = first[round][0];                            \
+            mario->dh = first[0][TIMING_COUNT(mario) * 2 + 1];      \
+        }                                                           \
+        else                                                        \
+            PICK_RANDOM_WINDOW(mario, startField, range)            \
+    }
+
+/* Mario's kicks, for PICK_NEXT_KNOCKBACK */
+extern const s8 gKnockbackKickFirst[][2];
+extern const s8 gKnockbackKickRange[];
 
 void knockback_bros_shoot(struct Actor *self)
 {
@@ -604,43 +618,44 @@ void knockback_bros_fly(struct Actor *self)
     struct Actor *mario;
     struct Actor *luigi;
     struct Actor *target;
-    s32 end;
+    s32 pressEnd;
     s32 full;
-    s32 rate;
-    s32 lead10;
-    s32 lead6;
+    s32 perFrame;
+    s32 slowStart;
+    s32 pressStart;
     u32 hit;
     s32 link;
-    s32 tmode;
+    s32 result;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    end = PATH_END;
+    pressEnd = PATH_END;
     full = PATH_END;
     path_step(mario);
-    rate = mario->motionStart;
-    lead10 = end - rate * 10;
-    lead6 = end - rate * 6;
-    end += rate << 2;
+    perFrame = mario->motionStart;
+    slowStart = pressEnd - perFrame * 10;
+    pressStart = pressEnd - perFrame * 6;
+    pressEnd += perFrame * 4;
 
-    if (mario->progress < end)
+    if (mario->progress < pressEnd)
         mario->flags.bits.absTarget = 0;
 
     if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_SLOW_DOWN(mario, lead10, 20, mario, luigi, target);
-        PRESS_WINDOW(mario, lead6, end, mario, A_BUTTON, 0x18, 0, 2, 0x14, -0x14, mario, luigi, target);
+        PRESS_SLOW_DOWN(mario, slowStart, 20, mario, luigi, target);
+        PRESS_WINDOW(mario, pressStart, pressEnd, mario, A_BUTTON, 0x18, 0, 2, 0x14, -0x14, mario, luigi,
+                     target);
     }
     if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_MISSED(mario, end, mario, A_BUTTON, 0x14, -0x14, mario, luigi, target);
+        PRESS_MISSED(mario, pressEnd, mario, A_BUTTON, 0x14, -0x14, mario, luigi, target);
     }
-    tmode = TIMING_RESULT(mario);
+    result = TIMING_RESULT(mario);
 
-    if (tmode != TIMING_PENDING && step_in_window(mario, full, end))
+    if (result != TIMING_PENDING && step_in_window(mario, full, pressEnd))
     {
-        if (tmode > TIMING_MISSED)
+        if (result > TIMING_MISSED)
         {
             hit = HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(3) | HIT_PIERCES | HIT_REACHES |
                   HIT_POPUP_ON_BODY;
@@ -658,7 +673,7 @@ void knockback_bros_fly(struct Actor *self)
             hero_start_return(mario);
             return;
         }
-        if (tmode > TIMING_MISSED)
+        if (result > TIMING_MISSED)
             effect_spawn_at(0x2E7A, POS_PX(mario), target);
         else
             effect_spawn_at(0x6F7, mario->posX / 0x100 + 4, mario->posY / 0x100, mario->posZ / 0x100 + 0x14,
@@ -681,43 +696,44 @@ void knockback_bros_fly_on(struct Actor *self)
     struct Actor *mario;
     struct Actor *luigi;
     struct Actor *target;
-    s32 stepEnd;
-    s32 stepStart;
-    s32 rate;
-    s32 lead10;
-    s32 lead6;
+    s32 pressEnd;
+    s32 pathEnd;
+    s32 perFrame;
+    s32 slowStart;
+    s32 pressStart;
     u32 hit;
     s32 linked;
-    s32 tmode;
+    s32 result;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    stepEnd = PATH_END;
-    stepStart = PATH_END;
+    pressEnd = PATH_END;
+    pathEnd = PATH_END;
     path_step(mario);
-    rate = mario->motionStart;
-    lead10 = stepEnd - rate * 10;
-    lead6 = stepEnd - rate * 6;
-    stepEnd += rate << 2;
+    perFrame = mario->motionStart;
+    slowStart = pressEnd - perFrame * 10;
+    pressStart = pressEnd - perFrame * 6;
+    pressEnd += perFrame * 4;
 
-    if (mario->progress < stepEnd)
+    if (mario->progress < pressEnd)
         mario->flags.bits.absTarget = 0;
 
     if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_SLOW_DOWN(mario, lead10, 20, mario, luigi, target);
-        PRESS_WINDOW(mario, lead6, stepEnd, mario, A_BUTTON, 0x18, 0, 2, 0x14, -0x14, mario, luigi, target);
+        PRESS_SLOW_DOWN(mario, slowStart, 20, mario, luigi, target);
+        PRESS_WINDOW(mario, pressStart, pressEnd, mario, A_BUTTON, 0x18, 0, 2, 0x14, -0x14, mario, luigi,
+                     target);
     }
     if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_MISSED(mario, stepEnd, mario, A_BUTTON, 0x14, -0x14, mario, luigi, target);
+        PRESS_MISSED(mario, pressEnd, mario, A_BUTTON, 0x14, -0x14, mario, luigi, target);
     }
-    tmode = TIMING_RESULT(mario);
+    result = TIMING_RESULT(mario);
 
-    if (tmode != TIMING_PENDING && step_in_window(mario, stepStart, stepEnd))
+    if (result != TIMING_PENDING && step_in_window(mario, pathEnd, pressEnd))
     {
-        if (tmode > TIMING_MISSED)
+        if (result > TIMING_MISSED)
         {
             hit = HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(3) | HIT_PIERCES | HIT_REACHES |
                   HIT_POPUP_ON_BODY;
@@ -735,7 +751,7 @@ void knockback_bros_fly_on(struct Actor *self)
             hero_start_return(mario);
             return;
         }
-        if (tmode > TIMING_MISSED)
+        if (result > TIMING_MISSED)
             effect_spawn_at(0x2E7A, POS_PX(mario), target);
         else
             effect_spawn_at(0x6F7, mario->posX / 0x100 + 4, mario->posY / 0x100, mario->posZ / 0x100 + 0x14,
@@ -753,9 +769,7 @@ void knockback_bros_fly_on(struct Actor *self)
         HERO_PLAY_LOOP(mario, 5, 0x2034);
         if (ACTOR_ACTIVE(mario))
         {
-            struct ActorPart *data = mario->part;
-
-            path_set_end(mario, data->homeX / 0x100 + 9, data->homeY / 0x100 + 0x10, data->homeZ / 0x100, -1);
+            AIM_NEAR_HOME(mario, 9, 0x10);
             SET_JUMP_ARC(mario, mario->baseZ / 0x100 + 0x20, 0x400);
         }
         self->state = knockback_bros_land;
@@ -792,26 +806,8 @@ void knockback_adv_shoot(struct Actor *self)
     struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
     struct Actor *mario = &marioPart->body;
     struct Actor *target = self->target;
-    s32 repeat;
-    s32 jitterX;
-    s32 jitterY;
 
-    repeat = TIMING_COUNT(mario);
-    if (repeat <= 3)
-    {
-        mario->dy = gKnockbackKickFirst[repeat * 2];
-        mario->dh = gKnockbackKickFirst[TIMING_COUNT(mario) * 2 + 1];
-    }
-    else
-    {
-        s8 *box = gKnockbackKickRange;
-
-        RAND_BETWEEN(jitterX, box[0], box[2]);
-        marioPart->body.dy = jitterX;
-
-        RAND_BETWEEN(jitterY, box[1], box[3]);
-        mario->dh = jitterY;
-    }
+    PICK_NEXT_KNOCKBACK(mario, marioPart->body.dy, 4, gKnockbackKickFirst, gKnockbackKickRange);
     effect_spawn_at(0x2FE6, POS_PX(mario) + 8, mario);
     if (ACTOR_ACTIVE(mario))
     {
@@ -828,37 +824,37 @@ void knockback_adv_fly(struct Actor *self)
     struct Actor *mario;
     struct Actor *luigi;
     struct Actor *target;
-    s32 stepEnd;
-    s32 stepMid;
-    s32 rate;
-    s32 leadStep;
-    s32 stepLo;
+    s32 pressEnd;
+    s32 pathEnd;
+    s32 perFrame;
+    s32 slowStart;
+    s32 pressStart;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    stepEnd = PATH_END;
-    stepMid = PATH_END;
+    pressEnd = PATH_END;
+    pathEnd = PATH_END;
     path_step(mario);
-    rate = mario->motionStart;
-    leadStep = stepEnd - rate * 10;
-    stepLo = mario->dy * rate + stepEnd;
-    stepEnd += mario->dh * rate;
+    perFrame = mario->motionStart;
+    slowStart = pressEnd - perFrame * 10;
+    pressStart = mario->dy * perFrame + pressEnd;
+    pressEnd += mario->dh * perFrame;
 
-    if (mario->progress < stepEnd)
+    if (mario->progress < pressEnd)
         mario->flags.bits.absTarget = 0;
 
     if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_SLOW_DOWN(mario, leadStep, 20, mario, luigi, target);
-        PRESS_WINDOW(mario, stepLo, stepEnd, mario, 1, 0, 0x14, 2, 0x14, -0x14, mario, luigi, target);
+        PRESS_SLOW_DOWN(mario, slowStart, 20, mario, luigi, target);
+        PRESS_WINDOW(mario, pressStart, pressEnd, mario, 1, 0, 0x14, 2, 0x14, -0x14, mario, luigi, target);
         if (TIMING_RESULT(mario) == TIMING_PENDING)
         {
-            PRESS_MISSED(mario, stepEnd, mario, 1, 0x14, -0x14, mario, luigi, target);
+            PRESS_MISSED(mario, pressEnd, mario, 1, 0x14, -0x14, mario, luigi, target);
         }
     }
 
-    ON_GOOD_PRESS(mario, stepMid, stepEnd, knockback_adv_kick)
+    ON_GOOD_PRESS(mario, pathEnd, pressEnd, knockback_adv_kick)
 
     if (mario->sprite->flags.bits.animDone)
     {
@@ -871,46 +867,48 @@ void knockback_adv_fly(struct Actor *self)
 /* sprite_set_action ids for a hero standing still, without and with a pose. */
 /* Most jitter hits hero A repeats (0: no limit), indexed by gWorld's difficulty bits. */
 extern const u8 gKnockbackMaxRounds[];
-extern s8 gKnockbackBatFirst[];
-extern s8 gKnockbackBatRange[];
+/* Luigi's blows, for PICK_NEXT_KNOCKBACK */
+extern const s8 gKnockbackBatFirst[][2];
+extern const s8 gKnockbackBatRange[];
 
 void knockback_adv_fly_on(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *luigi;
     struct Actor *target;
-    s32 stepEnd;
-    s32 stepStart;
-    s32 rate;
-    s32 lead10;
-    s32 lo;
+    s32 pressEnd;
+    s32 pathEnd;
+    s32 perFrame;
+    s32 slowStart;
+    s32 pressStart;
     s32 x;
     s32 y;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    stepEnd = PATH_END;
+    pressEnd = PATH_END;
     path_step(mario);
-    rate = mario->motionStart;
-    lead10 = stepEnd - rate * 10;
-    lo = mario->dy * rate + stepEnd;
-    stepEnd += mario->dh * rate;
-    stepStart = PATH_END;
+    perFrame = mario->motionStart;
+    slowStart = pressEnd - perFrame * 10;
+    pressStart = mario->dy * perFrame + pressEnd;
+    pressEnd += mario->dh * perFrame;
+    pathEnd = PATH_END;
 
-    if (mario->progress < stepEnd)
+    if (mario->progress < pressEnd)
         mario->flags.bits.absTarget = 0;
 
     if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_SLOW_DOWN(mario, lead10, 20, mario, luigi, target);
-        PRESS_WINDOW(mario, lo, stepEnd, mario, A_BUTTON, 0, 0x14, 2, 0x14, -0x14, mario, luigi, target);
+        PRESS_SLOW_DOWN(mario, slowStart, 20, mario, luigi, target);
+        PRESS_WINDOW(mario, pressStart, pressEnd, mario, A_BUTTON, 0, 0x14, 2, 0x14, -0x14, mario, luigi,
+                     target);
     }
     if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_MISSED(mario, stepEnd, mario, A_BUTTON, 0x14, -0x14, mario, luigi, target);
+        PRESS_MISSED(mario, pressEnd, mario, A_BUTTON, 0x14, -0x14, mario, luigi, target);
     }
-    ON_GOOD_PRESS(mario, stepStart, stepEnd, knockback_adv_kick)
+    ON_GOOD_PRESS(mario, pathEnd, pressEnd, knockback_adv_kick)
 
     if (step_reached(mario, PATH_END))
         play_sound(0x55, -1);
@@ -930,15 +928,13 @@ void knockback_adv_fly_on(struct Actor *self)
 void knockback_adv_short_recoil(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct ActorPart *data;
 
     if (mario->sprite->flags.bits.animDone)
     {
         HERO_PLAY_LOOP(mario, 5, 0x2034);
         if (ACTOR_ACTIVE(mario))
         {
-            data = mario->part;
-            path_set_end(mario, data->homeX / 0x100 + 9, data->homeY / 0x100 + 16, data->homeZ / 0x100, -1);
+            AIM_NEAR_HOME(mario, 9, 16);
             SET_JUMP_ARC(mario, mario->baseZ / 0x100 + 32, 0x400);
         }
         self->state = knockback_adv_short_land;
@@ -976,37 +972,30 @@ void knockback_adv_kick(struct Actor *self)
     struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
     struct Actor *mario = &marioPart->body;
     struct Actor *target = self->target;
-    struct ActorPart *data;
-    s32 raw;
-    s32 jitterIdx;
-    s32 jx;
-    s32 jy;
+    struct ActorPart *part;
+    s32 timing;
+    s32 round;
     s32 x;
     s32 y;
     s32 tx;
     s32 ty;
+
     target->part->battleFlags.bits.staysUp = 1;
-    raw = mario->u.timing + 1;
-    mario->u.timing = raw;
-    jitterIdx = raw & 0xFFF;
-    if (jitterIdx <= 4)
+    timing = mario->u.timing + 1;
+    mario->u.timing = timing;
+    round = timing & 0xFFF;
+    if (round < 5)
     {
-        mario->dy = gKnockbackBatFirst[jitterIdx * 2];
-        mario->dh = gKnockbackBatFirst[(TIMING_COUNT(mario) * 2) + 1];
+        mario->dy = gKnockbackBatFirst[round][0];
+        mario->dh = gKnockbackBatFirst[0][TIMING_COUNT(mario) * 2 + 1];
     }
     else
-    {
-        s8 *range = gKnockbackBatRange;
-        RAND_BETWEEN(jx, range[0], range[2]);
-        marioPart->body.dy = jx;
-        RAND_BETWEEN(jy, range[1], range[3]);
-        mario->dh = jy;
-    }
+        PICK_RANDOM_WINDOW(mario, marioPart->body.dy, gKnockbackBatRange)
     HIT_TARGET(mario, target,
                HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(5) | HIT_PIERCES | HIT_REACHES |
                    HIT_POPUP_ON_BODY);
-    data = target->part;
-    if ((data->hp > 0) || data->battleFlags.bits.staysUp)
+    part = target->part;
+    if ((part->hp > 0) || part->battleFlags.bits.staysUp)
     {
         tx = target->baseX;
         if (tx < 0)
@@ -1030,10 +1019,7 @@ void knockback_adv_kick(struct Actor *self)
         y = (ty >> 8) + target->ofsY;
         effect_spawn_at(0x2E93, x, y, 0, target);
     }
-    if ((mario->mode.bits.side == SIDE_HERO) || (mario->mode.bits.side == SIDE_ENEMY))
-    {
-        ACTOR_PLAY_ONCE(mario, 6, 0x2034);
-    }
+    HERO_PLAY_ONCE(mario, 6, 0x2034);
     self->state = knockback_adv_rebound;
 }
 
@@ -1041,7 +1027,6 @@ void knockback_adv_kick(struct Actor *self)
 void knockback_adv_rebound(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct ActorPart *data;
     s32 limit;
 
     if (mario->sprite->flags.bits.animDone)
@@ -1056,9 +1041,7 @@ void knockback_adv_rebound(struct Actor *self)
         {
             if (ACTOR_ACTIVE(mario))
             {
-                data = mario->part;
-                path_set_end(mario, data->homeX / 0x100 + 9, data->homeY / 0x100 + 0x10, data->homeZ / 0x100,
-                             -1);
+                AIM_NEAR_HOME(mario, 9, 0x10);
                 SET_JUMP_ARC(mario, mario->baseZ / 0x100 + 0x20, 0x400);
             }
             HERO_PLAY_LOOP(mario, 5, 0x2034);
@@ -1073,43 +1056,44 @@ void knockback_adv_bat_back(struct Actor *self)
     struct Actor *mario;
     struct Actor *luigi;
     struct Actor *target;
-    s32 stepEnd;
-    s32 stepStart;
-    s32 rate;
-    s32 lead20;
-    s32 stepLo;
+    s32 pressEnd;
+    s32 pathEnd;
+    s32 perFrame;
+    s32 slowStart;
+    s32 pressStart;
     s32 oldMode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    stepEnd = PATH_END;
+    pressEnd = PATH_END;
     path_step(mario);
     oldMode = TIMING_RESULT(mario) & 0xF;
-    rate = mario->motionStart;
-    lead20 = stepEnd - rate * 20;
-    stepLo = mario->dy * rate + stepEnd;
-    stepEnd += mario->dh * rate;
-    stepStart = PATH_END;
+    perFrame = mario->motionStart;
+    slowStart = pressEnd - perFrame * 20;
+    pressStart = mario->dy * perFrame + pressEnd;
+    pressEnd += mario->dh * perFrame;
+    pathEnd = PATH_END;
 
-    if (mario->progress < stepEnd)
+    if (mario->progress < pressEnd)
         mario->flags.bits.absTarget = 0;
 
     if ((TIMING_RESULT(mario) & 0xF) == 0)
     {
-        PRESS_SLOW_DOWN(mario, lead20, 20, mario, luigi, target);
+        PRESS_SLOW_DOWN(mario, slowStart, 20, mario, luigi, target);
 
-        PRESS_WINDOW(mario, stepLo, stepEnd, luigi, B_BUTTON, 0x18, -0x18, 2, 0, -0x28, mario, luigi, target);
+        PRESS_WINDOW(mario, pressStart, pressEnd, luigi, B_BUTTON, 0x18, -0x18, 2, 0, -0x28, mario, luigi,
+                     target);
 
         if (TIMING_RESULT(mario) == TIMING_PENDING)
         {
-            PRESS_MISSED(mario, stepEnd, luigi, B_BUTTON, 0, -0x28, mario, luigi, target);
+            PRESS_MISSED(mario, pressEnd, luigi, B_BUTTON, 0, -0x28, mario, luigi, target);
         }
     }
-    ON_GOOD_PRESS(mario, stepStart, stepEnd, knockback_adv_shoot_again)
+    ON_GOOD_PRESS(mario, pathEnd, pressEnd, knockback_adv_shoot_again)
 
     if (TIMING_RESULT(mario) == TIMING_MISSED && TIMING_RESULT(mario) != oldMode &&
-        mario->progress < stepEnd && ACTOR_ACTIVE(luigi))
+        mario->progress < pressEnd && ACTOR_ACTIVE(luigi))
     {
         ACTOR_PLAY_ONCE(luigi, 8, 0x2063);
     }
@@ -1144,26 +1128,8 @@ void knockback_adv_shoot_again(struct Actor *self)
     struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
     struct Actor *mario = &marioPart->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    s32 frame;
-    s32 jitterX;
-    s32 jitterY;
 
-    frame = TIMING_COUNT(mario);
-    if (frame <= 3)
-    {
-        mario->dy = gKnockbackKickFirst[frame * 2];
-        mario->dh = gKnockbackKickFirst[TIMING_COUNT(mario) * 2 + 1];
-    }
-    else
-    {
-        s8 *box = gKnockbackKickRange;
-
-        RAND_BETWEEN(jitterX, box[0], box[2]);
-        marioPart->body.dy = jitterX;
-
-        RAND_BETWEEN(jitterY, box[1], box[3]);
-        mario->dh = jitterY;
-    }
+    PICK_NEXT_KNOCKBACK(mario, marioPart->body.dy, 4, gKnockbackKickFirst, gKnockbackKickRange);
     effect_spawn_at(0x2FE6, mario->posX / 0x100 - 4, mario->posY / 0x100, mario->posZ / 0x100, mario);
     HERO_PLAY_ONCE(luigi, 4, 0x2063);
     HERO_START_PATH(luigi, 4);
@@ -1197,36 +1163,37 @@ void knockback_adv_fly_again(struct Actor *self)
     struct Actor *mario;
     struct Actor *luigi;
     struct Actor *target;
-    s32 stepEnd;
-    s32 stepFull;
-    s32 rate;
-    s32 leadStep;
-    s32 stepLo;
+    s32 pressEnd;
+    s32 pathEnd;
+    s32 perFrame;
+    s32 slowStart;
+    s32 pressStart;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    stepEnd = PATH_END;
-    stepFull = PATH_END;
+    pressEnd = PATH_END;
+    pathEnd = PATH_END;
     path_step(mario);
-    rate = mario->motionStart;
-    leadStep = stepEnd - rate * 12;
-    stepLo = mario->dy * rate + stepEnd;
-    stepEnd += mario->dh * rate;
+    perFrame = mario->motionStart;
+    slowStart = pressEnd - perFrame * 12;
+    pressStart = mario->dy * perFrame + pressEnd;
+    pressEnd += mario->dh * perFrame;
 
-    if (mario->progress < stepEnd)
+    if (mario->progress < pressEnd)
         mario->flags.bits.absTarget = 0;
 
     if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_SLOW_DOWN(mario, leadStep, 20, mario, luigi, target);
-        PRESS_WINDOW(mario, stepLo, stepEnd, mario, A_BUTTON, 0, 0x14, 2, 0x14, -0x14, mario, luigi, target);
+        PRESS_SLOW_DOWN(mario, slowStart, 20, mario, luigi, target);
+        PRESS_WINDOW(mario, pressStart, pressEnd, mario, A_BUTTON, 0, 0x14, 2, 0x14, -0x14, mario, luigi,
+                     target);
     }
     if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_MISSED(mario, stepEnd, mario, A_BUTTON, 0x14, -0x14, mario, luigi, target);
+        PRESS_MISSED(mario, pressEnd, mario, A_BUTTON, 0x14, -0x14, mario, luigi, target);
     }
-    ON_GOOD_PRESS(mario, stepFull, stepEnd, knockback_adv_kick)
+    ON_GOOD_PRESS(mario, pathEnd, pressEnd, knockback_adv_kick)
 
     if (mario->sprite->flags.bits.animDone)
     {
@@ -1241,38 +1208,39 @@ void knockback_adv_fly_on_again(struct Actor *self)
     struct Actor *mario;
     struct Actor *luigi;
     struct Actor *target;
-    s32 stepEnd;
-    s32 stepFull;
-    s32 rate;
-    s32 leadStep;
-    s32 stepLo;
+    s32 pressEnd;
+    s32 pathEnd;
+    s32 perFrame;
+    s32 slowStart;
+    s32 pressStart;
     s32 fxX;
     s32 fxY;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    stepEnd = PATH_END;
-    stepFull = PATH_END;
+    pressEnd = PATH_END;
+    pathEnd = PATH_END;
     path_step(mario);
-    rate = mario->motionStart;
-    leadStep = stepEnd - rate * 12;
-    stepLo = mario->dy * rate + stepEnd;
-    stepEnd += mario->dh * rate;
+    perFrame = mario->motionStart;
+    slowStart = pressEnd - perFrame * 12;
+    pressStart = mario->dy * perFrame + pressEnd;
+    pressEnd += mario->dh * perFrame;
 
-    if (mario->progress < stepEnd)
+    if (mario->progress < pressEnd)
         mario->flags.bits.absTarget = 0;
 
     if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_SLOW_DOWN(mario, leadStep, 20, mario, luigi, target);
-        PRESS_WINDOW(mario, stepLo, stepEnd, mario, A_BUTTON, 0, 0x14, 2, 0x14, -0x14, mario, luigi, target);
+        PRESS_SLOW_DOWN(mario, slowStart, 20, mario, luigi, target);
+        PRESS_WINDOW(mario, pressStart, pressEnd, mario, A_BUTTON, 0, 0x14, 2, 0x14, -0x14, mario, luigi,
+                     target);
     }
     if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_MISSED(mario, stepEnd, mario, A_BUTTON, 0x14, -0x14, mario, luigi, target);
+        PRESS_MISSED(mario, pressEnd, mario, A_BUTTON, 0x14, -0x14, mario, luigi, target);
     }
-    ON_GOOD_PRESS(mario, stepFull, stepEnd, knockback_adv_kick)
+    ON_GOOD_PRESS(mario, pathEnd, pressEnd, knockback_adv_kick)
 
     if (mario->flags.motion.done)
     {
@@ -1287,15 +1255,13 @@ void knockback_adv_fly_on_again(struct Actor *self)
 void knockback_adv_finish_recoil(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct ActorPart *data;
 
     if (mario->sprite->flags.bits.animDone)
     {
         HERO_PLAY_LOOP(mario, 5, 0x2034);
         if (ACTOR_ACTIVE(mario))
         {
-            data = mario->part;
-            path_set_end(mario, data->homeX / 0x100 + 9, data->homeY / 0x100 + 0x10, data->homeZ / 0x100, -1);
+            AIM_NEAR_HOME(mario, 9, 0x10);
             SET_JUMP_ARC(mario, mario->baseZ / 0x100 + 0x20, 0x400);
         }
         self->state = knockback_adv_finish_land;
@@ -1404,7 +1370,6 @@ void cyclone_bros_line_up(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *luigi;
-    struct ActorPart *data;
 
     gWorld->brosMove = BROS_CYCLONE;
     gWorld->mode.bits.advance =
@@ -1417,8 +1382,7 @@ void cyclone_bros_line_up(struct Actor *self)
 
     if (ACTOR_ACTIVE(mario))
     {
-        data = mario->part;
-        path_set_end(mario, data->homeX / 0x100 + 8, data->homeY / 0x100 + 0x10, data->homeZ / 0x100, -1);
+        AIM_NEAR_HOME(mario, 8, 0x10);
         path_set_speed(mario, 0x200);
     }
     HERO_PLAY_LOOP(mario, 0, 0x2034);
@@ -1430,8 +1394,7 @@ void cyclone_bros_line_up(struct Actor *self)
 
     if (ACTOR_ACTIVE(luigi))
     {
-        data = luigi->part;
-        path_set_end(luigi, data->homeX / 0x100 - 10, data->homeY / 0x100 - 0x10, data->homeZ / 0x100, -1);
+        AIM_NEAR_HOME(luigi, -10, -0x10);
         path_set_speed(luigi, 0x200);
     }
     HERO_PLAY_LOOP(luigi, 0, 0x2063);

@@ -82,34 +82,34 @@ void bounce_adv_land(struct Actor *self)
     struct Actor *mario;
     struct Actor *luigi;
     struct Actor *target;
-    s32 end;
-    s32 full;
-    s32 rate;
-    s32 lead10;
-    s32 lead6;
+    s32 pressEnd;
+    s32 pathEnd;
+    s32 perFrame;
+    s32 slowStart;
+    s32 pressStart;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    end = PATH_END;
-    full = PATH_END;
+    pressEnd = PATH_END;
+    pathEnd = PATH_END;
     path_step(luigi);
     PUT_AT_ACTOR(mario, luigi);
-    rate = luigi->motionStart;
-    lead10 = end - rate * 10;
-    lead6 = end - rate * 6;
-    end += rate << 3;
+    perFrame = luigi->motionStart;
+    slowStart = pressEnd - perFrame * 10;
+    pressStart = pressEnd - perFrame * 6;
+    pressEnd += perFrame * 8;
 
-    if (luigi->progress < end)
+    if (luigi->progress < pressEnd)
     {
         luigi->flags.bits.absTarget = 0;
     }
 
     if (TIMING_RESULT(luigi) == TIMING_PENDING)
     {
-        PRESS_SLOW_DOWN(luigi, lead10, 20, mario, luigi, target);
+        PRESS_SLOW_DOWN(luigi, slowStart, 20, mario, luigi, target);
 
-        if (step_in_window(luigi, lead6, end))
+        if (step_in_window(luigi, pressStart, pressEnd))
         {
             hero_show_button(luigi, 2, 0x18, 0, 0);
             if ((gSys.keys[1].pressed & B_BUTTON) != 0)
@@ -128,7 +128,7 @@ void bounce_adv_land(struct Actor *self)
 
         if (TIMING_RESULT(luigi) == TIMING_PENDING)
         {
-            if (step_reached(luigi, end))
+            if (step_reached(luigi, pressEnd))
             {
                 press_mark_b_done();
                 SET_TIMING_RESULT(luigi, TIMING_MISSED);
@@ -136,7 +136,7 @@ void bounce_adv_land(struct Actor *self)
                 bros_undim_background();
                 hero_hide_button(luigi);
             }
-            else if (luigi->progress <= end && (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
+            else if (luigi->progress <= pressEnd && (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
             {
                 press_mark_b_done();
                 if ((gWorld->mode.bits.pressOpen & ~2) == 0)
@@ -150,7 +150,7 @@ void bounce_adv_land(struct Actor *self)
             }
         }
     }
-    ON_GOOD_PRESS(luigi, full, end, bounce_adv_split)
+    ON_GOOD_PRESS(luigi, pathEnd, pressEnd, bounce_adv_split)
 
     if (step_reached(luigi, PATH_END))
     {
@@ -257,16 +257,16 @@ void bounce_adv_luigi_fly(struct Actor *self)
     struct Actor *mario;
     struct Actor *luigi;
     struct Actor *target;
-    s32 full;
-    s32 rate;
-    s32 lead12;
-    s32 lead8;
-    s32 end;
+    s32 pathEnd;
+    s32 perFrame;
+    s32 slowStart;
+    s32 pressStart;
+    s32 pressEnd;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    end = PATH_END;
+    pressEnd = PATH_END;
     path_step(luigi);
 
     if (target->mode.bits.side == SIDE_OUT)
@@ -278,25 +278,25 @@ void bounce_adv_luigi_fly(struct Actor *self)
         return;
     }
 
-    full = PATH_END;
-    rate = luigi->motionStart;
-    lead12 = full + rate * -12;
-    lead8 = full + rate * -8;
-    end -= rate * -2;
+    pathEnd = PATH_END;
+    perFrame = luigi->motionStart;
+    slowStart = pathEnd + perFrame * -12;
+    pressStart = pathEnd + perFrame * -8;
+    pressEnd -= perFrame * -2;
 
-    if (luigi->progress < end)
+    if (luigi->progress < pressEnd)
         luigi->flags.bits.absTarget = 0;
 
     if (TIMING_RESULT(luigi) == TIMING_PENDING)
     {
-        PRESS_SLOW_DOWN(luigi, lead12, 20, mario, luigi, target);
-        PRESS_WINDOW(luigi, lead8, end, luigi, B_BUTTON, 0x18, 0, 2, 0x2E, 0, mario, luigi, target);
+        PRESS_SLOW_DOWN(luigi, slowStart, 20, mario, luigi, target);
+        PRESS_WINDOW(luigi, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, 2, 0x2E, 0, mario, luigi, target);
     }
     if (TIMING_RESULT(luigi) == TIMING_PENDING)
     {
-        PRESS_MISSED(luigi, end, luigi, B_BUTTON, 0x2E, 0, mario, luigi, target);
+        PRESS_MISSED(luigi, pressEnd, luigi, B_BUTTON, 0x2E, 0, mario, luigi, target);
     }
-    PRESS_HIT(luigi, full, end, target,
+    PRESS_HIT(luigi, pathEnd, pressEnd, target,
               HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                   HIT_POPUP_ON_BODY,
               7, 8, 0x6E3, 0x2E29);
@@ -389,16 +389,16 @@ void bounce_adv_mario_fly(struct Actor *self)
     struct Actor *mario;
     struct Actor *luigi;
     struct Actor *target;
-    s32 end;
-    s32 full;
-    s32 rate;
-    s32 lead12;
-    s32 lead8;
+    s32 pressEnd;
+    s32 pathEnd;
+    s32 perFrame;
+    s32 slowStart;
+    s32 pressStart;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    end = PATH_END;
+    pressEnd = PATH_END;
     path_step(mario);
     if (target->mode.bits.side == SIDE_OUT)
     {
@@ -409,25 +409,25 @@ void bounce_adv_mario_fly(struct Actor *self)
         return;
     }
 
-    full = PATH_END;
-    rate = mario->motionStart;
-    lead12 = full + rate * -12;
-    lead8 = full + rate * -8;
-    end -= rate * -2;
+    pathEnd = PATH_END;
+    perFrame = mario->motionStart;
+    slowStart = pathEnd + perFrame * -12;
+    pressStart = pathEnd + perFrame * -8;
+    pressEnd -= perFrame * -2;
 
-    if (mario->progress < end)
+    if (mario->progress < pressEnd)
         mario->flags.bits.absTarget = 0;
 
     if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_SLOW_DOWN(mario, lead12, 20, mario, luigi, target);
-        PRESS_WINDOW(mario, lead8, end, mario, A_BUTTON, 0x18, 0, 2, 0x2E, 0, mario, luigi, target);
+        PRESS_SLOW_DOWN(mario, slowStart, 20, mario, luigi, target);
+        PRESS_WINDOW(mario, pressStart, pressEnd, mario, A_BUTTON, 0x18, 0, 2, 0x2E, 0, mario, luigi, target);
     }
     if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_MISSED(mario, end, mario, A_BUTTON, 0x2E, 0, mario, luigi, target);
+        PRESS_MISSED(mario, pressEnd, mario, A_BUTTON, 0x2E, 0, mario, luigi, target);
     }
-    PRESS_HIT(mario, full, end, target,
+    PRESS_HIT(mario, pathEnd, pressEnd, target,
               HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                   HIT_POPUP_ON_BODY,
               9, 10, 0x6E3, 0x2E29);

@@ -252,6 +252,14 @@
             (actor)->sprite->scaleY = 0x100; \
     }
 
+/* The way to a place near the bro's own one in the battle */
+#define AIM_NEAR_HOME(bro, dx, dy)                                                                          \
+    {                                                                                                       \
+        struct ActorPart *part = (bro)->part;                                                               \
+                                                                                                            \
+        path_set_end(bro, part->homeX / 0x100 + (dx), part->homeY / 0x100 + (dy), part->homeZ / 0x100, -1); \
+    }
+
 /* Puts an actor where another one is. */
 #define PUT_AT_ACTOR(actor, other) \
     (actor)->posX = (other)->posX; \

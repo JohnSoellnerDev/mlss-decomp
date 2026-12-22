@@ -82,23 +82,23 @@ void mario_hand_charge(struct Actor *self)
 {
     struct Actor *mario;
     struct Sprite *node;
-    s32 progressEnd;
-    s32 progressStart;
+    s32 pressEnd;
+    s32 pressStart;
     struct Sprite *spr;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
-    progressEnd = 0x4000;
-    progressStart = 0;
+    pressEnd = 0x4000;
+    pressStart = 0;
     path_advance_flagged(mario);
     node = mario->link.heroNode;
     sprite_show(node);
     node->x = mario->sprite->x + 0x14;
     node->y = mario->sprite->y - 0xE;
     node->depth = mario->sprite->depth - 1;
-    if (mario->progress < progressEnd)
+    if (mario->progress < pressEnd)
         mario->flags.bits.absTarget = 0;
-    PRESS_ALONE(mario, A_BUTTON, progressStart, progressEnd);
-    ON_GOOD_PRESS(mario, progressStart, progressEnd, mario_hand_weak_throw)
+    PRESS_ALONE(mario, A_BUTTON, pressStart, pressEnd);
+    ON_GOOD_PRESS(mario, pressStart, pressEnd, mario_hand_weak_throw)
     if (!mario->flags.motion.done)
         return;
     play_sound(0x158, -1);
@@ -115,22 +115,22 @@ void mario_hand_charged(struct Actor *self)
 {
     struct Actor *mario;
     struct Sprite *node;
-    s32 windowEnd;
-    s32 windowStart;
+    s32 pressEnd;
+    s32 pressStart;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
-    windowEnd = PATH_END;
-    windowStart = 0;
+    pressEnd = PATH_END;
+    pressStart = 0;
     path_advance_flagged(mario);
     node = mario->link.heroNode;
     sprite_show(node);
     node->x = mario->sprite->x + 0x14;
     node->y = mario->sprite->y - 0xE;
     node->depth = mario->sprite->depth - 1;
-    if (mario->progress < windowEnd)
+    if (mario->progress < pressEnd)
         mario->flags.bits.absTarget = 0;
-    PRESS_ALONE(mario, A_BUTTON, windowStart, windowEnd);
-    ON_GOOD_PRESS(mario, windowStart, windowEnd, mario_hand_good_throw)
+    PRESS_ALONE(mario, A_BUTTON, pressStart, pressEnd);
+    ON_GOOD_PRESS(mario, pressStart, pressEnd, mario_hand_good_throw)
     if (mario->flags.motion.done)
         self->state = mario_hand_weak_throw;
 }
@@ -316,23 +316,23 @@ void luigi_hand_charge(struct Actor *self)
 {
     struct Actor *luigi;
     struct Sprite *node;
-    s32 progressEnd;
-    s32 progressStart;
+    s32 pressEnd;
+    s32 pressStart;
     struct Sprite *rec;
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    progressEnd = PATH_END;
-    progressStart = 0;
+    pressEnd = PATH_END;
+    pressStart = 0;
     path_advance_flagged(luigi);
     node = luigi->link.heroNode;
     sprite_show(node);
     node->x = luigi->sprite->x + 0x14;
     node->y = luigi->sprite->y - 0xE;
     node->depth = luigi->sprite->depth - 1;
-    if (luigi->progress < progressEnd)
+    if (luigi->progress < pressEnd)
         luigi->flags.bits.absTarget = 0;
-    PRESS_ALONE(luigi, B_BUTTON, progressStart, progressEnd);
-    ON_GOOD_PRESS(luigi, progressStart, progressEnd, luigi_hand_weak_throw)
+    PRESS_ALONE(luigi, B_BUTTON, pressStart, pressEnd);
+    ON_GOOD_PRESS(luigi, pressStart, pressEnd, luigi_hand_weak_throw)
     if (!luigi->flags.motion.done)
         return;
     play_sound(0x156, -1);
@@ -349,22 +349,22 @@ void luigi_hand_charged(struct Actor *self)
 {
     struct Actor *luigi;
     struct Sprite *node;
-    s32 progressEnd;
-    s32 progressStart;
+    s32 pressEnd;
+    s32 pressStart;
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    progressEnd = PATH_END;
-    progressStart = 0;
+    pressEnd = PATH_END;
+    pressStart = 0;
     path_advance_flagged(luigi);
     node = luigi->link.heroNode;
     sprite_show(node);
     node->x = luigi->sprite->x + 0x14;
     node->y = luigi->sprite->y - 0xE;
     node->depth = luigi->sprite->depth - 1;
-    if (luigi->progress < progressEnd)
+    if (luigi->progress < pressEnd)
         luigi->flags.bits.absTarget = 0;
-    PRESS_ALONE(luigi, B_BUTTON, progressStart, progressEnd);
-    ON_GOOD_PRESS(luigi, progressStart, progressEnd, luigi_hand_good_throw)
+    PRESS_ALONE(luigi, B_BUTTON, pressStart, pressEnd);
+    ON_GOOD_PRESS(luigi, pressStart, pressEnd, luigi_hand_good_throw)
     if (luigi->flags.motion.done)
         self->state = luigi_hand_weak_throw;
 }
