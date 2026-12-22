@@ -31,6 +31,15 @@ enum Dir8
     DIR8_UP_LEFT
 };
 
+/* The four sides that the sprites have pictures for: dir / 2 (OBJ_ANIM_DIR) */
+enum Dir4
+{
+    DIR4_UP,
+    DIR4_RIGHT,
+    DIR4_DOWN,
+    DIR4_LEFT
+};
+
 /* FieldObj.state: how the sprite follows the movement (obj_set_state, obj_refresh_motion). From
  * OBJ_STATE_TURN_WALK on the object also turns to where it is heading. */
 enum ObjState

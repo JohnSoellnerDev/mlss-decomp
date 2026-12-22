@@ -269,4 +269,20 @@ void sharpea_start_wander(struct Room *room, struct FieldObj *enemy, struct Enem
 void sharpea_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void sharpea_start_rush(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 
+/* Starts to wait `frames` frames (enemy_wait); then the step `then` follows. */
+#define ENEMY_WAIT(ai, steps, frames, then) \
+    {                                       \
+        (ai)->waitTimer = (frames);         \
+        (steps)->now = enemy_wait;          \
+        (steps)->afterWait = (then);        \
+    }
+
+/* How far apart two places are along one axis */
+static inline s32 axis_length(s32 delta)
+{
+    if (delta < 0)
+        delta = -delta;
+    return delta;
+}
+
 #endif /* GUARD_ENEMY_ENEMY_MOTION_H */
