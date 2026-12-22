@@ -20,7 +20,6 @@
 #include "system/mt19937.h"
 #include "system/ram_routines.h"
 #include "struct/obj_list_head.h"
-#include "struct/oam_node.h"
 #include "globals.h"
 #include "struct/actor_part.h"
 #include "struct/sprite.h"

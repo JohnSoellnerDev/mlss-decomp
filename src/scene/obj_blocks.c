@@ -11,7 +11,6 @@
 #include "struct/obj_list_head.h"
 #include "globals.h"
 #include "struct/sprite.h"
-#include "struct/block_rec.h"
 
 /* ObjListHead.palSlots: 16 slot words, OBJ_SLOT_FREE when unused, otherwise the owner's kind
    (bits 10-13) and id (bits 0-9). */

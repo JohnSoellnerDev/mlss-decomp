@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/room.h"
-#include "struct/bro_stats.h"
 #include "stack_arg.h"
 #include "field/obj_flags.h"
 #include "hero/hero_follow.h"

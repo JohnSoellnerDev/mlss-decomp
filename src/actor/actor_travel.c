@@ -7,7 +7,6 @@
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/world.h"
-#include "struct/draw_node.h"
 #include "struct/sprite_node.h"
 #include "struct/actor_touch_flags.h"
 #include "actor/actor_candidates.h"

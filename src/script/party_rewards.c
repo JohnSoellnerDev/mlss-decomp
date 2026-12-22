@@ -2,14 +2,13 @@
 /* New-game party setup and reward grants to the party, with a small input helper. */
 
 #include "global.h"
-#include "struct/bro_stats.h"
 #include "struct/party.h"
 #include "system/ram_routines.h"
 #include "script/party_rewards.h"
 #include "system/agb_main.h"
 #include "struct/sys.h"
 #include "agb/libagbsyscall.h"
-#include "struct/gear_row.h"
+#include "struct/items.h"
 #include "globals.h"
 
 extern const struct BroStats gPartyDefaultRecords[];

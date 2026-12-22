@@ -4,18 +4,14 @@
 #include "global.h"
 #include "struct/palette_fader.h"
 #include "struct/battle_work.h"
-#include "struct/oam_node.h"
-#include "struct/level_exp.h"
 #include "struct/frame_rec.h"
 #include "struct/sys.h"
 #include "struct/world.h"
 #include "struct/actor.h"
-#include "struct/bro_stats.h"
 #include "struct/part_template.h"
 #include "struct/slot_entry.h"
-#include "struct/draw_node.h"
 #include "struct/sprite_node.h"
-#include "struct/task_node.h"
+#include "struct/task.h"
 #include "struct/actor_part.h"
 #include "gfx/archive.h"
 #include "system/ram_routines.h"
@@ -36,7 +32,6 @@
 #include "struct/sprite.h"
 #include "struct/obj_list_head.h"
 #include "actor/actor_inline.h"
-#include "struct/palette_slot.h"
 
 struct FrameRecTable
 {

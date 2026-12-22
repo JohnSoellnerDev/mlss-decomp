@@ -13,7 +13,7 @@
 #include "struct/sys.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
-#include "struct/save_ctl.h"
+#include "struct/save_file.h"
 #include "struct/task.h"
 
 /* A fade of the whole screen to or from black or white (anim_task_start) */

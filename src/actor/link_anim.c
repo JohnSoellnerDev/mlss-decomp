@@ -9,7 +9,6 @@
 #include "struct/world.h"
 #include "struct/actor_part.h"
 #include "struct/sys.h"
-#include "struct/draw_node.h"
 #include "struct/sprite_node.h"
 #include "actor/link_anim.h"
 #include "effect/particle_points.h"

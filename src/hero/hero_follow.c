@@ -2,10 +2,9 @@
  * states, pair ring movement and the test-level check. */
 
 #include "global.h"
-#include "struct/vec2.h"
+#include "struct/vec.h"
 #include "struct/script.h"
 #include "struct/room.h"
-#include "struct/room_exit.h"
 #include "struct/obj_list_head.h"
 #include "struct/sys.h"
 #include "field/obj_flags.h"

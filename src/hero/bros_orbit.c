@@ -9,7 +9,6 @@
 #include "struct/sprite.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/actor_part.h"
-#include "struct/bro_stats.h"
 #include "math/motion.h"
 #include "system/ram_routines.h"
 #include "actor/actor_candidates.h"

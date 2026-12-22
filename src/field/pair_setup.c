@@ -16,7 +16,7 @@
 #include "field/obj_move.h"
 #include "system/ram_routines.h"
 #include "agb/libagbsyscall.h"
-#include "struct/vt_slot.h"
+#include "struct/vtable.h"
 #include "globals.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"

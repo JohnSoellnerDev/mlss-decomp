@@ -2,7 +2,7 @@
 #define GUARD_ACTOR_COMPANION_AI_H
 
 #include "global.h"
-#include "struct/enemy_fn.h"
+#include "struct/vtable.h"
 
 struct BoxVol;
 struct FieldObj;

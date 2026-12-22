@@ -10,8 +10,7 @@
 #include "field/obj_entry_update.h"
 #include "struct/field_obj.h"
 #include "field/obj_boxes.h"
-#include "struct/room_exit.h"
-#include "struct/room_zone.h"
+#include "struct/room.h"
 
 struct Bits6Low
 {

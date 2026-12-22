@@ -3,11 +3,9 @@
 
 #include "global.h"
 #include "struct/dialog_window.h"
-#include "struct/iris_buf.h"
-#include "struct/vec2.h"
+#include "struct/vec.h"
 #include "struct/sprite.h"
 #include "struct/game_state.h"
-#include "struct/iris_obj.h"
 #include "struct/game_mode.h"
 #include "struct/sys.h"
 #include "system/ram_routines.h"
@@ -31,9 +29,7 @@
 #include "agb/libagbsyscall.h"
 #include "struct/obj_list_head.h"
 #include "globals.h"
-#include "struct/trans_level.h"
 #include "struct/trans_obj.h"
-#include "struct/trans_step.h"
 #include "struct/task.h"
 
 extern const u8 gSceneTable08cdde80[];

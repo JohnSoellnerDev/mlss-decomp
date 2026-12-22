@@ -2,7 +2,7 @@
 #define GUARD_FIELD_OBJ_SCRIPT_INIT_H
 
 #include "global.h"
-#include "struct/enemy_fn.h"
+#include "struct/vtable.h"
 
 struct FieldObj;
 struct Room;

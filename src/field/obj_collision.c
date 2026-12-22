@@ -6,7 +6,7 @@
 #include "struct/field_obj.h"
 #include "struct/water_shot.h"
 #include "struct/bro_slot.h"
-#include "struct/obj_vtable.h"
+#include "struct/vtable.h"
 #include "stack_arg.h"
 #include "field/map_loader.h"
 #include "field/obj_child_forward.h"
@@ -15,7 +15,7 @@
 #include "scene/obj_blocks.h"
 #include "globals.h"
 #include "struct/map_tile.h"
-#include "struct/room_zone.h"
+#include "struct/room.h"
 
 struct MapTile;
 

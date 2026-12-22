@@ -4,7 +4,7 @@
 #include "struct/palette_fader.h"
 #include "struct/battle_work.h"
 #include "struct/script.h"
-#include "struct/task_node.h"
+#include "struct/task.h"
 #include "struct/sys.h"
 #include "struct/world.h"
 #include "struct/slot_entry.h"

@@ -3,7 +3,7 @@
 
 #include "global.h"
 #include "struct/actor.h"
-#include "struct/gear_effect.h"
+#include "struct/items.h"
 #include "struct/part_template.h"
 
 /* ActorPart.id of the two heroes: the bitwise NOT of their index in gParty. An enemy's id is its index

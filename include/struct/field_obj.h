@@ -3,7 +3,7 @@
 
 #include "global.h"
 #include "struct/bro_slot.h"
-#include "struct/enemy_fn.h"
+#include "struct/vtable.h"
 #include "struct/field_obj_class.h"
 #include "struct/script.h"
 

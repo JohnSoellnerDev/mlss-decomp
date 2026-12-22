@@ -4,7 +4,6 @@
 #include "struct/mini_obj.h"
 #include "struct/task.h"
 #include "struct/dialog_window.h"
-#include "struct/tile_canvas.h"
 
 // The jump-rope minigame (minigame/jump_rope.c, minigame/jump_rope.c).
 
@@ -14,9 +13,9 @@
 // from RAM. Positions are in 1/256 px.
 struct Rope
 {
-    struct Triple points[ROPE_POINTS];
-    struct Triple velocities[ROPE_POINTS];
-    struct Triple prevPoints[ROPE_POINTS];
+    struct Vec3 points[ROPE_POINTS];
+    struct Vec3 velocities[ROPE_POINTS];
+    struct Vec3 prevPoints[ROPE_POINTS];
     u32 gravity; // added to y each frame
     u32 damping; // the part of the speed that stays, 1/256
     u32 segmentLength;

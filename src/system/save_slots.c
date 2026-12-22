@@ -1,7 +1,6 @@
 /* Copies the live game state to and from the selected save slot. */
 
 #include "global.h"
-#include "struct/save_ctl.h"
 #include "struct/save_file.h"
 #include "system/save_slots.h"
 #include "agb/libagbsyscall.h"

@@ -2,7 +2,7 @@
 #define GUARD_STRUCT_MENU_MAP_H
 
 #include "global.h"
-#include "struct/map_anim_slot.h"
+#include "struct/field_map.h"
 #include "struct/task.h"
 
 /* The map behind a menu screen: loaded like struct FieldMap, but it doesn't scroll, and it has 16 tile

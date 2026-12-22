@@ -2,7 +2,7 @@
 
 #include "global.h"
 #include "struct/room.h"
-#include "struct/vt_slot.h"
+#include "struct/vtable.h"
 #include "stack_arg.h"
 #include "field/map_loader.h"
 #include "field/pair_steps.h"

@@ -4,7 +4,7 @@
 #include "struct/hit_entry.h"
 #include "struct/room.h"
 #include "struct/field_obj.h"
-#include "struct/vt_slot.h"
+#include "struct/vtable.h"
 #include "struct/sprite.h"
 #include "field/map_loader.h"
 #include "hero/hero_follow.h"

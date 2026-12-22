@@ -2,7 +2,7 @@
 #define GUARD_ENEMY_ENEMY_MOTION_H
 
 #include "global.h"
-#include "struct/enemy_fn.h"
+#include "struct/vtable.h"
 #include "stack_arg.h"
 
 struct FieldObj;

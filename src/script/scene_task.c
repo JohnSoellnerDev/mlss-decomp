@@ -22,7 +22,6 @@
 #include "struct/task.h"
 #include "struct/slot_entry.h"
 #include "struct/text_obj.h"
-#include "struct/task_node.h"
 
 extern const u8 gObjTaskHandler[];
 extern const u8 gOwnerStateTag[];

@@ -2,7 +2,7 @@
 #define GUARD_EFFECT_EFFECT_SCENE_H
 
 #include "global.h"
-#include "struct/vec2.h"
+#include "struct/vec.h"
 
 struct EffectChild;
 struct EffectHead;

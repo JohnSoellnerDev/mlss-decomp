@@ -6,19 +6,18 @@
 #include "global.h"
 #include "struct/palette_fader.h"
 #include "struct/battle_work.h"
-#include "struct/vec2.h"
+#include "struct/vec.h"
 #include "struct/party.h"
 #include "struct/battle_params.h"
 #include "struct/world.h"
 #include "struct/sprite.h"
 #include "struct/actor.h"
-#include "struct/item_entry.h"
+#include "struct/items.h"
 #include "struct/actor_part.h"
 #include "struct/frame_rec.h"
 #include "struct/sys.h"
 #include "struct/sprite_node.h"
 #include "struct/script.h"
-#include "struct/triple.h"
 #include "gfx/archive.h"
 #include "system/ram_routines.h"
 #include "actor/actor_motion.h"
@@ -44,9 +43,7 @@
 #include "agb/libagbsyscall.h"
 #include "struct/point_model.h"
 #include "globals.h"
-#include "struct/oam_node.h"
 #include "struct/obj_list_head.h"
-#include "struct/task_node.h"
 #include "struct/task.h"
 
 struct StreamObj
@@ -2395,8 +2392,8 @@ void build_iris_rows(s32 x, s32 y, s32 z, u32 radius)
  * Does nothing unless savedIrq is set. */
 void scale_point_list(s32 scaleX, s32 scaleY, s32 scaleZ)
 {
-    struct Triple *points;
-    struct Triple swap;
+    struct Vec3 *points;
+    struct Vec3 swap;
     s32 count;
     s32 reverseOrder;
     s32 i;
@@ -2429,8 +2426,8 @@ void scale_point_list(s32 scaleX, s32 scaleY, s32 scaleZ)
  * camera). */
 void rotate_point_list_shifted(s32 angle)
 {
-    struct Triple *points;
-    struct Triple swap;
+    struct Vec3 *points;
+    struct Vec3 swap;
     s32 cosine;
     s32 sine;
     s32 y;
@@ -2466,7 +2463,7 @@ void rotate_point_list_shifted(s32 angle)
 /* While the special (iris) mode is on, turns its point list by angle (0-255) in the x/z plane. */
 void rotate_point_list_y(s32 angle)
 {
-    struct Triple *points;
+    struct Vec3 *points;
     s32 cosine;
     s32 sine;
     s32 x;
@@ -2495,8 +2492,8 @@ void rotate_point_list_y(s32 angle)
  * camera). */
 void rotate_point_list(s32 angle)
 {
-    struct Triple *points;
-    struct Triple swap;
+    struct Vec3 *points;
+    struct Vec3 swap;
     s32 cosine;
     s32 sine;
     s32 x;
@@ -2532,9 +2529,9 @@ void rotate_point_list(s32 angle)
 void rasterize_outline_rows(s32 x, s32 y, s32 z)
 {
     u8 *rows;
-    struct Triple *pts;
-    struct Triple *p;
-    struct Triple cur;
+    struct Vec3 *pts;
+    struct Vec3 *p;
+    struct Vec3 cur;
     u32 n;
     s32 prevX;
     s32 prevY;
@@ -2956,7 +2953,7 @@ void stream_next_halfword(struct StreamObj *obj)
 /* While the special mode is on, moves each of its points by (dx, dy, dz) whole pixels. */
 void add_offset_to_records(s32 dx, s32 dy, s32 dz)
 {
-    struct Triple *points;
+    struct Vec3 *points;
     s32 count;
     s32 i;
 
@@ -2977,7 +2974,7 @@ void add_offset_to_records(s32 dx, s32 dy, s32 dz)
    point in whole pixels, stored as 8.8 fixed point. */
 void load_records_from_stream(s16 *stream)
 {
-    struct Triple *points;
+    struct Vec3 *points;
     s32 count;
     s32 i;
 

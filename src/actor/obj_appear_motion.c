@@ -3,8 +3,7 @@
 
 #include "global.h"
 #include "struct/obj_list.h"
-#include "struct/obj_list_node.h"
-#include "struct/vt_slot.h"
+#include "struct/vtable.h"
 #include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "actor/obj_appear_motion.h"

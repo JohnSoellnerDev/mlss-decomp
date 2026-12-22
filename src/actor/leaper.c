@@ -1,7 +1,6 @@
 /* Leaper that sways and then leaps at hero A, and the object that keeps hopping on its home spot. */
 
 #include "global.h"
-#include "struct/iris_buf.h"
 #include "struct/sprite.h"
 #include "struct/game_state.h"
 #include "system/ram_routines.h"

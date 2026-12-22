@@ -3,7 +3,7 @@
 
 #include "global.h"
 #include "struct/sprite.h"
-#include "struct/oam_node.h"
+#include "struct/obj_list_head.h"
 #include "system/ram_routines.h"
 #include "gfx/sprite_parts.h"
 #include "system/agb_main.h"

@@ -3,11 +3,10 @@
 
 #include "global.h"
 #include "struct/actor_part.h"
-#include "struct/draw_node.h"
 #include "struct/part_template.h"
 #include "struct/sprite_node.h"
-#include "struct/task_node.h"
-#include "struct/triple.h"
+#include "struct/task.h"
+#include "struct/vec.h"
 
 struct Sprite;
 
@@ -97,7 +96,7 @@ struct BattleWork
         } tiles;
     } lines;
 
-    struct Triple points[32]; /* World.count270 of them */
+    struct Vec3 points[32]; /* World.count270 of them */
 
     struct FleeTuning flee; /* shares its place with the tiles (WORK_TILES) */
     u8 tiles[0x39A0 - sizeof(struct FleeTuning)];

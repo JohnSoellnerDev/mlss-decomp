@@ -2,7 +2,7 @@
 
 #include "global.h"
 #include "struct/room.h"
-#include "struct/vt_slot.h"
+#include "struct/vtable.h"
 #include "field/pair_ab_step.h"
 #include "field/pair_state_4d_64.h"
 #include "field/pair_steps.h"

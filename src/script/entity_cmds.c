@@ -2,7 +2,7 @@
 
 #include "global.h"
 #include "struct/sprite.h"
-#include "struct/party_sprite_rec.h"
+#include "struct/party.h"
 #include "struct/script.h"
 #include "struct/record.h"
 #include "field/obj_state.h"
@@ -19,7 +19,6 @@
 #include "script/entity_cmds.h"
 #include "struct/room.h"
 #include "struct/field_obj.h"
-#include "struct/sprite.h"
 
 struct FieldObj;
 void flags_obj_set_mode(struct FieldObj *obj, s8 mode);

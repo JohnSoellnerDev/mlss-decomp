@@ -185,7 +185,7 @@ static inline void vec3_set(s32 *v, s32 x, s32 y, s32 z)
 }
 
 /* d = a - b */
-static inline void triple_sub(struct Triple *d, struct Triple *a, struct Triple *b)
+static inline void triple_sub(struct Vec3 *d, struct Vec3 *a, struct Vec3 *b)
 {
     d->x = a->x - b->x;
     d->y = a->y - b->y;
@@ -193,7 +193,7 @@ static inline void triple_sub(struct Triple *d, struct Triple *a, struct Triple 
 }
 
 /* a += b */
-static inline void triple_add(struct Triple *a, struct Triple *b)
+static inline void triple_add(struct Vec3 *a, struct Vec3 *b)
 {
     a->x += b->x;
     a->y += b->y;
@@ -1290,7 +1290,7 @@ void obj_init_triples_class(struct MissMarks *obj)
 }
 
 /* Gives child `slot` (1 to 3) of `group` (0 or 1) the script gObjScript08213a04 and clears its
- * counters. The children sit in obj->unk4 as a 2 x 3 table of object pointers (struct Triples). */
+ * counters. The children sit in obj->unk4 as a 2 x 3 table of object pointers (struct Vec3). */
 void obj_set_child_class_3a04(struct MissMarks *obj, u32 group, u32 slot)
 {
     u32 index = slot - 1;
@@ -1482,14 +1482,14 @@ struct MiniObjList *obj_init_empty(struct MiniObjList *list)
     return list;
 }
 
-/* Clears the low two bits of unk5A, copies the position triple at unk18 to unk30, stores (a, b, c)
-   as the home triple at unk24, and sets bit 0 of unk5A when flag is non-zero. */
+/* Clears the low two bits of unk5A, copies the start position, stores (a, b, c)
+   as the target, and sets bit 0 of unk5A when flag is non-zero. */
 void obj_set_home_params(struct MiniObj *obj, u32 a, u32 b, u32 c, SlotFlagArg flag)
 {
     u32 flagValue = flag.value;
-    struct Triple *saved;
-    struct Triple *pos;
-    struct Triple *home;
+    struct Vec3 *saved;
+    struct Vec3 *pos;
+    struct Vec3 *home;
 
     obj->jumpFlags &= 0xFFFC;
     saved = &obj->start;

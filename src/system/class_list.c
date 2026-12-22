@@ -2,11 +2,10 @@
    asked (flags bit 0), and a doubly linked list of class objects. */
 
 #include "global.h"
-#include "struct/trans_step.h"
+#include "struct/trans_obj.h"
 #include "struct/field_obj.h"
 #include "struct/obj_list.h"
-#include "struct/obj_list_node.h"
-#include "struct/vt_entry.h"
+#include "struct/vtable.h"
 #include "system/class_list.h"
 #include "globals.h"
 #include "system/agb_main.h"

@@ -1,5 +1,5 @@
-#ifndef GUARD_STRUCT_VEC2_H
-#define GUARD_STRUCT_VEC2_H
+#ifndef GUARD_STRUCT_VEC_H
+#define GUARD_STRUCT_VEC_H
 
 #include "global.h"
 
@@ -12,4 +12,11 @@ struct Vec2
 
 #define VEC2_COPY(dst, src) (*(dst) = *(src))
 
-#endif // GUARD_STRUCT_VEC2_H
+struct Vec3
+{
+    s32 x;
+    s32 y;
+    s32 z;
+};
+
+#endif // GUARD_STRUCT_VEC_H

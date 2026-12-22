@@ -4,7 +4,7 @@
 #include "global.h"
 #include "struct/task.h"
 #include "struct/tile_ring.h"
-#include "struct/vec2.h"
+#include "struct/vec.h"
 
 struct DigitCounter;
 struct IrisObj;

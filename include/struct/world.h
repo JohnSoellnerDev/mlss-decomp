@@ -2,10 +2,10 @@
 #define GUARD_STRUCT_WORLD_H
 
 #include "global.h"
-#include "struct/battle_entry.h"
+#include "struct/battle_params.h"
 #include "struct/actor_part.h"
 #include "struct/text_printer.h"
-#include "struct/task_node.h"
+#include "struct/task.h"
 
 struct MapTile;
 

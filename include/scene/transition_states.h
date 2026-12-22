@@ -17,7 +17,7 @@ struct TransPlayStep;
 struct TransSpawn;
 struct TransStep;
 struct TransTutorialStep;
-#include "struct/vec2.h"
+#include "struct/vec.h"
 
 /* Transition state machines and their transition object classes: setup, per-frame steps, sprites and state
  * changes. */

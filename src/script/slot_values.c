@@ -5,9 +5,7 @@
 #include "struct/sprite.h"
 #include "struct/slot_entry.h"
 #include "struct/party.h"
-#include "struct/level_exp.h"
 #include "struct/script.h"
-#include "struct/bro_stats.h"
 #include "struct/task.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
@@ -27,12 +25,11 @@
 #include "actor/actor_candidates.h"
 #include "menu/result_screen.h"
 #include "text/text_window.h"
-#include "struct/item_entry.h"
+#include "struct/items.h"
 #include "globals.h"
 #include "script/slot_cmds.h"
 #include "gfx/sprite_objects.h"
 #include "menu/menu_objects.h"
-#include "struct/sprite.h"
 
 struct SubStartCmd
 {

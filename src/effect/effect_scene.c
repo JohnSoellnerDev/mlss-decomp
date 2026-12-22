@@ -2,12 +2,11 @@
  * the drop, banner and sliding-sprite effects. */
 
 #include "global.h"
-#include "struct/vec2.h"
+#include "struct/vec.h"
 #include "struct/child_obj.h"
 #include "struct/tile_ring.h"
-#include "struct/obj_vtable.h"
 #include "struct/sys.h"
-#include "struct/vt_slot.h"
+#include "struct/vtable.h"
 #include "effect/banner_effects.h"
 #include "effect/effect_scene.h"
 #include "system/agb_main.h"
@@ -18,7 +17,6 @@
 #include "system/class_list.h"
 #include "agb/libagbsyscall.h"
 #include "struct/obj_list_head.h"
-#include "struct/base_obj.h"
 #include "globals.h"
 #include "struct/sprite.h"
 

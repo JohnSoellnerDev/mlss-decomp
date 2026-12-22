@@ -82,7 +82,7 @@ u32 rand_scaled(u32 lo, u32 span)
 }
 
 /* dst -= src, component by component. */
-void vec3_sub_ops(struct Triple *dst, struct Triple *src)
+void vec3_sub_ops(struct Vec3 *dst, struct Vec3 *src)
 {
     dst->x -= src->x;
     dst->y -= src->y;
@@ -90,7 +90,7 @@ void vec3_sub_ops(struct Triple *dst, struct Triple *src)
 }
 
 /* dst = a - b, component by component (the mirror of vec3_add_to). */
-void triple_sub_to(struct Triple *dst, struct Triple *a, struct Triple *b)
+void triple_sub_to(struct Vec3 *dst, struct Vec3 *a, struct Vec3 *b)
 {
     dst->x = a->x - b->x;
     dst->y = a->y - b->y;
@@ -98,7 +98,7 @@ void triple_sub_to(struct Triple *dst, struct Triple *a, struct Triple *b)
 }
 
 /* Adds src to dst component by component (dst += src). */
-void triple_add(struct Triple *dst, struct Triple *src)
+void triple_add(struct Vec3 *dst, struct Vec3 *src)
 {
     dst->x += src->x;
     dst->y += src->y;
@@ -106,7 +106,7 @@ void triple_add(struct Triple *dst, struct Triple *src)
 }
 
 /* Adds two Triples component by component: dst = a + b. dst may be a or b. */
-void vec3_add_to(struct Triple *dst, struct Triple *a, struct Triple *b)
+void vec3_add_to(struct Vec3 *dst, struct Vec3 *a, struct Vec3 *b)
 {
     dst->x = a->x + b->x;
     dst->y = a->y + b->y;
@@ -114,7 +114,7 @@ void vec3_add_to(struct Triple *dst, struct Triple *a, struct Triple *b)
 }
 
 /* Copies src into dst, component by component (dst = src). */
-void triple_copy(struct Triple *dst, struct Triple *src)
+void triple_copy(struct Vec3 *dst, struct Vec3 *src)
 {
     dst->x = src->x;
     dst->y = src->y;
@@ -122,7 +122,7 @@ void triple_copy(struct Triple *dst, struct Triple *src)
 }
 
 /* Sets all three components of dst to x, y and z. */
-void triple_set(struct Triple *dst, s32 x, s32 y, s32 z)
+void triple_set(struct Vec3 *dst, s32 x, s32 y, s32 z)
 {
     dst->x = x;
     dst->y = y;

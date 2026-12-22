@@ -5,7 +5,6 @@
 #include "struct/actor.h"
 #include "struct/sprite.h"
 #include "struct/actor_part.h"
-#include "struct/draw_node.h"
 #include "struct/sprite_node.h"
 #include "actor/actor_candidates.h"
 #include "actor/fall_states.h"
@@ -19,7 +18,7 @@
 #include "system/agb_main.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
-#include "struct/task_node.h"
+#include "struct/task.h"
 #include "actor/actor_inline.h"
 
 /* Drops the object towards its base point: the x/y offsets lose 3/256 each frame, the height

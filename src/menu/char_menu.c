@@ -8,9 +8,6 @@
 #include "struct/script.h"
 #include "struct/party.h"
 #include "system/link_window.h"
-#include "struct/gear_row.h"
-#include "struct/bro_stats.h"
-#include "struct/gear8_row.h"
 #include "struct/sprite.h"
 #include "struct/area_entry.h"
 #include "system/ram_routines.h"
@@ -34,9 +31,9 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 #include "struct/task.h"
-#include "struct/map_anim_slot.h"
+#include "struct/field_map.h"
 #include "struct/map_picture.h"
-#include "struct/item_entry.h"
+#include "struct/items.h"
 
 #define BRO(i) (gParty->bros[i])
 

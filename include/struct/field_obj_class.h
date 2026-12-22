@@ -2,7 +2,7 @@
 #define GUARD_STRUCT_FIELD_OBJ_CLASS_H
 
 #include "global.h"
-#include "struct/obj_method.h"
+#include "struct/vtable.h"
 
 struct FieldObj;
 struct OamNode;

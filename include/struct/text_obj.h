@@ -3,7 +3,22 @@
 
 #include "global.h"
 #include "struct/text_printer.h"
-#include "struct/tile_heap.h"
+
+struct TileHeapBlock
+{
+    struct TileHeapBlock *next;
+    u32 start;
+    u32 size;
+};
+
+/* An allocator for a region of VRAM, the tiles of a text layer. The block records are kept outside of it. */
+struct TileHeap
+{
+    struct TileHeapBlock *used;
+    struct TileHeapBlock *free;  /* sorted by address */
+    struct TileHeapBlock *spare; /* unused records */
+    struct TileHeapBlock *records;
+};
 
 /* TextSlot.flags: bits 0-2 the frame style, bits 3-6 the pointer sprite's style (none when bits 3-5 are
  * clear), bits 8-10 how it is placed (0: flipped vertically, 1: at a tile row). */

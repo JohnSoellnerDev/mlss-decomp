@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/battle_work.h"
 #include "struct/sprite.h"
-#include "struct/draw_node.h"
 #include "struct/sprite_node.h"
 #include "struct/world.h"
 #include "struct/actor.h"

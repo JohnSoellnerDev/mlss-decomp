@@ -2,9 +2,9 @@
 #define GUARD_STRUCT_MINI_OBJ_H
 
 #include "global.h"
-#include "struct/obj_method.h"
+#include "struct/vtable.h"
 #include "struct/task.h"
-#include "struct/triple.h"
+#include "struct/vec.h"
 
 struct Sprite;
 
@@ -48,9 +48,9 @@ struct MiniObj
     const struct MiniObjClass *vtable;
     struct Sprite *sprite;
     struct Sprite *shadow;
-    struct Triple pos;
-    struct Triple target; /* of the move, or the center of the circle */
-    struct Triple start;  /* where the move began, relative to the center for the circle */
+    struct Vec3 pos;
+    struct Vec3 target; /* of the move, or the center of the circle */
+    struct Vec3 start;  /* where the move began, relative to the center for the circle */
     s32 jumpY;            /* height offset, negative is up */
     u32 state;            /* enum MiniObjState */
     const s16 *script;    /* what obj_script_step runs, NULL: nothing */

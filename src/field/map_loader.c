@@ -3,7 +3,7 @@
 
 #include "global.h"
 #include "struct/sys.h"
-#include "struct/battle_map.h"
+#include "struct/battle_params.h"
 #include "struct/field_map.h"
 #include "struct/map_picture.h"
 #include "struct/menu_map.h"

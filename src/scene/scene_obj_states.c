@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/actor_part.h"
-#include "struct/draw_node.h"
 #include "struct/sprite_node.h"
 #include "struct/world.h"
 #include "struct/script.h"
@@ -20,7 +19,7 @@
 #include "system/interwork_glue.h"
 #include "globals.h"
 #include "struct/actor.h"
-#include "struct/task_node.h"
+#include "struct/task.h"
 
 struct AngleStep
 {

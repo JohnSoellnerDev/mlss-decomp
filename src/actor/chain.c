@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/actor.h"
-#include "struct/draw_node.h"
 #include "struct/sprite_node.h"
 #include "struct/sys.h"
 #include "struct/world.h"

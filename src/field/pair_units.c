@@ -9,7 +9,7 @@
 #include "field/obj_child_forward.h"
 #include "field/obj_collision.h"
 #include "field/obj_motion.h"
-#include "struct/vt_slot.h"
+#include "struct/vtable.h"
 #include "struct/task.h"
 #include "field/pair_units.h"
 #include "struct/field_obj.h"

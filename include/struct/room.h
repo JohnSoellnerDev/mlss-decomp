@@ -2,12 +2,72 @@
 #define GUARD_STRUCT_ROOM_H
 
 #include "global.h"
-#include "struct/vec2.h"
+#include "struct/vec.h"
 #include "struct/hit_entry.h"
 #include "struct/battle_params.h"
 #include "struct/bro_slot.h"
 #include "struct/task.h"
 #include "struct/unpack_job.h"
+
+/* A place where the bros leave the room, and where they get to (gSceneDataPtrTable: a list per room). A
+ * cell is 16 pixels wide. */
+struct RoomExit
+{
+    u8 left; /* the cells it covers */
+    u8 top;
+    u8 right;
+    u8 bottom;
+    u16 fixedPlace : 1; /* they come in at one point, else as far along the edge as they left */
+    u16 dir : 3; /* the direction they walk out and in */
+    u16 upperFloor : 1; /* it is on the upper floor of its cells */
+    u16 toUpperFloor : 1; /* and leads to the upper floor there */
+    u16 room : 9;
+    u16 unk5_7 : 1;
+    u8 filler6;
+    u8 cellX; /* where they come in, */
+    u8 cellY;
+    u8 pixelX : 4; /* and the point in that cell */
+    u8 pixelY : 4;
+    u8 walkIn : 1; /* they walk in from the edge */
+    u8 last : 1; /* the list ends here */
+    u8 unkA_2 : 6;
+    u8 fillerB;
+};
+
+/* A box in the room that starts a script when a bro is in it (find_table_entry). A cell is 16 pixels wide,
+ * heights are in 8 pixels. */
+struct RoomZone
+{
+    u8 cellX;
+    u8 cellY;
+    u8 width;
+    u8 depth;
+    u8 z; /* bits 0-6; ZONE_ALWAYS */
+    u8 height; /* bits 0-6, 0x7F: no upper end; ZONE_ENDS_ACTION */
+    u8 trigger; /* bits 0-1, enum ZoneTrigger */
+    u8 script[4];
+} __attribute__((packed));
+
+#define ZONE_SIZE_MASK 0x7F
+#define ZONE_ALWAYS(zone) ((zone)->z >> 7) /* also while he stays in it or flies over it */
+#define ZONE_ENDS_ACTION(zone) ((zone)->height >> 7) /* an action of both bros is ended first */
+
+enum ZoneTrigger
+{
+    ZONE_TOUCH, /* he touches it */
+    ZONE_INSIDE, /* he stands well inside */
+    ZONE_BUTTON /* and presses his button (3: the same) */
+};
+
+#define ZONE_TRIGGER(zone) ((zone)->trigger & 3)
+
+/* What Room.zoneTable points at; the zones lie before it. */
+struct RoomZoneTable
+{
+    u8 enterScript[4]; /* runs when the bros come in */
+    u8 count;
+    u8 offset[2]; /* back to the first zone */
+};
 
 struct RoomExit;
 struct RoomZone;

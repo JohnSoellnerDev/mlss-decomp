@@ -4,7 +4,6 @@
 #include <string.h>
 #include "global.h"
 #include "struct/screen_timer.h"
-#include "struct/tile_heap.h"
 #include "system/ram_routines.h"
 #include "struct/party.h"
 #include "struct/sprite.h"
@@ -19,11 +18,10 @@
 #include "scene/obj_blocks.h"
 #include "text/text_printer.h"
 #include "agb/libagbsyscall.h"
-#include "struct/item_entry.h"
+#include "struct/items.h"
 #include "globals.h"
 #include "struct/script.h"
 #include "struct/slot_entry.h"
-#include "struct/bro_stats.h"
 #include "text/text_box.h"
 
 extern u8 tile_shift_upload[];

@@ -5,7 +5,7 @@
 #include "struct/sprite.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/task_node.h"
+#include "struct/task.h"
 #include "struct/world.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/slot_entry.h"

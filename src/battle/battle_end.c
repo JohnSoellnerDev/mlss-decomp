@@ -5,7 +5,7 @@
 #include "struct/battle_work.h"
 #include "struct/party.h"
 #include "struct/part_template.h"
-#include "struct/task_node.h"
+#include "struct/task.h"
 #include "actor/actor_motion.h"
 #include "battle/battle_display.h"
 #include "battle/battle_end.h"
@@ -26,7 +26,6 @@
 #include "gfx/archive.h"
 #include "globals.h"
 #include "struct/actor.h"
-#include "struct/bro_stats.h"
 #include "struct/actor_part.h"
 
 /* sound played when a hero marker can't be used (the buzzer) */

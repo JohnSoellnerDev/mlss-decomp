@@ -6,7 +6,6 @@
 #include "actor/actor_candidates.h"
 #include "struct/world.h"
 #include "globals.h"
-#include "struct/oam_node.h"
 #include "struct/obj_list_head.h"
 
 extern s8 gTable400Timer[];

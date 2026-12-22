@@ -5,7 +5,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/party.h"
-#include "struct/task_node.h"
+#include "struct/task.h"
 
 /* Which hero (PARTY_*) the object attacks: its owner. A macro because the stores have to stay in both branches. */
 #define SET_ATTACKED_HERO(var, obj)                  \

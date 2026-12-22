@@ -2,7 +2,7 @@
 #define GUARD_MINIGAME_JUMP_ROPE_H
 
 #include "global.h"
-#include "struct/triple.h"
+#include "struct/vec.h"
 #include "stack_arg.h"
 
 struct DialogWindow;
@@ -20,7 +20,7 @@ struct RopeJump;
 struct Shot;
 struct TileCanvas;
 struct TimeBar;
-struct Triple;
+struct Vec3;
 
 /* Jump-rope minigame: its text windows and tiles, rope and grid lines, the turners and brothers, shots and
  * orbiters, and the screen state machine. */
@@ -93,12 +93,12 @@ void path_free(struct Rope *obj, u32 free_flag);
 struct Rope *path_init(struct Rope *obj, u32 gravity, u32 damping, u32 segmentLength);
 void obj_remove_task_eb10(struct MiniDrawTask *obj, u32 flags);
 struct MiniDrawTask *init_vt_08cdeb10(struct MiniDrawTask *obj, u8 kind, const u8 *tag);
-void obj_place_child(struct PairPart *obj, u32 mode, u32 angle, struct Triple *center, u32 anim);
+void obj_place_child(struct PairPart *obj, u32 mode, u32 angle, struct Vec3 *center, u32 anim);
 struct PlayerPair *create_obj_group_main(struct PlayerPair *group, struct MiniObjList *objList, s32 x, s32 y,
                                          s32 z);
 void obj_place_pair(struct PlayerPair *group, u32 mode);
 void grid_lines_obj_step_motion(struct PlayerPair *obj, void *region, struct MiniObjList *list);
-struct Shot *obj_init_projectile(struct Shot *obj, struct Triple *src, struct Triple *dst, u32 kind);
+struct Shot *obj_init_projectile(struct Shot *obj, struct Vec3 *src, struct Vec3 *dst, u32 kind);
 void obj_line_bounce_step(struct Shot *shot, struct PlayerPair *pair, struct MiniObjList *objs);
 u8 obj_check_contact(struct Shot *shot, struct PairPart *target);
 struct Orbiter *obj_init_bullet(struct Orbiter *obj, s32 centerX, s32 centerZ, s32 angle, u32 radiusX,
@@ -106,7 +106,7 @@ struct Orbiter *obj_init_bullet(struct Orbiter *obj, s32 centerX, s32 centerZ, s
 u8 obj_node_update(struct Orbiter *obj, struct PlayerPair *pair, u32 turn, struct MiniObjList *list);
 struct TimeBar *obj_init_counter(struct TimeBar *bar);
 void obj_counter_step(struct TimeBar *bar);
-void obj_clamp_pos(void *unused, struct Triple *pos, struct Triple *vel);
+void obj_clamp_pos(void *unused, struct Vec3 *pos, struct Vec3 *vel);
 struct RingGame *obj_init_screen(struct RingGame *screen, u8 prio, const u8 *tag);
 void obj_destroy_all(struct RingGame *screen, u32 freeMem);
 void child_states_obj_run_state(struct RingGame *screen);
@@ -126,8 +126,8 @@ void obj_counter_reset(struct TimeBar *bar);
 void obj_children_destroy(struct TimeBar *bar, u32 freeObj);
 void obj_remove_if_child_flagged(struct MiniObj *obj, struct MiniObjList *list);
 void obj_destroy_eb98(struct MiniObj *obj, u32 flags);
-struct MiniObj *obj_init_sprite_offset(struct MiniObj *obj, struct Triple *pos, s32 offX, s32 offZ);
-void obj_init_fields_8c_load(struct Orbiter *obj, struct Triple *target, u16 shotKind);
+struct MiniObj *obj_init_sprite_offset(struct MiniObj *obj, struct Vec3 *pos, s32 offX, s32 offZ);
+void obj_init_fields_8c_load(struct Orbiter *obj, struct Vec3 *target, u16 shotKind);
 void child_states_obj_orbit_step(struct Orbiter *obj);
 void obj_destroy_eba8(struct MiniObj *obj, u32 flags);
 u8 obj_near_mark(struct Shot *shot, struct PairPart *part);

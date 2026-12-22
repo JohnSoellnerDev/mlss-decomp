@@ -6,7 +6,7 @@
 /* Matrix and vector math, plus the 3D transform nodes and model. All numbers are 8.8 fixed point; the classes
  * were C++ ones with a vtable each. */
 
-struct Vec3
+struct Vec3Obj
 {
     s32 x;
     s32 y;
@@ -23,8 +23,8 @@ struct Mat4
 
 struct T3dVertex
 {
-    struct Vec3 pos;
-    struct Vec3 normal; /* the mean of its faces' normals */
+    struct Vec3Obj pos;
+    struct Vec3Obj normal; /* the mean of its faces' normals */
     s32 screenX;
     s32 screenY;
     s32 faceCount; /* faces that share the vertex */
@@ -38,7 +38,7 @@ struct T3dFace
     u16 idx[3]; /* its vertices */
     u16 unkA;
     s32 depth;
-    struct Vec3 normal;
+    struct Vec3Obj normal;
 };
 
 /* A node of the tree that makes up a 3D model */
@@ -47,9 +47,9 @@ struct T3dNode
     struct T3dNode *parent;
     struct T3dNode *next; /* sibling */
     struct T3dNode *child; /* the first one */
-    struct Vec3 scale;
-    struct Vec3 rot;
-    struct Vec3 pos;
+    struct Vec3Obj scale;
+    struct Vec3Obj rot;
+    struct Vec3Obj pos;
     struct Mat4 local;
     struct Mat4 world;
     s32 vertexCount;
@@ -62,14 +62,14 @@ struct T3dNode
 struct T3dCamera
 {
     u8 filler0[0x8 - 0x0];
-    struct Vec3 vecs[4];
+    struct Vec3Obj vecs[4];
     struct Mat4 matrix; /* of the view */
 };
 
 struct T3dLight
 {
     u8 filler0[0x4 - 0x0];
-    struct Vec3 vecs[3];
+    struct Vec3Obj vecs[3];
     struct Mat4 matrix;
 };
 
@@ -104,10 +104,10 @@ void t3d_c_release(struct T3dCamera *obj, u32 flags);
 struct T3dCamera *t3d_c_init(struct T3dCamera *t3dc);
 void tree_walk_children(struct T3dNode *node);
 void mat4_set_identity(struct Mat4 *mat);
-void mat4_translate_v(struct Mat4 *m, struct Vec3 *v);
-void mat4_rotate_yxz_v(struct Mat4 *m, struct Vec3 *v);
-void mat4_rotate_zxy_v(struct Mat4 *m, struct Vec3 *v);
-void mat4_scale_v(struct Mat4 *m, struct Vec3 *v);
+void mat4_translate_v(struct Mat4 *m, struct Vec3Obj *v);
+void mat4_rotate_yxz_v(struct Mat4 *m, struct Vec3Obj *v);
+void mat4_rotate_zxy_v(struct Mat4 *m, struct Vec3Obj *v);
+void mat4_scale_v(struct Mat4 *m, struct Vec3Obj *v);
 struct Mat4 *mat4_mul_inplace(struct Mat4 *lhs, struct Mat4 *rhs);
 struct Mat4 *mat4_add(struct Mat4 *dst, struct Mat4 *a, struct Mat4 *b);
 void mat4_copy(struct Mat4 *dst, struct Mat4 *src);
@@ -116,27 +116,27 @@ struct Mat4 *mat4_init_words(struct Mat4 *m, s32 e0, s32 e1, s32 e2, s32 e3, s32
                              s32 e8, s32 e9, s32 e10, s32 e11, s32 e12, s32 e13, s32 e14, s32 e15);
 void mat4_clone(struct Mat4 *dst, struct Mat4 *src);
 struct Mat4 *mat4_new_identity(struct Mat4 *m);
-struct Vec3 *vec3_xform_to(struct Vec3 *dst, struct Vec3 *v, struct Mat4 *m);
-struct Vec3 *vec3_xform_inplace(struct Vec3 *point, struct Mat4 *matrix);
-void vec3_normalize_q24(struct Vec3 *v);
-s32 vec3_length(struct Vec3 *v);
-struct Vec3 *vec3_cross_self(struct Vec3 *v, struct Vec3 *other);
-struct Vec3 *vec3_cross_2(struct Vec3 *dst, struct Vec3 *a, struct Vec3 *b);
-s32 vec3_dot(struct Vec3 *a, struct Vec3 *b);
-void vec3_zero(struct Vec3 *v);
-struct Vec3 *vec3_scale_q8(struct Vec3 *v, s32 scale);
-struct Vec3 *vec3_scale(struct Vec3 *dst, struct Vec3 *src, s32 scale);
-struct Vec3 *vec3_cross_self_2(struct Vec3 *a, struct Vec3 *b);
-struct Vec3 *vec3_cross(struct Vec3 *dst, struct Vec3 *a, struct Vec3 *b);
-struct Vec3 *vec3_neg_to(struct Vec3 *dst, struct Vec3 *src);
-void vec3_sub_self(struct Vec3 *a, struct Vec3 *b);
-struct Vec3 *vec3_sub_to(struct Vec3 *dst, struct Vec3 *a, struct Vec3 *b);
-void vec3_add_self(struct Vec3 *dst, struct Vec3 *src);
-struct Vec3 *vec3_add_to_classed(struct Vec3 *dst, struct Vec3 *a, struct Vec3 *b);
-void vec3_copy(struct Vec3 *dst, struct Vec3 *src);
-void obj_callback_10_free(struct Vec3 *obj, u32 flags);
-struct Vec3 *vec3_clone(struct Vec3 *dst, struct Vec3 *src);
-struct Vec3 *vec3_init(struct Vec3 *v, s32 x, s32 y, s32 z);
-struct Vec3 *vec3_init_zero(struct Vec3 *v);
+struct Vec3Obj *vec3_xform_to(struct Vec3Obj *dst, struct Vec3Obj *v, struct Mat4 *m);
+struct Vec3Obj *vec3_xform_inplace(struct Vec3Obj *point, struct Mat4 *matrix);
+void vec3_normalize_q24(struct Vec3Obj *v);
+s32 vec3_length(struct Vec3Obj *v);
+struct Vec3Obj *vec3_cross_self(struct Vec3Obj *v, struct Vec3Obj *other);
+struct Vec3Obj *vec3_cross_2(struct Vec3Obj *dst, struct Vec3Obj *a, struct Vec3Obj *b);
+s32 vec3_dot(struct Vec3Obj *a, struct Vec3Obj *b);
+void vec3_zero(struct Vec3Obj *v);
+struct Vec3Obj *vec3_scale_q8(struct Vec3Obj *v, s32 scale);
+struct Vec3Obj *vec3_scale(struct Vec3Obj *dst, struct Vec3Obj *src, s32 scale);
+struct Vec3Obj *vec3_cross_self_2(struct Vec3Obj *a, struct Vec3Obj *b);
+struct Vec3Obj *vec3_cross(struct Vec3Obj *dst, struct Vec3Obj *a, struct Vec3Obj *b);
+struct Vec3Obj *vec3_neg_to(struct Vec3Obj *dst, struct Vec3Obj *src);
+void vec3_sub_self(struct Vec3Obj *a, struct Vec3Obj *b);
+struct Vec3Obj *vec3_sub_to(struct Vec3Obj *dst, struct Vec3Obj *a, struct Vec3Obj *b);
+void vec3_add_self(struct Vec3Obj *dst, struct Vec3Obj *src);
+struct Vec3Obj *vec3_add_to_classed(struct Vec3Obj *dst, struct Vec3Obj *a, struct Vec3Obj *b);
+void vec3_copy(struct Vec3Obj *dst, struct Vec3Obj *src);
+void obj_callback_10_free(struct Vec3Obj *obj, u32 flags);
+struct Vec3Obj *vec3_clone(struct Vec3Obj *dst, struct Vec3Obj *src);
+struct Vec3Obj *vec3_init(struct Vec3Obj *v, s32 x, s32 y, s32 z);
+struct Vec3Obj *vec3_init_zero(struct Vec3Obj *v);
 
 #endif /* GUARD_MATH_MATRIX_H */

@@ -5,7 +5,6 @@
 #include "struct/screen_timer.h"
 #include "struct/script.h"
 #include "struct/room.h"
-#include "struct/room_exit.h"
 #include "struct/sprite.h"
 #include "struct/io_shadow.h"
 #include "struct/sys.h"
@@ -36,7 +35,7 @@
 #include "system/ram_routines.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
-#include "struct/save_ctl.h"
+#include "struct/save_file.h"
 #include "struct/field_obj.h"
 #include "struct/field_map.h"
 

@@ -4,7 +4,7 @@
 #include "global.h"
 #include "struct/screen_timer.h"
 #include "struct/area_entry.h"
-#include "struct/layer3_info.h"
+#include "struct/field_map.h"
 #include "struct/script.h"
 #include "struct/task.h"
 #include "struct/sys.h"
@@ -34,10 +34,8 @@
 #include "field/obj_tweens.h"
 #include "text/text_box.h"
 #include "struct/room.h"
-#include "struct/task_node.h"
 #include "struct/slot_entry.h"
 #include "struct/text_obj.h"
-#include "struct/field_obj.h"
 #include "struct/field_obj.h"
 
 /* Places a text box for a list script command above (or beside) the speaking entity: picks the side

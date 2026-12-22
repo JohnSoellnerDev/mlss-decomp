@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/script.h"
-#include "struct/save_ctl.h"
 #include "struct/save_file.h"
 #include "stack_arg.h"
 #include "field/obj_collision.h"
@@ -14,7 +13,7 @@
 #include "effect/effect_state.h"
 #include "scene/scene_sprites.h"
 #include "struct/sys.h"
-#include "struct/item_entry.h"
+#include "struct/items.h"
 #include "globals.h"
 #include "struct/room.h"
 #include "struct/hit_entry.h"

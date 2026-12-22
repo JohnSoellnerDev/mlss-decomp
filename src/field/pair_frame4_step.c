@@ -2,7 +2,7 @@
 
 #include "global.h"
 #include "struct/room.h"
-#include "struct/vt_slot.h"
+#include "struct/vtable.h"
 #include "field/pair_steps.h"
 #include "hero/hero_follow.h"
 #include "field/obj_child_forward.h"

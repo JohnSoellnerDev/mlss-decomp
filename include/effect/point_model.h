@@ -6,7 +6,6 @@
 #include "gfx/model_parts.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
-#include "struct/oam_node.h"
 #include "struct/obj_list_head.h"
 #include "struct/point_model.h"
 #include "struct/sprite.h"

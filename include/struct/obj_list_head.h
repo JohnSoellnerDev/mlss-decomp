@@ -3,6 +3,30 @@
 
 #include "global.h"
 
+/* One entry of the OAM list built each frame (the 0x82 nodes of the object list's buffer, next free
+ * one at gModelCtx->oamCur): the OBJ attributes, a sort key, and the neighbours in its ring. */
+struct OamNode
+{
+    u16 attr0; /* OBJ attribute 0: screen y (low 8 bits), shape and modes */
+    u16 attr1; /* OBJ attribute 1: screen x (low 9 bits), flips or matrix, size */
+    u16 attr2; /* OBJ attribute 2: palette, priority and tile */
+    u16 attr3; /* the affine parameter slot of the OAM entry */
+    u32 key;   /* sort key (depth) */
+    struct OamNode *prev;
+    struct OamNode *next;
+};
+
+/* Header in front of every block of the heap; the block's payload starts 0x10 bytes in. */
+struct BlockRec
+{
+    struct BlockRec *prev; /* previous block in address order */
+    struct BlockRec *next; /* next block in address order */
+    u32 size; /* header + payload bytes */
+    u8 kind; /* 0 when the block is free, 2 for tile data, 3 for a decoded block */
+    u8 sub; /* bank the block belongs to */
+    u16 id; /* record index within that bank */
+};
+
 struct OamNode;
 
 /* The sprite object list (gObjLists, at the end of EWRAM): its objects and blocks, palette and

@@ -2,7 +2,7 @@
 #define GUARD_ACTOR_COMPANION_ZONE_H
 
 #include "global.h"
-#include "struct/enemy_fn.h"
+#include "struct/vtable.h"
 
 struct FieldObj;
 struct FieldObj;

@@ -32,7 +32,6 @@
 #include "effect/effect_state.h"
 #include "field/obj_flags.h"
 #include "text/text_box.h"
-#include "struct/bro_stats.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 

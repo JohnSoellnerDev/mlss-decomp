@@ -2,8 +2,19 @@
 #define GUARD_STRUCT_TRANS_OBJ_H
 
 #include "global.h"
-#include "struct/obj_method.h"
-#include "struct/vec2.h"
+#include "struct/vtable.h"
+#include "struct/vec.h"
+
+/* What the scenes' HBlank interrupts and DMA read per screen line (gIrisHblankBuf) */
+struct IrisBuf
+{
+    s16 surfaceY; /* the surface's world y in pixels; below it BG2 is wavy (waveScroll) */
+    s16 barLines; /* lines blacked out at the top and at the bottom */
+    u16 win0h[0xE4]; /* REG_WIN0H */
+    u16 color[0xE4]; /* backdrop colour */
+    s16 waveScroll[0xE4]; /* BG2's horizontal scroll */
+    u16 wavePhase;
+};
 
 struct Sprite;
 struct TileRing;
@@ -230,5 +241,136 @@ extern const struct TransObjClass gClassE300;
 extern const struct TransObjClass gClassE340;
 extern const struct TransObjClass gClassE380;
 extern const struct TransObjClass gClassE3c0;
+
+enum IrisFlags
+{
+    IRIS_FLAG_ON = 1,
+    IRIS_FLAG_GROWING = 4,   /* scale grows towards targetScale (obj_set_value_steps) */
+    IRIS_FLAG_CHANGING = 8,  /* the scale changes: it grows, or else shrinks */
+    IRIS_FLAG_NO_WOBBLE = 0x20,
+};
+
+/* The circle of light around hero A in the second transition scene: a window whose edges are set per
+ * scanline (hblank_iris_window). 24.8 fixed point. */
+struct IrisObj
+{
+    u16 *rows;          /* REG_WIN0H for each scanline */
+    struct Vec2 scroll; /* minus the centre */
+    struct Vec2 offset; /* the centre, from the hero */
+    s16 wobbleX;        /* added to the offset each frame of the wobble */
+    u8 filler16[2];
+    u16 wobbleY;
+    u8 filler1A[2];
+    u16 wobblePhase; /* gCosineTable index, +12 a frame from 1 until it passes 0xFF; 0: no wobble */
+    u8 filler1E[2];
+    u16 unk20;
+    u8 filler22[2];
+    u16 unk24;
+    u8 filler26[2];
+    struct Sprite *sprite;
+    u16 flags; /* enum IrisFlags */
+    u8 filler2E[2];
+    s32 radius; /* pixels */
+    s32 scale;  /* 16.16: the part of the radius that counts as lit (obj_point_in_iris) */
+    s32 targetScale;
+    s32 scaleStep;
+    s32 unk40;
+};
+
+/* An object of a level; obj_init_from_record copies it into the TransObj. */
+struct TransSpawn
+{
+    s16 x;         /* pixels; x and y are both 0 at the end of the list */
+    s16 y;
+    u8 width;      /* the collision box */
+    u8 height;
+    u8 variant;    /* read by the object's class */
+    u8 spriteBank;
+    u8 spriteId;   /* 0xFF: no sprite */
+    u8 anim;
+    u8 depth;      /* the sprite's draw order */
+    u8 priority;   /* 0-3, the BG priority of all the sprite's parts */
+    u8 kind;       /* picks the class (obj_spawn_by_kind, obj_create) */
+    u8 fillerD[3];
+};
+
+/* A level of the transition scenes. */
+struct TransLevel
+{
+    const void *mapA;     /* packed map of BG1, and its surface table (not used) */
+    u32 *surfacesA;
+    const void *mapB;     /* BG3 */
+    u32 *surfacesB;
+    struct TransSpawn *spawns;
+    const void *mapBack;  /* BG0 */
+    u16 width;            /* 256 px units */
+    u8 coinGoal;          /* coins the heroes need before obj_cmd_follow lets them on */
+    u8 waterLine;         /* scanline, 0: none (the heat haze in the second scene) */
+    u16 walkSpeed;
+    u8 filler1E[0x2];
+};
+
+struct TransStep;
+
+/* The class of a TransStep. */
+struct TransStepClass
+{
+    u32 unused0[2];
+    OBJ_METHOD(void, destroy, struct TransStep *self, u32 flags); /* flags bit 0: free its memory too */
+    /* One frame. scene is the struct TransScene or GameState; returns 0 when the scene is over. */
+    OBJ_METHOD(s32, run, struct TransStep *self, void *scene);
+    OBJ_METHOD(void, unused18, struct TransStep *self);
+};
+
+/* What a transition scene does now (its member step): set the level up, close the light in on the
+ * heroes, play, end the level... A step replaces itself with the next one. */
+struct TransStep
+{
+    s32 state;
+    const struct TransStepClass *klass;
+};
+
+/* The start of a level: once the banner has dropped in, both heroes start running and the light
+ * closes in on them. */
+struct TransIrisStep
+{
+    struct TransStep base;
+    s32 unk08;
+    s32 timer;
+    s32 radius;      /* 8.8 */
+    s32 unk14;
+    s32 stepX;       /* added to the light's offset each frame */
+    s32 stepY;
+    s32 shrink;      /* taken off the radius each frame */
+    s32 bg2Priority; /* BG2CNT priority before */
+};
+
+/* The end of a level: the goal's two objects react, then the screen fades out. */
+struct TransLevelEndStep
+{
+    struct TransStep base;
+    struct TransObj *signA; /* the objects of the kinds 0xC and 0xD */
+    struct TransObj *signB;
+    s32 timer;
+    s32 unk14;
+    s32 fade;               /* 8.8 */
+};
+
+/* first scene */
+extern const struct TransStepClass gClassE440;
+extern const struct TransStepClass gClassE460;
+extern const struct TransStepClass gClassE480;
+extern const struct TransStepClass gClassE4a0;
+extern const struct TransStepClass gClassE4c0;
+extern const struct TransStepClass gReleaseVtableE920;
+/* second scene */
+extern const struct TransStepClass gTransitionClassDea0;
+extern const struct TransStepClass gTransitionClassDec0;
+extern const struct TransStepClass gTransitionClassDee0;
+extern const struct TransStepClass gTransitionClassDf00;
+extern const struct TransStepClass gTransitionClassDf20;
+extern const struct TransStepClass gTransitionClassDf40;
+extern const struct TransStepClass gTransitionClassDf60;
+extern const struct TransStepClass gClassE400;
 
 #endif // GUARD_STRUCT_TRANS_OBJ_H

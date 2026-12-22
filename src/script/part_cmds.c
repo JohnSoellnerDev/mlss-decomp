@@ -16,7 +16,6 @@
 #include "text/text_window.h"
 #include "struct/world.h"
 #include "globals.h"
-#include "struct/slot_entry.h"
 #include "struct/sprite.h"
 
 struct HeapOwner

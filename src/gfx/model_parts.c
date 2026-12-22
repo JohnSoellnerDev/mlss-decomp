@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/palette_fader.h"
 #include "struct/battle_work.h"
-#include "struct/oam_node.h"
 #include "system/ram_routines.h"
 #include "gfx/model_parts.h"
 #include "gfx/sprite_objects.h"
@@ -18,7 +17,6 @@
 #include "globals.h"
 #include "struct/obj_list_head.h"
 #include "struct/sprite.h"
-#include "struct/palette_slot.h"
 
 extern u8 gObjPalette13Shadow[];
 extern const u8 gModelPartWidthTable[];

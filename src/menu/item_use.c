@@ -4,12 +4,11 @@
 #include <string.h>
 #include "global.h"
 #include "struct/party.h"
-#include "struct/bro_stats.h"
 #include "system/ram_routines.h"
 #include "menu/item_use.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
-#include "struct/item_entry.h"
+#include "struct/items.h"
 #include "globals.h"
 
 extern const u8 gDropRollTable[];

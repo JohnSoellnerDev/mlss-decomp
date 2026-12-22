@@ -4,19 +4,16 @@
 
 #include <string.h>
 #include "global.h"
-#include "struct/vec2.h"
+#include "struct/vec.h"
 #include "struct/text_printer.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
-#include "struct/vt_slot.h"
+#include "struct/vtable.h"
 #include "struct/lang_text.h"
 #include "struct/mini_obj.h"
 #include "struct/dialog_window.h"
-#include "struct/tile_canvas.h"
 #include "struct/obj_list.h"
 #include "struct/child_obj.h"
-#include "struct/obj_vtable.h"
-#include "struct/triple.h"
 #include "gfx/sprite_parts.h"
 #include "minigame/jump_rope.h"
 #include "scene/obj_blocks.h"
@@ -3015,13 +3012,13 @@ struct PlayerPair
     struct PairPart *parts[2];
     struct MiniObj *middle; /* flashes when a shot bounces off the line */
     struct MiniObj *loadedMarks[2]; /* shown at a part while it is loaded */
-    struct Triple pos;
-    struct Triple step; /* this frame's d-pad step */
+    struct Vec3 pos;
+    struct Vec3 step; /* this frame's d-pad step */
     s32 angle; /* 0-255 */
     s32 sine;
     s32 cosine;
-    struct Triple lineStart; /* the line shots bounce off */
-    struct Triple lineEnd;
+    struct Vec3 lineStart; /* the line shots bounce off */
+    struct Vec3 lineEnd;
     u32 mode; /* enum PairMode */
     s32 score; /* enemies hit */
     s32 catchable; /* goes up with each enemy hit, 4 of them make an enemy fire a shot that can be caught */
@@ -3048,7 +3045,7 @@ struct Shot
 {
     struct MiniObj base;
     u32 state; /* enum ShotState */
-    struct Triple velocity;
+    struct Vec3 velocity;
     u32 angle; /* direction, 0-255 */
     s32 time; /* frames left before it vanishes, then those of the fade */
 };
@@ -3071,7 +3068,7 @@ enum OrbiterState
 struct Orbiter
 {
     struct MiniObj base;
-    struct Triple center;
+    struct Vec3 center;
     s32 baseAngle;
     u32 angle; /* baseAngle plus the turn of the ring */
     s32 radiusX;
@@ -3082,7 +3079,7 @@ struct Orbiter
     s16 stateTimer;
     u16 flags;
     u16 shotKind; /* SHOT_CATCHABLE or SHOT_FIRED */
-    struct Triple *shotTarget;
+    struct Vec3 *shotTarget;
     u16 hits; /* after the first hit, the damaged animations are used */
 };
 
@@ -3178,7 +3175,7 @@ static inline struct PairPart *grid_ebc8_init(struct PairPart *obj, u32 kind, s3
    While the child's counter runs down it plays animation anim + 1 (mode 4) and blinks, hidden
    every other 2 frames, and is shown again once the counter ends. Otherwise, when mode differs
    from mode58, it plays animation anim (in mode 0 with bit 4 of the sprite's attr12 set). */
-void obj_place_child(struct PairPart *obj, u32 mode, u32 angle, struct Triple *center, u32 anim)
+void obj_place_child(struct PairPart *obj, u32 mode, u32 angle, struct Vec3 *center, u32 anim)
 {
     s32 distance = obj->distance;
     s32 left;
@@ -3285,7 +3282,7 @@ struct PlayerPair *create_obj_group_main(struct PlayerPair *group, struct MiniOb
 void obj_place_pair(struct PlayerPair *group, u32 mode)
 {
     u32 visibleBit = 1;
-    struct Triple *center = &group->pos;
+    struct Vec3 *center = &group->pos;
     s32 side;
     s32 follower;
     s32 offX;
@@ -3452,7 +3449,7 @@ void grid_lines_obj_step_motion(struct PlayerPair *obj, void *region, struct Min
 /* Sets up a shot (class Ebb8) at src aimed at dst, with 120 frames to live. A player shot
  * (fromPlayer != 0) uses sprite 7, flies at 9/8 of a unit per frame and starts one step ahead
  * of src; an enemy shot uses sprite 9 and flies at 13/16 of a unit. Returns obj. */
-struct Shot *obj_init_projectile(struct Shot *obj, struct Triple *src, struct Triple *dst, u32 kind)
+struct Shot *obj_init_projectile(struct Shot *obj, struct Vec3 *src, struct Vec3 *dst, u32 kind)
 {
     s32 dx;
     s32 dy;
@@ -4022,7 +4019,7 @@ void obj_counter_step(struct TimeBar *bar)
     bar->label->sprite->depth = 4;
 }
 
-void obj_clamp_pos(void *unused, struct Triple *pos, struct Triple *vel)
+void obj_clamp_pos(void *unused, struct Vec3 *pos, struct Vec3 *vel)
 {
     s32 retried;
     s32 x, y;
@@ -4539,7 +4536,7 @@ static inline u32 obj_flags6c_test(struct PairPart *part, u32 mask)
 }
 
 /* Makes an orbiter fire a shot at target: it charges first. */
-static inline void obj_start_record(struct Orbiter *obj, struct Triple *target, u16 shotKind)
+static inline void obj_start_record(struct Orbiter *obj, struct Vec3 *target, u16 shotKind)
 {
     obj->shotTarget = target;
     obj->shotKind = shotKind;
@@ -5314,7 +5311,7 @@ void obj_destroy_eb98(struct MiniObj *obj, u32 flags)
 
 /* Sets up obj as a sprite-carrying object of kind 6 with class gClassEb98: it gets sprite 0x415A
  * from bank 3 (mode 1) and is placed at pos, moved back by offX in x and offZ in z. Returns obj. */
-struct MiniObj *obj_init_sprite_offset(struct MiniObj *obj, struct Triple *pos, s32 offX, s32 offZ)
+struct MiniObj *obj_init_sprite_offset(struct MiniObj *obj, struct Vec3 *pos, s32 offX, s32 offZ)
 {
     struct Sprite *sprite;
 
@@ -5328,7 +5325,7 @@ struct MiniObj *obj_init_sprite_offset(struct MiniObj *obj, struct Triple *pos, 
 }
 
 /* Makes an orbiter fire a shot at target (obj_start_record). */
-void obj_init_fields_8c_load(struct Orbiter *obj, struct Triple *target, u16 shotKind)
+void obj_init_fields_8c_load(struct Orbiter *obj, struct Vec3 *target, u16 shotKind)
 {
     obj_start_record(obj, target, shotKind);
 }

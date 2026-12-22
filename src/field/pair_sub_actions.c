@@ -23,7 +23,7 @@
 #include "scene/scene_modes.h"
 #include "system/agb_main.h"
 #include "globals.h"
-#include "struct/vt_slot.h"
+#include "struct/vtable.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 #include "struct/bro_slot.h"

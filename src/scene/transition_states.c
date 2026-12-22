@@ -3,9 +3,8 @@
 
 #include "global.h"
 #include "struct/dialog_window.h"
-#include "struct/iris_buf.h"
 #include "struct/game_mode.h"
-#include "struct/vec2.h"
+#include "struct/vec.h"
 #include "struct/sprite.h"
 #include "struct/game_state.h"
 #include "struct/sys.h"
@@ -26,10 +25,7 @@
 #include "globals.h"
 #include "struct/lang_text.h"
 #include "scene/digit_counter.h"
-#include "struct/iris_obj.h"
-#include "struct/trans_level.h"
 #include "struct/trans_obj.h"
-#include "struct/trans_step.h"
 #include "struct/task.h"
 
 /* The title that slides in from the left at the start of a level, holds, then slides out to the right

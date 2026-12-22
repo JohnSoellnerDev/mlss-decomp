@@ -3,7 +3,7 @@
 #include "global.h"
 #include "struct/script.h"
 #include "struct/room.h"
-#include "struct/vt_slot.h"
+#include "struct/vtable.h"
 #include "effect/effect_state.h"
 #include "field/hit_block.h"
 #include "field/map_loader.h"

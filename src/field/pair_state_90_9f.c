@@ -12,7 +12,7 @@
 #include "system/agb_main.h"
 #include "field/obj_move.h"
 #include "field/pair_state_90_9f.h"
-#include "struct/vt_slot.h"
+#include "struct/vtable.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 #include "struct/bro_slot.h"

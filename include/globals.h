@@ -3,17 +3,14 @@
 
 #include "struct/game_vars.h"
 #include "global.h"
-#include "struct/battle_entry.h"
+#include "struct/battle_params.h"
 #include "struct/area_entry.h"
-#include "struct/gear8_row.h"
-#include "struct/gear_row.h"
-#include "struct/item_entry.h"
-#include "struct/layer3_info.h"
-#include "struct/level_exp.h"
+#include "struct/items.h"
+#include "struct/field_map.h"
+#include "struct/party.h"
 #include "struct/part_template.h"
-#include "struct/symbol_entry.h"
 #include "struct/tile_info.h"
-#include "struct/vt_entry.h"
+#include "struct/vtable.h"
 
 struct ScreenTimer;
 struct MiniObjClass;

@@ -9,7 +9,7 @@ struct Task;
 struct TileRing;
 struct TransObj;
 struct TransSpawn;
-#include "struct/vec2.h"
+#include "struct/vec.h"
 
 /* Scene start and teardown, the iris and camera updates, scene object creation, and the hero and
  * dropping-object message handlers. */

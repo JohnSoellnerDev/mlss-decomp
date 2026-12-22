@@ -14,7 +14,6 @@
 #include "actor/actor_inline.h"
 #include "effect/particle_points.h"
 #include "battle/partner_contact.h"
-#include "struct/draw_node.h"
 #include "struct/sprite_node.h"
 
 // ActorObj.flags: targetX/targetY/phase are absolute, not relative to the position

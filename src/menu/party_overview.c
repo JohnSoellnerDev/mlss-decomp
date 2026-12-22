@@ -4,14 +4,12 @@
 #include <string.h>
 #include "global.h"
 #include "struct/pause_menu.h"
-#include "struct/party_sprite_rec.h"
 #include "struct/party.h"
 #include "struct/sys.h"
-#include "struct/bro_stats.h"
 #include "system/ram_routines.h"
 #include "menu/party_stats.h"
 #include "text/text_window.h"
-#include "struct/item_entry.h"
+#include "struct/items.h"
 #include "globals.h"
 #include "menu/party_overview.h"
 

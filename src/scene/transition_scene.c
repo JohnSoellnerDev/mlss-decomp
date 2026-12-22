@@ -2,11 +2,10 @@
  * objects, banners and children, plus sprite helpers and near-screen flags. */
 
 #include "global.h"
-#include "struct/vec2.h"
+#include "struct/vec.h"
 #include "struct/sys.h"
-#include "struct/trans_step.h"
 #include "struct/game_mode.h"
-#include "struct/vt_slot.h"
+#include "struct/vtable.h"
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
 #include "effect/effect_scene.h"
@@ -23,7 +22,6 @@
 #include "struct/obj_list_head.h"
 #include "globals.h"
 #include "struct/tile_ring.h"
-#include "struct/trans_level.h"
 #include "struct/trans_obj.h"
 #include "struct/task.h"
 

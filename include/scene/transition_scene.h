@@ -2,7 +2,7 @@
 #define GUARD_SCENE_TRANSITION_SCENE_H
 
 #include "global.h"
-#include "struct/vec2.h"
+#include "struct/vec.h"
 
 struct SlideBanner;
 struct CamObj;

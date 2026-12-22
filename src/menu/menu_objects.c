@@ -4,7 +4,6 @@
 
 #include "global.h"
 #include "struct/palette_fader.h"
-#include "struct/palette_slot.h"
 #include "struct/sys.h"
 #include "system/ram_routines.h"
 #include "menu/party_stats.h"

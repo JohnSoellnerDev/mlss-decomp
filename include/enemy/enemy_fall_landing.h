@@ -2,7 +2,7 @@
 #define GUARD_ENEMY_ENEMY_FALL_LANDING_H
 
 #include "global.h"
-#include "struct/enemy_fn.h"
+#include "struct/vtable.h"
 
 struct FieldObj;
 struct Room;

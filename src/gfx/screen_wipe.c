@@ -2,7 +2,7 @@
 
 #include "global.h"
 #include "struct/shape_task.h"
-#include "struct/vec2.h"
+#include "struct/vec.h"
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
 #include "effect/particle_points.h"
