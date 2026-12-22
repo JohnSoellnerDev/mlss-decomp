@@ -7,12 +7,8 @@
 #include "system/mt19937.h"
 #include "globals.h"
 
-static inline void *tracked_obj(void)
-{
-    return gWorld->battleMap;
-}
-
-static inline void *focus_obj(void)
+/* For the battle_map_camera_ functions, which do not match with the plain global here */
+static inline void *battle_map(void)
 {
     return gWorld->battleMap;
 }

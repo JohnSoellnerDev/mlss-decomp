@@ -4828,7 +4828,7 @@
 081186CC char_menu_list thumb
 081188A4 gear_first_bonus_stat thumb
 0811891C gear_second_bonus_stat thumb
-081189C0 menu_cursor_pos thumb
+081189C0 points_restored thumb
 08118A0C window_obj_init thumb
 08118AE8 screen_obj_destroy thumb
 08118C50 window_obj_step thumb

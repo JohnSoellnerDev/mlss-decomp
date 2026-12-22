@@ -19,23 +19,129 @@
 #include "system/ram_routines.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "hero/hero_inline.h"
 #include "hero/timed_press.h"
 #include "globals.h"
 #include "struct/sprite_node.h"
 #include "hero/hero_moves.h"
 
-// Animations heroA and heroB play when they go back to flee_run (sprite_set_action mode 1).
-#define HERO_A_WALK_ANIM 0x2027
-#define HERO_B_WALK_ANIM 0x2056
+enum FleeSprite
+{
+    SPRITE_FLEE_MARIO = 0x2027,
+    SPRITE_FLEE_LUIGI = 0x2056,
+    SPRITE_FLEE_COIN = 0x2089
+};
 
-// Sound played (play_sound queues it) when a hero goes back to flee_run.
-#define SOUND_PAIR_END 0x3F
+/* The actions of both: the hop backwards is the first step of ACTION_RUN. */
+enum FleeAction
+{
+    ACTION_STAND = 0,
+    ACTION_RUN = 1,
+    ACTION_SPRINT = 2, /* after a press of the button */
+    ACTION_STUMBLE = 3
+};
 
 #define FLEE (gWorkBuf->flee)
 
-// Actor.handle for a motion of `frames` frames: the progress added per frame, 0x4000 being the
-// whole motion (see path_advance_flagged). Evaluates `frames` twice.
+/* Actor.motionStart for a pause of `frames` frames, which path_advance_flagged counts */
 #define MOTION_RATE(frames) ((frames) != 0 ? DIV(PATH_END, (frames)) : 0x4000)
+
+/* self runs, with the picture of the bro it is. */
+#define FLEE_PLAY_RUN(self, mario, luigi)                          \
+    if (self == mario)                                             \
+        sprite_set_action(self, ACTION_RUN, SPRITE_FLEE_MARIO, 0); \
+    if (self == luigi)                                             \
+    {                                                              \
+        sprite_set_action(self, ACTION_RUN, SPRITE_FLEE_LUIGI, 0); \
+    }
+
+/* The averages of the enemies go to vx (level), vy (stache) and vz (speed) of both bros. */
+#define FLEE_AVERAGE_ENEMIES(mario, luigi)                \
+    {                                                     \
+        s32 count = 0;                                    \
+        s32 levels = 0;                                   \
+        s32 staches = 0;                                  \
+        s32 speeds = 0;                                   \
+        s32 average;                                      \
+        s32 i;                                            \
+                                                          \
+        for (i = 0; i < 6; i++)                           \
+        {                                                 \
+            struct ActorPart *enemy = gWorld->slots[i];   \
+                                                          \
+            if (enemy->body.mode.bits.side == SIDE_ENEMY) \
+            {                                             \
+                levels += enemy->level;                   \
+                staches += enemy->stache;                 \
+                speeds += enemy->speed;                   \
+                count++;                                  \
+            }                                             \
+        }                                                 \
+        average = DIV(levels, count);                     \
+        luigi->vx = average;                              \
+        mario->vx = average;                              \
+        average = DIV(staches, count);                    \
+        luigi->vy = average;                              \
+        mario->vy = average;                              \
+        average = DIV(speeds, count);                     \
+        luigi->vz = average;                              \
+        mario->vz = average;                              \
+    }
+
+/* The other bro, if there is one who can run, goes to the state `wait`. */
+#define FLEE_OTHER_WAITS(self, mario, luigi, wait)           \
+    if (self == mario && luigi->mode.bits.side == SIDE_HERO) \
+        luigi->state = wait;                                 \
+    if (self == luigi && mario->mode.bits.side == SIDE_HERO) \
+    {                                                        \
+        mario->state = wait;                                 \
+    }
+
+/* When self runs on, the other bro stumbles. */
+#define FLEE_OTHER_STUMBLES(self, mario, luigi, run, stumble) \
+    if (self == mario && luigi->state == run)                 \
+        luigi->state = stumble;                               \
+    if (self == luigi && mario->state == run)                 \
+    {                                                         \
+        mario->state = stumble;                               \
+    }
+
+/* A bro who is still there when the other one is out of the picture stops stumbling. */
+#define FLEE_GO_ON(bro, run_again, hop_back) \
+    if (bro->child != NULL)                  \
+        run_again(bro);                      \
+    else                                     \
+        hop_back(bro)
+
+#define FLEE_SHOW_BUTTON(self, mario)           \
+    if (self == mario)                          \
+        hero_show_button(self, 1, 0, -0x24, 1); \
+    else                                        \
+        hero_show_button(self, 2, 0, -0x24, 1)
+
+#define FLEE_PRESSED(self, mario, luigi)                          \
+    ((self == mario && (gSys.keys[1].pressed & A_BUTTON) != 0) || \
+     (self == luigi && (gSys.keys[1].pressed & B_BUTTON) != 0))
+
+/* The hop away from the enemies; the bro whose turn it is starts from its usual place. */
+#define FLEE_HOP_BACK(self)                                                   \
+    {                                                                         \
+        struct Actor *active = &gWorld->active->body;                         \
+                                                                              \
+        if (self == active)                                                   \
+        {                                                                     \
+            if (ACTOR_ACTIVE(active))                                         \
+            {                                                                 \
+                path_set_end(self, AIM_X(active) + 10, AIM_Y(active), 0, -1); \
+                SET_JUMP_ARC(active, self->baseZ / 0x100 + 14, 0x200);        \
+            }                                                                 \
+        }                                                                     \
+        else if (ACTOR_ACTIVE(self))                                          \
+        {                                                                     \
+            path_set_end(self, AIM_X(self) + 14, AIM_Y(self), 0, -1);         \
+            SET_JUMP_ARC(self, self->baseZ / 0x100 + 14, 0x200);              \
+        }                                                                     \
+    }
 
 u32 flee_start(struct Actor *self)
 {
@@ -102,51 +208,14 @@ static inline void flee_set_tuning(struct Actor *self)
         FLEE.stumbleCoins = self->part->level;
 }
 
-/* The averages of the enemies go to vx (level), vy (stache) and vz (speed) of both bros. */
 void flee_init(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    s32 count = 0;
-    s32 sumX = 0;
-    s32 sumW = 0;
-    s32 sumR = 0;
-    s32 i;
-    s32 rate;
-    s32 timer;
-    s32 timer2;
 
-    for (i = 0; i < 6; i++)
-    {
-        struct ActorPart *p = gWorld->slots[i];
-
-        if (p->body.mode.bits.side == SIDE_ENEMY)
-        {
-            sumX += p->level;
-            sumW += p->stache;
-            sumR += p->speed;
-            count++;
-        }
-    }
-    rate = DIV(sumX, count);
-    luigi->vx = rate;
-    mario->vx = rate;
-    timer = DIV(sumW, count);
-    luigi->vy = timer;
-    mario->vy = timer;
-    timer2 = DIV(sumR, count);
-    luigi->vz = timer2;
-    mario->vz = timer2;
-
+    FLEE_AVERAGE_ENEMIES(mario, luigi);
     flee_set_tuning(self);
-    if (self == mario && luigi->mode.bits.side == SIDE_HERO)
-    {
-        luigi->state = flee_other_wait_start;
-    }
-    if (self == luigi && mario->mode.bits.side == SIDE_HERO)
-    {
-        mario->state = flee_other_wait_start;
-    }
+    FLEE_OTHER_WAITS(self, mario, luigi, flee_other_wait_start);
     self->state = flee_hop_back;
 }
 
@@ -154,34 +223,11 @@ void flee_hop_back(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct ActorPart *hero7C;
 
-    if (self == mario)
-    {
-        sprite_set_action(self, 1, 0x2027, 0);
-    }
-    if (self == luigi)
-    {
-        sprite_set_action(self, 1, 0x2056, 0);
-    }
+    FLEE_PLAY_RUN(self, mario, luigi);
     self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    hero7C = gWorld->active;
-    if (self == &hero7C->body)
-    {
-        if (ACTOR_ACTIVE(&hero7C->body))
-        {
-            path_set_end(self, self->baseX / 0x100 + hero7C->body.ofsX + 10,
-                         self->baseY / 0x100 + hero7C->body.ofsY, 0, -1);
-            hero7C->body.arcHeight = self->baseZ / 0x100 + 0xe;
-            path_set_jump_speed(self, 0x200);
-        }
-    }
-    else if (ACTOR_ACTIVE(self))
-    {
-        path_set_end(self, AIM_X(self) + 0xe, AIM_Y(self), 0, -1);
-        SET_JUMP_ARC(self, self->baseZ / 0x100 + 0xe, 0x200);
-    }
-    play_sound(0x2b, -1);
+    FLEE_HOP_BACK(self);
+    play_sound(0x2B, -1);
     self->state = flee_hop_land;
 }
 
@@ -206,11 +252,6 @@ void flee_first_run(struct Actor *self)
     }
 }
 
-static inline void *walk_focus(void)
-{
-    return gWorld->battleMap;
-}
-
 void flee_run(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -220,10 +261,7 @@ void flee_run(struct Actor *self)
     s32 stopX;
 
     gWorld->brosFlags.bits.showButtons = 1;
-    if (self == mario)
-        hero_show_button(self, 1, 0, -0x24, 1);
-    else
-        hero_show_button(self, 2, 0, -0x24, 1);
+    FLEE_SHOW_BUTTON(self, mario);
 
     particleDelay = FLEE.coinDelay + rand_below(FLEE.coinDelayRange, mt19937_next());
     if (particleDelay < (u32)self->work.flee.frames)
@@ -233,8 +271,7 @@ void flee_run(struct Actor *self)
     }
     self->work.flee.frames++;
 
-    if ((self == mario && (gSys.keys[1].pressed & A_BUTTON) != 0) ||
-        (self == luigi && (gSys.keys[1].pressed & B_BUTTON) != 0))
+    if (FLEE_PRESSED(self, mario, luigi))
     {
         rnd = rand_below(FLEE.speedFactor, mt19937_next());
         self->work.flee.x -=
@@ -242,18 +279,18 @@ void flee_run(struct Actor *self)
                    FLEE.runRandom *
                        (rnd * 0.5 + 0.3 + ((self->part->speed << 8) / self->vz) * FLEE.speedFactor / 0x100)) *
                   256.0);
-        if (self->sprite->anim != 2)
-            sprite_set_action(self, 2, 0, 0);
+        if (self->sprite->anim != ACTION_SPRINT)
+            sprite_set_action(self, ACTION_SPRINT, 0, 0);
     }
     if (self->sprite->flags.bits.animDone)
-        sprite_set_action(self, 1, 0, 0);
+        sprite_set_action(self, ACTION_RUN, 0, 0);
     self->work.flee.x -= 0x19;
 
     self->posX -= 0x200;
     if (self->posX < self->work.flee.x)
         self->posX = self->work.flee.x;
 
-    stopX = battle_map_camera_x(walk_focus()) * 0x100 + 0xC00;
+    stopX = battle_map_camera_x(battle_map()) * 0x100 + (12 << 8);
     if (stopX >= self->posX)
     {
         self->posX = stopX;
@@ -262,8 +299,8 @@ void flee_run(struct Actor *self)
         {
             s32 offsetY = self->sprite->y;
 
-            path_set_end(self, battle_map_camera_x(walk_focus()) - 0xC,
-                         battle_map_camera_y(walk_focus()) + offsetY, 0, -1);
+            path_set_end(self, battle_map_camera_x(battle_map()) - 12,
+                         battle_map_camera_y(battle_map()) + offsetY, 0, -1);
             path_set_speed(self, 0x200);
         }
         self->state = flee_leave;
@@ -295,23 +332,25 @@ void flee_stumble(struct Actor *self)
     self->state = flee_stumble_wait;
 }
 
-static inline void flee_play(struct Actor *obj, u32 anim)
+/* The bro starts to run from where it is. */
+static inline void flee_begin_run(struct Actor *self)
 {
-    sprite_set_action(obj, 1, anim, 0);
-}
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-// Plays sound `id` at the current volume.
-static inline void play_sound_default(u32 id)
-{
-    play_sound(id, -1);
+    FLEE_PLAY_RUN(self, mario, luigi);
+    self->sprite->flags.bits.mode = ANIM_LOOP;
+    self->work.flee.x = self->baseX;
+    self->work.flee.frames = 0;
+    self->motionStart = 0;
+    self->state = flee_run;
+    play_sound(0x3F, -1);
 }
 
 void flee_stumble_wait(struct Actor *self)
 {
-    struct Actor *heroA = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *heroB = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *curA;
-    struct Actor *curB;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(self);
     if (self->work.flee.stumbles != 0)
@@ -325,31 +364,8 @@ void flee_stumble_wait(struct Actor *self)
     }
     if (self->flags.motion.done)
     {
-        if (self == heroA && heroB->state == flee_run)
-        {
-            heroB->state = flee_stumble;
-        }
-        if (self == heroB && heroA->state == flee_run)
-        {
-            heroA->state = flee_stumble;
-        }
-        curA = &gWorld->slots[SLOT_MARIO]->body;
-        curB = &gWorld->slots[SLOT_LUIGI]->body;
-
-        if (self == curA)
-        {
-            flee_play(self, HERO_A_WALK_ANIM);
-        }
-        if (self == curB)
-        {
-            flee_play(self, HERO_B_WALK_ANIM);
-        }
-        self->sprite->flags.bits.mode = ANIM_LOOP;
-        self->work.flee.x = self->baseX;
-        self->work.flee.frames = 0;
-        self->motionStart = 0;
-        self->state = flee_run;
-        play_sound_default(SOUND_PAIR_END);
+        FLEE_OTHER_STUMBLES(self, mario, luigi, flee_run, flee_stumble);
+        flee_begin_run(self);
     }
 }
 
@@ -430,14 +446,7 @@ void flee_other_wait(struct Actor *self)
     path_advance_flagged(self);
     if (self->flags.motion.done)
     {
-        if (self == mario && luigi->state == flee_run)
-        {
-            luigi->state = flee_stumble;
-        }
-        if (self == luigi && mario->state == flee_run)
-        {
-            mario->state = flee_stumble;
-        }
+        FLEE_OTHER_STUMBLES(self, mario, luigi, flee_run, flee_stumble);
         self->state = flee_hop_back;
     }
 }
@@ -447,14 +456,7 @@ void flee_run_again(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    if (self == mario)
-    {
-        sprite_set_action(self, 1, 0x2027, 0);
-    }
-    if (self == luigi)
-    {
-        sprite_set_action(self, 1, 0x2056, 0);
-    }
+    FLEE_PLAY_RUN(self, mario, luigi);
     self->sprite->flags.bits.mode = ANIM_LOOP;
     self->work.flee.x = self->baseX;
     self->work.flee.frames = 0;
@@ -474,25 +476,11 @@ void flee_leave(struct Actor *self)
         sprite_hide(self->sprite);
         if (self == mario && !luigi->sprite->flags.bits.hidden)
         {
-            if (luigi->child != NULL)
-            {
-                flee_run_again(luigi);
-            }
-            else
-            {
-                flee_hop_back(luigi);
-            }
+            FLEE_GO_ON(luigi, flee_run_again, flee_hop_back);
         }
         if (self == luigi && !mario->sprite->flags.bits.hidden)
         {
-            if (mario->child != NULL)
-            {
-                flee_run_again(mario);
-            }
-            else
-            {
-                flee_hop_back(mario);
-            }
+            FLEE_GO_ON(mario, flee_run_again, flee_hop_back);
         }
         self->state = flee_leave_wait;
     }
@@ -538,48 +526,13 @@ void flee_carrying_init(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    s32 partnerCount = 0;
-    s32 sumRate = 0;
-    s32 sumUnk1E = 0;
-    s32 sumTimer = 0;
-    s32 i;
-    s32 avgRate;
-    s32 avgUnk1E;
-    s32 avgTimer;
 
-    for (i = 0; i < 6; i++)
-    {
-        struct ActorPart *partner = gWorld->slots[i];
-
-        if (partner->body.mode.bits.side == SIDE_ENEMY)
-        {
-            sumRate += partner->level;
-            sumUnk1E += partner->stache;
-            sumTimer += partner->speed;
-            partnerCount++;
-        }
-    }
-    avgRate = DIV(sumRate, partnerCount);
-    luigi->vx = avgRate;
-    mario->vx = avgRate;
-    avgUnk1E = DIV(sumUnk1E, partnerCount);
-    luigi->vy = avgUnk1E;
-    mario->vy = avgUnk1E;
-    avgTimer = DIV(sumTimer, partnerCount);
-    luigi->vz = avgTimer;
-    mario->vz = avgTimer;
+    FLEE_AVERAGE_ENEMIES(mario, luigi);
     *&FLEE.speedFactor = 0;
     FLEE.speedRatio = -0x14;
     FLEE.coinDelay = 0xB3;
     FLEE.coinDelayRange = self->part->level - self->vx;
-    if (self == mario && luigi->mode.bits.side == SIDE_HERO)
-    {
-        luigi->state = flee_carrying_other_wait_start;
-    }
-    if (self == luigi && mario->mode.bits.side == SIDE_HERO)
-    {
-        mario->state = flee_carrying_other_wait_start;
-    }
+    FLEE_OTHER_WAITS(self, mario, luigi, flee_carrying_other_wait_start);
     self->state = flee_carrying_hop_back;
 }
 
@@ -587,39 +540,11 @@ void flee_carrying_hop_back(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Actor *hero7C;
 
-    if (self == mario)
-    {
-        sprite_set_action(self, 1, 0x2027, 0);
-    }
-    if (self == luigi)
-    {
-        sprite_set_action(self, 1, 0x2056, 0);
-    }
+    FLEE_PLAY_RUN(self, mario, luigi);
     self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    hero7C = &gWorld->active->body;
-    if (self == hero7C)
-    {
-        if (ACTOR_ACTIVE(hero7C))
-        {
-            path_set_end(self, self->baseX / 0x100 + hero7C->ofsX + 10, self->baseY / 0x100 + hero7C->ofsY, 0,
-                         -1);
-            hero7C->arcHeight = self->baseZ / 0x100 + 14;
-            path_set_jump_speed(self, 0x200);
-        }
-    }
-    else if (ACTOR_ACTIVE(self))
-    {
-        path_set_end(self, AIM_X(self) + 14, AIM_Y(self), 0, -1);
-        SET_JUMP_ARC(self, self->baseZ / 0x100 + 14, 0x200);
-    }
+    FLEE_HOP_BACK(self);
     self->state = flee_carrying_hop_land;
-}
-
-static inline void *focus_obj(void)
-{
-    return gWorld->battleMap;
 }
 
 void flee_carrying_first_run(struct Actor *self)
@@ -650,27 +575,22 @@ void flee_carrying_run(struct Actor *self)
     s32 stopX;
 
     gWorld->brosFlags.bits.showButtons = 1;
-    if (self == mario)
-        hero_show_button(self, 1, 0, -0x24, 1);
-    else
-        hero_show_button(self, 2, 0, -0x24, 1);
-    /* a falling particle every 16-19 frames */
+    FLEE_SHOW_BUTTON(self, mario);
+    /* a coin every 16-19 frames */
     if ((rand_below(4, mt19937_next()) + 0x10) < (u32)self->work.flee.frames)
     {
         self->work.flee.frames = 0;
         flee_drop_coin(self);
     }
     self->work.flee.frames++;
-    /* the hero's button pushes the limit 4 pixels further and plays the push action */
-    if ((self == mario && (gSys.keys[1].pressed & A_BUTTON) != 0) ||
-        (self == luigi && (gSys.keys[1].pressed & B_BUTTON) != 0))
+    if (FLEE_PRESSED(self, mario, luigi))
     {
         self->work.flee.x -= 0x400;
-        if (self->sprite->anim != 2)
-            sprite_set_action(self, 2, 0, 0);
+        if (self->sprite->anim != ACTION_SPRINT)
+            sprite_set_action(self, ACTION_SPRINT, 0, 0);
     }
     if (self->sprite->flags.bits.animDone)
-        sprite_set_action(self, 1, 0, 0);
+        sprite_set_action(self, ACTION_RUN, 0, 0);
     self->work.flee.x -= 0x19;
     /* slide left, but not past the limit */
     speed = ((self->part->speed / ((self->vz * 0x99) / 0x100)) + 1.2) * 256.0;
@@ -678,7 +598,7 @@ void flee_carrying_run(struct Actor *self)
     if (self->posX < self->work.flee.x)
         self->posX = self->work.flee.x;
 
-    stopX = battle_map_camera_x(focus_obj()) * 0x100 + 0xC00;
+    stopX = battle_map_camera_x(battle_map()) * 0x100 + (12 << 8);
     if (stopX >= self->posX)
     {
         self->posX = stopX;
@@ -687,8 +607,8 @@ void flee_carrying_run(struct Actor *self)
         {
             s32 offsetY = self->sprite->y;
 
-            path_set_end(self, battle_map_camera_x(focus_obj()) - 0x30,
-                         battle_map_camera_y(focus_obj()) + offsetY, 0, -1);
+            path_set_end(self, battle_map_camera_x(battle_map()) - 48,
+                         battle_map_camera_y(battle_map()) + offsetY, 0, -1);
             path_set_speed(self, 0x200);
         }
         self->state = flee_carrying_leave;
@@ -720,23 +640,29 @@ void flee_carrying_stumble(struct Actor *self)
     self->state = flee_carrying_stumble_wait;
 }
 
-static inline void flee_carrying_play(struct Actor *body, u32 anim)
+/* The bro starts to run from where it is. */
+static inline void flee_carrying_begin_run(struct Actor *self)
 {
-    sprite_set_action(body, 1, anim, 0);
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+
+    FLEE_PLAY_RUN(self, mario, luigi);
+    self->sprite->flags.bits.mode = ANIM_LOOP;
+    self->work.flee.x = self->baseX;
+    self->work.flee.frames = 0;
+    self->motionStart = 0;
+    self->state = flee_carrying_run;
 }
 
 void flee_carrying_stumble_wait(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    s32 delay;
 
     path_advance_flagged(self);
     if (self->work.flee.stumbles != 0)
     {
-        delay = self->work.flee.frames - 1;
-        self->work.flee.frames = delay;
-        if (delay <= 0)
+        if (--self->work.flee.frames <= 0)
         {
             self->work.flee.frames = rand_below(4, mt19937_next()) + 4;
             self->work.flee.stumbles--;
@@ -745,32 +671,8 @@ void flee_carrying_stumble_wait(struct Actor *self)
     }
     if (self->flags.motion.done)
     {
-        if (self == mario && luigi->state == flee_carrying_run)
-        {
-            luigi->state = flee_carrying_stumble;
-        }
-        if (self == luigi && mario->state == flee_carrying_run)
-        {
-            mario->state = flee_carrying_stumble;
-        }
-        {
-            struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-            struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-
-            if (self == mario)
-            {
-                flee_carrying_play(self, 0x2027);
-            }
-            if (self == luigi)
-            {
-                flee_carrying_play(self, 0x2056);
-            }
-        }
-        self->sprite->flags.bits.mode = ANIM_LOOP;
-        self->work.flee.x = self->baseX;
-        self->work.flee.frames = 0;
-        self->motionStart = 0;
-        self->state = flee_carrying_run;
+        FLEE_OTHER_STUMBLES(self, mario, luigi, flee_carrying_run, flee_carrying_stumble);
+        flee_carrying_begin_run(self);
     }
 }
 
@@ -795,14 +697,7 @@ void flee_carrying_other_wait(struct Actor *self)
     path_advance_flagged(self);
     if (self->flags.motion.done)
     {
-        if (self == mario && luigi->state == flee_carrying_run)
-        {
-            luigi->state = flee_carrying_stumble;
-        }
-        if (self == luigi && mario->state == flee_carrying_run)
-        {
-            mario->state = flee_carrying_stumble;
-        }
+        FLEE_OTHER_STUMBLES(self, mario, luigi, flee_carrying_run, flee_carrying_stumble);
         self->state = flee_carrying_hop_back;
     }
 }
@@ -812,14 +707,7 @@ void flee_carrying_run_again(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    if (self == mario)
-    {
-        sprite_set_action(self, 1, 0x2027, 0);
-    }
-    if (self == luigi)
-    {
-        sprite_set_action(self, 1, 0x2056, 0);
-    }
+    FLEE_PLAY_RUN(self, mario, luigi);
     self->sprite->flags.bits.mode = ANIM_LOOP;
     self->work.flee.x = self->baseX;
     self->work.flee.frames = 0;
@@ -837,25 +725,11 @@ void flee_carrying_leave(struct Actor *self)
     {
         if (self == mario && luigi->state != NULL)
         {
-            if (luigi->child != NULL)
-            {
-                flee_carrying_run_again(luigi);
-            }
-            else
-            {
-                flee_carrying_hop_back(luigi);
-            }
+            FLEE_GO_ON(luigi, flee_carrying_run_again, flee_carrying_hop_back);
         }
         if (self == luigi && mario->state != NULL)
         {
-            if (mario->child != NULL)
-            {
-                flee_carrying_run_again(mario);
-            }
-            else
-            {
-                flee_carrying_hop_back(mario);
-            }
+            FLEE_GO_ON(mario, flee_carrying_run_again, flee_carrying_hop_back);
         }
         self->state = flee_carrying_leave_wait;
     }

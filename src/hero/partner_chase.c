@@ -35,6 +35,8 @@
 #define LUIGI_ITEM_PICTURE 0x2051
 #define LUIGI_REVIVE_PICTURE 0x2052
 #define LUIGI_CHEER_PICTURE 0x2068
+#define MARIO_STAND_PICTURE 0x2003
+#define LUIGI_STAND_PICTURE 0x2050
 #define LUIGI_PICTURES (LUIGI_ITEM_PICTURE - MARIO_ITEM_PICTURE)
 
 #define FOOD_PICTURE 0x4188 /* + ItemEntry.icon */
@@ -61,6 +63,36 @@
         ACTOR_PLAY_ONCE(bro, action, picture);                                             \
     }
 
+/* While the shell bounces: vx is its speed, vy tells which bro is next (enum ShellTarget), vz counts the frames to
+ * the next puff of dust and work.vars[3] the jumps so far. */
+enum ShellTarget
+{
+    SHELL_TO_MARIO,
+    SHELL_TO_LUIGI
+};
+
+#define SHELL_SPEED_STEP 0x4C
+#define SHELL_SPEED_MAX 0x380
+#define SHELL_DUST_FRAMES 10
+
+/* Off with the speed so far, the next time a bit faster */
+#define SHELL_SET_OFF(self)         \
+    path_set_speed(self, self->vx); \
+    self->vx += SHELL_SPEED_STEP;   \
+    if (self->vx > SHELL_SPEED_MAX) \
+        self->vx = SHELL_SPEED_MAX;
+
+#define SHELL_MAKE_DUST(self, effect)                \
+    if (--self->vz < 0)                              \
+    {                                                \
+        effect_spawn_at(effect, POS_PX(self), self); \
+        self->vz = SHELL_DUST_FRAMES;                \
+    }
+
+/* Somebody has missed the shell: it is over. */
+#define SHELL_LEFT_SCREEN(self, screenX) \
+    (screenX + self->boxMaxX <= 0 || screenX + self->boxMinX >= SCREEN_WIDTH)
+
 /* A bro has jumped on the shell (obj->target). */
 u32 shell_start_bouncing(struct Actor *self)
 {
@@ -86,8 +118,7 @@ u32 shell_start_bouncing(struct Actor *self)
     self->handlers[3] = shell_contact_jump;
     self->jumpInit = 0x1AA8;
     self->vx = 0x200;
-    self->vy = 0;
-    /* the test only reads the target's slot; both arms store the same value */
+    self->vy = SHELL_TO_MARIO;
     if (target->part->id == PART_ID_MARIO)
     {
         target->dh = 0x300;
@@ -115,7 +146,6 @@ void shell_kick_at_enemy(struct Actor *self)
         if (candidate->mode.bits.side == SIDE_ENEMY && candidate != self &&
             candidate->posZ < (self->boxMaxZ << 8))
         {
-            /* keep the count-th candidate with chance 1/count */
             count++;
             if (rand_below(count, mt19937_next()) == 0)
             {
@@ -132,15 +162,10 @@ void shell_kick_at_enemy(struct Actor *self)
     {
         path_set_end(self, self->baseX / 0x100 + 100, self->baseY / 0x100, 0, -1);
     }
-    path_set_speed(self, self->vx);
-    self->vx += 0x4C;
-    if (self->vx > 0x380)
-    {
-        self->vx = 0x380;
-    }
+    SHELL_SET_OFF(self)
     sprite_set_action(self, 0xA, 0, 0);
     self->sprite->oam.bits.flipX = 0;
-    self->vz = 10;
+    self->vz = SHELL_DUST_FRAMES;
     self->state = shell_fly_to_enemy;
 }
 
@@ -150,21 +175,17 @@ void shell_fly_to_enemy(struct Actor *self)
     struct Actor *mario;
     struct Actor *luigi;
     struct Actor *target;
-    s32 screenY;
-    u16 savedC8;
+    s32 screenX;
+    u16 hitStatus;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
 
     path_coarse_step(self);
-    if (--self->vz < 0)
-    {
-        effect_spawn_at(0x1CF0, POS_PX(self), self);
-        self->vz = 10;
-    }
-    screenY = self->sprite->x;
-    if (screenY + self->boxMaxX <= 0 || screenY + self->boxMinX > 0xEF)
+    SHELL_MAKE_DUST(self, 0x1CF0);
+    screenX = self->sprite->x;
+    if (SHELL_LEFT_SCREEN(self, screenX))
     {
         self->state = NULL;
         gWorld->brosFlags.bits.showButtons = 0;
@@ -174,22 +195,22 @@ void shell_fly_to_enemy(struct Actor *self)
     {
         return;
     }
-    savedC8 = self->hitStatus;
+    hitStatus = self->hitStatus;
     enemy_take_damage(self, target, (self->work.vars[3] << 1) + 6);
-    self->hitStatus = savedC8;
+    self->hitStatus = hitStatus;
     effect_spawn_at(0x1D00, POS_PX(self), self);
-    if (self->vy == 0)
+    if (self->vy == SHELL_TO_MARIO)
     {
         if (luigi->mode.bits.side == SIDE_HERO)
         {
-            self->vy = 1;
+            self->vy = SHELL_TO_LUIGI;
         }
     }
     else if (mario->mode.bits.side == SIDE_HERO)
     {
-        self->vy = 0;
+        self->vy = SHELL_TO_MARIO;
     }
-    target = (self->vy == 0) ? mario : luigi;
+    target = (self->vy == SHELL_TO_MARIO) ? mario : luigi;
     self->target = target;
     if (target != NULL)
     {
@@ -199,29 +220,20 @@ void shell_fly_to_enemy(struct Actor *self)
     {
         path_set_end(self, self->baseX / 0x100 - 0x64, self->baseY / 0x100, 0, -1);
     }
-    path_set_speed(self, self->vx);
-    self->vx += 0x4C;
-    if (self->vx > 0x380)
-    {
-        self->vx = 0x380;
-    }
+    SHELL_SET_OFF(self)
     self->sprite->oam.bits.flipX = 1;
-    self->vz = 10;
+    self->vz = SHELL_DUST_FRAMES;
     self->state = shell_fly_to_bro;
 }
 
 void shell_fly_to_bro(struct Actor *self)
 {
-    s32 screenY;
+    s32 screenX;
 
     path_coarse_step(self);
-    if (--self->vz < 0)
-    {
-        effect_spawn_at(0x1CE7, POS_PX(self), self);
-        self->vz = 10;
-    }
-    screenY = self->sprite->x;
-    if (screenY + self->boxMaxX <= 0 || screenY + self->boxMinX > 0xEF)
+    SHELL_MAKE_DUST(self, 0x1CE7);
+    screenX = self->sprite->x;
+    if (SHELL_LEFT_SCREEN(self, screenX))
     {
         self->state = NULL;
         gWorld->brosFlags.bits.showButtons = 0;
@@ -237,7 +249,6 @@ void shell_wait(struct Actor *self)
 s32 shell_contact_jump(struct Actor *body, struct Actor *other, s32 kind)
 {
     s32 result;
-    s16 rate;
     s32 speed;
 
     result = jump_contact_check(body, other, kind);
@@ -247,11 +258,11 @@ s32 shell_contact_jump(struct Actor *body, struct Actor *other, s32 kind)
     }
     if (other->part->id == PART_ID_MARIO)
     {
-        body->vy = 0;
+        body->vy = SHELL_TO_MARIO;
     }
     else
     {
-        body->vy = 1;
+        body->vy = SHELL_TO_LUIGI;
     }
     if (other->baseX < body->baseX)
     {
@@ -259,11 +270,11 @@ s32 shell_contact_jump(struct Actor *body, struct Actor *other, s32 kind)
     }
     else
     {
-        rate = body->vx;
-        speed = rate + 0x4C;
-        if (speed > 0x380)
-            speed = 0x380;
-        path_set_speed(body, rate + 0x4C);
+        /* the limit has no effect here */
+        speed = body->vx + SHELL_SPEED_STEP;
+        if (speed > SHELL_SPEED_MAX)
+            speed = SHELL_SPEED_MAX;
+        path_set_speed(body, body->vx + SHELL_SPEED_STEP);
     }
     body->work.vars[3]++;
     body->mode.bits.hold = 0;
@@ -298,6 +309,74 @@ void shell_spin(struct Actor *self)
 void shell_spin_wait(struct Actor *self)
 {
 }
+
+/* A bro says thanks for something that heals. */
+#define BRO_SAY_THANKS(bro)             \
+    if (bro->part->id == PART_ID_MARIO) \
+        play_sound(0xEB, -1);           \
+    if (bro->part->id == PART_ID_LUIGI) \
+    {                                   \
+        play_sound(0xFD, -1);           \
+    }
+
+/* A helping for the target, and one for the other bro, too, if the item is for both. The one who is served first
+ * comes last in the chain. */
+#define ITEM_SERVE(self, target, mario, luigi, picture) \
+    for (served = 0; served < 2; served++)              \
+    {                                                   \
+        food = actor_spawn_child(self, picture, NULL);  \
+        food->showFlags.bits.shadow = 1;                \
+        food->posX += 0x1000;                           \
+        food->baseX = food->posX;                       \
+        food->baseY = food->posY;                       \
+        food->posZ += 0x1000;                           \
+        food->baseZ = food->posZ;                       \
+        if (gWorld->usedItem->forBoth == 0)             \
+            break;                                      \
+        target = (target == mario) ? luigi : mario;     \
+        self->target = target;                          \
+        if (target->mode.bits.side != SIDE_HERO)        \
+            break;                                      \
+    }
+
+/* The effect of an item, over the one who got it */
+#define ITEM_SPAWN_EFFECT(effect, target) \
+    effect_spawn_at(effect, target->posX / 0x100, target->posY / 0x100 + 2, target->posZ / 0x100 - 2, target)
+
+/* The food flies on to the head of the one who eats it. */
+static inline void food_jump_to(struct Actor *food, struct Actor *eater, struct Actor *target)
+{
+    s32 aimX = AIM_X(eater) + 4;
+    s32 aimY = AIM_Y(eater);
+    s32 top;
+
+    path_set_end(food, aimX, aimY, AIM_Z(eater) - 8, -1);
+    if (eater == &eater->part->body)
+        top = eater->ofsZ;
+    else
+    {
+        actor_load_touch_box(eater, 0);
+        top = eater->boxMaxZ;
+    }
+    top += target->baseZ / 0x100;
+    top += DIV(0x640, top * top / 64 + 0x28);
+    food->arcHeight = top;
+    path_set_jump_speed(food, 0x480);
+}
+
+/* Food in the air goes on to its eater (Actor.target). */
+#define FOOD_FLY_ON(self, food, eater)       \
+    if (self == eater)                       \
+    {                                        \
+        if (ACTOR_ACTIVE(food))              \
+            food_jump_to(food, self, eater); \
+    }                                        \
+    else if (ACTOR_ACTIVE(food))             \
+    food_jump_to(food, eater, eater)
+
+/* Where a bro stands next to the one who is down, and where it stands else: `bro` tells whose place it is. */
+#define BRO_PLACE_X(isMario) ((isMario) ? 0x36 : 0x28)
+#define BRO_PLACE_Y(isMario) ((isMario) ? 0x5C : 0x7C)
 
 u32 item_use_start(struct Actor *self)
 {
@@ -344,10 +423,7 @@ hero_b:
 
 void item_use_get_ready(struct Actor *self)
 {
-    if (self->mode.bits.side == SIDE_HERO || self->mode.bits.side == SIDE_ENEMY)
-    {
-        START_PATH(self, 8);
-    }
+    HERO_START_PATH(self, 8);
     self->state = item_use_choose;
 }
 
@@ -382,33 +458,13 @@ void item_throw_food(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
-    struct Actor *child;
-    s32 spawned;
+    struct Actor *food;
+    s32 served;
     s32 modeBits;
 
     if (self->sprite->flags.bits.animDone)
     {
-        spawned = 0;
-        for (; spawned < 2; spawned++)
-        {
-            child = actor_spawn_child(self, FOOD_PICTURE + gWorld->usedItem->icon, NULL);
-            child->showFlags.bits.shadow = 1;
-            child->posX += 0x1000;
-            child->baseX = child->posX;
-            child->baseY = child->posY;
-            child->posZ += 0x1000;
-            child->baseZ = child->posZ;
-            if (gWorld->usedItem->forBoth == 0)
-            {
-                break;
-            }
-            target = (target == mario) ? luigi : mario;
-            self->target = target;
-            if (target->mode.bits.side != SIDE_HERO)
-            {
-                break;
-            }
-        }
+        ITEM_SERVE(self, target, mario, luigi, FOOD_PICTURE + gWorld->usedItem->icon);
 
         switch (gWorld->usedItem->icon)
         {
@@ -445,54 +501,23 @@ void item_throw_food(struct Actor *self)
     }
 }
 
-/* The food flies on to the head of the one who eats it. */
-static inline void food_jump_to(struct Actor *food, struct Actor *eater, struct Actor *target)
-{
-    s32 aimX = AIM_X(eater) + 4;
-    s32 aimY = AIM_Y(eater);
-    s32 top;
-
-    path_set_end(food, aimX, aimY, AIM_Z(eater) - 8, -1);
-    if (eater == &eater->part->body)
-        top = eater->ofsZ;
-    else
-    {
-        actor_load_touch_box(eater, 0);
-        top = eater->boxMaxZ;
-    }
-    top += target->baseZ / 0x100;
-    top += DIV(0x640, top * top / 64 + 0x28);
-    food->arcHeight = top;
-    path_set_jump_speed(food, 0x480);
-}
-
 void item_throw_food_fly(struct Actor *self)
 {
-    struct Actor *child;
-    struct Actor *partner;
+    struct Actor *food;
+    struct Actor *eater;
     s32 order;
 
     path_advance_flagged(self);
     if (self->flags.motion.done)
     {
         order = 0;
-        for (child = self->child; child != NULL; child = child->child)
+        for (food = self->child; food != NULL; food = food->child)
         {
-            partner = child->target;
-            if (self == partner)
-            {
-                if (ACTOR_ACTIVE(child))
-                {
-                    food_jump_to(child, self, partner);
-                }
-            }
-            else if (ACTOR_ACTIVE(child))
-            {
-                food_jump_to(child, partner, partner);
-            }
-            child->motionStart = MATH_ROUTINE(s32 (*)(s32, s32, s32), iwram_div)(
-                child->motionStart << 14, 0x4000 - order++ * child->motionStart * 18, 1);
-            child->state = item_food_arrive;
+            eater = food->target;
+            FOOD_FLY_ON(self, food, eater);
+            food->motionStart = MATH_ROUTINE(s32 (*)(s32, s32, s32), iwram_div)(
+                food->motionStart << 14, 0x4000 - order++ * food->motionStart * 18, 1);
+            food->state = item_food_arrive;
         }
         self->state = NULL;
     }
@@ -502,7 +527,6 @@ void item_food_arrive(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *target;
-    s32 action;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     target = self->target;
@@ -532,16 +556,11 @@ void item_take_effect(struct Actor *self)
     struct Actor *target = self->target;
     struct Actor *user;
     s32 points;
-    const u16 *effects;
-    s32 index;
 
     if (target->sprite->flags.bits.animDone)
     {
         user = &self->part->body;
-        if (user->mode.bits.side == SIDE_HERO || user->mode.bits.side == SIDE_ENEMY)
-        {
-            ACTOR_PLAY_LOOP(user, -1, -1);
-        }
+        HERO_PLAY_LOOP(user, -1, -1);
 
         if ((target->part->status & STATUS_NO_TURN) == 0)
         {
@@ -550,28 +569,14 @@ void item_take_effect(struct Actor *self)
             case ITEM_KIND_HEAL_HP:
             case ITEM_KIND_HEAL_BP:
             case ITEM_KIND_HEAL_HP_BP:
-                if (target->part->id == PART_ID_MARIO)
-                {
-                    play_sound(0xEB, -1);
-                }
-                if (target->part->id == PART_ID_LUIGI)
-                {
-                    play_sound(0xFD, -1);
-                }
+                BRO_SAY_THANKS(target);
                 BRO_PLAY(target, 0xB, LUIGI_ITEM_PICTURE);
                 break;
             case ITEM_KIND_CURE:
-                if (target->part->id == PART_ID_MARIO)
-                {
-                    play_sound(0xEB, -1);
-                }
-                if (target->part->id == PART_ID_LUIGI)
-                {
-                    play_sound(0xFD, -1);
-                }
+                BRO_SAY_THANKS(target);
                 break;
-            case ITEM_KIND_BOOST_A:
-            case ITEM_KIND_BOOST_B:
+            case ITEM_KIND_BATTLE_POW:
+            case ITEM_KIND_BATTLE_DEF:
                 play_sound(0x9C, -1);
                 BRO_PLAY(target, 0xA, LUIGI_ITEM_PICTURE);
                 break;
@@ -580,15 +585,12 @@ void item_take_effect(struct Actor *self)
             }
         }
 
-        effects = gItemEffects;
-        index = ~gWorld->active->id;
-        effect_spawn_at(effects[gWorld->lastPick[LIST_ITEMS][index]], target->posX / 0x100,
-                        target->posY / 0x100 + 2, target->posZ / 0x100 - 2, target);
+        ITEM_SPAWN_EFFECT(gItemEffects[gWorld->lastPick[LIST_ITEMS][~gWorld->active->id]], target);
 
         switch (gWorld->usedItem->kind)
         {
         case ITEM_KIND_HEAL_HP:
-            points = menu_cursor_pos(target->part->hp, target->part->maxHp, gWorld->usedItem->amount);
+            points = points_restored(target->part->hp, target->part->maxHp, gWorld->usedItem->amount);
             heal_popup_spawn(points - target->part->hp, target->baseX / 0x100, target->baseY / 0x100,
                              target->ofsZ, 1);
             target->part->hp = points;
@@ -603,30 +605,28 @@ void item_take_effect(struct Actor *self)
             status_end_sealed(target->part);
             break;
         case ITEM_KIND_HEAL_BP:
-            points = menu_cursor_pos(target->part->bp, target->part->maxBp, gWorld->usedItem->amount);
+            points = points_restored(target->part->bp, target->part->maxBp, gWorld->usedItem->amount);
             heal_popup_spawn(points - target->part->bp, target->baseX / 0x100, target->baseY / 0x100,
                              target->ofsZ, 1);
             target->part->bp = points;
             break;
         case ITEM_KIND_HEAL_HP_BP:
-            points = menu_cursor_pos(target->part->bp, target->part->maxBp, gWorld->usedItem->amount);
+            points = points_restored(target->part->bp, target->part->maxBp, gWorld->usedItem->amount);
             heal_popup_spawn(points - target->part->bp, target->baseX / 0x100 - 0xC,
                              target->baseY / 0x100 - 4, target->ofsZ, 1);
             target->part->bp = points;
-            points = menu_cursor_pos(target->part->hp, target->part->maxHp, gWorld->usedItem->amount);
+            points = points_restored(target->part->hp, target->part->maxHp, gWorld->usedItem->amount);
             heal_popup_spawn(points - target->part->hp, target->baseX / 0x100 + 0xC,
                              target->baseY / 0x100 + 4, target->ofsZ, 1);
             target->part->hp = points;
             break;
-        case ITEM_KIND_BOOST_A:
-            effect_spawn_at(0xCB, target->posX / 0x100, target->posY / 0x100 + 2, target->posZ / 0x100 - 2,
-                            target);
+        case ITEM_KIND_BATTLE_POW:
+            ITEM_SPAWN_EFFECT(0xCB, target);
             status_change_pow(target->part, gWorld->usedItem->amount + 0x100, 200);
             status_try_heavy(target->part, 200);
             break;
-        case ITEM_KIND_BOOST_B:
-            effect_spawn_at(0xCB, target->posX / 0x100, target->posY / 0x100 + 2, target->posZ / 0x100 - 2,
-                            target);
+        case ITEM_KIND_BATTLE_DEF:
+            ITEM_SPAWN_EFFECT(0xCB, target);
             status_change_def(target->part, gWorld->usedItem->amount + 0x100, 200);
             status_try_light(target->part, 200);
             break;
@@ -645,7 +645,7 @@ void revive_jump_to_bro(struct Actor *self)
 
     BRO_PLAY(self, 3, LUIGI_CHEER_PICTURE);
     self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    path_set_end(self, target == mario ? 0x36 : 0x28, target == mario ? 0x5C : 0x7C, 0, 0x100);
+    path_set_end(self, BRO_PLACE_X(target == mario), BRO_PLACE_Y(target == mario), 0, 0x100);
     path_set_jump(self, 0x400, 0x28);
     play_sound(0x2B, -1);
     self->state = revive_land;
@@ -690,11 +690,11 @@ void revive_jump_home(struct Actor *self)
     {
         play_sound(0x2B, -1);
         BRO_PLAY(self, 6, LUIGI_CHEER_PICTURE);
-        self->posX = (self == mario) ? 0x2800 : 0x3600;
+        self->posX = (self == mario) ? BRO_PLACE_X(0) << 8 : BRO_PLACE_X(1) << 8;
         self->baseX = self->posX;
-        self->posY = (self == mario) ? 0x7C00 : 0x5C00;
+        self->posY = (self == mario) ? BRO_PLACE_Y(0) << 8 : BRO_PLACE_Y(1) << 8;
         self->baseY = self->posY;
-        path_set_end(self, (self == mario) ? 0x36 : 0x28, (self == mario) ? 0x5C : 0x7C, 0, 0x100);
+        path_set_end(self, BRO_PLACE_X(self == mario), BRO_PLACE_Y(self == mario), 0, 0x100);
         path_set_jump(self, 0x400, 0x28);
         self->state = revive_jump_home_wait;
     }
@@ -704,18 +704,11 @@ void revive_mushroom_eaten(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *target = self->target;
-    s32 action;
 
     if (self->sprite->flags.bits.animDone)
     {
-        effect_spawn_at(gItemEffects[gWorld->lastPick[2][~gWorld->active->id]], target->posX / 0x100,
-                        target->posY / 0x100 + 2, target->posZ / 0x100 - 2, target);
-        action = LUIGI_REVIVE_PICTURE;
-        if (target == mario)
-        {
-            action -= 0x2F;
-        }
-        ACTOR_PLAY_ONCE(target, 2, action);
+        ITEM_SPAWN_EFFECT(gItemEffects[gWorld->lastPick[LIST_ITEMS][~gWorld->active->id]], target);
+        ACTOR_PLAY_ONCE(target, 2, target == mario ? MARIO_REVIVE_PICTURE : LUIGI_REVIVE_PICTURE);
         actor_release(self);
         target->timer = 0x18;
         target->state = revive_stand_up;
@@ -725,14 +718,12 @@ void revive_mushroom_eaten(struct Actor *self)
 /* The bro takes its slot in the battle again. */
 void revive_stand_up(struct Actor *self)
 {
-    s16 *points;
     struct Actor *mario;
-    struct ActorPart *data;
-    const struct ItemEntry *item;
-    s32 savedBit7;
+    struct ActorPart *part;
+    s32 hadTurn;
     s32 homeX;
     s32 homeY;
-    s32 homeH;
+    s32 homeZ;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     if (self->timer > 0)
@@ -740,36 +731,32 @@ void revive_stand_up(struct Actor *self)
         self->timer--;
         return;
     }
-    data = self->part;
-    item = gWorld->usedItem;
-    if (item->amount == ITEM_AMOUNT_FULL)
+    part = self->part;
+    if (gWorld->usedItem->amount == ITEM_AMOUNT_FULL)
     {
-        points = &data->hp;
-        *points = menu_cursor_pos(*points, data->maxHp, item->amount);
-        points = &data->bp;
-        *points = menu_cursor_pos(*points, data->maxBp, gWorld->usedItem->amount);
+        part->hp = points_restored(part->hp, part->maxHp, gWorld->usedItem->amount);
+        part->bp = points_restored(part->bp, part->maxBp, gWorld->usedItem->amount);
     }
     else
     {
-        points = &data->hp;
-        *points = menu_cursor_pos(*points, data->maxHp, item->amount);
+        part->hp = points_restored(part->hp, part->maxHp, gWorld->usedItem->amount);
     }
 
-    // place_part_in_slot resets these, so keep them across the call.
-    savedBit7 = data->attackFlags.bits.hadTurn;
-    homeX = data->homeX;
-    homeY = data->homeY;
-    homeH = data->homeZ;
-    place_part_in_slot(data->slot, data->id, BASE_PX(self), 0, 1);
-    data->homeX = homeX;
-    data->homeY = homeY;
-    data->homeZ = homeH;
-    data->attackFlags.bits.hadTurn = savedBit7;
+    /* place_part_in_slot resets these */
+    hadTurn = part->attackFlags.bits.hadTurn;
+    homeX = part->homeX;
+    homeY = part->homeY;
+    homeZ = part->homeZ;
+    place_part_in_slot(part->slot, part->id, BASE_PX(self), 0, 1);
+    part->homeX = homeX;
+    part->homeY = homeY;
+    part->homeZ = homeZ;
+    part->attackFlags.bits.hadTurn = hadTurn;
 
     gWorld->ko.bits.state = KO_NONE;
     play_sound(0x2B, -1);
     ACTOR_PLAY_ONCE(self, 5, -1);
-    path_set_end(self, (self == mario) ? 0x36 : 0x28, (self == mario) ? 0x5C : 0x7C, 0, 0x100);
+    path_set_end(self, BRO_PLACE_X(self == mario), BRO_PLACE_Y(self == mario), 0, 0x100);
     path_set_jump(self, 0x300, 0x20);
     self->state = revive_bro_jump;
 }
@@ -779,32 +766,13 @@ void item_pour_drink(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
-    struct Actor *child;
+    struct Actor *food;
     struct Actor *tail;
-    s32 count;
+    s32 served;
 
     if (self->sprite->flags.bits.animDone)
     {
-        for (count = 0; count < 2; count++)
-        {
-            child = actor_spawn_child(self, 0, NULL);
-            child->showFlags.bits.shadow = 1;
-            child->posX += 0x1000;
-            child->baseX = child->posX;
-            child->baseY = child->posY;
-            child->posZ += 0x1000;
-            child->baseZ = child->posZ;
-            if (gWorld->usedItem->forBoth == 0)
-            {
-                break;
-            }
-            target = (target == mario) ? luigi : mario;
-            self->target = target;
-            if (target->mode.bits.side != SIDE_HERO)
-            {
-                break;
-            }
-        }
+        ITEM_SERVE(self, target, mario, luigi, 0);
 
         tail = self->child;
         while (tail->child != NULL)
@@ -830,7 +798,7 @@ void item_pour_drink(struct Actor *self)
 
 void item_throw_drink(struct Actor *self)
 {
-    struct Actor *child;
+    struct Actor *food;
 
     path_advance_flagged(self);
     if (self->flags.motion.done)
@@ -843,23 +811,13 @@ void item_throw_drink(struct Actor *self)
         }
         actor_release(last);
         play_sound(0xAE, -1);
-        for (child = self->child; child != NULL; child = child->child)
+        for (food = self->child; food != NULL; food = food->child)
         {
-            struct Actor *partner = child->target;
+            struct Actor *eater = food->target;
 
-            HERO_PLAY_ONCE(child, 1, gWorld->usedItem->icon + FOOD_PICTURE);
-            if (self == partner)
-            {
-                if (ACTOR_ACTIVE(child))
-                {
-                    food_jump_to(child, self, partner);
-                }
-            }
-            else if (ACTOR_ACTIVE(child))
-            {
-                food_jump_to(child, partner, partner);
-            }
-            child->state = item_drink_arrive;
+            HERO_PLAY_ONCE(food, 1, gWorld->usedItem->icon + FOOD_PICTURE);
+            FOOD_FLY_ON(self, food, eater);
+            food->state = item_drink_arrive;
         }
         self->state = NULL;
     }
@@ -951,13 +909,7 @@ void revive_bro_land(struct Actor *self)
 
     if (path_step(self) == 0)
     {
-        u32 action = 0x2050;
-
-        if (self == mario)
-        {
-            action -= 0x4D;
-        }
-        ACTOR_PLAY_LOOP(self, 0, action);
+        ACTOR_PLAY_LOOP(self, 0, self == mario ? MARIO_STAND_PICTURE : LUIGI_STAND_PICTURE);
         self->timer = 0x3C;
         self->state = revive_cheer;
     }

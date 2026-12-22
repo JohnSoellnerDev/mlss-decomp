@@ -347,7 +347,7 @@ void hole_next_spot(struct Actor *body)
         u8 offY = spot->y;
 
         path_set_end(body, battle_map_camera_x(world->battleMap) + offX,
-                     battle_map_camera_y(focus_obj()) + offY, 0, -1);
+                     battle_map_camera_y(battle_map()) + offY, 0, -1);
         path_set_speed(body, 0);
     }
     path_set_speed(body, spot->speed << 2);

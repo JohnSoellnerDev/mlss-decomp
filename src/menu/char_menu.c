@@ -198,7 +198,7 @@ u8 gear_second_bonus_stat(u8 slot, u8 bro)
 
 /* Adds amount to points, capped at maxPoints (HP, SP). ITEM_AMOUNT_QUARTER/HALF/FULL
  * instead set points to a quarter, half or all of maxPoints (quarter and half rounded up). */
-s32 menu_cursor_pos(s32 points, s32 maxPoints, s32 amount)
+s32 points_restored(s32 points, s32 maxPoints, s32 amount)
 {
     switch (amount)
     {

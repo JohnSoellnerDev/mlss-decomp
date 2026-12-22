@@ -141,8 +141,8 @@ void swing_bros_missed_fall(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             s32 spriteOfsY = luigi->sprite->y;
-            path_set_end(luigi, battle_map_camera_x(tracked_obj()) - 0x18,
-                         battle_map_camera_y(tracked_obj()) + spriteOfsY, 0, -1);
+            path_set_end(luigi, battle_map_camera_x(battle_map()) - 0x18,
+                         battle_map_camera_y(battle_map()) + spriteOfsY, 0, -1);
             SET_JUMP_ARC(luigi, 0x28, 0x600);
         }
         self->state = swing_bros_missed_fly;

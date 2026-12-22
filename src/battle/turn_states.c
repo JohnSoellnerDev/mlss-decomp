@@ -1492,8 +1492,8 @@ void turn_choose_item(struct TaskNode *owner)
             active->body.target = &target->body;
             owner->fn = target_marks_show;
             break;
-        case ITEM_KIND_BOOST_A:
-        case ITEM_KIND_BOOST_B:
+        case ITEM_KIND_BATTLE_POW:
+        case ITEM_KIND_BATTLE_DEF:
             other_hero(active);
             target = active;
             active->body.target = &active->body;
@@ -1839,8 +1839,8 @@ void turn_choose_target(struct TaskNode *owner)
                 if (f->status & STATUS_CURABLE)
                     ok = 1;
                 break;
-            case ITEM_KIND_BOOST_A:
-            case ITEM_KIND_BOOST_B:
+            case ITEM_KIND_BATTLE_POW:
+            case ITEM_KIND_BATTLE_DEF:
                 ok = 1;
                 break;
             }

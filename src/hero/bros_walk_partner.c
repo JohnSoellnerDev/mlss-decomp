@@ -627,16 +627,16 @@ void swing_bros_line_up(struct Actor *self)
 
     if (ACTOR_ACTIVE(luigi))
     {
-        path_set_end(luigi, battle_map_camera_x(tracked_obj()) + 0x50,
-                     battle_map_camera_y(tracked_obj()) + 0x6E, 0, -1);
+        path_set_end(luigi, battle_map_camera_x(battle_map()) + 0x50,
+                     battle_map_camera_y(battle_map()) + 0x6E, 0, -1);
         path_set_speed(luigi, 0x200);
     }
     HERO_REST_AND_END(luigi);
 
     if (ACTOR_ACTIVE(mario))
     {
-        path_set_end(mario, battle_map_camera_x(tracked_obj()) + 0x28,
-                     battle_map_camera_y(tracked_obj()) + 0x6E, 0, -1);
+        path_set_end(mario, battle_map_camera_x(battle_map()) + 0x28,
+                     battle_map_camera_y(battle_map()) + 0x6E, 0, -1);
         path_set_speed(mario, 0x200);
     }
     HERO_REST(mario);

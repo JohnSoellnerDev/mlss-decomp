@@ -17,11 +17,11 @@ enum ItemKind
     ITEM_KIND_RAISE_CHOSEN = 10, /* raises the stat the player picks (kind 4 + stat) */
     ITEM_KIND_HEAL_BP = 11,
     ITEM_KIND_HEAL_HP_BP = 12,
-    ITEM_KIND_BOOST_A = 13, /* raises a stat for a while in battle (status_change_pow, */
-    ITEM_KIND_BOOST_B = 14  /* status_change_def) */
+    ITEM_KIND_BATTLE_POW = 13, /* raises a stat for a while in battle (status_change_pow, */
+    ITEM_KIND_BATTLE_DEF = 14  /* status_change_def) */
 };
 
-/* ItemEntry.amount: a part of the bro's maximum, rounded up, instead of points (menu_cursor_pos) */
+/* ItemEntry.amount: a part of the bro's maximum, rounded up, instead of points (points_restored) */
 #define ITEM_AMOUNT_QUARTER 0xFFFD
 #define ITEM_AMOUNT_HALF 0xFFFE
 #define ITEM_AMOUNT_FULL 0xFFFF

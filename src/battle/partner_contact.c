@@ -699,7 +699,9 @@ static inline s32 plain_damage(struct Actor *obj, struct Actor *target, s32 mult
     damage = damage * attackScale / 0x100;           \
     damage -= defenseScale * 0x33 * defense / 0x100; \
     if (damage <= 0x1FF)                             \
-    damage = 0x200
+    {                                                \
+        damage = 0x200;                              \
+    }
 
 /* The end of it: the damage in whole points, at least 1 */
 #define RETURN_BROS_DAMAGE(scale)     \

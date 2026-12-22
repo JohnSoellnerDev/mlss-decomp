@@ -268,8 +268,8 @@ void fire_bros_unloaded_burn(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             s32 offsetY = luigi->sprite->y;
-            path_set_end(luigi, battle_map_camera_x(tracked_obj()) - 0x10,
-                         battle_map_camera_y(tracked_obj()) + offsetY, 0, -1);
+            path_set_end(luigi, battle_map_camera_x(battle_map()) - 0x10,
+                         battle_map_camera_y(battle_map()) + offsetY, 0, -1);
             path_set_speed(luigi, 0x380);
         }
         self->state = fire_bros_unloaded_run;
@@ -447,8 +447,8 @@ void fire_bros_missed_burn(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             s32 ownY = luigi->posY / 0x100;
-            path_set_end(luigi, battle_map_camera_x(tracked_obj()) - 0x10,
-                         battle_map_camera_y(tracked_obj()) + ownY, 0, -1);
+            path_set_end(luigi, battle_map_camera_x(battle_map()) - 0x10,
+                         battle_map_camera_y(battle_map()) + ownY, 0, -1);
             path_set_speed(luigi, 0x380);
         }
         self->state = fire_bros_missed_run;

@@ -131,8 +131,8 @@ enum CursorAnim
         if ((bro)->status & STATUS_CURABLE)                                            \
             useful = 1;                                                                \
         break;                                                                         \
-    case ITEM_KIND_BOOST_A:                                                            \
-    case ITEM_KIND_BOOST_B:                                                            \
+    case ITEM_KIND_BATTLE_POW:                                                         \
+    case ITEM_KIND_BATTLE_DEF:                                                         \
         useful = 1;                                                                    \
         break;                                                                         \
     }

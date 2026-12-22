@@ -422,7 +422,7 @@ void trunkle_inhale_heal(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        newHp = menu_cursor_pos(obj->part->hp, obj->part->maxHp, 0xA);
+        newHp = points_restored(obj->part->hp, obj->part->maxHp, 0xA);
         heal_popup_spawn(newHp - obj->part->hp, obj->baseX / 0x100, obj->baseY / 0x100,
                          part_height(obj->part), 1);
         obj->part->hp = newHp;
@@ -440,7 +440,7 @@ s32 inhaled_item_touch(struct Actor *obj, struct Actor *owner, s32 kind)
     switch (obj->work.spin.kind)
     {
     case 0:
-        newHp = menu_cursor_pos(owner->part->hp, owner->part->maxHp, 5);
+        newHp = points_restored(owner->part->hp, owner->part->maxHp, 5);
         popupZ = part_height(owner->part);
         heal_popup_spawn(newHp - owner->part->hp, owner->baseX / 0x100, owner->baseY / 0x100, popupZ, 1);
         owner->part->hp = newHp;

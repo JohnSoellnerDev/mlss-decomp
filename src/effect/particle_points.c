@@ -616,7 +616,7 @@ void used_item_fly(struct Actor *item)
         switch ((*pw)->usedItem->kind - 1)
         {
         case 0: /* HP */
-            cursor = menu_cursor_pos(target->part->hp, target->part->maxHp, gWorld->usedItem->amount);
+            cursor = points_restored(target->part->hp, target->part->maxHp, gWorld->usedItem->amount);
             heal_popup_spawn(cursor - target->part->hp, target->baseX / 0x100, target->baseY / 0x100,
                              target->ofsZ, 1);
             target->part->hp = cursor;
@@ -631,17 +631,17 @@ void used_item_fly(struct Actor *item)
             status_end_sealed(target->part);
             break;
         case 10: /* SP */
-            cursor = menu_cursor_pos(target->part->bp, target->part->maxBp, gWorld->usedItem->amount);
+            cursor = points_restored(target->part->bp, target->part->maxBp, gWorld->usedItem->amount);
             heal_popup_spawn(cursor - target->part->bp, target->baseX / 0x100, target->baseY / 0x100,
                              target->ofsZ, 1);
             target->part->bp = cursor;
             break;
         case 11: /* HP and SP */
-            cursor = menu_cursor_pos(target->part->bp, target->part->maxBp, gWorld->usedItem->amount);
+            cursor = points_restored(target->part->bp, target->part->maxBp, gWorld->usedItem->amount);
             heal_popup_spawn(cursor - target->part->bp, target->baseX / 0x100 - 0xC,
                              target->baseY / 0x100 - 4, target->ofsZ, 1);
             target->part->bp = cursor;
-            cursor = menu_cursor_pos(target->part->hp, target->part->maxHp, gWorld->usedItem->amount);
+            cursor = points_restored(target->part->hp, target->part->maxHp, gWorld->usedItem->amount);
             heal_popup_spawn(cursor - target->part->hp, target->baseX / 0x100 + 0xC,
                              target->baseY / 0x100 + 4, target->ofsZ, 1);
             target->part->hp = cursor;

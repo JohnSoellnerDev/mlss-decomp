@@ -147,7 +147,7 @@ void birdo_inhale_pull(struct Actor *obj)
             damage = 1;
         }
         heal = (damage * 60) / 100;
-        newHp = menu_cursor_pos(part->hp, part->maxHp, heal);
+        newHp = points_restored(part->hp, part->maxHp, heal);
         popupZ = part_height(obj->part);
         heal_popup_spawn(newHp - obj->part->hp, obj->baseX / 0x100, obj->baseY / 0x100, popupZ, 1);
         obj->part->hp = newHp;
@@ -729,7 +729,7 @@ s32 popple_item_touch(struct Actor *item, struct Actor *unit, s32 kind)
     switch (itemKind)
     {
     case 0:
-        hp = menu_cursor_pos(unit->part->hp, unit->part->maxHp, 8);
+        hp = points_restored(unit->part->hp, unit->part->maxHp, 8);
         heal_popup_spawn(hp - unit->part->hp, unit->baseX / 0x100, unit->baseY / 0x100,
                          part_height(unit->part), 1);
         unit->part->hp = hp;
