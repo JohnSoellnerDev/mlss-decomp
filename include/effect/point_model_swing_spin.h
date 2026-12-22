@@ -5,7 +5,7 @@
 
 struct PointModel;
 
-/* Hopping and swinging points, and spinning five-piece models that fall. */
+/* Effects 162 to 171: falling leaves, spinning stars, a wand and wings that are lost. */
 
 void fx_leaf_flutter(struct PointModel *obj);
 void fx_leaf_swing(struct PointModel *obj);

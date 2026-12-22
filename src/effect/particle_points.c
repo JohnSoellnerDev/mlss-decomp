@@ -961,8 +961,9 @@ void obj_pose_active_arrive_idle(struct Actor *obj)
 /* Starts a point model: `step` draws it at (x, y, z) each frame for `frames` frames, as `count` sprites of
  * spriteId. Its data starts as `words` words from `state`, which hold the state and the points; without
  * noPoints, `count` points on a unit circle follow. */
-void fx_obj_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(struct PointModel *), u32 spriteId,
-                  u32 recArg, u32 noPoints, u32 count, u32 mirrored, u32 flipX, const u32 *state, u32 words)
+void point_model_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(struct PointModel *), u32 spriteId,
+                       u32 recArg, u32 noPoints, u32 count, u32 mirrored, u32 flipX, const u32 *state,
+                       u32 words)
 {
     struct PointModel *model;
     struct Sprite *sprite;

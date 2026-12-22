@@ -1,357 +1,83 @@
-/* Bouncing zoom points and spinning models that rise. */
+/* Effects 140 to 148: coins that bounce away, swarms of bats. */
 
 #include "global.h"
 #include "effect/point_model.h"
+#include "effect/point_model_steps.h"
 #include "effect/point_model_bounce_rise.h"
-#include "globals.h"
 
-/*
- * Draws 1 sprite that bounces while it zooms. obj->data holds a scale, its per-frame step, a
- * height above the ground (negative is up), the falling velocity and a bounce counter (negative,
- * counting up to 0), then 1 x/y/z point. The point is scaled by scale/256, tilted by a fixed angle
- * (12/256 of a turn), raised by the height, mirrored when the object is flipped, offset by the
- * object's position and placed on screen through the camera. Afterwards the scale grows by its
- * step and the height falls under gravity (0x40 per frame); on landing the zoom step halves and
- * the sprite bounces back up with counter * 256, until the counter reaches 0.
- */
-void fx_blue_coin_bounce_away(struct PointModel *obj)
+/* The pieces bounce away from the object, lower each time. */
+static inline void model_bounce_away(struct PointModel *obj, s32 count)
 {
-    s32 *data;
-    s32 scale;
-    s32 scaleStep;
-    s32 height;
-    s32 fallVel;
-    s32 bounce;
+    s32 *data = obj->data;
+    s32 zoom = *data++;
+    s32 zoomSpeed = *data++;
+    s32 offsetY = *data++;
+    s32 speedY = *data++;
+    s32 rebound = *data++;
 
-    data = obj->data;
-    scale = *data++;
-    scaleStep = *data++;
-    height = *data++;
-    fallVel = *data++;
-    bounce = *data++;
-    MODEL_DRAW(obj, obj->sprite, data, 1, {
-        MODEL_SCALE(x, y, z, scale);
-        MODEL_ROTATE(y, z, 12);
-        y += height;
-    });
-    scale += scaleStep;
-    height += fallVel;
-    fallVel += 0x40;
-    if (height > 0)
-    {
-        /* landed: bounce back up, a little less each time */
-        scaleStep = scaleStep / 2;
-        height = 0;
-        bounce++;
-        if (bounce > 0)
-        {
-            bounce = 0;
-        }
-        fallVel = bounce << 8;
-    }
-    data = obj->data;
-    *data++ = scale;
-    *data++ = scaleStep;
-    *data++ = height;
-    *data++ = fallVel;
-    *data = bounce;
-}
-
-/* Bouncing effect: draws the sprite at one model point, zoomed and tilted by angle 12, at a height
- * that falls under gravity. Each time it lands it bounces back up a little less high and zooms half
- * as fast, until it comes to rest. */
-void fx_coin_bounce_away(struct PointModel *obj)
-{
-    s32 *data;
-    s32 scale;
-    s32 scaleStep;
-    s32 height;
-    s32 fallVel;
-    s32 bounce;
-
-    data = obj->data;
-    scale = *data++;
-    scaleStep = *data++;
-    height = *data++;
-    fallVel = *data++;
-    bounce = *data++;
-    MODEL_DRAW(obj, obj->sprite, data, 1, {
-        MODEL_SCALE(x, y, z, scale);
-        MODEL_ROTATE(y, z, 12);
-        y += height;
-    });
-
-    scale += scaleStep;
-    height += fallVel;
-    fallVel += 0x40;
-    /* landed (heights are negative upwards): bounce with the next, weaker speed */
-    if (height > 0)
-    {
-        scaleStep = scaleStep / 2;
-        height = 0;
-        bounce++;
-        if (bounce > 0)
-        {
-            bounce = 0;
-        }
-        fallVel = bounce << 8;
-    }
-
-    data = obj->data;
-    *data++ = scale;
-    *data++ = scaleStep;
-    *data++ = height;
-    *data++ = fallVel;
-    *data = bounce;
-}
-
-/*
- * Draws 10 sprites that bounce while they zoom. obj->data holds a scale, its per-frame step, a
- * height above the ground (negative is up), the falling velocity and a bounce counter (negative,
- * counting up to 0), then 10 x/y/z points. Each point is scaled by scale/256, tilted by a fixed
- * angle (12/256 of a turn), raised by the height, mirrored when the object is flipped, offset by
- * the object's position and placed on screen through the camera. Afterwards the scale grows by its
- * step and the height falls under gravity (0x40 per frame); on landing the zoom step halves and
- * the sprites bounce back up with counter * 256, until the counter reaches 0.
- */
-void fx_coin_spray10_bounce(struct PointModel *obj)
-{
-    s32 *data;
-    s32 scale;
-    s32 scaleStep;
-    s32 height;
-    s32 fallVel;
-    s32 bounce;
-
-    data = obj->data;
-    scale = *data++;
-    scaleStep = *data++;
-    height = *data++;
-    fallVel = *data++;
-    bounce = *data++;
-    MODEL_DRAW(obj, obj->sprite, data, 10, {
-        MODEL_SCALE(x, y, z, scale);
-        MODEL_ROTATE(y, z, 12);
-        y += height;
-    });
-    scale += scaleStep;
-    height += fallVel;
-    fallVel += 0x40;
-    if (height > 0)
-    {
-        /* landed: bounce back up, a little less each time */
-        scaleStep = scaleStep / 2;
-        height = 0;
-        bounce++;
-        if (bounce > 0)
-        {
-            bounce = 0;
-        }
-        fallVel = bounce << 8;
-    }
-    data = obj->data;
-    *data++ = scale;
-    *data++ = scaleStep;
-    *data++ = height;
-    *data++ = fallVel;
-    *data = bounce;
-}
-
-// Single point that bounces: its height (8.8 fixed, negative is up) falls by the speed and the
-// speed grows by gravity (0x40). On landing the height clamps to 0 and the bounce count rises
-// towards 0; the next rebound speed is bounce << 8, so each bounce is weaker until it stops.
-void fx_coin_toss_bounce_short(struct PointModel *obj)
-{
-    s32 *data;
-    s32 height;
-    s32 speed;
-    s32 bounce;
-
-    data = obj->data;
-    height = *data++;
-    speed = *data++;
-    bounce = *data++;
-    MODEL_DRAW_ONE_AT(obj, obj->sprite, data, 0, height);
-    height += speed;
-    speed += 0x40;
-    if (height > 0)
-    {
-        height = 0;
-        bounce++;
-        if (bounce > 0)
-        {
-            bounce = 0;
-        }
-        speed = bounce << 8;
-    }
-    data = obj->data;
-    *data++ = height;
-    *data++ = speed;
-    *data = bounce;
-}
-
-/* Effect update: draws 3 pieces that spread out (scale grows by a step that shrinks to 7/8 each frame),
-   spin around the vertical axis (6/256 per frame), are tilted by a fixed angle (12/256) and rise by
-   0x300 per frame; state is 4 words in obj->data. */
-void fx_bat_ring3_swirl_up_fast(struct PointModel *obj)
-{
-    s32 scale;
-    s32 scaleStep;
-    s32 yaw;
-    s32 yOffset;
-    u32 *data;
-
-    data = obj->data;
-    scale = *data++;
-    scaleStep = *data++;
-    yaw = *data++;
-    yOffset = *data++;
-    MODEL_DRAW(obj, obj->sprite, data, 3, {
-        MODEL_SCALE(x, y, z, scale);
-        MODEL_ROTATE(z, x, yaw);
-        MODEL_ROTATE(y, z, 12);
-        y += yOffset;
-    });
-    scale += scaleStep;
-    scaleStep = (scaleStep * 7) / 8;
-    yaw += 6;
-    yOffset -= 0x300;
-    data = obj->data;
-    *data++ = scale;
-    *data++ = scaleStep;
-    *data++ = yaw;
-    *data = yOffset;
-}
-
-/* Effect update: draws 3 pieces that spread out (scale grows by a step that shrinks to 7/8 each frame),
-   spin around the vertical axis (3/256 per frame), are tilted by a fixed angle (12/256) and rise by
-   0x200 per frame; state is 4 words in obj->data. */
-void fx_bat_ring3_swirl_up_1(struct PointModel *obj)
-{
-    s32 scale;
-    s32 scaleStep;
-    s32 yaw;
-    s32 yOffset;
-    u32 *data;
-
-    data = obj->data;
-    scale = *data++;
-    scaleStep = *data++;
-    yaw = *data++;
-    yOffset = *data++;
-    MODEL_DRAW(obj, obj->sprite, data, 3, {
-        MODEL_SCALE(x, y, z, scale);
-        MODEL_ROTATE(z, x, yaw);
-        MODEL_ROTATE(y, z, 12);
-        y += yOffset;
-    });
-    scale += scaleStep;
-    scaleStep = (scaleStep * 7) / 8;
-    yaw += 3;
-    yOffset -= 0x200;
-    data = obj->data;
-    *data++ = scale;
-    *data++ = scaleStep;
-    *data++ = yaw;
-    *data = yOffset;
-}
-
-// Three-point object that spins while it rises: each point is zoomed (8.8 fixed point), turned around the
-// vertical axis by `yaw` (a table angle), tilted by the fixed angle 12, lifted and drawn at the object
-// (mirrored when obj->mirrored is set). Every frame the zoom grows by a speed that shrinks to 7/8, the yaw
-// turns by 3 and the object rises by 0x200.
-void fx_bat_ring3_swirl_up_2(struct PointModel *obj)
-{
-    s32 zoom;
-    s32 zoomVel;
-    s32 yaw;
-    s32 lift;
-    u32 *data;
-
-    data = obj->data;
-    zoom = *data++;
-    zoomVel = *data++;
-    yaw = *data++;
-    lift = *data++;
-    MODEL_DRAW(obj, obj->sprite, data, 3, {
+    MODEL_DRAW(obj, obj->sprite, data, count, {
         MODEL_SCALE(x, y, z, zoom);
-        MODEL_ROTATE(z, x, yaw);
         MODEL_ROTATE(y, z, 12);
-        y += lift;
+        y += offsetY;
     });
-    zoom += zoomVel;
-    zoomVel = (zoomVel * 7) / 8;
-    yaw += 3;
-    lift -= 0x200;
+    zoom += zoomSpeed;
+    offsetY += speedY;
+    speedY += 0x40;
+    if (offsetY > 0)
+    {
+        zoomSpeed = zoomSpeed / 2;
+        offsetY = 0;
+        MODEL_REBOUND(speedY, rebound, 1);
+    }
     data = obj->data;
     *data++ = zoom;
-    *data++ = zoomVel;
-    *data++ = yaw;
-    *data = lift;
+    *data++ = zoomSpeed;
+    *data++ = offsetY;
+    *data++ = speedY;
+    *data = rebound;
 }
 
-/* Effect update (same as fx_bat_ring3_swirl_up_1): draws 3 pieces that spread out (scale grows by a step
-   that shrinks to 7/8 each frame), spin around the vertical axis (3/256 per frame), are tilted by a fixed
-   angle (12/256) and rise by 0x200 per frame; state is 4 words in obj->data. */
+void fx_blue_coin_bounce_away(struct PointModel *obj)
+{
+    model_bounce_away(obj, 1);
+}
+
+void fx_coin_bounce_away(struct PointModel *obj)
+{
+    model_bounce_away(obj, 1);
+}
+
+void fx_coin_spray10_bounce(struct PointModel *obj)
+{
+    model_bounce_away(obj, 10);
+}
+
+void fx_coin_toss_bounce_short(struct PointModel *obj)
+{
+    point_bounce(obj);
+}
+
+void fx_bat_ring3_swirl_up_fast(struct PointModel *obj)
+{
+    MODEL_SWIRL_UP(obj, 3, 6, 0x300);
+}
+
+void fx_bat_ring3_swirl_up_1(struct PointModel *obj)
+{
+    MODEL_SWIRL_UP(obj, 3, 3, 0x200);
+}
+
+void fx_bat_ring3_swirl_up_2(struct PointModel *obj)
+{
+    MODEL_SWIRL_UP(obj, 3, 3, 0x200);
+}
+
 void fx_bat_ring3_swirl_up_3(struct PointModel *obj)
 {
-    s32 scale;
-    s32 scaleStep;
-    s32 yaw;
-    s32 yOffset;
-    u32 *data;
-
-    data = obj->data;
-    scale = *data++;
-    scaleStep = *data++;
-    yaw = *data++;
-    yOffset = *data++;
-    MODEL_DRAW(obj, obj->sprite, data, 3, {
-        MODEL_SCALE(x, y, z, scale);
-        MODEL_ROTATE(z, x, yaw);
-        MODEL_ROTATE(y, z, 12);
-        y += yOffset;
-    });
-    scale += scaleStep;
-    scaleStep = (scaleStep * 7) / 8;
-    yaw += 3;
-    yOffset -= 0x200;
-    data = obj->data;
-    *data++ = scale;
-    *data++ = scaleStep;
-    *data++ = yaw;
-    *data = yOffset;
+    MODEL_SWIRL_UP(obj, 3, 3, 0x200);
 }
 
-/* Effect update: draws 12 pieces that spread out (scale grows by a step that shrinks to 7/8 each frame),
-   spin around the vertical axis (3/256 per frame), are tilted by a fixed angle (12/256) and rise by
-   0x200 per frame; state is 4 words in obj->data. */
 void fx_bat_ring12_swirl_up(struct PointModel *obj)
 {
-    s32 scale;
-    s32 scaleStep;
-    s32 yaw;
-    s32 yOffset;
-    u32 *data;
-
-    data = obj->data;
-    scale = *data++;
-    scaleStep = *data++;
-    yaw = *data++;
-    yOffset = *data++;
-    MODEL_DRAW(obj, obj->sprite, data, 12, {
-        MODEL_SCALE(x, y, z, scale);
-        MODEL_ROTATE(z, x, yaw);
-        MODEL_ROTATE(y, z, 12);
-        y += yOffset;
-    });
-    scale += scaleStep;
-    scaleStep = (scaleStep * 7) / 8;
-    yaw += 3;
-    yOffset -= 0x200;
-    data = obj->data;
-    *data++ = scale;
-    *data++ = scaleStep;
-    *data++ = yaw;
-    *data = yOffset;
+    MODEL_SWIRL_UP(obj, 12, 3, 0x200);
 }

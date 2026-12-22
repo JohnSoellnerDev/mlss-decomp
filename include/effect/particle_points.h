@@ -67,8 +67,9 @@ void obj_pose_active_action11(struct Actor *obj);
 void obj_pose_active_action11_notify(struct Actor *obj);
 void obj_wait_idle_then_action12(struct Actor *obj);
 void obj_pose_active_arrive_idle(struct Actor *obj);
-void fx_obj_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(struct PointModel *), u32 spriteId,
-                  u32 recArg, u32 noPoints, u32 count, u32 mirrored, u32 flipX, const u32 *state, u32 words);
+void point_model_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(struct PointModel *), u32 spriteId,
+                       u32 recArg, u32 noPoints, u32 count, u32 mirrored, u32 flipX, const u32 *state,
+                       u32 words);
 void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner);
 void fx_script_step(struct EffectTask *fx);
 void fx_spawn_list_step(struct EffectTask *fx);

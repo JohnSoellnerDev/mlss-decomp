@@ -5,7 +5,7 @@
 
 struct PointModel;
 
-/* Points that change height, fall or drift, and turning zoom bursts. */
+/* Effects 149 to 161: energy orbs, bubbles, clouds of smoke and dust. */
 
 void fx_pink_orb_charge(struct PointModel *obj);
 void fx_pink_orb_burst(struct PointModel *obj);

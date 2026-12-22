@@ -5,7 +5,7 @@
 
 struct PointModel;
 
-/* Bouncing zoom points and spinning models that rise. */
+/* Effects 140 to 148: coins that bounce away, swarms of bats. */
 
 void fx_blue_coin_bounce_away(struct PointModel *obj);
 void fx_coin_bounce_away(struct PointModel *obj);

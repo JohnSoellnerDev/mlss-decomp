@@ -1,563 +1,96 @@
-/* Turning zoom models, flat zoom models and single points that zoom in steps. */
+/* Effects 217 to 234: the flash, the sparks and the twinkles of a hit in blue, gold, green and red. */
 
 #include "global.h"
 #include "effect/point_model.h"
+#include "effect/point_model_steps.h"
 #include "effect/point_model_turn_rem6.h"
-#include "globals.h"
 
-/*
- * Effect update: draws one sprite at its 8.8 fixed-point offset from the object (mirrored in X when
- * obj->mirrored is set) and shrinks it: the scale (sprite->scaleX/scaleY, 0x100 = 1.0) drops by a step that
- * eases off to 31/32 of itself each frame. State in obj->data: scale, step, then the sprite's offset (x, y,
- * z).
- */
 void fx_blue_flash_shrink(struct PointModel *obj)
 {
-    u32 *data;
-    struct Sprite *sprite;
-    s32 scale;
-    s32 step;
-
-    data = obj->data;
-    scale = *data++;
-    step = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW_ONE(obj, sprite, data);
-    scale -= step;
-    step = (step * 31) / 32;
-    sprite->scaleX = scale;
-    sprite->scaleY = scale;
-    data = obj->data;
-    *data++ = scale;
-    *data = step;
+    POINT_SHRINK_EASE(obj, 32);
 }
 
-/* Effect update: draws 5 pieces that spread out (scale grows by a speed that slows to 6/7 each frame),
-   spin around the vertical axis (backwards, 4/256 a frame) and are tipped over a quarter turn
-   (64/256) around the x axis, while each sprite shrinks by 6/256 a frame; state is 4 words in
-   obj->data (scale, scale speed, spin, sprite scale). */
 void fx_blue_spark_circle5_spread(struct PointModel *obj)
 {
-    s32 scale;
-    s32 scaleSpeed;
-    s32 spin;
-    s32 spriteScale;
-    struct Sprite *sprite;
-    u32 *data;
-
-    data = obj->data;
-    scale = *data++;
-    scaleSpeed = *data++;
-    spin = *data++;
-    spriteScale = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW(obj, sprite, data, 5, {
-        MODEL_SCALE(x, y, z, scale);
-        MODEL_ROTATE(z, x, spin);
-        MODEL_ROTATE(y, z, 64);
-    });
-    scale += scaleSpeed;
-    scaleSpeed = (scaleSpeed * 6) / 7;
-    spin -= 4;
-    spriteScale -= 6;
-    sprite->scaleX = spriteScale;
-    sprite->scaleY = spriteScale;
-    data = obj->data;
-    *data++ = scale;
-    *data++ = scaleSpeed;
-    *data++ = spin;
-    *data = spriteScale;
+    MODEL_SPARKS(obj, 5);
 }
 
-/* Effect update: draws 2 pieces that spread out (scale grows by a speed that slows to 2/3 each
-   frame), turned by angle 0 around the vertical axis and tipped over a quarter turn (64/256)
-   around the x axis so they lie flat; state is 2 words in obj->data (scale, scale speed),
-   followed by each piece's offset (x, y, z). */
 void fx_white_twinkle_pair_spread(struct PointModel *obj)
 {
-    s32 scale;
-    s32 scaleSpeed;
-    u32 *data;
-
-    data = obj->data;
-    scale = *data++;
-    scaleSpeed = *data++;
-    MODEL_DRAW(obj, obj->sprite, data, 2, {
-        MODEL_SCALE(x, y, z, scale);
-        MODEL_ROTATE(z, x, 0);
-        MODEL_ROTATE(y, z, 64);
-    });
-    scale += scaleSpeed;
-    scaleSpeed = (scaleSpeed * 2) / 3;
-    data = obj->data;
-    *data++ = scale;
-    *data = scaleSpeed;
+    MODEL_SPREAD(obj, 2, 0, 64);
 }
 
-/* Effect update: draws 6 pieces that spread out (scale grows by a speed that slows to 6/7 each frame),
-   spin around the vertical axis (backwards, 4/256 a frame) and are tipped over a quarter turn
-   (64/256) around the x axis, while each sprite's scale drops by 6/256 a frame; state is 4 words in
-   obj->data (scale, scale speed, spin, sprite scale). */
 void fx_blue_spark_circle6_spread(struct PointModel *obj)
 {
-    s32 scale;
-    s32 scaleSpeed;
-    s32 spin;
-    s32 spriteScale;
-    struct Sprite *sprite;
-    u32 *data;
-
-    data = obj->data;
-    scale = *data++;
-    scaleSpeed = *data++;
-    spin = *data++;
-    spriteScale = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW(obj, sprite, data, 6, {
-        MODEL_SCALE(x, y, z, scale);
-        MODEL_ROTATE(z, x, spin);
-        MODEL_ROTATE(y, z, 64);
-    });
-    scale += scaleSpeed;
-    scaleSpeed = (scaleSpeed * 6) / 7;
-    spin -= 4;
-    spriteScale -= 6;
-    sprite->scaleX = spriteScale;
-    sprite->scaleY = spriteScale;
-    data = obj->data;
-    *data++ = scale;
-    *data++ = scaleSpeed;
-    *data++ = spin;
-    *data = spriteScale;
+    MODEL_SPARKS(obj, 6);
 }
 
-/*
- * Effect update: four sprites whose offsets (8.8 fixed point) are scaled by a zoom that grows by a velocity
- * decaying to 2/3 each frame, rotated by a fixed yaw (angle 32, 45 degrees) and pitch (angle 64), then drawn
- * around the object (mirrored in X when obj->mirrored is set).
- */
 void fx_white_twinkle_circle4_spread(struct PointModel *obj)
 {
-    s32 zoom;
-    s32 zoomVel;
-    u32 *data;
-
-    data = obj->data;
-    zoom = *data++;
-    zoomVel = *data++;
-    MODEL_DRAW(obj, obj->sprite, data, 4, {
-        MODEL_SCALE(x, y, z, zoom);
-        MODEL_ROTATE(z, x, 32);
-        MODEL_ROTATE(y, z, 64);
-    });
-    zoom += zoomVel;
-    zoomVel = (zoomVel * 2) / 3;
-    data = obj->data;
-    *data++ = zoom;
-    *data = zoomVel;
+    MODEL_SPREAD(obj, 4, 32, 64);
 }
 
-/* Effect update: draws 8 pieces that spread out (scale grows by a speed that slows to 6/7 each frame),
-   spin around the vertical axis (backwards, 4/256 a frame) and are tipped over a quarter turn
-   (64/256) around the x axis, while each sprite shrinks by 6/256 a frame; state is 4 words in
-   obj->data (scale, scale speed, spin, sprite scale). */
 void fx_blue_spark_circle8_spread_1(struct PointModel *obj)
 {
-    s32 scale;
-    s32 scaleSpeed;
-    s32 spin;
-    s32 spriteScale;
-    struct Sprite *sprite;
-    u32 *data;
-
-    data = obj->data;
-    scale = *data++;
-    scaleSpeed = *data++;
-    spin = *data++;
-    spriteScale = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW(obj, sprite, data, 8, {
-        MODEL_SCALE(x, y, z, scale);
-        MODEL_ROTATE(z, x, spin);
-        MODEL_ROTATE(y, z, 64);
-    });
-    scale += scaleSpeed;
-    scaleSpeed = (scaleSpeed * 6) / 7;
-    spin -= 4;
-    spriteScale -= 6;
-    sprite->scaleX = spriteScale;
-    sprite->scaleY = spriteScale;
-    data = obj->data;
-    *data++ = scale;
-    *data++ = scaleSpeed;
-    *data++ = spin;
-    *data = spriteScale;
+    MODEL_SPARKS(obj, 8);
 }
 
-/*
- * Effect update: six sprites whose offsets (8.8 fixed point) are scaled by a zoom that grows by a decaying
- * step (2/3 per frame), rotated by a yaw of angle 0 and a pitch of angle 64 (laid flat), then drawn around
- * the object (mirrored in X when obj->mirrored is set).
- */
 void fx_white_twinkle_circle6_spread(struct PointModel *obj)
 {
-    s32 zoom;
-    s32 zoomStep;
-    u32 *data;
-
-    data = obj->data;
-    zoom = *data++;
-    zoomStep = *data++;
-    MODEL_DRAW(obj, obj->sprite, data, 6, {
-        MODEL_SCALE(x, y, z, zoom);
-        MODEL_ROTATE(z, x, 0);
-        MODEL_ROTATE(y, z, 64);
-    });
-    zoom += zoomStep;
-    zoomStep = (zoomStep * 2) / 3;
-    data = obj->data;
-    *data++ = zoom;
-    *data = zoomStep;
+    MODEL_SPREAD(obj, 6, 0, 64);
 }
 
-/*
- * Effect update: draws one sprite at its 8.8 fixed-point offset from the object (mirrored in X when
- * obj->mirrored is set) and shrinks its scale by a step that slows to 31/32 each frame. State in obj->data:
- * scale, scale step, then the sprite's offset (x, y, z).
- */
 void fx_blue_rays_shrink(struct PointModel *obj)
 {
-    u32 *data;
-    struct Sprite *sprite;
-    s32 zoom;
-    s32 zoomStep;
-
-    data = obj->data;
-    zoom = *data++;
-    zoomStep = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW_ONE(obj, sprite, data);
-    zoom -= zoomStep;
-    zoomStep = (zoomStep * 31) / 32;
-    sprite->scaleX = zoom;
-    sprite->scaleY = zoom;
-    data = obj->data;
-    *data++ = zoom;
-    *data = zoomStep;
+    POINT_SHRINK_EASE(obj, 32);
 }
 
-// Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
-// obj->mirrored is set); the sprite's scale drops by a step that is damped to 15/16 each frame, so it eases
-// to a stop. State in obj->data: scale, step, then the piece's x, y, z.
 void fx_blue_flash_shrink_large(struct PointModel *obj)
 {
-    u32 *data;
-    struct Sprite *sprite;
-    s32 scale;
-    s32 step;
-
-    data = obj->data;
-    scale = *data++;
-    step = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW_ONE(obj, sprite, data);
-    scale -= step;
-    step = (step * 15) / 16;
-    sprite->scaleX = scale;
-    sprite->scaleY = scale;
-    data = obj->data;
-    *data++ = scale;
-    *data = step;
+    POINT_SHRINK_EASE(obj, 16);
 }
 
-/*
- * Draws 8 sprites that spread out, spin and shrink. obj->data holds a scale, its growth per frame, a turn
- * angle (256 to a turn) and the sprites' size, then 8 x/y/z points. Each point is scaled by scale/256, turned
- * about the vertical axis, tipped a quarter turn about the x axis, mirrored when the object is flipped,
- * offset by the object's position and placed on screen through the camera. Each frame the scale grows by its
- * growth, which slows to 6/7, the angle turns back by 4 and the size (sprite->scaleX/scaleY) drops by 6.
- */
 void fx_blue_spark_circle8_spread_2(struct PointModel *obj)
 {
-    s32 scale;
-    s32 scaleStep;
-    s32 angle;
-    s32 size;
-    struct Sprite *sprite;
-    u32 *data;
-
-    data = obj->data;
-    scale = *data++;
-    scaleStep = *data++;
-    angle = *data++;
-    size = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW(obj, sprite, data, 8, {
-        MODEL_SCALE(x, y, z, scale);
-        MODEL_ROTATE(z, x, angle);
-        MODEL_ROTATE(y, z, 64);
-    });
-    scale += scaleStep;
-    scaleStep = (scaleStep * 6) / 7;
-    angle -= 4;
-    size -= 6;
-    sprite->scaleX = size;
-    sprite->scaleY = size;
-    data = obj->data;
-    *data++ = scale;
-    *data++ = scaleStep;
-    *data++ = angle;
-    *data = size;
+    MODEL_SPARKS(obj, 8);
 }
 
-/* Effect update: draws 8 pieces that spread out (scale grows by a speed that slows to 2/3 each
-   frame), turned by angle 0 around the vertical axis and tipped over a quarter turn (64/256)
-   around the x axis so they lie flat; state is 2 words in obj->data (scale, scale speed),
-   followed by each piece's offset (x, y, z). */
 void fx_white_twinkle_circle8_spread(struct PointModel *obj)
 {
-    s32 scale;
-    s32 scaleSpeed;
-    u32 *data;
-
-    data = obj->data;
-    scale = *data++;
-    scaleSpeed = *data++;
-    MODEL_DRAW(obj, obj->sprite, data, 8, {
-        MODEL_SCALE(x, y, z, scale);
-        MODEL_ROTATE(z, x, 0);
-        MODEL_ROTATE(y, z, 64);
-    });
-    scale += scaleSpeed;
-    scaleSpeed = (scaleSpeed * 2) / 3;
-    data = obj->data;
-    *data++ = scale;
-    *data = scaleSpeed;
+    MODEL_SPREAD(obj, 8, 0, 64);
 }
 
-/*
- * Effect update (same as fx_blue_rays_shrink): draws one sprite at its
- * 8.8 fixed-point offset from the object and shrinks its scale by a step that
- * slows to 31/32 each frame. State in obj->data: scale, scale step, then the
- * sprite's offset (x, y, z).
- */
 void fx_gold_flash_shrink(struct PointModel *obj)
 {
-    u32 *data;
-    struct Sprite *sprite;
-    s32 zoom;
-    s32 zoomStep;
-
-    data = obj->data;
-    zoom = *data++;
-    zoomStep = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW_ONE(obj, sprite, data);
-    zoom -= zoomStep;
-    zoomStep = (zoomStep * 31) / 32;
-    sprite->scaleX = zoom;
-    sprite->scaleY = zoom;
-    data = obj->data;
-    *data++ = zoom;
-    *data = zoomStep;
+    POINT_SHRINK_EASE(obj, 32);
 }
 
-/*
- * Same as fx_blue_spark_circle8_spread_2 with 2 sprites: obj->data holds a scale, its growth, a turn angle
- * and the sprites' size, then 2 x/y/z points, each scaled, turned about the vertical axis, tipped a quarter
- * turn, mirrored when flipped, offset by the object's position and placed through the camera. Each frame the
- * growth slows to 6/7, the angle turns back by 4 and the size (sprite->scaleX/scaleY) drops by 6.
- */
 void fx_green_spark_pair_spread(struct PointModel *obj)
 {
-    s32 scale;
-    s32 scaleStep;
-    s32 angle;
-    s32 size;
-    struct Sprite *sprite;
-    u32 *data;
-
-    data = obj->data;
-    scale = *data++;
-    scaleStep = *data++;
-    angle = *data++;
-    size = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW(obj, sprite, data, 2, {
-        MODEL_SCALE(x, y, z, scale);
-        MODEL_ROTATE(z, x, angle);
-        MODEL_ROTATE(y, z, 64);
-    });
-    scale += scaleStep;
-    scaleStep = (scaleStep * 6) / 7;
-    angle -= 4;
-    size -= 6;
-    sprite->scaleX = size;
-    sprite->scaleY = size;
-    data = obj->data;
-    *data++ = scale;
-    *data++ = scaleStep;
-    *data++ = angle;
-    *data = size;
+    MODEL_SPARKS(obj, 2);
 }
 
-/* Effect update: draws 2 pieces that spread out (scale grows by a speed that slows to 6/7 each frame),
-   spin around the vertical axis (backwards, 4/256 a frame) and are tipped over a quarter turn
-   (64/256) around the x axis, while each sprite shrinks by 6/256 a frame; state is 4 words in
-   obj->data (scale, scale speed, spin, sprite scale). */
 void fx_red_spark_pair_spread(struct PointModel *obj)
 {
-    s32 scale;
-    s32 scaleSpeed;
-    s32 spin;
-    s32 spriteScale;
-    struct Sprite *sprite;
-    u32 *data;
-
-    data = obj->data;
-    scale = *data++;
-    scaleSpeed = *data++;
-    spin = *data++;
-    spriteScale = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW(obj, sprite, data, 2, {
-        MODEL_SCALE(x, y, z, scale);
-        MODEL_ROTATE(z, x, spin);
-        MODEL_ROTATE(y, z, 64);
-    });
-    scale += scaleSpeed;
-    scaleSpeed = (scaleSpeed * 6) / 7;
-    spin -= 4;
-    spriteScale -= 6;
-    sprite->scaleX = spriteScale;
-    sprite->scaleY = spriteScale;
-    data = obj->data;
-    *data++ = scale;
-    *data++ = scaleSpeed;
-    *data++ = spin;
-    *data = spriteScale;
+    MODEL_SPARKS(obj, 2);
 }
 
-/*
- * Effect update: two sprites whose offsets (8.8 fixed point) are scaled by a zoom that grows by a decaying
- * velocity (2/3 per frame), rotated by yaw angle 0 and pitch angle 64, then drawn around the object (mirrored
- * in X when obj->mirrored is set).
- */
 void fx_gold_twinkle_pair_spread(struct PointModel *obj)
 {
-    s32 zoom;
-    s32 zoomVel;
-    u32 *data;
-
-    data = obj->data;
-    zoom = *data++;
-    zoomVel = *data++;
-    MODEL_DRAW(obj, obj->sprite, data, 2, {
-        MODEL_SCALE(x, y, z, zoom);
-        MODEL_ROTATE(z, x, 0);
-        MODEL_ROTATE(y, z, 64);
-    });
-    zoom += zoomVel;
-    zoomVel = (zoomVel * 2) / 3;
-    data = obj->data;
-    *data++ = zoom;
-    *data = zoomVel;
+    MODEL_SPREAD(obj, 2, 0, 64);
 }
 
-/* Effect update: draws 3 pieces that spread out (scale grows by a speed that slows to 6/7 each frame),
-   spin around the vertical axis (backwards, 4/256 a frame) and are tipped over a quarter turn
-   (64/256) around the x axis, while each sprite shrinks by 6/256 a frame; state is 4 words in
-   obj->data (scale, scale speed, spin, sprite scale). */
 void fx_green_spark_circle3_spread(struct PointModel *obj)
 {
-    s32 scale;
-    s32 scaleSpeed;
-    s32 spin;
-    s32 spriteScale;
-    struct Sprite *sprite;
-    u32 *data;
-
-    data = obj->data;
-    scale = *data++;
-    scaleSpeed = *data++;
-    spin = *data++;
-    spriteScale = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW(obj, sprite, data, 3, {
-        MODEL_SCALE(x, y, z, scale);
-        MODEL_ROTATE(z, x, spin);
-        MODEL_ROTATE(y, z, 64);
-    });
-    scale += scaleSpeed;
-    scaleSpeed = (scaleSpeed * 6) / 7;
-    spin -= 4;
-    spriteScale -= 6;
-    sprite->scaleX = spriteScale;
-    sprite->scaleY = spriteScale;
-    data = obj->data;
-    *data++ = scale;
-    *data++ = scaleSpeed;
-    *data++ = spin;
-    *data = spriteScale;
+    MODEL_SPARKS(obj, 3);
 }
 
-/* Effect update: draws 3 pieces that spread out (scale grows by a speed that slows to 6/7 each frame),
-   spin around the vertical axis (backwards, 4/256 a frame) and are tipped over a quarter turn
-   (64/256) around the x axis, while each sprite's scale drops by 6/256 a frame; state is 4 words in
-   obj->data (scale, scale speed, spin, sprite scale). */
 void fx_red_spark_circle3_spread(struct PointModel *obj)
 {
-    s32 scale;
-    s32 scaleSpeed;
-    s32 spin;
-    s32 spriteScale;
-    struct Sprite *sprite;
-    u32 *data;
-
-    data = obj->data;
-    scale = *data++;
-    scaleSpeed = *data++;
-    spin = *data++;
-    spriteScale = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW(obj, sprite, data, 3, {
-        MODEL_SCALE(x, y, z, scale);
-        MODEL_ROTATE(z, x, spin);
-        MODEL_ROTATE(y, z, 64);
-    });
-    scale += scaleSpeed;
-    scaleSpeed = (scaleSpeed * 6) / 7;
-    spin -= 4;
-    spriteScale -= 6;
-    sprite->scaleX = spriteScale;
-    sprite->scaleY = spriteScale;
-    data = obj->data;
-    *data++ = scale;
-    *data++ = scaleSpeed;
-    *data++ = spin;
-    *data = spriteScale;
+    MODEL_SPARKS(obj, 3);
 }
 
-/* Effect update: draws 4 pieces that spread out (scale grows by a speed that slows to 2/3 each frame),
-   turned an eighth turn (32/256) around the vertical axis and tipped over a quarter turn (64/256)
-   around the x axis; state is 2 words in obj->data (scale, scale speed). */
 void fx_gold_twinkle_circle4_spread(struct PointModel *obj)
 {
-    s32 scale;
-    s32 scaleSpeed;
-    u32 *data;
-
-    data = obj->data;
-    scale = *data++;
-    scaleSpeed = *data++;
-    MODEL_DRAW(obj, obj->sprite, data, 4, {
-        MODEL_SCALE(x, y, z, scale);
-        MODEL_ROTATE(z, x, 32);
-        MODEL_ROTATE(y, z, 64);
-    });
-    scale += scaleSpeed;
-    scaleSpeed = (scaleSpeed * 2) / 3;
-    data = obj->data;
-    *data++ = scale;
-    *data = scaleSpeed;
+    MODEL_SPREAD(obj, 4, 32, 64);
 }

@@ -1,27 +1,52 @@
-/* Fixed-point zoom bursts that accelerate, grow and fall. */
+/* Effects 41 to 48: stars around a hit, chips of purple rock. */
 
 #include "global.h"
 #include "effect/point_model.h"
+#include "effect/point_model_steps.h"
 #include "effect/point_model_zoom_accel.h"
-#include "globals.h"
 
-// Zoom burst at 5 model points: each frame the zoom grows, the sprite shrinks and spins faster,
-// and the shrink speed accelerates.
+/* Six pieces fly apart in a spinning ring; after fullFrames they shrink. */
+#define MODEL_SPIN_APART(obj, den, spinSpeed, fullFrames) \
+    {                                                     \
+        u32 *data = obj->data;                            \
+        s32 zoom = *data++;                               \
+        s32 zoomSpeed = *data++;                          \
+        s32 size = *data++;                               \
+        s32 spin = *data++;                               \
+        s32 age = *data++;                                \
+        struct Sprite *sprite = obj->sprite;              \
+                                                          \
+        MODEL_DRAW(obj, sprite, data, 6, {                \
+            MODEL_SCALE(x, y, z, zoom);                   \
+            MODEL_ROTATE(z, x, spin);                     \
+            MODEL_ROTATE(y, z, 32);                       \
+        });                                               \
+        zoom += zoomSpeed;                                \
+        zoomSpeed = (zoomSpeed * ((den) - 1)) / (den);    \
+        spin += spinSpeed;                                \
+        MODEL_SIZE_SPRITE(sprite, size);                  \
+        age++;                                            \
+        if (age > (fullFrames))                           \
+        {                                                 \
+            size -= 0x20;                                 \
+        }                                                 \
+        data = obj->data;                                 \
+        *data++ = zoom;                                   \
+        *data++ = zoomSpeed;                              \
+        *data++ = size;                                   \
+        *data++ = spin;                                   \
+        *data = age;                                      \
+    }
+
 void fx_big_star_ring5_spread(struct PointModel *obj)
 {
-    s32 zoom;
-    s32 zoomSpeed;
-    s32 shrink;
-    s32 shrinkSpeed;
-    struct Sprite *sprite;
-    u32 *data;
+    u32 *data = obj->data;
+    s32 zoom = *data++;
+    s32 zoomSpeed = *data++;
+    s32 shrink = *data++;
+    s32 shrinkSpeed = *data++;
+    struct Sprite *sprite = obj->sprite;
 
-    data = obj->data;
-    zoom = *data++;
-    zoomSpeed = *data++;
-    shrink = *data++;
-    shrinkSpeed = *data++;
-    sprite = obj->sprite;
     MODEL_DRAW(obj, sprite, data, 5, {
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, 38);
@@ -31,9 +56,8 @@ void fx_big_star_ring5_spread(struct PointModel *obj)
     zoomSpeed = (zoomSpeed * 4) / 5;
     shrink += shrinkSpeed;
     shrinkSpeed++;
-    sprite->rotation = (obj->mirrored ? -shrink : shrink) / 8 << 8;
-    sprite->scaleX = 0x100 - shrink;
-    sprite->scaleY = 0x100 - shrink;
+    MODEL_TURN_SPRITE_BY(obj, sprite, shrink, 8);
+    MODEL_SIZE_SPRITE(sprite, 0x100 - shrink);
     data = obj->data;
     *data++ = zoom;
     *data++ = zoomSpeed;
@@ -41,306 +65,113 @@ void fx_big_star_ring5_spread(struct PointModel *obj)
     *data = shrinkSpeed;
 }
 
-/* Draws a five-point model that spins while it zooms in or out: each point is scaled by scale, turned by spin
- * and tilted by a fixed angle, then placed at the object's position as an OAM point. The zoom and spin state
- * advances each frame and is written back to obj->data; the sprite's size fields follow the growing size. */
 void fx_small_star_ring5_spin(struct PointModel *obj)
 {
-    s32 scale;
-    s32 scaleSpeed;
-    s32 size;
-    s32 counter;
-    s32 spin;
-    struct Sprite *sprite;
-    u32 *data;
+    u32 *data = obj->data;
+    s32 zoom = *data++;
+    s32 zoomSpeed = *data++;
+    s32 shrink = *data++;
+    s32 shrinkSpeed = *data++;
+    s32 spin = *data++;
+    struct Sprite *sprite = obj->sprite;
 
-    data = obj->data;
-    scale = *data++;
-    scaleSpeed = *data++;
-    size = *data++;
-    counter = *data++;
-    spin = *data++;
-    sprite = obj->sprite;
     MODEL_DRAW(obj, sprite, data, 5, {
-        MODEL_SCALE(x, y, z, scale);
+        MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 32);
     });
-    scale += scaleSpeed;
-    scaleSpeed = (scaleSpeed * 3) / 4;
-    size += counter;
-    counter++;
+    zoom += zoomSpeed;
+    zoomSpeed = (zoomSpeed * 3) / 4;
+    shrink += shrinkSpeed;
+    shrinkSpeed++;
     spin += 6;
-    sprite->rotation = (obj->mirrored ? -size : size) / 8 << 8;
-    sprite->scaleX = 0x200 - size;
-    sprite->scaleY = 0x200 - size;
+    MODEL_TURN_SPRITE_BY(obj, sprite, shrink, 8);
+    MODEL_SIZE_SPRITE(sprite, 0x200 - shrink);
     data = obj->data;
-    *data++ = scale;
-    *data++ = scaleSpeed;
-    *data++ = size;
-    *data++ = counter;
+    *data++ = zoom;
+    *data++ = zoomSpeed;
+    *data++ = shrink;
+    *data++ = shrinkSpeed;
     *data = spin;
 }
 
-// Zoom burst at 6 model points: the scale grows by scaleSpeed each frame while the speed
-// decays to 4/5 of itself, the points spin around the vertical axis and tip over, and the
-// sprite shrinks once the tenth frame has passed.
 void fx_small_star_ring6_spin_near(struct PointModel *obj)
 {
-    s32 scale;
-    s32 scaleSpeed;
-    s32 spriteScale;
-    s32 spin;
-    s32 counter;
-    struct Sprite *sprite;
-    u32 *data;
-
-    data = obj->data;
-    scale = *data++;
-    scaleSpeed = *data++;
-    spriteScale = *data++;
-    spin = *data++;
-    counter = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW(obj, sprite, data, 6, {
-        MODEL_SCALE(x, y, z, scale);
-        MODEL_ROTATE(z, x, spin);
-        MODEL_ROTATE(y, z, 32);
-    });
-    scale += scaleSpeed;
-    scaleSpeed = (scaleSpeed * 4) / 5;
-    spin += 6;
-    sprite->scaleX = spriteScale;
-    sprite->scaleY = spriteScale;
-    counter++;
-    if (counter > 10)
-    {
-        spriteScale -= 0x20;
-    }
-    data = obj->data;
-    *data++ = scale;
-    *data++ = scaleSpeed;
-    *data++ = spriteScale;
-    *data++ = spin;
-    *data = counter;
+    MODEL_SPIN_APART(obj, 5, 6, 10);
 }
 
-// Zoom-spin effect: draws the sprite at the 6 model points, each turned by the spin angle (which grows every
-// frame) and tilted back by a fixed angle; the zoom eases out, and after 10 frames the sprite shrinks.
-// State words: zoom, zoomSpeed, size, spin, counter.
 void fx_small_star_ring6_spin_mid(struct PointModel *obj)
 {
-    s32 zoom;
-    s32 zoomSpeed;
-    s32 size;
-    s32 spin;
-    s32 counter;
-    struct Sprite *sprite;
-    u32 *data;
-
-    data = obj->data;
-    zoom = *data++;
-    zoomSpeed = *data++;
-    size = *data++;
-    spin = *data++;
-    counter = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW(obj, sprite, data, 6, {
-        MODEL_SCALE(x, y, z, zoom);
-        MODEL_ROTATE(z, x, spin);
-        MODEL_ROTATE(y, z, 32);
-    });
-
-    zoom += zoomSpeed;
-    zoomSpeed = (zoomSpeed * 7) / 8;
-    spin += 6;
-    sprite->scaleX = size;
-    sprite->scaleY = size;
-    counter++;
-    if (counter > 10)
-    {
-        size -= 0x20;
-    }
-    data = obj->data;
-    *data++ = zoom;
-    *data++ = zoomSpeed;
-    *data++ = size;
-    *data++ = spin;
-    *data = counter;
+    MODEL_SPIN_APART(obj, 8, 6, 10);
 }
 
-// Zoom and spin burst at 6 model points: the zoom grows while its speed decays, the sprite spins,
-// and after 10 frames it starts to shrink.
 void fx_small_star_ring6_spin_far(struct PointModel *obj)
 {
-    s32 zoom;
-    s32 zoomSpeed;
-    s32 size;
-    s32 spin;
-    s32 frame;
-    struct Sprite *sprite;
-    u32 *data;
-
-    data = obj->data;
-    zoom = *data++;
-    zoomSpeed = *data++;
-    size = *data++;
-    spin = *data++;
-    frame = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW(obj, sprite, data, 6, {
-        MODEL_SCALE(x, y, z, zoom);
-        MODEL_ROTATE(z, x, spin);
-        MODEL_ROTATE(y, z, 32);
-    });
-    zoom += zoomSpeed;
-    zoomSpeed = (zoomSpeed * 10) / 11;
-    spin += 6;
-    sprite->scaleX = size;
-    sprite->scaleY = size;
-    frame++;
-    if (frame > 10)
-    {
-        size -= 0x20;
-    }
-    data = obj->data;
-    *data++ = zoom;
-    *data++ = zoomSpeed;
-    *data++ = size;
-    *data++ = spin;
-    *data = frame;
+    MODEL_SPIN_APART(obj, 11, 6, 10);
 }
 
-// Zoom burst at 6 model points: each frame the scale grows by its speed and the speed falls
-// to 16/17 of itself, the points spin around the vertical axis and tip over an eighth of a turn,
-// and after 20 frames the sprite shrinks by 0x20 a frame.
 void fx_small_star_ring6_spin_farthest(struct PointModel *obj)
 {
-    s32 scale;
-    s32 scaleSpeed;
-    s32 spriteScale;
-    s32 spin;
-    s32 frames;
-    struct Sprite *sprite;
-    u32 *data;
-
-    data = obj->data;
-    scale = *data++;
-    scaleSpeed = *data++;
-    spriteScale = *data++;
-    spin = *data++;
-    frames = *data++;
-    sprite = obj->sprite;
-    /* each point: its offset (x, y, z) follows the header data */
-    MODEL_DRAW(obj, sprite, data, 6, {
-        MODEL_SCALE(x, y, z, scale);
-        MODEL_ROTATE(z, x, spin);
-        MODEL_ROTATE(y, z, 32);
-    });
-    scale += scaleSpeed;
-    scaleSpeed = (scaleSpeed * 16) / 17;
-    spin += 3;
-    sprite->scaleX = spriteScale;
-    sprite->scaleY = spriteScale;
-    frames++;
-    if (frames > 20)
-    {
-        spriteScale -= 0x20;
-    }
-    data = obj->data;
-    *data++ = scale;
-    *data++ = scaleSpeed;
-    *data++ = spriteScale;
-    *data++ = spin;
-    *data = frames;
+    MODEL_SPIN_APART(obj, 17, 3, 20);
 }
 
-// Six-point object that grows and falls: each point is zoomed (8.8 fixed point), tilted by the fixed table
-// angle 12, shifted by the x offset and the fall height and drawn at the object (mirrored when obj->mirrored
-// is set). Every frame the zoom grows by 2.0, gravity speeds up the fall, and the sprite's size (0xA0 -
-// shrink) shrinks ever faster.
 void fx_purple_rock_spray6(struct PointModel *obj)
 {
-    u32 *data;
-    s32 zoom;
-    s32 shrink;
-    s32 shrinkSpeed;
-    s32 offsetX;
-    s32 fallY;
-    s32 fallVel;
-    struct Sprite *sprite;
-    s32 size;
+    u32 *data = obj->data;
+    s32 zoom = *data++;
+    s32 shrink = *data++;
+    s32 shrinkSpeed = *data++;
+    s32 offsetX = *data++;
+    s32 offsetY = *data++;
+    s32 speedY = *data++;
+    struct Sprite *sprite = obj->sprite;
 
-    // State: six data in obj->data, followed by the points.
-    data = obj->data;
-    zoom = *data++;
-    shrink = *data++;
-    shrinkSpeed = *data++;
-    offsetX = *data++;
-    fallY = *data++;
-    fallVel = *data++;
-    sprite = obj->sprite;
     MODEL_DRAW(obj, sprite, data, 6, {
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(y, z, 12);
         x += offsetX;
-        y += fallY;
+        y += offsetY;
     });
     zoom += 0x200;
-    fallY += fallVel;
-    fallVel += 0x60; // gravity
+    offsetY += speedY;
+    speedY += 0x60;
     shrink += shrinkSpeed;
     shrinkSpeed++;
-    size = 0xA0 - shrink;
-    sprite->scaleX = size;
-    sprite->scaleY = size;
+    MODEL_SIZE_SPRITE(sprite, 0xA0 - shrink);
     data = obj->data;
     *data++ = zoom;
     *data++ = shrink;
     *data++ = shrinkSpeed;
     *data++ = offsetX;
-    *data++ = fallY;
-    *data = fallVel;
+    *data++ = offsetY;
+    *data = speedY;
 }
 
-// Ten-point object that grows and falls: each point is zoomed (8.8 fixed point), tilted by the fixed table
-// angle 12, lowered by the fall height and drawn at the object (mirrored when obj->mirrored is set). Every
-// frame the zoom grows by 4.0, gravity speeds up the fall, and the sprite's size (0x140 - shrink) shrinks
-// ever faster.
 void fx_purple_rock_spray10(struct PointModel *obj)
 {
-    s32 zoom;
-    s32 shrink;
-    s32 shrinkSpeed;
-    s32 fallY;
-    s32 fallVel;
-    struct Sprite *sprite;
-    u32 *data;
+    u32 *data = obj->data;
+    s32 zoom = *data++;
+    s32 shrink = *data++;
+    s32 shrinkSpeed = *data++;
+    s32 offsetY = *data++;
+    s32 speedY = *data++;
+    struct Sprite *sprite = obj->sprite;
 
-    // State: five data in obj->data, followed by the points.
-    data = obj->data;
-    zoom = *data++;
-    shrink = *data++;
-    shrinkSpeed = *data++;
-    fallY = *data++;
-    fallVel = *data++;
-    sprite = obj->sprite;
     MODEL_DRAW(obj, sprite, data, 10, {
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(y, z, 12);
-        y += fallY;
+        y += offsetY;
     });
     zoom += 0x400;
-    fallY += fallVel;
-    fallVel += 0x60; // gravity
+    offsetY += speedY;
+    speedY += 0x60;
     shrink += shrinkSpeed;
     shrinkSpeed++;
-    sprite->scaleX = 0x140 - shrink;
-    sprite->scaleY = 0x140 - shrink;
+    MODEL_SIZE_SPRITE(sprite, 0x140 - shrink);
     data = obj->data;
     *data++ = zoom;
     *data++ = shrink;
     *data++ = shrinkSpeed;
-    *data++ = fallY;
-    *data = fallVel;
+    *data++ = offsetY;
+    *data = speedY;
 }

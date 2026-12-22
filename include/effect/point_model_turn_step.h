@@ -5,7 +5,7 @@
 
 struct PointModel;
 
-/* Spinning four-piece models and stepped-zoom single points. */
+/* Effects 245 to 256: the yellow hit flash, drops, turning discs. */
 
 void fx_white_twinkle_circle4_turn(struct PointModel *obj);
 void fx_gold_twinkle_circle4_turn(struct PointModel *obj);

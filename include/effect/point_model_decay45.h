@@ -5,7 +5,7 @@
 
 struct PointModel;
 
-/* Decaying and summed point effects, with the spawn table for the point-1 effects. */
+/* Effects 285 to 308: lightning, light and splashes. The functions that start effects 217 to 308 follow. */
 
 void fx_lightning_flat_grow_ease(struct PointModel *obj);
 void fx_blue_disc_grow_ease(struct PointModel *obj);

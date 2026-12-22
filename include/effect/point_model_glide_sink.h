@@ -5,7 +5,7 @@
 
 struct PointModel;
 
-/* Gliding, sinking and falling-accelerating points, with spinning zoom bursts. */
+/* Effects 102 to 114: smoke, the Wiggler, and Sandoon's jumps. */
 
 void fx_pink_smoke_ring4_spread(struct PointModel *obj);
 void fx_wiggler_walk(struct PointModel *obj);

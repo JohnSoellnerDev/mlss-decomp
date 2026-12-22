@@ -5,8 +5,8 @@
 
 struct PointModel;
 
-/* Basic point and model effect updates, and the large block of spawn functions for the point-model
- * effects. */
+/* Effects 197 to 216: what enemies lose when they are hit, light balls, smoke. The functions that start
+ * effects 40 to 216 follow. */
 
 void fx_white_speck_ring5_spin_up(struct PointModel *obj);
 void fx_goomba_knocked_off(struct PointModel *obj);

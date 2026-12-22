@@ -5,7 +5,7 @@
 
 struct PointModel;
 
-/* Zoom models that fall, slide or drop, using fixed table angles. */
+/* Effects 57 to 66: smoke, dust and specks of enemy attacks. */
 
 void fx_smoke_hoop8_drift_small(struct PointModel *obj);
 void fx_dust_hold(struct PointModel *obj);

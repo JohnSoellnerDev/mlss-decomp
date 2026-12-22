@@ -5,8 +5,7 @@
 
 struct PointModel;
 
-/* Zoom and shrink point-model effects in their OAM size variants, with the spawn functions for the zoom
- * and shrink effects. */
+/* Effects 27 to 40: more stars and puffs of the heroes, and the functions that start effects 1 to 39. */
 
 void fx_puff_shrink_100(struct PointModel *obj);
 void fx_puff_shrink_125(struct PointModel *obj);

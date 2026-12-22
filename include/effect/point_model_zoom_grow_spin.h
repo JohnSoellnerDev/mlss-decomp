@@ -5,8 +5,7 @@
 
 struct PointModel;
 
-/* Sprite-list draw and the zoom-grow and zoom-spin point-model updates, with single points and four- to
- * six-piece bursts. */
+/* Effects 1 to 26: the stars and puffs of the heroes' attacks and jumps. */
 
 void fx_puff_pair_tiny(struct PointModel *obj);
 void fx_puff_pair_small(struct PointModel *obj);

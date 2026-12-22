@@ -1,336 +1,152 @@
-/* Gliding, sinking and falling-accelerating points, with spinning zoom bursts. */
+/* Effects 102 to 114: smoke, the Wiggler, and Sandoon's jumps. */
 
 #include "global.h"
 #include "effect/point_model.h"
+#include "effect/point_model_steps.h"
 #include "effect/point_model_glide_sink.h"
-#include "globals.h"
 
-// Zoom and tilt: draws the sprite at the 4 model points, turned by the object's yaw and tilted
-// back by a fixed angle. The zoom grows each frame while its speed decays.
+/* The piece jumps or falls: its speed grows by half a pixel a frame. */
+static inline void point_jump(struct PointModel *obj)
+{
+    u32 *data = obj->data;
+    s32 offsetY = *data++;
+    s32 speedY = *data++;
+
+    MODEL_DRAW_ONE_AT(obj, obj->sprite, data, 0, offsetY);
+    offsetY += speedY;
+    speedY += 0x80;
+    data = obj->data;
+    *data++ = offsetY;
+    *data = speedY;
+}
+
+/* The piece turns in the air. */
+static inline void point_turn(struct PointModel *obj)
+{
+    u32 *data = obj->data;
+    s32 offsetY = *data++;
+    s32 turn = *data++;
+    struct Sprite *sprite = obj->sprite;
+
+    MODEL_DRAW_ONE_AT(obj, sprite, data, 0, offsetY);
+    turn += 8;
+    MODEL_TURN_SPRITE(obj, sprite, turn);
+    data = obj->data;
+    *data++ = offsetY;
+    *data = turn;
+}
+
+/* The same for a ring that turns. */
+#define MODEL_SWIRL(obj, size)               \
+    {                                        \
+        u32 *data = obj->data;               \
+        s32 zoom = *data++;                  \
+        s32 zoomSpeed = *data++;             \
+        s32 spin = *data++;                  \
+        struct Sprite *sprite = obj->sprite; \
+                                             \
+        MODEL_DRAW(obj, sprite, data, 8, {   \
+            MODEL_SCALE(x, y, z, zoom);      \
+            MODEL_ROTATE(z, x, spin);        \
+            MODEL_ROTATE(y, z, 12);          \
+            y -= 0x800;                      \
+        });                                  \
+        zoom += zoomSpeed;                   \
+        zoomSpeed = (zoomSpeed * 7) / 8;     \
+        spin += 0x12;                        \
+        MODEL_SIZE_SPRITE(sprite, size);     \
+        data = obj->data;                    \
+        *data++ = zoom;                      \
+        *data++ = zoomSpeed;                 \
+        *data = spin;                        \
+    }
+
 void fx_pink_smoke_ring4_spread(struct PointModel *obj)
 {
-    s32 zoom;
-    s32 zoomSpeed;
-    s32 yaw;
-    struct Sprite *sprite;
-    u32 *data;
+    MODEL_SPREAD_RING(obj, 4, 0x200);
+}
 
+void fx_wiggler_walk(struct PointModel *obj)
+{
+    u32 *data = obj->data;
+    s32 offsetX = *data++;
+    s32 speedX = *data++;
+
+    MODEL_DRAW_ONE_AT(obj, obj->sprite, data, offsetX, 0);
+    offsetX += speedX;
     data = obj->data;
-    zoom = *data++;
-    zoomSpeed = *data++;
-    yaw = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW(obj, sprite, data, 4, {
+    *data++ = offsetX;
+    *data = speedX;
+}
+
+void fx_glint_shrink(struct PointModel *obj)
+{
+    point_resize(obj, -0x20);
+}
+
+void fx_sand_ball_grow(struct PointModel *obj)
+{
+    point_resize(obj, 4);
+}
+
+void fx_sandoon_jump(struct PointModel *obj)
+{
+    point_jump(obj);
+}
+
+void fx_sandoon_land_turned(struct PointModel *obj)
+{
+    point_jump(obj);
+}
+
+void fx_sandoon_turn_over(struct PointModel *obj)
+{
+    point_turn(obj);
+}
+
+void fx_sandoon_jump_turned(struct PointModel *obj)
+{
+    point_jump(obj);
+}
+
+void fx_sandoon_land(struct PointModel *obj)
+{
+    point_jump(obj);
+}
+
+void fx_sandoon_turn_back(struct PointModel *obj)
+{
+    point_turn(obj);
+}
+
+void fx_smoke_ring8_swirl_small(struct PointModel *obj)
+{
+    u32 *data = obj->data;
+    s32 zoom = *data++;
+    s32 zoomSpeed = *data++;
+    s32 spin = *data++;
+
+    MODEL_DRAW(obj, obj->sprite, data, 8, {
         MODEL_SCALE(x, y, z, zoom);
-        MODEL_ROTATE(z, x, yaw);
+        MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 12);
         y -= 0x800;
     });
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
-    sprite->scaleX = 0x200;
-    sprite->scaleY = 0x200;
+    spin += 0x12;
     data = obj->data;
     *data++ = zoom;
     *data++ = zoomSpeed;
-    *data = yaw;
-}
-
-// Effect update: draws one sprite piece at the object's position plus its 8.8 offset, shifted along x by a
-// glide offset (the whole x offset is mirrored when obj->mirrored is set). The glide offset grows by a
-// constant speed each frame. State in obj->data: the glide offset, its speed, then the piece's x, y, z.
-void fx_wiggler_walk(struct PointModel *obj)
-{
-    u32 *data;
-    u32 glide;
-    u32 speed;
-
-    data = obj->data;
-    glide = *data++;
-    speed = *data++;
-    MODEL_DRAW_ONE_AT(obj, obj->sprite, data, glide, 0);
-    glide += speed;
-    data = obj->data;
-    *data++ = glide;
-    *data = speed;
-}
-
-// One-point effect that shrinks: draws its sprite at the model's one point (8.8 fixed point
-// offset from the object, mirrored when it faces left), and every frame the scale kept in
-// obj->data drops by 0x20 (1/8) and becomes the sprite's X and Y scale.
-void fx_glint_shrink(struct PointModel *obj)
-{
-    u32 *data;
-    u32 scale;
-    struct Sprite *sprite;
-
-    // State: the scale word in obj->data, followed by the point.
-    data = obj->data;
-    scale = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW_ONE(obj, sprite, data);
-    scale -= 0x20;
-    sprite->scaleX = scale;
-    sprite->scaleY = scale;
-    data = obj->data;
-    *data = scale;
-}
-
-// Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored
-// when the object is mirrored), then grows the sprite's scale by 4/256 each frame. State in
-// obj->data: the scale, then the piece's x, y, z.
-void fx_sand_ball_grow(struct PointModel *obj)
-{
-    u32 *data;
-    u32 scale;
-    struct Sprite *sprite;
-
-    data = obj->data;
-    scale = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW_ONE(obj, sprite, data);
-    scale += 4;
-    sprite->scaleX = scale;
-    sprite->scaleY = scale;
-    data = obj->data;
-    *data = scale;
-}
-
-// Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
-// obj->mirrored is set), pushed down by a fall distance that grows with a speed accelerating by half a pixel
-// (0x80) per frame. State in obj->data: the fall distance, its speed, then the piece's x, y, z.
-void fx_sandoon_jump(struct PointModel *obj)
-{
-    u32 *data;
-    u32 fall;
-    u32 fallSpeed;
-
-    data = obj->data;
-    fall = *data++;
-    fallSpeed = *data++;
-    MODEL_DRAW_ONE_AT(obj, obj->sprite, data, 0, fall);
-    fall += fallSpeed;
-    fallSpeed += 0x80;
-    data = obj->data;
-    *data++ = fall;
-    *data = fallSpeed;
-}
-
-/*
- * Draws a sprite falling ever faster. obj->data holds a y offset, the fall speed and one x/y/z
- * point (24.8 fixed point): the point, shifted by the y offset, mirrored when the object is flipped
- * and offset by the object's position, is placed on screen through the camera. Afterwards the
- * y offset grows by the speed and the speed by 0x80 (half a pixel per frame).
- */
-void fx_sandoon_land_turned(struct PointModel *obj)
-{
-    s32 *data;
-    s32 yOffset;
-    s32 speed;
-
-    data = obj->data;
-    yOffset = *data++;
-    speed = *data++;
-    MODEL_DRAW_ONE_AT(obj, obj->sprite, data, 0, yOffset);
-    yOffset += speed;
-    speed += 0x80;
-    data = obj->data;
-    *data++ = yOffset;
-    *data = speed;
-}
-
-/*
- * Draws a sprite drifting sideways ever faster. obj->data holds a y offset, the drift speed and one x/y/z
- * point (24.8 fixed point): the point, shifted by the y offset, mirrored when the object is flipped and
- * offset by the object's position, is placed on screen through the camera. Afterwards the drift speed grows
- * by 8 and goes to sprite->rotation (negated when flipped).
- */
-void fx_sandoon_turn_over(struct PointModel *obj)
-{
-    s32 *data;
-    struct Sprite *sprite;
-    s32 drift;
-    s32 yOffset;
-
-    data = obj->data;
-    yOffset = *data++;
-    drift = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW_ONE_AT(obj, sprite, data, 0, yOffset);
-    drift += 8;
-    sprite->rotation = (obj->mirrored ? -drift : drift) << 8;
-    data = obj->data;
-    *data++ = yOffset;
-    *data = drift;
-}
-
-// Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
-// obj->mirrored is set), pushed down by a fall distance that grows with a speed accelerating by half a pixel
-// (0x80) per frame. State in obj->data: the fall distance, its speed, then the piece's x, y, z.
-void fx_sandoon_jump_turned(struct PointModel *obj)
-{
-    s32 *data;
-    s32 fall;
-    s32 fallSpeed;
-
-    data = obj->data;
-    fall = *data++;
-    fallSpeed = *data++;
-    MODEL_DRAW_ONE_AT(obj, obj->sprite, data, 0, fall);
-    fall += fallSpeed;
-    fallSpeed += 0x80;
-    data = obj->data;
-    *data++ = fall;
-    *data = fallSpeed;
-}
-
-/*
- * Same as fx_sandoon_land_turned: draws a sprite falling ever faster. obj->data holds a y offset,
- * the fall speed and one x/y/z point (24.8 fixed point): the point, shifted by the y offset,
- * mirrored when the object is flipped and offset by the object's position, is placed on screen
- * through the camera. Afterwards the y offset grows by the speed and the speed by 0x80.
- */
-void fx_sandoon_land(struct PointModel *obj)
-{
-    s32 *data;
-    s32 yOffset;
-    s32 speed;
-
-    data = obj->data;
-    yOffset = *data++;
-    speed = *data++;
-    MODEL_DRAW_ONE_AT(obj, obj->sprite, data, 0, yOffset);
-    yOffset += speed;
-    speed += 0x80;
-    data = obj->data;
-    *data++ = yOffset;
-    *data = speed;
-}
-
-/*
- * Same as fx_sandoon_turn_over: draws a sprite drifting sideways ever faster. obj->data holds a y offset, the
- * drift speed and one x/y/z point (24.8 fixed point): the point, shifted by the y offset, mirrored when the
- * object is flipped and offset by the object's position, is placed on screen through the camera. Afterwards
- * the drift speed grows by 8 and goes to sprite->rotation (negated when flipped).
- */
-void fx_sandoon_turn_back(struct PointModel *obj)
-{
-    s32 *data;
-    struct Sprite *sprite;
-    s32 drift;
-    s32 yOffset;
-
-    data = obj->data;
-    yOffset = *data++;
-    drift = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW_ONE_AT(obj, sprite, data, 0, yOffset);
-    drift += 8;
-    sprite->rotation = (obj->mirrored ? -drift : drift) << 8;
-    data = obj->data;
-    *data++ = yOffset;
-    *data = drift;
-}
-
-/*
- * Draws a spinning burst of 8 sprites. obj->data holds the burst's scale, scale velocity and
- * spin angle, then 8 x/y/z points. Each point is scaled by scale/256, rotated about the
- * vertical axis by the spin angle, tilted by a fixed angle (12/256 of a turn), raised by 8 px,
- * mirrored when the object is flipped, offset by the object's position and placed on screen
- * through the camera. Afterwards the burst grows by its velocity (which decays by 7/8) and spins on.
- */
-void fx_smoke_ring8_swirl_small(struct PointModel *obj)
-{
-    s32 scale;
-    s32 scaleVel;
-    s32 spin;
-    u32 *data;
-
-    data = obj->data;
-    scale = *data++;
-    scaleVel = *data++;
-    spin = *data++;
-    MODEL_DRAW(obj, obj->sprite, data, 8, {
-        MODEL_SCALE(x, y, z, scale);
-        MODEL_ROTATE(z, x, spin);
-        MODEL_ROTATE(y, z, 12);
-        y -= 0x800;
-    });
-    scale += scaleVel;
-    scaleVel = (scaleVel * 7) / 8;
-    spin += 0x12;
-    data = obj->data;
-    *data++ = scale;
-    *data++ = scaleVel;
     *data = spin;
 }
 
-/*
- * Draws a spinning burst of 8 sprites. obj->data holds the burst's scale, scale velocity and
- * spin angle, then 8 x/y/z points. Each point is scaled by scale/256, rotated about the
- * vertical axis by the spin angle, tilted by a fixed angle (12/256 of a turn), mirrored when
- * the object is flipped, offset by the object's position and placed on screen through the
- * camera. Afterwards the burst grows by its velocity (which decays by 7/8) and spins on.
- */
 void fx_smoke_ring8_swirl_medium(struct PointModel *obj)
 {
-    s32 scale;
-    s32 scaleVel;
-    s32 spin;
-    struct Sprite *sprite;
-    u32 *data;
-
-    data = obj->data;
-    scale = *data++;
-    scaleVel = *data++;
-    spin = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW(obj, sprite, data, 8, {
-        MODEL_SCALE(x, y, z, scale);
-        MODEL_ROTATE(z, x, spin);
-        MODEL_ROTATE(y, z, 12);
-        y -= 0x800;
-    });
-    scale += scaleVel;
-    scaleVel = (scaleVel * 7) / 8;
-    spin += 0x12;
-    sprite->scaleX = 0x180;
-    sprite->scaleY = 0x180;
-    data = obj->data;
-    *data++ = scale;
-    *data++ = scaleVel;
-    *data = spin;
+    MODEL_SWIRL(obj, 0x180);
 }
 
-/* Effect update: draws 8 pieces that spread out (scale grows by a speed that slows to 7/8 each frame),
-   spin around the vertical axis, are tilted by a fixed angle (12/256) and drawn 8 px higher;
-   state is 3 words in obj->data (scale, scale speed, yaw). */
 void fx_smoke_ring8_swirl_large(struct PointModel *obj)
 {
-    s32 scale;
-    s32 scaleSpeed;
-    s32 yaw;
-    struct Sprite *sprite;
-    u32 *data;
-
-    data = obj->data;
-    scale = *data++;
-    scaleSpeed = *data++;
-    yaw = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW(obj, sprite, data, 8, {
-        MODEL_SCALE(x, y, z, scale);
-        MODEL_ROTATE(z, x, yaw);
-        MODEL_ROTATE(y, z, 12);
-        y -= 0x800;
-    });
-    scale += scaleSpeed;
-    scaleSpeed = (scaleSpeed * 7) / 8;
-    yaw += 0x12;
-    sprite->scaleX = 0x200;
-    sprite->scaleY = 0x200;
-    data = obj->data;
-    *data++ = scale;
-    *data++ = scaleSpeed;
-    *data = yaw;
+    MODEL_SWIRL(obj, 0x200);
 }

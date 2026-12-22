@@ -1,314 +1,122 @@
-/* Zoom and tilt models and single points with fixed offsets that rise or slide. */
+/* Effects 67 to 78: clouds of smoke. */
 
 #include "global.h"
 #include "effect/point_model.h"
+#include "effect/point_model_steps.h"
 #include "effect/point_model_tilt_zoom.h"
-#include "globals.h"
+
+/* The piece slides backwards by half a pixel a frame. */
+static inline void point_trail(struct PointModel *obj, s32 size)
+{
+    u32 *data = obj->data;
+    s32 offsetX = *data++;
+    struct Sprite *sprite = obj->sprite;
+
+    MODEL_DRAW_ONE_AT(obj, sprite, data, offsetX, 0);
+    offsetX -= 0x80;
+    MODEL_SIZE_SPRITE(sprite, size);
+    data = obj->data;
+    *data = offsetX;
+}
+
+/* Eight pieces fly apart in a circle 12 pixels above the object. */
+#define MODEL_SPREAD_HIGH(obj, size)         \
+    {                                        \
+        u32 *data = obj->data;               \
+        s32 zoom = *data++;                  \
+        s32 zoomSpeed = *data++;             \
+        struct Sprite *sprite = obj->sprite; \
+                                             \
+        MODEL_DRAW(obj, sprite, data, 8, {   \
+            MODEL_SCALE(x, y, z, zoom);      \
+            MODEL_ROTATE(y, z, 64);          \
+            y -= 0xC00;                      \
+            z -= 0x100;                      \
+        });                                  \
+        zoom += zoomSpeed;                   \
+        zoomSpeed = (zoomSpeed * 7) / 8;     \
+        MODEL_SIZE_SPRITE(sprite, size);     \
+        data = obj->data;                    \
+        *data++ = zoom;                      \
+        *data = zoomSpeed;                   \
+    }
 
 void fx_smoke_pair_spread_small(struct PointModel *obj)
 {
-    s32 zoom;
-    s32 vel;
-    u32 *data;
-    struct Sprite *sprite;
-    data = obj->data;
-    zoom = *data++;
-    vel = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW(obj, sprite, data, 2, {
-        MODEL_SCALE(x, y, z, zoom);
-        MODEL_ROTATE(y, z, 12);
-    });
-    zoom += vel;
-    vel = (vel * 4) / 5;
-    sprite->scaleX = 0xC0;
-    sprite->scaleY = 0xC0;
-    data = obj->data;
-    *data++ = zoom;
-    *data = vel;
+    MODEL_SPREAD_SIZED(obj, 2, 12, 5, 0xC0);
 }
 
-/* Effect update: draws 2 pieces that spread out (scale grows by a speed that slows to 4/5 each frame),
-   tipped 12/256 of a turn around the x axis; state is 2 words in obj->data (scale, scale speed),
-   followed by each piece's offset (x, y, z). */
 void fx_smoke_pair_spread_wide(struct PointModel *obj)
 {
-    s32 scale;
-    s32 scaleSpeed;
-    u32 *data;
-
-    data = obj->data;
-    scale = *data++;
-    scaleSpeed = *data++;
-    MODEL_DRAW(obj, obj->sprite, data, 2, {
-        MODEL_SCALE(x, y, z, scale);
-        MODEL_ROTATE(y, z, 12);
-    });
-    scale += scaleSpeed;
-    scaleSpeed = (scaleSpeed * 4) / 5;
-    data = obj->data;
-    *data++ = scale;
-    *data = scaleSpeed;
+    MODEL_SPREAD_EASE(obj, 2, 12, 0, 5);
 }
 
-/*
- * Effect update (the same as fx_smoke_pair_spread): draws 2 pieces whose offsets are scaled by the
- * zoom (8.8) and tilted by a fixed 12/256 turn around the x axis (y/z plane). The zoom grows by its
- * speed every frame and the speed drops to 4/5; state is 2 words in obj->data (zoom, zoom speed),
- * then 3 words per piece.
- */
 void fx_smoke_pair_spread_wider(struct PointModel *obj)
 {
-    s32 zoom;
-    s32 zoomVel;
-    u32 *data;
-
-    data = obj->data;
-    zoom = *data++;
-    zoomVel = *data++;
-    MODEL_DRAW(obj, obj->sprite, data, 2, {
-        MODEL_SCALE(x, y, z, zoom);
-        MODEL_ROTATE(y, z, 12);
-    });
-    zoom += zoomVel;
-    zoomVel = (zoomVel * 4) / 5;
-    data = obj->data;
-    *data++ = zoom;
-    *data = zoomVel;
+    MODEL_SPREAD_EASE(obj, 2, 12, 0, 5);
 }
 
-/*
- * Draws an 8-part sprite model that zooms in: obj->data holds the zoom (8.8 fixed point),
- * the zoom velocity and the 8 parts' (x, y, z) offsets. Each offset is scaled by the zoom,
- * tilted about the X axis by angle 64 of the sine table and moved up 12 and back 1 pixel,
- * mirrored in X if obj->mirrored, then placed as OAM at the object's screen position.
- * Afterwards the zoom grows by its velocity, which slows to 7/8 each frame.
- */
 void fx_smoke_circle8_high_fast(struct PointModel *obj)
 {
-    struct Sprite *sprite;
-    s32 zoom;
-    s32 zoomVel;
-    u32 *data;
-
-    data = obj->data;
-    zoom = *data++;
-    zoomVel = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW(obj, sprite, data, 8, {
-        MODEL_SCALE(x, y, z, zoom);
-        MODEL_ROTATE(y, z, 64);
-        y -= 0xC00;
-        z -= 0x100;
-    });
-    zoom += zoomVel;
-    zoomVel = (zoomVel * 7) / 8;
-    sprite->scaleX = 0x200;
-    sprite->scaleY = 0x200;
-    data = obj->data;
-    *data++ = zoom;
-    *data = zoomVel;
+    MODEL_SPREAD_HIGH(obj, 0x200);
 }
 
-/* Draws the object's sprite model at 8 points: obj->data holds the zoom (0x100 = 1.0), its velocity, then 8
- * (x, y, z) offsets. Each offset is scaled by the zoom, turned by sine-table angle 64 about the X axis,
- * shifted by (0, -0xC00, -0x100), mirrored in x when obj->mirrored is set, and placed relative to the object.
- * The first copy reuses the model's own OAM rows, the others go to the shared list at gModelCtx->model. Then
- * the zoom grows by its velocity, which decays to 7/8. */
 void fx_dark_smoke_circle8_high(struct PointModel *obj)
 {
-    struct Sprite *sprite;
-    s32 zoom;
-    s32 zoomVel;
-    u32 *data;
-
-    data = obj->data;
-    zoom = *data++;
-    zoomVel = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW(obj, sprite, data, 8, {
-        MODEL_SCALE(x, y, z, zoom);
-        MODEL_ROTATE(y, z, 64);
-        y -= 0xC00;
-        z -= 0x100;
-    });
-    zoom += zoomVel;
-    zoomVel = (zoomVel * 7) / 8;
-    sprite->scaleX = 0x200;
-    sprite->scaleY = 0x200;
-    data = obj->data;
-    *data++ = zoom;
-    *data = zoomVel;
+    MODEL_SPREAD_HIGH(obj, 0x200);
 }
 
-// Eight-point object that zooms out: each point is zoomed (8.8 fixed point), tilted by the fixed table angle
-// 64, raised by 12 and pushed back by 1, then drawn at the object (mirrored when obj->mirrored is set). Every
-// frame the zoom grows by a speed that decays to 7/8; the sprite's size stays at 0x200.
 void fx_smoke_circle8_high(struct PointModel *obj)
 {
-    struct Sprite *sprite;
-    s32 zoom;
-    s32 zoomVel;
-    u32 *data;
-
-    // State: two data in obj->data, followed by the points.
-    data = obj->data;
-    zoom = *data++;
-    zoomVel = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW(obj, sprite, data, 8, {
-        MODEL_SCALE(x, y, z, zoom);
-        MODEL_ROTATE(y, z, 64);
-        y -= 0xC00;
-        z -= 0x100;
-    });
-    zoom += zoomVel;
-    zoomVel = (zoomVel * 7) / 8;
-    sprite->scaleX = 0x200;
-    sprite->scaleY = 0x200;
-    data = obj->data;
-    *data++ = zoom;
-    *data = zoomVel;
+    MODEL_SPREAD_HIGH(obj, 0x200);
 }
 
-// Eight-point object whose zoom grows ever more slowly: each point is zoomed (8.8 fixed point), tilted by the
-// fixed table angle 64, raised by 0xC and pulled forward by 1 (whole units) and drawn at the object (mirrored
-// when obj->mirrored is set). Every frame the zoom speed decays to 7/8; the sprite's size stays 0x190.
 void fx_smoke_circle8_high_small(struct PointModel *obj)
 {
-    struct Sprite *sprite;
-    s32 zoom;
-    s32 zoomVel;
-    u32 *data;
-
-    // State: two data in obj->data, followed by the points.
-    data = obj->data;
-    zoom = *data++;
-    zoomVel = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW(obj, sprite, data, 8, {
-        MODEL_SCALE(x, y, z, zoom);
-        MODEL_ROTATE(y, z, 64);
-        y -= 0xC00;
-        z -= 0x100;
-    });
-    zoom += zoomVel;
-    zoomVel = (zoomVel * 7) / 8; // friction
-    sprite->scaleX = 0x190;
-    sprite->scaleY = 0x190;
-    data = obj->data;
-    *data++ = zoom;
-    *data = zoomVel;
+    MODEL_SPREAD_HIGH(obj, 0x190);
 }
 
-// Same as fx_smoke_circle8_high with the sprite's size held at 0x180: eight points zoomed (8.8 fixed point),
-// tilted by the fixed table angle 64, raised by 12 and pushed back by 1, then drawn at the object (mirrored
-// when obj->mirrored is set). The zoom speed decays to 7/8 per frame.
 void fx_smoke_circle8_high_slow(struct PointModel *obj)
 {
-    struct Sprite *sprite;
-    s32 zoom;
-    s32 zoomVel;
-    u32 *data;
-
-    // State: two data in obj->data, followed by the points.
-    data = obj->data;
-    zoom = *data++;
-    zoomVel = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW(obj, sprite, data, 8, {
-        MODEL_SCALE(x, y, z, zoom);
-        MODEL_ROTATE(y, z, 64);
-        y -= 0xC00;
-        z -= 0x100;
-    });
-    zoom += zoomVel;
-    zoomVel = (zoomVel * 7) / 8;
-    sprite->scaleX = 0x180;
-    sprite->scaleY = 0x180;
-    data = obj->data;
-    *data++ = zoom;
-    *data = zoomVel;
+    MODEL_SPREAD_HIGH(obj, 0x180);
 }
 
-/*
- * Effect update: draws 1 piece at its fixed offset from obj->data (3 words: x, y, z in 8.8), moved up 12 and
- * back 1 pixel and mirrored in x if obj->mirrored is set, then sets the sprite's scaleX/scaleY (both 0x180).
- */
+/* 12 pixels above the object, 1 pixel behind it. */
 void fx_white_disc_flash(struct PointModel *obj)
 {
-    u32 *data;
-    struct Sprite *sprite;
+    u32 *data = obj->data;
+    struct Sprite *sprite = obj->sprite;
 
-    data = obj->data;
-    sprite = obj->sprite;
     MODEL_DRAW(obj, sprite, data, 1, {
         y -= 0xC00;
         z -= 0x100;
     });
-    sprite->scaleX = 0x180;
-    sprite->scaleY = 0x180;
+    MODEL_SIZE_SPRITE(sprite, 0x180);
 }
 
-// Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
-// obj->mirrored is set), raised by 12 px and moved 1 px in z, and shrinks the sprite by 0x20/256 per frame.
-// State in obj->data: the sprite scale, then the piece's x, y, z.
+/* At the same place as the flash. */
 void fx_sunburst_shrink(struct PointModel *obj)
 {
-    u32 *data;
-    struct Sprite *sprite;
-    u32 spriteScale;
+    u32 *data = obj->data;
+    s32 size = *data++;
+    struct Sprite *sprite = obj->sprite;
 
-    data = obj->data;
-    spriteScale = *data++;
-    sprite = obj->sprite;
     MODEL_DRAW(obj, sprite, data, 1, {
         y -= 0xC00;
         z -= 0x100;
     });
-    spriteScale -= 0x20;
-    sprite->scaleX = spriteScale;
-    sprite->scaleY = spriteScale;
+    size -= 0x20;
+    MODEL_SIZE_SPRITE(sprite, size);
     data = obj->data;
-    *data = spriteScale;
+    *data = size;
 }
 
-/* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
- * obj->mirrored is set), at a fixed 0xA0/0x100 scale. obj->data holds an extra x offset, which slides the
- * piece left by half a pixel (0x80) each frame, then the piece's offset (x, y, z). */
 void fx_smoke_trail_small(struct PointModel *obj)
 {
-    u32 *data;
-    struct Sprite *sprite;
-    s32 slide;
-
-    data = obj->data;
-    slide = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW_ONE_AT(obj, sprite, data, slide, 0);
-    slide -= 0x80;
-    sprite->scaleX = 0xA0;
-    sprite->scaleY = 0xA0;
-    data = obj->data;
-    *data = slide;
+    point_trail(obj, 0xA0);
 }
 
-/* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
- * obj->mirrored is set), at a fixed 0x160/0x100 scale. obj->data holds an extra x offset, which slides the
- * piece left by half a pixel (0x80) each frame, then the piece's offset (x, y, z). */
 void fx_smoke_trail_large(struct PointModel *obj)
 {
-    u32 *data;
-    struct Sprite *sprite;
-    s32 slide;
-
-    data = obj->data;
-    slide = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW_ONE_AT(obj, sprite, data, slide, 0);
-    slide -= 0x80;
-    sprite->scaleX = 0x160;
-    sprite->scaleY = 0x160;
-    data = obj->data;
-    *data = slide;
+    point_trail(obj, 0x160);
 }

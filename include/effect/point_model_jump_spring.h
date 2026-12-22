@@ -5,7 +5,7 @@
 
 struct PointModel;
 
-/* Jumping and spinning point groups, and spring-turn point effects. */
+/* Effects 123 to 129: tumbling balls of stars and flames. */
 
 void fx_small_star_ring8_hop(struct PointModel *obj);
 void fx_small_star_pair_spiral_up(struct PointModel *obj);

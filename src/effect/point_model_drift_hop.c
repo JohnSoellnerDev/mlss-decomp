@@ -1,490 +1,153 @@
-/* Drifting and hopping points, shrinking-offset models and spinning bursts. */
+/* Effects 172 to 185: bubbles, weapons and caps that are knocked away, fireballs. */
 
 #include "global.h"
 #include "effect/point_model.h"
+#include "effect/point_model_steps.h"
 #include "effect/point_model_drift_hop.h"
-#include "globals.h"
 
-/* PointObj.flags: the object faces left, so x offsets and angles are mirrored. */
-// Single point whose height (8.8 fixed, negative is up) changes by a constant speed each frame,
-// drawn at a fixed size of 0x60 x 0xC0.
+/* The same for a piece that also flies sideways, at half the speed after each bounce. */
+static inline void point_bounce_aside(struct PointModel *obj)
+{
+    s32 *data = obj->data;
+    s32 offsetX = *data++;
+    s32 speedX = *data++;
+    s32 offsetY = *data++;
+    s32 speedY = *data++;
+    s32 rebound = *data++;
+    s32 unused = *data++;
+
+    MODEL_DRAW_ONE_AT(obj, obj->sprite, data, offsetX, offsetY);
+    offsetX += speedX;
+    offsetY += speedY;
+    speedY += 0x40;
+    if (offsetY > 0)
+    {
+        speedX /= 2;
+        offsetY = 0;
+        MODEL_REBOUND(speedY, rebound, 1);
+    }
+    data = obj->data;
+    *data++ = offsetX;
+    *data++ = speedX;
+    *data++ = offsetY;
+    *data++ = speedY;
+    *data++ = rebound;
+    *data = unused;
+}
+
+/* A fireball shoots up and shrinks. */
+static inline void model_fireball(struct PointModel *obj)
+{
+    u32 *data = obj->data;
+    s32 size = *data++;
+    s32 offsetY = *data++;
+    struct Sprite *sprite = obj->sprite;
+
+    MODEL_DRAW(obj, sprite, data, 5, { y += offsetY; });
+    offsetY -= 0x400;
+    size -= 0x20;
+    MODEL_SIZE_SPRITE(sprite, size);
+    data = obj->data;
+    *data++ = size;
+    *data = offsetY;
+}
+
 void fx_bubble_spout_medium(struct PointModel *obj)
 {
-    u32 speed;
-    u32 height;
-    u32 *data;
-    struct Sprite *sprite;
-
-    data = obj->data;
-    height = *data++;
-    speed = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW_ONE_AT(obj, sprite, data, 0, height);
-    height += speed;
-    sprite->scaleX = 0x60;
-    sprite->scaleY = 0xC0;
-    data = obj->data;
-    *data++ = height;
-    *data = speed;
+    point_rise(obj, 96, 192);
 }
 
-// Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
-// obj->mirrored is set) raised by a drift that grows by a constant speed each frame; the sprite is sized 0x30
-// x 0x60. State in obj->data: the drift, its speed, then the piece's x, y, z.
 void fx_bubble_spout_small(struct PointModel *obj)
 {
-    u32 driftSpeed;
-    u32 drift;
-    u32 *data;
-    struct Sprite *sprite;
-
-    data = obj->data;
-    drift = *data++;
-    driftSpeed = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW_ONE_AT(obj, sprite, data, 0, drift);
-    drift += driftSpeed;
-    sprite->scaleX = 0x30;
-    sprite->scaleY = 0x60;
-    data = obj->data;
-    *data++ = drift;
-    *data = driftSpeed;
+    point_rise(obj, 48, 96);
 }
 
-/* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
- * obj->mirrored is set), with y moved by a drift that grows by a constant speed each frame; the sprite's
- * scale is left alone. obj->data holds the drift, its speed, then the piece's offset (x, y, z). */
 void fx_heart_rise(struct PointModel *obj)
 {
-    u32 speed;
-    u32 drift;
-    u32 *data;
+    u32 *data = obj->data;
+    s32 offsetY = *data++;
+    s32 speedY = *data++;
 
+    MODEL_DRAW_ONE_AT(obj, obj->sprite, data, 0, offsetY);
+    offsetY += speedY;
     data = obj->data;
-    drift = *data++;
-    speed = *data++;
-    MODEL_DRAW_ONE_AT(obj, obj->sprite, data, 0, drift);
-    drift += speed;
-    data = obj->data;
-    *data++ = drift;
-    *data = speed;
+    *data++ = offsetY;
+    *data = speedY;
 }
 
-// One point hops and spins: it falls (gravity 0x40), and each time it lands its sideways speed
-// halves and it bounces up with the next bounce speed (bounce * 0x100, rising to 0); it turns by 4 per frame.
 void fx_club_bounce_away(struct PointModel *obj)
 {
-    s32 xOff;
-    s32 velX;
-    s32 angle;
-    struct Sprite *sprite;
-    s32 yOff;
-    s32 velY;
-    s32 bounce;
-    u32 *data;
-
-    data = obj->data;
-    xOff = *data++;
-    velX = *data++;
-    yOff = *data++;
-    velY = *data++;
-    bounce = *data++;
-    angle = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW_ONE_AT(obj, sprite, data, xOff, yOff);
-    xOff += velX;
-    yOff += velY;
-    velY += 0x40;
-    if (yOff > 0)
-    {
-        /* landed: bounce */
-        velX /= 2;
-        yOff = 0;
-        bounce++;
-        if (bounce > 0)
-        {
-            bounce = 0;
-        }
-        velY = bounce << 8;
-    }
-    angle += 4;
-    sprite->rotation = (obj->mirrored ? -angle : angle) << 8;
-    data = obj->data;
-    *data++ = xOff;
-    *data++ = velX;
-    *data++ = yOff;
-    *data++ = velY;
-    *data++ = bounce;
-    *data = angle;
+    point_bounce_away(obj, 4);
 }
 
-// One point hops and spins: it bounces off the floor, drifts sideways and turns by 0x10 per frame.
-// obj->data holds the state (x offset, side speed, height, fall speed, bounce, angle), then the point.
-// Each bounce halves the side speed and kicks it up by bounce * 0x100; bounce counts up to 0.
 void fx_hammer_bounce_away(struct PointModel *obj)
 {
-    s32 xOff;
-    s32 sideVel;
-    s32 angle;
-    struct Sprite *sprite;
-    s32 height;
-    s32 fallVel;
-    s32 bounce;
-    u32 *data;
-
-    data = obj->data;
-    xOff = *data++;
-    sideVel = *data++;
-    height = *data++;
-    fallVel = *data++;
-    bounce = *data++;
-    angle = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW_ONE_AT(obj, sprite, data, xOff, height);
-    xOff += sideVel;
-    height += fallVel;
-    fallVel += 0x40;
-    if (height > 0)
-    {
-        /* hit the floor */
-        sideVel /= 2;
-        height = 0;
-        bounce++;
-        if (bounce > 0)
-        {
-            bounce = 0;
-        }
-        fallVel = bounce << 8;
-    }
-    angle += 0x10;
-    sprite->rotation = (obj->mirrored ? -angle : angle) << 8;
-    data = obj->data;
-    *data++ = xOff;
-    *data++ = sideVel;
-    *data++ = height;
-    *data++ = fallVel;
-    *data++ = bounce;
-    *data = angle;
+    point_bounce_away(obj, 16);
 }
 
-/* Effect update: one point hops along the floor. It drifts sideways (mirrored when obj->mirrored is set),
- * falls under gravity 0x40, and on landing loses half its sideways speed and bounces up again with rebound <<
- * 8 (rebound counts up to 0, so each bounce is lower). It spins by 0x10 per frame. State is 6 words in
- * obj->data, then the point's x, y, z offset. */
 void fx_gold_hammer_bounce_away(struct PointModel *obj)
 {
-    s32 xOff;
-    s32 sideSpeed;
-    s32 angle;
-    struct Sprite *sprite;
-    s32 height;
-    s32 fallSpeed;
-    s32 rebound;
-    u32 *data;
-
-    data = obj->data;
-    xOff = *data++;
-    sideSpeed = *data++;
-    height = *data++;
-    fallSpeed = *data++;
-    rebound = *data++;
-    angle = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW_ONE_AT(obj, sprite, data, xOff, height);
-    xOff += sideSpeed;
-    height += fallSpeed;
-    fallSpeed += 0x40;
-    /* landed: lose half the sideways speed and bounce back up, a little weaker each time */
-    if (height > 0)
-    {
-        sideSpeed /= 2;
-        height = 0;
-        rebound++;
-        if (rebound > 0)
-        {
-            rebound = 0;
-        }
-        fallSpeed = rebound << 8;
-    }
-    angle += 0x10;
-    sprite->rotation = (obj->mirrored ? -angle : angle) << 8;
-    data = obj->data;
-    *data++ = xOff;
-    *data++ = sideSpeed;
-    *data++ = height;
-    *data++ = fallSpeed;
-    *data++ = rebound;
-    *data = angle;
+    point_bounce_away(obj, 16);
 }
 
-// One point drifts sideways and up while it spins by 4 per frame and shrinks by 0xC per frame.
-// State in obj->data: offX, velX, offY, velY, angle, size, then the point's x, y, z.
 void fx_beanie_sucked_in(struct PointModel *obj)
 {
-    s32 offX;
-    s32 velX;
-    s32 offY;
-    s32 velY;
-    s32 angle;
-    u32 size;
-    u32 *data;
-    struct Sprite *sprite;
+    u32 *data = obj->data;
+    s32 offsetX = *data++;
+    s32 speedX = *data++;
+    s32 offsetY = *data++;
+    s32 speedY = *data++;
+    s32 turn = *data++;
+    s32 size = *data++;
+    struct Sprite *sprite = obj->sprite;
 
+    MODEL_DRAW_ONE_AT(obj, sprite, data, offsetX, offsetY);
+    offsetX += speedX;
+    offsetY += speedY;
+    turn += 4;
+    MODEL_TURN_SPRITE(obj, sprite, turn);
+    size -= 12;
+    MODEL_SIZE_SPRITE(sprite, size);
     data = obj->data;
-    offX = *data++;
-    velX = *data++;
-    offY = *data++;
-    velY = *data++;
-    angle = *data++;
-    size = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW_ONE_AT(obj, sprite, data, offX, offY);
-    offX += velX;
-    offY += velY;
-    angle += 4;
-    sprite->rotation = (obj->mirrored ? -angle : angle) << 8;
-    size -= 0xc;
-    sprite->scaleX = size;
-    sprite->scaleY = size;
-    data = obj->data;
-    *data++ = offX;
-    *data++ = velX;
-    *data++ = offY;
-    *data++ = velY;
-    *data++ = angle;
+    *data++ = offsetX;
+    *data++ = speedX;
+    *data++ = offsetY;
+    *data++ = speedY;
+    *data++ = turn;
     *data = size;
 }
 
 void fx_speck_ring5_converge(struct PointModel *obj)
 {
-    s32 scale;
-    s32 scaleVel;
-    s32 angle;
-    s32 offX;
-    s32 offXVel;
-    u32 *data;
-
-    data = obj->data;
-    scale = *data++;
-    scaleVel = *data++;
-    angle = *data++;
-    offX = *data++;
-    offXVel = *data++;
-    MODEL_DRAW(obj, obj->sprite, data, 5, {
-        MODEL_SCALE(x, y, z, scale);
-        MODEL_ROTATE(z, x, angle);
-        MODEL_ROTATE(y, z, 16);
-        MODEL_ROTATE(x, y, 64);
-        x += offX;
-    });
-    scale -= scaleVel;
-    angle += 8;
-    offX -= offXVel;
-    data = obj->data;
-    *data++ = scale;
-    *data++ = scaleVel;
-    *data++ = angle;
-    *data++ = offX;
-    *data = offXVel;
+    MODEL_CONVERGE(obj);
 }
 
-// Effect update: draws five sprite pieces at the object's position plus their 8.8 offsets, all lifted by a
-// shared y offset that rises 4 pixels (0x400) per frame, while the sprite shrinks by 0x20 per frame.
-// State in obj->data: scale, y offset, then each piece's x, y, z.
 void fx_fireball_fly_up_1(struct PointModel *obj)
 {
-    u32 scale;
-    u32 yOffset;
-    u32 *data;
-    struct Sprite *sprite;
-
-    data = obj->data;
-    scale = *data++;
-    yOffset = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW(obj, sprite, data, 5, { y += yOffset; });
-    yOffset += -0x400;
-    scale -= 0x20;
-    sprite->scaleX = scale;
-    sprite->scaleY = scale;
-    data = obj->data;
-    *data++ = scale;
-    *data = yOffset;
+    model_fireball(obj);
 }
 
-/*
- * Effect update: draws five sprites at their 8.8 fixed-point offsets from the object (mirrored in X when
- * obj->mirrored is set), all lifted by a rise that grows by 0x400 (4 pixels) per frame, while the sprite's
- * size shrinks by 0x20 per frame. State in obj->data: size, y offset, then each sprite's offset (x, y, z).
- */
 void fx_fireball_fly_up_2(struct PointModel *obj)
 {
-    u32 size;
-    u32 yOff;
-    u32 *data;
-    struct Sprite *sprite;
-
-    data = obj->data;
-    size = *data++;
-    yOff = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW(obj, sprite, data, 5, { y += yOff; });
-    yOff += -0x400;
-    size -= 0x20;
-    sprite->scaleX = size;
-    sprite->scaleY = size;
-    data = obj->data;
-    *data++ = size;
-    *data = yOff;
+    model_fireball(obj);
 }
 
-// Effect update: draws five sprite pieces at the object's position plus their 8.8 offsets, all lifted by a
-// shared y offset that rises 4 pixels (0x400) per frame, while the sprite shrinks by 0x20 per frame.
-// State in obj->data: scale, y offset, then each piece's x, y, z.
 void fx_purple_fireball_fly_up(struct PointModel *obj)
 {
-    u32 scale;
-    u32 yOffset;
-    u32 *data;
-    struct Sprite *sprite;
-
-    data = obj->data;
-    scale = *data++;
-    yOffset = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW(obj, sprite, data, 5, { y += yOffset; });
-    yOffset += -0x400;
-    scale -= 0x20;
-    sprite->scaleX = scale;
-    sprite->scaleY = scale;
-    data = obj->data;
-    *data++ = scale;
-    *data = yOffset;
+    model_fireball(obj);
 }
 
-// One point bounces and drifts sideways. State in obj->data: x offset, side speed, height, fall speed,
-// bounce,
-// one word kept as is, then the point's x, y, z. Gravity adds 0x40 to the fall speed; each landing halves the
-// side speed and kicks the point up by bounce * 0x100, bounce counting up to 0.
 void fx_red_oho_jee_bounce(struct PointModel *obj)
 {
-    u32 kept;
-    s32 offX;
-    s32 sideVel;
-    s32 height;
-    s32 fallVel;
-    s32 bounce;
-    u32 *data;
-
-    data = obj->data;
-    offX = *data++;
-    sideVel = *data++;
-    height = *data++;
-    fallVel = *data++;
-    bounce = *data++;
-    kept = *data++;
-    MODEL_DRAW_ONE_AT(obj, obj->sprite, data, offX, height);
-    offX += sideVel;
-    height += fallVel;
-    fallVel += 0x40;
-    if (height > 0)
-    {
-        /* landed */
-        sideVel /= 2;
-        height = 0;
-        bounce++;
-        if (bounce > 0)
-        {
-            bounce = 0;
-        }
-        fallVel = bounce << 8;
-    }
-    data = obj->data;
-    *data++ = offX;
-    *data++ = sideVel;
-    *data++ = height;
-    *data++ = fallVel;
-    *data++ = bounce;
-    *data = kept;
+    point_bounce_aside(obj);
 }
 
-// One point that bounces while drifting sideways: its x/y offsets (8.8) grow by their speeds,
-// gravity adds 0x40 to the fall speed, and on each landing (offY > 0) the side speed halves and
-// the point rebounds at bounce << 8, bounce rising towards 0 (no more rebounds). State in
-// obj->data: offX, velX, offY, velY, bounce, a kept word, then the point's x, y, z.
 void fx_blue_oho_jee_bounce(struct PointModel *obj)
 {
-    u32 kept;
-    s32 offX;
-    s32 velX;
-    s32 offY;
-    s32 velY;
-    s32 bounce;
-    u32 *data;
-
-    data = obj->data;
-    offX = *data++;
-    velX = *data++;
-    offY = *data++;
-    velY = *data++;
-    bounce = *data++;
-    kept = *data++;
-    MODEL_DRAW_ONE_AT(obj, obj->sprite, data, offX, offY);
-    offX += velX;
-    offY += velY;
-    velY += 0x40;
-    if (offY > 0)
-    {
-        /* landed: slow down sideways and rebound a little weaker */
-        velX /= 2;
-        offY = 0;
-        bounce++;
-        if (bounce > 0)
-        {
-            bounce = 0;
-        }
-        velY = bounce << 8;
-    }
-    data = obj->data;
-    *data++ = offX;
-    *data++ = velX;
-    *data++ = offY;
-    *data++ = velY;
-    *data++ = bounce;
-    *data = kept;
+    point_bounce_aside(obj);
 }
 
-// One point that is thrown sideways and falls fast while spinning slowly: its x/y offset (8.8)
-// grows by its speed every frame, gravity adds 0x40 to the y speed, and the sprite turns +2/256 of
-// a turn per frame (the other way when mirrored). State in obj->data: offX, velX, offY, velY,
-// angle, then the point's x, y, z.
 void fx_beanie_knocked_up(struct PointModel *obj)
 {
-    s32 velX;
-    s32 velY;
-    struct Sprite *sprite;
-    s32 offX;
-    s32 offY;
-    s32 angle;
-    u32 *data;
-
-    data = obj->data;
-    offX = *data++;
-    velX = *data++;
-    offY = *data++;
-    velY = *data++;
-    angle = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW_ONE_AT(obj, sprite, data, offX, offY);
-    offX += velX;
-    offY += velY;
-    velY += 0x40;
-    angle += 2;
-    sprite->rotation = (obj->mirrored ? -angle : angle) << 8;
-    data = obj->data;
-    *data++ = offX;
-    *data++ = velX;
-    *data++ = offY;
-    *data++ = velY;
-    *data = angle;
+    point_fly_turning(obj, 0x40, 2);
 }

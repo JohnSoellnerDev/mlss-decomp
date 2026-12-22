@@ -5,7 +5,7 @@
 
 struct PointModel;
 
-/* Points and zoom models turned 45 degrees and tilted. */
+/* Effects 271 to 284: shock waves and explosions. */
 
 void fx_shock_ring_grow_small(struct PointModel *obj);
 void fx_shock_ring_grow_large(struct PointModel *obj);

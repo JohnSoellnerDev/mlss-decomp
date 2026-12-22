@@ -5,7 +5,7 @@
 
 struct PointModel;
 
-/* Spring-bobbing and bouncing point effects, and spinning point rings. */
+/* Effects 130 to 139: flames that orbit, leaves, coins. */
 
 void fx_flame_pair_orbit_32(struct PointModel *obj);
 void fx_flame_pair_orbit_48(struct PointModel *obj);

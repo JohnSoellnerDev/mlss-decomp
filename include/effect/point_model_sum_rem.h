@@ -5,7 +5,7 @@
 
 struct PointModel;
 
-/* Sum-type single points and six- and eight-piece zoom models. */
+/* Effects 257 to 270: stars and spiky flashes of the Bros. Attacks. */
 
 void fx_star_twins_shrink_125_flip(struct PointModel *obj);
 void fx_star_twins_shrink_140(struct PointModel *obj);

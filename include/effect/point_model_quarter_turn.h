@@ -5,7 +5,7 @@
 
 struct PointModel;
 
-/* Zoom bursts turned by a quarter turn, and rings of sprites that spin and shrink. */
+/* Effects 115 to 122: eight and more small stars that spread, pulse or gather. */
 
 void fx_small_star_ring6_hop(struct PointModel *obj);
 void fx_small_star_circle8_gather(struct PointModel *obj);

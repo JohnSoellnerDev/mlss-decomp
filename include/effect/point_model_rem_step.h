@@ -5,7 +5,7 @@
 
 struct PointModel;
 
-/* Points and zoom models that shrink by a stepped remainder. */
+/* Effects 235 to 244: more hit flashes, gold and white. */
 
 void fx_green_spark_circle4_spread_1(struct PointModel *obj);
 void fx_red_spark_circle4_spread_1(struct PointModel *obj);

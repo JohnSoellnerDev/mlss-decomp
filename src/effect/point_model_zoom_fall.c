@@ -1,296 +1,135 @@
-/* Zoom models that fall, slide or drop, using fixed table angles. */
+/* Effects 57 to 66: smoke, dust and specks of enemy attacks. */
 
 #include "global.h"
 #include "effect/point_model.h"
+#include "effect/point_model_steps.h"
 #include "effect/point_model_zoom_fall.h"
-#include "globals.h"
 
-/* Draws one frame of the zoom-and-slide model: the object's 8 points (its data holds the zoom, the zoom
-   speed and the slide offset, each as 3 words) are scaled by zoom/0x100, turned 90 degrees, placed
-   at the object's position and slid by `slide` along x, then drawn. The zoom then grows by its speed,
-   which decays to 2/3 each frame, and the slide moves 0x80 back for the next frame. */
+/* A hoop of eight pieces spreads. */
+static inline void model_hoop_spread(struct PointModel *obj)
+{
+    u32 *data = obj->data;
+    s32 zoom = *data++;
+    s32 zoomSpeed = *data++;
+
+    MODEL_DRAW(obj, obj->sprite, data, 8, {
+        MODEL_SCALE(x, y, z, zoom);
+        MODEL_ROTATE(y, z, 64);
+        MODEL_ROTATE(z, x, 96);
+    });
+    zoom += zoomSpeed;
+    zoomSpeed = (zoomSpeed * 9) / 10;
+    data = obj->data;
+    *data++ = zoom;
+    *data = zoomSpeed;
+}
+
+/* A hoop of dust; its sideways offset is counted but not used. */
+static inline void model_dust_hoop(struct PointModel *obj)
+{
+    u32 *data = obj->data;
+    s32 zoom = *data++;
+    s32 zoomSpeed = *data++;
+    s32 offsetX = *data++;
+    struct Sprite *sprite = obj->sprite;
+
+    MODEL_DRAW(obj, sprite, data, 8, {
+        MODEL_SCALE(x, y, z, zoom);
+        MODEL_ROTATE(y, z, 64);
+        MODEL_ROTATE(z, x, 82);
+    });
+    zoom += zoomSpeed;
+    zoomSpeed = (zoomSpeed * 7) / 8;
+    offsetX -= 0x80;
+    MODEL_SIZE_SPRITE(sprite, 0x130);
+    data = obj->data;
+    *data++ = zoom;
+    *data++ = zoomSpeed;
+    *data = offsetX;
+}
+
 void fx_smoke_hoop8_drift_small(struct PointModel *obj)
 {
-    u32 *data;
-    s32 zoom;
-    s32 zoomVel;
-    s32 slide;
+    u32 *data = obj->data;
+    s32 zoom = *data++;
+    s32 zoomSpeed = *data++;
+    s32 offsetX = *data++;
 
-    data = obj->data;
-    zoom = *data++;
-    zoomVel = *data++;
-    slide = *data++;
     MODEL_DRAW(obj, obj->sprite, data, 8, {
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(y, z, 64);
         MODEL_ROTATE(z, x, 82);
-        x += slide;
+        x += offsetX;
     });
-    zoom += zoomVel;
-    zoomVel = (zoomVel * 2) / 3;
-    slide -= 0x80;
+    zoom += zoomSpeed;
+    zoomSpeed = (zoomSpeed * 2) / 3;
+    offsetX -= 0x80;
     data = obj->data;
     *data++ = zoom;
-    *data++ = zoomVel;
-    *data = slide;
+    *data++ = zoomSpeed;
+    *data = offsetX;
 }
 
-/* One-point object that doesn't move: draws its single piece at the 24.8 fixed-point offset in obj->data (3
- * words) from the object's position, mirrored in x when obj->mirrored is set, and sets the sprite's size
- * (scaleX, scaleY) to 0x160. */
 void fx_dust_hold(struct PointModel *obj)
 {
-    u32 *data;
-    struct Sprite *sprite;
-
-    data = obj->data;
-    sprite = obj->sprite;
-    MODEL_DRAW_ONE(obj, sprite, data);
-    sprite->scaleX = 0x160;
-    sprite->scaleY = 0x160;
+    point_draw_sized(obj, 0, 0x160);
 }
 
-/* Zoom object update (same shape as fx_smoke_hoop8_drift_medium): the 8 points are scaled by the zoom, tilted by
- * table angles 64 and 82, moved by the object's position and placed as OAM points. Then the zoom
- * grows by its velocity, the velocity decays to 7/8 and the x offset steps. */
 void fx_dust_hoop8_spread_fast(struct PointModel *obj)
 {
-    s32 xOff;
-    struct Sprite *sprite;
-    u32 *data;
-    s32 zoom;
-    s32 vel;
-
-    data = obj->data;
-    zoom = *data++;
-    vel = *data++;
-    xOff = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW(obj, sprite, data, 8, {
-        MODEL_SCALE(x, y, z, zoom);
-        MODEL_ROTATE(y, z, 64);
-        MODEL_ROTATE(z, x, 82);
-    });
-    zoom += vel;
-    vel = (vel * 7) / 8;
-    xOff -= 0x80;
-    sprite->scaleX = 0x130;
-    sprite->scaleY = 0x130;
-    data = obj->data;
-    *data++ = zoom;
-    *data++ = vel;
-    *data = xOff;
+    model_dust_hoop(obj);
 }
 
-/* Zoom object update (same shape as fx_dust_hoop8_spread_fast): the 8 points are scaled by
- * the zoom, tilted by table angles 64 and 82, moved by the object's position and placed as OAM
- * points. Then the zoom grows by its velocity, the velocity decays to 7/8 and the x offset steps. */
 void fx_dust_hoop8_spread(struct PointModel *obj)
 {
-    s32 xOff;
-    struct Sprite *sprite;
-    u32 *data;
-    s32 zoom;
-    s32 vel;
-
-    data = obj->data;
-    zoom = *data++;
-    vel = *data++;
-    xOff = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW(obj, sprite, data, 8, {
-        MODEL_SCALE(x, y, z, zoom);
-        MODEL_ROTATE(y, z, 64);
-        MODEL_ROTATE(z, x, 82);
-    });
-    zoom += vel;
-    vel = (vel * 7) / 8;
-    xOff -= 0x80;
-    sprite->scaleX = 0x130;
-    sprite->scaleY = 0x130;
-    data = obj->data;
-    *data++ = zoom;
-    *data++ = vel;
-    *data = xOff;
+    model_dust_hoop(obj);
 }
 
-/*
- * Effect update: draws 5 pieces whose offsets are scaled by the zoom (8.8), tilted by a fixed
- * 12/256 turn around the x axis (y/z plane) and shifted by a common offset. The zoom grows by 4.0
- * every frame while the offset falls with gravity 0x60; state is 4 words in obj->data (zoom,
- * offset x, offset y, offset y speed), then 3 words per piece.
- */
 void fx_speck_spray5(struct PointModel *obj)
 {
-    u32 *data;
-    s32 zoom;
-    s32 offsetX;
-    s32 offsetY;
-    s32 offsetYVel;
+    u32 *data = obj->data;
+    s32 zoom = *data++;
+    s32 offsetX = *data++;
+    s32 offsetY = *data++;
+    s32 speedY = *data++;
 
-    data = obj->data;
-    zoom = *data++;
-    offsetX = *data++;
-    offsetY = *data++;
-    offsetYVel = *data++;
     MODEL_DRAW(obj, obj->sprite, data, 5, {
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(y, z, 12);
-        x = offsetX + x;
+        x += offsetX;
         y += offsetY;
     });
     zoom += 0x400;
-    offsetY += offsetYVel;
-    offsetYVel += 0x60;
+    offsetY += speedY;
+    speedY += 0x60;
     data = obj->data;
     *data++ = zoom;
     *data++ = offsetX;
     *data++ = offsetY;
-    *data = offsetYVel;
+    *data = speedY;
 }
 
-// Five-point object that grows and falls: each point is zoomed (8.8 fixed point), tilted by the fixed table
-// angle 12, shifted by the x offset and the fall height and drawn at the object (mirrored when obj->mirrored
-// is set). Every frame the zoom grows by 4.0, gravity speeds up the fall, and the sprite's size (0xA0 -
-// shrink) shrinks ever faster.
 void fx_hot_rock_spray5(struct PointModel *obj)
 {
-    u32 *data;
-    s32 zoom;
-    s32 shrink;
-    s32 shrinkSpeed;
-    s32 offsetX;
-    s32 fallY;
-    s32 fallSpeed;
-    struct Sprite *sprite;
-
-    // State: six data in obj->data, followed by the points.
-    data = obj->data;
-    zoom = *data++;
-    shrink = *data++;
-    shrinkSpeed = *data++;
-    offsetX = *data++;
-    fallY = *data++;
-    fallSpeed = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW(obj, sprite, data, 5, {
-        MODEL_SCALE(x, y, z, zoom);
-        MODEL_ROTATE(y, z, 12);
-        x = offsetX + x;
-        y += fallY;
-    });
-    zoom += 0x400;
-    fallY += fallSpeed;
-    fallSpeed += 0x60; // gravity
-    shrink += shrinkSpeed;
-    shrinkSpeed += 1;
-    sprite->scaleX = 0xA0 - shrink;
-    sprite->scaleY = 0xA0 - shrink;
-    data = obj->data;
-    *data++ = zoom;
-    *data++ = shrink;
-    *data++ = shrinkSpeed;
-    *data++ = offsetX;
-    *data++ = fallY;
-    *data = fallSpeed;
+    model_spray(obj);
 }
 
-/* Places the eight points of an 8-point model at the object's position, scaled by
- * the zoom (a 0x100 = 1.0 fixed point), then rotates them by the two fixed angles
- * (cos/sin table index 64 and 96). Afterwards the zoom grows by its velocity and the
- * velocity decays by 9/10; both are kept in the object's data words. */
 void fx_speck_hoop8_spread_short(struct PointModel *obj)
 {
-    s32 zoom;
-    s32 vel;
-    u32 *data;
-
-    data = obj->data;
-    zoom = *data++;
-    vel = *data++;
-    MODEL_DRAW(obj, obj->sprite, data, 8, {
-        MODEL_SCALE(x, y, z, zoom);
-        MODEL_ROTATE(y, z, 64);
-        MODEL_ROTATE(z, x, 96);
-    });
-    zoom += vel;
-    vel = (vel * 9) / 10;
-    data = obj->data;
-    *data++ = zoom;
-    *data = vel;
+    model_hoop_spread(obj);
 }
 
-/* Places the eight points of an 8-point model at the object's position, scaled by
- * the zoom (a 0x100 = 1.0 fixed point), then rotates them by the two fixed angles
- * (cos/sin table index 64 and 96). Afterwards the zoom grows by its velocity and the
- * velocity decays by 9/10; both are kept in the object's data words. */
 void fx_speck_hoop8_spread_medium(struct PointModel *obj)
 {
-    s32 zoom;
-    s32 vel;
-    u32 *data;
-
-    data = obj->data;
-    zoom = *data++;
-    vel = *data++;
-    MODEL_DRAW(obj, obj->sprite, data, 8, {
-        MODEL_SCALE(x, y, z, zoom);
-        MODEL_ROTATE(y, z, 64);
-        MODEL_ROTATE(z, x, 96);
-    });
-    zoom += vel;
-    vel = (vel * 9) / 10;
-    data = obj->data;
-    *data++ = zoom;
-    *data = vel;
+    model_hoop_spread(obj);
 }
 
-/* Places the eight points of an 8-point model at the object's position, scaled by
- * the zoom (a 0x100 = 1.0 fixed point), then rotates them by the two fixed angles
- * (cos/sin table index 64 and 96). Afterwards the zoom grows by its velocity and the
- * velocity decays by 9/10; both are kept in the object's data words. */
 void fx_speck_hoop8_spread_long(struct PointModel *obj)
 {
-    s32 zoom;
-    s32 vel;
-    u32 *data;
-
-    data = obj->data;
-    zoom = *data++;
-    vel = *data++;
-    MODEL_DRAW(obj, obj->sprite, data, 8, {
-        MODEL_SCALE(x, y, z, zoom);
-        MODEL_ROTATE(y, z, 64);
-        MODEL_ROTATE(z, x, 96);
-    });
-    zoom += vel;
-    vel = (vel * 9) / 10;
-    data = obj->data;
-    *data++ = zoom;
-    *data = vel;
+    model_hoop_spread(obj);
 }
 
-/*
- * Effect update: draws 2 pieces whose offsets are scaled by the zoom (8.8) and tilted by a fixed
- * 12/256 turn around the x axis (y/z plane). The zoom grows by its speed every frame and the speed
- * drops to 4/5; state is 2 words in obj->data (zoom, zoom speed), then 3 words per piece.
- */
 void fx_smoke_pair_spread(struct PointModel *obj)
 {
-    s32 zoom;
-    s32 zoomVel;
-    u32 *data;
-
-    data = obj->data;
-    zoom = *data++;
-    zoomVel = *data++;
-    MODEL_DRAW(obj, obj->sprite, data, 2, {
-        MODEL_SCALE(x, y, z, zoom);
-        MODEL_ROTATE(y, z, 12);
-    });
-    zoom += zoomVel;
-    zoomVel = (zoomVel * 4) / 5;
-    data = obj->data;
-    *data++ = zoom;
-    *data = zoomVel;
+    MODEL_SPREAD_EASE(obj, 2, 12, 0, 5);
 }

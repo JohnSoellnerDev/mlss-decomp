@@ -5,7 +5,7 @@
 
 struct PointModel;
 
-/* Fixed-point zoom bursts that accelerate, grow and fall. */
+/* Effects 41 to 48: stars around a hit, chips of purple rock. */
 
 void fx_big_star_ring5_spread(struct PointModel *obj);
 void fx_small_star_ring5_spin(struct PointModel *obj);

@@ -5,7 +5,7 @@
 
 struct PointModel;
 
-/* Turning zoom models, flat zoom models and single points that zoom in steps. */
+/* Effects 217 to 234: the flash, the sparks and the twinkles of a hit in blue, gold, green and red. */
 
 void fx_blue_flash_shrink(struct PointModel *obj);
 void fx_blue_spark_circle5_spread(struct PointModel *obj);

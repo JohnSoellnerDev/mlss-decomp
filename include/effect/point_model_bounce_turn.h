@@ -5,7 +5,7 @@
 
 struct PointModel;
 
-/* Bouncing zoom models and spinning scroll, offset and zoom-turn point models. */
+/* Effects 49 to 56: bouncing rocks, a ring of orbs, hoops of smoke. */
 
 void fx_rock_ring4_bounce_high(struct PointModel *obj);
 void fx_rock_ring4_bounce_low(struct PointModel *obj);

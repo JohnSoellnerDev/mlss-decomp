@@ -5,7 +5,7 @@
 
 struct PointModel;
 
-/* Single points and models that drift at a constant speed, fall or spin. */
+/* Effects 79 to 91: drifting smoke and dust, hot rocks, gathering specks. */
 
 void fx_dust_drift_left(struct PointModel *obj);
 void fx_dust_drift_right(struct PointModel *obj);

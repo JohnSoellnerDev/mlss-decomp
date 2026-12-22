@@ -5,7 +5,7 @@
 
 struct PointModel;
 
-/* Drifting and growing points, and zoom bursts that spin. */
+/* Effects 186 to 196: flames and smoke that drift, stars that spin. */
 
 void fx_flame_drift_shrink(struct PointModel *obj);
 void fx_dark_smoke_drift_right(struct PointModel *obj);

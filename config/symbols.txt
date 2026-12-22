@@ -3707,7 +3707,7 @@
 080DF628 obj_pose_active_action11_notify thumb
 080DF670 obj_wait_idle_then_action12 thumb
 080DF6BC obj_pose_active_arrive_idle thumb
-080DF6E4 fx_obj_spawn thumb
+080DF6E4 point_model_spawn thumb
 080DF860 effect_spawn_at thumb
 080DFAEC fx_script_step thumb
 080DFE28 fx_spawn_list_step thumb

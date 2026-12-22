@@ -5,7 +5,7 @@
 
 struct PointModel;
 
-/* Zoom and tilt models and single points with fixed offsets that rise or slide. */
+/* Effects 67 to 78: clouds of smoke. */
 
 void fx_smoke_pair_spread_small(struct PointModel *obj);
 void fx_smoke_pair_spread_wide(struct PointModel *obj);

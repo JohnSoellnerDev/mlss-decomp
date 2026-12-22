@@ -5,7 +5,7 @@
 
 struct PointModel;
 
-/* Drifting and hopping points, shrinking-offset models and spinning bursts. */
+/* Effects 172 to 185: bubbles, weapons and caps that are knocked away, fireballs. */
 
 void fx_bubble_spout_medium(struct PointModel *obj);
 void fx_bubble_spout_small(struct PointModel *obj);

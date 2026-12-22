@@ -5,7 +5,7 @@
 
 struct PointModel;
 
-/* Accelerating zoom bursts and zoom models turned by the object's angle. */
+/* Effects 92 to 101: splinters, and rings of dust and smoke on the ground. */
 
 void fx_green_splinter_spray9(struct PointModel *obj);
 void fx_purple_splinter_spray9(struct PointModel *obj);

@@ -1,337 +1,170 @@
-/* Bouncing zoom models and spinning scroll, offset and zoom-turn point models. */
+/* Effects 49 to 56: bouncing rocks, a ring of orbs, hoops of smoke. */
 
 #include "global.h"
 #include "effect/point_model.h"
+#include "effect/point_model_steps.h"
 #include "effect/point_model_bounce_turn.h"
-#include "globals.h"
 
-// Four-point object that bounces like a ball: each point is zoomed (8.8 fixed point), turned by the fixed
-// table angles 40 (around the vertical axis) and 16 (tilt), lifted by the bounce height and drawn at the
-// object (mirrored when obj->mirrored is set). Every frame gravity pulls the bounce down; each landing halves
-// the zoom speed, weakens the rebound and slows the spin, whose angle goes into sprite->rotation.
+/* The same with pieces of a fixed size; the hoop drifts backwards. */
+#define MODEL_HOOP_DRIFT(obj, size)          \
+    {                                        \
+        u32 *data = obj->data;               \
+        s32 zoom = *data++;                  \
+        s32 zoomSpeed = *data++;             \
+        s32 offsetX = *data++;               \
+        struct Sprite *sprite = obj->sprite; \
+                                             \
+        MODEL_DRAW(obj, sprite, data, 8, {   \
+            MODEL_SCALE(x, y, z, zoom);      \
+            MODEL_ROTATE(y, z, 64);          \
+            MODEL_ROTATE(z, x, 82);          \
+            x += offsetX;                    \
+        });                                  \
+        zoom += zoomSpeed;                   \
+        zoomSpeed = (zoomSpeed * 2) / 3;     \
+        offsetX -= 0x80;                     \
+        MODEL_SIZE_SPRITE(sprite, size);     \
+        data = obj->data;                    \
+        *data++ = zoom;                      \
+        *data++ = zoomSpeed;                 \
+        *data = offsetX;                     \
+    }
+
+/* Four rocks bounce away and roll, more slowly after each bounce. */
+#define MODEL_ROCKS_BOUNCE(obj)                \
+    {                                          \
+        u32 *data = obj->data;                 \
+        s32 zoom = *data++;                    \
+        s32 zoomSpeed = *data++;               \
+        s32 offsetY = *data++;                 \
+        s32 speedY = *data++;                  \
+        s32 rebound = *data++;                 \
+        s32 turn = *data++;                    \
+        s32 turnSpeed = *data++;               \
+        struct Sprite *sprite = obj->sprite;   \
+                                               \
+        MODEL_DRAW(obj, sprite, data, 4, {     \
+            MODEL_SCALE(x, y, z, zoom);        \
+            MODEL_ROTATE(z, x, 40);            \
+            MODEL_ROTATE(y, z, 16);            \
+            y += offsetY;                      \
+        });                                    \
+        zoom += zoomSpeed;                     \
+        offsetY += speedY;                     \
+        speedY += 0x60;                        \
+        if (offsetY > 0)                       \
+        {                                      \
+            zoomSpeed = zoomSpeed / 2;         \
+            offsetY = 0;                       \
+            MODEL_REBOUND(speedY, rebound, 2); \
+            turnSpeed -= 2;                    \
+            if (turnSpeed < 0)                 \
+            {                                  \
+                turnSpeed = 0;                 \
+            }                                  \
+        }                                      \
+        turn += turnSpeed;                     \
+        MODEL_TURN_SPRITE(obj, sprite, turn);  \
+        MODEL_SIZE_SPRITE(sprite, 0x172);      \
+        data = obj->data;                      \
+        *data++ = zoom;                        \
+        *data++ = zoomSpeed;                   \
+        *data++ = offsetY;                     \
+        *data++ = speedY;                      \
+        *data++ = rebound;                     \
+        *data++ = turn;                        \
+        *data = turnSpeed;                     \
+    }
+
+/* A ring of four orbs, 24 pixels wide, moved by an offset. */
+#define ORB_RING_DRAW(obj, data, offsetX, offsetY, spin) \
+    MODEL_DRAW_STRAIGHT(obj, obj->sprite, data, 4, {     \
+        x = x * 24;                                      \
+        y = y * 24;                                      \
+        z = z * 24;                                      \
+        MODEL_ROTATE(z, x, spin);                        \
+        MODEL_ROTATE(y, z, 12);                          \
+        x += offsetX;                                    \
+        y += offsetY;                                    \
+    })
+
 void fx_rock_ring4_bounce_high(struct PointModel *obj)
 {
-    s32 zoom;
-    s32 zoomVel;
-    s32 bounceY;
-    s32 bounceVel;
-    s32 rebound;
-    s32 spin;
-    s32 spinSpeed;
-    struct Sprite *sprite;
-    u32 *data;
-
-    data = obj->data;
-    zoom = *data++;
-    zoomVel = *data++;
-    bounceY = *data++;
-    bounceVel = *data++;
-    rebound = *data++;
-    spin = *data++;
-    spinSpeed = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW(obj, sprite, data, 4, {
-        MODEL_SCALE(x, y, z, zoom);
-        MODEL_ROTATE(z, x, 40);
-        MODEL_ROTATE(y, z, 16);
-        y += bounceY;
-    });
-    zoom += zoomVel;
-    bounceY += bounceVel;
-    bounceVel += 0x60; // gravity
-    if (bounceY > 0)
-    {
-        // Landed: bounce back up, weaker each time.
-        zoomVel = zoomVel / 2;
-        bounceY = 0;
-        rebound += 2;
-        if (rebound > 0)
-        {
-            rebound = 0;
-        }
-        bounceVel = rebound << 8;
-        spinSpeed -= 2;
-        if (spinSpeed < 0)
-        {
-            spinSpeed = 0;
-        }
-    }
-    spin += spinSpeed;
-    sprite->rotation = (obj->mirrored ? -spin : spin) << 8;
-    sprite->scaleX = 0x172;
-    sprite->scaleY = 0x172;
-    data = obj->data;
-    *data++ = zoom;
-    *data++ = zoomVel;
-    *data++ = bounceY;
-    *data++ = bounceVel;
-    *data++ = rebound;
-    *data++ = spin;
-    *data = spinSpeed;
+    MODEL_ROCKS_BOUNCE(obj);
 }
 
-/* A four-point model that grows, falls and bounces while spinning. Its state is seven words in obj->data
- * (scale, scale speed, bounce height and velocity, rebound, spin, spin speed), followed by the points. Each
- * point is scaled, turned by two fixed angles (table index 40 about the vertical axis, 16 about the
- * horizontal one), dropped by the bounce, mirrored when obj->mirrored is set, and placed. Each bounce halves
- * the growth, takes 2 off the rebound and the spin speed. */
 void fx_rock_ring4_bounce_low(struct PointModel *obj)
 {
-    s32 scale;
-    s32 scaleSpeed;
-    s32 bounceY;
-    s32 bounceVel;
-    s32 rebound;
-    s32 spin;
-    s32 spinSpeed;
-    struct Sprite *sprite;
-    u32 *data;
-
-    data = obj->data;
-    scale = *data++;
-    scaleSpeed = *data++;
-    bounceY = *data++;
-    bounceVel = *data++;
-    rebound = *data++;
-    spin = *data++;
-    spinSpeed = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW(obj, sprite, data, 4, {
-        MODEL_SCALE(x, y, z, scale);
-        MODEL_ROTATE(z, x, 40);
-        MODEL_ROTATE(y, z, 16);
-        y += bounceY;
-    });
-    scale += scaleSpeed;
-    bounceY += bounceVel;
-    bounceVel += 0x60; /* gravity */
-    if (bounceY > 0)
-    {
-        /* hit the ground */
-        scaleSpeed = scaleSpeed / 2;
-        bounceY = 0;
-        rebound += 2;
-        if (rebound > 0)
-        {
-            rebound = 0;
-        }
-        bounceVel = rebound << 8;
-        spinSpeed -= 2;
-        if (spinSpeed < 0)
-        {
-            spinSpeed = 0;
-        }
-    }
-    spin += spinSpeed;
-    sprite->rotation = (obj->mirrored ? -spin : spin) << 8; /* rotation */
-    sprite->scaleX = 0x172;
-    sprite->scaleY = 0x172;
-    data = obj->data;
-    *data++ = scale;
-    *data++ = scaleSpeed;
-    *data++ = bounceY;
-    *data++ = bounceVel;
-    *data++ = rebound;
-    *data++ = spin;
-    *data = spinSpeed;
+    MODEL_ROCKS_BOUNCE(obj);
 }
 
-/* Draws the object's spinning three-point shape and steps it on. The object data holds the height,
- * the yaw angle, then three points: each is scaled by 24, turned by the yaw around the vertical axis
- * and tilted by the fixed angle 12, then placed at the object's position with the camera offset. The
- * first point's OAM entries come from the record; the rest take the model context's free OAM list
- * (gModelCtx->oamCur), whose head is put back after the last point. Each call adds 0xB to the yaw and
- * takes 0x400 off the height. */
 void fx_orb_ring4_rise(struct PointModel *obj)
 {
-    u32 *data;
-    s32 height;
-    s32 angle;
+    u32 *data = obj->data;
+    s32 offsetY = *data++;
+    s32 spin = *data++;
 
+    ORB_RING_DRAW(obj, data, 0, offsetY, spin);
+    offsetY -= 0x400;
+    spin += 0xB;
     data = obj->data;
-    height = *data++;
-    angle = *data++;
-    MODEL_DRAW_STRAIGHT(obj, obj->sprite, data, 4, {
-        x = x * 24;
-        y = y * 24;
-        z = z * 24;
-        MODEL_ROTATE(z, x, angle);
-        MODEL_ROTATE(y, z, 12);
-        y += height;
-    });
-    height -= 0x400;
-    angle += 0xB;
-    data = obj->data;
-    *data++ = height;
-    *data = angle;
+    *data++ = offsetY;
+    *data = spin;
 }
 
-/*
- * Draws the 4 sprites of a ring that spins in place at a fixed height: obj->data holds the ring's
- * height and spin angle (256 to a turn). Each point is scaled by 24, turned in the screen plane by
- * the angle, tipped by a fixed 12/256 turn, raised by the height, offset by the object's position
- * and placed on screen through the camera. Each frame the angle advances by 11.
- */
 void fx_orb_ring4_turn(struct PointModel *obj)
 {
-    u32 *data;
-    s32 height;
-    s32 angle;
+    u32 *data = obj->data;
+    s32 offsetY = *data++;
+    s32 spin = *data++;
 
+    ORB_RING_DRAW(obj, data, 0, offsetY, spin);
+    spin += 0xB;
     data = obj->data;
-    height = *data++;
-    angle = *data++;
-    MODEL_DRAW_STRAIGHT(obj, obj->sprite, data, 4, {
-        x = x * 24;
-        y = y * 24;
-        z = z * 24;
-        MODEL_ROTATE(z, x, angle);
-        MODEL_ROTATE(y, z, 12);
-        y += height;
-    });
-    angle += 0xB;
-    data = obj->data;
-    *data++ = height;
-    *data = angle;
+    *data++ = offsetY;
+    *data = spin;
 }
 
-/*
- * Draws 4 sprites on a ring that spins and drifts: obj->data holds an x and a y offset that move the
- * ring away from the object, the spin angle (256 to a turn), then 4 x/y/z points. Each point is
- * scaled by 24, turned in the screen plane by the angle, tipped by a fixed 12/256 turn, shifted by
- * the offset, offset by the object's position and placed on screen through the camera. Each frame
- * the offsets grow by 0x300 and the angle advances by 11.
- */
 void fx_orb_ring4_sink_right(struct PointModel *obj)
 {
-    u32 *data;
-    s32 offX;
-    s32 offY;
-    s32 angle;
+    u32 *data = obj->data;
+    s32 offsetX = *data++;
+    s32 offsetY = *data++;
+    s32 spin = *data++;
 
+    ORB_RING_DRAW(obj, data, offsetX, offsetY, spin);
+    spin += 0xB;
+    offsetX += 0x300;
+    offsetY += 0x300;
     data = obj->data;
-    offX = *data++;
-    offY = *data++;
-    angle = *data++;
-    MODEL_DRAW_STRAIGHT(obj, obj->sprite, data, 4, {
-        x = x * 24;
-        y = y * 24;
-        z = z * 24;
-        MODEL_ROTATE(z, x, angle);
-        MODEL_ROTATE(y, z, 12);
-        x += offX;
-        y += offY;
-    });
-    angle += 0xB;
-    offX += 0x300;
-    offY += 0x300;
-    data = obj->data;
-    *data++ = offX;
-    *data++ = offY;
-    *data = angle;
+    *data++ = offsetX;
+    *data++ = offsetY;
+    *data = spin;
 }
 
-/*
- * Draws 4 sprites on a ring that spins and drifts: obj->data holds an x and a y offset that move the
- * ring away from the object, the spin angle (256 to a turn), then 4 x/y/z points. Each point is
- * scaled by 24, turned in the screen plane by the angle, tipped by a fixed 12/256 turn, shifted by
- * the offset, offset by the object's position and placed on screen through the camera. Each frame
- * the offsets drop by 0x300 and the angle advances by 11.
- */
 void fx_orb_ring4_rise_left(struct PointModel *obj)
 {
-    u32 *data;
-    s32 offX;
-    s32 offY;
-    s32 angle;
+    u32 *data = obj->data;
+    s32 offsetX = *data++;
+    s32 offsetY = *data++;
+    s32 spin = *data++;
 
+    ORB_RING_DRAW(obj, data, offsetX, offsetY, spin);
+    spin += 0xB;
+    offsetX -= 0x300;
+    offsetY -= 0x300;
     data = obj->data;
-    offX = *data++;
-    offY = *data++;
-    angle = *data++;
-    MODEL_DRAW_STRAIGHT(obj, obj->sprite, data, 4, {
-        x = x * 24;
-        y = y * 24;
-        z = z * 24;
-        MODEL_ROTATE(z, x, angle);
-        MODEL_ROTATE(y, z, 12);
-        x += offX;
-        y += offY;
-    });
-    angle += 0xB;
-    offX -= 0x300;
-    offY -= 0x300;
-    data = obj->data;
-    *data++ = offX;
-    *data++ = offY;
-    *data = angle;
+    *data++ = offsetX;
+    *data++ = offsetY;
+    *data = spin;
 }
 
-/*
- * Draws the object's eight points turned 90 degrees about one axis and then tilted by about 115 degrees
- * (table angles 64 and 82), scaled by the zoom and shifted in x by `off`, and mirrored in x when
- * obj->mirrored is set. Then the zoom grows by zoomStep, which shrinks to 2/3 each frame, and off falls by
- * 0x80.
- */
 void fx_smoke_hoop8_drift_large(struct PointModel *obj)
 {
-    u32 *data;
-    s32 zoom;
-    s32 zoomStep;
-    s32 xOff;
-    struct Sprite *sprite;
-
-    data = obj->data;
-    zoom = *data++;
-    zoomStep = *data++;
-    xOff = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW(obj, sprite, data, 8, {
-        MODEL_SCALE(x, y, z, zoom);
-        MODEL_ROTATE(y, z, 64);
-        MODEL_ROTATE(z, x, 82);
-        x += xOff;
-    });
-    zoom += zoomStep;
-    zoomStep = (zoomStep * 2) / 3;
-    xOff -= 0x80;
-    sprite->scaleX = 0x160;
-    sprite->scaleY = 0x160;
-    data = obj->data;
-    *data++ = zoom;
-    *data++ = zoomStep;
-    *data = xOff;
+    MODEL_HOOP_DRIFT(obj, 0x160);
 }
 
-/* Zoom-turn object update. Each of the 8 points is scaled by the current zoom, tilted by the
- * two fixed table angles (64 and 82), moved by the object's position and placed as an OAM point.
- * Then the zoom grows by its velocity, the velocity decays and the x offset steps. */
 void fx_smoke_hoop8_drift_medium(struct PointModel *obj)
 {
-    u32 *data;
-    s32 zoom;
-    s32 vel;
-    s32 xOff;
-    struct Sprite *sprite;
-
-    data = obj->data;
-    zoom = *data++;
-    vel = *data++;
-    xOff = *data++;
-    sprite = obj->sprite;
-    MODEL_DRAW(obj, sprite, data, 8, {
-        MODEL_SCALE(x, y, z, zoom);
-        MODEL_ROTATE(y, z, 64);
-        MODEL_ROTATE(z, x, 82);
-        x += xOff;
-    });
-    zoom += vel;
-    vel = (vel * 2) / 3;
-    xOff -= 0x80;
-    sprite->scaleX = 0x140;
-    sprite->scaleY = 0x140;
-    data = obj->data;
-    *data++ = zoom;
-    *data++ = vel;
-    *data = xOff;
+    MODEL_HOOP_DRIFT(obj, 0x140);
 }
