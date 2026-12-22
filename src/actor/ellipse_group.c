@@ -557,7 +557,6 @@ void start_script_step(struct Actor *body)
     body->work.script.pos = pos;
     body->dy = (s8)gEllipseStepScript[pos];
     body->work.script.pos = pos + 1;
-    /* gMathRoutines + 0 is the square root */
     body->dh = SQRT(0x4C4) / 2;
     if (body->dy < 0)
     {

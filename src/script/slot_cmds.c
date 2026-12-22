@@ -11,6 +11,7 @@
 #include "struct/part_template.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
+#include "math/motion.h"
 #include "system/ram_routines.h"
 #include "gfx/sprite_objects.h"
 #include "structs.h"
@@ -255,9 +256,6 @@ u32 cmd_slot_set_position(struct BattleScript *owner, void *unused, struct Cmd *
 u32 cmd_slot_set_step(struct BattleScript *owner, void *unused, s32 *args)
 {
     struct Actor *entry;
-    s32 divisor;
-    s32 speed;
-    s32 distance;
 
     if (OWNER_SLOT(owner) <= 7)
         entry = WORLD_SLOT_ACTOR(OWNER_SLOT(owner));
@@ -265,10 +263,7 @@ u32 cmd_slot_set_step(struct BattleScript *owner, void *unused, s32 *args)
         entry = WORK_SLOT_ACTOR(OWNER_SLOT(owner));
     args[0] = args[0] << 4; /* 1/16 px -> 8.8 */
     entry->arcHeight = args[0];
-    distance = args[1];
-    speed = args[0];
-    divisor = speed + distance * 512;
-    entry->dhStep = DIV(-speed * speed + divisor / 2, divisor);
+    entry->dhStep = stop_accel(args[0], args[1] << 8);
     task_spawn_wait_idle(entry);
     return 1;
 }

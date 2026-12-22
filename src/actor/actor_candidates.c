@@ -11,6 +11,7 @@
 #include "struct/actor_flags77_byte.h"
 #include "struct/slot_entry.h"
 #include "structs.h"
+#include "math/motion.h"
 #include "system/ram_routines.h"
 #include "actor/actor_motion.h"
 #include "battle/partner_contact.h"
@@ -201,7 +202,6 @@ static inline void set_step_toward(s16 *stepX, s16 *stepY, s16 *stepZ, s32 dx, s
     }
     else
     {
-        /* gMathRoutines starts with the integer square root */
         len = SQRT(dx * dx + dy * dy + dh * dh);
         *stepX = DIV(speed * dx, len);
         *stepY = DIV(speed * dy, len);
@@ -537,8 +537,6 @@ void obj_finish_placement(struct Actor *obj)
 /* inlined copy of query_contact (defined further down) */
 static inline s32 query_contact_inline(struct Actor *obj, struct Actor *other, s32 kind)
 {
-    struct World *mgr;
-
     if (kind != 3)
         return 1;
     if ((obj->mode.byte & MODE_SIDE) == 4 && obj->attack != NULL && (obj->attack->flags9 & 0x80) == 0)
@@ -2308,8 +2306,6 @@ void spawn_child_with_offsets(struct Actor *obj)
     s32 tileY;
     s32 tileH;
     s32 len;
-    s32 dx;
-    s32 v1;
 
     if (obj->sprite->flags.bits.animDone)
     {
@@ -2358,9 +2354,7 @@ void spawn_child_with_offsets(struct Actor *obj)
         tileH = (ownerPart->homeZ - child->baseZ + 0x800) / 4;
         len = SQRT(tileX * tileX + tileY * tileY + tileH * tileH);
         child->u.dx = obj->work.args.delay;
-        dx = child->u.dx;
-        v1 = dx + (len << 3);
-        child->dy = DIV(-dx * dx + v1 / 2, v1);
+        child->dy = stop_accel(child->u.dx, len * 4);
         set_slot_value(0x89, -1);
         sprite_set_action(obj, 5, 0, 0);
         obj->attack = NULL;
@@ -2645,12 +2639,9 @@ void wait_then_spawn_part(struct Actor *obj)
         sprite_set_action(obj, 3, 0, 0);
         if (obj->ground < 0)
         {
-            s32 hopDivisor;
-
-            /* small hop in place: rise at 0x80, gravity -0x3BC0 / 0x880 */
+            /* small hop in place, 4 px high */
             obj->dh = 0x80;
-            hopDivisor = 0x880;
-            obj->dhStep = DIV(-0x3BC0, hopDivisor);
+            obj->dhStep = stop_accel(0x80, 4 << 8);
             obj->state = bounce_step;
             set_slot_value(0x8D, -1);
         }

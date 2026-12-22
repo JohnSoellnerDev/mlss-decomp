@@ -11,6 +11,7 @@
 #include "struct/actor_flags77_byte.h"
 #include "struct/sprite.h"
 #include "structs.h"
+#include "math/motion.h"
 #include "system/ram_routines.h"
 #include "actor/companion_jump_land.h"
 #include "battle/partner_contact.h"
@@ -590,8 +591,6 @@ void spawn_child_part(struct Actor *body)
     s32 dy;
     s32 dz;
     s32 distance;
-    s32 jumpDX;
-    s32 span;
 
     if (spr->flags.bits.animDone)
     {
@@ -623,9 +622,7 @@ void spawn_child_part(struct Actor *body)
         dz = (partnerData->homeZ - child->baseZ + 0x800) / 4;
         distance = SQRT(dx * dx + dy * dy + dz * dz);
         child->u.dx = body->work.vars[0];
-        jumpDX = child->u.dx;
-        span = jumpDX + (distance << 3);
-        child->dy = DIV(-jumpDX * jumpDX + span / 2, span);
+        child->dy = stop_accel(child->u.dx, distance * 4);
         set_slot_value(0x89, minusOne);
         sprite_set_action(body, 0x12, 0, 0);
         body->attack = NULL;

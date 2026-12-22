@@ -352,7 +352,6 @@ s32 move_to_target_if_found(struct Actor *obj, struct Actor *partner, s32 kind)
     dx = obj->targetX - (obj->u.dx << 8);
     dy = obj->targetY - (obj->dy << 8);
 
-    /* gMathRoutines starts with the integer square root */
     frames = SQRT(dx * dx + dy * dy) / 0x400;
     curve = 0x3800 / ((frames / 2) * (frames / 2));
     if (curve == 1)

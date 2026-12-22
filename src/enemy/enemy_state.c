@@ -833,9 +833,6 @@ void obj_random_orbit_offset(struct FieldObj *obj, struct FieldObj *center)
 void obj_start_move_to_target(struct FieldObj *obj, u8 mode, s32 targetX, s32 targetY)
 {
     struct FieldObjAi *base;
-    u8 **routines;
-    u16 *flagp;
-    u16 flagValue;
     s32 vx;
     s32 vy;
 
@@ -901,14 +898,9 @@ void obj_start_move_to_target(struct FieldObj *obj, u8 mode, s32 targetX, s32 ta
         }
     }
 
-    /* moveFrames = iwram_sqrt(dx * dx + dy * dy); unkF8 |= 0x800 */
-    routines = &gMathRoutines;
-    base->moveFrames =
-        ((s32 (*)(s32))*routines)((obj->moveDestX - obj->moveStartX) * (obj->moveDestX - obj->moveStartX) +
-                                  (obj->moveDestY - obj->moveStartY) * (obj->moveDestY - obj->moveStartY));
-    flagp = &base->thread.flags;
-    flagValue = *flagp | 0x800;
-    *flagp = flagValue;
+    base->moveFrames = SQRT((obj->moveDestX - obj->moveStartX) * (obj->moveDestX - obj->moveStartX) +
+                            (obj->moveDestY - obj->moveStartY) * (obj->moveDestY - obj->moveStartY));
+    base->thread.flags |= 0x800;
 }
 
 // Starts a straight move of obj to (targetX, targetY), an offset from its position when mode
@@ -918,7 +910,6 @@ void obj_start_move_to_target(struct FieldObj *obj, u8 mode, s32 targetX, s32 ta
 void obj_start_move_quarter(struct FieldObj *obj, u8 mode, s32 targetX, s32 targetY)
 {
     struct FieldObjAi *base58;
-    u8 **routines;
     u16 *moveFlags;
     u16 flagValue;
     s16 *velX;
@@ -952,10 +943,9 @@ void obj_start_move_quarter(struct FieldObj *obj, u8 mode, s32 targetX, s32 targ
     *velY = quarterY;
     obj->moveStepY = quarterY;
 
-    // length = sqrt(x * x + y * y); duration = length / speed, both scaled back up by 4
-    routines = &gMathRoutines;
-    len = ((s32 (*)(s32))*routines)(*velX * *velX + *velY * *velY);
-    obj->moveDuration = ((s32 (*)(s32, s32))(*routines + (iwram_div - iwram_sqrt)))(len, obj->moveSpeed) << 2;
+    /* duration = length / speed, both scaled back up by 4 */
+    len = SQRT(*velX * *velX + *velY * *velY);
+    obj->moveDuration = DIV(len, obj->moveSpeed) << 2;
     obj->ai.moveFrames = len << 2;
     obj->moveTime = 0;
     rawVelX = *velX;

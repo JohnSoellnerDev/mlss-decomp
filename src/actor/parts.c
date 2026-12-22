@@ -145,7 +145,6 @@ void parts_obj_spawn_child_launch(struct Actor *obj)
         shot->dh = shot->baseZ / 0x100;
         spanX = shot->targetX - (shot->u.dx << 8);
         spanY = shot->targetY - (shot->dy << 8);
-        /* gMathRoutines starts with the integer square root */
         root = SQRT(spanX * spanX + spanY * spanY);
         duration = root / 0x100;
         halfTime = duration / 2;

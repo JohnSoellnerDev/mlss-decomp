@@ -902,11 +902,9 @@ void enemy_charge_handler(struct Room *owner, struct FieldObj *ent, EnemyFn *out
  * an enemy still inside its own 0x22 box then wanders and collides, otherwise it returns home. */
 void enemy_sway_then_check(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {
-    u8 **routines = &gMathRoutines;
     s16 box[8];
 
-    ent->sprite->animSpeed =
-        ((s32 (*)(s32, s32))(*routines + ((u32)iwram_div - (u32)iwram_sqrt)))((s16)ent->scaleXStart, 0x100);
+    ent->sprite->animSpeed = DIV((s16)ent->scaleXStart, 0x100);
     ent->scaleXStart += ent->scaleXStep;
     if (--ent->ai.waitTimer == 0)
     {
@@ -914,7 +912,7 @@ void enemy_sway_then_check(struct Room *owner, struct FieldObj *ent, EnemyFn *ou
 
         *mode = (*mode & -8) | 1; /* mode = 1 */
         /* facing (Facing3.dir at 0x24) / 2 */
-        obj_set_cell_coord(ent, ((s32 (*)(s32, s32))(*routines + (iwram_div - iwram_sqrt)))(ent->dir, 2), 0);
+        obj_set_cell_coord(ent, DIV(ent->dir, 2), 0);
         obj_box_to_stack(box, ent, 0x22, 0);
         if (point_in_box(box, ent, 0x7FFF, 0))
         {

@@ -317,7 +317,6 @@ void start_jump_to_point(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
         }
         else if (top < z)
             top = z;
-        /* gMathRoutines starts with the integer square root */
         fallRoot = SQRT((top - z) << 8);
         riseRoot = SQRT((top - startZ) << 8);
         *arcTotal = riseRoot + fallRoot;

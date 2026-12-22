@@ -1781,7 +1781,6 @@ void obj_timer_compute_step(struct Actor *obj)
         quarterX = (ownerData->homeX - obj->baseX) / 4;
         quarterY = (ownerData->homeY - obj->baseY) / 4;
         quarterH = (ownerData->homeZ - obj->baseZ) / 4;
-        /* gMathRoutines starts with the integer square root */
         quarterDist = SQRT(quarterX * quarterX + quarterY * quarterY + quarterH * quarterH);
         span = (quarterDist << 3) + (obj->u.dx = 0x200);
         /* rounded -0x40000 / span */

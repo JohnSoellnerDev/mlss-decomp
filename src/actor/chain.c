@@ -742,7 +742,6 @@ void chain_obj_spawn_child_launch(struct Actor *obj)
             child->dh = child->baseZ / 0x100;
             deltaX = child->targetX - (child->u.dx << 8);
             deltaY = child->targetY - (child->dy << 8);
-            /* gMathRoutines starts with the integer square root */
             distance = SQRT(deltaX * deltaX + deltaY * deltaY);
             frames = distance / 0x133;
             /* height = 0x3000 - curve * (t - frames / 2)^2 (obj_arc_motion_step) */

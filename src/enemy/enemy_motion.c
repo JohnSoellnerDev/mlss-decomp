@@ -13,6 +13,7 @@
 #include "struct/vt_slot.h"
 #include "struct/mode3.h"
 #include "struct/bits3.h"
+#include "math/motion.h"
 #include "system/ram_routines.h"
 #include "text/text_window.h"
 #include "enemy/enemy_motion.h"
@@ -60,11 +61,7 @@ enum Dir8
    speed² / (2 * distance + speed), with the distance measured in quarter units. */
 void obj_start_hop(struct FieldObj *obj, u8 mode, s32 targetX, s32 targetY)
 {
-    u8 **routines;
-    s32 dy;
     s32 dist;
-    s32 speed;
-    s32 denom;
 
     obj->ai.moveFromX = obj->posX / 0x100;
     obj->ai.moveFromY = obj->posY / 0x100;
@@ -80,18 +77,12 @@ void obj_start_hop(struct FieldObj *obj, u8 mode, s32 targetX, s32 targetY)
     obj->moveStartX = targetX;
     obj->moveStartY = targetY;
 
-    routines = &gMathRoutines;
-    targetX -= obj->posX;
-    targetX = targetX * (targetX / 4) / 4;
-    dy = targetY - obj->posY;
-    dist = ((s32 (*)(s32))*routines)(targetX + dy * (dy / 4) / 4);
+    dist = SQRT((targetX - obj->posX) * ((targetX - obj->posX) / 4) / 4 +
+                (targetY - obj->posY) * ((targetY - obj->posY) / 4) / 4);
 
     obj->moveStepX = obj->moveSpeed;
     obj->speedX = obj->moveSpeed;
-    speed = obj->moveSpeed;
-    denom = speed + dist * 8;
-    obj->gravity =
-        -((s32 (*)(s32, s32))(*routines + (iwram_div - iwram_sqrt)))(-speed * speed + denom / 2, denom);
+    obj->gravity = -stop_accel(obj->moveSpeed, dist * 4);
     if (obj->gravity == 0)
     {
         obj->gravity = 1;
@@ -107,9 +98,6 @@ void obj_start_hop(struct FieldObj *obj, u8 mode, s32 targetX, s32 targetY)
 void obj_start_move_zero_anchor(struct FieldObj *obj, u8 mode, s32 targetX, s32 targetY)
 {
     struct FieldObjAi *base;
-    u8 **routines;
-    u16 *flagp;
-    u16 flagValue;
     s32 vx;
     s32 vy;
 
@@ -178,12 +166,9 @@ void obj_start_move_zero_anchor(struct FieldObj *obj, u8 mode, s32 targetX, s32 
     }
 
     /* moveFrames = iwram_sqrt(dx * dx + dy * dy) from the current position; unkF8 |= 0x800 */
-    routines = &gMathRoutines;
-    base->moveFrames = ((s32 (*)(s32))*routines)((obj->moveDestX - obj->posX) * (obj->moveDestX - obj->posX) +
-                                                 (obj->moveDestY - obj->posY) * (obj->moveDestY - obj->posY));
-    flagp = &base->thread.flags;
-    flagValue = *flagp | 0x800;
-    *flagp = flagValue;
+    base->moveFrames = SQRT((obj->moveDestX - obj->posX) * (obj->moveDestX - obj->posX) +
+                            (obj->moveDestY - obj->posY) * (obj->moveDestY - obj->posY));
+    base->thread.flags |= 0x800;
 }
 
 /* Starts a move one step (unk23E) in the direction the object faces: sets the move step and the
@@ -397,7 +382,6 @@ void obj_approach_step(struct FieldObj *obj)
     s32 dx;
     s32 dy;
     s32 len;
-    u8 **routines;
 
     if (!obj->disabled)
     {
@@ -406,12 +390,9 @@ void obj_approach_step(struct FieldObj *obj)
         dy = (obj->moveStartY - obj->moveDestY) / 4;
         if ((dx | dy) != 0)
         {
-            routines = &gMathRoutines;
-            len = ((s32 (*)(s32))*routines)(dx * dx + dy * dy);
-            obj->posX +=
-                ((s32 (*)(s32, s32))(*routines + (iwram_div - iwram_sqrt)))(dx * obj->moveStepX, len);
-            obj->posY +=
-                ((s32 (*)(s32, s32))(*routines + (iwram_div - iwram_sqrt)))(dy * obj->moveStepX, len);
+            len = SQRT(dx * dx + dy * dy);
+            obj->posX += DIV(dx * obj->moveStepX, len);
+            obj->posY += DIV(dy * obj->moveStepX, len);
         }
         obj->moveStepX -= obj->gravity;
         if (obj->moveStepX <= 0)
@@ -2894,9 +2875,6 @@ void run_state_handler(struct Room *owner, struct FieldObj *obj)
  * capped at zLimit. zRest is set from the speed and the distance, and is at least 1. */
 void start_z_move(struct FieldObj *obj, s32 zTo, u16 speed, u8 relative, s32 zLimit)
 {
-    s32 denom;
-    s32 quotient;
-
     if (relative != 0)
         zTo += obj->posZ + obj->zOffset;
     obj->moveDestZ = zTo;
@@ -2904,9 +2882,7 @@ void start_z_move(struct FieldObj *obj, s32 zTo, u16 speed, u8 relative, s32 zLi
     obj->moveStartOffset = zLimit;
     obj->ai.zSpan = obj->moveDestZ - obj->moveStartZ;
     obj->moveStepZ = speed;
-    denom = speed + 2 * obj->ai.zSpan;
-    quotient = DIV(-speed * speed + ((denom + (s32)((u32)denom >> 31)) >> 1), denom);
-    obj->gravity = -quotient;
+    obj->gravity = -stop_accel(speed, obj->ai.zSpan);
     if (obj->gravity == 0)
         obj->gravity = 1;
 }
@@ -3851,8 +3827,6 @@ void start_state_d385(struct Room *arg, struct FieldObj *obj)
  * (start_state_d385). */
 void flags_then_start_d385(struct Room *owner, struct FieldObj *obj)
 {
-    u8 flags2B6;
-
     obj->u.enemy.unk33E_4 = 1;
 
     obj->moveStopsAtObjs = 1;
@@ -3877,8 +3851,6 @@ void setup_mode4_with_cell(struct Room *arg, struct FieldObj *obj, EnemyFn *hand
 /* Sets the actor's flags33E bit 4, flags136 to 1 and moveStopsAtObjs, then starts its c189 state. */
 void flags_then_start_c189(s32 arg, struct FieldObj *obj)
 {
-    u8 flags2B6;
-
     obj->u.enemy.unk33E_4 = 1;
     obj->ai.params.wander.edgeMargin = 1;
 
@@ -4903,7 +4875,6 @@ void timed_step_state(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
     s32 pick;
     s32 pickOffset;
     s32 timeLeft;
-    u8 *holdTimes;
 
     timeLeft = *holdTimer;
     if (timeLeft == 0)
