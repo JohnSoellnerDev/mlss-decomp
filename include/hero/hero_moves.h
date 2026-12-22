@@ -242,15 +242,15 @@
 static inline s32 hit_target(struct Actor *actor, struct Actor *target, u32 hits)
 {
     SET_HIT_STATUS(actor, 0, 0x100);
-    return resolve_contact_action(actor, target, 0, 0, hits);
+    return bro_attack_hit(actor, target, 0, 0, hits);
 }
 
 /* The same when what comes of it does not matter to the attack */
-#define HIT_TARGET(actor, target, hits)                    \
-    {                                                      \
-        SET_HIT_STATUS(actor, 0, 0x100);                   \
-        resolve_contact_action(actor, target, 0, 0, hits); \
-        (actor)->count++;                                  \
+#define HIT_TARGET(actor, target, hits)            \
+    {                                              \
+        SET_HIT_STATUS(actor, 0, 0x100);           \
+        bro_attack_hit(actor, target, 0, 0, hits); \
+        (actor)->count++;                          \
     }
 
 /* Heavy or light gravity (Red and Green Peppers) changes how fast a solo attack goes, in percent */

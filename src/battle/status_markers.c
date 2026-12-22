@@ -9,19 +9,46 @@
 #include "globals.h"
 #include "struct/obj_list_head.h"
 
-extern s8 gTable400Timer[];
-extern s8 gTable400Y[];
-extern u8 gMarkerFrameIndexTable[];
-extern s8 gMarkerOffsetXTable[];
-extern s8 gMarkerOffsetYTable[];
-extern s8 gTable800Lo[];
-extern u8 gTable800Hi[];
-extern u8 gTable800Ofs[];
-extern u8 gTable800Y[];
-extern s8 gTable800X[];
-extern s8 gTable800X2[];
-extern u8 gTable800Flip[];
-extern u8 gTable800Tile[];
+/* The two stars of STATUS_DOWN stand half a circle apart (steps 2n and 2n + 1). */
+extern u8 gDownStarSteps[];
+extern s8 gDownStarX[];
+extern s8 gDownStarY[];
+
+/* How far the weight of STATUS_HEAVY has come down in each frame, and how long the frame lasts */
+extern s8 gHeavyMarkY[];
+extern s8 gHeavyMarkTimes[];
+
+/* The five feathers of STATUS_LIGHT: when each appears and goes, where it starts and where in its swaying */
+extern s8 gFeatherFirstFrame[];
+extern u8 gFeatherLastFrame[];
+extern s8 gFeatherX[];
+extern u8 gFeatherY[];
+extern u8 gFeatherPhase[];
+
+/* The swaying in ten steps: picture, distance to the side and flip */
+extern u8 gFeatherTiles[];
+extern s8 gFeatherSway[];
+extern u8 gFeatherFlip[];
+
+/* Whether the sprite is drawn in this frame, so a mark can join it */
+#define SPRITE_IS_DRAWN(sprite) \
+    ((sprite)->oamNodes != NULL && (sprite)->oamNodes->attr3 == 0 && !(sprite)->flags.bits.hidden)
+
+/* Takes the nodes from `first` to `last` out of the free ones and puts them in front of the sprite's. */
+#define OAM_PUT_BEFORE_SPRITE(first, last, sprite) \
+    {                                              \
+        struct OamNode *ring;                      \
+        struct OamNode *ringPrev;                  \
+                                                   \
+        (first)->prev->next = (last)->next;        \
+        (last)->next->prev = (first)->prev;        \
+        ring = (sprite)->oamNodes;                 \
+        (last)->next = ring;                       \
+        ringPrev = ring->prev;                     \
+        (first)->prev = ringPrev;                  \
+        ringPrev->next = (first);                  \
+        (last)->next->prev = (last);               \
+    }
 
 /* One mark for each battler, and for an enemy also the arrows of changed stats. The stars of STATUS_DOWN go on
  * turning while nothing is drawn. */
@@ -94,17 +121,15 @@ void status_marks_update(void)
 void status_mark_down(struct ActorPart *obj)
 {
     struct Sprite *sprite;
-    struct OamNode *sprA;
-    struct OamNode *sprB;
-    struct OamNode *poseRing;
-    struct OamNode *ringPrev;
-    s32 xA;
+    struct OamNode *star;
+    struct OamNode *other;
     s32 yA;
-    s32 xB;
+    s32 xA;
     s32 yB;
+    s32 xB;
     s32 frame;
-    u8 frameIdx;
-    s32 otherIdx;
+    u8 step;
+    s32 otherStep;
 
     if (--obj->markTimer == 0)
     {
@@ -117,61 +142,45 @@ void status_mark_down(struct ActorPart *obj)
         }
     }
     sprite = obj->body.sprite;
-    if (sprite->oamNodes != NULL && sprite->oamNodes->attr3 == 0 && (sprite->flags.byte & 0x20) == 0)
+    if (SPRITE_IS_DRAWN(sprite))
     {
-        sprA = gModelCtx->oamCur;
-        sprB = sprA->next;
-        frameIdx = gMarkerFrameIndexTable[obj->markFrame];
-        gModelCtx->oamCur = sprB->next;
+        star = gModelCtx->oamCur;
+        other = star->next;
+        step = gDownStarSteps[obj->markFrame];
+        gModelCtx->oamCur = other->next;
         gModelCtx->oamUsed += 2;
-        sprB->attr3 = 0;
-        sprA->attr3 = 0;
-        xA = obj->setup->ofsY + (u16)sprite->y - obj->setup->ofsZ;
-        sprA->attr0 = (gMarkerOffsetXTable[frameIdx] + xA) & 0xFF;
-        yA = obj->setup->ofsX + (u16)sprite->x;
-        sprA->attr1 = (gMarkerOffsetYTable[frameIdx] + yA) & 0x1FF;
-        sprA->attr2 = 0xB89B;
-        xB = obj->setup->ofsY + (u16)sprite->y - obj->setup->ofsZ;
-        otherIdx = frameIdx ^ 1;
-        sprB->attr0 = (gMarkerOffsetXTable[otherIdx] + xB) & 0xFF;
-        yB = obj->setup->ofsX + (u16)sprite->x;
-        sprB->attr1 = (gMarkerOffsetYTable[otherIdx] + yB) & 0x1FF;
-        sprB->attr2 = 0xB89C;
+        other->attr3 = 0;
+        star->attr3 = 0;
+        yA = obj->setup->ofsY + (u16)sprite->y - obj->setup->ofsZ;
+        star->attr0 = (gDownStarY[step] + yA) & 0xFF;
+        xA = obj->setup->ofsX + (u16)sprite->x;
+        star->attr1 = (gDownStarX[step] + xA) & 0x1FF;
+        star->attr2 = 0xB89B;
+        yB = obj->setup->ofsY + (u16)sprite->y - obj->setup->ofsZ;
+        otherStep = step ^ 1;
+        other->attr0 = (gDownStarY[otherStep] + yB) & 0xFF;
+        xB = obj->setup->ofsX + (u16)sprite->x;
+        other->attr1 = (gDownStarX[otherStep] + xB) & 0x1FF;
+        other->attr2 = 0xB89C;
         if (obj->lowestPose == NULL)
         {
             obj->lowestPose = enemy_front_sprite(&obj->body);
         }
-        sprA->prev->next = sprB->next;
-        sprB->next->prev = sprA->prev;
-        poseRing = obj->lowestPose->oamNodes;
-        sprB->next = poseRing;
-        ringPrev = poseRing->prev;
-        sprA->prev = ringPrev;
-        ringPrev->next = sprA;
-        sprB->next->prev = sprB;
+        OAM_PUT_BEFORE_SPRITE(star, other, obj->lowestPose);
     }
 }
 
-/* STATUS_POISON_SHORT: a picture that goes up and down. */
-void status_mark_poison_short(struct ActorPart *obj)
+/* Draws a poison mark over the battler; it goes up for five frames and back down for three. */
+static inline void draw_poison_mark(struct ActorPart *obj, u32 picture)
 {
     struct Sprite *sprite;
-    if (--obj->markTimer == 0)
-    {
-        obj->markFrame++;
-        obj->markTimer = 0xC;
-        if (obj->markFrame > 7)
-        {
-            obj->markFrame = 0;
-        }
-    }
+
     sprite = obj->body.sprite;
-    if (sprite->oamNodes != NULL && sprite->oamNodes->attr3 == 0 && (sprite->flags.byte & 0x20) == 0)
+    if (SPRITE_IS_DRAWN(sprite))
     {
         struct OamNode *oam = gModelCtx->oamCur;
         struct OamNode *ring;
         struct OamNode *ringPrev;
-        struct Sprite **cache;
         s32 top;
         s32 rest;
         s32 screenY;
@@ -195,16 +204,13 @@ void status_mark_poison_short(struct ActorPart *obj)
             oam->attr0 = screenY & 0xFF;
         }
         oam->attr1 = (obj->setup->ofsX + sprite->x - 3) & 0x1FF;
-        oam->attr2 = 0xB899;
-        cache = &obj->lowestPose;
-        if (*cache == NULL)
-        {
-            *cache = enemy_front_sprite(&obj->body);
-        }
+        oam->attr2 = picture;
+        if (obj->lowestPose == NULL)
+            obj->lowestPose = enemy_front_sprite(&obj->body);
         /* move the entry from the free list into the pose's ring */
         oam->prev->next = oam->next;
         oam->next->prev = oam->prev;
-        ring = (*cache)->oamNodes;
+        ring = obj->lowestPose->oamNodes;
         oam->next = ring;
         ringPrev = ring->prev;
         oam->prev = ringPrev;
@@ -213,83 +219,43 @@ void status_mark_poison_short(struct ActorPart *obj)
     }
 }
 
-/* STATUS_POISON: the same with another picture, which stays shorter at both ends. */
-void status_mark_poison(struct ActorPart *obj)
+/* STATUS_POISON_SHORT: a picture that goes up and down. */
+void status_mark_poison_short(struct ActorPart *obj)
 {
-    register struct Sprite *sprite asm("r6");
-    u16 *timer = &obj->markTimer;
-    s32 left = *timer - 1;
-    s32 frameTicks;
-
-    *timer = left;
-    if ((left << 16) == 0)
+    if (--obj->markTimer == 0)
     {
         obj->markFrame++;
-        if (obj->markFrame == 2 || obj->markFrame == 6)
-        {
-            frameTicks = 6;
-        }
-        else
-        {
-            frameTicks = 0xC;
-        }
-        *timer = frameTicks;
+        obj->markTimer = 0xC;
         if (obj->markFrame > 7)
         {
             obj->markFrame = 0;
         }
     }
-    sprite = obj->body.sprite;
-    if (sprite->oamNodes != NULL && sprite->oamNodes->attr3 == 0 && (sprite->flags.byte & 0x20) == 0)
+    draw_poison_mark(obj, 0xB899);
+}
+
+/* STATUS_POISON: the same with another picture, which stays shorter at both ends. */
+void status_mark_poison(struct ActorPart *obj)
+{
+    if (--obj->markTimer == 0)
     {
-        struct OamNode *oam = gModelCtx->oamCur;
-        struct OamNode *ring;
-        struct OamNode *ringPrev;
-        register struct Sprite **cache asm("r5");
-        s32 top;
-        s32 rest;
-        s32 screenY;
-
-        gModelCtx->oamCur = oam->next;
-        gModelCtx->oamUsed++;
-        oam->attr3 = 0;
-        top = sprite->y + obj->setup->ofsY - obj->setup->ofsZ;
-        rest = top - 8;
-        /* up by one pixel a frame for frames 0-4, back down for 5-7 */
-        if (obj->markFrame <= 4)
-        {
-            screenY = rest - obj->markFrame;
-        }
+        obj->markFrame++;
+        if (obj->markFrame == 2 || obj->markFrame == 6)
+            obj->markTimer = 6;
         else
+            obj->markTimer = 0xC;
+        if (obj->markFrame > 7)
         {
-            register s32 low asm("r0") = top - 0x10;
-
-            screenY = low + obj->markFrame;
+            obj->markFrame = 0;
         }
-        oam->attr0 = screenY & 0xFF;
-        oam->attr1 = (obj->setup->ofsX + sprite->x - 3) & 0x1FF;
-        oam->attr2 = 0xB89A;
-        cache = &obj->lowestPose;
-        if (*cache == NULL)
-        {
-            *cache = enemy_front_sprite(&obj->body);
-        }
-        /* move the entry from the free list into the pose's ring */
-        oam->prev->next = oam->next;
-        oam->next->prev = oam->prev;
-        ring = (*cache)->oamNodes;
-        oam->next = ring;
-        ringPrev = ring->prev;
-        oam->prev = ringPrev;
-        ring->prev = oam;
-        ringPrev->next = oam;
     }
+    draw_poison_mark(obj, 0xB89A);
 }
 
 /* The changed stats take turns, 64 frames each: the stat's name and an arrow up or down that hops. */
 void status_mark_stats(struct ActorPart *obj)
 {
-    s16 sel = obj->statMark;
+    s16 stat = obj->statMark;
     struct Sprite *sprite;
     s32 attr2;
 
@@ -300,73 +266,65 @@ void status_mark_stats(struct ActorPart *obj)
 
         do
         {
-            sel++;
-            if (sel > 5)
+            stat++;
+            if (stat > 5)
             {
-                sel = 0;
+                stat = 0;
             }
-            off = ((mask >> sel) ^ 1) & 1;
+            off = ((mask >> stat) ^ 1) & 1;
         } while (off != 0);
-        obj->statMark = sel;
+        obj->statMark = stat;
     }
-    if (sel < 0)
+    if (stat < 0)
     {
         return;
     }
     sprite = obj->body.sprite;
-    if (sprite->oamNodes != NULL && sprite->oamNodes->attr3 == 0 && (sprite->flags.byte & 0x20) == 0)
+    if (SPRITE_IS_DRAWN(sprite))
     {
-        struct OamNode *a = gModelCtx->oamCur;
-        struct OamNode *b = a->next;
+        struct OamNode *name = gModelCtx->oamCur;
+        struct OamNode *arrow = name->next;
         s32 bob;
-        s32 bx;
+        s32 arrowY;
 
-        gModelCtx->oamCur = b->next;
+        gModelCtx->oamCur = arrow->next;
         gModelCtx->oamUsed += 2;
-        b->attr3 = 0;
-        a->attr3 = 0;
-        a->attr0 = (obj->setup->markY + sprite->y - 0xC) & 0xFF;
-        a->attr1 = ((obj->setup->markX + sprite->x - 8) & 0x1FF) | 0x4000;
-        attr2 = (sel > 3 ? 0xC800 : 0xB800) | ((sel >> 1) * 4 + 0x89);
-        a->attr2 = attr2;
-        sel &= 1;
+        arrow->attr3 = 0;
+        name->attr3 = 0;
+        name->attr0 = (obj->setup->markY + sprite->y - 0xC) & 0xFF;
+        name->attr1 = ((obj->setup->markX + sprite->x - 8) & 0x1FF) | 0x4000;
+        attr2 = (stat > 3 ? 0xC800 : 0xB800) | ((stat >> 1) * 4 + 0x89);
+        name->attr2 = attr2;
+        stat &= 1;
         bob = 0;
         if ((gWorld->frameCount & 0x3F) < 0x20)
         {
             bob = 1;
         }
-        bx = sprite->y + obj->setup->markY - 0xC + (sel ? 2 : -2) * bob;
-        bx = (bx & 0xFF) | 0x8000;
-        b->attr0 = bx;
-        b->attr1 = (obj->setup->markX + sprite->x + 8) & 0x1FF;
-        b->attr2 = (sel * 2 + 0x95) | 0xB800;
+        arrowY = sprite->y + obj->setup->markY - 0xC + (stat ? 2 : -2) * bob;
+        arrowY = (arrowY & 0xFF) | 0x8000;
+        arrow->attr0 = arrowY;
+        arrow->attr1 = (obj->setup->markX + sprite->x + 8) & 0x1FF;
+        arrow->attr2 = (stat * 2 + 0x95) | 0xB800;
         if (obj->lowestPose == NULL)
         {
             obj->lowestPose = enemy_front_sprite(&obj->body);
         }
-        /* move the two entries from the free list into the pose's ring */
-        a->prev->next = b->next;
-        b->next->prev = a->prev;
-        b->next = obj->lowestPose->oamNodes;
-        a->prev = b->next->prev;
-        a->prev->next = a;
-        b->next->prev = b;
+        OAM_PUT_BEFORE_SPRITE(name, arrow, obj->lowestPose);
     }
 }
 
-/* STATUS_HEAVY: a weight that comes down on the bro; its frames differ in length (gTable400Timer). */
+/* STATUS_HEAVY: a weight that comes down on the bro; its frames differ in length (gHeavyMarkTimes). */
 void status_mark_heavy(struct ActorPart *obj)
 {
     struct Sprite *sprite;
-    struct OamNode *partA;
-    struct OamNode *partB;
-    struct OamNode *ring;
-    struct OamNode *ringPrev;
+    struct OamNode *left;
+    struct OamNode *right;
     s32 remaining = obj->markTimer - 1;
     s16 bank;
-    s32 screenY;
-    s32 unitX;
-    s32 tileBank;
+    s32 y;
+    s32 x;
+    s32 palette;
 
     obj->markTimer = remaining;
     if ((remaining << 16) == 0)
@@ -376,38 +334,31 @@ void status_mark_heavy(struct ActorPart *obj)
         {
             obj->markFrame = 0;
         }
-        obj->markTimer = gTable400Timer[obj->markFrame];
+        obj->markTimer = gHeavyMarkTimes[obj->markFrame];
     }
     sprite = obj->body.sprite;
-    if (sprite->oamNodes != NULL && sprite->oamNodes->attr3 == 0 && (sprite->flags.byte & 0x20) == 0)
+    if (SPRITE_IS_DRAWN(sprite))
     {
         bank = 0;
         while (bank < 16 && !((sprite->palMask >> bank) & 1))
             bank++;
-        partA = gModelCtx->oamCur;
-        unitX = sprite->x;
-        screenY = sprite->y + gTable400Y[obj->markFrame];
-        partB = partA->next;
-        gModelCtx->oamCur = partB->next;
+        left = gModelCtx->oamCur;
+        x = sprite->x;
+        y = sprite->y + gHeavyMarkY[obj->markFrame];
+        right = left->next;
+        gModelCtx->oamCur = right->next;
         gModelCtx->oamUsed += 2;
-        partB->attr3 = 0;
-        partA->attr3 = 0;
-        partA->attr0 = screenY & 0xFF;
-        partA->attr1 = ((unitX - 0xC) & 0x1FF) | 0x4000;
-        tileBank = bank << 12;
-        partA->attr2 = tileBank | 0x8BA;
-        partB->attr0 = (screenY & 0xFF) | 0x8000;
-        partB->attr1 = (unitX + 4) & 0x1FF;
-        partB->attr2 = tileBank | 0x8BE;
+        right->attr3 = 0;
+        left->attr3 = 0;
+        left->attr0 = y & 0xFF;
+        left->attr1 = ((x - 0xC) & 0x1FF) | 0x4000;
+        palette = bank << 12;
+        left->attr2 = palette | 0x8BA;
+        right->attr0 = (y & 0xFF) | 0x8000;
+        right->attr1 = (x + 4) & 0x1FF;
+        right->attr2 = palette | 0x8BE;
 
-        partA->prev->next = partB->next;
-        partB->next->prev = partA->prev;
-        ring = sprite->oamNodes;
-        partB->next = ring;
-        ringPrev = ring->prev;
-        partA->prev = ringPrev;
-        ringPrev->next = partA;
-        partB->next->prev = partB;
+        OAM_PUT_BEFORE_SPRITE(left, right, sprite);
     }
 }
 
@@ -415,20 +366,18 @@ void status_mark_heavy(struct ActorPart *obj)
 void status_mark_light(struct ActorPart *obj)
 {
     struct Sprite *sprite;
-    struct OamNode *head;
-    struct OamNode *cur;
-    struct OamNode *ring;
-    struct OamNode *ringPrev;
-    s32 linkX;
-    s32 linkY;
+    struct OamNode *firstNode;
+    struct OamNode *node;
+    s32 x;
+    s32 y;
     s32 frame;
     s16 bank;
-    s32 ringIndex;
-    s32 frameS;
-    s32 rangeLo;
-    s32 rel;
-    s32 tileIdx;
-    s32 baseX;
+    s32 i;
+    s32 frameNow;
+    s32 first;
+    s32 age;
+    s32 swayStep;
+    s32 startX;
 
     if (--obj->markTimer == 0)
     {
@@ -441,40 +390,34 @@ void status_mark_light(struct ActorPart *obj)
         }
     }
     sprite = obj->body.sprite;
-    if (sprite->oamNodes != NULL && sprite->oamNodes->attr3 == 0 && (sprite->flags.byte & 0x20) == 0)
+    if (SPRITE_IS_DRAWN(sprite))
     {
         for (bank = 0; bank <= 15 && ((sprite->palMask >> bank) & 1) == 0; bank++)
             ;
-        head = gModelCtx->oamCur;
-        cur = head;
-        linkX = sprite->x;
-        linkY = sprite->y;
-        for (ringIndex = 0; ringIndex <= 4; ringIndex++)
+        firstNode = gModelCtx->oamCur;
+        node = firstNode;
+        x = sprite->x;
+        y = sprite->y;
+        for (i = 0; i <= 4; i++)
         {
-            frameS = obj->markFrame;
-            rangeLo = gTable800Lo[ringIndex];
-            if (frameS >= rangeLo && frameS <= (s8)gTable800Hi[ringIndex])
+            frameNow = obj->markFrame;
+            first = gFeatherFirstFrame[i];
+            if (frameNow >= first && frameNow <= (s8)gFeatherLastFrame[i])
             {
-                rel = frameS - rangeLo;
-                tileIdx = (rel + (s8)gTable800Ofs[ringIndex]) % 10;
-                cur->attr0 = ((s8)gTable800Y[ringIndex] + linkY - rel) & 0xFF;
-                baseX = gTable800X[ringIndex] + linkX;
-                cur->attr1 = ((gTable800X2[tileIdx] + baseX) & 0x1FF) | ((s8)gTable800Flip[tileIdx] << 12);
-                cur->attr2 = (((bank << 16) >> 4) | 0x800) | ((s8)gTable800Tile[tileIdx] + 0xB8);
+                age = frameNow - first;
+                swayStep = (age + (s8)gFeatherPhase[i]) % 10;
+                node->attr0 = ((s8)gFeatherY[i] + y - age) & 0xFF;
+                startX = gFeatherX[i] + x;
+                node->attr1 =
+                    ((gFeatherSway[swayStep] + startX) & 0x1FF) | ((s8)gFeatherFlip[swayStep] << 12);
+                node->attr2 = (((bank << 16) >> 4) | 0x800) | ((s8)gFeatherTiles[swayStep] + 0xB8);
                 gModelCtx->oamUsed += 1;
-                cur->attr3 = 0;
-                cur = cur->next;
+                node->attr3 = 0;
+                node = node->next;
             }
         }
-        gModelCtx->oamCur = cur;
-        cur = cur->prev;
-        head->prev->next = cur->next;
-        cur->next->prev = head->prev;
-        ring = sprite->oamNodes;
-        cur->next = ring;
-        ringPrev = ring->prev;
-        head->prev = ringPrev;
-        ringPrev->next = head;
-        cur->next->prev = cur;
+        gModelCtx->oamCur = node;
+        node = node->prev;
+        OAM_PUT_BEFORE_SPRITE(firstNode, node, sprite);
     }
 }

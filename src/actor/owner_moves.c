@@ -139,7 +139,7 @@ s32 sharpea_dash_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kin
 s32 sharpea_dash_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
-    return partner_link_update(obj, partner, kind);
+    return enemy_attack_hit(obj, partner, kind);
 }
 
 void lakipea_throw_hatching_release(struct Actor *obj)

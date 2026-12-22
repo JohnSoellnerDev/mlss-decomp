@@ -292,7 +292,7 @@ void birdo_shot_burst(struct Actor *obj)
 
     if (partner->posZ == 0 && obj->u.dx == 0)
     {
-        partner_link_update(obj, partner, 0xFF);
+        enemy_attack_hit(obj, partner, 0xFF);
         obj->u.dx = 1;
     }
     if (--obj->timer <= 0)
@@ -746,7 +746,7 @@ s32 popple_item_touch(struct Actor *item, struct Actor *unit, s32 kind)
         play_sound(0xA0, -1);
         break;
     default:
-        partner_link_update(item, unit, 0xFF);
+        enemy_attack_hit(item, unit, 0xFF);
         effect_spawn_at(0x2381, BASE_PX(unit), unit);
         contact_list_remove(item);
         break;
@@ -804,7 +804,7 @@ s32 popple_blows_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kin
 s32 popple_blows_touch(struct Actor *obj, struct Actor *other, s32 kind)
 {
     play_sound(0x12B, -1);
-    partner_link_update(obj, other, 0xFF);
+    enemy_attack_hit(obj, other, 0xFF);
     effect_spawn_at(0x2012, BASE_PX(obj), obj);
     obj->state = popple_blows_next;
     return 0;
@@ -873,7 +873,7 @@ s32 popple_dash_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind
 
 s32 popple_dash_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    partner_link_update(obj, partner, 0xFF);
+    enemy_attack_hit(obj, partner, 0xFF);
     contact_list_remove(obj);
     obj->posX = obj->target->part->homeX;
     sprite_set_action(obj, 8, 0, 0);
@@ -967,7 +967,7 @@ s32 egg_roll_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 
 s32 egg_roll_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    partner_link_update(obj, obj->target, 0xFF);
+    enemy_attack_hit(obj, obj->target, 0xFF);
     obj->state = egg_roll_left;
     return 0;
 }
@@ -1195,7 +1195,7 @@ void birdo_inhale_spit_out(struct Actor *obj)
         sprite_set_action(obj, 6, 0, 0);
         play_sound(0x85, -1);
         effect_spawn_at(0x2061, BASE_PX(obj), obj);
-        partner_link_update(obj, obj->target, 0xFF);
+        enemy_attack_hit(obj, obj->target, 0xFF);
         sprite_show(obj->target->sprite);
         obj->target->state = enemy_go_home_when_there;
         obj->state = birdo_inhale_end;
@@ -1344,7 +1344,7 @@ void egg_hatch_explode(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         effect_spawn_at(0x207A, BASE_PX(obj), obj);
-        partner_link_update(obj, obj->target, 0xFF);
+        enemy_attack_hit(obj, obj->target, 0xFF);
         obj->timer = 5;
         obj->state = egg_hatch_explode_end;
     }

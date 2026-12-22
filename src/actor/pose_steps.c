@@ -425,7 +425,7 @@ s32 glurp_spittle_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind
 
 s32 glurp_spittle_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    partner_link_update(obj, partner, 0xFF);
+    enemy_attack_hit(obj, partner, 0xFF);
     effect_spawn_at(0x1118, BASE_PX(obj), obj);
     actor_release(obj);
     return 0;
@@ -866,8 +866,8 @@ s32 goomdiver_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
     }
     heap_free_b(gActorSplinePath);
     target = obj->target;
-    resolve_contact_action(target, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                           HIT_BY(target) | HIT_HAMMER | HIT_COUNTER);
+    bro_attack_hit(target, obj, obj->posX / 0x100, obj->posZ / 0x100,
+                   HIT_BY(target) | HIT_HAMMER | HIT_COUNTER);
     sprite_set_action(obj, 1, 0, 0);
     obj->timer = 0x20;
     obj->state = goomdiver_hit_wait;

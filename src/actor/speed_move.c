@@ -207,7 +207,7 @@ s32 popple_thrown_touch(struct Actor *obj, struct Actor *partner, s32 kind)
     obj->posX = obj->target->part->homeX;
     obj->posY = obj->target->part->homeY;
     obj->posZ = obj->target->part->homeZ;
-    partner_link_update(obj, obj->target, 0xFF);
+    enemy_attack_hit(obj, obj->target, 0xFF);
     play_sound(0x55, -1);
     obj->drawDepth = obj->target->drawDepth - 2;
     sprite_set_action(obj, 3, 0x40AE, 0);
@@ -465,7 +465,7 @@ s32 quake_ripple_touch(struct Actor *obj, struct Actor *target, s32 kind)
 
 s32 quake_wave_touch(struct Actor *obj, struct Actor *part, s32 kind)
 {
-    u32 result = partner_link_update(obj, part, 0xFF);
+    u32 result = enemy_attack_hit(obj, part, 0xFF);
     obj->state = quake_wave_run;
     return result;
 }

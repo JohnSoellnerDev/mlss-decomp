@@ -1517,8 +1517,7 @@ s32 enemy_take_damage(void *attacker, struct Actor *victim, u32 damage)
         return 0;
     if (victim->sprite == NULL)
         body = &owner->body;
-    apply_partner_effect(attacker, body, damage, 0, body->posX / 0x100 + body->ofsX,
-                         body->posZ / 0x100 + body->ofsZ, 0);
+    hit_apply(attacker, body, damage, 0, body->posX / 0x100 + body->ofsX, body->posZ / 0x100 + body->ofsZ, 0);
     body->jumpInit = HIT_EFFECT_DEFAULT;
     if (owner->battleFlags.bits.staysUp)
         return 0;
@@ -1555,7 +1554,7 @@ void contact_list_add(struct Actor *obj, ContactHandler handler)
     {
         obj->link.activeNext = gWorld->objs;
         gWorld->objs = obj;
-        obj->handlers[0] = partner_link_update;
+        obj->handlers[0] = enemy_attack_hit;
         obj->handlers[1] = handler;
         obj->handlers[2] = handler;
         obj->handlers[3] = handler;
@@ -1570,7 +1569,7 @@ void contact_list_add_enemy(struct Actor *obj)
     {
         obj->link.activeNext = gWorld->objs;
         gWorld->objs = obj;
-        obj->handlers[0] = partner_link_update;
+        obj->handlers[0] = enemy_attack_hit;
         obj->handlers[1] = enemy_hit_by_jump;
         obj->handlers[2] = enemy_hit_by_hammer;
         obj->touchFlags.bits.contact = CONTACT_BODY;

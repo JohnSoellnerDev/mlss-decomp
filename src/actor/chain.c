@@ -237,7 +237,7 @@ void anuboo_beam_hit(struct Actor *obj)
 {
     if ((!obj->target->mode.bits.hurt) && obj->target->posZ == 0)
     {
-        partner_link_update(obj, obj->target, 0xFF);
+        enemy_attack_hit(obj, obj->target, 0xFF);
     }
     if (obj->timer-- <= 0)
     {
@@ -477,7 +477,7 @@ s32 kiss_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 
 s32 kiss_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    partner_link_update(obj, obj->target, 0xFF);
+    enemy_attack_hit(obj, obj->target, 0xFF);
     obj->state = kiss_burst_on_hero;
     sound_stop_song(0x11C);
     return 0;
@@ -667,8 +667,8 @@ s32 sand_cheep_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
     {
         return status;
     }
-    resolve_contact_action(partner, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                           HIT_BY(partner) | HIT_HAMMER | HIT_COUNTER);
+    bro_attack_hit(partner, obj, obj->posX / 0x100, obj->posZ / 0x100,
+                   HIT_BY(partner) | HIT_HAMMER | HIT_COUNTER);
     sprite_set_action(obj, 1, 0, 0);
     obj->targetX = 0x1E;
     obj->state = sand_cheep_hit_wait;

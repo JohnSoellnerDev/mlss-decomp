@@ -222,9 +222,9 @@ void bounce_adv_joint_hit(struct Actor *self)
     {
         gWorld->brosFlags.bits.bothReturn = 1;
         SET_HIT_STATUS(mario, 0, 0x100);
-        result = resolve_contact_action(mario, target, 0, 0,
-                                        HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(6) | HIT_AS_JUMP |
-                                            HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
+        result = bro_attack_hit(mario, target, 0, 0,
+                                HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(6) | HIT_AS_JUMP |
+                                    HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
         mario->count++;
         if (result == 1)
         {

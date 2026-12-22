@@ -272,7 +272,7 @@ s32 shell_contact_jump(struct Actor *body, struct Actor *other, s32 kind)
 
 s32 shell_contact_hurt(struct Actor *body, struct Actor *partner, s32 kind)
 {
-    partner_link_update(body, partner, kind);
+    enemy_attack_hit(body, partner, kind);
     effect_spawn_at(0x1CF9, POS_PX(body), body);
     return 0;
 }

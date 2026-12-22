@@ -619,9 +619,9 @@ void fire_bros_ball_fly(struct Actor *self)
 
     play_sound(0x63, -1);
     SET_HIT_STATUS(self, 0x28, 0x100);
-    resolve_contact_action(self, target, 0, 0,
-                           HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(2) | HIT_FIRE | HIT_PIERCES |
-                               HIT_REACHES | HIT_POISONS_SHORT | HIT_POPUP_ON_BODY);
+    bro_attack_hit(self, target, 0, 0,
+                   HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(2) | HIT_FIRE | HIT_PIERCES |
+                       HIT_REACHES | HIT_POISONS_SHORT | HIT_POPUP_ON_BODY);
     self->count++;
     SPAWN_HIT_EFFECT_AT(0x6A, target, 0, 0);
     actor_release(self);
@@ -915,9 +915,9 @@ void fire_adv_missed_ball_hit(struct Actor *self)
         play_sound(0x55, -1);
         mario->child->statusArg.bits.value = 0x46;
         mario->child->statusExtra = 0x100;
-        resolve_contact_action(mario->child, target, 0, 0,
-                               HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(3) | HIT_FIRE | HIT_PIERCES |
-                                   HIT_REACHES | HIT_POISONS_SHORT | HIT_POPUP_ON_BODY);
+        bro_attack_hit(mario->child, target, 0, 0,
+                       HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(3) | HIT_FIRE | HIT_PIERCES |
+                           HIT_REACHES | HIT_POISONS_SHORT | HIT_POPUP_ON_BODY);
         mario->child->count++;
         SPAWN_HIT_EFFECT_AT(0x7D, target, 0, 0);
         self->state = fire_adv_missed_ball_end;
@@ -1022,9 +1022,9 @@ void fire_adv_ball_fly(struct Actor *self)
 
     play_sound(0x63, -1);
     SET_HIT_STATUS(self, 0x28, 0x100);
-    resolve_contact_action(self, target, 0, 0,
-                           HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(2) | HIT_FIRE | HIT_PIERCES |
-                               HIT_REACHES | HIT_POISONS_SHORT | HIT_POPUP_ON_BODY);
+    bro_attack_hit(self, target, 0, 0,
+                   HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(2) | HIT_FIRE | HIT_PIERCES |
+                       HIT_REACHES | HIT_POISONS_SHORT | HIT_POPUP_ON_BODY);
     self->count++;
     SPAWN_HIT_EFFECT_AT(0x6A, target, 0, 0);
     self->state = fire_bros_ball_end;
@@ -1259,9 +1259,9 @@ void fire_adv_weak_ball_hit(struct Actor *self)
         target->part->battleFlags.bits.staysUp = 0;
         play_sound(0x55, -1);
         SET_HIT_STATUS(self, 0x19, 0x100);
-        resolve_contact_action(self, target, 0, 0,
-                               HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(4) | HIT_FIRE | HIT_PIERCES |
-                                   HIT_REACHES | HIT_POISONS | HIT_POPUP_ON_BODY);
+        bro_attack_hit(self, target, 0, 0,
+                       HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(4) | HIT_FIRE | HIT_PIERCES |
+                           HIT_REACHES | HIT_POISONS | HIT_POPUP_ON_BODY);
         self->count++;
         if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
         {
@@ -1393,9 +1393,9 @@ void fire_adv_good_ball_hit(struct Actor *self)
         target->part->battleFlags.bits.staysUp = 0;
         play_sound(0x9D, -1);
         SET_HIT_STATUS(self, 0x5F, 0x100);
-        resolve_contact_action(self, target, 0, 0,
-                               HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(5) | HIT_FIRE | HIT_PIERCES |
-                                   HIT_REACHES | HIT_POISONS | HIT_POPUP_ON_BODY);
+        bro_attack_hit(self, target, 0, 0,
+                       HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(5) | HIT_FIRE | HIT_PIERCES |
+                           HIT_REACHES | HIT_POISONS | HIT_POPUP_ON_BODY);
         self->count++;
         if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
         {

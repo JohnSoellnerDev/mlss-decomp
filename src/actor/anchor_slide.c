@@ -87,8 +87,8 @@ void fawful_ball_fly_back(struct Actor *obj)
         effect_spawn_at(0x226E, HOME_PX(obj->part), obj);
         hitObj = &obj->part->body;
         hitOwner = hitObj->target;
-        resolve_contact_action(hitOwner, hitObj, hitObj->posX / 0x100, hitObj->posZ / 0x100,
-                               HIT_BY(hitOwner) | HIT_HAMMER | HIT_COUNTER);
+        bro_attack_hit(hitOwner, hitObj, hitObj->posX / 0x100, hitObj->posZ / 0x100,
+                       HIT_BY(hitOwner) | HIT_HAMMER | HIT_COUNTER);
         sprite_set_action(hitObj, 1, 0, 0);
         obj->targetX = 30;
         obj->state = fawful_ball_vanish;
@@ -877,8 +877,8 @@ void fawful_dive_crash(struct Actor *obj)
     {
         obj->sprite->rotation = 0;
         target = obj->target;
-        resolve_contact_action(target, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                               HIT_BY(target) | HIT_HAMMER | HIT_COUNTER);
+        bro_attack_hit(target, obj, obj->posX / 0x100, obj->posZ / 0x100,
+                       HIT_BY(target) | HIT_HAMMER | HIT_COUNTER);
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, 1, 0, 0);
         obj->timer = 0x1E;
@@ -931,7 +931,7 @@ s32 fawful_ball_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     play_sound(0xAD, -1);
     effect_spawn_at(0x226E, HOME_PX(obj->target->part), obj);
-    partner_link_update(obj, obj->target, 0xFF);
+    enemy_attack_hit(obj, obj->target, 0xFF);
     obj->state = NULL;
     actor_release(obj);
     return 0;

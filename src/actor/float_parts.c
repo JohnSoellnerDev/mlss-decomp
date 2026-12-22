@@ -313,7 +313,7 @@ void clumph_quake_hit(struct Actor *body)
     dist = SQRT(dx * dx + dy * (dy * 4));                                       \
     if (dist - 8 < (radius) && (radius) < dist + 8 && (hero)->baseZ <= 0x7FF && \
         ((hero)->mode.bits.side == SIDE_HERO && !(hero)->mode.bits.hurt))       \
-        partner_link_update(body, hero, 0xFF);
+        enemy_attack_hit(body, hero, 0xFF);
 
 /* Moves the clouds of a quake, which form a half ring of the given number, and ends it when none is on the screen. */
 #define QUAKE_SPREAD(body, accel, count)                                            \
@@ -624,7 +624,7 @@ void jojora_breath_end(struct Actor *body)
                 if (attachment->sprite->scaleY == 0x100)
                 {
                     effect_spawn_at(0xE8, BASE_PX(attachment), hero);
-                    partner_link_update(body, hero, 0xFF);
+                    enemy_attack_hit(body, hero, 0xFF);
                 }
                 else
                 {

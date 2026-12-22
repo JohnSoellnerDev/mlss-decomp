@@ -122,13 +122,13 @@ void bowletta_countdown_blowing(struct Actor *obj)
     hero = &gWorld->slots[SLOT_MARIO]->body;
     if (hero->part->hp != 0 && hero->posZ <= 0 && obj->u.dx == 0)
     {
-        partner_link_update(obj, hero, 0xFF);
+        enemy_attack_hit(obj, hero, 0xFF);
         obj->u.dx = 1;
     }
     hero = &gWorld->slots[SLOT_LUIGI]->body;
     if (hero->part->hp != 0 && hero->posZ <= 0 && obj->dy == 0)
     {
-        partner_link_update(obj, hero, 0xFF);
+        enemy_attack_hit(obj, hero, 0xFF);
         obj->dy = 1;
     }
     if (--obj->timer <= 0)
@@ -313,8 +313,8 @@ void bowletta_meteors_rain(struct Actor *obj)
 {
     if (obj->work.meteors.hit != 0)
     {
-        resolve_contact_action(obj->target, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                               HIT_BY(obj->target) | HIT_HAMMER | HIT_COUNTER);
+        bro_attack_hit(obj->target, obj, obj->posX / 0x100, obj->posZ / 0x100,
+                       HIT_BY(obj->target) | HIT_HAMMER | HIT_COUNTER);
         sprite_set_action(obj, 1, 0, 0);
         obj->u.dx = 0x1E;
         obj->state = bowletta_meteors_hurt;
@@ -344,8 +344,8 @@ void bowletta_meteors_last(struct Actor *obj)
 {
     if (obj->work.meteors.hit != 0)
     {
-        resolve_contact_action(obj->target, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                               HIT_BY(obj->target) | HIT_HAMMER | HIT_COUNTER);
+        bro_attack_hit(obj->target, obj, obj->posX / 0x100, obj->posZ / 0x100,
+                       HIT_BY(obj->target) | HIT_HAMMER | HIT_COUNTER);
         sprite_set_action(obj, 1, 0, 0);
         obj->u.dx = 0x1E;
         obj->state = bowletta_meteors_hurt;
@@ -504,7 +504,7 @@ void bowletta_meteors_end(struct Actor *obj)
 
 s32 meteor_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    partner_link_update(obj, partner, 0xFF);
+    enemy_attack_hit(obj, partner, 0xFF);
     place_effect_at_base(obj, 0x25B9);
     actor_release(obj);
     return 0;

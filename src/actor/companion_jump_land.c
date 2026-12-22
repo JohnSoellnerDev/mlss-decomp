@@ -308,7 +308,7 @@ void sweep_laser_sweep(struct Actor *body)
                        (toY - fromY) * (gCosineTable[(tick / 0x100) & 0xFF] / 0x40)) /
                       0x2000;
                 if (dot * dot <= 0xFFF)
-                    partner_link_update(body, hero, 0xFF);
+                    enemy_attack_hit(body, hero, 0xFF);
             }
         }
     }
@@ -551,7 +551,7 @@ s32 thrown_head_hit_by_jump(struct Actor *target, struct Actor *attacker, s32 ki
     {
         s32 damage = counter_damage(attacker, target, attacker->part->damageScale);
 
-        apply_partner_effect(attacker, target, damage, 0, attacker->posX / 0x100, attacker->posZ / 0x100, 0);
+        hit_apply(attacker, target, damage, 0, attacker->posX / 0x100, attacker->posZ / 0x100, 0);
         thrown_head_stop(target);
         target->timer = 8;
     }
@@ -566,7 +566,7 @@ s32 thrown_head_hit_by_hammer(struct Actor *body, struct Actor *other, s32 kind)
     {
         s32 damage = counter_damage(other, body, other->part->damageScale);
 
-        apply_partner_effect(other, body, damage, 0, other->posX / 0x100, other->posZ / 0x100, 0);
+        hit_apply(other, body, damage, 0, other->posX / 0x100, other->posZ / 0x100, 0);
         thrown_head_stop(body);
         body->timer = 8;
     }
@@ -801,9 +801,9 @@ void wand_fireball_fly_back(struct Actor *body)
         struct Actor *member = body->part->body.target;
 
         play_sound(0xAD, -1);
-        resolve_contact_action(member, partner, 0, 0,
-                               (member->part->id != -1) ? HIT_LUIGI | HIT_HAMMER | HIT_COUNTER
-                                                        : HIT_MARIO | HIT_HAMMER | HIT_COUNTER);
+        bro_attack_hit(member, partner, 0, 0,
+                       (member->part->id != -1) ? HIT_LUIGI | HIT_HAMMER | HIT_COUNTER
+                                                : HIT_MARIO | HIT_HAMMER | HIT_COUNTER);
         partner->jumpInit = 0x193;
         effect_spawn_at(0x2659, POS_PX(partner), partner);
         sprite_hide(body->sprite);
@@ -844,7 +844,7 @@ s32 wand_fireball_hit_by_hammer(struct Actor *body, struct Actor *other, s32 kin
 
 s32 wand_fireball_touch(struct Actor *body, struct Actor *partner, s32 kind)
 {
-    s32 result = partner_link_update(body, partner, kind);
+    s32 result = enemy_attack_hit(body, partner, kind);
     effect_spawn_at(0x2651, POS_PX(body), body);
     actor_release(body);
     return result;

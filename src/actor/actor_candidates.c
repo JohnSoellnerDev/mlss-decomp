@@ -502,9 +502,9 @@ s32 enemy_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
     result = query_contact_inline(obj, partner, kind);
     if (result != 0)
         return result;
-    result = resolve_contact_action(partner, obj, 0, 0,
-                                    partner->part->id == PART_ID_MARIO ? HIT_MARIO | HIT_COUNTER_JUMP
-                                                                       : HIT_LUIGI | HIT_COUNTER_JUMP);
+    result = bro_attack_hit(partner, obj, 0, 0,
+                            partner->part->id == PART_ID_MARIO ? HIT_MARIO | HIT_COUNTER_JUMP
+                                                               : HIT_LUIGI | HIT_COUNTER_JUMP);
     if (result > 0)
         return result;
     rec = obj->part;
@@ -723,9 +723,9 @@ s32 enemy_hit_by_hammer(struct Actor *a, struct Actor *partner, s32 kind)
     result = hammer_contact_check(a, partner, kind);
     if (result != 0)
         return result;
-    result = resolve_contact_action(partner, a, 0, 0,
-                                    partner->part->id == PART_ID_MARIO ? HIT_MARIO | HIT_COUNTER_HAMMER
-                                                                       : HIT_LUIGI | HIT_COUNTER_HAMMER);
+    result = bro_attack_hit(partner, a, 0, 0,
+                            partner->part->id == PART_ID_MARIO ? HIT_MARIO | HIT_COUNTER_HAMMER
+                                                               : HIT_LUIGI | HIT_COUNTER_HAMMER);
     if (result > 0)
         return result;
     rec = a->part;
@@ -2053,7 +2053,7 @@ s32 dry_bones_head_hit_by_jump(struct Actor *body, struct Actor *other, s32 kind
     {
         s32 damage = counter_damage(other, body, other->part->damageScale);
 
-        apply_partner_effect(other, body, damage, 0, other->posX / 0x100, other->posZ / 0x100, 0);
+        hit_apply(other, body, damage, 0, other->posX / 0x100, other->posZ / 0x100, 0);
         dry_bones_head_knocked_back(body);
         body->timer = 8;
     }
@@ -2068,7 +2068,7 @@ s32 dry_bones_head_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kin
     {
         s32 damage = counter_damage(other, obj, other->part->damageScale);
 
-        apply_partner_effect(other, obj, damage, 0, other->posX / 0x100, other->posZ / 0x100, 0);
+        hit_apply(other, obj, damage, 0, other->posX / 0x100, other->posZ / 0x100, 0);
         dry_bones_head_knocked_back(obj);
         obj->timer = 8;
     }
@@ -2262,7 +2262,7 @@ s32 rex_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 s32 rex_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x6C);
-    return partner_link_update(obj, partner, kind);
+    return enemy_attack_hit(obj, partner, kind);
 }
 
 /* The Rex's attack: walks up to the hero and charges. */
@@ -2615,7 +2615,7 @@ s32 beanie_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 s32 beanie_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
-    return partner_link_update(obj, partner, kind);
+    return enemy_attack_hit(obj, partner, kind);
 }
 
 void goomba_charge_wind_up(struct Actor *obj)

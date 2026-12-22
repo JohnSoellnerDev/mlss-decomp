@@ -797,7 +797,7 @@ s32 popple_rush_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 s32 popple_rush_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x11A);
-    return partner_link_update(obj, partner, kind);
+    return enemy_attack_hit(obj, partner, kind);
 }
 
 /* Turns to the hero he has chosen. */

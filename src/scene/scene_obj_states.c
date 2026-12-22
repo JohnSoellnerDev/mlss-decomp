@@ -764,7 +764,7 @@ void obj_wait_blend_then_detach(struct Actor *obj)
     {
         sprite_set_action(obj, 1, 0, 0);
         contact_list_add_enemy(obj);
-        obj->handlers[1] = partner_link_update;
+        obj->handlers[1] = enemy_attack_hit;
     }
     count = (s8)obj->target->drawDepth;
     if (obj->work.scene.phase != 0)
@@ -1044,8 +1044,8 @@ void obj_link_owner_part(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
-        resolve_contact_action(obj->target, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                               HIT_BY(obj->target) | HIT_HAMMER | HIT_COUNTER);
+        bro_attack_hit(obj->target, obj, obj->posX / 0x100, obj->posZ / 0x100,
+                       HIT_BY(obj->target) | HIT_HAMMER | HIT_COUNTER);
         obj->jumpInit = 0x1B45;
         obj->state = obj_place_scene_target;
         play_sound(0xAD, -1);
@@ -1331,13 +1331,13 @@ void obj_idle_anim_3(struct Actor *obj)
 }
 
 /* Detaches the object from the scene: stops its sprite action, clears its state and unlinks it from
- * the world's link list (partner_link_update with 0xFF). Also the world's link callback once the
+ * the world's link list (enemy_attack_hit with 0xFF). Also the world's link callback once the
  * world is free (see obj_wait_world_then_flags). */
 void obj_detach_from_scene(struct Actor *obj)
 {
     sprite_set_action(obj, -1, -1, 0);
     obj->state = NULL;
-    partner_link_update(&gWorld->slots[0]->body, obj, 0xFF);
+    enemy_attack_hit(&gWorld->slots[0]->body, obj, 0xFF);
 }
 
 /* Steps the object's motion; once the motion has finished, drops its sprite action and state. */
@@ -1372,7 +1372,7 @@ void obj_wait_world_then_flags(struct Actor *obj)
 }
 
 /* Follows the owner: while the owner is not flagged 0x80 and is at or above this object, links it to the owner
-   (partner_link_update, value 0xFF). When this object's sprite has finished, spawns effect 0x2764 where it is,
+   (enemy_attack_hit, value 0xFF). When this object's sprite has finished, spawns effect 0x2764 where it is,
    releases it and plays sounds 0x88 and 0xA3. */
 void obj_move_toward_owner(struct Actor *obj)
 {
@@ -1380,7 +1380,7 @@ void obj_move_toward_owner(struct Actor *obj)
 
     if (!target->mode.bits.hurt && target->baseZ <= obj->baseZ)
     {
-        partner_link_update(obj, target, 0xFF);
+        enemy_attack_hit(obj, target, 0xFF);
     }
     if (obj->sprite->flags.bits.animDone)
     {

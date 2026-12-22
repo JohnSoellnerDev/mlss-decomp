@@ -145,7 +145,7 @@ void blooper_dive_return(struct Actor *obj)
 
 s32 blooper_dive_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    partner_link_update(obj, partner, kind);
+    enemy_attack_hit(obj, partner, kind);
     obj->motionLeft = 0;
     obj->state = blooper_dive_return;
     return 0;
@@ -788,8 +788,8 @@ s32 gritty_goomba_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 ki
         return found;
     }
     sound_stop_song(0x81);
-    resolve_contact_action(partner, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                           HIT_BY(partner) | HIT_HAMMER | HIT_COUNTER);
+    bro_attack_hit(partner, obj, obj->posX / 0x100, obj->posZ / 0x100,
+                   HIT_BY(partner) | HIT_HAMMER | HIT_COUNTER);
     obj->state = enemy_go_home_when_there;
     return 0;
 }
@@ -797,7 +797,7 @@ s32 gritty_goomba_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 ki
 s32 gritty_goomba_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
-    partner_link_update(obj, partner, 0xFF);
+    enemy_attack_hit(obj, partner, 0xFF);
     obj->state = enemy_go_home_when_there;
     return 0;
 }

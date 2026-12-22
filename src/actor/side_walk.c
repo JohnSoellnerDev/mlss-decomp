@@ -197,7 +197,7 @@ s32 hermie_shot_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind
 s32 hermie_shot_touch(struct Actor *obj, struct Actor *other, s32 kind)
 {
     effect_spawn_at(0x1E01, BASE_PX(obj), obj);
-    partner_link_update(obj, other, 0xFF);
+    enemy_attack_hit(obj, other, 0xFF);
     actor_release(obj);
     return 0;
 }
@@ -239,14 +239,14 @@ s32 hermie_claw_hit_by_jump(struct Actor *obj, struct Actor *other, s32 kind)
         part = gWorld->slots[1];
     }
     claw = &part->body;
-    resolve_contact_action(other, claw, claw->posX / 0x100, claw->posZ / 0x100, HIT_BY(other) | HIT_COUNTER);
+    bro_attack_hit(other, claw, claw->posX / 0x100, claw->posZ / 0x100, HIT_BY(other) | HIT_COUNTER);
     return 0;
 }
 
 s32 hermie_claw_touch(struct Actor *obj, struct Actor *other, s32 kind)
 {
     obj->work.turn.time = 1;
-    partner_link_update(obj, other, 0xFF);
+    enemy_attack_hit(obj, other, 0xFF);
     return 0;
 }
 
@@ -681,7 +681,7 @@ void oho_jee_round_arrive(struct Actor *obj)
 
 s32 oho_jee_circle_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    partner_link_update(obj, partner, 0xFF);
+    enemy_attack_hit(obj, partner, 0xFF);
     obj->state = oho_jee_circle_run;
     return 0;
 }
@@ -780,7 +780,7 @@ void oho_jee_circle_hop_up(struct Actor *obj)
 
 s32 oho_jee_round_touch(struct Actor *obj, struct Actor *part, s32 kind)
 {
-    partner_link_update(obj, part, 0xFF);
+    enemy_attack_hit(obj, part, 0xFF);
     switch (obj->work.sway.step)
     {
     case 0:
@@ -944,7 +944,7 @@ void sister_hug_release(struct Actor *obj)
     {
         sprite_show(obj->target->sprite);
         obj->target->state = NULL;
-        partner_link_update(obj, obj->target, 0xFF);
+        enemy_attack_hit(obj, obj->target, 0xFF);
         if (obj->work.sister.look == 0)
         {
             sprite_set_action(obj, 0, 0x4112, 0);
@@ -1101,7 +1101,7 @@ void sister_roll_hero_fly(struct Actor *obj)
             carried->posZ = carried->part->homeZ;
             obj->work.sister.look = obj->targetZ;
             carried->state = NULL;
-            partner_link_update(obj, carried, 0xFF);
+            enemy_attack_hit(obj, carried, 0xFF);
             sprite_show(obj->child->sprite);
             if (obj->work.sister.look == 0)
             {

@@ -232,7 +232,7 @@
             hit = (hits) | HIT_STEP(weakStep);                                           \
             SET_HIT_STATUS(hero, 0, 0x100);                                              \
         }                                                                                \
-        contact = resolve_contact_action(hero, target, 0, 0, hit);                       \
+        contact = bro_attack_hit(hero, target, 0, 0, hit);                               \
         (hero)->count++;                                                                 \
         if (!(hit & HIT_PIERCES) && contact == 1)                                        \
         {                                                                                \

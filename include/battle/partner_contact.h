@@ -7,7 +7,8 @@ struct Actor;
 
 /* Resolves contacts between partner heroes and the hits, marker damage and effects that follow. */
 
-/* A hero's hit (resolve_contact_action, action_factor): which attack it is ... */
+/* The hits of a battle: how much damage an attack does, what else it does to the target (statuses, items, HP
+ * for the attacker) and what is shown of it. */
 #define HIT_MARIO 0
 #define HIT_LUIGI 1
 #define HIT_WEAPON 6 /* mask of the next three */
@@ -49,14 +50,14 @@ struct Actor;
     (HIT_HAMMER | HIT_COUNTER | HIT_AS_HAMMER | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_GROUND)
 #define HIT_BY(hero) ((hero)->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI)
 
-s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 unusedX, s32 unusedZ, s32 hit);
-s32 partner_link_update(struct Actor *obj, struct Actor *partner, s32 kind);
-u32 hero_random_offset(struct Actor *obj);
+s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 unusedZ, s32 hit);
+s32 enemy_attack_hit(struct Actor *enemy, struct Actor *target, s32 kind);
+u32 poison_hurt(struct Actor *actor);
 /* Deals `strength` damage from a to b (scaled, subtracted from b's owner's HP) and records the hit on b. */
-void apply_partner_effect(struct Actor *attacker, struct Actor *target, s32 amount, s32 code_idx, s32 pos_x,
-                          s32 pos_z, s32 extra);
-void attach_marker_to_part(struct Actor *obj, struct Actor *marker, s32 damage, s32 column, s32 arg5,
-                           s32 arg6, s32 arg7);
-s32 action_factor(struct Actor *obj, struct Actor *target, s32 hit);
+void hit_apply(struct Actor *attacker, struct Actor *target, s32 amount, s32 row, s32 popupX, s32 popupZ,
+               s32 popupKind);
+void hit_apply_to_bro(struct Actor *attacker, struct Actor *target, s32 damage, s32 column, s32 popupX,
+                      s32 popupZ, s32 popupKind);
+s32 bro_attack_damage(struct Actor *obj, struct Actor *target, s32 hit);
 
 #endif /* GUARD_BATTLE_PARTNER_CONTACT_H */

@@ -235,7 +235,7 @@ s32 chuckolator_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind
 
 s32 chuckolator_charge_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    partner_link_update(obj, obj->target, 0xFF);
+    enemy_attack_hit(obj, obj->target, 0xFF);
     sprite_set_action(obj, 5, 0, 0);
     MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->baseZ, 0x400);
     obj->timer = 0xA;
@@ -271,7 +271,7 @@ s32 chuckolator_shot_hit_by_jump(struct Actor *obj, struct Actor *other, s32 kin
 
 s32 chuckolator_shot_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    partner_link_update(obj, obj->target, 0xFF);
+    enemy_attack_hit(obj, obj->target, 0xFF);
     return 0;
 }
 
@@ -311,7 +311,7 @@ s32 chuckolator_wave_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32
 
 s32 chuckolator_wave_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    partner_link_update(obj, obj->target, 0xFF);
+    enemy_attack_hit(obj, obj->target, 0xFF);
     obj->state = chuckolator_wave_roll;
     return 0;
 }
@@ -529,7 +529,7 @@ void mom_fireball_return(struct Actor *obj)
             enemy = &gWorld->slots[i]->body;
             if (enemy->mode.bits.side == SIDE_ENEMY)
             {
-                resolve_contact_action(body->target, enemy, enemy->posX / 0x100, enemy->posZ / 0x100, hit);
+                bro_attack_hit(body->target, enemy, enemy->posX / 0x100, enemy->posZ / 0x100, hit);
                 sprite_set_action(enemy, 1, 0, 0);
             }
         }
@@ -687,7 +687,7 @@ void mom_piranha_lash_go_home(struct Actor *obj)
 s32 mom_piranha_lash_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     effect_spawn_at(0x1C4A, BASE_PX(partner), obj);
-    partner_link_update(obj, partner, 0xFF);
+    enemy_attack_hit(obj, partner, 0xFF);
     if (obj->targetX == 0)
     {
         obj->state = mom_piranha_lash_swing_back;
@@ -773,11 +773,11 @@ s32 mom_fireball_touch(struct Actor *obj, struct Actor *partner, s32 kind)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     if (mario->mode.bits.side == SIDE_HERO)
     {
-        partner_link_update(obj, mario, 0xFF);
+        enemy_attack_hit(obj, mario, 0xFF);
     }
     if (luigi->mode.bits.side == SIDE_HERO)
     {
-        partner_link_update(obj, luigi, 0xFF);
+        enemy_attack_hit(obj, luigi, 0xFF);
     }
     obj->state = NULL;
     actor_release(obj);

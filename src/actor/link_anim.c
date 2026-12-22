@@ -419,11 +419,11 @@ void lightning_impact(struct Actor *obj)
         case LIGHTNING_OVER_MARIO:
         case LIGHTNING_OVER_BOTH:
             if (!bodyA->mode.bits.hurt && bodyA->posZ > 0x1000)
-                partner_link_update(obj, bodyA, 0xFF);
+                enemy_attack_hit(obj, bodyA, 0xFF);
             break;
         default:
             if (!bodyA->mode.bits.hurt && bodyA->posZ == 0)
-                partner_link_update(obj, bodyA, 0xFF);
+                enemy_attack_hit(obj, bodyA, 0xFF);
             break;
         }
     }
@@ -434,11 +434,11 @@ void lightning_impact(struct Actor *obj)
         case LIGHTNING_OVER_LUIGI:
         case LIGHTNING_OVER_BOTH:
             if (!bodyB->mode.bits.hurt && bodyB->posZ > 0x1000)
-                partner_link_update(obj, bodyB, 0xFF);
+                enemy_attack_hit(obj, bodyB, 0xFF);
             break;
         default:
             if (!bodyB->mode.bits.hurt && bodyB->posZ == 0)
-                partner_link_update(obj, bodyB, 0xFF);
+                enemy_attack_hit(obj, bodyB, 0xFF);
             break;
         }
     }
@@ -581,7 +581,7 @@ void dark_ball_sink(struct Actor *shot)
         {
             shot->part->onceScale = 0;
         }
-        partner_link_update(shot, shot->target, 0xFF);
+        enemy_attack_hit(shot, shot->target, 0xFF);
         play_sound(0x3B, -1);
         shot->part->onceScale = 0x100;
         effect_spawn_at(0x2A0C, BASE_PX(shot), shot);
@@ -805,8 +805,8 @@ void phantom_fly_back(struct Actor *obj)
         shooter = &gWorld->slots[gPhantomHammerHero + SLOT_MARIO]->body;
         if (gPhantomTarget != NULL)
         {
-            resolve_contact_action(shooter, gPhantomTarget, gPhantomTarget->posX / 0x100,
-                                   gPhantomTarget->posZ / 0x100, HIT_BY(shooter) | HIT_HAMMER | HIT_COUNTER);
+            bro_attack_hit(shooter, gPhantomTarget, gPhantomTarget->posX / 0x100,
+                           gPhantomTarget->posZ / 0x100, HIT_BY(shooter) | HIT_HAMMER | HIT_COUNTER);
         }
         play_sound(0xCC, -1);
         effect_spawn_at(0x2A76, BASE_PX(obj), obj);
@@ -1039,7 +1039,7 @@ s32 phantom_touch(struct Actor *obj, struct Actor *partner, s32 kind)
     struct Actor *child;
 
     effect_spawn_at(0x2A7E, BASE_PX(obj), obj);
-    partner_link_update(obj, partner, 0xFF);
+    enemy_attack_hit(obj, partner, 0xFF);
     contact_list_remove(obj);
     actor_release(obj);
     for (child = obj->part->body.child; child != NULL; child = child->child)

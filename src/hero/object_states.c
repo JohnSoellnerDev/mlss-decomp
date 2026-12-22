@@ -163,9 +163,9 @@ void thunder_adv_weak_hit(struct Actor *self)
         play_sound(0x55, -1);
         actor_release(luigi->child);
         SET_HIT_STATUS(luigi, 0, 0xE6);
-        resolve_contact_action(luigi, target, 0, 0,
-                               HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(4) | HIT_THUNDER |
-                                   HIT_PIERCES | HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
+        bro_attack_hit(luigi, target, 0, 0,
+                       HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(4) | HIT_THUNDER | HIT_PIERCES |
+                           HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
         luigi->count++;
         SPAWN_HIT_EFFECT_AT(0x6C4, target, 0, 0);
         HERO_PLAY_ONCE(luigi, 0xF, 0x2066);
@@ -435,9 +435,9 @@ void thunder_adv_enemy_tossed(struct Actor *self)
     self->part->battleFlags.bits.bit3 = 1;
     self->part->battleFlags.bits.staysUp = 1;
     SET_HIT_STATUS(luigi, 0x46, 0xCC);
-    resolve_contact_action(luigi, self, 0, 0,
-                           HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(5) | HIT_THUNDER | HIT_PIERCES |
-                               HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
+    bro_attack_hit(luigi, self, 0, 0,
+                   HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(5) | HIT_THUNDER | HIT_PIERCES |
+                       HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
     luigi->count++;
     SPAWN_HIT_EFFECT_AT(0x6C4, self, 0, 0);
     self->work.partner.joined = 0;
@@ -564,9 +564,9 @@ void thunder_adv_enemy_blasted(struct Actor *self)
     if (self->part->template->reaction.byte & REACTION_AVOIDS_HAMMER)
     {
         SET_HIT_STATUS(luigi, 0x48, 0xF3);
-        resolve_contact_action(luigi, self, 0, 0,
-                               HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(6) | HIT_THUNDER |
-                                   HIT_PIERCES | HIT_REACHES | HIT_LOWERS_POW | HIT_POPUP_ON_GROUND);
+        bro_attack_hit(luigi, self, 0, 0,
+                       HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(6) | HIT_THUNDER | HIT_PIERCES |
+                           HIT_REACHES | HIT_LOWERS_POW | HIT_POPUP_ON_GROUND);
         luigi->count++;
         SPAWN_HIT_EFFECT_AT(0x6C4, self, 0, 0);
         self->state = NULL;
@@ -574,9 +574,9 @@ void thunder_adv_enemy_blasted(struct Actor *self)
     }
     self->part->battleFlags.bits.staysUp = 1;
     SET_HIT_STATUS(luigi, 0x48, 0xF3);
-    resolve_contact_action(luigi, self, 0, 0,
-                           HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(6) | HIT_THUNDER | HIT_PIERCES |
-                               HIT_REACHES | HIT_LOWERS_POW | HIT_POPUP_ON_GROUND);
+    bro_attack_hit(luigi, self, 0, 0,
+                   HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(6) | HIT_THUNDER | HIT_PIERCES |
+                       HIT_REACHES | HIT_LOWERS_POW | HIT_POPUP_ON_GROUND);
     luigi->count++;
     SPAWN_HIT_EFFECT_AT(0x6C4, self, 0, 0);
 

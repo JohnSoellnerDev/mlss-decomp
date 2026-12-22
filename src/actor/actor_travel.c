@@ -947,7 +947,7 @@ void pillar_beam_burn(struct Actor *obj)
     struct Actor *target = obj->target;
 
     if (!target->mode.bits.hurt && target->posZ == 0)
-        partner_link_update(obj, target, 0xFF);
+        enemy_attack_hit(obj, target, 0xFF);
     if (obj->timer-- <= 0)
     {
         if (obj->part->body.child == NULL)
@@ -1239,7 +1239,7 @@ void bowser_fire_burn(struct Actor *obj)
     struct Actor *target = obj->target;
 
     if (!target->mode.bits.hurt && target->posZ == 0)
-        partner_link_update(obj, target, 0xFF);
+        enemy_attack_hit(obj, target, 0xFF);
     if (obj->timer-- <= 0)
     {
         sprite_set_action(obj, 7, 0, 0);

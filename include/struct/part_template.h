@@ -120,7 +120,7 @@ union PartElementByte
  * BattleWork.templates. */
 struct PartTemplate
 {
-    u32 **names; /* one string per language */
+    u8 ***names; /* per language */
     u8 level;
     u8 filler5;
     u16 hp;

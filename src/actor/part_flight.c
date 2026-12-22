@@ -603,7 +603,7 @@ static inline void shock_wave_create(struct Actor *obj, s32 first)
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && (hero)->baseZ >= 0 && (hero)->baseZ <= 0x7FF && \
         done == 0)                                                                                       \
     {                                                                                                    \
-        partner_link_update(wave, hero, 0xFF);                                                           \
+        enemy_attack_hit(wave, hero, 0xFF);                                                              \
         done = 1;                                                                                        \
     }
 

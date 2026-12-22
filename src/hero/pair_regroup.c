@@ -205,9 +205,9 @@ void swing_bros_missed_hop(struct Actor *self)
         {
             play_sound(0x63, -1);
             SET_HIT_STATUS(luigi, 0, 0x100);
-            result = resolve_contact_action(luigi, target, 0, 0,
-                                            HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND |
-                                                HIT_STEP(0) | HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);
+            result = bro_attack_hit(luigi, target, 0, 0,
+                                    HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(0) |
+                                        HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);
             luigi->count++;
             if (result == 1)
             {
@@ -536,9 +536,9 @@ void swing_bros_slip_hit(struct Actor *self)
     play_sound(0x55, -1);
     actor_release(mario->child);
     SET_HIT_STATUS(luigi, 0, 0x100);
-    linked = resolve_contact_action(luigi, target, 0, 0,
-                                    HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(1) |
-                                        HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);
+    linked = bro_attack_hit(luigi, target, 0, 0,
+                            HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(1) | HIT_AS_JUMP |
+                                HIT_REACHES | HIT_POPUP_ON_BODY);
     luigi->count++;
     if (linked == 1)
     {
@@ -581,74 +581,74 @@ void swing_bros_slip_hit(struct Actor *self)
 
 /* Luigi in the air: B on time, from `pressLead` frames before the target on, makes him kick it (goodStep) and bounce
  * off it; else he bumps into it (badStep) */
-#define SWING_BROS_FLY(self, slowLead, pressLead, badStep, goodStep, badEffect, goodEffect)             \
-    {                                                                                                   \
-        struct Actor *mario;                                                                            \
-        struct Actor *luigi;                                                                            \
-        struct Actor *target;                                                                           \
-        s32 end;                                                                                        \
-        s32 arrival;                                                                                    \
-        s32 rate;                                                                                       \
-        s32 slowStart;                                                                                  \
-        s32 pressStart;                                                                                 \
-        s32 press;                                                                                      \
-        s32 hurt;                                                                                       \
-                                                                                                        \
-        mario = &gWorld->slots[SLOT_MARIO]->body;                                                       \
-        luigi = &gWorld->slots[SLOT_LUIGI]->body;                                                       \
-        target = (self)->target;                                                                        \
-        end = PATH_END;                                                                                 \
-        arrival = PATH_END;                                                                             \
-        path_step(luigi);                                                                               \
-        rate = luigi->motionStart;                                                                      \
-        slowStart = end - rate * (slowLead);                                                            \
-        pressStart = end - rate * (pressLead);                                                          \
-        if (luigi->progress < end)                                                                      \
-            luigi->flags.bits.absTarget = 0;                                                            \
-        if (TIMING_RESULT(luigi) == TIMING_PENDING)                                                     \
-        {                                                                                               \
-            PRESS_SLOW_DOWN(luigi, slowStart, 40, mario, luigi, target);                                \
-            PRESS_WINDOW(luigi, pressStart, end, luigi, B_BUTTON, 0x18, 0, 2, 0x2E, 0, mario, luigi,    \
-                         target);                                                                       \
-        }                                                                                               \
-        if (TIMING_RESULT(luigi) == TIMING_PENDING)                                                     \
-        {                                                                                               \
-            PRESS_MISSED(luigi, end, luigi, B_BUTTON, 0x2E, 0, mario, luigi, target);                   \
-        }                                                                                               \
-        press = TIMING_RESULT(luigi);                                                                   \
-        if (press != TIMING_PENDING && step_in_window(luigi, arrival, end) && press == TIMING_HIT)      \
-        {                                                                                               \
-            actor_release(mario->child);                                                                \
-            HERO_PLAY_ONCE(luigi, 0xD, 0x2061);                                                         \
-            target->part->battleFlags.bits.staysUp = 1;                                                 \
-            SET_HIT_STATUS(luigi, 0, 0x100);                                                            \
-            resolve_contact_action(luigi, target, 0, 0,                                                 \
-                                   HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (goodStep) |   \
-                                       HIT_AS_JUMP | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);    \
-            luigi->count++;                                                                             \
-            SPAWN_HIT_EFFECT(goodEffect, target);                                                       \
-            if (ACTOR_ACTIVE(self))                                                                     \
-                (self)->state = swing_bros_good_hit;                                                    \
-            return;                                                                                     \
-        }                                                                                               \
-        if (!luigi->flags.motion.done)                                                                  \
-            return;                                                                                     \
-        play_sound(0x63, -1);                                                                           \
-        actor_release(mario->child);                                                                    \
-        HERO_PLAY_ONCE(luigi, 6, 0x2061);                                                               \
-        SET_HIT_STATUS(luigi, 0, 0x100);                                                                \
-        hurt = resolve_contact_action(luigi, target, 0, 0,                                              \
-                                      HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (badStep) | \
-                                          HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);               \
-        luigi->count++;                                                                                 \
-        if (hurt == 1)                                                                                  \
-        {                                                                                               \
-            hero_start_return(luigi);                                                                   \
-            return;                                                                                     \
-        }                                                                                               \
-        SPAWN_HIT_EFFECT(badEffect, target);                                                            \
-        if (ACTOR_ACTIVE(self))                                                                         \
-            (self)->state = swing_bros_weak_hit;                                                        \
+#define SWING_BROS_FLY(self, slowLead, pressLead, badStep, goodStep, badEffect, goodEffect)                 \
+    {                                                                                                       \
+        struct Actor *mario;                                                                                \
+        struct Actor *luigi;                                                                                \
+        struct Actor *target;                                                                               \
+        s32 end;                                                                                            \
+        s32 arrival;                                                                                        \
+        s32 rate;                                                                                           \
+        s32 slowStart;                                                                                      \
+        s32 pressStart;                                                                                     \
+        s32 press;                                                                                          \
+        s32 hurt;                                                                                           \
+                                                                                                            \
+        mario = &gWorld->slots[SLOT_MARIO]->body;                                                           \
+        luigi = &gWorld->slots[SLOT_LUIGI]->body;                                                           \
+        target = (self)->target;                                                                            \
+        end = PATH_END;                                                                                     \
+        arrival = PATH_END;                                                                                 \
+        path_step(luigi);                                                                                   \
+        rate = luigi->motionStart;                                                                          \
+        slowStart = end - rate * (slowLead);                                                                \
+        pressStart = end - rate * (pressLead);                                                              \
+        if (luigi->progress < end)                                                                          \
+            luigi->flags.bits.absTarget = 0;                                                                \
+        if (TIMING_RESULT(luigi) == TIMING_PENDING)                                                         \
+        {                                                                                                   \
+            PRESS_SLOW_DOWN(luigi, slowStart, 40, mario, luigi, target);                                    \
+            PRESS_WINDOW(luigi, pressStart, end, luigi, B_BUTTON, 0x18, 0, 2, 0x2E, 0, mario, luigi,        \
+                         target);                                                                           \
+        }                                                                                                   \
+        if (TIMING_RESULT(luigi) == TIMING_PENDING)                                                         \
+        {                                                                                                   \
+            PRESS_MISSED(luigi, end, luigi, B_BUTTON, 0x2E, 0, mario, luigi, target);                       \
+        }                                                                                                   \
+        press = TIMING_RESULT(luigi);                                                                       \
+        if (press != TIMING_PENDING && step_in_window(luigi, arrival, end) && press == TIMING_HIT)          \
+        {                                                                                                   \
+            actor_release(mario->child);                                                                    \
+            HERO_PLAY_ONCE(luigi, 0xD, 0x2061);                                                             \
+            target->part->battleFlags.bits.staysUp = 1;                                                     \
+            SET_HIT_STATUS(luigi, 0, 0x100);                                                                \
+            bro_attack_hit(luigi, target, 0, 0,                                                             \
+                           HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (goodStep) | HIT_AS_JUMP | \
+                               HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);                              \
+            luigi->count++;                                                                                 \
+            SPAWN_HIT_EFFECT(goodEffect, target);                                                           \
+            if (ACTOR_ACTIVE(self))                                                                         \
+                (self)->state = swing_bros_good_hit;                                                        \
+            return;                                                                                         \
+        }                                                                                                   \
+        if (!luigi->flags.motion.done)                                                                      \
+            return;                                                                                         \
+        play_sound(0x63, -1);                                                                               \
+        actor_release(mario->child);                                                                        \
+        HERO_PLAY_ONCE(luigi, 6, 0x2061);                                                                   \
+        SET_HIT_STATUS(luigi, 0, 0x100);                                                                    \
+        hurt = bro_attack_hit(luigi, target, 0, 0,                                                          \
+                              HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (badStep) |             \
+                                  HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);                           \
+        luigi->count++;                                                                                     \
+        if (hurt == 1)                                                                                      \
+        {                                                                                                   \
+            hero_start_return(luigi);                                                                       \
+            return;                                                                                         \
+        }                                                                                                   \
+        SPAWN_HIT_EFFECT(badEffect, target);                                                                \
+        if (ACTOR_ACTIVE(self))                                                                             \
+            (self)->state = swing_bros_weak_hit;                                                            \
     }
 
 void swing_bros_throw_slow(struct Actor *self)

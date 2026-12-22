@@ -369,25 +369,25 @@ void swing_adv_squash(struct Actor *self)
 }
 
 /* The enemy is hit; both heroes jump off it, Luigi to the right and Mario mirroring him to the left */
-#define SWING_ADV_HIT(self, mario, luigi, target, effect, next)                                    \
-    {                                                                                              \
-        (target)->part->battleFlags.bits.staysUp = 0;                                              \
-        SET_HIT_STATUS(luigi, 0, 0x100);                                                           \
-        resolve_contact_action(luigi, target, 0, 0,                                                \
-                               HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(8) | \
-                                   HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);                 \
-        (luigi)->count++;                                                                          \
-        SPAWN_HIT_EFFECT(effect, target);                                                          \
-        HERO_ACT_ONCE(mario, HERO_JUMP);                                                           \
-        HERO_ACT_ONCE(luigi, HERO_JUMP);                                                           \
-        (luigi)->sprite->oam.bits.flipX = 1;                                                       \
-        if (ACTOR_ACTIVE(luigi))                                                                   \
-        {                                                                                          \
-            path_set_end(luigi, AIM_X(luigi) + 0x28, AIM_Y(luigi), 0, -1);                         \
-            SET_JUMP_ARC(luigi, (luigi)->baseZ / 0x100 + 0x28, 0x600);                             \
-        }                                                                                          \
-        (mario)->targetX = (mario)->posX;                                                          \
-        (self)->state = next;                                                                      \
+#define SWING_ADV_HIT(self, mario, luigi, target, effect, next)                                          \
+    {                                                                                                    \
+        (target)->part->battleFlags.bits.staysUp = 0;                                                    \
+        SET_HIT_STATUS(luigi, 0, 0x100);                                                                 \
+        bro_attack_hit(luigi, target, 0, 0,                                                              \
+                       HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(8) | HIT_PIERCES | \
+                           HIT_REACHES | HIT_POPUP_ON_BODY);                                             \
+        (luigi)->count++;                                                                                \
+        SPAWN_HIT_EFFECT(effect, target);                                                                \
+        HERO_ACT_ONCE(mario, HERO_JUMP);                                                                 \
+        HERO_ACT_ONCE(luigi, HERO_JUMP);                                                                 \
+        (luigi)->sprite->oam.bits.flipX = 1;                                                             \
+        if (ACTOR_ACTIVE(luigi))                                                                         \
+        {                                                                                                \
+            path_set_end(luigi, AIM_X(luigi) + 0x28, AIM_Y(luigi), 0, -1);                               \
+            SET_JUMP_ARC(luigi, (luigi)->baseZ / 0x100 + 0x28, 0x600);                                   \
+        }                                                                                                \
+        (mario)->targetX = (mario)->posX;                                                                \
+        (self)->state = next;                                                                            \
     }
 
 void swing_adv_weak_hit(struct Actor *self)

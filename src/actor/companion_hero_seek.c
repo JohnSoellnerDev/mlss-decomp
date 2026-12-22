@@ -312,7 +312,7 @@ void hero_land_from_hole(struct Actor *body)
     path_accel_step(body);
     if (body->flags.motion.done)
     {
-        partner_link_update(partner, body, 0xFF);
+        enemy_attack_hit(partner, body, 0xFF);
         body->state = hero_out_of_hole;
     }
 }
@@ -612,7 +612,7 @@ void thunder_second_burn(struct Actor *body)
 
     if (partner->baseZ == 0 && (partner->mode.bits.side == SIDE_HERO && partner->mode.bits.hold == 0))
     {
-        partner_link_update(body, partner, 0xFF);
+        enemy_attack_hit(body, partner, 0xFF);
     }
     if (body->sprite->flags.bits.animDone)
     {
@@ -627,7 +627,7 @@ void thunder_first_burn(struct Actor *body)
 
     if (partner->baseZ == 0 && (partner->mode.bits.side == SIDE_HERO && partner->mode.bits.hold == 0))
     {
-        partner_link_update(body, partner, 0xFF);
+        enemy_attack_hit(body, partner, 0xFF);
     }
     if (body->sprite->flags.bits.animDone)
     {
@@ -702,7 +702,7 @@ void thunder_both_strike(struct Actor *body)
         effect_spawn_at(0x1202, partner->posX / 0x100, partner->posY / 0x100, 0, partner);
         if (partner->baseZ == 0 && (partner->mode.bits.side == SIDE_HERO && partner->mode.bits.hold == 0))
         {
-            partner_link_update(body, partner, 0xFF);
+            enemy_attack_hit(body, partner, 0xFF);
         }
         body->state = thunder_both_burn;
     }

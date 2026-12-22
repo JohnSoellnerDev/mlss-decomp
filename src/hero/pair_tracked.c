@@ -695,9 +695,9 @@ void thunder_bros_fizzled_hit(struct Actor *self)
             if (targetBody->mode.bits.side == SIDE_ENEMY && !targetBody->part->attackFlags.bits.untargetable)
             {
                 SET_HIT_STATUS(luigi, 0x1E, 0xCC);
-                resolve_contact_action(luigi, targetBody, 0, 0,
-                                       HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(2) | HIT_THUNDER |
-                                           HIT_PIERCES | HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
+                bro_attack_hit(luigi, targetBody, 0, 0,
+                               HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(2) | HIT_THUNDER |
+                                   HIT_PIERCES | HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
                 luigi->count++;
                 SPAWN_HIT_EFFECT_AT(0x6D4, targetBody, 0, 0);
             }
@@ -763,9 +763,9 @@ void thunder_bros_strike_all(struct Actor *self)
             if (target->mode.bits.side == SIDE_ENEMY && !target->part->attackFlags.bits.untargetable)
             {
                 SET_HIT_STATUS(luigi, 0x55, 0xC0);
-                resolve_contact_action(luigi, target, 0, 0,
-                                       HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(3) | HIT_THUNDER |
-                                           HIT_PIERCES | HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
+                bro_attack_hit(luigi, target, 0, 0,
+                               HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(3) | HIT_THUNDER |
+                                   HIT_PIERCES | HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
                 luigi->count++;
                 SPAWN_HIT_EFFECT_AT(0, target, 0, 0);
             }

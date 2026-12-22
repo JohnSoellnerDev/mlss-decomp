@@ -163,9 +163,9 @@ void mario_jump_fly(struct Actor *self)
         return;
     play_sound(0x2A, -1);
     SET_HIT_STATUS(mario, 0, 0x100);
-    result = resolve_contact_action(mario, target, 0, 0,
-                                    HIT_MARIO | HIT_JUMP | HIT_SOLO | HIT_STEP(0) | HIT_AS_JUMP |
-                                        HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
+    result = bro_attack_hit(mario, target, 0, 0,
+                            HIT_MARIO | HIT_JUMP | HIT_SOLO | HIT_STEP(0) | HIT_AS_JUMP | HIT_REACHES |
+                                HIT_LANDS_ON | HIT_POPUP_ON_BODY);
     mario->count++;
     if (result == 1)
         hero_start_return(mario);
@@ -262,9 +262,9 @@ void mario_jump_good_hit(struct Actor *self)
     }
     play_sound(0x63, -1);
     SET_HIT_STATUS(mario, 0, 0x100);
-    result = resolve_contact_action(mario, target, 0, 0,
-                                    HIT_MARIO | HIT_JUMP | HIT_SOLO | HIT_STEP(1) | HIT_AS_JUMP |
-                                        HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
+    result = bro_attack_hit(mario, target, 0, 0,
+                            HIT_MARIO | HIT_JUMP | HIT_SOLO | HIT_STEP(1) | HIT_AS_JUMP | HIT_REACHES |
+                                HIT_LANDS_ON | HIT_POPUP_ON_BODY);
     mario->count++;
     if (result == 1)
     {
@@ -501,9 +501,9 @@ void luigi_jump_fly(struct Actor *self)
         return;
     play_sound(0x2A, -1);
     SET_HIT_STATUS(luigi, 0, 0x100);
-    result = resolve_contact_action(luigi, target, 0, 0,
-                                    HIT_LUIGI | HIT_JUMP | HIT_SOLO | HIT_STEP(0) | HIT_AS_JUMP |
-                                        HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
+    result = bro_attack_hit(luigi, target, 0, 0,
+                            HIT_LUIGI | HIT_JUMP | HIT_SOLO | HIT_STEP(0) | HIT_AS_JUMP | HIT_REACHES |
+                                HIT_LANDS_ON | HIT_POPUP_ON_BODY);
     luigi->count++;
     if (result == 1)
         hero_start_return(luigi);
@@ -599,9 +599,9 @@ void luigi_jump_good_hit(struct Actor *self)
     }
     play_sound(0x63, -1);
     SET_HIT_STATUS(luigi, 0, 0x100);
-    result = resolve_contact_action(luigi, target, 0, 0,
-                                    HIT_LUIGI | HIT_JUMP | HIT_SOLO | HIT_STEP(1) | HIT_AS_JUMP |
-                                        HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
+    result = bro_attack_hit(luigi, target, 0, 0,
+                            HIT_LUIGI | HIT_JUMP | HIT_SOLO | HIT_STEP(1) | HIT_AS_JUMP | HIT_REACHES |
+                                HIT_LANDS_ON | HIT_POPUP_ON_BODY);
     luigi->count++;
     if (result == 1)
     {

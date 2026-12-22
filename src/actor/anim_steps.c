@@ -730,7 +730,7 @@ s32 parabeanie_dash_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 ki
 s32 parabeanie_dash_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
-    return partner_link_update(obj, partner, kind);
+    return enemy_attack_hit(obj, partner, kind);
 }
 
 void super_fly_hop_approach(struct Actor *obj)
@@ -1279,7 +1279,7 @@ void spiny_charge_end(struct Actor *obj)
 
 s32 spiny_charge_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 result = partner_link_update(obj, partner, kind);
+    u32 result = enemy_attack_hit(obj, partner, kind);
     sound_stop_song(0x81);
     return result;
 }

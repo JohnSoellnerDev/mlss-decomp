@@ -323,9 +323,9 @@ void splash_adv_low_hit(struct Actor *self)
         HERO_PLAY_ONCE(mario, 0xC, 0x2030);
         HERO_PLAY_LOOP(luigi, HERO_STAND, SPRITE_LUIGI);
         SET_HIT_STATUS(mario, 0, 0x100);
-        result = resolve_contact_action(mario, target, 0, 0,
-                                        HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(6) | HIT_AS_JUMP |
-                                            HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
+        result = bro_attack_hit(mario, target, 0, 0,
+                                HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(6) | HIT_AS_JUMP |
+                                    HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
         mario->count++;
         if (result == 1)
         {

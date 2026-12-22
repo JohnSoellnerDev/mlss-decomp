@@ -545,7 +545,7 @@ void bounce_bros_high_fall(struct Actor *self)
             luigi->statusArg.bits.value = 0;
         }
         luigi->statusExtra = 0x100;
-        link = resolve_contact_action(luigi, target, 0, 0, hit);
+        link = bro_attack_hit(luigi, target, 0, 0, hit);
         luigi->count++;
         if (!(hit & HIT_PIERCES) && link == 1)
         {

@@ -612,8 +612,8 @@ s32 chomp_head_hit_by_jump(struct Actor *obj, struct Actor *owner, s32 kind)
     {
         return result;
     }
-    resolve_contact_action(owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                           HIT_BY(owner) | HIT_HAMMER | HIT_COUNTER);
+    bro_attack_hit(owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
+                   HIT_BY(owner) | HIT_HAMMER | HIT_COUNTER);
     sprite_set_action(obj, 1, 0, 0);
     obj->timer = 8;
     obj->state = chomp_head_wait;

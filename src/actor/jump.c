@@ -343,7 +343,7 @@ void tanoomba_mimic_jump_home(struct Actor *obj)
 
     if (--obj->timer <= 0)
     {
-        partner_link_update(obj, obj->target, 0xFF);
+        enemy_attack_hit(obj, obj->target, 0xFF);
         MIMIC_ACTION(obj, HERO_JUMP);
         apex = 0x40;
         obj->targetZ = apex;
@@ -438,8 +438,8 @@ void tanoomba_mimic_unmasked(struct Actor *obj)
     {
         struct Actor *target = obj->target;
 
-        resolve_contact_action(target, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                               HIT_BY(target) | HIT_HAMMER | HIT_COUNTER);
+        bro_attack_hit(target, obj, obj->posX / 0x100, obj->posZ / 0x100,
+                       HIT_BY(target) | HIT_HAMMER | HIT_COUNTER);
         sprite_set_action(obj, 6, 0x4071, 0);
         obj->state = enemy_go_home_when_there;
     }
@@ -480,7 +480,7 @@ s32 tanoomba_strike_hit_by_jump(struct Actor *obj, struct Actor *other, s32 kind
 
 s32 tanoomba_strike_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    partner_link_update(obj, obj->target, 0xFF);
+    enemy_attack_hit(obj, obj->target, 0xFF);
     obj->state = tanoomba_strike_arrive;
     return 0;
 }
@@ -667,7 +667,7 @@ s32 paratroopea_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 
 s32 paratroopea_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    partner_link_update(obj, obj->target, 0xFF);
+    enemy_attack_hit(obj, obj->target, 0xFF);
     obj->state = paratroopea_dive_fly;
     return 0;
 }
@@ -706,7 +706,7 @@ s32 troopea_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 s32 troopea_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
-    partner_link_update(obj, partner, 0xFF);
+    enemy_attack_hit(obj, partner, 0xFF);
     obj->state = enemy_go_home_when_there;
     return 0;
 }

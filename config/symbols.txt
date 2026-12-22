@@ -4602,67 +4602,67 @@
 0810E404 hint_window_slide_back thumb
 0810E434 command_ring_refill thumb
 0810E47C info_line_slid_out thumb
-0810E4A8 resolve_contact_action thumb
-0810EAEC partner_link_update thumb
-0810EC28 hero_random_offset thumb
-0810EDAC apply_partner_effect thumb
-0810F0D0 attach_marker_to_part thumb
-0810F340 action_factor thumb
-08110354 start_part_place thumb
-08110444 start_part_place_b thumb
-081104D4 action_part_states_spawn_part_child thumb
-08110594 wait_child_then_place thumb
-08110674 start_part_place_list thumb
-0811076C start_part_place_c thumb
-081107FC start_part_offset_effect thumb
-08110890 wait_move_then_place thumb
-0811092C action_handler_return_minus1 thumb
-08110934 link_to_slot thumb
-0811096C wait_move_then_action_8 thumb
-081109A4 wait_move_then_start_progress thumb
-081109E0 wait_move_then_place_base thumb
-08110A50 wait_move_then_clear thumb
-08110A80 wait_child_then_progress thumb
-08110AC4 wait_move_then_action_15 thumb
-08110B04 wait_move_then_place_base_b thumb
-08110B74 sprite_state_pair_a thumb
-08110B80 sprite_state_pair_d thumb
-08110B8C end_action_clear thumb
-08110BB4 wait_progress_then_action_11 thumb
-08110C04 start_progress_30_then_wait thumb
-08110C38 start_action_2_then_wait thumb
-08110C64 set_step_counter_12 thumb
-08110C88 start_progress_30_then_wait_b thumb
-08110CBC start_action_2_then_wait_b thumb
-08110CE8 wait_progress_then_action_7 thumb
-08110D20 start_place_on_part_44 thumb
-08110DA4 count_down_then_action_16 thumb
-08110DE8 wait_progress_then_action_7_b thumb
-08110E20 start_place_on_part_44_b thumb
-08110EA4 wait_move_then_action_4 thumb
-08110EE8 wait_move_then_action_4_b thumb
-08110F2C start_move_to_fixed_target thumb
-08111010 arc_step thumb
-081110E4 ease_step thumb
-0811121C timed_effect_then_step thumb
-08111390 start_move_to_part thumb
-08111444 linear_step_then_arrive thumb
-0811153C wait_progress_then_return_or_destroy thumb
-081115E4 link_and_start_action_from_flags thumb
-0811167C mark_chain_then_state thumb
-081116B8 end_action_clear_b thumb
-081116E0 sprite_state_pair_b thumb
-081116EC sprite_state_pair_e thumb
-081116F8 hero_marker_begin thumb
-08111740 countdown_anim_18 thumb
-08111764 hero_marker_reset thumb
-081117A0 hero_marker_arrive thumb
-08111804 obj_wait_motion_spawn_part thumb
-08111874 obj_lookup_link_or_move thumb
-081118AC obj_start_anim11_if_active thumb
-081118F4 obj_slide_in_from_left thumb
-08111968 obj_fly_to_scene_target thumb
-081119F8 obj_finish_when_idle thumb
+0810E4A8 bro_attack_hit thumb
+0810EAEC enemy_attack_hit thumb
+0810EC28 poison_hurt thumb
+0810EDAC hit_apply thumb
+0810F0D0 hit_apply_to_bro thumb
+0810F340 bro_attack_damage thumb
+08110354 limbo_bro_light_limbo thumb
+08110444 limbo_bro_light_limbo_on thumb
+081104D4 limbo_bro_light_appear thumb
+08110594 limbo_bro_light_burn thumb
+08110674 limbo_bro_ram_limbo thumb
+0811076C limbo_bro_ram_limbo_on thumb
+081107FC limbo_bro_ram_dash thumb
+08110890 limbo_bro_ram_come_back thumb
+0811092C contact_no_reaction thumb
+08110934 limbo_bro_ram_on_hammer thumb
+0811096C limbo_bro_ram_straighten thumb
+081109A4 limbo_bro_ram_arrive thumb
+081109E0 limbo_bro_ram_fall thumb
+08110A50 limbo_bro_light_end thumb
+08110A80 limbo_bro_light_ignite thumb
+08110AC4 limbo_bro_light_arrive thumb
+08110B04 limbo_bro_light_fall thumb
+08110B74 limbo_bro_ram_start thumb
+08110B80 limbo_bro_light_start thumb
+08110B8C limbo_bro_ram_end thumb
+08110BB4 limbo_bro_ram_wind_up thumb
+08110C04 limbo_bro_ram_lie thumb
+08110C38 limbo_bro_ram_prepare thumb
+08110C64 limbo_bro_light_reach_up thumb
+08110C88 limbo_bro_light_lie thumb
+08110CBC limbo_bro_light_prepare thumb
+08110CE8 limbo_bro_ram_get_up thumb
+08110D20 limbo_bro_ram_approach thumb
+08110DA4 limbo_bro_light_pull thumb
+08110DE8 limbo_bro_light_get_up thumb
+08110E20 limbo_bro_light_approach thumb
+08110EA4 limbo_bro_ram_bend thumb
+08110EE8 limbo_bro_light_bend thumb
+08110F2C boo_swoop_fly_up thumb
+08111010 boo_swoop_rise thumb
+081110E4 boo_swoop_hover thumb
+0811121C boo_swoop_fly thumb
+08111390 boo_swoop_return thumb
+08111444 boo_swoop_fly_home thumb
+0811153C boo_afterimage_step thumb
+081115E4 boo_swoop_on_bro thumb
+0811167C boo_swoop_on_jump thumb
+081116B8 boo_swoop_end thumb
+081116E0 boo_ambush_start thumb
+081116EC boo_swoop_start thumb
+081116F8 boo_ambush_vanish thumb
+08111740 boo_fall thumb
+08111764 boo_swoop_prepare thumb
+081117A0 boo_ambush_hide thumb
+08111804 boo_ambush_appear thumb
+08111874 boo_ambush_on_hammer thumb
+081118AC boo_ambush_wind_up thumb
+081118F4 boo_ambush_dash thumb
+08111968 boo_ambush_come_back thumb
+081119F8 boo_ambush_end thumb
 08111A20 obj_spawn_part_chain thumb
 08111BA0 obj_layout_node_chain thumb
 08111C48 obj_place_at_owner_target thumb
@@ -7846,19 +7846,19 @@
 082014D4 gUnk_082014D4 data size=B78
 0820204C gStatTable data size=140
 0820218C gSceneTable0820218c data size=8
-08202194 gMarkerFrameIndexTable data size=8
-0820219C gMarkerOffsetYTable data size=6
-082021A2 gMarkerOffsetXTable data size=6
-082021A8 gTable400Y data size=A
-082021B2 gTable400Timer data size=A
-082021BC gTable800Lo data size=5
-082021C1 gTable800Hi data size=5
-082021C6 gTable800X data size=5
-082021CB gTable800Y data size=5
-082021D0 gTable800Ofs data size=5
-082021D5 gTable800Tile data size=A
-082021DF gTable800X2 data size=A
-082021E9 gTable800Flip data size=A
+08202194 gDownStarSteps data size=8
+0820219C gDownStarX data size=6
+082021A2 gDownStarY data size=6
+082021A8 gHeavyMarkY data size=A
+082021B2 gHeavyMarkTimes data size=A
+082021BC gFeatherFirstFrame data size=5
+082021C1 gFeatherLastFrame data size=5
+082021C6 gFeatherX data size=5
+082021CB gFeatherY data size=5
+082021D0 gFeatherPhase data size=5
+082021D5 gFeatherTiles data size=A
+082021DF gFeatherSway data size=A
+082021E9 gFeatherFlip data size=A
 082021F3 gPoisonChancePct data size=4
 082021F7 gStatChancePct data size=4
 082021FC gCommandLabelTiles data size=5

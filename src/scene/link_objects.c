@@ -456,9 +456,9 @@ s32 obj_link_to_partner(struct Actor *obj, struct Actor *partner, s32 kind)
         return 1;
     }
     play_sound(0x7D, -1);
-    resolve_contact_action(partner, obj, 0, 0,
-                           partner->part->id == PART_ID_MARIO ? HIT_MARIO | HIT_COUNTER_HAMMER
-                                                              : HIT_LUIGI | HIT_COUNTER_HAMMER);
+    bro_attack_hit(partner, obj, 0, 0,
+                   partner->part->id == PART_ID_MARIO ? HIT_MARIO | HIT_COUNTER_HAMMER
+                                                      : HIT_LUIGI | HIT_COUNTER_HAMMER);
     obj->jumpInit = 0x1B58;
     obj->work.vars[3] = 1;
     obj->state = NULL;
@@ -772,7 +772,7 @@ void obj_begin_when_free(struct Actor *obj)
         target = obj->target;
         obj->state = obj_clear_when_unflagged;
         obj->sprite->animSpeed = 0x10;
-        partner_link_update(target, obj, 0xFF);
+        enemy_attack_hit(target, obj, 0xFF);
         if (obj->part->hp == 0)
         {
             target->part->body.state = obj_remove_target;
@@ -861,12 +861,12 @@ void screen_helpers_obj_show_at(struct Actor *obj)
     obj->state = obj_setup_world_links;
 }
 
-// One step of obj's path to partner: links it through partner_link_update (non-zero while that is
+// One step of obj's path to partner: links it through enemy_attack_hit (non-zero while that is
 // busy, and returned as is). Each step counts u.dx; once it reaches vars[0] the object plays
 // action 3 and its task goes to mode 1, and it releases when idle. Spawns effect 0x2B03 at obj.
 s32 obj_step_path(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 result = partner_link_update(obj, partner, 0xFF);
+    u32 result = enemy_attack_hit(obj, partner, 0xFF);
 
     if (result != 0)
     {

@@ -157,7 +157,7 @@ static inline s32 wave_node_angle(s32 i, s32 count)
 #define WAVE_HITS(self, bro, canBeHit)                                                                     \
     if (distance - 8 < radius && radius < distance - 8 + 0x10 && bro->baseZ >= 0 && bro->baseZ <= 0x7FF && \
         (canBeHit))                                                                                        \
-        partner_link_update(self, bro, 0xFF);
+        enemy_attack_hit(self, bro, 0xFF);
 
 void queen_bean_slow_wave_spread(struct Actor *self)
 {

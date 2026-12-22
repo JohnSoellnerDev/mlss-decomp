@@ -388,7 +388,7 @@ void turn_poison_check(struct TaskNode *owner)
     load_all_slot_effects();
     if ((battler->status & STATUS_POISONED) != 0 && battler->turns.b.byte0.bits.poison != 1)
     {
-        hero_random_offset(&battler->body);
+        poison_hurt(&battler->body);
         actor_show_hit(&battler->body);
         owner->fn = turn_poison_wait;
         return;
@@ -1105,7 +1105,7 @@ void turn_aim_solo_attack(void)
         target = first_target();
         gWorld->target = &target->body;
         hero->body.target = &target->body;
-        info_line_show_centered((void *)*target->template->names[gSys.lang]);
+        info_line_show_centered(*target->template->names[gSys.lang]);
         command_block_take_out();
         command_ring_show(1, NULL, 0);
         list_window_close();
@@ -1301,7 +1301,7 @@ void turn_choose_bros_attack(struct TaskNode *owner)
 
                 gWorld->target = &best->body;
                 active->body.target = &best->body;
-                info_line_show_centered((void *)*best->template->names[gSys.lang]);
+                info_line_show_centered(*best->template->names[gSys.lang]);
                 list_window_close();
                 cursor_point_at_part(best, CURSOR_ON_ENEMY);
                 command_block_take_out();
@@ -1515,7 +1515,7 @@ void turn_choose_item(struct TaskNode *owner)
             else if (target->id < 0)
                 info_line_show_centered(gStatusTextTable[gSys.lang][~target->id]);
             else
-                info_line_show_centered((void *)*target->template->names[gSys.lang]);
+                info_line_show_centered(*target->template->names[gSys.lang]);
             if (target->body.mode.bits.side == SIDE_HERO)
                 cursor_point_at_part(target, CURSOR_ON_BRO);
             else

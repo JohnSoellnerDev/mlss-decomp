@@ -138,7 +138,7 @@ void burr_fly(struct Actor *obj)
 
 s32 burr_touch(struct Actor *obj, struct Actor *other, s32 kind)
 {
-    partner_link_update(obj, other, 0xFF);
+    enemy_attack_hit(obj, other, 0xFF);
     effect_spawn_at(0xD0C, BASE_PX(obj), obj);
     actor_release(obj);
     return 0;
@@ -513,7 +513,7 @@ void virus_infect_leave(struct Actor *obj)
         sprite_show(obj->target->sprite);
         sprite_set_action(obj, 6, 0, 0);
         obj->timer--;
-        partner_link_update(obj, obj->target, 0xFF);
+        enemy_attack_hit(obj, obj->target, 0xFF);
         obj->state = virus_infect_fly_back;
     }
 }
@@ -731,7 +731,7 @@ s32 ice_shot_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 
 s32 ice_shot_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    partner_link_update(obj, obj->target, 0xFF);
+    enemy_attack_hit(obj, obj->target, 0xFF);
     obj->state = ice_shot_burst;
     return 0;
 }

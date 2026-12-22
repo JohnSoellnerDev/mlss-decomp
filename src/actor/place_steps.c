@@ -462,7 +462,7 @@ s32 inhaled_item_touch(struct Actor *obj, struct Actor *owner, s32 kind)
         actor_release(obj);
         return 1;
     default:
-        partner_link_update(obj, owner, 0xFF);
+        enemy_attack_hit(obj, owner, 0xFF);
         contact_list_remove(obj);
         return 0;
     }
@@ -702,7 +702,7 @@ s32 trunkle_roll_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 s32 trunkle_roll_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x8C);
-    partner_link_update(obj, partner, 0xFF);
+    enemy_attack_hit(obj, partner, 0xFF);
     obj->timer = 0;
     obj->state = trunkle_roll_turn;
     return 0;
@@ -734,7 +734,7 @@ s32 trunkle_punch_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 ki
 
 s32 trunkle_punch_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    partner_link_update(obj, partner, 0xFF);
+    enemy_attack_hit(obj, partner, 0xFF);
     obj->state = trunkle_punch_turn;
     return 0;
 }

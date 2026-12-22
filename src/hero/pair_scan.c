@@ -998,9 +998,9 @@ void cyclone_adv_good_hit(struct Actor *self)
         play_sound(0x55, -1);
         target->part->battleFlags.bits.staysUp = 0;
         SET_HIT_STATUS(luigi, 0x50, 0x100);
-        resolve_contact_action(luigi, target, 0, 0,
-                               HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(3) |
-                                   HIT_AS_HAMMER | HIT_PIERCES | HIT_REACHES | HIT_DOWNS | HIT_POPUP_ON_BODY);
+        bro_attack_hit(luigi, target, 0, 0,
+                       HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(3) | HIT_AS_HAMMER |
+                           HIT_PIERCES | HIT_REACHES | HIT_DOWNS | HIT_POPUP_ON_BODY);
         luigi->count++;
         if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
         {

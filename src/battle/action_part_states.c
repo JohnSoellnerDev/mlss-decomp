@@ -1,4 +1,4 @@
-/* State machine of battle action parts: placing, arcs and throws, and their progress waits. */
+/* The attacks of Limbo Bro (limbo_bro_*) and of the Boos in the battles (boo_*). */
 
 #include "global.h"
 #include "struct/sprite.h"
@@ -10,14 +10,20 @@
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
 #include "actor/actor_candidates.h"
+#include "actor/actor_inline.h"
 #include "system/ram_routines.h"
 #include "struct/actor_part.h"
 
-/* State: once the record's animation ends, takes the owner's timer minus one and moves to the
- * owner's part target, 0x2A px right (variant set, then wait_move_then_place_base_b; its height
- * is divided by 0x1000, not 0x100) or 0x22 px right (wait_move_then_action_15), at speed `scale`.
- * Plays action 5, sets the record's display and plays sound 0x112. */
-void start_part_place(struct Actor *obj)
+/* The Boo with what it has taken from a bro, and its afterimage */
+#define SPRITE_BOO_CARRYING 0x4136
+#define SPRITE_BOO_AFTERIMAGE 0x4137
+#define AFTERIMAGE_INTERVAL 3 /* frames */
+
+/* The spotlight of Limbo Bro; the one for the second Limbo Bro has the next number */
+#define SPRITE_LIMBO_LIGHT 0x40E0
+
+/* Where he falls over, his height is divided by 0x1000 instead of 0x100; it is 0 anyway. */
+void limbo_bro_light_limbo(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -28,13 +34,13 @@ void start_part_place(struct Actor *obj)
         {
             path_set_end(obj, ownerPart->homeX / 0x100 + 0x2A, ownerPart->homeY / 0x100,
                          ownerPart->homeZ / 0x1000, 0x100);
-            obj->state = wait_move_then_place_base_b;
+            obj->state = limbo_bro_light_fall;
         }
         else
         {
             path_set_end(obj, ownerPart->homeX / 0x100 + 0x22, ownerPart->homeY / 0x100,
                          ownerPart->homeZ / 0x100, 0x100);
-            obj->state = wait_move_then_action_15;
+            obj->state = limbo_bro_light_arrive;
         }
         path_set_speed(obj, obj->work.entrance.start);
         sprite_set_action(obj, 5, 0, 0);
@@ -43,10 +49,7 @@ void start_part_place(struct Actor *obj)
     }
 }
 
-/* State: once the record's animation ends, moves to the owner's part target 0x22 px right, at speed
- * obj->work.entrance.start (target pixels rounded toward zero). Plays action 5, sets the record's display, plays
- * sound 0x112 and waits in wait_move_then_action_15. */
-void start_part_place_b(struct Actor *obj)
+void limbo_bro_light_limbo_on(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -57,15 +60,12 @@ void start_part_place_b(struct Actor *obj)
         sprite_set_action(obj, 5, 0, 0);
         obj->sprite->animSpeed = obj->work.entrance.animSpeed;
         play_sound(0x112, -1);
-        obj->state = wait_move_then_action_15;
+        obj->state = limbo_bro_light_arrive;
     }
 }
 
-/* State: once the record's animation ends, plays action 0x11 and spawns a child of kind 0x40E1
- * (0x40E0 for part kind 0x3C) on the ground under the owner, facing the way the record's bit 6
- * says. The child plays action 2, gets childFlags bit 0 and the owner's timer minus one; this
- * object then waits in wait_child_then_progress. */
-void action_part_states_spawn_part_child(struct Actor *obj)
+/* The light shows on the ground under the bro before it burns. */
+void limbo_bro_light_appear(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -74,8 +74,7 @@ void action_part_states_spawn_part_child(struct Actor *obj)
         s32 partKind;
         u32 childKind;
 
-        sprite_set_action(obj, 0x11, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(obj, 0x11);
         target = obj->target;
         partKind = obj->part->id;
         childKind = 0x40E1;
@@ -89,19 +88,16 @@ void action_part_states_spawn_part_child(struct Actor *obj)
         child->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         child->flags.bits.noShadow = 1;
         child->drawDepth = target->drawDepth - 1;
-        obj->state = wait_child_then_progress;
+        obj->state = limbo_bro_light_ignite;
     }
 }
 
-/* State: keeps linked to the owner while it stands on the ground (owner flag 0x80 clear), and runs
- * the progress window. Once it ends, spawns effect 0x216E (0x2165 for part kind 0x3C) at the child's
- * base, releases the child, stops song 0x10F, moves to the part's target at speed 0x300, plays sound
- * 0x11B and waits in wait_move_then_clear. */
-void wait_child_then_place(struct Actor *obj)
+/* While the light burns it hurts the bro whenever he is on the ground. */
+void limbo_bro_light_burn(struct Actor *obj)
 {
     struct Actor *target = obj->target;
     if (!target->mode.bits.hurt && target->posZ == 0)
-        partner_link_update(obj, target, 0xFF);
+        enemy_attack_hit(obj, target, 0xFF);
     if (path_advance(obj) == 0)
     {
         struct Actor *child = obj->child;
@@ -121,15 +117,12 @@ void wait_child_then_place(struct Actor *obj)
         path_set_end(obj, HOME_PX(part), 0x100);
         path_set_speed(obj, 0x300);
         play_sound(0x11B, -1);
-        obj->state = wait_move_then_clear;
+        obj->state = limbo_bro_light_end;
     }
 }
 
-/* State: once the record's animation ends, takes the owner's timer minus one and moves to the
- * owner's part target, 0x2A px right (variant set, then wait_move_then_place_base) or 0x22 px
- * right (wait_move_then_start_progress), at speed `scale`. Plays action 5, sets the record's
- * display, plays sound 0x112, joins the update list and runs link_to_slot as its handler. */
-void start_part_place_list(struct Actor *obj)
+/* He stops for a fall 0x2A px before the bro, or right before him (0x22 px). */
+void limbo_bro_ram_limbo(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -140,26 +133,24 @@ void start_part_place_list(struct Actor *obj)
         {
             path_set_end(obj, ownerPart->homeX / 0x100 + 0x2A, ownerPart->homeY / 0x100,
                          ownerPart->homeZ / 0x100, 0x100);
-            obj->state = wait_move_then_place_base;
+            obj->state = limbo_bro_ram_fall;
         }
         else
         {
             path_set_end(obj, ownerPart->homeX / 0x100 + 0x22, ownerPart->homeY / 0x100,
                          ownerPart->homeZ / 0x100, 0x100);
-            obj->state = wait_move_then_start_progress;
+            obj->state = limbo_bro_ram_arrive;
         }
         path_set_speed(obj, obj->work.entrance.start);
         sprite_set_action(obj, 5, 0, 0);
         obj->sprite->animSpeed = obj->work.entrance.animSpeed;
         play_sound(0x112, -1);
         contact_list_add_enemy(obj);
-        obj->handlers[2] = link_to_slot;
+        obj->handlers[2] = limbo_bro_ram_on_hammer;
     }
 }
 
-/* If the record's flag 8 is set, places obj on its owner's part: the move goes to the owner part's
- * target position (x shifted by 0x22), and once it has arrived the progress starts. */
-void start_part_place_c(struct Actor *obj)
+void limbo_bro_ram_limbo_on(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -171,7 +162,7 @@ void start_part_place_c(struct Actor *obj)
         sprite_set_action(obj, 5, 0, 0);
         obj->sprite->animSpeed = obj->work.entrance.animSpeed;
         play_sound(0x112, -1);
-        obj->state = wait_move_then_start_progress;
+        obj->state = limbo_bro_ram_arrive;
     }
 }
 
@@ -180,13 +171,7 @@ static inline void place_left_targets(struct Actor *obj, s32 y, s32 z)
     path_set_end(obj, -0x20, y, z, 0x100);
 }
 
-/*
- * When the record's flags have 0x08 set, the object starts its offset effect: its left targets
- * go to the owner part's target Y and Z (8.8 values, rounded to whole pixels), it moves at speed
- * 0x300 with action 0xC and a timer one less than the owner's, and effect 0x1830 plays. Then it
- * plays slot 0x86 and moves to wait_move_then_place.
- */
-void start_part_offset_effect(struct Actor *obj)
+void limbo_bro_ram_dash(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -197,16 +182,14 @@ void start_part_offset_effect(struct Actor *obj)
         sprite_set_action(obj, 0xC, 0, 0);
         obj->drawDepth = obj->target->drawDepth - 1;
         actor_spawn_hitbox(obj, 0x1830);
-        obj->handlers[2] = action_handler_return_minus1;
+        obj->handlers[2] = contact_no_reaction;
         play_sound(0x86, -1);
-        obj->state = wait_move_then_place;
+        obj->state = limbo_bro_ram_come_back;
     }
 }
 
-/* State: once the move off the left edge ends, leaves the update list and stops song 0x86, jumps
- * to x = 256 px (just past the right edge) at the part's target height, then walks back to the
- * part's target at speed 0x200 playing action 5, and waits in wait_move_then_action_8. */
-void wait_move_then_place(struct Actor *obj)
+/* He has left the screen on the left and comes back from the right. */
+void limbo_bro_ram_come_back(struct Actor *obj)
 {
     if (!path_step(obj))
     {
@@ -242,20 +225,18 @@ void wait_move_then_place(struct Actor *obj)
         path_set_speed(obj, 0x200);
         sprite_set_action(obj, 5, 0, 0);
         obj->sprite->animSpeed = obj->work.entrance.animSpeed;
-        obj->state = wait_move_then_action_8;
+        obj->state = limbo_bro_ram_straighten;
     }
 }
 
-/* Action handler that ignores its object and returns -1 (no result). start_part_offset_effect installs it
- * while the object's offset effect runs. */
-s32 action_handler_return_minus1(struct Actor *obj, struct Actor *partner, s32 kind)
+/* A contact handler for attacks that a hammer can't stop. */
+s32 contact_no_reaction(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     return -1;
 }
 
-/* Looks up the link slot for obj. If it has one, returns it. Otherwise starts the 0x300 move
- * with action 1, clears obj->motionLeft and returns 0. */
-s32 link_to_slot(struct Actor *obj, struct Actor *partner, s32 kind)
+/* A hammer hits him: he goes on in his hurt pose, faster. */
+s32 limbo_bro_ram_on_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     s32 slot = enemy_hit_by_hammer(obj, partner, kind);
     if (slot != 0)
@@ -266,49 +247,38 @@ s32 link_to_slot(struct Actor *obj, struct Actor *partner, s32 kind)
     return 0;
 }
 
-/* Steps the object's motion; once it has finished, starts sprite action 8, sets the record's mode
- * bits to 1, and moves on to end_action_clear. Until then it does nothing. */
-void wait_move_then_action_8(struct Actor *obj)
+void limbo_bro_ram_straighten(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
-        sprite_set_action(obj, 8, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        obj->state = end_action_clear;
+        PLAY_ONCE(obj, 8);
+        obj->state = limbo_bro_ram_end;
     }
 }
 
-/* Waits while the object walks (path_step) to its place; once it arrives, sets the record's mode to 1,
- * sets the motion to 0x28, stops song 0x112 and moves on to wait_progress_then_action_11. */
-void wait_move_then_start_progress(struct Actor *obj)
+void limbo_bro_ram_arrive(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         path_set_frames(obj, 0x28);
         sound_stop_song(0x112);
-        obj->state = wait_progress_then_action_11;
+        obj->state = limbo_bro_ram_wind_up;
     }
 }
 
-/* Waits while the object walks (path_step) back to its base point; once it arrives, plays
- * action 6, sets the record's mode to 1, stops song 0x112, spawns effect 0x215C at the base
- * position (in whole pixels) and moves on to start_progress_30_then_wait. */
-void wait_move_then_place_base(struct Actor *obj)
+void limbo_bro_ram_fall(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
-        sprite_set_action(obj, 6, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(obj, 6);
         sound_stop_song(0x112);
         effect_spawn_at(0x215C, BASE_PX(obj), obj);
-        obj->state = start_progress_30_then_wait;
+        obj->state = limbo_bro_ram_lie;
     }
 }
 
-/* Waits while the object walks (path_step); once it has arrived, ends the sprite action (-1),
- * stops song 0x11B and clears the state so the object does nothing more. */
-void wait_move_then_clear(struct Actor *obj)
+void limbo_bro_light_end(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
@@ -318,66 +288,55 @@ void wait_move_then_clear(struct Actor *obj)
     }
 }
 
-/* Waits until the child's record has flags bit 3 set; then resets the child's action, starts motion
- * 0xC on obj, sets slot 0x10F to -1 and moves on to wait_child_then_place. */
-void wait_child_then_progress(struct Actor *obj)
+void limbo_bro_light_ignite(struct Actor *obj)
 {
     if (obj->child->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj->child, 0, 0, 0);
         path_set_frames(obj, 0xC);
         play_sound(0x10F, -1);
-        obj->state = wait_child_then_place;
+        obj->state = limbo_bro_light_burn;
     }
 }
 
-/* Waits for the object's step motion to finish, then starts action 0xF (its record's mode becomes 1),
- * stops song 0x112 and moves on to set_step_counter_12. */
-void wait_move_then_action_15(struct Actor *obj)
+void limbo_bro_light_arrive(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
-        sprite_set_action(obj, 0xF, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(obj, 0xF);
         sound_stop_song(0x112);
-        obj->state = set_step_counter_12;
+        obj->state = limbo_bro_light_reach_up;
     }
 }
 
-/* Waits until the actor's motion is done, then sets action 6 and the record's mode to 1, stops song 0x112,
- * spawns effect 0x215C at the actor's base position, and moves on to start_progress_30_then_wait_b. */
-void wait_move_then_place_base_b(struct Actor *obj)
+void limbo_bro_light_fall(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
-        sprite_set_action(obj, 6, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(obj, 6);
         sound_stop_song(0x112);
         effect_spawn_at(0x215C, BASE_PX(obj), obj);
-        obj->state = start_progress_30_then_wait_b;
+        obj->state = limbo_bro_light_lie;
     }
 }
 
-/* Step handler: switch the object to start_action_2_then_wait, which starts
- * sprite action 2 and then waits in place. Returns 1 so the step runs once. */
-u32 sprite_state_pair_a(struct Actor *obj)
+/* Limbo Bro limbos up to the bro and rams him: in his way to the left he can be hit with the hammer. With an
+ * argument he falls over once on the way, which spoils the timing. */
+u32 limbo_bro_ram_start(struct Actor *obj)
 {
-    obj->state = start_action_2_then_wait;
+    obj->state = limbo_bro_ram_prepare;
     return 1;
 }
 
-/* Step handler: switch the object to start_action_2_then_wait_b, which starts sprite action 2,
- * sets the record's flag mode and waits for the object to be placed on its part. Returns 1 so the
- * step runs once. */
-u32 sprite_state_pair_d(struct Actor *obj)
+/* Limbo Bro limbos up to the bro and pulls a spotlight on him, which hurts who stands in it: the bro has to
+ * jump. The way there is the one of limbo_bro_ram_*. */
+u32 limbo_bro_light_start(struct Actor *obj)
 {
-    obj->state = start_action_2_then_wait_b;
+    obj->state = limbo_bro_light_prepare;
     return 1;
 }
 
-/* Ends an action once its animation is over (record flag 8): resets the sprite to the default action
- * (-1 mode, -1 image) and returns the object to idle (state 0). */
-void end_action_clear(struct Actor *obj)
+void limbo_bro_ram_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -386,10 +345,7 @@ void end_action_clear(struct Actor *obj)
     }
 }
 
-/* Waits for path_advance to finish. While the record's unk23 is 1, flag 0x10 is set on
- * the record first. When the progress is done: plays action 0xB, sets the record's mode to 1 and moves on
- * to start_part_offset_effect. */
-void wait_progress_then_action_11(struct Actor *obj)
+void limbo_bro_ram_wind_up(struct Actor *obj)
 {
     if (obj->sprite->frame == 1)
     {
@@ -397,81 +353,62 @@ void wait_progress_then_action_11(struct Actor *obj)
     }
     if (path_advance(obj) == 0)
     {
-        sprite_set_action(obj, 0xB, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        obj->state = start_part_offset_effect;
+        PLAY_ONCE(obj, 0xB);
+        obj->state = limbo_bro_ram_dash;
     }
 }
 
-/* If the object's record has flag 8 set, plays action 0xE, sets the motion value to 0x1E and makes the
- * object wait in wait_progress_then_action_7 until that progress is reached. Does nothing otherwise. */
-void start_progress_30_then_wait(struct Actor *obj)
+void limbo_bro_ram_lie(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xE, 0, 0);
         path_set_frames(obj, 0x1E);
-        obj->state = wait_progress_then_action_7;
+        obj->state = limbo_bro_ram_get_up;
     }
 }
 
-/* Starts sprite action 2 and sets the record's mode to 1, then moves on to start_place_on_part_44. */
-void start_action_2_then_wait(struct Actor *obj)
+void limbo_bro_ram_prepare(struct Actor *obj)
 {
-    sprite_set_action(obj, 2, 0, 0);
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    obj->state = start_place_on_part_44;
+    PLAY_ONCE(obj, 2);
+    obj->state = limbo_bro_ram_approach;
 }
 
-/* Once the record's animation is done (SPRITE_ANIM_DONE), sets the step counter to 12 and
- * moves on to count_down_then_action_16. Does nothing before that. */
-void set_step_counter_12(struct Actor *obj)
+void limbo_bro_light_reach_up(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         obj->timer = 0xC;
-        obj->state = count_down_then_action_16;
+        obj->state = limbo_bro_light_pull;
     }
 }
 
-/* Once the record's flag 0x08 is set: plays action 14, sets motion value 30, then waits for the
- * progress to run out and moves on to action 7 (the _b variant of start_progress_30_then_wait). */
-void start_progress_30_then_wait_b(struct Actor *obj)
+void limbo_bro_light_lie(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xE, 0, 0);
         path_set_frames(obj, 0x1E);
-        obj->state = wait_progress_then_action_7_b;
+        obj->state = limbo_bro_light_get_up;
     }
 }
 
-/* Starts action 2, sets the record's flag mode to 1, then waits in start_place_on_part_44_b. */
-void start_action_2_then_wait_b(struct Actor *obj)
+void limbo_bro_light_prepare(struct Actor *obj)
 {
-    sprite_set_action(obj, 2, 0, 0);
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    obj->state = start_place_on_part_44_b;
+    PLAY_ONCE(obj, 2);
+    obj->state = limbo_bro_light_approach;
 }
 
-/* Waits until path_advance is done (it returns 0), then plays action 7, sets the
- * record's mode to 1 and moves on to start_part_place_c. */
-void wait_progress_then_action_7(struct Actor *obj)
+void limbo_bro_ram_get_up(struct Actor *obj)
 {
     if (path_advance(obj) == 0)
     {
-        sprite_set_action(obj, 7, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        obj->state = start_part_place_c;
+        PLAY_ONCE(obj, 7);
+        obj->state = limbo_bro_ram_limbo_on;
     }
 }
 
-/*
- * Once the record's animation has finished, places the object on its owner
- * part's target point (offset 0x44 in x), starts the motion, switches to
- * action 3, plays sound 0x11B and waits for the move to end.
- */
-void start_place_on_part_44(struct Actor *obj)
+void limbo_bro_ram_approach(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -481,13 +418,11 @@ void start_place_on_part_44(struct Actor *obj)
         path_set_speed(obj, 0x280);
         sprite_set_action(obj, 3, 0, 0);
         play_sound(0x11B, -1);
-        obj->state = wait_move_then_action_4;
+        obj->state = limbo_bro_ram_bend;
     }
 }
 
-/* Counts obj->timer down one frame at a time. When it reaches zero, starts
- * animation 0x10 and hands the object over to action_part_states_spawn_part_child. */
-void count_down_then_action_16(struct Actor *obj)
+void limbo_bro_light_pull(struct Actor *obj)
 {
     if (obj->timer != 0)
     {
@@ -495,27 +430,21 @@ void count_down_then_action_16(struct Actor *obj)
     }
     else
     {
-        sprite_set_action(obj, 0x10, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        obj->state = action_part_states_spawn_part_child;
+        PLAY_ONCE(obj, 0x10);
+        obj->state = limbo_bro_light_appear;
     }
 }
 
-/* Waits for path_advance to finish; then plays sprite action 7, sets the record's
- * mode to 1 and moves on to start_part_place_b. */
-void wait_progress_then_action_7_b(struct Actor *obj)
+void limbo_bro_light_get_up(struct Actor *obj)
 {
     if (path_advance(obj) == 0)
     {
-        sprite_set_action(obj, 7, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        obj->state = start_part_place_b;
+        PLAY_ONCE(obj, 7);
+        obj->state = limbo_bro_light_limbo_on;
     }
 }
 
-/* If the record has flag 8, places the object 0x44 pixels right of its owner's part target (in whole pixels),
- * starts a motion at speed 0x280, plays action 3, clears slot 0x11B and waits for the move to end. */
-void start_place_on_part_44_b(struct Actor *obj)
+void limbo_bro_light_approach(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -525,48 +454,54 @@ void start_place_on_part_44_b(struct Actor *obj)
         path_set_speed(obj, 0x280);
         sprite_set_action(obj, 3, 0, 0);
         play_sound(0x11B, -1);
-        obj->state = wait_move_then_action_4_b;
+        obj->state = limbo_bro_light_bend;
     }
 }
 
-/* Waits for the actor's move to finish, then plays action 4, marks the record's mode as 1,
- * stops song 0x11B and moves on to start_part_place_list. */
-void wait_move_then_action_4(struct Actor *obj)
+void limbo_bro_ram_bend(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
-        sprite_set_action(obj, 4, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(obj, 4);
         sound_stop_song(0x11B);
-        obj->state = start_part_place_list;
+        obj->state = limbo_bro_ram_limbo;
     }
 }
 
-/* Waits for the actor's move to finish, then plays action 4, marks the record's mode as 1,
- * stops song 0x11B and moves on to start_part_place. */
-void wait_move_then_action_4_b(struct Actor *obj)
+void limbo_bro_light_bend(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
-        sprite_set_action(obj, 4, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(obj, 4);
         sound_stop_song(0x11B);
-        obj->state = start_part_place;
+        obj->state = limbo_bro_light_limbo;
     }
 }
 
-/* Once the current animation ends: plays action 3 and sets up an arc (arc_step) to the fixed point
- * (120, 108) px at height 64 px. The arc takes distance / 2 px steps; its height curve is
- * dz / steps^2 (at least 2, made positive), its direction the offset in whole pixels. Starts
- * sound 0x8A. */
-void start_move_to_fixed_target(struct Actor *obj)
+/* Sets how fast the height grows on a parabola: made positive, at least 2 */
+#define SET_ARC_CURVE(obj, value)                    \
+    {                                                \
+        s32 curve = value;                           \
+        s32 *arcCurve = &(obj)->work.entrance.curve; \
+                                                     \
+        if (curve <= 1)                              \
+        {                                            \
+            if (curve < 0)                           \
+                curve = -curve;                      \
+            else                                     \
+                curve = 2;                           \
+        }                                            \
+        *arcCurve = curve;                           \
+    }
+
+/* Works the flight to (120, 108) at height 64 out: work.entrance.curve is the curve of its height, dh the
+ * frames it takes. */
+void boo_swoop_fly_up(struct Actor *obj)
 {
     s32 dx;
     s32 dy;
     s32 dz;
     s32 steps;
-    s32 curve;
-    s32 *level;
 
     if (obj->sprite->flags.bits.animDone)
     {
@@ -578,34 +513,17 @@ void start_move_to_fixed_target(struct Actor *obj)
         dy = obj->targetY - obj->baseY;
         dz = obj->targetZ - obj->baseZ;
         steps = SQRT(dx * dx + dy * dy + dz * dz) / 0x200;
-        curve = dz / (steps * steps);
-        level = &obj->work.entrance.curve;
-        if (curve <= 1)
-        {
-            if (curve < 0)
-            {
-                curve = -curve;
-            }
-            else
-            {
-                curve = 2;
-            }
-        }
-        *level = curve;
+        SET_ARC_CURVE(obj, dz / (steps * steps))
         obj->u.dx = dx / 0x100;
         obj->dy = dy / 0x100;
         obj->dh = steps;
         obj->timer = 0;
-        play_sound(0x8A, -1); /* plays sound 0x8A */
-        obj->state = arc_step;
+        play_sound(0x8A, -1);
+        obj->state = boo_swoop_rise;
     }
 }
 
-/* Flies the object from its part's position toward the fixed point set up by
- * start_move_to_fixed_target: x/y move linearly by dir * counter / steps px, the height rises by
- * counter^2 * level. After `steps` frames it snaps to the target, plays action 4 (owner's part kind
- * -1) or 0x15, swaps sound 0x8A for 0x88 and hovers for 0x40 frames in ease_step. */
-void arc_step(struct Actor *obj)
+void boo_swoop_rise(struct Actor *obj)
 {
     s32 ownerKind;
     s32 action;
@@ -627,24 +545,19 @@ void arc_step(struct Actor *obj)
         obj->posZ = obj->targetZ;
         obj->timer = 0x40; /* hover frames */
         sound_stop_song(0x8A);
-        play_sound(0x88, -1); /* plays sound 0x88 */
-        obj->state = ease_step;
+        play_sound(0x88, -1);
+        obj->state = boo_swoop_hover;
     }
 }
 
-/* Hovers after arc_step: bobs the height along the sine table for `counter` frames (0x40), then
- * aims at the owner's part: start (vx/vy) and target positions, the per-step direction, the
- * step count (distance / 0x100) and the height curve (height / steps^2, at least 2), starts action 5
- * with the link callbacks and 3 effects every 4 frames, and swaps sound 0x88 for 0x10F. */
-void ease_step(struct Actor *obj)
+/* Bobs for 0x40 frames, then aims at the bro and swoops. */
+void boo_swoop_hover(struct Actor *obj)
 {
     struct ActorPart *dest;
     s32 height;
     s32 dx;
     s32 dy;
     s32 steps;
-    s32 curve;
-    s32 *level;
 
     height = obj->baseZ + gSineTable[(obj->timer * 4) & 0xFF] / 0x100;
     obj->baseZ = height;
@@ -660,20 +573,7 @@ void ease_step(struct Actor *obj)
         dx = obj->targetX - obj->baseX;
         dy = obj->targetY - obj->baseY;
         steps = SQRT(dx * dx + dy * dy) / 0x100;
-        curve = obj->baseZ / (steps * steps);
-        level = &obj->work.entrance.curve;
-        if (curve <= 1)
-        {
-            if (curve < 0)
-            {
-                curve = -curve;
-            }
-            else
-            {
-                curve = 2;
-            }
-        }
-        *level = curve;
+        SET_ARC_CURVE(obj, obj->baseZ / (steps * steps))
         obj->u.dx = dx / 0x100;
         obj->dy = dy / 0x100;
         obj->dh = steps;
@@ -681,27 +581,19 @@ void ease_step(struct Actor *obj)
         obj->timer = 0x100;
         sprite_set_action(obj, 5, 0, 0);
         contact_list_add_enemy(obj);
-        obj->handlers[0] = link_and_start_action_from_flags;
-        obj->handlers[1] = mark_chain_then_state;
+        obj->handlers[0] = boo_swoop_on_bro;
+        obj->handlers[1] = boo_swoop_on_jump;
         obj->arcHeight = 3;
         obj->ground = 4;
-        obj->state = timed_effect_then_step;
+        obj->state = boo_swoop_fly;
         sound_stop_song(0x88);
         play_sound(0x10F, -1);
     }
 }
 
-#define SPRITE_FLYER 0x4136       /* the object thrown in timed_effect_then_step */
-#define SPRITE_FLYER_TRAIL 0x4137 /* the afterimages it leaves */
-#define FLYER_TRAIL_INTERVAL 3    /* frames between afterimages */
-
-/*
- * One frame of the object's throw: it flies along a parabola from (vx, vy), speeding up
- * each frame, and drops an afterimage every few frames while effectTimer lasts. Once it has
- * flown twice the distance to the apex, it reappears high above the right edge of the screen,
- * level with its part, and falls back onto it (start_move_to_part).
- */
-void timed_effect_then_step(struct Actor *obj)
+/* Flies past the bro and up again, faster and faster, and leaves afterimages behind. From twice the way to the
+ * bro on it comes back over the right edge. */
+void boo_swoop_fly(struct Actor *obj)
 {
     struct Actor *trail;
     struct Sprite *rec;
@@ -715,13 +607,13 @@ void timed_effect_then_step(struct Actor *obj)
     {
         if (--obj->arcHeight == 0)
         {
-            trail = actor_spawn_child(obj, SPRITE_FLYER_TRAIL, NULL);
+            trail = actor_spawn_child(obj, SPRITE_BOO_AFTERIMAGE, NULL);
             trail->flags.bits.noShadow = 1;
             trail->work.vars[3] = 0;
             trail->drawDepth = obj->drawDepth + 1;
             /* the afterimage copies the pose the flyer is showing */
             rec = obj->sprite;
-            if (SPRITE_ID(rec) == SPRITE_FLYER)
+            if (SPRITE_ID(rec) == SPRITE_BOO_CARRYING)
             {
                 anim = rec->anim + 2;
             }
@@ -732,9 +624,9 @@ void timed_effect_then_step(struct Actor *obj)
             sprite_set_action(trail, anim, 0, 0);
             trail->sprite->frame = obj->sprite->frame;
             trail->sprite->flags.bits.hold = 1;
-            trail->state = wait_progress_then_return_or_destroy;
+            trail->state = boo_afterimage_step;
             path_set_frames(trail, 0xC);
-            obj->arcHeight = FLYER_TRAIL_INTERVAL;
+            obj->arcHeight = AFTERIMAGE_INTERVAL;
             obj->ground--;
         }
     }
@@ -754,25 +646,18 @@ void timed_effect_then_step(struct Actor *obj)
         obj->posY = obj->targetY = obj->part->homeY;
         obj->posZ = 300 << 8;
         sound_stop_song(0x10F);
-        obj->state = start_move_to_part;
+        obj->state = boo_swoop_return;
     }
 }
 
-/*
- * Waits until the object's child is gone, then sets up its fall onto its part
- * (linear_step_then_arrive): the ground distance to the part is covered at 3 px a frame, in
- * `steps` frames, and the height follows a parabola whose curve (level) is the height difference
- * over steps^2, made positive (0 and 1 become 2). The object leaves its object list.
- */
-void start_move_to_part(struct Actor *obj)
+/* Waits until the last afterimage is gone. */
+void boo_swoop_return(struct Actor *obj)
 {
     struct ActorPart *part;
     s32 dx;
     s32 dy;
     s32 dz;
     s32 steps;
-    s32 curve;
-    s32 *level;
 
     if (obj->child == NULL)
     {
@@ -781,37 +666,17 @@ void start_move_to_part(struct Actor *obj)
         dy = part->homeY - obj->posY;
         dz = part->homeZ - obj->posZ;
         steps = SQRT(dx * dx + dy * dy) / 0x300;
-        curve = dz / (steps * steps);
-        level = &obj->work.entrance.curve;
-        if (curve <= 1)
-        {
-            if (curve < 0)
-            {
-                curve = -curve;
-            }
-            else
-            {
-                curve = 2;
-            }
-        }
-        *level = curve;
+        SET_ARC_CURVE(obj, dz / (steps * steps))
         obj->u.dx = dx / 0x100;
         obj->dy = dy / 0x100;
         obj->dh = steps;
         obj->timer = 0;
         contact_list_remove(obj);
-        obj->state = linear_step_then_arrive;
+        obj->state = boo_swoop_fly_home;
     }
 }
 
-/*
- * State set by start_move_to_part: moves the object from (targetX, targetY) to its part in
- * `steps` frames, in a straight line on the ground while its height falls along a parabola
- * ((counter - steps)^2 * level above the part). On arrival it is placed on the part; if the part's
- * animFlag113 is set it plays action unk21 + 4, plays sound 0xA3 and waits in end_action_clear_b,
- * otherwise its action is cleared and it stops (state NULL).
- */
-void linear_step_then_arrive(struct Actor *obj)
+void boo_swoop_fly_home(struct Actor *obj)
 {
     struct ActorPart *part;
     s32 x;
@@ -836,9 +701,8 @@ void linear_step_then_arrive(struct Actor *obj)
         obj->posZ = z;
         if (part->enemyState != 0)
         {
-            sprite_set_action(obj, obj->sprite->anim + 4, 0, 0);
-            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-            obj->state = end_action_clear_b;
+            PLAY_ONCE(obj, obj->sprite->anim + 4);
+            obj->state = boo_swoop_end;
             sound_stop_song(0xA3);
         }
         else
@@ -849,11 +713,9 @@ void linear_step_then_arrive(struct Actor *obj)
     }
 }
 
-/* State of a flyer afterimage (spawned by timed_effect_then_step): once its motion progress runs
- * out, an afterimage with level 0 jumps back to the flyer (the object at part + 8) while the flyer
- * is still short of its part's x: it takes the flyer's position, timer and pose and starts again.
- * Otherwise it is released. */
-void wait_progress_then_return_or_destroy(struct Actor *obj)
+/* An afterimage jumps back to the Boo when its time is up, until the Boo is past its own place or has been
+ * jumped on. */
+void boo_afterimage_step(struct Actor *obj)
 {
     struct Actor *flyer;
     s32 x;
@@ -877,7 +739,7 @@ void wait_progress_then_return_or_destroy(struct Actor *obj)
             obj->posZ = z;
             obj->drawDepth = obj->part->body.drawDepth + 1; /* the flyer's timer + 1 */
             /* copy the pose the flyer is showing */
-            if (SPRITE_ID(flyer->sprite) == SPRITE_FLYER)
+            if (SPRITE_ID(flyer->sprite) == SPRITE_BOO_CARRYING)
             {
                 anim = flyer->sprite->anim + 2;
             }
@@ -897,10 +759,9 @@ void wait_progress_then_return_or_destroy(struct Actor *obj)
     }
 }
 
-/* Links the object to its owner's partner, switches it to timed_effect_then_step, and, when a flag in the
- * part's top nibble (0xF000) is found, starts the action numbered by that flag and marks the part's animation
- * flag. Always returns 0. */
-s32 link_and_start_action_from_flags(struct Actor *obj, struct Actor *partner, s32 kind)
+/* Contact with the bro: when the hit has sealed something that was free before, the Boo carries it (action 0-3:
+ * jump, hammer, hand, items). */
+s32 boo_swoop_on_bro(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     struct Actor *target = obj->target;
     u16 *partFlags = &target->part->status;
@@ -908,8 +769,8 @@ s32 link_and_start_action_from_flags(struct Actor *obj, struct Actor *partner, s
     u32 hit;
     s16 action;
 
-    partner_link_update(obj, target, 0xFF);
-    obj->state = timed_effect_then_step;
+    enemy_attack_hit(obj, target, 0xFF);
+    obj->state = boo_swoop_fly;
     newBits &= *partFlags & 0xF000;
     hit = newBits << 16;
     if (hit != 0)
@@ -918,16 +779,15 @@ s32 link_and_start_action_from_flags(struct Actor *obj, struct Actor *partner, s
         action = 0;
         while (((s16)(1 ^ (newBits >> action))) & 1)
             action++;
-        sprite_set_action(obj, action, 0x4136, 0);
+        sprite_set_action(obj, action, SPRITE_BOO_CARRYING, 0);
         obj->part->enemyState = 1;
         play_sound(0xA3, -1);
     }
     return 0;
 }
 
-/* Looks up the part for obj. If there is none, sets level 1 on every object down obj's child chain,
- * moves obj to countdown_anim_18 and stops song 0x10F. Returns the lookup result (0 on that path). */
-s32 mark_chain_then_state(struct Actor *obj, struct Actor *partner, s32 kind)
+/* A bro has jumped on it: the afterimages end and it falls. */
+s32 boo_swoop_on_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     struct Actor *node;
     u32 result;
@@ -939,16 +799,14 @@ s32 mark_chain_then_state(struct Actor *obj, struct Actor *partner, s32 kind)
         {
             node->work.vars[3] = 1;
         }
-        obj->state = countdown_anim_18;
+        obj->state = boo_fall;
         sound_stop_song(0x10F);
         result = 0;
     }
     return result;
 }
 
-/* Waiting state set by linear_step_then_arrive: once the record's bit 3 is set, stops the action
- * and drops the state. */
-void end_action_clear_b(struct Actor *obj)
+void boo_swoop_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -957,34 +815,29 @@ void end_action_clear_b(struct Actor *obj)
     }
 }
 
-/* Step: hands the object to hero_marker_begin, which starts the hero marker; returns 1 (step done). */
-u32 sprite_state_pair_b(struct Actor *obj)
+/* The Boo vanishes, appears behind the bro and rams him from there; it can be hit with the hammer. */
+u32 boo_ambush_start(struct Actor *obj)
 {
-    obj->state = hero_marker_begin;
+    obj->state = boo_ambush_vanish;
     return 1;
 }
 
-/* Enter step for a hero marker: hands the object to hero_marker_reset, which resets the marker; returns 1
- * (step done). */
-u32 sprite_state_pair_e(struct Actor *obj)
+/* The Boo flies up to the middle of the screen, hovers and swoops down on the bro along a parabola; it can be
+ * jumped on. A hit can seal one of the bro's attacks or his items, and then the Boo flies home with it. */
+u32 boo_swoop_start(struct Actor *obj)
 {
-    obj->state = hero_marker_reset;
+    obj->state = boo_swoop_prepare;
     return 1;
 }
 
-/* Starts the hero marker: its action is 0xD minus the owner part's kind, the record goes to mode 1, song 0x119
- * starts, and the marker waits in hero_marker_arrive until its record reports arrival (flags bit 3). */
-void hero_marker_begin(struct Actor *obj)
+void boo_ambush_vanish(struct Actor *obj)
 {
-    sprite_set_action(obj, -obj->target->part->id + 0xD, 0, 0);
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    PLAY_ONCE(obj, -obj->target->part->id + 0xD);
     play_sound(0x119, -1);
-    obj->state = hero_marker_arrive;
+    obj->state = boo_ambush_hide;
 }
 
-/* Falls the object down by 0x200 per frame (posZ is its height). Once it reaches the ground (height <= 0), it
- * lands at 0 and moves to enemy_go_home_when_there. */
-void countdown_anim_18(struct Actor *obj)
+void boo_fall(struct Actor *obj)
 {
     s32 remaining = obj->posZ - 0x200;
 
@@ -996,20 +849,14 @@ void countdown_anim_18(struct Actor *obj)
     }
 }
 
-/* Resets a hero marker: plays action 2, sets its record's mode to 1, clears the part's animFlag113,
- * and moves on to start_move_to_fixed_target. */
-void hero_marker_reset(struct Actor *obj)
+void boo_swoop_prepare(struct Actor *obj)
 {
-    sprite_set_action(obj, 2, 0, 0);
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    PLAY_ONCE(obj, 2);
     obj->part->enemyState = 0;
-    obj->state = start_move_to_fixed_target;
+    obj->state = boo_swoop_fly_up;
 }
 
-/* Waits for the marker's record to report arrival. Then it sets the marker's motion, snaps its base and
- * position to its owner part's target (offset +0x2000 in x and +0x800 in z), detaches it from the active
- * list, stops song 0x119 and moves on to obj_wait_motion_spawn_part. */
-void hero_marker_arrive(struct Actor *obj)
+void boo_ambush_hide(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -1022,14 +869,11 @@ void hero_marker_arrive(struct Actor *obj)
         obj->baseZ = obj->posZ;
         sprite_hide(obj->sprite);
         sound_stop_song(0x119);
-        obj->state = obj_wait_motion_spawn_part;
+        obj->state = boo_ambush_appear;
     }
 }
 
-/* Waits while path_advance reports busy. When it is done, plays action 0x10, updates
- * the record, sets its mode to 1, spawns effect 0x219E, adds the object to the default list, switches
- * its handler to obj_lookup_link_or_move, clears slot 0xD5 and moves on to obj_start_anim11_if_active. */
-void obj_wait_motion_spawn_part(struct Actor *obj)
+void boo_ambush_appear(struct Actor *obj)
 {
     u8 busy = path_advance(obj);
 
@@ -1040,15 +884,13 @@ void obj_wait_motion_spawn_part(struct Actor *obj)
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         effect_spawn_at(0x219E, 0, 0, 0, (struct Actor *)(u32)busy);
         contact_list_add_enemy(obj);
-        obj->handlers[2] = obj_lookup_link_or_move;
+        obj->handlers[2] = boo_ambush_on_hammer;
         play_sound(0xD5, -1);
-        obj->state = obj_start_anim11_if_active;
+        obj->state = boo_ambush_wind_up;
     }
 }
 
-/* Returns the object's link slot when enemy_hit_by_hammer finds one. Otherwise the object starts moving at
- * speed 0x300, plays action 1, has its link cleared, and returns 0 so the caller waits. */
-s32 obj_lookup_link_or_move(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 boo_ambush_on_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 slot = enemy_hit_by_hammer(obj, partner, kind);
     if (slot != 0)
@@ -1059,9 +901,7 @@ s32 obj_lookup_link_or_move(struct Actor *obj, struct Actor *partner, s32 kind)
     return 0;
 }
 
-/* If the record's flag 8 is set, starts action 0x11 with a 0x10 motion, stops song 0xD5, sets the timer
- * to one more than the owner's and hands over to obj_slide_in_from_left. */
-void obj_start_anim11_if_active(struct Actor *obj)
+void boo_ambush_wind_up(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -1069,32 +909,23 @@ void obj_start_anim11_if_active(struct Actor *obj)
         path_set_frames(obj, 0x10);
         obj->drawDepth = obj->target->drawDepth + 1;
         sound_stop_song(0xD5);
-        obj->state = obj_slide_in_from_left;
+        obj->state = boo_ambush_dash;
     }
 }
 
-/* Slide-in step: once path_advance returns 0 (done), place the object 0x20 px left of
- * its base row and column, start the slide at speed 0x200 with action 0x12, set the record's mode to 1,
- * clear slot 0x83, and hand over to obj_fly_to_scene_target. */
-void obj_slide_in_from_left(struct Actor *obj)
+void boo_ambush_dash(struct Actor *obj)
 {
     if (path_advance(obj) == 0)
     {
         path_set_end(obj, -0x20, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
         path_set_speed(obj, 0x200);
-        sprite_set_action(obj, 0x12, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(obj, 0x12);
         play_sound(0x83, -1);
-        obj->state = obj_fly_to_scene_target;
+        obj->state = boo_ambush_come_back;
     }
 }
 
-/*
- * Final step of a flying object: once its motion is done, it leaves the object list and is placed at
- * the part's scene target, with its target set to the same spot. It then shows action 3, stops song
- * 0x83, and moves on to obj_finish_when_idle.
- */
-void obj_fly_to_scene_target(struct Actor *obj)
+void boo_ambush_come_back(struct Actor *obj)
 {
     struct ActorPart *part;
     s32 targetY;
@@ -1116,13 +947,11 @@ void obj_fly_to_scene_target(struct Actor *obj)
         path_set_end(obj, HOME_PX(part), 0x100);
         path_set_speed(obj, 0x300);
         sound_stop_song(0x83);
-        obj->state = obj_finish_when_idle;
+        obj->state = boo_ambush_end;
     }
 }
 
-/* Waits for a flying object's motion to end. While path_step reports it moving, nothing happens. Once
- * it has stopped, the object drops its action (-1) and its state handler is cleared. */
-void obj_finish_when_idle(struct Actor *obj)
+void boo_ambush_end(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {

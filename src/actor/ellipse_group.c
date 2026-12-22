@@ -658,7 +658,7 @@ void twin_orbs_follow(struct Actor *body)
 s32 twin_orbs_touch(struct Actor *body, struct Actor *partner, s32 kind)
 {
     effect_spawn_at(0x2ADB, POS_PX(body), partner);
-    return partner_link_update(body, partner, kind);
+    return enemy_attack_hit(body, partner, kind);
 }
 
 void twin_orbs_end(struct Actor *body)
