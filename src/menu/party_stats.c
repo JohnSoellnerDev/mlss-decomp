@@ -1038,7 +1038,7 @@ u16 *draw_two_values(u16 *oam, u8 first, u8 second, u8 onlyFirst)
 /* GearRow.stat1 / stat2 kinds used here: the max HP bonus. Kind 103 is the other bonus shown
    on the stats screen (unk22 plus gear). */
 #define GEAR_STAT_HP_MAX 100
-#define GEAR_STAT_UNK22 103
+#define GEAR_STAT_DEF 103
 
 u16 *draw_stat(u16 *oam, u8 member, u8 stat)
 {
@@ -1050,7 +1050,7 @@ u16 *draw_stat(u16 *oam, u8 member, u8 stat)
         oam = draw_decimal_sprites(8, gParty->bros[member].maxHp, oam, x + 0x48, 100, 3, -1, -1);
         break;
     case 103:
-        oam = draw_decimal_sprites(8, gParty->bros[member].speed, oam, x + 0x48, 100, 3, -1, -1);
+        oam = draw_decimal_sprites(8, gParty->bros[member].def, oam, x + 0x48, 100, 3, -1, -1);
         break;
     case 101:
         oam = draw_decimal_sprites(8, gParty->bros[member].maxBp, oam, x + 0x48, 100, 3, -1, -1);
@@ -1095,20 +1095,20 @@ u16 *draw_party_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
             oam = draw_sprite_inline(oam, 0x40, 0x6C, 0, 0, 0, 0x4D, 2, 0, 0, 0);
     }
 
-    if (gRowTable[gear].stat1 == GEAR_STAT_UNK22)
-        value = gParty->bros[bro].speedBase + gRowTable[gear].amount1;
-    else if (gRowTable[gear].stat2 == GEAR_STAT_UNK22)
-        value = gParty->bros[bro].speedBase + gRowTable[gear].amount2;
+    if (gRowTable[gear].stat1 == GEAR_STAT_DEF)
+        value = gParty->bros[bro].defBase + gRowTable[gear].amount1;
+    else if (gRowTable[gear].stat2 == GEAR_STAT_DEF)
+        value = gParty->bros[bro].defBase + gRowTable[gear].amount2;
     else
-        value = gParty->bros[bro].speedBase;
+        value = gParty->bros[bro].defBase;
     if (value > 999)
         value = 999;
     if (value != 0)
     {
         oam = draw_decimal_sprites(8, value, oam, 0xB0, 100, 3, -1, -1);
-        if (gParty->bros[bro].speed < value)
+        if (gParty->bros[bro].def < value)
             oam = draw_sprite_inline_u(oam, 0xA8, 100, 0, 2, 0, 0x6C, 2, 2, 0, 0);
-        else if (gParty->bros[bro].speed > value)
+        else if (gParty->bros[bro].def > value)
             oam = draw_sprite_inline_u(oam, 0xA8, 100, 0, 2, 0, 0x6E, 2, 2, 0, 0);
         else
             oam = draw_sprite_inline(oam, 0xA8, 0x6C, 0, 0, 0, 0x4D, 2, 0, 0, 0);
@@ -1121,7 +1121,7 @@ u16 *draw_party_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
 extern const u8 gPartyMenuObjTag[];
 extern const u8 gMenuObjTagFlagged[];
 #define GEAR_KIND_BP_MAX 101
-#define GEAR_KIND_STAT1A 102
+#define GEAR_KIND_POW 102
 
 /* Icons beside a number: the value is above, below or equal to the member's base. */
 #define ICON_ABOVE_BASE 0x6C
@@ -1160,9 +1160,9 @@ u16 *draw_party_stats_2(u16 *oam, u8 member, u8 prevRow, u8 row, u8 force)
             oam = draw_sprite_inline(oam, 0x40, 0x6C, 0, 0, 0, ICON_EQUAL_BASE, 2, 0, 0, 0);
     }
 
-    if (gRowTableC[row].stat1 == GEAR_KIND_STAT1A)
+    if (gRowTableC[row].stat1 == GEAR_KIND_POW)
         value = gParty->bros[member].powBase + gRowTableC[row].amount1;
-    else if (gRowTableC[row].stat2 == GEAR_KIND_STAT1A)
+    else if (gRowTableC[row].stat2 == GEAR_KIND_POW)
         value = gParty->bros[member].powBase + gRowTableC[row].amount2;
     else
         value = gParty->bros[member].powBase;

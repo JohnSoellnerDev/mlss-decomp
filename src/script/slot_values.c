@@ -178,7 +178,7 @@ s32 slot_get_field(void *unused0, s16 slotIdx, s32 field)
             case 1:
                 return member->powBase;
             case 2:
-                return member->defBase;
+                return member->speedBase;
             case 3:
                 return member->maxBpBase;
             case 4:
@@ -186,7 +186,7 @@ s32 slot_get_field(void *unused0, s16 slotIdx, s32 field)
             case 5:
                 return member->pow;
             case 6:
-                return member->def;
+                return member->speed;
             case 7:
                 return member->maxBp;
             case 0x15:

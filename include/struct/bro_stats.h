@@ -4,8 +4,7 @@
 #include "global.h"
 
 /* A bro's stats in gParty (0x3C bytes each; 0: Mario, 1: Luigi). The first of each
- * max/stat pair is the bro's own value, the second the one in effect (assumed); the
- * four stats after BP are assumed to follow the game's order POW, DEF, SPEED, STACHE. */
+ * pair is the bro's own value, the second the one in effect with the worn gear. */
 struct BroStats
 {
     u8 filler0[0x4 - 0x0];
@@ -30,10 +29,10 @@ struct BroStats
     u16 maxBp;
     u16 powBase;
     u16 pow;
-    u16 defBase;
-    u16 def;
     u16 speedBase;
     u16 speed;
+    u16 defBase;
+    u16 def;
     u16 stacheBase;
     u16 stache;
     u16 unk2A; /* the stat hero setups copy into data->slotValue */

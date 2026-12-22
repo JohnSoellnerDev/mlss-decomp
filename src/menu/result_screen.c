@@ -1046,8 +1046,8 @@ void state_figure_jump_start(struct TaskNode *owner)
     work->before.stat.hp = member->maxHpBase;
     work->before.stat.bp = member->maxBpBase;
     work->before.stat.pow = member->powBase;
-    work->before.stat.def = member->speedBase;
-    work->before.stat.speed = member->defBase;
+    work->before.stat.def = member->defBase;
+    work->before.stat.speed = member->speedBase;
     work->before.stat.stache = member->stacheBase;
     owner->step = partyIdx;
 }
@@ -1559,8 +1559,8 @@ void state_hero_entry_timeline(struct TaskNode *owner)
         hero->maxHpBase = *(u16 *)(wb + LEVELUP_STATS);
         hero->maxBpBase = *(u16 *)(wb + LEVELUP_STATS + 2);
         hero->powBase = *(u16 *)(wb + LEVELUP_STATS + 4);
-        hero->speedBase = *(u16 *)(wb + LEVELUP_STATS + 6);
-        hero->defBase = *(u16 *)(wb + LEVELUP_STATS + 8);
+        hero->defBase = *(u16 *)(wb + LEVELUP_STATS + 6);
+        hero->speedBase = *(u16 *)(wb + LEVELUP_STATS + 8);
         hero->stacheBase = *(u16 *)(wb + LEVELUP_STATS + 10);
         arrows = obj_spawn(NULL, 0x401F, (s16)obj_last_x(gWorld->focus24C) + 0x104,
                            (s16)obj_last_y(gWorld->focus24C) + 0xA0, 0x84, 1, 1);
@@ -2053,14 +2053,14 @@ void state_add_points_to_hero(struct TaskNode *owner)
                 hero->powBase = 0x3E7;
             break;
         case 3:
-            hero->speedBase += owner->index;
-            if (hero->speedBase > 0x3E7)
-                hero->speedBase = 0x3E7;
-            break;
-        case 4:
             hero->defBase += owner->index;
             if (hero->defBase > 0x3E7)
                 hero->defBase = 0x3E7;
+            break;
+        case 4:
+            hero->speedBase += owner->index;
+            if (hero->speedBase > 0x3E7)
+                hero->speedBase = 0x3E7;
             break;
         case 5:
             hero->stacheBase += owner->index;
@@ -2409,9 +2409,9 @@ void state_apply_hero_stats(struct TaskNode *owner)
     }
     fig->hp = hp;
     fig->maxHp = member->maxHp;
-    fig->speed = member->def;
+    fig->speed = member->speed;
     fig->pow = member->pow;
-    fig->def = member->speed;
+    fig->def = member->def;
     fig->stache = member->stache;
     fig->bp = member->bp;
     fig->maxBp = member->maxBp;
@@ -2434,9 +2434,9 @@ void state_apply_hero_stats(struct TaskNode *owner)
         }
         fig->hp = hp;
         fig->maxHp = member->maxHp;
-        fig->speed = member->def;
+        fig->speed = member->speed;
         fig->pow = member->pow;
-        fig->def = member->speed;
+        fig->def = member->def;
         fig->stache = member->stache;
         fig->bp = member->bp;
         fig->maxBp = member->maxBp;

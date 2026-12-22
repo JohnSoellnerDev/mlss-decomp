@@ -321,17 +321,17 @@ u32 text_slot_status(u8 id)
         break;
     case 5:
         heroes = gParty->bros;
-        if (heroes[0].hp == 0 || heroes[0].defBase == 999)
+        if (heroes[0].hp == 0 || heroes[0].speedBase == 999)
         {
-            if (heroes[1].hp == 0 || heroes[1].defBase == 999)
+            if (heroes[1].hp == 0 || heroes[1].speedBase == 999)
                 result = 0xFF;
             else
                 result = 1;
         }
-        else if (heroes[1].hp == 0 || heroes[1].defBase == 999)
+        else if (heroes[1].hp == 0 || heroes[1].speedBase == 999)
             result = 0;
         else
-            result = heroes[0].defBase > heroes[1].defBase;
+            result = heroes[0].speedBase > heroes[1].speedBase;
         break;
     case 6:
         heroes = gParty->bros;
@@ -377,17 +377,17 @@ u32 text_slot_status(u8 id)
         break;
     case 9:
         heroes = gParty->bros;
-        if (heroes[0].hp == 0 || heroes[0].speedBase == 999)
+        if (heroes[0].hp == 0 || heroes[0].defBase == 999)
         {
-            if (heroes[1].hp == 0 || heroes[1].speedBase == 999)
+            if (heroes[1].hp == 0 || heroes[1].defBase == 999)
                 result = 0xFF;
             else
                 result = 1;
         }
-        else if (heroes[1].hp == 0 || heroes[1].speedBase == 999)
+        else if (heroes[1].hp == 0 || heroes[1].defBase == 999)
             result = 0;
         else
-            result = heroes[0].speedBase > heroes[1].speedBase;
+            result = heroes[0].defBase > heroes[1].defBase;
         break;
     case 10:
     {
@@ -397,8 +397,8 @@ u32 text_slot_status(u8 id)
         for (which = 0; which <= 1; which++)
         {
             struct BroStats *hero = &gParty->bros[which];
-            u16 stats[6] = { hero->maxHpBase, hero->defBase, hero->stacheBase,
-                             hero->maxBpBase, hero->powBase, hero->speedBase };
+            u16 stats[6] = { hero->maxHpBase, hero->speedBase, hero->stacheBase,
+                             hero->maxBpBase, hero->powBase, hero->defBase };
 
             for (stat = 0; stat <= 5; stat++)
                 if (stats[stat] != 999)
@@ -544,14 +544,14 @@ u32 text_slot_set(u8 id, u8 target, u8 stat)
             BRO(target).maxHp = STAT_MAX;
         break;
     case ITEM_KIND_RAISE_DEF:
-        if (BRO(target).defBase >= STAT_MAX)
+        if (BRO(target).speedBase >= STAT_MAX)
             return 0;
-        BRO(target).defBase += item->amount;
-        if (BRO(target).defBase >= STAT_MAX)
-            BRO(target).defBase = STAT_MAX;
-        BRO(target).def += item->amount;
-        if (BRO(target).def >= STAT_MAX)
-            BRO(target).def = STAT_MAX;
+        BRO(target).speedBase += item->amount;
+        if (BRO(target).speedBase >= STAT_MAX)
+            BRO(target).speedBase = STAT_MAX;
+        BRO(target).speed += item->amount;
+        if (BRO(target).speed >= STAT_MAX)
+            BRO(target).speed = STAT_MAX;
         break;
     case ITEM_KIND_RAISE_STACHE:
         if (BRO(target).stacheBase >= STAT_MAX)
@@ -584,14 +584,14 @@ u32 text_slot_set(u8 id, u8 target, u8 stat)
             BRO(target).pow = STAT_MAX;
         break;
     case ITEM_KIND_RAISE_SPEED:
-        if (BRO(target).speedBase >= STAT_MAX)
+        if (BRO(target).defBase >= STAT_MAX)
             return 0;
-        BRO(target).speedBase += item->amount;
-        if (BRO(target).speedBase >= STAT_MAX)
-            BRO(target).speedBase = STAT_MAX;
-        BRO(target).speed += item->amount;
-        if (BRO(target).speed >= STAT_MAX)
-            BRO(target).speed = STAT_MAX;
+        BRO(target).defBase += item->amount;
+        if (BRO(target).defBase >= STAT_MAX)
+            BRO(target).defBase = STAT_MAX;
+        BRO(target).def += item->amount;
+        if (BRO(target).def >= STAT_MAX)
+            BRO(target).def = STAT_MAX;
         break;
     }
     gParty->items[id]--;

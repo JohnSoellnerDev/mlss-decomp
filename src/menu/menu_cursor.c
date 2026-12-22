@@ -599,9 +599,9 @@ u8 menu_reel_state1(struct WindowObj *obj)
         if (pressed)
         {
             u16 stats[6] = {
-                gParty->bros[obj->mark196].maxHpBase,  gParty->bros[obj->mark196].defBase,
+                gParty->bros[obj->mark196].maxHpBase,  gParty->bros[obj->mark196].speedBase,
                 gParty->bros[obj->mark196].stacheBase, gParty->bros[obj->mark196].maxBpBase,
-                gParty->bros[obj->mark196].powBase,    gParty->bros[obj->mark196].speedBase,
+                gParty->bros[obj->mark196].powBase,    gParty->bros[obj->mark196].defBase,
             };
 
             result = 0;

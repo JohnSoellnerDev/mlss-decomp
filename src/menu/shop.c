@@ -1872,7 +1872,7 @@ stats:
                     oam = draw_sprite(oam, 8, 0x64, 0, 1, 2, 0xC0, 2, 2, 0, 0);
                     oam = draw_sprite(oam, 0x70, 0x64, 0, 1, 2, 0xD8, 2, 2, 0, 0);
                     oam = draw_decimal_sprites(9, gParty->bros[obj->unkC1].maxHp, oam, 0x28, 0x64, 3, -1, -1);
-                    oam = draw_decimal_sprites(9, gParty->bros[obj->unkC1].speed, oam, 0x90, 0x64, 3, -1, -1);
+                    oam = draw_decimal_sprites(9, gParty->bros[obj->unkC1].def, oam, 0x90, 0x64, 3, -1, -1);
                     oam = draw_party_stats(oam, obj->unkC1, worn[obj->unkC0 & 0x7F],
                                            obj->unk40[obj->cursorC4 & 0x7F] & 0x7F, 1);
                 }

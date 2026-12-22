@@ -245,8 +245,8 @@ void recalc_char_stats(u8 heroIdx)
     }
     gParty->bros[heroIdx].maxHp = gParty->bros[heroIdx].maxHpBase;
     gParty->bros[heroIdx].pow = gParty->bros[heroIdx].powBase;
-    gParty->bros[heroIdx].def = gParty->bros[heroIdx].defBase;
     gParty->bros[heroIdx].speed = gParty->bros[heroIdx].speedBase;
+    gParty->bros[heroIdx].def = gParty->bros[heroIdx].defBase;
     gParty->bros[heroIdx].stache = gParty->bros[heroIdx].stacheBase;
     gParty->bros[heroIdx].maxBp = gParty->bros[heroIdx].maxBpBase;
     for (i = 0; i < 4; i++)
@@ -271,9 +271,9 @@ void recalc_char_stats(u8 heroIdx)
                     gParty->bros[heroIdx].pow = 999;
                 break;
             case 0x67:
-                gParty->bros[heroIdx].speed = gParty->bros[heroIdx].speedBase + bonusAmount[i];
-                if (gParty->bros[heroIdx].speed > 999)
-                    gParty->bros[heroIdx].speed = 999;
+                gParty->bros[heroIdx].def = gParty->bros[heroIdx].defBase + bonusAmount[i];
+                if (gParty->bros[heroIdx].def > 999)
+                    gParty->bros[heroIdx].def = 999;
                 break;
             }
         }

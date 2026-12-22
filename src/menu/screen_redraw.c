@@ -220,7 +220,7 @@ u16 *obj_draw_scroll_list(struct ScrollWindow *obj, u16 *oam)
             oam = draw_sprite(oam, 8, 0x64, 0, 1, 2, 0xC0, 2, 2, 0, 0);
             oam = draw_sprite(oam, 0x70, 0x64, 0, 1, 2, 0xD8, 2, 2, 0, 0);
             oam = draw_decimal_sprites(9, gParty->bros[obj->member].maxHp, oam, 0x28, 0x64, 3, -1, -1);
-            oam = draw_decimal_sprites(9, gParty->bros[obj->member].speed, oam, 0x90, 0x64, 3, -1, -1);
+            oam = draw_decimal_sprites(9, gParty->bros[obj->member].def, oam, 0x90, 0x64, 3, -1, -1);
             oam = draw_party_stats(oam, obj->member, sel[obj->mode & 0x7F],
                                    lists[obj->mode & 0x7F][obj->cursor], 0);
         }
@@ -246,7 +246,7 @@ u16 *obj_draw_scroll_list(struct ScrollWindow *obj, u16 *oam)
             oam = draw_sprite(oam, 8, 0x64, 0, 1, 2, 0xC0, 2, 2, 0, 0);
             oam = draw_sprite(oam, 0x70, 0x64, 0, 1, 2, 0xD8, 2, 2, 0, 0);
             oam = draw_decimal_sprites(9, gParty->bros[obj->member].maxHpBase, oam, 0x28, 0x64, 3, -1, -1);
-            oam = draw_decimal_sprites(9, gParty->bros[obj->member].speedBase, oam, 0x90, 0x64, 3, -1, -1);
+            oam = draw_decimal_sprites(9, gParty->bros[obj->member].defBase, oam, 0x90, 0x64, 3, -1, -1);
         }
         else if (obj->mode == 1)
         {
@@ -295,9 +295,9 @@ u16 *draw_member_status_page(struct StatusScreen *screen, u16 *oam)
     oam = draw_sprite(oam, 0x48, 0x40, 0, 1, 2, 0xC8, 2, 2, 0, 0);
     oam = draw_decimal_sprites(8, gParty->bros[screen->member].pow, oam, 0xC8, 0x18, 3, -1, -1);
     oam = draw_sprite(oam, 0xA8, 0x18, 0, 1, 2, 0xD0, 2, 2, 0, 0);
-    oam = draw_decimal_sprites(8, gParty->bros[screen->member].speed, oam, 0xC8, 0x28, 3, -1, -1);
+    oam = draw_decimal_sprites(8, gParty->bros[screen->member].def, oam, 0xC8, 0x28, 3, -1, -1);
     oam = draw_sprite(oam, 0xA8, 0x28, 0, 1, 2, 0xD8, 2, 2, 0, 0);
-    oam = draw_decimal_sprites(8, gParty->bros[screen->member].def, oam, 0xC8, 0x38, 3, -1, -1);
+    oam = draw_decimal_sprites(8, gParty->bros[screen->member].speed, oam, 0xC8, 0x38, 3, -1, -1);
     oam = draw_sprite(oam, 0xA8, 0x38, 0, 1, 2, 0xE0, 2, 2, 0, 0);
     oam = draw_decimal_sprites(8, gParty->bros[screen->member].stache, oam, 0xC8, 0x48, 3, -1, -1);
     oam = draw_sprite(oam, 0xA8, 0x48, 0, 1, 2, 0xE8, 2, 2, 0, 0);

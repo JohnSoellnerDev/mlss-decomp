@@ -672,9 +672,9 @@ u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
         h->level = stats->level;
         h->hp = stats->hp;
         h->maxHp = stats->maxHp;
-        h->speed = stats->def;
+        h->speed = stats->speed;
         h->pow = stats->pow;
-        h->def = stats->speed;
+        h->def = stats->def;
         h->stache = stats->stache;
         h->bp = stats->bp;
         h->maxBp = stats->maxBp;

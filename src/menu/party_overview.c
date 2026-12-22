@@ -180,7 +180,7 @@ u16 *draw_cursor_row(struct ListWindow *obj, u16 *oam)
         {
             const struct ItemEntry *row = &gItemTable[obj->items[obj->slots[obj->cursor] & 0x7F]];
             struct BroStats *bro = &gParty->bros[member];
-            u16 cur[6] = { bro->maxHpBase, bro->def, bro->stache, bro->maxBpBase, bro->pow, bro->speed };
+            u16 cur[6] = { bro->maxHpBase, bro->speed, bro->stache, bro->maxBpBase, bro->pow, bro->def };
             u16 max[6];
 
             memcpy(max, gMaxValueTable, sizeof max);
