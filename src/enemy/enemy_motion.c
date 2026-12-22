@@ -738,7 +738,7 @@ u8 enemy_check_move(struct Room *room, struct FieldObj *enemy)
     if (enemy->objSides)
     {
         // this reads the room as if it were the array of the bros, so the byte is some other one of the room's
-        if (enemy->type != 3 || (enemy->touchedIndex & 0xFE) != 0 ||
+        if (enemy->type != FIELD_OBJ_ENEMY || (enemy->touchedIndex & 0xFE) != 0 ||
             !(((struct FieldObj *)room)[enemy->touchedIndex].u.bro.attachedSave.filler2 & 8))
         {
             if (!(enemy->changed & 3) && !(enemy->changed & 0xC))

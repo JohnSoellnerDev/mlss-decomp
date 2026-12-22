@@ -230,7 +230,7 @@ void bros_step_spin_jump(struct Room *obj)
 
         if (obj->front->jumpFrame != -1)
             break;
-        if (obj->front->standingOn != -1 && obj->entries[obj->front->standingOn]->type == 3)
+        if (obj->front->standingOn != -1 && obj->entries[obj->front->standingOn]->type == FIELD_OBJ_ENEMY)
             break;
 
         obj->back->dir = obj->front->dir = obj->savedDir;

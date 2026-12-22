@@ -142,37 +142,31 @@ void bros_step_hand_no_effect(struct Room *pair)
         break;
     case BRO_BARREL_HAND_BACK:
     case BRO_MINI_HAND_BACK:
-    {
-        struct FieldObj **slot = &pair->back;
-
-        if ((bro_is_stuck(pair, *slot) == 0 && ((*slot)->zOffset == 0 || (*slot)->standingOn != -1)) ||
-            obj_move_running(*slot) == 0)
+        if ((bro_is_stuck(pair, pair->back) == 0 &&
+             (pair->back->zOffset == 0 || pair->back->standingOn != -1)) ||
+            obj_move_running(pair->back) == 0)
         {
-            struct FieldObj **slotB;
-
-            slotB = &pair->back;
-            if (obj_move_running(*slotB) == 1)
+            if (obj_move_running(pair->back) == 1)
             {
                 BRO_SNAP_TO_PIXEL(pair->back);
             }
-            obj_end_move(*slotB);
-            (*slotB)->action = pair->front->action = ACTION_STAND;
-            (*slotB)->u.bro.busy = pair->front->u.bro.busy = 0;
-            (*slotB)->u.bro.joined = pair->front->u.bro.joined = 0;
-            (*slotB)->airborne = 0;
-            (*slotB)->followsFloor = 1;
-            (*slotB)->u.bro.onTileCorners = 0;
+            obj_end_move(pair->back);
+            pair->back->action = pair->front->action = ACTION_STAND;
+            pair->back->u.bro.busy = pair->front->u.bro.busy = 0;
+            pair->back->u.bro.joined = pair->front->u.bro.joined = 0;
+            pair->back->airborne = 0;
+            pair->back->followsFloor = 1;
+            pair->back->u.bro.onTileCorners = 0;
             pair->inAction = 0;
             pair->flying = 0;
             bros_line_up(pair, 0);
         }
         else
         {
-            obj_step_move(*slot, pair->entries);
-            obj_check_move_end(*slot);
-            bro_settle_on_floor(*slot, pair->entries, 0, 0);
+            obj_step_move(pair->back, pair->entries);
+            obj_check_move_end(pair->back);
+            bro_settle_on_floor(pair->back, pair->entries, 0, 0);
         }
         break;
-    }
     }
 }

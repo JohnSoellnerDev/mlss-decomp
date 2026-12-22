@@ -65,14 +65,10 @@ void bros_start_surf(struct Room *obj)
 /* The bros wait on their boards for the start; the buttons are put away. */
 void bros_ready_surf(struct Room *obj)
 {
-    u8 *framesB;
-
     obj->together = 1;
     bros_stop(obj, 1, 1);
     bros_update_buttons(obj, 3);
-    framesB = (u8 *)(obj->back)->u.bro.button;
-    ((u8 *)(obj->front)->u.bro.button)[0] = 0x12;
-    framesB[0] = 0x12;
+    obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_SURF_READY;
     obj->back->action = obj->front->action = BRO_SURF_READY;
     obj->back->u.bro.joined = obj->front->u.bro.joined = 1;
     obj->front->u.bro.button->savedPos[0] = obj->front->u.bro.button->listPos[0];
@@ -102,17 +98,10 @@ void bros_surf_into_whirlpool(struct Room *obj, u8 flag)
 void bros_end_surf(struct Room *obj)
 {
     struct FieldObj *partA;
-    u8 *frameA;
-    u8 *frameB;
-    u16 zero;
 
     obj->together = 0;
-    frameB = (u8 *)(obj->back)->u.bro.button;
-    frameA = (u8 *)(obj->front)->u.bro.button;
-    zero = 0;
-    frameA[0] = zero;
-    frameB[0] = zero;
-    obj->back->action = obj->front->action = zero;
+    obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_NORMAL;
+    obj->back->action = obj->front->action = ACTION_STAND;
     obj->back->u.bro.busy = obj->front->u.bro.busy = 0;
     obj->back->u.bro.joined = obj->front->u.bro.joined = 0;
     obj->back->blockedByOpenTop = obj->front->blockedByOpenTop = 1;
@@ -129,7 +118,7 @@ void bros_end_surf(struct Room *obj)
     obj->front->u.bro.button->listPos[0] = obj->front->u.bro.button->savedPos[0];
     obj->front->u.bro.button->savedPos[0] = 0xFF;
     obj->back->u.bro.button->listPos[1] = obj->back->u.bro.button->savedPosB[1];
-    obj->back->u.bro.button->savedPosB[1] = zero - 1;
+    obj->back->u.bro.button->savedPosB[1] = -1;
     bro_set_sprite(obj->back, BRO_SPRITE_MARIO);
     bro_set_sprite(obj->front, BRO_SPRITE_LUIGI);
     bros_join(obj, 1);

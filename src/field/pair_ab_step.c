@@ -136,66 +136,49 @@ void bros_step_mini(struct Room *obj)
         case BRO_MINI_JUMP_BLOCKED_DOWN:
         case BRO_MINI_JUMP_OFF_UP:
         case BRO_MINI_JUMP_OFF_DOWN:
-        {
-            struct FieldObj **slotA;
-
             obj_step_jump(obj->back);
             obj_step_move(obj->back, obj->entries);
-            slotA = &obj->front;
-            obj_step_jump(*slotA);
+            obj_step_jump(obj->front);
             if (obj->fastMoves)
             {
                 obj_step_jump(obj->back);
                 obj_step_move(obj->back, obj->entries);
-                obj_step_jump(*slotA);
+                obj_step_jump(obj->front);
             }
             break;
         }
+
+        {
+            BRO_SETTLE_IN_ROOM(obj, obj->front);
         }
 
         {
-            struct FieldObj **slotA = &obj->front;
+            obj_check_move_end(obj->back);
+            bro_resolve_room_contacts(obj, obj->back);
+            OBJ_CALL(obj->back, stopAtTiles);
+            bro_settle_on_floor(obj->back, obj->entries, 0, 0);
 
-            BRO_SETTLE_IN_ROOM(obj, *slotA);
-        }
-
-        {
-            struct FieldObj **slotB = &obj->back;
-
-            obj_check_move_end(*slotB);
-            bro_resolve_room_contacts(obj, *slotB);
-            OBJ_CALL(*slotB, stopAtTiles);
-            bro_settle_on_floor(*slotB, obj->entries, 0, 0);
-
-            switch ((*slotB)->action)
+            switch (obj->back->action)
             {
             case BRO_MINI_JUMP:
-            {
-                struct FieldObj **slotB2 = &obj->back;
-
-                if ((*slotB2)->speedZ < 0 && HIT_ABOVE(*slotB2))
+                if (obj->back->speedZ < 0 && HIT_ABOVE(obj->back))
                 {
                     u16 frames;
 
-                    (*slotB2)->action = obj->front->action = BRO_MINI_JUMP_BLOCKED_DOWN;
-                    frames = (*slotB2)->moveTime;
-                    obj_end_move(*slotB2);
-                    obj_start_straight_move(*slotB2, MOVE_BY_FRAMES, 0, obj->returnX, obj->returnY, 0,
+                    obj->back->action = obj->front->action = BRO_MINI_JUMP_BLOCKED_DOWN;
+                    frames = obj->back->moveTime;
+                    obj_end_move(obj->back);
+                    obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->returnX, obj->returnY, 0,
                                             frames);
-                    bro_set_sprite(*slotB2, BRO_SPRITE_LUIGI);
-                    (*slotB2)->state = 2;
+                    bro_set_sprite(obj->back, BRO_SPRITE_LUIGI);
+                    obj->back->state = 2;
                 }
-            }
+                if ((s16)obj->back->action != BRO_MINI_JUMP_BLOCKED_DOWN &&
+                    (obj->back->objSides || obj->back->tileSides))
                 {
-                    struct FieldObj **slotB2 = &obj->back;
-
-                    if ((s16)(*slotB2)->action != BRO_MINI_JUMP_BLOCKED_DOWN &&
-                        ((*slotB2)->objSides || (*slotB2)->tileSides))
-                    {
-                        (*slotB2)->action = obj->front->action = BRO_MINI_JUMP_BLOCKED_UP;
-                        obj_end_move(*slotB2);
-                        bro_set_sprite(*slotB2, BRO_SPRITE_LUIGI);
-                    }
+                    obj->back->action = obj->front->action = BRO_MINI_JUMP_BLOCKED_UP;
+                    obj_end_move(obj->back);
+                    bro_set_sprite(obj->back, BRO_SPRITE_LUIGI);
                 }
                 if (!obj->fastMoves)
                 {
@@ -269,30 +252,26 @@ void bros_step_mini(struct Room *obj)
                 }
             case BRO_MINI_JUMP_BLOCKED_DOWN:
             case BRO_MINI_JUMP_OFF_DOWN:
-            {
-                struct FieldObj **slotB2;
                 if (!obj->orderSwitched && obj_compare_depth(obj->back, obj->front) != 0)
                 {
                     BACK_BRO_UNDO_STEP(obj);
                     obj_end_move(obj->back);
                     obj->orderSwitched = 1;
                 }
-                slotB2 = &obj->back;
-                if ((*slotB2)->zOffset > 0 && (*slotB2)->prev.standingOn == -1)
+                if (obj->back->zOffset > 0 && obj->back->prev.standingOn == -1)
                     break;
-                (*slotB2)->action = obj->front->action = ACTION_STAND;
-                (*slotB2)->u.bro.joined = obj->front->u.bro.joined = 0;
-                (*slotB2)->u.bro.busy = obj->front->u.bro.busy = 0;
-                (*slotB2)->state = 3;
-                obj_end_move(*slotB2);
+                obj->back->action = obj->front->action = ACTION_STAND;
+                obj->back->u.bro.joined = obj->front->u.bro.joined = 0;
+                obj->back->u.bro.busy = obj->front->u.bro.busy = 0;
+                obj->back->state = 3;
+                obj_end_move(obj->back);
 
-                (*slotB2)->heading = (*slotB2)->dir << 5;
+                obj->back->heading = obj->back->dir << 5;
                 bros_line_up(obj, 0);
                 obj->inAction = 0;
                 if (obj->fastMoves)
                     bros_start_resize(obj);
                 break;
-            }
             }
         }
     }
@@ -383,24 +362,21 @@ void bros_step_mini(struct Room *obj)
                  (obj->back->zOffset == 0 || obj->back->standingOn != -1)) ||
                 obj_move_running(obj->back) == 0)
             {
-                struct FieldObj **slotB;
-
-                slotB = &obj->back;
-                if (obj_move_running(*slotB) == 1)
+                if (obj_move_running(obj->back) == 1)
                 {
                     BRO_SNAP_TO_PIXEL(obj->back);
                 }
-                obj_end_move(*slotB);
-                (*slotB)->action = obj->front->action = ACTION_STAND;
-                (*slotB)->u.bro.joined = obj->front->u.bro.joined = 0;
-                (*slotB)->u.bro.busy = obj->front->u.bro.busy = 0;
-                (*slotB)->airborne = 0;
-                (*slotB)->followsFloor = 1;
-                (*slotB)->u.bro.onTileCorners = 0;
+                obj_end_move(obj->back);
+                obj->back->action = obj->front->action = ACTION_STAND;
+                obj->back->u.bro.joined = obj->front->u.bro.joined = 0;
+                obj->back->u.bro.busy = obj->front->u.bro.busy = 0;
+                obj->back->airborne = 0;
+                obj->back->followsFloor = 1;
+                obj->back->u.bro.onTileCorners = 0;
                 obj->front->u.bro.mini = 1;
                 obj->inAction = 0;
                 obj->flying = 0;
-                bro_settle_on_floor(*slotB, obj->entries, 0, 0);
+                bro_settle_on_floor(obj->back, obj->entries, 0, 0);
                 bros_line_up(obj, 0);
             }
             else

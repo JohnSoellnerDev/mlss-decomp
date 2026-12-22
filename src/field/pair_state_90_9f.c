@@ -23,27 +23,20 @@
 void bros_start_burn(struct Room *obj)
 {
     struct FieldObj *a;
-    u8 *fa;
-    u8 *fb;
     u8 *spr;
-    u16 zero;
     u32 prio;
 
     bros_stop(obj, 1, 1);
     bros_update_buttons(obj, 1);
 
-    fb = (u8 *)(obj->back)->u.bro.button;
-    fa = (u8 *)(obj->front)->u.bro.button;
-    zero = 0;
-    fa[0] = 0x10;
-    fb[0] = 0x10;
+    obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_BURN_LUIGI;
     obj->back->action = obj->front->action = BRO_BURN_LUIGI_CHARGE;
     BROS_ENGAGE(obj);
     obj->back->airborne = 1;
     obj->back->u.bro.onTileCorners = 1;
     bro_attach_glow(obj->back, 2);
 
-    obj->timer = zero;
+    obj->timer = 0;
     obj->maySwitch = 0;
     obj->inAction = 1;
     obj->front->state = 4;
@@ -61,25 +54,17 @@ void bros_start_burn(struct Room *obj)
 /* The same with Mario behind. */
 void bros_start_zap(struct Room *obj)
 {
-    u8 *leftFrames;
-    u8 *rightFrames;
-    u16 zero;
-
     bros_stop(obj, 1, 1);
     bros_update_buttons(obj, 1);
 
-    rightFrames = (u8 *)(obj->back)->u.bro.button;
-    leftFrames = (u8 *)(obj->front)->u.bro.button;
-    zero = 0;
-    leftFrames[0] = 0x11;
-    rightFrames[0] = 0x11;
+    obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_ZAP_MARIO;
     obj->back->action = obj->front->action = BRO_ZAP_MARIO_CHARGE;
     BROS_ENGAGE(obj);
     obj->back->airborne = 1;
     obj->back->u.bro.onTileCorners = 1;
     bro_attach_glow(obj->back, 2);
 
-    obj->timer = zero;
+    obj->timer = 0;
     obj->maySwitch = 0;
     obj->inAction = 1;
     obj->front->state = 4;
@@ -162,10 +147,7 @@ void bros_step_burn(struct Room *obj)
         break;
     case BRO_BURN_LUIGI_FLAME:
     case BRO_ZAP_MARIO_FLAME:
-    {
-        struct Sprite *glow = obj->back->u.bro.attached;
-
-        if (glow->anim != GLOW_THROWN || !glow->flags.bits.animDone)
+        if (obj->back->u.bro.attached->anim != GLOW_THROWN || !obj->back->u.bro.attached->flags.bits.animDone)
             break;
         obj->front->action++;
         obj->back->action++;
@@ -175,35 +157,30 @@ void bros_step_burn(struct Room *obj)
         obj_jump_at_speed(obj->front, 0x52C, 0x75, -1);
         play_sound(obj->front->index == 0 ? 0x11 : 0x23, -1);
         break;
-    }
     case BRO_BURN_LUIGI_JUMP:
     case BRO_ZAP_MARIO_JUMP:
-    {
-        struct FieldObj **slotA = &obj->front;
-
-        obj_step_jump(*slotA);
-        obj_check_move_end(*slotA);
-        bro_settle_on_floor(*slotA, obj->entries, 0, 0);
-        if ((*slotA)->jumpFrame == -1)
+        obj_step_jump(obj->front);
+        obj_check_move_end(obj->front);
+        bro_settle_on_floor(obj->front, obj->entries, 0, 0);
+        if (obj->front->jumpFrame == -1)
         {
-            (*slotA)->action++;
+            obj->front->action++;
             obj->back->action++;
             obj->back->state = 3;
-            (*slotA)->state = 3;
-            if ((*slotA)->index == 0)
+            obj->front->state = 3;
+            if (obj->front->index == 0)
             {
-                bro_set_sprite(*slotA, BRO_SPRITE_MARIO);
+                bro_set_sprite(obj->front, BRO_SPRITE_MARIO);
                 bro_set_sprite(obj->back, BRO_SPRITE_LUIGI);
             }
             else
             {
-                bro_set_sprite(*slotA, BRO_SPRITE_LUIGI);
+                bro_set_sprite(obj->front, BRO_SPRITE_LUIGI);
                 bro_set_sprite(obj->back, BRO_SPRITE_MARIO);
             }
             obj->timer = 8;
         }
         break;
-    }
     case BRO_BURN_LUIGI_WAIT:
     case BRO_ZAP_MARIO_WAIT:
         if (--obj->timer == 0)
@@ -217,24 +194,20 @@ void bros_step_burn(struct Room *obj)
         break;
     case BRO_BURN_LUIGI_TURN:
     case BRO_ZAP_MARIO_TURN:
-    {
-        struct FieldObj **slotA = &obj->front;
-
-        obj_step_jump(*slotA);
-        obj_check_move_end(*slotA);
-        bro_settle_on_floor(*slotA, obj->entries, 0, 0);
-        if ((*slotA)->jumpFrame == -1)
+        obj_step_jump(obj->front);
+        obj_check_move_end(obj->front);
+        bro_settle_on_floor(obj->front, obj->entries, 0, 0);
+        if (obj->front->jumpFrame == -1)
         {
-            bro_set_sprite(*slotA,
-                           (*slotA)->index == 0 ? BRO_SPRITE_MARIO_COMPLAIN : BRO_SPRITE_LUIGI_COMPLAIN);
-            (*slotA)->action++;
+            bro_set_sprite(obj->front,
+                           obj->front->index == 0 ? BRO_SPRITE_MARIO_COMPLAIN : BRO_SPRITE_LUIGI_COMPLAIN);
+            obj->front->action++;
             obj->back->action++;
             obj->timer = 0x3C;
             sound_stop_song(HAND_SOUND_THROW(obj->back));
-            play_sound((*slotA)->index == 0 ? 0xF0 : 0xFE, -1);
+            play_sound(obj->front->index == 0 ? 0xF0 : 0xFE, -1);
         }
         break;
-    }
     case BRO_BURN_LUIGI_COMPLAIN:
     case BRO_ZAP_MARIO_COMPLAIN:
         if (--obj->timer == 0)
@@ -242,11 +215,8 @@ void bros_step_burn(struct Room *obj)
         break;
     case BRO_BURN_LUIGI_BACK:
     case BRO_ZAP_MARIO_BACK:
-    {
-        struct FieldObj **slotB = &obj->back;
-
-        if ((bro_is_stuck(obj, *slotB) == 0 && ((*slotB)->zOffset == 0 || (*slotB)->standingOn != -1)) ||
-            obj_move_running(*slotB) == 0)
+        if ((bro_is_stuck(obj, obj->back) == 0 && (obj->back->zOffset == 0 || obj->back->standingOn != -1)) ||
+            obj_move_running(obj->back) == 0)
         {
             if (obj_move_running(obj->back) == 1)
             {
@@ -264,12 +234,11 @@ void bros_step_burn(struct Room *obj)
         }
         else
         {
-            obj_step_move(*slotB, obj->entries);
-            obj_check_move_end(*slotB);
-            bro_settle_on_floor(*slotB, obj->entries, 0, 0);
+            obj_step_move(obj->back, obj->entries);
+            obj_check_move_end(obj->back);
+            bro_settle_on_floor(obj->back, obj->entries, 0, 0);
         }
         break;
-    }
     }
 
     if (finished)

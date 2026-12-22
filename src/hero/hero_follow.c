@@ -58,7 +58,6 @@ void bro_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
 {
     struct FieldObj **slot;
     struct FieldObj *entity;
-    struct FieldObj *partner;
     struct FieldObj *touched;
     u32 left;
     s32 first;
@@ -80,7 +79,7 @@ void bro_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
 
         if (bro->stoppedByObjs && !bro->u.bro.underground)
         {
-            // list C: an entity, or its partner
+            // list C: an entity, or its entity->u.enemy.body
             if (bro->u.bro.contactIndex == CT_NO_CONTACT && room->enemyStart != 0)
             {
                 slot = &room->entries[room->enemyStart];
@@ -92,8 +91,8 @@ void bro_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
                         bro->u.bro.contactChild = 0;
                         break;
                     }
-                    partner = entity->u.enemy.body;
-                    if (partner != NULL && partner->active && bro_touches_obj(bro, partner))
+                    if (entity->u.enemy.body != NULL && entity->u.enemy.body->active &&
+                        bro_touches_obj(bro, entity->u.enemy.body))
                     {
                         bro->u.bro.contactChild = 1;
                         break;
@@ -121,10 +120,11 @@ void bro_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
                         if (bro_touches_obj(bro, *slot) && !bro->u.bro.joined)
                         {
                             touched = room->entries[bro->u.bro.contactIndex];
-                            if ((touched->type == 1 && bro->u.bro.meetsChars) ||
-                                (touched->type == 2 && bro->u.bro.meetsBoards))
+                            if ((touched->type == FIELD_OBJ_CHAR && bro->u.bro.meetsChars) ||
+                                (touched->type == FIELD_OBJ_BOARD && bro->u.bro.meetsBoards))
                             {
-                                if (touched->type == 1 && touched->contactKind > 1 && bro->zOffset == 0)
+                                if (touched->type == FIELD_OBJ_CHAR && touched->contactKind > 1 &&
+                                    bro->zOffset == 0)
                                 {
                                     broX = bro->posX;
                                     broY = bro->posY + bro->boxOfsY;
@@ -226,8 +226,6 @@ u32 bros_limit_distance(struct Room *obj)
     u8 *flags;
     s16 *limit;
     struct FieldObj *lead;
-    struct FieldObj *partner;
-    struct BroButtonState *frame;
     s32 count;
     u32 ok;
     u32 cleared;
@@ -291,20 +289,13 @@ u32 bros_limit_distance(struct Room *obj)
                         }
                         if (ok)
                         {
-                            struct FieldObj *sub;
-
                             bros_part(obj, 0, 1, 1);
-                            sub = obj->back;
-                            sub->walkSpeed = obj->walkSpeed;
-                            sub->moveSpeed = obj->walkSpeed;
+                            obj->back->moveSpeed = obj->back->walkSpeed = obj->walkSpeed;
                             obj->back->sprite->animSpeed = obj->back->animSpeed = obj->animSpeed;
                             obj->back->speedX = obj->back->speedY = 0;
                             lead = obj->front;
-                            partner = obj->back;
-                            partner->stoppedByBros = 1;
-                            partner->touchable = 1;
-                            lead->stoppedByBros = 1;
-                            lead->touchable = 1;
+                            obj->back->touchable = obj->back->stoppedByBros = 1;
+                            lead->touchable = lead->stoppedByBros = 1;
                         }
                     }
                     else
@@ -335,10 +326,9 @@ u32 bros_limit_distance(struct Room *obj)
         }
         if (((s8)obj->pushFrames) == 0)
         {
-            frame = obj->back->u.bro.button;
-            if (frame->savedPosB[1] != -1)
+            if (obj->back->u.bro.button->savedPosB[1] != -1)
             {
-                frame->listPos[1] = frame->savedPosB[1];
+                obj->back->u.bro.button->listPos[1] = obj->back->u.bro.button->savedPosB[1];
                 obj->back->u.bro.button->savedPosB[1] = -1;
             }
         }
@@ -669,7 +659,6 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
         u8 contact;
         struct FieldObj *entry;
         u32 record;
-        struct Sprite *sprite;
 
         contact = 0;
         if (!sub->u.bro.hasStruck)
@@ -686,11 +675,11 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
                 else if (contact != 0)
                 {
                     entry = obj->entries[sub->u.bro.contactIndex];
-                    if (entry->type == 4 ||
-                        (entry->type == 5 && hammer_level(obj) > (entry->defWord1.word & 3)))
+                    if (entry->type == FIELD_OBJ_BARREL ||
+                        (entry->type == FIELD_OBJ_ROCK && hammer_level(obj) > (entry->defWord1.word & 3)))
                     {
                         sub->u.bro.hasStruck = 1;
-                        if (entry->type == 5)
+                        if (entry->type == FIELD_OBJ_ROCK)
                         {
                             serial_schedule(0, 0xF, 0);
                             play_sound(SOUND_BARREL_BREAK, -1);
@@ -710,10 +699,11 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
             else if (contact != 0)
             {
                 entry = obj->entries[sub->u.bro.contactIndex];
-                if (entry->type == 4 || (entry->type == 5 && hammer_level(obj) > (entry->defWord1.word & 3)))
+                if (entry->type == FIELD_OBJ_BARREL ||
+                    (entry->type == FIELD_OBJ_ROCK && hammer_level(obj) > (entry->defWord1.word & 3)))
                 {
                     sub->u.bro.hasStruck = 1;
-                    if (entry->type == 5)
+                    if (entry->type == FIELD_OBJ_ROCK)
                     {
                         serial_schedule(0, 0xF, 0);
                         play_sound(SOUND_BARREL_BREAK, -1);
@@ -729,16 +719,15 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
             sub->action = BRO_HAMMER_STOP_LOW;
         if (sub->action == BRO_HAMMER_SWING)
             break;
-        sprite = sub->sprite;
-        record = sprite->anim;
+        record = sub->sprite->anim;
         if (sub->u.bro.mini)
         {
-            if (sprite->frame == 3)
+            if (sub->sprite->frame == 3)
                 record += 10;
             else
                 record += 5;
         }
-        else if (sprite->frame == 3)
+        else if (sub->sprite->frame == 3)
             record += 10;
         else
             record += 5;
@@ -827,8 +816,6 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
         sub->action = BRO_DIG_OUT_JUMP;
         break;
     case BRO_DIG_OUT_JUMP:
-    {
-        struct FieldObj *partner;
 
         sub->u.bro.counter++;
         if (sub->u.bro.counter & ((2 << obj->underwater) >> obj->fastMoves))
@@ -855,9 +842,7 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
         sub->u.bro.partner->u.bro.busy = 0;
         if (obj->together)
             sub->u.bro.partner->action = ACTION_STAND;
-        partner = sub->u.bro.partner;
-        partner->moveSpeed = obj->walkSpeed;
-        partner->walkSpeed = obj->walkSpeed;
+        sub->u.bro.partner->walkSpeed = sub->u.bro.partner->moveSpeed = obj->walkSpeed;
         if (sub->u.bro.partner->jumpFrame != -1)
             sub->u.bro.partner->savedMoveSpeed = obj->walkSpeed;
         if (obj->together)
@@ -874,7 +859,6 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
             bro_update_button(obj, sub, 0, 0);
         }
         break;
-    }
     case BRO_BARREL_ENTER:
         if (--sub->u.bro.counter != 0)
             break;
@@ -958,13 +942,9 @@ void bro_end_barrel(struct Room *obj, struct FieldObj *sub)
     sub->u.bro.partner->u.bro.busy = 0;
     if (obj->together)
     {
-        struct FieldObj *partner;
-
         sub->u.bro.partner->action = ACTION_STAND;
         bro_update_button(obj, sub->u.bro.partner, sub->u.bro.leads, 0);
-        partner = sub->u.bro.partner;
-        partner->moveSpeed = obj->walkSpeed;
-        partner->walkSpeed = obj->walkSpeed;
+        sub->u.bro.partner->walkSpeed = sub->u.bro.partner->moveSpeed = obj->walkSpeed;
         bros_line_up(obj, 0);
     }
 }
@@ -1015,7 +995,6 @@ struct RoomUnderwater
  * is chosen. */
 void back_bro_check_button(struct Room *obj, u32 active)
 {
-    struct BroButtonState *frames;
     u32 spriteId;
 
     if (!obj->entering && !obj->inTransition && !obj->back->moveHeld && active != 0 &&
@@ -1033,8 +1012,7 @@ void back_bro_check_button(struct Room *obj, u32 active)
         }
         else
         {
-            frames = obj->back->u.bro.button;
-            if (frames->blocked || frames->action == BUTTON_JUMP)
+            if (obj->back->u.bro.button->blocked || obj->back->u.bro.button->action == BUTTON_JUMP)
             {
                 if ((obj->pairMove == PAIR_MOVE_NONE || obj->pairMove == PAIR_MOVE_MINI ||
                      obj->pairMove == PAIR_MOVE_UNDERGROUND || obj->pairMove == PAIR_MOVE_BARREL) &&
@@ -1058,7 +1036,7 @@ void back_bro_check_button(struct Room *obj, u32 active)
             }
             else if (obj->front->action == ACTION_STAND || obj->front->action == ACTION_WALK)
             {
-                switch (frames->action)
+                switch (obj->back->u.bro.button->action)
                 {
                 case BUTTON_JUMP:
                     break;
@@ -1144,8 +1122,6 @@ void bros_approach(struct Room *obj)
  * on what they are doing and on the techniques they have learnt. */
 void bros_start_tool_technique(struct Room *obj)
 {
-    struct FieldObj *follower;
-
     if (obj->back->action == SUB_MODE_FOLLOW)
     {
         obj_step_move(obj->back, obj->entries);
@@ -1153,9 +1129,8 @@ void bros_start_tool_technique(struct Room *obj)
             obj->backApproaches = 0;
         obj_check_move_end(obj->back);
         bro_settle_on_floor(obj->back, obj->entries, 0, 0);
-        follower = obj->back;
-        if (follower->posZ + follower->zOffset != obj->front->posZ + obj->front->zOffset)
-            follower->zOffset = obj->front->posZ + obj->front->zOffset - follower->posZ;
+        if (obj->back->posZ + obj->back->zOffset != obj->front->posZ + obj->front->zOffset)
+            obj->back->zOffset = obj->front->posZ + obj->front->zOffset - obj->back->posZ;
     }
     if (obj->backApproaches)
         return;
@@ -1614,20 +1589,8 @@ void bros_part(struct Room *obj, u8 a, u8 b, u8 c)
         obj->joinsOnLeave = c;
         obj->maySwitch = 1;
         obj->shrinksOtherButton = b;
-        {
-            struct FieldObj *sub = obj->front;
-
-            sub->solidToBros = 0;
-            sub->touchable = 0;
-            sub->stoppedByBros = 0;
-        }
-        {
-            struct FieldObj *sub = obj->back;
-
-            sub->solidToBros = 0;
-            sub->touchable = 0;
-            sub->stoppedByBros = 0;
-        }
+        obj->front->stoppedByBros = obj->front->touchable = obj->front->solidToBros = 0;
+        obj->back->stoppedByBros = obj->back->touchable = obj->back->solidToBros = 0;
         obj->back->sprite->animSpeed = 0x10;
         obj->back->u.bro.button->savedPosB[0] = obj->back->u.bro.button->listPos[0];
         obj->back->u.bro.button->listPos[0] = 0;
@@ -1980,24 +1943,14 @@ void bros_enter_room(struct Room *obj)
     obj->front->prev.posY = obj->front->posY;
     obj->front->prev.posZ = obj->front->posZ;
     obj->front->prev.zOffset = obj->front->zOffset;
-    {
-        struct FieldObj *sub = obj->front;
-        sub->prev.layers = 0;
-        sub->prev.slopeDir = 0;
-        sub->layers = 0;
-        sub->slopeDir = 0;
-    }
+    obj->front->slopeDir = obj->front->layers = obj->front->prev.slopeDir = obj->front->prev.layers = 0;
     if (ROOM_BYTE(obj, 0x2B8))
     {
     }
     if (obj->pairMove == PAIR_MOVE_DASH)
     {
         obj->timer = 4;
-        {
-            struct FieldObj *back = obj->back;
-            obj->front->action = BRO_DASH_SLOW_DOWN;
-            back->action = BRO_DASH_SLOW_DOWN;
-        }
+        obj->back->action = obj->front->action = BRO_DASH_SLOW_DOWN;
     }
     else
     {
@@ -2016,13 +1969,7 @@ void bros_enter_room(struct Room *obj)
             obj->back->prev.posY = obj->back->posY;
             obj->back->prev.posZ = obj->back->posZ;
             obj->back->prev.zOffset = obj->back->zOffset;
-            {
-                struct FieldObj *sub = obj->back;
-                sub->prev.layers = 0;
-                sub->prev.slopeDir = 0;
-                sub->layers = 0;
-                sub->slopeDir = 0;
-            }
+            obj->back->slopeDir = obj->back->layers = obj->back->prev.slopeDir = obj->back->prev.layers = 0;
             if (obj->pairMove <= PAIR_MOVE_BARREL)
             {
                 obj->back->followsFloor = 0;

@@ -672,14 +672,8 @@ void bros_step_walking(struct Room *room)
         }
         if (!room->changingPlaces && bro_check_exit(room, room->front, (u8)1, ROOM_ABOVE_WATER(room), (u8)0))
         {
-            struct FieldObj *a = room->front;
-            struct FieldObj *b;
-
-            a->speedY = 0;
-            a->speedX = 0;
-            b = room->back;
-            b->speedY = 0;
-            b->speedX = 0;
+            room->front->speedX = room->front->speedY = 0;
+            room->back->speedX = room->back->speedY = 0;
         }
     }
     else

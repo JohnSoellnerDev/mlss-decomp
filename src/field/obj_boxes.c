@@ -719,7 +719,7 @@ void bro_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, s32 coun
                         }
                     }
                 skip:
-                    if (e->type != 3)
+                    if (e->type != FIELD_OBJ_ENEMY)
                         break;
                     if (e->u.enemy.body == NULL || !e->u.enemy.body->active)
                         break;

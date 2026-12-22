@@ -88,17 +88,14 @@ void bros_step_squash(struct Room *obj)
     {
     case BRO_SQUASH_LUIGI_SWING:
     case BRO_SQUASH_MARIO_SWING:
-    {
-        struct FieldObj **slotB = &obj->back;
-
-        obj_step_jump(*slotB);
+        obj_step_jump(obj->back);
         if (!obj->noCombos)
         {
-            s32 z = (*slotB)->posZ;
+            s32 z = obj->back->posZ;
             s32 topA;
 
-            if (z + (*slotB)->zOffset < (topA = obj->front->posZ + obj->front->zOffset))
-                (*slotB)->zOffset = topA - z;
+            if (z + obj->back->zOffset < (topA = obj->front->posZ + obj->front->zOffset))
+                obj->back->zOffset = topA - z;
         }
 
         if (!obj->back->sprite->flags.bits.animDone)
@@ -109,7 +106,6 @@ void bros_step_squash(struct Room *obj)
         obj->back->state = 0;
         obj->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         break;
-    }
     case BRO_SQUASH_LUIGI_PAUSE:
     case BRO_SQUASH_MARIO_PAUSE:
         if (--obj->pauseTimer == 0)
@@ -198,19 +194,19 @@ void bros_step_squash(struct Room *obj)
     case BRO_SQUASH_LUIGI_TURN:
     case BRO_SQUASH_MARIO_TURN:
     {
-        struct FieldObj **slotA = &obj->front;
         s32 entry;
 
-        obj_step_jump(*slotA);
-        obj_check_move_end(*slotA);
-        bro_settle_on_floor(*slotA, obj->entries, 0, 0);
-        if ((entry = (*slotA)->jumpFrame) != -1)
+        obj_step_jump(obj->front);
+        obj_check_move_end(obj->front);
+        bro_settle_on_floor(obj->front, obj->entries, 0, 0);
+        if ((entry = obj->front->jumpFrame) != -1)
             break;
-        (*slotA)->action++;
+        obj->front->action++;
         obj->back->action++;
-        bro_set_sprite(*slotA, (*slotA)->index == 0 ? BRO_SPRITE_MARIO_COMPLAIN : BRO_SPRITE_LUIGI_COMPLAIN);
+        bro_set_sprite(obj->front,
+                       obj->front->index == 0 ? BRO_SPRITE_MARIO_COMPLAIN : BRO_SPRITE_LUIGI_COMPLAIN);
         obj->timer = 0x3C;
-        play_sound((*slotA)->index == 0 ? 0xF0 : 0xFE, entry);
+        play_sound(obj->front->index == 0 ? 0xF0 : 0xFE, entry);
         break;
     }
     case BRO_SQUASH_LUIGI_COMPLAIN:
@@ -242,45 +238,32 @@ void bros_step_squash(struct Room *obj)
         break;
     case BRO_SQUASH_LUIGI_BACK:
     case BRO_SQUASH_MARIO_BACK:
-    {
-        struct FieldObj **slotB = &obj->back;
-
-        if (!((bro_is_stuck(obj, *slotB) || ((*slotB)->zOffset != 0 && (*slotB)->standingOn == -1)) &&
-              obj_move_running(*slotB)))
+        if (!((bro_is_stuck(obj, obj->back) || (obj->back->zOffset != 0 && obj->back->standingOn == -1)) &&
+              obj_move_running(obj->back)))
         {
-            struct FieldObj **slotB2 = &obj->back;
-            u8 *fa;
-            u8 *fb;
-            u16 zero;
-
-            if (obj_move_running(*slotB2) == 1)
+            if (obj_move_running(obj->back) == 1)
             {
                 BRO_SNAP_TO_PIXEL(obj->back);
             }
-            obj_end_move(*slotB2);
-            fb = (u8 *)(*slotB2)->u.bro.button;
-            fa = (u8 *)obj->front->u.bro.button;
-            zero = 0;
-            fa[0] = zero;
-            fb[0] = zero;
-            (*slotB2)->action = obj->front->action = zero;
-            (*slotB2)->u.bro.joined = obj->front->u.bro.joined = 0;
-            (*slotB2)->u.bro.busy = obj->front->u.bro.busy = 0;
-            (*slotB2)->airborne = 0;
-            (*slotB2)->followsFloor = 1;
-            (*slotB2)->u.bro.onTileCorners = 0;
+            obj_end_move(obj->back);
+            obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_NORMAL;
+            obj->back->action = obj->front->action = ACTION_STAND;
+            obj->back->u.bro.joined = obj->front->u.bro.joined = 0;
+            obj->back->u.bro.busy = obj->front->u.bro.busy = 0;
+            obj->back->airborne = 0;
+            obj->back->followsFloor = 1;
+            obj->back->u.bro.onTileCorners = 0;
             obj->inAction = 0;
             obj->flying = 0;
             bros_line_up(obj, 0);
         }
         else
         {
-            obj_step_move(*slotB, obj->entries);
-            obj_check_move_end(*slotB);
-            bro_settle_on_floor(*slotB, obj->entries, 0, 0);
+            obj_step_move(obj->back, obj->entries);
+            obj_check_move_end(obj->back);
+            bro_settle_on_floor(obj->back, obj->entries, 0, 0);
         }
         break;
-    }
     }
 
     if (--obj->soundTimer == 0)

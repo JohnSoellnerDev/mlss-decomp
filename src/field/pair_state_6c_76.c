@@ -101,18 +101,16 @@ void bros_step_dash(struct Room *obj)
     }
     else
     {
-        struct FieldObj **slotA = &obj->front;
-
-        bro_resolve_room_contacts(obj, *slotA);
-        obj_check_move_end(*slotA);
-        OBJ_CALL(*slotA, stopAtTiles);
+        bro_resolve_room_contacts(obj, obj->front);
+        obj_check_move_end(obj->front);
+        OBJ_CALL(obj->front, stopAtTiles);
         if (moved)
         {
             s32 idx;
 
-            bro_slip_around_corner(*slotA);
-            bro_settle_on_floor(*slotA, obj->entries, 0, 0);
-            idx = obj_link_on_floor(*slotA);
+            bro_slip_around_corner(obj->front);
+            bro_settle_on_floor(obj->front, obj->entries, 0, 0);
+            idx = obj_link_on_floor(obj->front);
             if (idx >= 0)
             {
                 u32 linked = obj->linksReported;
@@ -132,8 +130,8 @@ void bros_step_dash(struct Room *obj)
         }
         else
         {
-            if ((s16)(*slotA)->action == BRO_DASH_LANDED)
-                bro_settle_on_floor(*slotA, obj->entries, 0, 0);
+            if ((s16)obj->front->action == BRO_DASH_LANDED)
+                bro_settle_on_floor(obj->front, obj->entries, 0, 0);
         }
     }
 
@@ -150,12 +148,9 @@ void bros_step_dash(struct Room *obj)
     }
 
     {
-        struct FieldObj *a = obj->front;
-
-        if (a->action == BRO_DASH_FALL && a->jumpFrame == -1)
+        if (obj->front->action == BRO_DASH_FALL && obj->front->jumpFrame == -1)
         {
-            a->speedY = 0;
-            a->speedX = 0;
+            obj->front->speedX = obj->front->speedY = 0;
             obj->front->action = BRO_DASH_LANDED;
         }
     }
@@ -184,12 +179,10 @@ void bros_step_dash(struct Room *obj)
     }
     else
     {
-        struct FieldObj **slotB = &obj->back;
-
-        BRO_SETTLE_IN_ROOM(obj, *slotB);
+        BRO_SETTLE_IN_ROOM(obj, obj->back);
         back_bro_update_slowdown(obj);
         if (obj->front->action <= BRO_DASH_CRASH_PAUSE && obj->front->jumpFrame == -1)
-            (*slotB)->jumpFrame = obj->front->jumpFrame;
+            obj->back->jumpFrame = obj->front->jumpFrame;
     }
 
     mode = 0;
@@ -396,7 +389,7 @@ void bros_step_dash(struct Room *obj)
                         if (obj->front->posX == obj->front->prev.posX &&
                             obj->front->posY == obj->front->prev.posY)
                         {
-                            if (obj->entries[obj->front->u.bro.contactIndex]->type == 5)
+                            if (obj->entries[obj->front->u.bro.contactIndex]->type == FIELD_OBJ_ROCK)
                             {
                                 obj->back->action = obj->front->action = BRO_DASH_CRASH;
                             }
@@ -487,11 +480,8 @@ void bros_step_dash(struct Room *obj)
         break;
 
     case BRO_DASH_BACK:
-    {
-        struct FieldObj **slotB = &obj->back;
-
-        if ((bro_is_stuck(obj, *slotB) == 0 && ((*slotB)->zOffset == 0 || (*slotB)->standingOn != -1)) ||
-            obj_move_running(*slotB) == 0)
+        if ((bro_is_stuck(obj, obj->back) == 0 && (obj->back->zOffset == 0 || obj->back->standingOn != -1)) ||
+            obj_move_running(obj->back) == 0)
         {
             if (obj_move_running(obj->back) == 1)
             {
@@ -502,12 +492,11 @@ void bros_step_dash(struct Room *obj)
         }
         else
         {
-            obj_step_move(*slotB, obj->entries);
-            obj_check_move_end(*slotB);
-            bro_settle_on_floor(*slotB, obj->entries, 0, 0);
+            obj_step_move(obj->back, obj->entries);
+            obj_check_move_end(obj->back);
+            bro_settle_on_floor(obj->back, obj->entries, 0, 0);
         }
         break;
-    }
     }
 
     zero = 0;

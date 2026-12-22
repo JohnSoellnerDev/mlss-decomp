@@ -97,14 +97,6 @@ static inline void back_bro_step_jump(struct Room *room)
         (room)->back->u.bro.busy = (room)->front->u.bro.busy = 0;     \
     }
 
-#define BROS_RESET_ACTION_SETS(room)                               \
-    {                                                              \
-        struct BroButtonState *back_ = (room)->back->u.bro.button; \
-                                                                   \
-        (room)->front->u.bro.button->actionSet = ACTIONS_NORMAL;   \
-        back_->actionSet = ACTIONS_NORMAL;                         \
-    }
-
 #define BROS_RESET_SPEED(room)                                    \
     {                                                             \
         struct FieldObj *back_ = (room)->back;                    \

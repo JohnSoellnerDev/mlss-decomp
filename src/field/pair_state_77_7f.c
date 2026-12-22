@@ -47,18 +47,10 @@ static inline void bros_update_buttons_u8(struct Room *room, u8 which)
 /* Sync technique: Mario electrifies Luigi, who then does what Mario does. */
 void bros_start_sync(struct Room *obj)
 {
-    u8 *fa;
-    u8 *fb;
-    u16 zero;
-
     bros_stop(obj, 1, 1);
     bros_update_buttons_u8(obj, 1);
 
-    fb = (u8 *)(obj->back)->u.bro.button;
-    fa = (u8 *)(obj->front)->u.bro.button;
-    zero = 0;
-    fa[0] = 0xD;
-    fb[0] = 0xD;
+    obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_SYNC;
     obj->back->action = obj->front->action = BRO_SYNC_CHARGE;
     BROS_ENGAGE(obj);
     obj->back->airborne = 1;
@@ -68,7 +60,7 @@ void bros_start_sync(struct Room *obj)
     bro_attach_glow(obj->back, 2);
 
     obj->unk26A_6 = 0;
-    obj->timer = zero;
+    obj->timer = 0;
     obj->maySwitch = 0;
     obj->inAction = 1;
     obj->front->state = 4;
@@ -216,12 +208,8 @@ void bros_step_sync(struct Room *obj)
     case BRO_SYNC_FOLLOW:
         if (obj->front->jumpFrame >= 0)
         {
-            struct FieldObj *a2;
-
             obj->front->action = BRO_SYNC_FALL;
-            a2 = obj->front;
-            a2->speedY = settle;
-            a2->speedX = settle;
+            obj->front->speedX = obj->front->speedY = settle;
         }
         break;
     }
@@ -237,12 +225,8 @@ void bros_step_sync(struct Room *obj)
     case BRO_SYNC_FOLLOW:
         if (obj->back->jumpFrame >= 0)
         {
-            struct FieldObj *b2;
-
             obj->back->action = BRO_SYNC_FALL;
-            b2 = obj->back;
-            b2->speedY = 0;
-            b2->speedX = 0;
+            obj->back->speedX = obj->back->speedY = 0;
         }
         break;
     }
@@ -311,25 +295,24 @@ void bros_step_sync(struct Room *obj)
             break;
         case BRO_SYNC_FLAME:
         {
-            struct FieldObj **slotB = &obj->back;
             struct FieldObj **entry;
             s32 i;
 
-            if ((*slotB)->u.bro.attached->anim != GLOW_THROWN)
+            if (obj->back->u.bro.attached->anim != GLOW_THROWN)
                 break;
-            if (!(*slotB)->u.bro.attached->flags.bits.animDone)
+            if (!obj->back->u.bro.attached->flags.bits.animDone)
                 break;
-            (*slotB)->u.bro.busy = obj->front->u.bro.busy = 0;
-            obj->front->action = (*slotB)->action = BRO_SYNC_STAND;
+            obj->back->u.bro.busy = obj->front->u.bro.busy = 0;
+            obj->front->action = obj->back->action = BRO_SYNC_STAND;
             bros_line_up(obj, 0);
             obj->front->state = 1;
-            (*slotB)->state = 2;
-            sprite_set_anim((*slotB)->u.bro.attached, GLOW_OUT, 0, NULL, 0);
+            obj->back->state = 2;
+            sprite_set_anim(obj->back->u.bro.attached, GLOW_OUT, 0, NULL, 0);
             bro_set_sprite(obj->front, BRO_SPRITE_MARIO_ZAPPED);
-            bro_set_sprite(*slotB, BRO_SPRITE_LUIGI_SYNC);
+            bro_set_sprite(obj->back, BRO_SPRITE_LUIGI_SYNC);
             obj->timer = 0xF0;
-            (*slotB)->u.bro.onTileCorners = bro_hits_tile(*slotB);
-            (*slotB)->airborne = (*slotB)->u.bro.onTileCorners;
+            obj->back->u.bro.onTileCorners = bro_hits_tile(obj->back);
+            obj->back->airborne = obj->back->u.bro.onTileCorners;
             entry = &obj->entries[2];
             for (i = 0; i < obj->entryCount - 2; i++, entry++)
             {
@@ -343,9 +326,6 @@ void bros_step_sync(struct Room *obj)
         }
         case BRO_SYNC_STAND:
         case BRO_SYNC_WALK:
-        {
-            struct FieldObj **slotB;
-
             if (obj->phase <= ROOM_ENTER)
                 break;
             if (room_test_keys(obj, KEYS_CHANGE_PLACES) || room_test_keys(obj, KEYS_FRONT_BUTTON) ||
@@ -378,15 +358,14 @@ void bros_step_sync(struct Room *obj)
                 obj->catchUp = 1;
             }
 
-            slotB = &obj->back;
-            if ((*slotB)->zOffset == 0)
-                (*slotB)->followsFloor = 1;
-            if (FIELD_OBJ_BYTE(*slotB, 0x35A) & 2)
+            if (obj->back->zOffset == 0)
+                obj->back->followsFloor = 1;
+            if (FIELD_OBJ_BYTE(obj->back, 0x35A) & 2)
             {
-                (*slotB)->u.bro.onTileCorners = bro_hits_tile(*slotB);
-                (*slotB)->airborne = (*slotB)->u.bro.onTileCorners;
+                obj->back->u.bro.onTileCorners = bro_hits_tile(obj->back);
+                obj->back->airborne = obj->back->u.bro.onTileCorners;
             }
-            if ((*slotB)->u.bro.insideObj)
+            if (obj->back->u.bro.insideObj)
             {
                 struct FieldObj **entry = &obj->entries[2];
                 s32 i;
@@ -402,20 +381,16 @@ void bros_step_sync(struct Room *obj)
 
             if (obj->front->action > BRO_SYNC_WALK || obj->back->action > BRO_SYNC_WALK)
             {
-                slotB = &obj->back;
-                bro_set_sprite(*slotB, BRO_SPRITE_LUIGI);
+                bro_set_sprite(obj->back, BRO_SPRITE_LUIGI);
                 bro_set_sprite(obj->front, BRO_SPRITE_MARIO);
-                (*slotB)->state = 2;
+                obj->back->state = 2;
                 obj->front->state = 2;
-                unlink_d54((*slotB)->u.bro.attached);
-                (*slotB)->followsFloor = 1;
+                unlink_d54(obj->back->u.bro.attached);
+                obj->back->followsFloor = 1;
                 {
                     struct FieldObj *a = obj->front;
-                    struct FieldObj *b = *slotB;
-                    b->speedY = 0;
-                    b->speedX = 0;
-                    a->speedY = 0;
-                    a->speedX = 0;
+                    obj->back->speedX = obj->back->speedY = 0;
+                    a->speedX = a->speedY = 0;
                 }
                 sound_stop_song(SOUND_SYNC);
                 break;
@@ -426,13 +401,10 @@ void bros_step_sync(struct Room *obj)
                 break;
             settle = 2;
             break;
-        }
         case BRO_SYNC_BACK:
-        {
-            struct FieldObj **slotB = &obj->back;
-
-            if (!((bro_is_stuck(obj, *slotB) || ((*slotB)->zOffset != 0 && (*slotB)->standingOn == -1)) &&
-                  obj_move_running(*slotB)))
+            if (!((bro_is_stuck(obj, obj->back) ||
+                   (obj->back->zOffset != 0 && obj->back->standingOn == -1)) &&
+                  obj_move_running(obj->back)))
             {
                 if (obj_move_running(obj->back) == 1)
                 {
@@ -443,12 +415,11 @@ void bros_step_sync(struct Room *obj)
             }
             else
             {
-                obj_step_move(*slotB, obj->entries);
-                obj_check_move_end(*slotB);
-                bro_settle_on_floor(*slotB, obj->entries, 0, 0);
+                obj_step_move(obj->back, obj->entries);
+                obj_check_move_end(obj->back);
+                bro_settle_on_floor(obj->back, obj->entries, 0, 0);
             }
             break;
-        }
         }
     }
 
@@ -480,10 +451,7 @@ void bros_step_sync(struct Room *obj)
         }
         else
         {
-            u8 *fb = (u8 *)obj->back->u.bro.button;
-
-            obj->front->u.bro.button->actionSet = ACTIONS_NORMAL;
-            fb[0] = 0;
+            obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_NORMAL;
             obj->back->action = obj->front->action = ACTION_STAND;
             obj->back->u.bro.busy = obj->front->u.bro.busy = 0;
             obj->back->u.bro.joined = obj->front->u.bro.joined = 0;

@@ -616,7 +616,7 @@ void bros_step_high_jump(struct Room *obj)
             break;
         c = obj->front->standingOn;
 
-        if (c != -1 && obj->entries[c]->type == 3)
+        if (c != -1 && obj->entries[c]->type == FIELD_OBJ_ENEMY)
             break;
         BRO_SNAP_TO_PIXEL(obj->front);
         BRO_SNAP_TO_PIXEL(obj->back);
@@ -624,18 +624,8 @@ void bros_step_high_jump(struct Room *obj)
         dy = gDirVectors[dir * 2 + 1];
         y = obj->back->posY / 0x100 + (obj->front->u.bro.slowdown ? dy / 32 : dy / 16);
         obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
-        {
-            struct FieldObj *b = obj->back;
-
-            b->speedY = 0;
-            b->speedX = 0;
-        }
-        {
-            struct FieldObj *a = obj->front;
-
-            a->speedY = 0;
-            a->speedX = 0;
-        }
+        obj->back->speedX = obj->back->speedY = 0;
+        obj->front->speedX = obj->front->speedY = 0;
         obj->front->moveSpeed = obj->walkSpeed;
         obj_jump_to_height(obj->back, 4, BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
         obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, x, y, 0, obj->underwater ? 14 : 8);
@@ -679,14 +669,8 @@ void bros_step_high_jump(struct Room *obj)
         turn = 0;
         if ((obj->back)->action == BRO_HIGH_JUMP_OFF_DOWN)
             turn = 1;
-        {
-            u8 *bState = (u8 *)(obj->back)->u.bro.button;
-            s32 zero;
-
-            obj->front->u.bro.button->actionSet = zero = 0;
-            *bState = zero;
-            obj->back->action = obj->front->action = zero;
-        }
+        obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_NORMAL;
+        obj->back->action = obj->front->action = ACTION_STAND;
         BROS_RELEASE(obj);
         obj->back->state = 3;
         obj_end_move(obj->back);
@@ -793,7 +777,7 @@ void bros_step_water(struct Room *obj)
     {
         if (--obj->timer != 0)
             return;
-        BROS_RESET_ACTION_SETS(obj);
+        obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_NORMAL;
         obj->back->action = obj->front->action = ACTION_STAND;
         BROS_RESET_SPEED(obj);
         BROS_RELEASE(obj);
@@ -879,7 +863,7 @@ void bros_step_water(struct Room *obj)
                 obj->inAction = 0;
                 if (obj->waterShots == 0)
                 {
-                    BROS_RESET_ACTION_SETS(obj);
+                    obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_NORMAL;
                     {
                         struct FieldObj *b = obj->back;
                         struct FieldObj *a = obj->front;
@@ -1030,7 +1014,7 @@ void bros_step_water(struct Room *obj)
             break;
         if (obj->back->action == BRO_SPRAY_OFF_DOWN)
         {
-            BROS_RESET_ACTION_SETS(obj);
+            obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_NORMAL;
             BROS_RESET_SPEED(obj);
             FRONT_BRO_LOSE_WATER(obj);
             obj->waterShots = 0;

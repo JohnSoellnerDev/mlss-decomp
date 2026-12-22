@@ -576,7 +576,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         {
             struct FieldObj *e;
 
-            if (obj->entries[obj->battleEntry]->type == 3)
+            if (obj->entries[obj->battleEntry]->type == FIELD_OBJ_ENEMY)
             {
                 e = obj->entries[obj->battleEntry];
                 if (e->u.enemy.hidesBodyForBattle)
@@ -795,7 +795,7 @@ void scene_obj_state_dispatch(struct Room *obj)
             struct FieldObj *e = obj->entries[i];
 
             e->map = obj->map;
-            if (e->type == 3 && e->u.enemy.body != NULL)
+            if (e->type == FIELD_OBJ_ENEMY && e->u.enemy.body != NULL)
                 e->u.enemy.body->map = obj->map;
             if (obj->newRoom || obj->fromSave || obj->firstLoad)
             {
