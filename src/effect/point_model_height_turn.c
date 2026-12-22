@@ -61,16 +61,13 @@ void obj_grow_zoom_point(struct PointModel *obj)
    (32/256) around the z axis; state is 2 words in obj->data (scale, scale speed). */
 void obj_turn_zoom4_5830(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 scale;
     s32 scaleSpeed;
     u32 *data;
-    s32 i;
 
     data = obj->data;
     scale = *data++;
     scaleSpeed = *data++;
-    /* each i: its offset (x, y, z) follows the data words */
     MODEL_DRAW(obj, obj->sprite, data, 4, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(y, z, 64);
@@ -112,7 +109,6 @@ void obj_drift_y_60c0(struct PointModel *obj)
  */
 void obj_drift_y_3060(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 *data;
     s32 height;
     s32 velocity;
@@ -323,18 +319,15 @@ void obj_tilt_zoom8_6560(struct PointModel *obj)
    z axis, with sprites at double size; state is 2 words in obj->data (scale, scale speed). */
 void obj_turn_zoom4_6748(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 scale;
     s32 scaleSpeed;
     u32 *data;
     struct Sprite *sprite;
-    s32 i;
 
     data = obj->data;
     scale = *data++;
     scaleSpeed = *data++;
     sprite = obj->sprite;
-    /* each i: its offset (x, y, z) follows the data words */
     MODEL_DRAW(obj, sprite, data, 4, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(y, z, 64);

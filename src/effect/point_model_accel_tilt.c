@@ -204,7 +204,6 @@ void obj_angle_zoom8_ec14(struct PointModel *obj)
    1.25x size; state is 2 words in obj->data (scale, scale speed). */
 void obj_turn_zoom12_ee84(struct PointModel *obj)
 {
-    s32 x, y, z;
     u32 *data;
     s32 scale;
     s32 scaleSpeed;
@@ -264,7 +263,6 @@ void obj_rotx_zoom12_f0c0(struct PointModel *obj)
  */
 void obj_drift_point_f2a4(struct PointModel *obj)
 {
-    s32 x, y, z;
     u32 *data;
     s32 driftX;
     s32 driftY;
@@ -301,7 +299,6 @@ void obj_drift_point_f2a4(struct PointModel *obj)
  */
 void obj_drift_point_f3c4(struct PointModel *obj)
 {
-    s32 x, y, z;
     u32 *data;
     s32 driftX;
     s32 driftY;

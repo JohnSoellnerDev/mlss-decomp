@@ -242,20 +242,17 @@ void obj_grow_turn_points_3ac0(struct PointModel *obj)
    state is 4 words in obj->data. */
 void obj_damped_zoom_turn_points_3d24(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 *data;
     s32 scale;
     s32 scaleStep;
     s32 yaw;
     s32 yOffset;
-    s32 i;
 
     data = obj->data;
     scale = *data++;
     scaleStep = *data++;
     yaw = *data++;
     yOffset = *data++;
-    /* each i: its offset (x, y, z) follows the data words */
     MODEL_DRAW(obj, obj->sprite, data, 3, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, yaw);

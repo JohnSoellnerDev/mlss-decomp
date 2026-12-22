@@ -276,7 +276,6 @@ void obj_tilt_model5_d798(struct PointModel *obj)
  */
 void obj_spin_model4_d990(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 zoom;
     s32 shrinkSpeed;
     s32 angle;
@@ -379,7 +378,6 @@ void obj_fixed_point_df7c(struct PointModel *obj)
  */
 void obj_perm_spin8_e08c(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 zoom;
     s32 zoomVel;
     s32 spin;

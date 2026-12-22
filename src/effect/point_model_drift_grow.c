@@ -97,16 +97,13 @@ void obj_zoom_tilt_model2_92b4(struct PointModel *obj)
    tilted by the fixed angle 12/256 around the x axis; state is 2 words in obj->data (scale, scale speed). */
 void obj_zoom_tilt_model2_948c(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 scale;
     s32 scaleSpeed;
     u32 *data;
-    s32 i;
 
     data = obj->data;
     scale = *data++;
     scaleSpeed = *data++;
-    /* each i: its offset (x, y, z) follows the data words */
     MODEL_DRAW(obj, obj->sprite, data, 2, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(y, z, 12);
@@ -285,14 +282,12 @@ void obj_zoom_spin6_9a84(struct PointModel *obj)
    (scale, scale speed, spin, sprite scale). */
 void obj_zoom_spin6_9cc8(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 scale;
     s32 scaleSpeed;
     s32 spin;
     s32 spriteScale;
     struct Sprite *sprite;
     u32 *data;
-    s32 i;
 
     data = obj->data;
     scale = *data++;
@@ -300,7 +295,6 @@ void obj_zoom_spin6_9cc8(struct PointModel *obj)
     spin = *data++;
     spriteScale = *data++;
     sprite = obj->sprite;
-    /* each i: its offset (x, y, z) follows the data words */
     MODEL_DRAW(obj, sprite, data, 6, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, spin);

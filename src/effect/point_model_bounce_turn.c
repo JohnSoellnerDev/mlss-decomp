@@ -146,7 +146,6 @@ void zoom_bounce_97bc(struct PointModel *obj)
  * takes 0x400 off the height. */
 void spin_scroll_9a7c(struct PointModel *obj)
 {
-    s32 x, y, z;
     u32 *data;
     s32 height;
     s32 angle;
@@ -177,7 +176,6 @@ void spin_scroll_9a7c(struct PointModel *obj)
  */
 void spin_scroll_9c94(struct PointModel *obj)
 {
-    s32 x, y, z;
     u32 *data;
     s32 height;
     s32 angle;
@@ -208,7 +206,6 @@ void spin_scroll_9c94(struct PointModel *obj)
  */
 void spin_offset_9ea4(struct PointModel *obj)
 {
-    s32 x, y, z;
     u32 *data;
     s32 offX;
     s32 offY;
@@ -245,7 +242,6 @@ void spin_offset_9ea4(struct PointModel *obj)
  */
 void spin_offset_a0cc(struct PointModel *obj)
 {
-    s32 x, y, z;
     u32 *data;
     s32 offX;
     s32 offY;

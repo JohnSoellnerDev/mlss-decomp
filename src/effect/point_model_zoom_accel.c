@@ -88,14 +88,12 @@ void obj_zoom_spin5_size200_84cc(struct PointModel *obj)
 // sprite shrinks once the tenth frame has passed.
 void obj_zoom_spin6_shrink_8754(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 scale;
     s32 scaleSpeed;
     s32 spriteScale;
     s32 spin;
     s32 counter;
     struct Sprite *sprite;
-    s32 i;
     u32 *data;
 
     data = obj->data;
@@ -105,7 +103,6 @@ void obj_zoom_spin6_shrink_8754(struct PointModel *obj)
     spin = *data++;
     counter = *data++;
     sprite = obj->sprite;
-    /* each i: its offset (x, y, z) follows the data words */
     MODEL_DRAW(obj, sprite, data, 6, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, spin);
@@ -220,7 +217,6 @@ void obj_zoom_spin6_shrink_8c30(struct PointModel *obj)
 // and after 20 frames the sprite shrinks by 0x20 a frame.
 void obj_zoom_spin6_shrink_8ea0(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 scale;
     s32 scaleSpeed;
     s32 spriteScale;

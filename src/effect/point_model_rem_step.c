@@ -11,13 +11,11 @@
    obj->data (scale, scale speed, spin, sprite scale). */
 void obj_zoom_model4_turn_rem6_0f3c(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 scale;
     s32 scaleSpeed;
     s32 spin;
     s32 spriteScale;
     struct Sprite *sprite;
-    s32 i;
     u32 *data;
 
     data = obj->data;
@@ -26,7 +24,6 @@ void obj_zoom_model4_turn_rem6_0f3c(struct PointModel *obj)
     spin = *data++;
     spriteScale = *data++;
     sprite = obj->sprite;
-    /* each i: its offset (x, y, z) follows the data words */
     MODEL_DRAW(obj, sprite, data, 4, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, spin);
@@ -167,13 +164,11 @@ void obj_point1_rem_step15_1738(struct PointModel *obj)
    obj->data (scale, scale speed, spin, sprite scale). */
 void obj_zoom_model4_turn_rem6_1858(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 scale;
     s32 scaleSpeed;
     s32 spin;
     s32 spriteScale;
     struct Sprite *sprite;
-    s32 i;
     u32 *data;
 
     data = obj->data;
@@ -182,7 +177,6 @@ void obj_zoom_model4_turn_rem6_1858(struct PointModel *obj)
     spin = *data++;
     spriteScale = *data++;
     sprite = obj->sprite;
-    /* each i: its offset (x, y, z) follows the data words */
     MODEL_DRAW(obj, sprite, data, 4, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, spin);
@@ -207,13 +201,11 @@ void obj_zoom_model4_turn_rem6_1858(struct PointModel *obj)
    obj->data (scale, scale speed, spin, sprite scale). */
 void obj_zoom_model4_turn_rem6_1aac(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 scale;
     s32 scaleSpeed;
     s32 spin;
     s32 spriteScale;
     struct Sprite *sprite;
-    s32 i;
     u32 *data;
 
     data = obj->data;
@@ -222,7 +214,6 @@ void obj_zoom_model4_turn_rem6_1aac(struct PointModel *obj)
     spin = *data++;
     spriteScale = *data++;
     sprite = obj->sprite;
-    /* each i: its offset (x, y, z) follows the data words */
     MODEL_DRAW(obj, sprite, data, 4, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, spin);

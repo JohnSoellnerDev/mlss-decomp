@@ -457,18 +457,15 @@ void obj_rise_point(struct PointModel *obj)
    12/256 around the x axis; state is 3 words in obj->data (scale, scale speed, spin). */
 void obj_spin_model10(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 scale;
     s32 scaleSpeed;
     s32 spin;
     u32 *data;
-    s32 i;
 
     data = obj->data;
     scale = *data++;
     scaleSpeed = *data++;
     spin = *data++;
-    /* each i: its offset (x, y, z) follows the data words */
     MODEL_DRAW(obj, obj->sprite, data, 10, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, spin);
@@ -487,18 +484,15 @@ void obj_spin_model10(struct PointModel *obj)
    obj->data (scale, scale speed). */
 void obj_pulse_model8(struct PointModel *obj)
 {
-    s32 x, y, z;
     struct Sprite *sprite;
     s32 scale;
     s32 scaleSpeed;
     u32 *data;
-    s32 i;
 
     data = obj->data;
     scale = *data++;
     scaleSpeed = *data++;
     sprite = obj->sprite;
-    /* each i: its offset (x, y, z) follows the data words */
     MODEL_DRAW(obj, sprite, data, 8, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(y, z, 64);
@@ -517,18 +511,15 @@ void obj_pulse_model8(struct PointModel *obj)
    z axis, with sprites at double size; state is 2 words in obj->data (scale, scale speed). */
 void obj_tilt45_model4(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 scale;
     s32 scaleSpeed;
     struct Sprite *sprite;
     u32 *data;
-    s32 i;
 
     data = obj->data;
     scale = *data++;
     scaleSpeed = *data++;
     sprite = obj->sprite;
-    /* each i: its offset (x, y, z) follows the data words */
     MODEL_DRAW(obj, sprite, data, 4, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(y, z, 64);

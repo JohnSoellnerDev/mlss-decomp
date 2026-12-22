@@ -9,14 +9,12 @@
    vertical axis, are tilted by a fixed angle (12/256) and fall with gravity; state is 5 words in obj->data. */
 void obj_zoom_fall6_0a80(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 scale;
     s32 scaleSpeed;
     s32 yaw;
     s32 yOffset;
     s32 ySpeed;
     u32 *data;
-    s32 i;
 
     data = obj->data;
     scale = *data++;
@@ -24,7 +22,6 @@ void obj_zoom_fall6_0a80(struct PointModel *obj)
     yaw = *data++;
     yOffset = *data++;
     ySpeed = *data++;
-    /* each i: its offset (x, y, z) follows the data words */
     MODEL_DRAW(obj, obj->sprite, data, 6, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, yaw);
@@ -49,18 +46,15 @@ void obj_zoom_fall6_0a80(struct PointModel *obj)
    z axis) and are drawn 16 px higher; state is 3 words in obj->data (scale, scale speed, spin). */
 void obj_zoom_quarter_spin8_0d14(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 scale;
     s32 scaleSpeed;
     s32 spin;
     u32 *data;
-    s32 i;
 
     data = obj->data;
     scale = *data++;
     scaleSpeed = *data++;
     spin = *data++;
-    /* each i: its offset (x, y, z) follows the data words */
     MODEL_DRAW(obj, obj->sprite, data, 8, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(y, z, 64);
@@ -144,16 +138,13 @@ void obj_zoom_tilt_rise8_11dc(struct PointModel *obj)
    (scale, scale speed). */
 void obj_zoom_quarter10_1440(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 scale;
     s32 scaleSpeed;
     u32 *data;
-    s32 i;
 
     data = obj->data;
     scale = *data++;
     scaleSpeed = *data++;
-    /* each i: its offset (x, y, z) follows the data words */
     MODEL_DRAW(obj, obj->sprite, data, 10, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(y, z, 64);

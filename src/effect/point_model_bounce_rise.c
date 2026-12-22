@@ -195,12 +195,10 @@ void obj_bounce_point_plain(struct PointModel *obj)
    0x300 per frame; state is 4 words in obj->data. */
 void obj_spin_rise_model3_fast(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 scale;
     s32 scaleStep;
     s32 yaw;
     s32 yOffset;
-    s32 i;
     u32 *data;
 
     data = obj->data;
@@ -208,7 +206,6 @@ void obj_spin_rise_model3_fast(struct PointModel *obj)
     scaleStep = *data++;
     yaw = *data++;
     yOffset = *data++;
-    /* each i: its offset (x, y, z) follows the data words */
     MODEL_DRAW(obj, obj->sprite, data, 3, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, yaw);
@@ -231,12 +228,10 @@ void obj_spin_rise_model3_fast(struct PointModel *obj)
    0x200 per frame; state is 4 words in obj->data. */
 void obj_spin_rise_model3_a(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 scale;
     s32 scaleStep;
     s32 yaw;
     s32 yOffset;
-    s32 i;
     u32 *data;
 
     data = obj->data;
@@ -244,7 +239,6 @@ void obj_spin_rise_model3_a(struct PointModel *obj)
     scaleStep = *data++;
     yaw = *data++;
     yOffset = *data++;
-    /* each i: its offset (x, y, z) follows the data words */
     MODEL_DRAW(obj, obj->sprite, data, 3, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, yaw);
@@ -301,12 +295,10 @@ void obj_spin_rise_model3_b(struct PointModel *obj)
    angle (12/256) and rise by 0x200 per frame; state is 4 words in obj->data. */
 void obj_spin_rise_model3_c(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 scale;
     s32 scaleStep;
     s32 yaw;
     s32 yOffset;
-    s32 i;
     u32 *data;
 
     data = obj->data;
@@ -314,7 +306,6 @@ void obj_spin_rise_model3_c(struct PointModel *obj)
     scaleStep = *data++;
     yaw = *data++;
     yOffset = *data++;
-    /* each i: its offset (x, y, z) follows the data words */
     MODEL_DRAW(obj, obj->sprite, data, 3, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, yaw);
@@ -337,12 +328,10 @@ void obj_spin_rise_model3_c(struct PointModel *obj)
    0x200 per frame; state is 4 words in obj->data. */
 void obj_spin_rise_model12(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 scale;
     s32 scaleStep;
     s32 yaw;
     s32 yOffset;
-    s32 i;
     u32 *data;
 
     data = obj->data;
@@ -350,7 +339,6 @@ void obj_spin_rise_model12(struct PointModel *obj)
     scaleStep = *data++;
     yaw = *data++;
     yOffset = *data++;
-    /* each i: its offset (x, y, z) follows the data words */
     MODEL_DRAW(obj, obj->sprite, data, 12, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, yaw);

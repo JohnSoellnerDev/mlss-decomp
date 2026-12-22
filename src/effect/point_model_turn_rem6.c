@@ -38,14 +38,12 @@ void obj_point1_zoom_step31_ead4(struct PointModel *obj)
    obj->data (scale, scale speed, spin, sprite scale). */
 void obj_zoom_model5_turn_rem6_ebf4(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 scale;
     s32 scaleSpeed;
     s32 spin;
     s32 spriteScale;
     struct Sprite *sprite;
     u32 *data;
-    s32 i;
 
     data = obj->data;
     scale = *data++;
@@ -53,7 +51,6 @@ void obj_zoom_model5_turn_rem6_ebf4(struct PointModel *obj)
     spin = *data++;
     spriteScale = *data++;
     sprite = obj->sprite;
-    /* each i: its offset (x, y, z) follows the data words */
     MODEL_DRAW(obj, sprite, data, 5, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, spin);
@@ -103,14 +100,12 @@ void obj_zoom_model2_flat_ee48(struct PointModel *obj)
    obj->data (scale, scale speed, spin, sprite scale). */
 void obj_zoom_model6_turn_rem6_f07c(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 scale;
     s32 scaleSpeed;
     s32 spin;
     s32 spriteScale;
     struct Sprite *sprite;
     u32 *data;
-    s32 i;
 
     data = obj->data;
     scale = *data++;
@@ -118,7 +113,6 @@ void obj_zoom_model6_turn_rem6_f07c(struct PointModel *obj)
     spin = *data++;
     spriteScale = *data++;
     sprite = obj->sprite;
-    /* each i: its offset (x, y, z) follows the data words */
     MODEL_DRAW(obj, sprite, data, 6, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, spin);
@@ -170,13 +164,11 @@ void obj_zoom_model4_turn45_f2d0(struct PointModel *obj)
    obj->data (scale, scale speed, spin, sprite scale). */
 void obj_zoom_model8_turn_rem6_f50c(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 scale;
     s32 scaleSpeed;
     s32 spin;
     s32 spriteScale;
     struct Sprite *sprite;
-    s32 i;
     u32 *data;
 
     data = obj->data;
@@ -185,7 +177,6 @@ void obj_zoom_model8_turn_rem6_f50c(struct PointModel *obj)
     spin = *data++;
     spriteScale = *data++;
     sprite = obj->sprite;
-    /* each i: its offset (x, y, z) follows the data words */
     MODEL_DRAW(obj, sprite, data, 8, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, spin);
@@ -421,13 +412,11 @@ void obj_zoom_model2_turn_rem6_017c(struct PointModel *obj)
    obj->data (scale, scale speed, spin, sprite scale). */
 void obj_zoom_model2_turn_rem6_03d0(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 scale;
     s32 scaleSpeed;
     s32 spin;
     s32 spriteScale;
     struct Sprite *sprite;
-    s32 i;
     u32 *data;
 
     data = obj->data;
@@ -436,7 +425,6 @@ void obj_zoom_model2_turn_rem6_03d0(struct PointModel *obj)
     spin = *data++;
     spriteScale = *data++;
     sprite = obj->sprite;
-    /* each i: its offset (x, y, z) follows the data words */
     MODEL_DRAW(obj, sprite, data, 2, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, spin);
@@ -488,13 +476,11 @@ void obj_zoom_model2_flat_0624(struct PointModel *obj)
    obj->data (scale, scale speed, spin, sprite scale). */
 void obj_zoom_model3_turn_rem6_0858(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 scale;
     s32 scaleSpeed;
     s32 spin;
     s32 spriteScale;
     struct Sprite *sprite;
-    s32 i;
     u32 *data;
 
     data = obj->data;
@@ -503,7 +489,6 @@ void obj_zoom_model3_turn_rem6_0858(struct PointModel *obj)
     spin = *data++;
     spriteScale = *data++;
     sprite = obj->sprite;
-    /* each i: its offset (x, y, z) follows the data words */
     MODEL_DRAW(obj, sprite, data, 3, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, spin);
@@ -528,13 +513,11 @@ void obj_zoom_model3_turn_rem6_0858(struct PointModel *obj)
    obj->data (scale, scale speed, spin, sprite scale). */
 void obj_zoom_model3_turn_rem6_0aac(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 scale;
     s32 scaleSpeed;
     s32 spin;
     s32 spriteScale;
     struct Sprite *sprite;
-    s32 i;
     u32 *data;
 
     data = obj->data;
@@ -543,7 +526,6 @@ void obj_zoom_model3_turn_rem6_0aac(struct PointModel *obj)
     spin = *data++;
     spriteScale = *data++;
     sprite = obj->sprite;
-    /* each i: its offset (x, y, z) follows the data words */
     MODEL_DRAW(obj, sprite, data, 3, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, spin);
@@ -567,16 +549,13 @@ void obj_zoom_model3_turn_rem6_0aac(struct PointModel *obj)
    around the x axis; state is 2 words in obj->data (scale, scale speed). */
 void obj_zoom_model4_turn45_0d00(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 scale;
     s32 scaleSpeed;
     u32 *data;
-    s32 i;
 
     data = obj->data;
     scale = *data++;
     scaleSpeed = *data++;
-    /* each i: its offset (x, y, z) follows the data words */
     MODEL_DRAW(obj, obj->sprite, data, 4, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, 32);

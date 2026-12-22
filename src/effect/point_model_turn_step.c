@@ -39,18 +39,15 @@ void obj_spin_model4_minus3(struct PointModel *obj)
    (scale, scale speed (kept, unused here), spin). */
 void obj_spin_model4_plus3(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 scale;
     s32 scaleSpeed;
     s32 spin;
-    s32 i;
     u32 *data;
 
     data = obj->data;
     scale = *data++;
     scaleSpeed = *data++;
     spin = *data++;
-    /* each i: its offset (x, y, z) follows the data words */
     MODEL_DRAW(obj, obj->sprite, data, 4, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, spin);
@@ -119,13 +116,11 @@ void obj_point1_zoom_step15(struct PointModel *obj)
    obj->data (scale, scale speed, spin, sprite scale). */
 void obj_zoom_model8_turn_rem6(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 scale;
     s32 scaleSpeed;
     s32 spin;
     s32 spriteScale;
     struct Sprite *sprite;
-    s32 i;
     u32 *data;
 
     data = obj->data;
@@ -134,7 +129,6 @@ void obj_zoom_model8_turn_rem6(struct PointModel *obj)
     spin = *data++;
     spriteScale = *data++;
     sprite = obj->sprite;
-    /* each i: its offset (x, y, z) follows the data words */
     MODEL_DRAW(obj, sprite, data, 8, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, spin);
@@ -183,20 +177,17 @@ void obj_zoom_model8_2aa8(struct PointModel *obj)
    is set to 0x118. State is 3 words in obj->data (scale, scale speed, yaw). */
 void obj_pulse_tilt_turn4(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 scale;
     s32 scaleSpeed;
     s32 yaw;
     struct Sprite *sprite;
     u32 *data;
-    s32 i;
 
     data = obj->data;
     scale = *data++;
     scaleSpeed = *data++;
     yaw = *data++;
     sprite = obj->sprite;
-    /* each i: its offset (x, y, z) follows the data words */
     MODEL_DRAW(obj, sprite, data, 4, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, yaw);

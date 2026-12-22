@@ -312,20 +312,17 @@ void obj_zoom_spin8_0578(struct PointModel *obj)
    state is 3 words in obj->data (scale, scale speed, yaw). */
 void obj_zoom_spin8_07fc(struct PointModel *obj)
 {
-    s32 x, y, z;
     s32 scale;
     s32 scaleSpeed;
     s32 yaw;
     struct Sprite *sprite;
     u32 *data;
-    s32 i;
 
     data = obj->data;
     scale = *data++;
     scaleSpeed = *data++;
     yaw = *data++;
     sprite = obj->sprite;
-    /* each i: its offset (x, y, z) follows the data words */
     MODEL_DRAW(obj, sprite, data, 8, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, yaw);
