@@ -1,4 +1,5 @@
-/* Light chaser that floats towards hero A, and the marker on the bros' path. */
+/* The light chaser of the second transition scene, which floats at hero A and vanishes in the light, and the
+ * sign at the end of a level. */
 
 #include "global.h"
 #include "struct/game_mode.h"
@@ -28,9 +29,7 @@ enum
     LIGHT_CHASER_IN_LIGHT = 6,
 };
 
-/* Makes a light chaser (class E380): a random bob phase, its sprite, and a puff sprite (record 0x27) with the
- * same depth and priority. */
-struct TransObj *obj_init_e380(struct TransObj *obj, const struct TransSpawn *spawn, u16 kind)
+struct TransObj *trans_light_chaser_init(struct TransObj *obj, const struct TransSpawn *spawn, u16 kind)
 {
     obj_init_from_record(obj, spawn);
     obj->klass = &gClassE380;
@@ -52,11 +51,10 @@ struct TransObj *obj_init_e380(struct TransObj *obj, const struct TransSpawn *sp
     return obj;
 }
 
-/* Behavior of the light chaser: grows in, then floats towards hero A (bobbing, facing its
-   way, sending hero A message 5 on touch). Caught in the light it shakes, and after 30
-   frames shrinks to a puff and is gone (returns 1). Out of the light again, it chases on.
-   `gravity` is the frame's fall speed step. */
-u32 obj_behavior_e360(struct TransObj *obj, struct TileRing *ground, u16 gravity, struct Vec2 *scroll, u8 msg)
+/* It bobs towards hero A and hurts him. In the light it shakes and after 30 frames shrinks to a puff; returns 1
+ * when that is over. */
+u32 trans_light_chaser_update(struct TransObj *obj, struct TileRing *ground, u16 gravity, struct Vec2 *scroll,
+                              u8 msg)
 {
     switch (msg)
     {
@@ -177,11 +175,8 @@ u32 obj_behavior_e360(struct TransObj *obj, struct TileRing *ground, u16 gravity
     return 0;
 }
 
-/* Sets up a class E100 object of the given kind. In game modes above 5 it only gets sprite kind
-   0x3B. Otherwise it gets an overlay sprite, hidden, at the sprite's position with the sprite's
-   2-bit fields at +0x1F; the overlay's record is 0x30-0x33 for scene states 1-4, 0xA for
-   scene state 5 and 0x30 for any other. */
-struct TransObj *obj_init_e100(struct TransObj *obj, const struct TransSpawn *spawn, u16 kind)
+/* The caption depends on the level; above game mode 5 there is none. */
+struct TransObj *trans_sign_init(struct TransObj *obj, const struct TransSpawn *spawn, u16 kind)
 {
     struct Sprite *sprite;
 
@@ -208,42 +203,30 @@ struct TransObj *obj_init_e100(struct TransObj *obj, const struct TransSpawn *sp
         sprite_set_anim(obj->u.overlay.sprite, 0x30, -1, NULL, 0);
     }
     sprite_update_cd0(obj->u.overlay.sprite);
-    obj->u.overlay.sprite->flags.bits.hidden = 1; /* hidden */
+    obj->u.overlay.sprite->flags.bits.hidden = 1;
 
-    /* the overlay sits on the sprite, with its 2-bit fields at +0x1F */
     sprite = obj_get_sprite(obj);
     obj->u.overlay.sprite->x = sprite->x;
     sprite = obj_get_sprite(obj);
     obj->u.overlay.sprite->y = sprite->y;
     obj->u.overlay.sprite->depth = 0x13;
 
-    sprite = obj_get_sprite(obj);
-    obj->u.overlay.sprite->priority.bits.prio0 = sprite->priority.bits.prio0;
-    sprite = obj_get_sprite(obj);
-    obj->u.overlay.sprite->priority.bits.prio1 = (sprite->priority.byte & 0xC) >> 2;
-    sprite = obj_get_sprite(obj);
-    obj->u.overlay.sprite->priority.bits.prio2 = (sprite->priority.byte & 0x30) >> 4;
-    sprite = obj_get_sprite(obj);
-    obj->u.overlay.sprite->priority.bits.prio3 = sprite->priority.byte >> 6;
+    overlay_copy_priorities(obj);
     return obj;
 }
 
-/* obj_behavior_e0e0's states */
 enum
 {
-    E0E0_IDLE = 0,
-    E0E0_WATCH_HEROES = 1, // tells each hero past it (TRANS_MSG_PAST_SIGN), counts them
-    E0E0_WAIT_HEROES = 2,  // both are past: done once both heroes are in state 8
-    E0E0_TRIGGERED = 3,    // shows its triggered sprite
+    SIGN_IDLE = 0,
+    SIGN_WATCH_HEROES = 1,
+    SIGN_WAIT_HEROES = 2, /* both are past it, but still move */
+    SIGN_LEVEL_END = 3,
 };
 
-#define SE_E0E0_TRIGGER 0xAC
+#define SE_LEVEL_END 0xAC
 
-/* Behavior of a marker on the bros' path: started (TRANS_MSG_ENTER) it sits on the ground under it and,
-   each frame, sends TRANS_MSG_PAST_SIGN to every hero whose x is past its own; once both are past, it is
-   done (returns TRANS_DONE) when both heroes are in state 8. TRANS_MSG_LEVEL_END plays SE_E0E0_TRIGGER
-   and switches it to its triggered sprite (0x2F, or 0x3C without a sprite of its own). */
-u32 obj_behavior_e0e0(struct TransObj *obj, struct TileRing *ctx, u32 unused2, u32 unused3, u8 msg)
+/* Tells each hero who is past it. Returns TRANS_DONE when both are past and have stopped. */
+u32 trans_sign_update(struct TransObj *obj, struct TileRing *ctx, u32 unused2, u32 unused3, u8 msg)
 {
     struct TransObj *hero;
     struct Sprite *sprite;
@@ -255,23 +238,22 @@ u32 obj_behavior_e0e0(struct TransObj *obj, struct TileRing *ctx, u32 unused2, u
         sprite = obj->u.overlay.sprite;
         if (sprite != NULL)
             sprite->flags.bits.hidden = 0;
-        obj->state = E0E0_WATCH_HEROES;
+        obj->state = SIGN_WATCH_HEROES;
         return TRANS_KEEP;
     case TRANS_MSG_LEAVE:
         obj_release_sprite(obj);
         return TRANS_KEEP;
     case TRANS_MSG_LEVEL_END:
-        play_sound(SE_E0E0_TRIGGER, -1);
-        obj->state = E0E0_TRIGGERED;
+        play_sound(SE_LEVEL_END, -1);
+        obj->state = SIGN_LEVEL_END;
         return TRANS_KEEP;
     }
 
     switch (obj->state)
     {
-    case E0E0_IDLE:
+    case SIGN_IDLE:
         return TRANS_KEEP;
-    case E0E0_WATCH_HEROES:
-        /* counts the heroes that are past it this frame */
+    case SIGN_WATCH_HEROES:
         obj->u.overlay.value = 0;
         hero = gGamePtr->heroA;
         if (hero->pos.x > obj->pos.x)
@@ -286,15 +268,14 @@ u32 obj_behavior_e0e0(struct TransObj *obj, struct TileRing *ctx, u32 unused2, u
             obj->u.overlay.value++;
         }
         if (obj->u.overlay.value > 1)
-            obj->state = E0E0_WAIT_HEROES;
-        /* stand on the ground height under it (whole pixels, to 8.8 fixed point) */
+            obj->state = SIGN_WAIT_HEROES;
         obj->pos.y = tile_ring_ground_y(ctx, obj->pos.x) << 8;
         return TRANS_KEEP;
-    case E0E0_WAIT_HEROES:
+    case SIGN_WAIT_HEROES:
         if (gGamePtr->heroA->state != 8 || gGamePtr->heroB->state != 8)
             return TRANS_KEEP;
         return TRANS_DONE;
-    case E0E0_TRIGGERED:
+    case SIGN_LEVEL_END:
         if (obj->u.overlay.sprite != NULL)
             obj_set_sprite_kind(obj, 0x2F);
         else

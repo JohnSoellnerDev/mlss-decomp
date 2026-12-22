@@ -1,4 +1,4 @@
-/* Bob and homing objects that chase hero A or are knocked away from it. */
+/* The walker and the flyer, two enemies of the second transition scene that go for hero A. */
 
 #include "global.h"
 #include "struct/game_state.h"
@@ -12,60 +12,69 @@
 #include "struct/sprite.h"
 #include "struct/trans_obj.h"
 
-/* Behaviour of a bob object (a sprite that bobs, falls and is knocked away from hero A). States: 0 idle,
- * 1 knocked (falling after a hit), 2 stunned (timer counting down), 3 waiting, 4 falling towards the
- * floor, 5 bouncing off it, 6 done. Returns 1 when the object is finished. */
-u32 obj_behavior_e220(struct TransObj *obj, void *view, u16 gravity, u32 unused, u32 msg)
+enum WalkerState
+{
+    WALKER_GONE,
+    WALKER_KNOCKED, /* flies away from hero A */
+    WALKER_STUNNED,
+    WALKER_HANG,
+    WALKER_FALL,
+    WALKER_GLIDE, /* over the floor at hero A */
+    WALKER_DONE,
+};
+
+/* It hangs and swings until hero A is near, drops to the floor and glides at him. In the light it is stunned,
+ * then flies away. Returns 1 when it is gone. */
+u32 trans_walker_update(struct TransObj *obj, void *view, u16 gravity, u32 unused, u32 msg)
 {
     register u32 grav asm("r8") = gravity;
 
     switch ((u8)msg)
     {
-    case 3:
+    case TRANS_MSG_ENTER:
         OBJ_CALL(obj, showSprite);
-        obj->state = 3;
+        obj->state = WALKER_HANG;
         break;
-    case 4:
+    case TRANS_MSG_LEAVE:
         OBJ_CALL(obj, hideSprite);
         obj->pos.y = -0xA0;
-        obj->state = 6;
+        obj->state = WALKER_DONE;
         break;
     default:
-        if (obj->state == 0)
+        if (obj->state == WALKER_GONE)
             break;
-        if (obj->state == 3)
+        if (obj->state == WALKER_HANG)
         {
-            obj->u.mover.phase += 4;
-            obj_get_sprite(obj)->rotation = (gCosineTable[obj->u.mover.phase & 0xFF] / 512) << 8;
+            MOVER_SWING(obj);
             if (obj->variant == 1)
             {
                 if (obj->pos.x - gGamePtr->heroA->pos.x <= 0xB3FF)
-                    obj_start_fall(obj, (s16)grav);
+                    trans_walker_start_fall(obj, (s16)grav);
             }
             else if (obj->pos.x - gGamePtr->heroA->pos.x < 0)
             {
-                obj_start_fall(obj, (s16)grav);
+                trans_walker_start_fall(obj, (s16)grav);
             }
         }
-        else if (obj->state == 2)
+        else if (obj->state == WALKER_STUNNED)
         {
             if ((s16)--obj->u.mover.timer < 0)
             {
                 if (obj->pos.x > gGamePtr->heroA->pos.x)
                     obj->speedX = 0x200;
                 else
-                    obj->speedX = 0xFE00;
+                    obj->speedX = -0x200;
                 obj->speedY = 0;
-                obj->state = 1;
+                obj->state = WALKER_KNOCKED;
             }
         }
-        else if (obj->state == 1)
+        else if (obj->state == WALKER_KNOCKED)
         {
             s32 y;
             s32 fall;
 
             obj->u.mover.phase += 4;
-            y = obj->pos.y + ((gCosineTable[obj->u.mover.phase & 0xFF] / 64) >> 1);
+            y = obj->pos.y + MOVER_BOB(obj);
             obj->speedX += obj->accelX;
             fall = (s16)grav + obj->accelY;
             obj->speedY += fall;
@@ -74,14 +83,14 @@ u32 obj_behavior_e220(struct TransObj *obj, void *view, u16 gravity, u32 unused,
             if ((obj->flags & 1) == 0)
             {
                 obj->pos.x = 0;
-                obj->state = 6;
+                obj->state = WALKER_DONE;
             }
         }
-        else if (obj->state == 4)
+        else if (obj->state == WALKER_FALL)
         {
             if (obj_point_in_iris(gGamePtr->light, &obj->pos, &gGamePtr->heroA->pos) != 0)
             {
-                obj_enter_state2(obj);
+                trans_walker_stun(obj);
             }
             else
             {
@@ -98,21 +107,21 @@ u32 obj_behavior_e220(struct TransObj *obj, void *view, u16 gravity, u32 unused,
                 if (obj->pos.y >= (tile_ring_ground_y(view, obj->pos.x) << 8) - 0x1000)
                 {
                     if (obj->pos.x > gGamePtr->heroA->pos.x)
-                        obj->speedX = 0xFE70;
+                        obj->speedX = -0x190;
                     else
-                        obj->speedX = 400;
+                        obj->speedX = 0x190;
                     obj->speedY = 0;
-                    obj->state = 5;
+                    obj->state = WALKER_GLIDE;
                 }
             }
             obj->u.mover.phase += 4;
-            obj->pos.y += (gCosineTable[obj->u.mover.phase & 0xFF] / 64) >> 1;
+            obj->pos.y += MOVER_BOB(obj);
         }
-        else if (obj->state == 5)
+        else if (obj->state == WALKER_GLIDE)
         {
             if (obj_point_in_iris(gGamePtr->light, &obj->pos, &gGamePtr->heroA->pos) != 0)
             {
-                obj_enter_state2(obj);
+                trans_walker_stun(obj);
             }
             else
             {
@@ -120,7 +129,7 @@ u32 obj_behavior_e220(struct TransObj *obj, void *view, u16 gravity, u32 unused,
                 s32 fall;
 
                 obj->u.mover.phase += 6;
-                y = obj->pos.y + ((gCosineTable[obj->u.mover.phase & 0xFF] / 64) >> 1);
+                y = obj->pos.y + MOVER_BOB(obj);
                 obj->speedX += obj->accelX;
                 fall = (s16)grav + obj->accelY;
                 obj->speedY += fall;
@@ -129,11 +138,11 @@ u32 obj_behavior_e220(struct TransObj *obj, void *view, u16 gravity, u32 unused,
                 if ((obj->flags & 1) == 0)
                 {
                     obj->pos.x = 0;
-                    obj->state = 6;
+                    obj->state = WALKER_DONE;
                 }
             }
         }
-        else if (obj->state == 6)
+        else if (obj->state == WALKER_DONE)
         {
             obj->pos.y = -100;
             return 1;
@@ -143,19 +152,27 @@ u32 obj_behavior_e220(struct TransObj *obj, void *view, u16 gravity, u32 unused,
     return 0;
 }
 
-enum HomingState
+enum FlyerState
 {
-    HOMING_GONE,
-    HOMING_CHASE,
-    HOMING_WAIT,
-    HOMING_KNOCKED,
-    HOMING_STUNNED,
-    HOMING_DONE,
+    FLYER_GONE,
+    FLYER_CHASE,
+    FLYER_WAIT,
+    FLYER_KNOCKED,
+    FLYER_STUNNED,
+    FLYER_DONE,
 };
 
-/* Behaviour of a homing object (the thing that chases hero A): waits near the hero, then chases it, is
- * knocked away when hit, and is done once it leaves the view. Returns 1 when the object is finished. */
-u32 obj_behavior_e1e0(struct TransObj *obj, u32 ctx, u16 gravity, s32 *view, u8 msg)
+static inline void trans_flyer_start_chase(struct TransObj *obj)
+{
+    obj->accelX = 0x4000;
+    obj_set_sprite_kind(obj, 4);
+    obj_get_sprite(obj)->rotation = 0;
+    obj->state = FLYER_CHASE;
+}
+
+/* It hangs and swings until hero A is near, then turns towards him as it flies. In the light it is stunned,
+ * then flies away. Returns 1 when it is gone. */
+u32 trans_flyer_update(struct TransObj *obj, u32 ctx, u16 gravity, s32 *view, u8 msg)
 {
     s32 angle;
 
@@ -166,45 +183,37 @@ u32 obj_behavior_e1e0(struct TransObj *obj, u32 ctx, u16 gravity, s32 *view, u8 
         break;
     case TRANS_MSG_LEAVE:
         OBJ_CALL(obj, hideSprite);
-        obj->state = HOMING_DONE;
+        obj->state = FLYER_DONE;
         break;
     case TRANS_MSG_LIT:
         break;
     default:
         switch (obj->state)
         {
-        case HOMING_GONE:
+        case FLYER_GONE:
             break;
-        case HOMING_WAIT:
+        case FLYER_WAIT:
             if (obj->variant == 0)
             {
                 if (obj->pos.x - gGamePtr->heroA->pos.x < -0x3200)
                 {
-                    obj->accelX = 0x4000;
-                    obj_set_sprite_kind(obj, 4);
-                    obj_get_sprite(obj)->rotation = 0;
-                    obj->state = HOMING_CHASE;
+                    trans_flyer_start_chase(obj);
                 }
                 else
                 {
-                    obj->u.mover.phase += 4;
-                    obj_get_sprite(obj)->rotation = (gCosineTable[obj->u.mover.phase & 0xFF] / 512) << 8;
+                    MOVER_SWING(obj);
                 }
             }
             else if (obj->pos.x - gGamePtr->heroA->pos.x < 0x6400)
             {
-                obj->accelX = 0x4000;
-                obj_set_sprite_kind(obj, 4);
-                obj_get_sprite(obj)->rotation = 0;
-                obj->state = HOMING_CHASE;
+                trans_flyer_start_chase(obj);
             }
             else
             {
-                obj->u.mover.phase += 4;
-                obj_get_sprite(obj)->rotation = (gCosineTable[obj->u.mover.phase & 0xFF] / 512) << 8;
+                MOVER_SWING(obj);
             }
             break;
-        case HOMING_CHASE:
+        case FLYER_CHASE:
         {
             s32 dx;
             s32 bobY;
@@ -212,7 +221,7 @@ u32 obj_behavior_e1e0(struct TransObj *obj, u32 ctx, u16 gravity, s32 *view, u8 
             obj->pos.x += obj->speedX;
             obj->pos.y += obj->speedY;
             obj->u.mover.phase += 2;
-            bobY = obj->pos.y + ((gCosineTable[obj->u.mover.phase & 0xFF] / 64) >> 1);
+            bobY = obj->pos.y + MOVER_BOB(obj);
             obj->pos.y = bobY;
             /* turn towards a point 32 px below hero A, both angles wrapped to -127..127 */
             dx = gGamePtr->heroA->pos.x - obj->pos.x;
@@ -239,22 +248,22 @@ u32 obj_behavior_e1e0(struct TransObj *obj, u32 ctx, u16 gravity, s32 *view, u8 
             else
                 obj_get_sprite(obj)->oam.flip.x = 1;
             if (obj_point_in_iris(gGamePtr->light, &obj->pos, &gGamePtr->heroA->pos) != 0)
-                obj_enter_state4(obj);
+                trans_flyer_stun(obj);
             if ((obj->flags & 1) == 0)
             {
                 obj->pos.x = 0;
-                obj->state = HOMING_DONE;
+                obj->state = FLYER_DONE;
             }
             break;
         }
-        case HOMING_STUNNED:
+        case FLYER_STUNNED:
             if ((s16)--obj->u.mover.timer <= 0)
             {
                 /* 2 px a frame away from hero A */
                 if (obj->pos.x > gGamePtr->heroA->pos.x)
                     obj->speedX = 0x200;
                 else
-                    obj->speedX = 0xFE00;
+                    obj->speedX = -0x200;
                 obj->accelX = 0;
                 obj->speedY = 0;
                 if (obj_get_sprite(obj) != NULL)
@@ -262,22 +271,22 @@ u32 obj_behavior_e1e0(struct TransObj *obj, u32 ctx, u16 gravity, s32 *view, u8 
                     obj_set_sprite_kind(obj, 1);
                     obj_get_sprite(obj)->rotation = 0;
                 }
-                obj->state = HOMING_KNOCKED;
+                obj->state = FLYER_KNOCKED;
             }
             break;
-        case HOMING_KNOCKED:
+        case FLYER_KNOCKED:
             trans_obj_fall(obj, gravity);
             /* gone once it is more than 256 px left of the view or 300 px right of it */
             if (obj->pos.x - *view < -0x10000 || obj->pos.x - *view > 0x12C00)
             {
                 obj->pos.x = 0;
-                obj->state = HOMING_GONE;
+                obj->state = FLYER_GONE;
                 return 1;
             }
             obj->u.mover.phase += 4;
-            obj->pos.y = obj->pos.y + ((gCosineTable[obj->u.mover.phase & 0xFF] / 64) >> 1);
+            obj->pos.y = obj->pos.y + MOVER_BOB(obj);
             break;
-        case HOMING_DONE:
+        case FLYER_DONE:
             obj->pos.x = 0;
             return 1;
         }

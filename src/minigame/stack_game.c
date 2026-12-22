@@ -28,7 +28,7 @@
 #include "struct/sprite.h"
 
 extern const u8 gHeapTagGroupChild[];
-void obj_setup_slot(struct MiniObj *obj, u32 x, u32 y, u32 z, u32 offset, SlotFlagArg flag);
+void mini_obj_move_to(struct MiniObj *obj, u32 x, u32 y, u32 z, u32 offset, SlotFlagArg flag);
 
 /* A two-digit counter of digit sprites (obj_update_anim_pair): the value counts down one a
  * second, and each digit sprite rolls down to its new digit. */
@@ -71,14 +71,14 @@ void obj_update_anim_pair(struct Countdown *obj, u8 snap, u8 tick)
             obj->prev[i] = digit[i];
             obj->shown[i] = digit[i];
             sprite_set_anim(obj->digits[i]->sprite, digit[i] + 0x1B, 0, NULL, 0);
-            obj_set_fields_18(obj->digits[i], obj->digits[i]->pos.x, 0x3000, 0);
+            mini_obj_set_pos(obj->digits[i], obj->digits[i]->pos.x, 0x3000, 0);
         }
     }
     else
     {
         for (i = 0; i < 2; i++)
         {
-            if (obj_is_done(obj->digits[i]))
+            if (mini_obj_is_done(obj->digits[i]))
             {
                 if (obj->shown[i] != digit[i])
                 {
@@ -86,12 +86,12 @@ void obj_update_anim_pair(struct Countdown *obj, u8 snap, u8 tick)
                     if (--obj->shown[i] < 0)
                         obj->shown[i] = 9;
                     sprite_set_anim(obj->digits[i]->sprite, obj->shown[i] + 0x1B, 0, NULL, 0);
-                    obj_set_fields_18(obj->digits[i], obj->digits[i]->pos.x, 0x2000, 0);
-                    obj_setup_slot(obj->digits[i], obj->digits[i]->pos.x, 0x3000, 0, 6, (u8)1);
+                    mini_obj_set_pos(obj->digits[i], obj->digits[i]->pos.x, 0x2000, 0);
+                    mini_obj_move_to(obj->digits[i], obj->digits[i]->pos.x, 0x3000, 0, 6, (u8)1);
                 }
             }
             else
-                obj_script_step(obj->digits[i]);
+                mini_obj_run_script(obj->digits[i]);
         }
     }
 }
@@ -128,13 +128,13 @@ struct ScorePanel *obj_create_group(struct ScorePanel *obj, struct MiniObjList *
     for (i = 0; i < 3; i++)
     {
         STORE_NEW(obj->digits[0][i],
-                  obj_init_big(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagGroupChild, 0), 8));
-        list_insert(list, obj->digits[0][i]);
-        obj_create_sprite_10(obj->digits[0][i], 4, 0x5007, 0, 0x11, 3);
+                  mini_obj_init(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagGroupChild, 0), 8));
+        mini_obj_list_append(list, obj->digits[0][i]);
+        mini_obj_create_sprite(obj->digits[0][i], 4, 0x5007, 0, 0x11, 3);
         row = obj->digits[1];
-        STORE_NEW(row[i], obj_init_big(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagGroupChild, 0), 8));
-        list_insert(list, row[i]);
-        obj_create_sprite_10(row[i], 4, 0x5007, 0, 0x11, 3);
+        STORE_NEW(row[i], mini_obj_init(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagGroupChild, 0), 8));
+        mini_obj_list_append(list, row[i]);
+        mini_obj_create_sprite(row[i], 4, 0x5007, 0, 0x11, 3);
         obj->digits[0][i]->pos.x = (i << 12) + 0x4000;
         obj->digits[0][i]->pos.y = 0x1800;
         obj->digits[1][i]->pos.x = (i << 12) + 0x9000;
@@ -167,17 +167,17 @@ void obj_place_children(struct ScorePanel *obj, u8 flag)
         {
             obj->counters[0].shown[i] = obj->counters[0].prev[i] = digitsA[i];
             sprite_set_anim(obj->digits[0][i]->sprite, digitsA[i] + 0x11, 0, NULL, 0);
-            obj_set_fields_18(obj->digits[0][i], obj->digits[0][i]->pos.x, 0x1800, 0);
+            mini_obj_set_pos(obj->digits[0][i], obj->digits[0][i]->pos.x, 0x1800, 0);
             obj->counters[1].shown[i] = obj->counters[1].prev[i] = digitsB[i];
             sprite_set_anim(obj->digits[1][i]->sprite, digitsB[i] + 0x11, 0, NULL, 0);
-            obj_set_fields_18(obj->digits[1][i], obj->digits[1][i]->pos.x, 0x1800, 0);
+            mini_obj_set_pos(obj->digits[1][i], obj->digits[1][i]->pos.x, 0x1800, 0);
         }
     }
     else
     {
         for (i = 0; i < 3; i++)
         {
-            if (obj_is_done(obj->digits[0][i]))
+            if (mini_obj_is_done(obj->digits[0][i]))
             {
                 if (obj->counters[0].shown[i] != digitsA[i])
                 {
@@ -185,13 +185,13 @@ void obj_place_children(struct ScorePanel *obj, u8 flag)
                     if (++obj->counters[0].shown[i] > 9)
                         obj->counters[0].shown[i] = 0;
                     sprite_set_anim(obj->digits[0][i]->sprite, obj->counters[0].shown[i] + 0x11, 0, NULL, 0);
-                    obj_set_fields_18(obj->digits[0][i], obj->digits[0][i]->pos.x, 0x800, 0);
-                    obj_setup_slot(obj->digits[0][i], obj->digits[0][i]->pos.x, 0x1800, 0, 6, (u8)1);
+                    mini_obj_set_pos(obj->digits[0][i], obj->digits[0][i]->pos.x, 0x800, 0);
+                    mini_obj_move_to(obj->digits[0][i], obj->digits[0][i]->pos.x, 0x1800, 0, 6, (u8)1);
                 }
             }
             else
-                obj_script_step(obj->digits[0][i]);
-            if (obj_is_done(obj->digits[1][i]))
+                mini_obj_run_script(obj->digits[0][i]);
+            if (mini_obj_is_done(obj->digits[1][i]))
             {
                 if (obj->counters[1].shown[i] != digitsB[i])
                 {
@@ -199,12 +199,12 @@ void obj_place_children(struct ScorePanel *obj, u8 flag)
                     if (++obj->counters[1].shown[i] > 9)
                         obj->counters[1].shown[i] = 0;
                     sprite_set_anim(obj->digits[1][i]->sprite, obj->counters[1].shown[i] + 0x11, 0, NULL, 0);
-                    obj_set_fields_18(obj->digits[1][i], obj->digits[1][i]->pos.x, 0x800, 0);
-                    obj_setup_slot(obj->digits[1][i], obj->digits[1][i]->pos.x, 0x1800, 0, 6, (u8)1);
+                    mini_obj_set_pos(obj->digits[1][i], obj->digits[1][i]->pos.x, 0x800, 0);
+                    mini_obj_move_to(obj->digits[1][i], obj->digits[1][i]->pos.x, 0x1800, 0, 6, (u8)1);
                 }
             }
             else
-                obj_script_step(obj->digits[1][i]);
+                mini_obj_run_script(obj->digits[1][i]);
         }
     }
 }
@@ -392,11 +392,11 @@ extern const s8 gPuffBaseTable[];
 /* init_vt_08cdec08, inline */
 static inline struct Ball *puff_init(struct Ball *ball, u32 kind)
 {
-    obj_init_big(&ball->base, 6);
+    mini_obj_init(&ball->base, 6);
     ball->base.vtable = gParticleClass;
     ball->kind = kind;
     ball->state = BALL_FALLING;
-    obj_create_sprite_10(&ball->base, 4, 0x5007, 0, kind + 5, 2);
+    mini_obj_create_sprite(&ball->base, 4, 0x5007, 0, kind + 5, 2);
     ball->radius = (s32)gPuffBaseTable[ball->kind] << 8;
     ball->base.pos.x = rand_scaled(0x58, 0x98) << 8;
     ball->base.pos.y = 0xFFFFF800;
@@ -409,8 +409,8 @@ static inline struct Ball *puff_init(struct Ball *ball, u32 kind)
 /* obj_both_children_done, inline */
 static inline u32 anim_pair_done(struct Countdown *countdown)
 {
-    if (countdown->value == 0 && (u8)obj_is_done(countdown->digits[0]) &&
-        (u8)obj_is_done(countdown->digits[1]))
+    if (countdown->value == 0 && (u8)mini_obj_is_done(countdown->digits[0]) &&
+        (u8)mini_obj_is_done(countdown->digits[1]))
         return 1;
     return 0;
 }
@@ -423,9 +423,9 @@ extern const u8 gHeapTagPairPartB[];
 /* init_vt_08cdec38, inline */
 static inline struct BarEnd *pair_part_init(struct BarEnd *end, u32 frame, s32 x)
 {
-    obj_init_big(&end->base, 1);
+    mini_obj_init(&end->base, 1);
     end->base.vtable = gPairPartClass;
-    obj_create_sprite_10(&end->base, 4, 0x5007, 0, frame, 2);
+    mini_obj_create_sprite(&end->base, 4, 0x5007, 0, frame, 2);
     end->speed = 0;
     end->unk6C = 0;
     end->x = x;
@@ -436,13 +436,13 @@ static inline struct BarEnd *pair_part_init(struct BarEnd *end, u32 frame, s32 x
 /* Makes the bar and its two ends and adds the ends to the list. */
 struct Bar *obj_create_pair_children(struct Bar *bar, struct MiniObjList *list)
 {
-    obj_init_big(&bar->base, 0);
+    mini_obj_init(&bar->base, 0);
     bar->base.vtable = gPairClass;
     bar->left = pair_part_init(heap_alloc2(sizeof(struct BarEnd), 0, gHeapTagPairPart, 0), 1, 0x5000);
-    list_insert(list, &bar->left->base);
+    mini_obj_list_append(list, &bar->left->base);
     bar->right = pair_part_init(heap_alloc2(sizeof(struct BarEnd), 0, gHeapTagPairPartB, 0), 0, 0xA000);
-    list_insert(list, &bar->right->base);
-    obj_create_sprite_10(&bar->base, 4, 0x5007, 0, 2, 2);
+    mini_obj_list_append(list, &bar->right->base);
+    mini_obj_create_sprite(&bar->base, 4, 0x5007, 0, 2, 2);
     bar->y1 = 0;
     bar->x1 = 0;
     bar->y2 = 0;
@@ -535,26 +535,26 @@ struct Catcher *obj_create_stack(struct Catcher *catcher, struct MiniObjList *li
 {
     struct Sprite *upperSprite;
 
-    obj_init_big(&catcher->base, 2);
+    mini_obj_init(&catcher->base, 2);
     catcher->base.vtable = gStackClass;
-    catcher->upper = obj_init_big(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagStackPart1, 0), 3);
-    list_insert(list, catcher->upper);
-    obj_create_sprite_10(catcher->upper, 4, 0x5007, 0, 3, 2);
-    catcher->lower = obj_init_big(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagStackPart2, 0), 4);
-    list_insert(list, catcher->lower);
-    obj_create_sprite_10(catcher->lower, 4, 0x5007, 0, 4, 2);
-    catcher->side = obj_init_big(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagStackPart3, 0), 5);
-    list_insert(list, catcher->side);
+    catcher->upper = mini_obj_init(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagStackPart1, 0), 3);
+    mini_obj_list_append(list, catcher->upper);
+    mini_obj_create_sprite(catcher->upper, 4, 0x5007, 0, 3, 2);
+    catcher->lower = mini_obj_init(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagStackPart2, 0), 4);
+    mini_obj_list_append(list, catcher->lower);
+    mini_obj_create_sprite(catcher->lower, 4, 0x5007, 0, 4, 2);
+    catcher->side = mini_obj_init(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagStackPart3, 0), 5);
+    mini_obj_list_append(list, catcher->side);
     if (x > 0x7800)
     {
         upperSprite = catcher->upper->sprite;
         catcher->lower->sprite->oam.bits.flipX = 1;
         upperSprite->oam.bits.flipX = 1;
-        obj_create_sprite_10(catcher->side, 4, 0x5007, 0, 0xC, 2);
+        mini_obj_create_sprite(catcher->side, 4, 0x5007, 0, 0xC, 2);
     }
     else
     {
-        obj_create_sprite_10(catcher->side, 4, 0x5007, 0, 9, 2);
+        mini_obj_create_sprite(catcher->side, 4, 0x5007, 0, 9, 2);
     }
     catcher->base.pos.x = x;
     catcher->base.pos.y = y;
@@ -795,7 +795,7 @@ s32 obj_chase_step(struct Ball *ball, struct MiniObjList *list, struct Bar *bar,
         r = ball->radius;
         if (y - r > 0xA000)
         {
-            obj_list_unlink(list, &ball->base);
+            mini_obj_list_unlink(list, &ball->base);
             if (ball != NULL)
                 MINI_OBJ_DELETE(&ball->base);
         }
@@ -808,7 +808,7 @@ s32 obj_chase_step(struct Ball *ball, struct MiniObjList *list, struct Bar *bar,
             (r = dot - r) > 0xF000)
         {
             kind = ball->kind;
-            obj_list_unlink(list, &ball->base);
+            mini_obj_list_unlink(list, &ball->base);
             if (ball != NULL)
                 MINI_OBJ_DELETE(&ball->base);
             return gChaseReturnTable[kind];
@@ -859,21 +859,21 @@ struct StackGame *obj_scene_init(struct StackGame *game, u8 prio, const u8 *tag)
     anim_task_start(heap_alloc2(sizeof(struct ScreenFade), 0, gHeapTagAnimTaskData, 0), 8,
                     gHeapTagAnimTaskData, 0, 0x20);
     game->bestScore = 200;
-    tween_groups_set_flag_bit(0x1ED, 0);
+    game_flag_set(0x1ED, 0);
     write_var(0x1CDD, 0);
     best = read_var(0x1CE3);
     if (best < 200)
     {
         best = 200;
     }
-    game->objs = obj_init_empty(heap_alloc2(sizeof(struct MiniObjList), 0, gHeapTagListBlock, 0));
+    game->objs = mini_obj_list_init(heap_alloc2(sizeof(struct MiniObjList), 0, gHeapTagListBlock, 0));
     game->window = window_obj_setup(heap_alloc2(sizeof(struct DialogWindow), 0, gHeapTagWindow08217bbc, 0), 1,
                                     2, 0x17, 0xD);
     winPrio = 0x70;
     game->window->soundId = winPrio;
-    game->pausePanel = obj_clear(heap_alloc2(sizeof(struct Scroller), 0, gHeapTagTween, 0), 8);
-    obj_set_pos(game->pausePanel, 0, -0xA000);
-    obj_tween_step(game->pausePanel);
+    game->pausePanel = scroller_init(heap_alloc2(sizeof(struct Scroller), 0, gHeapTagTween, 0), 8);
+    scroller_set_pos(game->pausePanel, 0, -0xA000);
+    scroller_step(game->pausePanel);
     reg = (u16 *)(&REG_BUF_BG2CNT);
     *reg = 0xD02;
     reg++;
@@ -913,26 +913,28 @@ struct StackGame *obj_scene_init(struct StackGame *game, u8 prio, const u8 *tag)
     game->stage = 0;
     game->step = 0;
     game->rightIsOpen = 0;
-    list_insert(game->objs, &(game->bar = obj_create_pair_children(
-                                  heap_alloc2(sizeof(struct Bar), 0, gHeapTagPairChildren, 0), game->objs))
-                                 ->base);
-    list_insert(game->objs,
-                &(game->leftCatcher = obj_create_stack(
-                      heap_alloc2(sizeof(struct Catcher), 0, gHeapTagStackA, 0), game->objs, 0, 0x8000, 0x80))
-                     ->base);
-    list_insert(game->objs, &(game->rightCatcher =
-                                  obj_create_stack(heap_alloc2(sizeof(struct Catcher), 0, gHeapTagStackB, 0),
-                                                   game->objs, 0xF000, 0x8000, -0x80))
-                                 ->base);
+    mini_obj_list_append(game->objs,
+                         &(game->bar = obj_create_pair_children(
+                               heap_alloc2(sizeof(struct Bar), 0, gHeapTagPairChildren, 0), game->objs))
+                              ->base);
+    mini_obj_list_append(game->objs, &(game->leftCatcher = obj_create_stack(
+                                           heap_alloc2(sizeof(struct Catcher), 0, gHeapTagStackA, 0),
+                                           game->objs, 0, 0x8000, 0x80))
+                                          ->base);
+    mini_obj_list_append(game->objs, &(game->rightCatcher = obj_create_stack(
+                                           heap_alloc2(sizeof(struct Catcher), 0, gHeapTagStackB, 0),
+                                           game->objs, 0xF000, 0x8000, -0x80))
+                                          ->base);
     game->scores =
         obj_create_group(heap_alloc2(sizeof(struct ScorePanel), 0, gHeapTagTween, 0), game->objs, best);
     countdown = heap_alloc2(sizeof(struct Countdown), 0, gHeapTagPair, 0);
     list = game->objs;
     for (i = 0; i < 2; i++)
     {
-        countdown->digits[i] = obj_init_big(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagSceneBlock, 0), 9);
-        list_insert(list, countdown->digits[i]);
-        obj_create_sprite_10(countdown->digits[i], 4, 0x5007, 0, 0x1B, 3);
+        countdown->digits[i] =
+            mini_obj_init(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagSceneBlock, 0), 9);
+        mini_obj_list_append(list, countdown->digits[i]);
+        mini_obj_create_sprite(countdown->digits[i], 4, 0x5007, 0, 0x1B, 3);
         child = countdown->digits[i];
         child->pos.x = 0x7000 + (i * 0x1000);
         child->pos.y = 0x3000;
@@ -941,19 +943,19 @@ struct StackGame *obj_scene_init(struct StackGame *game, u8 prio, const u8 *tag)
     obj_set_wait_60(countdown);
     obj_update_anim_pair(countdown, 1, 0);
     game->timeLeft = countdown;
-    list_insert(game->objs,
-                game->host = obj_init_big(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagSpriteA, 0), 7));
-    obj_create_sprite_10(game->host, 4, 0x5007, 0, 0xA, 2);
+    mini_obj_list_append(game->objs, game->host = mini_obj_init(
+                                         heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagSpriteA, 0), 7));
+    mini_obj_create_sprite(game->host, 4, 0x5007, 0, 0xA, 2);
     game->host->pos.x = 0x12000;
     game->host->pos.y = 0x7000;
-    list_insert(game->objs, (game->bonusLabel = obj_init_big(
-                                 heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagSpriteB, 0), 0xA)));
-    obj_create_sprite_10(game->bonusLabel, 4, 0x5007, 0, 0x25, 2);
+    mini_obj_list_append(game->objs, (game->bonusLabel = mini_obj_init(
+                                          heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagSpriteB, 0), 0xA)));
+    mini_obj_create_sprite(game->bonusLabel, 4, 0x5007, 0, 0x25, 2);
     game->bonusLabel->depth = 0x100;
     game->bonusLabel->pos.x = 0x7800;
     game->bonusLabel->pos.y = 0x3000;
     game->bonusLabel->sprite->flags.bits.hold = 1;
-    obj_list_update_pos(game->objs, 0, 0);
+    mini_obj_list_place_sprites(game->objs, 0, 0);
     game->spawnTime = 0;
     game->spawnCount = 0;
     game->bonusTime = 0;
@@ -1009,7 +1011,7 @@ void obj_step_stages(struct StackGame *game)
     default:
         break;
     }
-    obj_copy_pos_to_shadow(game->pausePanel);
+    scroller_apply(game->pausePanel);
 }
 
 /* One frame of all objects: the bar, the catchers and the balls. The points of a caught ball go to the
@@ -1127,7 +1129,7 @@ void obj_step_stage2(struct StackGame *game)
             return;
         }
     }
-    obj_script_step(game->host);
+    mini_obj_run_script(game->host);
     end = game->bar->left;
     end->speed += 0x20;
     if (end->speed > 0x100)
@@ -1139,8 +1141,8 @@ void obj_step_stage2(struct StackGame *game)
         end->speed = 0x100;
     obj_step_bounce(end);
     obj_aim_children(game->bar);
-    obj_script_step(&game->leftCatcher->base);
-    obj_script_step(&game->rightCatcher->base);
+    mini_obj_run_script(&game->leftCatcher->base);
+    mini_obj_run_script(&game->rightCatcher->base);
     obj_place_children(game->scores, 0);
     obj_update_anim_pair(game->timeLeft, 0, 0);
 
@@ -1154,8 +1156,9 @@ void obj_step_stage2(struct StackGame *game)
         game->timeLeft->frames = 0;
         if ((game->flags & STACK_GAME_INTRO_DONE) != 0)
         {
-            obj_setup_slot(&game->leftCatcher->base, game->leftCatcher->base.pos.x, 0x6000, 0, 0x3C, (u8)0);
-            obj_setup_slot(&game->rightCatcher->base, game->rightCatcher->base.pos.x, 0x6000, 0, 0x3C, (u8)0);
+            mini_obj_move_to(&game->leftCatcher->base, game->leftCatcher->base.pos.x, 0x6000, 0, 0x3C, (u8)0);
+            mini_obj_move_to(&game->rightCatcher->base, game->rightCatcher->base.pos.x, 0x6000, 0, 0x3C,
+                             (u8)0);
             game->step = 7;
             break;
         }
@@ -1166,14 +1169,14 @@ void obj_step_stage2(struct StackGame *game)
         if (game->rightCatcher->upperGap > 0x23FF)
         {
             sprite_set_anim(game->host->sprite, 0xA, 0, NULL, 0);
-            obj_setup_slot(game->host, 0xFC00, 0x7000, 0, 0x5A, (u8)1);
+            mini_obj_move_to(game->host, 0xFC00, 0x7000, 0, 0x5A, (u8)1);
             game->step = 2;
         }
         break;
     case 2:
-        if (obj_is_done(game->host))
+        if (mini_obj_is_done(game->host))
         {
-            r = get_flag_bit(0x1F1);
+            r = game_flag_get(0x1F1);
             if (r == 0)
             {
                 win_draw_text(game->window, LANG_TEXT(0x11C824), game->host->sprite->x - 8,
@@ -1207,12 +1210,12 @@ void obj_step_stage2(struct StackGame *game)
         {
             obj_release_and_flush(game->window, 0);
             sprite_set_anim(game->host->sprite, 0xA, 0, NULL, 0);
-            obj_setup_slot(game->host, 0x12000, 0x7000, 0, 0x1E, (u8)1);
+            mini_obj_move_to(game->host, 0x12000, 0x7000, 0, 0x1E, (u8)1);
             game->step = 5;
         }
         break;
     case 5:
-        if (obj_is_done(game->host))
+        if (mini_obj_is_done(game->host))
             game->step = 6;
         break;
     case 6:
@@ -1220,30 +1223,31 @@ void obj_step_stage2(struct StackGame *game)
         if (game->rightCatcher->upperGap <= 0)
         {
             game->rightCatcher->upperGap = 0;
-            obj_setup_slot(&game->leftCatcher->base, game->leftCatcher->base.pos.x, 0x6000, 0, 0x3C, (u8)0);
-            obj_setup_slot(&game->rightCatcher->base, game->rightCatcher->base.pos.x, 0x6000, 0, 0x3C, (u8)0);
+            mini_obj_move_to(&game->leftCatcher->base, game->leftCatcher->base.pos.x, 0x6000, 0, 0x3C, (u8)0);
+            mini_obj_move_to(&game->rightCatcher->base, game->rightCatcher->base.pos.x, 0x6000, 0, 0x3C,
+                             (u8)0);
             game->step = 7;
         }
         break;
     case 7:
-        if (obj_is_done(&game->leftCatcher->base))
+        if (mini_obj_is_done(&game->leftCatcher->base))
         {
-            obj_init_class_38fa(&game->leftCatcher->base, 0x1E);
+            mini_obj_wait(&game->leftCatcher->base, 0x1E);
             game->step = 8;
         }
         break;
     case 8:
-        if (obj_is_done(&game->leftCatcher->base))
+        if (mini_obj_is_done(&game->leftCatcher->base))
         {
             game->step = 9;
-            obj_init_class_38fa(&game->leftCatcher->base, 0x40);
+            mini_obj_wait(&game->leftCatcher->base, 0x40);
         }
         break;
     case 9:
-        if (obj_is_done(&game->leftCatcher->base))
+        if (mini_obj_is_done(&game->leftCatcher->base))
         {
             game->step = 10;
-            obj_init_class_38fa(&game->leftCatcher->base, 0x1E);
+            mini_obj_wait(&game->leftCatcher->base, 0x1E);
             game->leftCatcher->upperGap = game->leftCatcher->lowerGap = game->rightCatcher->upperGap =
                 game->rightCatcher->lowerGap = 0;
         }
@@ -1255,7 +1259,7 @@ void obj_step_stage2(struct StackGame *game)
         }
         break;
     case 10:
-        if (obj_is_done(&game->leftCatcher->base))
+        if (mini_obj_is_done(&game->leftCatcher->base))
         {
             game->stage = STACK_STAGE_PLAY;
             game->step = 0;
@@ -1264,7 +1268,7 @@ void obj_step_stage2(struct StackGame *game)
     }
     obj_sync_children_pos(game->leftCatcher);
     obj_sync_children_pos(game->rightCatcher);
-    obj_list_update_pos(game->objs, 0, 0);
+    mini_obj_list_place_sprites(game->objs, 0, 0);
     update_obj_list();
 }
 
@@ -1301,7 +1305,7 @@ void obj_spawn_phase(struct StackGame *game)
         game->rightIsOpen = 0;
         break;
     case 1:
-        if (obj_list_count_value(game->objs, STACK_OBJ_BALL) <= 15)
+        if (mini_obj_list_count_kind(game->objs, STACK_OBJ_BALL) <= 15)
         {
             frame = game->spawnTime + 1;
             game->spawnTime = frame;
@@ -1325,8 +1329,8 @@ void obj_spawn_phase(struct StackGame *game)
                 }
                 if (++game->spawnCount > 15)
                     game->spawnCount = 0;
-                list_insert(game->objs,
-                            &puff_init(heap_alloc2(sizeof(struct Ball), 0, gHeapTagPuff, 0), kind)->base);
+                mini_obj_list_append(
+                    game->objs, &puff_init(heap_alloc2(sizeof(struct Ball), 0, gHeapTagPuff, 0), kind)->base);
             }
         }
         if (stack_part_idle(game->leftCatcher) && stack_part_idle(game->rightCatcher))
@@ -1374,7 +1378,7 @@ void obj_spawn_phase(struct StackGame *game)
     {
         obj_update_anim_pair(game->timeLeft, 0, 1);
     }
-    obj_list_update_pos(game->objs, 0, 0);
+    mini_obj_list_place_sprites(game->objs, 0, 0);
     update_obj_list();
 }
 
@@ -1393,9 +1397,9 @@ void obj_step_stage4(struct StackGame *game)
     s32 r;
     u8 zero;
 
-    obj_script_step(game->host);
-    obj_script_step(&game->leftCatcher->base);
-    obj_script_step(&game->rightCatcher->base);
+    mini_obj_run_script(game->host);
+    mini_obj_run_script(&game->leftCatcher->base);
+    mini_obj_run_script(&game->rightCatcher->base);
     end = game->bar->left;
     end->speed -= 0x20;
     if (end->speed < -512)
@@ -1444,20 +1448,20 @@ void obj_step_stage4(struct StackGame *game)
         sprite_set_anim(game->bonusLabel->sprite, 0x25, 0, NULL, zero);
         game->bonusLabel->sprite->flags.bits.hold = 1;
         flag88_slot97_set(game->bar);
-        obj_setup_slot(&game->leftCatcher->base, game->leftCatcher->base.pos.x, 0x8000, 0, 0x3C, zero);
-        obj_setup_slot(&game->rightCatcher->base, game->rightCatcher->base.pos.x, 0x8000, 0, 0x3C, zero);
+        mini_obj_move_to(&game->leftCatcher->base, game->leftCatcher->base.pos.x, 0x8000, 0, 0x3C, zero);
+        mini_obj_move_to(&game->rightCatcher->base, game->rightCatcher->base.pos.x, 0x8000, 0, 0x3C, zero);
         game->step = 1;
         break;
     case 1:
-        if (obj_is_done(&game->leftCatcher->base))
+        if (mini_obj_is_done(&game->leftCatcher->base))
         {
             flag88_slot97_clear(game->bar);
-            obj_init_class_38fa(&game->leftCatcher->base, 0x3C);
+            mini_obj_wait(&game->leftCatcher->base, 0x3C);
             game->step = 2;
         }
         break;
     case 2:
-        if (obj_is_done(&game->leftCatcher->base) && chaseCount == 0)
+        if (mini_obj_is_done(&game->leftCatcher->base) && chaseCount == 0)
             game->step = 3;
         break;
     case 3:
@@ -1465,26 +1469,26 @@ void obj_step_stage4(struct StackGame *game)
         if (game->rightCatcher->upperGap > 0x23FF)
         {
             sprite_set_anim(game->host->sprite, 0xA, 0, NULL, 0);
-            obj_setup_slot(game->host, 0xFC00, 0x7000, 0, 0x5A, (u8)1);
+            mini_obj_move_to(game->host, 0xFC00, 0x7000, 0, 0x5A, (u8)1);
             game->step = 4;
         }
         break;
     case 4:
-        if (obj_is_done(game->host))
+        if (mini_obj_is_done(game->host))
         {
             if (game->bestScore < game->scores->counters[SCORE_NOW].value)
             {
                 game->bestScore = game->scores->counters[SCORE_NOW].value;
                 write_var(0x1CDD, game->bestScore);
-                tween_groups_set_flag_bit(0x1ED, 1);
+                game_flag_set(0x1ED, 1);
             }
             if (game->scores->newBest != 0)
             {
                 write_var(0x1CE3, game->scores->counters[SCORE_BEST].value);
-                r = get_flag_bit(0x1F1);
+                r = game_flag_get(0x1F1);
                 if (!r)
                 {
-                    tween_groups_set_flag_bit(0x1F1, 1);
+                    game_flag_set(0x1F1, 1);
                     win_draw_text(game->window, LANG_TEXT(0x11C860), game->host->sprite->x - 8,
                                   game->host->sprite->y - 0x10, r);
                     sprite_set_anim(game->host->sprite, 0xB, 0, NULL, r);
@@ -1513,7 +1517,7 @@ void obj_step_stage4(struct StackGame *game)
         case 1:
             obj_release_and_flush(game->window, 0);
             sprite_set_anim(game->host->sprite, 0xA, 0, NULL, 0);
-            obj_setup_slot(game->host, 0x12000, 0x7000, 0, 0x1E, (u8)r);
+            mini_obj_move_to(game->host, 0x12000, 0x7000, 0, 0x1E, (u8)r);
             game->step = 5;
             break;
         case 2:
@@ -1537,7 +1541,7 @@ void obj_step_stage4(struct StackGame *game)
         }
         break;
     case 5:
-        if (obj_is_done(game->host))
+        if (mini_obj_is_done(game->host))
             game->step = 6;
         break;
     case 6:
@@ -1552,7 +1556,7 @@ void obj_step_stage4(struct StackGame *game)
     }
     obj_sync_children_pos(game->leftCatcher);
     obj_sync_children_pos(game->rightCatcher);
-    obj_list_update_pos(game->objs, 0, 0);
+    mini_obj_list_place_sprites(game->objs, 0, 0);
     update_obj_list();
 }
 
@@ -1565,11 +1569,11 @@ void obj_tween_state(struct StackGame *game)
     switch (phase)
     {
     case 0:
-        obj_start_tween(game->pausePanel, 0, 0, 0x14, phase);
+        scroller_scroll_to(game->pausePanel, 0, 0, 0x14, phase);
         game->pauseStep++;
         break;
     case 1:
-        if (obj_is_idle(game->pausePanel))
+        if (scroller_is_idle(game->pausePanel))
         {
             game->pauseStep++;
         }
@@ -1578,18 +1582,18 @@ void obj_tween_state(struct StackGame *game)
         if ((gSys.keys[0].pressed & START_BUTTON) != 0)
         {
             play_sound(0x37, -1);
-            obj_start_tween(game->pausePanel, 0, 0xFFFF6000, 0x14, 0);
+            scroller_scroll_to(game->pausePanel, 0, 0xFFFF6000, 0x14, 0);
             game->pauseStep++;
         }
         break;
     case 3:
-        if (obj_is_idle(game->pausePanel))
+        if (scroller_is_idle(game->pausePanel))
         {
             game->stage = game->nextStage;
         }
         break;
     }
-    obj_tween_step(game->pausePanel);
+    scroller_step(game->pausePanel);
 }
 
 /* Draws the frame object list into OAM: sorts it with the copied routine gSortOamNodes (called with the list head
@@ -1617,7 +1621,7 @@ void obj_destroy_parts(struct StackGame *game, u32 flags)
         task_delete(&game->drawTask->task);
     if (game->pausePanel != NULL)
     {
-        free_if_bit0(game->pausePanel, 3);
+        scroller_destroy(game->pausePanel, 3);
     }
     if (game->window != NULL)
     {
@@ -1627,7 +1631,7 @@ void obj_destroy_parts(struct StackGame *game, u32 flags)
         MINI_OBJ_DELETE(game->objs);
     obj_run_callbacks();
     set_flags_2_3(game->task.parent);
-    free_if_bit0_b(&game->timer, 2);
+    timer_destroy(&game->timer, 2);
     task_remove(&game->task, flags);
 }
 
@@ -1635,17 +1639,17 @@ void obj_destroy_parts(struct StackGame *game, u32 flags)
 void obj_destroy_ec08(struct MiniObj *obj, u32 flags)
 {
     obj->vtable = gParticleClass;
-    obj_destroy_sprites(obj, flags);
+    mini_obj_destroy(obj, flags);
 }
 
 /* Makes a ball of the given kind at a random place above the screen, with a random speed to the side. */
 struct Ball *init_vt_08cdec08(struct Ball *ball, u32 kind)
 {
-    obj_init_big(&ball->base, 6);
+    mini_obj_init(&ball->base, 6);
     ball->base.vtable = gParticleClass;
     ball->kind = kind;
     ball->state = BALL_FALLING;
-    obj_create_sprite_10(&ball->base, 4, 0x5007, 0, kind + 5, 2);
+    mini_obj_create_sprite(&ball->base, 4, 0x5007, 0, kind + 5, 2);
     ball->radius = gPuffBaseTable[ball->kind] << 8;
     ball->base.pos.x = rand_scaled(0x58, 0x98) << 8;
     ball->base.pos.y = 0xFFFFF800;
@@ -1679,7 +1683,7 @@ u32 obj_flag78_is_zero(struct Catcher *catcher)
 void obj_destroy_ec18(struct MiniObj *obj, u32 flags)
 {
     obj->vtable = gStackClass;
-    obj_destroy_sprites(obj, flags);
+    mini_obj_destroy(obj, flags);
 }
 
 /* Stops the thrust sound if it is playing. */
@@ -1706,7 +1710,7 @@ void obj_set_flag88_slot97(struct Bar *bar)
 void obj_destroy_ec28(struct MiniObj *obj, u32 flags)
 {
     obj->vtable = gPairClass;
-    obj_destroy_sprites(obj, flags);
+    mini_obj_destroy(obj, flags);
 }
 
 /* Puts the sprite of a bar end 32 px below the end. */
@@ -1762,15 +1766,15 @@ void obj_step70_sub20(struct BarEnd *end)
 void obj_destroy_ec38(struct MiniObj *obj, u32 flags)
 {
     obj->vtable = gPairPartClass;
-    obj_destroy_sprites(obj, flags);
+    mini_obj_destroy(obj, flags);
 }
 
 /* Makes a bar end at x with the given animation of sprite 0x5007. */
 struct BarEnd *init_vt_08cdec38(struct BarEnd *end, u32 frame, u32 x)
 {
-    obj_init_big(&end->base, 1);
+    mini_obj_init(&end->base, 1);
     end->base.vtable = gPairPartClass;
-    obj_create_sprite_10(&end->base, 4, 0x5007, 0, frame, 2);
+    mini_obj_create_sprite(&end->base, 4, 0x5007, 0, frame, 2);
     end->speed = 0;
     end->unk6C = 0;
     end->x = x;
@@ -1816,7 +1820,8 @@ void obj_free_flag_e924(void *obj, u32 flags)
 /* Whether the time is up and both digits have stopped rolling. */
 u32 obj_both_children_done(struct Countdown *countdown)
 {
-    if (countdown->value == 0 && obj_is_done(countdown->digits[0]) && obj_is_done(countdown->digits[1]))
+    if (countdown->value == 0 && mini_obj_is_done(countdown->digits[0]) &&
+        mini_obj_is_done(countdown->digits[1]))
     {
         return 1;
     }
@@ -1847,9 +1852,10 @@ struct Countdown *obj_init_pair_e990(struct Countdown *countdown, struct MiniObj
 
     for (i = 0; i < 2; i++)
     {
-        countdown->digits[i] = obj_init_big(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagSceneBlock, 0), 9);
-        list_insert(list, countdown->digits[i]);
-        obj_create_sprite_10(countdown->digits[i], 4, 0x5007, 0, 0x1B, 3);
+        countdown->digits[i] =
+            mini_obj_init(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagSceneBlock, 0), 9);
+        mini_obj_list_append(list, countdown->digits[i]);
+        mini_obj_create_sprite(countdown->digits[i], 4, 0x5007, 0, 0x1B, 3);
         digit = countdown->digits[i];
         digit->pos.x = 0x7000 + i * 0x1000;
         digit->pos.y = 0x3000;

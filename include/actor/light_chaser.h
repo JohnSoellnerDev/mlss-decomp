@@ -7,12 +7,13 @@ struct TransSpawn;
 struct TransObj;
 struct TileRing;
 
-/* Light chaser that floats towards hero A, and the marker on the bros' path. */
+/* The light chaser of the second transition scene, which floats at hero A and vanishes in the light, and the
+ * sign at the end of a level. */
 
-struct TransObj *obj_init_e380(struct TransObj *obj, const struct TransSpawn *spawn, u16 kind);
-u32 obj_behavior_e360(struct TransObj *obj, struct TileRing *ground, u16 gravity, struct Vec2 *scroll,
-                      u8 msg);
-struct TransObj *obj_init_e100(struct TransObj *obj, const struct TransSpawn *spawn, u16 kind);
-u32 obj_behavior_e0e0(struct TransObj *obj, struct TileRing *ctx, u32 unused2, u32 unused3, u8 msg);
+struct TransObj *trans_light_chaser_init(struct TransObj *obj, const struct TransSpawn *spawn, u16 kind);
+u32 trans_light_chaser_update(struct TransObj *obj, struct TileRing *ground, u16 gravity, struct Vec2 *scroll,
+                              u8 msg);
+struct TransObj *trans_sign_init(struct TransObj *obj, const struct TransSpawn *spawn, u16 kind);
+u32 trans_sign_update(struct TransObj *obj, struct TileRing *ctx, u32 unused2, u32 unused3, u8 msg);
 
 #endif /* GUARD_ACTOR_LIGHT_CHASER_H */

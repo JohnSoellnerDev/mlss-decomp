@@ -2,6 +2,8 @@
 #define GUARD_SCENE_TRANSITION_SCENE_H
 
 #include "global.h"
+#include "struct/trans_obj.h"
+#include "struct/sprite.h"
 #include "struct/vec.h"
 
 struct SlideBanner;
@@ -191,5 +193,28 @@ u8 obj_bit2e_test(struct TransObj *obj);
 void obj_near_flag_clear(struct TransObj *obj);
 void obj_near_flag_set(struct TransObj *obj);
 u32 obj_near_flag_test(struct TransObj *obj);
+
+/* The swing of a walker or a flyer that hangs, and how far it is off its path as it flies */
+#define MOVER_SWING(obj)                                                                        \
+    {                                                                                           \
+        (obj)->u.mover.phase += 4;                                                              \
+        obj_get_sprite(obj)->rotation = (gCosineTable[(obj)->u.mover.phase & 0xFF] / 512) << 8; \
+    }
+#define MOVER_BOB(obj) ((gCosineTable[(obj)->u.mover.phase & 0xFF] / 64) >> 1)
+
+/* Draws the second sprite of an object at the same priorities as its first one. */
+static inline void overlay_copy_priorities(struct TransObj *obj)
+{
+    struct Sprite *sprite;
+
+    sprite = obj_get_sprite(obj);
+    obj->u.overlay.sprite->priority.bits.prio0 = sprite->priority.bits.prio0;
+    sprite = obj_get_sprite(obj);
+    obj->u.overlay.sprite->priority.bits.prio1 = (sprite->priority.byte & 0xC) >> 2;
+    sprite = obj_get_sprite(obj);
+    obj->u.overlay.sprite->priority.bits.prio2 = (sprite->priority.byte & 0x30) >> 4;
+    sprite = obj_get_sprite(obj);
+    obj->u.overlay.sprite->priority.bits.prio3 = sprite->priority.byte >> 6;
+}
 
 #endif /* GUARD_SCENE_TRANSITION_SCENE_H */

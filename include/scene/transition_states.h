@@ -88,11 +88,11 @@ struct TransObj *set_class_e180_ex(struct TransObj *obj, const struct TransSpawn
 void transition_states_obj_prepare_b(struct TransObj *obj, void *cam);
 void set_class_e1c0(struct TransObj *obj, u32 flags);
 struct TransObj *set_class_e1c0_ex(struct TransObj *obj, const struct TransSpawn *spawn, u16 kind);
-void obj_enter_state4(struct TransObj *obj);
+void trans_flyer_stun(struct TransObj *obj);
 void obj_setup_e200(struct TransObj *obj, u32 flags);
 struct TransObj *obj_create_e200(struct TransObj *obj, const struct TransSpawn *spawn, u16 kind);
-void obj_start_fall(struct TransObj *obj, s32 speed);
-void obj_enter_state2(struct TransObj *obj);
+void trans_walker_start_fall(struct TransObj *obj, s32 speed);
+void trans_walker_stun(struct TransObj *obj);
 void obj_setup_e240(struct TransObj *obj, u32 flags);
 struct TransObj *obj_create_e240_random(struct TransObj *obj, const struct TransSpawn *spawn, u16 kind);
 void obj_init_from_pair_a(struct TransObj *obj, struct Vec2 *src);

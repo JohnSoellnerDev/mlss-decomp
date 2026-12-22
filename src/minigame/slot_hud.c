@@ -22,7 +22,7 @@
 #include "struct/task.h"
 #include "struct/sprite.h"
 
-void obj_setup_slot(struct MiniObj *obj, u32 x, u32 y, u32 z, u32 offset, SlotFlagArg flag);
+void mini_obj_move_to(struct MiniObj *obj, u32 x, u32 y, u32 z, u32 offset, SlotFlagArg flag);
 extern const u8 gSlidePartCTimerScript[];
 extern const u8 gSlidePartBTimerScript[];
 
@@ -42,24 +42,24 @@ static inline u8 owner_any_child(struct SlotBoard *board)
 /* slide_part_b_setup, inline */
 static inline void slide_part_b_setup_inline(struct SlotCursor *cursor)
 {
-    obj_copy_mode_fields(&cursor->base);
-    obj_setup_slot(&cursor->base, 0x4800, 0, 0x2400, (cursor->line + 1) << 3, (u8)0);
+    mini_obj_keep_frame(&cursor->base);
+    mini_obj_move_to(&cursor->base, 0x4800, 0, 0x2400, (cursor->line + 1) << 3, (u8)0);
     cursor->base.frame = 6;
     cursor->base.anim = 1;
-    obj_update_frame_flags(&cursor->base);
-    obj_set_table_44(&cursor->base, gSlidePartBTimerScript);
+    mini_obj_update_frame(&cursor->base);
+    mini_obj_set_script(&cursor->base, gSlidePartBTimerScript);
     cursor->line = 0;
 }
 
 /* slide_part_c_setup, inline */
 static inline void slide_part_c_setup_inline(struct SlotCursor *cursor)
 {
-    obj_copy_mode_fields(&cursor->base);
-    obj_setup_slot(&cursor->base, 0x3000, 0, 0x3C00, (cursor->line + 1) << 3, (u8)0);
+    mini_obj_keep_frame(&cursor->base);
+    mini_obj_move_to(&cursor->base, 0x3000, 0, 0x3C00, (cursor->line + 1) << 3, (u8)0);
     cursor->base.frame = 0;
     cursor->base.anim = 1;
-    obj_update_frame_flags(&cursor->base);
-    obj_set_table_44(&cursor->base, gSlidePartCTimerScript);
+    mini_obj_update_frame(&cursor->base);
+    mini_obj_set_script(&cursor->base, gSlidePartCTimerScript);
     cursor->line = 0;
 }
 
@@ -87,7 +87,7 @@ void obj_phase_slide_a(struct SlotGame *game)
     obj_update_slot(game->mario, game->board);
     obj_update_slot_2(game->luigi, game->board);
     owner_update_children(game->board, game->objs);
-    obj_tween_step(game->view);
+    scroller_step(game->view);
     obj_update_sprite_mode(game->marks, game->board, game->mario->base.pos.x, game->luigi->base.pos.z);
     switch (game->step)
     {
@@ -116,8 +116,8 @@ void obj_phase_slide_a(struct SlotGame *game)
         obj_release_and_flush(game->window, 0);
         marks = game->marks;
 
-        obj_update_sprites(marks->row);
-        obj_update_sprites(marks->column);
+        mini_obj_show(marks->row);
+        mini_obj_show(marks->column);
         game->board->flags &= ~SLOT_BOARD_LOCKED;
         a = game->mario;
 
@@ -141,9 +141,9 @@ void obj_phase_slide_a(struct SlotGame *game)
         game->step = 5;
         break;
     case 5:
-        if (!obj_is_done(&game->mario->base))
+        if (!mini_obj_is_done(&game->mario->base))
             break;
-        if (!obj_is_done(&game->luigi->base))
+        if (!mini_obj_is_done(&game->luigi->base))
             break;
         win_draw_text(game->window, LANG_TEXT(0x11C6A8), x, y, flag);
         game->step = 6;
@@ -176,7 +176,7 @@ void obj_phase_slide_a(struct SlotGame *game)
             break;
         if (owner_any_child(game->board))
             break;
-        obj_set_table_fields(&game->mario->base, gSlidePartBTimerScript);
+        mini_obj_start_script(&game->mario->base, gSlidePartBTimerScript);
         win_draw_text(game->window, LANG_TEXT(0x11C6D0), x, y, flag);
         game->board->flags |= SLOT_BOARD_LOCKED;
         game->mario->flags |= SLOT_CURSOR_NO_SLIDE;
@@ -225,7 +225,7 @@ void obj_phase_slide_a(struct SlotGame *game)
         game->step = 0;
         break;
     }
-    obj_list_update_pos(game->objs, 0, 0);
+    mini_obj_list_place_sprites(game->objs, 0, 0);
     update_obj_list();
 }
 
@@ -250,7 +250,7 @@ void obj_phase_count_b(struct SlotGame *game)
     obj_update_slot(game->mario, game->board);
     obj_update_slot_2(game->luigi, game->board);
     owner_update_children(game->board, game->objs);
-    obj_tween_step(game->view);
+    scroller_step(game->view);
     obj_update_sprite_mode(game->marks, game->board, game->mario->base.pos.x, game->luigi->base.pos.z);
     switch (game->step)
     {
@@ -271,8 +271,8 @@ void obj_phase_count_b(struct SlotGame *game)
         {
             struct SlotMarks *marks = game->marks;
 
-            obj_update_sprites(marks->row);
-            obj_update_sprites(marks->column);
+            mini_obj_show(marks->row);
+            mini_obj_show(marks->column);
         }
         game->board->flags &= ~SLOT_BOARD_LOCKED;
         game->step = 2;
@@ -291,8 +291,8 @@ void obj_phase_count_b(struct SlotGame *game)
 
                 board->flags |= SLOT_BOARD_LOCKED;
                 marks = game->marks;
-                obj_release_sprites(marks->row);
-                obj_release_sprites(marks->column);
+                mini_obj_hide(marks->row);
+                mini_obj_hide(marks->column);
                 game->step = 3;
                 break;
             }
@@ -302,8 +302,8 @@ void obj_phase_count_b(struct SlotGame *game)
 
                 board->flags |= SLOT_BOARD_LOCKED;
                 marks = game->marks;
-                obj_release_sprites(marks->row);
-                obj_release_sprites(marks->column);
+                mini_obj_hide(marks->row);
+                mini_obj_hide(marks->column);
                 game->step = 6;
             }
             break;
@@ -323,17 +323,17 @@ void obj_phase_count_b(struct SlotGame *game)
         {
             struct SlotMarks *marks = game->marks;
 
-            obj_release_sprites(marks->row);
-            obj_release_sprites(marks->column);
+            mini_obj_hide(marks->row);
+            mini_obj_hide(marks->column);
         }
         game->board->flags |= SLOT_BOARD_LOCKED;
         game->step = 10;
         break;
     }
     case 3:
-        if (!obj_is_done(&game->mario->base))
+        if (!mini_obj_is_done(&game->mario->base))
             break;
-        if (!obj_is_done(&game->luigi->base))
+        if (!mini_obj_is_done(&game->luigi->base))
             break;
         if (owner_any_child(game->board))
             break;
@@ -344,11 +344,11 @@ void obj_phase_count_b(struct SlotGame *game)
         if (obj_flush_anim(game->window) != 0)
             break;
         obj_release_and_flush(game->window, 0);
-        obj_set_table_fields(game->board->dealer, gOwnerInnerScript);
+        mini_obj_start_script(game->board->dealer, gOwnerInnerScript);
         game->step = 5;
         break;
     case 5:
-        if (!(u8)obj_script_step(game->board->dealer))
+        if (!(u8)mini_obj_run_script(game->board->dealer))
             break;
         window_layout_plain(game->window, LANG_TEXT(0x11C608), 0x40, 0x88);
         game->board->score = 0;
@@ -357,9 +357,9 @@ void obj_phase_count_b(struct SlotGame *game)
         game->step = 8;
         break;
     case 6:
-        if (!obj_is_done(&game->mario->base))
+        if (!mini_obj_is_done(&game->mario->base))
             break;
-        if (!obj_is_done(&game->luigi->base))
+        if (!mini_obj_is_done(&game->luigi->base))
             break;
         if (owner_any_child(game->board))
             break;
@@ -371,16 +371,16 @@ void obj_phase_count_b(struct SlotGame *game)
         {
         case 1:
             obj_release_and_flush(game->window, 0);
-            obj_set_table_fields(&game->mario->base, gPartBScriptAfterARelease);
-            obj_set_table_fields(&game->luigi->base, gPartCScriptAfterARelease);
+            mini_obj_start_script(&game->mario->base, gPartBScriptAfterARelease);
+            mini_obj_start_script(&game->luigi->base, gPartCScriptAfterARelease);
             obj_setup_slots_6x3(game->board);
             game->step = 9;
             break;
         case 2:
         case DIALOG_CANCEL:
             window_layout_plain(game->window, LANG_TEXT(0x11C608), 0x40, 0x88);
-            obj_set_table_fields(&game->mario->base, gPartBScriptWindowLayout);
-            obj_set_table_fields(&game->luigi->base, gPartCScriptWindowLayout);
+            mini_obj_start_script(&game->mario->base, gPartBScriptWindowLayout);
+            mini_obj_start_script(&game->luigi->base, gPartCScriptWindowLayout);
             game->step = 8;
             break;
         }
@@ -388,14 +388,14 @@ void obj_phase_count_b(struct SlotGame *game)
     case 8:
         if (obj_flush_anim(game->window) != 0)
             break;
-        if (!obj_is_done(&game->mario->base))
+        if (!mini_obj_is_done(&game->mario->base))
             break;
         game->board->flags &= ~SLOT_BOARD_LOCKED;
         {
             struct SlotMarks *marks = game->marks;
 
-            obj_update_sprites(marks->row);
-            obj_update_sprites(marks->column);
+            mini_obj_show(marks->row);
+            mini_obj_show(marks->column);
         }
         game->step = 2;
         break;
@@ -420,7 +420,7 @@ void obj_phase_count_b(struct SlotGame *game)
         {
             game->bestScore = game->board->score;
             write_var(0x1CDC, game->bestScore);
-            tween_groups_set_flag_bit(0x1EC, 1);
+            game_flag_set(0x1EC, 1);
         }
         if (game->flags & SLOT_GAME_WON)
         {
@@ -433,7 +433,7 @@ void obj_phase_count_b(struct SlotGame *game)
         if (game->board->score > 9)
         {
             win_draw_text(game->window, LANG_TEXT(0x11C658), text_x, text_y, text_flags);
-            tween_groups_set_flag_bit(0x1F3, 1);
+            game_flag_set(0x1F3, 1);
             game->flags |= SLOT_GAME_WON;
             game->step = 13;
         }
@@ -459,7 +459,7 @@ void obj_phase_count_b(struct SlotGame *game)
         game->state = SLOT_GAME_FADE_OUT;
         break;
     }
-    obj_list_update_pos(game->objs, 0, 0);
+    mini_obj_list_place_sprites(game->objs, 0, 0);
     update_obj_list();
 }
 
@@ -492,7 +492,7 @@ void obj_destroy_task(struct SlotGame *game, u32 flag)
     }
     if (game->view != NULL)
     {
-        free_if_bit0(game->view, 3);
+        scroller_destroy(game->view, 3);
     }
     if (game->drawTask != NULL)
         task_delete(&game->drawTask->task);
@@ -504,40 +504,40 @@ void obj_destroy_task(struct SlotGame *game, u32 flag)
         MINI_OBJ_DELETE(game->objs);
     obj_run_callbacks();
     set_flags_2_3(game->task.parent);
-    free_if_bit0_b(&game->timer, 2);
+    timer_destroy(&game->timer, 2);
     task_remove(&game->task, flag);
 }
 
 /* Hides both bars. */
 void obj_release_child_sprites(struct SlotMarks *marks)
 {
-    obj_release_sprites(marks->row);
-    obj_release_sprites(marks->column);
+    mini_obj_hide(marks->row);
+    mini_obj_hide(marks->column);
 }
 
 /* Shows both bars. */
 void obj_update_sprites_6c_70(struct SlotMarks *marks)
 {
-    obj_update_sprites(marks->row);
-    obj_update_sprites(marks->column);
+    mini_obj_show(marks->row);
+    mini_obj_show(marks->column);
 }
 
 /* Destroys the bars. */
 void obj_destroy_ec78(struct SlotMarks *marks, u32 flags)
 {
     marks->base.vtable = gClassEc78;
-    obj_destroy_sprites(&marks->base, flags);
+    mini_obj_destroy(&marks->base, flags);
 }
 
 /* Sends Luigi back to the first row, where he turns around. */
 void slide_part_c_setup(struct SlotCursor *cursor)
 {
-    obj_copy_mode_fields(&cursor->base);
-    obj_setup_slot(&cursor->base, 0x3000, 0, 0x3C00, (cursor->line + 1) << 3, (u8)0);
+    mini_obj_keep_frame(&cursor->base);
+    mini_obj_move_to(&cursor->base, 0x3000, 0, 0x3C00, (cursor->line + 1) << 3, (u8)0);
     cursor->base.frame = 0;
     cursor->base.anim = 1;
-    obj_update_frame_flags(&cursor->base);
-    obj_set_table_44(&cursor->base, gSlidePartCTimerScript);
+    mini_obj_update_frame(&cursor->base);
+    mini_obj_set_script(&cursor->base, gSlidePartCTimerScript);
     cursor->line = 0;
 }
 
@@ -545,18 +545,18 @@ void slide_part_c_setup(struct SlotCursor *cursor)
 void obj_destroy_ec88(struct SlotCursor *cursor, u32 flags)
 {
     cursor->base.vtable = gClassSpriteB;
-    obj_destroy_sprites(&cursor->base, flags);
+    mini_obj_destroy(&cursor->base, flags);
 }
 
 /* Makes Luigi, at the first row. */
 struct SlotCursor *init_vt_08cdec88(struct SlotCursor *cursor)
 {
-    obj_init_big(&cursor->base, 1);
+    mini_obj_init(&cursor->base, 1);
     cursor->base.vtable = gClassSpriteB;
-    obj_create_sprite_10(&cursor->base, 0, 0x1002, 1, 0, 3);
-    obj_set_frame_table(&cursor->base, gSpriteFrameBaseByMode);
+    mini_obj_create_sprite(&cursor->base, 0, 0x1002, 1, 0, 3);
+    mini_obj_set_records(&cursor->base, gSpriteFrameBaseByMode);
     cursor->base.frame = 2;
-    obj_update_frame_flags(&cursor->base);
+    mini_obj_update_frame(&cursor->base);
     cursor->base.pos.x = 0x3000;
     cursor->base.pos.z = 0x3C00;
     cursor->line = 0;
@@ -568,12 +568,12 @@ struct SlotCursor *init_vt_08cdec88(struct SlotCursor *cursor)
 /* Sends Mario back to the first column, where he turns around. */
 void slide_part_b_setup(struct SlotCursor *cursor)
 {
-    obj_copy_mode_fields(&cursor->base);
-    obj_setup_slot(&cursor->base, 0x4800, 0, 0x2400, (cursor->line + 1) << 3, (u8)0);
+    mini_obj_keep_frame(&cursor->base);
+    mini_obj_move_to(&cursor->base, 0x4800, 0, 0x2400, (cursor->line + 1) << 3, (u8)0);
     cursor->base.frame = 6;
     cursor->base.anim = 1;
-    obj_update_frame_flags(&cursor->base);
-    obj_set_table_44(&cursor->base, gSlidePartBTimerScript);
+    mini_obj_update_frame(&cursor->base);
+    mini_obj_set_script(&cursor->base, gSlidePartBTimerScript);
     cursor->line = 0;
 }
 
@@ -581,18 +581,18 @@ void slide_part_b_setup(struct SlotCursor *cursor)
 void obj_destroy_ec98(struct SlotCursor *cursor, u32 flags)
 {
     cursor->base.vtable = gClassSpriteA;
-    obj_destroy_sprites(&cursor->base, flags);
+    mini_obj_destroy(&cursor->base, flags);
 }
 
 /* Makes Mario, at the first column. */
 struct SlotCursor *init_vt_08cdec98(struct SlotCursor *cursor)
 {
-    obj_init_big(&cursor->base, 0);
+    mini_obj_init(&cursor->base, 0);
     cursor->base.vtable = gClassSpriteA;
-    obj_create_sprite_10(&cursor->base, 0, 0x1001, 1, 0, 3);
-    obj_set_frame_table(&cursor->base, gSpriteFrameBaseByMode);
+    mini_obj_create_sprite(&cursor->base, 0, 0x1001, 1, 0, 3);
+    mini_obj_set_records(&cursor->base, gSpriteFrameBaseByMode);
     cursor->base.frame = 2;
-    obj_update_frame_flags(&cursor->base);
+    mini_obj_update_frame(&cursor->base);
     cursor->base.pos.x = 0x4800;
     cursor->base.pos.z = 0x2400;
     cursor->line = 0;
@@ -728,13 +728,13 @@ void obj_frame_timer_step(struct SlotClock *clock)
 void obj_destroy_eca8(struct SlotClock *clock, u32 flags)
 {
     clock->base.vtable = gClassCounter;
-    obj_destroy_sprites(&clock->base, flags);
+    mini_obj_destroy(&clock->base, flags);
 }
 
 /* Makes the clock, not visible yet. */
 struct SlotClock *init_vt_08cdeca8(struct SlotClock *clock)
 {
-    obj_init_big(&clock->base, 0xD);
+    mini_obj_init(&clock->base, 0xD);
     clock->base.vtable = gClassCounter;
     obj_init_counters(clock);
     obj_restore_counter_tiles(clock);

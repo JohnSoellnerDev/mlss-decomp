@@ -1735,8 +1735,7 @@ u32 obj_cmd_approach_char(struct TransObj *obj, struct TileRing *ground, u16 gra
             break;
         if (obj->state == APPROACH_BOB)
         {
-            obj->u.mover.phase += 4;
-            obj_get_sprite(obj)->rotation = (gCosineTable[obj->u.mover.phase & 0xFF] / 512) << 8;
+            MOVER_SWING(obj);
             if (obj->variant == 1)
             {
                 if (obj->pos.x - gHblankFxState->heroA->pos.x > 0xB3FF)
@@ -1752,7 +1751,7 @@ u32 obj_cmd_approach_char(struct TransObj *obj, struct TileRing *ground, u16 gra
             s32 fall;
 
             obj->u.mover.phase += 4;
-            y = obj->pos.y + ((gCosineTable[obj->u.mover.phase & 0xFF] / 64) >> 1);
+            y = obj->pos.y + MOVER_BOB(obj);
             obj->speedX += obj->accelX;
             fall = (s16)gravity + obj->accelY;
             obj->speedY = obj->speedY + fall;
@@ -1793,7 +1792,7 @@ u32 obj_cmd_approach_char(struct TransObj *obj, struct TileRing *ground, u16 gra
                 }
             }
             obj->u.mover.phase += 4;
-            obj->pos.y += (gCosineTable[obj->u.mover.phase & 0xFF] / 64) >> 1;
+            obj->pos.y += MOVER_BOB(obj);
         }
         else if (obj->state == APPROACH_BOUNCE)
         {
@@ -1807,7 +1806,7 @@ u32 obj_cmd_approach_char(struct TransObj *obj, struct TileRing *ground, u16 gra
                 s32 fall;
 
                 obj->u.mover.phase += 6;
-                y = obj->pos.y + ((gCosineTable[obj->u.mover.phase & 0xFF] / 64) >> 1);
+                y = obj->pos.y + MOVER_BOB(obj);
                 obj->speedX += obj->accelX;
                 fall = (s16)gravity + obj->accelY;
                 obj->speedY = obj->speedY + fall;
@@ -1884,8 +1883,7 @@ u32 obj_cmd_seek_char(struct TransObj *obj, u32 unused1, u16 gravity, s32 *view,
                 }
                 else
                 {
-                    obj->u.mover.phase += 4;
-                    obj_get_sprite(obj)->rotation = (gCosineTable[obj->u.mover.phase & 0xFF] / 512) << 8;
+                    MOVER_SWING(obj);
                 }
             }
             else if (obj->pos.x - gHblankFxState->heroA->pos.x < 0x6400)
@@ -1897,8 +1895,7 @@ u32 obj_cmd_seek_char(struct TransObj *obj, u32 unused1, u16 gravity, s32 *view,
             }
             else
             {
-                obj->u.mover.phase += 4;
-                obj_get_sprite(obj)->rotation = (gCosineTable[obj->u.mover.phase & 0xFF] / 512) << 8;
+                MOVER_SWING(obj);
             }
             break;
         case HOMING_CHASE:
@@ -1909,7 +1906,7 @@ u32 obj_cmd_seek_char(struct TransObj *obj, u32 unused1, u16 gravity, s32 *view,
             obj->pos.x += obj->speedX;
             obj->pos.y += obj->speedY;
             obj->u.mover.phase += 2;
-            bobY = obj->pos.y + ((gCosineTable[obj->u.mover.phase & 0xFF] / 64) >> 1);
+            bobY = obj->pos.y + MOVER_BOB(obj);
             obj->pos.y = bobY;
             /* turn towards a point 32 px below the character, both angles wrapped to -127..127 */
             dx = gHblankFxState->heroA->pos.x - obj->pos.x;
@@ -1948,7 +1945,7 @@ u32 obj_cmd_seek_char(struct TransObj *obj, u32 unused1, u16 gravity, s32 *view,
                 return 1;
             }
             obj->u.mover.phase += 4;
-            obj->pos.y = y + ((gCosineTable[obj->u.mover.phase & 0xFF] / 64) >> 1);
+            obj->pos.y = y + MOVER_BOB(obj);
             break;
         }
         break;

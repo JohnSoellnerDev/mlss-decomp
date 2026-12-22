@@ -29,8 +29,38 @@ enum MiniObjState
     MINI_OBJ_JUMP_AND_MOVE,
     MINI_OBJ_CIRCLE,      /* around the target */
     MINI_OBJ_WAIT,        /* `duration` frames */
-    MINI_OBJ_WAIT_FLAGS,  /* until one of the flags of `duration` is set in gGateFlags */
+    MINI_OBJ_WAIT_GATE, /* until the gates of `duration` are open in gScriptGates */
     MINI_OBJ_ANIM_REPEAT
+};
+
+/* The commands of an object's script, with the arguments that follow them */
+enum MiniObjCommand
+{
+    MINI_OBJ_CMD_END,
+    MINI_OBJ_CMD_SET_POS, /* x, y, z in px, as in all commands */
+    MINI_OBJ_CMD_JUMP, /* height, frames */
+    MINI_OBJ_CMD_MOVE, /* x, y, z, frames */
+    MINI_OBJ_CMD_MOVE_EASED, /* the same */
+    MINI_OBJ_CMD_JUMP_TO, /* x, z, height, frames */
+    MINI_OBJ_CMD_CIRCLE, /* x, z of the center, arc (0x100 is a full turn), frames */
+    MINI_OBJ_CMD_RESTART, /* from the start of the script */
+    MINI_OBJ_CMD_SET_FRAME, /* step of the animation */
+    MINI_OBJ_CMD_WAIT, /* frames */
+    MINI_OBJ_CMD_WAIT_GATE, /* mask: until these gates are open */
+    MINI_OBJ_CMD_CLOSE_GATE, /* mask */
+    MINI_OBJ_CMD_OPEN_GATE, /* mask */
+    MINI_OBJ_CMD_SET_SPRITE, /* bank, index, with size, record */
+    MINI_OBJ_CMD_SET_RECORD, /* record */
+    MINI_OBJ_CMD_SHOW, /* 0: hide the sprite */
+    MINI_OBJ_CMD_SET_ANIM_MODE, /* mode */
+    MINI_OBJ_CMD_PLAY_ANIM, /* how many times */
+    MINI_OBJ_CMD_HOLD_ANIM, /* whether to hold the animation */
+    MINI_OBJ_CMD_PLAY_SOUND, /* sound */
+    MINI_OBJ_CMD_MOVE_X, /* x, frames; eased */
+    MINI_OBJ_CMD_MOVE_BY, /* dx, dy, dz, frames; eased */
+    MINI_OBJ_CMD_MIRROR, /* whether to mirror the sprite */
+    MINI_OBJ_CMD_JUMP_ONE_WAY, /* height, frames */
+    MINI_OBJ_CMD_JUMP_TO_ONE_WAY /* x, z, height, frames */
 };
 
 /* MiniObj.jumpFlags */
@@ -53,7 +83,7 @@ struct MiniObj
     struct Vec3 start;  /* where the move began, relative to the center for the circle */
     s32 jumpY;            /* height offset, negative is up */
     u32 state;            /* enum MiniObjState */
-    const s16 *script;    /* what obj_script_step runs, NULL: nothing */
+    const s16 *script;    /* what mini_obj_run_script runs, NULL: nothing */
     u16 scriptPos;        /* the next word of it */
     u16 duration;
     u16 time;             /* frames done of `duration` */

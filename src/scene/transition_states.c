@@ -2285,7 +2285,7 @@ struct TransObj *set_class_e1c0_ex(struct TransObj *obj, const struct TransSpawn
 }
 
 /* Stuns a flyer in the light: sprite kind 1, state 4 for 30 frames. */
-void obj_enter_state4(struct TransObj *obj)
+void trans_flyer_stun(struct TransObj *obj)
 {
     if (obj_get_sprite(obj) != NULL)
     {
@@ -2319,7 +2319,7 @@ struct TransObj *obj_create_e200(struct TransObj *obj, const struct TransSpawn *
 }
 
 /* Knocks a flyer away: y speed 200, falling with -speed; its bob and its sprite's rotation stop. */
-void obj_start_fall(struct TransObj *obj, s32 speed)
+void trans_walker_start_fall(struct TransObj *obj, s32 speed)
 {
     obj->speedY = 0xC8;
     obj->accelY = -speed;
@@ -2329,7 +2329,7 @@ void obj_start_fall(struct TransObj *obj, s32 speed)
 }
 
 /* Stuns a walker in the light: sprite kind 1, state 2 for 30 frames. */
-void obj_enter_state2(struct TransObj *obj)
+void trans_walker_stun(struct TransObj *obj)
 {
     if (obj_get_sprite(obj) != NULL)
     {

@@ -173,7 +173,7 @@
 03001020 gHblankFxState ram
 03001024 gEffectScene ram
 03001028 gLerpRandSeed ram
-0300102C gGateFlags ram
+0300102C gScriptGates ram
 03001030 gHBlankScrollRows ram
 03001034 gMemRoutines ram
 03001038 gMathRoutines ram
@@ -5713,17 +5713,17 @@
 08153AF8 obj_tick_state thumb
 08153DF0 obj_mode_step thumb
 08153FB8 obj_mode_step_alt thumb
-0815410C obj_behavior_e220 thumb
-08154490 obj_behavior_e1e0 thumb
-08154818 obj_behavior_e1a0 thumb
-08154AD8 obj_behavior_e160 thumb
-08154D64 obj_init_e380 thumb
-08154E38 obj_behavior_e360 thumb
-081550E4 obj_init_e100 thumb
-08155228 obj_behavior_e0e0 thumb
-0815539C obj_init_e080 thumb
-08155494 obj_behavior_e060 thumb
-081556A8 obj_behavior_dfe0 thumb
+0815410C trans_walker_update thumb
+08154490 trans_flyer_update thumb
+08154818 trans_coin_update thumb
+08154AD8 trans_other_coin_update thumb
+08154D64 trans_light_chaser_init thumb
+08154E38 trans_light_chaser_update thumb
+081550E4 trans_sign_init thumb
+08155228 trans_sign_update thumb
+0815539C trans_leaper_init thumb
+08155494 trans_leaper_update thumb
+081556A8 trans_battery_update thumb
 08155758 obj_state_load_step thumb
 081558B4 obj_track_char_a thumb
 0815592C obj_create_digits thumb
@@ -5791,11 +5791,11 @@
 08159818 transition_states_obj_prepare_b thumb
 08159824 set_class_e1c0 thumb
 08159838 set_class_e1c0_ex thumb
-08159868 obj_enter_state4 thumb
+08159868 trans_flyer_stun thumb
 08159898 obj_setup_e200 thumb
 081598AC obj_create_e200 thumb
-081598E0 obj_start_fall thumb
-08159904 obj_enter_state2 thumb
+081598E0 trans_walker_start_fall thumb
+08159904 trans_walker_stun thumb
 08159934 obj_setup_e240 thumb
 08159948 obj_create_e240_random thumb
 08159990 obj_init_from_pair_a thumb
@@ -6080,82 +6080,82 @@
 08162AD8 game_over_banner_init thumb
 08162C68 game_over_banner_step thumb
 08162CDC game_over_banner_destroy thumb
-08162CFC obj_init_big thumb
-08162D70 update_obj_sprite_pos thumb
-08162DF4 obj_set_anim_from_offset thumb
-08162E74 obj_update_frame_flags thumb
-08162F0C obj_script_step thumb
-08163888 tween_groups_obj_start_move thumb
-08163970 tween_groups_obj_step_move thumb
-08163A3C create_obj_group_5005 thumb
-08163B00 obj_init_pair thumb
-08163BA8 create_obj_group_5001 thumb
-08163CD4 init_obj_table_classes thumb
-08163D94 create_obj_group_500b thumb
-08163ED0 obj_init_children_classes thumb
-08163FF4 obj_tween_step thumb
-081641CC flag_word_ptr thumb
-081641E4 get_flag_bit thumb
-08164208 tween_groups_set_flag_bit thumb
-08164240 obj_copy_pos_to_shadow thumb
-081642B0 obj_is_idle thumb
-081642C4 obj_start_tween_len thumb
-0816430C obj_start_tween thumb
-08164338 obj_set_pos thumb
-08164354 free_if_bit0 thumb
-0816436C obj_clear thumb
-08164388 cmp_u16_pair_ge thumb
+08162CFC mini_obj_init thumb
+08162D70 mini_obj_place_sprites thumb
+08162DF4 mini_obj_update_shadow thumb
+08162E74 mini_obj_update_frame thumb
+08162F0C mini_obj_run_script thumb
+08163888 mini_obj_start_jump thumb
+08163970 mini_obj_jump_step thumb
+08163A3C banner_init thumb
+08163B00 banner_show_level thumb
+08163BA8 miss_marks_init thumb
+08163CD4 miss_marks_show thumb
+08163D94 number_label_init thumb
+08163ED0 number_label_show thumb
+08163FF4 scroller_step thumb
+081641CC game_flag_word thumb
+081641E4 game_flag_get thumb
+08164208 game_flag_set thumb
+08164240 scroller_apply thumb
+081642B0 scroller_is_idle thumb
+081642C4 scroller_glide_to thumb
+0816430C scroller_scroll_to thumb
+08164338 scroller_set_pos thumb
+08164354 scroller_destroy thumb
+0816436C scroller_init thumb
+08164388 timer_is_done thumb
 0816439C timer_tick thumb
 081643C0 timer_set thumb
-081643DC free_if_bit0_b thumb
+081643DC timer_destroy thumb
 081643F4 timer_init_default thumb
-08164400 obj_children_done thumb
-08164468 obj_set_child_table thumb
-08164494 obj_load_scaled_anims thumb
-08164548 obj_init_children_sprites thumb
-081645B0 obj_refresh_children thumb
-081645FC obj_run_children_free thumb
-08164670 obj_triples_done thumb
-081646DC obj_init_triples_class thumb
-08164724 obj_set_child_class_3a04 thumb
-08164748 obj_refresh_triples thumb
-08164798 obj_run_triples_free thumb
-0816481C obj_slot0_is_empty thumb
-08164830 obj_init_single thumb
-08164880 obj_wait_children_done thumb
-081648D8 obj_run_children3_free thumb
-08164938 obj_list_update_pos thumb
-0816495C tween_groups_obj_destroy thumb
-08164984 obj_init_empty thumb
-08164998 obj_set_home_params thumb
-081649F0 obj_set_class_38fa thumb
-08164A10 obj_setup_move thumb
-08164A4C obj_setup_slot thumb
-08164A78 tween_start_set_cls38fa thumb
-08164A98 obj_init_class_38fa thumb
-08164AA8 obj_set_table_44 thumb
-08164AB4 obj_set_table_and_init thumb
-08164ACC obj_set_table_fields thumb
-08164ADC obj_is_done thumb
-08164AF8 obj_release_sprites thumb
-08164B18 obj_update_sprites thumb
-08164B38 obj_set_fields_18 thumb
-08164B40 obj_copy_mode_fields thumb
-08164B54 obj_create_sprite_14 thumb
-08164BB0 obj_create_sprite_10 thumb
-08164C30 obj_set_frame_table thumb
-08164C34 obj_destroy_sprites thumb
-08164C74 gate_flag_set thumb
-08164C8C clear_gate_flags thumb
-08164C98 obj_list_count_value thumb
-08164CB8 obj_list_drain thumb
-08164D14 obj_list_remove_call thumb
-08164D68 obj_list_unlink thumb
-08164DA8 list_insert thumb
-08164DE4 list_destroy thumb
-08164E0C init_vt_08cdead8 thumb
-08164E20 obj_class_eae8_free thumb
-08164E40 init_vt_08cdeae8 thumb
+08164400 number_label_is_done thumb
+08164468 number_label_flash_text thumb
+08164494 number_label_set_value thumb
+08164548 number_label_hide thumb
+081645B0 number_label_update thumb
+081645FC number_label_destroy thumb
+08164670 miss_marks_are_done thumb
+081646DC miss_marks_hide thumb
+08164724 miss_marks_take thumb
+08164748 miss_marks_update thumb
+08164798 miss_marks_destroy thumb
+0816481C banner_is_done thumb
+08164830 banner_show_clear thumb
+08164880 banner_update thumb
+081648D8 banner_destroy thumb
+08164938 mini_obj_list_place_sprites thumb
+0816495C mini_obj_list_destroy thumb
+08164984 mini_obj_list_init thumb
+08164998 mini_obj_set_move thumb
+081649F0 mini_obj_set_state thumb
+08164A10 mini_obj_jump_to thumb
+08164A4C mini_obj_move_to thumb
+08164A78 mini_obj_jump thumb
+08164A98 mini_obj_wait thumb
+08164AA8 mini_obj_set_script thumb
+08164AB4 mini_obj_run_new_script thumb
+08164ACC mini_obj_start_script thumb
+08164ADC mini_obj_is_done thumb
+08164AF8 mini_obj_hide thumb
+08164B18 mini_obj_show thumb
+08164B38 mini_obj_set_pos thumb
+08164B40 mini_obj_keep_frame thumb
+08164B54 mini_obj_create_shadow thumb
+08164BB0 mini_obj_create_sprite thumb
+08164C30 mini_obj_set_records thumb
+08164C34 mini_obj_destroy thumb
+08164C74 script_gate_is_closed thumb
+08164C8C script_gates_open_all thumb
+08164C98 mini_obj_list_count_kind thumb
+08164CB8 mini_obj_list_clear thumb
+08164D14 mini_obj_list_delete thumb
+08164D68 mini_obj_list_unlink thumb
+08164DA8 mini_obj_list_append thumb
+08164DE4 mini_obj_list_base_destroy thumb
+08164E0C mini_obj_list_base_init thumb
+08164E20 mini_obj_base_destroy thumb
+08164E40 mini_obj_base_init thumb
 08164E54 palette_fill thumb
 08164E8C vram_load_packed thumb
 08164EE0 lerp_step_08164EE0 thumb
@@ -8054,25 +8054,25 @@
 082138CC gHeapTagOwnedList data size=8
 082138D4 gListNodeTag data size=8
 082138DC gPackedGfxBufferTag data size=8
-082138E4 gTweenGroup5005Tag data size=8
-082138EC gTweenGroup5001Tag data size=8
-082138F4 gTweenGroup500bTag data size=6
-082138FA gTweenDefaultData data
-082138FC gBigObjTag data size=8
-08213904 gObjScript08213904 data size=32
-08213936 gObjScript08213936 data size=2E
-08213964 gObjScript08213964 data size=30
-08213994 gAnimLangPairChildA data size=A
-0821399E gAnimLangSingleChild data size=A
-082139A8 gAnimLangPairChildB data size=A
+082138E4 gHeapTagBannerPart data size=8
+082138EC gHeapTagMissMark data size=8
+082138F4 gHeapTagNumberLabelPart data size=6
+082138FA gMiniObjEndScript data
+082138FC gMiniObjDefaultFrames data size=8
+08213904 gBannerLevelNameScript data size=32
+08213936 gBannerClearScript data size=2E
+08213964 gBannerLevelNumberScript data size=30
+08213994 gBannerLevelNameRecords data size=A
+0821399E gBannerClearRecords data size=A
+082139A8 gBannerLevelNumberRecords data size=A
 082139B2 gObjGroup5001ClassRecs data size=3C
-082139EE gObjScript082139ee data size=16
-08213A04 gObjScript08213a04 data size=16
-08213A1A gAnimLangChildC data size=A
-08213A24 gAnimLangChildCFlagged data size=A
+082139EE gMissMarkShowScript data size=16
+08213A04 gMissMarkTakeScript data size=16
+08213A1A gNumberLabelTextRecords data size=A
+08213A24 gNumberLabelOtherTextRecords data size=A
 08213A2E gUnk_08213A2E data size=146
-08213B74 gObjScript08213b74 data size=16
-08213B8A gObjScript08213b8a data size=26
+08213B74 gNumberLabelShowScript data size=16
+08213B8A gNumberLabelHideScript data size=26
 08213BB0 gHeapTagTilemapBuf data size=8
 08213BB8 gHeapTagTilemapExtra data size=8
 08213BC0 gHeapTagTilemapTable data size=8
@@ -11543,9 +11543,9 @@
 083CCAC0 gSceneStateTable_083CCAC0 data size=10B0
 083CDB70 gSceneLayerSetupTable data size=C0
 083CDC30 gSlotTable data size=24
-083CDC54 gObjGroup5001Classes data size=18
-083CDC6C gChildTableByLang data size=14
-083CDC80 gObjGroup500bClasses data size=10
+083CDC54 gMissMarkPlaceScripts data size=18
+083CDC6C gNumberLabelFlashScripts data size=14
+083CDC80 gNumberLabelPlaceScripts data size=10
 083CDC90 gDialogJumpTargetFlagNonzero data size=4
 083CDC94 gDialogJumpTargetFlagZero data size=4
 083CDC98 gPhase4ChildCTable data size=10
@@ -16991,10 +16991,10 @@
 08CDEA78 gObjListOwnerClass data size=10
 08CDEA88 gBaseObjClass data size=18
 08CDEAA0 gListClassVtable data size=18
-08CDEAB8 gTweenGroupVtable data size=10
-08CDEAC8 gClassEac8 data size=10
-08CDEAD8 gClassEad8 data size=10
-08CDEAE8 gClassEae8 data size=10
+08CDEAB8 gMiniObjListClass data size=10
+08CDEAC8 gMiniObjClass data size=10
+08CDEAD8 gMiniObjListBaseClass data size=10
+08CDEAE8 gMiniObjBaseClass data size=10
 08CDEAF8 gClassEaf8 data size=18
 08CDEB10 gClassEb10 data size=18
 08CDEB28 gClassEb28 data size=10

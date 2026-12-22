@@ -1,4 +1,4 @@
-/* Pickups that fall to the ground and are collected by either hero. */
+/* The two coins of the second transition scene. Variant 0 is for hero A, 1 for hero B. */
 
 #include "global.h"
 #include "struct/game_state.h"
@@ -15,15 +15,11 @@
 
 struct TileRing;
 
-// Sound a pickup plays when it is collected.
 #define SE_PICKUP 0x3B
 
-/* Behavior of a pickup that one hero collects (variant 0: hero A, 1: hero B): it falls to the
-   ground and waits there; touched by its hero it plays SE_PICKUP, adds one to the scene's
-   counter and pops up out of the hero until the top of its jump (returns TRANS_DONE).
-   Left more than 0x3000 behind its hero it returns TRANS_MISSED. `gravity` is the frame's fall
-   speed step, `ctx` gives the ground height (tile_ring_ground_y). */
-u32 obj_behavior_e1a0(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u32 unused3, u8 msg)
+/* Returns TRANS_DONE once the coin has popped out of the hero who took it, TRANS_MISSED when it is more than 48
+ * pixels behind them. */
+u32 trans_coin_update(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u32 unused3, u8 msg)
 {
     struct TransObj *hero;
     struct GameState *game;
@@ -104,12 +100,8 @@ u32 obj_behavior_e1a0(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u
     return TRANS_KEEP;
 }
 
-/* Behavior of a pickup with a sprite of its own (made on TRANS_MSG_ENTER, freed on TRANS_MSG_LEAVE)
-   that one hero collects (variant 0: hero A, 1: hero B): it falls to the ground and waits there;
-   touched by its hero it plays SE_PICKUP, adds one to the scene's counter and pops up
-   out of the hero until the top of its jump (returns TRANS_DONE). Unlike obj_behavior_e1a0 it is
-   never missed. `gravity` is the frame's fall speed step, `ctx` gives the ground height. */
-u32 obj_behavior_e160(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u32 unused3, u8 msg)
+/* The same for a coin that makes its sprite only when it comes near the screen and is never missed. */
+u32 trans_other_coin_update(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u32 unused3, u8 msg)
 {
     switch (msg)
     {
@@ -165,7 +157,6 @@ u32 obj_behavior_e160(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u
         return TRANS_KEEP;
     case PICKUP_LEAVING:
         trans_obj_fall(obj, gravity);
-        // Gone once it has fallen below the screen.
         if (obj->pos.y > 0x10000)
             return TRANS_DONE;
         return TRANS_KEEP;

@@ -1342,7 +1342,7 @@ struct TransObj *obj_create(void *unused, const struct TransSpawn *spawn)
         OBJ_CALL(obj, update, NULL, 0, NULL, TRANS_MSG_CREATED);
         return obj;
     case TRANS_KIND_LIGHT_CHASER:
-        obj = obj_init_e380(heap_alloc2(0x44, 1, gHeapTagObjKind2, 0), spawn, 0);
+        obj = trans_light_chaser_init(heap_alloc2(0x44, 1, gHeapTagObjKind2, 0), spawn, 0);
         return obj;
     case TRANS_KIND_CLOUD:
         obj = set_class_e300_ex(heap_alloc2(0x40, 1, gHeapTagObjKind4, 0), spawn, 0);
@@ -1371,13 +1371,13 @@ struct TransObj *obj_create(void *unused, const struct TransSpawn *spawn)
         obj = set_class_e140_ex(heap_alloc2(0x38, 1, gHeapTagObjE140, 0), spawn, 0);
         return obj;
     case TRANS_KIND_SIGN_A:
-        obj = obj_init_e100(heap_alloc2(0x3C, 1, gHeapTagObjE100, 0), spawn, 0);
+        obj = trans_sign_init(heap_alloc2(0x3C, 1, gHeapTagObjE100, 0), spawn, 0);
         return obj;
     case TRANS_KIND_SIGN_B:
         obj = set_class_e0c0_ex(heap_alloc2(0x38, 1, gHeapTagObjE0c0, 0), spawn, 0);
         return obj;
     case TRANS_KIND_LEAPER:
-        obj = obj_init_e080(heap_alloc2(0x40, 1, gHeapTagObjE080, 0), spawn, 0);
+        obj = trans_leaper_init(heap_alloc2(0x40, 1, gHeapTagObjE080, 0), spawn, 0);
         return obj;
     case TRANS_KIND_BATTERY:
         obj = set_class_e000_ex(heap_alloc2(0x40, 1, gHeapTagObjE000, 0), spawn, 0);
