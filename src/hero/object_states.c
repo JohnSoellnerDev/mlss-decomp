@@ -109,58 +109,14 @@ void hero_b_step_window_d72e4(struct Actor *self)
         if (TIMING_RESULT(luigi) != TIMING_PENDING)
             break;
 
-        if (step_reached(luigi, lead14))
-        {
-            if (gWorld->brosFlags.bits.slowPress)
-                body_speed_30(mario, luigi, target);
-            else
-                body_speed_100(mario, luigi, target);
-            sprite_objects_draw_obj_tiles(0x4C, 0xC);
-        }
+        PRESS_SLOW_DOWN(luigi, lead14, 30, mario, luigi, target);
 
-        if (step_in_window(luigi, mark, full))
-        {
-            set_body_part(mario, 1, -8, -0x24, 0);
-            if ((gSys.keys[1].pressed & A_BUTTON) != 0)
-            {
-                body_set_pose(1, mario, 0x2E, -8);
-                obj_free_parts(mario);
-                press_mark_a_done();
-                if (!press_b_open())
-                {
-                    body_speed_reset(mario, luigi, target);
-                    display_flush();
-                }
-                SET_TIMING_RESULT(luigi, TIMING_HIT);
-            }
-        }
+        PRESS_WINDOW(luigi, mark, full, mario, A_BUTTON, -8, -0x24, 1, 0x2E, -8, mario, luigi, target);
     } while (0);
 
     if (TIMING_RESULT(luigi) == TIMING_PENDING)
     {
-        if (step_reached(luigi, full))
-        {
-            press_mark_a_done();
-            SET_TIMING_RESULT(luigi, TIMING_MISSED);
-            body_speed_reset(mario, luigi, target);
-            display_flush();
-            obj_free_parts(mario);
-        }
-        else if (luigi->progress <= full)
-        {
-            if ((gSys.keys[1].pressed & A_BUTTON) != 0 || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
-            {
-                press_mark_a_done();
-                if (!press_b_open())
-                {
-                    SET_TIMING_RESULT(luigi, TIMING_MISSED);
-                    body_speed_reset(mario, luigi, target);
-                    display_flush();
-                    obj_free_parts(mario);
-                    body_set_pose(6, mario, 0x2E, -8);
-                }
-            }
-        }
+        PRESS_MISSED(luigi, full, mario, A_BUTTON, 0x2E, -8, mario, luigi, target);
     }
     tmode = TIMING_RESULT(luigi);
     if (tmode != TIMING_PENDING && step_in_window(luigi, lead12, full) && tmode > TIMING_MISSED)

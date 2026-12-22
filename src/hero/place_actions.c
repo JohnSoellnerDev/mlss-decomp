@@ -117,14 +117,7 @@ void hero_b_step_frames_7954(struct Actor *self)
 
     if (TIMING_RESULT(luigi) == TIMING_PENDING)
     {
-        if (step_reached(luigi, lead10))
-        {
-            if (gWorld->brosFlags.bits.slowPress)
-                body_speed_20(mario, luigi, target);
-            else
-                body_speed_100(mario, luigi, target);
-            sprite_objects_draw_obj_tiles(0x4C, 0xC);
-        }
+        PRESS_SLOW_DOWN(luigi, lead10, 20, mario, luigi, target);
 
         if (step_in_window(luigi, lead6, end))
         {

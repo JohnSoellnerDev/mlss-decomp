@@ -5,34 +5,35 @@
 
 struct Actor;
 
-/* Hero B walks to its partner, hero B lands beside hero A, and hero A copies the partner position and
- * drops onto it. */
+/* The end of Swing Bros. after Luigi has hit the target (the start is in pair_regroup.c). In the advanced form
+ * Mario jumps after him and catches him in the air (A), both drop on the target and squash it; pressing A and B
+ * in turn then shakes an item out of it. */
 
-void hero_b_take_target_pose(struct Actor *body);
-void hero_b_wait_ratio_then_fx(struct Actor *body);
-void pair_end_place_both_a(struct Actor *body);
-void hero_pair_place_b_beside_a(struct Actor *body);
-void hero_b_step_reach_13a4(struct Actor *body);
-void hero_a_copy_partner_pos(struct Actor *body);
-void hero_a_walk_toward_partner(struct Actor *body);
-void hero_a_drop_and_land_with_b(struct Actor *body);
-void hero_a_fall_settle_211c(struct Actor *body);
-void hero_b_bind_partner_fx(struct Actor *body);
-void hero_pair_scale_and_settle(struct Actor *body);
-void pair_end_place_both_b(struct Actor *body);
-void hero_a_key_toggle_step(struct Actor *body);
-void hero_pair_attach_2dac(struct Actor *body);
-void hero_pair_arrive(struct Actor *body);
-void hero_pair_finish(struct Actor *body);
-void body_set_target_offset(struct Actor *body);
-void body_step_reset_pose(struct Actor *body);
-void hero_a_start_anim_2032(struct Actor *body);
-void hero_b_steps(struct Actor *body);
-void hero_b_set_take_target_state(struct Actor *body);
-void hero_b_set_fall_timers(struct Actor *body);
-void hero_b_enter_side(struct Actor *body);
-void hero_a_stop_anim(struct Actor *body);
-void hero_pair_end_when_idle(struct Actor *body);
-void hero_a_anim_2032_sprite(struct Actor *body);
+void swing_bros_weak_bounce(struct Actor *self);
+void swing_bros_weak_land(struct Actor *self);
+void swing_bros_weak_return(struct Actor *self);
+void swing_adv_jump(struct Actor *self);
+void swing_adv_grab(struct Actor *self);
+void swing_adv_catch(struct Actor *self);
+void swing_adv_hover(struct Actor *self);
+void swing_adv_drop(struct Actor *self);
+void swing_adv_squash(struct Actor *self);
+void swing_adv_weak_hit(struct Actor *self);
+void swing_adv_weak_bounce(struct Actor *self);
+void swing_adv_weak_return(struct Actor *self);
+void swing_adv_shake_start(struct Actor *self);
+void swing_adv_shake(struct Actor *self);
+void swing_adv_good_bounce(struct Actor *self);
+void swing_adv_good_return(struct Actor *self);
+void swing_item_jump(struct Actor *self);
+void swing_item_fly(struct Actor *self);
+void swing_adv_grab_start(struct Actor *self);
+void swing_bros_good_hit(struct Actor *self);
+void swing_bros_weak_hit(struct Actor *self);
+void swing_bros_missed_hit(struct Actor *self);
+void swing_bros_missed_fly(struct Actor *self);
+void swing_bros_mario_arrive(struct Actor *self);
+void swing_item_end(struct Actor *self);
+void swing_adv_whirl(struct Actor *self);
 
 #endif /* GUARD_HERO_PAIR_TO_PARTNER_H */

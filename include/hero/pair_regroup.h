@@ -5,30 +5,32 @@
 
 struct Actor;
 
-/* Pair regroup after a pair action, and the partner roulette where hero A picks a partner. */
+/* Swing Bros. (gMarioBrosAttacks[1]): Luigi runs to Mario, who grabs him (A) and swings him round while A is
+ * held; letting go throws him at the marked enemy, and B on arrival makes it a good hit. Starts in
+ * bros_walk_partner.c, ends in pair_to_partner.c. */
 
-void hero_a_step_16_b_idle(struct Actor *body);
-void hero_a_active_anims(struct Actor *body);
-void hero_b_place_from_a(struct Actor *body);
-void hero_b_step_end_d354(struct Actor *body);
-void hero_b_follow_tracked_object(struct Actor *body);
-void hero_b_place_beside_partner(struct Actor *body);
-void hero_b_join_partner(struct Actor *body);
-void hero_b_fall_and_land(struct Actor *body);
-void pair_finish_and_rebuild(struct Actor *body);
-void pair_regroup(struct Actor *body);
-void pair_action_a_start(struct Actor *body);
-void pair_action_a_hold(struct Actor *body);
-void pair_action_pick_partner(struct Actor *body);
-void pair_action_b_follow_a(struct Actor *body);
-void pair_action_approach(struct Actor *body);
-void pair_action_settle(struct Actor *body);
-void hero_b_motion_end_edac(struct Actor *body);
-void pair_action_b_follow_partner(struct Actor *body);
-void hero_b_walk_to_partner_then_pair_af2bc(struct Actor *body);
-void hero_b_to_partner_slow(struct Actor *body);
-void hero_b_step_threshold_fc4c(struct Actor *body);
-void hero_b_to_partner_fast(struct Actor *body);
-void hero_b_step_threshold_b05dc(struct Actor *body);
+void swing_bros_wait_luigi(struct Actor *self);
+void swing_bros_get_ready(struct Actor *self);
+void swing_bros_luigi_run(struct Actor *self);
+void swing_bros_grab(struct Actor *self);
+void swing_bros_missed_fall(struct Actor *self);
+void swing_bros_missed_aim(struct Actor *self);
+void swing_bros_missed_hop(struct Actor *self);
+void swing_bros_missed_recoil(struct Actor *self);
+void swing_bros_missed_return(struct Actor *self);
+void swing_bros_spin_start(struct Actor *self);
+void swing_bros_spin_slow(struct Actor *self);
+void swing_bros_spin_medium(struct Actor *self);
+void swing_bros_spin_fast(struct Actor *self);
+void swing_bros_slip_throw(struct Actor *self);
+void swing_bros_slip_aim(struct Actor *self);
+void swing_bros_slip_hop(struct Actor *self);
+void swing_bros_slip_hit(struct Actor *self);
+void swing_bros_throw_slow(struct Actor *self);
+void swing_bros_fly_slow(struct Actor *self);
+void swing_bros_throw_medium(struct Actor *self);
+void swing_bros_fly_medium(struct Actor *self);
+void swing_bros_throw_fast(struct Actor *self);
+void swing_bros_fly_fast(struct Actor *self);
 
 #endif /* GUARD_HERO_PAIR_REGROUP_H */

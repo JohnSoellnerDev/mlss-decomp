@@ -34,7 +34,7 @@ static inline s32 arc_mark(s32 dist, s32 total)
 }
 
 /* Starts a bros move with hero_pair_place_offset. */
-u32 pair_arrive_hero_pair_start_b(struct Actor *self)
+u32 bounce_bros_start(struct Actor *self)
 {
     START_HERO_ATTACK(self, hero_pair_place_offset);
     return 1;
@@ -165,75 +165,13 @@ void hero_b_step_window_4008(struct Actor *self)
 
     if (TIMING_RESULT(luigi) == TIMING_PENDING)
     {
-        if (step_reached(luigi, leadFar))
-        {
-            if (gWorld->brosFlags.bits.slowPress)
-                body_speed_30(mario, luigi, target);
-            else
-                body_speed_100(mario, luigi, target);
-            sprite_objects_draw_obj_tiles(0x4C, 0xC);
-        }
+        PRESS_SLOW_DOWN(luigi, leadFar, 30, mario, luigi, target);
 
-        if (step_in_window(luigi, leadMid, end))
-        {
-            set_body_part(luigi, 2, 0x18, 0, 0);
-            if (gWorld->mode.bits.advance == ADVANCE_KNOWN)
-                set_body_part(mario, 1, 0x18, 0, 0);
-            else if (gWorld->mode.bits.advance == ADVANCE_HINT)
-                set_body_part(mario, 0xFF000000, 0x18, 0, 0);
-
-            if (gWorld->mode.bits.advance != ADVANCE_NONE && (gSys.keys[1].pressed & A_BUTTON) != 0)
-            {
-                body_set_pose(7, mario, 0x2E, 0);
-                obj_free_parts(luigi);
-                obj_free_parts(mario);
-                press_mark_a_done();
-                if (!press_b_open())
-                {
-                    body_speed_reset(mario, luigi, target);
-                    display_flush();
-                }
-                SET_TIMING_RESULT(luigi, TIMING_OTHER_BUTTON);
-            }
-            else if ((gSys.keys[1].pressed & B_BUTTON) != 0)
-            {
-                body_set_pose(3, luigi, 0x2E, 0);
-                obj_free_parts(luigi);
-                obj_free_parts(mario);
-                press_mark_b_done();
-                if (!press_a_open())
-                {
-                    body_speed_reset(mario, luigi, target);
-                    display_flush();
-                }
-                SET_TIMING_RESULT(luigi, TIMING_HIT);
-            }
-        }
+        PRESS_WINDOW_FORK(luigi, leadMid, end, 0x18, 0, 0x18, 0, 0x2E, 0, 3, 0x2E, 0, mario, luigi, target);
 
         if (TIMING_RESULT(luigi) == TIMING_PENDING)
         {
-            if (step_reached(luigi, end))
-            {
-                press_mark_b_done();
-                SET_TIMING_RESULT(luigi, TIMING_MISSED);
-                body_speed_reset(mario, luigi, target);
-                display_flush();
-                obj_free_parts(luigi);
-                obj_free_parts(mario);
-            }
-            else if (luigi->progress <= end && (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
-            {
-                press_mark_b_done();
-                if (!press_a_open())
-                {
-                    SET_TIMING_RESULT(luigi, TIMING_MISSED);
-                    obj_free_parts(mario);
-                    body_speed_reset(mario, luigi, target);
-                    display_flush();
-                    obj_free_parts(luigi);
-                    body_set_pose(6, luigi, 0x2E, 0);
-                }
-            }
+            PRESS_FORK_MISSED(luigi, end, 0x2E, 0, mario, luigi, target);
         }
     }
     tmode = TIMING_RESULT(luigi);
@@ -246,7 +184,7 @@ void hero_b_step_window_4008(struct Actor *self)
             enter_state(self, hero_b_go_to_a_speed);
             return;
         }
-        if (tmode == TIMING_OTHER_BUTTON)
+        if (tmode == TIMING_ADVANCED)
         {
             SET_TIMING_RESULT(luigi, TIMING_PENDING);
             enter_state(self, hero_a_place_at_b);

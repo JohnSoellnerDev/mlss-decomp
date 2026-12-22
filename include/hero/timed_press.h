@@ -28,23 +28,122 @@
         sprite_objects_draw_obj_tiles(0x4C, 0xC);             \
     }
 
-/* Between the progresses `start` and `end` the button is shown at (promptX, promptY) and a press is a hit */
+/* Between the progresses `start` and `end` `shown` is displayed at (promptX, promptY) and pressing `key` is a hit */
+#define PRESS_WINDOW_SHOWN(mover, start, end, presser, shown, key, promptX, promptY, pose, poseX, poseY, a, \
+                           b, partner)                                                                      \
+    if (step_in_window(mover, start, end))                                                                  \
+    {                                                                                                       \
+        set_body_part(presser, shown, promptX, promptY, 0);                                                 \
+        if (gSys.keys[1].pressed & (key))                                                                   \
+        {                                                                                                   \
+            body_set_pose(pose, presser, poseX, poseY);                                                     \
+            obj_free_parts(presser);                                                                        \
+            press_mark_done(key);                                                                           \
+            if (!press_others_open(key))                                                                    \
+            {                                                                                               \
+                body_speed_reset(a, b, partner);                                                            \
+                display_flush();                                                                            \
+            }                                                                                               \
+            SET_TIMING_RESULT(mover, TIMING_HIT);                                                           \
+        }                                                                                                   \
+    }
 #define PRESS_WINDOW(mover, start, end, presser, key, promptX, promptY, pose, poseX, poseY, a, b, partner) \
-    if (step_in_window(mover, start, end))                                                                 \
-    {                                                                                                      \
-        set_body_part(presser, key, promptX, promptY, 0);                                                  \
-        if (gSys.keys[1].pressed & (key))                                                                  \
-        {                                                                                                  \
-            body_set_pose(pose, presser, poseX, poseY);                                                    \
-            obj_free_parts(presser);                                                                       \
-            press_mark_done(key);                                                                          \
-            if (!press_others_open(key))                                                                   \
-            {                                                                                              \
-                body_speed_reset(a, b, partner);                                                           \
-                display_flush();                                                                           \
-            }                                                                                              \
-            SET_TIMING_RESULT(mover, TIMING_HIT);                                                          \
-        }                                                                                                  \
+    PRESS_WINDOW_SHOWN(mover, start, end, presser, key, key, promptX, promptY, pose, poseX, poseY, a, b,   \
+                       partner)
+
+/* The window before a run of presses: the first one only counts as a hit, and the button stays on the screen */
+#define PRESS_FIRST(mover, start, end, presser, key, promptX, promptY) \
+    if (step_in_window(mover, start, end))                             \
+    {                                                                  \
+        set_body_part(presser, key, promptX, promptY, 1);              \
+        if (gSys.keys[1].pressed & (key))                              \
+            SET_TIMING_RESULT(mover, TIMING_HIT);                      \
+    }
+
+/* Mario's button for the advanced form of a Bros. Attack: always shown once it is known, else only a glimpse */
+#define SHOW_ADVANCE_PROMPT(mario, x, y)                \
+    if (gWorld->mode.bits.advance == ADVANCE_KNOWN)     \
+        set_body_part(mario, A_BUTTON, x, y, 0);        \
+    else if (gWorld->mode.bits.advance == ADVANCE_HINT) \
+    set_body_part(mario, 0xFF000000, x, y, 0)
+
+/* The window in which Mario's button leads on in the advanced form */
+#define PRESS_WINDOW_ADVANCE(mover, start, end, hintX, hintY, poseX, poseY, mario, luigi, target) \
+    if (step_in_window(mover, start, end))                                                        \
+    {                                                                                             \
+        SHOW_ADVANCE_PROMPT(mario, hintX, hintY);                                                 \
+        if (gSys.keys[1].pressed & A_BUTTON)                                                      \
+        {                                                                                         \
+            body_set_pose(7, mario, poseX, poseY);                                                \
+            obj_free_parts(mario);                                                                \
+            press_mark_a_done();                                                                  \
+            if (!press_others_open(A_BUTTON))                                                     \
+            {                                                                                     \
+                body_speed_reset(mario, luigi, target);                                           \
+                display_flush();                                                                  \
+            }                                                                                     \
+            SET_TIMING_RESULT(mover, TIMING_HIT);                                                 \
+        }                                                                                         \
+    }
+
+/* The window in which the attack splits: Luigi's button goes on with the normal form, Mario's with the advanced one */
+#define PRESS_WINDOW_FORK(mover, start, end, promptX, promptY, hintX, hintY, advPoseX, advPoseY, pose, \
+                          poseX, poseY, mario, luigi, target)                                          \
+    if (step_in_window(mover, start, end))                                                             \
+    {                                                                                                  \
+        set_body_part(luigi, B_BUTTON, promptX, promptY, 0);                                           \
+        SHOW_ADVANCE_PROMPT(mario, hintX, hintY);                                                      \
+        if (gWorld->mode.bits.advance != ADVANCE_NONE && (gSys.keys[1].pressed & A_BUTTON))            \
+        {                                                                                              \
+            body_set_pose(7, mario, advPoseX, advPoseY);                                               \
+            obj_free_parts(luigi);                                                                     \
+            obj_free_parts(mario);                                                                     \
+            press_mark_a_done();                                                                       \
+            if (!press_b_open())                                                                       \
+            {                                                                                          \
+                body_speed_reset(mario, luigi, target);                                                \
+                display_flush();                                                                       \
+            }                                                                                          \
+            SET_TIMING_RESULT(mover, TIMING_ADVANCED);                                                 \
+        }                                                                                              \
+        else if (gSys.keys[1].pressed & B_BUTTON)                                                      \
+        {                                                                                              \
+            body_set_pose(pose, luigi, poseX, poseY);                                                  \
+            obj_free_parts(luigi);                                                                     \
+            obj_free_parts(mario);                                                                     \
+            press_mark_b_done();                                                                       \
+            if (!press_a_open())                                                                       \
+            {                                                                                          \
+                body_speed_reset(mario, luigi, target);                                                \
+                display_flush();                                                                       \
+            }                                                                                          \
+            SET_TIMING_RESULT(mover, TIMING_HIT);                                                      \
+        }                                                                                              \
+    }
+
+/* A miss in such a window */
+#define PRESS_FORK_MISSED(mover, end, poseX, poseY, mario, luigi, target)                  \
+    if (step_reached(mover, end))                                                          \
+    {                                                                                      \
+        press_mark_b_done();                                                               \
+        SET_TIMING_RESULT(mover, TIMING_MISSED);                                           \
+        body_speed_reset(mario, luigi, target);                                            \
+        display_flush();                                                                   \
+        obj_free_parts(luigi);                                                             \
+        obj_free_parts(mario);                                                             \
+    }                                                                                      \
+    else if ((mover)->progress <= (end) && (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON))) \
+    {                                                                                      \
+        press_mark_b_done();                                                               \
+        if (!press_a_open())                                                               \
+        {                                                                                  \
+            SET_TIMING_RESULT(mover, TIMING_MISSED);                                       \
+            obj_free_parts(mario);                                                         \
+            body_speed_reset(mario, luigi, target);                                        \
+            display_flush();                                                               \
+            obj_free_parts(luigi);                                                         \
+            body_set_pose(6, luigi, poseX, poseY);                                         \
+        }                                                                                  \
     }
 
 /* A miss: no press until the progress `end`, or one before the window (or the other hero's button) */
@@ -71,6 +170,31 @@
                 body_set_pose(6, presser, poseX, poseY);                    \
             }                                                               \
         }                                                                   \
+    }
+
+/* The same without a word over the hero */
+#define PRESS_MISSED_QUIET(mover, end, presser, key, a, b, partner)       \
+    if (step_reached(mover, end))                                         \
+    {                                                                     \
+        press_mark_done(key);                                             \
+        SET_TIMING_RESULT(mover, TIMING_MISSED);                          \
+        body_speed_reset(a, b, partner);                                  \
+        display_flush();                                                  \
+        obj_free_parts(presser);                                          \
+    }                                                                     \
+    else if ((mover)->progress <= (end))                                  \
+    {                                                                     \
+        if ((gSys.keys[1].pressed & (key)) || (gSys.keys[1].pressed & 3)) \
+        {                                                                 \
+            press_mark_done(key);                                         \
+            if (!press_others_open(key))                                  \
+            {                                                             \
+                SET_TIMING_RESULT(mover, TIMING_MISSED);                  \
+                body_speed_reset(a, b, partner);                          \
+                display_flush();                                          \
+                obj_free_parts(presser);                                  \
+            }                                                             \
+        }                                                                 \
     }
 
 /* The one press of a solo attack: `key` between the progresses `start` and `end`. Nothing slows down or shows the

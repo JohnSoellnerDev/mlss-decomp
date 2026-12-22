@@ -705,5 +705,5 @@ void swing_bros_line_up(struct Actor *self)
         path_set_speed(mario, 0x200);
     }
     HERO_REST(mario);
-    self->state = hero_a_stop_anim;
+    self->state = swing_bros_mario_arrive;
 }

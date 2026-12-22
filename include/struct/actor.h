@@ -516,7 +516,7 @@ enum TimingResult
     TIMING_PENDING = 0,
     TIMING_MISSED = 1,
     TIMING_HIT = 2,
-    TIMING_OTHER_BUTTON = 3 /* in time, but the button of the attack's other variant */
+    TIMING_ADVANCED = 3 /* in time, but the button that leads on to the advanced form */
 };
 
 /* The actor's side (enum ActorSide) as a word */

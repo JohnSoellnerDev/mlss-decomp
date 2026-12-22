@@ -26,7 +26,7 @@
 #include "actor/actor_inline.h"
 
 /* Starts a bros move with hero_pair_place_mirror. */
-s32 hero_pair_start_c(struct Actor *self)
+s32 chopper_bros_start(struct Actor *self)
 {
     START_HERO_ATTACK(self, hero_pair_place_mirror);
     return 1;

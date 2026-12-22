@@ -370,47 +370,13 @@ void hero_b_step_window_a568(struct Actor *self)
 
     if (TIMING_RESULT(luigi) == TIMING_PENDING)
     {
-        if (step_reached(luigi, 0))
-        {
-            if (gWorld->brosFlags.bits.slowPress)
-                body_speed_40(mario, luigi, target);
-            else
-                body_speed_100(mario, luigi, target);
-            sprite_objects_draw_obj_tiles(0x4C, 0xC);
-        }
+        PRESS_SLOW_DOWN(luigi, 0, 40, mario, luigi, target);
 
-        if (step_in_window(luigi, stepStart, stepEnd))
-        {
-            set_body_part(mario, 1, 0x16, 0, 1);
-            if ((gSys.keys[1].pressed & A_BUTTON) != 0)
-                SET_TIMING_RESULT(luigi, TIMING_HIT);
-        }
+        PRESS_FIRST(luigi, stepStart, stepEnd, mario, A_BUTTON, 0x16, 0);
 
         if (TIMING_RESULT(luigi) == TIMING_PENDING)
         {
-            if (step_reached(luigi, stepEnd))
-            {
-                press_mark_a_done();
-                SET_TIMING_RESULT(luigi, TIMING_MISSED);
-                body_speed_reset(mario, luigi, target);
-                display_flush();
-                obj_free_parts(mario);
-            }
-            else if (luigi->progress <= stepEnd)
-            {
-                if ((gSys.keys[1].pressed & A_BUTTON) != 0 ||
-                    (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
-                {
-                    press_mark_a_done();
-                    if (!press_b_open())
-                    {
-                        SET_TIMING_RESULT(luigi, TIMING_MISSED);
-                        body_speed_reset(mario, luigi, target);
-                        display_flush();
-                        obj_free_parts(mario);
-                    }
-                }
-            }
+            PRESS_MISSED_QUIET(luigi, stepEnd, mario, A_BUTTON, mario, luigi, target);
         }
     }
     timerMode = TIMING_RESULT(luigi);
@@ -748,58 +714,15 @@ void hero_b_step_window_cb508(struct Actor *self)
 
         if (TIMING_RESULT(luigi) == TIMING_PENDING)
         {
-            if (step_reached(luigi, windowStart))
-            {
-                if (gWorld->brosFlags.bits.slowPress)
-                    body_speed_20(mario, luigi, target);
-                else
-                    body_speed_100(mario, luigi, target);
-                sprite_objects_draw_obj_tiles(0x4C, 0xC);
-            }
+            PRESS_SLOW_DOWN(luigi, windowStart, 20, mario, luigi, target);
 
-            if (step_in_window(luigi, windowStart, windowEnd))
-            {
-                set_body_part(luigi, 0xFF000002, -0x18, -0x30, 0);
-                if ((gSys.keys[1].pressed & B_BUTTON) != 0)
-                {
-                    body_set_pose(7, luigi, -0x2B, -0x28);
-                    obj_free_parts(luigi);
-                    press_mark_b_done();
-                    if (!press_others_open(2))
-                    {
-                        body_speed_reset(mario, luigi, target);
-                        display_flush();
-                    }
-                    SET_TIMING_RESULT(luigi, TIMING_HIT);
-                }
-            }
+            PRESS_WINDOW_SHOWN(luigi, windowStart, windowEnd, luigi, PRESS_KEY_B_OR_BOTH, B_BUTTON, -0x18,
+                               -0x30, 7, -0x2B, -0x28, mario, luigi, target);
 
             if (TIMING_RESULT(luigi) == TIMING_PENDING)
             {
-                if (step_reached(luigi, windowEnd))
-                {
-                    press_mark_b_done();
-                    SET_TIMING_RESULT(luigi, TIMING_MISSED);
-                    body_speed_reset(mario, luigi, target);
-                    display_flush();
-                    obj_free_parts(luigi);
-                }
-                else if (luigi->progress <= windowEnd)
-                {
-                    if ((gSys.keys[1].pressed & 0xFF000002) != 0 ||
-                        (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
-                    {
-                        press_mark_b_done();
-                        if (!press_others_open(0xFF000002))
-                        {
-                            SET_TIMING_RESULT(luigi, TIMING_MISSED);
-                            body_speed_reset(mario, luigi, target);
-                            display_flush();
-                            obj_free_parts(luigi);
-                            body_set_pose(6, luigi, -0x2B, -0x28);
-                        }
-                    }
-                }
+                PRESS_MISSED(luigi, windowEnd, luigi, PRESS_KEY_B_OR_BOTH, -0x2B, -0x28, mario, luigi,
+                             target);
             }
         }
         tmode = TIMING_RESULT(luigi);
@@ -1443,7 +1366,7 @@ void hero_b_wait_idle(struct Actor *self)
 }
 
 /* Starts a bros move with hero_pair_pose_b_mode. */
-u32 hero_pair_init_pose_partner(struct Actor *self)
+u32 fire_bros_start(struct Actor *self)
 {
     START_HERO_ATTACK(self, hero_pair_pose_b_mode);
     return 1;
