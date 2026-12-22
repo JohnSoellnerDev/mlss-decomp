@@ -210,7 +210,7 @@ void bounce_bros_low_jump(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_PX(target), -1);
-            JUMP_ON_TOP(luigi, target, 0xE10, 0x3C, 0x600);
+            JUMP_ON_TOP(luigi, target, 60, 0x600);
         }
         HERO_ACT_ONCE(luigi, HERO_JUMP);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
@@ -329,7 +329,7 @@ void bounce_bros_high_jump(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_PX(target), -1);
-            JUMP_ON_TOP(luigi, target, 0x2710, 0x64, 0x600);
+            JUMP_ON_TOP(luigi, target, 100, 0x600);
         }
         HERO_ACT_ONCE(luigi, HERO_JUMP);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);

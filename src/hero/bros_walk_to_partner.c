@@ -90,7 +90,7 @@ void mario_jump_leap(struct Actor *self)
         if (ACTOR_ACTIVE(mario))
         {
             path_set_end(mario, AIM_PX(target), -1);
-            JUMP_ON_TOP(mario, target, 0x5A4, 0x26, 0x680);
+            JUMP_ON_TOP(mario, target, 38, 0x680);
         }
         HERO_ACT_ONCE(mario, HERO_JUMP);
         SET_TIMING_RESULT(mario, TIMING_PENDING);
@@ -431,7 +431,7 @@ void luigi_jump_leap(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_PX(target), -1);
-            JUMP_ON_TOP(luigi, target, 0x6E4, 0x2A, 0x680);
+            JUMP_ON_TOP(luigi, target, 42, 0x680);
         }
         HERO_ACT_ONCE(luigi, HERO_JUMP);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);

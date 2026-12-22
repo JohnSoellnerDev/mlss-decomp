@@ -538,7 +538,7 @@ void fire_bros_ball_launch(struct Actor *self)
         if (ACTOR_ACTIVE(self))
         {
             path_set_end(self, AIM_PX(target) - 10, -1);
-            JUMP_ON_TOP(self, target, 0x400, 0x20, 0x800);
+            JUMP_ON_TOP(self, target, 32, 0x800);
         }
         self->sprite->oam.bits.flipX = 1;
         SET_TIMING_RESULT(mario, TIMING_PENDING);
@@ -949,7 +949,7 @@ void fire_adv_ball_launch(struct Actor *self)
         if (ACTOR_ACTIVE(self))
         {
             path_set_end(self, AIM_PX(target) - 10, -1);
-            JUMP_ON_TOP(self, target, 0x400, 0x20, 0x800);
+            JUMP_ON_TOP(self, target, 32, 0x800);
         }
         self->sprite->oam.bits.flipX = 1;
         SET_TIMING_RESULT(mario, TIMING_PENDING);
@@ -1029,7 +1029,7 @@ void fire_adv_jump_on_luigi(struct Actor *self)
     if (ACTOR_ACTIVE(mario))
     {
         path_set_end(mario, AIM_PX(luigi) - 0x14, -1);
-        JUMP_ON_TOP(mario, luigi, 4, 2, 0x500);
+        JUMP_ON_TOP(mario, luigi, 2, 0x500);
     }
     self->state = fire_adv_jump_to_ball;
 }
@@ -1174,38 +1174,20 @@ void fire_adv_weak_ball_drop(struct Actor *self)
 
 void fire_adv_weak_ball_bounce(struct Actor *self)
 {
-    s32 height;
-    struct Actor *target;
-    s32 partnerZ;
-    s32 ofsZ;
-    s32 midX;
-    s32 clearance;
+    struct Actor *target = self->target;
 
-    target = self->target;
     path_step(self);
     if (self->flags.motion.done)
     {
         play_sound(SE_FIRE_BALL, -1);
         if (ACTOR_ACTIVE(self))
         {
-            midX = ((target->baseX + self->baseX) / 0x100 + target->ofsX) / 2;
-            path_set_end(self, midX, ((target->baseY + self->baseY) / 0x100 + target->ofsY) / 2, 0, -1);
-            partnerZ = target->posZ / 0x100;
-            ofsZ = target->ofsZ;
-            clearance = (0x50 - (partnerZ + ofsZ)) / 2;
-            if (target == &target->part->body)
-            {
-                height = ofsZ;
-            }
-            else
-            {
-                actor_load_touch_box(target, 0);
-                height = target->boxMaxZ;
-            }
-            height += target->baseZ / 0x100;
-            height += DIV(clearance * clearance, clearance + height * height / 0x40);
-            self->arcHeight = height;
-            path_set_jump_speed(self, 0x500);
+            s32 clearance;
+
+            path_set_end(self, ((target->baseX + self->baseX) / 0x100 + target->ofsX) / 2,
+                         ((target->baseY + self->baseY) / 0x100 + target->ofsY) / 2, 0, -1);
+            clearance = (0x50 - (target->posZ / 0x100 + target->ofsZ)) / 2;
+            JUMP_ON_TOP(self, target, clearance, 0x500);
         }
         self->state = fire_adv_weak_ball_hit;
     }

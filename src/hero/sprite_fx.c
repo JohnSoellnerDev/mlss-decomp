@@ -224,7 +224,7 @@ void chopper_bros_lift_off(struct Actor *self)
     if (ACTOR_ACTIVE(mario))
     {
         path_set_end(mario, mario->baseX / 0x100, mario->baseY / 0x100, AIM_Z(target) + 6, -1);
-        JUMP_ON_TOP(mario, target, 0x900, 0x30, 0x300);
+        JUMP_ON_TOP(mario, target, 48, 0x300);
     }
     SET_TIMING_RESULT(mario, TIMING_PENDING);
     self->state = chopper_bros_rise;

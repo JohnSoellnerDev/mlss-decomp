@@ -364,7 +364,7 @@ void thunder_bros_mario_bounce(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(target) - 0x10, AIM_Y(target), AIM_Z(target), -1);
-            JUMP_ON_TOP(luigi, target, 0x400, 0x20, 0x500);
+            JUMP_ON_TOP(luigi, target, 32, 0x500);
         }
         self->state = thunder_bros_weak_hit;
     }

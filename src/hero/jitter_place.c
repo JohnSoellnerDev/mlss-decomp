@@ -369,7 +369,7 @@ void knockback_bros_bat(struct Actor *self)
     if (ACTOR_ACTIVE(mario))
     {
         path_set_end(mario, AIM_X(target) - 10, AIM_Y(target) + 3, AIM_Z(target) - 0x15, -1);
-        JUMP_ON_TOP(mario, target, 0x19, -5, 0x600);
+        JUMP_ON_TOP(mario, target, -5, 0x600);
     }
     HERO_PLAY_LOOP(mario, 4, SPRITE_MARIO_KNOCKBACK);
     SET_TIMING_RESULT(mario, TIMING_PENDING);
@@ -568,7 +568,7 @@ void knockback_bros_shoot(struct Actor *self)
     if (ACTOR_ACTIVE(mario))
     {
         path_set_end(mario, AIM_X(target) - 10, AIM_Y(target) + 3, AIM_Z(target) - 0x15, -1);
-        JUMP_ON_TOP(mario, target, 0x90, 0xc, 0x600);
+        JUMP_ON_TOP(mario, target, 12, 0x600);
     }
     HERO_PLAY_LOOP(mario, 4, SPRITE_MARIO_KNOCKBACK);
     SET_TIMING_RESULT(mario, TIMING_PENDING);

@@ -257,7 +257,7 @@ void splash_adv_land_on_luigi(struct Actor *self)
     if (ACTOR_ACTIVE(mario))
     {
         path_set_end(mario, AIM_X(target) - 8, AIM_Y(target), AIM_Z(target) - 8, -1);
-        JUMP_ON_TOP(mario, target, 0x1000, 0x40, 0x600);
+        JUMP_ON_TOP(mario, target, 64, 0x600);
     }
     HERO_PLAY_LOOP(mario, 0xC, SPRITE_MARIO);
     HERO_PLAY_ONCE(luigi, 7, SPRITE_LUIGI_SPLASH);
@@ -351,7 +351,7 @@ void splash_adv_launch(struct Actor *self)
     if (ACTOR_ACTIVE(mario))
     {
         path_set_end(mario, AIM_PX(target) + 0x3C, -1);
-        JUMP_ON_TOP(mario, target, 0x1000, 0x40, 0x600);
+        JUMP_ON_TOP(mario, target, 64, 0x600);
     }
     HERO_PLAY_LOOP(mario, 9, SPRITE_MARIO_SPLASH);
     HERO_PLAY_ONCE(luigi, 7, SPRITE_LUIGI_SPLASH);

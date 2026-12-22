@@ -69,23 +69,23 @@
             SPAWN_EFFECT_AT(effect, target, dx, z);                             \
     }
 
-/* Bends the path the actor has just got (path_set_end) into a jump onto the target's top. The higher that
- * is, the less the jump rises above it: by rise / (top * top / 64 + flat) pixels. */
-#define JUMP_ON_TOP(actor, target, rise, flat, speed) \
-    {                                                 \
-        s32 top;                                      \
-                                                      \
-        if ((target) == &(target)->part->body)        \
-            top = (target)->ofsZ;                     \
-        else                                          \
-        {                                             \
-            actor_load_touch_box(target, 0);          \
-            top = (target)->boxMaxZ;                  \
-        }                                             \
-        top += (target)->baseZ / 0x100;               \
-        top += DIV(rise, top * top / 64 + (flat));    \
-        (actor)->arcHeight = top;                     \
-        path_set_jump_speed(actor, speed);            \
+/* Bends the path the actor has just got (path_set_end) into a jump onto the target's top. The jump rises `rise`
+ * pixels above a target without any height, and the less above it the higher the target is. */
+#define JUMP_ON_TOP(actor, target, rise, speed)               \
+    {                                                         \
+        s32 top;                                              \
+                                                              \
+        if ((target) == &(target)->part->body)                \
+            top = (target)->ofsZ;                             \
+        else                                                  \
+        {                                                     \
+            actor_load_touch_box(target, 0);                  \
+            top = (target)->boxMaxZ;                          \
+        }                                                     \
+        top += (target)->baseZ / 0x100;                       \
+        top += DIV((rise) * (rise), (rise) + top * top / 64); \
+        (actor)->arcHeight = top;                             \
+        path_set_jump_speed(actor, speed);                    \
     }
 
 /* What a hero does as long as it is in play */

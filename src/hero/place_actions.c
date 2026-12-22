@@ -131,7 +131,7 @@ void bounce_adv_joint_jump(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_PX(target), -1);
-            JUMP_ON_TOP(luigi, target, 0x6E4, 0x2A, 0x800);
+            JUMP_ON_TOP(luigi, target, 42, 0x800);
         }
         self->state = bounce_adv_joint_fly;
     }
@@ -198,7 +198,7 @@ void bounce_adv_split(struct Actor *self)
     if (ACTOR_ACTIVE(luigi))
     {
         path_set_end(luigi, AIM_PX(target), -1);
-        JUMP_ON_TOP(luigi, target, 0x400, 0x20, 0x800);
+        JUMP_ON_TOP(luigi, target, 32, 0x800);
     }
     SET_TIMING_RESULT(luigi, TIMING_PENDING);
     self->state = bounce_adv_luigi_fly;
@@ -321,7 +321,7 @@ void bounce_adv_mario_aim(struct Actor *self)
     if (ACTOR_ACTIVE(mario))
     {
         path_set_end(mario, AIM_PX(target), -1);
-        JUMP_ON_TOP(mario, target, 0x6E4, 0x2A, 0x500);
+        JUMP_ON_TOP(mario, target, 42, 0x500);
     }
     SET_TIMING_RESULT(mario, TIMING_PENDING);
     self->state = bounce_adv_mario_fly;

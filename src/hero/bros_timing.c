@@ -197,7 +197,7 @@ void splash_bros_spring(struct Actor *self)
     if (ACTOR_ACTIVE(mario))
     {
         path_set_end(mario, AIM_PX(target), -1);
-        JUMP_ON_TOP(mario, target, 0xE10, 0x3C, 0x566);
+        JUMP_ON_TOP(mario, target, 60, 0x566);
     }
     SET_TIMING_RESULT(mario, TIMING_PENDING);
     self->state = splash_bros_low_drop;
