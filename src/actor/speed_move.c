@@ -576,30 +576,28 @@ void rookie_throw_call_popple(struct Actor *obj)
     obj->state = rookie_throw_approach;
 }
 
+/* Once Popple has finished what he does, both go on; the Rookie walks to Popple. */
+#define ROOKIE_WALK_TO_POPPLE(obj, next)                                            \
+    {                                                                               \
+        struct Actor *popple = &gWorld->slots[0]->body;                             \
+                                                                                    \
+        if (popple->sprite->flags.bits.animDone)                                    \
+        {                                                                           \
+            sprite_set_action(popple, 0x30, 0, 0);                                  \
+            sprite_set_action(obj, 2, 0, 0);                                        \
+            WALK_TO(obj, popple->posX + 0x4000, popple->posY, (obj)->baseZ, 0x100); \
+            (obj)->state = next;                                                    \
+        }                                                                           \
+    }
+
 void rookie_slam_approach(struct Actor *obj)
 {
-    struct Actor *slot = &gWorld->slots[0]->body;
-
-    if (slot->sprite->flags.bits.animDone)
-    {
-        sprite_set_action(slot, 0x30, 0, 0);
-        sprite_set_action(obj, 2, 0, 0);
-        WALK_TO(obj, slot->posX + 0x4000, slot->posY, obj->baseZ, 0x100);
-        obj->state = rookie_slam_meet;
-    }
+    ROOKIE_WALK_TO_POPPLE(obj, rookie_slam_meet);
 }
 
 void rookie_throw_approach(struct Actor *obj)
 {
-    struct Actor *partner = &gWorld->slots[0]->body;
-
-    if (partner->sprite->flags.bits.animDone)
-    {
-        sprite_set_action(partner, 0x30, 0, 0);
-        sprite_set_action(obj, 2, 0, 0);
-        WALK_TO(obj, partner->posX + 0x4000, partner->posY, obj->baseZ, 0x100);
-        obj->state = rookie_throw_meet;
-    }
+    ROOKIE_WALK_TO_POPPLE(obj, rookie_throw_meet);
 }
 
 void rookie_slam_meet(struct Actor *obj)

@@ -55,52 +55,8 @@ void actor_spring_home(struct Actor *obj)
     }
 }
 
-/* Starts attack `index` of the enemy's template on `target`. Everything attached to the enemy and the
- * other parts of its ring do the attack's damage, too. */
-void enemy_start_attack(struct Actor *obj, struct Actor *target, u32 index)
+static inline void enemy_attack_set_args(struct Actor *obj, const struct EnemyAttack *attack, s32 index)
 {
-    struct EnemyAttack *attack;
-    struct ActorPart *rec;
-    s32 unset;
-
-    if (obj->mode.bits.side != SIDE_ENEMY)
-        return;
-    gWorld->turnFlags.bits.canDodge = 1;
-    obj->target = target;
-    obj->touchFlags.bits.hitMario = 0;
-    obj->touchFlags.bits.hitLuigi = 0;
-    attack = &obj->part->template->attacks[index];
-    unset = (attack->attack.flags8 & 0x60) ^ 0x60;
-    obj->touchFlags.bits.hitOnce = (unset >> 5) & 1;
-    obj->touchFlags.bits.skipHurt = (unset >> 6) & 1;
-    obj->attack = &attack->attack;
-    rec = obj->part;
-    if (rec != NULL && (&rec->body == obj || obj->flags.bits.attached))
-    {
-        struct Actor *part = rec->body.child;
-        struct ActorPart *cur;
-
-        for (; part != NULL; part = part->child)
-        {
-            if (part->flags.bits.attached)
-                part->attack = &attack->attack;
-        }
-        cur = rec->link;
-        if (cur != NULL && cur != rec)
-        {
-            do
-            {
-                cur->body.attack = &attack->attack;
-                part = cur->body.child;
-                for (; part != NULL; part = part->child)
-                {
-                    if (part->flags.bits.attached)
-                        part->attack = &attack->attack;
-                }
-                cur = cur->link;
-            } while (cur != rec);
-        }
-    }
     obj->part->attackFlags.bits.attack = index;
     obj->onEnd = actor_end_attack;
     obj->onHit = enemy_go_home;
@@ -117,6 +73,66 @@ void enemy_start_attack(struct Actor *obj, struct Actor *target, u32 index)
         obj->statusArg.bits.value = 0;
         obj->statusExtra = 0;
     }
+}
+
+static inline void enemy_attack_aim(struct Actor *obj, struct Actor *target)
+{
+    gWorld->turnFlags.bits.canDodge = 1;
+    obj->target = target;
+    obj->touchFlags.bits.hitMario = 0;
+    obj->touchFlags.bits.hitLuigi = 0;
+}
+
+static inline void enemy_set_attack(struct Actor *obj, const struct Attack *attack)
+{
+    s32 unset;
+
+    unset = (attack->hitFlags & (ATTACK_HITS_AGAIN | ATTACK_HURTS)) ^ (ATTACK_HITS_AGAIN | ATTACK_HURTS);
+    obj->touchFlags.bits.hitOnce = (unset >> 5) & 1;
+    obj->touchFlags.bits.skipHurt = (unset >> 6) & 1;
+    obj->attack = attack;
+}
+
+/* The objects attached to a part carry out the same attack. */
+static inline void children_set_attack(struct Actor *child, const struct Attack *attack)
+{
+    for (; child != NULL; child = child->child)
+    {
+        if (child->flags.bits.attached)
+            child->attack = attack;
+    }
+}
+
+/* Starts attack `index` of the enemy's template on `target`. Everything attached to the enemy and the
+ * other parts of its ring do the attack's damage, too. */
+void enemy_start_attack(struct Actor *obj, struct Actor *target, u32 index)
+{
+    struct EnemyAttack *attack;
+    struct ActorPart *rec;
+
+    if (obj->mode.bits.side != SIDE_ENEMY)
+        return;
+    enemy_attack_aim(obj, target);
+    attack = &obj->part->template->attacks[index];
+    enemy_set_attack(obj, &attack->attack);
+    rec = obj->part;
+    if (rec != NULL && (&rec->body == obj || obj->flags.bits.attached))
+    {
+        struct ActorPart *cur;
+
+        children_set_attack(rec->body.child, &attack->attack);
+        cur = rec->link;
+        if (cur != NULL && cur != rec)
+        {
+            do
+            {
+                cur->body.attack = &attack->attack;
+                children_set_attack(cur->body.child, &attack->attack);
+                cur = cur->link;
+            } while (cur != rec);
+        }
+    }
+    enemy_attack_set_args(obj, attack, index);
     dodge_signs_show_attack(obj);
     load_attack_sprites(obj);
     obj->state = enemy_wait_attack;
@@ -126,35 +142,13 @@ void enemy_start_attack(struct Actor *obj, struct Actor *target, u32 index)
 void enemy_start_attack_alone(struct Actor *obj, struct Actor *target, s32 index)
 {
     struct EnemyAttack *attack;
-    s32 unset;
 
     if (obj->mode.bits.side != SIDE_ENEMY)
         return;
-    gWorld->turnFlags.bits.canDodge = 1;
-    obj->target = target;
-    obj->touchFlags.bits.hitMario = 0;
-    obj->touchFlags.bits.hitLuigi = 0;
+    enemy_attack_aim(obj, target);
     attack = &obj->part->template->attacks[index];
-    unset = (attack->attack.flags8 & 0x60) ^ 0x60;
-    obj->touchFlags.bits.hitOnce = (unset >> 5) & 1;
-    obj->touchFlags.bits.skipHurt = (unset >> 6) & 1;
-    obj->attack = &attack->attack;
-    obj->part->attackFlags.bits.attack = index;
-    obj->onEnd = actor_end_attack;
-    obj->onHit = enemy_go_home;
-    obj->work.args.delay = attack->delay;
-    obj->work.args.speed = attack->speed;
-    obj->work.args.x = attack->x;
-    if (obj->statusArg.bits.keep != 0)
-    {
-        obj->statusArg.bits.keep = 0;
-    }
-    else
-    {
-        obj->hitStatus = 0;
-        obj->statusArg.bits.value = 0;
-        obj->statusExtra = 0;
-    }
+    enemy_set_attack(obj, &attack->attack);
+    enemy_attack_set_args(obj, attack, index);
     load_attack_sprites(obj);
     obj->state = enemy_wait_attack;
 }
@@ -477,7 +471,8 @@ static inline s32 query_contact_inline(struct Actor *obj, struct Actor *other, s
 {
     if (kind != 3)
         return 1;
-    if ((obj->mode.byte & MODE_SIDE) == 4 && obj->attack != NULL && (obj->attack->flags9 & 0x80) == 0)
+    if ((obj->mode.byte & MODE_SIDE) == 4 && obj->attack != NULL &&
+        (obj->attack->openFlags & ATTACK_OPEN) == 0)
         return 1;
     play_sound(0x2A, -1);
     if (other->part->id == PART_ID_MARIO)
@@ -757,7 +752,8 @@ u32 jump_contact_check(struct Actor *obj, struct Actor *other, u32 kind)
 {
     if (kind != 3)
         return 1;
-    if (obj->mode.bits.side == SIDE_ENEMY && obj->attack != NULL && (obj->attack->flags9 & 0x80) == 0)
+    if (obj->mode.bits.side == SIDE_ENEMY && obj->attack != NULL &&
+        (obj->attack->openFlags & ATTACK_OPEN) == 0)
         return 1;
     play_sound(0x2A, -1);
     if (other->part->id == PART_ID_MARIO)
@@ -873,19 +869,22 @@ void enemy_defeated_wait(struct Actor *obj)
 /* Defeats all parts of an enemy, those that stay up in spite of their last hit when that ends. */
 s32 enemy_defeat_all_parts(struct Actor *obj)
 {
-    register struct ActorPart *next asm("r1");
     struct ActorPart *head = obj->part;
     struct ActorPart *cur;
-    if ((next = head->link) != NULL)
+
+    if (head->link != NULL)
     {
-        do
+        cur = head->link;
+        while (TRUE)
         {
-            cur = next;
             if (cur->battleFlags.bits.staysUp)
                 late_task_add(enemy_defeat_when_down, cur);
             else
                 enemy_defeat(&cur->body);
-        } while ((next = cur->link) != head);
+            if (cur->link == head)
+                break;
+            cur = cur->link;
+        }
     }
     if (head->battleFlags.bits.staysUp)
         late_task_add(enemy_defeat_when_down, head);
@@ -1571,19 +1570,25 @@ u32 path_advance_flagged(struct Actor *obj)
     return 0;
 }
 
+/* A hero whose move along a path is done stands, and the state it had before comes back. */
+#define HERO_STAND_WHEN_DONE(obj)                           \
+    {                                                       \
+        if ((obj)->flags.motion.done)                       \
+        {                                                   \
+            if (ACTOR_ACTIVE(obj))                          \
+            {                                               \
+                sprite_set_action(obj, 0, 0xFFFFFFFF, 0);   \
+                (obj)->sprite->oam.bits.flipX = 0;          \
+                (obj)->sprite->flags.bits.mode = ANIM_LOOP; \
+            }                                               \
+            (obj)->state = (obj)->savedState;               \
+            (obj)->savedState = NULL;                       \
+        }                                                   \
+    }
+
 void hero_jump_landed(struct Actor *obj)
 {
-    if (obj->flags.motion.done)
-    {
-        if (ACTOR_ACTIVE(obj))
-        {
-            sprite_set_action(obj, 0, 0xFFFFFFFF, 0);
-            obj->sprite->oam.bits.flipX = 0;
-            obj->sprite->flags.bits.mode = ANIM_LOOP;
-        }
-        obj->state = obj->savedState;
-        obj->savedState = NULL;
-    }
+    HERO_STAND_WHEN_DONE(obj);
 }
 
 /* A hero jumps along its path; the state it has comes back after the landing. */
@@ -1649,17 +1654,7 @@ void actor_finish_path_wait(struct Actor *obj)
 void hero_finish_walk_wait(struct Actor *obj)
 {
     path_step(obj);
-    if (obj->flags.motion.done)
-    {
-        if (ACTOR_ACTIVE(obj))
-        {
-            sprite_set_action(obj, 0, 0xFFFFFFFF, 0);
-            obj->sprite->oam.bits.flipX = 0;
-            obj->sprite->flags.bits.mode = ANIM_LOOP;
-        }
-        obj->state = obj->savedState;
-        obj->savedState = NULL;
-    }
+    HERO_STAND_WHEN_DONE(obj);
 }
 
 /* Has this frame's step brought obj closer to the home of goal? */
@@ -2121,19 +2116,25 @@ void fighter_fly_hop_halfway(struct Actor *obj)
     }
 }
 
+/* One frame of a hop to the target; the Fighter Fly waits there for some frames. */
+#define FIGHTER_FLY_FALL(obj, frames, next)  \
+    {                                        \
+        (obj)->dh += (obj)->dhStep;          \
+        add_velocity(obj);                   \
+        if ((obj)->targetZ >= (obj)->posZ)   \
+        {                                    \
+            sprite_set_action(obj, 4, 0, 0); \
+            (obj)->posX = (obj)->targetX;    \
+            (obj)->posY = (obj)->targetY;    \
+            (obj)->posZ = (obj)->targetZ;    \
+            (obj)->timer = frames;           \
+            (obj)->state = next;             \
+        }                                    \
+    }
+
 void fighter_fly_hop_halfway_fly(struct Actor *obj)
 {
-    obj->dh += obj->dhStep;
-    add_velocity(obj);
-    if (obj->targetZ >= obj->posZ)
-    {
-        sprite_set_action(obj, 4, 0, 0);
-        obj->posX = obj->targetX;
-        obj->posY = obj->targetY;
-        obj->posZ = obj->targetZ;
-        obj->timer = 0x20;
-        obj->state = fighter_fly_hop_at_hero;
-    }
+    FIGHTER_FLY_FALL(obj, 0x20, fighter_fly_hop_at_hero);
 }
 
 /* The last hop goes at the hero. */
@@ -2158,17 +2159,7 @@ void fighter_fly_hop_at_hero(struct Actor *obj)
 
 void fighter_fly_hop_at_hero_fly(struct Actor *obj)
 {
-    obj->dh += obj->dhStep;
-    add_velocity(obj);
-    if (obj->targetZ >= obj->posZ)
-    {
-        sprite_set_action(obj, 4, 0, 0);
-        obj->posX = obj->targetX;
-        obj->posY = obj->targetY;
-        obj->posZ = obj->targetZ;
-        obj->timer = 0xA;
-        obj->state = fighter_fly_hop_end;
-    }
+    FIGHTER_FLY_FALL(obj, 10, fighter_fly_hop_end);
 }
 
 void fighter_fly_hop_end(struct Actor *obj)

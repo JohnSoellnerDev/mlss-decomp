@@ -31,14 +31,21 @@ enum DodgeKind
     DODGE_SHELL = 3 /* the shell of a Troopea, which a jump sends back to the enemies */
 };
 
+/* Attack.hitFlags */
+#define ATTACK_HITS_AGAIN 0x20 /* it can hit the same hero more than once */
+#define ATTACK_HURTS 0x40 /* the hero shows the hit */
+#define ATTACK_RUNS_ON_HIT 0x80 /* a hit starts Actor.onHit */
+/* Attack.openFlags */
+#define ATTACK_OPEN 0x80 /* the heroes can hit the enemy during it */
+
 /* What every attack starts with (Actor.attack). The heroes' solo attacks are just this: gMarioSoloAttacks (Mario) and
  * gLuigiSoloAttacks (Luigi), indexed by World.soloAttack. */
 struct Attack
 {
     const u16 *codes; /* the reaction codes of a target that is hit, [0]: the kind of the attack */
     void (*routine)(struct Actor *); /* the attacker's first state */
-    u8 flags8; /* bits 5, 6: cleared ones set hitOnce and skipHurt; bit 7: a hit runs onHit */
-    u8 flags9; /* bit 7: the heroes can hit the enemy during it */
+    u8 hitFlags; /* ATTACK_* */
+    u8 openFlags; /* ATTACK_OPEN */
     u8 dodge; /* enum DodgeKind */
     u8 fillerB;
 };

@@ -58,16 +58,16 @@
         }                                                          \
     }
 
-/* One of the spots a hole flies to, and those it can go to from there. */
-struct HoleSpot
+/* The bytes of a spot a hole flies to; at the end the indices of the spots it can go to from there and 0xFF */
+enum HoleSpotByte
 {
-    u8 speed; /* 1/64 pixel per frame */
-    u8 x; /* on the screen */
-    u8 y;
-    u8 next[1]; /* indices, ended by 0xFF */
+    HOLE_SPEED, /* 1/64 pixel per frame */
+    HOLE_X, /* on the screen */
+    HOLE_Y,
+    HOLE_NEXT,
 };
 
-extern const struct HoleSpot *gHoleSpots[2][18];
+extern const u8 *gHoleSpots[2][18];
 
 void cackletta_holes_create(struct Actor *body)
 {
@@ -239,24 +239,14 @@ void hole_wander(struct Actor *body)
     {
         if (body->vx != 0)
         {
-            u8 *poseList = (u8 *)body->link.heroNode;
-            u32 count = 1;
+            const u8 *spot = body->link.holeSpot;
+            s32 i;
+            u32 count;
 
-            if (poseList[3] != 0xFF)
+            for (i = HOLE_NEXT, count = 1; spot[i] != 0xFF; i++, count++)
             {
-                u32 poseTable = (u32)gHoleSpots;
-                u8 *entry = poseList + 3;
-
-                do
-                {
-                    if (RANDOM(count) == 0)
-                    {
-                        u32 poseOff = (*entry << 2) + body->vz * 0x48;
-                        body->link.heroNode = (struct Sprite *)*(u32 *)(poseOff + poseTable);
-                    }
-                    entry++;
-                    count++;
-                } while (*entry != 0xFF);
+                if (RANDOM(count) == 0)
+                    body->link.holeSpot = gHoleSpots[body->vz][spot[i]];
             }
             body->vx--;
             body->vy = 0;
@@ -339,18 +329,18 @@ void hole_close(struct Actor *body)
 void hole_next_spot(struct Actor *body)
 {
     struct World *world = gWorld;
-    const struct HoleSpot *spot = body->link.holeSpot;
+    const u8 *spot = body->link.holeSpot;
 
     if (body->part->hp != 0)
     {
-        u8 offX = spot->x;
-        u8 offY = spot->y;
+        u8 offX = spot[HOLE_X];
+        u8 offY = spot[HOLE_Y];
 
         path_set_end(body, battle_map_camera_x(world->battleMap) + offX,
                      battle_map_camera_y(battle_map()) + offY, 0, -1);
         path_set_speed(body, 0);
     }
-    path_set_speed(body, spot->speed << 2);
+    path_set_speed(body, spot[HOLE_SPEED] << 2);
     body->state = hole_wander;
 }
 

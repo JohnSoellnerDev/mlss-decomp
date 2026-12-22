@@ -102,6 +102,21 @@ void gunner_guy_mount(struct Actor *obj)
     }
 }
 
+/* What the cannon shoots starts at its muzzle. */
+static inline struct Actor *cannon_shot_create(struct Actor *obj, s32 kind)
+{
+    struct Actor *shot = actor_spawn(obj->part, kind, obj->baseX / 256 - 0x17, obj->baseY / 256 + 1,
+                                     obj->baseZ / 256 + 0x10, obj->sprite->oam.bits.flipX, 1);
+
+    obj->child->child = shot;
+    obj_child_flags(obj, shot, 1);
+    shot->onEnd = actor_end_attack;
+    share_attack(shot, obj);
+    shot->drawGroup = obj->drawGroup;
+    contact_list_add_enemy(shot);
+    return shot;
+}
+
 void gunner_guy_fire(struct Actor *obj)
 {
     struct Actor *shot;
@@ -112,14 +127,7 @@ void gunner_guy_fire(struct Actor *obj)
         {
             sprite_set_action(obj, 5, 0, 0);
             effect_spawn_at(0x1C73, obj->baseX / 256, obj->baseY / 256 + 2, obj->baseZ / 256, obj);
-            shot = actor_spawn(obj->part, 0x412C, obj->baseX / 256 - 0x17, obj->baseY / 256 + 1,
-                               obj->baseZ / 256 + 0x10, obj->sprite->oam.bits.flipX, 1);
-            obj->child->child = shot;
-            obj_child_flags(obj, shot, 1);
-            shot->onEnd = actor_end_attack;
-            share_attack(shot, obj);
-            shot->drawGroup = obj->drawGroup;
-            contact_list_add_enemy(shot);
+            shot = cannon_shot_create(obj, 0x412C);
             shot->state = cannon_bullet_fly;
             play_sound(0x85, -1);
         }
@@ -127,14 +135,7 @@ void gunner_guy_fire(struct Actor *obj)
         {
             sprite_set_action(obj, 8, 0, 0);
             effect_spawn_at(0x1C7A, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, obj);
-            shot = actor_spawn(obj->part, 0x412D, obj->baseX / 256 - 0x17, obj->baseY / 256 + 1,
-                               obj->baseZ / 256 + 0x10, obj->sprite->oam.bits.flipX, 1);
-            obj->child->child = shot;
-            obj_child_flags(obj, shot, 1);
-            shot->onEnd = actor_end_attack;
-            share_attack(shot, obj);
-            shot->drawGroup = obj->drawGroup;
-            contact_list_add_enemy(shot);
+            shot = cannon_shot_create(obj, 0x412D);
             shot->state = cannon_ball_fly;
             play_sound(0x86, -1);
         }

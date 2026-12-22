@@ -768,8 +768,8 @@ struct Actor
         struct Actor *activeNext;
         /* hero bodies: the sprite they carry */
         struct Sprite *heroNode;
-        /* Cackletta's holes: where they fly */
-        const struct HoleSpot *holeSpot;
+        /* Cackletta's holes: where they fly (enum HoleSpotByte) */
+        const u8 *holeSpot;
         /* pool objects (actor_spawn): the first OAM node draw_nodes_step fills for it */
         struct OamNode *oamStart;
     } link;
@@ -786,7 +786,7 @@ struct Actor
     u8 filler4A[0x4C - 0x4A];
     void (*state)(struct Actor *);
     void (*savedState)(struct Actor *);
-    void (*onHit)(struct Actor *); /* its next state when an attack with flags8 bit 7 has hit */
+    void (*onHit)(struct Actor *); /* its next state when an attack with ATTACK_RUNS_ON_HIT has hit */
     /* contact handlers: [0] runs on every contact (the link handler), [1..3] are picked by the touching
      * part's index (contact_check_hero) */
     ContactHandler handlers[4];

@@ -306,16 +306,22 @@ void meteor_fly_back(struct Actor *obj)
     }
 }
 
+/* A meteor a hero has knocked back hits her. */
+static inline void bowletta_hurt_by_meteor(struct Actor *obj, s32 hit)
+{
+    bro_attack_hit(obj->target, obj, obj->posX / 0x100, obj->posZ / 0x100,
+                   HIT_BY(obj->target) | HIT_HAMMER | HIT_COUNTER);
+    sprite_set_action(obj, 1, 0, 0);
+    obj->u.dx = 0x1E;
+    obj->state = bowletta_meteors_hurt;
+    obj->work.meteors.hit = hit;
+}
+
 void bowletta_meteors_rain(struct Actor *obj)
 {
     if (obj->work.meteors.hit != 0)
     {
-        bro_attack_hit(obj->target, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                       HIT_BY(obj->target) | HIT_HAMMER | HIT_COUNTER);
-        sprite_set_action(obj, 1, 0, 0);
-        obj->u.dx = 0x1E;
-        obj->state = bowletta_meteors_hurt;
-        obj->work.meteors.hit = 0x10;
+        bowletta_hurt_by_meteor(obj, 0x10);
     }
     else
     {
@@ -341,12 +347,7 @@ void bowletta_meteors_last(struct Actor *obj)
 {
     if (obj->work.meteors.hit != 0)
     {
-        bro_attack_hit(obj->target, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                       HIT_BY(obj->target) | HIT_HAMMER | HIT_COUNTER);
-        sprite_set_action(obj, 1, 0, 0);
-        obj->u.dx = 0x1E;
-        obj->state = bowletta_meteors_hurt;
-        obj->work.meteors.hit = 0x11;
+        bowletta_hurt_by_meteor(obj, 0x11);
     }
     else if (obj->child == NULL)
     {

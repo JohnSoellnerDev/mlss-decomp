@@ -78,7 +78,7 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
     {
         const struct Attack *attack = target->attack;
 
-        if (attack != NULL && (hit & HIT_WEAPON) == HIT_JUMP && (attack->flags9 & 0x80) == 0)
+        if (attack != NULL && (hit & HIT_WEAPON) == HIT_JUMP && (attack->openFlags & ATTACK_OPEN) == 0)
         {
             return 2;
         }
@@ -394,7 +394,7 @@ s32 enemy_attack_hit(struct Actor *enemy, struct Actor *target, s32 kind)
         target->part->status = 0;
         return 1;
     }
-    if (enemy->attack != NULL && (enemy->attack->flags8 & 0x80) != 0 && enemy->onHit != NULL)
+    if (enemy->attack != NULL && (enemy->attack->hitFlags & ATTACK_RUNS_ON_HIT) != 0 && enemy->onHit != NULL)
         enemy->state = enemy->onHit;
     if (target->child != NULL)
         actor_release(target->child);

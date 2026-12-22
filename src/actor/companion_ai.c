@@ -459,6 +459,21 @@ void buried_fish_emerge(struct Room *parent, struct FieldObj *obj)
     }
 }
 
+/* On the ground it digs itself in; on a hidden Luigi it shakes. */
+static inline void buried_fish_land(struct Room *parent, struct FieldObj *obj)
+{
+    obj->zOffset = 0;
+    obj->hasShadow = 0;
+    if (enemy_on_buried_luigi(parent, obj, obj->posX, obj->posY, obj->posZ + obj->zOffset) != 0)
+    {
+        buried_fish_set_state(parent, obj, BURIED_FISH_SHAKE);
+    }
+    else
+    {
+        buried_fish_set_state(parent, obj, BURIED_FISH_DIG_IN);
+    }
+}
+
 /* It flies along with a quarter of the bro's own speed. */
 void buried_fish_leap(struct Room *parent, struct FieldObj *obj)
 {
@@ -485,16 +500,7 @@ void buried_fish_leap(struct Room *parent, struct FieldObj *obj)
         }
         if (obj->zOffset <= 0x400)
         {
-            obj->zOffset = 0;
-            obj->hasShadow = 0;
-            if (enemy_on_buried_luigi(parent, obj, obj->posX, obj->posY, obj->posZ + obj->zOffset) != 0)
-            {
-                buried_fish_set_state(parent, obj, BURIED_FISH_SHAKE);
-            }
-            else
-            {
-                buried_fish_set_state(parent, obj, BURIED_FISH_DIG_IN);
-            }
+            buried_fish_land(parent, obj);
             return;
         }
     }
@@ -703,16 +709,7 @@ void buried_fish_hop_off(struct Room *parent, struct FieldObj *obj)
     obj->moveStepZ -= obj->gravity;
     if (obj->moveStepZ < 0 && obj->zOffset <= 0x400)
     {
-        obj->zOffset = 0;
-        obj->hasShadow = 0;
-        if (enemy_on_buried_luigi(parent, obj, obj->posX, obj->posY, obj->posZ + obj->zOffset) != 0)
-        {
-            buried_fish_set_state(parent, obj, BURIED_FISH_SHAKE);
-        }
-        else
-        {
-            buried_fish_set_state(parent, obj, BURIED_FISH_DIG_IN);
-        }
+        buried_fish_land(parent, obj);
     }
 }
 
@@ -1434,10 +1431,21 @@ void ice_snifit_shot_init(struct FieldObj *ent)
     linked->hasShadow = 1;
 }
 
+/* The picture for the direction of the walk */
+#define ICE_SNIFIT_SHOW_WALK(obj, wander)                                \
+    {                                                                    \
+        u8 frame;                                                        \
+                                                                         \
+        (obj)->sprite->animSpeed = *((wander)->animSpeed + RANDOM(4));   \
+        frame = gFrameAttrTable[((obj)->dirMode << 4) + (obj)->dir + 8]; \
+        obj_set_dir_anim(obj, frame, 0);                                 \
+        (obj)->state = 3;                                                \
+        (obj)->heading = speed_heading(&(obj)->speedX, &(obj)->speedY);  \
+    }
+
 void ice_snifit_start_stroll(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
     struct FieldObjWander *wander;
-    u8 frame;
     s16 distance;
     s16 speed;
 
@@ -1445,11 +1453,7 @@ void ice_snifit_start_stroll(struct Room *parent, struct FieldObj *obj, EnemyFn 
     distance = *(wander->length + RANDOM(2));
     speed = *(wander->speed + RANDOM(4));
     enemy_wander_straight(obj, distance, speed);
-    obj->sprite->animSpeed = *(wander->animSpeed + RANDOM(4));
-    frame = gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8];
-    obj_set_dir_anim(obj, frame, 0);
-    obj->state = 3;
-    obj->heading = speed_heading(&obj->speedX, &obj->speedY);
+    ICE_SNIFIT_SHOW_WALK(obj, wander);
     *slot = ice_snifit_stroll;
 }
 
@@ -1498,7 +1502,6 @@ void ice_snifit_start_chase(struct Room *owner, struct FieldObj *obj, EnemyFn *s
     s32 absDx;
     s32 absDy;
     u32 seed;
-    u8 frame;
     u8 one = 1;
 
     motion = &obj->ai;
@@ -1550,11 +1553,7 @@ void ice_snifit_start_chase(struct Room *owner, struct FieldObj *obj, EnemyFn *s
     motion->bit3 = 0;
     enemy_start_move(obj, aimX, aimY, *(((const struct IceSnifitParams *)motion->rec)->walkSpeed + RANDOM(2)),
                      one);
-    obj->sprite->animSpeed = *(wander->animSpeed + RANDOM(4));
-    frame = gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8];
-    obj_set_dir_anim(obj, frame, 0);
-    obj->state = 3;
-    obj->heading = speed_heading(&obj->speedX, &obj->speedY);
+    ICE_SNIFIT_SHOW_WALK(obj, wander);
     *slot = ice_snifit_chase;
 }
 
@@ -2430,28 +2429,26 @@ void entity_mode_42_noop(void)
 {
 }
 
+#define ICE_SNIFIT_INIT(obj, start)            \
+    {                                          \
+        (obj)->u.enemy.startsWithBody = 1;     \
+        enemy_load_wander_raw(obj);            \
+        (obj)->u.enemy.hidesBodyForBattle = 1; \
+        ice_snifit_shot_init(obj);             \
+        (obj)->ai.state = enemy_run;           \
+        (obj)->ai.handler[0] = start;          \
+        (obj)->ai.handler[1] = start;          \
+        (obj)->ai.prep = start;                \
+    }
+
 void ice_snifit_start_standing(void *parent, struct FieldObj *obj)
 {
-    obj->u.enemy.startsWithBody = 1;
-    enemy_load_wander_raw(obj);
-    obj->u.enemy.hidesBodyForBattle = 1;
-    ice_snifit_shot_init(obj);
-    obj->ai.state = enemy_run;
-    obj->ai.handler[0] = ice_snifit_face_bro;
-    obj->ai.handler[1] = ice_snifit_face_bro;
-    obj->ai.prep = ice_snifit_face_bro;
+    ICE_SNIFIT_INIT(obj, ice_snifit_face_bro);
 }
 
 void ice_snifit_start(void *parent, struct FieldObj *obj)
 {
-    obj->u.enemy.startsWithBody = 1;
-    enemy_load_wander_raw(obj);
-    obj->u.enemy.hidesBodyForBattle = 1;
-    ice_snifit_shot_init(obj);
-    obj->ai.state = enemy_run;
-    obj->ai.handler[0] = ice_snifit_start_stroll;
-    obj->ai.handler[1] = ice_snifit_start_stroll;
-    obj->ai.prep = ice_snifit_start_stroll;
+    ICE_SNIFIT_INIT(obj, ice_snifit_start_stroll);
 }
 
 void glurp_wander(struct Room *parent, struct FieldObj *obj, EnemyFn *nextHandler)

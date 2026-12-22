@@ -188,24 +188,30 @@ void lakipea_throw_hatching_release(struct Actor *obj)
     LAKIPEA_THROW_EGG(obj, hatching_egg_first_hop, *limitp, lakipea_throw_hatching_end);
 }
 
+/* An egg lands and hops on, half of the way to the hero. */
+#define EGG_HOP_ON(obj, rise)                                                                 \
+    {                                                                                         \
+        struct ActorPart *ownerPart;                                                          \
+        s32 halfX;                                                                            \
+        s32 halfY;                                                                            \
+                                                                                              \
+        (obj)->posZ = (obj)->ground;                                                          \
+        play_sound(0x65, -1);                                                                 \
+        ownerPart = (obj)->target->part;                                                      \
+        (obj)->ground = ownerPart->homeZ;                                                     \
+        halfX = (ownerPart->homeX - (obj)->baseX) / 2;                                        \
+        halfY = (ownerPart->homeY - (obj)->baseY) / 2;                                        \
+        (obj)->dhStep = jump_velocity(&(obj)->u.dx, &(obj)->dy, &(obj)->dh, halfX, halfY,     \
+                                      (obj)->ground - (obj)->baseZ, rise, 0x4CC, 0xFD, NULL); \
+    }
+
 void hatching_egg_first_hop(struct Actor *obj)
 {
-    struct ActorPart *ownerPart;
-    s32 halfX;
-    s32 halfY;
-
     obj->dh += obj->dhStep;
     apply_velocity(obj);
     if (obj->posZ <= obj->ground)
     {
-        obj->posZ = obj->ground;
-        play_sound(0x65, -1);
-        ownerPart = obj->target->part;
-        obj->ground = ownerPart->homeZ;
-        halfX = (ownerPart->homeX - obj->baseX) / 2;
-        halfY = (ownerPart->homeY - obj->baseY) / 2;
-        obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, halfX, halfY, obj->ground - obj->baseZ,
-                                    0x1400, 0x4CC, 0xFD, NULL);
+        EGG_HOP_ON(obj, 0x1400);
         obj->state = hatching_egg_second_hop;
     }
 }
@@ -275,22 +281,11 @@ void lakipea_throw_plain_release(struct Actor *obj)
 
 void plain_egg_first_hop(struct Actor *obj)
 {
-    struct ActorPart *ownerPart;
-    s32 halfX;
-    s32 halfY;
-
     obj->dh += obj->dhStep;
     apply_velocity(obj);
     if (obj->posZ <= obj->ground)
     {
-        obj->posZ = obj->ground;
-        play_sound(0x65, -1);
-        ownerPart = obj->target->part;
-        obj->ground = ownerPart->homeZ;
-        halfX = (ownerPart->homeX - obj->baseX) / 2;
-        halfY = (ownerPart->homeY - obj->baseY) / 2;
-        obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, halfX, halfY, obj->ground - obj->baseZ,
-                                    0x2800, 0x4CC, 0xFD, NULL);
+        EGG_HOP_ON(obj, 0x2800);
         obj->part->body.work.egg.done = 1;
         obj->state = plain_egg_second_hop;
     }

@@ -20,6 +20,18 @@
 #include "actor/actor_motion.h"
 #include "globals.h"
 
+/* The bubble leaves the mouth; the big one comes from higher up. */
+#define BUBBLE_CREATE(obj, shot, up, scale)                                                            \
+    {                                                                                                  \
+        shot = actor_spawn((obj)->part, 0x40F1, (obj)->baseX / 0x100 - 0x10, (obj)->baseY / 0x100 + 2, \
+                           (obj)->baseZ / 0x100 + up, (obj)->sprite->oam.bits.flipX, 1);               \
+        (shot)->sprite->scaleX = scale;                                                                \
+        (shot)->sprite->scaleY = scale;                                                                \
+        (obj)->child = shot;                                                                           \
+        obj_child_flags(obj, shot, 1);                                                                 \
+        SEND_SHOT(shot, obj);                                                                          \
+    }
+
 /* The small bubble can be jumped on, the big one has to be burst with the hammer. */
 void malibut_bubble_blow(struct Actor *obj)
 {
@@ -32,25 +44,13 @@ void malibut_bubble_blow(struct Actor *obj)
         if (obj->work.bubble.big == 0)
         {
             play_sound(0x113, -1);
-            shot = actor_spawn(obj->part, 0x40F1, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
-                               obj->baseZ / 0x100 + 0xA, obj->sprite->oam.bits.flipX, 1);
-            shot->sprite->scaleX = 0x80;
-            shot->sprite->scaleY = 0x80;
-            obj->child = shot;
-            obj_child_flags(obj, shot, 1);
-            SEND_SHOT(shot, obj);
+            BUBBLE_CREATE(obj, shot, 0xA, 0x80);
             shot->handlers[1] = malibut_bubble_hit_by_jump;
         }
         else
         {
             play_sound(0x114, -1);
-            shot = actor_spawn(obj->part, 0x40F1, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
-                               obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
-            shot->sprite->scaleX = 0x100;
-            shot->sprite->scaleY = 0x100;
-            obj->child = shot;
-            obj_child_flags(obj, shot, 1);
-            SEND_SHOT(shot, obj);
+            BUBBLE_CREATE(obj, shot, 0x10, 0x100);
             shot->handlers[2] = malibut_bubble_hit_by_hammer;
         }
         shot->drawGroup = obj->drawGroup;

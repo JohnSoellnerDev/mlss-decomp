@@ -784,13 +784,7 @@ s32 popple_blows_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kin
         return linkResult;
     }
     sprite_set_action(obj, 0x20, 0, 0);
-    obj->targetX = obj->part->homeX;
-    obj->targetY = obj->part->homeY;
-    obj->targetZ = obj->part->homeZ;
-    obj->motionSpeed = 0x180;
-    obj->flags.bits.absTarget = 1;
-    obj->motionStart = linkResult;
-    start_motion(obj);
+    WALK_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x180);
     obj->state = popple_blows_end;
     return 0;
 }
@@ -854,13 +848,7 @@ s32 popple_dash_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind
         return result;
     }
     sound_stop_song(0x11C);
-    obj->targetX = obj->part->homeX;
-    obj->targetY = obj->part->homeY;
-    obj->targetZ = obj->part->homeZ;
-    obj->motionSpeed = 0x280;
-    obj->flags.bits.absTarget = 1;
-    obj->motionStart = result;
-    start_motion(obj);
+    WALK_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x280);
     obj->state = popple_dash_home;
     return 0;
 }
