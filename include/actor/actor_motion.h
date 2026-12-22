@@ -18,4 +18,23 @@ u32 glide_step_to_base(struct Actor *mover);
 void start_jump_to_point(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH);
 s32 contact_face(struct Actor *self, struct Actor *other);
 
+/* Moves obj on a straight line to the target it already has (8.8), at `speed` (8.8 pixels per frame); motionLeft is 0
+ * once it is there */
+#define START_MOVE(obj, speed)           \
+    {                                    \
+        (obj)->flags.bits.absTarget = 1; \
+        (obj)->motionSpeed = speed;      \
+        (obj)->motionStart = 0;          \
+        start_motion(obj);               \
+    }
+
+/* Moves obj on a straight line to (x, y, z) */
+#define MOVE_TO(obj, x, y, z, speed) \
+    {                                \
+        (obj)->targetX = x;          \
+        (obj)->targetY = y;          \
+        (obj)->targetZ = z;          \
+        START_MOVE(obj, speed);      \
+    }
+
 #endif /* GUARD_ACTOR_ACTOR_MOTION_H */

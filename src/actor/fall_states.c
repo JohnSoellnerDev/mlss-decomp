@@ -30,15 +30,12 @@ void obj_drop_land_stop(struct Actor *obj)
     obj->u.dx = obj->u.dx * 0xFD / 0x100;
     obj->dy = obj->dy * 0xFD / 0x100;
     obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->u.dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    apply_velocity(obj);
     if (obj->dh <= 0)
     {
         obj_spawn_aimed_child_pair(obj);
         obj->attack = NULL;
-        sprite_set_action(obj, 0xC, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(obj, 0xC);
         obj->state = obj_drop_clamp_to_limit;
     }
 }
@@ -51,9 +48,7 @@ void obj_drop_clamp_to_limit(struct Actor *obj)
     obj->u.dx = obj->u.dx * 0xFD / 0x100;
     obj->dy = obj->dy * 0xFD / 0x100;
     obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->u.dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    apply_velocity(obj);
     if (obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
@@ -78,12 +73,10 @@ void move_states_obj_pose_active_spawn_child(struct Actor *obj)
                           obj->baseZ / 0x100 + 38, obj->sprite->oam.bits.flipX, 1);
         child->child = obj->child;
         obj->child = child;
-        child->showFlags.bits.shadow = 1;
-        pass_hit_flags(child, obj);
+        obj_child_flags(obj, child, 1);
         child->state = obj_begin_fall_to_owner_alt;
         child->handler68 = on_arrive;
-        child->attack = obj->attack;
-        child->target = obj->target;
+        share_attack(child, obj);
         obj_list_push_default(child);
         child->handlers[2] = obj_slot_found_recoil_kids;
         pass_work(child, obj);
@@ -94,8 +87,7 @@ void move_states_obj_pose_active_spawn_child(struct Actor *obj)
         sprite_set_action(child, 0, 0, 0);
         child->timer = 2;
         obj->attack = NULL;
-        sprite_set_action(obj, 15, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(obj, 15);
         obj->state = obj_pose_active_idle_arrive;
     }
 }
@@ -135,8 +127,7 @@ void obj_timed_spawn_child(struct Actor *obj)
         pass_hit_flags(child, obj);
         child->state = obj_begin_fall_to_owner_alt;
         child->handler68 = on_arrive;
-        child->attack = obj->attack;
-        child->target = obj->target;
+        share_attack(child, obj);
         pass_work(child, obj);
         child->drawGroup = 0xFF;
         sprite_set_action(child, 0, 0, 0);
@@ -208,9 +199,7 @@ void obj_drop_land_spawn_child(struct Actor *obj)
     obj->u.dx = (obj->u.dx * 253) / 0x100;
     obj->dy = (obj->dy * 253) / 0x100;
     obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->u.dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    apply_velocity(obj);
     if (obj->dh > 0)
     {
         return;
@@ -220,12 +209,10 @@ void obj_drop_land_spawn_child(struct Actor *obj)
                       obj->baseZ / 0x100 + 0x26, obj->sprite->oam.bits.flipX, 1);
     child->child = obj->child;
     obj->child = child;
-    child->showFlags.bits.shadow = 1;
-    pass_hit_flags(child, obj);
+    obj_child_flags(obj, child, 1);
     child->state = obj_begin_fall_to_owner;
     child->handler68 = on_arrive;
-    child->attack = obj->attack;
-    child->target = obj->target;
+    share_attack(child, obj);
     obj_list_push_default(child);
     child->handlers[2] = obj_slot_found_recoil;
     pass_work(child, obj);
@@ -416,8 +403,7 @@ void obj_spawn_aimed_child_pair(struct Actor *obj)
     child->u.dx = 0x200;
     child->drawGroup = 0xFF;
     child->target = target;
-    child->showFlags.bits.shadow = 2;
-    pass_hit_flags(child, obj);
+    obj_child_flags(obj, child, 2);
     child->attack = obj->attack;
     obj_list_push_arg(child, NULL);
     child->state = obj_child_trail_update;
@@ -581,10 +567,7 @@ void obj_float_offscreen_finish(struct Actor *obj)
     obj->posX = obj->baseX + obj->u.dx;
     obj->posZ = obj->baseZ + obj->dh;
     obj->dh -= 0x5E;
-    pos[0] = obj->posX / 0x100;
-    pos[1] = obj->posY / 0x100;
-    pos[2] = obj->posZ / 0x100;
-    offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
+    get_screen_pos(obj, pos);
     if (pos[0] < -16 || pos[1] > 272)
     {
         obj_release(obj);

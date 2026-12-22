@@ -63,15 +63,11 @@ void obj_move_clamp_a(struct Actor *obj)
     obj->u.dx = obj->u.dx * 0x104 / 0x100;
     obj->dy = obj->dy * 0x104 / 0x100;
     obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->u.dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    apply_velocity(obj);
     if (obj->posZ <= obj->part->homeZ)
     {
         obj->posZ = obj->part->homeZ;
-        obj->timer = obj->work.args.delay;
-        motion_timed(obj, 3, 0);
-        obj->savedState = obj_start_move_a;
+        PLAY_THEN(obj, 3, obj->work.args.delay, obj_start_move_a);
     }
 }
 
@@ -85,12 +81,8 @@ void obj_start_move_a(struct Actor *obj)
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->target->part->homeZ;
     obj->targetZ = obj->baseZ;
-    obj->flags.bits.absTarget = 1;
-    obj->motionSpeed = 0x200;
-    obj->motionStart = 0;
-    start_motion(obj);
-    sprite_set_action(obj, 4, 0, 0);
-    obj->sprite->flags.bits.mode = ANIM_LOOP;
+    START_MOVE(obj, 0x200);
+    PLAY_LOOP(obj, 4);
     obj->timer = 0x10;
     obj->state = obj_timed_move_a;
 }
@@ -106,13 +98,7 @@ void obj_timed_move_a(struct Actor *obj)
         {
             obj_list_remove(obj);
             play_sound(0x81, -1);
-            obj->targetX = obj->baseX + 0x2800;
-            obj->targetY = obj->baseY;
-            obj->targetZ = obj->baseZ;
-            obj->flags.bits.absTarget = 1;
-            obj->motionSpeed = 0x400;
-            obj->motionStart = 0;
-            start_motion(obj);
+            MOVE_TO(obj, obj->baseX + 0x2800, obj->baseY, obj->baseZ, 0x400);
             sprite_set_action(obj, 5, 0, 0);
             obj->state = obj_wait_index_a;
         }
@@ -143,13 +129,8 @@ u32 part_step_obj_start_move_b(struct Actor *obj)
 void obj_start_move_b(struct Actor *obj)
 {
     play_sound(0x81, -1);
-    obj->targetX = obj->target->part->homeX + 0x2800;
-    obj->targetY = obj->target->part->homeY;
-    obj->targetZ = obj->target->part->homeZ;
-    obj->flags.bits.absTarget = 1;
-    obj->motionSpeed = 0x200;
-    obj->motionStart = 0;
-    start_motion(obj);
+    MOVE_TO(obj, obj->target->part->homeX + 0x2800, obj->target->part->homeY, obj->target->part->homeZ,
+            0x200);
     sprite_set_action(obj, 2, 0, 0);
     obj->state = obj_spawn_part;
 }
@@ -209,12 +190,10 @@ void obj_spawn_child_a(struct Actor *obj)
         child = obj_spawn(obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 + 0xC,
                           obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
-        child->showFlags.bits.shadow = 1;
-        pass_hit_flags(child, obj);
+        obj_child_flags(obj, child, 1);
         child->state = obj_retarget_a;
         child->handler68 = on_arrive;
-        child->attack = obj->attack;
-        child->target = obj->target;
+        share_attack(child, obj);
         obj_list_push_default(child);
         child->handlers[2] = obj_start_move_if_zero;
         pass_work(child, obj);
@@ -232,8 +211,7 @@ void obj_spawn_child_a(struct Actor *obj)
         child->dhStep =
             jump_velocity(dxp, dyp, dhp, thirdX, thirdY, *limitp - child->baseZ, 0x3C00, 0x4CC, 0xFD, NULL);
         obj->attack = NULL;
-        sprite_set_action(obj, (obj->target->part->id == PART_ID_MARIO) ? 5 : 9, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(obj, (obj->target->part->id == PART_ID_MARIO) ? 5 : 9);
         obj->state = obj_pose_update_if_active;
     }
 }
@@ -250,9 +228,7 @@ void obj_retarget_a(struct Actor *obj)
     s32 halfY;
 
     obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->u.dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    apply_velocity(obj);
     if (obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
@@ -277,9 +253,7 @@ void obj_handoff_b(struct Actor *obj)
     struct ActorPart *spawned;
 
     obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->u.dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    apply_velocity(obj);
     if (obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
@@ -305,15 +279,11 @@ void obj_move_clamp_b(struct Actor *obj)
     obj->u.dx = obj->u.dx * 0x104 / 0x100;
     obj->dy = obj->dy * 0x104 / 0x100;
     obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->u.dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    apply_velocity(obj);
     if (obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
-        obj->timer = obj->work.args.delay;
-        motion_timed(obj, 3, 0);
-        obj->savedState = obj_start_move_c;
+        PLAY_THEN(obj, 3, obj->work.args.delay, obj_start_move_c);
     }
 }
 
@@ -325,10 +295,7 @@ void obj_start_move_c(struct Actor *obj)
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->target->part->homeZ;
     obj->targetZ = obj->baseZ;
-    obj->flags.bits.absTarget = 1;
-    obj->motionSpeed = 0x200;
-    obj->motionStart = 0;
-    start_motion(obj);
+    START_MOVE(obj, 0x200);
     sprite_set_action(obj, 4, 0, 0);
     obj->timer = 0x10;
     obj->state = obj_timed_move_b;
@@ -343,13 +310,7 @@ void obj_timed_move_b(struct Actor *obj)
         if (--obj->timer <= 0)
         {
             obj_list_remove(obj);
-            obj->targetX = obj->baseX + 0x2800;
-            obj->targetY = obj->baseY;
-            obj->targetZ = obj->baseZ;
-            obj->flags.bits.absTarget = 1;
-            obj->motionSpeed = 0x400;
-            obj->motionStart = 0;
-            start_motion(obj);
+            MOVE_TO(obj, obj->baseX + 0x2800, obj->baseY, obj->baseZ, 0x400);
             sprite_set_action(obj, 5, 0, 0);
             obj->state = wait_for_index;
         }
@@ -377,12 +338,10 @@ void owner_moves_obj_spawn_child_b(struct Actor *obj)
         child = obj_spawn(obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 + 0xC,
                           obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
-        child->showFlags.bits.shadow = 1;
-        pass_hit_flags(child, obj);
+        obj_child_flags(obj, child, 1);
         child->state = obj_retarget_b;
         child->handler68 = on_arrive;
-        child->attack = obj->attack;
-        child->target = obj->target;
+        share_attack(child, obj);
         obj_list_push_default(child);
         child->handlers[2] = obj_start_move_if_zero;
         pass_work(child, obj);
@@ -400,8 +359,7 @@ void owner_moves_obj_spawn_child_b(struct Actor *obj)
         child->dhStep = jump_velocity(dxp, dyp, dhp, thirdX, thirdY, obj->ground - child->baseZ, 0x3C00,
                                       0x4CC, 0xFD, NULL);
         obj->attack = NULL;
-        sprite_set_action(obj, (obj->target->part->id == PART_ID_MARIO) ? 5 : 9, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(obj, (obj->target->part->id == PART_ID_MARIO) ? 5 : 9);
         obj->state = obj_pose_update_b;
     }
 }
@@ -418,9 +376,7 @@ void obj_retarget_b(struct Actor *obj)
     s32 halfY;
 
     obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->u.dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    apply_velocity(obj);
     if (obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
@@ -452,9 +408,7 @@ void obj_retarget_c(struct Actor *obj)
     s32 targetH;
 
     obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->u.dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    apply_velocity(obj);
     if (obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
@@ -613,10 +567,7 @@ void anim_steps_obj_move_step(struct Actor *obj)
     obj->posX = obj->baseX + obj->u.dx;
     obj->posZ = obj->baseZ + obj->dh;
     obj->dh -= 0x5E;
-    screenPos[0] = obj->posX / 0x100;
-    screenPos[1] = obj->posY / 0x100;
-    screenPos[2] = obj->posZ / 0x100;
-    offset_three_words_camera(&screenPos[0], &screenPos[1], &screenPos[2], 0);
+    get_screen_pos(obj, screenPos);
     if (screenPos[0] < -16 || screenPos[1] > 272)
     {
         obj_release(obj);

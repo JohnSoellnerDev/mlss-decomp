@@ -18,6 +18,7 @@
 #include "system/ram_routines.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
+#include "actor/actor_inline.h"
 
 /* Once the actor's animation is done: plays action 3 and spawns object 0x4047 0x28 above each bro's target
  * (both heroes), with action obj->timer and step_countdown_notify_or_place as its handler, linked into
@@ -85,8 +86,7 @@ void spawn_child_8031(struct Actor *obj)
         digit->touchFlags.bits.hitOnce = 0;
         digit->touchFlags.bits.skipHurt = 0;
         digit->handler68 = on_arrive;
-        digit->attack = obj->attack;
-        digit->target = obj->target;
+        share_attack(digit, obj);
         digit->timer = obj->work.vars[1];
         digit->work.vars[0] = 60;
         digit->state = step_timer_anim_then_remove;
@@ -179,8 +179,7 @@ void spawn_child_4048_aim(struct Actor *obj)
         child->touchFlags.bits.hitOnce = 0;
         child->touchFlags.bits.skipHurt = 0;
         child->handler68 = on_arrive;
-        child->attack = obj->attack;
-        child->target = obj->target;
+        share_attack(child, obj);
         obj_list_push_default(child);
         child->state = update_pose_index;
 
@@ -299,8 +298,7 @@ u32 anim_sets_spawn_random_child(struct Actor *obj, u32 lastKindArg)
     child->touchFlags.bits.hitOnce = 0;
     child->touchFlags.bits.skipHurt = 0;
     child->handler68 = on_arrive;
-    child->attack = obj->attack;
-    child->target = obj->target;
+    share_attack(child, obj);
     obj_list_push_default(child);
 
     /* Hitting a hero links and removes it; hit back, it flies to the home position. */
@@ -471,8 +469,7 @@ void spawn_child_4049_move(struct Actor *obj)
         child->touchFlags.bits.hitOnce = 0;
         child->touchFlags.bits.skipHurt = 0;
         child->handler68 = on_arrive;
-        child->attack = obj->attack;
-        child->target = obj->target;
+        share_attack(child, obj);
         obj_list_push_default(child);
 
         // One hop's displacement (8.8 fixed point) and its peak height (whole units).

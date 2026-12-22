@@ -17,6 +17,7 @@
 #include "system/ram_routines.h"
 #include "battle/partner_contact.h"
 #include "globals.h"
+#include "actor/actor_inline.h"
 
 static inline void *world_focus(struct World *world)
 {
@@ -340,8 +341,7 @@ void float_parts_spawn_part_child(struct Actor *body)
         child->node = sprite_node_take();
         child->node->sprite = child->sprite;
         child->node->chain = ACTOR_NODE(child);
-        child->attack = body->attack;
-        child->target = body->target;
+        share_attack(child, body);
         child->targetX = child->posX;
         child->targetY = child->posY;
         child->u.dx = 0x14;
@@ -477,8 +477,7 @@ void spawn_small_child(struct Actor *body)
         orbit->node = sprite_node_take();
         orbit->node->sprite = orbit->sprite;
         orbit->node->chain = ACTOR_NODE(orbit);
-        orbit->attack = body->attack;
-        orbit->target = body->target;
+        share_attack(orbit, body);
         orbit->targetX = orbit->posX;
         orbit->targetY = orbit->posY;
         orbit->u.dx = 2;
@@ -750,8 +749,7 @@ void hero_helper_spawn(struct Actor *body)
 
     if (body->sprite->flags.bits.animDone && body->sprite->anim == 9)
     {
-        sprite_set_action(body, 10, 0, 0);
-        body->sprite->flags.bits.mode = ANIM_LOOP;
+        PLAY_LOOP(body, 10);
     }
     if (--body->timer <= 0)
     {

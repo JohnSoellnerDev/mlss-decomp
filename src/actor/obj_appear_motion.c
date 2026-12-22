@@ -20,6 +20,7 @@
 #include "globals.h"
 #include "struct/actor.h"
 #include "struct/sprite.h"
+#include "actor/actor_inline.h"
 
 extern const struct ObjListClass gVtDe08;
 extern const u8 gAppearSubClass[];

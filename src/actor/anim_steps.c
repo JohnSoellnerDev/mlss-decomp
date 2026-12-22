@@ -28,13 +28,7 @@ void obj_load_target_motion(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        obj->targetX = obj->target->part->homeX;
-        obj->targetY = obj->target->part->homeY;
-        obj->targetZ = obj->target->part->homeZ;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x100;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ, 0x100);
         sprite_set_action(obj, 4, 0, 0);
         obj->timer = 8;
         obj->state = obj_wait_then_effect;
@@ -177,13 +171,8 @@ void obj_pose_reset_target_motion(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         obj_detach_active(obj->sprite);
-        obj->targetX = obj->target->part->homeX + 0x2000;
-        obj->targetY = obj->target->part->homeY;
-        obj->targetZ = obj->target->part->homeZ;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x200;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->target->part->homeX + 0x2000, obj->target->part->homeY, obj->target->part->homeZ,
+                0x200);
         obj->state = obj_wait_index_then_anim3;
     }
 }
@@ -196,13 +185,8 @@ void obj_pose_reset_target_motion_b(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         obj_detach_active(obj->sprite);
-        obj->targetX = obj->target->part->homeX + 0x2000;
-        obj->targetY = obj->target->part->homeY;
-        obj->targetZ = obj->target->part->homeZ;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x200;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->target->part->homeX + 0x2000, obj->target->part->homeY, obj->target->part->homeZ,
+                0x200);
         obj->state = obj_wait_index_then_anim3_b;
     }
 }
@@ -264,13 +248,7 @@ void obj_pose_reset_part_motion(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         obj_detach_active(obj->sprite);
-        obj->targetX = obj->part->homeX;
-        obj->targetY = obj->part->homeY;
-        obj->targetZ = obj->part->homeZ;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x400;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x400);
         obj->state = obj_wait_index_notify_anim3;
     }
 }
@@ -460,12 +438,10 @@ void obj_spawn_child_part(struct Actor *obj)
         child = obj_spawn(obj->part, 0x4138, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 1,
                           obj->baseZ / 0x100 + 0x14, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
-        child->showFlags.bits.shadow = 1;
-        pass_hit_flags(child, obj);
+        obj_child_flags(obj, child, 1);
         child->state = anim_steps_obj_fall_step;
         child->handler68 = on_arrive;
-        child->attack = obj->attack;
-        child->target = obj->target;
+        share_attack(child, obj);
         obj_list_push_default(child);
         child->handlers[2] = obj_start_move_if_zero_b;
         pass_work(child, obj);
@@ -522,21 +498,17 @@ void obj_damp_and_spawn_child(struct Actor *obj)
     obj->u.dx = obj->u.dx * 0xFD / 0x100;
     obj->dy = obj->dy * 0xFD / 0x100;
     obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->u.dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    apply_velocity(obj);
     if (obj->dh <= 0)
     {
         part = obj->part;
         child = obj_spawn(part, 0x4138, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 1,
                           obj->baseZ / 0x100 + 0x14, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
-        child->showFlags.bits.shadow = 1;
-        pass_hit_flags(child, obj);
+        obj_child_flags(obj, child, 1);
         child->state = obj_fall_step_b;
         child->handler68 = on_arrive;
-        child->attack = obj->attack;
-        child->target = obj->target;
+        share_attack(child, obj);
         obj_list_push_default(child);
         child->handlers[2] = obj_start_move_if_zero_b;
         pass_work(child, obj);
@@ -566,9 +538,7 @@ void obj_damp_step_limit(struct Actor *obj)
     obj->u.dx = obj->u.dx * 0xFD / 0x100;
     obj->dy = obj->dy * 0xFD / 0x100;
     obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->u.dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    apply_velocity(obj);
     if (obj->dh <= 0 && obj->posZ <= obj->part->homeZ)
     {
         obj->posZ = obj->part->homeZ;
@@ -689,10 +659,7 @@ void anim_steps_obj_move_step_b(struct Actor *obj)
     obj->posX = obj->baseX + obj->u.dx;
     obj->posZ = obj->baseZ + obj->dh;
     obj->dh -= 0x5E;
-    pos[0] = obj->posX / 0x100;
-    pos[1] = obj->posY / 0x100;
-    pos[2] = obj->posZ / 0x100;
-    offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
+    get_screen_pos(obj, pos);
     if (pos[0] < -16 || pos[1] > 272)
     {
         obj_release(obj);
@@ -726,13 +693,8 @@ void obj_wait_target_h800_motion(struct Actor *obj)
     if (--obj->timer < 0)
     {
         obj_list_push_default(obj);
-        obj->targetX = obj->target->part->homeX;
-        obj->targetY = obj->target->part->homeY;
-        obj->targetZ = obj->target->part->homeZ + 0x800;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x200;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ + 0x800,
+                0x200);
         sprite_set_action(obj, 4, 0, 0);
         obj->timer = 8;
         obj->state = obj_index_timer_motion_b;
@@ -748,13 +710,8 @@ void obj_index_timer_motion_b(struct Actor *obj)
     {
         if (--obj->timer < 0)
         {
-            obj->targetX = obj->target->part->homeX + 0x2800;
-            obj->targetY = obj->target->part->homeY;
-            obj->targetZ = obj->part->homeZ;
-            obj->flags.bits.absTarget = 1;
-            obj->motionSpeed = 0x400;
-            obj->motionStart = 0;
-            start_motion(obj);
+            MOVE_TO(obj, obj->target->part->homeX + 0x2800, obj->target->part->homeY, obj->part->homeZ,
+                    0x400);
             sprite_set_action(obj, 2, 0, 0);
             obj->state = obj_index_prep_a_motion_part_b;
         }
@@ -768,13 +725,7 @@ void obj_target_motion_action8_notify(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        obj->targetX = obj->target->part->homeX;
-        obj->targetY = obj->target->part->homeY;
-        obj->targetZ = obj->target->part->homeZ;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x200;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ, 0x200);
         sprite_set_action(obj, 8, 0, 0);
         play_sound(0x81, -1);
         obj->timer = 0x18;
@@ -792,13 +743,8 @@ void obj_index_timer_motion_c(struct Actor *obj)
         if (--obj->timer < 0)
         {
             sound_stop_song(0x81);
-            obj->targetX = obj->target->part->homeX + 0x2800;
-            obj->targetY = obj->target->part->homeY;
-            obj->targetZ = obj->target->part->homeZ;
-            obj->flags.bits.absTarget = 1;
-            obj->motionSpeed = 0x400;
-            obj->motionStart = 0;
-            start_motion(obj);
+            MOVE_TO(obj, obj->target->part->homeX + 0x2800, obj->target->part->homeY,
+                    obj->target->part->homeZ, 0x400);
             sprite_set_action(obj, 2, 0, 0);
             obj->state = obj_index_prep_a_motion_part;
         }
@@ -812,13 +758,7 @@ void obj_index_prep_a_motion_part(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         obj_list_remove(obj);
-        obj->targetX = obj->part->homeX;
-        obj->targetY = obj->part->homeY;
-        obj->targetZ = obj->part->homeZ;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x600;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x600);
         sprite_set_action(obj, 2, 0, 0);
         obj->state = obj_pose_update_if_index_zero;
     }
@@ -832,13 +772,7 @@ void obj_index_prep_a_motion_part_b(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         obj_list_remove(obj);
-        obj->targetX = obj->part->homeX;
-        obj->targetY = obj->part->homeY;
-        obj->targetZ = obj->part->homeZ;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x600;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x600);
         sprite_set_action(obj, 2, 0, 0);
         obj->state = obj_pose_update_if_index_zero_b;
     }
@@ -920,13 +854,7 @@ void obj_wait_ready_notify_8d_then_state_b(struct Actor *obj)
  * obj_link_partner_span_start. */
 void obj_target_part_motion_speed5(struct Actor *obj)
 {
-    obj->targetX = obj->target->part->homeX + 0x2800;
-    obj->targetY = obj->target->part->homeY;
-    obj->targetZ = obj->part->homeZ;
-    obj->flags.bits.absTarget = 1;
-    obj->motionSpeed = 0x500;
-    obj->motionStart = 0;
-    start_motion(obj);
+    MOVE_TO(obj, obj->target->part->homeX + 0x2800, obj->target->part->homeY, obj->part->homeZ, 0x500);
     sprite_set_action(obj, 2, 0, 0);
     obj->state = obj_link_partner_span_start;
 }
@@ -935,13 +863,7 @@ void obj_target_part_motion_speed5(struct Actor *obj)
  * action 2, and then waits 24 frames in obj_anim3_timer24_then_next. */
 void obj_target_part_motion_speed2(struct Actor *obj)
 {
-    obj->targetX = obj->target->part->homeX + 0x2800;
-    obj->targetY = obj->target->part->homeY;
-    obj->targetZ = obj->part->homeZ;
-    obj->flags.bits.absTarget = 1;
-    obj->motionSpeed = 0x200;
-    obj->motionStart = 0;
-    start_motion(obj);
+    MOVE_TO(obj, obj->target->part->homeX + 0x2800, obj->target->part->homeY, obj->part->homeZ, 0x200);
     sprite_set_action(obj, 2, 0, 0);
     obj->state = obj_anim3_timer24_then_next;
 }
@@ -957,13 +879,8 @@ void obj_link_partner_span_start(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         play_sound(SFX_HOP, -1);
-        obj->targetX = obj->target->part->homeX + 0x2800;
-        obj->targetY = obj->target->part->homeY;
-        obj->targetZ = obj->target->part->homeZ;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x500;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->target->part->homeX + 0x2800, obj->target->part->homeY, obj->target->part->homeZ,
+                0x500);
         sprite_set_action(obj, 6, 0, 0);
         obj->state = obj_list_setup_anim7;
     }
@@ -1047,9 +964,7 @@ void obj_settle_step_roll_bounces(struct Actor *obj)
     obj->u.dx = obj->u.dx * 0xFD / 0x100;
     obj->dy = obj->dy * 0xFD / 0x100;
     obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->u.dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    apply_velocity(obj);
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
@@ -1100,9 +1015,7 @@ void obj_settle_step_land_then_bce4(struct Actor *obj)
     obj->u.dx = obj->u.dx * 0xFD / 0x100;
     obj->dy = obj->dy * 0xFD / 0x100;
     obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->u.dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    apply_velocity(obj);
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
@@ -1143,9 +1056,7 @@ void obj_settle_step_land_then_be2c(struct Actor *obj)
     obj->u.dx = obj->u.dx * 0xFD / 0x100;
     obj->dy = obj->dy * 0xFD / 0x100;
     obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->u.dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    apply_velocity(obj);
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
@@ -1186,9 +1097,7 @@ void obj_settle_step_land_arrive(struct Actor *obj)
     obj->u.dx = obj->u.dx * 0xFD / 0x100;
     obj->dy = obj->dy * 0xFD / 0x100;
     obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->u.dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    apply_velocity(obj);
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
     {
         on_arrive(obj);
@@ -1202,9 +1111,7 @@ void obj_settle_step(struct Actor *obj)
     obj->u.dx = obj->u.dx * HOP_DAMPING / 0x100;
     obj->dy = obj->dy * HOP_DAMPING / 0x100;
     obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->u.dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    apply_velocity(obj);
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
     {
         obj->timer = 8;
@@ -1254,13 +1161,8 @@ void obj_wait_then_follow_owner(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        obj->targetX = obj->target->part->homeX + 0x2C00;
-        obj->targetY = obj->target->part->homeY;
-        obj->targetZ = obj->target->part->homeZ;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x400;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->target->part->homeX + 0x2C00, obj->target->part->homeY, obj->target->part->homeZ,
+                0x400);
         sprite_set_action(obj, 2, 0, 0);
         obj->state = obj_wait_index_action3_timer;
     }
@@ -1274,13 +1176,8 @@ void obj_wait_then_follow_owner_speed(struct Actor *obj)
     if (--obj->timer < 0)
     {
         obj_list_push_default(obj);
-        obj->targetX = obj->target->part->homeX;
-        obj->targetY = obj->target->part->homeY;
-        obj->targetZ = obj->target->part->homeZ;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = obj->work.vars[0] << 8;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ,
+                obj->work.vars[0] << 8);
         sprite_set_action(obj, 4, 0, 0);
         obj->timer = 8;
         obj->state = obj_wait_index_then_move_to_data;
@@ -1297,13 +1194,7 @@ void obj_wait_index_then_move_to_data(struct Actor *obj)
         if (--obj->timer <= 0)
         {
             obj_list_remove(obj);
-            obj->targetX = obj->part->homeX;
-            obj->targetY = obj->part->homeY;
-            obj->targetZ = obj->part->homeZ;
-            obj->flags.bits.absTarget = 1;
-            obj->motionSpeed = 0x600;
-            obj->motionStart = 0;
-            start_motion(obj);
+            MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x600);
             sprite_set_action(obj, 5, 0, 0);
             obj->state = obj_wait_index_release_11a;
         }
@@ -1318,9 +1209,7 @@ void obj_drop_until_ground(struct Actor *obj)
     obj->u.dx = obj->u.dx * 0xFD / 0x100;
     obj->dy = obj->dy * 0xFD / 0x100;
     obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->u.dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    apply_velocity(obj);
     if (obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
@@ -1344,10 +1233,7 @@ void obj_wait_then_move_to_edge(struct Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
         obj->targetX = 0x11000;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = obj->work.vars[2] << 8;
-        obj->motionStart = 0;
-        start_motion(obj);
+        START_MOVE(obj, obj->work.vars[2] << 8);
         obj->timer = 0x14;
         obj->state = obj_wait_then_place_at_owner;
     }
@@ -1579,13 +1465,7 @@ void obj_random_move_start(struct Actor *obj)
         screenH = data->homeZ / 0x100;
         offset_three_words_camera(&screenX, &screenY, &screenH, 0);
         dist = 0x110 - screenX;
-        obj->targetX = obj->part->homeX + dist * 0x100;
-        obj->targetY = obj->part->homeY;
-        obj->targetZ = obj->part->homeZ;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x400;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->part->homeX + dist * 0x100, obj->part->homeY, obj->part->homeZ, 0x400);
         obj->state = obj_wait_index_release_data;
     }
 }
@@ -1608,13 +1488,8 @@ void obj_random_move_b(struct Actor *obj)
     screenY = data->homeY / 0x100;
     screenH = data->homeZ / 0x100;
     offset_three_words_camera(&screenX, &screenY, &screenH, 0);
-    obj->targetX = obj->part->homeX + rand_below(0xf0 - screenX, mt19937_next()) * 0x100;
-    obj->targetY = obj->part->homeY;
-    obj->targetZ = obj->part->homeZ;
-    obj->flags.bits.absTarget = 1;
-    obj->motionSpeed = 0x400;
-    obj->motionStart = 0;
-    start_motion(obj);
+    MOVE_TO(obj, obj->part->homeX + rand_below(0xf0 - screenX, mt19937_next()) * 0x100, obj->part->homeY,
+            obj->part->homeZ, 0x400);
     obj->state = obj_wait_index_then_slot84;
 }
 
@@ -1640,13 +1515,7 @@ void obj_wait_then_move_screen(struct Actor *obj)
         screenH = data->homeZ / 0x100;
         offset_three_words_camera(&screenX, &screenY, &screenH, 0);
         dist = 0x110 - screenX;
-        obj->targetX = obj->part->homeX + dist * 0x100;
-        obj->targetY = obj->part->homeY;
-        obj->targetZ = obj->part->homeZ;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x400;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->part->homeX + dist * 0x100, obj->part->homeY, obj->part->homeZ, 0x400);
         sprite_set_action(obj, 2, 0, 0);
         obj->state = obj_wait_index_release_data;
     }
@@ -1731,8 +1600,7 @@ void move_states_obj_move_toward_target(struct Actor *obj)
     obj->posZ = obj->baseZ + h;
     if (obj->u.dx <= -0x200)
     {
-        sprite_set_action(obj, 6, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(obj, 6);
         obj->state = obj_pose_active_release_move;
     }
 }
@@ -1749,13 +1617,7 @@ void obj_pose_active_attach_unlink(struct Actor *obj)
     {
         obj_list_push_default(obj);
         obj->handlers[0] = obj_unlink_part;
-        obj->targetX = obj->target->part->homeX;
-        obj->targetY = obj->target->part->homeY;
-        obj->targetZ = obj->target->part->homeZ;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x200;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ, 0x200);
         sprite_set_action(obj, 9, 0, 0);
         play_sound(0x81, -1);
         obj->timer = 2;
@@ -1774,13 +1636,8 @@ void obj_wait_index_then_release_move(struct Actor *obj)
         {
             obj_list_remove(obj);
             sound_stop_song(0x81);
-            obj->targetX = obj->target->part->homeX + 0x3400;
-            obj->targetY = obj->target->part->homeY;
-            obj->targetZ = obj->target->part->homeZ;
-            obj->flags.bits.absTarget = 1;
-            obj->motionSpeed = 0x600;
-            obj->motionStart = 0;
-            start_motion(obj);
+            MOVE_TO(obj, obj->target->part->homeX + 0x3400, obj->target->part->homeY,
+                    obj->target->part->homeZ, 0x600);
             sprite_set_action(obj, 2, 0, 0);
             obj->state = obj_wait_index_go_idle;
         }
@@ -1812,13 +1669,7 @@ void obj_pose_active_release_move(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         obj_list_remove(obj);
-        obj->targetX = obj->part->homeX;
-        obj->targetY = obj->part->homeY;
-        obj->targetZ = obj->part->homeZ;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x600;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x600);
         sprite_set_action(obj, 2, 0, 0);
         obj->state = obj_wait_index_pose_update;
     }
@@ -1896,13 +1747,8 @@ void obj_wait_free_then_cd90(struct Actor *obj)
  * holds the target), at speed 0x400; afterwards the object waits in obj_wait_index_action7. */
 void obj_move_to_owner_x52(struct Actor *obj)
 {
-    obj->targetX = obj->target->part->homeX + 0x3400;
-    obj->targetY = obj->target->part->homeY;
-    obj->targetZ = obj->target->part->homeZ;
-    obj->flags.bits.absTarget = 1;
-    obj->motionSpeed = 0x400;
-    obj->motionStart = 0;
-    start_motion(obj);
+    MOVE_TO(obj, obj->target->part->homeX + 0x3400, obj->target->part->homeY, obj->target->part->homeZ,
+            0x400);
     obj->state = obj_wait_index_action7;
 }
 
@@ -1910,13 +1756,8 @@ void obj_move_to_owner_x52(struct Actor *obj)
  * is cleared here), then switches to obj_wait_index_action3_pose. */
 void obj_move_to_owner_x32_slot(struct Actor *obj)
 {
-    obj->targetX = obj->target->part->homeX + 0x2000;
-    obj->targetY = obj->target->part->homeY;
-    obj->targetZ = obj->target->part->homeZ;
-    obj->flags.bits.absTarget = 1;
-    obj->motionSpeed = 0x400;
-    obj->motionStart = 0;
-    start_motion(obj);
+    MOVE_TO(obj, obj->target->part->homeX + 0x2000, obj->target->part->homeY, obj->target->part->homeZ,
+            0x400);
     play_sound(0x81, -1);
     sprite_set_action(obj, 2, 0, 0);
     obj->state = obj_wait_index_action3_pose;
@@ -1940,8 +1781,7 @@ void obj_wait_index_action3_pose(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, 3, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(obj, 3);
         obj_list_push_default(obj);
         obj->state = obj_pose_active_action4;
     }
@@ -1986,10 +1826,7 @@ void obj_screen_cull_step(struct Actor *obj)
     {
         obj->posX = obj->baseX + obj->u.dx;
     }
-    screen[0] = obj->posX / 0x100;
-    screen[1] = obj->posY / 0x100;
-    screen[2] = obj->posZ / 0x100;
-    offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
+    get_screen_pos(obj, screen);
     if (screen[0] <= -0x10)
     {
         obj_release(obj);

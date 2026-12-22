@@ -26,13 +26,7 @@ void actor_slide_to_owner_part(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 4, 0, 0);
-        obj->targetX = obj->target->part->homeX + 0x5000;
-        obj->targetY = obj->target->part->homeY;
-        obj->targetZ = obj->baseZ;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x100;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->target->part->homeX + 0x5000, obj->target->part->homeY, obj->baseZ, 0x100);
         obj->timer = 0xA;
         obj->state = actor_timed_effect_then_child;
     }
@@ -60,8 +54,7 @@ void obj_spawn_part_child(struct Actor *obj)
         child->touchFlags.bits.hitOnce = obj->touchFlags.bits.hitOnce;
         child->touchFlags.bits.skipHurt = 0;
         child->handler68 = on_arrive;
-        child->attack = obj->attack;
-        child->target = obj->target;
+        share_attack(child, obj);
         obj_list_push_default(child);
         child->handlers[0] = obj_pair_link_state;
         child->handlers[2] = actor_lookup_or_remove;
@@ -108,8 +101,7 @@ void actor_timed_effect_spawn_slide_child(struct Actor *obj)
             child->showFlags.bits.shadow = 4;
             pass_hit_flags(child, obj);
             child->handler68 = on_arrive;
-            child->attack = obj->attack;
-            child->target = obj->target;
+            share_attack(child, obj);
             child->targetX = obj->baseX;
             child->drawGroup = obj->drawGroup;
             child->state = obj_slide_x_finish;
@@ -163,21 +155,14 @@ void obj_spawn_child_by_slot(struct Actor *obj)
             child->touchFlags.bits.hitOnce = obj->touchFlags.bits.hitOnce;
             child->touchFlags.bits.skipHurt = 0;
             child->handler68 = on_arrive;
-            child->attack = obj->attack;
-            child->target = obj->target;
+            share_attack(child, obj);
             child->drawGroup = obj->drawGroup;
             obj_list_push_default(child);
             child->handlers[0] = obj_link_owner;
             child->handlers[1] = obj_query_part_finish;
 
             /* fly to the owner's part target */
-            child->targetX = obj->target->part->homeX;
-            child->targetY = obj->target->part->homeY;
-            child->targetZ = obj->baseZ;
-            child->flags.bits.absTarget = 1;
-            child->motionSpeed = 0x300;
-            child->motionStart = 0;
-            start_motion(child);
+            MOVE_TO(child, obj->target->part->homeX, obj->target->part->homeY, obj->baseZ, 0x300);
             child->state = actor_begin_offset_motion;
 
             /* then on past it: the start point mirrored across the target */
@@ -199,13 +184,7 @@ void obj_pose_active_move_high(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
-        obj->targetX = obj->target->part->homeX + 0x4000;
-        obj->targetY = obj->target->part->homeY;
-        obj->targetZ = obj->baseZ;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x100;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->target->part->homeX + 0x4000, obj->target->part->homeY, obj->baseZ, 0x100);
         obj->timer = 0xA;
         play_sound(0x6C, -1);
         obj->state = obj_timer_place_sprite_then_wait;
@@ -242,13 +221,7 @@ void obj_timer_move_sprite(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 4, 0, 0);
-        obj->targetX = obj->target->part->homeX + 0x1000;
-        obj->targetY = obj->target->part->homeY;
-        obj->targetZ = obj->baseZ;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x200;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->target->part->homeX + 0x1000, obj->target->part->homeY, obj->baseZ, 0x200);
         obj->timer = 10;
         obj->state = obj_timer_place_sprite_index;
         obj_list_push_default(obj);
@@ -283,13 +256,7 @@ void obj_timer_move_part_target(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 5, 0, 0);
-        obj->targetX = obj->part->homeX;
-        obj->targetY = obj->part->homeY;
-        obj->targetZ = obj->baseZ;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x400;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->baseZ, 0x400);
         obj->timer = 0xA;
         obj->state = obj_timer_place_sprite_index_zero;
     }
@@ -317,13 +284,7 @@ s32 obj_link_owner_move_part(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     partner_link_update(obj, obj->target, 0xFF);
     sprite_set_action(obj, 5, 0, 0);
-    obj->targetX = obj->part->homeX;
-    obj->targetY = obj->part->homeY;
-    obj->targetZ = obj->baseZ;
-    obj->flags.bits.absTarget = 1;
-    obj->motionSpeed = 0x400;
-    obj->motionStart = 0;
-    start_motion(obj);
+    MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->baseZ, 0x400);
     obj->timer = 0xA;
     obj->state = obj_timer_place_sprite_index_zero;
     return 0;
@@ -374,13 +335,7 @@ void actor_begin_offset_motion(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 1, 0, 0);
-        obj->targetX = obj->u.dx << 8;
-        obj->targetY = obj->dy << 8;
-        obj->targetZ = obj->dh << 8;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x300;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->u.dx << 8, obj->dy << 8, obj->dh << 8, 0x300);
         obj->state = actor_release_when_free;
         play_sound(0xD5, -1);
     }
@@ -610,18 +565,12 @@ void actor_spawn_motion_child(struct Actor *obj)
         child->showFlags.bits.shadow = 6;
         pass_hit_flags(child, obj);
         child->handler68 = on_arrive;
-        child->attack = obj->attack;
-        child->target = obj->target;
+        share_attack(child, obj);
         obj_list_push_default(child);
         child->handlers[0] = actor_unlink_partners_and_release;
         child->handlers[2] = actor_wait_for_slot;
-        child->targetX = obj->target->part->homeX;
-        child->targetY = obj->target->part->homeY;
-        child->targetZ = obj->target->part->homeZ + 0x8000;
-        child->flags.bits.absTarget = 1;
-        child->motionSpeed = 0x400;
-        child->motionStart = 0;
-        start_motion(child);
+        MOVE_TO(child, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ + 0x8000,
+                0x400);
         child->drawGroup = obj->drawGroup;
         child->state = actor_wait_index_then_timer;
         obj->state = actor_idle_when_pose_active;
@@ -635,13 +584,7 @@ void actor_retarget_to_owner_part(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        obj->targetX = obj->target->part->homeX;
-        obj->targetY = obj->target->part->homeY;
-        obj->targetZ = obj->target->part->homeZ;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x166;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ, 0x166);
         obj->state = actor_release_when_free_b;
     }
 }
@@ -791,8 +734,7 @@ void actor_spawn_counted_child(struct Actor *obj)
             child->flags.bits.noShadow = 1;
             pass_hit_flags(child, obj);
             child->handler68 = on_arrive;
-            child->attack = obj->attack;
-            child->target = obj->target;
+            share_attack(child, obj);
             child->drawDepth = obj->drawDepth + 1;
             obj->state = actor_action8_or_10_timer;
         }
@@ -920,13 +862,7 @@ void actor_start_motion_to_part(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xD, 0, 0);
-        obj->targetX = obj->part->homeX;
-        obj->targetY = obj->part->homeY;
-        obj->targetZ = obj->part->homeZ;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x180;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x180);
         obj->timer = 0xA;
         obj->state = actor_effect_then_clear_index;
     }
@@ -1148,13 +1084,7 @@ u32 actor_start_action2_then_action3(struct Actor *obj)
 void actor_set_home_and_motion(struct Actor *obj)
 {
     sprite_set_action(obj, 5, 0, 0);
-    obj->targetX = obj->baseX - ACTOR_HOME_OFFSET_X;
-    obj->targetY = obj->baseY;
-    obj->targetZ = obj->baseZ;
-    obj->flags.bits.absTarget = 1;
-    obj->motionSpeed = 0x180;
-    obj->motionStart = 0;
-    start_motion(obj);
+    MOVE_TO(obj, obj->baseX - ACTOR_HOME_OFFSET_X, obj->baseY, obj->baseZ, 0x180);
     obj->timer = 0xA;
     play_sound(0x6C, -1);
     obj->state = actor_effect_then_wait_index;

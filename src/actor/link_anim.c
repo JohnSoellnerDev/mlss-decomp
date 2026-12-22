@@ -607,19 +607,12 @@ void set_anim_14_spawn_child(struct Actor *obj)
         child->touchFlags.bits.hitOnce = 0;
         child->touchFlags.bits.skipHurt = 0;
         child->handler68 = on_arrive;
-        child->attack = obj->attack;
-        child->target = obj->target;
+        share_attack(child, obj);
         obj_list_push_default(child);
         child->handlers[0] = actor_link_anim_minus1;
         child->handlers[2] = slot_step_or_remove;
         /* where the child flies to */
-        child->targetX = obj->target->part->homeX;
-        child->targetY = obj->target->part->homeY;
-        child->targetZ = 0xC000;
-        child->flags.bits.absTarget = 1;
-        child->motionSpeed = 0x200;
-        child->motionStart = 0;
-        start_motion(child);
+        MOVE_TO(child, obj->target->part->homeX, obj->target->part->homeY, 0xC000, 0x200);
         child->drawGroup = obj->drawGroup;
         child->state = init_timer_slot;
         child->u.dx = 0;
@@ -750,8 +743,7 @@ void timer_spawn_child_402f(struct Actor *obj)
             child->touchFlags.bits.hitOnce = 0;
             child->touchFlags.bits.skipHurt = 0;
             child->handler68 = on_arrive;
-            child->attack = obj->attack;
-            child->target = obj->target;
+            share_attack(child, obj);
             child->drawGroup = obj->drawGroup;
             child->state = set_anim1_mode4;
             child->dh = 0x1111;
@@ -975,8 +967,7 @@ void set_anim_10_spawn_child_random(struct Actor *obj)
         child->touchFlags.bits.hitOnce = 0;
         child->touchFlags.bits.skipHurt = 0;
         child->handler68 = on_arrive;
-        child->attack = obj->attack;
-        child->target = obj->target;
+        share_attack(child, obj);
         side = mt19937_next() & 1;
         gSpotSide = side;
         if (side == 0)
@@ -991,10 +982,7 @@ void set_anim_10_spawn_child_random(struct Actor *obj)
             child->targetY = 0x6000;
             child->targetZ = 0x2800;
         }
-        child->flags.bits.absTarget = 1;
-        child->motionSpeed = 0x300;
-        child->motionStart = 0;
-        start_motion(child);
+        START_MOVE(child, 0x300);
         obj->state = anim0_clear_cb_if_active;
     }
 }
@@ -1098,18 +1086,11 @@ void spawn_child_4059_moving(struct Actor *obj)
     child->showFlags.bits.shadow = 1;
     child->drawGroup = obj->drawGroup;
     child->state = start_anim1_if_no_target;
-    child->targetX = destX;
-    child->targetY = destY;
-    child->targetZ = 0;
-    child->flags.bits.absTarget = 1;
-    child->motionSpeed = 0x400;
-    child->motionStart = 0;
-    start_motion(child);
+    MOVE_TO(child, destX, destY, 0, 0x400);
     child->touchFlags.bits.hitOnce = 0;
     child->touchFlags.bits.skipHurt = 0;
     child->handler68 = on_arrive;
-    child->attack = obj->attack;
-    child->target = obj->target;
+    share_attack(child, obj);
     obj_list_push_default(child);
 }
 
@@ -1134,13 +1115,7 @@ void start_child_at_main(struct Actor *obj)
         {
             struct Actor *child = obj->child;
 
-            child->targetX = obj->target->part->homeX + 0x1C00;
-            child->targetY = obj->target->part->homeY;
-            child->targetZ = 0;
-            child->flags.bits.absTarget = 1;
-            child->motionSpeed = 0x300;
-            child->motionStart = 0;
-            start_motion(child);
+            MOVE_TO(child, obj->target->part->homeX + 0x1C00, obj->target->part->homeY, 0, 0x300);
             if (obj->target->part->id == PART_ID_MARIO)
                 child->u.dx = 0;
             else

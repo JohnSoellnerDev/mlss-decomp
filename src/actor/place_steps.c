@@ -118,21 +118,14 @@ void spawn_phase_child(struct Actor *obj)
             }
             child->state = approach_then_place_a;
             obj->child = child;
-            child->showFlags.bits.shadow = 1;
-            pass_hit_flags(child, obj);
+            obj_child_flags(obj, child, 1);
             child->handler68 = on_arrive;
-            child->attack = obj->attack;
-            child->target = obj->target;
+            share_attack(child, obj);
             obj_list_push_default(child);
             child->handlers[2] = lookup_slot_place_finish;
             child->work.roll.speed = obj->work.vars[0];
-            child->targetX = obj->posX - 0x2000;
-            child->targetY = first->part->homeY;
-            child->targetZ = obj->posZ + heightBias;
-            child->flags.bits.absTarget = 1;
-            child->motionSpeed = child->work.roll.speed;
-            child->motionStart = 0;
-            start_motion(child);
+            MOVE_TO(child, obj->posX - 0x2000, first->part->homeY, obj->posZ + heightBias,
+                    child->work.roll.speed);
             child->timer = 10;
         }
         if (obj->u.dx == 1 || obj->u.dx == 2)
@@ -157,21 +150,14 @@ void spawn_phase_child(struct Actor *obj)
             child->state = approach_then_place_b;
             child->child = obj->child;
             obj->child = child;
-            child->showFlags.bits.shadow = 1;
-            pass_hit_flags(child, obj);
+            obj_child_flags(obj, child, 1);
             child->handler68 = on_arrive;
-            child->attack = obj->attack;
-            child->target = obj->target;
+            share_attack(child, obj);
             obj_list_push_default(child);
             child->handlers[2] = lookup_slot_place_finish;
             child->work.roll.speed = obj->work.vars[0];
-            child->targetX = obj->posX - 0x3000;
-            child->targetY = second->part->homeY;
-            child->targetZ = obj->posZ + heightBias;
-            child->flags.bits.absTarget = 1;
-            child->motionSpeed = child->work.roll.speed;
-            child->motionStart = 0;
-            start_motion(child);
+            MOVE_TO(child, obj->posX - 0x3000, second->part->homeY, obj->posZ + heightBias,
+                    child->work.roll.speed);
             child->timer = 10;
         }
         obj->state = stop_when_pose_active_d;
@@ -212,13 +198,8 @@ void approach_then_place_a(struct Actor *obj)
         else
         {
             other = gWorld->slots[SLOT_LUIGI];
-            obj->targetX = obj->target->part->homeX + 0x2000;
-            obj->targetY = other->body.part->homeY;
-            obj->targetZ = obj->posZ;
-            obj->flags.bits.absTarget = 1;
-            obj->motionSpeed = obj->work.roll.speed;
-            obj->motionStart = 0;
-            start_motion(obj);
+            MOVE_TO(obj, obj->target->part->homeX + 0x2000, other->body.part->homeY, obj->posZ,
+                    obj->work.roll.speed);
             obj->state = place_then_wait_slide_a;
         }
     }
@@ -287,13 +268,8 @@ void approach_then_place_b(struct Actor *obj)
         else
         {
             other = gWorld->slots[SLOT_MARIO];
-            obj->targetX = obj->target->part->homeX + 0x2000;
-            obj->targetY = other->body.part->homeY;
-            obj->targetZ = obj->posZ;
-            obj->flags.bits.absTarget = 1;
-            obj->motionSpeed = obj->work.roll.speed;
-            obj->motionStart = 0;
-            start_motion(obj);
+            MOVE_TO(obj, obj->target->part->homeX + 0x2000, other->body.part->homeY, obj->posZ,
+                    obj->work.roll.speed);
             obj->state = place_then_wait_slide_b;
         }
     }
@@ -402,8 +378,7 @@ void place_steps_spawn_random_child(struct Actor *obj)
     obj->child = child;
     pass_hit_flags(child, obj);
     child->handler68 = on_arrive;
-    child->attack = obj->attack;
-    child->target = obj->target;
+    share_attack(child, obj);
     obj_list_push_default(child);
     child->handlers[0] = kind_place_or_finish;
     child->state = slide_step_to_target;
@@ -450,13 +425,7 @@ void slide_step_to_target(struct Actor *obj)
     }
     if (obj->posX > (obj->u.dx << 8))
     {
-        obj->targetX = obj->part->homeX;
-        obj->targetY = obj->part->homeY + 0x100;
-        obj->targetZ = obj->part->homeZ + 0x2000;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x200;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->part->homeX, obj->part->homeY + 0x100, obj->part->homeZ + 0x2000, 0x200);
         obj->state = shrink_then_finish;
     }
 }
@@ -552,13 +521,8 @@ void start_move_then_wait_slot(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
-        obj->targetX = obj->target->part->homeX + 0x1C00;
-        obj->targetY = obj->target->part->homeY;
-        obj->targetZ = obj->target->part->homeZ;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x180;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->target->part->homeX + 0x1C00, obj->target->part->homeY, obj->target->part->homeZ,
+                0x180);
         obj->timer = 8;
         play_sound(0x58, -1);
         obj->state = timer_place_then_fire;
@@ -616,13 +580,7 @@ void pose_start_move_then_wait(struct Actor *obj)
     {
         sprite_set_action(obj, 8, 0, 0);
         obj->timer = 8;
-        obj->targetX = obj->part->homeX;
-        obj->targetY = obj->part->homeY;
-        obj->targetZ = obj->part->homeZ;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x300;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x300);
         obj->state = timer_place_then_fire_b;
     }
 }
@@ -722,13 +680,8 @@ void place_then_start_move(struct Actor *obj)
         obj->posZ += 0xC00;
         sprite_set_action(obj, 0xB, 0, 0);
         play_sound(0x8C, -1); /* plays sound 0x8C */
-        obj->targetX = obj->target->part->homeX;
-        obj->targetY = obj->target->part->homeY;
-        obj->targetZ = obj->target->part->homeZ + 0xC00;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x380;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ + 0xC00,
+                0x380);
         obj_list_push_default(obj);
         obj->handlers[0] = unlink_then_move_end;
         obj->handlers[1] = lookup_part_then_wait;
@@ -765,13 +718,7 @@ void move_speed280_then_wait(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        obj->targetX = obj->part->homeX;
-        obj->targetY = obj->part->homeY;
-        obj->targetZ = obj->part->homeZ + 0xC00;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x280;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ + 0xC00, 0x280);
         obj->timer = 0xA;
         obj->state = drift_back_then_index;
     }
@@ -805,13 +752,7 @@ void action_move_speed300_then_wait(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 0xD, 0, 0);
-        obj->targetX = obj->part->homeX;
-        obj->targetY = obj->part->homeY;
-        obj->targetZ = obj->part->homeZ;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x300;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x300);
         obj->state = keep_index_then_wait;
     }
 }

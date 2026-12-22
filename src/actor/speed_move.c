@@ -18,6 +18,7 @@
 #include "battle/battle_display.h"
 #include "system/mt19937.h"
 #include "globals.h"
+#include "actor/actor_inline.h"
 
 /* Once the pose's animation has ended: spawns object 0x40B5 at the base point, mirrored like this one, as
  * obj->child; it takes over drawGroup and drawDepth - 1, stays attached and has no state of its own. Both
@@ -116,8 +117,7 @@ void spawn_slot_sprite(struct Actor *obj)
         shooter->body.touchFlags.bits.hitOnce = 0;
         shooter->body.touchFlags.bits.skipHurt = 0;
         shot->handler68 = on_arrive;
-        shot->attack = obj->attack;
-        shot->target = obj->target;
+        share_attack(shot, obj);
         obj_list_push_default(shot);
         shot->handlers[0] = obj_setup_and_place;
         shot->handlers[2] = lookup_part_b_then_step;
@@ -395,8 +395,7 @@ void obj_fall_and_split(struct Actor *obj)
         leftA->touchFlags.bits.hitOnce = 0;
         leftA->touchFlags.bits.skipHurt = 0;
         leftA->handler68 = on_arrive;
-        leftA->attack = obj->attack;
-        leftA->target = obj->target;
+        share_attack(leftA, obj);
         obj_list_push_default(leftA);
         leftA->handlers[0] = bind_part_then_step;
         leftA->handlers[1] = NULL;
@@ -424,8 +423,7 @@ void obj_fall_and_split(struct Actor *obj)
         leftB->touchFlags.bits.hitOnce = 0;
         leftB->touchFlags.bits.skipHurt = 0;
         leftB->handler68 = on_arrive;
-        leftB->attack = obj->attack;
-        leftB->target = obj->target;
+        share_attack(leftB, obj);
         obj_list_push_default(leftB);
         leftB->handlers[0] = roll_action_chance;
         leftB->handlers[1] = NULL;

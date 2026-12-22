@@ -62,8 +62,7 @@ void map_obj_spawn_child(struct Actor *obj)
         obj->child = shot;
         obj_child_flags(obj, shot, 2);
         shot->handler68 = on_arrive;
-        shot->attack = obj->attack;
-        shot->target = obj->target;
+        share_attack(shot, obj);
         obj_list_push_default(shot);
         shot->handlers[1] = obj_query_part_settle;
         shot->handlers[2] = obj_query_part_settle;
@@ -113,8 +112,7 @@ void pose_steps_obj_pose_active_spawn_child(struct Actor *obj)
         effect->flags.bits.noShadow = 1;
         pass_hit_flags(effect, obj);
         effect->handler68 = on_arrive;
-        effect->attack = obj->attack;
-        effect->target = obj->target;
+        share_attack(effect, obj);
         effect->drawGroup = obj->drawGroup;
         effect->state = obj_part_ba_zero_finish;
         obj->timer = 0; /* counts frames between the trail effects of the slide */
@@ -169,10 +167,7 @@ void obj_drift_fast(struct Actor *obj)
     obj->posX -= obj->u.dx;
     obj->posY = (obj->posX - obj->work.line.x) * lineDY / lineDX + obj->work.line.y;
     /* position in pixels, made relative to the camera */
-    screen[0] = obj->posX / 0x100;
-    screen[1] = obj->posY / 0x100;
-    screen[2] = obj->posZ / 0x100;
-    offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
+    get_screen_pos(obj, screen);
     if (++obj->timer > 0xB)
     {
         obj->timer = 0;
@@ -198,10 +193,7 @@ void obj_drift_slow(struct Actor *obj)
     obj->posX -= obj->u.dx;
     obj->posY = (obj->posX - obj->work.line.x) * lineDY / lineDX + obj->work.line.y;
     /* position in pixels, made relative to the camera */
-    screen[0] = obj->posX / 0x100;
-    screen[1] = obj->posY / 0x100;
-    screen[2] = obj->posZ / 0x100;
-    offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
+    get_screen_pos(obj, screen);
     if (++obj->timer > 0xB)
     {
         obj->timer = 0;
@@ -428,10 +420,7 @@ void obj_pose_active_choose_motion(struct Actor *obj)
             obj->targetZ = ownerPart->homeZ;
             break;
         }
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x180;
-        obj->motionStart = 0;
-        start_motion(obj);
+        START_MOVE(obj, 0x180);
         sprite_set_action(obj, 3, 0, 0);
         mode = obj->work.pick.variant;
         if (mode == 0)
@@ -472,8 +461,7 @@ void obj_pose_active_spawn_child_b(struct Actor *obj)
         pass_hit_flags(shot, obj);
         shot->state = obj_pose_active_action1_timer8;
         shot->handler68 = on_arrive;
-        shot->attack = obj->attack;
-        shot->target = obj->target;
+        share_attack(shot, obj);
         obj_list_push_default(shot);
         shot->handlers[0] = obj_place_sprite_1118_and_finish;
         shot->handlers[1] = obj_query_part_place_and_finish;
@@ -559,13 +547,7 @@ void obj_pose_active_aim_part_action3(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
-        obj->targetX = obj->part->homeX;
-        obj->targetY = obj->part->homeY;
-        obj->targetZ = obj->part->homeZ;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x180;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x180);
         obj->state = pose_steps_obj_index_zero_action4;
     }
 }
@@ -926,10 +908,7 @@ void obj_timer_expired_set_motion(struct Actor *obj)
             obj->targetY = obj->target->part->homeY;
             obj->targetZ = (obj->dh - 0x10) << 8;
             obj->dh = obj->posZ / 0x100;
-            obj->flags.bits.absTarget = 1;
-            obj->motionSpeed = 0x300;
-            obj->motionStart = 0;
-            start_motion(obj);
+            START_MOVE(obj, 0x300);
             obj->state = obj_index_zero_set_motion;
             play_sound(0x11D, -1); /* plays sound 0x11D */
         }
@@ -944,13 +923,7 @@ void obj_index_zero_set_motion(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 7, 0, 0);
-        obj->targetX = obj->target->part->homeX;
-        obj->targetY = obj->target->part->homeY;
-        obj->targetZ = obj->dh << 8;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x100;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->dh << 8, 0x100);
         obj->state = obj_index_zero_set_motion_b;
     }
 }
@@ -1027,13 +1000,7 @@ void obj_index_zero_set_motion_b(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 8, 0, 0);
-        obj->targetX = obj->u.dx << 8;
-        obj->targetY = obj->dy << 8;
-        obj->targetZ = obj->dh << 8;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x200;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->u.dx << 8, obj->dy << 8, obj->dh << 8, 0x200);
         obj->state = obj_index_zero_action9_then_idle;
     }
 }

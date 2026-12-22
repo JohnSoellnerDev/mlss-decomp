@@ -30,8 +30,7 @@ void obj_spawn_part_sprite(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        sprite_set_action(obj, 4, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(obj, 4);
         effect_spawn_at(0x1079, BASE_PX(obj), obj);
         if (obj->work.vars[0] == 0)
         {
@@ -43,8 +42,7 @@ void obj_spawn_part_sprite(struct Actor *obj)
             obj->child = shot;
             obj_child_flags(obj, shot, 1);
             shot->handler68 = on_arrive;
-            shot->attack = obj->attack;
-            shot->target = obj->target;
+            share_attack(shot, obj);
             obj_list_push_default(shot);
             shot->handlers[1] = obj_query_part_then_state;
         }
@@ -58,8 +56,7 @@ void obj_spawn_part_sprite(struct Actor *obj)
             obj->child = shot;
             obj_child_flags(obj, shot, 1);
             shot->handler68 = on_arrive;
-            shot->attack = obj->attack;
-            shot->target = obj->target;
+            share_attack(shot, obj);
             obj_list_push_default(shot);
             shot->handlers[2] = obj_lookup_slot_then_state;
         }
@@ -120,8 +117,7 @@ void parts_obj_spawn_child_launch(struct Actor *obj)
         obj->child = shot;
         obj_child_flags(obj, shot, 1);
         shot->handler68 = on_arrive;
-        shot->attack = obj->attack;
-        shot->target = obj->target;
+        share_attack(shot, obj);
         obj_list_push_default(shot);
         shot->handlers[2] = obj_slot_check_action1;
         shot->drawGroup = obj->drawGroup;
@@ -306,8 +302,7 @@ void parts_obj_wait_ready_place_sprite(struct Actor *obj)
 {
     if (is_state_busy() == 0)
     {
-        sprite_set_action(obj, 5, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(obj, 5);
         effect_spawn_at(0x1089, BASE_PX(obj), obj);
         obj->timer = 0;
         obj->state = obj_timer_up_then_idle;
@@ -378,8 +373,7 @@ void obj_wait_ready_choose_state(struct Actor *obj)
 {
     if (is_state_busy() == 0)
     {
-        sprite_set_action(obj, 2, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(obj, 2);
         if (obj->work.vars[0] == 0)
         {
             obj->state = parts_obj_pose_active_clear_state;
@@ -481,11 +475,9 @@ void parts_obj_spawn_child_b(struct Actor *obj)
         shot = obj_spawn(obj->part, 0x40F6, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
                          obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
         obj->child = shot;
-        shot->showFlags.bits.shadow = 1;
-        pass_hit_flags(shot, obj);
+        obj_child_flags(obj, shot, 1);
         shot->handler68 = on_arrive;
-        shot->attack = obj->attack;
-        shot->target = obj->target;
+        share_attack(shot, obj);
         obj_list_push_default(shot);
         shot->drawGroup = obj->drawGroup;
         if (obj->work.aim.variant == 0)
@@ -574,13 +566,7 @@ void obj_timer_start_motion(struct Actor *obj)
     obj->sprite->rotation += 0x1000;
     if (--obj->timer <= 0)
     {
-        obj->targetX = obj->part->homeX;
-        obj->targetY = obj->part->homeY;
-        obj->targetZ = obj->part->homeZ;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x900;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x900);
         obj->state = obj_wait_flag_then_cull;
     }
 }
@@ -838,8 +824,7 @@ void obj_timer_spawn_child_a(struct Actor *obj)
     obj->child = child;
     obj_child_flags(obj, child, 2);
     child->handler68 = on_arrive;
-    child->attack = obj->attack;
-    child->target = obj->target;
+    share_attack(child, obj);
     obj_list_push_default(child);
     child->handlers[2] = obj_lookup_slot_then_state_bc0;
     child->targetX = child->baseX;
@@ -865,8 +850,7 @@ void obj_timer_spawn_child_b(struct Actor *obj)
     obj->child = child;
     obj_child_flags(obj, child, 1);
     child->handler68 = on_arrive;
-    child->attack = obj->attack;
-    child->target = obj->target;
+    share_attack(child, obj);
     obj_list_push_default(child);
     child->timer = 8;
     child->state = obj_timer_spawn_effect_place;

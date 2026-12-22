@@ -34,8 +34,7 @@ void obj_spawn_child_412b(struct Actor *obj)
         child->flags.bits.noShadow = 1;
         pass_hit_flags(child, obj);
         child->handler68 = on_arrive;
-        child->attack = obj->attack;
-        child->target = obj->target;
+        share_attack(child, obj);
         child->drawGroup = obj->drawGroup;
         child->targetX = obj->baseX + 0x2200;
         child->timer = 0;
@@ -68,13 +67,8 @@ void obj_wait_child_then_place(struct Actor *obj)
         obj->child->posX = 0x10000;
         obj->u.dx = obj->baseX / 0x100;
         obj->dy = obj->baseY / 0x100;
-        obj->targetX = obj->target->part->homeX + (((mt19937_next() % 0x30) + 0x30) << 8);
-        obj->targetY = obj->target->part->homeY;
-        obj->targetZ = obj->baseZ;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x166;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->target->part->homeX + (((mt19937_next() % 0x30) + 0x30) << 8),
+                obj->target->part->homeY, obj->baseZ, 0x166);
         if (obj->work.turn.side == 0)
             play_sound(0x11B, -1);
         else
@@ -138,11 +132,9 @@ void actor_start_pair(struct Actor *obj)
             shot = obj_spawn(obj->part, 0x412C, obj->baseX / 256 - 0x17, obj->baseY / 256 + 1,
                              obj->baseZ / 256 + 0x10, obj->sprite->oam.bits.flipX, 1);
             obj->child->child = shot;
-            shot->showFlags.bits.shadow = 1;
-            pass_hit_flags(shot, obj);
+            obj_child_flags(obj, shot, 1);
             shot->handler68 = on_arrive;
-            shot->attack = obj->attack;
-            shot->target = obj->target;
+            share_attack(shot, obj);
             shot->drawGroup = obj->drawGroup;
             obj_list_push_default(shot);
             shot->state = sprite_slide_left;
@@ -155,11 +147,9 @@ void actor_start_pair(struct Actor *obj)
             shot = obj_spawn(obj->part, 0x412D, obj->baseX / 256 - 0x17, obj->baseY / 256 + 1,
                              obj->baseZ / 256 + 0x10, obj->sprite->oam.bits.flipX, 1);
             obj->child->child = shot;
-            shot->showFlags.bits.shadow = 1;
-            pass_hit_flags(shot, obj);
+            obj_child_flags(obj, shot, 1);
             shot->handler68 = on_arrive;
-            shot->attack = obj->attack;
-            shot->target = obj->target;
+            share_attack(shot, obj);
             shot->drawGroup = obj->drawGroup;
             obj_list_push_default(shot);
             shot->state = sprite_drop_left;
@@ -224,13 +214,7 @@ void actor_wait_child_then_move(struct Actor *obj)
     {
         sprite_set_action(obj, 9, 0, 0);
         obj->child->posX = 0x10000;
-        obj->targetX = obj->u.dx << 8;
-        obj->targetY = obj->dy << 8;
-        obj->targetZ = obj->baseZ;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x166;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->u.dx << 8, obj->dy << 8, obj->baseZ, 0x166);
         obj->state = actor_setup_part_wait;
     }
 }
@@ -376,13 +360,7 @@ void actor_drop_to_ground(struct Actor *obj)
         obj->posZ = 0;
     }
     sprite_set_action(obj, 3, 0, 0);
-    obj->targetX = obj->target->part->homeX + 0x4000;
-    obj->targetY = obj->target->part->homeY;
-    obj->targetZ = obj->posZ;
-    obj->flags.bits.absTarget = 1;
-    obj->motionSpeed = 0x199;
-    obj->motionStart = 0;
-    start_motion(obj);
+    MOVE_TO(obj, obj->target->part->homeX + 0x4000, obj->target->part->homeY, obj->posZ, 0x199);
     obj->timer = 0;
     obj->state = actor_start_countdown;
     if (obj->work.turn.side == 0)

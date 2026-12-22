@@ -13,6 +13,7 @@
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
 #include "battle/partner_contact.h"
+#include "actor/actor_inline.h"
 
 extern s32 step_motion(struct Actor *body);
 void place_targets(struct Actor *obj, s32 toX, s32 toY, s32 toH, s32 speed);
@@ -44,8 +45,7 @@ void build_part_chain(struct Actor *body)
 
     if (body->sprite->flags.bits.animDone)
     {
-        sprite_set_action(body, 0x19, 0, 0);
-        body->sprite->flags.bits.mode = ANIM_LOOP;
+        PLAY_LOOP(body, 0x19);
         part = obj_spawn_linked(body, 0x4032, NULL);
         part->showFlags.bits.shadow = 2;
         part->flags.bits.flatShadow = 1;
@@ -434,8 +434,7 @@ void build_twin_part_chain(struct Actor *body)
 
     if (body->sprite->flags.bits.animDone)
     {
-        sprite_set_action(body, 0x21, 0, 0);
-        body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(body, 0x21);
         play_sound(0x118, -1); /* plays sound 0x118 */
 
         partA = obj_spawn_linked(body, 0x4034, NULL);
@@ -820,8 +819,7 @@ s32 set_state_fx_part_chain(struct Actor *body)
    build_twin_part_chain. */
 void start_fx_then_twin_chain(struct Actor *body)
 {
-    sprite_set_action(body, 0x20, 0, 0);
-    body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    PLAY_ONCE(body, 0x20);
     effect_spawn_at(0x2AC7, POS_PX(body), body);
     play_sound(0xD5, -1);
     body->state = build_twin_part_chain;
@@ -831,8 +829,7 @@ void start_fx_then_twin_chain(struct Actor *body)
  * position, and hands the body over to build_part_chain. */
 void start_fx_then_part_chain(struct Actor *body)
 {
-    sprite_set_action(body, 0x18, 0, 0);
-    body->sprite->flags.bits.mode = ANIM_LOOP;
+    PLAY_LOOP(body, 0x18);
     effect_spawn_at(0x2AAF, POS_PX(body), body);
     body->state = build_part_chain;
 }

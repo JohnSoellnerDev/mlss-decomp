@@ -979,13 +979,7 @@ s32 process_record_ring(struct Actor *obj)
  * full-speed move there. The state then links the actor's index once it arrives. */
 void set_targets_from_record(struct Actor *obj)
 {
-    obj->targetX = obj->part->homeX;
-    obj->targetY = obj->part->homeY;
-    obj->targetZ = obj->part->homeZ;
-    obj->flags.bits.absTarget = 1;
-    obj->motionSpeed = 0x800;
-    obj->motionStart = 0;
-    start_motion(obj);
+    MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x800);
     obj->state = link_index_state;
 }
 
@@ -1928,9 +1922,7 @@ void snap_to_target(struct Actor *obj)
     s32 closer;
 
     rec = obj->part;
-    obj->posX = obj->baseX + obj->u.dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    apply_velocity(obj);
 
     posDX = (rec->body.posX - rec->homeX) / 0x10;
     targetX = rec->homeX;
@@ -1961,17 +1953,10 @@ void setup_motion_from_owner(struct Actor *obj)
 {
     struct Actor *target = obj->target;
 
-    obj->targetX = target->part->homeX;
-    obj->targetY = target->part->homeY;
-    obj->targetZ = obj->baseZ;
-    obj->flags.bits.absTarget = 1;
-    obj->motionSpeed = 0x200;
-    obj->motionStart = 0;
-    start_motion(obj);
+    MOVE_TO(obj, target->part->homeX, target->part->homeY, obj->baseZ, 0x200);
     obj->timer = obj->work.args.delay;
     obj_list_push_default(obj);
-    sprite_set_action(obj, 7, 0, 0);
-    obj->sprite->flags.bits.mode = ANIM_LOOP;
+    PLAY_LOOP(obj, 7);
     sound_stop_song(0x81);
     play_sound(0x83, -1);
     obj->state = timed_move_3000;
@@ -1986,15 +1971,8 @@ void timed_move_3000(struct Actor *obj)
         if (--obj->timer <= 0)
         {
             obj_list_remove(obj);
-            obj->targetX = obj->baseX + 0x3000;
-            obj->targetY = obj->baseY;
-            obj->targetZ = obj->baseZ;
-            obj->flags.bits.absTarget = 1;
-            obj->motionSpeed = 0x400;
-            obj->motionStart = 0;
-            start_motion(obj);
-            sprite_set_action(obj, 2, 0, 0);
-            obj->sprite->flags.bits.mode = ANIM_LOOP;
+            MOVE_TO(obj, obj->baseX + 0x3000, obj->baseY, obj->baseZ, 0x400);
+            PLAY_LOOP(obj, 2);
             obj->state = wait_for_index;
         }
     }
@@ -2015,12 +1993,10 @@ void spawn_pose_child(struct Actor *obj)
     child = obj_spawn(obj->part, 0x4004, obj->baseX / 0x100 - 0x20, obj->baseY / 0x100,
                       obj->baseZ / 0x100 + 0xE, obj->sprite->oam.bits.flipX, 1);
     obj->child = child;
-    child->showFlags.bits.shadow = 1;
-    pass_hit_flags(child, obj);
+    obj_child_flags(obj, child, 1);
     child->state = slide_x_timed;
     child->handler68 = on_arrive;
-    child->attack = obj->attack;
-    child->target = obj->target;
+    share_attack(child, obj);
     obj_list_push_default(child);
     child->handlers[1] = approach_contact;
     child->handlers[2] = approach_slot;
@@ -2046,16 +2022,9 @@ void begin_countdown(struct Actor *obj)
     struct Actor *target = obj->target;
 
     obj->state = countdown_then_move_2800;
-    obj->targetX = target->part->homeX;
-    obj->targetY = target->part->homeY;
-    obj->targetZ = obj->baseZ;
-    obj->flags.bits.absTarget = 1;
-    obj->motionSpeed = obj->work.args.speed << 8;
-    obj->motionStart = 0;
-    start_motion(obj);
+    MOVE_TO(obj, target->part->homeX, target->part->homeY, obj->baseZ, obj->work.args.speed << 8);
     obj->timer = 0x10;
-    sprite_set_action(obj, 4, 0, 0);
-    obj->sprite->flags.bits.mode = ANIM_LOOP;
+    PLAY_LOOP(obj, 4);
     obj->state = countdown_then_move_2800;
 }
 
@@ -2072,15 +2041,8 @@ void countdown_then_move_2800(struct Actor *obj)
         {
             sound_stop_song(0x81);
             obj_list_remove(obj);
-            obj->targetX = obj->baseX + 0x2800;
-            obj->targetY = obj->baseY;
-            obj->targetZ = obj->baseZ;
-            obj->flags.bits.absTarget = 1;
-            obj->motionSpeed = 0x400;
-            obj->motionStart = 0;
-            start_motion(obj);
-            sprite_set_action(obj, 2, 0, 0);
-            obj->sprite->flags.bits.mode = ANIM_LOOP;
+            MOVE_TO(obj, obj->baseX + 0x2800, obj->baseY, obj->baseZ, 0x400);
+            PLAY_LOOP(obj, 2);
             obj->state = wait_for_index;
         }
     }
@@ -2154,15 +2116,8 @@ void timed_move_3800(struct Actor *obj)
         {
             obj_list_remove(obj);
             sound_stop_song(0x81);
-            obj->targetX = obj->baseX + 0x3800;
-            obj->targetY = obj->baseY;
-            obj->targetZ = obj->baseZ;
-            obj->flags.bits.absTarget = 1;
-            obj->motionSpeed = 0x400;
-            obj->motionStart = 0;
-            start_motion(obj);
-            sprite_set_action(obj, 2, 0, 0);
-            obj->sprite->flags.bits.mode = ANIM_LOOP;
+            MOVE_TO(obj, obj->baseX + 0x3800, obj->baseY, obj->baseZ, 0x400);
+            PLAY_LOOP(obj, 2);
             obj->state = wait_for_index;
         }
     }
@@ -2255,8 +2210,7 @@ void spawn_child_with_offsets(struct Actor *obj)
         child = obj_spawn(obj->part, val, obj->baseX / 0x100 - 0xA, obj->baseY / 0x100,
                           obj->baseZ / 0x100 + 0xD, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
-        child->showFlags.bits.shadow = 1;
-        pass_hit_flags(child, obj);
+        obj_child_flags(obj, child, 1);
         child->state = offset_and_move_child;
         child->handler68 = on_arrive;
         child->handler54 = hit_react;
@@ -2368,13 +2322,7 @@ void tick_timer_then_move(struct Actor *obj)
     {
         struct ActorPart *part = obj->part;
 
-        obj->targetX = part->body.baseX - 0xA00;
-        obj->targetY = part->body.baseY;
-        obj->targetZ = part->body.baseZ + 0xD00;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x400;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, part->body.baseX - 0xA00, part->body.baseY, part->body.baseZ + 0xD00, 0x400);
         obj->dy = part->body.baseZ + 0x680;
         obj->dh = 0;
         obj->state = height_step_finish;
@@ -2388,20 +2336,13 @@ void setup_motion_with_callbacks(struct Actor *obj)
 {
     struct Actor *target = obj->target;
 
-    obj->targetX = target->part->homeX;
-    obj->targetY = target->part->homeY;
-    obj->targetZ = obj->baseZ;
-    obj->flags.bits.absTarget = 1;
-    obj->motionSpeed = 0x200;
-    obj->motionStart = 0;
-    start_motion(obj);
+    MOVE_TO(obj, target->part->homeX, target->part->homeY, obj->baseZ, 0x200);
     obj->timer = 0xA;
     obj_list_push_default(obj);
     obj->handlers[0] = link_pair_6c;
     obj->handlers[1] = find_part_6c;
     obj->handlers[2] = find_link_slot_6c;
-    sprite_set_action(obj, 4, 0, 0);
-    obj->sprite->flags.bits.mode = ANIM_LOOP;
+    PLAY_LOOP(obj, 4);
     obj->state = timed_move_3400;
 }
 
@@ -2415,15 +2356,8 @@ void timed_move_3400(struct Actor *obj)
         {
             sound_stop_song(0x6C);
             obj_list_remove(obj);
-            obj->targetX = obj->baseX + 0x3400;
-            obj->targetY = obj->baseY;
-            obj->targetZ = obj->baseZ;
-            obj->flags.bits.absTarget = 1;
-            obj->motionSpeed = 0x400;
-            obj->motionStart = 0;
-            start_motion(obj);
-            sprite_set_action(obj, 2, 0, 0);
-            obj->sprite->flags.bits.mode = ANIM_LOOP;
+            MOVE_TO(obj, obj->baseX + 0x3400, obj->baseY, obj->baseZ, 0x400);
+            PLAY_LOOP(obj, 2);
             obj->state = wait_for_index;
         }
     }
@@ -2437,9 +2371,7 @@ void timed_move_3400(struct Actor *obj)
 void drift_step(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
-    obj->posX += obj->u.dx;
-    obj->posY += obj->dy;
-    obj->posZ += obj->dh;
+    add_velocity(obj);
     if (obj->targetZ >= obj->posZ)
     {
         obj->posX = obj->targetX;
@@ -2495,9 +2427,7 @@ void wait_then_spawn_part(struct Actor *obj)
 void drift_settle(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
-    obj->posX += obj->u.dx;
-    obj->posY += obj->dy;
-    obj->posZ += obj->dh;
+    add_velocity(obj);
     if (obj->targetZ >= obj->posZ)
     {
         sprite_set_action(obj, 4, 0, 0);
@@ -2537,9 +2467,7 @@ void drift_settle_short(struct Actor *obj)
        its velocity. Once it has fallen to its target height, snaps onto the target,
        takes action 4 and counts down 0xA frames before going idle. */
     obj->dh += obj->dhStep;
-    obj->posX += obj->u.dx;
-    obj->posY += obj->dy;
-    obj->posZ += obj->dh;
+    add_velocity(obj);
     if (obj->targetZ >= obj->posZ)
     {
         sprite_set_action(obj, 4, 0, 0);
@@ -2557,8 +2485,7 @@ void count_down_then_idle(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        sprite_set_action(obj, 2, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_LOOP;
+        PLAY_LOOP(obj, 2);
         obj->state = wait_for_index;
     }
 }
@@ -2669,9 +2596,7 @@ void start_motion_by_owner_slot(struct Actor *obj)
     {
         struct Actor *target = obj->target;
 
-        obj->timer = obj->work.args.speed;
-        motion_timed(obj, 2 - target->part->id, 0);
-        obj->savedState = owner_slot_actions;
+        PLAY_THEN(obj, 2 - target->part->id, obj->work.args.speed, owner_slot_actions);
         play_sound(0x62, -1);
     }
 }
@@ -2757,9 +2682,7 @@ void on_arrive_if_posed(struct Actor *obj)
  * run when it ends. Returns 1 to report that the object was armed. */
 s32 arm_spawn_after_motion(struct Actor *obj)
 {
-    obj->timer = 0x10;
-    motion_timed(obj, 2, 0);
-    obj->savedState = spawn_pose_child;
+    PLAY_THEN(obj, 2, 0x10, spawn_pose_child);
     return 1;
 }
 
@@ -2824,13 +2747,7 @@ void start_move_3400(struct Actor *obj)
 {
     struct Actor *target = obj->target;
 
-    obj->targetX = target->part->homeX + 0x3400;
-    obj->targetY = target->part->homeY;
-    obj->targetZ = target->part->homeZ;
-    obj->flags.bits.absTarget = 1;
-    obj->motionSpeed = 0x600;
-    obj->motionStart = 0;
-    start_motion(obj);
+    MOVE_TO(obj, target->part->homeX + 0x3400, target->part->homeY, target->part->homeZ, 0x600);
     sprite_set_action(obj, 2, 0, 0);
     play_sound(0x6C, -1);
     obj->state = arm_timed_motion_art3;
@@ -2859,13 +2776,7 @@ void start_move_3800(struct Actor *obj)
 {
     struct Actor *target = obj->target;
 
-    obj->targetX = target->part->homeX + 0x3800;
-    obj->targetY = target->part->homeY;
-    obj->targetZ = target->part->homeZ;
-    obj->flags.bits.absTarget = 1;
-    obj->motionSpeed = 0x400;
-    obj->motionStart = 0;
-    start_motion(obj);
+    MOVE_TO(obj, target->part->homeX + 0x3800, target->part->homeY, target->part->homeZ, 0x400);
     sprite_set_action(obj, 2, 0, 0);
     play_sound(0x81, -1);
     obj->state = arm_callbacks_then_jump;
@@ -2880,13 +2791,7 @@ void start_move_2800(struct Actor *obj)
 {
     struct Actor *target = obj->target;
 
-    obj->targetX = target->part->homeX + 0x2800;
-    obj->targetY = target->part->homeY;
-    obj->targetZ = target->part->homeZ;
-    obj->flags.bits.absTarget = 1;
-    obj->motionSpeed = 0x400;
-    obj->motionStart = 0;
-    start_motion(obj);
+    MOVE_TO(obj, target->part->homeX + 0x2800, target->part->homeY, target->part->homeZ, 0x400);
     sprite_set_action(obj, 2, 0, 0);
     play_sound(0x81, -1);
     obj->state = arm_callbacks_then_countdown;
@@ -2901,10 +2806,7 @@ void fly_step_cull(struct Actor *obj)
     obj->posX = obj->baseX + obj->u.dx;
     obj->posZ = obj->baseZ + obj->dh;
     obj->dh -= 0x5E;
-    camPos[0] = obj->posX / 0x100;
-    camPos[1] = obj->posY / 0x100;
-    camPos[2] = obj->posZ / 0x100;
-    offset_three_words_camera(&camPos[0], &camPos[1], &camPos[2], 0);
+    get_screen_pos(obj, camPos);
     if (camPos[1] > 0x110)
     {
         obj_release(obj);
@@ -2941,13 +2843,7 @@ void start_move_3000(struct Actor *obj)
 {
     struct Actor *target = obj->target;
 
-    obj->targetX = target->part->homeX + 0x3000;
-    obj->targetY = target->part->homeY;
-    obj->targetZ = target->part->homeZ;
-    obj->flags.bits.absTarget = 1;
-    obj->motionSpeed = 0x200;
-    obj->motionStart = 0;
-    start_motion(obj);
+    MOVE_TO(obj, target->part->homeX + 0x3000, target->part->homeY, target->part->homeZ, 0x200);
     sprite_set_action(obj, 2, 0, 0);
     play_sound(0x81, -1);
     obj->state = arm_timed_motion_art6;
@@ -2995,9 +2891,7 @@ void arm_timed_motion_art3(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        obj->timer = 0x1E;
-        motion_timed(obj, 3, 0);
-        obj->savedState = setup_motion_with_callbacks;
+        PLAY_THEN(obj, 3, 0x1E, setup_motion_with_callbacks);
     }
 }
 
@@ -3012,9 +2906,7 @@ void arm_callbacks_then_jump(struct Actor *obj)
         obj->handlers[0] = link_pair_81;
         obj->handlers[1] = find_part_81;
         obj->handlers[2] = find_link_slot_81;
-        obj->timer = obj->work.args.delay;
-        motion_timed(obj, 3, 0);
-        obj->savedState = prepare_jump;
+        PLAY_THEN(obj, 3, obj->work.args.delay, prepare_jump);
     }
 }
 
@@ -3029,9 +2921,7 @@ void arm_callbacks_then_countdown(struct Actor *obj)
         obj->handlers[0] = link_pair_81;
         obj->handlers[1] = find_part_81;
         obj->handlers[2] = find_link_slot_81;
-        obj->timer = obj->work.args.delay;
-        motion_timed(obj, 3, 0);
-        obj->savedState = begin_countdown;
+        PLAY_THEN(obj, 3, obj->work.args.delay, begin_countdown);
     }
 }
 
@@ -3063,9 +2953,7 @@ void arm_timed_motion_art6(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        obj->timer = 0x18;
-        motion_timed(obj, 6, 0);
-        obj->savedState = setup_motion_from_owner;
+        PLAY_THEN(obj, 6, 0x18, setup_motion_from_owner);
     }
 }
 
@@ -3082,14 +2970,7 @@ void prepare_jump(struct Actor *obj)
     struct Actor *target = obj->target;
 
     obj->state = start_jump;
-    obj->targetX = target->part->homeX + 0x3400;
-    obj->targetY = target->part->homeY;
-    obj->targetZ = obj->baseZ;
-    obj->flags.bits.absTarget = 1;
-    obj->motionSpeed = obj->work.args.speed << 8;
-    obj->motionStart = 0;
-    start_motion(obj);
-    sprite_set_action(obj, 4, 0, 0);
-    obj->sprite->flags.bits.mode = ANIM_LOOP;
+    MOVE_TO(obj, target->part->homeX + 0x3400, target->part->homeY, obj->baseZ, obj->work.args.speed << 8);
+    PLAY_LOOP(obj, 4);
     obj->state = start_jump;
 }

@@ -175,9 +175,7 @@ void child_jump_to_pose(struct Actor *body)
 void apply_velocity_step(struct Actor *body)
 {
     body->dh += body->dhStep;
-    body->posX += body->u.dx;
-    body->posY += body->dy;
-    body->posZ += body->dh;
+    add_velocity(body);
     if (body->work.vars[0] < 0)
         body->sprite->rotation += 0xA00;
     if (body->targetZ >= body->posZ)
@@ -273,10 +271,7 @@ void move_and_remove_offscreen(struct Actor *body)
     body->posX = body->baseX + body->u.dx;
     body->posZ = body->baseZ + body->dh;
     body->dh -= 0x5E;
-    screen[0] = body->posX / 0x100;
-    screen[1] = body->posY / 0x100;
-    screen[2] = body->posZ / 0x100;
-    offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
+    get_screen_pos(body, screen);
     if (screen[1] > 0x110)
         obj_release(body);
     else if (screen[0] < -0x10)

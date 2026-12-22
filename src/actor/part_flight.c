@@ -152,8 +152,7 @@ void part_launch_b(struct Actor *obj)
         shot->showFlags.bits.shadow = 1;
         part_child_flags(obj, shot);
         shot->handler68 = on_arrive;
-        shot->attack = obj->attack;
-        shot->target = obj->target;
+        share_attack(shot, obj);
         obj_list_push_default(shot);
         for (i = 1; i < 4; i++)
             shot->handlers[i] = NULL;
@@ -219,9 +218,7 @@ void part_fall(struct Actor *shot)
 {
     shot->sprite->rotation += 0x1000;
     shot->dh += shot->dhStep;
-    shot->posX += shot->u.dx;
-    shot->posY += shot->dy;
-    shot->posZ += shot->dh;
+    add_velocity(shot);
     if (shot->posX < -0x1000)
     {
         play_sound(0x62, -1);
@@ -242,9 +239,7 @@ void part_sink(struct Actor *part)
 {
     part->sprite->rotation += 0x1000;
     part->dh += part->dhStep;
-    part->posX += part->u.dx;
-    part->posY += part->dy;
-    part->posZ += part->dh;
+    add_velocity(part);
     if (part->posX <= part->part->body.baseX + 0x1700)
     {
         play_sound(0xAE, -1);
@@ -261,9 +256,7 @@ void part_settle(struct Actor *obj)
 {
     obj->sprite->rotation += 0x1200;
     obj->dh += obj->dhStep;
-    obj->posX += obj->u.dx;
-    obj->posY += obj->dy;
-    obj->posZ += obj->dh;
+    add_velocity(obj);
     if (obj->posX < -4096)
     {
         obj_release(obj);
@@ -444,8 +437,7 @@ void part_launch_c(struct Actor *obj)
         shot->showFlags.bits.shadow = 1;
         part_child_flags(obj, shot);
         shot->handler68 = on_arrive;
-        shot->attack = obj->attack;
-        shot->target = obj->target;
+        share_attack(shot, obj);
         obj_list_push_default(shot);
         shot->handlers[1] = part_check_contact;
         shot->handlers[2] = part_check_contact;
@@ -484,10 +476,7 @@ void part_track(struct Actor *obj)
 
     obj->posX -= *speed;
     obj->posY = (obj->posX - obj->work.line.x) * spanY / spanX + obj->work.line.y;
-    screen[0] = obj->posX / 0x100;
-    screen[1] = obj->posY / 0x100;
-    screen[2] = obj->posZ / 0x100;
-    offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
+    get_screen_pos(obj, screen);
     if (screen[0] < -0x20)
     {
         obj->posX = 0xF600;
@@ -647,13 +636,7 @@ void part_setup_sprite(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        obj->targetX = 0x8800;
-        obj->targetY = 0x6800;
-        obj->targetZ = obj->baseZ;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x180;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, 0x8800, 0x6800, obj->baseZ, 0x180);
         sprite_set_action(obj, 3, 0, 0);
         play_sound(0x6c, -1);
         obj->state = part_motion_wait;
@@ -708,8 +691,7 @@ void part_fly_drop(struct Actor *obj)
         chain->child = obj->child;
         obj->child = chain;
         chain->work.vars[2] = 0;
-        chain->attack = obj->attack;
-        chain->target = obj->target;
+        share_attack(chain, obj);
         chain->targetX = chain->posX;
         chain->targetY = chain->posY;
         chain->u.dx = 0;
@@ -796,8 +778,7 @@ void part_spawn_timed(struct Actor *obj)
             chain->work.vars[0] = 0;
             chain->work.vars[1] = 0;
             chain->work.vars[2] = 0;
-            chain->attack = obj->attack;
-            chain->target = obj->target;
+            share_attack(chain, obj);
             chain->targetX = chain->posX;
             chain->targetY = chain->posY;
             chain->u.dx = 0;
@@ -1010,13 +991,7 @@ void obj_start_motion_when_idle(struct Actor *obj)
 {
     if (is_state_busy() == 0)
     {
-        obj->targetX = obj->work.vars[2] << 8;
-        obj->targetY = 0x6A00;
-        obj->targetZ = obj->baseZ;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x280;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->work.vars[2] << 8, 0x6A00, obj->baseZ, 0x280);
         sprite_set_action(obj, 9, 0, 0);
         obj->state = obj_init_unindexed;
     }

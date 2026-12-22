@@ -38,12 +38,10 @@ void map_view_map_obj_setup_sprites(struct Actor *obj)
         upper = obj_spawn(obj->part, 0x408E, obj->baseX / 0x100, obj->baseY / 0x100 + 1,
                           obj->baseZ / 0x100 + obj->work.vars[1], obj->sprite->oam.bits.flipX, 1);
         obj->child = upper;
-        upper->showFlags.bits.shadow = 2;
-        pass_hit_flags(upper, obj);
+        obj_child_flags(obj, upper, 2);
         upper->state = slide_in_step;
         upper->handler68 = on_arrive;
-        upper->attack = obj->attack;
-        upper->target = obj->target;
+        share_attack(upper, obj);
         obj_list_push_default(upper);
         upper->u.dx = 0x100;
         upper->timer = 0;
@@ -54,12 +52,10 @@ void map_view_map_obj_setup_sprites(struct Actor *obj)
         lower = obj_spawn(obj->part, 0x408F, obj->baseX / 0x100, obj->baseY / 0x100 - 1,
                           obj->baseZ / 0x100 + obj->work.vars[1], obj->sprite->oam.bits.flipX, 1);
         upper->child = lower;
-        lower->showFlags.bits.shadow = 2;
-        pass_hit_flags(lower, obj);
+        obj_child_flags(obj, lower, 2);
         lower->state = slide_in_step;
         lower->handler68 = on_arrive;
-        lower->attack = obj->attack;
-        lower->target = obj->target;
+        share_attack(lower, obj);
         obj_list_push_default(lower);
         lower->u.dx = 0x100;
         lower->timer = 0;
@@ -147,13 +143,8 @@ void map_obj_begin_move(struct Actor *obj)
 {
     struct Actor *target = obj->target;
 
-    obj->targetX = target->part->homeX + (obj->work.vars[0] << 8);
-    obj->targetY = target->part->homeY;
-    obj->targetZ = target->part->homeZ;
-    obj->flags.bits.absTarget = 1;
-    obj->motionSpeed = 0x200;
-    obj->motionStart = 0;
-    start_motion(obj);
+    MOVE_TO(obj, target->part->homeX + (obj->work.vars[0] << 8), target->part->homeY, target->part->homeZ,
+            0x200);
     sprite_set_action(obj, 2, 0, 0);
     obj->state = map_obj_wait_index;
     play_sound(0x11B, -1);
@@ -251,8 +242,7 @@ void map_obj_action5_spawn(struct Actor *obj)
         head->flags.bits.noShadow = 1;
         pass_hit_flags(head, obj);
         head->handler68 = on_arrive;
-        head->attack = obj->attack;
-        head->target = obj->target;
+        share_attack(head, obj);
         head->drawGroup = obj->drawGroup;
 
         switch (obj->work.pick.variant)
@@ -332,8 +322,7 @@ void map_obj_action5_spawn(struct Actor *obj)
         piece0->flags.bits.noShadow = 1;
         pass_hit_flags(piece0, obj);
         piece0->handler68 = on_arrive;
-        piece0->attack = obj->attack;
-        piece0->target = obj->target;
+        share_attack(piece0, obj);
         obj_list_push_default(piece0);
         piece0->drawGroup = obj->drawGroup;
         piece0->work.vars[0] = 0;
@@ -349,8 +338,7 @@ void map_obj_action5_spawn(struct Actor *obj)
         piece1->flags.bits.noShadow = 1;
         pass_hit_flags(piece1, obj);
         piece1->handler68 = on_arrive;
-        piece1->attack = obj->attack;
-        piece1->target = obj->target;
+        share_attack(piece1, obj);
         obj_list_push_default(piece1);
         piece1->drawGroup = obj->drawGroup;
         piece1->work.vars[0] = 0;
@@ -833,10 +821,7 @@ void obj_orbit_place(struct Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 
     obj->posX = (gSineTable[tilt & 0xFF] / 0x40) * (spread / 0x100) + cx;
     obj->posY = ringY + cy;
     obj->posZ = (gSineTable[angle & 0xFF] / 0x40) * radius + ch;
-    screen[0] = obj->posX / 0x100;
-    screen[1] = obj->posY / 0x100;
-    screen[2] = obj->posZ / 0x100;
-    offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
+    get_screen_pos(obj, screen);
     obj->child->posX = cx;
     obj->child->posY = cy;
     obj->child->posZ = 0;
@@ -864,10 +849,7 @@ void map_obj_place_from_offsets(struct Actor *obj)
     obj->posX = obj->u.dx * 0x100;
     obj->posY = obj->dy * 0x100;
     obj->posZ = obj->dh * 0x100;
-    screenPos[0] = obj->posX / 0x100;
-    screenPos[1] = obj->posY / 0x100;
-    screenPos[2] = obj->posZ / 0x100;
-    offset_three_words_camera(&screenPos[0], &screenPos[1], &screenPos[2], 0);
+    get_screen_pos(obj, screenPos);
     if (obj->work.pick.variant != 0)
     {
         obj_release(obj);

@@ -43,8 +43,7 @@ void spawn_hero_children(struct Actor *body)
         if (hero->mode.bits.side == SIDE_HERO)
         {
             child = obj_spawn_linked(body, 0x4147, NULL);
-            sprite_set_action(child, 2, 0, 0);
-            child->sprite->flags.bits.mode = ANIM_LOOP;
+            PLAY_LOOP(child, 2);
             child->flags.bits.noShadow = 1;
             child->drawDepth = hero->drawDepth - 1;
             child->posX = hero->baseX;
@@ -56,8 +55,7 @@ void spawn_hero_children(struct Actor *body)
         }
     }
     body->part->enemyState = 1;
-    sprite_set_action(body, 7, 0, 0);
-    body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    PLAY_ONCE(body, 7);
     body->state = spawn_pending_child;
 }
 
@@ -111,8 +109,7 @@ void timed_child_effects(struct Actor *body)
         {
             obj_detach_active(body->child->sprite);
             effect_spawn_at(0x2291, BASE_PX(body), body);
-            sprite_set_action(body, 9, 0, 0);
-            body->sprite->flags.bits.mode = ANIM_LOOP;
+            PLAY_LOOP(body, 9);
             body->state = spawn_twelve_parts;
         }
     }
@@ -144,8 +141,7 @@ void spawn_twelve_parts(struct Actor *body)
         play_sound(0xD2, -1);
         child = obj_spawn_linked(child, 0x4145, NULL);
         child->flags.bits.noShadow = 1;
-        sprite_set_action(child, 0, 0, 0);
-        child->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(child, 0);
         prev = ACTOR_NODE(child);
         headNode = sprite_node_take();
         child->node = headNode;
@@ -158,8 +154,7 @@ void spawn_twelve_parts(struct Actor *body)
             prev = node;
         }
         prev->next = NULL;
-        sprite_set_action(body, 0xA, 0, 0);
-        body->sprite->flags.bits.mode = ANIM_LOOP;
+        PLAY_LOOP(body, 0xA);
         body->state = anim_b_then_wait;
     }
 }
@@ -179,8 +174,7 @@ void pose_offset_place(struct Actor *body)
     body->touchFlags.bits.hitOnce = 0;
     body->touchFlags.bits.skipHurt = 0;
     body->u.dx = body->work.vars[0];
-    sprite_set_action(body, 0, 0, 0);
-    body->sprite->flags.bits.mode = ANIM_LOOP;
+    PLAY_LOOP(body, 0);
     body->state = focus_follow_fall_step;
 }
 
@@ -246,8 +240,7 @@ void body_fall_and_land(struct Actor *body)
         obj_list_remove(body);
         place_targets(body, body->baseX / 0x100, body->baseY / 0x100, 0xA0, 0x100);
         set_motion_start(body, 0x400);
-        sprite_set_action(body, 2, 0, 0);
-        body->sprite->flags.bits.mode = ANIM_LOOP;
+        PLAY_LOOP(body, 2);
         play_sound(0xA3, -1);
         body->state = step_motion_or_remove;
     }
@@ -273,8 +266,7 @@ s32 tick_timer_or_remove(struct Actor *body, struct Actor *hitter, s32 kind)
     }
     body->dh = 0x300;
     body->work.vars[3] = 0x300;
-    sprite_set_action(body, 1, 0, 0);
-    body->sprite->flags.bits.mode = ANIM_LOOP;
+    PLAY_LOOP(body, 1);
     play_sound(0x47, -1); /* plays sound 0x47 */
     return 0;
 }
@@ -291,11 +283,9 @@ void start_pair_motion(struct Actor *body)
     arrange_child_nodes(body);
     if (body->child->sprite->flags.bits.animDone)
     {
-        sprite_set_action(body, 1, 0, 0);
-        body->sprite->flags.bits.mode = ANIM_LOOP;
+        PLAY_LOOP(body, 1);
         child = body->child;
-        sprite_set_action(child, 1, 0, 0);
-        child->sprite->flags.bits.mode = ANIM_LOOP;
+        PLAY_LOOP(child, 1);
         body->state = countdown_then_next_state;
         body->timer = gPairCountTable[body->dh];
         countdown_then_next_state(body);
@@ -373,11 +363,9 @@ void approach_heroes_step(struct Actor *body)
         else
         {
             body->part->enemyState = 0;
-            sprite_set_action(body, 2, 0, 0);
-            body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            PLAY_ONCE(body, 2);
             child = body->child;
-            sprite_set_action(child, 2, 0, 0);
-            child->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            PLAY_ONCE(child, 2);
             body->state = arrange_child_or_remove;
         }
     }
@@ -459,8 +447,7 @@ void anim_b_then_wait(struct Actor *body)
 {
     if (body->part->enemyState == 0)
     {
-        sprite_set_action(body, 0xB, 0, 0);
-        body->sprite->flags.bits.mode = ANIM_LOOP;
+        PLAY_LOOP(body, 0xB);
         body->state = stop_anim_when_shown;
     }
 }
@@ -523,10 +510,7 @@ void move_between_poses(struct Actor *body)
         body->targetY = second->body.baseY + 0x200;
     }
     body->targetZ = partner->part->homeZ;
-    body->flags.bits.absTarget = 1;
-    body->motionSpeed = 0x600;
-    body->motionStart = 0;
-    start_motion(body);
+    START_MOVE(body, 0x600);
     sprite_set_action(body, 0xF, 0, 0);
     body->state = start_timed_motion_if_free;
 }
@@ -560,8 +544,7 @@ void spawn_child_part(struct Actor *body)
         child = obj_spawn(body->part, art, body->baseX / 0x100 - 0xA, body->baseY / 0x100,
                           body->baseZ / 0x100 + 0xD, spr->oam.bits.flipX, 1);
         body->child = child;
-        child->showFlags.bits.shadow = 1;
-        pass_hit_flags(child, body);
+        obj_child_flags(body, child, 1);
         child->state = companion_jump_land_step_toward_partner;
         child->handler68 = on_arrive;
         child->handler54 = reset_to_counter_state;
@@ -672,13 +655,7 @@ void counter_then_begin_motion(struct Actor *body)
     {
         struct ActorPart *data = body->part;
 
-        body->targetX = data->body.baseX - 0xA00;
-        body->targetY = data->body.baseY;
-        body->targetZ = data->body.baseZ + 0xD00;
-        body->flags.bits.absTarget = 1;
-        body->motionSpeed = 0x400;
-        body->motionStart = 0;
-        start_motion(body);
+        MOVE_TO(body, data->body.baseX - 0xA00, data->body.baseY, data->body.baseZ + 0xD00, 0x400);
         body->dy = data->body.baseZ + 0x680;
         body->dh = 0;
         body->state = fall_step_then_remove;
@@ -742,9 +719,7 @@ void start_timed_motion_if_free(struct Actor *body)
     {
         struct Actor *partner = body->target;
 
-        body->timer = body->work.vars[1];
-        motion_timed(body, 0xF - partner->part->id, 0);
-        body->savedState = anim_by_partner_pose;
+        PLAY_THEN(body, 0xF - partner->part->id, body->work.vars[1], anim_by_partner_pose);
         play_sound(0x62, -1);
     }
 }
@@ -838,8 +813,7 @@ void anim4_with_effect_rate(struct Actor *body)
     if (body->sprite->flags.bits.animDone)
     {
         play_sound(0x116, -1);
-        sprite_set_action(body, 4, 0, 0);
-        body->sprite->flags.bits.mode = ANIM_LOOP;
+        PLAY_LOOP(body, 4);
         if (body->part->hp != 0)
         {
             body->motionStart = UDIV(0x4000, 0x3C);
@@ -997,8 +971,7 @@ void anim7_when_shown(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
     {
-        sprite_set_action(body, 7, 0, 0);
-        body->sprite->flags.bits.mode = ANIM_LOOP;
+        PLAY_LOOP(body, 7);
         body->state = NULL;
     }
 }

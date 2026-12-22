@@ -454,8 +454,7 @@ void obj_spawn_child_11c(struct Actor *obj)
         obj->child = child;
         obj_child_flags(obj, child, 1);
         child->handler68 = on_arrive;
-        child->attack = obj->attack;
-        child->target = obj->target;
+        share_attack(child, obj);
         obj_list_push_default(child);
         child->handlers[0] = obj_unlink_end;
         child->handlers[1] = obj_query_part3;
@@ -708,8 +707,7 @@ void chain_obj_spawn_child_launch(struct Actor *obj)
             obj->child = child;
             obj_child_flags(obj, child, 1);
             child->handler68 = on_arrive;
-            child->attack = obj->attack;
-            child->target = obj->target;
+            share_attack(child, obj);
             obj_list_push_default(child);
             child->handlers[2] = obj_lookup_action1;
             child->drawGroup = obj->drawGroup;
@@ -989,8 +987,7 @@ void obj_countdown_then_action1(struct Actor *obj)
     obj->targetX = frames;
     if (frames <= 0)
     {
-        sprite_set_action(obj, 1, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(obj, 1);
         obj->state = obj_pose_active_action0_ext;
     }
 }

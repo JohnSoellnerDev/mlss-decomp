@@ -43,13 +43,9 @@ void obj_pose_active_aim_at_owner_part(struct Actor *obj)
     {
         play_sound(0xD9, -1);
         target = obj->target;
-        obj->targetX = target->part->homeX + ((obj->work.place.x << 8) - target->part->homeX) * 2 / 3;
-        obj->targetY = target->part->homeY + ((obj->work.place.y << 8) - target->part->homeY) * 2 / 3;
-        obj->targetZ = (obj->work.place.z + 0x30) << 8;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x380;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, target->part->homeX + ((obj->work.place.x << 8) - target->part->homeX) * 2 / 3,
+                target->part->homeY + ((obj->work.place.y << 8) - target->part->homeY) * 2 / 3,
+                (obj->work.place.z + 0x30) << 8, 0x380);
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->animSpeed = 0x10;
         effect_spawn_at(0x1071, BASE_PX(obj), obj);
@@ -71,13 +67,9 @@ void obj_begin_approach(struct Actor *obj)
         sound_stop_song(0xD9);
         play_sound(0xD9, -1);
         target = obj->target;
-        obj->targetX = target->part->homeX + ((obj->work.place.x << 8) - target->part->homeX) / 3;
-        obj->targetY = target->part->homeY + ((obj->work.place.y << 8) - target->part->homeY) / 3;
-        obj->targetZ = (obj->work.place.z + 0x30) << 8;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x380;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, target->part->homeX + ((obj->work.place.x << 8) - target->part->homeX) / 3,
+                target->part->homeY + ((obj->work.place.y << 8) - target->part->homeY) / 3,
+                (obj->work.place.z + 0x30) << 8, 0x380);
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->animSpeed = 0x10;
         effect_spawn_at(0x1071, BASE_PX(obj), obj);
@@ -91,13 +83,7 @@ void obj_begin_idle_at_base(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        obj->targetX = obj->baseX;
-        obj->targetY = obj->baseY;
-        obj->targetZ = obj->baseZ - 0x3000;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x280;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->baseX, obj->baseY, obj->baseZ - 0x3000, 0x280);
         sprite_set_action(obj, 5, 0, 0);
         obj_list_push_default(obj);
         obj->handlers[0] = obj_unlink_reset;
@@ -132,10 +118,7 @@ void obj_begin_move_to_owner(struct Actor *obj)
         {
             obj->targetZ = (obj->work.place.z + 0x48) << 8;
         }
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x380;
-        obj->motionStart = 0;
-        start_motion(obj);
+        START_MOVE(obj, 0x380);
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->animSpeed = 0x10;
         effect_spawn_at(0x1071, BASE_PX(obj), obj);
@@ -158,10 +141,7 @@ void obj_begin_drop_to_base(struct Actor *obj)
             obj->targetZ = obj->baseZ - 0x5000;
         else
             obj->targetZ = obj->baseZ - 0x6000;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x280;
-        obj->motionStart = 0;
-        start_motion(obj);
+        START_MOVE(obj, 0x280);
         sprite_set_action(obj, 5, 0, 0);
         obj->state = obj_begin_move_to_params;
     }
@@ -174,13 +154,7 @@ void obj_begin_move_to_params(struct Actor *obj)
 
     if (obj->motionLeft == 0)
     {
-        obj->targetX = obj->work.place.x << 8;
-        obj->targetY = obj->work.place.y << 8;
-        obj->targetZ = obj->work.place.z << 8;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x300;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->work.place.x << 8, obj->work.place.y << 8, obj->work.place.z << 8, 0x300);
         sprite_set_action(obj, 6, 0, 0);
         obj->sprite->oam.bits.flipX = 0;
         obj->state = obj_wait_action7;
@@ -231,13 +205,7 @@ void obj_begin_hover_at_base(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        obj->targetX = obj->baseX;
-        obj->targetY = obj->baseY;
-        obj->targetZ = obj->baseZ - 0x3000;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x280;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->baseX, obj->baseY, obj->baseZ - 0x3000, 0x280);
         sprite_set_action(obj, 5, 0, 0);
         obj->state = obj_action3_begin;
     }
@@ -351,13 +319,9 @@ void obj_begin_table_move(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         variant = obj->work.pick.variant;
-        obj->targetX = obj->target->part->homeX + (gParamTable[variant].dx << 8);
-        obj->targetY = obj->target->part->homeY + (gParamTable[variant].dy << 8);
-        obj->targetZ = obj->target->part->homeZ + (gParamTable[variant].dh << 8);
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = gParamTable[variant].speed;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->target->part->homeX + (gParamTable[variant].dx << 8),
+                obj->target->part->homeY + (gParamTable[variant].dy << 8),
+                obj->target->part->homeZ + (gParamTable[variant].dh << 8), gParamTable[variant].speed);
         sprite_set_action(obj, 3, 0, 0);
         obj->work.pick.frame = 0;
         obj->work.pick.duration = gParamTable[variant].duration;
@@ -548,11 +512,9 @@ void obj_spawn_child_sprite(struct Actor *obj)
                              obj->baseZ / 0x100 + 0x13, obj->sprite->oam.bits.flipX, 1);
         }
         obj->child = shot;
-        shot->showFlags.bits.shadow = 1;
-        pass_hit_flags(shot, obj);
+        obj_child_flags(obj, shot, 1);
         shot->handler68 = on_arrive;
-        shot->attack = obj->attack;
-        shot->target = obj->target;
+        share_attack(shot, obj);
         obj_list_push_default(shot);
         shot->handlers[1] = NULL;
         shot->handlers[2] = NULL;
@@ -616,11 +578,9 @@ void obj_spawn_child_glide(struct Actor *obj)
         child = obj_spawn(obj->part, 0x40CC, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
                           obj->baseZ / 0x100 + 0x18, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
-        child->showFlags.bits.shadow = 1;
-        pass_hit_flags(child, obj);
+        obj_child_flags(obj, child, 1);
         child->handler68 = on_arrive;
-        child->attack = obj->attack;
-        child->target = obj->target;
+        share_attack(child, obj);
         obj_list_push_default(child);
         child->handlers[1] = NULL;
         child->handlers[2] = NULL;
@@ -687,8 +647,7 @@ void obj_spawn_child_when_none(struct Actor *obj)
                             obj->sprite->oam.bits.flipX /* mirrored */, 1);
         sprite_set_action(spawned, 0xC, 0, 0);
         obj->child = spawned;
-        spawned->showFlags.bits.shadow = 1;
-        pass_hit_flags(spawned, obj);
+        obj_child_flags(obj, spawned, 1);
         spawned->handler68 = on_arrive;
         spawned->target = obj->target;
         spawned->attack = NULL; /* 0 */
@@ -920,13 +879,7 @@ void obj_begin_linked_wait(struct Actor *obj)
         obj_list_push_default(obj);
         obj->handlers[0] = obj_release_link_idle;
         obj->handlers[2] = obj_try_link_slot;
-        obj->targetX = obj->target->part->homeX;
-        obj->targetY = obj->target->part->homeY;
-        obj->targetZ = obj->baseZ;
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x199;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->baseZ, 0x199);
         sprite_set_action(obj, 9, 0, 0);
         effect_spawn_at(0xED2, BASE_PX(obj), obj);
         obj->timer = 0;

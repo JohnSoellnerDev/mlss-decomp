@@ -129,8 +129,7 @@ void actor_spawn_lift_child(struct Actor *obj)
             shot->touchFlags.bits.hitOnce = obj->touchFlags.bits.hitOnce;
             shot->touchFlags.bits.skipHurt = 0;
             shot->handler68 = on_arrive;
-            shot->attack = obj->attack;
-            shot->target = obj->target;
+            share_attack(shot, obj);
             shot->drawGroup = obj->drawGroup;
             obj_list_push_default(shot);
             shot->handlers[0] = actor_link_and_release;        /* on hit */
@@ -1563,8 +1562,7 @@ void obj_wait_then_spawn_child(struct Actor *obj)
         companion->state = obj_finish_if_active;
         pass_hit_flags(companion, obj);
         companion->handler68 = on_arrive;
-        companion->attack = obj->attack;
-        companion->target = obj->target;
+        share_attack(companion, obj);
         gEffectFollower = effect_from_table_obj(companion, 0x173E);
         companion->handlers[2] = NULL;
 
