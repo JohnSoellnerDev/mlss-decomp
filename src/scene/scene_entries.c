@@ -168,7 +168,7 @@ void build_scene_children(struct Room *obj, u32 def)
     obj->walkerCount = obj->charCount + obj->boardCount + obj->enemyCount;
 
     for (slot = 0; slot < 8; slot++)
-        obj->heapBufs[slot] = set_low3_bits(heap_alloc2(0x4C, 1, gSceneObjItemTag, 1), slot);
+        obj->shots[slot] = set_low3_bits(heap_alloc2(0x4C, 1, gSceneObjItemTag, 1), slot);
 }
 
 extern const u8 gTagSblk[];

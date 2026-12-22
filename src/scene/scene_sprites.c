@@ -359,5 +359,5 @@ void sprites_obj_setup_sprites(struct Room *obj, u16 def)
         OBJ_CALL(entry, createSprite, obj->idTable, obj->resList, obj->menu314);
     }
     for (i = 0; i < 8; i++)
-        attached_sprite_obj_setup_sprite(obj->heapBufs[i]);
+        attached_sprite_obj_setup_sprite(obj->shots[i]);
 }

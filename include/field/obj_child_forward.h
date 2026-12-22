@@ -6,14 +6,15 @@
 struct ChildObj;
 struct FieldObj;
 struct FieldObj;
-struct TileObj;
+struct FieldObj;
+struct WaterShot;
 
 /* Base object helpers (OAM, links, positions) and the forwarding of object updates to an attached child. */
 
-void write_oam_entry(struct TileObj *obj, u16 cam_x, u16 cam_y);
-void obj_release_oam(struct TileObj *obj);
-void save_prev_position(struct TileObj *obj);
-struct TileObj *set_low3_bits(struct TileObj *obj, u32 lo3);
+void write_oam_entry(struct WaterShot *obj, u16 camX, u16 camY);
+void obj_release_oam(struct WaterShot *obj);
+void save_prev_position(struct WaterShot *obj);
+struct WaterShot *set_low3_bits(struct WaterShot *obj, u32 lo3);
 s32 obj_link_index(struct FieldObj *obj);
 void update_linked_pos(struct FieldObj *obj, struct FieldObj **entries, u32 a, u32 b);
 u8 update_if_active(struct FieldObj *obj);

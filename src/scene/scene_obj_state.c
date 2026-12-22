@@ -247,14 +247,14 @@ void destroy_obj_children(struct Room *obj)
             OBJ_CALL(e, destroy, 3);
         }
     }
-    heap_free_b(obj->heapBufs[0]);
-    heap_free_b(obj->heapBufs[1]);
-    heap_free_b(obj->heapBufs[2]);
-    heap_free_b(obj->heapBufs[3]);
-    heap_free_b(obj->heapBufs[4]);
-    heap_free_b(obj->heapBufs[5]);
-    heap_free_b(obj->heapBufs[6]);
-    heap_free_b(obj->heapBufs[7]);
+    heap_free_b(obj->shots[0]);
+    heap_free_b(obj->shots[1]);
+    heap_free_b(obj->shots[2]);
+    heap_free_b(obj->shots[3]);
+    heap_free_b(obj->shots[4]);
+    heap_free_b(obj->shots[5]);
+    heap_free_b(obj->shots[6]);
+    heap_free_b(obj->shots[7]);
 }
 
 /* Updates the item children of a scene object: when itemFlag is set, each of the itemCount objects

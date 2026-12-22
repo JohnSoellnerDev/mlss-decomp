@@ -275,7 +275,7 @@ void enemy_tile_move(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut
     }
     else
     {
-        partner = *(struct FieldObj **)((u8 *)owner + (owner->playerSteers) * 4 + 0x28);
+        partner = *(owner->entries + owner->playerSteers);
     }
     dx = partner->posX - ent->posX;
     dy = partner->posY - ent->posY;
@@ -707,7 +707,7 @@ void wait_then_box_check(struct Room *parent, struct FieldObj *obj)
  * waits 0x28 frames and picks a random new wander move (speed and direction from the object's wander table at +0x100). */
 void idle_wander(struct Room *parent, struct FieldObj *obj)
 {
-    u16 *wanderTab = obj->ai.params.wander.speed;
+    u16 *wanderTab = obj->ai.params.table;
     u16 *timer = &obj->ai.waitTimer;
     u16 speed;
 
@@ -726,7 +726,7 @@ void idle_wander(struct Room *parent, struct FieldObj *obj)
     }
     if (!step_pos_xy_c(obj))
     {
-        speed = wanderTab[rand_below(2, mt19937_next()) + 0x18];
+        speed = wanderTab[rand_below(2, mt19937_next()) + WANDER_LENGTH];
         wander_to_edge(obj, speed, ((s16 *)wanderTab)[rand_below(4, mt19937_next())]);
     }
 }
@@ -917,23 +917,23 @@ void behavior_set_obj_state(struct Room *parent, struct FieldObj *obj, u8 state)
     u32 *target_ptr;
     struct FieldObj *target;
 
-    speeds = obj->ai.params.wander.speed;
+    speeds = obj->ai.params.table;
     if (state == 0)
     {
         obj->unk210_5 = 1;
         obj->ai.waitTimer = 0x50;
         speed = speeds[rand_below(4, mt19937_next())];
-        wander_to_edge(obj, speeds[rand_below(2, mt19937_next()) + 0x18], speed);
-        *(u32 *)((u8 *)obj + 0x1A0) = (u32)idle_wander;
+        wander_to_edge(obj, speeds[rand_below(2, mt19937_next()) + WANDER_LENGTH], speed);
+        obj->ai.handler[0] = idle_wander;
     }
     else if (state == 1)
     {
         obj->unk210_5 = 1;
-        *(u32 *)((u8 *)obj + 0x1A0) = (u32)chase_active_entry;
+        obj->ai.handler[0] = chase_active_entry;
     }
     else if (state == 2)
     {
-        *(u32 *)((u8 *)obj + 0x1A0) = (u32)enemy_land_wait_sprite;
+        obj->ai.handler[0] = enemy_land_wait_sprite;
     }
     else if (state == 4)
     {
@@ -964,45 +964,45 @@ void behavior_set_obj_state(struct Room *parent, struct FieldObj *obj, u8 state)
         roll = rand_below(0x64, mt19937_next());
         if (roll > 0x13)
         {
-            *(u32 *)((u8 *)obj + 0x1A0) = (u32)aim_ahead_step;
+            obj->ai.handler[0] = aim_ahead_step;
         }
         else
         {
-            *(u32 *)((u8 *)obj + 0x1A0) = (u32)vertical_step;
+            obj->ai.handler[0] = vertical_step;
         }
     }
     else if (state == 7)
     {
         obj->unk210_5 = 1;
-        *(u32 *)((u8 *)obj + 0x1A0) = (u32)wait_then_box_check;
+        obj->ai.handler[0] = wait_then_box_check;
     }
     else if (state == 9)
     {
         roll = rand_below(4, mt19937_next());
         speed = speeds[roll];
         start_move_to(obj, obj->ai.homeX, obj->ai.homeY, speed, (u8)0);
-        *(u32 *)((u8 *)obj + 0x1A0) = (u32)walk_step_or_restart;
+        obj->ai.handler[0] = walk_step_or_restart;
     }
     else if (state == 0xA)
     {
         roll = rand_below(4, mt19937_next());
-        obj->ai.waitTimer = speeds[roll + 0x14];
-        *(u32 *)((u8 *)obj + 0x1A0) = (u32)tick_store;
-        *(u32 *)((u8 *)obj + 0x1AC) = (u32)idle_wander;
+        obj->ai.waitTimer = speeds[roll + WANDER_WAIT];
+        obj->ai.handler[0] = tick_store;
+        obj->ai.nextHandler = idle_wander;
     }
     else if (state == 0xB)
     {
-        *(u32 *)((u8 *)obj + 0x1A0) = (u32)vertical_step;
+        obj->ai.handler[0] = vertical_step;
     }
     else if (state == 0xC)
     {
         obj->unk210_5 = 0;
-        *(u32 *)((u8 *)obj + 0x1A0) = (u32)sidestep_drift;
+        obj->ai.handler[0] = sidestep_drift;
     }
     else if (state == 0xD)
     {
         obj->unk210_5 = 0;
-        *(u32 *)((u8 *)obj + 0x1A0) = (u32)hop_fall;
+        obj->ai.handler[0] = hop_fall;
     }
 }
 
@@ -1018,10 +1018,10 @@ void state_change_hook(struct Room *parent, struct FieldObj *obj, u8 state)
 
     if (state == 0)
     {
-        u16 *choices = obj->ai.params.wander.speed;
+        u16 *choices = obj->ai.params.table;
         s32 pick = rand_below(4, mt19937_next());
 
-        obj->sprite->animSpeed = choices[pick + 4];
+        obj->sprite->animSpeed = choices[pick + WANDER_ANIM_SPEED];
         obj->sprite->flags.bits.mode = 0;
         obj->state = 4;
     }
@@ -1511,10 +1511,10 @@ void setup_idle_handlers(struct FieldObj *parent, struct FieldObj *obj)
     p->u.enemy.unk33E_4 = 1;
     load_record_fields(obj, 0);
     load_hit_box_words(obj, 0);
-    *(*(u8 **)(((u8 *)p) + 0x294) + 0x23) = 0;
-    *(*(u8 **)(((u8 *)p) + 0x294) + 0x20) = 0x20;
-    *(u32 *)(((u8 *)p) + 0x198) = (u32)enemy_check_owner_box;
-    *(u32 *)(((u8 *)p) + 0x1A0) = (u32)start_axis_wander;
+    p->sprite->frame = 0;
+    p->sprite->animSpeed = 0x20;
+    p->ai.state = enemy_check_owner_box;
+    p->ai.handler[0] = start_axis_wander;
 }
 
 /* The advance_and_step_z walk state with the alt fall: on a type-2 cell its mode goes to 5, then it
@@ -1612,8 +1612,8 @@ void reset_phase_handlers(struct FieldObj *parent, struct FieldObj *obj)
     bytes->u.enemy.unk33E_4 = 1;
     reset_record_fields(obj);
     bytes->ai.timer = 0;
-    *(u32 *)(((u8 *)bytes) + 0x198) = (u32)run_state_handler;
-    *(u32 *)(((u8 *)bytes) + 0x1A0) = (u32)enemy_move_axis;
+    bytes->ai.state = run_state_handler;
+    bytes->ai.handler[0] = enemy_move_axis;
 }
 
 struct VtblEntry
@@ -2434,8 +2434,8 @@ void ai_airborne(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     /* 0x52: its screen y */
     if (shot->disabled || (FIELD_OBJ_BYTE(shot, 0x25) & 0x78) ||
         (*(u32 *)&FIELD_OBJ_BYTE(shot, 0x20C) & (u32)gDispCntHiShadow) != (u32)gDispCntHiShadow ||
-        shot->posZ + shot->zOffset >= higher->posZ + higher->zOffset + 0xF000 ||
-        *(s16 *)((u8 *)shot + 0x52) < 0 || *(s16 *)((u8 *)shot + 0x52) > 0x9F)
+        shot->posZ + shot->zOffset >= higher->posZ + higher->zOffset + 0xF000 || (s16)shot->prevSpriteY < 0 ||
+        (s16)shot->prevSpriteY > 0x9F)
     {
         obj_set_sprite_link(shot, 0);
         roll = rand_below(2, mt19937_next());

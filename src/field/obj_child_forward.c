@@ -4,9 +4,8 @@
 #include "global.h"
 #include "struct/sprite.h"
 #include "struct/field_obj.h"
-#include "struct/tile_obj.h"
-#include "struct/lo3_bits.h"
-#include "struct/bit6_bits.h"
+#include "struct/map_tile.h"
+#include "struct/water_shot.h"
 #include "struct/vt_entry.h"
 #include "struct/obj_vtable.h"
 #include "struct/vt_slot.h"
@@ -26,51 +25,46 @@
 extern const u8 gObjInitChildTag[];
 extern const u8 gFacingTable[];
 
-/* Writes the sprite of obj (obj->oam44) from its position: x and y get the screen X and Y
-   (the position in 8.8 fixed point, less the camera scroll cam_x and cam_y), unkE gets the palette
-   bank from flags0 and the sprite's priority from its Y position. */
-void write_oam_entry(struct TileObj *obj, u16 cam_x, u16 cam_y)
+/* Places the shot's sprite on the screen. */
+void write_oam_entry(struct WaterShot *obj, u16 camX, u16 camY)
 {
-    obj->unk44->x = (obj->unk8 / 0x100) - ((cam_x << 16) >> 16);
-    obj->unk44->y = ((obj->unkC - obj->unk10 - obj->unk14) / 0x100) - ((cam_y << 16) >> 16);
-    obj->unk44->depth = ((((u32) * (u16 *)obj << 21) >> 28) << 12) | (0x800 - (obj->unkC / 0x100));
+    obj->sprite->x = (obj->posX / 0x100) - ((camX << 16) >> 16);
+    obj->sprite->y = ((obj->posY - obj->posZ - obj->zOffset) / 0x100) - ((camY << 16) >> 16);
+    obj->sprite->depth = (obj->depthLayer << 12) | (0x800 - (obj->posY / 0x100));
 }
 
-/* Releases the object's OAM block: takes it off the sprite list and clears flag bit 6 of unk0. */
-void obj_release_oam(struct TileObj *obj)
+/* Ends the shot and takes its sprite off the list. */
+void obj_release_oam(struct WaterShot *obj)
 {
-    unlink_d54(obj->unk44);
-    ((struct Bit6Bits *)&obj->unk0)->bit6 = 0;
+    unlink_d54(obj->sprite);
+    obj->active = 0;
 }
 
 /* Saves the object's current position (x, y, z and height) in its previous-position fields, before the
  * position is moved, so the sweep can compare the two. */
-void save_prev_position(struct TileObj *obj)
+void save_prev_position(struct WaterShot *obj)
 {
-    obj->unk18 = obj->unk8;
-    obj->unk1C = obj->unkC;
-    obj->unk20 = obj->unk10;
-    *(s32 *)&obj->unk24 = obj->unk14;
+    obj->prevX = obj->posX;
+    obj->prevY = obj->posY;
+    obj->prevZ = obj->posZ;
+    obj->prevZOffset = obj->zOffset;
 }
 
 /* Stores the value in the low three bits (lo3) of the byte at field and returns field, so a call can wrap
  * an allocation. */
-struct TileObj *set_low3_bits(struct TileObj *obj, u32 lo3)
+struct WaterShot *set_low3_bits(struct WaterShot *obj, u32 lo3)
 {
-    ((struct Lo3Bits *)obj)->lo3 = lo3;
+    obj->slot = lo3;
     return obj;
 }
 
-/* Returns the link index (bits 29-30 of the linked object's first word, 0-3), or -1 when that object's
- * flags say it has no link. *(u32 *)((u8 *)obj + 0x20) points at the linked object. */
+/* The collision layers of the map cell obj stands on, or -1 unless its floor or its block is level 3. */
 s32 obj_link_index(struct FieldObj *obj)
 {
-    struct TileObj *linked = (struct TileObj *)obj->tile;
+    struct MapTile *tile = obj->tile;
 
-    if ((linked->unk0 & 7) == 3 || (linked->unk2 & 0xF) == 3)
-    {
-        return (*(u32 *)linked << 1) >> 30;
-    }
+    if (tile->floorSlope == 3 || tile->blockShape == 3)
+        return tile->layers;
     return -1;
 }
 

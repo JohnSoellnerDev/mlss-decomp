@@ -294,7 +294,7 @@ struct FieldObjBro
     s32 slideX; /* 0x348: where the bro slid from a slanted cell */
     s32 slideY;
     /* 0x350 */
-    u8 sides : 4; /* sides the contact is on */
+    u16 sides : 4; /* sides the contact is on */
     u8 kind : 2; /* 0 beside, 1 below, 2 on top of it */
     u8 unk350_6 : 1;
     u8 unk350_7 : 1;

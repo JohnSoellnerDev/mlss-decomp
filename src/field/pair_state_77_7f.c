@@ -2,7 +2,6 @@
 
 #include "global.h"
 #include "struct/room.h"
-#include "struct/lo3_bits.h"
 #include "struct/pair_vt_slot.h"
 #include "structs.h"
 #include "field/map_loader.h"
@@ -423,7 +422,7 @@ void pair_state_7a_7f(struct Room *obj)
             obj_set_id(*slotA, 0x1035);
             obj_set_id(*slotB, 0x104C);
             obj->timer26E = 0xF0;
-            (*slotB)->u.bro.onTileCorners = obj_tile_corners_check((struct TileObj *)(*slotB));
+            (*slotB)->u.bro.onTileCorners = obj_tile_corners_check((*slotB));
             (*slotB)->airborne = (*slotB)->u.bro.onTileCorners;
             entry = &obj->entries[2];
             for (i = 0; i < obj->entryCount - 2; i++, entry++)
@@ -474,7 +473,7 @@ void pair_state_7a_7f(struct Room *obj)
                 {
                     struct FieldObj **slotB1 = &obj->subB;
 
-                    if (obj_tile_corners_check((struct TileObj *)(*slotB1)))
+                    if (obj_tile_corners_check((*slotB1)))
                     {
                         obj->subB->posX = obj->subA->posX;
                         obj->subB->posY = obj->subA->posY;
@@ -492,7 +491,7 @@ void pair_state_7a_7f(struct Room *obj)
                 (*slotB)->followsFloor = 1;
             if (FIELD_OBJ_BYTE((*slotB), 0x35A) & 2)
             {
-                (*slotB)->u.bro.onTileCorners = obj_tile_corners_check((struct TileObj *)(*slotB));
+                (*slotB)->u.bro.onTileCorners = obj_tile_corners_check((*slotB));
                 (*slotB)->airborne = (*slotB)->u.bro.onTileCorners;
             }
             if ((*slotB)->u.bro.unk35A_0)

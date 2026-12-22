@@ -38,7 +38,7 @@
 #include "system/agb_main.h"
 #include "struct/bro_slot.h"
 #include "struct/field_map.h"
-#include "struct/tile_obj.h"
+#include "struct/water_shot.h"
 
 extern const u8 gSceneObjClass[];
 extern const u8 gTagTask[];
@@ -213,7 +213,7 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
     o->unk2A9_6 = 0;
     o->unk2A9_7 = 0;
     o->unkF8_3 = a6;
-    half = (u16 *)(((u8 *)o) + 0x1FA);
+    half = &o->timer1FA;
     val = 0xFF00;
     *half = val;
     o->map = NULL;
@@ -222,7 +222,7 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
     o->task310 = 0;
     o->menu314 = 0;
     {
-        u16 *p = (u16 *)(((u8 *)o) + 0x1F6);
+        u16 *p = &o->seqTimer;
         u32 v = 0xFFFF;
 
         *p = v;
@@ -840,7 +840,7 @@ void scene_obj_state_dispatch(struct Room *obj)
             s32 j;
 
             for (j = 0; j < 8; j++)
-                obj->heapBufs[j]->blockMap = obj->map;
+                obj->shots[j]->map = obj->map;
         }
         if (obj->pairMove == PAIR_MOVE_7)
             obj->subA->cellX = obj->subA->cellY = obj->subB->cellX = obj->subB->cellY = -1;

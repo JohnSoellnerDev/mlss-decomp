@@ -301,8 +301,7 @@ void scan_ledge_contact(struct Room *pair, struct FieldObj *sub)
 {
     if (sub->u.bro.underground)
     {
-        obj_scan_contacts((struct TileObj *)sub, (struct TileObj **)((u8 *)pair + 0x30),
-                          pair->entryCount - 2);
+        obj_scan_contacts(sub, &pair->entries[2], pair->entryCount - 2);
         if (obj_probe_ledge(sub) != 0)
         {
             struct BroSlot *frames = sub->u.bro.slot;
@@ -752,8 +751,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
     case 11:
         if (!sub->sprite->flags.bits.animDone)
             break;
-        if (find_obj_contact((struct TileObj *)sub, 1, (struct TileObj **)obj->entries, obj->entryCount) ||
-            probe_obj_cells((struct TileObj *)sub, 1))
+        if (find_obj_contact(sub, 1, obj->entries, obj->entryCount) || probe_obj_cells(sub, 1))
             sub->u.bro.counter = 5;
         else
             sub->u.bro.counter = 0x28;
@@ -775,7 +773,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
         if (--sub->u.bro.counter == 0)
         {
             obj_set_id(sub, 0x1001);
-            obj_release_oam(obj->heapBufs[0]);
+            obj_release_oam(obj->shots[0]);
             obj->gfxState = 0;
             obj->unk246_0 = 1;
         }

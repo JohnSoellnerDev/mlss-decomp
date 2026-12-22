@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/room.h"
-#include "struct/lo3_bits.h"
 #include "struct/bro_stats.h"
 #include "structs.h"
 #include "field/obj_flags.h"
@@ -696,7 +695,7 @@ void pair_frame_update(struct Room *room)
             obj_update_contacts(room, room->subB, room->changingPlaces != 0);
         }
         if (room->phase == ROOM_PLAY && (room->unk208_3 && !room->together) &&
-            room->pairMove != PAIR_MOVE_UNDERGROUND && !obj_on_tile_18((struct TileObj *)room->subB) &&
+            room->pairMove != PAIR_MOVE_UNDERGROUND && !obj_on_tile_18(room->subB) &&
             (room->subA->zOffset == 0 || room->subA->standingOn != -1) &&
             (room->subB->zOffset == 0 || room->subB->standingOn != -1) &&
             (room->subA->posZ + room->subA->zOffset == room->subB->posZ + room->subB->zOffset ||
@@ -796,6 +795,6 @@ void update_sub_frame(struct Room *room, struct FieldObj *bro)
     }
     obj_advance_motion(bro);
     OBJ_CALL(bro, stepTowardGoal);
-    snap_to_tile_edge((struct TileObj *)bro);
+    snap_to_tile_edge(bro);
     update_linked_pos(bro, room->entries, 0, 0);
 }

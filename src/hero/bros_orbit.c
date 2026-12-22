@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/party.h"
 #include "struct/actor.h"
-#include "struct/lo3_bits.h"
 #include "struct/sys.h"
 #include "struct/world.h"
 #include "struct/sprite.h"

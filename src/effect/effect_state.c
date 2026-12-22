@@ -530,7 +530,7 @@ u32 entity_setup_set_flag_bit(struct ScriptTask *owner, void *unused, u32 *cmds)
 }
 
 /* Script command: stores one value of the room in script variable cmd[0]. The word at cmd + 4 picks it: 0 the room
- * number, 1, 2 the camera's position, 3 the number of heapBufs in use, 4 timer26E. */
+ * number, 1, 2 the camera's position, 3 the number of shots in use, 4 timer26E. */
 u32 set_var_from_entry(struct ScriptTask *owner, struct ScriptThread *thread, s16 *cmd, u32 *vars)
 {
     switch (*(u32 *)((u8 *)cmd + 4))

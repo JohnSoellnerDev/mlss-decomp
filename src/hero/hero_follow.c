@@ -7,7 +7,6 @@
 #include "struct/room.h"
 #include "struct/obj_list_head.h"
 #include "struct/sys.h"
-#include "struct/bit6_bits.h"
 #include "struct/bit1_bits.h"
 #include "field/obj_flags.h"
 #include "hero/hero_follow.h"
@@ -730,7 +729,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
         obj->maySwitch = 1;
         sub->state = 3;
         obj_set_id(sub, 0x1001);
-        obj_release_oam(obj->heapBufs[0]);
+        obj_release_oam(obj->shots[0]);
         pair_turn_and_sample(obj, 0);
         break;
     }
@@ -744,9 +743,8 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
 
         contact = 0;
         if (!(sub->u.bro.unk353_2))
-            contact =
-                find_obj_contact((struct TileObj *)sub, 0, (struct TileObj **)obj->entries, obj->entryCount);
-        if ((sub->u.bro.unk353_2) || contact != 0 || probe_obj_cells((struct TileObj *)sub, 0) != 0)
+            contact = find_obj_contact(sub, 0, obj->entries, obj->entryCount);
+        if ((sub->u.bro.unk353_2) || contact != 0 || probe_obj_cells(sub, 0) != 0)
         {
             if (sub->u.bro.mini)
             {
@@ -876,8 +874,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
     case 11:
         if (!sub->sprite->flags.bits.animDone)
             break;
-        if (find_obj_contact((struct TileObj *)sub, 1, (struct TileObj **)obj->entries, obj->entryCount) ||
-            probe_obj_cells((struct TileObj *)sub, 1))
+        if (find_obj_contact(sub, 1, obj->entries, obj->entryCount) || probe_obj_cells(sub, 1))
             sub->u.bro.counter = 5;
         else
             sub->u.bro.counter = 0x28;
@@ -1368,7 +1365,7 @@ u8 overlaps_entry_lists(struct Room *obj, struct FieldObj *sub)
     s32 countB;
     s32 startB;
 
-    if (obj_tile_corners_check((struct TileObj *)sub))
+    if (obj_tile_corners_check(sub))
         return 1;
     if (obj->boardStart != 0)
     {

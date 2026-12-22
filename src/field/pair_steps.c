@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/bit1_bits.h"
-#include "struct/bit6_bits.h"
 #include "struct/room.h"
 #include "structs.h"
 #include "field/obj_child_forward.h"
@@ -32,7 +31,7 @@
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 #include "struct/map_tile.h"
-#include "struct/tile_obj.h"
+#include "struct/water_shot.h"
 
 struct FieldObj;
 
@@ -231,7 +230,7 @@ void update_sub_pair_layers(struct Room *obj)
         obj->subB->u.bro.slot->unk16 |= 0x10;
     if (obj->subA->index == 1 && obj->subA->standingOn != -1)
         obj->subB->u.bro.slot->unk16 |= 0x20;
-    if (obj_on_tile_18((struct TileObj *)obj->subA))
+    if (obj_on_tile_18(obj->subA))
         obj->subB->u.bro.slot->unk16 |= 0x20;
     if (!obj->subA->u.bro.underground)
     {
@@ -528,7 +527,7 @@ void pair_b_state_10_1c(struct Room *obj)
     case 9:
     case 10:
         follow_obj_move_step(obj, (struct FieldObj *)obj->keys);
-        child_forward_obj_step_motion(obj->subA, (struct FieldObj **)((u8 *)obj + 0x28));
+        child_forward_obj_step_motion(obj->subA, obj->entries);
         break;
     }
     pair_call_entry_routine(obj, obj->subA);
@@ -591,7 +590,7 @@ void pair_b_state_10_1c(struct Room *obj)
     case 1:
         if (obj_flags_2b5_07_set(obj->subB))
             break;
-        if (!obj_tile_corners_check((struct TileObj *)obj->subB))
+        if (!obj_tile_corners_check(obj->subB))
         {
             struct FieldObj *b = obj->subB;
             obj->subA->action = 0x14;
@@ -992,7 +991,7 @@ void pair_start_state_3a(struct Room *obj)
         aSprite->animSpeed = value;
         a->animSpeed = value;
     }
-    obj_init_from_table(obj->heapBufs[0], 4, (struct TileObj *)obj->subA, 0);
+    obj_init_from_table(obj->shots[0], 4, obj->subA, 0);
     obj->timer26E = 70;
     obj->inAction = 1;
     set_slot_value(0x56, -1);
@@ -1018,7 +1017,7 @@ void pair_sub_state_3a(struct Room *pair, struct FieldObj *sub)
     value = pair->animSpeed;
     sprite->animSpeed = value;
     sub->animSpeed = value;
-    obj_init_from_table(pair->heapBufs[0], 4, (struct TileObj *)pair->subA, 0);
+    obj_init_from_table(pair->shots[0], 4, pair->subA, 0);
     sub->u.bro.counter = 70;
     pair->inAction = 1;
     set_slot_value(0x56, -1);
@@ -1029,13 +1028,13 @@ void pair_sub_state_3a(struct Room *pair, struct FieldObj *sub)
 u32 pair_slot_kind(struct Room *pair)
 {
     s32 slot;
-    struct TileObj *entry;
+    struct WaterShot *entry;
 
     for (slot = 0; slot < 8; slot++)
     {
-        entry = pair->heapBufs[slot];
-        if (entry->unk0 & 0x40)
-            return (entry->unk0 & 0x38) == 0x10 ? 2 : (entry->unk0 & 0x38) == 0x18 ? 3 : 4;
+        entry = pair->shots[slot];
+        if (entry->active)
+            return entry->kind == 2 ? 2 : entry->kind == 3 ? 3 : 4;
     }
     return pair->pairMove == PAIR_MOVE_WATER;
 }
@@ -1092,7 +1091,7 @@ void pair_state_2e_3a(struct Room *obj)
         obj->subA->u.bro.slot->listPos[0] = obj->subA->u.bro.slot->savedPos[0];
         obj->subA->u.bro.slot->savedPos[0] = 0xFF;
         advance_anim_frame(obj, obj->subA, 0, 0);
-        obj_release_oam(obj->heapBufs[0]);
+        obj_release_oam(obj->shots[0]);
         pair_turn_and_sample(obj, 0);
         return;
     }
@@ -1121,8 +1120,7 @@ void pair_state_2e_3a(struct Room *obj)
                     if (obj->subB->sprite->frame == 4)
                     {
                         obj->waterShots--;
-                        obj_init_from_table(obj->heapBufs[obj->waterShots], 3, (struct TileObj *)obj->subA,
-                                            0);
+                        obj_init_from_table(obj->shots[obj->waterShots], 3, obj->subA, 0);
                         set_slot_value(0x57, -1);
                     }
                 }
@@ -1359,8 +1357,7 @@ void pair_state_2e_3a(struct Room *obj)
             }
             break;
         }
-        obj_init_from_table(obj->heapBufs[obj->waterShots], 2, (struct TileObj *)obj->subA,
-                            obj->timer26E / 4);
+        obj_init_from_table(obj->shots[obj->waterShots], 2, obj->subA, obj->timer26E / 4);
         obj->waterShots++;
         break;
     case 6:

@@ -6,7 +6,6 @@
 #include "struct/sprite.h"
 #include "struct/script.h"
 #include "struct/bits3.h"
-#include "struct/lo3_bits.h"
 #include "stack_arg.h"
 #include "text/text_window.h"
 #include "system/ram_routines.h"
@@ -287,12 +286,12 @@ void enter_zone_entry(struct Room *unused, struct FieldObj *obj, EnemyFn *handle
     u32 choice;
     u16 frames;
 
-    params = obj->ai.params.wander.speed;
+    params = obj->ai.params.table;
     if (!obj->ai.bit2) /* squash not started yet */
     {
         rnd = mt19937_next();
         choice = rand_below(4, rnd);
-        frames = params[choice + 20];
+        frames = params[choice + WANDER_WAIT];
         obj_set_motion_a_08046AA4(obj, TWEEN_TIMED, 0, 0x10, frames);
         obj_advance_axes(obj);
         obj->ai.bit2 = 1;
@@ -324,24 +323,24 @@ void load_anim_tables_plain(struct FieldObj *obj)
     register s16 *tbl asm("r4");
     s8 *rec;
 
-    tbl = obj->ai.params.wander.speed;
+    tbl = obj->ai.params.table;
     rec = obj->ai.rec;
     cpu_set(rec, tbl, 4);
     rec += 8;
-    tbl[4] = rec[0];
-    tbl[5] = rec[1];
+    tbl[WANDER_ANIM_SPEED] = rec[0];
+    tbl[WANDER_ANIM_SPEED + 1] = rec[1];
     rec += 2;
-    tbl[6] = rec[0];
+    tbl[WANDER_ANIM_SPEED + 2] = rec[0];
     rec += 1;
-    tbl[7] = rec[0];
+    tbl[WANDER_ANIM_SPEED + 3] = rec[0];
     rec += 1;
     cpu_set(rec, (u8 *)obj + 0x110, 4);
     rec += 8;
-    tbl[20] = rec[0];
-    tbl[21] = rec[1];
+    tbl[WANDER_WAIT] = rec[0];
+    tbl[WANDER_WAIT + 1] = rec[1];
     rec += 2;
-    tbl[22] = rec[0];
-    tbl[23] = rec[1];
+    tbl[WANDER_WAIT + 2] = rec[0];
+    tbl[WANDER_WAIT + 3] = rec[1];
 }
 
 /* Whether obj can reach target: obj's box, grown by 0x28 as its reach, must overlap the target's
@@ -510,7 +509,7 @@ void obj_seek_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     s16 wanderB;
 
     base58 = &obj->ai;
-    table = obj->ai.params.wander.speed;
+    table = obj->ai.params.table;
     if (find_active_entry(owner, &idx) != 0)
     {
         /* owner->entries[idx] */
@@ -591,7 +590,7 @@ void obj_seek_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     if (stepped == 0)
     {
         pickA = rand_below(2, mt19937_next());
-        wanderA = table[pickA + 0x18];
+        wanderA = table[pickA + WANDER_LENGTH];
         pickB = rand_below(4, mt19937_next());
         wanderB = table[pickB];
         wander_to_edge(obj, wanderA, wanderB);
@@ -659,7 +658,7 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     ByteArg zero = { 0 };
 
     ai = &obj->ai;
-    table = obj->u.enemy.body->ai.params.wander.speed;
+    table = obj->u.enemy.body->ai.params.table;
     target = owner->subA;
     switch (obj->ai.timer)
     {
@@ -675,7 +674,7 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
             obj_clear_flags_2b5_30(obj->u.enemy.body);
             obj_clear_flags_2b5_c0(obj->u.enemy.body);
             obj->u.enemy.body->state = 4;
-            obj->u.enemy.body->sprite->animSpeed = table[rand_below(4, mt19937_next()) + 4];
+            obj->u.enemy.body->sprite->animSpeed = table[rand_below(4, mt19937_next()) + WANDER_ANIM_SPEED];
             bits = (struct Bits *)&FIELD_OBJ_BYTE(obj->u.enemy.body, 0x20C);
             bits->b5 = 0;
             bits->b7 = 0;
@@ -699,8 +698,8 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
             obj_advance_axes(obj->u.enemy.body);
             obj_clear_flags_2b5_30(obj->u.enemy.body);
             obj_clear_flags_2b5_c0(obj->u.enemy.body);
-            obj->u.enemy.body->moveStepZ = table[rand_below(4, mt19937_next()) + 8];
-            obj->u.enemy.body->gravity = (s16)table[rand_below(4, mt19937_next()) + 12];
+            obj->u.enemy.body->moveStepZ = table[rand_below(4, mt19937_next()) + WANDER_JUMP_SPEED];
+            obj->u.enemy.body->gravity = (s16)table[rand_below(4, mt19937_next()) + WANDER_JUMP_GRAVITY];
             obj->u.enemy.body->state = 0;
             dx = target->posX - obj->posX;
             dy = target->posY - obj->posY;
@@ -722,8 +721,8 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
             obj_set_motion_b(obj->u.enemy.body, 2, 0, 5, (u16)((s16)kind_value(3) / 2));
             obj->ai.index = 30;
             obj->u.enemy.body->state = 4;
-            obj->u.enemy.body->sprite->animSpeed = table[rand_below(4, mt19937_next()) + 4];
-            obj->ai.waitTimer = table[rand_below(4, mt19937_next()) + 20];
+            obj->u.enemy.body->sprite->animSpeed = table[rand_below(4, mt19937_next()) + WANDER_ANIM_SPEED];
+            obj->ai.waitTimer = table[rand_below(4, mt19937_next()) + WANDER_WAIT];
             slot[0] = tick_store;
             slot[3] = obj_after_run;
             obj->u.enemy.body->moveDestX = owner->subA->posX;
@@ -795,7 +794,7 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
             obj_set_or_add_pos(obj->u.enemy.body, obj->posX, obj->posY, obj->posZ + obj->zOffset, 1, 0);
             obj_set_active(obj->u.enemy.body, 0);
             obj_set_sprite_link(obj->u.enemy.body, 0);
-            ai->waitTimer = table[rand_below(4, mt19937_next()) + 20];
+            ai->waitTimer = table[rand_below(4, mt19937_next()) + WANDER_WAIT];
             slot[0] = tick_store;
             slot[3] = start_wander_b;
             ai->handler[1] = obj_seek_entry;
@@ -828,7 +827,7 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
             obj_set_or_add_pos(obj->u.enemy.body, obj->posX, obj->posY, obj->posZ + obj->zOffset, 1, 0);
             obj_set_active(obj->u.enemy.body, 0);
             obj_set_sprite_link(obj->u.enemy.body, 0);
-            ai->waitTimer = table[rand_below(4, mt19937_next()) + 20];
+            ai->waitTimer = table[rand_below(4, mt19937_next()) + WANDER_WAIT];
             slot[0] = tick_store;
             slot[3] = start_wander_b;
             ai->handler[1] = obj_seek_entry;
@@ -875,7 +874,7 @@ void obj_init_from_link(struct FieldObj *obj)
     s16 *tbl;
     s8 *rec;
 
-    tbl = obj->ai.params.wander.speed;
+    tbl = obj->ai.params.table;
     obj_set_or_add_pos(obj, obj->u.enemy.body->posX, obj->u.enemy.body->posY,
                        obj->u.enemy.body->posZ + obj->u.enemy.body->zOffset, 1, 0);
     obj->state = 4;
@@ -890,18 +889,18 @@ void obj_init_from_link(struct FieldObj *obj)
 
     rec = obj->ai.rec;
     cpu_set(rec + 0x1C, &obj->ai.params.wander.jumpSpeed[0], 4);
-    tbl[12] = rec[0x24];
-    tbl[13] = rec[0x25];
-    tbl[14] = rec[0x26];
-    tbl[15] = rec[0x27];
-    tbl[4] = rec[0x28];
-    tbl[5] = rec[0x29];
-    tbl[6] = rec[0x2A];
-    tbl[7] = rec[0x2B];
-    tbl[20] = rec[0x2C];
-    tbl[21] = rec[0x2D];
-    tbl[22] = rec[0x2E];
-    tbl[23] = rec[0x2F];
+    tbl[WANDER_JUMP_GRAVITY] = rec[0x24];
+    tbl[WANDER_JUMP_GRAVITY + 1] = rec[0x25];
+    tbl[WANDER_JUMP_GRAVITY + 2] = rec[0x26];
+    tbl[WANDER_JUMP_GRAVITY + 3] = rec[0x27];
+    tbl[WANDER_ANIM_SPEED] = rec[0x28];
+    tbl[WANDER_ANIM_SPEED + 1] = rec[0x29];
+    tbl[WANDER_ANIM_SPEED + 2] = rec[0x2A];
+    tbl[WANDER_ANIM_SPEED + 3] = rec[0x2B];
+    tbl[WANDER_WAIT] = rec[0x2C];
+    tbl[WANDER_WAIT + 1] = rec[0x2D];
+    tbl[WANDER_WAIT + 2] = rec[0x2E];
+    tbl[WANDER_WAIT + 3] = rec[0x2F];
     cpu_set(rec + 0x30, tbl, 4);
 }
 
@@ -924,9 +923,9 @@ void obj_start_walk(struct Room *owner, struct FieldObj *obj, u16 mode, u8 face_
     s32 down;
     struct Bits3 *dirBits;
 
-    params = obj->ai.params.wander.speed;
+    params = obj->ai.params.table;
     pick = rand_below(4, mt19937_next());
-    obj->sprite->animSpeed = params[pick + 4];
+    obj->sprite->animSpeed = params[pick + WANDER_ANIM_SPEED];
     obj->state = 1;
     if (face_target != 0)
     {
@@ -1235,10 +1234,10 @@ void obj_random_cell(struct FieldObj *obj, s32 baseKind)
     s32 idx;
 
     kind = baseKind;
-    table = obj->ai.params.wander.speed;
+    table = obj->ai.params.table;
     idx = rand_below(4, mt19937_next());
     cell = (u8 *)obj->sprite;
-    value = table[idx + 4];
+    value = table[idx + WANDER_ANIM_SPEED];
     cell[0x20] = value;
     obj->state = 1;
     obj_set_cell_coord(obj, kind + gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8], 0);

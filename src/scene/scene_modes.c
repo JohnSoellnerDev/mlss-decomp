@@ -657,7 +657,7 @@ void draw_entity_sprite(struct Room *obj)
     }
     for (i = 0; i < 8; i++)
     {
-        if (*(s16 *)((u8 *)obj->subB + 4) == gSpriteKeyTable[i])
+        if ((s16)obj->subB->action == gSpriteKeyTable[i])
         {
             pair_set_mode(obj, PAIR_MOVE_NONE, 0);
             break;
@@ -702,7 +702,7 @@ ByteArg f;
     }
     obj_destroy_children(obj);
     for (i = 0; i < 8; i++)
-        heap_free_b(obj->heapBufs[i]);
+        heap_free_b(obj->shots[i]);
     if (obj->task310 != NULL)
     {
         obj->task310->vtable = gEntryUpdateTaskClass;

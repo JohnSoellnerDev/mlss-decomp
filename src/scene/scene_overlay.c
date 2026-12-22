@@ -528,13 +528,13 @@ void overlay_update(struct OverlayObj *obj)
                 overlay_delete(obj, 3);
             }
             set_flags_2_3(&owner->task);
-            *((struct OverlayChoice **)((u8 *)owner + 0xE4)) = rec;
-            wait = (u16 *)((u8 *)owner + 0x128);
+            *((struct OverlayChoice **)&owner->e4) = rec;
+            wait = &owner->half128;
             zero = 0;
             *wait = zero;
             owner->startsBattle = 0;
             owner->unkF9_7 = 0;
-            if ((*(*((u8 **)((u8 *)owner + 0x20)))) & 1)
+            if ((*(*((u8 **)&owner->attr20))) & 1)
             {
                 obj_pack_attrs((struct PackObj *)owner);
             }

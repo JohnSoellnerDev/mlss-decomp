@@ -112,8 +112,8 @@ void obj_random_pick(u32 owner, struct FieldObj *obj, u32 *state)
     dist = *(u16 *)(dists + distOfs);
     speed = *(s16 *)(speeds + (rand_below(4, mt19937_next()) << 1));
     wander_to_edge(obj, dist, speed);
-    vx = (u16 *)(((u8 *)obj) + 0x242);
-    vy = (u16 *)(((u8 *)obj) + 0x244);
+    vx = (u16 *)&obj->speedX;
+    vy = (u16 *)&obj->speedY;
     vxRaw = *vx;
     if (vxRaw | *vy)
     {
@@ -147,7 +147,7 @@ void obj_random_enter(struct Room *owner, struct FieldObj *obj, u32 *state)
     else if (moving == 0)
     {
         ofs = rand_below(4, mt19937_next()) * 2;
-        waitTimes = (u16 *)(((u8 *)obj) + 0x128);
+        waitTimes = &obj->ai.params.wander.wait[0];
         wait = *(u16 *)((u8 *)waitTimes + ofs);
         obj->ai.waitTimer = wait;
         obj->speedY = moving;

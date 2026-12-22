@@ -348,7 +348,7 @@ void obj_update_entry(struct Task *task)
     struct FieldObj *unit;
     struct FieldObj *ent;
     u32 n;
-    struct TileObj **blocks;
+    struct WaterShot **shots;
 
     obj = (struct Room *)task->parent;
     if (obj->unk291_0)
@@ -394,7 +394,7 @@ void obj_update_entry(struct Task *task)
     {
         u8 **slots;
 
-        for (i = 0, slots = (u8 **)(((u8 *)obj) + 0xE8); i < 2; i++)
+        for (i = 0, slots = (u8 **)&obj->unkE8; i < 2; i++)
         {
             if (i == 0)
                 sub = obj->subA;
@@ -411,7 +411,7 @@ void obj_update_entry(struct Task *task)
                 sub->zOffset = saved;
             if (e == NULL)
             {
-                e = find_entry_containing(obj->heapBufs[0], (u8 *)(obj->dataD8));
+                e = find_entry_containing(obj->shots[0], (u8 *)(obj->dataD8));
                 if (e == NULL)
                     goto notfound;
             }
@@ -621,7 +621,7 @@ tail:
     ((struct PairHalves *)obj)->h282 = obj->scrollX;
     entries = obj->entries;
     n = obj->entryCount;
-    blocks = obj->heapBufs;
+    shots = obj->shots;
     for (; n != 0; n--, entries++)
     {
         struct FieldObj *o = *entries;
@@ -629,7 +629,7 @@ tail:
         OBJ_CALL(o, storePrevious);
     }
     for (i = 0; i < 8; i++)
-        save_prev_position(blocks[i]);
+        save_prev_position(shots[i]);
 }
 
 extern u8 gBgPalette4Color8Shadow[];

@@ -4401,7 +4401,7 @@ void seek_partner(struct Room *ctx, struct FieldObj *obj)
         {
             return;
         }
-        partner = *(struct FieldObj **)(((u8 *)ctx) + 0x28 + (loc.idx << 2)); /* ctx->party[loc.idx] */
+        partner = *(ctx->entries + loc.idx); /* ctx->party[loc.idx] */
         /* the zone: tile coordinates to pixel centres */
         zone = obj->ai.sensor;
         bounds = loc.box;
@@ -4698,7 +4698,7 @@ void enemy_check_entry_in_box(struct Room *ctx, struct FieldObj *obj, EnemyFn *o
 
     if (find_active_entry(ctx, &slot) != 0)
     {
-        partner = *(struct FieldObj **)(((u8 *)ctx) + 0x28 + (slot << 2)); /* ctx->party[slot] */
+        partner = *(ctx->entries + slot); /* ctx->party[slot] */
         zero = 0;
         cpu_set(&zero, box, 0x01000008); /* fill 8 halfwords with 0 */
         box[0] = obj->posX - 0x2000; /* left */
@@ -4731,7 +4731,7 @@ void probe_zone_point(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
 
     if (find_active_entry(ctx, &loc.idx) != 0)
     {
-        partner = *(struct FieldObj **)(((u8 *)ctx) + 0x28 + (loc.idx << 2));
+        partner = *(ctx->entries + loc.idx);
         bounds = loc.box;
         bounds[0] = *cells * 0x10 + 8;
         cells++;
@@ -5381,7 +5381,7 @@ void enemy_hop_start_kick(struct Room *owner, struct FieldObj *ent, EnemyFn *out
 void enemy_hop_wait_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {
     struct FieldObjAi *ai = &ent->ai;
-    u16 *pauses = ent->ai.params.wander.speed;
+    u16 *pauses = ent->ai.params.table;
     struct Record *rec = ent->ai.rec;
     u16 *waitLeft = &ent->ai.timer;
     s32 left = *waitLeft;
@@ -5408,7 +5408,7 @@ void enemy_hop_wait_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *o
     {
         u32 rnd = mt19937_next();
         s32 pick = rand_below(4, rnd);
-        ai->waitTimer = pauses[pick + 0x14];
+        ai->waitTimer = pauses[pick + WANDER_WAIT];
     }
     out[0] = tick_store;
     out[3] = enemy_hop_start_kick;
@@ -6465,7 +6465,7 @@ struct HoverRec
 void enemy_approach_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {
     struct FieldObjAi *ai = &ent->ai;
-    u16 *table = ent->ai.params.wander.speed;
+    u16 *table = ent->ai.params.table;
     struct EnemyRec *rec = ent->ai.rec;
     u8 *sensor = ent->ai.sensor;
     u8 activeIdx;
@@ -6513,7 +6513,7 @@ void enemy_approach_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *o
             if (hit != 0)
             {
                 pick = rand_below(4, mt19937_next());
-                wait = table[pick + 0x14];
+                wait = table[pick + WANDER_WAIT];
                 ai->waitTimer = wait;
                 out[0] = tick_store;
                 out[3] = enemy_kick_after_probe;
@@ -6562,7 +6562,7 @@ void enemy_init_group_random(struct Room *owner, struct FieldObj *ent)
     ent->u.enemy.unk33E_4 = 1;
     for (n = 1; n < sensor[0] + 1; n++)
     {
-        struct FieldObj *sibling = ((struct FieldObj **)((u8 *)owner + ent->index * 4 + 0x28))[n];
+        struct FieldObj *sibling = (&owner->entries[ent->index])[n];
         sibling->u.enemy.unk33E_4 = 0;
         obj_set_sprite_link(sibling, 0);
         obj_set_active(sibling, 0);
@@ -6643,7 +6643,7 @@ void enemy_state_run_move(struct Room *owner, struct FieldObj *ent)
     }
     for (i = 1; i < ((u8 *)ent->ai.sensor)[0] + 1; i++)
     {
-        sibling = ((struct FieldObj **)((u8 *)owner + ent->index * 4 + 0x28))[i];
+        sibling = (&owner->entries[ent->index])[i];
         if (sibling->ai.bit5 != 0)
         {
             sibling->ai.state = enemy_sibling_noop_state;
@@ -6791,7 +6791,7 @@ void enemy_switch_to_free_partner(struct Room *owner, struct FieldObj *ent, Enem
     limit = ((s16 *)ent->ai.sensor)[0] + 1;
     for (k = 1; k < limit; k++)
     {
-        cand = ((struct FieldObj **)((u8 *)owner + ent->index * 4 + 0x28))[k];
+        cand = (&owner->entries[ent->index])[k];
         if (*(u32 *)&FIELD_OBJ_BYTE(cand, 0x20C) & (u32)gDispCntHiShadow)
             continue;
         if (cand->blinkMode == 1)
@@ -6915,7 +6915,7 @@ void enemy_switch_to_free_partner(struct Room *owner, struct FieldObj *ent, Enem
  * cell reset and the enemy picks a new move. */
 void enemy_step_or_bump_update(struct Room *owner, struct FieldObj *ent)
 {
-    struct FieldObj *bro = ((struct FieldObj **)((u8 *)owner + ent->index * 4 + 0x28))[ent->ai.timer];
+    struct FieldObj *bro = (&owner->entries[ent->index])[ent->ai.timer];
     u8 *sensor = ent->ai.sensor;
     s16 box[8];
     s32 nextX = bro->posX + bro->speedX;

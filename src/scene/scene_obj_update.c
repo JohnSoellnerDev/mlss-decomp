@@ -67,7 +67,7 @@ static inline void dma_cnt_stop(u8 *base)
 /* returns 1 when bits 0-1 of flagsF9 are set, else 0; the result is wider than a byte, so a
    caller that only tests it narrows it to u8 first */
 void obj_update_mode(struct FieldObj *part);
-void write_oam_entry(struct FieldObj *part, s32 x, s32 y);
+void write_oam_entry(struct WaterShot *obj, s32 camX, s32 camY);
 
 /* Per-frame update of the scene object. */
 void scene_obj_update(struct Room *obj)
@@ -77,7 +77,7 @@ void scene_obj_update(struct Room *obj)
     s32 a;
     s32 b;
     struct FieldObj *linked;
-    struct FieldObj **p; /* walks obj->heapBufs (the advance and the OAM loops) */
+    struct WaterShot **p; /* walks obj->shots (the advance and the OAM loops) */
 
     if (obj->slot != -1)
     {
@@ -481,9 +481,9 @@ void scene_obj_update(struct Room *obj)
         {
             s32 i;
 
-            p = (struct FieldObj **)obj->heapBufs;
+            p = obj->shots;
             for (i = 0; i < 8; i++, p++)
-                obj_advance_step((struct TileObj *)(*p), obj->entries, obj->entryCount);
+                obj_advance_step((*p), obj->entries, obj->entryCount);
         }
     }
 
@@ -527,12 +527,12 @@ void scene_obj_update(struct Room *obj)
         {
             s32 j;
 
-            p = (struct FieldObj **)obj->heapBufs;
+            p = obj->shots;
             j = 8;
             for (; j != 0; j--, p++)
             {
                 write_oam_entry(*p, obj->camX, obj->camY);
-                update_footprint_level((struct TileObj *)(*p));
+                update_footprint_level((*p));
             }
         }
     }

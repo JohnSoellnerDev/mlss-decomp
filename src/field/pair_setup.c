@@ -2,7 +2,6 @@
 
 #include "global.h"
 #include "struct/room.h"
-#include "struct/lo3_bits.h"
 #include "struct/pair_vt_slot.h"
 #include "structs.h"
 #include "field/map_loader.h"
@@ -294,7 +293,7 @@ void pair_state_a1_b2_step(struct Room *obj)
     switch ((s16)(obj->subB->action - 0xA1))
     {
     case 0:
-        child_forward_obj_step_motion(obj->subA, (struct FieldObj **)((u8 *)obj + 0x28));
+        child_forward_obj_step_motion(obj->subA, obj->entries);
         obj->timer26E += obj->subA->speedX;
         if (obj->timer26E <= 0x1FFF)
             goto L_post;
@@ -467,7 +466,7 @@ void pair_state_a1_b2_step(struct Room *obj)
     L_7ca:
         obj->subA->speedX = obj->subA->moveSpeed * gSineTable[obj->subA->heading] / 0x4000;
         obj->subA->speedY = -obj->subA->moveSpeed * gCosineTable[obj->subA->heading] / 0x4000;
-        child_forward_obj_step_motion(obj->subA, (struct FieldObj **)((u8 *)obj + 0x28));
+        child_forward_obj_step_motion(obj->subA, obj->entries);
         switch ((s16)obj->subB->action)
         {
         case 0xA5:
@@ -567,7 +566,7 @@ void pair_state_a1_b2_step(struct Room *obj)
             obj->subA->speedY = -obj->subA->moveSpeed * gCosineTable[obj->subA->heading] / 0x4000;
         }
         obj->timer26E += obj->subA->moveSpeed;
-        child_forward_obj_step_motion(obj->subA, (struct FieldObj **)((u8 *)obj + 0x28));
+        child_forward_obj_step_motion(obj->subA, obj->entries);
         if (obj->timer26E > 0x4FFF)
         {
             PART_BITS(obj->subB)->flags210.b3 = PART_BITS(obj->subA)->flags210.b3 = 1;

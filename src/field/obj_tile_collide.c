@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/field_obj.h"
-#include "struct/tile_obj.h"
 #include "struct/field_bits24.h"
 #include "structs.h"
 #include "field/map_loader.h"
@@ -697,8 +696,7 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
     }
 
 corners:
-    if (cellStep == 0 && (obj->airborne || force) && !obj->climbsInAir &&
-        obj_tile_corners_check((struct TileObj *)obj))
+    if (cellStep == 0 && (obj->airborne || force) && !obj->climbsInAir && obj_tile_corners_check(obj))
     {
         obj->posZ += obj->zOffset;
         obj->zOffset = 0;
@@ -1017,22 +1015,22 @@ corners:
 /* Returns 1 when the object (with unk54 0 and mini set) stands on a map tile of kind 0x18,
    either the one at its spot (unk34, unk38) or the one at the far edge of its box (unk38 - unk27C).
    Positions are 8.8 and tiles 16 px, so / 0x1000 gives tile coordinates. */
-u8 obj_on_tile_18(struct TileObj *obj)
+u8 obj_on_tile_18(struct FieldObj *obj)
 {
     struct FieldMap **map;
     struct FieldMap *layer;
     struct MapTile *tile;
 
-    if (obj->unk54 != 0)
+    if (obj->index != 0)
         return 0;
-    if ((obj->flags35B & 8) == 0)
+    if (!obj->u.bro.mini)
         return 0;
     map = &obj->map;
     layer = *map;
-    tile = tile_ptr_at(layer, obj->unk34 / 0x1000, obj->unk38 / 0x1000);
+    tile = tile_ptr_at(layer, obj->prev.posX / 0x1000, obj->prev.posY / 0x1000);
     if (tile->kind == 3)
         return 1;
-    tile = tile_ptr_at(*map, obj->unk34 / 0x1000, (obj->unk38 - obj->unk27C) / 0x1000);
+    tile = tile_ptr_at(*map, obj->prev.posX / 0x1000, (obj->prev.posY - obj->tileBoxDepth) / 0x1000);
     if (tile->kind != 3)
         return 0;
     return 1;
@@ -1040,7 +1038,7 @@ u8 obj_on_tile_18(struct TileObj *obj)
 
 /* Returns 1 when the object would hit a tile at one of the four corners of its footprint at its
  * current height (the base and top of its box, the footprint's width and depth), else 0. */
-u8 obj_tile_corners_check(struct TileObj *obj)
+u8 obj_tile_corners_check(struct FieldObj *obj)
 {
     s32 outA;
     s32 outB;
@@ -1053,15 +1051,15 @@ u8 obj_tile_corners_check(struct TileObj *obj)
     s32 top;
     u32 width;
 
-    width = obj->unk278;
-    leftX = obj->unkC - (width >> 1);
+    width = obj->tileBoxWidth;
+    leftX = obj->posX - (width >> 1);
     rightX = leftX + (width - 0x100);
-    backY = obj->unk10 - (obj->unk27C - 0x100);
-    frontY = obj->unk10;
-    base = obj->unk14 + obj->unk18;
+    backY = obj->posY - (obj->tileBoxDepth - 0x100);
+    frontY = obj->posY;
+    base = obj->posZ + obj->zOffset;
     if (base < 0)
         base = 0;
-    top = obj->unk27A + base;
+    top = obj->tileBoxHeight + base;
 
     tile_query(obj->map, leftX, backY, &outA, &outB, &outC, (u8)1, (u8)1);
     if (base < outA)
@@ -1089,7 +1087,7 @@ u8 obj_tile_corners_check(struct TileObj *obj)
     return 0;
 }
 
-s32 snap_to_tile_edge(struct TileObj *obj)
+s32 snap_to_tile_edge(struct FieldObj *obj)
 {
     s32 outA;
     s32 outB;
@@ -1112,28 +1110,28 @@ s32 snap_to_tile_edge(struct TileObj *obj)
         struct
         {
             u8 lo : 3;
-            u8 dir : 4;
+            u8 sides : 4;
             u8 hi : 1;
         } __attribute__((packed)) bits;
-    } __attribute__((packed)) move;
+    } __attribute__((packed)) hit; /* the byte that holds obj->tileSides */
 
     u32 nibble;
     u32 bit;
     u32 left;
     u8 dirs;
 
-    move.raw = obj->unk25;
-    if (move.bits.dir == 0)
+    hit.raw = FIELD_OBJ_BYTE(obj, 0x25);
+    if (hit.bits.sides == 0)
         return -1;
-    if ((0x78 & obj->unk4C) != 0)
+    if (obj->prev.objSides != 0)
         return -1;
-    if (obj->unk242 != 0 && obj->unk244 != 0)
+    if (obj->speedX != 0 && obj->speedY != 0)
         return -1;
 
     bit = 1;
     left = 4;
-    dirs = (((u32)move.raw << 25) >> 28) & bit;
-    nibble = ((u32)move.raw << 25) >> 28;
+    dirs = (((u32)hit.raw << 25) >> 28) & bit;
+    nibble = ((u32)hit.raw << 25) >> 28;
     while (1)
     {
         bit = (bit << 25) >> 24;
@@ -1150,96 +1148,102 @@ s32 snap_to_tile_edge(struct TileObj *obj)
         return -1;
 
     hits = 0;
-    zTop = obj->unk14 + obj->unk18;
-    top = obj->unk27A + zTop;
+    zTop = obj->posZ + obj->zOffset;
+    top = obj->tileBoxHeight + zTop;
 
-    if (obj->unk242 != 0)
+    if (obj->speedX != 0)
     {
         s32 y;
 
-        if (obj->unk34C != obj->unk10)
+        if (obj->u.bro.slideY != obj->posY)
             return -1;
-        if (obj->unk242 < 0)
+        if (obj->speedX < 0)
         {
-            probeX = obj->unk348 - (obj->unk278 >> 1);
+            probeX = obj->u.bro.slideX - (obj->tileBoxWidth >> 1);
         }
         else
         {
-            s32 x = obj->unk348 - 0x100;
+            s32 x = obj->u.bro.slideX - 0x100;
 
-            probeX = (x + (obj->unk278 >> 1) + 0xFF) & 0xFFFFFF00;
+            probeX = (x + (obj->tileBoxWidth >> 1) + 0xFF) & 0xFFFFFF00;
         }
 
-        y = obj->unk34C;
+        y = obj->u.bro.slideY;
         y += 0x100;
-        probeY = y - obj->unk27C;
+        probeY = y - obj->tileBoxDepth;
         snapY = ((y + 0xFF) & 0xFFFFFF00) - 0x100;
 
-        tile_query(obj->map, probeX, probeY, &outA, &outB, &outC, (u8)1, (u8)((obj->unk20D.byte >> 3) & 1));
+        tile_query(obj->map, probeX, probeY, &outA, &outB, &outC, (u8)1,
+                   (u8)((FIELD_OBJ_BYTE(obj, 0x20D) >> 3) & 1));
         if (zTop < outA || (outB >= 0 && top > outB && zTop < outC) ||
-            ((obj->unk20D.byte & 0x20) != 0 && zTop > outA && zTop != outC))
+            (obj->airborne && zTop > outA && zTop != outC))
             hits = 1;
 
-        tile_query(obj->map, probeX, snapY, &outA, &outB, &outC, (u8)1, (u8)((obj->unk20D.byte >> 3) & 1));
+        tile_query(obj->map, probeX, snapY, &outA, &outB, &outC, (u8)1,
+                   (u8)((FIELD_OBJ_BYTE(obj, 0x20D) >> 3) & 1));
         if (zTop < outA || (outB >= 0 && top > outB && zTop < outC) ||
-            ((obj->unk20D.byte & 0x20) != 0 && zTop > outA && zTop != outC))
+            (obj->airborne && zTop > outA && zTop != outC))
             hits |= 8;
 
         if (hits == 1)
         {
-            obj->unk10 = (obj->unk10 + 0x100) & 0xFFFFFF00;
+            obj->posY = (obj->posY + 0x100) & 0xFFFFFF00;
             return 4;
         }
         if (hits != 8)
             return -1;
-        obj->unk10 = ((obj->unk10 + 0xFF) & 0xFFFFFF00) - 0x100;
+        obj->posY = ((obj->posY + 0xFF) & 0xFFFFFF00) - 0x100;
         return 0;
     }
 
-    if (obj->unk244 == 0)
+    if (obj->speedY == 0)
         return -1;
-    if (obj->unk348 != obj->unkC)
+    if (obj->u.bro.slideX != obj->posX)
         return -1;
-    if (obj->unk244 > 0)
-        edgeY = obj->unk10 + 0x100;
+    if (obj->speedY > 0)
+        edgeY = obj->posY + 0x100;
     else
-        edgeY = obj->unk10 - obj->unk27C;
+        edgeY = obj->posY - obj->tileBoxDepth;
     {
         s32 x;
 
-        w = obj->unk278;
-        x = obj->unkC - (w >> 1);
-        posX = obj->unkC;
+        w = obj->tileBoxWidth;
+        x = obj->posX - (w >> 1);
+        posX = obj->posX;
         snapX = (x + w + 0xFF) & 0xFFFFFF00;
 
-        tile_query(obj->map, x, edgeY, &outA, &outB, &outC, (u8)1, (u8)((obj->unk20D.byte >> 3) & 1));
+        tile_query(obj->map, x, edgeY, &outA, &outB, &outC, (u8)1,
+                   (u8)((FIELD_OBJ_BYTE(obj, 0x20D) >> 3) & 1));
     }
     if (zTop < outA || (outB >= 0 && top > outB && zTop < outC) ||
-        ((obj->unk20D.byte & 0x20) != 0 && zTop > outA && zTop != outC))
+        (obj->airborne && zTop > outA && zTop != outC))
         hits = 1;
 
-    tile_query(obj->map, posX - 0x100, edgeY, &outA, &outB, &outC, (u8)1, (u8)((obj->unk20D.byte >> 3) & 1));
+    tile_query(obj->map, posX - 0x100, edgeY, &outA, &outB, &outC, (u8)1,
+               (u8)((FIELD_OBJ_BYTE(obj, 0x20D) >> 3) & 1));
     if (zTop < outA || (outB >= 0 && top > outB && zTop < outC) ||
-        ((obj->unk20D.byte & 0x20) != 0 && zTop > outA && zTop != outC))
+        (obj->airborne && zTop > outA && zTop != outC))
         hits |= 2;
 
-    tile_query(obj->map, posX, edgeY, &outA, &outB, &outC, (u8)1, (u8)((obj->unk20D.byte >> 3) & 1));
+    tile_query(obj->map, posX, edgeY, &outA, &outB, &outC, (u8)1,
+               (u8)((FIELD_OBJ_BYTE(obj, 0x20D) >> 3) & 1));
     if (zTop < outA || (outB >= 0 && top > outB && zTop < outC) ||
-        ((obj->unk20D.byte & 0x20) != 0 && zTop > outA && zTop != outC))
+        (obj->airborne && zTop > outA && zTop != outC))
         hits |= 4;
 
-    tile_query(obj->map, snapX, edgeY, &outA, &outB, &outC, (u8)1, (u8)((obj->unk20D.byte >> 3) & 1));
+    tile_query(obj->map, snapX, edgeY, &outA, &outB, &outC, (u8)1,
+               (u8)((FIELD_OBJ_BYTE(obj, 0x20D) >> 3) & 1));
     if (zTop < outA || (outB >= 0 && top > outB && zTop < outC) ||
-        ((obj->unk20D.byte & 0x20) != 0 && zTop > outA && zTop != outC))
+        (obj->airborne && zTop > outA && zTop != outC))
         hits |= 8;
 
     if (hits == 1)
     {
-        obj->unkC = (obj->unkC + 0x200) & 0xFFFFFE00;
+        obj->posX = (obj->posX + 0x200) & 0xFFFFFE00;
         return 2;
     }
     if (hits != 8)
         return -1;
-    obj->unkC = (obj->unkC - 0x100) & 0xFFFFFE00;
+    obj->posX = (obj->posX - 0x100) & 0xFFFFFE00;
     return 6;
 }

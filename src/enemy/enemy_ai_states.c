@@ -97,7 +97,7 @@ void enemy_state_wander_run(struct Room *owner, struct FieldObj *ent)
 void enemy_wait_then_wander(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {
     struct FieldObjAi *ai = &ent->ai;
-    u16 *table = ent->ai.params.wander.speed;
+    u16 *table = ent->ai.params.table;
     struct EnemyRec *rec = ent->ai.rec;
     u16 *timer = &ent->ai.timer;
     s32 ticks = *timer;
@@ -124,7 +124,7 @@ void enemy_wait_then_wander(struct Room *owner, struct FieldObj *ent, EnemyFn *o
     {
         u32 rnd = mt19937_next();
         s32 pick = rand_below(4, rnd);
-        ai->waitTimer = table[pick + 0x14];
+        ai->waitTimer = table[pick + WANDER_WAIT];
     }
     out[0] = tick_store;
     out[3] = enemy_wander_random_edge;
@@ -259,7 +259,7 @@ void enemy_move_to_partner_3d(struct Room *owner, struct FieldObj *ent, EnemyFn 
  * enemy_touch_partner_or_step. */
 void enemy_collide_random_kick(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {
-    u16 *table = ent->ai.params.wander.speed;
+    u16 *table = ent->ai.params.table;
     u8 activeSlot;
     s32 variant;
     s32 side;
@@ -276,7 +276,7 @@ void enemy_collide_random_kick(struct Room *owner, struct FieldObj *ent, EnemyFn
         speed = entry[0];
     }
     side = rand_below(2, mt19937_next());
-    kick = table[side + 0x18];
+    kick = table[side + WANDER_LENGTH];
     if (find_active_entry(owner, &activeSlot) != 0)
         partner = *(owner->entries + activeSlot);
     else
@@ -293,7 +293,7 @@ void enemy_collide_random_kick(struct Room *owner, struct FieldObj *ent, EnemyFn
 void enemy_touch_partner_or_step(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {
     struct FieldObjAi *ai = &ent->ai;
-    u16 *table = ent->ai.params.wander.speed;
+    u16 *table = ent->ai.params.table;
     u16 *timer = &ent->ai.timer;
     s32 left = *timer;
     struct FieldObj *partner;
@@ -334,7 +334,7 @@ void enemy_touch_partner_or_step(struct Room *owner, struct FieldObj *ent, Enemy
     }
     {
         s32 pick = rand_below(4, mt19937_next());
-        ai->waitTimer = table[pick + 0x14];
+        ai->waitTimer = table[pick + WANDER_WAIT];
     }
     out[0] = tick_store;
     out[3] = enemy_collide_random_kick;
@@ -672,7 +672,7 @@ static inline u8 touching_partner(struct Room *owner, struct FieldObj *ent, stru
  * playerSteers picks), turns its cell to its facing and goes on to enemy_idle_handler. */
 void enemy_collide_then_idle(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {
-    u16 *table = ent->ai.params.wander.speed;
+    u16 *table = ent->ai.params.table;
     u8 *rec = ent->ai.rec;
     u8 activeIdx;
     u32 partnerIdx;
@@ -698,9 +698,9 @@ void enemy_collide_then_idle(struct Room *owner, struct FieldObj *ent, EnemyFn *
     else
     {
         ent->state = 4;
-        ent->sprite->animSpeed = table[ent->ai.index + 4];
+        ent->sprite->animSpeed = table[ent->ai.index + WANDER_ANIM_SPEED];
         speed = table[ent->ai.index];
-        kick = table[rand_below(2, mt19937_next()) + 0x18];
+        kick = table[rand_below(2, mt19937_next()) + WANDER_LENGTH];
         offX = ent->ai.params.wander.stepXChance;
         offY = ent->ai.params.wander.stepYChance;
         cellOffset = 0;
@@ -727,7 +727,7 @@ void enemy_collide_then_idle(struct Room *owner, struct FieldObj *ent, EnemyFn *
 void enemy_idle_handler(struct Room *owner, struct FieldObj *ent, EnemyFn *state_out)
 {
     struct FieldObjAi *home = &ent->ai;
-    u16 *table = ent->ai.params.wander.speed;
+    u16 *table = ent->ai.params.table;
     u8 *rec = ent->ai.rec;
     struct FieldObj *hero;
     u32 cell;
@@ -790,7 +790,7 @@ void enemy_idle_handler(struct Room *owner, struct FieldObj *ent, EnemyFn *state
     }
     else
     {
-        home->waitTimer = table[rand_below(4, mt19937_next()) + 0x14];
+        home->waitTimer = table[rand_below(4, mt19937_next()) + WANDER_WAIT];
         state_out[0] = tick_store;
         state_out[3] = enemy_collide_then_idle;
     }
@@ -1118,12 +1118,12 @@ void enemy_wander_random_edge(struct Room *owner, struct FieldObj *ent, EnemyFn 
 {
     /* Starts a wander to a random edge of the box: picks a speed and a step count from the enemy's
        table at random, walks to the edge with them, then moves on to enemy_wait_then_wander. */
-    u16 *table = ent->ai.params.wander.speed;
+    u16 *table = ent->ai.params.table;
     s32 distIdx = rand_below(4, mt19937_next());
     u16 speed = table[distIdx];
     s32 stepsIdx = rand_below(2, mt19937_next());
 
-    wander_to_edge(ent, table[stepsIdx + 0x18], speed);
+    wander_to_edge(ent, table[stepsIdx + WANDER_LENGTH], speed);
     out[0] = enemy_wait_then_wander;
 }
 
@@ -2027,7 +2027,7 @@ void enemy_wait_timer(struct Room *owner, struct FieldObj *ent, EnemyFn *state_o
     }
     else
     {
-        struct FieldObj *bro = *(struct FieldObj **)((u8 *)own + broIdx * 4 + 0x28);
+        struct FieldObj *bro = *(own->entries + broIdx);
         u8 *facing = &broIdx;
         s32 (*div)(s32, s32) = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
         s32 dx = bro->posX - ent->posX;
@@ -2135,8 +2135,7 @@ void enemy_chase_step(struct Room *owner, struct FieldObj *ent, EnemyFn *state_o
     u8 *rec = ent->ai.rec;
     struct FieldObj *body = ent->u.enemy.body;
     struct FieldObj *target;
-    u8 *ctx;
-    u8 *anchor;
+    struct FieldObj *lead;
     s32 mirrorX;
     s32 mirrorY;
     s32 zTarget;
@@ -2157,15 +2156,14 @@ void enemy_chase_step(struct Room *owner, struct FieldObj *ent, EnemyFn *state_o
     target = *(owner->entries + active);
     mirrorX = target->posX + (target->posX - ent->posX);
     mirrorY = target->posY + (target->posY - ent->posY);
-    ctx = *(u8 **)((u8 *)owner + 0x200);
-    if (*(s16 *)(ctx + 4) == 0x55)
+    lead = owner->subA;
+    if ((s16)lead->action == 0x55)
     {
-        anchor = *(u8 **)((u8 *)owner + 0x204);
-        zTarget = *(s32 *)(anchor + 0x14) + *(s32 *)(anchor + 0x18) + 0x3600;
+        zTarget = owner->subB->posZ + owner->subB->zOffset + 0x3600;
     }
     else
     {
-        zTarget = *(s32 *)(ctx + 0x14) + 0x1800;
+        zTarget = lead->posZ + 0x1800;
     }
     speed = *(u16 *)(rec + (aiState->index << 1) + 0x2E);
     dx = mirrorX - ent->posX;
@@ -4514,7 +4512,7 @@ void enemy_bump_wait(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {
     struct FieldObjAi *ai = &ent->ai;
     struct Record *rec = ent->ai.rec;
-    u16 *table = ent->ai.params.wander.speed;
+    u16 *table = ent->ai.params.table;
     struct FieldObj *brother;
     s16 box[8];
     u8 activeIdx;
@@ -4547,7 +4545,7 @@ void enemy_bump_wait(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
     if (step_pos_xy_c(ent) == 0)
     {
         s32 pick = rand_below(4, mt19937_next());
-        u16 wait = table[pick + 0x14];
+        u16 wait = table[pick + WANDER_WAIT];
 
         ai->waitTimer = wait;
         out[0] = tick_store;
@@ -4763,7 +4761,7 @@ void enemy_idle_walk(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {
     struct FieldObjAi *ai = &ent->ai;
     struct Record *rec = ent->ai.rec;
-    u16 *table = ent->ai.params.wander.speed;
+    u16 *table = ent->ai.params.table;
     u16 *checkTimer = &ent->ai.timer;
     u32 roll;
 
@@ -4799,7 +4797,7 @@ void enemy_idle_walk(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
     else
     {
         s32 pick = rand_below(4, mt19937_next());
-        u16 wait = table[pick + 0x14];
+        u16 wait = table[pick + WANDER_WAIT];
 
         ai->waitTimer = wait;
         obj_refresh_sub_attr(ent);
@@ -4908,9 +4906,9 @@ void enemy_face_owner(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
  */
 void enemy_place_on_owner(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {
-    u16 *ai = (u16 *)((u8 *)ent + 0x58); /* ai[0xBC] is ent->index, ai[0xBD] ent->unk1D2 */
+    struct FieldObjAi *ai = &ent->ai;
     struct Record *rec = ent->ai.rec;
-    u16 *table = ent->ai.params.wander.speed;
+    u16 *table = ent->ai.params.table;
     struct FieldObj *body = ent->u.enemy.body;
     s32 facing;
     s32 pick;
@@ -4942,7 +4940,7 @@ void enemy_place_on_owner(struct Room *owner, struct FieldObj *ent, EnemyFn *out
     obj_set_active(body, 1);
     obj_set_sprite_link(body, 1);
     pick = rand_below(4, mt19937_next());
-    body->sprite->animSpeed = table[pick + 4];
+    body->sprite->animSpeed = table[pick + WANDER_ANIM_SPEED];
 
     /* swing: centre where the body is, radii and angles from zero */
     body->pivotX = body->posX;
@@ -4958,8 +4956,8 @@ void enemy_place_on_owner(struct Room *owner, struct FieldObj *ent, EnemyFn *out
     body->stretchYStep = 0x140;
 
     /* swing timer: the record's u16 at 0x2A for this enemy's index */
-    timer = *(u16 *)((u8 *)rec + ai[0xBC] * 2 + 0x2A);
-    ai[0xBD] = timer;
+    timer = *(u16 *)((u8 *)rec + ai->index * 2 + 0x2A);
+    ai->waitTimer = timer;
     obj_set_cell_coord(ent, gFrameAttrTable[(ent->dirMode << 4) + ent->dir + 8] + 0x10, 0);
     ent->state = 1;
     ent->sprite->flags.bits.mode = 0;
@@ -4976,7 +4974,7 @@ void enemy_after_step_906c(struct Room *owner, struct FieldObj *ent, EnemyFn *ne
     u8 zero = 0;
     struct FieldObjAi *ai = &ent->ai;
     struct Record *rec = ent->ai.rec;
-    u16 *table = ent->ai.params.wander.speed;
+    u16 *table = ent->ai.params.table;
     struct FieldObj *body = ent->u.enemy.body;
     struct FieldObj *target;
     u8 targetIdx;
@@ -4990,7 +4988,7 @@ void enemy_after_step_906c(struct Room *owner, struct FieldObj *ent, EnemyFn *ne
     /* no active brother: wait, then settle */
     if (find_active_entry(owner, &targetIdx) == 0)
     {
-        ent->ai.waitTimer = table[ent->ai.index + 0x14];
+        ent->ai.waitTimer = table[ent->ai.index + WANDER_WAIT];
         next[0] = tick_store;
         next[3] = enemy_collide_settle;
         return;

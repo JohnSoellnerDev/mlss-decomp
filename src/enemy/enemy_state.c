@@ -173,7 +173,7 @@ void obj_find_active_state(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
     {
         member = ctx->leader;
     }
-    target = (struct FieldObj *)((u32 *)(((u8 *)ctx) + 0x28))[member];
+    target = (struct FieldObj *)((u32 *)&ctx->entries[0])[member];
     axis = gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8];
     switch (axis)
     {
@@ -462,9 +462,9 @@ void obj_link_sprites(struct Room *owner, struct FieldObj *obj)
     {
         obj_apply_state_a(obj);
         obj->ai.state = start_linked_state;
-        if (!obj_try_link_anchor(*(struct FieldObj **)((u8 *)owner + (obj->index * 4) + 0x2C), obj))
+        if (!obj_try_link_anchor(*(owner->entries + obj->index + 1), obj))
         {
-            obj_try_link_anchor(*(struct FieldObj **)((u8 *)owner + (obj->index * 4) + 0x30), obj);
+            obj_try_link_anchor(*(owner->entries + obj->index + 2), obj);
         }
         fields58->waitTimer = 120; /* obj->unk1D2 */
     }

@@ -2,11 +2,9 @@
 
 #include "global.h"
 #include "struct/bit1_bits.h"
-#include "struct/bit6_bits.h"
 #include "struct/hit_entry.h"
 #include "struct/room.h"
 #include "struct/field_obj.h"
-#include "struct/lo3_bits.h"
 #include "struct/vt_slot.h"
 #include "struct/pair_vt_slot.h"
 #include "struct/sprite.h"
@@ -351,8 +349,7 @@ void pair_state_step(struct Room *obj)
         ledger = obj->subA;
         if (ledger->u.bro.underground)
         {
-            obj_scan_contacts((struct TileObj *)ledger, (struct TileObj **)((u8 *)obj + 0x30),
-                              obj->entryCount - 2);
+            obj_scan_contacts(ledger, &obj->entries[2], obj->entryCount - 2);
             if (obj_probe_ledge(ledger) != 0)
             {
                 struct BroSlot *frames = ledger->u.bro.slot;
@@ -912,10 +909,9 @@ void pair_b_state_step(struct Room *obj)
         u32 record;
 
         slotB2 = &obj->subB;
-        if (find_obj_contact((struct TileObj *)(*slotB2), 0, (struct TileObj **)obj->entries,
-                             obj->entryCount) == 0)
+        if (find_obj_contact((*slotB2), 0, obj->entries, obj->entryCount) == 0)
         {
-            if (probe_obj_cells((struct TileObj *)(*slotB2), 0) != 0)
+            if (probe_obj_cells((*slotB2), 0) != 0)
                 (*slotB2)->action = ((*slotB2)->sprite->frame == 3) ? 6 : 7;
         }
         else
@@ -1016,9 +1012,8 @@ void pair_b_state_step(struct Room *obj)
         subB = *slotB;
         if (!subB->sprite->flags.bits.animDone)
             break;
-        if (find_obj_contact((struct TileObj *)subB, 1, (struct TileObj **)obj->entries, obj->entryCount) !=
-                0 ||
-            probe_obj_cells((struct TileObj *)(*slotB), 1) != 0)
+        if (find_obj_contact(subB, 1, obj->entries, obj->entryCount) != 0 ||
+            probe_obj_cells((*slotB), 1) != 0)
             (*slotB)->u.bro.counter = 5;
         else
             (*slotB)->u.bro.counter = 0x28;

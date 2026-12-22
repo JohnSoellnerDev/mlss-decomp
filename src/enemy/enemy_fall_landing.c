@@ -152,7 +152,7 @@ void enemy_hop_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *sta
     if (find_active_entry(owner, &activeIdx) != 0)
         bro = *(owner->entries + activeIdx);
     else
-        bro = *(struct FieldObj **)((u8 *)owner + (owner->playerSteers) * 4 + 0x28);
+        bro = *(owner->entries + owner->playerSteers);
     dx = bro->posX - ent->posX;
     dy = bro->posY - ent->posY;
     dx = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx, 0x10);

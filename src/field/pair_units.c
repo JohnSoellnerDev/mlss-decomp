@@ -197,7 +197,7 @@ void init_sub_unit_table(struct Room *obj, struct FieldObj *unit)
     frame = obj->animSpeed;
     sprite->animSpeed = frame;
     unit->animSpeed = frame;
-    obj_init_from_table(obj->heapBufs[0], 4, (struct TileObj *)obj->subA, 0);
+    obj_init_from_table(obj->shots[0], 4, obj->subA, 0);
     unit->u.bro.counter = 0x46;
     set_slot_value(0x56, -1); /* plays sound 0x56 */
 }
@@ -217,7 +217,7 @@ void release_unit(struct Room *obj, struct FieldObj *unit)
     if (unit->u.bro.joined)
         unit->u.bro.partner->action = 0xF;
     for (i = 0; i < 8; i++)
-        obj_release_oam(obj->heapBufs[i]);
+        obj_release_oam(obj->shots[i]);
     if (unit->index == 0)
         id = 0x1001;
     else

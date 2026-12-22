@@ -7,7 +7,7 @@
 #include "struct/bro_slot.h"
 #include "struct/task.h"
 
-struct TileObj;
+struct WaterShot;
 struct FieldMap;
 
 /* What the bros do together (Room.pairMove, pair_set_mode) */
@@ -57,7 +57,7 @@ struct Room
     void *attr20;
     u8 *blocks;
     struct FieldObj *entries[32]; /* the room's field objects (bros, items, enemies, entities) */
-    struct TileObj *heapBufs[8];
+    struct WaterShot *shots[8]; /* the water the bros spit out */
     u16 *idTable;
     u16 *resList;
     u16 *keys; /* points at the held keys in gSys; bits 4-7: the d-pad */

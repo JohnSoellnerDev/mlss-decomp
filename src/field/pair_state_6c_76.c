@@ -165,7 +165,7 @@ void pair_state_6c_76_step(struct Room *obj)
         {
             s32 idx;
 
-            snap_to_tile_edge((struct TileObj *)(*slotA));
+            snap_to_tile_edge((*slotA));
             update_linked_pos(*slotA, obj->entries, 0, 0);
             idx = obj_link_index(*slotA);
             if (idx >= 0)
@@ -689,7 +689,7 @@ void pair_state_6c_76_step(struct Room *obj)
         try_engage_pair(obj, obj->subA, 1, 1, zero);
         if (FIELD_OBJ_BYTE(obj->subB, 0x35A) & 2)
         {
-            obj->subB->u.bro.onTileCorners = obj_tile_corners_check((struct TileObj *)obj->subB);
+            obj->subB->u.bro.onTileCorners = obj_tile_corners_check(obj->subB);
             obj->subB->airborne = obj->subB->u.bro.onTileCorners;
         }
     }
