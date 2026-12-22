@@ -246,7 +246,7 @@ void pair_frame4_step(struct Room *obj)
                                     (obj->underwater) ? 0xE : 8);
             sub_bits20c(obj->subB)->mode = 1;
             obj->subB->state = 2;
-            obj->subA->heading = FIELD_OBJ_BYTE(obj->subA, 0x24) << 5;
+            obj->subA->heading = obj->subA->dir << 5;
             obj->subA->state = 3;
             obj->subB->linkIndex = obj->subA->linkIndex;
             {
@@ -318,7 +318,7 @@ void pair_frame4_step(struct Room *obj)
         break;
     }
     case 0x29:
-        if ((FIELD_OBJ_BYTE(obj->subA, 0x33C) & 0x7F) == 0x7F)
+        if (obj->subA->u.bro.contactIndex == -1)
         {
             obj->subB->autoPriority = 1;
             obj->subA->autoPriority = 1;
@@ -387,7 +387,7 @@ void pair_frame4_step(struct Room *obj)
         obj->subA->speedX = obj->subA->speedY = 0;
         obj->subA->boxHeight = obj->subA->boxHeight - obj->subB->boxHeight + 0x800;
         obj->subA->tileBoxHeight = obj->subA->tileBoxHeight - obj->subB->tileBoxHeight + 0x800;
-        obj->subA->heading = FIELD_OBJ_BYTE(obj->subA, 0x24) << 5;
+        obj->subA->heading = obj->subA->dir << 5;
         obj->subA->state = 3;
         obj->subB->linkIndex = obj->subA->linkIndex;
         {
@@ -451,7 +451,7 @@ void pair_frame4_step(struct Room *obj)
         }
         obj->subB->state = 3;
         obj_finish_move_step(obj->subB);
-        obj->subB->heading = FIELD_OBJ_BYTE(obj->subB, 0x24) << 5;
+        obj->subB->heading = obj->subB->dir << 5;
         obj->inAction = 0;
         if (turn)
             pair_turn_and_sample(obj, 0);

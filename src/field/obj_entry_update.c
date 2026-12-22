@@ -470,12 +470,11 @@ void obj_update_entry(struct Task *task)
             case 1:
                 if (ent->defWord1.word != 0 && (ent->interacts) && (unit->u.bro.meetsChars) &&
                     ((ent->contactKind == 0 &&
-                      ((FIELD_OBJ_BYTE(unit, 0x33C) << 25) != (FIELD_OBJ_BYTE(unit, 0x33D) << 25) ||
+                      (unit->u.bro.contactIndex != unit->u.bro.prevContactIndex ||
                        (unit->u.bro.contactTool != -1 &&
                         unit->u.bro.contactTool != (s8)unit->u.bro.prevContactTool))) ||
-                     (ent->contactKind == 4 &&
-                      ((FIELD_OBJ_BYTE(unit, 0x33C) << 25) != (FIELD_OBJ_BYTE(unit, 0x33D) << 25) ||
-                       unit->u.bro.pose != unit->u.bro.prevPose)) ||
+                     (ent->contactKind == 4 && (unit->u.bro.contactIndex != unit->u.bro.prevContactIndex ||
+                                                unit->u.bro.pose != unit->u.bro.prevPose)) ||
                      ent->contactKind == 1 ||
                      (((ent->contactKind == 2 && slot->action == 5) ||
                        (ent->contactKind == 3 && slot->action == 6)) &&
@@ -488,12 +487,11 @@ void obj_update_entry(struct Task *task)
             case 2:
                 if (ent->defWord1.word != 0 && (ent->interacts) && (unit->u.bro.meetsBoards) &&
                     ((ent->contactKind == 0 &&
-                      ((FIELD_OBJ_BYTE(unit, 0x33C) << 25) != (FIELD_OBJ_BYTE(unit, 0x33D) << 25) ||
+                      (unit->u.bro.contactIndex != unit->u.bro.prevContactIndex ||
                        (unit->u.bro.contactTool != -1 &&
                         unit->u.bro.contactTool != (s8)unit->u.bro.prevContactTool))) ||
-                     (ent->contactKind == 4 &&
-                      ((FIELD_OBJ_BYTE(unit, 0x33C) << 25) != (FIELD_OBJ_BYTE(unit, 0x33D) << 25) ||
-                       unit->u.bro.pose != unit->u.bro.prevPose)) ||
+                     (ent->contactKind == 4 && (unit->u.bro.contactIndex != unit->u.bro.prevContactIndex ||
+                                                unit->u.bro.pose != unit->u.bro.prevPose)) ||
                      ent->contactKind == 1 ||
                      (((ent->contactKind == 2 && slot->action == 5) ||
                        (ent->contactKind == 3 && slot->action == 6)) &&
@@ -567,9 +565,7 @@ void obj_update_entry(struct Task *task)
                     mode = 2;
                 else
                 {
-                    u32 f = ROOM_BYTE(obj, 0x208);
-
-                    if (((f & 0x10) && unit->index != ((f << 29) >> 31)) || (ent->u.bro.blockIndex & 3) == 1)
+                    if ((obj->together && unit->index != obj->leader) || (ent->u.bro.blockIndex & 3) == 1)
                         mode = 4;
                     else
                         mode = 0;
@@ -791,12 +787,12 @@ u16 *build_sprite_oam(struct Task *task, u16 *oam, u32 part_index, u32 flip)
 
     if ((anim & 0x1E) == 0)
     {
-        x = *(s16 *)((u8 *)obj + 0x242) + gOamPartBaseOffsetTable[side * 2];
+        x = obj->iconsX + gOamPartBaseOffsetTable[side * 2];
         y = obj->iconsY + gOamPartBaseOffsetTable[side * 2 + 1];
     }
     else
     {
-        x = *(s16 *)((u8 *)obj + 0x242) + gOamPartRingOffsetTable[side * 24 + ((u32)(anim << 27) >> 28) * 3];
+        x = obj->iconsX + gOamPartRingOffsetTable[side * 24 + ((u32)(anim << 27) >> 28) * 3];
         y = obj->iconsY + gOamPartRingOffsetTable[side * 24 + ((u32)(anim << 27) >> 28) * 3 + 1];
     }
     if (part->u.bro.slot->blocked)

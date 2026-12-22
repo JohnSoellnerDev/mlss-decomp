@@ -616,7 +616,7 @@ u32 obj_ready_for_step(void *unused, struct FieldObj *obj)
     }
     if (obj->moveStopsAtObjs)
     {
-        if (FIELD_OBJ_BYTE(obj, 0x24) & 0x78)
+        if (obj->objSides)
         {
             return 0;
         }

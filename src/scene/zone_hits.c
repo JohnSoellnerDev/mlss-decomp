@@ -366,7 +366,7 @@ u8 find_active_entry(struct Room *room, u8 *chosen)
     select = ROOM_BYTE(room, 0x208);
     sel = (select << 29) >> 31;
     entry = *(room->entries + sel);
-    if ((entry->active & (((u32)FIELD_OBJ_BYTE(entry, 0x352) << 28) >> 31) & entry->solidToObjs) == 0)
+    if ((entry->active & entry->u.bro.meetsEnemies & entry->solidToObjs) == 0)
     {
         slot = room->entries;
         if ((select & 4) == 0)
@@ -374,7 +374,7 @@ u8 find_active_entry(struct Room *room, u8 *chosen)
             slot++;
         }
         entry = *slot;
-        if ((entry->active & (((u32)FIELD_OBJ_BYTE(entry, 0x352) << 28) >> 31)) == 0)
+        if ((entry->active & entry->u.bro.meetsEnemies) == 0)
         {
             return 0;
         }

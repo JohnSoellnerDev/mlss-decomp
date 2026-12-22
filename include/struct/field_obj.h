@@ -270,7 +270,7 @@ struct FieldObjBro
     u8 meetsChars : 1;
     u8 meetsBoards : 1;
     u8 meetsBlocks : 1;
-    u8 meetsEnemies : 1;
+    u16 meetsEnemies : 1;
     u8 unk352_4 : 1;
     u8 unk352_5 : 1;
     u8 drawnBelowAll : 1; /* he is below the ground */

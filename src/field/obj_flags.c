@@ -590,17 +590,6 @@ void obj_set_base_table(struct FieldObj *obj, u32 flags)
         heap_free_b(obj);
 }
 
-struct FieldBits352
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5 : 1;
-    u8 hi : 2;
-};
-
 /*
  * Constructor of the default field object class: builds the base object (obj_init, which loads
  * object definition `def` when it isn't -1), switches the class table to gObjDefaultClass and
@@ -624,10 +613,10 @@ struct FieldObj *obj_init_defaults(struct FieldObj *obj, s32 def, u32 index)
     obj->u.bro.queueing = 0;
     obj->u.bro.meetsChars = 0;
     obj->u.bro.meetsBoards = 0;
-    ((struct FieldBits352 *)&FIELD_OBJ_BYTE(obj, 0x352))->b2 = 0;
-    ((struct FieldBits352 *)&FIELD_OBJ_BYTE(obj, 0x352))->b3 = 0;
-    ((struct FieldBits352 *)&FIELD_OBJ_BYTE(obj, 0x352))->b4 = 0;
-    ((struct FieldBits352 *)&FIELD_OBJ_BYTE(obj, 0x352))->b5 = 0;
+    obj->u.bro.meetsBlocks = 0;
+    obj->u.bro.meetsEnemies = 0;
+    obj->u.bro.unk352_4 = 0;
+    obj->u.bro.unk352_5 = 0;
     set_u8_bits(&FIELD_OBJ_BYTE(obj, 0x211), 1);
     obj->unk210_7 = 1;
     set_u8_bits(&FIELD_OBJ_BYTE(obj, 0x353), 8);
@@ -773,7 +762,6 @@ void obj_store_attrs(struct FieldObj *obj)
  * is moved to the main sprite plus its offsets and takes the main sprite's priority bits. */
 void obj_place_sprite(struct FieldObj *obj, u16 camX, u16 camY, void *objs)
 {
-    u8 culled;
     s32 sx;
     s32 sy;
 
@@ -781,8 +769,7 @@ void obj_place_sprite(struct FieldObj *obj, u16 camX, u16 camY, void *objs)
     {
         if (obj->visible)
         {
-            culled = FIELD_OBJ_BYTE(obj, 0x216) & 0x20;
-            if (culled == 0)
+            if (!obj->disabled)
             {
                 obj->screenX = sx = obj->posX / 0x100 - (s16)camX;
                 sy = (obj->posY - obj->posZ) / 0x100 - (s16)camY - 3;
@@ -1566,9 +1553,9 @@ void obj_set_slot_value(struct FieldObj *unit, u32 value)
         if ((*slots)->unk13 == -1)
         {
             (*slots)->prev = old;
-            (*slots)->unk13 = (*slots)->pair[(FIELD_OBJ_BYTE(unit, 0x352) >> 7) ^ 1];
+            (*slots)->unk13 = (*slots)->pair[!unit->u.bro.leads];
         }
         (*slots)->value = value;
-        (*slots)->pair[(FIELD_OBJ_BYTE(unit, 0x352) >> 7) ^ 1] = 0;
+        (*slots)->pair[!unit->u.bro.leads] = 0;
     }
 }

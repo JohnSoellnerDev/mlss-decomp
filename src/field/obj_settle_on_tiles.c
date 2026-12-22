@@ -120,8 +120,7 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
 
         /* probe 0: the object's position */
         tile = tile_query(obj->map, obj->posX, obj->posY, &outA, &outB, &outC,
-                          (u8)(!(FIELD_OBJ_BYTE(obj, 0x20D) & 0x20) || obj->climbsInAir),
-                          (u8)(obj->stoppedByTiles != 0));
+                          (u8)(!obj->airborne || obj->climbsInAir), (u8)(obj->stoppedByTiles != 0));
         candA = outA;
         if (tile->floorSlope > 3u)
             candA += 0x1000;
@@ -160,8 +159,7 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
         probeX = bestAX - (obj->floorBoxWidth >> 1);
         probeY = bestAY;
         tile = tile_query(obj->map, probeX, probeY, &outA, &outB, &outC,
-                          (u8)(!(FIELD_OBJ_BYTE(obj, 0x20D) & 0x20) || obj->climbsInAir),
-                          (u8)(obj->stoppedByTiles != 0));
+                          (u8)(!obj->airborne || obj->climbsInAir), (u8)(obj->stoppedByTiles != 0));
         if (tile->floorSlope == 5)
             outA -= obj->floorBoxWidth >> 1;
         if (candA < outA && candB <= outA && bestA < outA)
@@ -194,8 +192,7 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
         probeX = obj->posX + ((obj->floorBoxWidth >> 1) - 0x100);
         probeY = obj->posY;
         tile = tile_query(obj->map, probeX, probeY, &outA, &outB, &outC,
-                          (u8)(!(FIELD_OBJ_BYTE(obj, 0x20D) & 0x20) || obj->climbsInAir),
-                          (u8)(obj->stoppedByTiles != 0));
+                          (u8)(!obj->airborne || obj->climbsInAir), (u8)(obj->stoppedByTiles != 0));
         if (tile->floorSlope == 4)
             outA = outA - ((obj->floorBoxWidth >> 1) - 0x100);
         if (candA < outA && candB <= outA && bestA < outA)
@@ -237,8 +234,7 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
             probeX = obj->posX - (obj->floorBoxWidth >> 1);
             probeY = obj->posY - (obj->floorBoxDepth - 0x100);
             tile = tile_query(obj->map, probeX, probeY, &outA, &outB, &outC,
-                              (u8)(!(FIELD_OBJ_BYTE(obj, 0x20D) & 0x20) || obj->climbsInAir),
-                              (u8)(obj->stoppedByTiles != 0));
+                              (u8)(!obj->airborne || obj->climbsInAir), (u8)(obj->stoppedByTiles != 0));
             if (tile->layers != 0 && (tile->floorSlope != 3 || tile->kind != 8 || tile->blockShape != 3))
                 modeA = tile->layers;
             if (tile->floorSlope == 5)
@@ -286,8 +282,7 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
             probeX = obj->posX + ((obj->floorBoxWidth >> 1) - 0x100);
             probeY = obj->posY - (obj->floorBoxDepth - 0x100);
             tile = tile_query(obj->map, probeX, probeY, &outA, &outB, &outC,
-                              (u8)(!(FIELD_OBJ_BYTE(obj, 0x20D) & 0x20) || obj->climbsInAir),
-                              (u8)(obj->stoppedByTiles != 0));
+                              (u8)(!obj->airborne || obj->climbsInAir), (u8)(obj->stoppedByTiles != 0));
             if (tile->layers != 0 && (tile->floorSlope != 3 || tile->kind != 8 || tile->blockShape != 3))
                 modeB = tile->layers;
             adj = 0;

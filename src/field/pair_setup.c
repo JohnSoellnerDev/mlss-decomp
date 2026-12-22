@@ -4,7 +4,6 @@
 #include "struct/room.h"
 #include "struct/lo3_bits.h"
 #include "struct/pair_vt_slot.h"
-#include "struct/bit1.h"
 #include "structs.h"
 #include "field/map_loader.h"
 #include "field/obj_motion.h"
@@ -126,13 +125,11 @@ void shift_sub_pair_frames(struct Room *obj)
 {
     struct FieldObj **partA;
     struct FieldObj **partB;
-    u8 *flags;
     u8 *framesA;
     u8 *framesB;
     u8 zero;
 
-    flags = &ROOM_BYTE(obj, 0x208);
-    *flags |= 0x10;
+    obj->together = 1;
     update_pair_facing(obj, 1, 1);
     pair_shift_advance(obj, 3);
     partB = &obj->subB;
@@ -157,7 +154,7 @@ void shift_sub_pair_frames(struct Room *obj)
     (*partB)->u.bro.slot->savedPosB[1] = (*partB)->u.bro.slot->listPos[1];
     (*partB)->u.bro.slot->listPos[1] = zero;
 
-    ((struct Bit1 *)flags)->bit0 = 0;
+    obj->maySwitch = 0;
     obj->unk209_7 = 2;
     obj->pairMove = PAIR_MOVE_7;
 }
@@ -199,13 +196,11 @@ void clear_sub_pair(struct Room *obj)
     struct FieldObj **subA;
     struct FieldObj **subB;
     struct FieldObj *partA;
-    u8 *flags;
     u8 *frameA;
     u8 *frameB;
     u16 zero;
 
-    flags = &ROOM_BYTE(obj, 0x208);
-    ((struct Bits8 *)flags)->b4 = 0;
+    obj->together = 0;
     subB = &obj->subB;
     frameB = ((u8 *)(*subB)->u.bro.slot);
     subA = &obj->subA;
@@ -241,7 +236,7 @@ void clear_sub_pair(struct Room *obj)
     partA = *subA;
     partA->moveSpeed = obj->move100;
     partA->walkSpeed = obj->move100;
-    *flags |= 1;
+    obj->maySwitch = 1;
     (*subB)->state = 3;
     (*subA)->state = 3;
     obj->unk209_7 = 0;
@@ -403,7 +398,7 @@ void pair_state_a1_b2_step(struct Room *obj)
         }
     L_54e:
         if ((s16)obj->subA->action == 0xA4 && (s8)obj->field261 == 0)
-            obj->subA->heading = FIELD_OBJ_BYTE(obj->subA, 0x24) << 5;
+            obj->subA->heading = obj->subA->dir << 5;
         obj->unk26A_2 = 0;
         if (obj->subA->moveSpeed > 0xFF && (s8)obj->field261 == 0)
         {
@@ -602,7 +597,7 @@ void pair_state_a1_b2_step(struct Room *obj)
         if (obj->subB->jumpFrame != -1)
             goto L_post;
         obj_finish_move_step(obj->subB);
-        obj->subB->heading = FIELD_OBJ_BYTE(obj->subB, 0x24) << 5;
+        obj->subB->heading = obj->subB->dir << 5;
         obj->subB->state = 3;
         obj->subA->state = 1;
         obj->subB->action = obj->subA->action = 0xAE;
@@ -639,7 +634,7 @@ void pair_state_a1_b2_step(struct Room *obj)
         obj->subB->state = 3;
         obj->subA->state = 3;
         obj->subA->dir += 4;
-        obj->subA->heading = FIELD_OBJ_BYTE(obj->subA, 0x24) << 5;
+        obj->subA->heading = obj->subA->dir << 5;
         obj_set_id(obj->subB, 0x1001);
         obj_set_id(obj->subA, 0x1002);
         sound_stop_song(0xD7);
@@ -689,9 +684,7 @@ L_post:
         goto L_3b4;
     saved18 = obj->subA->zOffset;
     obj->subA->zOffset = 0;
-    {
-        f = OBJ_CALL(obj->subA, stepTowardGoal);
-    }
+    f = OBJ_CALL(obj->subA, stepTowardGoal);
     obj->subA->zOffset = saved18;
     if ((s16)obj->subB->action == 0xA4 && f != 0)
     {
@@ -745,7 +738,7 @@ L_post:
                 if (ok)
                 {
                     obj->timer26E = 0;
-                    obj->subA->heading = FIELD_OBJ_BYTE(obj->subA, 0x24) << 5;
+                    obj->subA->heading = obj->subA->dir << 5;
                     obj->subA->speedX = gSineTable[obj->subA->heading] * 0x200 / 0x4000;
                     obj->subA->speedY = -(gCosineTable[obj->subA->heading] * 0x200) / 0x4000;
                     obj->subA->walkSpeed = obj->subA->moveSpeed = 0x200;

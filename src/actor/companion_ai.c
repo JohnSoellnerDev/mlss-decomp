@@ -571,25 +571,21 @@ void enemy_approach_target_step(struct Room *parent, struct FieldObj *obj)
 void enemy_land_wait_sprite(struct Room *parent, struct FieldObj *obj)
 {
     struct Sprite *cell = obj->sprite;
-    s8 *clearFlags;
-    u8 *setFlags;
 
     if (obj->ai.timer != 0)
     {
         if (cell->frame > 8)
         {
-            clearFlags = &FIELD_OBJ_BYTE(obj, 0x20C);
-            *clearFlags &= ~0x20;
-            *clearFlags &= 0x7F;
-            *clearFlags &= ~0x40;
+            obj->solidToBros = 0;
+            obj->touchable = 0;
+            obj->stoppedByBros = 0;
         }
         /* the frame ends this step */
         if (cell->frame > 13 && cell->frameTime - cell->animSpeed <= 0)
         {
-            setFlags = &FIELD_OBJ_BYTE(obj, 0x20C);
-            *setFlags |= 0x20;
-            *setFlags |= 0x80;
-            *setFlags |= 0x40;
+            obj->solidToBros = 1;
+            obj->touchable = 1;
+            obj->stoppedByBros = 1;
             state_change_hook(parent, obj, 3);
             obj->ai.timer = 0;
         }
@@ -676,17 +672,14 @@ void wait_then_box_check(struct Room *parent, struct FieldObj *obj)
 {
     s16 box[8];
     struct Sprite *cell = obj->sprite;
-    s8 *flags;
-    s8 *mode;
 
     if (obj->ai.timer != 0)
     {
         if (cell->frame > 2)
         {
-            flags = &FIELD_OBJ_BYTE(obj, 0x20C);
-            *flags &= ~0x20;
-            *flags &= 0x7F;
-            *flags &= ~0x40;
+            obj->solidToBros = 0;
+            obj->touchable = 0;
+            obj->stoppedByBros = 0;
         }
         /* the frame ends this step */
         if (cell->frame > 3 && cell->frameTime - cell->animSpeed <= 0)
@@ -699,15 +692,13 @@ void wait_then_box_check(struct Room *parent, struct FieldObj *obj)
     {
         if (cell->frame != 0)
         {
-            u8 *setFlags = &FIELD_OBJ_BYTE(obj, 0x20C);
-            *setFlags |= 0x20;
-            *setFlags |= 0x80;
-            *setFlags |= 0x40;
+            obj->solidToBros = 1;
+            obj->touchable = 1;
+            obj->stoppedByBros = 1;
         }
         if (cell->frame > 2 && cell->frameTime - cell->animSpeed <= 0)
         {
-            mode = &FIELD_OBJ_BYTE(obj, 0x214);
-            *mode &= ~7;
+            obj->state = 0;
             obj_box_to_stack(box, obj, 0x22, 0);
             if (point_in_box(box, obj, 0x7FFF, 0))
             {
@@ -1863,10 +1854,7 @@ void snap_to_linked(struct FieldObj *ent)
     linked->airborne = 0;
     linked->followsFloor = 0;
     linked->shadowKind = 1;
-    {
-        u8 *p = &FIELD_OBJ_BYTE(linked, 0x20F);
-        *p = *p | 4;
-    }
+    linked->hasShadow = 1;
 }
 
 /* Enemy AI step: starts a random walk. wander_to_edge picks a direction that keeps the enemy inside its
@@ -2565,7 +2553,6 @@ void ai_hop_fall(struct Room *unused, struct FieldObj *obj, u32 *slot)
 {
     struct FieldObj *shot;
     struct Vtbl80 *vt;
-    u16 sequence;
 
     shot = obj->u.enemy.body;
     if (shot->active)
@@ -2582,8 +2569,7 @@ void ai_hop_fall(struct Room *unused, struct FieldObj *obj, u32 *slot)
     }
     else
     {
-        sequence = *(u16 *)&FIELD_OBJ_BYTE(shot, 0x212) & 0x180;
-        if (sequence != 0)
+        if (shot->blinkMode)
         {
             return;
         }
@@ -2593,7 +2579,7 @@ void ai_hop_fall(struct Room *unused, struct FieldObj *obj, u32 *slot)
         shot->posZ = obj->posZ;
         shot->zOffset = obj->zOffset;
         shot->blinkMode = 0;
-        obj->moveStepZ = sequence;
+        obj->moveStepZ = 0;
         obj->activeOffscreen = 0;
         obj_set_sprite_link(shot, 0);
         *slot = slot[2];
@@ -3297,7 +3283,6 @@ void companion_chase_tick(struct Room *owner, struct FieldObj *companion)
     struct AiBlock *companionAi;
     struct MethodSlot *method;
     u8 moveResult;
-    u8 locked;
 
     body = companion->u.enemy.body;
     companionAi = (struct AiBlock *)((u8 *)companion + 0x58);
@@ -3309,18 +3294,15 @@ void companion_chase_tick(struct Room *owner, struct FieldObj *companion)
     moveResult = OBJ_CALL(body, stepTowardGoal);
     if (moveResult == 0)
     {
-        locked = FIELD_OBJ_BYTE(body, 0x216) & 0x20;
-        if (locked == 0 && body->active)
+        if (!body->disabled && body->active)
         {
             if (probe_body_hit((struct FieldObj *)owner, body, body->posX, body->posY,
-                               body->posZ + body->zOffset, 1, (u16 *)(u32)locked) == 0)
+                               body->posZ + body->zOffset, 1, (u16 *)(u32)0) == 0)
                 return;
         }
     }
     bodyAi->callback = 0;
-    {
-        body->stoppedByTiles = 1;
-    }
+    body->stoppedByTiles = 1;
     obj_deactivate(body);
     enter_idle_wait(companion, &companionAi->callback);
 }
@@ -3348,7 +3330,7 @@ void entry_switch_handler(struct Room *owner, struct FieldObj *obj, u32 *slot)
         /* the other brother */
         *idxp = !*idxp;
         bro = *(owner->entries + *idxp);
-        if (bro->active & (((u32)FIELD_OBJ_BYTE(bro, 0x352) << 28) >> 31))
+        if (bro->active & bro->u.bro.meetsEnemies)
         {
             if (entry_within_reach(obj, bro) != 0)
             {
@@ -3418,7 +3400,7 @@ void follow_entry_axis(struct Room *owner, struct FieldObj *obj, u32 *handler)
         {
             *idxp = !*idxp;
             partner = *(owner->entries + *idxp);
-            if (!(partner->active & (((u32)FIELD_OBJ_BYTE(partner, 0x352) << 28) >> 31)))
+            if (!(partner->active & partner->u.bro.meetsEnemies))
             {
                 *handler = (u32)entry_switch_handler;
                 return;
@@ -3435,7 +3417,7 @@ void follow_entry_axis(struct Room *owner, struct FieldObj *obj, u32 *handler)
         {
             *idxp = !*idxp;
             partner = *(owner->entries + *idxp);
-            if (!(partner->active & (((u32)FIELD_OBJ_BYTE(partner, 0x352) << 28) >> 31)))
+            if (!(partner->active & partner->u.bro.meetsEnemies))
             {
                 *handler = (u32)entry_switch_handler;
                 return;

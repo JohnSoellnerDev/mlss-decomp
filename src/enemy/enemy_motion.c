@@ -1254,7 +1254,7 @@ void start_linked_state(struct Room *owner, struct FieldObj *obj)
     owner_entry(owner, ((struct HitBox *)((u8 *)obj + 0x100))->linkIndex);
     obj_set_state(obj, 1);
     obj_sync_sub_slot(obj, 0);
-    obj_set_cell_coord(obj, (((u32)FIELD_OBJ_BYTE(obj, 0x24) << 29) >> 30) + 4, 0);
+    obj_set_cell_coord(obj, (obj->dir >> 1) + 4, 0);
     flags_obj_set_mode(obj, 0x10);
     obj->ai.state = obj_link_sprites;
 }
@@ -3732,9 +3732,7 @@ void stub_nop_0813d198(void)
    mode to 4. The first argument is unused. */
 void entity_mode_49(s32 unused, struct FieldObj *obj)
 {
-    u8 *flags = &FIELD_OBJ_BYTE(obj, 0x33E);
-
-    *flags = *flags | 0x10;
+    obj->u.enemy.unk33E_4 = 1;
     obj->ai.state = entity_mode_49_noop;
     obj->state = 4;
 }
@@ -3757,9 +3755,7 @@ void set_update_dispatch(s32 unused, struct FieldObj *obj)
  * setup_random_offset_state, and sets mode to 3. */
 void set_update_dispatch_noop(s32 unused, struct FieldObj *obj)
 {
-    u8 *flags = &FIELD_OBJ_BYTE(obj, 0x33E);
-
-    *flags = *flags | 0x10;
+    obj->u.enemy.unk33E_4 = 1;
     load_record_fields(obj, 0);
     load_hit_box_words(obj, 0);
     obj->ai.state = run_handler_1a0_b;
@@ -4324,7 +4320,7 @@ void place_child_by_stage(struct Room *arg, struct FieldObj *ent, u32 *out)
 
     pick = rand_below(4, mt19937_next());
     ent->unk20D_2 = 0;
-    obj_set_cell_coord(child, 8, ((u32)FIELD_OBJ_BYTE(ent, 0x24) << 29) >> 30);
+    obj_set_cell_coord(child, 8, ent->dir >> 1);
     flags_obj_set_mode(child, (s8)child->ai.params.wander.animSpeed[pick]);
     set_half_23e(child, params->speeds[pick]);
     obj_set_active(child, 1);
@@ -4337,7 +4333,7 @@ void place_child_by_stage(struct Room *arg, struct FieldObj *ent, u32 *out)
     spawnX = ent->posX;
     spawnY = ent->posY;
     spawnZ = ent->posZ + ent->zOffset + 0x600;
-    switch (((u32)FIELD_OBJ_BYTE(ent, 0x24) << 29) >> 29)
+    switch ((u32)ent->dir)
     {
     case DIR8_UP:
         spawnY -= 0x100;
@@ -4355,7 +4351,7 @@ void place_child_by_stage(struct Room *arg, struct FieldObj *ent, u32 *out)
         break;
     }
     obj_set_or_add_pos(child, spawnX, spawnY, spawnZ, 1, 0);
-    obj_set_cell_coord(ent, (((u32)FIELD_OBJ_BYTE(ent, 0x24) << 29) >> 30) + 4, 0);
+    obj_set_cell_coord(ent, (ent->dir >> 1) + 4, 0);
     ent->state = 1;
     sub->waitTimer = params->waitTimes[pick];
     if (sub->waitTimer != 0)
@@ -4404,7 +4400,7 @@ void child_box_state(struct Room *ctx, struct FieldObj *obj)
         obj_set_sprite_link(body, 0);
         obj_set_active(body, 0);
         obj->state = 3;
-        obj_set_cell_coord(obj, ((u32)FIELD_OBJ_BYTE(obj, 0x24) << 29) >> 30, 0);
+        obj_set_cell_coord(obj, obj->dir >> 1, 0);
         obj->ai.state = enter_state_dbc0; /* state */
     }
     else
@@ -4584,7 +4580,7 @@ void probe_contact_move(struct Room *owner, struct FieldObj *ent)
     obj_set_sprite_link(body, 0);
     obj_set_active(body, 0);
     ent->state = 3;
-    obj_set_cell_coord(ent, ((u32)FIELD_OBJ_BYTE(ent, 0x24) << 29) >> 30, 0);
+    obj_set_cell_coord(ent, ent->dir >> 1, 0);
     *(EnemyFn *)(behavior + 0x140) = enter_seek_state; /* ent->unk198 */
 }
 
@@ -4610,10 +4606,9 @@ void enter_seek_state(struct Room *ctx, struct FieldObj *obj)
  * 0x20D, sets flag 0x40 in unk2B6, then enters the seek state. */
 void set_flags_enter_seek(struct Room *ctx, struct FieldObj *obj)
 {
-    u8 *flags = &FIELD_OBJ_BYTE(obj, 0x33E);
     struct Flags20D *bodyFlags;
 
-    *flags = *flags | 0x10;
+    obj->u.enemy.unk33E_4 = 1;
     bodyFlags = (struct Flags20D *)&FIELD_OBJ_BYTE(obj->u.enemy.body, 0x20D);
     bodyFlags->bit2 = 0;
     obj->moveStopsAtObjs = 1;
@@ -4635,9 +4630,7 @@ void refresh_cell_if_changed(struct Room *ctx, struct FieldObj *obj)
     cellByte = &FIELD_OBJ_BYTE(obj, 0x24);
     if (spriteCell == (((u32)*cellByte << 29) >> 30))
     {
-        u8 *flagsByte = &FIELD_OBJ_BYTE(obj, 0x20D);
-
-        *flagsByte = *flagsByte | 4;
+        obj->unk20D_2 = 1;
         obj_set_sprite_link(body, 0);
         obj_set_active(body, 0);
         body->shadowKind = 0;
@@ -4670,9 +4663,7 @@ void enter_state_dbc0(struct Room *ctx, struct FieldObj *obj)
    enters the dbc0 state. */
 void set_flags_enter_dbc0(struct Room *ctx, struct FieldObj *obj)
 {
-    u8 *flagByte = &FIELD_OBJ_BYTE(obj, 0x33E);
-
-    *flagByte = *flagByte | 0x10;
+    obj->u.enemy.unk33E_4 = 1;
     obj->u.enemy.body->unk20D_2 = 0;
     obj->u.enemy.body->stoppedByTiles = 1;
     obj->moveStopsAtObjs = 1;
@@ -4699,9 +4690,7 @@ void enter_state_d8f4(struct Room *ctx, struct FieldObj *obj)
 /* Sets flag 0x10 in unk33E and flag 0x40 in unk2B6, then enters the timed-wait state (enter_state_d8f4). */
 void set_flags_enter_d8f4(struct Room *ctx, struct FieldObj *obj)
 {
-    u8 *flags = &FIELD_OBJ_BYTE(obj, 0x33E);
-
-    *flags = *flags | 0x10;
+    obj->u.enemy.unk33E_4 = 1;
     obj->moveStopsAtObjs = 1;
     enter_state_d8f4(ctx, obj);
 }
@@ -4767,9 +4756,7 @@ void enter_state_d6dc(struct Room *ctx, struct FieldObj *obj)
  * (timer_overlap_state). */
 void set_flags_enter_d6dc(struct Room *ctx, struct FieldObj *obj)
 {
-    u8 *flags = &FIELD_OBJ_BYTE(obj, 0x33E);
-
-    *flags = *flags | 0x10;
+    obj->u.enemy.unk33E_4 = 1;
     obj->moveStopsAtObjs = 1;
     enter_state_d6dc(ctx, obj);
 }
@@ -5030,7 +5017,7 @@ void timed_step_state(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
     {
         if (sprite->flags.bits.animDone)
         {
-            obj_set_cell_coord(obj, (((u32)FIELD_OBJ_BYTE(obj, 0x24) << 29) >> 30) + 4, 0);
+            obj_set_cell_coord(obj, (obj->dir >> 1) + 4, 0);
             pick = rand_below(4, mt19937_next());
             pickOffset = pick << 1;
             holdTimes = (u8 *)obj + 0x136;
@@ -5065,7 +5052,7 @@ void timed_step_state(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
             return;
         }
     }
-    obj_set_cell_coord(obj, (((u32)FIELD_OBJ_BYTE(obj, 0x24) << 29) >> 30) + 8, 0);
+    obj_set_cell_coord(obj, (obj->dir >> 1) + 8, 0);
     sprite->flags.bits.mode = 1;
     sprite->flags.bits.animDone = 0;
     next = finish_state;
@@ -5370,10 +5357,8 @@ void init_state_from_box(void *ctx, struct FieldObj *obj)
 {
     struct Record *rec = obj->ai.rec;
     s16 *params = obj->ai.sensor;
-    u8 *flags;
 
-    flags = &FIELD_OBJ_BYTE(obj, 0x33E);
-    *flags = *flags | 0x10;
+    obj->u.enemy.unk33E_4 = 1;
     reset_record_fields(obj);
     /* hover base: ground z plus the current height above it */
     obj->pivotZ = obj->posZ + obj->zOffset;

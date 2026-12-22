@@ -830,10 +830,10 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
         recA = sub->sprite->anim;
         recB = sub->sprite->frame;
         entry = step & 0x7F;
-        id = gIdTable14b4[entry + ((FIELD_OBJ_BYTE(sub, 0x359) >> 5) << 1)];
+        id = gIdTable14b4[entry + (sub->u.bro.statusIndex << 1)];
         obj_set_id(sub, id);
         obj_load_record(sub->sprite, recA, recB, NULL, 0);
-        sub->sprite->scaleY = gIdTable14b4[(entry + ((FIELD_OBJ_BYTE(sub, 0x359) >> 5) << 1)) + 1];
+        sub->sprite->scaleY = gIdTable14b4[(entry + (sub->u.bro.statusIndex << 1)) + 1];
         if (last != 0)
         {
             obj->gfxState = 0;
@@ -939,11 +939,11 @@ void update_sub_pair_d6ec(struct Room *pair)
         recordA = pair->subA->sprite->anim;
         recordB = pair->subA->sprite->frame;
         spriteIndex = frameCode & 0x7F;
-        spriteId = gPairSpriteIdTable[spriteIndex + ((FIELD_OBJ_BYTE(pair->subA, 0x359) >> 5) << 1)];
+        spriteId = gPairSpriteIdTable[spriteIndex + (pair->subA->u.bro.statusIndex << 1)];
         obj_set_id(pair->subA, spriteId);
         obj_load_record(pair->subA->sprite, recordA, recordB, NULL, 0);
         pair->subA->sprite->scaleY =
-            gPairSpriteIdTable[(spriteIndex + ((FIELD_OBJ_BYTE(pair->subA, 0x359) >> 5) << 1)) + 1];
+            gPairSpriteIdTable[(spriteIndex + (pair->subA->u.bro.statusIndex << 1)) + 1];
         if (lastFrame != 0)
         {
             pair->gfxState = 0;

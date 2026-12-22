@@ -236,17 +236,13 @@ void pair_state_7a_7f(struct Room *obj)
             pair_call_entry_routine(obj, lead);
             obj_advance_motion(lead);
             obj_advance_motion(follow);
-            {
-                OBJ_CALL(lead, stepTowardGoal);
-            }
+            OBJ_CALL(lead, stepTowardGoal);
             follow->posX -= x - lead->posX;
             follow->posY -= y - lead->posY;
             x = follow->posX;
             y = follow->posY;
             pair_call_entry_routine(obj, follow);
-            {
-                OBJ_CALL(follow, stepTowardGoal);
-            }
+            OBJ_CALL(follow, stepTowardGoal);
             if ((s16)follow->action == 0x7D && (FIELD_OBJ_BYTE(follow, 0x25) & 0x78))
             {
                 follow->posX = lead->posX;
@@ -586,8 +582,8 @@ void pair_state_7a_7f(struct Room *obj)
         b0->walkSpeed = *move;
         zero8 = 0;
         zero16 = 0;
-        (*slotB)->heading = FIELD_OBJ_BYTE((*slotB), 0x24) << 5;
-        (*slotA)->heading = FIELD_OBJ_BYTE((*slotA), 0x24) << 5;
+        (*slotB)->heading = (*slotB)->dir << 5;
+        (*slotA)->heading = (*slotA)->dir << 5;
         (*slotB)->state = 3;
         (*slotA)->state = 3;
         obj_set_id(*slotB, 0x1002);

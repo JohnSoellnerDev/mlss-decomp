@@ -300,7 +300,6 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
     s32 frame;
     u32 flip;
     u8 attr;
-    u32 kind;
     u16 bits;
     u32 flags;
 
@@ -347,7 +346,7 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
         u32 dir = obj->defaultRecord;
 
         obj->dir = dir;
-        obj->heading = FIELD_OBJ_BYTE(obj, 0x24) << 5;
+        obj->heading = obj->dir << 5;
         attr = gFrameAttrTable[(obj->dirMode << 4) + (obj->allDirsDrawn << 3) + obj->dir];
         record = attr & 0x7F;
         flip = attr >> 7;
@@ -392,8 +391,7 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
     }
     sub->animSpeed = obj->animSpeed;
     obj->spriteSave.valid = 0;
-    kind = FIELD_OBJ_BYTE(obj, 0x214) & 7;
-    if (kind == 0 || kind == 2 || kind == 3 || kind == 5)
+    if (!obj->state || obj->state == 2 || obj->state == 3 || obj->state == 5)
         sub->flags.bits.hold = 1;
     obj->sprite = sub;
     if (!obj->shapeLoaded)
@@ -429,7 +427,6 @@ void obj_update_special_flag(struct FieldObj *obj)
    5) and unk20, requeues the sprite when visible is set and reloads the part shape. */
 void obj_refresh_anim_state(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
 {
-    u32 kind;
     u8 attr;
 
     if (mode == 0)
@@ -457,8 +454,7 @@ void obj_refresh_anim_state(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
             obj->sprite->gfx.bits.tileCount = width;
     }
     obj->sprite->oam.bits.flipX = flip;
-    kind = FIELD_OBJ_BYTE(obj, 0x214) & 7;
-    if (kind == 0 || kind == 2 || kind == 3 || kind == 5)
+    if (!obj->state || obj->state == 2 || obj->state == 3 || obj->state == 5)
         obj->sprite->flags.bits.hold = 1;
     obj->sprite->animSpeed = obj->animSpeed;
     if (obj->visible)
@@ -524,7 +520,7 @@ void obj_refresh_motion_state(struct FieldObj *obj, u32 force)
             case 0:
             case 1:
             case 4:
-                if ((FIELD_OBJ_BYTE(obj, 0x24) << 29) != (FIELD_OBJ_BYTE(obj, 0x4C) << 29))
+                if (obj->dir != obj->prev.dir)
                 {
                     reload = 1;
                 }
@@ -541,7 +537,7 @@ void obj_refresh_motion_state(struct FieldObj *obj, u32 force)
                 {
                     reload = 1;
                 }
-                else if ((FIELD_OBJ_BYTE(obj, 0x24) << 29) != (FIELD_OBJ_BYTE(obj, 0x4C) << 29))
+                else if (obj->dir != obj->prev.dir)
                 {
                     reload = 1;
                 }

@@ -367,13 +367,13 @@ void obj_reset_anim_code(struct FieldObj *unit)
     code >>= 1;
     unit->u.bro.meetsBoards = code & one;
     code >>= 1;
-    ((struct Bits6Low *)&FIELD_OBJ_BYTE(unit, 0x352))->b2 = code & one;
+    unit->u.bro.meetsBlocks = code & one;
     code >>= 1;
-    ((struct Bits6Low *)&FIELD_OBJ_BYTE(unit, 0x352))->b3 = code & one;
+    unit->u.bro.meetsEnemies = code & one;
     code >>= 1;
-    ((struct Bits6Low *)&FIELD_OBJ_BYTE(unit, 0x352))->b4 = code & one;
+    unit->u.bro.unk352_4 = code & one;
     code >>= 1;
-    ((struct Bits6Low *)&FIELD_OBJ_BYTE(unit, 0x352))->b5 = code & one;
+    unit->u.bro.unk352_5 = code & one;
 }
 
 void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s32 count, u8 flag)

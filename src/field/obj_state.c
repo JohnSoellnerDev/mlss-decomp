@@ -140,27 +140,16 @@ void obj_step_index(struct FieldObj *obj, struct FieldObj *src, u32 advance)
     }
 }
 
-/* state byte: current state in bits 0-2, previous state in bits 3-5 */
-struct StateBits214
-{
-    u8 cur : 3;
-    u8 prev : 3;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-} __attribute__((packed));
-
 /* Sets the object's state, keeping the old one in the state byte as prev. States above 2 also reset unk02
  * from unk24, and state 3 reloads the sub's animation record. Sets bit6 at the end. */
 void obj_set_state(struct FieldObj *obj, u8 state)
 {
-    struct StateBits214 *st = (struct StateBits214 *)&FIELD_OBJ_BYTE(obj, 0x214);
-
-    st->prev = st->cur;
-    st->cur = state;
-    if (st->cur > 2)
+    obj->prevState = obj->state;
+    obj->state = state;
+    if (obj->state > 2)
     {
         u32 v;
-        obj->heading = FIELD_OBJ_BYTE(obj, 0x24) << 5;
+        obj->heading = obj->dir << 5;
         v = FIELD_OBJ_BYTE(obj, 0x214);
         {
             register u32 mask asm("r0") = 7;
@@ -201,7 +190,7 @@ void obj_apply_state_a(struct FieldObj *obj)
         restored = (bits & -8) | prevState;
         *state = restored;
         if (((restored << 29) >> 29) > 2)
-            obj->heading = FIELD_OBJ_BYTE(obj, 0x24) << 5;
+            obj->heading = obj->dir << 5;
         *(s8 *)state &= -0x41;
     }
     if (obj->idOverridden)
@@ -254,7 +243,7 @@ void obj_apply_state_b(struct FieldObj *obj)
         restored = (bits & -8) | prevState;
         *state = restored;
         if (((restored << 29) >> 29) > 2)
-            obj->heading = FIELD_OBJ_BYTE(obj, 0x24) << 5;
+            obj->heading = obj->dir << 5;
         *(s8 *)state &= -0x41;
     }
     if (obj->prevIdOverridden)

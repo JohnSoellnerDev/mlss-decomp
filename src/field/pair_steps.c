@@ -454,8 +454,7 @@ void pair_start_state_10(struct Room *obj)
     if (obj->subA->posZ > obj->subB->posZ)
     {
         u8 layersA = FIELD_OBJ_BYTE(obj->subA, 0x26);
-        u8 layersB = FIELD_OBJ_BYTE(obj->subB, 0x26);
-        if ((((u32)(layersA & layersB)) << 26) >> 30)
+        if ((((u32)(layersA & FIELD_OBJ_BYTE(obj->subB, 0x26))) << 26) >> 30)
             maxHeight = obj->subA->posZ - obj->subB->posZ + 0x20;
     }
     jumpHeight =
@@ -535,9 +534,7 @@ void pair_b_state_10_1c(struct Room *obj)
     }
     pair_call_entry_routine(obj, obj->subA);
     obj_advance_motion(obj->subA);
-    {
-        OBJ_CALL(obj->subA, stepTowardGoal);
-    }
+    OBJ_CALL(obj->subA, stepTowardGoal);
     update_linked_pos(obj->subA, obj->entries, 0, 0);
     if ((u16)(obj->subB->action - 0x19) <= 1)
     {
@@ -554,9 +551,7 @@ void pair_b_state_10_1c(struct Room *obj)
     {
         pair_call_entry_routine(obj, obj->subB);
         obj_advance_motion(obj->subB);
-        {
-            OBJ_CALL(obj->subB, stepTowardGoal);
-        }
+        OBJ_CALL(obj->subB, stepTowardGoal);
         update_linked_pos(obj->subB, obj->entries, 0, 0);
     }
     switch ((s16)(obj->subB->action - 0x10))
@@ -1281,15 +1276,11 @@ void pair_state_2e_3a(struct Room *obj)
     }
     pair_call_entry_routine(obj, obj->subA);
     obj_advance_motion(obj->subA);
-    {
-        OBJ_CALL(obj->subA, stepTowardGoal);
-    }
+    OBJ_CALL(obj->subA, stepTowardGoal);
     update_linked_pos(obj->subA, obj->entries, 0, 0);
     pair_call_entry_routine(obj, obj->subB);
     obj_advance_motion(obj->subB);
-    {
-        OBJ_CALL(obj->subB, stepTowardGoal);
-    }
+    OBJ_CALL(obj->subB, stepTowardGoal);
     update_linked_pos(obj->subB, obj->entries, 0, 0);
     switch ((s16)(obj->subB->action - 0x2E))
     {
@@ -1460,7 +1451,7 @@ void pair_state_2e_3a(struct Room *obj)
             }
             obj->subB->state = 3;
             obj_finish_move_step(obj->subB);
-            obj->subB->heading = FIELD_OBJ_BYTE(obj->subB, 0x24) << 5;
+            obj->subB->heading = obj->subB->dir << 5;
             obj->inAction = 0;
             if (turn)
                 pair_turn_and_sample(obj, 0);
@@ -1535,8 +1526,7 @@ void pair_start_state_1d(struct Room *obj)
     {
         /* type26 bits 4-5: the layers the object stands on */
         u8 layersA = FIELD_OBJ_BYTE(obj->subA, 0x26);
-        u8 layersB = FIELD_OBJ_BYTE(obj->subB, 0x26);
-        if ((((u32)(layersA & layersB)) << 26) >> 30)
+        if ((((u32)(layersA & FIELD_OBJ_BYTE(obj->subB, 0x26))) << 26) >> 30)
             maxHeight = obj->subA->posZ - obj->subB->posZ + 0x24;
     }
     jumpHeight =

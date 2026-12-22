@@ -242,18 +242,16 @@ void enemy_move_to_partner_3d(struct Room *owner, struct FieldObj *ent, void **o
         {
             obj_set_cell_coord(ent, facing + 4, 0);
         }
+        if (--ai->timerB == 0)
         {
-            if (--ai->timerB == 0)
-            {
-                start_move_to_3d(ent, partner->posX + (partner->speedX << 4),
-                                 partner->posY + (partner->speedY << 4), partner->posZ + partner->zOffset,
-                                 ((u16 *)((u8 *)rec + ai->index * 2))[0x18], (u8)0);
-                ai->homeX = ent->posX;
-                ai->homeY = ent->posY;
-                ai->homeZ = ent->posZ;
-                ai->homeDZ = ent->zOffset;
-                *&ai->flags |= ENEMY_AI_MOVING;
-            }
+            start_move_to_3d(ent, partner->posX + (partner->speedX << 4),
+                             partner->posY + (partner->speedY << 4), partner->posZ + partner->zOffset,
+                             ((u16 *)((u8 *)rec + ai->index * 2))[0x18], (u8)0);
+            ai->homeX = ent->posX;
+            ai->homeY = ent->posY;
+            ai->homeZ = ent->posZ;
+            ai->homeDZ = ent->zOffset;
+            *&ai->flags |= ENEMY_AI_MOVING;
         }
     }
     else
@@ -1322,12 +1320,10 @@ void enemy_hop_fall_then_next(struct Room *owner, struct FieldObj *ent, void **o
             ent->moveStepZ += ent->gravity;
         }
     }
+    if (--behavior->timerB == 0)
     {
-        if (--behavior->timerB == 0)
-        {
-            ent->u.enemy.unk33E_3 = 0;
-            out[0] = out[1];
-        }
+        ent->u.enemy.unk33E_3 = 0;
+        out[0] = out[1];
     }
 }
 
@@ -1717,13 +1713,9 @@ void enemy_contact_engage(struct Room *owner, struct FieldObj *ent)
     }
     load_record_fields_scaled(ent, 0);
     ent->shadowKind = 1;
-    {
-        ent->followsFloor = 1;
-    }
+    ent->followsFloor = 1;
     ent->zOffset += 1;
-    {
-        ent->activeOffscreen = 1;
-    }
+    ent->activeOffscreen = 1;
     ent->ai.flags.bits.b1 = 1;
     ent->ai.flags.bits.b0 = 0;
     ent->ai.state = state = obj_state_run_advance;
@@ -1934,29 +1926,19 @@ void enemy_go_dormant(struct Room *owner, struct FieldObj *ent)
 {
     struct FieldObj *body = ent->u.enemy.body;
 
-    {
-        u8 *flags = &FIELD_OBJ_BYTE(ent, 0x33E);
-        *flags = *flags | 0x10;
-    }
+    ent->u.enemy.unk33E_4 = 1;
 
     reset_record_fields(ent);
     ent->ai.timer = 0;
-    {
-        ent->u.enemy.unk33D_3 = 1;
-    }
+    ent->u.enemy.unk33D_3 = 1;
     body->unk20D_2 = 0;
     body->state = 0;
     body->unk210_3 = 0;
-    {
-        body->stoppedByTiles = 1;
-        body->airborne = 0;
-        body->followsFloor = 0;
-    }
+    body->stoppedByTiles = 1;
+    body->airborne = 0;
+    body->followsFloor = 0;
     body->shadowKind = 1;
-    {
-        u8 *flags = &FIELD_OBJ_BYTE(body, 0x20F);
-        *flags = *flags | 0x04;
-    }
+    body->hasShadow = 1;
     obj_set_sprite_link(body, 0);
     obj_set_active(body, 0);
     ent->ai.state = run_state_handler;
@@ -2302,21 +2284,19 @@ void enemy_move_body(struct Room *owner, struct FieldObj *ent, u32 *state_out)
             }
         }
     }
+    if ((!body->active && !body->visible) || (body->tileSides || body->tileContact) || body->disabled ||
+        body->touchedBro || body->prev.objSides != 0 || hit != 0)
     {
-        if ((!body->active && !body->visible) || (body->tileSides || body->tileContact) || body->disabled ||
-            body->touchedBro || body->prev.objSides != 0 || hit != 0)
-        {
-            u8 wait;
+        u8 wait;
 
-            ent->unk20D_2 = 1;
-            obj_set_sprite_link(body, 0);
-            obj_set_active(body, 0);
-            wait = *(u8 *)(*(u16 *)(ai + 0x178) + (u32)rec + 0x3E);
-            *(u16 *)(ai + 0x17A) = wait;
-            *state_out = (u32)tick_store;
-            state_out[3] = (u32)start_wander_b;
-            state_out[1] = (u32)enemy_start_move;
-        }
+        ent->unk20D_2 = 1;
+        obj_set_sprite_link(body, 0);
+        obj_set_active(body, 0);
+        wait = *(u8 *)(*(u16 *)(ai + 0x178) + (u32)rec + 0x3E);
+        *(u16 *)(ai + 0x17A) = wait;
+        *state_out = (u32)tick_store;
+        state_out[3] = (u32)start_wander_b;
+        state_out[1] = (u32)enemy_start_move;
     }
 }
 
@@ -2426,10 +2406,7 @@ void enemy_end_countdown(struct Room *owner, struct FieldObj *ent, u32 *state)
  * clears its mode and the two bits that keep it tracking, then runs the hero contact check again. */
 void enemy_stop_tracking(struct Room *owner, struct FieldObj *ent)
 {
-    {
-        u8 *flags = &FIELD_OBJ_BYTE(ent, 0x33E);
-        *flags = *flags | 0x10;
-    }
+    ent->u.enemy.unk33E_4 = 1;
     obj_set_cell_coord(ent, 5, 0);
     ent->state = 0;
     ent->unk210_3 = 0;
@@ -2858,8 +2835,7 @@ void enemy_push_by_mode(struct Room *owner, struct FieldObj *ent, u32 *state_out
         break;
     }
     ent->state = 4;
-    obj_set_cell_coord(
-        ent, MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((u32)FIELD_OBJ_BYTE(ent, 0x24) << 29) >> 29, 2), 0);
+    obj_set_cell_coord(ent, MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->dir, 2), 0);
     ent->sprite->animSpeed = ((u16 *)params)[*(u16 *)(ai + 0x178) + 4];
     *state_out = (u32)enemy_wait_sense;
 }
@@ -4232,25 +4208,23 @@ void enemy_run_return(struct Room *owner, struct FieldObj *ent, u32 *out)
         }
         *(u16 *)(ai + 0x17C) = 0;
     }
+    if (--ent->moveTime == 0)
     {
-        if (--ent->moveTime == 0)
+        obj_set_sprite_link(ent, 1);
+        ent->solidToBros = 1;
+        ent->touchable = 1;
+        ent->stoppedByBros = 1;
+        ent->savedSolidToBros = 1;
+        ent->unk20D_2 = 1;
+        ent->state = 1;
         {
-            obj_set_sprite_link(ent, 1);
-            ent->solidToBros = 1;
-            ent->touchable = 1;
-            ent->stoppedByBros = 1;
-            ent->savedSolidToBros = 1;
-            ent->unk20D_2 = 1;
-            ent->state = 1;
-            {
-                struct Sprite *sprite = ent->sprite;
-                u32 index = *(u16 *)(ai + 0x178); /* ent->index */
-                u32 rec = *(u32 *)(ai + 0x158);   /* ent->rec */
+            struct Sprite *sprite = ent->sprite;
+            u32 index = *(u16 *)(ai + 0x178); /* ent->index */
+            u32 rec = *(u32 *)(ai + 0x158);   /* ent->rec */
 
-                sprite->animSpeed = *((u8 *)(index + rec) + 6);
-            }
-            out[0] = (u32)enemy_wait_scan;
+            sprite->animSpeed = *((u8 *)(index + rec) + 6);
         }
+        out[0] = (u32)enemy_wait_scan;
     }
 }
 
@@ -4324,10 +4298,7 @@ void enemy_start_guard(struct Room *owner, struct FieldObj *ent, u32 *next)
         *p = *p | 0x10;
     }
     ent->shadowKind = 1;
-    {
-        u8 *p = &FIELD_OBJ_BYTE(ent, 0x20F);
-        *p = *p | 4;
-    }
+    ent->hasShadow = 1;
     ent->state = 1;
     next[0] = (u32)enemy_guard_aim;
 }
@@ -5287,10 +5258,7 @@ void bump_attack_enemy_move_3d_step(struct Room *owner, struct FieldObj *ent, u3
     {
         obj_set_active(body, 0);
         obj_set_sprite_link(body, 0);
-        {
-            u8 *p = &FIELD_OBJ_BYTE(ent, 0x20D);
-            *p = *p | 4;
-        }
+        ent->unk20D_2 = 1;
         *stateOut = (u32)enemy_collide_settle;
     }
 }
@@ -5356,20 +5324,14 @@ void enemy_go_dormant_b(struct Room *owner, struct FieldObj *ent)
 {
     struct FieldObj *body;
 
-    {
-        u8 *p = &FIELD_OBJ_BYTE(ent, 0x33E);
-        *p = *p | 0x10;
-    }
+    ent->u.enemy.unk33E_4 = 1;
 
     body = ent->u.enemy.body;
     body->unk20D_2 = 0;
     reset_record_fields(ent);
     enemy_deactivate_body(ent->u.enemy.body);
     ent->ai.timer = 0;
-    {
-        u8 *p = &FIELD_OBJ_BYTE(ent, 0x33D);
-        *p = *p | 8;
-    }
+    ent->u.enemy.unk33D_3 = 1;
     ent->ai.state = run_state_handler;
     ent->ai.handler[0] = enemy_collide_settle;
 }
@@ -5439,10 +5401,7 @@ void enemy_fall_pos(struct Room *owner, struct FieldObj *ent, u32 *stateOut)
  * to enemy_update_landing with enemy_start_bump as the sub-state. */
 void bump_attack_enemy_reset_idle(struct Room *owner, struct FieldObj *ent)
 {
-    {
-        u8 *flags = &FIELD_OBJ_BYTE(ent, 0x33E);
-        *flags = *flags | 0x10;
-    }
+    ent->u.enemy.unk33E_4 = 1;
     reset_record_fields(ent);
     ent->pivotZ = ent->posZ + ent->zOffset;
     ent->arcPos = 0;
@@ -5537,15 +5496,9 @@ void enemy_deactivate_body(struct FieldObj *body)
     body->airborne = 0;
     body->followsFloor = 0;
     body->stoppedByTiles = 1;
-    {
-        u8 *flags20E = &FIELD_OBJ_BYTE(body, 0x20E);
-        *flags20E = *flags20E | 4;
-    }
+    body->activeOffscreen = 1;
     body->shadowKind = 1;
-    {
-        u8 *flags20F = &FIELD_OBJ_BYTE(body, 0x20F);
-        *flags20F = *flags20F | 4;
-    }
+    body->hasShadow = 1;
     obj_load_record(body->sprite, 0xF, -1, NULL, 0);
 }
 

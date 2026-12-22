@@ -405,7 +405,7 @@ void set_dir_and_offsets(struct Room *obj, u8 dir)
     obj->subA->heading = dir;
     vec = &gDirVectors[((dir >> 5) & 7) << 1];
     dx = (obj->subA->moveSpeed * vec[0]) / 0x100;
-    slowShift = ((u32)FIELD_OBJ_BYTE(obj->subA, 0x353) << 26) >> 30;
+    slowShift = obj->subA->u.bro.slowdown;
     dx >>= slowShift;
     dy = (obj->subA->moveSpeed * vec[1]) / 0x100;
     dy >>= slowShift;
@@ -444,7 +444,7 @@ void follow_obj_move_step(struct Room *obj, struct FieldObj *keys)
     if (obj->entering)
         return;
     lead = obj->subA;
-    if ((FIELD_OBJ_BYTE(lead, 0x2B5) & 7) != 0)
+    if (lead->moveMode != 0)
         return;
     /* zero: busy, which is clear inside this block */
     if (obj->phase == ROOM_PLAY && (zero = FIELD_OBJ_BYTE(lead, 0x351) & 0x40) == 0 && keys != NULL)
@@ -591,7 +591,7 @@ void obj_anim_tick_queue_tiles(struct Room *obj, u32 idx, s32 count)
     u32 kind;
     struct FollowSrc *src;
 
-    if ((FIELD_OBJ_BYTE(part, 0x352) & 0x80) != 0)
+    if (part->u.bro.leads)
     {
         if (count > 0)
             count--;
@@ -603,7 +603,7 @@ void obj_anim_tick_queue_tiles(struct Room *obj, u32 idx, s32 count)
         else if (frame->actionSet == 0x0A)
             count--;
     }
-    frame->listPos[((FIELD_OBJ_BYTE(part, 0x352) >> 7) ^ 1)] = count;
+    frame->listPos[!part->u.bro.leads] = count;
     src = ((struct FollowAnim *)obj->table)->src10;
     tileStart = gRomTileOfsA;
     kind = part->u.bro.slot->action;
@@ -644,8 +644,8 @@ void update_pair_facing(struct Room *obj, u8 stopLead, u8 stopFollower)
                 /* the angle's top 4 bits (16 sectors) map to a direction 0-7 */
                 dir = gRomFacingTable[(angle << 16) >> 28];
                 follower->heading = (dir & 7) << 5;
-                if (((u32)(FIELD_OBJ_BYTE(follower, 0x214) << 29) >> 29) > 2)
-                    ((struct Low3Bits *)&FIELD_OBJ_BYTE(follower, 0x24))->low3 = dir;
+                if ((follower->state) > 2)
+                    follower->dir = dir;
             }
         }
     }
@@ -672,7 +672,7 @@ void obj_state_tick(struct Room *obj, struct FieldObj *sub)
             obj_init_motion(sub, sub->defaultJumpSpeed, sub->defaultGravity, -1);
             sub->action = 2;
             if (sub->index == 0)
-                sfxId = (FIELD_OBJ_BYTE(sub, 0x35B) & 8) ? 0x2F : 0x2B;
+                sfxId = (sub->u.bro.mini) ? 0x2F : 0x2B;
             else
                 sfxId = 0x2B;
             set_slot_value(sfxId, -1);
@@ -743,15 +743,14 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
         struct Sprite *sprite;
 
         contact = 0;
-        if (!(FIELD_OBJ_BYTE(sub, 0x353) & 4))
+        if (!(sub->u.bro.unk353_2))
             contact =
                 find_obj_contact((struct TileObj *)sub, 0, (struct TileObj **)obj->entries, obj->entryCount);
-        if ((FIELD_OBJ_BYTE(sub, 0x353) & 4) || contact != 0 ||
-            probe_obj_cells((struct TileObj *)sub, 0) != 0)
+        if ((sub->u.bro.unk353_2) || contact != 0 || probe_obj_cells((struct TileObj *)sub, 0) != 0)
         {
-            if (FIELD_OBJ_BYTE(sub, 0x35B) & 8)
+            if (sub->u.bro.mini)
             {
-                if (FIELD_OBJ_BYTE(sub, 0x353) & 4)
+                if (sub->u.bro.unk353_2)
                 {
                     if (sub->sprite->frame == 4)
                         sub->action = 9;
@@ -759,11 +758,11 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
                 else if (contact != 0)
                 {
                     entry = obj->entries[sub->u.bro.contactIndex];
-                    kind = FIELD_OBJ_BYTE(entry, 0x20E) & 0x38;
-                    if (kind == 0x20 || (kind == 0x28 && test_flag_stage(obj) > (entry->defWord1.word & 3)))
+                    if (entry->type == 4 ||
+                        (entry->type == 5 && test_flag_stage(obj) > (entry->defWord1.word & 3)))
                     {
-                        FIELD_OBJ_BYTE(sub, 0x353) |= 4;
-                        if ((FIELD_OBJ_BYTE(entry, 0x20E) & 0x38) == 0x28)
+                        sub->u.bro.unk353_2 = 1;
+                        if (entry->type == 5)
                         {
                             serial_schedule(0, 0xF, 0);
                             set_slot_value(0x46, -1);
@@ -777,7 +776,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
             }
             else
             {
-                if (FIELD_OBJ_BYTE(sub, 0x353) & 4)
+                if (sub->u.bro.unk353_2)
                 {
                     if (sub->sprite->frame == 4)
                         sub->action = 9;
@@ -785,11 +784,11 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
                 else if (contact != 0)
                 {
                     entry = obj->entries[sub->u.bro.contactIndex];
-                    kind = FIELD_OBJ_BYTE(entry, 0x20E) & 0x38;
-                    if (kind == 0x20 || (kind == 0x28 && test_flag_stage(obj) > (entry->defWord1.word & 3)))
+                    if (entry->type == 4 ||
+                        (entry->type == 5 && test_flag_stage(obj) > (entry->defWord1.word & 3)))
                     {
-                        FIELD_OBJ_BYTE(sub, 0x353) |= 4;
-                        if ((FIELD_OBJ_BYTE(entry, 0x20E) & 0x38) == 0x28)
+                        sub->u.bro.unk353_2 = 1;
+                        if (entry->type == 5)
                         {
                             serial_schedule(0, 0xF, 0);
                             set_slot_value(0x46, -1);
@@ -808,7 +807,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
             break;
         sprite = sub->sprite;
         record = sprite->anim;
-        if (FIELD_OBJ_BYTE(sub, 0x35B) & 8)
+        if (sub->u.bro.mini)
         {
             if (sprite->frame == 3)
                 record += 10;
@@ -948,7 +947,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
         sub->u.bro.slot->listPos[0] = sub->u.bro.slot->savedPos[0];
         sub->u.bro.slot->savedPos[0] = -1;
         advance_anim_frame(obj, sub, 0, 0);
-        if (!(obj->together) && !(FIELD_OBJ_BYTE(sub, 0x352) & 0x80))
+        if (!(obj->together) && !(sub->u.bro.leads))
         {
             sub->u.bro.slot->savedPosB[0] = sub->u.bro.slot->listPos[0];
             sub->u.bro.slot->listPos[0] = 0;
@@ -984,7 +983,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
         if (obj->fastMoves)
             motion_obj_step_motion(sub);
         update_linked_pos(sub, obj->entries, 0, 0);
-        if ((obj->together) && (FIELD_OBJ_BYTE(sub, 0x352) & 0x80))
+        if ((obj->together) && (sub->u.bro.leads))
         {
             s32 dx = sub->posX - sub->u.bro.partner->posX;
             s32 dy = sub->posY - sub->u.bro.partner->posY;
@@ -1033,7 +1032,7 @@ void reset_sub_object(struct Room *obj, struct FieldObj *sub)
     sub->u.bro.slot->listPos[0] = sub->u.bro.slot->savedPos[0];
     sub->u.bro.slot->savedPos[0] = -1;
     advance_anim_frame(obj, sub, 0, 0);
-    if (!obj->together && (FIELD_OBJ_BYTE(sub, 0x352) & 0x80) == 0)
+    if (!obj->together && !sub->u.bro.leads)
     {
         sub->u.bro.slot->savedPosB[0] = sub->u.bro.slot->listPos[0];
         sub->u.bro.slot->listPos[0] = 0;
@@ -1045,7 +1044,7 @@ void reset_sub_object(struct Room *obj, struct FieldObj *sub)
         struct FieldObj *partner;
 
         sub->u.bro.partner->action = 0;
-        advance_anim_frame(obj, (struct FieldObj *)sub->u.bro.partner, FIELD_OBJ_BYTE(sub, 0x352) >> 7, 0);
+        advance_anim_frame(obj, (struct FieldObj *)sub->u.bro.partner, sub->u.bro.leads, 0);
         partner = sub->u.bro.partner;
         partner->moveSpeed = ((u16)obj->move100);
         partner->walkSpeed = ((u16)obj->move100);
@@ -1067,7 +1066,7 @@ void obj_step_if_ready(struct Room *obj, u32 animFlag)
     if (obj->unk291_0)
         goto advance;
     lead = obj->subA;
-    if ((FIELD_OBJ_BYTE(lead, 0x2B5) & 8) != 0)
+    if (lead->moveHeld)
         goto advance;
     if (animFlag == 0)
         goto advance;
@@ -1645,20 +1644,14 @@ void follow_anchor(struct Room *obj, u32 allowMove)
         return;
     follower = obj->subB;
     anchor = obj->subA;
-    {
-        struct Bits8 *bits = (struct Bits8 *)&FIELD_OBJ_BYTE(anchor, 0x20C);
 
-        bits->b5 = 0;
-        bits->b7 = 0;
-        bits->b6 = 0;
-    }
-    {
-        struct Bits8 *bits = (struct Bits8 *)&FIELD_OBJ_BYTE(follower, 0x20C);
+    anchor->solidToBros = 0;
+    anchor->touchable = 0;
+    anchor->stoppedByBros = 0;
 
-        bits->b5 = 0;
-        bits->b7 = 0;
-        bits->b6 = 0;
-    }
+    follower->solidToBros = 0;
+    follower->touchable = 0;
+    follower->stoppedByBros = 0;
     spotX = anchor->posX;
     spotY = anchor->posY;
     spotAngle = (anchor->dir ^ 4) << 5;
@@ -1859,7 +1852,7 @@ void select_sub_pair(struct Room *obj)
 {
     u32 savedMid8;
 
-    ((struct PairFlagBits32 *)obj)->lead ^= 1;
+    obj->leader ^= 1;
     obj->changingPlaces = 0;
     obj->together = 1;
     obj->switching = 0;
@@ -1867,7 +1860,7 @@ void select_sub_pair(struct Room *obj)
     gEffectState->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = obj->leader;
     gEffectState->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = obj->cameraTarget;
     obj->subA = obj->entries[obj->leader];
-    obj->subB = obj->entries[((struct PairFlagBits32 *)obj)->lead ^ 1];
+    obj->subB = obj->entries[obj->leader ^ 1];
     obj->subA->u.bro.slot->button = 1;
     obj->subA->u.bro.slot->switchButton = 0x100;
     obj->subB->u.bro.slot->button = 2;
@@ -1971,7 +1964,7 @@ static inline void pair_sub_set_land_id(struct FieldObj *sub)
 
     if (sub->index == 0)
     {
-        if (FIELD_OBJ_BYTE(sub, 0x35B) & 8)
+        if (sub->u.bro.mini)
             id = 0x103C;
         else
             id = 0x103B;
@@ -2023,7 +2016,7 @@ u32 try_engage_pair(struct Room *obj, struct FieldObj *other, u8 engage, u8 zone
 
                 set_object_mode(obj, 2, 0x10, 0, 0xFFFF, 0xFFFF);
                 obj->subA->u.bro.busy = 1;
-                *(&FIELD_OBJ_BYTE(obj->subB, 0x351)) |= 0x40;
+                obj->subB->u.bro.busy = 1;
                 obj->phase = ROOM_CHANGE_ROOM;
                 return 1;
             }

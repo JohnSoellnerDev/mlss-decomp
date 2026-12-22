@@ -11,7 +11,6 @@
 #include "struct/obj_vtable.h"
 #include "struct/vt_slot.h"
 #include "struct/child_obj.h"
-#include "struct/bit1.h"
 #include "field/obj_child_forward.h"
 #include "field/obj_flags.h"
 #include "field/obj_tile_collide.h"
@@ -138,7 +137,7 @@ void obj_shift_state_slots(struct FieldObj *obj)
     if (obj->u.bro.slot->savedPos[1] != -1)
     {
         obj->u.bro.slot->actionSet = obj->u.bro.slot->nextActionSet;
-        obj->u.bro.slot->listPos[(FIELD_OBJ_BYTE(obj, 0x352) >> 7) ^ 1] = obj->u.bro.slot->savedPos[1];
+        obj->u.bro.slot->listPos[!obj->u.bro.leads] = obj->u.bro.slot->savedPos[1];
         obj->u.bro.slot->savedPos[1] = -1;
     }
 }

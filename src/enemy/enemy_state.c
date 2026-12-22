@@ -681,7 +681,7 @@ void obj_random_facing_target(struct FieldObj *obj)
     obj->moveDestY = obj->posY;
 
     /* the edges unk138-unk13E, read through the speed table's pointer */
-    switch (((u32)FIELD_OBJ_BYTE(obj, 0x24) << 29) >> 29)
+    switch ((u32)obj->dir)
     {
     case DIR8_UP:
         obj->moveDestY = *(s16 *)((u8 *)speeds + 0x38) << 8;

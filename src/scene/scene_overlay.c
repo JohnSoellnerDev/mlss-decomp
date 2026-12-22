@@ -1181,9 +1181,7 @@ void scene_reset_sprites(struct MapScene *obj)
     obj->sprites[5]->priority.bits.prio0 = 0;
     obj->sprites[5]->priority.bits.prio1 = 1;
     obj->sprites[5]->depth = 2;
-    {
-        obj->sprites[5]->flags.bits.hold = 1;
-    }
+    obj->sprites[5]->flags.bits.hold = 1;
     sprite_update_cd0(obj->sprites[5]);
     obj->x = 0x7800;
     obj->y = 0x8C00;

@@ -32,10 +32,10 @@ void pair_sub_load_record(struct Room *owner, struct FieldObj *unit)
     u8 recA = unit->sprite->anim;
     u8 recB = unit->sprite->frame;
     u32 entry = step & 0x7F;
-    u16 id = gPairUnitSpriteTable[entry + ((FIELD_OBJ_BYTE(unit, 0x359) >> 5) << 1)];
+    u16 id = gPairUnitSpriteTable[entry + (unit->u.bro.statusIndex << 1)];
     obj_set_id(unit, id);
     obj_load_record(unit->sprite, recA, recB, NULL, 0);
-    unit->sprite->scaleY = gPairUnitSpriteTable[(entry + ((FIELD_OBJ_BYTE(unit, 0x359) >> 5) << 1)) + 1];
+    unit->sprite->scaleY = gPairUnitSpriteTable[(entry + (unit->u.bro.statusIndex << 1)) + 1];
     if (last != 0)
     {
         owner->gfxState = 0;

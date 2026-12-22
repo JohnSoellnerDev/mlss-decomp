@@ -768,9 +768,7 @@ void update_sub_frame(struct Room *room, struct FieldObj *bro)
         {
             OBJ_CALL(bro, resolveContacts, &bro->u.bro.partner, 1, 0);
         }
-        {
-            OBJ_CALL(bro, resolveContacts, room->entries, room->entryCount, 1);
-        }
+        OBJ_CALL(bro, resolveContacts, room->entries, room->entryCount, 1);
     }
     else
     {
@@ -798,9 +796,7 @@ void update_sub_frame(struct Room *room, struct FieldObj *bro)
         }
     }
     obj_advance_motion(bro);
-    {
-        OBJ_CALL(bro, stepTowardGoal);
-    }
+    OBJ_CALL(bro, stepTowardGoal);
     snap_to_tile_edge((struct TileObj *)bro);
     update_linked_pos(bro, room->entries, 0, 0);
 }

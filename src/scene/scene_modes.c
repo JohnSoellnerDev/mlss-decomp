@@ -117,11 +117,9 @@ void apply_display_state(struct Room *obj)
         }
         obj->unk2B8_0 = 0;
     }
+    if (obj->iconsForce == 2 || (obj->iconsForce == 0 && (gSys.keyMask & 0x33) == 0))
     {
-        if (obj->iconsForce == 2 || (obj->iconsForce == 0 && (gSys.keyMask & 0x33) == 0))
-        {
-            obj->iconsY = 0xFFC8;
-        }
+        obj->iconsY = 0xFFC8;
     }
     if (obj->phase == ROOM_IDLE)
     {
@@ -179,9 +177,7 @@ u16 blockMaskHi;
         }
         apply_display_state(obj);
         obj->half0FE = gBgPalette15Color9Shadow;
-        {
-            obj->unkFD_3 = 1;
-        }
+        obj->unkFD_3 = 1;
         /* fall through */
     case 3:
     case 5:
@@ -231,9 +227,7 @@ u16 y;
         }
         apply_display_state(obj);
         obj->half0FE = gBgPalette15Color9Shadow;
-        {
-            obj->unkFD_3 = 1;
-        }
+        obj->unkFD_3 = 1;
         /* fall through */
     case 7:
         gSys.cpuCopy = 1;
@@ -344,9 +338,7 @@ void object_teardown(struct Room *obj)
     {
         OBJ_CALL(obj->entries[i], saveSprite);
     }
-    {
-        obj->unkF9_7 = 1;
-    }
+    obj->unkF9_7 = 1;
 }
 
 /* Leaves the scene for the party menu: pauses the current task, stops the serial link, saves the
@@ -363,9 +355,7 @@ void object_start_kind(struct Room *obj)
     sys = &gSys;
     obj->timer1FA = sys->slotVol[0];
     set_slot_fields(0, 0x80, 8);
-    {
-        obj->unkFC_0 = 1;
-    }
+    obj->unkFC_0 = 1;
     object_teardown(obj);
     obj_clear_vram(obj->map);
     set_flag_2_2(&obj->map->task);
@@ -389,9 +379,7 @@ void object_start_flag(struct Room *obj)
     sys = &gSys;
     obj->timer1FA = sys->slotVol[0];
     set_slot_fields(0, 0x80, 8);
-    {
-        obj->unkFC_0 = 1;
-    }
+    obj->unkFC_0 = 1;
     object_teardown(obj);
     obj_clear_vram(obj->map);
     set_flag_2_2(&obj->map->task);
@@ -416,9 +404,7 @@ void object_start_sign(struct Room *obj)
     sys = &gSys;
     obj->timer1FA = sys->slotVol[0];
     set_slot_fields(0, 0x80, 8);
-    {
-        obj->unkFC_0 = 1;
-    }
+    obj->unkFC_0 = 1;
     object_teardown(obj);
     if (obj->map != NULL)
     {
@@ -448,9 +434,7 @@ void obj_start_scene_mode2(struct Room *obj)
     sys = &gSys;
     obj->timer1FA = sys->slotVol[0];
     set_slot_fields(0, 0x80, 8);
-    {
-        obj->unkFC_0 = 1;
-    }
+    obj->unkFC_0 = 1;
     object_teardown(obj);
     if (obj->map != NULL)
     {
@@ -960,9 +944,7 @@ void camera_track_entity(struct Room *obj, s32 idx, u32 snap)
         }
         else
         {
-            {
-                newX = obj->scrollX;
-            }
+            newX = obj->scrollX;
             if ((((s16)oldX) != ((s16)obj->scrollX)) || (((s16)oldY) != ((s16)obj->scrollY)))
             {
                 s32 d = ((s16)oldX) - newX;

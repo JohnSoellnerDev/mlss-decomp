@@ -135,7 +135,7 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
     o->savedDpadTurns = 0;
     o->savedSwapUpDown = 0;
     o->savedSwapRightLeft = 0;
-    *(u16 *)(((u8 *)o) + 0x122) = 0;
+    o->unk122 = 0;
     o->room = speed;
     o->half128 = 0;
     o->unkFC_7 = 0xF;
@@ -195,7 +195,7 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
     o->leftBro = 0x1F;
     o->speed240 = 0x1000;
     o->iconsForce = 0;
-    *(u16 *)(((u8 *)o) + 0x242) = 0;
+    o->iconsX = 0;
     o->iconsY = 0;
     o->unk20B_4 = 0;
     o->unk20B_5 = 0;
@@ -227,7 +227,7 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
         *p = v;
     }
     *(((u8 *)o) + 0x1F8) = 0;
-    *(s16 *)(((u8 *)o) + 0x2B2) = -2;
+    o->pendingMenu = -2;
     o->sub318 = 0;
     init_obj_slots(obj);
 

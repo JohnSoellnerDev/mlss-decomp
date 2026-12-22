@@ -186,9 +186,7 @@ u32 apply_object_command(struct ScriptTask *owner, struct FieldObj *obj, void *u
 
         if (obj->index <= 1)
         {
-            {
-                gEffectState->brosMarked |= 1 << obj->index;
-            }
+            gEffectState->brosMarked |= 1 << obj->index;
             obj->solidToBros = 0;
             obj->stoppedByBros = 0;
             obj->touchable = 0;
@@ -636,9 +634,7 @@ u32 set_obj_via_ptr(struct ScriptTask *owner, struct FieldObj *obj, struct Scrip
     if (args->wait != 0)
     {
         obj->prevSpriteKind = obj->spriteKind;
-        {
-            obj->prevIdOverridden = 1;
-        }
+        obj->prevIdOverridden = 1;
     }
     OBJ_CALL(obj, setTableIdFlag7, args->methodArg);
     obj_set_cell_coord(obj, args->cell, 0);

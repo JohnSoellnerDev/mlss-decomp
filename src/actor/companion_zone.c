@@ -239,7 +239,7 @@ void zone_entry_handler(struct Room *parent, struct FieldObj *obj)
                     fb->field0 = ((~dy) >> 31) & four;
                 }
                 obj_load_record(obj->sprite, obj->sprite->anim, -1, NULL, 0);
-                face = ((u32)FIELD_OBJ_BYTE(obj, 0x24) << 29) >> 30;
+                face = obj->dir >> 1;
                 obj_set_cell_coord(obj, face, 0);
                 obj_halt(obj, 0);
             }

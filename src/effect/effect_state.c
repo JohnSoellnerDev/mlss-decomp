@@ -1171,7 +1171,8 @@ void update_object_states(struct FieldScript *script)
         {
             watch = next;
             obj = watch->obj;
-            if (obj == NULL || obj->type != FIELD_OBJ_ENEMY || (FIELD_OBJ_BYTE(obj, 0x33C) & 7) == 1)
+            if (obj == NULL || obj->type != FIELD_OBJ_ENEMY ||
+                (obj->u.enemy.unk33C_0 && obj->u.enemy.linkMode == 0))
             {
                 if (watch->delay != 0)
                 {

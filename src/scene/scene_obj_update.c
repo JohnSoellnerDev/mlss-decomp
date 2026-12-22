@@ -428,12 +428,8 @@ void scene_obj_update(struct Room *obj)
             {
                 if (*parts != NULL)
                 {
-                    {
-                        OBJ_CALL(*parts, resetLinks);
-                    }
-                    {
-                        OBJ_CALL(*parts, stepSequence);
-                    }
+                    OBJ_CALL(*parts, resetLinks);
+                    OBJ_CALL(*parts, stepSequence);
                 }
             }
         }

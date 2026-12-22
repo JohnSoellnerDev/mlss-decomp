@@ -208,11 +208,10 @@ void pair_b_state_80_8f(struct Room *obj)
     {
         struct FieldObj **slotB = &obj->subB;
         struct FieldObj *b = *slotB;
-        u8 *st = &FIELD_OBJ_BYTE(b, 0x214);
         struct FieldObj **slotA;
         struct FieldObj **slotB2;
 
-        if ((*st & 7) == 0)
+        if (b->state == 0)
         {
             motion_obj_step_motion(b);
             if (!(obj->noCombos))
@@ -229,7 +228,7 @@ void pair_b_state_80_8f(struct Room *obj)
         }
         else if (b->sprite->frame == 0)
         {
-            ((struct Lo3Bits *)st)->lo3 = 0;
+            b->state = 0;
             obj_set_id(*slotB, (*slotB)->index == 0 ? 0x1001 : 0x1002);
             (*slotB)->shadowOnGround = 0;
             obj_init_motion(*slotB, 0, -1, -1);
