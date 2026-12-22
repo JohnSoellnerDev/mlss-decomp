@@ -186,7 +186,7 @@ void agb_main(void)
         gSys.mt = heap_new_array(0x9C8, 1, HEAP_TAG_RANDOM, 0);
     }
     mt19937_seed(gSys.mt, 0x49895963);
-    valid = save_data_verify();
+    valid = save_init();
     gSys.saveValid = valid;
     gResetInfo.recordSaved = 0;
     if (gSys.saveValid && (gResetInfo.bootMode == BOOT_RESTARTED))

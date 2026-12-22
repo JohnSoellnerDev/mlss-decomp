@@ -351,7 +351,7 @@ s8 cmd_set_record_done(void *unused0, void *unused1, u32 *cmds)
     }
     else
     {
-        register struct GameVars *vars asm("r4") = gSaveData;
+        register struct GameVars *vars asm("r4") = gGameVars;
         u32 *flagWord;
         u32 fill;
 
@@ -415,23 +415,23 @@ s8 cmd_set_var_room_value(struct ScriptTask *owner, struct ScriptThread *thread,
     switch (cmd[1])
     {
     case 0:
-        set_var(gFieldScript->vars, thread->vars, gSaveData->roomFlags, NULL, cmd[0],
+        set_var(gFieldScript->vars, thread->vars, gGameVars->roomFlags, NULL, cmd[0],
                 SCRIPT_ROOM(owner)->room);
         break;
     case 1:
-        set_var(gFieldScript->vars, thread->vars, gSaveData->roomFlags, NULL, cmd[0],
+        set_var(gFieldScript->vars, thread->vars, gGameVars->roomFlags, NULL, cmd[0],
                 SCRIPT_ROOM(owner)->camX);
         break;
     case 2:
-        set_var(gFieldScript->vars, thread->vars, gSaveData->roomFlags, NULL, cmd[0],
+        set_var(gFieldScript->vars, thread->vars, gGameVars->roomFlags, NULL, cmd[0],
                 SCRIPT_ROOM(owner)->camY);
         break;
     case 3:
-        set_var(gFieldScript->vars, thread->vars, gSaveData->roomFlags, NULL, cmd[0],
+        set_var(gFieldScript->vars, thread->vars, gGameVars->roomFlags, NULL, cmd[0],
                 SCRIPT_ROOM(owner)->waterShots);
         break;
     case 4:
-        set_var(gFieldScript->vars, thread->vars, gSaveData->roomFlags, NULL, cmd[0],
+        set_var(gFieldScript->vars, thread->vars, gGameVars->roomFlags, NULL, cmd[0],
                 SCRIPT_ROOM(owner)->timer);
         break;
     }
@@ -508,7 +508,7 @@ s8 cmd_set_var_entity_property(struct ScriptTask *owner, struct ScriptThread *th
         value = room_bros_touching(SCRIPT_ROOM(owner), cmd->entity);
         break;
     }
-    set_var(vars, thread->vars, gSaveData->roomFlags, NULL, cmd->var, value);
+    set_var(vars, thread->vars, gGameVars->roomFlags, NULL, cmd->var, value);
     return 1;
 }
 
@@ -584,7 +584,7 @@ s8 cmd_start_watch(struct ScriptTask *owner, struct FieldObj *obj, struct Script
     done = field_script_next_command(owner, NULL, thread);                                                \
     while (done == 0)                                                                                     \
     {                                                                                                     \
-        decode_stream_run(thread, cmd, gSaveData, gFieldScript->vars, gSaveData->roomFlags, (u32 *)done); \
+        decode_stream_run(thread, cmd, gGameVars, gFieldScript->vars, gGameVars->roomFlags, (u32 *)done); \
         if ((u8)field_script_run_command(owner, NULL, thread, cmd) == 0)                                  \
         {                                                                                                 \
             break;                                                                                        \
@@ -654,11 +654,11 @@ struct FieldScript *field_script_init(struct FieldScript *script, u32 inCharge, 
 
     gFieldScript = heap_alloc_block(1, sizeof(struct FieldScriptState), gHeapTagFieldScript);
     MEM_FILL(0, gFieldScript, sizeof(struct FieldScriptState));
-    gSaveData->cmdHasExtraArg = gTextExtraFlagPtrs[SCRIPT_COMMANDS_FIELD];
-    gSaveData->cmdArgCount = gTextCountPtrs[SCRIPT_COMMANDS_FIELD];
-    gSaveData->cmdArgWidth = gTextKindPtrs[SCRIPT_COMMANDS_FIELD];
-    gSaveData->cmdArgSigned = gTextModePtrs[SCRIPT_COMMANDS_FIELD];
-    gSaveData->cmdFirstArg = gTextHalfPtrs[SCRIPT_COMMANDS_FIELD];
+    gGameVars->cmdHasExtraArg = gTextExtraFlagPtrs[SCRIPT_COMMANDS_FIELD];
+    gGameVars->cmdArgCount = gTextCountPtrs[SCRIPT_COMMANDS_FIELD];
+    gGameVars->cmdArgWidth = gTextKindPtrs[SCRIPT_COMMANDS_FIELD];
+    gGameVars->cmdArgSigned = gTextModePtrs[SCRIPT_COMMANDS_FIELD];
+    gGameVars->cmdFirstArg = gTextHalfPtrs[SCRIPT_COMMANDS_FIELD];
 
     gFieldText = NULL;
     gFieldTextSprites = NULL;
@@ -853,7 +853,7 @@ void field_script_start_object_event(struct FieldScript *script, u8 index, u32 p
     obj->speedX = 0;
     if (varArg != 0)
     {
-        set_var(gFieldScript->vars, NULL, gSaveData->roomFlags, NULL, FIELD_VAR_STAGE, varArg + 7);
+        set_var(gFieldScript->vars, NULL, gGameVars->roomFlags, NULL, FIELD_VAR_STAGE, varArg + 7);
     }
     else
     {
@@ -861,9 +861,9 @@ void field_script_start_object_event(struct FieldScript *script, u8 index, u32 p
         {
             obj_set_dir(obj, stage);
         }
-        set_var(gFieldScript->vars, NULL, gSaveData->roomFlags, NULL, FIELD_VAR_STAGE, stage);
+        set_var(gFieldScript->vars, NULL, gGameVars->roomFlags, NULL, FIELD_VAR_STAGE, stage);
     }
-    set_var(gFieldScript->vars, NULL, gSaveData->roomFlags, NULL, FIELD_VAR_START_ARG, index);
+    set_var(gFieldScript->vars, NULL, gGameVars->roomFlags, NULL, FIELD_VAR_START_ARG, index);
     cmd_start_thread(script->base, &gFieldScript->threads[FIELD_THREAD_EVENT_1], startArgs);
     gFieldScript->scriptId = scriptId;
 }
@@ -907,9 +907,9 @@ void field_script_reset(struct FieldScript *script)
     }
     zero = 0;
     cpu_set((void *)&zero, gFieldScript->heldObj, CPU_SET_SRC_FIXED | 2 / 2);
-    MEM_FILL(0, gSaveData->roomFlags, 8);
+    MEM_FILL(0, gGameVars->roomFlags, 8);
     zero = 0;
-    cpu_set((void *)&zero, gSaveData->roomVars8, CPU_SET_SRC_FIXED | 0x20 / 2);
+    cpu_set((void *)&zero, gGameVars->roomVars8, CPU_SET_SRC_FIXED | 0x20 / 2);
     gFieldScript->eventsOverlap = 0;
     gFieldScript->brosMarked = 0;
     gFieldScript->heldMask = 0;
@@ -1228,7 +1228,7 @@ void field_script_start_event(struct FieldScript *script, u32 pc, u8 arg, u16 sc
     }
     startArgs[0] = START_THREAD_1_OR_2;
     startArgs[1] = pc;
-    set_var(gFieldScript->vars, NULL, gSaveData->roomFlags, NULL, FIELD_VAR_START_ARG, arg);
+    set_var(gFieldScript->vars, NULL, gGameVars->roomFlags, NULL, FIELD_VAR_START_ARG, arg);
     cmd_start_thread(script->base, &gFieldScript->threads[FIELD_THREAD_EVENT_1], startArgs);
     gFieldScript->scriptId = scriptId;
 }
@@ -1405,7 +1405,7 @@ s8 cmd_set_watch_object(struct ScriptTask *owner, void *unused, s32 *args)
 /* Script command: stores the keys pressed at the touched object in script variable args[0]. */
 s8 cmd_set_var_contact_keys(struct ScriptTask *owner, struct ScriptThread *thread, s32 *args, u32 *vars)
 {
-    set_var(vars, thread->vars, gSaveData->roomFlags, NULL, args[0], SCRIPT_ROOM(owner)->contactKeys);
+    set_var(vars, thread->vars, gGameVars->roomFlags, NULL, args[0], SCRIPT_ROOM(owner)->contactKeys);
     return 1;
 }
 
@@ -1421,7 +1421,7 @@ s8 cmd_set_var_map_cell(struct ScriptTask *owner, struct ScriptThread *thread, s
         args[3] >>= 4;
     }
     tile = field_map_tile_at(SCRIPT_ROOM(owner)->map, args[2], args[3]);
-    set_var(vars, thread->vars, gSaveData->roomFlags, NULL, args[0], (u32)tile);
+    set_var(vars, thread->vars, gGameVars->roomFlags, NULL, args[0], (u32)tile);
     return 1;
 }
 
@@ -1437,7 +1437,7 @@ s8 cmd_set_var_direction(struct ScriptTask *owner, struct ScriptThread *thread, 
     {
         direction = direction_octant(owner->ctx, from->posX, from->posY, to->posX, to->posY);
     }
-    set_var(vars, thread->vars, gSaveData->roomFlags, NULL, cmd->var, direction);
+    set_var(vars, thread->vars, gGameVars->roomFlags, NULL, cmd->var, direction);
     return 1;
 }
 

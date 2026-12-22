@@ -41,7 +41,7 @@ struct BattleScript *owner_init_state(struct BattleScript *script, u8 prio, cons
     state = heap_alloc_block(1, size, gOwnerStateTag);
     script->state = state;
     MEM_FILL(0, state, size);
-    set_script_commands(gSaveData, SCRIPT_COMMANDS_BATTLE);
+    set_script_commands(gGameVars, SCRIPT_COMMANDS_BATTLE);
     i = 2;
     text = script->texts;
     for (; i > 0; i--)
@@ -87,7 +87,7 @@ void free_task_state(struct BattleScript *script, u32 kind)
         script->state = NULL;
     }
     script->bgText = NULL;
-    set_script_commands(gSaveData, SCRIPT_COMMANDS_FIELD);
+    set_script_commands(gGameVars, SCRIPT_COMMANDS_FIELD);
     task_remove(&script->task, kind);
 }
 

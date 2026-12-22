@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* The game's flags and variables (gSaveData), as the scripts number them. All but the first words, the
+/* The game's flags and variables (gGameVars), as the scripts number them. All but the first words, the
  * room flags and the command tables is saved. */
 struct GameVars
 {
@@ -28,6 +28,6 @@ struct GameVars
 #define FLAG_BLOCK_HIT(id) ((id) + 0x1360) /* blocks and bean spots */
 #define VAR_GAME_OVER 0x1BE5 /* which Game Over screen comes, 0: none */
 
-extern struct GameVars *gSaveData;
+extern struct GameVars *gGameVars;
 
 #endif // GUARD_STRUCT_GAME_VARS_H

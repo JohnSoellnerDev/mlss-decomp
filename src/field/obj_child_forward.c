@@ -241,7 +241,7 @@ struct FieldObj *enemy_init(struct FieldObj *obj, u32 defId, u32 childArg)
     }
     obj->u.enemy.behaves = 1;
     obj->u.enemy.afterBattle = 0;
-    if (test_flag(gSaveData->roomFlags, NULL, obj->defWord1.bits.flagId + 0x960) == 1)
+    if (test_flag(gGameVars->roomFlags, NULL, obj->defWord1.bits.flagId + 0x960) == 1)
     {
         obj->active = 0;
         obj->visible = 0;
@@ -367,7 +367,7 @@ void enemy_start_defeat(struct FieldObj *obj)
         obj->u.enemy.body->sprite->flags.bits.hold = 1;
         OBJ_CALL(obj->u.enemy.body, startBlink, 2);
     }
-    set_flag(gSaveData->roomFlags, NULL, obj->defWord1.bits.flagId + 0x960, 1);
+    set_flag(gGameVars->roomFlags, NULL, obj->defWord1.bits.flagId + 0x960, 1);
 }
 
 /* The bros have fled: the enemy blinks and does nothing until enemy_end_blink. */
@@ -547,7 +547,7 @@ void enemy_create_sprites(struct FieldObj *obj, const u16 *ids, const u16 *extra
 /* Brings a defeated enemy back: clears its game flag. */
 void enemy_revive(struct FieldObj *obj)
 {
-    set_flag(gSaveData->roomFlags, NULL, obj->defWord1.bits.flagId + 0x960, 0);
+    set_flag(gGameVars->roomFlags, NULL, obj->defWord1.bits.flagId + 0x960, 0);
     if (obj->u.enemy.startsWithBody)
     {
         obj->u.enemy.body->active = 1;

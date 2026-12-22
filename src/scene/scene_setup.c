@@ -91,10 +91,10 @@ void scene_setup(s32 scene)
     }
 }
 
-/* Stores value at byte index of the 0x53C area in the save block (gSaveData). */
+/* Stores value at byte index of the 0x53C area in the save block (gGameVars). */
 void store_byte_base_53c(s32 index, u8 value)
 {
-    gSaveData->roomVars8[index] = value;
+    gGameVars->roomVars8[index] = value;
 }
 
 /* Reads the byte-sized game variable at index (variable ids start at 0x1B90, see read_var). */

@@ -211,10 +211,10 @@ void menu_screen_state_step(struct ShopMenu *obj)
         obj->row = 0;
         obj->price = 0;
         obj->amount = 1;
-        if (test_flag(gSaveData->roomFlags, NULL, 0x237 + obj->shop))
+        if (test_flag(gGameVars->roomFlags, NULL, 0x237 + obj->shop))
         {
             obj->newGoods = 1;
-            set_flag(gSaveData->roomFlags, NULL, 0x237 + obj->shop, 0);
+            set_flag(gGameVars->roomFlags, NULL, 0x237 + obj->shop, 0);
         }
         else
         {
@@ -238,7 +238,7 @@ void menu_screen_state_step(struct ShopMenu *obj)
             tables = gMenuStageTables;
             for (k = 5; k > 0; k--)
             {
-                if (test_flag(gSaveData->roomFlags, NULL, 0x227 + k))
+                if (test_flag(gGameVars->roomFlags, NULL, 0x227 + k))
                 {
                     if (k == 5)
                         stop = -100;
@@ -350,12 +350,12 @@ void menu_screen_state_step(struct ShopMenu *obj)
     case 1:
         gUnpackMode = NULL;
         gSys.palMask = 0;
-        obj->packed = rom_table_entry(0, NULL);
+        obj->packed = menu_gfx_get(0, NULL);
         obj->gfxSize = read_packed_length(obj->packed);
         obj->work = heap_alloc_block(1, obj->gfxSize, gTagRawBlock);
         gRamDecompressRoutine(obj->packed, obj->work);
-        obj->packed = rom_table_entry(gSys.lang + 1, NULL);
-        unpack_to_block(obj->packed, obj->work + 0x1400, 0);
+        obj->packed = menu_gfx_get(gSys.lang + 1, NULL);
+        unpack_to(obj->packed, obj->work + 0x1400, 0);
         obj->task.state = 2;
         break;
     case 2:
@@ -384,7 +384,7 @@ void menu_screen_state_step(struct ShopMenu *obj)
         break;
     case 6:
         obj->vramEnd = 0;
-        obj->packed = rom_table_entry(0x31, NULL);
+        obj->packed = menu_gfx_get(0x31, NULL);
         obj->mapSize = read_packed_length(obj->packed);
         obj->work = heap_alloc_block(1, obj->mapSize, gTagRawBlock);
         gRamDecompressRoutine(obj->packed, obj->work);
@@ -408,10 +408,10 @@ void menu_screen_state_step(struct ShopMenu *obj)
             memcpy(ids, gMenuRowIds + 1, 9);
             for (i = 0; i < 9; i++)
             {
-                obj->packed = rom_table_entry(ids[i], NULL);
+                obj->packed = menu_gfx_get(ids[i], NULL);
                 obj->bgBase[i] = obj->vramEnd;
                 MEM_FILL(0, (void *)(obj->vramEnd + 0x06000000), 0x800);
-                obj->mapSize = unpack_to_block(obj->packed, (void *)(obj->vramEnd + 0x06000000), 0);
+                obj->mapSize = unpack_to(obj->packed, (void *)(obj->vramEnd + 0x06000000), 0);
                 obj->vramEnd += obj->mapSize;
                 if (MOD(obj->vramEnd, 0x800) != 0)
                     obj->vramEnd = DIV(obj->vramEnd, 0x800) * 0x800 + 0x800;
@@ -425,9 +425,9 @@ void menu_screen_state_step(struct ShopMenu *obj)
         s32 len;
 
         if (gSys.gbPlayer == 0)
-            obj->packed = rom_table_entry(0x32, &len);
+            obj->packed = menu_gfx_get(0x32, &len);
         else
-            obj->packed = rom_table_entry(0x33, &len);
+            obj->packed = menu_gfx_get(0x33, &len);
         CpuCopy32(obj->packed, BG_PALETTE(0), len);
         gSys.bgPalDirty = 0xFFFF;
         REG_BUF_BG0VOFS = REG_BUF_BG1HOFS = 0;

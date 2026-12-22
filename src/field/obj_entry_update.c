@@ -531,7 +531,7 @@ void room_run_triggers(struct Task *task)
                             sprite_set_anim(ent->sprite, 1, 0, NULL, 0);
                             ent->sprite->flags.bits.mode = ANIM_VANISH;
                             obj_set_active(ent, 0);
-                            set_flag(gSaveData->roomFlags, NULL, ent->defWord1.bits.flagId + 0x1160, 1);
+                            set_flag(gGameVars->roomFlags, NULL, ent->defWord1.bits.flagId + 0x1160, 1);
                             break;
                         case FIELD_OBJ_BARREL:
                             if (unit->u.bro.contactTool != 0)

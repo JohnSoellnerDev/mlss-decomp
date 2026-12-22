@@ -149,7 +149,7 @@ u8 menu_cursor_state0(struct PauseMenu *obj)
         obj->redraw = 1;
         obj->cursor->y = obj->row * 24 - (obj->rowCount * 8 - 0x46);
         obj->title->y = obj->row * 24 - (obj->rowCount * 8 - 0x46);
-        if (!test_flag(gSaveData->roomFlags, NULL, 0x225) && obj->row == obj->rowCount)
+        if (!test_flag(gGameVars->roomFlags, NULL, 0x225) && obj->row == obj->rowCount)
             sprite_set_anim(obj->title, obj->row + 2, 0, NULL, 0);
         else
             sprite_set_anim(obj->title, obj->row + 1, 0, NULL, 0);
@@ -164,7 +164,7 @@ u8 menu_cursor_state0(struct PauseMenu *obj)
         obj->redraw = 1;
         obj->cursor->y = obj->row * 24 - (obj->rowCount * 8 - 0x46);
         obj->title->y = obj->row * 24 - (obj->rowCount * 8 - 0x46);
-        if (!test_flag(gSaveData->roomFlags, NULL, 0x225) && obj->row == obj->rowCount)
+        if (!test_flag(gGameVars->roomFlags, NULL, 0x225) && obj->row == obj->rowCount)
             sprite_set_anim(obj->title, obj->row + 2, 0, NULL, 0);
         else
             sprite_set_anim(obj->title, obj->row + 1, 0, NULL, 0);
@@ -289,7 +289,7 @@ u8 menu_cursor_state0(struct PauseMenu *obj)
             obj->slideStep = (obj->title->y + 16) / 16;
             obj->slideMin = 0xF0;
         }
-        else if (obj->row == obj->rowCount - 1 && test_flag(gSaveData->roomFlags, NULL, 0x225))
+        else if (obj->row == obj->rowCount - 1 && test_flag(gGameVars->roomFlags, NULL, 0x225))
         {
             display_start_fade(obj->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
             obj->busy = 1;
@@ -320,7 +320,7 @@ u8 menu_cursor_state0(struct PauseMenu *obj)
             obj->layers[2].end = 0xA0;
             obj->layers[2].stepBack = -0x14;
             obj->layers[2].on = 0;
-            if (test_flag(gSaveData->roomFlags, NULL, 0x226))
+            if (test_flag(gGameVars->roomFlags, NULL, 0x226))
             {
                 obj->layers[3].charBase = 0xE000;
                 obj->layers[3].state = 1;
@@ -368,7 +368,7 @@ extern const struct IconPair gIconPtrs;
 struct Sprite;
 
 /* Reads one of the game flags of the save block */
-#define menu_flag(id) test_flag(gSaveData->roomFlags, 0, id)
+#define menu_flag(id) test_flag(gGameVars->roomFlags, 0, id)
 
 /* Puts the cursor on the current category; the flags 0x220 and 0x222 decide which categories exist. */
 #define place_category(obj)                                                                \
@@ -1229,7 +1229,7 @@ s32 obj_sprite_refresh(struct PauseMenu *obj)
         display_start_fade(obj->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
         obj->busy = 1;
         obj->page = PAUSE_SLIDE_MAP;
-        if (test_flag(gSaveData->roomFlags, NULL, 0x226))
+        if (test_flag(gGameVars->roomFlags, NULL, 0x226))
             obj->dispcnt = 0x3F40;
         else
             obj->dispcnt = 0x3E40;
@@ -1250,7 +1250,7 @@ s32 obj_sprite_refresh(struct PauseMenu *obj)
         (*layers)[2].end = 0;
         (*layers)[2].stepBack = 0;
         (*layers)[2].on = 1;
-        if (test_flag(gSaveData->roomFlags, NULL, 0x226))
+        if (test_flag(gGameVars->roomFlags, NULL, 0x226))
         {
             (*layers)[3].charBase = 0;
             (*layers)[3].state = 1;
@@ -1345,7 +1345,7 @@ void window_obj_create_sprites(struct PauseMenu *obj)
     obj->badge->gfx.bits.unpackNow = 0;
     obj->badge->flags.bits.mode = ANIM_VANISH;
 
-    if (test_flag(gSaveData->roomFlags, NULL, 0x225) && obj->mode == 0xFF && obj->mapForm != 0xFF)
+    if (test_flag(gGameVars->roomFlags, NULL, 0x225) && obj->mode == 0xFF && obj->mapForm != 0xFF)
     {
         obj_palettes_load(7, 0x80B2, 0, 0, 0, &obj->slotMask, -1);
         for (i = 0; i < 2; i++)

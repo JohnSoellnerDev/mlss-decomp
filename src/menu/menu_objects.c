@@ -156,7 +156,7 @@ void menu_obj_step(struct DebugMenu *obj)
             case 2:
                 menu_obj_release(obj);
                 screen = heap_new(0x164, 0, gMenuDescLarge, 0);
-                open_screen(screen, 8, gMenuDescLarge, 0xFFFF);
+                file_select_create(screen, 8, gMenuDescLarge, 0xFFFF);
                 break;
             }
             break;

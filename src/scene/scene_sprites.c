@@ -23,7 +23,7 @@
 /* Writes what the save file keeps of the room: how the bros act together, and where each of them is. */
 void room_write_save(struct Room *obj)
 {
-    struct SaveRoom *saved = &gSaveImageBuf->slots[gSaveSlotCtl.bits.slot].data.room;
+    struct SaveRoom *saved = &gSaveFile->slots[gSaveSlotCtl.bits.slot].data.room;
     struct SaveBro *lead;
     struct SaveBro *partner;
 

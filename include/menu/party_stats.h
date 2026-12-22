@@ -34,7 +34,7 @@ u16 *draw_decimal_sprites(u32 flags, u32 value, u16 *oam, u32 x, u32 y, u32 widt
 u8 draw_number_tiles(u8 flags, s32 value, struct OamAttrs *oam, u16 x, u16 y, u16 width);
 u16 *text_sprites_b(u16 *oam, u8 hours, u8 minutes, u16 value);
 u16 *draw_member_status(u16 *oam, u8 member0Active, u8 member1Active);
-u16 *draw_two_values(u16 *oam, u8 first, u8 second, u8 onlyFirst);
+u16 *draw_level_boxes(u16 *oam, u8 first, u8 second, u8 onlyFirst);
 u16 *draw_stat(u16 *oam, u8 member, u8 stat);
 u16 *draw_party_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw);
 u16 *draw_party_stats_2(u16 *oam, u8 member, u8 prevRow, u8 row, u8 force);

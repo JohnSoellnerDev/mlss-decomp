@@ -65,7 +65,7 @@ u16 *draw_party_overview(struct PauseMenu *screen, u16 *oam)
     row = 0;
     for (item = 0; item < screen->rowCount; item++, row++)
     {
-        if (item == 0 && test_flag(gSaveData->roomFlags, NULL, 0x225) == 0)
+        if (item == 0 && test_flag(gGameVars->roomFlags, NULL, 0x225) == 0)
             row++;
         if (screen->row != screen->rowCount - (nextItem = item + 1))
             oam = draw_sprite(oam, 8, screen->rowCount * 16 + 0x20 - item * 24, 0, 0, 2,

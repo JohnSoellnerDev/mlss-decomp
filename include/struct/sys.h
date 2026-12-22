@@ -107,7 +107,7 @@ struct Sys
     u32 keyTimer : 4;
     u32 keyPeriod : 4;
     u8 unk88A_1 : 1;
-    u8 saveValid : 1; /* save_data_verify passed */
+    u8 saveValid : 1; /* save_init passed */
     u8 resetCombo : 1;
     u8 easySleep : 1; /* option: L+R+Select puts the console to sleep */
     u8 maySleep : 1;

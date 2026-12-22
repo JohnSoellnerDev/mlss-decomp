@@ -389,7 +389,7 @@ void room_update(struct Room *obj)
             else
                 play_buzzer(obj);
         }
-        if (room_test_keys(obj, KEYS_MENU) && test_flag(gSaveData->roomFlags, NULL, FLAG_MENU_ON))
+        if (room_test_keys(obj, KEYS_MENU) && test_flag(gGameVars->roomFlags, NULL, FLAG_MENU_ON))
         {
             if (!obj->inAction)
             {
@@ -565,7 +565,7 @@ void room_update(struct Room *obj)
  * too many, past the end of the block. */
 void room_save_backup(struct Room *obj)
 {
-    CpuCopy32(gSaveData, obj->backup->vars, sizeof(struct RoomBackup));
+    CpuCopy32(gGameVars, obj->backup->vars, sizeof(struct RoomBackup));
     obj->backup->maySwitch = obj->maySwitch;
     obj->backup->playerSteers = obj->playerSteers;
     obj->backup->leader = obj->leader;
@@ -579,7 +579,7 @@ void room_save_backup(struct Room *obj)
 /* Goes back to the copy room_save_backup took. */
 void room_restore_backup(struct Room *obj)
 {
-    CpuCopy32(obj->backup->vars, gSaveData, sizeof(struct RoomBackup));
+    CpuCopy32(obj->backup->vars, gGameVars, sizeof(struct RoomBackup));
     obj->maySwitch = obj->backup->maySwitch;
     obj->playerSteers = obj->backup->playerSteers;
     obj->leader = obj->backup->leader;

@@ -79,7 +79,7 @@ struct ScoreRecord
 #define DEFAULT_RECORD_SCORE 20000
 #define DEFAULT_RECORD_PHASE 3
 
-/* The contents of the 8 KiB EEPROM (gSaveImageBuf). A checksum is the low byte of the sum of the bytes. */
+/* The contents of the 8 KiB EEPROM (gSaveFile). A checksum is the low byte of the sum of the bytes. */
 struct SaveFile
 {
     u8 magic[6];  /* "MALRPG" */

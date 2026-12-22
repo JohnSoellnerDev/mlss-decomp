@@ -1139,7 +1139,7 @@ void status_obj_step_0a54(struct Credits *obj)
 
                     if (idx == 0x11)
                         sprite_set_anim(obj->sprites[0x11],
-                                        (1 - test_flag(gSaveData->roomFlags, NULL, 0x297)) * 3, 0, NULL, 0);
+                                        (1 - test_flag(gGameVars->roomFlags, NULL, 0x297)) * 3, 0, NULL, 0);
                     sprite_turn_on(obj->sprites[idx]);
                     obj->sprites[idx]->palMask <<= gRomObjRecords[idx * 6 + 5]; /* paletteShift */
                     switch (idx)

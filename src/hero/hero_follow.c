@@ -1071,13 +1071,13 @@ void bros_start_tool_technique(struct Room *obj)
         {
             if (obj->back->index == 0)
             {
-                if (test_flag(gSaveData->roomFlags, NULL, 0x206))
+                if (test_flag(gGameVars->roomFlags, NULL, 0x206))
                 {
                     bros_start_bury(obj);
                     break;
                 }
             }
-            else if (test_flag(gSaveData->roomFlags, NULL, 0x207))
+            else if (test_flag(gGameVars->roomFlags, NULL, 0x207))
             {
                 bros_start_resize(obj);
                 break;
@@ -1096,12 +1096,12 @@ void bros_start_tool_technique(struct Room *obj)
         {
             if (obj->back->index == 0)
             {
-                if (test_flag(gSaveData->roomFlags, NULL, 0x20A))
+                if (test_flag(gGameVars->roomFlags, NULL, 0x20A))
                     bros_start_dash(obj);
                 else
                     bros_start_burn(obj);
             }
-            else if (test_flag(gSaveData->roomFlags, NULL, 0x20B))
+            else if (test_flag(gGameVars->roomFlags, NULL, 0x20B))
                 bros_start_sync(obj);
             else
                 bros_start_zap(obj);
@@ -1185,7 +1185,7 @@ void bro_update_button(struct Room *obj, struct FieldObj *sub, u32 part, u32 ani
     advanced = FALSE;
     if ((!sub->moveMode && !sub->moveHeld) && animate != 0 &&
         room_test_keys(obj, KEYS_FRONT_SWITCH + (bro_leads(sub) ^ 1)) &&
-        test_flag(gSaveData->roomFlags, NULL, gButtonSwitchFlags[sub->index * 2 + part]))
+        test_flag(gGameVars->roomFlags, NULL, gButtonSwitchFlags[sub->index * 2 + part]))
     {
         do
         {
@@ -1197,7 +1197,7 @@ void bro_update_button(struct Room *obj, struct FieldObj *sub, u32 part, u32 ani
                 frameId = seq[0];
             }
             slotFlag = gButtonActionFlags[sub->index * 28 + part * 14 + frameId];
-        } while (slotFlag != 0 && !test_flag(gSaveData->roomFlags, NULL, slotFlag));
+        } while (slotFlag != 0 && !test_flag(gGameVars->roomFlags, NULL, slotFlag));
         advanced = TRUE;
     }
     frames->action = seq[frames->listPos[part]];
@@ -2021,11 +2021,11 @@ void bros_check_on_map(struct Room *obj)
 static inline u32 bros_hammer_level(void)
 {
     u32 level;
-    if (test_flag(gSaveData->roomFlags, 0, 0x205) == 0)
+    if (test_flag(gGameVars->roomFlags, 0, 0x205) == 0)
     {
-        if (test_flag(gSaveData->roomFlags, 0, 0x204) == 0)
+        if (test_flag(gGameVars->roomFlags, 0, 0x204) == 0)
         {
-            level = test_flag(gSaveData->roomFlags, 0, 0x203) != 0;
+            level = test_flag(gGameVars->roomFlags, 0, 0x203) != 0;
         }
         else
         {

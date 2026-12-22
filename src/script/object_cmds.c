@@ -457,7 +457,7 @@ s8 cmd_set_var_from_flag(void *unused0, struct ScriptThread *thread, s32 *args, 
         asked = &gFieldScript->threads[FIELD_THREAD_EVENT_2];
         break;
     }
-    set_var(vars, thread->vars, gSaveData->roomFlags, NULL, args[0], asked->flags & SCRIPT_RUNNING);
+    set_var(vars, thread->vars, gGameVars->roomFlags, NULL, args[0], asked->flags & SCRIPT_RUNNING);
     return 1;
 }
 
@@ -650,7 +650,7 @@ u32 script_thread_run_step(struct ScriptTask *owner, struct FieldObj *obj, struc
     done = field_script_next_command(owner, obj, thread);
     while (done == 0)
     {
-        decode_stream_run(thread, cmdArgs, gSaveData, gFieldScript->vars, gSaveData->roomFlags,
+        decode_stream_run(thread, cmdArgs, gGameVars, gFieldScript->vars, gGameVars->roomFlags,
                           (u32 *)(u32)done);
         if ((u8)field_script_run_command(owner, obj, thread, cmdArgs) == 0)
         {

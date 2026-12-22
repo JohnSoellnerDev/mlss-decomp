@@ -78,11 +78,11 @@ extern u16 *gWinLineTablePtr;
 extern struct Party *gParty; /* the party block: the bros' records, money, items and gear */
 /* the two sprite records in the party block (gParty->sprites) */
 extern struct PartySpriteRec *gPartySpriteRecs;
-extern struct SaveFile *gSaveImageBuf;
+extern struct SaveFile *gSaveFile;
 extern struct GameMode gGameMode;
 extern struct IrisBuf *gIrisHblankBuf;
 extern struct GameState *gGamePtr;
-extern const struct EepromType *gSaveLayoutCurrent;
+extern const struct EepromType *gEepromType;
 
 /* ROM tables and data */
 extern u8 oam_nodes_clear_routine[];

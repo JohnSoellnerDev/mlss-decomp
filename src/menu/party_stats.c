@@ -397,9 +397,9 @@ void screen_view_update(struct Task *task)
                 sprite_set_anim(screen->bro, screen->gearBro + 1, 0, NULL, 0);
                 sprite_turn_on(screen->bro);
                 screen->cursor->x = 0x68;
-                flag222a = test_flag(gSaveData->roomFlags, NULL, 0x222);
-                flag220 = test_flag(gSaveData->roomFlags, NULL, 0x220);
-                flag222b = test_flag(gSaveData->roomFlags, NULL, 0x222);
+                flag222a = test_flag(gGameVars->roomFlags, NULL, 0x222);
+                flag220 = test_flag(gGameVars->roomFlags, NULL, 0x220);
+                flag222b = test_flag(gGameVars->roomFlags, NULL, 0x222);
                 left = 0x2C;
 
                 screen->cursor->y =
@@ -880,7 +880,7 @@ u16 *draw_member_status(u16 *oam, u8 member0Active, u8 member1Active)
 
 /* Draws the two values as number boxes, the first one at the right (x 0xA0), the second 0x28 to its left.
  * With onlyFirst set, only the first is drawn. Returns the OAM pointer after the last sprite. */
-u16 *draw_two_values(u16 *oam, u8 first, u8 second, u8 onlyFirst)
+u16 *draw_level_boxes(u16 *oam, u8 first, u8 second, u8 onlyFirst)
 {
     u8 values[2];
     s32 i;
@@ -1066,8 +1066,8 @@ u16 *draw_markers(u16 *oam, u8 prev, u8 cur)
    HUD context's tile buffer at +0x840. */
 void refresh_hud_tiles(u8 *ctx)
 {
-    const void *tiles = rom_table_entry(gSys.lang + 7, NULL);
-    unpack_to_block(tiles, ctx + 0x840, 0);
+    const void *tiles = menu_gfx_get(gSys.lang + 7, NULL);
+    unpack_to(tiles, ctx + 0x840, 0);
 }
 
 /* Writes one OAM entry for a sprite at (x, y) and returns the next entry. Nothing is written when the
@@ -1120,6 +1120,6 @@ void create_menu_object(u32 slot, u32 flag)
     else
     {
         void *menu = heap_new(0x128, 0, gMenuObjTagFlagged, 0);
-        menu_obj_open(menu, 8, gMenuObjTagFlagged, -2);
+        save_menu_create(menu, 8, gMenuObjTagFlagged, -2);
     }
 }

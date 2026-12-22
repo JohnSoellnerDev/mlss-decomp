@@ -95,7 +95,7 @@ void room_build_entries(struct Room *obj, u32 def)
             break;
         case FIELD_OBJ_ROCK:
             entry = obj_init(heap_new(FIELD_OBJ_SIZE, 1, gHeapTagRock, 1), def, index);
-            if (test_flag(gSaveData->roomFlags, NULL, FLAG_ROCK_BROKEN(entry->defWord1.bits.flagId)) == 1)
+            if (test_flag(gGameVars->roomFlags, NULL, FLAG_ROCK_BROKEN(entry->defWord1.bits.flagId)) == 1)
             {
                 entry->active = 0;
                 entry->visible = 0;
@@ -189,7 +189,7 @@ void room_build_blocks(struct Room *room)
         case 0xC0:
             room->beanSpots[room->beanSpotCount].hidden = type != 0xA0;
             room->beanSpots[room->beanSpotCount].dug =
-                test_flag(gSaveData->roomFlags, NULL, FLAG_BLOCK_HIT(blockId));
+                test_flag(gGameVars->roomFlags, NULL, FLAG_BLOCK_HIT(blockId));
             room->beanSpots[room->beanSpotCount].tileX = block[1];
             room->beanSpots[room->beanSpotCount].tileY = block[2];
             room->beanSpots[room->beanSpotCount].tileZ = tag =

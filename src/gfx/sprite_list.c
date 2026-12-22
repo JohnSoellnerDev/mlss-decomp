@@ -289,11 +289,11 @@ void hammer_sprites_set_colour(void)
     u8 *pal;
     struct ActorPart *hero;
 
-    if (test_flag(gSaveData->roomFlags, NULL, 0x205) == 0)
+    if (test_flag(gGameVars->roomFlags, NULL, 0x205) == 0)
     {
-        if (test_flag(gSaveData->roomFlags, NULL, 0x204) == 0)
+        if (test_flag(gGameVars->roomFlags, NULL, 0x204) == 0)
         {
-            level = test_flag(gSaveData->roomFlags, NULL, 0x203) != 0;
+            level = test_flag(gGameVars->roomFlags, NULL, 0x203) != 0;
         }
         else
         {

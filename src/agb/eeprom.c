@@ -22,15 +22,15 @@ u16 eeprom_select_type_kbits(u16 kbits)
 
     if (kbits == 4)
     {
-        gSaveLayoutCurrent = &gSaveLayout4k;
+        gEepromType = &gSaveLayout4k;
     }
     else if (kbits == 64)
     {
-        gSaveLayoutCurrent = &gSaveLayout8k;
+        gEepromType = &gSaveLayout8k;
     }
     else
     {
-        gSaveLayoutCurrent = &gSaveLayout4k;
+        gEepromType = &gSaveLayout4k;
         result = 1;
     }
     return result;
@@ -43,7 +43,7 @@ void dma3_copy(const void *src, void *dst, u16 count)
     u16 ime = REG_IME;
 
     REG_IME = 0;
-    REG_WAITCNT = (REG_WAITCNT & 0xF8FF) | gSaveLayoutCurrent->waitcnt;
+    REG_WAITCNT = (REG_WAITCNT & 0xF8FF) | gEepromType->waitcnt;
     REG_DMA3SAD = (u32)src;
     REG_DMA3DAD = (u32)dst;
     REG_DMA3CNT = 0x80000000 | count;
@@ -62,20 +62,20 @@ u16 eeprom_read_block(u16 idx, u16 *dst)
     u16 value;
     u32 offset;
 
-    if (idx >= gSaveLayoutCurrent->blocks)
+    if (idx >= gEepromType->blocks)
         return 0x80FF;
 
     // The request is built backwards: address bits (lowest last), then the read command 1, 1.
-    offset = gSaveLayoutCurrent->addrBits * 2;
+    offset = gEepromType->addrBits * 2;
     ptr = (u16 *)(offset + (u32)buffer) + 1;
-    for (i = 0; i < gSaveLayoutCurrent->addrBits; i++)
+    for (i = 0; i < gEepromType->addrBits; i++)
     {
         *ptr-- = idx;
         idx >>= 1;
     }
     *ptr-- = 1;
     *ptr = 1;
-    dma3_copy(buffer, EEPROM_ADDR, gSaveLayoutCurrent->addrBits + 3);
+    dma3_copy(buffer, EEPROM_ADDR, gEepromType->addrBits + 3);
     dma3_copy(EEPROM_ADDR, buffer, 0x44);
 
     ptr = &buffer[4];
@@ -116,11 +116,11 @@ u16 eeprom_write_block(u16 idx, u16 *src, u8 wait)
     u16 result;
     u32 offset;
 
-    if (idx >= gSaveLayoutCurrent->blocks)
+    if (idx >= gEepromType->blocks)
         return 0x80FF;
 
     // The request is built backwards: stop bit, 64 data bits, address bits, write command 1, 0.
-    offset = gSaveLayoutCurrent->addrBits * 2;
+    offset = gEepromType->addrBits * 2;
     ptr = (u16 *)(offset + (u32)buffer) + 0x42;
     *ptr-- = 0;
     for (i = 0; i < 4; i++)
@@ -132,14 +132,14 @@ u16 eeprom_write_block(u16 idx, u16 *src, u8 wait)
             value >>= 1;
         }
     }
-    for (i = 0; i < gSaveLayoutCurrent->addrBits; i++)
+    for (i = 0; i < gEepromType->addrBits; i++)
     {
         *ptr-- = idx;
         idx >>= 1;
     }
     *ptr-- = 0;
     *ptr = 1;
-    dma3_copy(buffer, EEPROM_ADDR, gSaveLayoutCurrent->addrBits + 0x43);
+    dma3_copy(buffer, EEPROM_ADDR, gEepromType->addrBits + 0x43);
 
     result = 0;
     ready = 0;
@@ -175,7 +175,7 @@ u16 eeprom_verify(u16 idx, u16 *data)
     u16 *ptr;
     u8 i;
 
-    if (idx >= gSaveLayoutCurrent->blocks)
+    if (idx >= gEepromType->blocks)
         return 0x80FF;
 
     eeprom_read_block(idx, buffer);

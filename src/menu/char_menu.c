@@ -288,7 +288,7 @@ void screen_obj_destroy(struct PauseMenu *obj, u32 flags)
         if (obj->pageMaps[i] != NULL)
             heap_delete_array(obj->pageMaps[i]);
     }
-    if (test_flag(gSaveData->roomFlags, NULL, 0x225) << 24 != 0 && obj->mode == 0xFF &&
+    if (test_flag(gGameVars->roomFlags, NULL, 0x225) << 24 != 0 && obj->mode == 0xFF &&
         obj->mapPicture != NULL)
         map_picture_destroy(obj->mapPicture, 3);
     if (obj->script != NULL)
@@ -340,7 +340,7 @@ static inline u8 menu_items(u8 mode, u8 *out)
 /* Name text of a map layout (gLayoutTable) */
 static inline u8 *layout_text(u16 layout)
 {
-    return area_ptr_lookup(gLayoutTable[layout].text);
+    return area_name(gLayoutTable[layout].text);
 }
 
 /* Steps the menu window object through its states: sets up its buffers, menu lists,
@@ -398,7 +398,7 @@ void window_obj_step(struct PauseMenu *obj)
         {
             obj->page = PAUSE_PAGE_OVERVIEW;
             obj->row = 0;
-            obj->rowCount = test_flag(gSaveData->roomFlags, NULL, 0x225) ? 4 : 3;
+            obj->rowCount = test_flag(gGameVars->roomFlags, NULL, 0x225) ? 4 : 3;
         }
         else
         {
@@ -412,7 +412,7 @@ void window_obj_step(struct PauseMenu *obj)
                 obj->row = 0;
                 break;
             }
-            obj->rowCount = test_flag(gSaveData->roomFlags, NULL, 0x225) ? 4 : 3;
+            obj->rowCount = test_flag(gGameVars->roomFlags, NULL, 0x225) ? 4 : 3;
         }
         obj->slideSpeed = 1;
         obj->slidePhase = 0;
@@ -461,7 +461,7 @@ void window_obj_step(struct PauseMenu *obj)
         obj->statusState = 0;
         obj->busy = 0;
         obj->mapForm = 0;
-        if (test_flag(gSaveData->roomFlags, NULL, 0x225) && obj->mode == 0xFF)
+        if (test_flag(gGameVars->roomFlags, NULL, 0x225) && obj->mode == 0xFF)
         {
             u32 **fonts = get_font(1);
             u8 *text;
@@ -500,11 +500,11 @@ void window_obj_step(struct PauseMenu *obj)
                             obj->labelGfx[n] = NULL;
                             break;
                         }
-                        text = area_ptr_lookup(gLayoutTable[read_var(0x1BC8)].text);
+                        text = area_name(gLayoutTable[read_var(0x1BC8)].text);
                     }
                     else
                     {
-                        text = area_table_lookup_081240AC(room->room);
+                        text = room_area_name(room->room);
                     }
                     while (*text != 0)
                     {
@@ -548,7 +548,7 @@ void window_obj_step(struct PauseMenu *obj)
                         if (n != 0)
                             text = layout_text(read_var(0x1BC8));
                         else
-                            text = area_table_lookup_081240AC(room->room);
+                            text = room_area_name(room->room);
                         draw_text_line((void *)dst, obj->labelWidth[n] >> 3, 0, 0, text, 2);
                     }
                 }
@@ -611,12 +611,12 @@ void window_obj_step(struct PauseMenu *obj)
     case 1:
         gUnpackMode = NULL;
         gSys.palMask = 0;
-        obj->packed = rom_table_entry(0, NULL);
+        obj->packed = menu_gfx_get(0, NULL);
         obj->gfxSize = read_packed_length(obj->packed);
         obj->work = heap_alloc_block(1, obj->gfxSize, gTagWork);
         gRamDecompressRoutine(obj->packed, obj->work);
-        obj->packed = rom_table_entry(gSys.lang + 1, NULL);
-        unpack_to_block(obj->packed, obj->work + 0x1400, 0);
+        obj->packed = menu_gfx_get(gSys.lang + 1, NULL);
+        unpack_to(obj->packed, obj->work + 0x1400, 0);
         obj->task.state = 2;
         break;
     case 2:
@@ -644,7 +644,7 @@ void window_obj_step(struct PauseMenu *obj)
             owner_init_entry(obj->script, 0, 0xF, 0x06008000, 0x4B00, obj->textMap, 0, 0x7000, 0xF, 0);
         obj->redraw = 3;
         screen_pending_redraw(obj);
-        if (!test_flag(gSaveData->roomFlags, NULL, 0x225) || obj->mode != 0xFF)
+        if (!test_flag(gGameVars->roomFlags, NULL, 0x225) || obj->mode != 0xFF)
             obj->task.state = 7;
         else
             obj->task.state = 6;
@@ -657,12 +657,12 @@ void window_obj_step(struct PauseMenu *obj)
         break;
     case 7:
         obj->vramEnd = 0;
-        obj->packed = rom_table_entry(0xD, NULL);
+        obj->packed = menu_gfx_get(0xD, NULL);
         obj->mapSize = read_packed_length(obj->packed);
         obj->work = heap_alloc_block(1, obj->mapSize, gTagWork);
         gRamDecompressRoutine(obj->packed, obj->work);
-        obj->packed = rom_table_entry(gSys.lang + 0xE, NULL);
-        unpack_to_block(obj->packed, obj->work + 0x3800, 0);
+        obj->packed = menu_gfx_get(gSys.lang + 0xE, NULL);
+        unpack_to(obj->packed, obj->work + 0x3800, 0);
         obj->task.state = 8;
         break;
     case 8:
@@ -682,10 +682,10 @@ void window_obj_step(struct PauseMenu *obj)
         k = 0;
         for (i = 0; i <= 2; i++)
         {
-            obj->packed = rom_table_entry(ids[i], NULL);
+            obj->packed = menu_gfx_get(ids[i], NULL);
             obj->bgBase[i] = obj->vramEnd;
             MEM_FILL(0, (void *)(obj->vramEnd + 0x06000000), 0x800);
-            obj->mapSize = unpack_to_block(obj->packed, (void *)(obj->vramEnd + 0x06000000), 0);
+            obj->mapSize = unpack_to(obj->packed, (void *)(obj->vramEnd + 0x06000000), 0);
             obj->vramEnd += obj->mapSize;
             if (UMOD(obj->vramEnd, 0x800) != 0)
                 obj->vramEnd = (UDIV(obj->vramEnd, 0x800) << 11) + 0x800;
@@ -699,22 +699,22 @@ void window_obj_step(struct PauseMenu *obj)
             *slot = heap_new_array(0x800, 1, gTagMscr, 1);
             if (i == 10)
             {
-                if (test_flag(gSaveData->roomFlags, NULL, 0x220))
+                if (test_flag(gGameVars->roomFlags, NULL, 0x220))
                     i = 11;
-                if (test_flag(gSaveData->roomFlags, NULL, 0x222))
+                if (test_flag(gGameVars->roomFlags, NULL, 0x222))
                     i++;
             }
-            obj->packed = rom_table_entry(ids[i + 3], NULL);
-            obj->mapSize = unpack_to_block(obj->packed, obj->pageMaps[k], 0);
+            obj->packed = menu_gfx_get(ids[i + 3], NULL);
+            obj->mapSize = unpack_to(obj->packed, obj->pageMaps[k], 0);
         }
         obj->task.state = 10;
         break;
     }
     case 10:
         if (!gSys.gbPlayer)
-            obj->packed = rom_table_entry(0x13, &size);
+            obj->packed = menu_gfx_get(0x13, &size);
         else
-            obj->packed = rom_table_entry(0x14, &size);
+            obj->packed = menu_gfx_get(0x14, &size);
         CpuCopy32(obj->packed, BG_PALETTE(0), size);
         gSys.bgPalDirty = 0xFFFF;
         REG_BUF_BG0VOFS = 0xE0;
@@ -739,7 +739,7 @@ void window_obj_step(struct PauseMenu *obj)
     case 11:
         if (gUnpackQueueCount != 0)
             break;
-        if (test_flag(gSaveData->roomFlags, NULL, 0x225) && obj->mode == 0xFF)
+        if (test_flag(gGameVars->roomFlags, NULL, 0x225) && obj->mode == 0xFF)
         {
             if (obj->mapPicture->phase != 0)
                 break;

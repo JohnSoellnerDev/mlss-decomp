@@ -6,24 +6,24 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 
-/* Loads the selected save slot back into the live game state (gSaveData), the reverse of
- * store_save_slot: the 0xDB-word variable block from slot +0x1DC is DMA'd to +0x20, and the 0xD4-word block at
+/* Loads the selected save slot back into the live game state (gGameVars), the reverse of
+ * save_slot_store_vars: the 0xDB-word variable block from slot +0x1DC is DMA'd to +0x20, and the 0xD4-word block at
  * slot +0x548 is copied to +0x394. The slot is picked from gSaveSlotCtl bits 2-3 and sits 0x6F8 bytes apart from 0x10. */
-void load_save_slot(void)
+void save_slot_load_vars(void)
 {
-    struct SaveSlot *slot = &gSaveImageBuf->slots[gSaveSlotCtl.bits.slot];
-    DmaCopy32(3, slot->data.flags, gSaveData->flags, 0x36C);
+    struct SaveSlot *slot = &gSaveFile->slots[gSaveSlotCtl.bits.slot];
+    DmaCopy32(3, slot->data.flags, gGameVars->flags, 0x36C);
 
-    CpuCopy16(slot->data.vars, gSaveData->vars16, 0x1A8);
+    CpuCopy16(slot->data.vars, gGameVars->vars16, 0x1A8);
 }
 
-/* Writes the live game state (gSaveData) into the selected save slot of the EEPROM save image
- * (gSaveImageBuf). The slot is picked from gSaveSlotCtl bits 2-3 and sits 0x6F8 bytes apart from 0x10.
+/* Writes the live game state (gGameVars) into the selected save slot of the EEPROM save image
+ * (gSaveFile). The slot is picked from gSaveSlotCtl bits 2-3 and sits 0x6F8 bytes apart from 0x10.
  * Two DMA-style copies: the 0xDB-word variable block from +0x20, and the 0xD4-word block at +0x394. */
-void store_save_slot(void)
+void save_slot_store_vars(void)
 {
-    struct SaveSlot *slot = &gSaveImageBuf->slots[gSaveSlotCtl.bits.slot];
-    DmaCopy32(3, gSaveData->flags, slot->data.flags, 0x36C);
+    struct SaveSlot *slot = &gSaveFile->slots[gSaveSlotCtl.bits.slot];
+    DmaCopy32(3, gGameVars->flags, slot->data.flags, 0x36C);
 
-    CpuCopy16(gSaveData->vars16, slot->data.vars, 0x1A8);
+    CpuCopy16(gGameVars->vars16, slot->data.vars, 0x1A8);
 }

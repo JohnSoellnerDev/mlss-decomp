@@ -317,7 +317,7 @@ u32 cmd_node_stream(struct BattleScript *script, struct BattleThread *node)
     }
     while (node_step(script, node) == 0)
     {
-        decode_stream_run(&node->thread, args, gSaveData, script->state->vars, &script->state->localFlags,
+        decode_stream_run(&node->thread, args, gGameVars, script->state->vars, &script->state->localFlags,
                           &node->localFlags);
         if (run_node_command(script, node, args) == 0)
         {

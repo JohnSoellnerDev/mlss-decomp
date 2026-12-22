@@ -926,24 +926,24 @@ s32 bro_attack_damage(struct Actor *obj, struct Actor *target, s32 hit)
             SOLO_SCALE(HIT_MARIO | HIT_HAMMER | HIT_STEP(0), 0x66);
         case HIT_MARIO | HIT_HAMMER | HIT_STEP(1):
             mult = (((u32)rand_below(3, mt19937_next()) * 0.1 + 0.9) *
-                        (1 - test_flag(gSaveData->roomFlags, NULL, FLAG_SUPER_HAMMERS)) +
+                        (1 - test_flag(gGameVars->roomFlags, NULL, FLAG_SUPER_HAMMERS)) +
                     ((u32)rand_below(3, mt19937_next()) * 0.2 + 0.8) *
-                        (test_flag(gSaveData->roomFlags, NULL, FLAG_SUPER_HAMMERS) -
-                         test_flag(gSaveData->roomFlags, NULL, FLAG_ULTRA_HAMMERS)) +
+                        (test_flag(gGameVars->roomFlags, NULL, FLAG_SUPER_HAMMERS) -
+                         test_flag(gGameVars->roomFlags, NULL, FLAG_ULTRA_HAMMERS)) +
                     ((u32)rand_below(3, mt19937_next()) * 0.25 + 0.8) *
-                        test_flag(gSaveData->roomFlags, NULL, FLAG_ULTRA_HAMMERS)) *
+                        test_flag(gGameVars->roomFlags, NULL, FLAG_ULTRA_HAMMERS)) *
                    256.0;
             break;
             SOLO_SCALE(HIT_MARIO | HIT_HAMMER | HIT_STEP(2), 0x219);
             SOLO_SCALE(HIT_LUIGI | HIT_HAMMER | HIT_STEP(0), 0x66);
         case HIT_LUIGI | HIT_HAMMER | HIT_STEP(1):
             mult = (((u32)rand_below(3, mt19937_next()) * 0.15 + 1.0) *
-                        (1 - test_flag(gSaveData->roomFlags, NULL, FLAG_SUPER_HAMMERS)) +
+                        (1 - test_flag(gGameVars->roomFlags, NULL, FLAG_SUPER_HAMMERS)) +
                     ((u32)rand_below(3, mt19937_next()) * 0.23 + 0.9) *
-                        (test_flag(gSaveData->roomFlags, NULL, FLAG_SUPER_HAMMERS) -
-                         test_flag(gSaveData->roomFlags, NULL, FLAG_ULTRA_HAMMERS)) +
+                        (test_flag(gGameVars->roomFlags, NULL, FLAG_SUPER_HAMMERS) -
+                         test_flag(gGameVars->roomFlags, NULL, FLAG_ULTRA_HAMMERS)) +
                     ((u32)rand_below(3, mt19937_next()) * 0.3 + 0.8) *
-                        test_flag(gSaveData->roomFlags, NULL, FLAG_ULTRA_HAMMERS)) *
+                        test_flag(gGameVars->roomFlags, NULL, FLAG_ULTRA_HAMMERS)) *
                    256.0;
             break;
             SOLO_SCALE(HIT_LUIGI | HIT_HAMMER | HIT_STEP(2), 0x280);

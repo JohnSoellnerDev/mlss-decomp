@@ -699,23 +699,23 @@ void turn_build_commands(struct TaskNode *obj)
     i = 0;
     gWorld->commands[i++] = COMMAND_SOLO;
     if (gWorld->fig[0] != NULL && gWorld->fig[1] != NULL &&
-        test_flag(gSaveData->roomFlags, NULL, FLAG_BROS_ATTACKS))
+        test_flag(gGameVars->roomFlags, NULL, FLAG_BROS_ATTACKS))
         gWorld->commands[i++] = COMMAND_BROS;
-    if (test_flag(gSaveData->roomFlags, NULL, FLAG_FLEE))
+    if (test_flag(gGameVars->roomFlags, NULL, FLAG_FLEE))
         gWorld->commands[i++] = COMMAND_FLEE;
-    if (test_flag(gSaveData->roomFlags, NULL, FLAG_ITEMS))
+    if (test_flag(gGameVars->roomFlags, NULL, FLAG_ITEMS))
         gWorld->commands[i++] = COMMAND_ITEM;
     gWorld->commandCount = i;
     i = 0;
     gWorld->soloAttacks[i++] = 0;
-    if (test_flag(gSaveData->roomFlags, NULL, FLAG_SOLO_HAMMERS))
+    if (test_flag(gGameVars->roomFlags, NULL, FLAG_SOLO_HAMMERS))
         gWorld->soloAttacks[i++] = 1;
     if (side == 0)
     {
-        if (test_flag(gSaveData->roomFlags, NULL, FLAG_FIREBRAND))
+        if (test_flag(gGameVars->roomFlags, NULL, FLAG_FIREBRAND))
             gWorld->soloAttacks[i++] = 2;
     }
-    else if (test_flag(gSaveData->roomFlags, NULL, FLAG_THUNDERHAND))
+    else if (test_flag(gGameVars->roomFlags, NULL, FLAG_THUNDERHAND))
         gWorld->soloAttacks[i++] = 2;
     gWorld->soloCount = i;
     stats = &gParty->bros[side];

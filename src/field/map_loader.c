@@ -2426,7 +2426,7 @@ void field_map_repeat_changes(struct FieldMap *obj)
             {
                 u16 flag = list[i].flag;
 
-                if (test_flag(gSaveData->roomFlags, NULL, MAP_CHANGE_FLAG_BASE + flag) == 1)
+                if (test_flag(gGameVars->roomFlags, NULL, MAP_CHANGE_FLAG_BASE + flag) == 1)
                     field_map_make_change(obj, i);
             }
         } while (!list[i++].last);
@@ -2455,7 +2455,7 @@ void field_map_make_change(struct FieldMap *obj, u16 index)
         {
             u16 flag = list[index].flag;
 
-            set_flag(gSaveData->roomFlags, NULL, MAP_CHANGE_FLAG_BASE + flag, 1);
+            set_flag(gGameVars->roomFlags, NULL, MAP_CHANGE_FLAG_BASE + flag, 1);
         }
         obj->changed = 1;
     }

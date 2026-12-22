@@ -96,13 +96,13 @@ u16 *obj_draw_scroll_list(struct PauseMenu *obj, u16 *oam)
     {
         /* raised by 8 with flag 0x222 and by 16 more with flag 0x220 */
         oam = draw_sprite(oam, 0x60,
-                          0x20 - test_flag(gSaveData->roomFlags, NULL, 0x220) * 16 -
-                              test_flag(gSaveData->roomFlags, NULL, 0x222) * 8,
+                          0x20 - test_flag(gGameVars->roomFlags, NULL, 0x220) * 16 -
+                              test_flag(gGameVars->roomFlags, NULL, 0x222) * 8,
                           0, 2, 2, 0x260, 2, 2, 0, 0);
-        if (test_flag(gSaveData->roomFlags, NULL, 0x220))
-            oam = draw_sprite(oam, 0x60, 0x30 - test_flag(gSaveData->roomFlags, NULL, 0x222) * 16, 0, 2, 2,
+        if (test_flag(gGameVars->roomFlags, NULL, 0x220))
+            oam = draw_sprite(oam, 0x60, 0x30 - test_flag(gGameVars->roomFlags, NULL, 0x222) * 16, 0, 2, 2,
                               0x268, 2, 2, 0, 0);
-        if (test_flag(gSaveData->roomFlags, NULL, 0x222))
+        if (test_flag(gGameVars->roomFlags, NULL, 0x222))
             oam = draw_sprite(oam, 0x60, 0x38, 0, 2, 2, 0x270, 2, 2, 0, 0);
     }
 
@@ -229,15 +229,15 @@ u16 *draw_member_status_page(struct PauseMenu *screen, u16 *oam)
 {
     oam = draw_sprite(oam, 0x10, 0x80, 0, 0, 2, 0x1E0, 2, 5, 0, 0);
     oam = draw_sprite(oam, 0x18, 0x8D, 0, 0, 1, 0x68, 2, 5, 0, 0);
-    if (test_flag(gSaveData->roomFlags, NULL, 0x203))
+    if (test_flag(gGameVars->roomFlags, NULL, 0x203))
     {
-        u8 palette = test_flag(gSaveData->roomFlags, NULL, 0x204) +
-                     (u8)(test_flag(gSaveData->roomFlags, NULL, 0x205) + 5);
+        u8 palette = test_flag(gGameVars->roomFlags, NULL, 0x204) +
+                     (u8)(test_flag(gGameVars->roomFlags, NULL, 0x205) + 5);
 
         oam = draw_sprite(oam, 0x30, 0x80, 0, 0, 2, 0x1F0, 2, palette, 0, 0);
         oam = draw_sprite(oam, 0x38, 0x8D, 0, 0, 1, 0x68, 2, 5, 0, 0);
     }
-    if (test_flag(gSaveData->roomFlags, NULL, 0x208 + screen->statusBro))
+    if (test_flag(gGameVars->roomFlags, NULL, 0x208 + screen->statusBro))
     {
         oam = draw_sprite(oam, 0x50, 0x80, 0, 0, 2, (u16)(screen->statusBro * 16 + 0x200), 2, 5, 0, 0);
         oam = draw_sprite(oam, 0x58, 0x8D, 0, 0, 1, 0x68, 2, 5, 0, 0);
@@ -275,8 +275,8 @@ u16 *draw_member_status_page(struct PauseMenu *screen, u16 *oam)
     if (gParty->bros[screen->statusBro].gear[1] != 0xFF)
     {
         /* raised by 6 with flag 0x222 and by 5 more with flag 0x220 */
-        s32 y = 0x6C - test_flag(gSaveData->roomFlags, NULL, 0x220) * 5 -
-                test_flag(gSaveData->roomFlags, NULL, 0x222) * 6;
+        s32 y = 0x6C - test_flag(gGameVars->roomFlags, NULL, 0x220) * 5 -
+                test_flag(gGameVars->roomFlags, NULL, 0x222) * 6;
 
         oam = draw_sprite(oam, 0xD, y, 0, 0, 0,
                           (u16)(0x1DA + gRowTable[gParty->bros[screen->statusBro].gear[1]].wearers11), 2, 2,
@@ -284,7 +284,7 @@ u16 *draw_member_status_page(struct PauseMenu *screen, u16 *oam)
     }
     if (gParty->bros[screen->statusBro].gear[0] != 0xFF)
     {
-        u8 f222 = test_flag(gSaveData->roomFlags, NULL, 0x222);
+        u8 f222 = test_flag(gGameVars->roomFlags, NULL, 0x222);
         s32 y = 0x72 - f222 * 6;
 
         oam = draw_sprite(oam, 0xD, y, 0, 0, 0, 0x1DA, 2, 2, 0, 0);
@@ -613,14 +613,14 @@ void menu_transition_step(struct PauseMenu *obj)
         slide = obj_slide_step(obj);
         bg_layer_step(obj, &obj->layers[1], 2);
         bg_layer_step(obj, &obj->layers[2], 1);
-        if (test_flag(gSaveData->roomFlags, NULL, 0x226))
+        if (test_flag(gGameVars->roomFlags, NULL, 0x226))
             bg_layer_step(obj, &obj->layers[3], 0);
         win0v_follow_layer(obj);
         switch (slide)
         {
         case 1:
             obj->page = PAUSE_PAGE_MAP;
-            if (test_flag(gSaveData->roomFlags, NULL, 0x226))
+            if (test_flag(gGameVars->roomFlags, NULL, 0x226))
                 obj->dispcnt = 0x1F40;
             else
                 obj->dispcnt = 0x1E40;
@@ -643,7 +643,7 @@ void menu_transition_step(struct PauseMenu *obj)
         REG_BUF_BG3CNT = ((obj->bgBase[0] >> 11) << 8) | 3;
         REG_BUF_BG2CNT = ((obj->layers[1].charBase >> 11) << 8) | 0xA;
         REG_BUF_BG1CNT = (((obj->layers[2].charBase >> 11) & 0x1F) << 8) | 0xA;
-        if (test_flag(gSaveData->roomFlags, NULL, 0x226))
+        if (test_flag(gGameVars->roomFlags, NULL, 0x226))
         {
             REG_BUF_BG0CNT = (((obj->layers[3].charBase >> 11) & 0x1F) << 8) | 0xA;
             obj->dispcnt = 0x1F40;
@@ -656,7 +656,7 @@ void menu_transition_step(struct PauseMenu *obj)
         break;
     }
 
-    if (test_flag(gSaveData->roomFlags, NULL, 0x226))
+    if (test_flag(gGameVars->roomFlags, NULL, 0x226))
     {
         REG_BUF_BG0HOFS = (u8)obj->layers[3].x;
         REG_BUF_BG0VOFS = (u8)obj->layers[3].pos;
@@ -694,7 +694,7 @@ void screen_pending_redraw(struct PauseMenu *screen)
             struct ScreenTextList *texts = gScreenRedrawLangList[gSys.lang];
 
             MEM_FILL(0, screen->textA, 0xA20);
-            if (!test_flag(gSaveData->roomFlags, NULL, 0x225) && screen->row == screen->rowCount)
+            if (!test_flag(gGameVars->roomFlags, NULL, 0x225) && screen->row == screen->rowCount)
                 draw_text(screen->textA, 0x1B, 0, 6, texts->text[screen->row + step], step);
             else
                 draw_text(screen->textA, 0x1B, 0, 6, texts->text[screen->row], 1);
@@ -1015,15 +1015,15 @@ void screen_pending_redraw(struct PauseMenu *screen)
                 {
                     if (!(gParty->bros[screen->gearBro].gear[1] & 0x80))
                         draw_text(screen->textB, 0x11, 0x20,
-                                  0x27 - test_flag(gSaveData->roomFlags, NULL, 0x220) * 16 -
-                                      test_flag(gSaveData->roomFlags, NULL, 0x222) * 8,
+                                  0x27 - test_flag(gGameVars->roomFlags, NULL, 0x220) * 16 -
+                                      test_flag(gGameVars->roomFlags, NULL, 0x222) * 8,
                                   gRowTable[gParty->bros[screen->gearBro].gear[1]].names[gSys.lang][0], 5);
-                    if (test_flag(gSaveData->roomFlags, NULL, 0x220) &&
+                    if (test_flag(gGameVars->roomFlags, NULL, 0x220) &&
                         !(gParty->bros[screen->gearBro].gear[0] & 0x80))
                         draw_text(screen->textB, 0x11, 0x20,
-                                  0x37 - test_flag(gSaveData->roomFlags, NULL, 0x222) * 16,
+                                  0x37 - test_flag(gGameVars->roomFlags, NULL, 0x222) * 16,
                                   gRowTableC[gParty->bros[screen->gearBro].gear[0]].names[gSys.lang][0], 5);
-                    if (test_flag(gSaveData->roomFlags, NULL, 0x222) &&
+                    if (test_flag(gGameVars->roomFlags, NULL, 0x222) &&
                         !(gParty->bros[screen->gearBro].gear[2] & 0x80))
                         draw_text(screen->textB, 0x11, 0x20, 0x3F,
                                   gRowTable8[gParty->bros[screen->gearBro].gear[2]].names[gSys.lang][0], 5);
@@ -1137,12 +1137,12 @@ void screen_pending_redraw(struct PauseMenu *screen)
             MEM_FILL(0, screen->textB, 0xB40);
             if (gParty->bros[screen->statusBro].gear[1] != 0xFF)
                 draw_text(screen->textB, 0xF, 0x10,
-                          0x12 - test_flag(gSaveData->roomFlags, NULL, 0x220) * 5 -
-                              test_flag(gSaveData->roomFlags, NULL, 0x222) * 6,
+                          0x12 - test_flag(gGameVars->roomFlags, NULL, 0x220) * 5 -
+                              test_flag(gGameVars->roomFlags, NULL, 0x222) * 6,
                           gRowTable[gParty->bros[screen->statusBro].gear[1]].names[gSys.lang][0], 5);
             if (gParty->bros[screen->statusBro].gear[0] != 0xFF)
                 draw_text(screen->textB, 0xF, 0x10,
-                          0x12 - status_row_shift(test_flag(gSaveData->roomFlags, NULL, 0x222)),
+                          0x12 - status_row_shift(test_flag(gGameVars->roomFlags, NULL, 0x222)),
                           gRowTableC[gParty->bros[screen->statusBro].gear[0]].names[gSys.lang][0], 5);
             if (gParty->bros[screen->statusBro].gear[2] != 0xFF)
                 draw_text(screen->textB, 0xF, 0x10, 0x1D,

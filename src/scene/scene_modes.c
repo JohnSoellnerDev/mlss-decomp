@@ -590,19 +590,19 @@ void room_start_game_over(struct Room *obj)
     {
         if (obj != NULL)
             room_destroy(obj, 3);
-        state_free();
-        MEM_FILL(0, gSaveData, sizeof(struct GameVars));
+        party_free();
+        MEM_FILL(0, gGameVars, sizeof(struct GameVars));
         if (save_slot_in_use() != 0)
         {
             gSaveSlotCtl.bits.fromSave = 1;
-            load_save_slot();
-            state_load();
+            save_slot_load_vars();
+            party_load();
             field_start(1);
         }
         else
         {
             block = heap_new(0x164, 0, gHeapTagFileScreen, 0);
-            open_screen(block, 8, gHeapTagFileScreen, 0);
+            file_select_create(block, 8, gHeapTagFileScreen, 0);
         }
     }
 }

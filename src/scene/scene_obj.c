@@ -337,7 +337,7 @@ void room_step(struct Room *obj)
         obj->forceQueue = 0;
         if (obj->fromSave)
         {
-            struct SaveRoom *saved = &gSaveImageBuf->slots[gSaveSlotCtl.bits.slot].data.room;
+            struct SaveRoom *saved = &gSaveFile->slots[gSaveSlotCtl.bits.slot].data.room;
             struct SaveBro *bro;
 
             obj->cameraFollows = saved->cameraFollows;
@@ -373,7 +373,7 @@ void room_step(struct Room *obj)
         room_build_entries(obj, obj->objList);
         if (obj->fromSave)
         {
-            struct SaveRoom *saved = &gSaveImageBuf->slots[gSaveSlotCtl.bits.slot].data.room;
+            struct SaveRoom *saved = &gSaveFile->slots[gSaveSlotCtl.bits.slot].data.room;
             struct SaveBro *bro = &saved->bros[obj->leader];
             struct SaveBro *partner;
 

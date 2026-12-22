@@ -181,7 +181,7 @@ void turn_run_action(struct TaskNode *owner)
                 }
                 break;
             case DODGE_HAMMER:
-                if (test_flag(gSaveData->roomFlags, NULL, FLAG_HAVE_HAMMERS) &&
+                if (test_flag(gGameVars->roomFlags, NULL, FLAG_HAVE_HAMMERS) &&
                     !(hero->status & STATUS_NO_HAMMER))
                 {
                     if (gWorld->attackKinds == 0)
@@ -214,7 +214,7 @@ void turn_run_action(struct TaskNode *owner)
                 }
                 break;
             case DODGE_HAMMER:
-                if (test_flag(gSaveData->roomFlags, NULL, FLAG_HAVE_HAMMERS) &&
+                if (test_flag(gGameVars->roomFlags, NULL, FLAG_HAVE_HAMMERS) &&
                     !(hero->status & STATUS_NO_HAMMER))
                 {
                     if (gWorld->attackKinds == 0)

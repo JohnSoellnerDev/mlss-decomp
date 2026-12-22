@@ -187,7 +187,7 @@ struct RoomGfx
     u8 message[0x44]; /* the text that names an item from a block */
 };
 
-/* A copy of the game's variables (gSaveData) and of the bits at Room.maySwitch (room_save_backup) */
+/* A copy of the game's variables (gGameVars) and of the bits at Room.maySwitch (room_save_backup) */
 struct RoomBackup
 {
     u8 taken : 1;

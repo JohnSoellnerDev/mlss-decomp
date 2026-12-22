@@ -146,7 +146,7 @@
 03000FB4 gTileShiftCodeRam ram
 03000FB8 gTextBoxState ram
 03000FBC gTextInsertState ram
-03000FC0 gSaveData ram
+03000FC0 gGameVars ram
 03000FC4 gVarBitsDecodeFn ram
 03000FC8 gFieldTextSprites ram
 03000FCC gFieldText ram
@@ -159,9 +159,9 @@
 03000FE8 gWinLineTableBase ram
 03000FF4 gParty ram
 03000FF8 gPartySpriteRecs ram
-03000FFC gSaveImageBuf ram
-03001004 gEraseSongMask ram
-03001006 gEraseSongIds ram
+03000FFC gSaveFile ram
+03001004 gEepromClearPlayers ram
+03001006 gEepromClearSongs ram
 03001008 gStatusScrollObj ram
 0300100C gBandSlideCounter ram
 0300100E gBandSlideState ram
@@ -195,7 +195,7 @@
 03001A78 openfiles ram
 03001B50 gSndVoiceSlots ram
 03001B5A gSndVoicePitchBase ram
-03001BD0 gSaveLayoutCurrent ram
+03001BD0 gEepromType ram
 03001BD4 errno ram
 03001BD8 end ram
 03001BE8 sub_03001be8_6 ram
@@ -4323,8 +4323,8 @@
 080FC964 slot_obj_in_box_z thumb
 080FC984 slot_obj_in_box thumb
 080FC9A0 slot_kind_matches thumb
-080FC9D4 load_save_slot thumb
-080FCA34 store_save_slot thumb
+080FC9D4 save_slot_load_vars thumb
+080FCA34 save_slot_store_vars thumb
 080FCA98 effect_start thumb
 080FCB4C owner_release thumb
 080FCC74 world_init thumb
@@ -4873,7 +4873,7 @@
 08122ABC draw_number_tiles thumb
 08122CC0 text_sprites_b thumb
 08122E3C draw_member_status thumb
-08122F3C draw_two_values thumb
+08122F3C draw_level_boxes thumb
 08122FEC draw_stat thumb
 081230D4 draw_party_stats thumb
 081233BC draw_party_stats_2 thumb
@@ -4886,63 +4886,63 @@
 08123BD4 give_reward thumb
 08123E74 recalc_char_stats thumb
 08124068 clear_byte_if_sys_flag thumb
-08124084 area_ptr_lookup thumb
-081240AC area_table_lookup_081240AC thumb
-081240E4 state_free thumb
-08124100 state_load thumb
-08124158 save_data_verify thumb
-08124538 save_game_flush_irq_off thumb
-08124954 save_slot thumb
-08124B70 eeprom_store_blocks thumb
-08124F38 init_save_buffer thumb
-0812501C save_blocks_write thumb
-081252F8 save_to_eeprom thumb
-081254EC eeprom_save_slots thumb
-08125724 save_game_flush_dma_off thumb
-081259F0 save_game_flush_sound_off thumb
-08125B30 eeprom_write_block_muted thumb
-08125C48 eeprom_read_slots_setup thumb
-08125DAC eeprom_write_slots_setup thumb
-08125F88 ptr_03000ffc_plus_1ff8 thumb
+08124084 area_name thumb
+081240AC room_area_name thumb
+081240E4 party_free thumb
+08124100 party_load thumb
+08124158 save_init thumb
+08124538 save_slot_write_at_once thumb
+08124954 save_slot_update thumb
+08124B70 save_slot_write_blocks thumb
+08124F38 save_image_format thumb
+0812501C save_image_write_blocks thumb
+081252F8 save_options_write thumb
+081254EC save_record_write thumb
+08125724 eeprom_fill thumb
+081259F0 eeprom_write_end thumb
+08125B30 eeprom_clear_block thumb
+08125C48 eeprom_read_all thumb
+08125DAC eeprom_write_all thumb
+08125F88 save_record_get thumb
 08125F9C save_slot_in_use thumb
-08125FCC set_sound_slot_modes thumb
-08126008 sound_slots_save_reset thumb
-08126068 stash_sound_slots thumb
-081260D0 checksum_bytes_sum thumb
-08126138 open_screen thumb
-08126210 close_screen thumb
-081262A8 save_screen_task thumb
-081272CC obj_anim_step thumb
-081279E8 obj_build_sprite_list thumb
-08127E90 draw_list_rows thumb
-08127FE4 obj_redraw_box thumb
-081286C8 update_entry_flags thumb
-08128784 update_screen thumb
-08128840 create_child_task thumb
-0812885C child_busy thumb
-08128888 start_child_anim thumb
-081288CC reset_child_anim thumb
-0812893C draw_slot_two_values thumb
-08128974 save_slot_info thumb
+08125FCC music_resume_players thumb
+08126008 music_stop_players thumb
+08126068 music_fade_out_players thumb
+081260D0 byte_sum thumb
+08126138 file_select_create thumb
+08126210 file_select_destroy thumb
+081262A8 file_select_update thumb
+081272CC file_select_input thumb
+081279E8 file_select_make_sprites thumb
+08127E90 file_select_draw_tabs thumb
+08127FE4 file_select_draw_text thumb
+081286C8 file_select_load_infos thumb
+08128784 file_select_draw thumb
+08128840 file_select_draw_task_create thumb
+0812885C file_select_fading thumb
+08128888 file_select_fade_out thumb
+081288CC file_select_fade_in thumb
+0812893C file_select_draw_levels thumb
+08128974 save_slot_get_info thumb
 08128A88 draw_text_line thumb
 08128B60 fill_tile_rect thumb
 08128BE4 vram_tile_index thumb
-08128BFC unpack_to_block thumb
-08128C78 rom_table_entry thumb
-08128CA4 menu_obj_open thumb
-08128D70 screen_obj_free thumb
-08128DF8 save_menu_step thumb
-08129B20 save_menu_update thumb
-0812A118 screen_setup_sprites thumb
-0812A8F8 member_panel_draw thumb
-0812AA44 status_view_redraw thumb
-0812B1D8 window_state_update thumb
-0812B54C status_screen_update thumb
-0812B634 save_menu_fade_poll thumb
+08128BFC unpack_to thumb
+08128C78 menu_gfx_get thumb
+08128CA4 save_menu_create thumb
+08128D70 save_menu_destroy thumb
+08128DF8 save_menu_update thumb
+08129B20 save_menu_input thumb
+0812A118 save_menu_make_sprites thumb
+0812A8F8 save_menu_draw_info thumb
+0812AA44 save_menu_draw_text thumb
+0812B1D8 save_menu_step_name thumb
+0812B54C save_menu_draw thumb
+0812B634 save_menu_fading thumb
 0812B658 save_menu_fade_out thumb
 0812B68C save_menu_fade_in thumb
-0812B6DC draw_two_values_dispatch thumb
-0812B730 save_menu_task_insert thumb
+0812B6DC save_menu_draw_levels thumb
+0812B730 save_menu_draw_task_create thumb
 0812B74C menu_screen_init thumb
 0812B824 menu_screen_destroy thumb
 0812B90C menu_screen_state_step thumb
@@ -7913,26 +7913,26 @@
 08204040 gPartyMenuObjTag data size=8
 08204048 gMenuObjTagFlagged data size=8
 08204050 gItemAndLocationTexts data size=DF80
-08211FD0 gPartyStateTag data size=8
+08211FD0 gHeapTagParty data size=8
 08211FD8 gSaveHeaderMagic data size=8
-08211FE0 gSaveHeapTag data size=8
-08211FE8 gOpenScreenTaskTag data size=4
-08211FEC gOpenScreenObjTag data size=8
-08211FF4 gSaveTileBufTag data size=8
-08211FFC gSaveUnpackBufTag data size=8
-08212004 gSaveScreenOwnerTag data size=8
-0821200C gSaveFinishSceneTag data size=8
-08212014 gSetupTable data size=10
-08212024 gSetupTableB data size=10
-08212034 gUnpackTag data size=8
-0821203C gMenuChildTaskTag data size=8
-08212044 gMenuChildObjTag data size=8
-0821204C gSaveMenuTextTag data size=8
-08212054 gSaveMenuGfxTag data size=8
-0821205C gSaveMenuOwnerTag data size=4
-08212060 gTileBlockKeys data size=4
-08212064 gRomTmplA data size=14
-08212078 gRomTmplB data size=14
+08211FE0 gHeapTagSaveFile data size=8
+08211FE8 gHeapTagFileSelectDraw data size=4
+08211FEC gHeapTagFileSelectFader data size=8
+08211FF4 gHeapTagFileSelectMap data size=8
+08211FFC gHeapTagFileSelectGfx data size=8
+08212004 gHeapTagFileSelectScript data size=8
+0821200C gHeapTagFileSelectTitle data size=8
+08212014 gFileSelectCoverX data size=10
+08212024 gFileSelectCoverY data size=10
+08212034 gHeapTagUnpack data size=8
+0821203C gHeapTagSaveMenuDraw data size=8
+08212044 gHeapTagSaveMenuFader data size=8
+0821204C gHeapTagSaveMenuMap data size=8
+08212054 gHeapTagSaveMenuGfx data size=8
+0821205C gHeapTagSaveMenuScript data size=4
+08212060 gSaveMenuMapEntries data size=4
+08212064 gSaveMenuCoverX data size=14
+08212078 gSaveMenuCoverY data size=14
 0821208C gShopTexts data size=AD4
 08212B60 gScreenTagTask data size=8
 08212B68 gScreenTagMenu data size=8
@@ -11458,8 +11458,8 @@
 083BC378 gPhaseLevelTable data size=C
 083BC384 gSelTableA data size=3A8
 083BC72C gScreenRedrawLangList data size=14
-083BC740 gLangTracksA data size=14
-083BC754 gLangTracksB data size=14
+083BC740 gFileSelectTexts data size=14
+083BC754 gSaveMenuTexts data size=14
 083BC768 gLayoutTable data size=98
 083BC800 gUnk_083BC800 data size=40
 083BC840 gLevelExpTable data size=948
@@ -11476,14 +11476,14 @@
 083C0A84 gUnk_083C0A84 data size=280
 083C0D04 gTileInfoTbl data size=100
 083C0E04 gPlaceTextPtrs data size=F78
-083C1D7C gAreaPtrTable data size=190
+083C1D7C gAreaNames data size=190
 083C1F0C gPartyDefaultRecords data size=78
 083C1F84 gUnk_083C1F84 data size=B6
 083C203A gMenuItemBaseTable data size=6
 083C2040 gMenuValueStart data size=6
 083C2048 gMenuValueRate data size=78
 083C20C0 gMenuValueLimit data size=78
-083C2138 gDefaultHeaderPtr data size=5A4
+083C2138 gSaveMagic data size=5A4
 083C26DC gLangTblA data size=14
 083C26F0 gLangTblC data size=14
 083C2704 gLangTblB data size=14
@@ -16516,7 +16516,7 @@
 08A58DC4 gSet30_08A58DC4 data size=1E0
 08A58FA4 gSet31_08A58FA4 data size=1E0
 08A59184 gSet32_08A59184 data size=1E0
-08A59364 gRomUnpackOffsetTable data size=F4
+08A59364 gMenuGfx data size=F4
 08A59458 gStatusMenuMixedSheet data size=217F
 08A5B5D8 gMenuStatLabelsEn data size=2C2
 08A5B89C gMenuStatLabelsFr data size=2AE
@@ -16911,10 +16911,10 @@
 08CDDD58 gScreenChildClass data size=10
 08CDDD68 gWindowObjClass data size=10
 08CDDD78 gWindowChildClass data size=10
-08CDDD88 gSaveScreenClass data size=10
-08CDDD98 gSaveScreenChildClass data size=10
+08CDDD88 gFileSelectClass data size=10
+08CDDD98 gFileSelectDrawTaskClass data size=10
 08CDDDA8 gSaveMenuClass data size=10
-08CDDDB8 gSaveMenuChildClass data size=10
+08CDDDB8 gSaveMenuDrawTaskClass data size=10
 08CDDDC8 gScreenCallbacks data size=10
 08CDDDD8 gSubCallbacks data size=10
 08CDDDE8 gClassStatusObj data size=10

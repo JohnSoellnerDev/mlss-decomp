@@ -83,7 +83,7 @@ void bro_dig_out(struct Room *obj, struct FieldObj *sub)
         room_build_item_message(obj, 1, dropItem, dropCount, sub->sprite->y <= 0x3F);
         if (dropGiven)
         {
-            set_flag(gSaveData->roomFlags, NULL, block->flagId + 0x1360, 1);
+            set_flag(gGameVars->roomFlags, NULL, block->flagId + 0x1360, 1);
             if (!block->hidden)
             {
                 struct MapTile *tile = field_map_tile_at(obj->map, block->tileX, block->tileY);

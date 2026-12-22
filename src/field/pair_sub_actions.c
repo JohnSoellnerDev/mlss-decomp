@@ -105,11 +105,11 @@ void bros_end_pair_move_unstuck(struct Room *pair, u32 phase)
 u32 hammer_level(void *obj)
 {
     u32 stage;
-    if (test_flag(gSaveData->roomFlags, NULL, 0x205) == 0)
+    if (test_flag(gGameVars->roomFlags, NULL, 0x205) == 0)
     {
-        if (test_flag(gSaveData->roomFlags, NULL, 0x204) == 0)
+        if (test_flag(gGameVars->roomFlags, NULL, 0x204) == 0)
         {
-            stage = test_flag(gSaveData->roomFlags, NULL, 0x203) != 0;
+            stage = test_flag(gGameVars->roomFlags, NULL, 0x203) != 0;
         }
         else
         {

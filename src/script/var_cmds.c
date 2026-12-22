@@ -1444,14 +1444,14 @@ void update_owner_objects(struct ScriptTask *owner)
         if (thread->flags & (SCRIPT_WAIT_SCROLL | SCRIPT_SUSPENDED | SCRIPT_WAIT_ANIM | SCRIPT_WAIT_TIMER |
                              SCRIPT_PAUSED | SCRIPT_WAIT_MOVE))
             continue;
-        set_var(gFieldScript->vars, thread->vars, gSaveData->roomFlags, NULL, FIELD_VAR_OBJECT, i);
+        set_var(gFieldScript->vars, thread->vars, gGameVars->roomFlags, NULL, FIELD_VAR_OBJECT, i);
         scripted = *entry;
         if (SCRIPT_THREAD_IDLE(thread))
             continue;
         done = field_script_next_command(owner, scripted, thread);
         while (done == 0)
         {
-            decode_stream_run(thread, cmdArgs, gSaveData, gFieldScript->vars, gSaveData->roomFlags,
+            decode_stream_run(thread, cmdArgs, gGameVars, gFieldScript->vars, gGameVars->roomFlags,
                               (u32 *)done);
             if ((u8)field_script_run_command(owner, scripted, thread, cmdArgs) == 0)
                 break;
@@ -1840,7 +1840,7 @@ u32 field_script_run_command(struct ScriptTask *owner, struct FieldObj *ent, str
         return (s8)cmd_read_store(owner->ctx, thread, args, gFieldScript->vars);
     case 54:
         return (s8)binary_op_and_set_var(owner->ctx, thread, (struct BinaryOpArgs *)args, gFieldScript->vars,
-                                         gSaveData->roomFlags, NULL);
+                                         gGameVars->roomFlags, NULL);
     case 55:
         return (s8)set_shadow_bits(owner->ctx, thread, args);
     case 57:

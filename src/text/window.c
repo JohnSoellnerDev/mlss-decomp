@@ -559,7 +559,7 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
     menu->timer = 16;
     menu->windowMap = heap_new_array(0x800, 1, gHeapTagPopupMap, 0);
     menu->lang = gSys.lang;
-    menu->options = gSys.easySleep | (gSys.rumble << 1) | (gSaveImageBuf->opts.autoSleep << 2);
+    menu->options = gSys.easySleep | (gSys.rumble << 1) | (gSaveFile->opts.autoSleep << 2);
     menu->inputDelay = 0;
     MEM_FILL(0, &menu->window, sizeof(menu->window));
     buf = heap_new_array(0x8000, 1, gHeapTagOptionsGfx, 0);
@@ -991,11 +991,11 @@ u32 options_menu_save(struct OptionsMenu *menu)
     gSys.easySleep = menu->options & 1;
     rumble = (menu->options >> 1) & 1;
     gSys.rumble = rumble;
-    gSaveImageBuf->opts.lang = menu->lang;
-    gSaveImageBuf->opts.easySleep = menu->options & 1;
-    gSaveImageBuf->opts.rumble = (menu->options >> 1) & 1;
-    gSaveImageBuf->opts.autoSleep = (menu->options >> 2) & 1;
-    return save_to_eeprom();
+    gSaveFile->opts.lang = menu->lang;
+    gSaveFile->opts.easySleep = menu->options & 1;
+    gSaveFile->opts.rumble = (menu->options >> 1) & 1;
+    gSaveFile->opts.autoSleep = (menu->options >> 2) & 1;
+    return save_options_write();
 }
 
 /* Draws the menu's four items in the current language; queue: copies them to VRAM in the next VBlank instead of
@@ -1471,7 +1471,7 @@ void format_screen_update(struct FormatScreen *screen)
             frames = screen->window.step;
             if (frames != 0)
                 break;
-            init_save_buffer();
+            save_image_format();
             gBgRequestPtr->win1On = 1;
             gBgRequestPtr->win1Right = 0x38;
             gBgRequestPtr->win1Left = 0x38;
@@ -1495,7 +1495,7 @@ void format_screen_update(struct FormatScreen *screen)
             sys->soundOn = 0;
             break;
         }
-        nextIndex = save_blocks_write(screen->nextBlock, 8);
+        nextIndex = save_image_write_blocks(screen->nextBlock, 8);
         if (nextIndex == NO_SAVE_BLOCK)
         {
             struct Sys *sys = &gSys;

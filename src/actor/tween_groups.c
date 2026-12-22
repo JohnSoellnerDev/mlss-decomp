@@ -764,7 +764,7 @@ u32 scroller_step(struct Scroller *obj)
 
 u32 *game_flag_word(u16 flagId)
 {
-    return &gSaveData->flags[flagId >> 5];
+    return &gGameVars->flags[flagId >> 5];
 }
 
 u8 game_flag_get(u32 flagId)
@@ -772,12 +772,12 @@ u8 game_flag_get(u32 flagId)
     u16 flag = flagId;
     u32 bit = flag & 0x1F;
 
-    return (gSaveData->flags[flag >> 5] >> bit) & 1;
+    return (gGameVars->flags[flag >> 5] >> bit) & 1;
 }
 
 void game_flag_set(u16 flag, u8 value)
 {
-    u32 *word = &gSaveData->flags[flag >> 5];
+    u32 *word = &gGameVars->flags[flag >> 5];
     u32 bit = flag & 0x1F;
 
     *word = (*word & ~(1 << bit)) | ((value & 1) << bit);

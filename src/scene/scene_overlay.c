@@ -137,7 +137,7 @@ struct GameOver *overlay_init(struct GameOver *obj, u8 kind, const u8 *tag, u8 s
     choice = gStyleRecordPtrs[style];
     gSys.tickOn = 0;
     obj->flags.bits.hasSave = save_slot_in_use();
-    obj->save = obj->flags.bits.hasSave ? &gSaveImageBuf->slots[gSaveSlotCtl.bits.slot].data : NULL;
+    obj->save = obj->flags.bits.hasSave ? &gSaveFile->slots[gSaveSlotCtl.bits.slot].data : NULL;
     obj->style = style;
     obj->firstChoice = !obj->flags.bits.hasSave;
     obj->lastChoice = 1;
@@ -153,20 +153,20 @@ struct GameOver *overlay_init(struct GameOver *obj, u8 kind, const u8 *tag, u8 s
     child->parent = &obj->task;
     gfx = heap_new_array(0x8000, 1, gTagDstw, 0);
     slots = 0;
-    src = rom_table_entry(0x25, NULL);
+    src = menu_gfx_get(0x25, NULL);
     gRamDecompressRoutine(src, gfx);
     CpuFastCopy(gfx, (void *)0x06004000, read_packed_length(src));
-    src = rom_table_entry(0x2D, NULL);
+    src = menu_gfx_get(0x2D, NULL);
     gRamDecompressRoutine(src, gfx);
     CpuFastCopy(gfx, (void *)0x0600C800, read_packed_length(src));
-    src = rom_table_entry(gSys.gbPlayer == 0 ? 0x2B : 0x2C, &size);
+    src = menu_gfx_get(gSys.gbPlayer == 0 ? 0x2B : 0x2C, &size);
     n = (size / 4) & 0x1FFFFF;
 
     cpu_fast_set(src, pal, n);
     gSys.bgPalDirty = 0xFFFF;
     gRamDecompressRoutine(gGameOverTextEnEs, gfx);
     CpuFastCopy(gfx, (void *)0x06010000, read_packed_length(gGameOverTextEnEs));
-    src = rom_table_entry(6, NULL);
+    src = menu_gfx_get(6, NULL);
     gRamDecompressRoutine(src, gfx);
     refresh_hud_tiles(gfx);
     CpuFastCopy(gfx, (void *)0x06010400, read_packed_length(src));
@@ -289,13 +289,13 @@ done:
     {
         struct SaveRoom *room = &obj->save->room;
 
-        text = area_table_lookup_081240AC(room->bros[room->leader].room);
+        text = room_area_name(room->bros[room->leader].room);
         text_set_string(obj->printer, 0, 0, text);
         TEXT_PRINT_IN_LINE(obj->printer);
     }
     for (k = 0; k < obj->lastChoice;)
     {
-        text = area_table_lookup_081240AC(gStyleRecordPtrs[obj->style][k].exit.room);
+        text = room_area_name(gStyleRecordPtrs[obj->style][k].exit.room);
         text_set_string(obj->printer, 0, ++k << 4, text);
         TEXT_PRINT_IN_LINE(obj->printer);
     }
@@ -500,13 +500,13 @@ void overlay_update(struct GameOver *obj)
             {
                 room_destroy((struct Room *)obj->task.parent, 3);
             }
-            state_free();
+            party_free();
             gBgRequestPtr->effect = 0;
             gSaveSlotCtl.bits.fromSave = 1;
-            MEM_FILL(0, gSaveData, sizeof(struct GameVars));
-            load_save_slot();
-            state_load();
-            start_play_time(gSaveImageBuf->slots[gSaveSlotCtl.bits.slot].data.playTime);
+            MEM_FILL(0, gGameVars, sizeof(struct GameVars));
+            save_slot_load_vars();
+            party_load();
+            start_play_time(gSaveFile->slots[gSaveSlotCtl.bits.slot].data.playTime);
             field_start(1);
             return;
         }
@@ -602,7 +602,7 @@ void textbox_draw_oam(struct Task *task)
     hud = screen->hud;
     if (screen->flags.bits.showsParty)
         hud = &screen->hud[2];
-    oam = draw_two_values(oam, party->bros[0].level, party->bros[1].level, 0);
+    oam = draw_level_boxes(oam, party->bros[0].level, party->bros[1].level, 0);
     seconds = UDIV(playTime, 60 * 60);
     oam = text_sprites_b(oam, UDIV(seconds, 60), UMOD(seconds, 60), party->coins);
     sprites_draw();
@@ -703,13 +703,13 @@ struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const u8 *tag)
     CpuFastCopy(gSceneBgMapB, (void *)0x0600E800, 0x500);
     heap_delete(block);
     gUnpackMode = decompress_routine_tail;
-    record = ptr_03000ffc_plus_1ff8();
+    record = save_record_get();
     gResetInfo.score = record->score;
     gResetInfo.phase = record->phase;
     gResetInfo.bootMode = BOOT_NORMAL;
-    gResetInfo.easySleep = gSaveImageBuf->opts.easySleep;
-    gResetInfo.autoSleep = gSaveImageBuf->opts.autoSleep;
-    gResetInfo.lang = gSaveImageBuf->opts.lang;
+    gResetInfo.easySleep = gSaveFile->opts.easySleep;
+    gResetInfo.autoSleep = gSaveFile->opts.autoSleep;
+    gResetInfo.lang = gSaveFile->opts.lang;
     gResetInfo.gbPlayer = gSys.gbPlayer;
     REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(28);
     REG_BUF_BG0HOFS = 0;
@@ -1011,13 +1011,13 @@ struct TitleScreen *scene_start_task(struct TitleScreen *obj, u32 prio, const u8
     REG_BUF_DISPCNT = 0;
     frame_update();
     gSys.keys[0].interval = 8;
-    record = ptr_03000ffc_plus_1ff8();
+    record = save_record_get();
     gResetInfo.score = record->score;
     gResetInfo.phase = record->phase;
     gResetInfo.bootMode = BOOT_NORMAL;
-    gResetInfo.easySleep = gSaveImageBuf->opts.easySleep;
-    gResetInfo.autoSleep = gSaveImageBuf->opts.autoSleep;
-    gResetInfo.lang = gSaveImageBuf->opts.lang;
+    gResetInfo.easySleep = gSaveFile->opts.easySleep;
+    gResetInfo.autoSleep = gSaveFile->opts.autoSleep;
+    gResetInfo.lang = gSaveFile->opts.lang;
     gResetInfo.gbPlayer = gSys.gbPlayer;
     gMapScrollBuf = (u8 *)heap_new(0x154, 0, gMapScrollTag, 1);
     STORE_NEW(obj->record, set_obj_digits(heap_new(sizeof(struct TitleRecord), 0, gDigitsObjTag, 0), 8,
@@ -1789,7 +1789,8 @@ void map_scene_update(struct TitleScreen *obj)
             sio_reset_and_ack();
             session_alloc(0);
             REG_BUF_BLDCNT = 0;
-            open_screen(heap_new(0x164, 0, gMapFadeOpenScreenTag, 0), 8, gMapFadeOpenScreenTag, 0xFFFF);
+            file_select_create(heap_new(0x164, 0, gMapFadeOpenScreenTag, 0), 8, gMapFadeOpenScreenTag,
+                               0xFFFF);
             break;
         case 1:
             gResetInfo.bootMode = BOOT_MARIO_BROS;
@@ -2000,7 +2001,7 @@ u32 check_warm_reset_counter(void)
     u32 changed;
     u8 result;
 
-    record = ptr_03000ffc_plus_1ff8();
+    record = save_record_get();
     score = record->score;
     phase = record->phase;
     changed = 0;
@@ -2016,10 +2017,10 @@ u32 check_warm_reset_counter(void)
     }
     if (changed != 0)
     {
-        result = eeprom_save_slots(record, 0);
+        result = save_record_write(record, 0);
         if (result == 0)
         {
-            fresh = ptr_03000ffc_plus_1ff8();
+            fresh = save_record_get();
             fresh->score = DEFAULT_RECORD_SCORE;
             fresh->phase = DEFAULT_RECORD_PHASE;
             gResetInfo.score = DEFAULT_RECORD_SCORE;

@@ -1258,7 +1258,7 @@ u32 run_record(struct MenuScript *owner, struct ScriptThread *thread)
         return 0;
     while ((advanced = record_advance(owner, thread)) == 0)
     {
-        decode_stream_run(thread, words, gSaveData, owner->state->vars, &owner->state->localFlags,
+        decode_stream_run(thread, words, gGameVars, owner->state->vars, &owner->state->localFlags,
                           (u32 *)advanced);
         if (record_dispatch(owner, thread, words) == 0)
             break;
@@ -1335,14 +1335,14 @@ u8 state_mode(struct MenuScript *owner)
 }
 
 /* Stops the owner: resets it, releases its handles, and clears bit 0 of the word at +0x100 in the save
- * block (gSaveData). */
+ * block (gGameVars). */
 void owner_stop(struct MenuScript *owner)
 {
     u32 *word;
 
     owner_reset(owner);
     owner_release_handles(owner);
-    word = &gSaveData->flags[0x700 / 32];
+    word = &gGameVars->flags[0x700 / 32];
     *word &= -2;
 }
 
@@ -1406,7 +1406,7 @@ void owner_destroy(struct MenuScript *owner, u32 arg)
         owner->text = NULL;
     }
     heap_free(owner->state);
-    set_script_commands(gSaveData, SCRIPT_COMMANDS_FIELD);
+    set_script_commands(gGameVars, SCRIPT_COMMANDS_FIELD);
     task_remove(&owner->task, arg);
 }
 
@@ -1424,6 +1424,6 @@ struct MenuScript *owner_create(struct MenuScript *owner, u32 prio, const u8 *ta
     state = heap_alloc_block(1, sizeof *state, gStateTag);
     owner->state = state;
     MEM_FILL(0, state, sizeof *state);
-    set_script_commands(gSaveData, SCRIPT_COMMANDS_MENU);
+    set_script_commands(gGameVars, SCRIPT_COMMANDS_MENU);
     return owner;
 }

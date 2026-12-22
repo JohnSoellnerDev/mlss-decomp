@@ -1297,21 +1297,21 @@ u32 decode_stream_run(struct ScriptThread *thread, u32 *out, struct GameVars *un
         op = *p;
         stream->command = op;
         stream->pc = (u32)(p + 1);
-        count = gSaveData->cmdArgCount[stream->command];
+        count = gGameVars->cmdArgCount[stream->command];
         if (count != 0)
         {
             mask = gVarBitsDecodeFn(&stream->pc, &bits, count);
         }
-        if (gSaveData->cmdHasExtraArg[stream->command] != 0)
+        if (gGameVars->cmdHasExtraArg[stream->command] != 0)
         {
             *out++ = gVarBitsDecodeFn(&stream->pc, &bits, 13);
         }
         if (count != 0)
         {
-            u16 first = gSaveData->cmdFirstArg[stream->command];
+            u16 first = gGameVars->cmdFirstArg[stream->command];
 
-            widths = gSaveData->cmdArgWidth + first;
-            signs = gSaveData->cmdArgSigned + first;
+            widths = gGameVars->cmdArgWidth + first;
+            signs = gGameVars->cmdArgSigned + first;
             for (i = 0; i < count; i++)
             {
                 if ((*widths & 0x80) == 0)
@@ -1352,7 +1352,7 @@ u32 decode_stream_run(struct ScriptThread *thread, u32 *out, struct GameVars *un
     return stream->pc;
 }
 
-/* Reads flag `flag` (0 or 1). Flags 0-0x1B5F are the game's (gSaveData->flags), 0x1B60-0x1B7F the 32 bits at
+/* Reads flag `flag` (0 or 1). Flags 0-0x1B5F are the game's (gGameVars->flags), 0x1B60-0x1B7F the 32 bits at
  * localFlags, 0x1B80-0x1B8F the 16 at threadFlags, or the ones after the 32 when that is NULL. Anything
  * above reads as 0. */
 u8 test_flag(u32 *localFlags, u32 *threadFlags, u16 flag)
@@ -1362,7 +1362,7 @@ u8 test_flag(u32 *localFlags, u32 *threadFlags, u16 flag)
     if (flag <= 0x1B5F)
     {
         bit = flag & 0x1F;
-        flag = (gSaveData->flags[flag >> 5] >> bit) & 1;
+        flag = (gGameVars->flags[flag >> 5] >> bit) & 1;
     }
     else if (flag <= 0x1B7F)
     {
@@ -1400,7 +1400,7 @@ void set_flag(u32 *localFlags, u32 *threadFlags, u16 flag, u8 value)
 
     if (flag <= 0x1B5F)
     {
-        word = &gSaveData->flags[flag >> 5];
+        word = &gGameVars->flags[flag >> 5];
     }
     else if (flag <= 0x1B7F)
     {
@@ -1437,17 +1437,17 @@ u16 read_var(u16 id)
     if (id <= 0x1CB7)
     {
         id = id - 0x1B90;
-        value = gSaveData->vars8[id];
+        value = gGameVars->vars8[id];
     }
     else if (id <= 0x1CD7)
     {
         id = id - 0x1CB8;
-        value = gSaveData->roomVars8[id];
+        value = gGameVars->roomVars8[id];
     }
     else if (id <= 0x1D17)
     {
         id = id - 0x1CD8;
-        value = gSaveData->vars16[id];
+        value = gGameVars->vars16[id];
     }
     else
     {
@@ -1463,17 +1463,17 @@ void write_var(u16 id, u16 value)
     if (id <= 0x1CB7)
     {
         id = id - 0x1B90;
-        gSaveData->vars8[id] = value;
+        gGameVars->vars8[id] = value;
     }
     else if (id <= 0x1CD7)
     {
         id = id - 0x1CB8;
-        gSaveData->roomVars8[id] = value;
+        gGameVars->roomVars8[id] = value;
     }
     else if (id <= 0x1D17)
     {
         id = id - 0x1CD8;
-        gSaveData->vars16[id] = value;
+        gGameVars->vars16[id] = value;
     }
 }
 
@@ -1512,7 +1512,7 @@ u32 save_counter_countdown(u16 id)
     {
         u16 index = id - 0x1CD8;
 
-        save = gSaveData;
+        save = gGameVars;
         offset = index * 2;
         vars = (u8 *)save->vars16;
         counter = (u16 *)(vars + offset);
@@ -1541,7 +1541,7 @@ u16 inc_counter(u16 id)
     if (id <= 0x1D17)
     {
         index = id - 0x1CD8;
-        save = gSaveData;
+        save = gGameVars;
         offset = index * 2;
         vars = (u8 *)save->vars16;
         counter = (u16 *)(vars + offset);
@@ -1570,7 +1570,7 @@ void set_word_slot(u32 *vars, u32 *threadVars, s16 index, u32 value)
     }
     else
     {
-        gSaveData->words[index - 53] = value;
+        gGameVars->words[index - 53] = value;
     }
 }
 
@@ -1585,7 +1585,7 @@ u32 get_word_slot(u32 *vars, u32 *threadVars, s16 index)
     }
     else if (index > 52)
     {
-        value = gSaveData->words[index - 53];
+        value = gGameVars->words[index - 53];
     }
     else
     {
@@ -1643,17 +1643,17 @@ u32 get_var(u32 *vars, u32 *threadVars, u32 *localFlags, u32 *threadFlags, s16 i
     return value;
 }
 
-/* Frees the save block that holds the game flags and variables (gSaveData) and clears the pointer. */
+/* Frees the save block that holds the game flags and variables (gGameVars) and clears the pointer. */
 void free_flag_block(void)
 {
-    heap_free(gSaveData);
-    gSaveData = NULL;
+    heap_free(gGameVars);
+    gGameVars = NULL;
 }
 
-/* Allocates and clears the game's flags and variables (gSaveData). */
+/* Allocates and clears the game's flags and variables (gGameVars). */
 void alloc_flag_block(void)
 {
-    struct GameVars **dst = &gSaveData;
+    struct GameVars **dst = &gGameVars;
     u32 size = sizeof(struct GameVars);
     void *block = heap_alloc_block(1, size, gFlagBlockTag);
 

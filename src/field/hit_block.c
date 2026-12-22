@@ -14,7 +14,7 @@
 #include "struct/field_obj.h"
 
 /* the game's flags (test_flag, set_flag) */
-#define GAME_FLAGS (gSaveData->roomFlags)
+#define GAME_FLAGS (gGameVars->roomFlags)
 /* game flag set once the map's hit block `id` has been hit */
 #define BLOCK_HIT_FLAG(id) ((u16)((id) + 0x1360))
 /* pairs of sprite and animation, by FieldObjBlock.look */
