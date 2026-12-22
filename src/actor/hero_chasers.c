@@ -12,21 +12,6 @@
 #include "struct/sprite.h"
 #include "struct/cart_obj.h"
 
-/* Animations of both bats */
-#define BAT_ANIM_STUNNED 1
-#define BAT_ANIM_FLY 4
-
-enum GroundBatState
-{
-    GROUND_BAT_GONE,
-    GROUND_BAT_KNOCKED, /* flies away from Mario */
-    GROUND_BAT_STUNNED,
-    GROUND_BAT_HANG,
-    GROUND_BAT_FALL,
-    GROUND_BAT_GLIDE, /* over the floor at Mario */
-    GROUND_BAT_DONE,
-};
-
 /* It hangs and swings until Mario is near, dives to the ground and glides at him. The light stuns it, then
  * it flies away. Returns 1 when it is gone. */
 u32 cart_ground_bat_update(struct CartObj *obj, void *view, u16 gravity, u32 unused, u32 msg)
@@ -141,16 +126,6 @@ u32 cart_ground_bat_update(struct CartObj *obj, void *view, u16 gravity, u32 unu
     }
     return 0;
 }
-
-enum HomingBatState
-{
-    HOMING_BAT_GONE,
-    HOMING_BAT_CHASE,
-    HOMING_BAT_WAIT,
-    HOMING_BAT_KNOCKED,
-    HOMING_BAT_STUNNED,
-    HOMING_BAT_DONE,
-};
 
 static inline void cart_homing_bat_start_chase(struct CartObj *obj)
 {

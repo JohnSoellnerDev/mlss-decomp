@@ -167,9 +167,6 @@ u32 cart_boo_update(struct CartObj *obj, struct TileRing *ground, u16 gravity, s
 }
 
 /* Animations of the sign; the ones of CART_LEVEL_ENDLESS say nothing about the next level */
-#define SIGN_ANIM_ENDLESS 0x3B
-#define SIGN_ANIM_DONE 0x2F
-#define SIGN_ANIM_ENDLESS_DONE 0x3C
 #define SIGN_ANIM_CAPTION(level) (0x2F + (level))
 #define SIGN_ANIM_CAPTION_5 0xA
 
@@ -208,14 +205,6 @@ struct CartObj *cart_mario_sign_init(struct CartObj *obj, const struct CartSpawn
     overlay_copy_priorities(obj);
     return obj;
 }
-
-enum SignState
-{
-    SIGN_IDLE = 0,
-    SIGN_WATCH_BROS = 1,
-    SIGN_WAIT_BROS = 2, /* both are past it, but still move */
-    SIGN_LEVEL_END = 3,
-};
 
 #define SOUND_LEVEL_END 0xAC
 

@@ -20,7 +20,7 @@ enum CartGameFlags
     CART_FLAG_BG0 = 4,        /* BG0 is a third layer; without it the backdrop has a colour per line */
     CART_FLAG_LIGHT_KEYS = 8, /* the D-pad moves the light */
     CART_FLAG_STOPPED = 0x10, /* the heroes stand still and nothing hurts them */
-    CART_FLAG_LEVEL_6 = 0x20,  /* game modes above 5: all levels in a row */
+    CART_FLAG_ENDLESS = 0x20,  /* game modes above 5: all levels in a row */
 };
 
 /* CartGame.tileBufs: the ground of each brother, and the layer behind them */

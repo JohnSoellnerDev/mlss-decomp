@@ -511,7 +511,7 @@ struct CartGame *cart_game_init(struct CartGame *game, u8 kind, const u8 *tag)
     if (mode >= CART_LEVEL_ENDLESS)
     {
         game->level = 1;
-        game->flags |= CART_FLAG_LEVEL_6;
+        game->flags |= CART_FLAG_ENDLESS;
     }
     else
     {
@@ -621,13 +621,9 @@ void cart_game_destroy(struct CartGame *game, u32 flags)
 
     game->task.vtable = gCartGameClass;
     music_stop(0);
-    set_irq_callback(2, NULL);
-    REG_IME = 0;
-    REG_BUF_DISPSTAT &= ~DISPSTAT_HBLANK_IRQ;
-    REG_IE &= ~IRQ_HBLANK;
-    REG_IF |= IRQ_HBLANK;
-    REG_IME = 1;
-    set_irq_callback(4, NULL);
+    set_irq_callback(IRQ_SLOT_VBLANK, NULL);
+    hblank_irq_off();
+    set_irq_callback(IRQ_SLOT_HBLANK, NULL);
     cart_game_free_level(game);
     if (game->drawTask != NULL)
         task_remove(game->drawTask, 3);
@@ -757,16 +753,6 @@ extern const u8 gHeapTagCartLamp[];
 extern const u8 gHeapTagCartBattery[];
 extern const u8 gHeapTagCartFlame[];
 extern const u8 gHeapTagCartGuide[];
-
-/* CartObj.state of a dropper */
-enum DropperState
-{
-    DROP_STATE_IDLE,    /* not near the screen */
-    DROP_STATE_ARMED,   /* waits for its brother */
-    DROP_STATE_SHAKING,
-    DROP_STATE_LANDED,  /* its dust shows */
-    DROP_STATE_DONE,
-};
 
 /* Frees everything cart_game_load_level made. */
 void cart_game_free_level(struct CartGame *game)
@@ -995,7 +981,7 @@ s32 cart_game_update_objects(struct CartGame *game)
         case CART_OBJ_MARIO_SIGN:
             if (obj_is_near(obj) && UPDATE_OBJ(obj, MARIO_GROUND, CART_MSG_FRAME))
             {
-                if (gCartGame->flags & CART_FLAG_LEVEL_6)
+                if (gCartGame->flags & CART_FLAG_ENDLESS)
                 {
                     s16 value = cart_counter_get(gCartGame->counter);
 
@@ -1077,23 +1063,12 @@ s32 cart_game_update_objects(struct CartGame *game)
 void cart_game_move_light(struct CartGame *game)
 {
     struct Vec2 pos;
-    s32 lightX;
 
     if (game->flags & CART_FLAG_LIGHT_KEYS)
     {
         cart_light_update(game->light, 1);
         if (HERO_NOT_HURT(game->mario))
-        {
-            lightX = game->light->offset.x >> 8;
-            if (lightX > 10)
-                cart_obj_set_anim(game->mario, CART_ANIM_AIM_FAR_RIGHT);
-            else if (lightX > 4)
-                cart_obj_set_anim(game->mario, CART_ANIM_AIM_RIGHT);
-            else if (lightX > -5)
-                cart_obj_set_anim(game->mario, CART_ANIM_AIM_UP);
-            else
-                cart_obj_set_anim(game->mario, CART_ANIM_AIM_LEFT);
-        }
+            MARIO_FACE_LIGHT(game);
     }
 
     VEC2_COPY(&pos, &game->mario->pos);

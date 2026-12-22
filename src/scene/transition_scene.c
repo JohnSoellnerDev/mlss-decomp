@@ -764,11 +764,11 @@ extern const u8 gHeapTagOldCartFlame[];
 /* States of the class-E7e0 dropping object (old_cart_mario_dropper_update). */
 enum DropState
 {
-    DROP_STATE_IDLE, /* inactive, nothing to do */
-    DROP_STATE_WAIT, /* hangs until the lead character comes near */
-    DROP_STATE_FALL, /* short wind-up, then falls under gravity */
-    DROP_STATE_LANDED, /* landing sprite shown for a moment */
-    DROP_STATE_DONE /* landed and settled */
+    OLD_DROPPER_IDLE, /* inactive, nothing to do */
+    OLD_DROPPER_WAIT, /* hangs until the lead character comes near */
+    OLD_DROPPER_FALL, /* short wind-up, then falls under gravity */
+    OLD_DROPPER_LANDED, /* landing sprite shown for a moment */
+    OLD_DROPPER_DONE /* landed and settled */
 };
 
 extern const u8 gHeapTagOldCartTitle[];
@@ -1461,7 +1461,7 @@ struct CartObj *old_cart_mario_dropper_init(struct CartObj *obj, const struct Ca
     cart_obj_init(obj, spawn);
     obj->klass = &gOldCartMarioDropperClass;
     obj->u.dropper.param = classIdx;
-    obj->state = DROP_STATE_IDLE;
+    obj->state = OLD_DROPPER_IDLE;
     obj->u.dropper.timer = 0;
     obj->u.dropper.groundY = 0;
     obj->u.dropper.dust = NULL;
@@ -1497,11 +1497,11 @@ u32 old_cart_mario_dropper_update(struct CartObj *obj, struct TileRing *ground, 
     case CART_MSG_ENTER:
         OBJ_CALL(obj, showSprite);
         obj->u.dropper.shadow->flags.bits.hidden = 0; /* show the hanging marker */
-        obj->state = DROP_STATE_WAIT;
+        obj->state = OLD_DROPPER_WAIT;
         break;
     case CART_MSG_LEAVE:
         cart_obj_free_sprite(obj);
-        obj->state = DROP_STATE_IDLE;
+        obj->state = OLD_DROPPER_IDLE;
         break;
     case CART_MSG_CREATED:
     case 2:
@@ -1511,23 +1511,23 @@ u32 old_cart_mario_dropper_update(struct CartObj *obj, struct TileRing *ground, 
         obj->u.dropper.groundY = tile_ring_ground_y(ground, obj->pos.x) << 8;
         switch (obj->state)
         {
-        case DROP_STATE_IDLE:
-        case DROP_STATE_DONE:
+        case OLD_DROPPER_IDLE:
+        case OLD_DROPPER_DONE:
             break;
-        case DROP_STATE_WAIT:
+        case OLD_DROPPER_WAIT:
             dist_to_lead = obj->pos.x - gOldCartGame->mario->pos.x;
             if (dist_to_lead <= 0x81FF)
             {
                 obj->u.dropper.timer = 0xF;
                 cart_obj_set_anim(obj, 0x19);
-                obj->state = DROP_STATE_FALL;
+                obj->state = OLD_DROPPER_FALL;
                 break;
             }
             obj->u.dropper.shadow->flags.bits.hidden = 0;
             obj->u.dropper.shadow->depth = 10;
             obj->u.dropper.shadow->priority.bits.prio0 = cart_obj_get_sprite(obj)->priority.bits.prio0 - 1;
             break;
-        case DROP_STATE_FALL:
+        case OLD_DROPPER_FALL:
             if ((s16)--obj->u.dropper.timer > 0)
                 break;
             cart_obj_set_anim(obj, 0x1A);
@@ -1544,14 +1544,14 @@ u32 old_cart_mario_dropper_update(struct CartObj *obj, struct TileRing *ground, 
                 obj->u.dropper.dust->flags.bits.hidden = 0;
                 old_cart_light_start_wobble(gOldCartGame->light, obj->speedY);
                 obj->u.dropper.timer = 0x14;
-                obj->state = DROP_STATE_LANDED;
+                obj->state = OLD_DROPPER_LANDED;
             }
             break;
-        case DROP_STATE_LANDED:
+        case OLD_DROPPER_LANDED:
             if ((s16)--obj->u.dropper.timer > 0)
                 break;
             obj->u.dropper.dust->flags.bits.hidden = 1;
-            obj->state = DROP_STATE_DONE;
+            obj->state = OLD_DROPPER_DONE;
             break;
         }
         break;
@@ -3132,9 +3132,9 @@ struct CartStep *old_cart_next_step_init(struct CartNextStep *step, struct OldCa
     step->base.klass = &gOldCartNextStepClass;
     step->timer = 0;
     step->unk14 = 0;
-    step->fade = 0;
-    step->signA = pool_find_kind(scene, CART_OBJ_MARIO_SIGN);
-    step->signB = pool_find_kind(scene, CART_OBJ_LUIGI_SIGN);
+    step->bars = 0;
+    step->marioSign = pool_find_kind(scene, CART_OBJ_MARIO_SIGN);
+    step->luigiSign = pool_find_kind(scene, CART_OBJ_LUIGI_SIGN);
     group = scene->endBanner;
     for (i = 0; i < 9; i++)
     {
@@ -3200,9 +3200,9 @@ s32 old_cart_next_step_run(struct CartNextStep *step, struct OldCartGame *scene)
                  CART_MSG_LEVEL_END);
         OBJ_CALL(scene->luigi, update, &scene->tileBufs[1], scene->gravity, &scene->scroll,
                  CART_MSG_LEVEL_END);
-        OBJ_CALL(step->signA, update, &scene->tileBufs[0], scene->gravity, &scene->scroll,
+        OBJ_CALL(step->marioSign, update, &scene->tileBufs[0], scene->gravity, &scene->scroll,
                  CART_MSG_LEVEL_END);
-        OBJ_CALL(step->signB, update, &scene->tileBufs[0], scene->gravity, &scene->scroll,
+        OBJ_CALL(step->luigiSign, update, &scene->tileBufs[0], scene->gravity, &scene->scroll,
                  CART_MSG_LEVEL_END);
         step->timer = 65;
         step->base.state++;
@@ -3222,13 +3222,15 @@ s32 old_cart_next_step_run(struct CartNextStep *step, struct OldCartGame *scene)
         trans_track_view(scene->luigi, &scene->tileBufs[1]);
         OBJ_CALL(scene->mario, placeSprite, &scene->scroll);
         OBJ_CALL(scene->luigi, placeSprite, &scene->scroll);
-        OBJ_CALL(step->signA, update, &scene->tileBufs[0], scene->gravity, &scene->scroll, CART_MSG_FRAME);
-        OBJ_CALL(step->signB, update, &scene->tileBufs[0], scene->gravity, &scene->scroll, CART_MSG_FRAME);
+        OBJ_CALL(step->marioSign, update, &scene->tileBufs[0], scene->gravity, &scene->scroll,
+                 CART_MSG_FRAME);
+        OBJ_CALL(step->luigiSign, update, &scene->tileBufs[0], scene->gravity, &scene->scroll,
+                 CART_MSG_FRAME);
         if (--step->timer > 0)
             break;
         REG_BUF_BLDCNT = 0xDF;
         REG_BUF_BLDY = 0x1F;
-        step->fade = 0;
+        step->bars = 0;
         gOldCartLines->barLines = 0;
         REG_IME = 0;
         REG_BUF_DISPSTAT &= ~DISPSTAT_HBLANK_IRQ;
@@ -3244,9 +3246,9 @@ s32 old_cart_next_step_run(struct CartNextStep *step, struct OldCartGame *scene)
         step->base.state++;
         break;
     case 2:
-        gOldCartLines->barLines = step->fade >> 8;
-        step->fade += 0x200;
-        if (step->fade <= 0x5000)
+        gOldCartLines->barLines = step->bars >> 8;
+        step->bars += 0x200;
+        if (step->bars <= 0x5000)
             break;
         old_cart_game_free_level(scene);
         music_stop(0);

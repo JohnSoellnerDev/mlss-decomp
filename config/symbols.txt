@@ -5740,7 +5740,7 @@
 08158E9C cart_game_over_step_destroy thumb
 08158EE0 cart_game_over_step_init thumb
 08158F40 cart_tutorial_show_text thumb
-08158F7C cart_tutorial_text_done thumb
+08158F7C cart_tutorial_text_running thumb
 08158F94 cart_tutorial_step_init thumb
 08159018 cart_ready_step_init thumb
 08159034 cart_step_init thumb
@@ -5806,8 +5806,8 @@
 08159AB4 cart_mario_dropper_place_sprite thumb
 08159AE0 cart_mario_dropper_destroy thumb
 08159B0C cart_mario_dropper_init thumb
-08159B80 cart_hero_show_anim_d thumb
-08159BA4 cart_hero_show_anim_b thumb
+08159B80 cart_hero_show_lost thumb
+08159BA4 cart_hero_show_won thumb
 08159BC8 cart_hero_place_sprite thumb
 08159BE8 cart_hero_follow_camera thumb
 08159C0C cart_hero_in_air thumb
@@ -8014,7 +8014,7 @@
 08213790 gHeapTagCartNextStep data size=8
 08213798 gHeapTagCartGameOverStep data size=8
 082137A0 gHeapTagCartSetupStep data size=8
-082137A8 gHeapTagCartLevel6Banner data size=8
+082137A8 gHeapTagCartClearedBanner data size=8
 082137B0 gHeapTagCartGameOverBanner data size=8
 082137B8 gHeapTagOldCartDrawTask data size=8
 082137C0 gHeapTagOldCartUnpack data size=8

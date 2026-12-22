@@ -9,16 +9,6 @@
 #include "globals.h"
 #include "struct/cart_obj.h"
 
-enum GuideState
-{
-    GUIDE_STAND = 0,
-    GUIDE_WALK = 1,
-    GUIDE_JUMP_START = 2,
-    GUIDE_JUMP_AIR = 3,
-    GUIDE_JUMP_LAND = 4,
-    GUIDE_WALK_PAST = 10 /* walking on after the jump, won't jump again */
-};
-
 /* Sprite animations used by the walker. */
 enum GuideAnim
 {

@@ -89,7 +89,7 @@ u32 cart_diamond_update(struct CartObj *obj, struct TileRing *ground, u16 gravit
         {
             return CART_OBJ_KEEP;
         }
-        if (bro->pos.x - obj->pos.x > 48 << 8 && (game->flags & CART_FLAG_LEVEL_6))
+        if (bro->pos.x - obj->pos.x > 48 << 8 && (game->flags & CART_FLAG_ENDLESS))
             return CART_OBJ_MISSED;
         return CART_OBJ_KEEP;
     case PICKUP_LEAVING:

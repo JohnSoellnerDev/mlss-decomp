@@ -2,6 +2,7 @@
 #define GUARD_SCENE_SCENE_SETUP_H
 
 #include "global.h"
+#include "struct/dialog_window.h"
 
 struct CartGame;
 struct CartLight;
@@ -32,11 +33,61 @@ enum Minigame
 
 /* Variables of the mine cart game: game variables (game_var_read) and script variables (read_var) */
 #define CART_VAR_RESULT_LEVEL 0x1C /* the level that was played last */
+#define CART_VAR_WON 0x1D          /* 1: the level was cleared */
 #define CART_VAR_MODE 0x1E         /* 0: the tutorial, else the game goes on at the level reached */
 #define VAR_CART_LEVEL 0x1CD9      /* the level reached, 1-6 */
 #define VAR_CART_DIAMONDS 0x1CDA
 #define VAR_CART_LEVEL_RECORD 0x1CDF
 #define VAR_CART_DIAMOND_RECORD 0x1CE0
+
+/* Mario turns with his light. */
+#define MARIO_FACE_LIGHT(game)                                         \
+    {                                                                  \
+        s32 lightX = (game)->light->offset.x >> 8;                     \
+                                                                       \
+        if (lightX > 10)                                               \
+            cart_obj_set_anim((game)->mario, CART_ANIM_AIM_FAR_RIGHT); \
+        else if (lightX > 4)                                           \
+            cart_obj_set_anim((game)->mario, CART_ANIM_AIM_RIGHT);     \
+        else if (lightX > -5)                                          \
+            cart_obj_set_anim((game)->mario, CART_ANIM_AIM_UP);        \
+        else                                                           \
+            cart_obj_set_anim((game)->mario, CART_ANIM_AIM_LEFT);      \
+    }
+
+/* CartObj.state of a dropper */
+enum DropperState
+{
+    DROP_STATE_IDLE,    /* not near the screen */
+    DROP_STATE_ARMED,   /* waits for its brother */
+    DROP_STATE_SHAKING,
+    DROP_STATE_LANDED,  /* its dust shows */
+    DROP_STATE_DONE,
+};
+
+static inline void window_set_sound(struct DialogWindow *window, u16 sound)
+{
+    window->soundId = sound;
+}
+
+/* The HBlank interrupt is off while its handler is exchanged. */
+static inline void hblank_irq_off(void)
+{
+    REG_IME = 0;
+    REG_BUF_DISPSTAT &= ~DISPSTAT_HBLANK_IRQ;
+    REG_IE &= ~IRQ_HBLANK;
+    REG_IF |= IRQ_HBLANK;
+    REG_IME = 1;
+}
+
+static inline void hblank_irq_on(void)
+{
+    REG_IME = 0;
+    REG_BUF_DISPSTAT |= DISPSTAT_HBLANK_IRQ;
+    REG_IE |= IRQ_HBLANK;
+    REG_IF |= IRQ_HBLANK;
+    REG_IME = 1;
+}
 
 void minigame_start(s32 minigame);
 void save_set_minigame_byte(s32 index, u8 value);

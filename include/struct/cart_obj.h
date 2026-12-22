@@ -57,8 +57,13 @@ enum CartAnim
     CART_ANIM_AIM_RIGHT = 4,
     CART_ANIM_AIM_UP = 5,
     CART_ANIM_AIM_LEFT = 6,
+    CART_ANIM_MARIO_WON = 0xB,
+    CART_ANIM_LUIGI_WON = 0xC,
+    CART_ANIM_MARIO_LOST = 0xD,
+    CART_ANIM_LUIGI_LOST = 0xE,
     CART_ANIM_DROPPER_SHAKE = 0x19,
     CART_ANIM_DROPPER_FALL = 0x1A,
+    CART_ANIM_DROPPER_DUST = 0x1B,
     CART_ANIM_DIAMOND_TAKEN = 0x26,
     CART_ANIM_PUFF = 0x27,
     CART_ANIM_MARIO_HURT = 0x28,
@@ -385,11 +390,11 @@ struct CartReadyStep
 struct CartNextStep
 {
     struct CartStep base;
-    struct CartObj *signA; /* the objects of the kinds 0xC and 0xD */
-    struct CartObj *signB;
+    struct CartObj *marioSign; /* the objects of the kinds 0xC and 0xD */
+    struct CartObj *luigiSign;
     s32 timer;
     s32 unk14;
-    s32 fade;               /* 8.8 */
+    s32 bars;               /* 8.8 */
 };
 
 /* the older version of the game */
