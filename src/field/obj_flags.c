@@ -62,22 +62,6 @@ void obj_set_visible(struct FieldObj *obj, u32 linked)
     }
 }
 
-struct FieldBits378
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b23 : 2;
-    u8 b45 : 2;
-    u8 b67 : 2;
-};
-
-struct FieldBits379
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 rest : 6;
-};
-
 /* Whether the object moves and takes part in contacts. */
 void obj_set_active(struct FieldObj *obj, u32 on)
 {
@@ -688,16 +672,6 @@ void bro_create_sprites(struct FieldObj *obj, const u16 *ids, const u16 *extras,
     {
         obj->u.bro.attached = create_obj_de4(0, -1, 1, -1, -1, -1, -1);
     }
-}
-
-static inline void set_flags378_b1(u8 *p, u32 v)
-{
-    ((struct FieldBits378 *)p)->b1 = v;
-}
-
-static inline void set_flags379_b0(u8 *p, u32 v)
-{
-    ((struct FieldBits379 *)p)->b0 = v;
 }
 
 /* Saves the bro's two sprites, so that bro_create_sprites can build them again. */

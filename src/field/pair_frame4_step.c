@@ -189,12 +189,9 @@ void bros_step_spin_jump(struct Room *obj)
         }
         break;
     case BRO_SPIN_LIFT:
-    {
-        s32 z = obj->front->posZ;
-
-        if (z + obj->front->zOffset < obj->spinZ)
+        if (obj->front->posZ + obj->front->zOffset < obj->spinZ)
             break;
-        obj->front->zOffset = obj->spinZ - z;
+        obj->front->zOffset = obj->spinZ - obj->front->posZ;
         obj->flightTime = 0x30 << ROOM_UNDERWATER_U32(obj);
         obj->back->u.bro.busy = obj->front->u.bro.busy = 0;
         obj->front->jumpStartZ = obj->front->posZ;
@@ -204,7 +201,6 @@ void bros_step_spin_jump(struct Room *obj)
         obj->front->tileBoxHeight = obj->front->tileBoxHeight + obj->back->tileBoxHeight - 0x800;
         obj->back->action = obj->front->action = BRO_SPIN_FLY;
         break;
-    }
     case BRO_SPIN_FROM_PEG:
         if (obj->front->u.bro.contactIndex == -1)
         {

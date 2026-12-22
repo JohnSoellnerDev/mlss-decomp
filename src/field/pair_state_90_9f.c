@@ -22,10 +22,6 @@
 /* The one behind charges his hand for longer: he burns or zaps the other. */
 void bros_start_burn(struct Room *obj)
 {
-    struct FieldObj *a;
-    u8 *spr;
-    u32 prio;
-
     bros_stop(obj, 1, 1);
     bros_update_buttons(obj, 1);
 
@@ -43,11 +39,7 @@ void bros_start_burn(struct Room *obj)
     bro_set_sprite(obj->front, BRO_SPRITE_LUIGI_GETS_BURNT);
     obj->back->state = 4;
     bro_set_sprite(obj->back, BRO_SPRITE_MARIO_HAND);
-    a = obj->front;
-    spr = &a->sprite->animSpeed;
-    prio = 8;
-    *spr = prio;
-    a->animSpeed = prio;
+    obj->front->animSpeed = obj->front->sprite->animSpeed = 8;
     play_sound(SOUND_FIRE_CHARGE, -1);
 }
 

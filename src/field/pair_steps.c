@@ -377,7 +377,7 @@ void bro_resolve_room_contacts(struct Room *obj, struct FieldObj *sub)
 
 /* What every technique starts with: the bro behind looks the way the other does, both lose their buttons for
  * the time. */
-static inline void pair_start_begin(struct Room *obj)
+static inline void bros_begin_technique(struct Room *obj)
 {
     bros_stop(obj, 1, 1);
     bro_restore_action_set(obj->front);
@@ -391,7 +391,7 @@ void bros_start_high_jump(struct Room *obj)
     s32 maxHeight;
     s32 jumpHeight;
 
-    pair_start_begin(obj);
+    bros_begin_technique(obj);
     obj->returnX = obj->back->posX / 0x100;
     obj->returnY = obj->back->posY / 0x100;
     BRO_SNAP_TO_PIXEL(obj->back);
@@ -533,12 +533,9 @@ void bros_step_high_jump(struct Room *obj)
         {
             if ((u8)(obj->curveStep - 4) <= 0x11)
             {
-                u16 zero;
-
                 obj->back->zOffset = obj->front->zOffset + 0x1C00;
-                zero = 0;
                 obj->front->sprite->scaleY = 0x100;
-                obj->front->spriteOfsY = zero;
+                obj->front->spriteOfsY = 0;
                 obj->back->u.bro.busy = obj->front->u.bro.busy = 0;
                 BRO_SNAP_TO_PIXEL(obj->front);
                 obj->front->prev.posX = obj->front->posX;
@@ -685,7 +682,7 @@ void bros_step_high_jump(struct Room *obj)
 /* Luigi jumps onto Mario to press the water out of him. */
 void bros_start_spray(struct Room *obj)
 {
-    pair_start_begin(obj);
+    bros_begin_technique(obj);
     obj->returnX = obj->back->posX / 0x100;
     obj->returnY = obj->back->posY / 0x100;
     obj->back->action = obj->front->action = BRO_SPRAY_ON_UP;
@@ -1037,10 +1034,9 @@ void bros_step_water(struct Room *obj)
     }
 }
 
-/* The entry that the slot byte of a sub object selects. */
-static inline struct FieldObj *pair_slot_entry(struct Room *obj, struct FieldObj *sub)
+static inline struct FieldObj *bro_touched_obj(struct Room *room, struct FieldObj *bro)
 {
-    return obj->entries[sub->u.bro.contactIndex];
+    return room->entries[bro->u.bro.contactIndex];
 }
 
 /* Spin jump: Luigi jumps over to Mario and whirls him around. */
@@ -1090,36 +1086,35 @@ void bros_spin_onto_peg(struct Room *obj)
     if (obj->front->action != BRO_SPIN_FLY && obj->front->action != BRO_SPIN_FROM_PEG)
         return;
     heightA = (obj->front->posZ + obj->front->zOffset) / 0x100;
-    entry = pair_slot_entry(obj, obj->front);
+    entry = bro_touched_obj(obj, obj->front);
     entryHeight = entry->posZ + entry->zOffset;
     if (entryHeight < 0)
         entryHeight += 0xFF;
     entryHeight >>= 8;
     reach = heightA + 8;
     if (reach < entryHeight)
-        return; /* the entry is more than 8 pixels above A */
+        return;
     if (reach - 0x10 > entryHeight)
-        return; /* A is more than 8 pixels above the entry */
+        return;
     obj->back->action = obj->front->action = BRO_SPIN_TO_PEG;
     obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
-    /* A moves to the entry's x/y, keeping its own height */
-    entry = pair_slot_entry(obj, obj->front);
+    entry = bro_touched_obj(obj, obj->front);
     obj_start_straight_move(obj->front, MOVE_BY_SPEED, 0, entry->posX / 0x100, entry->posY / 0x100,
                             (obj->front->posZ + obj->front->zOffset) / 0x100, 0);
     obj->iconsForce = 1;
     obj->front->stoppedByObjs = 1;
     obj->front->autoPriority = 0;
-    /* A takes the entry's base layer, B the layer the entry is drawn on */
+    /* the peg is drawn between the two */
     {
         struct Sprite *sprite = obj->front->sprite;
         sprite->priority.bits.prio0 = sprite->priority.bits.prio1 =
-            pair_slot_entry(obj, obj->front)->sprite->priority.bits.prio1;
+            bro_touched_obj(obj, obj->front)->sprite->priority.bits.prio1;
     }
     obj->back->autoPriority = 0;
     {
         struct Sprite *sprite = obj->back->sprite;
         sprite->priority.bits.prio0 = sprite->priority.bits.prio1 =
-            pair_slot_entry(obj, obj->front)->sprite->priority.bits.prio0;
+            bro_touched_obj(obj, obj->front)->sprite->priority.bits.prio0;
     }
     sound_stop_song(SOUND_SPIN);
     play_sound(SOUND_PEG, -1);
@@ -1129,25 +1124,21 @@ void bros_spin_onto_peg(struct Room *obj)
 void bros_spin_into_whirl(struct Room *obj)
 {
     struct FieldObj *entry;
-    s32 slot;
 
     if ((obj->front->action < BRO_SPIN_READY || obj->front->action > BRO_SPIN_FALL) &&
         obj->front->action != BRO_SPIN_WHIRL_GLIDE)
         return;
-    slot = obj->front->u.bro.contactIndex;
-    entry = obj->entries[slot];
-    obj->spinEntry = slot;
+    entry = obj->entries[obj->front->u.bro.contactIndex];
+    obj->spinEntry = obj->front->u.bro.contactIndex;
     obj->spinZ = entry->posZ + entry->zOffset + 0x6000;
     obj->back->action = obj->front->action = BRO_SPIN_TO_WHIRL;
     obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
-    /* A moves to the entry's x/y, keeping its own height */
     obj_start_straight_move(obj->front, MOVE_BY_SPEED, 0, entry->posX / 0x100, entry->posY / 0x100,
                             (obj->front->posZ + obj->front->zOffset) / 0x100, 0);
     obj->iconsForce = 1;
     obj->spinTimer = 2;
     obj->front->stoppedByObjs = 1;
     obj->front->autoPriority = 0;
-    /* A and B are drawn on the entry's layer */
     obj->front->sprite->priority.bits.prio0 = obj->front->sprite->priority.bits.prio1 =
         entry->sprite->priority.bits.prio1;
     obj->back->autoPriority = 0;

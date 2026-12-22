@@ -25,7 +25,7 @@ u8 bro_button_value(struct Room *obj, u32 idx);
 void bros_refresh_buttons(struct Room *obj, u32 subMask);
 void bros_reset_buttons(struct Room *obj, u32 unitMask);
 void bro_load_button_icon(struct Room *room, struct FieldObj *sub);
-void room_mark_link(struct Room *obj, struct FieldObj *idx);
+void room_mark_link(struct Room *room, struct FieldObj *bro);
 void bro_check_dig_out(struct Room *pair, struct FieldObj *sub);
 void bros_set_pair_move_unstuck(struct Room *obj, u32 mode);
 void room_start_battle_transition(struct Room *obj, u32 unused, u32 flag);

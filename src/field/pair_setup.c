@@ -30,9 +30,9 @@ struct Lo3BitsU
     u32 rest : 5;
 } __attribute__((packed));
 
-static inline void set_bit1_26A(struct Room *obj, u32 v)
+static inline void room_set_leaves_by_whirlpool(struct Room *room, u32 leaves)
 {
-    obj->leavesByWhirlpool = v;
+    room->leavesByWhirlpool = leaves;
 }
 
 /* The bros get onto their surfboards. */
@@ -82,14 +82,14 @@ void bros_ready_surf(struct Room *obj)
 }
 
 /* The whirlpool they touch pulls the bros in. */
-void bros_surf_into_whirlpool(struct Room *obj, u8 flag)
+void bros_surf_into_whirlpool(struct Room *obj, u8 leavesRoom)
 {
     struct FieldObj *entry;
 
     obj->back->action = obj->front->action = BRO_SURF_TO_WHIRLPOOL;
     entry = obj->entries[obj->front->u.bro.contactIndex];
     obj_start_straight_move(obj->front, MOVE_BY_SPEED, 0, entry->posX / 0x100, entry->posY / 0x100, 0, 0x200);
-    set_bit1_26A(obj, flag);
+    room_set_leaves_by_whirlpool(obj, leavesRoom);
 
     obj->inAction = 1;
 }
@@ -97,8 +97,6 @@ void bros_surf_into_whirlpool(struct Room *obj, u8 flag)
 /* The bros get off their boards and walk again. */
 void bros_end_surf(struct Room *obj)
 {
-    struct FieldObj *partA;
-
     obj->together = 0;
     obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_NORMAL;
     obj->back->action = obj->front->action = ACTION_STAND;
@@ -106,9 +104,7 @@ void bros_end_surf(struct Room *obj)
     obj->back->u.bro.joined = obj->front->u.bro.joined = 0;
     obj->back->blockedByOpenTop = obj->front->blockedByOpenTop = 1;
     obj->back->airborne = obj->front->airborne = 0;
-    partA = obj->front;
-    partA->moveSpeed = obj->walkSpeed;
-    partA->walkSpeed = obj->walkSpeed;
+    obj->front->walkSpeed = obj->front->moveSpeed = obj->walkSpeed;
     obj->maySwitch = 1;
     obj->back->state = 3;
     obj->front->state = 3;
@@ -549,11 +545,10 @@ void bros_step_surf(struct Room *obj)
                             obj->front->dir == DIR8_RIGHT)
                         {
                             s32 nx, ny;
-                            s32 px = obj->front->posX;
-
-                            nx = px + (obj->front->dir == DIR8_RIGHT ? obj->front->tileBoxWidth
-                                                                     : -obj->front->tileBoxWidth) /
-                                          2;
+                            nx = obj->front->posX + (obj->front->dir == DIR8_RIGHT
+                                                         ? obj->front->tileBoxWidth
+                                                         : -obj->front->tileBoxWidth) /
+                                                        2;
                             ny = obj->front->posY + obj->front->boxOfsY - obj->front->tileBoxDepth;
                             switch ((u32)obj->front->dir)
                             {

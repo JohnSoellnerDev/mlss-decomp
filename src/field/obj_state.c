@@ -41,15 +41,13 @@ void obj_set_dir_anim(struct FieldObj *obj, s32 index, u32 loadFlags)
         }
         else if (obj->dirMode == 1)
         {
-            s32 group = index / 4;
-            groupStart = group << 2;
+            groupStart = index / 4 * 4;
             index -= groupStart;
             index <<= 1;
         }
         else
         {
-            s32 group = index / 8;
-            groupStart = group << 3;
+            groupStart = index / 8 * 8;
             index -= groupStart;
         }
         obj->dir = index;

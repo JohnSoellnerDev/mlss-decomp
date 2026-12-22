@@ -218,21 +218,19 @@ void bro_load_button_icon(struct Room *room, struct FieldObj *sub)
                       gButtonIconSizes[frame] << 5, 0x20, 0);
 }
 
-/* The bros find out about link `idx`: what it shows on layer 3 appears. */
-void room_mark_link(struct Room *obj, struct FieldObj *idx)
+/* The bro steps on a spot that shows something on layer 3 for the first time. */
+void room_mark_link(struct Room *room, struct FieldObj *bro)
 {
-    s32 linkIdx = obj_link_on_floor(idx);
-    if (linkIdx >= 0)
+    s32 link = obj_link_on_floor(bro);
+
+    if (link >= 0)
     {
-        u32 used = obj->linksReported;
-        u32 bit = 1 << linkIdx;
-        if ((used & bit) == 0)
+        s32 mask;
+
+        if (!(room->linksReported & (mask = 1 << link)))
         {
-            u32 value;
-            field_map_make_changes_by_id(obj->map, linkIdx);
-            value = obj->linksReported;
-            value |= bit;
-            obj->linksReported = value;
+            field_map_make_changes_by_id(room->map, link);
+            room->linksReported |= mask;
             play_sound(SOUND_SECRET, -1);
         }
     }
@@ -533,9 +531,9 @@ void room_step_battle_transition(struct Room *obj)
     }
 }
 
-static inline u32 is_member_step_state(s32 s)
+static inline u32 bro_action_is_technique(s32 action)
 {
-    switch (s)
+    switch (action)
     {
     case BRO_HAMMER_SWING:
     case BRO_HAMMER_STOP_HIGH:
@@ -568,7 +566,7 @@ void bros_step_battle_start(struct Room *pair)
     }
     else
     {
-        if (is_member_step_state(pair->front->action))
+        if (bro_action_is_technique(pair->front->action))
         {
             bro_step_battle_start(pair, pair->front);
         }
@@ -577,7 +575,7 @@ void bros_step_battle_start(struct Room *pair)
             pair->front->sprite->flags.bits.hold = 1;
             bro_step_motion(pair->front, pair->entries);
         }
-        if (is_member_step_state(pair->back->action))
+        if (bro_action_is_technique(pair->back->action))
         {
             bro_step_battle_start(pair, pair->back);
         }

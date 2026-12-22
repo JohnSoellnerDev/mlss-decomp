@@ -157,20 +157,12 @@ void bros_step_bury(struct Room *obj)
         obj->back->action = obj->front->action = BRO_BURY_PAUSE;
         break;
     case BRO_BURY_PAUSE:
-    {
-        struct FieldObj *front;
-        struct FieldObj *back;
-        s32 move;
-
         if (--obj->timer != 0)
             break;
         obj->back->state = 3;
         bro_set_sprite(obj->back, BRO_SPRITE_MARIO);
-        back = obj->back;
-        front = obj->front;
-        move = obj->walkSpeed >> obj->underwater;
-        back->moveSpeed = front->moveSpeed = move;
-        back->walkSpeed = front->walkSpeed = move;
+        obj->back->walkSpeed = obj->front->walkSpeed = obj->back->moveSpeed = obj->front->moveSpeed =
+            obj->walkSpeed >> obj->underwater;
         obj->back->shadowOnGround = 0;
         obj->front->sprite->scaleY = 0x100;
         obj->back->followsFloor = 0;
@@ -179,15 +171,10 @@ void bros_step_bury(struct Room *obj)
                                     obj->front->posY / 0x100, obj->front->posZ / 0x100, obj->walkSpeed);
         obj->back->action = obj->front->action = BRO_BURY_BACK;
         break;
-    }
     case BRO_BURY_BACK:
         if ((bro_is_stuck(obj, obj->back) == 0 && obj->back->zOffset == 0) ||
             obj_move_running(obj->back) == 0)
         {
-            struct FieldObj *subA4;
-            struct FieldObj *subB4;
-            s32 move;
-
             if (obj_move_running(obj->back) == 1)
             {
                 BRO_SNAP_TO_PIXEL(obj->back);
@@ -201,11 +188,8 @@ void bros_step_bury(struct Room *obj)
             obj->back->u.bro.onTileCorners = 0;
             obj->flying = 0;
             obj->inAction = 0;
-            subB4 = obj->back;
-            subA4 = obj->front;
-            move = 0x100 >> obj->underwater;
-            subB4->moveSpeed = subA4->moveSpeed = move;
-            subB4->walkSpeed = subA4->walkSpeed = move;
+            obj->back->walkSpeed = obj->front->walkSpeed = obj->back->moveSpeed = obj->front->moveSpeed =
+                0x100 >> obj->underwater;
             bros_line_up(obj, 0);
             if (obj->fastMoves)
                 bro_dig_out(obj, obj->front);
@@ -433,8 +417,6 @@ void bros_step_barrel(struct Room *obj)
         break;
     case BRO_BARREL_PAUSE:
     {
-        struct FieldObj *front;
-        struct FieldObj *back;
         u16 timer;
 
         timer = obj->timer;
@@ -450,10 +432,8 @@ void bros_step_barrel(struct Room *obj)
         unlink_d54(obj->front->u.bro.attached);
         obj->front->u.bro.onlyMeetsBoards = 0;
         obj->back->followsFloor = 0;
-        back = obj->back;
-        front = obj->front;
-        back->moveSpeed = front->moveSpeed = obj->walkSpeed;
-        back->walkSpeed = front->walkSpeed = obj->walkSpeed;
+        obj->back->walkSpeed = obj->front->walkSpeed = obj->back->moveSpeed = obj->front->moveSpeed =
+            obj->walkSpeed;
         if (!obj->noCombos)
             obj_start_straight_move(obj->back, MOVE_BY_SPEED, 0, obj->front->posX / 0x100,
                                     obj->front->posY / 0x100, obj->front->posZ / 0x100, obj->walkSpeed);
@@ -592,8 +572,6 @@ void bros_step_barrel_ride(struct Room *obj)
         break;
     case BRO_HAND_CHARGE:
     {
-        struct KeyRecord *keys;
-
         if (obj->back->u.bro.counter < HAND_CHARGE_FRAMES)
         {
             const struct GlowStep *rec;
@@ -614,8 +592,7 @@ void bros_step_barrel_ride(struct Room *obj)
                 }
             }
         }
-        keys = obj->keys;
-        if (keys->held & obj->back->u.bro.button->key)
+        if (obj->keys->held & obj->back->u.bro.button->key)
             break;
         if (obj->back->u.bro.counter < HAND_CHARGE_FRAMES)
         {

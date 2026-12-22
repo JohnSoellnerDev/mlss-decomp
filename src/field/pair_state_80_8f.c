@@ -91,11 +91,10 @@ void bros_step_squash(struct Room *obj)
         obj_step_jump(obj->back);
         if (!obj->noCombos)
         {
-            s32 z = obj->back->posZ;
             s32 topA;
 
-            if (z + obj->back->zOffset < (topA = obj->front->posZ + obj->front->zOffset))
-                obj->back->zOffset = topA - z;
+            if (obj->back->posZ + obj->back->zOffset < (topA = obj->front->posZ + obj->front->zOffset))
+                obj->back->zOffset = topA - obj->back->posZ;
         }
 
         if (!obj->back->sprite->flags.bits.animDone)

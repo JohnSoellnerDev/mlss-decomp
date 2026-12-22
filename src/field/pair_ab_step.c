@@ -37,7 +37,6 @@ void bros_start_resize(struct Room *obj)
 {
     struct FieldObj *other;
     struct FieldObj *mover;
-    struct BroButtonState *fm;
 
     if (obj->front->index == 0)
     {
@@ -62,9 +61,7 @@ void bros_start_resize(struct Room *obj)
         mover->action = other->action = BRO_SHRINK_SWING;
         obj->soundTimer = !obj->underwater ? 0xA : 0x14;
     }
-    fm = mover->u.bro.button;
-    other->u.bro.button->actionSet = ACTIONS_MINI;
-    fm->actionSet = ACTIONS_MINI;
+    mover->u.bro.button->actionSet = other->u.bro.button->actionSet = ACTIONS_MINI;
     mover->u.bro.busy = other->u.bro.busy = 1;
     mover->u.bro.joined = other->u.bro.joined = 1;
     mover->airborne = 1;
@@ -125,8 +122,6 @@ void bros_start_mini_jump(struct Room *obj)
 /* One frame of shrinking, growing and the jump to mini Mario. */
 void bros_step_mini(struct Room *obj)
 {
-    struct BroButtonState *fm;
-
     if (obj->back->action > BRO_MINI_HAND_BACK)
     {
         switch (obj->back->action)
@@ -187,7 +182,7 @@ void bros_step_mini(struct Room *obj)
                     if (idx == -1 && room_test_keys(obj, KEYS_FRONT_BUTTON))
                     {
                         obj_jump_to_height(obj->front, 0x20, 0x75, obj->walkSpeed);
-                        play_sound(0x2F, idx);
+                        play_sound(SOUND_MINI_JUMP, idx);
                     }
                 }
 
@@ -331,21 +326,13 @@ void bros_step_mini(struct Room *obj)
             break;
         }
         case BRO_SHRINK_PAUSE:
-        {
-            struct FieldObj *front;
-            struct FieldObj *back;
-            s32 move;
-
             if (--obj->timer != 0)
                 break;
             obj->back->state = 3;
             bro_set_sprite(obj->back, BRO_SPRITE_LUIGI);
             bro_set_sprite(obj->front, BRO_SPRITE_MINI_MARIO);
-            back = obj->back;
-            front = obj->front;
-            move = 0x200 >> obj->underwater;
-            back->moveSpeed = front->moveSpeed = move;
-            back->walkSpeed = front->walkSpeed = move;
+            obj->back->walkSpeed = obj->front->walkSpeed = obj->back->moveSpeed = obj->front->moveSpeed =
+                0x200 >> obj->underwater;
             obj->front->sprite->scaleY = 0x100;
             obj->front->spriteOfsY = 0;
             obj->back->shadowOnGround = 0;
@@ -356,7 +343,6 @@ void bros_step_mini(struct Room *obj)
                                         (obj->front->posZ + obj->front->zOffset) / 0x100, obj->walkSpeed);
             obj->back->action = obj->front->action = BRO_SHRINK_BACK;
             break;
-        }
         case BRO_SHRINK_BACK:
             if ((bro_is_stuck(obj, obj->back) == 0 &&
                  (obj->back->zOffset == 0 || obj->back->standingOn != -1)) ||
@@ -450,11 +436,11 @@ void bros_step_mini(struct Room *obj)
             {
                 if (!obj->noCombos)
                 {
-                    s32 posZB = partner->posZ + partner->zOffset - mover->posZ;
+                    s32 headZ = partner->posZ + partner->zOffset - mover->posZ;
 
-                    if (mover->zOffset <= posZB)
+                    if (mover->zOffset <= headZ)
                     {
-                        mover->zOffset = posZB;
+                        mover->zOffset = headZ;
                         mover->jumpFrame = -1;
                     }
                 }
@@ -475,26 +461,18 @@ void bros_step_mini(struct Room *obj)
             }
             if (mover->jumpFrame != -1)
                 break;
+            mover->state = 3;
+            obj->back->walkSpeed = obj->front->walkSpeed = obj->back->moveSpeed = obj->front->moveSpeed =
+                obj->walkSpeed;
+            partner->sprite->scaleY = 0x100;
+            partner->spriteOfsY = 0;
+            if (obj->front->index == 0 && !obj->noCombos)
             {
-                struct FieldObj *back;
-                struct FieldObj *front;
-
-                mover->state = 3;
-                back = obj->back;
-                front = obj->front;
-                back->moveSpeed = front->moveSpeed = obj->walkSpeed;
-                back->walkSpeed = front->walkSpeed = obj->walkSpeed;
-                partner->sprite->scaleY = 0x100;
-                partner->spriteOfsY = 0;
-                if (obj->front->index == 0 && !obj->noCombos)
-                {
-                    mover->followsFloor = 0;
-                    obj_start_straight_move(mover, MOVE_BY_SPEED, 0, partner->posX / 0x100,
-                                            partner->posY / 0x100, (partner->posZ + partner->zOffset) / 0x100,
-                                            obj->walkSpeed);
-                }
-                mover->action = partner->action = BRO_GROW_BACK;
+                mover->followsFloor = 0;
+                obj_start_straight_move(mover, MOVE_BY_SPEED, 0, partner->posX / 0x100, partner->posY / 0x100,
+                                        (partner->posZ + partner->zOffset) / 0x100, obj->walkSpeed);
             }
+            mover->action = partner->action = BRO_GROW_BACK;
             break;
         case BRO_GROW_BACK:
             if ((bro_is_stuck(obj, mover) == 0 && (mover->zOffset == 0 || mover->standingOn != -1)) ||
@@ -505,9 +483,7 @@ void bros_step_mini(struct Room *obj)
                     BRO_SNAP_TO_PIXEL(mover);
                 }
                 obj_end_move(mover);
-                fm = mover->u.bro.button;
-                partner->u.bro.button->actionSet = ACTIONS_NORMAL;
-                fm->actionSet = ACTIONS_NORMAL;
+                mover->u.bro.button->actionSet = partner->u.bro.button->actionSet = ACTIONS_NORMAL;
                 mover->action = partner->action = ACTION_STAND;
                 mover->u.bro.joined = partner->u.bro.joined = 0;
                 mover->u.bro.busy = partner->u.bro.busy = 0;

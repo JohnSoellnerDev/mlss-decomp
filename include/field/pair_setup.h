@@ -9,7 +9,7 @@ struct Room;
 
 void bros_start_surf(struct Room *obj);
 void bros_ready_surf(struct Room *obj);
-void bros_surf_into_whirlpool(struct Room *obj, u8 flag);
+void bros_surf_into_whirlpool(struct Room *obj, u8 leavesRoom);
 void bros_end_surf(struct Room *obj);
 void bros_step_surf(struct Room *obj);
 

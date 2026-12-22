@@ -47,12 +47,8 @@ void overlay_obj_place_sprite(struct FieldObj *obj)
 /* Creates the object's sprite in front of everything. */
 void overlay_obj_build_sprite(struct FieldObj *obj, const u16 *spriteIds, const u16 *animIds, void *codes)
 {
-    struct Sprite *sprite;
-
     obj_build_sprite(obj, spriteIds, animIds, codes);
-    sprite = obj->sprite;
-    sprite->priority.bits.prio1 = 0;
-    sprite->priority.bits.prio0 = 0;
+    obj->sprite->priority.bits.prio0 = obj->sprite->priority.bits.prio1 = 0;
 }
 
 void nop_method_1(void)

@@ -3,6 +3,7 @@
 
 #include "global.h"
 #include "field/bro_sounds.h"
+#include "field/map_loader.h"
 #include "field/obj_child_forward.h"
 #include "field/obj_motion.h"
 #include "field/obj_move.h"
@@ -14,6 +15,7 @@
 #include "struct/field_obj.h"
 #include "struct/room.h"
 #include "struct/sprite.h"
+#include "system/agb_main.h"
 
 /* What the techniques of the two bros have in common. */
 
@@ -45,6 +47,24 @@ enum GlowAnim
     GLOW_OUT = 6,
     GLOW_DASH = 7
 };
+
+/* The bro steps on a spot that shows something on layer 3 for the first time. */
+static inline void bro_mark_link(struct Room *room, struct FieldObj *bro)
+{
+    s32 link = obj_link_on_floor(bro);
+
+    if (link >= 0)
+    {
+        s32 mask;
+
+        if (!(room->linksReported & (mask = 1 << link)))
+        {
+            field_map_make_changes_by_id(room->map, link);
+            room->linksReported |= mask;
+            play_sound(SOUND_SECRET, -1);
+        }
+    }
+}
 
 /* Gives the buttons of the bros (bit 0 the one in front, bit 1 the one behind) back their actions and icons. */
 static inline void bros_update_buttons(struct Room *room, u32 which)

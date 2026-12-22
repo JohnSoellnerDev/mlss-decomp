@@ -50,8 +50,6 @@ struct FieldMap;
 
 extern const u8 gDirSideMasks[];
 
-#define CT_NO_CONTACT -1
-
 /* Looks for what a bro touches this frame: the first enemy (or its body), else the first character or sign,
  * else the first block. Something he can talk to or look at gives his button that action while he faces it. */
 void bro_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntities)
@@ -65,8 +63,7 @@ void bro_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
     u32 type, sides, state;
     s32 against;
 
-    if (bro != NULL && bro->u.bro.contactIndex == CT_NO_CONTACT && bro->active && !bro->disabled &&
-        bro->interacts)
+    if (bro != NULL && bro->u.bro.contactIndex == -1 && bro->active && !bro->disabled && bro->interacts)
     {
         bro->boxX = bro->posX - (bro->boxWidth >> 1);
         bro->boxY = bro->posY + bro->boxOfsY;
@@ -80,7 +77,7 @@ void bro_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
         if (bro->stoppedByObjs && !bro->u.bro.underground)
         {
             // list C: an entity, or its entity->u.enemy.body
-            if (bro->u.bro.contactIndex == CT_NO_CONTACT && room->enemyStart != 0)
+            if (bro->u.bro.contactIndex == -1 && room->enemyStart != 0)
             {
                 slot = &room->entries[room->enemyStart];
                 for (left = room->enemyCount; left != 0; left--, slot++)
@@ -100,7 +97,7 @@ void bro_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
                 }
             }
 
-            if (skipEntities == 0 && bro->u.bro.contactIndex == CT_NO_CONTACT)
+            if (skipEntities == 0 && bro->u.bro.contactIndex == -1)
             {
                 // the entity list: from list P on, or only list A
                 if ((!room->together || bro->u.bro.leads || room->pairMove == PAIR_MOVE_UNDERGROUND ||
@@ -171,7 +168,7 @@ void bro_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
                     }
                 }
                 // list D: the first entity touched
-                if (bro->u.bro.contactIndex == CT_NO_CONTACT && room->blockStart != 0)
+                if (bro->u.bro.contactIndex == -1 && room->blockStart != 0)
                 {
                     struct FieldObj **dSlot = &room->entries[room->blockStart];
                     u32 dLeft;
@@ -191,12 +188,12 @@ void bro_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
         state = bro->u.bro.contactKind;
         if (state == 2)
         {
-            bro_set_action_set(bro, 1);
+            bro_set_action_set(bro, ACTIONS_TALK);
             bro_update_button(room, bro, bro->u.bro.leads ? 0 : room->together, 0);
         }
         else if (bro->u.bro.leads && state == 3)
         {
-            bro_set_action_set(bro, 2);
+            bro_set_action_set(bro, ACTIONS_LOOK);
             bro_update_button(room, bro, bro->u.bro.leads ? 0 : room->together, 0);
         }
         else
@@ -225,7 +222,6 @@ u32 bros_limit_distance(struct Room *obj)
     u32 held;
     u8 *flags;
     s16 *limit;
-    struct FieldObj *lead;
     s32 count;
     u32 ok;
     u32 cleared;
@@ -293,9 +289,8 @@ u32 bros_limit_distance(struct Room *obj)
                             obj->back->moveSpeed = obj->back->walkSpeed = obj->walkSpeed;
                             obj->back->sprite->animSpeed = obj->back->animSpeed = obj->animSpeed;
                             obj->back->speedX = obj->back->speedY = 0;
-                            lead = obj->front;
-                            obj->back->touchable = obj->back->stoppedByBros = 1;
-                            lead->touchable = lead->stoppedByBros = 1;
+                            obj->front->touchable = obj->front->stoppedByBros = obj->back->touchable =
+                                obj->back->stoppedByBros = 1;
                         }
                     }
                     else
@@ -375,7 +370,6 @@ void front_bro_set_heading(struct Room *obj, u8 dir)
 /* Steers the bro in front with the d-pad. A swimming one goes on drifting for a while without it. */
 void front_bro_steer(struct Room *obj, struct KeyRecord *keys)
 {
-    struct FieldObj *lead;
     u32 zero;
     u32 dpad;
     s32 dir;
@@ -384,11 +378,10 @@ void front_bro_steer(struct Room *obj, struct KeyRecord *keys)
 
     if (obj->entering)
         return;
-    lead = obj->front;
-    if (lead->moveMode != 0)
+    if (obj->front->moveMode != 0)
         return;
     /* zero: busy, which is clear inside this block */
-    if (obj->phase == ROOM_PLAY && (zero = FIELD_OBJ_BYTE(lead, 0x351) & 0x40) == 0 && keys != NULL)
+    if (obj->phase == ROOM_PLAY && (zero = FIELD_OBJ_BYTE(obj->front, 0x351) & 0x40) == 0 && keys != NULL)
     {
         dpad = (keys->held & DPAD_ANY) >> 4;
         dir = gDpadHeadingTable[dpad];
@@ -397,9 +390,9 @@ void front_bro_steer(struct Room *obj, struct KeyRecord *keys)
             front_bro_set_heading(obj, dir);
             return;
         }
-        if (lead->action == BRO_SWIM)
+        if (obj->front->action == BRO_SWIM)
         {
-            lead->speedX = lead->u.bro.prevSpeedX;
+            obj->front->speedX = obj->front->u.bro.prevSpeedX;
             obj->front->speedY = obj->front->u.bro.prevSpeedY;
             old = obj->front->speedX;
             offX = obj->front->speedX;
@@ -436,7 +429,7 @@ void front_bro_steer(struct Room *obj, struct KeyRecord *keys)
         }
         else
         {
-            lead->speedX = zero;
+            obj->front->speedX = zero;
             obj->front->speedY = zero;
         }
         return;
@@ -591,9 +584,9 @@ void bro_press_button(struct Room *obj, struct FieldObj *sub)
             obj_jump_at_speed(sub, sub->defaultJumpSpeed, sub->defaultGravity, -1);
             sub->action = ACTION_RISE;
             if (sub->index == 0)
-                sfxId = sub->u.bro.mini ? 0x2F : 0x2B;
+                sfxId = sub->u.bro.mini ? SOUND_MINI_JUMP : SOUND_BRO_JUMP;
             else
-                sfxId = 0x2B;
+                sfxId = SOUND_BRO_JUMP;
             play_sound(sfxId, -1);
         }
         break;
@@ -630,17 +623,12 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
     switch (sub->action)
     {
     case BRO_SPIT_ALL:
-    {
-        struct FieldObj *partner;
-
         if (--sub->u.bro.counter != 0)
             break;
         sub->u.bro.button->actionSet = sub->u.bro.partner->u.bro.button->actionSet = ACTIONS_NORMAL;
         sub->action = sub->u.bro.partner->action = ACTION_STAND;
-        partner = sub->u.bro.partner;
-        partner->moveSpeed = obj->walkSpeed;
-        partner->walkSpeed = sub->moveSpeed = obj->walkSpeed;
-        sub->walkSpeed = obj->walkSpeed;
+        sub->walkSpeed = sub->u.bro.partner->walkSpeed = sub->moveSpeed = sub->u.bro.partner->moveSpeed =
+            obj->walkSpeed;
         sub->u.bro.partner->u.bro.joined = 0;
         sub->u.bro.joined = 0;
         sub->u.bro.partner->u.bro.busy = 0;
@@ -653,7 +641,6 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
         shot_end(obj->shots[0]);
         bros_line_up(obj, 0);
         break;
-    }
     case BRO_HAMMER_SWING:
     {
         u8 contact;
@@ -911,8 +898,6 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
 /* The bro is out of his barrel: both walk normally again. */
 void bro_end_barrel(struct Room *obj, struct FieldObj *sub)
 {
-    u16 baseSpeed;
-
     unlink_d54(sub->u.bro.attached);
     obj->inAction = 0; /* inAction */
     obj->maySwitch = 1;
@@ -927,9 +912,7 @@ void bro_end_barrel(struct Room *obj, struct FieldObj *sub)
     else
         sub->u.bro.partner->u.bro.button->actionSet = ACTIONS_NORMAL;
     sub->u.bro.inBarrel = 0;
-    baseSpeed = obj->walkSpeed;
-    sub->moveSpeed = baseSpeed;
-    sub->walkSpeed = baseSpeed;
+    sub->walkSpeed = sub->moveSpeed = obj->walkSpeed;
     sub->u.bro.button->listPos[0] = sub->u.bro.button->savedPos[0];
     sub->u.bro.button->savedPos[0] = -1;
     bro_update_button(obj, sub, 0, 0);
@@ -980,17 +963,6 @@ void front_bro_check_button(struct Room *obj, u32 animFlag)
     bro_update_button(obj, obj->front, 0, animFlag);
 }
 
-/* FieldObj.action of a bro in the pair */
-#define SUB_MODE_FOLLOW 0xD /* moves along with the pair's entries (bros_start_tool_technique) */
-
-/* Room.underwater read as a bit of a word */
-struct RoomUnderwater
-{
-    u8 filler0[0xFB];
-    u32 unkFB_0 : 2;
-    u32 underwater : 1;
-};
-
 /* The same for the bro behind. While they walk together his jump, hammer and hand start a technique if one
  * is chosen. */
 void back_bro_check_button(struct Room *obj, u32 active)
@@ -1028,9 +1000,9 @@ void back_bro_check_button(struct Room *obj, u32 active)
                                       obj->back->moveSpeed);
                     obj->back->action = ACTION_RISE;
                     if (obj->back->index == 0)
-                        spriteId = obj->back->u.bro.mini ? 0x2F : 0x2B;
+                        spriteId = obj->back->u.bro.mini ? SOUND_MINI_JUMP : SOUND_BRO_JUMP;
                     else
-                        spriteId = 0x2B;
+                        spriteId = SOUND_BRO_JUMP;
                     play_sound(spriteId, -1);
                 }
             }
@@ -1115,14 +1087,14 @@ void bros_approach(struct Room *obj)
     obj->inAction = 1;
     obj->backApproaches = 1;
     obj->back->u.bro.joined = obj->front->u.bro.joined = 1;
-    obj->back->action = obj->front->action = SUB_MODE_FOLLOW;
+    obj->back->action = obj->front->action = BRO_APPROACH;
 }
 
 /* Once the one behind is there, starts the technique for his hammer or hand: which one depends on who he is,
  * on what they are doing and on the techniques they have learnt. */
 void bros_start_tool_technique(struct Room *obj)
 {
-    if (obj->back->action == SUB_MODE_FOLLOW)
+    if (obj->back->action == BRO_APPROACH)
     {
         obj_step_move(obj->back, obj->entries);
         if (!obj_move_running(obj->back))
@@ -1602,15 +1574,11 @@ void bros_part(struct Room *obj, u8 a, u8 b, u8 c)
 void bros_change_places(struct Room *obj, s32 mode)
 {
     u32 copyPos = 1;
-    struct FieldObj *a;
 
     bros_update_buttons(obj, 1);
     obj->front->u.bro.busy = 1;
     obj->back->u.bro.busy = 1;
-    a = obj->front;
-
-    obj->back->followsFloor = 1;
-    a->followsFloor = 1;
+    obj->front->followsFloor = obj->back->followsFloor = 1;
     if (mode == 0)
     {
         obj->front->state = 2;
@@ -1649,8 +1617,6 @@ void bros_change_places(struct Room *obj, s32 mode)
 void bros_switch_leader(struct Room *obj)
 {
     u32 savedMid8;
-    struct FieldObj *first;
-    struct FieldObj *second;
 
     obj->leader ^= 1;
     obj->changingPlaces = 0;
@@ -1670,13 +1636,9 @@ void bros_switch_leader(struct Room *obj)
     obj->back->u.bro.queuePos = savedMid8;
     obj->front->u.bro.leads = 1;
     obj->back->u.bro.leads = 0;
-    first = obj->front;
-    second = obj->back;
 
-    second->moveStopsAtTiles = 0;
-    second->moveStopsAtObjs = 0;
-    first->moveStopsAtTiles = 0;
-    first->moveStopsAtObjs = 0;
+    obj->front->moveStopsAtObjs = obj->front->moveStopsAtTiles = obj->back->moveStopsAtObjs =
+        obj->back->moveStopsAtTiles = 0;
     obj->front->state = 3;
     obj->back->state = 3;
     obj->front->prev.posX = obj->front->posX;
@@ -1749,8 +1711,7 @@ extern const u16 gHammerColors[];
 
 extern const s8 gEnterRoomSpeeds[];
 
-/* Ring pair: the sprite a landing member switches to (another one while it is mini). */
-static inline void pair_sub_set_land_id(struct FieldObj *sub)
+static inline void bro_set_swim_sprite(struct FieldObj *sub)
 {
     u16 id;
 
@@ -1817,11 +1778,7 @@ void bros_enter_room(struct Room *obj)
         return;
     }
     moveZ = 0;
-    {
-        struct FieldObj *back = room_back(obj);
-        obj->front->hasShadow = 0;
-        back->hasShadow = 0;
-    }
+    room_back(obj)->hasShadow = obj->front->hasShadow = 0;
     if (obj->pairMove == PAIR_MOVE_DASH)
     {
         s32 step = 0x400 >> obj->underwater;
@@ -1844,15 +1801,8 @@ void bros_enter_room(struct Room *obj)
 
         speed /= 0x100;
         obj->dashesIn = 1;
-        {
-            struct FieldObj *back = obj->back;
-            struct FieldObj *front = obj->front;
-            s32 frames = 0x400 >> obj->underwater;
-            front->moveSpeed = frames;
-            back->moveSpeed = frames;
-            front->walkSpeed = frames;
-            back->walkSpeed = frames;
-        }
+        obj->back->walkSpeed = obj->front->walkSpeed = obj->back->moveSpeed = obj->front->moveSpeed =
+            0x400 >> obj->underwater;
     }
     else
     {
@@ -1995,12 +1945,12 @@ void bros_enter_room(struct Room *obj)
         {
             if (obj->front->active)
             {
-                pair_sub_set_land_id(obj->front);
+                bro_set_swim_sprite(obj->front);
                 obj->front->state = 5;
             }
             if (obj->together && obj->back->active)
             {
-                pair_sub_set_land_id(obj->back);
+                bro_set_swim_sprite(obj->back);
                 obj->back->state = 5;
             }
         }
@@ -2014,7 +1964,6 @@ void bros_enter_room(struct Room *obj)
 /* One frame of the walk into the room. The one behind can start later (Room.backWaits). */
 void bros_step_entering(struct Room *obj)
 {
-    struct FieldObj *back;
     if (!obj->entering)
         return;
     obj->front->stoppedByTiles = 0;
@@ -2071,9 +2020,7 @@ void bros_step_entering(struct Room *obj)
             obj->back->followsFloor = 1;
             bros_line_up(obj, 0);
         }
-        back = obj->back;
-        obj->front->hasShadow = 1;
-        back->hasShadow = 1;
+        obj->back->hasShadow = obj->front->hasShadow = 1;
         obj->iconsForce = 0;
     }
     else
@@ -2118,7 +2065,7 @@ void bros_check_on_map(struct Room *obj)
     }
 }
 
-static inline u32 test_flag_level(void)
+static inline u32 bros_hammer_level(void)
 {
     u32 level;
     if (test_flag(gSaveData->roomFlags, 0, 0x205) == 0)
@@ -2146,7 +2093,7 @@ void room_set_hammer_color(struct Room *obj)
     u16 entry;
     struct ObjListHead *ctx;
 
-    index = test_flag_level();
+    index = bros_hammer_level();
     if (index > 0)
     {
         index--;

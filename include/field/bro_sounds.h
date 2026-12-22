@@ -5,6 +5,7 @@
 enum BroSound
 {
     SOUND_BRO_JUMP = 0x2B,
+    SOUND_MINI_JUMP = 0x2F,
     SOUND_DIG = 0x38, /* into the ground or a barrel, and out of the ground */
     SOUND_HAMMER_SWING = 0x3C,
     SOUND_BARREL_BREAK = 0x46,

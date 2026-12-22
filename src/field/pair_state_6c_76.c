@@ -51,12 +51,6 @@ void bros_start_dash(struct Room *obj)
     play_sound(SOUND_FIRE_CHARGE, -1);
 }
 
-/* Plays sound `id` on the default slot. */
-static inline void play_pair_sound(u32 id)
-{
-    play_sound(id, -1);
-}
-
 /* One frame of the dash. */
 void bros_step_dash(struct Room *obj)
 {
@@ -106,23 +100,9 @@ void bros_step_dash(struct Room *obj)
         OBJ_CALL(obj->front, stopAtTiles);
         if (moved)
         {
-            s32 idx;
-
             bro_slip_around_corner(obj->front);
             bro_settle_on_floor(obj->front, obj->entries, 0, 0);
-            idx = obj_link_on_floor(obj->front);
-            if (idx >= 0)
-            {
-                u32 linked = obj->linksReported;
-                s32 bit = 1 << idx;
-
-                if (!(linked & bit))
-                {
-                    field_map_make_changes_by_id(obj->map, idx);
-                    obj->linksReported |= bit;
-                    play_pair_sound(SOUND_SECRET);
-                }
-            }
+            bro_mark_link(obj, obj->front);
             bros_extend_trail(obj);
 
             if (obj->front->u.bro.canTurn)
@@ -205,7 +185,7 @@ void bros_step_dash(struct Room *obj)
                     if (obj->timer == HAND_CHARGE_FRAMES - 1)
                     {
                         sound_stop_song(SOUND_FIRE_CHARGE);
-                        play_pair_sound(SOUND_FIRE_READY);
+                        play_sound(SOUND_FIRE_READY, -1);
                     }
                 }
             }
@@ -242,17 +222,11 @@ void bros_step_dash(struct Room *obj)
         break;
 
     case BRO_DASH_FLAME:
-    {
-        struct FieldObj *b = obj->back;
-        struct FieldObj *a;
-
-        if (b->u.bro.attached->anim != GLOW_THROWN)
+        if (obj->back->u.bro.attached->anim != GLOW_THROWN)
             break;
-        if (!b->u.bro.attached->flags.bits.animDone)
+        if (!obj->back->u.bro.attached->flags.bits.animDone)
             break;
-        a = obj->front;
-        b->moveSpeed = a->moveSpeed = 0x100;
-        b->walkSpeed = a->walkSpeed = 0x100;
+        obj->back->walkSpeed = obj->front->walkSpeed = obj->back->moveSpeed = obj->front->moveSpeed = 0x100;
         obj->back->u.bro.busy = obj->front->u.bro.busy = 0;
         obj->timer = 4;
         obj->front->action = obj->back->action = BRO_DASH_SPEED_UP;
@@ -266,60 +240,39 @@ void bros_step_dash(struct Room *obj)
         obj->front->animSpeed = obj->front->sprite->animSpeed = obj->animSpeed;
         play_sound(SOUND_DASH, -1);
         break;
-    }
 
     case BRO_DASH_SPEED_UP:
     case BRO_DASH_SLOW_DOWN:
-    {
-        struct FieldObj *a = obj->front;
-
-        if (a->action <= BRO_DASH_CRASH_PAUSE)
+        if (obj->front->action <= BRO_DASH_CRASH_PAUSE)
         {
             if (obj->fastMoves)
             {
-                struct FieldObj *b = obj->back;
-
-                b->moveSpeed = a->moveSpeed = 0;
-                b->walkSpeed = a->walkSpeed = 0;
+                obj->back->walkSpeed = obj->front->walkSpeed = obj->back->moveSpeed = obj->front->moveSpeed =
+                    0;
                 mode = 3;
             }
             else if (--obj->timer == 0)
             {
-                a = obj->front;
-                a->moveSpeed += (obj->back->action == BRO_DASH_SPEED_UP ? 0x100 : -0x100) >> obj->underwater;
+                obj->front->moveSpeed +=
+                    (obj->back->action == BRO_DASH_SPEED_UP ? 0x100 : -0x100) >> obj->underwater;
+                obj->back->walkSpeed = obj->front->walkSpeed = obj->back->moveSpeed = obj->front->moveSpeed;
+
+                if (obj->front->moveSpeed <= 0)
                 {
-                    struct FieldObj *a3;
-
-                    {
-                        struct FieldObj *b = obj->back;
-                        struct FieldObj *a2;
-
-                        a2 = obj->front;
-                        b->moveSpeed = a2->moveSpeed;
-                        b->walkSpeed = a2->walkSpeed = a2->moveSpeed;
-                    }
-
-                    a3 = obj->front;
-                    if (a3->moveSpeed <= 0)
-                    {
-                        struct FieldObj *b2 = obj->back;
-
-                        b2->moveSpeed = a3->moveSpeed = 0;
-                        b2->walkSpeed = a3->walkSpeed = 0;
-                        mode = 3;
-                    }
-                    else if (a3->moveSpeed == (0x400 >> obj->underwater))
-                    {
-                        a3->action = obj->back->action = BRO_DASH_RUN;
-                    }
-                    else
-                    {
-                        obj->timer = 4;
-                    }
+                    obj->back->walkSpeed = obj->front->walkSpeed = obj->back->moveSpeed =
+                        obj->front->moveSpeed = 0;
+                    mode = 3;
+                }
+                else if (obj->front->moveSpeed == (0x400 >> obj->underwater))
+                {
+                    obj->front->action = obj->back->action = BRO_DASH_RUN;
+                }
+                else
+                {
+                    obj->timer = 4;
                 }
             }
         }
-    }
         /* fallthrough */
     case BRO_DASH_RUN:
 
@@ -517,26 +470,14 @@ void bros_step_dash(struct Room *obj)
         if (mode == 1)
         {
             obj->front->moveSpeed -= 0x100;
-            {
-                struct FieldObj *b = obj->back;
-                struct FieldObj *a = obj->front;
-
-                b->moveSpeed = a->moveSpeed;
-                b->walkSpeed = a->walkSpeed = a->moveSpeed;
-            }
+            obj->back->walkSpeed = obj->front->walkSpeed = obj->back->moveSpeed = obj->front->moveSpeed;
             obj->timer = 4;
             obj->front->action = obj->back->action = BRO_DASH_SLOW_DOWN;
         }
         else
         {
-            {
-                struct FieldObj *b = obj->back;
-                struct FieldObj *a;
-
-                a = obj->front;
-                b->moveSpeed = a->moveSpeed = obj->walkSpeed;
-                b->walkSpeed = a->walkSpeed = obj->walkSpeed;
-            }
+            obj->back->walkSpeed = obj->front->walkSpeed = obj->back->moveSpeed = obj->front->moveSpeed =
+                obj->walkSpeed;
 
             obj->back->heading = obj->back->dir << 5;
 

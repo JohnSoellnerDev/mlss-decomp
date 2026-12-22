@@ -571,8 +571,8 @@ void bro_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, s32 coun
                                                 if (kind == 1)
                                                 {
                                                     s32 ob = obj->prev.posZ + obj->prev.zOffset;
-                                                    s32 eb = e->prev.posZ + e->prev.zOffset;
-                                                    s32 d = eb + e->boxHeight - ob;
+                                                    s32 d =
+                                                        e->prev.posZ + e->prev.zOffset + e->boxHeight - ob;
 
                                                     eh2 = DIV(e->boxDepth * d, e->boxHeight);
                                                     eyo2 = DIV(e->boxOfsY * d, e->boxHeight);

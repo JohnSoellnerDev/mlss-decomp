@@ -79,7 +79,6 @@ void parabeanie_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *handl
     u16 *timer = &enemy->ai.timer;
     s32 ticks = *timer;
     s32 next;
-    s32 pick;
 
     if (ticks == 0)
     {
@@ -99,8 +98,7 @@ void parabeanie_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *handl
     {
         return;
     }
-    pick = RANDOM(4);
-    ai->waitTimer = *(wander->wait + pick);
+    ai->waitTimer = *(wander->wait + RANDOM(4));
     handler[0] = enemy_wait;
     handler[3] = parabeanie_start_wander;
 }
@@ -3656,8 +3654,7 @@ void starkiss_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
     }
     else
     {
-        s32 pick = RANDOM(4);
-        u16 wait = *(wander->wait + pick);
+        u16 wait = *(wander->wait + RANDOM(4));
 
         ai->waitTimer = wait;
         obj_reload_anim(enemy);

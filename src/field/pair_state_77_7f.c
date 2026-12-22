@@ -71,27 +71,6 @@ void bros_start_sync(struct Room *obj)
     play_sound(SOUND_THUNDER_CHARGE, -1);
 }
 
-/* The bro steps on a spot that shows something on layer 3 for the first time. */
-static inline void bro_mark_link(struct Room *obj, struct FieldObj *sub)
-{
-    s32 idx = obj_link_on_floor(sub);
-
-    if (idx >= 0)
-    {
-        s32 mask;
-
-        if (!(obj->linksReported & (mask = 1 << idx)))
-        {
-            u32 lo;
-
-            field_map_make_changes_by_id(obj->map, idx);
-            lo = obj->linksReported;
-            obj->linksReported = lo | mask;
-            play_sound(SOUND_SECRET, -1);
-        }
-    }
-}
-
 /* One frame of walking in step. */
 void bros_step_sync(struct Room *obj)
 {
@@ -387,11 +366,7 @@ void bros_step_sync(struct Room *obj)
                 obj->front->state = 2;
                 unlink_d54(obj->back->u.bro.attached);
                 obj->back->followsFloor = 1;
-                {
-                    struct FieldObj *a = obj->front;
-                    obj->back->speedX = obj->back->speedY = 0;
-                    a->speedX = a->speedY = 0;
-                }
+                obj->front->speedX = obj->front->speedY = obj->back->speedX = obj->back->speedY = 0;
                 sound_stop_song(SOUND_SYNC);
                 break;
             }
@@ -425,11 +400,8 @@ void bros_step_sync(struct Room *obj)
 
     if (settle != 0)
     {
-        struct FieldObj *b0 = obj->back;
-        struct FieldObj *a0 = obj->front;
-
-        b0->moveSpeed = a0->moveSpeed = obj->walkSpeed;
-        b0->walkSpeed = a0->walkSpeed = obj->walkSpeed;
+        obj->back->walkSpeed = obj->front->walkSpeed = obj->back->moveSpeed = obj->front->moveSpeed =
+            obj->walkSpeed;
         obj->back->heading = obj->back->dir << 5;
         obj->front->heading = obj->front->dir << 5;
         obj->back->state = 3;
