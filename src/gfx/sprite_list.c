@@ -372,21 +372,6 @@ void update_slot_sprites(void)
     }
 }
 
-struct ChildBits
-{
-    u8 f0 : 2;
-    u8 f2 : 2;
-    u8 f4 : 2;
-    u8 f6 : 2;
-};
-
-struct PoolFlags
-{
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
-};
-
 /* The objects scripts take by number: OBJ_FIXED_FIRST to OBJ_FIXED_LAST */
 #define OBJ_FIXED_FIRST 8
 #define OBJ_FIXED_LAST 15
@@ -394,11 +379,6 @@ struct PoolFlags
 
 /* pool_slot_init's height that leaves the object's height at 0 */
 #define OBJ_HEIGHT_NONE 0xFFFFFF00
-
-/* struct DrawNode.bits */
-
-struct PaletteFader;
-struct PaletteFader;
 
 /* Walks the world's sprite list. Each node counts its timer down: when it reaches 0 (or goes negative
    with flag 8 set in the entry's link flags), the entry is released, the node's buffer is freed and its
@@ -1031,7 +1011,6 @@ struct Actor *obj_spawn(struct ActorPart *parent, u32 groupFlags, s32 x, s32 y, 
     struct Sprite *record;
     struct Actor *obj;
     u16 group;
-    struct ChildBits *bits;
 
     group = groupFlags;
     obj = gWorkBuf->objPool;
@@ -1057,12 +1036,10 @@ struct Actor *obj_spawn(struct ActorPart *parent, u32 groupFlags, s32 x, s32 y, 
         list_remove_active(record);
         obj_load_record(record, 0, -1, NULL, 0);
         sprite_entry_update(record);
-        bits = (struct ChildBits *)&record->priority.byte;
-
-        bits->f0 = 2;
-        bits->f2 = 2;
-        bits->f4 = 2;
-        bits->f6 = 2;
+        record->priority.bits.prio0 = 2;
+        record->priority.bits.prio1 = 2;
+        record->priority.bits.prio2 = 2;
+        record->priority.bits.prio3 = 2;
         record->oam.bits.flipX = visible & 1;
     }
     obj->mode.bits.side = SIDE_ENEMY;
@@ -1121,7 +1098,6 @@ struct Actor *pool_slot_init(s32 slot, u32 height)
 {
     struct Actor *obj;
     struct Sprite *rec;
-    struct ChildBits *bits;
 
     if (slot <= OBJ_FIXED_FIRST - 1)
     {
@@ -1144,11 +1120,10 @@ struct Actor *pool_slot_init(s32 slot, u32 height)
     obj->mode.bits.side = OBJ_MODE_FIXED;
     obj->baseSpeed = 0x100;
     rec->animSpeed = 0x10;
-    bits = (struct ChildBits *)&rec->priority.byte;
-    bits->f0 = 2;
-    bits->f2 = 2;
-    bits->f4 = 2;
-    bits->f6 = 2;
+    rec->priority.bits.prio0 = 2;
+    rec->priority.bits.prio1 = 2;
+    rec->priority.bits.prio2 = 2;
+    rec->priority.bits.prio3 = 2;
     if (height != OBJ_HEIGHT_NONE)
     {
         obj->ofsZ = height;
@@ -1263,7 +1238,7 @@ void obj_release(struct Actor *obj)
 
         if (poolOfs - (u32)gWorkBuf <= sizeof(gWorkBuf->objPool) - 1)
         {
-            ((struct PoolFlags *)&obj->mode.byte)->mode = 0;
+            obj->mode.bits.side = 0;
         }
         obj->handler54 = NULL;
     }
@@ -1410,21 +1385,6 @@ void oam_place_points(void *oamList, u32 count, s32 x, s32 y, u32 zBits, u32 att
     }
 }
 
-struct PartChild
-{
-    struct PartChild *next;
-    s32 x;
-    s32 y;
-    s32 z;
-};
-
-struct PartKids
-{
-    u8 filler0[8];
-    struct PartChild *parts;
-    u8 flags;
-};
-
 /* Writes the OAM entries for every visible pool object, from the top layer down: multi-part objects emit
  * each child part, single objects emit their frame, and objects with a height (posZ) above zero are drawn
  * scaled through an affine slot. Returns the OAM position after the last entry. */
@@ -1433,8 +1393,8 @@ u16 *emit_active_parts_oam(u16 *oam)
     u16 *out = oam;
     u32 level;
     struct Actor *obj;
-    struct PartKids *kids;
-    struct PartChild *child;
+    struct DrawNode *kids;
+    struct SpriteNode *child;
     u16 *frame;
     s32 screenX;
     s32 screenY;
@@ -1461,12 +1421,12 @@ u16 *emit_active_parts_oam(u16 *oam)
             continue;
         if (obj->flags.bits.noShadow)
             continue;
-        kids = (struct PartKids *)obj->node;
+        kids = obj->node;
         if (kids != NULL)
         {
-            if (kids->flags & 0x20)
+            if (kids->noShadow)
                 continue;
-            for (child = kids->parts; child != NULL; child = child->next)
+            for (child = kids->chain; child != NULL; child = child->next)
             {
                 u16 *src;
                 s32 left;

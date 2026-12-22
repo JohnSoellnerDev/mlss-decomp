@@ -44,7 +44,8 @@ struct DrawNode
     struct SpriteNode *chain; /* the first point is mostly the owner itself (ACTOR_NODE) */
     u8 layer : 5; /* nonzero: drawn on an OAM layer of its own (set from gWorld->affine.bits.affineNext,
                    * then the layer it got each frame); 0: drawn on the shared rows */
-    u8 rest : 3;
+    u8 noShadow : 1;
+    u8 rest : 2;
     u8 fillerD[0x10 - 0xD];
 };
 

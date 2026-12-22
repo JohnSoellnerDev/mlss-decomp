@@ -667,7 +667,12 @@ enum FieldObjSide
         (obj)->field = value_;           \
     }
 
-/* Flags as whole words */
+/* Bit fields as whole words */
+static inline u32 obj_dir(struct FieldObj *obj)
+{
+    return obj->dir;
+}
+
 static inline u32 obj_on_upper_floor(struct FieldObj *obj)
 {
     return obj->onUpperFloor;

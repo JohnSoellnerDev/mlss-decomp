@@ -1164,11 +1164,9 @@ void move_step_handler(struct Room *ctx, struct FieldObj *ent, EnemyFn *out)
 void obj_state_run_advance(struct Room *ctx, struct FieldObj *ent)
 {
     EnemyFn *slot = &ent->ai.handler[0];
-    u8 flags;
 
     slot[0](ctx, ent, slot);
-    flags = FIELD_OBJ_BYTE(ent, 0x1D6);
-    if ((flags & 2) == 0 && (flags << 31) != 0)
+    if (!ent->ai.busy && (ent->ai.ready & 1))
     {
         ent->ai.state = ent->ai.nextState;
     }
@@ -5082,7 +5080,7 @@ void enemy_hop_land_on_partner(struct Room *owner, struct FieldObj *ent, EnemyFn
         else
             ent->dir = 0;
     }
-    obj_set_cell_coord(ent, ((u32)FIELD_OBJ_BYTE(ent, 0x24) << 29) >> 30, 0);
+    obj_set_cell_coord(ent, obj_dir(ent) >> 1, 0);
     ent->sprite->animSpeed = *(rec->strikeAnimSpeed + hop->index);
     *out = enemy_hop_land_next;
 }

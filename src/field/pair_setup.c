@@ -318,8 +318,7 @@ void pair_state_a1_b2_step(struct Room *obj)
                     s32 spd = obj->subA->moveSpeed;
                     s32 slowed;
 
-                    if (((struct Lo3BitsU *)&FIELD_OBJ_BYTE(obj->subA, 0x24))->lo3 ==
-                        (obj->subA->heading >> 5))
+                    if (obj_dir(obj->subA) == (obj->subA->heading >> 5))
                         slowed = spd - 0xC;
                     else
                         slowed = spd - 0x80;
