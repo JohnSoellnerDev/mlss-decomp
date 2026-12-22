@@ -67,11 +67,10 @@ void bros_step_squash(struct Room *obj)
         (obj->back->action >= BRO_SQUASH_MARIO_SWING && obj->back->action <= BRO_SQUASH_MARIO_RECOVER))
     {
         u8 group = obj->front->index;
-        struct RampEntry *table;
         s32 divisor;
         s32 rampEnd = 0x30;
+        struct RampEntry *table = gSquashLuigiSizes;
 
-        table = gSquashLuigiSizes;
         if (group == 0)
             table = gSquashMarioSizes;
         divisor = 0x24;

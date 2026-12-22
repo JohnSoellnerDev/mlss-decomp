@@ -130,7 +130,6 @@ u8 bro_check_exit(void *obj, void *sub, u8 engage, u8 zoneFlag, ByteArg flag2);
 void bros_step_surf(struct Room *obj)
 {
     s32 i;
-    s32 saved18;
     s32 oldTurn;
     u8 f;
     u8 one;
@@ -529,7 +528,8 @@ void bros_step_surf(struct Room *obj)
         if ((obj->phase <= ROOM_PLAY || obj->phase == ROOM_CHANGE_ROOM || obj->phase == ROOM_MENU) &&
             !obj->entering && obj->back->action > BRO_SURF_PUSH_OFF && obj->back->action <= BRO_SURF_SPLASH)
         {
-            saved18 = obj->front->zOffset;
+            s32 saved18 = obj->front->zOffset;
+
             obj->front->zOffset = 0;
             f = OBJ_CALL(obj->front, stopAtTiles);
             obj->front->zOffset = saved18;

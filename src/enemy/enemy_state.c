@@ -132,11 +132,10 @@ void enemy_wander_hop(struct Room *room, struct FieldObj *enemy, EnemyFn *handle
  * goes straight on to handler[1]. */
 void laser_snifit_start_align(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
+    struct FieldObjAi *base58 = &enemy->ai;
     u8 member;
     struct FieldObj *bro;
-    struct FieldObjAi *base58;
 
-    base58 = &enemy->ai;
     if (find_active_entry(room, &member) == 0)
     {
         member = room->leader;
@@ -195,11 +194,9 @@ static inline void set_flip_x(struct Sprite *spr, u32 v)
 /* Lies down after its dash for one of the four waits, then gets up (beanie_get_up). */
 void beanie_start_rest(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
-    struct Sprite *sprite;
-    u32 bit6;
+    struct Sprite *sprite = enemy->sprite;
+    u32 bit6 = sprite->oam.bits.flipX;
 
-    sprite = enemy->sprite;
-    bit6 = sprite->oam.bits.flipX;
     obj_set_state(enemy, 1);
     obj_save_anim(enemy, 0);
     obj_set_dir_anim(enemy, sprite->anim + 4, 0);
@@ -332,10 +329,9 @@ void laser_snifit_align(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
 /* Heads straight back to where the dash started, at one of the four speeds. */
 void beanie_start_return(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
-    u16 *speed;
+    u16 *speed = enemy->ai.params.wander.speed;
     u32 pick;
 
-    speed = enemy->ai.params.wander.speed;
     enemy->ai.vecX = enemy->ai.moveFromX;
     enemy->ai.vecY = enemy->ai.moveFromY;
     pick = RANDOM(4);
@@ -366,9 +362,8 @@ static inline u32 spawner_show_at(struct FieldObj *anchor, struct FieldObj *enem
  * entries after it appears on top of it, then it waits 120 frames. */
 void enemy_spawner_spawn(struct Room *room, struct FieldObj *enemy)
 {
-    struct FieldObjAi *fields58;
+    struct FieldObjAi *fields58 = &enemy->ai;
 
-    fields58 = &enemy->ai;
     if (enemy->sprite->flags.bits.animDone)
     {
         obj_undo_override_0(enemy);
@@ -390,7 +385,6 @@ void enemy_pick_wander_move(struct FieldObj *enemy, u16 side)
     s32 x;
     s32 y;
     s16 moveLen;
-    s16 margin;
     u32 openSides[4];
     u32 pick;
     struct Sprite *sprite;
@@ -402,7 +396,8 @@ void enemy_pick_wander_move(struct FieldObj *enemy, u16 side)
     moveLen = enemy->ai.params.wander.length[RANDOM(2)];
     if (side > SIDE_RIGHT)
     {
-        margin = (enemy->ai.params.wander.edgeMargin & 1) * moveLen;
+        s16 margin = (enemy->ai.params.wander.edgeMargin & 1) * moveLen;
+
         side = 0;
         if (y - margin > wander->areaTop)
             openSides[side++] = SIDE_UP;
@@ -713,11 +708,10 @@ void sworm_pick_spot(struct FieldObj *enemy, struct FieldObj *center)
  * axis stops when it has arrived, so the enemy goes diagonally first and then straight. */
 void enemy_start_walk(struct FieldObj *enemy, u8 mode, s32 targetX, s32 targetY)
 {
-    struct FieldObjAi *base;
+    struct FieldObjAi *base = &enemy->ai;
     s32 vx;
     s32 vy;
 
-    base = &enemy->ai;
     enemy->ai.moveFromX = enemy->posX / 0x100;
     enemy->ai.moveFromY = enemy->posY / 0x100;
     enemy->ai.moveFromZ = (enemy->posZ + enemy->zOffset) / 0x100;
@@ -774,12 +768,11 @@ void enemy_start_walk(struct FieldObj *enemy, u8 mode, s32 targetX, s32 targetY)
  * enemy_straight_move_step runs it. */
 void enemy_start_straight_move(struct FieldObj *enemy, u8 mode, s32 targetX, s32 targetY)
 {
-    struct FieldObjAi *base58;
+    struct FieldObjAi *base58 = &enemy->ai;
     s32 len;
     s32 quarterX;
     s32 quarterY;
 
-    base58 = &enemy->ai;
     enemy->ai.moveFromX = enemy->posX / 0x100;
     enemy->ai.moveFromY = enemy->posY / 0x100;
     enemy->ai.moveFromZ = (enemy->posZ + enemy->zOffset) / 0x100;
@@ -809,5 +802,5 @@ void enemy_start_straight_move(struct FieldObj *enemy, u8 mode, s32 targetX, s32
         enemy->heading = (u32)(angle_of_vector16(enemy->speedX, enemy->speedY) + 0x10) >> 8;
     else
         enemy->heading = 0xFF;
-    base58->thread.flags = base58->thread.flags | 0x800;
+    base58->thread.flags |= 0x800;
 }

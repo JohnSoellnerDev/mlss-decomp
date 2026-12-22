@@ -76,12 +76,9 @@ u8 bro_tool_hits_obj(struct FieldObj *obj, u32 mode, struct FieldObj **list, u32
     s32 aBottom;
     s32 bBottom;
     s32 remaining;
-    s32 depth;
     s32 baseZ;
-    s32 curZ;
     u32 pushes;
     u32 dir;
-    struct FieldObj *cur;
 
     if (mode != 1 && !(obj->u.bro.mini && obj->sprite->frame > 2 && obj->sprite->frame <= 4) &&
         !(obj->sprite->frame == 3 || obj->sprite->frame == 4))
@@ -142,8 +139,9 @@ u8 bro_tool_hits_obj(struct FieldObj *obj, u32 mode, struct FieldObj **list, u32
 
     for (remaining = count; remaining != 0; remaining--, list++)
     {
-        cur = *list;
-        depth = 0;
+        struct FieldObj *cur = *list;
+        s32 depth = 0;
+
         while (1)
         {
             if (cur->index != obj->index && cur->active && !cur->disabled && cur->type != FIELD_OBJ_SCREEN &&
@@ -152,7 +150,8 @@ u8 bro_tool_hits_obj(struct FieldObj *obj, u32 mode, struct FieldObj **list, u32
                 if (cur->type == FIELD_OBJ_ENEMY ? area_hits_obj(cur, aLeft, aRight, aTop, aBottom)
                                                  : area_hits_obj(cur, bLeft, bRight, bTop, bBottom))
                 {
-                    curZ = cur->posZ + cur->zOffset;
+                    s32 curZ = cur->posZ + cur->zOffset;
+
                     if (zMin < curZ + cur->boxHeight && zMax > curZ)
                     {
                         if (obj->stoppedByObjs & (mode == 0 ? cur->savedSolidToBros : cur->solidToBros))
@@ -204,8 +203,6 @@ u8 bro_tool_hits_tile(struct FieldObj *obj, u32 mode)
     s32 outC;
     u32 i;
     struct MapTile *tile;
-    s32 x;
-    s32 y;
 
     if (mode != 1 && !(obj->u.bro.mini && obj->sprite->frame > 2 && obj->sprite->frame <= 4) &&
         !(obj->sprite->frame == 3 || obj->sprite->frame == 4))
@@ -256,8 +253,9 @@ u8 bro_tool_hits_tile(struct FieldObj *obj, u32 mode)
     zLo += obj->posZ;
     for (i = 0; i <= 8; i++)
     {
-        x = obj->posX + rows[gShotProbePoints[i * 2]];
-        y = obj->posY + rows[gShotProbePoints[i * 2 + 1]];
+        s32 x = obj->posX + rows[gShotProbePoints[i * 2]];
+        s32 y = obj->posY + rows[gShotProbePoints[i * 2 + 1]];
+
         tile = map_tile_heights(obj->map, x, y, &outA, &outB, &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
         if (zLo <= outA)
         {
@@ -278,38 +276,28 @@ u8 bro_tool_hits_tile(struct FieldObj *obj, u32 mode)
 /* Looks for something above the buried bro. He cannot come out there unless it allows it. */
 void bro_scan_objs_above(struct FieldObj *obj, struct FieldObj **list, s32 count)
 {
-    struct FieldObj *other;
-    struct FieldObj *found;
-    s32 left;
-    s32 bottom;
+    s32 left = obj->posX - (obj->boxWidth >> 1);
+    s32 bottom = obj->posY + obj->boxOfsY;
+    struct FieldObj *found = NULL;
     s32 i;
-    s32 depth;
-    u16 w;
-    u16 d;
-    u16 myW;
-    u16 myD;
-    s32 oLeft;
     s32 oRight;
-    s32 oBottom;
     s32 dy;
-    s32 dz;
 
-    left = obj->posX - (obj->boxWidth >> 1);
-    bottom = obj->posY + obj->boxOfsY;
-    found = NULL;
     for (i = 0; i < count; i++, list++)
     {
-        other = *list;
-        depth = 0;
+        struct FieldObj *other = *list;
+        s32 depth = 0;
+
         while (1)
         {
             if (other->active && other->touchable)
             {
-                w = other->boxWidth;
-                d = other->boxDepth;
-                myW = obj->boxWidth;
-                myD = obj->boxDepth;
-                oLeft = w;
+                u16 w = other->boxWidth;
+                u16 d = other->boxDepth;
+                u16 myW = obj->boxWidth;
+                u16 myD = obj->boxDepth;
+                s32 oLeft = w;
+
                 oLeft = other->posX - (oLeft >> 1);
                 if (oLeft < left)
                 {
@@ -322,14 +310,16 @@ void bro_scan_objs_above(struct FieldObj *obj, struct FieldObj **list, s32 count
                 }
                 if ((oRight - oLeft) > 0)
                 {
-                    oBottom = other->posY + other->boxOfsY;
+                    s32 oBottom = other->posY + other->boxOfsY;
+
                     if (oBottom > bottom)
                         dy = bottom - (oBottom - d);
                     else
                         dy = oBottom - (bottom - myD);
                     if (dy > 0)
                     {
-                        dz = (other->posZ + other->zOffset) - obj->posZ;
+                        s32 dz = (other->posZ + other->zOffset) - obj->posZ;
+
                         if (other->solidToBros ? (dz <= 0x2800) : (dz <= 0))
                         {
                             obj->u.bro.blockIndex = other->index;
@@ -368,7 +358,6 @@ void shot_create_sprite(struct WaterShot *obj)
     struct Sprite *sprite;
     u32 spriteId;
     u32 anim;
-    s32 frame;
     u32 flipped;
     u8 attr;
 
@@ -388,7 +377,8 @@ void shot_create_sprite(struct WaterShot *obj)
     sprite_enlist(obj->sprite);
     if (obj->startFrame != 0)
     {
-        frame = obj->startFrame;
+        s32 frame = obj->startFrame;
+
         while (frame >= obj->sprite->frameCount)
         {
             frame -= obj->sprite->frameCount;
@@ -531,19 +521,15 @@ void shot_step(struct WaterShot *obj, struct FieldObj **list, u32 count)
 /* Takes the priority of the shot's sprite from the map, as obj_update_priority does. */
 void shot_update_priority(struct WaterShot *obj)
 {
-    s32 x;
-    s32 y;
+    s32 x = obj->posX / 0x1000;
+    s32 y = obj->posY / 0x1000;
+    struct MapTile *tile = field_map_tile_at(obj->map, x, y);
     s32 i;
     s32 x1;
     s32 end;
     s32 level;
     s32 low;
-    u32 lv;
-    struct MapTile *tile;
 
-    x = obj->posX / 0x1000;
-    y = obj->posY / 0x1000;
-    tile = field_map_tile_at(obj->map, x, y);
     if (obj->onUpperFloor)
     {
         level = tile->prioTop;
@@ -558,7 +544,8 @@ void shot_update_priority(struct WaterShot *obj)
             tile = field_map_tile_at(obj->map, i, y);
             if (tile->top == 0)
             {
-                lv = tile->prio;
+                u32 lv = tile->prio;
+
                 if (lv > level)
                 {
                     level = lv;
@@ -595,11 +582,6 @@ struct RoomZone *shot_find_zone(struct WaterShot *obj, struct RoomZoneTable *tab
     s32 extraY;
     s32 zoneCount;
     s32 i;
-    s32 x0;
-    s32 x1;
-    s32 xe;
-    s32 y0;
-    s32 y1;
     s32 yh;
     s32 z0;
     s32 z1;
@@ -618,11 +600,12 @@ struct RoomZone *shot_find_zone(struct WaterShot *obj, struct RoomZoneTable *tab
         zone = (struct RoomZone *)((u8 *)table - ((table->offset[1] << 8) | table->offset[0]));
         for (i = 0; i < zoneCount; i++, zone++)
         {
-            x0 = zone->cellX << 4;
-            x1 = x0 + (zone->width << 4);
-            xe = x1 - 1;
-            y0 = zone->cellY << 4;
-            y1 = y0 + (zone->depth << 4);
+            s32 x0 = zone->cellX << 4;
+            s32 x1 = x0 + (zone->width << 4);
+            s32 xe = x1 - 1;
+            s32 y0 = zone->cellY << 4;
+            s32 y1 = y0 + (zone->depth << 4);
+
             yh = y1 - 1;
             z0 = (zone->z & ZONE_SIZE_MASK) << 3;
             zh = zone->height & ZONE_SIZE_MASK;
@@ -827,15 +810,12 @@ void shot_resolve_contacts(struct WaterShot *obj, struct FieldObj **list, s32 co
                 }
             }
         }
-        if (other->type == FIELD_OBJ_ENEMY)
+        if (other->type == FIELD_OBJ_ENEMY && (other->u.enemy.body != NULL) && other->u.enemy.body->active)
         {
-            if ((other->u.enemy.body != NULL) && other->u.enemy.body->active)
+            other = other->u.enemy.body;
+            if ((++depth) <= 1)
             {
-                other = other->u.enemy.body;
-                if ((++depth) <= 1)
-                {
-                    goto again;
-                }
+                goto again;
             }
         }
     }
@@ -915,8 +895,7 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                         t = b - 4096;
                         dx = left - l;
                         dy = top - t;
-                        x = dx + (4096 - dx - dy) / 2 + l + (obj->tileBoxWidth >> 1);
-                        x &= ~255;
+                        x = (dx + (4096 - dx - dy) / 2 + l + (obj->tileBoxWidth >> 1)) & ~255;
                         y = (dy + (4096 - dy - dx) / 2 + t + (obj->tileBoxDepth - 256)) & ~255;
                         mask = 3;
                         obj->tileSides |= 1;
@@ -929,8 +908,7 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                         t = b - 4096;
                         rr = right - l;
                         dy = top - t;
-                        x = dy + (rr - dy) / 2 + l - (obj->tileBoxWidth >> 1);
-                        x &= ~255;
+                        x = (dy + (rr - dy) / 2 + l - (obj->tileBoxWidth >> 1)) & ~255;
                         y = (rr + (dy - rr) / 2 + t + (obj->tileBoxDepth - 256)) & ~255;
                         mask = 3;
                         obj->tileSides |= 1;
@@ -994,8 +972,7 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                         s32 a = bottom - t, d = left - l;
                         if (a - d <= 0)
                             continue;
-                        x = a + (d - a) / 2 + l + (obj->tileBoxWidth >> 1);
-                        x &= ~255;
+                        x = (a + (d - a) / 2 + l + (obj->tileBoxWidth >> 1)) & ~255;
                         y = (d + (a - d) / 2 + t - 256) & ~255;
                         mask = 3;
                         obj->tileSides |= 4;
@@ -1006,8 +983,7 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                         if (a - (r - right) <= 0)
                             continue;
                         g = right - l;
-                        x = g + (4096 - g - a) / 2 + l - (obj->tileBoxWidth >> 1);
-                        x &= ~255;
+                        x = (g + (4096 - g - a) / 2 + l - (obj->tileBoxWidth >> 1)) & ~255;
                         y = (a + (4096 - a - g) / 2 + t - 256) & ~255;
                         mask = 3;
                         obj->tileSides |= 4;
@@ -1073,10 +1049,8 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                         l = r - 4096;
                         dx = left - l;
                         dy = top - t;
-                        x = dx + (4096 - dx - dy) / 2 + (obj->tileBoxWidth >> 1) + l;
-                        x &= ~255;
-                        y = dy + (4096 - dy - dx) / 2 + (obj->tileBoxDepth - 256) + t;
-                        y &= ~255;
+                        x = (dx + (4096 - dx - dy) / 2 + (obj->tileBoxWidth >> 1) + l) & ~255;
+                        y = (dy + (4096 - dy - dx) / 2 + (obj->tileBoxDepth - 256) + t) & ~255;
                         mask = 3;
                         obj->tileSides |= 8;
                     }
@@ -1088,8 +1062,7 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                         l = r - 4096;
                         dx = left - l;
                         a = bottom - t;
-                        x = a + (dx - a) / 2 + l + (obj->tileBoxWidth >> 1);
-                        x &= ~255;
+                        x = (a + (dx - a) / 2 + l + (obj->tileBoxWidth >> 1)) & ~255;
                         y = (dx + (a - dx) / 2 + t - 256) & ~255;
                         mask = 3;
                         obj->tileSides |= 8;
@@ -1153,8 +1126,7 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                         s32 rr = right - l, dy = top - t;
                         if (rr - dy <= 0)
                             continue;
-                        x = dy + (rr - dy) / 2 + l - (obj->tileBoxWidth >> 1);
-                        x &= ~255;
+                        x = (dy + (rr - dy) / 2 + l - (obj->tileBoxWidth >> 1)) & ~255;
                         y = (rr + (dy - rr) / 2 + t + (obj->tileBoxDepth - 256)) & ~255;
                         mask = 3;
                         obj->tileSides |= 2;
@@ -1165,8 +1137,7 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                         if (rr - (b - bottom) <= 0)
                             continue;
                         a = bottom - t;
-                        x = rr + (4096 - rr - a) / 2 + l - (obj->tileBoxWidth >> 1);
-                        x &= ~255;
+                        x = (rr + (4096 - rr - a) / 2 + l - (obj->tileBoxWidth >> 1)) & ~255;
                         y = (a + (4096 - a - rr) / 2 + t - 256) & ~255;
                         mask = 3;
                         obj->tileSides |= 2;
@@ -1318,7 +1289,6 @@ void shot_settle_on_tiles(struct WaterShot *obj)
     s32 baseZ;
     s32 headZ;
     u32 cell;
-    u32 kind;
     u8 landed;
 
     if (obj->posX == obj->prevX && obj->posY == obj->prevY && obj->posZ == obj->prevZ &&
@@ -1334,7 +1304,8 @@ void shot_settle_on_tiles(struct WaterShot *obj)
         u32 *)(map_tile_heights(obj->map, obj->posX, obj->posY, &hits[0], &hits[1], &hits[2], (u8)1, (u8)1));
     if (hits[2] >= 0)
     {
-        kind = (cell << 12) >> 28;
+        u32 kind = (cell << 12) >> 28;
+
         if (kind == 6)
             kind = 0;
     }

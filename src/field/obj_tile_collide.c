@@ -49,10 +49,6 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
     s32 topCur;
     s32 topCurExt;
     struct MapTile *cell;
-    s32 curX;
-    s32 goalX;
-    s32 z;
-    s32 tz;
     s32 tzb;
     struct MapTile *tile;
     s32 bestA;
@@ -76,15 +72,12 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
     {
         if (cellStep == 0 && obj->airborne && !obj->climbsInAir)
         {
-            s32 x;
-            s32 y;
-            s32 tx;
+            s32 tx = obj->prev.posX;
+            s32 x = obj->posX;
+            s32 y = obj->posY;
             s32 on;
             s32 zOffset;
 
-            tx = obj->prev.posX;
-            x = obj->posX;
-            y = obj->posY;
             if (x != tx || y != obj->prev.posY || obj->posZ != obj->prev.posZ ||
                 (zOffset = obj->zOffset) != (tzb = obj->prev.zOffset))
             {
@@ -111,10 +104,11 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
         }
         else
         {
-            curX = obj->posX;
-            goalX = obj->prev.posX;
-            z = obj->posZ;
-            tz = obj->prev.posZ;
+            s32 curX = obj->posX;
+            s32 goalX = obj->prev.posX;
+            s32 z = obj->posZ;
+            s32 tz = obj->prev.posZ;
+
             tzb = obj->prev.zOffset;
             if (curX != goalX || obj->posY != obj->prev.posY || z != tz || obj->zOffset != tzb ||
                 cellStep != 0)
@@ -710,10 +704,12 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
         top = obj->posZ + zb2;
         if (top < obj->prev.posZ + tzb2)
         {
-            s32 pxLo;
-            s32 pxHi;
-            s32 pyLo;
-            s32 pyHi;
+            u32 half = obj->tileBoxWidth >> 1;
+            s32 pxLo = obj->posX - half;
+            s32 pxHi = (obj->posX + (half - 0x100) + 0xFF) & 0xFFFFFF00;
+            s32 pyLo = obj->posY - (obj->tileBoxDepth - 0x100);
+            s32 pyHi = (obj->posY + 0xFF) & 0xFFFFFF00;
+            s32 h = top;
             u16 edgeHits;
             u32 slope;
             u16 slopeHits;
@@ -722,19 +718,11 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
             struct MapTile *tile1;
             struct MapTile *tile2;
             struct MapTile *tile3;
-            s32 h;
             s32 x;
             s32 y;
-            u32 half;
             u8 dir;
             s32 lift;
 
-            half = obj->tileBoxWidth >> 1;
-            pxLo = obj->posX - half;
-            pxHi = (obj->posX + (half - 0x100) + 0xFF) & 0xFFFFFF00;
-            pyLo = obj->posY - (obj->tileBoxDepth - 0x100);
-            pyHi = (obj->posY + 0xFF) & 0xFFFFFF00;
-            h = top;
             if (h < 0)
                 h = 0;
             edgeHits = 0;
@@ -1015,23 +1003,17 @@ u8 bro_in_mini_passage(struct FieldObj *obj)
 /* Is one of the bro's four corners inside a tile? */
 u8 bro_hits_tile(struct FieldObj *obj)
 {
+    u32 width = obj->tileBoxWidth;
+    s32 leftX = obj->posX - (width >> 1);
+    s32 rightX = leftX + (width - 0x100);
+    s32 backY = obj->posY - (obj->tileBoxDepth - 0x100);
+    s32 frontY = obj->posY;
+    s32 base = obj->posZ + obj->zOffset;
     s32 outA;
     s32 outB;
     s32 outC;
-    s32 leftX;
-    s32 rightX;
-    s32 backY;
-    s32 frontY;
-    s32 base;
     s32 top;
-    u32 width;
 
-    width = obj->tileBoxWidth;
-    leftX = obj->posX - (width >> 1);
-    rightX = leftX + (width - 0x100);
-    backY = obj->posY - (obj->tileBoxDepth - 0x100);
-    frontY = obj->posY;
-    base = obj->posZ + obj->zOffset;
     if (base < 0)
         base = 0;
     top = obj->tileBoxHeight + base;
@@ -1078,7 +1060,6 @@ s32 bro_slip_around_corner(struct FieldObj *obj)
     s32 edgeY;
     s32 posX;
     s32 snapX;
-    u32 w;
 
     union
     {
@@ -1179,10 +1160,9 @@ s32 bro_slip_around_corner(struct FieldObj *obj)
     else
         edgeY = obj->posY - obj->tileBoxDepth;
     {
-        s32 x;
+        u32 w = obj->tileBoxWidth;
+        s32 x = obj->posX - (w >> 1);
 
-        w = obj->tileBoxWidth;
-        x = obj->posX - (w >> 1);
         posX = obj->posX;
         snapX = (x + w + 0xFF) & 0xFFFFFF00;
 

@@ -123,7 +123,6 @@ void block_create_sprites(struct FieldObj *obj, const u16 *sprite_ids, const u16
     struct Sprite *spr;
     u32 sel;
     u32 anim;
-    s32 width;
 
     fromMap = (bits = FIELD_OBJ_BYTE(obj, 0x33C)) & 4;
     if (fromMap == 0)
@@ -162,7 +161,8 @@ void block_create_sprites(struct FieldObj *obj, const u16 *sprite_ids, const u16
     /* widen the sprite to its graphics' size */
     if (spr->tileJob != NULL)
     {
-        width = read_packed_length(spr->tileJob->src) >> 5;
+        s32 width = read_packed_length(spr->tileJob->src) >> 5;
+
         if (width > spr->gfx.bits.tileCount)
         {
             spr->gfx.bits.tileCount = width;
@@ -198,12 +198,11 @@ void block_save_sprite(struct FieldObj *obj)
  * many times within 17 frames each. Returns 0 if nothing comes out. */
 u32 block_roll_drop(struct FieldObj *obj, u32 broIndex)
 {
-    u8 *mapEntry;
+    u8 *mapEntry = obj->u.block.mapEntry;
     u16 drop;
     u32 count;
     u32 kind;
 
-    mapEntry = obj->u.block.mapEntry;
     /* the rolled drop: its look in bits 0-3, bit 4 = rolled, its count in bits 5-11 */
     drop = drop_roll((mapEntry[7] << 8) | mapEntry[6], mapEntry[0], broIndex);
     count = (drop >> 5) & 0x7F;

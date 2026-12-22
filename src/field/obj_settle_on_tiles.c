@@ -57,7 +57,6 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
     s32 topExt;
     s32 edgeOk;
     s32 zb;
-    s32 found;
 
     if (cellStep == 0)
     {
@@ -67,14 +66,11 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
             return;
         if (obj->airborne && !obj->climbsInAir)
         {
-            s32 x;
-            s32 y;
-            s32 tx;
+            s32 tx = obj->prev.posX;
+            s32 x = obj->posX;
+            s32 y = obj->posY;
             s32 on;
 
-            tx = obj->prev.posX;
-            x = obj->posX;
-            y = obj->posY;
             if (x == tx && y == obj->prev.posY && obj->posZ == obj->prev.posZ &&
                 obj->zOffset == obj->prev.zOffset)
                 return;
@@ -108,7 +104,8 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
     tzb = obj->prev.zOffset;
     if (curX != goalX || obj->posY != obj->prev.posY || z != tz || obj->zOffset != tzb || cellStep != 0)
     {
-        found = 0;
+        s32 found = 0;
+
         bestTile = NULL;
         bestC = 0;
         kindA = 0;
@@ -624,14 +621,13 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
  * -1 without one. Returns the tile. */
 struct MapTile *obj_tile_heights(struct FieldObj *obj, s32 x, s32 y, s32 *baseZ, s32 *midZ, s32 *topZ)
 {
-    struct MapTile *tile;
-    s32 z;
+    struct MapTile *tile = field_map_tile_at(obj->map, x, y);
     s32 top;
 
-    tile = field_map_tile_at(obj->map, x, y);
     if (tile->kind != 15)
     {
-        z = (tile->floor << 11) << tile->doubled;
+        s32 z = (tile->floor << 11) << tile->doubled;
+
         *baseZ = z;
         if (obj->usesUpperFloor && (tile->top != 0 || (tile_open_top(tile) & obj->blockedByOpenTop)))
         {
@@ -681,15 +677,13 @@ u8 bro_in_low_passage(struct FieldObj *obj)
 /* One frame of blinking: blinkPtr points to pairs of times, hidden and shown. */
 void obj_step_blink(struct FieldObj *obj)
 {
-    u16 *seqFlags;
-    s32 link;
+    u16 *seqFlags = (u16 *)&FIELD_OBJ_BYTE(obj, 0x212);
     u8 *cur;
     u8 *next;
 
-    seqFlags = (u16 *)&FIELD_OBJ_BYTE(obj, 0x212);
     if (*seqFlags & BLINK_MODE_MASK)
     {
-        obj->blinkTimer = obj->blinkTimer - 1;
+        obj->blinkTimer -= 1;
         if (obj->blinkTimer == 0)
         {
             if (obj->visible)
@@ -711,7 +705,8 @@ void obj_step_blink(struct FieldObj *obj)
         }
         if ((s8)obj->blinkTimer == (s8)BLINK_END)
         {
-            link = 0;
+            s32 link = 0;
+
             if (obj->blinkMode == 1)
                 link = 1;
             obj_set_visible(obj, link);

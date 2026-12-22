@@ -121,9 +121,8 @@ void bros_step_sync(struct Room *obj)
         }
         {
             u8 zero = 0;
-            u8 engaged;
+            u8 engaged = bro_check_exit(obj, obj->front, obj->front->action == BRO_SYNC_WALK, 1, zero);
 
-            engaged = bro_check_exit(obj, obj->front, obj->front->action == BRO_SYNC_WALK, 1, zero);
             if (engaged == 0)
                 bro_check_exit(obj, obj->back, obj->front->action == BRO_SYNC_WALK, 1, engaged);
         }

@@ -240,12 +240,9 @@ void bro_check_dig_out(struct Room *pair, struct FieldObj *sub)
     if (sub->u.bro.underground)
     {
         bro_scan_objs_above(sub, &pair->entries[2], pair->entryCount - 2);
-        if (bro_in_low_passage(sub) != 0)
+        if (bro_in_low_passage(sub) != 0 && sub->u.bro.button->actionSet != ACTIONS_UNDERGROUND_TALK)
         {
-            if (sub->u.bro.button->actionSet != ACTIONS_UNDERGROUND_TALK)
-            {
-                sub->u.bro.button->blockReasons |= BLOCK_JUMP;
-            }
+            sub->u.bro.button->blockReasons |= BLOCK_JUMP;
         }
     }
 }
@@ -260,10 +257,7 @@ void bros_set_pair_move_unstuck(struct Room *obj, u32 mode)
  * are doing, and the one who touched the enemy starts the move that opens the battle. */
 void room_start_battle_transition(struct Room *obj, u32 unused, u32 flag)
 {
-    struct FieldObj *unit;
-    struct FieldObj *src;
-    struct FieldObj *e;
-    u8 active;
+    u8 active = flag;
     s32 srcX;
     s32 srcY;
     s32 refY;
@@ -271,7 +265,6 @@ void room_start_battle_transition(struct Room *obj, u32 unused, u32 flag)
     s32 offY;
     u8 *ofs;
 
-    active = flag;
     obj->inTransition = 1;
     obj->transitionTimer = 0;
     obj->gfxState = 0xFE;
@@ -284,8 +277,9 @@ void room_start_battle_transition(struct Room *obj, u32 unused, u32 flag)
         task_pause(&obj->script->base->task);
         if (obj->battleStart != BATTLE_START_TOUCH)
         {
-            unit = obj->entries[obj->battleBro];
-            src = obj->entries[obj->battleEntry];
+            struct FieldObj *unit = obj->entries[obj->battleBro];
+            struct FieldObj *src = obj->entries[obj->battleEntry];
+
             if (obj->battleBody)
             {
                 src = src->u.enemy.body;
@@ -326,7 +320,8 @@ void room_start_battle_transition(struct Room *obj, u32 unused, u32 flag)
         {
             if (obj->back->linkIndex != -1)
             {
-                e = obj->entries[obj->back->linkIndex];
+                struct FieldObj *e = obj->entries[obj->back->linkIndex];
+
                 refY = e->posZ + e->zOffset;
             }
             else
@@ -357,7 +352,6 @@ void room_start_battle_transition(struct Room *obj, u32 unused, u32 flag)
 void room_step_battle_transition(struct Room *obj)
 {
     struct FieldObj *unit;
-    struct FieldObj *src;
     s32 srcX;
     s32 srcY;
 
@@ -371,7 +365,8 @@ void room_step_battle_transition(struct Room *obj)
     unit = obj->entries[obj->battleBro];
     if ((s8)obj->gfxState == -2)
     {
-        src = obj->entries[obj->battleEntry];
+        struct FieldObj *src = obj->entries[obj->battleEntry];
+
         if (obj->battleBody)
         {
             src = src->u.enemy.body;
@@ -486,16 +481,13 @@ void room_step_battle_transition(struct Room *obj)
                 {
                     bro_drop_technique(obj, obj->entries[0]);
                 }
+                else if (obj->together || unit->index == 0)
+                {
+                    bro_regrow_for_battle(obj, obj->entries[0]);
+                }
                 else
                 {
-                    if (obj->together || unit->index == 0)
-                    {
-                        bro_regrow_for_battle(obj, obj->entries[0]);
-                    }
-                    else
-                    {
-                        obj->gfxState = 0;
-                    }
+                    obj->gfxState = 0;
                 }
                 break;
             case ACTIONS_DASH:

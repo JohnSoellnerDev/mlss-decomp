@@ -124,11 +124,6 @@ struct RoomZone *bro_find_zone(struct FieldObj *obj, struct RoomZoneTable *table
     s32 unitH;
     s32 zoneCount;
     s32 i;
-    s32 left;
-    s32 right;
-    s32 lastX;
-    s32 top;
-    s32 bottom;
     s32 lastY;
     s32 zBase;
     s32 zTop;
@@ -147,11 +142,12 @@ struct RoomZone *bro_find_zone(struct FieldObj *obj, struct RoomZoneTable *table
         zone = (struct RoomZone *)((u8 *)table - ((table->offset[1] << 8) | table->offset[0]));
         for (i = 0; i < zoneCount; i++, zone++)
         {
-            left = zone->cellX << 4;
-            right = left + (zone->width << 4);
-            lastX = right - 1;
-            top = zone->cellY << 4;
-            bottom = top + (zone->depth << 4);
+            s32 left = zone->cellX << 4;
+            s32 right = left + (zone->width << 4);
+            s32 lastX = right - 1;
+            s32 top = zone->cellY << 4;
+            s32 bottom = top + (zone->depth << 4);
+
             lastY = bottom - 1;
             zBase = (zone->z & ZONE_SIZE_MASK) << 3;
             zHeight = zone->height & ZONE_SIZE_MASK;
@@ -200,7 +196,6 @@ struct RoomExit *bro_find_exit(struct FieldObj *obj, struct RoomExit *e, s32 *ou
     u8 mask;
     s32 z;
     const u8 *dir;
-    u32 k;
     s32 j;
     u32 w;
 
@@ -281,7 +276,8 @@ struct RoomExit *bro_find_exit(struct FieldObj *obj, struct RoomExit *e, s32 *ou
         {
             if (useDir)
             {
-                k = e->dir;
+                u32 k = e->dir;
+
                 for (j = 0; j < 3; j++)
                 {
                     if (dir[j] == k)
@@ -370,20 +366,18 @@ void bro_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, s32 coun
                ? obj->posZ + obj->zOffset - (list[obj->linkIndex]->posZ + list[obj->linkIndex]->zOffset)
                : 0;
     {
-        s32 n;
+        s32 n = obj->stoppedByObjs ? count : 2;
         struct FieldObj *e;
 
-        n = obj->stoppedByObjs ? count : 2;
         for (; n != 0; n--, list++)
         {
             e = *list;
             if (obj->index != e->index && (flag == 0 || e->stopsBuried))
             {
-                s32 hops;
+                s32 hops = 0;
                 u32 push;
                 u32 pushed;
 
-                hops = 0;
                 while (1)
                 {
                     if (e->active && (!e->disabled || e->index == obj->prev.standingOn) &&
@@ -672,26 +666,21 @@ void bro_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, s32 coun
                                                         obj->posY = pos;
                                                 }
                                             }
-                                            else
+                                            else if (obj->posY > obj->prev.posY ||
+                                                     (kind == 1 && obj->prev.zOffset > 0))
                                             {
-                                                if (obj->posY > obj->prev.posY ||
-                                                    (kind == 1 && obj->prev.zOffset > 0))
-                                                {
-                                                    s32 lim, pos;
+                                                s32 lim, pos;
 
-                                                    if (pushed ||
-                                                        (obj->followsFloor &&
-                                                         (obj->zOffset > 0 || obj->prev.zOffset > 0)))
-                                                        lim = e->posY +
-                                                              (e->boxOfsY - e->boxDepth - obj->boxOfsY);
-                                                    else
-                                                        lim = obj->prev.posY;
-                                                    pos = e->posY + (eyo - eh - oyo);
-                                                    if (pos < lim)
-                                                        pos = lim;
-                                                    if (pos < obj->posY)
-                                                        obj->posY = pos;
-                                                }
+                                                if (pushed || (obj->followsFloor &&
+                                                               (obj->zOffset > 0 || obj->prev.zOffset > 0)))
+                                                    lim = e->posY + (e->boxOfsY - e->boxDepth - obj->boxOfsY);
+                                                else
+                                                    lim = obj->prev.posY;
+                                                pos = e->posY + (eyo - eh - oyo);
+                                                if (pos < lim)
+                                                    pos = lim;
+                                                if (pos < obj->posY)
+                                                    obj->posY = pos;
                                             }
                                         }
                                         if (push)
@@ -745,8 +734,6 @@ u8 bro_touches_obj(struct FieldObj *obj, struct FieldObj *other)
     u16 bw, bd, bh;
     s32 left, limX, ox, top, limY, oy, z, zd, limZ, oz;
     s32 kind, zlo, bx34, yA, yB, sum;
-    u8 bits;
-    u32 facing;
 
     if (other->active && !other->disabled && other->touchable)
     {
@@ -784,7 +771,8 @@ u8 bro_touches_obj(struct FieldObj *obj, struct FieldObj *other)
                     oz = limZ + ah - z;
                 if (oz >= 0)
                 {
-                    bits = 0;
+                    u8 bits = 0;
+
                     kind = 0;
                     if (obj->prev.standingOn == other->index)
                         kind = 2;
@@ -802,7 +790,8 @@ u8 bro_touches_obj(struct FieldObj *obj, struct FieldObj *other)
                     yB = other->prev.posY + other->boxOfsY - (bd >> 1);
                     if (obj->prev.posX == bx34 && yA == yB)
                     {
-                        facing = obj->dir;
+                        u32 facing = obj->dir;
+
                         if (facing <= 1)
                             bits |= 1;
                         else if (facing <= 2)

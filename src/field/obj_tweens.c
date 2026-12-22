@@ -12,11 +12,10 @@
 u32 obj_tween_scale_x(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u16 speed)
 {
     s16 now;
-    s32 step;
 
     if (relative == 1)
     {
-        value = value + obj->sprite->scaleX;
+        value += obj->sprite->scaleX;
     }
     obj->scaleXStart = obj->sprite->scaleX;
     obj->scaleXTarget = value;
@@ -25,7 +24,8 @@ u32 obj_tween_scale_x(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u
         return 0;
     if (mode == TWEEN_STEP)
     {
-        step = speed;
+        s32 step = speed;
+
         if (now >= value)
             step = -speed;
         obj->scaleXStep = step;
@@ -43,11 +43,10 @@ u32 obj_tween_scale_x(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u
 u32 obj_tween_scale_y(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u16 speed)
 {
     s16 now;
-    s32 step;
 
     if (relative == 1)
     {
-        value = value + obj->sprite->scaleY;
+        value += obj->sprite->scaleY;
     }
     obj->scaleYStart = obj->sprite->scaleY;
     obj->scaleYTarget = value;
@@ -56,7 +55,8 @@ u32 obj_tween_scale_y(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u
         return 0;
     if (mode == TWEEN_STEP)
     {
-        step = speed;
+        s32 step = speed;
+
         if (now >= value)
             step = -speed;
         obj->scaleYStep = step;
@@ -76,14 +76,13 @@ u32 obj_tween_stretch_x(struct FieldObj *obj, u32 mode, u32 relative, u16 value,
 {
     s32 now;
     s32 goal;
-    s32 step;
-    s16 offset;
     s16 *cur;
     s16 *target;
 
     if (relative == 1)
     {
-        offset = value;
+        s16 offset = value;
+
         value = offset + obj->sprite->stretchX;
     }
     obj->scaleXStart = obj->sprite->stretchX;
@@ -96,7 +95,8 @@ u32 obj_tween_stretch_x(struct FieldObj *obj, u32 mode, u32 relative, u16 value,
         return 0;
     if (mode == TWEEN_STEP)
     {
-        step = speed;
+        s32 step = speed;
+
         if (now >= goal)
             step = -speed;
         obj->stretchXStep = step;
@@ -115,12 +115,11 @@ u32 obj_tween_stretch_y(struct FieldObj *obj, u32 mode, u32 relative, u16 value,
 {
     s16 now;
     s16 goal;
-    s32 step;
-    s16 offset;
 
     if (relative == 1)
     {
-        offset = value;
+        s16 offset = value;
+
         value = offset + obj->sprite->stretchY;
     }
     obj->stretchYStart = obj->sprite->stretchY;
@@ -131,7 +130,8 @@ u32 obj_tween_stretch_y(struct FieldObj *obj, u32 mode, u32 relative, u16 value,
         return 0;
     if (mode == TWEEN_STEP)
     {
-        step = speed;
+        s32 step = speed;
+
         if (now >= goal)
             step = -speed;
         obj->stretchYStep = step;

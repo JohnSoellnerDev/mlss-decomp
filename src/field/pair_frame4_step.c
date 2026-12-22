@@ -101,20 +101,17 @@ void bros_step_spin_jump(struct Room *obj)
         (obj->back->action >= BRO_SPIN_TO_PEG && obj->back->action <= BRO_SPIN_FROM_PEG) ||
         (obj->back->action >= BRO_SPIN_TO_WHIRL && obj->back->action <= BRO_SPIN_WHIRL_GLIDE))
     {
-        if (obj->back->action > BRO_SPIN_READY)
+        if (obj->back->action > BRO_SPIN_READY && --obj->spinTimer == 0)
         {
-            if (--obj->spinTimer == 0)
+            obj->front->dir++;
+            if (obj->back->action > BRO_SPIN_FROM_PEG)
             {
-                obj->front->dir++;
-                if (obj->back->action > BRO_SPIN_FROM_PEG)
-                {
-                    obj->spinTimer = 2;
-                }
-                else
-                {
-                    obj->spinTimer = obj->front->action > BRO_SPIN_TO_PEG ? 1 : 2;
-                    obj->spinTimer <<= obj->underwater;
-                }
+                obj->spinTimer = 2;
+            }
+            else
+            {
+                obj->spinTimer = obj->front->action > BRO_SPIN_TO_PEG ? 1 : 2;
+                obj->spinTimer <<= obj->underwater;
             }
         }
         obj->back->onUpperFloor = obj->front->onUpperFloor;

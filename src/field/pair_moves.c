@@ -130,11 +130,8 @@ void bros_step_bury(struct Room *obj)
     {
     case BRO_BURY_SWING:
         obj_step_jump(obj->back);
-        if (!obj->noCombos)
-        {
-            if (obj->back->posZ + obj->back->zOffset < obj->front->posZ + obj->front->zOffset)
-                obj->back->zOffset = obj->front->posZ + obj->front->zOffset - obj->back->posZ;
-        }
+        if (!obj->noCombos && obj->back->posZ + obj->back->zOffset < obj->front->posZ + obj->front->zOffset)
+            obj->back->zOffset = obj->front->posZ + obj->front->zOffset - obj->back->posZ;
         if (obj->back->sprite->frameTime == obj->animSpeed)
         {
             if (obj->back->sprite->frame == 3)
@@ -213,11 +210,9 @@ void bros_step_bury(struct Room *obj)
         if (ledger->u.bro.underground)
         {
             bro_scan_objs_above(ledger, &obj->entries[2], obj->entryCount - 2);
-            if (bro_in_low_passage(ledger) != 0)
-            {
-                if (ledger->u.bro.button->actionSet != ACTIONS_UNDERGROUND_TALK)
-                    ledger->u.bro.button->blockReasons |= BLOCK_JUMP;
-            }
+            if (bro_in_low_passage(ledger) != 0 &&
+                ledger->u.bro.button->actionSet != ACTIONS_UNDERGROUND_TALK)
+                ledger->u.bro.button->blockReasons |= BLOCK_JUMP;
         }
         obj_step_jump(obj->back);
         obj_step_move(obj->back, obj->entries);
@@ -293,11 +288,9 @@ void bros_step_bury(struct Room *obj)
         break;
     }
     }
-    if (obj->front->action >= BRO_BURY_SWING && obj->front->action <= BRO_BURY_PAUSE)
-    {
-        if (--obj->soundTimer == 0)
-            play_sound(SOUND_DIG, -1);
-    }
+    if (obj->front->action >= BRO_BURY_SWING && obj->front->action <= BRO_BURY_PAUSE &&
+        --obj->soundTimer == 0)
+        play_sound(SOUND_DIG, -1);
 }
 
 /* The bro gets into the barrel he touches; it disappears and he shows it instead. */
@@ -400,11 +393,8 @@ void bros_step_barrel(struct Room *obj)
         obj_step_jump(obj->back);
         if (obj->fastMoves)
             obj_step_jump(obj->back);
-        if (!obj->noCombos)
-        {
-            if (obj->back->posZ + obj->back->zOffset < obj->front->posZ + obj->front->zOffset)
-                obj->back->zOffset = obj->front->posZ + obj->front->zOffset - obj->back->posZ;
-        }
+        if (!obj->noCombos && obj->back->posZ + obj->back->zOffset < obj->front->posZ + obj->front->zOffset)
+            obj->back->zOffset = obj->front->posZ + obj->front->zOffset - obj->back->posZ;
         if (obj->back->sprite->frame != 3)
             break;
         if (obj->back->sprite->frameTime > (u32)obj->animSpeed)
@@ -417,9 +407,8 @@ void bros_step_barrel(struct Room *obj)
         break;
     case BRO_BARREL_PAUSE:
     {
-        u16 timer;
+        u16 timer = obj->timer;
 
-        timer = obj->timer;
         obj->timer = timer - 1;
         if (obj->fastMoves)
             obj->timer = timer - 2;

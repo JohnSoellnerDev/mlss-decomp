@@ -274,11 +274,10 @@ void enemy_start_toss(struct FieldObj *obj)
  * on. */
 void enemy_step_toss(struct FieldObj *obj)
 {
-    u32 mode;
-
     if (obj->active && obj->visible)
     {
-        mode = obj->u.enemy.spinStep;
+        u32 mode = obj->u.enemy.spinStep;
+
         switch (mode)
         {
         case 1:
@@ -425,9 +424,8 @@ void enemy_end_blink(struct FieldObj *obj)
 struct FieldObj *enemy_body_init(struct FieldObj *obj, u32 def, u32 index, u32 defIndex,
                                  struct FieldObj *linked)
 {
-    u8 d8;
+    u8 d8 = defIndex;
 
-    d8 = defIndex;
     obj_init(obj, def, index);
     obj->klass = &gEnemyBodyClass;
     init_object_from_def(d8, linked, obj);
@@ -439,9 +437,8 @@ struct FieldObj *enemy_body_init(struct FieldObj *obj, u32 def, u32 index, u32 d
 
 void enemy_update_depth(struct FieldObj *obj, struct FieldObj **entries, u32 cellStep)
 {
-    u8 step;
+    u8 step = cellStep;
 
-    step = cellStep;
     obj_update_depth(obj, entries, step);
     if (obj->u.enemy.body != NULL)
         OBJ_CALL(obj->u.enemy.body, updateDepth, entries, step);
@@ -449,9 +446,8 @@ void enemy_update_depth(struct FieldObj *obj, struct FieldObj **entries, u32 cel
 
 u32 enemy_stop_at_tiles(struct FieldObj *obj)
 {
-    u32 result;
+    u32 result = obj_stop_at_tiles(obj);
 
-    result = obj_stop_at_tiles(obj);
     if (obj->u.enemy.body != NULL)
     {
         result = OBJ_CALL(obj->u.enemy.body, stopAtTiles);
@@ -461,9 +457,8 @@ u32 enemy_stop_at_tiles(struct FieldObj *obj)
 
 void enemy_resolve_contacts(struct FieldObj *obj, struct FieldObj **entries, s32 count, u32 flag)
 {
-    u8 flag8;
+    u8 flag8 = flag;
 
-    flag8 = flag;
     obj_resolve_contacts(obj, entries, count, flag8);
     if (obj->u.enemy.body != NULL)
         OBJ_CALL(obj->u.enemy.body, resolveContacts, entries, count, flag8);
@@ -478,9 +473,8 @@ void enemy_clear_contacts(struct FieldObj *obj)
 
 struct OamNode *enemy_emit_shadow(struct FieldObj *obj, struct OamNode *oam, struct FieldObj **entries)
 {
-    struct OamNode *next;
+    struct OamNode *next = obj_emit_shadow(obj, oam, entries);
 
-    next = obj_emit_shadow(obj, oam, entries);
     if (obj->u.enemy.body != NULL)
     {
         next = OBJ_CALL(obj->u.enemy.body, emitShadow, oam, entries);
@@ -504,11 +498,9 @@ void enemy_update_priority(struct FieldObj *obj)
 
 void enemy_place_sprite(struct FieldObj *obj, u32 camX, u32 camY, struct FieldObj **entries)
 {
-    s32 x;
-    s32 y;
+    s32 x = (s16)camX;
+    s32 y = (s16)camY;
 
-    x = (s16)camX;
-    y = (s16)camY;
     obj_place_sprite(obj, x, y, entries);
     if (obj->u.enemy.body != NULL)
         OBJ_CALL(obj->u.enemy.body, placeSprite, x, y, entries);

@@ -164,11 +164,10 @@ void parabeanie_dive(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
 void tanoomba_start_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjWander *wander = &enemy->ai.params.wander;
-    s8 variant;
     u16 speed;
     u16 kick;
+    s8 variant = RANDOM(4);
 
-    variant = RANDOM(4);
     enemy->state = 4;
     enemy->sprite->animSpeed = *(wander->animSpeed + variant);
     speed = wander->speed[variant];
@@ -230,14 +229,12 @@ void tanoomba_notice(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
 {
     struct FieldObjAi *ai = &enemy->ai;
     const struct TanoombaParams *rec = enemy->ai.rec;
-    struct FieldObj *bro;
-    u8 facing;
     s32 pick;
     u32 zero;
     u16 *variant;
+    struct FieldObj *bro = enemy_target_bro(room);
+    u8 facing = UDIV(vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2);
 
-    bro = enemy_target_bro(room);
-    facing = UDIV(vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2);
     if (DIV(enemy->dir, 2) != facing)
     {
         obj_set_dir_anim(enemy, facing, 0);
@@ -298,16 +295,13 @@ void tanoomba_chase(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 
     if (enemy->ai.ready)
     {
-        if (enemy->sprite->flags.bits.animDone)
+        if (enemy->sprite->flags.bits.animDone && --enemy->ai.waitTimer == 0)
         {
-            if (--enemy->ai.waitTimer == 0)
-            {
-                enemy->ai.waitTimer = (s8) * (rec->walkTime + enemy->ai.index);
-                enemy->state = 3;
-                obj_set_dir_anim(enemy,
-                                 UDIV(vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2), 0);
-                ai->ready = 0;
-            }
+            enemy->ai.waitTimer = (s8) * (rec->walkTime + enemy->ai.index);
+            enemy->state = 3;
+            obj_set_dir_anim(enemy, UDIV(vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2),
+                             0);
+            ai->ready = 0;
         }
         return;
     }
@@ -518,9 +512,8 @@ void bob_omb_notice(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *home = &enemy->ai;
     const struct BobOmbParams *rec = enemy->ai.rec;
-    struct FieldObj *bro;
+    struct FieldObj *bro = enemy_target_bro(room);
 
-    bro = enemy_target_bro(room);
     enemy->state = 1;
     enemy->animSpeed = *(rec->noticeAnimSpeed + home->index);
     enemy->dir = vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY);
@@ -703,12 +696,9 @@ void tanoomba_return(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
 /* Waits for the end of the animation and the noticeTime, then chases. */
 void tanoomba_notice_wait(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
-    if (enemy->sprite->flags.bits.animDone)
+    if (enemy->sprite->flags.bits.animDone && --enemy->ai.waitTimer == 0)
     {
-        if (--enemy->ai.waitTimer == 0)
-        {
-            handler[0] = tanoomba_start_chase;
-        }
+        handler[0] = tanoomba_start_chase;
     }
 }
 
@@ -1042,11 +1032,11 @@ void paratroopea_sit_wait(struct Room *room, struct FieldObj *enemy, EnemyFn *ha
 {
     u8 activeIdx;
     s16 box[8];
-    struct FieldObj *bro;
 
     if (find_active_entry(room, &activeIdx))
     {
-        bro = room_entry(room, activeIdx);
+        struct FieldObj *bro = room_entry(room, activeIdx);
+
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, OFFSET_OF(struct SharpeaSensor, barriers[0]));
         if (point_in_box(box, bro, 0x7FFF, 0))
         {
@@ -1286,7 +1276,6 @@ void pestnut_start_leave(struct Room *room, struct FieldObj *enemy, EnemyFn *han
  * its sight. */
 void pestnut_wander(struct Room *room, struct FieldObj *enemy)
 {
-    const struct HuntParams *rec;
     u8 activeIdx;
 
     (*enemy->ai.handler)(room, enemy, enemy->ai.handler);
@@ -1306,7 +1295,8 @@ void pestnut_wander(struct Room *room, struct FieldObj *enemy)
             box[2] = ((tile = zone->nextZone.bottom) << 4) + 8;
             if (point_in_box(box, bro, 0x7FFF, 0) != 0)
             {
-                rec = enemy->ai.rec;
+                const struct HuntParams *rec = enemy->ai.rec;
+
                 ENEMY_BOX_TO_PIXELS(box, rec->sight);
                 if ((u8)boxes_overlap_oriented(box, enemy, bro, box[4], box[5]) != 0)
                 {
@@ -1412,13 +1402,10 @@ void chuck_guy_start_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *
 {
     struct FieldObjAi *ai = &enemy->ai;
     struct FieldObjWander *wander = &enemy->ai.params.wander;
-    u8 side;
-    struct FieldObj *bro;
-    u16 speed;
+    u8 side = RANDOM(4);
+    struct FieldObj *bro = enemy_target_bro(room);
+    u16 speed = RANDOM_OF(wander->length, 2);
 
-    side = RANDOM(4);
-    bro = enemy_target_bro(room);
-    speed = RANDOM_OF(wander->length, 2);
     enemy_wander_to(room, enemy, bro, speed, *(wander->speed + side), wander->stepXChance,
                     wander->stepYChance, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
     enemy->dir = speed_dir8(&enemy->speedX, &enemy->speedY);
@@ -1563,19 +1550,16 @@ void chuck_guy_throw(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
     struct FieldObjAi *aiState = &enemy->ai;
     const struct ChuckGuyParams *rec = enemy->ai.rec;
     struct FieldObj *body = enemy->u.enemy.body;
-    struct FieldObj *target;
-    s32 mirrorX;
-    s32 mirrorY;
     s32 zTarget;
     s32 dx;
     s32 dy;
     s32 absDx;
     s32 absDy;
     u16 speed;
+    struct FieldObj *target = enemy_target_bro(room);
+    s32 mirrorX = target->posX + (target->posX - enemy->posX);
+    s32 mirrorY = target->posY + (target->posY - enemy->posY);
 
-    target = enemy_target_bro(room);
-    mirrorX = target->posX + (target->posX - enemy->posX);
-    mirrorY = target->posY + (target->posY - enemy->posY);
     if (room->front->action == BRO_BARREL_RIDE)
     {
         zTarget = room->back->posZ + room->back->zOffset + 0x3600;
@@ -1965,14 +1949,11 @@ void laser_snifit_charge(struct Room *room, struct FieldObj *enemy)
 
     if (enemy->ai.timer == 7 && enemy->sprite->animTime > 0xE0)
         enemy->ai.timer++;
-    if (ai->timer <= 5 && enemy->sprite->flags.bits.animDone)
+    if (ai->timer <= 5 && enemy->sprite->flags.bits.animDone && ++ai->timer == 6)
     {
-        if (++ai->timer == 6)
-        {
-            obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy) + 8, 0);
-            ai->timer++;
-            enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        }
+        obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy) + 8, 0);
+        ai->timer++;
+        enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
     if (ai->timer < 8)
         return;
@@ -2075,17 +2056,12 @@ void virus_start_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
 {
     struct FieldObjAi *ai = &enemy->ai;
     struct FieldObjWander *wander = &enemy->ai.params.wander;
-    const struct VirusParams *rec;
-    u16 speed;
-    u16 kind;
-    struct FieldObj *bro;
-    s32 mode;
+    u16 speed = RANDOM_OF(wander->length, 2);
+    u16 kind = wander->speed[RANDOM(4)];
+    struct FieldObj *bro = enemy_target_bro(room);
+    const struct VirusParams *rec = ai->rec;
+    s32 mode = rec->mode;
 
-    speed = RANDOM_OF(wander->length, 2);
-    kind = wander->speed[RANDOM(4)];
-    bro = enemy_target_bro(room);
-    rec = ai->rec;
-    mode = rec->mode;
     switch (mode)
     {
     case 0:
@@ -2318,12 +2294,10 @@ void virus_start_leap(struct Room *room, struct FieldObj *enemy, EnemyFn *handle
 {
     struct FieldObjAi *ai = &enemy->ai;
     const struct VirusParams *rec = enemy->ai.rec;
-    struct FieldObj *bro;
-    u16 speed;
     u8 height;
+    struct FieldObj *bro = enemy_target_bro(room);
+    u16 speed = *(rec->leapSpeed + ai->index);
 
-    bro = enemy_target_bro(room);
-    speed = *(rec->leapSpeed + ai->index);
     /* the member's position 6 frames ahead */
     enemy_start_move(enemy, bro->posX + bro->speedX * 6, bro->posY + bro->speedY * 6, speed, MOVE_ABSOLUTE);
     height = *(rec->leapHeight + ai->index);
@@ -2340,10 +2314,9 @@ void virus_start_leap(struct Room *room, struct FieldObj *enemy, EnemyFn *handle
 /* Has landed: waits 20 frames. */
 void virus_land(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
-    struct FieldObjAi *ai;
+    struct FieldObjAi *ai = &enemy->ai;
     s32 quadrant;
 
-    ai = &enemy->ai;
     enemy->sprite->oam.bits.flipX = 0; /* not mirrored */
     quadrant = UDIV(enemy->dir, 2);
     switch (quadrant)
@@ -2372,7 +2345,6 @@ void virus_landed_wait(struct Room *room, struct FieldObj *enemy, EnemyFn *handl
 {
     const struct VirusParams *rec = enemy->ai.rec;
     s16 box[8];
-    u16 speed;
 
     enemy->ai.waitTimer--;
     if (enemy->ai.waitTimer == 0)
@@ -2388,7 +2360,8 @@ void virus_landed_wait(struct Room *room, struct FieldObj *enemy, EnemyFn *handl
         }
         else
         {
-            speed = *(rec->homeSpeed + enemy_mood(enemy));
+            u16 speed = *(rec->homeSpeed + enemy_mood(enemy));
+
             enemy->sprite->animSpeed = *(rec->homeAnimSpeed + enemy_mood(enemy));
             enemy->state = 3;
             virus_start_move(enemy, enemy->ai.homeX, enemy->ai.homeY, enemy->posZ, speed, MOVE_ABSOLUTE,
@@ -2438,9 +2411,8 @@ u8 virus_sees_bro(struct Room *room, struct FieldObj *enemy)
 void virus_start_move(struct FieldObj *enemy, s32 x, s32 y, s32 z, u32 arg4, ByteArg arg5, EnemyFn *handler,
                       EnemyFn handler_next)
 {
-    struct FieldObjAi *ai;
+    struct FieldObjAi *ai = &enemy->ai;
 
-    ai = &enemy->ai;
     enemy_start_move_xyz(enemy, x, y, z, arg4, arg5);
     enemy->heading = speed_heading(&enemy->speedX, &enemy->speedY);
     handler[0] = virus_move;
@@ -2598,7 +2570,6 @@ void gritty_goomba_hop(struct Room *room, struct FieldObj *enemy, EnemyFn *handl
     struct FieldObjAi *ai = &enemy->ai;
     const struct GrittyGoombaParams *rec = enemy->ai.rec;
     u8 facing;
-    struct FieldObj *bro;
     u8 height;
 
     if (enemy->ai.bit4)
@@ -2606,7 +2577,8 @@ void gritty_goomba_hop(struct Room *room, struct FieldObj *enemy, EnemyFn *handl
         if (enemy->ai.timer != 0)
         {
             u32 heroIndex = find_active_entry(room, &facing) ? facing : room->playerSteers;
-            bro = room_entry(room, heroIndex);
+            struct FieldObj *bro = room_entry(room, heroIndex);
+
             facing = UDIV(vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2);
             if (UDIV(enemy->dir, 2) != facing)
                 obj_set_dir_anim(enemy, facing, 0);
@@ -2649,8 +2621,6 @@ void anuboo_look(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     u8 heroSlot;
-    u8 facing;
-    struct FieldObj *bro;
 
     if (enemy->ai.bit2)
     {
@@ -2660,7 +2630,7 @@ void anuboo_look(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
         return;
     }
     if (enemy->ai.waitTimer != 0)
-        enemy->ai.waitTimer = enemy->ai.waitTimer - 1;
+        enemy->ai.waitTimer -= 1;
     else
     {
         enemy->dir = RANDOM(8);
@@ -2671,8 +2641,9 @@ void anuboo_look(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
                             BOX_HIT_EITHER) != 0)
     {
         u32 heroIndex = find_active_entry(room, &heroSlot) ? heroSlot : room->playerSteers;
-        bro = room_entry(room, heroIndex);
-        facing = UDIV(vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2);
+        struct FieldObj *bro = room_entry(room, heroIndex);
+        u8 facing = UDIV(vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2);
+
         if (UDIV(enemy->dir, 2) != facing)
             obj_set_dir_anim(enemy, facing, 0);
         ai->bit2 = 1;
@@ -2894,9 +2865,8 @@ void anuboo_aim(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     const struct AnubooParams *rec = enemy->ai.rec;
-    struct FieldObj *bro;
+    struct FieldObj *bro = enemy_target_bro(room);
 
-    bro = enemy_target_bro(room);
     enemy->state = 1;
     enemy->sprite->animSpeed = *(rec->aimAnimSpeed + ai->index);
     obj_set_dir_anim(enemy, (UDIV(vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2)) + 4, 0);
@@ -2910,14 +2880,11 @@ void anuboo_throw(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
     struct FieldObjAi *ai = &enemy->ai;
     struct FieldObj *body = enemy->u.enemy.body;
     const struct AnubooParams *rec = enemy->ai.rec;
-    struct FieldObj *bro;
-    u8 cell;
     u16 spd;
     s32 ax;
     s32 ay;
-
-    bro = enemy_target_bro(room);
-    cell = UDIV(enemy->dir, 2);
+    struct FieldObj *bro = enemy_target_bro(room);
+    u8 cell = UDIV(enemy->dir, 2);
 
     anuboo_reset_body(body);
     obj_set_active(body, 1);
@@ -3085,22 +3052,16 @@ void anuboo_fly_body(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
     struct FieldObjAi *ai = &enemy->ai;
     struct FieldObj *body = enemy->u.enemy.body;
 
-    if (!enemy->ai.bit4)
+    if (!enemy->ai.bit4 && --enemy->ai.waitTimer == 0)
     {
-        if (--enemy->ai.waitTimer == 0)
-        {
-            obj_set_dir_anim(enemy, DIV(enemy->dir, 2), 0);
-            enemy->ai.bit4 = 1;
-        }
+        obj_set_dir_anim(enemy, DIV(enemy->dir, 2), 0);
+        enemy->ai.bit4 = 1;
     }
-    body->posX = body->posX + body->speedX;
-    body->posY = body->posY + body->speedY;
-    if (body->visible && !body->disabled && body->active)
+    body->posX += body->speedX;
+    body->posY += body->speedY;
+    if (body->visible && !body->disabled && body->active && (u8)OBJ_CALL(body, stopAtTiles) == 0)
     {
-        if ((u8)OBJ_CALL(body, stopAtTiles) == 0)
-        {
-            return;
-        }
+        return;
     }
     obj_set_dir_anim(enemy, DIV(enemy->dir, 2), 0);
     obj_set_active(body, 0);
@@ -3125,10 +3086,10 @@ void anuboo_return_shake(struct Room *room, struct FieldObj *enemy, EnemyFn *han
     struct FieldObjAi *ai = &enemy->ai;
     s32 step;
 
-    enemy->ai.timer = enemy->ai.timer + 1;
+    enemy->ai.timer += 1;
     if (enemy->ai.timer > 1)
     {
-        enemy->ai.waitTimer = enemy->ai.waitTimer + 1;
+        enemy->ai.waitTimer += 1;
         if (enemy->ai.bit2)
         {
             obj_set_visible(enemy, 0);
@@ -3141,7 +3102,7 @@ void anuboo_return_shake(struct Room *room, struct FieldObj *enemy, EnemyFn *han
             enemy->speedX = -enemy->moveStepZ;
             step = enemy->speedX;
         }
-        enemy->posX = enemy->posX + step;
+        enemy->posX += step;
         if (ai->waitTimer > 1)
         {
             if (ai->bit2)
@@ -3200,11 +3161,9 @@ void gritty_goomba_start_leap(struct Room *room, struct FieldObj *enemy, EnemyFn
 {
     struct FieldObjAi *ai = &enemy->ai;
     const struct GrittyGoombaParams *rec = enemy->ai.rec;
-    struct FieldObj *bro;
-    u16 speed;
+    struct FieldObj *bro = enemy_target_bro(room);
+    u16 speed = RANDOM_OF(rec->leapSpeed, 4);
 
-    bro = enemy_target_bro(room);
-    speed = RANDOM_OF(rec->leapSpeed, 4);
     enemy_start_move(enemy, bro->posX, bro->posY, speed, MOVE_ABSOLUTE);
     ai->homeX = enemy->posX;
     ai->homeY = enemy->posY;
@@ -3299,14 +3258,12 @@ void goomdiver_mark(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->u.enemy.body->ai;
     struct FieldObj *body = enemy->u.enemy.body;
-    struct FieldObj *bro;
-    u8 idx;
     s32 landZ;
     s32 tileB;
     s32 tileC;
+    u8 idx = find_active_entry(room, &idx) ? idx : room->playerSteers;
+    struct FieldObj *bro = room_entry(room, idx);
 
-    idx = find_active_entry(room, &idx) ? idx : room->playerSteers;
-    bro = room_entry(room, idx);
     if (room->front->action == BRO_SWIM && room->back->action == BRO_SWIM)
     {
         if (TILE_QUERY_CONST(enemy->map, bro->posX + bro->speedX * 0x39, bro->posY + bro->speedY * 0x39,
@@ -3436,15 +3393,11 @@ void cheep_cheep_run(struct Room *room, struct FieldObj *enemy)
 /* Starts a wandering move near the bro. */
 void cheep_cheep_start_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
-    struct FieldObjWander *wander;
-    struct FieldObj *bro;
-    u8 pick;
-    u16 offset;
+    struct FieldObjWander *wander = &enemy->ai.params.wander;
+    u8 pick = RANDOM(4);
+    struct FieldObj *bro = enemy_target_bro(room);
+    u16 offset = RANDOM_OF(wander->length, 2);
 
-    wander = &enemy->ai.params.wander;
-    pick = RANDOM(4);
-    bro = enemy_target_bro(room);
-    offset = RANDOM_OF(wander->length, 2);
     enemy_wander_to(room, enemy, bro, offset, *(wander->speed + pick), wander->stepXChance,
                     wander->stepYChance, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
     enemy->state = 3;
@@ -3459,7 +3412,6 @@ void cheep_cheep_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     struct FieldObjAi *ai = &enemy->ai;
     const struct CheepCheepParams *rec = enemy->ai.rec;
     struct FieldObjWander *wander = &enemy->ai.params.wander;
-    struct FieldObj *bro;
     s16 box[8];
     u8 activeIdx;
 
@@ -3467,7 +3419,8 @@ void cheep_cheep_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     {
         if (find_active_entry(room, &activeIdx) != 0)
         {
-            bro = room_entry(room, activeIdx);
+            struct FieldObj *bro = room_entry(room, activeIdx);
+
             enemy_load_box_mirrored(box, enemy, BOX_IN_PARAMS | BOX_S8,
                                     OFFSET_OF(struct CheepCheepParams, chaseReach));
             if ((u8)boxes_overlap(box, enemy, bro, 0x7ff, 0x7fff) != 0 &&
@@ -3481,7 +3434,7 @@ void cheep_cheep_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     }
     else
     {
-        enemy->ai.timer = enemy->ai.timer - 1;
+        enemy->ai.timer -= 1;
     }
     if (enemy_move_step_4(enemy) == 0)
     {
@@ -3496,14 +3449,11 @@ void cheep_cheep_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
 /* Heads for where the bro is now, for chaseTime frames. */
 void cheep_cheep_start_chase(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
-    struct FieldObjAi *ai;
-    const struct CheepCheepParams *rec;
-    struct FieldObj *bro;
+    struct FieldObjAi *ai = &enemy->ai;
+    const struct CheepCheepParams *rec = enemy->ai.rec;
+    struct FieldObj *bro = enemy_target_bro(room);
     u16 speed;
 
-    ai = &enemy->ai;
-    rec = enemy->ai.rec;
-    bro = enemy_target_bro(room);
     enemy->heading = vector_heading(bro->posX - enemy->posX, bro->posY - enemy->posY);
     enemy->sprite->animSpeed = *(rec->chaseAnimSpeed + ai->index);
     speed = *(rec->chaseSpeed + ai->index);
@@ -3540,12 +3490,10 @@ void cheep_cheep_start_hop(struct Room *room, struct FieldObj *enemy, EnemyFn *h
 {
     struct FieldObjAi *ai = &enemy->ai;
     const struct CheepCheepParams *rec = enemy->ai.rec;
-    struct FieldObj *bro;
-    u16 speed;
     u8 kind;
+    struct FieldObj *bro = enemy_target_bro(room);
+    u16 speed = *(rec->hopSpeed + ai->index);
 
-    bro = enemy_target_bro(room);
-    speed = *(rec->hopSpeed + ai->index);
     enemy_start_move(enemy, bro->posX, bro->posY, speed, MOVE_ABSOLUTE);
     kind = *(rec->hopHeight + ai->index);
     enemy_start_leap_z(enemy, enemy->posZ + enemy->zOffset + (kind << 8), speed, 0, 0);
@@ -3580,11 +3528,9 @@ void cheep_cheep_start_return(struct Room *room, struct FieldObj *enemy, EnemyFn
 /* Starts a wandering move near the bro. */
 void starkiss_start_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
-    struct FieldObjWander *table;
-    u8 pick;
+    struct FieldObjWander *table = &enemy->ai.params.wander;
+    u8 pick = RANDOM(4);
 
-    table = &enemy->ai.params.wander;
-    pick = RANDOM(4);
     enemy_wander_to(room, enemy, enemy_target_bro(room), (u16) * (table->length + pick), table->speed[pick],
                     table->stepXChance, table->stepYChance, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
     obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy), 0);
@@ -3667,10 +3613,6 @@ void starkiss_notice(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
 void starkiss_pose(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     const struct StarkissParams *rec = enemy->ai.rec;
-    struct FieldObj *bro;
-    s32 dx;
-    s32 dy;
-    s32 absDx;
     s32 absDy;
     s32 down;
 
@@ -3686,10 +3628,11 @@ void starkiss_pose(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
     }
     else if (--enemy->ai.waitTimer == 0)
     {
-        bro = enemy_target_bro(room);
-        dx = bro->posX - enemy->posX;
-        dy = bro->posY - enemy->posY;
-        absDx = dx;
+        struct FieldObj *bro = enemy_target_bro(room);
+        s32 dx = bro->posX - enemy->posX;
+        s32 dy = bro->posY - enemy->posY;
+        s32 absDx = dx;
+
         if (dx < 0)
             absDx = -dx;
         absDy = dy;
@@ -3862,11 +3805,9 @@ void starkiss_swing_star(struct Room *room, struct FieldObj *enemy, EnemyFn *han
         body->pivotY += body->moveStepY;
         body->pivotZ += body->gravity;
         {
-            s32 cosX;
-            s32 sinY;
+            s32 cosX = gCosineTable[(body->rotationOffset / 0x100) & 0xFF] / 0x40;
+            s32 sinY = gSineTable[(body->rotationTarget / 0x100) & 0xFF] / 0x40;
 
-            cosX = gCosineTable[(body->rotationOffset / 0x100) & 0xFF] / 0x40;
-            sinY = gSineTable[(body->rotationTarget / 0x100) & 0xFF] / 0x40;
             body->posX = body->pivotX + cosX * DIV(body->arcPos, 0x100);
             body->posY = body->pivotY + sinY * DIV(body->arcAngle, 0x100);
         }
@@ -3927,14 +3868,11 @@ void starkiss_swing_star(struct Room *room, struct FieldObj *enemy, EnemyFn *han
  * pixels. */
 void starkiss_star_rise(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
-    struct FieldObj *body;
-    s32 cosScaled;
-    s32 sinScaled;
+    struct FieldObj *body = enemy->u.enemy.body;
+    s32 cosScaled = gCosineTable[(body->rotationOffset / 0x100) & 0xFF] / 0x40;
+    s32 sinScaled = gSineTable[(body->rotationTarget / 0x100) & 0xFF] / 0x40;
     u16 riseStep;
 
-    body = enemy->u.enemy.body;
-    cosScaled = gCosineTable[(body->rotationOffset / 0x100) & 0xFF] / 0x40;
-    sinScaled = gSineTable[(body->rotationTarget / 0x100) & 0xFF] / 0x40;
     body->posX = body->pivotX + cosScaled * DIV(body->arcPos, 0x100);
     body->posY = body->pivotY + sinScaled * DIV(body->arcAngle, 0x100);
     riseStep = *(((const struct StarkissParams *)body->ai.rec)->shrinkStep + body->ai.index);
@@ -3975,9 +3913,8 @@ void starkiss_star_rise(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
 /* Puts the star next to the Starkiss, on the side it faces. */
 void starkiss_place_star(struct FieldObj *part)
 {
-    struct FieldObj *carrier;
+    struct FieldObj *carrier = part->u.enemy.body;
 
-    carrier = part->u.enemy.body;
     switch (OBJ_ANIM_DIR(carrier))
     {
     case 0:
@@ -4057,9 +3994,8 @@ u8 cheep_cheep_sees_bro(struct Room *room, struct FieldObj *enemy)
 /* Flies home, then waits and goes on wandering. */
 void cheep_cheep_return(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
-    const struct CheepCheepParams *rec;
+    const struct CheepCheepParams *rec = enemy->ai.rec;
 
-    rec = enemy->ai.rec;
     if (enemy_move_step_xyz(enemy) == 0)
     {
         enemy->pivotZ = enemy->posZ + enemy->zOffset;
@@ -4073,8 +4009,8 @@ void cheep_cheep_return(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
 /* Hops until it is back at the height it started from. */
 void cheep_cheep_hop(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
-    enemy->posX = enemy->posX + enemy->speedX;
-    enemy->posY = enemy->posY + enemy->speedY;
+    enemy->posX += enemy->speedX;
+    enemy->posY += enemy->speedY;
     if (enemy_leap_z_step(enemy) == 0)
     {
         enemy->pivotZ = enemy->posZ + enemy->zOffset;
@@ -4122,7 +4058,7 @@ void goomdiver_start_return(struct Room *room, struct FieldObj *enemy, EnemyFn *
 /* Falls faster and faster until it is on the ground. */
 void goomdiver_dive(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
-    enemy->zOffset = enemy->zOffset - enemy->moveStepZ;
+    enemy->zOffset -= enemy->moveStepZ;
     enemy->u.enemy.body->ai.vecY = enemy->u.enemy.body->prevSpriteY;
     enemy->moveStepZ += enemy->ai.waitTimer;
     if (enemy->zOffset <= 0)
@@ -4135,9 +4071,8 @@ void goomdiver_dive(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 /* Shows the shadow for 60 frames. */
 void goomdiver_mark_wait(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
-    struct FieldObj *body;
+    struct FieldObj *body = enemy->u.enemy.body;
 
-    body = enemy->u.enemy.body;
     body->spriteOfsY = 0xF0;
     if (++body->ai.timer > 0x3B)
     {
@@ -4150,14 +4085,11 @@ void goomdiver_mark_wait(struct Room *room, struct FieldObj *enemy, EnemyFn *han
 /* Waits until a bro is in its zone. */
 void goomdiver_wait(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
-    u8 pick;
-
     if (enemy_bros_in_home(room, enemy, 0) != ZONE_HIT_NONE)
     {
-        const struct GoomdiverParams *rec;
+        u8 pick = RANDOM(4);
+        const struct GoomdiverParams *rec = enemy->ai.rec;
 
-        pick = RANDOM(4);
-        rec = enemy->ai.rec;
         enemy->ai.waitTimer = *(rec->noticeTime + pick);
         enemy->ai.index = pick;
         enemy->state = 0;
@@ -4184,7 +4116,7 @@ void goomdiver_return(struct Room *room, struct FieldObj *enemy, EnemyFn *handle
 {
     s16 offY;
 
-    enemy->zOffset = enemy->zOffset + enemy->moveStepZ;
+    enemy->zOffset += enemy->moveStepZ;
     offY = enemy->prevSpriteY;
     if (offY < -enemy->spriteHeight)
     {

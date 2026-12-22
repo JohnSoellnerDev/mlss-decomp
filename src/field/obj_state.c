@@ -14,12 +14,10 @@
  * drawn are mirrored (gFrameAttrTable). With one direction index is the animation itself. */
 void obj_set_dir_anim(struct FieldObj *obj, s32 index, u32 loadFlags)
 {
-    u32 groupStart;
-    u32 flipped;
+    u32 groupStart = 0;
+    u32 flipped = 0;
     u8 attr;
 
-    groupStart = 0;
-    flipped = 0;
     if (obj->dirMode != 0)
     {
         if (!obj->allDirsDrawn)
@@ -205,14 +203,11 @@ void obj_undo_override_1(struct FieldObj *obj)
 /* Gives the sprite the palette of table entry `slot` (ObjListHead.palSlots) and marks the palettes it takes up from there on. */
 void obj_set_palette_slot(struct FieldObj *obj, u32 slot)
 {
-    u16 key;
-    u32 kind;
-    u16 id;
+    u16 key = *(slot + gObjLists.palSlots);
+    u32 kind = PAL_SLOT_BANK(key);
+    u16 id = PAL_SLOT_ID(key);
     u32 i;
 
-    key = *(slot + gObjLists.palSlots);
-    kind = PAL_SLOT_BANK(key);
-    id = PAL_SLOT_ID(key);
     obj->spriteExtra = ((kind + 1) << 12) | id;
     obj->sprite->banks.bits.paletteBank = kind;
     obj->sprite->paletteId = id;

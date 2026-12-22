@@ -205,7 +205,6 @@ void bros_check_buttons(struct Room *obj)
     s32 probeLevelC;
     struct MapTile *tile;
     u32 probe;
-    u8 blockedBy;
 
     if (obj->front->u.bro.joined)
         return;
@@ -293,11 +292,8 @@ void bros_check_buttons(struct Room *obj)
                 tile->blockShape == 1)
                 obj->back->u.bro.button->blockReasons |= BLOCK_HAMMER_COMBO;
         }
-        else
-        {
-            if (obj->pairMove == PAIR_MOVE_NONE && obj->front->index == 1)
-                obj->back->u.bro.button->blockReasons |= BLOCK_HAMMER_COMBO;
-        }
+        else if (obj->pairMove == PAIR_MOVE_NONE && obj->front->index == 1)
+            obj->back->u.bro.button->blockReasons |= BLOCK_HAMMER_COMBO;
     }
 
     if (obj->entering)
@@ -307,7 +303,8 @@ void bros_check_buttons(struct Room *obj)
     }
     else
     {
-        blockedBy = gButtonBlockMasks[obj->front->u.bro.button->action * 2];
+        u8 blockedBy = gButtonBlockMasks[obj->front->u.bro.button->action * 2];
+
         obj->front->u.bro.button->blocked = 0;
         if (blockedBy & obj->front->u.bro.button->blockReasons)
         {
@@ -407,11 +404,8 @@ void bros_start_high_jump(struct Room *obj)
     obj->back->action = obj->front->action = BRO_HIGH_JUMP_ON_UP;
     BROS_ENGAGE(obj);
     maxHeight = 0x20;
-    if (obj->front->posZ > obj->back->posZ)
-    {
-        if (obj->front->layers & obj->back->layers)
-            maxHeight = obj->front->posZ - obj->back->posZ + 0x20;
-    }
+    if (obj->front->posZ > obj->back->posZ && obj->front->layers & obj->back->layers)
+        maxHeight = obj->front->posZ - obj->back->posZ + 0x20;
     jumpHeight =
         ((obj->front->posZ + obj->front->zOffset) - (obj->back->posZ + obj->back->zOffset)) / 0x100 + 0x20;
     if (jumpHeight > maxHeight)
@@ -799,11 +793,9 @@ void bros_step_water(struct Room *obj)
             obj_step_jump(obj->back);
             if (obj->fastMoves)
                 obj_step_jump(obj->back);
-            if (!obj->noCombos)
-            {
-                if (obj->back->posZ + obj->back->zOffset < obj->front->posZ + obj->front->zOffset)
-                    obj->back->zOffset = obj->front->posZ + obj->front->zOffset - obj->back->posZ;
-            }
+            if (!obj->noCombos &&
+                obj->back->posZ + obj->back->zOffset < obj->front->posZ + obj->front->zOffset)
+                obj->back->zOffset = obj->front->posZ + obj->front->zOffset - obj->back->posZ;
 
             if (obj->back->sprite->frameTime <= (u32)obj->animSpeed)
             {

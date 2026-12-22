@@ -54,11 +54,10 @@ void bros_start_dash(struct Room *obj)
 /* One frame of the dash. */
 void bros_step_dash(struct Room *obj)
 {
-    u32 moved;
+    u32 moved = 0;
     u32 mode;
     u8 zero;
 
-    moved = 0;
     if (obj->entering)
     {
         obj->front->stoppedByTiles = 0;
@@ -108,11 +107,8 @@ void bros_step_dash(struct Room *obj)
             if (obj->front->u.bro.canTurn)
                 bro_update_slowdown(obj->front);
         }
-        else
-        {
-            if ((s16)obj->front->action == BRO_DASH_LANDED)
-                bro_settle_on_floor(obj->front, obj->entries, 0, 0);
-        }
+        else if (obj->front->action == BRO_DASH_LANDED)
+            bro_settle_on_floor(obj->front, obj->entries, 0, 0);
     }
 
     if (((obj->front->action >= BRO_DASH_SPEED_UP && obj->front->action <= BRO_DASH_SLOW_DOWN) ||
@@ -354,19 +350,17 @@ void bros_step_dash(struct Room *obj)
                              (obj->front->posY == obj->front->prev.posY && obj->front->speedY != 0))
                         mode = 3;
                 }
-                else
+                else if (obj->front->hitTile->openTop && obj->front->hitTile->floor +
+                                                                 obj->front->hitTile->height +
+                                                                 obj->front->hitTile->top <=
+                                                             1U)
+                    mode = 3;
+                else if (inRange)
                 {
-                    if (obj->front->hitTile->openTop &&
-                        obj->front->hitTile->floor + obj->front->hitTile->height + obj->front->hitTile->top <=
-                            1U)
-                        mode = 3;
-                    else if (inRange)
-                    {
-                        obj->back->action = obj->front->action = BRO_DASH_CRASH;
-                    }
-                    else
-                        mode = 3;
+                    obj->back->action = obj->front->action = BRO_DASH_CRASH;
                 }
+                else
+                    mode = 3;
 
                 if (obj->back->action == BRO_DASH_CRASH)
                 {

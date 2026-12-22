@@ -168,7 +168,7 @@ void bros_step_mini(struct Room *obj)
                     bro_set_sprite(obj->back, BRO_SPRITE_LUIGI);
                     obj->back->state = 2;
                 }
-                if ((s16)obj->back->action != BRO_MINI_JUMP_BLOCKED_DOWN &&
+                if (obj->back->action != BRO_MINI_JUMP_BLOCKED_DOWN &&
                     (obj->back->objSides || obj->back->tileSides))
                 {
                     obj->back->action = obj->front->action = BRO_MINI_JUMP_BLOCKED_UP;
@@ -191,9 +191,8 @@ void bros_step_mini(struct Room *obj)
                 if (obj->front->jumpFrame != -1 && obj->back->jumpFrame != -1 &&
                     obj->back->posZ + obj->back->zOffset <= obj->front->posZ + obj->front->zOffset)
                 {
-                    s32 height;
+                    s32 height = 0x40 - (obj->back->zOffset - obj->front->jumpStartOffset) / 0x100;
 
-                    height = 0x40 - (obj->back->zOffset - obj->front->jumpStartOffset) / 0x100;
                     obj->back->dir = obj->front->dir;
                     obj->back->heading = obj->front->heading;
                     bro_set_sprite(obj->back, BRO_SPRITE_LUIGI_BOUNCE);
@@ -307,11 +306,9 @@ void bros_step_mini(struct Room *obj)
         {
         case BRO_SHRINK_SWING:
         {
-            struct FieldObj *back;
-            s8 *link;
+            struct FieldObj *back = obj->back;
+            s8 *link = &back->linkIndex;
 
-            back = obj->back;
-            link = &back->linkIndex;
             if (*link == -1)
                 *link = back->u.bro.prevLinkIndex;
             if (obj->back->sprite->frameTime == obj->animSpeed)
@@ -374,9 +371,8 @@ void bros_step_mini(struct Room *obj)
             break;
         case BRO_GROW_SWING:
         {
-            s8 *link;
+            s8 *link = &mover->linkIndex;
 
-            link = &mover->linkIndex;
             if (*link == -1)
                 *link = mover->u.bro.prevLinkIndex;
             if (mover->sprite->frameTime == obj->animSpeed << obj->fastMoves)
@@ -398,11 +394,9 @@ void bros_step_mini(struct Room *obj)
         }
         case BRO_GROW_FLAT:
         {
-            struct Sprite *sprite;
-            s8 *steps;
+            struct Sprite *sprite = partner->sprite;
+            s8 *steps = ZOOM_STEPS;
 
-            sprite = partner->sprite;
-            steps = ZOOM_STEPS;
             sprite->scaleX = steps[obj->timer] << 4;
         }
             obj->timer += 1 << obj->fastMoves;

@@ -687,11 +687,11 @@ void bro_update_anim(struct FieldObj *obj, u8 force)
 {
     u8 frameIndex;
     u32 dirBit;
-    s32 extraFlag;
 
     if (obj->action >= ACTION_STAND && obj->action <= ACTION_FALL)
     {
-        extraFlag = 0;
+        s32 extraFlag = 0;
+
         if (!obj->dirMode)
         {
             frameIndex = obj->sprite->anim;

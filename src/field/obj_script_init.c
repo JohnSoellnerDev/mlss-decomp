@@ -78,13 +78,10 @@ void nop_method_6(void)
 /* Goes off into a random free direction, for one of two times and at one of four speeds. */
 void wanderer_pick_way(struct Room *room, struct FieldObj *obj, EnemyFn *state)
 {
-    u32 dist;
-    s16 speed;
-    struct FieldObjWander *w;
+    struct FieldObjWander *w = &obj->ai.params.wander;
+    u32 dist = (u16)w->length[RANDOM(2)];
+    s16 speed = w->speed[RANDOM(4)];
 
-    w = &obj->ai.params.wander;
-    dist = (u16)w->length[RANDOM(2)];
-    speed = w->speed[RANDOM(4)];
     enemy_wander_straight(obj, dist, speed);
     obj->heading = speed_heading(&obj->speedX, &obj->speedY);
     obj->state = 3;
@@ -95,9 +92,8 @@ void wanderer_pick_way(struct Room *room, struct FieldObj *obj, EnemyFn *state)
  * walks on the spot. */
 void wanderer_walk(struct Room *room, struct FieldObj *obj, EnemyFn *state)
 {
-    u8 moving;
+    u8 moving = enemy_move_step_4(obj);
 
-    moving = enemy_move_step_4(obj);
     if (enemy_bros_in_reach(room, obj, 0) != 0)
     {
         obj->state = 4;

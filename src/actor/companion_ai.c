@@ -2559,7 +2559,6 @@ void gunner_shot_launch(struct FieldObj *obj, u8 kind)
     struct FieldObj *parent;
     s32 variant;
     u32 speed;
-    u32 length;
     s32 zOff;
 
     if (kind == 0)
@@ -2567,8 +2566,8 @@ void gunner_shot_launch(struct FieldObj *obj, u8 kind)
         u32 pick = RANDOM(4);
         u32 *lengthLeft = &obj->moveStartOffset;
         u32 *lengthCopy = &obj->gravity;
+        u32 length = *(shot->fallSpeed + pick);
 
-        length = *(shot->fallSpeed + pick);
         *lengthCopy = length;
         *lengthLeft = length;
         speed = RANDOM_OF(shot->fallingSpeed, 4);

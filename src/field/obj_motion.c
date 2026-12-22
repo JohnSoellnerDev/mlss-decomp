@@ -100,12 +100,11 @@ void obj_store_previous(struct FieldObj *obj)
  * the object's own. */
 void obj_jump_to_height(struct FieldObj *obj, s32 height, s32 gravity, s32 airSpeed)
 {
-    s32 *pGravity;
+    s32 *pGravity = &obj->gravity;
     s32 vel;
     s32 dist;
     s32 rising;
 
-    pGravity = &obj->gravity;
     if (gravity == -1)
         *pGravity = obj->defaultGravity;
     else
@@ -157,11 +156,10 @@ void obj_jump_to_height(struct FieldObj *obj, s32 height, s32 gravity, s32 airSp
 /* The same with the launch speed instead of the height. */
 void obj_jump_at_speed(struct FieldObj *obj, u32 velocity, u32 gravity, s32 airSpeed)
 {
-    s32 *pGravity;
+    s32 *pGravity = &obj->gravity;
     s32 *pVelocity;
     s32 rising;
 
-    pGravity = &obj->gravity;
     if (gravity == -1)
         *pGravity = obj->defaultGravity;
     else
@@ -190,9 +188,8 @@ void obj_jump_at_speed(struct FieldObj *obj, u32 velocity, u32 gravity, s32 airS
  * at. */
 void obj_step_jump(struct FieldObj *obj)
 {
-    s32 *frame;
+    s32 *frame = &obj->jumpFrame;
 
-    frame = &obj->jumpFrame;
     if (*frame >= 0)
     {
         obj->zOffset += obj->speedZ;
@@ -350,9 +347,8 @@ void obj_build_sprite(struct FieldObj *obj, const u16 *ids, const u16 *extras, v
 /* Gives the object's sprite the graphics of spriteKind. */
 void obj_load_sprite(struct FieldObj *obj)
 {
-    u32 isDefault;
+    u32 isDefault = 0;
 
-    isDefault = 0;
     if ((u16)(obj->spriteKind - BRO_SPRITE_MARIO) <= 1 || obj->spriteKind == BRO_SPRITE_MINI_MARIO)
     {
         isDefault = 1;
@@ -418,74 +414,71 @@ void obj_refresh_motion(struct FieldObj *obj, u32 force)
 {
     s32 reload;
     s32 still;
-    u32 savedPair;
     u32 dir;
     u32 facing;
     u8 *facingTable;
 
-    if (obj->active && obj->visible)
+    if (obj->active && obj->visible && !obj->disabled)
     {
-        if (!obj->disabled)
+        if (obj->state > 2)
         {
-            if (obj->state > 2)
+            /* 16 directions from the angle's high nibble; the second half of the table is
+               for every facing mode but 4 */
+            facingTable = (u8 *)gSpriteFacingTable;
+            dir = obj->heading >> 4;
+            if (obj->dirMode != 1)
             {
-                /* 16 directions from the angle's high nibble; the second half of the table is
-                   for every facing mode but 4 */
-                facingTable = (u8 *)gSpriteFacingTable;
-                dir = obj->heading >> 4;
-                if (obj->dirMode != 1)
-                {
-                    dir += 0x10;
-                }
-                facing = facingTable[dir];
-                obj->dir = facing;
+                dir += 0x10;
             }
-            reload = force;
-            still = 0;
-            switch (obj->state)
-            {
-            case 0:
-            case 1:
-            case 4:
-                if (obj->dir != obj->prev.dir)
-                {
-                    reload = 1;
-                }
-                if (obj->state == 0)
-                {
-                    still = 1;
-                }
-                break;
-            case 2:
-            case 3:
-            case 5:
-                /* action is the move state obj_update_action picks; prev.action the one last shown */
-                if (obj->action != obj->prev.action)
-                {
-                    reload = 1;
-                }
-                else if (obj->dir != obj->prev.dir)
-                {
-                    reload = 1;
-                }
-                if (obj->speedX == 0 && obj->speedY == 0)
-                {
-                    still = 1;
-                }
-                else if (obj->state == 5)
-                {
-                    still = 1;
-                }
-                break;
-            }
-            if (reload != 0)
-            {
-                savedPair = obj->sprite->flags.bits.mode;
-                OBJ_CALL(obj, syncFacing, 1);
-                obj->sprite->flags.bits.mode = savedPair;
-            }
-            obj->sprite->flags.bits.hold = still;
+            facing = facingTable[dir];
+            obj->dir = facing;
         }
+        reload = force;
+        still = 0;
+        switch (obj->state)
+        {
+        case 0:
+        case 1:
+        case 4:
+            if (obj->dir != obj->prev.dir)
+            {
+                reload = 1;
+            }
+            if (obj->state == 0)
+            {
+                still = 1;
+            }
+            break;
+        case 2:
+        case 3:
+        case 5:
+            /* action is the move state obj_update_action picks; prev.action the one last shown */
+            if (obj->action != obj->prev.action)
+            {
+                reload = 1;
+            }
+            else if (obj->dir != obj->prev.dir)
+            {
+                reload = 1;
+            }
+            if (obj->speedX == 0 && obj->speedY == 0)
+            {
+                still = 1;
+            }
+            else if (obj->state == 5)
+            {
+                still = 1;
+            }
+            break;
+        }
+        if (reload != 0)
+        {
+            u32 savedPair = obj->sprite->flags.bits.mode;
+
+            OBJ_CALL(obj, syncFacing, 1);
+            obj->sprite->flags.bits.mode = savedPair;
+        }
+        obj->sprite->flags.bits.hold = still;
     }
 }
 
@@ -523,7 +516,6 @@ void obj_place_sprite(struct FieldObj *obj, s16 camX, s16 camY, struct FieldObj 
 {
     s16 subX;
     s16 subY;
-    struct FieldObj *linked;
     u32 pair;
     u8 unlinked;
 
@@ -539,7 +531,8 @@ void obj_place_sprite(struct FieldObj *obj, s16 camX, s16 camY, struct FieldObj 
     obj->sprite->depth = (obj->depthLayer << 12) | (0x800 - obj->posY / 256);
     if ((u32)obj->shadowKind <= 2)
     {
-        linked = obj->linkIndex >= 0 ? objs[obj->linkIndex] : NULL;
+        struct FieldObj *linked = obj->linkIndex >= 0 ? objs[obj->linkIndex] : NULL;
+
         if (linked != NULL)
             obj->screenZ = (linked->zOffset - (obj->posZ - linked->posZ) + linked->boxHeight) / 256;
         else
@@ -569,15 +562,12 @@ void obj_place_sprite(struct FieldObj *obj, s16 camX, s16 camY, struct FieldObj 
         return;
     }
     obj->disabled = (u8)obj->activeOffscreen ^ 1;
-    if (obj->visible)
+    if (obj->visible && ((unlinked = obj->sprite->flags.byte & 0x20) == 0))
     {
-        if ((unlinked = obj->sprite->flags.byte & 0x20) == 0)
-        {
-            if (obj->entry != 0xFF)
-                menu_entry_mark_2(obj->spriteTable, obj->entry);
-            obj->shadow = unlinked;
-            sprite_delist(obj->sprite);
-        }
+        if (obj->entry != 0xFF)
+            menu_entry_mark_2(obj->spriteTable, obj->entry);
+        obj->shadow = unlinked;
+        sprite_delist(obj->sprite);
     }
 }
 
@@ -612,8 +602,6 @@ void obj_update_priority(struct FieldObj *obj)
 {
     u16 w;
     s32 d;
-    s32 px;
-    s32 py;
     s32 x;
     s32 y;
     s32 i;
@@ -636,8 +624,9 @@ void obj_update_priority(struct FieldObj *obj)
     d = obj->tileBoxDepth >> 8;
     if (obj->usesFinalPriority)
     {
-        px = obj->posX / 0x100;
-        py = obj->posY / 0x100;
+        s32 px = obj->posX / 0x100;
+        s32 py = obj->posY / 0x100;
+
         end = (px + ((w >> 1) - 1)) / 16;
         yEnd = (py - d) / 16;
         for (y = py / 16; y >= yEnd; y--)
@@ -719,14 +708,11 @@ void obj_update_priority(struct FieldObj *obj)
  * stands on. Returns the next free OAM node. */
 struct OamNode *obj_emit_shadow(struct FieldObj *obj, struct OamNode *oam, struct FieldObj **list)
 {
-    u32 flags;
+    u32 flags = *(u32 *)&FIELD_OBJ_BYTE(obj, 0x20C);
     s16 rise;
-    s16 x;
-    s16 y;
     struct Sprite *shape;
     s32 prio;
 
-    flags = *(u32 *)&FIELD_OBJ_BYTE(obj, 0x20C);
     if ((flags & (OBJ_FLAG_ACTIVE | OBJ_FLAG_VISIBLE)) != (OBJ_FLAG_ACTIVE | OBJ_FLAG_VISIBLE) ||
         obj->disabled)
         return oam;
@@ -764,8 +750,9 @@ struct OamNode *obj_emit_shadow(struct FieldObj *obj, struct OamNode *oam, struc
 
     if (obj->shadow != 0)
     {
-        x = gOamEntryTemplateTable[obj->shadow - 1].dx + obj->screenX;
-        y = obj->screenY - obj->screenZ + (s8)gOamEntryTemplateTable[obj->shadow - 1].dy;
+        s16 x = gOamEntryTemplateTable[obj->shadow - 1].dx + obj->screenX;
+        s16 y = obj->screenY - obj->screenZ + (s8)gOamEntryTemplateTable[obj->shadow - 1].dy;
+
         if (x >= -16 && x <= 256 && y >= -16 && y <= 0xB0)
         {
             if (obj->linkIndex >= 0)
@@ -950,7 +937,6 @@ void obj_ride_platform(struct FieldObj *obj, struct FieldObj **list)
  * follow: the callers with long lists only test the first ones. */
 void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 count, u8 flag)
 {
-    struct FieldObj *other;
     s32 objLeft;
     s32 objPosY;
     s32 objTopZ;
@@ -985,7 +971,8 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
     }
     for (; remain != 0; remain--, list++)
     {
-        other = *list;
+        struct FieldObj *other = *list;
+
         if (((((obj->index != other->index) && ((flag == 0) || other->stopsBuried)) && other->active) &&
              ((!other->disabled) || (other->index == obj->prev.standingOn))) &&
             (other->prev.standingOn != obj->index))
@@ -1309,24 +1296,19 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
     s32 curBack;
     s32 curBase;
     s32 curTop;
-    u32 w;
-    u32 halfW;
     u32 h;
-    s32 x;
-    s32 y;
     s32 z;
-    s32 tx;
-    s32 ty;
     s32 idx;
     u32 climb;
     s32 i;
 
     if (obj->active && !obj->disabled && obj->stoppedByTiles)
     {
-        x = obj->posX;
-        tx = obj->prev.posX;
-        y = obj->posY;
-        ty = obj->prev.posY;
+        s32 x = obj->posX;
+        s32 tx = obj->prev.posX;
+        s32 y = obj->posY;
+        s32 ty = obj->prev.posY;
+
         if (x != tx || y != ty)
         {
             if (y == ty && x == tx)
@@ -1341,8 +1323,9 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                 s32 newY;
                 u32 flags;
                 s32 step;
-                w = obj->tileBoxWidth;
-                halfW = w >> 1;
+                u32 w = obj->tileBoxWidth;
+                u32 halfW = w >> 1;
+
                 tgtLeft = obj->prev.posX - halfW;
                 tgtRight = tgtLeft + w;
                 tgtFront = obj->prev.posY - (obj->tileBoxDepth - 0x100);
@@ -1420,9 +1403,8 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         (!obj->passesHardFloor && hBase == obj->prev.posZ &&
                                          tile->floorSlope == 1 && tile->kind == 1))
                                     {
-                                        s32 edge;
+                                        s32 edge = (row + 1) << 12;
 
-                                        edge = (row + 1) << 12;
                                         if (edge > curFront)
                                         {
                                             newY = edge + (obj->tileBoxDepth - 0x100);
@@ -1470,13 +1452,10 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         {
                                             if (y1 - curFront - (curLeft - x0) > 0)
                                             {
-                                                s32 y0;
-                                                s32 a;
-                                                s32 b;
+                                                s32 a = curLeft - x0;
+                                                s32 y0 = y1 - 0x1000;
+                                                s32 b = curFront - y0;
 
-                                                a = curLeft - x0;
-                                                y0 = y1 - 0x1000;
-                                                b = curFront - y0;
                                                 newX =
                                                     a + (0x1000 - a - b) / 2 + x0 + (obj->tileBoxWidth >> 1);
                                                 newY = b + (0x1000 - b - a) / 2 + y0 +
@@ -1490,13 +1469,10 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         {
                                             if (y1 - curFront - (x1 - curRight) > 0)
                                             {
-                                                s32 y0;
-                                                s32 a;
-                                                s32 b;
+                                                s32 y0 = y1 - 0x1000;
+                                                s32 a = curRight - x0;
+                                                s32 b = curFront - y0;
 
-                                                y0 = y1 - 0x1000;
-                                                a = curRight - x0;
-                                                b = curFront - y0;
                                                 newX = b + (a - b) / 2 + x0 - (obj->tileBoxWidth >> 1);
                                                 newY = a + (b - a) / 2 + y0 + (obj->tileBoxDepth - 0x100);
                                                 flags = 3;
@@ -1542,9 +1518,8 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                 {
                                     if (hLow == -1 || hHigh != obj->prev.posZ)
                                     {
-                                        s32 edge;
+                                        s32 edge = (row + 1) << 12;
 
-                                        edge = (row + 1) << 12;
                                         if (edge > curFront)
                                         {
                                             newY = edge + (obj->tileBoxDepth - 0x100);
@@ -1563,13 +1538,10 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         {
                                             if (y1 - curFront - (curLeft - x0) > 0)
                                             {
-                                                s32 y0;
-                                                s32 a;
-                                                s32 b;
+                                                s32 a = curLeft - x0;
+                                                s32 y0 = y1 - 0x1000;
+                                                s32 b = curFront - y0;
 
-                                                a = curLeft - x0;
-                                                y0 = y1 - 0x1000;
-                                                b = curFront - y0;
                                                 newX =
                                                     a + (0x1000 - a - b) / 2 + x0 + (obj->tileBoxWidth >> 1);
                                                 newY = b + (0x1000 - b - a) / 2 + y0 +
@@ -1583,13 +1555,10 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         {
                                             if (y1 - curFront - (x1 - curRight) > 0)
                                             {
-                                                s32 y0;
-                                                s32 a;
-                                                s32 b;
+                                                s32 y0 = y1 - 0x1000;
+                                                s32 a = curRight - x0;
+                                                s32 b = curFront - y0;
 
-                                                y0 = y1 - 0x1000;
-                                                a = curRight - x0;
-                                                b = curFront - y0;
                                                 newX = b + (a - b) / 2 + x0 - (obj->tileBoxWidth >> 1);
                                                 newY = a + (b - a) / 2 + y0 + (obj->tileBoxDepth - 0x100);
                                                 flags = 3;
@@ -1720,11 +1689,9 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         {
                                             if ((curBack - y0) - (curLeft - x0) > 0)
                                             {
-                                                s32 a;
-                                                s32 b;
+                                                s32 a = curBack - y0;
+                                                s32 b = curLeft - x0;
 
-                                                a = curBack - y0;
-                                                b = curLeft - x0;
                                                 newX = a + (b - a) / 2 + x0 + (obj->tileBoxWidth >> 1);
                                                 newY = b + (a - b) / 2 + y0 - 0x100;
                                                 flags = 3;
@@ -1736,11 +1703,9 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         {
                                             if ((curBack - y0) - (x1 - curRight) > 0)
                                             {
-                                                s32 a;
-                                                s32 b;
+                                                s32 a = curBack - y0;
+                                                s32 b = curRight - x0;
 
-                                                a = curBack - y0;
-                                                b = curRight - x0;
                                                 newX =
                                                     b + (0x1000 - b - a) / 2 + x0 - (obj->tileBoxWidth >> 1);
                                                 newY = a + (0x1000 - a - b) / 2 + y0 - 0x100;
@@ -1808,11 +1773,9 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         {
                                             if ((curBack - y0) - (curLeft - x0) > 0)
                                             {
-                                                s32 a;
-                                                s32 b;
+                                                s32 a = curBack - y0;
+                                                s32 b = curLeft - x0;
 
-                                                a = curBack - y0;
-                                                b = curLeft - x0;
                                                 newX = a + (b - a) / 2 + x0 + (obj->tileBoxWidth >> 1);
                                                 newY = b + (a - b) / 2 + y0 - 0x100;
                                                 flags = 3;
@@ -1824,11 +1787,9 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         {
                                             if ((curBack - y0) - (x1 - curRight) > 0)
                                             {
-                                                s32 a;
-                                                s32 b;
+                                                s32 a = curBack - y0;
+                                                s32 b = curRight - x0;
 
-                                                a = curBack - y0;
-                                                b = curRight - x0;
                                                 newX =
                                                     b + (0x1000 - b - a) / 2 + x0 - (obj->tileBoxWidth >> 1);
                                                 newY = a + (0x1000 - a - b) / 2 + y0 - 0x100;
@@ -1870,7 +1831,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                         }
                         case 2:
                         {
-                            s32 col;
+                            s32 col = tgtLeft / 0x1000 - pass;
                             s32 end;
                             struct MapTile *tile;
                             s32 sub;
@@ -1879,7 +1840,6 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                             s32 y1;
                             s32 ok;
 
-                            col = tgtLeft / 0x1000 - pass;
                             i = tgtFront / 0x1000;
                             end = (tgtBack - 1) / 0x1000;
                             for (; i <= end; i++)
@@ -1962,13 +1922,10 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         {
                                             if ((x1 - curLeft) - (curFront - y0) > 0)
                                             {
-                                                s32 x0;
-                                                s32 a;
-                                                s32 b;
+                                                s32 a = curFront - y0;
+                                                s32 x0 = x1 - 0x1000;
+                                                s32 b = curLeft - x0;
 
-                                                a = curFront - y0;
-                                                x0 = x1 - 0x1000;
-                                                b = curLeft - x0;
                                                 newX =
                                                     b + (0x1000 - b - a) / 2 + (obj->tileBoxWidth >> 1) + x0;
                                                 newY = a + (0x1000 - a - b) / 2 +
@@ -1982,13 +1939,10 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         {
                                             if ((x1 - curLeft) - (y1 - curBack) > 0)
                                             {
-                                                s32 x0;
-                                                s32 a;
-                                                s32 b;
+                                                s32 x0 = x1 - 0x1000;
+                                                s32 b = curLeft - x0;
+                                                s32 a = curBack - y0;
 
-                                                x0 = x1 - 0x1000;
-                                                b = curLeft - x0;
-                                                a = curBack - y0;
                                                 newX = a + (b - a) / 2 + x0 + (obj->tileBoxWidth >> 1);
                                                 newY = b + (a - b) / 2 + y0 - 0x100;
                                                 flags = 3;
@@ -2055,13 +2009,10 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         {
                                             if ((x1 - curLeft) - (curFront - y0) > 0)
                                             {
-                                                s32 x0;
-                                                s32 a;
-                                                s32 b;
+                                                s32 a = curFront - y0;
+                                                s32 x0 = x1 - 0x1000;
+                                                s32 b = curLeft - x0;
 
-                                                a = curFront - y0;
-                                                x0 = x1 - 0x1000;
-                                                b = curLeft - x0;
                                                 newX =
                                                     b + (0x1000 - b - a) / 2 + (obj->tileBoxWidth >> 1) + x0;
                                                 newY = a + (0x1000 - a - b) / 2 +
@@ -2075,13 +2026,10 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         {
                                             if ((x1 - curLeft) - (y1 - curBack) > 0)
                                             {
-                                                s32 x0;
-                                                s32 a;
-                                                s32 b;
+                                                s32 x0 = x1 - 0x1000;
+                                                s32 b = curLeft - x0;
+                                                s32 a = curBack - y0;
 
-                                                x0 = x1 - 0x1000;
-                                                b = curLeft - x0;
-                                                a = curBack - y0;
                                                 newX = a + (b - a) / 2 + x0 + (obj->tileBoxWidth >> 1);
                                                 newY = b + (a - b) / 2 + y0 - 0x100;
                                                 flags = 3;
@@ -2122,7 +2070,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                         }
                         case 3:
                         {
-                            s32 col;
+                            s32 col = (tgtRight - 1) / 0x1000 + pass;
                             s32 end;
                             struct MapTile *tile;
                             s32 sub;
@@ -2131,7 +2079,6 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                             s32 y1;
                             s32 ok;
 
-                            col = (tgtRight - 1) / 0x1000 + pass;
                             i = tgtFront / 0x1000;
                             end = (tgtBack - 1) / 0x1000;
                             for (; i <= end; i++)
@@ -2364,13 +2311,11 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                         }
                         case 4:
                         {
-                            s32 cx;
-                            s32 cy;
+                            s32 cx = tgtLeft / 0x1000 - 1;
+                            s32 cy = tgtFront / 0x1000 - 1;
                             struct MapTile *tile;
                             s32 sub;
 
-                            cx = tgtLeft / 0x1000 - 1;
-                            cy = tgtFront / 0x1000 - 1;
                             if (((cx + 1) << 12) > curLeft && ((cy + 1) << 12) > curFront)
                             {
                                 tile = obj_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
@@ -2419,13 +2364,11 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                         }
                         case 5:
                         {
-                            s32 cx;
-                            s32 cy;
+                            s32 cx = (tgtRight - 0x100) / 0x1000 + 1;
                             struct MapTile *tile;
                             s32 sub;
+                            s32 cy = tgtFront / 0x1000 - 1;
 
-                            cx = (tgtRight - 0x100) / 0x1000 + 1;
-                            cy = tgtFront / 0x1000 - 1;
                             if ((cx << 12) < curRight && ((cy + 1) << 12) > curFront)
                             {
                                 tile = obj_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
@@ -2474,13 +2417,11 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                         }
                         case 6:
                         {
-                            s32 cx;
-                            s32 cy;
+                            s32 cx = tgtLeft / 0x1000 - 1;
+                            s32 cy = (tgtBack - 0x100) / 0x1000 + 1;
                             struct MapTile *tile;
                             s32 sub;
 
-                            cx = tgtLeft / 0x1000 - 1;
-                            cy = (tgtBack - 0x100) / 0x1000 + 1;
                             if (((cx + 1) << 12) > curLeft && (cy << 12) < curBack)
                             {
                                 tile = obj_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
@@ -2529,13 +2470,11 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                         }
                         case 7:
                         {
-                            s32 cx;
-                            s32 cy;
+                            s32 cx = (tgtRight - 0x100) / 0x1000 + 1;
                             struct MapTile *tile;
                             s32 sub;
+                            s32 cy = (tgtBack - 0x100) / 0x1000 + 1;
 
-                            cx = (tgtRight - 0x100) / 0x1000 + 1;
-                            cy = (tgtBack - 0x100) / 0x1000 + 1;
                             if ((cx << 12) < curRight && (cy << 12) < curBack)
                             {
                                 tile = obj_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);

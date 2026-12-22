@@ -301,7 +301,7 @@ static inline u32 zone_script(struct RoomZone *zone)
  * what comes out of a block, or a rock or barrel that breaks. Then keeps all positions for the next frame. */
 void room_run_triggers(struct Task *task)
 {
-    struct Room *obj;
+    struct Room *obj = (struct Room *)task->parent;
     struct FieldObj **entries;
     struct FieldObj *front;
     struct FieldObj *back;
@@ -311,15 +311,10 @@ void room_run_triggers(struct Task *task)
     struct RoomZone *zone;
     u32 saved;
     s32 i;
-    u32 type;
-    u32 hi;
     u32 mode;
-    struct FieldObj *unit;
-    struct FieldObj *ent;
     u32 n;
     u8 flag;
 
-    obj = (struct Room *)task->parent;
     if (!obj->inTransition)
     {
         if (obj->fadeMode != 0 && !(u8)room_fade_running(obj))
@@ -380,8 +375,9 @@ void room_run_triggers(struct Task *task)
                     zone = shot_find_zone(obj->shots[0], obj->zoneTable);
                 if (zone != NULL)
                 {
-                    type = ZONE_TRIGGER(zone);
-                    hi = ZONE_ALWAYS(zone);
+                    u32 type = ZONE_TRIGGER(zone);
+                    u32 hi = ZONE_ALWAYS(zone);
+
                     if ((type <= ZONE_INSIDE || room_test_keys(obj, i)) &&
                         (hi == 1 || sub->u.bro.doing != sub->u.bro.prevDoing ||
                          (obj->zones[0] != zone && obj->zones[1] != zone)))
@@ -416,16 +412,16 @@ void room_run_triggers(struct Task *task)
         if ((u8)(obj->phase - ROOM_ENTER) <= ROOM_PLAY - ROOM_ENTER)
         {
             {
-                struct BroButtonState *slot;
+                struct FieldObj *unit = front;
+                struct BroButtonState *slot = unit->u.bro.button;
 
-                unit = front;
-                slot = unit->u.bro.button;
                 i = 0;
                 while (1)
                 {
                     if (unit->u.bro.contactIndex != -1)
                     {
-                        ent = entries[unit->u.bro.contactIndex];
+                        struct FieldObj *ent = entries[unit->u.bro.contactIndex];
+
                         switch (ent->type)
                         {
                         case FIELD_OBJ_BRO:
@@ -510,14 +506,11 @@ void room_run_triggers(struct Task *task)
                             else if (unit->action >= BRO_HAMMER_HIT_HIGH &&
                                      unit->action <= BRO_HAMMER_HIT_LOW)
                                 mode = BATTLE_START_HAMMER;
+                            else if ((obj->together && unit->index != obj->leader) ||
+                                     ent->u.enemy.spinStep == 1)
+                                mode = BATTLE_START_CAUGHT;
                             else
-                            {
-                                if ((obj->together && unit->index != obj->leader) ||
-                                    ent->u.enemy.spinStep == 1)
-                                    mode = BATTLE_START_CAUGHT;
-                                else
-                                    mode = BATTLE_START_TOUCH;
-                            }
+                                mode = BATTLE_START_TOUCH;
                             flag = 0;
                             if (!obj->together)
                                 flag = (u32) - (unit->index ^ obj->leader) >> 31; /* not the leader */
@@ -579,19 +572,17 @@ extern const u8 gCarrierTrackStepTable[];
  * hits. */
 void room_draw_sprites(struct Task *task)
 {
-    struct Room *obj;
+    struct Room *obj = (struct Room *)task->parent;
     u16 *oam;
     u32 n;
     struct FieldObj *target;
     struct OamNode *node;
     struct FieldObj *rideA;
     struct FieldObj *rideB;
-    u32 kind;
     u32 row;
     struct FieldObj *carrier;
     s32 i;
 
-    obj = (struct Room *)task->parent;
     field_script_update_sprites(obj->script);
     oam = gSys.oamCur;
     if (obj->iconsY > -0x38)
@@ -636,38 +627,33 @@ void room_draw_sprites(struct Task *task)
          (carrier->action >= BRO_SQUASH_LUIGI_SWING && carrier->action <= BRO_SQUASH_LUIGI_RECOVER) ||
          (carrier->action >= BRO_SQUASH_MARIO_SWING && carrier->action <= BRO_SQUASH_MARIO_RECOVER)))
     {
-        kind = carrier->dir;
-        if (kind > 1)
+        u32 kind = carrier->dir;
+
+        if (kind > 1 && ((u16)kind <= 6 && (carrier->sprite->anim > 4 || carrier->sprite->frame > 4)))
         {
-            if ((u16)kind <= 6)
+            if (carrier->action >= BRO_HAMMER_HIT_HIGH && carrier->action <= BRO_HAMMER_HIT_LOW)
             {
-                if (carrier->sprite->anim > 4 || carrier->sprite->frame > 4)
-                {
-                    if (carrier->action >= BRO_HAMMER_HIT_HIGH && carrier->action <= BRO_HAMMER_HIT_LOW)
-                    {
-                        target = obj->entries[carrier->u.bro.contactIndex];
-                    }
-                    else
-                    {
-                        target = rideA;
-                    }
-                    if (carrier->action == BRO_HAMMER_HIT_HIGH)
-                    {
-                        if (carrier->spriteKind == BRO_SPRITE_MINI_MARIO_HAMMER)
-                            row = 0x18;
-                        else
-                            row = 8;
-                    }
-                    else if (carrier->spriteKind == BRO_SPRITE_MINI_MARIO_HAMMER)
-                        row = 0x10;
-                    else
-                        row = 0;
-                    node = carrier->sprite->oamNodes;
-                    for (n = gCarrierTrackStepTable[row + carrier->dir]; n != 0; n--)
-                        node = node->next;
-                    node->key = target->sprite->oamNodes->key - 1;
-                }
+                target = obj->entries[carrier->u.bro.contactIndex];
             }
+            else
+            {
+                target = rideA;
+            }
+            if (carrier->action == BRO_HAMMER_HIT_HIGH)
+            {
+                if (carrier->spriteKind == BRO_SPRITE_MINI_MARIO_HAMMER)
+                    row = 0x18;
+                else
+                    row = 8;
+            }
+            else if (carrier->spriteKind == BRO_SPRITE_MINI_MARIO_HAMMER)
+                row = 0x10;
+            else
+                row = 0;
+            node = carrier->sprite->oamNodes;
+            for (n = gCarrierTrackStepTable[row + carrier->dir]; n != 0; n--)
+                node = node->next;
+            node->key = target->sprite->oamNodes->key - 1;
         }
     }
     {
@@ -870,15 +856,12 @@ struct MapTile *map_tile_heights(struct FieldMap *world, s32 x, s32 y, s32 *outA
  * several directions, as obj_set_dir_anim numbers them. */
 void sprite_dir_anim(u32 bank, u32 index, s32 frame, u8 *outRecord, u8 *outFlip)
 {
-    struct SpriteEntry entry;
-    u32 dirMode;
-    u32 allDirsDrawn;
+    struct SpriteEntry entry = *SPRITE_ENTRY(bank, index);
+    u32 dirMode = entry.dirMode;
+    u32 allDirsDrawn = entry.allDirsDrawn;
     s32 groupStart;
     u8 attr;
 
-    entry = *SPRITE_ENTRY(bank, index);
-    dirMode = entry.dirMode;
-    allDirsDrawn = entry.allDirsDrawn;
     if (dirMode != 0)
     {
         if (allDirsDrawn == 0)

@@ -433,15 +433,11 @@ void field_map_reload_vram(struct FieldMap *obj)
  * reached: 1 top, 2 bottom, 4 left, 8 right. */
 u8 field_map_aim_camera(struct FieldMap *obj, s16 x, s16 y)
 {
-    s16 camX;
-    s16 camY;
-    u8 edges;
-    u32 layer;
+    s16 camX = x;
+    s16 camY = y;
+    u8 edges = 0;
+    u32 layer = 2;
 
-    camX = x;
-    camY = y;
-    edges = 0;
-    layer = 2;
     if (camX <= 0)
     {
         camX = 0;
@@ -854,17 +850,13 @@ void field_map_draw_layers(struct FieldMap *obj)
 /* Loads the metatiles of the map and those for its changes. mode is not used. */
 void field_map_load_metatiles(struct FieldMap *obj, u32 mode)
 {
+    const u8 *setBase = (const u8 *)gMapMetatileSets;
+    const u32 *offsets = gMapMetatileSets;
+    u8 pair = gAreaLayerCfg.metatileSet;
+    const u16 *src = (const u16 *)(setBase + offsets[gMapMetatilePairs[pair].low]);
     u16 i;
-    u8 pair;
-    const u8 *setBase;
-    const u32 *offsets;
-    const u16 *src;
     u8 variant;
 
-    setBase = (const u8 *)gMapMetatileSets;
-    offsets = gMapMetatileSets;
-    pair = gAreaLayerCfg.metatileSet;
-    src = (const u16 *)(setBase + offsets[gMapMetatilePairs[pair].low]);
     for (i = 0; i <= 0x7FF; i++)
     {
         obj->metatiles[0][i] = src[i];
@@ -938,8 +930,8 @@ void field_map_scroll_layer(struct FieldMap *obj, u16 layer, s16 dx, s16 dy)
     {
         oldCol = obj->scrollX[layer] >> 4;
         oldRow = obj->scrollY[layer] >> 4;
-        obj->scrollX[layer] = obj->scrollX[layer] + dx;
-        obj->scrollY[layer] = obj->scrollY[layer] + dy;
+        obj->scrollX[layer] += dx;
+        obj->scrollY[layer] += dy;
         if (obj->scrollX[layer] < 0)
         {
             obj->scrollX[layer] = 0;
@@ -1005,14 +997,14 @@ void field_map_scroll_layer(struct FieldMap *obj, u16 layer, s16 dx, s16 dy)
     {
         oldDstCol = obj->screenX[layer] >> 4;
         oldDstRow = obj->screenY[layer] >> 4;
-        obj->screenX[layer] = obj->screenX[layer] + dx;
-        obj->screenY[layer] = obj->screenY[layer] + dy;
+        obj->screenX[layer] += dx;
+        obj->screenY[layer] += dy;
         newDstCol = obj->screenX[layer] >> 4;
         newDstRow = obj->screenY[layer] >> 4;
         oldCol = obj->scrollX[layer] >> 4;
         oldRow = obj->scrollY[layer] >> 4;
-        obj->scrollX[layer] = obj->scrollX[layer] + dx;
-        obj->scrollY[layer] = obj->scrollY[layer] + dy;
+        obj->scrollX[layer] += dx;
+        obj->scrollY[layer] += dy;
         if (obj->scrollX[layer] < 0)
         {
             obj->scrollX[layer] += obj->pixelW[layer];
@@ -1083,7 +1075,6 @@ void field_map_draw_row(struct FieldMap *obj, u16 layer, s16 col, s16 row)
     u16 stride;
     u16 start;
     u16 i;
-    u16 x;
 
     obj->bgDirty = 1;
     blockCol = col & 0xF;
@@ -1100,7 +1091,8 @@ void field_map_draw_row(struct FieldMap *obj, u16 layer, s16 col, s16 row)
     start = layer * 0x800 + row * stride + col;
     for (i = 0; i < 18; i++)
     {
-        x = i + col;
+        u16 x = i + col;
+
         if (x & 0x10)
         {
             x &= 0xF;
@@ -1131,7 +1123,6 @@ void field_map_draw_column(struct FieldMap *obj, u16 layer, s16 col, s16 row)
     u16 stride;
     u16 start;
     u16 i;
-    s16 y;
 
     obj->bgDirty = 1;
     blockCol = col & 0xF;
@@ -1146,7 +1137,8 @@ void field_map_draw_column(struct FieldMap *obj, u16 layer, s16 col, s16 row)
     start = layer * 0x800 + row * stride + col;
     for (i = 0; i < 13; i++)
     {
-        y = (i + row) & 0xF;
+        s16 y = (i + row) & 0xF;
+
         y <<= 6;
         if (col & 0x10)
         {
@@ -1214,7 +1206,6 @@ void field_map_draw_wrapped_column(struct FieldMap *map, u16 layer, s16 col, s16
     u16 layerStride;
     u16 i;
     u16 size;
-    s16 mapRow;
     s16 mapCol;
 
     map->bgDirty = 1;
@@ -1238,7 +1229,8 @@ void field_map_draw_wrapped_column(struct FieldMap *map, u16 layer, s16 col, s16
     mapCol = col;
     for (i = 0; i < 13; i++)
     {
-        mapRow = (s16)(i + row) % map->mapRows[layer];
+        s16 mapRow = (s16)(i + row) % map->mapRows[layer];
+
         field_map_draw_metatile(map, layer, dstCol, i + dstRow,
                                 map->tilemap[(layer << 11) + mapRow * layerStride + mapCol]);
     }
@@ -1528,16 +1520,12 @@ void map_picture_load_layouts(struct MapPicture *obj)
 /* Loads the metatiles of the map. */
 void map_picture_load_metatiles(struct MapPicture *obj, u32 unused)
 {
+    const u8 *sets = (const u8 *)gMapMetatileSets;
+    const u32 *offsets = gMapMetatileSets;
+    u8 pair = gCurAreaEntry.metatileSet;
+    const u16 *src = (const u16 *)(sets + offsets[gMapMetatilePairs[pair].low]);
     u16 i;
-    u8 pair;
-    const u8 *sets;
-    const u32 *offsets;
-    const u16 *src;
 
-    sets = (const u8 *)gMapMetatileSets;
-    offsets = gMapMetatileSets;
-    pair = gCurAreaEntry.metatileSet;
-    src = (const u16 *)(sets + offsets[gMapMetatilePairs[pair].low]);
     for (i = 0; i <= 0x7FF; i++)
     {
         obj->metatiles[0][i] = src[i];
@@ -1696,11 +1684,10 @@ void field_map_load_layers(struct FieldMap *obj)
 void field_map_load_grid(struct FieldMap *obj)
 {
     const u8 *grids = gCollisionGrids;
-    const u8 *src;
     s32 row;
     s32 col;
+    const u8 *src = ARCHIVE_ENTRY(grids, gMapLayoutSets[obj->selector].grid);
 
-    src = ARCHIVE_ENTRY(grids, gMapLayoutSets[obj->selector].grid);
     for (row = 0; row < obj->gridRows; row++)
     {
         for (col = 0; col < obj->gridCols; col++)
@@ -1867,12 +1854,10 @@ struct BattleMap *battle_bg_init(struct BattleMap *obj, u8 kind, const u8 *tag, 
  * battle_bg_move has asked for and runs the animations. */
 void battle_bg_step(struct BattleMap *obj)
 {
-    const u32 *offsets;
-    u8 animIndex;
+    const u32 *offsets = (const u32 *)gBattleBgTilesets;
+    u8 animIndex = gBattleBgs[obj->selector].tileset;
     u32 part;
 
-    offsets = (const u32 *)gBattleBgTilesets;
-    animIndex = gBattleBgs[obj->selector].tileset;
     switch (obj->phase)
     {
     case -4:
@@ -1964,14 +1949,12 @@ void battle_bg_draw(struct BattleMap *obj)
 /* Loads the layouts of the two layers, 32 x 16 metatiles each. A layer without one is empty. */
 void battle_bg_load_layouts(struct BattleMap *obj)
 {
-    u8 *layouts;
-    u8 set;
+    u8 *layouts = (u8 *)gBattleBgLayouts;
+    u8 set = gBattleBgs[obj->selector].layouts;
     u16 layer;
     u16 row;
     u16 col;
 
-    layouts = (u8 *)gBattleBgLayouts;
-    set = gBattleBgs[obj->selector].layouts;
     for (layer = 0; layer <= 1; layer++)
     {
         u16 layout = gBattleBgLayoutSets[set][layer];
@@ -2004,12 +1987,11 @@ void battle_bg_load_layouts(struct BattleMap *obj)
 /* Draws the layers. */
 void battle_bg_draw_layers(struct BattleMap *obj)
 {
-    u8 layoutSet;
+    u8 layoutSet = gBattleBgs[obj->selector].layouts;
     u16 layer;
     u16 row;
     u16 col;
 
-    layoutSet = gBattleBgs[obj->selector].layouts;
     for (layer = 0; layer < 2; layer++)
     {
         if (gBattleBgLayoutSets[layoutSet][layer] != NO_LAYOUT)
@@ -2135,21 +2117,18 @@ void battle_bg_step_rect_anims(struct BattleMap *obj)
 
     for (slot = 0; slot <= 3; slot++)
     {
-        if (obj->tileAnims[slot].active != 0)
+        if (obj->tileAnims[slot].active != 0 && --obj->tileAnims[slot].timer == 0)
         {
-            if (--obj->tileAnims[slot].timer == 0)
-            {
-                obj->tileAnims[slot].frame++;
-                if (obj->tileAnims[slot].frame >= obj->tileAnims[slot].frameCount)
-                    obj->tileAnims[slot].frame = 0;
-                frame = obj->tileAnims[slot].frame;
-                obj->tileAnims[slot].timer = obj->tileAnims[slot].durations[frame];
-                if (obj->tileAnims[slot].rects0[frame] != NULL)
-                    battle_bg_put_rect(obj, 0, obj->tileAnims[slot].rects0[frame]);
-                if (obj->tileAnims[slot].rects1[frame] != NULL)
-                    battle_bg_put_rect(obj, 1, obj->tileAnims[slot].rects1[frame]);
-                changed++;
-            }
+            obj->tileAnims[slot].frame++;
+            if (obj->tileAnims[slot].frame >= obj->tileAnims[slot].frameCount)
+                obj->tileAnims[slot].frame = 0;
+            frame = obj->tileAnims[slot].frame;
+            obj->tileAnims[slot].timer = obj->tileAnims[slot].durations[frame];
+            if (obj->tileAnims[slot].rects0[frame] != NULL)
+                battle_bg_put_rect(obj, 0, obj->tileAnims[slot].rects0[frame]);
+            if (obj->tileAnims[slot].rects1[frame] != NULL)
+                battle_bg_put_rect(obj, 1, obj->tileAnims[slot].rects1[frame]);
+            changed++;
         }
     }
     if (changed)
@@ -2434,15 +2413,13 @@ void field_map_start_tile_anim(struct FieldMap *obj, u16 animId)
 /* Makes the changes to the map again whose event flag is set. */
 void field_map_repeat_changes(struct FieldMap *obj)
 {
-    const struct MapChange *list;
-    u8 variant;
-    u8 i;
+    u8 variant = gAreaLayerCfg.changeSet;
 
-    variant = gAreaLayerCfg.changeSet;
     if (variant != 0)
     {
-        list = gMapChanges[variant].list;
-        i = 0;
+        const struct MapChange *list = gMapChanges[variant].list;
+        u8 i = 0;
+
         do
         {
             if (list[i].flag != MAP_CHANGE_NO_FLAG)
@@ -2819,15 +2796,13 @@ void field_map_start_full_waves(struct FieldMap *obj)
 /* Works the waves out for the next frame. */
 void field_map_step_waves(struct FieldMap *obj)
 {
+    u32 base = obj->screenX[obj->waveLayer] + (obj->screenY[obj->waveLayer] << 16);
+    u32 *scanlines = (u32 *)gWaveLines;
     u32 phaseA;
     u32 phaseB;
     u16 i;
     u8 k;
-    u32 *scanlines;
-    u32 base;
 
-    base = obj->screenX[obj->waveLayer] + (obj->screenY[obj->waveLayer] << 16);
-    scanlines = (u32 *)gWaveLines;
     for (k = 0; k <= 0x9F; k++)
         scanlines[k] = base;
 
@@ -3112,9 +3087,7 @@ u32 ring_wipe_step(struct RingWipe *wipe)
 {
     const u8 *shapes;
     u16 ring;
-    u16 step;
     u8 i;
-    u8 pixels;
 
     if (!wipe->active)
         return 0;
@@ -3123,12 +3096,14 @@ u32 ring_wipe_step(struct RingWipe *wipe)
     {
         if (ring <= wipe->step)
         {
-            step = wipe->step - ring;
+            u16 step = wipe->step - ring;
+
             if (step > 15)
                 step = 15;
             for (i = 0; i < 32; i++)
             {
-                pixels = (shapes[(i >> 2) * 16 + step] >> ((~i & 3) * 2)) & 3;
+                u8 pixels = (shapes[(i >> 2) * 16 + step] >> ((~i & 3) * 2)) & 3;
+
                 switch (pixels)
                 {
                 case 0:
@@ -3298,7 +3273,6 @@ void menu_map_load_palettes(struct MenuMap *obj)
     const u8 *palettes;
     u16 pal;
     u16 color;
-    u8 used;
 
     if (gSys.gbPlayer == 1)
     {
@@ -3314,7 +3288,8 @@ void menu_map_load_palettes(struct MenuMap *obj)
 
     for (pal = 0; pal < 15; pal++)
     {
-        used = 0;
+        u8 used = 0;
+
         for (color = 1; color < 16; color++)
         {
             if ((palettes[(pal * 32) + (color * 2)] != 0) || (palettes[((pal * 32) + (color * 2)) + 1] != 0))
@@ -3416,14 +3391,13 @@ void menu_map_clear_tile_anims(struct MenuMap *obj)
 /* Starts the tile animations of the map, in the second 16 slots if BG2 has no layout. */
 void menu_map_load_tile_anims(struct MenuMap *obj)
 {
+    s32 first = (obj->emptyLayer & 1) ? 0x10 : 0;
     u32 last;
-    s32 first;
     s32 slot;
     s32 i;
     s32 j;
     const struct MapAnimEntry *list;
 
-    first = (obj->emptyLayer & 1) ? 0x10 : 0;
     for (i = 0, slot = first; i <= 0xF; i++, slot++)
     {
         CLEAR_MAP_ANIM(obj->anim[slot], j);
@@ -3493,16 +3467,12 @@ void menu_map_load_area(struct MenuMap *obj, u16 areaIdx)
 /* Loads the metatiles of the map. */
 void menu_map_load_metatiles(struct MenuMap *obj, u32 unused)
 {
+    const u8 *sets = (const u8 *)gMapMetatileSets;
+    const u32 *offsets = gMapMetatileSets;
+    u8 pair = gAreaLayerCfg.metatileSet;
+    const u16 *src = (const u16 *)(sets + offsets[gMapMetatilePairs[pair].low]);
     u16 i;
-    u8 pair;
-    const u8 *sets;
-    const u32 *offsets;
-    const u16 *src;
 
-    sets = (const u8 *)gMapMetatileSets;
-    offsets = gMapMetatileSets;
-    pair = gAreaLayerCfg.metatileSet;
-    src = (const u16 *)(sets + offsets[gMapMetatilePairs[pair].low]);
     for (i = 0; i <= 0x7FF; i++)
     {
         obj->metatiles[0][i] = src[i];

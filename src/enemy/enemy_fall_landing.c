@@ -25,16 +25,13 @@ s8 enemy_wander_to(struct Room *room, struct FieldObj *enemy, struct FieldObj *o
 /* Swims up: picks a mood, moves to a side near the bro and rises by flyHeight. */
 void blooper_start_rise(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
-    struct FieldObjAi *ai;
-    struct FieldObjWander *wander;
-    const struct DiveSensor *sensor;
+    struct FieldObjAi *ai = &enemy->ai;
+    struct FieldObjWander *wander = &enemy->ai.params.wander;
+    const struct DiveSensor *sensor = enemy->ai.sensor;
     u32 speed;
     u16 kick;
     u16 rise;
 
-    ai = &enemy->ai;
-    wander = &enemy->ai.params.wander;
-    sensor = enemy->ai.sensor;
     enemy->ai.index = RANDOM(4);
     speed = *(wander->speed + enemy->ai.index);
     kick = RANDOM_OF(wander->length, 2);
@@ -53,11 +50,9 @@ void blooper_start_rise(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
 /* Rises, then sinks to dropHeight. After that it either rises again or goes for the bro. */
 void blooper_rise_and_sink(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
-    struct FieldObjWander *wander;
-    const struct DiveSensor *sensor;
+    struct FieldObjWander *wander = &enemy->ai.params.wander;
+    const struct DiveSensor *sensor = enemy->ai.sensor;
 
-    wander = &enemy->ai.params.wander;
-    sensor = enemy->ai.sensor;
     if (enemy->ai.ready == 0)
     {
         if (enemy->sprite->frame > 1)
@@ -80,7 +75,7 @@ void blooper_rise_and_sink(struct Room *room, struct FieldObj *enemy, EnemyFn *h
         {
             enemy->state = 0;
         }
-        enemy->zOffset = enemy->zOffset - enemy->moveStepZ;
+        enemy->zOffset -= enemy->moveStepZ;
         if (enemy->zOffset <= enemy->moveDestZ)
         {
             enemy->zOffset = enemy->moveDestZ;
@@ -100,10 +95,10 @@ void blooper_rise_and_sink(struct Room *room, struct FieldObj *enemy, EnemyFn *h
  * blooper_chase, so that the next frame replaces this move: the Blooper never really goes for a bro. */
 void blooper_start_chase(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
-    struct FieldObjAi *ai;
-    struct FieldObjWander *wander;
-    const struct BlooperParams *rec;
-    const struct DiveSensor *sensor;
+    struct FieldObjAi *ai = &enemy->ai;
+    struct FieldObjWander *wander = &enemy->ai.params.wander;
+    const struct BlooperParams *rec = enemy->ai.rec;
+    const struct DiveSensor *sensor = enemy->ai.sensor;
     u32 speed;
     u32 scale;
     u16 rise;
@@ -113,10 +108,6 @@ void blooper_start_chase(struct Room *room, struct FieldObj *enemy, EnemyFn *han
     s32 len;
     s32 z;
 
-    ai = &enemy->ai;
-    wander = &enemy->ai.params.wander;
-    rec = enemy->ai.rec;
-    sensor = enemy->ai.sensor;
     enemy->ai.index = RANDOM(4);
     speed = *(rec->hopSpeed + enemy->ai.index);
     scale = *(rec->hopLength + enemy->ai.index);
@@ -143,11 +134,9 @@ void blooper_start_chase(struct Room *room, struct FieldObj *enemy, EnemyFn *han
 /* Unused: as blooper_rise_and_sink, sinking with fallSpeed; then it rises again. */
 void blooper_chase(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
-    const struct BlooperParams *rec;
-    const struct DiveSensor *sensor;
+    const struct BlooperParams *rec = enemy->ai.rec;
+    const struct DiveSensor *sensor = enemy->ai.sensor;
 
-    rec = enemy->ai.rec;
-    sensor = enemy->ai.sensor;
     if (enemy->ai.ready == 0)
     {
         if (enemy->sprite->frame > 1)
@@ -170,7 +159,7 @@ void blooper_chase(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
         {
             enemy->state = 0;
         }
-        enemy->zOffset = enemy->zOffset - enemy->moveStepZ;
+        enemy->zOffset -= enemy->moveStepZ;
         if (enemy->zOffset <= enemy->moveDestZ)
         {
             enemy->zOffset = enemy->moveDestZ;
@@ -182,10 +171,9 @@ void blooper_chase(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 /* As drifter_run without a zone for the chase: any bro in the air is chased. */
 void drifter_run_unused(struct Room *room, struct FieldObj *enemy)
 {
-    struct FieldObjAi *ai;
+    struct FieldObjAi *ai = &enemy->ai;
     u8 broIdx;
 
-    ai = &enemy->ai;
     enemy->sprite->animSpeed = enemy_chases_bro(enemy) ? 0x40 : 0x20;
     drifter_check_reach(room, enemy, enemy->ai.handler);
     if (((!enemy_moves_in_z(enemy) && !enemy_chases_bro(enemy) && room->entries[0]->action == BRO_SWIM) ||
@@ -207,7 +195,6 @@ void drifter_check_reach(struct Room *room, struct FieldObj *enemy, EnemyFn *han
     s16 *sensor;
     s16 box[8];
     u8 activeSlot;
-    struct FieldObj *bro;
 
     sensor = enemy->ai.sensor;
     if (find_active_entry(room, &activeSlot) == 0)
@@ -216,7 +203,8 @@ void drifter_check_reach(struct Room *room, struct FieldObj *enemy, EnemyFn *han
     }
     else
     {
-        bro = room_entry(room, activeSlot);
+        struct FieldObj *bro = room_entry(room, activeSlot);
+
         box[0] = *sensor * 0x10 - 0x20;
         sensor++;
         box[3] = *sensor * 0x10 - 0x20;
@@ -265,7 +253,7 @@ void drifter_sink_unused(struct Room *room, struct FieldObj *enemy, EnemyFn *han
     u8 broIdx;
     struct FieldObj *bro;
 
-    enemy->zOffset = enemy->zOffset - enemy->moveStepZ;
+    enemy->zOffset -= enemy->moveStepZ;
     if ((enemy->tileContact & 1) || (enemy->tileContact & 2))
     {
         if (enemy->ai.broInReach)
@@ -331,16 +319,12 @@ void drifter_start_chase_unused(struct Room *room, struct FieldObj *enemy, Enemy
     }
     else
     {
-        struct FieldObj *bro;
-        s32 dx;
-        s32 dy;
-        s32 scale;
+        struct FieldObj *bro = room_entry(room, idx);
+        s32 dx = bro->posX - enemy->posX;
+        s32 dy = bro->posY - enemy->posY;
+        s32 scale = SQRT(dx * dx + dy * dy + 0x2D900000) / 0x100;
         s32 zTarget;
 
-        bro = room_entry(room, idx);
-        dx = bro->posX - enemy->posX;
-        dy = bro->posY - enemy->posY;
-        scale = SQRT(dx * dx + dy * dy + 0x2D900000) / 0x100;
         dx = ((dx / scale) * 5) << 5;
         dy = ((dy / scale) * 5) << 5;
         zTarget = bro->posZ + bro->zOffset + 0x2000;
@@ -365,9 +349,6 @@ void drifter_run(struct Room *room, struct FieldObj *enemy)
     s16 *sensor;
     s16 box[8];
     u8 slot;
-    struct FieldObj *bro;
-    s16 pixX;
-    s16 pixY;
 
     ai = &enemy->ai;
     sensor = enemy->ai.sensor + 8;
@@ -377,9 +358,10 @@ void drifter_run(struct Room *room, struct FieldObj *enemy)
          room->entries[1]->action == BRO_SWIM) &&
         find_active_entry(room, &slot) != 0)
     {
-        bro = room_entry(room, slot);
-        pixX = enemy->posX / 0x100;
-        pixY = enemy->posY / 0x100;
+        struct FieldObj *bro = room_entry(room, slot);
+        s16 pixX = enemy->posX / 0x100;
+        s16 pixY = enemy->posY / 0x100;
+
         box[0] = pixX - sensor[0] * 0x10;
         sensor++;
         box[3] = pixY - sensor[0] * 0x10;
