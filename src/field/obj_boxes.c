@@ -2,7 +2,6 @@
  * overlap test and push-out. */
 
 #include "global.h"
-#include "struct/bit6_byte.h"
 #include "structs.h"
 #include "system/ram_routines.h"
 #include "field/obj_flags.h"
@@ -10,7 +9,6 @@
 #include "struct/sprite.h"
 #include "field/obj_entry_update.h"
 #include "struct/slot_buf.h"
-#include "struct/flag7_byte.h"
 #include "struct/field_obj.h"
 #include "field/obj_boxes.h"
 
@@ -25,42 +23,7 @@ struct Bits6Low
     u8 rest : 2;
 };
 
-struct Lo4Hi2Byte
-{
-    u8 lo4 : 4;
-    u8 hi2 : 2;
-    u8 rest : 2;
-};
-
 extern u8 *gAttachedSpriteCodePtrTable[];
-
-/* FieldObj.flags20C: bit 0 set while the unit takes part in contacts, bit 5 when it pushes the
-   units it runs into, bit 6 when they can push it. */
-struct PushBits
-{
-    u8 active : 1;
-    u8 lo4 : 4;
-    u8 pushes : 1;
-    u8 pushable : 1;
-    u8 bit7 : 1;
-} __attribute__((packed));
-
-/* FieldObj.flags20D bits 0 and 1: pushed by and pushing the units of flags20E bits 3-5. */
-struct PushBits20D
-{
-    u8 pushable : 1;
-    u8 pushes : 1;
-    u8 rest : 6;
-} __attribute__((packed));
-
-/* The same bits as obj_resolve_entry_contacts' entry check reads them: can anything push the
-   unit at all (flags20C bit 6 or flags20D bit 0)? */
-struct Pushable20C
-{
-    u32 lo6 : 6;
-    u32 pushable : 1;
-    u32 bit7 : 1;
-} __attribute__((packed));
 
 struct Pushable20D
 {
@@ -76,25 +39,6 @@ struct SideBits24
     u32 hi1 : 1;
 } __attribute__((packed));
 
-/* FieldObj.flags25: bit 1 set when it touched another unit, bit 2 when that one was an object
-   with flags20E bits 3-5 set. */
-struct TouchBits25
-{
-    u8 lo1 : 1;
-    u8 touched : 1;
-    u8 touchedObj : 1;
-    u8 rest : 5;
-} __attribute__((packed));
-
-/* FieldObj.flags24 read as a halfword: bits 7-8 how it touches the unit above or below it
-   (1: from below, 2: on top of it). */
-struct VertBits24
-{
-    u32 lo : 7;
-    u32 vert : 2;
-    u32 hi : 7;
-} __attribute__((packed, aligned(2)));
-
 /* The bottom of the unit's box: unk14, moved by unk18 while that is above 0 (or below 0 while
    unk40 is too). */
 static inline s32 obj_box_bottom(struct FieldObj *obj)
@@ -105,14 +49,6 @@ static inline s32 obj_box_bottom(struct FieldObj *obj)
         z += obj->zOffset;
     return z;
 }
-
-/* The objects in obj_resolve_entry_contacts' list: one with flags20E bits 3-5 == 3 carries
-   another one at 0x344. */
-struct ContactLink
-{
-    u8 filler0[0x344];
-    struct FieldObj *next;
-};
 
 /* One zone of a table find_zone_offset searches: a box in tiles, the layer it is on and the
    direction class it wants; flagsA bit 1 marks the table's last entry. */

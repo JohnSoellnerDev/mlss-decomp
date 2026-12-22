@@ -9,13 +9,12 @@ struct DrawNode;
 struct OamNode;
 struct PartObj;
 struct RasterNode;
-struct RingNode;
 struct ScreenCamera;
 struct SpriteNode;
 struct Sprite;
-struct SpritePart;
 struct SpriteTask;
 struct TaskNode;
+struct ActorPart;
 
 /* Object and sprite-task framework as one large run: number popups, frame task runner, raster interrupts,
  * object drawing, hero body and task states, and pose application to parts. */
@@ -37,8 +36,8 @@ void draw_obj_pose(struct Actor *obj);
 void sprite_objects_obj_set_mode(struct Actor *obj, s32 mode);
 void task_begin_obj(struct TaskNode *task);
 void task_release_obj(struct TaskNode *task);
-void obj_run_part(struct Actor *obj, struct SpritePart *part);
-s32 obj_try_run_part(struct Actor *obj, struct SpritePart *part);
+void obj_run_part(struct Actor *obj, struct Actor *part);
+s32 obj_try_run_part(struct Actor *obj, struct Actor *part);
 void update_active_objs(void);
 s32 oam_write_box(struct Actor *obj, s32 slot);
 void sprite_objects_draw_obj_tiles(u32 tileCol, u32 tileRow);
@@ -82,8 +81,8 @@ void write_screen_entry_camera(struct Actor *value);
 void write_entry_offsets_camera(u16 *entry, u32 x, u32 y, u32 z, u32 unused);
 s32 find_slot_by_kind(s32 kind);
 u32 count_parts_with_mode(u32 mode);
-void list_splice_pair(struct RingNode *head_a, struct RingNode *head_b);
-void task_list_remove(struct RingNode *head);
+void list_splice_pair(struct ActorPart *head_a, struct ActorPart *head_b);
+void task_list_remove(struct ActorPart *head);
 void task_spawn_wait_idle(struct Actor *obj);
 void task_wait_idle(struct TaskNode *task);
 void *task_push_list_50(void *next, void *obj);

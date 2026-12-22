@@ -10,7 +10,6 @@
 #include "system/link_window.h"
 #include "field/obj_motion.h"
 #include "agb/libagbsyscall.h"
-#include "struct/move_bits.h"
 
 /* flags20D: the object moves on the ground plane only, its height is left alone */
 #define MOVEOBJ_FLAT 0x40
@@ -237,20 +236,6 @@ struct ShapeRef
     s32 a14;
     s32 a18;
 };
-
-struct MoveBitsP
-{
-    u8 lo3 : 3;
-    u8 bit3 : 1;
-    u8 hi4 : 4;
-} __attribute__((packed));
-
-struct ModeBits23P
-{
-    u8 lo2 : 2;
-    u8 mode : 2;
-    u8 hi4 : 4;
-} __attribute__((packed));
 
 void advance_obj_motion(struct FieldObj *obj, struct ShapeRef **shapes)
 {
@@ -498,13 +483,6 @@ void obj_finish_move_step(struct FieldObj *obj)
         obj->move.bits.mode = 0;
     }
 }
-
-struct ChangeBits
-{
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 hi2 : 2;
-};
 
 /* Ends the motion obj is running (moveFlags2B5 bit 3): clears its counter and the change-213 bit 5,
    resets v24C and v250 to -1, copies v240 back into v23E, and if a move was queued in pending268,

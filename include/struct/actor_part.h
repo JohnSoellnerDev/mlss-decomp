@@ -3,49 +3,120 @@
 
 #include "global.h"
 #include "struct/actor.h"
+#include "struct/part_template.h"
 
-/* The part holds a nested object at +0x08 with the same layout as struct Actor. */
+/* ActorPart.id of the two heroes: the bitwise NOT of their index in gParty. An enemy's id is its index
+ * in gPartTemplates. */
+#define PART_ID_MARIO -1
+#define PART_ID_LUIGI -2
+
+/* ActorPart.flags110 as bits */
+struct ActorPartFlags110Bits
+{
+    u8 attack : 5; /* entry of template->attacks it was attached to last (obj_attach) */
+    u8 bit5 : 1;
+    u8 flip : 1; /* the sprite is mirrored (place_part_in_slot) */
+    u8 hadTurn : 1; /* has had its turn in this round (state_select_target) */
+} __attribute__((packed));
+
+union ActorPartFlags110Byte
+{
+    u8 byte;
+    struct ActorPartFlags110Bits bits;
+} __attribute__((packed));
+
+/* ActorPart.flags111 as bits */
+struct ActorPartFlags111Bits
+{
+    u8 bit0 : 1;
+    u8 bit1 : 1; /* a hit that would defeat it doesn't stop it yet */
+    u8 locked : 1; /* taking part in a Bros action */
+    u8 bit3 : 1;
+    u8 unused4 : 4;
+} __attribute__((packed));
+
+union ActorPartFlags111Byte
+{
+    u8 byte;
+    struct ActorPartFlags111Bits bits;
+} __attribute__((packed));
+
+/* The turns the statuses of ActorPart.status have left, and three flags */
+struct ActorPartTurns
+{
+    u32 status0 : 3; /* status bit 0 */
+    u32 pow : 3; /* status bits 2-3 */
+    u32 def : 3; /* status bits 4-5 */
+    u32 speed : 3; /* status bits 6-7 */
+    u32 status8 : 3; /* status bits 8-9 */
+    u32 status10 : 3; /* status bits 10-11 */
+    u32 status12 : 3; /* status bits 12-15 */
+    u32 bit21 : 1; /* a task plays the end of a status (anim_bit100_release, anim_stop_mode) */
+    u32 poseCached : 1; /* lowestPose is set */
+    u32 dropState : 2; /* not 0: the item drop roll is done */
+    u32 unused25 : 7;
+};
+
+union ActorPartTurnsWord
+{
+    u32 word;
+    struct ActorPartTurns bits;
+
+    struct
+    {
+        u16 lo;
+        s16 hi;
+    } half;
+
+    u8 bytes[4];
+};
+
+/* A battler, one of gWorld->slots: a hero or a part of an enemy. Its own object is body; more objects
+ * (Actor.part points back here) can belong to it. */
 struct ActorPart
 {
-    struct ActorPart *link; /* next part of a multi-part actor */
-    u32 exp : 24;
-    u32 hi4 : 8;
+    struct ActorPart *link; /* ring of the parts of a multi-part enemy */
+    struct Sprite *sprite; /* the sprite it owns (body.sprite points to it while it is in play) */
     struct Actor body;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    struct HeroExt *ext;
-    u8 fillerE8[0xEC - 0xE8];
-    s16 slot;
+    s32 homeX; /* where place_part_in_slot put it, 8.8; it goes back there after an action */
+    s32 homeY;
+    s32 homeZ;
+    struct PartSetup *setup;
+    u32 unkE8; /* enemies: PartTemplate.unk20 */
+    s16 id; /* PART_ID_MARIO, PART_ID_LUIGI or an index in gPartTemplates */
     u8 fillerEE[0xF0 - 0xEE];
-    struct ActorInfo *info;
-    u8 counter; /* release_object_data keeps info while this is above 5 */
-    s8 unkF5;
+    struct PartTemplate *template; /* enemies: their copy of it (gWorkBuf + 0x33E0) */
+    u8 slot; /* its index in gWorld->slots */
+    s8 level;
     s16 hp; /* 0 once the actor is finished (obj_stop_a stops it then) */
     s16 maxHp;
-    u8 fillerFA[0xFC - 0xFA];
-    s16 sp;
-    s16 maxSp;
-    u8 filler100[0x102 - 0x100];
-    s16 power; /* attack stat used by the contact damage formula */
-    s16 defense; /* subtracted in the damage formula */
-    s16 speed; /* sets how fast its hops go */
-    s16 unk108;
-    u16 powScale; /* attack multiplier, 0x100 = 1.0 (status bits 2-3) */
-    u16 defScale; /* defense multiplier, 0x100 = 1.0 (status bits 4-5) */
-    u16 unk10E;
-    u8 flags110;
-    u8 unk111; /* bit 1: being knocked back, bit 3: hit by hero B's first hit */
-    u8 filler112;
+    s16 shownHp; /* what the counter on the screen shows while it rolls (draw_panel_values) */
+    s16 bp;
+    s16 maxBp;
+    s16 shownBp;
+    s16 pow;
+    s16 def;
+    s16 speed;
+    s16 stache; /* enemies: half the sum of both heroes' values up to its level */
+    u16 powScale; /* 8.8 multipliers set by status bits 2-3, 4-5 */
+    u16 defScale;
+    u16 turnCount; /* turns it has had */
+    union ActorPartFlags110Byte flags110;
+    union ActorPartFlags111Byte flags111;
+    u8 shakeFrame; /* frames into gAnimStepTable, the shaking of status bit 8 */
     u8 heldItem; /* 0x80 | id of the item stolen by obj_random_slot_link_then_next, 0xFF none */
     s32 damageScale; /* 8.8 multiplier on the damage dealt, used only above 1.0 */
-    u8 filler118[0x11E - 0x118];
-    u16 unk11E;
-    u8 filler120[0x122 - 0x120];
-    s16 dropState; /* bits 7-8: the drop roll is done */
-    u16 unk124; /* a pair shot sets it to 0x100 - 51 per hit (link_anim) */
-    u8 filler126[0x12D - 0x126];
-    u8 kind;
+    struct Sprite *lowestPose; /* the sprite of the ring drawn lowest (find_lowest_order_pose) */
+    u16 speedScale; /* 8.8 multiplier set by status bits 6-7 */
+    u16 status; /* enum ActorPartStatus */
+    union ActorPartTurnsWord turns;
+    u16 onceScale; /* 8.8 damage multiplier for the next hit only; a pair shot sets it to 0x100 - 51 per hit */
+    u16 unk126;
+    u8 unk128;
+    u8 unk129;
+    u8 unk12A;
+    /* heroes: the special effects of the worn gear, 0 for none (BroStats.gearStat[1], [3], [4] + 1) */
+    u8 gearEffect[3];
     u8 filler12E[0x130 - 0x12E];
 };
 

@@ -15,7 +15,7 @@ struct MapObj
     u16 loadPhase;
     u16 loadSel;
     u8 filler20[0x28 - 0x20];
-    struct MapPart *part;
+    struct ActorPart *part;
     struct MapObj *owner;
     struct MapObj *sprite;
     u8 filler34[0x38 - 0x34];

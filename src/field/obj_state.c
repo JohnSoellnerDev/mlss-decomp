@@ -7,7 +7,6 @@
 #include "gfx/sprite_parts.h"
 #include "field/obj_state.h"
 #include "globals.h"
-#include "struct/move_bits.h"
 #include "field/obj_motion.h"
 
 /* FieldObj.flags216 bits 2-3: how many directions the object's frames face (0: one, 1: four,
@@ -80,16 +79,6 @@ void obj_set_cell_coord(struct FieldObj *obj, s32 index, u32 loadFlags)
     obj_load_record(obj->sprite, groupStart + index, loadFlags, NULL, 0);
     obj->sprite->oam.bits.flipX = flipped;
 }
-
-struct SlotBits
-{
-    u8 bit0 : 1;
-    u8 has0 : 1;
-    u8 has1 : 1;
-    u8 flip0 : 1;
-    u8 flip1 : 1;
-    u8 hi3 : 3;
-};
 
 void obj_sync_sub_slot(struct FieldObj *obj, s32 slot)
 {

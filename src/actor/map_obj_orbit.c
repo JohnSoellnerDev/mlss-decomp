@@ -19,6 +19,7 @@
 #include "structs.h"
 #include "system/ram_routines.h"
 #include "agb/libagbsyscall.h"
+#include "struct/actor_part.h"
 
 static inline void inherit_flags_77(struct MapObj *parent, struct MapObj *child)
 {
@@ -40,8 +41,8 @@ void map_view_map_obj_setup_sprites(struct MapObj *obj)
         effect_spawn_at(0x10EE, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100,
                         (struct Actor *)obj);
         obj->state = map_obj_hide_step;
-        upper = (struct MapObj *)obj_spawn((struct ActorPart *)obj->part, 0x408E, obj->baseX / 0x100,
-                                           obj->baseY / 0x100 + 1, obj->baseH / 0x100 + obj->radius,
+        upper = (struct MapObj *)obj_spawn(obj->part, 0x408E, obj->baseX / 0x100, obj->baseY / 0x100 + 1,
+                                           obj->baseH / 0x100 + obj->radius,
                                            ((u32)obj->pose->flip << 25) >> 31, 1);
         obj->sprite = upper;
         ((struct Flags78Bits *)&upper->mode78)->kind = 2;
@@ -60,8 +61,8 @@ void map_view_map_obj_setup_sprites(struct MapObj *obj)
         upper->tag = obj->tag;
         upper->pose->unk4 = 0x10;
         upper->pose->unk6 = 0x10;
-        lower = (struct MapObj *)obj_spawn((struct ActorPart *)obj->part, 0x408F, obj->baseX / 0x100,
-                                           obj->baseY / 0x100 - 1, obj->baseH / 0x100 + obj->radius,
+        lower = (struct MapObj *)obj_spawn(obj->part, 0x408F, obj->baseX / 0x100, obj->baseY / 0x100 - 1,
+                                           obj->baseH / 0x100 + obj->radius,
                                            ((u32)obj->pose->flip << 25) >> 31, 1);
         upper->sprite = lower;
         ((struct Flags78Bits *)&lower->mode78)->kind = 2;
@@ -110,7 +111,7 @@ void slide_in_step(struct MapObj *obj)
         obj->pose->unk4 = 0x140;
         obj->pose->unk6 = 0x140;
     }
-    if (obj->part->flagB4 == 0)
+    if ((s16)obj->part->body.timer == 0)
     {
         obj->pose->unk4 = 0x140;
         obj->pose->unk6 = 0x140;
@@ -163,9 +164,9 @@ void map_obj_begin_move(struct MapObj *obj)
     struct MapObj *owner = obj->owner;
     u8 *flags79;
 
-    obj->targetX = owner->part->targetX + (obj->param9C << 8);
-    obj->targetY = owner->part->targetY;
-    obj->targetH = owner->part->targetH;
+    obj->targetX = owner->part->homeX + (obj->param9C << 8);
+    obj->targetY = owner->part->homeY;
+    obj->targetH = owner->part->homeZ;
     flags79 = &obj->flags79;
     *flags79 |= 0x20;
     obj->motionSpeed = 0x200;
@@ -264,9 +265,9 @@ void map_obj_action5_spawn(struct MapObj *obj)
         sprite_set_action((struct Actor *)obj, 5, 0, 0);
         effect_spawn_at(0x12E2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100,
                         (struct Actor *)obj);
-        head = (struct MapObj *)obj_spawn((struct ActorPart *)obj->part, 0x412E, obj->baseX / 0x100 - 0x10,
-                                          obj->baseY / 0x100 + 2, obj->baseH / 0x100 + 0x30,
-                                          ((u32)obj->pose->flip << 25) >> 31, 1);
+        head =
+            (struct MapObj *)obj_spawn(obj->part, 0x412E, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
+                                       obj->baseH / 0x100 + 0x30, ((u32)obj->pose->flip << 25) >> 31, 1);
         sprite_set_action((struct Actor *)head, 1, 0, 0);
         gOrbitCurAction = 1;
         gOrbitRequestedAction = 0;
@@ -302,8 +303,8 @@ void map_obj_action5_spawn(struct MapObj *obj)
             head->targetX = head->dx << 8;
             head->targetY = head->dy << 8;
             head->targetH = head->dh << 8;
-            head->radius = obj->owner->part->targetX + 0x3000;
-            head->wait = obj->owner->part->targetY;
+            head->radius = obj->owner->part->homeX + 0x3000;
+            head->wait = obj->owner->part->homeY;
             head->param9C = 0xC;
             head->angle = 0x180;
             head->timer = 0;
@@ -316,8 +317,8 @@ void map_obj_action5_spawn(struct MapObj *obj)
             head->targetX = head->dx << 8;
             head->targetY = head->dy << 8;
             head->targetH = head->dh << 8;
-            head->radius = obj->owner->part->targetX + 0x2800;
-            head->wait = obj->owner->part->targetY;
+            head->radius = obj->owner->part->homeX + 0x2800;
+            head->wait = obj->owner->part->homeY;
             head->param9C = 0x1000;
             head->angle = 0x160;
             head->timer = 0;
@@ -337,7 +338,7 @@ void map_obj_action5_spawn(struct MapObj *obj)
         }
         tail->next = NULL;
 
-        holder = (struct MapObj *)obj_spawn((struct ActorPart *)head->part, 0x700C, obj->baseX / 0x100 - 0x10,
+        holder = (struct MapObj *)obj_spawn(head->part, 0x700C, obj->baseX / 0x100 - 0x10,
                                             obj->baseY / 0x100 + 2, 0, ((u32)obj->pose->flip << 25) >> 31, 1);
         head->sprite = holder;
         ((struct Flags79Bit0 *)&holder->flags79)->bit0 = 1;
@@ -345,9 +346,9 @@ void map_obj_action5_spawn(struct MapObj *obj)
         holder->unk75 = 0x7F;
         holder->state = NULL;
 
-        piece0 = (struct MapObj *)obj_spawn((struct ActorPart *)holder->part, 0x412F,
-                                            obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
-                                            obj->baseH / 0x100 + 0x30, ((u32)obj->pose->flip << 25) >> 31, 1);
+        piece0 = (struct MapObj *)obj_spawn(holder->part, 0x412F, obj->baseX / 0x100 - 0x10,
+                                            obj->baseY / 0x100 + 2, obj->baseH / 0x100 + 0x30,
+                                            ((u32)obj->pose->flip << 25) >> 31, 1);
         holder->sprite = piece0;
         ((struct Flags79Bit0 *)&piece0->flags79)->bit0 = 1;
         ((struct ObjFlags77 *)piece0)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
@@ -364,9 +365,9 @@ void map_obj_action5_spawn(struct MapObj *obj)
         piece0->timer = 0;
         piece0->state = (void (*)(struct MapObj *))map_obj_place_from_offsets;
 
-        piece1 = (struct MapObj *)obj_spawn((struct ActorPart *)piece0->part, 0x412F,
-                                            obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
-                                            obj->baseH / 0x100 + 0x30, ((u32)obj->pose->flip << 25) >> 31, 1);
+        piece1 = (struct MapObj *)obj_spawn(piece0->part, 0x412F, obj->baseX / 0x100 - 0x10,
+                                            obj->baseY / 0x100 + 2, obj->baseH / 0x100 + 0x30,
+                                            ((u32)obj->pose->flip << 25) >> 31, 1);
         piece0->sprite = piece1;
         ((struct Flags79Bit0 *)&piece1->flags79)->bit0 = 1;
         ((struct ObjFlags77 *)piece1)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
@@ -608,7 +609,7 @@ void map_obj_slide_by_angle(struct MapObj *obj)
                     obj->param9C);
     obj_set_sprite_offsets((struct Actor *)obj, obj->targetX, obj->targetY, obj->targetH, 0x22);
     obj->timer = (obj->timer + 4) & 0xFF;
-    if (obj->targetX < obj->owner->part->targetX - 0x3000)
+    if (obj->targetX < obj->owner->part->homeX - 0x3000)
     {
         obj->state = map_obj_orbit_dh_down;
         obj->dh = 0x30;

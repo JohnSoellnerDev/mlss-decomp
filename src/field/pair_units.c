@@ -69,13 +69,6 @@ void setup_sub_unit(struct Room *obj, struct FieldObj *brother)
     set_slot_value(0x38, -1);
 }
 
-struct Flag351Bits
-{
-    u8 lo6 : 6;
-    u8 b6 : 1;
-    u8 rest : 1;
-};
-
 struct SubTable80
 {
     s16 off0;

@@ -38,111 +38,13 @@
 #include "struct/sprite.h"
 #include "struct/obj_list_head.h"
 
-struct SlotHero
-{
-    u8 filler0[0x10];
-    struct SlotSprite *sprite;
-    u8 filler14[0x11E - 0x14];
-    u16 unk11E;
-};
-
 struct SlotWorld
 {
     u8 filler0[0x70];
-    struct SlotHero *heroA;
-    struct SlotHero *heroB;
+    struct ActorPart *heroA;
+    struct ActorPart *heroB;
     u8 filler78[0x220 - 0x78];
     struct SlotSprite *slots[2];
-};
-
-/* FrameSpr.flags12 bit by bit */
-struct SprFlags12
-{
-    u8 b0 : 1;
-    u8 mode : 2;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 hidden : 1;
-    u8 hi : 2;
-} __attribute__((packed));
-
-/* The sprite an actor draws with (FrameActor.spr). */
-struct FrameSpr
-{
-    s16 x;
-    s16 y;
-    u16 h4;
-    u16 h6;
-    u16 h8;
-    u16 hA;
-    u16 hC;
-    u8 filler0E[0x11 - 0x0E];
-    u8 lo11 : 6;
-    u8 flip6 : 1;
-    u8 flip7 : 1;
-    u8 flags12;     /* struct SprFlags12 */
-    u8 filler13[0x16 - 0x13];
-    u16 anim;
-    u8 filler18[0x1E - 0x18];
-    u8 bank : 4;
-    u8 hi1E : 4;
-    u8 filler1F;
-    u8 b20;
-    u8 b21;
-    u8 filler22;
-    u8 b23;
-};
-
-struct FrameLink
-{
-    u8 filler0[0x1C];
-    u8 flags1C;
-};
-
-/* An actor: a node of gWorld's draw list (list78), also embedded at +8 in each hero. */
-struct FrameActor
-{
-    struct FrameActor *next;
-    u32 unk4;
-    struct FrameSpr *spr;
-    u8 filler0C[0x10 - 0x0C];
-    s32 x;
-    s32 y;
-    s32 z;
-    u8 filler1C[0x28 - 0x1C];
-    struct FrameHero *owner;
-    u8 filler2C[0x30 - 0x2C];
-    struct FrameActor *link30;      /* the children (chained by their own link30) */
-    u8 filler34[0x38 - 0x34];
-    s32 savedX;
-    s32 savedY;
-    s32 savedZ;
-    u8 filler44[0x75 - 0x44];
-    u8 depth75;
-    u8 filler76[0x79 - 0x76];
-    u8 flags79;
-    u8 filler7A[0xC7 - 0x7A];
-    u8 stepXC7;
-    u8 fillerC8[0xDC - 0xC8];
-    u16 *stateDC;
-    u8 fillerE0[0xE4 - 0xE0];
-    s16 sE4;
-    u8 fillerE6[0xE8 - 0xE6];
-    struct FrameLink *linkE8;
-    u8 fillerEC[0xEE - 0xEC];
-    s16 sEE;
-    u8 fillerF0[0x10A - 0xF0];
-    u8 step10A;
-    u8 filler10B[0x116 - 0x10B];
-    u16 flags116;
-};
-
-/* A hero (gWorld->groups): a ring of heroes chained by next, with its own actor at +8. */
-struct FrameHero
-{
-    struct FrameHero *next;
-    u32 unk4;
-    struct FrameActor actor;
 };
 
 struct FrameRecTable
@@ -158,7 +60,7 @@ extern const s16 gAnimStepTable[];
 void sprite_frame_update(void)
 {
     s32 i;
-    struct FrameActor *node;
+    struct Actor *node;
 
     /* Per-frame pass over the sprite world: refreshes record flags, binds slots,
        moves grouped actors with their group leader, syncs the paired pair of heroes,
@@ -178,210 +80,212 @@ void sprite_frame_update(void)
 
     for (i = 0; i < 8; i++)
     {
-        struct FrameSpr *sprite = (struct FrameSpr *)gWorld->sprites[i];
+        struct Sprite *sprite = gWorld->sprites[i];
 
-        if (!((struct SprFlags12 *)&sprite->flags12)->hidden)
+        if (!sprite->flags.bits.refresh)
         {
-            if (((struct SprFlags12 *)&sprite->flags12)->b3)
+            if (sprite->flags.bits.animDone)
                 obj_bind_slots((struct PoolRecord *)sprite);
         }
     }
 
     for (i = 0; i < 8; i++)
     {
-        struct FrameHero *grp = (struct FrameHero *)gWorld->slots[i];
-        struct FrameHero *ring = grp->next;
+        struct ActorPart *grp = gWorld->slots[i];
+        struct ActorPart *ring = grp->link;
 
-        if (ring != NULL && grp->actor.linkE8 != NULL && (grp->actor.linkE8->flags1C & 0x80))
+        if (ring != NULL && grp->template != NULL && (grp->template->flags1C & 0x80))
         {
-            s32 dx = grp->actor.x - grp->actor.savedX;
-            s32 dy = grp->actor.y - grp->actor.savedY;
-            s32 dz = grp->actor.z - grp->actor.savedZ;
+            s32 dx = grp->body.posX - grp->body.baseX;
+            s32 dy = grp->body.posY - grp->body.baseY;
+            s32 dz = grp->body.posZ - grp->body.baseZ;
 
-            for (; ring != grp; ring = ring->next)
+            for (; ring != grp; ring = ring->link)
             {
-                ring->actor.x += dx;
-                ring->actor.y += dy;
-                ring->actor.z += dz;
+                ring->body.posX += dx;
+                ring->body.posY += dy;
+                ring->body.posZ += dz;
             }
         }
     }
 
     for (i = 0; i < 8; i++)
     {
-        struct FrameHero *grp = (struct FrameHero *)gWorld->slots[i];
-        s32 dx = grp->actor.x - grp->actor.savedX;
-        s32 dy = grp->actor.y - grp->actor.savedY;
-        s32 dz = grp->actor.z - grp->actor.savedZ;
-        struct FrameActor *child;
+        struct ActorPart *grp = gWorld->slots[i];
+        s32 dx = grp->body.posX - grp->body.baseX;
+        s32 dy = grp->body.posY - grp->body.baseY;
+        s32 dz = grp->body.posZ - grp->body.baseZ;
+        struct Actor *child;
 
-        for (child = grp->actor.link30; child != NULL; child = child->link30)
+        for (child = grp->body.child; child != NULL; child = child->child)
         {
-            if (child->flags79 & 8)
+            if (child->flags.byte & 8)
             {
-                child->x += dx;
-                child->y += dy;
-                child->z += dz;
+                child->posX += dx;
+                child->posY += dy;
+                child->posZ += dz;
             }
         }
     }
 
     if (gWorld->flagsC.byte & 0x80)
     {
-        struct FrameHero *leadHero = (struct FrameHero *)gWorld->slots[HERO_SLOT_A];
-        struct FrameActor *src;
-        struct FrameActor *dst;
-        struct FrameSpr *spr;
+        struct ActorPart *leadHero = gWorld->slots[HERO_SLOT_A];
+        struct Actor *src;
+        struct Actor *dst;
+        struct Sprite *spr;
 
-        if (leadHero->actor.sEE != 0)
+        if (leadHero->hp != 0)
         {
-            struct FrameHero *followHero;
+            struct ActorPart *followHero;
 
-            src = &leadHero->actor;
-            followHero = (struct FrameHero *)gWorld->slots[HERO_SLOT_B];
-            dst = &followHero->actor;
-            spr = dst->spr;
-            if ((spr->anim | ((spr->bank + 1) << 12)) == 0x206D)
-                followHero->actor.depth75 = leadHero->actor.depth75 + 1;
-            else if ((spr->anim | ((spr->bank + 1) << 12)) == 0x206E)
+            src = &leadHero->body;
+            followHero = gWorld->slots[HERO_SLOT_B];
+            dst = &followHero->body;
+            spr = dst->sprite;
+            if ((spr->spriteId | ((spr->banks.bits.bank + 1) << 12)) == 0x206D)
+                followHero->body.drawDepth = leadHero->body.drawDepth + 1;
+            else if ((spr->spriteId | ((spr->banks.bits.bank + 1) << 12)) == 0x206E)
             {
-                if (spr->b21 == 1 && spr->b23 <= 9)
-                    followHero->actor.depth75 = leadHero->actor.depth75 + 1;
+                if (spr->anim == 1 && spr->frame <= 9)
+                    followHero->body.drawDepth = leadHero->body.drawDepth + 1;
                 else
-                    dst->depth75 = src->depth75 - 1;
+                    dst->drawDepth = src->drawDepth - 1;
             }
-            else if ((spr->anim | ((spr->bank + 1) << 12)) == 0x2075)
+            else if ((spr->spriteId | ((spr->banks.bits.bank + 1) << 12)) == 0x2075)
             {
-                if (spr->b21 == 0)
-                    followHero->actor.depth75 = leadHero->actor.depth75 + 1;
+                if (spr->anim == 0)
+                    followHero->body.drawDepth = leadHero->body.drawDepth + 1;
                 else
-                    followHero->actor.depth75 = leadHero->actor.depth75 - 1;
+                    followHero->body.drawDepth = leadHero->body.drawDepth - 1;
             }
-            else if ((spr->anim | ((spr->bank + 1) << 12)) != 0x206C)
-                followHero->actor.depth75 = leadHero->actor.depth75 - 1;
-            else if ((spr->b21 == 2 && spr->b23 > 3) || spr->b21 == 3 || (spr->b21 == 5 && spr->b23 > 1))
-                dst->depth75 = src->depth75 - 1;
+            else if ((spr->spriteId | ((spr->banks.bits.bank + 1) << 12)) != 0x206C)
+                followHero->body.drawDepth = leadHero->body.drawDepth - 1;
+            else if ((spr->anim == 2 && spr->frame > 3) || spr->anim == 3 ||
+                     (spr->anim == 5 && spr->frame > 1))
+                dst->drawDepth = src->drawDepth - 1;
             else
-                dst->depth75 = src->depth75 + 1;
+                dst->drawDepth = src->drawDepth + 1;
         }
         else
         {
-            struct FrameHero *followHero;
+            struct ActorPart *followHero;
 
-            followHero = (struct FrameHero *)gWorld->slots[HERO_SLOT_B];
-            src = &followHero->actor;
-            dst = &leadHero->actor;
-            spr = dst->spr;
-            if ((spr->anim | ((spr->bank + 1) << 12)) == 0x203E)
-                leadHero->actor.depth75 = followHero->actor.depth75 + 1;
-            else if ((spr->anim | ((spr->bank + 1) << 12)) == 0x203F)
+            followHero = gWorld->slots[HERO_SLOT_B];
+            src = &followHero->body;
+            dst = &leadHero->body;
+            spr = dst->sprite;
+            if ((spr->spriteId | ((spr->banks.bits.bank + 1) << 12)) == 0x203E)
+                leadHero->body.drawDepth = followHero->body.drawDepth + 1;
+            else if ((spr->spriteId | ((spr->banks.bits.bank + 1) << 12)) == 0x203F)
             {
-                if (spr->b21 == 1 && spr->b23 <= 9)
-                    leadHero->actor.depth75 = followHero->actor.depth75 + 1;
+                if (spr->anim == 1 && spr->frame <= 9)
+                    leadHero->body.drawDepth = followHero->body.drawDepth + 1;
                 else
-                    dst->depth75 = src->depth75 - 1;
+                    dst->drawDepth = src->drawDepth - 1;
             }
-            else if ((spr->anim | ((spr->bank + 1) << 12)) == 0x2046)
+            else if ((spr->spriteId | ((spr->banks.bits.bank + 1) << 12)) == 0x2046)
             {
-                if (spr->b21 == 0)
-                    leadHero->actor.depth75 = followHero->actor.depth75 + 1;
+                if (spr->anim == 0)
+                    leadHero->body.drawDepth = followHero->body.drawDepth + 1;
                 else
-                    leadHero->actor.depth75 = followHero->actor.depth75 - 1;
+                    leadHero->body.drawDepth = followHero->body.drawDepth - 1;
             }
-            else if ((spr->anim | ((spr->bank + 1) << 12)) != 0x203D)
-                leadHero->actor.depth75 = followHero->actor.depth75 - 1;
-            else if ((spr->b21 == 2 && spr->b23 > 3) || spr->b21 == 3 || (spr->b21 == 5 && spr->b23 > 1))
-                dst->depth75 = src->depth75 - 1;
+            else if ((spr->spriteId | ((spr->banks.bits.bank + 1) << 12)) != 0x203D)
+                leadHero->body.drawDepth = followHero->body.drawDepth - 1;
+            else if ((spr->anim == 2 && spr->frame > 3) || spr->anim == 3 ||
+                     (spr->anim == 5 && spr->frame > 1))
+                dst->drawDepth = src->drawDepth - 1;
             else
-                dst->depth75 = src->depth75 + 1;
+                dst->drawDepth = src->drawDepth + 1;
         }
-        dst->x = src->x;
-        dst->y = src->y;
-        dst->z = src->z;
-        dst->spr->h4 = src->spr->h4;
-        dst->spr->h6 = src->spr->h6;
-        dst->spr->h8 = src->spr->h8;
-        dst->spr->hA = src->spr->hA;
-        dst->spr->hC = src->spr->hC;
-        dst->spr->flip6 = src->spr->flip6;
-        dst->spr->flip7 = src->spr->flip7;
-        ((struct SprFlags12 *)&dst->spr->flags12)->mode = ((struct SprFlags12 *)&src->spr->flags12)->mode;
-        ((struct SprFlags12 *)&dst->spr->flags12)->b4 = ((struct SprFlags12 *)&src->spr->flags12)->b4;
-        dst->spr->b20 = src->spr->b20;
+        dst->posX = src->posX;
+        dst->posY = src->posY;
+        dst->posZ = src->posZ;
+        dst->sprite->scaleX = src->sprite->scaleX;
+        dst->sprite->scaleY = src->sprite->scaleY;
+        dst->sprite->stretchX = src->sprite->stretchX;
+        dst->sprite->stretchY = src->sprite->stretchY;
+        dst->sprite->rotation = src->sprite->rotation;
+        dst->sprite->oam.flip.x = src->sprite->oam.flip.x;
+        dst->sprite->oam.flip.y = src->sprite->oam.flip.y;
+        dst->sprite->flags.bits.mode = src->sprite->flags.bits.mode;
+        dst->sprite->flags.bits.hold = src->sprite->flags.bits.hold;
+        dst->sprite->animSpeed = src->sprite->animSpeed;
     }
 
-    for (node = (struct FrameActor *)gWorld->layers; node != NULL; node = node->next)
+    for (node = gWorld->layers; node != NULL; node = node->next)
     {
-        struct FrameSpr *spr;
-        struct FrameHero *owner;
-        struct FrameHero *hero;
+        struct Sprite *spr;
+        struct ActorPart *owner;
+        struct ActorPart *hero;
 
-        node->savedX = node->x;
-        node->savedY = node->y;
-        node->savedZ = node->z;
-        spr = node->spr;
-        if (spr == NULL || ((struct SprFlags12 *)&spr->flags12)->hidden)
+        node->baseX = node->posX;
+        node->baseY = node->posY;
+        node->baseZ = node->posZ;
+        spr = node->sprite;
+        if (spr == NULL || spr->flags.bits.refresh)
             continue;
-        if (node->unk4 != 0)
+        if (node->node != 0)
         {
             spr->x = 0x78;
-            node->spr->y = 0x50;
+            node->sprite->y = 0x50;
             continue;
         }
-        owner = node->owner;
-        if (owner == NULL || &owner->actor != node)
+        owner = node->part;
+        if (owner == NULL || &owner->body != node)
         {
-            write_screen_entry(gWorld->focus24C, (struct Actor *)node);
+            write_screen_entry(gWorld->focus24C, node);
             continue;
         }
-        if (*owner->actor.stateDC == 0)
+        if (owner->setup->spriteId == 0)
             continue;
-        write_screen_entry(gWorld->focus24C, (struct Actor *)node);
-        hero = node->owner;
-        if (hero == NULL || &hero->actor != node || hero->actor.sE4 < 0)
+        write_screen_entry(gWorld->focus24C, node);
+        hero = node->part;
+        if (hero == NULL || &hero->body != node || hero->id < 0)
             continue;
-        if (hero->actor.flags116 & 0x100)
+        if (hero->status & 0x100)
         {
             const s16 *step;
             u32 frame;
-            struct FrameActor *child;
-            struct FrameHero *ring;
+            struct Actor *child;
+            struct ActorPart *ring;
 
             step = gAnimStepTable;
-            frame = hero->actor.step10A++;
+            frame = hero->shakeFrame++;
             while (step[2] < (s32)frame)
             {
                 step += 3;
                 if (step[2] == -1)
                 {
                     step = gAnimStepTable;
-                    hero->actor.step10A = 0;
+                    hero->shakeFrame = 0;
                     break;
                 }
             }
-            hero->actor.stepXC7 = step[0];
-            hero->actor.spr->x += step[0];
-            hero->actor.spr->y += step[1];
-            for (child = hero->actor.link30; child != NULL; child = child->link30)
+            hero->body.biasX = step[0];
+            hero->body.sprite->x += step[0];
+            hero->body.sprite->y += step[1];
+            for (child = hero->body.child; child != NULL; child = child->child)
             {
-                if (child->flags79 & 8)
+                if (child->flags.byte & 8)
                 {
-                    child->spr->x += step[0];
-                    child->spr->y += step[1];
+                    child->sprite->x += step[0];
+                    child->sprite->y += step[1];
                 }
             }
-            if (hero->next != NULL)
+            if (hero->link != NULL)
             {
-                for (ring = hero->next; ring != hero; ring = ring->next)
+                for (ring = hero->link; ring != hero; ring = ring->link)
                 {
-                    ring->actor.spr->x += step[0];
-                    ring->actor.spr->y += step[1];
-                    for (child = ring->actor.link30; child != NULL; child = child->link30)
+                    ring->body.sprite->x += step[0];
+                    ring->body.sprite->y += step[1];
+                    for (child = ring->body.child; child != NULL; child = child->child)
                     {
-                        if (child->flags79 & 8)
+                        if (child->flags.byte & 8)
                         {
-                            child->spr->x += step[0];
-                            child->spr->y += step[1];
+                            child->sprite->x += step[0];
+                            child->sprite->y += step[1];
                         }
                     }
                 }
@@ -389,7 +293,7 @@ void sprite_frame_update(void)
         }
         else
         {
-            hero->actor.step10A = 0;
+            hero->shakeFrame = 0;
         }
     }
 }
@@ -403,7 +307,7 @@ void update_slot_sprites(void)
     u32 bit;
     s32 mask;
     u8 *pal;
-    struct SlotHero *hero;
+    struct ActorPart *hero;
     void (*copy)(u8 *, u8 *, u32);
     u32 idx;
 
@@ -441,17 +345,17 @@ void update_slot_sprites(void)
             bit++;
         }
         pal = (u8 *)((bit << 5) + palBase);
-        hero = (struct SlotHero *)gWorld->slots[HERO_SLOT_A];
-        if (hero->sprite != obj)
+        hero = gWorld->slots[HERO_SLOT_A];
+        if ((struct SlotSprite *)hero->body.sprite != obj)
         {
-            hero = (struct SlotHero *)gWorld->slots[HERO_SLOT_B];
-            if (hero->unk11E & 2)
+            hero = gWorld->slots[HERO_SLOT_B];
+            if (hero->status & 2)
             {
                 copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
                 idx = gGlyphIndexTable[gSys.linkMode ? 0x1A : 0x19];
                 copy((u8 *)gMapTable + *(gMapTable + idx), pal, 0x20);
             }
-            else if (hero->unk11E & 1)
+            else if (hero->status & 1)
             {
                 copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
                 idx = gGlyphIndexTable[gSys.linkMode ? 0x18 : 0x17];
@@ -460,13 +364,13 @@ void update_slot_sprites(void)
         }
         else
         {
-            if (hero->unk11E & 2)
+            if (hero->status & 2)
             {
                 copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
                 idx = gGlyphIndexTable[gSys.linkMode ? 0x16 : 0x15];
                 copy((u8 *)gMapTable + *(gMapTable + idx), pal, 0x20);
             }
-            else if (hero->unk11E & 1)
+            else if (hero->status & 1)
             {
                 copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
                 idx = gGlyphIndexTable[gSys.linkMode ? 0x14 : 0x13];
@@ -549,14 +453,6 @@ struct PoolFlags
 {
     u8 bit0 : 1;
     u8 mode : 2;
-    u8 rest : 5;
-};
-
-struct PoolBits76
-{
-    u8 filler0[0x76];
-    u8 bit0 : 1;
-    u8 busy : 2;
     u8 rest : 5;
 };
 
@@ -711,378 +607,227 @@ void update_sprite_list(void)
     }
 }
 
-struct PartSlotBits7E
-{
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
-};
-
-struct PartSlotBits80
-{
-    u8 low : 5;
-    u8 top : 3;
-} __attribute__((packed));
-
-/* The part object's byte 0x1F: three 2-bit fields. */
-struct PartObjBits1F
-{
-    u8 a : 2;
-    u8 b : 2;
-    u8 c : 2;
-    u8 rest : 2;
-} __attribute__((packed));
-
-struct PartFlagBits
-{
-    u8 low : 6;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-} __attribute__((packed));
-
-struct PartKindBits
-{
-    u16 low : 7;
-    u16 kind : 2;
-    u16 rest : 7;
-} __attribute__((packed, aligned(2)));
-
-/* The part object (gWorld->obj) halfwords place_part_in_slot resets. */
-struct PartObjScale
-{
-    u8 filler0[4];
-    u16 scaleX;
-    u16 scaleY;
-    u8 filler8[0xE - 0x8];
-    u16 unkE;
-};
-
-/* The halfword holding PartKindBits, read and written whole. */
-struct PartKindWord
-{
-    u16 value;
-} __attribute__((packed, aligned(2)));
-
-/* A party slot's record as place_part_in_slot rebuilds it (gWorld->slots[n]). */
-struct SlotPartRec
-{
-    u8 filler0[0x04];
-    void *obj4;
-    void *link8; /* listed in gWorld->list78 through this field */
-    u8 filler0C[0x10 - 0x0C];
-    u8 *obj10;
-    u8 filler14[0x18 - 0x14];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    u8 filler24[0x30 - 0x24];
-    struct SlotPartRec *self;
-    u8 filler34[0x40 - 0x34];
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler4C[0x54 - 0x4C];
-    void *hook;
-    u8 filler58[0x7D - 0x58];
-    u8 unk7D;
-    u8 state;
-    u8 filler7F;
-    struct PartSlotBits80 unk80;
-    u8 unk81;
-    u8 filler82[0x98 - 0x82];
-    u16 unk98;
-    u8 filler9A[0xCB - 0x9A];
-    u8 ofsX;
-    u8 ofsY;
-    u8 ofsZ;
-    u8 fillerCE[0xD8 - 0xCE];
-    s32 homeX;
-    s32 homeY;
-    s32 homeZ;
-    u8 *setup;
-    u32 unkE8;
-    s16 mode;
-    u8 fillerEE[0xF0 - 0xEE];
-    u8 *copy;
-    u8 slot;
-    u8 unkF5;
-    u16 unkF6;
-    u16 unkF8;
-    u8 fillerFA[0xFC - 0xFA];
-    u16 unkFC;
-    u16 unkFE;
-    u8 filler100[0x102 - 0x100];
-    u16 unk102;
-    u16 unk104;
-    u16 unk106;
-    u16 unk108;
-    u16 unk10A;
-    u16 unk10C;
-    u8 filler10E[0x110 - 0x10E];
-    struct PartFlagBits flags110;
-    u8 filler111[0x11C - 0x111];
-    u16 unk11C;
-    u8 filler11E[0x120 - 0x11E];
-
-    union
-    {
-        u32 word;
-
-        struct
-        {
-            u16 lo;
-            struct PartKindBits hi;
-        } half;
-    } u120;
-
-    u8 filler124[0x12B - 0x124];
-    u8 unk12B;
-    u8 kind;
-    u8 unk12D;
-};
-
-/* gWorld fields place_part_in_slot keeps a slot's object and state in while it rebuilds it. */
-struct PartWorldState
-{
-    u8 filler0[0x88];
-    u8 anim[4];
-    u8 *obj;
-    u8 filler90[0x17E - 0x90];
-    u16 unkF6;
-    u8 filler180[0x184 - 0x180];
-    u16 unkFC;
-    u8 filler186[0x198 - 0x186];
-    struct PartFlagBits flags110;
-    u8 filler199[0x1AA - 0x199];
-    struct PartKindBits flags122;
-};
-
 /* A slot of kind 0x19 sets unk108 to its party member's base value plus a bonus from the party
  * bytes 0x8A-0x8D (0xFF = none, weights 51, 51, 76 and 102 per 256), capped at 999. */
-static inline void part_add_bonus(struct SlotPartRec *h)
+static inline void part_add_bonus(struct ActorPart *h)
 {
-    if (h != NULL && h->kind == 0x19)
+    if (h != NULL && h->gearEffect[1] == 0x19)
     {
         s32 acc = ((gParty->items[0] != 0xFF) ? gParty->items[0] * 51 : 0) +
                   ((gParty->items[1] != 0xFF) ? gParty->items[1] * 51 : 0) +
                   ((gParty->items[2] != 0xFF) ? gParty->items[2] * 0x4C : 0);
         s32 val;
-        u32 base = gParty->bros[~h->mode].stache;
+        u32 base = gParty->bros[~h->id].stache;
 
         if (gParty->items[3] != 0xFF)
             val = acc + gParty->items[3] * 0x66;
         else
             val = acc;
-        h->unk108 = base + val / 256;
-        if ((s16)h->unk108 > 999)
-            h->unk108 = 999;
+        h->stache = base + val / 256;
+        if ((s16)(u16)h->stache > 999)
+            h->stache = 999;
     }
 }
 
 u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 keep)
 {
-    struct SlotPartRec *h;
-    u8 *entry;
-    u16 *setup;
-    u8 *entrySp;
+    struct ActorPart *h;
+    struct BroStats *stats;
+    const struct PartTemplate *template;
+    struct PartSetup *heroSetup;
+    struct PartSetup *setup;
     s16 sum;
     s32 i;
     u16 setupH;
-    struct PartObjBits1F bits;
+    struct SpritePrioBits prio;
 
-    h = (struct SlotPartRec *)gWorld->slots[slot];
-    ((struct PartWorldState *)gWorld)->obj = h->obj4;
-    ((struct PartWorldState *)gWorld)->unkF6 = h->unkF6;
-    ((struct PartWorldState *)gWorld)->unkFC = h->unkFC;
-    {
-        struct PartKindWord src = *(struct PartKindWord *)&h->u120.half.hi;
-        struct PartKindWord *dst = (struct PartKindWord *)&((struct PartWorldState *)gWorld)->flags122;
-        s32 kindBits = src.value & 0x180;
-
-        dst->value = ((s16)dst->value & ~0x180) | kindBits;
-    }
-    anim_copy_state((struct AnimObj *)h, (struct AnimObj *)((struct PartWorldState *)gWorld)->anim);
-    release_object((struct ActorPart *)h);
-    task_list_remove((struct RingNode *)h);
+    h = gWorld->slots[slot];
+    gWorld->savedPart.sprite = h->sprite;
+    gWorld->savedPart.hp = h->hp;
+    gWorld->savedPart.bp = h->bp;
+    gWorld->savedPart.turns.bits.dropState = h->turns.bits.dropState;
+    anim_copy_state(h, &gWorld->savedPart);
+    release_object(h);
+    task_list_remove(h);
     ((void (*)(u32, void *, u32))gMemRoutines)(0, h, 0x130);
-    h->self = h;
-    h->obj4 = ((struct PartWorldState *)gWorld)->obj;
+    h->body.part = h;
+    h->sprite = gWorld->savedPart.sprite;
     h->slot = slot;
-    h->flags110.bit6 = s4;
-    h->mode = mode;
-    h->homeX = h->targetX = h->posX = a2 << 8;
-    h->homeY = h->targetY = h->posY = a3 << 8;
-    h->homeZ = h->targetZ = h->posZ = s0 << 8;
-    h->unk98 = 0x100;
+    h->flags110.bits.flip = s4;
+    h->id = mode;
+    h->homeX = h->body.baseX = h->body.posX = a2 << 8;
+    h->homeY = h->body.baseY = h->body.posY = a3 << 8;
+    h->homeZ = h->body.baseZ = h->body.posZ = s0 << 8;
+    h->body.unk90 = 0x100;
 
     if (mode < 0)
     {
-        u8 *obj;
+        struct Sprite *sprite;
 
         if (mode == -2)
         {
-            entry = (u8 *)gParty + 0x3C;
-            setup = gPartSetupA;
+            stats = &gParty->bros[1];
+            heroSetup = &gPartSetupA;
         }
         if (mode == -1)
         {
-            entry = (u8 *)gParty;
-            setup = gPartSetupB;
+            stats = &gParty->bros[0];
+            heroSetup = &gPartSetupB;
         }
-        obj = ((struct PartWorldState *)gWorld)->obj;
-        if (*(u16 *)(entry + 0xE) != 0)
+        sprite = gWorld->savedPart.sprite;
+        if (stats->hp != 0)
         {
             u32 kind;
             u32 pick;
 
-            h->link8 = gWorld->layers;
-            gWorld->layers = (struct Actor *)&h->link8;
-            ((struct PartSlotBits7E *)&h->state)->mode = 1;
-            obj_setup_load((struct Sprite *)obj, *setup);
-            obj_load_record((struct Sprite *)obj, 0, -1, NULL, 0);
-            kind = obj[0x25];
+            h->body.next = gWorld->layers;
+            gWorld->layers = &h->body;
+            h->body.mode.bits.side = SIDE_HERO;
+            obj_setup_load(sprite, heroSetup->spriteId);
+            obj_load_record(sprite, 0, -1, NULL, 0);
+            kind = sprite->frameCount;
             pick = rand_below(kind, mt19937_next());
-            obj_load_record((struct Sprite *)obj, 0, pick, NULL, 0);
-            bits = *(struct PartObjBits1F *)&obj[0x1F];
-            bits.a = 2;
-            bits.b = 2;
-            bits.c = 2;
-            *(struct PartObjBits1F *)&obj[0x1F] = bits;
+            obj_load_record(sprite, 0, pick, NULL, 0);
+            prio = sprite->priority.bits;
+            prio.prio0 = 2;
+            prio.prio1 = 2;
+            prio.prio2 = 2;
+            sprite->priority.bits = prio;
         }
         else
         {
-            h->state |= 6;
-            bits = *(struct PartObjBits1F *)&obj[0x1F];
-            bits.a = 0;
-            bits.b = 0;
-            bits.c = 0;
-            *(struct PartObjBits1F *)&obj[0x1F] = bits;
-            ((struct PartObjScale *)obj)->unkE = 0;
+            h->body.mode.byte |= 6;
+            prio = sprite->priority.bits;
+            prio.prio0 = 0;
+            prio.prio1 = 0;
+            prio.prio2 = 0;
+            sprite->priority.bits = prio;
+            sprite->depth = 0;
         }
-        ((struct PartFlagBits *)&obj[0x11])->bit6 = h->flags110.bit6;
-        ((struct PartObjScale *)obj)->scaleY = 0x100;
-        ((struct PartObjScale *)obj)->scaleX = 0x100;
-        h->unkF5 = entry[0x30];
-        h->unkF6 = *(u16 *)(entry + 0xE);
-        h->unkF8 = *(u16 *)(entry + 0x12);
-        h->unk106 = *(u16 *)(entry + 0x20);
-        h->unk102 = *(u16 *)(entry + 0x1C);
-        h->unk104 = *(u16 *)(entry + 0x24);
-        h->unk108 = *(u16 *)(entry + 0x28);
-        h->unkFC = *(u16 *)(entry + 0x14);
-        h->unkFE = *(u16 *)(entry + 0x18);
-        h->unk80.top = 1;
-        h->setup = (u8 *)setup;
+        sprite->oam.flip.x = h->flags110.bits.flip;
+        sprite->scaleY = 0x100;
+        sprite->scaleX = 0x100;
+        h->level = stats->level;
+        h->hp = stats->hp;
+        h->maxHp = stats->maxHp;
+        h->speed = stats->def;
+        h->pow = stats->pow;
+        h->def = stats->speed;
+        h->stache = stats->stache;
+        h->bp = stats->bp;
+        h->maxBp = stats->maxBp;
+        h->body.flags78.byte = (h->body.flags78.byte & 0x1F) | 0x20;
+        h->setup = heroSetup;
         h->unkE8 = 0;
-        h->obj10 = obj;
-        h->unk12B = entry[0x35] + 1;
-        h->kind = entry[0x37] + 1;
-        h->unk12D = entry[0x38] + 1;
+        h->body.sprite = sprite;
+        h->gearEffect[0] = stats->gearStat[1] + 1;
+        h->gearEffect[1] = stats->gearStat[3] + 1;
+        h->gearEffect[2] = stats->gearStat[4] + 1;
         part_add_bonus(h);
-        if (h->unk12D == 0x1D)
+        if (h->gearEffect[2] == 0x1D)
             gWorld->flags.bits.bit0 = 1;
     }
     else
     {
-        h->link8 = gWorld->layers;
-        gWorld->layers = (struct Actor *)&h->link8;
-        entry = (u8 *)&gPartTemplates[mode];
-        entrySp = *(u8 **)(entry + 8);
-        ((struct PartSlotBits7E *)&h->state)->mode = 2;
-        h->unk7D = entrySp[0xA];
-        h->unkF5 = entry[4];
-        h->unkF6 = *(u16 *)(entry + 6);
-        h->unkF8 = *(u16 *)(entry + 6);
-        h->unk106 = *(u16 *)(entry + 0x1A);
-        h->unkF6 = *(u16 *)(entry + 6);
-        h->unkF8 = *(u16 *)(entry + 6);
-        h->unk106 = *(u16 *)(entry + 0x1A);
-        h->unk104 = *(u16 *)(entry + 0x18);
+        h->body.next = gWorld->layers;
+        gWorld->layers = &h->body;
+        template = &gPartTemplates[mode];
+        setup = template->setup;
+        h->body.mode.bits.side = SIDE_ENEMY;
+        h->body.drawDepth = setup->drawDepth;
+        h->level = template->level;
+        h->hp = template->hp;
+        h->maxHp = template->hp;
+        h->speed = template->speed;
+        h->hp = template->hp;
+        h->maxHp = template->hp;
+        h->speed = template->speed;
+        h->def = template->def;
 
         sum = 0;
-        for (i = (s8)h->unkF5 - 1; i >= 0; i--)
+        for (i = h->level - 1; i >= 0; i--)
             sum += gLevelExpTable[0][i].inc[4] + gLevelExpTable[1][i].inc[4];
-        h->unk108 = sum / 2;
-        if (entrySp[7] != 0)
-            h->unk80.top = entrySp[7] - 1;
+        h->stache = sum / 2;
+        if (setup->affineSlot != 0)
+            h->body.flags78.bits.kind = setup->affineSlot - 1;
         else
-            ((struct Bit0Byte *)&h->unk81)->bit0 = 1;
-        h->setup = entrySp;
-        h->unkE8 = *(u32 *)(entry + 0x20);
-        h->copy = (u8 *)((struct PartTemplate *)(gWorkBuf + 0x33E0) + slot);
+            h->body.flags.bits.bit0 = 1;
+        h->setup = setup;
+        h->unkE8 = template->unk20;
+        h->template = ((struct PartTemplate *)(gWorkBuf + 0x33E0) + slot);
         ((struct PartTemplate *)(gWorkBuf + 0x33E0))[slot] = gPartTemplates[mode];
-        setupH = *(u16 *)h->setup;
+        setupH = h->setup->spriteId;
         if (setupH != 0)
         {
-            u8 *obj;
+            struct Sprite *sprite;
             u32 kind;
             u32 pick;
 
-            obj = ((struct PartWorldState *)gWorld)->obj;
-            obj_setup_load((struct Sprite *)obj, setupH);
-            obj_load_record((struct Sprite *)obj, 0, -1, NULL, 0);
-            kind = obj[0x25];
+            sprite = gWorld->savedPart.sprite;
+            obj_setup_load(sprite, setupH);
+            obj_load_record(sprite, 0, -1, NULL, 0);
+            kind = sprite->frameCount;
             pick = rand_below(kind, mt19937_next());
-            obj_load_record((struct Sprite *)obj, 0, pick, NULL, 0);
-            bits = *(struct PartObjBits1F *)&obj[0x1F];
-            bits.a = 2;
-            bits.b = 2;
-            bits.c = 2;
-            *(struct PartObjBits1F *)&obj[0x1F] = bits;
-            ((struct PartFlagBits *)&obj[0x11])->bit6 = h->flags110.bit6;
-            ((struct PartObjScale *)obj)->scaleY = 0x100;
-            ((struct PartObjScale *)obj)->scaleX = 0x100;
-            h->obj10 = obj;
+            obj_load_record(sprite, 0, pick, NULL, 0);
+            prio = sprite->priority.bits;
+            prio.prio0 = 2;
+            prio.prio1 = 2;
+            prio.prio2 = 2;
+            sprite->priority.bits = prio;
+            sprite->oam.flip.x = h->flags110.bits.flip;
+            sprite->scaleY = 0x100;
+            sprite->scaleX = 0x100;
+            h->body.sprite = sprite;
         }
-        if (gWorld->mode.bits.lo2 != 0 && *(void **)(entry + 0x10) != NULL)
+        if (gWorld->mode.bits.lo2 != 0 && template->init != NULL)
         {
-            ((void (*)(void *)) * (void **)(entry + 0x10))(h);
-            while (h->hook != NULL)
-                ((void (*)(void *))h->hook)(&h->link8);
+            template->init(h);
+            while (h->body.state != NULL)
+                h->body.state(&h->body);
         }
     }
 
-    h->unk10A = 0x100;
-    h->unk10C = 0x100;
-    h->unk11C = 0x100;
-    h->ofsX = h->setup[4];
-    h->ofsY = h->setup[5];
-    h->ofsZ = h->setup[6];
+    h->powScale = 0x100;
+    h->defScale = 0x100;
+    h->speedScale = 0x100;
+    h->body.ofsX = h->setup->ofsX;
+    h->body.ofsY = h->setup->ofsY;
+    h->body.ofsZ = h->setup->ofsZ;
     if (keep == 1)
     {
-        h->unkF6 = ((struct PartWorldState *)gWorld)->unkF6;
-        h->flags110.bit7 = ((struct PartWorldState *)gWorld)->flags110.bit7;
-        h->unkFC = ((struct PartWorldState *)gWorld)->unkFC;
-        h->u120.half.hi.kind = ((struct PartWorldState *)gWorld)->flags122.kind;
-        anim_copy_state((struct AnimObj *)((struct PartWorldState *)gWorld)->anim, (struct AnimObj *)h);
+        h->hp = gWorld->savedPart.hp;
+        h->flags110.bits.hadTurn = gWorld->savedPart.flags110.bits.hadTurn;
+        h->bp = gWorld->savedPart.bp;
+        h->turns.bits.dropState = gWorld->savedPart.turns.bits.dropState;
+        anim_copy_state(&gWorld->savedPart, h);
     }
-    if ((h->state & 6) == 2)
+    if ((h->body.mode.byte & 6) == 2)
         gWorld->unk4++;
-    else if ((h->state & 6) == 4)
+    else if ((h->body.mode.byte & 6) == 4)
         gWorld->unk5++;
     set_state_word_1780((void *)gWorld->cur, gWorld->unk5);
     if (mode < 0)
     {
-        switch (h->kind)
+        switch (h->gearEffect[1])
         {
         case 0x13:
-            anim_chance_start((struct AnimObj *)h, 0xC8);
-            h->u120.word &= 0xFFFC7FFF;
+            anim_chance_start(h, 0xC8);
+            h->turns.word &= 0xFFFC7FFF;
             break;
         case 0x14:
-            anim_bit400_step((struct AnimObj *)h, 0xC8);
-            h->u120.word &= 0xFFFC7FFF;
+            anim_bit400_step(h, 0xC8);
+            h->turns.word &= 0xFFFC7FFF;
             break;
         case 0x15:
             switch (rand_below(3, mt19937_next()))
             {
             case 0:
-                anim_chance_start((struct AnimObj *)h, 0xC8);
-                h->u120.word &= 0xFFFC7FFF;
+                anim_chance_start(h, 0xC8);
+                h->turns.word &= 0xFFFC7FFF;
                 break;
             case 1:
-                anim_bit400_step((struct AnimObj *)h, 0xC8);
-                h->u120.word &= 0xFFFC7FFF;
+                anim_bit400_step(h, 0xC8);
+                h->turns.word &= 0xFFFC7FFF;
                 break;
             }
             break;
@@ -1097,8 +842,8 @@ void release_object(struct ActorPart *part)
 {
     if (part != NULL)
     {
-        u32 modeBits = part->body.mode & 6;
-        struct StateBits *bits = (struct StateBits *)&part->body.mode;
+        u32 modeBits = part->body.mode.byte & 6;
+        struct StateBits *bits = (struct StateBits *)&part->body.mode.byte;
         struct Actor *child;
 
         if (modeBits == 2)
@@ -1121,7 +866,7 @@ void release_object(struct ActorPart *part)
         set_state_word_1780((void *)gWorld->cur, gWorld->unk5);
         bits->mode = 3;
         bits->kind = 0;
-        if (part->kind == 0x1D)
+        if (part->gearEffect[2] == 0x1D)
         {
             gWorld->flags.bits.bit0 = 0;
         }
@@ -1504,12 +1249,12 @@ struct Actor *obj_spawn(struct ActorPart *parent, u32 groupFlags, s32 x, s32 y, 
 
     group = groupFlags;
     obj = (struct Actor *)(gWorkBuf + 0x1000);
-    if (obj->mode & 6)
+    if (obj->mode.byte & 6)
     {
         do
         {
             obj = (struct Actor *)((u8 *)obj + 0xD0);
-        } while (obj->mode & 6);
+        } while (obj->mode.byte & 6);
     }
     record = (struct PoolRecord *)obj->sprite;
     ((void (*)(u32, void *, u32))gMemRoutines)(0, obj, 0xD0);
@@ -1539,7 +1284,7 @@ struct Actor *obj_spawn(struct ActorPart *parent, u32 groupFlags, s32 x, s32 y, 
         }
         ((struct RecFlags11 *)&record->flags11)->b6 = visible & 1;
     }
-    ((struct PoolFlags *)&obj->mode)->mode = 2;
+    obj->mode.bits.side = 2;
     obj->posX = x << 8;
     obj->baseX = x << 8;
     obj->posY = y << 8;
@@ -1577,7 +1322,7 @@ struct Actor *obj_spawn_linked(struct Actor *src, u16 type, struct Actor *at)
                       src->sprite->oam.bits.flipX, 1);
     child->child = src->child;
     src->child = child;
-    ((struct PoolBits76 *)child)->busy = ((struct PoolBits76 *)src)->busy;
+    child->mode.bits.side = src->mode.bits.side;
     child->flags77.bits.unk77_6 = src->flags77.bits.unk77_6;
     child->flags77.bits.unk77_5 = src->flags77.bits.unk77_5;
     child->anim = src->anim;
@@ -1614,7 +1359,7 @@ struct Actor *pool_slot_init(s32 slot, u32 height)
         u8 *base = gWorkBuf + (slot * 0xD0 + OBJ_FIXED_OFFSET);
         obj = (struct Actor *)(base + -(OBJ_FIXED_FIRST * 0xD0));
     }
-    if (((struct PoolFlags *)&obj->mode)->mode == OBJ_MODE_FIXED)
+    if (obj->mode.bits.side == OBJ_MODE_FIXED)
     {
     none:
         return NULL;
@@ -1624,7 +1369,7 @@ struct Actor *pool_slot_init(s32 slot, u32 height)
     obj->sprite = (struct Sprite *)rec;
     obj->next = gWorld->layers;
     gWorld->layers = obj;
-    ((struct PoolFlags *)&obj->mode)->mode = OBJ_MODE_FIXED;
+    obj->mode.bits.side = OBJ_MODE_FIXED;
     obj->unk90 = 0x100;
     rec->unk20 = 0x10;
     {
@@ -1652,10 +1397,10 @@ void obj_release(struct Actor *obj)
         u8 *stateFlags;
         u32 onRelease;
 
-        ((struct StateBits *)&obj->mode)->kind = 0;
+        obj->mode.bits.hold = 0;
         obj_list_remove(obj);
         onRelease = (u32)obj->handler68;
-        stateFlags = &obj->mode;
+        stateFlags = &obj->mode.byte;
         if (onRelease != 0 && onRelease != (u32)obj_release)
         {
             ((void (*)(void *))onRelease)(obj);
@@ -1992,7 +1737,7 @@ u16 *emit_active_parts_oam(u16 *oam)
                 offset_three_words(gWorld->focus24C, &screenX, &screenY, &screenZ, 0);
                 if (screenX < -64 || screenY < -64 || screenX > 304 || screenY > 224)
                     continue;
-                src = gWorld->frames[obj->flags78 >> 5];
+                src = gWorld->frames[obj->flags78.byte >> 5];
                 left = *src++;
                 for (left--; left != -1; left--)
                 {
@@ -2013,10 +1758,10 @@ u16 *emit_active_parts_oam(u16 *oam)
         entryX = obj->baseX / 256 + obj->biasX;
         entryY = obj->baseY / 256;
         entryZ = 0;
-        offset_three_words((u8 *)gWorld->focus24C, &entryX, &entryY, &entryZ, 0);
+        offset_three_words(gWorld->focus24C, &entryX, &entryY, &entryZ, 0);
         if (entryX < -64 || entryY < -64 || entryX > 304 || entryY > 224)
             continue;
-        frame = gWorld->frames[obj->flags78 >> 5];
+        frame = gWorld->frames[obj->flags78.byte >> 5];
         quadCount = *frame++;
         if (obj->baseZ == 0 || (noScale = obj->flags.byte & 2) != 0)
         {

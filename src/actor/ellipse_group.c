@@ -16,21 +16,6 @@
 #include "structs.h"
 #include "battle/partner_contact.h"
 
-struct MemberData
-{
-    u8 filler0[0x1C];
-    u8 flags;
-};
-
-struct ChainMember
-{
-    struct ChainMember *next;
-    u8 filler4[0x10 - 0x4];
-    u8 *anim;
-    u8 fillerR14[0xF0 - 0x14];
-    struct MemberData *mdata;
-};
-
 extern s32 step_motion(struct Actor *body);
 void place_targets(struct Actor *obj, s32 toX, s32 toY, s32 toH, s32 speed);
 extern s32 candidates_advance_progress(struct Actor *body);
@@ -64,14 +49,14 @@ void build_part_chain(struct Actor *body)
         sprite_set_action(body, 0x19, 0, 0);
         body->sprite->flags.bits.mode = 0;
         part = obj_spawn_linked(body, 0x4032, NULL);
-        part->flags78 = (part->flags78 & 0x1F) | 0x40;
+        part->flags78.byte = (part->flags78.byte & 0x1F) | 0x40;
         part->flags.bits.bit1 = 1;
         part->state = arrange_group_on_ellipse;
         part = obj_spawn_linked(part, 0x4031, NULL);
-        part->flags78 = (part->flags78 & 0x1F) | 0x40;
+        part->flags78.byte = (part->flags78.byte & 0x1F) | 0x40;
         part->flags.bits.bit1 = 1;
         part = obj_spawn_linked(part, 0x4033, NULL);
-        part->flags78 = (part->flags78 & 0x1F) | 0x40;
+        part->flags78.byte = (part->flags78.byte & 0x1F) | 0x40;
         part->flags.bits.bit1 = 1;
         obj_list_push_default(part);
         link = &part->nodes;
@@ -88,7 +73,7 @@ void build_part_chain(struct Actor *body)
         node->next = NULL;
         part->state = place_chain_nodes;
         part = obj_spawn_linked(part, 0x4033, NULL);
-        part->flags78 = (part->flags78 & 0x1F) | 0x40;
+        part->flags78.byte = (part->flags78.byte & 0x1F) | 0x40;
         part->flags.bits.bit1 = 1;
         obj_list_push_default(part);
         set_slot_value(0xD5, -1);
@@ -206,7 +191,7 @@ void orbit_parts_sway(struct Actor *body)
     s32 poseA;
     s32 poseB;
     struct Actor *group;
-    struct ChainMember *member;
+    struct ActorPart *member;
     u16 angle;
     s32 velocity;
     s16 offset;
@@ -224,13 +209,13 @@ void orbit_parts_sway(struct Actor *body)
     if ((offset < 0 && (s16)oldOffset > 0) || (offset > 0 && (s16)oldOffset < 0))
         set_slot_value(0x47, -1);
 
-    member = (struct ChainMember *)body->part;
-    if ((member->mdata->flags & 0x80) == 0)
+    member = body->part;
+    if ((member->template->flags1C & 0x80) == 0)
     {
         do
         {
-            member = member->next;
-        } while ((member->mdata->flags & 0x80) == 0);
+            member = member->link;
+        } while ((member->template->flags1C & 0x80) == 0);
     }
 
     angle = body->targetX;
@@ -238,13 +223,13 @@ void orbit_parts_sway(struct Actor *body)
     {
         if (body->dh < 30)
         {
-            if (member->anim[0x21] != 0x28)
-                sprite_set_action((struct Actor *)((u8 *)member + 8), 0x28, 0, 0);
+            if (member->body.sprite->anim != 0x28)
+                sprite_set_action(&member->body, 0x28, 0, 0);
         }
         else
         {
-            if (member->anim[0x21] != 0x27)
-                sprite_set_action((struct Actor *)((u8 *)member + 8), 0x27, 0, 0);
+            if (member->body.sprite->anim != 0x27)
+                sprite_set_action(&member->body, 0x27, 0, 0);
         }
     }
 
@@ -252,13 +237,13 @@ void orbit_parts_sway(struct Actor *body)
     {
         if (body->child->dh < 30)
         {
-            if (member->anim[0x21] != 0x28)
-                sprite_set_action((struct Actor *)((u8 *)member + 8), 0x28, 0, 0);
+            if (member->body.sprite->anim != 0x28)
+                sprite_set_action(&member->body, 0x28, 0, 0);
         }
         else
         {
-            if (member->anim[0x21] != 0x27)
-                sprite_set_action((struct Actor *)((u8 *)member + 8), 0x27, 0, 0);
+            if (member->body.sprite->anim != 0x27)
+                sprite_set_action(&member->body, 0x27, 0, 0);
         }
     }
 
@@ -266,13 +251,13 @@ void orbit_parts_sway(struct Actor *body)
     {
         if (body->dh < 30)
         {
-            if (member->anim[0x21] != 0x28)
-                sprite_set_action((struct Actor *)((u8 *)member + 8), 0x28, 0, 0);
+            if (member->body.sprite->anim != 0x28)
+                sprite_set_action(&member->body, 0x28, 0, 0);
         }
         else
         {
-            if (member->anim[0x21] != 0x27)
-                sprite_set_action((struct Actor *)((u8 *)member + 8), 0x27, 0, 0);
+            if (member->body.sprite->anim != 0x27)
+                sprite_set_action(&member->body, 0x27, 0, 0);
         }
     }
 
@@ -280,13 +265,13 @@ void orbit_parts_sway(struct Actor *body)
     {
         if (body->child->dh < 30)
         {
-            if (member->anim[0x21] != 0x28)
-                sprite_set_action((struct Actor *)((u8 *)member + 8), 0x28, 0, 0);
+            if (member->body.sprite->anim != 0x28)
+                sprite_set_action(&member->body, 0x28, 0, 0);
         }
         else
         {
-            if (member->anim[0x21] != 0x27)
-                sprite_set_action((struct Actor *)((u8 *)member + 8), 0x27, 0, 0);
+            if (member->body.sprite->anim != 0x27)
+                sprite_set_action(&member->body, 0x27, 0, 0);
         }
     }
 

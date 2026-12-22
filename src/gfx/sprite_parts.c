@@ -75,15 +75,6 @@ void setup_sprite_buffers(u8 mask)
 
 extern void (*gRamDecompressRoutine)(const void *src, void *dst); /* the RAM copy of the decompressor */
 
-/* The sprite's 9-bit tile count at +0x28, set from the record table header (its top bit is bit 0
- * of flags29) */
-struct SpriteTileCount
-{
-    u8 filler0[0x28];
-    u16 count : 9;
-    u16 rest : 7;
-};
-
 void obj_load_record(struct Sprite *obj, u32 id, s32 cell, void (*cb)(void *, s32), s32 cbArg)
 {
     u8 *tab = obj->animSet;
@@ -707,17 +698,6 @@ struct OamPart
     s8 dy;
     u8 tile;
     u8 flags;
-};
-
-/* RecObj seen with its ctrl halfword (0x10) as bit-fields. */
-struct RecObjCtrl
-{
-    u8 filler0[0x10];
-    u16 lo : 6;
-    u16 slots : 4;
-    u16 objBits : 4;
-    u16 hflip : 1;
-    u16 vflip : 1;
 };
 
 /* The lowest bit of v's low byte is clear. */

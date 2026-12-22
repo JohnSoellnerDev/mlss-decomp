@@ -226,7 +226,7 @@ void cam_update(struct IrisObj *cam, u32 mode)
         cam->y -= 0x400;
     if ((cam->flags & 1) && (cam->flags & 8))
     {
-        if ((*(s16 *)&cam->flags & IRIS_FLAG_GROWING))
+        if (((s16)cam->flags & IRIS_FLAG_GROWING))
         {
             cam->base += cam->steps;
             if (cam->base >= cam->value)
@@ -292,10 +292,10 @@ void obj_place_on_screen(struct IrisObj *obj, struct CamXY *cam)
     frozen = (s16)(obj->flags & 0x20);
     if (frozen == 0)
     {
-        if (*(s16 *)&obj->count > 0)
+        if ((s16)obj->count > 0)
         {
             obj->count += 12;
-            if (*(s16 *)&obj->count > 0xFF)
+            if ((s16)obj->count > 0xFF)
             {
                 obj->count = 0;
             }
@@ -310,7 +310,7 @@ void obj_place_on_screen(struct IrisObj *obj, struct CamXY *cam)
             obj->unk20 = wobble;
             obj->field18.vy = wobble;
             obj->x += *(s16 *)&obj->z;
-            obj->y += *(s16 *)&obj->field18.vy;
+            obj->y += (s16)obj->field18.vy;
         }
     }
     obj->posX = -(cam->x + obj->x);

@@ -21,9 +21,47 @@ union ActorCcByte
  * while a move is being set up) */
 #define ACTOR_MOTION_DONE 0x20
 
-/* Actor.mode bits 1-2: 2 or 4 means that the actor is in play */
-#define MODE_IS_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
-#define ACTOR_ACTIVE(actor) MODE_IS_ACTIVE((actor)->mode)
+/* Actor.mode as bits */
+struct ActorModeBits
+{
+    u8 savedFlip : 1; /* the sprite's flip while a script turns it (slot_cmds) */
+    u8 side : 2; /* enum ActorSide */
+    u8 hold : 3; /* not 0: the action is to be broken off */
+    u8 bit6 : 1;
+    u8 bit7 : 1;
+} __attribute__((packed));
+
+union ActorModeByte
+{
+    u8 byte;
+    struct ActorModeBits bits;
+} __attribute__((packed));
+
+/* ActorModeBits.side of a battler's body */
+enum ActorSide
+{
+    SIDE_NONE = 0,
+    SIDE_HERO = 1,
+    SIDE_ENEMY = 2,
+    SIDE_OUT = 3 /* defeated or not there */
+};
+
+/* a hero or an enemy that is in play */
+#define MODE_IS_ACTIVE(mode) (((mode) & 6) == SIDE_HERO << 1 || ((mode) & 6) == SIDE_ENEMY << 1)
+#define ACTOR_ACTIVE(actor) MODE_IS_ACTIVE((actor)->mode.byte)
+
+/* Actor.flags78 as bits */
+struct ActorFlags78Bits
+{
+    u8 low5 : 5;
+    u8 kind : 3;
+} __attribute__((packed));
+
+union ActorFlags78Byte
+{
+    u8 byte;
+    struct ActorFlags78Bits bits;
+} __attribute__((packed));
 
 /* Actor.flags as bits */
 struct ActorFlagsBits
@@ -100,9 +138,9 @@ struct Actor
     u16 unk72;
     u8 drawGroup;
     u8 drawDepth; /* within the group */
-    u8 mode;
+    union ActorModeByte mode;
     union ActorFlags77Byte flags77;
-    u8 flags78;
+    union ActorFlags78Byte flags78;
     union ActorFlagsByte flags; /* pool objects: 8 = released together with its owner's object */
     s16 motionStart; /* start_motion: frames of the move, or 0 to work them out from motionSpeed */
     s16 motionSpeed; /* start_motion: speed when motionStart is 0 */
@@ -126,11 +164,10 @@ struct Actor
     struct Actor *attacker; /* 0xB4: object that last hit this actor */
     u16 jumpInit;
     u16 damage; /* 0xBA: hit/popup value */
-    u16 unkBC;
-    u8 popupShown; /* 1 while number_popup shows this object's number */
-    u8 fillerBF;
-    u16 unkC0;
-    u8 unkC2;
+    s16 popupX; /* where its number popup starts, in pixels */
+    s16 popupY; /* the low byte is 1 while number_popup shows the number */
+    s16 popupZ;
+    u8 popupKind;
     s8 ofsX; /* offset (pixels) of the point others aim at */
     s8 ofsY;
     s8 ofsZ; /* height of its top above posZ: number popups and markers are raised by it */

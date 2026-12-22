@@ -8,13 +8,10 @@
 #include "struct/anim_task.h"
 #include "struct/dialog_voice.h"
 #include "struct/oam_node.h"
-#include "struct/world_obj.h"
 #include "struct/status_obj.h"
 #include "struct/sys.h"
-#include "struct/battle_obj.h"
 #include "struct/sprite.h"
 #include "struct/bits7_e.h"
-#include "struct/fig.h"
 #include "structs.h"
 #include "actor/actor_candidates.h"
 #include "battle/battle_display.h"
@@ -34,21 +31,7 @@
 #include "globals.h"
 #include "struct/obj_list_head.h"
 #include "struct/task_node.h"
-
-/* An AnimObj with its 3-bit fields at 0x120-0x122 spelled out (unk120, unk121, flags) */
-struct AnimObjFields
-{
-    u8 filler0[0x120];
-    u32 field0 : 3;
-    u32 field1 : 3;
-    u32 field2 : 3;
-    u32 field3 : 3;
-    u32 field4 : 3;
-    u32 field5 : 3;
-    u32 field6 : 3;
-    u32 field7 : 1;
-    u32 rest : 10;
-};
+#include "struct/actor_part.h"
 
 /* AnimObj.bits: the battle statuses a figure has, set by the anim_* functions anim_dispatch picks. */
 enum AnimStatusBits
@@ -71,19 +54,19 @@ enum AnimStatusBits
 extern s8 gPoseChancePct[];
 
 /* Looks up and caches the figure's lowest-order pose once (flags bit 6 marks it cached). */
-static inline void anim_cache_lowest_pose(struct AnimObj *obj)
+static inline void anim_cache_lowest_pose(struct ActorPart *obj)
 {
-    if ((obj->flags & 0x40) == 0)
+    if ((obj->turns.bytes[2] & 0x40) == 0)
     {
-        obj->lowestPose = find_lowest_order_pose((struct Actor *)((u8 *)obj + 8));
-        ((struct AnimFlags *)&obj->flags)->bit6 = 1;
+        obj->lowestPose = find_lowest_order_pose(&obj->body);
+        ((struct AnimFlags *)&obj->turns.bytes[2])->bit6 = 1;
     }
 }
 
 /* Inflicts the first status the mask asks for (in this order, C before B) and returns what its
  * anim_* function returns (1: it took hold), or 0 when the mask names none. value is the hit
  * chance in percent, or the factor for the anim_set_motion_* ones, whose chance is extra. */
-s32 anim_dispatch(struct AnimObj *obj, u32 mask, s32 value, u32 extra)
+s32 anim_dispatch(struct ActorPart *obj, u32 mask, s32 value, u32 extra)
 {
     if (mask & ANIM_STATUS_BIT1)
     {
@@ -142,19 +125,19 @@ s32 anim_dispatch(struct AnimObj *obj, u32 mask, s32 value, u32 extra)
 
 /* Copies an animation object's state (its two factors, bits, the eight fields and the four bytes
  * at 0x126-0x12A) from src to dst, so dst continues the same animation. */
-void anim_copy_state(struct AnimObj *src, struct AnimObj *dst)
+void anim_copy_state(struct ActorPart *src, struct ActorPart *dst)
 {
-    dst->factor10A = src->factor10A;
-    dst->factor10C = src->factor10C;
-    dst->bits = src->bits;
-    ((struct AnimObjFields *)dst)->field0 = ((struct AnimObjFields *)src)->field0;
-    ((struct AnimObjFields *)dst)->field1 = ((struct AnimObjFields *)src)->field1;
-    ((struct AnimObjFields *)dst)->field2 = ((struct AnimObjFields *)src)->field2;
-    ((struct AnimObjFields *)dst)->field3 = ((struct AnimObjFields *)src)->field3;
-    ((struct AnimObjFields *)dst)->field4 = ((struct AnimObjFields *)src)->field4;
-    ((struct AnimObjFields *)dst)->field5 = ((struct AnimObjFields *)src)->field5;
-    ((struct AnimObjFields *)dst)->field6 = ((struct AnimObjFields *)src)->field6;
-    ((struct AnimObjFields *)dst)->field7 = ((struct AnimObjFields *)src)->field7;
+    dst->powScale = src->powScale;
+    dst->defScale = src->defScale;
+    dst->status = src->status;
+    dst->turns.bits.status0 = src->turns.bits.status0;
+    dst->turns.bits.pow = src->turns.bits.pow;
+    dst->turns.bits.def = src->turns.bits.def;
+    dst->turns.bits.speed = src->turns.bits.speed;
+    dst->turns.bits.status8 = src->turns.bits.status8;
+    dst->turns.bits.status10 = src->turns.bits.status10;
+    dst->turns.bits.status12 = src->turns.bits.status12;
+    dst->turns.bits.bit21 = src->turns.bits.bit21;
     dst->unk126 = src->unk126;
     dst->unk128 = src->unk128;
     dst->unk129 = src->unk129;
@@ -167,7 +150,7 @@ void anim_copy_state(struct AnimObj *src, struct AnimObj *dst)
  * (part[0x1C] bits 2-3) has a 0% entry in gPoseChancePct, is always hit at 100%, and otherwise
  * loses a third of the missing percent; without a 0x100/0x200 status it also gets unk128 = 0xFF
  * and unk126 = 1. */
-s32 anim_bit1_chance(struct AnimObj *obj, s32 chance)
+s32 anim_bit1_chance(struct ActorPart *obj, s32 chance)
 {
     u8 *party;
     u8 *member;
@@ -177,14 +160,14 @@ s32 anim_bit1_chance(struct AnimObj *obj, s32 chance)
     s32 roll;
     s32 hit;
 
-    if (obj->bits & ANIM_STATUS_BIT1)
+    if (obj->status & ANIM_STATUS_BIT1)
     {
         return 0;
     }
-    if (obj->index < 0)
+    if (obj->id < 0)
     {
         party = (u8 *)gParty;
-        hero = ~obj->index;
+        hero = ~obj->id;
         member = party + (((hero << 4) - hero) << 2);
         gear = member[0x37];
         if (gear != 0xF)
@@ -206,7 +189,7 @@ s32 anim_bit1_chance(struct AnimObj *obj, s32 chance)
     }
     else
     {
-        resist = 100 - gPoseChancePct[((*(u8 **)&obj->unkF0)[0x1C] >> 2) & 3];
+        resist = 100 - gPoseChancePct[((*(u8 **)&obj->template)[0x1C] >> 2) & 3];
         if (resist == 100)
         {
             return 0;
@@ -226,14 +209,14 @@ s32 anim_bit1_chance(struct AnimObj *obj, s32 chance)
                 return 0;
             }
         }
-        if ((obj->bits & (ANIM_STATUS_BIT100 | ANIM_STATUS_BIT200)) == 0)
+        if ((obj->status & (ANIM_STATUS_BIT100 | ANIM_STATUS_BIT200)) == 0)
         {
             obj->unk128 = 0xFF;
             obj->unk126 = 1;
         }
     }
-    obj->bits = (obj->bits & ~(ANIM_STATUS_BIT1 | ANIM_STATUS_BIT2) & 0xFFFF) | ANIM_STATUS_BIT1;
-    ((struct AnimFlags77 *)&obj->unk120)->low3 = 4;
+    obj->status = (obj->status & ~(ANIM_STATUS_BIT1 | ANIM_STATUS_BIT2) & 0xFFFF) | ANIM_STATUS_BIT1;
+    obj->turns.bits.status0 = 4;
     return 1;
 }
 
@@ -243,7 +226,7 @@ s32 anim_bit1_chance(struct AnimObj *obj, s32 chance)
  * when its resistance class (part[0x1C] bits 2-3) has a 0% entry in gPoseChancePct, is always
  * hit at 100%, and otherwise loses a third of the missing percent; without a 0x100/0x200 status
  * it also gets unk128 = 0xFF and unk126 = 1. */
-s32 anim_bit2_chance(struct AnimObj *obj, s32 chance)
+s32 anim_bit2_chance(struct ActorPart *obj, s32 chance)
 {
     u8 *party;
     u8 *member;
@@ -253,14 +236,14 @@ s32 anim_bit2_chance(struct AnimObj *obj, s32 chance)
     s32 roll;
     s32 hit;
 
-    if (obj->bits & ANIM_STATUS_BIT2)
+    if (obj->status & ANIM_STATUS_BIT2)
     {
         return 0;
     }
-    if (obj->index < 0)
+    if (obj->id < 0)
     {
         party = (u8 *)gParty;
-        hero = ~obj->index;
+        hero = ~obj->id;
         member = party + (((hero << 4) - hero) << 2);
         gear = member[0x37];
         if (gear != 0xF)
@@ -282,7 +265,7 @@ s32 anim_bit2_chance(struct AnimObj *obj, s32 chance)
     }
     else
     {
-        resist = 100 - gPoseChancePct[((*(u8 **)&obj->unkF0)[0x1C] >> 2) & 3];
+        resist = 100 - gPoseChancePct[((*(u8 **)&obj->template)[0x1C] >> 2) & 3];
         if (resist == 100)
         {
             return 0;
@@ -302,20 +285,20 @@ s32 anim_bit2_chance(struct AnimObj *obj, s32 chance)
                 return 0;
             }
         }
-        if ((obj->bits & (ANIM_STATUS_BIT100 | ANIM_STATUS_BIT200)) == 0)
+        if ((obj->status & (ANIM_STATUS_BIT100 | ANIM_STATUS_BIT200)) == 0)
         {
             obj->unk128 = 0xFF;
             obj->unk126 = 1;
         }
     }
-    obj->bits = (obj->bits & ~(ANIM_STATUS_BIT1 | ANIM_STATUS_BIT2) & 0xFFFF) | ANIM_STATUS_BIT2;
-    ((struct AnimFlags77 *)&obj->unk120)->low3 = 0;
+    obj->status = (obj->status & ~(ANIM_STATUS_BIT1 | ANIM_STATUS_BIT2) & 0xFFFF) | ANIM_STATUS_BIT2;
+    obj->turns.bits.status0 = 0;
     return 1;
 }
 
 extern s8 gAnimPhaseBasePct[];
 
-s32 anim_bit100_step(struct AnimObj *obj, s32 value)
+s32 anim_bit100_step(struct ActorPart *obj, s32 value)
 {
     u8 *party;
     u8 *entry;
@@ -330,14 +313,14 @@ s32 anim_bit100_step(struct AnimObj *obj, s32 value)
     u32 result;
     s16 *stat;
 
-    if (obj->bits & ANIM_STATUS_BIT100)
+    if (obj->status & ANIM_STATUS_BIT100)
     {
         return 0;
     }
-    if (obj->index < 0)
+    if (obj->id < 0)
     {
         party = (u8 *)gParty;
-        actor = ~obj->index;
+        actor = ~obj->id;
         entry = party + (((actor << 4) - actor) << 2);
         kind = entry[0x37];
         world = gWorld;
@@ -353,9 +336,9 @@ s32 anim_bit100_step(struct AnimObj *obj, s32 value)
         {
             penalty = 0x1E;
         }
-        stat = &((struct AnimObj *)world->active)->unk108;
+        stat = &world->active->stache;
         divisor = *stat;
-        stat = &obj->unk108;
+        stat = &obj->stache;
         rate = (*stat << 8) / divisor;
         chance = 100 - value;
         chance = (rate * chance) / 0x100;
@@ -376,15 +359,15 @@ s32 anim_bit100_step(struct AnimObj *obj, s32 value)
                 result = 2;
             }
         }
-        ((struct AnimMode121 *)(&obj->unk121))->mid = result;
-        if (((struct AnimMode121 *)(&obj->unk121))->mid == 0)
+        obj->turns.bits.status8 = result;
+        if (((struct AnimMode121 *)(&obj->turns.bytes[1]))->mid == 0)
         {
             return 0;
         }
     }
     else
     {
-        limit = 100 - gAnimPhaseBasePct[((*(u8 **)&obj->unkF0)[0x1C] >> 4) & 3];
+        limit = 100 - gAnimPhaseBasePct[((*(u8 **)&obj->template)[0x1C] >> 4) & 3];
         if (limit == 100)
         {
             result = 0;
@@ -413,19 +396,19 @@ s32 anim_bit100_step(struct AnimObj *obj, s32 value)
                 }
             }
         }
-        ((struct AnimMode121 *)(&obj->unk121))->mid = result;
-        if (((struct AnimMode121 *)(&obj->unk121))->mid == 0)
+        obj->turns.bits.status8 = result;
+        if (((struct AnimMode121 *)(&obj->turns.bytes[1]))->mid == 0)
         {
             return 0;
         }
         obj->unk128 = 0xFF;
         obj->unk126 = 1;
-        if ((obj->flags & 0x40) == 0)
+        if ((obj->turns.bytes[2] & 0x40) == 0)
         {
             anim_cache_lowest_pose(obj);
         }
     }
-    obj->bits = (obj->bits & (~(ANIM_STATUS_BIT100 | ANIM_STATUS_BIT200))) | ANIM_STATUS_BIT100;
+    obj->status = (obj->status & (~(ANIM_STATUS_BIT100 | ANIM_STATUS_BIT200))) | ANIM_STATUS_BIT100;
     return 1;
 }
 
@@ -435,7 +418,7 @@ extern s8 gPoseKindPct[];
  * set while bit 0x100 or 0x200 is already on, and the chance is lowered by 30 for
  * kind 0x10 and by 60 for kind 0x12 before the roll against half of it. Returns 1
  * when the status was set. */
-s32 anim_bit200_step(struct AnimObj *obj, s32 chance)
+s32 anim_bit200_step(struct ActorPart *obj, s32 chance)
 {
     u8 *party;
     u8 *entry;
@@ -443,12 +426,12 @@ s32 anim_bit200_step(struct AnimObj *obj, s32 chance)
     u8 kind;
     s32 half;
 
-    if (obj->bits & (ANIM_STATUS_BIT100 | ANIM_STATUS_BIT200))
+    if (obj->status & (ANIM_STATUS_BIT100 | ANIM_STATUS_BIT200))
     {
         return 0;
     }
     party = (u8 *)gParty;
-    partyIdx = ~obj->index;
+    partyIdx = ~obj->id;
     entry = party + (((partyIdx << 4) - partyIdx) << 2);
     kind = entry[0x37];
     if (kind != 0x10)
@@ -467,8 +450,8 @@ s32 anim_bit200_step(struct AnimObj *obj, s32 chance)
     {
         return 0;
     }
-    obj->bits |= ANIM_STATUS_BIT200;
-    ((struct AnimMode121 *)&obj->unk121)->mid = 1;
+    obj->status |= ANIM_STATUS_BIT200;
+    obj->turns.bits.status8 = 1;
     return 1;
 }
 
@@ -477,11 +460,11 @@ s32 anim_bit200_step(struct AnimObj *obj, s32 chance)
  * out, unless it is a hero whose unk12C is 0x13 or 0x14 (anim_end_mode gives those their status
  * back); otherwise it gets 0x400. Both of those last cases also set the timed mode (4) in the
  * 3-bit field at bits 15-17 of the word at 0x120, which anim_end_mode ends. */
-s32 anim_bit400_step(struct AnimObj *obj, s32 chance)
+s32 anim_bit400_step(struct ActorPart *obj, s32 chance)
 {
     u16 oldBits;
 
-    if (obj->bits & ANIM_STATUS_BIT400)
+    if (obj->status & ANIM_STATUS_BIT400)
     {
         return 0;
     }
@@ -489,25 +472,25 @@ s32 anim_bit400_step(struct AnimObj *obj, s32 chance)
     {
         return 0;
     }
-    oldBits = obj->bits;
-    obj->bits = oldBits & ~(ANIM_STATUS_BIT400 | ANIM_STATUS_BIT800) & 0xFFFF;
+    oldBits = obj->status;
+    obj->status = oldBits & ~(ANIM_STATUS_BIT400 | ANIM_STATUS_BIT800) & 0xFFFF;
     if ((oldBits & ANIM_STATUS_BIT800) == 0)
     {
-        if ((obj->flags & 0x40) == 0)
+        if ((obj->turns.bytes[2] & 0x40) == 0)
         {
-            obj->lowestPose = find_lowest_order_pose((struct Actor *)((u8 *)obj + 8));
-            ((struct AnimFlags *)&obj->flags)->bit6 = 1;
+            obj->lowestPose = find_lowest_order_pose(&obj->body);
+            obj->turns.bits.poseCached = 1;
         }
         obj->unk128 = 0xFF;
         obj->unk126 = 1;
         obj->unk12A = 1;
-        obj->bits |= ANIM_STATUS_BIT400;
+        obj->status |= ANIM_STATUS_BIT400;
     }
-    else if ((u8)(obj->unk12C - 0x13) > 1)
+    else if ((u8)(obj->gearEffect[1] - 0x13) > 1)
     {
         return 1;
     }
-    *(u32 *)((u8 *)obj + 0x120) = (*(u32 *)((u8 *)obj + 0x120) & 0xFFFC7FFF) | 0x20000;
+    obj->turns.word = (obj->turns.word & 0xFFFC7FFF) | 0x20000;
     return 1;
 }
 
@@ -516,11 +499,11 @@ s32 anim_bit400_step(struct AnimObj *obj, s32 chance)
  * out, unless it is a hero whose unk12C is 0x13 or 0x14 (anim_end_mode gives those their status
  * back); otherwise it gets 0x800. Both of those last cases also set the timed mode (4) in the
  * 3-bit field at bits 15-17 of the word at 0x120, which anim_end_mode ends. */
-s32 anim_chance_start(struct AnimObj *obj, s32 chance)
+s32 anim_chance_start(struct ActorPart *obj, s32 chance)
 {
     u16 oldBits;
 
-    if (obj->bits & ANIM_STATUS_BIT800)
+    if (obj->status & ANIM_STATUS_BIT800)
     {
         return 0;
     }
@@ -528,34 +511,34 @@ s32 anim_chance_start(struct AnimObj *obj, s32 chance)
     {
         return 0;
     }
-    oldBits = obj->bits;
-    obj->bits = oldBits & ~(ANIM_STATUS_BIT400 | ANIM_STATUS_BIT800) & 0xFFFF;
+    oldBits = obj->status;
+    obj->status = oldBits & ~(ANIM_STATUS_BIT400 | ANIM_STATUS_BIT800) & 0xFFFF;
     if ((oldBits & ANIM_STATUS_BIT400) == 0)
     {
-        if ((obj->flags & 0x40) == 0)
+        if ((obj->turns.bytes[2] & 0x40) == 0)
         {
-            obj->lowestPose = find_lowest_order_pose((struct Actor *)((u8 *)obj + 8));
-            ((struct AnimFlags *)&obj->flags)->bit6 = 1;
+            obj->lowestPose = find_lowest_order_pose(&obj->body);
+            obj->turns.bits.poseCached = 1;
         }
         obj->unk128 = 0xFF;
         obj->unk126 = 1;
         obj->unk12A = 1;
-        obj->bits |= ANIM_STATUS_BIT800;
+        obj->status |= ANIM_STATUS_BIT800;
     }
-    else if ((u8)(obj->unk12C - 0x13) > 1)
+    else if ((u8)(obj->gearEffect[1] - 0x13) > 1)
     {
         return 1;
     }
-    *(u32 *)((u8 *)obj + 0x120) = (*(u32 *)((u8 *)obj + 0x120) & 0xFFFC7FFF) | 0x20000;
+    obj->turns.word = (obj->turns.word & 0xFFFC7FFF) | 0x20000;
     return 1;
 }
 
-static inline void motion_prepare(struct AnimObj *obj)
+static inline void motion_prepare(struct ActorPart *obj)
 {
-    if ((obj->flags & 0x40) == 0)
+    if ((obj->turns.bytes[2] & 0x40) == 0)
     {
-        obj->lowestPose = find_lowest_order_pose((struct Actor *)((u8 *)obj + 8));
-        ((struct AnimFlags *)&obj->flags)->bit6 = 1;
+        obj->lowestPose = find_lowest_order_pose(&obj->body);
+        ((struct AnimFlags *)&obj->turns.bytes[2])->bit6 = 1;
     }
     obj->unk129 = 0xFF;
 }
@@ -566,14 +549,14 @@ static inline void motion_prepare(struct AnimObj *obj)
  * (index < 0) resists unless rand(100) <= chance, an enemy uses its susceptibility from
  * gPoseKindPct (by part[0x1C] bits 0-1): 0% never works, 100% always does, anything else needs
  * rand(100) <= chance - (100 - susceptibility) / 3. Returns 1 if the change was applied. */
-s32 anim_set_motion_a(struct AnimObj *obj, u16 factor, s32 chance)
+s32 anim_set_motion_a(struct ActorPart *obj, u16 factor, s32 chance)
 {
     s32 resist;
     s32 roll;
 
     if (factor <= 0xFF)
     {
-        if (obj->index < 0)
+        if (obj->id < 0)
         {
             roll = rand_below(100, mt19937_next());
             if (chance < roll)
@@ -583,7 +566,7 @@ s32 anim_set_motion_a(struct AnimObj *obj, u16 factor, s32 chance)
         }
         else
         {
-            resist = 100 - gPoseKindPct[(*(u8 **)&obj->unkF0)[0x1C] & 3];
+            resist = 100 - gPoseKindPct[(*(u8 **)&obj->template)[0x1C] & 3];
             if (resist == 100)
             {
                 return 0;
@@ -606,18 +589,18 @@ s32 anim_set_motion_a(struct AnimObj *obj, u16 factor, s32 chance)
             }
             motion_prepare(obj);
         }
-        obj->bits = (obj->bits & 0xFFF3) | 8; /* lowered */
+        obj->status = (obj->status & 0xFFF3) | 8; /* lowered */
     }
     else
     {
-        if (obj->index >= 0)
+        if (obj->id >= 0)
         {
             motion_prepare(obj);
         }
-        obj->bits = (obj->bits & 0xFFF3) | 4; /* raised */
+        obj->status = (obj->status & 0xFFF3) | 4; /* raised */
     }
-    obj->factor10A = factor;
-    ((struct AnimMode120 *)&obj->unk120)->mode = 5; /* turns left */
+    obj->powScale = factor;
+    obj->turns.bits.pow = 5; /* turns left */
     return 1;
 }
 
@@ -627,14 +610,14 @@ s32 anim_set_motion_a(struct AnimObj *obj, u16 factor, s32 chance)
  * (index < 0) resists unless rand(100) <= chance, an enemy uses its susceptibility from
  * gPoseKindPct (by part[0x1C] bits 0-1): 0% never works, 100% always does, anything else needs
  * rand(100) <= chance - (100 - susceptibility) / 3. Returns 1 if the change was applied. */
-s32 anim_set_motion_b(struct AnimObj *obj, u16 factor, s32 chance)
+s32 anim_set_motion_b(struct ActorPart *obj, u16 factor, s32 chance)
 {
     s32 resist;
     s32 roll;
 
     if (factor <= 0xFF)
     {
-        if (obj->index < 0)
+        if (obj->id < 0)
         {
             roll = rand_below(100, mt19937_next());
             if (chance < roll)
@@ -644,7 +627,7 @@ s32 anim_set_motion_b(struct AnimObj *obj, u16 factor, s32 chance)
         }
         else
         {
-            resist = 100 - gPoseKindPct[(*(u8 **)&obj->unkF0)[0x1C] & 3];
+            resist = 100 - gPoseKindPct[(*(u8 **)&obj->template)[0x1C] & 3];
             if (resist == 100)
             {
                 return 0;
@@ -667,18 +650,18 @@ s32 anim_set_motion_b(struct AnimObj *obj, u16 factor, s32 chance)
             }
             motion_prepare(obj);
         }
-        obj->bits = (obj->bits & 0xFFCF) | 0x20; /* lowered */
+        obj->status = (obj->status & 0xFFCF) | 0x20; /* lowered */
     }
     else
     {
-        if (obj->index >= 0)
+        if (obj->id >= 0)
         {
             motion_prepare(obj);
         }
-        obj->bits = (obj->bits & 0xFFCF) | 0x10; /* raised */
+        obj->status = (obj->status & 0xFFCF) | 0x10; /* raised */
     }
-    obj->factor10C = factor;
-    ((struct AnimMode120Wide *)((u8 *)obj + 0x120))->mode = 5; /* turns left */
+    obj->defScale = factor;
+    obj->turns.bits.def = 5; /* turns left */
     return 1;
 }
 
@@ -688,14 +671,14 @@ s32 anim_set_motion_b(struct AnimObj *obj, u16 factor, s32 chance)
  * (index < 0) resists unless rand(100) <= chance, an enemy uses its susceptibility from
  * gPoseKindPct (by part[0x1C] bits 0-1): 0% never works, 100% always does, anything else needs
  * rand(100) <= chance - (100 - susceptibility) / 3. Returns 1 if the change was applied. */
-s32 anim_set_motion_c(struct AnimObj *obj, u16 factor, s32 chance)
+s32 anim_set_motion_c(struct ActorPart *obj, u16 factor, s32 chance)
 {
     s32 resist;
     s32 roll;
 
     if (factor <= 0xFF)
     {
-        if (obj->index < 0)
+        if (obj->id < 0)
         {
             roll = rand_below(100, mt19937_next());
             if (chance < roll)
@@ -705,7 +688,7 @@ s32 anim_set_motion_c(struct AnimObj *obj, u16 factor, s32 chance)
         }
         else
         {
-            resist = 100 - gPoseKindPct[(*(u8 **)&obj->unkF0)[0x1C] & 3];
+            resist = 100 - gPoseKindPct[(*(u8 **)&obj->template)[0x1C] & 3];
             if (resist == 100)
             {
                 return 0;
@@ -728,48 +711,48 @@ s32 anim_set_motion_c(struct AnimObj *obj, u16 factor, s32 chance)
             }
             motion_prepare(obj);
         }
-        obj->bits = (obj->bits & 0xFF3F) | 0x80; /* lowered */
+        obj->status = (obj->status & 0xFF3F) | 0x80; /* lowered */
     }
     else
     {
-        if (obj->index >= 0)
+        if (obj->id >= 0)
         {
             motion_prepare(obj);
         }
-        obj->bits = (obj->bits & 0xFF3F) | 0x40; /* raised */
+        obj->status = (obj->status & 0xFF3F) | 0x40; /* raised */
     }
-    obj->factor11C = factor;
-    ((struct AnimMode121Low *)&obj->unk121)->mode = 5; /* turns left */
+    obj->speedScale = factor;
+    obj->turns.bits.speed = 5; /* turns left */
     return 1;
 }
 
 /* Clears the release bit (0x100) and the mid field. A slot-less object (index < 0) that is not
    flagged 0x20 gets a state_hero_marker_begin task that holds it; a slotted object resets its sprite action. */
-void anim_bit100_release(struct AnimObj *obj)
+void anim_bit100_release(struct ActorPart *obj)
 {
-    if (obj->bits & 0x100)
+    if (obj->status & 0x100)
     {
-        obj->bits &= 0xFEFF;
-        ((struct AnimMode121 *)&obj->unk121)->mid = 0;
-        if (obj->index < 0)
+        obj->status &= 0xFEFF;
+        obj->turns.bits.status8 = 0;
+        if (obj->id < 0)
         {
-            if ((obj->flags & 0x20) == 0)
+            if ((obj->turns.bytes[2] & 0x20) == 0)
             {
                 struct AnimTask *task = task_create_list_40(state_hero_marker_begin);
 
                 task->obj = obj;
-                ((struct AnimFlags *)&obj->flags)->bit5 = 1;
+                obj->turns.bits.bit21 = 1;
             }
         }
         else
         {
-            sprite_set_action((struct Actor *)(&obj->pic), -1, -1, 0);
+            sprite_set_action((&obj->body), -1, -1, 0);
         }
     }
 }
 
 /* the sprite id a pose's animation was loaded from, like the 0x2xxx ids sprite_set_action takes */
-#define POSE_ANIM_ID(pose) ((pose)->unk16 | ((((u32)(pose)->unk1E << 28) >> 16) + 0x1000))
+#define POSE_ANIM_ID(pose) ((pose)->spriteId | ((((u32)(pose)->banks.byte << 28) >> 16) + 0x1000))
 
 /* AnimObj.index of the two heroes: the bitwise NOT of their gParty index */
 #define HERO_INDEX_MARIO -1
@@ -781,24 +764,6 @@ void anim_bit100_release(struct AnimObj *obj)
 /* each hero's first animation id; a jump only starts from it */
 #define MARIO_ANIM_BASE 0x2000
 #define LUIGI_ANIM_BASE 0x204D
-
-/* A battle status slot's object (obj_spawn 0x7001): kind is the status it shows. */
-struct StatusSlot
-{
-    u8 filler0[0x74];
-    u8 listSlot;
-    u8 filler75[0x78 - 0x75];
-    u8 flags78;
-    u8 filler79[0x9C - 0x79];
-    s32 kind;
-    u32 state;
-};
-
-struct Flags78Hi3
-{
-    u8 lo5 : 5;
-    u8 hi3 : 3;
-};
 
 /* Bits 15-17 of the word at AnimObj+0x120: the turns status 0x400 / 0x800 has left. */
 #define ANIM_STATUS_400_800_TURNS 0x38000
@@ -814,15 +779,15 @@ struct TaskNode;
 /* Called when the turns of status 0x400 / 0x800 run out: clears both statuses, gives a hero whose
    unk12C says it has one of them of its own (0x13: 0x800, 0x14: 0x400) that status back and
    refreshes its pose, then clears the turn counter. */
-void anim_end_mode(struct AnimObj *obj)
+void anim_end_mode(struct ActorPart *obj)
 {
-    if (*(u32 *)((u8 *)obj + 0x120) & ANIM_STATUS_400_800_TURNS)
+    if (obj->turns.word & ANIM_STATUS_400_800_TURNS)
     {
-        obj->bits &= ~(ANIM_STATUS_BIT400 | ANIM_STATUS_BIT800) & 0xFFFF;
-        if (obj->index < 0)
+        obj->status &= ~(ANIM_STATUS_BIT400 | ANIM_STATUS_BIT800) & 0xFFFF;
+        if (obj->id < 0)
         {
-            u32 kind = obj->unk12C;
-            u32 bits = obj->bits;
+            u32 kind = obj->gearEffect[1];
+            u32 bits = obj->status;
             u32 next;
 
             if (kind != FIGURE_KIND_OWN_BIT800)
@@ -837,13 +802,13 @@ void anim_end_mode(struct AnimObj *obj)
             {
                 next = ANIM_STATUS_BIT800 | bits;
             }
-            obj->bits = next;
+            obj->status = next;
             obj->unk128 = 0xFF;
             obj->unk126 = 1;
             obj->unk12A = 1;
-            ((struct AnimFlags *)&obj->flags)->bit6 = 1;
+            obj->turns.bits.poseCached = 1;
         }
-        *(u32 *)((u8 *)obj + 0x120) &= ~ANIM_STATUS_400_800_TURNS;
+        obj->turns.word &= ~ANIM_STATUS_400_800_TURNS;
     }
 }
 
@@ -851,18 +816,18 @@ void anim_end_mode(struct AnimObj *obj)
    bit 5, returns the task to state 0 and stops the hero's song (0x147 for Mario, 0xF5 for Luigi). */
 void state_hero_marker_end(struct AnimTask *owner)
 {
-    struct AnimObj *obj = owner->obj;
-    struct AnimPic *pic = &obj->pic;
+    struct ActorPart *obj = owner->obj;
+    struct Actor *body = &obj->body;
 
-    if (pic->pose->flags & 8)
+    if (body->sprite->flags.byte & 8)
     {
         u32 song;
         s32 index;
 
-        sprite_set_action((struct Actor *)pic, -1, -1, 0);
-        ((struct AnimFlags *)&obj->flags)->bit5 = 0;
+        sprite_set_action(body, -1, -1, 0);
+        obj->turns.bits.bit21 = 0;
         owner->state = NULL;
-        index = obj->index;
+        index = obj->id;
         song = 0xF5;
         if (index == HERO_INDEX_MARIO)
         {
@@ -877,26 +842,26 @@ void state_hero_marker_end(struct AnimTask *owner)
 // sets the matching slot value. Otherwise it clears the object's bit 5 and resets the owner's state.
 void state_hero_marker_begin(struct AnimTask *owner)
 {
-    struct AnimObj *obj = owner->obj;
+    struct ActorPart *obj = owner->obj;
 
-    if ((obj->ctrl & 6) == 2)
+    if ((obj->body.mode.byte & 6) == 2)
     {
-        struct AnimPic *pic = &obj->pic;
+        struct Actor *body = &obj->body;
         s32 index;
         s32 noIndex;
         u32 action;
         u32 slot;
 
-        index = obj->index;
+        index = obj->id;
         noIndex = -1;
         action = 0x2057;
         if (index == noIndex)
         {
             action -= 0x2F;
         }
-        sprite_set_action((struct Actor *)pic, 2, action, 0);
+        sprite_set_action(body, 2, action, 0);
         owner->state = state_hero_marker_end;
-        if (obj->index == noIndex)
+        if (obj->id == noIndex)
         {
             slot = 0x147;
         }
@@ -908,7 +873,7 @@ void state_hero_marker_begin(struct AnimTask *owner)
     }
     else
     {
-        ((struct AnimFlags *)&obj->flags)->bit5 = 0;
+        obj->turns.bits.bit21 = 0;
         owner->state = NULL;
     }
 }
@@ -917,13 +882,13 @@ void state_hero_marker_begin(struct AnimTask *owner)
    the marker's action, clears the figure's bit 5 and returns the task to state 0. */
 void state_hero_marker_end_quiet(struct AnimTask *owner)
 {
-    struct AnimObj *obj = owner->obj;
-    struct AnimPic *pic = &obj->pic;
+    struct ActorPart *obj = owner->obj;
+    struct Actor *body = &obj->body;
 
-    if (pic->pose->flags & 8)
+    if (body->sprite->flags.byte & 8)
     {
-        sprite_set_action((struct Actor *)pic, -1, -1, 0);
-        ((struct AnimFlags *)&obj->flags)->bit5 = 0;
+        sprite_set_action(body, -1, -1, 0);
+        obj->turns.bits.bit21 = 0;
         owner->state = NULL;
     }
 }
@@ -954,12 +919,12 @@ void state_wait_ready(struct AnimTask *owner)
 {
     if (!(u8)is_state_busy())
     {
-        struct AnimObj *obj = owner->obj;
-        struct AnimPic *pic = &obj->pic;
+        struct ActorPart *obj = owner->obj;
+        struct Actor *body = &obj->body;
         u32 action;
         u32 slot;
 
-        if (obj->index == HERO_INDEX_MARIO)
+        if (obj->id == HERO_INDEX_MARIO)
         {
             action = 0x202B;
         }
@@ -967,8 +932,8 @@ void state_wait_ready(struct AnimTask *owner)
         {
             action = 0x205A;
         }
-        sprite_set_action((struct Actor *)pic, 0, action, 0);
-        if (obj->index == HERO_INDEX_MARIO)
+        sprite_set_action(body, 0, action, 0);
+        if (obj->id == HERO_INDEX_MARIO)
         {
             slot = 0xF0;
         }
@@ -987,15 +952,15 @@ void state_wait_ready(struct AnimTask *owner)
    Otherwise it clears flags bit 5 and ends the state. */
 void task_wait_control(struct AnimTask *owner)
 {
-    struct AnimObj *obj = owner->obj;
+    struct ActorPart *obj = owner->obj;
 
-    if ((obj->ctrl & 6) == 2)
+    if ((obj->body.mode.byte & 6) == 2)
     {
         s32 index;
         s32 mario;
         u32 action;
 
-        index = obj->index;
+        index = obj->id;
         mario = HERO_INDEX_MARIO;
         action = 0x205A;
         if (index == mario)
@@ -1007,78 +972,78 @@ void task_wait_control(struct AnimTask *owner)
     }
     else
     {
-        ((struct AnimFlags *)&obj->flags)->bit5 = 0;
+        obj->turns.bits.bit21 = 0;
         owner->state = NULL;
     }
 }
 
 /* Clears the lowered flag 0x80 of ANIM_STATUS_MOTION_C in obj->bits and resets its factor (factor11C)
  * to 0x100, unchanged, when the status is set. */
-void anim_bit80_scale11c(struct AnimObj *obj)
+void anim_bit80_scale11c(struct ActorPart *obj)
 {
-    if (obj->bits & 0x80)
+    if (obj->status & 0x80)
     {
-        obj->bits &= ~0x80;
-        obj->factor11C = 0x100;
+        obj->status &= ~0x80;
+        obj->speedScale = 0x100;
     }
 }
 
 /* Clears the "lowered" bit 0x20 of the motion B status (ANIM_STATUS_MOTION_B) once it has been
  * applied, and resets the motion factor factor10C to 0x100 (8.8 fixed point: unchanged). */
-void anim_bit20_scale10c(struct AnimObj *obj)
+void anim_bit20_scale10c(struct ActorPart *obj)
 {
-    if (obj->bits & 0x20)
+    if (obj->status & 0x20)
     {
-        obj->bits &= 0xFFDF;
-        obj->factor10C = 0x100;
+        obj->status &= 0xFFDF;
+        obj->defScale = 0x100;
     }
 }
 
 /* When the lowered bit (8) of the stat motion is set, clears it and resets the motion factor to
    1.0 (0x100 in 8.8 fixed point, unchanged). */
-void anim_bit8_scale10a(struct AnimObj *obj)
+void anim_bit8_scale10a(struct ActorPart *obj)
 {
-    if (obj->bits & 8)
+    if (obj->status & 8)
     {
-        obj->bits &= 0xFFF7;
-        obj->factor10A = 0x100;
+        obj->status &= 0xFFF7;
+        obj->powScale = 0x100;
     }
 }
 
 /* Clears the four high status bits (0xF000: the 0x1000 to 0x8000 flags) of obj->bits and keeps the low 12
  * bits. */
-void anim_clear_high_bits(struct AnimObj *obj)
+void anim_clear_high_bits(struct ActorPart *obj)
 {
-    obj->bits &= 0xFFF;
+    obj->status &= 0xFFF;
 }
 
 /* Stops an animation's mode bits (low two bits of bits). An object with no index (index < 0)
  * that isn't already flagged 0x20 gets a wait task (task_wait_control) that watches it, and
  * the flag is set. */
-void anim_stop_mode(struct AnimObj *obj)
+void anim_stop_mode(struct ActorPart *obj)
 {
-    if (obj->bits & 3)
+    if (obj->status & 3)
     {
-        if (obj->index < 0)
+        if (obj->id < 0)
         {
-            if ((obj->flags & 0x20) == 0)
+            if ((obj->turns.bytes[2] & 0x20) == 0)
             {
                 struct AnimTask *task = task_create_list_40(task_wait_control);
 
                 task->obj = obj;
-                ((struct AnimFlags *)&obj->flags)->bit5 = 1;
+                obj->turns.bits.bit21 = 1;
             }
         }
-        obj->bits &= 0xFFFC;
+        obj->status &= 0xFFFC;
     }
 }
 
 /* Rolls a percent chance for the animation object: does nothing (returns 0) if its 0x8000 bit is
    already set or the roll misses. On a hit, sets the 0x8000 bit and puts its flags in mode 3, then
    returns 1. */
-s32 anim_roll_bit8000(struct AnimObj *obj, s32 chance)
+s32 anim_roll_bit8000(struct ActorPart *obj, s32 chance)
 {
-    if (obj->bits & 0x8000)
+    if (obj->status & 0x8000)
     {
         return 0;
     }
@@ -1086,17 +1051,17 @@ s32 anim_roll_bit8000(struct AnimObj *obj, s32 chance)
     {
         return 0;
     }
-    obj->bits = (s16)(obj->bits & 0xFFF) | 0x8000;
-    ((struct AnimFlags *)&obj->flags)->mode = 3;
+    obj->status = (s16)(obj->status & 0xFFF) | 0x8000;
+    obj->turns.bits.status12 = 3;
     return 1;
 }
 
 /* Rolls a percent chance (rand_below(100) must be <= chance to succeed). If the roll succeeds and
  * the object's 0x4000 bit is still clear, sets that bit (keeping the low 12 bits) and switches its
  * mode to 3. Returns 1 when the bit was set, 0 otherwise. Sibling rolls set 0x2000, 0x1000, 0x8000. */
-s32 anim_roll_bit4000(struct AnimObj *obj, s32 chance)
+s32 anim_roll_bit4000(struct ActorPart *obj, s32 chance)
 {
-    if (obj->bits & 0x4000)
+    if (obj->status & 0x4000)
     {
         return 0;
     }
@@ -1104,17 +1069,17 @@ s32 anim_roll_bit4000(struct AnimObj *obj, s32 chance)
     {
         return 0;
     }
-    obj->bits = (obj->bits & 0xFFF) | 0x4000;
-    ((struct AnimFlags *)&obj->flags)->mode = 3;
+    obj->status = (obj->status & 0xFFF) | 0x4000;
+    obj->turns.bits.status12 = 3;
     return 1;
 }
 
 /* Rolls the 0x2000 status (bits 12-15 are the rolled statuses, see AnimStatusBits) for obj: fails if
    obj already has it or a d100 roll comes up above chance. On success it replaces the rolled bits
    with 0x2000 and sets the pose's mode to 3. Returns 1 if the status was given. */
-s32 anim_roll_bit2000(struct AnimObj *obj, s32 chance)
+s32 anim_roll_bit2000(struct ActorPart *obj, s32 chance)
 {
-    if (obj->bits & ANIM_STATUS_BIT2000)
+    if (obj->status & ANIM_STATUS_BIT2000)
     {
         return 0;
     }
@@ -1122,16 +1087,16 @@ s32 anim_roll_bit2000(struct AnimObj *obj, s32 chance)
     {
         return 0;
     }
-    obj->bits = (obj->bits & 0xFFF) | ANIM_STATUS_BIT2000;
-    ((struct AnimFlags *)&obj->flags)->mode = 3;
+    obj->status = (obj->status & 0xFFF) | ANIM_STATUS_BIT2000;
+    obj->turns.bits.status12 = 3;
     return 1;
 }
 
 /* Rolls a chance percent (0-99) for an animation object that doesn't yet have bit 0x1000 set.
    On success it sets bit 0x1000, switches the flags' mode to 3 and returns 1; otherwise returns 0. */
-s32 anim_roll_bit1000(struct AnimObj *obj, s32 chance)
+s32 anim_roll_bit1000(struct ActorPart *obj, s32 chance)
 {
-    if (obj->bits & 0x1000)
+    if (obj->status & 0x1000)
     {
         return 0;
     }
@@ -1139,38 +1104,38 @@ s32 anim_roll_bit1000(struct AnimObj *obj, s32 chance)
     {
         return 0;
     }
-    obj->bits = (obj->bits & 0xFFF) | 0x1000;
-    ((struct AnimFlags *)&obj->flags)->mode = 3;
+    obj->status = (obj->status & 0xFFF) | 0x1000;
+    obj->turns.bits.status12 = 3;
     return 1;
 }
 
 /* Looks up the figure's lowest-order pose the first time it is needed; flag bit 6 marks it as cached. */
-void anim_ensure_pose(struct AnimObj *anim)
+void anim_ensure_pose(struct ActorPart *anim)
 {
-    if ((anim->flags & 0x40) == 0)
+    if ((anim->turns.bytes[2] & 0x40) == 0)
     {
-        anim->lowestPose = find_lowest_order_pose((struct Actor *)&anim->pic);
-        ((struct AnimFlags *)&anim->flags)->bit6 = 1;
+        anim->lowestPose = find_lowest_order_pose(&anim->body);
+        anim->turns.bits.poseCached = 1;
     }
 }
 
 /* Clears the motion status bits in clearMask (ANIM_STATUS_MOTION_A/B/C). Each motion whose bits are cleared
  * gets its factor back to 0x100 (8.8, unchanged). */
-void anim_clear_flag_bits(struct AnimObj *obj, u32 clearMask)
+void anim_clear_flag_bits(struct ActorPart *obj, u32 clearMask)
 {
     if (clearMask & ANIM_STATUS_MOTION_A)
     {
-        obj->factor10A = 0x100;
+        obj->powScale = 0x100;
     }
     if (clearMask & ANIM_STATUS_MOTION_B)
     {
-        obj->factor10C = 0x100;
+        obj->defScale = 0x100;
     }
     if (clearMask & ANIM_STATUS_MOTION_C)
     {
-        obj->factor11C = 0x100;
+        obj->speedScale = 0x100;
     }
-    obj->bits &= ~clearMask;
+    obj->status &= ~clearMask;
 }
 
 /* A or B pressed: makes hero figure gWorld->fig80[slot] jump. Plays the buzzer (0x15F, unless
@@ -1179,8 +1144,8 @@ void anim_clear_flag_bits(struct AnimObj *obj, u32 clearMask)
  * Luigi 0x204D): it sets flags0B bit 2 and starts the jump task (state_figure_wait) on his body. */
 void figure_select_action(s32 slot)
 {
-    struct AnimObj *hero = (struct AnimObj *)gWorld->fig[slot];
-    struct AnimPose *pose;
+    struct ActorPart *hero = gWorld->fig[slot];
+    struct Sprite *pose;
     u8 kind;
     s16 heroIndex;
 
@@ -1191,20 +1156,20 @@ void figure_select_action(s32 slot)
         return;
     }
     /* control mode (bits 1-2) must be 1 */
-    if ((hero->ctrl & 6) != 2)
+    if ((hero->body.mode.byte & 6) != 2)
     {
         if ((gWorld->flags2C1.byte & 8) == 0)
             set_slot_value(0x15F, -1);
         return;
     }
-    pose = hero->pic.pose;
-    kind = pose->kind21;
+    pose = hero->body.sprite;
+    kind = pose->anim;
     if ((kind == 0 || kind == 0xE || kind == 1) &&
-        ((heroIndex = hero->index) != HERO_INDEX_MARIO || POSE_ANIM_ID(pose) == MARIO_ANIM_BASE) &&
+        ((heroIndex = hero->id) != HERO_INDEX_MARIO || POSE_ANIM_ID(pose) == MARIO_ANIM_BASE) &&
         (heroIndex != HERO_INDEX_LUIGI || POSE_ANIM_ID(pose) == LUIGI_ANIM_BASE))
     {
         gWorld->flags0B.bits.bit2 = 1;
-        task_create_list_4c(state_figure_wait, (u8 *)hero + 8);
+        task_create_list_4c(state_figure_wait, &hero->body);
     }
 }
 
@@ -1213,17 +1178,16 @@ void figure_select_action(s32 slot)
  * jump starts (state_figure_begin). Otherwise the task ends and bit 2 is cleared. */
 void state_figure_wait(struct AnimTask *owner)
 {
-    struct AnimObj *obj = owner->obj;
-    struct AnimPose *sprite;
+    struct Actor *obj = owner->obj;
+    struct Sprite *sprite;
     u8 kind;
     s16 heroIndex;
 
     gWorld->flags0B.bits.bit2 = 1;
-    sprite = obj->pic.sprite;
-    kind = sprite->kind21;
+    sprite = obj->sprite;
+    kind = sprite->anim;
     if (!((kind == 0 || kind == 0xE || kind == 1) &&
-          ((heroIndex = *(s16 *)(((u8 *)obj->rows[2]) + 0xEC)) != HERO_INDEX_MARIO ||
-           POSE_ANIM_ID(sprite) == MARIO_ANIM_BASE) &&
+          ((heroIndex = obj->part->id) != HERO_INDEX_MARIO || POSE_ANIM_ID(sprite) == MARIO_ANIM_BASE) &&
           (heroIndex != HERO_INDEX_LUIGI || POSE_ANIM_ID(sprite) == LUIGI_ANIM_BASE)))
     {
         owner->state = NULL;
@@ -1242,11 +1206,11 @@ void state_figure_wait(struct AnimTask *owner)
  * moves on to state_figure_move. World.flags0B bit 2 stays set while the jump runs. */
 void state_figure_begin(struct AnimTask *owner)
 {
-    struct AnimObj *obj = owner->obj;
+    struct Actor *obj = owner->obj;
     u32 (*isqrt)(u32);
 
     gWorld->flags0B.bits.bit2 = 1;
-    if (obj->unk4C != 0)
+    if (obj->state != 0)
     {
         gWorld->flags0B.bits.bit2 = 0;
         owner->state = NULL;
@@ -1254,16 +1218,16 @@ void state_figure_begin(struct AnimTask *owner)
     }
     set_slot_value(0x2B, -1);
     isqrt = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt);
-    obj->stepB2 = ((s32)isqrt(0xB37D29) - FIGURE_JUMP_GRAVITY) / 2;
-    if (obj == (struct AnimObj *)(gWorld->active + 8))
+    obj->dh = ((s32)isqrt(0xB37D29) - FIGURE_JUMP_GRAVITY) / 2;
+    if (obj == &gWorld->active->body)
     {
-        sprite_set_action((struct Actor *)obj, (*(gWorld->active + 0x7F) & 8) ? 5 : 0xA, 0, 0);
+        sprite_set_action(obj, (gWorld->active->body.flags77.byte & 8) ? 5 : 0xA, 0, 0);
     }
     else
     {
-        sprite_set_action((struct Actor *)obj, 5, 0, 0);
+        sprite_set_action(obj, 5, 0, 0);
     }
-    ((struct AnimPoseFlags *)&obj->pic.sprite->flags)->mode = 1;
+    obj->sprite->flags.bits.mode = 1;
     owner->state = state_figure_move;
 }
 
@@ -1272,27 +1236,27 @@ void state_figure_begin(struct AnimTask *owner)
    state_figure_limit. */
 void state_figure_move(struct AnimTask *owner)
 {
-    struct AnimObj *obj = owner->obj;
+    struct Actor *obj = owner->obj;
 
     gWorld->flags0B.bits.bit2 = 1;
-    if (obj->unk4C != 0)
+    if (obj->state != 0)
     {
         gWorld->flags0B.bits.bit2 = 0;
         owner->state = NULL;
         return;
     }
-    obj->stepB2 -= FIGURE_JUMP_GRAVITY;
-    obj->unk18 = obj->unk40 + (s16)obj->stepB2;
-    if ((s16)obj->stepB2 > 0)
+    obj->dh -= FIGURE_JUMP_GRAVITY;
+    obj->posZ = obj->baseZ + obj->dh;
+    if (obj->dh > 0)
     {
         return;
     }
-    if ((u8 *)obj != gWorld->active + 8)
+    if (obj != &gWorld->active->body)
     {
-        sprite_set_action((struct Actor *)obj, 6, 0, 0);
+        sprite_set_action(obj, 6, 0, 0);
     }
-    ((struct AnimPoseFlags *)&obj->pic.sprite->flags)->mode = 1;
-    ((struct AnimFlags77 *)&obj->flags77)->low3 = 1;
+    obj->sprite->flags.bits.mode = 1;
+    obj->flags77.bits.phase = 1;
     owner->state = state_figure_limit;
 }
 
@@ -1302,27 +1266,27 @@ void state_figure_move(struct AnimTask *owner)
  * released at once. */
 void state_figure_limit(struct AnimTask *owner)
 {
-    struct AnimObj *obj = owner->obj;
+    struct Actor *obj = owner->obj;
 
     gWorld->flags0B.bits.bit2 = 1;
-    if (obj->unk4C != 0)
+    if (obj->state != 0)
     {
         gWorld->flags0B.bits.bit2 = 0;
         owner->state = NULL;
         return;
     }
-    obj->stepB2 -= FIGURE_JUMP_GRAVITY;
-    obj->unk18 = obj->unk40 + (s16)obj->stepB2;
-    if (obj->unk18 > *(s32 *)(((u8 *)obj->rows[2]) + 0xE0))
+    obj->dh -= FIGURE_JUMP_GRAVITY;
+    obj->posZ = obj->baseZ + obj->dh;
+    if (obj->posZ > obj->part->homeZ)
     {
         return;
     }
-    obj->unk58 = 0;
-    ((struct AnimFlags77 *)&obj->flags77)->low3 = 0;
-    obj->unk18 = *(s32 *)(((u8 *)obj->rows[2]) + 0xE0);
-    if ((u8 *)obj != gWorld->active + 8)
+    obj->handlers[0] = 0;
+    obj->flags77.bits.phase = 0;
+    obj->posZ = obj->part->homeZ;
+    if (obj != &gWorld->active->body)
     {
-        sprite_set_action((struct Actor *)obj, 8, 0, 0);
+        sprite_set_action(obj, 8, 0, 0);
     }
     owner->state = state_figure_end;
 }
@@ -1333,30 +1297,30 @@ void state_figure_limit(struct AnimTask *owner)
    task goes back to state 0. */
 void state_figure_end(struct AnimTask *owner)
 {
-    struct AnimObj *obj = owner->obj;
+    struct Actor *obj = owner->obj;
 
     gWorld->flags0B.bits.bit2 = 1;
-    if (obj->unk4C != 0)
+    if (obj->state != 0)
     {
         gWorld->flags0B.bits.bit2 = 0;
         owner->state = NULL;
         return;
     }
-    if (obj == (struct AnimObj *)(gWorld->active + 8))
+    if (obj == &gWorld->active->body)
     {
-        u32 flagBits = *(gWorld->active + 0x7F) >> 3;
+        u32 flagBits = gWorld->active->body.flags77.byte >> 3;
         u32 action = 1;
 
         action &= ~flagBits;
-        sprite_set_action((struct Actor *)obj, action, 0, 0);
+        sprite_set_action(obj, action, 0, 0);
     }
     else
     {
-        if ((obj->pic.sprite->flags & 8) == 0)
+        if ((obj->sprite->flags.byte & 8) == 0)
         {
             return;
         }
-        sprite_set_action((struct Actor *)obj, 0, 0, 0);
+        sprite_set_action(obj, 0, 0, 0);
     }
     gWorld->flags0B.bits.bit2 = 0;
     owner->state = NULL;
@@ -1370,7 +1334,7 @@ void state_figure_end(struct AnimTask *owner)
 struct WorldHeld
 {
     u8 filler0[0x30C];
-    struct BattleObj *held[1];
+    struct Actor *held[1];
 };
 
 void status_slots_setup(struct StatusTask *task)
@@ -1378,8 +1342,8 @@ void status_slots_setup(struct StatusTask *task)
     s32 count;
     s32 kindBase;
     u8 *kinds;
-    struct StatusSlot *picked;
-    struct StatusSlot *slot;
+    struct Actor *picked;
+    struct Actor *slot;
     s32 kind;
     s32 i;
 
@@ -1389,7 +1353,7 @@ void status_slots_setup(struct StatusTask *task)
     if (gWorld->affine.bits.hi3)
     {
         /* lock slots 1-4 are slots[0-3], 5 is held[0] */
-        picked = (struct StatusSlot *)((struct WorldHeld *)gWorld)->held[(gWorld->affine.byte >> 5) - 5];
+        picked = ((struct WorldHeld *)gWorld)->held[(gWorld->affine.byte >> 5) - 5];
         for (i = 0;; i++)
         {
             if (kinds != NULL)
@@ -1400,25 +1364,25 @@ void status_slots_setup(struct StatusTask *task)
                 kind = 4;
             else if (kinds != NULL)
                 kind += kindBase;
-            if (kind == picked->kind)
+            if (kind == picked->param9C)
                 break;
         }
         if (gWorld->table2FC[i] != NULL)
-            obj_release((struct Actor *)gWorld->table2FC[i]);
-        gWorld->table2FC[i] = (struct BattleObj *)picked;
+            obj_release(gWorld->table2FC[i]);
+        gWorld->table2FC[i] = picked;
         ((struct WorldHeld *)gWorld)->held[(gWorld->affine.byte >> 5) - 5] = NULL;
         gWorld->affine.bits.hi3 = i + 1;
     }
     for (i = 0; i < count; i++)
     {
-        slot = (struct StatusSlot *)gWorld->table2FC[i];
+        slot = gWorld->table2FC[i];
         if (slot == NULL)
         {
-            slot = (struct StatusSlot *)obj_spawn(NULL, 0x7001, *(s32 *)(gWorld->active + 0x40) / 0x100,
-                                                  *(s32 *)(gWorld->active + 0x44) / 0x100, 0x30, 0, 1);
-            slot->listSlot = 0xFF;
-            ((struct Flags78Hi3 *)&slot->flags78)->hi3 = 1;
-            gWorld->table2FC[i] = (struct BattleObj *)slot;
+            slot = obj_spawn(NULL, 0x7001, gWorld->active->body.baseX / 0x100,
+                             gWorld->active->body.baseY / 0x100, 0x30, 0, 1);
+            slot->drawGroup = 0xFF;
+            slot->flags78.bits.kind = 1;
+            gWorld->table2FC[i] = slot;
         }
         if (kinds != NULL)
             kind = kinds[i];
@@ -1428,13 +1392,13 @@ void status_slots_setup(struct StatusTask *task)
             kind = 4;
         else if (kinds != NULL)
             kind += kindBase;
-        slot->kind = kind;
-        slot->state = 0;
+        slot->param9C = kind;
+        slot->paramA0 = 0;
     }
     for (i = count; i < 4; i++)
     {
         if (gWorld->table2FC[i] != NULL)
-            obj_release((struct Actor *)gWorld->table2FC[i]);
+            obj_release(gWorld->table2FC[i]);
         gWorld->table2FC[i] = NULL;
     }
     task->shown = count;
@@ -1442,47 +1406,6 @@ void status_slots_setup(struct StatusTask *task)
     gWorld->scroll316 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(gWorld->statusObj->index << 8, count);
     task->fn = state_status_wait_slot;
 }
-
-struct Pic
-{
-    s16 posX;
-    s16 posY;
-    s16 scaleX; /* 0x100 = 1.0 */
-    s16 scaleY;
-    u8 filler8[0x11 - 0x8];
-    u8 flags11;
-    u8 filler12[0x21 - 0x12];
-    u8 kind;
-    u8 filler22[0x34 - 0x22];
-    struct OamNode *anchor;
-};
-
-/* Pic.flags11 as bits */
-struct PicFlags11Bits
-{
-    u8 lo2 : 2;
-    u8 b23 : 2;
-    u8 rest : 4;
-};
-
-struct SpriteBox
-{
-    u8 filler0[0x18];
-    s32 z;      /* height above the ground, 8.8 fixed point */
-    u8 filler1C[0x28 - 0x1C];
-    void *body; /* the figure: signed_byte_e4 gives its head height in pixels */
-};
-
-/* The bro whose turn it is in battle */
-struct ActiveObj
-{
-    u8 filler0[0x8];
-    struct SpriteBox sprite;
-    u8 filler34[0x48 - 0x34];
-    void *action48;
-    u8 filler4C[0xBA - 0x4C];
-    s16 speed; /* vertical speed, positive going up */
-};
 
 /* gWorld->affine.byte bits that freeze the battle's command blocks */
 #define WORLD_LOCK_INPUT 0xE0
@@ -1555,7 +1478,7 @@ static inline void oam_write_big_tiles(u32 tiles, s32 x, s32 y)
 void state_status_wait_slot(struct StatusTask *owner)
 {
     struct World *world;
-    struct BattleObj *statusSlot;
+    struct Actor *statusSlot;
     s32 progress;
 
     status_slots_update(owner);
@@ -1565,7 +1488,7 @@ void state_status_wait_slot(struct StatusTask *owner)
     {
         world->counter314 = 0x2000;
         statusSlot = gWorld->table2FC[gWorld->statusObj->index];
-        if (statusSlot->owner != NULL)
+        if (statusSlot->state != NULL)
         {
             owner->fn = status_wait_slot;
         }
@@ -1583,7 +1506,7 @@ void state_status_wait_slot(struct StatusTask *owner)
 void state_status_release(struct StatusTask *owner)
 {
     struct World *world;
-    struct BattleObj *slot;
+    struct Actor *slot;
     s32 counter;
     s32 i;
 
@@ -1600,8 +1523,8 @@ void state_status_release(struct StatusTask *owner)
             slot = gWorld->table2FC[i];
             if (slot != NULL)
             {
-                slot->owner->fn = NULL;
-                obj_release((struct Actor *)slot);
+                ((struct MotionTask *)slot->state)->fn = NULL;
+                obj_release(slot);
                 gWorld->table2FC[i] = NULL;
             }
         }
@@ -1620,9 +1543,9 @@ void state_status_release(struct StatusTask *owner)
 void status_slots_update(struct StatusTask *owner)
 {
     struct World *world;
-    struct ActiveObj *active;
-    struct BattleObj *slot;
-    struct BattleObj *fig;
+    struct ActorPart *active;
+    struct Actor *slot;
+    struct ActorPart *fig;
     s32 activeX;
     s32 activeY;
     s32 timer;
@@ -1642,9 +1565,9 @@ void status_slots_update(struct StatusTask *owner)
     s32 limit;
 
     world = gWorld;
-    active = (struct ActiveObj *)world->active;
-    activeX = ((struct BattleObj *)active)->z;
-    activeY = *(s32 *)((u8 *)active + 0x1C);
+    active = world->active;
+    activeX = active->body.posX;
+    activeY = active->body.posY;
     timer = owner->shown;
     counter = (s16)world->counter314;
     statusSlot = world->statusObj->index;
@@ -1695,32 +1618,29 @@ void status_slots_update(struct StatusTask *owner)
             continue;
         }
         state = 0;
-        switch (slot->kind)
+        switch (slot->param9C)
         {
         case 0:
         case 4:
             break;
         case 1:
-            fig = (struct BattleObj *)gWorld->fig[0];
-            if ((fig->ctrl & 6) != 2 || (((struct BattleObj *)gWorld->fig[1])->ctrl & 6) != 2 ||
-                gWorld->hero340 == 0 || (fig->bits & 0x300) != 0 ||
-                (((struct BattleObj *)gWorld->fig[1])->bits & 0x300) != 0)
+            fig = gWorld->fig[0];
+            if ((fig->body.mode.byte & 6) != 2 || (gWorld->fig[1]->body.mode.byte & 6) != 2 ||
+                gWorld->hero340 == 0 || (fig->status & 0x300) != 0 || (gWorld->fig[1]->status & 0x300) != 0)
             {
                 state = 1;
             }
             break;
         case 2:
-            if (gWorld->count2 == 0 || (((struct BattleObj *)active)->bits & 0x8000) != 0)
+            if (gWorld->count2 == 0 || (active->status & 0x8000) != 0)
             {
                 state = 1;
             }
             break;
         case 3:
             if ((*gWorld->unk1C & 0x80) != 0 ||
-                ((((struct BattleObj *)gWorld->fig[0])->ctrl & 6) == 2 &&
-                 (((struct BattleObj *)gWorld->fig[0])->bits & 0x300) != 0) ||
-                ((((struct BattleObj *)gWorld->fig[1])->ctrl & 6) == 2 &&
-                 (((struct BattleObj *)gWorld->fig[1])->bits & 0x300) != 0))
+                ((gWorld->fig[0]->body.mode.byte & 6) == 2 && (gWorld->fig[0]->status & 0x300) != 0) ||
+                ((gWorld->fig[1]->body.mode.byte & 6) == 2 && (gWorld->fig[1]->status & 0x300) != 0))
             {
                 state = 1;
             }
@@ -1734,12 +1654,12 @@ void status_slots_update(struct StatusTask *owner)
             }
             break;
         }
-        slot->state = state;
+        slot->paramA0 = state;
         if (i == (gWorld->affine.byte >> 5) - 1)
         {
             continue;
         }
-        anim = slot->kind;
+        anim = slot->param9C;
         if (anim == 5)
         {
             anim = 4;
@@ -1748,9 +1668,9 @@ void status_slots_update(struct StatusTask *owner)
         {
             anim += 5;
         }
-        if (slot->pic->kind != anim)
+        if (slot->sprite->anim != anim)
         {
-            sprite_set_action((struct Actor *)slot, anim, 0, 0);
+            sprite_set_action(slot, anim, 0, 0);
         }
 
         if (timer > 1)
@@ -1759,56 +1679,56 @@ void status_slots_update(struct StatusTask *owner)
             dx = (counter * (gSineTable[sineIdx & 0xFF] / 64)) / 256;
             dy = (counter * (gCosineTable[sineIdx & 0xFF] / 64)) / 256 - 0x2000;
             radius = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0xC80000, 0xC80 - dy / 16);
-            slot->x = activeX + (dx * radius) / 0x1000;
-            slot->y = activeY + (radius * 25 * 0x400) / 0x1000 - 0x6400;
-            slot->x0 = activeX + dx;
-            slot->y0 = activeX + dy;
+            slot->posX = activeX + (dx * radius) / 0x1000;
+            slot->posY = activeY + (radius * 25 * 0x400) / 0x1000 - 0x6400;
+            slot->targetX = activeX + dx;
+            slot->targetY = activeX + dy;
         }
         else
         {
             radius = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0xC80000, 0xC80 - (counter - 0x2000) / 16);
-            slot->x = activeX;
-            slot->y = activeY + (radius * 25 * 0x400) / 0x1000 - 0x6400;
+            slot->posX = activeX;
+            slot->posY = activeY + (radius * 25 * 0x400) / 0x1000 - 0x6400;
         }
 
         if (i == statusSlot && state == 0)
         {
             if (owner->hopSpeed != 0)
             {
-                slot->z += owner->hopSpeed;
+                slot->posZ += owner->hopSpeed;
                 owner->hopSpeed -= 0x80;
                 limit = (gSineTable[1] / 64) * 2 + 0x3000;
-                if (limit >= slot->z)
+                if (limit >= slot->posZ)
                 {
-                    slot->phase = state;
+                    slot->timer = state;
                     owner->hopSpeed = state;
                 }
             }
             else
             {
-                slot->z = (gSineTable[((s16)slot->phase++ * 4 + 1) & 0xFF] / 64) * 2 + 0x3000;
+                slot->posZ = (gSineTable[((s16)slot->timer++ * 4 + 1) & 0xFF] / 64) * 2 + 0x3000;
             }
         }
         else
         {
-            slot->z = 0x3000;
+            slot->posZ = 0x3000;
         }
 
         if (state == 2)
         {
-            ((struct PicFlags11Bits *)&slot->pic->flags11)->b23 = 1;
-            slot->pic->scaleX = 0x80;
-            slot->pic->scaleY = 0x80;
+            slot->sprite->oam.bits.objMode = 1;
+            slot->sprite->scaleX = 0x80;
+            slot->sprite->scaleY = 0x80;
         }
         else
         {
-            ((struct PicFlags11Bits *)&slot->pic->flags11)->b23 = 0;
-            slot->pic->scaleX = radius / 0x10;
-            slot->pic->scaleY = radius / 0x10;
+            slot->sprite->oam.bits.objMode = 0;
+            slot->sprite->scaleX = radius / 0x10;
+            slot->sprite->scaleY = radius / 0x10;
         }
         if (i != statusSlot)
         {
-            ((struct PicFlags11Bits *)&slot->pic->flags11)->b23 = 1;
+            slot->sprite->oam.bits.objMode = 1;
         }
     }
 }
@@ -1823,8 +1743,8 @@ void oam_link_slot_entries(void)
     struct OamNode *prev;
     struct OamNode *anchorPrev;
     struct OamNode *anchor;
-    struct BattleObj *slot;
-    struct Pic *pic;
+    struct Actor *slot;
+    struct Sprite *pic;
     s32 i;
     s32 kind;
     s32 posX;
@@ -1838,8 +1758,8 @@ void oam_link_slot_entries(void)
         slot = gWorld->table2FC[i];
         if (slot != NULL)
         {
-            pic = slot->pic;
-            kind = pic->kind;
+            pic = slot->sprite;
+            kind = pic->anim;
             if (kind == 5)
             {
                 kind = 4;
@@ -1848,8 +1768,8 @@ void oam_link_slot_entries(void)
             {
                 kind -= 5;
             }
-            posX = pic->posX;
-            posY = pic->posY;
+            posX = pic->x;
+            posY = pic->y;
             tile = gOamTileTable[kind] + 0x5D;
             if (kind == 3)
             {
@@ -1866,7 +1786,7 @@ void oam_link_slot_entries(void)
             entry->attr2 = tile | 0xD800;
             next = entry->next;
             prev = entry->prev;
-            anchor = slot->pic->anchor;
+            anchor = slot->sprite->oamNodes;
             anchorPrev = anchor->prev;
             entry->attr3 = 0;
             entry->key = anchorPrev->key;
@@ -1885,31 +1805,31 @@ void oam_link_slot_entries(void)
 
 /* Starts an object's motion: creates its motion task if it has none, clamps the offsets for this height
    and kind, derives the speed from the clamped X offset, and records the start point, height and kind. */
-struct MotionTask *obj_motion_start(struct BattleObj *obj, s32 x, s32 y, s32 height, s32 kind)
+struct MotionTask *obj_motion_start(struct Actor *obj, s32 x, s32 y, s32 height, s32 kind)
 {
     struct MotionTask *motion;
     s32 offsetX;
     s32 offsetY;
     s32 (*divide)(s32, s32);
 
-    motion = obj->owner;
+    motion = (struct MotionTask *)obj->state;
     if (motion == NULL)
     {
         motion = task_create_list_4c(state_motion_step, obj);
-        obj->owner = motion;
+        obj->state = (void (*)(struct Actor *))motion;
     }
-    clamp_reflect_offsets(&offsetX, &offsetY, obj->z, height, kind);
-    obj->unkA4 = offsetX;
-    obj->unkA8 = offsetY;
+    clamp_reflect_offsets(&offsetX, &offsetY, obj->posZ, height, kind);
+    obj->paramA4 = offsetX;
+    obj->paramA8 = offsetY;
     divide = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
-    obj->speed = divide(0x2CC000, offsetX / 32 * offsetX / 64);
-    obj->x0 = x;
-    obj->y0 = y;
-    obj->h = height;
-    obj->unk98 = kind;
-    obj->unk94 = obj->pic->scaleX;
-    motion->startX = obj->unk38 / 256;
-    motion->startY = obj->unk3C / 256;
+    obj->motionSpeed = divide(0x2CC000, offsetX / 32 * offsetX / 64);
+    obj->targetX = x;
+    obj->targetY = y;
+    obj->targetZ = height;
+    obj->ground = kind;
+    obj->dhStep = obj->sprite->scaleX;
+    motion->startX = obj->baseX / 256;
+    motion->startY = obj->baseY / 256;
     motion->progress = 0;
     return motion;
 }
@@ -1921,8 +1841,8 @@ struct MotionTask *obj_motion_start(struct BattleObj *obj, s32 x, s32 y, s32 hei
  * with scale 1.0, and the task ends. */
 void state_motion_step(struct MotionTask *task)
 {
-    struct BattleObj *obj;
-    struct Pic *pic;
+    struct Actor *obj;
+    struct Sprite *pic;
     s32 progress;
     s32 t;
     s32 rounded;
@@ -1935,25 +1855,25 @@ void state_motion_step(struct MotionTask *task)
     s32 startScale;
 
     obj = task->obj;
-    progress = obj->speed + task->progress;
+    progress = (u16)obj->motionSpeed + task->progress;
     task->progress = progress;
     if ((progress << 16) > 0x40000000)
     {
-        obj->x = obj->x0;
-        obj->y = obj->y0;
-        obj->z = obj->h;
-        obj->pic->scaleX = 0x100;
-        obj->pic->scaleY = 0x100;
+        obj->posX = obj->targetX;
+        obj->posY = obj->targetY;
+        obj->posZ = obj->targetZ;
+        obj->sprite->scaleX = 0x100;
+        obj->sprite->scaleY = 0x100;
         task->fn = NULL;
-        obj->owner = NULL;
+        obj->state = NULL;
     }
     else
     {
         t = (s16)task->progress;
         fromX = task->startX << 8;
         fromY = task->startY << 8;
-        toX = obj->x0;
-        toY = obj->y0;
+        toX = obj->targetX;
+        toY = obj->targetY;
         /* the part of the way done, 0x100 = all */
         rounded = t;
         if (rounded < 0)
@@ -1966,16 +1886,16 @@ void state_motion_step(struct MotionTask *task)
         {
             delta += 0xFF;
         }
-        obj->x = fromX + (delta >> 8);
+        obj->posX = fromX + (delta >> 8);
         delta = frac * (toY - fromY);
         if (delta < 0)
         {
             delta += 0xFF;
         }
-        obj->y = fromY + (delta >> 8);
-        obj->z = parabola_height(t, obj->unkA4, obj->unkA8, obj->unk98);
-        startScale = obj->unk94;
-        pic = obj->pic;
+        obj->posY = fromY + (delta >> 8);
+        obj->posZ = parabola_height(t, obj->paramA4, obj->paramA8, obj->ground);
+        startScale = obj->dhStep;
+        pic = obj->sprite;
         delta = frac * (0x100 - startScale);
         if (delta < 0)
         {
@@ -1997,9 +1917,9 @@ s32 status_cursor_step(u32 cursor, u32 count)
     sel = cursor & 0x7F;
     if (gWorld->affine.bits.hi3 == 0)
     {
-        if (gWorld->table2FC[sel] == NULL || gWorld->table2FC[sel]->owner == NULL)
+        if (gWorld->table2FC[sel] == NULL || gWorld->table2FC[sel]->state == NULL)
         {
-            if (((struct ActiveObj *)gWorld->active)->action48 == NULL)
+            if (gWorld->active->body.baseZ == 0)
             {
                 if ((gSys.keys[1].fired & DPAD_LEFT) != 0 && count != 1)
                 {
@@ -2035,9 +1955,8 @@ s32 status_cursor_step(u32 cursor, u32 count)
 s32 slot_marker_step(u32 slot)
 {
     struct World *world;
-    struct BattleObj *block;
-    struct ActiveObj *bro;
-    struct SpriteBox *sprite;
+    struct Actor *block;
+    struct Actor *bro;
     s16 *speedZ;
     u32 *blockState;
     s32 headHeight;
@@ -2054,42 +1973,41 @@ s32 slot_marker_step(u32 slot)
     {
         return 0;
     }
-    if (block->owner != NULL)
+    if (block->state != NULL)
     {
         return 0;
     }
-    blockState = &block->state;
+    blockState = &block->paramA0;
     if (*blockState == CMD_BLOCK_STATE_PASS_THROUGH)
     {
         return 0;
     }
-    bro = (struct ActiveObj *)world->active;
-    sprite = &bro->sprite;
-    speedZ = &bro->speed;
+    bro = &world->active->body;
+    speedZ = &bro->dh;
     if (*speedZ < 0)
     {
         return 0;
     }
-    headHeight = signed_byte_e4(sprite->body);
+    headHeight = signed_byte_e4((struct PartObj *)bro->part);
     topZ = CMD_BLOCK_TOP_Z - (headHeight << 8);
-    if (sprite->z < topZ)
+    if (bro->posZ < topZ)
     {
         return 0;
     }
-    sprite->z = topZ;
+    bro->posZ = topZ;
     speed = -*speedZ;
     *speedZ = (s32)(speed + ((u32)speed >> 31)) >> 1;
     if (*blockState == CMD_BLOCK_STATE_DISABLED)
     {
         return 0;
     }
-    if (block->kind == 4)
+    if (block->param9C == 4)
     {
         return -1;
     }
-    if (block->kind > 4)
+    if (block->param9C > 4)
     {
-        if (block->kind == 5)
+        if (block->param9C == 5)
         {
             return -1;
         }
@@ -2351,7 +2269,7 @@ struct PicBits1F
 void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
 {
     struct World *world;
-    struct BattleObj *obj;
+    struct Actor *obj;
     struct PicBits1F *picBits;
     s32 action;
     s32 handle;
@@ -2364,51 +2282,51 @@ void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
     action = mode;
     world = gWorld;
     slotOfs = 0x278;
-    obj = *(struct BattleObj **)((u8 *)world + slotOfs);
-    if ((s32)world->active == (s32)world->slots[HERO_SLOT_B])
+    obj = *(struct Actor **)((u8 *)world + slotOfs);
+    if (world->active == world->slots[HERO_SLOT_B])
     {
         action += 1;
     }
     if (obj == NULL)
     {
-        obj = (struct BattleObj *)obj_spawn(NULL, (u16)kind, x, y, z, 0, 1);
+        obj = obj_spawn(NULL, (u16)kind, x, y, z, 0, 1);
         *((u8 *)obj + 0x79) |= 1;
-        sprite_set_action((struct Actor *)obj, action, 0, 0);
-        *((u8 *)obj + 0x74) = 0x80;
-        *(struct BattleObj **)((u8 *)gWorld + slotOfs) = obj;
+        sprite_set_action(obj, action, 0, 0);
+        obj->drawGroup = 0x80;
+        *(struct Actor **)((u8 *)gWorld + slotOfs) = obj;
     }
     else
     {
-        if ((*((u8 *)obj->pic + 0x12) & 0x20) != 0)
+        if ((obj->sprite->flags.byte & 0x20) != 0)
         {
-            sprite_entry_update((struct Sprite *)obj->pic);
+            sprite_entry_update(obj->sprite);
         }
-        picBits = (struct PicBits1F *)obj->pic;
+        picBits = (struct PicBits1F *)obj->sprite;
         picBits->hi2 = 2;
         picBits->b4 = 2;
         picBits->mid2 = 2;
         picBits->lo2 = 2;
-        if (*((u8 *)obj->pic + 0x21) != action)
+        if (obj->sprite->anim != action)
         {
-            sprite_set_action((struct Actor *)obj, action, 0, 0);
+            sprite_set_action(obj, action, 0, 0);
         }
     }
     x <<= 8;
     y <<= 8;
     z <<= 8;
-    curX = obj->x0;
-    posX = &obj->x0;
-    posY = &obj->y0;
-    posH = &obj->h;
+    curX = obj->targetX;
+    posX = &obj->targetX;
+    posY = &obj->targetY;
+    posH = &obj->targetZ;
     if (curX != x || *posY != y || *posH != z)
     {
         *posX = x;
         *posY = y;
         *posH = z;
         *((u8 *)obj + 0x79) |= 0x20;
-        obj->speed = 0x1000;
-        handle = *(s32 *)((u8 *)obj + 0x80);
-        start_motion((struct Actor *)obj);
+        obj->motionSpeed = 0x1000;
+        handle = obj->motionLeft;
+        start_motion(obj);
         if (handle == 0)
         {
             task_create_list_4c(release_sprite_state, obj);
@@ -2420,7 +2338,7 @@ void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
  * `action`. Actions above 16 put it 0x20 px right of the figure at height 4; otherwise it goes to
  * the figure's cursor offset (offsets[4], offsets[5]), at height +0x10 for a side-3 figure (ctrl
  * bits 1-2) and offsets[6] (signed_byte_e4) for the others. Coordinates are in pixels. */
-void refresh_world_object(struct WorldObj *fig, s32 action)
+void refresh_world_object(struct ActorPart *fig, s32 action)
 {
     s32 x;
     s32 y;
@@ -2430,13 +2348,13 @@ void refresh_world_object(struct WorldObj *fig, s32 action)
 
     if (action > 16)
     {
-        v = fig->srcX;
+        v = fig->body.baseX;
         if (v < 0)
         {
             v += 0xFF;
         }
         x = (v >> 8) + 0x20;
-        v = fig->srcY;
+        v = fig->body.baseY;
         if (v < 0)
         {
             v += 0xFF;
@@ -2444,21 +2362,21 @@ void refresh_world_object(struct WorldObj *fig, s32 action)
         y = v >> 8;
         z = 4;
     }
-    else if ((fig->ctrl7E & 6) == 6)
+    else if ((fig->body.mode.byte & 6) == 6)
     {
-        v = fig->srcX;
+        v = fig->body.baseX;
         if (v < 0)
         {
             v += 0xFF;
         }
-        x = (v >> 8) + fig->offsets[4];
-        w = fig->srcY;
+        x = (v >> 8) + fig->setup->ofsX;
+        w = fig->body.baseY;
         if (w < 0)
         {
             w += 0xFF;
         }
-        y = (w >> 8) + fig->offsets[5];
-        v = fig->srcZ;
+        y = (w >> 8) + fig->setup->ofsY;
+        v = fig->body.baseZ;
         if (v < 0)
         {
             v += 0xFF;
@@ -2467,20 +2385,20 @@ void refresh_world_object(struct WorldObj *fig, s32 action)
     }
     else
     {
-        v = fig->srcX;
+        v = fig->body.baseX;
         if (v < 0)
         {
             v += 0xFF;
         }
-        x = (v >> 8) + fig->offsets[4];
-        w = fig->srcY;
+        x = (v >> 8) + fig->setup->ofsX;
+        w = fig->body.baseY;
         if (w < 0)
         {
             w += 0xFF;
         }
-        y = (w >> 8) + fig->offsets[5];
+        y = (w >> 8) + fig->setup->ofsY;
         w = signed_byte_e4((struct PartObj *)fig);
-        v = fig->srcZ;
+        v = fig->body.baseZ;
         if (v < 0)
         {
             v += 0xFF;
@@ -2763,13 +2681,6 @@ void update_world_effect_windows(void)
     *win = ((gSlotTableZ[kind] + gGaugeTableD[kind] - 1) << 3) | ((gSlotTableZ[kind] + 1) << 11);
 }
 
-struct FigBody
-{
-    u8 filler0[4];
-    s8 ofsX;
-    s8 ofsY;
-};
-
 struct Unit24
 {
     u8 filler0[0x0C];
@@ -2791,9 +2702,9 @@ struct Child
 };
 
 /* A figure's handle: the target pointer stored for it is its Fig record at +8. */
-static inline struct Fig *fig_handle(struct Fig *f)
+static inline struct Actor *fig_handle(struct ActorPart *f)
 {
-    return (struct Fig *)((u8 *)f + 8);
+    return &f->body;
 }
 
 extern u32 *gTextLangTable[];
@@ -2861,11 +2772,11 @@ void draw_world_effect_rows(struct WorldEffect *obj)
         {
         case 0:
         {
-            struct Fig *active = (struct Fig *)gWorld->active;
+            struct ActorPart *active = gWorld->active;
             u32 pal;
 
-            if ((row == 0 && (active->h11E & 0x1000)) || (row == 1 && (active->h11E & 0x2000)) ||
-                (row == 2 && (active->h11E & 0x4000)))
+            if ((row == 0 && (active->status & 0x1000)) || (row == 1 && (active->status & 0x2000)) ||
+                (row == 2 && (active->status & 0x4000)))
             {
                 pal = 3;
             }
@@ -2878,7 +2789,7 @@ void draw_world_effect_rows(struct WorldEffect *obj)
         }
         case 1:
         {
-            struct Fig *active = (struct Fig *)gWorld->active;
+            struct ActorPart *active = gWorld->active;
             struct Unit24 *rec = &((struct Unit24 *)gWorld->unk1B8)[item];
             u32 pal;
             u32 y;
@@ -2892,8 +2803,8 @@ void draw_world_effect_rows(struct WorldEffect *obj)
             {
                 frame = rec->unk10;
             }
-            if ((s32)frame > active->unkFC ||
-                (((active->h11E & 0xF000) >> 12) & (item > 2 ? (item <= 5 ? 2 : 4) : 1)))
+            if ((s32)frame > active->bp ||
+                (((active->status & 0xF000) >> 12) & (item > 2 ? (item <= 5 ? 2 : 4) : 1)))
             {
                 pal = 3;
             }
@@ -2923,7 +2834,7 @@ void draw_world_effect_rows(struct WorldEffect *obj)
             marked = 0;
             for (slot = 0; slot < 2; slot++)
             {
-                struct Fig *fig = (struct Fig *)gWorld->fig[slot];
+                struct ActorPart *fig = gWorld->fig[slot];
 
                 if (fig == NULL)
                 {
@@ -2932,54 +2843,54 @@ void draw_world_effect_rows(struct WorldEffect *obj)
                 switch (gItemTable[item].kind)
                 {
                 case 1:
-                    if ((fig->unk7E & 6) == 2 && fig->unkF6 < fig->hpMaxF8)
+                    if ((fig->body.mode.byte & 6) == 2 && fig->hp < fig->maxHp)
                     {
                         marked = 1;
                     }
                     break;
                 case 3:
-                    if ((fig->unk7E & 6) == 6)
+                    if ((fig->body.mode.byte & 6) == 6)
                     {
                         marked = 1;
                     }
                     break;
                 case 11:
-                    if ((fig->unk7E & 6) == 2 && fig->unkFC < fig->spMaxFE)
+                    if ((fig->body.mode.byte & 6) == 2 && fig->bp < fig->maxBp)
                     {
                         marked = 1;
                     }
                     break;
                 case 12:
-                    if ((fig->unk7E & 6) == 2 && (fig->unkF6 < fig->hpMaxF8 || fig->unkFC < fig->spMaxFE))
+                    if ((fig->body.mode.byte & 6) == 2 && (fig->hp < fig->maxHp || fig->bp < fig->maxBp))
                     {
                         marked = 1;
                     }
                     break;
                 case 2:
-                    if ((fig->unk7E & 6) == 2)
+                    if ((fig->body.mode.byte & 6) == 2)
                     {
-                        switch (fig->status12C)
+                        switch (fig->gearEffect[1])
                         {
                         default:
-                            if ((fig->h11E & 0xC00) != 0 && (fig->status120 & 0x38000) != 0)
+                            if ((fig->status & 0xC00) != 0 && (fig->turns.word & 0x38000) != 0)
                             {
                                 marked = 1;
                             }
                             break;
                         case 0x13:
-                            if ((fig->h11E & 0x800) == 0)
+                            if ((fig->status & 0x800) == 0)
                             {
                                 marked = 1;
                             }
                             break;
                         case 0x14:
-                            if ((fig->h11E & 0x400) == 0)
+                            if ((fig->status & 0x400) == 0)
                             {
                                 marked = 1;
                             }
                             break;
                         }
-                        if ((fig->h11E & 0xF1AB) != 0)
+                        if ((fig->status & 0xF1AB) != 0)
                         {
                             marked = 1;
                         }
@@ -3320,10 +3231,10 @@ void retract_window_panel(struct RasterNode *obj)
    present, and on whether the figure has no fixed position (unkEC == -1). */
 struct TaskNode *spawn_slot_marker(u32 index)
 {
-    struct Fig *fig;
+    struct ActorPart *fig;
     struct TaskNode *marker;
 
-    fig = (struct Fig *)gWorld->fig[index];
+    fig = gWorld->fig[index];
     if (fig == NULL)
     {
         return NULL;
@@ -3340,7 +3251,7 @@ struct TaskNode *spawn_slot_marker(u32 index)
     }
     else
     {
-        if (fig->unkEC == -1)
+        if (fig->id == -1)
         {
             marker->unk12 = 0x3C;
         }
@@ -3385,7 +3296,7 @@ static inline u8 bit_clear(s32 mask, s32 bit)
 
 void draw_panel_values(struct TaskNode *obj)
 {
-    struct Fig *fig = obj->obj;
+    struct ActorPart *fig = obj->obj;
     s32 pal;
     s32 x;
     s32 y;
@@ -3396,36 +3307,36 @@ void draw_panel_values(struct TaskNode *obj)
     u32 timer;
     s16 *bpMax;
 
-    if (fig->unkEC == -1)
+    if (fig->id == -1)
         pal = 11;
     else
         pal = 12;
     x = obj->unk12;
     y = obj->unk14;
-    if (((struct Bits7E *)&fig->unk7E)->mode != 1 && (gWorld->flags0B.byte & 0x80))
+    if (fig->body.mode.bits.side != 1 && (gWorld->flags0B.byte & 0x80))
         return;
     {
-        s16 *cur = &fig->unkFA;
-        s16 *max = &fig->unkF6;
+        s16 *cur = &fig->shownHp;
+        s16 *max = &fig->hp;
 
         if (*cur != *max)
             battle_display_draw_number(to_bcd(*cur), to_bcd(*max), x + 0x14, y - 6, (s16)obj->timer);
         else
             draw_digits_49(to_bcd(*max), x + 0x14, y - 6);
     }
-    bpMax = &fig->unkFC;
-    if (fig->unk100 != fig->unkFC)
+    bpMax = &fig->bp;
+    if (fig->shownBp != fig->bp)
     {
         u32 hi;
         u32 lo;
 
         numX = x + 0x28;
-        hi = to_bcd(fig->unk100);
+        hi = to_bcd(fig->shownBp);
         lo = to_bcd(*bpMax);
-        if (fig->unkFC < 100)
+        if (fig->bp < 100)
         {
             nx = numX;
-            if (fig->unkFC < 10)
+            if (fig->bp < 10)
                 nx = x + 0x20;
         }
         else
@@ -3440,10 +3351,10 @@ void draw_panel_values(struct TaskNode *obj)
 
         numX = x + 0x28;
         bcd = to_bcd(*bpMax);
-        if (fig->unkFC < 100)
+        if (fig->bp < 100)
         {
             nx = numX;
-            if (fig->unkFC < 10)
+            if (fig->bp < 10)
                 nx = x + 0x20;
         }
         else
@@ -3458,19 +3369,19 @@ void draw_panel_values(struct TaskNode *obj)
         obj->timer = timer - 6;
         if ((s16)(timer - 6) <= 0)
         {
-            fig->unkFA = fig->unkF6;
-            fig->unk100 = fig->unkFC;
+            fig->shownHp = fig->hp;
+            fig->shownBp = fig->bp;
             obj->timer = 0;
         }
     }
-    else if (fig->unkFA != fig->unkF6 || fig->unk100 != fig->unkFC)
+    else if (fig->shownHp != fig->hp || fig->shownBp != fig->bp)
     {
         obj->timer = 0x3A;
     }
     if (gWorld->flags0B.byte & 0x80)
         return;
     oam = gSys.oamCur;
-    bits = fig->h11E & 0xFC;
+    bits = fig->status & 0xFC;
     if (bits != 0)
     {
         u16 idx;
@@ -3525,7 +3436,7 @@ void draw_panel_values(struct TaskNode *obj)
 
 void draw_counter_display(struct TaskNode *obj)
 {
-    struct Fig *fig = obj->obj;
+    struct ActorPart *fig = obj->obj;
     s32 pal;
     s32 x;
     s32 y;
@@ -3537,25 +3448,25 @@ void draw_counter_display(struct TaskNode *obj)
     u32 bcd;
     u16 *oam;
 
-    if (fig->unkEC == -1)
+    if (fig->id == -1)
         pal = 11;
     else
         pal = 12;
     x = obj->unk12;
     y = obj->unk14;
-    if (((struct Bits7E *)&fig->unk7E)->mode != 1 && (gWorld->flags0B.byte & 0x80))
+    if (fig->body.mode.bits.side != 1 && (gWorld->flags0B.byte & 0x80))
         return;
     if (obj->unk16 == 1)
     {
-        cur = fig->unkFC;
-        max = fig->spMaxFE;
-        shown = fig->unk100;
+        cur = fig->bp;
+        max = fig->maxBp;
+        shown = fig->shownBp;
     }
     else if (obj->unk16 == 2)
     {
-        cur = fig->unkF6;
-        max = fig->hpMaxF8;
-        shown = fig->unkFA;
+        cur = fig->hp;
+        max = fig->maxHp;
+        shown = fig->shownHp;
     }
     if (shown != cur)
         battle_display_draw_number(to_bcd(shown), to_bcd(cur), x + 0x15, y + 4, (s16)obj->timer);
@@ -3567,12 +3478,12 @@ void draw_counter_display(struct TaskNode *obj)
         obj->timer -= 6;
         if ((s16)obj->timer <= 0)
         {
-            fig->unkFA = fig->unkF6;
-            fig->unk100 = fig->unkFC;
+            fig->shownHp = fig->hp;
+            fig->shownBp = fig->bp;
             obj->timer = 0;
         }
     }
-    else if (fig->unkFA != fig->unkF6 || fig->unk100 != fig->unkFC)
+    else if (fig->shownHp != fig->hp || fig->shownBp != fig->bp)
     {
         obj->timer = 0x3A;
     }
@@ -3695,7 +3606,7 @@ void update_slot_display(u32 index)
     struct TaskNode *slot;
     struct TaskNode *created;
     struct World *world;
-    struct Fig *fig;
+    struct ActorPart *fig;
     struct Sprite *rec;
     s32 frame;
     s32 lastFrame;
@@ -3736,22 +3647,22 @@ void update_slot_display(u32 index)
         release_slot_object(index);
         return;
     }
-    fig = (struct Fig *)gWorld->fig[index];
+    fig = gWorld->fig[index];
     state = gWorld->stateByte;
     if (state == 2)
     {
-        frame = (fig->h11E & 0x2000) ? 0x1D : 0x19;
+        frame = (fig->status & 0x2000) ? 0x1D : 0x19;
     }
     else
     {
-        frame = (fig->h11E & 0x1000) ? 0x1B : 0x17;
+        frame = (fig->status & 0x1000) ? 0x1B : 0x17;
     }
     if (frame > 3)
     {
         state |= 0x20;
     }
     lastFrame = frame - 1;
-    frame = lastFrame - fig->unkEC;
+    frame = lastFrame - fig->id;
     storedState = (obj->unk16 >> 1) & 0x1F;
     if (storedState == state)
     {
@@ -3767,13 +3678,13 @@ void update_slot_display(u32 index)
         obj->obj = rec;
     }
     obj_load_record(rec, frame, -1, NULL, 0);
-    rec->x = fig->unkD8 / 0x100 - 0xE;
-    rec->y = (fig->unkDC - fig->unkE0) / 0x100 - 0x34;
+    rec->x = fig->homeX / 0x100 - 0xE;
+    rec->y = (fig->homeY - fig->homeZ) / 0x100 - 0x34;
     rec->priority.bits.prio3 = 1;
     rec->priority.bits.prio2 = 1;
     rec->priority.bits.prio1 = 1;
     rec->priority.bits.prio0 = 1;
-    if ((fig->h11E & 0x300) != 0)
+    if ((fig->status & 0x300) != 0)
     {
         rec->oam.bits.objMode = 1;
     }
@@ -3807,7 +3718,7 @@ void update_slot_display(u32 index)
 void clear_slot_entry(struct TaskNode *obj)
 {
     struct Sprite *sprite;
-    struct Fig *fig;
+    struct ActorPart *fig;
     struct TaskNode *marker;
     s16 slot;
     s32 translucent;
@@ -3830,9 +3741,9 @@ void clear_slot_entry(struct TaskNode *obj)
         {
             return;
         }
-        fig = (struct Fig *)gWorld->fig[slot];
+        fig = gWorld->fig[slot];
         sprite = obj->obj;
-        if (!gWorld->flags2BF.bits.bit0 || (fig->h11E & 0x300) != 0)
+        if (!gWorld->flags2BF.bits.bit0 || (fig->status & 0x300) != 0)
         {
             translucent = 1;
         }
@@ -3841,7 +3752,7 @@ void clear_slot_entry(struct TaskNode *obj)
             translucent = 0;
         }
         sprite->oam.bits.objMode = translucent;
-        if (((struct Bits7E *)&fig->unk7E)->mode == 1)
+        if (fig->body.mode.bits.side == 1)
         {
             return;
         }
@@ -3896,15 +3807,15 @@ void step_slot_object(struct TaskNode *obj)
    nearest one ahead of the current target in the pressed direction (0x40 up, 0x80 down, 0x20
    left, 0x10 right), else the nearest behind it. Mode 1, 3 and 0x81 pick the actor's own
    figures and the default target. Returns 1. */
-u32 pick_target_by_input(struct Fig *actor, s32 mode)
+u32 pick_target_by_input(struct ActorPart *actor, s32 mode)
 {
-    struct Fig *target;
-    struct Fig *self;
-    struct Fig *cand;
+    struct Actor *target;
+    struct Actor *self;
+    struct ActorPart *cand;
     s32 targetX;
     s32 targetY;
-    struct Fig *bestAhead;
-    struct Fig *bestBehind;
+    struct ActorPart *bestAhead;
+    struct ActorPart *bestBehind;
     s32 bestBehindScore;
     s32 bestScore;
     s32 i;
@@ -3915,12 +3826,12 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
     s32 distSq;
     s32 score;
 
-    target = (struct Fig *)actor->target34;
+    target = actor->body.owner;
 
     for (i = 0; i < 8; i++)
     {
-        cand = (struct Fig *)gWorld->slots[i];
-        if ((cand->unk7E & 6) == 4)
+        cand = gWorld->slots[i];
+        if ((cand->body.mode.byte & 6) == 4)
         {
             bestAhead = cand;
         }
@@ -3932,7 +3843,7 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
         {
             if (gSys.keys[1].fired & 0x80)
             {
-                target = fig_handle((struct Fig *)candidate_for_slot((struct Rec *)actor));
+                target = fig_handle(candidate_for_slot(actor));
             }
         }
         else if (gSys.keys[1].fired & 0x40)
@@ -3956,16 +3867,16 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
         }
         else if (gSys.keys[1].fired & 0xF0)
         {
-            if ((struct Fig *)gWorld->fig[1] != NULL && target == fig_handle((struct Fig *)gWorld->fig[0]))
+            if (gWorld->fig[1] != NULL && target == fig_handle(gWorld->fig[0]))
             {
-                if ((((struct Fig *)gWorld->fig[1])->unk7E & 6) == 2)
+                if ((gWorld->fig[1]->body.mode.byte & 6) == 2)
                 {
-                    target = fig_handle((struct Fig *)gWorld->fig[1]);
+                    target = fig_handle(gWorld->fig[1]);
                 }
             }
-            else if ((((struct Fig *)gWorld->fig[0])->unk7E & 6) == 2)
+            else if ((gWorld->fig[0]->body.mode.byte & 6) == 2)
             {
-                target = fig_handle((struct Fig *)gWorld->fig[0]);
+                target = fig_handle(gWorld->fig[0]);
             }
         }
     }
@@ -3984,13 +3895,13 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
     {
         if (gSys.keys[1].fired & 0x10)
         {
-            target = (struct Fig *)gWorld->target1BC;
+            target = gWorld->target1BC;
         }
     }
     else
     {
-        targetX = target->unk38 / 0x100 + target->part->body->ofsX;
-        targetY = target->unk3C / 0x100 + target->part->body->ofsY;
+        targetX = target->baseX / 0x100 + target->part->setup->ofsX;
+        targetY = target->baseY / 0x100 + target->part->setup->ofsY;
 
         bestBehindScore = 0;
         bestScore = 0x7FFFFFFF;
@@ -4001,15 +3912,15 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
         {
             for (k = 0; k < 8; k++)
             {
-                cand = (struct Fig *)gWorld->slots[k];
-                state = cand->unk7E & 6;
+                cand = gWorld->slots[k];
+                state = cand->body.mode.byte & 6;
                 if (state == 6)
                 {
                     continue;
                 }
-                along = targetY - cand->y44 / 0x100 - cand->body->ofsY;
-                across = cand->x40 / 0x100 + cand->body->ofsX - targetX;
-                if ((cand->flags110 & 0x20) == 0 && state == 4)
+                along = targetY - cand->body.baseY / 0x100 - cand->setup->ofsY;
+                across = cand->body.baseX / 0x100 + cand->setup->ofsX - targetX;
+                if ((cand->flags110.byte & 0x20) == 0 && state == 4)
                 {
                     distSq = along * along + across * across;
                     if (along > 0)
@@ -4038,15 +3949,15 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
         {
             for (k = 0; k < 8; k++)
             {
-                cand = (struct Fig *)gWorld->slots[k];
-                state = cand->unk7E & 6;
+                cand = gWorld->slots[k];
+                state = cand->body.mode.byte & 6;
                 if (state == 6)
                 {
                     continue;
                 }
-                along = cand->y44 / 0x100 + cand->body->ofsY - targetY;
-                across = cand->x40 / 0x100 + cand->body->ofsX - targetX;
-                if ((cand->flags110 & 0x20) == 0 && state == 4)
+                along = cand->body.baseY / 0x100 + cand->setup->ofsY - targetY;
+                across = cand->body.baseX / 0x100 + cand->setup->ofsX - targetX;
+                if ((cand->flags110.byte & 0x20) == 0 && state == 4)
                 {
                     distSq = along * along + across * across;
                     if (along > 0)
@@ -4073,7 +3984,7 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
         }
         else if (gSys.keys[1].fired & 0x20)
         {
-            if (target == (struct Fig *)gWorld->target1BC)
+            if (target == gWorld->target1BC)
             {
                 target = NULL;
             }
@@ -4081,15 +3992,15 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
             {
                 for (k = 0; k < 8; k++)
                 {
-                    cand = (struct Fig *)gWorld->slots[k];
-                    state = cand->unk7E & 6;
+                    cand = gWorld->slots[k];
+                    state = cand->body.mode.byte & 6;
                     if (state == 6)
                     {
                         continue;
                     }
-                    along = targetX - cand->x40 / 0x100 - cand->body->ofsX;
-                    across = cand->y44 / 0x100 + cand->body->ofsY - targetY;
-                    if ((cand->flags110 & 0x20) == 0 && state == 4)
+                    along = targetX - cand->body.baseX / 0x100 - cand->setup->ofsX;
+                    across = cand->body.baseY / 0x100 + cand->setup->ofsY - targetY;
+                    if ((cand->flags110.byte & 0x20) == 0 && state == 4)
                     {
                         distSq = along * along + across * across;
                         if (along > 0)
@@ -4119,15 +4030,15 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
         {
             for (k = 0; k < 8; k++)
             {
-                cand = (struct Fig *)gWorld->slots[k];
-                state = cand->unk7E & 6;
+                cand = gWorld->slots[k];
+                state = cand->body.mode.byte & 6;
                 if (state == 6)
                 {
                     continue;
                 }
-                along = cand->x40 / 0x100 + cand->body->ofsX - targetX;
-                across = cand->y44 / 0x100 + cand->body->ofsY - targetY;
-                if ((cand->flags110 & 0x20) == 0 && state == 4)
+                along = cand->body.baseX / 0x100 + cand->setup->ofsX - targetX;
+                across = cand->body.baseY / 0x100 + cand->setup->ofsY - targetY;
+                if ((cand->flags110.byte & 0x20) == 0 && state == 4)
                 {
                     distSq = along * along + across * across;
                     if (along > 0)
@@ -4163,7 +4074,7 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
         }
     }
 
-    actor->target34 = (u8 *)target;
+    actor->body.owner = target;
     return 1;
 }
 
@@ -4177,13 +4088,6 @@ struct MarkerPos
     s32 unk84;
     s32 unk88;
     s32 unk8C;
-};
-
-struct Flags79
-{
-    u8 low : 4;
-    u8 bit4 : 1;
-    u8 high : 3;
 };
 
 /* Releases the objects of both battle-slot markers and clears their entries in gWorld->slotObjs. */
@@ -4248,7 +4152,7 @@ struct TaskNode *world_get_slot_object(u32 index)
    is no fig2. */
 void update_slot_markers(void)
 {
-    if ((((struct Fig *)gWorld->fig[0])->unk7E & 6) == 2)
+    if ((gWorld->fig[0]->body.mode.byte & 6) == 2)
     {
         update_slot_display(0);
     }
@@ -4258,7 +4162,7 @@ void update_slot_markers(void)
     }
     if (gWorld->fig[1] != NULL)
     {
-        if ((((struct Fig *)gWorld->fig[1])->unk7E & 6) == 2)
+        if ((gWorld->fig[1]->body.mode.byte & 6) == 2)
         {
             update_slot_display(1);
         }
@@ -4650,12 +4554,12 @@ void queue_obj_upload_entry(void)
    and clears gWorld->markerObj. Does nothing when there is no marker. */
 void release_marker_object(void)
 {
-    struct WorldObj *marker = (struct WorldObj *)gWorld->obj278;
+    struct Actor *marker = (struct Actor *)gWorld->obj278;
 
     if (marker != NULL)
     {
-        marker->handle80 = 0;
-        obj_release((struct Actor *)marker);
+        marker->motionLeft = 0;
+        obj_release(marker);
         gWorld->obj278 = NULL;
     }
 }
@@ -4665,12 +4569,12 @@ void release_marker_object(void)
  * is cleared. */
 void release_sprite_state(struct TaskNode *obj)
 {
-    struct WorldObj *sprite = obj->obj;
+    struct Actor *sprite = obj->obj;
 
-    ((struct Flags79 *)&sprite->flags79)->bit4 = 0;
-    if (sprite->handle80 != 0)
+    sprite->flags.bits.b4 = 0;
+    if (sprite->motionLeft != 0)
     {
-        if (motion_step((struct Actor *)sprite) == 0)
+        if (motion_step(sprite) == 0)
         {
             return;
         }
@@ -4682,10 +4586,10 @@ void release_sprite_state(struct TaskNode *obj)
  * height, with obj passed on as the placement argument. */
 void place_at_active(struct TaskNode *obj)
 {
-    struct Fig *active = (struct Fig *)gWorld->active;
+    struct ActorPart *active = gWorld->active;
 
-    place_world_object(active->x40 / 0x100 - 4, active->y44 / 0x100, active->unkE0 / 0x100 + 0x18, (s32)obj,
-                       0x7001);
+    place_world_object(active->body.baseX / 0x100 - 4, active->body.baseY / 0x100,
+                       active->homeZ / 0x100 + 0x18, (s32)obj, 0x7001);
 }
 
 /* Moves the world's marker to (x, y, z), given in whole pixels. Each axis is stored in 8.8 fixed point
@@ -4828,14 +4732,14 @@ void draw_digits_49_p11(u32 value, u32 x, s32 y, s32 right)
  * then starts its motion with the active object's position (unk40/unk44) and the 0x3000/0x3800 speeds. */
 u32 status_anim_wait(void)
 {
-    struct BattleObj *held = gWorld->table2FC[4];
+    struct Actor *held = gWorld->table2FC[4];
 
     gWorld->affine.bits.hi3 = 5;
     while (held == NULL)
     {
     }
-    return (u32)obj_motion_start(held, ((struct Fig *)gWorld->active)->x40,
-                                 ((struct Fig *)gWorld->active)->y44, 0x3000, 0x3800);
+    return (u32)obj_motion_start(held, gWorld->active->body.baseX, gWorld->active->body.baseY, 0x3000,
+                                 0x3800);
 }
 
 /* Takes the object out of the status slot (slots[statusObj->index]), keeps it in held[0] and
@@ -4844,20 +4748,20 @@ u32 status_anim_wait(void)
 u32 status_anim_start(void)
 {
     struct World *world = gWorld;
-    s32 offset = world->statusObj->index * sizeof(struct BattleObj *);
-    struct BattleObj **entry = world->table2FC;
-    struct BattleObj *obj, *empty;
-    struct Fig *active;
+    s32 offset = world->statusObj->index * sizeof(struct Actor *);
+    struct Actor **entry = world->table2FC;
+    struct Actor *obj, *empty;
+    struct ActorPart *active;
     s32 targetY;
 
-    entry = (struct BattleObj **)((u8 *)entry + offset);
+    entry = (struct Actor **)((u8 *)entry + offset);
     obj = *entry;
-    active = (struct Fig *)world->active;
-    targetY = active->y44 - 0x800;
+    active = world->active;
+    targetY = active->body.baseY - 0x800;
     empty = NULL;
     world->table2FC[4] = obj;
     *entry = empty;
-    return (u32)obj_motion_start(obj, active->x40 - 0x2000, targetY, 0, 0x3800);
+    return (u32)obj_motion_start(obj, active->body.baseX - 0x2000, targetY, 0, 0x3800);
 }
 
 /* Sets the status display's word (unk18 of gWorld->statusObj) to 0x241. */
@@ -4871,11 +4775,11 @@ void set_status_word(void)
    the owner to status_slots_update for good. */
 void status_wait_slot(struct StatusTask *owner)
 {
-    struct BattleObj *statusSlot;
+    struct Actor *statusSlot;
 
     status_slots_update(owner);
     statusSlot = gWorld->table2FC[gWorld->statusObj->index];
-    if (statusSlot->owner == NULL)
+    if (statusSlot->state == NULL)
     {
         gWorld->affine.bits.hi3 = 0;
         owner->fn = status_slots_update;
@@ -4914,7 +4818,7 @@ void hero_select_input(void)
 {
     if (gSys.keys[1].pressed & A_BUTTON)
     {
-        if (((struct Fig *)gWorld->fig[0])->unkEC == -1)
+        if (gWorld->fig[0]->id == -1)
         {
             figure_select_action(0);
         }
@@ -4925,7 +4829,7 @@ void hero_select_input(void)
     }
     if (gSys.keys[1].pressed & B_BUTTON)
     {
-        if (((struct Fig *)gWorld->fig[0])->unkEC == -2)
+        if (gWorld->fig[0]->id == -2)
         {
             figure_select_action(0);
         }

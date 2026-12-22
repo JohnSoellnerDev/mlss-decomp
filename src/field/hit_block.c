@@ -108,14 +108,6 @@ struct ObjTimers340
     u16 unk344;
 };
 
-/* width field of a sprite, raised to the measured size of its graphics */
-struct SpriteW28
-{
-    u8 filler0[0x28];
-    u16 width : 9;
-    u16 rest : 7;
-};
-
 struct ObjInitS
 {
     u8 filler0[0x23B];

@@ -9,7 +9,6 @@
 #include "struct/bit1.h"
 #include "struct/bit0.h"
 #include "struct/bit3.h"
-#include "struct/bit6.h"
 #include "struct/bit2.h"
 #include "struct/bit4.h"
 #include "struct/pair_vtbl.h"
@@ -32,14 +31,6 @@
 #include "struct/cell_attr.h"
 #include "globals.h"
 #include "struct/field_obj.h"
-
-/* PairSub byte 0x26: bits 2-3 */
-struct Bits26Mid
-{
-    u8 lo2 : 2;
-    u8 mid2 : 2;
-    u8 hi4 : 4;
-};
 
 /* A row of gRomCellRecord: at `tick` load record `rec` and show `value`. */
 struct CellRecord

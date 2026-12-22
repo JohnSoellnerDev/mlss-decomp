@@ -239,7 +239,7 @@ u8 save_data_verify(void)
             ((u32 *)hdr)[0] = 20000;
             ((u32 *)hdr)[1] = 3;
         }
-        if (save->opts.sum == ((u8)save_checksum((u8 *)(&save->opts), 7)))
+        if (save->opts.sum == ((u8)save_checksum((u8 *)&save->opts, 7)))
         {
             gSys.lang = save->opts.lang;
             gSys.optA = save->opts.opt0;
@@ -1946,7 +1946,7 @@ u8 obj_anim_step(struct AnimObj *obj)
         if (obj->cursor != 0)
         {
             set_slot_value(0x61, -1);
-            if (*(s8 *)&obj->unkFB != 0)
+            if ((s8)obj->unkFB != 0)
             {
                 obj->unkFB = 0;
                 obj->sprite->x = 0x22;

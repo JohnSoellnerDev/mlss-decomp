@@ -75,7 +75,7 @@ void obj_pair_midpoint_move_then_f3b4(struct Actor *obj)
 
     part = obj->owner->part;
     /* the hero parts sit side by side; the first one's partner field is -1 */
-    if (part->slot == -1)
+    if (part->id == -1)
     {
         heroA = part;
         heroB = part + 1;
@@ -85,32 +85,32 @@ void obj_pair_midpoint_move_then_f3b4(struct Actor *obj)
         heroA = part - 1;
         heroB = part;
     }
-    if (heroA->slot != 0)
+    if (heroA->id != 0)
     {
-        if (heroB->slot != 0)
+        if (heroB->id != 0)
         {
             pTargetX = &obj->targetX;
-            *pTargetX = (heroA->targetX + heroB->targetX) / 2;
+            *pTargetX = (heroA->homeX + heroB->homeX) / 2;
             pLast = &obj->targetY;
-            *pLast = (heroA->targetY + heroB->targetY) / 2;
+            *pLast = (heroA->homeY + heroB->homeY) / 2;
         }
         else
         {
             pLast = &obj->targetX;
-            *pLast = heroA->targetX;
-            obj->targetY = heroA->targetY;
+            *pLast = heroA->homeX;
+            obj->targetY = heroA->homeY;
             pTargetX = pLast;
         }
     }
     else
     {
         pLast = &obj->targetX;
-        *pLast = heroB->targetX;
-        obj->targetY = heroB->targetY;
+        *pLast = heroB->homeX;
+        obj->targetY = heroB->homeY;
         pTargetX = pLast;
     }
     pTargetH = &obj->targetZ;
-    *pTargetH = obj->owner->part->targetH;
+    *pTargetH = obj->owner->part->homeZ;
     *pTargetX += 0x4000;
     if (pTargetH == pLast)
         pTargetH = NULL;
@@ -140,9 +140,9 @@ void obj_timer_move_to_owner_then_f358(struct Actor *obj)
         obj_list_push_default(obj);
         obj->handlers[0] = obj_random_slot_link_then_next;
         obj->handlers[2] = link_slot_lookup_clear_11c;
-        obj->targetX = (victim = obj->owner->part)->targetX;
-        obj->targetY = victim->targetY;
-        obj->targetZ = victim->targetH;
+        obj->targetX = (victim = obj->owner->part)->homeX;
+        obj->targetY = victim->homeY;
+        obj->targetZ = victim->homeZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x199;
         obj->motionStart = 0;
@@ -179,7 +179,7 @@ void obj_timer_pair_move_then_e640(struct Actor *obj)
         sound_stop_song(0x126);
         obj->owner->state = NULL;
         data = obj->owner->part;
-        if (data->slot == -1)
+        if (data->id == -1)
         {
             partA = data;
             partB = data + 1;
@@ -189,32 +189,32 @@ void obj_timer_pair_move_then_e640(struct Actor *obj)
             partA = data - 1;
             partB = data;
         }
-        if (partA->slot != 0)
+        if (partA->id != 0)
         {
-            if (partB->slot != 0)
+            if (partB->id != 0)
             {
                 targetX = &obj->targetX;
-                *targetX = (partA->targetX + partB->targetX) / 2;
+                *targetX = (partA->homeX + partB->homeX) / 2;
                 dst = &obj->targetY;
-                *dst = (partA->targetY + partB->targetY) / 2;
+                *dst = (partA->homeY + partB->homeY) / 2;
             }
             else
             {
                 dst = &obj->targetX;
-                *dst = partA->targetX;
-                obj->targetY = partA->targetY;
+                *dst = partA->homeX;
+                obj->targetY = partA->homeY;
                 targetX = dst;
             }
         }
         else
         {
             dst = &obj->targetX;
-            *dst = partB->targetX;
-            obj->targetY = partB->targetY;
+            *dst = partB->homeX;
+            obj->targetY = partB->homeY;
             targetX = dst;
         }
         targetH = &obj->targetZ;
-        *targetH = obj->owner->part->targetH;
+        *targetH = obj->owner->part->homeZ;
         *targetX += 0x4000;
         /* never true: keeps the register vars live as the original's */
         if (targetH == dst)
@@ -307,9 +307,9 @@ void obj_timer_release_child_start_motion(struct Actor *obj)
             obj_release(obj->child);
             obj->child = NULL;
         }
-        obj->targetX = (data = obj->part)->targetX;
-        obj->targetY = data->targetY;
-        obj->targetZ = data->targetH;
+        obj->targetX = (data = obj->part)->homeX;
+        obj->targetY = data->homeY;
+        obj->targetZ = data->homeZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
@@ -393,10 +393,10 @@ void obj_spawn_linked_child_jump(struct Actor *obj)
     itemObj->posX = itemObj->baseX;
     itemObj->posY = itemObj->baseY;
     itemObj->posZ = itemObj->baseZ;
-    ((struct Flags78Bits *)&itemObj->flags78)->kind = 1;
+    itemObj->flags78.bits.kind = 1;
     itemObj->owner = obj->owner;
     itemObj->motionSpeed = obj->motionSpeed;
-    if (((struct ObjFlags76 *)itemObj)->mode == 1 || ((struct ObjFlags76 *)itemObj)->mode == 2)
+    if (itemObj->mode.bits.side == 1 || itemObj->mode.bits.side == 2)
     {
         place_targets(itemObj, receiver->baseX / 0x100 + receiver->ofsX,
                       receiver->baseY / 0x100 + receiver->ofsY, receiver->baseZ / 0x100 + receiver->ofsZ, -1);
@@ -443,25 +443,25 @@ void obj_rebuild_after_motion(struct Actor *item)
             owner->part->hp = cursor;
             break;
         case 1: /* cure: clear the status ailments */
-            anim_stop_mode((struct AnimObj *)owner->part);
-            anim_bit100_release((struct AnimObj *)owner->part);
-            anim_end_mode((struct AnimObj *)owner->part);
-            anim_bit8_scale10a((struct AnimObj *)owner->part);
-            anim_bit20_scale10c((struct AnimObj *)owner->part);
-            anim_bit80_scale11c((struct AnimObj *)owner->part);
-            anim_clear_high_bits((struct AnimObj *)owner->part);
+            anim_stop_mode(owner->part);
+            anim_bit100_release(owner->part);
+            anim_end_mode(owner->part);
+            anim_bit8_scale10a(owner->part);
+            anim_bit20_scale10c(owner->part);
+            anim_bit80_scale11c(owner->part);
+            anim_clear_high_bits(owner->part);
             break;
         case 10: /* SP */
-            cursor = menu_cursor_pos(owner->part->sp, owner->part->maxSp, gWorld->curEntry->menuKind);
-            popup_digit_spawn(cursor - owner->part->sp, owner->baseX / 0x100, owner->baseY / 0x100,
+            cursor = menu_cursor_pos(owner->part->bp, owner->part->maxBp, gWorld->curEntry->menuKind);
+            popup_digit_spawn(cursor - owner->part->bp, owner->baseX / 0x100, owner->baseY / 0x100,
                               owner->ofsZ, 1);
-            owner->part->sp = cursor;
+            owner->part->bp = cursor;
             break;
         case 11: /* HP and SP */
-            cursor = menu_cursor_pos(owner->part->sp, owner->part->maxSp, gWorld->curEntry->menuKind);
-            popup_digit_spawn(cursor - owner->part->sp, owner->baseX / 0x100 - 0xC, owner->baseY / 0x100 - 4,
+            cursor = menu_cursor_pos(owner->part->bp, owner->part->maxBp, gWorld->curEntry->menuKind);
+            popup_digit_spawn(cursor - owner->part->bp, owner->baseX / 0x100 - 0xC, owner->baseY / 0x100 - 4,
                               owner->ofsZ, 1);
-            owner->part->sp = cursor;
+            owner->part->bp = cursor;
             cursor = menu_cursor_pos(owner->part->hp, owner->part->maxHp, gWorld->curEntry->menuKind);
             popup_digit_spawn(cursor - owner->part->hp, owner->baseX / 0x100 + 0xC, owner->baseY / 0x100 + 4,
                               owner->ofsZ, 1);
@@ -470,14 +470,14 @@ void obj_rebuild_after_motion(struct Actor *item)
         case 12: /* stat boost A */
             effect_spawn_at(0xCB, owner->posX / 0x100, owner->posY / 0x100 + 2, owner->posZ / 0x100 - 2,
                             owner);
-            anim_set_motion_a((struct AnimObj *)owner->part, (gWorld->curEntry->menuKind + 0x100), 0xC8);
-            anim_bit400_step((struct AnimObj *)owner->part, 0xC8);
+            anim_set_motion_a(owner->part, (gWorld->curEntry->menuKind + 0x100), 0xC8);
+            anim_bit400_step(owner->part, 0xC8);
             break;
         case 13: /* stat boost B */
             effect_spawn_at(0xCB, owner->posX / 0x100, owner->posY / 0x100 + 2, owner->posZ / 0x100 - 2,
                             owner);
-            anim_set_motion_b((struct AnimObj *)owner->part, (gWorld->curEntry->menuKind + 0x100), 0xC8);
-            anim_chance_start((struct AnimObj *)owner->part, 0xC8);
+            anim_set_motion_b(owner->part, (gWorld->curEntry->menuKind + 0x100), 0xC8);
+            anim_chance_start(owner->part, 0xC8);
             break;
         default:
             obj_release(item);
@@ -587,14 +587,6 @@ struct FxMove
     s16 h; /* action track: (frame, action) per key */
 };
 
-struct MoveNode
-{
-    struct MoveNode *next;
-    u8 filler4[0x4];
-    u8 record[0x8];
-    struct Sprite *tag;
-};
-
 struct FxSpawnFlags1B
 {
     u8 filler0[0x1B];
@@ -608,13 +600,6 @@ struct SpawnedBits11
     u8 lo6 : 6;
     u8 bit6 : 1;
     u8 hi1 : 1;
-};
-
-struct DataFlags111
-{
-    u8 filler0[0x111];
-    u8 bit0 : 1;
-    u8 hi7 : 7;
 };
 
 struct FxScriptTask
@@ -638,8 +623,6 @@ struct FxTaskData
     s16 h;
     u32 unk18;
 };
-
-struct RingNode;
 
 extern const s16 gDeltaTable[];
 extern const u8 gPairFxTag[];
@@ -666,7 +649,7 @@ void obj_state_spawn_child(struct Actor *obj)
             item = obj_spawn(data, *(u16 *)&obj->paramA8, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 1,
                              obj->baseZ / 0x100 + 0x14, pose->oam.bits.flipX, 1); /* bit 6: flipped */
             obj->child = item;
-            item->flags78 = item->flags78 & 0x1F;
+            item->flags78.byte = item->flags78.byte & 0x1F;
             copy_flags77_bits(obj, item);
             item->state = obj_begin_jump_to_data;
             item->handler68 = on_arrive;
@@ -737,7 +720,7 @@ void obj_begin_move_pair(struct Actor *obj)
     s32 *pLast;
     s32 *pTargetH;
 
-    if (owner_data->slot == -1)
+    if (owner_data->id == -1)
     {
         first = owner_data;
         second = owner_data + 1;
@@ -747,32 +730,32 @@ void obj_begin_move_pair(struct Actor *obj)
         first = owner_data - 1;
         second = owner_data;
     }
-    if (first->slot != 0)
+    if (first->id != 0)
     {
-        if (second->slot != 0)
+        if (second->id != 0)
         {
             pTargetX = &obj->targetX;
-            *pTargetX = (first->targetX + second->targetX) / 2;
+            *pTargetX = (first->homeX + second->homeX) / 2;
             pLast = &obj->targetY;
-            *pLast = (first->targetY + second->targetY) / 2;
+            *pLast = (first->homeY + second->homeY) / 2;
         }
         else
         {
             pLast = &obj->targetX;
-            *pLast = first->targetX;
-            obj->targetY = first->targetY;
+            *pLast = first->homeX;
+            obj->targetY = first->homeY;
             pTargetX = pLast;
         }
     }
     else
     {
         pLast = &obj->targetX;
-        *pLast = second->targetX;
-        obj->targetY = second->targetY;
+        *pLast = second->homeX;
+        obj->targetY = second->homeY;
         pTargetX = pLast;
     }
     pTargetH = &obj->targetZ;
-    *pTargetH = obj->owner->part->targetH;
+    *pTargetH = obj->owner->part->homeZ;
     *pTargetX += 0x4000;
     /* never true: only keeps the pointers in r1-r3 */
     if (pTargetH == pLast)
@@ -801,9 +784,9 @@ void obj_timer_begin_move_to_data(struct Actor *obj)
         obj_list_push_default(obj);
         obj->handlers[0] = part_unlink_clear_11a;
         obj->handlers[1] = part_lookup_clear_11a;
-        obj->targetX = obj->owner->part->targetX;
-        obj->targetY = obj->owner->part->targetY;
-        obj->targetZ = obj->owner->part->targetH;
+        obj->targetX = obj->owner->part->homeX;
+        obj->targetY = obj->owner->part->homeY;
+        obj->targetZ = obj->owner->part->homeZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
@@ -836,7 +819,7 @@ void obj_timer_release_move_pair(struct Actor *obj)
             sound_stop_song(0x11A);
             obj_list_remove(obj);
             data = obj->owner->part;
-            if (data->slot == -1)
+            if (data->id == -1)
             {
                 first = data;
                 second = data + 1;
@@ -846,32 +829,32 @@ void obj_timer_release_move_pair(struct Actor *obj)
                 first = data - 1;
                 second = data;
             }
-            if (first->slot != 0)
+            if (first->id != 0)
             {
-                if (second->slot != 0)
+                if (second->id != 0)
                 {
                     targetX = &obj->targetX;
-                    *targetX = (first->targetX + second->targetX) / 2;
+                    *targetX = (first->homeX + second->homeX) / 2;
                     lastSet = &obj->targetY;
-                    *lastSet = (first->targetY + second->targetY) / 2;
+                    *lastSet = (first->homeY + second->homeY) / 2;
                 }
                 else
                 {
                     lastSet = &obj->targetX;
-                    *lastSet = first->targetX;
-                    obj->targetY = first->targetY;
+                    *lastSet = first->homeX;
+                    obj->targetY = first->homeY;
                     targetX = lastSet;
                 }
             }
             else
             {
                 lastSet = &obj->targetX;
-                *lastSet = second->targetX;
-                obj->targetY = second->targetY;
+                *lastSet = second->homeX;
+                obj->targetY = second->homeY;
                 targetX = lastSet;
             }
             targetH = &obj->targetZ;
-            *targetH = obj->owner->part->targetH;
+            *targetH = obj->owner->part->homeZ;
             *targetX += 0x4000;
             if (targetH == lastSet)
                 targetH = NULL;
@@ -917,7 +900,7 @@ void obj_wait_link_then_timer(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x11C);
-        sprite_set_action(obj, obj->owner->part->slot != -1 ? 0x11 : 0xF, 0, 0);
+        sprite_set_action(obj, obj->owner->part->id != -1 ? 0x11 : 0xF, 0, 0);
         obj->timer = obj->param9C;
         obj->state = obj_timer_begin_move_to_data;
     }
@@ -942,11 +925,11 @@ void obj_begin_jump_to_data(struct Actor *obj)
 {
     s32 *ground = &obj->ground;
     struct ActorPart *data = obj->owner->part;
-    s32 targetH = data->targetH;
+    s32 targetH = data->homeZ;
 
     *ground = targetH;
-    obj->dhStep = jump_velocity(&obj->dx, (s16 *)((u8 *)ground + 0x18), &obj->dh, data->targetX - obj->baseX,
-                                data->targetY - obj->baseY, targetH - obj->baseZ, 0x2800, 0x7CC, 0xFD, NULL);
+    obj->dhStep = jump_velocity(&obj->dx, (s16 *)((u8 *)ground + 0x18), &obj->dh, data->homeX - obj->baseX,
+                                data->homeY - obj->baseY, targetH - obj->baseZ, 0x2800, 0x7CC, 0xFD, NULL);
     obj->state = obj_fall_settle_step;
 }
 
@@ -1025,7 +1008,7 @@ void obj_partner_action_timer(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, obj->owner->part->slot != -1 ? 6 : 4, 0, 0);
+        sprite_set_action(obj, obj->owner->part->id != -1 ? 6 : 4, 0, 0);
         sound_stop_song(0x11C);
         obj->timer = obj->param9C;
         obj->state = obj_timer_move_to_owner_then_f358;
@@ -1347,8 +1330,8 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
         data = owner->part;
         if (data == NULL)
             return NULL;
-        ((struct DataFlags111 *)data)->bit0 = 0;
-        task_list_remove((struct RingNode *)data);
+        data->flags111.bits.bit0 = 0;
+        task_list_remove(data);
         set_cur_flags_pending(0x2000);
         break;
     case FX_OP_TIMED_SPRITE:
@@ -1392,7 +1375,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
             routine = fx_tick_move_records;
             goto start;
         case 8:
-            if (owner->part->slot == -2)
+            if (owner->part->id == -2)
                 cursor += 2;
             tile = owner->sprite->spriteId | ((owner->sprite->banks.bits.bank << 12) + 0x1000);
             attr = owner->sprite->anim;
@@ -1470,7 +1453,7 @@ void fx_script_step(struct FxSpawnList *fx)
             fx->active = 0;
             return;
         case FX_WAIT_OWNER_IDLE:
-            if (fx->owner != NULL && fx->owner->state != NULL && ((struct ObjFlags76 *)fx->owner)->mode != 3)
+            if (fx->owner != NULL && fx->owner->state != NULL && fx->owner->mode.bits.side != 3)
                 return;
             break;
         case FX_WAIT_NOT_BUSY:
@@ -1478,8 +1461,8 @@ void fx_script_step(struct FxSpawnList *fx)
                 return;
             break;
         case FX_WAIT_OWNER_LANDED:
-            if (fx->owner != NULL && ((struct ObjFlags76 *)fx->owner)->mode != 3 &&
-                fx->owner->posZ != fx->owner->part->targetH)
+            if (fx->owner != NULL && fx->owner->mode.bits.side != 3 &&
+                fx->owner->posZ != fx->owner->part->homeZ)
                 return;
             break;
         }
@@ -1494,8 +1477,8 @@ void fx_script_step(struct FxSpawnList *fx)
 
                 if (data != NULL)
                 {
-                    ((struct DataFlags111 *)data)->bit0 = 0;
-                    task_list_remove((struct RingNode *)data);
+                    data->flags111.bits.bit0 = 0;
+                    task_list_remove(data);
                     set_cur_flags_pending(0x2000);
                 }
             }
@@ -1664,9 +1647,9 @@ void fx_tick_move_records(struct FxMove *fx)
 {
     struct Actor *owner;
     struct Actor *child;
-    struct MoveNode *listHead;
-    struct MoveNode *first;
-    struct MoveNode *cur;
+    struct ActorPart *listHead;
+    struct ActorPart *first;
+    struct ActorPart *cur;
     s32 frame;
     s32 timer;
     s32 offsetTrack;
@@ -1703,8 +1686,8 @@ void fx_tick_move_records(struct FxMove *fx)
                 child = child->child;
             } while (child != NULL);
         }
-        listHead = (struct MoveNode *)owner->part;
-        first = listHead->next;
+        listHead = owner->part;
+        first = listHead->link;
         if (first != NULL)
         {
             cur = first;
@@ -1712,11 +1695,11 @@ void fx_tick_move_records(struct FxMove *fx)
             {
                 do
                 {
-                    if (cur->tag != owner->sprite)
+                    if (cur->body.sprite != owner->sprite)
                     {
-                        move_record_by_table((struct StreamObj *)cur->record, offsetTrack, sizeTrack);
+                        move_record_by_table((struct StreamObj *)&cur->body, offsetTrack, sizeTrack);
                     }
-                    cur = cur->next;
+                    cur = cur->link;
                 } while (cur != listHead);
             }
         }
@@ -3298,18 +3281,18 @@ void start_stream_state_faed(struct StreamObj *obj)
    both, together with the stream object's two counters at +0x5C and +0x60. If a change was pending and
    the record's busy flags (0x38) are set, it starts that action on the record's sprite and clears
    the flag's middle bits. */
-void flush_pending_count(struct StreamObj *obj, struct Rec *rec)
+void flush_pending_count(struct StreamObj *obj, struct ActorPart *rec)
 {
-    u32 image = rec->count78;
-    u32 action = rec->extra7A;
-    rec->count78 = 0;
-    rec->extra7A = 0;
+    u32 image = rec->body.unk70;
+    u32 action = rec->body.unk72;
+    rec->body.unk70 = 0;
+    rec->body.unk72 = 0;
     obj->unk5C = 0;
     obj->unk60 = 0;
-    if (image != 0 && (rec->flags7E & 0x38) != 0)
+    if (image != 0 && (rec->body.mode.byte & 0x38) != 0)
     {
-        sprite_set_action((struct Actor *)(&rec->unk8), action, image, 0);
-        ((struct Bits7E *)&rec->flags7E)->mid3 = 0;
+        sprite_set_action(&rec->body, action, image, 0);
+        rec->body.mode.bits.hold = 0;
     }
 }
 
@@ -4908,7 +4891,7 @@ u8 *iwram_copy_var_routines(u8 *buf)
     }
     dst = (u8 *)(((u32)buf + 3) & -4);
     src = var_block_routines;
-    size = (u32)var_block_routine - (u32)src;
+    size = var_block_routine - src;
     cpu_set(src, dst, (size << 10) >> 11);
     gVarBlockRoutineBase = dst;
     gRectFillRoutinePtr = dst + (off = rect_fill_routine - src);
@@ -5951,8 +5934,8 @@ void start_dma0_line_copy(void)
     u32 sad;
     u32 dad;
 
-    *(vu16 *)((u8 *)dma + 0xA) &= 0xC5FF;
-    *(vu16 *)((u8 *)dma + 0xA) &= 0x7FFF;
+    *&dma->cnt.half.control &= 0xC5FF;
+    *&dma->cnt.half.control &= 0x7FFF;
     dma->cnt.half.control;
     sad = (u32)gLineScrollBuf +
           ((((rows4 = gLineScrollColCount << 2) + gLineScrollColCount) << 7) * gLineScrollBank);
@@ -5986,7 +5969,7 @@ void load_engine_block(void)
     u8 **block;
 
     block = &gTileShiftCodeRam;
-    driverOff = (u32)menu_obj_routine - (u32)tile_shift_copy;
+    driverOff = menu_obj_routine - tile_shift_copy;
     textOff = driverOff + ((u32)umull_high - (u32)iwram_overlay);
     size = textOff + (var_block_routine - rect_fill_routine);
     *block = heap_alloc_raw(0, size, gEngineBlockTag);

@@ -37,6 +37,7 @@ struct StreamObj;
 struct StripObj;
 struct StripRec;
 struct ViewModel;
+struct ActorPart;
 
 /* Pair-of-hero item and fall states at its start, then effect spawning, particles, the iris window effect
  * and 3D point lists. */
@@ -125,7 +126,7 @@ void start_obj_from_stream(struct StreamObj *obj);
 void start_stream_state_fe29(struct StreamObj *obj);
 void start_stream_state_232d(struct StreamObj *obj);
 void start_stream_state_faed(struct StreamObj *obj);
-void flush_pending_count(struct StreamObj *obj, struct Rec *rec);
+void flush_pending_count(struct StreamObj *obj, struct ActorPart *rec);
 void count_down_then_stop(struct StreamObj *obj);
 u32 load_table_value(s32 *value, u32 index);
 void update_scroll_shadows(struct ScrollObj *obj);

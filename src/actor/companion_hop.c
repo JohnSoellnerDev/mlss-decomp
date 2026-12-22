@@ -63,7 +63,7 @@ void spawn_child_pose(struct Actor *body)
         if (body->param9C < 0)
         {
             child->handlers[2] = try_lookup_slot;
-            child->flags78 = (child->flags78 & 0x1F) | 0x20;
+            child->flags78.byte = (child->flags78.byte & 0x1F) | 0x20;
             set_slot_value(0x85, -1);
         }
         else
@@ -71,7 +71,7 @@ void spawn_child_pose(struct Actor *body)
             child->handlers[0] = finish_and_remove;
             child->handlers[1] = finish_and_remove;
             child->handlers[2] = try_lookup_slot;
-            child->flags78 = (child->flags78 & 0x1F) | 0x20;
+            child->flags78.byte = (child->flags78.byte & 0x1F) | 0x20;
             set_slot_value(0x85, -1);
         }
         child_jump_to_pose(child);
@@ -85,8 +85,8 @@ void child_jump_to_pose(struct Actor *body)
 {
     struct Actor *partner = body->owner;
     struct ActorPart *partnerData = partner->part;
-    s32 dx = (partnerData->targetX - body->baseX) / 4;
-    s32 dy = (partnerData->targetY - body->baseY) / 4;
+    s32 dx = (partnerData->homeX - body->baseX) / 4;
+    s32 dy = (partnerData->homeY - body->baseY) / 4;
     s32 dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dx * dx + dy * dy);
     s32 arcBias;
     s32 peakZ;
@@ -133,7 +133,7 @@ void child_jump_to_pose(struct Actor *body)
         body->baseX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * ((arcBias << 6) + dist), dist) * 4;
     body->targetY =
         body->baseY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy * ((arcBias << 6) + dist), dist) * 4;
-    body->targetZ = partner->part->targetH + 0x400;
+    body->targetZ = partner->part->homeZ + 0x400;
     switch (body->ground & 3)
     {
     case 0:
@@ -249,7 +249,7 @@ u32 set_pose_mode_6_or_7(struct Actor *body)
 {
     body->state = anim2_then_play_flag1;
     body->handler68 = on_arrive;
-    if (body->owner->part->slot == -1)
+    if (body->owner->part->id == -1)
         body->ground = 6;
     else
         body->ground = 7;
@@ -265,7 +265,7 @@ u32 set_pose_mode_0_or_1(struct Actor *body)
     body->state = anim2_then_play_flag1;
     body->handler68 = on_arrive;
     mode = 1;
-    if (body->owner->part->slot == -1)
+    if (body->owner->part->id == -1)
         body->ground = 0;
     else
         body->ground = mode;

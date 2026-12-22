@@ -638,7 +638,7 @@ u32 record_advance(struct Owner *owner, struct ScriptThread *thread)
             thread->caller = *nextCaller;
             thread->nextEnd = waits;
             thread->nextPc = waits;
-            *(u16 *)((u8 *)thread + 0xA2) = waits;
+            *&thread->nextFlags = waits;
             *nextCaller = zero;
             return 0;
         }

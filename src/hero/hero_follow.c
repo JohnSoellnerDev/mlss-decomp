@@ -15,7 +15,6 @@
 #include "struct/sys.h"
 #include "struct/entry.h"
 #include "struct/bit5_bits.h"
-#include "struct/bit3_bits.h"
 #include "struct/bit6_bits.h"
 #include "struct/mid4_bits.h"
 #include "struct/bit1_bits.h"
@@ -1284,14 +1283,6 @@ struct FrameTable
     u8 flags16;     /* bit 7: the frame doesn't start a state change */
 };
 
-/* PairSub.flags353 as bits: slow353 shifts move23E right (queue_sub_motion). */
-struct SubSlow353Bits
-{
-    u8 lo4 : 4;
-    u8 slow353 : 2;
-    u8 hi2 : 2;
-} __attribute__((packed));
-
 /* PairSub.state4: the part's mode. */
 #define SUB_MODE_FOLLOW 0xD /* moves along with the pair's entries (dispatch_sub_state) */
 
@@ -1352,23 +1343,6 @@ struct PairFlagBits32
     u32 b1 : 1;
     u32 lead : 1;
     u32 b3 : 5;
-};
-
-/* PairSub's halfword at 0x358 as bits, at its own offset (so it is read with ldrh). */
-struct PairSubBits358
-{
-    u8 filler0[0x358];
-    u16 lo4 : 4;
-    u16 mid8 : 8;
-    u16 hi4 : 4;
-};
-
-struct PairSubBit358_3
-{
-    u8 filler0[0x358];
-    u8 lo3 : 3;
-    u8 bit3 : 1;
-    u8 hi4 : 4;
 };
 
 struct RateVec
@@ -1613,15 +1587,6 @@ void dispatch_sub_state(struct Room *obj)
     }
     obj->subA->u.bro.touch.bits.unk351_6 = 1;
 }
-
-/* PairSub + 0x358 bits 4-11: the next entry of the owner's motion queue (Room.queue). */
-struct SubQueueBits
-{
-    u8 filler0[0x358];
-    u16 lo4 : 4;
-    u16 index : 8;
-    u16 hi4 : 4;
-};
 
 // Returns 1 if sub is blocked: by the map tiles at its corners, or by overlapping any entity in
 // list A or in lists B1/B2 (which lie back to back in entries[]); 0 if it is free.
@@ -2240,14 +2205,6 @@ extern u16 gObjPalette1Color1Shadow; /* OBJ palette 1, colour 1 (palette shadow)
 extern const u16 gRomLevelTable[];
 
 extern const s8 gRomAmountTable[];
-
-struct LayerBits
-{
-    u8 lo2 : 2;
-    u8 b23 : 2;
-    u8 b45 : 2;
-    u8 hi2 : 2;
-};
 
 struct PairDirBits
 {

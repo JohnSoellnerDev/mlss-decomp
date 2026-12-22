@@ -5,11 +5,10 @@
 
 struct AnimObj;
 struct AnimTask;
-struct Fig;
-struct BattleObj;
 struct RasterNode;
 struct TaskNode;
-struct WorldObj;
+struct Actor;
+struct ActorPart;
 
 /* Status effect rolls, figure jumps, status and slot marker displays, panels and voice messages of battle. */
 
@@ -29,12 +28,12 @@ struct StatusTask
     s16 hopSpeed; /* vertical speed of the selected slot while it hops */
 };
 
-/* Moves a BattleObj in an arc from where it stood (start, in pixels) to its target x0, y0. */
+/* Moves a pool object in an arc from where it stood (start, in pixels) to its target x0, y0. */
 struct MotionTask
 {
     struct TaskNode *next;
     void (*fn)(struct MotionTask *);
-    struct BattleObj *obj;
+    struct Actor *obj;
     u8 fillerC[4];
     u16 progress; /* 0 to 0x4000 */
     s16 startX;
@@ -68,36 +67,36 @@ struct WorldEffect
     u16 count;   /* rows */
 };
 
-s32 anim_dispatch(struct AnimObj *obj, u32 mask, s32 value, u32 extra);
-void anim_copy_state(struct AnimObj *src, struct AnimObj *dst);
-s32 anim_bit1_chance(struct AnimObj *obj, s32 chance);
-s32 anim_bit2_chance(struct AnimObj *obj, s32 chance);
-s32 anim_bit100_step(struct AnimObj *obj, s32 value);
-s32 anim_bit200_step(struct AnimObj *obj, s32 chance);
-s32 anim_bit400_step(struct AnimObj *obj, s32 chance);
-s32 anim_chance_start(struct AnimObj *obj, s32 chance);
-s32 anim_set_motion_a(struct AnimObj *obj, u16 factor, s32 chance);
-s32 anim_set_motion_b(struct AnimObj *obj, u16 factor, s32 chance);
-s32 anim_set_motion_c(struct AnimObj *obj, u16 factor, s32 chance);
-void anim_bit100_release(struct AnimObj *obj);
-void anim_end_mode(struct AnimObj *obj);
+s32 anim_dispatch(struct ActorPart *obj, u32 mask, s32 value, u32 extra);
+void anim_copy_state(struct ActorPart *src, struct ActorPart *dst);
+s32 anim_bit1_chance(struct ActorPart *obj, s32 chance);
+s32 anim_bit2_chance(struct ActorPart *obj, s32 chance);
+s32 anim_bit100_step(struct ActorPart *obj, s32 value);
+s32 anim_bit200_step(struct ActorPart *obj, s32 chance);
+s32 anim_bit400_step(struct ActorPart *obj, s32 chance);
+s32 anim_chance_start(struct ActorPart *obj, s32 chance);
+s32 anim_set_motion_a(struct ActorPart *obj, u16 factor, s32 chance);
+s32 anim_set_motion_b(struct ActorPart *obj, u16 factor, s32 chance);
+s32 anim_set_motion_c(struct ActorPart *obj, u16 factor, s32 chance);
+void anim_bit100_release(struct ActorPart *obj);
+void anim_end_mode(struct ActorPart *obj);
 void state_hero_marker_end(struct AnimTask *owner);
 void state_hero_marker_begin(struct AnimTask *owner);
 void state_hero_marker_end_quiet(struct AnimTask *owner);
 void state_countdown_slot(struct AnimTask *owner);
 void state_wait_ready(struct AnimTask *owner);
 void task_wait_control(struct AnimTask *owner);
-void anim_bit80_scale11c(struct AnimObj *obj);
-void anim_bit20_scale10c(struct AnimObj *obj);
-void anim_bit8_scale10a(struct AnimObj *obj);
-void anim_clear_high_bits(struct AnimObj *obj);
-void anim_stop_mode(struct AnimObj *obj);
-s32 anim_roll_bit8000(struct AnimObj *obj, s32 chance);
-s32 anim_roll_bit4000(struct AnimObj *obj, s32 chance);
-s32 anim_roll_bit2000(struct AnimObj *obj, s32 chance);
-s32 anim_roll_bit1000(struct AnimObj *obj, s32 chance);
-void anim_ensure_pose(struct AnimObj *anim);
-void anim_clear_flag_bits(struct AnimObj *obj, u32 clearMask);
+void anim_bit80_scale11c(struct ActorPart *obj);
+void anim_bit20_scale10c(struct ActorPart *obj);
+void anim_bit8_scale10a(struct ActorPart *obj);
+void anim_clear_high_bits(struct ActorPart *obj);
+void anim_stop_mode(struct ActorPart *obj);
+s32 anim_roll_bit8000(struct ActorPart *obj, s32 chance);
+s32 anim_roll_bit4000(struct ActorPart *obj, s32 chance);
+s32 anim_roll_bit2000(struct ActorPart *obj, s32 chance);
+s32 anim_roll_bit1000(struct ActorPart *obj, s32 chance);
+void anim_ensure_pose(struct ActorPart *anim);
+void anim_clear_flag_bits(struct ActorPart *obj, u32 clearMask);
 void figure_select_action(s32 slot);
 void state_figure_wait(struct AnimTask *owner);
 void state_figure_begin(struct AnimTask *owner);
@@ -109,7 +108,7 @@ void state_status_wait_slot(struct StatusTask *owner);
 void state_status_release(struct StatusTask *owner);
 void status_slots_update(struct StatusTask *owner);
 void oam_link_slot_entries(void);
-struct MotionTask *obj_motion_start(struct BattleObj *obj, s32 x, s32 y, s32 height, s32 kind);
+struct MotionTask *obj_motion_start(struct Actor *obj, s32 x, s32 y, s32 height, s32 kind);
 void state_motion_step(struct MotionTask *task);
 s32 status_cursor_step(u32 cursor, u32 count);
 s32 slot_marker_step(u32 slot);
@@ -117,7 +116,7 @@ void draw_number_rotated(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 angle);
 void battle_display_draw_number(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 angle);
 void battle_draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 alignRight);
 void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind);
-void refresh_world_object(struct WorldObj *fig, s32 action);
+void refresh_world_object(struct ActorPart *fig, s32 action);
 void update_slot_marker(s32 index, s32 slot, s32 highlighted, s32 modeBase);
 void tile_upload_step(u16 block);
 void start_voice_message(struct VoiceTask *owner);
@@ -138,7 +137,7 @@ void panel_slide_end(struct TaskNode *obj);
 void update_slot_display(u32 index);
 void clear_slot_entry(struct TaskNode *obj);
 void step_slot_object(struct TaskNode *obj);
-u32 pick_target_by_input(struct Fig *actor, s32 mode);
+u32 pick_target_by_input(struct ActorPart *actor, s32 mode);
 void release_slot_objects(void);
 void release_slot_object(u32 index);
 struct TaskNode *world_get_slot_object(u32 index);

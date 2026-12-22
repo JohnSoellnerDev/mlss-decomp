@@ -16,13 +16,6 @@ struct ActBits
     u8 unk6 : 2;
 };
 
-struct ActionBit6
-{
-    u8 low : 6;
-    u8 bit6 : 1;
-    u8 high : 1;
-};
-
 struct AnimFlags
 {
     u8 low2 : 2;
@@ -32,38 +25,11 @@ struct AnimFlags
     u8 bit7 : 1;
 };
 
-struct AnimFlags77
-{
-    u8 low3 : 3;
-    u8 rest : 5;
-};
-
-struct AnimMode120
-{
-    u8 low3 : 3;
-    u8 mode : 3;
-    u8 rest : 2;
-};
-
-struct AnimMode120Wide
-{
-    u16 low6 : 6;
-    u16 mode : 3;
-    u16 rest : 7;
-};
-
 struct AnimMode121
 {
     u8 low4 : 4;
     u8 mid : 3;
     u8 top : 1;
-};
-
-struct AnimMode121Low
-{
-    u8 low1 : 1;
-    u8 mode : 3;
-    u8 rest : 4;
 };
 
 struct AnimPic
@@ -83,13 +49,6 @@ struct AnimPose
     u8 unk1E;
     u8 filler1F[0x21 - 0x1F];
     u8 kind21;
-};
-
-struct AnimPoseFlags
-{
-    u8 low0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
 };
 
 // One of the rope's 15 points (as in minigame/jump_rope.c).
@@ -120,13 +79,6 @@ struct Bit7
 struct Bit7Bits
 {
     u8 lo7 : 7;
-    u8 bit7 : 1;
-};
-
-struct Bits352
-{
-    u8 lo6 : 6;
-    u8 bit6 : 1;
     u8 bit7 : 1;
 };
 
@@ -194,13 +146,6 @@ struct CountRecord
 {
     u16 count;
     u16 record;
-};
-
-struct DataLockBits
-{
-    u8 unk0 : 2;
-    u8 locked : 1;
-    u8 unk3 : 5;
 };
 
 /* A byte whose low 3 bits are a direction. */
@@ -334,26 +279,6 @@ struct HandleCount
     u8 count : 7;
 } __attribute__((packed));
 
-struct HeroEffectDesc
-{
-    u8 filler0[0x1C];
-    u8 unk1C;
-};
-
-struct HeroExt
-{
-    u8 filler0[0x04];
-    s8 ofsA;
-    s8 ofsB;
-};
-
-struct HeroFlag111Bits
-{
-    u8 unk0 : 1;
-    u8 bit1 : 1;
-    u8 unk2 : 6;
-};
-
 /* An entry of the world's layer list: the sprites drawn on the background layers. */
 struct HeroLayer
 {
@@ -460,16 +385,6 @@ struct MapLayerPair
     u16 layer2;
 };
 
-struct MapPart
-{
-    u8 filler0[0xB4];
-    s16 flagB4;
-    u8 fillerB6[0xD8 - 0xB6];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-};
-
 struct MapPose
 {
     u8 filler0[0x4];
@@ -488,14 +403,6 @@ struct MotionEntry
     s32 z : 10;
     u32 flag : 1;
     u32 bit31 : 1;
-};
-
-/* PairPart word 0x20C: bits 15-17 */
-struct Move20CBits
-{
-    u32 lo : 15;
-    u32 kind : 3;
-    u32 hi : 14;
 };
 
 /* One OAM affine matrix (32 bytes): its four parameters sit in attr3 of four OAM entries. */
@@ -762,12 +669,6 @@ struct SpriteBits
     u8 unk0 : 1;
     u8 mode : 2;
     u8 unk3 : 5;
-};
-
-struct StateLo3
-{
-    u8 lo3 : 3;
-    u8 rest : 5;
 };
 
 /* gSys[0x888]: bits 1-2 select the language set (see scene/scene_overlay.c) */

@@ -1661,7 +1661,7 @@ u32 obj_step_by_state(struct TransObj *obj, struct TileObj *view, s16 speed, u32
                 update->fn1C((u8 *)obj->slot3C.child + update->thisOffset18, cmd_arg);
             }
         }
-        if ((s16)-- * (u16 *)&obj->slot38.word < 0)
+        if ((s16)-- * &obj->slot38.half < 0)
         {
             obj->slot34.pair.unk36 &= ~1;
             obj_get_sprite(obj)->flags.bits.refresh = 0;

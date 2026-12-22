@@ -47,8 +47,8 @@ void obj_pose_active_aim_at_owner_part(struct Actor *obj)
     {
         set_slot_value(0xD9, -1);
         owner = obj->owner;
-        obj->targetX = (part = owner->part)->targetX + ((obj->param9C << 8) - part->targetX) * 2 / 3;
-        obj->targetY = part->targetY + ((obj->paramA0 << 8) - part->targetY) * 2 / 3;
+        obj->targetX = (part = owner->part)->homeX + ((obj->param9C << 8) - part->homeX) * 2 / 3;
+        obj->targetY = part->homeY + ((obj->paramA0 << 8) - part->homeY) * 2 / 3;
         obj->targetZ = (obj->paramA4 + 0x30) << 8;
         flags = &obj->flags.byte;
         *flags |= 0x20;
@@ -77,8 +77,8 @@ void obj_begin_approach(struct Actor *obj)
         sound_stop_song(0xD9);
         set_slot_value(0xD9, -1);
         owner = obj->owner;
-        obj->targetX = (part = owner->part)->targetX + ((obj->param9C << 8) - part->targetX) / 3;
-        obj->targetY = part->targetY + ((obj->paramA0 << 8) - part->targetY) / 3;
+        obj->targetX = (part = owner->part)->homeX + ((obj->param9C << 8) - part->homeX) / 3;
+        obj->targetY = part->homeY + ((obj->paramA0 << 8) - part->homeY) / 3;
         obj->targetZ = (obj->paramA4 + 0x30) << 8;
         flags = &obj->flags.byte;
         *flags |= 0x20;
@@ -132,8 +132,8 @@ void obj_begin_move_to_owner(struct Actor *obj)
         sound_stop_song(0xD9);
         set_slot_value(0xD9, -1);
         owner = obj->owner;
-        obj->targetX = (part = owner->part)->targetX;
-        obj->targetY = part->targetY;
+        obj->targetX = (part = owner->part)->homeX;
+        obj->targetY = part->homeY;
         if (obj->paramA8 == 0)
         {
             obj->targetZ = (obj->paramA4 + 0x30) << 8;
@@ -374,9 +374,9 @@ void obj_begin_table_move(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         variant = obj->param9C;
-        obj->targetX = (part = obj->owner->part)->targetX + (gParamTable[variant].dx << 8);
-        obj->targetY = part->targetY + (gParamTable[variant].dy << 8);
-        obj->targetZ = part->targetH + (gParamTable[variant].dh << 8);
+        obj->targetX = (part = obj->owner->part)->homeX + (gParamTable[variant].dx << 8);
+        obj->targetY = part->homeY + (gParamTable[variant].dy << 8);
+        obj->targetZ = part->homeZ + (gParamTable[variant].dh << 8);
         flags = &obj->flags.byte;
         *flags |= 0x20;
         obj->motionSpeed = gParamTable[variant].speed;
@@ -411,9 +411,9 @@ void obj_begin_table_jump(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone) /* animation over */
     {
         variant = obj->param9C;
-        obj->targetX = (part = obj->owner->part)->targetX;
-        obj->targetY = part->targetY;
-        obj->targetZ = part->targetH + (gParamTable[variant].unk14 << 8);
+        obj->targetX = (part = obj->owner->part)->homeX;
+        obj->targetY = part->homeY;
+        obj->targetZ = part->homeZ + (gParamTable[variant].unk14 << 8);
         flags = &obj->flags.byte;
         *flags |= 0x20; /* start_motion: targetX/Y/H are a position, not an offset */
         obj->motionSpeed = gParamTable[variant].unk18;
@@ -584,7 +584,7 @@ void obj_spawn_child_sprite(struct Actor *obj)
                              obj->baseZ / 0x100 + 0x13, obj->sprite->oam.bits.flipX, 1);
         }
         obj->child = shot;
-        ((struct Flags78Bits *)&shot->flags78)->kind = 1;
+        shot->flags78.bits.kind = 1;
         copy_flags77_bits(obj, shot);
         shot->handler68 = on_arrive;
         shot->anim = obj->anim;
@@ -601,8 +601,8 @@ void obj_spawn_child_sprite(struct Actor *obj)
         {
         case 0:
         case 1:
-            shot->targetX = obj->owner->part->targetX + shot->dx * -0x100;
-            shot->targetY = obj->owner->part->targetY + shot->dy * -0x100;
+            shot->targetX = obj->owner->part->homeX + shot->dx * -0x100;
+            shot->targetY = obj->owner->part->homeY + shot->dy * -0x100;
             break;
         case 2:
             shot->targetX = shot->dx * -0x100 + 0x3000;
@@ -652,7 +652,7 @@ void obj_spawn_child_glide(struct Actor *obj)
         child = obj_spawn(obj->part, 0x40CC, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
                           obj->baseZ / 0x100 + 0x18, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
-        ((struct Flags78Bits *)&child->flags78)->kind = 1;
+        child->flags78.bits.kind = 1;
         copy_flags77_bits(obj, child);
         child->handler68 = on_arrive;
         child->anim = obj->anim;
@@ -725,7 +725,7 @@ void obj_spawn_child_when_none(struct Actor *obj)
                             obj->sprite->oam.bits.flipX /* unk11 bit 6: mirrored */, 1);
         sprite_set_action(spawned, 0xC, 0, 0);
         obj->child = spawned;
-        ((struct Flags78Bits *)&spawned->flags78)->kind = 1;
+        spawned->flags78.bits.kind = 1;
         copy_flags77_bits(obj, spawned);
         spawned->handler68 = on_arrive;
         spawned->owner = obj->owner;
@@ -746,9 +746,9 @@ void obj_update_jump_arc(struct Actor *obj)
     s32 drop;
 
     obj->sprite->rotation += 0x800;
-    obj->posX = (obj->paramA4 * *(s16 *)&obj->timer) / obj->paramA0 + (obj->dx << 8);
-    obj->posY = (obj->paramA8 * *(s16 *)&obj->timer) / obj->paramA0 + (obj->dy << 8);
-    fromPeak = *(s16 *)&obj->timer;
+    obj->posX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + (obj->dx << 8);
+    obj->posY = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + (obj->dy << 8);
+    fromPeak = (s16)obj->timer;
     fromPeak += 6;
     fromPeak -= obj->paramA0 / 2;
     drop = fromPeak * fromPeak;
@@ -853,7 +853,7 @@ s32 obj_bump_param_9c_a(struct Actor *obj)
 // paramA0 and moves the object on to obj_wait_ready_action_flag. Returns 1 (step done).
 s32 obj_param_from_slot_a(struct Actor *obj)
 {
-    if (obj->owner->part->slot == -1)
+    if (obj->owner->part->id == -1)
     {
         obj->param9C = 0;
     }
@@ -906,7 +906,7 @@ s32 step_goto_spawn_glide(struct Actor *obj)
  * paramA0 and waits for the ready flag. Always returns 1. */
 s32 obj_param_from_slot_b(struct Actor *obj)
 {
-    if (obj->owner->part->slot == -1)
+    if (obj->owner->part->id == -1)
     {
         obj->param9C = 0;
     }
@@ -986,8 +986,8 @@ void obj_begin_linked_wait(struct Actor *obj)
         obj_list_push_default(obj);
         obj->handlers[0] = obj_release_link_idle;
         obj->handlers[2] = obj_try_link_slot;
-        obj->targetX = (ownerPart = obj->owner->part)->targetX;
-        obj->targetY = ownerPart->targetY;
+        obj->targetX = (ownerPart = obj->owner->part)->homeX;
+        obj->targetY = ownerPart->homeY;
         obj->targetZ = obj->baseZ;
         flags = &obj->flags.byte;
         *flags |= 0x20;
@@ -1044,7 +1044,7 @@ u32 obj_try_link_slot(struct Actor *obj, struct Actor *partner)
     }
     sound_stop_song(0x81);
     resolve_contact_action(partner, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                           partner->part->slot != -1 ? 0x13 : 0x12);
+                           partner->part->id != -1 ? 0x13 : 0x12);
     obj->state = wait_for_index;
     return 0;
 }
@@ -1078,7 +1078,7 @@ void obj_timer_action_a_idle(struct Actor *obj)
  * for the action-2 ready state in obj_wait_ready_action2_next. Always returns 1. */
 u32 obj_param_from_slot_c(struct Actor *obj)
 {
-    if (obj->owner->part->slot == -1)
+    if (obj->owner->part->id == -1)
     {
         obj->param9C = 0;
     }

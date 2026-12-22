@@ -10,7 +10,7 @@ struct Owner
     u32 unk0;
     void (*state)(struct Owner *);
     struct Sprite *sprite;
-    struct Figure *fig;
+    struct ActorPart *fig;
     s16 timer;
     s16 posX;
     struct ObjList *list;

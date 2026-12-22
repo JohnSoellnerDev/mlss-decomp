@@ -7,7 +7,6 @@
 #include "struct/sprite_flags12.h"
 #include "struct/state_owner.h"
 #include "struct/result_owner.h"
-#include "struct/world_obj.h"
 #include "struct/sys.h"
 #include "struct/world.h"
 #include "struct/figure.h"
@@ -61,15 +60,15 @@
 #define MARIO_FIG_SPRITE 0x2003
 #define LUIGI_FIG_SPRITE 0x2050
 
-static inline void fig_sprite_action_0(struct WorldObj *fig, u32 action)
+static inline void fig_sprite_action_0(struct ActorPart *fig, u32 action)
 {
-    sprite_set_action((struct Actor *)&fig->sprite8, 0, action, 0);
+    sprite_set_action((struct Actor *)&fig->body.next, 0, action, 0);
 }
 
 void state_heroes_walk_to_end(struct StateOwner *owner)
 {
     struct World *world;
-    struct WorldObj *fig;
+    struct ActorPart *fig;
     s32 walking;
     s32 i;
     s32 n;
@@ -83,12 +82,12 @@ void state_heroes_walk_to_end(struct StateOwner *owner)
     for (i = 0; i < 2; i++)
     {
         world = gWorld;
-        fig = (struct WorldObj *)world->fig[i];
-        if (fig != NULL && (fig->ctrl7E & 6) == 2)
+        fig = world->fig[i];
+        if (fig != NULL && (fig->body.mode.byte & 6) == 2)
         {
-            fig->x18 += -0x300;
-            if (fig->x18 < ((s16)obj_last_x(world->focus24C) << 8) + 0x2000)
-                fig->xD8 = fig->x18 = ((s16)obj_last_x(gWorld->focus24C) << 8) + 0x2000;
+            fig->body.posX += -0x300;
+            if (fig->body.posX < ((s16)obj_last_x(world->focus24C) << 8) + 0x2000)
+                fig->homeX = fig->body.posX = ((s16)obj_last_x(gWorld->focus24C) << 8) + 0x2000;
             else
                 walking = 1;
         }
@@ -98,7 +97,7 @@ void state_heroes_walk_to_end(struct StateOwner *owner)
 
     if (gWorld->fig[1] != NULL)
     {
-        if ((gWorld->fig[0]->ctrl & 6) == 2)
+        if ((gWorld->fig[0]->body.mode.byte & 6) == 2)
             copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6,
                               (u16 *)(*(u32 *)((gGlyphIndexTable[gSys.lang == 2   ? 0x21
                                                                  : gSys.lang == 3 ? 0x22
@@ -108,7 +107,7 @@ void state_heroes_walk_to_end(struct StateOwner *owner)
                                                (u32)gMapTable) +
                                       (u32)gMapTable),
                               0x9000);
-        if ((gWorld->fig[1]->ctrl & 6) == 2)
+        if ((gWorld->fig[1]->body.mode.byte & 6) == 2)
             copy_map_rect_add(gWorld->slot4, 1, 7, 0xB, 7, 6,
                               (u16 *)((*(u32 *)((gGlyphIndexTable[gSys.lang == 2   ? 0x21
                                                                   : gSys.lang == 3 ? 0x22
@@ -122,7 +121,7 @@ void state_heroes_walk_to_end(struct StateOwner *owner)
     }
     else
     {
-        anim = gWorld->fig[0]->anim;
+        anim = gWorld->fig[0]->id;
         if (anim == -1)
             copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6,
                               (u16 *)(*(u32 *)((gGlyphIndexTable[gSys.lang == 2   ? 0x21
@@ -215,36 +214,29 @@ void state_heroes_walk_to_end(struct StateOwner *owner)
 
     /* Each walking-stopped figure switches to its stand sprite (Mario's when animIndex is -1, else Luigi's)
      * and gets its sprite flags cleared. */
-    fig = (struct WorldObj *)gWorld->fig[0];
-    if (fig != NULL && (fig->ctrl7E & 6) == 2)
+    fig = gWorld->fig[0];
+    if (fig != NULL && (fig->body.mode.byte & 6) == 2)
     {
-        if (fig->animIndex == -1)
+        if (fig->id == -1)
             fig_sprite_action_0(fig, MARIO_FIG_SPRITE);
         else
             fig_sprite_action_0(fig, LUIGI_FIG_SPRITE);
-        ((struct Actor *)&fig->sprite8)->sprite->flags.bits.hold = 0;
-        ((struct Actor *)&fig->sprite8)->sprite->flags.bits.mode = 0;
+        ((struct Actor *)&fig->body.next)->sprite->flags.bits.hold = 0;
+        ((struct Actor *)&fig->body.next)->sprite->flags.bits.mode = 0;
     }
-    fig = (struct WorldObj *)gWorld->fig[1];
-    if (fig != NULL && (fig->ctrl7E & 6) == 2)
+    fig = gWorld->fig[1];
+    if (fig != NULL && (fig->body.mode.byte & 6) == 2)
     {
-        if (fig->animIndex == -1)
+        if (fig->id == -1)
             fig_sprite_action_0(fig, MARIO_FIG_SPRITE);
         else
             fig_sprite_action_0(fig, LUIGI_FIG_SPRITE);
-        ((struct Actor *)&fig->sprite8)->sprite->flags.bits.hold = 0;
-        ((struct Actor *)&fig->sprite8)->sprite->flags.bits.mode = 0;
+        ((struct Actor *)&fig->body.next)->sprite->flags.bits.hold = 0;
+        ((struct Actor *)&fig->body.next)->sprite->flags.bits.mode = 0;
     }
     owner->unk10 = 0;
     owner->callback = (u32)state_draw_rows;
 }
-
-struct FigureFlags81
-{
-    u8 filler0[0x81];
-    u8 bit0 : 1;
-    u8 rest : 7;
-};
 
 struct DisplaySub
 {
@@ -281,7 +273,7 @@ void state_draw_rows(struct ResultOwner *owner)
     u32 vcount;
 
     tiles = gWorld->tileBank;
-    row = (s16)owner->timer;
+    row = owner->timer;
     firstTile = (row * 0xB + 1) / 8;
     rowCount = 1;
     if (gWorld->status.bits.count != 0)
@@ -522,9 +514,9 @@ void state_display_entry_draw(struct DisplayEntry *entry)
 }
 
 /* The experience of the hero `fig` shows: party member 0 for anim -1, else member 1. */
-static inline u32 fig_hero_exp(struct Figure *fig)
+static inline u32 fig_hero_exp(struct ActorPart *fig)
 {
-    if (fig->anim == -1)
+    if (fig->id == -1)
         return gParty->bros[0].exp;
     else
         return gParty->bros[1].exp;
@@ -537,7 +529,8 @@ void state_create_display_entries(struct ResultOwner *owner)
     s32 n;
 
     n = 0;
-    if (gWorld->fig[1] != NULL && (gWorld->fig[0]->ctrl & 6) == 2 && (gWorld->fig[1]->ctrl & 6) == 2)
+    if (gWorld->fig[1] != NULL && (gWorld->fig[0]->body.mode.byte & 6) == 2 &&
+        (gWorld->fig[1]->body.mode.byte & 6) == 2)
     {
         gWorld->entry380[n] = create_display_entry(owner, gWorld->expGain, fig_hero_exp(gWorld->fig[0]), -1,
                                                    0, 0x5A, 0x5A, 0x14, 0x6C, 0x2A, 0x6C, 0x40, -1234);
@@ -545,7 +538,7 @@ void state_create_display_entries(struct ResultOwner *owner)
         gWorld->entry380[n] = create_display_entry(owner, gWorld->expGain, fig_hero_exp(gWorld->fig[1]), -1,
                                                    0, 0x5A, 0x5A, 0x14, 0x6C, 0x5A, 0x6C, 0x70, -1234);
         n++;
-        gWorld->entry380[n] = create_display_entry(owner, gWorld->unk18, gParty->coins, -2, 0, 0x5A, 0x5A,
+        gWorld->entry380[n] = create_display_entry(owner, gWorld->coinGain, gParty->coins, -2, 0, 0x5A, 0x5A,
                                                    0x14, 0xA4, 0x6E, 0xCC, 0x70, -1234);
     }
     else
@@ -557,7 +550,7 @@ void state_create_display_entries(struct ResultOwner *owner)
                                      0x14, 0x6C, 0x2A, 0x6C, 0x40, -1234);
             n++;
         }
-        else if ((gWorld->fig[0]->ctrl & 6) == 2)
+        else if ((gWorld->fig[0]->body.mode.byte & 6) == 2)
         {
             gWorld->entry380[n] =
                 create_display_entry(owner, gWorld->expGain, fig_hero_exp(gWorld->fig[0]), -1, 0, 0x5A, 0x5A,
@@ -571,7 +564,7 @@ void state_create_display_entries(struct ResultOwner *owner)
                                      0x14, 0x6C, 0x5A, 0x6C, 0x70, -1234);
             n++;
         }
-        gWorld->entry380[n] = create_display_entry(owner, gWorld->unk18, gParty->coins, -2, 0, 0x3C, 0x3C,
+        gWorld->entry380[n] = create_display_entry(owner, gWorld->coinGain, gParty->coins, -2, 0, 0x3C, 0x3C,
                                                    0x14, 0xA4, 0x6E, 0xCC, 0x70, -1234);
     }
     owner->timer = 0;
@@ -581,7 +574,7 @@ void state_create_display_entries(struct ResultOwner *owner)
 /* For a figure in play (ctrl bits 1-2 == 2), plays art 0x2003 (party member 0, anim -1) or 0x2050
    (member 1) as the action that World.spriteMode picks: its bits 0-1, else bits 2-3, else 1.
    The figure's sprite is then shown in mode 1 (bit 4 cleared). */
-void obj_apply_world_mode(struct Figure *fig)
+void obj_apply_world_mode(struct ActorPart *fig)
 {
     u32 modeBits;
     u32 action;
@@ -594,7 +587,7 @@ void obj_apply_world_mode(struct Figure *fig)
     artMember1 = 0x2050;
     if (fig == NULL)
         return;
-    if ((fig->ctrl & 6) != 2)
+    if ((fig->body.mode.byte & 6) != 2)
         return;
     modeBits = ((u8 *)gWorld)[8] << 28;
     lowNibble = modeBits >> 28;
@@ -607,23 +600,23 @@ void obj_apply_world_mode(struct Figure *fig)
         if (action == 0)
             action = 1;
     }
-    if (fig != NULL && (fig->ctrl & 6) == 2)
+    if (fig != NULL && (fig->body.mode.byte & 6) == 2)
     {
-        if (fig->anim == -1)
-            sprite_set_action((struct Actor *)fig->sprite, action, artMember0, 0);
+        if (fig->id == -1)
+            sprite_set_action(&fig->body, action, artMember0, 0);
         else
-            sprite_set_action((struct Actor *)fig->sprite, action, artMember1, 0);
-        fig->link->flags.bits.hold = 0;
-        fig->link->flags.bits.mode = 0;
+            sprite_set_action(&fig->body, action, artMember1, 0);
+        fig->body.sprite->flags.bits.hold = 0;
+        fig->body.sprite->flags.bits.mode = 0;
     }
-    fig->link->flags.bits.mode = 1;
+    fig->body.sprite->flags.bits.mode = 1;
 }
 
-static inline void party_add_score(struct Figure *fig)
+static inline void party_add_score(struct ActorPart *fig)
 {
     struct BroStats *m;
 
-    m = &gParty->bros[~fig->anim];
+    m = &gParty->bros[~fig->id];
     m->exp += gWorld->expGain;
     if (m->exp > 999999U)
     {
@@ -640,12 +633,12 @@ void state_result_wait_confirm(struct ResultOwner *owner)
 {
     void *banner_tiles;
     u16 *party_coins;
-    struct Figure *fig;
+    struct ActorPart *fig;
     s32 i;
 
     if (gWorld->fig[1] != NULL)
     {
-        if ((gWorld->fig[0]->ctrl & 6) == 2 && owner->timer == 0x5A)
+        if ((gWorld->fig[0]->body.mode.byte & 6) == 2 && owner->timer == 0x5A)
         {
             set_slot_value(0x79, -1);
             obj_apply_world_mode(gWorld->fig[0]);
@@ -659,7 +652,7 @@ void state_result_wait_confirm(struct ResultOwner *owner)
                                       (u32)gMapTable),
                               0x8000);
         }
-        if ((gWorld->fig[1]->ctrl & 6) == 2 && (s16)owner->timer == 0x5A)
+        if ((gWorld->fig[1]->body.mode.byte & 6) == 2 && owner->timer == 0x5A)
         {
             obj_apply_world_mode(gWorld->fig[1]);
             copy_map_rect_add(gWorld->slot4, 1, 7, 0xB, 7, 6,
@@ -673,7 +666,7 @@ void state_result_wait_confirm(struct ResultOwner *owner)
                                       0x180),
                               0x8000);
         }
-        if ((s16)owner->timer == 0x5A)
+        if (owner->timer == 0x5A)
         {
             copy_map_rect_add(gWorld->slot4, 1, 0x15, 0xD, 7, 4,
                               (u16 *)(({
@@ -691,11 +684,11 @@ void state_result_wait_confirm(struct ResultOwner *owner)
     }
     else
     {
-        if ((s16)owner->timer == 0x28)
+        if (owner->timer == 0x28)
         {
             set_slot_value(0x79, -1);
             obj_apply_world_mode(gWorld->fig[0]);
-            if (gWorld->fig[0]->anim == -1)
+            if (gWorld->fig[0]->id == -1)
                 banner_tiles = (u8 *)(*(u32 *)((gGlyphIndexTable[gSys.lang == 2   ? 0x21
                                                                  : gSys.lang == 3 ? 0x22
                                                                  : gSys.lang == 4 ? 0x23
@@ -731,13 +724,13 @@ void state_result_wait_confirm(struct ResultOwner *owner)
         }
     }
 
-    if ((s16)owner->timer <= 0x6D)
+    if (owner->timer <= 0x6D)
     {
         if (gSys.keys[1].pressed & 1)
         {
             if (gWorld->fig[1] != NULL)
             {
-                if ((gWorld->fig[0]->ctrl & 6) == 2 && (s16)owner->timer <= 0x59)
+                if ((gWorld->fig[0]->body.mode.byte & 6) == 2 && owner->timer <= 0x59)
                 {
                     obj_apply_world_mode(gWorld->fig[0]);
                     copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6,
@@ -750,7 +743,7 @@ void state_result_wait_confirm(struct ResultOwner *owner)
                                               (u32)gMapTable),
                                       0x8000);
                 }
-                if ((gWorld->fig[1]->ctrl & 6) == 2 && owner->timer <= 0x59)
+                if ((gWorld->fig[1]->body.mode.byte & 6) == 2 && owner->timer <= 0x59)
                 {
                     obj_apply_world_mode(gWorld->fig[1]);
                     copy_map_rect_add(gWorld->slot4, 1, 7, 0xB, 7, 6,
@@ -782,10 +775,10 @@ void state_result_wait_confirm(struct ResultOwner *owner)
             }
             else
             {
-                if ((s16)owner->timer <= 0x27)
+                if (owner->timer <= 0x27)
                 {
                     obj_apply_world_mode(gWorld->fig[0]);
-                    if (gWorld->fig[0]->anim == -1)
+                    if (gWorld->fig[0]->id == -1)
                         banner_tiles = (u8 *)(*(u32 *)((gGlyphIndexTable[gSys.lang == 2   ? 0x21
                                                                          : gSys.lang == 3 ? 0x22
                                                                          : gSys.lang == 4 ? 0x23
@@ -804,7 +797,7 @@ void state_result_wait_confirm(struct ResultOwner *owner)
                                        0x180;
                     copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6, banner_tiles, 0x8000);
                 }
-                if ((s16)owner->timer <= 0x3B)
+                if (owner->timer <= 0x3B)
                 {
                     copy_map_rect_add(gWorld->slot4, 1, 0x15, 0xD, 7, 4,
                                       (u16 *)(({
@@ -833,13 +826,13 @@ void state_result_wait_confirm(struct ResultOwner *owner)
         if (((gSys.keys[1].pressed ^ 1) & 1) == 0)
         {
             party_coins = &gParty->coins;
-            *party_coins += gWorld->unk18;
+            *party_coins += gWorld->coinGain;
             if (*party_coins > 9999)
                 *party_coins = 9999;
             for (i = 0; i < 2; i++)
             {
                 fig = gWorld->fig[i];
-                if (fig != NULL && (fig->ctrl & 6) == 2)
+                if (fig != NULL && (fig->body.mode.byte & 6) == 2)
                     party_add_score(fig);
             }
             owner->timer = 0;
@@ -854,7 +847,7 @@ void state_result_wait_confirm(struct ResultOwner *owner)
  * goes to state_apply_hero_stats. */
 void state_assign_figure(struct ResultOwner *owner)
 {
-    struct Figure *fig;
+    struct ActorPart *fig;
     struct BroStats *member;
     s32 partyIdx;
     s32 level;
@@ -868,7 +861,7 @@ void state_assign_figure(struct ResultOwner *owner)
         fig = gWorld->fig[i];
         if (fig == NULL)
             continue;
-        partyIdx = ~fig->anim;
+        partyIdx = ~fig->id;
         member = &gParty->bros[partyIdx];
         level = member->level;
         if (level >= 99)
@@ -917,7 +910,7 @@ void state_assign_figure(struct ResultOwner *owner)
                 gWorld->entry380[j] = NULL;
             }
         }
-        fig->link->flags.bits.hold = 0;
+        fig->body.sprite->flags.bits.hold = 0;
         owner->posX = partyIdx;
         owner->fig = fig;
         owner->state = state_show_hero_label;
@@ -979,7 +972,7 @@ void state_show_hero_label(struct ResultOwner *owner)
  * one leveling up. */
 void state_figure_jump_start(struct ResultOwner *owner)
 {
-    struct Figure *fig;
+    struct ActorPart *fig;
     s32 partyIdx;
     s32 dx;
     s32 dy;
@@ -1001,32 +994,32 @@ void state_figure_jump_start(struct ResultOwner *owner)
     s32 defGain;
 
     fig = owner->fig;
-    partyIdx = (s16)owner->posX;
-    dx = ((s16)obj_last_x(gWorld->focus24C) << 8) - (fig->x - 0x7800);
-    dy = ((s16)obj_last_y(gWorld->focus24C) << 8) - (fig->posY - 0xA000);
-    dh = 0x3800 - fig->z;
-    fig->jumpTime = jump_velocity(&vx, &vy, &vh, dx, dy, dh, dh + 0x1E00, 0xA00, 0x100, NULL);
-    fig->dx = vx;
-    fig->dy = vy;
-    fig->stepZ = vh;
-    fig->targetX = dx + fig->x;
-    fig->targetY = dy + fig->posY;
-    fig->targetZ = dh + fig->z;
-    ((struct FigureFlags81 *)fig)->bit0 = 1;
-    fig->link->priority.bits.prio0 = 0;
-    fig->link->priority.bits.prio1 = 0;
-    fig->link->priority.bits.prio2 = 0;
-    fig->link->priority.bits.prio3 = 0;
+    partyIdx = owner->posX;
+    dx = ((s16)obj_last_x(gWorld->focus24C) << 8) - (fig->body.posX - 0x7800);
+    dy = ((s16)obj_last_y(gWorld->focus24C) << 8) - (fig->body.posY - 0xA000);
+    dh = 0x3800 - fig->body.posZ;
+    fig->body.param9C = jump_velocity(&vx, &vy, &vh, dx, dy, dh, dh + 0x1E00, 0xA00, 0x100, NULL);
+    fig->body.dx = vx;
+    fig->body.dy = vy;
+    fig->body.dh = vh;
+    fig->body.targetX = dx + fig->body.posX;
+    fig->body.targetY = dy + fig->body.posY;
+    fig->body.targetZ = dh + fig->body.posZ;
+    fig->body.flags.bits.bit0 = 1;
+    fig->body.sprite->priority.bits.prio0 = 0;
+    fig->body.sprite->priority.bits.prio1 = 0;
+    fig->body.sprite->priority.bits.prio2 = 0;
+    fig->body.sprite->priority.bits.prio3 = 0;
     artMember0 = 0x2003;
     artMember1 = 0x2050;
-    if (fig != NULL && (fig->ctrl & 6) == 2)
+    if (fig != NULL && (fig->body.mode.byte & 6) == 2)
     {
-        if (fig->anim == -1)
-            sprite_set_action((struct Actor *)fig->sprite, 0, artMember0, 0);
+        if (fig->id == -1)
+            sprite_set_action(&fig->body, 0, artMember0, 0);
         else
-            sprite_set_action((struct Actor *)fig->sprite, 0, artMember1, 0);
-        fig->link->flags.bits.hold = 0;
-        fig->link->flags.bits.mode = 0;
+            sprite_set_action(&fig->body, 0, artMember1, 0);
+        fig->body.sprite->flags.bits.hold = 0;
+        fig->body.sprite->flags.bits.mode = 0;
     }
     owner->state = state_figure_land;
 
@@ -1170,16 +1163,15 @@ void state_digits_slide(struct ResultOwner *obj)
         }
         else
         {
-            x += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((0x78 - x) * (s16)obj->timer) << 8,
-                                                            ((0x100 - (s16)obj->timer) * 3) << 8);
+            x += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((0x78 - x) * obj->timer) << 8,
+                                                            ((0x100 - obj->timer) * 3) << 8);
             if (obj->index == 9)
             {
                 x += 4;
             }
         }
-        y = obj->posY +
-            MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((0x44 - obj->posY) * (s16)obj->timer) << 8,
-                                                       ((0x100 - (s16)obj->timer) * 3) << 8);
+        y = obj->posY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((0x44 - obj->posY) * obj->timer) << 8,
+                                                                   ((0x100 - obj->timer) * 3) << 8);
 
         /* two affine, double-size 32x32 objects sharing the affine slot */
         sys = &gSys;
@@ -1216,12 +1208,12 @@ extern u16 gMapIndexCell; /* gMapTable index of the stat row highlight */
 #define ROULETTE_DIGIT_SHIFT 11
 extern const u8 gStatTable[];
 
-static inline void fig_sprite_action_4(struct Figure *fig, u32 action)
+static inline void fig_sprite_action_4(struct ActorPart *fig, u32 action)
 {
     sprite_set_action((struct Actor *)((u8 *)fig + 8), 4, action, 0);
 }
 
-static inline void fig_sprite_action_5(struct Figure *fig, u32 action)
+static inline void fig_sprite_action_5(struct ActorPart *fig, u32 action)
 {
     sprite_set_action((struct Actor *)((u8 *)fig + 8), 5, action, 0);
 }
@@ -1232,7 +1224,7 @@ static inline void fig_sprite_action_5(struct Figure *fig, u32 action)
    to the tally state. */
 void state_figure_land(struct ResultOwner *owner)
 {
-    struct Figure *fig;
+    struct ActorPart *fig;
     struct Sprite *widget;
     struct TaskNode *task;
     s32 langOffset = 0x8C0;
@@ -1241,26 +1233,26 @@ void state_figure_land(struct ResultOwner *owner)
     s32 points;
 
     fig = owner->fig;
-    fig->stepZ += fig->jumpTime;
-    fig->x += fig->dx;
-    fig->posY += fig->dy;
-    fig->z += (s16)fig->stepZ;
-    if ((s16)fig->stepZ <= 0 && fig->targetZ >= fig->z)
+    fig->body.dh += fig->body.param9C;
+    fig->body.posX += fig->body.dx;
+    fig->body.posY += fig->body.dy;
+    fig->body.posZ += fig->body.dh;
+    if (fig->body.dh <= 0 && fig->body.targetZ >= fig->body.posZ)
     {
-        fig->x = fig->targetX;
-        fig->posY = fig->targetY;
-        fig->z = fig->targetZ;
-        if (fig != NULL && (fig->ctrl & 6) == 2)
+        fig->body.posX = fig->body.targetX;
+        fig->body.posY = fig->body.targetY;
+        fig->body.posZ = fig->body.targetZ;
+        if (fig != NULL && (fig->body.mode.byte & 6) == 2)
         {
-            if (fig->anim == -1)
+            if (fig->id == -1)
                 fig_sprite_action_4(fig, 0x2003);
             else
                 fig_sprite_action_4(fig, 0x2050);
-            fig->link->flags.bits.hold = 0;
-            fig->link->flags.bits.mode = 0;
+            fig->body.sprite->flags.bits.hold = 0;
+            fig->body.sprite->flags.bits.mode = 0;
         }
-        fig->link->flags.bits.mode = 1;
-        widget = (struct Sprite *)spawn_obj_by_id(0x7003, fig->anim != -1, 0, 1);
+        fig->body.sprite->flags.bits.mode = 1;
+        widget = (struct Sprite *)spawn_obj_by_id(0x7003, fig->id != -1, 0, 1);
         gWorld->marker368 = (u8 *)widget;
         sprite_entry_update(widget);
         widget->x = 0x78;
@@ -1399,7 +1391,7 @@ void state_slide_back(struct ResultOwner *owner)
         struct World *world;
 
         owner->timer = 0x40;
-        owner->fig->x += -0x300;
+        owner->fig->body.posX += -0x300;
         world = gWorld;
         ((struct Widget *)world->marker368)->unk0 -= 3;
         world->digitObj->unk12 -= 3;
@@ -1414,7 +1406,7 @@ void state_slide_back(struct ResultOwner *owner)
  * before the level-up), and moves on to state_map_copy_and_list. */
 void state_create_result_entries(struct ResultOwner *owner)
 {
-    struct Figure *fig = owner->fig;
+    struct ActorPart *fig = owner->fig;
     struct World *world;
     s32 overshoot;
     s32 i;
@@ -1424,7 +1416,7 @@ void state_create_result_entries(struct ResultOwner *owner)
     s32 row_y2;
     s32 width;
 
-    fig->x += -0x300;
+    fig->body.posX += -0x300;
     world = gWorld;
     ((struct Widget *)world->marker368)->unk0 -= 3;
     world->digitObj->unk12 -= 3;
@@ -1436,7 +1428,7 @@ void state_create_result_entries(struct ResultOwner *owner)
         return;
     if (overshoot != 0)
     {
-        fig->x -= overshoot << 8;
+        fig->body.posX -= overshoot << 8;
         ((struct Widget *)world->marker368)->unk0 -= overshoot;
         world->digitObj->unk12 -= overshoot;
         world->obj36C->unk0 -= overshoot;
@@ -1446,7 +1438,7 @@ void state_create_result_entries(struct ResultOwner *owner)
     owner->timer = 0;
     gBg3HOfsShadow = 0;
     clear_map_rect(gWorld->slot4, 1, 8, 4, 0xE, 0xD);
-    if (fig->anim == -1)
+    if (fig->id == -1)
         copy_map_rect_add(gWorld->slot4, 1, 3, 4, 0xE, 0xD,
                           (void *)(*(u32 *)((gGlyphIndexTable[0x24] << 2) + (u32)gMapTable) + (u32)gMapTable),
                           0x8000);
@@ -1530,7 +1522,7 @@ void state_hero_entry_timeline(struct ResultOwner *owner)
     map = gMapTable;
     for (; i < 6; i++)
     {
-        if (((struct ResultOwner *)gWorld->entry380[i]->sub)->timer == owner->timer + 1)
+        if ((s16)gWorld->entry380[i]->sub->unk10 == owner->timer + 1)
             copy_map_rect_add(gWorld->slot4, 0, 0xC, layer, 6, 2, (void *)(map[*cell] + row), 0x8200);
         layer += 2;
         next = row + 0x80;
@@ -1574,7 +1566,7 @@ void state_hero_entry_timeline(struct ResultOwner *owner)
         struct Sprite *sprite;
         s16 rowY;
         struct ResultOwner *task;
-        struct Figure *fig;
+        struct ActorPart *fig;
 
         hero->maxHpBase = *(u16 *)(wb + LEVELUP_STATS);
         hero->maxBpBase = *(u16 *)(wb + LEVELUP_STATS + 2);
@@ -1603,14 +1595,14 @@ void state_hero_entry_timeline(struct ResultOwner *owner)
         ((struct ObjFlags76 *)arrows)->mode = 3;
         fig = owner->fig;
         sound_stop_song(0x79);
-        if (fig != NULL && (fig->ctrl & 6) == 2)
+        if (fig != NULL && (fig->body.mode.byte & 6) == 2)
         {
-            if (fig->anim == -1)
+            if (fig->id == -1)
                 fig_sprite_action_5(fig, 0x2003);
             else
                 fig_sprite_action_5(fig, 0x2050);
-            fig->link->flags.bits.hold = 0;
-            fig->link->flags.bits.mode = 0;
+            fig->body.sprite->flags.bits.hold = 0;
+            fig->body.sprite->flags.bits.mode = 0;
         }
         owner->state = state_scroll_entry_to_focus;
         set_slot_value(0x162, -1);
@@ -2094,7 +2086,7 @@ void state_add_points_to_hero(struct ResultOwner *owner)
     }
 }
 
-static inline void fig_sprite_action(struct Figure *fig, u32 action)
+static inline void fig_sprite_action(struct ActorPart *fig, u32 action)
 {
     sprite_set_action((struct Actor *)((u8 *)fig + 8), 6, action, 0);
 }
@@ -2105,7 +2097,7 @@ static inline void fig_sprite_action(struct Figure *fig, u32 action)
  * object to go active (state_wait_obj_active). */
 void state_entry_countdown(struct ResultOwner *owner)
 {
-    struct Figure *fig;
+    struct ActorPart *fig;
 
     if (owner->timer <= 0x2B)
     {
@@ -2117,40 +2109,25 @@ void state_entry_countdown(struct ResultOwner *owner)
     {
         sound_stop_song(0x79);
         fig = owner->fig;
-        if (fig != NULL && (fig->ctrl & 6) == 2)
+        if (fig != NULL && (fig->body.mode.byte & 6) == 2)
         {
-            if (fig->anim == -1)
+            if (fig->id == -1)
                 fig_sprite_action(fig, 0x2003);
             else
                 fig_sprite_action(fig, 0x2050);
-            fig->link->flags.bits.hold = 0;
-            fig->link->flags.bits.mode = 0;
+            fig->body.sprite->flags.bits.hold = 0;
+            fig->body.sprite->flags.bits.mode = 0;
         }
-        fig->link->flags.bits.mode = 1;
+        fig->body.sprite->flags.bits.mode = 1;
         owner->state = state_wait_obj_active;
     }
 }
-
-struct MsBits
-{
-    u8 b0 : 1;
-    u8 mode : 2;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 rest : 3;
-};
 
 struct PoseTail
 {
     u8 filler0[0xC4];
     s8 unkC4; /* aim point offset Y (pixels), as Obj.unkCC */
     s8 unkC5; /* aim point offset height, as Obj.unkCD */
-};
-
-struct CurObj
-{
-    u8 filler0[0xEC];
-    s16 notPartyIndex; // ~index of the hero's record in gParty
 };
 
 struct Pos38
@@ -2203,7 +2180,7 @@ struct TaskNode;
 void state_hero_select_confirm(struct ResultOwner *owner)
 {
     struct BroStats *member;
-    struct Figure *figure;
+    struct ActorPart *figure;
     struct ResultOwner *task;
     s32 partyIndex;
 
@@ -2275,7 +2252,7 @@ void state_toggle_map_tiles(struct ResultOwner *owner)
  * byte 0x1F to 2 and ends the task. */
 void state_move_to_target(struct ResultOwner *owner)
 {
-    struct Figure *obj;
+    struct ActorPart *obj;
     s8 *flags;
     u8 *ufl;
     s16 stepX;
@@ -2283,26 +2260,26 @@ void state_move_to_target(struct ResultOwner *owner)
     s16 stepH;
 
     obj = owner->fig;
-    if (move_step(&stepX, &stepY, &stepH, obj->destX - obj->x, obj->destY - obj->posY, obj->destZ - obj->z,
-                  0x400) > 0x480)
+    if (move_step(&stepX, &stepY, &stepH, obj->homeX - obj->body.posX, obj->homeY - obj->body.posY,
+                  obj->homeZ - obj->body.posZ, 0x400) > 0x480)
     {
-        obj->x += stepX;
-        obj->posY += stepY;
-        obj->z += stepH;
+        obj->body.posX += stepX;
+        obj->body.posY += stepY;
+        obj->body.posZ += stepH;
     }
     else
     {
-        flags = (s8 *)&obj->link->priority;
+        flags = (s8 *)&obj->body.sprite->priority;
         *flags = (*flags & ~0x03) | 0x02;
-        flags = (s8 *)&obj->link->priority;
+        flags = (s8 *)&obj->body.sprite->priority;
         *flags = (*flags & ~0x0C) | 0x08;
-        flags = (s8 *)&obj->link->priority;
+        flags = (s8 *)&obj->body.sprite->priority;
         *flags = (*flags & ~0x30) | 0x20;
-        ufl = &obj->link->priority.byte;
+        ufl = &obj->body.sprite->priority.byte;
         *ufl = (*ufl & 0x3F) | 0x80;
-        obj->x = obj->destX;
-        obj->posY = obj->destY;
-        obj->z = obj->destZ;
+        obj->body.posX = obj->homeX;
+        obj->body.posY = obj->homeY;
+        obj->body.posZ = obj->homeZ;
         owner->state = NULL;
     }
 }
@@ -2369,7 +2346,7 @@ void state_build_hero_sprites(struct ResultOwner *owner)
     {
         return;
     }
-    if (owner->fig->anim == -1)
+    if (owner->fig->id == -1)
     {
         copy_map_rect_add(gWorld->slot4, 1, 8, 4, 0xE, 0xD,
                           (u16 *)(*(u32 *)((gGlyphIndexTable[0x24] << 2) + (u32)gMapTable) + (u32)gMapTable),
@@ -2449,15 +2426,15 @@ void state_apply_hero_stats(struct ResultOwner *owner)
 {
     u8 *recordEnd;
     struct BroStats *member;
-    struct Figure *fig;
+    struct ActorPart *fig;
     u16 hp;
     u16 partyHp;
 
     // The figure keeps ~index, so -notPartyIndex records in is the end of the hero's record.
     fig = gWorld->fig[0];
-    recordEnd = (u8 *)gParty - fig->anim * 0x3C;
+    recordEnd = (u8 *)gParty - fig->id * 0x3C;
     member = (struct BroStats *)(recordEnd - 0x3C);
-    ((struct MsBits *)&fig->ctrl)->mode = 1;
+    fig->body.mode.bits.side = 1;
     fig->level = ((struct BroStats *)recordEnd)[-1].level;
     partyHp = member->hp;
     hp = 1;
@@ -2467,22 +2444,22 @@ void state_apply_hero_stats(struct ResultOwner *owner)
     }
     fig->hp = hp;
     fig->maxHp = member->maxHp;
-    fig->stat106 = member->def;
-    fig->stat102 = member->pow;
-    fig->stat104 = member->speed;
-    fig->stat108 = member->stache;
+    fig->speed = member->def;
+    fig->pow = member->pow;
+    fig->def = member->speed;
+    fig->stache = member->stache;
     fig->bp = member->bp;
     fig->maxBp = member->maxBp;
-    fig->unk12B = ((struct BroStats *)recordEnd)[-1].gearStat[1] + 1;
-    fig->unk12C = ((struct BroStats *)recordEnd)[-1].gearStat[3] + 1;
-    fig->unk12D = ((struct BroStats *)recordEnd)[-1].gearStat[4] + 1;
+    fig->gearEffect[0] = ((struct BroStats *)recordEnd)[-1].gearStat[1] + 1;
+    fig->gearEffect[1] = ((struct BroStats *)recordEnd)[-1].gearStat[3] + 1;
+    fig->gearEffect[2] = ((struct BroStats *)recordEnd)[-1].gearStat[4] + 1;
 
     fig = gWorld->fig[1];
     if (fig != NULL)
     {
-        recordEnd = (u8 *)gParty - fig->anim * 0x3C;
+        recordEnd = (u8 *)gParty - fig->id * 0x3C;
         member = (struct BroStats *)(recordEnd - 0x3C);
-        ((struct MsBits *)&fig->ctrl)->mode = 1;
+        fig->body.mode.bits.side = 1;
         fig->level = ((struct BroStats *)recordEnd)[-1].level;
         partyHp = member->hp;
         hp = 1;
@@ -2492,15 +2469,15 @@ void state_apply_hero_stats(struct ResultOwner *owner)
         }
         fig->hp = hp;
         fig->maxHp = member->maxHp;
-        fig->stat106 = member->def;
-        fig->stat102 = member->pow;
-        fig->stat104 = member->speed;
-        fig->stat108 = member->stache;
+        fig->speed = member->def;
+        fig->pow = member->pow;
+        fig->def = member->speed;
+        fig->stache = member->stache;
         fig->bp = member->bp;
         fig->maxBp = member->maxBp;
-        fig->unk12B = ((struct BroStats *)recordEnd)[-1].gearStat[1] + 1;
-        fig->unk12C = ((struct BroStats *)recordEnd)[-1].gearStat[3] + 1;
-        fig->unk12D = ((struct BroStats *)recordEnd)[-1].gearStat[4] + 1;
+        fig->gearEffect[0] = ((struct BroStats *)recordEnd)[-1].gearStat[1] + 1;
+        fig->gearEffect[1] = ((struct BroStats *)recordEnd)[-1].gearStat[3] + 1;
+        fig->gearEffect[2] = ((struct BroStats *)recordEnd)[-1].gearStat[4] + 1;
     }
     set_cur_flags_pending(0x10);
     owner->timer = 1;
@@ -2531,20 +2508,20 @@ void state_menu_open_wait(struct ResultOwner *owner)
         if (!gWorld->flags2BF.bits.bit5)
         {
             slot_reset(1);
-            partyIndex = ~gWorld->fig[0]->anim;
+            partyIndex = ~gWorld->fig[0]->id;
             member = &gParty->bros[partyIndex];
             member->hp = gWorld->slots[partyIndex + 6]->hp;
-            member->bp = gWorld->slots[partyIndex + 6]->sp;
+            member->bp = gWorld->slots[partyIndex + 6]->bp;
             if (member->hp == 0)
             {
                 member->hp = 1;
             }
             if (gWorld->fig[1] != NULL)
             {
-                partyIndex = ~gWorld->fig[1]->anim;
+                partyIndex = ~gWorld->fig[1]->id;
                 member = &gParty->bros[partyIndex];
                 member->hp = gWorld->slots[partyIndex + 6]->hp;
-                member->bp = gWorld->slots[partyIndex + 6]->sp;
+                member->bp = gWorld->slots[partyIndex + 6]->bp;
                 if (member->hp == 0)
                 {
                     member->hp = 1;
@@ -2603,7 +2580,7 @@ u32 next_text_id(void)
                 text = gLangTextB[gSys.lang];
             }
         }
-        if (((struct CurObj *)gWorld->active)->notPartyIndex == ~1)
+        if (gWorld->active->id == ~1)
         {
             text = ((u32 *)text)[gWorld->unk3A5 + 8];
         }
@@ -2620,7 +2597,7 @@ u32 next_text_id(void)
    set, it clears it and returns 0, so the caller waits one more frame. Returns 0 otherwise. */
 u8 world_list_idle(void)
 {
-    struct Figure **slot;
+    struct ActorPart **slot;
     s32 flags;
     s32 mask;
     s32 i;
@@ -2643,38 +2620,38 @@ u8 world_list_idle(void)
     }
     /* the slot table, four slots per pass */
     i = 0;
-    slot = (struct Figure **)gWorld->slots;
+    slot = gWorld->slots;
     for (; i < 8; i += 4)
     {
-        if (slot[0]->unk111 & 1)
+        if (slot[0]->flags111.byte & 1)
         {
             return 0;
         }
-        if (slot[0]->ctrl & 0x38)
+        if (slot[0]->body.mode.byte & 0x38)
         {
             return 0;
         }
-        if (slot[1]->unk111 & 1)
+        if (slot[1]->flags111.byte & 1)
         {
             return 0;
         }
-        if (slot[1]->ctrl & 0x38)
+        if (slot[1]->body.mode.byte & 0x38)
         {
             return 0;
         }
-        if (slot[2]->unk111 & 1)
+        if (slot[2]->flags111.byte & 1)
         {
             return 0;
         }
-        if (slot[2]->ctrl & 0x38)
+        if (slot[2]->body.mode.byte & 0x38)
         {
             return 0;
         }
-        if (slot[3]->unk111 & 1)
+        if (slot[3]->flags111.byte & 1)
         {
             return 0;
         }
-        if (slot[3]->ctrl & 0x38)
+        if (slot[3]->body.mode.byte & 0x38)
         {
             return 0;
         }
@@ -2772,7 +2749,7 @@ void state_marker_show(struct ResultOwner *owner)
     }
     else if (!(u8)is_state_busy())
     {
-        struct Figure *hero = (struct Figure *)gWorld->slots[gWorld->hero33F + 6];
+        struct ActorPart *hero = gWorld->slots[gWorld->hero33F + 6];
         /* the hero's body, at Obj + 8 */
         struct Pos38 *pose = (struct Pos38 *)((u8 *)hero + 8);
         struct Sprite *marker;
@@ -2780,7 +2757,7 @@ void state_marker_show(struct ResultOwner *owner)
         s32 y;
         s32 groundY;
 
-        sprite_set_action((struct Actor *)((u8 *)hero + 8), 0, gWorld->hero33F ? 0x2067 : 0x2038, 0);
+        sprite_set_action(&hero->body, 0, gWorld->hero33F ? 0x2067 : 0x2038, 0);
         marker = (struct Sprite *)spawn_obj_by_id(0x8004, 3, 2, 0);
         owner->sprite = marker;
         sprite_entry_update(marker);
@@ -2797,7 +2774,7 @@ void state_marker_show(struct ResultOwner *owner)
             groundY += 0xFF;
         }
         y = groundY >> 8;
-        marker->y = hero->aimY + y - hero->aimH;
+        marker->y = hero->body.ofsY + y - hero->body.ofsZ;
         /* MsBits mode (bits 1-2) = 1 */
         marker->flags.bits.mode = 1;
         owner->timer = gClaimKindTable[3];
@@ -2842,7 +2819,7 @@ void state_marker_place_hero(struct ResultOwner *owner)
     }
     else
     {
-        struct Figure *hero = (struct Figure *)gWorld->slots[gWorld->hero340 + 6];
+        struct ActorPart *hero = gWorld->slots[gWorld->hero340 + 6];
         /* the hero's body, at Obj + 8 */
         struct Pos38 *pose = (struct Pos38 *)((u8 *)hero + 8);
         struct Sprite *marker = owner->sprite;
@@ -2865,7 +2842,7 @@ void state_marker_place_hero(struct ResultOwner *owner)
             y += 0xFF;
         }
         y >>= 8;
-        marker->y = hero->aimY + y - hero->aimH;
+        marker->y = hero->body.ofsY + y - hero->body.ofsZ;
         /* MsBits mode (bits 1-2) = 1 */
         marker->flags.bits.mode = 1;
         owner->timer = gClaimKindTable[1];
@@ -2954,7 +2931,7 @@ void state_marker_gfx_place(struct ResultOwner *owner)
     }
     else
     {
-        struct Figure *hero = (struct Figure *)gWorld->slots[gWorld->hero340 + 6];
+        struct ActorPart *hero = gWorld->slots[gWorld->hero340 + 6];
         /* the hero's body, at Obj + 8 */
         struct Pos38 *pose = (struct Pos38 *)((u8 *)hero + 8);
         struct Sprite *marker = owner->sprite;
@@ -2978,7 +2955,7 @@ void state_marker_gfx_place(struct ResultOwner *owner)
             y += 0xFF;
         }
         y >>= 8;
-        marker->y = hero->aimY + y - hero->aimH;
+        marker->y = hero->body.ofsY + y - hero->body.ofsZ;
         /* MsBits mode (bits 1-2) = 1 */
         marker->flags.bits.mode = 1;
         owner->timer = gClaimKindTable[0];
@@ -3108,11 +3085,11 @@ void state_menu_build(struct ResultOwner *owner)
         menu->depth = 0;
         menu->flags.bits.hold = 1;
         bgMask = 0xFFFF;
-        heroMask = gWorld->fig[0]->link->palMask;
+        heroMask = gWorld->fig[0]->body.sprite->palMask;
         menuMask = menu->palMask;
         if (gWorld->fig[1] != NULL)
         {
-            objMask = ~(gWorld->fig[1]->link->palMask | heroMask | menuMask);
+            objMask = ~(gWorld->fig[1]->body.sprite->palMask | heroMask | menuMask);
         }
         else
         {
@@ -3142,7 +3119,7 @@ void state_menu_slide_in(struct ResultOwner *owner)
         struct Sprite *menu = (struct Sprite *)gWorld->marker368;
         s32 newY;
 
-        newY = *(u16 *)&menu->y + 0x10;
+        newY = (u16)menu->y + 0x10;
         menu->y = newY;
         if ((s16)newY > 0x5F)
         {
@@ -3172,7 +3149,7 @@ void state_menu_alloc_scene(struct ResultOwner *owner)
     {
         struct World *world = gWorld;
         u32 heroIdx;
-        struct Figure *hero;
+        struct ActorPart *hero;
         struct Pos38 *pose;
         u8 *work;
         void *task;
@@ -3219,32 +3196,6 @@ struct SavedList
     u8 filler0[4];
     void *unk4;
     void *unk8;
-};
-
-struct Link2
-{
-    u8 filler0[0x14];
-    u16 unk14;
-};
-
-struct Cand
-{
-    u8 filler0[0x10];
-    struct Link2 *link;
-};
-
-struct Pos
-{
-    u8 filler0[0x18];
-    s32 x;
-    s32 y;
-    s32 z;
-};
-
-struct Callback
-{
-    u8 filler0[0x4C];
-    void (*fn)(void *);
 };
 
 struct Chance
@@ -3597,7 +3548,7 @@ void state_sprite_park(struct ResultOwner *owner)
    to state_hero_select_confirm. */
 void state_wait_obj_active(struct ResultOwner *owner)
 {
-    if (owner->fig->link->flags.bits.animDone)
+    if (owner->fig->body.sprite->flags.bits.animDone)
     {
         owner->state = state_hero_select_confirm;
     }
@@ -3836,10 +3787,10 @@ void state_active_obj_release(struct ResultOwner *owner)
 
     if (world->statusObj == NULL)
     {
-        u8 *curObj = world->active;
+        struct ActorPart *curObj = world->active;
 
         noop_stub_080826AC();
-        run_sequence_of_obj_b((struct Actor *)(curObj + 8));
+        run_sequence_of_obj_b(&curObj->body);
         owner->state = (void (*)(struct ResultOwner *))world_mode_step;
         set_cur_flags_both(4);
     }
@@ -3854,7 +3805,7 @@ void state_obj_release_when_free(struct ResultOwner *owner)
     {
         if (!gWorld->flags0B.bits.bit2)
         {
-            pair_begin((struct Actor *)(gWorld->active + 8));
+            pair_begin(&gWorld->active->body);
             change_item_count(gWorld->item349, -1);
             gWorld->item349 = 0xFF;
             owner->state = (void (*)(struct ResultOwner *))state_update_hero_markers;
@@ -3903,8 +3854,7 @@ void state_menu_open_active(struct ResultOwner *owner)
 
         owner->state = state_wait_menu_ready;
         set_cur_flags_both(0x100);
-        reset_entry_part((struct OwnerObj *)gWorld->cur, gWorld->active[0xF4],
-                         *(u32 *)(gWorld->active + 0xE8));
+        reset_entry_part((struct OwnerObj *)gWorld->cur, gWorld->active->slot, gWorld->active->unkE8);
         flags = gWorld->flags2BF.byte;
         gWorld->flags2BF.byte = flags | 4;
     }
@@ -3944,11 +3894,11 @@ void state_fig_active_call(struct ResultOwner *owner)
     struct World *world = gWorld;
     u32 figSide = world->figMode2C0.bits.figLead2;
     s32 figIndex = 1;
-    struct Figure *fig;
+    struct ActorPart *fig;
 
     figIndex ^= figSide;
     fig = world->fig[figIndex];
-    if (fig->link->flags.bits.animDone)
+    if (fig->body.sprite->flags.bits.animDone)
     {
         owner->state = (void (*)(struct ResultOwner *))state_camera;
         owner->state(owner);
@@ -3959,11 +3909,11 @@ void state_fig_active_call(struct ResultOwner *owner)
    to the state saved in gWorkBuf->savedState and runs that. */
 void state_call_active_callback(struct ResultOwner *owner)
 {
-    struct Callback *obj = (struct Callback *)(gWorld->active + 8);
+    struct Actor *obj = &gWorld->active->body;
 
-    if (obj->fn != NULL)
+    if (obj->state != NULL)
     {
-        obj->fn(obj);
+        obj->state(obj);
     }
     else
     {
@@ -3976,7 +3926,7 @@ void state_call_active_callback(struct ResultOwner *owner)
    state saved in the work buffer and runs it once right away. */
 void state_call_saved_if_flag(struct ResultOwner *owner)
 {
-    u8 *curFlags = gWorld->active + 0x122;
+    u8 *curFlags = &gWorld->active->turns.bytes[2];
 
     if ((*curFlags & 0x20) == 0)
     {
@@ -3991,7 +3941,7 @@ void state_call_saved_if_flag(struct ResultOwner *owner)
 void state_obj_wait_then_select(struct ResultOwner *owner)
 {
     struct World *world = gWorld;
-    u8 *curObj = world->active;
+    struct ActorPart *curObj = world->active;
     s32 flags = world->flags0B.byte;
 
     if (flags & 2)
@@ -4001,9 +3951,9 @@ void state_obj_wait_then_select(struct ResultOwner *owner)
         cleared &= flags;
         world->flags0B.byte = cleared;
     }
-    else if (*(s16 *)(curObj + 0xF6) != 0)
+    else if (curObj->hp != 0)
     {
-        if ((curObj[0x7E] & 0x38) == 0)
+        if ((curObj->body.mode.byte & 0x38) == 0)
         {
             owner->state = (void (*)(struct ResultOwner *))state_update_bits;
         }
@@ -4038,15 +3988,13 @@ void state_restore_saved_when_flag(struct ResultOwner *owner)
    position, offset by two units on y and two units down in height, then moves on to state_move. */
 void state_place_sprite_at_obj(struct ResultOwner *owner)
 {
-    struct Pos *pos;
-    u8 *obj;
+    struct ActorPart *obj;
 
     if ((u8)is_state_busy() == 0)
     {
         obj = gWorld->active;
-        pos = (struct Pos *)obj;
-        effect_spawn_at(gEffectCodeTable[(u16)owner->index], pos->x / 0x100, pos->y / 0x100 + 2,
-                        pos->z / 0x100 - 2, (struct Actor *)(obj + 8));
+        effect_spawn_at(gEffectCodeTable[(u16)owner->index], obj->body.posX / 0x100,
+                        obj->body.posY / 0x100 + 2, obj->body.posZ / 0x100 - 2, &obj->body);
         owner->state = (void (*)(struct ResultOwner *))state_move;
     }
 }
@@ -4081,14 +4029,14 @@ void state_wait_result_then_close(struct ResultOwner *owner)
 {
     if ((u8)display_fade_running((struct MenuTable *)gWorld->menu248) != 1)
     {
-        struct Figure *target = owner->fig;
-        struct Cand *cand;
+        struct ActorPart *target = owner->fig;
+        struct ActorPart *cand;
 
         set_mark_callbacks();
-        cand = (struct Cand *)active_candidate((struct Rec *)target);
+        cand = active_candidate(target);
         if (cand != NULL)
         {
-            draw_sprite_block(4, 0, 0x20, 0, cand->link->unk14);
+            draw_sprite_block(4, 0, 0x20, 0, cand->body.sprite->palMask);
         }
         owner->timer = 0xC;
         owner->state = state_wait_then_clear;

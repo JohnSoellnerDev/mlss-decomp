@@ -9,7 +9,6 @@
 #include "struct/owner.h"
 #include "struct/sprite.h"
 #include "struct/sensor.h"
-#include "struct/mode_bits.h"
 #include "struct/cell.h"
 #include "struct/bit2_byte.h"
 #include "struct/bits33_e.h"

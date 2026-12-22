@@ -2,7 +2,6 @@
  * entry. */
 
 #include "global.h"
-#include "struct/world_part.h"
 #include "battle/battle_display.h"
 #include "battle/status_markers.h"
 #include "effect/particle_points.h"
@@ -23,6 +22,7 @@
 #include "struct/oam_node.h"
 #include "globals.h"
 #include "struct/actor_part.h"
+#include "struct/sprite.h"
 #include "struct/world_slot_rec.h"
 #include "struct/world_state.h"
 #include "struct/task.h"
@@ -78,13 +78,6 @@ struct WorldSys
 // Sound played for a key the world doesn't take right now
 // (set_slot_value queues a song and sets its volume, -1: the current one).
 #define SE_KEY_BLOCKED 0x15F
-
-// The sprite a world object draws with.
-struct WorldPartGfx
-{
-    u8 filler0[0xA];
-    u16 scale; // 0x100 = 1.0
-};
 
 #define WORLD ((struct WorldState *)gWorld)
 
@@ -217,7 +210,7 @@ void world_init(void)
     ((struct WorldSlotRec *)gWorld->oldEffect)->unk6 = 0xFFFE;
     gWorld->tileBank = (u8 *)((u32)(gWorkBuf + 0x548F) & ~0x1F);
     for (i = 0; i < 8; i++)
-        WORLD->parts[i] = (struct WorldPart *)(gWorkBuf + i * 0x130);
+        WORLD->parts[i] = (struct ActorPart *)(gWorkBuf + i * 0x130);
     WORLD->state = task_init_sprites;
     gWorldFrameFunc = world_tick;
     hdr = (struct WorldSlotRec *)gWorld->oldEffect;
@@ -287,14 +280,14 @@ void world_main_frame(void)
     update_slot_sprites();
     if (gWorld->flag2F8 == 0)
     {
-        struct WorldPart **parts;
+        struct ActorPart **parts;
         u16 scale;
         u32 bit;
 
         bit = gSys.keys[1].pressed & 1;
         gWorld->status.bits.keyBit0 = bit;
         gWorld->status.bits.keyBit1 = (gSys.keys[1].pressed >> 1) & 1;
-        if (((struct ActorPart *)gWorld->active)->slot == -2)
+        if (gWorld->active->id == -2)
         {
             u32 tmp = gWorld->status.bits.keyBit0;
 
@@ -304,22 +297,22 @@ void world_main_frame(void)
         // Every object's sprite back to full size.
         parts = WORLD->parts;
         scale = 0x100;
-        if (parts[0] != NULL && parts[0]->gfx != NULL)
-            parts[0]->gfx->scale = scale;
-        if (parts[1] != NULL && parts[1]->gfx != NULL)
-            parts[1]->gfx->scale = scale;
-        if (parts[2] != NULL && parts[2]->gfx != NULL)
-            parts[2]->gfx->scale = scale;
-        if (parts[3] != NULL && parts[3]->gfx != NULL)
-            parts[3]->gfx->scale = scale;
-        if (parts[4] != NULL && parts[4]->gfx != NULL)
-            parts[4]->gfx->scale = scale;
-        if (parts[5] != NULL && parts[5]->gfx != NULL)
-            parts[5]->gfx->scale = scale;
-        if (parts[6] != NULL && parts[6]->gfx != NULL)
-            parts[6]->gfx->scale = scale;
-        if (parts[7] != NULL && parts[7]->gfx != NULL)
-            parts[7]->gfx->scale = scale;
+        if (parts[0] != NULL && parts[0]->body.sprite != NULL)
+            parts[0]->body.sprite->stretchY = scale;
+        if (parts[1] != NULL && parts[1]->body.sprite != NULL)
+            parts[1]->body.sprite->stretchY = scale;
+        if (parts[2] != NULL && parts[2]->body.sprite != NULL)
+            parts[2]->body.sprite->stretchY = scale;
+        if (parts[3] != NULL && parts[3]->body.sprite != NULL)
+            parts[3]->body.sprite->stretchY = scale;
+        if (parts[4] != NULL && parts[4]->body.sprite != NULL)
+            parts[4]->body.sprite->stretchY = scale;
+        if (parts[5] != NULL && parts[5]->body.sprite != NULL)
+            parts[5]->body.sprite->stretchY = scale;
+        if (parts[6] != NULL && parts[6]->body.sprite != NULL)
+            parts[6]->body.sprite->stretchY = scale;
+        if (parts[7] != NULL && parts[7]->body.sprite != NULL)
+            parts[7]->body.sprite->stretchY = scale;
         WORLD->state(&gWorld->stateTask);
         update_active_objs();
         gWorld->word2B0++;

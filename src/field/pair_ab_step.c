@@ -9,7 +9,6 @@
 #include "struct/bit1.h"
 #include "struct/bit0.h"
 #include "struct/bit3.h"
-#include "struct/bit6.h"
 #include "struct/bit4.h"
 #include "struct/pair_vtbl.h"
 #include "structs.h"

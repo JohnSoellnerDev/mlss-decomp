@@ -3,8 +3,6 @@
 
 #include "global.h"
 #include "struct/sub_obj.h"
-#include "struct/sub_bits12.h"
-#include "struct/seq_bits.h"
 #include "struct/field_bits24.h"
 #include "structs.h"
 #include "field/map_loader.h"

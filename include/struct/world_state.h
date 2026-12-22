@@ -19,7 +19,7 @@ struct WorldState
     u8 filler28[0x40 - 0x28];
     void *taskLists[4]; /* run at different points of the frame */
     u8 filler50[0x58 - 0x50];
-    struct WorldPart *parts[8];
+    struct ActorPart *parts[8];
     u8 *objList; /* the world's objects, linked through their first word */
     struct ActorPart *unk7C;
     u8 *bro1;

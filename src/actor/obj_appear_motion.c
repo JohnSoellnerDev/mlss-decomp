@@ -113,7 +113,7 @@ u32 obj_pick_follow_mode(struct Actor *obj)
     {
     case 0:
     case 1:
-        obj->owner = (struct Actor *)((u8 *)gWorld->slots[followMode + 6] + 8);
+        obj->owner = &gWorld->slots[followMode + 6]->body;
         obj->flags77.bits.unk77_6 = 0;
         obj->flags77.bits.unk77_5 = 0;
         obj_list_push_default(obj);
@@ -460,10 +460,9 @@ void anim_update_frame(struct AnimSub *sub)
     {
         u8 *frames = (u8 *)sub->unk10;
 
-        if (frames != NULL &&
-            (*((s8 *)sub + 0x1C) != *((s8 *)sub + 0x1D) || (sub->unk1E >> 8) != (sub->unk20 >> 8)))
+        if (frames != NULL && ((s8)sub->unk1C != (s8)sub->unk1D || (sub->unk1E >> 8) != (sub->unk20 >> 8)))
         {
-            s32 mode = *((s8 *)sub + 0x1C);
+            s32 mode = (s8)sub->unk1C;
 
             if (mode <= 3)
             {
@@ -476,11 +475,11 @@ void anim_update_frame(struct AnimSub *sub)
                     obj_load_record((struct Sprite *)sub->unk08, record + recordBases[mode], 0,
                                     (void (*)(void *, s32))sub->unk38, sub->unk3C);
                     ((struct RecFlags11 *)sub->unk08)->bit6 = mirror;
-                    if (*((s8 *)sub + 0x1C) == 0)
+                    if ((s8)sub->unk1C == 0)
                         sub->unk23 = 1;
                 }
             }
-            *((u8 *)sub + 0x1D) = *((u8 *)sub + 0x1C);
+            sub->unk1D = sub->unk1C;
             sub->unk20 = sub->unk1E;
         }
     }

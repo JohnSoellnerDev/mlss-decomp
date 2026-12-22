@@ -6,7 +6,6 @@
 #include "struct/field_obj.h"
 #include "struct/tile_obj.h"
 #include "struct/lo3_bits.h"
-#include "struct/half_bit0.h"
 #include "struct/bit6_bits.h"
 #include "struct/bit5.h"
 #include "struct/bit0.h"
@@ -29,55 +28,6 @@
 #include "structs.h"
 #include "field/obj_settle_on_tiles.h"
 #include "globals.h"
-
-/* FieldObj.unk33C as bits: bit 3 set once obj_reset_movement saved the 3-bit state of state214 in bits 4-6,
-   for the end of the spin-and-recover sequence. */
-struct SpinRecoverBits
-{
-    u8 b0 : 1;
-    u8 mid12 : 2;
-    u8 b3 : 1;
-    u8 bits4 : 3;
-    u8 b7 : 1;
-};
-
-struct Bit1Field
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 rest : 6;
-};
-
-struct Bits33CByte
-{
-    u8 b0 : 1;
-    u8 mid12 : 2;
-    u8 b3 : 1;
-    u8 bits4 : 3;
-    u8 b7 : 1;
-} __attribute__((packed));
-
-struct ObjBits214
-{
-    u8 filler0[0x214];
-    u8 lo3 : 3;
-    u8 rest : 5;
-};
-
-struct ObjBits33D
-{
-    u8 filler0[0x33D];
-    u8 lo3 : 3;
-    u8 rest : 5;
-};
-
-struct ObjSel353
-{
-    u8 filler0[0x353];
-    u8 lo4 : 4;
-    u8 sel : 2;
-    u8 hi2 : 2;
-} __attribute__((packed));
 
 extern const u8 gObjForwardChildClass[];
 extern const u8 gObjInitChildTag[];

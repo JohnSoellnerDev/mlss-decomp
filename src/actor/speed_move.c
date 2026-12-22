@@ -57,8 +57,8 @@ void start_move_to_part_target(struct Actor *obj)
         set_slot_value(0x6C, -1);
         sprite_set_action(obj, 3, 0x40B4, 0);
         sprite_set_action(obj->child, 3, 0, 0);
-        obj->targetX = obj->owner->part->targetX + 0xA000;
-        obj->targetY = obj->owner->part->targetY;
+        obj->targetX = obj->owner->part->homeX + 0xA000;
+        obj->targetY = obj->owner->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->motionSpeed = 0x100;
         flags = &obj->flags.byte;
@@ -132,7 +132,7 @@ void spawn_slot_sprite(struct Actor *obj)
         shooter->body.param9C = 0;
         shooter->body.dy = timerStart;
         obj->state = handle_group_mode;
-        shooter->body.targetX = obj->owner->part->targetX + 0x800;
+        shooter->body.targetX = obj->owner->part->homeX + 0x800;
         shooter->body.dx = shot->posX / 0x100;
         shooter->body.dh = shot->posZ / 0x100;
         dx = (shooter->body.dx << 8) - shooter->body.targetX;
@@ -173,8 +173,8 @@ void handle_group_mode(struct Actor *obj)
         {
             sprite_set_action(obj, 2, 0x40B3, 0);
             obj_release(obj->child);
-            obj->targetX = obj->part->targetX;
-            obj->targetY = obj->part->targetY;
+            obj->targetX = obj->part->homeX;
+            obj->targetY = obj->part->homeY;
             obj->targetZ = obj->baseZ;
             obj->motionSpeed = 0x200;
             flags = &obj->flags.byte;
@@ -227,8 +227,8 @@ void accelerate_height(struct Actor *obj)
         obj->posZ = 0;
         sprite_set_action(obj, 4, 0x40AE, 0);
         obj->drawDepth = obj->owner->drawDepth;
-        obj->targetX = obj->part->targetX;
-        obj->targetY = obj->part->targetY;
+        obj->targetX = obj->part->homeX;
+        obj->targetY = obj->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->motionSpeed = 0x200;
         flags = &obj->flags.byte;
@@ -265,9 +265,9 @@ void wait_timer_then_place(struct Actor *obj)
 u32 obj_setup_and_place(struct Actor *obj)
 {
     obj_list_remove(obj);
-    obj->posX = obj->owner->part->targetX;
-    obj->posY = obj->owner->part->targetY;
-    obj->posZ = obj->owner->part->targetH;
+    obj->posX = obj->owner->part->homeX;
+    obj->posY = obj->owner->part->homeY;
+    obj->posZ = obj->owner->part->homeZ;
     partner_link_update(obj, obj->owner, 0xFF);
     set_slot_value(0x55, -1);
     obj->drawDepth = obj->owner->drawDepth - 2;
@@ -294,8 +294,8 @@ void reset_height_motion(struct Actor *obj)
     obj->posZ = 0;
     sprite_set_action(obj, 5, 0x40AE, 0);
     obj->drawDepth = obj->owner->drawDepth;
-    obj->targetX = (part = obj->part)->targetX;
-    obj->targetY = part->targetY;
+    obj->targetX = (part = obj->part)->homeX;
+    obj->targetY = part->homeY;
     obj->targetZ = obj->posZ;
     obj->motionSpeed = 0x200;
     obj->flags.bits.absTarget = 1;
@@ -501,8 +501,8 @@ void anim_track_slot(struct Actor *obj)
             partner->posZ = obj->posZ;
             sprite_set_action(partner, 0, 0x40AA, 0);
             partner->state = move_by_speed_xy;
-            partner->targetX = partner->part->targetX;
-            partner->targetY = partner->part->targetY;
+            partner->targetX = partner->part->homeX;
+            partner->targetY = partner->part->homeY;
             partner->dx = partner->posX / 0x100;
             partner->dy = partner->posY / 0x100;
             partner->dh = partner->posZ / 0x100;
@@ -526,8 +526,8 @@ void anim_track_slot(struct Actor *obj)
 
             sprite_set_action(obj, 7, 0x40B7, 0);
             sprite_set_action(obj->child, 7, 0, 0);
-            obj->targetX = obj->part->targetX;
-            obj->targetY = obj->part->targetY;
+            obj->targetX = obj->part->homeX;
+            obj->targetY = obj->part->homeY;
             obj->dx = obj->posX / 0x100;
             obj->dy = obj->posY / 0x100;
             obj->dh = obj->posZ / 0x100;
@@ -572,7 +572,7 @@ void move_by_speed_xy(struct Actor *obj)
     {
         if (obj->posZ <= 0)
         {
-            obj->posZ = obj->part->targetH;
+            obj->posZ = obj->part->homeZ;
             obj->state = NULL;
         }
     }
@@ -601,7 +601,7 @@ void move_by_speed_then_land(struct Actor *obj)
     {
         if (obj->posZ <= 0)
         {
-            groundH = obj->part->targetH;
+            groundH = obj->part->homeZ;
             obj->posZ = groundH;
             effect_spawn_at(0x2214, obj->posX / 0x100, obj->posY / 0x100, groundH / 0x100, obj);
             sprite_set_action(obj, 0, 0x40B3, 0);
@@ -663,7 +663,7 @@ u32 roll_action_chance(struct Actor *obj, struct Actor *target)
     roll = mt19937_next() % 100;
     if (roll <= 50 && target->part->hp != 0)
     {
-        anim_bit200_step((struct AnimObj *)target->part, 200);
+        anim_bit200_step(target->part, 200);
         sprite_set_action(target, 0, 0, 0);
     }
     obj->state = scroll_obj_out;
@@ -788,8 +788,8 @@ void remove_child_and_move(struct Actor *obj)
 
         sprite_set_action(obj, 2, 0x40B3, 0);
         obj_release(obj->child);
-        obj->targetX = (part = obj->part)->targetX;
-        obj->targetY = part->targetY;
+        obj->targetX = (part = obj->part)->homeX;
+        obj->targetY = part->homeY;
         obj->targetZ = obj->baseZ;
         obj->motionSpeed = 0x200;
         obj->flags.bits.absTarget = 1;

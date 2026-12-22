@@ -27,14 +27,6 @@
 #include "system/interwork_glue.h"
 #include "globals.h"
 
-struct ActionModeBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 action : 3;
-    u8 unk6 : 2;
-};
-
 // The item being used in battle.
 // ActionEntry.type
 #define ITEM_TYPE_HP 1  // restores HP
@@ -62,12 +54,6 @@ struct ActionModeBits
 // sprite_set_action animation sets of the brothers
 #define ANIM_SET_HERO_A 0x2022
 #define ANIM_SET_HERO_B 0x2051
-
-struct PartBitsFlags
-{
-    u8 low7 : 7;
-    u8 bit7 : 1;
-};
 
 struct Actor;
 struct Actor;
@@ -102,7 +88,7 @@ u32 actor_init_linked(struct Actor *body)
     body->rate = 0x200;
     body->unk1E = 0;
     /* the test only reads the partner's slot; both arms store the same value */
-    if (partner->part->slot == -1)
+    if (partner->part->id == -1)
     {
         partner->dh = 0x300;
     }
@@ -132,7 +118,7 @@ void pick_random_partner(struct Actor *body)
     for (slot = 0; slot < 6; slot += 2)
     {
         candidate = &gWorld->slots[slot]->body;
-        if ((candidate->mode & 6) == 4 && candidate != body)
+        if ((candidate->mode.byte & 6) == 4 && candidate != body)
         {
             if (candidate->posZ < (body->boxMaxZ << 8))
             {
@@ -146,7 +132,7 @@ void pick_random_partner(struct Actor *body)
         }
         next = slot + 1;
         candidate = &gWorld->slots[next]->body;
-        if ((candidate->mode & 6) == 4 && candidate != body)
+        if ((candidate->mode.byte & 6) == 4 && candidate != body)
         {
             if (candidate->posZ < (body->boxMaxZ << 8))
             {
@@ -220,14 +206,14 @@ void partner_move_a(struct Actor *body)
     effect_spawn_at(0x1D00, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
     if ((s16)body->unk1E == 0)
     {
-        if ((heroB->mode & 6) == 2)
+        if ((heroB->mode.byte & 6) == 2)
         {
             body->unk1E = 1;
         }
     }
     else
     {
-        if ((heroA->mode & 6) == 2)
+        if ((heroA->mode.byte & 6) == 2)
         {
             body->unk1E = 0;
         }
@@ -294,7 +280,7 @@ s32 contact_check(struct Actor *body, struct Actor *other, u32 kind)
     {
         return result;
     }
-    if (other->part->slot == -1)
+    if (other->part->id == -1)
     {
         body->unk1E = 0;
     }
@@ -315,7 +301,7 @@ s32 contact_check(struct Actor *body, struct Actor *other, u32 kind)
         set_motion_start(body, rate + 0x4C);
     }
     body->paramA8++;
-    ((struct ActionModeBits *)&body->mode)->action = 0;
+    body->mode.bits.hold = 0;
     return -2;
 }
 
@@ -369,7 +355,7 @@ u32 pair_begin(struct Actor *body)
     const u8 *anim;
     struct BroStats *entry;
 
-    entry = (*party)->bros - (data->slot + 1);
+    entry = (*party)->bros - (data->id + 1);
     data->damageScale = entry->unk2A;
     hero_a_body = &gWorld->slots[6]->body;
     hero_b_body = &gWorld->slots[7]->body;
@@ -411,18 +397,18 @@ void pair_place_targets(struct Actor *body)
         hero_a = gWorld->slots[6];
         body_a = &hero_a->body;
         body_b = &gWorld->slots[7]->body;
-        mode_a = &hero_a->body.mode;
+        mode_a = &hero_a->body.mode.byte;
         if ((*mode_a & 6) != 2)
             goto hero_b;
     } while (0);
-    place_targets(body_a, body_a->part->targetX / 0x100, body_a->part->targetY / 0x100,
-                  body_a->part->targetH / 0x100, -1);
+    place_targets(body_a, body_a->part->homeX / 0x100, body_a->part->homeY / 0x100,
+                  body_a->part->homeZ / 0x100, -1);
     set_motion_start(body_a, 0x200);
     do
     {
         if ((*mode_a & 6) == 2 || (*mode_a & 6) == 4)
         {
-            if (body_a->part->slot == -1)
+            if (body_a->part->id == -1)
                 sprite_set_action(body_a, 0, 0x2002, 0);
             else
                 sprite_set_action(body_a, 0, 0x204F, 0);
@@ -436,14 +422,14 @@ void pair_place_targets(struct Actor *body)
         }
     } while (0);
 hero_b:
-    if ((body_b->mode & 6) == 2)
+    if ((body_b->mode.byte & 6) == 2)
     {
-        place_targets(body_b, body_b->part->targetX / 0x100, body_b->part->targetY / 0x100,
-                      body_b->part->targetH / 0x100, -1);
+        place_targets(body_b, body_b->part->homeX / 0x100, body_b->part->homeY / 0x100,
+                      body_b->part->homeZ / 0x100, -1);
         set_motion_start(body_b, 0x200);
         if (ACTOR_ACTIVE(body_b))
         {
-            if (body_b->part->slot == -1)
+            if (body_b->part->id == -1)
             {
                 sprite_set_action(body_b, 0, 0x2002, 0);
             }
@@ -468,7 +454,7 @@ hero_b:
  * then hands over to move_progress_check. */
 void hold_roll_handle(struct Actor *body)
 {
-    if ((body->mode & HERO_MODE_MASK) == HERO_MODE_ON_FIELD || (body->mode & HERO_MODE_MASK) == 4)
+    if ((body->mode.byte & HERO_MODE_MASK) == HERO_MODE_ON_FIELD || (body->mode.byte & HERO_MODE_MASK) == 4)
     {
         body->motionStart = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 8);
         body->progress = 0;
@@ -500,7 +486,7 @@ void move_progress_check(struct Actor *body)
         }
         else
         {
-            if ((body->mode & HERO_MODE_MASK) == HERO_MODE_ON_FIELD)
+            if ((body->mode.byte & HERO_MODE_MASK) == HERO_MODE_ON_FIELD)
             {
                 action = ANIM_SET_HERO_B;
                 if (body == hero_a)
@@ -533,11 +519,11 @@ void pair_choose_partner(struct Actor *body)
     if (body->sprite->flags.bits.animDone)
     {
         spawned = 0;
-        modePtr = &body->mode;
+        modePtr = &body->mode.byte;
         for (; spawned < 2; spawned++)
         {
             child = obj_spawn_linked(body, 0x4188 + gWorld->curEntry->kind, NULL);
-            child->flags78 = (child->flags78 & 0x1F) | 0x20;
+            child->flags78.byte = (child->flags78.byte & 0x1F) | 0x20;
             child->posX += 0x1000;
             child->baseX = child->posX;
             child->baseY = child->posY;
@@ -549,7 +535,7 @@ void pair_choose_partner(struct Actor *body)
             }
             partner = (partner == hero_a) ? hero_b : hero_a;
             body->owner = partner;
-            if ((partner->mode & 6) != 2)
+            if ((partner->mode.byte & 6) != 2)
             {
                 break;
             }
@@ -580,7 +566,7 @@ void pair_choose_partner(struct Actor *body)
                 body->sprite->flags.bits.mode = 1;
             }
             partner = (body == hero_a) ? hero_b : hero_a;
-            if ((partner->part->unk11E & 0x300) == 0 && (partner->mode & 6) == 2)
+            if ((partner->part->status & 0x300) == 0 && (partner->mode.byte & 6) == 2)
             {
                 actionId = 0x2051;
                 if (partner == hero_a)
@@ -616,7 +602,7 @@ void pair_choose_partner(struct Actor *body)
                 sprite_set_action(body, 5, actionId, 0);
                 body->sprite->flags.bits.mode = 1;
             }
-            if ((partner->part->unk11E & 0x300) == 0 && (partner->mode & 6) == 2)
+            if ((partner->part->status & 0x300) == 0 && (partner->mode.byte & 6) == 2)
             {
                 actionId = 0x2051;
                 if (partner == hero_a)
@@ -749,8 +735,8 @@ void partner_step_wait(struct Actor *body)
             break;
         }
         obj_detach_active(body->sprite);
-        if ((target->part->unk11E & HERO_CANT_ACT) == 0 &&
-            (target->mode & HERO_MODE_MASK) == HERO_MODE_ON_FIELD)
+        if ((target->part->status & HERO_CANT_ACT) == 0 &&
+            (target->mode.byte & HERO_MODE_MASK) == HERO_MODE_ON_FIELD)
         {
             action = ANIM_SET_HERO_B;
             if (target == hero_a)
@@ -782,29 +768,28 @@ void state_partner_action8(struct Actor *body)
     if (target->sprite->flags.bits.animDone)
     {
         user = &body->part->body;
-        if (((struct ActionModeBits *)&user->mode)->mode == 1 ||
-            ((struct ActionModeBits *)&user->mode)->mode == 2)
+        if (user->mode.bits.side == 1 || user->mode.bits.side == 2)
         {
             sprite_set_action(user, -1, -1, 0);
             user->sprite->flags.bits.mode = 0;
         }
 
-        if ((target->part->unk11E & 0x300) == 0)
+        if ((target->part->status & 0x300) == 0)
         {
             switch (gWorld->curEntry->type)
             {
             case ITEM_TYPE_HP:
             case ITEM_TYPE_SP:
             case ITEM_TYPE_HP_SP:
-                if (target->part->slot == SLOT_HERO_A)
+                if (target->part->id == SLOT_HERO_A)
                 {
                     set_slot_value(0xEB, -1);
                 }
-                if (target->part->slot == SLOT_HERO_B)
+                if (target->part->id == SLOT_HERO_B)
                 {
                     set_slot_value(0xFD, -1);
                 }
-                if (((struct ActionModeBits *)&target->mode)->mode == 1)
+                if (target->mode.bits.side == 1)
                 {
                     // the same action in each brother's animation set
                     action = 0x2051;
@@ -817,11 +802,11 @@ void state_partner_action8(struct Actor *body)
                 }
                 break;
             case ITEM_TYPE_CURE:
-                if (target->part->slot == SLOT_HERO_A)
+                if (target->part->id == SLOT_HERO_A)
                 {
                     set_slot_value(0xEB, -1);
                 }
-                if (target->part->slot == SLOT_HERO_B)
+                if (target->part->id == SLOT_HERO_B)
                 {
                     set_slot_value(0xFD, -1);
                 }
@@ -829,7 +814,7 @@ void state_partner_action8(struct Actor *body)
             case ITEM_TYPE_BOOST_A:
             case ITEM_TYPE_BOOST_B:
                 set_slot_value(0x9C, -1);
-                if (((struct ActionModeBits *)&target->mode)->mode == 1)
+                if (target->mode.bits.side == 1)
                 {
                     action = 0x2051;
                     if (target == hero_a)
@@ -846,7 +831,7 @@ void state_partner_action8(struct Actor *body)
         }
 
         effects = gEffectCodeTable;
-        index = ~((struct ActorPart *)gWorld->active)->slot;
+        index = ~gWorld->active->id;
         table = (u8 *)gWorld + 0x34E;
         effect = effects[table[index]];
         effect_spawn_at(effect, target->posX / 0x100, target->posY / 0x100 + 2, target->posZ / 0x100 - 2,
@@ -861,25 +846,25 @@ void state_partner_action8(struct Actor *body)
             target->part->hp = points;
             break;
         case ITEM_TYPE_CURE:
-            anim_stop_mode((struct AnimObj *)target->part);
-            anim_bit100_release((struct AnimObj *)target->part);
-            anim_end_mode((struct AnimObj *)target->part);
-            anim_bit8_scale10a((struct AnimObj *)target->part);
-            anim_bit20_scale10c((struct AnimObj *)target->part);
-            anim_bit80_scale11c((struct AnimObj *)target->part);
-            anim_clear_high_bits((struct AnimObj *)target->part);
+            anim_stop_mode(target->part);
+            anim_bit100_release(target->part);
+            anim_end_mode(target->part);
+            anim_bit8_scale10a(target->part);
+            anim_bit20_scale10c(target->part);
+            anim_bit80_scale11c(target->part);
+            anim_clear_high_bits(target->part);
             break;
         case ITEM_TYPE_SP:
-            points = menu_cursor_pos(target->part->sp, target->part->maxSp, gWorld->curEntry->menuKind);
-            popup_digit_spawn(points - target->part->sp, target->baseX / 0x100, target->baseY / 0x100,
+            points = menu_cursor_pos(target->part->bp, target->part->maxBp, gWorld->curEntry->menuKind);
+            popup_digit_spawn(points - target->part->bp, target->baseX / 0x100, target->baseY / 0x100,
                               target->ofsZ, 1);
-            target->part->sp = points;
+            target->part->bp = points;
             break;
         case ITEM_TYPE_HP_SP:
-            points = menu_cursor_pos(target->part->sp, target->part->maxSp, gWorld->curEntry->menuKind);
-            popup_digit_spawn(points - target->part->sp, target->baseX / 0x100 - 0xC,
+            points = menu_cursor_pos(target->part->bp, target->part->maxBp, gWorld->curEntry->menuKind);
+            popup_digit_spawn(points - target->part->bp, target->baseX / 0x100 - 0xC,
                               target->baseY / 0x100 - 4, target->ofsZ, 1);
-            target->part->sp = points;
+            target->part->bp = points;
             points = menu_cursor_pos(target->part->hp, target->part->maxHp, gWorld->curEntry->menuKind);
             popup_digit_spawn(points - target->part->hp, target->baseX / 0x100 + 0xC,
                               target->baseY / 0x100 + 4, target->ofsZ, 1);
@@ -888,14 +873,14 @@ void state_partner_action8(struct Actor *body)
         case ITEM_TYPE_BOOST_A:
             effect_spawn_at(0xCB, target->posX / 0x100, target->posY / 0x100 + 2, target->posZ / 0x100 - 2,
                             target);
-            anim_set_motion_a((struct AnimObj *)target->part, (gWorld->curEntry->menuKind + 0x100), 200);
-            anim_bit400_step((struct AnimObj *)target->part, 200);
+            anim_set_motion_a(target->part, (gWorld->curEntry->menuKind + 0x100), 200);
+            anim_bit400_step(target->part, 200);
             break;
         case ITEM_TYPE_BOOST_B:
             effect_spawn_at(0xCB, target->posX / 0x100, target->posY / 0x100 + 2, target->posZ / 0x100 - 2,
                             target);
-            anim_set_motion_b((struct AnimObj *)target->part, (gWorld->curEntry->menuKind + 0x100), 200);
-            anim_chance_start((struct AnimObj *)target->part, 200);
+            anim_set_motion_b(target->part, (gWorld->curEntry->menuKind + 0x100), 200);
+            anim_chance_start(target->part, 200);
             break;
         default:
             obj_release(body);
@@ -914,7 +899,7 @@ void hero_start_move(struct Actor *body)
     struct Actor *partner = body->owner;
     s32 action;
 
-    if ((body->mode & HERO_MODE_MASK) == HERO_MODE_ON_FIELD)
+    if ((body->mode.byte & HERO_MODE_MASK) == HERO_MODE_ON_FIELD)
     {
         // the same action in each brother's animation set
         action = ANIM_SET_HERO_B + 0x17;
@@ -942,7 +927,7 @@ void step_motion_arrive(struct Actor *body)
 
     if (step_motion(body) == 0)
     {
-        if ((body->mode & HERO_MODE_MASK) == HERO_MODE_ON_FIELD)
+        if ((body->mode.byte & HERO_MODE_MASK) == HERO_MODE_ON_FIELD)
         {
             // the landing animation in each brother's set
             action = ANIM_SET_HERO_B + 1;
@@ -974,7 +959,7 @@ void child_visible_check(struct Actor *user)
     if (user->child->sprite->flags.bits.animDone)
     {
         set_slot_value(0x9F, -1);
-        if ((user->mode & HERO_MODE_MASK) == HERO_MODE_ON_FIELD)
+        if ((user->mode.byte & HERO_MODE_MASK) == HERO_MODE_ON_FIELD)
         {
             // the same action in each brother's animation set
             action = ANIM_SET_HERO_B + 1;
@@ -1005,7 +990,7 @@ void pose_switch(struct Actor *body)
     if (body->sprite->flags.bits.animDone)
     {
         set_slot_value(0x2B, -1);
-        if ((body->mode & 6) == 2)
+        if ((body->mode.byte & 6) == 2)
         {
             action = 0x2068;
             if (body == hero_a)
@@ -1042,7 +1027,7 @@ void child_launch(struct Actor *item)
     if (item->sprite->flags.bits.animDone)
     {
         effects = gEffectCodeTable;
-        heroIndex = ~((struct ActorPart *)world->active)->slot;
+        heroIndex = ~world->active->id;
         heroEffect = world->pick34A[2];
         effect = effects[heroEffect[heroIndex]];
         effect_spawn_at(effect, target->posX / 0x100, target->posY / 0x100 + 2, target->posZ / 0x100 - 2,
@@ -1088,8 +1073,8 @@ void menu_cursor_follow(struct Actor *body)
     {
         points = &data->hp;
         *points = menu_cursor_pos(*points, data->maxHp, item->menuKind);
-        points = &data->sp;
-        *points = menu_cursor_pos(*points, data->maxSp, gWorld->curEntry->menuKind);
+        points = &data->bp;
+        *points = menu_cursor_pos(*points, data->maxBp, gWorld->curEntry->menuKind);
     }
     else
     {
@@ -1098,16 +1083,16 @@ void menu_cursor_follow(struct Actor *body)
     }
 
     // place_part_in_slot resets these, so keep them across the call.
-    savedBit7 = data->flags110 >> 7;
-    homeX = data->targetX;
-    homeY = data->targetY;
-    homeH = data->targetH;
-    place_part_in_slot(data->counter, data->slot, body->baseX / 0x100, body->baseY / 0x100,
-                       body->baseZ / 0x100, 0, 1);
-    data->targetX = homeX;
-    data->targetY = homeY;
-    data->targetH = homeH;
-    ((struct PartBitsFlags *)&data->flags110)->bit7 = savedBit7;
+    savedBit7 = data->flags110.byte >> 7;
+    homeX = data->homeX;
+    homeY = data->homeY;
+    homeH = data->homeZ;
+    place_part_in_slot(data->slot, data->id, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, 0,
+                       1);
+    data->homeX = homeX;
+    data->homeY = homeY;
+    data->homeZ = homeH;
+    data->flags110.bits.hadTurn = savedBit7;
 
     gWorld->figMode2C0.bits.mode = 0;
     set_slot_value(0x2B, -1);
@@ -1140,7 +1125,7 @@ void pair_partner_swap(struct Actor *body)
         for (count = 0; count < 2; count++)
         {
             child = obj_spawn_linked(body, 0, NULL);
-            ((struct Flags78Bits *)&child->flags78)->kind = 1;
+            child->flags78.bits.kind = 1;
             child->posX += 0x1000;
             child->baseX = child->posX;
             child->baseY = child->posY;
@@ -1152,7 +1137,7 @@ void pair_partner_swap(struct Actor *body)
             }
             partner = (partner == hero_a) ? hero_b : hero_a;
             body->owner = partner;
-            if ((partner->mode & 6) != 2)
+            if ((partner->mode.byte & 6) != 2)
             {
                 break;
             }
@@ -1165,7 +1150,7 @@ void pair_partner_swap(struct Actor *body)
         }
         if (body == partner)
         {
-            if ((body->mode & 6) == 2)
+            if ((body->mode.byte & 6) == 2)
             {
                 action = 0x2051;
                 if (body == hero_a)
@@ -1176,7 +1161,7 @@ void pair_partner_swap(struct Actor *body)
                 body->sprite->flags.bits.mode = 1;
             }
             sprite_set_action(tail, 3, 0, 0);
-            modeBits = body->mode & 6;
+            modeBits = body->mode.byte & 6;
             if (modeBits == 2 || modeBits == 4)
             {
                 body->motionStart = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x18);
@@ -1186,7 +1171,7 @@ void pair_partner_swap(struct Actor *body)
         }
         else
         {
-            if ((body->mode & 6) == 2)
+            if ((body->mode.byte & 6) == 2)
             {
                 action = 0x2051;
                 if (body == hero_a)
@@ -1196,7 +1181,7 @@ void pair_partner_swap(struct Actor *body)
                 sprite_set_action(body, 4, action, 0);
                 body->sprite->flags.bits.mode = 1;
             }
-            if ((partner->part->unk11E & 0x300) == 0 && (partner->mode & 6) == 2)
+            if ((partner->part->status & 0x300) == 0 && (partner->mode.byte & 6) == 2)
             {
                 action = 0x2051;
                 if (partner == hero_a)
@@ -1207,7 +1192,7 @@ void pair_partner_swap(struct Actor *body)
                 partner->sprite->flags.bits.mode = 1;
             }
             sprite_set_action(tail, 4, 0, 0);
-            modeBits = body->mode & 6;
+            modeBits = body->mode.byte & 6;
             if (modeBits == 2 || modeBits == 4)
             {
                 body->motionStart = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 8);
@@ -1337,7 +1322,7 @@ window_done:
             sprite_set_action(dataBody, -1, -1, 0);
             dataBody->sprite->flags.bits.mode = 0;
         }
-        if ((partner->part->unk11E & 0x300) == 0 && (partner->mode & 6) == 2)
+        if ((partner->part->status & 0x300) == 0 && (partner->mode.byte & 6) == 2)
         {
             u32 action = 0x2051;
 
@@ -1361,7 +1346,7 @@ void spawn_marker_child(struct Actor *obj)
     struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *marker;
 
-    if ((obj->mode & 6) == 2)
+    if ((obj->mode.byte & 6) == 2)
     {
         u32 action = ANIM_SET_HERO_B;
 
@@ -1374,7 +1359,7 @@ void spawn_marker_child(struct Actor *obj)
     }
     marker = obj_spawn_linked(obj, 0, NULL);
     sprite_set_action(marker, 1, 0x208D, 0);
-    marker->flags78 = (marker->flags78 & 0x1F) | 0x20;
+    marker->flags78.byte = (marker->flags78.byte & 0x1F) | 0x20;
     obj->state = pair_partner_swap;
 }
 
@@ -1432,7 +1417,7 @@ void release_partner_when_visible(struct Actor *obj)
 
     if (partner->sprite->flags.bits.animDone)
     {
-        u32 motionMode = partner->mode & 6;
+        u32 motionMode = partner->mode.byte & 6;
 
         if (motionMode == 2 || motionMode == 4)
         {

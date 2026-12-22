@@ -42,15 +42,6 @@ struct NodeCopy
 extern struct BlockRec gSpriteBlockRecs;
 extern const u8 gHeapTagSpriteNodes[];
 
-/* Sprite.unk10 read as a halfword: bits 1-5 a palette slot, bits 6-9 the count of slots used. */
-struct ObjBits10
-{
-    u16 b0 : 1;
-    u16 pal : 5;
-    u16 palCount : 4;
-    u16 rest : 6;
-};
-
 /* Sprite.unk1A as its two bytes. */
 struct ObjId1A
 {

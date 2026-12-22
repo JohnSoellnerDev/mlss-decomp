@@ -46,7 +46,7 @@ s32 hero_pair_start_pose_done(struct Actor *body)
     struct Party **party = &gParty;
 
     data = body->part;
-    pose = data->slot;
+    pose = data->id;
     poseRecord = (*party)->bros - (pose + 1);
     data->damageScale = poseRecord->unk2A;
     world = gWorld;
@@ -88,7 +88,7 @@ void hero_a_go_to_partner_random(struct Actor *body)
     s16 *span;
     s32 mirror;
 
-    if ((body->part->unk11E & 0x400) != 0)
+    if ((body->part->status & 0x400) != 0)
     {
         struct Sprite *sprite;
         s32 roll;
@@ -108,7 +108,7 @@ void hero_a_go_to_partner_random(struct Actor *body)
         speed = (speed * 0.1 + 0.4) * 16.0;
         sprite->animSpeed = speed;
     }
-    if ((body->part->unk11E & 0x800) != 0)
+    if ((body->part->status & 0x800) != 0)
     {
         struct Sprite *sprite;
         s32 roll;
@@ -144,7 +144,7 @@ void hero_a_go_to_partner_random(struct Actor *body)
     }
     if (ACTOR_ACTIVE(heroA))
     {
-        if (heroA->part->slot == -1)
+        if (heroA->part->id == -1)
             sprite_set_action(heroA, 0, 0x2002, 0);
         else
             sprite_set_action(heroA, 0, 0x204F, 0);
@@ -424,15 +424,15 @@ void hero_a_advance_place_pair_5d20(struct Actor *body)
         if (ACTOR_ACTIVE(&heroA->body))
         {
             data = bodyA->part;
-            fixed = data->targetX;
+            fixed = data->homeX;
             if (fixed < 0)
                 fixed += 0xFF;
             x = fixed >> 8;
-            fixed = data->targetY;
+            fixed = data->homeY;
             if (fixed < 0)
                 fixed += 0xFF;
             y = fixed >> 8;
-            fixed = data->targetH;
+            fixed = data->homeZ;
             if (fixed < 0)
                 fixed += 0xFF;
             h = fixed >> 8;
@@ -441,7 +441,7 @@ void hero_a_advance_place_pair_5d20(struct Actor *body)
         }
         if (ACTOR_ACTIVE(bodyA))
         {
-            if (bodyA->part->slot == -1)
+            if (bodyA->part->id == -1)
                 sprite_set_action(bodyA, 0, 0x2002, 0);
             else
                 sprite_set_action(bodyA, 0, 0x204F, 0);
@@ -453,7 +453,7 @@ void hero_a_advance_place_pair_5d20(struct Actor *body)
             sprite->oam.bits.flipX = mirror;
             bodyA->sprite->flags.bits.mode = 0;
         }
-        mode = &bodyA->mode;
+        mode = &bodyA->mode.byte;
         if (MODE_IS_ACTIVE(*mode))
         {
             bodyA->state = NULL;
@@ -464,25 +464,25 @@ void hero_a_advance_place_pair_5d20(struct Actor *body)
         if (ACTOR_ACTIVE(bodyB))
         {
             data = bodyB->part;
-            fixed = data->targetX;
+            fixed = data->homeX;
             if (fixed < 0)
                 fixed += 0xFF;
             x = fixed >> 8;
-            fixed = data->targetY;
+            fixed = data->homeY;
             if (fixed < 0)
                 fixed += 0xFF;
             y = fixed >> 8;
-            fixed = data->targetH;
+            fixed = data->homeZ;
             if (fixed < 0)
                 fixed += 0xFF;
             h = fixed >> 8;
             place_targets(bodyB, x, y, h, -1);
             set_motion_start(bodyB, 0x400);
         }
-        mode = &bodyB->mode;
+        mode = &bodyB->mode.byte;
         if (MODE_IS_ACTIVE(*mode))
         {
-            if (bodyB->part->slot == -1)
+            if (bodyB->part->id == -1)
                 sprite_set_action(bodyB, 0, 0x2002, 0);
             else
                 sprite_set_action(bodyB, 0, 0x204F, 0);
@@ -598,15 +598,15 @@ void hero_a_advance_place_pair_6100(struct Actor *body)
         {
             /* home position, 24.8 fixed point to whole units (rounding toward zero) */
             data = body_a->part;
-            fixed = data->targetX;
+            fixed = data->homeX;
             if (fixed < 0)
                 fixed += 0xFF;
             home_x = fixed >> 8;
-            fixed = data->targetY;
+            fixed = data->homeY;
             if (fixed < 0)
                 fixed += 0xFF;
             home_y = fixed >> 8;
-            fixed = data->targetH;
+            fixed = data->homeZ;
             if (fixed < 0)
                 fixed += 0xFF;
             home_z = fixed >> 8;
@@ -615,7 +615,7 @@ void hero_a_advance_place_pair_6100(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_a))
         {
-            if (body_a->part->slot == -1)
+            if (body_a->part->id == -1)
                 sprite_set_action(body_a, 0, 0x2002, 0);
             else
                 sprite_set_action(body_a, 0, 0x204F, 0);
@@ -627,7 +627,7 @@ void hero_a_advance_place_pair_6100(struct Actor *body)
             sprite->oam.bits.flipX = mirror;
             body_a->sprite->flags.bits.mode = 0;
         }
-        mode = &body_a->mode;
+        mode = &body_a->mode.byte;
         if (MODE_IS_ACTIVE(*mode))
         {
             body_a->state = NULL;
@@ -636,25 +636,25 @@ void hero_a_advance_place_pair_6100(struct Actor *body)
         if (ACTOR_ACTIVE(body_b))
         {
             data = body_b->part;
-            fixed = data->targetX;
+            fixed = data->homeX;
             if (fixed < 0)
                 fixed += 0xFF;
             home_x = fixed >> 8;
-            fixed = data->targetY;
+            fixed = data->homeY;
             if (fixed < 0)
                 fixed += 0xFF;
             home_y = fixed >> 8;
-            fixed = data->targetH;
+            fixed = data->homeZ;
             if (fixed < 0)
                 fixed += 0xFF;
             home_z = fixed >> 8;
             place_targets(body_b, home_x, home_y, home_z, -1);
             set_motion_start(body_b, 0x400);
         }
-        mode = &body_b->mode;
+        mode = &body_b->mode.byte;
         if (MODE_IS_ACTIVE(*mode))
         {
-            if (body_b->part->slot == -1)
+            if (body_b->part->id == -1)
                 sprite_set_action(body_b, 0, 0x2002, 0);
             else
                 sprite_set_action(body_b, 0, 0x204F, 0);
@@ -729,7 +729,7 @@ s32 hero_pair_pose_start_63d0(struct Actor *body)
     struct Party **party = &gParty;
 
     data = body->part;
-    pose = data->slot;
+    pose = data->id;
     poseRecord = (*party)->bros - (pose + 1);
     data->damageScale = poseRecord->unk2A;
     world = gWorld;
@@ -771,7 +771,7 @@ void hero_b_pose_to_partner_rand_6464(struct Actor *body)
     s16 *span;
     s32 mirror;
 
-    if ((body->part->unk11E & 0x400) != 0)
+    if ((body->part->status & 0x400) != 0)
     {
         struct Sprite *sprite;
         s32 roll;
@@ -791,7 +791,7 @@ void hero_b_pose_to_partner_rand_6464(struct Actor *body)
         speed = (speed * 0.1 + 0.4) * 16.0;
         sprite->animSpeed = speed;
     }
-    if ((body->part->unk11E & 0x800) != 0)
+    if ((body->part->status & 0x800) != 0)
     {
         struct Sprite *sprite;
         s32 roll;
@@ -827,7 +827,7 @@ void hero_b_pose_to_partner_rand_6464(struct Actor *body)
     }
     if (ACTOR_ACTIVE(heroB))
     {
-        if (heroB->part->slot == -1)
+        if (heroB->part->id == -1)
             sprite_set_action(heroB, 0, 0x2002, 0);
         else
             sprite_set_action(heroB, 0, 0x204F, 0);
@@ -1119,15 +1119,15 @@ void hero_b_gate_place_pair_6e34(struct Actor *body)
         if (ACTOR_ACTIVE(&heroA->body))
         {
             data = bodyA->part;
-            fixed = data->targetX;
+            fixed = data->homeX;
             if (fixed < 0)
                 fixed += 0xFF;
             x = fixed >> 8;
-            fixed = data->targetY;
+            fixed = data->homeY;
             if (fixed < 0)
                 fixed += 0xFF;
             y = fixed >> 8;
-            fixed = data->targetH;
+            fixed = data->homeZ;
             if (fixed < 0)
                 fixed += 0xFF;
             h = fixed >> 8;
@@ -1136,7 +1136,7 @@ void hero_b_gate_place_pair_6e34(struct Actor *body)
         }
         if (ACTOR_ACTIVE(bodyA))
         {
-            if (bodyA->part->slot == -1)
+            if (bodyA->part->id == -1)
                 sprite_set_action(bodyA, 0, HERO_ACTION_STAND, 0);
             else
                 sprite_set_action(bodyA, 0, HERO_ACTION_STAND_POSED, 0);
@@ -1149,7 +1149,7 @@ void hero_b_gate_place_pair_6e34(struct Actor *body)
             sprite->oam.bits.flipX = mirror;
             bodyA->sprite->flags.bits.mode = 0;
         }
-        mode = &bodyA->mode;
+        mode = &bodyA->mode.byte;
         if (MODE_IS_ACTIVE(*mode))
         {
             bodyA->state = NULL;
@@ -1160,25 +1160,25 @@ void hero_b_gate_place_pair_6e34(struct Actor *body)
         if (ACTOR_ACTIVE(bodyB))
         {
             data = bodyB->part;
-            fixed = data->targetX;
+            fixed = data->homeX;
             if (fixed < 0)
                 fixed += 0xFF;
             x = fixed >> 8;
-            fixed = data->targetY;
+            fixed = data->homeY;
             if (fixed < 0)
                 fixed += 0xFF;
             y = fixed >> 8;
-            fixed = data->targetH;
+            fixed = data->homeZ;
             if (fixed < 0)
                 fixed += 0xFF;
             h = fixed >> 8;
             place_targets(bodyB, x, y, h, -1);
             set_motion_start(bodyB, 0x400);
         }
-        mode = &bodyB->mode;
+        mode = &bodyB->mode.byte;
         if (MODE_IS_ACTIVE(*mode))
         {
-            if (bodyB->part->slot == -1)
+            if (bodyB->part->id == -1)
                 sprite_set_action(bodyB, 0, HERO_ACTION_STAND, 0);
             else
                 sprite_set_action(bodyB, 0, HERO_ACTION_STAND_POSED, 0);
@@ -1299,15 +1299,15 @@ void hero_pair_place_finish_on_b_active(struct Actor *body)
         if (ACTOR_ACTIVE(&heroA->body))
         {
             data = bodyA->part;
-            fixed = data->targetX;
+            fixed = data->homeX;
             if (fixed < 0)
                 fixed += 0xFF;
             x = fixed >> 8;
-            fixed = data->targetY;
+            fixed = data->homeY;
             if (fixed < 0)
                 fixed += 0xFF;
             y = fixed >> 8;
-            fixed = data->targetH;
+            fixed = data->homeZ;
             if (fixed < 0)
                 fixed += 0xFF;
             h = fixed >> 8;
@@ -1316,7 +1316,7 @@ void hero_pair_place_finish_on_b_active(struct Actor *body)
         }
         if (ACTOR_ACTIVE(bodyA))
         {
-            if (bodyA->part->slot == -1)
+            if (bodyA->part->id == -1)
                 sprite_set_action(bodyA, 0, HERO_ACTION_STAND, 0);
             else
                 sprite_set_action(bodyA, 0, HERO_ACTION_STAND_POSED, 0);
@@ -1328,7 +1328,7 @@ void hero_pair_place_finish_on_b_active(struct Actor *body)
             sprite->oam.bits.flipX = mirror;
             bodyA->sprite->flags.bits.mode = 0;
         }
-        mode = &bodyA->mode;
+        mode = &bodyA->mode.byte;
         if (MODE_IS_ACTIVE(*mode))
         {
             bodyA->state = NULL;
@@ -1339,25 +1339,25 @@ void hero_pair_place_finish_on_b_active(struct Actor *body)
         if (ACTOR_ACTIVE(bodyB))
         {
             data = bodyB->part;
-            fixed = data->targetX;
+            fixed = data->homeX;
             if (fixed < 0)
                 fixed += 0xFF;
             x = fixed >> 8;
-            fixed = data->targetY;
+            fixed = data->homeY;
             if (fixed < 0)
                 fixed += 0xFF;
             y = fixed >> 8;
-            fixed = data->targetH;
+            fixed = data->homeZ;
             if (fixed < 0)
                 fixed += 0xFF;
             h = fixed >> 8;
             place_targets(bodyB, x, y, h, -1);
             set_motion_start(bodyB, 0x400);
         }
-        mode = &bodyB->mode;
+        mode = &bodyB->mode.byte;
         if (MODE_IS_ACTIVE(*mode))
         {
-            if (bodyB->part->slot == -1)
+            if (bodyB->part->id == -1)
                 sprite_set_action(bodyB, 0, HERO_ACTION_STAND, 0);
             else
                 sprite_set_action(bodyB, 0, HERO_ACTION_STAND_POSED, 0);

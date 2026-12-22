@@ -3,17 +3,68 @@
 
 #include "global.h"
 
-/* A 0x2C-byte part template (gPartTemplates); placing a part copies it to gWorkBuf + 0x33E0. */
+struct Actor;
+struct ActorPart;
+
+/* What a battler's sprite needs: gPartSetupB (Mario), gPartSetupA (Luigi) or an enemy template's */
+struct PartSetup
+{
+    u16 spriteId; /* for obj_setup_load; 0: no sprite of its own */
+    u16 tileBlockList; /* its list in the tile-block list table (load_table_entries) */
+    s8 ofsX; /* copied to the body's ofsX/Y/Z: the point others aim at, in pixels */
+    s8 ofsY;
+    s8 ofsZ;
+    u8 affineSlot; /* 1-based, 0: none */
+    s8 mode8;
+    u8 filler9;
+    u8 drawDepth;
+};
+
+/* An attack in an enemy's list; the enemy runs its routine once it is attached to it (obj_attach). */
+struct EnemyAttack
+{
+    u8 filler0[0x4];
+    void (*routine)(struct Actor *);
+    u8 flags8; /* bits 5, 6: cleared ones set the actor's flags77 bits 6, 5 */
+    u8 filler9[0xE - 0x9];
+    s16 offE;
+    s16 off10;
+    u16 unk12;
+};
+
+/* PartTemplate.flags1C */
+#define PART_MAIN 0x80 /* the main part of an enemy made of several parts */
+/* PartTemplate.flags1D */
+#define PART_NO_KNOCKBACK 0x10
+
+/* An enemy (gPartTemplates, indexed by ActorPart.id); place_part_in_slot copies it to
+ * gWorkBuf + 0x33E0. */
 struct PartTemplate
 {
-    u8 filler0[0x8 - 0x0];
-    u16 *tiles;
-    u8 fillerC[0x14 - 0xC];
+    u32 **names; /* one string per language */
+    u8 level;
+    u8 filler5;
+    u16 hp;
+    struct PartSetup *setup;
+    struct EnemyAttack *attacks;
+    void (*init)(struct ActorPart *); /* run once the part is in its slot, if any */
     u16 *sequence; /* run_sequence: three id groups, the first two 0xFFFF-ended, the last 0-ended */
-    u8 filler18[0x24 - 0x18];
-    u16 unk24; /* added to gWorld->unk16 at the end of a won battle */
-    u16 unk26; /* added to gWorld->unk18 */
-    u8 filler28[0x2C - 0x28];
+    s16 def;
+    s16 speed;
+    /* how well it resists, a 2-bit class each: bits 0-1 lowered stats (gPoseKindPct), 2-3 status bits
+     * 0-1 (gPoseChancePct), 4-5 status bit 8 (gAnimPhaseBasePct) */
+    u8 flags1C;
+    u8 flags1D;
+    u8 flags1E;
+    u8 filler1F;
+    u32 unk20; /* ActorPart.unkE8 */
+    u16 exp; /* added to gWorld->expGain when it is beaten */
+    u16 coins; /* added to gWorld->coinGain */
+    /* the two items it may drop: chance weight and item (kind << 7 | index) */
+    u16 dropWeight0 : 5;
+    u16 dropItem0 : 11;
+    u16 dropWeight1 : 5;
+    u16 dropItem1 : 11;
 };
 
 #endif // GUARD_STRUCT_PART_TEMPLATE_H

@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/bit1_bits.h"
-#include "struct/bit3_bits.h"
 #include "struct/bit6_bits.h"
 #include "struct/room.h"
 #include "struct/bit5.h"
@@ -512,13 +511,6 @@ void pair_start_state_10(struct Room *obj)
     ((struct Bit7Bits *)&obj->flags20B)->bit7 = 1;
     set_slot_value(0x2B, -1);
 }
-
-struct Bit3Set
-{
-    u8 lo3 : 3;
-    u8 bit3 : 1;
-    u8 rest : 4;
-};
 
 /* Byte views copied bit by bit between the two subs. */
 struct PackedBit1

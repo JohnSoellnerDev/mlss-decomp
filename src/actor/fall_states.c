@@ -81,7 +81,7 @@ void move_states_obj_pose_active_spawn_child(struct Actor *obj)
                           obj->baseZ / 0x100 + 38, obj->sprite->oam.bits.flipX, 1);
         child->child = obj->child;
         obj->child = child;
-        ((struct Flags78Bits *)&child->flags78)->kind = 1;
+        child->flags78.bits.kind = 1;
         child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
         child->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
         child->state = obj_begin_fall_to_owner_alt;
@@ -247,7 +247,7 @@ void obj_drop_land_spawn_child(struct Actor *obj)
                       obj->baseZ / 0x100 + 0x26, obj->sprite->oam.bits.flipX, 1);
     child->child = obj->child;
     obj->child = child;
-    ((struct Flags78Bits *)&child->flags78)->kind = 1;
+    child->flags78.bits.kind = 1;
     child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
     child->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
     child->state = obj_begin_fall_to_owner;
@@ -299,11 +299,11 @@ void obj_settle_step_land_slot69(struct Actor *obj)
     {
         return;
     }
-    if (height > obj->part->targetH)
+    if (height > obj->part->homeZ)
     {
         return;
     }
-    obj->posZ = obj->part->targetH;
+    obj->posZ = obj->part->homeZ;
     set_slot_value(0x69, -1);
     sprite_set_action(obj, 0, 0, 0);
     on_arrive(obj);
@@ -445,15 +445,15 @@ void obj_spawn_aimed_child_pair(struct Actor *obj)
     trail->timer = 1;
     trail->paramA8 = 5;
     ownerPart = owner->part;
-    x = (ownerPart->targetX - obj->posX) / 4;
-    y = (ownerPart->targetY - obj->posY) / 4;
+    x = (ownerPart->homeX - obj->posX) / 4;
+    y = (ownerPart->homeY - obj->posY) / 4;
     dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(x * x + y * y);
     child->targetX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(x << 14, dist);
     child->targetY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(y << 14, dist);
     child->dx = 0x200;
     child->drawGroup = 0xFF;
     child->owner = owner;
-    ((struct Flags78Bits *)&child->flags78)->kind = 2;
+    child->flags78.bits.kind = 2;
     child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
     child->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
     child->anim = obj->anim;
@@ -569,14 +569,14 @@ void obj_begin_fall_to_owner(struct Actor *obj)
 {
     s32 *ground = &obj->ground;
     struct ActorPart *ownerPart = obj->owner->part;
-    s32 targetH = ownerPart->targetH;
+    s32 targetH = ownerPart->homeZ;
     s32 offY = -1;
     s32 offH = -8;
 
     *ground = targetH;
-    obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, ownerPart->targetX - obj->baseX,
-                                ownerPart->targetY - (obj->baseY + offY), targetH - (obj->baseZ + offH),
-                                0x4800, obj->param9C, 0x100, NULL);
+    obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, ownerPart->homeX - obj->baseX,
+                                ownerPart->homeY - (obj->baseY + offY), targetH - (obj->baseZ + offH), 0x4800,
+                                obj->param9C, 0x100, NULL);
     obj->state = obj_fall_spawn_fx_then_finish;
 }
 
@@ -587,14 +587,14 @@ void obj_begin_fall_to_owner_alt(struct Actor *obj)
 {
     s32 *ground = &obj->ground;
     struct ActorPart *data = obj->owner->part;
-    s32 targetH = data->targetH;
+    s32 targetH = data->homeZ;
     s32 offY = 3;
     s32 offH = -8;
 
     *ground = targetH;
     /* ground + 0x18 is obj->dy: the arc's Y velocity is reached through the ground pointer */
-    obj->dhStep = jump_velocity(&obj->dx, (s16 *)((u8 *)ground + 0x18), &obj->dh, data->targetX - obj->baseX,
-                                data->targetY - (obj->baseY + offY), targetH - (obj->baseZ + offH), 0x4800,
+    obj->dhStep = jump_velocity(&obj->dx, (s16 *)((u8 *)ground + 0x18), &obj->dh, data->homeX - obj->baseX,
+                                data->homeY - (obj->baseY + offY), targetH - (obj->baseZ + offH), 0x4800,
                                 obj->param9C, 0x100, NULL);
     obj->state = obj_timed_spawn_child;
 }
@@ -876,7 +876,7 @@ void obj_active_drop_to_ground_then_cf58(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        obj->ground = obj->part->targetH;
+        obj->ground = obj->part->homeZ;
         obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x4CC, 0xFD, NULL);
         sprite_set_action(obj, 0xB, 0, 0);
         pose_set_mode_one(obj);

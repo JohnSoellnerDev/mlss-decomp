@@ -78,8 +78,8 @@ void obj_wait_child_then_place(struct Actor *obj)
         {
             u32 random = mt19937_next();
 
-            obj->targetX = obj->owner->part->targetX + (((random % 0x30) + 0x30) << 8);
-            obj->targetY = obj->owner->part->targetY;
+            obj->targetX = obj->owner->part->homeX + (((random % 0x30) + 0x30) << 8);
+            obj->targetY = obj->owner->part->homeY;
         }
         obj->targetZ = obj->baseZ;
         obj->flags.bits.absTarget = 1;
@@ -160,7 +160,7 @@ void actor_start_pair(struct Actor *obj)
             shot = obj_spawn(obj->part, 0x412C, obj->baseX / 256 - 0x17, obj->baseY / 256 + 1,
                              obj->baseZ / 256 + 0x10, obj->sprite->oam.bits.flipX, 1);
             obj->child->child = shot;
-            ((struct Flags78Bits *)&shot->flags78)->kind = 1;
+            shot->flags78.bits.kind = 1;
             copy_flags77_bits(obj, shot);
             shot->handler68 = on_arrive;
             shot->anim = obj->anim;
@@ -177,7 +177,7 @@ void actor_start_pair(struct Actor *obj)
             shot = obj_spawn(obj->part, 0x412D, obj->baseX / 256 - 0x17, obj->baseY / 256 + 1,
                              obj->baseZ / 256 + 0x10, obj->sprite->oam.bits.flipX, 1);
             obj->child->child = shot;
-            ((struct Flags78Bits *)&shot->flags78)->kind = 1;
+            shot->flags78.bits.kind = 1;
             copy_flags77_bits(obj, shot);
             shot->handler68 = on_arrive;
             shot->anim = obj->anim;
@@ -408,8 +408,8 @@ void actor_drop_to_ground(struct Actor *obj)
         obj->posZ = variant;
     }
     sprite_set_action(obj, 3, 0, 0);
-    obj->targetX = obj->owner->part->targetX + 0x4000;
-    obj->targetY = obj->owner->part->targetY;
+    obj->targetX = obj->owner->part->homeX + 0x4000;
+    obj->targetY = obj->owner->part->homeY;
     obj->targetZ = obj->posZ;
     obj->flags.bits.absTarget = 1;
     obj->motionSpeed = 0x199;
@@ -440,7 +440,7 @@ void actor_scroll_out_left(struct Actor *obj)
     {
         obj_list_remove(obj);
         obj->posX = 0x10000;
-        obj->posY = obj->part->targetY;
+        obj->posY = obj->part->homeY;
         obj->state = actor_move_to_part_x;
     }
 }
@@ -458,7 +458,7 @@ void actor_move_to_part_x(struct Actor *obj)
         obj->timer = 0;
     }
     obj->posX -= obj->paramA0;
-    if (obj->posX <= obj->part->targetX)
+    if (obj->posX <= obj->part->homeX)
     {
         sound_stop_song(0x11A);
         sprite_set_action(obj, 0xC, 0, 0);
@@ -608,7 +608,7 @@ void actor_slide_left_to_part_x(struct Actor *obj)
     s32 stopX;
 
     obj->posX -= obj->paramA0;
-    stopX = obj->owner->part->targetX + 0x1600;
+    stopX = obj->owner->part->homeX + 0x1600;
     if (stopX >= obj->posX)
     {
         obj->posX = stopX;
@@ -651,8 +651,8 @@ void actor_land_and_move(struct Actor *obj)
         sprite_set_action(obj, 3, 0, 0);
         if (obj->dx == 0)
         {
-            obj->targetX = obj->owner->part->targetX + (obj->param9C << 8);
-            obj->targetY = obj->owner->part->targetY;
+            obj->targetX = obj->owner->part->homeX + (obj->param9C << 8);
+            obj->targetY = obj->owner->part->homeY;
             obj->motionSpeed = 0x100;
         }
         else
@@ -691,8 +691,8 @@ void actor_start_motion_wait(struct Actor *obj)
             sprite_set_action(obj, 5, 0, 0);
             if (obj->dx == 0)
             {
-                obj->targetX = obj->owner->part->targetX;
-                obj->targetY = obj->owner->part->targetY;
+                obj->targetX = obj->owner->part->homeX;
+                obj->targetY = obj->owner->part->homeY;
                 obj->motionSpeed = obj->paramA0;
             }
             else
@@ -728,7 +728,7 @@ void actor_wait_index_action6(struct Actor *obj)
 {
     s16 aimMode = obj->dx;
 
-    if (aimMode == 0 && (obj->owner->part->unk111 & 4))
+    if (aimMode == 0 && (obj->owner->part->flags111.byte & 4))
     {
         obj->state = actor_fall_place_sprite;
         obj->paramA4 = 0x280; /* upward speed */
@@ -781,8 +781,8 @@ void actor_link_partners_jump(struct Actor *obj)
         else
         {
             struct ActorCands *world = (struct ActorCands *)gWorld;
-            struct Actor *heroA = (struct Actor *)((u8 *)world->cand70 + 8);
-            struct Actor *heroB = (struct Actor *)((u8 *)world->cand74 + 8);
+            struct Actor *heroA = &world->cand70->body;
+            struct Actor *heroB = &world->cand74->body;
 
             if (heroA->part->hp != 0)
                 partner_link_update(obj, heroA, 0xFF);
@@ -843,7 +843,7 @@ void actor_timeout_release(struct Actor *obj)
     if (framesLeft > 0)
         return;
     release_object(obj->part);
-    task_list_remove((struct RingNode *)obj->part);
+    task_list_remove(obj->part);
 }
 
 /* For the object at index 0: stops song 0x81, plays sprite action 4, sets a 4-frame timer, and

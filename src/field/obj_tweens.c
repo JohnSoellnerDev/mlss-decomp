@@ -18,26 +18,6 @@ enum TweenMode
     TWEEN_TIMED = 2,    /* reach the target after axisSpeed frames */
 };
 
-struct ModeBits45
-{
-    u8 lo4 : 4;
-    u8 mode : 2; /* axis A's enum TweenMode */
-    u8 hi2 : 2;  /* axis B's enum TweenMode */
-};
-
-struct ModeBits23
-{
-    u8 lo2 : 2;
-    u8 mode : 2;
-    u8 hi4 : 4;
-};
-
-struct ModeBits01
-{
-    u8 mode : 2;
-    u8 hi6 : 6;
-};
-
 /* Starts the axis A tween (sub->unk04) toward value (added to the current scale when relative is
  * 1): TWEEN_STEP moves by speed each frame, TWEEN_TIMED takes speed frames. Returns 0 (and starts
  * nothing) if the scale is already there, else 1. */

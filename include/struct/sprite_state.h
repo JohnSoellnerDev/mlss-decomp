@@ -20,7 +20,7 @@ struct SpriteState
     u8 *slotFlags;
     u8 filler20[0x54 - 0x20];
     struct Actor *objs;
-    struct SpritePart *part58[6];
+    struct ActorPart *part58[6];
     u8 filler70[0x7C - 0x70];
     void *hero7C;
     u8 filler80[0x1F0 - 0x80];

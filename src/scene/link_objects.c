@@ -547,7 +547,7 @@ void obj_place_target_a(struct LinkObj *obj)
     s32 none;
     u32 flags;
 
-    slot = *(s16 *)&obj->scene->slot;
+    slot = (s16)obj->scene->slot;
     none = -1;
     flags = 0x204D;
     if (slot == none)
@@ -571,7 +571,7 @@ void obj_place_target_b(struct LinkObj *obj)
     s32 noSlot;
     u32 actionFlags;
 
-    slotId = *(s16 *)&obj->scene->slot;
+    slotId = (s16)obj->scene->slot;
     noSlot = -1;
     actionFlags = 0x204D;
     if (slotId == noSlot)
@@ -690,9 +690,9 @@ u32 obj_attach_to_scene(struct LinkObj *obj)
 
     if (obj->unk9C != 0)
     {
-        owner = (struct Owner *)(((struct LinkWorldEntries *)gWorld)
-                                     ->entries[*(s16 *)&obj->owner->entry->slot + 2] +
-                                 8);
+        owner =
+            (struct Owner *)(((struct LinkWorldEntries *)gWorld)->entries[(s16)obj->owner->entry->slot + 2] +
+                             8);
     }
     else
     {
@@ -718,9 +718,9 @@ u32 scene_attach_mode1(struct LinkObj *obj)
 
     if (obj->unk9C != 0)
     {
-        owner = (struct Owner *)(((struct LinkWorldEntries *)gWorld)
-                                     ->entries[*(s16 *)&obj->owner->entry->slot + 2] +
-                                 8);
+        owner =
+            (struct Owner *)(((struct LinkWorldEntries *)gWorld)->entries[(s16)obj->owner->entry->slot + 2] +
+                             8);
     }
     else
     {
@@ -751,9 +751,9 @@ u32 scene_attach_mode3(struct LinkObj *obj)
 
     if (obj->unk9C != 0)
     {
-        owner = (struct Owner *)(((struct LinkWorldEntries *)gWorld)
-                                     ->entries[*(s16 *)&obj->owner->entry->slot + 2] +
-                                 8);
+        owner =
+            (struct Owner *)(((struct LinkWorldEntries *)gWorld)->entries[(s16)obj->owner->entry->slot + 2] +
+                             8);
     }
     else
     {

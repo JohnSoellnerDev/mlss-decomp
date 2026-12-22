@@ -101,7 +101,7 @@ void menu_obj_step(struct MenuSpriteObj *obj)
         pressed = gSys.keys[0].pressed;
         if ((pressed & A_BUTTON) != 0)
         {
-            choice = *(s8 *)&obj->cursor1C;
+            choice = (s8)obj->cursor1C;
             switch (choice)
             {
             case 0:
@@ -639,7 +639,7 @@ void menu_table_update(struct MenuTable *obj)
         return;
     for (i = 0; i < obj->count24; i++, e++)
     {
-        if (*(s8 *)&e->byte18 == 0)
+        if ((s8)e->byte18 == 0)
             continue;
         if ((e->byte0 & 3) != 1)
             continue;
@@ -693,12 +693,11 @@ void menu_table_update(struct MenuTable *obj)
             ((void (*)(void *, void *, u32, u32, u32, u32))obj->unk58)(
                 PAL_ROW(obj, obj->buf1C), e->tiles0C, ENTRY_NIB_R(e, byte1)->hi4, ENTRY_NIB_R(e, byte2)->lo4,
                 0x10, e->unk8);
-            if (*(s8 *)&e->byte18 == -1 && e->unk8 == 0)
+            if ((s8)e->byte18 == -1 && e->unk8 == 0)
                 e->byte18 = 1;
-            else if (*(s8 *)&e->byte18 == 1 &&
-                     e->unk8 == ENTRY_NIB_R(e, byte2)->lo4 - ENTRY_NIB_R(e, byte1)->hi4)
+            else if ((s8)e->byte18 == 1 && e->unk8 == ENTRY_NIB_R(e, byte2)->lo4 - ENTRY_NIB_R(e, byte1)->hi4)
                 e->byte18 = 0xFF;
-            e->unk8 += *(s8 *)&e->byte18;
+            e->unk8 += (s8)e->byte18;
             e->unk6 = 0;
             cpu_set(PAL_ROW(obj, obj->buf1C), PAL_ROW(obj, PAL_SHADOW), 0x04000008);
             if (ENTRY_BITS0_R(e)->bit2)
@@ -1035,7 +1034,7 @@ void menu_table_update(struct MenuTable *obj)
     }
     if (obj->unk34 == 0)
         return;
-    obj->unk4A += *(s8 *)&obj->unk48;
+    obj->unk4A += (s8)obj->unk48;
     if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->unk4A << 5, obj->unk34) == 0)
     {
         obj_draw_tile_rows((struct PaletteFadeObj *)obj, obj->buf1C, gBgPaletteShadow,
@@ -1049,7 +1048,7 @@ void menu_table_update(struct MenuTable *obj)
     }
     if (obj->unk32 & 8)
     {
-        if (*(s8 *)&obj->unk48 == 1 && obj->unk34 <= obj->unk4A)
+        if ((s8)obj->unk48 == 1 && obj->unk34 <= obj->unk4A)
         {
             obj->unk48 = 0xFF;
             obj->unk4A = obj->unk34;

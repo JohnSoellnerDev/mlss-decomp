@@ -928,7 +928,7 @@ void part_update_nodes(struct Part *obj)
         partner_link_update((struct Actor *)obj, (struct Actor *)partner, 0xFF);
         obj->limA0 = 1;
     }
-    cand = (struct Part *)active_candidate((struct Rec *)partner->owner);
+    cand = (struct Part *)active_candidate((struct ActorPart *)partner->owner);
     if (cand != NULL)
     {
         partner = (struct Part *)((u8 *)cand + 8);

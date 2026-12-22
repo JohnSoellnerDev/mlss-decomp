@@ -2014,7 +2014,7 @@ void obj_update_grid_children(struct Phase4Obj *obj)
     for (child = *(struct GridObj **)obj->unk1C; child != NULL; child = next)
     {
         next = (struct GridObj *)child->base.unk8;
-        switch (*(s32 *)child)
+        switch ((s32)child->base.unk0)
         {
         case 3:
         case 4:

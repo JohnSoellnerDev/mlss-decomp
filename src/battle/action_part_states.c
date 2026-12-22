@@ -5,7 +5,6 @@
 #include "struct/action_record.h"
 #include "struct/actor.h"
 #include "struct/action_part.h"
-#include "struct/half_bit0.h"
 #include "struct/half_bit4.h"
 #include "battle/action_part_states.h"
 #include "battle/partner_contact.h"
@@ -15,6 +14,7 @@
 #include "system/agb_main.h"
 #include "actor/actor_candidates.h"
 #include "system/ram_routines.h"
+#include "struct/actor_part.h"
 
 /* State: once the record's animation ends, takes the owner's timer minus one and moves to the
  * owner's part target, 0x2A px right (variant set, then wait_move_then_place_base_b; its height
@@ -25,20 +25,20 @@ void start_part_place(struct Actor *obj)
     struct ActionRecord *rec = (struct ActionRecord *)obj->sprite;
     if (rec->flags & 8)
     {
-        struct ActionPart *ownerPart = (struct ActionPart *)obj->owner->part;
+        struct ActorPart *ownerPart = obj->owner->part;
         struct ActionRecord *record;
 
         obj->drawDepth = obj->owner->drawDepth - 1;
         if (obj->param9C != 0)
         {
-            place_targets(obj, ownerPart->targetX / 0x100 + 0x2A, ownerPart->targetY / 0x100,
-                          ownerPart->targetZ / 0x1000, 0x100);
+            place_targets(obj, ownerPart->homeX / 0x100 + 0x2A, ownerPart->homeY / 0x100,
+                          ownerPart->homeZ / 0x1000, 0x100);
             obj->state = wait_move_then_place_base_b;
         }
         else
         {
-            place_targets(obj, ownerPart->targetX / 0x100 + 0x22, ownerPart->targetY / 0x100,
-                          ownerPart->targetZ / 0x100, 0x100);
+            place_targets(obj, ownerPart->homeX / 0x100 + 0x22, ownerPart->homeY / 0x100,
+                          ownerPart->homeZ / 0x100, 0x100);
             obj->state = wait_move_then_action_15;
         }
         set_motion_start(obj, obj->paramA0);
@@ -57,22 +57,22 @@ void start_part_place_b(struct Actor *obj)
     struct ActionRecord *rec = (struct ActionRecord *)obj->sprite;
     if (rec->flags & 8)
     {
-        struct ActionPart *part = (struct ActionPart *)obj->owner->part;
+        struct ActorPart *part = obj->owner->part;
         s32 fixed;
         s32 placeX;
         s32 placeY;
         s32 placeZ;
         struct ActionRecord *record;
 
-        fixed = part->targetX;
+        fixed = part->homeX;
         if (fixed < 0)
             fixed += 0xFF;
         placeX = (fixed >> 8) + 0x22;
-        fixed = part->targetY;
+        fixed = part->homeY;
         if (fixed < 0)
             fixed += 0xFF;
         placeY = fixed >> 8;
-        fixed = part->targetZ;
+        fixed = part->homeZ;
         if (fixed < 0)
             fixed += 0xFF;
         placeZ = fixed >> 8;
@@ -105,7 +105,7 @@ void action_part_states_spawn_part_child(struct Actor *obj)
         sprite_set_action(obj, 0x11, 0, 0);
         obj->sprite->flags.bits.mode = 1;
         owner = obj->owner;
-        partKind = ((struct ActionPart *)obj->part)->kind;
+        partKind = obj->part->id;
         childKind = 0x40E1;
         if (partKind == 0x3C)
             childKind--;
@@ -129,7 +129,7 @@ void action_part_states_spawn_part_child(struct Actor *obj)
 void wait_child_then_place(struct Actor *obj)
 {
     struct Actor *owner = obj->owner;
-    if ((owner->mode & 0x80) == 0)
+    if ((owner->mode.byte & 0x80) == 0)
     {
         if (owner->posZ == 0)
             partner_link_update(obj, owner, 0xFF);
@@ -137,7 +137,7 @@ void wait_child_then_place(struct Actor *obj)
     if (candidates_advance_progress(obj) == 0)
     {
         struct Actor *child = obj->child;
-        struct ActionPart *part;
+        struct ActorPart *part;
         u32 effectId;
         s32 kind;
         s32 t;
@@ -145,7 +145,7 @@ void wait_child_then_place(struct Actor *obj)
         s32 y;
         s32 z;
 
-        kind = ((struct ActionPart *)obj->part)->kind;
+        kind = obj->part->id;
         effectId = 0x216E;
         if (kind == 0x3C)
             effectId -= 9;
@@ -165,16 +165,16 @@ void wait_child_then_place(struct Actor *obj)
         effect_spawn_at(effectId, x, y, z, child);
         obj_release(child);
         sound_stop_song(0x10F);
-        part = (struct ActionPart *)obj->part;
-        t = part->targetX;
+        part = obj->part;
+        t = part->homeX;
         if (t < 0)
             t += 0xFF;
         x = t >> 8;
-        t = part->targetY;
+        t = part->homeY;
         if (t < 0)
             t += 0xFF;
         y = t >> 8;
-        t = part->targetZ;
+        t = part->homeZ;
         if (t < 0)
             t += 0xFF;
         z = t >> 8;
@@ -194,20 +194,20 @@ void start_part_place_list(struct Actor *obj)
     struct ActionRecord *rec = (struct ActionRecord *)obj->sprite;
     if (rec->flags & 8)
     {
-        struct ActionPart *ownerPart = (struct ActionPart *)obj->owner->part;
+        struct ActorPart *ownerPart = obj->owner->part;
         struct ActionRecord *record;
 
         obj->drawDepth = obj->owner->drawDepth - 1;
         if (obj->param9C != 0)
         {
-            place_targets(obj, ownerPart->targetX / 0x100 + 0x2A, ownerPart->targetY / 0x100,
-                          ownerPart->targetZ / 0x100, 0x100);
+            place_targets(obj, ownerPart->homeX / 0x100 + 0x2A, ownerPart->homeY / 0x100,
+                          ownerPart->homeZ / 0x100, 0x100);
             obj->state = wait_move_then_place_base;
         }
         else
         {
-            place_targets(obj, ownerPart->targetX / 0x100 + 0x22, ownerPart->targetY / 0x100,
-                          ownerPart->targetZ / 0x100, 0x100);
+            place_targets(obj, ownerPart->homeX / 0x100 + 0x22, ownerPart->homeY / 0x100,
+                          ownerPart->homeZ / 0x100, 0x100);
             obj->state = wait_move_then_start_progress;
         }
         set_motion_start(obj, obj->paramA0);
@@ -228,22 +228,22 @@ void start_part_place_c(struct Actor *obj)
 
     if (rec->flags & 8)
     {
-        struct ActionPart *ownerPart = (struct ActionPart *)obj->owner->part;
+        struct ActorPart *ownerPart = obj->owner->part;
         s32 t;
         s32 x;
         s32 y;
         s32 z;
         struct ActionRecord *record;
 
-        t = ownerPart->targetX;
+        t = ownerPart->homeX;
         if (t < 0)
             t += 0xFF;
         x = (t >> 8) + 0x22;
-        t = ownerPart->targetY;
+        t = ownerPart->homeY;
         if (t < 0)
             t += 0xFF;
         y = t >> 8;
-        t = ownerPart->targetZ;
+        t = ownerPart->homeZ;
         if (t < 0)
             t += 0xFF;
         z = t >> 8;
@@ -273,16 +273,16 @@ void start_part_offset_effect(struct Actor *obj)
     struct ActionRecord *rec = (struct ActionRecord *)obj->sprite;
     if (rec->flags & 8)
     {
-        struct ActionPart *part = (struct ActionPart *)obj->owner->part;
+        struct ActorPart *part = obj->owner->part;
         s32 pos;
         s32 y;
         s32 z;
 
-        pos = part->targetY;
+        pos = part->homeY;
         if (pos < 0)
             pos += 0xFF;
         y = pos >> 8;
-        pos = part->targetZ;
+        pos = part->homeZ;
         if (pos < 0)
             pos += 0xFF;
         z = pos >> 8;
@@ -304,7 +304,7 @@ void wait_move_then_place(struct Actor *obj)
 {
     if (!step_motion(obj))
     {
-        struct ActionPart *part;
+        struct ActorPart *part;
         s32 fixed;
         s32 x;
         s32 y;
@@ -313,25 +313,25 @@ void wait_move_then_place(struct Actor *obj)
 
         obj_list_remove(obj);
         sound_stop_song(0x86);
-        part = (struct ActionPart *)obj->part;
+        part = obj->part;
         obj->posX = 256 << 8;
         obj->baseX = 256 << 8;
-        fixed = part->targetY;
+        fixed = part->homeY;
         obj->posY = fixed;
         obj->baseY = fixed;
-        fixed = part->targetZ;
+        fixed = part->homeZ;
         obj->posZ = fixed;
         obj->baseZ = fixed;
         /* the part's target in pixels (8.8 fixed point, rounded toward zero) */
-        fixed = part->targetX;
+        fixed = part->homeX;
         if (fixed < 0)
             fixed += 0xFF;
         x = fixed >> 8;
-        fixed = part->targetY;
+        fixed = part->homeY;
         if (fixed < 0)
             fixed += 0xFF;
         y = fixed >> 8;
-        fixed = part->targetZ;
+        fixed = part->homeZ;
         if (fixed < 0)
             fixed += 0xFF;
         z = fixed >> 8;
@@ -575,9 +575,9 @@ void start_place_on_part_44(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        struct ActionPart *part = (struct ActionPart *)obj->owner->part;
+        struct ActorPart *part = obj->owner->part;
 
-        place_targets(obj, part->targetX / 0x100 + 0x44, part->targetY / 0x100, part->targetZ / 0x100, 0x100);
+        place_targets(obj, part->homeX / 0x100 + 0x44, part->homeY / 0x100, part->homeZ / 0x100, 0x100);
         set_motion_start(obj, 0x280);
         sprite_set_action(obj, 3, 0, 0);
         set_slot_value(0x11B, -1);
@@ -621,9 +621,9 @@ void start_place_on_part_44_b(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        struct ActionPart *part = (struct ActionPart *)obj->owner->part;
+        struct ActorPart *part = obj->owner->part;
 
-        place_targets(obj, part->targetX / 0x100 + 0x44, part->targetY / 0x100, part->targetZ / 0x100, 0x100);
+        place_targets(obj, part->homeX / 0x100 + 0x44, part->homeY / 0x100, part->homeZ / 0x100, 0x100);
         set_motion_start(obj, 0x280);
         sprite_set_action(obj, 3, 0, 0);
         set_slot_value(0x11B, -1);
@@ -715,16 +715,15 @@ void arc_step(struct Actor *obj)
     s32 action;
     s32 frame;
 
-    obj->posX = ((obj->dx * (s16)obj->timer) << 8) / obj->dh + ((struct ActionPart *)obj->part)->targetX;
-    obj->posY = ((obj->dy * (s16)obj->timer) << 8) / obj->dh + ((struct ActionPart *)obj->part)->targetY;
-    obj->posZ =
-        ((s16)obj->timer * (s16)obj->timer) * obj->paramA8 + ((struct ActionPart *)obj->part)->targetZ;
+    obj->posX = ((obj->dx * (s16)obj->timer) << 8) / obj->dh + obj->part->homeX;
+    obj->posY = ((obj->dy * (s16)obj->timer) << 8) / obj->dh + obj->part->homeY;
+    obj->posZ = ((s16)obj->timer * (s16)obj->timer) * obj->paramA8 + obj->part->homeZ;
     frame = obj->timer;
     frame = frame + 1;
     obj->timer = frame;
     if ((s16)frame > obj->dh)
     {
-        ownerKind = -((struct ActionPart *)obj->owner->part)->kind;
+        ownerKind = -obj->owner->part->id;
         action = 4;
         if (ownerKind != 1)
         {
@@ -747,7 +746,7 @@ void arc_step(struct Actor *obj)
  * with the link callbacks and 3 effects every 4 frames, and swaps sound 0x88 for 0x10F. */
 void ease_step(struct Actor *obj)
 {
-    struct ActionPart *dest;
+    struct ActorPart *dest;
     s32 counter;
     s32 height;
     s32 dx;
@@ -765,10 +764,10 @@ void ease_step(struct Actor *obj)
     obj->timer = counter;
     if ((s16)counter == 0)
     {
-        dest = (struct ActionPart *)obj->owner->part;
-        obj->targetX = dest->targetX;
-        obj->targetY = dest->targetY;
-        obj->targetZ = dest->targetZ;
+        dest = obj->owner->part;
+        obj->targetX = dest->homeX;
+        obj->targetY = dest->homeY;
+        obj->targetZ = dest->homeZ;
         obj->rate = obj->baseX;
         obj->unk1E = obj->baseY;
         dx = obj->targetX - obj->baseX;
@@ -874,7 +873,7 @@ void timed_effect_then_step(struct Actor *obj)
     if (dist > *apex * 2)
     {
         obj->posX = obj->targetX = 256 << 8;
-        obj->posY = obj->targetY = ((struct ActionPart *)obj->part)->targetY;
+        obj->posY = obj->targetY = obj->part->homeY;
         obj->posZ = 300 << 8;
         sound_stop_song(0x10F);
         obj->state = start_move_to_part;
@@ -889,7 +888,7 @@ void timed_effect_then_step(struct Actor *obj)
  */
 void start_move_to_part(struct Actor *obj)
 {
-    struct ActionPart *part;
+    struct ActorPart *part;
     s32 dx;
     s32 dy;
     s32 dz;
@@ -900,10 +899,10 @@ void start_move_to_part(struct Actor *obj)
 
     if (obj->child == NULL)
     {
-        part = (struct ActionPart *)obj->part;
-        dx = part->targetX - obj->posX;
-        dy = part->targetY - obj->posY;
-        dz = part->targetZ - obj->posZ;
+        part = obj->part;
+        dx = part->homeX - obj->posX;
+        dy = part->homeY - obj->posY;
+        dz = part->homeZ - obj->posZ;
         dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
         steps = dist / 0x300;
         curve = dz / (steps * steps);
@@ -938,7 +937,7 @@ void start_move_to_part(struct Actor *obj)
  */
 void linear_step_then_arrive(struct Actor *obj)
 {
-    struct ActionPart *part;
+    struct ActorPart *part;
     s32 counter;
     s32 x;
     s32 y;
@@ -947,24 +946,23 @@ void linear_step_then_arrive(struct Actor *obj)
 
     obj->posX = ((obj->dx * (s16)obj->timer) << 8) / obj->dh + obj->targetX;
     obj->posY = ((obj->dy * (s16)obj->timer) << 8) / obj->dh + obj->targetY;
-    obj->posZ = (((s16)obj->timer - obj->dh) * ((s16)obj->timer - obj->dh)) * obj->paramA8 +
-                ((struct ActionPart *)obj->part)->targetZ;
+    obj->posZ = (((s16)obj->timer - obj->dh) * ((s16)obj->timer - obj->dh)) * obj->paramA8 + obj->part->homeZ;
     counter = obj->timer;
     counter = counter + 1;
     obj->timer = counter;
     if ((s16)counter > obj->dh)
     {
-        part = (struct ActionPart *)obj->part;
-        x = part->targetX;
+        part = obj->part;
+        x = part->homeX;
         obj->baseX = x;
         obj->posX = x;
-        y = part->targetY;
+        y = part->homeY;
         obj->baseY = y;
         obj->posY = y;
-        z = part->targetZ;
+        z = part->homeZ;
         obj->baseZ = z;
         obj->posZ = z;
-        animFlag = part->animFlag113;
+        animFlag = part->heldItem;
         if (animFlag != 0)
         {
             sprite_set_action(obj, obj->sprite->anim + 4, 0, 0);
@@ -996,8 +994,8 @@ void wait_progress_then_return_or_destroy(struct Actor *obj)
 
     if (candidates_advance_progress(obj) == 0)
     {
-        flyer = (struct Actor *)((u8 *)obj->part + 8);
-        if (obj->paramA8 == 0 && flyer->posX < ((struct ActionPart *)flyer->part)->targetX)
+        flyer = &obj->part->body;
+        if (obj->paramA8 == 0 && flyer->posX < flyer->part->homeX)
         {
             x = flyer->posX;
             obj->baseX = x;
@@ -1008,7 +1006,7 @@ void wait_progress_then_return_or_destroy(struct Actor *obj)
             z = flyer->posZ;
             obj->baseZ = z;
             obj->posZ = z;
-            obj->drawDepth = ((struct ActionPart *)obj->part)->unk7D + 1; /* the flyer's timer + 1 */
+            obj->drawDepth = obj->part->body.drawDepth + 1; /* the flyer's timer + 1 */
             /* copy the pose the flyer is showing */
             sprite = RECORD_SPRITE_ID(((struct ActionRecord *)flyer->sprite));
             if (sprite == SPRITE_FLYER)
@@ -1037,7 +1035,7 @@ void wait_progress_then_return_or_destroy(struct Actor *obj)
 u32 link_and_start_action_from_flags(struct Actor *obj)
 {
     struct Actor *owner = obj->owner;
-    u16 *partFlags = &((struct ActionPart *)owner->part)->flags11E;
+    u16 *partFlags = &owner->part->status;
     s32 newBits = (*partFlags & 0xF000) ^ 0xFFFF;
     u32 hit;
     s16 action;
@@ -1053,7 +1051,7 @@ u32 link_and_start_action_from_flags(struct Actor *obj)
         while (((s16)(1 ^ (newBits >> action))) & 1)
             action++;
         sprite_set_action(obj, action, 0x4136, 0);
-        ((struct ActionPart *)obj->part)->animFlag113 = 1;
+        obj->part->heldItem = 1;
         set_slot_value(0xA3, -1);
     }
     return 0;
@@ -1110,7 +1108,7 @@ u32 sprite_state_pair_e(struct Actor *obj)
  * starts, and the marker waits in hero_marker_arrive until its record reports arrival (flags bit 3). */
 void hero_marker_begin(struct Actor *obj)
 {
-    sprite_set_action(obj, -((struct ActionPart *)obj->owner->part)->kind + 0xD, 0, 0);
+    sprite_set_action(obj, -obj->owner->part->id + 0xD, 0, 0);
     obj->sprite->flags.bits.mode = 1;
     set_slot_value(0x119, -1);
     obj->state = hero_marker_arrive;
@@ -1136,7 +1134,7 @@ void hero_marker_reset(struct Actor *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
     obj->sprite->flags.bits.mode = 1;
-    ((struct ActionPart *)obj->part)->animFlag113 = 0;
+    obj->part->heldItem = 0;
     obj->state = start_move_to_fixed_target;
 }
 
@@ -1148,11 +1146,11 @@ void hero_marker_arrive(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         set_motion_from_value(obj, 0x20);
-        obj->posX = ((struct ActionPart *)obj->owner->part)->targetX + 0x2000;
+        obj->posX = obj->owner->part->homeX + 0x2000;
         obj->baseX = obj->posX;
-        obj->posY = ((struct ActionPart *)obj->owner->part)->targetY;
+        obj->posY = obj->owner->part->homeY;
         obj->baseY = obj->posY;
-        obj->posZ = ((struct ActionPart *)obj->owner->part)->targetZ + 0x800;
+        obj->posZ = obj->owner->part->homeZ + 0x800;
         obj->baseZ = obj->posZ;
         obj_detach_active(obj->sprite);
         sound_stop_song(0x119);
@@ -1230,24 +1228,24 @@ void obj_slide_in_from_left(struct Actor *obj)
  */
 void obj_fly_to_scene_target(struct Actor *obj)
 {
-    struct ActionPart *part;
+    struct ActorPart *part;
     s32 targetY;
     s32 targetZ;
 
     if (step_motion(obj) == 0)
     {
         obj_list_remove(obj);
-        part = (struct ActionPart *)obj->part;
+        part = obj->part;
         obj->posX = 0x10000;
         obj->baseX = 0x10000;
-        targetY = part->targetY;
+        targetY = part->homeY;
         obj->posY = targetY;
         obj->baseY = targetY;
-        targetZ = part->targetZ;
+        targetZ = part->homeZ;
         obj->posZ = targetZ;
         obj->baseZ = targetZ;
         sprite_set_action(obj, 3, 0, 0);
-        place_targets(obj, part->targetX / 0x100, part->targetY / 0x100, part->targetZ / 0x100, 0x100);
+        place_targets(obj, part->homeX / 0x100, part->homeY / 0x100, part->homeZ / 0x100, 0x100);
         set_motion_start(obj, 0x300);
         sound_stop_song(0x83);
         obj->state = obj_finish_when_idle;

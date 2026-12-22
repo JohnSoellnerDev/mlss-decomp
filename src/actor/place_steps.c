@@ -10,7 +10,6 @@
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
 #include "struct/actor_cands.h"
-#include "struct/actor_cand.h"
 #include "actor/actor_motion.h"
 #include "actor/place_steps.h"
 #include "effect/particle_points.h"
@@ -126,7 +125,7 @@ void spawn_phase_child(struct Actor *obj)
             }
             child->state = approach_then_place_a;
             obj->child = child;
-            ((struct Flags78Bits *)&child->flags78)->kind = 1;
+            child->flags78.bits.kind = 1;
             child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
             child->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
             child->handler68 = on_arrive;
@@ -136,7 +135,7 @@ void spawn_phase_child(struct Actor *obj)
             child->handlers[2] = lookup_slot_place_finish;
             child->paramA0 = obj->param9C;
             child->targetX = obj->posX - 0x2000;
-            child->targetY = first->part->targetY;
+            child->targetY = first->part->homeY;
             child->targetZ = obj->posZ + heightBias;
             child->flags.bits.absTarget = 1;
             child->motionSpeed = child->paramA0;
@@ -166,7 +165,7 @@ void spawn_phase_child(struct Actor *obj)
             child->state = approach_then_place_b;
             child->child = obj->child;
             obj->child = child;
-            ((struct Flags78Bits *)&child->flags78)->kind = 1;
+            child->flags78.bits.kind = 1;
             child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
             child->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
             child->handler68 = on_arrive;
@@ -176,7 +175,7 @@ void spawn_phase_child(struct Actor *obj)
             child->handlers[2] = lookup_slot_place_finish;
             child->paramA0 = obj->param9C;
             child->targetX = obj->posX - 0x3000;
-            child->targetY = second->part->targetY;
+            child->targetY = second->part->homeY;
             child->targetZ = obj->posZ + heightBias;
             child->flags.bits.absTarget = 1;
             child->motionSpeed = child->paramA0;
@@ -195,7 +194,7 @@ void spawn_phase_child(struct Actor *obj)
    in place_then_wait_slide_a. */
 void approach_then_place_a(struct Actor *obj)
 {
-    struct ActorCand *other;
+    struct ActorPart *other;
     s32 index;
 
     if (obj->param9C == 0)
@@ -224,9 +223,9 @@ void approach_then_place_a(struct Actor *obj)
         }
         else
         {
-            other = (struct ActorCand *)gWorld->slots[HERO_SLOT_B];
-            obj->targetX = obj->owner->part->targetX + 0x2000;
-            obj->targetY = other->obj.part->targetY;
+            other = gWorld->slots[HERO_SLOT_B];
+            obj->targetX = obj->owner->part->homeX + 0x2000;
+            obj->targetY = other->body.part->homeY;
             obj->targetZ = obj->posZ;
             obj->flags.bits.absTarget = 1;
             obj->motionSpeed = obj->paramA0;
@@ -274,7 +273,7 @@ void slide_fire_then_finish(struct Actor *obj)
    in place_then_wait_slide_b. */
 void approach_then_place_b(struct Actor *obj)
 {
-    struct ActorCand *other;
+    struct ActorPart *other;
     s32 index;
 
     if (obj->param9C == 0)
@@ -303,9 +302,9 @@ void approach_then_place_b(struct Actor *obj)
         }
         else
         {
-            other = (struct ActorCand *)gWorld->slots[HERO_SLOT_A];
-            obj->targetX = obj->owner->part->targetX + 0x2000;
-            obj->targetY = other->obj.part->targetY;
+            other = gWorld->slots[HERO_SLOT_A];
+            obj->targetX = obj->owner->part->homeX + 0x2000;
+            obj->targetY = other->body.part->homeY;
             obj->targetZ = obj->posZ;
             obj->flags.bits.absTarget = 1;
             obj->motionSpeed = obj->paramA0;
@@ -375,8 +374,8 @@ void place_steps_spawn_random_child(struct Actor *obj)
         kind = 2;
     }
 
-    x0 = obj->part->targetX - 0x3000;
-    y0 = obj->part->targetY + 0x100;
+    x0 = obj->part->homeX - 0x3000;
+    y0 = obj->part->homeY + 0x100;
 
     idx = mt19937_next() & 3;
     xStart = -0x4000;
@@ -415,7 +414,7 @@ void place_steps_spawn_random_child(struct Actor *obj)
         break;
     }
 
-    child->flags78 = (child->flags78 & 0x1F) | 0x20;
+    child->flags78.byte = (child->flags78.byte & 0x1F) | 0x20;
     child->child = obj->child;
     obj->child = child;
     copy_flags77_bits(obj, child);
@@ -428,7 +427,7 @@ void place_steps_spawn_random_child(struct Actor *obj)
     child->targetX = sx;
     child->targetY = sy;
     px = x0 / 0x100;
-    *(s16 *)((u8 *)child + 0xAE) = (zero = 0, px);
+    *&child->dx = (zero = 0, px);
     child->dy = y0 / 0x100;
     child->targetZ = 0x200;
     child->param9C = kind;
@@ -469,9 +468,9 @@ void slide_step_to_target(struct Actor *obj)
     }
     if (obj->posX > (obj->dx << 8))
     {
-        obj->targetX = obj->part->targetX;
-        obj->targetY = obj->part->targetY + 0x100;
-        obj->targetZ = obj->part->targetH + 0x2000;
+        obj->targetX = obj->part->homeX;
+        obj->targetY = obj->part->homeY + 0x100;
+        obj->targetZ = obj->part->homeZ + 0x2000;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
@@ -487,12 +486,12 @@ void slide_step_to_target(struct Actor *obj)
  * the last item to be gone. */
 void periodic_spawn_step(struct Actor *obj)
 {
-    struct ActorCand *bro1;
-    struct ActorCand *bro2;
+    struct ActorPart *bro1;
+    struct ActorPart *bro2;
 
-    bro1 = (struct ActorCand *)gWorld->slots[HERO_SLOT_A];
-    bro2 = (struct ActorCand *)gWorld->slots[HERO_SLOT_B];
-    if (bro1->obj.motionLeft == 0 && bro2->obj.motionLeft == 0)
+    bro1 = gWorld->slots[HERO_SLOT_A];
+    bro2 = gWorld->slots[HERO_SLOT_B];
+    if (bro1->body.motionLeft == 0 && bro2->body.motionLeft == 0)
     {
         obj->targetZ--;
         if (obj->targetZ <= 0)
@@ -558,7 +557,7 @@ s32 kind_place_or_finish(struct Actor *obj, struct Actor *owner)
         obj_release(obj);
         return 1;
     case 1:
-        anim_bit1_chance((struct AnimObj *)owner->part, 0xC8);
+        anim_bit1_chance(owner->part, 0xC8);
         effect_spawn_at(0x2396, owner->baseX / 0x100, owner->baseY / 0x100, owner->baseZ / 0x100, owner);
         obj_release(obj);
         return 1;
@@ -576,9 +575,9 @@ void start_move_then_wait_slot(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
-        obj->targetX = obj->owner->part->targetX + 0x1C00;
-        obj->targetY = obj->owner->part->targetY;
-        obj->targetZ = obj->owner->part->targetH;
+        obj->targetX = obj->owner->part->homeX + 0x1C00;
+        obj->targetY = obj->owner->part->homeY;
+        obj->targetZ = obj->owner->part->homeZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
@@ -642,9 +641,9 @@ void pose_start_move_then_wait(struct Actor *obj)
     {
         sprite_set_action(obj, 8, 0, 0);
         obj->timer = 8;
-        obj->targetX = obj->part->targetX;
-        obj->targetY = obj->part->targetY;
-        obj->targetZ = obj->part->targetH;
+        obj->targetX = obj->part->homeX;
+        obj->targetY = obj->part->homeY;
+        obj->targetZ = obj->part->homeZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x300;
         obj->motionStart = 0;
@@ -717,7 +716,7 @@ void loop_targets_then_move(struct Actor *obj)
                 world = (struct ActorCands *)gWorld;
                 candIdx = (*candToggle + 1) & 1;
                 *candToggle = candIdx;
-                target = &((struct ActorCand *)world->actors[candIdx + 6])->obj;
+                target = &((struct ActorPart *)world->actors[candIdx + 6])->body;
                 hp = target->part->hp;
                 deadCand = 1;
                 if (hp != 0)
@@ -726,9 +725,9 @@ void loop_targets_then_move(struct Actor *obj)
                 }
             } while (deadCand != 0);
             sprite_set_action(obj, 3, 0, 0);
-            *targetXPtr = target->part->targetX + 0x1C00;
-            *targetYPtr = target->part->targetY;
-            *targetHPtr = target->part->targetH;
+            *targetXPtr = target->part->homeX + 0x1C00;
+            *targetYPtr = target->part->homeY;
+            *targetHPtr = target->part->homeZ;
             *flags |= 0x20;
             *motionSpeedPtr = moveSpeed;
             *motionStartPtr = 0;
@@ -752,9 +751,9 @@ void place_then_start_move(struct Actor *obj)
         obj->posZ += 0xC00;
         sprite_set_action(obj, 0xB, 0, 0);
         set_slot_value(0x8C, -1); /* plays sound 0x8C */
-        obj->targetX = obj->owner->part->targetX;
-        obj->targetY = obj->owner->part->targetY;
-        obj->targetZ = obj->owner->part->targetH + 0xC00;
+        obj->targetX = obj->owner->part->homeX;
+        obj->targetY = obj->owner->part->homeY;
+        obj->targetZ = obj->owner->part->homeZ + 0xC00;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x380;
         obj->motionStart = 0;
@@ -797,9 +796,9 @@ void move_speed280_then_wait(struct Actor *obj)
     obj->timer--;
     if ((s16)obj->timer <= 0)
     {
-        obj->targetX = obj->part->targetX;
-        obj->targetY = obj->part->targetY;
-        obj->targetZ = obj->part->targetH + 0xC00;
+        obj->targetX = obj->part->homeX;
+        obj->targetY = obj->part->homeY;
+        obj->targetZ = obj->part->homeZ + 0xC00;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x280;
         obj->motionStart = 0;
@@ -843,9 +842,9 @@ void action_move_speed300_then_wait(struct Actor *obj)
     if ((s16)obj->timer <= 0)
     {
         sprite_set_action(obj, 0xD, 0, 0);
-        obj->targetX = obj->part->targetX;
-        obj->targetY = obj->part->targetY;
-        obj->targetZ = obj->part->targetH;
+        obj->targetX = obj->part->homeX;
+        obj->targetY = obj->part->homeY;
+        obj->targetZ = obj->part->homeZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x300;
         obj->motionStart = 0;
@@ -1100,7 +1099,7 @@ s32 set_counter_by_owner_slot(struct Actor *obj)
     {
         obj->param9C = 3;
     }
-    if (obj->owner->part->slot == -1)
+    if (obj->owner->part->id == -1)
     {
         obj->paramA8 = 0;
     }

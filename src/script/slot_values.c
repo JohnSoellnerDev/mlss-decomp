@@ -13,7 +13,6 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/world.h"
-#include "struct/battle_obj.h"
 #include "struct/effect.h"
 #include "struct/owner_obj.h"
 #include "struct/sys.h"
@@ -52,13 +51,6 @@ struct RingEntry
 struct RingBlock
 {
     struct RingEntry *entries;
-};
-
-struct HitRec
-{
-    u8 filler0[0x24];
-    u16 h24;
-    u16 h26;
 };
 
 // Slot.flags7E bits 1-2: the lock bits
@@ -175,7 +167,7 @@ void slot_set_value(void *unused0, s16 idx, u32 value, u8 mode)
 // Unknown fields and fields of the other owner kind read -1.
 s32 slot_get_field(void *unused0, s16 slotIdx, s32 field)
 {
-    s32 ownerKey = gWorld->slots[slotIdx]->slot;
+    s32 ownerKey = gWorld->slots[slotIdx]->id;
     struct ActorPart *slot = gWorld->slots[slotIdx];
 
     switch (field)
@@ -183,19 +175,19 @@ s32 slot_get_field(void *unused0, s16 slotIdx, s32 field)
     case 8:
         return slot->hp;
     case 9:
-        return ownerKey < 0 ? slot->power : -1;
+        return ownerKey < 0 ? slot->pow : -1;
     case 10:
         return slot->speed;
     case 11:
-        return ownerKey < 0 ? slot->sp : -1;
+        return ownerKey < 0 ? slot->bp : -1;
     case 14:
         return -1;
     case 15:
-        return slot->defense;
+        return slot->def;
     case 16:
-        return slot->unk108;
+        return slot->stache;
     case 17:
-        return slot->unk11E;
+        return slot->status;
     case 18:
         return slot->body.param9C;
     case 19:
@@ -203,7 +195,7 @@ s32 slot_get_field(void *unused0, s16 slotIdx, s32 field)
     case 20:
         return slot->body.paramA4;
     case 24:
-        return slot->unk10E;
+        return slot->turnCount;
     case 25:
         return ((struct SlotFlags7E *)slot)->lock;
     case 26:
@@ -213,7 +205,7 @@ s32 slot_get_field(void *unused0, s16 slotIdx, s32 field)
     case 28:
         return ((struct SlotStatus111 *)slot)->busy;
     case 29:
-        return slot->flags110 >> 7;
+        return slot->flags110.byte >> 7;
     default:
         if (ownerKey < 0)
         {
@@ -279,7 +271,7 @@ s32 slot_get_field(void *unused0, s16 slotIdx, s32 field)
 u32 world_frame_index(struct Owner *owner)
 {
     s32 index;
-    struct BattleObj *entry;
+    struct Actor *entry;
     if (gWorld->statusObj == NULL)
         return -1;
     index = gWorld->statusObj->index;
@@ -292,7 +284,7 @@ u32 world_frame_index(struct Owner *owner)
             return -1;
         return ((struct Cam *)gWorld->active)->target->ptr28[0xF4] + 0x11;
     }
-    if (entry->kind == 5)
+    if (entry->param9C == 5)
         return 0x10;
     if ((gWorld->count343 & 0x80) == 0)
         return gWorld->count343 + 4;
@@ -311,7 +303,7 @@ u32 world_frame_index(struct Owner *owner)
 u32 world_frame_index_b(struct Owner *owner)
 {
     s32 index;
-    struct BattleObj *entry;
+    struct Actor *entry;
     if (gWorld->statusObj == NULL)
         return -1;
     index = gWorld->statusObj->index;
@@ -324,7 +316,7 @@ u32 world_frame_index_b(struct Owner *owner)
             return -1;
         return ((struct Cam *)gWorld->active)->target->ptr28[0xF4] + 0x11;
     }
-    if (entry->kind == 5)
+    if (entry->param9C == 5)
         return 0x10;
     if ((gWorld->cursor344 & 0x80) == 0)
         return gWorld->flags2BF.byte >> 6;
@@ -502,13 +494,13 @@ void record_slot_hit(struct ActorPart *slot, struct World *world)
 {
     s32 i;
 
-    if (slot->info == NULL)
+    if (slot->template == NULL)
         return;
-    gWorld->expGain += ((struct HitRec *)slot->info)->h24;
-    gWorld->unk18 += ((struct HitRec *)slot->info)->h26;
+    gWorld->expGain += slot->template->exp;
+    gWorld->coinGain += slot->template->coins;
     for (i = 0; i < gWorld->count3A6; i++)
     {
-        if (slot->slot == ((struct WorkHits *)gWorkBuf)->hitKeys[i])
+        if (slot->id == ((struct WorkHits *)gWorkBuf)->hitKeys[i])
         {
             if (((struct WorkHits *)gWorkBuf)->hitCounts[i] < 0xFF)
                 ((struct WorkHits *)gWorkBuf)->hitCounts[i]++;
@@ -518,7 +510,7 @@ void record_slot_hit(struct ActorPart *slot, struct World *world)
     /* not listed yet: i is the first free entry */
     if (gWorld->count3A6 < 4)
     {
-        ((struct WorkHits *)gWorkBuf)->hitKeys[i] = slot->slot;
+        ((struct WorkHits *)gWorkBuf)->hitKeys[i] = slot->id;
         ((struct WorkHits *)gWorkBuf)->hitCounts[i] = 1;
         gWorld->count3A6++;
     }
@@ -598,9 +590,9 @@ void slot_start_motion(s16 index, u8 refresh_ring)
     if (obj->part != NULL && refresh_ring != 0)
     {
         struct ActorPart *part = obj->part;
-        part->targetX = obj->targetX;
-        part->targetY = obj->targetY;
-        part->targetH = obj->targetZ;
+        part->homeX = obj->targetX;
+        part->homeY = obj->targetY;
+        part->homeZ = obj->targetZ;
     }
 }
 
@@ -710,7 +702,7 @@ u32 slot_widest_span(void *unused0, s32 threshold)
     for (i = 0; i <= 5; i++)
     {
         struct ActorPart *slot = gWorld->slots[i];
-        if (slot != NULL && (slot->body.mode & 6) == 4)
+        if (slot != NULL && (slot->body.mode.byte & 6) == 4)
         {
             s32 span = slot->maxHp - slot->hp;
             if (span > widest)
@@ -733,7 +725,7 @@ u32 slot_find_min_key(void *unused0, s32 threshold)
     for (i = 0; i <= 5; i++)
     {
         struct ActorPart *slot = gWorld->slots[i];
-        if (slot != NULL && (slot->body.mode & 6) == 4)
+        if (slot != NULL && (slot->body.mode.byte & 6) == 4)
         {
             s32 key = slot->hp;
             if (key < bestKey)
@@ -756,7 +748,7 @@ u32 slot_find_max_key(void *unused0, s32 threshold)
     for (i = 0; i <= 5; i++)
     {
         struct ActorPart *slot = gWorld->slots[i];
-        if (slot != NULL && (slot->body.mode & 6) == 4)
+        if (slot != NULL && (slot->body.mode.byte & 6) == 4)
         {
             s32 key = slot->hp;
             if (key > bestKey)
@@ -1261,9 +1253,9 @@ u8 cmd_slot_copy_pos(void *unused0, void *unused1, u32 *args)
 {
     struct ActorPart *dst = gWorld->slots[*args++];
     struct ActorPart *src = gWorld->slots[*args++];
-    dst->targetX = src->targetX;
-    dst->targetY = src->targetY;
-    dst->targetH = src->targetH;
+    dst->homeX = src->homeX;
+    dst->homeY = src->homeY;
+    dst->homeZ = src->homeZ;
     return *args;
 }
 
@@ -1277,14 +1269,14 @@ u32 cmd_slot_ring_pos(void *unused0, void *unused1, u32 *block)
     switch (mode)
     {
     case 0:
-        slot->targetX = block[1] << 8;
-        slot->targetY = block[2] << 8;
-        slot->targetH = block[3] << 8;
+        slot->homeX = block[1] << 8;
+        slot->homeY = block[2] << 8;
+        slot->homeZ = block[3] << 8;
         break;
     case 1:
-        slot->targetX += block[1] << 8;
-        slot->targetY += block[3] << 8;
-        slot->targetH += block[2] << 8;
+        slot->homeX += block[1] << 8;
+        slot->homeY += block[3] << 8;
+        slot->homeZ += block[2] << 8;
         break;
     }
     return 1;
@@ -1299,7 +1291,7 @@ u32 buf_obj_call_if_state(void *unused0, void *unused1, s32 *p)
     {
         u8 *pool = gWorkBuf + (slot * 0xD0 + 0x980);
         struct Actor *obj = (struct Actor *)(pool - 0x680);
-        if ((obj->mode & 6) == 6)
+        if ((obj->mode.byte & 6) == 6)
             obj_release(obj);
     }
     return 1;

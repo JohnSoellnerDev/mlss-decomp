@@ -767,11 +767,11 @@ u32 set_host_flags(struct OwnerObj *owner, void *unused1, u32 *args)
     }
     else
     {
-        u32 leadIndex = ((u32) * ((u8 *)owner->room + SCENE_LEAD_FLAGS) << 29) >> 31;
+        u32 leadIndex = ((u32)owner->room->flags208 << 29) >> 31;
         ((struct Mid5Half *)((u8 *)owner->room + SCENE_CAMERA_TARGET))->mid5 = leadIndex;
         set_bit6_f8(owner->room, args[1]);
     }
-    if ((*((u8 *)owner->room + SCENE_CAMERA_FLAGS) & SCENE_CAMERA_FOLLOW) != 0)
+    if ((owner->room->flagsF8 & SCENE_CAMERA_FOLLOW) != 0)
         camera_track_entity(owner->room,
                             ((u32) * (u16 *)((u8 *)owner->room + SCENE_CAMERA_TARGET) << 22) >> 27, 0);
     *(u32 *)(gEffectState + 0x530) = ((u32) * (u16 *)((u8 *)owner->room + SCENE_CAMERA_TARGET) << 22) >> 27;

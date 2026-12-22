@@ -18,7 +18,7 @@ struct DisplayEntry *create_display_entry(void *data, u32 value, u32 stat, u32 m
                                           HalfArg s2, HalfArg s3, u32 s4, u32 s5, u32 s6, u32 s7, s32 width);
 void state_display_entry_draw(struct DisplayEntry *entry);
 void state_create_display_entries(struct ResultOwner *owner);
-void obj_apply_world_mode(struct Figure *fig);
+void obj_apply_world_mode(struct ActorPart *fig);
 void state_result_wait_confirm(struct ResultOwner *owner);
 void state_assign_figure(struct ResultOwner *owner);
 void state_show_hero_label(struct ResultOwner *owner);

@@ -22,7 +22,6 @@
 #include "hero/focus_follow.h"
 #include "system/agb_main.h"
 #include "globals.h"
-#include "struct/hero_data.h"
 
 struct TileNode
 {
@@ -162,11 +161,11 @@ void orbit_nodes_a(struct Actor *body)
     dyp = dy / 0x100;
     dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-        (partner->mode & 0x80) == 0)
+        (partner->mode.byte & 0x80) == 0)
     {
         partner_link_update(body, partner, 0xFF);
     }
-    cand = (struct ActorPart *)active_candidate((struct Rec *)partner->part);
+    cand = active_candidate(partner->part);
     if (cand != NULL)
     {
         partner = &cand->body;
@@ -174,7 +173,7 @@ void orbit_nodes_a(struct Actor *body)
         dyp = (partner->baseY - *cy) / 0x100;
         dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-            (partner->mode & 0x86) == 2)
+            (partner->mode.byte & 0x86) == 2)
         {
             partner_link_update(body, partner, 0xFF);
         }
@@ -330,16 +329,16 @@ void orbit_nodes_b(struct Actor *body)
     dyp = dy / 0x100;
     dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-        (partner->mode & 0x80) == 0)
+        (partner->mode.byte & 0x80) == 0)
     {
         partner_link_update(body, partner, 0xFF);
     }
-    cand = (struct ActorPart *)active_candidate((struct Rec *)partner->part);
+    cand = active_candidate(partner->part);
     if (cand != NULL)
     {
         partner = &cand->body;
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-            (partner->mode & 0x86) == 2)
+            (partner->mode.byte & 0x86) == 2)
         {
             partner_link_update(body, partner, 0xFF);
         }
@@ -493,16 +492,16 @@ void orbit_nodes_c(struct Actor *body)
     dyp = dy / 0x100;
     dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-        (partner->mode & 0x80) == 0)
+        (partner->mode.byte & 0x80) == 0)
     {
         partner_link_update(body, partner, 0xFF);
     }
-    cand = (struct ActorPart *)active_candidate((struct Rec *)partner->part);
+    cand = active_candidate(partner->part);
     if (cand != NULL)
     {
         partner = &cand->body;
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-            (partner->mode & 0x86) == 2)
+            (partner->mode.byte & 0x86) == 2)
         {
             partner_link_update(body, partner, 0xFF);
         }
@@ -608,7 +607,7 @@ void start_parts_after_32(struct Actor *body)
             part->flags77.bits.unk77_6 = body->flags77.bits.unk77_6;
             part->flags77.bits.unk77_5 = body->flags77.bits.unk77_5;
             part->anim = body->anim;
-            ((struct HeroData *)part->part)->unk110 = ((struct HeroData *)body->part)->unk110;
+            part->part->flags110.bits.attack = body->part->flags110.bits.attack;
             part->param9C = body->param9C;
             part->paramA0 = body->paramA0;
             part->paramA4 = body->paramA4;
@@ -649,7 +648,7 @@ void drop_to_focus(struct Actor *body)
     if (body->sprite->x < -0x30)
     {
         body->posX = ((s16)obj_last_x(gWorld->focus24C) << 8) + (0x120 << 8);
-        body->posY = body->part->targetY;
+        body->posY = body->part->homeY;
         /* the parts form a ring that ends at the body's own record */
         node = body->part->link;
         zero = 0;
@@ -658,9 +657,9 @@ void drop_to_focus(struct Actor *body)
         {
             part = &node->body;
             obj_list_remove(part);
-            mode = part->mode;
+            mode = part->mode.byte;
             mode &= clear;
-            part->mode = mode;
+            part->mode.byte = mode;
             part->owner = (struct Actor *)zero;
             part->anim = (void *)zero;
             if (node == body->part)
@@ -670,9 +669,9 @@ void drop_to_focus(struct Actor *body)
             node = node->link;
         }
     }
-    if (body->baseX >= body->part->targetX)
+    if (body->baseX >= body->part->homeX)
     {
-        stopX = body->part->targetX;
+        stopX = body->part->homeX;
         if (stopX >= body->posX)
         {
             body->posX = stopX;
@@ -770,7 +769,7 @@ void start_parts_after_16(struct Actor *body)
             part->flags77.bits.unk77_6 = body->flags77.bits.unk77_6;
             part->flags77.bits.unk77_5 = body->flags77.bits.unk77_5;
             part->anim = body->anim;
-            ((struct HeroData *)part->part)->unk110 = ((struct HeroData *)body->part)->unk110;
+            part->part->flags110.bits.attack = body->part->flags110.bits.attack;
             part->param9C = body->param9C;
             part->paramA0 = body->paramA0;
             part->paramA4 = body->paramA4;
@@ -811,7 +810,7 @@ void drop_to_focus_b(struct Actor *body)
     if (body->sprite->x < -0x30)
     {
         body->posX = ((s16)obj_last_x(gWorld->focus24C) << 8) + (0x120 << 8);
-        body->posY = body->part->targetY;
+        body->posY = body->part->homeY;
         /* the parts form a ring that ends at the body's own record */
         node = body->part->link;
         zero = 0;
@@ -820,9 +819,9 @@ void drop_to_focus_b(struct Actor *body)
         {
             part = &node->body;
             obj_list_remove(part);
-            mode = part->mode;
+            mode = part->mode.byte;
             mode &= clear;
-            part->mode = mode;
+            part->mode.byte = mode;
             part->owner = (struct Actor *)zero;
             part->anim = (void *)zero;
             if (node == body->part)
@@ -832,9 +831,9 @@ void drop_to_focus_b(struct Actor *body)
             node = node->link;
         }
     }
-    if (body->baseX >= body->part->targetX)
+    if (body->baseX >= body->part->homeX)
     {
-        stopX = body->part->targetX;
+        stopX = body->part->homeX;
         if (stopX >= body->posX)
         {
             body->posX = stopX;
@@ -984,11 +983,11 @@ void trail_follow_partner(struct Actor *body)
     dyp = (partner->baseY - *centerY) / 0x100;
     dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-        (partner->mode & 0x80) == 0)
+        (partner->mode.byte & 0x80) == 0)
     {
         partner_link_update(body, partner, 0xFF);
     }
-    cand = (struct ActorPart *)active_candidate((struct Rec *)partner->part);
+    cand = active_candidate(partner->part);
     if (cand != NULL)
     {
         partner = &cand->body;
@@ -996,7 +995,7 @@ void trail_follow_partner(struct Actor *body)
         dyp = (partner->baseY - *centerY) / 0x100;
         dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-            (cand->body.mode & 0x80) == 0)
+            (cand->body.mode.byte & 0x80) == 0)
         {
             partner_link_update(body, partner, 0xFF);
         }

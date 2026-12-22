@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/lo3_bits.h"
 #include "struct/byte_bits.h"
-#include "struct/sub_bits12.h"
 #include "struct/field_data.h"
 #include "struct/field_obj.h"
 #include "struct/field_bits24.h"
@@ -27,49 +26,11 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 
-struct SubBits28
-{
-    u8 filler0[0x28];
-    u16 width : 9;
-    u16 hi7 : 7;
-};
-
-struct Flags213Bits
-{
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 hi2 : 2;
-};
-
 struct Flags213Dirty
 {
     u8 bit0 : 1;
     u8 dirty : 4;
     u8 hi3 : 3;
-};
-
-struct Flags298Bits
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 f2 : 2;
-    u8 f4 : 2;
-    u8 f6 : 2;
-};
-
-struct Flags20EBits
-{
-    u8 lo3 : 3;
-    u8 mid3 : 3;
-    u8 hi2 : 2;
-};
-
-struct Word214Bits
-{
-    u32 lo3 : 3;
-    u32 mid10 : 10;
-    u32 f13 : 4;
-    u32 hi15 : 15;
 };
 
 /* the sub sprite's state saved in its field object (obj_copy_sub_fields) so the sprite can
@@ -93,14 +54,6 @@ struct SubSpriteSave
     u16 unk2C;     /* 0x2C */
     u16 unk04;     /* 0x04 */
     u16 unk06;     /* 0x06 */
-};
-
-/* the word at flags20C: bits 15-17 pick the row of gMovementModeYOffsetTable */
-struct Word20CBits
-{
-    u32 lo15 : 15;
-    u32 moveMode : 3;
-    u32 hi14 : 14;
 };
 
 extern const u8 gSpriteFacingTable[];
@@ -803,16 +756,6 @@ struct OamTemplate
 extern const struct OamTemplate gOamEntryTemplateTable[];
 
 extern const u8 *const gTablePartRows[];
-
-/* FieldObj.unk25: the sides obj_step_toward_goal found blocked (1, 2, 4, 8). */
-struct MoveBits25
-{
-    u8 b0 : 1;
-    u8 contactLow : 1; /* bit 1: touches an object whose flags20E & 0x38 is clear (obj_resolve_contacts) */
-    u8 contact : 1;    /* bit 2: touches another object */
-    u8 sides : 4;
-    u8 b7 : 1;
-};
 
 /* The height of the object's base: posZ, plus posZB when it is raised or sinking below a target that is
  * too */
@@ -1528,22 +1471,6 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
         }
     }
 }
-
-/* FieldObj.unk25 and flags26 as bit fields, laid over a FieldObj. */
-struct StepBits
-{
-    u8 filler0[0x25];
-    u8 b0 : 1;      /* unk25 */
-    u8 contactLow : 1;
-    u8 contact : 1;
-    u8 sides : 4;   /* the sides obj_step_toward_goal found blocked: 1, 2, 4, 8 */
-    u8 b7 : 1;
-    u8 bit0 : 1;    /* flags26 */
-    u8 onTile : 1;
-    u8 side : 2;
-    u8 art : 2;
-    u8 hi : 2;
-};
 
 /* The same blocked-sides field as a 32-bit bit field, the way obj_step_toward_goal sets it. */
 struct StepSides

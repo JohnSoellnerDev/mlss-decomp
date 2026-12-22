@@ -19,10 +19,8 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 #include "struct/cmd.h"
-#include "struct/status_bits.h"
 #include "struct/script_slot_nibbles.h"
 #include "struct/script_slot.h"
-#include "struct/obj_bits1_f.h"
 #include "struct/work_slot.h"
 #include "script/part_cmds.h"
 #include "script/slot_values.h"
@@ -944,13 +942,6 @@ struct FlagBit0At79
     u8 hi7 : 7;
 };
 
-struct FlagBit7At110
-{
-    u8 filler0[0x110];
-    u8 lo7 : 7;
-    u8 bit7 : 1;
-};
-
 #define WORLD_SLOT_ENTRY(idx) ((struct Entry *)((u8 *)gWorld->slots[idx] + 8))
 #define WORK_SLOT_ENTRY(idx) ((struct Entry *)((struct WorkSlot *)(gWorkBuf + 0x980) + (idx) - 8))
 
@@ -1091,7 +1082,7 @@ u32 entry_flag_command(struct Owner *owner, void *unused, struct Cmd *cmd)
     }
     break;
     case 2:
-        ((struct FlagBit7At110 *)gWorld->slots[idx])->bit7 = arg & 1;
+        gWorld->slots[idx]->flags110.bits.hadTurn = arg & 1;
         break;
     }
     return 1;
@@ -1263,7 +1254,7 @@ u32 entry_mode_command(void *unused0, void *unused1, struct Cmd *cmd)
     }
     break;
     case 2:
-        ((struct FlagBit7At110 *)gWorld->slots[cmd->unk4])->bit7 = arg & 1;
+        gWorld->slots[cmd->unk4]->flags110.bits.hadTurn = arg & 1;
         break;
     }
     return 1;

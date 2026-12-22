@@ -7,7 +7,7 @@ struct AnimTask
 {
     u8 filler0[0x4 - 0x0];
     void (*state)(struct AnimTask *);
-    struct AnimObj *obj;
+    void *obj; /* what the task works on */
     u8 fillerC[0x10 - 0xC];
     u16 timer; /* frames left in the current state (state_countdown_slot) */
     u8 filler12[0x18 - 0x12];

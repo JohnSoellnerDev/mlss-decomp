@@ -2,14 +2,11 @@
  * constructor defaults. */
 
 #include "global.h"
-#include "struct/sub_bits12.h"
 #include "struct/field_data.h"
 #include "struct/field_obj.h"
 #include "struct/field_bits24.h"
 #include "struct/flags216_bits.h"
-#include "struct/stage_bits.h"
 #include "struct/bit2_byte.h"
-#include "struct/bit6_byte.h"
 #include "struct/sprite.h"
 #include "menu/menu_objects.h"
 #include "scene/obj_blocks.h"
@@ -21,14 +18,6 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 #include "struct/slot_buf.h"
-#include "struct/flag7_byte.h"
-
-struct LinkBits20F
-{
-    u8 bit0 : 1;
-    u8 linked : 1;
-    u8 hi6 : 6;
-} __attribute__((packed));
 
 static inline void obj_alloc_entry_inl(struct FieldObj *obj, u8 mode)
 {
@@ -77,28 +66,6 @@ void obj_set_sprite_link(struct FieldObj *obj, u32 linked)
     }
 }
 
-/* flags213 bits 6-7: motion sub-mode, copied from sub->unk12 by obj_set_motion_mode */
-struct FieldBits213
-{
-    u8 low : 6;
-    u8 hi : 2;
-};
-
-/* 2-bit motion mode at halfword bits 7-8 (flags212 bit 7 and flags213 bit 0), set by obj_set_motion_mode;
-   mode 1 picks the other move list */
-struct FieldBits212
-{
-    u16 low : 7;
-    u16 mode : 2;
-    u16 high : 7;
-};
-
-struct FieldBit0
-{
-    u8 active : 1;
-    u8 rest : 7;
-};
-
 struct FieldBit7
 {
     u8 low : 7;
@@ -112,32 +79,11 @@ struct FieldTail
     void (*callback)(u8 *, u32);
 };
 
-struct FieldBits12
-{
-    u8 b0 : 1;
-    u8 mid2 : 2;
-    u8 rest : 5;
-};
-
-struct FieldBit3
-{
-    u8 low3 : 3;
-    u8 bit3 : 1;
-    u8 high4 : 4;
-};
-
 struct FieldBit5
 {
     u8 low5 : 5;
     u8 bit5 : 1;
     u8 high2 : 2;
-};
-
-struct FieldBit6
-{
-    u8 low6 : 6;
-    u8 bit6 : 1;
-    u8 high1 : 1;
 };
 
 struct FieldBits378
@@ -173,26 +119,6 @@ void obj_mark_dirty(struct FieldObj *obj)
     set_u8_bits(&obj->flags.bytes.b20D, 0x10);
     set_u8_bits(&obj->flags.bytes.b217, 1);
 }
-
-struct FieldBit4
-{
-    u8 low : 4;
-    u8 bit4 : 1;
-    u8 high : 3;
-};
-
-struct FieldLow3
-{
-    u8 low3 : 3;
-    u8 high5 : 5;
-} __attribute__((packed));
-
-struct FieldBits1F
-{
-    u8 lo : 2;
-    u8 hi : 2;
-    u8 rest : 4;
-};
 
 /* Script command 85: sets the two 2-bit fields of the object's sub-object byte (unk1F) to low and high, stores high
  * in unk23C and clears bit 4 of flags20D. */
@@ -672,13 +598,6 @@ void obj_set_base_table(struct FieldObj *obj, u32 flags)
         heap_free_b(obj);
 }
 
-struct FieldHalf358
-{
-    u16 lo4 : 4;
-    u16 mid8 : 8;
-    u16 hi4 : 4;
-};
-
 struct FieldBits352
 {
     u8 b0 : 1;
@@ -801,19 +720,6 @@ struct FieldSpr16
     u8 unk16;
     u8 unk17;
 };
-
-struct FieldByte7
-{
-    u8 low : 7;
-    u8 b7 : 1;
-} __attribute__((packed));
-
-struct FieldByte6
-{
-    u8 low6 : 6;
-    u8 bit6 : 1;
-    u8 high1 : 1;
-} __attribute__((packed));
 
 struct FieldHalf350
 {
@@ -1260,19 +1166,6 @@ enum UnitState
     UNIT_STATE_4 = 4, // stage 4 (obj_enter_stage4), sprite 0x103B/0x103C/0x1052
     UNIT_STATE_5 = 5, // obj_enter_stage4_slot
     UNIT_STATE_A = 0xA, // obj_enter_stage4_aux
-};
-
-struct Bit4Byte
-{
-    u8 lo4 : 4;
-    u8 bit4 : 1;
-    u8 rest : 3;
-};
-
-struct Lo3Byte
-{
-    u8 lo3 : 3;
-    u8 rest : 5;
 };
 
 extern u8 gAuxOffsetTable[];

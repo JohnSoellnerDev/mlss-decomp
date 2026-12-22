@@ -21,7 +21,6 @@
 #include "struct/world.h"
 #include "system/mt19937.h"
 #include "globals.h"
-#include "struct/actor_flags78.h"
 
 extern s32 gArcSpanX[];
 extern s32 gArcSpanY[];
@@ -48,13 +47,13 @@ void obj_spawn_part_start(struct Actor *obj)
                       obj->sprite->oam.bits.flipX, one = 1);
     if (obj->child != NULL)
     {
-        ((struct ActorFlags78 *)&child->flags78)->kind = 1;
+        child->flags78.bits.kind = 1;
         child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
         child->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
     }
     else
     {
-        ((struct ActorFlags78 *)&child->flags78)->kind = 1;
+        child->flags78.bits.kind = 1;
         child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
         child->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
     }
@@ -74,18 +73,18 @@ void obj_spawn_part_start(struct Actor *obj)
     child->dh = child->baseZ / 0x100;
     a = &gWorld->slots[HERO_SLOT_A]->body;
     bPart = gWorld->slots[HERO_SLOT_B]->body.part;
-    if (bPart->slot >= 0 || a->part->slot >= 0)
+    if (bPart->id >= 0 || a->part->id >= 0)
     {
         part = a->part;
-        if (part->slot < 0)
+        if (part->id < 0)
         {
-            dx = part->targetX + 0x2800 - (child->dx << 8);
-            dy = part->targetY - (child->dy << 8);
+            dx = part->homeX + 0x2800 - (child->dx << 8);
+            dy = part->homeY - (child->dy << 8);
         }
         else
         {
-            dx = bPart->targetX + 0x2800 - (child->dx << 8);
-            dy = bPart->targetY - (child->dy << 8);
+            dx = bPart->homeX + 0x2800 - (child->dx << 8);
+            dy = bPart->homeY - (child->dy << 8);
         }
     }
     else
@@ -337,8 +336,8 @@ void obj_aim_at_owner_then_wait(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         u8 *flagsPtr;
-        obj->targetX = obj->owner->part->targetX + 0x3800;
-        obj->targetY = obj->owner->part->targetY;
+        obj->targetX = obj->owner->part->homeX + 0x3800;
+        obj->targetY = obj->owner->part->homeY;
         obj->targetZ = obj->baseZ;
         flagsPtr = &obj->flags.byte;
         *flagsPtr |= 0x20;
@@ -362,8 +361,8 @@ void obj_wait_slot_then_follow(struct Actor *obj)
         u8 *flags;
         sound_stop_song(0x11C);
         sprite_set_action(obj, 4, 0, 0);
-        obj->targetX = obj->owner->part->targetX + 0x1600;
-        obj->targetY = obj->owner->part->targetY;
+        obj->targetX = obj->owner->part->homeX + 0x1600;
+        obj->targetY = obj->owner->part->homeY;
         obj->targetZ = obj->baseZ;
         flags = &obj->flags.byte;
         *flags |= 0x20; /* target is absolute, not relative to the current position */
@@ -398,8 +397,8 @@ void obj_follow_owner_step(struct Actor *obj)
 
             sprite_set_action(obj, 5, 0, 0);
             obj->targetZ = obj->param9C;
-            obj->targetX = obj->owner->part->targetX;
-            obj->targetY = obj->owner->part->targetY;
+            obj->targetX = obj->owner->part->homeX;
+            obj->targetY = obj->owner->part->homeY;
             obj->dx = base_to_px(obj->baseX);
             obj->dy = base_to_px(obj->baseY);
             obj->dh = base_to_px(obj->baseZ);
@@ -431,8 +430,8 @@ void obj_follow_owner_step(struct Actor *obj)
             u8 *flagsPtr;
 
             rnd = mt19937_next();
-            obj->targetX = obj->owner->part->targetX + 0x2600 + ((rnd & 0x1D) << 8);
-            obj->targetY = obj->owner->part->targetY;
+            obj->targetX = obj->owner->part->homeX + 0x2600 + ((rnd & 0x1D) << 8);
+            obj->targetY = obj->owner->part->homeY;
             obj->targetZ = obj->baseZ;
             flagsPtr = &obj->flags.byte;
             *flagsPtr |= 0x20;
@@ -448,8 +447,8 @@ static inline struct Actor *spawn_land_child(struct Actor *obj, struct ActorPart
                                              s32 sp8)
 {
     struct ActorPart *part = obj->part;
-    return obj_spawn(part, kind, base_to_px(ownerData->targetX), base_to_px(ownerData->targetY),
-                     base_to_px(ownerData->targetH), ((u32)obj->sprite->oam.bytes[1] << 25) >> 31, sp8);
+    return obj_spawn(part, kind, base_to_px(ownerData->homeX), base_to_px(ownerData->homeY),
+                     base_to_px(ownerData->homeZ), ((u32)obj->sprite->oam.bytes[1] << 25) >> 31, sp8);
 }
 
 static inline void land_effect(struct Actor *obj, struct Actor *child, u32 id)
@@ -491,7 +490,7 @@ void part_arc_land_spawn(struct Actor *obj)
             owner = obj->owner;
             owner->state = actor_landing_idle;
             ownerData = owner->part;
-            ownerAltMode = (ownerData->unk11E & 3) != 0;
+            ownerAltMode = (ownerData->status & 3) != 0;
             variant = obj->targetX;
             switch (variant)
             {
@@ -578,7 +577,7 @@ void part_arc_land_spawn(struct Actor *obj)
             }
 
             obj->child = child;
-            ((struct Flags78Bits *)&child->flags78)->kind = 1;
+            child->flags78.bits.kind = 1;
             inherit_flags_77(obj, child);
             child->handler68 = on_arrive;
             child->anim = obj->anim;
@@ -684,8 +683,8 @@ void obj_restart_follow(struct Actor *obj)
     if (index == 0)
     {
         u8 *flags;
-        obj->targetX = obj->owner->part->targetX + 0x1600;
-        obj->targetY = obj->owner->part->targetY;
+        obj->targetX = obj->owner->part->homeX + 0x1600;
+        obj->targetY = obj->owner->part->homeY;
         obj->targetZ = obj->baseZ;
         flags = &obj->flags.byte;
         *flags |= 0x20;
@@ -702,7 +701,7 @@ u32 obj_owner_slot_mode2(struct Actor *obj)
        has a slot (1) or none (0, slot == -1), then wait for the owner to free up
        in obj_wait_free_action2_follow. Returns 1. */
     obj->paramA0 = 2;
-    if (obj->owner->part->slot == -1)
+    if (obj->owner->part->id == -1)
     {
         obj->param9C = 0;
     }
@@ -719,7 +718,7 @@ u32 obj_owner_slot_mode2(struct Actor *obj)
 u32 obj_owner_slot_mode1(struct Actor *obj)
 {
     obj->paramA0 = 1;
-    if (obj->owner->part->slot == -1)
+    if (obj->owner->part->id == -1)
     {
         obj->param9C = 0;
     }
@@ -736,7 +735,7 @@ u32 obj_owner_slot_mode1(struct Actor *obj)
 u32 obj_owner_slot_mode0(struct Actor *obj)
 {
     obj->paramA0 = 0;
-    if (obj->owner->part->slot == -1)
+    if (obj->owner->part->id == -1)
     {
         obj->param9C = 0;
     }
@@ -807,7 +806,7 @@ void obj_spawn_arc_child(struct Actor *obj)
         child = obj_spawn(obj->part, 0x4106, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
                           obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
-        ((struct Flags78Bits *)&child->flags78)->kind = 1;
+        child->flags78.bits.kind = 1;
         inherit_flags_77(obj, child);
         child->handler68 = on_arrive;
         child->anim = obj->anim;
@@ -818,8 +817,8 @@ void obj_spawn_arc_child(struct Actor *obj)
         child->timer = 0;
 
         // Start (dx, dy, dh, whole units) and target (8.8 fixed point) of the flight.
-        child->targetX = obj->owner->part->targetX + 0x3600;
-        child->targetY = obj->owner->part->targetY;
+        child->targetX = obj->owner->part->homeX + 0x3600;
+        child->targetY = obj->owner->part->homeY;
         child->targetZ = child->baseZ;
         child->dx = child->baseX / 0x100;
         child->dy = child->baseY / 0x100;
@@ -873,7 +872,7 @@ void obj_child_arc_land(struct Actor *obj)
     if (base_to_px(obj->posZ) <= 8)
     {
         obj->posZ = 8;
-        obj->posY = obj->owner->part->targetY + 2;
+        obj->posY = obj->owner->part->homeY + 2;
         effect = 0x10A5;
         px = base_to_px(obj->baseX);
         py = base_to_px(obj->baseY);
@@ -907,8 +906,8 @@ void obj_wait_free_action5(struct Actor *obj)
     {
         u8 *flags;
         sprite_set_action(obj, 5, 0, 0);
-        obj->targetX = obj->owner->part->targetX + 0x3800;
-        obj->targetY = obj->owner->part->targetY;
+        obj->targetX = obj->owner->part->homeX + 0x3800;
+        obj->targetY = obj->owner->part->homeY;
         obj->targetZ = obj->baseZ;
         flags = &obj->flags.byte;
         *flags |= 0x20;
@@ -946,7 +945,7 @@ void obj_spawn_child_append(struct Actor *obj)
             } while (tail != NULL);
         }
         tail->child = spawned;
-        ((struct Flags78Bits *)&spawned->flags78)->kind = 1;
+        spawned->flags78.bits.kind = 1;
         inherit_flags_77(obj, spawned);
         spawned->handler68 = on_arrive;
         spawned->anim = obj->anim;

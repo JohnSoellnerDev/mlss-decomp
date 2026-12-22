@@ -8,8 +8,6 @@
 #include "struct/sprite_node.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/mode_bits.h"
-#include "struct/byte_bit7.h"
 #include "struct/sys.h"
 #include "structs.h"
 #include "actor/actor_candidates.h"
@@ -134,7 +132,7 @@ void start_child_chain(struct Actor *body)
                     child->paramA4 = *srcA4;
                     child->anim = body->anim;
                     child->flags.bits.bit0 = 0;
-                    bits = &child->flags78;
+                    bits = &child->flags78.byte;
                     *bits = (*bits & 0x1F) | 0x40;
                     child->savedState = NULL;
                     child->state = place_beside_partner;
@@ -376,7 +374,7 @@ typedef void (*BodyFunc)(struct Actor *body);
 #define HERO_ON_FIELD(mode) ((6 & (mode)) == 2)
 
 /* ActorData.poseOfs is -1 for the hero driven by the A button, else the B button */
-#define HERO_BUTTON(data) (((data)->slot == -1) ? A_BUTTON : B_BUTTON)
+#define HERO_BUTTON(data) (((data)->id == PART_ID_MARIO) ? A_BUTTON : B_BUTTON)
 
 /* Float parts falling: the parts sit on a ring around the body's base, the ring's radius being the body's height,
  * which falls under gravity. Parts that reach the ground are released from the list; a part on screen keeps the
@@ -445,18 +443,19 @@ void orbit_parts_falling(struct Actor *body)
     dy = (partner->baseY - body->targetY) / 0x100;
     dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * (dy * 4));
     if (dist - 8 < height_px && height_px < dist + 8 && partner->baseZ <= 0x7FF &&
-        (partner->mode & 0x86) == 2)
+        (partner->mode.byte & 0x86) == 2)
     {
         partner_link_update(body, partner, 0xFF);
     }
-    cand_data = (struct ActorPart *)active_candidate((struct Rec *)partner->part);
+    cand_data = active_candidate(partner->part);
     if (cand_data != NULL)
     {
         cand = &cand_data->body;
         dx = (cand->baseX - body->targetX) / 0x100;
         dy = (cand->baseY - body->targetY) / 0x100;
         dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * (dy * 4));
-        if (dist - 8 < height_px && height_px < dist + 8 && cand->baseZ <= 0x7FF && (cand->mode & 0x86) == 2)
+        if (dist - 8 < height_px && height_px < dist + 8 && cand->baseZ <= 0x7FF &&
+            (cand->mode.byte & 0x86) == 2)
         {
             partner_link_update(body, cand, 0xFF);
         }
@@ -578,11 +577,11 @@ void orbit_parts_gentle(struct Actor *body)
     dy = (partner->baseY - body->targetY) / 0x100;
     dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * (dy * 4));
     if (dist - 8 < height_px && height_px < dist + 8 && partner->baseZ <= 0x7FF &&
-        (partner->mode & 0x86) == 2)
+        (partner->mode.byte & 0x86) == 2)
     {
         partner_link_update(body, partner, 0xFF);
     }
-    candData = (struct ActorPart *)active_candidate((struct Rec *)partner->part);
+    candData = active_candidate(partner->part);
     if (candData != NULL)
     {
         cand = &candData->body;
@@ -590,7 +589,7 @@ void orbit_parts_gentle(struct Actor *body)
         dy = (cand->baseY - body->targetY) / 0x100;
         dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * (dy * 4));
         if (dist - 8 < height_px && height_px < dist + 8 && cand->baseZ <= 0x7FF &&
-            (candData->body.mode & 0x86) == 2)
+            (candData->body.mode.byte & 0x86) == 2)
         {
             partner_link_update(body, cand, 0xFF);
         }
@@ -762,11 +761,11 @@ void place_by_heroes(struct Actor *body)
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
     sprite_set_action(body, 8, 0, 0);
-    if (!HERO_ON_FIELD(heroA->mode))
+    if (!HERO_ON_FIELD(heroA->mode.byte))
     {
         y = heroB->baseY / 0x100;
     }
-    else if (!HERO_ON_FIELD(heroB->mode))
+    else if (!HERO_ON_FIELD(heroB->mode.byte))
     {
         y = heroA->baseY / 0x100;
     }
@@ -812,7 +811,7 @@ void hero_helper_spawn(struct Actor *body)
         for (slot = HERO_SLOT_A; slot <= HERO_SLOT_B; slot++)
         {
             hero = &gWorld->slots[slot]->body;
-            if (HERO_ON_FIELD(hero->mode))
+            if (HERO_ON_FIELD(hero->mode.byte))
             {
                 child = obj_spawn_linked(hero, 0x208E, NULL);
                 flagsPtr = &child->flags.byte;
@@ -851,11 +850,11 @@ void hero_pair_link(struct Actor *body)
         heroA = &gWorld->slots[HERO_SLOT_A]->body;
         heroB = &gWorld->slots[HERO_SLOT_B]->body;
         /* keep waiting while an attachment is still growing */
-        if (HERO_ON_FIELD(heroA->mode) && heroA->child->state != NULL)
+        if (HERO_ON_FIELD(heroA->mode.byte) && heroA->child->state != NULL)
         {
             return;
         }
-        if (HERO_ON_FIELD(heroB->mode) && heroB->child->state != NULL)
+        if (HERO_ON_FIELD(heroB->mode.byte) && heroB->child->state != NULL)
         {
             return;
         }
@@ -864,9 +863,9 @@ void hero_pair_link(struct Actor *body)
     for (slot = HERO_SLOT_A; slot <= HERO_SLOT_B; slot++)
     {
         hero = &gWorld->slots[slot]->body;
-        if (HERO_ON_FIELD(hero->mode))
+        if (HERO_ON_FIELD(hero->mode.byte))
         {
-            ((struct ModeBits *)&hero->mode)->mode = 0;
+            hero->mode.bits.hold = 0;
             attachment = hero->child;
             if (attachment != NULL)
             {
@@ -921,7 +920,7 @@ void slide_and_settle(struct Actor *body)
     {
         return;
     }
-    if ((hero->unk11E & 0x300) != 0)
+    if ((hero->status & 0x300) != 0)
     {
         return;
     }
@@ -933,9 +932,9 @@ void slide_and_settle(struct Actor *body)
     effect_spawn_at(0xDF, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
     place_targets(body, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, fullScale);
     /* the hero hops: action 5, lifted by 2 pixels */
-    ((struct ModeBits *)&body->part->body.mode)->mode = 0;
+    body->part->body.mode.bits.hold = 0;
     sprite_set_action(&body->part->body, 5, 0, 0);
-    ((struct ModeBits *)&body->part->body.mode)->mode = 1;
+    body->part->body.mode.bits.hold = 1;
     body->part->body.posZ = (body->posZ += 0x200);
     body->state = lower_height_then_slide;
 }
@@ -956,9 +955,9 @@ void lower_height_then_slide(struct Actor *body)
     data->body.posZ = height;
     if (height == 0)
     {
-        ((struct ModeBits *)&data->body.mode)->mode = 0;
+        data->body.mode.bits.hold = 0;
         sprite_set_action(&body->part->body, 0, 0, 0);
-        ((struct ModeBits *)&body->part->body.mode)->mode = 1;
+        body->part->body.mode.bits.hold = 1;
         body->state = slide_and_settle;
     }
 }
@@ -989,9 +988,9 @@ u32 reset_heroes_mode(struct Actor *body)
     for (slot = HERO_SLOT_A; slot <= HERO_SLOT_B; slot++)
     {
         hero = &gWorld->slots[slot]->body;
-        if (HERO_ON_FIELD(hero->mode))
+        if (HERO_ON_FIELD(hero->mode.byte))
         {
-            ((struct ModeBits *)&hero->mode)->mode = 1;
+            hero->mode.bits.hold = 1;
         }
     }
     body->state = place_by_heroes;

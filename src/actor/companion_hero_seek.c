@@ -5,7 +5,6 @@
 #include "struct/hero_work.h"
 #include "struct/sprite.h"
 #include "struct/actor_part.h"
-#include "struct/half_bit0.h"
 #include "struct/world.h"
 #include "struct/actor.h"
 #include "structs.h"
@@ -38,13 +37,6 @@ struct PoseTimer
 
 /* Actor.flags bit: state_stack_advance_progress has reached the end (progress > 0x3FFF) */
 #define PROGRESS_FULL 0x4000
-
-struct ModeByte
-{
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
-};
 
 typedef void (*BodyFunc)(struct Actor *);
 
@@ -213,7 +205,7 @@ void seek_hero(struct Actor *body)
 
         hero = gWorld->slots[HERO_SLOT_A + i];
         heroBody = &hero->body;
-        if ((heroBody->mode & 6) != 2)
+        if ((heroBody->mode.byte & 6) != 2)
             continue;
         if (heroBody->baseZ < 0)
             continue;
@@ -232,8 +224,8 @@ void seek_hero(struct Actor *body)
             heroBody->dh = 0;
         link = (struct Sprite *)spawn_obj_by_id(0x40C1, 0, 2, 1);
         sprite_entry_update(link);
-        frame = ((u8 *)body->sprite)[0x23] + 1;
-        if (frame == ((u8 *)body->sprite)[0x25])
+        frame = body->sprite->frame + 1;
+        if (frame == body->sprite->frameCount)
             frame = 0;
         obj_load_record(link, 0, frame, NULL, 0);
         body->paramA8 = (s32)link;
@@ -245,7 +237,7 @@ void seek_hero(struct Actor *body)
         body->owner = heroBody;
         heroBody->owner = body;
         heroBody->motionSpeed = body->motionSpeed;
-        moveMode = heroBody->mode & 6;
+        moveMode = heroBody->mode.byte & 6;
         if (moveMode == 2 || moveMode == 4)
             heroBody->state = fall_and_release;
         break;
@@ -277,7 +269,7 @@ void seek_hero(struct Actor *body)
             }
             body->rate--;
             body->unk1E = 0;
-            moveMode = body->mode & 6;
+            moveMode = body->mode.byte & 6;
             if (moveMode == 2 || moveMode == 4)
                 body->state = follow_focus_then_pose;
         }
@@ -333,9 +325,9 @@ void place_at_focus_y(struct Actor *body)
     if (body->owner->child == NULL)
     {
         gBldAlphaShadow = 0x808; /* EVB 8, EVA 8 */
-        sprite_set_action(body, 0, gActionCodes[world->flagsC.byte >> 7][0][0] + ~body->part->slot, 0);
+        sprite_set_action(body, 0, gActionCodes[world->flagsC.byte >> 7][0][0] + ~body->part->id, 0);
         body->sprite->flags.bits.hold = 1;
-        body->baseZ = body->posZ = ((obj_last_y((*pworld)->focus24C) << 16) >> 8) + body->part->targetY;
+        body->baseZ = body->posZ = ((obj_last_y((*pworld)->focus24C) << 16) >> 8) + body->part->homeY;
         if (body->part->hp != 0)
         {
             place_targets(body, body->baseX / 0x100, body->baseY / 0x100, 0, -1);
@@ -559,9 +551,9 @@ void choose_hero_target(struct Actor *body)
         sprite_set_action(body, 0, 0, 0);
     if (body->flags.byte & ACTOR_MOTION_DONE)
     {
-        if (target == heroA && ((struct ModeByte *)&heroB->mode)->mode == 1)
+        if (target == heroA && heroB->mode.bits.side == 1)
             target = heroB;
-        else if (target == heroB && ((struct ModeByte *)&heroA->mode)->mode == 1)
+        else if (target == heroB && heroA->mode.bits.side == 1)
             target = heroA;
         else
             target = NULL;
@@ -741,7 +733,7 @@ void link_anim3_a(struct Actor *body)
 {
     struct Actor *partner = body->owner;
 
-    if (partner->baseZ == 0 && (partner->mode & 0x3E) == 2)
+    if (partner->baseZ == 0 && (partner->mode.byte & 0x3E) == 2)
     {
         partner_link_update(body, partner, 0xFF);
     }
@@ -760,7 +752,7 @@ void link_anim3_b(struct Actor *body)
 {
     struct Actor *partner = body->owner;
 
-    if (partner->baseZ == 0 && (partner->mode & 0x3E) == 2)
+    if (partner->baseZ == 0 && (partner->mode.byte & 0x3E) == 2)
     {
         partner_link_update(body, partner, 0xFF);
     }
@@ -825,7 +817,7 @@ void attach_to_heroes(struct Actor *body)
     if (body->flags.byte & ACTOR_MOTION_DONE)
     {
         effect_spawn_at(0x11F0, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
-        if ((heroA->body.mode & 6) == 2)
+        if ((heroA->body.mode.byte & 6) == 2)
         {
             body->owner = bodyA;
             strike = obj_spawn_linked(body, ART_HERO_STRIKE, bodyA);
@@ -833,7 +825,7 @@ void attach_to_heroes(struct Actor *body)
             strike->state = firstState;
             firstState(strike);
         }
-        if ((heroB->body.mode & 6) == 2)
+        if ((heroB->body.mode.byte & 6) == 2)
         {
             body->owner = bodyB;
             strike = obj_spawn_linked(body, ART_HERO_STRIKE, bodyB);
@@ -857,7 +849,7 @@ void fx_at_partner_link(struct Actor *body)
         sprite_set_action(body, 2, ART_HERO_STRIKE, 0);
         body->sprite->flags.bits.mode = 1;
         effect_spawn_at(0x1202, partner->posX / 0x100, partner->posY / 0x100, 0, partner);
-        if (partner->baseZ == 0 && (partner->mode & 0x3E) == 2)
+        if (partner->baseZ == 0 && (partner->mode.byte & 0x3E) == 2)
         {
             partner_link_update(body, partner, 0xFF);
         }
@@ -1101,7 +1093,7 @@ void set_focus_pos_a(struct Actor *body)
     body->baseX = startX;
     body->posZ = 0x7800;
     body->baseZ = 0x7800;
-    body->flags78 = (body->flags78 & 0x1F) | 0x20;
+    body->flags78.byte = (body->flags78.byte & 0x1F) | 0x20;
     if (body->part->hp != 0)
     {
         destX = (s16)obj_last_x(gWorld->focus24C) + 0xE0;
@@ -1323,7 +1315,7 @@ void free_data_done(struct Actor *body)
     if (body->child == NULL)
     {
         release_object(body->part);
-        task_list_remove((struct RingNode *)body->part);
+        task_list_remove(body->part);
     }
 }
 

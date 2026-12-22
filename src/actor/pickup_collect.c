@@ -15,12 +15,6 @@
 
 struct TileObj;
 
-struct CharSpeedS
-{
-    u8 filler0[0x14];
-    s16 unk14;
-};
-
 struct SubObj *obj_get_sprite(void *obj);
 void obj_create_sprite(void *obj, u32 zero);
 void obj_set_sprite_kind(void *obj, u32 kind);
@@ -83,7 +77,7 @@ u32 obj_behavior_e1a0(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
     case OBJ_MSG_JUMP_TO_HERO_A:
         if (obj->state == PICKUP_LANDING)
             return OBJ_KEEP;
-        obj->velX = (gGamePtr->charA->x + ((struct CharSpeedS *)gGamePtr->charA)->unk14 * 90 - obj->x) / 90;
+        obj->velX = (gGamePtr->charA->x + (s16)gGamePtr->charA->unk14 * 90 - obj->x) / 90;
         obj->velY = 0xFE70;
         obj->state = PICKUP_LANDING;
         return OBJ_KEEP;
@@ -215,7 +209,7 @@ u32 obj_behavior_e160(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
     case OBJ_MSG_JUMP_TO_HERO_A:
         if (obj->state == PICKUP_LANDING)
             return OBJ_KEEP;
-        obj->velX = (gGamePtr->charA->x + ((struct CharSpeedS *)gGamePtr->charA)->unk14 * 90 - obj->x) / 90;
+        obj->velX = (gGamePtr->charA->x + (s16)gGamePtr->charA->unk14 * 90 - obj->x) / 90;
         obj->velY = PICKUP_JUMP_SPEED;
         obj->state = PICKUP_LANDING;
         return OBJ_KEEP;

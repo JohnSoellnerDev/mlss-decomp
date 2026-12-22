@@ -160,7 +160,7 @@ void update_obj_sprite_pos(struct GroupObj *obj, u32 camX, u32 camY)
             spriteB2->y = screenY;
             spriteA2->y = screenY;
             spriteA3 = obj->unk10;
-            screenY = (obj->unk3C >> 8) + *(u16 *)&spriteA3->y;
+            screenY = (obj->unk3C >> 8) + (u16)spriteA3->y;
         }
         else
         {
@@ -1549,7 +1549,7 @@ void obj_wait_children_done(struct GroupObj *obj)
  * when flags bit 0 is set. The register variable pins the group in r5, which the match needs. */
 void obj_run_children3_free(struct GroupObj *group, u32 flags)
 {
-    register struct GroupObj **slot asm("r4") = (struct GroupObj **)(&group->unk4);
+    register struct GroupObj **slot asm("r4") = &group->unk4;
     obj_run_behavior(group->unk4);
     obj_run_behavior(slot[1]);
     obj_run_behavior((struct GroupObj *)group->unkC);

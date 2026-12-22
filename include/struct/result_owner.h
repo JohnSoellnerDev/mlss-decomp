@@ -13,7 +13,7 @@ struct ResultOwner
     u32 unk0;
     void (*state)(struct ResultOwner *);
     struct Sprite *sprite;
-    struct Figure *fig;
+    struct ActorPart *fig;
     s16 timer;
     s16 posX;
     s16 posY;

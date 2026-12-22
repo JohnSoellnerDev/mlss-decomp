@@ -3,8 +3,6 @@
 
 #include "global.h"
 #include "struct/actor.h"
-#include "struct/action_bits.h"
-#include "struct/half_bit0.h"
 #include "struct/draw_node.h"
 #include "struct/sprite_node.h"
 #include "struct/sys.h"
@@ -26,13 +24,6 @@
 #include "system/link_window.h"
 #include "system/mt19937.h"
 #include "globals.h"
-
-struct HalfBits1_2
-{
-    u16 lo : 1;
-    u16 bits1_2 : 2;
-    u16 hi : 13;
-};
 
 /* gSys offsets: two 1 KiB OAM buffers, and the byte whose bit 3 picks the one being filled */
 #define SYS_OAM_BUFFER 0x80
@@ -68,7 +59,7 @@ void obj_begin_chain(struct Actor *obj)
         child->targetY = child->baseY;
         child->targetZ = child->baseZ;
         child->drawGroup = 0;
-        ((struct HalfBits1_2 *)&child->mode)->bits1_2 = 3;
+        child->mode.bits.side = 3;
         child->owner = obj->owner;
         child->param9C = obj->param9C;
         child->paramA0 = obj->paramA0;
@@ -88,9 +79,9 @@ void obj_begin_chain(struct Actor *obj)
         *nextLink = NULL;
         child->state = chain_link_step;
         ownerPart = obj->owner->part;
-        obj->targetX = ownerPart->targetX;
-        obj->targetY = ownerPart->targetY;
-        obj->targetZ = ownerPart->targetH;
+        obj->targetX = ownerPart->homeX;
+        obj->targetY = ownerPart->homeY;
+        obj->targetZ = ownerPart->homeZ;
         set_slot_value(0x10B, -1);
         obj->state = obj_chain_wait;
     }
@@ -236,7 +227,7 @@ void chain_link_step(struct Actor *obj)
     sprite_set_action(child, 1, 0, 0);
     child->drawGroup = 0xFF;
     child->flags.bits.bit0 = 1;
-    ((struct ActionBits *)&child->mode)->mode = 3;
+    child->mode.bits.side = 3;
     child->owner = partObj->owner;
     child->anim = partObj->anim;
     obj_list_push_arg(child, NULL);
@@ -292,7 +283,7 @@ void obj_chain_cull(struct Actor *obj)
 {
     s32 t;
 
-    if (((obj->owner->mode & 0x80) == 0) && obj->owner->posZ == 0)
+    if (((obj->owner->mode.byte & 0x80) == 0) && obj->owner->posZ == 0)
     {
         partner_link_update(obj, obj->owner, 0xFF);
     }
@@ -334,7 +325,7 @@ void obj_chain_wait(struct Actor *obj)
    from placing (paramA0 = 1) and moves it to obj_place_and_notify. */
 u32 obj_check_target_slot(struct Actor *obj)
 {
-    if (obj->owner->part->slot == -1)
+    if (obj->owner->part->id == -1)
     {
         obj->param9C = 0;
     }
@@ -351,7 +342,7 @@ u32 obj_check_target_slot(struct Actor *obj)
    random 2 or 3, and the object waits for the ready action 2 state. */
 u32 step_random_wait_ready(struct Actor *obj)
 {
-    if (obj->owner->part->slot == -1)
+    if (obj->owner->part->id == -1)
     {
         obj->param9C = 0;
     }
@@ -548,9 +539,9 @@ void obj_alloc_anim(struct Actor *obj)
     for (i = 1; i <= 4; i++)
     {
         gChainNodePosTable[i][0] =
-            obj->owner->part->targetX / 0x100 + gAnimOffsetTableA[obj->paramA8][i - 1][0];
+            obj->owner->part->homeX / 0x100 + gAnimOffsetTableA[obj->paramA8][i - 1][0];
         gChainNodePosTable[i][1] =
-            obj->owner->part->targetY / 0x100 + gAnimOffsetTableA[obj->paramA8][i - 1][1];
+            obj->owner->part->homeY / 0x100 + gAnimOffsetTableA[obj->paramA8][i - 1][1];
     }
     init_anim_record(gBuildAnimRecord, gChainNodePosTable, 5, gAnimTableSpeed[obj->paramA8]);
     obj->state = obj_poll_anim;
@@ -635,7 +626,7 @@ void obj_idle_action8(struct Actor *obj)
  * paramA8 is a random 0-2. Then it waits for its place (obj_wait_ready_place). Returns 1 (done). */
 u32 obj_random_action(struct Actor *obj)
 {
-    if (obj->owner->part->slot == -1)
+    if (obj->owner->part->id == -1)
     {
         obj->param9C = 0;
     }
@@ -746,8 +737,8 @@ void obj_motion_from_owner(struct Actor *obj)
     {
         struct Actor *owner = obj->owner;
 
-        obj->targetX = owner->part->targetX + 0x2000;
-        obj->targetY = owner->part->targetY + 0x100;
+        obj->targetX = owner->part->homeX + 0x2000;
+        obj->targetY = owner->part->homeY + 0x100;
         obj->targetZ = obj->baseZ;
         set_motion_absolute(obj);
         obj->motionSpeed = 0x100;
@@ -879,7 +870,7 @@ u32 obj_lookup_action1(struct Actor *obj, struct Actor *partner)
         return status;
     }
     resolve_contact_action(partner, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                           partner->part->slot != -1 ? 0x13 : 0x12);
+                           partner->part->id != -1 ? 0x13 : 0x12);
     sprite_set_action(obj, 1, 0, 0);
     obj->targetX = 0x1E;
     obj->state = obj_counter_release;

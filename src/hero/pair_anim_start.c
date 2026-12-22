@@ -40,7 +40,7 @@ s32 hero_pair_start_c(struct Actor *body)
     struct Party **party = &gParty;
 
     data = body->part;
-    pose = data->slot;
+    pose = data->id;
     poseRecord = (*party)->bros - (pose + 1);
     data->damageScale = poseRecord->unk2A;
     world = gWorld;
@@ -90,13 +90,12 @@ void hero_pair_place_mirror(struct Actor *body)
     if (ACTOR_ACTIVE(heroB))
     {
         data = heroB->part;
-        place_targets(heroB, data->targetX / 0x100 + 0x14, data->targetY / 0x100 - 0x10,
-                      data->targetH / 0x100, -1);
+        place_targets(heroB, data->homeX / 0x100 + 0x14, data->homeY / 0x100 - 0x10, data->homeZ / 0x100, -1);
         set_motion_start(heroB, 0x200);
     }
     if (ACTOR_ACTIVE(heroB))
     {
-        if (heroB->part->slot == -1)
+        if (heroB->part->id == -1)
         {
             sprite_set_action(heroB, 0, 0x2002, 0);
         }
@@ -117,13 +116,12 @@ void hero_pair_place_mirror(struct Actor *body)
     if (ACTOR_ACTIVE(heroA))
     {
         data = heroA->part;
-        place_targets(heroA, data->targetX / 0x100 - 0x14, data->targetY / 0x100 + 0x10,
-                      data->targetH / 0x100, -1);
+        place_targets(heroA, data->homeX / 0x100 - 0x14, data->homeY / 0x100 + 0x10, data->homeZ / 0x100, -1);
         set_motion_start(heroA, 0x200);
     }
     if (ACTOR_ACTIVE(heroA))
     {
-        if (heroA->part->slot == -1)
+        if (heroA->part->id == -1)
         {
             sprite_set_action(heroA, 0, 0x2002, 0);
         }
@@ -388,7 +386,7 @@ void hero_b_active_link_partner(struct Actor *body)
         resolve_contact_action(body_b, partner, 0, 0, 0x0403208A);
         body_b->count++;
         partnerData = partner->part;
-        if (partnerData->hp > 0 || (partnerData->unk111 & 2) != 0)
+        if (partnerData->hp > 0 || (partnerData->flags111.byte & 2) != 0)
         {
             /* partner's spot, 24.8 fixed point to whole units */
             fxX = partner->baseX / 0x100 + partner->ofsX;
@@ -449,12 +447,12 @@ void hero_pair_place_finish_b_sprite(void)
         {
             /* home position, 24.8 fixed point to whole units */
             data = body_b->part;
-            place_targets(body_b, data->targetX / 0x100, data->targetY / 0x100, data->targetH / 0x100, -1);
+            place_targets(body_b, data->homeX / 0x100, data->homeY / 0x100, data->homeZ / 0x100, -1);
             set_motion_start(body_b, 0x400);
         }
         if (ACTOR_ACTIVE(body_b))
         {
-            if (body_b->part->slot == -1)
+            if (body_b->part->id == -1)
                 sprite_set_action(body_b, 0, 0x2002, 0);
             else
                 sprite_set_action(body_b, 0, 0x204F, 0);
@@ -476,12 +474,12 @@ void hero_pair_place_finish_b_sprite(void)
         if (ACTOR_ACTIVE(body_a))
         {
             data = body_a->part;
-            place_targets(body_a, data->targetX / 0x100, data->targetY / 0x100, data->targetH / 0x100, -1);
+            place_targets(body_a, data->homeX / 0x100, data->homeY / 0x100, data->homeZ / 0x100, -1);
             set_motion_start(body_a, 0x400);
         }
         if (ACTOR_ACTIVE(body_a))
         {
-            if (body_a->part->slot == -1)
+            if (body_a->part->id == -1)
                 sprite_set_action(body_a, 0, 0x2002, 0);
             else
                 sprite_set_action(body_a, 0, 0x204F, 0);

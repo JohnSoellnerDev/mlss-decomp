@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/actor_cands.h"
 #include "struct/actor.h"
-#include "struct/actor_cand.h"
 #include "struct/world.h"
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
@@ -30,7 +29,7 @@
 void spawn_actor_children(struct Actor *obj)
 {
     struct Actor *children[2];
-    struct ActorCand *bro;
+    struct ActorPart *bro;
     s32 i;
 
     if (obj->sprite->flags.bits.animDone)
@@ -38,10 +37,10 @@ void spawn_actor_children(struct Actor *obj)
         sprite_set_action(obj, 3, 0, 0);
         for (i = 0; i < 2; i++)
         {
-            bro = (struct ActorCand *)((struct ActorCands *)gWorld)->actors[i + 6];
+            bro = (struct ActorPart *)((struct ActorCands *)gWorld)->actors[i + 6];
             children[i] =
-                obj_spawn(obj->part, 0x4047, bro->obj.part->targetX / 0x100, bro->obj.part->targetY / 0x100,
-                          bro->obj.part->targetH / 0x100 + 0x28, 0, 1);
+                obj_spawn(obj->part, 0x4047, bro->body.part->homeX / 0x100, bro->body.part->homeY / 0x100,
+                          bro->body.part->homeZ / 0x100 + 0x28, 0, 1);
             sprite_set_action(children[i], obj->param9C, 0, 0);
             children[i]->child = obj->child;
             obj->child = children[i];
@@ -83,9 +82,9 @@ void spawn_child_8031(struct Actor *obj)
     {
         sprite_set_action(obj, 5, 0, 0);
         part = obj->part;
-        x = part->targetX / 0x100;
-        y = part->targetY / 0x100;
-        h = part->targetH / 0x100;
+        x = part->homeX / 0x100;
+        y = part->homeY / 0x100;
+        h = part->homeZ / 0x100;
         digit = obj_spawn(part, digitType, x, y, h + 0x40, 0, 1);
         sprite_set_action(digit, obj->paramA0, 0, 0);
         digit->child = obj->child;
@@ -128,8 +127,8 @@ void spawn_child_4046(struct Actor *obj)
     {
         sprite_set_action(obj, 7, 0, 0);
         effect_spawn_at(0x2503, obj->baseX / 0x100, obj->baseY / 0x100 + 5, obj->baseZ / 0x100, obj);
-        child = obj_spawn(obj->part, 0x4046, obj->part->targetX / 0x100 - 72, obj->part->targetY / 0x100 + 2,
-                          obj->part->targetH / 0x100, obj->sprite->oam.bits.flipX, 1);
+        child = obj_spawn(obj->part, 0x4046, obj->part->homeX / 0x100 - 72, obj->part->homeY / 0x100 + 2,
+                          obj->part->homeZ / 0x100, obj->sprite->oam.bits.flipX, 1);
         child->child = obj->child;
         obj->child = child;
         child->flags.bits.bit0 = 1;
@@ -186,13 +185,12 @@ void spawn_child_4048_aim(struct Actor *obj)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         place_effect_at_base(obj, 0x2539);
-        child =
-            obj_spawn(obj->part, 0x4048, obj->part->targetX / 0x100 - 0x10, obj->part->targetY / 0x100 + 8,
-                      obj->part->targetH / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
+        child = obj_spawn(obj->part, 0x4048, obj->part->homeX / 0x100 - 0x10, obj->part->homeY / 0x100 + 8,
+                          obj->part->homeZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
         sprite_set_action(child, 2, 0, 0);
         child->child = obj->child;
         obj->child = child;
-        child->flags78 = (child->flags78 & 0x1F) | 0x20;
+        child->flags78.byte = (child->flags78.byte & 0x1F) | 0x20;
         child->flags77.bits.unk77_6 = 0;
         child->flags77.bits.unk77_5 = 0;
         child->handler68 = on_arrive;
@@ -204,8 +202,8 @@ void spawn_child_4048_aim(struct Actor *obj)
         /* spots 3 and 4: wherever the owner is headed */
         if ((u32)(obj->param9C - 3) <= 1)
         {
-            child->targetX = obj->owner->part->targetX;
-            child->targetY = obj->owner->part->targetY;
+            child->targetX = obj->owner->part->homeX;
+            child->targetY = obj->owner->part->homeY;
         }
         else
         {
@@ -222,8 +220,8 @@ void spawn_child_4048_aim(struct Actor *obj)
 
         /* sprite rotation: the angle from the spawn point to the aim spot */
         aimDx = gAimTargetX[obj->param9C] + 0x10;
-        aimDx -= obj->part->targetX / 0x100;
-        aimDy = -8 - obj->part->targetH / 0x100;
+        aimDx -= obj->part->homeX / 0x100;
+        aimDy = -8 - obj->part->homeZ / 0x100;
         child->paramA0 = ((arc_tan2((s16)aimDx, (s16)aimDy) << 16) >> 24) + 0xFFFFC000;
         set_slot_value(0x86, -1);
         obj->state = reset_anim_if_active_c;
@@ -294,16 +292,16 @@ u32 anim_sets_spawn_random_child(struct Actor *obj, u32 lastKindArg)
     switch (kind)
     {
     case 0:
-        child = obj_spawn(obj->part, 0x404A, obj->part->targetX / 0x100 + 0x40, obj->part->targetY / 0x100,
-                          obj->part->targetH / 0x100 + 0xA0, obj->sprite->oam.bits.flipX, 1);
+        child = obj_spawn(obj->part, 0x404A, obj->part->homeX / 0x100 + 0x40, obj->part->homeY / 0x100,
+                          obj->part->homeZ / 0x100 + 0xA0, obj->sprite->oam.bits.flipX, 1);
         break;
     case 1:
-        child = obj_spawn(obj->part, 0x404B, obj->part->targetX / 0x100 + 0x40, obj->part->targetY / 0x100,
-                          obj->part->targetH / 0x100 + 0xA0, obj->sprite->oam.bits.flipX, kind);
+        child = obj_spawn(obj->part, 0x404B, obj->part->homeX / 0x100 + 0x40, obj->part->homeY / 0x100,
+                          obj->part->homeZ / 0x100 + 0xA0, obj->sprite->oam.bits.flipX, kind);
         break;
     default:
-        child = obj_spawn(obj->part, 0x404C, obj->part->targetX / 0x100 + 0x40, obj->part->targetY / 0x100,
-                          obj->part->targetH / 0x100 + 0xA0, obj->sprite->oam.bits.flipX, 1);
+        child = obj_spawn(obj->part, 0x404C, obj->part->homeX / 0x100 + 0x40, obj->part->homeY / 0x100,
+                          obj->part->homeZ / 0x100 + 0xA0, obj->sprite->oam.bits.flipX, 1);
         break;
     }
     child->child = obj->child;
@@ -326,8 +324,8 @@ u32 anim_sets_spawn_random_child(struct Actor *obj, u32 lastKindArg)
     /* Hitting a hero links and removes it; hit back, it flies to the home position. */
     child->handlers[0] = link_place_and_remove;
     child->handlers[2] = move_to_target_if_found;
-    child->dx = obj->part->targetX / 0x100;
-    child->dy = obj->part->targetY / 0x100;
+    child->dx = obj->part->homeX / 0x100;
+    child->dy = obj->part->homeY / 0x100;
     child->state = place_and_remove_when_index_zero;
     return kind;
 }
@@ -416,7 +414,7 @@ void step_link_or_countdown_a(struct Actor *obj)
     if (obj->paramA8 != 0)
     {
         resolve_contact_action(obj->owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                               obj->owner->part->slot != -1 ? 0x13 : 0x12);
+                               obj->owner->part->id != -1 ? 0x13 : 0x12);
         sprite_set_action(obj, 1, 0, 0);
         obj->dx = 0x1E;
         obj->state = step_countdown_then_select;
@@ -453,7 +451,7 @@ void step_link_or_wait_b(struct Actor *obj)
     if (obj->paramA8 != 0)
     {
         resolve_contact_action(obj->owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                               obj->owner->part->slot != -1 ? 0x13 : 0x12);
+                               obj->owner->part->id != -1 ? 0x13 : 0x12);
         sprite_set_action(obj, 1, 0, 0);
         obj->dx = 0x1E;
         obj->state = step_countdown_then_select;
@@ -489,11 +487,11 @@ void spawn_child_4049_move(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        child = obj_spawn(obj->part, 0x4049, obj->part->targetX / 0x100, obj->part->targetY / 0x100,
-                          obj->part->targetH / 0x100, obj->sprite->oam.bits.flipX, 1);
+        child = obj_spawn(obj->part, 0x4049, obj->part->homeX / 0x100, obj->part->homeY / 0x100,
+                          obj->part->homeZ / 0x100, obj->sprite->oam.bits.flipX, 1);
         child->child = obj->child;
         obj->child = child;
-        child->flags78 = (child->flags78 & 0x1F) | 0x20;
+        child->flags78.byte = (child->flags78.byte & 0x1F) | 0x20;
         child->flags77.bits.unk77_6 = 0;
         child->flags77.bits.unk77_5 = 0;
         child->handler68 = on_arrive;
@@ -504,8 +502,8 @@ void spawn_child_4049_move(struct Actor *obj)
         // One hop's displacement (8.8 fixed point) and its peak height (whole units).
         startX = child->posX;
         startY = child->posY;
-        aimX = obj->owner->part->targetX;
-        aimY = obj->owner->part->targetY;
+        aimX = obj->owner->part->homeX;
+        aimY = obj->owner->part->homeY;
         hopX = &child->targetX;
         dx = aimX - startX;
         *hopX = dx;

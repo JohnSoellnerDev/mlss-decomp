@@ -795,7 +795,7 @@ void window_obj_step(struct WindowObj *obj)
         for (i = 0; i <= 10; i++, k++)
         {
             u32 offset = i * sizeof obj->screenGfx[0];
-            u8 *slots = (u8 *)obj->screenGfx;
+            u8 *slots = (u8 *)&obj->screenGfx;
             void **slot = (void **)(slots + offset);
 
             *slot = heap_alloc(0x800, 1, gTagMscr, 1);

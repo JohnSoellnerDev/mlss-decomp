@@ -9,8 +9,6 @@
 #include "struct/bro_attack_flags.h"
 #include "struct/flags76_bits.h"
 #include "struct/sprite_record.h"
-#include "struct/sprite_part.h"
-#include "struct/obj_slot.h"
 #include "struct/sys.h"
 #include "struct/world.h"
 #include "struct/actor.h"
@@ -24,7 +22,6 @@
 #include "struct/obj_list_head.h"
 #include "struct/part_template.h"
 #include "struct/task_node.h"
-#include "struct/rec_bits.h"
 #include "struct/map_obj.h"
 #include "struct/part_obj.h"
 #include "structs.h"
@@ -67,14 +64,6 @@ struct PopupNode
     s16 kind;   /* OBJ palette (POPUP_PAL_*) */
 };
 
-struct SpriteRing;
-
-struct PartIndexBits
-{
-    u8 low : 3;
-    u8 high : 5;
-} __attribute__((packed));
-
 /* Actor.flags78 (draw_obj_pose): bit 0 blocks the number popup, bit 2 the pose; bits 1 and 3
    are copied down into them at the end of each draw. */
 struct ObjDrawBits
@@ -86,53 +75,17 @@ struct ObjDrawBits
     u8 hi4 : 4;
 } __attribute__((packed));
 
-/* SpriteRing.flags111 */
-struct RingFlags111
-{
-    u8 lo3 : 3;
-    u8 timed : 1; /* draw_obj_pose: no effect, the pose runs on obj_timer_task */
-    u8 hi4 : 4;
-};
+#define OBJ_SLOT_PART(slot) (&(slot)->body)
 
-/* Actor.mode as the sprite engine reads it: bits 1-2 the state (sprite_set_action) and bits 3-5,
- * set while the object's pose holds it. */
-struct ModeBits76
-{
-    u8 b0 : 1;
-    u8 state : 2;
-    u8 hold : 3;
-    u8 hi : 2;
-};
-
-#define OBJ_SLOT_PART(slot) ((struct SpritePart *)((u8 *)(slot) + 8))
-
-typedef s32 (*ObjHandler)(struct Actor *obj, struct SpritePart *part);
+typedef s32 (*ObjHandler)(struct Actor *obj, struct Actor *part);
 /* obj_run_part calls the same handlers with the search_frame_pairs result as well */
 typedef s32 (*PartHandler)(struct Actor *obj, void *part, s32 frames);
-
-struct RingFlagsBits
-{
-    u8 bit0 : 1;
-    u8 rest : 7;
-};
 
 struct RecordStateBits
 {
     u8 lo1 : 1;
     u8 mid2 : 2;
     u8 hi5 : 5;
-};
-
-struct SpriteRing
-{
-    u8 filler0[0xEC];
-    s16 kind;
-    u8 fillerEE[0xF6 - 0xEE];
-    s16 f6;
-    u8 fillerF8[0x111 - 0xF8];
-    u8 flags111;
-    u8 filler112[0x11E - 0x112];
-    u16 flags11E;
 };
 
 #define IRQ_SLOT_VCOUNT 3 // set_irq_callback
@@ -743,17 +696,17 @@ void obj_draw_part(struct Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32 z)
     case 0:
     case 1:
     case 2:
-        if (obj->part->slot < 0)
-            number_popup(value, x, y, z, 1, POPUP_PAL_NUMBER, &obj->popupShown);
+        if (obj->part->id < 0)
+            number_popup(value, x, y, z, 1, POPUP_PAL_NUMBER, (u8 *)&obj->popupY);
         else
-            number_popup(value, x, y, z, 0, POPUP_PAL_NUMBER, &obj->popupShown);
+            number_popup(value, x, y, z, 0, POPUP_PAL_NUMBER, (u8 *)&obj->popupY);
         break;
     case 4:
         gWorld->flags12 |= 0x4000;
-        if (obj->part->slot < 0)
-            number_popup(value, x, y, z, 1, POPUP_PAL_SPECIAL, &obj->popupShown);
+        if (obj->part->id < 0)
+            number_popup(value, x, y, z, 1, POPUP_PAL_SPECIAL, (u8 *)&obj->popupY);
         else
-            number_popup(value, x, y, z, 0, POPUP_PAL_SPECIAL, &obj->popupShown);
+            number_popup(value, x, y, z, 0, POPUP_PAL_SPECIAL, (u8 *)&obj->popupY);
         copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
         table = (const u8 *)gGlyphIndexTable;
         paletteEntry = (gSys.linkMode != 0) ? 0x24 : 0x22;
@@ -762,7 +715,7 @@ void obj_draw_part(struct Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32 z)
         gSys.objPalDirty |= 0x4000;
         break;
     case 3:
-        if (obj->part->slot < 0)
+        if (obj->part->id < 0)
             popup_digit_spawn(value, x, y, z, 1);
         else
             popup_digit_spawn(value, x, y, z, 0);
@@ -780,8 +733,8 @@ void draw_obj_pose(struct Actor *obj)
     s32 posY;
     s32 posZ;
     s32 kind;
-    u8 *popupPos;
-    struct SpriteRing *ring;
+    s16 *popupPos;
+    struct ActorPart *ring;
     struct ObjDrawBits *drawFlags;
     void (*copyFn)(u8 *, u8 *, u32);
     const u8 *glyphTable;
@@ -792,12 +745,12 @@ void draw_obj_pose(struct Actor *obj)
 
     pose = obj->jumpInit;
     popupValue = obj->damage;
-    posX = *(s16 *)((u8 *)obj + 0xBC);
-    popupPos = (u8 *)obj + 0xBE;
-    posY = *(s16 *)popupPos;
-    posZ = *(s16 *)((u8 *)obj + 0xC0);
-    kind = *((u8 *)obj + 0xC2);
-    ring = (struct SpriteRing *)obj->part;
+    posX = obj->popupX;
+    popupPos = &obj->popupY;
+    posY = *popupPos;
+    posZ = obj->popupZ;
+    kind = obj->popupKind;
+    ring = obj->part;
     if (popupValue >= 0 && !((struct ObjDrawBits *)((u8 *)obj + 0x78))->noPopup)
     {
         switch (kind)
@@ -805,17 +758,17 @@ void draw_obj_pose(struct Actor *obj)
         case 0:
         case 1:
         case 2:
-            if (ring->kind < 0)
-                number_popup(popupValue, posX, posY, posZ, 1, POPUP_PAL_NUMBER, popupPos);
+            if (ring->id < 0)
+                number_popup(popupValue, posX, posY, posZ, 1, POPUP_PAL_NUMBER, (u8 *)popupPos);
             else
-                number_popup(popupValue, posX, posY, posZ, 0, POPUP_PAL_NUMBER, popupPos);
+                number_popup(popupValue, posX, posY, posZ, 0, POPUP_PAL_NUMBER, (u8 *)popupPos);
             break;
         case 4:
             gWorld->flags12 |= 0x4000;
-            if (ring->kind < 0)
-                number_popup(popupValue, posX, posY, posZ, 1, POPUP_PAL_SPECIAL, popupPos);
+            if (ring->id < 0)
+                number_popup(popupValue, posX, posY, posZ, 1, POPUP_PAL_SPECIAL, (u8 *)popupPos);
             else
-                number_popup(popupValue, posX, posY, posZ, 0, POPUP_PAL_SPECIAL, popupPos);
+                number_popup(popupValue, posX, posY, posZ, 0, POPUP_PAL_SPECIAL, (u8 *)popupPos);
             copyFn = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
             glyphTable = (const u8 *)gGlyphIndexTable;
             paletteEntry = (gSys.linkMode != 0) ? 0x24 : 0x22;
@@ -825,7 +778,7 @@ void draw_obj_pose(struct Actor *obj)
             gSys.objPalDirty |= 0x4000;
             break;
         case 3:
-            if (ring->kind < 0)
+            if (ring->id < 0)
                 popup_digit_spawn(popupValue, posX, posY, posZ, 1);
             else
                 popup_digit_spawn(popupValue, posX, posY, posZ, 0);
@@ -835,12 +788,12 @@ void draw_obj_pose(struct Actor *obj)
     drawFlags = (struct ObjDrawBits *)((u8 *)obj + 0x78);
     if (pose != 0 && !drawFlags->noPose)
     {
-        if (ring->kind < 0)
+        if (ring->id < 0)
         {
-            if ((gWorld->flagsC.byte & 0x80) && ring->f6 == 0)
+            if ((gWorld->flagsC.byte & 0x80) && ring->hp == 0)
             {
                 gWorld->flagsC.byte &= 0x7F;
-                if (ring->kind == -1)
+                if (ring->id == -1)
                     gWorld->slots[HERO_SLOT_B]->body.state = obj_start_pose;
                 else
                     gWorld->slots[HERO_SLOT_A]->body.state = obj_start_pose;
@@ -857,19 +810,19 @@ void draw_obj_pose(struct Actor *obj)
                 world->list4C = task;
                 task->obj = obj;
             }
-            shift = ring->kind + 1;
+            shift = ring->id + 1;
             sprite_set_action(obj, 0, pose - shift, 0);
             obj->sprite->flags.bits.mode = 1;
-            ((struct ModeBits76 *)&obj->mode)->hold = 1;
+            obj->mode.bits.hold = 1;
         }
         else
         {
-            if (!((struct RingFlags111 *)&ring->flags111)->timed)
+            if (!ring->flags111.bits.bit3)
                 effect_spawn_at(pose, posX, posY, posZ, obj);
             busy = obj->sprite->flags.byte & 0x20;
             if (busy == 0)
             {
-                if (((struct RingFlags111 *)&ring->flags111)->timed)
+                if (ring->flags111.bits.bit3)
                 {
                     u32 fn;
                     struct World *world;
@@ -893,8 +846,8 @@ void draw_obj_pose(struct Actor *obj)
                 }
                 if (action != -1)
                     sprite_set_action(obj, action, 0, 0);
-                ((struct RingFlags111 *)&ring->flags111)->timed = 0;
-                ((struct ModeBits76 *)&obj->mode)->hold = 1;
+                ring->flags111.bits.bit3 = 0;
+                obj->mode.bits.hold = 1;
             }
         }
     }
@@ -923,7 +876,7 @@ void draw_obj_pose(struct Actor *obj)
  * flag 0x80 is set and ring->f6 is 0, clears that flag and points the matching unk54 at obj_start_pose. */
 void sprite_objects_obj_set_mode(struct Actor *obj, s32 mode)
 {
-    struct SpriteRing *ring = (struct SpriteRing *)obj->part;
+    struct ActorPart *ring = obj->part;
     struct World **worldSlot;
     struct World *world;
     struct TaskNode *task;
@@ -932,7 +885,7 @@ void sprite_objects_obj_set_mode(struct Actor *obj, s32 mode)
     switch (mode)
     {
     case 0x100:
-        if (ring->kind == -1)
+        if (ring->id == -1)
         {
             sprite_set_action(obj, 1, 0x2028, 0);
             set_slot_value(0x148, -1);
@@ -944,7 +897,7 @@ void sprite_objects_obj_set_mode(struct Actor *obj, s32 mode)
         }
         break;
     case 0x200:
-        if (ring->kind == -1)
+        if (ring->id == -1)
         {
             sprite_set_action(obj, 1, 0x2029, 0);
             set_slot_value(0xE7, -1);
@@ -956,7 +909,7 @@ void sprite_objects_obj_set_mode(struct Actor *obj, s32 mode)
         }
         break;
     case 1:
-        if (ring->kind == -1)
+        if (ring->id == -1)
         {
             sprite_set_action(obj, 0, 0x202A, 0);
             set_slot_value(0x149, -1);
@@ -968,7 +921,7 @@ void sprite_objects_obj_set_mode(struct Actor *obj, s32 mode)
         }
         break;
     case 2:
-        if (ring->kind == -1)
+        if (ring->id == -1)
         {
             sprite_set_action(obj, 0, 0x202C, 0);
             set_slot_value(0x149, -1);
@@ -983,7 +936,7 @@ void sprite_objects_obj_set_mode(struct Actor *obj, s32 mode)
         return;
     }
     obj->sprite->flags.bits.mode = 0;
-    ((struct ModeBits76 *)&obj->mode)->hold = 1;
+    obj->mode.bits.hold = 1;
     obj->jumpInit = 0;
     taskFn = (u32)obj_step_task;
     worldSlot = &gWorld;
@@ -995,10 +948,10 @@ void sprite_objects_obj_set_mode(struct Actor *obj, s32 mode)
     task->timer = 0;
     world->list4C = task;
     task->obj = obj;
-    if (((*worldSlot)->flagsC.byte & 0x80) && ring->f6 == 0)
+    if (((*worldSlot)->flagsC.byte & 0x80) && ring->hp == 0)
     {
         (*worldSlot)->flagsC.byte &= 0x7F;
-        if (ring->kind == -1)
+        if (ring->id == -1)
             (*worldSlot)->slots[HERO_SLOT_B]->body.state = obj_start_pose;
         else
             (*worldSlot)->slots[HERO_SLOT_A]->body.state = obj_start_pose;
@@ -1013,21 +966,21 @@ void task_begin_obj(struct TaskNode *task)
 {
     struct Actor *obj = task->obj;
 
-    ((struct ModeBits76 *)&obj->mode)->hold = 0;
+    obj->mode.bits.hold = 0;
     if (obj->part->hp == 0)
     {
-        ((struct RingFlagsBits *)&obj->part->unk111)->bit0 = 1;
+        obj->part->flags111.bits.bit0 = 1;
         task_release_obj(task);
         load_table_entries(0x24);
         return;
     }
-    if (obj->part->slot == -1)
+    if (obj->part->id == -1)
         sprite_set_action(obj, 0, 0x2000, 0);
     else
         sprite_set_action(obj, 0, 0x204D, 0);
-    if (obj->part->unk11E & 0x200)
+    if (obj->part->status & 0x200)
     {
-        if (obj->part->slot == -1)
+        if (obj->part->id == -1)
             set_slot_value(0x47, -1);
         else
             set_slot_value(0x47, -1);
@@ -1047,7 +1000,7 @@ void task_release_obj(struct TaskNode *task)
     release_object(obj->part);
     obj->state = NULL;
     obj->handler68 = NULL;
-    if (obj->part->slot == -1)
+    if (obj->part->id == -1)
     {
         sprite_set_action(obj, 1, 0x2028, 0);
         set_slot_value(0x71, -1);
@@ -1068,7 +1021,7 @@ void task_release_obj(struct TaskNode *task)
    is an effect that follows another sprite. The part's index picks a handler from the owner's
    table: a handler result of 0 unlinks obj from the active list, -1 skips the rest, and index 1
    parts are the level-gated ones (one per slot, see levelD.mid2). */
-void obj_run_part(struct Actor *obj, struct SpritePart *part)
+void obj_run_part(struct Actor *obj, struct Actor *part)
 {
     struct Actor *owner;
     struct Actor *cur;
@@ -1084,26 +1037,26 @@ void obj_run_part(struct Actor *obj, struct SpritePart *part)
         owner = obj->child;
     else
         owner = obj;
-    handlerIndex = ((struct PartIndexBits *)&part->index)->low;
+    handlerIndex = part->flags77.bits.phase;
     handler = owner->handlers[handlerIndex];
-    if (part->flags76 & 0x38)
+    if (part->mode.byte & 0x38)
         return;
-    if (owner->flags77.bits.unk77_5 && (part->flags76 & 0x80))
+    if (owner->flags77.bits.unk77_5 && (part->mode.byte & 0x80))
         return;
     if (owner->flags77.bits.unk77_6)
     {
-        if (part->ring->kind == -2)
+        if (part->part->id == -2)
         {
             if (owner->flags77.bits.unk77_4)
                 return;
         }
-        else if (part->ring->kind == -1)
+        else if (part->part->id == -1)
         {
             if (owner->flags77.bits.unk77_3)
                 return;
         }
     }
-    frames = search_frame_pairs(obj, (struct Actor *)part);
+    frames = search_frame_pairs(obj, part);
     if (frames == 0)
         return;
     if (owner != obj)
@@ -1188,16 +1141,16 @@ void obj_run_part(struct Actor *obj, struct SpritePart *part)
             {
                 if (frames != 3)
                     return;
-                if (part->unk94 > -0x30)
-                    part->unk94 = -0x30;
-                part->unkB2 = -part->unk94 * 10;
-                sprite_set_action((struct Actor *)part, 7, -1, 0);
+                if (part->dhStep > -0x30)
+                    part->dhStep = -0x30;
+                part->dh = -part->dhStep * 10;
+                sprite_set_action(part, 7, -1, 0);
                 return;
             }
         }
     }
     if (owner->handlers[0] != NULL)
-        ((PartHandler)owner->handlers[0])(owner, (u8 *)part->ring + 8, frames);
+        ((PartHandler)owner->handlers[0])(owner, (u8 *)part->part + 8, frames);
 }
 
 /*
@@ -1206,7 +1159,7 @@ void obj_run_part(struct Actor *obj, struct SpritePart *part)
  * the two touch (search_frame_pairs) is the handler called; if the handler returns 0, obj is taken
  * off the active list with its handlers cleared. Returns 1 when the handler ran and returned 0, else 0.
  */
-s32 obj_try_run_part(struct Actor *obj, struct SpritePart *part)
+s32 obj_try_run_part(struct Actor *obj, struct Actor *part)
 {
     struct Actor *owner;
     struct Actor *cur;
@@ -1217,7 +1170,7 @@ s32 obj_try_run_part(struct Actor *obj, struct SpritePart *part)
     u32 index;
     u32 offset;
 
-    index = part->index;
+    index = part->flags77.byte;
     if ((index & 7) == 0)
         goto none;
     if (obj->state == effect_follow)
@@ -1229,7 +1182,7 @@ s32 obj_try_run_part(struct Actor *obj, struct SpritePart *part)
     handler = *(ObjHandler *)((u8 *)handlers + offset);
     if (handler == NULL)
         goto none;
-    if ((index = search_frame_pairs(obj, (struct Actor *)part)) == 0)
+    if ((index = search_frame_pairs(obj, part)) == 0)
         goto none;
     if (owner != obj)
         owner->handler54 = NULL;
@@ -1273,7 +1226,7 @@ void update_active_objs(void)
 {
     struct Actor *obj;
     struct Actor *next;
-    struct ObjSlot *slot;
+    struct ActorPart *slot;
     struct Actor *link;
 
     gWorld->flags.bits.heroDone = 0;
@@ -1281,22 +1234,22 @@ void update_active_objs(void)
     while (obj != NULL)
     {
         next = obj->link.activeNext; /* obj_try_run_part may unlink obj */
-        slot = (struct ObjSlot *)gWorld->fig[0];
-        if (slot != NULL && slot->flags7E.bits.mode == 1)
+        slot = gWorld->fig[0];
+        if (slot != NULL && slot->body.mode.bits.side == SIDE_HERO)
         {
-            link = slot->link;
-            if (link == NULL || ((struct ModeBits76 *)&link->mode)->state != 1)
+            link = slot->body.child;
+            if (link == NULL || link->mode.bits.side != 1)
                 obj_run_part(obj, OBJ_SLOT_PART(slot));
-            else if (obj_try_run_part(obj, (struct SpritePart *)link) == 0)
+            else if (obj_try_run_part(obj, link) == 0)
                 obj_run_part(obj, OBJ_SLOT_PART(slot));
         }
-        slot = (struct ObjSlot *)gWorld->fig[1];
-        if (slot != NULL && slot->flags7E.bits.mode == 1)
+        slot = gWorld->fig[1];
+        if (slot != NULL && slot->body.mode.bits.side == SIDE_HERO)
         {
-            link = slot->link;
-            if (link == NULL || ((struct ModeBits76 *)&link->mode)->state != 1)
+            link = slot->body.child;
+            if (link == NULL || link->mode.bits.side != 1)
                 obj_run_part(obj, OBJ_SLOT_PART(slot));
-            else if (obj_try_run_part(obj, (struct SpritePart *)link) == 0)
+            else if (obj_try_run_part(obj, link) == 0)
                 obj_run_part(obj, OBJ_SLOT_PART(slot));
         }
         obj = next;
@@ -1436,14 +1389,7 @@ struct SpriteNode;
 
 /* The hero a body sprite belongs to, as an index into gWorld->partsA/partsB: its part's hero index
    (slot: -1 Mario, -2 Luigi) + 2, so Luigi's parts are at 0 and Mario's at 1. */
-#define HERO_PART_SLOT(obj) ((obj)->part->slot + 2)
-
-struct Bits76
-{
-    u8 lo3 : 3;
-    u8 mid3 : 3;
-    u8 hi2 : 2;
-};
+#define HERO_PART_SLOT(obj) ((obj)->part->id + 2)
 
 struct DispObj
 {
@@ -1738,7 +1684,7 @@ void body_set_pose(u32 art, struct Actor *body, s32 x, s32 y)
     s32 xLimit;
     struct Sys *sys = &gSys;
 
-    part = gWorld->sprites[((u8 *)body->part)[0xF4]];
+    part = gWorld->sprites[body->part->slot];
     if (art == 6 && !part->flags.bits.refresh)
         return;
     memcpy(unitByArt, gPartUnitByArt, 8);
@@ -1801,19 +1747,19 @@ void body_set_pose(u32 art, struct Actor *body, s32 x, s32 y)
                 break;
             case 4:
                 ((struct BroAttackFlags *)gParty)[1].done0 |= 1;
-                ((struct BroAttackFlags *)gParty)[1].open0 &= ~1;
+                gParty->bros[1].flags2 &= ~1;
                 break;
             case 5:
-                ((struct BroAttackFlags *)gParty)[1].done1 |= 1;
-                ((struct BroAttackFlags *)gParty)[1].open1 &= ~1;
+                gParty->bros[1].flags6 |= 1;
+                gParty->bros[1].flags3 &= ~1;
                 break;
             case 6:
-                ((struct BroAttackFlags *)gParty)[1].done1 |= 2;
-                ((struct BroAttackFlags *)gParty)[1].open1 &= ~2;
+                gParty->bros[1].flags6 |= 2;
+                gParty->bros[1].flags3 &= ~2;
                 break;
             case 7:
-                ((struct BroAttackFlags *)gParty)[1].done2 |= 1;
-                ((struct BroAttackFlags *)gParty)[1].open2 &= ~1;
+                gParty->bros[1].flags7 |= 1;
+                gParty->bros[1].flags4 &= ~1;
                 break;
             }
         }
@@ -1846,7 +1792,7 @@ u32 hero_select_index(void)
     memcpy(thresholds, gHeroThresholdTable, 8);
     memcpy(indices, gHeroIndexTable, 8);
     count = 0;
-    if (*(s16 *)(gWorld->active + 0xEC) == -1)
+    if (gWorld->active->id == -1)
     {
         switch (gWorld->pick34A[1][0])
         {
@@ -1884,7 +1830,7 @@ u32 hero_select_index(void)
     }
     if (!test_flag(gSaveData + 0x38C, NULL, 0x22F))
         return 0;
-    if (*(s16 *)(gWorld->active + 0xEC) == -1)
+    if (gWorld->active->id == -1)
     {
         switch (gWorld->pick34A[1][0])
         {
@@ -1927,34 +1873,34 @@ u32 hero_select_index(void)
         switch (gWorld->pick34A[1][1])
         {
         case 0:
-            if (indices[4] != 0 && !(((struct BroAttackFlags *)gParty)[1].open0 & 1) &&
+            if (indices[4] != 0 && !(gParty->bros[1].flags2 & 1) &&
                 !(((struct BroAttackFlags *)gParty)[1].done0 & 1) && thresholds[4] <= count)
             {
-                ((struct BroAttackFlags *)gParty)[1].open0 |= 1;
+                gParty->bros[1].flags2 |= 1;
                 return indices[4];
             }
             break;
         case 3:
-            if (indices[5] != 0 && !(((struct BroAttackFlags *)gParty)[1].open1 & 1) &&
-                !flags_test(((struct BroAttackFlags *)gParty)[1].done1, 1) && thresholds[5] <= count)
+            if (indices[5] != 0 && !(gParty->bros[1].flags3 & 1) && !flags_test(gParty->bros[1].flags6, 1) &&
+                thresholds[5] <= count)
             {
-                ((struct BroAttackFlags *)gParty)[1].open1 |= 1;
+                gParty->bros[1].flags3 |= 1;
                 return indices[5];
             }
             break;
         case 4:
-            if (indices[6] != 0 && !(((struct BroAttackFlags *)gParty)[1].open1 & 2) &&
-                !flags_test(((struct BroAttackFlags *)gParty)[1].done1, 2) && thresholds[6] <= count)
+            if (indices[6] != 0 && !(gParty->bros[1].flags3 & 2) && !flags_test(gParty->bros[1].flags6, 2) &&
+                thresholds[6] <= count)
             {
-                ((struct BroAttackFlags *)gParty)[1].open1 |= 2;
+                gParty->bros[1].flags3 |= 2;
                 return indices[6];
             }
             break;
         case 6:
-            if (indices[7] != 0 && !(((struct BroAttackFlags *)gParty)[1].open2 & 1) &&
-                !flags_test(((struct BroAttackFlags *)gParty)[1].done2, 1) && thresholds[7] <= count)
+            if (indices[7] != 0 && !(gParty->bros[1].flags4 & 1) && !flags_test(gParty->bros[1].flags7, 1) &&
+                thresholds[7] <= count)
             {
-                ((struct BroAttackFlags *)gParty)[1].open2 |= 1;
+                gParty->bros[1].flags4 |= 1;
                 return indices[7];
             }
             break;
@@ -1963,33 +1909,6 @@ u32 hero_select_index(void)
     return 0;
 }
 
-/* A body as apply_partner_effect sees the one taking the hit. */
-struct HitBody
-{
-    u8 filler0[0x10];
-    s32 posX;
-    u8 filler14[0x18 - 0x14];
-    s32 posZ;
-    u8 filler1C[0xB8 - 0x1C];
-    u16 hitEffect;   /* effect shown for the hit; apply_partner_effect sets it from the attacker */
-    u8 fillerBA[0xC3 - 0xBA];
-    s8 hitOffsetX;   /* where on the body hits land, in pixels from posX/posZ */
-    u8 fillerC4;
-    s8 hitOffsetZ;
-};
-
-/* What a body's data pointer (+0x28) points at for something that can be defeated. */
-struct HitOwner
-{
-    u8 filler0[0x08];
-    struct HitBody body;  /* its main body */
-    u8 fillerD0[0xF6 - 0xD0];
-    s16 hp;               /* apply_partner_effect subtracts the damage, clamped to 0 */
-    s16 maxHp;
-    u8 fillerFA[0x111 - 0xFA];
-    u8 status;            /* bit 1: already being stopped (obj_stop) */
-};
-
 #define HIT_EFFECT_DEFAULT 0x193
 
 /* Hits `victim` (or, when it has no sprite record, its owner's main body) for `damage` from
@@ -1997,23 +1916,23 @@ struct HitOwner
    and it isn't being stopped already, obj_stop()s it and returns -1; otherwise returns 0. */
 s32 sprite_objects_obj_show_at(void *attacker, struct Actor *victim, u32 damage)
 {
-    struct HitOwner *owner;
-    struct HitBody *body;
+    struct ActorPart *owner;
+    struct Actor *body;
 
-    body = (struct HitBody *)victim;
-    owner = (struct HitOwner *)victim->part;
+    body = victim;
+    owner = victim->part;
     if (owner == NULL)
         return 0;
     if (victim->sprite == NULL)
         body = &owner->body;
-    apply_partner_effect(attacker, (struct Actor *)body, damage, 0, body->posX / 0x100 + body->hitOffsetX,
-                         body->posZ / 0x100 + body->hitOffsetZ, 0);
-    body->hitEffect = HIT_EFFECT_DEFAULT;
-    if (owner->status & 2)
+    apply_partner_effect(attacker, body, damage, 0, body->posX / 0x100 + body->ofsX,
+                         body->posZ / 0x100 + body->ofsZ, 0);
+    body->jumpInit = HIT_EFFECT_DEFAULT;
+    if (owner->flags111.byte & 2)
         return 0;
     if (owner->hp != 0)
         return 0;
-    obj_stop((struct Actor *)(&owner->body));
+    obj_stop((&owner->body));
     return -1;
 }
 
@@ -2092,7 +2011,7 @@ void obj_list_push_default(struct Actor *obj)
  * position, sets its step, and hands over to obj_start_anim. */
 void obj_start_pose(struct Actor *obj)
 {
-    sprite_set_action(obj, 0xB, obj->part->slot == -1 ? 0x2039 : 0x2068, 0);
+    sprite_set_action(obj, 0xB, obj->part->id == -1 ? 0x2039 : 0x2068, 0);
     obj->sprite->flags.bits.mode = 1;
     place_targets(obj, obj->baseX / 0x100 - 0x18, obj->baseY / 0x100 + 6, 0, 0x100);
     set_step_and_offsets(obj, 0x400, 0x10);
@@ -2108,7 +2027,7 @@ void obj_update_pose(struct TaskNode *task)
 
     if (step_motion(obj) == 0)
     {
-        if (obj->part->slot == -1)
+        if (obj->part->id == -1)
             sprite_set_action(obj, 0, 0x2039, 0);
         else
             sprite_set_action(obj, 0, 0x2068, 0);
@@ -2148,7 +2067,7 @@ void obj_timer_task(struct TaskNode *task)
 
         task->timer = t;
         if ((t << 16) == 0)
-            ((struct Bits76 *)&obj->mode)->mid3 = 0;
+            obj->mode.bits.hold = 0;
     }
     else if (obj->baseZ >= obj->posZ && obj->baseZ <= 0xC00)
     {
@@ -2545,21 +2464,6 @@ struct TwBit4
     u8 rest : 3;
 };
 
-/* A part's graphics info; tileBlockList is its list in the tile-block list table (load_table_entries). */
-struct PartTable
-{
-    u8 filler0[2];
-    u16 tileBlockList;
-};
-
-struct PartRunner
-{
-    u8 filler0[0x10];
-    void (*handler)(struct SpritePart *part);
-    u8 filler14[0x1C - 0x14];
-    u8 flags1C;
-};
-
 struct PartSlot
 {
     u16 id;
@@ -2583,16 +2487,6 @@ struct SubState
 {
     u8 filler0[0x48];
     struct SubInner *inner48;
-};
-
-struct RingNode
-{
-    struct RingNode *next;
-    u32 value;
-    u8 filler8[8];
-    u32 link;
-    u8 filler14[0xE4 - 0x14];
-    u16 *part;
 };
 
 struct SlideData
@@ -2645,9 +2539,9 @@ u32 count_parts_with_mode(u32 mode)
 
     for (i = 0; i < 8; i++)
     {
-        struct SpritePart *part = (struct SpritePart *)world->slots[i];
+        struct ActorPart *part = world->slots[i];
 
-        if (((((u32)part->mode << 29) >> 30) == mode) && (part->flags110 & 0x20) == 0)
+        if (((((u32)part->body.mode.byte << 29) >> 30) == mode) && (part->flags110.byte & 0x20) == 0)
         {
             count++;
         }
@@ -2658,11 +2552,11 @@ u32 count_parts_with_mode(u32 mode)
 /* Joins the rings headed by head_a and head_b (an empty ring's head stands in for its first node). Then finds
  * the first node of the joined ring whose part is set and copies its value into the link of each head whose
  * own part is clear. Returns early when no node's part is set. */
-void list_splice_pair(struct RingNode *head_a, struct RingNode *head_b)
+void list_splice_pair(struct ActorPart *head_a, struct ActorPart *head_b)
 {
-    struct RingNode *next_a = head_a->next;
-    struct RingNode *link_b = head_b->next;
-    struct RingNode *node;
+    struct ActorPart *next_a = head_a->link;
+    struct ActorPart *link_b = head_b->link;
+    struct ActorPart *node;
 
     if (next_a == NULL || link_b == NULL)
     {
@@ -2674,64 +2568,64 @@ void list_splice_pair(struct RingNode *head_a, struct RingNode *head_b)
         {
             link_b = head_b;
         }
-        head_b->next = next_a;
-        head_a->next = link_b;
+        head_b->link = next_a;
+        head_a->link = link_b;
     }
 
     node = head_a;
     for (;;)
     {
-        if (*node->part != 0)
+        if (node->setup->spriteId != 0)
         {
             break;
         }
-        node = node->next;
+        node = node->link;
         if (node == head_a)
         {
             return;
         }
     }
-    if (*head_a->part == 0)
+    if (head_a->setup->spriteId == 0)
     {
-        head_a->link = node->value;
+        head_a->body.sprite = node->sprite;
     }
-    if (*head_b->part == 0)
+    if (head_b->setup->spriteId == 0)
     {
-        head_b->link = node->value;
+        head_b->body.sprite = node->sprite;
     }
 }
 
 /* Takes head out of its ring: every other node that links to head's value is pointed at its own value
    instead, the ring is closed up without head, and head's payload (at +8) is released. */
-void task_list_remove(struct RingNode *head)
+void task_list_remove(struct ActorPart *head)
 {
     if (head != NULL)
     {
-        struct RingNode *first = head->next;
-        u8 *payload = (u8 *)head + 8;
+        struct ActorPart *first = head->link;
+        struct Actor *payload = &head->body;
 
         if (first != NULL)
         {
-            struct RingNode *node = first;
-            struct RingNode *next;
+            struct ActorPart *node = first;
+            struct ActorPart *next;
 
             for (;;)
             {
-                if (node->link == head->value)
+                if (node->body.sprite == head->sprite)
                 {
-                    node->link = node->value;
+                    node->body.sprite = node->sprite;
                 }
-                next = node->next;
+                next = node->link;
                 if (next == head)
                 {
                     break;
                 }
                 node = next;
             }
-            node->next = first;
-            head->next = NULL;
+            node->link = first;
+            head->link = NULL;
         }
-        obj_release((struct Actor *)payload);
+        obj_release(payload);
     }
 }
 
@@ -2945,7 +2839,7 @@ void obj_start_anim(struct Actor *obj)
 
     if (step_motion(obj) == 0)
     {
-        s32 kind = obj->part->slot;
+        s32 kind = obj->part->id;
 
         if (kind == -1)
         {
@@ -2971,7 +2865,7 @@ void task_finish_anim(struct TaskNode *task)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        if (obj->part->slot == -1)
+        if (obj->part->id == -1)
         {
             sprite_set_action(obj, 1, 0x2039, 0);
             set_slot_value(0x14A, -1);
@@ -2983,7 +2877,7 @@ void task_finish_anim(struct TaskNode *task)
         }
         obj->sprite->flags.bits.mode = 0;
         set_cur_flags_pending(0x80000);
-        ((struct RecBits *)&obj->part->unk111)->unk0 = 0;
+        obj->part->flags111.bits.bit0 = 0;
         task->fn = NULL;
     }
 }
@@ -3057,7 +2951,7 @@ void obj_finish_anim(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        if (obj->part->slot == -1)
+        if (obj->part->id == -1)
         {
             sprite_set_action(obj, 1, 0x2039, 0);
         }
@@ -3261,7 +3155,7 @@ void task_init_map(struct TaskNode *task)
     {
         if ((parts[idx].flags & 0xE) == 0)
         {
-            partTiles[0] = (u32)lookup_or_alloc_13b4(0, *gPartTemplates[parts[idx].id].tiles,
+            partTiles[0] = (u32)lookup_or_alloc_13b4(0, gPartTemplates[parts[idx].id].setup->spriteId,
                                                      ((struct PickMask *)maskPtr)->tiles0, 1);
             goto done1;
         }
@@ -3277,7 +3171,7 @@ done1:
     {
         if ((parts[idx].flags & 0xE) == 2)
         {
-            partTiles[1] = (u32)lookup_or_alloc_13b4(0, *gPartTemplates[parts[idx].id].tiles,
+            partTiles[1] = (u32)lookup_or_alloc_13b4(0, gPartTemplates[parts[idx].id].setup->spriteId,
                                                      ((struct PickMask *)maskPtr)->tiles2, 1);
             goto done2;
         }
@@ -3293,8 +3187,8 @@ done2:
     {
         if ((parts[idx].flags & 0xE) == 4)
         {
-            partTiles[2] =
-                (u32)lookup_or_alloc_13b4(0, *gPartTemplates[parts[idx].id].tiles, maskCopy.tiles4, 1);
+            partTiles[2] = (u32)lookup_or_alloc_13b4(0, gPartTemplates[parts[idx].id].setup->spriteId,
+                                                     maskCopy.tiles4, 1);
             goto done3;
         }
         if (idx == 5)
@@ -3307,11 +3201,11 @@ done3:
 
     if (gWorld->unk2B9 != 3)
     {
-        ensure_code_entry(gPartSetupB[0]);
+        ensure_code_entry(gPartSetupB.spriteId);
     }
     if (gWorld->unk2B9 != 2)
     {
-        ensure_code_entry(gPartSetupA[0]);
+        ensure_code_entry(gPartSetupA.spriteId);
     }
     find_or_alloc_obj_slots(0, 0x7000, 0, 0, 0, &objSlotOut, 0xB);
     task->fn = sprite_update_parts;
@@ -3327,7 +3221,7 @@ done3:
 void sprite_update_parts(struct TaskNode *task)
 {
     struct PartSlot *slots;
-    struct SpritePart **parts;
+    struct ActorPart **parts;
     s32 i;
     s32 j;
 
@@ -3341,13 +3235,13 @@ void sprite_update_parts(struct TaskNode *task)
     }
     for (i = 0; i < 6; i++)
     {
-        parts = (struct SpritePart **)gWorld->slots;
-        if ((slots[i].flags & 0x30) != 0 && (parts[i]->runner->flags1C & 0x80) != 0)
+        parts = gWorld->slots;
+        if ((slots[i].flags & 0x30) != 0 && (parts[i]->template->flags1C & 0x80) != 0)
         {
             for (j = 0; j < 6; j++)
             {
                 if (i != j && (slots[j].flags & 0x30) == (slots[i].flags & 0x30))
-                    list_splice_pair((struct RingNode *)parts[i], (struct RingNode *)parts[j]);
+                    list_splice_pair(parts[i], parts[j]);
             }
         }
     }
@@ -3356,23 +3250,23 @@ void sprite_update_parts(struct TaskNode *task)
     case 0:
         place_part_in_slot(6, -1, 0x36, 0x5C, 0, 0, 0);
         place_part_in_slot(7, -2, 0x28, 0x7C, 0, 0, 0);
-        gWorld->fig[0] = (struct Figure *)gWorld->slots[6];
-        gWorld->fig[1] = (struct Figure *)gWorld->slots[7];
+        gWorld->fig[0] = gWorld->slots[6];
+        gWorld->fig[1] = gWorld->slots[7];
         break;
     case 1:
         place_part_in_slot(6, -1, 0x36, 0x5C, 0, 0, 0);
         place_part_in_slot(7, -2, 0x28, 0x7C, 0, 0, 0);
-        gWorld->fig[0] = (struct Figure *)gWorld->slots[6];
-        gWorld->fig[1] = (struct Figure *)gWorld->slots[7];
+        gWorld->fig[0] = gWorld->slots[6];
+        gWorld->fig[1] = gWorld->slots[7];
         break;
     case 2:
         place_part_in_slot(6, -1, 0x2F, 0x73, 0, 0, 0);
-        gWorld->fig[0] = (struct Figure *)gWorld->slots[6];
+        gWorld->fig[0] = gWorld->slots[6];
         gWorld->fig[1] = NULL;
         break;
     case 3:
         place_part_in_slot(7, -2, 0x2F, 0x73, 0, 0, 0);
-        gWorld->fig[0] = (struct Figure *)gWorld->slots[7];
+        gWorld->fig[0] = gWorld->slots[7];
         gWorld->fig[1] = NULL;
         break;
     }
@@ -3386,15 +3280,15 @@ void sprite_update_parts(struct TaskNode *task)
 void task_run_parts(struct TaskNode *task)
 {
     s32 index;
-    struct SpritePart *part;
+    struct ActorPart *part;
     void *next_fn;
 
-    for (index = *(s16 *)&task->timer; index < 6; index++)
+    for (index = (s16)task->timer; index < 6; index++)
     {
-        part = (struct SpritePart *)gWorld->slots[index];
-        if (part->runner != NULL && part->runner->handler != NULL)
+        part = gWorld->slots[index];
+        if (part->template != NULL && part->template->init != NULL)
         {
-            part->runner->handler(part);
+            part->template->init(part);
             task->timer = index + 1;
             task->data = (u8 *)part + 8;
             task->fn = (void *)state_run_handler;
@@ -3431,7 +3325,7 @@ void task_spawn_objects(struct TaskNode *task)
     u32 span;
     u16 *out;
     s32 i;
-    struct SpritePart *part;
+    struct ActorPart *part;
     struct Actor *pose;
     s32 poseFrames;
     s32 randomPose;
@@ -3488,23 +3382,23 @@ void task_spawn_objects(struct TaskNode *task)
         release_block(gWorld->scene);
         for (i = 0; i < 8; i += 2)
         {
-            part = (struct SpritePart *)gWorld->slots[i];
-            if ((part->mode & 6) == 4 || (part->mode & 6) == 2)
+            part = gWorld->slots[i];
+            if ((part->body.mode.byte & 6) == 4 || (part->body.mode.byte & 6) == 2)
             {
-                pose = (struct Actor *)((u8 *)part + 8);
-                poseFrames = *(part->ptr10 + 0x25);
+                pose = &part->body;
+                poseFrames = part->body.sprite->frameCount;
                 randomPose = rand_below(poseFrames, mt19937_next());
                 sprite_set_action(pose, 0, 0, randomPose);
             }
             {
                 s32 oddIndex = i + 1;
 
-                part = (struct SpritePart *)gWorld->slots[oddIndex];
+                part = gWorld->slots[oddIndex];
             }
-            if ((part->mode & 6) == 4 || (part->mode & 6) == 2)
+            if ((part->body.mode.byte & 6) == 4 || (part->body.mode.byte & 6) == 2)
             {
-                pose = (struct Actor *)((u8 *)part + 8);
-                poseFrames = *(part->ptr10 + 0x25);
+                pose = &part->body;
+                poseFrames = part->body.sprite->frameCount;
                 randomPose = rand_below(poseFrames, mt19937_next());
                 sprite_set_action(pose, 0, 0, randomPose);
             }
@@ -3529,10 +3423,10 @@ void task_load_part_codes(struct TaskNode *task)
     {
         for (i = 0; i < 6; i++)
         {
-            struct SpritePart *part = (struct SpritePart *)gWorld->slots[i];
+            struct ActorPart *part = gWorld->slots[i];
 
-            if ((part->mode & 6) == 4)
-                run_sequence(*(s16 *)((u8 *)part + 0xEC));
+            if ((part->body.mode.byte & 6) == 4)
+                run_sequence(part->id);
         }
         ensure_code_entry(0x7001);
         ensure_code_entry(0x2083);
@@ -3641,7 +3535,7 @@ void task_state_machine(struct TaskNode *task)
 
     if (busy == 0)
     {
-        struct SpritePart *part;
+        struct ActorPart *part;
         u8 *partObj;
         struct Actor *obj;
         u8 stateIndex;
@@ -3650,9 +3544,9 @@ void task_state_machine(struct TaskNode *task)
 
         gWorld->mode.bits.lo2 = 1;
         task->obj = (void *)(u32)busy; /* NULL */
-        part = (struct SpritePart *)(!gWorld->status.bits.bit0 ? gWorld->slots[6] : gWorld->slots[7]);
+        part = (!gWorld->status.bits.bit0 ? gWorld->slots[6] : gWorld->slots[7]);
         partObj = (u8 *)part + 8;
-        if (((struct RecBits *)&part->mode)->mode == 1)
+        if (part->body.mode.bits.side == 1)
         {
             task->obj = partObj;
         }
@@ -3719,14 +3613,14 @@ void sprite_load_active_tables(void)
     {
         if (gWorld->list1F4 != NULL && partIndex >= 0 && partIndex <= 5)
         {
-            struct SpritePart *part = (struct SpritePart *)gWorld->slots[partIndex];
-            u8 mode = part->mode & 6;
+            struct ActorPart *part = gWorld->slots[partIndex];
+            u8 mode = part->body.mode.byte & 6;
 
             if (mode == 4 || mode == 2)
             {
-                if (part->table != NULL)
+                if (part->setup != NULL)
                 {
-                    load_table_entries(part->table->tileBlockList);
+                    load_table_entries(part->setup->tileBlockList);
                 }
             }
         }
@@ -3735,14 +3629,14 @@ void sprite_load_active_tables(void)
 
             if (gWorld->list1F4 != NULL && nextIndex >= 0 && nextIndex <= 5)
             {
-                struct SpritePart *part = (struct SpritePart *)gWorld->slots[nextIndex];
-                u8 mode = part->mode & 6;
+                struct ActorPart *part = gWorld->slots[nextIndex];
+                u8 mode = part->body.mode.byte & 6;
 
                 if (mode == 4 || mode == 2)
                 {
-                    if (part->table != NULL)
+                    if (part->setup != NULL)
                     {
-                        load_table_entries(part->table->tileBlockList);
+                        load_table_entries(part->setup->tileBlockList);
                     }
                 }
             }
@@ -3762,16 +3656,16 @@ void sprite_sum_parts(struct Actor *obj)
 
     for (i = 0; i < 6; i++)
     {
-        struct SpritePart *part = (struct SpritePart *)gWorld->slots[i];
-        struct Actor *pose = (struct Actor *)((u8 *)part + 8);
+        struct ActorPart *part = gWorld->slots[i];
+        struct Actor *pose = &part->body;
 
-        if ((part->mode & 6) == 4)
+        if ((part->body.mode.byte & 6) == 4)
         {
             s32 partTop;
 
             sumX += pose->baseX;
             sumY += pose->baseY;
-            partTop = pose->baseZ + (part->unkCD << 8);
+            partTop = pose->baseZ + (part->body.ofsZ << 8);
             if (top < partTop)
             {
                 top = partTop;
@@ -3789,7 +3683,6 @@ void sprite_sum_parts(struct Actor *obj)
     obj->baseZ = top;
 }
 struct DispEntry;
-struct SpriteHead;
 struct SpriteRunner;
 typedef void (*TaskFunc)(struct SpriteTask *task);
 
@@ -3806,34 +3699,6 @@ struct SpriteRunner
 {
     u8 filler0[0x4C];
     void (*handler)(struct SpriteRunner *runner);
-};
-
-struct SpriteRecordBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-};
-
-struct SpriteHead
-{
-    u8 filler0[0xD8];
-    s32 unkD8;
-    s32 unkDC;
-    u8 filler0E0[0xE4 - 0xE0];
-    s8 *unkE4;           /* byte 8: the action to play when hit (-1: none) */
-    u8 filler0E8[0xEC - 0xE8];
-    u8 unkEC;
-    u8 filler0ED[0xF6 - 0xED];
-    s16 timerF6;         /* HP: 0 knocks the object out */
-    u8 filler0F8[0x102 - 0xF8];
-    s16 unk102;          /* attack */
-    s16 unk104;          /* defense */
-    u8 filler106[0x108 - 0x106];
-    s16 size108;
-    u8 filler10A[0x111 - 0x10A];
-    u8 flags111;         /* bit 0: being knocked out (task_release_obj), cleared when it's done */
-    u8 filler112[0x12B - 0x112];
-    u8 unk12B;
 };
 
 /* An entry of the loaded-block list at World.list1F4: a key (0 ends the list) and its block. */
@@ -3928,21 +3793,21 @@ static inline s32 hit_damage(s32 attack, s32 defense)
 void move_slots_toward(struct Actor *obj)
 {
     s32 slot;
-    struct SpritePart *slotPart;
+    struct ActorPart *slotPart;
     struct Actor *target;
     s32 damage;
     s8 hitAction;
 
     for (slot = 0; slot < 6; slot++)
     {
-        slotPart = (struct SpritePart *)gWorld->slots[slot];
-        target = (struct Actor *)((u8 *)slotPart + 8);
-        if ((slotPart->mode & 6) == 4)
+        slotPart = gWorld->slots[slot];
+        target = &slotPart->body;
+        if ((slotPart->body.mode.byte & 6) == 4)
         {
-            damage = hit_damage(obj->part->power, target->part->defense);
+            damage = hit_damage(obj->part->pow, target->part->def);
             if (obj->param9C != 0)
                 damage *= 2;
-            if (obj->part->filler126[5] == 9)
+            if (obj->part->gearEffect[0] == 9)
                 damage = (damage > 0) ? damage + party_gear_bonus() : damage - party_gear_bonus();
             if (gWorld->flags.bits.bit0)
                 damage *= 2;
@@ -3959,7 +3824,7 @@ void move_slots_toward(struct Actor *obj)
                          target->baseZ / 0x100 + target->ofsZ, 0, 0xB, NULL);
             effect_spawn_at(0x17B, target->baseX / 0x100, target->baseY / 0x100, target->baseZ / 0x100,
                             target);
-            hitAction = ((struct SpriteHead *)target->part)->unkE4[8];
+            hitAction = target->part->setup->mode8;
             if (hitAction != -1)
                 hitAction = 1;
             sprite_set_action(target, hitAction, 0, 0);
@@ -3969,7 +3834,7 @@ void move_slots_toward(struct Actor *obj)
 
 static inline void show_part_scaled(struct Actor *obj, s32 index)
 {
-    struct SpritePart *part = (struct SpritePart *)gWorld->slots[index];
+    struct ActorPart *part = (struct ActorPart *)gWorld->slots[index];
     struct Actor *slotObj = (struct Actor *)((u8 *)part + 8);
     s32 objSize;
     s32 slotSize;
@@ -3977,14 +3842,14 @@ static inline void show_part_scaled(struct Actor *obj, s32 index)
     s32 ratio;
     s16 kind;
 
-    if ((part->mode & 6) == 4)
+    if ((part->body.mode.byte & 6) == 4)
     {
-        objSize = ((struct SpriteHead *)obj->part)->size108;
-        slotSize = ((struct SpriteHead *)slotObj->part)->size108;
-        kind = *(s16 *)&((struct SpriteHead *)obj->part)->unkEC;
+        objSize = ((struct ActorPart *)obj->part)->stache;
+        slotSize = ((struct ActorPart *)slotObj->part)->stache;
+        kind = *(s16 *)&((struct ActorPart *)obj->part)->id;
         scale = (kind == -1) ? 0x78 : 0x8C;
         ratio = (scale * objSize) / slotSize;
-        anim_bit100_step((struct AnimObj *)slotObj->part, ratio);
+        anim_bit100_step((struct ActorPart *)slotObj->part, ratio);
         sprite_set_action(slotObj, 0, -1, 0);
     }
 }
@@ -4069,10 +3934,10 @@ void state_random_step(struct SpriteTask *task)
     task->timer = 4;
     /* first hop: (home + 3 * position) / 4 */
     div = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
-    homeX = &obj->part->targetX;
+    homeX = &obj->part->homeX;
     three = 3;
     hopX = div((*homeX + obj->baseX * three) / 0x100, 4);
-    hopY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((obj->part->targetY + obj->baseY * three) / 0x100, 4);
+    hopY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((obj->part->homeY + obj->baseY * three) / 0x100, 4);
     place_targets(obj, hopX, hopY, 0, 0x100);
     set_step_and_offsets(obj, 0x700, obj->baseZ / 0x100 + 0x18);
     task->timer--;
@@ -4098,9 +3963,9 @@ void state_timed_motion(struct SpriteTask *task)
         hopsLeft = (s16)task->timer;
         /* (home + position * (n - 1)) / n, in whole pixels */
         hopX = MATH_ROUTINE(s32 (*)(s32, s32),
-                            iwram_div)((obj->part->targetX + obj->baseX * (hopsLeft - 1)) / 0x100, hopsLeft);
+                            iwram_div)((obj->part->homeX + obj->baseX * (hopsLeft - 1)) / 0x100, hopsLeft);
         hopY = MATH_ROUTINE(s32 (*)(s32, s32),
-                            iwram_div)((obj->part->targetY + obj->baseY * (hopsLeft - 1)) / 0x100, hopsLeft);
+                            iwram_div)((obj->part->homeY + obj->baseY * (hopsLeft - 1)) / 0x100, hopsLeft);
         place_targets(obj, hopX, hopY, 0, 0x100);
         set_step_and_offsets(obj, 0x700, obj->baseZ / 0x100 + 0x14);
         task->timer--;
@@ -4122,20 +3987,20 @@ void state_timed_motion(struct SpriteTask *task)
 void state_wait_arrival(struct SpriteTask *task)
 {
     struct Actor *obj = task->obj;
-    struct SpriteHead *head = (struct SpriteHead *)obj->part;
-    s32 hp = head->timerF6;
+    struct ActorPart *head = obj->part;
+    s32 hp = head->hp;
     struct SpriteState *world;
     u8 notOdd;
 
     if (hp == 0)
     {
-        head->flags111 |= 1;
+        head->flags111.byte |= 1;
         task_create_list_4c(task_release_obj, obj);
         task->next = state_wait_flag;
         task->timer = hp;
         gWorld->figMode2C0.bits.mode = 1;
         world = (struct SpriteState *)gWorld;
-        notOdd = ~((struct SpriteHead *)obj->part)->unkEC & 1;
+        notOdd = ~obj->part->id & 1;
         ((struct SpriteBit2Bits *)&world->unk2C0)->bit2 = notOdd;
     }
     else
@@ -4163,7 +4028,7 @@ void state_draw_pose(struct SpriteTask *task)
     s32 effectType;
     s32 flag;
 
-    anim_bit200_step((struct AnimObj *)obj->part, 0xC8);
+    anim_bit200_step(obj->part, 0xC8);
     flag = gWorld->status.byte & 1;
     effectType = 0x166;
     if (flag == 0)
@@ -4178,9 +4043,9 @@ void state_draw_pose(struct SpriteTask *task)
 /* Waits while the head's flag 1 is set; once it clears, the task moves on to state_set_flags_and_run. */
 void state_wait_flag(struct SpriteTask *task)
 {
-    struct SpriteHead *head = (struct SpriteHead *)task->obj->part;
+    struct ActorPart *head = task->obj->part;
 
-    if (!(head->flags111 & 1))
+    if (!(head->flags111.byte & 1))
     {
         task->next = state_set_flags_and_run;
     }
@@ -4213,14 +4078,14 @@ void state_start_wait(struct SpriteTask *task)
 void state_set_anim_and_draw(struct SpriteTask *task)
 {
     struct Actor *obj = task->obj;
-    struct SpriteHead *head;
+    struct ActorPart *head;
     s32 x;
     s32 y;
 
     sprite_sum_parts(obj);
-    head = (struct SpriteHead *)obj->part;
-    x = head->unkD8 / 0x100;
-    y = head->unkDC / 0x100;
+    head = obj->part;
+    x = head->homeX / 0x100;
+    y = head->homeY / 0x100;
     place_targets(obj, x, y, 0, 0x100);
     set_step_and_offsets(obj, 0x600, obj->baseZ / 0x100 + 0x20);
     sprite_set_action(obj, 5, 0, 0);
@@ -4446,7 +4311,7 @@ void sprite_load_tables(u32 index)
  * script, loads the table entries that the script's second word names. Does nothing until the entry list exists. */
 void run_slot_script(s32 slot)
 {
-    struct SpritePart *part;
+    struct ActorPart *part;
 
     if (gWorld->list1F4 == NULL)
     {
@@ -4460,13 +4325,12 @@ void run_slot_script(s32 slot)
     {
         return;
     }
-    part = (struct SpritePart *)gWorld->slots[slot];
-    if (((struct SpriteRecordBits *)&part->mode)->mode == 2 ||
-        ((struct SpriteRecordBits *)&part->mode)->mode == 1)
+    part = gWorld->slots[slot];
+    if (part->body.mode.bits.side == 2 || part->body.mode.bits.side == 1)
     {
-        if (part->table != NULL)
+        if (part->setup != NULL)
         {
-            load_table_entries(((u16 *)part->table)[1]);
+            load_table_entries(part->setup->tileBlockList);
         }
     }
 }
@@ -5385,41 +5249,6 @@ struct PartObj *map_object_init_default(struct PartObj *obj, u8 prio, u32 arg, u
     return obj;
 }
 
-struct ImgEntry
-{
-    u16 image;
-    u8 filler2[6];
-    s8 mode8;
-};
-
-struct SpriteBlock
-{
-    u8 filler0[0x1C];
-    u8 flags;
-};
-
-/* An actor's part (Actor.part, struct ActorPart) as the pose code reads it: the parts are chained
-   through next, and each part's sprite record sits at 0x10 (its body's sprite). */
-struct PosePart
-{
-    struct PosePart *next;
-    u8 filler04[0x10 - 0x04];
-    struct Sprite *part;
-    u8 filler14[0x38 - 0x14];
-    struct Actor *children;
-    u8 filler3C[0xE4 - 0x3C];
-    struct ImgEntry *imgEntry;
-    u8 fillerE8[0xEC - 0xE8];
-    s16 anim;
-    u8 fillerEE[0xF0 - 0xEE];
-    struct SpriteBlock *block;
-    u8 fillerF4[0xF6 - 0xF4];
-    s16 speed;
-    s16 size;
-    u8 fillerFA[0x11E - 0xFA];
-    u16 flags;
-};
-
 static inline void sprite_update_part(struct Sprite *p, s32 mode, u32 flags, s32 flip, s32 bit4, s32 anim)
 {
     u16 img = p->depth;
@@ -5440,8 +5269,8 @@ static inline void sprite_update_part(struct Sprite *p, s32 mode, u32 flags, s32
 void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
 {
     struct Sprite *part;
-    struct PosePart *node;
-    struct PosePart *scan;
+    struct ActorPart *node;
+    struct ActorPart *scan;
     struct Actor *child;
     s32 poseAnim;
     s32 defImage;
@@ -5452,11 +5281,11 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
     s32 altA;
     s32 altB;
     s32 state;
-    struct PosePart *ring;
+    struct ActorPart *ring;
 
-    if (obj->mode & 0x38)
+    if (obj->mode.byte & 0x38)
     {
-        if (obj->part->slot < 0)
+        if (obj->part->id < 0)
         {
             return;
         }
@@ -5474,15 +5303,15 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
     }
     else
     {
-        headImage = ((struct PosePart *)obj->part)->imgEntry->image;
+        headImage = obj->part->setup->spriteId;
         if (headImage == 0)
         {
-            scan = ((struct PosePart *)obj->part)->next;
-            while (!(scan->block->flags & 0x80))
+            scan = obj->part->link;
+            while (!(scan->template->flags1C & 0x80))
             {
-                scan = scan->next;
+                scan = scan->link;
             }
-            headImage = scan->imgEntry->image;
+            headImage = scan->setup->spriteId;
         }
     }
 
@@ -5501,7 +5330,7 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
 
     if (obj == &obj->part->body)
     {
-        state = obj->mode & 6;
+        state = obj->mode.byte & 6;
         if (state == 2)
         {
             s16 anim;
@@ -5510,15 +5339,15 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
              * walk below, so this leaves no code. */
             if (obj->part != NULL)
             {
-                node = (struct PosePart *)obj->part;
-                child = node->children;
+                node = obj->part;
+                child = node->body.child;
             }
             else
             {
                 node = NULL;
                 child = NULL;
             }
-            anim = obj->part->slot;
+            anim = obj->part->id;
             if (anim == -1)
             {
                 altA = 0x2029;
@@ -5533,11 +5362,11 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
             {
                 if (mode == 0)
                 {
-                    if (obj->part->unk11E & 0x200)
+                    if (obj->part->status & 0x200)
                     {
                         image = altA;
                     }
-                    else if (obj->part->unk11E & 0x100)
+                    else if (obj->part->status & 0x100)
                     {
                         image = altB;
                     }
@@ -5714,16 +5543,16 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
         {
             if (image == headImage && mode == 0)
             {
-                if (obj->part->unk11E & 0x100)
+                if (obj->part->status & 0x100)
                 {
-                    mode = ((struct PosePart *)obj->part)->imgEntry->mode8;
+                    mode = obj->part->setup->mode8;
                     if (mode == -1)
                     {
                         mode = 1;
                     }
                     bit4 = 1;
                 }
-                ((struct ModeBits76 *)&obj->mode)->hold = 0;
+                obj->mode.bits.hold = 0;
             }
         }
     }
@@ -5732,18 +5561,18 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
     {
         obj_setup_load(part, image);
     }
-    ring = (struct PosePart *)obj->part;
+    ring = obj->part;
     if (ring == NULL)
     {
         goto update;
     }
-    if ((struct Actor *)((u8 *)ring + 8) != obj && !obj->flags.bits.bit3)
+    if (&ring->body != obj && !obj->flags.bits.bit3)
     {
         goto update;
     }
 
-    sprite_update_part(ring->part, mode, flags, flip, bit4, poseAnim);
-    for (child = ring->children; child != NULL; child = child->child)
+    sprite_update_part(ring->body.sprite, mode, flags, flip, bit4, poseAnim);
+    for (child = ring->body.child; child != NULL; child = child->child)
     {
         if (child->flags.bits.bit3)
         {
@@ -5751,22 +5580,22 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
         }
     }
 
-    node = ring->next;
+    node = ring->link;
     if (node == NULL)
     {
         return;
     }
     while (node != ring)
     {
-        sprite_update_part(node->part, mode, flags, flip, bit4, poseAnim);
-        for (child = node->children; child != NULL; child = child->child)
+        sprite_update_part(node->body.sprite, mode, flags, flip, bit4, poseAnim);
+        for (child = node->body.child; child != NULL; child = child->child)
         {
             if (child->flags.bits.bit3)
             {
                 sprite_update_part(child->sprite, mode, flags, flip, bit4, poseAnim);
             }
         }
-        node = node->next;
+        node = node->link;
     }
     return;
 
@@ -5795,8 +5624,8 @@ static inline void sprite_copy_pose(struct Sprite *p, s32 a, s32 b, s32 c, s32 d
 void apply_pose_to_parts(struct Actor *obj)
 {
     struct Sprite *part;
-    struct PosePart *ring;
-    struct PosePart *node;
+    struct ActorPart *ring;
+    struct ActorPart *node;
     struct Actor *child;
     s32 a;
     s32 b;
@@ -5817,34 +5646,34 @@ void apply_pose_to_parts(struct Actor *obj)
     flip = part->oam.bits.flipX;
     mid = ((u32)part->flags.byte << 29) >> 30;
     bit4 = part->flags.bits.hold;
-    anim = (s8)part->animSpeed;
-    ring = (struct PosePart *)obj->part;
+    anim = part->animSpeed;
+    ring = obj->part;
     if (ring == NULL)
         return;
-    if ((struct Actor *)((u8 *)ring + 8) != obj)
+    if (&ring->body != obj)
     {
         if (!obj->flags.bits.bit3)
             return;
-        sprite_copy_pose(ring->part, a, b, c, d, e, flip, mid, bit4, anim);
+        sprite_copy_pose(ring->body.sprite, a, b, c, d, e, flip, mid, bit4, anim);
     }
-    for (child = ring->children; child != NULL; child = child->child)
+    for (child = ring->body.child; child != NULL; child = child->child)
     {
         if (child->flags.bits.bit3)
             sprite_copy_pose(child->sprite, a, b, c, d, e, flip, mid, bit4, anim);
     }
 
-    node = ring->next;
+    node = ring->link;
     if (node == NULL)
         return;
     while (node != ring)
     {
-        sprite_copy_pose(node->part, a, b, c, d, e, flip, mid, bit4, anim);
-        for (child = node->children; child != NULL; child = child->child)
+        sprite_copy_pose(node->body.sprite, a, b, c, d, e, flip, mid, bit4, anim);
+        for (child = node->body.child; child != NULL; child = child->child)
         {
             if (child->flags.bits.bit3)
                 sprite_copy_pose(child->sprite, a, b, c, d, e, flip, mid, bit4, anim);
         }
-        node = node->next;
+        node = node->link;
     }
 }
 

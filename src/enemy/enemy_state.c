@@ -1,7 +1,6 @@
 /* Enemy random-pose and wander choices and the first enemy state handlers. */
 
 #include "global.h"
-#include "struct/bit6_byte.h"
 #include "struct/sprite.h"
 #include "struct/owner.h"
 #include "structs.h"

@@ -135,7 +135,7 @@ void hold_decay_jump_timer_arc_d(struct Actor *obj)
    slot -2 starts random_jump_d (other slots start nothing). The callback becomes on_arrive. Returns 1. */
 u32 dispatch_slot_random_jump_a(struct Actor *obj)
 {
-    s16 slot = obj->part->slot;
+    s16 slot = obj->part->id;
 
     if (slot == -1)
     {
@@ -198,10 +198,10 @@ void hold_decay_arc_land_c(struct Actor *obj)
     obj->dh += obj->dhStep;
     height = obj->baseZ + obj->dh;
     obj->posZ = height;
-    if (height <= obj->part->targetH)
+    if (height <= obj->part->homeZ)
     {
         obj->flags77.bits.phase = 0;
-        obj->posZ = obj->part->targetH;
+        obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, 8, 0x204D, 0);
         obj->sprite->flags.bits.mode = 1;
         obj->state = hold_decay_finish_if_pose_visible_c;
@@ -218,10 +218,10 @@ void hold_decay_arc_land_d(struct Actor *obj)
     obj->dh += obj->dhStep;
     newH = obj->baseZ + obj->dh;
     obj->posZ = newH;
-    if (newH <= obj->part->targetH)
+    if (newH <= obj->part->homeZ)
     {
         obj->flags77.bits.phase = 0;
-        obj->posZ = obj->part->targetH;
+        obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, 8, 0x2000, 0);
         obj->sprite->flags.bits.mode = 1;
         obj->state = hold_decay_finish_if_pose_visible_d;
@@ -368,7 +368,7 @@ void hold_decay_jump_timer_arc_f(struct Actor *obj)
 
 u32 dispatch_slot_random_jump_b(struct Actor *obj)
 {
-    s16 slot = obj->part->slot;
+    s16 slot = obj->part->id;
 
     /* Starts the random jump for the hero in the object's slot (-1 Mario, -2 Luigi), then sets the arrival
      * handler. */
@@ -433,10 +433,10 @@ void hold_decay_arc_land_e(struct Actor *obj)
     obj->dh += obj->dhStep;
     height = obj->baseZ + obj->dh;
     obj->posZ = height;
-    if (height <= obj->part->targetH)
+    if (height <= obj->part->homeZ)
     {
         obj->flags77.bits.phase = 0;
-        obj->posZ = obj->part->targetH;
+        obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, 8, 0x204D, 0);
         obj->sprite->flags.bits.mode = 1;
         obj->state = charge_release_finish_if_pose_visible_c;
@@ -453,10 +453,10 @@ void charge_release_arc_land_d(struct Actor *obj)
     obj->dh += obj->dhStep;
     height = obj->baseZ + obj->dh;
     obj->posZ = height;
-    if (height <= obj->part->targetH)
+    if (height <= obj->part->homeZ)
     {
         obj->flags77.bits.phase = 0;
-        obj->posZ = obj->part->targetH;
+        obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, 8, 0x2000, 0);
         obj->sprite->flags.bits.mode = 1;
         obj->state = charge_release_finish_if_pose_visible_d;
@@ -605,7 +605,7 @@ void timer_start_jump_d(struct Actor *obj)
    The callback becomes on_arrive. Returns 1. */
 u32 dispatch_slot_random_pause_jump(struct Actor *obj)
 {
-    s16 slot = obj->part->slot;
+    s16 slot = obj->part->id;
 
     if (slot == -1)
     {
@@ -667,10 +667,10 @@ void charge_release_arc_land_c(struct Actor *obj)
     obj->dh += obj->dhStep;
     newH = obj->baseZ + obj->dh;
     obj->posZ = newH;
-    if (newH <= obj->part->targetH)
+    if (newH <= obj->part->homeZ)
     {
         obj->flags77.bits.phase = 0;
-        obj->posZ = obj->part->targetH;
+        obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, 8, 0x204D, 0);
         obj->sprite->flags.bits.mode = 1;
         obj->state = visible_action_204d;
@@ -687,10 +687,10 @@ void jump_arc_land(struct Actor *obj)
     obj->dh += obj->dhStep;
     height = obj->baseZ + obj->dh;
     obj->posZ = height;
-    if (height <= obj->part->targetH)
+    if (height <= obj->part->homeZ)
     {
         obj->flags77.bits.phase = 0;
-        obj->posZ = obj->part->targetH;
+        obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, 8, 0x2000, 0);
         obj->sprite->flags.bits.mode = 1;
         obj->state = visible_action_2000;

@@ -19,11 +19,21 @@ struct SpriteOamBits
     u16 flipY : 1; /* flipped vertically */
 } __attribute__((packed, aligned(2)));
 
+/* Sprite.oam: the same two flip bits, read as a byte */
+struct SpriteFlipBits
+{
+    u8 filler0;
+    u8 unused0 : 6;
+    u8 x : 1;
+    u8 y : 1;
+} __attribute__((packed));
+
 union SpriteOam
 {
     u16 half;
     u8 bytes[2];
     struct SpriteOamBits bits;
+    struct SpriteFlipBits flip;
 } __attribute__((packed, aligned(2)));
 
 struct SpriteFlagsBits

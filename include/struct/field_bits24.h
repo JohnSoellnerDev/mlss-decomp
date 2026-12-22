@@ -18,13 +18,4 @@ struct FieldBits24
     u32 rest : 15;
 };
 
-/* The low half of the copy at 0x4C as obj_resolve_contacts tests it. */
-struct FieldBits4C
-{
-    u16 low : 3;
-    u16 b3 : 4;
-    u16 b7 : 2;
-    u16 rest : 7;
-};
-
 #endif // GUARD_STRUCT_FIELD_BITS24_H

@@ -613,21 +613,6 @@ struct EnemyAiRecord
     u16 unk38;
 };
 
-struct Flag33E
-{
-    u8 lo3 : 3;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 rest : 3;
-};
-
-struct Flag2B6
-{
-    u8 low6 : 6;
-    u8 bit6 : 1;
-    u8 rest : 1;
-};
-
 struct Room;
 
 struct __attribute__((packed)) Facing3
@@ -2901,13 +2886,6 @@ void enemy_push_by_mode(struct Room *owner, struct FieldObj *ent, u32 *state_out
     *state_out = (u32)enemy_wait_sense;
 }
 
-/* Mode3 as a one-byte value (copied whole, edited in a register) */
-struct Mode3Byte
-{
-    u8 mode : 3;
-    u8 rest : 5;
-} __attribute__((packed));
-
 struct Ai
 {
     u8 filler0[0xD0];
@@ -4583,8 +4561,8 @@ void enemy_move_checked(struct Room *owner, struct FieldObj *ent, u32 *out)
     }
     rs.rec = *(struct Record **)(ai + 0x158);
     rs.sensor = *(void **)(ai + 0x15C);
-    ent->moveStepZ = *(u16 *)((u8 *)rs.rec + 0x30);
-    wait = *(u16 *)((u8 *)rs.rec + 0x2E);
+    ent->moveStepZ = *&rs.rec->unk30;
+    wait = *&rs.rec->unk2E;
     *(u16 *)(ai + 0x17A) = wait;
     blocked = tile_blocks_move(owner, ent->posX, ent->posY, ent->posZ, ent->tileBoxHeight, 1, NULL);
     if (blocked != 0)
@@ -4597,9 +4575,9 @@ void enemy_move_checked(struct Room *owner, struct FieldObj *ent, u32 *out)
     ent->flags.bits.solidToBros = 1;
     obj_set_sprite_link(ent, 1);
     ent->flags.bits.fixedPriority = 1;
-    time = *(u16 *)((u8 *)rs.rec + 0x32);
+    time = *&rs.rec->unk32;
     *(u16 *)(ai + 0x17C) = time;
-    ent->moveSpeed = *(u16 *)((u8 *)rs.rec + 0x34);
+    ent->moveSpeed = *&rs.rec->unk34;
     out[0] = (u32)enemy_fall_decay;
 }
 
@@ -5628,7 +5606,7 @@ void enemy_check_axis(struct Room *owner, struct FieldObj *enemy, u32 *nextState
     s32 offY;
 
     enemy->zOffset = enemy->zOffset + enemy->moveStepZ;
-    offY = *(s16 *)&enemy->prevSpriteY;
+    offY = (s16)enemy->prevSpriteY;
     if (offY < -enemy->spriteHeight)
     {
         enemy->flags.bits.touchable = 0;

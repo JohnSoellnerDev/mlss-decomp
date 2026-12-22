@@ -34,7 +34,7 @@ struct Slot
     u8 fillerE4[0xEC - 0xE4];
     s16 keyEC;
     u8 fillerEE[0xF0 - 0xEE];
-    struct HitRec *recF0;
+    struct PartTemplate *recF0;
     u8 fillerF4[0xF6 - 0xF4];
     s16 unkF6;
     s16 unkF8;

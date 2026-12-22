@@ -16,7 +16,6 @@
 #include "struct/ent_desc3.h"
 #include "struct/ent_desc10.h"
 #include "struct/ent_class.h"
-#include "struct/scene_entry_id_word.h"
 #include "globals.h"
 #include "struct/sub_obj.h"
 #include "struct/room.h"

@@ -783,8 +783,8 @@ s32 obj_chase_step(struct ChaseObj *ball, void *list, struct ChaseLine *line, vo
         {
             if (nx - ball->radius < 0x2000)
             {
-                if (ny - ball->radius > ((struct PartA *)left)->bounce1->base.unk1C &&
-                    ny + ball->radius < ((struct PartA *)left)->bounce2->base.unk1C && ball->vx < -0x100)
+                if (ny - ball->radius > (((struct PartA *)left)->bounce1)->base.unk1C &&
+                    ny + ball->radius < (((struct PartA *)left)->bounce2)->base.unk1C && ball->vx < -0x100)
                 {
                     ball->state = 1;
                     ball->vx = (ball->vx * 3) >> 1;
@@ -794,8 +794,8 @@ s32 obj_chase_step(struct ChaseObj *ball, void *list, struct ChaseLine *line, vo
             }
             else if (nx + ball->radius > 0xD000)
             {
-                if (ny - ball->radius > ((struct PartA *)right)->bounce1->base.unk1C &&
-                    ny + ball->radius < ((struct PartA *)right)->bounce2->base.unk1C && ball->vx > 0x100)
+                if (ny - ball->radius > (((struct PartA *)right)->bounce1)->base.unk1C &&
+                    ny + ball->radius < (((struct PartA *)right)->bounce2)->base.unk1C && ball->vx > 0x100)
                 {
                     ball->state = 2;
                     ball->vx = (ball->vx * 3) >> 1;
@@ -812,7 +812,7 @@ s32 obj_chase_step(struct ChaseObj *ball, void *list, struct ChaseLine *line, vo
             ball->vx--;
         break;
     case 1:
-        if (ball->radius + ny > ((struct PartA *)left)->bounce2->base.unk1C)
+        if (ball->radius + ny > (((struct PartA *)left)->bounce2)->base.unk1C)
         {
             ball->vy = -ball->vy >> 1;
             ny = ball->base.unk1C + ball->vy;
@@ -821,7 +821,7 @@ s32 obj_chase_step(struct ChaseObj *ball, void *list, struct ChaseLine *line, vo
         ball->base.unk1C = ny;
         break;
     case 2:
-        if (ball->radius + ny > ((struct PartA *)right)->bounce2->base.unk1C)
+        if (ball->radius + ny > (((struct PartA *)right)->bounce2)->base.unk1C)
         {
             ball->vy = -ball->vy >> 1;
             ny = ball->base.unk1C + ball->vy;
@@ -1352,7 +1352,7 @@ void obj_step_stage2(struct StageObj *obj)
         else
         {
             obj->part30->unk84 = obj->part30->unk88 = obj->part34->unk84 = obj->part34->unk88 =
-                __builtin_abs(gSineTable[(*(s16 *)((u8 *)obj->part30 + 0x4C) * 4) & 0xFF] / 64 * 16);
+                __builtin_abs(gSineTable[((s16)obj->part30->base.unk4C * 4) & 0xFF] / 64 * 16);
         }
         break;
     case 10:

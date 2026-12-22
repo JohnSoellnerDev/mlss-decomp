@@ -212,50 +212,11 @@ struct UnitClass
     struct UnitMethod refresh78;
 };
 
-/* One flag byte of a SceneUnit (packed, so it takes one byte and is read with ldrb). */
-struct UnitBits
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5 : 1;
-    u8 b6 : 1;
-    u8 b7 : 1;
-} __attribute__((packed));
-
 /* A word at a halfword-aligned offset: a store to it is done as two halfword stores */
 struct SceneWord2
 {
     u32 value;
 } __attribute__((packed, aligned(2)));
-
-/* The unit flags as unsigned int bitfields (a value assigned to them is not narrowed to a byte first) */
-struct UnitBitsW
-{
-    u32 b0 : 1;
-    u32 b1 : 1;
-    u32 b2 : 1;
-    u32 b3 : 1;
-    u32 b4 : 1;
-    u32 b5 : 1;
-    u32 b6 : 1;
-    u32 b7 : 1;
-} __attribute__((packed));
-
-struct UnitLo3
-{
-    u8 lo3 : 3;
-    u8 hi5 : 5;
-} __attribute__((packed));
-
-struct UnitMid3
-{
-    u8 lo3 : 3;
-    u8 mid3 : 3;
-    u8 hi2 : 2;
-} __attribute__((packed));
 
 /* Sets up a scene object: task, task slot, effect state, RNG seed, buffers and the initial flags. */
 struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed, ByteArg arg5, ByteArg arg6)

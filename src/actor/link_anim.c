@@ -6,7 +6,6 @@
 #include "global.h"
 #include "struct/actor.h"
 #include "struct/sprite.h"
-#include "struct/byte_bit7.h"
 #include "struct/world.h"
 #include "struct/actor_part.h"
 #include "struct/obj_flags77.h"
@@ -95,8 +94,8 @@ void link_actor_pair_start(struct Actor *obj)
         bodyA = &heroA->body;
         heroB = gWorld->slots[HERO_SLOT_B];
         bodyB = &heroB->body;
-        ((struct ByteBit7 *)&heroA->body.mode)->bit7 = 0;
-        ((struct ByteBit7 *)&heroB->body.mode)->bit7 = 0;
+        heroA->body.mode.bits.bit7 = 0;
+        heroB->body.mode.bits.bit7 = 0;
         gBodyACallbackSave = bodyA->state;
         gBodyBCallbackSave = bodyB->state;
         bodyA->sprite->flags.bits.hold = 1;
@@ -157,13 +156,6 @@ void countdown_phase_then_wait(struct Actor *obj)
         obj->state = countdown_spawn_pair_link;
     }
 }
-
-struct Bf8_1_2
-{
-    u8 lo : 1;
-    u8 f : 2;
-    u8 hi : 5;
-};
 
 // Takes a draw node from the pool for `child` and gives it the next OAM layer.
 static inline void attach_sprite(struct Actor *child, struct SpriteNode **list)
@@ -227,10 +219,10 @@ void countdown_spawn_pair_link(struct Actor *obj)
         // Where the lines from the muzzle to each hero cross the left edge x = -0x1000.
         originX = obj->posX - 0x1A00;
         originY = obj->posY + 0x500;
-        edgeYA = (heroA->part->targetY - originY) * (-0x1000 - originX) / (heroA->part->targetX - originX) +
-                 originY;
-        edgeYB = (heroB->part->targetY - originY) * (-0x1000 - originX) / (heroB->part->targetX - originX) +
-                 originY;
+        edgeYA =
+            (heroA->part->homeY - originY) * (-0x1000 - originX) / (heroA->part->homeX - originX) + originY;
+        edgeYB =
+            (heroB->part->homeY - originY) * (-0x1000 - originX) / (heroB->part->homeX - originX) + originY;
 
         switch (obj->param9C)
         {
@@ -238,14 +230,14 @@ void countdown_spawn_pair_link(struct Actor *obj)
             gPairShotTargetX[0] = -0x1000;
             gPairShotTargetY[0] = edgeYA;
             gPairShotTargetH[0] = 0x800;
-            gPairShotTargetX[1] = heroB->part->targetX;
-            gPairShotTargetY[1] = heroB->part->targetY;
-            gPairShotTargetH[1] = heroB->part->targetH;
+            gPairShotTargetX[1] = heroB->part->homeX;
+            gPairShotTargetY[1] = heroB->part->homeY;
+            gPairShotTargetH[1] = heroB->part->homeZ;
             break;
         case PAIR_SHOT_PAST_B:
-            gPairShotTargetX[0] = heroA->part->targetX;
-            gPairShotTargetY[0] = heroA->part->targetY;
-            gPairShotTargetH[0] = heroA->part->targetH;
+            gPairShotTargetX[0] = heroA->part->homeX;
+            gPairShotTargetY[0] = heroA->part->homeY;
+            gPairShotTargetH[0] = heroA->part->homeZ;
             gPairShotTargetX[1] = -0x1000;
             gPairShotTargetY[1] = edgeYB;
             gPairShotTargetH[1] = 0x1000;
@@ -259,12 +251,12 @@ void countdown_spawn_pair_link(struct Actor *obj)
             gPairShotTargetH[1] = 0x1000;
             break;
         default:
-            gPairShotTargetX[0] = heroA->part->targetX;
-            gPairShotTargetY[0] = heroA->part->targetY;
-            gPairShotTargetH[0] = heroA->part->targetH;
-            gPairShotTargetX[1] = heroB->part->targetX;
-            gPairShotTargetY[1] = heroB->part->targetY;
-            gPairShotTargetH[1] = heroB->part->targetH;
+            gPairShotTargetX[0] = heroA->part->homeX;
+            gPairShotTargetY[0] = heroA->part->homeY;
+            gPairShotTargetH[0] = heroA->part->homeZ;
+            gPairShotTargetX[1] = heroB->part->homeX;
+            gPairShotTargetY[1] = heroB->part->homeY;
+            gPairShotTargetH[1] = heroB->part->homeZ;
             break;
         }
 
@@ -277,7 +269,7 @@ void countdown_spawn_pair_link(struct Actor *obj)
         shotA->targetY = shotA->baseY;
         shotA->targetZ = shotA->baseZ;
         shotA->drawGroup = 0;
-        ((struct Bf8_1_2 *)&shotA->mode)->f = 3;
+        shotA->mode.bits.side = 3;
         shotA->owner = obj->owner;
         attach_sprite(shotA, &shotA->nodes);
         prev = (struct SpriteNode *)&shotA->nodes;
@@ -301,7 +293,7 @@ void countdown_spawn_pair_link(struct Actor *obj)
         shotB->targetY = shotB->baseY;
         shotB->targetZ = shotB->baseZ;
         shotB->drawGroup = 0;
-        ((struct Bf8_1_2 *)&shotB->mode)->f = 3;
+        shotB->mode.bits.side = 3;
         shotB->owner = obj->owner;
         attach_sprite(shotB, &shotB->nodes);
         prev = (struct SpriteNode *)&shotB->nodes;
@@ -325,13 +317,6 @@ void countdown_spawn_pair_link(struct Actor *obj)
 }
 
 struct Actor;
-
-struct EntryBit4
-{
-    u8 low4 : 4;
-    u8 bit4 : 1;
-    u8 high3 : 3;
-};
 
 extern u8 gModeCounter;
 extern u32 gSpotSide;
@@ -427,9 +412,9 @@ void spawn_child_4025_adopt(struct Actor *obj)
         hitCheck->flags.bits.bit0 = 1;
     }
     {
-        u32 flags = hitCheck->mode;
+        u32 flags = hitCheck->mode.byte;
 
-        hitCheck->mode = flags | 6;
+        hitCheck->mode.byte = flags | 6;
     }
     hitCheck->owner = parentBody->owner;
     hitCheck->anim = parentBody->anim;
@@ -529,12 +514,12 @@ void link_actor_if_free(struct Actor *obj)
         pattern = obj->paramA0;
         if (pattern == PAIR_SHOT_PAST_A || pattern == PAIR_SHOT_PAST_BOTH)
         {
-            if ((heroA->body.mode & 0x80) || bodyA->posZ <= 0x1000)
+            if ((heroA->body.mode.byte & 0x80) || bodyA->posZ <= 0x1000)
                 goto count_down;
             partner_link_update(obj, bodyA, 0xFF);
             goto count_down;
         }
-        if ((heroA->body.mode & 0x80) || bodyA->posZ != 0)
+        if ((heroA->body.mode.byte & 0x80) || bodyA->posZ != 0)
             goto count_down;
         partner_link_update(obj, bodyA, 0xFF);
         goto count_down;
@@ -544,7 +529,7 @@ void link_actor_if_free(struct Actor *obj)
     {
     case PAIR_SHOT_PAST_B:
     case PAIR_SHOT_PAST_BOTH:
-        if ((heroB->body.mode & 0x80) || bodyB->posZ <= 0x1000)
+        if ((heroB->body.mode.byte & 0x80) || bodyB->posZ <= 0x1000)
             goto count_down;
         partner_link_update(obj, bodyB, 0xFF);
         goto count_down;
@@ -552,7 +537,7 @@ void link_actor_if_free(struct Actor *obj)
         goto hits_on_ground;
     }
 hits_on_ground:
-    if (!(bodyB->mode & 0x80) && bodyB->posZ == 0)
+    if (!(bodyB->mode.byte & 0x80) && bodyB->posZ == 0)
         partner_link_update(obj, bodyB, 0xFF);
 count_down:
     left = obj->timer;
@@ -663,7 +648,7 @@ void set_anim_14_spawn_child(struct Actor *obj)
         child = obj_spawn(obj->part, 0x402B, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
                           obj->baseZ / 0x100 + 0x50, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
-        ((struct EntryBit4 *)&child->flags78)->high3 = 4;
+        child->flags78.bits.kind = 4;
         child->flags77.bits.unk77_6 = 0;
         child->flags77.bits.unk77_5 = 0;
         child->handler68 = on_arrive;
@@ -673,8 +658,8 @@ void set_anim_14_spawn_child(struct Actor *obj)
         child->handlers[0] = actor_link_anim_minus1;
         child->handlers[2] = slot_step_or_remove;
         /* where the child flies to */
-        child->targetX = obj->owner->part->targetX;
-        child->targetY = obj->owner->part->targetY;
+        child->targetX = obj->owner->part->homeX;
+        child->targetY = obj->owner->part->homeY;
         child->targetZ = 0xC000;
         child->flags.bits.absTarget = 1;
         child->motionSpeed = 0x200;
@@ -719,15 +704,15 @@ void tick_mode_and_remove_when_low(struct Actor *shot)
         cut = cut + (cut << 4);
         if (cut <= 0x100)
         {
-            shot->part->unk124 = 0x100 - cut;
+            shot->part->onceScale = 0x100 - cut;
         }
         else
         {
-            shot->part->unk124 = 0;
+            shot->part->onceScale = 0;
         }
         partner_link_update(shot, shot->owner, 0xFF);
         set_slot_value(0x3B, -1);
-        shot->part->unk124 = 0x100;
+        shot->part->onceScale = 0x100;
         effect_spawn_at(0x2A0C, shot->baseX / 0x100, shot->baseY / 0x100, shot->baseZ / 0x100, shot);
         shot->state = remove_object_b;
     }
@@ -812,7 +797,7 @@ void timer_spawn_child_402f(struct Actor *obj)
                               obj->baseZ / 0x100 + 0x30, obj->sprite->oam.bits.flipX, 1);
             child->child = obj->child;
             obj->child = child;
-            ((struct EntryBit4 *)&child->flags78)->high3 = 1;
+            child->flags78.bits.kind = 1;
             child->flags77.bits.unk77_6 = 0;
             child->flags77.bits.unk77_5 = 0;
             child->handler68 = on_arrive;
@@ -943,7 +928,7 @@ u32 slot_place_and_move(struct Actor *obj, u32 other)
     if (found != 0)
         return found;
     gPartnerShotPtr = other;
-    if (((struct Actor *)other)->part->slot == -1)
+    if (((struct Actor *)other)->part->id == -1)
         gPartnerSlotIndex = found;
     else
         gPartnerSlotIndex = 1;
@@ -966,22 +951,22 @@ u32 slot_place_and_move(struct Actor *obj, u32 other)
     pick = rnd & 3;
     gLinkShotTarget = NULL;
     walk = obj->part->link;
-    slotBase = obj->part->slot;
+    slotBase = obj->part->id;
     for (i = 0; i < pick + 1; i++)
     {
         do
         {
             walk = walk->link;
-            walkSlot = walk->slot;
+            walkSlot = walk->id;
             walkActive = walk->hp;
         } while (walkActive == 0 || walkSlot == slotBase + 1);
     }
     gLinkShotTarget = &walk->body;
     idx = ((u32)(walkSlot - slotBase) << 24) >> 22;
     part = obj->part;
-    *posX = part->targetX + (gLinkOffsetX[idx >> 2] << 8);
-    *posY = part->targetY;
-    *posH = part->targetH + (gLinkOffsetH[idx >> 2] << 8);
+    *posX = part->homeX + (gLinkOffsetX[idx >> 2] << 8);
+    *posY = part->homeY;
+    *posH = part->homeZ + (gLinkOffsetH[idx >> 2] << 8);
     *flags79 |= 0x20;
     zero = 0;
     *velX = speed;
@@ -1018,7 +1003,7 @@ void set_pose_halfword_and_link(struct Actor *obj)
             target = gLinkShotTarget;
             resolve_contact_action((struct Actor *)shooter, target, target->posX / 0x100,
                                    target->posZ / 0x100,
-                                   (((struct Actor *)shooter)->part->slot != -1) ? 0x13 : 0x12);
+                                   (((struct Actor *)shooter)->part->id != -1) ? 0x13 : 0x12);
         }
         set_slot_value(0xCC, -1);
         effect_spawn_at(0x2A76, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
@@ -1089,7 +1074,7 @@ void finish_when_no_target(struct Actor *obj)
         effect_spawn_at(0x2A9D, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         sprite_set_action(obj, 0, 0x4029, 0);
         obj->flags.bits.bit0 = 0;
-        obj->flags78 = (obj->flags78 & 0x1F) | 0x20;
+        obj->flags78.byte = (obj->flags78.byte & 0x1F) | 0x20;
         if (gSpotSide == 0)
             obj->posZ = 0x1800;
         else
@@ -1172,7 +1157,7 @@ void spawn_child_4059_moving(struct Actor *obj)
                       (obj->baseZ / 0x100) + 56, obj->sprite->oam.bits.flipX, 1);
     child->child = obj->child;
     obj->child = child;
-    ((struct EntryBit4 *)&child->flags78)->high3 = 1;
+    child->flags78.bits.kind = 1;
     child->drawGroup = obj->drawGroup;
     child->state = start_anim1_if_no_target;
     child->targetX = destX;
@@ -1212,8 +1197,8 @@ void start_child_at_main(struct Actor *obj)
             struct Actor *child = obj->child;
             struct ActorPart *mainObj;
 
-            child->targetX = (mainObj = obj->owner->part)->targetX + 0x1C00;
-            child->targetY = mainObj->targetY;
+            child->targetX = (mainObj = obj->owner->part)->homeX + 0x1C00;
+            child->targetY = mainObj->homeY;
             child->targetZ = 0;
             {
                 child->flags.bits.absTarget = 1;
@@ -1221,7 +1206,7 @@ void start_child_at_main(struct Actor *obj)
             child->motionSpeed = 0x300;
             child->motionStart = 0;
             start_motion(child);
-            if (obj->owner->part->slot == -1)
+            if (obj->owner->part->id == -1)
                 child->dx = 0;
             else
                 child->dx = 1;
@@ -1431,9 +1416,9 @@ void snap_to_world_slot(struct Actor *obj)
     {
         struct ActorPart *hero = gWorld->slots[obj->paramA8 + 6]->body.part;
 
-        obj->posX = hero->targetX + 0x3800;
-        obj->posY = hero->targetY + 0x200;
-        obj->posZ = hero->targetH;
+        obj->posX = hero->homeX + 0x3800;
+        obj->posY = hero->homeY + 0x200;
+        obj->posZ = hero->homeZ;
         sprite_set_action(obj, obj->paramA8 + 8, 0, 0);
         obj->state = anim_from_phase_plus5;
     }

@@ -205,13 +205,6 @@ struct Bits3Of8
     u8 rest : 5;
 };
 
-struct Bits1C246
-{
-    u8 low2 : 2;
-    u8 f3 : 3;
-    u8 rest : 3;
-};
-
 /* Puts the screen back into the scene's normal display setup: mode 0 with BG0-3 and 1D sprites on;
    if flagged (flags291 bit 1), restores BG0CNT from half294 and clears BG0's first tile and its map;
    turns window 0 off; settles pending pair-ring state (flags2B8); then flushes the other pending
@@ -441,12 +434,6 @@ struct ObjFlags120
     u16 b12 : 1;
     u16 b13 : 1;
     u16 rest : 2;
-};
-
-struct TaskCls
-{
-    u8 filler0[0x18];
-    const u8 *cls18;
 };
 
 /* Room.flags2D8: the partner's pending slot (0x1F: none) and palette */

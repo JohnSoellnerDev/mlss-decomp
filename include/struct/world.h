@@ -2,6 +2,7 @@
 #define GUARD_STRUCT_WORLD_H
 
 #include "global.h"
+#include "struct/actor_part.h"
 #include "struct/dialog_voice.h"
 
 struct Actor;
@@ -182,7 +183,7 @@ struct World
     u16 flags12;
     u16 recMask;
     u16 expGain;
-    u16 unk18;
+    u16 coinGain;
     u8 filler1A[0x1C - 0x1A];
     u8 *unk1C;
     u32 stateTask;
@@ -199,12 +200,12 @@ struct World
     struct Actor *objs;
     /* 0-5: party slots (in battle the six enemy parts), HERO_SLOT_A/B: the two heroes */
     struct ActorPart *slots[8];
-    struct Actor *layers; /* bodies whose sprites get the draw layer */
-    u8 *active;
-    struct Figure *fig[2];
-    u8 filler88[0x1B8 - 0x88];
+    struct Actor *layers; /* bodies of the parts in play, linked by next */
+    struct ActorPart *active; /* the battler whose turn it is */
+    struct ActorPart *fig[2]; /* the two heroes: slots[HERO_SLOT_A] and [HERO_SLOT_B] */
+    struct ActorPart savedPart; /* what place_part_in_slot keeps of a slot while it fills it anew */
     u32 unk1B8;
-    u8 *target1BC;
+    struct Actor *target1BC;
     u16 *frames[8];
     u8 filler1E0[0x1F0 - 0x1E0];
     u8 *tileBank;
@@ -268,7 +269,7 @@ struct World
     u8 flag2F8;
     u8 stateByte;
     u8 filler2FA[0x2FC - 0x2FA];
-    struct BattleObj *table2FC[5];
+    struct Actor *table2FC[5];
     struct StatusTask *statusObj;
     u16 counter314;
     u16 scroll316;

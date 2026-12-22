@@ -123,34 +123,11 @@ void pair_sub_jump_state_3e(struct Room *obj, struct FieldObj *sub)
     }
 }
 
-struct ByteBit6
-{
-    u8 lo : 6;
-    u8 bit6 : 1;
-    u8 hi : 1;
-};
-
 struct HalfBit7
 {
     u16 lo : 7;
     u16 bit7 : 1;
     u16 hi : 8;
-};
-
-struct BitsLo6
-{
-    u8 lo6 : 6;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct BitsB4
-{
-    u8 lo4 : 4;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
 };
 
 enum MoveKind

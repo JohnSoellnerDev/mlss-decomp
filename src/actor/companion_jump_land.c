@@ -48,7 +48,7 @@ void spawn_hero_children(struct Actor *body)
     for (i = HERO_SLOT_A; i <= HERO_SLOT_B; i++)
     {
         hero = &gWorld->slots[i]->body;
-        if (HERO_ON_FIELD(hero->mode))
+        if (HERO_ON_FIELD(hero->mode.byte))
         {
             child = obj_spawn_linked(body, 0x4147, NULL);
             sprite_set_action(child, 2, 0, 0);
@@ -197,8 +197,8 @@ void spawn_twelve_parts(struct Actor *body)
  * value in height), and goes on to focus_follow_fall_step. */
 void pose_offset_place(struct Actor *body)
 {
-    place_targets(body, body->baseX / 0x100, body->baseY / 0x100,
-                  (body->owner->part->slot == -1) ? 0x22 : 0x26, 0x100);
+    place_targets(body, body->baseX / 0x100, body->baseY / 0x100, (body->owner->part->id == -1) ? 0x22 : 0x26,
+                  0x100);
     set_motion_start(body, 0x300);
     set_slot_value(0xA3, -1); /* plays sound 0xA3 */
     obj_list_push_default(body);
@@ -265,7 +265,7 @@ void body_fall_and_land(struct Actor *body)
         }
     }
     partner = body->owner;
-    if ((partner->mode & 6) == 2 && partner->sprite->anim == 8)
+    if ((partner->mode.byte & 6) == 2 && partner->sprite->anim == 8)
     {
         sprite_set_action(partner, 0, 0, 0);
         partner->state = NULL;
@@ -378,9 +378,9 @@ void approach_heroes_step(struct Actor *body)
     {
         partner = (u8 *)gWorld->slots[i];
         hero = (struct Actor *)(partner + 8);
-        if (HERO_ON_FIELD(hero->mode))
+        if (HERO_ON_FIELD(hero->mode.byte))
         {
-            if ((hero->mode & 0x38) == 0 && hero->baseZ <= 0xC00)
+            if ((hero->mode.byte & 0x38) == 0 && hero->baseZ <= 0xC00)
             {
                 fromX = body->baseX;
                 fromY = body->baseY;
@@ -542,22 +542,22 @@ void move_between_poses(struct Actor *body)
     struct ActorPart *second;
     struct ActorPart *first;
 
-    if (data->slot == -1)
+    if (data->id == -1)
     {
         first = data;
         second = (struct ActorPart *)((u8 *)data + 0x130);
     }
-    else if (data->slot == -2)
+    else if (data->id == -2)
     {
         first = (struct ActorPart *)((u8 *)data - 0x130);
         second = data;
     }
-    if (first->slot != 0)
+    if (first->id != 0)
     {
-        if (second->slot != 0)
+        if (second->id != 0)
         {
-            body->targetX = (first->targetX + second->targetX) / 2 + body->paramA4 * 0x100;
-            body->targetY = (first->targetY + second->targetY) / 2 + 0x200;
+            body->targetX = (first->homeX + second->homeX) / 2 + body->paramA4 * 0x100;
+            body->targetY = (first->homeY + second->homeY) / 2 + 0x200;
         }
         else
         {
@@ -570,7 +570,7 @@ void move_between_poses(struct Actor *body)
         body->targetX = second->body.baseX + body->paramA4 * 0x100;
         body->targetY = second->body.baseY + 0x200;
     }
-    body->targetZ = partner->part->targetH;
+    body->targetZ = partner->part->homeZ;
     body->flags.bits.absTarget = 1;
     body->motionSpeed = 0x600;
     body->motionStart = 0;
@@ -601,7 +601,7 @@ void spawn_child_part(struct Actor *body)
 
     if (spr->flags.bits.animDone)
     {
-        pose = body->owner->part->slot;
+        pose = body->owner->part->id;
         minusOne = -1;
         art = 0x4063;
         if (pose == minusOne)
@@ -611,7 +611,7 @@ void spawn_child_part(struct Actor *body)
         child = obj_spawn(body->part, art, body->baseX / 0x100 - 0xA, body->baseY / 0x100,
                           body->baseZ / 0x100 + 0xD, spr->oam.bits.flipX, 1);
         body->child = child;
-        ((struct Flags78Bits *)&child->flags78)->kind = 1;
+        child->flags78.bits.kind = 1;
         child->flags77.bits.unk77_6 = body->flags77.bits.unk77_6;
         child->flags77.bits.unk77_5 = body->flags77.bits.unk77_5;
         child->state = companion_jump_land_step_toward_partner;
@@ -628,9 +628,9 @@ void spawn_child_part(struct Actor *body)
         partner = body->owner;
         child->owner = partner;
         partnerData = partner->part;
-        dx = (partnerData->targetX - child->baseX) / 4;
-        dy = (partnerData->targetY - child->baseY) / 4;
-        dz = (partnerData->targetH - child->baseZ + 0x800) / 4;
+        dx = (partnerData->homeX - child->baseX) / 4;
+        dy = (partnerData->homeY - child->baseY) / 4;
+        dz = (partnerData->homeZ - child->baseZ + 0x800) / 4;
         distance = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy + dz * dz);
         child->dx = body->param9C;
         jumpDX = child->dx;
@@ -661,9 +661,9 @@ void companion_jump_land_step_toward_partner(struct Actor *body)
     s32 aimHeight = 0x500;
 
     *speed += body->dy;
-    move_step(&offsetX, &offsetY, &offsetZ, partner->part->targetX - data->body.baseX,
-              partner->part->targetY - data->body.baseY,
-              partner->part->targetH - (data->body.baseZ + aimHeight), *speed);
+    move_step(&offsetX, &offsetY, &offsetZ, partner->part->homeX - data->body.baseX,
+              partner->part->homeY - data->body.baseY, partner->part->homeZ - (data->body.baseZ + aimHeight),
+              *speed);
     body->posX = body->baseX + offsetX;
     body->posY = body->baseY + offsetY;
     body->posZ = body->baseZ + offsetZ;
@@ -692,10 +692,10 @@ s32 contact_effect(struct Actor *target, struct Actor *attacker, s32 arg)
     {
         struct ActorPart *attackerData = attacker->part;
         s32 damageScale = attackerData->damageScale;
-        s32 pow = attackerData->power;
+        s32 pow = attackerData->pow;
         u16 powScale = attackerData->powScale;
         struct ActorPart *targetData = target->part;
-        s32 defense = targetData->defense;
+        s32 defense = targetData->def;
         u16 defScale = targetData->defScale;
         s32 product;
         s32 damage;
@@ -760,10 +760,10 @@ s32 slot_contact_effect(struct Actor *body, struct Actor *other)
     {
         struct ActorPart *attacker = other->part;
         s32 damageScale = attacker->damageScale;
-        s32 pow = attacker->power;
+        s32 pow = attacker->pow;
         u16 powScale = attacker->powScale;
         struct ActorPart *defender = body->part;
-        s32 defense = defender->defense;
+        s32 defense = defender->def;
         u16 defScale = defender->defScale;
         s32 product;
         s32 damage;
@@ -914,7 +914,7 @@ void start_timed_motion_if_free(struct Actor *body)
         struct Actor *partner = body->owner;
 
         body->timer = body->paramA0;
-        motion_timed(body, 0xF - partner->part->slot, 0);
+        motion_timed(body, 0xF - partner->part->id, 0);
         body->savedState = anim_by_partner_pose;
         set_slot_value(0x62, -1);
     }
@@ -934,11 +934,11 @@ void anim_by_partner_pose(struct Actor *body)
 {
     struct Actor *partner = body->owner;
 
-    if (partner->part->slot == -1)
+    if (partner->part->id == -1)
     {
         sprite_set_action(body, 0x14, 0, 0);
     }
-    if (partner->part->slot == -2)
+    if (partner->part->id == -2)
     {
         sprite_set_action(body, 0x15, 0, 0);
     }
@@ -1069,7 +1069,7 @@ void spawn_effect_child(struct Actor *body)
         shot->posX += body->targetX << 8;
         shot->posY += body->targetY << 8;
         shot->posZ += body->targetZ << 8;
-        shot->flags78 = (shot->flags78 & 0x1F) | 0x40;
+        shot->flags78.byte = (shot->flags78.byte & 0x1F) | 0x40;
         shot->state = setup_group_motion;
         sprite_set_action(body, 6, 0, 0);
         /* sprite mode (flags bits 1-2) = 1 */
@@ -1114,7 +1114,7 @@ void step_and_detach_child(struct Actor *body)
         s32 minusOne = -1;
 
         set_slot_value(0xAD, minusOne);
-        resolve_contact_action(member, partner, 0, 0, (member->part->slot != minusOne) ? 0x13 : 0x12);
+        resolve_contact_action(member, partner, 0, 0, (member->part->id != minusOne) ? 0x13 : 0x12);
         partner->jumpInit = 0x193;
         effect_spawn_at(0x2659, partner->posX / 0x100, partner->posY / 0x100, partner->posZ / 0x100, partner);
         obj_detach_active(body->sprite);
