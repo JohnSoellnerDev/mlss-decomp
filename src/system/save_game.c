@@ -1210,26 +1210,25 @@ u32 checksum_bytes_sum(u8 *data, u16 len)
  * then runs a frame and turns on the double-buffered OAM, copied by the CPU. */
 struct SaveScreen *open_screen(struct SaveScreen *obj, u8 kind, u8 *arg, u16 flags)
 {
-    struct SaveScreen *menu;
-    struct SaveScreen **taskSlot;
-    struct SaveScreen **menuSlot;
+    struct PaletteFader *fader;
+    struct Task **drawTask;
+    struct PaletteFader **faderSlot;
 
     task_insert(&obj->task, kind, arg);
     obj->task.vtable = gSaveScreenClass;
-    obj->flagsE4 = flags;
-    obj->settings50 = &gSys.keys[1];
-    obj->unkF7 = gSys.keys[1].delay;
-    obj->unkF8 = obj->settings50->interval;
-    obj->settings50->delay = 10;
-    obj->settings50->interval = 8;
-    taskSlot = &obj->childTask158;
-    *taskSlot = create_child_task(heap_alloc2(0x1C, 0, gOpenScreenTaskTag, 0), 8, (u8 *)gOpenScreenTaskTag);
-    menuSlot = &obj->childObj15C;
-    menu = (struct SaveScreen *)menu_obj_init(heap_alloc2(0x5C, 0, gOpenScreenObjTag, 1), 8,
-                                              gOpenScreenObjTag, 8);
-    *menuSlot = menu;
-    (*taskSlot)->task.parent = &obj->task;
-    menu->task.parent = &obj->task;
+    obj->fadeColor = flags;
+    obj->keys = &gSys.keys[1];
+    obj->savedKeyDelay = gSys.keys[1].delay;
+    obj->savedKeyInterval = obj->keys->interval;
+    obj->keys->delay = 10;
+    obj->keys->interval = 8;
+    drawTask = &obj->drawTask;
+    *drawTask = create_child_task(heap_alloc2(0x1C, 0, gOpenScreenTaskTag, 0), 8, (u8 *)gOpenScreenTaskTag);
+    faderSlot = &obj->fader;
+    fader = menu_obj_init(heap_alloc2(0x5C, 0, gOpenScreenObjTag, 1), 8, gOpenScreenObjTag, 8);
+    *faderSlot = fader;
+    (*drawTask)->parent = &obj->task;
+    fader->task.parent = &obj->task;
     frame_update();
     gSys.oamSwap = 1;
     gSys.cpuCopy = 1;
@@ -1250,15 +1249,15 @@ void close_screen(struct SaveScreen *screen, u32 kind)
     gSys.oamSwap = 0;
     gSys.oamBank = 0;
     gSys.cpuCopy = 0;
-    if (screen->auxObj160 != NULL)
-        owner_destroy(screen->auxObj160, 3);
+    if (screen->script != NULL)
+        owner_destroy(screen->script, 3);
     run_pending_obj_callbacks();
-    if (screen->heapBlock54 != NULL)
-        heap_free_a(screen->heapBlock54);
-    if (screen->childObj15C != NULL)
-        menu_obj_free((struct PaletteFader *)screen->childObj15C, 3);
-    if (screen->childTask158 != NULL)
-        task_remove(&screen->childTask158->task, 3);
+    if (screen->textMap != NULL)
+        heap_free_a(screen->textMap);
+    if (screen->fader != NULL)
+        menu_obj_free(screen->fader, 3);
+    if (screen->drawTask != NULL)
+        task_remove(screen->drawTask, 3);
     task_remove(&screen->task, kind);
 }
 
@@ -1268,10 +1267,6 @@ extern const u8 gSaveScreenOwnerTag[];
 extern const u8 gSaveFinishSceneTag[];
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 
-/* The tile heap base of the save screen's text owner (auxObj160 -> +0x28 -> +4 -> +0x194): the
- * VRAM offset of the screen's tile blocks. */
-#define OWNER_VRAM_BASE(obj) (*(u32 *)(*(u8 **)(*(u8 **)((u8 *)(obj)->auxObj160 + 0x28) + 4) + 0x194))
-
 void save_screen_task(struct SaveScreen *obj)
 {
     s32 i;
@@ -1280,18 +1275,18 @@ void save_screen_task(struct SaveScreen *obj)
     switch (obj->task.state)
     {
     case 0:
-        obj->save48 = gSaveImageBuf;
-        obj->unkF9 = 0;
-        obj->slotFA = 0;
-        obj->unkFB = 0;
-        obj->unkEA = 0;
-        obj->modeF0 = 0;
-        obj->timerEC = 0;
-        obj->unkEE = 0;
-        obj->busyF2 = 0;
-        obj->slotsUsedF1 = obj->save48->slotsUsed;
+        obj->save = gSaveImageBuf;
+        obj->row = 0;
+        obj->slot = 0;
+        obj->choice = 0;
+        obj->noFreeSlotTimer = 0;
+        obj->action = SAVE_ACTION_NONE;
+        obj->timer = 0;
+        obj->redraw = 0;
+        obj->step = 0;
+        obj->slotsUsed = obj->save->slotsUsed;
         update_entry_flags(obj);
-        obj->heapBlock54 = heap_alloc(0x800, 1, gSaveTileBufTag, 1);
+        obj->textMap = heap_alloc(0x800, 1, gSaveTileBufTag, 1);
         obj->task.state = 1;
         break;
     case 1:
@@ -1301,27 +1296,27 @@ void save_screen_task(struct SaveScreen *obj)
         gUnpackTailRoutine = NULL;
         sys = &gSys;
         sys->palMask = 0;
-        obj->dataC8 = (u8 *)rom_table_entry(6, NULL);
-        obj->sizeD0 = read_varlen_plus1(obj->dataC8);
-        obj->bufCC = heap_alloc_raw(1, obj->sizeD0, gSaveUnpackBufTag);
-        gRamDecompressRoutine(obj->dataC8, obj->bufCC);
+        obj->packed = (const void *)rom_table_entry(6, NULL);
+        obj->objTilesSize = read_varlen_plus1(obj->packed);
+        obj->unpacked = heap_alloc_raw(1, obj->objTilesSize, gSaveUnpackBufTag);
+        gRamDecompressRoutine(obj->packed, obj->unpacked);
         obj->task.state = 2;
         break;
     }
     case 2:
-        refresh_hud_tiles(obj->bufCC);
-        CpuCopy32(obj->bufCC, (void *)0x06010400, obj->sizeD0);
-        heap_free(obj->bufCC);
+        refresh_hud_tiles(obj->unpacked);
+        CpuCopy32(obj->unpacked, (void *)0x06010400, obj->objTilesSize);
+        heap_free(obj->unpacked);
         obj->task.state = 3;
         break;
     case 3:
-        init_obj_09a8(obj->sizeD0 + 0x400, 0, 0, 0);
+        init_obj_09a8(obj->objTilesSize + 0x400, 0, 0, 0);
         lookup_or_alloc_13b4(5, 0x6005, -1, 1);
         obj->task.state = 4;
         break;
     case 4:
         obj_build_sprite_list(obj);
-        if (obj->busyF2 == 0)
+        if (obj->step == 0)
             obj->task.state = 6;
         break;
     case 6:
@@ -1329,7 +1324,7 @@ void save_screen_task(struct SaveScreen *obj)
         struct Sys *sys;
         vu16 *ofs;
 
-        obj->vramD8 = 0;
+        obj->vramEnd = 0;
         ofs = &gBg0VOfsShadow;
         *ofs = 0;
         ofs -= 1;
@@ -1343,41 +1338,41 @@ void save_screen_task(struct SaveScreen *obj)
         *ofs = 0;
         ofs -= 1;
         *ofs = 0;
-        obj->dataC8 = (u8 *)rom_table_entry(0x25, NULL);
-        MEM_FILL(0, (void *)(obj->vramD8 + 0x06000000), 0x8000);
-        obj->sizeD4 = unpack_to_block(obj->dataC8, (void *)(obj->vramD8 + 0x06000000), 0);
+        obj->packed = (const void *)rom_table_entry(0x25, NULL);
+        MEM_FILL(0, (void *)(obj->vramEnd + 0x06000000), 0x8000);
+        obj->bgSize = unpack_to_block(obj->packed, (void *)(obj->vramEnd + 0x06000000), 0);
         sys = &gSys;
-        obj->dataC8 = (u8 *)rom_table_entry(sys->lang + 0x26, NULL);
-        unpack_to_block(obj->dataC8, (void *)(obj->vramD8 + 0x06001400), 0);
-        obj->vramD8 += obj->sizeD4;
-        if (MOD(obj->vramD8, 0x800) != 0)
-            obj->vramD8 = DIV(obj->vramD8, 0x800) * 0x800 + 0x800;
+        obj->packed = (const void *)rom_table_entry(sys->lang + 0x26, NULL);
+        unpack_to_block(obj->packed, (void *)(obj->vramEnd + 0x06001400), 0);
+        obj->vramEnd += obj->bgSize;
+        if (MOD(obj->vramEnd, 0x800) != 0)
+            obj->vramEnd = DIV(obj->vramEnd, 0x800) * 0x800 + 0x800;
         obj->task.state = 8;
         break;
     }
     case 8:
-        obj->dataC8 = (u8 *)rom_table_entry(0x2F, NULL);
-        obj->vramDA = obj->vramD8;
-        MEM_FILL(0, (void *)(obj->vramD8 + 0x06000000), 0x800);
-        obj->sizeD4 = unpack_to_block(obj->dataC8, (void *)(obj->vramD8 + 0x06000000), 0);
-        obj->vramD8 += obj->sizeD4;
-        if (MOD(obj->vramD8, 0x800) != 0)
-            obj->vramD8 = DIV(obj->vramD8, 0x800) * 0x800 + 0x800;
-        obj->dataC8 = (u8 *)rom_table_entry(0x2E, NULL);
-        obj->vramDC = obj->vramD8;
-        MEM_FILL(0, (void *)(obj->vramD8 + 0x06000000), 0x800);
-        obj->sizeD4 = unpack_to_block(obj->dataC8, (void *)(obj->vramD8 + 0x06000000), 0);
-        obj->vramD8 += obj->sizeD4;
-        if (MOD(obj->vramD8, 0x800) != 0)
-            obj->vramD8 = DIV(obj->vramD8, 0x800) * 0x800 + 0x800;
-        obj->dataC8 = (u8 *)rom_table_entry(0x2E, NULL);
-        obj->vramDE = obj->vramD8;
-        MEM_FILL(0, (void *)(obj->vramD8 + 0x06000000), 0x800);
-        obj->sizeD4 = unpack_to_block(obj->dataC8, (void *)(obj->vramD8 + 0x06000000), 0);
-        obj->vramD8 += obj->sizeD4;
-        if (MOD(obj->vramD8, 0x800) != 0)
-            obj->vramD8 = DIV(obj->vramD8, 0x800) * 0x800 + 0x800;
-        fill_tile_rect((void *)(obj->vramDE + 0x06000000), 0xA8, 0x40, 5, 7, 0, 0);
+        obj->packed = (const void *)rom_table_entry(0x2F, NULL);
+        obj->frameMap = obj->vramEnd;
+        MEM_FILL(0, (void *)(obj->vramEnd + 0x06000000), 0x800);
+        obj->bgSize = unpack_to_block(obj->packed, (void *)(obj->vramEnd + 0x06000000), 0);
+        obj->vramEnd += obj->bgSize;
+        if (MOD(obj->vramEnd, 0x800) != 0)
+            obj->vramEnd = DIV(obj->vramEnd, 0x800) * 0x800 + 0x800;
+        obj->packed = (const void *)rom_table_entry(0x2E, NULL);
+        obj->slotMap = obj->vramEnd;
+        MEM_FILL(0, (void *)(obj->vramEnd + 0x06000000), 0x800);
+        obj->bgSize = unpack_to_block(obj->packed, (void *)(obj->vramEnd + 0x06000000), 0);
+        obj->vramEnd += obj->bgSize;
+        if (MOD(obj->vramEnd, 0x800) != 0)
+            obj->vramEnd = DIV(obj->vramEnd, 0x800) * 0x800 + 0x800;
+        obj->packed = (const void *)rom_table_entry(0x2E, NULL);
+        obj->slotMapArea113 = obj->vramEnd;
+        MEM_FILL(0, (void *)(obj->vramEnd + 0x06000000), 0x800);
+        obj->bgSize = unpack_to_block(obj->packed, (void *)(obj->vramEnd + 0x06000000), 0);
+        obj->vramEnd += obj->bgSize;
+        if (MOD(obj->vramEnd, 0x800) != 0)
+            obj->vramEnd = DIV(obj->vramEnd, 0x800) * 0x800 + 0x800;
+        fill_tile_rect((void *)(obj->slotMapArea113 + 0x06000000), 0xA8, 0x40, 5, 7, 0, 0);
         obj->task.state = 9;
         break;
     case 9:
@@ -1387,10 +1382,10 @@ void save_screen_task(struct SaveScreen *obj)
 
         sys = &gSys;
         if (sys->gbPlayer == 0)
-            obj->dataC8 = (u8 *)rom_table_entry(0x2B, &obj->sizeD4);
+            obj->packed = (const void *)rom_table_entry(0x2B, &obj->bgSize);
         else
-            obj->dataC8 = (u8 *)rom_table_entry(0x2C, &obj->sizeD4);
-        CpuCopy32(obj->dataC8, (void *)0x02000080, obj->sizeD4);
+            obj->packed = (const void *)rom_table_entry(0x2C, &obj->bgSize);
+        CpuCopy32(obj->packed, (void *)0x02000080, obj->bgSize);
         {
             struct Sys *sys2 = &gSys;
             s32 all = 0xFFFF;
@@ -1400,37 +1395,37 @@ void save_screen_task(struct SaveScreen *obj)
         bg = &gBg0CntShadow;
         *bg = 0x1A08;
         bg += 3;
-        *bg = ((obj->vramDA >> 11) & 0x1F) << 8 | 2;
-        gBg2CntShadow = ((obj->vramDC >> 11) & 0x1F) << 8 | 2;
-        if (!(obj->slotsUsedF1 & 1))
-            obj->dispcntE6 = 0x1D40;
-        else if (obj->unkF3 & 1)
+        *bg = ((obj->frameMap >> 11) & 0x1F) << 8 | 2;
+        gBg2CntShadow = ((obj->slotMap >> 11) & 0x1F) << 8 | 2;
+        if (!(obj->slotsUsed & 1))
+            obj->dispcnt = 0x1D40;
+        else if (obj->area113Slots & 1)
         {
-            gBg2CntShadow = ((obj->vramDE >> 11) & 0x1F) << 8 | 2;
-            obj->dispcntE6 = 0x1D40;
+            gBg2CntShadow = ((obj->slotMapArea113 >> 11) & 0x1F) << 8 | 2;
+            obj->dispcnt = 0x1D40;
         }
         else
-            obj->dispcntE6 = 0x1940;
+            obj->dispcnt = 0x1940;
         obj->task.state = 5;
         break;
     }
     case 5:
     {
-        if (obj->busyF2 == 0)
+        if (obj->step == 0)
         {
             text_window_open();
-            obj->busyF2 = 1;
+            obj->step = 1;
             break;
         }
-        STORE_NEW(obj->auxObj160,
+        STORE_NEW(obj->script,
                   owner_create(heap_alloc2(0x2C, 0, gSaveScreenOwnerTag, 0), 7, (u8 *)gSaveScreenOwnerTag));
-        ((struct SaveScreen *)obj->auxObj160)->task.parent = &obj->task;
+        obj->script->task.parent = &obj->task;
         MEM_FILL(0, (void *)0x06008000, 0x20);
-        obj->entry60 =
-            owner_init_entry(obj->auxObj160, 0, 0xF, 0x06008000, 0x4B00, obj->heapBlock54, 0, 0x7000, 0xF, 1);
-        obj->unkEE = 3;
+        obj->tileHeap =
+            owner_init_entry(obj->script, 0, 0xF, 0x06008000, 0x4B00, obj->textMap, 0, 0x7000, 0xF, 1);
+        obj->redraw = SAVE_ALLOC_TEXT;
         obj_redraw_box(obj);
-        obj->busyF2 = 0;
+        obj->step = 0;
         obj->task.state = 10;
         break;
     }
@@ -1438,10 +1433,10 @@ void save_screen_task(struct SaveScreen *obj)
         if (gUnpackQueueCount != 0)
             break;
         obj->task.state = 11;
-        obj->unkEE = 1;
+        obj->redraw = SAVE_REDRAW_TEXT;
         break;
     case 11:
-        if (obj->unkEF != 1)
+        if (obj->fading != 1)
             reset_child_anim(obj);
         obj->task.state = 12;
         break;
@@ -1451,181 +1446,181 @@ void save_screen_task(struct SaveScreen *obj)
         obj->task.state = 13;
         break;
     case 13:
-        if (obj->modeF0 != 0)
+        if (obj->action != SAVE_ACTION_NONE)
         {
-            if (obj->timerEC == 0)
+            if (obj->timer == 0)
             {
                 struct Sys *sys = &gSys;
 
                 sys->soundOn = 1;
             }
-            if (++obj->timerEC > 0x14)
+            if (++obj->timer > 0x14)
             {
-                set_sound_slot_modes(obj->songMaskF4, obj->songsF5, 0xFF);
-                obj->modeF0 = 0;
-                obj->timerEC = 0;
+                set_sound_slot_modes(obj->songMask, obj->songs, 0xFF);
+                obj->action = SAVE_ACTION_NONE;
+                obj->timer = 0;
             }
         }
-        result = obj_anim_step((struct AnimObj *)obj);
+        result = obj_anim_step(obj);
         if (result == 1)
             obj->task.state = 14;
         else if (result == 2)
             obj->task.state = 0x13;
         break;
     case 14:
-        if (obj->timerEC == 0xFFFF)
+        if (obj->timer == 0xFFFF)
         {
-            obj->blockE8 = eeprom_store_blocks(obj->blockE8, 8);
-            if (obj->blockE8 == 0xFFFF)
+            obj->nextBlock = eeprom_store_blocks(obj->nextBlock, 8);
+            if (obj->nextBlock == 0xFFFF)
             {
                 struct Sys *sys;
 
-                if (obj->modeF0 == 3)
+                if (obj->action == SAVE_ACTION_ERASE)
                 {
                     for (i = 0; i < 2; i++)
-                        release_obj_131c(obj->slotSprites20[obj->slotFA * 2 + i]);
+                        release_obj_131c(obj->heroSprites[obj->slot * 2 + i]);
                 }
-                if (obj->modeF0 == 2)
+                if (obj->action == SAVE_ACTION_COPY)
                 {
-                    gSaveSlotCtl.bits.slot = obj->order154[obj->unkFB - 1];
-                    obj->slotFA = obj->order154[obj->unkFB - 1];
+                    gSaveSlotCtl.bits.slot = obj->freeSlots[obj->choice - 1];
+                    obj->slot = obj->freeSlots[obj->choice - 1];
                     save_slot(1);
                 }
                 gSaveSlotCtl.bits.slot = 0;
-                obj->slotsUsedF1 = obj->save48->slotsUsed;
-                obj->save48->slots[obj->slotFA].index = 0xFF;
-                obj->unkF9 = 0;
-                obj->unkFB = 0;
-                obj->unkEE = 1;
+                obj->slotsUsed = obj->save->slotsUsed;
+                obj->save->slots[obj->slot].index = 0xFF;
+                obj->row = 0;
+                obj->choice = 0;
+                obj->redraw = SAVE_REDRAW_TEXT;
                 update_entry_flags(obj);
-                obj->dispcntE6 = 0x1D40;
+                obj->dispcnt = 0x1D40;
                 REG_BUF_DISPCNT =
                     DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
                 sound_driver_init();
                 sys = &gSys;
                 sys->maySleep = 1;
                 sys->resetCombo = 1;
-                obj->modeF0 = 0;
-                obj->timerEC = 0;
+                obj->action = SAVE_ACTION_NONE;
+                obj->timer = 0;
                 obj->task.state = 15;
                 break;
             }
-            if (obj->blockE8 != (gSaveSlotCtl.bits.slot + 1) * SAVE_SLOT_BLOCKS + 2)
+            if (obj->nextBlock != (gSaveSlotCtl.bits.slot + 1) * SAVE_SLOT_BLOCKS + 2)
                 break;
-            if (obj->modeF0 == 3)
+            if (obj->action == SAVE_ACTION_ERASE)
             {
                 struct Sys *sys;
 
                 for (i = 0; i < 2; i++)
-                    release_obj_131c(obj->slotSprites20[obj->slotFA * 2 + i]);
+                    release_obj_131c(obj->heroSprites[obj->slot * 2 + i]);
                 gSaveSlotCtl.bits.slot = 0;
-                obj->slotsUsedF1 = obj->save48->slotsUsed;
-                obj->unkF9 = 0;
-                obj->unkFB = 0;
-                sprite_update_cd0(obj->cursor1C);
-                obj->cursor1C->x = obj->slotFA * 32 + 32;
-                obj->cursor1C->y = 0x16;
-                obj->unkEE = 1;
+                obj->slotsUsed = obj->save->slotsUsed;
+                obj->row = 0;
+                obj->choice = 0;
+                sprite_update_cd0(obj->cursor);
+                obj->cursor->x = obj->slot * 32 + 32;
+                obj->cursor->y = 0x16;
+                obj->redraw = SAVE_REDRAW_TEXT;
                 update_entry_flags(obj);
-                gBg2CntShadow = ((obj->vramDC >> 11) & 0x1F) << 8 | 2;
-                obj->dispcntE6 = 0x1D40;
+                gBg2CntShadow = ((obj->slotMap >> 11) & 0x1F) << 8 | 2;
+                obj->dispcnt = 0x1D40;
                 REG_BUF_DISPCNT =
                     DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
                 sound_driver_init();
                 sys = &gSys;
                 sys->maySleep = 1;
                 sys->resetCombo = 1;
-                obj->modeF0 = 1;
-                obj->timerEC = 0;
+                obj->action = SAVE_ACTION_LEAVE;
+                obj->timer = 0;
             }
-            else if (obj->modeF0 == 2)
+            else if (obj->action == SAVE_ACTION_COPY)
             {
                 struct Sys *sys;
 
-                CpuCopy32(&obj->rows100[obj->slotFA], &obj->rows100[obj->order154[obj->unkFB - 1]], 0x1C);
+                CpuCopy32(&obj->infos[obj->slot], &obj->infos[obj->freeSlots[obj->choice - 1]], 0x1C);
                 for (i = 0; i < 2; i++)
                 {
-                    if (obj->rows100[obj->order154[obj->unkFB - 1]].sprites[i].spriteId != 0 &&
-                        (obj->rows100[obj->order154[obj->unkFB - 1]].bros == 2 ||
-                         obj->rows100[obj->order154[obj->unkFB - 1]].bros == i))
+                    if (obj->infos[obj->freeSlots[obj->choice - 1]].sprites[i].spriteId != 0 &&
+                        (obj->infos[obj->freeSlots[obj->choice - 1]].bros == 2 ||
+                         obj->infos[obj->freeSlots[obj->choice - 1]].bros == i))
                     {
-                        obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i] =
-                            create_obj_de4(0, obj->rows100[obj->order154[obj->unkFB - 1]].sprites[i].spriteId,
+                        obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i] =
+                            create_obj_de4(0, obj->infos[obj->freeSlots[obj->choice - 1]].sprites[i].spriteId,
                                            1, -1, -1, -1, -1);
-                        obj_load_record(obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i],
-                                        obj->rows100[obj->order154[obj->unkFB - 1]].sprites[i].record, -1,
+                        obj_load_record(obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i],
+                                        obj->infos[obj->freeSlots[obj->choice - 1]].sprites[i].record, -1,
                                         NULL, 0);
-                        obj_load_record(obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i],
-                                        obj->rows100[obj->order154[obj->unkFB - 1]].sprites[i].record,
-                                        obj->rows100[obj->order154[obj->unkFB - 1]].sprites[i].frame, NULL,
+                        obj_load_record(obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i],
+                                        obj->infos[obj->freeSlots[obj->choice - 1]].sprites[i].record,
+                                        obj->infos[obj->freeSlots[obj->choice - 1]].sprites[i].frame, NULL,
                                         0);
-                        sprite_update_cd0(obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]);
-                        obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->x = 0xBC - i * 0x28;
-                        obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->y = 0xB4;
-                        obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->flags.bits.hold = 1;
-                        obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->flags.bits.mode = 1;
+                        sprite_update_cd0(obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]);
+                        obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->x = 0xBC - i * 0x28;
+                        obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->y = 0xB4;
+                        obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->flags.bits.hold = 1;
+                        obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->flags.bits.mode = 1;
                     }
                     else
                     {
-                        find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, &obj->palMask4C, -1);
-                        obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i] =
+                        find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, &obj->palMask, -1);
+                        obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i] =
                             create_obj_de4(5, 0x6006, 1, -1, -1, -1, -1);
-                        obj_load_record(obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i], i, -1,
+                        obj_load_record(obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i], i, -1,
                                         NULL, 0);
-                        sprite_update_cd0(obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]);
-                        obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->x = 0xBC - i * 0x28;
-                        obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->y = 0xB4;
+                        sprite_update_cd0(obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]);
+                        obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->x = 0xBC - i * 0x28;
+                        obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->y = 0xB4;
                     }
-                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->depth = 0xEFFF;
-                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->priority.bits.prio0 = 3;
-                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->priority.bits.prio1 = 3;
-                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->priority.bits.prio2 = 3;
-                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->priority.bits.prio3 = 3;
-                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->oam.bits.affineSlot = 0;
-                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->gfx.bits.callAlways = 0;
-                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->gfx.bits.unpackNow = 0;
+                    obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->depth = 0xEFFF;
+                    obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->priority.bits.prio0 = 3;
+                    obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->priority.bits.prio1 = 3;
+                    obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->priority.bits.prio2 = 3;
+                    obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->priority.bits.prio3 = 3;
+                    obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->oam.bits.affineSlot = 0;
+                    obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->gfx.bits.callAlways = 0;
+                    obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->gfx.bits.unpackNow = 0;
                 }
                 gSaveSlotCtl.bits.slot = 0;
-                obj->slotsUsedF1 = obj->save48->slotsUsed;
-                obj->unkF9 = 0;
-                obj->unkFB = 0;
-                sprite_update_cd0(obj->cursor1C);
-                obj->cursor1C->x = obj->slotFA * 32 + 32;
-                obj->cursor1C->y = 0x16;
-                obj->unkEE = 1;
+                obj->slotsUsed = obj->save->slotsUsed;
+                obj->row = 0;
+                obj->choice = 0;
+                sprite_update_cd0(obj->cursor);
+                obj->cursor->x = obj->slot * 32 + 32;
+                obj->cursor->y = 0x16;
+                obj->redraw = SAVE_REDRAW_TEXT;
                 update_entry_flags(obj);
                 sound_driver_init();
                 sys = &gSys;
                 sys->maySleep = 1;
                 sys->resetCombo = 1;
-                obj->modeF0 = 1;
-                obj->timerEC = 0;
+                obj->action = SAVE_ACTION_LEAVE;
+                obj->timer = 0;
             }
             else
                 break;
             obj->task.state = 13;
             break;
         }
-        if (++obj->timerEC > 0x2A)
+        if (++obj->timer > 0x2A)
         {
             struct Sys *sys;
 
-            if (obj->modeF0 == 3)
+            if (obj->action == SAVE_ACTION_ERASE)
             {
-                obj->timerEC |= 0xFFFF;
-                gSaveSlotCtl.bits.slot = obj->slotFA;
+                obj->timer |= 0xFFFF;
+                gSaveSlotCtl.bits.slot = obj->slot;
                 save_slot(1);
-                obj->blockE8 = 0;
+                obj->nextBlock = 0;
                 sound_dma_reset();
             }
-            else if (obj->modeF0 == 2)
+            else if (obj->action == SAVE_ACTION_COPY)
             {
-                obj->timerEC |= 0xFFFF;
-                gSaveSlotCtl.bits.slot = obj->order154[obj->unkFB - 1];
-                CpuCopy16(&obj->save48->slots[obj->slotFA].room,
-                          &obj->save48->slots[obj->order154[obj->unkFB - 1]].room, 0x6F0);
+                obj->timer |= 0xFFFF;
+                gSaveSlotCtl.bits.slot = obj->freeSlots[obj->choice - 1];
+                CpuCopy16(&obj->save->slots[obj->slot].room,
+                          &obj->save->slots[obj->freeSlots[obj->choice - 1]].room, 0x6F0);
                 save_slot(2);
-                obj->blockE8 = 0;
+                obj->nextBlock = 0;
                 sound_dma_reset();
             }
             sys = &gSys;
@@ -1633,31 +1628,31 @@ void save_screen_task(struct SaveScreen *obj)
         }
         break;
     case 15:
-        if (obj->modeF0 == 0)
+        if (obj->action == SAVE_ACTION_NONE)
         {
             struct Sys *sys;
 
-            obj->modeF0 = 1;
+            obj->action = SAVE_ACTION_LEAVE;
             sys = &gSys;
             sys->soundOn = 1;
         }
-        else if (obj->timerEC == 0x14)
-            set_sound_slot_modes(obj->songMaskF4, obj->songsF5, 0xFF);
-        if (++obj->timerEC <= 0xB4)
+        else if (obj->timer == 0x14)
+            set_sound_slot_modes(obj->songMask, obj->songs, 0xFF);
+        if (++obj->timer <= 0xB4)
             break;
-        if (!(obj->settings50->pressed & 3))
+        if (!(obj->keys->pressed & (A_BUTTON | B_BUTTON)))
             break;
-        obj->blockE8 = 0;
-        obj->timerEC = 0;
-        obj->modeF0 = 0;
-        obj->unkEE = 1;
-        sprite_update_cd0(obj->cursor1C);
-        obj->cursor1C->x = obj->slotFA * 32 + 32;
-        obj->cursor1C->y = 0x16;
+        obj->nextBlock = 0;
+        obj->timer = 0;
+        obj->action = SAVE_ACTION_NONE;
+        obj->redraw = SAVE_REDRAW_TEXT;
+        sprite_update_cd0(obj->cursor);
+        obj->cursor->x = obj->slot * 32 + 32;
+        obj->cursor->y = 0x16;
         obj->task.state = 13;
         break;
     case 19:
-        if (obj->modeF0 != 0)
+        if (obj->action != SAVE_ACTION_NONE)
             start_child_anim(obj, 0xFFFF);
         else
             start_child_anim(obj, 0);
@@ -1671,18 +1666,18 @@ void save_screen_task(struct SaveScreen *obj)
 
         if (child_busy(obj))
             break;
-        MEM_FILL(0, obj->tiles58, 0xF20);
-        free_list_move((void *)obj->entry60, (u32)(obj->tiles58 - OWNER_VRAM_BASE(obj)));
-        MEM_FILL(0, obj->heapBlock54, 0x800);
+        MEM_FILL(0, obj->boxTiles, 0xF20);
+        free_list_move(obj->tileHeap, (u32)(obj->boxTiles - TEXT_VRAM_BASE(obj)));
+        MEM_FILL(0, obj->textMap, 0x800);
         *(u16 *)gBgPaletteShadow = 0;
         sys = &gSys;
         dirty = 1;
         sys->bgPalDirty = dirty;
-        obj->settings50->delay = obj->unkF7;
-        obj->settings50->interval = obj->unkF8;
+        obj->keys->delay = obj->savedKeyDelay;
+        obj->keys->interval = obj->savedKeyInterval;
         text_window_close();
         gUnpackTailRoutine = decompress_routine_tail;
-        if (obj->modeF0 != 0)
+        if (obj->action != SAVE_ACTION_NONE)
         {
             if (obj != NULL)
                 close_screen(obj, 3);
@@ -1690,22 +1685,22 @@ void save_screen_task(struct SaveScreen *obj)
             scene_start_task(heap_alloc2(0xE4, 0, gSaveFinishSceneTag, 0), 8, (u8 *)gSaveFinishSceneTag, 1);
             break;
         }
-        if ((obj->slotsUsedF1 >> obj->slotFA) & 1)
+        if ((obj->slotsUsed >> obj->slot) & 1)
         {
-            gSaveSlotCtl.bits.slot = obj->slotFA;
+            gSaveSlotCtl.bits.slot = obj->slot;
             gSaveSlotCtl.bits.bit1 = 1;
             if (obj != NULL)
                 close_screen(obj, 3);
             load_save_slot();
             state_load();
-            set_sys24_request(obj->save48->slots[gSaveSlotCtl.bits.slot].playTime);
+            set_sys24_request(obj->save->slots[gSaveSlotCtl.bits.slot].playTime);
             link_window_open(1);
             break;
         }
-        gSaveSlotCtl.bits.slot = obj->slotFA;
+        gSaveSlotCtl.bits.slot = obj->slot;
         gSaveSlotCtl.bits.bit1 = 0;
         zero = 0;
-        DmaSet(3, &zero, &obj->save48->slots[obj->slotFA].room, 0x850001BC);
+        DmaSet(3, &zero, &obj->save->slots[obj->slot].room, 0x850001BC);
         if (obj != NULL)
             close_screen(obj, 3);
         state_load();
@@ -1728,92 +1723,92 @@ extern const u8 gSaveScreenChildClass[];
 /* Per-frame step of the menu object: waits out the idle timer, plays the pending row animation,
    then moves the cursor and row selection from the pressed and repeated keys. Returns 1 or 2
    when the menu closes (A on the last entry, B on the top level), 0 while it runs. */
-u8 obj_anim_step(struct AnimObj *obj)
+u8 obj_anim_step(struct SaveScreen *obj)
 {
-    s8 *mode;
-    s8 *flags;
+    s8 *choice;
+    s8 *choice2;
     u8 *sel;
     struct Sys *sys;
     s8 bit;
-    s32 cursorVal;
+    s32 rowVal;
     s32 i;
     s32 selecting;
 
-    if (obj->timer != 0)
+    if (obj->noFreeSlotTimer != 0)
     {
-        if (++obj->timer > 0xB4)
+        if (++obj->noFreeSlotTimer > 0xB4)
         {
-            if ((obj->keys->pressed & 3) != 0)
+            if ((obj->keys->pressed & (A_BUTTON | B_BUTTON)) != 0)
             {
-                obj->timer = 0;
-                obj->unkEE = 1;
-                sprite_update_cd0(obj->sprite);
+                obj->noFreeSlotTimer = 0;
+                obj->redraw = SAVE_REDRAW_TEXT;
+                sprite_update_cd0(obj->cursor);
             }
-            else if (obj->timer > 300)
+            else if (obj->noFreeSlotTimer > 300)
             {
-                obj->timer = 0;
-                obj->unkEE = 1;
-                sprite_update_cd0(obj->sprite);
+                obj->noFreeSlotTimer = 0;
+                obj->redraw = SAVE_REDRAW_TEXT;
+                sprite_update_cd0(obj->cursor);
             }
         }
         return 0;
     }
-    if (obj->unkF2 != 0)
+    if (obj->step != 0)
     {
-        if (((obj->unkF1 >> obj->unkFA) & 1) == 0)
+        if (((obj->slotsUsed >> obj->slot) & 1) == 0)
         {
-            gBg2CntShadow = ((obj->unkDC >> 11) << 8) | 2;
-            obj->unkE6 = 0x1D40;
+            gBg2CntShadow = ((obj->slotMap >> 11) << 8) | 2;
+            obj->dispcnt = 0x1D40;
         }
-        else if (((obj->unkF3 >> obj->unkFA) & 1) != 0)
+        else if (((obj->area113Slots >> obj->slot) & 1) != 0)
         {
-            gBg2CntShadow = ((obj->unkDE >> 11) << 8) | 2;
-            obj->unkE6 = 0x1D40;
+            gBg2CntShadow = ((obj->slotMapArea113 >> 11) << 8) | 2;
+            obj->dispcnt = 0x1D40;
         }
         else
-            obj->unkE6 = 0x1940;
-        REG_BUF_DISPCNT = obj->unkE6;
-        obj->unkEE = 1;
-        obj->unkF2 = 0;
+            obj->dispcnt = 0x1940;
+        REG_BUF_DISPCNT = obj->dispcnt;
+        obj->redraw = SAVE_REDRAW_TEXT;
+        obj->step = 0;
         return 0;
     }
 
-    if ((obj->keys->pressed & 1) != 0)
+    if ((obj->keys->pressed & A_BUTTON) != 0)
     {
-        if (obj->cursor != 0)
+        if (obj->row != 0)
         {
-            mode = &obj->unkFB;
-            if (*mode != 0)
+            choice = &obj->choice;
+            if (*choice != 0)
             {
-                if ((bit = *mode & 0x10) != 0)
+                if ((bit = *choice & SAVE_ASK_ERASE) != 0)
                 {
-                    if ((*mode & 0xF) != 0)
+                    if ((*choice & SAVE_ANSWER) != 0)
                     {
                         set_slot_value(0x60, -1);
-                        obj->unkEE = 1;
-                        *mode = 0x20;
-                        obj->sprite->x = 0x2E;
-                        obj->sprite->y = 0x60;
+                        obj->redraw = SAVE_REDRAW_TEXT;
+                        *choice = SAVE_ASK_ERASE_AGAIN;
+                        obj->cursor->x = 0x2E;
+                        obj->cursor->y = 0x60;
                     }
                     else
                     {
                         set_slot_value(0x61, -1);
-                        *mode = 0;
-                        obj->sprite->x = 0x22;
-                        obj->sprite->y = (obj->cursor - 1) * 12 + 0x28;
-                        obj->unkEE = 1;
+                        *choice = 0;
+                        obj->cursor->x = 0x22;
+                        obj->cursor->y = (obj->row - 1) * 12 + 0x28;
+                        obj->redraw = SAVE_REDRAW_TEXT;
                     }
                 }
-                else if ((bit = *mode & 0x20) != 0)
+                else if ((bit = *choice & SAVE_ASK_ERASE_AGAIN) != 0)
                 {
-                    if (*mode == 0x21)
+                    if (*choice == (SAVE_ASK_ERASE_AGAIN | 1))
                     {
-                        obj->unkF4 = stash_sound_slots(obj->unkF5, 0x1E);
-                        obj->unkF0 = 3;
-                        obj->unkEE = 1;
-                        obj->index = 0;
+                        obj->songMask = stash_sound_slots(obj->songs, 0x1E);
+                        obj->action = SAVE_ACTION_ERASE;
+                        obj->redraw = SAVE_REDRAW_TEXT;
+                        obj->timer = 0;
                         set_slot_value(0x60, -1);
-                        obj_release_slots(obj->sprite);
+                        obj_release_slots(obj->cursor);
                         sys = &gSys;
                         sys->maySleep = 0;
                         sys->resetCombo = 0;
@@ -1822,20 +1817,20 @@ u8 obj_anim_step(struct AnimObj *obj)
                     else
                     {
                         set_slot_value(0x61, -1);
-                        *mode = 0;
-                        obj->sprite->x = 0x22;
-                        obj->sprite->y = (obj->cursor - 1) * 12 + 0x28;
-                        obj->unkEE = 1;
+                        *choice = 0;
+                        obj->cursor->x = 0x22;
+                        obj->cursor->y = (obj->row - 1) * 12 + 0x28;
+                        obj->redraw = SAVE_REDRAW_TEXT;
                     }
                 }
                 else
                 {
-                    obj->unkF4 = stash_sound_slots(obj->unkF5, 0x1E);
-                    obj->unkF0 = 2;
-                    obj->unkEE = 1;
-                    obj->index = 0;
+                    obj->songMask = stash_sound_slots(obj->songs, 0x1E);
+                    obj->action = SAVE_ACTION_COPY;
+                    obj->redraw = SAVE_REDRAW_TEXT;
+                    obj->timer = 0;
                     set_slot_value(0x60, -1);
-                    obj_release_slots(obj->sprite);
+                    obj_release_slots(obj->cursor);
                     sys = &gSys;
                     sys->maySleep = 0;
                     sys->resetCombo = 0;
@@ -1844,40 +1839,40 @@ u8 obj_anim_step(struct AnimObj *obj)
             }
             else
             {
-                cursorVal = obj->cursor;
-                switch (cursorVal - 1)
+                rowVal = obj->row;
+                switch (rowVal - 1)
                 {
                 case 0:
                     set_slot_value(0x60, -1);
                     return 2;
                 case 1:
-                    if (obj->unk157 == 0)
+                    if (obj->freeCount == 0)
                     {
-                        obj->timer = 1;
-                        obj_release_slots(obj->sprite);
+                        obj->noFreeSlotTimer = 1;
+                        obj_release_slots(obj->cursor);
                     }
                     else
                     {
                         set_slot_value(0x60, -1);
-                        *mode = 1;
-                        obj->sprite->x = (obj->unk154[cursorVal - 2] << 5) + 0x20;
-                        obj->sprite->y = 0x16;
+                        *choice = 1;
+                        obj->cursor->x = (obj->freeSlots[rowVal - 2] << 5) + 0x20;
+                        obj->cursor->y = 0x16;
                     }
-                    obj->unkEE = 1;
+                    obj->redraw = SAVE_REDRAW_TEXT;
                     break;
                 case 2:
                     set_slot_value(0x60, -1);
-                    obj->unkEE = 1;
-                    *mode = 0x10;
-                    obj->sprite->x = 0x2E;
-                    obj->sprite->y = 0x60;
+                    obj->redraw = SAVE_REDRAW_TEXT;
+                    *choice = SAVE_ASK_ERASE;
+                    obj->cursor->x = 0x2E;
+                    obj->cursor->y = 0x60;
                     break;
                 case 3:
                     set_slot_value(0x61, -1);
-                    obj->sprite->x = (obj->unkFA << 5) + 0x20;
-                    obj->sprite->y = 0x16;
-                    obj->cursor = 0;
-                    obj->unkEE = 1;
+                    obj->cursor->x = (obj->slot << 5) + 0x20;
+                    obj->cursor->y = 0x16;
+                    obj->row = 0;
+                    obj->redraw = SAVE_REDRAW_TEXT;
                     break;
                 }
             }
@@ -1885,165 +1880,165 @@ u8 obj_anim_step(struct AnimObj *obj)
         else
         {
             set_slot_value(0x60, -1);
-            obj->unkEE = 1;
-            obj->cursor = 1;
-            obj->sprite->x = 0x22;
-            obj->sprite->y = (obj->cursor - 1) * 12 + 0x28;
+            obj->redraw = SAVE_REDRAW_TEXT;
+            obj->row = SAVE_ROW_PLAY;
+            obj->cursor->x = 0x22;
+            obj->cursor->y = (obj->row - 1) * 12 + 0x28;
         }
     }
-    else if ((obj->keys->pressed & 2) != 0)
+    else if ((obj->keys->pressed & B_BUTTON) != 0)
     {
-        if (obj->cursor != 0)
+        if (obj->row != 0)
         {
             set_slot_value(0x61, -1);
-            if ((s8)obj->unkFB != 0)
+            if (obj->choice != 0)
             {
-                obj->unkFB = 0;
-                obj->sprite->x = 0x22;
-                obj->sprite->y = (obj->cursor - 1) * 12 + 0x28;
+                obj->choice = 0;
+                obj->cursor->x = 0x22;
+                obj->cursor->y = (obj->row - 1) * 12 + 0x28;
             }
             else
             {
-                obj->cursor = 0;
-                obj->sprite->x = (obj->unkFA << 5) + 0x20;
-                obj->sprite->y = 0x16;
+                obj->row = 0;
+                obj->cursor->x = (obj->slot << 5) + 0x20;
+                obj->cursor->y = 0x16;
             }
-            obj->unkEE = 1;
+            obj->redraw = SAVE_REDRAW_TEXT;
         }
         else
         {
             set_slot_value(0x61, -1);
-            obj->unkF0 = 1;
+            obj->action = SAVE_ACTION_LEAVE;
             return 2;
         }
     }
     else
     {
-        flags = &obj->unkFB;
-        selecting = *flags & 0x30;
-        sel = flags;
+        choice2 = &obj->choice;
+        selecting = *choice2 & (SAVE_ASK_ERASE | SAVE_ASK_ERASE_AGAIN);
+        sel = choice2;
         if (selecting != 0)
         {
-            if ((obj->keys->pressed & 0x80) != 0)
+            if ((obj->keys->pressed & DPAD_DOWN) != 0)
             {
-                if ((*flags & 0xF) != 0)
-                    *flags &= ~0xF;
+                if ((*choice2 & SAVE_ANSWER) != 0)
+                    *choice2 &= ~SAVE_ANSWER;
                 else
-                    *flags = (*flags & ~0xF) + 1;
+                    *choice2 = (*choice2 & ~SAVE_ANSWER) + 1;
                 set_slot_value(0x5F, -1);
-                obj->sprite->x = 0x2E;
-                obj->sprite->y = 0x60 - (*sel & 0xF) * 13;
+                obj->cursor->x = 0x2E;
+                obj->cursor->y = 0x60 - (*sel & SAVE_ANSWER) * 13;
             }
-            else if ((obj->keys->pressed & 0x40) != 0)
+            else if ((obj->keys->pressed & DPAD_UP) != 0)
             {
-                if ((*flags & 0xF) != 0)
-                    *flags &= ~0xF;
+                if ((*choice2 & SAVE_ANSWER) != 0)
+                    *choice2 &= ~SAVE_ANSWER;
                 else
-                    *flags = (*flags & ~0xF) + 1;
+                    *choice2 = (*choice2 & ~SAVE_ANSWER) + 1;
                 set_slot_value(0x5F, -1);
-                obj->sprite->x = 0x2E;
-                obj->sprite->y = 0x60 - (*sel & 0xF) * 13;
+                obj->cursor->x = 0x2E;
+                obj->cursor->y = 0x60 - (*sel & SAVE_ANSWER) * 13;
             }
         }
-        else if ((obj->keys->fired & 0x20) != 0)
+        else if ((obj->keys->fired & DPAD_LEFT) != 0)
         {
-            if (obj->cursor == 0)
+            if (obj->row == 0)
             {
                 set_slot_value(0x5F, -1);
-                if (((obj->unkF1 >> obj->unkFA) & 1) != 0)
+                if (((obj->slotsUsed >> obj->slot) & 1) != 0)
                 {
-                    obj->rows[obj->unkFA * 2]->y = 0xB4;
-                    obj->rows[obj->unkFA * 2 + 1]->y = 0xB4;
+                    obj->heroSprites[obj->slot * 2]->y = 0xB4;
+                    obj->heroSprites[obj->slot * 2 + 1]->y = 0xB4;
                 }
-                if (--obj->unkFA < 0)
-                    obj->unkFA = 2;
-                if (((obj->unkF1 >> obj->unkFA) & 1) != 0)
+                if (--obj->slot < 0)
+                    obj->slot = 2;
+                if (((obj->slotsUsed >> obj->slot) & 1) != 0)
                 {
-                    obj->rows[obj->unkFA * 2]->y = 0x68;
-                    obj->rows[obj->unkFA * 2 + 1]->y = 0x68;
+                    obj->heroSprites[obj->slot * 2]->y = 0x68;
+                    obj->heroSprites[obj->slot * 2 + 1]->y = 0x68;
                 }
-                obj->sprite->x = (obj->unkFA << 5) + 0x20;
-                obj->sprite->y = 0x16;
-                obj->unkF2 = 1;
+                obj->cursor->x = (obj->slot << 5) + 0x20;
+                obj->cursor->y = 0x16;
+                obj->step = 1;
             }
-            else if (*flags != 0)
+            else if (*choice2 != 0)
             {
-                if (obj->unk157 == 2)
+                if (obj->freeCount == 2)
                     set_slot_value(0x5F, -1);
-                if (--*flags <= 0)
-                    *flags = obj->unk157;
-                obj->sprite->x = (obj->unk154[*flags - 1] << 5) + 0x20;
-                obj->sprite->y = 0x16;
+                if (--*choice2 <= 0)
+                    *choice2 = obj->freeCount;
+                obj->cursor->x = (obj->freeSlots[*choice2 - 1] << 5) + 0x20;
+                obj->cursor->y = 0x16;
             }
         }
-        else if ((obj->keys->fired & 0x10) != 0)
+        else if ((obj->keys->fired & DPAD_RIGHT) != 0)
         {
-            if (obj->cursor == 0)
+            if (obj->row == 0)
             {
                 set_slot_value(0x5F, -1);
-                if (((obj->unkF1 >> obj->unkFA) & 1) != 0)
+                if (((obj->slotsUsed >> obj->slot) & 1) != 0)
                 {
-                    obj->rows[obj->unkFA * 2]->y = 0xB4;
-                    obj->rows[obj->unkFA * 2 + 1]->y = 0xB4;
+                    obj->heroSprites[obj->slot * 2]->y = 0xB4;
+                    obj->heroSprites[obj->slot * 2 + 1]->y = 0xB4;
                 }
-                if (++obj->unkFA > 2)
-                    obj->unkFA = 0;
-                if (((obj->unkF1 >> obj->unkFA) & 1) != 0)
+                if (++obj->slot > 2)
+                    obj->slot = 0;
+                if (((obj->slotsUsed >> obj->slot) & 1) != 0)
                 {
                     for (i = 0; i < 2; i++)
                     {
-                        obj->rows[obj->unkFA * 2]->y = 0x68;
-                        obj->rows[obj->unkFA * 2 + 1]->y = 0x68;
+                        obj->heroSprites[obj->slot * 2]->y = 0x68;
+                        obj->heroSprites[obj->slot * 2 + 1]->y = 0x68;
                     }
                 }
-                obj->sprite->x = (obj->unkFA << 5) + 0x20;
-                obj->sprite->y = 0x16;
-                obj->unkF2 = 1;
+                obj->cursor->x = (obj->slot << 5) + 0x20;
+                obj->cursor->y = 0x16;
+                obj->step = 1;
             }
-            else if (*flags != 0)
+            else if (*choice2 != 0)
             {
-                if (obj->unk157 == 2)
+                if (obj->freeCount == 2)
                     set_slot_value(0x5F, -1);
-                if (++*flags >= obj->unk157 + 1)
-                    *flags = 1;
-                obj->sprite->x = (obj->unk154[*flags - 1] << 5) + 0x20;
-                obj->sprite->y = 0x16;
+                if (++*choice2 >= obj->freeCount + 1)
+                    *choice2 = 1;
+                obj->cursor->x = (obj->freeSlots[*choice2 - 1] << 5) + 0x20;
+                obj->cursor->y = 0x16;
             }
         }
-        else if ((obj->keys->fired & 0x40) != 0)
+        else if ((obj->keys->fired & DPAD_UP) != 0)
         {
-            if (obj->cursor != 0 && *flags == 0)
+            if (obj->row != 0 && *choice2 == 0)
             {
                 set_slot_value(0x5F, -1);
-                if (((obj->unkF1 >> obj->unkFA) & 1) != 0)
+                if (((obj->slotsUsed >> obj->slot) & 1) != 0)
                 {
-                    if (--obj->cursor <= 0)
-                        obj->cursor = 4;
+                    if (--obj->row <= 0)
+                        obj->row = 4;
                 }
-                else if (obj->cursor == 1)
-                    obj->cursor = 4;
+                else if (obj->row == 1)
+                    obj->row = 4;
                 else
-                    obj->cursor = 1;
-                obj->sprite->x = 0x22;
-                obj->sprite->y = (obj->cursor - 1) * 12 + 0x28;
+                    obj->row = 1;
+                obj->cursor->x = 0x22;
+                obj->cursor->y = (obj->row - 1) * 12 + 0x28;
             }
         }
-        else if ((obj->keys->fired & 0x80) != 0)
+        else if ((obj->keys->fired & DPAD_DOWN) != 0)
         {
-            if (obj->cursor != 0 && *flags == 0)
+            if (obj->row != 0 && *choice2 == 0)
             {
                 set_slot_value(0x5F, -1);
-                if (((obj->unkF1 >> obj->unkFA) & 1) != 0)
+                if (((obj->slotsUsed >> obj->slot) & 1) != 0)
                 {
-                    if (++obj->cursor > 4)
-                        obj->cursor = 1;
+                    if (++obj->row > 4)
+                        obj->row = 1;
                 }
-                else if (obj->cursor == 4)
-                    obj->cursor = 1;
+                else if (obj->row == 4)
+                    obj->row = 1;
                 else
-                    obj->cursor = 4;
-                obj->sprite->x = 0x22;
-                obj->sprite->y = (obj->cursor - 1) * 12 + 0x28;
+                    obj->row = 4;
+                obj->cursor->x = 0x22;
+                obj->cursor->y = (obj->row - 1) * 12 + 0x28;
             }
         }
     }
@@ -2059,43 +2054,43 @@ void obj_build_sprite_list(struct SaveScreen *obj)
 
     tableA = gSetupTable;
     tableB = gSetupTableB;
-    if (obj->busyF2 == 0)
+    if (obj->step == 0)
     {
-        find_or_alloc_obj_slots(5, 0x6003, 0, 0, 0, &obj->palMask4C, -1);
-        obj->cursor1C = create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
-        obj_load_record(obj->cursor1C, 0, -1, NULL, 0);
-        sprite_update_cd0(obj->cursor1C);
-        obj->cursor1C->x = (obj->slotFA << 5) + 0x20;
-        obj->cursor1C->y = 0x16;
-        obj->cursor1C->depth = 0xEFFF;
-        obj->cursor1C->priority.bits.prio0 = 0;
-        obj->cursor1C->priority.bits.prio1 = 0;
-        obj->cursor1C->priority.bits.prio2 = 0;
-        obj->cursor1C->priority.bits.prio3 = 0;
-        obj->cursor1C->oam.bits.affineSlot = 0;
-        obj->cursor1C->gfx.bits.callAlways = 0;
-        obj->cursor1C->gfx.bits.unpackNow = 0;
-        obj->busyF2 = 1;
+        find_or_alloc_obj_slots(5, 0x6003, 0, 0, 0, &obj->palMask, -1);
+        obj->cursor = create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
+        obj_load_record(obj->cursor, 0, -1, NULL, 0);
+        sprite_update_cd0(obj->cursor);
+        obj->cursor->x = (obj->slot << 5) + 0x20;
+        obj->cursor->y = 0x16;
+        obj->cursor->depth = 0xEFFF;
+        obj->cursor->priority.bits.prio0 = 0;
+        obj->cursor->priority.bits.prio1 = 0;
+        obj->cursor->priority.bits.prio2 = 0;
+        obj->cursor->priority.bits.prio3 = 0;
+        obj->cursor->oam.bits.affineSlot = 0;
+        obj->cursor->gfx.bits.callAlways = 0;
+        obj->cursor->gfx.bits.unpackNow = 0;
+        obj->step = 1;
     }
-    else if (obj->busyF2 == 1)
+    else if (obj->step == 1)
     {
-        obj->unk38[obj->timerEC] = create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
-        obj_load_record(obj->unk38[obj->timerEC], obj->timerEC + 3, -1, NULL, 0);
-        sprite_update_cd0(obj->unk38[obj->timerEC]);
-        obj->unk38[obj->timerEC]->x = tableA.w[obj->timerEC];
-        obj->unk38[obj->timerEC]->y = tableB.w[obj->timerEC];
-        obj->unk38[obj->timerEC]->depth = 0xEFFF;
-        obj->unk38[obj->timerEC]->priority.bits.prio0 = 1;
-        obj->unk38[obj->timerEC]->priority.bits.prio1 = 1;
-        obj->unk38[obj->timerEC]->priority.bits.prio2 = 1;
-        obj->unk38[obj->timerEC]->priority.bits.prio3 = 1;
-        obj->unk38[obj->timerEC]->oam.bits.affineSlot = 0;
-        obj->unk38[obj->timerEC]->gfx.bits.callAlways = 0;
-        obj->unk38[obj->timerEC]->gfx.bits.unpackNow = 0;
-        obj->unk38[obj->timerEC]->flags.bits.hold = 1;
-        obj->unk38[obj->timerEC]->flags.bits.mode = 1;
-        if (++obj->timerEC == 4)
-            obj->busyF2 = 2;
+        obj->unk38[obj->timer] = create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
+        obj_load_record(obj->unk38[obj->timer], obj->timer + 3, -1, NULL, 0);
+        sprite_update_cd0(obj->unk38[obj->timer]);
+        obj->unk38[obj->timer]->x = tableA.w[obj->timer];
+        obj->unk38[obj->timer]->y = tableB.w[obj->timer];
+        obj->unk38[obj->timer]->depth = 0xEFFF;
+        obj->unk38[obj->timer]->priority.bits.prio0 = 1;
+        obj->unk38[obj->timer]->priority.bits.prio1 = 1;
+        obj->unk38[obj->timer]->priority.bits.prio2 = 1;
+        obj->unk38[obj->timer]->priority.bits.prio3 = 1;
+        obj->unk38[obj->timer]->oam.bits.affineSlot = 0;
+        obj->unk38[obj->timer]->gfx.bits.callAlways = 0;
+        obj->unk38[obj->timer]->gfx.bits.unpackNow = 0;
+        obj->unk38[obj->timer]->flags.bits.hold = 1;
+        obj->unk38[obj->timer]->flags.bits.mode = 1;
+        if (++obj->timer == 4)
+            obj->step = 2;
     }
     else
     {
@@ -2105,51 +2100,51 @@ void obj_build_sprite_list(struct SaveScreen *obj)
         {
             for (k = 0; k < 2; k++)
             {
-                if (obj->rows100[i].sprites[k].spriteId != 0 &&
-                    (obj->rows100[i].bros == 2 || obj->rows100[i].bros == k))
+                if (obj->infos[i].sprites[k].spriteId != 0 &&
+                    (obj->infos[i].bros == 2 || obj->infos[i].bros == k))
                 {
-                    obj->slotSprites20[i * 2 + k] =
-                        create_obj_de4(0, obj->rows100[i].sprites[k].spriteId, 1, -1, -1, -1, -1);
-                    obj_load_record(obj->slotSprites20[i * 2 + k], obj->rows100[i].sprites[k].record, -1,
-                                    NULL, 0);
-                    obj_load_record(obj->slotSprites20[i * 2 + k], obj->rows100[i].sprites[k].record,
-                                    obj->rows100[i].sprites[k].frame, NULL, 0);
-                    sprite_update_cd0(obj->slotSprites20[i * 2 + k]);
-                    obj->slotSprites20[i * 2 + k]->x = 0xBC - k * 0x28;
-                    obj->slotSprites20[i * 2 + k]->y = (i != 0) ? 0xB4 : 0x68;
-                    obj->slotSprites20[i * 2 + k]->depth = 0xEFFF;
-                    obj->slotSprites20[i * 2 + k]->priority.bits.prio0 = 3;
-                    obj->slotSprites20[i * 2 + k]->priority.bits.prio1 = 3;
-                    obj->slotSprites20[i * 2 + k]->priority.bits.prio2 = 3;
-                    obj->slotSprites20[i * 2 + k]->priority.bits.prio3 = 3;
-                    obj->slotSprites20[i * 2 + k]->oam.bits.affineSlot = 0;
-                    obj->slotSprites20[i * 2 + k]->gfx.bits.callAlways = 0;
-                    obj->slotSprites20[i * 2 + k]->gfx.bits.unpackNow = 0;
-                    obj->slotSprites20[i * 2 + k]->flags.bits.hold = 1;
-                    obj->slotSprites20[i * 2 + k]->flags.bits.mode = 1;
+                    obj->heroSprites[i * 2 + k] =
+                        create_obj_de4(0, obj->infos[i].sprites[k].spriteId, 1, -1, -1, -1, -1);
+                    obj_load_record(obj->heroSprites[i * 2 + k], obj->infos[i].sprites[k].record, -1, NULL,
+                                    0);
+                    obj_load_record(obj->heroSprites[i * 2 + k], obj->infos[i].sprites[k].record,
+                                    obj->infos[i].sprites[k].frame, NULL, 0);
+                    sprite_update_cd0(obj->heroSprites[i * 2 + k]);
+                    obj->heroSprites[i * 2 + k]->x = 0xBC - k * 0x28;
+                    obj->heroSprites[i * 2 + k]->y = (i != 0) ? 0xB4 : 0x68;
+                    obj->heroSprites[i * 2 + k]->depth = 0xEFFF;
+                    obj->heroSprites[i * 2 + k]->priority.bits.prio0 = 3;
+                    obj->heroSprites[i * 2 + k]->priority.bits.prio1 = 3;
+                    obj->heroSprites[i * 2 + k]->priority.bits.prio2 = 3;
+                    obj->heroSprites[i * 2 + k]->priority.bits.prio3 = 3;
+                    obj->heroSprites[i * 2 + k]->oam.bits.affineSlot = 0;
+                    obj->heroSprites[i * 2 + k]->gfx.bits.callAlways = 0;
+                    obj->heroSprites[i * 2 + k]->gfx.bits.unpackNow = 0;
+                    obj->heroSprites[i * 2 + k]->flags.bits.hold = 1;
+                    obj->heroSprites[i * 2 + k]->flags.bits.mode = 1;
                 }
                 else
                 {
-                    s32 bit = (obj->slotsUsedF1 >> i) & 1;
+                    s32 bit = (obj->slotsUsed >> i) & 1;
                     if (bit != 0)
                     {
-                        find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, &obj->palMask4C, -1);
-                        obj->slotSprites20[i * 2 + k] = create_obj_de4(5, 0x6006, 1, -1, -1, -1, -1);
-                        obj_load_record(obj->slotSprites20[i * 2 + k], k, -1, NULL, 0);
-                        sprite_update_cd0(obj->slotSprites20[i * 2 + k]);
-                        obj->slotSprites20[i * 2 + k]->x = 0xBC - k * 0x28;
-                        obj->slotSprites20[i * 2 + k]->y = (i != 0) ? 0xB4 : 0x68;
-                        obj->slotSprites20[i * 2 + k]->depth = 0xEFFF;
-                        obj->slotSprites20[i * 2 + k]->priority.bits.prio0 = 3;
-                        obj->slotSprites20[i * 2 + k]->priority.bits.prio1 = 3;
-                        obj->slotSprites20[i * 2 + k]->priority.bits.prio2 = 3;
-                        obj->slotSprites20[i * 2 + k]->priority.bits.prio3 = 3;
-                        obj->slotSprites20[i * 2 + k]->oam.bits.affineSlot = 0;
-                        obj->slotSprites20[i * 2 + k]->gfx.bits.callAlways = 0;
-                        obj->slotSprites20[i * 2 + k]->gfx.bits.unpackNow = 0;
+                        find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, &obj->palMask, -1);
+                        obj->heroSprites[i * 2 + k] = create_obj_de4(5, 0x6006, 1, -1, -1, -1, -1);
+                        obj_load_record(obj->heroSprites[i * 2 + k], k, -1, NULL, 0);
+                        sprite_update_cd0(obj->heroSprites[i * 2 + k]);
+                        obj->heroSprites[i * 2 + k]->x = 0xBC - k * 0x28;
+                        obj->heroSprites[i * 2 + k]->y = (i != 0) ? 0xB4 : 0x68;
+                        obj->heroSprites[i * 2 + k]->depth = 0xEFFF;
+                        obj->heroSprites[i * 2 + k]->priority.bits.prio0 = 3;
+                        obj->heroSprites[i * 2 + k]->priority.bits.prio1 = 3;
+                        obj->heroSprites[i * 2 + k]->priority.bits.prio2 = 3;
+                        obj->heroSprites[i * 2 + k]->priority.bits.prio3 = 3;
+                        obj->heroSprites[i * 2 + k]->oam.bits.affineSlot = 0;
+                        obj->heroSprites[i * 2 + k]->gfx.bits.callAlways = 0;
+                        obj->heroSprites[i * 2 + k]->gfx.bits.unpackNow = 0;
                     }
                     else
-                        obj->slotSprites20[i * 2 + k] = NULL;
+                        obj->heroSprites[i * 2 + k] = NULL;
                 }
             }
         }
@@ -2157,8 +2152,8 @@ void obj_build_sprite_list(struct SaveScreen *obj)
         update_obj_list();
         obj_list_pass_0a8c();
         gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
-        obj->busyF2 = zero;
-        obj->timerEC = zero;
+        obj->step = zero;
+        obj->timer = zero;
     }
 }
 
@@ -2170,24 +2165,23 @@ u16 *draw_list_rows(struct SaveScreen *obj, u16 *oam)
     s32 shape;
     s32 y;
 
-    oam = text_sprites_b(oam, obj->rows100[obj->slotFA].hours, obj->rows100[obj->slotFA].minutes,
-                         obj->rows100[obj->slotFA].coins);
-    oam = draw_member_status(oam, obj->rows100[obj->slotFA].sprites[0].hud,
-                             obj->rows100[obj->slotFA].sprites[1].hud);
+    oam = text_sprites_b(oam, obj->infos[obj->slot].hours, obj->infos[obj->slot].minutes,
+                         obj->infos[obj->slot].coins);
+    oam = draw_member_status(oam, obj->infos[obj->slot].sprites[0].hud, obj->infos[obj->slot].sprites[1].hud);
     for (i = 0; i < 3; i++)
     {
         y = 8;
         rowY = 0xD;
         tile = 0x52;
         shape = 1;
-        if (obj->slotFA == i)
+        if (obj->slot == i)
         {
             y = 0;
             rowY = 6;
             tile = 0x42;
             shape = 0;
         }
-        if (((obj->slotsUsedF1 >> i) & 1) == 0)
+        if (((obj->slotsUsed >> i) & 1) == 0)
         {
             oam =
                 draw_sprite(oam, (s16)(i * 0x20 + 0x18), (s16)y, 0, shape, 2, (u16)(tile + 0x20), 2, 3, 0, 0);
@@ -2207,39 +2201,39 @@ extern u8 **gLangTracksB[];
 
 void obj_redraw_box(struct SaveScreen *obj)
 {
-    u32 mode = obj->unkEE;
+    u32 mode = obj->redraw;
     void **tbl;
     u8 idx;
 
     if (mode == 1)
     {
         tbl = gLangTracksA[gSys.lang];
-        MEM_FILL(0, obj->tiles58, 0xF20);
-        if (obj->modeF0 > 1)
+        MEM_FILL(0, obj->boxTiles, 0xF20);
+        if (obj->action > 1)
         {
             u32 i;
 
-            idx = ((obj->modeF0 & mode) << 2) + 7;
-            text_printer_setup(&obj->boxPrinter, obj->tiles58, 0xB, 0, 0, 0, 0, 2, 5, 4);
+            idx = ((obj->action & mode) << 2) + 7;
+            text_printer_setup(&obj->boxPrinter, obj->boxTiles, 0xB, 0, 0, 0, 0, 2, 5, 4);
             text_set_string(&obj->boxPrinter, 0, 4, tbl[idx]);
             for (i = 0; ((u8 *)tbl[idx])[i] != 0 || ((u8 *)tbl[idx])[i - 1] == 0xFF; i++)
                 text_print_char(&obj->boxPrinter);
         }
-        else if (obj->unkEA != 0)
+        else if (obj->noFreeSlotTimer != 0)
         {
             u32 i;
 
-            text_printer_setup(&obj->boxPrinter, obj->tiles58, 0xB, 0, 0, 0, 0, 2, 9, 4);
+            text_printer_setup(&obj->boxPrinter, obj->boxTiles, 0xB, 0, 0, 0, 0, 2, 9, 4);
             text_set_string(&obj->boxPrinter, 0, 4, tbl[8]);
             for (i = 0; ((u8 *)tbl[8])[i] != 0 || ((u8 *)tbl[8])[i - 1] == 0xFF; i++)
                 text_print_char(&obj->boxPrinter);
         }
-        else if (obj->blockE8 == 0xFFFF)
+        else if (obj->nextBlock == 0xFFFF)
         {
             u8 **tblB = gLangTracksB[gSys.lang];
             u32 i;
 
-            text_printer_setup(&obj->boxPrinter, obj->tiles58, 0xB, 0, 0, 0, 0, 2, 9, 4);
+            text_printer_setup(&obj->boxPrinter, obj->boxTiles, 0xB, 0, 0, 0, 0, 2, 9, 4);
             text_set_string(&obj->boxPrinter, 0, 0xB, tblB[7]);
             for (i = 0; ((u8 *)tbl[7])[i] != 0 || tblB[7][i - 1] == 0xFF; i++)
                 text_print_char(&obj->boxPrinter);
@@ -2248,33 +2242,33 @@ void obj_redraw_box(struct SaveScreen *obj)
         {
             s8 bit;
 
-            if ((bit = obj->unkFB & 0x20) != 0)
+            if ((bit = obj->choice & SAVE_ASK_ERASE_AGAIN) != 0)
             {
                 u32 i;
 
-                text_printer_setup(&obj->boxPrinter, obj->tiles58, 0xB, 0, 0, 0, 0, 2, 9, 4);
+                text_printer_setup(&obj->boxPrinter, obj->boxTiles, 0xB, 0, 0, 0, 0, 2, 9, 4);
                 text_set_string(&obj->boxPrinter, 0, 4, tbl[10]);
                 for (i = 0; ((u8 *)tbl[10])[i] != 0 || ((u8 *)tbl[10])[i - 1] == 0xFF; i++)
                     text_print_char(&obj->boxPrinter);
-                draw_text(obj->tiles58, 0xB, 0xC, 0x30, tbl[12], 5);
-                draw_text(obj->tiles58, 0xB, 0xC, 0x3C, tbl[13], 5);
+                draw_text(obj->boxTiles, 0xB, 0xC, 0x30, tbl[12], 5);
+                draw_text(obj->boxTiles, 0xB, 0xC, 0x3C, tbl[13], 5);
             }
-            else if ((bit = obj->unkFB & 0x10) != 0)
+            else if ((bit = obj->choice & SAVE_ASK_ERASE) != 0)
             {
                 u32 i;
 
-                text_printer_setup(&obj->boxPrinter, obj->tiles58, 0xB, 0, 0, 0, 0, 2, 5, 4);
+                text_printer_setup(&obj->boxPrinter, obj->boxTiles, 0xB, 0, 0, 0, 0, 2, 5, 4);
                 text_set_string(&obj->boxPrinter, 0, 4, tbl[9]);
                 for (i = 0; ((u8 *)tbl[9])[i] != 0 || ((u8 *)tbl[9])[i - 1] == 0xFF; i++)
                     text_print_char(&obj->boxPrinter);
-                draw_text(obj->tiles58, 0xB, 0xC, 0x30, tbl[12], 5);
-                draw_text(obj->tiles58, 0xB, 0xC, 0x3C, tbl[13], 5);
+                draw_text(obj->boxTiles, 0xB, 0xC, 0x30, tbl[12], 5);
+                draw_text(obj->boxTiles, 0xB, 0xC, 0x3C, tbl[13], 5);
             }
-            else if (obj->unkFB != 0)
+            else if (obj->choice != 0)
             {
                 u32 i;
 
-                text_printer_setup(&obj->boxPrinter, obj->tiles58, 0xB, 0, 0, 0, 0, 2, 5, 4);
+                text_printer_setup(&obj->boxPrinter, obj->boxTiles, 0xB, 0, 0, 0, 0, 2, 5, 4);
                 text_set_string(&obj->boxPrinter, 0, 4, tbl[6]);
                 for (i = 0; ((u8 *)tbl[6])[i] != 0 || ((u8 *)tbl[6])[i - 1] == 0xFF; i++)
                     text_print_char(&obj->boxPrinter);
@@ -2285,20 +2279,20 @@ void obj_redraw_box(struct SaveScreen *obj)
 
                 for (row = 0; row <= 3; row++)
                 {
-                    if (((obj->slotsUsedF1 >> obj->slotFA) & 1) != 0 || row == 0 || row == 3)
-                        draw_text(obj->tiles58, 0xB, 0, (row * 12 + 4), tbl[row], 5);
+                    if (((obj->slotsUsed >> obj->slot) & 1) != 0 || row == 0 || row == 3)
+                        draw_text(obj->boxTiles, 0xB, 0, (row * 12 + 4), tbl[row], 5);
                 }
             }
         }
 
         /* common tail of the mode 1 path */
-        dma_copy_or_queue(obj->tiles58, obj->tiles58 - OWNER_VRAM_BASE(obj), 0xF20, 0x20, 0);
-        MEM_FILL(0, obj->unk5C, 0x8A0);
-        if (obj->rows100[obj->slotFA].area == 0xFFFF)
+        dma_copy_or_queue(obj->boxTiles, obj->boxTiles - TEXT_VRAM_BASE(obj), 0xF20, 0x20, 0);
+        MEM_FILL(0, obj->areaTiles, 0x8A0);
+        if (obj->infos[obj->slot].area == 0xFFFF)
         {
             u8 **tblB = gLangTracksB[gSys.lang];
 
-            text_printer_setup(&obj->areaPrinter, obj->unk5C, 0x17, 0, 0, 0, 0, 2, 0xB, 4);
+            text_printer_setup(&obj->areaPrinter, obj->areaTiles, 0x17, 0, 0, 0, 0, 2, 0xB, 4);
             text_set_string(&obj->areaPrinter, 0, 8, tblB[10]);
             do
             {
@@ -2307,11 +2301,11 @@ void obj_redraw_box(struct SaveScreen *obj)
                     obj->areaPrinter.text = cp + 2;
             } while ((u16)text_print_char(&obj->areaPrinter) != 0);
         }
-        else if ((obj->slotsUsedF1 >> obj->slotFA) & 1)
+        else if ((obj->slotsUsed >> obj->slot) & 1)
         {
-            text_printer_setup(&obj->areaPrinter, obj->unk5C, 0x17, 0, 0, 0, 0, 2, 0xB, 4);
+            text_printer_setup(&obj->areaPrinter, obj->areaTiles, 0x17, 0, 0, 0, 0, 2, 0xB, 4);
             text_set_string(&obj->areaPrinter, 0, 8,
-                            (void *)area_table_lookup_081240AC(obj->rows100[obj->slotFA].area));
+                            (void *)area_table_lookup_081240AC(obj->infos[obj->slot].area));
             do
             {
                 u8 *cp = obj->areaPrinter.text;
@@ -2319,57 +2313,57 @@ void obj_redraw_box(struct SaveScreen *obj)
                     obj->areaPrinter.text = cp + 2;
             } while ((u16)text_print_char(&obj->areaPrinter) != 0);
         }
-        dma_copy_or_queue(obj->unk5C, obj->unk5C - OWNER_VRAM_BASE(obj), 0x8A0, 0x20, 0);
+        dma_copy_or_queue(obj->areaTiles, obj->areaTiles - TEXT_VRAM_BASE(obj), 0x8A0, 0x20, 0);
     }
     else if (mode == 2)
     {
-        MEM_FILL(0, obj->tiles58, 0xF20);
-        free_list_move((void *)obj->entry60, (u32)(obj->tiles58 - OWNER_VRAM_BASE(obj)));
-        MEM_FILL(0, obj->unk5C, 0x8A0);
-        free_list_move((void *)obj->entry60, (u32)(obj->unk5C - OWNER_VRAM_BASE(obj)));
-        MEM_FILL(0, obj->heapBlock54, 0x800);
+        MEM_FILL(0, obj->boxTiles, 0xF20);
+        free_list_move(obj->tileHeap, (u32)(obj->boxTiles - TEXT_VRAM_BASE(obj)));
+        MEM_FILL(0, obj->areaTiles, 0x8A0);
+        free_list_move(obj->tileHeap, (u32)(obj->areaTiles - TEXT_VRAM_BASE(obj)));
+        MEM_FILL(0, obj->textMap, 0x800);
     }
     else if (mode == 3)
     {
-        obj->tiles58 = (u8 *)free_list_alloc((void *)obj->entry60, 0xF20) + OWNER_VRAM_BASE(obj);
-        MEM_FILL(0, obj->tiles58, 0xF20);
-        fill_tile_rect(obj->heapBlock54, 0x20, 0x20, 0xB, 0xB,
-                       (vram_tile_index((u32)(obj->tiles58 - OWNER_VRAM_BASE(obj))) | 0xE000), 1);
-        obj->unk5C = (u8 *)free_list_alloc((void *)obj->entry60, 0x8A0) + OWNER_VRAM_BASE(obj);
-        MEM_FILL(0, obj->unk5C, 0x8A0);
-        fill_tile_rect(obj->heapBlock54, 0x20, 0x78, 0x17, mode,
-                       (vram_tile_index((u32)(obj->unk5C - OWNER_VRAM_BASE(obj))) | 0xE000), 1);
+        obj->boxTiles = (u8 *)free_list_alloc(obj->tileHeap, 0xF20) + TEXT_VRAM_BASE(obj);
+        MEM_FILL(0, obj->boxTiles, 0xF20);
+        fill_tile_rect(obj->textMap, 0x20, 0x20, 0xB, 0xB,
+                       (vram_tile_index((u32)(obj->boxTiles - TEXT_VRAM_BASE(obj))) | 0xE000), 1);
+        obj->areaTiles = (u8 *)free_list_alloc(obj->tileHeap, 0x8A0) + TEXT_VRAM_BASE(obj);
+        MEM_FILL(0, obj->areaTiles, 0x8A0);
+        fill_tile_rect(obj->textMap, 0x20, 0x78, 0x17, mode,
+                       (vram_tile_index((u32)(obj->areaTiles - TEXT_VRAM_BASE(obj))) | 0xE000), 1);
     }
 
-    obj->unkEE = 0;
-    MEM_COPY(obj->heapBlock54, (void *)0x0600D000, 0x800);
+    obj->redraw = 0;
+    MEM_COPY(obj->textMap, (void *)0x0600D000, 0x800);
 }
 
 void update_entry_flags(struct SaveScreen *obj)
 {
     s32 k;
 
-    obj->unk157 = 0;
-    obj->unkF3 = 0;
+    obj->freeCount = 0;
+    obj->area113Slots = 0;
     for (k = 0; k <= 2; k++)
     {
-        s32 visible = (obj->slotsUsedF1 >> k) & 1;
-        u8 *count = &obj->unk157;
+        s32 visible = (obj->slotsUsed >> k) & 1;
+        u8 *count = &obj->freeCount;
 
         if (visible == 0)
         {
-            obj->order154[*count] = k;
+            obj->freeSlots[*count] = k;
             (*count)++;
-            CpuFill16(0, &obj->rows100[k], 0x1C);
-            obj->rows100[k].minutes = 0;
-            if (obj->save48->slots[k].index == 0xFF)
-                obj->rows100[k].area = 0xFFFF;
+            CpuFill16(0, &obj->infos[k], 0x1C);
+            obj->infos[k].minutes = 0;
+            if (obj->save->slots[k].index == 0xFF)
+                obj->infos[k].area = 0xFFFF;
         }
         else
         {
-            save_slot_info(&obj->rows100[k], k);
-            if (obj->rows100[k].area == 0x113)
-                obj->unkF3 |= 1 << k;
+            save_slot_info(&obj->infos[k], k);
+            if (obj->infos[k].area == 0x113)
+                obj->area113Slots |= 1 << k;
         }
     }
 }
@@ -2386,17 +2380,16 @@ void update_screen(struct SaveScreen *obj)
     {
         u8 usedSlots;
         s8 slot;
-        if (menu->unkEE != 0)
+        if (menu->redraw != 0)
             obj_redraw_box(menu);
-        usedSlots = menu->slotsUsedF1;
-        slot = menu->slotFA;
+        usedSlots = menu->slotsUsed;
+        slot = menu->slot;
         if ((usedSlots >> slot) & 1)
         {
-            u8 *info = (u8 *)menu + slot * 0x1C;
-            u8 value0 = info[0x114];
-            u8 value1 = info[0x115];
-            u8 *secondShown = &menu->unkF3;
-            oam = draw_two_values(oam, value0, value1, (1 << slot) & *secondShown);
+            u8 level0 = menu->infos[slot].level[0];
+            u8 level1 = menu->infos[slot].level[1];
+            u8 *secondShown = &menu->area113Slots;
+            oam = draw_two_values(oam, level0, level1, (1 << slot) & *secondShown);
         }
         update_obj_list();
         obj_list_pass_0a8c();
@@ -2409,10 +2402,10 @@ void update_screen(struct SaveScreen *obj)
 
 /* Inserts `task` as a child of the task tree with the given kind and data, then gives it the
  * save-screen child class (classPtr18). Returns the task. */
-void *create_child_task(void *task, u8 kind, u8 *data)
+struct Task *create_child_task(struct Task *task, u8 kind, u8 *data)
 {
     task_insert(task, kind, data);
-    ((struct TaskObj *)task)->task.vtable = gSaveScreenChildClass;
+    task->vtable = gSaveScreenChildClass;
     return task;
 }
 
@@ -2421,12 +2414,12 @@ void *create_child_task(void *task, u8 kind, u8 *data)
 u8 child_busy(struct SaveScreen *screen)
 {
     u32 result;
-    u8 running = display_fade_running((struct PaletteFader *)screen->childObj15C);
+    u8 running = display_fade_running(screen->fader);
     if (running != 0)
         result = 1;
     else
     {
-        screen->unkEF = running;
+        screen->fading = running;
         result = 0;
     }
     return result;
@@ -2436,10 +2429,9 @@ u8 child_busy(struct SaveScreen *screen)
  * slot 0 ramps down to silence over the same 16 frames. Marks the child as running. */
 void start_child_anim(struct SaveScreen *obj, u16 colour)
 {
-    display_start_fade((struct PaletteFader *)obj->childObj15C, PALETTE_FADE_OUT, colour, 0x10, 0xFFFF,
-                       0xFFFF, NULL, NULL);
+    display_start_fade(obj->fader, PALETTE_FADE_OUT, colour, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
     set_slot_fields(0, 0, 0x10);
-    obj->unkEF = 1;
+    obj->fading = 1;
 }
 
 /* Resets the child animation: fades the child's palette back in from the saved colour, starts slot 0's
@@ -2447,22 +2439,21 @@ void start_child_anim(struct SaveScreen *obj, u16 colour)
 void reset_child_anim(struct SaveScreen *obj)
 {
     gSys.palMask = -1;
-    display_start_fade((struct PaletteFader *)obj->childObj15C, 0, obj->flagsE4, 0x10, 0xFFFF, 0xFFFF, NULL,
-                       NULL);
+    display_start_fade(obj->fader, 0, obj->fadeColor, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
     set_slot_target(0, 0x1E, 0);
     set_slot_fields(0, 0xFF, 0x10);
-    REG_BUF_DISPCNT = obj->dispcntE6;
-    obj->unkEF = 1;
+    REG_BUF_DISPCNT = obj->dispcnt;
+    obj->fading = 1;
 }
 
 /* Draws the two values of the save screen's current slot (slotFA, its row in rows100), with a flag
  * saying whether that slot's bit is set in unkF3. Returns draw_two_values' result. */
 u16 *draw_slot_two_values(struct SaveScreen *obj, u16 *oam)
 {
-    s8 idx = obj->slotFA;
-    u8 a1 = obj->rows100[idx].level[0];
-    u8 a2 = obj->rows100[idx].level[1];
-    u8 *flags = &obj->unkF3;
+    s8 idx = obj->slot;
+    u8 a1 = obj->infos[idx].level[0];
+    u8 a2 = obj->infos[idx].level[1];
+    u8 *flags = &obj->area113Slots;
     return draw_two_values(oam, a1, a2, (1 << idx) & *flags);
 }
 
@@ -2542,7 +2533,7 @@ struct SaveMenu
     struct Task task;
     struct Task *child;
     struct PaletteFader *fader;       /* 0x20: the menu whose palette fade save_menu_fade_in/out start */
-    struct MenuScript *owner;      /* 0x24 */
+    struct MenuScript *script;     /* 0x24 */
     struct Sprite *cursor;         /* 0x28 */
     struct Sprite *unk2C[2];
     struct Sprite *unk34[2];
@@ -2560,7 +2551,7 @@ struct SaveMenu
     u8 unk68;
     u8 fading;                     /* 0x69: set by save_menu_fade_in/out, cleared once the fade is done */
     u8 filler6A[0x6C - 0x6A];
-    void *tileHeap;                /* 0x6C */
+    struct TileHeap *tileHeap;                /* 0x6C */
     struct SaveSlotInfo slot;      /* 0x70: the selected slot */
     struct KeyRecord *keys;        /* 0x8C */
     s32 unk90;
@@ -2596,8 +2587,8 @@ struct SaveMenu
     struct TextPrinter printers[3]; /* 0xCC: the lines of the box with the question */
     struct TextPrinter areaPrinter; /* the name of the slot's area */
     u8 filler11C[0x120 - 0x11C];
-    u8 *bufA;                      /* 0x120: 0xF20-byte tile block */
-    u8 *bufB;                      /* 0x124: 0x8A0-byte tile block */
+    u8 *boxTiles;                      /* 0x120: 0xF20-byte tile block */
+    u8 *areaTiles;                      /* 0x124: 0x8A0-byte tile block */
 };
 
 /* A slot of a MenuChild's vtable: the this-offset and the function. */
@@ -2770,8 +2761,8 @@ void screen_obj_free(struct SaveMenu *screen, u32 taskKind)
     gSys.oamSwap = 0;
     gSys.oamBank = 0;
     gSys.cpuCopy = 0;
-    if (screen->owner != NULL)
-        owner_destroy(screen->owner, 3);
+    if (screen->script != NULL)
+        owner_destroy(screen->script, 3);
     run_pending_obj_callbacks();
     if (screen->map != NULL)
         heap_free_a(screen->map);
@@ -2931,10 +2922,11 @@ void save_menu_step(struct SaveMenu *obj)
         void *owner;
 
         owner = owner_create(heap_alloc2(0x2C, 0, gSaveMenuOwnerTag, 0), 7, (u8 *)gSaveMenuOwnerTag);
-        obj->owner = owner;
+        obj->script = owner;
         ((struct Task *)owner)->parent = (struct Task *)obj;
         MEM_FILL(0, (void *)0x06008000, 0x4000);
-        obj->tileHeap = owner_init_entry(obj->owner, 0, 0xF, 0x06008000, 0x4B00, obj->map, 0, 0x7000, 0xF, 1);
+        obj->tileHeap =
+            owner_init_entry(obj->script, 0, 0xF, 0x06008000, 0x4B00, obj->map, 0, 0x7000, 0xF, 1);
         obj->unk67 = 3;
         status_view_redraw(obj);
         obj->task.state = 6;
@@ -3761,9 +3753,6 @@ void screen_setup_sprites(struct SaveMenu *obj)
 /* A line ends at a 0 that follows an 0xFF escape. */
 #define TRACK_LINE_END(text, i) (((u8 *)(text))[i] == 0 && ((u8 *)(text))[(i) - 1] == 0xFF)
 
-/* What the addresses of the menu's tile blocks are offset by from VRAM. */
-#define VIEW_VRAM_BASE(view) ((view)->owner->text->obj->bufferOffset)
-
 /* Draws the member panel: when view->unkB1 is set, the selected save slot's play time as hours
  * (capped at 99, then 59 minutes) and minutes, its status, and its name line; otherwise the values
  * stored in the view. Returns the OAM pointer after the sprites it wrote. */
@@ -3814,13 +3803,13 @@ void status_view_redraw(struct SaveMenu *view)
         if (view->unk68 != 2)
         {
             if (view->unkBC == 0)
-                MEM_FILL(0, view->bufA, 0xF20);
+                MEM_FILL(0, view->boxTiles, 0xF20);
             if (view->nextBlock == 0xFFFF)
             {
                 u32 i;
                 u8 *p;
 
-                text_printer_setup(&view->printers[0], view->bufA, 0xB, 0, 0, 0, 0, 2, 9, 4);
+                text_printer_setup(&view->printers[0], view->boxTiles, 0xB, 0, 0, 0, 0, 2, 9, 4);
                 text_set_string(&view->printers[0], 0, 0xB, tbl[7]);
                 for (i = 0; p = tbl[7] + i, p[0] != 0 || p[-1] == 0xFF; i++)
                     text_print_char(&view->printers[0]);
@@ -3832,7 +3821,7 @@ void status_view_redraw(struct SaveMenu *view)
                     u32 i;
                     u8 *p;
 
-                    text_printer_setup(&view->printers[0], view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
+                    text_printer_setup(&view->printers[0], view->boxTiles, 0xB, 0, 0, 0, 0, 2, 5, 4);
                     text_set_string(&view->printers[0], 0, 0xB, tbl[6]);
                     for (i = 0; p = tbl[6] + i, p[0] != 0 || p[-1] == 0xFF; i++)
                         text_print_char(&view->printers[0]);
@@ -3844,7 +3833,7 @@ void status_view_redraw(struct SaveMenu *view)
 
                     if (view->unkBC == 0)
                     {
-                        text_printer_setup(&view->printers[0], view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
+                        text_printer_setup(&view->printers[0], view->boxTiles, 0xB, 0, 0, 0, 0, 2, 5, 4);
                         text_set_string(&view->printers[0], 0, 0xB, tbl[5]);
                     }
                     i = view->unkBC;
@@ -3867,19 +3856,19 @@ void status_view_redraw(struct SaveMenu *view)
             {
                 u32 i;
 
-                text_printer_setup(&view->printers[0], view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
+                text_printer_setup(&view->printers[0], view->boxTiles, 0xB, 0, 0, 0, 0, 2, 5, 4);
                 text_set_string(&view->printers[0], 0, 0xB,
                                 *(void **)((u32)tbl + (((view->row & 0x7F) + 3) << 2)));
                 for (i = 0; TRACK_MORE(*(void **)((u32)tbl + ((u8)((view->row & 0x7F) + 3) << 2)), i); i++)
                     text_print_char(&view->printers[0]);
-                draw_text(view->bufA, 0xB, 0, 0x32, tbl[8], 5);
-                draw_text(view->bufA, 0xB, 0, 0x3F, tbl[9], 5);
+                draw_text(view->boxTiles, 0xB, 0, 0x32, tbl[8], 5);
+                draw_text(view->boxTiles, 0xB, 0, 0x3F, tbl[9], 5);
             }
             else
             {
                 s32 lines = 0;
 
-                text_printer_setup(&view->printers[0], view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
+                text_printer_setup(&view->printers[0], view->boxTiles, 0xB, 0, 0, 0, 0, 2, 5, 4);
                 text_set_string(&view->printers[0], 0, 0xB, tbl[0]);
                 {
                     u32 i;
@@ -3895,7 +3884,7 @@ void status_view_redraw(struct SaveMenu *view)
                         text_print_char(&view->printers[0]);
                     }
                 }
-                text_printer_setup(&view->printers[1], view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
+                text_printer_setup(&view->printers[1], view->boxTiles, 0xB, 0, 0, 0, 0, 2, 5, 4);
                 text_set_string(&view->printers[1], 0, lines * 13 + 0x18, tbl[1]);
                 {
                     u32 j;
@@ -3911,7 +3900,7 @@ void status_view_redraw(struct SaveMenu *view)
                         text_print_char(&view->printers[1]);
                     }
                 }
-                text_printer_setup(&view->printers[2], view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
+                text_printer_setup(&view->printers[2], view->boxTiles, 0xB, 0, 0, 0, 0, 2, 5, 4);
                 text_set_string(&view->printers[2], 0, lines * 13 + 0x25, tbl[2]);
                 {
                     u32 k;
@@ -3929,7 +3918,7 @@ void status_view_redraw(struct SaveMenu *view)
                 }
             }
             if (view->unkBC == 0)
-                MEM_COPY(view->bufA, view->bufA - VIEW_VRAM_BASE(view), 0xF20);
+                MEM_COPY(view->boxTiles, view->boxTiles - TEXT_VRAM_BASE(view), 0xF20);
         }
 
         if (view->unk68 != 1)
@@ -3940,7 +3929,7 @@ void status_view_redraw(struct SaveMenu *view)
                 view->win0H = 0;
                 view->unkB2 = 1;
             }
-            MEM_FILL(0, view->bufB, 0x8A0);
+            MEM_FILL(0, view->areaTiles, 0x8A0);
             if (view->nextBlock == 0xFFFF || view->slot.area == 0xFFFF)
                 area = tbl[10];
             else if (view->windowStep == 1 || view->unkB7 != 0)
@@ -3952,7 +3941,7 @@ void status_view_redraw(struct SaveMenu *view)
                 area = (void *)area_table_lookup_081240AC(view->slot.area);
             if (area != NULL)
             {
-                text_printer_setup(&view->areaPrinter, view->bufB, 0x17, 0, 0, 0, 0, 2, 0xB, 4);
+                text_printer_setup(&view->areaPrinter, view->areaTiles, 0x17, 0, 0, 0, 0, 2, 0xB, 4);
                 text_set_string(&view->areaPrinter, 0, 8, area);
                 do
                 {
@@ -3961,28 +3950,28 @@ void status_view_redraw(struct SaveMenu *view)
                         view->areaPrinter.text = cp + 2;
                 } while ((s16)text_print_char(&view->areaPrinter) != 0);
             }
-            MEM_COPY(view->bufB, view->bufB - VIEW_VRAM_BASE(view), 0x8A0);
+            MEM_COPY(view->areaTiles, view->areaTiles - TEXT_VRAM_BASE(view), 0x8A0);
             view->unk68 = 0;
         }
     }
     else if (mode == 2)
     {
-        MEM_FILL(0, view->bufA, 0xF20);
-        free_list_move(view->tileHeap, (u32)(view->bufA - VIEW_VRAM_BASE(view)));
-        MEM_FILL(0, view->bufB, 0x8A0);
-        free_list_move(view->tileHeap, (u32)(view->bufB - VIEW_VRAM_BASE(view)));
+        MEM_FILL(0, view->boxTiles, 0xF20);
+        free_list_move(view->tileHeap, (u32)(view->boxTiles - TEXT_VRAM_BASE(view)));
+        MEM_FILL(0, view->areaTiles, 0x8A0);
+        free_list_move(view->tileHeap, (u32)(view->areaTiles - TEXT_VRAM_BASE(view)));
         MEM_FILL(0, view->map, 0x800);
     }
     else if (mode == 3)
     {
-        view->bufA = (u8 *)free_list_alloc(view->tileHeap, 0xF20) + VIEW_VRAM_BASE(view);
-        MEM_FILL(0, view->bufA, 0xF20);
+        view->boxTiles = (u8 *)free_list_alloc(view->tileHeap, 0xF20) + TEXT_VRAM_BASE(view);
+        MEM_FILL(0, view->boxTiles, 0xF20);
         fill_tile_rect(view->map, 0x20, 0x20, 0xB, 0xB,
-                       vram_tile_index((u32)(view->bufA - VIEW_VRAM_BASE(view))) | 0xE000, 1);
-        view->bufB = (u8 *)free_list_alloc(view->tileHeap, 0x8A0) + VIEW_VRAM_BASE(view);
-        MEM_FILL(0, view->bufB, 0x8A0);
+                       vram_tile_index((u32)(view->boxTiles - TEXT_VRAM_BASE(view))) | 0xE000, 1);
+        view->areaTiles = (u8 *)free_list_alloc(view->tileHeap, 0x8A0) + TEXT_VRAM_BASE(view);
+        MEM_FILL(0, view->areaTiles, 0x8A0);
         fill_tile_rect(view->map, 0x20, 0x78, 0x17, 3,
-                       vram_tile_index((u32)(view->bufB - VIEW_VRAM_BASE(view))) | 0xE000, 1);
+                       vram_tile_index((u32)(view->areaTiles - TEXT_VRAM_BASE(view))) | 0xE000, 1);
     }
 
     if (view->unkBC == 0)

@@ -2,6 +2,7 @@
  * tasks, and the vector math in the same run. */
 
 #include "global.h"
+#include "struct/screen_timer.h"
 #include "struct/spline_path.h"
 #include "system/ram_routines.h"
 #include "system/agb_main.h"
@@ -13,70 +14,26 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 #include "struct/save_ctl.h"
-#include "struct/anim_task.h"
 #include "struct/task.h"
 
-struct Flag1
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 rest : 6;
-};
-
-struct Flag0
-{
-    u8 b0 : 1;
-    u8 rest : 7;
-};
-
-struct GfxBits
-{
-    u8 lo2 : 2;
-    u8 pal : 4;
-    u8 hi2 : 2;
-};
-
-/* An on-screen timer (anim_task_create with gTimerDesc): mm:ss:hh drawn with 8 sprites. */
-struct TimerObj
-{
-    u8 filler0[0x20];
-    u16 gfx;        /* first tile of the digit font, 0xFFFF = none */
-    s8 minutes;
-    s8 seconds;
-    s8 frames;
-    u8 hundredths;
-    u8 x;
-    u8 y;
-    u8 flags;       /* bit 0 shown, bit 1 stopped, bits 2-5 palette (GfxBits) */
-    s8 dir;         /* > 0 counts up, < 0 counts down */
-};
-
-/* TimerObj's flags byte as bitfields. */
-struct TimerFlags
-{
-    u8 filler0[0x28];
-    u8 shown : 1;
-    u8 stopped : 1;
-    u8 pal : 4;
-    u8 hi : 2;
-};
-
-struct AnimTick
+/* A fade of the whole screen to or from black or white (anim_task_start) */
+struct ScreenFade
 {
     struct Task task;
     u16 duration;
     u16 counter;
-    u8 mode;
+    u8 mode; /* 0 from black, 1 to black, 2 from white, 3 to white */
 };
 
-struct AnimFrameRec
+/* A sprite that moves to the right by a pixel a frame */
+struct MovingSprite
 {
     struct Task task;
-    u8 unk1C;
-    u8 unk1D;
-    u16 unk1E;
-    u8 unk20;
-    u8 unk21;
+    u8 x;
+    u8 y;
+    u16 tile;
+    u8 palette;
+    u8 priority;
 };
 
 extern const u8 gAnimDescA[];
@@ -218,7 +175,7 @@ void set_link_slot_mask(u32 mask)
 
 /* Sets up a 8x8 tile object: adds the task, stores its fields, builds the tile's 32 bytes of 4bpp pixels
  * from the 1bpp mask table gLowBitMasks8 in colour pal & 0xF, and copies them to VRAM at index. */
-struct AnimFrameRec *init_vt_08cdd758(struct AnimFrameRec *obj, u8 kind, u8 *data, u16 arg4, u16 index,
+struct MovingSprite *init_vt_08cdd758(struct MovingSprite *obj, u8 kind, u8 *data, u16 arg4, u16 index,
                                       u8 pal, u8 arg7)
 {
     u8 *tile;
@@ -231,10 +188,10 @@ struct AnimFrameRec *init_vt_08cdd758(struct AnimFrameRec *obj, u8 kind, u8 *dat
 
     task_insert(&obj->task, kind, data);
     obj->task.vtable = gClassD758;
-    obj->unk1D = arg4;
-    obj->unk1E = index >> 5;
-    obj->unk20 = pal >> 4;
-    obj->unk21 = arg7;
+    obj->y = arg4;
+    obj->tile = index >> 5;
+    obj->palette = pal >> 4;
+    obj->priority = arg7;
     color = pal & 0xF;
     tile = heap_alloc(0x20, 0, gTagCgdw, 0);
     out = tile;
@@ -486,18 +443,18 @@ void *clear_anim_record(struct SplinePath *path)
 /* Adds one frame to the OAM write list (gSys.oamCur): the frame index, the frame counter
    (advanced first) and the attribute halfword built from the record's palette, flags and
    tile. The list takes four halfwords per entry; the last one is left as it is. */
-void anim_push_frame(struct AnimFrameRec *rec)
+void anim_push_frame(struct MovingSprite *sprite)
 {
     u16 *cur;
     u32 attr;
 
-    rec->unk1C++;
+    sprite->x++;
     cur = gSys.oamCur;
-    *cur = rec->unk1D;
+    *cur = sprite->y;
     cur++;
-    *cur = rec->unk1C;
+    *cur = sprite->x;
     cur++;
-    attr = (rec->unk20 << 12) | (rec->unk21 << 10) | rec->unk1E;
+    attr = (sprite->palette << 12) | (sprite->priority << 10) | sprite->tile;
     *cur = attr;
     cur += 2;
     gSys.oamCur = cur;
@@ -533,7 +490,7 @@ void set_blend_shadow(u32 unused, s32 mode, u32 elapsed, u32 total)
 /* Advances a fade animation by one frame: counts the frame, sets the blend shadow for it, and once
  * the counter reaches the duration, points the task at the idle description gAnimDescA and removes
  * it from its list (kind 3). */
-void anim_tick(struct AnimTick *obj)
+void anim_tick(struct ScreenFade *obj)
 {
     obj->counter++;
     set_blend_shadow((u32)obj, obj->mode, obj->counter, obj->duration);
@@ -547,57 +504,54 @@ void anim_tick(struct AnimTick *obj)
     }
 }
 
-/* Stops animation task `obj`: points its description (unk18) back at the idle gAnimDescA and removes
- * it from list `prio`. */
-void anim_task_stop(struct AnimTask *obj, u32 prio)
+/* Ends the fade: task list `prio` drops it. */
+void anim_task_stop(struct ScreenFade *fade, u32 prio)
 {
-    obj->unk18 = gAnimDescA;
-    task_remove((struct Task *)obj, prio);
+    fade->task.vtable = gAnimDescA;
+    task_remove(&fade->task, prio);
 }
 
 /* Starts animation task `task` in list `prio`, playing `anim`. Zero duration: set the blend
    value at its end, copy it to the display and stop the task at once. Otherwise store the
    duration and mode and restart the frame counter. */
-struct AnimTask *anim_task_start(struct AnimTask *task, u32 prio, const void *anim, u32 mode, u32 duration)
+struct ScreenFade *anim_task_start(struct ScreenFade *fade, u32 prio, const void *anim, u32 mode,
+                                   u32 duration)
 {
     u8 kind = prio;
     u16 dur = duration;
 
-    task_insert((struct Task *)task, kind, anim);
-    task->unk18 = gAnimDescA;
+    task_insert(&fade->task, kind, anim);
+    fade->task.vtable = gAnimDescA;
     if (dur == 0)
     {
-        set_blend_shadow((u32)task, mode, 1, 1);
+        set_blend_shadow((u32)fade, mode, 1, 1);
         copy_shadow_to_io();
-        if (task != NULL)
+        if (fade != NULL)
         {
-            anim_task_stop(task, 3);
+            anim_task_stop(fade, 3);
         }
     }
     else
     {
-        ((struct AnimTick *)task)->duration = dur;
-        ((struct AnimTick *)task)->mode = mode;
-        ((struct AnimTick *)task)->counter = 0;
+        fade->duration = dur;
+        fade->mode = mode;
+        fade->counter = 0;
     }
-    return task;
+    return fade;
 }
 
 /* Switches the anim task to the class-D758 behaviour table, then removes it from the task list
  * (task_remove; kind bit 0 also frees its memory). */
-void init_vt_08cdd758_remove(struct AnimTask *obj, u32 kind)
+void init_vt_08cdd758_remove(struct MovingSprite *sprite, u32 kind)
 {
-    obj->unk18 = gClassD758;
-    task_remove((struct Task *)obj, kind);
+    sprite->task.vtable = gClassD758;
+    task_remove(&sprite->task, kind);
 }
 
-/*
- * One frame of an on-screen timer (mm:ss:hh, struct TimerObj): counts it up or down while it runs
- * (dir != 0, not stopped), then draws its eight digit sprites when it is shown. Each digit is a
- * pair of tiles in the font, two tiles per step, and the colons (sprites 2 and 5) are raised by
- * one pixel.
- */
-void timer_draw(struct TimerObj *timer)
+/* One frame of the on-screen timer (mm:ss:hh): counts it up or down while it runs (dir != 0, not stopped),
+   then draws its eight digit sprites when it is shown. Each digit is a pair of tiles in the font, two
+   tiles per step, and the colons (sprites 2 and 5) are raised by one pixel. */
+void timer_draw(struct ScreenTimer *timer)
 {
     u8 digits[8];
     u8 n;
@@ -608,7 +562,7 @@ void timer_draw(struct TimerObj *timer)
     u16 dy;
     s32 i;
 
-    if (!(timer->flags & 2))
+    if (!timer->stopped)
     {
         if (timer->dir > 0)
         {
@@ -656,9 +610,9 @@ void timer_draw(struct TimerObj *timer)
         }
     }
 
-    if (timer->gfx == 0xFFFF)
+    if (timer->tile == SCREEN_TIMER_NO_TILE)
         return;
-    if (!(timer->flags & 1))
+    if (!timer->shown)
         return;
 
     digits[2] = digits[5] = 0x20;
@@ -697,87 +651,72 @@ void timer_draw(struct TimerObj *timer)
         y = timer->y;
         oam[0] = ((y + dy) & 0xFF) | 0x8000;
         oam[1] = x & 0x1FF;
-        oam[2] = (((struct TimerFlags *)timer)->pal << 12) | ((timer->gfx >> 5) + digits[i]);
+        oam[2] = (timer->palette << 12) | ((timer->tile >> 5) + digits[i]);
         oam += 4;
     }
     gSys.oamCur = oam;
 }
 
-/* Sets a timer's x and y (bytes 0x26 and 0x27) to the same value, and shows it (flags bit 0, 0x28). */
-void obj_set_bytes_26_27(u8 *obj, u8 value)
+/* Shows the timer at (value, value). */
+void obj_set_bytes_26_27(struct ScreenTimer *timer, u8 value)
 {
-    obj[0x26] = value;
-    obj[0x27] = value;
-    obj[0x28] |= 1;
+    timer->x = value;
+    timer->y = value;
+    timer->shown = 1;
 }
 
-/* Sets the clock's hours, minutes and seconds (bytes +0x22 to +0x24), its fraction at +0x25 (s * 100 / 60),
- * clears +0x29 and bit 1 of +0x28. */
-void timer_set_time(u8 *timer, s8 h, s8 m, s8 s)
+/* Sets the timer to a time and lets it stand there: it counts neither up nor down. */
+void timer_set_time(struct ScreenTimer *timer, s8 minutes, s8 seconds, s8 frames)
 {
-    u8 *field = timer + 0x22;
-    u8 zero = 0;
-    s32 fraction;
-
-    *field = h;
-    field++;
-    *field = m;
-    field++;
-    *field = s;
-    fraction = DIV(s * 100, 0x3C);
-    timer[0x25] = fraction;
-    timer[0x29] = zero;
-    ((struct Flag1 *)&timer[0x28])->b1 = 0;
+    timer->minutes = minutes;
+    timer->seconds = seconds;
+    timer->frames = frames;
+    timer->hundredths = DIV(frames * 100, 60);
+    timer->dir = 0;
+    timer->stopped = 0;
 }
 
-/* Sets an on-screen timer's first digit tile (unk20 / TimerObj.gfx, 0xFFFF for none) and its palette
- * row. A real tile copies the font glyph parts into OBJ VRAM at that tile. */
-void anim_set_gfx(struct AnimTask *timer, u16 firstTile, u8 palette)
+/* Sets the timer's first digit tile (SCREEN_TIMER_NO_TILE for none) and palette row. The font's glyphs are
+   copied to that tile in OBJ VRAM. */
+void anim_set_gfx(struct ScreenTimer *timer, u16 firstTile, u8 palette)
 {
     u32 size;
 
-    timer->unk20 = firstTile;
-    if (firstTile != 0xFFFF)
+    timer->tile = firstTile;
+    if (firstTile != SCREEN_TIMER_NO_TILE)
     {
         size = read_varlen_plus1(gFontGlyphParts);
-        dma_copy_or_queue(timer->unk1C, (void *)(firstTile + 0x06010000), size, 0x20, 0);
+        dma_copy_or_queue(timer->glyphs, (void *)(firstTile + 0x06010000), size, 0x20, 0);
     }
-    ((struct GfxBits *)&timer->unk28)->pal = palette;
+    timer->palette = palette;
 }
 
-/* Frees a timer task: resets its description, frees its glyph block (unk1C) and removes it from the task
- * list. */
-void anim_task_free(struct AnimTask *task, u32 prio)
+/* Frees the timer's glyphs and takes it off task list prio. */
+void anim_task_free(struct ScreenTimer *timer, u32 prio)
 {
-    task->unk18 = gTimerDesc;
-    if (task->unk1C != NULL)
+    timer->task.vtable = gTimerDesc;
+    if (timer->glyphs != NULL)
     {
-        heap_free_a(task->unk1C);
+        heap_free_a(timer->glyphs);
     }
-    task_remove((struct Task *)task, prio);
+    task_remove(&timer->task, prio);
 }
 
-/* Adds an anim task to obj at priority prio, tagged with data. The task's unk18 is the timer
-   description (gTimerDesc), its unk1C is a heap block holding the decompressed font glyph parts,
-   and its counters and flags are cleared. */
-struct AnimTask *anim_task_create(void *obj, u32 prio, const void *data)
+/* Sets the timer task up in list prio: unpacks the digits' glyphs into a heap block and clears the time.
+   It starts hidden. */
+struct ScreenTimer *anim_task_create(struct ScreenTimer *timer, u32 prio, const void *data)
 {
-    void *glyphs;
-    struct AnimTask *task;
-
-    task_insert(obj, prio, data);
-    task = obj;
-    task->unk18 = gTimerDesc;
-    glyphs = heap_alloc(read_varlen_plus1(gFontGlyphParts), 1, gHeapTagAnimTask, 0);
-    task->unk1C = glyphs;
-    gRamDecompressRoutine(gFontGlyphParts, glyphs);
-    task->unk20 = 0;
-    task->unk22[0] = 0;
-    task->unk22[1] = 0;
-    task->unk22[2] = 0;
-    task->unk22[3] = 0;
-    ((struct Flag0 *)&task->unk28)->b0 = 0;
-    return task;
+    task_insert(&timer->task, prio, data);
+    timer->task.vtable = gTimerDesc;
+    timer->glyphs = heap_alloc(read_varlen_plus1(gFontGlyphParts), 1, gHeapTagAnimTask, 0);
+    gRamDecompressRoutine(gFontGlyphParts, timer->glyphs);
+    timer->tile = 0;
+    timer->minutes = 0;
+    timer->seconds = 0;
+    timer->frames = 0;
+    timer->hundredths = 0;
+    timer->shown = 0;
+    return timer;
 }
 
 /* Frees the on-screen timer task gCurObj (created at priority 3 by the timer setup that follows
@@ -791,13 +730,13 @@ void anim_global_free(void)
     }
 }
 
-// Creates the on-screen timer task gCurObj at priority prio if there is none yet, then sets its flag bits.
+/* Creates the on-screen timer gCurObj at priority prio if there is none yet, asleep. */
 void anim_global_create(u32 prio)
 {
     if (gCurObj == NULL)
     {
         gCurObj = anim_task_create(heap_alloc2(0x2C, 0, gHeapTagAnimTask, 0), (u8)prio, gHeapTagAnimTask);
-        set_flag_2_2(gCurObj);
+        set_flag_2_2(&gCurObj->task);
     }
 }
 

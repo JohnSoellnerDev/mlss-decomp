@@ -35,6 +35,7 @@
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
 #include "text/text_window.h"
+#include "tile_window.h"
 #include "battle/partner_contact.h"
 #include "menu/menu_objects.h"
 #include "scene/world_task.h"
@@ -3226,8 +3227,10 @@ void task_free_blocks(struct TaskNode *task)
 
         release_block(((struct SubState *)(*world)->scene)->inner48->block8);
         set_flags_2_3((struct Task *)(*world)->cur);
-        *(u32 *)((*world)->tileWindow + 0x280) = create_text_entry((*world)->cur, 0, 0x06004020, 0x3FE0, 0xC);
-        *(u32 *)((*world)->tileWindow + 0x284) = create_text_entry((*world)->cur, 1, 0x060082C0, 0x3D40, 0xC);
+        ((struct TileWindow *)(*world)->tileWindow)->tileHeaps[0] =
+            create_text_entry((*world)->cur, 0, 0x06004020, 0x3FE0, 0xC);
+        ((struct TileWindow *)(*world)->tileWindow)->tileHeaps[1] =
+            create_text_entry((*world)->cur, 1, 0x060082C0, 0x3D40, 0xC);
         setup_bg_entry((*world)->cur, 0, 2, 0xF, (void *)(*(u32 *)((*world)->tileWindow + 0x288)), 0, 0x7000,
                        0xF);
         (*world)->turnFlags.bits.menuOpen = 0;

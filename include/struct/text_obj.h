@@ -3,6 +3,7 @@
 
 #include "global.h"
 #include "struct/text_printer.h"
+#include "struct/tile_heap.h"
 
 /* TextSlot.flags: bits 0-2 the frame style, bits 3-6 the pointer sprite's style (none when bits 3-5 are
  * clear), bits 8-10 how it is placed (0: flipped vertically, 1: at a tile row). */
@@ -100,10 +101,10 @@ struct TextObj
     u8 filler1B9[0x1BC - 0x1B9];
 };
 
-/* What the text functions work on: a text object and the free list of its tile buffers. */
+/* What the text functions work on: a text object and the heap of its tile buffers. */
 struct TextHolder
 {
-    void *records;
+    struct TileHeap *heap;
     struct TextObj *obj;
 };
 

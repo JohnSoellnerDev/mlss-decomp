@@ -16,6 +16,7 @@
 #include "struct/tile_info.h"
 #include "struct/vt_entry.h"
 
+struct ScreenTimer;
 struct MiniObjClass;
 struct ResetInfo;
 struct SaveFile;
@@ -83,7 +84,7 @@ extern u8 gUnpackQueueCount;
 extern struct UnpackJob *gUnpackQueue[]; /* unpack queue: jobs waiting to decompress */
 extern u16 gLinkKeyMask;
 extern union SaveSlotCtl gSaveSlotCtl; /* save/session state bits */
-extern void *gCurObj;
+extern struct ScreenTimer *gCurObj;
 /* The object-list routines copied into a heap block: gSpriteSortRoutine is the block itself and its
  * first routine (sorts the object list, called with (head, head + 0xA14)), gSpriteEmitRoutine writes
  * the objects to OAM and returns the next OAM entry, gSpriteThirdRoutine a third routine. */

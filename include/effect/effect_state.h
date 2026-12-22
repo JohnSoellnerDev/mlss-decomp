@@ -3,11 +3,12 @@
 
 #include "global.h"
 
-struct FieldScript;
-struct ScriptThread;
 struct EntityPropCmd;
-struct ScriptTask;
+struct FieldObj;
+struct FieldScript;
 struct ReinitBlock;
+struct ScriptTask;
+struct ScriptThread;
 struct VarDirCmd;
 
 /* Effect-script state: starting and stepping effects, screen shake, motion slots and list-text placement. */
@@ -38,7 +39,7 @@ void update_object_states(struct FieldScript *script);
 void step_bobbing_offset(struct FieldScript *script);
 void advance_motion_slots(struct FieldScript *script);
 void free_effect_state(struct FieldScript *script);
-void init_effect_pool(struct FieldScript *script, u16 value, u8 flags);
+void init_effect_pool(struct FieldScript *script, u16 timerTile, u8 timerPalette);
 void owner_table_apply_flags(struct FieldScript *script, u8 idx, u32 pc);
 void start_effect_slot(struct FieldScript *script, u32 pc, u8 arg, u16 scriptId);
 void refresh_bg_layer(struct FieldScript *script);

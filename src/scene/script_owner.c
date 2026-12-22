@@ -1,6 +1,7 @@
 /* Script owner: its per-frame step, script records and record commands, and create/destroy. */
 
 #include "global.h"
+#include "struct/screen_timer.h"
 #include "struct/pause_menu.h"
 #include "struct/room.h"
 #include "struct/field_obj.h"
@@ -20,7 +21,6 @@
 #include "menu/party_stats.h"
 #include "text/text_box.h"
 #include "globals.h"
-#include "struct/cur_flags28.h"
 #include "struct/sprite.h"
 
 /* the menu screen a script runs in */
@@ -346,18 +346,18 @@ extern const u8 gOwnerAuxTag[];
 /* Sets up the script's text: a text holder (VRAM destination vramAddr, textSize bytes, mode 0xA) with its
  * BG layer (layer, pal, gfx), and the sprites shown over it. Unless keep_slots is set, the screen's 12 slot
  * objects belong to the script and are cleared. Returns the holder's record chain. */
-void *owner_init_entry(struct MenuScript *owner, u8 layer, u8 pal, u32 vramAddr, u32 textSize, void *gfx,
-                       u16 bgArg, u32 curWord20, u8 curMid4, u8 keep_slots)
+struct TileHeap *owner_init_entry(struct MenuScript *owner, u8 layer, u8 pal, u32 vramAddr, u32 textSize,
+                                  void *gfx, u16 bgArg, u32 timerTile, u8 timerPalette, u8 keep_slots)
 {
     struct MenuScriptState *state = owner->state;
-    u8 *cur = gCurObj;
+    struct ScreenTimer *timer = gCurObj;
     u32 zero;
     s32 ownSlots;
     struct TextHolder *text;
 
     zero = 0;
-    *(u16 *)(cur + 0x20) = curWord20;
-    ((struct CurFlags28 *)(cur + 0x28))->mid4 = curMid4;
+    timer->tile = timerTile;
+    timer->palette = timerPalette;
     text = init_text_obj(heap_alloc2(8, 0, gOwnerEntryTag, 0), vramAddr, textSize, 0xA);
     owner->text = text;
     flags_vars_setup_bg_layer(text, layer, pal, gfx, 2, bgArg, (u32)&state->vars[SCRIPT_VAR(52)], zero, zero);
@@ -382,7 +382,7 @@ void *owner_init_entry(struct MenuScript *owner, u8 layer, u8 pal, u32 vramAddr,
             slot->shown = 1;
         }
     }
-    return (void *)load_u32((u32 *)owner->text);
+    return load_u32(owner->text);
 }
 
 /* Counts a script owner's thread waits down by one frame: the main thread's timer, then for each of

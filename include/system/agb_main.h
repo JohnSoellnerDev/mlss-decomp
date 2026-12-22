@@ -4,7 +4,6 @@
 #include "global.h"
 
 struct PictureTask;
-struct AnimTask;
 struct Task;
 struct UnpackJob;
 
@@ -101,6 +100,6 @@ void serial_clear_timer(void);
 void serial_timeout(void);
 u32 serial_slot_bits(u32 state);
 u8 serial_rx_error(void);
-void init_vt_08cdd748_reset(struct AnimTask *task, u32 kind);
+void init_vt_08cdd748_reset(struct Task *task, u32 kind);
 
 #endif /* GUARD_SYSTEM_AGB_MAIN_H */

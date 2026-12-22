@@ -2,6 +2,7 @@
  * placement. */
 
 #include "global.h"
+#include "struct/screen_timer.h"
 #include "struct/flags8.h"
 #include "struct/area_entry.h"
 #include "struct/layer3_info.h"
@@ -246,13 +247,6 @@ u32 place_list_text(struct ScriptTask *owner, void *unused, u32 *args)
 
 extern const u8 gEffectPoolTag[];
 extern const struct TaskDesc gTaskTemplate;
-
-struct EffectPoolBits
-{
-    u8 lo : 2;
-    u8 mode : 4;
-    u8 hi : 2;
-};
 
 typedef u32 (*KindHandler)(struct Room *room, struct ScriptWatch *watch);
 extern const KindHandler gKindHandlerTable[];
@@ -784,7 +778,6 @@ struct FieldScript *init_effect_state(struct FieldScript *script, u32 inCharge, 
     u8 *copy;
     u8 *taskStart;
     struct GameVars *vars;
-    u8 *curObj;
     u8 prio;
 
     prio = kind;
@@ -817,9 +810,7 @@ struct FieldScript *init_effect_state(struct FieldScript *script, u32 inCharge, 
 
     gEffectTextHolder = NULL;
     gEffectSlotTable = NULL;
-    curObj = gCurObj;
-    curObj[0x27] = 0;
-    curObj[0x26] = 0;
+    gCurObj->x = gCurObj->y = 0;
     return script;
 }
 
@@ -1376,12 +1367,12 @@ void free_effect_state(struct FieldScript *script)
 
 /* Sets the current object's word at +0x20 and the mode bits at +0x28, and allocates the slot table
    (gEffectSlotTable). */
-void init_effect_pool(struct FieldScript *script, u16 value, u8 flags)
+void init_effect_pool(struct FieldScript *script, u16 timerTile, u8 timerPalette)
 {
-    u8 *pool = gCurObj;
+    struct ScreenTimer *timer = gCurObj;
 
-    *(u16 *)(pool + 0x20) = value;
-    ((struct EffectPoolBits *)(pool + 0x28))->mode = flags;
+    timer->tile = timerTile;
+    timer->palette = timerPalette;
     gEffectSlotTable = init_slot_table(heap_alloc2(4, 0, gEffectPoolTag, 0));
 }
 

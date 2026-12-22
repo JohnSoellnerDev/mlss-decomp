@@ -4,6 +4,8 @@
 #include "global.h"
 #include "struct/task.h"
 
+struct TileHeap;
+
 struct KeyRecord;
 struct MapPicture;
 struct MenuScript;
@@ -127,7 +129,7 @@ struct PauseMenu
     u8 busy; /* a page is opening or closing */
     u8 filler157;
     struct TweenEntry *tweens; /* 12 sprites the scripts move */
-    void *textHeap; /* free list the text buffers come from */
+    struct TileHeap *textHeap; /* the text buffers come from it */
     u8 filler160[0x164 - 0x160];
     s16 slideSpeed;
     u8 filler166;

@@ -3,10 +3,11 @@
 
 #include <string.h>
 #include "global.h"
+#include "struct/screen_timer.h"
+#include "struct/tile_heap.h"
 #include "system/ram_routines.h"
 #include "struct/party.h"
 #include "struct/sprite.h"
-#include "struct/obj_flags28.h"
 #include "struct/text_printer.h"
 #include "struct/text_obj.h"
 #include "struct/sys.h"
@@ -344,12 +345,6 @@ void slot_tile_upload_draw_obj_tiles(struct TextHolder *holder, struct TextSlot 
     TEXT_FLAGS(&printed->printer)->align = 0;
     TEXT_FLAGS(&printed->printer)->bit4 = 1;
 }
-
-struct TextPair
-{
-    u8 filler0[0xC];
-    void *unkC;
-};
 
 #define PARTY_HERO_COUNT 2
 
@@ -995,11 +990,10 @@ void fill_rect_origin_pattern(u32 unused0, u32 tiles, u32 unused2, u32 unused3, 
     gRectFillRoutinePtr(tiles, (u8)(cols + 1), 0, 0, cols << 3, rows << 3, pattern);
 }
 
-/* Reads the 32-bit word at p. Used where the address is only known at run time (e.g. a value stored in an
- * object). */
-u32 load_u32(u32 *p)
+/* The heap the text object's tiles come from */
+struct TileHeap *load_u32(struct TextHolder *holder)
 {
-    return *p;
+    return holder->heap;
 }
 
 /* Sets up a text printer for the text run in data, with the font group from the text object
@@ -1043,34 +1037,19 @@ void bump_record(struct TextHolder *holder, u16 k)
         slot->skipPauses++;
 }
 
-struct FreeDesc
-{
-    struct FreeDesc *next;
-    u32 start;
-    u32 size;
-};
-
-struct FreeListState
-{
-    struct FreeDesc *unk0;
-    struct FreeDesc *unk4;
-    struct FreeDesc *unk8;
-    struct FreeDesc *unkC;
-};
-
-/* Frees the block that starts at blockStart: it moves from the used list (st->unk0) to the free list (st->unk4), which is
+/* Frees the block that starts at blockStart: it moves from the used list (st->used) to the free list (st->free), which is
    sorted by start address, and merges it with a free neighbour before or after it. Descriptors absorbed by a merge go back
-   to the spare pool (st->unk8). A block that isn't in the used list never returns. */
-void free_list_move(struct FreeListState *st, u32 blockStart)
+   to the spare pool (st->spare). A block that isn't in the used list never returns. */
+void free_list_move(struct TileHeap *st, u32 blockStart)
 {
-    struct FreeDesc *prev;
-    struct FreeDesc *head;
-    struct FreeDesc *cur;
+    struct TileHeapBlock *prev;
+    struct TileHeapBlock *head;
+    struct TileHeapBlock *cur;
     u32 size;
     u32 start;
 
     prev = NULL;
-    head = st->unk0;
+    head = st->used;
     while (head != NULL)
     {
         start = head->start;
@@ -1093,10 +1072,10 @@ void free_list_move(struct FreeListState *st, u32 blockStart)
     }
     else
     {
-        st->unk0 = head->next;
+        st->used = head->next;
     }
     prev = NULL;
-    cur = st->unk4;
+    cur = st->free;
     while (cur != NULL && cur->start <= blockStart)
     {
         prev = cur;
@@ -1108,7 +1087,7 @@ void free_list_move(struct FreeListState *st, u32 blockStart)
     }
     else
     {
-        st->unk4 = head;
+        st->free = head;
     }
     head->next = cur;
     if (cur != NULL)
@@ -1118,8 +1097,8 @@ void free_list_move(struct FreeListState *st, u32 blockStart)
         {
             head->size = size + cur->size;
             head->next = cur->next;
-            cur->next = st->unk8;
-            st->unk8 = cur;
+            cur->next = st->spare;
+            st->spare = cur;
         }
     }
     if (prev != NULL)
@@ -1128,30 +1107,30 @@ void free_list_move(struct FreeListState *st, u32 blockStart)
         {
             prev->size = prev->size + head->size;
             prev->next = head->next;
-            head->next = st->unk8;
-            st->unk8 = head;
+            head->next = st->spare;
+            st->spare = head;
         }
     }
 }
 
 /*
- * Allocates a block of `wanted` bytes from the free list (st->unk4). An exact-size free block is
- * moved to the used list (st->unk0) and returned at once. Otherwise the first larger free block
- * is split: the block is taken from its end and a descriptor from the spare pool (st->unk8)
+ * Allocates a block of `wanted` bytes from the free list (st->free). An exact-size free block is
+ * moved to the used list (st->used) and returned at once. Otherwise the first larger free block
+ * is split: the block is taken from its end and a descriptor from the spare pool (st->spare)
  * records it as used. Returns the block's start, or 0 when nothing fits.
  */
-u32 free_list_alloc(struct FreeListState *st, u32 wanted)
+u32 free_list_alloc(struct TileHeap *st, u32 wanted)
 {
-    struct FreeDesc *best;
-    struct FreeDesc *prev;
-    struct FreeDesc *cur;
+    struct TileHeapBlock *best;
+    struct TileHeapBlock *prev;
+    struct TileHeapBlock *cur;
     u32 blockSize;
 
-    if (st->unk8 == NULL)
+    if (st->spare == NULL)
         return 0;
     best = NULL;
     prev = NULL;
-    cur = st->unk4;
+    cur = st->free;
     while (cur != NULL)
     {
         blockSize = cur->size;
@@ -1165,9 +1144,9 @@ u32 free_list_alloc(struct FreeListState *st, u32 wanted)
             if (prev != NULL)
                 prev->next = cur->next;
             else
-                st->unk4 = cur->next;
-            cur->next = st->unk0;
-            st->unk0 = cur;
+                st->free = cur->next;
+            cur->next = st->used;
+            st->used = cur;
             return cur->start;
         }
         prev = cur;
@@ -1175,29 +1154,29 @@ u32 free_list_alloc(struct FreeListState *st, u32 wanted)
     }
     if (best != NULL)
     {
-        cur = st->unk8;
+        cur = st->spare;
         cur->size = wanted;
         best->size -= wanted;
         cur->start = best->start + best->size;
-        st->unk8 = cur->next;
-        cur->next = st->unk0;
-        st->unk0 = cur;
+        st->spare = cur->next;
+        cur->next = st->used;
+        st->used = cur;
         return cur->start;
     }
     return 0;
 }
 
-void free_text_pair(struct TextPair *pair, u32 flags)
+void free_text_pair(struct TileHeap *heap, u32 flags)
 {
     /* Frees the pair's buffer, then the pair itself when bit 0 of flags is set. */
-    if (pair->unkC != NULL)
+    if (heap->records != NULL)
     {
-        heap_free(pair->unkC);
-        pair->unkC = NULL;
+        heap_free(heap->records);
+        heap->records = NULL;
     }
     if (flags & 1)
     {
-        heap_free_b(pair);
+        heap_free_b(heap);
     }
 }
 
@@ -1206,36 +1185,36 @@ extern u8 gRecordChainTag[];
 /* Sets up a free list over a new heap array of `count` descriptors: the first one holds the region
    [start, start + size), and the others are chained up as spare descriptors. Leaves the list empty when
    size or count is 0. */
-struct FreeListState *build_record_chain(struct FreeListState *state, u32 start, u32 size, u32 count)
+struct TileHeap *build_record_chain(struct TileHeap *state, u32 start, u32 size, u32 count)
 {
-    struct FreeDesc *desc;
+    struct TileHeapBlock *desc;
     u32 bytes;
 
-    state->unkC = NULL;
-    state->unk0 = NULL;
+    state->records = NULL;
+    state->used = NULL;
     if (size != 0 && count != 0)
     {
-        bytes = count * sizeof(struct FreeDesc);
-        state->unkC = heap_alloc_raw(1, bytes, gRecordChainTag);
-        MEM_FILL(0, state->unkC, bytes);
-        state->unk4 = state->unkC;
-        state->unkC->next = NULL;
-        state->unkC->start = start;
-        state->unkC->size = size;
+        bytes = count * sizeof(struct TileHeapBlock);
+        state->records = heap_alloc_raw(1, bytes, gRecordChainTag);
+        MEM_FILL(0, state->records, bytes);
+        state->free = state->records;
+        state->records->next = NULL;
+        state->records->start = start;
+        state->records->size = size;
         count--;
         if (count == 0)
         {
-            state->unk8 = NULL;
+            state->spare = NULL;
         }
         else
         {
             count--;
-            desc = &state->unkC[count];
-            state->unk8 = desc;
+            desc = &state->records[count];
+            state->spare = desc;
             while (count != 0)
             {
                 count--;
-                desc->next = &state->unkC[count];
+                desc->next = &state->records[count];
                 desc = desc->next;
             }
             desc->next = NULL;
@@ -1788,40 +1767,30 @@ u32 draw_text_item(void *ctx, struct TextHolder *obj, void *unused, s32 *args)
 
 /* The on-screen timer task (anim_global_create); byte 2 holds its task flags. */
 
-/* Script command for the on-screen timer gCurObj, args[0]: 0 clears flag bit 0, 1 sets it and
- * reloads the timer's glyph graphics with its palette, 2 clears flag bit 1, 3 sets it. Commands 1
- * and 2 wake the task (set_flags_2_3); when both flag bits are clear it is put to sleep
- * (set_flag_2_2). */
+/* Script command for the on-screen timer: args[0] is 0 to hide it, 1 to show it (and load its glyphs), 2
+   to let it run, 3 to stop it. A timer that is neither shown nor stopped is put to sleep. */
 u32 apply_obj_mode(void *unused0, void *unused1, s32 *args)
 {
     switch (*args)
     {
     case 0:
-        ((struct ObjFlags28 *)gCurObj)->bit0 = 0;
-        {
-            u32 bit0 = ((u32)((u8 *)gCurObj)[0x28] << 31) >> 31;
-            u32 bit1 = ((u32)((u8 *)gCurObj)[0x28] << 30) >> 31;
-            if ((bit1 | bit0) == 0)
-                set_flag_2_2(gCurObj);
-        }
+        gCurObj->shown = 0;
+        if (!(gCurObj->shown | gCurObj->stopped))
+            set_flag_2_2(&gCurObj->task);
         break;
     case 1:
-        ((struct ObjFlags28 *)gCurObj)->bit0 = 1;
-        anim_set_gfx(gCurObj, *(u16 *)(gCurObj + 0x20), ((struct ObjFlags28 *)gCurObj)->pal);
-        set_flags_2_3(gCurObj);
+        gCurObj->shown = 1;
+        anim_set_gfx(gCurObj, gCurObj->tile, gCurObj->palette);
+        set_flags_2_3(&gCurObj->task);
         break;
     case 2:
-        ((struct ObjFlags28 *)gCurObj)->bit1 = 0;
-        set_flags_2_3(gCurObj);
+        gCurObj->stopped = 0;
+        set_flags_2_3(&gCurObj->task);
         break;
     case 3:
-        ((struct ObjFlags28 *)gCurObj)->bit1 = 1;
-        {
-            u32 bit0 = ((u32)((u8 *)gCurObj)[0x28] << 31) >> 31;
-            u32 bit1 = ((u32)((u8 *)gCurObj)[0x28] << 30) >> 31;
-            if ((bit1 | bit0) == 0)
-                set_flag_2_2(gCurObj);
-        }
+        gCurObj->stopped = 1;
+        if (!(gCurObj->shown | gCurObj->stopped))
+            set_flag_2_2(&gCurObj->task);
         break;
     }
     return 1;

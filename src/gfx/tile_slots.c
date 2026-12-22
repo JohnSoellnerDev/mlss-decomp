@@ -556,10 +556,8 @@ void release_tile_slot(u8 *obj, u8 idx)
             {
                 return;
             }
-            map = ((struct TileSlotFlags *)slot)->bit6;
-            off = map * sizeof(void *);
-            heaps = ((struct TileWindow *)obj)->tileHeaps;
-            free_list_move(*(void **)((u8 *)heaps + off), (u32)block);
+            free_list_move(((struct TileWindow *)obj)->tileHeaps[((struct TileSlotFlags *)slot)->bit6],
+                           (u32)block);
         }
         else
         {

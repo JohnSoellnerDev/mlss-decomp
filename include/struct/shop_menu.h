@@ -4,6 +4,8 @@
 #include "global.h"
 #include "struct/task.h"
 
+struct TileHeap;
+
 struct KeyRecord;
 struct MenuScript;
 struct PaletteFader;
@@ -19,7 +21,7 @@ struct ShopMenu
     void *spline; /* path of the hand (init_anim_record) */
     struct Sprite *cursor;
     struct Sprite *hand;
-    void *textHeap; /* free list the text buffers come from */
+    struct TileHeap *textHeap; /* the text buffers come from it */
     u16 *textMap; /* tilemap of the texts */
     struct KeyRecord *keySettings;
     u8 *entries; /* ids of the list's entries, bit 7 marks a new one: items, gRowTable rows, gRowTableC rows */

@@ -6,13 +6,14 @@
 struct MenuScript;
 struct ScriptThread;
 struct TextHolder;
+struct TileHeap;
 
 /* Script owner: its per-frame step, script records and record commands, and create/destroy. */
 
 void owner_step(struct MenuScript *owner);
 void text_bubble_show_at(struct MenuScript *owner, s32 x, s32 y, u32 arg);
-void *owner_init_entry(struct MenuScript *owner, u8 layer, u8 pal, u32 vramAddr, u32 textSize, void *gfx,
-                       u16 bgArg, u32 curWord20, u8 curMid4, u8 keep_slots);
+struct TileHeap *owner_init_entry(struct MenuScript *owner, u8 layer, u8 pal, u32 vramAddr, u32 textSize,
+                                  void *gfx, u16 bgArg, u32 timerTile, u8 timerPalette, u8 keep_slots);
 void owner_tick_records(struct MenuScript *owner);
 void owner_reset(struct MenuScript *owner);
 void slot_load_object(struct MenuScript *owner, u32 index);

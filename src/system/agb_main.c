@@ -19,7 +19,6 @@
 #include "sound/sound_driver.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
-#include "struct/anim_task.h"
 #include "struct/unpack_job.h"
 
 extern u32 gIrqHandlerTable[];
@@ -2791,9 +2790,9 @@ u8 serial_rx_error(void)
 
 /* Resets the task's handler to gObjHandler, allows the soft reset again (gSys.resetCombo) and clears the
  * DISPCNT and BLDCNT shadow registers, then removes the task from list kind. */
-void init_vt_08cdd748_reset(struct AnimTask *task, u32 kind)
+void init_vt_08cdd748_reset(struct Task *task, u32 kind)
 {
-    task->unk18 = gObjHandler;
+    task->vtable = gObjHandler;
     {
         struct Sys *sys = &gSys;
 
@@ -2801,5 +2800,5 @@ void init_vt_08cdd748_reset(struct AnimTask *task, u32 kind)
     }
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = 0;
-    task_remove((struct Task *)task, kind);
+    task_remove(task, kind);
 }

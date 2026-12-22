@@ -16,6 +16,8 @@
 
 // One window's rectangle of tiles. Byte 5 (the top bits of size): bit 6 picks the tilemap,
 // bit 7 is set once its tiles are allocated.
+struct TileHeap;
+
 struct TileSlot
 {
     u8 value;    // left column of the rectangle in the tilemap
@@ -53,7 +55,7 @@ struct TileWindow
     struct TileWindowNode nodePool[TILE_WINDOW_NODE_COUNT];
     struct TileWindowNode *freeNodes;
     struct TileWindowNode *unk27C;
-    void *tileHeaps[2]; // free lists of each tilemap's tile block (create_text_entry)
+    struct TileHeap *tileHeaps[2]; // free lists of each tilemap's tile block (create_text_entry)
     u16 *tilemap;       // TILE_WINDOW_MAP_SIZE bytes
 };
 

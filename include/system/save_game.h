@@ -3,13 +3,11 @@
 
 #include "global.h"
 
-struct SaveSlotInfo;
-struct ScoreRecord;
-struct AnimObj;
 struct SaveMenu;
 struct SaveScreen;
-struct SaveScreen;
-struct SaveScreen;
+struct SaveSlotInfo;
+struct ScoreRecord;
+struct Task;
 
 /* EEPROM save data, save slots, and the save screen and menu with their status views (one large atom). */
 
@@ -39,13 +37,13 @@ u32 checksum_bytes_sum(u8 *data, u16 len);
 struct SaveScreen *open_screen(struct SaveScreen *obj, u8 kind, u8 *arg, u16 flags);
 void close_screen(struct SaveScreen *screen, u32 kind);
 void save_screen_task(struct SaveScreen *obj);
-u8 obj_anim_step(struct AnimObj *obj);
+u8 obj_anim_step(struct SaveScreen *obj);
 void obj_build_sprite_list(struct SaveScreen *obj);
 u16 *draw_list_rows(struct SaveScreen *obj, u16 *oam);
 void obj_redraw_box(struct SaveScreen *obj);
 void update_entry_flags(struct SaveScreen *obj);
 void update_screen(struct SaveScreen *obj);
-void *create_child_task(void *task, u8 kind, u8 *data);
+struct Task *create_child_task(struct Task *task, u8 kind, u8 *data);
 u8 child_busy(struct SaveScreen *screen);
 void start_child_anim(struct SaveScreen *obj, u16 colour);
 void reset_child_anim(struct SaveScreen *obj);

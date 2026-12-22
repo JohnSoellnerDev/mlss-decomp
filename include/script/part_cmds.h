@@ -3,11 +3,12 @@
 
 #include "global.h"
 
-struct HeapOwner;
 struct BattleScript;
 struct BattleThread;
+struct HeapOwner;
 struct ScriptThread;
 struct SlotTable;
+struct TileHeap;
 
 /* Script commands on owner parts and slot nodes, with small text-entry and slot helpers. */
 
@@ -29,8 +30,9 @@ void cmd_part_scan(struct BattleScript *script, struct BattleThread *node, u8 id
 void clear_node_bit9(struct BattleScript *script, struct BattleThread *node);
 void slot_clear_flag800_if_idle(struct BattleScript *script, struct BattleThread *node);
 void setup_bg_entry(struct BattleScript *script, u8 idx, u8 layer, u8 pal, void *gfx, u16 bgArg,
-                    u16 curWord20, u8 curMid4);
-u32 create_text_entry(struct BattleScript *script, u8 idx, u32 regionBase, u32 regionSize, u32 recordCount);
+                    u16 timerTile, u8 timerPalette);
+struct TileHeap *create_text_entry(struct BattleScript *script, u8 idx, u32 regionBase, u32 regionSize,
+                                   u32 recordCount);
 u16 read_entry_half_1a0(struct BattleScript *script, u8 idx);
 void set_state_word_1784(struct BattleScript *script, u8 value);
 void owner_set_slot_number(struct BattleScript *script, u8 value);

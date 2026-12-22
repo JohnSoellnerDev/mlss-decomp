@@ -1,6 +1,7 @@
 /* Script commands on owner parts and slot nodes, with small text-entry and slot helpers. */
 
 #include "global.h"
+#include "struct/screen_timer.h"
 #include "system/ram_routines.h"
 #include "struct/battle_work.h"
 #include "struct/script.h"
@@ -15,7 +16,6 @@
 #include "text/text_window.h"
 #include "struct/world.h"
 #include "globals.h"
-#include "struct/cur_flags28.h"
 #include "struct/slot_entry.h"
 #include "struct/sprite.h"
 
@@ -417,19 +417,18 @@ void slot_clear_flag800_if_idle(struct BattleScript *script, struct BattleThread
 }
 
 /* Gives text idx (see create_text_entry) a BG layer (layer, pal, gfx, bgArg, mode 2) and makes it the
- * script's bgText, after setting gCurObj's halfword 0x20 (curWord20) and the 4-bit field at 0x28 (curMid4).
- * Then gives the script a fresh slot table. */
+   script's bgText, sets the on-screen timer's tile and palette, and gives the script a fresh slot table. */
 void setup_bg_entry(struct BattleScript *script, u8 idx, u8 layer, u8 pal, void *gfx, u16 bgArg,
-                    u16 curWord20, u8 curMid4)
+                    u16 timerTile, u8 timerPalette)
 {
     struct BattleScriptState *state = script->state;
-    u8 *cur = gCurObj;
+    struct ScreenTimer *timer = gCurObj;
     struct TextHolder *text;
     u32 zero;
 
     zero = 0;
-    *(u16 *)(cur + 0x20) = curWord20;
-    ((struct CurFlags28 *)(cur + 0x28))->mid4 = curMid4;
+    timer->tile = timerTile;
+    timer->palette = timerPalette;
     text = script->texts[idx];
     script->bgText = text;
     flags_vars_setup_bg_layer(text, layer, pal, gfx, 2, bgArg, (u32)&state->vars[SCRIPT_VAR(52)], zero, zero);
@@ -437,20 +436,17 @@ void setup_bg_entry(struct BattleScript *script, u8 idx, u8 layer, u8 pal, void 
 }
 
 /* Makes a text holder over the region [regionBase, regionBase + regionSize) with recordCount
- * records (init_text_obj), stores it in the script's texts[idx] and returns its records pointer. */
-u32 create_text_entry(struct BattleScript *script, u8 idx, u32 regionBase, u32 regionSize, u32 recordCount)
+ * records (init_text_obj), stores it in the script's texts[idx] and returns its tile heap. */
+struct TileHeap *create_text_entry(struct BattleScript *script, u8 idx, u32 regionBase, u32 regionSize,
+                                   u32 recordCount)
 {
     struct TextHolder **slot;
-    struct TextHolder *holder;
-    u32 off = idx << 2;
+    u32 ofs = idx * sizeof *slot;
 
     slot = script->texts;
-    slot = (struct TextHolder **)((u8 *)slot + off);
-
-    holder = heap_alloc2(8, 0, gTextEntryTag, 0);
-    holder = init_text_obj(holder, regionBase, regionSize, recordCount);
-    *slot = holder;
-    return load_u32((u32 *)holder);
+    slot = (struct TextHolder **)((u8 *)slot + ofs);
+    *slot = init_text_obj(heap_alloc2(8, 0, gTextEntryTag, 0), regionBase, regionSize, recordCount);
+    return load_u32(*slot);
 }
 
 /* Returns part idx's thread flags (nonzero while its script runs or waits). */

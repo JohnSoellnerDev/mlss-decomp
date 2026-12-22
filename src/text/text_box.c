@@ -51,7 +51,7 @@ struct TextHolder *init_text_obj(struct TextHolder *holder, u32 regionBase, u32 
     holder->obj = heap_alloc_raw(1, 0x1BC, gTextObjTag);
     MEM_FILL(0, holder->obj, 0x1BC);
     table = heap_alloc2(0x10, 1, gTextTableTag, 0);
-    holder->records = build_record_chain(table, regionBase, regionSize, recordCount);
+    holder->heap = build_record_chain(table, regionBase, regionSize, recordCount);
     block = (u32)heap_alloc_raw(1, regionSize + 0x20, gTextBlockTag);
     holder->obj->textBlock = (u8 *)block;
     aligned = (block + 0x1F) & 0xFFFFFFE0;
@@ -68,11 +68,11 @@ void release_obj_parts(struct TextHolder *holder, u32 keep)
     struct TextObj *obj;
     u8 *base;
     s32 index;
-    if (holder->records != NULL)
+    if (holder->heap != NULL)
     {
-        free_text_pair(holder->records, 3);
+        free_text_pair(holder->heap, 3);
     }
-    holder->records = NULL;
+    holder->heap = NULL;
     obj = holder->obj;
     if (obj != NULL)
     {
@@ -216,7 +216,7 @@ u8 **langTable;
     slot->ofsY = 0;
     slot->ofsX = 0;
     size = (width + 1) * (height + 1) * 32;
-    tileBuf = slot->buffer = free_list_alloc(holder->records, size) + holder->obj->bufferOffset;
+    tileBuf = slot->buffer = free_list_alloc(holder->heap, size) + holder->obj->bufferOffset;
     MEM_FILL(0, (void *)tileBuf, size);
     sx = left;
     sy = top;
@@ -310,7 +310,7 @@ void draw_text_box(struct TextHolder *holder, u8 index, s16 x, s16 y, u8 width, 
     slot->ofsY = 0;
     slot->ofsX = 0;
     byteSize = (width + 1) * (height + 1) * 32;
-    tiles = slot->buffer = free_list_alloc(holder->records, byteSize) + holder->obj->bufferOffset;
+    tiles = slot->buffer = free_list_alloc(holder->heap, byteSize) + holder->obj->bufferOffset;
     MEM_FILL(0, (void *)tiles, byteSize);
     sx = x;
     sy = y;
@@ -767,7 +767,7 @@ void clear_active_slot_rects(struct TextHolder *holder)
             row = slot->y >> 3;
             colEnd = slot->width + col + 1;
             rowEnd = slot->height + row + 1;
-            free_list_move(holder->records, slot->buffer - st->bufferOffset);
+            free_list_move(holder->heap, slot->buffer - st->bufferOffset);
             slot->buffer = 0;
             for (y = row; y < rowEnd; y++)
                 fill_map_row(holder, y, col, colEnd);
@@ -814,7 +814,7 @@ void clear_slot_rect(struct TextHolder *holder, u16 slot)
         row = (s16)slotRec->y >> 3;
         colEnd = slotRec->width + col + 1;
         rowEnd = slotRec->height + row + 1;
-        free_list_move(holder->records, slotRec->buffer - state->bufferOffset);
+        free_list_move(holder->heap, slotRec->buffer - state->bufferOffset);
         slotRec->buffer = 0;
         for (y = row; y < rowEnd; y++)
             fill_map_row(holder, y, col, colEnd);

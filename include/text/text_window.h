@@ -4,24 +4,23 @@
 #include "global.h"
 #include "struct/text_printer.h"
 
-struct FieldObj;
-struct ScriptTask;
-struct Sprite;
 struct BinaryOpArgs;
 struct CmpMatchRecord;
 struct CmpRecord;
 struct CounterRec;
-struct FreeListState;
+struct FieldObj;
 struct GameVars;
 struct KeyGroupRecord;
 struct KeyMatchRecord;
+struct ScriptTask;
 struct ScriptThread;
 struct SlotTable;
-struct TextSlot;
+struct Sprite;
 struct TextHolder;
 struct TextItemRec;
-struct TextPair;
+struct TextSlot;
 struct TextStream;
+struct TileHeap;
 struct VarCmd;
 
 /* Text window with its slot tile uploads, text layout, and the heap for text records. */
@@ -57,14 +56,14 @@ void fill_rect_55(u32 unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows);
 void fill_rect_clear(u32 unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows);
 void fill_rect_origin_pattern(u32 unused0, u32 tiles, u32 unused2, u32 unused3, u8 cols, u8 rows,
                               u32 pattern);
-u32 load_u32(u32 *p);
+struct TileHeap *load_u32(struct TextHolder *holder);
 u32 text_run_layout(struct TextHolder *holder, void *data, u32 mode);
 u32 lang_table_pair(struct TextHolder *unused, u8 **table);
 void bump_record(struct TextHolder *holder, u16 k);
-void free_list_move(struct FreeListState *st, u32 blockStart);
-u32 free_list_alloc(struct FreeListState *st, u32 wanted);
-void free_text_pair(struct TextPair *pair, u32 flags);
-struct FreeListState *build_record_chain(struct FreeListState *state, u32 start, u32 size, u32 count);
+void free_list_move(struct TileHeap *st, u32 blockStart);
+u32 free_list_alloc(struct TileHeap *st, u32 wanted);
+void free_text_pair(struct TileHeap *heap, u32 flags);
+struct TileHeap *build_record_chain(struct TileHeap *state, u32 start, u32 size, u32 count);
 u16 angle_of_vector16(s32 x, s32 y);
 void party_field_bit_set(s16 slot, s16 field, u16 bitIndex);
 void party_field_bit_clear(s16 slot, s16 field, u16 bitIndex);

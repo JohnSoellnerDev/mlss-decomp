@@ -2,6 +2,7 @@
  * parameters, and the object command dispatch. */
 
 #include "global.h"
+#include "struct/screen_timer.h"
 #include "struct/flags8.h"
 #include "struct/room.h"
 #include "struct/party.h"
@@ -1043,70 +1044,52 @@ u32 cmd_store_obj_field(void *ctx, struct ScriptThread *thread, u32 *args, u32 *
     return 1;
 }
 
-/* Script command: stores one field of the timer gCurObj (see timer_set_time) in script variable
-   args[0]; args[1] picks it: 0 hours (0x22), 1 minutes (0x23), 2 hundredths (0x25), 3 the third
-   value timer_set_time got (0x24). Returns 1 (go on). */
+/* Script command: stores one part of the on-screen timer's time in script variable args[0]. args[1] picks
+   it: 0 minutes, 1 seconds, 2 hundredths, 3 frames. Returns 1 (go on). */
 u32 store_obj_byte_to_var(void *ctx, struct ScriptThread *thread, u32 *args, u32 *vars)
 {
     s32 field = args[1];
     switch (field)
     {
     case 0:
-        set_var(vars, thread->vars, NULL, NULL, *args, *(s8 *)(gCurObj + 0x22));
+        set_var(vars, thread->vars, NULL, NULL, *args, gCurObj->minutes);
         break;
     case 1:
-        set_var(vars, thread->vars, NULL, NULL, *args, *(s8 *)(gCurObj + 0x23));
+        set_var(vars, thread->vars, NULL, NULL, *args, gCurObj->seconds);
         break;
     case 2:
-        set_var(vars, thread->vars, NULL, NULL, *args, *(s8 *)(gCurObj + 0x25));
+        set_var(vars, thread->vars, NULL, NULL, *args, gCurObj->hundredths);
         break;
     case 3:
-        set_var(vars, thread->vars, NULL, NULL, *args, *(s8 *)(gCurObj + 0x24));
+        set_var(vars, thread->vars, NULL, NULL, *args, gCurObj->frames);
         break;
     }
     return 1;
 }
 
-/* Script command for the on-screen timer gCurObj: stores args[0] in its byte 0x26 and args[1] in its
- * byte 0x27. Returns 1 (go on). */
+/* Script command: moves the on-screen timer to (args[0], args[1]). Returns 1 (go on). */
 u32 set_cur_obj_26_27(void *ctx, void *unused, u32 *args)
 {
-    u8 *timer = gCurObj;
-    u32 first = *args++;
-    u32 second;
-
-    timer[0x26] = first;
-    timer = gCurObj;
-    second = *args;
-    timer[0x27] = second;
+    gCurObj->x = *args++;
+    gCurObj->y = *args;
     return 1;
 }
 
-/* Script command for the on-screen timer gCurObj: stores +1 in its byte 0x29 when args[0] is 0, otherwise
- * -1 (0xFF). */
+/* Script command: starts the on-screen timer, counting up when args[0] is 0 and down otherwise. Returns 1
+   (go on). */
 u32 set_cur_obj_29(void *ctx, void *unused, u32 *args)
 {
-    u8 *cur;
-    u8 value;
-
     if (*args == 0)
-    {
-        cur = gCurObj + 0x29;
-        value = 1;
-    }
+        gCurObj->dir = 1;
     else
-    {
-        cur = gCurObj + 0x29;
-        value = 0xFF;
-    }
-    *cur = value;
+        gCurObj->dir = -1;
     return 1;
 }
 
+/* Script command: sets the on-screen timer to args[0] minutes, args[1] seconds and args[2] frames.
+ * Returns 1 (go on). */
 u32 cur_obj_bbf8(void *ctx, void *unused, u32 *args)
 {
-    /* Script command: sets the on-screen timer (gCurObj) to the hour, minute and second bytes of the
-     * command's arguments (args 0, 4 and 8). Returns 1 to go on. */
     s8 *bytes = (s8 *)args;
 
     timer_set_time(gCurObj, bytes[0], bytes[4], bytes[8]);

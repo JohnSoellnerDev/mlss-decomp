@@ -2,12 +2,12 @@
  * and the camera and scroll code. */
 
 #include "global.h"
+#include "struct/screen_timer.h"
 #include "struct/script.h"
 #include "struct/room.h"
 #include "struct/room_exit.h"
 #include "struct/sprite.h"
 #include "struct/io_shadow.h"
-#include "struct/obj_flags28.h"
 #include "struct/sys.h"
 #include "struct/anim_obj.h"
 #include "structs.h"
@@ -100,11 +100,11 @@ void apply_display_state(struct Room *obj)
         set_slot_fields(0, obj->timer1FA >> 8, 8);
         obj->restoresVolume = 0;
     }
-    if (((struct ObjFlags28 *)gCurObj)->bit0)
+    if (gCurObj->shown)
     {
-        anim_set_gfx(gCurObj, *(u16 *)(gCurObj + 0x20), ((struct ObjFlags28 *)gCurObj)->pal);
+        anim_set_gfx(gCurObj, gCurObj->tile, gCurObj->palette);
     }
-    set_flags_2_3(gCurObj);
+    set_flags_2_3(&gCurObj->task);
 }
 
 /* Switches the scene object to a display mode (fadeMode).
@@ -317,7 +317,7 @@ void object_start_kind(struct Room *obj)
 {
     struct Sys *sys;
 
-    set_flag_2_2(gCurObj);
+    set_flag_2_2(&gCurObj->task);
     serial_link_disable();
     sys = &gSys;
     obj->timer1FA = sys->slotVol[0];
@@ -341,7 +341,7 @@ void object_start_flag(struct Room *obj)
 {
     struct Sys *sys;
 
-    set_flag_2_2(gCurObj);
+    set_flag_2_2(&gCurObj->task);
     serial_link_disable();
     sys = &gSys;
     obj->timer1FA = sys->slotVol[0];
