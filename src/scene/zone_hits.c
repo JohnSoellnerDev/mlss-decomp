@@ -450,7 +450,7 @@ u8 point_in_box(s16 *bounds, struct FieldObj *obj, s32 zMaxIn, s32 zMinIn)
  * The owner argument is unused. */
 u32 slot_obj_flag_1d6(struct Room *room, struct ScriptWatch *watch)
 {
-    if (watch->obj->ai.flags.bits.b0)
+    if (watch->obj->ai.ready)
     {
         return 1;
     }
@@ -460,7 +460,7 @@ u32 slot_obj_flag_1d6(struct Room *room, struct ScriptWatch *watch)
 /* Zone condition: 0 when the slot's object has both unk1D6 bit 2 and bit 3 set, else 1. */
 u32 slot_obj_not_bits_2_3(struct Room *room, struct ScriptWatch *watch)
 {
-    u32 flags = watch->obj->ai.flags.byte;
+    u32 flags = FIELD_OBJ_BYTE(watch->obj, 0x1D6);
     u32 bit2 = (flags << 29) >> 31;
     u32 bit3 = (flags << 28) >> 31;
 

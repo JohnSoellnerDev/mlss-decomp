@@ -79,24 +79,46 @@ struct FieldObjWander
     s16 length[2]; /* move lengths to pick from, pixels */
     u16 linkIndex;
     u8 edgeMargin; /* bit 0: keep a whole move length clear of the area's edges */
-    u8 unk37;
+    u8 waitState : 3; /* the state it takes while it waits (obj_set_state) */
+    u8 unk37_3 : 5;
     s16 areaTop; /* the area it stays in, pixels */
     s16 areaBottom;
     s16 areaLeft;
     s16 areaRight;
-    s8 unk40;
-    s8 unk41;
+    s8 stepXChance; /* percent: how often it steps towards its goal along x, else y */
+    s8 stepYChance;
+};
+
+/* An enemy that circles around a point, or holds a pose for a while. */
+struct FieldObjOrbit
+{
+    u8 filler0[0x36];
+    u16 holdTimes[4]; /* frames, picked at random */
+    s16 radii[4]; /* pixels, picked at random */
+    s16 sectorWeights[8]; /* how often each eighth of the circle is picked */
+};
+
+/* The parts of an enemy that is made of several objects. */
+struct FieldObjParts
+{
+    u8 filler0[0x36];
+    u16 ids[4]; /* sprite ids */
+    s16 offsZ[4];
+    s16 offsXY[8]; /* offsets of parts 0-3, then of parts 0-3 again in a second set */
 };
 
 /* A list of points to visit. */
 struct FieldObjPath
 {
     u8 filler0[0x30];
-    u8 flags;
+    u8 mode : 2;
+    u8 unk30_2 : 1;
+    u8 unk30_3 : 1;
+    u8 unk30_4 : 4;
     u8 count;
-    u16 x[16];
-    u16 y[16];
-    u8 filler72[0x92 - 0x72];
+    s16 x[16];
+    s16 y[16];
+    s16 z[16];
     u8 unk92;
     u8 unk93;
 };
@@ -105,7 +127,21 @@ union FieldObjAiParams
 {
     struct FieldObjWander wander;
     struct FieldObjPath path;
-    s16 values[0x98 / 2];
+    struct FieldObjOrbit orbit;
+    struct FieldObjParts parts;
+    u16 table[0x98 / 2]; /* wander as one list of numbers, see enum WanderTable */
+};
+
+/* Where the arrays of FieldObjWander start in FieldObjAiParams.table. */
+enum WanderTable
+{
+    WANDER_SPEED = 0,
+    WANDER_ANIM_SPEED = 4,
+    WANDER_JUMP_SPEED = 8,
+    WANDER_JUMP_GRAVITY = 12,
+    WANDER_HOP_HEIGHT = 16,
+    WANDER_WAIT = 20,
+    WANDER_LENGTH = 24
 };
 
 /* What drives the object: its script thread and, for enemies, their behaviour. */
@@ -134,22 +170,23 @@ struct FieldObjAi
     u16 waitTimer; /* counts down, then nextHandler takes over */
     u16 timer;
 
-    union
-    {
-        u8 byte;
-
-        struct
-        {
-            u8 b0 : 1;
-            u8 b1 : 1;
-            u8 b2 : 1;
-            u8 b3 : 1;
-            u8 b4 : 1;
-            u8 b5 : 1;
-            u8 b6 : 1;
-            u8 b7 : 1;
-        } __attribute__((packed)) bits;
-    } __attribute__((packed)) flags;
+    /* 0x1D6: bits 2 to 5 mean something else in each state */
+    u8 ready : 1; /* between two moves: the state may go on */
+    u8 busy : 1; /* in the middle of a move */
+    u8 bit2 : 1;
+    u8 bit3 : 1;
+    u8 bit4 : 1;
+    u8 bit5 : 1;
+    u8 filler1D7[1];
+    /* 0x1D8 */
+    u32 broInReach : 1;
+    u32 chasesBro : 1;
+    u8 movesInZ : 1;
+    s32 homeX; /* 0x1DC */
+    s32 homeY;
+    s32 homeZ;
+    s32 homeZOffset;
+    s32 pivotVec[3]; /* 0x1EC: from the pivot to the start of a swinging move */
 };
 
 /* The flag bits of FieldObj from active to fixedPriority again, for code that treats it as one word (object_defs) */
@@ -426,14 +463,6 @@ struct FieldObj
     u8 defaultRecord; /* 0x55 */
     u8 filler56[2];
     struct FieldObjAi ai; /* 0x58 */
-    u8 unk1D8; /* bit 0: a party member is in reach, bit 1: seek along an axis, bit 2: z step running */
-    u8 unk1D9;
-    u8 filler1DA[2];
-    s32 homeX; /* 0x1DC */
-    s32 homeY;
-    s32 homeZ;
-    s32 homeZOffset;
-    s32 pivotVec[3]; /* 0x1EC: from the pivot to the start of a swinging move */
     u8 filler1F8[0x20C - 0x1F8];
     /* 0x20C */
     u8 active : 1; /* takes part in contacts, moves and tile checks */

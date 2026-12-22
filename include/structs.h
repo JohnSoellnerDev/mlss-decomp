@@ -220,13 +220,6 @@ struct Lo7Bits
     u8 bit7 : 1;
 } __attribute__((packed));
 
-/* bits 0-2 of Entity.byte24 */
-struct Low3Bits
-{
-    u8 low3 : 3;
-    u8 rest : 5;
-};
-
 /* gTblMapLayers, per map: the indices into gLayerSets of its layers 1 and 2 */
 struct MapLayerPair
 {

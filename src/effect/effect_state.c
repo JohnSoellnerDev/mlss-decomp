@@ -1180,7 +1180,7 @@ void update_object_states(struct FieldScript *script)
                 }
                 else if ((u8)gKindHandlerTable[watch->kind](SCRIPT_ROOM(script->base), next) ==
                              watch->expect &&
-                         (obj == NULL || (!obj->ai.flags.bits.b1 && obj->active)))
+                         (obj == NULL || (!obj->ai.busy && obj->active)))
                 {
                     set_obj_mode(script->base, obj, watch->mode, watch->script);
                     gEffectState->watchMask &= ~(1 << i);

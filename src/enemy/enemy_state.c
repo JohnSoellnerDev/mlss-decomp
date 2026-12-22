@@ -17,20 +17,13 @@
 #include "struct/room.h"
 #include "struct/field_obj.h"
 
-struct Bit01Byte
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 rest : 6;
-};
-
 /* Picks one of the enemy's 4 moves at random and sets its speed, palette and pose. Then it steps
  * along its route to the next point (the direction alternates; at the path's end it wraps, bounces
  * or stops, as route->lo2 says) and starts a quarter-tile move to that point. The move's handler
  * goes to out[0]. */
-void obj_random_pose(struct Room *ctx, struct FieldObj *obj, u32 *out)
+void obj_random_pose(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
 {
-    u8 *back;
+    struct FieldObjAi *back;
     struct EnemyRoute *route;
     u32 roll;
     u16 pick;
@@ -42,7 +35,7 @@ void obj_random_pose(struct Room *ctx, struct FieldObj *obj, u32 *out)
     s32 height;
     u32 seed;
 
-    back = (u8 *)obj + 0x58;
+    back = &obj->ai;
     route = (struct EnemyRoute *)obj->ai.params.wander.speed;
     roll = rand_below(4, mt19937_next());
     sprite = obj->sprite;
@@ -95,16 +88,16 @@ void obj_random_pose(struct Room *ctx, struct FieldObj *obj, u32 *out)
     }
     route->cur = route->next;
     value = route->x[route->cur];
-    backX = (s16 *)(back + 0x160);
+    backX = &back->vecX;
     *backX = value;
     value = route->y[route->cur];
-    backY = (s16 *)(back + 0x162);
+    backY = &back->vecY;
     *backY = value;
     height = (obj->posZ + obj->zOffset) / 256;
-    *(s16 *)(back + 0x164) = height;
+    back->floorHeight = height;
     obj_start_move_quarter(obj, 0, *backX << 8, *backY << 8);
     obj_move_interp(obj);
-    out[0] = (u32)move_handler_timed_callback;
+    out[0] = move_handler_timed_callback;
 }
 
 /*
@@ -113,12 +106,12 @@ void obj_random_pose(struct Room *ctx, struct FieldObj *obj, u32 *out)
  * pose unk137 & 7 and counts down in tick_store; no wait goes straight on to handlers[1].
  * handlers[0] is the enemy's next state handler.
  */
-void obj_pick_next_state(struct Room *ctx, struct FieldObj *obj, u32 *handlers)
+void obj_pick_next_state(struct Room *ctx, struct FieldObj *obj, EnemyFn *handlers)
 {
     u8 done;
     u32 seed;
     u32 pick;
-    u32 next;
+    EnemyFn next;
 
     done = 0;
     if (advance_move_step(ctx, obj) == 1)
@@ -149,8 +142,8 @@ void obj_pick_next_state(struct Room *ctx, struct FieldObj *obj, u32 *handlers)
         obj->ai.waitTimer = obj->ai.params.wander.wait[pick];
         if (obj->ai.waitTimer != 0)
         {
-            obj_set_state(obj, ((u32)obj->ai.params.wander.unk37 << 29) >> 29);
-            next = (u32)tick_store;
+            obj_set_state(obj, obj->ai.params.wander.waitState);
+            next = tick_store;
         }
         else
         {
@@ -168,14 +161,14 @@ void obj_pick_next_state(struct Room *ctx, struct FieldObj *obj, u32 *handlers)
  * Already level with it: unk1D6 bit 0 = lined up, and the state goes on to
  * out[1].
  */
-void obj_find_active_state(struct Room *ctx, struct FieldObj *obj, u32 *out)
+void obj_find_active_state(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
 {
     u8 member;
     struct FieldObj *target;
-    u8 *base58; /* obj + 0x58; base58 + 0x17E is obj->unk1D6 */
+    struct FieldObjAi *base58;
     u8 axis;
 
-    base58 = (u8 *)obj + 0x58;
+    base58 = &obj->ai;
     if (find_active_entry(ctx, &member) == 0)
     {
         member = ctx->leader;
@@ -196,8 +189,8 @@ void obj_find_active_state(struct Room *ctx, struct FieldObj *obj, u32 *out)
         }
         else
         {
-            ((struct Bit01Byte *)(base58 + 0x17E))->bit1 = 0;
-            ((struct Bit01Byte *)(base58 + 0x17E))->bit0 = 1;
+            base58->busy = 0;
+            base58->ready = 1;
             out[0] = out[1];
             return;
         }
@@ -210,8 +203,8 @@ void obj_find_active_state(struct Room *ctx, struct FieldObj *obj, u32 *out)
         }
         else if (obj->posY >= target->posY)
         {
-            ((struct Bit01Byte *)(base58 + 0x17E))->bit1 = 0;
-            ((struct Bit01Byte *)(base58 + 0x17E))->bit0 = 1;
+            base58->busy = 0;
+            base58->ready = 1;
             out[0] = out[1];
             return;
         }
@@ -222,9 +215,9 @@ void obj_find_active_state(struct Room *ctx, struct FieldObj *obj, u32 *out)
         break;
     }
     obj_step_toward_target_08138FDC(obj);
-    out[0] = (u32)obj_move_to_target;
-    ((struct Bit01Byte *)(base58 + 0x17E))->bit1 = 1;
-    ((struct Bit01Byte *)(base58 + 0x17E))->bit0 = 0;
+    out[0] = obj_move_to_target;
+    base58->busy = 1;
+    base58->ready = 0;
 }
 
 static inline void set_bit6_flag(struct Sprite *spr, u32 v)
@@ -236,7 +229,7 @@ static inline void set_bit6_flag(struct Sprite *spr, u32 v)
    is kept. Then one of the 4 waits (unk128) is picked at random. With a wait, handlers[0] is tick_fire
    and the handler to go on to after the wait (unk1AC) is advance_handler_slot; unk1D6 bit 1 is set.
    With no wait, unk1D6 bit 0 is set and cameraCentered is cleared. */
-void obj_begin_glide(struct Room *ctx, struct FieldObj *obj, u32 *handlers)
+void obj_begin_glide(struct Room *ctx, struct FieldObj *obj, EnemyFn *handlers)
 {
     struct Sprite *sprite;
     u32 bit6;
@@ -254,15 +247,15 @@ void obj_begin_glide(struct Room *ctx, struct FieldObj *obj, u32 *handlers)
     obj->ai.waitTimer = obj->ai.params.wander.wait[rand_below(4, mt19937_next())];
     if (obj->ai.waitTimer != 0)
     {
-        handlers[0] = (u32)tick_fire;
+        handlers[0] = tick_fire;
         obj->ai.nextHandler = advance_handler_slot;
-        obj->ai.flags.bits.b1 = 1;
-        obj->ai.flags.bits.b0 = 0;
+        obj->ai.busy = 1;
+        obj->ai.ready = 0;
     }
     else
     {
-        obj->ai.flags.bits.b1 = 0;
-        obj->ai.flags.bits.b0 = 1;
+        obj->ai.busy = 0;
+        obj->ai.ready = 1;
         obj->ai.thread.flags &= 0xFBFF;
     }
 }
@@ -274,17 +267,6 @@ enum Side
     SIDE_DOWN,
     SIDE_LEFT,
     SIDE_RIGHT
-};
-
-/* obj + 0x58: the point the enemy moves back to (unk1B8/unk1BA, unk1BC) and the speed pick (unk1D0). */
-struct MoveBack
-{
-    u8 filler0[0x160];
-    s16 backX;
-    s16 backY;
-    u16 unk164;
-    u8 filler166[0x178 - 0x166];
-    u16 pick;
 };
 
 /* The 8-way facing in the low 3 bits of unk24, clockwise from up (screen y grows downwards). */
@@ -303,24 +285,24 @@ enum Dir8
 /* Picks a random entry for the enemy and a random wait from its table (unk128). A non-zero wait
  * makes the enemy busy: the next handler is tick_store, and the one after the wait (next[1]) is
  * kept in unk1AC. With no wait, bit 0 of unk1D6 is set, bit 1 cleared and cameraCentered too. */
-void obj_random_target_b(struct Room *owner, struct FieldObj *obj, u32 *next)
+void obj_random_target_b(struct Room *owner, struct FieldObj *obj, EnemyFn *next)
 {
     s32 moveFlags;
 
     obj_pick_random_entry(obj);
     obj->ai.waitTimer = obj->ai.params.wander.wait[rand_below(4, mt19937_next())];
-    moveFlags = (obj->ai.flags.byte | 2) & -2;
-    obj->ai.flags.byte = moveFlags;
+    moveFlags = (FIELD_OBJ_BYTE(obj, 0x1D6) | 2) & -2;
+    FIELD_OBJ_BYTE(obj, 0x1D6) = moveFlags;
     if (obj->ai.waitTimer != 0)
     {
-        next[0] = (u32)tick_store;
-        obj->ai.nextHandler = (void (*)())next[1];
+        next[0] = tick_store;
+        obj->ai.nextHandler = next[1];
     }
     else
     {
         s32 bits = -3;
         bits &= moveFlags;
-        obj->ai.flags.byte = bits | 1;
+        FIELD_OBJ_BYTE(obj, 0x1D6) = bits | 1;
         obj->ai.thread.flags &= 0xFBFF;
     }
 }
@@ -330,7 +312,7 @@ void obj_random_target_b(struct Room *owner, struct FieldObj *obj, u32 *next)
    facing: 0/2 = x, 1 = y). The stop is the hero's coordinate when it lies within one step of
    unk34/unk38, else one step short of that. When the move is over (advance_move_step != 1), sets
    unk1D6 bit 0, clears bit 1 and continues with the next handler (out[1]). */
-void obj_move_to_target(struct Room *owner, struct FieldObj *obj, u32 *out)
+void obj_move_to_target(struct Room *owner, struct FieldObj *obj, EnemyFn *out)
 {
     u8 heroSlot;
     struct FieldObj *hero;
@@ -402,8 +384,8 @@ void obj_move_to_target(struct Room *owner, struct FieldObj *obj, u32 *out)
     }
     else
     {
-        obj->ai.flags.bits.b0 = 1;
-        obj->ai.flags.bits.b1 = 0;
+        obj->ai.ready = 1;
+        obj->ai.busy = 0;
         out[0] = out[1];
     }
 }
@@ -412,7 +394,7 @@ void obj_move_to_target(struct Room *owner, struct FieldObj *obj, u32 *out)
  * unk1B8/unk1BA) at a random one of the four speeds in unk100, with its palette from unk108 on the
  * sprite and in unk239. Plays the move's first frame, marks it moving (unk1D6 bit 1) and continues
  * with move_step_handler. */
-void obj_random_pose_short(struct Room *owner, struct FieldObj *obj, u32 *out)
+void obj_random_pose_short(struct Room *owner, struct FieldObj *obj, EnemyFn *out)
 {
     s16 *backX;
     u16 *speed;
@@ -438,9 +420,9 @@ void obj_random_pose_short(struct Room *owner, struct FieldObj *obj, u32 *out)
     obj->moveSpeed = *speed;
     obj_start_move_quarter(obj, 0, *backX << 8, *backY << 8);
     obj_move_interp(obj);
-    obj->ai.flags.bits.b0 = 0;
-    obj->ai.flags.bits.b1 = 1;
-    out[0] = (u32)move_step_handler;
+    obj->ai.ready = 0;
+    obj->ai.busy = 1;
+    out[0] = move_step_handler;
 }
 
 /* Shows and activates `anchor` and puts it on top of `obj`, unless it is hidden (active) or
@@ -473,9 +455,9 @@ static inline u32 obj_try_link_anchor(struct FieldObj *anchor, struct FieldObj *
  */
 void obj_link_sprites(struct Room *owner, struct FieldObj *obj)
 {
-    u8 *fields58; /* obj + 0x58, kept from the start: the timer store goes through it */
+    struct FieldObjAi *fields58; /* obj + 0x58, kept from the start: the timer store goes through it */
 
-    fields58 = (u8 *)obj + 0x58;
+    fields58 = &obj->ai;
     if (obj->sprite->flags.bits.animDone)
     {
         obj_apply_state_a(obj);
@@ -484,7 +466,7 @@ void obj_link_sprites(struct Room *owner, struct FieldObj *obj)
         {
             obj_try_link_anchor(*(struct FieldObj **)((u8 *)owner + (obj->index * 4) + 0x30), obj);
         }
-        *(u16 *)(fields58 + 0x17A) = 120; /* obj->unk1D2 */
+        fields58->waitTimer = 120; /* obj->unk1D2 */
     }
 }
 
@@ -493,7 +475,7 @@ void obj_link_sprites(struct Room *owner, struct FieldObj *obj)
  * of the sides that still has room for the move. */
 void obj_random_offset(struct FieldObj *obj, u16 side)
 {
-    struct MoveBack *moveBack;
+    struct FieldObjAi *moveBack;
     struct EnemyRoute *route;
     s32 x;
     s32 y;
@@ -505,7 +487,7 @@ void obj_random_offset(struct FieldObj *obj, u16 side)
     u16 palette;
     u16 zero;
 
-    moveBack = (struct MoveBack *)((u8 *)obj + 0x58);
+    moveBack = &obj->ai;
     route = (struct EnemyRoute *)obj->ai.params.wander.speed;
     x = obj->posX / 0x100;
     y = obj->posY / 0x100;
@@ -565,10 +547,10 @@ void obj_random_offset(struct FieldObj *obj, u16 side)
     zero = 0;
     sprite->animSpeed = palette;
     obj->moveSpeed = route->speed[side];
-    moveBack->pick = side;
-    moveBack->backX = x;
-    moveBack->backY = y;
-    moveBack->unk164 = zero;
+    moveBack->index = side;
+    moveBack->vecX = x;
+    moveBack->vecY = y;
+    moveBack->floorHeight = zero;
 }
 
 /* Picks one of the enemy's four moves at random (speed, palette, start point), then steps the route
@@ -595,7 +577,7 @@ void obj_random_offset_step(struct FieldObj *obj)
     obj->ai.vecX = route->x[route->cur];
     obj->ai.vecY = route->y[route->cur];
     obj->ai.floorHeight = (obj->posZ + obj->zOffset) / 256;
-    obj->ai.flags.bits.b0 = 0;
+    obj->ai.ready = 0;
     if ((route->bit3 == 0 && route->bit2 == 0) ||
         (route->bit2 && (seed = mt19937_next(), (u32)rand_below(10000, seed) < 5000)))
     {
@@ -612,7 +594,7 @@ void obj_random_offset_step(struct FieldObj *obj)
                 break;
             case 2:
                 route->cur = route->count - 1;
-                obj->ai.flags.bits.b0 = 1;
+                obj->ai.ready = 1;
                 break;
             }
         }
@@ -702,15 +684,7 @@ void obj_random_facing_target(struct FieldObj *obj)
    direction among the sides that still have room, and a speed and palette from unk100/unk108. */
 void obj_pick_move_vector(struct FieldObj *obj, struct FieldObj *center)
 {
-    struct Fields58
-    {
-        u8 filler0[0x160];
-        s16 unk160;
-        s16 unk162;
-        s16 unk164;
-        u8 filler166[0x178 - 0x166];
-        u16 unk178;
-    } *fields58;
+    struct FieldObjAi *ai;
     struct EnemyRoute *route;
     s32 x;
     s32 y;
@@ -728,7 +702,7 @@ void obj_pick_move_vector(struct FieldObj *obj, struct FieldObj *center)
     u16 palette;
     u16 zero;
 
-    fields58 = (struct Fields58 *)((u8 *)obj + 0x58);
+    ai = &obj->ai;
     route = (struct EnemyRoute *)obj->ai.params.wander.speed;
     x = obj->posX / 0x100;
     y = obj->posY / 0x100;
@@ -789,10 +763,10 @@ void obj_pick_move_vector(struct FieldObj *obj, struct FieldObj *center)
     zero = 0;
     sprite->animSpeed = palette;
     obj->moveSpeed = route->speed[dir];
-    fields58->unk178 = dir;
-    fields58->unk160 = x;
-    fields58->unk162 = y;
-    fields58->unk164 = zero;
+    ai->index = dir;
+    ai->vecX = x;
+    ai->vecY = y;
+    ai->floorHeight = zero;
 }
 
 /* Puts obj's move-back point on a random spot of a circle around center. The angle is
@@ -800,7 +774,7 @@ void obj_pick_move_vector(struct FieldObj *obj, struct FieldObj *center)
    speed, sprite palette and speed pick from one random entry of the enemy's table. */
 void obj_random_orbit_offset(struct FieldObj *obj, struct FieldObj *center)
 {
-    struct MoveBack *moveBack;
+    struct FieldObjAi *moveBack;
     u16 *moveSpeeds;
     s16 *sectorWeights;
     s16 *w;
@@ -816,9 +790,9 @@ void obj_random_orbit_offset(struct FieldObj *obj, struct FieldObj *center)
     u16 *palettes;
     s16 *radii;
 
-    moveBack = (struct MoveBack *)((u8 *)obj + 0x58);
+    moveBack = &obj->ai;
     moveSpeeds = obj->ai.params.wander.speed;
-    sectorWeights = (s16 *)((u8 *)obj + 0x146);
+    sectorWeights = obj->ai.params.orbit.sectorWeights;
     w = sectorWeights;
     sector = 8;
     total = 0;
@@ -841,10 +815,10 @@ void obj_random_orbit_offset(struct FieldObj *obj, struct FieldObj *center)
     total = (u8)(sector * 32 - 0x40 + center->heading + rand_below(0x20, mt19937_next()) - 0x10);
     radiusX = *(s16 *)((u8 *)radii + (rand_below(4, mt19937_next()) << 1)) << 4;
     radiusY = radiusX;
-    moveBack->backX = center->posX / 0x100 + (gCosineTable[total & 0xFF] * radiusX) / 0x4000;
-    moveBack->backY = center->posY / 0x100 + (gSineTable[total & 0xFF] * radiusY) / 0x4000;
-    moveBack->unk164 = obj->posZ / 0x100;
-    pick = moveBack->pick = rand_below(4, mt19937_next());
+    moveBack->vecX = center->posX / 0x100 + (gCosineTable[total & 0xFF] * radiusX) / 0x4000;
+    moveBack->vecY = center->posY / 0x100 + (gSineTable[total & 0xFF] * radiusY) / 0x4000;
+    moveBack->floorHeight = obj->posZ / 0x100;
+    pick = moveBack->index = rand_below(4, mt19937_next());
     sprite = obj->sprite;
     palette = *(u16 *)((u8 *)palettes + (pick << 1));
     obj->animSpeed = palette;
@@ -858,14 +832,14 @@ void obj_random_orbit_offset(struct FieldObj *obj, struct FieldObj *center)
  * (0xFF when not moving), the move's length, and the moving flag 0x800 in unkF8. */
 void obj_start_move_to_target(struct FieldObj *obj, u8 mode, s32 targetX, s32 targetY)
 {
-    u8 *base;
+    struct FieldObjAi *base;
     u8 **routines;
     u16 *flagp;
     u16 flagValue;
     s32 vx;
     s32 vy;
 
-    base = (u8 *)obj + 0x58;
+    base = &obj->ai;
     obj->ai.moveFromX = obj->posX / 0x100;
     obj->ai.moveFromY = obj->posY / 0x100;
     obj->ai.moveFromZ = (obj->posZ + obj->zOffset) / 0x100;
@@ -929,10 +903,10 @@ void obj_start_move_to_target(struct FieldObj *obj, u8 mode, s32 targetX, s32 ta
 
     /* moveFrames = iwram_sqrt(dx * dx + dy * dy); unkF8 |= 0x800 */
     routines = &gMathRoutines;
-    *(s32 *)(base + 0x174) =
+    base->moveFrames =
         ((s32 (*)(s32))*routines)((obj->moveDestX - obj->moveStartX) * (obj->moveDestX - obj->moveStartX) +
                                   (obj->moveDestY - obj->moveStartY) * (obj->moveDestY - obj->moveStartY));
-    flagp = (u16 *)(base + 0xA0);
+    flagp = &base->thread.flags;
     flagValue = *flagp | 0x800;
     *flagp = flagValue;
 }
@@ -943,7 +917,7 @@ void obj_start_move_to_target(struct FieldObj *obj, u8 mode, s32 targetX, s32 ta
 // obj's speed, turns obj along the move (0xFF when it doesn't move) and sets the moving flag.
 void obj_start_move_quarter(struct FieldObj *obj, u8 mode, s32 targetX, s32 targetY)
 {
-    u8 *base58;
+    struct FieldObjAi *base58;
     u8 **routines;
     u16 *moveFlags;
     u16 flagValue;
@@ -955,7 +929,7 @@ void obj_start_move_quarter(struct FieldObj *obj, u8 mode, s32 targetX, s32 targ
     u16 rawVelX;
     u16 rawVelY;
 
-    base58 = (u8 *)obj + 0x58;
+    base58 = &obj->ai;
     obj->ai.moveFromX = obj->posX / 0x100;
     obj->ai.moveFromY = obj->posY / 0x100;
     obj->ai.moveFromZ = (obj->posZ + obj->zOffset) / 0x100;
@@ -994,7 +968,7 @@ void obj_start_move_quarter(struct FieldObj *obj, u8 mode, s32 targetX, s32 targ
     {
         obj->heading = 0xFF;
     }
-    moveFlags = (u16 *)(base58 + 0xA0); // &obj->unkF8
+    moveFlags = &base58->thread.flags; // &obj->unkF8
     flagValue = *moveFlags | 0x800;
     *moveFlags = flagValue;
 }

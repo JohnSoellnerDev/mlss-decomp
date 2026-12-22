@@ -6,7 +6,6 @@
 #include "struct/script.h"
 #include "struct/flags8.h"
 #include "struct/record.h"
-#include "struct/bits1.h"
 #include "struct/method_entry.h"
 #include "field/obj_state.h"
 #include "text/text_window.h"
@@ -351,19 +350,6 @@ u32 dispatch_object_command(struct ScriptTask *owner, struct FieldObj *obj, void
 }
 
 /* View of the halfword parameter groups at Entity+0x100; fields are named by their Entity offset. */
-struct EntityParams
-{
-    u16 unk100[4]; /* 8.8 fixed point */
-    u16 unk108[4]; /* 12.4 fixed point */
-    u16 unk110[4];
-    u16 unk118[4];
-    u16 unk120[4];
-    u16 unk128[4];
-    u8 filler130[0x136 - 0x130];
-    u16 unk136[4];
-    u16 unk13E[4];
-};
-
 /* Script arguments for a fixed-point group: either a whole number, or PARAM_FRACTION | n for n/16. */
 #define PARAM_FRACTION 0x40
 #define PARAM_FRACTION_MASK 0xF
@@ -404,17 +390,6 @@ struct Track
 extern void *const gEntityModeDataTable[];
 
 /* Bitfield view of the Entity flag bytes at +0x130 and +0x137 (set_entity_field). */
-struct EntityBits130
-{
-    u8 filler0[0x130];
-    u8 lo2_130 : 2;
-    u8 bit2_130 : 1;
-    u8 rest_130 : 5;
-    u8 filler131[0x137 - 0x131];
-    u8 lo3_137 : 3;
-    u8 rest_137 : 5;
-};
-
 void obj_set_stage(void *obj, u32 stage);
 #define MOTION_BY_SPEED 3
 
@@ -1001,7 +976,7 @@ u32 apply_stage_command(struct ScriptTask *owner, struct FieldObj *obj, struct S
  * Returns 1. */
 u32 set_entity_box(void *unused0, struct FieldObj *entity, void *unused2, u32 *cmds)
 {
-    u8 *base = (u8 *)entity + 0x100;
+    struct FieldObjWander *wander = &entity->ai.params.wander;
     s16 scale;
     s16 centre;
     s16 originY;
@@ -1015,22 +990,22 @@ u32 set_entity_box(void *unused0, struct FieldObj *entity, void *unused2, u32 *c
     originX = centre + ((*cmds++ & 2) ? entity->posX / 256 : 0);
     d = scale * *cmds++;
     left = (s16)originX + d;
-    *(s16 *)(base + 0x3C) = left;
+    wander->areaLeft = left;
     d = scale * *cmds++;
     top = originY + d;
-    *(s16 *)(base + 0x38) = top;
+    wander->areaTop = top;
     d = scale * *cmds++;
     right = (s16)originX + d;
-    *(s16 *)(base + 0x3E) = right;
+    wander->areaRight = right;
     d = scale * *cmds;
     bottom = originY + d;
-    *(s16 *)(base + 0x3A) = bottom;
+    wander->areaBottom = bottom;
     return 1;
 }
 
 u32 step_entity_track(void *unused0, struct FieldObj *entity, void *unused2, struct Track *track)
 {
-    u8 *base = (u8 *)entity + 0x100;
+    struct FieldObjPath *path = &entity->ai.params.path;
     s32 kind;
     u32 slot;
 
@@ -1051,17 +1026,14 @@ u32 step_entity_track(void *unused0, struct FieldObj *entity, void *unused2, str
     {
         if (slot != 0)
         {
-            u8 *xs = base + 0x32;
-            u8 *ys = base + 0x52;
-            u8 *zs = base + 0x72;
-            s32 i = (s16)(slot - 1) * 2;
+            s32 i = (s16)(slot - 1);
             u32 z;
 
-            track->x += *(s16 *)(xs + i);
-            track->y += *(s16 *)(ys + i);
+            track->x += path->x[i];
+            track->y += path->y[i];
             z = track->z;
             if (z != 0x8000)
-                z += *(s16 *)(zs + i);
+                z += path->z[i];
             track->z = z;
         }
         else
@@ -1077,14 +1049,11 @@ u32 step_entity_track(void *unused0, struct FieldObj *entity, void *unused2, str
         }
     }
     {
-        u8 *xs = base + 0x32;
-        u8 *ys = base + 0x52;
-        u8 *zs = base + 0x72;
-        s32 i = (s16)slot * 2;
+        s32 i = (s16)slot;
 
-        *(s16 *)(xs + i) = track->x;
-        *(s16 *)(ys + i) = track->y;
-        *(s16 *)(zs + i) = (track->z != 0x8000) ? track->z : (entity->posZ + entity->zOffset) / 256;
+        path->x[i] = track->x;
+        path->y[i] = track->y;
+        path->z[i] = (track->z != 0x8000) ? track->z : (entity->posZ + entity->zOffset) / 256;
     }
     return 1;
 }
@@ -1099,14 +1068,14 @@ u32 set_quad_coords(struct ScriptTask *owner, struct FieldObj *entity, struct Sc
         target = entity->u.enemy.body;
     else
         target = entity;
-    target->ai.params.path.x[10] = *cmds++;
-    target->ai.params.path.x[11] = *cmds++;
-    target->ai.params.path.x[12] = *cmds++;
-    target->ai.params.path.x[13] = *cmds++;
-    target->ai.params.path.x[14] = *cmds++;
-    target->ai.params.path.x[15] = *cmds++;
-    target->ai.params.path.y[0] = *cmds++;
-    target->ai.params.path.y[1] = *cmds;
+    target->ai.params.orbit.sectorWeights[0] = *cmds++;
+    target->ai.params.orbit.sectorWeights[1] = *cmds++;
+    target->ai.params.orbit.sectorWeights[2] = *cmds++;
+    target->ai.params.orbit.sectorWeights[3] = *cmds++;
+    target->ai.params.orbit.sectorWeights[4] = *cmds++;
+    target->ai.params.orbit.sectorWeights[5] = *cmds++;
+    target->ai.params.orbit.sectorWeights[6] = *cmds++;
+    target->ai.params.orbit.sectorWeights[7] = *cmds;
     return 1;
 }
 
@@ -1134,13 +1103,13 @@ u32 set_entity_field(void *unused0, struct FieldObj *entity, void *unused2, u32 
         entity->ai.params.wander.edgeMargin = *cmds;
         break;
     case 4:
-        ((struct EntityBits130 *)entity)->lo3_137 = *cmds;
+        entity->ai.params.wander.waitState = *cmds;
         break;
     case 5:
-        ((struct EntityBits130 *)entity)->lo2_130 = *cmds;
+        entity->ai.params.path.mode = *cmds;
         break;
     case 6:
-        ((struct EntityBits130 *)entity)->bit2_130 = *cmds;
+        entity->ai.params.path.unk30_2 = *cmds;
         break;
     case 7:
         entity->ai.params.wander.linkIndex = *cmds;
@@ -1154,8 +1123,8 @@ u32 set_entity_field(void *unused0, struct FieldObj *entity, void *unused2, u32 
 u32 set_box_fields(void *unused0, struct FieldObj *entity, void *unused2, u32 *cmds)
 {
     struct FieldObj *target;
-    struct EntityParams *params;
-    struct EntityParams *paramsAlt;
+    struct FieldObjWander *params;
+    struct FieldObjOrbit *paramsAlt;
     u32 *arg = cmds;
     u32 v;
     u32 w;
@@ -1164,63 +1133,63 @@ u32 set_box_fields(void *unused0, struct FieldObj *entity, void *unused2, u32 *c
         target = entity->u.enemy.body;
     else
         target = entity;
-    params = (struct EntityParams *)((u8 *)target + 0x100);
-    paramsAlt = params;
+    params = &target->ai.params.wander;
+    paramsAlt = &target->ai.params.orbit;
     switch (*arg++)
     {
     case 0:
         v = *arg;
         if (v & PARAM_FRACTION)
-            params->unk108[0] = v & PARAM_FRACTION_MASK;
+            params->animSpeed[0] = v & PARAM_FRACTION_MASK;
         else
-            params->unk108[0] = v << 4;
+            params->animSpeed[0] = v << 4;
         arg++;
         v = *arg;
         if (v & PARAM_FRACTION)
-            params->unk108[1] = v & PARAM_FRACTION_MASK;
+            params->animSpeed[1] = v & PARAM_FRACTION_MASK;
         else
-            params->unk108[1] = v << 4;
+            params->animSpeed[1] = v << 4;
         arg++;
         v = *arg;
         if (v & PARAM_FRACTION)
-            params->unk108[2] = v & PARAM_FRACTION_MASK;
+            params->animSpeed[2] = v & PARAM_FRACTION_MASK;
         else
-            params->unk108[2] = v << 4;
+            params->animSpeed[2] = v << 4;
         v = arg[1];
         if (v & PARAM_FRACTION)
-            params->unk108[3] = v & PARAM_FRACTION_MASK;
+            params->animSpeed[3] = v & PARAM_FRACTION_MASK;
         else
-            params->unk108[3] = v << 4;
+            params->animSpeed[3] = v << 4;
         break;
     case 1:
         v = *arg;
         if (v & PARAM_FRACTION)
-            params->unk100[0] = (v & PARAM_FRACTION_MASK) << 4;
+            params->speed[0] = (v & PARAM_FRACTION_MASK) << 4;
         else
-            params->unk100[0] = v << 8;
+            params->speed[0] = v << 8;
         arg++;
         v = *arg;
         if (v & PARAM_FRACTION)
-            params->unk100[1] = (v & PARAM_FRACTION_MASK) << 4;
+            params->speed[1] = (v & PARAM_FRACTION_MASK) << 4;
         else
-            params->unk100[1] = v << 8;
+            params->speed[1] = v << 8;
         arg++;
         v = *arg;
         if (v & PARAM_FRACTION)
-            params->unk100[2] = (v & PARAM_FRACTION_MASK) << 4;
+            params->speed[2] = (v & PARAM_FRACTION_MASK) << 4;
         else
-            params->unk100[2] = v << 8;
+            params->speed[2] = v << 8;
         v = arg[1];
         if (v & PARAM_FRACTION)
-            params->unk100[3] = (v & PARAM_FRACTION_MASK) << 4;
+            params->speed[3] = (v & PARAM_FRACTION_MASK) << 4;
         else
-            params->unk100[3] = v << 8;
+            params->speed[3] = v << 8;
         break;
     case 2:
-        params->unk128[0] = *arg++;
-        params->unk128[1] = *arg++;
-        params->unk128[2] = *arg++;
-        params->unk128[3] = *arg;
+        params->wait[0] = *arg++;
+        params->wait[1] = *arg++;
+        params->wait[2] = *arg++;
+        params->wait[3] = *arg;
         break;
     case 3:
         arg[0] <<= 4;
@@ -1229,49 +1198,49 @@ u32 set_box_fields(void *unused0, struct FieldObj *entity, void *unused2, u32 *c
         arg[3] <<= 4;
         /* fall through */
     case 4:
-        params->unk120[0] = *arg++;
-        params->unk120[1] = *arg++;
-        params->unk120[2] = *arg++;
-        params->unk120[3] = *arg;
+        params->hopHeight[0] = *arg++;
+        params->hopHeight[1] = *arg++;
+        params->hopHeight[2] = *arg++;
+        params->hopHeight[3] = *arg;
         break;
     case 5:
-        params->unk110[0] = *arg++;
-        params->unk110[1] = *arg++;
-        params->unk110[2] = *arg++;
-        params->unk110[3] = *arg;
+        params->jumpSpeed[0] = *arg++;
+        params->jumpSpeed[1] = *arg++;
+        params->jumpSpeed[2] = *arg++;
+        params->jumpSpeed[3] = *arg;
         break;
     case 6:
-        params->unk118[0] = *arg++;
-        params->unk118[1] = *arg++;
-        params->unk118[2] = *arg++;
-        params->unk118[3] = *arg;
+        params->jumpGravity[0] = *arg++;
+        params->jumpGravity[1] = *arg++;
+        params->jumpGravity[2] = *arg++;
+        params->jumpGravity[3] = *arg;
         break;
     case 7:
-        paramsAlt->unk13E[0] = *arg++;
+        paramsAlt->radii[0] = *arg++;
         v = *arg++;
-        paramsAlt->unk13E[1] = v;
+        paramsAlt->radii[1] = v;
         w = *arg++;
-        paramsAlt->unk13E[2] = w;
+        paramsAlt->radii[2] = w;
         v = *arg;
-        paramsAlt->unk13E[3] = v;
+        paramsAlt->radii[3] = v;
         break;
     case 8:
-        paramsAlt->unk136[0] = *arg++;
-        paramsAlt->unk136[1] = *arg++;
-        paramsAlt->unk136[2] = *arg++;
-        paramsAlt->unk136[3] = *arg;
+        paramsAlt->holdTimes[0] = *arg++;
+        paramsAlt->holdTimes[1] = *arg++;
+        paramsAlt->holdTimes[2] = *arg++;
+        paramsAlt->holdTimes[3] = *arg;
         break;
     case 9:
-        params->unk108[0] = *arg++;
-        params->unk108[1] = *arg++;
-        params->unk108[2] = *arg++;
-        params->unk108[3] = *arg;
+        params->animSpeed[0] = *arg++;
+        params->animSpeed[1] = *arg++;
+        params->animSpeed[2] = *arg++;
+        params->animSpeed[3] = *arg;
         break;
     case 10:
-        params->unk100[0] = *arg++;
-        params->unk100[1] = *arg++;
-        params->unk100[2] = *arg++;
-        params->unk100[3] = *arg;
+        params->speed[0] = *arg++;
+        params->speed[1] = *arg++;
+        params->speed[2] = *arg++;
+        params->speed[3] = *arg;
         break;
     }
     return 1;
@@ -1328,8 +1297,8 @@ u32 set_entity_mode_and_link(void *unused0, struct FieldObj *entity, void *unuse
     {
         ai->state = gEntityModeDataTable[args[0]];
         ai->thread.flags |= REC_MODE_SET;
-        ai->flags.bits.b1 = 0;
-        ai->flags.bits.b0 = 0;
+        ai->busy = 0;
+        ai->ready = 0;
     }
     else
     {
