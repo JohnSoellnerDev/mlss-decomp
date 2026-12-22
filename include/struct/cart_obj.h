@@ -50,6 +50,8 @@ enum CartObjKind
 #define SPRITE_CART_WATER 0x500A
 #define SPRITE_CART_DIGITS 0x500C
 
+#define CART_SPRITE_NONE 0xFF
+
 /* Animations of SPRITE_CART_OBJS */
 enum CartAnim
 {
@@ -327,7 +329,7 @@ struct CartSpawn
     u8 height;
     u8 variant;    /* read by the object's class */
     u8 spriteBank;
-    u8 spriteId;   /* 0xFF: no sprite */
+    u8 spriteId;   /* CART_SPRITE_NONE: it has none */
     u8 anim;
     u8 depth;      /* the sprite's draw order */
     u8 priority;   /* 0-3, the BG priority of all the sprite's parts */

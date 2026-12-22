@@ -40,21 +40,6 @@ enum Minigame
 #define VAR_CART_LEVEL_RECORD 0x1CDF
 #define VAR_CART_DIAMOND_RECORD 0x1CE0
 
-/* Mario turns with his light. */
-#define MARIO_FACE_LIGHT(game)                                         \
-    {                                                                  \
-        s32 lightX = (game)->light->offset.x >> 8;                     \
-                                                                       \
-        if (lightX > 10)                                               \
-            cart_obj_set_anim((game)->mario, CART_ANIM_AIM_FAR_RIGHT); \
-        else if (lightX > 4)                                           \
-            cart_obj_set_anim((game)->mario, CART_ANIM_AIM_RIGHT);     \
-        else if (lightX > -5)                                          \
-            cart_obj_set_anim((game)->mario, CART_ANIM_AIM_UP);        \
-        else                                                           \
-            cart_obj_set_anim((game)->mario, CART_ANIM_AIM_LEFT);      \
-    }
-
 /* CartObj.state of a dropper */
 enum DropperState
 {
@@ -68,25 +53,6 @@ enum DropperState
 static inline void window_set_sound(struct DialogWindow *window, u16 sound)
 {
     window->soundId = sound;
-}
-
-/* The HBlank interrupt is off while its handler is exchanged. */
-static inline void hblank_irq_off(void)
-{
-    REG_IME = 0;
-    REG_BUF_DISPSTAT &= ~DISPSTAT_HBLANK_IRQ;
-    REG_IE &= ~IRQ_HBLANK;
-    REG_IF |= IRQ_HBLANK;
-    REG_IME = 1;
-}
-
-static inline void hblank_irq_on(void)
-{
-    REG_IME = 0;
-    REG_BUF_DISPSTAT |= DISPSTAT_HBLANK_IRQ;
-    REG_IE |= IRQ_HBLANK;
-    REG_IF |= IRQ_HBLANK;
-    REG_IME = 1;
 }
 
 void minigame_start(s32 minigame);

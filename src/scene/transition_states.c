@@ -14,6 +14,7 @@
 #include "effect/banner_effects.h"
 #include "effect/effect_scene.h"
 #include "gfx/sprite_parts.h"
+#include "scene/cart_common.h"
 #include "scene/obj_blocks.h"
 #include "scene/scene_setup.h"
 #include "system/agb_main.h"
@@ -256,68 +257,6 @@ static inline s32 find_free_slot(struct CartGame *game)
     return -1;
 }
 
-static inline void hero_set_pos(struct CartObj *hero, struct Vec2 *pos)
-{
-    hero->pos = *pos;
-    hero->prev = *pos;
-}
-
-static inline u32 hero_in_air(struct CartObj *hero)
-{
-    s32 y = hero->pos.y;
-    s32 floorY = hero->u.hero.floorY;
-
-    return y < floorY;
-}
-
-static inline void hero_reset(struct CartObj *hero)
-{
-    hero->sprite->rotation = 0;
-    hero->sprite->flags.bits.hidden = 0;
-    hero->u.hero.flags &= 0xFFFF & ~HERO_FLAG_HURT;
-    hero->speedX = 0;
-}
-
-static inline void hero_move_by_speed(struct CartObj *hero, s32 gravity)
-{
-    cart_obj_move_by_speed(hero, gravity);
-}
-
-static inline void hero_keep_above_ground(struct CartObj *hero, struct TileRing *ground)
-{
-    s32 y = tile_ring_ground_y(ground, hero->pos.x) << 8;
-
-    hero->u.hero.floorY = y;
-    if (hero->pos.y > y)
-    {
-        hero->pos.y = y;
-        hero->speedX = hero->pos.x - hero->prev.x;
-        hero->speedY = y - hero->prev.y;
-        hero->prev.x = hero->pos.x;
-        hero->prev.y = y;
-    }
-    else
-    {
-        cart_obj_update_speed(hero);
-    }
-}
-
-static inline void hero_show_won(struct CartObj *hero)
-{
-    if (hero->kind == CART_OBJ_MARIO)
-        cart_obj_set_anim(hero, CART_ANIM_MARIO_WON);
-    else
-        cart_obj_set_anim(hero, CART_ANIM_LUIGI_WON);
-}
-
-static inline void hero_show_lost(struct CartObj *hero)
-{
-    if (hero->kind == CART_OBJ_MARIO)
-        cart_obj_set_anim(hero, CART_ANIM_MARIO_LOST);
-    else
-        cart_obj_set_anim(hero, CART_ANIM_LUIGI_LOST);
-}
-
 /* Puts a dropper back to where it waits. */
 static inline void dropper_set_pos(struct CartObj *dropper, struct Vec2 *pos)
 {
@@ -417,9 +356,6 @@ static inline struct CartStep *setup_step_init(struct CartStep *step)
 
 /* --- The black bars that close the picture and how the game leaves the screen --- */
 
-#define BARS_CLOSED (SCREEN_HEIGHT / 2 << 8) // they meet in the middle
-#define BARS_SPEED (2 << 8)
-
 /* Starts closing the picture; the step then counts `bars` up. */
 static inline void bars_start(s32 *bars)
 {
@@ -436,19 +372,6 @@ static inline void bars_end(void)
     hblank_irq_off();
     set_irq_callback(IRQ_SLOT_HBLANK, cart_irq_hblank);
     hblank_irq_on();
-}
-
-#define BLDCNT_DARKEN_ALL (BLDCNT_TGT1_BG_ALL | BLDCNT_TGT1_OBJ | BLDCNT_EFFECT_DARKEN)
-#define BLDY_BLACK 0x1F
-
-/* Makes the screen black at once. */
-static inline void black_out(void)
-{
-    REG_BUF_BLDCNT = BLDCNT_DARKEN_ALL;
-    REG_BLDCNT = REG_BUF_BLDCNT;
-    REG_BUF_BLDY = BLDY_BLACK;
-    REG_BLDY = REG_BUF_BLDY;
-    BG_PALETTE(0)[0] = 0;
 }
 
 /* What the game leaves for the screen after it: the normal picture or a black one */
@@ -1319,15 +1242,6 @@ struct CartStep *cart_next_step_init(struct CartNextStep *step, struct CartGame 
     game->diamonds = game->counter->value;
     return &step->base;
 }
-
-/* While a level ends, the brothers go on falling to the ground. */
-#define MOVE_BROS(game)                                                     \
-    hero_move_by_speed((game)->mario, (game)->gravity);                     \
-    hero_move_by_speed((game)->luigi, (game)->gravity);                     \
-    hero_keep_above_ground((game)->mario, &(game)->tileBufs[MARIO_GROUND]); \
-    hero_keep_above_ground((game)->luigi, &(game)->tileBufs[LUIGI_GROUND]); \
-    OBJ_CALL((game)->mario, placeSprite, &(game)->scroll);                  \
-    OBJ_CALL((game)->luigi, placeSprite, &(game)->scroll)
 
 /* CartStep.state of the end of a level */
 enum CartNextState

@@ -32,15 +32,6 @@ struct CartObj *cart_cheep_init(struct CartObj *obj, const struct CartSpawn *spa
     return obj;
 }
 
-#define CHEEP_ANIM_LEAP 0x35
-
-enum CheepState
-{
-    CHEEP_IDLE = 0,
-    CHEEP_SWAY = 1,
-    CHEEP_LEAP = 2,
-};
-
 #define CHEEP_JUMP_SPEED -800
 #define CHEEP_TRIGGER_DIST (40 << 8)
 
@@ -109,15 +100,6 @@ u32 cart_cheep_update(struct CartObj *obj, u32 unused1, u16 gravity, u32 unused3
     }
     return CART_OBJ_KEEP;
 }
-
-#define BATTERY_JUMP_SPEED -500
-
-enum BatteryState
-{
-    BATTERY_IDLE = 0,
-    BATTERY_HOP = 1,
-    BATTERY_LEFT = 2,
-};
 
 /* It hops on its spot while it is near the screen. */
 u32 cart_battery_update(struct CartObj *obj, u32 unused1, u16 gravity, u32 unused3, u8 msg)

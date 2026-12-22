@@ -20,18 +20,6 @@
 
 struct TileRing;
 
-#define BOO_ANIM_CHASE 2
-#define BOO_ANIM_LIT 7
-
-enum BooState
-{
-    BOO_GONE = 0,
-    BOO_CHASE = 2,
-    BOO_FALL = 4,
-    BOO_POOF = 5,
-    BOO_IN_LIGHT = 6,
-};
-
 /* Makes a Boo with the puff it vanishes in. */
 struct CartObj *cart_boo_init(struct CartObj *obj, const struct CartSpawn *spawn, u16 kind)
 {

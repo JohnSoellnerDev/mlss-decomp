@@ -21,6 +21,18 @@ enum SignState
 #define SIGN_ANIM_DONE 0x2F
 #define SIGN_ANIM_ENDLESS_DONE 0x3C
 
+#define BOO_ANIM_CHASE 2
+#define BOO_ANIM_LIT 7
+
+enum BooState
+{
+    BOO_GONE = 0,
+    BOO_CHASE = 2,
+    BOO_FALL = 4,
+    BOO_POOF = 5,
+    BOO_IN_LIGHT = 6,
+};
+
 struct CartObj *cart_boo_init(struct CartObj *obj, const struct CartSpawn *spawn, u16 kind);
 u32 cart_boo_update(struct CartObj *obj, struct TileRing *ground, u16 gravity, struct Vec2 *scroll, u8 msg);
 struct CartObj *cart_mario_sign_init(struct CartObj *obj, const struct CartSpawn *spawn, u16 kind);

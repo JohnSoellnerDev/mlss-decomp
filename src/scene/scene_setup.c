@@ -13,6 +13,7 @@
 #include "minigame/jump_rope.h"
 #include "minigame/slot_puzzle.h"
 #include "minigame/stack_game.h"
+#include "scene/cart_common.h"
 #include "scene/digit_counter.h"
 #include "scene/obj_blocks.h"
 #include "scene/scene_obj.h"
@@ -792,43 +793,6 @@ void cart_game_free_level(struct CartGame *game)
         tile_ring_free_buffers(&game->tileBufs[j]);
 }
 
-/* Whether an object is on the screen or close to it */
-static inline s32 obj_in_view(struct CartGame *game, struct CartObj *obj)
-{
-    if (obj->pos.x >= game->scroll.x - (32 << 8) && obj->pos.x <= game->scroll.x + ((SCREEN_WIDTH + 32) << 8))
-        return 1;
-    return 0;
-}
-
-static inline s32 obj_is_near(struct CartObj *obj)
-{
-    return obj->flags & CART_OBJ_NEAR_SCREEN;
-}
-
-static inline void obj_set_near(struct CartObj *obj)
-{
-    obj->flags |= CART_OBJ_NEAR_SCREEN;
-}
-
-static inline void obj_clear_near(struct CartObj *obj)
-{
-    obj->flags &= ~CART_OBJ_NEAR_SCREEN;
-}
-
-/* Destroys an object of the level and frees its place */
-#define REMOVE_OBJ(i)                           \
-    {                                           \
-        struct CartObj *obj = game->objects[i]; \
-                                                \
-        if (obj != NULL)                        \
-            OBJ_CALL(obj, destroy, 3);          \
-        game->objects[i] = NULL;                \
-    }
-
-/* A frame of an object that stands on the ground of level `ground`, or the message it gets there */
-#define UPDATE_OBJ(obj, ground, msg) \
-    OBJ_CALL(obj, update, &game->tileBufs[ground], game->gravity, &game->scroll, msg)
-
 /* One frame of the level: Luigi drifts towards Mario, both brothers and all objects near the screen move,
  * and what touches a brother hurts him or is collected. Returns an enum CartResult. */
 s32 cart_game_update_objects(struct CartGame *game)
@@ -879,7 +843,7 @@ s32 cart_game_update_objects(struct CartGame *game)
 
         if (obj == NULL)
             continue;
-        if (obj_in_view(game, obj))
+        if (obj_in_view(&game->scroll, obj))
         {
             if (!obj_is_near(obj))
             {
