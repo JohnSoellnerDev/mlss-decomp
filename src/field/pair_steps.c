@@ -2,7 +2,6 @@
  * helpers. */
 
 #include "global.h"
-#include "struct/bit1_bits.h"
 #include "struct/room.h"
 #include "structs.h"
 #include "field/obj_child_forward.h"

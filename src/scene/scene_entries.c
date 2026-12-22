@@ -15,25 +15,6 @@
 #include "struct/room.h"
 #include "struct/field_obj.h"
 
-/* HitEntry.flags as bits, at its Room.hits offset (0x134) until hit_entry.h gains a bitfield union. */
-struct HitFlagsBits
-{
-    u8 solid : 1;   /* not an 0xA0 block: hit even when desc->unk54 != 1 */
-    u8 blocked : 1; /* its story flag (0x1360 + blockId) is set */
-    u8 rest : 6;
-} __attribute__((packed));
-
-struct HitFlagsView
-{
-    u8 filler0[0x134];
-
-    struct
-    {
-        struct HitFlagsBits flags;
-        u8 filler1[0xC - 1];
-    } hits[16];
-};
-
 // Finds or allocates OBJ palette slots for palette `palId` (bank in its top nibble, else `bank`)
 // and copies it into the palette buffer unless `noCopy`; `slot` -1 takes any free slot.
 // Writes the mask of the slots used to *slotMask.
@@ -215,9 +196,8 @@ void build_object_table(struct Room *room)
             break;
         case 0xA0:
         case 0xC0:
-            ((struct HitFlagsView *)room)->hits[room->hitCount].flags.solid = (type != 0xA0);
-            ((struct HitFlagsView *)room)->hits[room->hitCount].flags.blocked =
-                test_flag(gSaveData->roomFlags, NULL, blockId + 0x1360);
+            room->hits[room->hitCount].solid = (type != 0xA0);
+            room->hits[room->hitCount].hit = test_flag(gSaveData->roomFlags, NULL, blockId + 0x1360);
             room->hits[room->hitCount].tileX = block[1];
             room->hits[room->hitCount].tileY = block[2];
             room->hits[room->hitCount].tileZ = tag =

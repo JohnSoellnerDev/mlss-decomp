@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/room.h"
 #include "struct/sprite.h"
-#include "struct/bit1_bits.h"
 #include "structs.h"
 #include "system/ram_routines.h"
 #include "field/map_loader.h"

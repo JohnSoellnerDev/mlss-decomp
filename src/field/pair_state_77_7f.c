@@ -196,12 +196,12 @@ void pair_state_7a_7f(struct Room *obj)
         child_forward_obj_step_motion(obj->subA, obj->entries);
         child_forward_obj_step_motion(obj->subB, obj->entries);
         {
-            u8 *fa = &FIELD_OBJ_BYTE(obj->subA, 0x353);
+            struct FieldObj *subA = obj->subA;
 
-            if ((*fa & 0x80) || obj->subB->u.bro.wasInZone)
+            if (subA->u.bro.wasInZone || obj->subB->u.bro.wasInZone)
             {
                 obj->subB->u.bro.wasInZone = 1;
-                ((struct Bits8 *)fa)->b7 = 1;
+                subA->u.bro.wasInZone = 1;
             }
         }
         {

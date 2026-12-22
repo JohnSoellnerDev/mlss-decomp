@@ -1,7 +1,6 @@
 /* Pair move starts for states 0x3B to 0x51, the pair jump step and the B-part climb states. */
 
 #include "global.h"
-#include "struct/bit1_bits.h"
 #include "struct/hit_entry.h"
 #include "struct/room.h"
 #include "struct/field_obj.h"
@@ -88,7 +87,7 @@ void pair_sub_jump_state_3e(struct Room *obj, struct FieldObj *sub)
     if (blockIndex != -1 && !(blockIndex & 0x80))
     {
         block = &obj->hits[blockIndex];
-        ((struct Bit1Bits *)&block->flags)->bit1 = 1;
+        block->hit = 1;
         indexHi = block->data[7] << 8;
         drop = drop_roll(block->data[6] | indexHi, block->data[0], sub->index);
         dropItem = drop & 0xF;
@@ -100,7 +99,7 @@ void pair_sub_jump_state_3e(struct Room *obj, struct FieldObj *sub)
         if (dropGiven)
         {
             set_flag(gSaveData->roomFlags, NULL, block->half4 + 0x1360, 1);
-            if (!(block->flags & 1))
+            if (!(block->solid))
             {
                 struct MapTile *tile = tile_ptr_at(obj->map, block->tileX, block->tileY);
                 layer3_entries_by_group(obj->map, tile->layers);

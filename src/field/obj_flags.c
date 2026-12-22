@@ -28,7 +28,7 @@ static inline void obj_alloc_entry_inl(struct FieldObj *obj, u8 mode)
             shift++;
         obj->entry =
             sprite_alloc(obj->spriteTable, mode, obj->entrySprite, (u8)(shift + 0x10), 0xFFFF, 0xFFFF);
-        ((struct Flags216Bits *)&FIELD_OBJ_BYTE(obj, 0x216))->entry = 1;
+        obj->entryAllocated = 1;
     }
 }
 

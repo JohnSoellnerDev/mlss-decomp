@@ -8,7 +8,6 @@
 #include "struct/room_exit.h"
 #include "struct/obj_list_head.h"
 #include "struct/sys.h"
-#include "struct/bit1_bits.h"
 #include "field/obj_flags.h"
 #include "hero/hero_follow.h"
 #include "field/obj_boxes.h"
@@ -1758,7 +1757,7 @@ void set_sub_pair_mode(struct Room *obj, u8 a, u8 b, u8 c)
     {
         if (obj->pairMove == PAIR_MOVE_5 || obj->pairMove == PAIR_MOVE_6 || obj->pairMove == PAIR_MOVE_7)
             pair_set_mode(obj, PAIR_MOVE_NONE, 0);
-        /* Clear bit 4, put a in bit 6 and c in bit 7, set bit 0; b goes to unk20B_1. */
+        /* together = 0, switching = a, unk208_7 = c, maySwitch = 1; unk20B_1 = b */
         {
             struct Bits8H *f = (struct Bits8H *)&ROOM_BYTE(obj, 0x208);
 
@@ -1769,18 +1768,18 @@ void set_sub_pair_mode(struct Room *obj, u8 a, u8 b, u8 c)
         }
         ((struct Bits8H *)&ROOM_BYTE(obj, 0x20B))->b1 = b;
         {
-            struct Bits8 *bits = (struct Bits8 *)&FIELD_OBJ_BYTE(obj->subA, 0x20C);
+            struct FieldObj *sub = obj->subA;
 
-            bits->b5 = 0;
-            bits->b7 = 0;
-            bits->b6 = 0;
+            sub->solidToBros = 0;
+            sub->touchable = 0;
+            sub->stoppedByBros = 0;
         }
         {
-            struct Bits8 *bits = (struct Bits8 *)&FIELD_OBJ_BYTE(obj->subB, 0x20C);
+            struct FieldObj *sub = obj->subB;
 
-            bits->b5 = 0;
-            bits->b7 = 0;
-            bits->b6 = 0;
+            sub->solidToBros = 0;
+            sub->touchable = 0;
+            sub->stoppedByBros = 0;
         }
         obj->subB->sprite->animSpeed = 0x10;
         obj->subB->u.bro.slot->savedPosB[0] = obj->subB->u.bro.slot->listPos[0];

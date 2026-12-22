@@ -115,13 +115,13 @@ u32 obj_find_hit_entry(struct Room *obj, struct FieldObj *entry)
         tag = t >> 11;
         for (i = 0; i < obj->hitCount; e++, i++)
         {
-            if (e->flags & 2)
+            if (e->hit)
                 continue;
             if (entry->zOffset != 0)
                 continue;
             if (tag != e->tileZ)
                 continue;
-            if (entry->index != 1 && !(e->flags & 1))
+            if (entry->index != 1 && !e->solid)
                 continue;
             left = e->tileX << 4;
             right = left + 0xF;

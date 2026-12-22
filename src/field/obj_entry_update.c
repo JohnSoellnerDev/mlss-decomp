@@ -307,15 +307,6 @@ static inline u32 zone_script(struct RoomZone *zone)
     return (zone->script[3] << 24) | (zone->script[2] << 16) | (zone->script[1] << 8) | zone->script[0];
 }
 
-/* Two halfwords of the pair that obj_update_entry copies each frame. */
-struct PairHalves
-{
-    u8 filler0[0x27A];
-    u16 h27A;
-    u8 filler27C[0x282 - 0x27C];
-    u16 h282;
-};
-
 u8 object_mode_check(void *obj);
 void apply_anim_state(void *actor, void *obj, void *src);
 void obj_reset_sprites_and_state(void *obj, u32 mode, void *lead, void *other, ByteArg flag);
@@ -601,8 +592,8 @@ void obj_update_entry(struct Task *task)
         }
     }
 tail:
-    ((struct PairHalves *)obj)->h282 = obj->scrollX;
-    ((struct PairHalves *)obj)->h282 = obj->scrollX;
+    obj->prevScrollX = obj->scrollX;
+    obj->prevScrollX = obj->scrollX;
     entries = obj->entries;
     n = obj->entryCount;
     shots = obj->shots;

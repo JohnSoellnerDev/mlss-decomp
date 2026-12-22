@@ -689,7 +689,7 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
     if (obj->zOffset > 0 && obj->jumpFrame == -1 && obj->followsFloor && obj->standingOn == -1 &&
         cellStep == 0)
     {
-        if (obj->zOffset <= obj->moveSpeed && ((struct GroundBits *)&FIELD_OBJ_BYTE(obj, 0x26))->art)
+        if (obj->zOffset <= obj->moveSpeed && (FIELD_OBJ_BYTE(obj, 0x26) & 0x30) /* layers */)
             obj->zOffset = 0;
         else
             obj_init_motion(obj, 0, -1, obj->moveSpeed);

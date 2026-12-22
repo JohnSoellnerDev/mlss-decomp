@@ -29,26 +29,6 @@ struct Lo3BitsU
     u32 rest : 5;
 } __attribute__((packed));
 
-/* PairSub's flag bytes seen as bitfields. */
-struct PairPartBits
-{
-    u8 filler0[0x24];
-    struct Lo3BitsP cell24;
-    u8 filler25[0x4C - 0x25];
-    struct Lo3BitsP prevCell4C; /* cell24 of the previous state slot */
-    u8 filler4D[0x20D - 0x4D];
-    struct Bits8P flags20D;
-    u8 filler20E;
-    struct Bits8P flags20F;
-    struct Bits8P flags210;
-    u8 filler211[0x214 - 0x211];
-    struct Lo3BitsP state214;
-    u8 filler215[0x2B6 - 0x215];
-    struct Bits8P flags2B6;
-};
-
-#define PART_BITS(p) ((struct PairPartBits *)(p))
-
 static inline void set_bit1_26A(struct Room *obj, u32 v)
 {
     obj->unk26A_1 = v;
@@ -283,7 +263,7 @@ void pair_state_a1_b2_step(struct Room *obj)
             obj->subA->stoppedByTiles = 1;
             obj->subA->followsFloor = 1;
             obj->subA->airborne = 0;
-            PART_BITS(obj->subB)->flags20F.b2 = PART_BITS(obj->subA)->flags20F.b2 = 1;
+            obj->subB->hasShadow = obj->subA->hasShadow = 1;
         }
     }
 
@@ -297,9 +277,9 @@ void pair_state_a1_b2_step(struct Room *obj)
         obj->timer26E += obj->subA->speedX;
         if (obj->timer26E <= 0x1FFF)
             goto L_post;
-        PART_BITS(obj->subB)->flags20D.b3 = PART_BITS(obj->subA)->flags20D.b3 = 1;
-        PART_BITS(obj->subB)->flags20D.b5 = PART_BITS(obj->subA)->flags20D.b5 = 1;
-        PART_BITS(obj->subB)->flags210.b3 = PART_BITS(obj->subA)->flags210.b3 = 0;
+        obj->subB->stoppedByTiles = obj->subA->stoppedByTiles = 1;
+        obj->subB->airborne = obj->subA->airborne = 1;
+        obj->subB->blockedByOpenTop = obj->subA->blockedByOpenTop = 0;
         obj->subA->moveSpeed = obj->subA->walkSpeed = 0;
         obj->subB->action = obj->subA->action = 0xA2;
         OBJ_CALL(obj->subB, syncFacing, 1);
@@ -321,7 +301,7 @@ void pair_state_a1_b2_step(struct Room *obj)
             goto L_post;
         obj_set_id(obj->subB, 0x1038);
         obj_set_id(obj->subA, 0x1050);
-        PART_BITS(obj->subB)->flags20D.b5 = PART_BITS(obj->subA)->flags20D.b5 = 0;
+        obj->subB->airborne = obj->subA->airborne = 0;
         obj->subB->action = obj->subA->action = 0xA4;
         /* fall through */
     case 3:
@@ -437,20 +417,20 @@ void pair_state_a1_b2_step(struct Room *obj)
             if (oldTurn <= 0x1554)
             {
                 if (obj->turned > 0x1554)
-                    PART_BITS(obj->subA)->cell24.lo3 = obj->turnFrom / 32 + 1;
+                    obj->subA->dir = obj->turnFrom / 32 + 1;
             }
             else if (oldTurn <= 0x3554 && obj->turned > 0x3554)
-                PART_BITS(obj->subA)->cell24.lo3 = obj->turnFrom / 32 + 2;
+                obj->subA->dir = obj->turnFrom / 32 + 2;
         }
         else
         {
             if (oldTurn > -0x1555)
             {
                 if (obj->turned <= -0x1555)
-                    PART_BITS(obj->subA)->cell24.lo3 = obj->turnFrom / 32 - 1;
+                    obj->subA->dir = obj->turnFrom / 32 - 1;
             }
             else if (oldTurn > -0x3555 && obj->turned <= -0x3555)
-                PART_BITS(obj->subA)->cell24.lo3 = obj->turnFrom / 32 - 2;
+                obj->subA->dir = obj->turnFrom / 32 - 2;
         }
         if (obj->turnAngle > 0 && (obj->turnAngle << 8) <= obj->turned)
             goto L_788;
@@ -459,7 +439,7 @@ void pair_state_a1_b2_step(struct Room *obj)
         goto L_7ca;
     L_788:
         obj->subA->heading = obj->turnFrom + obj->turnAngle;
-        PART_BITS(obj->subA)->cell24.lo3 = obj->subA->heading >> 5;
+        obj->subA->dir = obj->subA->heading >> 5;
         obj->turnAngle = 0;
         obj->turnSpeed = 0;
         obj->turned = 0;
@@ -489,8 +469,7 @@ void pair_state_a1_b2_step(struct Room *obj)
                 obj->subB->action = obj->subA->action = 0xA5;
             break;
         }
-        if ((s16)obj->subA->action == obj->subA->prev.action &&
-            PART_BITS(obj->subA)->cell24.lo3 == PART_BITS(obj->subA)->prevCell4C.lo3)
+        if ((s16)obj->subA->action == obj->subA->prev.action && obj->subA->dir == obj->subA->prev.dir)
             goto L_post;
         OBJ_CALL(obj->subA, syncFacing, 1);
         OBJ_CALL(obj->subB, syncFacing, 1);
@@ -569,8 +548,8 @@ void pair_state_a1_b2_step(struct Room *obj)
         child_forward_obj_step_motion(obj->subA, obj->entries);
         if (obj->timer26E > 0x4FFF)
         {
-            PART_BITS(obj->subB)->flags210.b3 = PART_BITS(obj->subA)->flags210.b3 = 1;
-            PART_BITS(obj->subB)->flags20D.b5 = PART_BITS(obj->subA)->flags20D.b5 = 0;
+            obj->subB->blockedByOpenTop = obj->subA->blockedByOpenTop = 1;
+            obj->subB->airborne = obj->subA->airborne = 0;
             obj->subA->state = 3;
             obj_set_id(obj->subB, 0x1001);
             contacts_obj_start_move(obj->subB, 2, 1, -(gSineTable[obj->subA->heading] * 24) / 0x4000,
@@ -648,10 +627,10 @@ void pair_state_a1_b2_step(struct Room *obj)
             contacts_obj_start_move(obj->subB, 1, 0, px / 256, py / 256, 0, obj->subB->moveSpeed);
         }
         {
-            struct PairPartBits *bits = PART_BITS(obj->subB);
+            struct FieldObj *subB = obj->subB;
 
-            bits->flags2B6.b7 = 1;
-            bits->flags2B6.b6 = 1;
+            subB->moveStopsAtTiles = 1;
+            subB->moveStopsAtObjs = 1;
         }
         obj->subA->u.bro.busy = 1;
         obj->subA->speedX = obj->subA->speedY = 0;
@@ -767,7 +746,7 @@ L_3b4:
     obj->subB->posY = obj->subA->posY;
     obj->subB->posZ = obj->subA->posZ;
     obj->subB->zOffset = obj->subA->zOffset;
-    PART_BITS(obj->subB)->cell24.lo3 = PART_BITS(obj->subA)->cell24.lo3;
+    obj->subB->dir = obj->subA->dir;
     obj->subB->heading = obj->subA->heading;
 L_adv:
     obj_advance_motion(obj->subA);

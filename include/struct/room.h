@@ -248,7 +248,8 @@ struct Room
     u16 scrollY;
     s16 camX;
     s16 camY;
-    u8 filler282[0x286 - 0x282];
+    u16 prevScrollX;
+    u8 filler284[2];
     u16 mapWidth; /* pixels */
     u16 mapHeight;
     /* The camera moves when the bro it follows leaves this part of the screen */

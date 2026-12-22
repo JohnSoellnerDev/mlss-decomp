@@ -2,7 +2,6 @@
 
 #include "global.h"
 #include "struct/room.h"
-#include "struct/bit1_bits.h"
 #include "struct/pair_vt_slot.h"
 #include "struct/vt_slot.h"
 #include "structs.h"

@@ -7,7 +7,6 @@
 #include "struct/layer3_info.h"
 #include "struct/script.h"
 #include "struct/task.h"
-#include "struct/bit1_bits.h"
 #include "struct/sys.h"
 #include "text/text_window.h"
 #include "scene/scene_modes.h"
@@ -403,7 +402,7 @@ u32 check_object_condition(struct ScriptTask *owner, struct ScriptThread *thread
         {
             thread->pc = *cmds;
         }
-        ((struct Bit1Bits *)((u8 *)SCRIPT_ROOM(owner) + 0xF8))->bit1 = 0;
+        SCRIPT_ROOM(owner)->fromSave = 0;
         break;
     case 7:
         if ((*((u8 *)SCRIPT_ROOM(owner) + 0x2B8) & 0x40) != 0)

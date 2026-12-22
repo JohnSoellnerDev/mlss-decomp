@@ -43,18 +43,6 @@ struct Bits8
     u8 b7 : 1;
 } __attribute__((packed));
 
-struct Bits8P
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5 : 1;
-    u8 b6 : 1;
-    u8 b7 : 1;
-} __attribute__((packed));
-
 /* a count355 value and the record to load when the counter reaches it */
 struct CountRecord
 {
@@ -102,15 +90,6 @@ struct FxRec
     u16 unkE;
 };
 
-struct GroundBits
-{
-    u8 bit0 : 1;
-    u8 onTile : 1;
-    u8 side : 2;
-    u8 art : 2;
-    u8 hi : 2;
-} __attribute__((packed));
-
 /* PairSub.dir24 and the byte after it read as a halfword: a two-bit field at bit 7 */
 struct Input24Half
 {
@@ -126,12 +105,6 @@ struct LayoutPos
     u8 text;
     u8 filler3;
 };
-
-struct Lo3BitsP
-{
-    u8 lo3 : 3;
-    u8 rest : 5;
-} __attribute__((packed));
 
 struct Lo4Bits
 {
