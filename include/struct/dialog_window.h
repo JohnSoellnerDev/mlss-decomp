@@ -54,6 +54,13 @@ struct DialogFrame
     s32 height;
 };
 
+/* The point on the screen a text comes from: the tail of the window points at it. */
+struct DialogSpot
+{
+    s32 x;
+    s32 y;
+};
+
 /* A text window on a BG layer that prints its text one character a frame (dialog_step). Its tiles
    are drawn in a RAM buffer and copied to the char block, the drawing routines run from RAM. */
 struct DialogWindow

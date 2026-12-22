@@ -486,23 +486,15 @@ u32 mini_obj_run_script(struct MiniObj *obj)
 /* A jump of `height` pixels, negative is up. oneWay makes it half an arc: a rise that stays up, or a drop. */
 void mini_obj_start_jump(struct MiniObj *obj, s32 height, s32 length, u8 oneWay)
 {
-    s16 *jumpLength;
-    u16 *flags;
-    register s32 zero asm("r6");
-
-    jumpLength = &obj->duration;
-    zero = 0;
-    *jumpLength = length | zero;
-    zero = 0;
+    obj->duration = length;
     if (oneWay)
     {
-        obj->jumpCurve = DIV((*jumpLength * *jumpLength) << 8, height);
+        obj->jumpCurve = DIV(((s16)obj->duration * (s16)obj->duration) << 8, height);
         if (height < 0)
         {
             obj->jumpPeak = height << 8;
             obj->anim = MINI_OBJ_ANIM_JUMP_UP;
-            flags = &obj->jumpFlags;
-            *flags |= MINI_OBJ_JUMP_RISING;
+            obj->jumpFlags |= MINI_OBJ_JUMP_RISING;
         }
         else
         {
@@ -521,10 +513,9 @@ void mini_obj_start_jump(struct MiniObj *obj, s32 height, s32 length, u8 oneWay)
         obj->jumpCurve = DIV((half * half) << 8, height);
         obj->jumpPeak = height << 8;
         obj->anim = MINI_OBJ_ANIM_JUMP_UP;
-        flags = &obj->jumpFlags;
-        *flags |= MINI_OBJ_JUMP_RISING | MINI_OBJ_JUMP_ACTIVE;
-        *flags |= zero;
-        *flags &= ~MINI_OBJ_JUMP_ONE_WAY;
+        obj->jumpFlags |= MINI_OBJ_JUMP_RISING | MINI_OBJ_JUMP_ACTIVE;
+        obj->jumpFlags |= oneWay;
+        obj->jumpFlags &= ~MINI_OBJ_JUMP_ONE_WAY;
     }
 }
 
@@ -1193,84 +1184,82 @@ struct MiniObjList *mini_obj_list_init(struct MiniObjList *list)
     return list;
 }
 
-void mini_obj_set_move(struct MiniObj *obj, u32 a, u32 b, u32 c, SlotFlagArg flag)
+void mini_obj_set_move(struct MiniObj *obj, u32 x, u32 y, u32 z, SlotFlagArg eased)
 {
-    u32 flagValue = flag.value;
+    u32 isEased = eased.value;
 
     obj->jumpFlags &= ~(MINI_OBJ_MOVE_EASED | MINI_OBJ_JUMP_ACTIVE);
     vec3_copy(&obj->start, &obj->pos);
-    vec3_set(&obj->target, a, b, c);
-    if (flagValue != 0)
+    vec3_set(&obj->target, x, y, z);
+    if (isEased)
     {
         obj->jumpFlags |= MINI_OBJ_MOVE_EASED;
     }
 }
 
-void mini_obj_set_state(struct MiniObj *obj, u32 mode, u32 offset)
+void mini_obj_set_state(struct MiniObj *obj, u32 state, u32 frames)
 {
     obj->time = 0;
-    obj->duration = offset;
+    obj->duration = frames;
     obj->script = gMiniObjEndScript;
     obj->scriptPos = 0;
-    obj->state = mode;
+    obj->state = state;
 }
 
-void mini_obj_jump_to(struct MiniObj *obj, u32 homeX, u32 homeY, u32 homeZ, u32 dist, u32 target,
-                      ByteArg homeFlag, ByteArg oneWay)
+void mini_obj_jump_to(struct MiniObj *obj, u32 x, u32 y, u32 z, u32 height, u32 frames, ByteArg eased,
+                      ByteArg oneWay)
 {
-    u8 f = homeFlag.value;
-    u32 ram = oneWay.value;
+    u8 isEased = eased.value;
+    u32 isOneWay = oneWay.value;
 
-    mini_obj_set_move(obj, homeX, homeY, homeZ, f);
-    mini_obj_start_jump(obj, dist, target, ram);
-    mini_obj_set_state(obj, MINI_OBJ_JUMP_AND_MOVE, target);
+    mini_obj_set_move(obj, x, y, z, isEased);
+    mini_obj_start_jump(obj, height, frames, isOneWay);
+    mini_obj_set_state(obj, MINI_OBJ_JUMP_AND_MOVE, frames);
 }
 
-void mini_obj_move_to(struct MiniObj *obj, u32 homeX, u32 homeY, u32 homeZ, u32 offset, ByteArg homeFlag)
+void mini_obj_move_to(struct MiniObj *obj, u32 x, u32 y, u32 z, u32 frames, SlotFlagArg eased)
 {
-    mini_obj_set_move(obj, homeX, homeY, homeZ, homeFlag.value);
-    mini_obj_set_state(obj, MINI_OBJ_MOVE, offset);
+    u8 isEased = eased.value;
+
+    mini_obj_set_move(obj, x, y, z, isEased);
+    mini_obj_set_state(obj, MINI_OBJ_MOVE, frames);
 }
 
-void mini_obj_jump(struct MiniObj *obj, u32 height, u32 length, u8 oneWay)
+void mini_obj_jump(struct MiniObj *obj, u32 height, u32 frames, u8 oneWay)
 {
-    mini_obj_start_jump(obj, height, length, oneWay);
-    mini_obj_set_state(obj, MINI_OBJ_JUMP, length);
+    mini_obj_start_jump(obj, height, frames, oneWay);
+    mini_obj_set_state(obj, MINI_OBJ_JUMP, frames);
 }
 
-void mini_obj_wait(struct MiniObj *obj, u32 offset)
+void mini_obj_wait(struct MiniObj *obj, u32 frames)
 {
-    mini_obj_set_state(obj, MINI_OBJ_WAIT, offset);
+    mini_obj_set_state(obj, MINI_OBJ_WAIT, frames);
 }
 
-void mini_obj_set_script(struct MiniObj *obj, const void *table)
+void mini_obj_set_script(struct MiniObj *obj, const void *script)
 {
-    obj->script = table;
+    obj->script = script;
     obj->scriptPos = 0;
 }
 
-u32 mini_obj_run_new_script(struct MiniObj *obj, const void *table)
+u32 mini_obj_run_new_script(struct MiniObj *obj, const void *script)
 {
-    play_script(obj, table);
+    play_script(obj, script);
     return mini_obj_run_script(obj);
 }
 
-void mini_obj_start_script(struct MiniObj *obj, const void *table)
+void mini_obj_start_script(struct MiniObj *obj, const void *script)
 {
-    play_script(obj, table);
+    play_script(obj, script);
 }
 
 u8 mini_obj_is_done(struct MiniObj *obj)
 {
     if (obj->script == NULL)
-    {
-        return 1;
-    }
-    if (obj->state == 1)
-    {
-        return 1;
-    }
-    return 0;
+        return TRUE;
+    if (obj->state == MINI_OBJ_STOPPED)
+        return TRUE;
+    return FALSE;
 }
 
 void mini_obj_hide(struct MiniObj *obj)
@@ -1330,9 +1319,9 @@ void mini_obj_create_sprite(struct MiniObj *obj, u32 bank, u32 index, u32 withSi
     obj->shadow = NULL;
 }
 
-void mini_obj_set_records(struct MiniObj *obj, const u8 *table)
+void mini_obj_set_records(struct MiniObj *obj, const u8 *records)
 {
-    obj->records = table;
+    obj->records = records;
 }
 
 void mini_obj_destroy(struct MiniObj *obj, u32 flags)

@@ -27,8 +27,15 @@
 #include "struct/task.h"
 #include "struct/sprite.h"
 
+/* What is said in the game: offsets for LANG_TEXT */
+#define TEXT_STACHE_WELCOME 0x11C824 /* "our most popular machine" */
+#define TEXT_STACHE_PRESS_START 0x11C838 /* "to view the rules" */
+#define TEXT_STACHE_CONGRATULATIONS 0x11C860
+#define TEXT_STACHE_GOODBYE 0x11C874
+#define TEXT_STACHE_ASK_AGAIN 0x11C9A0
+#define TEXT_STACHE_HIGH_SCORE 0x11C9B4
+
 extern const u8 gHeapTagStacheScoreDigit[];
-void mini_obj_move_to(struct MiniObj *obj, u32 x, u32 y, u32 z, u32 offset, SlotFlagArg flag);
 
 /* A two-digit counter of digit sprites (stache_clock_step): the value counts down one a
  * second, and each digit sprite rolls down to its new digit. */
@@ -1182,14 +1189,14 @@ void stache_game_intro(struct StacheGame *game)
             r = game_flag_get(0x1F1);
             if (r == 0)
             {
-                dialog_say(game->window, LANG_TEXT(0x11C824), game->host->sprite->x - 8,
+                dialog_say(game->window, LANG_TEXT(TEXT_STACHE_WELCOME), game->host->sprite->x - 8,
                            game->host->sprite->y - 0x10, 0);
                 sprite_set_anim(game->host->sprite, 0xB, 0, NULL, 0);
                 game->step = 3;
             }
             else
             {
-                dialog_say(game->window, LANG_TEXT(0x11C838), game->host->sprite->x - 8,
+                dialog_say(game->window, LANG_TEXT(TEXT_STACHE_PRESS_START), game->host->sprite->x - 8,
                            game->host->sprite->y - 0x10, 0);
                 sprite_set_anim(game->host->sprite, 0xB, 0, NULL, 0);
                 game->step = 4;
@@ -1201,7 +1208,7 @@ void stache_game_intro(struct StacheGame *game)
         if (r == 0)
         {
             dialog_close(game->window, 0);
-            dialog_say(game->window, LANG_TEXT(0x11C838), game->host->sprite->x - 8,
+            dialog_say(game->window, LANG_TEXT(TEXT_STACHE_PRESS_START), game->host->sprite->x - 8,
                        game->host->sprite->y - 0x10, 0);
             sprite_set_anim(game->host->sprite, 0xB, 0, NULL, 0);
             game->step = 4;
@@ -1493,14 +1500,14 @@ void stache_game_results(struct StacheGame *game)
                 if (!r)
                 {
                     game_flag_set(0x1F1, 1);
-                    dialog_say(game->window, LANG_TEXT(0x11C860), game->host->sprite->x - 8,
-                               game->host->sprite->y - 0x10, r);
+                    dialog_say(game->window, LANG_TEXT(TEXT_STACHE_CONGRATULATIONS),
+                               game->host->sprite->x - 8, game->host->sprite->y - 0x10, r);
                     sprite_set_anim(game->host->sprite, 0xB, 0, NULL, r);
                     game->step = 8;
                 }
                 else
                 {
-                    dialog_say(game->window, LANG_TEXT(0x11C9B4), game->host->sprite->x - 8,
+                    dialog_say(game->window, LANG_TEXT(TEXT_STACHE_HIGH_SCORE), game->host->sprite->x - 8,
                                game->host->sprite->y - 0x10, 0);
                     sprite_set_anim(game->host->sprite, 0xB, 0, NULL, 0);
                     game->step = 7;
@@ -1508,7 +1515,7 @@ void stache_game_results(struct StacheGame *game)
             }
             else
             {
-                dialog_say(game->window, LANG_TEXT(0x11C9A0), game->host->sprite->x - 8,
+                dialog_say(game->window, LANG_TEXT(TEXT_STACHE_ASK_AGAIN), game->host->sprite->x - 8,
                            game->host->sprite->y - 0x10, 0);
                 sprite_set_anim(game->host->sprite, 0xB, 0, NULL, 0);
                 game->step = 7;
@@ -1528,7 +1535,7 @@ void stache_game_results(struct StacheGame *game)
         case DIALOG_CANCEL:
             sprite_set_anim(game->host->sprite, 0xB, 0, NULL, 0);
             dialog_close(game->window, 0);
-            dialog_say(game->window, LANG_TEXT(0x11C874), game->host->sprite->x - 8,
+            dialog_say(game->window, LANG_TEXT(TEXT_STACHE_GOODBYE), game->host->sprite->x - 8,
                        game->host->sprite->y - 0x10, 0);
             game->step = 8;
             break;

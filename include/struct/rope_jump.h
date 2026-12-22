@@ -91,4 +91,31 @@ struct BorderJump
 #define BORDER_JUMP_LEVELS 5
 #define BORDER_JUMP_FINAL_PATTERNS 4 // patterns of level 5 (gBorderTurner0Patterns[0..3])
 
+/* What is said in the game: offsets for LANG_TEXT */
+#define TEXT_BORDER_SURPRISE 0x11C040 /* "Talk about a nice surprise!" */
+#define TEXT_BORDER_MEMORIES 0x11C054
+#define TEXT_BORDER_LET_YOU_PASS 0x11C07C
+#define TEXT_BORDER_CANT_LET_YOU_IN 0x11C090
+#define TEXT_BORDER_RULES 0x11C0A4 /* "Just jump to avoid touching the royal Border Line!" */
+#define TEXT_BORDER_RULES_FLAG 0x11C0B8 /* "until that flag reaches the top of the flagpole" */
+#define TEXT_BORDER_PRACTICE_FIRST 0x11C0CC
+#define TEXT_BORDER_MARIO_JUMP 0x11C0E0 /* "OK, Mario, you go first." */
+#define TEXT_BORDER_OK 0x11C0F4
+#define TEXT_BORDER_NOT_YOUR_TURN 0x11C108
+#define TEXT_BORDER_LUIGI_JUMP 0x11C11C /* "Next it's your turn" */
+#define TEXT_BORDER_TAKE_A_BREAK 0x11C130 /* to Mario */
+#define TEXT_BORDER_MARIO_ROPE 0x11C144 /* "try to jump the royal Border Line" */
+#define TEXT_BORDER_LUIGI_ROPE 0x11C158
+#define TEXT_BORDER_INCREDIBLE 0x11C16C
+#define TEXT_BORDER_FAILURE 0x11C180
+#define TEXT_BORDER_BOTH_ROPE 0x11C194
+#define TEXT_BORDER_PRACTICE_OVER 0x11C1A8
+#define TEXT_BORDER_LATER 0x11C1E4
+#define TEXT_BORDER_ASK_LEVEL1 0x11C8B0 /* "Want to do the Border Jump?" */
+#define TEXT_BORDER_ASK_LEVEL2 0x11C8C4 /* "Border Jump 2" */
+#define TEXT_BORDER_ASK_LEVEL3 0x11C8D8 /* "Super Border Jump" */
+#define TEXT_BORDER_ASK_LEVEL4 0x11C8EC /* "Super Border Jump Sunshine" */
+#define TEXT_BORDER_ASK_WHICH 0x11C900 /* "Want to play?" */
+#define TEXT_BORDER_ASK_LEVEL5 0x11C914 /* "Complete Border Jump" */
+
 #endif // GUARD_ROPE_JUMP_H

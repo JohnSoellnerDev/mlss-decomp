@@ -2,15 +2,57 @@
 #define GUARD_MINIGAME_SLOT_PUZZLE_H
 
 #include "global.h"
+#include "actor/tween_groups.h"
 #include "struct/dialog_window.h"
 #include "struct/mini_obj.h"
 #include "struct/task.h"
 
-/* The slot puzzle: a 6x6 board of pieces with some cells empty. Mario stands above it and slides
- * columns, Luigi stands beside it and slides rows; a line of six equal pieces is cleared and dealt
+/* Bink's game "Barrel": a board of 6x6 cells, some of them empty. Mario stands above it and slides columns,
+ * Luigi stands beside it and slides rows; a line of six barrels of the same color is cleared and thrown in
  * again. */
 
 #define BARREL_BOARD_SIZE 6
+
+/* The place of a cell's barrel, 1/256 px */
+#define BARREL_CELL 0x1000
+#define BARREL_X(column) ((column) * BARREL_CELL + 0x4600)
+#define BARREL_Y(row) ((row) * BARREL_CELL + 0x3A00)
+#define BARREL_BELOW_SCREEN_Y 0x9A00
+/* Bink's hands, where a barrel starts its flight */
+#define BINK_THROW_X 0xC800
+#define BINK_THROW_Y 0x3400
+/* Mario walks above the board and Luigi at its left. */
+#define BARREL_MARIO_X(column) ((column) * BARREL_CELL + 0x4800)
+#define BARREL_MARIO_Y 0x2400
+#define BARREL_LUIGI_X 0x3000
+#define BARREL_LUIGI_Y(row) ((row) * BARREL_CELL + 0x3C00)
+
+#define SPRITE_BARREL_GAME 0x5009
+
+/* The animations of SPRITE_BARREL_GAME; the first ones are the barrels by their color. */
+enum BarrelAnim
+{
+    BARREL_ANIM_ROLL = 4, /* a barrel that leaves a cleared line */
+    BARREL_ANIM_BINK,
+    BARREL_ANIM_BINK_THROW,
+    BARREL_ANIM_BINK_WAIT,
+    BARREL_ANIM_BINK_CHEER,
+    BARREL_ANIM_COLUMN_MARK = 16,
+    BARREL_ANIM_ROW_MARK
+};
+
+/* Where a barrel is on its way (MiniObj.frame) */
+enum BarrelStep
+{
+    BARREL_AT_REST,
+    BARREL_UNDER_WAY, /* dealt, or leaving a cleared line */
+    BARREL_THROWN_IN  /* to the first cell of its line, from where it rolls on */
+};
+
+#define SE_BARREL_ROW_CLEARED 0x7A
+#define SE_BARREL_COLUMN_CLEARED 0x7B
+#define SE_BARREL_SLIDE 0x97 /* repeats until it is stopped */
+#define SE_BARREL_THROW 0xA7
 
 /* A brother who picks a line of the board: Mario a column, Luigi a row */
 struct BarrelBro
@@ -47,8 +89,8 @@ struct BarrelMarks
 
 struct BarrelBoard
 {
-    struct MiniObj *dealer; /* throws in the pieces; the texts show above it */
-    struct MiniObj *cheer; /* comes in after three or four lines at once */
+    struct MiniObj *bink; /* throws in the barrels; the texts show above him */
+    struct MiniObj *cheeringBink; /* comes in after three or four lines at once */
     struct MiniObj *pieces[BARREL_BOARD_SIZE][BARREL_BOARD_SIZE];
     u8 filler98[0x10];
     /* Frames until the next step of each moving row and column. While the board is dealt the first three
@@ -62,6 +104,10 @@ struct BarrelBoard
     u16 soundOn; /* the sliding sound is playing */
     u8 values[BARREL_BOARD_SIZE][BARREL_BOARD_SIZE]; /* 1..5, 0: empty */
 };
+
+#define DEAL_TIME(board) ((board)->timers[BARREL_COLUMNS][0])
+#define DEAL_ROW(board) ((board)->timers[BARREL_COLUMNS][1])
+#define DEAL_COLUMN(board) ((board)->timers[BARREL_COLUMNS][2])
 
 /* BarrelBoard.flags */
 #define BARREL_BOARD_ROW 0x0001 /* a row slides or is cleared */
@@ -120,9 +166,60 @@ struct BarrelGame
 
 #define BARREL_GAME_WIN_SCORE 10
 #define BARREL_GAME_SECONDS 180
+#define BARREL_PRACTICE_LINES 32 /* then Bink takes a rest */
 
-/* Slot puzzle minigame: the 6x6 grid of sliding tiles, its HUD counters, cursor, bonus phase and
- * countdown. */
+/* What is said in the game: offsets for LANG_TEXT */
+#define TEXT_BARREL_GREETING 0x11C590 /* "I am Bink! Nice to meet you!" */
+#define TEXT_BARREL_YES 0x11C5CC /* "Nice work. Yes! Nice!" */
+#define TEXT_BARREL_NO 0x11C5E0
+#define TEXT_BARREL_PRACTICING 0x11C608
+#define TEXT_BARREL_TIRED 0x11C61C /* "I rest a bit." */
+#define TEXT_BARREL_TIME_UP 0x11C644 /* "You stop right there!" */
+#define TEXT_BARREL_WON 0x11C658 /* "Not bad, friend of mine!" */
+#define TEXT_BARREL_LOST 0x11C66C /* "Are you really up for this?" */
+#define TEXT_BARREL_RULES 0x11C680 /* "Just line up barrels of the same color." */
+#define TEXT_BARREL_WALK 0x11C694 /* "Mario, you use Left and Right" */
+#define TEXT_BARREL_NEXT_BARRELS 0x11C6A8 /* "I will show you how to move barrels" */
+#define TEXT_BARREL_MARIO_MOVES 0x11C6BC
+#define TEXT_BARREL_LUIGI_MOVES 0x11C6D0
+#define TEXT_BARREL_GOOD_TEACHER 0x11C6E4 /* the end of the tutorial */
+#define TEXT_BARREL_FIRST_ASK 0x11C928 /* "If you get 10 Barrel points, you can be my sidekick." */
+#define TEXT_BARREL_ASK 0x11C93C /* "Want to Barrel?" */
+#define TEXT_BARREL_ASK_QUIT 0x11C950 /* "Want to quit practicing?" */
+
+/* The bodies of the small functions below, for use inside other functions */
+
+static inline void board_reset_score(struct BarrelBoard *board)
+{
+    board->score = 0;
+    board->linesCleared = 0;
+    board->flags &= ~BARREL_BOARD_NEW_BEST;
+}
+
+/* Whether a line is still moving. */
+static inline u8 board_is_moving(struct BarrelBoard *board)
+{
+    s32 i;
+
+    for (i = 0; i < 2 * BARREL_BOARD_SIZE; i++)
+    {
+        if (board->timers[0][i] != 0)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+static inline void marks_show(struct BarrelMarks *marks)
+{
+    mini_obj_show(marks->row);
+    mini_obj_show(marks->column);
+}
+
+static inline void marks_hide(struct BarrelMarks *marks)
+{
+    mini_obj_hide(marks->row);
+    mini_obj_hide(marks->column);
+}
 
 void barrel_clock_draw(struct BarrelClock *clock);
 void barrel_clock_hide(struct BarrelClock *clock);
@@ -173,18 +270,5 @@ void barrel_clock_destroy(struct BarrelClock *clock, u32 flags);
 struct BarrelClock *barrel_clock_init(struct BarrelClock *clock);
 void barrel_draw_task_destroy(struct MiniDrawTask *drawTask, u32 kind);
 struct MiniDrawTask *barrel_draw_task_init(struct MiniDrawTask *drawTask, u8 kind, const u8 *tag);
-
-/* Whether a line is still moving. */
-static inline u8 board_is_moving(struct BarrelBoard *board)
-{
-    s32 i;
-
-    for (i = 0; i < 2 * BARREL_BOARD_SIZE; i++)
-    {
-        if (board->timers[0][i] != 0)
-            return TRUE;
-    }
-    return FALSE;
-}
 
 #endif /* GUARD_MINIGAME_SLOT_PUZZLE_H */

@@ -69,6 +69,19 @@ enum MiniObjCommand
 #define MINI_OBJ_JUMP_RISING 4  /* still before the top of the arc */
 #define MINI_OBJ_JUMP_ONE_WAY 8 /* only half an arc: a rise that stays up, or a drop to the ground */
 
+/* MiniObj.frame of Mario and Luigi: the way they face, in eighths of a turn */
+enum MiniBroDirection
+{
+    MINI_BRO_UP = 0,
+    MINI_BRO_RIGHT = 2,
+    MINI_BRO_DOWN = 4,
+    MINI_BRO_LEFT = 6
+};
+
+/* MiniObj.anim of Mario and Luigi */
+#define MINI_BRO_STAND 0
+#define MINI_BRO_WALK 1
+
 /* An object of the minigames: a sprite with its shadow that a script moves around. Positions are in
    1/256 px; y goes into the screen, z and jumpY up and down. */
 struct MiniObj

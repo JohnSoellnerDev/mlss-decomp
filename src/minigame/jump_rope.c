@@ -33,6 +33,8 @@
 #include "globals.h"
 #include "struct/task.h"
 
+#define TEXT_GAME_OVER 0x11C1BC /* said in both games */
+
 // Text codes: 0xFF00 | code (any other character prints).
 #define DLG_CODE_MASK 0xFFE0
 #define DLG_CODE 0xFF00
@@ -1866,7 +1868,7 @@ void border_jump_menu(struct BorderJump *obj)
         switch (obj->openLevels)
         {
         case 1:
-            dialog_say(obj->window, LANG_TEXT(0x11C8B0), textB[0], textB[1], flagB);
+            dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_ASK_LEVEL1), textB[0], textB[1], flagB);
             if (obj->flags & 0x80)
             {
                 obj->flags &= ~0x80;
@@ -1876,22 +1878,22 @@ void border_jump_menu(struct BorderJump *obj)
             obj->step = 0xC;
             break;
         case 2:
-            dialog_say(obj->window, LANG_TEXT(0x11C8C4), textB[0], textB[1], flagB);
+            dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_ASK_LEVEL2), textB[0], textB[1], flagB);
             mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
             obj->step = 0xC;
             break;
         case 3:
-            dialog_say(obj->window, LANG_TEXT(0x11C8D8), textB[0], textB[1], flagB);
+            dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_ASK_LEVEL3), textB[0], textB[1], flagB);
             mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
             obj->step = 0xC;
             break;
         case 4:
-            dialog_say(obj->window, LANG_TEXT(0x11C8EC), textB[0], textB[1], flagB);
+            dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_ASK_LEVEL4), textB[0], textB[1], flagB);
             mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
             obj->step = 0xC;
             break;
         case 5:
-            dialog_say(obj->window, LANG_TEXT(0x11C900), textB[0], textB[1], flagB);
+            dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_ASK_WHICH), textB[0], textB[1], flagB);
             mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
             obj->step = 0xE;
             break;
@@ -1904,21 +1906,21 @@ void border_jump_menu(struct BorderJump *obj)
     case 8:
         if (!mini_obj_is_done(&obj->bros[0]->base))
             break;
-        dialog_say(obj->window, LANG_TEXT(0x11C040), textB[0], textB[1], flagB);
+        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_SURPRISE), textB[0], textB[1], flagB);
         mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
         obj->step = 9;
         break;
     case 9:
         if (dialog_update(obj->window) != 0)
             break;
-        dialog_say(obj->window, LANG_TEXT(0x11C054), textA[0], textA[1], flagA);
+        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_MEMORIES), textA[0], textA[1], flagA);
         mini_obj_start_script(obj->turners[0], gBorderTurnerTalkScript);
         obj->step = 10;
         break;
     case 10:
         if (dialog_update(obj->window) != 0)
             break;
-        dialog_say(obj->window, LANG_TEXT(0x11C07C), textB[0], textB[1], flagB);
+        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_LET_YOU_PASS), textB[0], textB[1], flagB);
         mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
         for (i = 0; i < 2; i++)
             mini_obj_wait(&obj->bros[i]->base, 0x3C);
@@ -1932,7 +1934,7 @@ void border_jump_menu(struct BorderJump *obj)
 
         if (busy != 0)
             break;
-        dialog_say(obj->window, LANG_TEXT(0x11C090), textA[0], textA[1], flagA);
+        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_CANT_LET_YOU_IN), textA[0], textA[1], flagA);
         mini_obj_start_script(obj->turners[0], gBorderTurnerTalkScript);
         obj->flags &= ~0x40;
         obj->step = busy;
@@ -1967,21 +1969,21 @@ void border_jump_menu(struct BorderJump *obj)
     case 2:
         if (!mini_obj_is_done(&obj->bros[0]->base))
             break;
-        dialog_say(obj->window, LANG_TEXT(0x11C0A4), textA[0], textA[1], flagA);
+        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_RULES), textA[0], textA[1], flagA);
         mini_obj_start_script(obj->turners[0], gBorderTurnerTalkScript);
         obj->step = 3;
         break;
     case 3:
         if (dialog_update(obj->window) != 0)
             break;
-        dialog_say(obj->window, LANG_TEXT(0x11C0B8), textB[0], textB[1], flagB);
+        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_RULES_FLAG), textB[0], textB[1], flagB);
         mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
         obj->step = 4;
         break;
     case 4:
         if (dialog_update(obj->window) != 0)
             break;
-        dialog_say(obj->window, LANG_TEXT(0x11C0CC), textA[0], textA[1], flagA);
+        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_PRACTICE_FIRST), textA[0], textA[1], flagA);
         mini_obj_start_script(obj->turners[0], gBorderTurnerTalkScript);
         obj->step = 1;
         break;
@@ -2012,7 +2014,7 @@ void border_jump_menu(struct BorderJump *obj)
     case 5:
         if (!mini_obj_is_done(&obj->bros[0]->base))
             break;
-        dialog_say(obj->window, LANG_TEXT(0x11C1E4), textA[0], textA[1], flagA);
+        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_LATER), textA[0], textA[1], flagA);
         mini_obj_start_script(obj->turners[0], gBorderTurnerTalkScript);
         obj->step = 6;
         break;
@@ -2058,7 +2060,7 @@ void border_jump_menu(struct BorderJump *obj)
     case 0xF:
         if (!mini_obj_is_done(&obj->bros[0]->base))
             break;
-        dialog_say(obj->window, LANG_TEXT(0x11C914), textB[0], textB[1], flagA);
+        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_ASK_LEVEL5), textB[0], textB[1], flagA);
         mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
         obj->step = 0xC;
         break;
@@ -2152,7 +2154,7 @@ void border_jump_tutorial(struct BorderJump *obj)
     case 1:
         if (dialog_update(obj->window) != 0)
             break;
-        dialog_say(obj->window, LANG_TEXT(0x11C0E0), turner_a_pos[0], turner_a_pos[1], 1);
+        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_MARIO_JUMP), turner_a_pos[0], turner_a_pos[1], 1);
         mini_obj_start_script(obj->turners[0], gBorderTurnerTalkScript);
         obj->flags &= ~1;
         obj->step = 2;
@@ -2180,21 +2182,21 @@ void border_jump_tutorial(struct BorderJump *obj)
     case 4:
         if (!mini_obj_is_done(&obj->bros[0]->base))
             break;
-        dialog_say(obj->window, LANG_TEXT(0x11C0F4), turner_b_pos[0], turner_b_pos[1], 1);
+        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_OK), turner_b_pos[0], turner_b_pos[1], 1);
         mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
         obj->step = 6;
         break;
     case 5:
         if (!mini_obj_is_done(&obj->bros[1]->base))
             break;
-        dialog_say(obj->window, LANG_TEXT(0x11C108), turner_b_pos[0], turner_b_pos[1], 2);
+        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_NOT_YOUR_TURN), turner_b_pos[0], turner_b_pos[1], 2);
         mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
         obj->step = 1;
         break;
     case 6:
         if (dialog_update(obj->window) != 0)
             break;
-        dialog_say(obj->window, LANG_TEXT(0x11C11C), turner_a_pos[0], turner_a_pos[1], 2);
+        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_LUIGI_JUMP), turner_a_pos[0], turner_a_pos[1], 2);
         mini_obj_start_script(obj->turners[0], gBorderTurnerTalkScript);
         obj->step = 7;
         break;
@@ -2221,21 +2223,21 @@ void border_jump_tutorial(struct BorderJump *obj)
     case 9:
         if (!mini_obj_is_done(&obj->bros[1]->base))
             break;
-        dialog_say(obj->window, LANG_TEXT(0x11C0F4), turner_b_pos[0], turner_b_pos[1], 2);
+        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_OK), turner_b_pos[0], turner_b_pos[1], 2);
         mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
         obj->step = 11;
         break;
     case 10:
         if (!mini_obj_is_done(&obj->bros[0]->base))
             break;
-        dialog_say(obj->window, LANG_TEXT(0x11C130), turner_b_pos[0], turner_b_pos[1], 1);
+        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_TAKE_A_BREAK), turner_b_pos[0], turner_b_pos[1], 1);
         mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
         obj->step = 6;
         break;
     case 11:
         if (dialog_update(obj->window) != 0)
             break;
-        dialog_say(obj->window, LANG_TEXT(0x11C144), turner_a_pos[0], turner_a_pos[1], 1);
+        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_MARIO_ROPE), turner_a_pos[0], turner_a_pos[1], 1);
         mini_obj_start_script(obj->turners[0], gBorderTurnerTalkScript);
         obj->step = 12;
         break;
@@ -2253,13 +2255,13 @@ void border_jump_tutorial(struct BorderJump *obj)
         obj->flags &= ~5;
         if (obj->bros[0]->misses != 0)
         {
-            dialog_say(obj->window, LANG_TEXT(0x11C180), turner_b_pos[0], turner_b_pos[1], 1);
+            dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_FAILURE), turner_b_pos[0], turner_b_pos[1], 1);
             mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
             obj->step = 12;
         }
         else
         {
-            dialog_say(obj->window, LANG_TEXT(0x11C16C), turner_b_pos[0], turner_b_pos[1], 1);
+            dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_INCREDIBLE), turner_b_pos[0], turner_b_pos[1], 1);
             mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
             obj->step = 14;
         }
@@ -2268,7 +2270,7 @@ void border_jump_tutorial(struct BorderJump *obj)
     case 14:
         if (dialog_update(obj->window) != 0)
             break;
-        dialog_say(obj->window, LANG_TEXT(0x11C158), turner_a_pos[0], turner_a_pos[1], 2);
+        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_LUIGI_ROPE), turner_a_pos[0], turner_a_pos[1], 2);
         mini_obj_start_script(obj->turners[0], gBorderTurnerTalkScript);
         obj->step = 15;
         break;
@@ -2286,13 +2288,13 @@ void border_jump_tutorial(struct BorderJump *obj)
         obj->flags &= ~5;
         if (obj->bros[1]->misses != 0)
         {
-            dialog_say(obj->window, LANG_TEXT(0x11C180), turner_b_pos[0], turner_b_pos[1], 2);
+            dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_FAILURE), turner_b_pos[0], turner_b_pos[1], 2);
             mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
             obj->step = 15;
         }
         else
         {
-            dialog_say(obj->window, LANG_TEXT(0x11C16C), turner_b_pos[0], turner_b_pos[1], 2);
+            dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_INCREDIBLE), turner_b_pos[0], turner_b_pos[1], 2);
             mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
             obj->step = 17;
         }
@@ -2301,7 +2303,7 @@ void border_jump_tutorial(struct BorderJump *obj)
     case 17:
         if (dialog_update(obj->window) != 0)
             break;
-        dialog_say(obj->window, LANG_TEXT(0x11C194), turner_a_pos[0], turner_a_pos[1], 0);
+        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_BOTH_ROPE), turner_a_pos[0], turner_a_pos[1], 0);
         mini_obj_start_script(obj->turners[0], gBorderTurnerTalkScript);
         obj->step = 18;
         break;
@@ -2319,13 +2321,13 @@ void border_jump_tutorial(struct BorderJump *obj)
         obj->flags &= ~0xD;
         if (obj->bros[0]->misses != 0 || obj->bros[1]->misses != 0)
         {
-            dialog_say(obj->window, LANG_TEXT(0x11C180), turner_b_pos[0], turner_b_pos[1], 0);
+            dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_FAILURE), turner_b_pos[0], turner_b_pos[1], 0);
             mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
             obj->step = 18;
         }
         else
         {
-            dialog_say(obj->window, LANG_TEXT(0x11C16C), turner_b_pos[0], turner_b_pos[1], 0);
+            dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_INCREDIBLE), turner_b_pos[0], turner_b_pos[1], 0);
             mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
             obj->step = 20;
         }
@@ -2335,7 +2337,7 @@ void border_jump_tutorial(struct BorderJump *obj)
     case 20:
         if (dialog_update(obj->window) != 0)
             break;
-        dialog_say(obj->window, LANG_TEXT(0x11C1A8), turner_a_pos[0], turner_a_pos[1], 0);
+        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_PRACTICE_OVER), turner_a_pos[0], turner_a_pos[1], 0);
         mini_obj_start_script(obj->turners[0], gBorderTurnerTalkScript);
         obj->step = 21;
         break;
@@ -2922,6 +2924,23 @@ struct MiniDrawTask *border_draw_task_init(struct MiniDrawTask *obj, u8 kind, co
  * the player moves and turns. A part that caught a shot fires it back, and shots bounce off the line. */
 
 /* ChuckolaBro.flags */
+/* What is said in the game: offsets for LANG_TEXT */
+#define TEXT_CHUCKOLA_WELCOME 0x11C6F8 /* "Welcome to Winkle Colosseum." */
+#define TEXT_CHUCKOLA_RULES 0x11C734
+#define TEXT_CHUCKOLA_CHUCKOROKS 0x11C748 /* "These are Chuckoroks." */
+#define TEXT_CHUCKOLA_ROCK 0x11C75C /* "One shot out a rock." */
+#define TEXT_CHUCKOLA_COLOR 0x11C770 /* "Chuckola Rocks change color." */
+#define TEXT_CHUCKOLA_MUSHROOM 0x11C784 /* "This is a Barrier Mushroom." */
+#define TEXT_CHUCKOLA_BARRIER 0x11C798 /* "You're wrapped in a barrier." */
+#define TEXT_CHUCKOLA_BARRIER_OFF 0x11C7AC /* the buttons that turn it off */
+#define TEXT_CHUCKOLA_HOW_MANY 0x11C7C0 /* "how many Chuckoroks can you beat" */
+#define TEXT_CHUCKOLA_GOODBYE 0x11C7E8
+#define TEXT_CHUCKOLA_FIRST_RECORD 0x11C7FC /* "Incredible! You did it!" */
+#define TEXT_CHUCKOLA_RECORD 0x11C810
+#define TEXT_CHUCKOLA_FIRST_ASK 0x11C964 /* "Ready to try Chuckola Bounce?" */
+#define TEXT_CHUCKOLA_ASK 0x11C978
+#define TEXT_CHUCKOLA_ASK_AGAIN 0x11C98C
+
 #define CHUCKOLA_BRO_BARRIER 1 /* caught a shot and can fire it */
 #define CHUCKOLA_BRO_NO_HITS 2
 #define CHUCKOLA_BRO_HIT 8 /* was hit: the clock runs faster for a while */
@@ -3254,7 +3273,6 @@ void chuckola_pair_place(struct ChuckolaPair *group, u32 mode)
 extern const struct MiniObjClass gClassChuckolaRock[];
 extern const struct MiniObjClass gClassChuckorok[];
 extern const u8 gChuckorokWaitScript[];
-void mini_obj_move_to(struct MiniObj *obj, u32 x, u32 y, u32 z, u32 offset, SlotFlagArg flag);
 extern const s16 gChuckolaDirectionSteps[];
 extern const u8 gHeapTagChuckolaRock[];
 
@@ -4490,17 +4508,17 @@ void chuckola_game_menu(struct ChuckolaGame *s)
         flags = &s->flags;
         if (*flags & CHUCKOLA_GAME_FIRST_TIME)
         {
-            dialog_say(s->window, LANG_TEXT(0x11C6F8), pos[0], pos[1], flag);
+            dialog_say(s->window, LANG_TEXT(TEXT_CHUCKOLA_WELCOME), pos[0], pos[1], flag);
             s->step = 1;
             break;
         }
         if (*flags & CHUCKOLA_GAME_RECORD_SET)
         {
-            dialog_say(s->window, LANG_TEXT(0x11C978), pos[0], pos[1], flag);
+            dialog_say(s->window, LANG_TEXT(TEXT_CHUCKOLA_ASK), pos[0], pos[1], flag);
         }
         else
         {
-            dialog_say(s->window, LANG_TEXT(0x11C964), pos[0], pos[1], flag);
+            dialog_say(s->window, LANG_TEXT(TEXT_CHUCKOLA_FIRST_ASK), pos[0], pos[1], flag);
             if (*flags & CHUCKOLA_GAME_OFFER_TUTORIAL)
             {
                 *flags &= ~CHUCKOLA_GAME_OFFER_TUTORIAL;
@@ -4527,12 +4545,12 @@ void chuckola_game_menu(struct ChuckolaGame *s)
         case 2:
         case DIALOG_CANCEL:
             dialog_close(s->window, 0);
-            dialog_say(s->window, LANG_TEXT(0x11C7E8), pos[0], pos[1], flag);
+            dialog_say(s->window, LANG_TEXT(TEXT_CHUCKOLA_GOODBYE), pos[0], pos[1], flag);
             s->step = 4;
             break;
         case 3:
             dialog_close(s->window, 0);
-            dialog_say(s->window, LANG_TEXT(0x11C734), pos[0], pos[1], flag);
+            dialog_say(s->window, LANG_TEXT(TEXT_CHUCKOLA_RULES), pos[0], pos[1], flag);
             s->pair->mode = PAIR_ENEMIES_STOP;
             s->step = 3;
             break;
@@ -4596,7 +4614,7 @@ void chuckola_game_tutorial(struct ChuckolaGame *s)
             if (++s->stepTime <= 0x46)
                 break;
             s->stepTime = 0;
-            dialog_say(s->window, LANG_TEXT(0x11C748), x, y, textFlag);
+            dialog_say(s->window, LANG_TEXT(TEXT_CHUCKOLA_CHUCKOROKS), x, y, textFlag);
             s->step = 1;
         }
         else
@@ -4624,7 +4642,7 @@ void chuckola_game_tutorial(struct ChuckolaGame *s)
         if (++s->stepTime <= 0x3C)
             break;
         s->flags |= CHUCKOLA_GAME_HOLD;
-        dialog_say(s->window, LANG_TEXT(0x11C75C), x, y, textFlag);
+        dialog_say(s->window, LANG_TEXT(TEXT_CHUCKOLA_ROCK), x, y, textFlag);
         s->step = 3;
         break;
     case 3:
@@ -4638,7 +4656,7 @@ void chuckola_game_tutorial(struct ChuckolaGame *s)
         if (++s->stepTime <= 0x78)
             break;
         s->flags |= CHUCKOLA_GAME_HOLD;
-        dialog_say(s->window, LANG_TEXT(0x11C770), x, y, textFlag);
+        dialog_say(s->window, LANG_TEXT(TEXT_CHUCKOLA_COLOR), x, y, textFlag);
         s->step = 5;
         break;
     case 5:
@@ -4665,7 +4683,7 @@ void chuckola_game_tutorial(struct ChuckolaGame *s)
         if (++s->stepTime <= 0x3C)
             break;
         s->flags |= CHUCKOLA_GAME_HOLD;
-        dialog_say(s->window, LANG_TEXT(0x11C784), x, y, textFlag);
+        dialog_say(s->window, LANG_TEXT(TEXT_CHUCKOLA_MUSHROOM), x, y, textFlag);
         s->step = 9;
         break;
     case 9:
@@ -4681,7 +4699,7 @@ void chuckola_game_tutorial(struct ChuckolaGame *s)
             break;
         if (++s->stepTime < 0x3C)
             break;
-        dialog_say(s->window, LANG_TEXT(0x11C798), x, y, textFlag);
+        dialog_say(s->window, LANG_TEXT(TEXT_CHUCKOLA_BARRIER), x, y, textFlag);
         s->step = 11;
         break;
     case 11:
@@ -4702,14 +4720,14 @@ void chuckola_game_tutorial(struct ChuckolaGame *s)
             break;
         s->stepTime = 0;
         dialog_close(s->window, 0);
-        dialog_say(s->window, LANG_TEXT(0x11C7AC), x, y, textFlag);
+        dialog_say(s->window, LANG_TEXT(TEXT_CHUCKOLA_BARRIER_OFF), x, y, textFlag);
         s->step = 14;
         break;
     case 14:
         if (dialog_update(s->window) != 0)
             break;
         dialog_close(s->window, 0);
-        dialog_say(s->window, LANG_TEXT(0x11C7C0), x, y, textFlag);
+        dialog_say(s->window, LANG_TEXT(TEXT_CHUCKOLA_HOW_MANY), x, y, textFlag);
         s->pair->mode = PAIR_ENDING;
         s->step = 15;
         break;
@@ -4851,20 +4869,20 @@ void chuckola_game_play(struct ChuckolaGame *obj)
                 if (!game_flag_get(0x1EF))
                 {
                     game_flag_set(0x1EF, 1);
-                    dialog_say(obj->window, LANG_TEXT(0x11C7FC), obj->timeBar->icon->sprite->x + 8,
-                               obj->timeBar->icon->sprite->y - 0x10, 0);
+                    dialog_say(obj->window, LANG_TEXT(TEXT_CHUCKOLA_FIRST_RECORD),
+                               obj->timeBar->icon->sprite->x + 8, obj->timeBar->icon->sprite->y - 0x10, 0);
                     obj->step = 11;
                 }
                 else
                 {
-                    dialog_say(obj->window, LANG_TEXT(0x11C810), obj->timeBar->icon->sprite->x + 8,
-                               obj->timeBar->icon->sprite->y - 0x10, 0);
+                    dialog_say(obj->window, LANG_TEXT(TEXT_CHUCKOLA_RECORD),
+                               obj->timeBar->icon->sprite->x + 8, obj->timeBar->icon->sprite->y - 0x10, 0);
                     obj->step = 7;
                 }
             }
             else
             {
-                dialog_say(obj->window, LANG_TEXT(0x11C1BC), obj->timeBar->icon->sprite->x + 8,
+                dialog_say(obj->window, LANG_TEXT(TEXT_GAME_OVER), obj->timeBar->icon->sprite->x + 8,
                            obj->timeBar->icon->sprite->y - 0x10, 0);
                 obj->step = 7;
             }
@@ -4883,7 +4901,7 @@ void chuckola_game_play(struct ChuckolaGame *obj)
     case 7:
         if (dialog_update(obj->window) == 0 && number_label_is_done(obj->scoreLabel))
         {
-            dialog_say(obj->window, LANG_TEXT(0x11C98C), obj->timeBar->icon->sprite->x + 8,
+            dialog_say(obj->window, LANG_TEXT(TEXT_CHUCKOLA_ASK_AGAIN), obj->timeBar->icon->sprite->x + 8,
                        obj->timeBar->icon->sprite->y - 0x10, 0);
             obj->step = 8;
         }
@@ -4927,7 +4945,7 @@ void chuckola_game_play(struct ChuckolaGame *obj)
     case 10:
         if (!number_label_is_done(obj->scoreLabel))
             break;
-        dialog_say(obj->window, LANG_TEXT(0x11C7E8), obj->timeBar->icon->sprite->x + 8,
+        dialog_say(obj->window, LANG_TEXT(TEXT_CHUCKOLA_GOODBYE), obj->timeBar->icon->sprite->x + 8,
                    obj->timeBar->icon->sprite->y - 0x10, 0);
         chuckola_game_hide_score(obj);
         obj->step = 11;
