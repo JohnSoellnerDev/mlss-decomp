@@ -19,7 +19,7 @@ s8 apply_anchor_command(struct ScriptTask *owner, struct ScriptThread *thread, u
 s8 check_object_condition(struct ScriptTask *owner, struct ScriptThread *thread, u32 *cmds);
 s8 apply_record_setting(void *unused0, void *unused1, u32 *cmds);
 s8 entity_setup_set_flag_bit(struct ScriptTask *owner, void *unused, u32 *cmds);
-s8 set_var_from_entry(struct ScriptTask *owner, struct ScriptThread *thread, s16 *cmd, u32 *vars);
+s8 set_var_from_entry(struct ScriptTask *owner, struct ScriptThread *thread, s32 *cmd, u32 *vars);
 s8 set_var_from_source(struct ScriptTask *owner, struct ScriptThread *thread, struct EntityPropCmd *cmd,
                        u32 *vars);
 s8 set_state_rect(void *unused0, void *unused1, u32 *args);
@@ -54,7 +54,7 @@ s8 dispatch_kind_handler(struct ScriptTask *owner, struct FieldObj *obj, struct 
 s8 clear_effect_bit_54a(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *thread,
                         u32 *args);
 s8 setup_effect_record(struct ScriptTask *owner, void *unused, s32 *args);
-s8 set_var_from_halfwords(struct ScriptTask *owner, struct ScriptThread *thread, s16 *args, u32 *vars);
+s8 set_var_from_halfwords(struct ScriptTask *owner, struct ScriptThread *thread, s32 *args, u32 *vars);
 s8 set_var_from_point(struct ScriptTask *owner, struct ScriptThread *thread, s32 *args, u32 *vars);
 s8 cmd_set_var_direction(struct ScriptTask *owner, struct ScriptThread *thread, struct VarDirCmd *cmd,
                          u32 *vars);

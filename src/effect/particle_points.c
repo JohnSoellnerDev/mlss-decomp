@@ -232,8 +232,8 @@ void obj_slot_spawn_child_anim9(struct Actor *obj)
         sprite_set_action(obj, 9, 0, 0);
         set_slot_value(0xA3, -1);
         itemSprite =
-            obj_spawn(obj->part, *(u16 *)&obj->work.args.spawnId, obj->baseX / 0x100 + 2,
-                      obj->baseY / 0x100 + 1, obj->baseZ / 0x100 + 0x27, obj->sprite->oam.bits.flipX, 1);
+            obj_spawn(obj->part, (u16)obj->work.args.spawnId, obj->baseX / 0x100 + 2, obj->baseY / 0x100 + 1,
+                      obj->baseZ / 0x100 + 0x27, obj->sprite->oam.bits.flipX, 1);
         obj->child = itemSprite;
         itemSprite->flags.bits.noShadow = 1;
         itemSprite->owner = obj->owner;
@@ -507,7 +507,7 @@ void obj_state_spawn_child(struct Actor *obj)
         {
             struct Actor *item;
 
-            item = obj_spawn(data, *(u16 *)&obj->work.args.spawnId, obj->baseX / 0x100 - 0x14,
+            item = obj_spawn(data, (u16)obj->work.args.spawnId, obj->baseX / 0x100 - 0x14,
                              obj->baseY / 0x100 - 1, obj->baseZ / 0x100 + 0x14, pose->oam.bits.flipX,
                              1); /* bit 6: flipped */
             obj->child = item;

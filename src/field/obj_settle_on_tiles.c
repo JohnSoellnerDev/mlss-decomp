@@ -728,7 +728,7 @@ void obj_step_sequence(struct FieldObj *obj)
                 obj->blinkTimer = obj->blinkPtr[1];
             }
         }
-        if (*(s8 *)&obj->blinkTimer == (s8)SEQ_END)
+        if ((s8)obj->blinkTimer == (s8)SEQ_END)
         {
             link = 0;
             if (obj->blinkMode == 1)

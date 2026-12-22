@@ -67,7 +67,7 @@ s8 obj_request_command(struct ScriptTask *owner, void *unused, u32 *block)
 {
     u32 entryIndex = *block++;
     struct Room *list = SCRIPT_ROOM(owner);
-    obj_request_entry(*(list->entries + entryIndex), *(u16 *)block);
+    obj_request_entry(*(list->entries + entryIndex), (u16)*block);
     return 1;
 }
 
@@ -328,7 +328,7 @@ s8 cmd_place_object_toggle(struct ScriptTask *owner, struct FieldObj *obj, struc
     u32 flip;
     obj_set_state(obj, 0);
     obj_sync_sub_slot(obj, 0);
-    OBJ_CALL(obj, setTableIdFlag7, *(u8 *)args);
+    OBJ_CALL(obj, setTableIdFlag7, (u8)*args);
     obj_set_cell_coord(obj, args[1], args[2]);
     flip = obj->sprite->oam.flip.x;
     flip ^= args[3];
@@ -349,14 +349,14 @@ u32 cmd_set_obj_state_b(struct ScriptTask *owner, struct FieldObj *obj, struct S
     obj_sync_sub_slot(obj, args[3]);
     if (args[3] != 0)
     {
-        OBJ_CALL(obj, setTableId, *(u8 *)args);
+        OBJ_CALL(obj, setTableId, (u8)*args);
     }
     else
     {
-        OBJ_CALL(obj, setTableIdFlag7, *(u8 *)args);
+        OBJ_CALL(obj, setTableIdFlag7, (u8)*args);
     }
     obj_set_cell_coord(obj, args[1], 0);
-    return flags_vars_set_obj_state(owner->ctx, thread, obj->sprite, ((u8 *)args)[0xC], ((u8 *)args)[8]);
+    return flags_vars_set_obj_state(owner->ctx, thread, obj->sprite, args[3], args[2]);
 }
 
 /* Command handler: *kind 0 spends the hit block obj (obj_commit_sprite), *kind 1 makes it hittable

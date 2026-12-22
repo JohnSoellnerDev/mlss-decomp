@@ -1236,7 +1236,7 @@ u8 cmd_reward_or_update(struct BattleScript *obj, struct ScriptThread *thread, u
         {
             cmd[4] = -cmd[4];
         }
-        change_item_count(((u8 *)cmd)[8], *(s16 *)((u8 *)cmd + 0x10));
+        change_item_count(cmd[2], cmd[4]);
         return 1;
     }
     return cmd_update_and_store(obj->ctx, thread, cmd, vars);

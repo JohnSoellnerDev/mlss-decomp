@@ -174,7 +174,7 @@ void cam_update(struct IrisObj *iris, u32 mode)
             if (iris->scale >= iris->targetScale)
             {
                 iris->scale = iris->targetScale;
-                *(s16 *)&iris->flags &= ~IRIS_FLAG_GROWING;
+                iris->flags = (s16)iris->flags & ~IRIS_FLAG_GROWING;
             }
         }
         else

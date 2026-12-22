@@ -278,7 +278,7 @@ void cam_follow_target(struct CamObj *cam, struct Vec2 *target)
         {
             cam->wobblePhase = 0;
         }
-        step = (gCosineTable[*(u8 *)&cam->wobblePhase] / 0x40) * 3;
+        step = (gCosineTable[(u8)cam->wobblePhase] / 0x40) * 3;
         cam->unk51C = step;
         cam->wobbleY = step;
         cam->offset.x += cam->wobbleX;

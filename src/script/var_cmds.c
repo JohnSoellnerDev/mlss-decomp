@@ -685,7 +685,7 @@ u32 request_if_idle(void *ctx, void *unused, u32 *rec)
 
     if (flag == 0)
     {
-        serial_schedule(rec[0], ((u16 *)rec)[2], rec[2]);
+        serial_schedule(rec[0], rec[1], rec[2]);
     }
     return 1;
 }
@@ -1167,7 +1167,7 @@ u32 set_ramp0_if_zero(void *ctx, void *unused, u32 *rec)
 
     if (flag == 0)
     {
-        set_ramp0_target(((u8 *)rec)[4], rec[0]);
+        set_ramp0_target(rec[1], rec[0]);
     }
     return 1;
 }
@@ -2124,7 +2124,7 @@ u32 obj_command_dispatch(struct ScriptTask *owner, struct FieldObj *ent, struct 
         break;
     }
     case 178:
-        return set_var_from_entry(owner, thread, (s16 *)args, gEffectState->vars);
+        return set_var_from_entry(owner, thread, args, gEffectState->vars);
     case 179:
         return set_var_from_source(owner, thread, (struct EntityPropCmd *)args, gEffectState->vars);
     case 180:
@@ -2132,7 +2132,7 @@ u32 obj_command_dispatch(struct ScriptTask *owner, struct FieldObj *ent, struct 
     case 181:
         return set_var_from_point(owner, thread, args, gEffectState->vars);
     case 182:
-        return set_var_from_halfwords(owner, thread, (s16 *)args, gEffectState->vars);
+        return set_var_from_halfwords(owner, thread, args, gEffectState->vars);
     case 183:
         return setup_effect_record(owner, thread, args);
     case 184:

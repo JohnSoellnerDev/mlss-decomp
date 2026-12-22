@@ -586,13 +586,13 @@ void obj_wave_drift(struct Actor *obj)
 
     if (obj->u.dx != 0)
     {
-        obj->posX = (gCosineTable[*(u8 *)&obj->targetZ] / 0x40) * obj->targetX + 0x5000;
+        obj->posX = (gCosineTable[(u8)obj->targetZ] / 0x40) * obj->targetX + 0x5000;
     }
     else
     {
-        obj->posX = (gCosineTable[*(u8 *)&obj->targetZ] / 0x40) * obj->targetX + 0x3000;
+        obj->posX = (gCosineTable[(u8)obj->targetZ] / 0x40) * obj->targetX + 0x3000;
     }
-    obj->posY = (gSineTable[*(u8 *)&obj->targetZ] / 0x40) * obj->targetY + 0x6C00;
+    obj->posY = (gSineTable[(u8)obj->targetZ] / 0x40) * obj->targetY + 0x6C00;
 
     obj->targetZ += obj->work.sway.speed;
     limit = obj->work.vars[1] << 8;

@@ -638,7 +638,7 @@ void obj_sync_children_pos(struct Catcher *catcher)
 
     if (catcher->upper->sprite->oam.bits.flipX)
     {
-        offset = gSineTable[*(u8 *)&catcher->wobble];
+        offset = gSineTable[(u8)catcher->wobble];
         side = catcher->side;
         if (offset < 0)
             offset += 0x3F;
@@ -649,7 +649,7 @@ void obj_sync_children_pos(struct Catcher *catcher)
     }
     else
     {
-        offset = gSineTable[*(u8 *)&catcher->wobble];
+        offset = gSineTable[(u8)catcher->wobble];
         side = catcher->side;
         if (offset < 0)
             offset += 0x3F;

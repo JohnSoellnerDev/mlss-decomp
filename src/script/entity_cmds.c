@@ -1290,7 +1290,7 @@ s8 start_track_move(struct ScriptTask *owner, struct ScriptThread *thread, struc
     }
     entity_camera_offset(SCRIPT_ROOM(owner), track->mode, &camX, &camY);
     sprites_obj_set_move_target(SCRIPT_ROOM(owner), (track->flags >> 1) & 3, 1, camX + track->x - 0x78,
-                                camY + track->y - 0x70, *(s16 *)&track->z);
+                                camY + track->y - 0x70, (s16)track->z);
     thread->flags = thread->flags | 0x100;
     return 0;
 }

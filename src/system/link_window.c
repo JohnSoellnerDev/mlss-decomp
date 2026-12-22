@@ -2,6 +2,7 @@
  * tasks, and the vector math in the same run. */
 
 #include "global.h"
+#include "struct/field_obj.h"
 #include "struct/screen_timer.h"
 #include "struct/spline_path.h"
 #include "system/ram_routines.h"
@@ -303,10 +304,9 @@ void vec4_normalize(s32 *v)
     }
 }
 
-/* Rotates the vector v[0..2] by angle around the axis v[3..5] as q^-1 * v * q, with the quaternion q
-   built from the sine (axis part) and cosine (scalar part) of half the angle in 8.8 fixed point, then
-   scales each component by the halfwords at v + 24, 26, 28 / 0x10000. */
-void rotate_vec(s32 *v, u8 angle, s32 *outX, s32 *outY, s32 *outZ)
+/* Rotates the arm of v by angle around its axis as q^-1 * arm * q, with the quaternion q built from the sine
+ * (axis part) and cosine (scalar part) of half the angle in 8.8 fixed point, then scales each component. */
+void rotate_vec(struct Swing *v, u8 angle, s32 *outX, s32 *outY, s32 *outZ)
 {
     s32 c;
     s32 ax;
@@ -320,23 +320,23 @@ void rotate_vec(s32 *v, u8 angle, s32 *outX, s32 *outY, s32 *outZ)
     s32 t1;
     s32 t2;
 
-    ax = (v[3] * (gSineTable[angle >> 1] / 0x40)) / 0x100;
-    ay = (v[4] * (gSineTable[angle >> 1] / 0x40)) / 0x100;
-    az = (v[5] * (gSineTable[angle >> 1] / 0x40)) / 0x100;
+    ax = (v->axis[0] * (gSineTable[angle >> 1] / 0x40)) / 0x100;
+    ay = (v->axis[1] * (gSineTable[angle >> 1] / 0x40)) / 0x100;
+    az = (v->axis[2] * (gSineTable[angle >> 1] / 0x40)) / 0x100;
     c = gCosineTable[angle >> 1] / 0x40;
     x = -ax;
     y = -ay;
     z = -az;
-    t0 = c * v[0] + y * v[2] - z * v[1];
-    t1 = c * v[1] - x * v[2] + z * v[0];
-    t2 = c * v[2] + x * v[1] - y * v[0];
-    w = -x * v[0] - y * v[1] - z * v[2];
+    t0 = c * v->arm[0] + y * v->arm[2] - z * v->arm[1];
+    t1 = c * v->arm[1] - x * v->arm[2] + z * v->arm[0];
+    t2 = c * v->arm[2] + x * v->arm[1] - y * v->arm[0];
+    w = -x * v->arm[0] - y * v->arm[1] - z * v->arm[2];
     x = (w * ax + t0 * c + t1 * az - t2 * ay) / 0x100;
     y = (w * ay - t0 * az + t1 * c + t2 * ax) / 0x100;
     z = (w * az + t0 * ay - t1 * ax + t2 * c) / 0x100;
-    *outX = (x * ((u16 *)v)[12]) / 0x10000;
-    *outY = (y * ((u16 *)v)[13]) / 0x10000;
-    *outZ = (z * ((u16 *)v)[14]) / 0x10000;
+    *outX = (x * v->scale[0]) / 0x10000;
+    *outY = (y * v->scale[1]) / 0x10000;
+    *outZ = (z * v->scale[2]) / 0x10000;
 }
 
 // Scales a 3-vector to unit length in 8.8 fixed point: each component becomes
@@ -355,20 +355,19 @@ void vec3_normalize_0801B540(s32 *vec)
     }
 }
 
-/* Fills the move record rec: the three offsets dx, dy, dz and the three skip values skipX, skipY, skipZ
- * as 32-bit words (rec[0..5]), then the three scales as 16-bit values (bytes 24..29). */
-void store_record(u32 *rec, u32 dx, u32 dy, u32 dz, u32 skipX, u32 skipY, u32 skipZ, u16 scaleX, u16 scaleY,
-                  u16 scaleZ)
+/* Sets up a swinging move. */
+void store_record(struct Swing *swing, s32 dx, s32 dy, s32 dz, s32 axisX, s32 axisY, s32 axisZ, u16 scaleX,
+                  u16 scaleY, u16 scaleZ)
 {
-    rec[0] = dx;
-    rec[1] = dy;
-    rec[2] = dz;
-    rec[3] = skipX;
-    rec[4] = skipY;
-    rec[5] = skipZ;
-    ((u16 *)rec)[12] = scaleX;
-    ((u16 *)rec)[13] = scaleY;
-    ((u16 *)rec)[14] = scaleZ;
+    swing->arm[0] = dx;
+    swing->arm[1] = dy;
+    swing->arm[2] = dz;
+    swing->axis[0] = axisX;
+    swing->axis[1] = axisY;
+    swing->axis[2] = axisZ;
+    swing->scale[0] = scaleX;
+    swing->scale[1] = scaleY;
+    swing->scale[2] = scaleZ;
 }
 
 /* Multiplies the (x, y, z, w) quaternion q in place by the pure quaternion (0, vx, vy, vz), in 8.8 fixed

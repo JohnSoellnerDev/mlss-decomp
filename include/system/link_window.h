@@ -8,6 +8,7 @@ struct MovingSprite;
 struct ScreenFade;
 struct ScreenTimer;
 struct SplinePath;
+struct Swing;
 
 /* Link window scene with its session buffers, link key checks, on-screen timer and animation tasks, and
  * the vector math in the same run. */
@@ -24,10 +25,10 @@ struct MovingSprite *init_vt_08cdd758(struct MovingSprite *obj, u8 kind, const u
 /* Moves a spline path on by its speed and writes the current position; returns 1 while the path runs on. */
 u8 poll_spline_path(struct SplinePath *obj, s32 *out_x, s32 *out_y);
 void vec4_normalize(s32 *v);
-void rotate_vec(s32 *v, u8 angle, s32 *outX, s32 *outY, s32 *outZ);
+void rotate_vec(struct Swing *v, u8 angle, s32 *outX, s32 *outY, s32 *outZ);
 void vec3_normalize_0801B540(s32 *vec);
-void store_record(u32 *rec, u32 dx, u32 dy, u32 dz, u32 skipX, u32 skipY, u32 skipZ, u16 scaleX, u16 scaleY,
-                  u16 scaleZ);
+void store_record(struct Swing *swing, s32 dx, s32 dy, s32 dz, s32 axisX, s32 axisY, s32 axisZ, u16 scaleX,
+                  u16 scaleY, u16 scaleZ);
 void quat_mul_pure_fixed(s32 *q, s32 vx, s32 vy, s32 vz);
 void quat_mul_fixed(s32 *q, s32 *p);
 u32 *record4_set(u32 *rec, u32 w0, u32 w1, u32 w2, u32 w3);

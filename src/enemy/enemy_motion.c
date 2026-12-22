@@ -421,10 +421,14 @@ void obj_drift_with_cap_step(struct FieldObj *obj)
     }
 }
 
+/* Flags at the start of a hit box record */
+#define HIT_BOX_IN_TILES 1
+#define HIT_BOX_RELATIVE 2 /* to the object's position */
+
 /* Box edge from a record: in tiles (16 px, centred) when bit 0 of the record's flags is set. */
 static inline s32 hit_box_edge(s32 v, s16 *entry)
 {
-    s32 tiles = *(u8 *)entry & 1;
+    s32 tiles = (u8)*entry & HIT_BOX_IN_TILES;
     s32 edge;
 
     if (tiles)
@@ -688,19 +692,19 @@ void load_hit_box(struct FieldObj *obj, s16 index)
     hit->areaBottom = hit_box_edge(*edge, entry);
 
     v = hit->areaLeft;
-    if (*(u8 *)entry & 2)
+    if ((u8)*entry & HIT_BOX_RELATIVE)
         v += obj->posX / 0x100;
     hit->areaLeft = v;
     v = hit->areaTop;
-    if (*(u8 *)entry & 2)
+    if ((u8)*entry & HIT_BOX_RELATIVE)
         v += obj->posY / 0x100;
     hit->areaTop = v;
     v = hit->areaRight;
-    if (*(u8 *)entry & 2)
+    if ((u8)*entry & HIT_BOX_RELATIVE)
         v += obj->posX / 0x100;
     hit->areaRight = v;
     v = hit->areaBottom;
-    if (*(u8 *)entry & 2)
+    if ((u8)*entry & HIT_BOX_RELATIVE)
         v += obj->posY / 0x100;
     hit->areaBottom = v;
     box = NULL;
@@ -4413,7 +4417,7 @@ void tile_step_probe(struct Room *ctx, struct FieldObj *body, EnemyFn *nextFn)
     if (hit == 0)
     {
         subHit = OBJ_CALL(body, stepTowardGoal);
-        if (subHit == 0 && ((*(u8 *)&blocked16 ^ 1) & 1) != 0 &&
+        if (subHit == 0 && (((u8)blocked16 ^ 1) & 1) != 0 &&
             position_blocked(ctx, body, body->posX, body->posY, body->posZ + body->zOffset) == 0)
         {
             obj_set_cell_coord(body, 0xC, 0);
@@ -5666,7 +5670,7 @@ void enemy_run_move(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
     cornerX = ent->posX + ent->speedX + cornerDx;
     cornerY = ent->posY + ent->speedY + cornerDy;
     vxBits = ent->speedX;
-    if ((vxBits | *(u16 *)&ent->speedY) != 0)
+    if ((vxBits | (u16)ent->speedY) != 0)
     {
         tile = tile_query(ent->map, cornerX, cornerY, &tileA, &tileB, &tileC, zero, one);
         if (tile->openTop)

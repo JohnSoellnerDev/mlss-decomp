@@ -154,6 +154,14 @@ union FieldObjAiParams
     struct FieldObjShot shot;
 };
 
+/* A move on a circle around a pivot */
+struct Swing
+{
+    s32 arm[3]; /* from the pivot to the start */
+    s32 axis[3]; /* 24.8 */
+    u16 scale[3]; /* 1.0 = 0x10000; flattens the circle */
+};
+
 /* What drives the object: its script thread and, for enemies, their behaviour. */
 struct FieldObjAi
 {
@@ -196,7 +204,7 @@ struct FieldObjAi
     s32 homeY;
     s32 homeZ;
     s32 homeZOffset;
-    s32 pivotVec[3]; /* 0x1EC: from the pivot to the start of a swinging move */
+    struct Swing swing; /* 0x1EC */
 };
 
 /* State of a sprite, kept while the sprite is gone. */
@@ -437,7 +445,6 @@ struct FieldObj
     u8 defaultRecord; /* 0x55 */
     u8 filler56[2];
     struct FieldObjAi ai; /* 0x58 */
-    u8 filler1F8[0x20C - 0x1F8];
     /* 0x20C */
     u8 active : 1; /* takes part in contacts, moves and tile checks */
     u8 contactKind : 3; /* the action it offers a bro who touches it */

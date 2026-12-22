@@ -214,21 +214,21 @@ s8 check_object_condition(struct ScriptTask *owner, struct ScriptThread *thread,
         }
         break;
     case 5:
-        if (*(*(u8 **)(*(u8 **)((u8 *)SCRIPT_ROOM(owner) + 0x200) + 0x368)) == 9 ||
-            *(*(u8 **)(*(u8 **)((u8 *)SCRIPT_ROOM(owner) + 0x204) + 0x368)) == 9)
+        if (SCRIPT_ROOM(owner)->subA->u.bro.slot->actionSet == 9 ||
+            SCRIPT_ROOM(owner)->subB->u.bro.slot->actionSet == 9)
         {
             thread->pc = *cmds;
         }
         break;
     case 6:
-        if ((*((u8 *)SCRIPT_ROOM(owner) + 0xF8) & 2) != 0)
+        if (SCRIPT_ROOM(owner)->fromSave)
         {
             thread->pc = *cmds;
         }
         SCRIPT_ROOM(owner)->fromSave = 0;
         break;
     case 7:
-        if ((*((u8 *)SCRIPT_ROOM(owner) + 0x2B8) & 0x40) != 0)
+        if (SCRIPT_ROOM(owner)->unk2B8_6)
         {
             thread->pc = *cmds;
         }
@@ -246,13 +246,13 @@ s8 check_object_condition(struct ScriptTask *owner, struct ScriptThread *thread,
         }
         break;
     case 10:
-        if ((*((u8 *)SCRIPT_ROOM(owner) + 0xF8) & 4) != 0)
+        if (SCRIPT_ROOM(owner)->unkF8_2)
         {
             thread->pc = *cmds;
         }
         break;
     case 11:
-        if ((*((u8 *)SCRIPT_ROOM(owner) + 0xF8) & 4) == 0)
+        if (!SCRIPT_ROOM(owner)->unkF8_2)
         {
             thread->pc = *cmds;
         }
@@ -275,7 +275,7 @@ s8 apply_record_setting(void *unused0, void *unused1, u32 *cmds)
         u8 *record;
 
         cmds++;
-        recordSet = *(u8 **)(areaEntry->recordSet * 4 + (u32)gRecordPtrTable);
+        recordSet = *(gRecordPtrTable + areaEntry->recordSet);
         /* the set's bytes 6-7 hold how far back its 20-byte records start */
         records = recordSet - ((recordSet[7] << 8) | recordSet[6]);
         record = records + *cmds++ * 20;
@@ -352,9 +352,9 @@ s8 entity_setup_set_flag_bit(struct ScriptTask *owner, void *unused, u32 *cmds)
 
 /* Script command: stores one value of the room in script variable cmd[0]. The word at cmd + 4 picks it: 0 the room
  * number, 1, 2 the camera's position, 3 the number of shots in use, 4 timer26E. */
-s8 set_var_from_entry(struct ScriptTask *owner, struct ScriptThread *thread, s16 *cmd, u32 *vars)
+s8 set_var_from_entry(struct ScriptTask *owner, struct ScriptThread *thread, s32 *cmd, u32 *vars)
 {
-    switch (*(u32 *)((u8 *)cmd + 4))
+    switch (cmd[1])
     {
     case 0:
         set_var(gEffectState->vars, thread->vars, gSaveData->roomFlags, NULL, cmd[0],
@@ -446,16 +446,16 @@ s8 set_var_from_source(struct ScriptTask *owner, struct ScriptThread *thread, st
         break;
     }
     case ENTITY_PROP_TOUCHED_INDEX:
-        value = *(u8 *)&entity->touchedIndex;
+        value = (u8)entity->touchedIndex;
         break;
     case ENTITY_PROP_MOVE_SPEED:
     {
-        s32 raw = (*(u16 *)&entity->moveSpeed) << 16;
+        s16 speed = entity->moveSpeed;
 
-        value = raw >> 24;
+        value = speed >> 8;
         if (value == 0)
         {
-            value = ((raw >> 20) & 0xC) | 0x40;
+            value = ((speed >> 4) & 0xC) | 0x40;
         }
         break;
     }
@@ -1424,7 +1424,7 @@ s8 setup_effect_record(struct ScriptTask *owner, void *unused, s32 *args)
 }
 
 /* Script command: stores the room's contactKeys in script variable args[0]. Returns 1. */
-s8 set_var_from_halfwords(struct ScriptTask *owner, struct ScriptThread *thread, s16 *args, u32 *vars)
+s8 set_var_from_halfwords(struct ScriptTask *owner, struct ScriptThread *thread, s32 *args, u32 *vars)
 {
     set_var(vars, thread->vars, gSaveData->roomFlags, NULL, args[0], SCRIPT_ROOM(owner)->contactKeys);
     return 1;
@@ -1441,7 +1441,7 @@ s8 set_var_from_point(struct ScriptTask *owner, struct ScriptThread *thread, s32
         args[2] >>= 4;
         args[3] >>= 4;
     }
-    tile = tile_ptr_at(SCRIPT_ROOM(owner)->map, ((s16 *)args)[4], ((s16 *)args)[6]);
+    tile = tile_ptr_at(SCRIPT_ROOM(owner)->map, args[2], args[3]);
     set_var(vars, thread->vars, gSaveData->roomFlags, NULL, args[0], (u32)tile);
     return 1;
 }
@@ -1760,7 +1760,7 @@ s8 set_object_mode_block(struct ScriptTask *owner, void *unused, u32 *block)
     drawArgB |= block[4] << 10;
     drawArgB <<= 16;
     drawArgB >>= 16;
-    set_object_mode(room, mode, drawArgA, drawArgB, ((u16 *)block)[10], ((u16 *)block)[12]);
+    set_object_mode(room, mode, drawArgA, drawArgB, (u16)block[5], (u16)block[6]);
     return 1;
 }
 
@@ -1781,7 +1781,7 @@ s8 set_object_mode_limit(struct ScriptTask *owner, void *unused, u32 *block)
     mode = 1;
     if (modeFlag)
         mode = 2;
-    set_object_mode(room, mode, block[1], limit, ((u16 *)block)[4], ((u16 *)block)[6]);
+    set_object_mode(room, mode, block[1], limit, (u16)block[2], (u16)block[3]);
     return 1;
 }
 
@@ -1933,52 +1933,53 @@ s8 start_move_to_target(struct ScriptTask *owner, struct ScriptThread *thread, s
         args[1] = (args[1] & 0x40) ? ((args[1] & 0xF) << 4) : (args[1] << 8);
     bit = SCRIPT_ROOM(owner)->leader;
     entity_camera_offset(SCRIPT_ROOM(owner), bit, &x, &y);
-    sprites_obj_set_move_target(SCRIPT_ROOM(owner), args[0] + 1, 1, x - 0x78, y - 0x64, ((s16 *)args)[2]);
+    sprites_obj_set_move_target(SCRIPT_ROOM(owner), args[0] + 1, 1, x - 0x78, y - 0x64, (s16)args[1]);
     thread->flags |= SCRIPT_WAIT_SCROLL;
     return 0;
 }
 
-static inline u16 packed_top_bits(s32 b)
+static inline u16 bg2_speed_bits(s32 speed)
 {
-    return (b << 6) | 0xE000;
+    return (speed << 6) | AREA_BG1_MODE | AREA_BG2_MOVABLE;
 }
 
-static inline u16 packed_mid_bits(s32 a)
+static inline u16 bg1_speed_bits(s32 speed)
 {
-    return a << 8;
+    return speed << 8;
 }
 
-/* Packs a move command into the u16 at +0xC of the list's record. args[1] gives the mid field
-   (bits 8-9) and args[2] the top field (bits 6-7, plus 0xE000). A field with bit 6 set holds its
-   value in bits 2-5; otherwise it's 3 when above 1, else 0. args[0] sets bit 0 and bit 3. */
+/* Script command: how fast BG1 (args[1]) and BG2 (args[2]) follow the camera, in pixels or, with bit 6, in
+ * sixteenths; it becomes one of the four speeds of AreaEntry.layerMode. With args[0] = 1 only the sideways
+ * speeds change. It writes into the room's entry of gAreaEntryTable, which is in the ROM, so nothing
+ * happens; the map code uses the copy gAreaLayerCfg. */
 s8 write_packed_entry(struct ScriptTask *owner, void *unused, s32 *args)
 {
-    s32 mid;
-    s32 top;
-    u8 *record;
+    s32 bg1Speed;
+    s32 bg2Speed;
+    struct AreaEntry *area;
 
-    mid = args[1];
-    if (mid & 0x40)
+    bg1Speed = args[1];
+    if (bg1Speed & 0x40)
     {
-        mid &= 0x3F;
-        mid = (u32)mid >> 2;
+        bg1Speed &= 0x3F;
+        bg1Speed = (u32)bg1Speed >> 2;
     }
     else
     {
-        mid = (mid > 1) ? 3 : 0;
+        bg1Speed = (bg1Speed > 1) ? 3 : 0;
     }
-    top = args[2];
-    if (top & 0x40)
+    bg2Speed = args[2];
+    if (bg2Speed & 0x40)
     {
-        top &= 0x3F;
-        top = (u32)top >> 2;
+        bg2Speed &= 0x3F;
+        bg2Speed = (u32)bg2Speed >> 2;
     }
     else
     {
-        top = (top > 1) ? 3 : 0;
+        bg2Speed = (bg2Speed > 1) ? 3 : 0;
     }
-    record = *(u8 **)((u8 *)SCRIPT_ROOM(owner) + 0xD4);
-    *(u16 *)(record + 12) = (packed_mid_bits(mid) | packed_top_bits(top)) | (args[0] << 3) | args[0];
+    area = (struct AreaEntry *)SCRIPT_ROOM(owner)->area;
+    area->layerMode = (bg1_speed_bits(bg1Speed) | bg2_speed_bits(bg2Speed)) | (args[0] << 3) | args[0];
     return 0;
 }
 
@@ -2010,7 +2011,7 @@ s8 start_move_params(struct ScriptTask *owner, struct ScriptThread *thread, s32 
         args[4] = speed;
     }
     sprites_obj_set_move_target(SCRIPT_ROOM(owner), (flags >> 1) & 3, flags & 1, args[2], args[3],
-                                ((s16 *)args)[8]);
+                                (s16)args[4]);
     thread->flags |= SCRIPT_WAIT_SCROLL;
     return 0;
 }
@@ -2153,9 +2154,9 @@ s8 set_move_params_block(void *unused0, struct FieldObj *obj, void *unused2, s32
 {
     s32 flags = block[0];
     u32 mode = ((flags >> 1) & 1) + 1;
-    u32 angle = ((u16 *)block)[2];
+    u32 angle = (u16)block[1];
     s32 dir = (flags & 1) ? -1 : 1;
-    obj_set_move_params(obj, mode, angle, dir, ((u16 *)block)[4]);
+    obj_set_move_params(obj, mode, angle, dir, (u16)block[2]);
     return 1;
 }
 
@@ -2166,11 +2167,10 @@ s8 set_motion_channels(void *unused0, struct FieldObj *obj, void *unused2, s32 *
 {
     s32 flags = block[0];
     if (flags & 4)
-        obj_set_motion_a_08046AA4(obj, ((flags >> 1) & 1) + 1, flags & 1, ((s16 *)block)[2],
-                                  ((u16 *)block)[4]);
+        obj_set_motion_a_08046AA4(obj, ((flags >> 1) & 1) + 1, flags & 1, block[1], block[2]);
     flags = block[0];
     if (flags & 8)
-        obj_set_motion_b(obj, ((flags >> 1) & 1) + 1, flags & 1, ((s16 *)block)[2], ((u16 *)block)[4]);
+        obj_set_motion_b(obj, ((flags >> 1) & 1) + 1, flags & 1, block[1], block[2]);
     return 1;
 }
 
@@ -2210,7 +2210,7 @@ s8 obj_motion_command(void *unused0, struct FieldObj *obj, struct ScriptThread *
     }
     else if (mode == 2)
     {
-        obj_set_limit(obj, *(s16 *)args);
+        obj_set_limit(obj, (s16)*args);
     }
     else
     {
@@ -2356,7 +2356,7 @@ s8 scale_and_probe_block(struct ScriptTask *owner, struct FieldObj *obj, struct 
             set_half_23e(obj, block[5]);
     }
     hit = contacts_obj_start_move(obj, (block[1] >> 1) & 3, block[1] & 1, block[2], block[3], block[4],
-                                  ((u16 *)block)[10]);
+                                  block[5]);
     if (hit == 0)
     {
         result = 1;

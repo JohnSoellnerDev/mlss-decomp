@@ -641,7 +641,7 @@ u32 cmd_slot_reload_flagged(struct BattleScript *owner, void *unused, struct Slo
     else
         entry = WORK_SLOT_ACTOR(cmd->slot);
     sprite_set_action(entry, cmd->action, 0, 0);
-    slot_reload_record(owner, *(s16 *)&cmd->slot, cmd->record);
+    slot_reload_record(owner, cmd->slot, cmd->record);
     slot_set_flag6(owner, *&cmd->slot, cmd->flag6);
     if ((s32)cmd->slot <= 7)
         entry = WORLD_SLOT_ACTOR(cmd->slot);
@@ -1963,8 +1963,7 @@ u32 cmd_spawn_item(struct BattleScript *owner, void *unused, s32 *args)
     {
         args[5] = gClaimKindTable[args[1]];
     }
-    slot = cmd_spawn_obj(owner->slotTable, args[0], args[1], args[2], *(s16 *)((u8 *)args + 0xC),
-                         *(s16 *)((u8 *)args + 0x10), args[5]);
+    slot = cmd_spawn_obj(owner->slotTable, args[0], args[1], args[2], args[3], args[4], args[5]);
     if (slot != 0x3F)
     {
         struct SlotEntry *entry = &owner->slotTable->entries[slot];

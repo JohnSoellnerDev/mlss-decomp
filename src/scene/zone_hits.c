@@ -468,7 +468,7 @@ u32 slot_kind_matches(struct Room *room, struct ScriptWatch *watch)
 
     if (box->entry >= 0)
     {
-        want = *(u8 *)&box->entry;
+        want = (u8)box->entry;
     }
     else
     {
