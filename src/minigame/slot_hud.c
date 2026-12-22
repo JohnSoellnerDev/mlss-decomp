@@ -25,13 +25,13 @@ extern const u8 gBarrelLuigiTurnScript[];
 extern const u8 gBarrelMarioTurnScript[];
 
 /* Walks back to the first line and turns to the board there. */
-#define BRO_GO_HOME(bro, homeX, homeY, direction, turnScript)                           \
-    mini_obj_keep_frame(&(bro)->base);                                                  \
-    mini_obj_move_to(&(bro)->base, homeX, 0, homeY, ((bro)->line + 1) << 3, (u8)FALSE); \
-    (bro)->base.frame = direction;                                                      \
-    (bro)->base.anim = MINI_BRO_WALK;                                                   \
-    mini_obj_update_frame(&(bro)->base);                                                \
-    mini_obj_set_script(&(bro)->base, turnScript);                                      \
+#define BRO_GO_HOME(bro, homeX, homeY, direction, turnScript)                             \
+    mini_obj_keep_frame(&(bro)->base);                                                    \
+    mini_obj_move_to(&(bro)->base, homeX, 0, homeY, ((bro)->line + 1) << 3, MOVE_STEADY); \
+    (bro)->base.frame = direction;                                                        \
+    (bro)->base.anim = MINI_BRO_WALK;                                                     \
+    mini_obj_update_frame(&(bro)->base);                                                  \
+    mini_obj_set_script(&(bro)->base, turnScript);                                        \
     (bro)->line = 0
 
 /* barrel_mario_go_home and barrel_luigi_go_home, inline */

@@ -66,6 +66,9 @@ void mini_obj_set_move(struct MiniObj *obj, u32 x, u32 y, u32 z, SlotFlagArg eas
 void mini_obj_set_state(struct MiniObj *obj, u32 state, u32 frames);
 void mini_obj_jump_to(struct MiniObj *obj, u32 x, u32 y, u32 z, u32 height, u32 frames, ByteArg eased,
                       ByteArg oneWay);
+/* How mini_obj_move_to moves: at one speed, or starting and ending slowly */
+#define MOVE_STEADY ((u8)0)
+#define MOVE_EASED ((u8)1)
 void mini_obj_move_to(struct MiniObj *obj, u32 x, u32 y, u32 z, u32 frames, SlotFlagArg eased);
 void mini_obj_jump(struct MiniObj *obj, u32 height, u32 frames, u8 oneWay);
 void mini_obj_wait(struct MiniObj *obj, u32 frames);

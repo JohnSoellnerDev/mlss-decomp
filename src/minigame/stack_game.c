@@ -1,5 +1,4 @@
-/* Stack minigame: stacking parts, spread and chase states, and the stage object with its
- * counter. */
+/* "The Star 'Stache Smash": the machine in the arcade of Little Fungitown. */
 
 #include "global.h"
 #include "struct/lang_text.h"
@@ -35,22 +34,84 @@
 #define TEXT_STACHE_ASK_AGAIN 0x11C9A0
 #define TEXT_STACHE_HIGH_SCORE 0x11C9B4
 
-extern const u8 gHeapTagStacheScoreDigit[];
+#define SPRITE_STACHE_GAME 0x5007
 
-/* A two-digit counter of digit sprites (stache_clock_step): the value counts down one a
- * second, and each digit sprite rolls down to its new digit. */
-struct StacheClock
+/* The animations of SPRITE_STACHE_GAME */
+enum StacheAnim
 {
-    struct MiniObj *digits[2]; /* tens and ones digit sprites */
-    s32 shown[2];  /* digit each sprite shows */
-    s32 prev[2];   /* digit it showed before */
-    s32 value;
-    s32 frames;    /* frames into the current second */
+    STACHE_ANIM_RIGHT_END,
+    STACHE_ANIM_LEFT_END,
+    STACHE_ANIM_BAR,
+    STACHE_ANIM_UPPER_LIP,
+    STACHE_ANIM_LOWER_LIP,
+    STACHE_ANIM_STAR, /* one of each kind */
+    STACHE_ANIM_LEFT_EYES = 0x9,
+    STACHE_ANIM_HOST,
+    STACHE_ANIM_HOST_TALKS,
+    STACHE_ANIM_RIGHT_EYES,
+    STACHE_ANIM_SCORE_DIGIT = 0x11, /* 0 to 9 */
+    STACHE_ANIM_CLOCK_DIGIT = 0x1B, /* 0 to 9 */
+    STACHE_ANIM_CLOCK_STOP = 0x25
 };
 
-/* Counts the clock down when tick is set (a second every 60 frames), then shows the seconds: with snap
-   both digits at once, otherwise each digit that differs rolls down to the next one. */
-void stache_clock_step(struct StacheClock *obj, u8 snap, u8 tick)
+/* MiniObj.kind of the objects of this game */
+enum StacheObjKind
+{
+    STACHE_OBJ_BAR,
+    STACHE_OBJ_BAR_END,
+    STACHE_OBJ_MOUTH,
+    STACHE_OBJ_UPPER_LIP,
+    STACHE_OBJ_LOWER_LIP,
+    STACHE_OBJ_EYES,
+    STACHE_OBJ_STAR,
+    STACHE_OBJ_HOST,
+    STACHE_OBJ_SCORE_DIGIT,
+    STACHE_OBJ_CLOCK_DIGIT,
+    STACHE_OBJ_CLOCK_STOP
+};
+
+#define SE_STACHE_STAR 0x2E
+#define SE_STACHE_PAUSE 0x37
+#define SE_STACHE_BOMB 0x40
+#define SE_STACHE_MOUTH_OPENS 0x5C
+#define SE_STACHE_HOST_TALK 0x70
+#define SE_STACHE_THRUST 0x97 /* loops */
+
+/* The variables of the save file the game writes */
+#define VAR_STACHE_BEST_SCORE 0x1CDD  /* of this visit */
+#define VAR_STACHE_RECORD 0x1CE3
+#define FLAG_STACHE_NEW_BEST 0x1ED    /* the visit's best score is above STACHE_FIRST_RECORD */
+#define FLAG_STACHE_RECORD_SET 0x1F1  /* the record has been broken once */
+
+/* The record to beat at first */
+#define STACHE_FIRST_RECORD 200
+
+/* The answers to TEXT_STACHE_ASK_AGAIN and TEXT_STACHE_HIGH_SCORE */
+#define ANSWER_YES 1
+#define ANSWER_NO 2
+
+/* The digits of the clock and the scores; one rolls to the next number in a few frames. */
+#define DIGIT_WIDTH 0x1000
+#define DIGIT_HEIGHT 0x1000
+#define DIGIT_ROLL_FRAMES 6
+#define CLOCK_Y 0x3000
+#define SCORES_Y 0x1800
+
+extern const u8 gHeapTagStacheScoreDigit[];
+
+/* The seconds that are left */
+struct StacheClock
+{
+    struct MiniObj *digits[2]; /* tens and ones */
+    s32 shown[2]; /* the number each of them shows */
+    s32 prev[2];  /* the one it showed before */
+    s32 value;
+    s32 frames; /* of the current second */
+};
+
+/* Counts the clock down when tick is set, then shows the seconds: with snap both digits at once, otherwise each
+   digit that differs rolls down to the next number. */
+void stache_clock_step(struct StacheClock *clock, u8 snap, u8 tick)
 {
     s32 digit[2];
     s32 i;
@@ -59,63 +120,64 @@ void stache_clock_step(struct StacheClock *obj, u8 snap, u8 tick)
 
     if (tick != 0)
     {
-        if (++obj->frames > 59)
+        if (++clock->frames >= 60)
         {
-            obj->frames = 0;
-            if (--obj->value < 0)
-                obj->value = 0;
+            clock->frames = 0;
+            if (--clock->value < 0)
+                clock->value = 0;
         }
     }
     divide = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
-    rest = MOD(obj->value, 100);
+    rest = MOD(clock->value, 100);
     digit[0] = divide(rest, 10);
-    digit[1] = MOD(obj->value, 10);
+    digit[1] = MOD(clock->value, 10);
 
     if (snap != 0)
     {
         for (i = 0; i < 2; i++)
         {
-            obj->prev[i] = digit[i];
-            obj->shown[i] = digit[i];
-            sprite_set_anim(obj->digits[i]->sprite, digit[i] + 0x1B, 0, NULL, 0);
-            mini_obj_set_pos(obj->digits[i], obj->digits[i]->pos.x, 0x3000, 0);
+            clock->prev[i] = digit[i];
+            clock->shown[i] = digit[i];
+            sprite_set_anim(clock->digits[i]->sprite, digit[i] + STACHE_ANIM_CLOCK_DIGIT, 0, NULL, 0);
+            mini_obj_set_pos(clock->digits[i], clock->digits[i]->pos.x, CLOCK_Y, 0);
         }
     }
     else
     {
         for (i = 0; i < 2; i++)
         {
-            if (mini_obj_is_done(obj->digits[i]))
+            if (mini_obj_is_done(clock->digits[i]))
             {
-                if (obj->shown[i] != digit[i])
+                if (clock->shown[i] != digit[i])
                 {
-                    obj->prev[i] = obj->shown[i];
-                    if (--obj->shown[i] < 0)
-                        obj->shown[i] = 9;
-                    sprite_set_anim(obj->digits[i]->sprite, obj->shown[i] + 0x1B, 0, NULL, 0);
-                    mini_obj_set_pos(obj->digits[i], obj->digits[i]->pos.x, 0x2000, 0);
-                    mini_obj_move_to(obj->digits[i], obj->digits[i]->pos.x, 0x3000, 0, 6, (u8)1);
+                    clock->prev[i] = clock->shown[i];
+                    if (--clock->shown[i] < 0)
+                        clock->shown[i] = 9;
+                    sprite_set_anim(clock->digits[i]->sprite, clock->shown[i] + STACHE_ANIM_CLOCK_DIGIT, 0,
+                                    NULL, 0);
+                    mini_obj_set_pos(clock->digits[i], clock->digits[i]->pos.x, CLOCK_Y - DIGIT_HEIGHT, 0);
+                    mini_obj_move_to(clock->digits[i], clock->digits[i]->pos.x, CLOCK_Y, 0, DIGIT_ROLL_FRAMES,
+                                     MOVE_EASED);
                 }
             }
             else
-                mini_obj_run_script(obj->digits[i]);
+                mini_obj_run_script(clock->digits[i]);
         }
     }
 }
 
-/* One three-digit number of a StacheScores */
+/* A number of three digits */
 struct StacheScore
 {
     s32 value;
-    s32 shown[3]; /* digit each sprite shows */
-    s32 prev[3];  /* digit it showed before */
+    s32 shown[3]; /* the number each digit shows */
+    s32 prev[3];  /* the one it showed before */
 };
 
-/* Two three-digit numbers of digit sprites (stache_scores_init, stache_scores_step): each digit
- * sprite rolls up to its new digit. */
+/* The score of the try and the best score */
 struct StacheScores
 {
-    struct MiniObj *digits[2][3]; /* hundreds, tens and ones digit sprites of each number */
+    struct MiniObj *digits[2][3]; /* hundreds, tens and ones of each */
     struct StacheScore counters[2]; /* SCORE_* */
     u32 newBest;
 };
@@ -125,93 +187,106 @@ struct StacheScores
 #define SCORE_BEST 1
 #define SCORE_MAX 999
 
-/* Makes the score panel: three digits for the score (at 0) and three for the best score, all added to the
-   list. */
-struct StacheScores *stache_scores_init(struct StacheScores *obj, struct MiniObjList *list, u32 best)
+/* Makes the score and the best score, with their digits. */
+struct StacheScores *stache_scores_init(struct StacheScores *scores, struct MiniObjList *list, u32 best)
 {
     s32 i;
     struct MiniObj **row;
 
     for (i = 0; i < 3; i++)
     {
-        STORE_NEW(obj->digits[0][i],
-                  mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagStacheScoreDigit, 0), 8));
-        mini_obj_list_append(list, obj->digits[0][i]);
-        mini_obj_create_sprite(obj->digits[0][i], 4, 0x5007, 0, 0x11, 3);
-        row = obj->digits[1];
-        STORE_NEW(row[i], mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagStacheScoreDigit, 0), 8));
+        STORE_NEW(scores->digits[SCORE_NOW][i],
+                  mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagStacheScoreDigit, 0),
+                                STACHE_OBJ_SCORE_DIGIT));
+        mini_obj_list_append(list, scores->digits[SCORE_NOW][i]);
+        mini_obj_create_sprite(scores->digits[SCORE_NOW][i], 4, SPRITE_STACHE_GAME, 0,
+                               STACHE_ANIM_SCORE_DIGIT, 3);
+        row = scores->digits[SCORE_BEST];
+        STORE_NEW(row[i], mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagStacheScoreDigit, 0),
+                                        STACHE_OBJ_SCORE_DIGIT));
         mini_obj_list_append(list, row[i]);
-        mini_obj_create_sprite(row[i], 4, 0x5007, 0, 0x11, 3);
-        obj->digits[0][i]->pos.x = (i << 12) + 0x4000;
-        obj->digits[0][i]->pos.y = 0x1800;
-        obj->digits[1][i]->pos.x = (i << 12) + 0x9000;
-        obj->digits[1][i]->pos.y = 0x1800;
+        mini_obj_create_sprite(row[i], 4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_SCORE_DIGIT, 3);
+        scores->digits[SCORE_NOW][i]->pos.x = 0x4000 + i * DIGIT_WIDTH;
+        scores->digits[SCORE_NOW][i]->pos.y = SCORES_Y;
+        scores->digits[SCORE_BEST][i]->pos.x = 0x9000 + i * DIGIT_WIDTH;
+        scores->digits[SCORE_BEST][i]->pos.y = SCORES_Y;
     }
-    obj->counters[SCORE_BEST].value = best;
-    stache_scores_reset(obj);
-    stache_scores_step(obj, 1);
-    return obj;
+    scores->counters[SCORE_BEST].value = best;
+    stache_scores_reset(scores);
+    stache_scores_step(scores, 1);
+    return scores;
 }
 
-/* Shows the score and the best score: with flag set all digits at once, otherwise each digit that differs
-   rolls up to the next one. */
-void stache_scores_step(struct StacheScores *obj, u8 flag)
+/* Shows the score and the best score: with snap all digits at once, otherwise each digit that differs rolls up
+   to the next number. */
+void stache_scores_step(struct StacheScores *scores, u8 snap)
 {
-    s32 digitsA[3];
-    s32 digitsB[3];
+    s32 score[3];
+    s32 best[3];
     s32 i;
 
-    digitsA[0] = DIV(MOD(obj->counters[0].value, 1000), 100);
-    digitsA[1] = DIV(MOD(obj->counters[0].value, 100), 10);
-    digitsA[2] = MOD(obj->counters[0].value, 10);
-    digitsB[0] = DIV(MOD(obj->counters[1].value, 1000), 100);
-    digitsB[1] = DIV(MOD(obj->counters[1].value, 100), 10);
-    digitsB[2] = MOD(obj->counters[1].value, 10);
+    score[0] = DIV(MOD(scores->counters[SCORE_NOW].value, 1000), 100);
+    score[1] = DIV(MOD(scores->counters[SCORE_NOW].value, 100), 10);
+    score[2] = MOD(scores->counters[SCORE_NOW].value, 10);
+    best[0] = DIV(MOD(scores->counters[SCORE_BEST].value, 1000), 100);
+    best[1] = DIV(MOD(scores->counters[SCORE_BEST].value, 100), 10);
+    best[2] = MOD(scores->counters[SCORE_BEST].value, 10);
 
-    if (flag != 0)
+    if (snap != 0)
     {
         for (i = 0; i < 3; i++)
         {
-            obj->counters[0].shown[i] = obj->counters[0].prev[i] = digitsA[i];
-            sprite_set_anim(obj->digits[0][i]->sprite, digitsA[i] + 0x11, 0, NULL, 0);
-            mini_obj_set_pos(obj->digits[0][i], obj->digits[0][i]->pos.x, 0x1800, 0);
-            obj->counters[1].shown[i] = obj->counters[1].prev[i] = digitsB[i];
-            sprite_set_anim(obj->digits[1][i]->sprite, digitsB[i] + 0x11, 0, NULL, 0);
-            mini_obj_set_pos(obj->digits[1][i], obj->digits[1][i]->pos.x, 0x1800, 0);
+            scores->counters[SCORE_NOW].shown[i] = scores->counters[SCORE_NOW].prev[i] = score[i];
+            sprite_set_anim(scores->digits[SCORE_NOW][i]->sprite, score[i] + STACHE_ANIM_SCORE_DIGIT, 0, NULL,
+                            0);
+            mini_obj_set_pos(scores->digits[SCORE_NOW][i], scores->digits[SCORE_NOW][i]->pos.x, SCORES_Y, 0);
+            scores->counters[SCORE_BEST].shown[i] = scores->counters[SCORE_BEST].prev[i] = best[i];
+            sprite_set_anim(scores->digits[SCORE_BEST][i]->sprite, best[i] + STACHE_ANIM_SCORE_DIGIT, 0, NULL,
+                            0);
+            mini_obj_set_pos(scores->digits[SCORE_BEST][i], scores->digits[SCORE_BEST][i]->pos.x, SCORES_Y,
+                             0);
         }
     }
     else
     {
         for (i = 0; i < 3; i++)
         {
-            if (mini_obj_is_done(obj->digits[0][i]))
+            if (mini_obj_is_done(scores->digits[SCORE_NOW][i]))
             {
-                if (obj->counters[0].shown[i] != digitsA[i])
+                if (scores->counters[SCORE_NOW].shown[i] != score[i])
                 {
-                    obj->counters[0].prev[i] = obj->counters[0].shown[i];
-                    if (++obj->counters[0].shown[i] > 9)
-                        obj->counters[0].shown[i] = 0;
-                    sprite_set_anim(obj->digits[0][i]->sprite, obj->counters[0].shown[i] + 0x11, 0, NULL, 0);
-                    mini_obj_set_pos(obj->digits[0][i], obj->digits[0][i]->pos.x, 0x800, 0);
-                    mini_obj_move_to(obj->digits[0][i], obj->digits[0][i]->pos.x, 0x1800, 0, 6, (u8)1);
+                    scores->counters[SCORE_NOW].prev[i] = scores->counters[SCORE_NOW].shown[i];
+                    if (++scores->counters[SCORE_NOW].shown[i] > 9)
+                        scores->counters[SCORE_NOW].shown[i] = 0;
+                    sprite_set_anim(scores->digits[SCORE_NOW][i]->sprite,
+                                    scores->counters[SCORE_NOW].shown[i] + STACHE_ANIM_SCORE_DIGIT, 0, NULL,
+                                    0);
+                    mini_obj_set_pos(scores->digits[SCORE_NOW][i], scores->digits[SCORE_NOW][i]->pos.x,
+                                     SCORES_Y - DIGIT_HEIGHT, 0);
+                    mini_obj_move_to(scores->digits[SCORE_NOW][i], scores->digits[SCORE_NOW][i]->pos.x,
+                                     SCORES_Y, 0, DIGIT_ROLL_FRAMES, MOVE_EASED);
                 }
             }
             else
-                mini_obj_run_script(obj->digits[0][i]);
-            if (mini_obj_is_done(obj->digits[1][i]))
+                mini_obj_run_script(scores->digits[SCORE_NOW][i]);
+            if (mini_obj_is_done(scores->digits[SCORE_BEST][i]))
             {
-                if (obj->counters[1].shown[i] != digitsB[i])
+                if (scores->counters[SCORE_BEST].shown[i] != best[i])
                 {
-                    obj->counters[1].prev[i] = obj->counters[1].shown[i];
-                    if (++obj->counters[1].shown[i] > 9)
-                        obj->counters[1].shown[i] = 0;
-                    sprite_set_anim(obj->digits[1][i]->sprite, obj->counters[1].shown[i] + 0x11, 0, NULL, 0);
-                    mini_obj_set_pos(obj->digits[1][i], obj->digits[1][i]->pos.x, 0x800, 0);
-                    mini_obj_move_to(obj->digits[1][i], obj->digits[1][i]->pos.x, 0x1800, 0, 6, (u8)1);
+                    scores->counters[SCORE_BEST].prev[i] = scores->counters[SCORE_BEST].shown[i];
+                    if (++scores->counters[SCORE_BEST].shown[i] > 9)
+                        scores->counters[SCORE_BEST].shown[i] = 0;
+                    sprite_set_anim(scores->digits[SCORE_BEST][i]->sprite,
+                                    scores->counters[SCORE_BEST].shown[i] + STACHE_ANIM_SCORE_DIGIT, 0, NULL,
+                                    0);
+                    mini_obj_set_pos(scores->digits[SCORE_BEST][i], scores->digits[SCORE_BEST][i]->pos.x,
+                                     SCORES_Y - DIGIT_HEIGHT, 0);
+                    mini_obj_move_to(scores->digits[SCORE_BEST][i], scores->digits[SCORE_BEST][i]->pos.x,
+                                     SCORES_Y, 0, DIGIT_ROLL_FRAMES, MOVE_EASED);
                 }
             }
             else
-                mini_obj_run_script(obj->digits[1][i]);
+                mini_obj_run_script(scores->digits[SCORE_BEST][i]);
         }
     }
 }
@@ -222,7 +297,7 @@ extern const u8 gHeapTagStacheLowerLip[];
 extern const u8 gHeapTagStacheEyes[];
 extern const u8 gHeapTagStacheFade[];
 
-/* The two ends of the bar: A and B thrust one of them up each, it drops again on its own. */
+/* An end of the bar: a button thrusts it up, and it falls again on its own. */
 struct StacheBarEnd
 {
     struct MiniObj base;
@@ -235,7 +310,11 @@ struct StacheBarEnd
 #define BAR_TOP 0x5800
 #define BAR_BOTTOM 0x7800
 
-/* The bar the balls bounce off (stache_star_step), from (x1, y1) to (x2, y2) */
+#define BAR_ACCELERATION 0x20
+#define BAR_MAX_RISE 0x100
+#define BAR_MAX_FALL 0x200
+
+/* The mustache: stars bounce off the line from (x1, y1) to (x2, y2). */
 struct StacheBar
 {
     struct MiniObj base;
@@ -260,23 +339,48 @@ enum StacheMouthState
 
 #define MOUTH_FULL_GAP 0x1800
 
-/* A mouth on the left or right border that moves up and down and catches balls while it is open */
+/* The mouths go up and down between these heights. */
+#define MOUTH_TOP 0x4000
+#define MOUTH_BOTTOM 0x8000
+
+/* How far the eyes are behind the mouth */
+#define EYES_DISTANCE 0x2800
+
+/* The mouth at the left or right border: it goes up and down and catches stars while it is open. */
 struct StacheMouth
 {
     struct MiniObj base;
     struct MiniObj *upper;
     struct MiniObj *lower;
-    struct MiniObj *side;
+    struct MiniObj *eyes;
     s32 state;    /* enum StacheMouthState */
     s32 unk7C;
-    s32 ySpeed;   /* turns round at 0x4000 and 0x8000 */
-    s32 upperGap; /* how far the upper part sits above y */
-    s32 lowerGap; /* how far the lower part sits below y */
-    s32 wobble;   /* phase of the side part's wobble, 0: still */
+    s32 ySpeed;   /* turns round at MOUTH_TOP and MOUTH_BOTTOM */
+    s32 upperGap; /* from the middle to the upper lip */
+    s32 lowerGap; /* and to the lower one */
+    s32 wobble;   /* phase of the eyes' wobble, 0: still */
 };
 
 /* StacheStar.kind: what it is worth is in gStacheStarPoints */
-#define STAR_STOPS_CLOCK 2
+enum StacheStarKind
+{
+    STAR_ONE_POINT,
+    STAR_THREE_POINTS,
+    STAR_STOPS_CLOCK, /* for a second; five points */
+    STAR_BOMB         /* shuts the mouth it flies into */
+};
+
+/* Speeds of the stars, in 1/256 px a frame */
+#define STAR_GRAVITY 0x40
+#define STAR_MAX_SPEED 0x400
+#define STAR_MIN_ENTRY_SPEED 0x100 /* a slower one bounces off the open mouth */
+
+/* The walls the stars bounce off */
+#define PLAYFIELD_LEFT 0x2000
+#define PLAYFIELD_RIGHT 0xD000
+
+#define SCREEN_WIDTH_FIXED (240 << 8)
+#define SCREEN_HEIGHT_FIXED (160 << 8)
 
 /* StacheStar.state */
 enum StacheStarState
@@ -286,8 +390,7 @@ enum StacheStarState
     STAR_IN_RIGHT
 };
 
-/* A ball that falls into the screen from above (MiniObj kind 6), bounces off the bar and the walls
- * and drops into a catcher */
+/* A star that falls into the screen from above, bounces off the bar and the walls and flies into a mouth */
 struct StacheStar
 {
     struct MiniObj base;
@@ -298,17 +401,7 @@ struct StacheStar
     s32 radius;
 };
 
-/* MiniObj.kind of the objects of this game that are stepped each frame */
-enum StacheObjKind
-{
-    STACHE_OBJ_BAR = 0,
-    STACHE_OBJ_BAR_END = 1,
-    STACHE_OBJ_MOUTH = 2,
-    STACHE_OBJ_STAR = 6
-};
-
-/* The minigame: the player tilts and lifts the bar to bounce the falling balls into the catchers
- * at both borders until the time is up. */
+/* The game: the player thrusts the bar up to bounce the falling stars into the open mouth until the time is up. */
 struct StacheGame
 {
     struct Task task;
@@ -317,24 +410,24 @@ struct StacheGame
     u8 filler24[0x28 - 0x24];
     struct DialogWindow *window;
     struct StacheBar *bar;
-    struct StacheMouth *leftCatcher;
-    struct StacheMouth *rightCatcher;
+    struct StacheMouth *leftMouth;
+    struct StacheMouth *rightMouth;
     struct StacheScores *scores;
-    struct StacheClock *timeLeft;
+    struct StacheClock *clock;
     struct Scroller *pausePanel;
     struct MiniObj *host;       /* comes in to say the texts */
-    struct MiniObj *bonusLabel; /* shows while the countdown stands still */
+    struct MiniObj *clockStopLabel; /* shows while the clock stands still */
     struct Timer timer;         /* of the fades */
     s32 bestScore;              /* since the minigame was entered */
     s32 stage;                  /* enum StacheGameStage */
     s32 nextStage;              /* after the pause */
     s32 step;                   /* within the stage */
-    s32 rightIsOpen;            /* the catcher that is open: 0 left, 1 right */
-    s32 bonusTime;              /* frames the countdown still stands still */
+    s32 rightIsOpen;            /* the mouth that is open, or was the last to be */
+    s32 clockStopTime;              /* frames until it goes on */
     u16 pauseStep;
-    u16 spawnTime;              /* a ball every fourth frame */
-    u16 spawnCount;             /* 0..15: which kind the next ball is */
-    u16 flags;                  /* STACK_GAME_* */
+    u16 spawnTime;              /* a star every fourth frame */
+    u16 spawnCount;             /* 0 to 15, decides the kind of the next star */
+    u16 flags;                  /* STACHE_GAME_* */
 };
 
 /* StacheGame.flags */
@@ -343,17 +436,16 @@ struct StacheGame
 /* StacheGame.stage */
 enum StacheGameStage
 {
-    STACHE_STAGE_INIT,     /* reload palettes, start the music */
-    STACHE_STAGE_FADE_IN,  /* wait for the timer */
-    STACHE_STAGE_INTRO,    /* stache_game_intro: the catchers move into place, instructions text */
-    STACHE_STAGE_PLAY,     /* stache_game_play: balls fall until the time runs out */
-    STACHE_STAGE_RESULTS,  /* stache_game_results: count the last balls, show the score */
-    STACHE_STAGE_PAUSE,    /* stache_game_paused: pause panel, Start returns to nextStage */
-    STACHE_STAGE_FADE_OUT, /* wait for the timer */
-    STACHE_STAGE_EXIT,     /* clear the screen, stop the music, destroy the object */
+    STACHE_STAGE_INIT,     /* start the music */
+    STACHE_STAGE_FADE_IN,
+    STACHE_STAGE_INTRO,
+    STACHE_STAGE_PLAY,
+    STACHE_STAGE_RESULTS,
+    STACHE_STAGE_PAUSE,    /* goes on with nextStage */
+    STACHE_STAGE_FADE_OUT,
+    STACHE_STAGE_EXIT,     /* delete the game */
 };
 
-/* the minigame's music track, played on song slot 0 */
 #define SONG_STACHE_GAME 5
 
 extern const s8 gStacheStarPoints[];
@@ -369,7 +461,7 @@ static inline void bar_start_sound(struct StacheBar *bar)
     if (bar->soundOn == 0)
     {
         bar->soundOn = 1;
-        play_sound(0x97, -1);
+        play_sound(SE_STACHE_THRUST, -1);
     }
 }
 
@@ -379,14 +471,103 @@ static inline void bar_stop_sound(struct StacheBar *bar)
     if (bar->soundOn != 0)
     {
         bar->soundOn = 0;
-        sound_stop_song(0x97);
+        sound_stop_song(SE_STACHE_THRUST);
     }
 }
 
-/* stache_mouth_is_closed, inline */
-static inline u32 mouth_is_closed(struct StacheMouth *catcher)
+/* The game waits: the pause panel comes in, and afterwards the game goes on with the given stage. */
+#define PAUSE_GAME(game, stageAfter)    \
+    bar_stop_sound((game)->bar);        \
+    play_sound(SE_STACHE_PAUSE, -1);    \
+    (game)->nextStage = (stageAfter);   \
+    (game)->stage = STACHE_STAGE_PAUSE; \
+    (game)->pauseStep = 0
+
+/* stache_bar_end_rise, inline */
+static inline void bar_end_rise(struct StacheBarEnd *end)
 {
-    if (catcher->state == MOUTH_CLOSED)
+    end->speed += BAR_ACCELERATION;
+    if (end->speed > BAR_MAX_RISE)
+        end->speed = BAR_MAX_RISE;
+    stache_bar_end_move(end);
+}
+
+/* stache_bar_end_fall, inline */
+static inline void bar_end_fall(struct StacheBarEnd *end)
+{
+    end->speed -= BAR_ACCELERATION;
+    if (end->speed < -BAR_MAX_FALL)
+        end->speed = -BAR_MAX_FALL;
+    stache_bar_end_move(end);
+}
+
+/* stache_scores_reset, inline */
+static inline void scores_reset(struct StacheScores *scores)
+{
+    scores->counters[SCORE_NOW].value = 0;
+    scores->newBest = 0;
+}
+
+/* stache_scores_add, inline */
+static inline void scores_add(struct StacheScores *scores, s32 points)
+{
+    scores->counters[SCORE_NOW].value += points;
+    if (scores->counters[SCORE_NOW].value < 0)
+        scores->counters[SCORE_NOW].value = 0;
+    if (scores->counters[SCORE_NOW].value > SCORE_MAX)
+        scores->counters[SCORE_NOW].value = SCORE_MAX;
+    if (scores->counters[SCORE_BEST].value < scores->counters[SCORE_NOW].value)
+    {
+        scores->counters[SCORE_BEST].value = scores->counters[SCORE_NOW].value;
+        scores->newBest = 1;
+    }
+}
+
+/* stache_clock_wind_up, inline */
+static inline void clock_wind_up(struct StacheClock *clock)
+{
+    clock->value = 60;
+    clock->frames = 0;
+}
+
+/* A bomb hits an open mouth: it closes, and the eyes behind it wobble. */
+static inline void mouth_shut(struct StacheMouth *mouth)
+{
+    if (mouth->state == MOUTH_OPEN)
+    {
+        mouth->state = MOUTH_CLOSING;
+        mouth->wobble += 0x10;
+        play_sound(SE_STACHE_BOMB, -1);
+    }
+}
+
+/* Both mouths go to a height, in a second. */
+#define MOUTHS_MOVE_TO(game, y)                                                                       \
+    mini_obj_move_to(&(game)->leftMouth->base, (game)->leftMouth->base.pos.x, y, 0, 60, MOVE_STEADY); \
+    mini_obj_move_to(&(game)->rightMouth->base, (game)->rightMouth->base.pos.x, y, 0, 60, MOVE_STEADY)
+
+/* The host says a text; the window's tail points above his head. */
+#define HOST_SAYS(game, text)                                                                              \
+    dialog_say((game)->window, LANG_TEXT(text), (game)->host->sprite->x - 8, (game)->host->sprite->y - 16, \
+               0);                                                                                         \
+    sprite_set_anim((game)->host->sprite, STACHE_ANIM_HOST_TALKS, 0, NULL, 0)
+
+/* The host comes in through the opened right mouth, or goes out again. */
+#define HOST_WALKS_TO(game, toX, frames)                                 \
+    sprite_set_anim((game)->host->sprite, STACHE_ANIM_HOST, 0, NULL, 0); \
+    mini_obj_move_to((game)->host, toX, HOST_Y, 0, frames, MOVE_EASED)
+
+#define HOST_IN_X 0xFC00
+#define HOST_OUT_X 0x12000 /* off the screen */
+#define HOST_Y 0x7000
+
+/* How far the right mouth opens for the host */
+#define DOOR_FULL_GAP 0x2400
+
+/* stache_mouth_is_closed, inline */
+static inline u32 mouth_is_closed(struct StacheMouth *mouth)
+{
+    if (mouth->state == MOUTH_CLOSED)
     {
         return 1;
     }
@@ -397,27 +578,26 @@ extern const struct MiniObjClass gClassStacheStar[];
 extern const s8 gStacheStarRadii[];
 
 /* stache_star_init, inline */
-static inline struct StacheStar *star_init(struct StacheStar *ball, u32 kind)
+static inline struct StacheStar *star_init(struct StacheStar *star, u32 kind)
 {
-    mini_obj_init(&ball->base, 6);
-    ball->base.vtable = gClassStacheStar;
-    ball->kind = kind;
-    ball->state = STAR_FALLING;
-    mini_obj_create_sprite(&ball->base, 4, 0x5007, 0, kind + 5, 2);
-    ball->radius = (s32)gStacheStarRadii[ball->kind] << 8;
-    ball->base.pos.x = rand_scaled(0x58, 0x98) << 8;
-    ball->base.pos.y = 0xFFFFF800;
-    ball->base.pos.z = 0;
-    ball->speedX = rand_scaled(0xFFFFFF00, 0x100);
-    ball->speedY = 0;
-    return ball;
+    mini_obj_init(&star->base, STACHE_OBJ_STAR);
+    star->base.vtable = gClassStacheStar;
+    star->kind = kind;
+    star->state = STAR_FALLING;
+    mini_obj_create_sprite(&star->base, 4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_STAR + kind, 2);
+    star->radius = gStacheStarRadii[star->kind] << 8;
+    star->base.pos.x = rand_scaled(0x58, 0x98) << 8;
+    star->base.pos.y = -0x800;
+    star->base.pos.z = 0;
+    star->speedX = rand_scaled(-0x100, 0x100);
+    star->speedY = 0;
+    return star;
 }
 
 /* stache_clock_is_done, inline */
-static inline u32 clock_is_done(struct StacheClock *countdown)
+static inline u32 clock_is_done(struct StacheClock *clock)
 {
-    if (countdown->value == 0 && (u8)mini_obj_is_done(countdown->digits[0]) &&
-        (u8)mini_obj_is_done(countdown->digits[1]))
+    if (clock->value == 0 && mini_obj_is_done(clock->digits[0]) && mini_obj_is_done(clock->digits[1]))
         return 1;
     return 0;
 }
@@ -428,11 +608,11 @@ extern const u8 gHeapTagStacheLeftEnd[];
 extern const u8 gHeapTagStacheRightEnd[];
 
 /* stache_bar_end_init, inline */
-static inline struct StacheBarEnd *bar_end_init(struct StacheBarEnd *end, u32 frame, s32 x)
+static inline struct StacheBarEnd *bar_end_init(struct StacheBarEnd *end, u32 anim, s32 x)
 {
-    mini_obj_init(&end->base, 1);
+    mini_obj_init(&end->base, STACHE_OBJ_BAR_END);
     end->base.vtable = gClassStacheBarEnd;
-    mini_obj_create_sprite(&end->base, 4, 0x5007, 0, frame, 2);
+    mini_obj_create_sprite(&end->base, 4, SPRITE_STACHE_GAME, 0, anim, 2);
     end->speed = 0;
     end->unk6C = 0;
     end->x = x;
@@ -440,16 +620,18 @@ static inline struct StacheBarEnd *bar_end_init(struct StacheBarEnd *end, u32 fr
     return end;
 }
 
-/* Makes the bar and its two ends and adds the ends to the list. */
+/* Makes the bar with its two ends. */
 struct StacheBar *stache_bar_init(struct StacheBar *bar, struct MiniObjList *list)
 {
-    mini_obj_init(&bar->base, 0);
+    mini_obj_init(&bar->base, STACHE_OBJ_BAR);
     bar->base.vtable = gClassStacheBar;
-    bar->left = bar_end_init(heap_new(sizeof(struct StacheBarEnd), 0, gHeapTagStacheLeftEnd, 0), 1, 0x5000);
+    bar->left = bar_end_init(heap_new(sizeof(struct StacheBarEnd), 0, gHeapTagStacheLeftEnd, 0),
+                             STACHE_ANIM_LEFT_END, 0x5000);
     mini_obj_list_append(list, &bar->left->base);
-    bar->right = bar_end_init(heap_new(sizeof(struct StacheBarEnd), 0, gHeapTagStacheRightEnd, 0), 0, 0xA000);
+    bar->right = bar_end_init(heap_new(sizeof(struct StacheBarEnd), 0, gHeapTagStacheRightEnd, 0),
+                              STACHE_ANIM_RIGHT_END, 0xA000);
     mini_obj_list_append(list, &bar->right->base);
-    mini_obj_create_sprite(&bar->base, 4, 0x5007, 0, 2, 2);
+    mini_obj_create_sprite(&bar->base, 4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_BAR, 2);
     bar->y1 = 0;
     bar->x1 = 0;
     bar->y2 = 0;
@@ -459,50 +641,20 @@ struct StacheBar *stache_bar_init(struct StacheBar *bar, struct MiniObjList *lis
     return bar;
 }
 
-/* One frame of the bar: B thrusts the left end up and A the right one, an end that is let go drops again.
-   The thrust sound plays while either is held. */
+/* One frame of the bar: B thrusts the left end up and A the right one; an end that is let go falls again. */
 void stache_bar_step(struct StacheBar *bar)
 {
-    struct StacheBarEnd *end;
-    s32 speed;
-
     if (gSys.keys[0].held & B_BUTTON)
-    {
-        end = bar->left;
-        speed = end->speed + 0x20;
-        end->speed = speed;
-        if (speed > 0x100)
-            end->speed = 0x100;
-        stache_bar_end_move(end);
-    }
+        bar_end_rise(bar->left);
+
     else
-    {
-        end = bar->left;
-        speed = end->speed - 0x20;
-        end->speed = speed;
-        if (speed < -0x200)
-            end->speed = -0x200;
-        stache_bar_end_move(end);
-    }
+        bar_end_fall(bar->left);
 
     if (gSys.keys[0].held & A_BUTTON)
-    {
-        end = bar->right;
-        speed = end->speed + 0x20;
-        end->speed = speed;
-        if (speed > 0x100)
-            end->speed = 0x100;
-        stache_bar_end_move(end);
-    }
+        bar_end_rise(bar->right);
+
     else
-    {
-        end = bar->right;
-        speed = end->speed - 0x20;
-        end->speed = speed;
-        if (speed < -0x200)
-            end->speed = -0x200;
-        stache_bar_end_move(end);
-    }
+        bar_end_fall(bar->right);
 
     if (gSys.keys[0].held & (A_BUTTON | B_BUTTON))
         stache_bar_start_sound(bar);
@@ -511,8 +663,7 @@ void stache_bar_step(struct StacheBar *bar)
     stache_bar_place(bar);
 }
 
-/* Lays the bar through its two ends: the middle between them, the angle for the sprite, and the line the
-   balls bounce off, 64 px to either side of the middle. */
+/* Lays the bar through its two ends. Stars bounce off a line of 64 px to either side of its middle. */
 void stache_bar_place(struct StacheBar *bar)
 {
     s32 dx, dy, len;
@@ -536,146 +687,141 @@ void stache_bar_place(struct StacheBar *bar)
     bar->right->base.pos.y = bar->right->y + 0x2000;
 }
 
-/* Makes a catcher at (x, y) from three parts of sprite 0x5007. The right one (x > 120 px) is mirrored. It
-   starts closed and moves by yStep a frame. */
-struct StacheMouth *stache_mouth_init(struct StacheMouth *catcher, struct MiniObjList *list, s32 x, s32 y,
+/* Makes a mouth at (x, y); the one at the right border is mirrored. It starts closed and moves by yStep a frame. */
+struct StacheMouth *stache_mouth_init(struct StacheMouth *mouth, struct MiniObjList *list, s32 x, s32 y,
                                       s32 yStep)
 {
     struct Sprite *upperSprite;
 
-    mini_obj_init(&catcher->base, 2);
-    catcher->base.vtable = gClassStacheMouth;
-    catcher->upper = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagStacheUpperLip, 0), 3);
-    mini_obj_list_append(list, catcher->upper);
-    mini_obj_create_sprite(catcher->upper, 4, 0x5007, 0, 3, 2);
-    catcher->lower = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagStacheLowerLip, 0), 4);
-    mini_obj_list_append(list, catcher->lower);
-    mini_obj_create_sprite(catcher->lower, 4, 0x5007, 0, 4, 2);
-    catcher->side = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagStacheEyes, 0), 5);
-    mini_obj_list_append(list, catcher->side);
+    mini_obj_init(&mouth->base, STACHE_OBJ_MOUTH);
+    mouth->base.vtable = gClassStacheMouth;
+    mouth->upper =
+        mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagStacheUpperLip, 0), STACHE_OBJ_UPPER_LIP);
+    mini_obj_list_append(list, mouth->upper);
+    mini_obj_create_sprite(mouth->upper, 4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_UPPER_LIP, 2);
+    mouth->lower =
+        mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagStacheLowerLip, 0), STACHE_OBJ_LOWER_LIP);
+    mini_obj_list_append(list, mouth->lower);
+    mini_obj_create_sprite(mouth->lower, 4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_LOWER_LIP, 2);
+    mouth->eyes = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagStacheEyes, 0), STACHE_OBJ_EYES);
+    mini_obj_list_append(list, mouth->eyes);
     if (x > 0x7800)
     {
-        upperSprite = catcher->upper->sprite;
-        catcher->lower->sprite->oam.bits.flipX = 1;
+        upperSprite = mouth->upper->sprite;
+        mouth->lower->sprite->oam.bits.flipX = 1;
         upperSprite->oam.bits.flipX = 1;
-        mini_obj_create_sprite(catcher->side, 4, 0x5007, 0, 0xC, 2);
+        mini_obj_create_sprite(mouth->eyes, 4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_RIGHT_EYES, 2);
     }
     else
     {
-        mini_obj_create_sprite(catcher->side, 4, 0x5007, 0, 9, 2);
+        mini_obj_create_sprite(mouth->eyes, 4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_LEFT_EYES, 2);
     }
-    catcher->base.pos.x = x;
-    catcher->base.pos.y = y;
-    catcher->unk7C = 0;
-    catcher->ySpeed = yStep;
-    catcher->upperGap = 0;
-    catcher->lowerGap = 0;
-    catcher->state = MOUTH_CLOSED;
-    catcher->wobble = 0;
-    stache_mouth_place(catcher);
-    return catcher;
+    mouth->base.pos.x = x;
+    mouth->base.pos.y = y;
+    mouth->unk7C = 0;
+    mouth->ySpeed = yStep;
+    mouth->upperGap = 0;
+    mouth->lowerGap = 0;
+    mouth->state = MOUTH_CLOSED;
+    mouth->wobble = 0;
+    stache_mouth_place(mouth);
+    return mouth;
 }
 
-/* One frame of a catcher: it moves up and down between 0x4000 and 0x8000, and its mouth opens or closes by
-   one pixel a frame. */
-void stache_mouth_step(struct StacheMouth *catcher)
+/* One frame of a mouth: it moves up and down between MOUTH_TOP and MOUTH_BOTTOM, and opens or closes by a pixel a frame. */
+void stache_mouth_step(struct StacheMouth *mouth)
 {
-    s32 *ySpeed = &catcher->ySpeed;
+    s32 *ySpeed = &mouth->ySpeed;
     s32 gap;
 
-    catcher->base.pos.y += *ySpeed;
-    if (catcher->base.pos.y < 0x4000)
+    mouth->base.pos.y += *ySpeed;
+    if (mouth->base.pos.y < MOUTH_TOP)
     {
-        catcher->base.pos.y = 0x4000;
+        mouth->base.pos.y = MOUTH_TOP;
         *ySpeed = -*ySpeed;
     }
-    else if (catcher->base.pos.y > 0x8000)
+    else if (mouth->base.pos.y > MOUTH_BOTTOM)
     {
-        catcher->base.pos.y = 0x8000;
+        mouth->base.pos.y = MOUTH_BOTTOM;
         *ySpeed = -*ySpeed;
     }
 
-    switch (catcher->state)
+    switch (mouth->state)
     {
     case MOUTH_CLOSED:
         break;
     case MOUTH_OPENING:
-        gap = catcher->upperGap + 0x100;
-        catcher->upperGap = gap;
-        catcher->lowerGap = gap;
-        if (catcher->upperGap <= MOUTH_FULL_GAP)
+        gap = mouth->upperGap + 0x100;
+        mouth->upperGap = gap;
+        mouth->lowerGap = gap;
+        if (mouth->upperGap <= MOUTH_FULL_GAP)
             break;
-        catcher->lowerGap = MOUTH_FULL_GAP;
-        catcher->upperGap = MOUTH_FULL_GAP;
-        catcher->state = MOUTH_OPEN;
+        mouth->lowerGap = MOUTH_FULL_GAP;
+        mouth->upperGap = MOUTH_FULL_GAP;
+        mouth->state = MOUTH_OPEN;
         break;
     case MOUTH_CLOSING:
-        gap = catcher->upperGap - 0x100;
-        catcher->upperGap = gap;
-        catcher->lowerGap = gap;
-        if (catcher->upperGap >= 0)
+        gap = mouth->upperGap - 0x100;
+        mouth->upperGap = gap;
+        mouth->lowerGap = gap;
+        if (mouth->upperGap >= 0)
             break;
-        catcher->lowerGap = 0;
-        catcher->upperGap = 0;
-        catcher->state = MOUTH_CLOSED;
+        mouth->lowerGap = 0;
+        mouth->upperGap = 0;
+        mouth->state = MOUTH_CLOSED;
         break;
     }
-    stache_mouth_place(catcher);
+    stache_mouth_place(mouth);
 }
 
-/* Places the parts of a catcher. The side part sits 40 px behind it, on the side of the border, and moves
-   by half a sine wave while it wobbles. */
-void stache_mouth_place(struct StacheMouth *catcher)
+/* Places the parts of a mouth. The eyes sit behind it, off the screen, and swing out by half a sine wave when they wobble. */
+void stache_mouth_place(struct StacheMouth *mouth)
 {
-    s32 phase;
+    struct MiniObj *eyes;
     s32 offset;
-    s32 sideX;
-    struct MiniObj *side;
+    s32 x;
 
-    catcher->upper->pos.x = catcher->base.pos.x;
-    catcher->upper->pos.y = catcher->base.pos.y - catcher->upperGap;
-    catcher->lower->pos.x = catcher->base.pos.x;
-    catcher->lower->pos.y = catcher->base.pos.y + catcher->lowerGap;
+    mouth->upper->pos.x = mouth->base.pos.x;
+    mouth->upper->pos.y = mouth->base.pos.y - mouth->upperGap;
+    mouth->lower->pos.x = mouth->base.pos.x;
+    mouth->lower->pos.y = mouth->base.pos.y + mouth->lowerGap;
 
-    phase = catcher->wobble;
-    if (phase != 0)
+    if (mouth->wobble != 0)
     {
-        phase += 3;
-        catcher->wobble = phase;
-        if (phase > 0x80)
-            catcher->wobble = 0;
+        mouth->wobble += 3;
+        if (mouth->wobble > 0x80)
+            mouth->wobble = 0;
     }
 
-    if (catcher->upper->sprite->oam.bits.flipX)
+    if (mouth->upper->sprite->oam.bits.flipX)
     {
-        offset = gSineTable[(u8)catcher->wobble];
-        side = catcher->side;
+        offset = gSineTable[(u8)mouth->wobble];
+        eyes = mouth->eyes;
         if (offset < 0)
-            offset += 0x3F;
+            offset += 63;
         offset >>= 6; /* offset / 64 */
-        offset <<= 5;
-        offset += -0x2800;
-        sideX = catcher->base.pos.x - offset;
+        offset *= 32;
+        offset -= EYES_DISTANCE;
+        x = mouth->base.pos.x - offset;
     }
     else
     {
-        offset = gSineTable[(u8)catcher->wobble];
-        side = catcher->side;
+        offset = gSineTable[(u8)mouth->wobble];
+        eyes = mouth->eyes;
         if (offset < 0)
-            offset += 0x3F;
+            offset += 63;
         offset >>= 6; /* offset / 64 */
-        offset <<= 5;
-        offset += -0x2800;
-        sideX = catcher->base.pos.x + offset;
+        offset *= 32;
+        offset -= EYES_DISTANCE;
+        x = mouth->base.pos.x + offset;
     }
-    side->pos.x = sideX;
-    side->pos.y = catcher->base.pos.y;
+    eyes->pos.x = x;
+    eyes->pos.y = mouth->base.pos.y;
 }
 
-/* One frame of a ball: it falls, bounces off the bar and the walls, and flies into a catcher's open mouth.
-   Returns its points once it is through (negative: a penalty), else 0. A ball that has left the screen is
-   deleted. */
-s32 stache_star_step(struct StacheStar *ball, struct MiniObjList *list, struct StacheBar *bar,
+/* One frame of a star: it falls, bounces off the bar and the walls, and flies into an open mouth. Returns its points
+   once it is through (negative for a bomb), else 0. A star that has left the screen is deleted. */
+s32 stache_star_step(struct StacheStar *star, struct MiniObjList *list, struct StacheBar *bar,
                      struct StacheMouth *left, struct StacheMouth *right)
 {
     s32 nx;
@@ -692,9 +838,9 @@ s32 stache_star_step(struct StacheStar *ball, struct MiniObjList *list, struct S
     s32 (*divFn)(s32, s32);
     s32 r; /* the radius, then x - radius */
 
-    nx = ball->base.pos.x + ball->speedX;
-    ny = ball->base.pos.y + ball->speedY;
-    switch (ball->state)
+    nx = star->base.pos.x + star->speedX;
+    ny = star->base.pos.y + star->speedY;
+    switch (star->state)
     {
     case STAR_FALLING:
         dx = bar->x2 - bar->x1;
@@ -721,104 +867,104 @@ s32 stache_star_step(struct StacheStar *ball, struct MiniObjList *list, struct S
                 cross = -cross;
             dist = divFn(cross, SQRT(lenSq));
         }
-        if (dist < ball->radius)
+        if (dist < star->radius)
         {
             px = nx - bar->x1;
             py = ny - bar->y1;
             dot = DIV(dx * px + dy * py, lenSq >> 8);
             px = ((dx * dot) >> 8) - px;
             py = ((dy * dot) >> 8) - py;
-            ball->base.pos.x = nx + px - px * ball->radius / dist;
-            ball->base.pos.y = ny + py - py * ball->radius / dist;
-            dot = DIV((dx * ball->speedX + dy * ball->speedY) << 4, lenSq >> 8);
-            ball->speedX += ((((dx * dot) >> 12) - ball->speedX) * 3) >> 1;
-            ball->speedY += ((((dy * dot) >> 12) - ball->speedY) * 3) >> 1;
+            star->base.pos.x = nx + px - px * star->radius / dist;
+            star->base.pos.y = ny + py - py * star->radius / dist;
+            dot = DIV((dx * star->speedX + dy * star->speedY) << 4, lenSq >> 8);
+            star->speedX += ((((dx * dot) >> 12) - star->speedX) * 3) >> 1;
+            star->speedY += ((((dy * dot) >> 12) - star->speedY) * 3) >> 1;
         }
         else
         {
-            if (nx - ball->radius < 0x2000)
+            if (nx - star->radius < PLAYFIELD_LEFT)
             {
-                if (ny - ball->radius > left->upper->pos.y && ny + ball->radius < left->lower->pos.y &&
-                    ball->speedX < -0x100)
+                if (ny - star->radius > left->upper->pos.y && ny + star->radius < left->lower->pos.y &&
+                    star->speedX < -STAR_MIN_ENTRY_SPEED)
                 {
-                    ball->state = STAR_IN_LEFT;
-                    ball->speedX = (ball->speedX * 3) >> 1;
+                    star->state = STAR_IN_LEFT;
+                    star->speedX = (star->speedX * 3) >> 1;
                 }
                 else
-                    ball->speedX = (-ball->speedX * 3) >> 2;
+                    star->speedX = (-star->speedX * 3) >> 2;
             }
-            else if (nx + ball->radius > 0xD000)
+            else if (nx + star->radius > PLAYFIELD_RIGHT)
             {
-                if (ny - ball->radius > right->upper->pos.y && ny + ball->radius < right->lower->pos.y &&
-                    ball->speedX > 0x100)
+                if (ny - star->radius > right->upper->pos.y && ny + star->radius < right->lower->pos.y &&
+                    star->speedX > STAR_MIN_ENTRY_SPEED)
                 {
-                    ball->state = STAR_IN_RIGHT;
-                    ball->speedX = (ball->speedX * 3) >> 1;
+                    star->state = STAR_IN_RIGHT;
+                    star->speedX = (star->speedX * 3) >> 1;
                 }
                 else
-                    ball->speedX = (-ball->speedX * 3) >> 2;
+                    star->speedX = (-star->speedX * 3) >> 2;
             }
-            ball->base.pos.x = nx;
-            ball->base.pos.y = ny;
+            star->base.pos.x = nx;
+            star->base.pos.y = ny;
         }
-        if (ball->speedX < 0)
-            ball->speedX++;
-        else if (ball->speedX > 0)
-            ball->speedX--;
+        if (star->speedX < 0)
+            star->speedX++;
+        else if (star->speedX > 0)
+            star->speedX--;
         break;
     case STAR_IN_LEFT:
-        if (ball->radius + ny > left->lower->pos.y)
+        if (star->radius + ny > left->lower->pos.y)
         {
-            ball->speedY = -ball->speedY >> 1;
-            ny = ball->base.pos.y + ball->speedY;
+            star->speedY = -star->speedY >> 1;
+            ny = star->base.pos.y + star->speedY;
         }
-        ball->base.pos.x = nx;
-        ball->base.pos.y = ny;
+        star->base.pos.x = nx;
+        star->base.pos.y = ny;
         break;
     case STAR_IN_RIGHT:
-        if (ball->radius + ny > right->lower->pos.y)
+        if (star->radius + ny > right->lower->pos.y)
         {
-            ball->speedY = -ball->speedY >> 1;
-            ny = ball->base.pos.y + ball->speedY;
+            star->speedY = -star->speedY >> 1;
+            ny = star->base.pos.y + star->speedY;
         }
-        ball->base.pos.x = nx;
-        ball->base.pos.y = ny;
+        star->base.pos.x = nx;
+        star->base.pos.y = ny;
         break;
     }
-    ball->speedY += 0x40;
-    if (ball->speedX < -0x400)
-        ball->speedX = -0x400;
-    if (ball->speedX > 0x400)
-        ball->speedX = 0x400;
-    if (ball->speedY < -0x400)
-        ball->speedY = -0x400;
-    if (ball->speedY > 0x400)
-        ball->speedY = 0x400;
-    switch (ball->state)
+    star->speedY += STAR_GRAVITY;
+    if (star->speedX < -STAR_MAX_SPEED)
+        star->speedX = -STAR_MAX_SPEED;
+    if (star->speedX > STAR_MAX_SPEED)
+        star->speedX = STAR_MAX_SPEED;
+    if (star->speedY < -STAR_MAX_SPEED)
+        star->speedY = -STAR_MAX_SPEED;
+    if (star->speedY > STAR_MAX_SPEED)
+        star->speedY = STAR_MAX_SPEED;
+    switch (star->state)
     {
     case STAR_FALLING:
     {
-        s32 y = ball->base.pos.y;
+        s32 y = star->base.pos.y;
 
-        r = ball->radius;
-        if (y - r > 0xA000)
+        r = star->radius;
+        if (y - r > SCREEN_HEIGHT_FIXED)
         {
-            mini_obj_list_unlink(list, &ball->base);
-            if (ball != NULL)
-                MINI_OBJ_DELETE(&ball->base);
+            mini_obj_list_unlink(list, &star->base);
+            if (star != NULL)
+                MINI_OBJ_DELETE(&star->base);
         }
         break;
     }
     case STAR_IN_LEFT:
     case STAR_IN_RIGHT:
-        /* off the bottom, or off the left or right edge (dot holds x here) */
-        if (ball->base.pos.y - ball->radius > 0xA000 || (dot = ball->base.pos.x) + (r = ball->radius) < 0 ||
-            (r = dot - r) > 0xF000)
+        /* through at the bottom or at a side (dot is x here) */
+        if (star->base.pos.y - star->radius > SCREEN_HEIGHT_FIXED ||
+            (dot = star->base.pos.x) + (r = star->radius) < 0 || (r = dot - r) > SCREEN_WIDTH_FIXED)
         {
-            kind = ball->kind;
-            mini_obj_list_unlink(list, &ball->base);
-            if (ball != NULL)
-                MINI_OBJ_DELETE(&ball->base);
+            kind = star->kind;
+            mini_obj_list_unlink(list, &star->base);
+            if (star != NULL)
+                MINI_OBJ_DELETE(&star->base);
             return gStacheStarPoints[kind];
         }
         break;
@@ -848,17 +994,44 @@ extern const u8 gHeapTagStacheClockStop[];
 /* The BG map with the scenery; off screen it has the labels in each language. */
 #define STACHE_MAP ((u16 *)(VRAM + 0x6800))
 
+/* stache_clock_init, inline */
+static inline struct StacheClock *clock_init(struct StacheClock *clock, struct MiniObjList *list)
+{
+    s32 i;
+    struct MiniObj *digit;
+
+    for (i = 0; i < 2; i++)
+    {
+        clock->digits[i] = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagStacheDigit, 0),
+                                         STACHE_OBJ_CLOCK_DIGIT);
+        mini_obj_list_append(list, clock->digits[i]);
+        mini_obj_create_sprite(clock->digits[i], 4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_CLOCK_DIGIT, 3);
+        digit = clock->digits[i];
+        digit->pos.x = 0x7000 + i * DIGIT_WIDTH;
+        digit->pos.y = CLOCK_Y;
+    }
+    stache_clock_wind_up(clock);
+    stache_clock_step(clock, 1, 0);
+    return clock;
+}
+
+/* stache_draw_task_init, inline */
+static inline struct MiniDrawTask *draw_task_init(struct MiniDrawTask *drawTask, u8 prio, const u8 *tag)
+{
+    task_insert(&drawTask->task, prio, tag);
+    drawTask->task.vtable = gClassStacheDrawTask;
+    drawTask->scrollY = 0;
+    drawTask->scrollX = 0;
+    return drawTask;
+}
+
+/* Makes the game: its screen, the bar, the mouths, the scores, the clock and the host. */
 struct StacheGame *stache_game_init(struct StacheGame *game, u8 prio, const u8 *tag)
 {
     s32 best;
     u16 slots;
-    s32 i;
-    struct MiniObjList *list;
-    struct StacheClock *countdown;
-    struct MiniObj *child;
     struct MiniDrawTask *drawTask;
-    u16 *reg;
-    u16 winPrio;
+
     task_insert(&game->task, prio, tag);
     game->task.vtable = gClassStacheGame;
     timer_init_default(&game->timer);
@@ -866,59 +1039,44 @@ struct StacheGame *stache_game_init(struct StacheGame *game, u8 prio, const u8 *
     timer_set(&game->timer, 0x20);
     fade_task_create(heap_new(sizeof(struct FadeTask), 0, gHeapTagStacheFade, 0), 8, gHeapTagStacheFade,
                      FADE_FROM_BLACK, 0x20);
-    game->bestScore = 200;
-    game_flag_set(0x1ED, 0);
-    write_var(0x1CDD, 0);
-    best = read_var(0x1CE3);
-    if (best < 200)
-    {
-        best = 200;
-    }
+    game->bestScore = STACHE_FIRST_RECORD;
+    game_flag_set(FLAG_STACHE_NEW_BEST, 0);
+    write_var(VAR_STACHE_BEST_SCORE, 0);
+    best = read_var(VAR_STACHE_RECORD);
+    if (best < STACHE_FIRST_RECORD)
+        best = STACHE_FIRST_RECORD;
     game->objs = mini_obj_list_init(heap_new(sizeof(struct MiniObjList), 0, gHeapTagStacheObjs, 0));
     game->window =
         dialog_init(heap_new(sizeof(struct DialogWindow), 0, gHeapTagStacheWindow, 0), 1, 2, 0x17, 0xD);
-    winPrio = 0x70;
-    game->window->soundId = winPrio;
+    dialog_set_sound(game->window, SE_STACHE_HOST_TALK);
     game->pausePanel = scroller_init(heap_new(sizeof(struct Scroller), 0, gHeapTagStacheScroller, 0), 8);
-    scroller_set_pos(game->pausePanel, 0, -0xA000);
+    scroller_set_pos(game->pausePanel, 0, -SCREEN_HEIGHT_FIXED);
     scroller_step(game->pausePanel);
-    reg = (u16 *)(&REG_BUF_BG2CNT);
-    *reg = 0xD02;
-    reg++;
-    *reg = 0x8E00;
-    reg -= 7;
-    *reg = 0x1E40;
-    reg += 12;
-    *((vu16 *)reg) = (REG_BUF_BG2VOFS = 0);
-    vram_load_packed(gStacheTiles, (void *)0x06000000);
+    REG_BUF_BG2CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(13);
+    REG_BUF_BG3CNT = BGCNT_PRIORITY(0) | BGCNT_SCREENBASE(14) | BGCNT_TXT256x512;
+    REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
+    REG_BUF_BG2HOFS = REG_BUF_BG2VOFS = 0;
+    vram_load_packed(gStacheTiles, (void *)VRAM);
     vram_load_packed(gStacheMap, STACHE_MAP);
-    CpuFastFill(0, (void *)0x06007800, 0x800);
+    CpuFastFill(0, (void *)(VRAM + 0x7800), 0x800);
     if (gSys.gbPlayer == 1)
-    {
-        vram_load_packed(gStachePalettesBright, reg = BG_PALETTE(0));
-    }
+        vram_load_packed(gStachePalettesBright, BG_PALETTE(0));
     else
-    {
-        vram_load_packed(gStachePalettes, reg = BG_PALETTE(0));
-    }
+        vram_load_packed(gStachePalettes, BG_PALETTE(0));
     copy_map_tiles_4x2(STACHE_MAP, gStacheLabelPlaces[sys_lang()][0], gStacheLabelPlaces[sys_lang()][1], 13,
                        3);
     copy_map_tiles_4x2(STACHE_MAP, gStacheLabelPlaces[sys_lang()][2], gStacheLabelPlaces[sys_lang()][3], 18,
                        0);
     copy_map_tiles_4x2(STACHE_MAP, gStacheLabelPlaces[sys_lang()][4], gStacheLabelPlaces[sys_lang()][5], 8,
                        0);
-    sprite_load_tiles(4, 0x5007, -1, 1);
-    sprite_load_tile_map(4, 0x5007, -1, 1);
-    obj_palettes_load(4, 0x5007, 0, 0, 0, &slots, -1);
-    drawTask = heap_new(sizeof(struct MiniDrawTask), 0, gHeapTagStacheDrawTask, 0);
-    task_insert(&drawTask->task, 8, gHeapTagStacheDrawTask);
-    drawTask->task.vtable = gClassStacheDrawTask;
-    drawTask->scrollY = 0;
-    drawTask->scrollX = 0;
+    LOAD_SPRITE(4, SPRITE_STACHE_GAME);
+    obj_palettes_load(4, SPRITE_STACHE_GAME, 0, 0, 0, &slots, -1);
+    drawTask = draw_task_init(heap_new(sizeof(struct MiniDrawTask), 0, gHeapTagStacheDrawTask, 0), 8,
+                              gHeapTagStacheDrawTask);
     game->drawTask = drawTask;
     drawTask->task.parent = &game->task;
-    game->nextStage = 0;
-    game->stage = 0;
+    game->nextStage = STACHE_STAGE_INIT;
+    game->stage = STACHE_STAGE_INIT;
     game->step = 0;
     game->rightIsOpen = 0;
     mini_obj_list_append(
@@ -926,63 +1084,44 @@ struct StacheGame *stache_game_init(struct StacheGame *game, u8 prio, const u8 *
                                                   game->objs))
                          ->base);
     mini_obj_list_append(game->objs,
-                         &(game->leftCatcher = stache_mouth_init(
+                         &(game->leftMouth = stache_mouth_init(
                                heap_new(sizeof(struct StacheMouth), 0, gHeapTagStacheLeftMouth, 0),
                                game->objs, 0, 0x8000, 0x80))
                               ->base);
     mini_obj_list_append(game->objs,
-                         &(game->rightCatcher = stache_mouth_init(
+                         &(game->rightMouth = stache_mouth_init(
                                heap_new(sizeof(struct StacheMouth), 0, gHeapTagStacheRightMouth, 0),
                                game->objs, 0xF000, 0x8000, -0x80))
                               ->base);
     game->scores = stache_scores_init(heap_new(sizeof(struct StacheScores), 0, gHeapTagStacheScroller, 0),
                                       game->objs, best);
-    countdown = heap_new(sizeof(struct StacheClock), 0, gHeapTagStacheClock, 0);
-    list = game->objs;
-    for (i = 0; i < 2; i++)
-    {
-        countdown->digits[i] = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagStacheDigit, 0), 9);
-        mini_obj_list_append(list, countdown->digits[i]);
-        mini_obj_create_sprite(countdown->digits[i], 4, 0x5007, 0, 0x1B, 3);
-        child = countdown->digits[i];
-        child->pos.x = 0x7000 + (i * 0x1000);
-        child->pos.y = 0x3000;
-    }
-
-    stache_clock_wind_up(countdown);
-    stache_clock_step(countdown, 1, 0);
-    game->timeLeft = countdown;
-    mini_obj_list_append(game->objs, game->host = mini_obj_init(
-                                         heap_new(sizeof(struct MiniObj), 0, gHeapTagStacheHost, 0), 7));
-    mini_obj_create_sprite(game->host, 4, 0x5007, 0, 0xA, 2);
-    game->host->pos.x = 0x12000;
-    game->host->pos.y = 0x7000;
-    mini_obj_list_append(game->objs,
-                         (game->bonusLabel = mini_obj_init(
-                              heap_new(sizeof(struct MiniObj), 0, gHeapTagStacheClockStop, 0), 0xA)));
-    mini_obj_create_sprite(game->bonusLabel, 4, 0x5007, 0, 0x25, 2);
-    game->bonusLabel->depth = 0x100;
-    game->bonusLabel->pos.x = 0x7800;
-    game->bonusLabel->pos.y = 0x3000;
-    game->bonusLabel->sprite->flags.bits.hold = 1;
+    game->clock = clock_init(heap_new(sizeof(struct StacheClock), 0, gHeapTagStacheClock, 0), game->objs);
+    mini_obj_list_append(
+        game->objs, game->host = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagStacheHost, 0),
+                                               STACHE_OBJ_HOST));
+    mini_obj_create_sprite(game->host, 4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_HOST, 2);
+    game->host->pos.x = HOST_OUT_X;
+    game->host->pos.y = HOST_Y;
+    mini_obj_list_append(game->objs, (game->clockStopLabel = mini_obj_init(
+                                          heap_new(sizeof(struct MiniObj), 0, gHeapTagStacheClockStop, 0),
+                                          STACHE_OBJ_CLOCK_STOP)));
+    mini_obj_create_sprite(game->clockStopLabel, 4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_CLOCK_STOP, 2);
+    game->clockStopLabel->depth = 0x100;
+    game->clockStopLabel->pos.x = 0x7800;
+    game->clockStopLabel->pos.y = CLOCK_Y;
+    game->clockStopLabel->sprite->flags.bits.hold = 1;
     mini_obj_list_place_sprites(game->objs, 0, 0);
     game->spawnTime = 0;
     game->spawnCount = 0;
-    game->bonusTime = 0;
+    game->clockStopTime = 0;
     BG_PALETTE(0)[0] = 0;
     gSys.bgPalDirty = 0xFFFF;
     return game;
 }
 
-/*
- * Per-frame update of the stack minigame: runs the current stage (see enum StacheGameStage), then
- * copies the background scroll to the BG offset shadows. The exit stage instead clears the
- * palettes, stops the music, turns blending off and destroys the object (vtable call, mode 3).
- * music_play(slot, song, -1) plays a song, music_stop(slot) stops it.
- */
 void stache_game_step(struct StacheGame *game)
 {
-    rand_scaled(0, 2); /* only advances the RNG */
+    rand_scaled(0, 2); /* only keeps the random numbers going */
     switch (game->stage)
     {
     case STACHE_STAGE_INIT:
@@ -1013,8 +1152,8 @@ void stache_game_step(struct StacheGame *game)
     case STACHE_STAGE_EXIT:
         palette_fill(0);
         music_stop(0);
-        REG_BUF_BLDCNT = 0;     /* BLDCNT */
-        REG_BUF_BLDY = 0;     /* BLDY */
+        REG_BUF_BLDCNT = 0;
+        REG_BUF_BLDY = 0;
         if (game != NULL)
             task_delete(&game->task);
         return;
@@ -1024,16 +1163,13 @@ void stache_game_step(struct StacheGame *game)
     scroller_apply(game->pausePanel);
 }
 
-/* One frame of all objects: the bar, the catchers and the balls. The points of a caught ball go to the
-   score. Negative points also shut the open catcher; the ball of kind STAR_STOPS_CLOCK stops the clock
-   for a second. */
+/* One frame of the bar, the mouths and the stars. The points of a caught star go to the score; a bomb shuts the open
+   mouth, and a star that stops the clock does so for a second. */
 void stache_game_step_objs(struct StacheGame *game)
 {
     struct MiniObj *node;
     struct MiniObj *next;
     s32 points;
-    struct StacheMouth *catcher;
-    struct StacheScores *scores;
 
     node = game->objs->head;
     while (node != NULL)
@@ -1048,64 +1184,28 @@ void stache_game_step_objs(struct StacheGame *game)
             stache_mouth_step((struct StacheMouth *)node);
             break;
         case STACHE_OBJ_STAR:
-            points = stache_star_step((struct StacheStar *)node, game->objs, game->bar, game->leftCatcher,
-                                      game->rightCatcher);
+            points = stache_star_step((struct StacheStar *)node, game->objs, game->bar, game->leftMouth,
+                                      game->rightMouth);
             if (points == gStacheStarPoints[STAR_STOPS_CLOCK])
             {
-                game->bonusTime += 60;
-                game->bonusLabel->sprite->flags.bits.hold = 0;
+                game->clockStopTime += 60;
+                game->clockStopLabel->sprite->flags.bits.hold = 0;
             }
             if (points >= 0)
             {
                 if (points > 0)
                 {
-                    play_sound(0x2E, -1);
-                    scores = game->scores;
-                    scores->counters[SCORE_NOW].value += points;
-                    if (scores->counters[SCORE_NOW].value < 0)
-                        scores->counters[SCORE_NOW].value = 0;
-                    if (scores->counters[SCORE_NOW].value > SCORE_MAX)
-                        scores->counters[SCORE_NOW].value = SCORE_MAX;
-                    if (scores->counters[SCORE_BEST].value < scores->counters[SCORE_NOW].value)
-                    {
-                        scores->counters[SCORE_BEST].value = scores->counters[SCORE_NOW].value;
-                        scores->newBest = 1;
-                    }
+                    play_sound(SE_STACHE_STAR, -1);
+                    scores_add(game->scores, points);
                 }
             }
             else
             {
-                scores = game->scores;
-                scores->counters[SCORE_NOW].value -= points;
-                if (scores->counters[SCORE_NOW].value < 0)
-                    scores->counters[SCORE_NOW].value = 0;
-                if (scores->counters[SCORE_NOW].value > SCORE_MAX)
-                    scores->counters[SCORE_NOW].value = SCORE_MAX;
-                if (scores->counters[SCORE_BEST].value < scores->counters[SCORE_NOW].value)
-                {
-                    scores->counters[SCORE_BEST].value = scores->counters[SCORE_NOW].value;
-                    scores->newBest = 1;
-                }
+                scores_add(game->scores, -points);
                 if (game->rightIsOpen == 0)
-                {
-                    catcher = game->leftCatcher;
-                    if (catcher->state == MOUTH_OPEN)
-                    {
-                        catcher->state = MOUTH_CLOSING;
-                        catcher->wobble += 0x10;
-                        play_sound(0x40, -1);
-                    }
-                }
+                    mouth_shut(game->leftMouth);
                 else
-                {
-                    catcher = game->rightCatcher;
-                    if (catcher->state == MOUTH_OPEN)
-                    {
-                        catcher->state = MOUTH_CLOSING;
-                        catcher->wobble += 0x10;
-                        play_sound(0x40, -1);
-                    }
-                }
+                    mouth_shut(game->rightMouth);
             }
             break;
         }
@@ -1114,113 +1214,81 @@ void stache_game_step_objs(struct StacheGame *game)
     stache_scores_step(game->scores, 0);
 }
 
+/* Before a try: the first time the host comes in and tells the rules or welcomes the player; then the mouths take
+   their places and show for a moment that they can open. */
 void stache_game_intro(struct StacheGame *game)
 {
-    struct StacheBarEnd *end;
-    u32 r;
-
     switch (game->step)
     {
     case 7:
     case 8:
     case 9:
     case 10:
-        if ((gSys.keys[0].pressed & START_BUTTON) != 0)
+        if (gSys.keys[0].pressed & START_BUTTON)
         {
-            if (game->bar->soundOn != 0)
-            {
-                game->bar->soundOn = 0;
-                sound_stop_song(0x97);
-            }
-            play_sound(0x37, -1);
-            game->nextStage = STACHE_STAGE_INTRO;
-            game->stage = STACHE_STAGE_PAUSE;
-            game->pauseStep = 0;
+            PAUSE_GAME(game, STACHE_STAGE_INTRO);
             return;
         }
     }
     mini_obj_run_script(game->host);
-    end = game->bar->left;
-    end->speed += 0x20;
-    if (end->speed > 0x100)
-        end->speed = 0x100;
-    stache_bar_end_move(end);
-    end = game->bar->right;
-    end->speed += 0x20;
-    if (end->speed > 0x100)
-        end->speed = 0x100;
-    stache_bar_end_move(end);
+    bar_end_rise(game->bar->left);
+    bar_end_rise(game->bar->right);
     stache_bar_place(game->bar);
-    mini_obj_run_script(&game->leftCatcher->base);
-    mini_obj_run_script(&game->rightCatcher->base);
+    mini_obj_run_script(&game->leftMouth->base);
+    mini_obj_run_script(&game->rightMouth->base);
     stache_scores_step(game->scores, 0);
-    stache_clock_step(game->timeLeft, 0, 0);
+    stache_clock_step(game->clock, 0, 0);
 
     switch (game->step)
     {
     case 0:
-        game->bonusTime = 0;
-        game->scores->counters[SCORE_NOW].value = 0;
-        game->scores->newBest = 0;
-        game->timeLeft->value = 0x3C;
-        game->timeLeft->frames = 0;
+        game->clockStopTime = 0;
+        scores_reset(game->scores);
+        clock_wind_up(game->clock);
         if ((game->flags & STACHE_GAME_INTRO_DONE) != 0)
         {
-            mini_obj_move_to(&game->leftCatcher->base, game->leftCatcher->base.pos.x, 0x6000, 0, 0x3C, (u8)0);
-            mini_obj_move_to(&game->rightCatcher->base, game->rightCatcher->base.pos.x, 0x6000, 0, 0x3C,
-                             (u8)0);
+            MOUTHS_MOVE_TO(game, 0x6000);
             game->step = 7;
             break;
         }
         game->step = 1;
         game->flags |= STACHE_GAME_INTRO_DONE;
     case 1:
-        game->rightCatcher->upperGap += 0x100;
-        if (game->rightCatcher->upperGap > 0x23FF)
+        game->rightMouth->upperGap += 0x100;
+        if (game->rightMouth->upperGap >= DOOR_FULL_GAP)
         {
-            sprite_set_anim(game->host->sprite, 0xA, 0, NULL, 0);
-            mini_obj_move_to(game->host, 0xFC00, 0x7000, 0, 0x5A, (u8)1);
+            HOST_WALKS_TO(game, HOST_IN_X, 90);
             game->step = 2;
         }
         break;
     case 2:
         if (mini_obj_is_done(game->host))
         {
-            r = game_flag_get(0x1F1);
-            if (r == 0)
+            if (!game_flag_get(FLAG_STACHE_RECORD_SET))
             {
-                dialog_say(game->window, LANG_TEXT(TEXT_STACHE_WELCOME), game->host->sprite->x - 8,
-                           game->host->sprite->y - 0x10, 0);
-                sprite_set_anim(game->host->sprite, 0xB, 0, NULL, 0);
+                HOST_SAYS(game, TEXT_STACHE_WELCOME);
                 game->step = 3;
             }
             else
             {
-                dialog_say(game->window, LANG_TEXT(TEXT_STACHE_PRESS_START), game->host->sprite->x - 8,
-                           game->host->sprite->y - 0x10, 0);
-                sprite_set_anim(game->host->sprite, 0xB, 0, NULL, 0);
+                HOST_SAYS(game, TEXT_STACHE_PRESS_START);
                 game->step = 4;
             }
         }
         break;
     case 3:
-        r = dialog_update(game->window);
-        if (r == 0)
+        if (dialog_update(game->window) == 0)
         {
             dialog_close(game->window, 0);
-            dialog_say(game->window, LANG_TEXT(TEXT_STACHE_PRESS_START), game->host->sprite->x - 8,
-                       game->host->sprite->y - 0x10, 0);
-            sprite_set_anim(game->host->sprite, 0xB, 0, NULL, 0);
+            HOST_SAYS(game, TEXT_STACHE_PRESS_START);
             game->step = 4;
         }
         break;
     case 4:
-        r = dialog_update(game->window);
-        if (r == 0)
+        if (dialog_update(game->window) == 0)
         {
             dialog_close(game->window, 0);
-            sprite_set_anim(game->host->sprite, 0xA, 0, NULL, 0);
-            mini_obj_move_to(game->host, 0x12000, 0x7000, 0, 0x1E, (u8)1);
+            HOST_WALKS_TO(game, HOST_OUT_X, 30);
             game->step = 5;
         }
         break;
@@ -1229,83 +1297,68 @@ void stache_game_intro(struct StacheGame *game)
             game->step = 6;
         break;
     case 6:
-        game->rightCatcher->upperGap -= 0x100;
-        if (game->rightCatcher->upperGap <= 0)
+        game->rightMouth->upperGap -= 0x100;
+        if (game->rightMouth->upperGap <= 0)
         {
-            game->rightCatcher->upperGap = 0;
-            mini_obj_move_to(&game->leftCatcher->base, game->leftCatcher->base.pos.x, 0x6000, 0, 0x3C, (u8)0);
-            mini_obj_move_to(&game->rightCatcher->base, game->rightCatcher->base.pos.x, 0x6000, 0, 0x3C,
-                             (u8)0);
+            game->rightMouth->upperGap = 0;
+            MOUTHS_MOVE_TO(game, 0x6000);
             game->step = 7;
         }
         break;
     case 7:
-        if (mini_obj_is_done(&game->leftCatcher->base))
+        if (mini_obj_is_done(&game->leftMouth->base))
         {
-            mini_obj_wait(&game->leftCatcher->base, 0x1E);
+            mini_obj_wait(&game->leftMouth->base, 0x1E);
             game->step = 8;
         }
         break;
     case 8:
-        if (mini_obj_is_done(&game->leftCatcher->base))
+        if (mini_obj_is_done(&game->leftMouth->base))
         {
             game->step = 9;
-            mini_obj_wait(&game->leftCatcher->base, 0x40);
+            mini_obj_wait(&game->leftMouth->base, 0x40);
         }
         break;
     case 9:
-        if (mini_obj_is_done(&game->leftCatcher->base))
+        if (mini_obj_is_done(&game->leftMouth->base))
         {
             game->step = 10;
-            mini_obj_wait(&game->leftCatcher->base, 0x1E);
-            game->leftCatcher->upperGap = game->leftCatcher->lowerGap = game->rightCatcher->upperGap =
-                game->rightCatcher->lowerGap = 0;
+            mini_obj_wait(&game->leftMouth->base, 0x1E);
+            game->leftMouth->upperGap = game->leftMouth->lowerGap = game->rightMouth->upperGap =
+                game->rightMouth->lowerGap = 0;
         }
         else
         {
-            game->leftCatcher->upperGap = game->leftCatcher->lowerGap = game->rightCatcher->upperGap =
-                game->rightCatcher->lowerGap =
-                    __builtin_abs(gSineTable[((s16)game->leftCatcher->base.time * 4) & 0xFF] / 64 * 16);
+            game->leftMouth->upperGap = game->leftMouth->lowerGap = game->rightMouth->upperGap =
+                game->rightMouth->lowerGap =
+                    __builtin_abs(gSineTable[((s16)game->leftMouth->base.time * 4) & 0xFF] / 64 * 16);
         }
         break;
     case 10:
-        if (mini_obj_is_done(&game->leftCatcher->base))
+        if (mini_obj_is_done(&game->leftMouth->base))
         {
             game->stage = STACHE_STAGE_PLAY;
             game->step = 0;
         }
         break;
     }
-    stache_mouth_place(game->leftCatcher);
-    stache_mouth_place(game->rightCatcher);
+    stache_mouth_place(game->leftMouth);
+    stache_mouth_place(game->rightMouth);
     mini_obj_list_place_sprites(game->objs, 0, 0);
     sprites_step_anims();
 }
 
 extern const u8 gHeapTagStacheStar[];
 
-/* One frame of the stack minigame's spawn stage. Start leaves the stage at once. Otherwise: the
-   substate machine starts the puffs and bounces the two parts, the children and animations step,
-   and the stage moves on when the bounce ends. */
+/* A try: stars rain down, and the mouths open in turn, the next one once a bomb has shut the other. It is over when
+   the clock is and both mouths have closed. */
 void stache_game_play(struct StacheGame *game)
 {
-    u16 pressed = gSys.keys[0].pressed & 8;
-    struct StacheBar *bar;
     s32 kind;
-    u32 frame;
 
-    if (pressed)
+    if (gSys.keys[0].pressed & START_BUTTON)
     {
-        bar = game->bar;
-        if (bar->soundOn != 0)
-        {
-            bar->soundOn = 0;
-            sound_stop_song(0x97);
-        }
-        play_sound(0x37, -1);
-        game->nextStage = STACHE_STAGE_PLAY;
-        game->stage = STACHE_STAGE_PAUSE;
-        game->pauseStep = 0;
+        PAUSE_GAME(game, STACHE_STAGE_PLAY);
         return;
     }
     switch (game->step)
@@ -1317,24 +1370,23 @@ void stache_game_play(struct StacheGame *game)
     case 1:
         if (mini_obj_list_count_kind(game->objs, STACHE_OBJ_STAR) <= 15)
         {
-            frame = game->spawnTime + 1;
-            game->spawnTime = frame;
-            if ((frame & 3) == 0)
+            game->spawnTime++;
+            if ((game->spawnTime & 3) == 0)
             {
-                kind = 0;
+                kind = STAR_ONE_POINT;
                 switch (game->spawnCount)
                 {
                 case 0:
                     break;
                 case 3:
                 case 11:
-                    kind = 1;
+                    kind = STAR_THREE_POINTS;
                     break;
                 case 7:
-                    kind = 2;
+                    kind = STAR_STOPS_CLOCK;
                     break;
                 case 15:
-                    kind = 3;
+                    kind = STAR_BOMB;
                     break;
                 }
                 if (++game->spawnCount > 15)
@@ -1344,30 +1396,30 @@ void stache_game_play(struct StacheGame *game)
                     &star_init(heap_new(sizeof(struct StacheStar), 0, gHeapTagStacheStar, 0), kind)->base);
             }
         }
-        if (mouth_is_closed(game->leftCatcher) && mouth_is_closed(game->rightCatcher))
+        if (mouth_is_closed(game->leftMouth) && mouth_is_closed(game->rightMouth))
         {
             if (game->rightIsOpen == 0)
             {
-                game->rightCatcher->state = MOUTH_OPENING;
+                game->rightMouth->state = MOUTH_OPENING;
                 game->rightIsOpen = 1;
-                play_sound(0x5C, -1);
+                play_sound(SE_STACHE_MOUTH_OPENS, -1);
             }
             else
             {
-                game->leftCatcher->state = MOUTH_OPENING;
+                game->leftMouth->state = MOUTH_OPENING;
                 game->rightIsOpen = 0;
-                play_sound(0x5C, -1);
+                play_sound(SE_STACHE_MOUTH_OPENS, -1);
             }
         }
-        if (clock_is_done(game->timeLeft))
+        if (clock_is_done(game->clock))
         {
             game->step = 2;
-            game->leftCatcher->state = MOUTH_CLOSING;
-            game->rightCatcher->state = MOUTH_CLOSING;
+            game->leftMouth->state = MOUTH_CLOSING;
+            game->rightMouth->state = MOUTH_CLOSING;
         }
         break;
     case 2:
-        if (mouth_is_closed(game->leftCatcher) && mouth_is_closed(game->rightCatcher))
+        if (mouth_is_closed(game->leftMouth) && mouth_is_closed(game->rightMouth))
         {
             game->step = 0;
             game->stage = STACHE_STAGE_RESULTS;
@@ -1375,77 +1427,53 @@ void stache_game_play(struct StacheGame *game)
         break;
     }
     stache_game_step_objs(game);
-    if (game->bonusTime != 0)
+    if (game->clockStopTime != 0)
     {
-        game->bonusTime--;
-        stache_clock_step(game->timeLeft, 0, 0);
-        if (game->bonusTime == 0)
+        game->clockStopTime--;
+        stache_clock_step(game->clock, 0, 0);
+        if (game->clockStopTime == 0)
         {
-            sprite_set_anim(game->bonusLabel->sprite, 0x25, 0, NULL, 0);
-            game->bonusLabel->sprite->flags.bits.hold = 1;
+            sprite_set_anim(game->clockStopLabel->sprite, STACHE_ANIM_CLOCK_STOP, 0, NULL, 0);
+            game->clockStopLabel->sprite->flags.bits.hold = 1;
         }
     }
     else
     {
-        stache_clock_step(game->timeLeft, 0, 1);
+        stache_clock_step(game->clock, 0, 1);
     }
     mini_obj_list_place_sprites(game->objs, 0, 0);
     sprites_step_anims();
 }
 
-/* Stage 4 of the stage object. Steps the parts and bounces, adds each chasing child's distance to
-   the placed record's count (capped at 999, with its best value kept), then runs the substate
-   script: slide the two parts in, play the result text (with the record flag when the count is
-   a new best), and slide the parts back out before the stage moves on. */
+/* After a try: the stars that are left still count, and when they are gone the host tells how it went and asks
+   whether to play again. */
 void stache_game_results(struct StacheGame *game)
 {
     struct MiniObj *node;
     struct MiniObj *next;
-    struct StacheBarEnd *end;
-    struct StacheScores *scores;
-    s32 chaseCount;
-    s32 delta;
-    s32 r;
-    u8 zero;
+    s32 starCount;
+    s32 points;
 
     mini_obj_run_script(game->host);
-    mini_obj_run_script(&game->leftCatcher->base);
-    mini_obj_run_script(&game->rightCatcher->base);
-    end = game->bar->left;
-    end->speed -= 0x20;
-    if (end->speed < -512)
-        end->speed = -512;
-    stache_bar_end_move(end);
-    end = game->bar->right;
-    end->speed += 0x20;
-    if (end->speed > 0x100)
-        end->speed = 0x100;
-    stache_bar_end_move(end);
+    mini_obj_run_script(&game->leftMouth->base);
+    mini_obj_run_script(&game->rightMouth->base);
+    bar_end_fall(game->bar->left);
+    bar_end_rise(game->bar->right);
     stache_bar_place(game->bar);
 
-    chaseCount = 0;
+    starCount = 0;
     node = game->objs->head;
     while (node != NULL)
     {
         next = node->next;
         if (node->kind == STACHE_OBJ_STAR)
         {
-            chaseCount++;
-            delta = stache_star_step((struct StacheStar *)node, game->objs, game->bar, game->leftCatcher,
-                                     game->rightCatcher);
-            if (delta < 0)
-                delta = -delta;
-            scores = game->scores;
-            scores->counters[SCORE_NOW].value += delta;
-            if (scores->counters[SCORE_NOW].value < 0)
-                scores->counters[SCORE_NOW].value = 0;
-            if (scores->counters[SCORE_NOW].value > SCORE_MAX)
-                scores->counters[SCORE_NOW].value = SCORE_MAX;
-            if (scores->counters[SCORE_BEST].value < scores->counters[SCORE_NOW].value)
-            {
-                scores->counters[SCORE_BEST].value = scores->counters[SCORE_NOW].value;
-                scores->newBest = 1;
-            }
+            starCount++;
+            points = stache_star_step((struct StacheStar *)node, game->objs, game->bar, game->leftMouth,
+                                      game->rightMouth);
+            if (points < 0)
+                points = -points;
+            scores_add(game->scores, points);
         }
         node = next;
     }
@@ -1454,33 +1482,30 @@ void stache_game_results(struct StacheGame *game)
     switch (game->step)
     {
     case 0:
-        zero = 0;
-        game->bonusTime = zero;
-        sprite_set_anim(game->bonusLabel->sprite, 0x25, 0, NULL, zero);
-        game->bonusLabel->sprite->flags.bits.hold = 1;
+        game->clockStopTime = 0;
+        sprite_set_anim(game->clockStopLabel->sprite, STACHE_ANIM_CLOCK_STOP, 0, NULL, 0);
+        game->clockStopLabel->sprite->flags.bits.hold = 1;
         bar_start_sound(game->bar);
-        mini_obj_move_to(&game->leftCatcher->base, game->leftCatcher->base.pos.x, 0x8000, 0, 0x3C, zero);
-        mini_obj_move_to(&game->rightCatcher->base, game->rightCatcher->base.pos.x, 0x8000, 0, 0x3C, zero);
+        MOUTHS_MOVE_TO(game, MOUTH_BOTTOM);
         game->step = 1;
         break;
     case 1:
-        if (mini_obj_is_done(&game->leftCatcher->base))
+        if (mini_obj_is_done(&game->leftMouth->base))
         {
             bar_stop_sound(game->bar);
-            mini_obj_wait(&game->leftCatcher->base, 0x3C);
+            mini_obj_wait(&game->leftMouth->base, 60);
             game->step = 2;
         }
         break;
     case 2:
-        if (mini_obj_is_done(&game->leftCatcher->base) && chaseCount == 0)
+        if (mini_obj_is_done(&game->leftMouth->base) && starCount == 0)
             game->step = 3;
         break;
     case 3:
-        game->rightCatcher->upperGap += 0x100;
-        if (game->rightCatcher->upperGap > 0x23FF)
+        game->rightMouth->upperGap += 0x100;
+        if (game->rightMouth->upperGap >= DOOR_FULL_GAP)
         {
-            sprite_set_anim(game->host->sprite, 0xA, 0, NULL, 0);
-            mini_obj_move_to(game->host, 0xFC00, 0x7000, 0, 0x5A, (u8)1);
+            HOST_WALKS_TO(game, HOST_IN_X, 90);
             game->step = 4;
         }
         break;
@@ -1490,50 +1515,42 @@ void stache_game_results(struct StacheGame *game)
             if (game->bestScore < game->scores->counters[SCORE_NOW].value)
             {
                 game->bestScore = game->scores->counters[SCORE_NOW].value;
-                write_var(0x1CDD, game->bestScore);
-                game_flag_set(0x1ED, 1);
+                write_var(VAR_STACHE_BEST_SCORE, game->bestScore);
+                game_flag_set(FLAG_STACHE_NEW_BEST, 1);
             }
             if (game->scores->newBest != 0)
             {
-                write_var(0x1CE3, game->scores->counters[SCORE_BEST].value);
-                r = game_flag_get(0x1F1);
-                if (!r)
+                write_var(VAR_STACHE_RECORD, game->scores->counters[SCORE_BEST].value);
+                if (!game_flag_get(FLAG_STACHE_RECORD_SET))
                 {
-                    game_flag_set(0x1F1, 1);
-                    dialog_say(game->window, LANG_TEXT(TEXT_STACHE_CONGRATULATIONS),
-                               game->host->sprite->x - 8, game->host->sprite->y - 0x10, r);
-                    sprite_set_anim(game->host->sprite, 0xB, 0, NULL, r);
+                    game_flag_set(FLAG_STACHE_RECORD_SET, 1);
+                    HOST_SAYS(game, TEXT_STACHE_CONGRATULATIONS);
                     game->step = 8;
                 }
                 else
                 {
-                    dialog_say(game->window, LANG_TEXT(TEXT_STACHE_HIGH_SCORE), game->host->sprite->x - 8,
-                               game->host->sprite->y - 0x10, 0);
-                    sprite_set_anim(game->host->sprite, 0xB, 0, NULL, 0);
+                    HOST_SAYS(game, TEXT_STACHE_HIGH_SCORE);
                     game->step = 7;
                 }
             }
             else
             {
-                dialog_say(game->window, LANG_TEXT(TEXT_STACHE_ASK_AGAIN), game->host->sprite->x - 8,
-                           game->host->sprite->y - 0x10, 0);
-                sprite_set_anim(game->host->sprite, 0xB, 0, NULL, 0);
+                HOST_SAYS(game, TEXT_STACHE_ASK_AGAIN);
                 game->step = 7;
             }
         }
         break;
     case 7:
-        switch (r = dialog_update(game->window))
+        switch (dialog_update(game->window))
         {
-        case 1:
+        case ANSWER_YES:
             dialog_close(game->window, 0);
-            sprite_set_anim(game->host->sprite, 0xA, 0, NULL, 0);
-            mini_obj_move_to(game->host, 0x12000, 0x7000, 0, 0x1E, (u8)r);
+            HOST_WALKS_TO(game, HOST_OUT_X, 30);
             game->step = 5;
             break;
-        case 2:
+        case ANSWER_NO:
         case DIALOG_CANCEL:
-            sprite_set_anim(game->host->sprite, 0xB, 0, NULL, 0);
+            sprite_set_anim(game->host->sprite, STACHE_ANIM_HOST_TALKS, 0, NULL, 0);
             dialog_close(game->window, 0);
             dialog_say(game->window, LANG_TEXT(TEXT_STACHE_GOODBYE), game->host->sprite->x - 8,
                        game->host->sprite->y - 0x10, 0);
@@ -1556,31 +1573,28 @@ void stache_game_results(struct StacheGame *game)
             game->step = 6;
         break;
     case 6:
-        game->rightCatcher->upperGap -= 0x100;
-        if (game->rightCatcher->upperGap <= 0)
+        game->rightMouth->upperGap -= 0x100;
+        if (game->rightMouth->upperGap <= 0)
         {
-            game->rightCatcher->upperGap = 0;
+            game->rightMouth->upperGap = 0;
             game->step = 0;
             game->stage = STACHE_STAGE_INTRO;
         }
         break;
     }
-    stache_mouth_place(game->leftCatcher);
-    stache_mouth_place(game->rightCatcher);
+    stache_mouth_place(game->leftMouth);
+    stache_mouth_place(game->rightMouth);
     mini_obj_list_place_sprites(game->objs, 0, 0);
     sprites_step_anims();
 }
 
-// Halves a value, rounding toward zero.
-/* The pause panel: it slides in, START sends it away again, then the game goes on with nextStage. */
+/* The pause: the panel slides in, START sends it away again, then the game goes on with nextStage. */
 void stache_game_paused(struct StacheGame *game)
 {
-    u16 phase = game->pauseStep;
-
-    switch (phase)
+    switch (game->pauseStep)
     {
     case 0:
-        scroller_scroll_to(game->pausePanel, 0, 0, 0x14, phase);
+        scroller_scroll_to(game->pausePanel, 0, 0, 20, 0);
         game->pauseStep++;
         break;
     case 1:
@@ -1590,10 +1604,10 @@ void stache_game_paused(struct StacheGame *game)
         }
         break;
     case 2:
-        if ((gSys.keys[0].pressed & START_BUTTON) != 0)
+        if (gSys.keys[0].pressed & START_BUTTON)
         {
-            play_sound(0x37, -1);
-            scroller_scroll_to(game->pausePanel, 0, 0xFFFF6000, 0x14, 0);
+            play_sound(SE_STACHE_PAUSE, -1);
+            scroller_scroll_to(game->pausePanel, 0, -SCREEN_HEIGHT_FIXED, 20, 0);
             game->pauseStep++;
         }
         break;
@@ -1607,22 +1621,19 @@ void stache_game_paused(struct StacheGame *game)
     scroller_step(game->pausePanel);
 }
 
-/* Draws the frame object list into OAM: sorts it with the copied routine gSortOamNodes (called with the list head
- * and the last node), then writes its sprites with gWriteOamNodes from the next free OAM entry, which is kept in
- * gSys.oamCur. */
+/* Draws the sprites of the frame: sorts them, then writes them to the OAM buffer. */
 void stache_draw_task_step(void)
 {
     sprites_draw();
     WRITE_OAM_NODES(gSys.oamCur);
 }
 
-/* Destroys the minigame and frees everything it made. */
 void stache_game_destroy(struct StacheGame *game, u32 flags)
 {
     game->task.vtable = gClassStacheGame;
-    if (game->timeLeft != NULL)
+    if (game->clock != NULL)
     {
-        heap_delete(game->timeLeft);
+        heap_delete(game->clock);
     }
     if (game->scores != NULL)
     {
@@ -1646,78 +1657,65 @@ void stache_game_destroy(struct StacheGame *game, u32 flags)
     task_remove(&game->task, flags);
 }
 
-/* Destroys a ball. */
 void stache_star_destroy(struct MiniObj *obj, u32 flags)
 {
     obj->vtable = gClassStacheStar;
     mini_obj_destroy(obj, flags);
 }
 
-/* Makes a ball of the given kind at a random place above the screen, with a random speed to the side. */
-struct StacheStar *stache_star_init(struct StacheStar *ball, u32 kind)
+/* Makes a star of the given kind at a random place above the screen, with a random speed to the side. */
+struct StacheStar *stache_star_init(struct StacheStar *star, u32 kind)
 {
-    mini_obj_init(&ball->base, 6);
-    ball->base.vtable = gClassStacheStar;
-    ball->kind = kind;
-    ball->state = STAR_FALLING;
-    mini_obj_create_sprite(&ball->base, 4, 0x5007, 0, kind + 5, 2);
-    ball->radius = gStacheStarRadii[ball->kind] << 8;
-    ball->base.pos.x = rand_scaled(0x58, 0x98) << 8;
-    ball->base.pos.y = 0xFFFFF800;
-    ball->base.pos.z = 0;
-    ball->speedX = rand_scaled(0xFFFFFF00, 0x100);
-    ball->speedY = 0;
-    return ball;
+    mini_obj_init(&star->base, STACHE_OBJ_STAR);
+    star->base.vtable = gClassStacheStar;
+    star->kind = kind;
+    star->state = STAR_FALLING;
+    mini_obj_create_sprite(&star->base, 4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_STAR + kind, 2);
+    star->radius = gStacheStarRadii[star->kind] << 8;
+    star->base.pos.x = rand_scaled(0x58, 0x98) << 8;
+    star->base.pos.y = -0x800;
+    star->base.pos.z = 0;
+    star->speedX = rand_scaled(-0x100, 0x100);
+    star->speedY = 0;
+    return star;
 }
 
-/* Whether the catcher is closed. */
-u32 stache_mouth_is_closed(struct StacheMouth *catcher)
+u32 stache_mouth_is_closed(struct StacheMouth *mouth)
 {
-    if (catcher->state == MOUTH_CLOSED)
+    if (mouth->state == MOUTH_CLOSED)
+        return 1;
+    return 0;
+}
+
+u32 stache_mouth_is_open(struct StacheMouth *mouth)
+{
+    if (mouth->state == MOUTH_OPEN)
     {
         return 1;
     }
     return 0;
 }
 
-/* Whether the catcher is open. */
-u32 stache_mouth_is_open(struct StacheMouth *catcher)
-{
-    if (catcher->state == MOUTH_OPEN)
-    {
-        return 1;
-    }
-    return 0;
-}
-
-/* Destroys a catcher. */
 void stache_mouth_destroy(struct MiniObj *obj, u32 flags)
 {
     obj->vtable = gClassStacheMouth;
     mini_obj_destroy(obj, flags);
 }
 
-/* Stops the thrust sound if it is playing. */
 void stache_bar_stop_sound(struct StacheBar *bar)
 {
-    if (bar->soundOn != 0)
-    {
-        bar->soundOn = 0;
-        sound_stop_song(0x97);
-    }
+    bar_stop_sound(bar);
 }
 
-/* Starts the thrust sound unless it is playing. */
 void stache_bar_start_sound(struct StacheBar *bar)
 {
     if (bar->soundOn == 0)
     {
         bar->soundOn = 1;
-        play_sound(0x97, -1);
+        play_sound(SE_STACHE_THRUST, -1);
     }
 }
 
-/* Destroys the bar. */
 void stache_bar_destroy(struct MiniObj *obj, u32 flags)
 {
     obj->vtable = gClassStacheBar;
@@ -1751,41 +1749,28 @@ void stache_bar_end_move(struct StacheBarEnd *end)
     }
 }
 
-/* Thrust for one frame: speeds the bar end up by 0x20, to 0x100 at most, and moves it. */
 void stache_bar_end_rise(struct StacheBarEnd *end)
 {
-    end->speed += 0x20;
-    if (end->speed > 0x100)
-    {
-        end->speed = 0x100;
-    }
-    stache_bar_end_move(end);
+    bar_end_rise(end);
 }
 
-/* The bar end falls for one frame: its speed drops by 0x20, to -0x200 at most, and it moves. */
 void stache_bar_end_fall(struct StacheBarEnd *end)
 {
-    end->speed -= 0x20;
-    if (end->speed < -0x200)
-    {
-        end->speed = -0x200;
-    }
-    stache_bar_end_move(end);
+    bar_end_fall(end);
 }
 
-/* Destroys a bar end. */
 void stache_bar_end_destroy(struct MiniObj *obj, u32 flags)
 {
     obj->vtable = gClassStacheBarEnd;
     mini_obj_destroy(obj, flags);
 }
 
-/* Makes a bar end at x with the given animation of sprite 0x5007. */
-struct StacheBarEnd *stache_bar_end_init(struct StacheBarEnd *end, u32 frame, u32 x)
+/* Makes a bar end at x. */
+struct StacheBarEnd *stache_bar_end_init(struct StacheBarEnd *end, u32 anim, u32 x)
 {
-    mini_obj_init(&end->base, 1);
+    mini_obj_init(&end->base, STACHE_OBJ_BAR_END);
     end->base.vtable = gClassStacheBarEnd;
-    mini_obj_create_sprite(&end->base, 4, 0x5007, 0, frame, 2);
+    mini_obj_create_sprite(&end->base, 4, SPRITE_STACHE_GAME, 0, anim, 2);
     end->speed = 0;
     end->unk6C = 0;
     end->x = x;
@@ -1793,33 +1778,17 @@ struct StacheBarEnd *stache_bar_end_init(struct StacheBarEnd *end, u32 frame, u3
     return end;
 }
 
-/* Starts a new try: the score is 0 and no new best. */
 void stache_scores_reset(struct StacheScores *scores)
 {
-    scores->counters[SCORE_NOW].value = 0;
-    scores->newBest = 0;
+    scores_reset(scores);
 }
 
-/* Adds delta to the score, which stays within 0..SCORE_MAX, and raises the best score with it. */
-void stache_scores_add(struct StacheScores *scores, s32 delta)
+void stache_scores_add(struct StacheScores *scores, s32 points)
 {
-    scores->counters[SCORE_NOW].value += delta;
-    if (scores->counters[SCORE_NOW].value < 0)
-    {
-        scores->counters[SCORE_NOW].value = 0;
-    }
-    if (scores->counters[SCORE_NOW].value > SCORE_MAX)
-    {
-        scores->counters[SCORE_NOW].value = SCORE_MAX;
-    }
-    if (scores->counters[SCORE_BEST].value < scores->counters[SCORE_NOW].value)
-    {
-        scores->counters[SCORE_BEST].value = scores->counters[SCORE_NOW].value;
-        scores->newBest = 1;
-    }
+    scores_add(scores, points);
 }
 
-/* Destroys the score panel (its digits belong to the object list). */
+/* Destroys the scores; their digits belong to the object list. */
 void stache_scores_destroy(void *obj, u32 flags)
 {
     if (flags & 1)
@@ -1828,25 +1797,19 @@ void stache_scores_destroy(void *obj, u32 flags)
     }
 }
 
-/* Whether the time is up and both digits have stopped rolling. */
-u32 stache_clock_is_done(struct StacheClock *countdown)
+u32 stache_clock_is_done(struct StacheClock *clock)
 {
-    if (countdown->value == 0 && mini_obj_is_done(countdown->digits[0]) &&
-        mini_obj_is_done(countdown->digits[1]))
-    {
+    if (clock->value == 0 && mini_obj_is_done(clock->digits[0]) && mini_obj_is_done(clock->digits[1]))
         return 1;
-    }
     return 0;
 }
 
-/* Sets the clock to 60 seconds. */
-void stache_clock_wind_up(struct StacheClock *countdown)
+void stache_clock_wind_up(struct StacheClock *clock)
 {
-    countdown->value = 60;
-    countdown->frames = 0;
+    clock_wind_up(clock);
 }
 
-/* Destroys the clock (its digits belong to the object list). */
+/* Destroys the clock; its digits belong to the object list. */
 void stache_clock_destroy(void *p, u32 flags)
 {
     if (flags & 1)
@@ -1855,39 +1818,18 @@ void stache_clock_destroy(void *p, u32 flags)
     }
 }
 
-/* Makes the clock with its two digits, 60 seconds to go. */
-struct StacheClock *stache_clock_init(struct StacheClock *countdown, struct MiniObjList *list)
+struct StacheClock *stache_clock_init(struct StacheClock *clock, struct MiniObjList *list)
 {
-    s32 i;
-    struct MiniObj *digit;
-
-    for (i = 0; i < 2; i++)
-    {
-        countdown->digits[i] = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagStacheDigit, 0), 9);
-        mini_obj_list_append(list, countdown->digits[i]);
-        mini_obj_create_sprite(countdown->digits[i], 4, 0x5007, 0, 0x1B, 3);
-        digit = countdown->digits[i];
-        digit->pos.x = 0x7000 + i * 0x1000;
-        digit->pos.y = 0x3000;
-    }
-    stache_clock_wind_up(countdown);
-    stache_clock_step(countdown, 1, 0);
-    return countdown;
+    return clock_init(clock, list);
 }
 
-/* Destroys the draw task. */
 void stache_draw_task_destroy(struct MiniDrawTask *drawTask, u32 flags)
 {
     drawTask->task.vtable = gClassStacheDrawTask;
     task_remove(&drawTask->task, flags);
 }
 
-/* Makes the draw task. */
-struct MiniDrawTask *stache_draw_task_init(struct MiniDrawTask *drawTask, u8 kind, const u8 *tag)
+struct MiniDrawTask *stache_draw_task_init(struct MiniDrawTask *drawTask, u8 prio, const u8 *tag)
 {
-    task_insert(&drawTask->task, kind, tag);
-    drawTask->task.vtable = gClassStacheDrawTask;
-    drawTask->scrollY = 0;
-    drawTask->scrollX = 0;
-    return drawTask;
+    return draw_task_init(drawTask, prio, tag);
 }
