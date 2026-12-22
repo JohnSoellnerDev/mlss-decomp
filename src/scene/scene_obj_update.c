@@ -584,7 +584,7 @@ void scene_obj_return_copy(struct Room *obj)
     obj->backup->leader = obj->leader;
     obj->backup->unk208_3 = obj->unk208_3;
     obj->backup->together = obj->together;
-    obj->backup->switching = (u8)(ROOM_BYTE(obj, 0x208) << 1) >> 7;
+    obj->backup->switching = obj->switching;
     obj->backup->unk208_7 = obj->unk208_7;
     obj->backup->taken = 1;
 }

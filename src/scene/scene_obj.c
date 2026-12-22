@@ -129,7 +129,7 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 room, 
     obj->unk122 = 0;
     obj->room = room;
     obj->fadeColour = 0;
-    obj->unkFC_7 = 0xF;
+    obj->unkFC_7 = -1;
     obj->restoresColour9 = 0;
     obj->resetsAction = 0;
     obj->inTransition = 0;

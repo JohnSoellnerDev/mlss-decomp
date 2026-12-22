@@ -655,7 +655,7 @@ void pair_b_state_10_1c(struct Room *obj)
         }
     case 5:
     case 6:
-        if (++ROOM_BYTE(obj, 0x250) != 0x19)
+        if ((u8)++obj->step250 != 0x19)
             break;
         if ((s16)obj->subB->action == 0x16)
         {

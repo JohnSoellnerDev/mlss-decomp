@@ -1036,20 +1036,6 @@ void obj_step_if_ready(struct Room *obj, u32 animFlag)
 /* Bits 3-6 of a map tile's first byte (tile_ptr_at): the tile's kind. */
 #define TILE_KIND_MASK 0x78
 
-/* The same eight bits of a flag byte, declared as u16 bit fields: the stores still use ldrb/strb,
- * but the masks are built as words, so a store of 1 shares its register with the other masks. */
-struct Bits8H
-{
-    u16 b0 : 1;
-    u16 b1 : 1;
-    u16 b2 : 1;
-    u16 b3 : 1;
-    u16 b4 : 1;
-    u16 b5 : 1;
-    u16 b6 : 1;
-    u16 b7 : 1;
-};
-
 struct PairFlagBits32
 {
     u8 filler0[0xF8];
@@ -1687,19 +1673,15 @@ u8 anchor_tile_matches(struct Room *obj, u32 mode)
    bits 5-7 of both parts' flags20C and restarts part B's animation. */
 void set_sub_pair_mode(struct Room *obj, u8 a, u8 b, u8 c)
 {
-    struct Bits8H *f;
     if (obj->together)
     {
         if (obj->pairMove == PAIR_MOVE_5 || obj->pairMove == PAIR_MOVE_6 || obj->pairMove == PAIR_MOVE_7)
             pair_set_mode(obj, PAIR_MOVE_NONE, 0);
-        /* together = 0, switching = a, unk208_7 = c, maySwitch = 1; unk20B_1 = b */
-        f = (struct Bits8H *)&ROOM_BYTE(obj, 0x208);
-
-        f->b4 = 0;
-        f->b6 = a;
-        f->b7 = c;
-        f->b0 = 1;
-        ((struct Bits8H *)&ROOM_BYTE(obj, 0x20B))->b1 = b;
+        obj->together = 0;
+        obj->switching = a;
+        obj->unk208_7 = c;
+        obj->maySwitch = 1;
+        obj->unk20B_1 = b;
         {
             struct FieldObj *sub = obj->subA;
 

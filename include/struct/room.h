@@ -201,7 +201,7 @@ struct Room
     u16 messageAtBottom : 1;
     u16 messageDue : 1;
     u16 fadeMode : 4; /* object_mode_check */
-    u16 unkFC_7 : 4;
+    s32 unkFC_7 : 4;
     u16 restoresColour9 : 1;
     u16 unkFD_4 : 4;
     u16 savedColour9; /* colour 9 of BG palette 15 while a fade uses it */
@@ -271,8 +271,8 @@ struct Room
     u8 unk208_3 : 1;
     u16 together : 1; /* the two walk together; 0: only the leader moves */
     u8 catchUp : 1; /* the second bro is still above the first one and walks on */
-    u8 switching : 1; /* apart only while the leader is switched */
-    u8 unk208_7 : 1;
+    u16 switching : 1; /* apart only while the leader is switched */
+    u16 unk208_7 : 1;
     /* 0x209 */
     u8 changingPlaces : 1; /* the bros run to each other's place (swap_sub_pair) */
     u8 iconSwap : 4; /* frame of the A and B icons changing places */
@@ -287,7 +287,7 @@ struct Room
     u16 prevFlying : 1;
     u8 pendingZone : 2; /* 1, 2: the script of the zone the bro stands in runs once the action is over */
     u16 iconsForce : 2; /* the action icons: 1 stay on the screen, 2 stay away */
-    u8 unk20B_1 : 1;
+    u16 unk20B_1 : 1;
     u8 subBAhead : 1; /* the queue is walked from subB to subA */
     u8 forceQueue : 1; /* queue a point although the bro has not moved */
     u8 resumesPairMove : 1; /* the bros met again and go back to their pairMove */

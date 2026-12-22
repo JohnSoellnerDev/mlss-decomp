@@ -373,16 +373,16 @@ void draw_desc_with_offset(struct Room *obj, struct FieldObj *desc, u32 count, B
    line scroll, then the mode is set to 0xF. */
 void finish_obj_fc(struct Room *obj)
 {
-    if ((((*(u16 *)&ROOM_BYTE(obj, 0xFC)) << 21) >> 28) == 0)
+    if (obj->unkFC_7 == 0)
         obj_stop_line_scroll(obj->map);
-    obj->unkFC_7 = 0xF;
+    obj->unkFC_7 = -1;
 }
 
 /* If the object's fc mode (its 4-bit field) is 0 (idle), re-initialises its display resource
  * (map_obj_init_display_b). */
 void release_obj_resource_if_idle(struct Room *obj)
 {
-    if ((((*(u16 *)&ROOM_BYTE(obj, 0xFC)) << 21) >> 28) == 0)
+    if (obj->unkFC_7 == 0)
         map_obj_init_display_b(obj->map);
 }
 
