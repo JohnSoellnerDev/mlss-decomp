@@ -423,9 +423,9 @@ void state_wait_free_slots(struct TaskNode *owner)
     if (gWorld->command == 2)
     {
         for (i = 0; i < 2; i++)
-            set_mark_state(i, 0);
+            hp_panel_set_mode(i, 0);
     }
-    spawn_timer_child();
+    hint_window_start_slide_out();
     world_objects_tick(owner);
     owner->fn = state_hero_fx_dispatch;
 }

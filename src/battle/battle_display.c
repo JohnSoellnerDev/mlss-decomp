@@ -1,5 +1,7 @@
-/* Status effect rolls, figure jumps, status and slot marker displays, panels and voice messages
- * of battle. */
+/* The statuses a battler can get, the jumps of the bros while they choose, and what the battle shows on top of
+ * the picture: the ring of command blocks, the lists of attacks and items, the line at the top (info_line), the
+ * scrolling hints at the bottom (hint_window), the panels with HP and BP, the signs over the bros in the
+ * enemies' turn and the target cursor. */
 
 #include "global.h"
 #include "struct/battle_work.h"
@@ -31,7 +33,7 @@
 #include "struct/actor_part.h"
 #include "actor/actor_inline.h"
 
-extern s8 gPoseChancePct[];
+extern s8 gPoisonChancePct[];
 
 /* Looks up and caches the figure's lowest-order pose once (flags bit 6 marks it cached). */
 static inline void anim_cache_lowest_pose(struct ActorPart *obj)
@@ -43,68 +45,67 @@ static inline void anim_cache_lowest_pose(struct ActorPart *obj)
     }
 }
 
-/* Inflicts the first status the mask (enum BattleStatus) asks for, in this order, and returns what its
- * anim_* function returns (1: it took hold), or 0 when the mask names none. value is the chance in
- * percent, or the factor for the anim_set_motion_* ones, whose chance is extra. */
-s32 anim_dispatch(struct ActorPart *obj, u32 mask, s32 value, u32 extra)
+/* Tries to inflict the first status that `mask` (enum BattleStatus) names; returns 1 when it takes hold.
+ * `value` is the chance in percent, or for the stats the factor, with the chance in `extra`. */
+s32 status_inflict(struct ActorPart *obj, u32 mask, s32 value, u32 extra)
 {
     if (mask & STATUS_POISON_SHORT)
     {
-        return anim_bit1_chance(obj, value);
+        return status_try_poison_short(obj, value);
     }
     if (mask & STATUS_POISON)
     {
-        return anim_bit2_chance(obj, value);
+        return status_try_poison(obj, value);
     }
     if (mask & STATUS_POW)
     {
-        return anim_set_motion_a(obj, value, extra);
+        return status_change_pow(obj, value, extra);
     }
     if (mask & STATUS_SPEED)
     {
-        return anim_set_motion_c(obj, value, extra);
+        return status_change_speed(obj, value, extra);
     }
     if (mask & STATUS_DEF)
     {
-        return anim_set_motion_b(obj, value, extra);
+        return status_change_def(obj, value, extra);
     }
     if (mask & STATUS_DOWN)
     {
-        return anim_bit100_step(obj, value);
+        return status_try_down(obj, value);
     }
     if (mask & STATUS_TRIPPED)
     {
-        return anim_bit200_step(obj, value);
+        return status_try_tripped(obj, value);
     }
     if (mask & STATUS_HEAVY)
     {
-        return anim_bit400_step(obj, value);
+        return status_try_heavy(obj, value);
     }
     if (mask & STATUS_LIGHT)
     {
-        return anim_chance_start(obj, value);
+        return status_try_light(obj, value);
     }
     if (mask & STATUS_NO_JUMP)
     {
-        return anim_roll_bit1000(obj, value);
+        return status_try_no_jump(obj, value);
     }
     if (mask & STATUS_NO_HAMMER)
     {
-        return anim_roll_bit2000(obj, value);
+        return status_try_no_hammer(obj, value);
     }
     if (mask & STATUS_NO_HAND)
     {
-        return anim_roll_bit4000(obj, value);
+        return status_try_no_hand(obj, value);
     }
     if (mask & STATUS_NO_ITEMS)
     {
-        return anim_roll_bit8000(obj, value);
+        return status_try_no_items(obj, value);
     }
     return 0;
 }
 
 /* Copies the statuses of a battler, their turns and the state of its marks. */
-void anim_copy_state(struct ActorPart *src, struct ActorPart *dst)
+void status_copy(struct ActorPart *src, struct ActorPart *dst)
 {
     dst->powScale = src->powScale;
     dst->defScale = src->defScale;
@@ -123,12 +124,9 @@ void anim_copy_state(struct ActorPart *src, struct ActorPart *dst)
     dst->unk12A = src->unk12A;
 }
 
-/* Tries to inflict STATUS_POISON_SHORT with a chance in percent; returns 1 when it takes hold. On a bro
- * some trousers lower the chance by 30 or 60: gearStat is a GearEffect less 1, so the ones that do it here
- * are those against STATUS_DOWN, and the other way round there. An enemy whose class has 0% in
- * gPoseChancePct is immune, one with 100% is always hit, and the others take a third of the missing percent
- * off the chance; its mark shows at once when no STATUS_NO_TURN mark is there. */
-s32 anim_bit1_chance(struct ActorPart *obj, s32 chance)
+/* Some trousers take 30 or 60 off the chance on a bro. An enemy is immune, always hit or in between by its
+ * class (gPoisonChancePct); the mark shows at once unless one of STATUS_NO_TURN is there. */
+s32 status_try_poison_short(struct ActorPart *obj, s32 chance)
 {
     u8 gear;
     s32 resist;
@@ -161,7 +159,7 @@ s32 anim_bit1_chance(struct ActorPart *obj, s32 chance)
     }
     else
     {
-        resist = 100 - gPoseChancePct[(obj->template->status.byte >> 2) & 3];
+        resist = 100 - gPoisonChancePct[(obj->template->status.byte >> 2) & 3];
         if (resist == 100)
         {
             return 0;
@@ -192,8 +190,7 @@ s32 anim_bit1_chance(struct ActorPart *obj, s32 chance)
     return 1;
 }
 
-/* Tries to inflict STATUS_POISON, by the same rules as anim_bit1_chance. */
-s32 anim_bit2_chance(struct ActorPart *obj, s32 chance)
+s32 status_try_poison(struct ActorPart *obj, s32 chance)
 {
     u8 gear;
     s32 resist;
@@ -226,7 +223,7 @@ s32 anim_bit2_chance(struct ActorPart *obj, s32 chance)
     }
     else
     {
-        resist = 100 - gPoseChancePct[(obj->template->status.byte >> 2) & 3];
+        resist = 100 - gPoisonChancePct[(obj->template->status.byte >> 2) & 3];
         if (resist == 100)
         {
             return 0;
@@ -257,9 +254,11 @@ s32 anim_bit2_chance(struct ActorPart *obj, s32 chance)
     return 1;
 }
 
-extern s8 gAnimPhaseBasePct[];
+extern s8 gDownChancePct[];
 
-s32 anim_bit100_step(struct ActorPart *obj, s32 value)
+/* How long the battler stays down (0-2 turns) depends on two rolls. For a bro the stache of the attacker
+ * against its own counts as well. */
+s32 status_try_down(struct ActorPart *obj, s32 value)
 {
     u8 kind;
     struct World *world;
@@ -322,7 +321,7 @@ s32 anim_bit100_step(struct ActorPart *obj, s32 value)
     }
     else
     {
-        limit = 100 - gAnimPhaseBasePct[(obj->template->status.byte >> 4) & 3];
+        limit = 100 - gDownChancePct[(obj->template->status.byte >> 4) & 3];
         if (limit == 100)
         {
             result = 0;
@@ -367,11 +366,10 @@ s32 anim_bit100_step(struct ActorPart *obj, s32 value)
     return 1;
 }
 
-extern s8 gPoseKindPct[];
+extern s8 gStatChancePct[];
 
-/* Tries to inflict STATUS_TRIPPED on a bro: not while he can't act already, and with half the chance, after
- * the trousers have taken 30 or 60 off it. Returns 1 when it takes hold. */
-s32 anim_bit200_step(struct ActorPart *obj, s32 chance)
+/* Only for a bro: with half the chance, for one turn, and not while it can't act already. */
+s32 status_try_tripped(struct ActorPart *obj, s32 chance)
 {
     u8 kind;
 
@@ -400,10 +398,9 @@ s32 anim_bit200_step(struct ActorPart *obj, s32 chance)
     return 1;
 }
 
-/* Tries to inflict STATUS_HEAVY with a chance in percent; returns 1 when the roll succeeds. A battler under
- * STATUS_LIGHT just gets rid of that, for good or, when it comes from his trousers, for the turns the new
- * status would have lasted (anim_end_mode). */
-s32 anim_bit400_step(struct ActorPart *obj, s32 chance)
+/* Returns 1 when the roll succeeds. A battler with STATUS_LIGHT only loses that: for good or, when it comes
+ * from its trousers, for the 4 turns the new status would have lasted (status_end_weight). */
+s32 status_try_heavy(struct ActorPart *obj, s32 chance)
 {
     u16 oldBits;
 
@@ -437,10 +434,8 @@ s32 anim_bit400_step(struct ActorPart *obj, s32 chance)
     return 1;
 }
 
-/* Tries to inflict STATUS_LIGHT with a chance in percent; returns 1 when the roll succeeds. A battler under
- * STATUS_HEAVY just gets rid of that, for good or, when it comes from his trousers, for the turns the new
- * status would have lasted (anim_end_mode). */
-s32 anim_chance_start(struct ActorPart *obj, s32 chance)
+/* The same the other way round */
+s32 status_try_light(struct ActorPart *obj, s32 chance)
 {
     u16 oldBits;
 
@@ -484,11 +479,10 @@ static inline void motion_prepare(struct ActorPart *obj)
     obj->statMark = 0xFF;
 }
 
-/* Puts a battler under STATUS_POW_UP or STATUS_POW_DOWN for 5 turns: `factor` becomes powScale
- * (8.8). A factor of 0x100 or more raises the stat and always works; a lower one has to pass a roll with
- * the chance in percent, from which an enemy takes a third of what its class in gPoseKindPct lacks to 100%
- * (0%: it is immune). Returns 1 if the change was applied. */
-s32 anim_set_motion_a(struct ActorPart *obj, u16 factor, s32 chance)
+/* `factor` (8.8) becomes powScale for 5 turns. A factor of 1 or more always works; a lower one needs a roll,
+ * from whose chance an enemy takes a third of what its class in gStatChancePct lacks to 100% (0%: it is
+ * immune). */
+s32 status_change_pow(struct ActorPart *obj, u16 factor, s32 chance)
 {
     s32 resist;
     s32 roll;
@@ -505,7 +499,7 @@ s32 anim_set_motion_a(struct ActorPart *obj, u16 factor, s32 chance)
         }
         else
         {
-            resist = 100 - gPoseKindPct[obj->template->status.byte & 3];
+            resist = 100 - gStatChancePct[obj->template->status.byte & 3];
             if (resist == 100)
             {
                 return 0;
@@ -543,11 +537,7 @@ s32 anim_set_motion_a(struct ActorPart *obj, u16 factor, s32 chance)
     return 1;
 }
 
-/* Puts a battler under STATUS_DEF_UP or STATUS_DEF_DOWN for 5 turns: `factor` becomes defScale
- * (8.8). A factor of 0x100 or more raises the stat and always works; a lower one has to pass a roll with
- * the chance in percent, from which an enemy takes a third of what its class in gPoseKindPct lacks to 100%
- * (0%: it is immune). Returns 1 if the change was applied. */
-s32 anim_set_motion_b(struct ActorPart *obj, u16 factor, s32 chance)
+s32 status_change_def(struct ActorPart *obj, u16 factor, s32 chance)
 {
     s32 resist;
     s32 roll;
@@ -564,7 +554,7 @@ s32 anim_set_motion_b(struct ActorPart *obj, u16 factor, s32 chance)
         }
         else
         {
-            resist = 100 - gPoseKindPct[obj->template->status.byte & 3];
+            resist = 100 - gStatChancePct[obj->template->status.byte & 3];
             if (resist == 100)
             {
                 return 0;
@@ -602,11 +592,7 @@ s32 anim_set_motion_b(struct ActorPart *obj, u16 factor, s32 chance)
     return 1;
 }
 
-/* Puts a battler under STATUS_SPEED_UP or STATUS_SPEED_DOWN for 5 turns: `factor` becomes speedScale
- * (8.8). A factor of 0x100 or more raises the stat and always works; a lower one has to pass a roll with
- * the chance in percent, from which an enemy takes a third of what its class in gPoseKindPct lacks to 100%
- * (0%: it is immune). Returns 1 if the change was applied. */
-s32 anim_set_motion_c(struct ActorPart *obj, u16 factor, s32 chance)
+s32 status_change_speed(struct ActorPart *obj, u16 factor, s32 chance)
 {
     s32 resist;
     s32 roll;
@@ -623,7 +609,7 @@ s32 anim_set_motion_c(struct ActorPart *obj, u16 factor, s32 chance)
         }
         else
         {
-            resist = 100 - gPoseKindPct[obj->template->status.byte & 3];
+            resist = 100 - gStatChancePct[obj->template->status.byte & 3];
             if (resist == 100)
             {
                 return 0;
@@ -661,9 +647,7 @@ s32 anim_set_motion_c(struct ActorPart *obj, u16 factor, s32 chance)
     return 1;
 }
 
-/* Clears the release bit (0x100) and the mid field. A slot-less object (index < 0) that is not
-   flagged 0x20 gets a state_hero_marker_begin task that holds it; a slotted object resets its sprite action. */
-void anim_bit100_release(struct ActorPart *obj)
+void status_end_down(struct ActorPart *obj)
 {
     if (obj->status & STATUS_DOWN)
     {
@@ -673,7 +657,7 @@ void anim_bit100_release(struct ActorPart *obj)
         {
             if (!obj->turns.b.flags.bits.statusEnds)
             {
-                struct TaskNode *task = blocking_task_add(state_hero_marker_begin);
+                struct TaskNode *task = blocking_task_add(bro_get_up_start);
 
                 task->obj = obj;
                 obj->turns.bits.statusEnds = 1;
@@ -689,9 +673,8 @@ void anim_bit100_release(struct ActorPart *obj)
 /* a figure jump's vertical speed (dh, added to its height) drops by this each frame */
 #define FIGURE_JUMP_GRAVITY 0xB3
 
-/* Ends STATUS_HEAVY or STATUS_LIGHT when its turns have run out; a bro with trousers that give him one of
-   them gets that back. */
-void anim_end_mode(struct ActorPart *obj)
+/* A bro with trousers that make it heavy or light gets that back. */
+void status_end_weight(struct ActorPart *obj)
 {
     if (obj->turns.word & TURNS_WEIGHT)
     {
@@ -724,9 +707,7 @@ void anim_end_mode(struct ActorPart *obj)
     }
 }
 
-/* Ends a hero's marker once its pose has finished: stops the marker's action, clears the figure's
-   bit 5, returns the task to state 0 and stops the hero's song (0x147 for Mario, 0xF5 for Luigi). */
-void state_hero_marker_end(struct TaskNode *owner)
+void bro_get_up_finish(struct TaskNode *owner)
 {
     struct ActorPart *obj = owner->obj;
     struct Actor *body = &obj->body;
@@ -749,10 +730,7 @@ void state_hero_marker_end(struct TaskNode *owner)
     }
 }
 
-// Starts the hero marker when its control bits say it is active (bits 1-2 == 2): plays the marker
-// action (a lower one when the object has no index), moves the owner to state_hero_marker_end and
-// sets the matching slot value. Otherwise it clears the object's bit 5 and resets the owner's state.
-void state_hero_marker_begin(struct TaskNode *owner)
+void bro_get_up_start(struct TaskNode *owner)
 {
     struct ActorPart *obj = owner->obj;
 
@@ -772,7 +750,7 @@ void state_hero_marker_begin(struct TaskNode *owner)
             action -= 0x2F;
         }
         sprite_set_action(body, 2, action, 0);
-        owner->fn = state_hero_marker_end;
+        owner->fn = bro_get_up_finish;
         if (obj->id == noIndex)
         {
             slot = 0x147;
@@ -790,9 +768,7 @@ void state_hero_marker_begin(struct TaskNode *owner)
     }
 }
 
-/* Like state_hero_marker_end, but leaves the hero's song playing: once the marker's pose has finished, stops
-   the marker's action, clears the figure's bit 5 and returns the task to state 0. */
-void state_hero_marker_end_quiet(struct TaskNode *owner)
+void bro_cured_finish(struct TaskNode *owner)
 {
     struct ActorPart *obj = owner->obj;
     struct Actor *body = &obj->body;
@@ -805,9 +781,7 @@ void state_hero_marker_end_quiet(struct TaskNode *owner)
     }
 }
 
-/* Counts owner->timer down one frame at a time. When it runs out, plays sound 0x151
-   (play_sound with -1) and moves the task on to state_hero_marker_end_quiet. */
-void state_countdown_slot(struct TaskNode *owner)
+void bro_cured_wait(struct TaskNode *owner)
 {
     u16 timer = owner->timer;
 
@@ -822,12 +796,10 @@ void state_countdown_slot(struct TaskNode *owner)
         }
     }
     play_sound(0x151, -1);
-    owner->fn = state_hero_marker_end_quiet;
+    owner->fn = bro_cured_finish;
 }
 
-/* Waits until the game isn't busy, then starts the hero's ready pose (0x202B for Mario, 0x205A for
- * Luigi), plays the ready sound slot (0xF0 or 0xFE) and counts 16 frames in state_countdown_slot. */
-void state_wait_ready(struct TaskNode *owner)
+void bro_cured_start(struct TaskNode *owner)
 {
     if (!(u8)is_unpacking())
     {
@@ -855,14 +827,12 @@ void state_wait_ready(struct TaskNode *owner)
         }
         play_sound(slot, -1);
         owner->timer = 0x10;
-        owner->fn = state_countdown_slot;
+        owner->fn = bro_cured_wait;
     }
 }
 
-/* Figure wait control: while the figure's control bits are 2, it loads its wait animation
-   (0x205A, or 0x202B when the figure is Mario, PART_ID_MARIO) and goes to state_wait_ready.
-   Otherwise it clears flags bit 5 and ends the state. */
-void task_wait_control(struct TaskNode *owner)
+/* The bro shakes off the poison: loads the picture first, then plays it. */
+void bro_cured_load(struct TaskNode *owner)
 {
     struct ActorPart *obj = owner->obj;
 
@@ -880,7 +850,7 @@ void task_wait_control(struct TaskNode *owner)
             action -= 0x2F;
         }
         load_sprite_tiles(action);
-        owner->fn = state_wait_ready;
+        owner->fn = bro_cured_start;
     }
     else
     {
@@ -889,8 +859,7 @@ void task_wait_control(struct TaskNode *owner)
     }
 }
 
-/* Ends STATUS_SPEED_DOWN. */
-void anim_bit80_scale11c(struct ActorPart *obj)
+void status_end_speed_down(struct ActorPart *obj)
 {
     if (obj->status & STATUS_SPEED_DOWN)
     {
@@ -899,8 +868,7 @@ void anim_bit80_scale11c(struct ActorPart *obj)
     }
 }
 
-/* Ends STATUS_DEF_DOWN. */
-void anim_bit20_scale10c(struct ActorPart *obj)
+void status_end_def_down(struct ActorPart *obj)
 {
     if (obj->status & STATUS_DEF_DOWN)
     {
@@ -909,8 +877,7 @@ void anim_bit20_scale10c(struct ActorPart *obj)
     }
 }
 
-/* Ends STATUS_POW_DOWN. */
-void anim_bit8_scale10a(struct ActorPart *obj)
+void status_end_pow_down(struct ActorPart *obj)
 {
     if (obj->status & STATUS_POW_DOWN)
     {
@@ -919,22 +886,18 @@ void anim_bit8_scale10a(struct ActorPart *obj)
     }
 }
 
-/* Ends every STATUS_SEALED. */
-void anim_clear_high_bits(struct ActorPart *obj)
+void status_end_sealed(struct ActorPart *obj)
 {
     obj->status &= ~STATUS_SEALED;
 }
 
-/* Stops an animation's mode bits (low two bits of bits). An object with no index (index < 0)
- * that isn't already flagged 0x20 gets a wait task (task_wait_control) that watches it, and
- * the flag is set. */
-void anim_stop_mode(struct ActorPart *obj)
+void status_end_poison(struct ActorPart *obj)
 {
     if (obj->status & STATUS_POISONED)
     {
         if (obj->id < 0 && !obj->turns.b.flags.bits.statusEnds)
         {
-            struct TaskNode *task = blocking_task_add(task_wait_control);
+            struct TaskNode *task = blocking_task_add(bro_cured_load);
 
             task->obj = obj;
             obj->turns.bits.statusEnds = 1;
@@ -943,10 +906,7 @@ void anim_stop_mode(struct ActorPart *obj)
     }
 }
 
-/* Rolls a percent chance for the animation object: does nothing (returns 0) if its 0x8000 bit is
-   already set or the roll misses. On a hit, sets the 0x8000 bit and puts its flags in mode 3, then
-   returns 1. */
-s32 anim_roll_bit8000(struct ActorPart *obj, s32 chance)
+s32 status_try_no_items(struct ActorPart *obj, s32 chance)
 {
     if (obj->status & STATUS_NO_ITEMS)
     {
@@ -961,10 +921,7 @@ s32 anim_roll_bit8000(struct ActorPart *obj, s32 chance)
     return 1;
 }
 
-/* Rolls a percent chance (rand_below(100) must be <= chance to succeed). If the roll succeeds and
- * the object's 0x4000 bit is still clear, sets that bit (keeping the low 12 bits) and switches its
- * mode to 3. Returns 1 when the bit was set, 0 otherwise. Sibling rolls set 0x2000, 0x1000, 0x8000. */
-s32 anim_roll_bit4000(struct ActorPart *obj, s32 chance)
+s32 status_try_no_hand(struct ActorPart *obj, s32 chance)
 {
     if (obj->status & STATUS_NO_HAND)
     {
@@ -979,10 +936,7 @@ s32 anim_roll_bit4000(struct ActorPart *obj, s32 chance)
     return 1;
 }
 
-/* Rolls the 0x2000 status (bits 12-15 are the rolled statuses, see AnimStatusBits) for obj: fails if
-   obj already has it or a d100 roll comes up above chance. On success it replaces the rolled bits
-   with 0x2000 and sets the pose's mode to 3. Returns 1 if the status was given. */
-s32 anim_roll_bit2000(struct ActorPart *obj, s32 chance)
+s32 status_try_no_hammer(struct ActorPart *obj, s32 chance)
 {
     if (obj->status & STATUS_NO_HAMMER)
     {
@@ -997,9 +951,7 @@ s32 anim_roll_bit2000(struct ActorPart *obj, s32 chance)
     return 1;
 }
 
-/* Rolls a chance percent (0-99) for an animation object that doesn't yet have bit 0x1000 set.
-   On success it sets bit 0x1000, switches the flags' mode to 3 and returns 1; otherwise returns 0. */
-s32 anim_roll_bit1000(struct ActorPart *obj, s32 chance)
+s32 status_try_no_jump(struct ActorPart *obj, s32 chance)
 {
     if (obj->status & STATUS_NO_JUMP)
     {
@@ -1014,8 +966,8 @@ s32 anim_roll_bit1000(struct ActorPart *obj, s32 chance)
     return 1;
 }
 
-/* Looks up the figure's lowest-order pose the first time it is needed; flag bit 6 marks it as cached. */
-void anim_ensure_pose(struct ActorPart *anim)
+/* Remembers which sprite of the battler is in front: its marks go before that one. */
+void part_cache_front_sprite(struct ActorPart *anim)
 {
     if (!anim->turns.b.flags.bits.poseCached)
     {
@@ -1024,8 +976,8 @@ void anim_ensure_pose(struct ActorPart *anim)
     }
 }
 
-/* Ends the raised or lowered stats that clearMask (STATUS_POW, STATUS_DEF, STATUS_SPEED) names. */
-void anim_clear_flag_bits(struct ActorPart *obj, u32 clearMask)
+/* `mask`: STATUS_POW, STATUS_DEF, STATUS_SPEED */
+void status_end_stats(struct ActorPart *obj, u32 clearMask)
 {
     if (clearMask & STATUS_POW)
     {
@@ -1042,11 +994,8 @@ void anim_clear_flag_bits(struct ActorPart *obj, u32 clearMask)
     obj->status &= ~clearMask;
 }
 
-/* A or B pressed: makes hero figure gWorld->fig80[slot] jump. Plays the buzzer (0x15F, unless
- * blocksKeys mutes it) when that figure is missing or not under player control. The jump
- * only starts while the hero is in pose kind 0, 1 or 0xE showing his base animation (Mario 0x2000,
- * Luigi 0x204D): it sets heroJumps and starts the jump task (state_figure_wait) on his body. */
-void figure_select_action(s32 slot)
+/* A bro that isn't there or can't jump only gets a buzz. */
+void bro_jump_try(s32 slot)
 {
     struct ActorPart *hero = gWorld->fig[slot];
     struct Sprite *pose;
@@ -1070,14 +1019,11 @@ void figure_select_action(s32 slot)
         (hero->id != PART_ID_LUIGI || SPRITE_ID(pose) == SPRITE_LUIGI))
     {
         gWorld->displayFlags.bits.heroJumps = 1;
-        late_task_add(state_figure_wait, &hero->body);
+        late_task_add(bro_jump_wait, &hero->body);
     }
 }
 
-/* Task state after figure_select_action: sets heroJumps and checks that the hero is still in his
- * base animation (kind 0, 1 or 0xE, and SPRITE_ID of SPRITE_MARIO or SPRITE_LUIGI). If so, the
- * jump starts (state_figure_begin). Otherwise the task ends and bit 2 is cleared. */
-void state_figure_wait(struct TaskNode *owner)
+void bro_jump_wait(struct TaskNode *owner)
 {
     struct Actor *obj = owner->obj;
     struct Sprite *sprite;
@@ -1093,15 +1039,11 @@ void state_figure_wait(struct TaskNode *owner)
     }
     else
     {
-        enter_task_state(owner, state_figure_begin);
+        enter_task_state(owner, bro_jump_start);
     }
 }
 
-/* Starts a figure's jump (task state after state_figure_wait): ends the task if the object is
- * busy with a state of its own; otherwise plays sound 0x2B, sets the jump's starting speed and
- * plays the jump action (5; the active hero uses 0xA unless hitMario is set), then
- * moves on to state_figure_move. heroJumps stays set while the jump runs. */
-void state_figure_begin(struct TaskNode *owner)
+void bro_jump_start(struct TaskNode *owner)
 {
     struct Actor *obj = owner->obj;
 
@@ -1123,13 +1065,10 @@ void state_figure_begin(struct TaskNode *owner)
         sprite_set_action(obj, 5, 0, 0);
     }
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    owner->fn = state_figure_move;
+    owner->fn = bro_jump_rise;
 }
 
-/* A figure's jump: each frame gravity lowers dh and the height (posZ) follows it. When it falls
-   back to the ground it lands (action 6, except for gWorld->active + 8) and the task moves on to
-   state_figure_limit. */
-void state_figure_move(struct TaskNode *owner)
+void bro_jump_rise(struct TaskNode *owner)
 {
     struct Actor *obj = owner->obj;
 
@@ -1152,14 +1091,10 @@ void state_figure_move(struct TaskNode *owner)
     }
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->touchFlags.bits.contact = CONTACT_JUMP;
-    owner->fn = state_figure_limit;
+    owner->fn = bro_jump_fall;
 }
 
-/* Figure jump state, after the rise: the figure keeps falling by FIGURE_JUMP_GRAVITY per frame until it reaches
- * the height of its animation's ground (anim + 0xE0). There it is put back on the ground: the action is reset
- * (unless it's the hero marker), and the state moves on to state_figure_end. A figure whose state is set is
- * released at once. */
-void state_figure_limit(struct TaskNode *owner)
+void bro_jump_fall(struct TaskNode *owner)
 {
     struct Actor *obj = owner->obj;
 
@@ -1183,13 +1118,10 @@ void state_figure_limit(struct TaskNode *owner)
     {
         sprite_set_action(obj, 8, 0, 0);
     }
-    owner->fn = state_figure_end;
+    owner->fn = bro_jump_land;
 }
 
-/* Last state of a figure's action. It sets the world's busy bit (bit2) and ends at once when the figure's
- * state is set. The hero marker's action comes from its flag bits; any other figure waits until its animation
- * has ended, then gets action 0. Then the busy bit is cleared and the task goes back to state 0. */
-void state_figure_end(struct TaskNode *owner)
+void bro_jump_land(struct TaskNode *owner)
 {
     struct Actor *obj = owner->obj;
 
@@ -1220,11 +1152,9 @@ void state_figure_end(struct TaskNode *owner)
     owner->fn = NULL;
 }
 
-/* Lays out the battle status slots for the task: slot i gets the kind from task->kinds (0x7F: kind 4,
- * else plus kindBase; without a table every slot is kind 5), creating the slot object where there is
- * none, and releases the slots past task->count. A slot the lock has picked up goes back into its place
- * first. Sets the scroll step for the slots shown. */
-void status_slots_setup(struct StatusTask *task)
+/* Gives the ring one block for each entry of `kinds` (0x7F: the blank block); without a list there is just the
+ * block to go back. A block the bro has picked goes back to its place first. */
+void command_ring_fill(struct CommandRing *task)
 {
     s32 count;
     s32 kindBase;
@@ -1289,22 +1219,22 @@ void status_slots_setup(struct StatusTask *task)
     }
     task->shown = count;
     gWorld->blockRadius = 0;
-    gWorld->blockAngle = DIV(gWorld->statusObj->index << 8, count);
-    task->fn = state_status_wait_slot;
+    gWorld->blockAngle = DIV(gWorld->commandRing->index << 8, count);
+    task->fn = command_ring_open;
 }
 
-/* Obj.state of a command block (set by status_slots_update) */
-#define CMD_BLOCK_STATE_DISABLED 1     /* greyed out: a jump bounces off it but can't pick it */
+/* Obj.state of a command block (set by command_ring_update) */
+#define CMD_BLOCK_STATE_DISABLED 1 /* greyed out: a jump bounces off it but can't pick it */
 #define CMD_BLOCK_STATE_PASS_THROUGH 2 /* a jump goes through it */
-#define CMD_BLOCK_TOP_Z 0x3000    /* height (8.8) a bro's head reaches when it hits a command block */
+#define CMD_BLOCK_TOP_Z 0x3000 /* height (8.8) a bro's head reaches when it hits a command block */
 
-extern u8 gOamTileTable[];
-/* Per list-window kind (WorldEffect.kind & 0xF): the box's tile column, tile row, width and
+extern u8 gCommandLabelTiles[];
+/* Per list-window kind (ListWindow.kind & 0xF): the box's tile column, tile row, width and
    height in tiles. */
-extern u8 gSlotTableX[];
-extern u8 gSlotTableZ[];
-extern u8 gGaugeTableC[];
-extern u8 gGaugeTableD[];
+extern u8 gListWindowX[];
+extern u8 gListWindowY[];
+extern u8 gListWindowWidth[];
+extern u8 gListWindowHeight[];
 
 /* Like draw_number (gfx/sprite_objects.c), inlined, with OBJ palette 11 built in: writes the BCD
  * digits of `tiles` right to left as 8x8 OBJs (tile 0x49 + 2 * digit) ending at x. The palette is
@@ -1334,7 +1264,7 @@ static inline void oam_write_tiles_pal11(u32 tiles, s32 x, s32 y, u32 right)
 }
 
 /* The same with the big digit tiles (0xC0 + 2 * digit), no right alignment: what
- * draw_number_rotated inlines when it has no angle. */
+ * draw_big_number_rolling inlines when it has no angle. */
 static inline void oam_write_big_tiles(u32 tiles, s32 x, s32 y)
 {
     u16 *oam;
@@ -1355,39 +1285,33 @@ static inline void oam_write_big_tiles(u32 tiles, s32 x, s32 y)
     gSys.oamCur = oam;
 }
 
-/* Waits for the status panel to finish sliding in. Each step updates the status slots and advances the
-   panel's counter by 0x400. Once the counter is full (0x2000), it waits while the slot under the status
-   object is still occupied; when that slot is free, it clears the lock bits and returns to the slot update. */
-void state_status_wait_slot(struct StatusTask *owner)
+void command_ring_open(struct CommandRing *owner)
 {
-    status_slots_update(owner);
+    command_ring_update(owner);
     if (((gWorld->blockRadius += 0x400) << 16) > 0x1FFF0000)
     {
         gWorld->blockRadius = 0x2000;
-        if (gWorld->commandBlocks[gWorld->statusObj->index]->state != NULL)
+        if (gWorld->commandBlocks[gWorld->commandRing->index]->state != NULL)
         {
-            owner->fn = status_wait_slot;
+            owner->fn = command_ring_wait_block;
         }
         else
         {
             gWorld->affine.bits.movingBlock = 0;
-            owner->fn = status_slots_update;
+            owner->fn = command_ring_update;
         }
     }
 }
 
-/* Winds the status panel out. Each step updates the status slots and counts the panel's timer down by
-   one step; when it runs out, the five slot objects are released, the status object is cleared, and
-   key repeat goes back to its normal rate (4). */
-void state_status_release(struct StatusTask *owner)
+void command_ring_close(struct CommandRing *owner)
 {
     struct Actor *slot;
     s32 i;
 
     while (owner == NULL)
         ;
-    status_slots_update(owner);
-    owner->fn = state_status_release;
+    command_ring_update(owner);
+    owner->fn = command_ring_close;
     if (((gWorld->blockRadius -= 0x400) << 16) <= 0)
     {
         for (i = 0; i < 5; i++)
@@ -1395,24 +1319,23 @@ void state_status_release(struct StatusTask *owner)
             slot = gWorld->commandBlocks[i];
             if (slot != NULL)
             {
-                ((struct MotionTask *)slot->state)->fn = NULL;
+                ((struct BlockFlight *)slot->state)->fn = NULL;
                 actor_release(slot);
                 gWorld->commandBlocks[i] = NULL;
             }
         }
-        if (gWorld->statusObj != NULL)
+        if (gWorld->commandRing != NULL)
         {
             owner->fn = NULL;
-            gWorld->statusObj = NULL;
+            gWorld->commandRing = NULL;
         }
         gSys.keys[1].interval = 4;
     }
 }
 
-/* Moves the four status slots around the active object's ring: the ring scrolls toward the
-   status object's slot, each slot's state and picture follow the game's flags, and the slot at the
-   status object's index lifts while it is idle. */
-void status_slots_update(struct StatusTask *owner)
+/* Turns the ring until the chosen block is in front, places the blocks in perspective and greys out the
+ * commands that are not possible now. The chosen one bobs. */
+void command_ring_update(struct CommandRing *owner)
 {
     struct ActorPart *active;
     struct Actor *slot;
@@ -1439,7 +1362,7 @@ void status_slots_update(struct StatusTask *owner)
     activeY = active->body.posY;
     timer = owner->shown;
     counter = (s16)gWorld->blockRadius;
-    statusSlot = gWorld->statusObj->index;
+    statusSlot = gWorld->commandRing->index;
     scroll = (s16)gWorld->blockAngle;
 
     scrollTarget = DIV(statusSlot << 8, timer);
@@ -1517,7 +1440,7 @@ void status_slots_update(struct StatusTask *owner)
             }
             break;
         case 5:
-            gWorld->statusObj->index = 0;
+            gWorld->commandRing->index = 0;
             statusSlot = 0;
             if (active->body.target != 0)
             {
@@ -1603,10 +1526,8 @@ void status_slots_update(struct StatusTask *owner)
     }
 }
 
-/* Sprites for the world slots: each slot with a picture takes the next free OAM entry, fills
- * its attributes from the picture's position and kind, and links it into its anchor's ring.
- * The free list's head is left at the first entry not used. */
-void oam_link_slot_entries(void)
+/* The words on the blocks: each goes right in front of the sprite of its block. */
+void command_ring_draw_labels(void)
 {
     struct OamNode *entry;
     struct OamNode *next;
@@ -1640,7 +1561,7 @@ void oam_link_slot_entries(void)
             }
             posX = pic->x;
             posY = pic->y;
-            tile = gOamTileTable[kind] + 0x5D;
+            tile = gCommandLabelTiles[kind] + 0x5D;
             if (kind == 3)
             {
                 attrX = (posX - 8) & 0x1FF;
@@ -1673,18 +1594,16 @@ void oam_link_slot_entries(void)
     gModelCtx->oamCur = entry;
 }
 
-/* Starts an object's motion: creates its motion task if it has none, clamps the offsets for this height
-   and kind, derives the speed from the clamped X offset, and records the start point, height and kind. */
-struct MotionTask *obj_motion_start(struct Actor *obj, s32 x, s32 y, s32 height, s32 kind)
+struct BlockFlight *command_block_fly(struct Actor *obj, s32 x, s32 y, s32 height, s32 kind)
 {
-    struct MotionTask *motion;
+    struct BlockFlight *motion;
     s32 offsetX;
     s32 offsetY;
 
-    motion = (struct MotionTask *)obj->state;
+    motion = (struct BlockFlight *)obj->state;
     if (motion == NULL)
     {
-        motion = late_task_add(state_motion_step, obj);
+        motion = late_task_add(command_block_fly_step, obj);
         obj->state = (void (*)(struct Actor *))motion;
     }
     arc_through_peak(&offsetX, &offsetY, obj->posZ, height, kind);
@@ -1702,12 +1621,8 @@ struct MotionTask *obj_motion_start(struct Actor *obj, s32 x, s32 y, s32 height,
     return motion;
 }
 
-/* Task step of an object's jump (started by obj_motion_start): adds the object's speed to the
- * progress (0x4000 = landed). Until then the object moves in a straight line from the task's start
- * spot (in pixels; startY holds the x) to (x0, y0), at the height parabola_height gives, and its
- * sprite scales from the start scale (dhStep) to 1.0. At the end it is put on (x0, y0) at height h
- * with scale 1.0, and the task ends. */
-void state_motion_step(struct MotionTask *task)
+/* On a straight line, in an arc and growing to full size */
+void command_block_fly_step(struct BlockFlight *task)
 {
     struct Actor *obj;
     struct Sprite *pic;
@@ -1751,11 +1666,8 @@ void state_motion_step(struct MotionTask *task)
     }
 }
 
-/* Moves the status screen's cursor (low 7 bits of `cursor`) one place left or right among `count`
-   entries, wrapping at both ends, while input isn't locked, the selected slot has no owner and the
-   active object isn't busy. Each step scrolls the view by one and plays sound 0x78. The result is
-   stored in the status object and returned. */
-s32 status_cursor_step(u32 cursor, u32 count)
+/* Left and right turn the ring by one block. */
+s32 command_ring_move_cursor(u32 cursor, u32 count)
 {
     s32 sel;
     s32 next;
@@ -1784,17 +1696,13 @@ s32 status_cursor_step(u32 cursor, u32 count)
             play_sound(0x78, -1);
         }
     }
-    gWorld->statusObj->index = sel;
+    gWorld->commandRing->index = sel;
     return sel;
 }
 
-/*
- * Battle: checks whether the jumping bro's head hits the command block in `slot`. While input isn't
- * locked and the block is solid, a rising bro that reaches the block's height is held there and
- * bounces back down at half speed. Returns 1 when that picks the block (plays sound 0x77), -1 when
- * it is a kind-4 or kind-5 block, and 0 when nothing is picked (no hit, or a disabled block).
- */
-s32 slot_marker_step(u32 slot)
+/* The bro that jumps bumps its head against the block. Returns 1 when that picks the block, -1 when it is the
+ * one to go back, 0 otherwise. */
+s32 command_block_check_hit(u32 slot)
 {
     struct Actor *block;
     struct Actor *bro;
@@ -1859,10 +1767,9 @@ static inline void set_affine_height(s32 slot, s32 height)
     affine->pd = DIV(0x10000, height);
 }
 
-/* Draws the two digit words hiDigits and loDigits as rows of big digit sprites at x, y. A nonzero
-   angle (256 steps a turn) rotates each row with its own affine matrix, and the two rows are offset
-   across the rotated line. An angle of 0 draws the upright number directly. */
-void draw_number_rotated(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 angle)
+/* One number rolls over to the next, as on a drum: the old one turns away while the new one turns in (`angle`
+ * 0-0x40). */
+void draw_big_number_rolling(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 angle)
 {
     if (angle == 0)
     {
@@ -1916,11 +1823,8 @@ void draw_number_rotated(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 angle)
     }
 }
 
-/* Draws the two digit words hiDigits and loDigits as rows of digit sprites (one row per word,
-   one tile per non-zero-padded nibble) at x, y. A nonzero angle (64 steps a turn) rotates each
-   row: its own affine slot takes the sine and cosine of the angle, and the rows are stacked
-   by the same offset. An angle of 0 draws the upright number directly. */
-void battle_display_draw_number(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 angle)
+/* The same with small digits, and only the digits that change roll. */
+void draw_number_rolling(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 angle)
 {
     angle &= 0x3F;
     if (angle == 0)
@@ -1993,11 +1897,7 @@ void battle_display_draw_number(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 an
     }
 }
 
-/* Draws a number as sprites, one per hex digit (lowest digit first; digit d uses glyph tiles
- * 0x49 + 2 * d). The sprites are shown at (x, y) with an affine matrix in the next free affine slot,
- * so they scale by scale (0x100 is 1:1). alignRight puts the number's right edge at x. Falls back to
- * oam_write_tiles_pal11 for a scale above 0xFF, and draws nothing for a scale of 0 or less. */
-void battle_draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 alignRight)
+void draw_battle_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 alignRight)
 {
     u16 *oam;
     s32 slot;
@@ -2037,10 +1937,9 @@ void battle_draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 alignRig
     gSys.oamCur = oam;
 }
 
-/* Places the world's one object (kept at world + 0x278) at tile position (x, y, z), spawning it on first
-   use. Its action is set from mode (+1 while the world is active at its limit); if the position changed,
-   its motion restarts and its state-release task is queued. */
-void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
+/* The hand that points at a target or a line of a list: glides to the place. Its picture is one further in
+ * Luigi's turn. */
+void cursor_place(s32 x, s32 y, s32 z, s32 mode, u32 kind)
 {
     struct Actor *obj;
     struct Sprite *picBits;
@@ -2052,7 +1951,7 @@ void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
     s32 *posX;
 
     action = mode;
-    obj = gWorld->cursorObj;
+    obj = gWorld->cursor;
     if (gWorld->active == gWorld->slots[SLOT_LUIGI])
     {
         action += 1;
@@ -2063,7 +1962,7 @@ void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
         obj->flags.bits.noShadow = 1;
         sprite_set_action(obj, action, 0, 0);
         obj->drawGroup = 0x80;
-        gWorld->cursorObj = obj;
+        gWorld->cursor = obj;
     }
     else
     {
@@ -2099,16 +1998,13 @@ void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
         start_motion(obj);
         if (handle == 0)
         {
-            late_task_add(release_sprite_state, obj);
+            late_task_add(cursor_glide_step, obj);
         }
     }
 }
 
-/* Puts the target cursor (sprite 0x7001, see place_world_object) on a figure, playing action
- * `action`. Actions above 16 put it 0x20 px right of the figure at height 4; otherwise it goes to
- * the figure's cursor offset (offsets[4], offsets[5]), at height +0x10 for a side-3 figure (ctrl
- * bits 1-2) and offsets[6] (part_height) for the others. Coordinates are in pixels. */
-void refresh_world_object(struct ActorPart *fig, s32 action)
+/* Pictures over 16 point from the right side, the others from above. */
+void cursor_point_at_part(struct ActorPart *fig, s32 action)
 {
     s32 x;
     s32 y;
@@ -2132,13 +2028,11 @@ void refresh_world_object(struct ActorPart *fig, s32 action)
         y = fig->body.baseY / 0x100 + fig->setup->ofsY;
         z = fig->body.baseZ / 0x100 + part_height(fig);
     }
-    place_world_object(x, y, z, action, 0x7001);
+    cursor_place(x, y, z, action, 0x7001);
 }
 
-/* Moves the marker of a list (enum BattleList) to entry `index` and draws it. In a list of more than 5
- * entries the index wraps around, and the marker stays in the visible rows. The marker is drawn at the
- * list's column, 11 px per row, with mode 9 past modeBase when highlighted and mode 11 otherwise. */
-void update_slot_marker(s32 index, s32 list, s32 highlighted, s32 modeBase)
+/* The lists show 5 lines at once and wrap around. */
+void cursor_place_in_list(s32 index, s32 list, s32 highlighted, s32 modeBase)
 {
     s16 count;
     s32 top;
@@ -2187,23 +2081,21 @@ void update_slot_marker(s32 index, s32 list, s32 highlighted, s32 modeBase)
     {
         mode = 0xB;
     }
-    x = (gSlotTableX[list] << 3) + 4 + battle_map_camera_x(gWorld->battleMap);
+    x = (gListWindowX[list] << 3) + 4 + battle_map_camera_x(gWorld->battleMap);
     y = battle_map_camera_y(gWorld->battleMap);
-    rowOffset = index * 0xB + (gSlotTableZ[list] << 3);
-    place_world_object(x, 0, y - rowOffset - 0x18, mode, 0x7001);
+    rowOffset = index * 0xB + (gListWindowY[list] << 3);
+    cursor_place(x, 0, y - rowOffset - 0x18, mode, 0x7001);
 }
 
 /* A 2-frame OBJ tile animation: each frame is 8 tiles (0x100 bytes) of a 16-tile block in gWorkBuf,
  * copied to the same OBJ VRAM tiles. gWorld->uploadState counts the frames down. */
 #define ANIM_TILES_VRAM 0x060113A0 /* OBJ VRAM the current frame is copied to */
-#define ANIM_FRAME_BYTES 0x100      /* 8 tiles of 4bpp */
-#define ANIM_PERIOD 0x26       /* frames per animation cycle */
-#define ANIM_SECOND_HALF 0x13       /* countdown value that shows the second frame */
+#define ANIM_FRAME_BYTES 0x100 /* 8 tiles of 4bpp */
+#define ANIM_PERIOD 0x26 /* frames per animation cycle */
+#define ANIM_SECOND_HALF 0x13 /* countdown value that shows the second frame */
 
-/* One frame of the 2-frame OBJ tile animation of tile block `block`: when the countdown runs out it
- * copies the block's first 8 tiles to OBJ VRAM and restarts at ANIM_PERIOD; halfway it copies the
- * other 8 tiles. */
-void tile_upload_step(u16 block)
+/* The icon for the level of a Bros. Attack in its list has two pictures that take turns. */
+void bros_level_icon_step(u16 block)
 {
     u8 countdown;
 
@@ -2222,11 +2114,8 @@ void tile_upload_step(u16 block)
     gWorld->uploadState--;
 }
 
-/* Opens the voice message window: sets up tile slot 4 as a framed 0x11x0x11 text box, clears its
-   tiles, points the world's voice at it with the next text, notes whether that text fits the window
-   (narrower than 0x68 px: no scrolling), renders the first line, clears world flag 0x40 and hands
-   over to scroll_text_step after a 90 frame wait. */
-void start_voice_message(struct VoiceTask *owner)
+/* If the text is wider than the window it scrolls from 90 frames on. */
+void hint_window_show_text(struct HintWindow *owner)
 {
     void *tiles;
     struct TextPrinter *voice;
@@ -2239,7 +2128,7 @@ void start_voice_message(struct VoiceTask *owner)
     tile_slot_draw_frame(gWorld->tileWindow, 5, 4, 4);
     tile_slot_fill(gWorld->tileWindow, 4, 0x90);
     tiles = tile_slot_tiles(gWorld->tileWindow, 4);
-    voice = &gWorld->voice;
+    voice = &gWorld->hintText;
     text_printer_setup(voice, tiles, 0x11, 0, 0, 0, 1, 2, 1, 3);
     text = next_text_id();
     owner->fits = measure_text(3, text, 0) < 0x68;
@@ -2256,23 +2145,21 @@ void start_voice_message(struct VoiceTask *owner)
         more = text_print_char(voice);
     } while (more != 0);
     gWorld->displayFlags.bits.textChanged = 0;
-    owner->fn = scroll_text_step;
+    owner->fn = hint_window_step;
     owner->holdTime = 90;
 }
 
-/* Runs the voice message once per 0x800 of the world timer's startY: the timer moves down by 0x800, the
- * 0x420-byte message buffer scrolls by 0x20 and its tail is cleared. While a voice text is playing, the
- * track runs until it ends and the owner's counter resets; otherwise the counter ticks, and after 10 ticks
- * the next text id is taken. */
-void update_voice_message(struct RasterNode *owner)
+/* Each 8 pixels the text moves one tile to the left and the next letters are drawn into the free column. 10
+ * columns after its end the next text starts. */
+void hint_window_scroll_text(struct RasterNode *owner)
 {
-    struct VoiceTask *timerObj;
+    struct HintWindow *timerObj;
     struct TextPrinter *voice;
     u32 *tiles;
     s16 more;
     u16 timerNext;
 
-    timerObj = gWorld->voiceTask;
+    timerObj = gWorld->hintWindow;
     timerNext = timerObj->scroll;
     if (timerObj->scroll > 0x7FF)
     {
@@ -2283,7 +2170,7 @@ void update_voice_message(struct RasterNode *owner)
         MEM_COPY(tiles + 8, tiles, 0x420);
         CLEAR_TILE(tiles, 0x10);
         CLEAR_TILE(tiles, 0x21);
-        voice = &gWorld->voice;
+        voice = &gWorld->hintText;
         if (*voice->text != 0)
         {
             voice->x -= 8;
@@ -2304,24 +2191,22 @@ void update_voice_message(struct RasterNode *owner)
     }
 }
 
-/* Turns the world effect (the list-window effect, reused if one exists) on for `kind` (0-2): resets
-   its scroll and timer, and when the kind changes points its table at the world block (0x320, 0x323
-   or 0x32C) and records the kind with bit 31 set. */
-void set_world_effect(s32 kind)
+/* Draws the list again, one line after the other as time allows. */
+void list_window_show(s32 kind)
 {
-    struct WorldEffect *effect;
+    struct ListWindow *effect;
 
-    effect = gWorld->effect;
+    effect = gWorld->listWindow;
     if (effect != NULL)
     {
-        effect->fn = draw_world_effect_rows;
+        effect->fn = list_window_fill;
     }
     else
     {
-        effect = draw_task_add(draw_world_effect_rows, NULL);
+        effect = draw_task_add(list_window_fill, NULL);
         effect->kind = -1;
     }
-    gWorld->effect = effect;
+    gWorld->listWindow = effect;
     effect->scroll = 0;
     effect->row = 0;
     if ((effect->kind & 0xF) != (kind & 0xF))
@@ -2342,19 +2227,15 @@ void set_world_effect(s32 kind)
     }
 }
 
-/* Sets up the display for the world effect's list window: scrolls BG2 vertically by the effect's
-   posY in pixels (8.8 fixed point; values below 0x40 count as 8), shows every layer inside the
-   windows but hides BG2 outside them, and puts window 1 on the inside of the list box of the
-   effect's kind (gSlotTableX/Z: the box's tile column and row, gGaugeTableC/D: its width and
-   height in tiles, one tile of frame on each side). */
-void update_world_effect_windows(void)
+/* Scrolls BG2 to the list and shows it only inside the frame. */
+void list_window_set_registers(void)
 {
-    struct WorldEffect *effect;
+    struct ListWindow *effect;
     vu16 *win;
     u32 kind;
     s32 scrollY;
 
-    effect = gWorld->effect;
+    effect = gWorld->listWindow;
     kind = effect->kind & 0xF;
     if (effect->scroll <= 0x3F)
     {
@@ -2369,9 +2250,9 @@ void update_world_effect_windows(void)
     REG_WININ = WIN_ALL_LAYERS | WIN_OTHER(WIN_ALL_LAYERS);
     REG_WINOUT = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ | WIN_EFFECTS | WIN_OTHER(WIN_ALL_LAYERS);
     win = (vu16 *)REG_ADDR_WIN1H;
-    *win = ((gSlotTableX[kind] + gGaugeTableC[kind] - 1) << 3) | ((gSlotTableX[kind] + 1) << 11);
+    *win = ((gListWindowX[kind] + gListWindowWidth[kind] - 1) << 3) | ((gListWindowX[kind] + 1) << 11);
     win += 2;
-    *win = ((gSlotTableZ[kind] + gGaugeTableD[kind] - 1) << 3) | ((gSlotTableZ[kind] + 1) << 11);
+    *win = ((gListWindowY[kind] + gListWindowHeight[kind] - 1) << 3) | ((gListWindowY[kind] + 1) << 11);
 }
 
 /* A figure's handle: the target pointer stored for it is its Fig record at +8. */
@@ -2395,7 +2276,9 @@ static inline struct TileWindow *world_slot4(void)
         (dst) *= 11;           \
     } while (0)
 
-void draw_world_effect_rows(struct WorldEffect *obj)
+/* Draws the lines of the list, grey when the entry can't be used now, until the scanline is over 0x46 and goes
+ * on in the next frame. */
+void list_window_fill(struct ListWindow *obj)
 {
     void *bank;
     s32 count;
@@ -2628,15 +2511,15 @@ void draw_world_effect_rows(struct WorldEffect *obj)
                     break;
                 }
                 }
-                tile_slot_set(gWorld->tileWindow, 2, 0, gSlotTableX[kind] + 1, gSlotTableZ[kind] + 1,
-                              gGaugeTableC[kind], gGaugeTableD[kind] - 2 < units ? 9 : units + 2);
+                tile_slot_set(gWorld->tileWindow, 2, 0, gListWindowX[kind] + 1, gListWindowY[kind] + 1,
+                              gListWindowWidth[kind], gListWindowHeight[kind] - 2 < units ? 9 : units + 2);
                 tile_slot_draw_frame(gWorld->tileWindow, 3, 2, 2);
                 tile_slot_fill(gWorld->tileWindow, 2, 0x90);
-                obj->fn = copy_gauge_tiles;
+                obj->fn = list_window_upload;
             }
             else
             {
-                copy_gauge_tiles(obj);
+                list_window_upload(obj);
             }
             break;
         }
@@ -2646,12 +2529,11 @@ void draw_world_effect_rows(struct WorldEffect *obj)
             break;
         }
     }
-    draw_obj_display(obj);
+    list_window_draw_sprites(obj);
 }
 
-/* Draws the sprites of one list panel (kind 0, 1 or 2) into OAM and moves its scroll position so the
- * cursor stays in view. kind 1 draws the single cursor sprite, kind 2 draws up to five item icons. */
-void draw_obj_display(struct WorldEffect *list)
+/* The icons, the arrows for more lines, and the scroll position that keeps the cursor in sight */
+void list_window_draw_sprites(struct ListWindow *list)
 {
     s32 kind;
     s8 *scroll;
@@ -2671,9 +2553,9 @@ void draw_obj_display(struct WorldEffect *list)
 
         sel = gWorld->brosCursor & CURSOR_ENTRY;
         oam = gSys.oamCur;
-        top = gSlotTableZ[1] * 8;
+        top = gListWindowY[1] * 8;
         *oam++ = ((gWorld->listRow[LIST_BROS] * 11 + top + 6) & 0xFF) | 0x4000;
-        *oam++ = ((gSlotTableX[1] * 8 + 0x68) & 0x1FF) | 0x8000;
+        *oam++ = ((gListWindowX[1] * 8 + 0x68) & 0x1FF) | 0x8000;
         *oam++ = 0xD09D;
         oam++;
         gSys.oamCur = oam;
@@ -2715,13 +2597,13 @@ void draw_obj_display(struct WorldEffect *list)
         u16 y;
 
         oam = gSys.oamCur;
-        x = (gSlotTableX[kind] + (gGaugeTableC[kind] >> 1)) * 8;
-        y = gSlotTableZ[kind] * 8;
+        x = (gListWindowX[kind] + (gListWindowWidth[kind] >> 1)) * 8;
+        y = gListWindowY[kind] * 8;
         *oam++ = y & 0xFF;
         *oam++ = x = (x + 8) & 0x1FF;
         *oam++ = 0xB0A7;
         oam++;
-        *oam++ = (y + (gGaugeTableD[kind] - 1) * 8) & 0xFF;
+        *oam++ = (y + (gListWindowHeight[kind] - 1) * 8) & 0xFF;
         *oam++ = x | 0x2000;
         *oam++ = 0xB0A7;
         oam++;
@@ -2733,12 +2615,12 @@ void draw_obj_display(struct WorldEffect *list)
             if (sel < *scroll)
             {
                 *scroll = sel;
-                set_world_effect(list->kind);
+                list_window_show(list->kind);
             }
             else if (*scroll < sel - 4)
             {
                 *scroll = sel;
-                set_world_effect(list->kind);
+                list_window_show(list->kind);
             }
         }
         else if (gWorld->listRow[kind] == 4)
@@ -2748,23 +2630,19 @@ void draw_obj_display(struct WorldEffect *list)
                 (*scroll)++;
                 if (*scroll >= (s16)list->count)
                     *scroll = 0;
-                set_world_effect(list->kind);
+                list_window_show(list->kind);
             }
             else if (*scroll < sel - 4)
             {
                 *scroll = sel - 4;
-                set_world_effect(list->kind);
+                list_window_show(list->kind);
             }
         }
     }
 }
 
-/* Raster task that slides the timer window panel in, 3 lines a frame (obj->slide is the distance so
-   far). Past 0x18 lines it snaps to 0x20, frees the timer's tile slots 4 and 5, sends the timer object
-   to timer_object_state_db08 and leaves battle_bg_scroll_callback to fix the scroll. Each frame BG2/BG3
-   scroll up with the panel and WIN0V/WIN1V get an 11-line band that follows it.
-   REG_BUF_BG2VOFS / REG_BUF_BG3VOFS are the RAM copies of REG_BG2VOFS / REG_BG3VOFS. */
-void slide_window_panel(struct RasterNode *obj)
+/* At the end it closes the window. */
+void hint_window_slide_out(struct RasterNode *obj)
 {
     s32 height;
     s32 panelY;
@@ -2786,15 +2664,15 @@ void slide_window_panel(struct RasterNode *obj)
     else if ((s16)height > 0x18)
     {
         obj->slide = 0x20;
-        if (gWorld->voiceTask != NULL)
+        if (gWorld->hintWindow != NULL)
         {
             tile_slot_release(world_slot4(), 4);
             tile_slot_release(world_slot4(), 5);
-            gWorld->voiceTask->fn = timer_object_state_db08;
+            gWorld->hintWindow->fn = hint_window_end;
         }
-        obj->handler = battle_bg_scroll_callback;
+        obj->handler = hint_window_slid_out;
     }
-    panelY = (s16)gWorld->voiceTask->windowLine->scroll;
+    panelY = (s16)gWorld->hintWindow->windowLine->scroll;
     REG_BG2VOFS = panelY - ((h = obj->slide) + 6);
     REG_BG3VOFS = REG_BUF_BG3VOFS - obj->slide;
 
@@ -2811,55 +2689,48 @@ void slide_window_panel(struct RasterNode *obj)
     *win0v = win;
 }
 
-/* Sets up the status panel in slot 4: clears the old tiles, draws the panel frame and its title, then starts the
-   raster effect that slides the background out and back in once the panel is shown. */
-void setup_status_panel(void)
+void info_line_open(void)
 {
     struct RasterNode *slideOut;
     u32 zero;
 
     zero = 0;
-    release_slot4_tiles();
+    info_line_release();
     tile_slot_set(world_slot4(), 0, zero, 0xD, zero, 0x12, 3);
     tile_slot_draw_frame(world_slot4(), 1, 0, 0);
     tile_slot_draw_text(world_slot4(), 0, 7, 6, (void *)zero, 0x91);
-    slideOut = raster_line_add(bg_slide_out, 0, NULL);
+    slideOut = raster_line_add(info_line_slide_in, 0, NULL);
     slideOut->slide = 0x18;
-    raster_line_add(bg_slide_timer, 2, NULL)->link = slideOut;
-    raster_line_add(bg_restore_while_busy, 0x18, NULL)->link = slideOut;
+    raster_line_add(info_line_slide_in_gap, 2, NULL)->link = slideOut;
+    raster_line_add(info_line_slide_in_end, 0x18, NULL)->link = slideOut;
 }
 
-static inline struct VoiceTask *get_voice_task(void)
+static inline struct HintWindow *get_voice_task(void)
 {
-    return gWorld->voiceTask;
+    return gWorld->hintWindow;
 }
 
-/* Starts the timer's status panel when no timer task exists yet: the timer task (kept in gWorld->voiceTask,
-   textChanged set), the raster line that slides the timer window in, and the window's WININ/WINOUT
-   shadow values. Then a retract_window_panel raster line starting at 0x18. */
-void create_status_objects(void)
+void hint_window_open_sliding(void)
 {
     struct RasterNode *windowLine;
 
     if (get_voice_task() == NULL)
     {
-        if (gWorld->voiceTask == NULL)
+        if (gWorld->hintWindow == NULL)
         {
-            gWorld->voiceTask = late_task_add(scroll_text_step, NULL);
+            gWorld->hintWindow = late_task_add(hint_window_step, NULL);
             gWorld->displayFlags.bits.textChanged = 1;
-            windowLine = raster_line_add(timer_window_setup, 0x86, update_voice_message);
-            gWorld->voiceTask->windowLine = windowLine;
+            windowLine = raster_line_add(hint_window_set_registers, 0x86, hint_window_scroll_text);
+            gWorld->hintWindow->windowLine = windowLine;
             windowLine->scroll = REG_BUF_BG2VOFS;
             REG_BUF_WININ = WIN_ALL_LAYERS | WIN_OTHER(WIN_ALL_LAYERS);
             REG_BUF_WINOUT = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ | WIN_EFFECTS | WIN_OTHER(WIN_ALL_LAYERS);
         }
-        raster_line_add(retract_window_panel, 0x88, NULL)->slide = 0x18;
+        raster_line_add(hint_window_slide_in, 0x88, NULL)->slide = 0x18;
     }
 }
 
-/* Closes the window panel 3 pixels per frame: scrolls BG2 and BG3 with it and sets WIN0V to its edges
- * while it is open; once it has closed, ends the raster node. */
-void retract_window_panel(struct RasterNode *obj)
+void hint_window_slide_in(struct RasterNode *obj)
 {
     u16 prevHeight;
     s32 bgBase;
@@ -2882,7 +2753,7 @@ void retract_window_panel(struct RasterNode *obj)
     }
     else
     {
-        bgBase = (s16)gWorld->voiceTask->windowLine->scroll;
+        bgBase = (s16)gWorld->hintWindow->windowLine->scroll;
         REG_BG2VOFS = bgBase - (prevPlus3 = prevHeight + 3);
         REG_BG3VOFS = REG_BUF_BG3VOFS - obj->slide;
         win0 = (vu32 *)REG_ADDR_WIN0V;
@@ -2898,10 +2769,8 @@ void retract_window_panel(struct RasterNode *obj)
     }
 }
 
-/* Returns the marker task for world slot `index`, creating it on first use. Returns 0 if the slot has no
-   figure. The marker follows the figure's panel; its speed depends on whether the second figure is
-   present, and on whether the figure has no fixed position (id == -1). */
-struct TaskNode *spawn_slot_marker(u32 index)
+/* The panel with HP and BP of one bro, or NULL without it. It starts below the screen. */
+struct TaskNode *hp_panel_create(u32 index)
 {
     struct ActorPart *fig;
     struct TaskNode *marker;
@@ -2911,11 +2780,11 @@ struct TaskNode *spawn_slot_marker(u32 index)
     {
         return NULL;
     }
-    if (gWorld->marks[index] != NULL)
+    if (gWorld->hpPanels[index] != NULL)
     {
-        return gWorld->marks[index];
+        return gWorld->hpPanels[index];
     }
-    marker = task_list_add(&gWorld->drawTasks, panel_slide_step);
+    marker = task_list_add(&gWorld->drawTasks, hp_panel_slide_in);
     marker->obj = fig;
     if (gWorld->fig[1] == NULL)
     {
@@ -2932,7 +2801,7 @@ struct TaskNode *spawn_slot_marker(u32 index)
     marker->y = 0xA0;
     marker->index = 0;
     marker->step = 0xFFFF;
-    gWorld->marks[index] = marker;
+    gWorld->hpPanels[index] = marker;
     return marker;
 }
 
@@ -2963,7 +2832,8 @@ static inline u8 bit_clear(s32 mask, s32 bit)
     return ((mask >> bit) ^ 1) & 1;
 }
 
-void draw_panel_values(struct TaskNode *obj)
+/* HP over BP; a value that changed rolls to the new one. The raised and lowered stats show in turn beside it. */
+void hp_panel_draw(struct TaskNode *obj)
 {
     struct ActorPart *fig = obj->obj;
     s32 pal;
@@ -2984,7 +2854,7 @@ void draw_panel_values(struct TaskNode *obj)
     if (fig->body.mode.bits.side != SIDE_HERO && (gWorld->displayFlags.byte & 0x80))
         return;
     if (fig->shownHp != fig->hp)
-        battle_display_draw_number(to_bcd(fig->shownHp), to_bcd(fig->hp), x + 0x14, y - 6, obj->timer);
+        draw_number_rolling(to_bcd(fig->shownHp), to_bcd(fig->hp), x + 0x14, y - 6, obj->timer);
     else
         draw_digits_49(to_bcd(fig->hp), x + 0x14, y - 6);
     if (fig->shownBp != fig->bp)
@@ -3005,7 +2875,7 @@ void draw_panel_values(struct TaskNode *obj)
         {
             nx = x + 0x30;
         }
-        battle_display_draw_number(hi, lo, nx, y + 6, obj->timer);
+        draw_number_rolling(hi, lo, nx, y + 6, obj->timer);
     }
     else
     {
@@ -3094,7 +2964,8 @@ void draw_panel_values(struct TaskNode *obj)
     gSys.oamCur = oam + 2;
 }
 
-void draw_counter_display(struct TaskNode *obj)
+/* Only BP (mode 1) or HP (mode 2), with the maximum below */
+void hp_panel_draw_with_max(struct TaskNode *obj)
 {
     struct ActorPart *fig = obj->obj;
     s32 pal;
@@ -3132,7 +3003,7 @@ void draw_counter_display(struct TaskNode *obj)
         shown = fig->shownHp;
     }
     if (shown != cur)
-        battle_display_draw_number(to_bcd(shown), to_bcd(cur), x + 0x15, y + 4, obj->timer);
+        draw_number_rolling(to_bcd(shown), to_bcd(cur), x + 0x15, y + 4, obj->timer);
     else
         draw_digits_49(to_bcd(cur), x + 0x15, y + 4);
 
@@ -3192,17 +3063,14 @@ void draw_counter_display(struct TaskNode *obj)
     }
 }
 
-/* Slides a status panel up one step per frame while the world is in a slide mode (the low two
-   bits of modeByte are 2 or 3), drawing its values. It stops at y 0x88 and then draws
-   each frame without moving. The attached child's y follows the panel, unless its mode is 1. */
-void panel_slide_step(struct TaskNode *obj)
+void hp_panel_slide_in(struct TaskNode *obj)
 {
     struct ActorPart *fig;
     u16 prevSlide;
 
     if (gWorld->mode.bits.phase > 1)
     {
-        draw_panel_values(obj);
+        hp_panel_draw(obj);
         prevSlide = obj->y;
         if (obj->y > 0x88)
         {
@@ -3218,19 +3086,16 @@ void panel_slide_step(struct TaskNode *obj)
             }
         }
         obj->y = 0x88;
-        obj->fn = draw_panel_values;
+        obj->fn = hp_panel_draw;
     }
 }
 
-/* Last step of a panel marker (its fn once the slide is over): moves the marker on 4 units a frame
- * until it passes 0x9F, nudging its child's position with it. Once it's past, it forgets its world
- * mark slot (marks[0], or marks[1] for the other figure) and stops. */
-void panel_slide_end(struct TaskNode *obj)
+void hp_panel_slide_out(struct TaskNode *obj)
 {
     struct ActorPart *fig;
     u16 prevSlide;
 
-    draw_panel_values(obj);
+    hp_panel_draw(obj);
     prevSlide = obj->y;
     if (obj->y <= 0x9F)
     {
@@ -3245,21 +3110,20 @@ void panel_slide_end(struct TaskNode *obj)
             return;
         }
     }
-    if (obj->obj == gWorld->marks[0]->obj)
+    if (obj->obj == gWorld->hpPanels[0]->obj)
     {
-        gWorld->marks[0] = NULL;
+        gWorld->hpPanels[0] = NULL;
     }
     else
     {
-        gWorld->marks[1] = NULL;
+        gWorld->hpPanels[1] = NULL;
     }
     obj->fn = NULL;
 }
 
-/* Keeps figure slot `index`'s display object in step with the world's state byte. The slot's object is
-   created on first use; when the state changes, its sprite record is reloaded at the figure's position
-   for the state's frame and its animation step is set. A zero state releases the slot. */
-void update_slot_display(u32 index)
+/* The sign over a bro in the enemies' turn shows the button and whether it will jump or use the hammer. A new
+ * sign shrinks into place. */
+void dodge_sign_update(u32 index)
 {
     struct TaskNode *obj;
     struct TaskNode *slot;
@@ -3281,7 +3145,7 @@ void update_slot_display(u32 index)
     {
         return;
     }
-    slots = (u8 *)world->slotObjs;
+    slots = (u8 *)world->dodgeSigns;
     slot = *(struct TaskNode **)(slots + slotOffset);
     if (slot != NULL)
     {
@@ -3289,10 +3153,10 @@ void update_slot_display(u32 index)
     }
     else
     {
-        created = task_list_add(&world->drawTasks, step_slot_object);
+        created = task_list_add(&world->drawTasks, dodge_sign_shrink);
         created->obj = 0;
         created->index = 0;
-        slotBase = (u8 *)gWorld->slotObjs;
+        slotBase = (u8 *)gWorld->dodgeSigns;
         *(struct TaskNode **)(slotBase + slotOffset) = created;
         obj = created;
     }
@@ -3302,7 +3166,7 @@ void update_slot_display(u32 index)
     }
     if (gWorld->dodge == 0)
     {
-        release_slot_object(index);
+        dodge_sign_release(index);
         return;
     }
     fig = gWorld->fig[index];
@@ -3352,12 +3216,12 @@ void update_slot_display(u32 index)
         if (rec->scaleX == 0x100)
         {
             sprite_show(rec);
-            obj->fn = clear_slot_entry;
+            obj->fn = dodge_sign_idle;
         }
         else
         {
             rec->flags.bits.hold = 1;
-            obj->fn = step_slot_object;
+            obj->fn = dodge_sign_shrink;
         }
     }
     else
@@ -3365,15 +3229,13 @@ void update_slot_display(u32 index)
         rec->scaleY = 0x400;
         rec->scaleX = 0x400;
         rec->flags.bits.hold = 1;
-        obj->fn = step_slot_object;
+        obj->fn = dodge_sign_shrink;
     }
     obj->index = (state << 1) | index;
 }
 
-// Idle state of a figure's slot marker (after step_slot_object has shrunk it to full size): keeps the
-// sprite semi-transparent (OBJ mode 1) unless canDodge is set and the figure has no 0x300 status,
-// and frees the marker when the world is shutting slots down or the figure leaves marker mode 1.
-void clear_slot_entry(struct TaskNode *obj)
+/* Half transparent while the bro can't dodge */
+void dodge_sign_idle(struct TaskNode *obj)
 {
     struct Sprite *sprite;
     struct ActorPart *fig;
@@ -3385,17 +3247,17 @@ void clear_slot_entry(struct TaskNode *obj)
     slot = obj->index & 1;
     if ((gWorld->displayFlags.byte & 0x80) != 0)
     {
-        marker = gWorld->slotObjs[slot];
+        marker = gWorld->dodgeSigns[slot];
         if (marker != NULL)
         {
             hidden_sprite_release(marker->obj);
-            gWorld->slotObjs[slot] = NULL;
+            gWorld->dodgeSigns[slot] = NULL;
             marker->fn = NULL;
         }
     }
     else
     {
-        if (gWorld->slotObjs[slot] == NULL)
+        if (gWorld->dodgeSigns[slot] == NULL)
         {
             return;
         }
@@ -3415,20 +3277,17 @@ void clear_slot_entry(struct TaskNode *obj)
             return;
         }
         slotIdx = slot;
-        marker = gWorld->slotObjs[slotIdx];
+        marker = gWorld->dodgeSigns[slotIdx];
         if (marker != NULL)
         {
             hidden_sprite_release(marker->obj);
-            gWorld->slotObjs[slot] = NULL;
+            gWorld->dodgeSigns[slot] = NULL;
             marker->fn = NULL;
         }
     }
 }
 
-/* Per-frame step of a slot object. While world flag 0x80 is set, it releases the slot's child (gWorld->slotObjs,
-   picked by obj->unk16 & 1) and clears that slot. Otherwise it shrinks the child's scale by 0x40 a frame (8.8,
-   0x100 = 1.0) down to 1.0, where it clears the flag bit and switches to clear_slot_entry, then updates the sprite. */
-void step_slot_object(struct TaskNode *obj)
+void dodge_sign_shrink(struct TaskNode *obj)
 {
     struct Sprite *child;
     struct TaskNode *slotObj;
@@ -3437,11 +3296,11 @@ void step_slot_object(struct TaskNode *obj)
     if (gWorld->displayFlags.byte & 0x80)
     {
         slot = obj->index & 1;
-        slotObj = gWorld->slotObjs[slot];
+        slotObj = gWorld->dodgeSigns[slot];
         if (slotObj != NULL)
         {
             hidden_sprite_release(slotObj->obj);
-            gWorld->slotObjs[slot] = NULL;
+            gWorld->dodgeSigns[slot] = NULL;
             slotObj->fn = NULL;
         }
     }
@@ -3455,17 +3314,16 @@ void step_slot_object(struct TaskNode *obj)
             child->scaleY = 0x100;
             child->scaleX = 0x100;
             child->flags.bits.hold = 0;
-            obj->fn = clear_slot_entry;
+            obj->fn = dodge_sign_idle;
         }
         sprite_show(child);
     }
 }
 
-/* Moves actor's target to the figure the player's d-pad points at: among the live figures, the
-   nearest one ahead of the current target in the pressed direction (0x40 up, 0x80 down, 0x20
-   left, 0x10 right), else the nearest behind it. Mode 1, 3 and 0x81 pick the actor's own
-   figures and the default target. Returns 1. */
-u8 pick_target_by_input(struct ActorPart *actor, s32 mode)
+/* Moves the target to the nearest one in the direction pressed, or the farthest one the other way when there is
+ * none. `mode`: 1 one of the bros or going back (NULL), 3 the other bro, 0x81 the bro itself, else the enemies.
+ * Returns 1. */
+u8 target_pick_by_dpad(struct ActorPart *actor, s32 mode)
 {
     struct Actor *target;
     struct Actor *self;
@@ -3727,43 +3585,38 @@ u8 pick_target_by_input(struct ActorPart *actor, s32 mode)
     return 1;
 }
 
-/* Releases the objects of both battle-slot markers and clears their entries in gWorld->slotObjs. */
-void release_slot_objects(void)
+void dodge_signs_release(void)
 {
-    struct TaskNode *slot = gWorld->slotObjs[0];
+    struct TaskNode *slot = gWorld->dodgeSigns[0];
 
     if (slot != NULL)
     {
         hidden_sprite_release(slot->obj);
-        gWorld->slotObjs[0] = NULL;
+        gWorld->dodgeSigns[0] = NULL;
         slot->fn = NULL;
     }
-    slot = gWorld->slotObjs[1];
+    slot = gWorld->dodgeSigns[1];
     if (slot != NULL)
     {
         hidden_sprite_release(slot->obj);
-        gWorld->slotObjs[1] = NULL;
+        gWorld->dodgeSigns[1] = NULL;
         slot->fn = NULL;
     }
 }
 
-/* Releases the task node of battle-slot object index (0 or 1) and clears its gWorld->slotObjs entry. */
-void release_slot_object(u32 index)
+void dodge_sign_release(u32 index)
 {
-    struct TaskNode *slot = gWorld->slotObjs[index];
+    struct TaskNode *slot = gWorld->dodgeSigns[index];
 
     if (slot != NULL)
     {
         hidden_sprite_release(slot->obj);
-        gWorld->slotObjs[index] = NULL;
+        gWorld->dodgeSigns[index] = NULL;
         slot->fn = NULL;
     }
 }
 
-/* Returns the slot object for index (0 or 1), or 0 while world flag 0x08 is set. When the slot is
-   empty it adds a task node to the world's list at +0x48 (step_slot_object) and stores it in
-   gWorld->slotObjs[index]. */
-struct TaskNode *world_get_slot_object(u32 index)
+struct TaskNode *dodge_sign_get(u32 index)
 {
     struct TaskNode *slot;
     struct TaskNode *node;
@@ -3772,82 +3625,74 @@ struct TaskNode *world_get_slot_object(u32 index)
     {
         return NULL;
     }
-    slot = gWorld->slotObjs[index];
+    slot = gWorld->dodgeSigns[index];
     if (slot != NULL)
     {
         return slot;
     }
-    node = task_list_add(&gWorld->drawTasks, step_slot_object);
+    node = task_list_add(&gWorld->drawTasks, dodge_sign_shrink);
     node->obj = slot;
     node->index = (u32)slot;
-    gWorld->slotObjs[index] = node;
+    gWorld->dodgeSigns[index] = node;
     return node;
 }
 
-/* Updates the two battle-slot displays: each figure whose unk7E bits 1-2 equal 2 gets its slot
-   display updated, and any other figure has its slot object released. Slot 1 is skipped when there
-   is no fig2. */
-void update_slot_markers(void)
+void dodge_signs_update(void)
 {
     if (gWorld->fig[0]->body.mode.bits.side == 1)
     {
-        update_slot_display(0);
+        dodge_sign_update(0);
     }
     else
     {
-        release_slot_object(0);
+        dodge_sign_release(0);
     }
     if (gWorld->fig[1] != NULL)
     {
         if (gWorld->fig[1]->body.mode.bits.side == 1)
         {
-            update_slot_display(1);
+            dodge_sign_update(1);
         }
         else
         {
-            release_slot_object(1);
+            dodge_sign_release(1);
         }
     }
 }
 
-/* Stores the new slot state byte in the world, then refreshes both battle-slot markers to match it. */
-void set_slot_state(u32 state)
+/* Sets how the attack can be dodged (enum DodgeKind) and shows it. */
+void dodge_signs_show(u32 state)
 {
     gWorld->dodge = state;
-    update_slot_markers();
+    dodge_signs_update();
 }
 
-/* Points the callback of the slot mark at index (gWorld->marks[index], if there is one) at
- * panel_slide_end, so that mark's panel slides closed. */
-void slot_mark_set_panel_callback(u32 index)
+void hp_panel_close(u32 index)
 {
-    struct TaskNode *mark = gWorld->marks[index];
+    struct TaskNode *mark = gWorld->hpPanels[index];
 
     if (mark != NULL)
     {
-        mark->fn = panel_slide_end;
+        mark->fn = hp_panel_slide_out;
     }
 }
 
-// Points each existing slot marker's callback at panel_slide_end, so the panel slides closed.
-void set_mark_callbacks(void)
+void hp_panels_close(void)
 {
-    if (gWorld->marks[0] != NULL)
+    if (gWorld->hpPanels[0] != NULL)
     {
-        gWorld->marks[0]->fn = panel_slide_end;
+        gWorld->hpPanels[0]->fn = hp_panel_slide_out;
     }
-    if (gWorld->marks[1] != NULL)
+    if (gWorld->hpPanels[1] != NULL)
     {
-        gWorld->marks[1]->fn = panel_slide_end;
+        gWorld->hpPanels[1]->fn = hp_panel_slide_out;
     }
 }
 
-/* Sets the state of mark `index`: copies the state's 0x300-byte graphic (3 blocks per state) into
- * the mark's tiles and, for states 0-2, picks the draw callback. Other states change only the
- * graphic. Does nothing when the mark is missing or already in this state. */
-void set_mark_state(u32 index, u32 state)
+/* 0: HP and BP, 1: BP and its maximum, 2: HP and its maximum */
+void hp_panel_set_mode(u32 index, u32 state)
 {
-    struct TaskNode *mark = gWorld->marks[index];
+    struct TaskNode *mark = gWorld->hpPanels[index];
     void *callback;
 
     if (mark != NULL && mark->index != state)
@@ -3858,13 +3703,13 @@ void set_mark_state(u32 index, u32 state)
         switch ((s32)state)
         {
         case 0:
-            callback = draw_panel_values;
+            callback = hp_panel_draw;
             break;
         case 1:
-            callback = draw_counter_display;
+            callback = hp_panel_draw_with_max;
             break;
         case 2:
-            callback = draw_counter_display;
+            callback = hp_panel_draw_with_max;
             break;
         default:
             return;
@@ -3873,26 +3718,20 @@ void set_mark_state(u32 index, u32 state)
     }
 }
 
-/* Queues the tiles of the mark glyph: the archive entry at gGlyphIndexTable[7] in gMapTable is
- * copied to the world's tile bank at +0x1880 (0x900 bytes). */
-void queue_mark_display(void)
+void hp_panel_load_tiles(void)
 {
     queue_tile_upload(0, map_table_entry(gGlyphIndexTable[7]), gWorld->tileBank + 0x1880, 0x900, NULL, 0);
 }
 
-/* Spawns the two slot markers, slot 0 then slot 1. */
-void spawn_slot_markers(void)
+void hp_panels_create(void)
 {
     s32 i;
 
     for (i = 0; i < 2; i++)
-        spawn_slot_marker(i);
+        hp_panel_create(i);
 }
 
-/* Raster handler: while the linked slide runs, copies the BG2/BG3 vertical scroll shadows
-   (REG_BUF_BG2VOFS / REG_BUF_BG3VOFS, the RAM copies of REG_BG2VOFS / REG_BG3VOFS) back into the
-   hardware registers; once it is idle, ends itself. */
-void bg_restore_while_busy(struct RasterNode *obj)
+void info_line_slide_in_end(struct RasterNode *obj)
 {
     if (obj->link->fn == NULL)
     {
@@ -3905,10 +3744,7 @@ void bg_restore_while_busy(struct RasterNode *obj)
     }
 }
 
-/* Timer for the background slide: remaining = 0x19 minus the linked node's slide (stored as
-   the node's line). While remaining is 0x17 or less, the two BG vertical offsets are set from the saved scroll
-   values (minus 0x18); once it passes that, the slide is over and the node ends. */
-void bg_slide_timer(struct RasterNode *obj)
+void info_line_slide_in_gap(struct RasterNode *obj)
 {
     s32 remaining = 0x19 - obj->link->slide;
 
@@ -3924,9 +3760,7 @@ void bg_slide_timer(struct RasterNode *obj)
     }
 }
 
-/* One frame of the BG slide-out: moves the offset up by 3 and scrolls BG2/BG3 by it. When the slide
- * ends, the node is freed. REG_BUF_BG2VOFS / REG_BUF_BG3VOFS are the RAM copies of REG_BG2VOFS / REG_BG3VOFS. */
-void bg_slide_out(struct RasterNode *obj)
+void info_line_slide_in(struct RasterNode *obj)
 {
     s32 offset = obj->slide - 3;
 
@@ -3942,51 +3776,42 @@ void bg_slide_out(struct RasterNode *obj)
     }
 }
 
-/* Raster handler for the battle background: pins BG2's vertical scroll to -0x1A, sets BG3's to the
-   saved scroll (REG_BUF_BG3VOFS, the RAM copy of REG_BG3VOFS) minus 0x20, then frees its node. */
-void battle_bg_scroll_callback(struct RasterNode *obj)
+void hint_window_slid_out(struct RasterNode *obj)
 {
     *(vs16 *)REG_ADDR_BG2VOFS = -0x1A;
     REG_BG3VOFS = REG_BUF_BG3VOFS - 0x20;
     obj->fn = NULL;
 }
 
-/* Adds the slide_window_panel raster line at line 0x86 (the timer window's line) with no slide yet. */
-void spawn_timer_child(void)
+void hint_window_start_slide_out(void)
 {
-    struct RasterNode *child = raster_line_add(slide_window_panel, 0x86, NULL);
+    struct RasterNode *child = raster_line_add(hint_window_slide_out, 0x86, NULL);
 
     child->slide = 0;
 }
 
-/* Adds the background slide-in raster line at line 0, and the restore line at line 0x18 that points back
- * to it. */
-void spawn_linked_children(void)
+void info_line_start_slide_out(void)
 {
-    struct RasterNode *first = raster_line_add(bg_slide_in, 0, NULL);
+    struct RasterNode *first = raster_line_add(info_line_slide_out, 0, NULL);
 
     first->slide = 0;
-    raster_line_add(bg_restore_after_sprite, 0x18, NULL)->link = first;
+    raster_line_add(info_line_slide_out_end, 0x18, NULL)->link = first;
 }
 
-/* Clears the world's effect object if one is running: unlinks it, clears its state pointer
-   and frees its tile slots 2 and 3 of slot4Tiles. */
-void clear_world_effect(void)
+void list_window_close(void)
 {
-    struct WorldEffect *effect = gWorld->effect;
+    struct ListWindow *effect = gWorld->listWindow;
 
     if (effect != NULL)
     {
-        gWorld->effect = NULL;
+        gWorld->listWindow = NULL;
         effect->fn = NULL;
         tile_slot_release(gWorld->tileWindow, 2);
         tile_slot_release(gWorld->tileWindow, 3);
     }
 }
 
-/* Copies the gauge's filled tiles into the tile bank: the fill is gGaugeTableC[kind] tiles wide by the
-   height of rows (at most 5) in 11/8 tile steps. The next frame then draws the object. */
-void copy_gauge_tiles(struct WorldEffect *obj)
+void list_window_upload(struct ListWindow *obj)
 {
     u8 *bank = gWorld->tileBank;
     s32 rows = (s16)obj->count;
@@ -3999,46 +3824,39 @@ void copy_gauge_tiles(struct WorldEffect *obj)
     }
     slot = gWorld->tileWindow;
     height = (rows * 11 + 8) / 8;
-    tile_slot_queue_tiles(slot, 2, bank, 0, gGaugeTableC[obj->kind & 0xF] * height);
-    obj->fn = draw_obj_display;
+    tile_slot_queue_tiles(slot, 2, bank, 0, gListWindowWidth[obj->kind & 0xF] * height);
+    obj->fn = list_window_draw_sprites;
 }
 
-/* Removes the timer task: clears its window line's handler and its own handler, and forgets the task in
- * gWorld->voiceTask. */
-void timer_object_state_db08(struct VoiceTask *obj)
+void hint_window_end(struct HintWindow *obj)
 {
     obj->windowLine->fn = NULL;
     obj->fn = NULL;
-    gWorld->voiceTask = NULL;
+    gWorld->hintWindow = NULL;
 }
 
-/* Frees the two tile slots of the timer panel and points the timer task at timer_object_state_db08, so it
- * is removed on its next run. Does nothing when no timer task exists. */
-void release_timer_tiles(void)
+void hint_window_close(void)
 {
-    if (gWorld->voiceTask != NULL)
+    if (gWorld->hintWindow != NULL)
     {
         tile_slot_release(gWorld->tileWindow, 4);
         tile_slot_release(gWorld->tileWindow, 5);
-        gWorld->voiceTask->fn = timer_object_state_db08;
+        gWorld->hintWindow->fn = hint_window_end;
     }
 }
 
-/* Raster task for the timer panel: scrolls BG2 so the panel's text follows the timer, and sets up window 0
-   around the panel. BG2HOFS gets the horizontal scroll (8 while the timer is under 0x40, else timer/0x100);
-   BG2VOFS gets obj->unk16 - 6 in the same 32-bit store. WININ, WIN0H and WIN0V are then set to frame the
-   panel from the RAM copy of BG2VOFS. */
-void timer_window_setup(struct RasterNode *obj)
+/* At the line where the window starts: it is a part of BG2, moved there and cut out with window 0 and 1. */
+void hint_window_set_registers(struct RasterNode *obj)
 {
     s32 scroll;
 
-    if (gWorld->voiceTask->scroll <= 0x3F)
+    if (gWorld->hintWindow->scroll <= 0x3F)
     {
         scroll = 8;
     }
     else
     {
-        scroll = gWorld->voiceTask->scroll / 0x100;
+        scroll = gWorld->hintWindow->scroll / 0x100;
     }
     *((vu32 *)REG_ADDR_BG2HOFS) = ((u16)(scroll - 7)) | (((s16)obj->scroll - 6) << 16);
     *(vu32 *)REG_ADDR_WININ = 0x3F3B3F3F;
@@ -4047,9 +3865,8 @@ void timer_window_setup(struct RasterNode *obj)
                               (((REG_BUF_BG2VOFS + 0x99) | ((REG_BUF_BG2VOFS + 0x8E) << 8)) << 16);
 }
 
-/* Slides the voice-message panel up 3 units a frame until it reaches the BG2 scroll (REG_BUF_BG2VOFS,
- * the RAM copy of REG_BG2VOFS) minus 0xF. Then it starts the message and hands the object to child_slide_to_bg2. */
-void voice_message_step(struct VoiceTask *obj)
+/* The window slides out, gets the new text and slides in again. */
+void hint_window_change_text(struct HintWindow *obj)
 {
     struct RasterNode *windowLine = obj->windowLine;
 
@@ -4057,19 +3874,16 @@ void voice_message_step(struct VoiceTask *obj)
     if (REG_BUF_BG2VOFS - 0xF > (s16)windowLine->scroll)
     {
         windowLine->scroll = REG_BUF_BG2VOFS - 0xF;
-        start_voice_message(obj);
-        obj->fn = child_slide_to_bg2;
+        hint_window_show_text(obj);
+        obj->fn = hint_window_slide_back;
     }
 }
 
-/* Timer window step: while a voice message is playing (textChanged) it hands the frame to
- * voice_message_step. Otherwise it counts down the hold time; once that has run out and the
- * text does not fit, it scrolls the text by 0x40 a frame. */
-void scroll_text_step(struct VoiceTask *obj)
+void hint_window_step(struct HintWindow *obj)
 {
     if (gWorld->displayFlags.bits.textChanged)
     {
-        voice_message_step(obj);
+        hint_window_change_text(obj);
     }
     else if (obj->holdTime > 0)
     {
@@ -4081,18 +3895,16 @@ void scroll_text_step(struct VoiceTask *obj)
     }
 }
 
-/* Starts the timer's status panel if no timer task exists yet: the task (gWorld->voiceTask) scrolls the
-   timer text, and a raster line at line 0x86 runs timer_window_setup and loads the window's WININ shadow. */
-void start_timer_display(void)
+void hint_window_open(void)
 {
     struct RasterNode *windowLine;
 
-    if (gWorld->voiceTask == NULL)
+    if (gWorld->hintWindow == NULL)
     {
-        gWorld->voiceTask = late_task_add(scroll_text_step, NULL);
+        gWorld->hintWindow = late_task_add(hint_window_step, NULL);
         gWorld->displayFlags.bits.textChanged = 1;
-        windowLine = raster_line_add(timer_window_setup, 0x86, update_voice_message);
-        gWorld->voiceTask->windowLine = windowLine;
+        windowLine = raster_line_add(hint_window_set_registers, 0x86, hint_window_scroll_text);
+        gWorld->hintWindow->windowLine = windowLine;
         windowLine->scroll = REG_BUF_BG2VOFS;
         REG_BUF_WININ = WIN_ALL_LAYERS | WIN_OTHER(WIN_ALL_LAYERS);
         REG_BUF_WINOUT = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ | WIN_EFFECTS | WIN_OTHER(WIN_ALL_LAYERS);
@@ -4105,9 +3917,7 @@ static inline void release_slot4_pair(void)
     tile_slot_release(gWorld->tileWindow, 1);
 }
 
-/* Shows a text line centred on the screen in the frame of slot 4: clears the slot pair, sets up the
-   frame's rectangle, then draws the text centred on x = 0x60. */
-void show_slot4_text_centered(void *text)
+void info_line_show_centered(void *text)
 {
     s32 width;
 
@@ -4118,27 +3928,22 @@ void show_slot4_text_centered(void *text)
     tile_slot_draw_text(gWorld->tileWindow, 0, 0x60 - width, 6, text, 0x91);
 }
 
-/* Frees tile slots 0 and 1 of the world's slot-4 window (the text frame). */
-void release_slot4_tiles(void)
+void info_line_release(void)
 {
     tile_slot_release(gWorld->tileWindow, 0);
     tile_slot_release(gWorld->tileWindow, 1);
 }
 
-/* Shows a text line at the left of the screen in the frame of slot 4: clears the slot pair, sets up the
-   frame's rectangle, then draws the text at x = 7, y = 6. */
-void show_slot4_text_left(void *text)
+void info_line_show(void *text)
 {
-    release_slot4_tiles();
+    info_line_release();
     tile_slot_set(gWorld->tileWindow, 0, 0, 0xD, 0, 0x12, 3);
     tile_slot_draw_frame(gWorld->tileWindow, 1, 0, 0);
     tile_slot_draw_text(gWorld->tileWindow, 0, 7, 6, text, 0x91);
 }
 
-/* Uploads the OBJ tile frame of block `block` that the animation countdown shows now: the block's first
-   8 tiles while the countdown is above ANIM_SECOND_HALF, the other 8 while it is 1..0x12 (see
-   tile_upload_step). Does nothing at 0 and at ANIM_SECOND_HALF. */
-void upload_obj_tiles(u32 block)
+/* At once, when the level changes */
+void bros_level_icon_show(u32 block)
 {
     u16 blockIdx = block;
     u8 countdown = gWorld->uploadState;
@@ -4155,32 +3960,25 @@ void upload_obj_tiles(u32 block)
     }
 }
 
-/* Queues the upload of the gMapTable entry named by index10 of gGlyphIndexTable into gWorkBuf->lines.tiles.animTiles, then
- * clears the world's upload state. */
-void queue_obj_upload_entry(void)
+void bros_level_icon_load(void)
 {
     queue_tile_upload(0, map_table_entry(gGlyphIndexTable[8]), gWorkBuf->lines.tiles.animTiles, -1, NULL, 0);
     gWorld->uploadState = 0;
 }
 
-/* Releases the world's marker object if it has one: clears its unk80 field, frees it with actor_release
-   and clears gWorld->markerObj. Does nothing when there is no marker. */
-void release_marker_object(void)
+void cursor_release(void)
 {
-    struct Actor *marker = gWorld->cursorObj;
+    struct Actor *marker = gWorld->cursor;
 
     if (marker != NULL)
     {
         marker->motionLeft = 0;
         actor_release(marker);
-        gWorld->cursorObj = NULL;
+        gWorld->cursor = NULL;
     }
 }
 
-/* Releases the sprite attached to obj: clears its bit 4 (flags79) and, if it still has
- * a motion pending in unk80, waits while motion_step is running. Once that is done, obj's state
- * is cleared. */
-void release_sprite_state(struct TaskNode *obj)
+void cursor_glide_step(struct TaskNode *obj)
 {
     struct Actor *sprite = obj->obj;
 
@@ -4192,21 +3990,17 @@ void release_sprite_state(struct TaskNode *obj)
     obj->fn = NULL;
 }
 
-/* Puts the target cursor (sprite 0x7001) on the active figure: 4 px left of its x and 0x18 above its
- * height, showing `frame`. */
-void place_at_active(s32 frame)
+void cursor_point_at_active(s32 frame)
 {
     struct ActorPart *active = gWorld->active;
 
-    place_world_object(active->body.baseX / 0x100 - 4, active->body.baseY / 0x100,
-                       active->homeZ / 0x100 + 0x18, frame, 0x7001);
+    cursor_place(active->body.baseX / 0x100 - 4, active->body.baseY / 0x100, active->homeZ / 0x100 + 0x18,
+                 frame, 0x7001);
 }
 
-/* Moves the world's marker to (x, y, z), given in whole pixels. Each axis is stored in 8.8 fixed point
- * in both of the marker's position copies (the 0x10.. and the 0x84.. fields). */
-void set_marker_position(s32 x, s32 y, s32 z)
+void cursor_set_position(s32 x, s32 y, s32 z)
 {
-    struct Actor *marker = gWorld->cursorObj;
+    struct Actor *marker = gWorld->cursor;
 
     marker->targetX = x << 8;
     marker->posX = x << 8;
@@ -4230,10 +4024,8 @@ s32 number_right_edge(u32 value, s32 x)
     return x + width;
 }
 
-/* Draws `value` as hex digits: one OAM sprite per digit, 8 px apart, going left from x, each using the
-   tile pair from 0xC0 and palette 12. With `right` set, x first moves to the number's right edge
-   (number_right_edge). Writes the OAM entries at gSys.oamPtr and advances it. */
-void draw_digits_c0_p12(u32 value, u32 x, s32 y, s32 right)
+/* Digits are 8x8 sprites, drawn from the right end of the number; with `centred` set `x` is the middle. */
+void draw_big_digits_pal12(u32 value, u32 x, s32 y, s32 right)
 {
     u16 *oam;
 
@@ -4257,10 +4049,7 @@ void draw_digits_c0_p12(u32 value, u32 x, s32 y, s32 right)
     gSys.oamCur = oam;
 }
 
-/* Draws `digits` as hex digits: one OAM sprite per digit, 8 px apart, going left from x, each using the
- * tile pair from 0x49 and palette 12. With `rightAlign` set, x first moves to the number's right edge
- * (number_right_edge). Writes the OAM entries at gSys.oamPtr and advances it. */
-void draw_digits_49_p12(u32 digits, u32 x, s32 y, s32 rightAlign)
+void draw_digits_pal12(u32 digits, u32 x, s32 y, s32 rightAlign)
 {
     u16 *oam;
 
@@ -4284,10 +4073,7 @@ void draw_digits_49_p12(u32 digits, u32 x, s32 y, s32 rightAlign)
     gSys.oamCur = oam;
 }
 
-/* Draws `value` as hex digits: one OAM sprite per digit, 8 px apart, going left from x, each using the
-   tile pair from 0xC0 and palette 11. With `right` set, x first moves to the number's right edge
-   (number_right_edge). Writes the OAM entries at gSys.oamPtr and advances it. */
-void draw_digits_c0_p11(u32 value, u32 x, s32 y, s32 right)
+void draw_big_digits_pal11(u32 value, u32 x, s32 y, s32 right)
 {
     u16 *oam;
 
@@ -4311,10 +4097,7 @@ void draw_digits_c0_p11(u32 value, u32 x, s32 y, s32 right)
     gSys.oamCur = oam;
 }
 
-/* Draws `value` as hex digits: one OAM sprite per digit, 8 px apart, going left from x, each using the
-   tile pair from 0x49 and palette 11. With `right` set, x first moves to the number's right edge
-   (number_right_edge). Writes the OAM entries at gSys.oamPtr and advances it. */
-void draw_digits_49_p11(u32 value, u32 x, s32 y, s32 right)
+void draw_digits_pal11(u32 value, u32 x, s32 y, s32 right)
 {
     u16 *oam;
 
@@ -4338,9 +4121,7 @@ void draw_digits_49_p11(u32 value, u32 x, s32 y, s32 right)
     gSys.oamCur = oam;
 }
 
-/* Sets the world's mode bits to 0xA0, busy-waits until the status object pointer is set,
- * then starts its motion with the active object's position (baseX, baseY) and the 0x3000/0x3800 speeds. */
-u32 status_anim_wait(void)
+u32 command_block_put_back(void)
 {
     struct Actor *held = gWorld->takenBlock[0];
 
@@ -4348,16 +4129,14 @@ u32 status_anim_wait(void)
     while (held == NULL)
     {
     }
-    return (u32)obj_motion_start(held, gWorld->active->body.baseX, gWorld->active->body.baseY, 0x3000,
-                                 0x3800);
+    return (u32)command_block_fly(held, gWorld->active->body.baseX, gWorld->active->body.baseY, 0x3000,
+                                  0x3800);
 }
 
-/* Takes the object out of the status slot (slots[statusObj->index]), keeps it in takenBlock and
-   starts its jump to a point left of and above the active object (32 and 8 px in 8.8 fixed point).
-   status_anim_wait then sends it on to the active object. */
-u32 status_anim_start(void)
+/* The picked block leaves the ring and waits at the bro's side. */
+u32 command_block_take_out(void)
 {
-    s32 offset = gWorld->statusObj->index * sizeof(struct Actor *);
+    s32 offset = gWorld->commandRing->index * sizeof(struct Actor *);
     struct Actor **slot = gWorld->commandBlocks;
     struct Actor *block, *none;
     struct ActorPart *active;
@@ -4370,85 +4149,78 @@ u32 status_anim_start(void)
     none = NULL;
     gWorld->takenBlock[0] = block;
     *slot = none;
-    return (u32)obj_motion_start(block, active->body.baseX - 0x2000, targetY, 0, 0x3800);
+    return (u32)command_block_fly(block, active->body.baseX - 0x2000, targetY, 0, 0x3800);
 }
 
-/* Sets the status display's word (hopSpeed) to 0x241. */
-void set_status_word(void)
+void command_block_hop(void)
 {
-    gWorld->statusObj->hopSpeed = 0x241;
+    gWorld->commandRing->hopSpeed = 0x241;
 }
 
-/* Per-frame state while the status display waits for its slot object: updates the slots, then once the
-   object in the status slot has no pending work (state == 0) clears the top three mode bits and switches
-   the owner to status_slots_update for good. */
-void status_wait_slot(struct StatusTask *owner)
+/* Until the picked block has flown back */
+void command_ring_wait_block(struct CommandRing *owner)
 {
-    status_slots_update(owner);
-    if (gWorld->commandBlocks[gWorld->statusObj->index]->state == NULL)
+    command_ring_update(owner);
+    if (gWorld->commandBlocks[gWorld->commandRing->index]->state == NULL)
     {
         gWorld->affine.bits.movingBlock = 0;
-        owner->fn = status_slots_update;
+        owner->fn = command_ring_update;
     }
 }
 
-/* Sets the status display's entry (gWorld->statusObj) to value, dst and flag. The first call creates
- * the status object and sets up its slots; later calls update the entry and restart its countdown. */
-s32 set_status_entry(u32 value, u8 *kinds, u32 flag)
+/* Opens the ring, or closes it and opens it again with other blocks */
+s32 command_ring_show(u32 value, u8 *kinds, u32 flag)
 {
-    struct StatusTask *obj;
+    struct CommandRing *obj;
 
-    obj = gWorld->statusObj;
+    obj = gWorld->commandRing;
     if (obj == NULL)
     {
         obj = late_task_add(NULL, NULL);
-        gWorld->statusObj = obj;
+        gWorld->commandRing = obj;
         obj->count = value;
         obj->base = flag;
         obj->kinds = kinds;
         obj->hopSpeed = 0;
-        status_slots_setup(obj);
+        command_ring_fill(obj);
     }
     else
     {
         obj->count = value;
         obj->base = flag;
         obj->kinds = kinds;
-        obj->fn = countdown_world_counter;
+        obj->fn = command_ring_refill;
     }
 }
 
-/* A and B press: each calls figure_select_action with slot 0 when fig1's id is the matching
-   no-slot value (-1 for A, -2 for B), otherwise with slot 1. */
-void hero_select_input(void)
+/* While the player chooses, A makes Mario jump and B Luigi: that way the bro hits a command block. */
+void bros_jump_by_buttons(void)
 {
     if (gSys.keys[1].pressed & A_BUTTON)
     {
         if (gWorld->fig[0]->id == PART_ID_MARIO)
         {
-            figure_select_action(0);
+            bro_jump_try(0);
         }
         else
         {
-            figure_select_action(1);
+            bro_jump_try(1);
         }
     }
     if (gSys.keys[1].pressed & B_BUTTON)
     {
         if (gWorld->fig[0]->id == PART_ID_LUIGI)
         {
-            figure_select_action(0);
+            bro_jump_try(0);
         }
         else
         {
-            figure_select_action(1);
+            bro_jump_try(1);
         }
     }
 }
 
-/* Raster-line handler (added with raster_line_add): once the slide it is linked to is over, frees
- * the node. Either way it restores BG2 and BG3 vertical offsets from their RAM copies. */
-void bg_restore_after_sprite(struct RasterNode *obj)
+void info_line_slide_out_end(struct RasterNode *obj)
 {
     if (obj->link->fn == NULL)
     {
@@ -4458,24 +4230,19 @@ void bg_restore_after_sprite(struct RasterNode *obj)
     REG_BG3VOFS = REG_BUF_BG3VOFS;
 }
 
-/* Slides the BG layers in: each frame the slide grows by 3 until it reaches 0x18.
- * Then the slot-4 pair is released and bg_slide_offset_callback takes over. Both BG vertical offsets are
- * the scroll copies REG_BUF_BG2VOFS / REG_BUF_BG3VOFS (the REG_BG2VOFS / REG_BG3VOFS shadows) plus the slide. */
-void bg_slide_in(struct RasterNode *obj)
+void info_line_slide_out(struct RasterNode *obj)
 {
     if ((s16)(obj->slide += 3) > 0x18)
     {
         obj->slide = 0x18;
         release_slot4_pair();
-        obj->handler = bg_slide_offset_callback;
+        obj->handler = info_line_slid_out;
     }
     REG_BG2VOFS = REG_BUF_BG2VOFS + obj->slide;
     REG_BG3VOFS = REG_BUF_BG3VOFS + obj->slide;
 }
 
-/* Slides the voice-message panel's child 3 units a frame toward the BG2 scroll (REG_BUF_BG2VOFS, the RAM
- * copy of REG_BG2VOFS). Once it passes that value it is set there, and obj hands back to scroll_text_step. */
-void child_slide_to_bg2(struct VoiceTask *obj)
+void hint_window_slide_back(struct HintWindow *obj)
 {
     struct RasterNode *windowLine = obj->windowLine;
 
@@ -4483,31 +4250,27 @@ void child_slide_to_bg2(struct VoiceTask *obj)
     if ((s16)windowLine->scroll > REG_BUF_BG2VOFS)
     {
         windowLine->scroll = REG_BUF_BG2VOFS;
-        obj->fn = scroll_text_step;
+        obj->fn = hint_window_step;
     }
 }
 
-/* Status display countdown: each frame takes 0x400 off gWorld->blockRadius. While it is still above zero the
-   status slots are updated; when it runs out it is reset, the status slots are set up again and updated. */
-void countdown_world_counter(struct StatusTask *obj)
+void command_ring_refill(struct CommandRing *obj)
 {
     s16 *counter = &gWorld->blockRadius;
 
     if ((*counter -= 0x400) > 0)
     {
-        status_slots_update(obj);
+        command_ring_update(obj);
     }
     else
     {
         *counter = 0;
-        status_slots_setup(obj);
-        status_slots_update(obj);
+        command_ring_fill(obj);
+        command_ring_update(obj);
     }
 }
 
-/* Scrolls BG2 and BG3 vertically: each RAM scroll copy plus the node's slide. Then clears the
- * node. */
-void bg_slide_offset_callback(struct RasterNode *obj)
+void info_line_slid_out(struct RasterNode *obj)
 {
     REG_BG2VOFS = REG_BUF_BG2VOFS + obj->slide;
     REG_BG3VOFS = REG_BUF_BG3VOFS + obj->slide;

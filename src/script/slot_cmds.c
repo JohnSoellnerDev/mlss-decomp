@@ -240,11 +240,11 @@ u32 entry_flag_store(struct BattleScript *owner, void *unused, u32 *cmd)
         }
         else if (idx == 0x10)
         {
-            obj = gWorld->cursorObj->sprite;
+            obj = gWorld->cursor->sprite;
         }
         else if (idx <= 0x12)
         {
-            obj = gWorld->slotObjs[idx - 0x11]->obj;
+            obj = gWorld->dodgeSigns[idx - 0x11]->obj;
         }
         else if (idx == 0x13)
         {
@@ -652,8 +652,8 @@ u32 cmd_slot_reload_flagged(struct BattleScript *owner, void *unused, struct Slo
 }
 
 /* Script command on the owner's current slot (slotCode - 7), like cmd_slot_mode_cmd: args[0]
- * 0 sets and 1 clears status bit 4 of the slot's object (slots 0-15, 16: gWorld->cursorObj,
- * 17-18: gWorld->slotObjs, 19: gWorld->markerSprite); 2 applies the pose to the slot entry's parts. */
+ * 0 sets and 1 clears status bit 4 of the slot's object (slots 0-15, 16: gWorld->cursor,
+ * 17-18: gWorld->dodgeSigns, 19: gWorld->markerSprite); 2 applies the pose to the slot entry's parts. */
 u32 cmd_slot_mode_owner(struct BattleScript *owner, void *unused, s32 *args)
 {
     u8 slot;
@@ -674,11 +674,11 @@ u32 cmd_slot_mode_owner(struct BattleScript *owner, void *unused, s32 *args)
         }
         else if (slot == 16)
         {
-            obj = gWorld->cursorObj->sprite;
+            obj = gWorld->cursor->sprite;
         }
         else if (slot <= 18)
         {
-            obj = gWorld->slotObjs[slot - 17]->obj;
+            obj = gWorld->dodgeSigns[slot - 17]->obj;
         }
         else if (slot == 19)
         {
@@ -702,11 +702,11 @@ u32 cmd_slot_mode_owner(struct BattleScript *owner, void *unused, s32 *args)
         }
         else if (slot == 16)
         {
-            obj = gWorld->cursorObj->sprite;
+            obj = gWorld->cursor->sprite;
         }
         else if (slot <= 18)
         {
-            obj = gWorld->slotObjs[slot - 17]->obj;
+            obj = gWorld->dodgeSigns[slot - 17]->obj;
         }
         else if (slot == 19)
         {
@@ -731,7 +731,7 @@ u32 cmd_slot_mode_owner(struct BattleScript *owner, void *unused, s32 *args)
 }
 
 /* Script command on the slot given in args[1], like cmd_slot_mode_owner: args[0] 0 sets and 1 clears
- * status bit 4 of the slot's object (slots 0-15, 16: gWorld->cursorObj, 17-18: gWorld->slotObjs,
+ * status bit 4 of the slot's object (slots 0-15, 16: gWorld->cursor, 17-18: gWorld->dodgeSigns,
  * 19: gWorld->markerSprite); 2 applies the pose to the slot entry's parts. */
 u32 cmd_slot_mode_cmd(struct BattleScript *owner, void *unused, s32 *args)
 {
@@ -756,11 +756,11 @@ u32 cmd_slot_mode_cmd(struct BattleScript *owner, void *unused, s32 *args)
         }
         else if (slot == 16)
         {
-            obj = gWorld->cursorObj->sprite;
+            obj = gWorld->cursor->sprite;
         }
         else if (slot <= 18)
         {
-            obj = gWorld->slotObjs[slot - 17]->obj;
+            obj = gWorld->dodgeSigns[slot - 17]->obj;
         }
         else if (slot == 19)
         {
@@ -788,11 +788,11 @@ u32 cmd_slot_mode_cmd(struct BattleScript *owner, void *unused, s32 *args)
         }
         else if (slot == 16)
         {
-            obj = gWorld->cursorObj->sprite;
+            obj = gWorld->cursor->sprite;
         }
         else if (slot <= 18)
         {
-            obj = gWorld->slotObjs[slot - 17]->obj;
+            obj = gWorld->dodgeSigns[slot - 17]->obj;
         }
         else if (slot == 19)
         {
@@ -934,7 +934,7 @@ enum SlotField
     SLOT_FIELD_106 = 10,
     SLOT_FIELD_FC = 11,       /* party members only */
     SLOT_FIELD_DEFENSE = 15,
-    SLOT_FIELD_ANIM = 17,     /* runs anim_dispatch instead */
+    SLOT_FIELD_ANIM = 17,     /* runs status_inflict instead */
     SLOT_FIELD_A4 = 18,
     SLOT_FIELD_A8 = 19,
     SLOT_FIELD_AC = 20,
@@ -1116,7 +1116,7 @@ u32 cmd_slot_set_field(void *unused0, void *unused1, u32 *cmd)
     }
     break;
     case SLOT_FIELD_ANIM:
-        anim_dispatch(slot, cmd[1], 0xC8, 0);
+        status_inflict(slot, cmd[1], 0xC8, 0);
         break;
     }
     return 1;
@@ -1158,7 +1158,7 @@ u32 cmd_slot_link_list(void *unused0, void *unused1, u32 *cmd)
 
 /* Script command: args are { slot, stat, factor }. Ends the battler's raised or lowered stat
  * `stat` (0: POW, 1: DEF, 2: speed) and applies it again with
- * the 8.8 `factor` through anim_set_motion_a/b/c, with a chance that always passes. Returns 1. */
+ * the 8.8 `factor` through status_change_pow/b/c, with a chance that always passes. Returns 1. */
 u32 slot_cmds_cmd_slot_set_motion(void *unused0, void *unused1, u32 *args)
 {
     u32 *arg;
@@ -1172,15 +1172,15 @@ u32 slot_cmds_cmd_slot_set_motion(void *unused0, void *unused1, u32 *args)
     {
     case 0:
         battler->status &= ~STATUS_POW;
-        anim_set_motion_a(battler, *arg, 0x7FFFFFFF);
+        status_change_pow(battler, *arg, 0x7FFFFFFF);
         break;
     case 1:
         battler->status &= ~STATUS_DEF;
-        anim_set_motion_b(battler, *arg, 0x7FFFFFFF);
+        status_change_def(battler, *arg, 0x7FFFFFFF);
         break;
     case 2:
         battler->status &= ~STATUS_SPEED;
-        anim_set_motion_c(battler, *arg, 0x7FFFFFFF);
+        status_change_speed(battler, *arg, 0x7FFFFFFF);
         break;
     }
     return 1;
@@ -1878,10 +1878,10 @@ u32 list_slot_ops_cmd_world_mode(void *unused0, void *unused1, s32 *cmd)
         gWorld->lastTarget[0] = gWorld->lastTarget[1] = 0x80;
         break;
     case 1:
-        state_status_release(gWorld->statusObj);
-        release_marker_object();
-        spawn_linked_children();
-        spawn_timer_child();
+        command_ring_close(gWorld->commandRing);
+        cursor_release();
+        info_line_start_slide_out();
+        hint_window_start_slide_out();
         sprite_set_action(&gWorld->active->body, 0, 0, 0);
         gWorld->command = 0xFF;
         for (i = 0; i < 2; i++)

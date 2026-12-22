@@ -457,7 +457,7 @@ s32 inhaled_item_touch(struct Actor *obj, struct Actor *owner, s32 kind)
         actor_release(obj);
         return 1;
     case 1:
-        anim_bit1_chance(owner->part, 0xC8);
+        status_try_poison_short(owner->part, 0xC8);
         effect_spawn_at(0x2396, BASE_PX(owner), owner);
         actor_release(obj);
         return 1;

@@ -104,7 +104,7 @@ struct WorldDisplayFlagsBits
 {
     u8 perfect : 1; /* every press of the bros attack was right */
     u8 popupBusy : 1; /* a popup is on the screen (set in every frame it is) */
-    u8 heroJumps : 1; /* a hero jumps for fun (figure_select_action) */
+    u8 heroJumps : 1; /* a hero jumps for fun (bro_jump_try) */
     u8 hidePanels : 1;
     u8 unpackBusy : 1;
     u8 lineBuffer : 1; /* the half of BattleWork.lines that is shown */
@@ -321,13 +321,13 @@ struct World
     u8 pointCount; /* number of special-mode points (BattleWork.points) */
     u8 filler271[0x274 - 0x271];
     struct TaskNode *scrollBlock;
-    struct Actor *cursorObj; /* place_world_object: the target cursor, or the arrow on the level-up screen */
-    struct TaskNode *marks[2];
-    struct TaskNode *slotObjs[2];
-    struct WorldEffect *effect;
-    struct VoiceTask *voiceTask;
+    struct Actor *cursor; /* cursor_place: the target cursor, or the arrow on the level-up screen */
+    struct TaskNode *hpPanels[2];
+    struct TaskNode *dodgeSigns[2]; /* over the bros in the enemies' turn */
+    struct ListWindow *listWindow;
+    struct HintWindow *hintWindow;
     u8 filler294[0x29C - 0x294];
-    struct TextPrinter voice;
+    struct TextPrinter hintText;
     u32 frameCount;
     u16 blockedKeys; /* keys that only buzz */
     u16 battle; /* these five: see struct BattleParams */
@@ -360,7 +360,7 @@ struct World
     u8 filler2FA[0x2FC - 0x2FA];
     struct Actor *commandBlocks[4]; /* the blocks of the battle menu, on a ring over the hero */
     struct Actor *takenBlock[1]; /* the one the hero picked, off the ring */
-    struct StatusTask *statusObj;
+    struct CommandRing *commandRing;
     u16 blockRadius;
     u16 blockAngle;
     u32 brosLevels; /* 2 bits per bros attack: the level picked for it */

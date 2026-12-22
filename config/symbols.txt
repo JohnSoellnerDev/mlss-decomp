@@ -4482,126 +4482,126 @@
 081085EC marker_cursor_update thumb
 081087CC marker_flag400_update thumb
 08108914 marker_flag800_update thumb
-08108AC8 anim_dispatch thumb
-08108BDC anim_copy_state thumb
-08108CF4 anim_bit1_chance thumb
-08108DF4 anim_bit2_chance thumb
-08108EF0 anim_bit100_step thumb
-081090CC anim_bit200_step thumb
-0810915C anim_bit400_step thumb
-08109224 anim_chance_start thumb
-081092EC anim_set_motion_a thumb
-08109424 anim_set_motion_b thumb
-08109560 anim_set_motion_c thumb
-08109698 anim_bit100_release thumb
-08109714 anim_end_mode thumb
-081097B4 state_hero_marker_end thumb
-0810980C state_hero_marker_begin thumb
-08109880 state_hero_marker_end_quiet thumb
-081098C0 state_countdown_slot thumb
-081098F4 state_wait_ready thumb
-08109950 task_wait_control thumb
-081099A8 anim_bit80_scale11c thumb
-081099D4 anim_bit20_scale10c thumb
-08109A00 anim_bit8_scale10a thumb
-08109A2C anim_clear_high_bits thumb
-08109A40 anim_stop_mode thumb
-08109A9C anim_roll_bit8000 thumb
-08109AFC anim_roll_bit4000 thumb
-08109B54 anim_roll_bit2000 thumb
-08109BAC anim_roll_bit1000 thumb
-08109C04 anim_ensure_pose thumb
-08109C38 anim_clear_flag_bits thumb
-08109C84 figure_select_action thumb
-08109D54 state_figure_wait thumb
-08109DEC state_figure_begin thumb
-08109E98 state_figure_move thumb
-08109F28 state_figure_limit thumb
-08109FB0 state_figure_end thumb
-0810A028 status_slots_setup thumb
-0810A2FC state_status_wait_slot thumb
-0810A370 state_status_release thumb
-0810A48C status_slots_update thumb
-0810A978 oam_link_slot_entries thumb
-0810AA64 obj_motion_start thumb
-0810AB34 state_motion_step thumb
-0810ABFC status_cursor_step thumb
-0810ACBC slot_marker_step thumb
-0810AD5C draw_number_rotated thumb
-0810AFB0 battle_display_draw_number thumb
-0810B238 battle_draw_number_scaled thumb
-0810B3B8 place_world_object thumb
-0810B4FC refresh_world_object thumb
-0810B5BC update_slot_marker thumb
-0810B6F4 tile_upload_step thumb
-0810B794 start_voice_message thumb
-0810B8A4 update_voice_message thumb
-0810B9D0 set_world_effect thumb
-0810BA68 update_world_effect_windows thumb
-0810BB0C draw_world_effect_rows thumb
-0810C088 draw_obj_display thumb
-0810C3F0 slide_window_panel thumb
-0810C4C4 setup_status_panel thumb
-0810C55C create_status_objects thumb
-0810C5F4 retract_window_panel thumb
-0810C678 spawn_slot_marker thumb
-0810C70C draw_panel_values thumb
-0810CAF8 draw_counter_display thumb
-0810CD6C panel_slide_step thumb
-0810CDCC panel_slide_end thumb
-0810CE38 update_slot_display thumb
-0810D024 clear_slot_entry thumb
-0810D108 step_slot_object thumb
-0810D184 pick_target_by_input thumb
-0810D6C0 release_slot_objects thumb
-0810D714 release_slot_object thumb
-0810D74C world_get_slot_object thumb
-0810D7A0 update_slot_markers thumb
-0810D7FC set_slot_state thumb
-0810D818 slot_mark_set_panel_callback thumb
-0810D840 set_mark_callbacks thumb
-0810D874 set_mark_state thumb
-0810D8F4 queue_mark_display thumb
-0810D938 spawn_slot_markers thumb
-0810D94C bg_restore_while_busy thumb
-0810D97C bg_slide_timer thumb
-0810D9BC bg_slide_out thumb
-0810D9FC battle_bg_scroll_callback thumb
-0810DA20 spawn_timer_child thumb
-0810DA38 spawn_linked_children thumb
-0810DA64 clear_world_effect thumb
-0810DAA0 copy_gauge_tiles thumb
-0810DB08 timer_object_state_db08 thumb
-0810DB24 release_timer_tiles thumb
-0810DB6C timer_window_setup thumb
-0810DBF8 voice_message_step thumb
-0810DC30 scroll_text_step thumb
-0810DC74 start_timer_display thumb
-0810DCF4 show_slot4_text_centered thumb
-0810DD7C release_slot4_tiles thumb
-0810DDA8 show_slot4_text_left thumb
-0810DE08 upload_obj_tiles thumb
-0810DE8C queue_obj_upload_entry thumb
-0810DEE0 release_marker_object thumb
-0810DF14 release_sprite_state thumb
-0810DF48 place_at_active thumb
-0810DF98 set_marker_position thumb
+08108AC8 status_inflict thumb
+08108BDC status_copy thumb
+08108CF4 status_try_poison_short thumb
+08108DF4 status_try_poison thumb
+08108EF0 status_try_down thumb
+081090CC status_try_tripped thumb
+0810915C status_try_heavy thumb
+08109224 status_try_light thumb
+081092EC status_change_pow thumb
+08109424 status_change_def thumb
+08109560 status_change_speed thumb
+08109698 status_end_down thumb
+08109714 status_end_weight thumb
+081097B4 bro_get_up_finish thumb
+0810980C bro_get_up_start thumb
+08109880 bro_cured_finish thumb
+081098C0 bro_cured_wait thumb
+081098F4 bro_cured_start thumb
+08109950 bro_cured_load thumb
+081099A8 status_end_speed_down thumb
+081099D4 status_end_def_down thumb
+08109A00 status_end_pow_down thumb
+08109A2C status_end_sealed thumb
+08109A40 status_end_poison thumb
+08109A9C status_try_no_items thumb
+08109AFC status_try_no_hand thumb
+08109B54 status_try_no_hammer thumb
+08109BAC status_try_no_jump thumb
+08109C04 part_cache_front_sprite thumb
+08109C38 status_end_stats thumb
+08109C84 bro_jump_try thumb
+08109D54 bro_jump_wait thumb
+08109DEC bro_jump_start thumb
+08109E98 bro_jump_rise thumb
+08109F28 bro_jump_fall thumb
+08109FB0 bro_jump_land thumb
+0810A028 command_ring_fill thumb
+0810A2FC command_ring_open thumb
+0810A370 command_ring_close thumb
+0810A48C command_ring_update thumb
+0810A978 command_ring_draw_labels thumb
+0810AA64 command_block_fly thumb
+0810AB34 command_block_fly_step thumb
+0810ABFC command_ring_move_cursor thumb
+0810ACBC command_block_check_hit thumb
+0810AD5C draw_big_number_rolling thumb
+0810AFB0 draw_number_rolling thumb
+0810B238 draw_battle_number_scaled thumb
+0810B3B8 cursor_place thumb
+0810B4FC cursor_point_at_part thumb
+0810B5BC cursor_place_in_list thumb
+0810B6F4 bros_level_icon_step thumb
+0810B794 hint_window_show_text thumb
+0810B8A4 hint_window_scroll_text thumb
+0810B9D0 list_window_show thumb
+0810BA68 list_window_set_registers thumb
+0810BB0C list_window_fill thumb
+0810C088 list_window_draw_sprites thumb
+0810C3F0 hint_window_slide_out thumb
+0810C4C4 info_line_open thumb
+0810C55C hint_window_open_sliding thumb
+0810C5F4 hint_window_slide_in thumb
+0810C678 hp_panel_create thumb
+0810C70C hp_panel_draw thumb
+0810CAF8 hp_panel_draw_with_max thumb
+0810CD6C hp_panel_slide_in thumb
+0810CDCC hp_panel_slide_out thumb
+0810CE38 dodge_sign_update thumb
+0810D024 dodge_sign_idle thumb
+0810D108 dodge_sign_shrink thumb
+0810D184 target_pick_by_dpad thumb
+0810D6C0 dodge_signs_release thumb
+0810D714 dodge_sign_release thumb
+0810D74C dodge_sign_get thumb
+0810D7A0 dodge_signs_update thumb
+0810D7FC dodge_signs_show thumb
+0810D818 hp_panel_close thumb
+0810D840 hp_panels_close thumb
+0810D874 hp_panel_set_mode thumb
+0810D8F4 hp_panel_load_tiles thumb
+0810D938 hp_panels_create thumb
+0810D94C info_line_slide_in_end thumb
+0810D97C info_line_slide_in_gap thumb
+0810D9BC info_line_slide_in thumb
+0810D9FC hint_window_slid_out thumb
+0810DA20 hint_window_start_slide_out thumb
+0810DA38 info_line_start_slide_out thumb
+0810DA64 list_window_close thumb
+0810DAA0 list_window_upload thumb
+0810DB08 hint_window_end thumb
+0810DB24 hint_window_close thumb
+0810DB6C hint_window_set_registers thumb
+0810DBF8 hint_window_change_text thumb
+0810DC30 hint_window_step thumb
+0810DC74 hint_window_open thumb
+0810DCF4 info_line_show_centered thumb
+0810DD7C info_line_release thumb
+0810DDA8 info_line_show thumb
+0810DE08 bros_level_icon_show thumb
+0810DE8C bros_level_icon_load thumb
+0810DEE0 cursor_release thumb
+0810DF14 cursor_glide_step thumb
+0810DF48 cursor_point_at_active thumb
+0810DF98 cursor_set_position thumb
 0810DFD0 number_right_edge thumb
-0810DFE4 draw_digits_c0_p12 thumb
-0810E050 draw_digits_49_p12 thumb
-0810E0BC draw_digits_c0_p11 thumb
-0810E128 draw_digits_49_p11 thumb
-0810E194 status_anim_wait thumb
-0810E1D8 status_anim_start thumb
-0810E234 set_status_word thumb
-0810E250 status_wait_slot thumb
-0810E294 set_status_entry thumb
-0810E2EC hero_select_input thumb
-0810E364 bg_restore_after_sprite thumb
-0810E394 bg_slide_in thumb
-0810E404 child_slide_to_bg2 thumb
-0810E434 countdown_world_counter thumb
-0810E47C bg_slide_offset_callback thumb
+0810DFE4 draw_big_digits_pal12 thumb
+0810E050 draw_digits_pal12 thumb
+0810E0BC draw_big_digits_pal11 thumb
+0810E128 draw_digits_pal11 thumb
+0810E194 command_block_put_back thumb
+0810E1D8 command_block_take_out thumb
+0810E234 command_block_hop thumb
+0810E250 command_ring_wait_block thumb
+0810E294 command_ring_show thumb
+0810E2EC bros_jump_by_buttons thumb
+0810E364 info_line_slide_out_end thumb
+0810E394 info_line_slide_out thumb
+0810E404 hint_window_slide_back thumb
+0810E434 command_ring_refill thumb
+0810E47C info_line_slid_out thumb
 0810E4A8 resolve_contact_action thumb
 0810EAEC partner_link_update thumb
 0810EC28 hero_random_offset thumb
@@ -7859,13 +7859,13 @@
 082021D5 gTable800Tile data size=A
 082021DF gTable800X2 data size=A
 082021E9 gTable800Flip data size=A
-082021F3 gPoseChancePct data size=4
-082021F7 gPoseKindPct data size=4
-082021FC gOamTileTable data size=5
-08202201 gSlotTableX data size=3
-08202204 gSlotTableZ data size=3
-08202207 gGaugeTableC data size=3
-0820220A gGaugeTableD data size=3
+082021F3 gPoisonChancePct data size=4
+082021F7 gStatChancePct data size=4
+082021FC gCommandLabelTiles data size=5
+08202201 gListWindowX data size=3
+08202204 gListWindowY data size=3
+08202207 gListWindowWidth data size=3
+0820220A gListWindowHeight data size=3
 08202210 gModeStartX data size=4
 08202214 gModeStartY data size=4
 08202218 gSceneStartHeights data
@@ -11448,7 +11448,7 @@
 083BC2A4 gLangTextB data size=28
 083BC2CC gUnk_083BC2CC data size=10
 083BC2DC gHeroEntryTextTable data size=18
-083BC2F4 gAnimPhaseBasePct data size=4
+083BC2F4 gDownChancePct data size=4
 083BC2F8 gAngleStepTable data size=18
 083BC310 gLevelLimitTable data size=18
 083BC328 gWaveSlotTable data size=8

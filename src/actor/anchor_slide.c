@@ -1030,7 +1030,7 @@ void fawful_ring_turn(struct Actor *obj)
     }
     if (--obj->timer <= 0)
     {
-        set_slot_state(1);
+        dodge_signs_show(1);
         obj->work.orbs.faster = 1;
         obj->timer = 0xB4;
         obj->state = fawful_ring_faster;

@@ -622,13 +622,13 @@ void used_item_fly(struct Actor *item)
             target->part->hp = cursor;
             break;
         case 1: /* cure: clear the status ailments */
-            anim_stop_mode(target->part);
-            anim_bit100_release(target->part);
-            anim_end_mode(target->part);
-            anim_bit8_scale10a(target->part);
-            anim_bit20_scale10c(target->part);
-            anim_bit80_scale11c(target->part);
-            anim_clear_high_bits(target->part);
+            status_end_poison(target->part);
+            status_end_down(target->part);
+            status_end_weight(target->part);
+            status_end_pow_down(target->part);
+            status_end_def_down(target->part);
+            status_end_speed_down(target->part);
+            status_end_sealed(target->part);
             break;
         case 10: /* SP */
             cursor = menu_cursor_pos(target->part->bp, target->part->maxBp, gWorld->usedItem->amount);
@@ -649,14 +649,14 @@ void used_item_fly(struct Actor *item)
         case 12: /* stat boost A */
             effect_spawn_at(0xCB, target->posX / 0x100, target->posY / 0x100 + 2, target->posZ / 0x100 - 2,
                             target);
-            anim_set_motion_a(target->part, gWorld->usedItem->amount + 0x100, 0xC8);
-            anim_bit400_step(target->part, 0xC8);
+            status_change_pow(target->part, gWorld->usedItem->amount + 0x100, 0xC8);
+            status_try_heavy(target->part, 0xC8);
             break;
         case 13: /* stat boost B */
             effect_spawn_at(0xCB, target->posX / 0x100, target->posY / 0x100 + 2, target->posZ / 0x100 - 2,
                             target);
-            anim_set_motion_b(target->part, gWorld->usedItem->amount + 0x100, 0xC8);
-            anim_chance_start(target->part, 0xC8);
+            status_change_def(target->part, gWorld->usedItem->amount + 0x100, 0xC8);
+            status_try_light(target->part, 0xC8);
             break;
         default:
             actor_release(item);

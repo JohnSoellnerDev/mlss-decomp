@@ -594,13 +594,13 @@ void item_take_effect(struct Actor *self)
             target->part->hp = points;
             break;
         case ITEM_KIND_CURE:
-            anim_stop_mode(target->part);
-            anim_bit100_release(target->part);
-            anim_end_mode(target->part);
-            anim_bit8_scale10a(target->part);
-            anim_bit20_scale10c(target->part);
-            anim_bit80_scale11c(target->part);
-            anim_clear_high_bits(target->part);
+            status_end_poison(target->part);
+            status_end_down(target->part);
+            status_end_weight(target->part);
+            status_end_pow_down(target->part);
+            status_end_def_down(target->part);
+            status_end_speed_down(target->part);
+            status_end_sealed(target->part);
             break;
         case ITEM_KIND_HEAL_BP:
             points = menu_cursor_pos(target->part->bp, target->part->maxBp, gWorld->usedItem->amount);
@@ -621,14 +621,14 @@ void item_take_effect(struct Actor *self)
         case ITEM_KIND_BOOST_A:
             effect_spawn_at(0xCB, target->posX / 0x100, target->posY / 0x100 + 2, target->posZ / 0x100 - 2,
                             target);
-            anim_set_motion_a(target->part, gWorld->usedItem->amount + 0x100, 200);
-            anim_bit400_step(target->part, 200);
+            status_change_pow(target->part, gWorld->usedItem->amount + 0x100, 200);
+            status_try_heavy(target->part, 200);
             break;
         case ITEM_KIND_BOOST_B:
             effect_spawn_at(0xCB, target->posX / 0x100, target->posY / 0x100 + 2, target->posZ / 0x100 - 2,
                             target);
-            anim_set_motion_b(target->part, gWorld->usedItem->amount + 0x100, 200);
-            anim_chance_start(target->part, 200);
+            status_change_def(target->part, gWorld->usedItem->amount + 0x100, 200);
+            status_try_light(target->part, 200);
             break;
         default:
             actor_release(self);

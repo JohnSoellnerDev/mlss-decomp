@@ -175,9 +175,9 @@ s32 slot_get_field(void *unused0, s16 slotIdx, s32 field)
 u32 world_frame_index(struct BattleScript *owner)
 {
     struct Actor *entry;
-    if (gWorld->statusObj == NULL)
+    if (gWorld->commandRing == NULL)
         return -1;
-    entry = gWorld->commandBlocks[gWorld->statusObj->index];
+    entry = gWorld->commandBlocks[gWorld->commandRing->index];
     if (entry == NULL)
         return -1;
     if (gWorld->active->body.target != NULL)
@@ -205,9 +205,9 @@ u32 world_frame_index(struct BattleScript *owner)
 u32 world_frame_index_b(struct BattleScript *owner)
 {
     struct Actor *entry;
-    if (gWorld->statusObj == NULL)
+    if (gWorld->commandRing == NULL)
         return -1;
-    entry = gWorld->commandBlocks[gWorld->statusObj->index];
+    entry = gWorld->commandBlocks[gWorld->commandRing->index];
     if (entry == NULL)
         return -1;
     if (gWorld->active->body.target != NULL)
@@ -453,9 +453,9 @@ void set_cur_flags_both(u32 bits)
 void set_world_flag0(u8 active)
 {
     if (active != 0)
-        update_slot_markers();
+        dodge_signs_update();
     else
-        release_slot_objects();
+        dodge_signs_release();
     gWorld->turnFlags.bits.canDodge = active;
 }
 
@@ -1158,11 +1158,11 @@ u32 world_cmds_cmd_world_mode(void *obj, void *unused, u32 *args)
     case 0:
         if (args[0] != 0)
         {
-            spawn_slot_markers();
+            hp_panels_create();
         }
         else
         {
-            set_mark_callbacks();
+            hp_panels_close();
         }
         break;
     case 1:
@@ -1172,21 +1172,21 @@ u32 world_cmds_cmd_world_mode(void *obj, void *unused, u32 *args)
         gWorld->displayFlags.bits.hidePanels = args[0] == 0;
         if (args[0] != 0)
         {
-            update_slot_markers();
+            dodge_signs_update();
         }
         else
         {
-            release_slot_objects();
+            dodge_signs_release();
         }
         break;
     case 3:
         if (args[0] != 0)
         {
-            start_timer_display();
+            hint_window_open();
         }
         else
         {
-            release_timer_tiles();
+            hint_window_close();
         }
         break;
     case 4:
@@ -1296,13 +1296,13 @@ u32 cmd_flag_op(struct BattleScript *obj, struct ScriptThread *thread, u32 *p)
         break;
     case 2:
         set_text_ptrs(p[0]);
-        if (gWorld->voiceTask != NULL)
+        if (gWorld->hintWindow != NULL)
         {
-            voice_message_step(gWorld->voiceTask);
+            hint_window_change_text(gWorld->hintWindow);
         }
         else
         {
-            start_timer_display();
+            hint_window_open();
         }
         break;
     }

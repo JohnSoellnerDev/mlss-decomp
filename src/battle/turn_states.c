@@ -64,18 +64,18 @@ void world_begin_scene(struct TaskNode *task)
     {
         hero = gWorld->fig[1];
         if (hero->gearEffect[0] == GEAR_EFFECT_POW_UP)
-            anim_set_motion_a(hero, 0x180, 200);
+            status_change_pow(hero, 0x180, 200);
         if (hero->gearEffect[1] == GEAR_EFFECT_DEF_UP)
-            anim_set_motion_b(hero, 0x180, 200);
+            status_change_def(hero, 0x180, 200);
         gWorld->ko.bits.turnOrder = hero->gearEffect[1] == GEAR_EFFECT_AFTER_MARIO    ? 1
                                     : hero->gearEffect[1] == GEAR_EFFECT_BEFORE_MARIO ? 2
                                                                                       : 0;
     }
     hero = gWorld->fig[0];
     if (hero->gearEffect[0] == GEAR_EFFECT_POW_UP)
-        anim_set_motion_a(hero, 0x180, 200);
+        status_change_pow(hero, 0x180, 200);
     if (hero->gearEffect[1] == GEAR_EFFECT_DEF_UP)
-        anim_set_motion_b(hero, 0x180, 200);
+        status_change_def(hero, 0x180, 200);
     listCount = 0;
     slotList = gWorld->items;
     slotFlags = gParty->items;
@@ -247,10 +247,10 @@ void state_select_target(struct TaskNode *task)
             target->status &= ~STATUS_WEIGHT;
             break;
         case 1:
-            anim_chance_start(target, 200);
+            status_try_light(target, 200);
             break;
         case 2:
-            anim_bit400_step(target, 200);
+            status_try_heavy(target, 200);
             break;
         }
         target->turns.bits.weight = 0;
@@ -259,11 +259,11 @@ void state_select_target(struct TaskNode *task)
     target->attackFlags.bits.hadTurn = 1;
     target->turnCount++;
     task->fn = state_start;
-    spawn_slot_markers();
+    hp_panels_create();
     task->step = 0;
     if (target->id < 0)
     {
-        release_slot_objects();
+        dodge_signs_release();
         if (target->gearEffect[1] == GEAR_EFFECT_HP_REGEN)
             task->step = 1;
         if (target->gearEffect[0] == GEAR_EFFECT_BP_REGEN)
@@ -304,7 +304,7 @@ void state_start(struct TaskNode *owner)
         battler->turns.bits.down = left;
         if ((left & 7) == 0)
         {
-            anim_bit100_release(battler);
+            status_end_down(battler);
             gWorkBuf->savedState = owner->fn;
             owner->fn = state_call_saved_if_flag;
         }
@@ -490,7 +490,7 @@ void state_update_bits(struct TaskNode *owner)
             {
                 battler->turns.bits.statusEnds = 1;
             }
-            anim_stop_mode(battler);
+            status_end_poison(battler);
         }
     }
     if (battler->turns.word & TURNS_WEIGHT)
@@ -501,7 +501,7 @@ void state_update_bits(struct TaskNode *owner)
         if ((left & 7) == 0)
         {
             battler->turns.bits.weight = 1;
-            anim_end_mode(battler);
+            status_end_weight(battler);
         }
     }
     if (battler->status & STATUS_NO_TURN)
@@ -588,7 +588,7 @@ void state_setup_menu(struct TaskNode *owner)
 
     if (gWorld->displayFlags.bits.heroJumps)
         return;
-    release_slot_objects();
+    dodge_signs_release();
     if (gWorld->ko.bits.hero)
     {
         body = &gWorld->fig[0]->body;
@@ -741,7 +741,7 @@ void state_select_targets(struct TaskNode *obj)
         other = gWorld->slots[i];
         if (&other->body != NULL && ACTOR_ACTIVE(&other->body))
         {
-            anim_ensure_pose(other);
+            part_cache_front_sprite(other);
             if (other->id == PART_ID_LUIGI)
                 has_hero_b = 1;
             else if (other->id == PART_ID_MARIO)
@@ -945,7 +945,7 @@ void figure_status_enter(struct TaskNode *owner)
     MEM_COPY(map_table_palette(0xF), OBJ_PALETTE(14), 0x20);
     // The palette shadow changed.
     gSys.objPalDirty |= 0x4000;
-    create_status_objects();
+    hint_window_open_sliding();
     owner->fn = hero_select_begin;
 }
 
@@ -954,7 +954,7 @@ void hero_select_begin(struct TaskNode *owner)
     s32 hero;
     s32 k;
     u32 pick;
-    place_at_active(0xF);
+    cursor_point_at_active(0xF);
     hero = ~gWorld->active->id;
     gWorld->commandCursor = CURSOR_AWAY;
     {
@@ -1036,8 +1036,8 @@ void hero_select_begin(struct TaskNode *owner)
     gWorld->targetSlot = gWorld->lastTarget[hero];
     gWorld->blockRadius = 0;
     gWorld->blockAngle = 0x7F;
-    setup_status_panel();
-    set_status_entry(gWorld->commandCount, gWorld->commands, 0);
+    info_line_open();
+    command_ring_show(gWorld->commandCount, gWorld->commands, 0);
     gWorld->menuMode = 0;
     gWorld->active->body.touchFlags.menu.inList = 0;
     owner->fn = hero_select_step;
@@ -1066,17 +1066,17 @@ void hero_select_step(struct TaskNode *owner)
     u8 command;
     void (*next_state)(struct TaskNode *);
 
-    hero_select_input();
-    cursor = status_cursor_step(gWorld->commandCursor, gWorld->commandCount);
+    bros_jump_by_buttons();
+    cursor = command_ring_move_cursor(gWorld->commandCursor, gWorld->commandCount);
     gWorld->command = gWorld->commands[cursor];
     command = gWorld->command;
     if (cursor != gWorld->commandCursor)
     {
         gWorld->commandCursor = cursor;
-        show_slot4_text_left((void *)((u32 *)gStatusTable[gSys.lang])[command]);
+        info_line_show((void *)((u32 *)gStatusTable[gSys.lang])[command]);
         gWorld->brosAttackRows = NULL;
     }
-    if (slot_marker_step(cursor) == 0)
+    if (command_block_check_hit(cursor) == 0)
     {
         return;
     }
@@ -1087,9 +1087,9 @@ void hero_select_step(struct TaskNode *owner)
         {
             gWorld->active->body.touchFlags.menu.inList = 1;
             set_world_mode_byte(1);
-            set_world_effect(LIST_SOLO);
+            list_window_show(LIST_SOLO);
             owner->fn = hero_select_cursor;
-            release_slot4_tiles();
+            info_line_release();
         }
         else
         {
@@ -1100,10 +1100,10 @@ void hero_select_step(struct TaskNode *owner)
     case COMMAND_BROS:
         gWorld->active->body.touchFlags.menu.inList = 1;
         set_world_mode_byte(3);
-        set_world_effect(LIST_BROS);
+        list_window_show(LIST_BROS);
         gWorld->brosAttackRows =
             (gWorld->active == gWorld->slots[SLOT_MARIO]) ? gMarioBrosAttacks : gLuigiBrosAttacks;
-        queue_obj_upload_entry();
+        bros_level_icon_load();
         owner->fn = hero_select_pick_step;
         break;
     case COMMAND_ITEM:
@@ -1111,12 +1111,12 @@ void hero_select_step(struct TaskNode *owner)
         gWorld->itemCursor |= CURSOR_AWAY;
         set_world_mode_byte(6);
         owner->fn = hero_select_frame;
-        set_world_effect(LIST_ITEMS);
-        queue_mark_display();
+        list_window_show(LIST_ITEMS);
+        hp_panel_load_tiles();
         break;
     case COMMAND_FLEE:
-        state_status_release(gWorld->statusObj);
-        release_marker_object();
+        command_ring_close(gWorld->commandRing);
+        cursor_release();
         command &= gWorld->ko.byte;
         next_state = state_setup_menu;
         if (command == 0)
@@ -1125,15 +1125,15 @@ void hero_select_step(struct TaskNode *owner)
         }
         owner->fn = next_state;
         owner->obj = state_wait_free_slots;
-        release_slot4_tiles();
+        info_line_release();
         return;
     default:
         return;
     }
-    set_status_word();
+    command_block_hop();
 }
 
-/* Confirms the hero's target: when pick_target_by_input is done, takes the figure on side 2 under the
+/* Confirms the hero's target: when target_pick_by_dpad is done, takes the figure on side 2 under the
  * target cursor (or else the leftmost one), shows its name, stores the target, and sets the hero's
  * animation row from the chosen command in attackFlags bits 0-4. Animation tables: gMarioSoloAttacks
  * is Mario's (list[6]), gLuigiSoloAttacks Luigi's. */
@@ -1150,7 +1150,7 @@ void hero_select_target(void)
     const struct Attack *attack;
 
     hero = gWorld->active;
-    if (pick_target_by_input(hero, 2) != 0)
+    if (target_pick_by_dpad(hero, 2) != 0)
     {
         target = NULL;
         i = 0;
@@ -1173,11 +1173,11 @@ void hero_select_target(void)
         }
         gWorld->target = &target->body;
         hero->body.target = &target->body;
-        show_slot4_text_centered((void *)(*(*(u32 ***)target->template)[gSys.lang]));
-        status_anim_start();
-        set_status_entry(1, NULL, 0);
-        clear_world_effect();
-        refresh_world_object(target, 0xD);
+        info_line_show_centered((void *)(*(*(u32 ***)target->template)[gSys.lang]));
+        command_block_take_out();
+        command_ring_show(1, NULL, 0);
+        list_window_close();
+        cursor_point_at_part(target, 0xD);
         set_world_mode_byte(2);
         /* the chosen command (command, bits 0-6) becomes the hero's animation row, bits 0-4 of attackFlags */
         animRow = gWorld->soloAttack & 0x7F;
@@ -1199,7 +1199,7 @@ void hero_select_target(void)
     }
 }
 
-/* Hero-select cursor step. When status_cursor_step returns a row other than the stored one, the
+/* Hero-select cursor step. When command_ring_move_cursor returns a row other than the stored one, the
    choice is confirmed: the active figure leaves its busy state, is placed back at its spot and the
    menu returns to hero_select_step. Otherwise the up/down keys move the selection over the rows
    (wrapping), the marker follows it, and a press on a row sends the figure to pick a target or plays
@@ -1213,8 +1213,8 @@ void hero_select_cursor(struct TaskNode *owner)
     if (!gWorld->hitFlags.bits.blocksKeys && (gSys.keys[0].pressed & 0x300))
         play_sound(0x15F, -1);
     active = gWorld->active;
-    hero_select_input();
-    cursor = status_cursor_step(gWorld->commandCursor, gWorld->commandCount);
+    bros_jump_by_buttons();
+    cursor = command_ring_move_cursor(gWorld->commandCursor, gWorld->commandCount);
     if (cursor != (gWorld->commandCursor & CURSOR_ENTRY))
     {
         struct Actor *body = &active->body;
@@ -1226,8 +1226,8 @@ void hero_select_cursor(struct TaskNode *owner)
             sprite_set_action(body, 1, 0, 0);
         active->body.touchFlags.menu.inList = 0;
         body->target = NULL;
-        clear_world_effect();
-        place_at_active(0xF);
+        list_window_close();
+        cursor_point_at_active(0xF);
         gWorld->soloAttack = 0xFF;
         gWorld->soloCursor |= CURSOR_AWAY;
         gWorld->commandCursor = cursor | CURSOR_AWAY;
@@ -1258,12 +1258,12 @@ void hero_select_cursor(struct TaskNode *owner)
         if (cursor != gWorld->soloCursor)
         {
             gWorld->soloCursor = cursor;
-            update_slot_marker(
+            cursor_place_in_list(
                 cursor, LIST_SOLO,
                 ((u8)((gWorld->active->status >> STATUS_SEALED_SHIFT) >> gWorld->soloAttack) ^ 1) & 1, 0);
-            gWorld->cursorObj->sprite->priority.byte = 0;
+            gWorld->cursor->sprite->priority.byte = 0;
         }
-        if (slot_marker_step(gWorld->commandCursor & CURSOR_ENTRY) > 0)
+        if (command_block_check_hit(gWorld->commandCursor & CURSOR_ENTRY) > 0)
         {
             if (((u8)((gWorld->active->status >> STATUS_SEALED_SHIFT) >> gWorld->soloAttack) ^ 1) & 1)
                 hero_select_target();
@@ -1288,8 +1288,8 @@ void hero_select_pick_step(struct TaskNode *owner)
     s32 need;
 
     active = gWorld->active;
-    hero_select_input();
-    cursor = status_cursor_step(gWorld->commandCursor, gWorld->commandCount);
+    bros_jump_by_buttons();
+    cursor = command_ring_move_cursor(gWorld->commandCursor, gWorld->commandCount);
     if (cursor != (gWorld->commandCursor & CURSOR_ENTRY))
     {
         struct Actor *body = &active->body;
@@ -1300,8 +1300,8 @@ void hero_select_pick_step(struct TaskNode *owner)
         if (body->sprite->anim == 0xE)
             sprite_set_action(body, 1, 0, 0);
         body->target = NULL;
-        clear_world_effect();
-        place_at_active(0xF);
+        list_window_close();
+        cursor_point_at_active(0xF);
         gWorld->brosAttack = 0xFF;
         gWorld->brosCursor |= CURSOR_AWAY;
         gWorld->commandCursor = cursor | CURSOR_AWAY;
@@ -1372,21 +1372,21 @@ void hero_select_pick_step(struct TaskNode *owner)
         }
         if (cost != 0)
             cost = scaled_cost(cost);
-        update_slot_marker(cursor, LIST_BROS,
-                           ((u8)((gWorld->active->status >> STATUS_SEALED_SHIFT) >> kind) ^ 1) & 1, cost);
-        gWorld->cursorObj->sprite->priority.byte = 0;
-        show_slot4_text_left((void *)row->text[gSys.lang][1]);
-        upload_obj_tiles((u16)level);
+        cursor_place_in_list(cursor, LIST_BROS,
+                             ((u8)((gWorld->active->status >> STATUS_SEALED_SHIFT) >> kind) ^ 1) & 1, cost);
+        gWorld->cursor->sprite->priority.byte = 0;
+        info_line_show((void *)row->text[gSys.lang][1]);
+        bros_level_icon_show((u16)level);
     }
     else if (level != oldLevel)
     {
         gWorld->turnFlags.bits.brosLevel = level;
         gWorld->brosLevels = (gWorld->brosLevels & ~(3 << (sel * 2))) | (level << (sel * 2));
-        set_world_effect(LIST_BROS);
-        upload_obj_tiles((u16)level);
+        list_window_show(LIST_BROS);
+        bros_level_icon_show((u16)level);
     }
-    tile_upload_step(level);
-    if (slot_marker_step(gWorld->commandCursor & CURSOR_ENTRY) <= 0)
+    bros_level_icon_step(level);
+    if (command_block_check_hit(gWorld->commandCursor & CURSOR_ENTRY) <= 0)
         return;
 
     need = level <= 1 ? row->costEarly : row->cost;
@@ -1396,7 +1396,7 @@ void hero_select_pick_step(struct TaskNode *owner)
 
         if (sel > 2 ? !(bits & (sel <= 5 ? 2 : 4)) : (bits ^ 1) & 1)
         {
-            if (pick_target_by_input(active, 2) != 0)
+            if (target_pick_by_dpad(active, 2) != 0)
             {
                 struct ActorPart *best;
                 struct ActorPart *obj;
@@ -1423,11 +1423,11 @@ void hero_select_pick_step(struct TaskNode *owner)
                 }
                 gWorld->target = &best->body;
                 active->body.target = &best->body;
-                show_slot4_text_centered((void *)(*(*(u32 ***)best->template)[gSys.lang]));
-                clear_world_effect();
-                refresh_world_object(best, 0xD);
-                status_anim_start();
-                set_status_entry(1, NULL, 0);
+                info_line_show_centered((void *)(*(*(u32 ***)best->template)[gSys.lang]));
+                list_window_close();
+                cursor_point_at_part(best, 0xD);
+                command_block_take_out();
+                command_ring_show(1, NULL, 0);
                 set_world_mode_byte(5);
                 active->attackFlags.bits.attack = sel + 3;
                 gWorld->targetMode = SIDE_ENEMY;
@@ -1491,8 +1491,8 @@ void hero_select_frame(struct TaskNode *owner)
     if (!gWorld->hitFlags.bits.blocksKeys && (gSys.keys[0].pressed & 0x300))
         play_sound(0x15F, -1);
     active = gWorld->active;
-    hero_select_input();
-    cursor = status_cursor_step(gWorld->commandCursor, gWorld->commandCount);
+    bros_jump_by_buttons();
+    cursor = command_ring_move_cursor(gWorld->commandCursor, gWorld->commandCount);
     if (cursor != (gWorld->commandCursor & CURSOR_ENTRY))
     {
         struct Actor *body = &active->body;
@@ -1503,10 +1503,10 @@ void hero_select_frame(struct TaskNode *owner)
         if (body->sprite->anim == 0xE)
             sprite_set_action(body, 1, 0, 0);
         body->target = NULL;
-        clear_world_effect();
-        place_at_active(0xF);
+        list_window_close();
+        cursor_point_at_active(0xF);
         for (j = 0; j < 2; j++)
-            set_mark_state(j, 0);
+            hp_panel_set_mode(j, 0);
         gWorld->item = 0xFF;
         gWorld->commandCursor = cursor | CURSOR_AWAY;
         set_world_mode_byte(0);
@@ -1540,16 +1540,16 @@ void hero_select_frame(struct TaskNode *owner)
         switch (gWorld->usedItem->kind)
         {
         case ITEM_KIND_HEAL_HP:
-            set_mark_state(0, 2);
-            set_mark_state(1, 2);
+            hp_panel_set_mode(0, 2);
+            hp_panel_set_mode(1, 2);
             break;
         case ITEM_KIND_HEAL_BP:
-            set_mark_state(0, 1);
-            set_mark_state(1, 1);
+            hp_panel_set_mode(0, 1);
+            hp_panel_set_mode(1, 1);
             break;
         default:
-            set_mark_state(0, 0);
-            set_mark_state(1, 0);
+            hp_panel_set_mode(0, 0);
+            hp_panel_set_mode(1, 0);
             break;
         }
     }
@@ -1558,11 +1558,11 @@ void hero_select_frame(struct TaskNode *owner)
         register u8 zero asm("r0");
 
         gWorld->itemCursor = cursor;
-        update_slot_marker(cursor, LIST_ITEMS, 1, 0);
-        gWorld->cursorObj->sprite->priority.byte = zero = 0;
-        show_slot4_text_left(gItemTable[item].names[gSys.lang][1]);
+        cursor_place_in_list(cursor, LIST_ITEMS, 1, 0);
+        gWorld->cursor->sprite->priority.byte = zero = 0;
+        info_line_show(gItemTable[item].names[gSys.lang][1]);
     }
-    markStep = slot_marker_step(gWorld->commandCursor & CURSOR_ENTRY);
+    markStep = command_block_check_hit(gWorld->commandCursor & CURSOR_ENTRY);
     if (gParty->items[item] == 0 || markStep <= 0)
         return;
 
@@ -1711,21 +1711,21 @@ void hero_select_frame(struct TaskNode *owner)
             return;
         }
 
-        status_anim_start();
-        set_status_entry(1, NULL, 0);
-        clear_world_effect();
+        command_block_take_out();
+        command_ring_show(1, NULL, 0);
+        list_window_close();
         if (target != NULL)
         {
             if (gWorld->targetMode & TARGET_BOTH)
-                show_slot4_text_centered(gStatusTextTable[gSys.lang][2]);
+                info_line_show_centered(gStatusTextTable[gSys.lang][2]);
             else if (target->id < 0)
-                show_slot4_text_centered(gStatusTextTable[gSys.lang][~target->id]);
+                info_line_show_centered(gStatusTextTable[gSys.lang][~target->id]);
             else
-                show_slot4_text_centered((void *)(*target->template->names[gSys.lang]));
+                info_line_show_centered((void *)(*target->template->names[gSys.lang]));
             if (target->body.mode.bits.side == SIDE_HERO)
-                refresh_world_object(target, 0x11);
+                cursor_point_at_part(target, 0x11);
             else
-                refresh_world_object(target, 0xD);
+                cursor_point_at_part(target, 0xD);
         }
         set_world_mode_byte(7);
         active->attackFlags.bits.attack = 0x1F;
@@ -1820,7 +1820,7 @@ void hero_marker_sync(void)
    state_hero_menu_plain. */
 void hero_marker_create(struct TaskNode *owner)
 {
-    struct StatusTask *panel;
+    struct CommandRing *panel;
     struct SpriteNode *node;
     struct ActorPart **figSlot;
     struct ActorPart *fig;
@@ -1830,7 +1830,7 @@ void hero_marker_create(struct TaskNode *owner)
     u32 mode;
     s32 i;
 
-    if (gWorld->cursorObj->motionLeft != 0)
+    if (gWorld->cursor->motionLeft != 0)
         return;
     figSlot = gWorld->slots;
     gWorld->targetMarks = draw_node_take();
@@ -1861,7 +1861,7 @@ void hero_marker_create(struct TaskNode *owner)
         gWorld->targetMarks->chain = node;
     }
     hero_marker_sync();
-    panel = gWorld->statusObj;
+    panel = gWorld->commandRing;
     panel->index = 0;
     panel->hopSpeed = 0;
     if (gWorld->targetMode & TARGET_BOTH)
@@ -1869,12 +1869,12 @@ void hero_marker_create(struct TaskNode *owner)
         cand = other_active_hero(gWorld->active);
         if (cand != NULL)
         {
-            sprite = sprite_create(0x7001, gWorld->cursorObj->sprite->anim, 2, 1);
+            sprite = sprite_create(0x7001, gWorld->cursor->sprite->anim, 2, 1);
             sprite_show(sprite);
             sprite->x = (cand->body.baseX / 0x100) + 0x20;
             sprite->y = (cand->body.baseY / 0x100) - 4;
-            sprite->frame = gWorld->cursorObj->sprite->frame;
-            sprite->frameTime = gWorld->cursorObj->sprite->frameTime + 1;
+            sprite->frame = gWorld->cursor->sprite->frame;
+            sprite->frameTime = gWorld->cursor->sprite->frameTime + 1;
             gWorld->markerSprite = sprite;
         }
         owner->fn = state_hero_menu_marker;
@@ -1897,14 +1897,14 @@ void state_hero_menu_plain(struct TaskNode *owner)
 
     fig = gWorld->active;
     target = fig->body.target;
-    pick_target_by_input(fig, gWorld->targetMode);
+    target_pick_by_dpad(fig, gWorld->targetMode);
     if (target != fig->body.target)
     {
         target = fig->body.target;
         if (target == NULL)
         {
-            show_slot4_text_centered(gHeroMenuTextA[gSys.lang][0]);
-            place_at_active(0xF);
+            info_line_show_centered(gHeroMenuTextA[gSys.lang][0]);
+            cursor_point_at_active(0xF);
             gWorld->active->body.touchFlags.menu.inList = 0;
         }
         else
@@ -1918,16 +1918,16 @@ void state_hero_menu_plain(struct TaskNode *owner)
 
                 if (hero != -1)
                     text++;
-                show_slot4_text_centered(*text);
+                info_line_show_centered(*text);
             }
             else
             {
-                show_slot4_text_centered((void *)(*(*((u32 ***)owner28->template))[gSys.lang]));
+                info_line_show_centered((void *)(*(*((u32 ***)owner28->template))[gSys.lang]));
             }
             if (target->mode.bits.side == SIDE_HERO)
-                refresh_world_object(target->part, 0x11);
+                cursor_point_at_part(target->part, 0x11);
             else
-                refresh_world_object(target->part, 0xD);
+                cursor_point_at_part(target->part, 0xD);
             gWorld->active->body.touchFlags.menu.inList = 1;
         }
         hero_marker_sync();
@@ -2057,16 +2057,16 @@ void state_hero_menu_plain(struct TaskNode *owner)
                 gWorld->slots[i]->turns.bits.poseCached = 0;
             gWorld->ko.bits.marksHeld = 1;
         }
-        state_status_release(gWorld->statusObj);
-        release_marker_object();
-        spawn_linked_children();
-        spawn_timer_child();
+        command_ring_close(gWorld->commandRing);
+        cursor_release();
+        info_line_start_slide_out();
+        hint_window_start_slide_out();
         menu_palette_borrow();
         return;
     }
 
-    hero_select_input();
-    i = slot_marker_step(0);
+    bros_jump_by_buttons();
+    i = command_block_check_hit(0);
     if (gWorld->turnFlags.bits.noCancel)
         return;
     if (i >= 0 && !(gSys.keys[1].pressed & 0x300))
@@ -2080,10 +2080,10 @@ void state_hero_menu_plain(struct TaskNode *owner)
         {
             gWorld->soloCursor |= CURSOR_AWAY;
             set_world_mode_byte(1);
-            set_world_effect(LIST_SOLO);
-            release_slot4_tiles();
-            status_anim_wait();
-            set_status_entry(gWorld->commandCount, gWorld->commands, 0);
+            list_window_show(LIST_SOLO);
+            info_line_release();
+            command_block_put_back();
+            command_ring_show(gWorld->commandCount, gWorld->commands, 0);
             gWorkBuf->savedState = hero_select_cursor;
             owner->fn = state_free_saved_list;
         }
@@ -2091,12 +2091,12 @@ void state_hero_menu_plain(struct TaskNode *owner)
         {
             actor->touchFlags.menu.inList = 0;
             fig->body.target = NULL;
-            place_at_active(0xF);
+            cursor_point_at_active(0xF);
             gWorld->soloAttack = 0xFF;
             gWorld->commandCursor |= CURSOR_AWAY;
             set_world_mode_byte(0);
-            status_anim_wait();
-            set_status_entry(gWorld->commandCount, gWorld->commands, 0);
+            command_block_put_back();
+            command_ring_show(gWorld->commandCount, gWorld->commands, 0);
             gWorkBuf->savedState = hero_select_step;
             owner->fn = state_free_saved_list;
         }
@@ -2104,25 +2104,25 @@ void state_hero_menu_plain(struct TaskNode *owner)
     case COMMAND_BROS:
         gWorld->brosCursor |= CURSOR_AWAY;
         set_world_mode_byte(3);
-        set_world_effect(LIST_BROS);
-        status_anim_wait();
-        set_status_entry(gWorld->commandCount, gWorld->commands, 0);
-        queue_obj_upload_entry();
+        list_window_show(LIST_BROS);
+        command_block_put_back();
+        command_ring_show(gWorld->commandCount, gWorld->commands, 0);
+        bros_level_icon_load();
         gWorkBuf->savedState = hero_select_pick_step;
         owner->fn = state_free_saved_list;
         break;
     case COMMAND_ITEM:
         gWorld->itemCursor |= CURSOR_AWAY;
         set_world_mode_byte(6);
-        set_world_effect(LIST_ITEMS);
-        status_anim_wait();
-        set_status_entry(gWorld->commandCount, gWorld->commands, 0);
+        list_window_show(LIST_ITEMS);
+        command_block_put_back();
+        command_ring_show(gWorld->commandCount, gWorld->commands, 0);
         gWorkBuf->savedState = hero_select_frame;
         owner->fn = state_free_saved_list;
         break;
     }
     if (gWorld->commandCursor & CURSOR_AWAY)
-        setup_status_panel();
+        info_line_open();
     play_sound(0x61, -1);
 }
 
@@ -2146,30 +2146,30 @@ void state_hero_menu_marker(struct TaskNode *owner)
 
     bro = gWorld->active;
     target = bro->body.target;
-    pick_target_by_input(bro, gWorld->targetMode);
+    target_pick_by_dpad(bro, gWorld->targetMode);
     if (target != bro->body.target)
     {
         /* the target changed: update the help text, the cursor and the marker */
         target = bro->body.target;
         if (target == NULL)
         {
-            show_slot4_text_centered(gHeroMenuTextA[gSys.lang][0]);
-            place_at_active(0xF);
+            info_line_show_centered(gHeroMenuTextA[gSys.lang][0]);
+            cursor_point_at_active(0xF);
             gWorld->active->body.touchFlags.menu.inList = 0;
             if (gWorld->markerSprite != NULL)
                 sprite_hide(gWorld->markerSprite);
         }
         else
         {
-            show_slot4_text_centered(gStatusTextTable[gSys.lang][2]);
-            refresh_world_object(target->part, 0x11);
+            info_line_show_centered(gStatusTextTable[gSys.lang][2]);
+            cursor_point_at_part(target->part, 0x11);
             gWorld->active->body.touchFlags.menu.inList = 1;
             if (gWorld->markerSprite != NULL)
             {
                 sprite_show(gWorld->markerSprite);
                 gWorld->markerSprite->frame = 0;
                 /* draw the marker just above the leader's sprite */
-                gWorld->markerSprite->frameTime = gWorld->cursorObj->sprite->frameTime + 1;
+                gWorld->markerSprite->frameTime = gWorld->cursor->sprite->frameTime + 1;
             }
         }
         hero_marker_sync();
@@ -2207,17 +2207,17 @@ void state_hero_menu_marker(struct TaskNode *owner)
             for (i = 0; i < 8; i++)
                 gWorld->slots[i]->turns.bits.poseCached = 0;
             gWorld->ko.bits.marksHeld = 1;
-            state_status_release(gWorld->statusObj);
-            release_marker_object();
-            spawn_linked_children();
-            spawn_timer_child();
+            command_ring_close(gWorld->commandRing);
+            cursor_release();
+            info_line_start_slide_out();
+            hint_window_start_slide_out();
             menu_palette_borrow();
         }
     }
     else
     {
-        hero_select_input();
-        blockResult = slot_marker_step(0);
+        bros_jump_by_buttons();
+        blockResult = command_block_check_hit(0);
         if (!gWorld->turnFlags.bits.noCancel &&
             (blockResult < 0 || (gSys.keys[1].pressed & (R_BUTTON | L_BUTTON))))
         {
@@ -2232,13 +2232,13 @@ void state_hero_menu_marker(struct TaskNode *owner)
             broActor->touchFlags.menu.inList = 1;
             gWorld->itemCursor |= CURSOR_AWAY;
             set_world_mode_byte(6);
-            set_world_effect(LIST_ITEMS);
-            status_anim_wait();
-            set_status_entry(gWorld->commandCount, gWorld->commands, 0);
+            list_window_show(LIST_ITEMS);
+            command_block_put_back();
+            command_ring_show(gWorld->commandCount, gWorld->commands, 0);
             gWorkBuf->savedState = hero_select_frame;
             owner->fn = state_free_saved_list;
             if (gWorld->commandCursor & CURSOR_AWAY)
-                setup_status_panel();
+                info_line_open();
             play_sound(0x61, -1);
         }
     }

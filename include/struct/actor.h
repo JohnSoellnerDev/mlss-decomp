@@ -797,7 +797,7 @@ struct Actor
     s8 ofsZ; /* height of its top above posZ: number popups and markers are raised by it */
     u8 defMode; /* the mode sprite_set_action uses when it is given none */
     s8 biasX;
-    /* the status its next hit inflicts (bits of ActorPart.status, 0: none), and what anim_dispatch gets with it;
+    /* the status its next hit inflicts (bits of ActorPart.status, 0: none), and what status_inflict gets with it;
      * actor_spawn copies them from the owner's object */
     u16 hitStatus;
     u16 statusExtra;

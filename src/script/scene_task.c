@@ -1045,11 +1045,11 @@ u32 entry_value_command(struct BattleScript *owner, void *unused, u32 *args)
         }
         else if (idx == 0x10)
         {
-            obj = gWorld->cursorObj->sprite;
+            obj = gWorld->cursor->sprite;
         }
         else if (idx <= 0x12)
         {
-            obj = gWorld->slotObjs[idx - 0x11]->obj;
+            obj = gWorld->dodgeSigns[idx - 0x11]->obj;
         }
         else if (idx == 0x13)
         {

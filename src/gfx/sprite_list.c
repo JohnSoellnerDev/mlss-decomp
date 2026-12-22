@@ -462,7 +462,7 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 
     gWorld->savedPart.hp = part->hp;
     gWorld->savedPart.bp = part->bp;
     gWorld->savedPart.turns.bits.dropState = part->turns.bits.dropState;
-    anim_copy_state(part, &gWorld->savedPart);
+    status_copy(part, &gWorld->savedPart);
     part_release(part);
     part_leave_ring(part);
     MEM_FILL(0, part, 0x130);
@@ -615,7 +615,7 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 
         part->attackFlags.bits.hadTurn = gWorld->savedPart.attackFlags.bits.hadTurn;
         part->bp = gWorld->savedPart.bp;
         part->turns.bits.dropState = gWorld->savedPart.turns.bits.dropState;
-        anim_copy_state(&gWorld->savedPart, part);
+        status_copy(&gWorld->savedPart, part);
     }
     if (part->body.mode.bits.side == 1)
         gWorld->heroesLeft++;
@@ -627,22 +627,22 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 
         switch (part->gearEffect[1])
         {
         case GEAR_EFFECT_LIGHT:
-            anim_chance_start(part, 0xC8);
+            status_try_light(part, 0xC8);
             part->turns.bits.weight = 0;
             break;
         case GEAR_EFFECT_HEAVY:
-            anim_bit400_step(part, 0xC8);
+            status_try_heavy(part, 0xC8);
             part->turns.bits.weight = 0;
             break;
         case GEAR_EFFECT_RANDOM_WEIGHT:
             switch (rand_below(3, mt19937_next()))
             {
             case 0:
-                anim_chance_start(part, 0xC8);
+                status_try_light(part, 0xC8);
                 part->turns.bits.weight = 0;
                 break;
             case 1:
-                anim_bit400_step(part, 0xC8);
+                status_try_heavy(part, 0xC8);
                 part->turns.bits.weight = 0;
                 break;
             }

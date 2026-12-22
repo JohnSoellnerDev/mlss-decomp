@@ -67,7 +67,7 @@ union ActorPartBattleFlagsByte
     struct ActorPartBattleFlagsBits bits;
 } __attribute__((packed));
 
-/* The statuses a battler is under (ActorPart.status); anim_dispatch inflicts them. Poison replaces poison, raised and
+/* The statuses a battler is under (ActorPart.status); status_inflict inflicts them. Poison replaces poison, raised and
  * lowered replace each other, heavy and light cancel out. */
 enum BattleStatus
 {
@@ -115,7 +115,7 @@ struct ActorPartTurns
     u32 down : 3; /* STATUS_NO_TURN */
     u32 weight : 3; /* STATUS_WEIGHT; 0 when it comes from the worn gear */
     u32 sealed : 3; /* STATUS_SEALED */
-    u32 statusEnds : 1; /* a task plays the end of a status (anim_bit100_release, anim_stop_mode) */
+    u32 statusEnds : 1; /* a task plays the end of a status (status_end_down, status_end_poison) */
     u32 poseCached : 1; /* lowestPose is set */
     u32 dropState : 2; /* not 0: the item drop roll is done */
     u32 unused25 : 7;
@@ -221,7 +221,7 @@ struct ActorPart
     s8 level;
     s16 hp; /* 0 once the actor is finished (thunder_adv_blasted_land stops it then) */
     s16 maxHp;
-    s16 shownHp; /* what the counter on the screen shows while it rolls (draw_panel_values) */
+    s16 shownHp; /* what the counter on the screen shows while it rolls (hp_panel_draw) */
     s16 bp;
     s16 maxBp;
     s16 shownBp;

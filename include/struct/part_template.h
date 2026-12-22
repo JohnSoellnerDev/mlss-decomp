@@ -22,7 +22,7 @@ struct PartSetup
     s8 markY;
 };
 
-/* How the heroes get out of an attack's way; both heroes' marks show the button (update_slot_markers) */
+/* How the heroes get out of an attack's way; both heroes' marks show the button (dodge_signs_update) */
 enum DodgeKind
 {
     DODGE_NONE = 0,
@@ -58,9 +58,9 @@ struct EnemyAttack
 /* How likely the statuses are to take hold on an enemy: classes 0-3 for 0 (immune), 30, 60 and 100% */
 struct PartStatusBits
 {
-    u8 stats : 2; /* a lowered stat (gPoseKindPct) */
-    u8 poison : 2; /* STATUS_POISONED (gPoseChancePct) */
-    u8 down : 2; /* STATUS_DOWN (gAnimPhaseBasePct) */
+    u8 stats : 2; /* a lowered stat (gStatChancePct) */
+    u8 poison : 2; /* STATUS_POISONED (gPoisonChancePct) */
+    u8 down : 2; /* STATUS_DOWN (gDownChancePct) */
     u8 bit6 : 1;
     u8 mainPart : 1; /* the main part of an enemy made of several parts */
 } __attribute__((packed));

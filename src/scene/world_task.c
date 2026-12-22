@@ -87,7 +87,7 @@ void owner_release(struct Task *owner, u32 mode)
     gSys.keys[1].interval = 2;
     if (gWorld != NULL)
     {
-        release_timer_tiles();
+        hint_window_close();
         set_irq_callback(2, gWorld->frameHook);
         for (obj = gWorld->layers; obj != NULL; obj = obj->next)
         {
@@ -200,7 +200,7 @@ void world_main_frame(void)
     draw_nodes_step();
     if (gModelCtx->oamUsed != 0)
         gSortOamNodes(gModelCtx->oamNodes, gModelCtx->oamCur);
-    oam_link_slot_entries();
+    command_ring_draw_labels();
     update_world_objects();
     if (gModelCtx->oamUsed != 0)
     {

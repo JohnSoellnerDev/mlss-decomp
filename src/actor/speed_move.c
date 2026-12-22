@@ -457,7 +457,7 @@ s32 quake_ripple_touch(struct Actor *obj, struct Actor *target, s32 kind)
     roll = mt19937_next() % 100;
     if (roll <= 50 && target->part->hp != 0)
     {
-        anim_bit200_step(target->part, 200);
+        status_try_tripped(target->part, 200);
         sprite_set_action(target, 0, 0, 0);
     }
     obj->state = quake_ripple_run;

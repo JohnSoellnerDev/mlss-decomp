@@ -515,19 +515,19 @@ void swing_adv_shake(struct Actor *self)
             if (itemKind == 4)
             {
                 fxId = gItemTable[itemId & 0x7F].icon + 0x4188;
-                show_slot4_text_left(*gItemTable[itemId & 0x7F].names[gSys.lang]);
+                info_line_show(*gItemTable[itemId & 0x7F].names[gSys.lang]);
                 play_sound(0x67, -1);
             }
             else if (itemKind == 1)
             {
                 fxId = 0x4193;
-                show_slot4_text_left(*gRowTableC[itemId & 0x7F].names[gSys.lang]);
+                info_line_show(*gRowTableC[itemId & 0x7F].names[gSys.lang]);
                 play_sound(0x67, -1);
             }
             else if (itemKind == 2)
             {
                 fxId = 0x4194;
-                show_slot4_text_left(*gRowTable[itemId & 0x7F].names[gSys.lang]);
+                info_line_show(*gRowTable[itemId & 0x7F].names[gSys.lang]);
                 play_sound(0x67, -1);
             }
             if (fxId != 0)
@@ -657,7 +657,7 @@ void swing_item_end(struct Actor *self)
 
     if (mario->state == NULL && luigi->state == NULL)
     {
-        release_slot4_tiles();
+        info_line_release();
         actor_release(self);
     }
 }

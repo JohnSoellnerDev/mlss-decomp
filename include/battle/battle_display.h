@@ -12,11 +12,14 @@ struct ActorPart;
 
 /* Tasks of the battle display (World.taskList and World.lateTasks); they start like a TaskNode. */
 
-/* The status display (World.statusObj): the ring of command slots around the active bro. */
-struct StatusTask
+/* The statuses a battler can get, the jumps of the bros while they choose, and what the battle shows on top of
+ * the picture: the ring of command blocks, the lists of attacks and items, the line at the top (info_line), the
+ * scrolling hints at the bottom (hint_window), the panels with HP and BP, the signs over the bros in the
+ * enemies' turn and the target cursor. */
+struct CommandRing
 {
     struct TaskNode *next;
-    void (*fn)(struct StatusTask *);
+    void (*fn)(struct CommandRing *);
     u8 filler8[4];
     u8 *kinds;    /* kind of each slot (0x7F: kind 4, else added to base); NULL: all are kind 5 */
     s16 index;    /* the selected slot */
@@ -27,10 +30,10 @@ struct StatusTask
 };
 
 /* Moves a pool object in an arc from where it stood (start, in pixels) to its target x0, y0. */
-struct MotionTask
+struct BlockFlight
 {
     struct TaskNode *next;
-    void (*fn)(struct MotionTask *);
+    void (*fn)(struct BlockFlight *);
     struct Actor *obj;
     u8 fillerC[4];
     u16 progress; /* 0 to 0x4000 */
@@ -38,11 +41,11 @@ struct MotionTask
     s16 startY;
 };
 
-/* The voice message window (World.voiceTask). */
-struct VoiceTask
+/* The voice message window (World.hintWindow). */
+struct HintWindow
 {
     struct TaskNode *next;
-    void (*fn)(struct VoiceTask *);
+    void (*fn)(struct HintWindow *);
     u8 filler8[4];
     struct RasterNode *windowLine; /* sets the window up at its first scanline */
     u8 filler10[2];
@@ -52,11 +55,11 @@ struct VoiceTask
     s16 fits;                      /* the text is narrow enough to stay still */
 };
 
-/* One of the three list panels (World.effect). */
-struct WorldEffect
+/* One of the three list panels (World.listWindow). */
+struct ListWindow
 {
     struct TaskNode *next;
-    void (*fn)(struct WorldEffect *);
+    void (*fn)(struct ListWindow *);
     u8 *items;
     u32 kind;    /* 0-2; bit 31 set: draw it anew */
     s16 row;
@@ -65,125 +68,125 @@ struct WorldEffect
     u16 count;   /* rows */
 };
 
-s32 anim_dispatch(struct ActorPart *obj, u32 mask, s32 value, u32 extra);
-void anim_copy_state(struct ActorPart *src, struct ActorPart *dst);
-s32 anim_bit1_chance(struct ActorPart *obj, s32 chance);
-s32 anim_bit2_chance(struct ActorPart *obj, s32 chance);
-s32 anim_bit100_step(struct ActorPart *obj, s32 value);
-s32 anim_bit200_step(struct ActorPart *obj, s32 chance);
-s32 anim_bit400_step(struct ActorPart *obj, s32 chance);
-s32 anim_chance_start(struct ActorPart *obj, s32 chance);
-s32 anim_set_motion_a(struct ActorPart *obj, u16 factor, s32 chance);
-s32 anim_set_motion_b(struct ActorPart *obj, u16 factor, s32 chance);
-s32 anim_set_motion_c(struct ActorPart *obj, u16 factor, s32 chance);
-void anim_bit100_release(struct ActorPart *obj);
-void anim_end_mode(struct ActorPart *obj);
-void state_hero_marker_end(struct TaskNode *owner);
-void state_hero_marker_begin(struct TaskNode *owner);
-void state_hero_marker_end_quiet(struct TaskNode *owner);
-void state_countdown_slot(struct TaskNode *owner);
-void state_wait_ready(struct TaskNode *owner);
-void task_wait_control(struct TaskNode *owner);
-void anim_bit80_scale11c(struct ActorPart *obj);
-void anim_bit20_scale10c(struct ActorPart *obj);
-void anim_bit8_scale10a(struct ActorPart *obj);
-void anim_clear_high_bits(struct ActorPart *obj);
-void anim_stop_mode(struct ActorPart *obj);
-s32 anim_roll_bit8000(struct ActorPart *obj, s32 chance);
-s32 anim_roll_bit4000(struct ActorPart *obj, s32 chance);
-s32 anim_roll_bit2000(struct ActorPart *obj, s32 chance);
-s32 anim_roll_bit1000(struct ActorPart *obj, s32 chance);
-void anim_ensure_pose(struct ActorPart *anim);
-void anim_clear_flag_bits(struct ActorPart *obj, u32 clearMask);
-void figure_select_action(s32 slot);
-void state_figure_wait(struct TaskNode *owner);
-void state_figure_begin(struct TaskNode *owner);
-void state_figure_move(struct TaskNode *owner);
-void state_figure_limit(struct TaskNode *owner);
-void state_figure_end(struct TaskNode *owner);
-void status_slots_setup(struct StatusTask *task);
-void state_status_wait_slot(struct StatusTask *owner);
-void state_status_release(struct StatusTask *owner);
-void status_slots_update(struct StatusTask *owner);
-void oam_link_slot_entries(void);
-struct MotionTask *obj_motion_start(struct Actor *obj, s32 x, s32 y, s32 height, s32 kind);
-void state_motion_step(struct MotionTask *task);
-s32 status_cursor_step(u32 cursor, u32 count);
-s32 slot_marker_step(u32 slot);
-void draw_number_rotated(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 angle);
-void battle_display_draw_number(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 angle);
-void battle_draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 alignRight);
-void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind);
-void refresh_world_object(struct ActorPart *fig, s32 action);
-void update_slot_marker(s32 index, s32 list, s32 highlighted, s32 modeBase);
-void tile_upload_step(u16 block);
-void start_voice_message(struct VoiceTask *owner);
-void update_voice_message(struct RasterNode *owner);
-void set_world_effect(s32 kind);
-void update_world_effect_windows(void);
-void draw_world_effect_rows(struct WorldEffect *obj);
-void draw_obj_display(struct WorldEffect *list);
-void slide_window_panel(struct RasterNode *obj);
-void setup_status_panel(void);
-void create_status_objects(void);
-void retract_window_panel(struct RasterNode *obj);
-struct TaskNode *spawn_slot_marker(u32 index);
-void draw_panel_values(struct TaskNode *obj);
-void draw_counter_display(struct TaskNode *obj);
-void panel_slide_step(struct TaskNode *obj);
-void panel_slide_end(struct TaskNode *obj);
-void update_slot_display(u32 index);
-void clear_slot_entry(struct TaskNode *obj);
-void step_slot_object(struct TaskNode *obj);
-u8 pick_target_by_input(struct ActorPart *actor, s32 mode);
-void release_slot_objects(void);
-void release_slot_object(u32 index);
-struct TaskNode *world_get_slot_object(u32 index);
-void update_slot_markers(void);
-void set_slot_state(u32 state);
-void slot_mark_set_panel_callback(u32 index);
-void set_mark_callbacks(void);
-void set_mark_state(u32 index, u32 state);
-void queue_mark_display(void);
-void spawn_slot_markers(void);
-void bg_restore_while_busy(struct RasterNode *obj);
-void bg_slide_timer(struct RasterNode *obj);
-void bg_slide_out(struct RasterNode *obj);
-void battle_bg_scroll_callback(struct RasterNode *obj);
-void spawn_timer_child(void);
-void spawn_linked_children(void);
-void clear_world_effect(void);
-void copy_gauge_tiles(struct WorldEffect *obj);
-void timer_object_state_db08(struct VoiceTask *obj);
-void release_timer_tiles(void);
-void timer_window_setup(struct RasterNode *obj);
-void voice_message_step(struct VoiceTask *obj);
-void scroll_text_step(struct VoiceTask *obj);
-void start_timer_display(void);
-void show_slot4_text_centered(void *text);
-void release_slot4_tiles(void);
-void show_slot4_text_left(void *text);
-void upload_obj_tiles(u32 block);
-void queue_obj_upload_entry(void);
-void release_marker_object(void);
-void release_sprite_state(struct TaskNode *obj);
-void place_at_active(s32 frame);
-void set_marker_position(s32 x, s32 y, s32 z);
+s32 status_inflict(struct ActorPart *obj, u32 mask, s32 value, u32 extra);
+void status_copy(struct ActorPart *src, struct ActorPart *dst);
+s32 status_try_poison_short(struct ActorPart *obj, s32 chance);
+s32 status_try_poison(struct ActorPart *obj, s32 chance);
+s32 status_try_down(struct ActorPart *obj, s32 value);
+s32 status_try_tripped(struct ActorPart *obj, s32 chance);
+s32 status_try_heavy(struct ActorPart *obj, s32 chance);
+s32 status_try_light(struct ActorPart *obj, s32 chance);
+s32 status_change_pow(struct ActorPart *obj, u16 factor, s32 chance);
+s32 status_change_def(struct ActorPart *obj, u16 factor, s32 chance);
+s32 status_change_speed(struct ActorPart *obj, u16 factor, s32 chance);
+void status_end_down(struct ActorPart *obj);
+void status_end_weight(struct ActorPart *obj);
+void bro_get_up_finish(struct TaskNode *owner);
+void bro_get_up_start(struct TaskNode *owner);
+void bro_cured_finish(struct TaskNode *owner);
+void bro_cured_wait(struct TaskNode *owner);
+void bro_cured_start(struct TaskNode *owner);
+void bro_cured_load(struct TaskNode *owner);
+void status_end_speed_down(struct ActorPart *obj);
+void status_end_def_down(struct ActorPart *obj);
+void status_end_pow_down(struct ActorPart *obj);
+void status_end_sealed(struct ActorPart *obj);
+void status_end_poison(struct ActorPart *obj);
+s32 status_try_no_items(struct ActorPart *obj, s32 chance);
+s32 status_try_no_hand(struct ActorPart *obj, s32 chance);
+s32 status_try_no_hammer(struct ActorPart *obj, s32 chance);
+s32 status_try_no_jump(struct ActorPart *obj, s32 chance);
+void part_cache_front_sprite(struct ActorPart *anim);
+void status_end_stats(struct ActorPart *obj, u32 clearMask);
+void bro_jump_try(s32 slot);
+void bro_jump_wait(struct TaskNode *owner);
+void bro_jump_start(struct TaskNode *owner);
+void bro_jump_rise(struct TaskNode *owner);
+void bro_jump_fall(struct TaskNode *owner);
+void bro_jump_land(struct TaskNode *owner);
+void command_ring_fill(struct CommandRing *task);
+void command_ring_open(struct CommandRing *owner);
+void command_ring_close(struct CommandRing *owner);
+void command_ring_update(struct CommandRing *owner);
+void command_ring_draw_labels(void);
+struct BlockFlight *command_block_fly(struct Actor *obj, s32 x, s32 y, s32 height, s32 kind);
+void command_block_fly_step(struct BlockFlight *task);
+s32 command_ring_move_cursor(u32 cursor, u32 count);
+s32 command_block_check_hit(u32 slot);
+void draw_big_number_rolling(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 angle);
+void draw_number_rolling(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 angle);
+void draw_battle_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 alignRight);
+void cursor_place(s32 x, s32 y, s32 z, s32 mode, u32 kind);
+void cursor_point_at_part(struct ActorPart *fig, s32 action);
+void cursor_place_in_list(s32 index, s32 list, s32 highlighted, s32 modeBase);
+void bros_level_icon_step(u16 block);
+void hint_window_show_text(struct HintWindow *owner);
+void hint_window_scroll_text(struct RasterNode *owner);
+void list_window_show(s32 kind);
+void list_window_set_registers(void);
+void list_window_fill(struct ListWindow *obj);
+void list_window_draw_sprites(struct ListWindow *list);
+void hint_window_slide_out(struct RasterNode *obj);
+void info_line_open(void);
+void hint_window_open_sliding(void);
+void hint_window_slide_in(struct RasterNode *obj);
+struct TaskNode *hp_panel_create(u32 index);
+void hp_panel_draw(struct TaskNode *obj);
+void hp_panel_draw_with_max(struct TaskNode *obj);
+void hp_panel_slide_in(struct TaskNode *obj);
+void hp_panel_slide_out(struct TaskNode *obj);
+void dodge_sign_update(u32 index);
+void dodge_sign_idle(struct TaskNode *obj);
+void dodge_sign_shrink(struct TaskNode *obj);
+u8 target_pick_by_dpad(struct ActorPart *actor, s32 mode);
+void dodge_signs_release(void);
+void dodge_sign_release(u32 index);
+struct TaskNode *dodge_sign_get(u32 index);
+void dodge_signs_update(void);
+void dodge_signs_show(u32 state);
+void hp_panel_close(u32 index);
+void hp_panels_close(void);
+void hp_panel_set_mode(u32 index, u32 state);
+void hp_panel_load_tiles(void);
+void hp_panels_create(void);
+void info_line_slide_in_end(struct RasterNode *obj);
+void info_line_slide_in_gap(struct RasterNode *obj);
+void info_line_slide_in(struct RasterNode *obj);
+void hint_window_slid_out(struct RasterNode *obj);
+void hint_window_start_slide_out(void);
+void info_line_start_slide_out(void);
+void list_window_close(void);
+void list_window_upload(struct ListWindow *obj);
+void hint_window_end(struct HintWindow *obj);
+void hint_window_close(void);
+void hint_window_set_registers(struct RasterNode *obj);
+void hint_window_change_text(struct HintWindow *obj);
+void hint_window_step(struct HintWindow *obj);
+void hint_window_open(void);
+void info_line_show_centered(void *text);
+void info_line_release(void);
+void info_line_show(void *text);
+void bros_level_icon_show(u32 block);
+void bros_level_icon_load(void);
+void cursor_release(void);
+void cursor_glide_step(struct TaskNode *obj);
+void cursor_point_at_active(s32 frame);
+void cursor_set_position(s32 x, s32 y, s32 z);
 s32 number_right_edge(u32 value, s32 x);
-void draw_digits_c0_p12(u32 value, u32 x, s32 y, s32 right);
-void draw_digits_49_p12(u32 digits, u32 x, s32 y, s32 rightAlign);
-void draw_digits_c0_p11(u32 value, u32 x, s32 y, s32 right);
-void draw_digits_49_p11(u32 value, u32 x, s32 y, s32 right);
-u32 status_anim_wait(void);
-u32 status_anim_start(void);
-void set_status_word(void);
-void status_wait_slot(struct StatusTask *owner);
-s32 set_status_entry(u32 value, u8 *kinds, u32 flag);
-void hero_select_input(void);
-void bg_restore_after_sprite(struct RasterNode *obj);
-void bg_slide_in(struct RasterNode *obj);
-void child_slide_to_bg2(struct VoiceTask *obj);
-void countdown_world_counter(struct StatusTask *obj);
-void bg_slide_offset_callback(struct RasterNode *obj);
+void draw_big_digits_pal12(u32 value, u32 x, s32 y, s32 right);
+void draw_digits_pal12(u32 digits, u32 x, s32 y, s32 rightAlign);
+void draw_big_digits_pal11(u32 value, u32 x, s32 y, s32 right);
+void draw_digits_pal11(u32 value, u32 x, s32 y, s32 right);
+u32 command_block_put_back(void);
+u32 command_block_take_out(void);
+void command_block_hop(void);
+void command_ring_wait_block(struct CommandRing *owner);
+s32 command_ring_show(u32 value, u8 *kinds, u32 flag);
+void bros_jump_by_buttons(void);
+void info_line_slide_out_end(struct RasterNode *obj);
+void info_line_slide_out(struct RasterNode *obj);
+void hint_window_slide_back(struct HintWindow *obj);
+void command_ring_refill(struct CommandRing *obj);
+void info_line_slid_out(struct RasterNode *obj);
 
 #endif /* GUARD_BATTLE_BATTLE_DISPLAY_H */

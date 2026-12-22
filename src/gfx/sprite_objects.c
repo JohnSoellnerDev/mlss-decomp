@@ -2911,7 +2911,7 @@ static inline void show_part_scaled(struct Actor *obj, s32 index)
         kind = *&obj->part->id;
         scale = (kind == -1) ? 0x78 : 0x8C;
         ratio = (scale * objSize) / slotSize;
-        anim_bit100_step(slotObj->part, ratio);
+        status_try_down(slotObj->part, ratio);
         sprite_set_action(slotObj, 0, -1, 0);
     }
 }
@@ -3076,7 +3076,7 @@ void opening_trip_start(struct TaskNode *task)
     s32 effectType;
     s32 flag;
 
-    anim_bit200_step(obj->part, 0xC8);
+    status_try_tripped(obj->part, 0xC8);
     flag = gWorld->status.byte & 1;
     effectType = 0x166;
     if (flag == 0)

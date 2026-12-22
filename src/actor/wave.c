@@ -741,7 +741,7 @@ s32 popple_item_touch(struct Actor *item, struct Actor *unit, s32 kind)
         play_sound(0x2C, -1);
         break;
     case 2:
-        anim_bit1_chance(unit->part, 200);
+        status_try_poison_short(unit->part, 200);
         effect_spawn_at(0x2396, BASE_PX(unit), unit);
         play_sound(0xA0, -1);
         break;

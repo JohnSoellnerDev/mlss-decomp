@@ -533,8 +533,8 @@ void apply_partner_effect(struct Actor *attacker, struct Actor *target, s32 amou
         }
         else if (attacker->hitStatus != 0)
         {
-            anim_dispatch(target->part, attacker->hitStatus, attacker->statusArg.bits.value,
-                          attacker->statusExtra);
+            status_inflict(target->part, attacker->hitStatus, attacker->statusArg.bits.value,
+                           attacker->statusExtra);
         }
         attacker->hitStatus = 0;
         attacker->statusArg.bits.value = 0;
@@ -620,7 +620,7 @@ void attach_marker_to_part(struct Actor *obj, struct Actor *marker, s32 damage, 
         play_sound(0x72, -1);
     part_flags = part->status;
     if (part->hp != 0 && obj->hitStatus != 0 &&
-        (u8)anim_dispatch(part, obj->hitStatus, obj->statusArg.bits.value, obj->statusExtra))
+        (u8)status_inflict(part, obj->hitStatus, obj->statusArg.bits.value, obj->statusExtra))
     {
         switch (obj->hitStatus)
         {
