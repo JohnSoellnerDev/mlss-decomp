@@ -2372,7 +2372,7 @@ void battle_setup_pick_battle(struct TaskNode *task)
     const struct BattleGfxSizes *sizes;
     s32 pickLeft;
     u32 pickWeight;
-    u32 objSlotOut;
+    u16 objSlotOut;
 
     if (gWorld->battleMap->phase != 0)
     {

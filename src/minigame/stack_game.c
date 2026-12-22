@@ -843,7 +843,7 @@ extern const u8 gHeapTagSpriteB[];
 struct StackGame *obj_scene_init(struct StackGame *game, u8 prio, const u8 *tag)
 {
     s32 best;
-    u32 slots;
+    u16 slots;
     s32 i;
     struct MiniObjList *list;
     struct Countdown *countdown;

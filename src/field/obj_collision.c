@@ -364,7 +364,7 @@ void bro_scan_objs_above(struct FieldObj *obj, struct FieldObj **list, s32 count
  * colours use palette slot 12; the animation goes by the direction. */
 void shot_create_sprite(struct WaterShot *obj)
 {
-    u32 paletteSlots;
+    u16 paletteSlots;
     struct Sprite *sprite;
     u32 spriteId;
     u32 anim;

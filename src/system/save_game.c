@@ -102,7 +102,7 @@ struct SaveScreen
     struct Sprite *heroSprites[6]; /* the bros of each slot; those of the other slots wait below the screen */
     struct Sprite *cover[4]; /* records 3-6 of sprite 0x6005, made one per frame by obj_build_sprite_list */
     struct SaveFile *save;
-    u32 palMask;
+    u16 palMask;
     struct KeyRecord *keys;
     void *textMap; /* the text layer's tilemap */
     u8 *boxTiles; /* tiles of the box's text, in VRAM */

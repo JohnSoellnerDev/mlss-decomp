@@ -30,13 +30,23 @@ struct BlockRec
     u16 id; /* record index within that bank */
 };
 
+/* What an OBJ palette holds (ObjListHead.palSlots): palette PAL_SLOT_ID of bank PAL_SLOT_BANK */
+#define OBJ_SLOT_FREE 0xFFFF
+#define PAL_SLOT_BANK(slot) (((slot) >> 10) & 0xF)
+#define PAL_SLOT_ID(slot) ((slot) & 0x3FF)
+#define PAL_SLOT_FREED 0x4000 /* free again after the last sprite that uses it */
+#define PAL_SLOT_OWN 0x8000 /* one sprite's own */
+
 /* BlockRec.kind */
 #define BLOCK_FREE 0
 #define BLOCK_SPRITE 1
 #define BLOCK_TILES 2 /* a struct UnpackJob and the tiles it unpacks */
 #define BLOCK_TILE_MAP 3 /* Sprite.tileMap */
 
-struct OamNode;
+/* ObjListHead.mode */
+#define LIST_SHARES_TILES 1 /* sprites with the same picture use the same tiles in VRAM */
+#define LIST_SHARES_AFFINE 2 /* and the same affine matrix */
+#define LIST_NO_BRIGHT_PALETTES 4 /* also not on the Game Boy Player */
 
 /* The sprite object list (gObjLists, at the end of EWRAM): its objects and blocks, palette and
    tile slots, and the OAM node buffer the sprite routines sort and emit each frame. */
@@ -46,13 +56,13 @@ struct ObjListHead
     u8 count;
     u8 oamUsed;             /* OAM nodes linked in this frame (sorted when not 0) */
     u8 initialPalette;
-    u8 firstPalette;
+    u8 firstPalette; /* the ones below are not for sprites */
     u8 initialAffine;
-    u8 firstAffine;
+    u8 firstAffine; /* the same for affine matrices */
     u8 filler7;
-    u16 vramEnd;
+    u16 vramEnd; /* OBJ VRAM from here on is filled anew each frame */
     u16 initialVramEnd;
-    u16 palSlots[16];       /* what each OBJ palette holds: 0xFFFF free, 0x1FFF lent to place_layer_tile */
+    u16 palSlots[16]; /* what each OBJ palette holds; 0x1FFF: lent to place_layer_tile */
     struct BlockRec *firstBlock;
     struct Sprite *first;
     struct Sprite *last;

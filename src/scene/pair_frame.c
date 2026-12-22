@@ -52,7 +52,7 @@ void bros_set_pair_move(struct Room *obj, u32 mode, u32 unstick)
 {
     struct FieldObj *mario;
     struct FieldObj *luigi;
-    u32 slots;
+    u16 slots;
     u32 b4;
 
     obj->pairMove = mode;

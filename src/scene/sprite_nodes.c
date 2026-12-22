@@ -1,4 +1,5 @@
-/* Sprite node list: copy of in-use nodes, sort, init and the object list pass. */
+/* The sprite list: the nodes that sort the OAM entries of a frame, setting up the sprite code, and drawing
+ * all sprites. */
 
 #include "global.h"
 #include "gfx/sprite_parts.h"
@@ -10,22 +11,15 @@
 #include "globals.h"
 #include "struct/sprite.h"
 
-/* ObjListHead.palSlots: 16 slot words, OBJ_SLOT_FREE when unused, otherwise the owner's kind
-   (bits 10-13) and id (bits 0-9). */
-#define OBJ_SLOT_FREE 0xFFFF
-
 extern struct BlockRec gFirstSpriteBlock;
 extern const u8 gHeapTagSpriteNodes[];
 
-/* Sprite.unk1A as its two bytes. */
-struct ObjId1A
-{
-    u8 lo;
-    u8 hi;
-};
+#define SPRITE_HEAP_SIZE 0x3FFB8 /* all of EWRAM below gObjLists */
 
-/* Copies the attributes of the nodes in use after head to the OAM entries from dst on. Returns the entry after
- * the last one written. */
+#define SPRITE_HEAP_SIZE 0x3FFB8 /* all of EWRAM below gObjLists */
+
+/* Copies the nodes in use after head to the OAM entries from dst on and returns the end. This is the C
+ * version of oam_nodes_write_routine, which the game runs from RAM. */
 struct OamSlot *oam_nodes_write(struct OamNode *head, struct OamSlot *dst)
 {
     struct OamSlot *out = dst;
@@ -45,8 +39,7 @@ struct OamSlot *oam_nodes_write(struct OamNode *head, struct OamSlot *dst)
     return out;
 }
 
-/* Insertion sort of the sprite node list by key, up to stop: each node is linked back in front of
-   the nodes before it whose key is larger, so the list comes out in ascending key order. */
+/* Insertion sort of the nodes up to stop by their key (C version of oam_nodes_sort_routine). */
 void oam_nodes_sort(struct OamNode *list, struct OamNode *stop)
 {
     struct OamNode *node = list->next;
@@ -79,24 +72,16 @@ void oam_nodes_sort(struct OamNode *list, struct OamNode *stop)
     } while (node != stop);
 }
 
-/* Sets the key of the first of `nodeCount` sprite nodes to 0 and marks the rest as unused. */
+/* Marks all nodes behind the first one as unused (C version of oam_nodes_clear_routine). */
 void oam_nodes_clear(struct OamNode *first, s32 nodeCount)
 {
-    s32 remaining;
-
     nodeCount--;
-    remaining = nodeCount;
     first->key = 0;
-    first++;
-    while (remaining != 0)
-    {
+    for (first++; nodeCount != 0; nodeCount--, first++)
         first->attr3 = OAM_NODE_UNUSED;
-        remaining--;
-        first++;
-    }
 }
 
-/* Links `count` nodes of a buffer into a doubly linked list, each marked unused with key -1. */
+/* Links the nodes of a buffer into a list. */
 void oam_nodes_link(struct OamNode *node, u32 count)
 {
     struct OamNode *prev = NULL;
@@ -111,7 +96,7 @@ void oam_nodes_link(struct OamNode *node, u32 count)
         node->next = next;
         prev = node;
         count--;
-        /* never true: keeps `node++` a plain increment so the unrolled loop matches */
+        /* never true, but without it the compiler reuses `next` for the step */
         if (prev != node)
             next = NULL;
         node++;
@@ -119,7 +104,7 @@ void oam_nodes_link(struct OamNode *node, u32 count)
     (node - 1)->next = NULL;
 }
 
-/* Sets the unpacking of the sprite's packed tiles to pending. */
+/* The sprite's packed tiles are to be unpacked. */
 void sprite_init_unpack_job(struct Sprite *src)
 {
     struct UnpackJob *job = src->tileJob;
@@ -130,10 +115,7 @@ void sprite_init_unpack_job(struct Sprite *src)
     job->unkC = 0;
 }
 
-/* Frees the routines copied into RAM for drawing objects: the object-list routine block
- * (gSortOamNodes, with its entry points gWriteOamNodes / gClearOamNodes) and every loaded
- * sprite-command handler (gDrawPartsRoutines[i] where bit i of gDrawPartsInRam is set, its Thumb bit
- * removed to get the block back), then marks them all unloaded. */
+/* Frees the drawing routines that sprite_routines_init copied to RAM. */
 void sprite_routines_free(void)
 {
     s32 i;
@@ -156,112 +138,117 @@ void sprite_routines_free(void)
     gDrawPartsInRam = 0;
 }
 
-/* Stores v into a byte start value and into the cursor that begins at it. */
-#define SET_BYTE_PAIR(start, cursor, v) \
-    do                                  \
-    {                                   \
-        (start) = (v);                  \
-        (cursor) = (v);                 \
+/* Sprite.animSetId as its two bytes, which are compared one by one */
+struct IdBytes
+{
+    u8 low;
+    u8 high;
+};
+
+#define ANIM_SET_ID(sprite) ((struct IdBytes *)&(sprite)->animSetId)
+
+/* A start value and the copy that is never changed */
+/* A start value and the copy that is never changed */
+#define SET_FIRST(first, initial, v) \
+    do                               \
+    {                                \
+        (first) = (v);               \
+        (initial) = (v);             \
     } while (0)
 
-/* Sets up the object list and the heap: gModelCtx points at the list head, the heap's first block
-   record becomes one free block covering EWRAM up to the list, the head is cleared and gets its
-   tile range end (a0), slot start (a1) and palette start (a2), all 16 slots are marked free, and
-   the buffer for the OAM nodes is allocated (from heap pool 0 when bit 7 of a3 is set, else pool 1)
-   and filled with free nodes after the sprite buffers are set up from a3. */
-void sprites_init(u16 a0, u8 a1, u8 a2, u8 a3)
+/* Sets up the sprite list and the sprite heap. The OBJ VRAM below vramEnd, the palettes below firstPalette
+ * and the affine matrices below firstAffine are not for sprites. routines: a bit for each drawing routine
+ * that is to run from RAM; bit 7: the OAM nodes go into heap pool 0. */
+void sprites_init(u16 vramEnd, u8 firstPalette, u8 firstAffine, u8 routines)
 {
-    struct ObjListHead *obj = &gObjLists;
-    struct BlockRec *aux = &gFirstSpriteBlock;
+    struct ObjListHead *list = &gObjLists;
+    struct BlockRec *block = &gFirstSpriteBlock;
     s32 i;
 
-    gModelCtx = obj;
-    aux->next = NULL;
-    aux->prev = NULL;
-    aux->size = 0x0003FFB8;
-    aux->kind = 0;
-    MEM_FILL(0, obj, 0x40);
-    obj->vramEnd = obj->initialVramEnd = a0;
-    SET_BYTE_PAIR(obj->firstPalette, obj->initialPalette, a1);
-    SET_BYTE_PAIR(obj->firstAffine, obj->initialAffine, a2);
-    obj->firstBlock = aux;
+    gModelCtx = list;
+    block->next = NULL;
+    block->prev = NULL;
+    block->size = SPRITE_HEAP_SIZE;
+    block->kind = 0;
+    MEM_FILL(0, list, 0x40);
+    list->vramEnd = list->initialVramEnd = vramEnd;
+    SET_FIRST(list->firstPalette, list->initialPalette, firstPalette);
+    SET_FIRST(list->firstAffine, list->initialAffine, firstAffine);
+    list->firstBlock = block;
     for (i = 0; i < 16; i++)
-        obj->palSlots[i] |= OBJ_SLOT_FREE;
-    obj->oamNodes =
-        heap_alloc(OAM_NODE_COUNT * sizeof(struct OamNode), (a3 >> 7) ^ 1, gHeapTagSpriteNodes, 0);
-    sprite_routines_init(a3);
-    oam_nodes_link(obj->oamNodes, OAM_NODE_COUNT);
+        list->palSlots[i] |= OBJ_SLOT_FREE;
+    list->oamNodes =
+        heap_alloc(OAM_NODE_COUNT * sizeof(struct OamNode), (routines >> 7) ^ 1, gHeapTagSpriteNodes, 0);
+    sprite_routines_init(routines);
+    oam_nodes_link(list->oamNodes, OAM_NODE_COUNT);
 }
 
-/* One pass over the list's objects that have flag 0x40: each gets a palette and a tile range, shared
-   with an earlier identical object when the list's mode says so (bit 2 for palettes, bit 1 for ranges),
-   else the next free palette and range; then the object's graphics are stepped into the OAM. */
+/* Gives every loaded sprite its affine matrices and its place in VRAM for this frame and adds its parts to
+ * the OAM nodes. Sprites that look the same share both, if the list's mode says so. */
 void sprites_draw(void)
 {
     struct ObjListHead *list = &gObjLists;
     struct Sprite *obj = list->first;
     struct Sprite *earlier;
-    u16 rangeNext;
-    u8 palNext;
+    u16 vramNext;
+    u8 affineNext;
     struct OamNode *node;
-    s32 palShared;
-    s32 rangeShared;
+    s32 sharesAffine;
+    s32 sharesTiles;
 
     list->oamUsed = 0;
     gClearOamNodes(list->oamNodes, OAM_NODE_COUNT);
     if (obj != NULL)
     {
-        rangeNext = list->vramEnd;
-        palNext = list->firstAffine;
+        vramNext = list->vramEnd;
+        affineNext = list->firstAffine;
         node = list->oamNodes->next;
         do
         {
             if (obj->gfx.bits.loaded)
             {
-                if (list->mode & 2)
+                if (list->mode & LIST_SHARES_AFFINE)
                 {
-                    palShared = 0;
+                    sharesAffine = 0;
                     earlier = list->first;
                     while (earlier != obj)
                     {
                         if (!earlier->flags.bits.hidden && earlier->banks.bits.bank == obj->banks.bits.bank &&
-                            ((struct ObjId1A *)&earlier->animSetId)->lo ==
-                                ((struct ObjId1A *)&obj->animSetId)->lo &&
-                            ((struct ObjId1A *)&earlier->animSetId)->hi ==
-                                ((struct ObjId1A *)&obj->animSetId)->hi &&
+                            ANIM_SET_ID(earlier)->low == ANIM_SET_ID(obj)->low &&
+                            ANIM_SET_ID(earlier)->high == ANIM_SET_ID(obj)->high &&
                             earlier->cell == obj->cell && earlier->scaleX == obj->scaleX &&
                             earlier->scaleY == obj->scaleY && earlier->stretchX == obj->stretchX &&
                             earlier->stretchY == obj->stretchY && earlier->rotation == obj->rotation &&
                             earlier->oam.bits.flipX == obj->oam.bits.flipX &&
                             earlier->oam.bits.flipY == obj->oam.bits.flipY)
                         {
-                            palShared = 1;
+                            sharesAffine = 1;
                             break;
                         }
                         earlier = earlier->next;
                         if (earlier == NULL)
                             break;
                     }
-                    if (palShared)
+                    if (sharesAffine)
                     {
                         obj->oam.bits.affineSlot = earlier->oam.bits.affineSlot;
                         obj->gfx.bits.sharesAffine = 1;
                     }
                     else
                     {
-                        obj->oam.bits.affineSlot = palNext;
+                        obj->oam.bits.affineSlot = affineNext;
                         obj->gfx.bits.sharesAffine = 0;
                     }
                 }
                 else
                 {
-                    obj->oam.bits.affineSlot = palNext;
+                    obj->oam.bits.affineSlot = affineNext;
                     obj->gfx.bits.sharesAffine = 0;
                 }
-                rangeShared = 0;
+                sharesTiles = 0;
                 if (obj->tileMap != NULL)
                 {
-                    if (list->mode & 1)
+                    if (list->mode & LIST_SHARES_TILES)
                     {
                         earlier = list->first;
                         while (earlier != obj)
@@ -271,34 +258,34 @@ void sprites_draw(void)
                                 earlier->tilesId == obj->tilesId && earlier->animSetId == obj->animSetId &&
                                 earlier->cell == obj->cell)
                             {
-                                rangeShared = 1;
+                                sharesTiles = 1;
                                 break;
                             }
                             earlier = earlier->next;
                             if (earlier == NULL)
                                 break;
                         }
-                        if (rangeShared)
+                        if (sharesTiles)
                         {
                             obj->vramOffset = earlier->vramOffset;
                             obj->gfx.bits.sharesTiles = 1;
                         }
                         else
                         {
-                            obj->vramOffset = rangeNext;
+                            obj->vramOffset = vramNext;
                             obj->gfx.bits.sharesTiles = 0;
                         }
                     }
                     else
                     {
-                        obj->vramOffset = rangeNext;
+                        obj->vramOffset = vramNext;
                         obj->gfx.bits.sharesTiles = 0;
                     }
                 }
                 node = sprite_draw(obj, node, &list->oamUsed);
-                palNext += obj->oam.bits.affineCount;
-                if (obj->tileMap != NULL && !rangeShared)
-                    rangeNext += obj->vramSize;
+                affineNext += obj->oam.bits.affineCount;
+                if (obj->tileMap != NULL && !sharesTiles)
+                    vramNext += obj->vramSize;
             }
             obj = obj->next;
         } while (obj != NULL);

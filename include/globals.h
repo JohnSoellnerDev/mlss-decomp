@@ -39,7 +39,6 @@ struct World;
 /* EWRAM variables */
 extern struct ObjListHead gObjLists;
 extern struct ObjListHead *gModelCtx; /* the object list (gObjLists) once sprites_init set it up */
-extern u16 gObjSlotTable[];
 extern struct ResetInfo gResetInfo;
 
 /* IWRAM variables */
@@ -118,8 +117,8 @@ extern const u8 gPartBScriptWindowLayout[];
 extern const u8 gPartCScriptWindowLayout[];
 extern s16 gLightShapePoints[];
 extern struct IoShadow *gBgRequestPtr; /* points at the I/O register shadows at 0x02000000 */
-extern const u32 gTableEntryRows[]; /* addresses of the banks' sprite tables */
-#define SPRITE_ENTRY(bank, index) ((const struct SpriteEntry *)(gTableEntryRows[bank] + ((index) << 2)))
+extern const u32 gSpriteTables[]; /* addresses of the banks' sprite tables */
+#define SPRITE_ENTRY(bank, index) ((const struct SpriteEntry *)(gSpriteTables[bank] + ((index) << 2)))
 extern const union TileArchive *const gTileArchives[];
 extern u16 **gSpritePalettes[];
 extern u16 **gSpritePalettesBright[];

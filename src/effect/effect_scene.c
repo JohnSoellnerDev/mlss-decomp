@@ -693,7 +693,7 @@ static inline void effect_child_setup(struct EffectChild *child, const struct Ef
 
 static inline void load_child_gfx(struct EffectChild *child)
 {
-    s32 slotMask;
+    u16 slotMask;
     s32 id;
     s32 bank;
     u16 index;
@@ -801,7 +801,7 @@ void effect_child_destroy(struct EffectChild *child, u32 flags)
 struct EffectChild *effect_child_init(struct EffectChild *child, const struct EffectChildInit *init,
                                       s32 gravity)
 {
-    s32 slotMask;
+    u16 slotMask;
     s32 id;
     s32 bank;
     u16 index;

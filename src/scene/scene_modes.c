@@ -1180,7 +1180,7 @@ void room_block_keys(struct Room *obj, u16 keepMask)
  * index. */
 void room_replace_palette(s32 unused, u32 bank, u32 index, s32 slot)
 {
-    u32 slotMask;
+    u16 slotMask;
 
     if (slot != -1)
         obj_palettes_free_at(slot);

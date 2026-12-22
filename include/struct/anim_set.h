@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* The sprites in the ROM. Each bank has a table of its sprites (gTableEntryRows), which name an animation set
+/* The sprites in the ROM. Each bank has a table of its sprites (gSpriteTables), which name an animation set
  * (gAnimSets), tiles (gTileArchives) and palettes (gSpritePalettes, gSpritePalettesBright). */
 
 /* An entry of a bank's sprite table: what the sprite is made of */
@@ -54,6 +54,8 @@ struct CellTable
     u8 count;
     u8 cells[1][2]; /* offsets from the start of the table */
 };
+
+#define ANIM_SET_CELLS(set) ((const struct CellTable *)((const u8 *)(set) - READ_U16((set)->cellsOffset)))
 
 /* How some parts of a cell are turned */
 struct CellAffine

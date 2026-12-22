@@ -339,7 +339,7 @@ void *init_slot_table(struct SlotTable *table)
 {
     struct SlotEntry *entry;
     int next;
-    u32 slotMask;
+    u16 slotMask;
     u16 count;
     s32 v;
     struct Sprite *obj;

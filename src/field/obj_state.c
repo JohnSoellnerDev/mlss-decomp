@@ -6,6 +6,7 @@
 #include "gfx/sprite_parts.h"
 #include "field/obj_state.h"
 #include "globals.h"
+#include "struct/obj_list_head.h"
 #include "field/obj_motion.h"
 
 /* Shows animation `index` of an object that is drawn in several directions: index = group * directions +
@@ -201,8 +202,7 @@ void obj_undo_override_1(struct FieldObj *obj)
     obj->hasAnim1 = 0;
 }
 
-/* Gives the sprite the palette of table entry `slot` (gObjSlotTable: bank in bits 10-13, palette in bits
- * 0-9) and marks the palettes it takes up from there on. */
+/* Gives the sprite the palette of table entry `slot` (ObjListHead.palSlots) and marks the palettes it takes up from there on. */
 void obj_set_palette_slot(struct FieldObj *obj, u32 slot)
 {
     u16 key;
@@ -210,9 +210,9 @@ void obj_set_palette_slot(struct FieldObj *obj, u32 slot)
     u16 id;
     u32 i;
 
-    key = *(slot + gObjSlotTable);
-    kind = (key >> 10) & 0xf;
-    id = key & 0x3ff;
+    key = *(slot + gObjLists.palSlots);
+    kind = PAL_SLOT_BANK(key);
+    id = PAL_SLOT_ID(key);
     obj->spriteExtra = ((kind + 1) << 12) | id;
     obj->sprite->banks.bits.paletteBank = kind;
     obj->sprite->paletteId = id;

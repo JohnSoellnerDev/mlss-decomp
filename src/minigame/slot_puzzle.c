@@ -1135,7 +1135,7 @@ static inline void hud_sprite_setup(struct SlotCursor *sprite, u32 id)
    the clock and the board. On the first visit it greets the player and offers the tutorial first. */
 struct SlotGame *scene_build_hud(struct SlotGame *game, u8 prio, const u8 *tag)
 {
-    u32 found;
+    u16 found;
     u32 zero;
     s32 spriteId;
     u16 soundId;

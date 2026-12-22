@@ -248,7 +248,7 @@ void room_build_item_message(struct Room *obj, u32 unused, u32 kind, u32 id, u32
 // shared palettes 0x8003, 0x8000 and 0x8001 into slots 13-15.
 void room_load_palettes(struct Room *obj, u16 id)
 {
-    u32 slotMask;
+    u16 slotMask;
     u16 *palId;
     s32 i;
 

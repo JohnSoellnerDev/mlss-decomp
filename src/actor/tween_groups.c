@@ -580,7 +580,7 @@ static inline void banner_part_init(struct Banner *banner, s32 i)
 struct Banner *banner_init(struct Banner *banner)
 {
     s32 i;
-    s32 slot;
+    u16 slot;
 
     banner->active = FALSE;
     sprite_load_tiles(4, 0x5005, -1, 1);
@@ -623,7 +623,7 @@ struct MissMarks *miss_marks_init(struct MissMarks *marks)
 {
     s32 row;
     s32 col;
-    s32 slot;
+    u16 slot;
     struct MiniObj *obj;
 
     sprite_load_tiles(4, 0x5001, -1, 1);
@@ -672,7 +672,7 @@ extern u8 gHeapTagNumberLabelPart[];
 struct NumberLabel *number_label_init(struct NumberLabel *number)
 {
     s32 i;
-    s32 found;
+    u16 found;
     struct MiniObj **children;
     struct MiniObj *child;
     sprite_load_tiles(4, 0x500B, -1, 1);

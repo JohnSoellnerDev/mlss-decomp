@@ -245,7 +245,7 @@ struct DialogWindow *window_obj_setup(struct DialogWindow *win, u16 layer, u16 c
     win->code = code;
     sprite_load_tiles(2, 0x8003, -1, 1);
     sprite_load_tile_map(2, 0x8003, -1, 1);
-    obj_palettes_load(2, 0x8001, 0, 0, 0, &slot, -1);
+    obj_palettes_load(2, 0x8001, 0, 0, 0, (u16 *)&slot, -1);
     prio = layer & 3;
     win->cursor = sprite_new(2, 0x8003, 0, -1, -1, -1, -1);
     win->cursor->priority.bits.prio0 = prio;
@@ -1338,7 +1338,7 @@ struct RopeJump *scene_init_kind2(struct RopeJump *obj, u8 prio, const u8 *tag)
     s32 i;
     s32 bx;
     s32 bz;
-    u32 slots;
+    u16 slots;
     struct MiniDrawTask *drawTask;
     s32 ax;
     s32 az;
@@ -4227,7 +4227,7 @@ extern void *gHBlankScrollRows;
 
 struct RingGame *obj_init_screen(struct RingGame *screen, u8 prio, const u8 *tag)
 {
-    u32 slots;
+    u16 slots;
     struct MiniDrawTask *task;
     vu16 *reg;
     u16 winPrio;

@@ -684,7 +684,7 @@ struct SlotTable *init_obj_slot_table(struct SlotTable *table)
 {
     struct SlotEntry *entries;
     struct SlotEntry *entry;
-    u32 slotMask;
+    u16 slotMask;
     s16 i;
 
     entries = heap_alloc_raw(1, 0x40, gSlotTableTag);

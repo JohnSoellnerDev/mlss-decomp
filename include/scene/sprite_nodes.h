@@ -8,7 +8,8 @@
 struct OamSlot;
 struct Sprite;
 
-/* Sprite node list: copy of in-use nodes, sort, init and the object list pass. */
+/* The sprite list: the nodes that sort the OAM entries of a frame, setting up the sprite code, and drawing
+ * all sprites. */
 
 struct OamSlot *oam_nodes_write(struct OamNode *head, struct OamSlot *dst);
 void oam_nodes_sort(struct OamNode *list, struct OamNode *stop);
@@ -16,7 +17,7 @@ void oam_nodes_clear(struct OamNode *first, s32 nodeCount);
 void oam_nodes_link(struct OamNode *node, u32 count);
 void sprite_init_unpack_job(struct Sprite *src);
 void sprite_routines_free(void);
-void sprites_init(u16 a0, u8 a1, u8 a2, u8 a3);
+void sprites_init(u16 vramEnd, u8 firstPalette, u8 firstAffine, u8 routines);
 void sprites_draw(void);
 
 /* Sorts the OAM nodes of this frame by their key. */
