@@ -31,6 +31,7 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "globals.h"
+#include "text/speech_box.h"
 #include "script/slot_cmds.h"
 #include "script/slot_values.h"
 #include "text/text_box.h"
@@ -1915,154 +1916,28 @@ struct TextHolder;
    goes beside its slot, or above/below it when there is no room, and is kept on screen. */
 u32 draw_list_item(struct BattleScript *owner, struct TextHolder *unused1, void *unused2, u32 *data)
 {
-    s32 span;
     s32 left;
     s32 top;
-    s16 slotOfs;
-    s16 boxX;
-    u8 tileW;
+    s16 height;
+    s16 tailX;
+    u8 rows;
     u32 flags;
-    u32 align;
-    s32 info;
-    u16 cols;
-    u8 colsByte;
-    s32 side;
-    s16 nudge;
-    s32 alt;
-    s32 boxW;
-    s32 drawX;
 
     slot_pos_offset(owner, *&data[1], &left, &top, NULL);
-    slotOfs = slot_entity(data[1])->ofsZ;
-    boxX = left;
-    tileW = gTextWidthTable[(u8)data[2]];
-    flags = (u16)((data[3] & 0x1F) | ((data[3] << 1) & 0x3C0) | ((data[3] << 2) & 0x800));
-    align = flags & 3;
-    info = data[2];
-    if (align == 2)
+    height = slot_entity(data[1])->ofsZ;
+    tailX = left;
+    rows = gTextWidthTable[(u8)data[2]];
+    flags = SPEECH_BOX_FLAGS(data[3]);
+    SPEECH_BOX_FIT_ROWS(rows, flags);
+    if ((flags & SPEECH_BOX_SIDE) == 0)
     {
-        if (tileW <= 3)
-            tileW = 4;
-        else
-            tileW = (tileW + 1) & ~1;
+        SPEECH_BOX_PICK_SIDE(top, rows, height, flags);
     }
-    if ((flags & 0x300) == 0)
+    else if (flags & SPEECH_BOX_TAIL_SLANTED)
     {
-        side = 2;
-        if (top - slotOfs - ((s16)(tileW + 3) << 3) < 0)
-            side = 1;
-        flags |= (side << 8) & 0x300;
+        SPEECH_BOX_SLANT_TAIL(tailX, flags);
     }
-    else if (flags & 0x40)
-    {
-        s32 tmp;
-
-        nudge = (flags & 0x80) ? -0x18 : 0x18;
-        tmp = boxX;
-        tmp += nudge;
-        boxX = tmp;
-    }
-    if ((flags & 0x300) == 0x200)
-        top = top - ((((tileW + 2) << 3) + slotOfs) + 0xD);
-    else
-        top -= 2;
-    if (top < 0)
-    {
-        top = 0;
-        if (flags & 0x100)
-        {
-            top = 0x10;
-            flags = (u16)(flags | 0x40);
-        }
-    }
-    else if (top + (tileW << 3) + 0x14 > 0x9F)
-    {
-        top = 0x90 - (tileW << 3);
-        if (flags & 0x200)
-        {
-            top -= 0x10;
-            flags = (u16)(flags | 0x40);
-        }
-    }
-    cols = (info >> 8) & 0xFF;
-    if (cols == 0)
-        cols = (lang_table_pair(owner->bgText, (u8 **)data[5]) >> 16) & 0xFF;
-    if ((flags & 3) == 2)
-    {
-        cols = ((cols + 2) / 3) * 3;
-        if (cols & 1)
-            left += 4;
-    }
-    colsByte = cols;
-    if (colsByte == 0)
-    {
-        cols = 2;
-        colsByte = 2;
-    }
-    if (left < 0)
-    {
-        boxX = 0x20;
-        flags &= 0xFF7F;
-        flags |= 0x40;
-    }
-    else if (left > 0xEF)
-    {
-        boxX = 0xD0;
-        flags |= 0xC0;
-    }
-    left = left - ((cols << 2) + 0x10);
-    if (left + 0x18 > boxX)
-        left = boxX - 0x18;
-    else if (left + (cols << 3) + 8 < boxX)
-        left = boxX - ((cols << 3) + 8);
-    if (boxX <= 0x17)
-    {
-        if ((u16)(flags & 0xC0) == 0xC0)
-            boxX = boxX + 0x30;
-        else
-            boxX = 0x18;
-        left = 0;
-        flags &= 0xFF7F;
-        flags |= 0x40;
-        if (left < boxX - (cols << 1) - 0x18)
-            left = boxX - (cols << 1) - 0x18;
-    }
-    else if (boxX > 0xD7)
-    {
-        if ((u16)(flags & 0xC0) == 0x40)
-            boxX = boxX - 0x30;
-        else
-            boxX = 0xD8;
-        left = 0xD0 - (cols << 3);
-        flags |= 0xC0;
-        if (left > boxX - 0x18)
-            left = boxX - 0x18;
-    }
-    if (left < 0)
-    {
-        if ((flags & 3) == 2)
-            left = boxX % 8;
-        else
-            left = 0;
-    }
-    else
-    {
-        span = cols << 3;
-        if (left + span + 0x20 > 0xF0)
-        {
-            span = 0xD0 - span;
-            if ((flags & 3) == 2)
-                alt = span + ((boxX % 8) - 8);
-            else
-                alt = span;
-            left = alt;
-        }
-    }
-    drawX = left;
-    boxW = boxX - drawX;
-    flags = (u16)(flags - 0x100);
-    draw_text_prim(owner->bgText, (u8)data[0], (s16)drawX, (s16)top, colsByte, tileW, (u16)boxW, flags,
-                   (u8)data[4], (u8 **)data[5]);
+    SPEECH_BOX_SHOW(owner->bgText, data, left, top, tailX, rows, height, flags, 0xD8);
     return 1;
 }
 

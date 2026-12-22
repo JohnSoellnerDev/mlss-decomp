@@ -31,6 +31,7 @@
 #include "system/ram_routines.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
+#include "text/speech_box.h"
 #include "field/obj_tweens.h"
 #include "text/text_box.h"
 #include "struct/room.h"
@@ -43,7 +44,6 @@
 s8 place_list_text(struct ScriptTask *owner, void *unused, u32 *args)
 {
     struct FieldObj *speaker;
-    s32 tmp;
     s32 boxX;
     s32 boxY;
     s32 leadX;
@@ -51,191 +51,28 @@ s8 place_list_text(struct ScriptTask *owner, void *unused, u32 *args)
     s16 tailX;
     u8 boxH;
     u32 flags;
-    u16 tiles;
-    u8 width;
-    s32 side;
-    s16 shift;
-    s32 wrapX;
-    s32 span;
-    s32 left;
 
     speaker = SCRIPT_ROOM(owner)->entries[args[1]];
     entity_camera_offset(SCRIPT_ROOM(owner), args[1], &boxX, &boxY);
     tailX = boxX;
     boxH = gTextWidthTable[(u8)args[2]];
-    flags = (u16)((args[3] & 0x1F) | ((args[3] << 1) & 0x3C0) | ((args[3] << 2) & 0x800));
-    if ((flags & 3) == 2)
-    {
-        if (boxH <= 3)
-            boxH = 4;
-        else
-            boxH = (boxH + 1) & ~1;
-    }
-    if ((flags & 0x300) == 0)
+    flags = SPEECH_BOX_FLAGS(args[3]);
+    SPEECH_BOX_FIT_ROWS(boxH, flags);
+    if ((flags & SPEECH_BOX_SIDE) == 0)
     {
         struct Room *room = SCRIPT_ROOM(owner);
         u32 leadIdx = room->leader;
-        struct FieldObj *partner = *(room->entries + leadIdx);
+        struct FieldObj *leader = *(room->entries + leadIdx);
 
         entity_camera_offset(room, leadIdx, &leadX, &leadY);
-        if ((speaker->spriteHeight >> 1) + 0x50 < boxY)
-        {
-            side = 2;
-            if (boxY - speaker->spriteHeight + partner->spriteHeight > leadY)
-            {
-                side = 0x82;
-                if (0xA0 - boxY > (boxH + 3) << 3)
-                    side = 1;
-            }
-        }
-        else
-        {
-            side = 1;
-            if (boxY < leadY)
-            {
-                side = 0x81;
-                if (boxY - speaker->spriteHeight > (boxH + 3) << 3)
-                    side = 2;
-            }
-        }
-        if (side & 0x80)
-        {
-            s32 dx = leadX - boxX;
-
-            if (dx >= 0)
-            {
-                if (dx <= 0xF)
-                {
-                    s32 v;
-
-                    flags |= 0xC0;
-                    v = tailX;
-                    v -= 0x18;
-                    tailX = v;
-                }
-            }
-            else if (dx > -0x10)
-            {
-                s32 v;
-
-                flags = (u16)(flags | 0x40);
-                v = tailX;
-                v += 0x18;
-                tailX = v;
-            }
-        }
-        flags |= (u16)((side << 8) & 0x300);
+        SPEECH_BOX_AVOID_LEADER(boxX, boxY, boxH, speaker->spriteHeight, leadX, leadY, leader->spriteHeight,
+                                tailX, flags);
     }
-    else if (flags & 0x40)
+    else if (flags & SPEECH_BOX_TAIL_SLANTED)
     {
-        s32 v;
-
-        shift = (flags & 0x80) ? -0x18 : 0x18;
-        v = tailX;
-        v += shift;
-        tailX = v;
+        SPEECH_BOX_SLANT_TAIL(tailX, flags);
     }
-    if ((flags & 0x300) == 0x200)
-        boxY = boxY - ((((boxH + 2) << 3) + speaker->spriteHeight) + 0xD);
-    else
-        boxY -= 2;
-    if (boxY < 0)
-    {
-        boxY = 0;
-        if (flags & 0x100)
-        {
-            boxY = 0x10;
-            flags = (u16)(flags | 0x40);
-        }
-    }
-    else if (boxY + (boxH << 3) + 0x14 > 0x9F)
-    {
-        boxY = 0x90 - (boxH << 3);
-        if (flags & 0x200)
-        {
-            boxY -= 0x10;
-            flags = (u16)(flags | 0x40);
-        }
-    }
-    tiles = ((s32)args[2] >> 8) & 0xFF;
-    if (tiles == 0)
-        tiles = (lang_table_pair(gEffectTextHolder, (u8 **)args[5]) >> 16) & 0xFF;
-    if ((flags & 3) == 2)
-    {
-        tiles = ((tiles + 2) / 3) * 3;
-        if (tiles & 1)
-            boxX += 4;
-    }
-    width = tiles;
-    if (width == 0)
-    {
-        tiles = 2;
-        width = 2;
-    }
-    if (boxX < 0)
-    {
-        tailX = 0x20;
-        flags &= 0xFF7F;
-        flags |= 0x40;
-    }
-    else if (boxX > 0xEF)
-    {
-        tailX = 0xD0;
-        flags |= 0xC0;
-    }
-    boxX = boxX - ((tiles << 2) + 0x10);
-    if (boxX + 0x18 > tailX)
-        boxX = tailX - 0x18;
-    else if (boxX + (tiles << 3) + 8 < tailX)
-        boxX = tailX - ((tiles << 3) + 8);
-    if (tailX <= 0x17)
-    {
-        if ((u16)(flags & 0xC0) == 0xC0)
-            tailX = tailX + 0x30;
-        else
-            tailX = 0x18;
-        boxX = 0;
-        flags &= 0xFF7F;
-        flags |= 0x40;
-        if (boxX < tailX - (tiles << 1) - 0x18)
-            boxX = tailX - (tiles << 1) - 0x18;
-    }
-    else if (tailX > 0xD7)
-    {
-        if ((u16)(flags & 0xC0) == 0x40)
-            tailX = tailX - 0x30;
-        else
-            tailX = 0xC8;
-        boxX = 0xD0 - (tiles << 3);
-        flags |= 0xC0;
-        if (boxX > tailX - 0x18)
-            boxX = tailX - 0x18;
-    }
-    if (boxX < 0)
-    {
-        if ((flags & 3) == 2)
-            boxX = tailX % 8;
-        else
-            boxX = 0;
-    }
-    else
-    {
-        tmp = tiles << 3;
-        if (boxX + tmp + 0x20 > 0xF0)
-        {
-            tmp = 0xD0 - tmp;
-            if ((flags & 3) == 2)
-                wrapX = tmp + ((tailX % 8) - 8);
-            else
-                wrapX = tmp;
-            boxX = wrapX;
-        }
-    }
-    left = boxX;
-    span = tailX - left;
-    flags = (u16)(flags - 0x100);
-    draw_text_prim(gEffectTextHolder, (u8)args[0], (s16)left, (s16)boxY, width, boxH, (u16)span, flags,
-                   (u8)args[4], (u8 **)args[5]);
+    SPEECH_BOX_SHOW(gEffectTextHolder, args, boxX, boxY, tailX, boxH, speaker->spriteHeight, flags, 0xC8);
     return 1;
 }
 

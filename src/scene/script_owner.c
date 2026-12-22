@@ -19,6 +19,7 @@
 #include "menu/party_stats.h"
 #include "text/text_box.h"
 #include "globals.h"
+#include "text/speech_box.h"
 #include "struct/sprite.h"
 
 // Sets the sprite's mirror bit.
@@ -174,162 +175,33 @@ void owner_step(struct MenuScript *owner)
     }
 }
 
-void text_bubble_show_at(struct MenuScript *owner, s32 x, s32 y, u32 arg)
+void text_bubble_show_at(struct MenuScript *owner, s32 x, s32 y, u32 text)
 {
-    s16 sx16;
-    u32 attr;
-    u32 idx;
-    struct FieldObj *ent;
-    s32 cx;
-    s32 cy;
-    u32 mode;
-    s32 d;
-    s32 w;
-    s32 tail;
-    s32 len;
-    sx16 = x;
-    attr = 9;
-    idx = ((struct Room *)SCRIPT_SCREEN(owner))->leader;
-    ent = *(((struct Room *)SCRIPT_SCREEN(owner))->entries + idx);
-    entity_camera_offset((struct Room *)SCRIPT_SCREEN(owner), idx, &cx, &cy);
-    if (y > 0x54)
-    {
-        mode = 2;
-        if (((y - 8) + ent->spriteHeight) > cy)
-        {
-            mode = 0x82;
-            if ((0xA0 - y) > 0x30)
-            {
-                mode = 1;
-            }
-        }
-    }
-    else
-    {
-        mode = 1;
-        if (y < cy)
-        {
-            mode = 0x81;
-            if ((y - 8) > 0x30)
-            {
-                mode = 2;
-            }
-        }
-    }
-    if (mode & 0x80)
-    {
-        d = cx - x;
-        if (d >= 0)
-        {
-            if (d <= 0xF)
-            {
-                attr |= 0xC0;
-                sx16 = ((sx16 << 16) - 0x180000) >> 16;
-            }
-        }
-        else if (d > (-0x10))
-        {
-            attr = (u16)(attr | 0x40);
-            sx16 = ((sx16 << 16) + 0x180000) >> 16;
-        }
-    }
-    attr |= (u16)((mode << 8) & 0x300);
-    if ((u16)(attr & 0x300) == 0x200)
-    {
-        y -= 0x3D;
-    }
-    else
-    {
-        y -= 2;
-    }
-    if (y < 0)
-    {
-        y = 0;
-        if (attr & 0x100)
-        {
-            y = 0x10;
-            attr = (u16)(attr | 0x40);
-        }
-    }
-    else if ((y + 0x2C) > 0x9F)
-    {
-        y = 0x78;
-        if (attr & 0x200)
-        {
-            y = 0x68;
-            attr = (u16)(attr | 0x40);
-        }
-    }
-    w = (lang_table_pair(owner->text, (u8 **)arg) >> 16) & 0xFF;
+    s16 tailX;
+    u32 flags;
+    u32 leadIdx;
+    struct FieldObj *leader;
+    s32 leadX;
+    s32 leadY;
+    s32 cols;
+    s32 tailOfs;
+
+    tailX = x;
+    flags = 9; /* frame style 1, tail style 1 */
+    leadIdx = ((struct Room *)SCRIPT_SCREEN(owner))->leader;
+    leader = *(((struct Room *)SCRIPT_SCREEN(owner))->entries + leadIdx);
+    entity_camera_offset((struct Room *)SCRIPT_SCREEN(owner), leadIdx, &leadX, &leadY);
+    SPEECH_BOX_AVOID_LEADER(x, y, 3, 8, leadX, leadY, leader->spriteHeight, tailX, flags);
+    SPEECH_BOX_PLACE_Y(y, 3, 8, flags, (u16)(flags & SPEECH_BOX_SIDE));
+    cols = (lang_table_pair(owner->text, (u8 **)text) >> 16) & 0xFF;
+    SPEECH_BOX_PLACE_X(x, tailX, cols, flags, 0xC8);
     if (x < 0)
-    {
-        sx16 = 0x20;
-        attr &= 0xFF7F;
-        attr |= 0x40;
-    }
-    else if (x > 0xEF)
-    {
-        sx16 = 0xD0;
-        attr |= 0xC0;
-    }
-    x = x - ((w << 2) + 0x10);
-    if ((x + 0x18) > sx16)
-    {
-        x = sx16 - 0x18;
-    }
-    else if (((x + (w << 3)) + 8) < sx16)
-    {
-        x = sx16 - ((w << 3) + 8);
-    }
-    if (sx16 <= 0x17)
-    {
-        register u32 side asm("r1") = 0xC0;
-        if ((attr & side) == 0xC0)
-        {
-            sx16 = sx16 + 0x30;
-        }
-        else
-        {
-            sx16 = 0x18;
-        }
         x = 0;
-        attr = (attr & 0xFF7F) | 0x40;
-        tail = (sx16 - (w << 1)) - 0x18;
-        if (x < tail)
-        {
-            x = tail;
-        }
-    }
-    else if (sx16 > 0xD7)
-    {
-        register u32 side asm("r1") = 0xC0;
-        if ((attr & side) == 0x40)
-        {
-            sx16 = sx16 - 0x30;
-        }
-        else
-        {
-            sx16 = 0xC8;
-        }
-        x = 0xD0 - (w << 3);
-        attr |= 0xC0;
-        tail = sx16 - 0x18;
-        if (x > tail)
-        {
-            x = tail;
-        }
-    }
-    if (x < 0)
-    {
-        x = 0;
-    }
-    else if (((x + (w << 3)) + 0x20) > 0xF0)
-    {
-        x = 0xD0 - (w << 3);
-    }
-    len = sx16 - x;
-    attr = (u16)(attr - 0x100);
-    draw_text_prim(owner->text, 4, (s16)x, (s16)y, w, 3, (u16)len, attr, 0, (u8 **)arg);
+    else if (x + (cols << 3) + 0x20 > 0xF0)
+        x = 0xD0 - (cols << 3);
+    tailOfs = tailX - x;
+    flags = (u16)(flags - SPEECH_BOX_BELOW);
+    draw_text_prim(owner->text, 4, (s16)x, (s16)y, cols, 3, (u16)tailOfs, flags, 0, (u8 **)text);
 }
 
 extern const u8 gOwnerEntryTag[];
@@ -1091,153 +963,29 @@ u32 cmd_set_position(struct MenuScript *owner, void *unused, u32 *data)
  */
 u32 cmd_place_sprite(struct MenuScript *owner, struct TextHolder *unused1, void *unused2, u32 *args)
 {
-    s32 t;
     s32 x;
     s32 y;
-    s32 slotOfs;
-    s16 boxX;
-    u8 tileH;
-    u32 attr;
-    u32 mode;
-    s32 packedSize;
-    u16 width;
-    u8 tileW;
-    s32 dir;
-    s16 shift;
-    s32 x2;
-    s32 drawW;
+    s32 height;
+    s16 tailX;
+    u8 rows;
+    u32 flags;
 
     x = SCRIPT_SCREEN(owner)->tweens[args[1]].x / 0x100;
     y = SCRIPT_SCREEN(owner)->tweens[args[1]].y / 0x100;
-    slotOfs = SCRIPT_SCREEN(owner)->tweens[args[1]].height;
-    boxX = x;
-    tileH = gTextWidthTable[(u8)args[2]];
-    attr = (u16)((args[3] & 0x1F) | ((args[3] << 1) & 0x3C0) | ((args[3] << 2) & 0x800));
-    mode = attr & 3;
-    packedSize = args[2];
-    if (mode == 2)
+    height = SCRIPT_SCREEN(owner)->tweens[args[1]].height;
+    tailX = x;
+    rows = gTextWidthTable[(u8)args[2]];
+    flags = SPEECH_BOX_FLAGS(args[3]);
+    SPEECH_BOX_FIT_ROWS(rows, flags);
+    if ((flags & SPEECH_BOX_SIDE) == 0)
     {
-        if (tileH <= 3)
-            tileH = 4;
-        else
-            tileH = (tileH + 1) & ~1;
+        SPEECH_BOX_PICK_SIDE(y, rows, height, flags);
     }
-    if ((attr & 0x300) == 0)
+    else if (flags & SPEECH_BOX_TAIL_SLANTED)
     {
-        dir = 2;
-        if (y - slotOfs - ((s16)(tileH + 3) << 3) < 0)
-            dir = 1;
-        attr |= (dir << 8) & 0x300;
+        SPEECH_BOX_SLANT_TAIL(tailX, flags);
     }
-    else if (attr & 0x40)
-    {
-        s32 v;
-
-        shift = (attr & 0x80) ? -0x18 : 0x18;
-        v = boxX;
-        v += shift;
-        boxX = v;
-    }
-    if ((attr & 0x300) == 0x200)
-        y = y - ((((tileH + 2) << 3) + slotOfs) + 0xD);
-    else
-        y -= 2;
-    if (y < 0)
-    {
-        y = 0;
-        if (attr & 0x100)
-        {
-            y = 0x10;
-            attr = (u16)(attr | 0x40);
-        }
-    }
-    else if (y + (tileH << 3) + 0x14 > 0x9F)
-    {
-        y = 0x90 - (tileH << 3);
-        if (attr & 0x200)
-        {
-            y -= 0x10;
-            attr = (u16)(attr | 0x40);
-        }
-    }
-    width = (packedSize >> 8) & 0xFF;
-    if (width == 0)
-        width = (lang_table_pair(owner->text, (u8 **)args[5]) >> 16) & 0xFF;
-    if ((attr & 3) == 2)
-    {
-        width = ((width + 2) / 3) * 3;
-        if (width & 1)
-            x += 4;
-    }
-    tileW = width;
-    if (tileW == 0)
-    {
-        width = 2;
-        tileW = 2;
-    }
-    if (x < 0)
-    {
-        boxX = 0x20;
-        attr &= 0xFF7F;
-        attr |= 0x40;
-    }
-    else if (x > 0xEF)
-    {
-        boxX = 0xD0;
-        attr |= 0xC0;
-    }
-    x = x - ((width << 2) + 0x10);
-    if (x + 0x18 > boxX)
-        x = boxX - 0x18;
-    else if (x + (width << 3) + 8 < boxX)
-        x = boxX - ((width << 3) + 8);
-    if (boxX <= 0x17)
-    {
-        if ((u16)(attr & 0xC0) == 0xC0)
-            boxX = boxX + 0x30;
-        else
-            boxX = 0x18;
-        x = 0;
-        attr &= 0xFF7F;
-        attr |= 0x40;
-        if (x < boxX - (width << 1) - 0x18)
-            x = boxX - (width << 1) - 0x18;
-    }
-    else if (boxX > 0xD7)
-    {
-        if ((u16)(attr & 0xC0) == 0x40)
-            boxX = boxX - 0x30;
-        else
-            boxX = 0xD8;
-        x = 0xD0 - (width << 3);
-        attr |= 0xC0;
-        if (x > boxX - 0x18)
-            x = boxX - 0x18;
-    }
-    if (x < 0)
-    {
-        if ((attr & 3) == 2)
-            x = boxX % 8;
-        else
-            x = 0;
-    }
-    else
-    {
-        t = width << 3;
-        if (x + t + 0x20 > 0xF0)
-        {
-            t = 0xD0 - t;
-            if ((attr & 3) == 2)
-                x2 = t + ((boxX % 8) - 8);
-            else
-                x2 = t;
-            x = x2;
-        }
-    }
-    drawW = boxX - x;
-    attr = (u16)(attr - 0x100);
-    draw_text_prim(owner->text, (u8)args[0], (s16)x, (s16)y, tileW, tileH, (u16)drawW, attr, (u8)args[4],
-                   (u8 **)args[5]);
+    SPEECH_BOX_SHOW(owner->text, args, x, y, tailX, rows, height, flags, 0xD8);
     return 1;
 }
 
