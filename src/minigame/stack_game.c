@@ -869,7 +869,7 @@ struct StacheGame *stache_game_init(struct StacheGame *game, u8 prio, const u8 *
     }
     game->objs = mini_obj_list_init(heap_new(sizeof(struct MiniObjList), 0, gHeapTagStacheObjs, 0));
     game->window =
-        window_obj_setup(heap_new(sizeof(struct DialogWindow), 0, gHeapTagStacheWindow, 0), 1, 2, 0x17, 0xD);
+        dialog_init(heap_new(sizeof(struct DialogWindow), 0, gHeapTagStacheWindow, 0), 1, 2, 0x17, 0xD);
     winPrio = 0x70;
     game->window->soundId = winPrio;
     game->pausePanel = scroller_init(heap_new(sizeof(struct Scroller), 0, gHeapTagStacheScroller, 0), 8);
@@ -1182,36 +1182,36 @@ void stache_game_intro(struct StacheGame *game)
             r = game_flag_get(0x1F1);
             if (r == 0)
             {
-                win_draw_text(game->window, LANG_TEXT(0x11C824), game->host->sprite->x - 8,
-                              game->host->sprite->y - 0x10, 0);
+                dialog_say(game->window, LANG_TEXT(0x11C824), game->host->sprite->x - 8,
+                           game->host->sprite->y - 0x10, 0);
                 sprite_set_anim(game->host->sprite, 0xB, 0, NULL, 0);
                 game->step = 3;
             }
             else
             {
-                win_draw_text(game->window, LANG_TEXT(0x11C838), game->host->sprite->x - 8,
-                              game->host->sprite->y - 0x10, 0);
+                dialog_say(game->window, LANG_TEXT(0x11C838), game->host->sprite->x - 8,
+                           game->host->sprite->y - 0x10, 0);
                 sprite_set_anim(game->host->sprite, 0xB, 0, NULL, 0);
                 game->step = 4;
             }
         }
         break;
     case 3:
-        r = obj_flush_anim(game->window);
+        r = dialog_update(game->window);
         if (r == 0)
         {
-            obj_release_and_flush(game->window, 0);
-            win_draw_text(game->window, LANG_TEXT(0x11C838), game->host->sprite->x - 8,
-                          game->host->sprite->y - 0x10, 0);
+            dialog_close(game->window, 0);
+            dialog_say(game->window, LANG_TEXT(0x11C838), game->host->sprite->x - 8,
+                       game->host->sprite->y - 0x10, 0);
             sprite_set_anim(game->host->sprite, 0xB, 0, NULL, 0);
             game->step = 4;
         }
         break;
     case 4:
-        r = obj_flush_anim(game->window);
+        r = dialog_update(game->window);
         if (r == 0)
         {
-            obj_release_and_flush(game->window, 0);
+            dialog_close(game->window, 0);
             sprite_set_anim(game->host->sprite, 0xA, 0, NULL, 0);
             mini_obj_move_to(game->host, 0x12000, 0x7000, 0, 0x1E, (u8)1);
             game->step = 5;
@@ -1493,33 +1493,33 @@ void stache_game_results(struct StacheGame *game)
                 if (!r)
                 {
                     game_flag_set(0x1F1, 1);
-                    win_draw_text(game->window, LANG_TEXT(0x11C860), game->host->sprite->x - 8,
-                                  game->host->sprite->y - 0x10, r);
+                    dialog_say(game->window, LANG_TEXT(0x11C860), game->host->sprite->x - 8,
+                               game->host->sprite->y - 0x10, r);
                     sprite_set_anim(game->host->sprite, 0xB, 0, NULL, r);
                     game->step = 8;
                 }
                 else
                 {
-                    win_draw_text(game->window, LANG_TEXT(0x11C9B4), game->host->sprite->x - 8,
-                                  game->host->sprite->y - 0x10, 0);
+                    dialog_say(game->window, LANG_TEXT(0x11C9B4), game->host->sprite->x - 8,
+                               game->host->sprite->y - 0x10, 0);
                     sprite_set_anim(game->host->sprite, 0xB, 0, NULL, 0);
                     game->step = 7;
                 }
             }
             else
             {
-                win_draw_text(game->window, LANG_TEXT(0x11C9A0), game->host->sprite->x - 8,
-                              game->host->sprite->y - 0x10, 0);
+                dialog_say(game->window, LANG_TEXT(0x11C9A0), game->host->sprite->x - 8,
+                           game->host->sprite->y - 0x10, 0);
                 sprite_set_anim(game->host->sprite, 0xB, 0, NULL, 0);
                 game->step = 7;
             }
         }
         break;
     case 7:
-        switch (r = obj_flush_anim(game->window))
+        switch (r = dialog_update(game->window))
         {
         case 1:
-            obj_release_and_flush(game->window, 0);
+            dialog_close(game->window, 0);
             sprite_set_anim(game->host->sprite, 0xA, 0, NULL, 0);
             mini_obj_move_to(game->host, 0x12000, 0x7000, 0, 0x1E, (u8)r);
             game->step = 5;
@@ -1527,17 +1527,17 @@ void stache_game_results(struct StacheGame *game)
         case 2:
         case DIALOG_CANCEL:
             sprite_set_anim(game->host->sprite, 0xB, 0, NULL, 0);
-            obj_release_and_flush(game->window, 0);
-            win_draw_text(game->window, LANG_TEXT(0x11C874), game->host->sprite->x - 8,
-                          game->host->sprite->y - 0x10, 0);
+            dialog_close(game->window, 0);
+            dialog_say(game->window, LANG_TEXT(0x11C874), game->host->sprite->x - 8,
+                       game->host->sprite->y - 0x10, 0);
             game->step = 8;
             break;
         }
         break;
     case 8:
-        if (obj_flush_anim(game->window) == 0)
+        if (dialog_update(game->window) == 0)
         {
-            obj_release_and_flush(game->window, 0);
+            dialog_close(game->window, 0);
             timer_set(&game->timer, 0x20);
             fade_task_create(heap_new(sizeof(struct FadeTask), 0, gHeapTagStacheFade, 0), 8,
                              gHeapTagStacheFade, FADE_TO_BLACK, 0x20);
@@ -1629,7 +1629,7 @@ void stache_game_destroy(struct StacheGame *game, u32 flags)
     }
     if (game->window != NULL)
     {
-        window_destroy(game->window, 3);
+        dialog_destroy(game->window, 3);
     }
     if (game->objs != NULL)
         MINI_OBJ_DELETE(game->objs);

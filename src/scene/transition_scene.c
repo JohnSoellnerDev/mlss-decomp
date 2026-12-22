@@ -915,7 +915,7 @@ void old_cart_game_free_level(struct OldCartGame *game)
     }
     if (game->window != NULL)
     {
-        window_destroy(game->window, 3);
+        dialog_destroy(game->window, 3);
         game->window = NULL;
     }
     for (j = 0; j < 3; j++)

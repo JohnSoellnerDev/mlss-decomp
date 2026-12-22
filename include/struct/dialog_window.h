@@ -4,7 +4,7 @@
 #include "global.h"
 #include "struct/text_printer.h"
 
-/* A 16x16-tile 4bpp canvas on a BG layer (tilemap_obj_init): its tiles are drawn in a RAM buffer
+/* A 16x16-tile 4bpp canvas on a BG layer (tile_canvas_init): its tiles are drawn in a RAM buffer
    and copied to the char block, with the drawing routines (fill_rect_4bpp_clip up to
    frame_9slice_tiles) copied to RAM. */
 struct TileCanvas
@@ -39,7 +39,7 @@ enum DialogState
 
 #define DIALOG_MAX_CHOICES 4
 
-/* What obj_dialog_step returns, besides the choice (1 for the first). */
+/* What dialog_step returns, besides the choice (1 for the first). */
 #define DIALOG_BUSY (-1)
 #define DIALOG_CANCEL 999 /* B on a choice */
 
@@ -54,7 +54,7 @@ struct DialogFrame
     s32 height;
 };
 
-/* A text window on a BG layer that prints its text one character a frame (obj_dialog_step). Its tiles
+/* A text window on a BG layer that prints its text one character a frame (dialog_step). Its tiles
    are drawn in a RAM buffer and copied to the char block, the drawing routines run from RAM. */
 struct DialogWindow
 {
@@ -78,7 +78,7 @@ struct DialogWindow
     s32 choice; /* the choice the cursor is on */
     s32 startChoice; /* the choice the cursor starts on */
     s32 choicePos[DIALOG_MAX_CHOICES][2];
-    s32 slideX; /* where obj_slide_advance moves the window to */
+    s32 slideX; /* where dialog_slide_step moves the window to */
     s32 slideY;
     s32 slideLength; /* in frames */
     s32 slideTime;

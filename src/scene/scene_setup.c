@@ -36,10 +36,10 @@
 
 extern const u8 gCartGameClass[];
 extern const u8 gHeapTagCartGame[];
-extern const u8 gHeapTagMinigamePach[];
-extern const u8 gHeapTagMinigameRope[];
-extern const u8 gHeapTagMinigameKOr[];
-extern const u8 gHeapTagMinigameKR4[];
+extern const u8 gHeapTagStacheGame[];
+extern const u8 gHeapTagBorderJump[];
+extern const u8 gHeapTagBarrelGame[];
+extern const u8 gHeapTagChuckolaGame[];
 
 /* Starts a minigame once the room before it is unloaded. The mine cart game begins with its tutorial or at
  * the level reached. */
@@ -67,25 +67,25 @@ void minigame_start(s32 minigame)
         state = heap_new(sizeof(struct CartGame), 1, gHeapTagCartGame, 0);
         cart_game_init(state, 8, gHeapTagCartGame);
         break;
-    case MINIGAME_STACK:
+    case MINIGAME_STACHE_SMASH:
         sprites_init(0, 0, 0, 0);
-        state = heap_new(0x70, 0, gHeapTagMinigamePach, 0);
-        stache_game_init(state, 8, gHeapTagMinigamePach);
+        state = heap_new(0x70, 0, gHeapTagStacheGame, 0);
+        stache_game_init(state, 8, gHeapTagStacheGame);
         break;
-    case MINIGAME_JUMP_ROPE:
+    case MINIGAME_BORDER_JUMP:
         sprites_init(0, 0, 0, 0);
-        state = heap_new(0x70, 0, gHeapTagMinigameRope, 0);
-        scene_init_kind2(state, 8, gHeapTagMinigameRope);
+        state = heap_new(0x70, 0, gHeapTagBorderJump, 0);
+        border_jump_init(state, 8, gHeapTagBorderJump);
         break;
-    case MINIGAME_SLOT_PUZZLE:
+    case MINIGAME_BARREL:
         sprites_init(0, 0, 0, 0);
-        state = heap_new(0x54, 0, gHeapTagMinigameKOr, 0);
-        barrel_game_init(state, 8, gHeapTagMinigameKOr);
+        state = heap_new(0x54, 0, gHeapTagBarrelGame, 0);
+        barrel_game_init(state, 8, gHeapTagBarrelGame);
         break;
-    case MINIGAME_RINGS:
+    case MINIGAME_CHUCKOLA_BOUNCE:
         sprites_init(0, 0, 0, 0);
-        state = heap_new(0x494, 0, gHeapTagMinigameKR4, 0);
-        obj_init_screen(state, 8, gHeapTagMinigameKR4);
+        state = heap_new(0x494, 0, gHeapTagChuckolaGame, 0);
+        chuckola_game_init(state, 8, gHeapTagChuckolaGame);
         break;
     }
 }
@@ -709,7 +709,7 @@ void cart_game_load_level(struct CartGame *game)
     if ((game->flags & CART_FLAG_BG0) == 0)
     {
         *window =
-            window_obj_setup(heap_new(sizeof(struct DialogWindow), 0, gHeapTagWindowObj, 0), 0, 2, 0x1C, 0xD);
+            dialog_init(heap_new(sizeof(struct DialogWindow), 0, gHeapTagWindowObj, 0), 0, 2, 0x1C, 0xD);
         soundId = 0x6F;
 
         (*window)->soundId = soundId;
@@ -786,7 +786,7 @@ void cart_game_free_level(struct CartGame *game)
     }
     if (game->window != NULL)
     {
-        window_destroy(game->window, 3);
+        dialog_destroy(game->window, 3);
         game->window = NULL;
     }
     for (j = 0; j < 3; j++)

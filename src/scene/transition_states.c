@@ -601,19 +601,18 @@ s32 cart_play_step_run(struct CartPlayStep *step, struct CartGame *game)
 
     case PLAY_QUIT_OPEN:
         REG_BUF_DISPCNT |= DISPCNT_BG0_ON;
-        STORE_NEW(
-            game->window,
-            window_obj_setup(heap_new(sizeof(struct DialogWindow), 0, gHeapTagWindowObj, 0), 0, 2, 28, 13));
+        STORE_NEW(game->window,
+                  dialog_init(heap_new(sizeof(struct DialogWindow), 0, gHeapTagWindowObj, 0), 0, 2, 28, 13));
         window_set_sound(game->window, SOUND_CART_WINDOW);
-        win_set_layout(game->window, LANG_TEXT(TEXT_CART_QUIT), 53, 61);
+        dialog_open(game->window, LANG_TEXT(TEXT_CART_QUIT), 53, 61);
         step->base.state++;
         break;
 
     case PLAY_QUIT_ASK:
-        result = obj_flush_anim(game->window);
+        result = dialog_update(game->window);
         if (result != -1)
         {
-            obj_release_and_flush(game->window, 0);
+            dialog_close(game->window, 0);
             if (result == 1)
             {
                 step->base.state = PLAY_LEAVE;
@@ -628,7 +627,7 @@ s32 cart_play_step_run(struct CartPlayStep *step, struct CartGame *game)
 
     case PLAY_QUIT_CLOSE:
         if (game->window != NULL)
-            window_destroy(game->window, 3);
+            dialog_destroy(game->window, 3);
         game->window = NULL;
         REG_BUF_DISPCNT &= ~DISPCNT_BG0_ON;
         step->base.state++;
@@ -646,7 +645,7 @@ s32 cart_play_step_run(struct CartPlayStep *step, struct CartGame *game)
 
     case PLAY_LEAVE:
         if (game->window != NULL)
-            window_destroy(game->window, 3);
+            dialog_destroy(game->window, 3);
         game->window = NULL;
         bars_start(&step->bars);
         step->base.state = PLAY_LEAVE_CLOSE;
@@ -668,7 +667,7 @@ s32 cart_play_step_run(struct CartPlayStep *step, struct CartGame *game)
 /* Slides the window down out of the screen. */
 static inline void window_slide_out(struct DialogWindow *window)
 {
-    obj_slide_setup(window, 0, SCREEN_HEIGHT, 30);
+    dialog_slide_to(window, 0, SCREEN_HEIGHT, 30);
 }
 
 /* The brothers' places before an exercise; when it fails they start over from there. */
@@ -735,7 +734,7 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         step->base.state = TUTORIAL_LIGHT_HIDE;
         /* fall through */
     case TUTORIAL_LIGHT_HIDE:
-        obj_slide_advance(game->window);
+        dialog_slide_step(game->window);
         if (--step->timer > 0)
             break;
         step->base.state = TUTORIAL_LIGHT_ON;
@@ -753,7 +752,7 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         pos.y -= game->scroll.y;
         cart_light_follow_mario(game->light, &pos);
         cart_light_turn_on(game->light);
-        obj_release_and_flush(game->window, 1);
+        dialog_close(game->window, 1);
         step->timer = 60;
         step->base.state = TUTORIAL_LIGHT_MOVE_TEXT;
         break;
@@ -773,7 +772,7 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         step->base.state++;
         /* fall through */
     case TUTORIAL_LIGHT_MOVE:
-        obj_slide_advance(game->window);
+        dialog_slide_step(game->window);
         if (--step->timer > 0)
             break;
         game->flags &= 0xFFFF & ~CART_FLAG_LIGHT_KEYS;
@@ -781,7 +780,7 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         step->base.state++;
         break;
     case TUTORIAL_LIGHT_LUIGI_READ:
-        if (obj_flush_anim(game->window) != 0)
+        if (dialog_update(game->window) != 0)
             break;
         game->flags |= CART_FLAG_LIGHT_KEYS;
         window_slide_out(game->window);
@@ -794,7 +793,7 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         s32 dx;
         s32 dy;
 
-        obj_slide_advance(game->window);
+        dialog_slide_step(game->window);
         VEC2_COPY(&pos, &game->mario->pos);
         pos.x += cart_light_get_offset(game->light)->x;
         ofs = cart_light_get_offset(game->light);
@@ -809,9 +808,9 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         break;
     }
     case TUTORIAL_LIGHT_DONE_READ:
-        if (obj_flush_anim(game->window) != 0)
+        if (dialog_update(game->window) != 0)
             break;
-        obj_release_and_flush(game->window, 1);
+        dialog_close(game->window, 1);
         step->timer = 60;
         step->base.state++;
         /* fall through */
@@ -841,7 +840,7 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         step->base.state++;
         break;
     case TUTORIAL_MARIO_JUMP:
-        obj_slide_advance(game->window);
+        dialog_slide_step(game->window);
         if (--step->timer > 0)
             break;
         game->flags |= CART_FLAG_JUMP_KEYS;
@@ -857,7 +856,7 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
             step->base.state = TUTORIAL_MARIO_JUMP_LAND;
         break;
     case TUTORIAL_NOT_LUIGI:
-        obj_flush_anim(game->window);
+        dialog_update(game->window);
         if (hero_in_air(game->luigi))
             break;
         step->base.state = TUTORIAL_MARIO_JUMP_TEXT;
@@ -884,7 +883,7 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         step->base.state++;
         /* fall through */
     case TUTORIAL_LUIGI_JUMP:
-        obj_slide_advance(game->window);
+        dialog_slide_step(game->window);
         if (--step->timer > 0)
             break;
         game->flags |= CART_FLAG_JUMP_KEYS;
@@ -900,7 +899,7 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
             step->base.state = TUTORIAL_LUIGI_JUMP_LAND;
         break;
     case TUTORIAL_NOT_MARIO:
-        obj_flush_anim(game->window);
+        dialog_update(game->window);
         if (hero_in_air(game->mario))
             break;
         step->base.state = TUTORIAL_LUIGI_JUMP_TEXT;
@@ -947,7 +946,7 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         step->base.state++;
         /* fall through */
     case TUTORIAL_MARIO_DIAMOND:
-        obj_slide_advance(game->window);
+        dialog_slide_step(game->window);
         if (game->mario->pos.x > step->mark->pos.x + (48 << 8))
         {
             cart_game_set_stopped(game, 1);
@@ -979,7 +978,7 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         step->bars += BARS_SPEED;
         if (step->bars <= BARS_CLOSED)
             break;
-        obj_release_and_flush(game->window, 1);
+        dialog_close(game->window, 1);
         PUT_BROS_BACK(step, game);
         step->guide->pos = step->savedGuide;
         step->base.state = TUTORIAL_MARIO_DIAMOND_OPEN;
@@ -1006,7 +1005,7 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         step->base.state++;
         break;
     case TUTORIAL_LUIGI_DIAMOND:
-        obj_slide_advance(game->window);
+        dialog_slide_step(game->window);
         if (game->luigi->pos.x > step->mark->pos.x + (48 << 8))
         {
             cart_game_set_stopped(game, 1);
@@ -1040,7 +1039,7 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         step->bars += BARS_SPEED;
         if (step->bars <= BARS_CLOSED)
             break;
-        obj_release_and_flush(game->window, 1);
+        dialog_close(game->window, 1);
         PUT_BROS_BACK(step, game);
         step->guide->pos = step->savedGuide;
         step->base.state++;
@@ -1058,13 +1057,13 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         step->base.state++;
         /* fall through */
     case TUTORIAL_DROPPERS_READ:
-        if (obj_flush_anim(game->window) != 0)
+        if (dialog_update(game->window) != 0)
             break;
         cart_tutorial_show_text(step, LANG_TEXT(TEXT_CART_DODGE));
         step->base.state++;
         /* fall through */
     case TUTORIAL_DROPPERS_START:
-        if (obj_flush_anim(game->window) != 0)
+        if (dialog_update(game->window) != 0)
             break;
         SAVE_BROS(step, game);
         step->savedCounter = counter_get(game->counter);
@@ -1077,7 +1076,7 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         step->base.state++;
         break;
     case TUTORIAL_DROPPERS:
-        obj_slide_advance(game->window);
+        dialog_slide_step(game->window);
         if (--step->timer < 0)
         {
             cart_game_set_stopped(game, 1);
@@ -1105,7 +1104,7 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         step->bars += BARS_SPEED;
         if (step->bars <= BARS_CLOSED)
             break;
-        obj_release_and_flush(game->window, 1);
+        dialog_close(game->window, 1);
         dropper_set_pos(find_obj(game, CART_OBJ_MARIO_DROPPER), &step->savedMarioDropper);
         dropper_set_pos(find_obj(game, CART_OBJ_LUIGI_DROPPER), &step->savedLuigiDropper);
         PUT_BROS_BACK(step, game);
@@ -1133,9 +1132,9 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         step->base.state++;
         break;
     case TUTORIAL_BATTERY_READ:
-        if (obj_flush_anim(game->window) != 0)
+        if (dialog_update(game->window) != 0)
             break;
-        obj_release_and_flush(game->window, 1);
+        dialog_close(game->window, 1);
         cart_light_allow_change(game->light, 1);
         cart_game_set_stopped(game, 0);
         game->light->flags &= ~CART_LIGHT_GROWING;
@@ -1157,7 +1156,7 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         step->base.state = TUTORIAL_OVER_TEXT;
         break;
     case TUTORIAL_BATTERY_FAILED:
-        if (obj_flush_anim(game->window) != 0)
+        if (dialog_update(game->window) != 0)
             break;
         bars_start(&step->bars);
         step->base.state++;
@@ -1167,7 +1166,7 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         step->bars += BARS_SPEED;
         if (step->bars <= BARS_CLOSED)
             break;
-        obj_release_and_flush(game->window, 1);
+        dialog_close(game->window, 1);
         PUT_BROS_BACK(step, game);
         game->light->scale = step->savedScale;
         step->guide->pos = step->savedGuide;
@@ -1191,9 +1190,9 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         step->base.state++;
         /* fall through */
     case TUTORIAL_OVER_READ:
-        if (obj_flush_anim(game->window) != 0)
+        if (dialog_update(game->window) != 0)
             break;
-        obj_release_and_flush(game->window, 1);
+        dialog_close(game->window, 1);
         step->timer = 0;
         step->base.state++;
         /* fall through */
@@ -1207,7 +1206,7 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         if (game->levelRecord == 0)
             write_var(VAR_CART_LEVEL_RECORD, 1);
         if (game->window != NULL)
-            window_destroy(game->window, 3);
+            dialog_destroy(game->window, 3);
         game->window = NULL;
         counter = game->counter;
         next = &game->step;
@@ -1526,13 +1525,13 @@ void cart_tutorial_show_text(struct CartTutorialStep *step, u8 *text)
 {
     s32 x = (step->guide->pos.x - gCartGame->scroll.x) >> 8;
 
-    win_draw_text(gCartGame->window, text, x, 0x50, 1);
+    dialog_say(gCartGame->window, text, x, 0x50, 1);
 }
 
 /* Runs the text window; 1 until its text was read. */
 s32 cart_tutorial_text_running(struct CartTutorialStep *step)
 {
-    if (obj_flush_anim(step->window) != 0)
+    if (dialog_update(step->window) != 0)
     {
         return 1;
     }

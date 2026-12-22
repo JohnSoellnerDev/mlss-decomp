@@ -18,10 +18,10 @@ struct CartSpawn;
 enum Minigame
 {
     MINIGAME_CART,
-    MINIGAME_STACK,
-    MINIGAME_JUMP_ROPE,
-    MINIGAME_SLOT_PUZZLE,
-    MINIGAME_RINGS,
+    MINIGAME_STACHE_SMASH,
+    MINIGAME_BORDER_JUMP,
+    MINIGAME_BARREL,
+    MINIGAME_CHUCKOLA_BOUNCE,
 };
 
 /* Sounds of the mine cart game */

@@ -282,14 +282,14 @@
 080024B4 dot3x3_4bpp arm
 080025D4 dot3x3_4bpp_clip arm
 0800261C line_3px_4bpp arm
-080026F0 gFillRect4bppRoutine data
+080026F0 pixel_4bpp_clip data
 08002750 pixel_4bpp arm
 08002794 line_1px_4bpp arm
 0800285C dot2x2_4bpp arm
 08002934 dot2x2_4bpp_clip arm
 08002984 span_extents_line arm
 08002A84 span_fill_rows arm
-08002BE8 gFillRectHelperRoutine data
+08002BE8 span_clear_rows data
 08002C28 frame_9slice_tiles arm dup=frame_9slice_tiles_routine
 08002D2C gCartTilesPack data size=A0E4
 0800CE10 gCartPalette data size=200
@@ -6173,123 +6173,123 @@
 081650B8 obj_get_unk8 thumb
 081650BC obj_get_unk4 thumb
 081650C0 obj_get_unk0 thumb
-081650C4 tilemap_obj_init thumb
-08165368 window_obj_setup thumb
-08165728 window_build_tiles thumb
-081658BC window_layout_plain thumb
-08165978 win_set_layout thumb
-08165A80 win_draw_text thumb
-08165C2C obj_dialog_step thumb
-08166078 obj_slide_advance thumb
-081660C8 obj_slide_setup thumb
-08166120 obj_flush_anim thumb
-08166150 obj_release_tiles thumb
-0816617C obj_release_and_flush thumb
-081661B0 obj_flush_tiles thumb
-081661D8 state_clamp_pair thumb
-08166200 state_byte_level thumb
-08166218 window_destroy thumb
-08166274 rom_offset_call_a thumb
-081662A8 rom_offset_call_b thumb
-081662F0 rom_offset_call_c thumb
-08166324 tilemap_write_entry thumb
-08166348 palette_fade16 thumb
-08166400 rom_offset_call_d thumb
-08166424 obj_child_ram_call thumb
-08166448 rom_offset_call_e thumb
-0816646C rom_offset_call_f thumb
-08166490 rom_offset_call_g thumb
-081664B4 rom_offset_call_h thumb
-081664D8 obj_clear_buffer thumb
-081664F4 obj_upload_tiles thumb
-08166520 obj_set_offset thumb
-08166528 obj_free_pair_bufs thumb
-08166558 obj_refresh_flags thumb
-081665E4 obj_update_anim_state thumb
-08166684 obj_create_four_children thumb
-081667AC scene_init_kind2 thumb
-08167238 obj_end_sequence thumb
-08167320 obj_state_machine thumb
-08167418 obj_update_grid_children thumb
-08167668 obj_panel_sequence thumb
-08167E7C obj_key_state_update thumb
-081685E4 obj_phase4_step thumb
-08168C18 grid_lines_obj_draw_grid thumb
-08168DD4 obj_frame_update thumb
-08168E24 obj_set_dir_to_point thumb
-08168E60 obj_copy_end_points thumb
-08168ECC obj_set_mode_if_flag8 thumb
-08168EE8 obj_set_child_tables_28_2c thumb
-08168F04 obj_set_child_tables thumb
-08168F20 obj_phase4_child_setup thumb
-08168F70 obj_class_eb28_free thumb
-08168F90 obj_class_eb38_destroy thumb
-08168FA4 init_vt_08cdeb38 thumb
-08169004 obj_reset_flags thumb
-08169014 obj_class_eb48_destroy thumb
-08169028 init_vt_08cdeb48 thumb
-0816909C obj_step_remove_when_done thumb
-081690CC obj_class_eb58_destroy thumb
-081690E0 init_vt_08cdeb58 thumb
-08169148 avg_fields_sdiv15_a thumb
-0816917C avg_fields_sdiv15_b thumb
-081691AC path_step_loop_call thumb
-081691EC path_step_main_call thumb
-08169210 path_free thumb
-08169238 path_init thumb
-08169368 obj_remove_task_eb10 thumb
-0816937C init_vt_08cdeb10 thumb
-081693A0 obj_place_child thumb
-08169464 create_obj_group_main thumb
-08169654 obj_place_pair thumb
-08169710 grid_lines_obj_step_motion thumb
-081698F0 obj_init_projectile thumb
-081699E4 obj_line_bounce_step thumb
-08169D80 obj_check_contact thumb
-08169E48 obj_init_bullet thumb
-08169F84 obj_node_update thumb
-0816A514 obj_init_counter thumb
-0816A5C4 obj_counter_step thumb
-0816A680 obj_clamp_pos thumb
-0816AA20 obj_init_screen thumb
-0816ADE4 obj_destroy_all thumb
-0816AED0 child_states_obj_run_state thumb
-0816AFFC child_states_obj_run_stage thumb
-0816B2BC obj_run_phases thumb
-0816B8E4 obj_run_substates thumb
-0816BF30 obj_update_children thumb
-0816C068 child_states_obj_list_pass_store thumb
-0816C0B0 obj_clear_flag490_8 thumb
-0816C0C4 obj_set_flag490_8 thumb
-0816C0D4 child_states_obj_state4_if_flag8 thumb
-0816C0F8 obj_helpers_c0f8 thumb
-0816C110 obj_callback_noop thumb
-0816C114 obj_counter_add thumb
-0816C11C obj_counter_reached thumb
-0816C130 obj_counter_reset thumb
-0816C138 obj_children_destroy thumb
-0816C180 obj_remove_if_child_flagged thumb
-0816C1B4 obj_destroy_eb98 thumb
-0816C1C8 obj_init_sprite_offset thumb
-0816C230 obj_init_fields_8c_load thumb
-0816C27C child_states_obj_orbit_step thumb
-0816C2F0 obj_destroy_eba8 thumb
-0816C304 obj_near_mark thumb
-0816C35C obj_set_speed_from thumb
-0816C3B4 obj_destroy_ebb8 thumb
-0816C3C8 obj_clear_flags_6c thumb
-0816C3F4 obj_free_if_flag_bit0 thumb
-0816C40C obj_destroy_ebc8 thumb
-0816C420 init_vt_08cdebc8 thumb
+081650C4 tile_canvas_init thumb
+08165368 dialog_init thumb
+08165728 dialog_build_frame_tiles thumb
+081658BC dialog_open_plain thumb
+08165978 dialog_open thumb
+08165A80 dialog_say thumb
+08165C2C dialog_step thumb
+08166078 dialog_slide_step thumb
+081660C8 dialog_slide_to thumb
+08166120 dialog_update thumb
+08166150 dialog_clear thumb
+0816617C dialog_close thumb
+081661B0 dialog_upload_tiles thumb
+081661D8 dialog_text_height thumb
+08166200 dialog_text_width thumb
+08166218 dialog_destroy thumb
+08166274 tile_canvas_fill_spans thumb
+081662A8 tile_canvas_add_triangle thumb
+081662F0 tile_canvas_clear_spans thumb
+08166324 tile_canvas_set_color thumb
+08166348 tile_canvas_ramp_palette thumb
+08166400 tile_canvas_draw_line thumb
+08166424 tile_canvas_draw_thick_line thumb
+08166448 tile_canvas_draw_dot2 thumb
+0816646C tile_canvas_draw_pixel thumb
+08166490 tile_canvas_draw_dot3 thumb
+081664B4 tile_canvas_fill_rect thumb
+081664D8 tile_canvas_clear thumb
+081664F4 tile_canvas_upload thumb
+08166520 tile_canvas_scroll thumb
+08166528 tile_canvas_destroy thumb
+08166558 border_bro_draw thumb
+081665E4 border_turner_draw thumb
+08166684 border_flagpole_init thumb
+081667AC border_jump_init thumb
+08167238 border_jump_destroy thumb
+08167320 border_jump_step thumb
+08167418 border_jump_step_objs thumb
+08167668 border_jump_menu thumb
+08167E7C border_jump_tutorial thumb
+081685E4 border_jump_play thumb
+08168C18 border_jump_draw_rope thumb
+08168DD4 border_draw_task_step thumb
+08168E24 border_jump_face thumb
+08168E60 border_jump_move_rope thumb
+08168ECC border_jump_paused thumb
+08168EE8 border_jump_start_turners thumb
+08168F04 border_jump_start_bros thumb
+08168F20 border_flagpole_show_score thumb
+08168F70 border_flagpole_destroy thumb
+08168F90 border_turner_destroy thumb
+08168FA4 border_turner_init thumb
+08169004 border_bro_reset thumb
+08169014 border_bro_destroy thumb
+08169028 border_bro_init thumb
+0816909C border_emote_step thumb
+081690CC border_emote_destroy thumb
+081690E0 border_emote_init thumb
+08169148 rope_middle_x thumb
+0816917C rope_middle_z thumb
+081691AC rope_touches thumb
+081691EC rope_step thumb
+08169210 rope_destroy thumb
+08169238 rope_init thumb
+08169368 border_draw_task_destroy thumb
+0816937C border_draw_task_init thumb
+081693A0 chuckola_bro_place thumb
+08169464 chuckola_pair_init thumb
+08169654 chuckola_pair_place thumb
+08169710 chuckola_pair_step thumb
+081698F0 chuckola_rock_init thumb
+081699E4 chuckola_rock_step thumb
+08169D80 chuckola_rock_touches thumb
+08169E48 chuckorok_init thumb
+08169F84 chuckorok_step thumb
+0816A514 time_bar_init thumb
+0816A5C4 time_bar_step thumb
+0816A680 chuckola_field_keep_inside thumb
+0816AA20 chuckola_game_init thumb
+0816ADE4 chuckola_game_destroy thumb
+0816AED0 chuckola_game_step thumb
+0816AFFC chuckola_game_menu thumb
+0816B2BC chuckola_game_tutorial thumb
+0816B8E4 chuckola_game_play thumb
+0816BF30 chuckola_game_draw thumb
+0816C068 chuckola_draw_task_step thumb
+0816C0B0 chuckola_game_hide_score thumb
+0816C0C4 chuckola_game_show_score thumb
+0816C0D4 chuckola_game_paused thumb
+0816C0F8 chuckola_field_destroy thumb
+0816C110 chuckola_field_init thumb
+0816C114 time_bar_boost thumb
+0816C11C time_bar_is_over thumb
+0816C130 time_bar_reset thumb
+0816C138 time_bar_destroy thumb
+0816C180 chuckola_trail_step thumb
+0816C1B4 chuckola_trail_destroy thumb
+0816C1C8 chuckola_trail_init thumb
+0816C230 chuckorok_start_throw thumb
+0816C27C chuckorok_orbit thumb
+0816C2F0 chuckorok_destroy thumb
+0816C304 chuckola_rock_try_catch thumb
+0816C35C chuckola_rock_fire thumb
+0816C3B4 chuckola_rock_destroy thumb
+0816C3C8 chuckola_pair_reset thumb
+0816C3F4 chuckola_pair_destroy thumb
+0816C40C chuckola_bro_destroy thumb
+0816C420 chuckola_bro_init thumb
 0816C458 start_hblank_scroll_dma thumb
-0816C498 obj_remove_eb80 thumb
-0816C4AC init_vt_08cdeb80 thumb
-0816C4D0 obj_flag_helpers_90_6c thumb
-0816C4E0 obj_flags90_clear thumb
-0816C4F0 obj_flags90_set thumb
-0816C500 obj_flags6c_any_bit thumb
-0816C510 obj_flags6c_clear thumb
-0816C520 obj_flags6c_set thumb
+0816C498 chuckola_draw_task_destroy thumb
+0816C4AC chuckola_draw_task_init thumb
+0816C4D0 chuckorok_has_flag thumb
+0816C4E0 chuckorok_clear_flag thumb
+0816C4F0 chuckorok_set_flag thumb
+0816C500 chuckola_bro_has_flag thumb
+0816C510 chuckola_bro_clear_flag thumb
+0816C520 chuckola_bro_set_flag thumb
 0816C530 stache_clock_step thumb
 0816C684 stache_scores_init thumb
 0816C764 stache_scores_step thumb
@@ -7976,10 +7976,10 @@
 08213660 gHeapTagChoiceScreenView data size=8
 08213668 gTaskTagChoiceScreenView data size=8
 08213670 gHeapTagCartGame data size=8
-08213678 gHeapTagMinigamePach data size=8
-08213680 gHeapTagMinigameRope data size=8
-08213688 gHeapTagMinigameKOr data size=8
-08213690 gHeapTagMinigameKR4 data size=8
+08213678 gHeapTagStacheGame data size=8
+08213680 gHeapTagBorderJump data size=8
+08213688 gHeapTagBarrelGame data size=8
+08213690 gHeapTagChuckolaGame data size=8
 08213698 gHeapTagCartLightRows data size=8
 082136A0 gHeapTagCartDrawTask data size=8
 082136A8 gHeapTagCartUnpack data size=8
@@ -8072,122 +8072,122 @@
 08213A2E gUnk_08213A2E data size=146
 08213B74 gNumberLabelShowScript data size=16
 08213B8A gNumberLabelHideScript data size=26
-08213BB0 gHeapTagTilemapBuf data size=8
-08213BB8 gHeapTagTilemapExtra data size=8
-08213BC0 gHeapTagTilemapTable data size=8
-08213BC8 gHeapTagWindowText data size=8
-08213BD0 gHeapTagWindowTiles data size=8
-08213BD8 gHeapTagWindowBig data size=8
+08213BB0 gHeapTagTileCanvasTiles data size=8
+08213BB8 gHeapTagTileCanvasSpans data size=8
+08213BC0 gHeapTagTileCanvasCode data size=8
+08213BC8 gHeapTagDialogFrame data size=8
+08213BD0 gHeapTagDialogTiles data size=8
+08213BD8 gHeapTagDialogPrinter data size=8
 08213BE0 gJumpRopeFillTile data
 08213C00 gWindowTileGraphics data size=60
-08213C60 gHeapTagRaw data size=8
-08213C68 gHeapTagFourChild0 data size=8
-08213C70 gHeapTagFourChild1 data size=8
-08213C78 gHeapTagFourChild2 data size=8
-08213C80 gHeapTagFourChild3 data size=8
-08213C88 gAnimData data size=8
-08213C90 gHeapTagList data size=8
-08213C98 gHeapTagWindow data size=8
-08213CA0 gHeapTagTilemap data size=8
-08213CA8 gTaskData2 data size=8
-08213CB0 gHeapTagGroup5005 data size=8
-08213CB8 gHeapTagCam data size=8
-08213CC0 gHeapTagFour data size=8
-08213CC8 gHeapTagGroup5001 data size=8
-08213CD0 gHeapTagChildA data size=8
-08213CD8 gHeapTagChildB data size=8
-08213CE0 gHeapTagChildC data size=8
-08213CE8 gHeapTagChildD data size=8
-08213CF0 gHeapTagPath data size=8
-08213CF8 gHeapTagPanelSprite data size=4
-08213CFD gUnknownNoiseTiles data size=3D7
-082140D4 gBuildingArchitectureTiles data size=1032
-08215106 gUnidentifiedDitherStrip08215106 data size=F3
-082151F9 gUnidentifiedDitherStrip082151f9 data size=F2
-082152EB gFrameRecordOffsets data size=6
+08213C60 gHeapTagRopeCode data size=8
+08213C68 gHeapTagBorderFlag data size=8
+08213C70 gHeapTagBorderPole data size=8
+08213C78 gHeapTagBorderFireworks data size=8
+08213C80 gHeapTagBorderScore data size=8
+08213C88 gHeapTagBorderFade data size=8
+08213C90 gHeapTagBorderObjs data size=8
+08213C98 gHeapTagBorderWindow data size=8
+08213CA0 gHeapTagBorderCanvas data size=8
+08213CA8 gHeapTagBorderDrawTask data size=8
+08213CB0 gHeapTagBorderBanner data size=8
+08213CB8 gHeapTagBorderScroller data size=8
+08213CC0 gHeapTagBorderFlagpole data size=8
+08213CC8 gHeapTagBorderMissMarks data size=8
+08213CD0 gHeapTagBorderTurner0 data size=8
+08213CD8 gHeapTagBorderTurner1 data size=8
+08213CE0 gHeapTagBorderMario data size=8
+08213CE8 gHeapTagBorderLuigi data size=8
+08213CF0 gHeapTagRope data size=8
+08213CF8 gHeapTagBorderEmote data size=4
+08213CFD gBorderMap data size=3D7
+082140D4 gBorderTiles data size=1032
+08215106 gBorderPalettes data size=F3
+082151F9 gBorderPalettesBright data size=F2
+082152EB gBorderBroRecords data size=6
 082152F1 gUnk_082152F1 data size=5
-082152F6 gKeyRecOffsets data size=6
-082152FC gDirTab data size=9
-08215306 gObjScript08215306 data size=12
-08215318 gObjScript08215318 data size=12
-0821532A gObjScript0821532a data size=E
-08215338 gObjScript08215338 data size=E
-08215346 gObjScript08215346 data size=C
-08215352 gObjScript08215352 data size=C
-0821535E gObjScript0821535e data size=C
-0821536A gObjScript0821536a data size=C
-08215376 gObjScript08215376 data size=46
-082153BC gObjScript082153bc data size=10
-082153CC gObjScript082153cc data size=10
-082153DC gObjScript082153dc data size=46
-08215422 gObjScript08215422 data size=4A
-0821546C gObjScript0821546c data size=30
-0821549C gObjScript0821549c data size=30
-082154CC gObjScript082154cc data size=4A
-08215516 gObjScript08215516 data size=10
-08215526 gObjScript08215526 data size=10
-08215536 gObjScript08215536 data size=10
-08215546 gObjScript08215546 data size=10
-08215556 gObjScript08215556 data size=C
-08215562 gObjScript08215562 data size=26
-08215588 gObjScript08215588 data size=26
-082155AE gObjScript082155ae data size=22
-082155D0 gObjScript082155d0 data size=22
-082155F2 gObjScript082155f2 data size=26
-08215618 gObjScript08215618 data size=26
-0821563E gObjScript0821563e data size=6
-08215644 gObjScript08215644 data size=E
-08215652 gObjScript08215652 data size=E
-08215660 gObjScript08215660 data size=E
-0821566E gObjScript0821566e data size=E
-0821567C gObjScript0821567c data size=6
-08215682 gObjScript08215682 data size=28
-082156AA gObjScript082156aa data size=24
-082156CE gObjScript082156ce data size=40
-0821570E gObjScript0821570e data size=34
-08215742 gObjScript08215742 data size=40
-08215782 gObjScript08215782 data size=34
-082157B6 gObjScript082157b6 data size=10
-082157C6 gObjScript082157c6 data size=10
-082157D6 gObjScript082157d6 data size=3E
-08215814 gObjScript08215814 data size=3E
-08215852 gObjScript08215852 data size=44
-08215896 gObjScript08215896 data size=1FE
-08215A94 gObjScript08215a94 data size=1DE
-08215C72 gUnk_08215C72 data size=906
-08216578 gObjScript08216578 data size=A
-08216582 gObjScript08216582 data size=A
-0821658C gObjScript0821658c data size=E
-0821659A gObjScript0821659a data size=E
-082165A8 gObjScript082165a8 data size=C
-082165B4 gObjScript082165b4 data size=C
-082165C0 gObjScript082165c0 data size=246
-08216806 gObjScript08216806 data size=14
-0821681A gLoadRecordIds data size=6
-08216820 gHeapTagGridObjA data size=8
-08216828 gHeapTagGridObjB data size=8
-08216830 gHeapTagGridObjC data size=8
-08216838 gHeapTagGridObjDe data size=8
-08216840 gHeapTagProjectile data size=8
-08216848 gHeapTagRingShotSub data size=8
-08216850 gHeapTagCounterB data size=8
-08216858 gAnimTaskTag data size=8
-08216860 gHeapTagScreenEmpty data size=8
-08216868 gHeapTagScreenObj data size=8
-08216870 gHeapTagScreenTask data size=8
-08216878 gHeapTagScreenGroup5005 data size=8
-08216880 gHeapTagScreenSlot data size=8
-08216888 gHeapTagScreenCounter data size=8
-08216890 gHeapTagScreenGroup500b data size=8
-08216898 gHeapTagScreenGroupMain data size=8
-082168A0 gHeapTagRingItem data size=4
-082168A5 gGridScreenMap7000 data size=4B2
-08216D57 gGridScreenMap7800 data size=118
-08216E6F gTerrainTilesRocksRipples08216e6f data size=C08
-08217A77 gUnidentifiedGlyphStrip08217a77 data size=56
-08217ACD gUnidentifiedGlyphStrip08217acd data size=56
-08217B24 gKeyStepTable data size=40
-08217B64 gObjScript08217b64 data size=6
+082152F6 gBorderTurnerRecords data size=6
+082152FC gBorderSectorFrames data size=9
+08215306 gBorderMarioPlaceLeftScript data size=12
+08215318 gBorderLuigiPlaceLeftScript data size=12
+0821532A gBorderMarioPlaceRightScript data size=E
+08215338 gBorderLuigiPlaceRightScript data size=E
+08215346 gBorderMarioEnterLeftScript data size=C
+08215352 gBorderLuigiEnterLeftScript data size=C
+0821535E gBorderMarioEnterRightScript data size=C
+0821536A gBorderLuigiEnterRightScript data size=C
+08215376 gBorderMarioToRopeFromLeftScript data size=46
+082153BC gBorderLuigiToRopeFromLeftScript data size=10
+082153CC gBorderMarioToRopeFromRightScript data size=10
+082153DC gBorderLuigiToRopeFromRightScript data size=46
+08215422 gBorderMarioBackLeftScript data size=4A
+0821546C gBorderLuigiBackLeftScript data size=30
+0821549C gBorderMarioBackRightScript data size=30
+082154CC gBorderLuigiBackRightScript data size=4A
+08215516 gBorderMarioLeaveLeftScript data size=10
+08215526 gBorderLuigiLeaveLeftScript data size=10
+08215536 gBorderMarioLeaveRightScript data size=10
+08215546 gBorderLuigiLeaveRightScript data size=10
+08215556 gBorderJumpScript data size=C
+08215562 gBorderMarioYesScript data size=26
+08215588 gBorderLuigiYesScript data size=26
+082155AE gBorderMarioNoScript data size=22
+082155D0 gBorderLuigiNoScript data size=22
+082155F2 gBorderMarioPracticeScript data size=26
+08215618 gBorderLuigiPracticeScript data size=26
+0821563E gBorderLookUpScript data size=6
+08215644 gBorderTurner0PlaceLeftScript data size=E
+08215652 gBorderTurner1PlaceLeftScript data size=E
+08215660 gBorderTurner0PlaceRightScript data size=E
+0821566E gBorderTurner1PlaceRightScript data size=E
+0821567C gBorderTurnerTalkScript data size=6
+08215682 gBorderTurner0ToRopeScript data size=28
+082156AA gBorderTurner1ToRopeScript data size=24
+082156CE gBorderTurner0BackRightScript data size=40
+0821570E gBorderTurner1BackRightScript data size=34
+08215742 gBorderTurner0BackLeftScript data size=40
+08215782 gBorderTurner1BackLeftScript data size=34
+082157B6 gBorderTurner0ReadyScript data size=10
+082157C6 gBorderTurner1ReadyScript data size=10
+082157D6 gBorderPracticeRightScript data size=3E
+08215814 gBorderPracticeLeftScript data size=3E
+08215852 gBorderPracticeBothScript data size=44
+08215896 gBorderTurner0Pattern1 data size=1FE
+08215A94 gBorderTurner1Pattern1 data size=1DE
+08215C72 gBorderTurnerPatterns2To4 data size=906
+08216578 gBorderPolePlaceScript data size=A
+08216582 gBorderFlagPlaceScript data size=A
+0821658C gBorderFireworksHideScript data size=E
+0821659A gBorderScoreHideScript data size=E
+082165A8 gBorderFlagRiseScript data size=C
+082165B4 gBorderFlagRiseSlowScript data size=C
+082165C0 gBorderFlagLowerScript data size=246
+08216806 gBorderScoreRiseScript data size=14
+0821681A gBorderScoreRecords data size=6
+08216820 gHeapTagChuckolaMario data size=8
+08216828 gHeapTagChuckolaLuigi data size=8
+08216830 gHeapTagChuckolaLine data size=8
+08216838 gHeapTagChuckolaBarrier data size=8
+08216840 gHeapTagChuckolaRock data size=8
+08216848 gHeapTagChuckolaTrail data size=8
+08216850 gHeapTagTimeBarGoal data size=8
+08216858 gHeapTagChuckolaFade data size=8
+08216860 gHeapTagChuckolaObjs data size=8
+08216868 gHeapTagChuckolaWindow data size=8
+08216870 gHeapTagChuckolaDrawTask data size=8
+08216878 gHeapTagChuckolaBanner data size=8
+08216880 gHeapTagChuckolaField data size=8
+08216888 gHeapTagChuckolaTimeBar data size=8
+08216890 gHeapTagChuckolaScore data size=8
+08216898 gHeapTagChuckolaPair data size=8
+082168A0 gHeapTagChuckorok data size=4
+082168A5 gChuckolaFieldMap data size=4B2
+08216D57 gChuckolaFloorMap data size=118
+08216E6F gChuckolaTiles data size=C08
+08217A77 gChuckolaPalettes data size=56
+08217ACD gChuckolaPalettesBright data size=56
+08217B24 gChuckolaDirectionSteps data size=40
+08217B64 gChuckorokWaitScript data size=6
 08217B6A gCounterSpriteRecordByLang data size=A
 08217B74 gHeapTagStacheDigit data size=8
 08217B7C gHeapTagStacheScoreDigit data size=8
@@ -11547,9 +11547,9 @@
 083CDC80 gNumberLabelPlaceScripts data size=10
 083CDC90 gDialogJumpTargetFlagNonzero data size=4
 083CDC94 gDialogJumpTargetFlagZero data size=4
-083CDC98 gPhase4ChildCTable data size=10
-083CDCA8 gPhase4ChildDTable data size=10
-083CDCB8 gPhase4ChildETable data size=14
+083CDC98 gBorderTurner0Patterns data size=10
+083CDCA8 gBorderTurner1Patterns data size=10
+083CDCB8 gBorderFireworksScripts data size=14
 083CDCCC gUnk_083CDCCC data size=A95C
 083D8628 gRoomObjLists data size=800
 083D8E28 gRoomZoneTables data size=800
@@ -16994,18 +16994,18 @@
 08CDEAC8 gMiniObjClass data size=10
 08CDEAD8 gMiniObjListBaseClass data size=10
 08CDEAE8 gMiniObjBaseClass data size=10
-08CDEAF8 gClassEaf8 data size=18
-08CDEB10 gClassEb10 data size=18
-08CDEB28 gClassEb28 data size=10
-08CDEB38 gClassEb38 data size=10
-08CDEB48 gClassEb48 data size=10
-08CDEB58 gClassEb58 data size=10
-08CDEB68 gClassEb68 data size=18
-08CDEB80 gClassEb80 data size=18
-08CDEB98 gClassEb98 data size=10
-08CDEBA8 gClassEba8 data size=10
-08CDEBB8 gClassEbb8 data size=10
-08CDEBC8 gClassEbc8 data size=10
+08CDEAF8 gClassBorderJump data size=18
+08CDEB10 gClassBorderDrawTask data size=18
+08CDEB28 gClassBorderFlagpole data size=10
+08CDEB38 gClassBorderTurner data size=10
+08CDEB48 gClassBorderBro data size=10
+08CDEB58 gClassBorderEmote data size=10
+08CDEB68 gClassChuckolaGame data size=18
+08CDEB80 gClassChuckolaDrawTask data size=18
+08CDEB98 gClassChuckolaTrail data size=10
+08CDEBA8 gClassChuckorok data size=10
+08CDEBB8 gClassChuckolaRock data size=10
+08CDEBC8 gClassChuckolaBro data size=10
 08CDEBD8 gClassStacheGame data size=18
 08CDEBF0 gClassStacheDrawTask data size=18
 08CDEC08 gClassStacheStar data size=10

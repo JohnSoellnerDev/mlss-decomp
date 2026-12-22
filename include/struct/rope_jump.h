@@ -25,33 +25,33 @@ struct Rope
 };
 
 // Mario or Luigi in the jump-rope minigame
-struct RopeBrother
+struct BorderBro
 {
     struct MiniObj base;
     u16 hitTime; // frames until the rope can hit the brother again
     u16 misses;
 };
 
-/* An object made of four sprite children (art 0x5002); obj_create_four_children makes them in
+/* An object made of four sprite children (art 0x5002); border_flagpole_init makes them in
  * the order A, B, C, D. */
-struct FourChildObj
+struct BorderFlagpole
 {
-    struct MiniObj *childB;
-    struct MiniObj *childA; // moves while the rope swings
-    struct MiniObj *childC; // these two come with a level's score
-    struct MiniObj *childD;
+    struct MiniObj *pole;
+    struct MiniObj *flag; // moves while the rope swings
+    struct MiniObj *fireworks; // these two come with a level's score
+    struct MiniObj *score;
     const struct MiniObjClass *vtable;
 };
 
 // The jump-rope minigame: two turners swing a rope between them, A makes Mario jump it and
-// B Luigi. Three misses for either brother end the try. obj_state_machine runs it by phase.
-struct RopeJump
+// B Luigi. Three misses for either brother end the try. border_jump_step runs it by phase.
+struct BorderJump
 {
     struct Task task;
     struct MiniObjList *objs;
-    struct RopeBrother *brothers[2]; // Mario jumps with A, Luigi with B
+    struct BorderBro *bros[2]; // Mario jumps with A, Luigi with B
     struct MiniObj *turners[2]; // hold the rope's first and last point; text bubbles show above them
-    struct FourChildObj *children;
+    struct BorderFlagpole *flagpole;
     struct MissMarks *missMarks;
     struct Banner *banner;
     struct Scroller *view;
@@ -63,32 +63,32 @@ struct RopeJump
     u32 phase; // ROPE_JUMP_PHASE_*
     u32 step; // within the phase
     s32 openLevels; // goes up by one, within 1..5, each time a level 1-4 is cleared
-    s32 level; // 1..5; level 5 plays ROPE_JUMP_FINAL_PATTERNS patterns in a row
+    s32 level; // 1..5; level 5 plays BORDER_JUMP_FINAL_PATTERNS patterns in a row
     s32 pattern; // the pattern being played in level 5
     s32 score; // 6 minus both brothers' misses
     u32 flags; // ROPE_JUMP_*
 };
 
-// RopeJump.phase
-#define ROPE_JUMP_PHASE_START 0 // reload the palettes, start the music
-#define ROPE_JUMP_PHASE_FADE_IN 1 // wait for the timer
-#define ROPE_JUMP_PHASE_MENU 2 // obj_panel_sequence
-#define ROPE_JUMP_PHASE_TUTORIAL 3 // obj_key_state_update
-#define ROPE_JUMP_PHASE_PLAY 4 // playing a level: obj_phase4_step
-#define ROPE_JUMP_PHASE_PAUSED 5 // START goes back to playing: obj_set_mode_if_flag8
-#define ROPE_JUMP_PHASE_FADE_OUT 6 // wait for the timer
-#define ROPE_JUMP_PHASE_EXIT 7 // black screen, stop the music, destroy the minigame
+// BorderJump.phase
+#define BORDER_JUMP_START 0 // reload the palettes, start the music
+#define BORDER_JUMP_FADE_IN 1 // wait for the timer
+#define BORDER_JUMP_MENU 2 // border_jump_menu
+#define BORDER_JUMP_TUTORIAL 3 // border_jump_tutorial
+#define BORDER_JUMP_PLAY 4 // playing a level: border_jump_play
+#define BORDER_JUMP_PAUSED 5 // START goes back to playing: border_jump_paused
+#define BORDER_JUMP_FADE_OUT 6 // wait for the timer
+#define BORDER_JUMP_EXIT 7 // black screen, stop the music, destroy the minigame
 
-// RopeJump.flags
-#define ROPE_JUMP_ROPE_FOLLOWS 0x01 // the rope's ends follow the turners' hands
-#define ROPE_JUMP_NO_MISS_MARKS 0x02 // a miss isn't shown on the miss marks
-#define ROPE_JUMP_JUMP_INPUT 0x04 // A and B make the brothers jump
-#define ROPE_JUMP_FACE_ROPE 0x08 // everyone turns towards the rope's middle
-#define ROPE_JUMP_NO_HITS 0x10 // the rope can't hit the brothers
-#define ROPE_JUMP_ALT_ENDING 0x20 // after the result: the other scripts and one more text
+// BorderJump.flags
+#define BORDER_JUMP_ROPE_FOLLOWS 0x01 // the rope's ends follow the turners' hands
+#define BORDER_JUMP_NO_MISS_MARKS 0x02 // a miss isn't shown on the miss marks
+#define BORDER_JUMP_JUMP_INPUT 0x04 // A and B make the brothers jump
+#define BORDER_JUMP_FACE_ROPE 0x08 // everyone turns towards the rope's middle
+#define BORDER_JUMP_NO_HITS 0x10 // the rope can't hit the brothers
+#define BORDER_JUMP_ALT_ENDING 0x20 // after the result: the other scripts and one more text
 
-#define ROPE_JUMP_MAX_MISSES 2 // one more ends the try
-#define ROPE_JUMP_LEVELS 5
-#define ROPE_JUMP_FINAL_PATTERNS 4 // patterns of level 5 (gPhase4ChildCTable[0..3])
+#define BORDER_JUMP_MAX_MISSES 2 // one more ends the try
+#define BORDER_JUMP_LEVELS 5
+#define BORDER_JUMP_FINAL_PATTERNS 4 // patterns of level 5 (gBorderTurner0Patterns[0..3])
 
 #endif // GUARD_ROPE_JUMP_H
