@@ -9,6 +9,26 @@ struct PaletteFader;
 struct Sprite;
 struct TextPrinter;
 
+/* An area with a map of its own, for each room (ended by 0xFFFF) */
+struct AreaMapEntry
+{
+    u16 room;
+    u16 layout;
+    u16 markerX;
+    u16 markerY;
+};
+
+/* Task.state of the area map */
+enum AreaMapState
+{
+    AREA_MAP_LOAD,
+    AREA_MAP_PLACE, /* puts the marker in the middle */
+    AREA_MAP_PALETTES,
+    AREA_MAP_FADE_IN,
+    AREA_MAP_SCROLL,
+    AREA_MAP_FADE_OUT
+};
+
 /* The map screen: a map larger than the screen, scrolled with the d-pad, with a marker
    on it and an arrow at each edge there is more map beyond. */
 struct AreaMapScreen
@@ -89,6 +109,7 @@ struct OptionsMenu
     struct Sprite *cursor;
 };
 
+#define OPTION_ITEM_TILES 0x2000
 #define OPTION_PAGE_TILES 0x4B00
 #define OPTION_PAGE_MAP 0x280
 
@@ -126,10 +147,17 @@ struct FormatScreen
 #define FORMAT_PAGE_TILES 0x3C00
 #define FORMAT_PAGE_MAP 0x400
 
+/* Task.state of the save error screen */
+enum SaveErrorState
+{
+    SAVE_ERROR_SHOW,
+    SAVE_ERROR_CLOSE
+};
+
 /* The notice that saving in Mario Bros. failed. */
 struct SaveErrorScreen
 {
-    struct Task task;    /* state 0: shown, 1: closing */
+    struct Task task;    /* enum SaveErrorState */
     u8 timer;            /* frames left until it closes by itself */
     u8 filler1D[0x20 - 0x1D];
     u8 *textBuf;
@@ -148,7 +176,7 @@ void area_map_draw_sprites(void);
 void area_map_clamp_scroll(struct AreaMapScreen *window);
 void area_map_destroy(struct AreaMapScreen *window, u32 kind);
 void area_map_sprite_task_destroy(struct Task *block, u32 kind);
-void *area_map_sprite_task_create(void *obj, u8 kind, const u8 *tag);
+struct Task *area_map_sprite_task_create(struct Task *task, u8 prio, const u8 *tag);
 void popup_open(struct PopupWindow *window, u16 *map, u8 x, u8 y, s32 w, s32 h, s32 vram);
 void popup_step(struct PopupWindow *win);
 struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const u8 *tag, u32 mode);
