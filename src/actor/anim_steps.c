@@ -248,7 +248,7 @@ void obj_pose_reset_part_motion(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         obj_detach_active(obj->sprite);
-        MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x400);
+        MOVE_HOME(obj, 0x400);
         obj->state = obj_wait_index_notify_anim3;
     }
 }
@@ -758,7 +758,7 @@ void obj_index_prep_a_motion_part(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         obj_list_remove(obj);
-        MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x600);
+        MOVE_HOME(obj, 0x600);
         sprite_set_action(obj, 2, 0, 0);
         obj->state = obj_pose_update_if_index_zero;
     }
@@ -772,7 +772,7 @@ void obj_index_prep_a_motion_part_b(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         obj_list_remove(obj);
-        MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x600);
+        MOVE_HOME(obj, 0x600);
         sprite_set_action(obj, 2, 0, 0);
         obj->state = obj_pose_update_if_index_zero_b;
     }
@@ -1194,7 +1194,7 @@ void obj_wait_index_then_move_to_data(struct Actor *obj)
         if (--obj->timer <= 0)
         {
             obj_list_remove(obj);
-            MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x600);
+            MOVE_HOME(obj, 0x600);
             sprite_set_action(obj, 5, 0, 0);
             obj->state = obj_wait_index_release_11a;
         }
@@ -1670,7 +1670,7 @@ void obj_pose_active_release_move(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         obj_list_remove(obj);
-        MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x600);
+        MOVE_HOME(obj, 0x600);
         sprite_set_action(obj, 2, 0, 0);
         obj->state = obj_wait_index_pose_update;
     }

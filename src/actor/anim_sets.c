@@ -317,10 +317,8 @@ u32 anim_sets_spawn_random_child(struct Actor *obj, u32 lastKindArg)
 s32 move_to_target_if_found(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 result;
-    s32 frames;
     s32 dx;
     s32 dy;
-    s32 curve;
 
     result = hammer_contact_check(obj, partner, kind);
     if (result != 0)
@@ -330,25 +328,10 @@ s32 move_to_target_if_found(struct Actor *obj, struct Actor *partner, s32 kind)
     place_effect_at_base(obj, 0x25D5);
     sprite_set_action(obj, 1, 0, 0);
 
-    /* phase/dy/dh change from the home position to the start of the flight */
     obj->targetX = obj->u.dx << 8;
     obj->targetY = obj->dy << 8;
-    obj->u.dx = obj->posX / 0x100;
-    obj->dy = obj->posY / 0x100;
-    obj->dh = obj->posZ / 0x100;
-    dx = obj->targetX - (obj->u.dx << 8);
-    dy = obj->targetY - (obj->dy << 8);
-
-    frames = SQRT(dx * dx + dy * dy) / 0x400;
-    curve = 0x3800 / ((frames / 2) * (frames / 2));
-    if (curve == 1)
-    {
-        curve = 2;
-    }
-    obj->work.arc.curve = -curve;
-    obj->work.arc.frames = frames;
-    obj->work.arc.dx = dx;
-    obj->work.arc.dy = dy;
+    ARC_FROM_POS(obj);
+    START_ARC(obj, 0x3800, 0x400);
     obj->timer = result;
     obj->state = step_move_and_finish;
     obj->targetZ = result;
@@ -361,19 +344,9 @@ s32 move_to_target_if_found(struct Actor *obj, struct Actor *partner, s32 kind)
 // projectile is released, part->dy = 1 and sound 0xCC plays.
 void step_move_and_finish(struct Actor *obj)
 {
-    s32 fromMiddle;
-    s32 drop;
-    s32 peak;
-
     obj->targetZ -= 0x800;
     obj->sprite->rotation = obj->targetZ;
-    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
-    obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
-    fromMiddle = obj->timer - obj->work.arc.frames / 2;
-    drop = (fromMiddle * fromMiddle) * obj->work.arc.curve; // arc.curve < 0
-    peak = (obj->dh << 8) + 0x3800;
-    obj->posZ = drop + peak;
-    obj->timer++;
+    FLY_ARC(obj, 0x3800);
     if (obj->timer >= obj->work.arc.frames)
     {
         place_effect_at_base(obj, 0x25C7);
@@ -533,8 +506,6 @@ void spawn_child_4049_move(struct Actor *obj)
 // 0x20 px off the left edge of the screen.
 void step_arc_move(struct Actor *obj)
 {
-    s32 fromTop;
-
     if (obj->posX / 0x100 < -0x20)
     {
         obj_release(obj);
@@ -542,14 +513,9 @@ void step_arc_move(struct Actor *obj)
     else
     {
         obj->sprite->rotation += 0x600;
-        obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
-        obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
-        fromTop = obj->timer - obj->work.arc.frames / 2;
-        obj->posZ = (fromTop * fromTop) * obj->work.arc.curve + (obj->targetZ << 8) + (obj->dh << 8);
-        obj->timer++;
+        FLY_ARC_TO(obj, obj->targetZ << 8);
         if (obj->timer > obj->work.arc.frames / 2 && obj->posZ / 0x100 <= 7)
         {
-            /* landed: bounce from here */
             obj->posZ = 0x800;
             obj->u.dx = obj->posX / 0x100;
             obj->dy = obj->posY / 0x100;

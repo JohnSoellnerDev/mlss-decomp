@@ -908,7 +908,7 @@ s32 enemy_defeat_all_parts(struct Actor *obj)
 /* Slides back to its home position; that ends the attack. */
 void enemy_go_home(struct Actor *obj)
 {
-    MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x800);
+    MOVE_HOME(obj, 0x800);
     obj->state = enemy_go_home_wait;
 }
 

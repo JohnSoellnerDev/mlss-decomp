@@ -59,9 +59,7 @@ void obj_spawn_part_start(struct Actor *obj)
     child->handlers[0] = obj_link_place_remove;
     child->handlers[1] = NULL;
     child->handlers[2] = NULL;
-    child->u.dx = child->baseX / 0x100;
-    child->dy = child->baseY / 0x100;
-    child->dh = child->baseZ / 0x100;
+    ARC_FROM_BASE(child);
     a = &gWorld->slots[SLOT_MARIO]->body;
     bPart = gWorld->slots[SLOT_LUIGI]->body.part;
     if (bPart->id >= 0 || a->part->id >= 0)
@@ -104,16 +102,11 @@ void obj_spawn_part_start(struct Actor *obj)
    disappears once it is past the left edge or starts a small 8-pixel hop to the left. */
 void part_arc_move(struct Actor *obj)
 {
-    s32 fromApex;
     s32 frames;
     s32 halfFrames;
     s32 curve;
 
-    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
-    obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
-    fromApex = obj->timer - obj->work.arc.frames / 2;
-    obj->posZ = (fromApex * fromApex) * obj->work.arc.curve + (obj->targetZ << 8) + (obj->dh << 8);
-    obj->timer++;
+    FLY_ARC_TO(obj, obj->targetZ << 8);
     if (obj->posZ < 0)
     {
         obj->posZ = 0;
@@ -128,7 +121,6 @@ void part_arc_move(struct Actor *obj)
             obj->dy = obj->baseY / 0x100;
             obj->dh = 0;
             obj->targetZ = 2;
-            /* square root routine: length of the 0x800 hop, over a speed of 0x299 per frame */
             frames = SQRT(0x400000) / 0x299;
             halfFrames = frames / 2;
             curve = (obj->targetZ << 8) / (halfFrames * halfFrames);
@@ -348,9 +340,7 @@ void obj_follow_owner_step(struct Actor *obj)
             obj->targetZ = obj->work.vars[0];
             obj->targetX = obj->target->part->homeX;
             obj->targetY = obj->target->part->homeY;
-            obj->u.dx = obj->baseX / 0x100;
-            obj->dy = obj->baseY / 0x100;
-            obj->dh = obj->baseZ / 0x100;
+            ARC_FROM_BASE(obj);
             toTargetX = obj->targetX - (obj->u.dx << 8);
             toTargetY = obj->targetY - (obj->dy << 8);
             dist = SQRT(toTargetX * toTargetX + toTargetY * toTargetY);
@@ -406,17 +396,10 @@ void part_arc_land_spawn(struct Actor *obj)
     struct Actor *child;
     struct Actor *target;
     struct ActorPart *targetPart;
-    s32 fromApex;
-    s32 apexHeight;
     s32 variant;
     s32 ownerAltMode;
 
-    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
-    obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
-    fromApex = obj->timer - obj->work.arc.frames / 2;
-    apexHeight = 0x3000;
-    obj->posZ = (fromApex * fromApex) * obj->work.arc.curve + ((obj->dh << 8) + apexHeight);
-    obj->timer++;
+    FLY_ARC(obj, 0x3000);
     if (obj->timer >= obj->work.arc.frames / 2 && obj->posZ <= 0x1000)
     {
         if (obj->target->handler68 != NULL)
@@ -720,9 +703,7 @@ void obj_spawn_arc_child(struct Actor *obj)
         child->targetX = obj->target->part->homeX + 0x3600;
         child->targetY = obj->target->part->homeY;
         child->targetZ = child->baseZ;
-        child->u.dx = child->baseX / 0x100;
-        child->dy = child->baseY / 0x100;
-        child->dh = child->baseZ / 0x100;
+        ARC_FROM_BASE(child);
         dx = child->targetX - (child->u.dx << 8);
         dy = child->targetY - (child->dy << 8);
 
@@ -752,18 +733,8 @@ void obj_spawn_arc_child(struct Actor *obj)
 // with effect 0x10A5 and action 1, and drifts left faster the faster it spun.
 void obj_child_arc_land(struct Actor *obj)
 {
-    s32 fromMid;
-    s32 drop;
-    s32 peakH;
-
     obj->sprite->rotation += obj->targetZ;
-    obj->posX = obj->work.arc.dx * obj->timer / obj->work.arc.frames + (obj->u.dx << 8);
-    obj->posY = obj->work.arc.dy * obj->timer / obj->work.arc.frames + (obj->dy << 8);
-    fromMid = obj->timer - obj->work.arc.frames / 2;
-    drop = (fromMid * fromMid) * obj->work.arc.curve;
-    peakH = (obj->dh << 8) + 0x3000;
-    obj->posZ = drop + peakH;
-    obj->timer++;
+    FLY_ARC(obj, 0x3000);
     if (obj->posZ / 0x100 <= 8)
     {
         obj->posZ = 8;

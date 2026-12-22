@@ -74,32 +74,12 @@ void timer_then_target_from_owner(struct Actor *obj)
    pixels above the start halfway through (at least 2 in size). */
 void prepare_slide_timing(struct Actor *obj)
 {
-    s32 distX;
-    s32 distY;
-    s32 steps;
-    s32 halfSteps;
-    s32 arcFactor;
-
     sprite_set_action(obj, 2, 0, 0);
     obj->targetX = obj->part->homeX;
     obj->targetY = obj->part->homeY;
     obj->targetZ = obj->part->homeZ;
-    obj->u.dx = obj->baseX / 0x100;
-    obj->dy = obj->baseY / 0x100;
-    obj->dh = obj->baseZ / 0x100;
-    distX = obj->targetX - (obj->u.dx << 8);
-    distY = obj->targetY - (obj->dy << 8);
-    steps = SQRT(distX * distX + distY * distY) / 0x400; /* 4 px (0x400 in 1/256 px) per step */
-    halfSteps = steps / 2;
-    arcFactor = 0x3000 / (halfSteps * halfSteps);
-    if (arcFactor == 1)
-    {
-        arcFactor = 2;
-    }
-    obj->work.arc.curve = -arcFactor;
-    obj->work.arc.frames = steps;
-    obj->work.arc.dx = distX;
-    obj->work.arc.dy = distY;
+    ARC_FROM_BASE(obj);
+    START_ARC(obj, 0x3000, 0x400);
     obj->timer = 0;
     obj->state = slide_step;
 }
@@ -114,25 +94,15 @@ void slide_step(struct Actor *obj)
     struct ActorPart *part;
     struct Actor *hitObj;
     struct Actor *hitOwner;
-    s32 fromMid;
     s32 arc;
-    s32 base;
 
     obj->sprite->rotation += 0x400;
-    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
-    obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
-    fromMid = obj->timer - obj->work.arc.frames / 2;
-    arc = fromMid * fromMid * obj->work.arc.curve;
-    base = obj->dh << 8;
-    base += 0x3000;
-    obj->posZ = arc + base;
-    obj->timer++;
+    FLY_ARC(obj, 0x3000);
     if (obj->timer > obj->work.arc.frames)
     {
         play_sound(0xCC, -1);
         part = obj->part;
         effect_spawn_at(0x226E, HOME_PX(part), obj);
-        /* the object the part embeds at +8 */
         hitObj = &obj->part->body;
         hitOwner = hitObj->target;
         resolve_contact_action(hitOwner, hitObj, hitObj->posX / 0x100, hitObj->posZ / 0x100,
@@ -176,9 +146,7 @@ void start_slide_to_owner(struct Actor *obj)
 
     sprite_set_action(obj, 5, 0, 0);
     obj->targetZ = obj->work.vars[0];
-    obj->u.dx = obj->baseX / 0x100;
-    obj->dy = obj->baseY / 0x100;
-    obj->dh = obj->baseZ / 0x100;
+    ARC_FROM_BASE(obj);
     part = obj->target->part;
     distX = part->homeX - (obj->u.dx << 8);
     distY = part->homeY - (obj->dy << 8);

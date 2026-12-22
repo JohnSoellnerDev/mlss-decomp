@@ -1,5 +1,5 @@
-/* Chained actors: chain link growth and aim, the chain's end state, and the child spawns and
- * placement effects. */
+/* Attacks of the Anuboo (a beam), the Starkiss (blows a kiss along a curved path) and the two fish that hide in
+ * the sand ("????": the Sand Cheep leaps, the Sharkbone bites). */
 
 #include "global.h"
 #include "struct/actor.h"
@@ -23,17 +23,14 @@
 #include "system/mt19937.h"
 #include "globals.h"
 
-/* The child takes over bits 5 and 6 of the flag byte at +0x7F of its part. */
 static inline void copy_part_flags(struct Actor *child, struct ActorPart *part)
 {
     child->touchFlags.bits.hitOnce = part->body.touchFlags.bits.hitOnce;
     child->touchFlags.bits.skipHurt = part->body.touchFlags.bits.skipHurt;
 }
 
-/* When the actor's animation has ended, starts its chain: plays action 0xC, spawns the chain-link child (kind
- * 0x40D9) with the actor's owner and params, gives it 11 link nodes, follows the owner part's target, and
- * waits for the chain to finish. */
-void obj_begin_chain(struct Actor *obj)
+/* The beam: a head and 12 pictures on the line from the Anuboo to the hero. */
+void anuboo_beam_shoot(struct Actor *obj)
 {
     struct Actor *child;
     struct SpriteNode *node;
@@ -68,21 +65,19 @@ void obj_begin_chain(struct Actor *obj)
             nextLink = node;
         }
         nextLink->next = NULL;
-        child->state = chain_link_step;
+        child->state = anuboo_beam_grow;
         ownerPart = obj->target->part;
         obj->targetX = ownerPart->homeX;
         obj->targetY = ownerPart->homeY;
         obj->targetZ = ownerPart->homeZ;
         play_sound(0x10B, -1);
-        obj->state = obj_chain_wait;
+        obj->state = anuboo_beam_wait;
     }
 }
 
-/* Aims the object's chain: from its target towards its child (or its part's target when it has no
- * child), sets the direction of the chain's OAM affine matrix and the part's dx/dy, and spaces the
- * chain's nodes evenly along the way. Without a child the spacing is set by obj->dx (how far the chain
- * has grown). Returns the chain's length metric, which chain_link_step compares with its growth. */
-s32 chain_metric(struct Actor *obj)
+/* Places the pictures between the hero and the front of the beam and turns them into its direction. Returns the
+ * length of the whole way; once the beam has arrived (child is the hit actor) the value means nothing. */
+s32 anuboo_beam_place(struct Actor *obj)
 {
     struct Actor *partObj;
     struct SpriteNode *node;
@@ -182,11 +177,8 @@ s32 chain_metric(struct Actor *obj)
     return metric;
 }
 
-/* Chain state: the chain grows by 0x280 a frame; once twice its length reaches chain_metric, it
- * spawns object 0x40D9 at the part's target (action 1, culled by obj_chain_cull after 6 frames,
- * taking the part's owner and flags), keeps it as its child and goes on to chain_link_end
- * with a 0x10-frame timer. */
-void chain_link_step(struct Actor *obj)
+/* On arrival, a second actor at the hero does the damage. */
+void anuboo_beam_grow(struct Actor *obj)
 {
     struct ActorPart *part;
     struct Actor *partObj;
@@ -194,7 +186,7 @@ void chain_link_step(struct Actor *obj)
     s32 metric;
 
     obj->u.dx += 0x280;
-    metric = chain_metric(obj);
+    metric = anuboo_beam_place(obj);
     if ((obj->u.dx << 1) < metric)
         return;
     part = obj->part;
@@ -210,24 +202,20 @@ void chain_link_step(struct Actor *obj)
     obj_list_push_arg(child, NULL);
     copy_part_flags(child, part);
     child->sprite->flags.bits.mode = ANIM_LOOP;
-    child->state = obj_chain_cull;
+    child->state = anuboo_beam_hit;
     child->timer = 6;
     obj->child = child;
     obj->timer = 0x10;
-    obj->state = chain_link_end;
+    obj->state = anuboo_beam_shrink;
 }
 
-/* Last chain state: counts the timer down, setting the chain's OAM affine matrix (number
- * desc->order, in the OAM buffer being filled) to the part's direction (dx, dy) rotated and
- * scaled by 18 / timer, so the link shrinks away; at 1 it clears the part's timer and releases
- * the object. */
-void chain_link_end(struct Actor *obj)
+void anuboo_beam_shrink(struct Actor *obj)
 {
     struct OamAffineParams *matrix;
     s32 cosScaled;
     s32 sinScaled;
 
-    chain_metric(obj);
+    anuboo_beam_place(obj);
     if (--obj->timer <= 0x12)
     {
         cosScaled = DIV(obj->part->body.u.dx * 18, obj->timer);
@@ -245,15 +233,8 @@ void chain_link_end(struct Actor *obj)
     }
 }
 
-static inline void set_rebuild_flag(struct Actor *obj)
-{
-    obj->flags.bits.absTarget = 1;
-}
-
-/* Per-frame update of a chained effect object: while its owner is not hurt (mode.bits.hurt) and has no
- * height, it is linked to the owner (partner_link_update). Its timer counts down, and when it reaches zero
- * the object's part timer is cleared if the part has no child, and the object is released. */
-void obj_chain_cull(struct Actor *obj)
+/* Jumping keeps the hero out of the beam. */
+void anuboo_beam_hit(struct Actor *obj)
 {
     if ((!obj->target->mode.bits.hurt) && obj->target->posZ == 0)
     {
@@ -269,126 +250,102 @@ void obj_chain_cull(struct Actor *obj)
     }
 }
 
-/* Waits until the object's child has finished, then stops song 0x10B and sets sprite action 0xD. One
- * placement is used up (vars[1] counts the placements left): with more to go it waits 12 frames
- * and places again, otherwise it goes idle. */
-void obj_chain_wait(struct Actor *obj)
+/* Waits for the beam to end, then shoots again or stops. */
+void anuboo_beam_wait(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
         sound_stop_song(0x10B);
         sprite_set_action(obj, 0xD, 0, 0);
-        if (--obj->work.vars[1] > 0)
+        if (--obj->work.beam.shots > 0)
         {
             obj->timer = 0xC;
-            obj->state = obj_timer_place_a;
+            obj->state = anuboo_beam_again;
         }
         else
         {
-            obj->state = obj_action_e_idle;
+            obj->state = anuboo_beam_end;
         }
     }
 }
 
-/* Records in aim.hero whether the owner's part has a slot (slot != -1), marks the object as one step
-   from placing (vars[1] = 1) and moves it to obj_place_and_notify. */
-u32 obj_check_target_slot(struct Actor *obj)
+u32 anuboo_beam(struct Actor *obj)
 {
-    SET_ATTACKED_HERO(obj->work.aim.hero, obj);
-    obj->work.vars[1] = 1;
-    obj->state = obj_place_and_notify;
+    SET_ATTACKED_HERO(obj->work.beam.hero, obj);
+    obj->work.beam.shots = 1;
+    obj->state = anuboo_beam_start;
     return 1;
 }
 
-/* Random wait step: aim.hero is 0 when the owner's part has no slot (slot -1), 1 otherwise. vars[1] gets a
-   random 2 or 3, and the object waits for the ready action 2 state. */
-u32 step_random_wait_ready(struct Actor *obj)
+/* No Anuboo uses this one: walks to the middle, shows which hero it aims at and shoots two or three times. */
+u32 anuboo_beam_series(struct Actor *obj)
 {
-    SET_ATTACKED_HERO(obj->work.aim.hero, obj);
-    obj->work.vars[1] = (mt19937_next() & 1) + 2;
-    obj->state = chain_obj_wait_ready_action2;
+    SET_ATTACKED_HERO(obj->work.beam.hero, obj);
+    obj->work.beam.shots = (mt19937_next() & 1) + 2;
+    obj->state = anuboo_beam_series_start;
     return 1;
 }
 
-/* Plays sprite action 0xE on obj and moves it to enemy_go_home_when_there. */
-void obj_action_e_idle(struct Actor *obj)
+void anuboo_beam_end(struct Actor *obj)
 {
     sprite_set_action(obj, 0xE, 0, 0);
     obj->state = enemy_go_home_when_there;
 }
 
-/* Counts the object's place timer down one frame at a time. When it runs out, plays
- * sprite action 0xA, spawns effect 0x105D at the object's base (in 0x100 units), and
- * moves on to obj_pose_action_b. */
-void obj_timer_place_a(struct Actor *obj)
+void anuboo_beam_again(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 0xA, 0, 0);
         effect_spawn_at(0x105D, BASE_PX(obj), obj);
-        obj->state = obj_pose_action_b;
+        obj->state = anuboo_beam_charge;
     }
 }
 
-/* When the pose's animation has ended, switches the sprite to action 0xB and starts obj_begin_chain. */
-void obj_pose_action_b(struct Actor *obj)
+void anuboo_beam_charge(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xB, 0, 0);
-        obj->state = obj_begin_chain;
+        obj->state = anuboo_beam_shoot;
     }
 }
 
-/* Once the pose's animation has ended: plays sprite action 0xA, spawns effect 0x105D at the object's base
- * position (0x100 units), starts sound 0x10A at its last volume, and moves on to obj_pose_action_b. */
-void obj_place_and_notify(struct Actor *obj)
+void anuboo_beam_start(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xA, 0, 0);
         effect_spawn_at(0x105D, BASE_PX(obj), obj);
         play_sound(0x10A, -1);
-        obj->state = obj_pose_action_b;
+        obj->state = anuboo_beam_charge;
     }
 }
 
-/* Chain step: waits until the object is no longer busy, then plays animation action 2 and moves to
- * obj_motion_fast_start. */
-void chain_obj_wait_ready_action2(struct Actor *obj)
+void anuboo_beam_series_start(struct Actor *obj)
 {
     if (is_state_busy() == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = obj_motion_fast_start;
+        obj->state = anuboo_beam_series_walk;
     }
 }
 
-/* Once the actor's pose has finished its animation, sends it on a fast motion to the fixed
-   target (0x7000, 0x6800) and sets the state that waits for it to arrive. */
-void obj_motion_fast_start(struct Actor *obj)
+void anuboo_beam_series_walk(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        obj->targetX = 0x7000;
-        obj->targetY = 0x6800;
-        obj->targetZ = obj->baseZ;
-        set_rebuild_flag(obj);
-        obj->motionSpeed = 0x100;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, 0x7000, 0x6800, obj->baseZ, 0x100);
         sprite_set_action(obj, 3, 0, 0);
-        obj->state = chain_obj_index_wait_action4;
+        obj->state = anuboo_beam_series_arrive;
     }
 }
 
-/* Waiting for the chain: once the object's index reaches 0, it plays action 4 (or 7 when aim.hero
- * is set) and hands over to the timer state. */
-void chain_obj_index_wait_action4(struct Actor *obj)
+void anuboo_beam_series_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        if (obj->work.aim.hero == 0)
+        if (obj->work.beam.hero == 0)
         {
             sprite_set_action(obj, 4, 0, 0);
         }
@@ -396,17 +353,15 @@ void chain_obj_index_wait_action4(struct Actor *obj)
         {
             sprite_set_action(obj, 7, 0, 0);
         }
-        obj->state = obj_timer_action5;
+        obj->state = anuboo_beam_series_point;
     }
 }
 
-/* When the pose's animation has ended, plays action 5 (action 8 if aim.hero is set), waits 30 frames, then
- * hands over to obj_timer_action6. */
-void obj_timer_action5(struct Actor *obj)
+void anuboo_beam_series_point(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        if (obj->work.aim.hero == 0)
+        if (obj->work.beam.hero == 0)
         {
             sprite_set_action(obj, 5, 0, 0);
         }
@@ -415,17 +370,15 @@ void obj_timer_action5(struct Actor *obj)
             sprite_set_action(obj, 8, 0, 0);
         }
         obj->timer = 0x1E;
-        obj->state = obj_timer_action6;
+        obj->state = anuboo_beam_series_ready;
     }
 }
 
-/* Counts the object's timer down one frame at a time. When it runs out, plays sprite action 6
- * (action 9 if aim.hero is set) and moves on to obj_place_and_notify. */
-void obj_timer_action6(struct Actor *obj)
+void anuboo_beam_series_ready(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        if (obj->work.aim.hero == 0)
+        if (obj->work.beam.hero == 0)
         {
             sprite_set_action(obj, 6, 0, 0);
         }
@@ -433,15 +386,11 @@ void obj_timer_action6(struct Actor *obj)
         {
             sprite_set_action(obj, 9, 0, 0);
         }
-        obj->state = obj_place_and_notify;
+        obj->state = anuboo_beam_start;
     }
 }
 
-/* Once the current animation ends: action 7, effect 0x12AB at the base point, and spawns child
-   object 0x40F4 12 px left of, 2 px below and 16 px above it, facing the same way. The child
-   inherits the owner, tag, flags and vars[3], gets its contact handlers and starts in
-   obj_alloc_anim; sound 0x11C plays and obj idles in obj_idle_action8. */
-void obj_spawn_child_11c(struct Actor *obj)
+void starkiss_kiss_blow(struct Actor *obj)
 {
     struct Actor *child;
 
@@ -456,78 +405,65 @@ void obj_spawn_child_11c(struct Actor *obj)
         child->handler68 = actor_end_attack;
         share_attack(child, obj);
         obj_list_push_default(child);
-        child->handlers[0] = obj_unlink_end;
-        child->handlers[1] = obj_query_part3;
+        child->handlers[0] = kiss_touch;
+        child->handlers[1] = kiss_hit_by_jump;
         child->drawGroup = obj->drawGroup;
         child->timer = 0;
-        child->work.vars[3] = obj->work.vars[3];
-        child->state = obj_alloc_anim;
+        child->work.curve.path = obj->work.curve.path;
+        child->state = kiss_start;
         play_sound(0x11C, -1);
-        obj->state = obj_idle_action8;
+        obj->state = starkiss_kiss_end;
     }
 }
 
-extern s16 gChainNodePosTable[][2];
-extern const s16 gAnimOffsetTableA[][4][2];
-extern const s16 gAnimTableSpeed[];
-extern const u8 gHeapTagAnimBuf[];
+extern s16 gKissPathPoints[][2];
+extern const s16 gKissPathOffsets[][4][2];
+extern const s16 gKissPathSpeeds[];
+extern const u8 gHeapTagKissPath[];
 
-/* Starts the object's animation: a new anim record (gBuildAnimRecord) is set up with five points, the base
- * position (in 1/256 units) and four points offset from the owner's part target, picked by vars[3]. The
- * object then polls that record in obj_poll_anim. */
-void obj_alloc_anim(struct Actor *obj)
+/* From the Starkiss through four points around the hero. */
+void kiss_start(struct Actor *obj)
 {
     s32 i;
 
-    gBuildAnimRecord = clear_anim_record(heap_alloc2(sizeof(struct SplinePath), 0, gHeapTagAnimBuf, 0));
-    gChainNodePosTable[0][0] = obj->baseX / 0x100;
-    gChainNodePosTable[0][1] = obj->baseY / 0x100;
+    gActorSplinePath = clear_anim_record(heap_alloc2(sizeof(struct SplinePath), 0, gHeapTagKissPath, 0));
+    gKissPathPoints[0][0] = obj->baseX / 0x100;
+    gKissPathPoints[0][1] = obj->baseY / 0x100;
     for (i = 1; i <= 4; i++)
     {
-        gChainNodePosTable[i][0] =
-            obj->target->part->homeX / 0x100 + gAnimOffsetTableA[obj->work.vars[3]][i - 1][0];
-        gChainNodePosTable[i][1] =
-            obj->target->part->homeY / 0x100 + gAnimOffsetTableA[obj->work.vars[3]][i - 1][1];
+        gKissPathPoints[i][0] =
+            obj->target->part->homeX / 0x100 + gKissPathOffsets[obj->work.curve.path][i - 1][0];
+        gKissPathPoints[i][1] =
+            obj->target->part->homeY / 0x100 + gKissPathOffsets[obj->work.curve.path][i - 1][1];
     }
-    init_anim_record(gBuildAnimRecord, gChainNodePosTable, 5, gAnimTableSpeed[obj->work.vars[3]]);
-    obj->state = obj_poll_anim;
+    init_anim_record(gActorSplinePath, gKissPathPoints, 5, gKissPathSpeeds[obj->work.curve.path]);
+    obj->state = kiss_fly;
 }
 
-/* Sets flag 0x20 of flags79: start_motion's target is an absolute position, not an offset from the actor. */
-static inline void set_motion_absolute(struct Actor *obj)
-{
-    obj->flags.bits.absTarget = 1;
-}
+extern s32 gKissPathX;
+extern s32 gKissPathY;
 
-extern s32 gChainPathX;
-extern s32 gChainPathY;
-
-void obj_poll_anim(struct Actor *obj)
+void kiss_fly(struct Actor *obj)
 {
     s32 screen[3];
 
-    /* Each frame takes the next point of the object's path (gBuildAnimRecord, the anim
-       record) into the object's position and places it on screen; when the path is
-       done, frees the record and releases the object. */
-    if (poll_spline_path(gBuildAnimRecord, &gChainPathX, &gChainPathY) == 1)
+    if (poll_spline_path(gActorSplinePath, &gKissPathX, &gKissPathY) == 1)
     {
-        obj->posX = gChainPathX;
-        obj->posY = gChainPathY;
-        screen[0] = gChainPathX / 0x100;
-        screen[1] = gChainPathY / 0x100;
+        obj->posX = gKissPathX;
+        obj->posY = gKissPathY;
+        screen[0] = gKissPathX / 0x100;
+        screen[1] = gKissPathY / 0x100;
         screen[2] = obj->posZ / 0x100;
         offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
     }
     else
     {
-        heap_free_b(gBuildAnimRecord);
+        heap_free_b(gActorSplinePath);
         obj_release(obj);
     }
 }
 
-/* Contact handler of a child object: while jump_contact_check finds a contact, returns it. Otherwise the object
- * switches to obj_free_place_remove, stops song 0x11C and returns 0. */
-s32 obj_query_part3(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 kiss_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 contact = jump_contact_check(obj);
 
@@ -535,24 +471,20 @@ s32 obj_query_part3(struct Actor *obj, struct Actor *partner, s32 kind)
     {
         return contact;
     }
-    obj->state = obj_free_place_remove;
+    obj->state = kiss_burst;
     sound_stop_song(0x11C);
     return 0;
 }
 
-/* End step of a child that was linked to its owner: unlinks it (partner_link_update mode 0xFF), switches it
- * to obj_free_clear_remove and stops the sound it played (song 0x11C). */
-s32 obj_unlink_end(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 kiss_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     partner_link_update(obj, obj->target, 0xFF);
-    obj->state = obj_free_clear_remove;
+    obj->state = kiss_burst_on_hero;
     sound_stop_song(0x11C);
     return 0;
 }
 
-/* Idle step for an object whose animation has ended: sets slot 0xD8 to -1, starts sprite action 8 and moves
- * the object to enemy_go_home_when_there. Does nothing while the flag is clear. */
-void obj_idle_action8(struct Actor *obj)
+void starkiss_kiss_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -562,72 +494,54 @@ void obj_idle_action8(struct Actor *obj)
     }
 }
 
-/* Starts the object's random action: aim.hero is 0 when its owner part has no slot (slot -1), 1 otherwise, and
- * vars[3] is a random 0-2. Then it waits for its place (obj_wait_ready_place). Returns 1 (done). */
-u32 obj_random_action(struct Actor *obj)
+u32 starkiss_kiss(struct Actor *obj)
 {
-    SET_ATTACKED_HERO(obj->work.aim.hero, obj);
-    obj->work.vars[3] = mt19937_next() % 3;
-    obj->state = obj_wait_ready_place;
+    SET_ATTACKED_HERO(obj->work.curve.hero, obj);
+    obj->work.curve.path = mt19937_next() % 3;
+    obj->state = starkiss_kiss_start;
     return 1;
 }
 
-/* Ends the object's path animation once it has reached its place: spawns effect 0x12CD at its base
- * position (in whole units, /0x100), frees the path's anim record (gBuildAnimRecord) and releases the object. */
-void obj_free_place_remove(struct Actor *obj)
+void kiss_burst(struct Actor *obj)
 {
     effect_spawn_at(0x12CD, BASE_PX(obj), obj);
-    heap_free_b(gBuildAnimRecord);
+    heap_free_b(gActorSplinePath);
     obj_release(obj);
 }
 
-/* Ends the object's path animation: spawns effect 0x12CD at its base position (in whole units, /0x100),
- * frees the path's anim record (gBuildAnimRecord), and releases the object. */
-void obj_free_clear_remove(struct Actor *obj)
+void kiss_burst_on_hero(struct Actor *obj)
 {
     effect_spawn_at(0x12CD, BASE_PX(obj), obj);
     obj->state = NULL;
-    heap_free_b(gBuildAnimRecord);
+    heap_free_b(gActorSplinePath);
     obj_release(obj);
 }
 
-/* Waits until the object is no longer busy, then plays its place-ready action and effect (0x12A3 at its
- * base position, in 1/256 px units) and moves it on to obj_motion_slow_start. */
-void obj_wait_ready_place(struct Actor *obj)
+void starkiss_kiss_start(struct Actor *obj)
 {
     if (is_state_busy() == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
         effect_spawn_at(0x12A3, BASE_PX(obj), obj);
-        obj->state = obj_motion_slow_start;
+        obj->state = starkiss_kiss_walk;
     }
 }
 
-/* Once the pose's animation has ended, plays action 3 and starts a slow move (speed 0x200) to the fixed point
- * (0xC0, 0xD0) at the object's base height; then waits in obj_index_wait_action5. */
-void obj_motion_slow_start(struct Actor *obj)
+void starkiss_kiss_walk(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
-        obj->targetX = 0xC0 << 7;
-        obj->targetY = 0xD0 << 7;
-        obj->targetZ = obj->baseZ;
-        set_motion_absolute(obj);
-        obj->motionSpeed = 0x200;
-        obj->motionStart = 0;
-        start_motion(obj);
-        obj->state = obj_index_wait_action5;
+        MOVE_TO(obj, 0x6000, 0x6800, obj->baseZ, 0x200);
+        obj->state = starkiss_kiss_show_hero;
     }
 }
 
-/* Waiting state of the first object in a chain: once its index is 0, it plays action 4 or 5 (by
- * aim.hero) and moves on to obj_timer_action6_spawn after one frame. */
-void obj_index_wait_action5(struct Actor *obj)
+void starkiss_kiss_show_hero(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        if (obj->work.aim.hero == 0)
+        if (obj->work.curve.hero == 0)
         {
             sprite_set_action(obj, 4, 0, 0);
         }
@@ -636,13 +550,11 @@ void obj_index_wait_action5(struct Actor *obj)
             sprite_set_action(obj, 5, 0, 0);
         }
         obj->timer = 1;
-        obj->state = obj_timer_action6_spawn;
+        obj->state = starkiss_kiss_pucker;
     }
 }
 
-/* Counts the object's timer down each frame; when it runs out, plays action 6
-   and sound 0xAE, then hands the object over to obj_spawn_child_11c. */
-void obj_timer_action6_spawn(struct Actor *obj)
+void starkiss_kiss_pucker(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -650,29 +562,18 @@ void obj_timer_action6_spawn(struct Actor *obj)
         {
             sprite_set_action(obj, 6, 0, 0);
             play_sound(0xAE, -1);
-            obj->state = obj_spawn_child_11c;
+            obj->state = starkiss_kiss_blow;
         }
     }
 }
 
-/*
- * If the object's animation has ended, the object follows its owner's part: it moves to the part's target
- * plus (0x2000, 0x100), keeps its height, starts a motion at speed 0x100 and action 4, sets slot 0x58 (on
- * either side of the if/else), and moves to state obj_index_action5.
- */
-void obj_motion_from_owner(struct Actor *obj)
+void sand_fish_approach(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         struct Actor *target = obj->target;
 
-        obj->targetX = target->part->homeX + 0x2000;
-        obj->targetY = target->part->homeY + 0x100;
-        obj->targetZ = obj->baseZ;
-        set_motion_absolute(obj);
-        obj->motionSpeed = 0x100;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, target->part->homeX + 0x2000, target->part->homeY + 0x100, obj->baseZ, 0x100);
         sprite_set_action(obj, 4, 0, 0);
         if (obj->work.pick.variant == 0)
         {
@@ -682,15 +583,12 @@ void obj_motion_from_owner(struct Actor *obj)
         {
             play_sound(0x58, -1);
         }
-        obj->state = obj_index_action5;
+        obj->state = sand_fish_arrive;
     }
 }
 
-/* Waits for the pose's animation to end. With vars[0] == 0 the object hops 64 px to the left: it spawns a
- * stand-in child (type 0x40F8) that flies there on a parabola 48 px high, spinning a quarter turn, hides
- * itself off the map and waits for the child to land (obj_sync_target_place); sound 0x57. Otherwise it shows
- * effect 0x129B, plays action 8 and goes on with obj_action_a_timer; sound 0x38. */
-void chain_obj_spawn_child_launch(struct Actor *obj)
+/* The leaping fish is an actor of its own; until it lands, the ripple waits off the screen. */
+void sand_fish_emerge(struct Actor *obj)
 {
     struct Actor *child;
     s32 deltaX;
@@ -709,7 +607,7 @@ void chain_obj_spawn_child_launch(struct Actor *obj)
             child->handler68 = actor_end_attack;
             share_attack(child, obj);
             obj_list_push_default(child);
-            child->handlers[2] = obj_lookup_action1;
+            child->handlers[2] = sand_cheep_hit_by_hammer;
             child->drawGroup = obj->drawGroup;
             child->posZ = obj->posZ + 0x800;
             child->baseZ = child->posZ;
@@ -717,13 +615,11 @@ void chain_obj_spawn_child_launch(struct Actor *obj)
             child->targetX = child->baseX - 0x4000;
             child->targetY = child->baseY;
             child->targetZ = child->baseZ;
-            child->u.dx = child->baseX / 0x100;
-            child->dy = child->baseY / 0x100;
-            child->dh = child->baseZ / 0x100;
+            ARC_FROM_BASE(child);
             deltaX = child->targetX - (child->u.dx << 8);
             deltaY = child->targetY - (child->dy << 8);
             frames = SQRT(deltaX * deltaX + deltaY * deltaY) / 0x133;
-            /* height = 0x3000 - curve * (t - frames / 2)^2 (obj_arc_motion_step) */
+            /* height = 0x3000 - curve * (t - frames / 2)^2 (sand_cheep_leap_fly) */
             curve = 0x3000 / ((frames / 2) * (frames / 2));
             if (curve == 1)
                 curve = 2;
@@ -732,7 +628,7 @@ void chain_obj_spawn_child_launch(struct Actor *obj)
             child->work.arc.dx = deltaX;
             child->work.arc.dy = deltaY;
             child->timer = 0;
-            child->state = obj_arc_motion_step;
+            child->state = sand_cheep_leap_fly;
             /* spin speed: a quarter turn over the flight */
             child->targetZ = 0x4000 / frames;
             /* hide off the map until the child has landed */
@@ -742,37 +638,23 @@ void chain_obj_spawn_child_launch(struct Actor *obj)
             obj->baseX = 0x10000;
             obj->posY = 0x10000;
             obj->baseY = 0x10000;
-            obj->state = obj_sync_target_place;
+            obj->state = sand_cheep_leap_land;
             play_sound(0x57, -1);
         }
         else
         {
             effect_spawn_at(0x129B, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
             sprite_set_action(obj, 8, 0, 0);
-            obj->state = obj_action_a_timer;
+            obj->state = sharkbone_bite_open;
             play_sound(0x38, -1);
         }
     }
 }
 
-/* One frame of the parabolic flight set up by chain_obj_spawn_child_launch: spins the pose by
-   targetH, moves linearly from the start pixel (dx, dy) by (arc.dx, arc.dy) over arc.frames frames,
-   and sets the height to dh + 0x3000 + arc.curve * (t - frames / 2)^2 (arc.curve < 0, so it peaks
-   mid-flight). On landing it plays sound 0x45 and removes and frees itself. */
-void obj_arc_motion_step(struct Actor *obj)
+void sand_cheep_leap_fly(struct Actor *obj)
 {
-    s32 fromMid;
-    s32 drop;
-    s32 peakH;
-
     obj->sprite->rotation += obj->targetZ;
-    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
-    obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
-    fromMid = obj->timer - obj->work.arc.frames / 2;
-    drop = (fromMid * fromMid) * obj->work.arc.curve;
-    peakH = (obj->dh << 8) + 0x3000;
-    obj->posZ = drop + peakH;
-    obj->timer++;
+    FLY_ARC(obj, 0x3000);
     if (obj->timer > obj->work.arc.frames)
     {
         play_sound(0x45, -1);
@@ -781,11 +663,7 @@ void obj_arc_motion_step(struct Actor *obj)
     }
 }
 
-/* Looks up the contact slot between obj and partner. If none is found, the
- * partner is told to resolve the contact (action 0x13 when its slot is set,
- * 0x12 otherwise), obj switches to action 1, and obj waits 0x1E frames in
- * obj_counter_release before it moves on. */
-s32 obj_lookup_action1(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 sand_cheep_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 status = hammer_contact_check(obj, partner, kind);
 
@@ -797,81 +675,59 @@ s32 obj_lookup_action1(struct Actor *obj, struct Actor *partner, s32 kind)
                            HIT_BY(partner) | HIT_HAMMER | HIT_COUNTER);
     sprite_set_action(obj, 1, 0, 0);
     obj->targetX = 0x1E;
-    obj->state = obj_counter_release;
+    obj->state = sand_cheep_hit_wait;
     return 0;
 }
 
-void obj_action_a_timer(struct Actor *obj)
+void sharkbone_bite_open(struct Actor *obj)
 {
-    /* Once the pose's active flag is set, play sprite action 0xA and wait 3 ticks
-       in obj_timer_effect_b before the effect goes off. */
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xA, 0, 0);
         obj->timer = 3;
-        obj->state = obj_timer_effect_b;
+        obj->state = sharkbone_bite_snap;
     }
 }
 
-/* State while the object hides off the map: once its stand-in child has landed (no child left),
- * moves the object to its target spot, shows the landing effect and switches to action 6 and state obj_action7_wait. */
-void obj_sync_target_place(struct Actor *obj)
+void sand_cheep_leap_land(struct Actor *obj)
 {
-    s32 landX;
-    s32 landY;
-
     if (obj->child == NULL)
     {
-        landX = obj->targetX;
-        obj->posX = landX;
-        obj->baseX = landX;
-        landY = obj->targetY;
-        obj->posY = landY;
-        obj->baseY = landY;
-        effect_spawn_at(0x1296, landX / 0x100, landY / 0x100 + 2, obj->baseZ / 0x100, obj);
+        obj->baseX = obj->posX = obj->targetX;
+        obj->baseY = obj->posY = obj->targetY;
+        effect_spawn_at(0x1296, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
         sprite_set_action(obj, 6, 0, 0);
-        obj->state = obj_action7_wait;
+        obj->state = sand_cheep_leap_sink;
     }
 }
 
-/* Once the object is index 0 of its chain, plays sprite action 5 and moves on to
- * chain_obj_spawn_child_launch. */
-void obj_index_action5(struct Actor *obj)
+void sand_fish_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 5, 0, 0);
-        obj->state = chain_obj_spawn_child_launch;
+        obj->state = sand_fish_emerge;
     }
 }
 
-/* Step handler: sets the object's pick.variant wait mode to 1 and switches it to the ready-wait state
- * (obj_wait_ready_action3). Returns 1 (step done). */
-u32 step_wait_mode1_action3(struct Actor *obj)
+u32 sharkbone_bite(struct Actor *obj)
 {
     obj->work.pick.variant = 1;
-    obj->state = obj_wait_ready_action3;
+    obj->state = sand_fish_start;
     return 1;
 }
 
-/* Sets the object's wait mode (pick.variant) to 0 and moves it on to obj_wait_ready_action3. Returns 1 (step
- * done). */
-u32 step_wait_mode0_action3(struct Actor *obj)
+u32 sand_cheep_leap(struct Actor *obj)
 {
     obj->work.pick.variant = 0;
-    obj->state = obj_wait_ready_action3;
+    obj->state = sand_fish_start;
     return 1;
 }
 
-/* Counts down obj's wait (targetX) one frame at a time. When it runs out, the object's sub-part takes over
- * the arrival handler and the attack. While the part has HP, the object goes back to obj_arc_motion_step with
- * action 0; otherwise the sub-part stops and the object is released. */
-void obj_counter_release(struct Actor *obj)
+/* Defeated, or it falls on along its arc. */
+void sand_cheep_hit_wait(struct Actor *obj)
 {
-    s32 counter = obj->targetX - 1;
-
-    obj->targetX = counter;
-    if (counter <= 0)
+    if (--obj->targetX <= 0)
     {
         struct Actor *sub = &obj->part->body;
 
@@ -881,7 +737,7 @@ void obj_counter_release(struct Actor *obj)
         if (sub->part->hp != 0)
         {
             sprite_set_action(obj, 0, 0, 0);
-            obj->state = obj_arc_motion_step;
+            obj->state = sand_cheep_leap_fly;
         }
         else
         {
@@ -891,12 +747,7 @@ void obj_counter_release(struct Actor *obj)
     }
 }
 
-/*
- * Counts an effect's timer down while its animation has ended. When the timer runs out, plays action 0xB,
- * starts effect 0x1471 from the table, switches the end check to obj_query_effect, clears slot 0x83, and
- * moves on to obj_effect_action_c.
- */
-void obj_timer_effect_b(struct Actor *obj)
+void sharkbone_bite_snap(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -904,96 +755,75 @@ void obj_timer_effect_b(struct Actor *obj)
         {
             sprite_set_action(obj, 0xB, 0, 0);
             actor_spawn_hitbox(obj, 0x1471);
-            obj->handlers[1] = obj_query_effect;
+            obj->handlers[1] = sharkbone_hit_by_jump;
             play_sound(0x83, -1);
-            obj->state = obj_effect_action_c;
+            obj->state = sharkbone_bite_hold;
         }
     }
 }
 
-/* While the object's animation has ended, plays sprite action 7 and moves it on to obj_drift_left. */
-void obj_action7_wait(struct Actor *obj)
+void sand_cheep_leap_sink(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 7, 0, 0);
-        obj->state = obj_drift_left;
+        obj->state = sand_cheep_leap_swim_off;
     }
 }
 
-/* Waits until the world is free (is_state_busy(obj) is 0), then starts the ready action (3) on the
- * object and moves its state on to obj_motion_from_owner. */
-void obj_wait_ready_action3(struct Actor *obj)
+void sand_fish_start(struct Actor *obj)
 {
     if (is_state_busy() == 0)
     {
         sprite_set_action(obj, 3, 0, 0);
-        obj->state = obj_motion_from_owner;
+        obj->state = sand_fish_approach;
     }
 }
 
-/* Handler for an effect object's query: returns enemy_hit_by_jump's result. When enemy_hit_by_jump finds nothing
- * (0), the object switches to the 3-frame countdown state that then runs obj_countdown_then_action1. */
-s32 obj_query_effect(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 sharkbone_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 result = enemy_hit_by_jump(obj, partner, kind);
 
     if (result == 0)
     {
-        obj->state = obj_countdown_then_action1;
+        obj->state = sharkbone_hit_wait;
         obj->targetX = 0x10;
     }
     return result;
 }
 
-/* When the object's animation has ended, plays action 0xC, spawns effect 0x1485 and hands the object over to
- * its timer state (3 frames) that then runs obj_query_effect. */
-void obj_effect_action_c(struct Actor *obj)
+void sharkbone_bite_hold(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xC, 0, 0);
         actor_spawn_hitbox(obj, 0x1485);
-        obj->handlers[1] = obj_query_effect;
+        obj->handlers[1] = sharkbone_hit_by_jump;
         obj->timer = 3;
-        obj->state = parts_obj_pose_active_timer_action_d;
+        obj->state = sharkbone_bite_close;
     }
 }
 
-/* Drifts the object left by 2 pixels (0x200 in 8.8 fixed point) per frame. Once it is 32 pixels past
- * the left edge it jumps to x = 0x10000 and goes back to enemy_go_home_when_there. */
-void obj_drift_left(struct Actor *obj)
+void sand_cheep_leap_swim_off(struct Actor *obj)
 {
-    s32 x;
-    s32 pixel = obj->posX;
-
-    x = pixel - 0x200;
-    obj->posX = x;
-    pixel = x / 0x100;
-    if (pixel < -0x20)
+    obj->posX -= 0x200;
+    if (obj->posX / 0x100 < -0x20)
     {
         obj->posX = 0x10000;
         obj->state = enemy_go_home_when_there;
     }
 }
 
-/* Counts targetX down one frame per call (it holds the frames left). When it reaches zero, starts
-   action 1 and sets the pose's mode to 1, then hands over to obj_pose_active_action0_ext. */
-void obj_countdown_then_action1(struct Actor *obj)
+void sharkbone_hit_wait(struct Actor *obj)
 {
-    s32 frames = obj->targetX;
-
-    frames--;
-    obj->targetX = frames;
-    if (frames <= 0)
+    if (--obj->targetX <= 0)
     {
         PLAY_ONCE(obj, 1);
-        obj->state = obj_pose_active_action0_ext;
+        obj->state = sharkbone_bite_end;
     }
 }
 
-/* Once the pose's animation is done, plays sprite action 0 and moves on to enemy_go_home. */
-void obj_pose_active_action0_ext(struct Actor *obj)
+void sharkbone_bite_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -1002,16 +832,14 @@ void obj_pose_active_action0_ext(struct Actor *obj)
     }
 }
 
-/* While the pose's animation has ended, counts the object's timer down. When it reaches zero, the object
- * switches to action 0xD and the obj_pose_active_action0_ext state. */
-void parts_obj_pose_active_timer_action_d(struct Actor *obj)
+void sharkbone_bite_close(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         if (--obj->timer <= 0)
         {
             sprite_set_action(obj, 0xD, 0, 0);
-            obj->state = obj_pose_active_action0_ext;
+            obj->state = sharkbone_bite_end;
         }
     }
 }

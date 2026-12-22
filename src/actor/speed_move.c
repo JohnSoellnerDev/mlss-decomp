@@ -451,14 +451,6 @@ void obj_fall_and_split(struct Actor *obj)
 void anim_track_slot(struct Actor *obj)
 {
     struct Actor *partner;
-    s32 distX;
-    s32 distY;
-    s32 partnerDistX;
-    s32 partnerDistY;
-    s32 dist;
-    s32 frames;
-    s32 half;
-    s32 coef;
 
     if (obj->sprite->flags.bits.animDone)
     {
@@ -473,47 +465,16 @@ void anim_track_slot(struct Actor *obj)
             partner->state = move_by_speed_xy;
             partner->targetX = partner->part->homeX;
             partner->targetY = partner->part->homeY;
-            partner->u.dx = partner->posX / 0x100;
-            partner->dy = partner->posY / 0x100;
-            partner->dh = partner->posZ / 0x100;
-            partnerDistX = partner->targetX - (partner->u.dx << 8);
-            partnerDistY = partner->targetY - (partner->dy << 8);
-            dist = SQRT(partnerDistX * partnerDistX + partnerDistY * partnerDistY);
-            frames = dist / 0x66;
-            half = frames / 2;
-            /* starts and ends at the base height, 0x3000 above it halfway */
-            coef = 0x3000 / (half * half);
-            if (coef == 1)
-            {
-                coef = 2;
-            }
-            partner->work.arc.curve = -coef;
-            partner->work.arc.frames = frames;
-            partner->work.arc.dx = partnerDistX;
-            partner->work.arc.dy = partnerDistY;
+            ARC_FROM_POS(partner);
+            START_ARC(partner, 0x3000, 0x66);
             partner->timer = 0;
 
             sprite_set_action(obj, 7, 0x40B7, 0);
             sprite_set_action(obj->child, 7, 0, 0);
             obj->targetX = obj->part->homeX;
             obj->targetY = obj->part->homeY;
-            obj->u.dx = obj->posX / 0x100;
-            obj->dy = obj->posY / 0x100;
-            obj->dh = obj->posZ / 0x100;
-            distX = obj->targetX - (obj->u.dx << 8);
-            distY = obj->targetY - (obj->dy << 8);
-            dist = SQRT(distX * distX + distY * distY);
-            frames = dist / 0x180;
-            half = frames / 2;
-            coef = 0x3000 / (half * half);
-            if (coef == 1)
-            {
-                coef = 2;
-            }
-            obj->work.arc.curve = -coef;
-            obj->work.arc.frames = frames;
-            obj->work.arc.dx = distX;
-            obj->work.arc.dy = distY;
+            ARC_FROM_POS(obj);
+            START_ARC(obj, 0x3000, 0x180);
             obj->timer = 0;
             obj->state = move_by_speed_then_land;
         }
@@ -526,17 +487,9 @@ void anim_track_slot(struct Actor *obj)
  * it lands on its part's target height and stops (state = 0). Positions are 24.8 fixed point. */
 void move_by_speed_xy(struct Actor *obj)
 {
-    s32 fromMiddle;
     s32 arc;
-    s32 peakH;
 
-    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
-    obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
-    fromMiddle = obj->timer - obj->work.arc.frames / 2;
-    arc = fromMiddle * fromMiddle * obj->work.arc.curve;
-    peakH = (obj->dh << 8) + 0x3000;
-    obj->posZ = arc + peakH;
-    obj->timer++;
+    FLY_ARC(obj, 0x3000);
     if (obj->timer >= obj->work.arc.frames / 2 && obj->posZ <= 0)
     {
         obj->posZ = obj->part->homeZ;
@@ -551,18 +504,9 @@ void move_by_speed_xy(struct Actor *obj)
  * waits (enemy_go_home_when_there). */
 void move_by_speed_then_land(struct Actor *obj)
 {
-    s32 fromMiddle;
-    s32 h;
-    s32 peakH;
     s32 groundH;
 
-    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
-    obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
-    fromMiddle = obj->timer - obj->work.arc.frames / 2;
-    h = fromMiddle * fromMiddle * obj->work.arc.curve;
-    peakH = (obj->dh << 8) + 0x3000;
-    obj->posZ = h + peakH;
-    obj->timer++;
+    FLY_ARC(obj, 0x3000);
     if (obj->timer >= obj->work.arc.frames / 2 && obj->posZ <= 0)
     {
         groundH = obj->part->homeZ;

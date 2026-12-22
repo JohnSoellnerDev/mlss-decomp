@@ -526,9 +526,7 @@ void piranha_plant_sow_spit(struct Actor *obj)
         /* start in pixels, target 8.8 */
         child->targetX = obj->work.place.x << 8;
         child->targetY = obj->work.place.y << 8;
-        child->u.dx = child->baseX / 0x100;
-        child->dy = child->baseY / 0x100;
-        child->dh = child->baseZ / 0x100;
+        ARC_FROM_BASE(child);
         dx = child->targetX - child->baseX;
         dy = child->targetY - child->baseY;
         dist = SQRT(dx * dx + dy * dy);

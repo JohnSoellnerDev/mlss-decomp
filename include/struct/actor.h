@@ -379,6 +379,37 @@ union ActorWork
         s32 frames; /* 8.8, until that changes */
     } queue;
 
+    /* a curved path around the hero */
+    struct
+    {
+        s32 hero; /* PARTY_* of the hero it attacks */
+        s32 unused;
+        s32 frames; /* never read */
+        s32 path;   /* row of the table with the path's points */
+    } curve;
+
+    struct
+    {
+        s32 hero; /* PARTY_* of the hero it attacks */
+        s32 shots; /* still to come */
+    } beam;
+
+    struct
+    {
+        s32 step; /* in the first frame: the argument for count */
+        s32 speed;
+        s32 animSpeed;
+        s32 count; /* of drops or threats */
+    } eeker;
+
+    /* a Malibut's bubble */
+    struct
+    {
+        s32 big;
+        s32 x; /* where it came from (8.8) */
+        s32 y;
+    } bubble;
+
     /* the heroes run from the battle */
     struct
     {

@@ -52,7 +52,7 @@ void finish_child_and_move(struct Actor *obj)
     {
         obj_release(obj->child);
         play_sound(0x6C, -1);
-        MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x200);
+        MOVE_HOME(obj, 0x200);
         PLAY_LOOP(obj, 2);
         obj->sprite->oam.bits.flipX = 0;
         obj->state = turn_and_arrive;

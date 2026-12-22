@@ -52,9 +52,7 @@ void obj_spawn_child_arc(struct Actor *obj)
         child->targetX = obj->work.place.x;
         child->targetY = obj->work.place.y;
         child->targetZ = 0;
-        child->u.dx = child->posX / 0x100;
-        child->dy = child->posY / 0x100;
-        child->dh = child->posZ / 0x100;
+        ARC_FROM_POS(child);
         distX = child->targetX - (child->u.dx << 8);
         distY = child->targetY - (child->dy << 8);
         SQRT(distX * distX + distY * distY); /* result unused */
@@ -271,9 +269,7 @@ void obj_spawn_child_seq(struct Actor *obj)
                 child->targetY = src->homeY;
                 child->targetZ = src->homeZ;
             }
-            child->u.dx = child->posX / 0x100;
-            child->dy = child->posY / 0x100;
-            child->dh = child->posZ / 0x100;
+            ARC_FROM_POS(child);
             dx = child->targetX - (child->u.dx << 8);
             dy = child->targetY - (child->dy << 8);
             steps = SQRT(dx * dx + dy * dy) / 0x180;
@@ -615,33 +611,12 @@ void obj_timer_to_move(struct Actor *obj)
    until the obj lands. */
 void obj_launch_to_target(struct Actor *obj)
 {
-    s32 distX;
-    s32 distY;
-    s32 frames;
-    s32 halfFrames;
-    s32 arcFactor;
-
     sprite_set_action(obj, 0x19, 0, 0);
     obj->targetZ = obj->work.vars[0];
     obj->targetX = 0x70 << 8;
     obj->targetY = 0x68 << 8;
-    obj->u.dx = obj->posX / 0x100;
-    obj->dy = obj->posY / 0x100;
-    obj->dh = obj->posZ / 0x100;
-    distX = obj->targetX - (obj->u.dx << 8);
-    distY = obj->targetY - (obj->dy << 8);
-    /* 2.5 px per frame */
-    frames = SQRT(distX * distX + distY * distY) / 0x280;
-    halfFrames = frames / 2;
-    arcFactor = 0x3000 / (halfFrames * halfFrames);
-    if (arcFactor == 1)
-    {
-        arcFactor = 2;
-    }
-    obj->work.arc.curve = -arcFactor;
-    obj->work.arc.frames = frames;
-    obj->work.arc.dx = distX;
-    obj->work.arc.dy = distY;
+    ARC_FROM_POS(obj);
+    START_ARC(obj, 0x3000, 0x280);
     obj->timer = 0;
     obj->state = obj_move_by_path;
 }
@@ -655,16 +630,7 @@ void obj_launch_to_target(struct Actor *obj)
  */
 void obj_move_by_path(struct Actor *obj)
 {
-    s32 fromPeak;
-    s32 fromPeakSq;
-    s32 peakHeight = 0x3000;
-    /* timer: frames since the launch; arc.frames: frames the whole jump takes */
-    obj->posX = (obj->work.arc.dx * obj->timer / obj->work.arc.frames) + (obj->u.dx << 8);
-    obj->posY = (obj->work.arc.dy * obj->timer / obj->work.arc.frames) + (obj->dy << 8);
-    fromPeak = obj->timer - obj->work.arc.frames / 2;
-    fromPeakSq = fromPeak * fromPeak;
-    obj->posZ = obj->work.arc.curve * fromPeakSq + ((obj->dh << 8) + peakHeight);
-    obj->timer++;
+    FLY_ARC(obj, 0x3000);
     if (obj->timer >= obj->work.arc.frames / 2 && obj->posZ <= 0)
     {
         obj->posZ = 0;
@@ -791,9 +757,7 @@ void random_launch_step(struct Actor *obj)
         target = &gWorld->slots[slot | side]->body;
         launched->targetX = target->part->homeX;
         launched->targetY = target->part->homeY;
-        launched->u.dx = launched->baseX / 0x100;
-        launched->dy = launched->baseY / 0x100;
-        launched->dh = launched->baseZ / 0x100;
+        ARC_FROM_BASE(launched);
         deltaX = launched->targetX - (launched->u.dx << 8);
         deltaY = launched->targetY - (launched->dy << 8);
         dist = SQRT(deltaX * deltaX + deltaY * deltaY);
@@ -903,13 +867,7 @@ void obj_counter_next_target(struct Actor *obj)
  * the next hop from the base point. */
 void obj_move_by_velocity_b(struct Actor *obj)
 {
-    s32 fromMiddle;
-
-    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
-    obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
-    fromMiddle = obj->timer - obj->work.arc.frames / 2;
-    obj->posZ = (fromMiddle * fromMiddle) * obj->work.arc.curve + obj->targetY + (obj->dh << 8);
-    obj->timer++;
+    FLY_ARC_TO(obj, obj->targetY);
     if (obj->posX / 0x100 < -32)
     {
         obj_release(obj);

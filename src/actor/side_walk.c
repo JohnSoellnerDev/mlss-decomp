@@ -1302,11 +1302,6 @@ void obj_timer_drift_left_exit(struct Actor *obj)
 void obj_aim_at_owner(struct Actor *obj)
 {
     u8 *dirField;
-    s32 deltaX;
-    s32 deltaY;
-    s32 frames;
-    s32 halfFrames;
-    s32 steep;
     s32 facing;
 
     facing = (u8)obj->u.dx;
@@ -1321,19 +1316,7 @@ void obj_aim_at_owner(struct Actor *obj)
     obj->u.dx = obj->target->posX / 0x100;
     obj->dy = obj->target->posY / 0x100;
     obj->dh = obj->target->posZ / 0x100;
-    deltaX = obj->targetX - (obj->u.dx << 8);
-    deltaY = obj->targetY - (obj->dy << 8);
-    frames = SQRT(deltaX * deltaX + deltaY * deltaY) / 0x380;
-    halfFrames = frames / 2;
-    steep = 0x3000 / (halfFrames * halfFrames);
-    if (steep == 1)
-    {
-        steep = 2;
-    }
-    obj->work.arc.curve = -steep;
-    obj->work.arc.frames = frames;
-    obj->work.arc.dx = deltaX;
-    obj->work.arc.dy = deltaY;
+    START_ARC(obj, 0x3000, 0x380);
     obj->timer = 0;
     obj->state = obj_arc_land;
 }
@@ -1487,9 +1470,7 @@ void obj_arc_start(struct Actor *obj)
     obj->targetY = part->homeY;
     obj->targetZ = part->homeZ;
 
-    obj->u.dx = obj->posX / 0x100;
-    obj->dy = obj->posY / 0x100;
-    obj->dh = obj->posZ / 0x100;
+    ARC_FROM_POS(obj);
     spanX = *targetX - (obj->u.dx << 8);
     spanY = obj->targetY - (obj->dy << 8);
     duration = SQRT(spanX * spanX + spanY * spanY) / 0x280;

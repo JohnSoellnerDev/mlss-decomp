@@ -1,5 +1,5 @@
-/* Pose-driven actor states for shots and drifts: contact checks, timers, and spawning of
- * effects and child projectiles. */
+/* Attacks of the Sniper Bill (a shot, then itself as a bullet), the Glurp (three attacks at close range) and
+ * the Goomdiver (a hop, and a swim along a curved path). */
 
 #include "global.h"
 #include "struct/actor.h"
@@ -22,10 +22,8 @@
 #include "system/interwork_glue.h"
 #include "globals.h"
 
-/* Once obj's animation has played out: plays action 3 and sound 0x3A, and marks the target position of the
- * owner's part with effect 0xDCE when obj's dy is 0 (the fast shot of map_obj_spawn_child), else 0xE1F (the
- * slow one). Goes on to map_obj_spawn_child. */
-void map_obj_place_owner_sprite(struct Actor *obj)
+/* The sights on the hero tell which of the two shots comes. */
+void sniper_bill_fire_aim(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -39,16 +37,12 @@ void map_obj_place_owner_sprite(struct Actor *obj)
         {
             effect_spawn_at(0xE1F, HOME_PX(obj->target->part), obj);
         }
-        obj->state = map_obj_spawn_child;
+        obj->state = sniper_bill_fire_shoot;
     }
 }
 
-/* Once obj's animation has played out: plays action 4 with effect 0xE64 at obj's base point and launches a
- * child (0x4132, kind 2, facing like obj) left of it. The child flies along the line from 0x20 px left of
- * obj's base point (line.x/A8) towards the target position of the owner's part, fast (obj_drift_fast) when
- * obj's dy is 0, else slow (obj_drift_slow), and settles on contact (obj_query_part_settle). Sound 0x85 plays
- * and obj goes on in obj_pose_active_action5_then_spawn. */
-void map_obj_spawn_child(struct Actor *obj)
+/* The shot flies along the line from the muzzle to the hero. */
+void sniper_bill_fire_shoot(struct Actor *obj)
 {
     struct Actor *shot;
 
@@ -56,7 +50,6 @@ void map_obj_spawn_child(struct Actor *obj)
     {
         sprite_set_action(obj, 4, 0, 0);
         effect_spawn_at(0xE64, BASE_PX(obj), obj);
-        // mirror.bits.flip: the pose is mirrored
         shot = obj_spawn(obj->part, 0x4132, obj->baseX / 0x100 - 0x20, obj->baseY / 0x100 + 2,
                          obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
         obj->child = shot;
@@ -64,38 +57,33 @@ void map_obj_spawn_child(struct Actor *obj)
         shot->handler68 = actor_end_attack;
         share_attack(shot, obj);
         obj_list_push_default(shot);
-        shot->handlers[1] = obj_query_part_settle;
-        shot->handlers[2] = obj_query_part_settle;
+        shot->handlers[1] = sniper_shot_hit_by_jump;
+        shot->handlers[2] = sniper_shot_hit_by_jump;
         shot->drawGroup = obj->drawGroup;
         shot->timer = 0;
         shot->work.line.homeX = obj->work.line.homeX;
         shot->work.line.homeY = obj->work.line.homeY;
-        // the flight line: from (line.x, line.y) to (targetX, targetY)
         shot->work.line.x = obj->baseX - 0x2000;
         shot->work.line.y = obj->baseY;
         shot->targetX = obj->target->part->homeX;
         shot->targetY = obj->target->part->homeY;
         if (obj->dy == 0)
         {
-            shot->state = obj_drift_fast;
+            shot->state = sniper_shot_fly_fast;
             shot->u.dx = 0x40;
         }
         else
         {
-            shot->state = obj_drift_slow;
+            shot->state = sniper_shot_fly_slow;
             shot->u.dx = 2;
         }
         play_sound(0x85, -1);
-        obj->state = obj_pose_active_action5_then_spawn;
+        obj->state = sniper_bill_fire_lean;
     }
 }
 
-/* Once obj's animation has played out, obj starts a charge. It plays action 6, joins the active list with
- * obj_query_part_start_motion as its contact handlers (on a hit it flies back to (vars[0], vars[1])) and
- * spawns sprite 0x4131 at its base point, facing like obj. That sprite gets obj's hit flags, attack, owner
- * and drawGroup, and is released once the charge is over (obj_part_ba_zero_finish). Sound 0x86 plays and obj
- * slides left in obj_slide_step_then_wrap. */
-void pose_steps_obj_pose_active_spawn_child(struct Actor *obj)
+/* Now the Bill itself takes off; the flame behind it is an actor of its own. */
+void sniper_bill_fire_launch(struct Actor *obj)
 {
     struct Actor *effect;
 
@@ -104,28 +92,24 @@ void pose_steps_obj_pose_active_spawn_child(struct Actor *obj)
         sprite_set_action(obj, 6, 0, 0);
         obj->dh = 1;
         obj_list_push_default(obj);
-        obj->handlers[1] = obj_query_part_start_motion;
-        obj->handlers[2] = obj_query_part_start_motion;
+        obj->handlers[1] = sniper_bill_hit_by_jump;
+        obj->handlers[2] = sniper_bill_hit_by_jump;
         obj->touchFlags.bits.skipHurt = 1;
-        // mirror.bits.flip: the pose is mirrored
         effect = obj_spawn(obj->part, 0x4131, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
         effect->flags.bits.noShadow = 1;
         pass_hit_flags(effect, obj);
         effect->handler68 = actor_end_attack;
         share_attack(effect, obj);
         effect->drawGroup = obj->drawGroup;
-        effect->state = obj_part_ba_zero_finish;
-        obj->timer = 0; /* counts frames between the trail effects of the slide */
-        play_sound(0x86, -1); /* plays sound 0x86 */
-        obj->state = obj_slide_step_then_wrap;
+        effect->state = sniper_bill_flame_wait;
+        obj->timer = 0;
+        play_sound(0x86, -1);
+        obj->state = sniper_bill_fire_fly;
     }
 }
 
-/* The charge started by pose_steps_obj_pose_active_spawn_child: obj slides left, speeding up by
- * 0x10 (dy set) or 0x13 a frame, along the line from (line.homeX, line.homeY) toward (targetX, targetY),
- * leaving trail effect 0xE72 every 8 frames. Once it is off the left edge it leaves the active list,
- * reappears at the right (x = 272 px, y = line.homeY) and slides back in obj_advance_x_until_param. */
-void obj_slide_step_then_wrap(struct Actor *obj)
+/* Past the hero and off the left edge, then in again from the right. */
+void sniper_bill_fire_fly(struct Actor *obj)
 {
     s32 lineDX = obj->work.line.homeX - obj->targetX;
     s32 lineDY = obj->work.line.homeY - obj->targetY;
@@ -150,14 +134,12 @@ void obj_slide_step_then_wrap(struct Actor *obj)
         obj_list_remove(obj);
         obj->posX = 0x11000;
         obj->posY = obj->work.line.homeY;
-        obj->state = obj_advance_x_until_param;
+        obj->state = sniper_bill_fire_return;
     }
 }
 
-/* The fast shot launched by map_obj_spawn_child: it flies left, speeding up by 0xC a frame, along
- * the line from (line.x, line.y) toward (targetX, targetY), leaving trail effect 0xE7A every 12
- * frames. Once it is more than 0x20 px off the left edge of the screen it is released. */
-void obj_drift_fast(struct Actor *obj)
+/* x speeds up, y follows the line. */
+void sniper_shot_fly_fast(struct Actor *obj)
 {
     s32 screen[3];
     s32 lineDX = obj->work.line.x - obj->targetX;
@@ -166,7 +148,6 @@ void obj_drift_fast(struct Actor *obj)
     obj->u.dx += 0xC;
     obj->posX -= obj->u.dx;
     obj->posY = (obj->posX - obj->work.line.x) * lineDY / lineDX + obj->work.line.y;
-    /* position in pixels, made relative to the camera */
     get_screen_pos(obj, screen);
     if (++obj->timer > 0xB)
     {
@@ -179,11 +160,7 @@ void obj_drift_fast(struct Actor *obj)
     }
 }
 
-/* The slow shot launched by map_obj_spawn_child: like obj_drift_fast, but it speeds up by only 4 a
- * frame. It flies left along the line from (line.x, line.y) toward (targetX, targetY), leaving
- * trail effect 0xE7A every 12 frames, and is released once it is more than 0x20 px off the left edge
- * of the screen. */
-void obj_drift_slow(struct Actor *obj)
+void sniper_shot_fly_slow(struct Actor *obj)
 {
     s32 screen[3];
     s32 lineDX = obj->work.line.x - obj->targetX;
@@ -192,7 +169,6 @@ void obj_drift_slow(struct Actor *obj)
     obj->u.dx += 4;
     obj->posX -= obj->u.dx;
     obj->posY = (obj->posX - obj->work.line.x) * lineDY / lineDX + obj->work.line.y;
-    /* position in pixels, made relative to the camera */
     get_screen_pos(obj, screen);
     if (++obj->timer > 0xB)
     {
@@ -205,34 +181,24 @@ void obj_drift_slow(struct Actor *obj)
     }
 }
 
-/* Runs the contact check for a shot. With no contact (0) it halves the sideways speed, stops the
-   vertical speeds, switches the sprite to action 1 and hands the object over to obj_move_and_cull.
-   Otherwise it passes jump_contact_check's code back unchanged. */
-s32 obj_query_part_settle(struct Actor *obj, struct Actor *other, s32 kind)
+s32 sniper_shot_hit_by_jump(struct Actor *obj, struct Actor *other, s32 kind)
 {
     s32 contact = jump_contact_check(obj, other, kind);
-    s32 result;
 
-    if (contact == 0)
+    if (contact != 0)
     {
-        obj->u.dx /= 2;
-        obj->dy = 0;
-        obj->dh = 0;
-        sprite_set_action(obj, 1, 0, 0);
-        obj->state = obj_move_and_cull;
-        result = 0;
+        return contact;
     }
-    else
-    {
-        result = contact;
-    }
-    return result;
+    obj->u.dx /= 2;
+    obj->dy = 0;
+    obj->dh = 0;
+    sprite_set_action(obj, 1, 0, 0);
+    obj->state = sniper_shot_fall;
+    return 0;
 }
 
-/* Waits while jump_contact_check reports a contact (returns it). Otherwise the object leaves its
-   list and starts an absolute motion to its stored target (line.homeX/line.homeY) at speed 0x300,
-   with sprite action 7, and then runs obj_index_zero_reset_x. Returns 0. */
-s32 obj_query_part_start_motion(struct Actor *obj, struct Actor *partner, s32 kind)
+/* A jump on the flying Bill sends it home at once. */
+s32 sniper_bill_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     s32 found;
 
@@ -248,12 +214,12 @@ s32 obj_query_part_start_motion(struct Actor *obj, struct Actor *partner, s32 ki
     obj->motionStart = found;
     start_motion(obj);
     sprite_set_action(obj, 7, 0, 0);
-    obj->state = obj_index_zero_reset_x;
+    obj->state = sniper_bill_fire_stomped;
     return 0;
 }
 
-/* State step for the effect object: releases it once its part's dh counter has run down to 0. */
-void obj_part_ba_zero_finish(struct Actor *obj)
+/* Burns until the Bill is back (its dh is the flag). */
+void sniper_bill_flame_wait(struct Actor *obj)
 {
     if (obj->part->body.dh == 0)
     {
@@ -261,10 +227,7 @@ void obj_part_ba_zero_finish(struct Actor *obj)
     }
 }
 
-/* Slides obj left: dx (its leftward speed) grows by 0x10, or 0x13 when dy is 0, and posX moves by
- * dx each frame. Once posX passes line.homeX the object stops there, loses its dh, plays action 8 and
- * its state becomes obj_pose_active_callback_clear_link. */
-void obj_advance_x_until_param(struct Actor *obj)
+void sniper_bill_fire_return(struct Actor *obj)
 {
     if (obj->dy != 0)
     {
@@ -280,24 +243,21 @@ void obj_advance_x_until_param(struct Actor *obj)
         obj->dh = 0;
         obj->posX = obj->work.line.homeX;
         sprite_set_action(obj, 8, 0, 0);
-        obj->state = obj_pose_active_callback_clear_link;
+        obj->state = sniper_bill_fire_end;
     }
 }
 
-/* Once the pose's animation has played out, plays action 5 and moves on to
- * pose_steps_obj_pose_active_spawn_child, which launches the child. */
-void obj_pose_active_action5_then_spawn(struct Actor *obj)
+void sniper_bill_fire_lean(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 5, 0, 0);
-        obj->state = pose_steps_obj_pose_active_spawn_child;
+        obj->state = sniper_bill_fire_launch;
     }
 }
 
-/* Sets up a slow drift that follows the owner's part target, then waits for the ready action. Same as
-   obj_setup_owner_target_drift, but with dy 1, which makes the object drift slowly (obj_drift_slow). */
-s32 obj_setup_owner_drift_slow(struct Actor *obj)
+/* dy tells the two attacks apart: 0 the fast shot, 1 the slow one. line.home is where the Bill stands. */
+s32 sniper_bill_fire_slow(struct Actor *obj)
 {
     obj->u.dx = 0x100;
     obj->targetX = obj->target->part->homeX;
@@ -305,14 +265,11 @@ s32 obj_setup_owner_drift_slow(struct Actor *obj)
     obj->work.line.homeX = obj->posX;
     obj->work.line.homeY = obj->posY;
     obj->dy = 1;
-    obj->state = obj_wait_ready_action2_external;
+    obj->state = sniper_bill_fire_start;
     return 1;
 }
 
-/* Starts a drift toward the owner part's target: the object keeps its current position as its
-   stored home (line.homeX / line.homeY), moves at x speed 0x100 and no y speed, and then waits for the
-   ready action 2 handler. Always returns 1. */
-s32 obj_setup_owner_target_drift(struct Actor *obj)
+s32 sniper_bill_fire_fast(struct Actor *obj)
 {
     obj->u.dx = 0x100;
     obj->targetX = obj->target->part->homeX;
@@ -320,13 +277,11 @@ s32 obj_setup_owner_target_drift(struct Actor *obj)
     obj->work.line.homeX = obj->posX;
     obj->work.line.homeY = obj->posY;
     obj->dy = 0;
-    obj->state = obj_wait_ready_action2_external;
+    obj->state = sniper_bill_fire_start;
     return 1;
 }
 
-/* Moves a flying object one frame: its height drops by 0x20 (gravity) and it is released once it is past
-   the bottom edge (screen y above 0x110) or the left edge (screen x below -0x10). */
-void obj_move_and_cull(struct Actor *obj)
+void sniper_shot_fall(struct Actor *obj)
 {
     s32 sx;
     s32 sy;
@@ -349,10 +304,7 @@ void obj_move_and_cull(struct Actor *obj)
     }
 }
 
-/* Object state after obj_query_part_start_motion has started its move: once the object is back at
-   index 0, parks it at its target column (line.homeX): sets pose flag 0x40, zeroes dh, plays sprite
-   action 8 and hands over to obj_pose_active_callback_clear_link. */
-void obj_index_zero_reset_x(struct Actor *obj)
+void sniper_bill_fire_stomped(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -360,13 +312,11 @@ void obj_index_zero_reset_x(struct Actor *obj)
         obj->dh = 0;
         obj->posX = obj->work.line.homeX;
         sprite_set_action(obj, 8, 0, 0);
-        obj->state = obj_pose_active_callback_clear_link;
+        obj->state = sniper_bill_fire_end;
     }
 }
 
-/* Once the pose's animation has finished, runs the object's on-arrive handler (handler68, if one is set) and
- * clears its link. */
-void obj_pose_active_callback_clear_link(struct Actor *obj)
+void sniper_bill_fire_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -380,21 +330,17 @@ void obj_pose_active_callback_clear_link(struct Actor *obj)
     }
 }
 
-/* Waits until the world is free (is_state_busy() is 0), then sets the sprite to action 2 and moves on to
- * map_obj_place_owner_sprite. */
-void obj_wait_ready_action2_external(struct Actor *obj)
+void sniper_bill_fire_start(struct Actor *obj)
 {
     if (!is_state_busy())
     {
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = map_obj_place_owner_sprite;
+        obj->state = sniper_bill_fire_aim;
     }
 }
 
-/* Actor state: once the pose's animation has ended, moves towards a spot next to the owner's part chosen by
- * the mode in pick.variant (0: 0x18 px ahead, 1: 0x40 px ahead, 2: at its x one row further), plays sound
- * 0x5C and continues with the state for that mode. */
-void obj_pose_active_choose_motion(struct Actor *obj)
+/* Where it stops: in front of the hero to strike, 64 pixels away to spit, or right on the hero. */
+void glurp_attack_approach(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -426,28 +372,23 @@ void obj_pose_active_choose_motion(struct Actor *obj)
         if (mode == 0)
         {
             play_sound(0x5C, -1);
-            nextState = obj_index_zero_setup_action4;
+            nextState = glurp_strike_arrive;
         }
         else if (mode == 1)
         {
             play_sound(0x5C, -1);
-            nextState = obj_index_zero_slot_action4_b;
+            nextState = glurp_spit_arrive;
         }
         else
         {
             play_sound(0x5C, -1);
-            nextState = obj_index_zero_slot_action4;
+            nextState = glurp_cover_arrive;
         }
         obj->state = nextState;
     }
 }
 
-/* Actor state: once the pose's flag 8 (animation done) is set, plays action 0xB and fires a projectile (type
- * 0x410E) 16 px left of and 8 px above its base. The projectile flies left from
- * obj_pose_active_action1_timer8, shares the actor's link, owner and drawGroup, and bursts with effect 0x1118
- * on a hit or 0x110F when it finds no contact. Plays sound 0x114, then aims with
- * obj_pose_active_aim_part_action3. */
-void obj_pose_active_spawn_child_b(struct Actor *obj)
+void glurp_spit_shoot(struct Actor *obj)
 {
     struct Actor *shot;
 
@@ -459,41 +400,32 @@ void obj_pose_active_spawn_child_b(struct Actor *obj)
         obj->child = shot;
         shot->flags.bits.noShadow = 1;
         pass_hit_flags(shot, obj);
-        shot->state = obj_pose_active_action1_timer8;
+        shot->state = glurp_spittle_start;
         shot->handler68 = actor_end_attack;
         share_attack(shot, obj);
         obj_list_push_default(shot);
-        shot->handlers[0] = obj_place_sprite_1118_and_finish;
-        shot->handlers[1] = obj_query_part_place_and_finish;
+        shot->handlers[0] = glurp_spittle_touch;
+        shot->handlers[1] = glurp_spittle_hit_by_jump;
         shot->drawGroup = obj->drawGroup;
         play_sound(0x114, -1);
-        obj->state = obj_pose_active_aim_part_action3;
+        obj->state = glurp_attack_go_home;
     }
 }
 
-/* Handler of a shot in flight: while jump_contact_check finds something, returns the contact. Once it finds none,
- * plays the miss effect (0x110F) at the shot's base and releases it, returning 0. */
-s32 obj_query_part_place_and_finish(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 glurp_spittle_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     s32 contact = jump_contact_check(obj);
-    s32 ret;
 
-    if (contact == 0)
+    if (contact != 0)
     {
-        effect_spawn_at(0x110F, BASE_PX(obj), obj);
-        obj_release(obj);
-        ret = 0;
+        return contact;
     }
-    else
-    {
-        ret = contact;
-    }
-    return ret;
+    effect_spawn_at(0x110F, BASE_PX(obj), obj);
+    obj_release(obj);
+    return 0;
 }
 
-/* Shot handler: links the partner with mode 0xFF, spawns effect 0x1118 at the object's
-   position (base position in whole pixels), then releases the object. Returns 0. */
-s32 obj_place_sprite_1118_and_finish(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 glurp_spittle_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     partner_link_update(obj, partner, 0xFF);
     effect_spawn_at(0x1118, BASE_PX(obj), obj);
@@ -501,194 +433,153 @@ s32 obj_place_sprite_1118_and_finish(struct Actor *obj, struct Actor *partner, s
     return 0;
 }
 
-/* Moves the object 0x166 units left each frame. When its animation has ended, the object switches to action 1
- * with a timer of 8 and to obj_pos_x_dec_then_cull, which keeps moving it left until it is off the screen and
- * releases it. */
-void obj_pose_active_action1_timer8(struct Actor *obj)
+void glurp_spittle_start(struct Actor *obj)
 {
     obj->posX -= 0x166;
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 1, 0, 0);
         obj->timer = 8;
-        obj->state = obj_pos_x_dec_then_cull;
+        obj->state = glurp_spittle_fly;
     }
 }
 
-/* For the object in index slot 0: stop song 0x5C, switch to sprite action 4 and move on to
- * obj_pose_active_action0c_timer8. */
-void obj_index_zero_slot_action4(struct Actor *obj)
+void glurp_cover_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x5C);
         sprite_set_action(obj, 4, 0, 0);
-        obj->state = obj_pose_active_action0c_timer8;
+        obj->state = glurp_cover_wind_up;
     }
 }
 
-/* Runs for the object in slot 0: stops song 0x5C, sets sprite action 4 and moves on to
- * obj_pose_active_action8. */
-void obj_index_zero_slot_action4_b(struct Actor *obj)
+void glurp_spit_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x5C);
         sprite_set_action(obj, 4, 0, 0);
-        obj->state = obj_pose_active_action8;
+        obj->state = glurp_spit_wind_up;
     }
 }
 
-/* Aim step of an active pose, run when the pose's animation has ended: the object takes the aim target from
- * its part, switches to sprite action 3 and starts a motion at speed 0x180 towards it. The state then moves
- * on to pose_steps_obj_index_zero_action4. */
-void obj_pose_active_aim_part_action3(struct Actor *obj)
+void glurp_attack_go_home(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
-        MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x180);
-        obj->state = pose_steps_obj_index_zero_action4;
+        MOVE_HOME(obj, 0x180);
+        obj->state = glurp_attack_back_home;
     }
 }
 
-/* Setup step for an object at index 0: stops song 0x5C, puts the object on the default list, makes
- * obj_query_link_slot_wait its handler, switches to sprite action 4 and moves on to
- * obj_pose_active_action5. Other objects are left alone. */
-void obj_index_zero_setup_action4(struct Actor *obj)
+/* Only this attack can be stopped with the hammer. */
+void glurp_strike_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x5C);
         obj_list_push_default(obj);
-        obj->handlers[2] = obj_query_link_slot_wait;
+        obj->handlers[2] = glurp_hit_by_hammer;
         sprite_set_action(obj, 4, 0, 0);
-        obj->state = obj_pose_active_action5;
+        obj->state = glurp_strike_wind_up;
     }
 }
 
-/* Returns the object's link slot. When none is free (slot 0), the object clears its index,
-   switches to action 1 and waits 30 frames before going idle; it returns 0 then. */
-s32 obj_query_link_slot_wait(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 glurp_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     s32 slot = enemy_hit_by_hammer(obj, partner, kind);
-    s32 result;
 
-    if (slot == 0)
+    if (slot != 0)
     {
-        obj->motionLeft = 0;
-        sprite_set_action(obj, 1, 0, 0);
-        obj->timer = 0x1E;
-        obj->state = obj_timer_down_then_idle;
-        result = 0;
+        return slot;
     }
-    else
-    {
-        result = slot;
-    }
-    return result;
+    obj->motionLeft = 0;
+    sprite_set_action(obj, 1, 0, 0);
+    obj->timer = 0x1E;
+    obj->state = glurp_hit_wait;
+    return 0;
 }
 
-/* Step handler: sets the object's pick.variant mode to 2 and switches it to the ready-wait state
- * (pose_steps_obj_wait_ready_action2_b). Returns 1 (step done). Its siblings use modes 1 and 0. */
-s32 pose_steps_obj_wait_mode2(struct Actor *obj)
+/* No Glurp uses this one: it stands over the hero. */
+s32 glurp_cover(struct Actor *obj)
 {
     obj->work.pick.variant = 2;
-    obj->state = pose_steps_obj_wait_ready_action2_b;
+    obj->state = glurp_attack_start;
     return 1;
 }
 
-/* Puts the object into wait mode 1 (pick.variant = 1) and hands it to pose_steps_obj_wait_ready_action2_b.
- * Returns 1. */
-s32 pose_steps_obj_wait_mode1(struct Actor *obj)
+s32 glurp_spit(struct Actor *obj)
 {
     obj->work.pick.variant = 1;
-    obj->state = pose_steps_obj_wait_ready_action2_b;
+    obj->state = glurp_attack_start;
     return 1;
 }
 
-/* Step handler: sets the object's pick.variant wait mode to 0 and switches it to the ready-wait state
- * (pose_steps_obj_wait_ready_action2_b). Returns 1 (step done). */
-s32 pose_steps_obj_wait_mode0(struct Actor *obj)
+s32 glurp_strike(struct Actor *obj)
 {
     obj->work.pick.variant = 0;
-    obj->state = pose_steps_obj_wait_ready_action2_b;
+    obj->state = glurp_attack_start;
     return 1;
 }
 
-/* Moves the object left by 0x166 (posX is 8.8 fixed point, so x >> 8 is whole pixels) and
- * releases it once it is 32 pixels past the left edge. */
-void obj_pos_x_dec_then_cull(struct Actor *obj)
+void glurp_spittle_fly(struct Actor *obj)
 {
-    s32 oldX = obj->posX;
-    s32 x = obj->posX = oldX + -0x166;
-
-    if (x < 0)
-        x = oldX - 0x67;
-    if ((x >> 8) <= -0x20)
+    obj->posX -= 0x166;
+    if (obj->posX / 0x100 <= -0x20)
+    {
         obj_release(obj);
+    }
 }
 
-/* The effect object most recently started by actor_spawn_hitbox (kept by the pose and jump states). */
-
-/* Pose-active step: once the pose's animation has ended, switches the sprite to action 0xC, starts an 8-frame
- * timer and hands the object over to pose_steps_obj_pose_active_timer_action_d. */
-void obj_pose_active_action0c_timer8(struct Actor *obj)
+void glurp_cover_wind_up(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xC, 0, 0);
         obj->timer = 8;
-        obj->state = pose_steps_obj_pose_active_timer_action_d;
+        obj->state = glurp_cover_hit;
     }
 }
 
-/* Pose-active step: once the pose's animation has ended, switches the sprite to action 8 and hands the object
- * over to obj_pose_active_timer4_action9. */
-void obj_pose_active_action8(struct Actor *obj)
+void glurp_spit_wind_up(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 8, 0, 0);
-        obj->state = obj_pose_active_timer4_action9;
+        obj->state = glurp_spit_inhale;
     }
 }
 
-/* Pose-steps state: for the object with index 0, plays sprite action 4 and hands the object over to
- * obj_pose_active_action0_clear. Other indices do nothing. */
-void pose_steps_obj_index_zero_action4(struct Actor *obj)
+void glurp_attack_back_home(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 4, 0, 0);
-        obj->state = obj_pose_active_action0_clear;
+        obj->state = glurp_attack_end;
     }
 }
 
-/* While the object's animation has ended, plays sprite action 5 and moves it on to the action 6 timer state. */
-void obj_pose_active_action5(struct Actor *obj)
+void glurp_strike_wind_up(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 5, 0, 0);
-        obj->state = obj_pose_active_action6_timer1;
+        obj->state = glurp_strike_raise;
     }
 }
 
-/* Waits until the world is free (is_state_busy() is 0), then starts the ready action (2) on the
- * object and moves its state on to obj_pose_active_choose_motion. */
-void pose_steps_obj_wait_ready_action2_b(struct Actor *obj)
+void glurp_attack_start(struct Actor *obj)
 {
     if (!is_state_busy())
     {
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = obj_pose_active_choose_motion;
+        obj->state = glurp_attack_approach;
     }
 }
 
-/* Counts the object's timer down one frame. Once it reaches zero, the object goes back to
- * enemy_go_home_when_there. */
-void obj_timer_down_then_idle(struct Actor *obj)
+void glurp_hit_wait(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -696,9 +587,7 @@ void obj_timer_down_then_idle(struct Actor *obj)
     }
 }
 
-/* Counts down the object's timer while its pose is active. When it runs out, the object plays
- * sound 0x83, does action 0xD and moves on to obj_pose_active_action2. */
-void pose_steps_obj_pose_active_timer_action_d(struct Actor *obj)
+void glurp_cover_hit(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -706,26 +595,23 @@ void pose_steps_obj_pose_active_timer_action_d(struct Actor *obj)
         {
             sprite_set_action(obj, 0xD, 0, 0);
             play_sound(0x83, -1);
-            obj->state = obj_pose_active_action2;
+            obj->state = glurp_attack_recover;
         }
     }
 }
 
-/* While the pose's animation has ended, sets the timer to 4, plays action 9 and effect 0x10F5 at the object's
- * base position, and switches to obj_pose_active_timer_action_a. */
-void obj_pose_active_timer4_action9(struct Actor *obj)
+void glurp_spit_inhale(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         obj->timer = 4;
         sprite_set_action(obj, 9, 0, 0);
         effect_spawn_at(0x10F5, BASE_PX(obj), obj);
-        obj->state = obj_pose_active_timer_action_a;
+        obj->state = glurp_spit_open_mouth;
     }
 }
 
-/* When the pose's flags have 0x08 set, puts the sprite into action 0 and clears the object's state. */
-void obj_pose_active_action0_clear(struct Actor *obj)
+void glurp_attack_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -734,32 +620,26 @@ void obj_pose_active_action0_clear(struct Actor *obj)
     }
 }
 
-/* Pose-active step: once the pose's animation has ended, switches the sprite to action 2 and hands the object
- * over to obj_pose_active_aim_part_action3. */
-void obj_pose_active_action2(struct Actor *obj)
+void glurp_attack_recover(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = obj_pose_active_aim_part_action3;
+        obj->state = glurp_attack_go_home;
     }
 }
 
-/* While the pose's animation has ended, plays action 6 and arms a 1-frame timer; the next state is
- * obj_pose_active_timer_action7_effect. */
-void obj_pose_active_action6_timer1(struct Actor *obj)
+void glurp_strike_raise(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 6, 0, 0);
         obj->timer = 1;
-        obj->state = obj_pose_active_timer_action7_effect;
+        obj->state = glurp_strike_hit;
     }
 }
 
-/* While the pose's animation has ended, counts the object's timer down; when it runs out, plays the spawn
- * action, spawns effect 0x1107 at the object and moves on to obj_pose_active_spawn_child_b. */
-void obj_pose_active_timer_action_a(struct Actor *obj)
+void glurp_spit_open_mouth(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -767,15 +647,12 @@ void obj_pose_active_timer_action_a(struct Actor *obj)
         {
             sprite_set_action(obj, 0xA, 0, 0);
             effect_spawn_at(0x1107, BASE_PX(obj), obj);
-            obj->state = obj_pose_active_spawn_child_b;
+            obj->state = glurp_spit_shoot;
         }
     }
 }
 
-/* While the pose's animation has ended, counts the object's timer down; when it runs out, plays action 7,
- * starts effect 0x1428 (kept in gEffectFollower), waits on the link slot, clears slot 0x83 and moves on to
- * obj_pose_active_action2. */
-void obj_pose_active_timer_action7_effect(struct Actor *obj)
+void glurp_strike_hit(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -783,17 +660,15 @@ void obj_pose_active_timer_action7_effect(struct Actor *obj)
         {
             sprite_set_action(obj, 7, 0, 0);
             gEffectFollower = actor_spawn_hitbox(obj, 0x1428);
-            obj->handlers[2] = obj_query_link_slot_wait;
+            obj->handlers[2] = glurp_hit_by_hammer;
             play_sound(0x83, -1);
-            obj->state = obj_pose_active_action2;
+            obj->state = glurp_attack_recover;
         }
     }
 }
 
-/* Once no state is busy: joins the object list, plays sound 0xD8 and jumps (action 5, dust effect
- * 0x120A) to the owner's target X/Y at its own target height. The jump takes one frame per 2 px of
- * distance and peaks 16 px up (0x1000) halfway; obj_arc_step_timer flies it. */
-void obj_wait_ready_setup_motion(struct Actor *obj)
+/* The arc is a parabola: the peak lies 0x1000 above the start, at half of the frames. */
+void goomdiver_hop_start(struct Actor *obj)
 {
     if (is_state_busy() == 0)
     {
@@ -809,9 +684,7 @@ void obj_wait_ready_setup_motion(struct Actor *obj)
         obj->targetX = target->part->homeX;
         obj->targetY = target->part->homeY;
         obj->targetZ = obj->part->homeZ;
-        obj->u.dx = obj->baseX / 0x100;
-        obj->dy = obj->baseY / 0x100;
-        obj->dh = obj->baseZ / 0x100;
+        ARC_FROM_BASE(obj);
         distX = obj->targetX - obj->baseX;
         distY = obj->targetY - obj->baseY;
         frames = SQRT(distX * distX + distY * distY) / 0x200;
@@ -827,77 +700,58 @@ void obj_wait_ready_setup_motion(struct Actor *obj)
         obj->timer = 0;
         sprite_set_action(obj, 5, 0, 0);
         effect_spawn_at(0x120A, BASE_PX(obj), obj);
-        obj->state = obj_arc_step_timer;
+        obj->state = goomdiver_hop_fly;
     }
 }
 
-/* One frame of a jump along an arc: x and y go linearly from the start point by (arc.dx,
- * arc.dy) over arc.frames frames, the height follows a parabola around its middle frame. When the
- * arc is over it plays sound 0xD8, lands (action 6, effect 0x120A at the base point) and waits 18
- * frames in obj_timer_down_action7_then_idle. */
-void obj_arc_step_timer(struct Actor *obj)
+void goomdiver_hop_fly(struct Actor *obj)
 {
-    s32 hOffset = 0x1000;
-    s32 fromMiddle;
-    s32 fromMiddleSq;
-
-    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
-    obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
-    fromMiddle = obj->timer - obj->work.arc.frames / 2;
-    fromMiddleSq = fromMiddle * fromMiddle;
-    obj->posZ = obj->work.arc.curve * fromMiddleSq + (obj->dh * 0x100 + hOffset);
-    obj->timer++;
+    FLY_ARC(obj, 0x1000);
     if (obj->timer > obj->work.arc.frames)
     {
         play_sound(0xD8, -1);
         obj->timer = 18;
         sprite_set_action(obj, 6, 0, 0);
         effect_spawn_at(0x120A, BASE_PX(obj), obj);
-        obj->state = obj_timer_down_action7_then_idle;
+        obj->state = goomdiver_hop_land;
     }
 }
 
-/* gBuildAnimRecord: the anim record the build path is played from. */
-/* gBuildAnimPoints: the path's 5 points as (x, y) pixel pairs. */
-extern s16 gBuildAnimPoints[][2];
-extern const s16 gAnimOffsetTable[][4][2];
-extern const u8 gHeapTagAnimRecord[];
+extern s16 gGoomdiverPathPoints[][2]; /* 5 points in pixels */
+/* four points from the hero, in pixels */
+extern const s16 gGoomdiverPathOffsets[][4][2];
+extern const u8 gHeapTagGoomdiverPath[];
 
-/* Runs when the object's build timer runs out: sets up the 5-point path (its own base point, then four points
- * around its owner's target, offset by gAnimOffsetTable) in gBuildAnimPoints, starts it on a new anim record in
- * gBuildAnimRecord, and switches the object to polling that record. */
-void obj_timer_end_build_anim_record(struct Actor *obj)
+/* The path: from the diver through four points around the hero. */
+void goomdiver_swim_set_off(struct Actor *obj)
 {
     s32 i;
 
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 4, 0, 0);
-        obj->work.vars[2] = 0;
+        obj->work.curve.frames = 0;
         play_sound(0xD8, -1);
-        gBuildAnimRecord =
-            clear_anim_record(heap_alloc2(sizeof(struct SplinePath), 0, gHeapTagAnimRecord, 0));
-        gBuildAnimPoints[0][0] = obj->baseX / 0x100;
-        gBuildAnimPoints[0][1] = obj->baseY / 0x100;
+        gActorSplinePath =
+            clear_anim_record(heap_alloc2(sizeof(struct SplinePath), 0, gHeapTagGoomdiverPath, 0));
+        gGoomdiverPathPoints[0][0] = obj->baseX / 0x100;
+        gGoomdiverPathPoints[0][1] = obj->baseY / 0x100;
         for (i = 1; i <= 4; i++)
         {
-            gBuildAnimPoints[i][0] =
-                obj->target->part->homeX / 0x100 + gAnimOffsetTable[obj->work.vars[3]][i - 1][0];
-            gBuildAnimPoints[i][1] =
-                obj->target->part->homeY / 0x100 + gAnimOffsetTable[obj->work.vars[3]][i - 1][1];
+            gGoomdiverPathPoints[i][0] =
+                obj->target->part->homeX / 0x100 + gGoomdiverPathOffsets[obj->work.curve.path][i - 1][0];
+            gGoomdiverPathPoints[i][1] =
+                obj->target->part->homeY / 0x100 + gGoomdiverPathOffsets[obj->work.curve.path][i - 1][1];
         }
-        init_anim_record(gBuildAnimRecord, gBuildAnimPoints, 5, 0x100);
-        obj->state = obj_poll_anim_buffer;
+        init_anim_record(gActorSplinePath, gGoomdiverPathPoints, 5, 0x100);
+        obj->state = goomdiver_swim_follow_path;
     }
 }
 
 extern s32 gSplinePathX;
 extern s32 gSplinePathY;
 
-/* State after obj_index_zero_action5_timer2: once the current animation has ended and the timer runs out,
- * plays action 6 and sound 0x11D and swoops at 3 px a frame toward the owner's part's target, 16 pixels below
- * the height saved in dh (dh then keeps the height it starts from). Goes on to obj_index_zero_set_motion. */
-void obj_timer_expired_set_motion(struct Actor *obj)
+void goomdiver_swim_strike(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -909,31 +763,25 @@ void obj_timer_expired_set_motion(struct Actor *obj)
             obj->targetZ = (obj->dh - 0x10) << 8;
             obj->dh = obj->posZ / 0x100;
             START_MOVE(obj, 0x300);
-            obj->state = obj_index_zero_set_motion;
-            play_sound(0x11D, -1); /* plays sound 0x11D */
+            obj->state = goomdiver_swim_pass;
+            play_sound(0x11D, -1);
         }
     }
 }
 
-/* For the first object in its chain (index 0): plays action 7, moves the target to the owner's part target
- * (height from dh), makes the target absolute, starts a motion at speed 0x100, and hands over to
- * obj_index_zero_set_motion_b. */
-void obj_index_zero_set_motion(struct Actor *obj)
+void goomdiver_swim_pass(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 7, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->dh << 8, 0x100);
-        obj->state = obj_index_zero_set_motion_b;
+        obj->state = goomdiver_swim_go_home;
     }
 }
 
-/* Moves the object one frame along its spline path (the anim record in gBuildAnimRecord, see poll_spline_path) and
- * copies the path's current position (gSplinePathX / gSplinePathY) to the object. When the path has ended, the
- * record is freed and the object switches to obj_index_zero_action5_timer2. */
-void obj_poll_anim_buffer(struct Actor *obj)
+void goomdiver_swim_follow_path(struct Actor *obj)
 {
-    u8 running = poll_spline_path(gBuildAnimRecord, &gSplinePathX, &gSplinePathY);
+    u8 running = poll_spline_path(gActorSplinePath, &gSplinePathX, &gSplinePathY);
 
     if (running == 1)
     {
@@ -944,13 +792,12 @@ void obj_poll_anim_buffer(struct Actor *obj)
     {
         obj->posX = gSplinePathX;
         obj->posY = gSplinePathY;
-        heap_free_b(gBuildAnimRecord);
-        obj->state = obj_index_zero_action5_timer2;
+        heap_free_b(gActorSplinePath);
+        obj->state = goomdiver_swim_aim;
     }
 }
 
-/* Counts obj->timer down one frame. When it runs out, obj plays action 7 and goes back to enemy_go_home_when_there. */
-void obj_timer_down_action7_then_idle(struct Actor *obj)
+void goomdiver_hop_land(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -959,84 +806,69 @@ void obj_timer_down_action7_then_idle(struct Actor *obj)
     }
 }
 
-/* Picks offset row 2 for the object (vars[3], an index into the offset tables) and moves on to
- * obj_wait_ready_setup_offsets. Returns 1 (done). Its sibling obj_offset_row1_step picks row 1. */
-s32 obj_offset_row2_step(struct Actor *obj)
+s32 goomdiver_swim_path_2(struct Actor *obj)
 {
-    obj->work.vars[3] = 2;
-    obj->state = obj_wait_ready_setup_offsets;
+    obj->work.curve.path = 2;
+    obj->state = goomdiver_swim_start;
     return 1;
 }
 
-/* Sets the object's offset row to 1 (vars[3], an index into the offset tables) and moves on to
- * obj_wait_ready_setup_offsets. Returns 1 (done). */
-s32 obj_offset_row1_step(struct Actor *obj)
+/* The routines for a fixed path are left over; the Goomdiver picks one by chance. */
+s32 goomdiver_swim_path_1(struct Actor *obj)
 {
-    obj->work.vars[3] = 1;
-    obj->state = obj_wait_ready_setup_offsets;
+    obj->work.curve.path = 1;
+    obj->state = goomdiver_swim_start;
     return 1;
 }
 
-/* Picks a random offset row for the object (vars[3], 0-2, as an index into the offset tables) and
- * moves on to obj_wait_ready_setup_offsets. Returns 1 (done). */
-s32 obj_choose_random_param_a8(struct Actor *obj)
+s32 goomdiver_swim(struct Actor *obj)
 {
-    obj->work.vars[3] = rand_below(3, mt19937_next());
-    obj->state = obj_wait_ready_setup_offsets;
+    obj->work.curve.path = rand_below(3, mt19937_next());
+    obj->state = goomdiver_swim_start;
     return 1;
 }
 
-/* Part step: hands the object to obj_wait_ready_setup_motion and reports the step done (1). */
-s32 obj_wait_step_setup_motion(struct Actor *obj)
+s32 goomdiver_hop(struct Actor *obj)
 {
-    obj->state = obj_wait_ready_setup_motion;
+    obj->state = goomdiver_hop_start;
     return 1;
 }
 
-/* For the object with index 0: play action 8, set its target from dx/dy/dh (8.8 fixed point), make the target
- * absolute, start a motion at speed 0x200 and move on to obj_index_zero_action9_then_idle. */
-void obj_index_zero_set_motion_b(struct Actor *obj)
+void goomdiver_swim_go_home(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 8, 0, 0);
         MOVE_TO(obj, obj->u.dx << 8, obj->dy << 8, obj->dh << 8, 0x200);
-        obj->state = obj_index_zero_action9_then_idle;
+        obj->state = goomdiver_swim_end;
     }
 }
 
-/* For the object with index 0 only: starts action 5, sets a 2-frame timer and moves on to
-   obj_timer_expired_set_motion. */
-void obj_index_zero_action5_timer2(struct Actor *obj)
+void goomdiver_swim_aim(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 5, 0, 0);
         obj->timer = 2;
-        obj->state = obj_timer_expired_set_motion;
+        obj->state = goomdiver_swim_strike;
     }
 }
 
-/* Once the world is free (is_state_busy() is 0), puts the actor on the default list, makes the
-   slot lookup its handler, converts its 8.8 position to whole pixels (dh/dx/dy), starts sprite
-   action 2 and waits in the pose-placement state. */
-void obj_wait_ready_setup_offsets(struct Actor *obj)
+void goomdiver_swim_start(struct Actor *obj)
 {
     if (!is_state_busy())
     {
         obj_list_push_default(obj);
-        obj->handlers[2] = obj_lookup_slot_free_heap_then_wait;
+        obj->handlers[2] = goomdiver_hit_by_hammer;
         obj->dh = obj->posZ / 0x100;
         obj->u.dx = obj->posX / 0x100;
         obj->dy = obj->posY / 0x100;
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = obj_pose_active_action3_place;
+        obj->state = goomdiver_swim_splash;
     }
 }
 
-/* Looks up the object's slot. If it has one, returns it. Otherwise frees the anim record
-   (gBuildAnimRecord), resolves the contact with the owner, and starts the timer that waits for the next try. */
-s32 obj_lookup_slot_free_heap_then_wait(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 goomdiver_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 found;
     struct Actor *target;
@@ -1046,19 +878,17 @@ s32 obj_lookup_slot_free_heap_then_wait(struct Actor *obj, struct Actor *partner
     {
         return found;
     }
-    heap_free_b(gBuildAnimRecord);
+    heap_free_b(gActorSplinePath);
     target = obj->target;
     resolve_contact_action(target, obj, obj->posX / 0x100, obj->posZ / 0x100,
                            HIT_BY(target) | HIT_HAMMER | HIT_COUNTER);
     sprite_set_action(obj, 1, 0, 0);
     obj->timer = 0x20;
-    obj->state = obj_timer_down_action4_then_idle;
+    obj->state = goomdiver_hit_wait;
     return 0;
 }
 
-/* Pose-steps state: for the object with index 0, plays sprite action 9 and goes back to enemy_go_home_when_there
- * (idle until the index reaches zero). Other indices do nothing. */
-void obj_index_zero_action9_then_idle(struct Actor *obj)
+void goomdiver_swim_end(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -1067,21 +897,18 @@ void obj_index_zero_action9_then_idle(struct Actor *obj)
     }
 }
 
-/* When the actor's animation has ended, plays action 3, spawns effect 0x124C at the actor's position, sets
- * its target height to its base height and hands over to actor_pose_steps. */
-void obj_pose_active_action3_place(struct Actor *obj)
+void goomdiver_swim_splash(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
         effect_spawn_at(0x124C, BASE_PX(obj), obj);
         obj->targetZ = obj->baseZ;
-        obj->state = actor_pose_steps;
+        obj->state = goomdiver_swim_ready;
     }
 }
 
-/* Counts the object's timer down one frame. When it runs out, plays action 4 and waits for its index. */
-void obj_timer_down_action4_then_idle(struct Actor *obj)
+void goomdiver_hit_wait(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -1090,10 +917,8 @@ void obj_timer_down_action4_then_idle(struct Actor *obj)
     }
 }
 
-/* Clears the actor's timer and hands it on to obj_timer_end_build_anim_record. obj_pose_active_action3_place
- * sets this state once the placement effect is spawned. */
-void actor_pose_steps(struct Actor *obj)
+void goomdiver_swim_ready(struct Actor *obj)
 {
     obj->timer = 0;
-    obj->state = obj_timer_end_build_anim_record;
+    obj->state = goomdiver_swim_set_off;
 }

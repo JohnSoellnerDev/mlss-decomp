@@ -580,7 +580,7 @@ void pose_start_move_then_wait(struct Actor *obj)
     {
         sprite_set_action(obj, 8, 0, 0);
         obj->timer = 8;
-        MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x300);
+        MOVE_HOME(obj, 0x300);
         obj->state = timer_place_then_fire_b;
     }
 }
@@ -752,7 +752,7 @@ void action_move_speed300_then_wait(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 0xD, 0, 0);
-        MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x300);
+        MOVE_HOME(obj, 0x300);
         obj->state = keep_index_then_wait;
     }
 }

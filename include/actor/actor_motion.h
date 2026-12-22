@@ -37,4 +37,65 @@ s32 contact_face(struct Actor *self, struct Actor *other);
         START_MOVE(obj, speed);      \
     }
 
+#define MOVE_HOME(obj, speed) MOVE_TO(obj, (obj)->part->homeX, (obj)->part->homeY, (obj)->part->homeZ, speed)
+
+/* The point that START_ARC and FLY_ARC start from, in pixels */
+#define ARC_FROM_BASE(obj)                  \
+    {                                       \
+        (obj)->u.dx = (obj)->baseX / 0x100; \
+        (obj)->dy = (obj)->baseY / 0x100;   \
+        (obj)->dh = (obj)->baseZ / 0x100;   \
+    }
+#define ARC_FROM_POS(obj)                  \
+    {                                      \
+        (obj)->u.dx = (obj)->posX / 0x100; \
+        (obj)->dy = (obj)->posY / 0x100;   \
+        (obj)->dh = (obj)->posZ / 0x100;   \
+    }
+
+/* Sets up a jump from (u.dx, dy) to the target; at half of the frames it is rise (8.8) above both ends. */
+#define START_ARC(obj, rise, speed)                                 \
+    {                                                               \
+        s32 distX = (obj)->targetX - ((obj)->u.dx << 8);            \
+        s32 distY = (obj)->targetY - ((obj)->dy << 8);              \
+        s32 frames = SQRT(distX * distX + distY * distY) / (speed); \
+        s32 curve = (rise) / ((frames / 2) * (frames / 2));         \
+                                                                    \
+        if (curve == 1)                                             \
+            curve = 2;                                              \
+        (obj)->work.arc.curve = -curve;                             \
+        (obj)->work.arc.frames = frames;                            \
+        (obj)->work.arc.dx = distX;                                 \
+        (obj)->work.arc.dy = distY;                                 \
+    }
+
+/* One frame of that jump, with the same rise */
+#define FLY_ARC(obj, rise)                                                                               \
+    {                                                                                                    \
+        s32 fromMiddle;                                                                                  \
+        s32 drop;                                                                                        \
+        s32 top;                                                                                         \
+                                                                                                         \
+        (obj)->posX = ((obj)->work.arc.dx * (obj)->timer) / (obj)->work.arc.frames + ((obj)->u.dx << 8); \
+        (obj)->posY = ((obj)->work.arc.dy * (obj)->timer) / (obj)->work.arc.frames + ((obj)->dy << 8);   \
+        fromMiddle = (obj)->timer - (obj)->work.arc.frames / 2;                                          \
+        drop = fromMiddle * fromMiddle * (obj)->work.arc.curve;                                          \
+        top = (obj)->dh << 8;                                                                            \
+        top += (rise);                                                                                   \
+        (obj)->posZ = drop + top;                                                                        \
+        (obj)->timer++;                                                                                  \
+    }
+
+/* The same for a rise that is not a constant */
+#define FLY_ARC_TO(obj, rise)                                                                            \
+    {                                                                                                    \
+        s32 fromMiddle;                                                                                  \
+                                                                                                         \
+        (obj)->posX = ((obj)->work.arc.dx * (obj)->timer) / (obj)->work.arc.frames + ((obj)->u.dx << 8); \
+        (obj)->posY = ((obj)->work.arc.dy * (obj)->timer) / (obj)->work.arc.frames + ((obj)->dy << 8);   \
+        fromMiddle = (obj)->timer - (obj)->work.arc.frames / 2;                                          \
+        (obj)->posZ = fromMiddle * fromMiddle * (obj)->work.arc.curve + (rise) + ((obj)->dh << 8);       \
+        (obj)->timer++;                                                                                  \
+    }
+
 #endif /* GUARD_ACTOR_ACTOR_MOTION_H */

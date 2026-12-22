@@ -66,7 +66,7 @@ extern u8 gSpriteHandlerMask;
 extern struct AreaEntry gAreaLayerCfg;
 extern u16 *gBg3GradientColors;
 extern u16 *gBg3GradientLines;
-extern struct SplinePath *gBuildAnimRecord;
+extern struct SplinePath *gActorSplinePath;
 extern u8 *gTileShiftCodeRam;
 extern struct TextCursor *gTextBoxState;
 extern struct TextInsert *gTextInsertState;

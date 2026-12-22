@@ -1,5 +1,5 @@
-/* Gliding actors: flights back to the owner, their child sequence, link timers, and the pair
- * child and arc motions. */
+/* Attacks of the Eeker (lobs drops at the hero, or lunges at it) and the Mecha-Chomp (shoots its head out on a
+ * chain). */
 
 #include "global.h"
 #include "struct/actor.h"
@@ -16,87 +16,71 @@
 #include "battle/partner_contact.h"
 #include "struct/sprite_node.h"
 
-// Once the pose's animation has finished, starts the glide back to the owner: sets sprite
-// action 3, aims at the owner's part (a fixed offset to the right), and hands over to
-// glide_obj_index_wait_action4 until the object arrives. Plays sound 0x81.
-void obj_active_move_to_owner(struct Actor *obj)
+void eeker_lob_approach(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX + 0x1800, obj->target->part->homeY, obj->baseZ, 0x200);
-        obj->state = glide_obj_index_wait_action4;
+        obj->state = eeker_lob_arrive;
         play_sound(0x81, -1);
     }
 }
 
-// First step of the actor's child sequence (after glide_obj_index_wait_action4). Once the current animation
-// ends it plays sound slot 0x116 and action 5, spawns a 0x40A5 child just below it (facing like its pose, bit
-// 6 of oam), passes vars[2] on as the pose command, and joins the object list with obj_link_lookup_action1 as
-// its link handler before obj_respawn_child_6 runs.
-void obj_active_spawn_child_5(struct Actor *obj)
+void eeker_lob_charge(struct Actor *obj)
 {
     struct Actor *child;
 
     if (obj->sprite->flags.bits.animDone)
     {
         play_sound(0x116, -1);
-        obj->work.vars[0] = 0;
+        obj->work.eeker.step = 0;
         sprite_set_action(obj, 5, 0, 0);
         child = obj_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
                           obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->flags.bits.noShadow = 1;
         child->flags.bits.attached = 1;
-        obj->sprite->animSpeed = obj->work.vars[2];
+        obj->sprite->animSpeed = obj->work.eeker.animSpeed;
         obj_list_push_default(obj);
-        obj->handlers[2] = obj_link_lookup_action1;
-        obj->state = obj_respawn_child_6;
+        obj->handlers[2] = eeker_hit_by_hammer;
+        obj->state = eeker_lob_charge_on;
     }
 }
 
-// Second step of the actor's child sequence. When vars[0] reaches 1 (set by obj_timer_next_action)
-// it re-joins the object list with obj_link_lookup_action1 as its link handler. Once the current
-// animation ends it releases its child, marks phase 0x10 in vars[0], plays action 6, spawns a new
-// 0x40A5 child just below it (facing like its pose) and moves on to obj_respawn_child_7_move.
-void obj_respawn_child_6(struct Actor *obj)
+void eeker_lob_charge_on(struct Actor *obj)
 {
     struct Actor *child;
 
-    if (obj->work.vars[0] == 1)
+    if (obj->work.eeker.step == 1)
     {
         obj_list_push_default(obj);
-        obj->handlers[2] = obj_link_lookup_action1;
-        obj->work.vars[0]++;
+        obj->handlers[2] = eeker_hit_by_hammer;
+        obj->work.eeker.step++;
     }
     if (obj->sprite->flags.bits.animDone)
     {
         obj_release(obj->child);
-        obj->work.vars[0] |= 0x10;
+        obj->work.eeker.step |= 0x10;
         sprite_set_action(obj, 6, 0, 0);
         child = obj_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
                           obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->flags.bits.noShadow = 1;
         child->flags.bits.attached = 1;
-        obj->state = obj_respawn_child_7_move;
+        obj->state = eeker_lob_step_back;
     }
 }
 
-// Third step of the actor's child sequence. When vars[0] reaches 0x11 it re-joins the object
-// list with obj_link_lookup_action1 as its link handler. Once the current animation ends it
-// releases its child and leaves the list, plays action 7, spawns a new 0x40A5 child just below
-// it (facing like its pose), and glides to 0x30 px right of its owner's part target before
-// obj_index_wait_finish_child takes over.
-void obj_respawn_child_7_move(struct Actor *obj)
+void eeker_lob_step_back(struct Actor *obj)
 {
     struct Actor *child;
 
-    if (obj->work.vars[0] == 0x11)
+    if (obj->work.eeker.step == 0x11)
     {
         obj_list_push_default(obj);
-        obj->handlers[2] = obj_link_lookup_action1;
-        obj->work.vars[0]++;
+        obj->handlers[2] = eeker_hit_by_hammer;
+        obj->work.eeker.step++;
     }
     if (obj->sprite->flags.bits.animDone)
     {
@@ -110,21 +94,16 @@ void obj_respawn_child_7_move(struct Actor *obj)
         child->flags.bits.noShadow = 1;
         child->flags.bits.attached = 1;
         MOVE_TO(obj, obj->target->part->homeX + 0x3000, obj->target->part->homeY, obj->baseZ, 0x200);
-        obj->state = obj_index_wait_finish_child;
+        obj->state = eeker_lob_ready;
     }
 }
 
-/* Spawns object 0x40A4 just above this one and throws it in an arc to the owner's target X: the arc
-   lasts one frame per 2 pixels of distance and peaks 0x3000 (48 pixels) above its start. The child
-   shares the link and owner, and lands in obj_lift_step_finish. */
-void obj_spawn_linked_child(struct Actor *obj)
+void eeker_spawn_drop(struct Actor *obj)
 {
     struct Actor *child;
     struct Actor *walk;
     s32 offsetX;
-    s32 rounded;
     s32 frames;
-    s32 halfFrames;
     s32 curve;
 
     child = obj_spawn(obj->part, 0x40A4, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
@@ -139,20 +118,14 @@ void obj_spawn_linked_child(struct Actor *obj)
     child->handler68 = actor_end_attack;
     share_attack(child, obj);
     obj_list_push_default(child);
-    child->handlers[2] = obj_lookup_slot_or_finish;
+    child->handlers[2] = eeker_drop_hit_by_hammer;
     child->drawGroup = obj->drawGroup;
     child->targetX = obj->target->part->homeX;
     child->u.dx = child->baseX / 0x100;
     child->dh = child->baseZ / 0x100;
     offsetX = (child->u.dx << 8) - child->targetX;
-    rounded = offsetX;
-    if (offsetX < 0)
-    {
-        rounded = offsetX + 0x1FF;
-    }
-    frames = rounded >> 9;
-    halfFrames = (frames + (s32)((u32)rounded >> 31)) >> 1;
-    curve = 0x3000 / (halfFrames * halfFrames);
+    frames = offsetX / 0x200;
+    curve = 0x3000 / ((frames / 2) * (frames / 2));
     if (curve == 1)
     {
         curve = 2;
@@ -161,32 +134,28 @@ void obj_spawn_linked_child(struct Actor *obj)
     child->work.arc.frames = frames;
     child->work.arc.dx = -offsetX;
     child->timer = 0;
-    child->state = obj_lift_step_finish;
+    child->state = eeker_drop_fly;
 }
 
-/* ActorObj.work.vars[0] during the child sequence (obj_respawn_child_6, obj_respawn_child_7_move):
-   bits 4-7 the step, bits 0-3 how often the step has been restarted after its link was lost */
-#define CHILD_SEQ_STEP_MASK 0xF0
-#define CHILD_SEQ_RETRY_MASK 0x0F
-#define CHILD_SEQ_STEP_SPAWN 0x00 /* obj_respawn_child_6 */
-#define CHILD_SEQ_STEP_MOVE 0x10  /* obj_respawn_child_7_move */
+/* work.eeker.step while it charges: which step it is, and how often it was hit in it */
+#define EEKER_STEP_MASK 0xF0
+#define EEKER_HITS_MASK 0x0F
+#define EEKER_CHARGE 0x00
+#define EEKER_CHARGE_ON 0x10
 
-/* After the actor lost its link in the child sequence (obj_link_lookup_action1 waits 8 frames):
- * the first time in a step it restarts that step (action 5 for obj_respawn_child_6, action 6 for
- * obj_respawn_child_7_move) and counts the retry in vars[0]; a second loss, or a later step, gives
- * up with action 0xC and waits in enemy_go_home_when_there. */
-void obj_timer_next_action(struct Actor *obj)
+/* After a hit it takes up the step it was in again; the second hit in the same step sends it home. */
+void eeker_hit_wait(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        switch (obj->work.vars[0] & CHILD_SEQ_STEP_MASK)
+        switch (obj->work.eeker.step & EEKER_STEP_MASK)
         {
-        case CHILD_SEQ_STEP_SPAWN:
-            if ((obj->work.vars[0] & CHILD_SEQ_RETRY_MASK) == 0)
+        case EEKER_CHARGE:
+            if ((obj->work.eeker.step & EEKER_HITS_MASK) == 0)
             {
                 sprite_set_action(obj, 5, 0, 0);
-                obj->work.vars[0]++;
-                obj->state = obj_respawn_child_6;
+                obj->work.eeker.step++;
+                obj->state = eeker_lob_charge_on;
             }
             else
             {
@@ -194,12 +163,12 @@ void obj_timer_next_action(struct Actor *obj)
                 obj->state = enemy_go_home_when_there;
             }
             break;
-        case CHILD_SEQ_STEP_MOVE:
-            if ((obj->work.vars[0] & CHILD_SEQ_RETRY_MASK) == 0)
+        case EEKER_CHARGE_ON:
+            if ((obj->work.eeker.step & EEKER_HITS_MASK) == 0)
             {
                 sprite_set_action(obj, 6, 0, 0);
-                obj->work.vars[0]++;
-                obj->state = obj_respawn_child_7_move;
+                obj->work.eeker.step++;
+                obj->state = eeker_lob_step_back;
             }
             else
             {
@@ -216,10 +185,7 @@ void obj_timer_next_action(struct Actor *obj)
     }
 }
 
-/* One frame of the arc obj_spawn_linked_child throws an object in: X moves evenly from dx over
- * arc.dx in arc.frames frames, the height follows a parabola (arc.curve < 0) peaking 0x3000 above dh
- * halfway through. Once it is down to 8 pixels, spawns effect 0x113D where it is and releases it. */
-void obj_lift_step_finish(struct Actor *obj)
+void eeker_drop_fly(struct Actor *obj)
 {
     s32 fromPeak;
 
@@ -234,37 +200,30 @@ void obj_lift_step_finish(struct Actor *obj)
     }
 }
 
-/* Once the pose's animation is done, starts the actor's move to the right of its owner's part (0x3000 along X,
- * same Y, at its base height) with action 0xD, sets the move speed and the slot 0x81 value, and waits in
- * obj_index_wait_slot_then_state until the move has arrived. */
-void obj_active_move_to_owner_action_d(struct Actor *obj)
+void eeker_lunge_approach(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xD, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX + 0x3000, obj->target->part->homeY, obj->baseZ, 0x180);
-        obj->state = obj_index_wait_slot_then_state;
+        obj->state = eeker_lunge_arrive;
         play_sound(0x81, -1);
     }
 }
 
-/* Once the actor has arrived (index 0), starts action 0xE, waits vars[3] frames in obj_timer_action_a_slot,
- * stops song 0x81 and clears slot 0xAF. */
-void obj_index_wait_slot_then_state(struct Actor *obj)
+void eeker_lunge_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 0xE, 0, 0);
-        obj->timer = obj->work.vars[3];
-        obj->state = obj_timer_action_a_slot;
+        obj->timer = obj->work.eeker.count;
+        obj->state = eeker_lunge_threaten;
         sound_stop_song(0x81);
         play_sound(0xAF, -1);
     }
 }
 
-/* Looks up the object's slot. If there is none, spawns the effect 0x113D at its base point, releases
- * the object and returns 0. Otherwise returns the slot status unchanged. */
-s32 obj_lookup_slot_or_finish(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 eeker_drop_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 status = hammer_contact_check(obj, partner, kind);
     if (status != 0)
@@ -276,9 +235,7 @@ s32 obj_lookup_slot_or_finish(struct Actor *obj, struct Actor *partner, s32 kind
     return 0;
 }
 
-// Looks up the object's link slot. If one is found, returns it unchanged. Otherwise releases
-// the child, switches to sprite action 1 and waits 8 frames in obj_timer_next_action; returns 0.
-s32 obj_link_lookup_action1(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 eeker_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 result = enemy_hit_by_hammer(obj, partner, kind);
     if (result != 0)
@@ -291,68 +248,57 @@ s32 obj_link_lookup_action1(struct Actor *obj, struct Actor *partner, s32 kind)
     }
     sprite_set_action(obj, 1, 0, 0);
     obj->timer = 8;
-    obj->state = obj_timer_next_action;
+    obj->state = eeker_hit_wait;
     return 0;
 }
 
-/* State for the index-0 object once its child is done: releases the child, then waits 3 ticks
- * before moving on to glide_obj_timer_action8. Other objects do nothing here. */
-void obj_index_wait_finish_child(struct Actor *obj)
+void eeker_lob_ready(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         obj_release(obj->child);
         obj->timer = 3;
-        obj->state = glide_obj_timer_action8;
+        obj->state = eeker_lob_aim;
     }
 }
 
-/* For the first object of the group (index 0): plays sprite action 4, moves on to
- * obj_active_spawn_child_5 and stops song 0x81. Other objects do nothing. */
-void glide_obj_index_wait_action4(struct Actor *obj)
+void eeker_lob_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 4, 0, 0);
-        obj->state = obj_active_spawn_child_5;
+        obj->state = eeker_lob_charge;
         sound_stop_song(0x81);
     }
 }
 
-/* Gives the object a side counter of 2 when it has none, copies it to vars[3], and moves on to
- * glide_obj_wait_ready_action2_b. Always returns 1. */
-s32 obj_init_side_counter(struct Actor *obj)
+/* The argument says how often it threatens before it strikes (0: twice). */
+s32 eeker_lunge(struct Actor *obj)
 {
-    if (obj->work.vars[0] == 0)
+    if (obj->work.eeker.step == 0)
     {
-        obj->work.vars[0] = 2;
+        obj->work.eeker.step = 2;
     }
-    obj->work.vars[3] = obj->work.vars[0];
-    obj->state = glide_obj_wait_ready_action2_b;
+    obj->work.eeker.count = obj->work.eeker.step;
+    obj->state = eeker_lunge_start;
     return 1;
 }
 
-/* Sets up the motion parameters of an actor: when vars[0] is still 0 it gets the default mode 3 and an
-   arc length of 0x20 frames (vars[1]). vars[2] and vars[3] take those values, then the actor moves on
-   to obj_action2_cmd10. */
-s32 obj_init_motion_params(struct Actor *obj)
+/* The arguments: how many drops (0: 3) and the speed of the charging animation. */
+s32 eeker_lob(struct Actor *obj)
 {
-    if (obj->work.vars[0] == 0)
+    if (obj->work.eeker.step == 0)
     {
-        obj->work.vars[0] = 3;
-        obj->work.vars[1] = 0x20;
+        obj->work.eeker.step = 3;
+        obj->work.eeker.speed = 0x20;
     }
-    obj->work.vars[2] = obj->work.vars[1];
-    obj->work.vars[3] = obj->work.vars[0];
-    obj->state = obj_action2_cmd10;
+    obj->work.eeker.animSpeed = obj->work.eeker.speed;
+    obj->work.eeker.count = obj->work.eeker.step;
+    obj->state = eeker_lob_start;
     return 1;
 }
 
-/* Timer state of an actor that waits for its pose animation to finish. Each frame the
- * animation is done, the timer counts down and plays sound 0xAF. When it runs out, the actor
- * switches to action 0xA, rearms the timer from vars[3] and moves to obj_active_timer_action_b,
- * which plays sound 0xD5 while it waits. */
-void obj_timer_action_a_slot(struct Actor *obj)
+void eeker_lunge_threaten(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -363,52 +309,43 @@ void obj_timer_action_a_slot(struct Actor *obj)
         else
         {
             sprite_set_action(obj, 0xA, 0, 0);
-            obj->timer = obj->work.vars[3] - 1;
-            obj->state = obj_active_timer_action_b;
+            obj->timer = obj->work.eeker.count - 1;
+            obj->state = eeker_lunge_threaten_on;
             play_sound(0xD5, -1);
         }
     }
 }
 
-/* State of a gliding object: waits while is_state_busy() is set. Once free, it switches the sprite
- * to action 2 and moves on to obj_active_move_to_owner_action_d. */
-void glide_obj_wait_ready_action2_b(struct Actor *obj)
+void eeker_lunge_start(struct Actor *obj)
 {
     if (!is_state_busy())
     {
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = obj_active_move_to_owner_action_d;
+        obj->state = eeker_lunge_approach;
     }
 }
 
-/* While the pose's animation has finished, counts the timer down; when it runs out, starts action 8, reloads
- * the timer from vars[3] and goes on to obj_active_spawn_part_sprite. */
-void glide_obj_timer_action8(struct Actor *obj)
+void eeker_lob_aim(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         if (--obj->timer <= 0)
         {
             sprite_set_action(obj, 8, 0, 0);
-            obj->timer = obj->work.vars[3];
-            obj->state = obj_active_spawn_part_sprite;
+            obj->timer = obj->work.eeker.count;
+            obj->state = eeker_lob_throw;
         }
     }
 }
 
-/* Puts the sprite into action 2, sets the pose's animSpeed to 0x10, and moves the object on to
- * obj_active_move_to_owner. */
-void obj_action2_cmd10(struct Actor *obj)
+void eeker_lob_start(struct Actor *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
     obj->sprite->animSpeed = 0x10;
-    obj->state = obj_active_move_to_owner;
+    obj->state = eeker_lob_approach;
 }
 
-/* Second timer state, after obj_timer_action_a_slot: once the pose animation is done, the timer counts
-   down while sound 0xD5 is kept playing (slot 0xD5 set to -1). When it runs out, the actor switches to
-   action 0xB, goes back to the default object list and moves on to obj_motion_to_owner_800. */
-void obj_active_timer_action_b(struct Actor *obj)
+void eeker_lunge_threaten_on(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -420,91 +357,77 @@ void obj_active_timer_action_b(struct Actor *obj)
         {
             sprite_set_action(obj, 0xB, 0, 0);
             obj_list_push_default(obj);
-            obj->state = obj_motion_to_owner_800;
+            obj->state = eeker_lunge_strike;
         }
     }
 }
 
-/* Once the pose's animation has ended: switches to action 9, spawns effect 0x112B at the actor's base
- * position, spawns its linked child, plays sound 0x9C and moves on to obj_timer_dispatch_10_11. */
-void obj_active_spawn_part_sprite(struct Actor *obj)
+void eeker_lob_throw(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 9, 0, 0);
         effect_spawn_at(0x112B, BASE_PX(obj), obj);
-        obj_spawn_linked_child(obj);
+        eeker_spawn_drop(obj);
         play_sound(0x9C, -1);
-        obj->state = obj_timer_dispatch_10_11;
+        obj->state = eeker_lob_next;
     }
 }
 
-/* Moves the actor to the point 8 pixels (0x800 in 8.8) right of its owner's part, at the actor's
-   base height, at speed 0x200, then waits for it to arrive (obj_init_timer_14). */
-void obj_motion_to_owner_800(struct Actor *obj)
+void eeker_lunge_strike(struct Actor *obj)
 {
     MOVE_TO(obj, obj->target->part->homeX + 0x800, obj->target->part->homeY, obj->baseZ, 0x200);
-    obj->state = obj_init_timer_14;
+    obj->state = eeker_lunge_hit;
 }
 
-/* Once the pose's animation has ended, counts the timer down. While it is still above 0 the actor plays
- * action 0x10, sets vars[0] to 4 and moves on to obj_counter_action8; at 0 it plays action 0x11 and waits in
- * obj_active_wait_state. */
-void obj_timer_dispatch_10_11(struct Actor *obj)
+void eeker_lob_next(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         if (--obj->timer > 0)
         {
             sprite_set_action(obj, 0x10, 0, 0);
-            obj->work.vars[0] = 4;
-            obj->state = obj_counter_action8;
+            obj->work.eeker.step = 4;
+            obj->state = eeker_lob_wait_next;
         }
         else
         {
             sprite_set_action(obj, 0x11, 0, 0);
-            obj->state = obj_active_wait_state;
+            obj->state = eeker_lob_done;
         }
     }
 }
 
-/* After a move to the owner's side (obj_motion_to_owner_800), the actor that is first in its index
- * slot waits 0x14 frames, then goes to obj_timer_remove_action_f. Other actors do nothing. */
-void obj_init_timer_14(struct Actor *obj)
+void eeker_lunge_hit(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         obj->timer = 0x14;
-        obj->state = obj_timer_remove_action_f;
+        obj->state = eeker_lunge_end;
     }
 }
 
-/* While the object's animation has ended, the object goes on in obj_no_child_action_c. */
-void obj_active_wait_state(struct Actor *obj)
+void eeker_lob_done(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        obj->state = obj_no_child_action_c;
+        obj->state = eeker_lob_wait_drops;
     }
 }
 
-/* Once the pose's animation has ended, counts vars[0] down (set to 4 by obj_timer_dispatch_10_11). At 0 it
- * plays action 8 and moves on to obj_active_spawn_part_sprite. */
-void obj_counter_action8(struct Actor *obj)
+void eeker_lob_wait_next(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        if (--obj->work.vars[0] <= 0)
+        if (--obj->work.eeker.step <= 0)
         {
             sprite_set_action(obj, 8, 0, 0);
-            obj->state = obj_active_spawn_part_sprite;
+            obj->state = eeker_lob_throw;
         }
     }
 }
 
-/* Counts the object's timer down one frame; when it runs out, takes the object off its list, switches
-   the sprite to action 0xF and waits for its index to come up. */
-void obj_timer_remove_action_f(struct Actor *obj)
+void eeker_lunge_end(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -514,9 +437,7 @@ void obj_timer_remove_action_f(struct Actor *obj)
     }
 }
 
-/* Counts the objects in obj's child chain. With no children, plays action 0xC on obj and waits for the
- * next index. */
-void obj_no_child_action_c(struct Actor *obj)
+void eeker_lob_wait_drops(struct Actor *obj)
 {
     u8 childCount = 0;
     struct Actor *child;
@@ -531,11 +452,7 @@ void obj_no_child_action_c(struct Actor *obj)
     }
 }
 
-/* Once the actor's animation has finished: it plays action 3 (4 when aim.hero is set) and moves at
-   speed 0x14C to 0x40 px right of its owner's part's target, at Y 0x68 px and its own base height,
-   with move sound 0x129 (0x12A when aim.variant is set), which obj_wait_slots_action stops when it
-   arrives. */
-void obj_active_motion_14c(struct Actor *obj)
+void mecha_chomp_launch_approach(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -548,7 +465,7 @@ void obj_active_motion_14c(struct Actor *obj)
             sprite_set_action(obj, 4, 0, 0);
         }
         MOVE_TO(obj, obj->target->part->homeX + 0x4000, 0x6800, obj->baseZ, 0x14C);
-        obj->state = obj_wait_slots_action;
+        obj->state = mecha_chomp_launch_arrive;
         if (obj->work.aim.variant == 0)
         {
             play_sound(0x129, -1);
@@ -560,10 +477,8 @@ void obj_active_motion_14c(struct Actor *obj)
     }
 }
 
-/* Spawns the trailing pair for an object whose animation has ended: a child (sprite 0x4092, or 0x4093 when
- * aim.hero is set) that is linked into the owner's chain, and a tail (0x4094) that follows the child through
- * a chain of five sprite nodes. The object then hands over to obj_owner_slot_action. */
-void obj_spawn_pair_child(struct Actor *obj)
+/* The head, and behind it a chain of 6 links that hangs between it and the body. */
+void mecha_chomp_launch_shoot(struct Actor *obj)
 {
     struct Actor *child;
     struct Actor *tail;
@@ -592,9 +507,9 @@ void obj_spawn_pair_child(struct Actor *obj)
     child->handler68 = actor_end_attack;
     share_attack(child, obj);
     obj_list_push_default(child);
-    child->handlers[1] = obj_query_contact_action1;
+    child->handlers[1] = chomp_head_hit_by_jump;
     child->drawGroup = obj->drawGroup;
-    child->state = obj_motion_init_600;
+    child->state = chomp_head_fly;
 
     tail = obj_spawn(obj->part, 0x4094, obj->baseX / 0x100 - 9, obj->baseY / 0x100 + 2,
                      obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
@@ -604,7 +519,7 @@ void obj_spawn_pair_child(struct Actor *obj)
     tail->attack = obj->attack;
     tail->target = child;
     tail->drawGroup = obj->drawGroup;
-    tail->state = obj_fan_out_children;
+    tail->state = chomp_chain_follow;
     chainLink = ACTOR_NODE(tail);
     node = sprite_node_take();
     tail->node = node;
@@ -617,42 +532,31 @@ void obj_spawn_pair_child(struct Actor *obj)
         chainLink = nextLink;
     }
     chainLink->next = NULL;
-    tail->u.dx = tail->baseX / 0x100;
-    tail->dy = tail->baseY / 0x100;
-    tail->dh = tail->baseZ / 0x100;
+    ARC_FROM_BASE(tail);
     tail->targetX = child->baseX;
     tail->targetY = child->baseY;
     tail->targetZ = child->baseZ;
-    obj->state = obj_owner_slot_action;
+    obj->state = mecha_chomp_launch_wait;
     if (obj->work.aim.variant == 0)
         play_sound(0x12B, -1);
     else
         play_sound(0x12B, -1);
 }
 
-/* Remembers the start point (dx, dy, dh, in px) and moves obj at speed 0x600 to its owner's part,
- * 2 units further in Y and 16 px (0x1000, 24.8) higher, as an absolute target. The child is put on
- * obj, and obj_track_child_timer keeps it there until obj arrives. */
-void obj_motion_init_600(struct Actor *obj)
+void chomp_head_fly(struct Actor *obj)
 {
-    obj->u.dx = obj->baseX / 0x100;
-    obj->dy = obj->baseY / 0x100;
-    obj->dh = obj->baseZ / 0x100;
+    ARC_FROM_BASE(obj);
     MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY + 2, obj->target->part->homeZ + 0x1000,
             0x600);
-    obj_set_target_xyh(obj->child, obj->posX, obj->posY, obj->posZ);
-    obj->state = obj_track_child_timer;
+    chomp_chain_set_end(obj->child, obj->posX, obj->posY, obj->posZ);
+    obj->state = chomp_head_arrive;
 }
 
-/* Keeps the child on obj while the timer runs down. When it expires, hands obj's link to the
- * part's object (with actor_end_attack as its arrival handler). If the part's hp is 0, that object
- * stops and obj and its child are released; otherwise obj moves back to its start point
- * (dx, dy, dh) at speed 0x600 and obj_track_child_then_finish releases them on arrival. */
-void obj_child_timer_finish(struct Actor *obj)
+void chomp_head_wait(struct Actor *obj)
 {
     struct Actor *partObj;
 
-    obj_set_target_xyh(obj->child, obj->posX, obj->posY, obj->posZ);
+    chomp_chain_set_end(obj->child, obj->posX, obj->posY, obj->posZ);
     if (--obj->timer <= 0)
     {
         partObj = &obj->part->body;
@@ -668,91 +572,49 @@ void obj_child_timer_finish(struct Actor *obj)
         else
         {
             MOVE_TO(obj, obj->u.dx << 8, obj->dy << 8, obj->dh << 8, 0x600);
-            obj->state = obj_track_child_then_finish;
+            obj->state = chomp_head_return;
         }
     }
 }
 
-/* Spreads the chain of objects linked through nodes (this object first) evenly along the line from the start
- * point (dx, dy, dh, in pixels) towards the target point 16 px right of (targetX, targetY, targetH): the n-th
- * link is put n/6 of the way there. The target is also turned into screen coordinates
- * (offset_three_words_camera), but that result goes unused. */
-void obj_fan_out_children(struct Actor *obj)
+/* Spreads the links evenly between the body and the head. */
+void chomp_chain_follow(struct Actor *obj)
 {
-    s32 endX;
-    s32 endY;
-    s32 endH;
-    s32 screenX;
-    s32 screenY;
-    s32 screenH;
+    s32 endX = obj->targetX + 0x1000;
+    s32 endY = obj->targetY;
+    s32 endZ = obj->targetZ;
+    s32 screenX = endX / 0x100;
+    s32 screenY = endY / 0x100;
+    s32 screenZ = endZ / 0x100;
     s32 startX;
     s32 startY;
-    s32 startH;
+    s32 startZ;
     s32 spanX;
     s32 spanY;
-    s32 spanH;
-    s32 sumX;
-    s32 sumY;
-    s32 sumH;
-    s32 *link;
-    s32 t;
+    s32 spanZ;
+    struct SpriteNode *node;
+    s32 i;
 
-    endX = obj->targetX + 0x1000;
-    endY = obj->targetY;
-    endH = obj->targetZ;
-    t = endX;
-    if (endX < 0)
-    {
-        t = obj->targetX + 0x10FF;
-    }
-    screenX = t >> 8;
-    t = endY;
-    if (endY < 0)
-    {
-        t += 0xFF;
-    }
-    screenY = t >> 8;
-    t = endH;
-    if (endH < 0)
-    {
-        t += 0xFF;
-    }
-    screenH = t >> 8;
-    offset_three_words_camera(&screenX, &screenY, &screenH, 0);
-
+    offset_three_words_camera(&screenX, &screenY, &screenZ, 0);
     startX = obj->u.dx << 8;
     startY = obj->dy << 8;
-    startH = obj->dh << 8;
+    startZ = obj->dh << 8;
     spanX = endX - startX;
     spanY = endY - startY;
-    spanH = endH - startH;
-
-    /* link[0] is nodes, link[1-3] the link's posX, posY, posH */
-    link = (s32 *)&obj->nodes;
-    if (link != NULL)
+    spanZ = endZ - startZ;
+    for (node = ACTOR_NODE(obj), i = 1; node != NULL; node = node->next, i++)
     {
-        sumH = spanH;
-        sumY = spanY;
-        sumX = spanX;
-        do
-        {
-            s32 x = sumX / 6 + startX;
-            s32 y = sumY / 6 + startY;
-            s32 h = sumH / 6 + startH;
-            link[1] = x;
-            link[2] = y;
-            link[3] = h;
-            link = (s32 *)*link;
-            sumH += spanH;
-            sumY += spanY;
-            sumX += spanX;
-        } while (link != NULL);
+        s32 x = spanX * i / 6 + startX;
+        s32 y = spanY * i / 6 + startY;
+        s32 z = spanZ * i / 6 + startZ;
+
+        node->x = x;
+        node->y = y;
+        node->z = z;
     }
 }
 
-/* Contact handler for kind 3: if jump_contact_check refuses, pass its result on. Otherwise resolve the contact
- * on owner, play action 1, and start the 8-tick timer that ends in obj_child_timer_finish. */
-s32 obj_query_contact_action1(struct Actor *obj, struct Actor *owner, s32 kind)
+s32 chomp_head_hit_by_jump(struct Actor *obj, struct Actor *owner, s32 kind)
 {
     s32 result = jump_contact_check(obj, owner, kind);
     if (result != 0)
@@ -763,23 +625,20 @@ s32 obj_query_contact_action1(struct Actor *obj, struct Actor *owner, s32 kind)
                            HIT_BY(owner) | HIT_HAMMER | HIT_COUNTER);
     sprite_set_action(obj, 1, 0, 0);
     obj->timer = 8;
-    obj->state = obj_child_timer_finish;
+    obj->state = chomp_head_wait;
     return 0;
 }
 
-/* Stores the object's movement target position: x, y and height. */
-void obj_set_target_xyh(struct Actor *obj, s32 x, s32 y, s32 h)
+void chomp_chain_set_end(struct Actor *obj, s32 x, s32 y, s32 h)
 {
     obj->targetX = x;
     obj->targetY = y;
     obj->targetZ = h;
 }
 
-/* Moves the child object to this object's position each frame; once the index reaches 0, releases both the
- * child and this object. */
-void obj_track_child_then_finish(struct Actor *obj)
+void chomp_head_return(struct Actor *obj)
 {
-    obj_set_target_xyh(obj->child, obj->posX, obj->posY, obj->posZ);
+    chomp_chain_set_end(obj->child, obj->posX, obj->posY, obj->posZ);
     if (obj->motionLeft == 0)
     {
         obj_release(obj->child);
@@ -787,21 +646,17 @@ void obj_track_child_then_finish(struct Actor *obj)
     }
 }
 
-/* Keeps obj's child on obj while obj moves. Once obj's index is 0 (it has arrived), starts the 0x1E-tick
- * timer that ends in obj_child_timer_finish. */
-void obj_track_child_timer(struct Actor *obj)
+void chomp_head_arrive(struct Actor *obj)
 {
-    obj_set_target_xyh(obj->child, obj->posX, obj->posY, obj->posZ);
+    chomp_chain_set_end(obj->child, obj->posX, obj->posY, obj->posZ);
     if (obj->motionLeft == 0)
     {
         obj->timer = 0x1E;
-        obj->state = obj_child_timer_finish;
+        obj->state = chomp_head_wait;
     }
 }
 
-/* Looks for the object's child in its slot: the grandchild when aim.variant is 1, else the child. Once that is
- * gone, frees slot 0x114 and plays action 8 (variant 0) or 0xC, then moves on to obj_active_motion_14c_b. */
-void obj_owner_slot_action(struct Actor *obj)
+void mecha_chomp_launch_wait(struct Actor *obj)
 {
     struct Actor *target;
 
@@ -824,14 +679,11 @@ void obj_owner_slot_action(struct Actor *obj)
         {
             sprite_set_action(obj, 0xC, 0, 0);
         }
-        obj->state = obj_active_motion_14c_b;
+        obj->state = mecha_chomp_launch_go_home;
     }
 }
 
-/* Action for the object at index 0 (the one that waits on the slots): picks song 0x129 or 0x12A and sprite
- * action 5 or 9 by aim.variant and aim.hero, sets the slot value for aim.variant to -1, then moves the object on to
- * obj_active_action_6_or_a. Other objects are left alone. */
-void obj_wait_slots_action(struct Actor *obj)
+void mecha_chomp_launch_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -851,7 +703,7 @@ void obj_wait_slots_action(struct Actor *obj)
         {
             sprite_set_action(obj, 9, 0, 0);
         }
-        obj->state = obj_active_action_6_or_a;
+        obj->state = mecha_chomp_launch_open;
         if (obj->work.aim.variant == 0)
         {
             play_sound(0x123, -1);
@@ -863,49 +715,39 @@ void obj_wait_slots_action(struct Actor *obj)
     }
 }
 
-/* Sets aim.variant to 1, records in aim.hero whether the owner's part has a slot (slot != -1), and moves
-   the object to obj_idle_check_motion. */
-s32 obj_check_owner_slot_a0_1(struct Actor *obj)
+/* Points at the other hero than the one it attacks. */
+s32 mecha_chomp_launch_feint(struct Actor *obj)
 {
     obj->work.aim.variant = 1;
     SET_ATTACKED_HERO(obj->work.aim.hero, obj);
-    obj->state = obj_idle_check_motion;
+    obj->state = mecha_chomp_launch_start;
     return 1;
 }
 
-/* Idle start for an object that follows its owner's part: aim.variant is cleared, and aim.hero is 0 when
-   the owner's part has no slot (slot -1) and 1 when it has one. Then the object moves to
-   obj_idle_check_motion. Returns 1. */
-s32 obj_check_owner_slot_a0_0(struct Actor *obj)
+s32 mecha_chomp_launch(struct Actor *obj)
 {
     obj->work.aim.variant = 0;
     SET_ATTACKED_HERO(obj->work.aim.hero, obj);
-    obj->state = obj_idle_check_motion;
+    obj->state = mecha_chomp_launch_start;
     return 1;
 }
 
-/* Sets the object's hook (handler54) to obj_spawn_effect_child, which runs on the next step and
-   spawns the linked effect child. */
-void part_hook_next(struct Actor *obj)
+void mecha_chomp_init(struct Actor *obj)
 {
-    obj->handler54 = obj_spawn_effect_child;
+    obj->handler54 = mecha_chomp_add_part;
 }
 
-/* Once the actor's animation has ended, it switches to sprite action 0xD and starts a motion at speed 0x14C
- * to its base point (dx, dy in pixels, target height baseZ; flags 0x20 set), then waits idle. */
-void obj_active_motion_14c_b(struct Actor *obj)
+void mecha_chomp_launch_go_home(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xD, 0, 0);
         MOVE_TO(obj, obj->u.dx << 8, obj->dy << 8, obj->baseZ, 0x14C);
-        obj->state = obj_index_wait_idle_action0;
+        obj->state = mecha_chomp_launch_end;
     }
 }
 
-/* While the object's animation has ended, plays action 6 (or action 0xA when aim.hero is set, the other side)
- * and moves the object on to obj_spawn_pair_child. */
-void obj_active_action_6_or_a(struct Actor *obj)
+void mecha_chomp_launch_open(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -917,13 +759,11 @@ void obj_active_action_6_or_a(struct Actor *obj)
         {
             sprite_set_action(obj, 0xA, 0, 0);
         }
-        obj->state = obj_spawn_pair_child;
+        obj->state = mecha_chomp_launch_shoot;
     }
 }
 
-/* Once no state is busy, starts the idle action (2) and sets the motion speed dx and dy to the
- * base position in whole pixels. If aim.variant is set, aim.hero flips between 0 and 1 on each start. */
-void obj_idle_check_motion(struct Actor *obj)
+void mecha_chomp_launch_start(struct Actor *obj)
 {
     if (!is_state_busy())
     {
@@ -934,13 +774,11 @@ void obj_idle_check_motion(struct Actor *obj)
         {
             obj->work.aim.hero = (obj->work.aim.hero + 1) & 1;
         }
-        obj->state = obj_active_motion_14c;
+        obj->state = mecha_chomp_launch_approach;
     }
 }
 
-/* Spawns the linked child 0x4095 of obj, sets bits 0 and 3 of its flags and gives it obj's drawDepth minus 2,
- * then sets obj's sprite action to 0 and clears its state. */
-void obj_spawn_effect_child(struct Actor *obj)
+void mecha_chomp_add_part(struct Actor *obj)
 {
     struct Actor *child = obj_spawn_linked(obj, 0x4095, NULL);
     child->flags.bits.noShadow = 1;
@@ -950,8 +788,7 @@ void obj_spawn_effect_child(struct Actor *obj)
     obj->state = NULL;
 }
 
-/* Chain step: when the object's index is 0, plays animation action 0 and moves to enemy_go_home_when_there. */
-void obj_index_wait_idle_action0(struct Actor *obj)
+void mecha_chomp_launch_end(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {

@@ -210,9 +210,7 @@ void actor_jump_to_target_a(struct Actor *obj)
         distX = obj->baseX - hopX;
         landY = ((mt19937_next() & 0x3F) + 0x50) << 8;
         /* start point, whole pixels */
-        obj->u.dx = obj->baseX / 0x100;
-        obj->dy = obj->baseY / 0x100;
-        obj->dh = obj->baseZ / 0x100;
+        ARC_FROM_BASE(obj);
         distX = distX - (obj->u.dx << 8);
         distY = landY - (obj->dy << 8);
         SQRT(distX * distX + distY * distY); /* result unused */
@@ -258,9 +256,7 @@ void actor_jump_to_target_b(struct Actor *obj)
         goalX = obj->target->part->homeX + 0x1C00;
         goalY = obj->target->part->homeY;
         /* start point, whole pixels */
-        obj->u.dx = obj->baseX / 0x100;
-        obj->dy = obj->baseY / 0x100;
-        obj->dh = obj->baseZ / 0x100;
+        ARC_FROM_BASE(obj);
         distX = goalX - (obj->u.dx << 8);
         distY = goalY - (obj->dy << 8);
         SQRT(distX * distX + distY * distY); /* result unused */
@@ -463,12 +459,7 @@ void obj_jump_arc_fly(struct Actor *obj)
     struct Actor *child;
     struct ActorPart *part;
 
-    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
-    obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
-    obj->posZ = (obj->timer - obj->work.arc.frames / 2) * (obj->timer - obj->work.arc.frames / 2) *
-                    obj->work.arc.curve +
-                (obj->targetZ << 8) + (obj->dh << 8);
-    obj->timer++;
+    FLY_ARC_TO(obj, obj->targetZ << 8);
     child = obj->child;
     child->posX = obj->posX;
     child->posY = obj->posY;
@@ -744,9 +735,7 @@ void obj_timer_arc_setup(struct Actor *obj)
         obj->targetX = obj->target->part->homeX;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
-        obj->u.dx = obj->baseX / 0x100;
-        obj->dy = obj->baseY / 0x100;
-        obj->dh = obj->baseZ / 0x100;
+        ARC_FROM_BASE(obj);
         spanX = obj->targetX - (obj->u.dx << 8);
         spanY = obj->targetY - (obj->dy << 8);
         duration = SQRT(spanX * spanX + spanY * spanY) / obj->work.vars[0];
@@ -788,7 +777,7 @@ void obj_arc_descend(struct Actor *obj)
         obj->posY = obj->part->homeY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, 5, 0, 0);
-        MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x180);
+        MOVE_HOME(obj, 0x180);
         obj->state = obj_index_zero_clear_state;
         sound_stop_song(0x111);
     }

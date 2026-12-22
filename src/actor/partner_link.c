@@ -595,31 +595,11 @@ void actor_retarget_to_owner_part(struct Actor *obj)
 // on landing. actor_arc_move_step then runs the jump.
 void actor_plan_arc_path(struct Actor *obj)
 {
-    s32 deltaX;
-    s32 deltaY;
-    s32 steps;
-    s32 halfSteps;
-    s32 curve;
-
     obj->targetX = obj->part->homeX;
     obj->targetY = obj->part->homeY;
     obj->targetZ = obj->part->homeZ;
-    obj->u.dx = obj->baseX / 0x100;
-    obj->dy = obj->baseY / 0x100;
-    obj->dh = obj->baseZ / 0x100;
-    deltaX = obj->targetX - (obj->u.dx << 8);
-    deltaY = obj->targetY - (obj->dy << 8);
-    steps = SQRT(deltaX * deltaX + deltaY * deltaY) / 0x500;
-    halfSteps = steps / 2;
-    curve = 0x3800 / (halfSteps * halfSteps);
-    if (curve == 1)
-    {
-        curve = 2;
-    }
-    obj->work.arc.curve = -curve;
-    obj->work.arc.frames = steps;
-    obj->work.arc.dx = deltaX;
-    obj->work.arc.dy = deltaY;
+    ARC_FROM_BASE(obj);
+    START_ARC(obj, 0x3800, 0x500);
     obj->timer = 0;
     obj->state = actor_arc_move_step;
 }
@@ -631,10 +611,6 @@ void actor_plan_arc_path(struct Actor *obj)
 // actor_countdown_release_partners. play_sound(0x40, -1) plays sound 0x40.
 void actor_arc_move_step(struct Actor *obj)
 {
-    s32 fromApex;
-    s32 fromApexSq;
-    s32 rise;
-    s32 apexHeight;
     s32 slot;
     s32 noSlot;
     u32 hit;
@@ -644,14 +620,7 @@ void actor_arc_move_step(struct Actor *obj)
     struct ActorPart *entry;
     s32 i;
 
-    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
-    obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
-    fromApex = obj->timer - obj->work.arc.frames / 2;
-    fromApexSq = fromApex * fromApex;
-    rise = obj->work.arc.curve * fromApexSq;
-    apexHeight = (obj->dh << 8) + 0x3800;
-    obj->posZ = rise + apexHeight;
-    obj->timer++;
+    FLY_ARC(obj, 0x3800);
     if (obj->timer > obj->work.arc.frames)
     {
         part = obj->part;
@@ -862,7 +831,7 @@ void actor_start_motion_to_part(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xD, 0, 0);
-        MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x180);
+        MOVE_HOME(obj, 0x180);
         obj->timer = 0xA;
         obj->state = actor_effect_then_clear_index;
     }

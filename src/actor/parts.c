@@ -1,5 +1,5 @@
-/* Part actors: spawn and fall of part sprites, their timers, and the throw of spinning
- * projectiles at the owner's part. */
+/* Attacks of the Malibut (bubbles to jump on or to burst, a ball in a high arc), the Boomerang Bro and the
+ * Oucher Glass (one drops something from above, the other lets a spout rise under the hero). */
 
 #include "global.h"
 #include "struct/actor.h"
@@ -19,12 +19,8 @@
 #include "actor/actor_motion.h"
 #include "globals.h"
 
-/* Once the current animation has finished: play action 4 with effect 0x1079 and launch a 0x40F1 projectile
- * from in front of the object. Variant 0 (vars[0]) is half size, plays sound 0x113 and checks for a hit
- * through handlers; variant 1 is full size, plays 0x114 and checks through handlers. The projectile flies
- * towards the owner's target along a straight line (obj_slide_step_then_cull), starting from its spawn point
- * (vars[1]/vars[2]). */
-void obj_spawn_part_sprite(struct Actor *obj)
+/* The small bubble can be jumped on, the big one has to be burst with the hammer. */
+void malibut_bubble_blow(struct Actor *obj)
 {
     struct Actor *shot;
 
@@ -32,7 +28,7 @@ void obj_spawn_part_sprite(struct Actor *obj)
     {
         PLAY_ONCE(obj, 4);
         effect_spawn_at(0x1079, BASE_PX(obj), obj);
-        if (obj->work.vars[0] == 0)
+        if (obj->work.bubble.big == 0)
         {
             play_sound(0x113, -1);
             shot = obj_spawn(obj->part, 0x40F1, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
@@ -44,7 +40,7 @@ void obj_spawn_part_sprite(struct Actor *obj)
             shot->handler68 = actor_end_attack;
             share_attack(shot, obj);
             obj_list_push_default(shot);
-            shot->handlers[1] = obj_query_part_then_state;
+            shot->handlers[1] = malibut_bubble_hit_by_jump;
         }
         else
         {
@@ -58,7 +54,7 @@ void obj_spawn_part_sprite(struct Actor *obj)
             shot->handler68 = actor_end_attack;
             share_attack(shot, obj);
             obj_list_push_default(shot);
-            shot->handlers[2] = obj_lookup_slot_then_state;
+            shot->handlers[2] = malibut_bubble_hit_by_hammer;
         }
         shot->drawGroup = obj->drawGroup;
         shot->timer = 0;
@@ -66,48 +62,36 @@ void obj_spawn_part_sprite(struct Actor *obj)
         shot->u.dx = 1;
         shot->targetX = obj->target->part->homeX - shot->baseX;
         shot->targetY = obj->target->part->homeY - shot->baseY;
-        shot->work.vars[0] = obj->work.vars[0];
-        shot->work.vars[1] = shot->baseX;
-        shot->work.vars[2] = shot->baseY;
-        shot->state = obj_slide_step_then_cull;
-        obj->state = obj_pose_active_action0_next;
+        shot->work.bubble.big = obj->work.bubble.big;
+        shot->work.bubble.x = shot->baseX;
+        shot->work.bubble.y = shot->baseY;
+        shot->state = malibut_bubble_fly;
+        obj->state = malibut_bubble_recover;
     }
 }
 
-void obj_slide_step_then_cull(struct Actor *obj)
+/* On a line through the hero and off the screen. */
+void malibut_bubble_fly(struct Actor *obj)
 {
     s32 offsetX;
-    /* Slides the object one step left, puts its Y on the line from its start to its target, and releases
-     * it once it is well off the left edge. */
     if (obj->sprite->flags.bits.animDone && obj->u.dx != 0)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->u.dx = 0;
     }
-    if (obj->work.vars[0] == 0)
+    if (obj->work.bubble.big == 0)
         obj->posX += -0x219;
     else
         obj->posX += -0x133;
-    offsetX = obj->baseX - obj->work.vars[1];
-    obj->posY = obj->work.vars[2] + offsetX * obj->targetY / obj->targetX;
+    offsetX = obj->baseX - obj->work.bubble.x;
+    obj->posY = obj->work.bubble.y + offsetX * obj->targetY / obj->targetX;
     if (obj->posX / 0x100 < -0x20)
         obj_release(obj);
 }
 
-/*
- * Once obj's pose is done, throws a spinning projectile (object 0x40F2) from just in front of obj
- * at the owner's part: the child flies a parabola (obj_update_position_timer) from its spawn point to
- * 8 pixels right of the part's target, one frame per pixel of distance, peaking 0x40 pixels above
- * the start at half time, and is released when it lands. obj then waits in obj_pose_active_stop.
- */
-void parts_obj_spawn_child_launch(struct Actor *obj)
+void malibut_toss_throw(struct Actor *obj)
 {
     struct Actor *shot;
-    s32 spanX;
-    s32 spanY;
-    s32 duration;
-    s32 halfTime;
-    s32 steepness;
 
     if (obj->sprite->flags.bits.animDone)
     {
@@ -119,63 +103,32 @@ void parts_obj_spawn_child_launch(struct Actor *obj)
         shot->handler68 = actor_end_attack;
         share_attack(shot, obj);
         obj_list_push_default(shot);
-        shot->handlers[2] = obj_slot_check_action1;
+        shot->handlers[2] = malibut_ball_hit_by_hammer;
         shot->drawGroup = obj->drawGroup;
 
-        /* aim at the owner's part; dx/dy/dh keep the start in pixels */
         shot->targetX = obj->target->part->homeX + 0x800;
         shot->targetY = obj->target->part->homeY;
         shot->targetZ = shot->baseZ;
-        shot->u.dx = shot->baseX / 0x100;
-        shot->dy = shot->baseY / 0x100;
-        shot->dh = shot->baseZ / 0x100;
-        spanX = shot->targetX - (shot->u.dx << 8);
-        spanY = shot->targetY - (shot->dy << 8);
-        duration = SQRT(spanX * spanX + spanY * spanY) / 0x100;
-        halfTime = duration / 2;
-        steepness = 0x4000 / (halfTime * halfTime);
-        if (steepness == 1)
-            steepness = 2;
-        shot->work.arc.curve = -steepness; /* curvature of the arc */
-        shot->work.arc.frames = duration;
-        shot->work.arc.dx = spanX;
-        shot->work.arc.dy = spanY;
+        ARC_FROM_BASE(shot);
+        START_ARC(shot, 0x4000, 0x100);
         shot->timer = 0;
-        shot->state = obj_update_position_timer;
+        shot->state = malibut_ball_fly;
         play_sound(0x128, -1);
-        obj->state = obj_pose_active_stop;
+        obj->state = malibut_toss_end;
     }
 }
 
-/* State of the shot thrown at the owner's part: spins its sprite (rotation += 0x400) and flies along an arc,
- * timer frames in. X and Y go linearly from the start (dx, dy) by the span arc.dx/arc.dy over arc.frames
- * frames; the height is the parabola arc.curve * (timer - arc.frames / 2)^2 on top of the start height plus
- * 0x40 pixels. Released once the height reaches 0. */
-void obj_update_position_timer(struct Actor *shot)
+void malibut_ball_fly(struct Actor *shot)
 {
-    s32 fromMiddle;
-    s32 arc;
-    s32 base;
-
     shot->sprite->rotation += 0x400;
-    shot->posX = (shot->work.arc.dx * shot->timer) / shot->work.arc.frames + (shot->u.dx << 8);
-    shot->posY = (shot->work.arc.dy * shot->timer) / shot->work.arc.frames + (shot->dy << 8);
-    fromMiddle = shot->timer - shot->work.arc.frames / 2;
-    arc = fromMiddle * fromMiddle;
-    arc = shot->work.arc.curve * arc;
-    base = shot->dh << 8;
-    base += 0x4000;
-    shot->posZ = arc + base;
-    shot->timer++;
+    FLY_ARC(shot, 0x4000);
     if (shot->posZ <= 0)
     {
         obj_release(shot);
     }
 }
 
-/* Looks up the object's slot. While the slot is found (nonzero), returns it. Otherwise plays action 1
- * on the object, moves on to obj_move_xh_then_cull and returns 0. */
-s32 obj_slot_check_action1(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 malibut_ball_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 result = hammer_contact_check(obj, partner, kind);
 
@@ -184,12 +137,11 @@ s32 obj_slot_check_action1(struct Actor *obj, struct Actor *partner, s32 kind)
         return result;
     }
     sprite_set_action(obj, 1, 0, 0);
-    obj->state = obj_move_xh_then_cull;
+    obj->state = malibut_ball_knocked_away;
     return 0;
 }
 
-/* When the pose's flags have 0x08 set, puts the sprite into action 0 and clears the object's state. */
-void obj_pose_active_stop(struct Actor *obj)
+void malibut_toss_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -198,9 +150,7 @@ void obj_pose_active_stop(struct Actor *obj)
     }
 }
 
-/* Checks the object for contact (jump_contact_check). If something is found, returns it. Otherwise the
- * object starts falling (parts_obj_fall_step) and returns 0. */
-s32 obj_query_part_then_state(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 malibut_bubble_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 result = jump_contact_check(obj);
 
@@ -208,13 +158,11 @@ s32 obj_query_part_then_state(struct Actor *obj, struct Actor *partner, s32 kind
     {
         return result;
     }
-    obj->state = parts_obj_fall_step;
+    obj->state = malibut_bubble_sink;
     return 0;
 }
 
-/* Looks the object up in its slot. If the slot is found, returns the result. If not, the object
-   is put in the place-sprite state and finishes with 0. */
-s32 obj_lookup_slot_then_state(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 malibut_bubble_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 result = hammer_contact_check(obj, partner, kind);
 
@@ -222,64 +170,54 @@ s32 obj_lookup_slot_then_state(struct Actor *obj, struct Actor *partner, s32 kin
     {
         return result;
     }
-    obj->state = obj_place_sprite_and_finish;
+    obj->state = malibut_bubble_burst;
     return 0;
 }
 
-/* Once the pose's animation has played out, plays action 0 and hands the object over to actor_parts_steps. */
-void obj_pose_active_action0_next(struct Actor *obj)
+void malibut_bubble_recover(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = actor_parts_steps;
+        obj->state = malibut_bubble_end;
     }
 }
 
-/* Switches the part to its wait-until-ready state (parts_obj_wait_ready_place_sprite); returns 1. */
-u32 parts_obj_start_wait_place_sprite(struct Actor *obj)
+u32 malibut_gesture(struct Actor *obj)
 {
-    obj->state = parts_obj_wait_ready_place_sprite;
+    obj->state = malibut_gesture_start;
     return 1;
 }
 
-/* Sets the choice (vars[0]) to 0 and hands the object to obj_wait_ready_choose_state, which then picks
- * the next action. The sibling obj_start_choose_one sets it to 1. */
-u32 obj_start_choose_zero(struct Actor *obj)
+/* Only the start of the attack; the enemy's script goes on with malibut_bubble_small. */
+u32 malibut_breathe_in(struct Actor *obj)
 {
-    obj->work.vars[0] = 0;
-    obj->state = obj_wait_ready_choose_state;
+    obj->work.bubble.big = 0;
+    obj->state = malibut_bubble_start;
     return 1;
 }
 
-/* Switches the actor to the state that restarts its action 6 (obj_restart_action6) and returns 1 (done). */
-u32 obj_start_restart_action6(struct Actor *obj)
+u32 malibut_toss(struct Actor *obj)
 {
-    obj->state = obj_restart_action6;
+    obj->state = malibut_toss_start;
     return 1;
 }
 
-/* Starts the choose-one wait: sets vars[0] to 1 and hands the object to obj_wait_ready_choose_state.
- * Returns 1. */
-u32 obj_start_choose_one(struct Actor *obj)
+u32 malibut_bubble_big(struct Actor *obj)
 {
-    obj->work.vars[0] = 1;
-    obj->state = obj_wait_ready_choose_state;
+    obj->work.bubble.big = 1;
+    obj->state = malibut_bubble_start;
     return 1;
 }
 
-/* Starts action 3 with wait mode 0 (vars[0]): sets vars[0] to 0 and hands the object to
- * obj_action3_restart_spawn. Returns 1. */
-u32 obj_start_action3_zero(struct Actor *obj)
+u32 malibut_bubble_small(struct Actor *obj)
 {
-    obj->work.vars[0] = 0;
-    obj->state = obj_action3_restart_spawn;
+    obj->work.bubble.big = 0;
+    obj->state = malibut_bubble_ready;
     return 1;
 }
 
-/* State of a falling object that drifts sideways: each frame it moves 0x200 along X and drops
- * 0x380 in height. Once its height reaches 0 or below, the object is released. */
-void obj_move_xh_then_cull(struct Actor *obj)
+void malibut_ball_knocked_away(struct Actor *obj)
 {
     obj->posX += 0x200;
     obj->posZ -= 0x380;
@@ -289,106 +227,68 @@ void obj_move_xh_then_cull(struct Actor *obj)
     }
 }
 
-/* Starts sprite action 6 on the object and moves it to the parts_obj_spawn_child_launch state. */
-void obj_restart_action6(struct Actor *obj)
+void malibut_toss_start(struct Actor *obj)
 {
     sprite_set_action(obj, 6, 0, 0);
-    obj->state = parts_obj_spawn_child_launch;
+    obj->state = malibut_toss_throw;
 }
 
-/* Once the world is free (is_state_busy() is 0), puts the object's sprite in action 5, marks its pose
- * mode 1, spawns effect 0x1089 at its base position and hands over to obj_timer_up_then_idle. */
-void parts_obj_wait_ready_place_sprite(struct Actor *obj)
+void malibut_gesture_start(struct Actor *obj)
 {
     if (is_state_busy() == 0)
     {
         PLAY_ONCE(obj, 5);
         effect_spawn_at(0x1089, BASE_PX(obj), obj);
         obj->timer = 0;
-        obj->state = obj_timer_up_then_idle;
+        obj->state = malibut_gesture_wait;
     }
 }
 
-/* One step of a falling part: moves it left and down (8.8 fixed point). It is released once it
-   has landed (height at or below 0) or has left the screen on the left; the two checks use
-   the position before the step where the new one is negative, to match the original's edge
-   handling. */
-void parts_obj_fall_step(struct Actor *obj)
+void malibut_bubble_sink(struct Actor *obj)
 {
-    s32 prevX = obj->posX;
-    s32 x = prevX - 0x219;
-    s32 prevH;
-    s32 h;
-    s32 xCheck;
-    s32 hCheck;
-
-    obj->posX = x;
-    prevH = obj->posZ;
-    h = prevH - 0x100;
-    obj->posZ = h;
-    xCheck = x;
-    if (xCheck < 0)
+    obj->posX -= 0x219;
+    obj->posZ -= 0x100;
+    if (obj->posX / 0x100 <= -0x20 || obj->posZ / 0x100 <= 0)
     {
-        xCheck = prevX - 0x11A;
+        obj_release(obj);
     }
-    if ((xCheck >> 8) > -0x20)
-    {
-        hCheck = h;
-        if (hCheck < 0)
-        {
-            hCheck = prevH - 1;
-        }
-        if ((hCheck >> 8) > 0)
-        {
-            return;
-        }
-    }
-    obj_release(obj);
 }
 
-/* Last state of a placed sprite: spawns effect 0x1081 at its base point (the base is 8.8 fixed point, so
- * divided by 0x100 for pixels), then releases the object. */
-void obj_place_sprite_and_finish(struct Actor *obj)
+void malibut_bubble_burst(struct Actor *obj)
 {
     effect_spawn_at(0x1081, BASE_PX(obj), obj);
     obj_release(obj);
 }
 
-/* Final state of a parts object: clears its state so the object's update does nothing further. */
-void actor_parts_steps(struct Actor *obj)
+void malibut_bubble_end(struct Actor *obj)
 {
     obj->state = NULL;
 }
 
-/* Switches the object to sprite action 3 and makes its next state obj_spawn_part_sprite. */
-void obj_action3_restart_spawn(struct Actor *obj)
+void malibut_bubble_ready(struct Actor *obj)
 {
     sprite_set_action(obj, 3, 0, 0);
-    obj->state = obj_spawn_part_sprite;
+    obj->state = malibut_bubble_blow;
 }
 
-/* Waits until the world is free (is_state_busy(obj) is 0), then starts the ready action (2) and sets the pose mode to 1.
- * It then goes to the clear-state handler when vars[0] is 0, or sets slot 0xAF to -1 and goes to action 3. */
-void obj_wait_ready_choose_state(struct Actor *obj)
+void malibut_bubble_start(struct Actor *obj)
 {
     if (is_state_busy() == 0)
     {
         PLAY_ONCE(obj, 2);
-        if (obj->work.vars[0] == 0)
+        if (obj->work.bubble.big == 0)
         {
-            obj->state = parts_obj_pose_active_clear_state;
+            obj->state = malibut_breathe_in_end;
         }
         else
         {
             play_sound(0xAF, -1);
-            obj->state = obj_pose_active_action3;
+            obj->state = malibut_bubble_breathe_out;
         }
     }
 }
 
-/* Counts the object's timer up one frame. On the 15th frame it plays sound 0xB5 (play_sound with -1
- * queues the sound), and once the pose's animation has ended it clears the state, so the object idles. */
-void obj_timer_up_then_idle(struct Actor *obj)
+void malibut_gesture_wait(struct Actor *obj)
 {
     if (++obj->timer == 0xF)
     {
@@ -400,18 +300,16 @@ void obj_timer_up_then_idle(struct Actor *obj)
     }
 }
 
-/* When the pose's animation has ended, switches the sprite to action 3 and starts obj_spawn_part_sprite. */
-void obj_pose_active_action3(struct Actor *obj)
+void malibut_bubble_breathe_out(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
-        obj->state = obj_spawn_part_sprite;
+        obj->state = malibut_bubble_blow;
     }
 }
 
-/* Once the pose's animation has finished, clears the object's state (state 0). */
-void parts_obj_pose_active_clear_state(struct Actor *obj)
+void malibut_breathe_in_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -419,10 +317,7 @@ void parts_obj_pose_active_clear_state(struct Actor *obj)
     }
 }
 
-/* Actor state: once the current animation has ended it plays action 3 with effect 0x1284 at its base position
- * (aim.hero == 0) or action 4 with effect 0x128D (aim.hero != 0), plays sound 0x28 (play_sound queues the
- * song, -1 keeps the volume) and goes on with obj_pose_active_action5_or_9. */
-void obj_active_place_then_wait(struct Actor *obj)
+void boomerang_bro_throw_show_hero(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -436,7 +331,6 @@ void obj_active_place_then_wait(struct Actor *obj)
             sprite_set_action(obj, 4, 0, 0);
             effect_spawn_at(0x128D, BASE_PX(obj), obj);
         }
-        // both variants play the same sound
         if (obj->work.aim.variant == 0)
         {
             play_sound(0x28, -1);
@@ -445,18 +339,12 @@ void obj_active_place_then_wait(struct Actor *obj)
         {
             play_sound(0x28, -1);
         }
-        obj->state = obj_pose_active_action5_or_9;
+        obj->state = boomerang_bro_throw_swing;
     }
 }
 
-/*
- * Once the object's current animation has finished: play its throw action (6, or 0xA when
- * vars[1] is set), spawn the projectile sprite 0x40F6 in front of it, which inherits the
- * object's flags, owner and tag, and send it flying along a line (dx, dy is its slope):
- * towards the owner's target position with a wait first (vars[1] == 0), or towards
- * X = 0x40 at speed 0x480 otherwise. Plays sound 0x117 (play_sound queues the song).
- */
-void parts_obj_spawn_child_b(struct Actor *obj)
+/* u.dx and dy: the way of the boomerang in pixels. */
+void boomerang_bro_throw_release(struct Actor *obj)
 {
     struct Actor *shot;
 
@@ -486,10 +374,10 @@ void parts_obj_spawn_child_b(struct Actor *obj)
             shot->dy = (shot->baseY - obj->target->part->homeY) / 0x100;
             shot->targetX = shot->baseX;
             shot->targetY = shot->baseY;
-            shot->work.vars[0] = 0x500;
+            shot->work.velocity.x = 0x500;
             shot->timer = 0;
-            shot->work.vars[1] = 0x500;
-            shot->state = obj_wait_then_slide_and_finish;
+            shot->work.velocity.y = 0x500;
+            shot->state = boomerang_fly_straight;
             play_sound(0x117, -1);
         }
         else
@@ -499,52 +387,47 @@ void parts_obj_spawn_child_b(struct Actor *obj)
             shot->dy = (shot->baseY - obj->target->part->homeY) / 0x100;
             shot->targetX = shot->baseX;
             shot->targetY = shot->baseY;
-            shot->work.vars[0] = 0x480;
-            shot->state = obj_move_step_c;
+            shot->work.velocity.x = 0x480;
+            shot->state = boomerang_fly_out;
             play_sound(0x117, -1);
         }
-        obj->state = obj_wait_then_state_5619;
+        obj->state = boomerang_bro_throw_wait;
     }
 }
 
-extern s16 gPartsNodePosTable[][2];
-extern const s16 gPartsPointOffsets[][2];
-extern const u8 gTagBtsl[];
+extern s16 gBoomerangPathPoints[][2];
+extern const s16 gBoomerangPathOffsets[][2];
+extern const u8 gHeapTagBoomerangPath[];
 
-/* Starts the object's animation like obj_alloc_anim: a new anim record (gBuildAnimRecord) with five points,
- * the base position and four points offset from the owner's part target along gPartsPointOffsets, at speed
- * 0x300. The object then polls it in obj_poll_buffer_or_free. */
-void obj_setup_point_buffer(struct Actor *obj)
+/* No attack uses the boomerang_loop states: a curve in x and height around the hero, then straight back. */
+void boomerang_loop_start(struct Actor *obj)
 {
     s32 i;
 
-    gBuildAnimRecord = clear_anim_record(heap_alloc2(sizeof(struct SplinePath), 0, gTagBtsl, 0));
-    gPartsNodePosTable[0][0] = obj->baseX / 0x100;
-    gPartsNodePosTable[0][1] = obj->baseZ / 0x100;
+    gActorSplinePath = clear_anim_record(heap_alloc2(sizeof(struct SplinePath), 0, gHeapTagBoomerangPath, 0));
+    gBoomerangPathPoints[0][0] = obj->baseX / 0x100;
+    gBoomerangPathPoints[0][1] = obj->baseZ / 0x100;
     for (i = 1; i <= 4; i++)
     {
-        gPartsNodePosTable[i][0] = obj->target->part->homeX / 0x100 + gPartsPointOffsets[i - 1][0];
-        gPartsNodePosTable[i][1] = obj->target->part->homeZ / 0x100 + gPartsPointOffsets[i - 1][1];
+        gBoomerangPathPoints[i][0] = obj->target->part->homeX / 0x100 + gBoomerangPathOffsets[i - 1][0];
+        gBoomerangPathPoints[i][1] = obj->target->part->homeZ / 0x100 + gBoomerangPathOffsets[i - 1][1];
     }
-    init_anim_record(gBuildAnimRecord, gPartsNodePosTable, 5, 0x300);
-    obj->state = obj_poll_buffer_or_free;
+    init_anim_record(gActorSplinePath, gBoomerangPathPoints, 5, 0x300);
+    obj->state = boomerang_loop_fly;
 }
 
-extern s32 gSplineTrackX;
-extern s32 gSplineTrackZ;
+extern s32 gBoomerangPathX;
+extern s32 gBoomerangPathZ;
 
-/* Moves the object along its spline path: while poll_spline_path has a point (gSplineTrackX/E64), takes it as the
-   object's position and offsets the camera-relative position; when the path is done, frees its record (gBuildAnimRecord)
-   and switches the object to its timer motion. */
-void obj_poll_buffer_or_free(struct Actor *obj)
+void boomerang_loop_fly(struct Actor *obj)
 {
     s32 pos[3];
 
     obj->sprite->rotation += 0x1000;
-    if (poll_spline_path(gBuildAnimRecord, &gSplineTrackX, &gSplineTrackZ) == 1)
+    if (poll_spline_path(gActorSplinePath, &gBoomerangPathX, &gBoomerangPathZ) == 1)
     {
-        obj->posX = gSplineTrackX;
-        obj->posZ = gSplineTrackZ;
+        obj->posX = gBoomerangPathX;
+        obj->posZ = gBoomerangPathZ;
         pos[0] = obj->posX / 0x100;
         pos[1] = obj->posY / 0x100;
         pos[2] = obj->posZ / 0x100 + 0x20;
@@ -552,33 +435,24 @@ void obj_poll_buffer_or_free(struct Actor *obj)
     }
     else
     {
-        heap_free_b(gBuildAnimRecord);
+        heap_free_b(gActorSplinePath);
         obj->timer = 0;
-        obj->state = obj_timer_start_motion;
+        obj->state = boomerang_loop_turn;
     }
 }
 
-/* Each frame advances the pose's rotation by 0x1000 and counts obj->timer down. When it runs out, the object
- * moves to its part's target at speed 0x900 from 0, makes the target absolute and moves on to
- * obj_wait_flag_then_cull. */
-void obj_timer_start_motion(struct Actor *obj)
+void boomerang_loop_turn(struct Actor *obj)
 {
     obj->sprite->rotation += 0x1000;
     if (--obj->timer <= 0)
     {
-        MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x900);
-        obj->state = obj_wait_flag_then_cull;
+        MOVE_HOME(obj, 0x900);
+        obj->state = boomerang_loop_return;
     }
 }
 
-/*
- * Spinning object (pose->rotation turns 0x1000 a frame) that waits while it is below 8 px of height and its
- * timer runs; then it slides with x speed velocity.x (subtracted from posX), keeping posY on the line through
- * (targetX, targetY) with slope dy / dx. Above 8 px it rises or falls by velocity.y under gravity 0x2C.
- * Within 0x5E px of the owner's part target it brakes and turns back (speed down 0x19 a frame, to -0x280 at
- * most). Once it passes targetX, its part's attacker is set and the object is released. (24.8 fixed point.)
- */
-void obj_wait_then_slide_and_finish(struct Actor *obj)
+/* Slows down in front of the hero until it flies back; body.timer tells the Bro that it is there. */
+void boomerang_fly_straight(struct Actor *obj)
 {
     obj->sprite->rotation += 0x1000;
     if (obj->posZ <= 0x7FF && obj->timer != 0)
@@ -610,11 +484,7 @@ void obj_wait_then_slide_and_finish(struct Actor *obj)
     }
 }
 
-/* Spinning object (pose->rotation turns 0x1000 a frame) sliding left with x speed velocity.x, keeping posY on
- * the line through (targetX, targetY) with slope dy / dx and sinking 0xE6 a frame down to 8 px. Within 0x5E
- * px of the owner's part target it brakes (speed down 0x11 a frame). At 64 px from the left it gets a y speed
- * velocity.y of 0x60 towards y = 0x68 px and turns back in obj_move_step_d. (24.8 fixed point.) */
-void obj_move_step_c(struct Actor *obj)
+void boomerang_fly_out(struct Actor *obj)
 {
     s32 x;
 
@@ -641,15 +511,12 @@ void obj_move_step_c(struct Actor *obj)
         {
             obj->work.velocity.y = 0x60;
         }
-        obj->state = obj_move_step_d;
+        obj->state = boomerang_turn;
     }
 }
 
-/* One frame of the glide's last leg: turns the pose's angle (rotation), moves the actor by its horizontal
- * speed (velocity.x, slowing by 0x11 a frame) and its vertical speed (velocity.y). Once posX passes 0x4000 it
- * sets dx/dy to the per-step fraction of the path from the base to the target and hands over to
- * obj_glide_step_finish. */
-void obj_move_step_d(struct Actor *obj)
+/* On the left it changes to the row of the other hero. */
+void boomerang_turn(struct Actor *obj)
 {
     obj->sprite->rotation += 0x1000;
     obj->posX -= obj->work.velocity.x;
@@ -659,15 +526,11 @@ void obj_move_step_d(struct Actor *obj)
     {
         obj->u.dx = (obj->targetX - obj->baseX) / 0x100;
         obj->dy = (obj->targetY - obj->baseY) / 0x100;
-        obj->state = obj_glide_step_finish;
+        obj->state = boomerang_fly_back;
     }
 }
 
-/* One glide frame of the final stretch of a flight: spins the pose (rotation += 0x1000), moves the object
- * left by velocity.x, which shrinks by 0x11 each frame, and puts its y on the line through the target (slope
- * dy/dx). It rises 0xE6 a frame while it is at or below 0xFFF. Once it is past the target's x, the part is
- * marked done (attacker = 1) and the object is released. */
-void obj_glide_step_finish(struct Actor *obj)
+void boomerang_fly_back(struct Actor *obj)
 {
     obj->sprite->rotation += 0x1000;
     obj->posX -= obj->work.velocity.x;
@@ -684,9 +547,7 @@ void obj_glide_step_finish(struct Actor *obj)
     }
 }
 
-/* Advances the pose's 16-bit angle by 0x1000 each frame. The index-zero object marks its part as done
- * (attacker = 1) and is released. */
-void obj_wait_flag_then_cull(struct Actor *obj)
+void boomerang_loop_return(struct Actor *obj)
 {
     obj->sprite->rotation += 0x1000;
     if (obj->motionLeft == 0)
@@ -696,10 +557,7 @@ void obj_wait_flag_then_cull(struct Actor *obj)
     }
 }
 
-/* Counts down obj->timer while the actor waits. On the last frame (timer 1) it stops song 0x117 and
- * starts the leave action (7, or 0xB when aim.variant is set); before that it plays the waiting action (8,
- * or 0xC when aim.variant is set). Then the state moves on to parts_obj_pose_active_idle. */
-void obj_wait_then_state_5619(struct Actor *obj)
+void boomerang_bro_throw_wait(struct Actor *obj)
 {
     s16 frames = obj->timer;
 
@@ -726,13 +584,11 @@ void obj_wait_then_state_5619(struct Actor *obj)
         {
             sprite_set_action(obj, 0xC, 0, 0);
         }
-        obj->state = parts_obj_pose_active_idle;
+        obj->state = boomerang_bro_throw_catch;
     }
 }
 
-/* State: once the pose's animation has ended, starts action 5, or action 9 when aim.variant is set, then goes
- * on to parts_obj_spawn_child_b. */
-void obj_pose_active_action5_or_9(struct Actor *obj)
+void boomerang_bro_throw_swing(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -744,32 +600,27 @@ void obj_pose_active_action5_or_9(struct Actor *obj)
         {
             sprite_set_action(obj, 9, 0, 0);
         }
-        obj->state = parts_obj_spawn_child_b;
+        obj->state = boomerang_bro_throw_release;
     }
 }
 
-u32 obj_check_flag_a0_zero(struct Actor *obj)
+u32 boomerang_bro_throw_straight(struct Actor *obj)
 {
-    /* Clear aim.variant, then record whether the owner's part has no slot (-1) in
-       aim.hero, and move the object on to parts_obj_wait_ready_action2. Returns 1. */
     obj->work.aim.variant = 0;
     SET_ATTACKED_HERO(obj->work.aim.hero, obj);
-    obj->state = parts_obj_wait_ready_action2;
+    obj->state = boomerang_bro_throw_start;
     return 1;
 }
 
-/* Sets aim.variant to 1 and aim.hero to 0 when the owner part has no link slot (slot == -1), otherwise
- * to 1; then waits in parts_obj_wait_ready_action2. Always returns 1. */
-u32 obj_check_flag_a0_one(struct Actor *obj)
+u32 boomerang_bro_throw_wide(struct Actor *obj)
 {
     obj->work.aim.variant = 1;
     SET_ATTACKED_HERO(obj->work.aim.hero, obj);
-    obj->state = parts_obj_wait_ready_action2;
+    obj->state = boomerang_bro_throw_start;
     return 1;
 }
 
-/* While the object's animation has ended, plays sprite action 0 and moves it to enemy_go_home_when_there. */
-void parts_obj_pose_active_idle(struct Actor *obj)
+void boomerang_bro_throw_catch(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -778,21 +629,16 @@ void parts_obj_pose_active_idle(struct Actor *obj)
     }
 }
 
-/* Once the world is free (is_state_busy() is 0), plays sprite action 2 and moves on to
- * obj_active_place_then_wait. */
-void parts_obj_wait_ready_action2(struct Actor *obj)
+void boomerang_bro_throw_start(struct Actor *obj)
 {
     if (is_state_busy() == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = obj_active_place_then_wait;
+        obj->state = boomerang_bro_throw_show_hero;
     }
 }
 
-/* State: once obj's animation ends, starts action 3, spawns effect 0xEDB where obj is and effect 0xEEA 0x30
- * px right of its owner's part target (0x48 px above obj), sets the timer to 0x4A, plays sound 0x10C and goes
- * on to obj_timer_spawn_child_a. */
-void obj_pose_active_place_sprite_a(struct Actor *obj)
+void oucher_glass_drop_raise(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -802,16 +648,12 @@ void obj_pose_active_place_sprite_a(struct Actor *obj)
         effect_spawn_at(0xEEA, obj->target->part->homeX / 0x100 + 0x30, obj->target->part->homeY / 0x100,
                         obj->baseZ / 0x100 + 0x48, obj);
         obj->timer = 0x4A;
-        play_sound(0x10C, -1); /* plays sound 0x10C */
-        obj->state = obj_timer_spawn_child_a;
+        play_sound(0x10C, -1);
+        obj->state = oucher_glass_drop_release;
     }
 }
 
-/* Counts the timer down; when it runs out, switches to action 4 and throws a child sprite (kind 0x40DC)
-   from 0x30 px right of the owner's target point, 0x48 px above this object. The child takes over the
-   parent's handlers and owner, arcs left towards its own spawn point (obj_move_place_cull) and the parent
-   plays song 0x10F (play_sound queues a song; -1 keeps the volume) and waits without a sprite. */
-void obj_timer_spawn_child_a(struct Actor *obj)
+void oucher_glass_drop_release(struct Actor *obj)
 {
     struct Actor *child;
 
@@ -826,20 +668,15 @@ void obj_timer_spawn_child_a(struct Actor *obj)
     child->handler68 = actor_end_attack;
     share_attack(child, obj);
     obj_list_push_default(child);
-    child->handlers[2] = obj_lookup_slot_then_state_bc0;
+    child->handlers[2] = glass_drop_hit_by_hammer;
     child->targetX = child->baseX;
     child->targetZ = child->baseZ;
-    child->state = obj_move_place_cull;
+    child->state = glass_drop_fall;
     play_sound(0x10F, -1);
-    obj->state = obj_no_sprite_idle_b;
+    obj->state = oucher_glass_drop_wait;
 }
 
-/* Counts the timer down; when it runs out, spawns a child sprite (kind 0x40DD) at the owner's
-   target point, 2 px lower, at this object's height and facing its way. The child takes over the
-   parent's handlers and owner and, 8 frames after its pose ends, starts its effect
-   (obj_timer_spawn_effect_place); the parent plays sound 0x8C (play_sound queues a song; -1
-   keeps the volume) and waits for the child to go (obj_no_sprite_idle). */
-void obj_timer_spawn_child_b(struct Actor *obj)
+void oucher_glass_spout_release(struct Actor *obj)
 {
     struct Actor *child;
 
@@ -853,15 +690,12 @@ void obj_timer_spawn_child_b(struct Actor *obj)
     share_attack(child, obj);
     obj_list_push_default(child);
     child->timer = 8;
-    child->state = obj_timer_spawn_effect_place;
+    child->state = glass_spout_rise;
     play_sound(0x8C, -1);
-    obj->state = obj_no_sprite_idle;
+    obj->state = oucher_glass_spout_wait;
 }
 
-/* While the pose's animation has ended, counts the object's timer down; when it runs out, plays action 1,
- * spawns the placement effects, hands the object to obj_lookup_place_cull and moves to
- * obj_pose_active_effect_b. */
-void obj_timer_spawn_effect_place(struct Actor *obj)
+void glass_spout_rise(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -869,16 +703,14 @@ void obj_timer_spawn_effect_place(struct Actor *obj)
         {
             sprite_set_action(obj, 1, 0, 0);
             gEffectFollower = actor_spawn_hitbox(obj, 0x14F2);
-            obj->handlers[1] = obj_lookup_place_cull;
+            obj->handlers[1] = glass_spout_jumped_low;
             effect_spawn_at(0xF16, BASE_PX(obj), obj);
-            obj->state = obj_pose_active_effect_b;
+            obj->state = glass_spout_grow;
         }
     }
 }
 
-/* Checks the object's contact (jump_contact_check). If there is none, spawns effect 0xF24 at the object's
-   base position, releases the object and puts it in its finish pose. Returns the contact result. */
-s32 obj_lookup_place_cull(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 glass_spout_jumped_low(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 contact = jump_contact_check(obj);
 
@@ -886,13 +718,12 @@ s32 obj_lookup_place_cull(struct Actor *obj, struct Actor *partner, s32 kind)
     {
         effect_spawn_at(0xF24, BASE_PX(obj), obj);
         obj_release(obj);
-        obj->state = obj_pose_active_finish;
+        obj->state = glass_spout_end;
     }
     return contact;
 }
 
-/* Once the pose's animation is over, releases the object. */
-void obj_pose_active_finish(struct Actor *obj)
+void glass_spout_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -900,22 +731,18 @@ void obj_pose_active_finish(struct Actor *obj)
     }
 }
 
-/* When the object's animation has ended, plays action 2, spawns effect 0x1509 (kept in gEffectFollower) and
- * switches to the state that waits on that effect (obj_pose_active_effect_c). */
-void obj_pose_active_effect_b(struct Actor *obj)
+void glass_spout_grow(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 2, 0, 0);
         gEffectFollower = actor_spawn_hitbox(obj, 0x1509);
-        obj->handlers[1] = obj_query_part_action3;
-        obj->state = obj_pose_active_effect_c;
+        obj->handlers[1] = glass_spout_jumped_middle;
+        obj->state = glass_spout_full;
     }
 }
 
-/* Returns the object's slot if hammer_contact_check finds one. Otherwise moves the object to
-   obj_place_sprite_finish_b and returns 0. */
-s32 obj_lookup_slot_then_state_bc0(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 glass_drop_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 slot = hammer_contact_check(obj, partner, kind);
 
@@ -923,14 +750,12 @@ s32 obj_lookup_slot_then_state_bc0(struct Actor *obj, struct Actor *partner, s32
     {
         return slot;
     }
-    obj->state = obj_place_sprite_finish_b;
+    obj->state = glass_drop_burst;
     return 0;
 }
 
-/* Moves a dropping object one frame: it drifts left (posX -= 0xE6) and its height falls with the square
-   of its horizontal distance to targetX (17 per px squared). Once the height reaches 2047 or below it
-   spawns effect 0xF08 at its base position and is released. */
-void obj_move_place_cull(struct Actor *obj)
+/* The path is a parabola in x. */
+void glass_drop_fall(struct Actor *obj)
 {
     s32 dxPx;
     s32 height;
@@ -949,8 +774,7 @@ void obj_move_place_cull(struct Actor *obj)
     }
 }
 
-/* State handler: once the object's child is gone, resets its sprite action and moves to enemy_go_home_when_there. */
-void obj_no_sprite_idle(struct Actor *obj)
+void oucher_glass_spout_wait(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
@@ -959,12 +783,7 @@ void obj_no_sprite_idle(struct Actor *obj)
     }
 }
 
-#define EFFECT_ACTIVE_BURST 0x230A /* effect_spawn_at type played when the object's place is reached */
-
-/* Effect 0x151D spawned by obj_pose_active_effect_c; the effect's object is kept here. */
-
-/* Once the object has no child left, plays sprite action 0 (idle) and moves it to enemy_go_home_when_there. */
-void obj_no_sprite_idle_b(struct Actor *obj)
+void oucher_glass_drop_wait(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
@@ -973,94 +792,78 @@ void obj_no_sprite_idle_b(struct Actor *obj)
     }
 }
 
-/* Part step: hands the object over to obj_wait_ready_action2_c and reports 1 (done). */
-s32 obj_part_step_wait_ready_c(struct Actor *obj)
+s32 oucher_glass_spout(struct Actor *obj)
 {
-    obj->state = obj_wait_ready_action2_c;
+    obj->state = oucher_glass_spout_start;
     return 1;
 }
 
-/* Part step: hands a gliding object to glide_obj_wait_ready_action2 and reports the step done (1). */
-s32 glide_obj_part_step_wait_ready(struct Actor *obj)
+s32 oucher_glass_drop(struct Actor *obj)
 {
-    obj->state = glide_obj_wait_ready_action2;
+    obj->state = oucher_glass_drop_start;
     return 1;
 }
 
-/* Queries contact for obj; when there is none (result 0), switches the sprite to action 3 and moves on to
- * obj_pose_active_finish. Returns the query result. */
-s32 obj_query_part_action3(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 glass_spout_jumped_middle(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     s32 result = jump_contact_check(obj, partner, kind);
     if (result == 0)
     {
         sprite_set_action(obj, 3, 0, 0);
-        obj->state = obj_pose_active_finish;
+        obj->state = glass_spout_end;
     }
     return result;
 }
 
-/* Once the pose's animation has ended, switches to sprite action 3, starts effect 0x151D (kept in
- * gEffectFollower), makes the contact query the object's handler and moves on to obj_pose_active_finish. */
-void obj_pose_active_effect_c(struct Actor *obj)
+void glass_spout_full(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
         gEffectFollower = actor_spawn_hitbox(obj, 0x151D);
-        obj->handlers[1] = obj_query_contact;
-        obj->state = obj_pose_active_finish;
+        obj->handlers[1] = glass_spout_jumped_high;
+        obj->state = glass_spout_end;
     }
 }
 
-/* Finishes a placed sprite: sets slot 0xAD to -1, spawns effect 0xEFF at the object's tile
-   position (base x/y/h in 8.8 fixed point, shifted down to whole units), then frees the object. */
-void obj_place_sprite_finish_b(struct Actor *obj)
+void glass_drop_burst(struct Actor *obj)
 {
     play_sound(0xAD, -1);
     effect_spawn_at(0xEFF, BASE_PX(obj), obj);
     obj_release(obj);
 }
 
-/* Chain step: once the object is no longer busy, plays animation action 2 and moves to
- * obj_active_place_wait. */
-void obj_wait_ready_action2_c(struct Actor *obj)
+void oucher_glass_spout_start(struct Actor *obj)
 {
     if (!is_state_busy())
     {
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = obj_active_place_wait;
+        obj->state = oucher_glass_spout_raise;
     }
 }
 
-/* Waits until the world is free (is_state_busy() is 0), then starts the ready action (2) on the
- * glide object and moves its state on to obj_pose_active_place_sprite_a. */
-void glide_obj_wait_ready_action2(struct Actor *obj)
+void oucher_glass_drop_start(struct Actor *obj)
 {
     if (!is_state_busy())
     {
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = obj_pose_active_place_sprite_a;
+        obj->state = oucher_glass_drop_raise;
     }
 }
 
-/* Contact handler for an object: passes the jump_contact_check result for the other object and kind back to the
- * caller. */
-s32 obj_query_contact(struct Actor *obj, struct Actor *other, s32 kind)
+s32 glass_spout_jumped_high(struct Actor *obj, struct Actor *other, s32 kind)
 {
     return jump_contact_check(obj, other, kind);
 }
 
-/* Once the object's animation has ended, switches it to sprite action 3, plays the burst effect, sets a
- * 0x4A-frame timer, clears slot 0x119 and moves on to obj_timer_spawn_child_b. */
-void obj_active_place_wait(struct Actor *obj)
+void oucher_glass_spout_raise(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
-        effect_spawn_at(EFFECT_ACTIVE_BURST, BASE_PX(obj), obj);
+        effect_spawn_at(0x230A, BASE_PX(obj), obj);
         obj->timer = 0x4A;
         play_sound(0x119, -1);
-        obj->state = obj_timer_spawn_child_b;
+        obj->state = oucher_glass_spout_release;
     }
 }
