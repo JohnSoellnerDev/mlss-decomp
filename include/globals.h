@@ -38,7 +38,7 @@ struct World;
 
 /* EWRAM variables */
 extern struct ObjListHead gObjLists;
-extern struct ObjListHead *gModelCtx; /* the object list (gObjLists) once init_obj_09a8 set it up */
+extern struct ObjListHead *gModelCtx; /* the object list (gObjLists) once sprites_init set it up */
 extern u16 gObjSlotTable[];
 extern struct ResetInfo gResetInfo;
 
@@ -54,10 +54,10 @@ extern union SaveSlotCtl gSaveSlotCtl; /* save/session state bits */
 extern struct ScreenTimer *gCurObj;
 /* The object-list routines copied into a heap block: gSortOamNodes is the block itself and its
  * first routine (sorts the OAM nodes between the first and the last), gWriteOamNodes writes
- * the objects to OAM and returns the next OAM entry, gLinkOamNodes a third routine. */
+ * the objects to OAM and returns the next OAM entry, gClearOamNodes a third routine. */
 extern void (*gSortOamNodes)(struct OamNode *first, struct OamNode *last);
 extern u16 *(*gWriteOamNodes)(struct OamNode *list, u16 *oam);
-extern void (*gLinkOamNodes)(struct OamNode *nodes, u32 count);
+extern void (*gClearOamNodes)(struct OamNode *nodes, u32 count);
 /* The routines that draw the parts of a cell (DrawPartsFn), by the format of the parts */
 extern struct OamNode *(*gDrawPartsRoutines[])(struct OamNode *node, struct Sprite *obj, u8 **cells,
                                                s32 count, u8 *tiles, s8 *matrices, u32 nextMatrix, u8 *drawn);
@@ -86,7 +86,7 @@ extern struct GameState *gGamePtr;
 extern const struct EepromType *gSaveLayoutCurrent;
 
 /* ROM tables and data */
-extern u8 oam_nodes_link_routine[];
+extern u8 oam_nodes_clear_routine[];
 extern u8 gRamRoutinesRomEnd[];
 extern u8 var_block_routines[];
 extern u8 rle_row_draw_routine[];
@@ -120,9 +120,9 @@ extern s16 gLightShapePoints[];
 extern struct IoShadow *gBgRequestPtr; /* points at the I/O register shadows at 0x02000000 */
 extern const u32 gTableEntryRows[]; /* addresses of the banks' sprite tables */
 #define SPRITE_ENTRY(bank, index) ((const struct SpriteEntry *)(gTableEntryRows[bank] + ((index) << 2)))
-extern const union TileArchive *const gWindowData[];
-extern u16 **gPartListsA[];
-extern u16 **gPartListsB[];
+extern const union TileArchive *const gTileArchives[];
+extern u16 **gSpritePalettes[];
+extern u16 **gSpritePalettesBright[];
 extern const s16 gTileCodeOffsets[];
 extern s16 gDirVectors[];
 extern const u8 gDpadHeadingTable[];

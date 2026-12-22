@@ -102,8 +102,8 @@ void room_step_battle_star(struct Room *obj)
             task_remove(obj->entryTask, 3);
         }
         obj->entryTask = NULL;
-        load_dirty_blocks(obj, 0xFFFF, 0xFFFF);
-        set_0d80_slot(NULL, 0);
+        room_keep_palettes(obj, 0xFFFF, 0xFFFF);
+        set_vblank_handler(NULL, 0);
         DmaStop(0);
         obj->gfxState++;
         break;
@@ -118,7 +118,7 @@ void room_step_battle_star(struct Room *obj)
         }
         if (obj->callbacksPending)
         {
-            run_pending_obj_callbacks();
+            sprites_free();
             obj->callbacksPending = 0;
         }
         STORE_NEW(gBattleStarGfx, canvas_init(heap_alloc2(sizeof(struct Canvas), 0, gPointModelAnimTag, 1),
@@ -322,7 +322,7 @@ void room_run_triggers(struct Task *task)
     obj = (struct Room *)task->parent;
     if (!obj->inTransition)
     {
-        if (obj->fadeMode != 0 && !(u8)object_mode_check(obj))
+        if (obj->fadeMode != 0 && !(u8)room_fade_running(obj))
         {
             switch (obj->fadeMode)
             {
@@ -465,9 +465,9 @@ void room_run_triggers(struct Task *task)
                                 {
                                     u8 code = block_roll_drop(ent, unit->index);
 
-                                    draw_desc_with_offset(obj, ent, ent->u.block.drop, code, 0, (u8)1);
-                                    obj_build_message(obj, 0, ent->u.block.drop, ent->u.block.dropCount,
-                                                      ent->sprite->y < 0x40);
+                                    room_show_popup_above(obj, ent, ent->u.block.drop, code, 0, (u8)1);
+                                    room_build_item_message(obj, 0, ent->u.block.drop, ent->u.block.dropCount,
+                                                            ent->sprite->y < 0x40);
                                 }
                                 else
                                 {
@@ -521,7 +521,7 @@ void room_run_triggers(struct Task *task)
                             flag = 0;
                             if (!obj->together)
                                 flag = (u32) - (unit->index ^ obj->leader) >> 31; /* not the leader */
-                            obj_reset_sprites_and_state(obj, mode, unit, ent, flag);
+                            room_meet_enemy(obj, mode, unit, ent, flag);
                             obj->front->speedX = obj->front->speedY = 0;
                             if (obj->back != NULL)
                             {
@@ -619,7 +619,7 @@ void room_draw_sprites(struct Task *task)
         if (obj->iconSwap == 9)
             obj->iconSwap = 0;
     }
-    obj_list_pass_0a8c();
+    sprites_draw();
     carrier = NULL;
     rideA = obj->front;
     rideB = obj->back;

@@ -41,7 +41,7 @@ struct TransObj *trans_light_chaser_init(struct TransObj *obj, const struct Tran
     obj->u.chaser.puff = NULL;
     obj->u.chaser.phase = RANDOM(0xFF);
     obj_create_sprite(obj, 0);
-    obj->u.chaser.puff = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+    obj->u.chaser.puff = sprite_new(4, 0x5008, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->u.chaser.puff, 0x27, -1, NULL, 0);
     obj->u.chaser.puff->depth = obj->depth;
     obj->u.chaser.puff->priority.bits.prio0 = obj->priority;
@@ -109,7 +109,7 @@ u32 trans_light_chaser_update(struct TransObj *obj, struct TileRing *ground, u16
             {
                 obj->u.chaser.puff->x = obj->sprite->x;
                 obj->u.chaser.puff->y = obj->sprite->y;
-                sprite_update_cd0(obj->u.chaser.puff);
+                sprite_turn_on(obj->u.chaser.puff);
                 obj->state = LIGHT_CHASER_POOF;
                 return 0;
             }
@@ -189,7 +189,7 @@ struct TransObj *trans_sign_init(struct TransObj *obj, const struct TransSpawn *
         obj_set_sprite_kind(obj, 0x3B);
         return obj;
     }
-    obj->u.overlay.sprite = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+    obj->u.overlay.sprite = sprite_new(4, 0x5008, 0, -1, -1, -1, -1);
     if ((u8)(gGamePtr->level - 1) <= 4)
     {
         if (gGamePtr->level == 5)
@@ -201,7 +201,7 @@ struct TransObj *trans_sign_init(struct TransObj *obj, const struct TransSpawn *
     {
         sprite_set_anim(obj->u.overlay.sprite, 0x30, -1, NULL, 0);
     }
-    sprite_update_cd0(obj->u.overlay.sprite);
+    sprite_turn_on(obj->u.overlay.sprite);
     obj->u.overlay.sprite->flags.bits.hidden = 1;
 
     sprite = obj_get_sprite(obj);

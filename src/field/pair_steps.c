@@ -44,8 +44,8 @@ void bros_update(struct Room *obj)
     {
         for (i = 2; i < obj->entryCount; i++)
             obj_ride_platform(obj->entries[i], obj->entries);
-        obj_update_entities(obj);
-        process_obj_entries(obj);
+        room_step_contacts(obj);
+        room_step_entries(obj);
         for (i = 0; i < 2; i++)
             obj_ride_platform(obj->entries[i], obj->entries);
         if (obj->backApproaches)

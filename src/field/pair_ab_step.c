@@ -53,7 +53,7 @@ void bros_start_resize(struct Room *obj)
     {
         mover->action = other->action = BRO_GROW_SWING;
         if (!other->u.bro.attached->flags.bits.hidden && other->u.bro.attached->spriteId == 0x54)
-            unlink_d54(other->u.bro.attached);
+            sprite_delist(other->u.bro.attached);
         obj->soundTimer = !obj->underwater ? 0x1E : 0x14;
     }
     else
@@ -204,7 +204,7 @@ void bros_step_mini(struct Room *obj)
                         if (gParty->coins < 0x270F)
                             gParty->coins++;
                         gParty->bros[1].hp--;
-                        draw_desc_with_offset(obj, obj->front, 1, (u8)1, 0, (u8)0);
+                        room_show_popup_above(obj, obj->front, 1, (u8)1, 0, (u8)0);
                         play_sound(0x2C, -1);
                     }
                     else

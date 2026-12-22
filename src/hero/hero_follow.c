@@ -856,7 +856,7 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
 /* The bro is out of his barrel: both walk normally again. */
 void bro_end_barrel(struct Room *obj, struct FieldObj *sub)
 {
-    unlink_d54(sub->u.bro.attached);
+    sprite_delist(sub->u.bro.attached);
     obj->inAction = 0; /* inAction */
     obj->maySwitch = 1;
     obj->pairMove = PAIR_MOVE_NONE;
@@ -1643,11 +1643,11 @@ void room_switch_bro(struct Room *obj, s32 mode)
                 margin = &obj->followBottom;
             else
                 margin = &obj->jumpFollowBottom;
-            sprites_obj_set_move_target(obj, 1, 0, camX, camY - *margin, 0xC00);
+            room_start_scroll(obj, 1, 0, camX, camY - *margin, 0xC00);
         }
         else
         {
-            camera_track_entity(obj, obj->cameraTarget ^ 1, 0);
+            camera_jump_to_entry(obj, obj->cameraTarget ^ 1, 0);
         }
         obj->phase = ROOM_SWITCH_LEADER;
     }
@@ -1657,7 +1657,7 @@ void room_switch_bro(struct Room *obj, s32 mode)
 
         if (mode == 0)
             step = 0x10;
-        set_object_mode(obj, 2, step, 0, 0xFFFF, 0xFFFF);
+        room_start_fade(obj, 2, step, 0, 0xFFFF, 0xFFFF);
         obj->front->stoppedByTiles = 0;
         obj->front->followsFloor = 0;
         obj->noContacts = 1;
@@ -1712,7 +1712,7 @@ u32 bro_check_exit(struct Room *obj, struct FieldObj *other, u8 engage, u8 zoneF
                     obj->timer = 60;
                 }
 
-                set_object_mode(obj, 2, 0x10, 0, 0xFFFF, 0xFFFF);
+                room_start_fade(obj, 2, 0x10, 0, 0xFFFF, 0xFFFF);
                 obj->front->u.bro.busy = 1;
                 obj->back->u.bro.busy = 1;
                 obj->phase = ROOM_CHANGE_ROOM;

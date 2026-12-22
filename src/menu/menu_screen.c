@@ -546,8 +546,8 @@ void obj_view_frame(struct Task *task)
         {
             menu_redraw_step(view);
         }
-        update_obj_list();
-        obj_list_pass_0a8c();
+        sprites_step_anims();
+        sprites_draw();
         WRITE_OAM_NODES(oam);
         oam = draw_party_panel(view, oam);
         gSys.oamCur = oam;
@@ -855,7 +855,7 @@ struct Credits *status_obj_init(struct Credits *obj, u8 kind, const u8 *tag)
     if (tilemap != NULL)
         heap_free_a(tilemap);
     MEM_FILL(0, (void *)0x06008000, 0x7800);
-    init_obj_09a8(0, 0, 0, 0x80);
+    sprites_init(0, 0, 0, 0x80);
     gUnpackTailRoutine = NULL;
 
     obj->tilesSize = read_varlen_plus1(gLangPackedPtrs[gSysLang]);
@@ -878,21 +878,21 @@ struct Credits *status_obj_init(struct Credits *obj, u8 kind, const u8 *tag)
         obj->langMap[t] |= 0x1000;
     }
 
-    lookup_or_alloc_13b4(9, gLangEntryIds[gSys.lang], -1, 1);
+    sprite_load_tiles(9, gLangEntryIds[gSys.lang], -1, 1);
     for (g = 1; g < 19; g++)
-        lookup_or_alloc_13b4(9, gStatusLookupGroups[g], -1, 1);
+        sprite_load_tiles(9, gStatusLookupGroups[g], -1, 1);
     mask = 0;
     for (k = 0; k < 2; k++)
-        find_or_alloc_obj_slots(9, gRomObjSlotIds[k], 0, 0, 0, &mask, -1);
+        obj_palettes_load(9, gRomObjSlotIds[k], 0, 0, 0, &mask, -1);
 
     for (i = 0; i < CREDITS_SPRITES; i++)
     {
         if (i == 0)
             obj->sprites[0] =
-                create_obj_de4(9, gLangEntryIds[gSys.lang], CREDITS_SPRITE_DEFS[0].withSize, -1, -1, -1, -1);
+                sprite_new(9, gLangEntryIds[gSys.lang], CREDITS_SPRITE_DEFS[0].withSize, -1, -1, -1, -1);
         else
             obj->sprites[i] =
-                create_obj_de4(9, CREDITS_SPRITE_DEFS[i].id, CREDITS_SPRITE_DEFS[i].withSize, -1, -1, -1, -1);
+                sprite_new(9, CREDITS_SPRITE_DEFS[i].id, CREDITS_SPRITE_DEFS[i].withSize, -1, -1, -1, -1);
         sprite_set_anim(obj->sprites[i], CREDITS_SPRITE_DEFS[i].anim, -1, NULL, 0);
         obj->sprites[i]->priority.bits.prio0 = CREDITS_SPRITE_DEFS[i].prio;
         obj->sprites[i]->depth = CREDITS_SPRITE_DEFS[i].depth;
@@ -1139,7 +1139,7 @@ void status_obj_step_0a54(struct Credits *obj)
                     if (idx == 0x11)
                         sprite_set_anim(obj->sprites[0x11],
                                         (1 - test_flag(gSaveData->roomFlags, NULL, 0x297)) * 3, 0, NULL, 0);
-                    sprite_update_cd0(obj->sprites[idx]);
+                    sprite_turn_on(obj->sprites[idx]);
                     obj->sprites[idx]->palMask <<= gRomObjRecords[idx * 6 + 5]; /* paletteShift */
                     switch (idx)
                     {
@@ -1201,7 +1201,7 @@ void status_obj_step_0a54(struct Credits *obj)
                     break;
                 }
                 case CREDITS_HIDE_SPRITE:
-                    obj_release_slots(obj->sprites[obj->cue->a]);
+                    sprite_turn_off(obj->sprites[obj->cue->a]);
                     break;
                 case CREDITS_START_MUSIC:
                     music_play(0, 0x28, -1);
@@ -1392,9 +1392,9 @@ void status_obj_step_0a54(struct Credits *obj)
                             sys = &gSys;
                             bank = (obj->cue->b >> 12) - 1;
                             n = obj->cue->b & 0xFFF;
-                            obj->fadeTo[k] = (sys->gbPlayer == 1 && gPartListsA[bank] != NULL)
-                                                 ? gPartListsB[bank][n]
-                                                 : gPartListsA[bank][n];
+                            obj->fadeTo[k] = (sys->gbPlayer == 1 && gSpritePalettes[bank] != NULL)
+                                                 ? gSpritePalettesBright[bank][n]
+                                                 : gSpritePalettes[bank][n];
                             obj->fadeLeft[k] = obj->fadeFrames[k] = obj->cue->c;
                             MEM_COPY(OBJ_PALETTE(bit), obj->fadeFrom[k], 0x20);
                             break;
@@ -1487,7 +1487,7 @@ void status_obj_step_0a54(struct Credits *obj)
     }
     }
 
-    update_obj_list();
+    sprites_step_anims();
 
     tick = (gBandSlideCounter & 0x7FF) == 0;
     if (tick)
@@ -1609,7 +1609,7 @@ void status_obj_step_0a54(struct Credits *obj)
             if (poll_spline_path(&obj->path, &obj->spriteX[1], &obj->spriteY[1]) == 0)
             {
                 menu_entry_mark_2(obj->fader, 0);
-                obj_release_slots(obj->sprites[1]);
+                sprite_turn_off(obj->sprites[1]);
                 obj->secondFlight = 1;
             }
             if (obj->windowFollowsX && obj->spriteX[1] >= 0)
@@ -1704,7 +1704,7 @@ void status_obj_step_0a54(struct Credits *obj)
                         obj->spriteX[i] -= 0x80;
                     obj->spriteY[i] += 0x40;
                     if (obj->spriteY[i] > 0x77FF)
-                        obj_release_slots(obj->sprites[i]);
+                        sprite_turn_off(obj->sprites[i]);
                     break;
                 }
                 break;
@@ -1757,7 +1757,7 @@ void status_obj_step_0a54(struct Credits *obj)
                 case 6:
                     obj->spriteX[i] += 0x80;
                     if (obj->spriteX[i] > 0xF7FF)
-                        obj_release_slots(obj->sprites[i]);
+                        sprite_turn_off(obj->sprites[i]);
                     break;
                 }
                 break;
@@ -2005,7 +2005,7 @@ void gauge_oam_fill(struct Task *task)
     struct OamNode *sprite;
     s32 i;
 
-    obj_list_pass_0a8c();
+    sprites_draw();
     oamPos = gSys.oamCur;
     spark = credits->sparks;
     list = &gObjLists;
@@ -2101,7 +2101,7 @@ void status_hblank_scroll_irq(void)
 void destroy_status_obj(struct Credits *obj, u32 taskKind)
 {
     obj->task.vtable = gClassStatusObj;
-    run_pending_obj_callbacks();
+    sprites_free();
     heap_free_b(obj->textDriver);
     heap_free_b(obj->printer);
     if (obj->textBuf != NULL)

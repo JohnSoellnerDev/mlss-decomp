@@ -112,7 +112,7 @@ struct MapWindow *window_create(struct MapWindow *window, u8 kind, const u8 *tag
                          window->fader);
     window->map = map;
     map->task.parent = &window->task;
-    init_obj_09a8(0x15C0, 0, 1, 0x80);
+    sprites_init(0x15C0, 0, 1, 0x80);
     return window;
 }
 
@@ -138,12 +138,12 @@ void window_state_step(struct MapWindow *window)
         points = gWindowSpritePoints;
         for (; i < 4; i++)
         {
-            arrows[i] = create_obj_de4(0, 0x80FE, 1, -1, -1, -1, -1);
+            arrows[i] = sprite_new(0, 0x80FE, 1, -1, -1, -1, -1);
             sprite_set_anim(arrows[i], i, -1, NULL, 0);
             arrows[i]->x = points[i].x;
             arrows[i]->y = points[i].y;
         }
-        window->marker = create_obj_de4(0, 0x80FD, 1, -1, -1, -1, -1);
+        window->marker = sprite_new(0, 0x80FD, 1, -1, -1, -1, -1);
         sprite_set_anim(window->marker, 0, -1, NULL, 0);
         window->marker->priority.bits.prio0 = 2;
         set_flags_2_3(window->block);
@@ -156,7 +156,7 @@ void window_state_step(struct MapWindow *window)
             break;
         }
         set_flags_2_3(&window->fader->task);
-        sprite_update_cd0(window->marker);
+        sprite_turn_on(window->marker);
         window->scrollX = window->markerX - 0x78;
         window->scrollY = window->markerY - 0x58;
         scroll_clamp(window);
@@ -206,7 +206,7 @@ void window_state_step(struct MapWindow *window)
         if (window != NULL)
         {
             window->task.vtable = gWindowStateClass;
-            run_pending_obj_callbacks();
+            sprites_free();
             if (window->map != NULL)
             {
                 field_map_destroy(window->map, 3);
@@ -226,7 +226,7 @@ void window_state_step(struct MapWindow *window)
     }
     if ((u8)(window->task.state - 3) <= 2)
     {
-        update_obj_list();
+        sprites_step_anims();
     }
 }
 
@@ -238,35 +238,35 @@ void scene_update_sprites(struct MapWindow *window)
     window->marker->y = window->markerY - window->scrollY;
     if (window->scrollY == 0)
     {
-        obj_release_slots(window->arrows[0]);
+        sprite_turn_off(window->arrows[0]);
     }
     else
     {
-        sprite_update_cd0(window->arrows[0]);
+        sprite_turn_on(window->arrows[0]);
     }
     if (window->scrollX == window->mapWidth - SCREEN_WIDTH)
     {
-        obj_release_slots(window->arrows[1]);
+        sprite_turn_off(window->arrows[1]);
     }
     else
     {
-        sprite_update_cd0(window->arrows[1]);
+        sprite_turn_on(window->arrows[1]);
     }
     if (window->scrollY == window->mapHeight - SCREEN_HEIGHT)
     {
-        obj_release_slots(window->arrows[2]);
+        sprite_turn_off(window->arrows[2]);
     }
     else
     {
-        sprite_update_cd0(window->arrows[2]);
+        sprite_turn_on(window->arrows[2]);
     }
     if (window->scrollX == 0)
     {
-        obj_release_slots(window->arrows[3]);
+        sprite_turn_off(window->arrows[3]);
     }
     else
     {
-        sprite_update_cd0(window->arrows[3]);
+        sprite_turn_on(window->arrows[3]);
     }
 }
 
@@ -276,7 +276,7 @@ void obj_emit_oam(void)
     u16 *oam;
 
     oam = gSys.oamCur;
-    obj_list_pass_0a8c();
+    sprites_draw();
     WRITE_OAM_NODES(oam);
     gSys.oamCur = oam;
 }
@@ -436,7 +436,7 @@ void scroll_clamp(struct MapWindow *window)
 void window_free(struct MapWindow *window, u32 kind)
 {
     window->task.vtable = gWindowStateClass;
-    run_pending_obj_callbacks();
+    sprites_free();
     if (window->map != NULL)
     {
         field_map_destroy(window->map, 3);
@@ -651,12 +651,12 @@ struct OptionsMenu *textbox_open(struct OptionsMenu *menu, u8 prio, const u8 *ta
     {
         heap_free_a(buf);
     }
-    init_obj_09a8(0x3000, 8, 0, 0x80);
-    menu->cursor = create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
+    sprites_init(0x3000, 8, 0, 0x80);
+    menu->cursor = sprite_new(5, 0x6005, 1, -1, -1, -1, -1);
     sprite_set_anim(menu->cursor, 0, -1, NULL, 0);
     if (mode == 0)
     {
-        sprite_update_cd0(menu->cursor);
+        sprite_turn_on(menu->cursor);
         menu->cursor->x = 0x28;
         menu->cursor->y = 0x2F;
     }
@@ -920,7 +920,7 @@ void textbox_task_step(struct OptionsMenu *menu)
                     menu->task.state = OPTIONS_SAVE_ERROR;
                 }
                 play_sound(0x60, -1);
-                obj_release_slots(menu->cursor);
+                sprite_turn_off(menu->cursor);
                 break;
             }
             if (gSys.keys[0].fired & 0x40)
@@ -948,7 +948,7 @@ void textbox_task_step(struct OptionsMenu *menu)
         menu->cursor->x = 0x58;
         menu->cursor->y = menu->lang * 18 + 0x2F;
         if (menu->languageOnly)
-            sprite_update_cd0(menu->cursor);
+            sprite_turn_on(menu->cursor);
         break;
 
     case OPTIONS_EASY_SLEEP_INFO:
@@ -1094,7 +1094,7 @@ void textbox_task_step(struct OptionsMenu *menu)
             if (menu != NULL)
             {
                 menu->task.vtable = gDescTextbox;
-                run_pending_obj_callbacks();
+                sprites_free();
                 if (menu->oamTask != NULL)
                     task_remove(menu->oamTask, 3);
                 if (menu->windowMap != NULL)
@@ -1122,7 +1122,7 @@ void textbox_task_step(struct OptionsMenu *menu)
         if (menu != NULL)
         {
             menu->task.vtable = gDescTextbox;
-            run_pending_obj_callbacks();
+            sprites_free();
             if (menu->oamTask != NULL)
                 task_remove(menu->oamTask, 3);
             if (menu->windowMap != NULL)
@@ -1144,7 +1144,7 @@ void textbox_task_step(struct OptionsMenu *menu)
         scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, gTagSceneObj, 0);
         return;
     }
-    update_obj_list();
+    sprites_step_anims();
 }
 
 /* Takes over the menu's settings into the system block and the save image and writes the image to the
@@ -1388,7 +1388,7 @@ void textbox_emit_oam(struct Task *task)
             break;
         }
     }
-    obj_list_pass_0a8c();
+    sprites_draw();
     WRITE_OAM_NODES(oam);
     if (!menu->languageOnly)
     {
@@ -1513,11 +1513,11 @@ struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, co
     {
         heap_free_a(map);
     }
-    init_obj_09a8(0x2000, 8, 0, 0);
-    sprite = create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
+    sprites_init(0x2000, 8, 0, 0);
+    sprite = sprite_new(5, 0x6005, 1, -1, -1, -1, -1);
     screen->cursor = sprite;
     sprite_set_anim(sprite, 0, -1, NULL, 0);
-    sprite_update_cd0(screen->cursor);
+    sprite_turn_on(screen->cursor);
     screen->cursor->x = gLangSpriteAttr[(gSys.lang * 2) + 1];
     screen->cursor->y = 0x5A;
     if (gSys.gbPlayer == 0)
@@ -1602,7 +1602,7 @@ void textbox_free(struct FormatScreen *screen, u32 taskKind)
     if (screen->printerCode)
         heap_free_a(screen->printerCode);
     heap_free_b(screen->printer);
-    run_pending_obj_callbacks();
+    sprites_free();
     gSys.oamSwap = 0;
     gSys.cpuCopy = 0;
     gSys.oamBank = 0;
@@ -1685,7 +1685,7 @@ void textbox_step(struct FormatScreen *screen)
                     textbox_place_rect(screen, gLangBoxSize[gSys.lang * 10 + 4],
                                        gLangBoxSize[gSys.lang * 10 + 5]);
                     gBgRequestPtr->outObj = 1;
-                    obj_release_slots(screen->cursor);
+                    sprite_turn_off(screen->cursor);
                     screen->task.state = FORMAT_RUN;
                 }
             }
@@ -1803,7 +1803,7 @@ void textbox_step(struct FormatScreen *screen)
         scene_create(heap_alloc2(0x4C, 0, gTagSceneObj, 0), 8, gTagSceneKind);
         return;
     }
-    update_obj_list();
+    sprites_step_anims();
 }
 
 /* Opens the notice that saving in Mario Bros. failed. */
@@ -1977,7 +1977,7 @@ void oam_emit_objects(void)
     u16 *oam;
 
     oam = gSys.oamCur;
-    obj_list_pass_0a8c();
+    sprites_draw();
     WRITE_OAM_NODES(oam);
     gSys.oamCur = oam;
 }
@@ -2012,7 +2012,7 @@ void textbox_place_anchor(struct OptionsMenu *menu, s32 w, s32 h)
 void textbox_free_disable_link(struct OptionsMenu *menu, u32 taskKind)
 {
     menu->task.vtable = gDescTextbox;
-    run_pending_obj_callbacks();
+    sprites_free();
     if (menu->oamTask != NULL)
         task_remove(menu->oamTask, 3);
     if (menu->windowMap != NULL)

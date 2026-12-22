@@ -131,7 +131,7 @@ void block_create_sprites(struct FieldObj *obj, const u16 *sprite_ids, const u16
         obj_build_sprite(obj, sprite_ids, anim_ids, codes);
         if (obj->spriteKind == 0x8000)
             return;
-        obj->u.block.pendingSprite = create_obj_de4(0, 0x8000, 0, -1, -1, -1, -1);
+        obj->u.block.pendingSprite = sprite_new(0, 0x8000, 0, -1, -1, -1, -1);
         sprite_set_anim(obj->u.block.pendingSprite, 3, -1, NULL, 0);
         if (obj->u.block.hittable)
             return;
@@ -155,7 +155,7 @@ void block_create_sprites(struct FieldObj *obj, const u16 *sprite_ids, const u16
         sel = 0x8000;
         anim = 3;
     }
-    spr = create_obj_de4(2, sel, 0, -1, -1, -1, -1);
+    spr = sprite_new(2, sel, 0, -1, -1, -1, -1);
     obj->dirMode = 0;
     obj->allDirsDrawn = 0;
     sprite_set_anim(spr, anim, -1, NULL, 0);
@@ -257,8 +257,8 @@ void block_refill(struct FieldObj *obj)
     if (*pending != NULL)
     {
         obj->u.block.look = 0;
-        unlink_d54(obj->sprite);
-        obj_queue_update(*pending);
+        sprite_delist(obj->sprite);
+        sprite_enlist(*pending);
         (*pending)->depth = obj->sprite->depth;
         (*pending)->priority.bits.prio0 = obj->sprite->priority.bits.prio0;
         (*pending)->priority.bits.prio1 = obj->sprite->priority.bits.prio1;
@@ -269,7 +269,7 @@ void block_refill(struct FieldObj *obj)
         obj->sprite = swap;
         if (obj->visible)
             return;
-        unlink_d54(swap);
+        sprite_delist(swap);
     }
     else
     {
@@ -293,8 +293,8 @@ void block_use_up(struct FieldObj *obj)
     pending = &obj->u.block.pendingSprite;
     if (*pending != NULL)
     {
-        unlink_d54(obj->sprite);
-        obj_queue_update(*pending);
+        sprite_delist(obj->sprite);
+        sprite_enlist(*pending);
         (*pending)->depth = obj->sprite->depth;
         (*pending)->priority.bits.prio0 = obj->sprite->priority.bits.prio0;
         (*pending)->priority.bits.prio1 = obj->sprite->priority.bits.prio1;
@@ -358,6 +358,6 @@ void block_start_bump(struct FieldObj *obj)
 void block_show_sprite(struct FieldObj *obj)
 {
     obj->visible = 1;
-    obj_queue_update(obj->sprite);
+    sprite_enlist(obj->sprite);
     obj->shadow = 7;
 }

@@ -75,7 +75,7 @@ u32 obj_anim_fall_step(struct SlideSprite *title)
         title->sprite->x = title->x >> 8;
         if (title->x < (240 << 8))
             return 0;
-        release_obj_131c(title->sprite);
+        sprite_delete(title->sprite);
         title->sprite = NULL;
         return 2;
     }
@@ -87,7 +87,7 @@ u32 obj_anim_fall_step(struct SlideSprite *title)
    (state 1). */
 void obj_create_sprite_record(struct SlideSprite *title)
 {
-    title->sprite = create_obj_de4(4, 0x5005, 1, -1, -1, -1, -1);
+    title->sprite = sprite_new(4, 0x5005, 1, -1, -1, -1, -1);
     switch (gSys.lang)
     {
     case 0:
@@ -109,7 +109,7 @@ void obj_create_sprite_record(struct SlideSprite *title)
         sprite_set_anim(title->sprite, 0x1B, -1, NULL, 0);
         break;
     }
-    sprite_update_cd0(title->sprite);
+    sprite_turn_on(title->sprite);
     title->sprite->x = title->x >> 8;
     title->sprite->y = title->y >> 8;
     title->state = 1;
@@ -1164,7 +1164,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
             for (j = 0; j < 3; j++)
             {
                 if ((digit = c->digits[j]) != NULL)
-                    release_obj_131c(digit);
+                    sprite_delete(digit);
             }
             heap_free_b(counter);
         }
@@ -1693,7 +1693,7 @@ void obj_release_child(struct SlideSprite *title, u32 flags)
 {
     if (title->sprite != NULL)
     {
-        release_obj_131c(title->sprite);
+        sprite_delete(title->sprite);
     }
     if (flags & 1)
     {
@@ -1799,7 +1799,7 @@ void obj_release_all(struct DigitCounter *counter, u32 flags)
     {
         if (counter->digits[i] != NULL)
         {
-            release_obj_131c(counter->digits[i]);
+            sprite_delete(counter->digits[i]);
         }
     }
     if (flags & 1)
@@ -2098,7 +2098,7 @@ void set_class_e100(struct TransObj *obj, u32 flags)
     obj->klass = &gClassE100;
     if (obj->u.overlay.sprite != NULL)
     {
-        release_obj_131c(obj->u.overlay.sprite);
+        sprite_delete(obj->u.overlay.sprite);
         obj->u.overlay.sprite = NULL;
     }
     obj_reset(obj, flags);
@@ -2405,7 +2405,7 @@ void obj_reset_e280(struct TransObj *obj, u32 flags)
     obj->klass = &gClassE280;
     if (obj->u.drop.dust != NULL)
     {
-        release_obj_131c(obj->u.drop.dust);
+        sprite_delete(obj->u.drop.dust);
         obj->u.drop.dust = NULL;
     }
     obj_reset(obj, flags);
@@ -2422,9 +2422,9 @@ struct TransObj *obj_create_e280(struct TransObj *obj, const struct TransSpawn *
     obj->u.drop.dust = NULL;
     obj->u.drop.shadow = NULL;
     obj_create_sprite_c0(obj);
-    obj->u.drop.dust = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+    obj->u.drop.dust = sprite_new(4, 0x5008, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->u.drop.dust, 0x1B, -1, NULL, 0);
-    sprite_update_cd0(obj->u.drop.dust);
+    sprite_turn_on(obj->u.drop.dust);
     obj->u.drop.dust->flags.bits.hidden = 1;
     return obj;
 }
@@ -2464,7 +2464,7 @@ void obj_reset_e2c0(struct TransObj *obj, u32 flags)
     obj->klass = &gClassE2c0;
     if (obj->u.drop.dust != NULL)
     {
-        release_obj_131c(obj->u.drop.dust);
+        sprite_delete(obj->u.drop.dust);
         obj->u.drop.dust = NULL;
     }
     obj_reset(obj, flags);
@@ -2483,9 +2483,9 @@ struct TransObj *obj_create_e2c0(struct TransObj *obj, const struct TransSpawn *
     obj->u.drop.dust = NULL;
     obj->u.drop.shadow = NULL;
     obj_create_sprite(obj, 0);
-    obj->u.drop.dust = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+    obj->u.drop.dust = sprite_new(4, 0x5008, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->u.drop.dust, 0x1B, -1, NULL, 0);
-    sprite_update_cd0(obj->u.drop.dust);
+    sprite_turn_on(obj->u.drop.dust);
     obj->u.drop.dust->flags.bits.hidden = 1;
     return obj;
 }

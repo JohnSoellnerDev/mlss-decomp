@@ -353,10 +353,10 @@ void screen_view_update(struct Task *task)
         {
             if (!screen->cursor->flags.bits.hidden)
             {
-                obj_release_slots(screen->cursor);
+                sprite_turn_off(screen->cursor);
             }
             for (num = 0; num < 2; num++)
-                obj_release_slots(screen->bros[num]);
+                sprite_turn_off(screen->bros[num]);
             screen->title->y -= screen->slideStep;
             if (screen->slideMin > screen->title->y)
             {
@@ -365,9 +365,9 @@ void screen_view_update(struct Task *task)
         }
         else if (screen->layers->state == SLIDE_MOVE_RIGHT)
         {
-            obj_release_slots(screen->cursor);
+            sprite_turn_off(screen->cursor);
             for (num = 0; num < 2; num++)
-                obj_release_slots(screen->bros[num]);
+                sprite_turn_off(screen->bros[num]);
             screen->title->y += screen->slideStep;
             if (screen->slideMax < screen->title->y)
             {
@@ -384,18 +384,18 @@ void screen_view_update(struct Task *task)
                 screen->cursor->y = screen->itemRow[screen->itemList] * 0xB + 0xC;
                 if (screen->itemCount[screen->itemList] != 0)
                 {
-                    sprite_update_cd0(screen->cursor);
+                    sprite_turn_on(screen->cursor);
                 }
                 screen->bros[0]->x = 0x84;
                 screen->bros[1]->x = 0x14;
                 screen->bros[0]->y = 0x7C;
                 screen->bros[1]->y = 0x7C;
                 for (num = 0; num < 2; num++)
-                    sprite_update_cd0(screen->bros[num]);
+                    sprite_turn_on(screen->bros[num]);
                 break;
             case PAUSE_PAGE_GEAR:
                 sprite_set_anim(screen->bro, screen->gearBro + 1, 0, NULL, 0);
-                sprite_update_cd0(screen->bro);
+                sprite_turn_on(screen->bro);
                 screen->cursor->x = 0x68;
                 flag222a = test_flag(gSaveData->roomFlags, NULL, 0x222);
                 flag220 = test_flag(gSaveData->roomFlags, NULL, 0x220);
@@ -404,43 +404,43 @@ void screen_view_update(struct Task *task)
 
                 screen->cursor->y =
                     left - (u8)flag222a * 8 - (u8)flag220 * 16 + screen->gearList * (0x20 - (u8)flag222b * 8);
-                sprite_update_cd0(screen->cursor);
+                sprite_turn_on(screen->cursor);
                 break;
             case PAUSE_PAGE_STATUS:
                 sprite_set_anim(screen->bro, screen->statusBro + 1, 0, NULL, 0);
-                sprite_update_cd0(screen->bro);
+                sprite_turn_on(screen->bro);
                 break;
             case PAUSE_PAGE_MAP:
                 for (i = 0; i < 2; i++)
                 {
                     if (screen->marks[i] != NULL)
                     {
-                        sprite_update_cd0(screen->marks[i]);
+                        sprite_turn_on(screen->marks[i]);
                     }
                 }
                 if (screen->mark != NULL)
                 {
-                    sprite_update_cd0(screen->mark);
+                    sprite_turn_on(screen->mark);
                 }
                 for (j = 0; j < 4; j++)
                 {
                     if (screen->keys[j] != NULL)
                     {
-                        sprite_update_cd0(screen->keys[j]);
+                        sprite_turn_on(screen->keys[j]);
                     }
                 }
                 for (k = 0; k < 7; k++)
                 {
                     if (screen->beans[k] != NULL)
                     {
-                        sprite_update_cd0(screen->beans[k]);
+                        sprite_turn_on(screen->beans[k]);
                     }
                 }
                 if (screen->mapForm != 0xFF)
                 {
-                    setup_obj_10bc(screen->cursor, 7, langTiles[gSys.lang], 1, -1, -1, -1, -1);
+                    sprite_change(screen->cursor, 7, langTiles[gSys.lang], 1, -1, -1, -1, -1);
                     sprite_set_anim(screen->cursor, screen->mapForm, -1, NULL, 0);
-                    sprite_update_cd0(screen->cursor);
+                    sprite_turn_on(screen->cursor);
                     screen->cursor->x = 0xDA;
                     screen->cursor->y = 0xA;
                 }
@@ -448,12 +448,12 @@ void screen_view_update(struct Task *task)
             case PAUSE_PAGE_OVERVIEW:
                 if (screen->cursor->spriteId == (langTiles[gSys.lang] & 0xFFF) && screen->mapForm != 0xFF)
                 {
-                    setup_obj_10bc(screen->cursor, 5, 0x6000, 1, -1, -1, -1, -1);
+                    sprite_change(screen->cursor, 5, 0x6000, 1, -1, -1, -1, -1);
                 }
                 sprite_set_anim(screen->cursor, 0, -1, NULL, 0);
                 screen->cursor->x = 0x18;
                 screen->cursor->y = 0x46 - screen->rowCount * 8 + screen->row * 0x18;
-                sprite_update_cd0(screen->cursor);
+                sprite_turn_on(screen->cursor);
                 screen->cursor->flags.bits.hold = 0;
                 screen->cursor->flags.bits.mode = ANIM_LOOP;
                 screen->bros[0]->x = 0xCC;
@@ -461,7 +461,7 @@ void screen_view_update(struct Task *task)
                 screen->bros[0]->y = 0x50;
                 screen->bros[1]->y = 0x50;
                 for (num = 0; num < 2; num++)
-                    sprite_update_cd0(screen->bros[num]);
+                    sprite_turn_on(screen->bros[num]);
                 screen->title->flags.bits.hold = 0;
                 break;
             }
@@ -487,18 +487,18 @@ void screen_view_update(struct Task *task)
                 {
                     if (screen->tweens[j].shown)
                     {
-                        sprite_update_cd0(screen->tweens[j].sprite);
+                        sprite_turn_on(screen->tweens[j].sprite);
                     }
                     else
                     {
-                        obj_release_slots(screen->tweens[j].sprite);
+                        sprite_turn_off(screen->tweens[j].sprite);
                     }
                 }
             }
         }
 
-        update_obj_list();
-        obj_list_pass_0a8c();
+        sprites_step_anims();
+        sprites_draw();
         WRITE_OAM_NODES(oam);
         if (!(screen->layers->state % 2))
         {
@@ -566,13 +566,13 @@ u32 vram_addr_to_tile_num(u32 unused, u32 addr)
 /* Releases the object slots of the menu's cursor. */
 void release_obj_slots(struct PauseMenu *ctx)
 {
-    obj_release_slots(ctx->cursor);
+    sprite_turn_off(ctx->cursor);
 }
 
 /* Refreshes the menu's cursor. */
 void update_sprite_obj(struct PauseMenu *ctx)
 {
-    sprite_update_cd0(ctx->cursor);
+    sprite_turn_on(ctx->cursor);
 }
 
 /* Stub that always returns 0 (false / no action). */
@@ -596,13 +596,13 @@ void ensure_tween_sprite(struct PauseMenu *ctx, u8 idx, s32 spriteId)
 
     if (sprite == NULL)
     {
-        void *created = create_obj_de4((spriteId >> 12) - 1, spriteId, 1, -1, -1, -1, -1);
+        void *created = sprite_new((spriteId >> 12) - 1, spriteId, 1, -1, -1, -1, -1);
         entry->sprite = created;
         sprite_set_anim(created, 0, -1, NULL, (u32)sprite);
     }
     else
     {
-        setup_obj_10bc(sprite, (spriteId >> 12) - 1, spriteId, 1, -1, -1, -1, -1);
+        sprite_change(sprite, (spriteId >> 12) - 1, spriteId, 1, -1, -1, -1, -1);
     }
 }
 
@@ -621,7 +621,7 @@ u32 unpack_queue_empty(void)
  * entry). */
 void stats_tween_create_sprite(struct PauseMenu *stats, u8 index, s32 resourceId)
 {
-    stats->tweens[index].sprite = create_obj_de4((resourceId >> 12) - 1, resourceId, 1, -1, -1, -1, -1);
+    stats->tweens[index].sprite = sprite_new((resourceId >> 12) - 1, resourceId, 1, -1, -1, -1, -1);
 }
 
 /* Checks the palette fade that start_sub_obj started (busy). Returns 1 while

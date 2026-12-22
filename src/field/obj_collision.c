@@ -374,18 +374,18 @@ void shot_create_sprite(struct WaterShot *obj)
 
     if (!obj->active)
     {
-        obj->sprite = create_obj_de4(0, -1, 1, -1, -1, -1, -1);
+        obj->sprite = sprite_new(0, -1, 1, -1, -1, -1, -1);
         return;
     }
     spriteId = gAttachedSpriteProtoTable[obj->kind - 2];
-    find_or_alloc_obj_slots(0, 0x1004, 0, 0, 0, &paletteSlots, 0xc);
-    sprite = create_obj_de4(0, spriteId, 1, -1, -1, -1, -1);
+    obj_palettes_load(0, 0x1004, 0, 0, 0, &paletteSlots, 0xc);
+    sprite = sprite_new(0, spriteId, 1, -1, -1, -1, -1);
     obj->sprite = sprite;
     attr = gFrameAttrTable[FRAME_ATTR_8DIR_MIRRORED + obj->dir];
     anim = attr & 0x7F;
     flipped = attr >> 7;
     sprite_set_anim(sprite, anim, -1, NULL, 0);
-    obj_queue_update(obj->sprite);
+    sprite_enlist(obj->sprite);
     if (obj->startFrame != 0)
     {
         frame = obj->startFrame;
@@ -421,14 +421,14 @@ void shot_start(struct WaterShot *obj, u32 kind, struct FieldObj *src, s32 frame
     obj->kind = kind;
     kind -= 2;
     spriteId = gAttachedSpriteProtoTable[kind];
-    setup_obj_10bc(obj->sprite, 0, spriteId, 1, -1, -1, -1, -1);
+    sprite_change(obj->sprite, 0, spriteId, 1, -1, -1, -1, -1);
     sprite = obj->sprite;
     obj->dir = src->dir;
     attr = gFrameAttrTable[FRAME_ATTR_8DIR_MIRRORED + obj->dir];
     anim = attr & 0x7F;
     flipped = attr >> 7;
     sprite_set_anim(sprite, anim, -1, NULL, 0);
-    obj_queue_update(obj->sprite);
+    sprite_enlist(obj->sprite);
     if (frame != 0)
     {
         obj->startFrame = frame;

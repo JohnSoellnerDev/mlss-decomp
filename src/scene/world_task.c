@@ -41,7 +41,7 @@ extern void (*gWorldFrameFunc)(void);
 // The usual battle music (music_play)
 #define SONG_BATTLE 0xA
 
-/* Starts the battle task (start_battle_block passes its battle parameters): inserts the task,
+/* Starts the battle task (room_start_next_battle passes its battle parameters): inserts the task,
  * keeps the parameters in gWorkBuf, reseeds the random generator, resets the system's display
  * flags and makes world_init the next frame function. When the parameters' byte 2 isn't set
  * (<= 0), it comes from byte 3 of the battle's 32-byte gBattles entry, or from
@@ -113,7 +113,7 @@ void owner_release(struct Task *owner, u32 mode)
         REG_BUF_BG3VOFS = 0;
         heap_free(gWorld);
         gWorld = NULL;
-        run_pending_obj_callbacks();
+        sprites_free();
     }
     if (gWorkBuf != NULL)
     {
@@ -131,7 +131,7 @@ extern const u8 gEffectTag[];
 /*
  * Creates the world: the WorldState, then its 0x8E5C-byte work buffer. The battle's
  * parameters at the start of the old work buffer are kept (params) and copied into the state. The eight parts and the 32-byte aligned tile bank are laid out in the
- * new buffer, the state task (battle_setup_start) and per-frame tick are set, then init_obj_09a8
+ * new buffer, the state task (battle_setup_start) and per-frame tick are set, then sprites_init
  * runs and two flag bits are set in gObjLists.mode.
  */
 void world_init(void)
@@ -156,7 +156,7 @@ void world_init(void)
     gWorld->background = hdr->background;
     gWorld->opening = hdr->opening;
     gWorld->status.bits.luigiLeads = hdr->luigiLeads;
-    init_obj_09a8(0x400, 0, 0, 0xAA);
+    sprites_init(0x400, 0, 0, 0xAA);
     gObjLists.mode |= 1;
     gObjLists.mode |= 2;
 }
@@ -194,7 +194,7 @@ void world_main_frame(void)
     battle_update_sprites();
     run_task_list(&gWorld->blockingTasks);
     model_tasks_step();
-    obj_list_pass_0a8c();
+    sprites_draw();
     run_task_list(&gWorld->modelTasks);
     run_task_list(&gWorld->drawTasks);
     draw_nodes_step();
@@ -211,7 +211,7 @@ void world_main_frame(void)
         node->next = gModelCtx->oamCur;
     }
     gSys.oamCur = shadows_draw(gSys.oamCur);
-    update_obj_list();
+    sprites_step_anims();
     hammer_sprites_set_colour();
     if (gWorld->paused == 0)
     {

@@ -848,7 +848,7 @@ void sprite_show(struct Sprite *sprite)
         struct TaskNode *task;
         void (*taskFn)(struct TaskNode *);
 
-        sprite_update_cd0(sprite);
+        sprite_turn_on(sprite);
         if (slotBits != 0)
         {
             sprite->loadFlags.bits.palReady = slotBits;
@@ -985,7 +985,7 @@ void sprite_release_palettes(struct Sprite *rec)
         }
     }
 
-    obj_release_slots(rec);
+    sprite_turn_off(rec);
 }
 
 /* Takes an actor from the pool and puts it at (x, y, z) in pixels. It belongs to `parent`, if there is
@@ -1013,7 +1013,7 @@ struct Actor *actor_spawn(struct ActorPart *parent, u32 spriteId, s32 x, s32 y, 
         sprite_release_palettes(sprite);
         sprite->loadFlags.bits.ownsTiles = 0;
         sprite->loadFlags.bits.ownsTileMap = 0;
-        setup_obj_10bc(sprite, 0, id, 1, -1, -1, -1, -1);
+        sprite_change(sprite, 0, id, 1, -1, -1, -1, -1);
         sprite->loadFlags.bits.ownsTiles = 1;
         sprite->loadFlags.bits.ownsTileMap = 1;
         sprite_set_anim(sprite, 0, -1, NULL, 0);

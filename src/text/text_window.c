@@ -346,12 +346,12 @@ void *init_slot_table(struct SlotTable *table)
 
     entry = (table->entries = heap_alloc_raw(1, 0x40, gTagSlots));
     MEM_FILL(0, entry, 0x40);
-    find_or_alloc_obj_slots(7, 0x8001, 1, 0, 0, &slotMask, 0xF);
+    obj_palettes_load(7, 0x8001, 1, 0, 0, &slotMask, 0xF);
     count = SLOT_TABLE_COUNT;
     do
     {
         entry->objIndex = 0xFF;
-        obj = create_obj_de4(0, 0x8004, 1, -1, -1, -1, -1);
+        obj = sprite_new(0, 0x8004, 1, -1, -1, -1, -1);
         entry->obj = obj;
         v = 0;
         obj->priority.byte = 0;
@@ -391,7 +391,7 @@ u8 claim_table_slot(struct SlotTable *table, u8 objIndex, u8 record, u8 follow, 
             entry->inUse = 1;
             sprite_set_priorities(obj, 1);
             obj->depth = 0;
-            sprite_update_cd0(obj);
+            sprite_turn_on(obj);
             return i;
         }
     }
@@ -727,7 +727,7 @@ void text_window_open(void)
     *boxSlot = box;
     MEM_FILL(0, box, 0x34);
     text_state_alloc();
-    archive = gWindowData[7];
+    archive = gTileArchives[7];
     gfxRecord = archive->data + archive->offsets[3];
     bufSize = read_varlen_plus1(gfxRecord);
     gfxBuf = heap_alloc_raw(1, bufSize, gTagWindowBuf);
@@ -771,7 +771,7 @@ u8 slot_countdown(struct SlotTable *table, u8 idx)
         return 1;
     }
     slot = &table->entries[idx];
-    obj_release_slots(slot->obj);
+    sprite_turn_off(slot->obj);
     slot->inUse = framesLeft;
     return 0;
 }
@@ -781,7 +781,7 @@ void slot_obj_clear(struct SlotTable *table, u8 idx)
 {
     struct SlotEntry *entry = &table->entries[idx];
 
-    obj_release_slots(entry->obj);
+    sprite_turn_off(entry->obj);
     entry->inUse = 0;
 }
 

@@ -35,7 +35,7 @@ extern const u8 gSceneObjItemTag[];
 // the definition lists each kind together, first<k>/count<k> record where each kind's
 // run starts and how long it is. Then marks the leading bro (leader), notes the
 // first entry of kinds 1-3 and their total, and allocates the 8 slot objects.
-void build_scene_children(struct Room *obj, u32 def)
+void room_build_entries(struct Room *obj, u32 def)
 {
     s32 index;
     s32 slot;
@@ -157,7 +157,7 @@ extern const u8 gTagSblk[];
  * with or without 0x10) each become a sub-object in entries[]; hit blocks (0xA0 and 0xC0, solid
  * unless 0xA0) go in hits[], blocked while their story flag (0x1360 + block id) is set.
  */
-void build_object_table(struct Room *room)
+void room_build_blocks(struct Room *room)
 {
     u8 *header;
     u8 *block;
@@ -172,7 +172,7 @@ void build_object_table(struct Room *room)
     blockId = (header[2] << 8) | header[1];
     count = header[0];
     block = header - ((header[4] << 8) | header[3]);
-    room->hitCount = 0;
+    room->beanSpotCount = 0;
     for (i = 0; i < count; i++, blockId++, block += 8)
     {
         type = block[0];
@@ -193,15 +193,16 @@ void build_object_table(struct Room *room)
             break;
         case 0xA0:
         case 0xC0:
-            room->hits[room->hitCount].solid = type != 0xA0;
-            room->hits[room->hitCount].hit = test_flag(gSaveData->roomFlags, NULL, blockId + 0x1360);
-            room->hits[room->hitCount].tileX = block[1];
-            room->hits[room->hitCount].tileY = block[2];
-            room->hits[room->hitCount].tileZ = tag =
+            room->beanSpots[room->beanSpotCount].hidden = type != 0xA0;
+            room->beanSpots[room->beanSpotCount].dug =
+                test_flag(gSaveData->roomFlags, NULL, blockId + 0x1360);
+            room->beanSpots[room->beanSpotCount].tileX = block[1];
+            room->beanSpots[room->beanSpotCount].tileY = block[2];
+            room->beanSpots[room->beanSpotCount].tileZ = tag =
                 (block[3] & 0x7F) + ((((block[5] & 0x20) ? 0xFFFFFFE0 : 0) | (block[5] >> 1)) >> 3);
-            room->hits[room->hitCount].half4 = blockId;
-            room->hits[room->hitCount].data = block;
-            room->hitCount++;
+            room->beanSpots[room->beanSpotCount].flagId = blockId;
+            room->beanSpots[room->beanSpotCount].data = block;
+            room->beanSpotCount++;
             break;
         }
     }

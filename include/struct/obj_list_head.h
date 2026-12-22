@@ -45,13 +45,13 @@ struct ObjListHead
     u8 mode;
     u8 count;
     u8 oamUsed;             /* OAM nodes linked in this frame (sorted when not 0) */
-    u8 unk03;
-    u8 unk04;
-    u8 unk05;
-    u8 unk06;
+    u8 initialPalette;
+    u8 firstPalette;
+    u8 initialAffine;
+    u8 firstAffine;
     u8 filler7;
-    u16 rangeEnd;
-    u16 unk0A;
+    u16 vramEnd;
+    u16 initialVramEnd;
     u16 palSlots[16];       /* what each OBJ palette holds: 0xFFFF free, 0x1FFF lent to place_layer_tile */
     struct BlockRec *firstBlock;
     struct Sprite *first;

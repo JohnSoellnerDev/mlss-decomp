@@ -899,9 +899,9 @@ struct StackGame *obj_scene_init(struct StackGame *game, u8 prio, const u8 *tag)
                        18, 0);
     copy_map_tiles_4x2(STACK_MAP, gTileSetSourceByLang[sys_lang()][4], gTileSetSourceByLang[sys_lang()][5], 8,
                        0);
-    lookup_or_alloc_13b4(4, 0x5007, -1, 1);
-    lookup_or_alloc_14b8(4, 0x5007, -1, 1);
-    find_or_alloc_obj_slots(4, 0x5007, 0, 0, 0, &slots, -1);
+    sprite_load_tiles(4, 0x5007, -1, 1);
+    sprite_load_tile_map(4, 0x5007, -1, 1);
+    obj_palettes_load(4, 0x5007, 0, 0, 0, &slots, -1);
     drawTask = heap_alloc2(sizeof(struct MiniDrawTask), 0, gHeapTagTaskPart, 0);
     task_insert(&drawTask->task, 8, gHeapTagTaskPart);
     drawTask->task.vtable = gPartClass;
@@ -1269,7 +1269,7 @@ void obj_step_stage2(struct StackGame *game)
     obj_sync_children_pos(game->leftCatcher);
     obj_sync_children_pos(game->rightCatcher);
     mini_obj_list_place_sprites(game->objs, 0, 0);
-    update_obj_list();
+    sprites_step_anims();
 }
 
 extern const u8 gHeapTagPuff[];
@@ -1379,7 +1379,7 @@ void obj_spawn_phase(struct StackGame *game)
         obj_update_anim_pair(game->timeLeft, 0, 1);
     }
     mini_obj_list_place_sprites(game->objs, 0, 0);
-    update_obj_list();
+    sprites_step_anims();
 }
 
 /* Stage 4 of the stage object. Steps the parts and bounces, adds each chasing child's distance to
@@ -1557,7 +1557,7 @@ void obj_step_stage4(struct StackGame *game)
     obj_sync_children_pos(game->leftCatcher);
     obj_sync_children_pos(game->rightCatcher);
     mini_obj_list_place_sprites(game->objs, 0, 0);
-    update_obj_list();
+    sprites_step_anims();
 }
 
 // Halves a value, rounding toward zero.
@@ -1601,7 +1601,7 @@ void obj_tween_state(struct StackGame *game)
  * gSys.oamCur. */
 void obj_frame_callback(void)
 {
-    obj_list_pass_0a8c();
+    sprites_draw();
     WRITE_OAM_NODES(gSys.oamCur);
 }
 

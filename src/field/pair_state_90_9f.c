@@ -144,7 +144,7 @@ void bros_step_burn(struct Room *obj)
         obj->front->action++;
         obj->back->action++;
         bro_set_sprite(obj->front, obj->front->index == 0 ? BRO_SPRITE_MARIO_ZAPPED : BRO_SPRITE_LUIGI_BURNS);
-        unlink_d54(obj->back->u.bro.attached);
+        sprite_delist(obj->back->u.bro.attached);
         obj->front->animSpeed = obj->front->sprite->animSpeed = obj->animSpeed;
         obj_jump_at_speed(obj->front, 0x52C, 0x75, -1);
         play_sound(obj->front->index == 0 ? 0x11 : 0x23, -1);
@@ -253,7 +253,7 @@ void bros_step_burn(struct Room *obj)
             bro_set_sprite(obj->front, BRO_SPRITE_LUIGI);
             bro_set_sprite(obj->back, BRO_SPRITE_MARIO);
         }
-        unlink_d54(obj->back->u.bro.attached);
+        sprite_delist(obj->back->u.bro.attached);
         obj->front->animSpeed = obj->front->sprite->animSpeed = obj->animSpeed;
         obj->back->followsFloor = 0;
         if (!obj->noCombos)

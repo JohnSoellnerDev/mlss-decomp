@@ -173,12 +173,12 @@ struct GameOver *overlay_init(struct GameOver *obj, u8 kind, const u8 *tag, u8 s
     gUnpackTailRoutine = NULL;
     if (gfx != NULL)
         heap_free_a(gfx);
-    init_obj_09a8(0x4000, 0, 0, 0);
-    find_or_alloc_obj_slots(5, 0x6003, 0, 0, 0, &slots, -1);
-    find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, &slots, -1);
-    obj->cursorSprite = create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
+    sprites_init(0x4000, 0, 0, 0);
+    obj_palettes_load(5, 0x6003, 0, 0, 0, &slots, -1);
+    obj_palettes_load(5, 0x6002, 0, 0, 0, &slots, -1);
+    obj->cursorSprite = sprite_new(5, 0x6005, 1, -1, -1, -1, -1);
     sprite_set_anim(obj->cursorSprite, 0, -1, NULL, 0);
-    sprite_update_cd0(obj->cursorSprite);
+    sprite_turn_on(obj->cursorSprite);
     obj->cursorSprite->x = 0x20;
     obj->cursorSprite->y = obj->cursor * 28 + 0x31;
     zero = 0;
@@ -206,7 +206,7 @@ struct GameOver *overlay_init(struct GameOver *obj, u8 kind, const u8 *tag, u8 s
         }
         else
             id = 0x6006;
-        obj->broSprites[i] = create_obj_de4(0, id, 1, -1, -1, -1, -1);
+        obj->broSprites[i] = sprite_new(0, id, 1, -1, -1, -1, -1);
         sprite_set_anim(obj->broSprites[i], !hide ? party->sprites[i & 1].record : (i & 1), -1, NULL, 0);
         sprite_set_anim(obj->broSprites[i], obj->broSprites[i]->anim, !hide ? party->sprites[i & 1].frame : 0,
                         NULL, 0);
@@ -233,13 +233,13 @@ struct GameOver *overlay_init(struct GameOver *obj, u8 kind, const u8 *tag, u8 s
         }
         obj->hud[i] = party->sprites[i & 1].hud;
     }
-    sprite_update_cd0(obj->broSprites[obj->flags.bits.showsParty * 2]);
-    sprite_update_cd0(obj->broSprites[obj->flags.bits.showsParty * 2 + 1]);
+    sprite_turn_on(obj->broSprites[obj->flags.bits.showsParty * 2]);
+    sprite_turn_on(obj->broSprites[obj->flags.bits.showsParty * 2 + 1]);
     for (j = 0; j < 4; j++)
     {
-        obj->signs[j] = create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
+        obj->signs[j] = sprite_new(5, 0x6005, 1, -1, -1, -1, -1);
         sprite_set_anim(obj->signs[j], j + 3, -1, NULL, 0);
-        sprite_update_cd0(obj->signs[j]);
+        sprite_turn_on(obj->signs[j]);
         obj->signs[j]->x = gOverlayOamTemplate[j * 2];
         obj->signs[j]->y = gOverlayOamTemplate[j * 2 + 1];
         obj->signs[j]->flags.byte |= 0x10; /* hold */
@@ -409,7 +409,7 @@ static inline void overlay_delete(struct GameOver *obj, u32 flags)
     if (obj->textDriver != 0)
         heap_free_a(obj->textDriver);
     heap_free_b(obj->printer);
-    run_pending_obj_callbacks();
+    sprites_free();
     task_remove(&obj->task, flags);
 }
 
@@ -471,10 +471,10 @@ void overlay_update(struct GameOver *obj)
             if (obj->flags.bits.showsParty != old)
             {
                 idx = obj->flags.bits.showsParty * 2;
-                sprite_update_cd0(obj->broSprites[idx]);
-                sprite_update_cd0(obj->broSprites[(obj->flags.bits.showsParty * 2) + 1]);
-                obj_release_slots(obj->broSprites[old * 2]);
-                obj_release_slots(obj->broSprites[(old * 2) + 1]);
+                sprite_turn_on(obj->broSprites[idx]);
+                sprite_turn_on(obj->broSprites[(obj->flags.bits.showsParty * 2) + 1]);
+                sprite_turn_off(obj->broSprites[old * 2]);
+                sprite_turn_off(obj->broSprites[(old * 2) + 1]);
             }
             if (prev != obj->cursor)
             {
@@ -498,7 +498,7 @@ void overlay_update(struct GameOver *obj)
             }
             if (obj->task.parent != NULL)
             {
-                obj_teardown_subs((struct Room *)obj->task.parent, 3);
+                room_destroy((struct Room *)obj->task.parent, 3);
             }
             state_free();
             gBgRequestPtr->effect = 0;
@@ -541,7 +541,7 @@ void overlay_update(struct GameOver *obj)
             owner->tornDown = 0;
             if (owner->backup->taken)
             {
-                obj_pack_attrs(owner);
+                room_restore_backup(owner);
             }
             if (!owner->together && owner->joinsOnLeave)
             {
@@ -563,7 +563,7 @@ void overlay_update(struct GameOver *obj)
     }
     }
 
-    update_obj_list();
+    sprites_step_anims();
 }
 
 /* Draws the Game Over screen's sprites, and the bros' levels, the time, the coins and the bros' faces of the
@@ -605,7 +605,7 @@ void textbox_draw_oam(struct Task *task)
     oam = draw_two_values(oam, party->bros[0].level, party->bros[1].level, 0);
     seconds = UDIV(playTime, 60 * 60);
     oam = text_sprites_b(oam, UDIV(seconds, 60), UMOD(seconds, 60), party->coins);
-    obj_list_pass_0a8c();
+    sprites_draw();
     WRITE_OAM_NODES(oam);
     oam = draw_member_status(oam, hud[0], hud[1]);
     gSys.oamCur = oam;
@@ -628,7 +628,7 @@ void overlay_free(struct GameOver *obj, u32 flags)
         heap_free_a(obj->textDriver);
     }
     heap_free_b(obj->printer);
-    run_pending_obj_callbacks();
+    sprites_free();
     task_remove(&obj->task, flags);
 }
 
@@ -667,28 +667,28 @@ struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const u8 *tag)
     obj->drawTask = child;
     child->parent = &obj->task;
     gUnpackTailRoutine = NULL;
-    init_obj_09a8(0, 0, 0, 0x80);
+    sprites_init(0, 0, 0, 0x80);
     ((struct {
         u8 lo2 : 2;
         u8 b2 : 1;
         u8 rest : 5;
     } *)&gObjLists)
         ->b2 = 1;
-    obj->mario = create_obj_de4(2, 0x1001, 1, -1, -1, -1, -1);
+    obj->mario = sprite_new(2, 0x1001, 1, -1, -1, -1, -1);
     sprite_set_anim(obj->mario, 0xC, -1, NULL, 0);
     obj->mario->x = 0x50;
     obj->mario->y = 0xFFDD;
     obj->mario->oam.flip.x = 1;
-    obj->luigi = create_obj_de4(2, 0x1002, 1, -1, -1, -1, -1);
+    obj->luigi = sprite_new(2, 0x1002, 1, -1, -1, -1, -1);
     sprite_set_anim(obj->luigi, 0xC, -1, NULL, 0);
     obj->luigi->x = 0xA0;
     obj->luigi->y = 0xFFDD;
-    obj->developer = create_obj_de4(7, 0x814F, 1, -1, -1, -1, -1);
+    obj->developer = sprite_new(7, 0x814F, 1, -1, -1, -1, -1);
     sprite_set_anim(obj->developer, 0, -1, NULL, 0);
     obj->developer->x = 0x78;
     obj->developer->y = 0x4A;
-    lookup_or_alloc_13b4(0, 0x100D, -1, 1);
-    lookup_or_alloc_13b4(0, 0x100E, -1, 1);
+    sprite_load_tiles(0, 0x100D, -1, 1);
+    sprite_load_tiles(0, 0x100E, -1, 1);
     obj->marioX = 0x5000;
     obj->marioY = 0xFFFFDD00;
     obj->luigiX = 0xA000;
@@ -718,8 +718,8 @@ struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const u8 *tag)
     CpuFastCopy(gScenePalette, BG_PALETTE(0), 0x20);
     BG_PALETTE(0)[0] = 0x7FFF;
     gSys.bgPalDirty = 0xFFFF;
-    sprite_update_cd0(obj->mario);
-    sprite_update_cd0(obj->luigi);
+    sprite_turn_on(obj->mario);
+    sprite_turn_on(obj->luigi);
     obj->speedY = 0;
     obj->gravity = 0x75;
     obj->brosMove = 1;
@@ -784,12 +784,12 @@ void scene_step(struct LogoScene *obj)
         timer = obj->timer;
         if (timer == 0)
         {
-            obj_release_slots(obj->mario);
-            obj_release_slots(obj->luigi);
+            sprite_turn_off(obj->mario);
+            sprite_turn_off(obj->luigi);
             CpuFastCopy(gTextboxScenePalette, BG_PALETTE(0), 0x20);
             gSys.bgPalDirty = 0xFFFF;
             REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(3) | BGCNT_SCREENBASE(29);
-            sprite_update_cd0(obj->developer);
+            sprite_turn_on(obj->developer);
             obj->developer->flags.bits.hold = 1;
             obj->timer = 0x10;
             obj->task.state = DEVELOPER_FADE_IN;
@@ -836,7 +836,7 @@ void scene_step(struct LogoScene *obj)
             if (obj != NULL)
             {
                 obj->task.vtable = gSceneStepClass;
-                run_pending_obj_callbacks();
+                sprites_free();
                 if (obj->drawTask != NULL)
                     task_remove(obj->drawTask, 3);
                 task_remove(&obj->task, 3);
@@ -870,14 +870,14 @@ void scene_step(struct LogoScene *obj)
             {
                 obj->marioY = 0x5E00;
                 obj->luigiY = 0x5E00;
-                setup_obj_10bc(obj->mario, 2, 0x100D, 1, -1, -1, -1, -1);
+                sprite_change(obj->mario, 2, 0x100D, 1, -1, -1, -1, -1);
                 sprite_set_anim(obj->mario, 0, -1, NULL, 0);
-                sprite_update_cd0(obj->mario);
+                sprite_turn_on(obj->mario);
                 obj->mario->oam.flip.x ^= 1;
                 obj->mario->flags.bits.mode = ANIM_HOLD_LAST;
-                setup_obj_10bc(obj->luigi, 2, 0x100E, 1, -1, -1, -1, -1);
+                sprite_change(obj->luigi, 2, 0x100E, 1, -1, -1, -1, -1);
                 sprite_set_anim(obj->luigi, 0, -1, NULL, 0);
-                sprite_update_cd0(obj->luigi);
+                sprite_turn_on(obj->luigi);
                 obj->luigi->flags.bits.mode = ANIM_HOLD_LAST;
                 obj->brosMove = 0;
             }
@@ -889,7 +889,7 @@ void scene_step(struct LogoScene *obj)
         obj->luigi->x = obj->luigiX / 256;
         obj->luigi->y = obj->luigiY / 256;
     }
-    update_obj_list();
+    sprites_step_anims();
 }
 
 /* bg_affine_set's source and result (BgAffineSet). */
@@ -1041,15 +1041,15 @@ struct TitleScreen *scene_start_task(struct TitleScreen *obj, u32 prio, const u8
     CpuFastCopy(gMapStartBg1Map, (void *)0x0600D000, 0x1000);
     CpuFastCopy(gMapStartBg2Map, (void *)0x0600C800, 0x4E0);
     heap_free_b(block);
-    init_obj_09a8(0, 0, 0, 0);
+    sprites_init(0, 0, 0, 0);
     first = (u16 *)gMapStartFirstObjectByLang;
     code = first[gSys.lang];
     tbl = (u16 *)gMapStartObjectTable;
-    obj->sprites[TITLE_PROMPT] = create_obj_de4(0, code, tbl[1], -1, -1, -1, -1);
+    obj->sprites[TITLE_PROMPT] = sprite_new(0, code, tbl[1], -1, -1, -1, -1);
     sprite_set_anim(obj->sprites[TITLE_PROMPT], 0, -1, NULL, 0);
     for (i = 1; i < 9; i++)
     {
-        *(obj->sprites + i) = create_obj_de4(0, tbl[i * 2], tbl[(i * 2) + 1], -1, -1, -1, -1);
+        *(obj->sprites + i) = sprite_new(0, tbl[i * 2], tbl[(i * 2) + 1], -1, -1, -1, -1);
         sprite_set_anim(*(obj->sprites + i), 0, -1, NULL, 0);
     }
 
@@ -1064,7 +1064,7 @@ struct TitleScreen *scene_start_task(struct TitleScreen *obj, u32 prio, const u8
         obj->sprites[TITLE_HERO]->priority.bits.prio0 = 0;
         obj->sprites[TITLE_HERO]->priority.bits.prio1 = 1;
         obj->sprites[TITLE_HERO]->depth = 2;
-        sprite_update_cd0(obj->sprites[TITLE_HERO]);
+        sprite_turn_on(obj->sprites[TITLE_HERO]);
     }
     else
         map_obj_draw_obj_setup_sprites(obj, mode);
@@ -1105,7 +1105,7 @@ struct TitleScreen *scene_start_task(struct TitleScreen *obj, u32 prio, const u8
 
 void scene_reset_sprites(struct TitleScreen *obj)
 {
-    obj_release_slots(obj->sprites[TITLE_ZOOM2]);
+    sprite_turn_off(obj->sprites[TITLE_ZOOM2]);
     sprite_set_anim(obj->sprites[TITLE_ZOOM1], 0, 0, NULL, 0);
     obj->sprites[TITLE_ZOOM1]->x = 0x79;
     obj->sprites[TITLE_ZOOM1]->y = 0x50;
@@ -1114,7 +1114,7 @@ void scene_reset_sprites(struct TitleScreen *obj)
     obj->sprites[TITLE_ZOOM1]->priority.bits.prio0 = 0;
     obj->sprites[TITLE_ZOOM1]->priority.bits.prio1 = 0;
     obj->sprites[TITLE_ZOOM1]->depth = 2;
-    sprite_update_cd0(obj->sprites[TITLE_ZOOM1]);
+    sprite_turn_on(obj->sprites[TITLE_ZOOM1]);
     sprite_set_anim(obj->sprites[TITLE_HERO], 2, 0, NULL, 0);
     obj->sprites[TITLE_HERO]->x = 0x78;
     obj->sprites[TITLE_HERO]->y = 0x8C;
@@ -1122,7 +1122,7 @@ void scene_reset_sprites(struct TitleScreen *obj)
     obj->sprites[TITLE_HERO]->priority.bits.prio1 = 1;
     obj->sprites[TITLE_HERO]->depth = 2;
     obj->sprites[TITLE_HERO]->flags.bits.hold = 1;
-    sprite_update_cd0(obj->sprites[TITLE_HERO]);
+    sprite_turn_on(obj->sprites[TITLE_HERO]);
     obj->heroX = 0x7800;
     obj->heroY = 0x8C00;
     obj->canSkip = 0;
@@ -1154,8 +1154,8 @@ void map_obj_draw_obj_setup_sprites(struct TitleScreen *obj, u32 count)
     s32 y;
     const u8 *table;
     u8 *lang;
-    obj_release_slots(obj->sprites[TITLE_ZOOM2]);
-    obj_release_slots(obj->sprites[TITLE_PROMPT]);
+    sprite_turn_off(obj->sprites[TITLE_ZOOM2]);
+    sprite_turn_off(obj->sprites[TITLE_PROMPT]);
     i = 2;
     j = 0;
     table = gAnimTable083a8e38;
@@ -1165,13 +1165,13 @@ void map_obj_draw_obj_setup_sprites(struct TitleScreen *obj, u32 count)
         sprite_set_anim(obj->sprites[i], table[((*lang) * 3) + j], 0, NULL, 0);
         obj->sprites[i]->x = 0xB4;
         obj->sprites[i]->y = y;
-        sprite_update_cd0(obj->sprites[i]);
+        sprite_turn_on(obj->sprites[i]);
     }
 
     sprite_set_anim(obj->sprites[TITLE_CURSOR], 0xD, 0, NULL, 0);
     obj->sprites[TITLE_CURSOR]->x = 0x70;
     obj->sprites[TITLE_CURSOR]->y = (obj->cursor * 20) + 0x5C;
-    sprite_update_cd0(obj->sprites[TITLE_CURSOR]);
+    sprite_turn_on(obj->sprites[TITLE_CURSOR]);
     sprite_set_anim(obj->sprites[TITLE_ZOOM1], 0, 0, NULL, 0);
     obj->sprites[TITLE_ZOOM1]->x = 0x79;
     obj->sprites[TITLE_ZOOM1]->y = 0x50;
@@ -1180,20 +1180,20 @@ void map_obj_draw_obj_setup_sprites(struct TitleScreen *obj, u32 count)
     obj->sprites[TITLE_ZOOM1]->priority.bits.prio0 = 0;
     obj->sprites[TITLE_ZOOM1]->priority.bits.prio1 = 0;
     obj->sprites[TITLE_ZOOM1]->depth = 2;
-    sprite_update_cd0(obj->sprites[TITLE_ZOOM1]);
+    sprite_turn_on(obj->sprites[TITLE_ZOOM1]);
     sprite_set_anim(obj->sprites[TITLE_HERO], 4, 0, NULL, 0);
     obj->sprites[TITLE_HERO]->x = 0x40;
     obj->sprites[TITLE_HERO]->y = 0x8C;
     obj->sprites[TITLE_HERO]->priority.bits.prio0 = 0;
     obj->sprites[TITLE_HERO]->priority.bits.prio1 = 1;
     obj->sprites[TITLE_HERO]->depth = 2;
-    sprite_update_cd0(obj->sprites[TITLE_HERO]);
+    sprite_turn_on(obj->sprites[TITLE_HERO]);
     sprite_set_anim(obj->sprites[TITLE_ICON], ((count - 1) * 3) + 1, 0, NULL, 0);
     obj->sprites[TITLE_ICON]->x = 0x40;
     obj->sprites[TITLE_ICON]->y = 0x8C;
     obj->sprites[TITLE_ICON]->priority.bits.prio0 = 1;
     obj->sprites[TITLE_ICON]->depth = 1;
-    sprite_update_cd0(obj->sprites[TITLE_ICON]);
+    sprite_turn_on(obj->sprites[TITLE_ICON]);
     obj->iconAnim = 1;
     gBgRequestPtr->win0On = 1;
     gBgRequestPtr->win0Right = 0xF0;
@@ -1286,7 +1286,7 @@ extern const u8 gMapFadeOpenScreenTag[];
 
 void map_scene_update(struct TitleScreen *obj)
 {
-    update_obj_list();
+    sprites_step_anims();
     switch (obj->task.state)
     {
     case TITLE_FADE_IN:
@@ -1383,7 +1383,7 @@ void map_scene_update(struct TitleScreen *obj)
                             obj->sprites[TITLE_ZOOM1]->priority.bits.prio0 = 1;
                             obj->sprites[TITLE_ZOOM1]->priority.bits.prio1 = 1;
                             obj->sprites[TITLE_ZOOM1]->depth = 0;
-                            sprite_update_cd0(obj->sprites[TITLE_ZOOM1]);
+                            sprite_turn_on(obj->sprites[TITLE_ZOOM1]);
                             obj->parts[2] = 0;
                             break;
                         case 0x40:
@@ -1399,7 +1399,7 @@ void map_scene_update(struct TitleScreen *obj)
                             obj->sprites[TITLE_ZOOM2]->priority.bits.prio0 = 1;
                             obj->sprites[TITLE_ZOOM2]->priority.bits.prio1 = 1;
                             obj->sprites[TITLE_ZOOM2]->depth = 0;
-                            sprite_update_cd0(obj->sprites[TITLE_ZOOM2]);
+                            sprite_turn_on(obj->sprites[TITLE_ZOOM2]);
                             obj->parts[3] = 0;
                             break;
                         }
@@ -1411,7 +1411,7 @@ void map_scene_update(struct TitleScreen *obj)
                     {
                         sprite_set_anim(obj->sprites[TITLE_HERO], 2, 0, NULL, 0);
                         obj->sprites[TITLE_HERO]->flags.bits.hold = 1;
-                        obj_release_slots(obj->sprites[TITLE_ZOOM2]);
+                        sprite_turn_off(obj->sprites[TITLE_ZOOM2]);
                         obj->parts[0] = -1;
                         REG_BUF_BG0CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(24);
                         REG_BUF_BG0HOFS = 0;
@@ -1566,7 +1566,7 @@ void map_scene_update(struct TitleScreen *obj)
             obj->sprites[TITLE_PROMPT]->priority.bits.prio0 = 0;
             obj->sprites[TITLE_PROMPT]->priority.bits.prio1 = 0;
             obj->sprites[TITLE_PROMPT]->depth = 0;
-            sprite_update_cd0(obj->sprites[TITLE_PROMPT]);
+            sprite_turn_on(obj->sprites[TITLE_PROMPT]);
             obj->task.state = TITLE_PRESS_START;
         }
         break;
@@ -1625,7 +1625,7 @@ void map_scene_update(struct TitleScreen *obj)
                             obj->sprites[TITLE_CURSOR]->priority.bits.prio0 = 0;
                             obj->sprites[TITLE_CURSOR]->priority.bits.prio1 = 0;
                             obj->sprites[TITLE_CURSOR]->depth = 0;
-                            sprite_update_cd0(obj->sprites[TITLE_CURSOR]);
+                            sprite_turn_on(obj->sprites[TITLE_CURSOR]);
                             obj->parts[5] = 0;
                         }
                         obj->frame++;
@@ -1642,7 +1642,7 @@ void map_scene_update(struct TitleScreen *obj)
                     obj->promptY -= obj->promptSpeed;
                     if (obj->promptY > 0xAFFF)
                     {
-                        obj_release_slots(obj->sprites[TITLE_PROMPT]);
+                        sprite_turn_off(obj->sprites[TITLE_PROMPT]);
                         obj->parts[4] = -1;
                     }
                 }
@@ -1669,7 +1669,7 @@ void map_scene_update(struct TitleScreen *obj)
                                         gAnimTable083a8e38[gSys.lang * 3 + obj->row], 0, NULL, 0);
                         obj->sprites[TITLE_ENTRIES + obj->row]->x = 0xB4;
                         obj->sprites[TITLE_ENTRIES + obj->row]->y = obj->row * 20 + 0x64;
-                        sprite_update_cd0(obj->sprites[TITLE_ENTRIES + obj->row]);
+                        sprite_turn_on(obj->sprites[TITLE_ENTRIES + obj->row]);
                         if (obj->row == 0)
                         {
                             sprite_set_anim(obj->sprites[TITLE_CURSOR], 0xC, 0, NULL, 0);
@@ -1692,7 +1692,7 @@ void map_scene_update(struct TitleScreen *obj)
                         obj->sprites[TITLE_ICON]->y = 0x8C;
                         obj->sprites[TITLE_ICON]->priority.bits.prio0 = 1;
                         obj->sprites[TITLE_ICON]->depth = 1;
-                        sprite_update_cd0(obj->sprites[TITLE_ICON]);
+                        sprite_turn_on(obj->sprites[TITLE_ICON]);
                         obj->iconAnim = 0;
                         gBgRequestPtr->win0On = 1;
                         gBgRequestPtr->win0Right = 0xF0;
@@ -1775,7 +1775,7 @@ void map_scene_update(struct TitleScreen *obj)
             if (obj->record != NULL)
                 task_remove(&obj->record->task, 3);
             heap_free_b(gMapScrollBuf);
-            run_pending_obj_callbacks();
+            sprites_free();
             BG_PALETTE(0)[0] = 0x7FFF;
             gSys.bgPalDirty |= 1;
             REG_BUF_DISPCNT = 0;
@@ -1838,7 +1838,7 @@ void oam_draw_unit_markers(struct TitleRecord *obj)
     s32 j;
     s16 top;
     s16 bottom;
-    obj_list_pass_0a8c();
+    sprites_draw();
     oam = gSys.oamCur;
     lists = &gObjLists;
     if ((u8)(title->sprites[TITLE_ICON]->anim - 3) <= 2)
@@ -1907,7 +1907,7 @@ void map_scene_free(struct TitleScreen *obj, u32 kind)
         task_remove(&obj->record->task, 3);
     }
     heap_free_b(gMapScrollBuf);
-    run_pending_obj_callbacks();
+    sprites_free();
     BG_PALETTE(0)[0] = 0x7FFF;
     oldFlags = gSys.bgPalDirty;
     bits = 1;
@@ -1927,7 +1927,7 @@ void flip_oam_buffer(void)
     u16 *oam = gSys.oamCur;
 
     oam = gSys.oamCur;
-    obj_list_pass_0a8c();
+    sprites_draw();
     WRITE_OAM_NODES(oam);
     gSys.oamCur = oam;
 }
@@ -1936,7 +1936,7 @@ void flip_oam_buffer(void)
 void scene_step_free(struct LogoScene *scene, u32 kind)
 {
     scene->task.vtable = gSceneStepClass;
-    run_pending_obj_callbacks();
+    sprites_free();
     if (scene->drawTask != NULL)
     {
         task_remove(scene->drawTask, 3);

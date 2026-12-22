@@ -3,7 +3,7 @@
 
 #include "global.h"
 #include "struct/vec.h"
-#include "struct/hit_entry.h"
+#include "struct/bean_spot.h"
 #include "struct/wipe_task.h"
 #include "struct/battle_params.h"
 #include "struct/bro_button.h"
@@ -92,7 +92,7 @@ enum PairMove
     PAIR_MOVE_SURF /* on the surfboards */
 };
 
-/* What goes on in the room (Room.phase). From ROOM_LEAVE_6 on the room is left: scene_obj_update waits for
+/* What goes on in the room (Room.phase). From ROOM_LEAVE_6 on the room is left: room_update waits for
  * the fade and then starts what comes next. */
 enum RoomPhase
 {
@@ -136,7 +136,7 @@ struct RoomGfx
     u8 message[0x44]; /* the text that names an item from a block */
 };
 
-/* A copy of the game's variables (gSaveData) and of the bits at Room.maySwitch (scene_obj_return_copy) */
+/* A copy of the game's variables (gSaveData) and of the bits at Room.maySwitch (room_save_backup) */
 struct RoomBackup
 {
     u8 taken : 1;
@@ -174,12 +174,12 @@ struct Room
     u16 unkF4;
     u16 unkF6;
     /* 0xF8 */
-    u8 callbacksPending : 1; /* see run_pending_obj_callbacks */
+    u8 callbacksPending : 1; /* see sprites_free */
     u8 fromSave : 1; /* made from the save image */
     u8 unkF8_2 : 1;
     u8 unkF8_3 : 1;
     u8 firstLoad : 1; /* not left since it was made */
-    u8 keysFiltered : 1; /* apply_key_filter has run in this frame */
+    u8 keysFiltered : 1; /* room_block_keys has run in this frame */
     u8 cameraFollows : 1; /* the camera follows entries[cameraTarget] */
     u8 savedCameraFollows : 1;
     /* 0xF9 */
@@ -200,13 +200,13 @@ struct Room
     u16 restoresVolume : 1; /* the music was turned down for a menu */
     u16 messageAtBottom : 1;
     u16 messageDue : 1;
-    u16 fadeMode : 4; /* object_mode_check */
-    s32 unkFC_7 : 4;
+    u16 fadeMode : 4; /* room_fade_running */
+    s32 waveMode : 4;
     u16 restoresColour9 : 1;
     u16 unkFD_4 : 4;
     u16 savedColour9; /* colour 9 of BG palette 15 while a fade uses it */
     s16 walkSpeed; /* of the bros, 8.8 */
-    struct WipeCircle circleWipe; /* the fade modes 6 and 7 (object_setup_wipe) */
+    struct WipeCircle circleWipe; /* the fade modes 6 and 7 (room_start_circle_wipe) */
     s8 messageDelay; /* frames until the message window opens */
     u8 entryCount;
     u8 idCount;
@@ -239,7 +239,7 @@ struct Room
     u16 recordSet; /* of AreaEntry */
     u16 fadeColour; /* the backdrop while the room is faded out */
     u8 phase; /* enum RoomPhase */
-    s8 slot;
+    s8 minigame;
     /* 0x12C */
     s8 opensSaveMenu : 1;
     s8 opensMap : 1;
@@ -254,8 +254,8 @@ struct Room
     s16 shakeX; /* added to the camera's position */
     s16 shakeY;
     u8 filler132[0x134 - 0x132];
-    struct HitEntry hits[16];
-    u8 hitCount;
+    struct BeanSpot beanSpots[16];
+    u8 beanSpotCount;
     u8 filler1F5;
     u16 seqTimer;
     s8 seqIndex;

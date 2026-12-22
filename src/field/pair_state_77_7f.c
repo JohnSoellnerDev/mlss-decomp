@@ -361,7 +361,7 @@ void bros_step_sync(struct Room *obj)
                 bro_set_sprite(obj->front, BRO_SPRITE_MARIO);
                 obj->back->state = 2;
                 obj->front->state = 2;
-                unlink_d54(obj->back->u.bro.attached);
+                sprite_delist(obj->back->u.bro.attached);
                 obj->back->followsFloor = 1;
                 obj->front->speedX = obj->front->speedY = obj->back->speedX = obj->back->speedY = 0;
                 sound_stop_song(SOUND_SYNC);
@@ -405,7 +405,7 @@ void bros_step_sync(struct Room *obj)
         obj->front->state = 3;
         bro_set_sprite(obj->back, BRO_SPRITE_LUIGI);
         bro_set_sprite(obj->front, BRO_SPRITE_MARIO);
-        unlink_d54(obj->back->u.bro.attached);
+        sprite_delist(obj->back->u.bro.attached);
         sound_stop_song(SOUND_THUNDER_READY);
         sound_stop_song(SOUND_SYNC);
         if (settle == 1)

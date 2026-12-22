@@ -20,13 +20,13 @@
 
 extern u16 gObjTileBumpPtr;
 
-extern const struct AnimSet *const *const gBankRecordTablePtrs[];
-extern u8 *gPartCounts[];
+extern const struct AnimSet *const *const gAnimSets[];
+extern u8 *gSpritePaletteCounts[];
 
 /* When the object's refresh flag (flags bit 5) is set, clears it and the object's lo12 field, and if the object
  * has a unk54 link, claims its object slots again. Its lo2 field (loadFlags) is then set from the outcome: 0 when
  * the slot claim reports 2, otherwise 1 plus bit 0 of the system byte at 0x888. */
-void sprite_update_cd0(struct Sprite *obj)
+void sprite_turn_on(struct Sprite *obj)
 {
     s32 result;
 
@@ -36,8 +36,8 @@ void sprite_update_cd0(struct Sprite *obj)
         obj->flags.bits.mode = ANIM_LOOP;
         if (obj->palettes != NULL)
         {
-            result = find_or_alloc_obj_slots(obj->banks.byte >> 4, obj->paletteId, obj->gfx.bits.ownPalette,
-                                             1, 1, &obj->palMask, -1);
+            result = obj_palettes_load(obj->banks.byte >> 4, obj->paletteId, obj->gfx.bits.ownPalette, 1, 1,
+                                       &obj->palMask, -1);
             if (result == 2)
                 obj->loadFlags.bits.palReady = 0;
             else
@@ -49,9 +49,9 @@ void sprite_update_cd0(struct Sprite *obj)
 }
 
 /* Removes an object from the object list (gObjLists) on its first release (flag 0x20 marks it done).
-   Unless another object still shares its slots (find_obj_1a2c), it also frees the slot entries in gObjSlotTable that
+   Unless another object still shares its slots (sprite_find_sharer), it also frees the slot entries in gObjSlotTable that
    its slotMask covers. */
-void unlink_d54(struct Sprite *obj)
+void sprite_delist(struct Sprite *obj)
 {
     u16 *slotTable;
     s32 slotMask;
@@ -62,7 +62,7 @@ void unlink_d54(struct Sprite *obj)
     if (!obj->flags.bits.hidden)
     {
         obj->flags.bits.hidden = 1;
-        if (find_obj_1a2c(obj, 2) == NULL)
+        if (sprite_find_sharer(obj, 2) == NULL)
         {
             slotTable = gObjSlotTable;
             slotMask = obj->palMask;
@@ -108,18 +108,18 @@ static inline void init_sprite(struct Sprite *obj)
 /* The palettes of a sprite: the brighter ones on the Game Boy Player if the bank has them */
 static inline u16 *sprite_palettes(u32 bank, u32 index)
 {
-    if (gSys.gbPlayer == 1 && gPartListsA[bank] != NULL && !(OBJ_LISTS->mode & 4))
-        return gPartListsB[bank][index];
+    if (gSys.gbPlayer == 1 && gSpritePalettes[bank] != NULL && !(OBJ_LISTS->mode & 4))
+        return gSpritePalettesBright[bank][index];
     else
-        return gPartListsA[bank][index];
+        return gSpritePalettes[bank][index];
 }
 
 /* Makes a sprite from entry `index` of a bank's sprite table and appends it to the object list. An index
  * above 0xFFF names its own bank (bits 12-15, plus 1); -1 makes an empty sprite. With withTileMap only the
  * tiles of the current cell are in VRAM. -1 for tiles, vramTiles and mapSize takes as much as the sprite needs,
  * -1 for paletteId its own palettes. */
-struct Sprite *create_obj_de4(u32 bank, u32 index, u32 withTileMap, s32 tiles, s32 vramTiles, s32 mapSize,
-                              s32 paletteId)
+struct Sprite *sprite_new(u32 bank, u32 index, u32 withTileMap, s32 tiles, s32 vramTiles, s32 mapSize,
+                          s32 paletteId)
 {
     struct ObjListHead *list;
     struct Sprite *obj;
@@ -162,10 +162,10 @@ struct Sprite *create_obj_de4(u32 bank, u32 index, u32 withTileMap, s32 tiles, s
         {
             paletteBank = bank;
         }
-        set = gBankRecordTablePtrs[bank][animSetId];
-        archive = gWindowData[bank];
+        set = gAnimSets[bank][animSetId];
+        archive = gTileArchives[bank];
         src = archive->data + *(archive->offsets + tilesId);
-        paletteCount = gPartCounts[paletteBank][paletteId];
+        paletteCount = gSpritePaletteCounts[paletteBank][paletteId];
         palettes = sprite_palettes(paletteBank, paletteId);
         if (tiles == -1)
         {
@@ -195,7 +195,7 @@ struct Sprite *create_obj_de4(u32 bank, u32 index, u32 withTileMap, s32 tiles, s
         if (mapSize == -1)
             mapSize = parts * cells + 1;
         mapSize = (mapSize + 3) & ~3;
-        obj = alloc_list_entry(BLOCK_SPRITE, sizeof *obj, 0, 0);
+        obj = sprite_block_alloc(BLOCK_SPRITE, sizeof *obj, 0, 0);
         init_sprite(obj);
         obj->loadFlags.bits.paletteCount = paletteCount;
         obj->spriteId = index;
@@ -205,11 +205,11 @@ struct Sprite *create_obj_de4(u32 bank, u32 index, u32 withTileMap, s32 tiles, s
         obj->banks.bits.bank = bank;
         obj->banks.bits.paletteBank = paletteBank;
         obj->vramSize = vramTiles;
-        obj_setup_blocks(obj, src, set, palettes, tiles, withTileMap == 1 ? mapSize : 0, unpacked, 0);
+        sprite_alloc_blocks(obj, src, set, palettes, tiles, withTileMap == 1 ? mapSize : 0, unpacked, 0);
     }
     else
     {
-        obj = alloc_list_entry(BLOCK_SPRITE, sizeof *obj, 0, 0);
+        obj = sprite_block_alloc(BLOCK_SPRITE, sizeof *obj, 0, 0);
         init_sprite(obj);
         obj->spriteId = 0xFFFF;
     }
@@ -229,10 +229,10 @@ struct Sprite *create_obj_de4(u32 bank, u32 index, u32 withTileMap, s32 tiles, s
     return obj;
 }
 
-/* Gives an existing sprite another entry of the sprite tables; the arguments are those of create_obj_de4. The
+/* Gives an existing sprite another entry of the sprite tables; the arguments are those of sprite_new. The
  * blocks and palettes of the old one are given back first. */
-void setup_obj_10bc(struct Sprite *obj, u32 bank, u32 index, u32 withTileMap, s32 tiles, s32 unused,
-                    s32 mapSize, s32 paletteId)
+void sprite_change(struct Sprite *obj, u32 bank, u32 index, u32 withTileMap, s32 tiles, s32 unused,
+                   s32 mapSize, s32 paletteId)
 {
     struct SpriteEntry entry;
     u32 unpacked;
@@ -253,7 +253,7 @@ void setup_obj_10bc(struct Sprite *obj, u32 bank, u32 index, u32 withTileMap, s3
         if (!obj->flags.bits.hidden)
         {
             obj->flags.bits.hidden = 1;
-            if (find_obj_1a2c(obj, 2) == NULL)
+            if (sprite_find_sharer(obj, 2) == NULL)
             {
                 u16 *slot = gObjSlotTable;
                 s32 mask = obj->palMask;
@@ -267,7 +267,7 @@ void setup_obj_10bc(struct Sprite *obj, u32 bank, u32 index, u32 withTileMap, s3
                 }
             }
         }
-        obj_release_blocks(obj);
+        sprite_free_blocks(obj);
     }
     if ((index & 0xF000) != 0)
     {
@@ -292,10 +292,10 @@ void setup_obj_10bc(struct Sprite *obj, u32 bank, u32 index, u32 withTileMap, s3
     {
         paletteBank = bank;
     }
-    set = gBankRecordTablePtrs[bank][animSetId];
-    archive = gWindowData[bank];
+    set = gAnimSets[bank][animSetId];
+    archive = gTileArchives[bank];
     src = archive->data + *(archive->offsets + tilesId);
-    paletteCount = gPartCounts[paletteBank][paletteId];
+    paletteCount = gSpritePaletteCounts[paletteBank][paletteId];
     palettes = sprite_palettes(paletteBank, paletteId);
     if (tiles == -1)
     {
@@ -324,12 +324,12 @@ void setup_obj_10bc(struct Sprite *obj, u32 bank, u32 index, u32 withTileMap, s3
     obj->paletteId = paletteId;
     obj->banks.bits.bank = bank;
     obj->banks.bits.paletteBank = paletteBank;
-    obj_setup_blocks(obj, src, set, palettes, tiles, withTileMap == 1 ? mapSize : 0, unpacked, 1);
+    sprite_alloc_blocks(obj, src, set, palettes, tiles, withTileMap == 1 ? mapSize : 0, unpacked, 1);
 }
 
 /* Releases an object: on its first release, frees the object-slot entries it holds (gObjSlotTable) unless another
    object still shares them, then frees its blocks and unlinks it from the object list (gObjLists). */
-void release_obj_131c(struct Sprite *obj)
+void sprite_delete(struct Sprite *obj)
 {
     u16 *slotTable;
     s32 slotMask;
@@ -340,7 +340,7 @@ void release_obj_131c(struct Sprite *obj)
     if (!obj->flags.bits.hidden)
     {
         obj->flags.bits.hidden = 1;
-        if (find_obj_1a2c(obj, 2) == NULL)
+        if (sprite_find_sharer(obj, 2) == NULL)
         {
             slotTable = gObjSlotTable;
             slotMask = obj->palMask;
@@ -353,7 +353,7 @@ void release_obj_131c(struct Sprite *obj)
             }
         }
     }
-    obj_release_blocks(obj);
+    sprite_free_blocks(obj);
     list = &gObjLists;
     prev = obj->prev;
     if (prev != NULL)
@@ -365,16 +365,16 @@ void release_obj_131c(struct Sprite *obj)
         next->prev = obj->prev;
     else
         list->last = obj->prev;
-    release_block(obj);
+    sprite_block_free(obj);
     list->count--;
 }
 
 /*
- * Finds or makes the block with the unpacked tiles of a sprite (arguments as for create_obj_de4). There is none
+ * Finds or makes the block with the unpacked tiles of a sprite (arguments as for sprite_new). There is none
  * if the ROM has them unpacked. A new block is made for as many tiles as the sprite needs (or `tiles`) and
  * its job registered; an existing one is returned only when reuse is set, otherwise NULL.
  */
-struct UnpackJob *lookup_or_alloc_13b4(u32 bank, u32 index, s32 tiles, u8 reuse)
+struct UnpackJob *sprite_load_tiles(u32 bank, u32 index, s32 tiles, u8 reuse)
 {
     struct SpriteEntry entry;
     u32 animSetId;
@@ -396,8 +396,8 @@ struct UnpackJob *lookup_or_alloc_13b4(u32 bank, u32 index, s32 tiles, u8 reuse)
     {
         animSetId = entry.animSetId;
         tilesId = entry.tilesId;
-        set = gBankRecordTablePtrs[bank][animSetId];
-        archive = gWindowData[bank];
+        set = gAnimSets[bank][animSetId];
+        archive = gTileArchives[bank];
         src = archive->data + *(archive->offsets + tilesId);
         if (tiles == -1)
         {
@@ -409,10 +409,10 @@ struct UnpackJob *lookup_or_alloc_13b4(u32 bank, u32 index, s32 tiles, u8 reuse)
         // 32 bytes per 4bpp tile.
         tiles <<= 5;
         bank8 = bank & 0xFF;
-        job = find_list_entry(BLOCK_TILES, bank8, tilesId);
+        job = sprite_block_find(BLOCK_TILES, bank8, tilesId);
         if (job == NULL)
         {
-            job = alloc_list_entry(BLOCK_TILES, tiles + sizeof *job, bank8, tilesId);
+            job = sprite_block_alloc(BLOCK_TILES, tiles + sizeof *job, bank8, tilesId);
             MEM_FILL(0, job, tiles + sizeof *job);
             job->state = UNPACK_PENDING;
             job->src = src;
@@ -428,11 +428,11 @@ struct UnpackJob *lookup_or_alloc_13b4(u32 bank, u32 index, s32 tiles, u8 reuse)
 }
 
 /*
- * Finds or makes the tile map of a sprite's animation set (arguments as for create_obj_de4). A set can have it
+ * Finds or makes the tile map of a sprite's animation set (arguments as for sprite_new). A set can have it
  * in the ROM. Otherwise sprite_make_tile_map makes it in a new block; an existing one is returned only when reuse is
  * set, otherwise NULL.
  */
-void *lookup_or_alloc_14b8(u32 bank, u32 index, s32 mapSize, u8 reuse)
+void *sprite_load_tile_map(u32 bank, u32 index, s32 mapSize, u8 reuse)
 {
     const struct AnimSet *set;
     void *block;
@@ -445,7 +445,7 @@ void *lookup_or_alloc_14b8(u32 bank, u32 index, s32 mapSize, u8 reuse)
         index &= 0xFFF;
     }
     animSetId = SPRITE_ENTRY(bank, index)->animSetId;
-    set = gBankRecordTablePtrs[bank][animSetId];
+    set = gAnimSets[bank][animSetId];
     tileMapOffset = READ_U16(set->tileMapOffset);
     if (tileMapOffset == 0)
     {
@@ -456,10 +456,10 @@ void *lookup_or_alloc_14b8(u32 bank, u32 index, s32 mapSize, u8 reuse)
         if (mapSize == -1)
             mapSize = parts * cells + 1;
         mapSize = (mapSize + 3) & ~3;
-        block = find_list_entry(BLOCK_TILE_MAP, bank & 0xFF, animSetId);
+        block = sprite_block_find(BLOCK_TILE_MAP, bank & 0xFF, animSetId);
         if (block == NULL)
         {
-            block = alloc_list_entry(BLOCK_TILE_MAP, mapSize, bank & 0xFF, animSetId);
+            block = sprite_block_alloc(BLOCK_TILE_MAP, mapSize, bank & 0xFF, animSetId);
             sprite_make_tile_map(block, set);
         }
         else if (reuse == 0)
@@ -476,7 +476,7 @@ static inline u32 low_byte_bit_clear(s32 v)
     return ((u8)v ^ 1) & 1;
 }
 
-u32 find_or_alloc_obj_slots(u32 bank, u32 index, u32 shared, u32 noCopy, u32 flag, void *outMask, s32 slot)
+u32 obj_palettes_load(u32 bank, u32 index, u32 shared, u32 noCopy, u32 flag, void *outMask, s32 slot)
 {
     struct ObjListHead *list;
     u16 freeMask;
@@ -496,7 +496,7 @@ u32 find_or_alloc_obj_slots(u32 bank, u32 index, u32 shared, u32 noCopy, u32 fla
         bank = ((s32)index >> 12) - 1;
         index &= 0xFFF;
     }
-    first = list->unk04;
+    first = list->firstPalette;
     slots = OBJ_LISTS->palSlots;
     for (i = first; i < 16; i++)
     {
@@ -522,7 +522,7 @@ u32 find_or_alloc_obj_slots(u32 bank, u32 index, u32 shared, u32 noCopy, u32 fla
     }
     if (found == 0)
     {
-        count = gPartCounts[bank][index];
+        count = gSpritePaletteCounts[bank][index];
         palettes = sprite_palettes(bank, index);
         if (slot == -1)
             slot = first;
@@ -556,7 +556,7 @@ u32 find_or_alloc_obj_slots(u32 bank, u32 index, u32 shared, u32 noCopy, u32 fla
 }
 
 /* Frees every slot from list->unk04 on that belongs to (group, id); returns a mask of the freed
-   slots (bit i = slot i). Same as obj_lists_fill_free. */
+   slots (bit i = slot i). Same as obj_palettes_free. */
 static inline u16 free_slots_matching(struct ObjListHead *list, u32 group, u32 id)
 {
     u16 *slots;
@@ -568,7 +568,7 @@ static inline u16 free_slots_matching(struct ObjListHead *list, u32 group, u32 i
 
     slots = list->palSlots;
     mask = 0;
-    for (i = list->unk04; i < 16; i++)
+    for (i = list->firstPalette; i < 16; i++)
     {
         p = &slots[i];
         if (*p != OBJ_SLOT_FREE)
@@ -587,7 +587,7 @@ static inline u16 free_slots_matching(struct ObjListHead *list, u32 group, u32 i
 
 /* Frees slot `slotIndex` of the object list together with every other slot (from list->unk04 on)
    owned by the same kind and id. Returns the mask of freed slots, or 0 if the slot was free. */
-u16 free_matching_slots_1930(u32 slotIndex)
+u16 obj_palettes_free_at(u32 slotIndex)
 {
     struct ObjListHead *list;
     u16 *slots;
@@ -612,7 +612,7 @@ u16 free_matching_slots_1930(u32 slotIndex)
  * its own that has the same paletteId and palette bank. Other modes need the same bank, and then: 0 the
  * same tilesId, 1 the same animSetId, 3 the same vramOffset, 4 the same tilesId and no tileMap.
  * Returns the object found, or 0. */
-struct Sprite *find_obj_1a2c(struct Sprite *obj, u32 mode)
+struct Sprite *sprite_find_sharer(struct Sprite *obj, u32 mode)
 {
     struct Sprite *other;
 
@@ -660,8 +660,8 @@ static inline void *find_block_kind(u32 kind, u8 sub, u16 id)
  * else a block is made; the ROM can have the tiles unpacked and the tile map ready. Without a tile map all the
  * tiles get a fixed place in VRAM: the one of a sprite with the same tiles or the next free one
  * (gObjTileBumpPtr), unless noRange is set. */
-void obj_setup_blocks(struct Sprite *obj, const u8 *tileSrc, const struct AnimSet *set, u16 *palettes,
-                      s32 tileBytes, s32 mapSize, s32 unpacked, s32 noRange)
+void sprite_alloc_blocks(struct Sprite *obj, const u8 *tileSrc, const struct AnimSet *set, u16 *palettes,
+                         s32 tileBytes, s32 mapSize, s32 unpacked, s32 noRange)
 {
     struct UnpackJob *job;
     u8 *tileMap;
@@ -673,13 +673,13 @@ void obj_setup_blocks(struct Sprite *obj, const u8 *tileSrc, const struct AnimSe
         job = find_block_kind(BLOCK_TILES, obj->banks.bits.bank, obj->tilesId);
         if (job == NULL)
         {
-            struct UnpackJob *newJob =
-                alloc_list_entry(BLOCK_TILES, tileBytes + sizeof *newJob, obj->banks.bits.bank, obj->tilesId);
+            struct UnpackJob *newJob = sprite_block_alloc(BLOCK_TILES, tileBytes + sizeof *newJob,
+                                                          obj->banks.bits.bank, obj->tilesId);
 
             obj->tileJob = newJob;
             obj->packedTiles = tileSrc;
             obj->tiles = (u8 *)(newJob + 1);
-            fill_record_08f4(obj);
+            sprite_init_unpack_job(obj);
             obj->loadFlags.bits.ownsTiles = 1;
         }
         else
@@ -704,7 +704,7 @@ void obj_setup_blocks(struct Sprite *obj, const u8 *tileSrc, const struct AnimSe
             tileMap = find_block_kind(BLOCK_TILE_MAP, obj->banks.bits.bank, obj->animSetId);
             if (tileMap == NULL)
             {
-                tileMap = alloc_list_entry(BLOCK_TILE_MAP, mapSize, obj->banks.bits.bank, obj->animSetId);
+                tileMap = sprite_block_alloc(BLOCK_TILE_MAP, mapSize, obj->banks.bits.bank, obj->animSetId);
                 obj->loadFlags.bits.ownsTileMap = 1;
             }
             else
@@ -716,7 +716,7 @@ void obj_setup_blocks(struct Sprite *obj, const u8 *tileSrc, const struct AnimSe
     }
     else if (noRange == 0)
     {
-        sharer = find_obj_1a2c(obj, 4);
+        sharer = sprite_find_sharer(obj, 4);
         if (sharer == NULL)
         {
             obj->vramOffset = gObjTileBumpPtr;
@@ -732,19 +732,19 @@ void obj_setup_blocks(struct Sprite *obj, const u8 *tileSrc, const struct AnimSe
 }
 
 /* Frees obj's blocks as it goes: a block it owns (block48, block44) is freed unless another object
- * shares it (find_obj_1a2c), which then becomes its owner. block44 above 0x07FFFFFF is in ROM and
+ * shares it (sprite_find_sharer), which then becomes its owner. block44 above 0x07FFFFFF is in ROM and
  * never freed. With no block44, obj took its range from the top of the list's bump allocator
  * (rangeEnd), which is given back if obj's range is the topmost one and nobody else uses it. */
-void obj_release_blocks(struct Sprite *obj)
+void sprite_free_blocks(struct Sprite *obj)
 {
     struct Sprite *sharer;
     struct ObjListHead *list;
 
     if (obj->tileJob != NULL && obj->loadFlags.bits.ownsTiles)
     {
-        sharer = find_obj_1a2c(obj, 0);
+        sharer = sprite_find_sharer(obj, 0);
         if (sharer == NULL)
-            release_block(obj->tileJob);
+            sprite_block_free(obj->tileJob);
         else
             sharer->loadFlags.bits.ownsTiles = 1;
     }
@@ -752,9 +752,9 @@ void obj_release_blocks(struct Sprite *obj)
     {
         if ((u32)obj->tileMap <= 0x07FFFFFF && obj->loadFlags.bits.ownsTileMap)
         {
-            sharer = find_obj_1a2c(obj, 1);
+            sharer = sprite_find_sharer(obj, 1);
             if (sharer == NULL)
-                release_block(obj->tileMap);
+                sprite_block_free(obj->tileMap);
             else
                 sharer->loadFlags.bits.ownsTileMap = 1;
         }
@@ -762,15 +762,15 @@ void obj_release_blocks(struct Sprite *obj)
     else
     {
         list = &gObjLists;
-        if (obj->vramOffset + obj->vramSize == list->rangeEnd && find_obj_1a2c(obj, 3) == NULL)
-            list->rangeEnd -= obj->vramSize;
+        if (obj->vramOffset + obj->vramSize == list->vramEnd && sprite_find_sharer(obj, 3) == NULL)
+            list->vramEnd -= obj->vramSize;
     }
 }
 
 /* First-fit allocator over the block list in gObjLists: finds a free block (kind 0) big enough for a
  * 16-byte-aligned payload plus its 0x10-byte header, splits off the rest when it is large enough, marks the
  * block as kind/sub/id and clears the start of the payload for kinds 2 and 3. Returns the payload, or NULL. */
-void *alloc_list_entry(s32 kind, u32 payloadSize, u8 sub, u16 id)
+void *sprite_block_alloc(s32 kind, u32 payloadSize, u8 sub, u16 id)
 {
     struct BlockRec *block = gObjLists.firstBlock;
     struct BlockRec *freeBlk;
@@ -827,7 +827,7 @@ void *alloc_list_entry(s32 kind, u32 payloadSize, u8 sub, u16 id)
 
 /* Frees the block whose payload is node: marks it free and merges it with the free block after
    it and the free block before it, when there are any. */
-void release_block(void *node)
+void sprite_block_free(void *node)
 {
     struct BlockRec *rec;
     struct BlockRec *prev;
@@ -859,9 +859,9 @@ void release_block(void *node)
     }
 }
 
-/* Finds the heap block with list kind `kind`, bank `sub` and index `id` (see alloc_list_entry) and
+/* Finds the heap block with list kind `kind`, bank `sub` and index `id` (see sprite_block_alloc) and
    returns its payload, or NULL when there is none. The payload sits below the block's header. */
-void *find_list_entry(u32 kind, u8 sub, u16 id)
+void *sprite_block_find(u32 kind, u8 sub, u16 id)
 {
     struct BlockRec *block = gObjLists.firstBlock;
 
@@ -876,7 +876,7 @@ void *find_list_entry(u32 kind, u8 sub, u16 id)
 
 /* Frees every slot of the object list (from list->unk04 on) owned by this kind and id, and returns
    the mask of the freed slots (bit i = slot i). */
-u16 obj_lists_fill_free(u32 kind, u32 id)
+u16 obj_palettes_free(u32 kind, u32 id)
 {
     return free_slots_matching(&gObjLists, kind, id);
 }
@@ -884,7 +884,7 @@ u16 obj_lists_fill_free(u32 kind, u32 id)
 /* Returns the address of entry `index` of ROM table `bank` (4-byte entries). An index with bits 12-15
    set, like a sprite id 0x2xxx, names its own bank instead: bank = (index >> 12) - 1, and index
    keeps its low 12 bits. */
-struct SpriteEntry *rom_table_ptr(u32 bank, u32 index)
+struct SpriteEntry *sprite_entry(u32 bank, u32 index)
 {
     if (index & 0xF000)
     {
@@ -895,8 +895,8 @@ struct SpriteEntry *rom_table_ptr(u32 bank, u32 index)
 }
 
 /* Queues an object whose refresh flag (OBJ_FLAG_REFRESH) is set: if it is not in the object list
-   yet, it is appended to the end of gObjLists, then its sprite is refreshed (sprite_update_cd0). */
-void obj_queue_update(struct Sprite *obj)
+   yet, it is appended to the end of gObjLists, then its sprite is refreshed (sprite_turn_on). */
+void sprite_enlist(struct Sprite *obj)
 {
     struct ObjListHead *list;
 
@@ -916,14 +916,14 @@ void obj_queue_update(struct Sprite *obj)
             list->last = obj;
             list->count++;
         }
-        sprite_update_cd0(obj);
+        sprite_turn_on(obj);
     }
 }
 
 /* Releases an object: on its first release (flags bit 5 marks it), frees the object-slot entries it holds in
- * gObjSlotTable. Nothing is freed while another object still shares the slots (find_obj_1a2c). Each entry under
+ * gObjSlotTable. Nothing is freed while another object still shares the slots (sprite_find_sharer). Each entry under
  * the object's slotMask that has bit 14 set is set to 0xFFFF. */
-void obj_release_slots(struct Sprite *obj)
+void sprite_turn_off(struct Sprite *obj)
 {
     u16 *slot;
     s32 mask;
@@ -931,7 +931,7 @@ void obj_release_slots(struct Sprite *obj)
     if (!obj->flags.bits.hidden)
     {
         obj->flags.bits.hidden = 1;
-        if (find_obj_1a2c(obj, 2) == NULL)
+        if (sprite_find_sharer(obj, 2) == NULL)
         {
             slot = gObjSlotTable;
             mask = obj->palMask;
@@ -949,7 +949,7 @@ void obj_release_slots(struct Sprite *obj)
 /* Runs one frame for every object in the global object list. Active objects step their sprite;
    one that's marked finished is released according to its kind (slot-based or the 131C kind). The
    next pointer is read first, since the object may be freed. */
-void update_obj_list(void)
+void sprites_step_anims(void)
 {
     struct Sprite *obj = gObjLists.first;
     struct Sprite *next;
@@ -965,9 +965,9 @@ void update_obj_list(void)
             {
                 kind = obj->flags.byte & 6;
                 if (kind == 4)
-                    obj_release_slots(obj);
+                    sprite_turn_off(obj);
                 else if (kind == 6)
-                    release_obj_131c(obj);
+                    sprite_delete(obj);
             }
         }
         obj = next;

@@ -2734,7 +2734,7 @@ void field_map_start_waves(struct FieldMap *obj)
             gWaveLines[i * 2 + 1] = gWaveLinesShown[i * 2 + 1] = obj->screenY[obj->waveLayer];
         }
         field_map_step_waves(obj);
-        set_0d80_slot(waves_vblank, 0);
+        set_vblank_handler(waves_vblank, 0);
     }
 }
 
@@ -2765,7 +2765,7 @@ void field_map_start_growing_waves(struct FieldMap *obj)
             gWaveLines[i * 2 + 1] = gWaveLinesShown[i * 2 + 1] = obj->screenY[obj->waveLayer];
         }
         field_map_step_waves(obj);
-        set_0d80_slot(waves_vblank_bg3, 0);
+        set_vblank_handler(waves_vblank_bg3, 0);
     }
 }
 
@@ -2809,7 +2809,7 @@ void field_map_start_full_waves(struct FieldMap *obj)
             gWaveLines[i * 2 + 1] = gWaveLinesShown[i * 2 + 1] = obj->screenY[obj->waveLayer];
         }
         field_map_step_waves(obj);
-        set_0d80_slot(waves_vblank_bg3, 0);
+        set_vblank_handler(waves_vblank_bg3, 0);
     }
 }
 
@@ -2922,7 +2922,7 @@ void waves_vblank(void)
 void field_map_stop_waves(struct FieldMap *obj)
 {
     *(vu16 *)0x040000BA = 0;
-    set_0d80_slot(NULL, 0);
+    set_vblank_handler(NULL, 0);
     if (gWaveLinesShown != NULL)
         heap_free_a(gWaveLinesShown);
     if (gWaveLines != NULL)
@@ -2947,7 +2947,7 @@ void map_gradient_destroy(struct GradientTask *obj, u32 taskKind)
 {
     obj->task.vtable = gMapGradientClass;
     *(vu16 *)0x040000BA = 0;
-    set_0d80_slot(NULL, 0);
+    set_vblank_handler(NULL, 0);
     obj->active = 0;
     if (gGradientLines != NULL)
         heap_free_a(gGradientLines);

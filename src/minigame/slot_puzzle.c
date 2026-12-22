@@ -1157,29 +1157,29 @@ struct SlotGame *scene_build_hud(struct SlotGame *game, u8 prio, const u8 *tag)
         game->flags |= SLOT_GAME_WON;
     // tiles and palettes of the marks 0x1001, 0x1002, 0x105F, 0x107D, 0x105D, 0x107B and 0x5009
     spriteId = 0x1001;
-    lookup_or_alloc_13b4(0, spriteId, -1, 1);
-    lookup_or_alloc_14b8(0, spriteId, -1, 1);
-    find_or_alloc_obj_slots(0, spriteId, 0, 0, 0, &found, -1);
+    sprite_load_tiles(0, spriteId, -1, 1);
+    sprite_load_tile_map(0, spriteId, -1, 1);
+    obj_palettes_load(0, spriteId, 0, 0, 0, &found, -1);
     spriteId++;
-    lookup_or_alloc_13b4(0, spriteId, -1, 1);
-    lookup_or_alloc_14b8(0, spriteId, -1, 1);
-    find_or_alloc_obj_slots(0, spriteId, 0, 0, 0, &found, -1);
+    sprite_load_tiles(0, spriteId, -1, 1);
+    sprite_load_tile_map(0, spriteId, -1, 1);
+    obj_palettes_load(0, spriteId, 0, 0, 0, &found, -1);
     spriteId += 0x5D;
-    lookup_or_alloc_13b4(0, spriteId, -1, 1);
-    lookup_or_alloc_14b8(0, spriteId, -1, 1);
+    sprite_load_tiles(0, spriteId, -1, 1);
+    sprite_load_tile_map(0, spriteId, -1, 1);
     spriteId += 0x1E;
-    lookup_or_alloc_13b4(0, spriteId, -1, 1);
-    lookup_or_alloc_14b8(0, spriteId, -1, 1);
+    sprite_load_tiles(0, spriteId, -1, 1);
+    sprite_load_tile_map(0, spriteId, -1, 1);
     spriteId -= 0x20;
-    lookup_or_alloc_13b4(0, spriteId, -1, 1);
-    lookup_or_alloc_14b8(0, spriteId, -1, 1);
+    sprite_load_tiles(0, spriteId, -1, 1);
+    sprite_load_tile_map(0, spriteId, -1, 1);
     spriteId += 0x1E;
-    lookup_or_alloc_13b4(0, spriteId, -1, 1);
-    lookup_or_alloc_14b8(0, spriteId, -1, 1);
+    sprite_load_tiles(0, spriteId, -1, 1);
+    sprite_load_tile_map(0, spriteId, -1, 1);
     spriteId = 0x5009;
-    lookup_or_alloc_13b4(4, spriteId, -1, 1);
-    lookup_or_alloc_14b8(4, spriteId, -1, 1);
-    find_or_alloc_obj_slots(4, spriteId, 0, 0, 0, &found, -1);
+    sprite_load_tiles(4, spriteId, -1, 1);
+    sprite_load_tile_map(4, spriteId, -1, 1);
+    obj_palettes_load(4, spriteId, 0, 0, 0, &found, -1);
 
     game->objs = mini_obj_list_init(heap_alloc2(sizeof(struct MiniObjList), 0, gHeapTagSceneList, 0));
     game->window =
@@ -1485,5 +1485,5 @@ void slot_hud_obj_run_stage(struct SlotGame *game)
         break;
     }
     mini_obj_list_place_sprites(game->objs, 0, 0);
-    update_obj_list();
+    sprites_step_anims();
 }

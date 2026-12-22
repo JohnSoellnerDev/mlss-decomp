@@ -573,8 +573,8 @@ void object_pass_task_update(void)
     u16 *oam;
 
     oam = gSys.oamCur;
-    update_obj_list();
-    obj_list_pass_0a8c();
+    sprites_step_anims();
+    sprites_draw();
     WRITE_OAM_NODES(oam);
     gSys.oamCur = oam;
 }
@@ -698,11 +698,11 @@ static inline void load_child_gfx(struct EffectChild *child)
     s32 bank;
     u16 index;
 
-    lookup_or_alloc_13b4(0, child->init.spriteId, -1, 1);
+    sprite_load_tiles(0, child->init.spriteId, -1, 1);
     id = child->init.spriteId;
     bank = (id >> 12) & 0xF;
     index = id & 0xFFF;
-    find_or_alloc_obj_slots(0, bank << 12 | index, 0, 0, 0, &slotMask, -1);
+    obj_palettes_load(0, bank << 12 | index, 0, 0, 0, &slotMask, -1);
 }
 
 /* Constructor of a child that lands on the ground of a tile ring. */
@@ -757,23 +757,23 @@ void effect_child_refresh_sprite(struct EffectChild *child, u32 show)
     }
     if (show != 0)
     {
-        sprite_update_cd0(child->sprite);
+        sprite_turn_on(child->sprite);
     }
     else
     {
-        obj_release_slots(child->sprite);
+        sprite_turn_off(child->sprite);
     }
 }
 
 void effect_child_remove_sprite(struct EffectChild *child)
 {
-    release_obj_131c(child->sprite);
+    sprite_delete(child->sprite);
     child->sprite = NULL;
 }
 
 void effect_child_create_sprite(struct EffectChild *child, u32 withSize)
 {
-    child->sprite = create_obj_de4(0, child->init.spriteId, withSize, -1, -1, -1, -1);
+    child->sprite = sprite_new(0, child->init.spriteId, withSize, -1, -1, -1, -1);
     child->sprite->x = child->pos.x >> 8;
     child->sprite->y = child->pos.y >> 8;
 }
@@ -807,11 +807,11 @@ struct EffectChild *effect_child_init(struct EffectChild *child, const struct Ef
     u16 index;
 
     effect_child_setup(child, init, gravity);
-    lookup_or_alloc_13b4(0, child->init.spriteId, -1, 1);
+    sprite_load_tiles(0, child->init.spriteId, -1, 1);
     id = child->init.spriteId;
     bank = (id >> 12) & 0xF;
     index = id & 0xFFF;
-    find_or_alloc_obj_slots(0, bank << 12 | index, 0, 0, 0, &slotMask, -1);
+    obj_palettes_load(0, bank << 12 | index, 0, 0, 0, &slotMask, -1);
     return child;
 }
 
@@ -1011,10 +1011,10 @@ void base_obj_init(struct BaseObj *obj)
     banner->state = 0;                                                                          \
     for (i = 0; i <= 0; i++)                                                                    \
     {                                                                                           \
-        sprite_ = create_obj_de4(4, 0x5005, 1, -1, -1, -1, -1);                                 \
+        sprite_ = sprite_new(4, 0x5005, 1, -1, -1, -1, -1);                                     \
         banner->parts[i].sprite = sprite_;                                                      \
         LOAD_BANNER_RECORD(banner->parts[i].sprite, sprite_, i * 6 + (first), i * 6 + (other)); \
-        sprite_update_cd0(banner->parts[i].sprite);                                             \
+        sprite_turn_on(banner->parts[i].sprite);                                                \
         banner->parts[i].x = banner->startX;                                                    \
         banner->parts[i].y = -0x2800;                                                           \
         banner->parts[i].ofsX = 0;                                                              \
@@ -1076,7 +1076,7 @@ s32 level6_game_over_banner_step(struct DropBanner *banner)
 /* Releases the banner's sprite. flags bit 0: free the banner too (so in the others below). */
 void level6_game_over_banner_destroy(struct DropBanner *banner, u32 flags)
 {
-    release_obj_131c(banner->parts[0].sprite);
+    sprite_delete(banner->parts[0].sprite);
     if (flags & 1)
     {
         heap_free_b(banner);
@@ -1121,7 +1121,7 @@ void slide_banner_start(struct SlideBanner *banner)
 
     for (i = 0; i < 2; i++)
     {
-        sprite = create_obj_de4(4, 0x5005, 1, -1, -1, -1, -1);
+        sprite = sprite_new(4, 0x5005, 1, -1, -1, -1, -1);
         banner->sprites[i] = sprite;
         switch (gSys.lang)
         {
@@ -1152,7 +1152,7 @@ void slide_banner_start(struct SlideBanner *banner)
             sprite_set_anim(sprite, i * 6 + 0x2D, -1, NULL, 0);
             break;
         }
-        sprite_update_cd0(banner->sprites[i]);
+        sprite_turn_on(banner->sprites[i]);
         banner->x[i] = (i * 15) << 12; /* 0 or 240 px */
         banner->sprites[i]->x = banner->x[i] >> 8;
         banner->sprites[i]->y = 80;
@@ -1170,7 +1170,7 @@ void slide_banner_destroy(struct SlideBanner *banner, u32 flags)
     {
         if (banner->sprites[i] != NULL)
         {
-            release_obj_131c(banner->sprites[i]);
+            sprite_delete(banner->sprites[i]);
         }
     }
     if (flags & 1)
@@ -1202,10 +1202,10 @@ struct ZoomBanner *zoom_banner_init(struct ZoomBanner *banner)
     void *sprite;
     s32 y;
 
-    sprite = create_obj_de4(4, 0x5005, 1, -1, -1, -1, -1);
+    sprite = sprite_new(4, 0x5005, 1, -1, -1, -1, -1);
     banner->sprite = sprite;
     LOAD_BANNER_RECORD(banner->sprite, sprite, 0x22, 0x21);
-    sprite_update_cd0(banner->sprite);
+    sprite_turn_on(banner->sprite);
     banner->sprite->x = 0x78;
     banner->sprite->y = y = 0x50;
     banner->timer = 0;
@@ -1259,7 +1259,7 @@ u32 zoom_banner_step(struct ZoomBanner *banner)
 
 void zoom_banner_destroy(struct ZoomBanner *banner, u32 flags)
 {
-    release_obj_131c(banner->sprite);
+    sprite_delete(banner->sprite);
     if (flags & 1)
     {
         heap_free_b(banner);
@@ -1285,7 +1285,7 @@ s32 game_over_banner_step(struct DropBanner *banner)
 
 void game_over_banner_destroy(struct DropBanner *banner, u32 flags)
 {
-    release_obj_131c(banner->parts[0].sprite);
+    sprite_delete(banner->parts[0].sprite);
     if (flags & 1)
     {
         heap_free_b(banner);

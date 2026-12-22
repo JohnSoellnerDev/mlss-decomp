@@ -60,7 +60,7 @@ extern const u8 gHeapTagAnimGfxMid[];
 extern const u8 gHeapTagAnimTableA[];
 extern const u8 gHeapTagAnimTableB[];
 
-void init_scene_obj(void *obj, u32 n, const u8 *tag, s32 arg, SceneByteArg a5, SceneByteArg a6);
+void room_init(void *obj, u32 n, const u8 *tag, s32 arg, SceneByteArg a5, SceneByteArg a6);
 
 /* Opens the link window: allocates its scene object and starts it. mode 0 passes speed 0x73, other modes
  * -1. */
@@ -75,7 +75,7 @@ void link_window_open(u32 mode)
     {
         speed = 0x73;
     }
-    init_scene_obj(scene, 8, gHeapTagLinkWindow, speed, (u8)1, (u8)0);
+    room_init(scene, 8, gHeapTagLinkWindow, speed, (u8)1, (u8)0);
 }
 
 /* Frees the serial buffers set up by the save session: the var block, the flag block and the
@@ -715,7 +715,7 @@ void anim_global_create(u32 prio)
 }
 
 /* The end of the routine, counted from another symbol: the original had a name of its own for it. */
-#define CLEAR_SPANS_ROUTINE_END (oam_nodes_link_routine + 0x9C)
+#define CLEAR_SPANS_ROUTINE_END (oam_nodes_clear_routine + 0x9C)
 
 /* Makes a canvas whose tiles go to tilesVram and whose tile map goes to mapVram: the picture as a bitmap and
    as tiles, the span table, and RAM copies of the two routines that work on them. */

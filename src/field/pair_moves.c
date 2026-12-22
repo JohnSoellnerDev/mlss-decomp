@@ -2,7 +2,7 @@
 
 #include "global.h"
 #include "field/bros.h"
-#include "struct/hit_entry.h"
+#include "struct/bean_spot.h"
 #include "struct/room.h"
 #include "struct/field_obj.h"
 #include "struct/vtable.h"
@@ -38,7 +38,7 @@ u16 drop_roll(u32 item, u32 kind, u32 group);
 void bro_dig_out(struct Room *obj, struct FieldObj *sub)
 {
     u32 blockIndex;
-    struct HitEntry *block;
+    struct BeanSpot *block;
     u32 drop;
     u16 dropItem;
     u8 dropGiven;
@@ -68,23 +68,23 @@ void bro_dig_out(struct Room *obj, struct FieldObj *sub)
         return;
 
     /* -1: no block; bit 7 set: near a block but not right under it */
-    blockIndex = obj_find_hit_entry(obj, sub);
+    blockIndex = room_find_bean_spot(obj, sub);
     if (blockIndex != -1 && !(blockIndex & 0x80))
     {
-        block = &obj->hits[blockIndex];
-        block->hit = 1;
+        block = &obj->beanSpots[blockIndex];
+        block->dug = 1;
         indexHi = block->data[7] << 8;
         drop = drop_roll(block->data[6] | indexHi, block->data[0], sub->index);
         dropItem = drop & 0xF;
         dropGiven = (drop >> 4) & 1;
         dropCount = (drop >> 5) & 0x7F;
-        obj_draw_desc_entries(obj, (block->tileX << 12) + 0x800, (block->tileY << 12) - 0x800,
-                              block->tileZ << 11, 0xC00, dropItem, dropGiven, (u8)1);
-        obj_build_message(obj, 1, dropItem, dropCount, sub->sprite->y <= 0x3F);
+        room_show_popup(obj, (block->tileX << 12) + 0x800, (block->tileY << 12) - 0x800, block->tileZ << 11,
+                        0xC00, dropItem, dropGiven, (u8)1);
+        room_build_item_message(obj, 1, dropItem, dropCount, sub->sprite->y <= 0x3F);
         if (dropGiven)
         {
-            set_flag(gSaveData->roomFlags, NULL, block->half4 + 0x1360, 1);
-            if (!block->solid)
+            set_flag(gSaveData->roomFlags, NULL, block->flagId + 0x1360, 1);
+            if (!block->hidden)
             {
                 struct MapTile *tile = field_map_tile_at(obj->map, block->tileX, block->tileY);
                 field_map_make_change_group(obj->map, tile->layers);
@@ -429,7 +429,7 @@ void bros_step_barrel(struct Room *obj)
         bro_set_sprite(obj->back, BRO_SPRITE_MARIO);
         obj->back->shadowOnGround = 0;
         obj->front->state = 3;
-        unlink_d54(obj->front->u.bro.attached);
+        sprite_delist(obj->front->u.bro.attached);
         obj->front->u.bro.onlyMeetsBoards = 0;
         obj->back->followsFloor = 0;
         obj->back->walkSpeed = obj->front->walkSpeed = obj->back->moveSpeed = obj->front->moveSpeed =

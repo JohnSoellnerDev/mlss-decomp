@@ -24,23 +24,23 @@
 #include "scene/scene_sprites.h"
 #include "struct/bro_button.h"
 
-extern void (*gFrameHandlerSlots[])(void);
+extern void (*gVBlankHandlers[])(void);
 
-#define SPRITE_ENTRY_UNLINKED 0x20 // Sprite.flags bit 5: taken off the sprite list (unlink_d54)
+#define SPRITE_ENTRY_UNLINKED 0x20 // Sprite.flags bit 5: taken off the sprite list (sprite_delist)
 
-extern const u16 gLookup13b4Ids[];
-extern void *gSlotInitPtrPairs[];
-extern const u16 gLookup14b8Ids[];
+extern const u16 gSharedTileSprites[];
+extern void *gBroActionLists[];
+extern const u16 gSharedTileMapSprites[];
 
 /* Unloads the scene in obj: disables the serial link, resets slot 0, tears down the object and its
  * text window, releases its resource parts, clears the IRQ callback, and switches the decompression
  * unpack mode (gUnpackTailRoutine) back to queuing jobs. The object is left in state 1; scene_setup is
  * given its old slot, then the slot is cleared to -1. */
-void unload_scene(struct Room *obj)
+void room_start_minigame(struct Room *obj)
 {
     serial_link_disable();
     music_stop(0);
-    object_teardown(obj);
+    room_tear_down(obj);
     text_window_close();
     if (obj->map != NULL)
     {
@@ -51,18 +51,18 @@ void unload_scene(struct Room *obj)
     obj->task.state = 1;
     if (gUnpackTailRoutine == NULL)
         gUnpackTailRoutine = decompress_routine_tail;
-    scene_setup(obj->slot);
-    obj->slot = -1;
+    scene_setup(obj->minigame);
+    obj->minigame = -1;
 }
 
 /* Stores the scene slot (-1 when none) in the object's slot byte (0x12B). */
-void set_scene_slot(struct Room *obj, s32 slot)
+void room_request_minigame(struct Room *obj, s32 slot)
 {
-    obj->slot = slot;
+    obj->minigame = slot;
 }
 
 /* Asks for the shop screen, for buying in or selling to a shop. */
-void set_scene_state(struct Room *obj, u32 buying, u32 shop)
+void room_request_shop(struct Room *obj, u32 buying, u32 shop)
 {
     obj->opensShop = 1;
     obj->shopBuying = buying;
@@ -70,13 +70,13 @@ void set_scene_state(struct Room *obj, u32 buying, u32 shop)
 }
 
 /* Asks for the area map (script command 156). */
-void set_obj_flags_12c_bit1(struct Room *obj)
+void room_request_map(struct Room *obj)
 {
     obj->opensMap = 1;
 }
 
 /* Asks for the save menu. */
-void set_obj_flags_12c_bit0(struct Room *obj)
+void room_request_save_menu(struct Room *obj)
 {
     obj->opensSaveMenu = 1;
 }
@@ -84,7 +84,7 @@ void set_obj_flags_12c_bit0(struct Room *obj)
 /* Enters scene mode 2: sets the scene's 2-2 flag, switches the scene to state 2 and the flow to
  * gFlowState 2, makes sure block loads are queued (gUnpackTailRoutine = decompress_routine_tail), opens the menu
  * object for state12C >> 2, and stores 0xF8 in the top bits of state12C (its low two bits kept). */
-void enter_scene_mode2(struct Room *obj)
+void room_open_menu_after_battle(struct Room *obj)
 {
     set_flag_2_2(&obj->task);
     obj->task.state = 2;
@@ -97,13 +97,13 @@ void enter_scene_mode2(struct Room *obj)
 
 /* Sets the menu id (the top six bits of state12C, read back as state12C >> 2 by create_menu_object); the
  * two low flag bits are kept. */
-void set_obj_12c_field(struct Room *obj, u32 menuId)
+void room_request_menu(struct Room *obj, u32 menuId)
 {
     obj->menuId = menuId;
 }
 
 /* Copies each palette whose bit is set in obj->dirtyMask (bits 0-15: BG, 16-31: OBJ) into the palette shadow, shifting the mask down as it goes. */
-void flush_dirty_blocks(struct Room *obj)
+void room_restore_palettes(struct Room *obj)
 {
     if (obj->dirtyMask != 0)
     {
@@ -123,7 +123,7 @@ void flush_dirty_blocks(struct Room *obj)
 
 /* Copies each palette whose bit is set in maskLo (BG) and maskHi (OBJ) from the palette shadow into
  * obj->palettes, and marks it dirty in obj->dirtyMask. */
-void load_dirty_blocks(struct Room *obj, u32 maskHi, u16 maskLo)
+void room_keep_palettes(struct Room *obj, u32 maskHi, u16 maskLo)
 {
     u32 mask = maskLo;
     u16 *shadow;
@@ -151,7 +151,7 @@ void load_dirty_blocks(struct Room *obj, u32 maskHi, u16 maskLo)
 
 /* Set the object's fc mode from its current one: in mode 1 it goes to value + 1, in mode 2 to
    2 - value, and the child display is faded with the same value first. */
-void set_obj_fc_state(struct Room *obj, s32 value)
+void room_resume_fade(struct Room *obj, s32 value)
 {
     switch (obj->fadeMode)
     {
@@ -167,8 +167,8 @@ void set_obj_fc_state(struct Room *obj, s32 value)
 }
 
 /* Runs the child's display_save_frame_count step for an object whose fc mode (bits 3-6 of fc's low byte, see
-   set_obj_fc_state) is 1 or 2. Other modes do nothing. */
-void call_7380_for_state(struct Room *obj)
+   room_resume_fade) is 1 or 2. Other modes do nothing. */
+void room_hold_fade(struct Room *obj)
 {
     switch (obj->fadeMode)
     {
@@ -184,17 +184,17 @@ void call_7380_for_state(struct Room *obj)
  * gSys (+0x884) and into unkF4 / unkF6. load != 0 loads the dirty blocks, otherwise they are flushed when any is
  * marked. The child gets the pair gGradientColors / gGradientLines when p5 is odd.
  */
-void sync_and_draw_obj(struct Room *obj, u32 loadBlocks, u32 p2, u16 p3, u16 p5, u16 p6)
+void room_fade_palettes(struct Room *obj, u32 loadBlocks, u32 p2, u16 p3, u16 p5, u16 p6)
 {
     gSys.palMask |= (p6 << 16) | p5;
     if (loadBlocks == 0)
     {
         if (obj->dirtyMask != 0)
-            flush_dirty_blocks(obj);
+            room_restore_palettes(obj);
     }
     else
     {
-        load_dirty_blocks(obj, p6, p5);
+        room_keep_palettes(obj, p6, p5);
     }
     obj->unkF4 = p5;
     obj->unkF6 = p6;
@@ -204,7 +204,7 @@ void sync_and_draw_obj(struct Room *obj, u32 loadBlocks, u32 p2, u16 p3, u16 p5,
 
 /* Copies OAM and palettes with DMA again (gSys.cpuCopy). After the closing wipe, clears the first
  * BG0 tile and shows BG0 in front. */
-void clear_bd4_bit6(void *shape)
+void room_circle_wipe_done(void *shape)
 {
     struct WipeCircle *wipe = shape;
 
@@ -218,7 +218,7 @@ void clear_bd4_bit6(void *shape)
 
 /* Destroys an object's children: each entity in entities[] gets its proc called with code 3, then the
  * object's eight heap buffers are freed. */
-void destroy_obj_children(struct Room *obj)
+void room_destroy_entries(struct Room *obj)
 {
     s32 j;
     s32 i;
@@ -238,7 +238,7 @@ void destroy_obj_children(struct Room *obj)
 
 /* Updates the item children of a scene object: when itemFlag is set, each of the itemCount objects
  * stored from entities[2] on gets enemy_revive. */
-void process_obj_item_list(struct Room *obj)
+void room_revive_enemies(struct Room *obj)
 {
     struct FieldObj **child;
     s32 i;
@@ -251,23 +251,23 @@ void process_obj_item_list(struct Room *obj)
     }
 }
 
-/* Resolves each id in obj->idTable to its tile block (found or decompressed by lookup_or_alloc_14b8)
- * and stores the block pointers in obj->gfx->ids15C. The counterpart of load_id_table_13b4, which
+/* Resolves each id in obj->idTable to its tile block (found or decompressed by sprite_load_tile_map)
+ * and stores the block pointers in obj->gfx->ids15C. The counterpart of room_load_tiles, which
  * fills ids5C for the other table. */
-void resolve_ids_14b8(struct Room *obj)
+void room_load_tile_maps(struct Room *obj)
 {
     u16 *p;
     s32 i;
 
     p = obj->idTable;
     for (i = 0; i < obj->idCount; i++, p++)
-        obj->gfx->roomTileMaps[i] = lookup_or_alloc_14b8(0, *p, -1, 1);
+        obj->gfx->roomTileMaps[i] = sprite_load_tile_map(0, *p, -1, 1);
 }
 
 /* Loads the id table of the given bank into obj: reads the bank's id list, then finds or decompresses
  * the tile block of each id into obj->gfx->ids5C. The decompression queue is off while the blocks
  * are looked up, so they are unpacked at once, and it is switched back on afterwards. */
-void load_id_table_13b4(struct Room *obj, u16 bank)
+void room_load_tiles(struct Room *obj, u16 bank)
 {
     u16 *idPtr;
     s32 i;
@@ -276,49 +276,49 @@ void load_id_table_13b4(struct Room *obj, u16 bank)
     gUnpackTailRoutine = NULL;
     idPtr = obj->idTable;
     for (i = 0; i < obj->idCount; i++, idPtr++)
-        obj->gfx->roomTiles[i] = lookup_or_alloc_13b4(0, *idPtr, -1, 1);
+        obj->gfx->roomTiles[i] = sprite_load_tiles(0, *idPtr, -1, 1);
     gUnpackTailRoutine = decompress_routine_tail;
 }
 
 /* Queues the DMA of the scene's two OBJ tile blocks (table->unk0 and table->unk0C, set by
-   load_table_13b4) into OBJ VRAM at 0x06010400 and 0x060108C0. */
-void queue_tile_dmas(struct Room *obj)
+   room_load_shared_tiles) into OBJ VRAM at 0x06010400 and 0x060108C0. */
+void room_copy_shared_tiles(struct Room *obj)
 {
     dma_copy_or_queue(obj->gfx->tiles[0]->dst, (void *)0x06010400, 0x4C0, 0x20, 0);
     dma_copy_or_queue(obj->gfx->tiles[3]->dst, (void *)0x060108C0, 0x500, 0x20, 0);
 }
 
-/* Finds or decodes the records of the 11 ids in gLookup14b8Ids (bank 0, reused when already
- * loaded) with lookup_or_alloc_14b8 and keeps them in obj->gfx->ids2C. */
-void load_table_14b8(struct Room *obj)
+/* Finds or decodes the records of the 11 ids in gSharedTileMapSprites (bank 0, reused when already
+ * loaded) with sprite_load_tile_map and keeps them in obj->gfx->ids2C. */
+void room_load_shared_tile_maps(struct Room *obj)
 {
-    const u16 *id = gLookup14b8Ids;
+    const u16 *id = gSharedTileMapSprites;
     s32 i;
 
     for (i = 0; i < 11; id++, i++)
-        obj->gfx->tileMaps[i] = lookup_or_alloc_14b8(0, *id, -1, 1);
+        obj->gfx->tileMaps[i] = sprite_load_tile_map(0, *id, -1, 1);
 }
 
-/* Finds or makes the tile blocks of the 11 ids in gLookup13b4Ids (bank 0, reused when already
+/* Finds or makes the tile blocks of the 11 ids in gSharedTileSprites (bank 0, reused when already
  * there) and keeps them as the first 11 pointers of obj->gfx. submit_unpack_job decompresses them
  * at once meanwhile (gUnpackTailRoutine = 0), then goes back to queuing loads. */
-void load_table_13b4(struct Room *obj)
+void room_load_shared_tiles(struct Room *obj)
 {
     const u16 *id;
     s32 i;
 
     gUnpackTailRoutine = NULL;
-    id = gLookup13b4Ids;
+    id = gSharedTileSprites;
     for (i = 0; i < 11; id++, i++)
     {
-        obj->gfx->tiles[i] = lookup_or_alloc_13b4(0, *id, -1, 1);
+        obj->gfx->tiles[i] = sprite_load_tiles(0, *id, -1, 1);
     }
     gUnpackTailRoutine = decompress_routine_tail;
 }
 
 /* Moves the scene's four entry sprites that are still on the sprite list to their map positions
    seen from the camera (camX, camY). */
-void update_entry_sprites(struct Room *obj)
+void room_place_popups(struct Room *obj)
 {
     struct RoomPopup *popup = obj->gfx->popups;
     s32 i;
@@ -334,7 +334,7 @@ void update_entry_sprites(struct Room *obj)
 }
 
 /* Takes the object's four table sprites off the sprite list, skipping any that already are off it. */
-void unlink_entry_sprites(struct Room *obj)
+void room_hide_popups(struct Room *obj)
 {
     s32 i;
     struct RoomGfx *gfx = obj->gfx;
@@ -344,43 +344,43 @@ void unlink_entry_sprites(struct Room *obj)
     {
         sprite = gfx->popups[i].sprite;
         if ((sprite->flags.byte & SPRITE_ENTRY_UNLINKED) == 0)
-            unlink_d54(sprite);
+            sprite_delist(sprite);
     }
 }
 
-/* Draws descriptor desc through obj_draw_desc_entries. Words 3-6 of desc give the entry's data and position;
+/* Draws descriptor desc through room_show_popup. Words 3-6 of desc give the entry's data and position;
    word 6's pointer is moved by (offset << 8) + 0xF00 before the call. */
-void draw_desc_with_offset(struct Room *obj, struct FieldObj *desc, u32 count, ByteArg flag, s32 offset,
+void room_show_popup_above(struct Room *obj, struct FieldObj *desc, u32 count, ByteArg flag, s32 offset,
                            ByteArg flagB)
 {
     u32 *words = (u32 *)desc;
 
-    obj_draw_desc_entries(obj, words[3], words[4], words[5], (s32)((u8 *)words[6] + ((offset << 8) + 0xF00)),
-                          count, flag, flagB);
+    room_show_popup(obj, words[3], words[4], words[5], (s32)((u8 *)words[6] + ((offset << 8) + 0xF00)), count,
+                    flag, flagB);
 }
 
 /* Ends the room's line scroll mode: in mode 0 the map stops its line scroll, then the mode is -1 (none). */
-void finish_obj_fc(struct Room *obj)
+void room_stop_waves(struct Room *obj)
 {
-    if (obj->unkFC_7 == 0)
+    if (obj->waveMode == 0)
         field_map_stop_waves(obj->map);
-    obj->unkFC_7 = -1;
+    obj->waveMode = -1;
 }
 
 /* In line scroll mode 0, re-initialises the display of the map (field_map_start_full_waves). */
-void release_obj_resource_if_idle(struct Room *obj)
+void room_restart_waves(struct Room *obj)
 {
-    if (obj->unkFC_7 == 0)
+    if (obj->waveMode == 0)
         field_map_start_full_waves(obj->map);
 }
 
 /* When flag is 0, re-initialises the display of the map (field_map_start_growing_waves) and starts line scroll mode 0. */
-void reset_obj_fc(struct Room *obj, s32 flag)
+void room_start_waves(struct Room *obj, s32 flag)
 {
     if (flag == 0)
     {
         field_map_start_growing_waves(obj->map);
-        obj->unkFC_7 = 0;
+        obj->waveMode = 0;
     }
 }
 
@@ -405,24 +405,24 @@ void play_buzzer(struct Room *obj)
     play_sound(0x50, -1);
 }
 
-/* Stores handler in frame-handler slot `slot` of gFrameHandlerSlots (run each frame by call_0d80_handlers),
+/* Stores handler in frame-handler slot `slot` of gVBlankHandlers (run each frame by run_vblank_handlers),
  * with interrupts off. Nothing is written when the slot already holds that handler. */
-void set_0d80_slot(void (*handler)(void), u32 slot)
+void set_vblank_handler(void (*handler)(void), u32 slot)
 {
-    if (gFrameHandlerSlots[slot] != handler)
+    if (gVBlankHandlers[slot] != handler)
     {
         REG_IME = 0;
-        gFrameHandlerSlots[slot] = handler;
+        gVBlankHandlers[slot] = handler;
         REG_IME = 1;
     }
 }
 
-/* Clears the two per-frame handler slots in gFrameHandlerSlots, then points IRQ slot 2 at
- * call_0d80_handlers so the slots run on each frame. */
-void reset_0d80_table(void)
+/* Clears the two per-frame handler slots in gVBlankHandlers, then points IRQ slot 2 at
+ * run_vblank_handlers so the slots run on each frame. */
+void reset_vblank_handlers(void)
 {
-    void (*frameHandler)(void) = call_0d80_handlers;
-    void (**slots)(void) = gFrameHandlerSlots;
+    void (*frameHandler)(void) = run_vblank_handlers;
+    void (**slots)(void) = gVBlankHandlers;
     s32 i;
 
     for (i = 0; i < 2; i++)
@@ -430,21 +430,21 @@ void reset_0d80_table(void)
     set_irq_callback(2, frameHandler);
 }
 
-/* Per-frame IRQ callback: runs each frame-handler slot of gFrameHandlerSlots (0, then 1) that is set. */
-void call_0d80_handlers(void)
+/* Per-frame IRQ callback: runs each frame-handler slot of gVBlankHandlers (0, then 1) that is set. */
+void run_vblank_handlers(void)
 {
     s32 i;
 
     for (i = 0; i < 2; i++)
     {
-        if (gFrameHandlerSlots[i] != NULL)
-            gFrameHandlerSlots[i]();
+        if (gVBlankHandlers[i] != NULL)
+            gVBlankHandlers[i]();
     }
 }
 
 /* Clears the scene's object slot table, then sets up its two slots: each takes its pointer pair from
- * gSlotInitPtrPairs and has its four saved positions cleared (-1). */
-void init_obj_slots(struct Room *obj)
+ * gBroActionLists and has its four saved positions cleared (-1). */
+void room_init_buttons(struct Room *obj)
 {
     s32 slot;
 
@@ -452,8 +452,8 @@ void init_obj_slots(struct Room *obj)
     for (slot = 0; slot < 2; slot++)
     {
         obj->buttons[slot].actionSet = ACTIONS_NORMAL;
-        obj->buttons[slot].actionLists[0] = gSlotInitPtrPairs[slot * 2];
-        obj->buttons[slot].actionLists[1] = gSlotInitPtrPairs[slot * 2 + 1];
+        obj->buttons[slot].actionLists[0] = gBroActionLists[slot * 2];
+        obj->buttons[slot].actionLists[1] = gBroActionLists[slot * 2 + 1];
         obj->buttons[slot].listPos[0] = 0;
         obj->buttons[slot].listPos[1] = 0;
         obj->buttons[slot].savedPos[0] = -1;

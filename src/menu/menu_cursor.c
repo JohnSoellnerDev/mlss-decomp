@@ -71,7 +71,7 @@ u8 screen_helpers_obj_state_step(struct PauseMenu *obj)
             {
                 obj->busy = 0;
                 if (obj->page == PAUSE_PAGE_ITEMS && obj->itemList == 1)
-                    sprite_update_cd0(obj->item);
+                    sprite_turn_on(obj->item);
             }
         }
         return 0;
@@ -102,7 +102,7 @@ u8 screen_helpers_obj_state_step(struct PauseMenu *obj)
                 rows[1] = obj->gearC;
                 rows[2] = obj->gear8;
                 sprite_set_anim(obj->badge, 6, -1, NULL, 0);
-                sprite_update_cd0(obj->badge);
+                sprite_turn_on(obj->badge);
                 obj->badge->flags.bits.mode = ANIM_VANISH;
                 row = obj->gearList & 0x7F;
                 char_menu_cell(row, rows[row][obj->gearCursor], obj->gearBro, 0);
@@ -382,7 +382,7 @@ struct Sprite;
         if ((obj)->itemCount[(obj)->itemList] == 0)                                       \
         {                                                                                 \
             (obj)->itemPick[(obj)->itemList] &= 0x7F;                                     \
-            obj_release_slots((obj)->cursor);                                             \
+            sprite_turn_off((obj)->cursor);                                               \
         }                                                                                 \
         else if ((oldCount) == 7 && (obj)->itemCount[(obj)->itemList] == 6)               \
         {                                                                                 \
@@ -413,7 +413,7 @@ static inline void reel_place_marker(struct PauseMenu *obj)
 static inline void reel_show_marker(struct PauseMenu *obj)
 {
     if (obj->itemCount[obj->itemList] != 0)
-        sprite_update_cd0(obj->cursor);
+        sprite_turn_on(obj->cursor);
     obj->cursor->x = 0x4E;
     obj->cursor->y = obj->itemRow[obj->itemList] * 11 + 12;
 }
@@ -458,7 +458,7 @@ static inline u16 reel_bg_scroll(struct PauseMenu *obj)
                 sprite_set_anim((obj)->item,                                                               \
                                 gSymbolTable[(obj)->symbols[(obj)->itemPick[(obj)->itemList]]].record, -1, \
                                 0, 0);                                                                     \
-                sprite_update_cd0((obj)->item);                                                            \
+                sprite_turn_on((obj)->item);                                                               \
             }                                                                                              \
         }                                                                                                  \
         (obj)->redraw = 1;                                                                                 \
@@ -472,11 +472,11 @@ static inline u16 reel_bg_scroll(struct PauseMenu *obj)
         u8 kind_;                                                                         \
                                                                                           \
         if ((obj)->itemCount[(obj)->itemList] == 0)                                       \
-            obj_release_slots((obj)->cursor);                                             \
+            sprite_turn_off((obj)->cursor);                                               \
         else                                                                              \
-            sprite_update_cd0((obj)->cursor);                                             \
+            sprite_turn_on((obj)->cursor);                                                \
         if ((obj)->itemList == 1)                                                         \
-            sprite_update_cd0((obj)->item);                                               \
+            sprite_turn_on((obj)->item);                                                  \
         else if ((obj)->itemList == 0 && (kind_ = REEL_ITEM_KIND(obj)) > 3 && kind_ <= 9) \
             REG_BUF_BG2CNT = reel_bg_scroll(obj);                                         \
         else                                                                              \
@@ -543,11 +543,11 @@ u8 menu_reel_state1(struct PauseMenu *obj)
     /* the icon sprite of place 1 is set up again once the redraw is done */
     if (obj->rebuildItem != 0 && (done = obj->redraw) == 0)
     {
-        setup_obj_10bc(obj->item, 7, gSymbolTable[obj->symbols[obj->itemPick[obj->itemList]]].sprite, 1, -1,
-                       -1, -1, -1);
+        sprite_change(obj->item, 7, gSymbolTable[obj->symbols[obj->itemPick[obj->itemList]]].sprite, 1, -1,
+                      -1, -1, -1);
         sprite_set_anim(obj->item, gSymbolTable[obj->symbols[obj->itemPick[obj->itemList]]].record, -1, NULL,
                         done);
-        sprite_update_cd0(obj->item);
+        sprite_turn_on(obj->item);
         obj->rebuildItem = done;
     }
     else if (obj->itemPick[obj->itemList] & 0x80)
@@ -616,7 +616,7 @@ u8 menu_reel_state1(struct PauseMenu *obj)
                     else
                     {
                         play_sound(0x67, -1);
-                        obj_release_slots(obj->cursor);
+                        sprite_turn_off(obj->cursor);
                         obj->reelMode = 2;
                         obj->reelTimer = 0;
                     }
@@ -778,7 +778,7 @@ u8 menu_reel_state1(struct PauseMenu *obj)
                         display_start_fade(obj->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
                         obj->busy = 1;
                         if (obj->itemList == 1)
-                            obj_release_slots(obj->item);
+                            sprite_turn_off(obj->item);
                         obj->page = PAUSE_SLIDE_ITEMS;
                         obj->dispcnt = 0x3E40;
                         obj->transActive = 1;
@@ -808,7 +808,7 @@ u8 menu_reel_state1(struct PauseMenu *obj)
                     if (obj->keySettings->pressed & 0x200)
                     {
                         if (obj->itemList == 1)
-                            obj_release_slots(obj->item);
+                            sprite_turn_off(obj->item);
                         if (obj->itemList == 0)
                             obj->itemList = 2;
                         else
@@ -818,7 +818,7 @@ u8 menu_reel_state1(struct PauseMenu *obj)
                     else if (obj->keySettings->pressed & 0x100)
                     {
                         if (obj->itemList == 1)
-                            obj_release_slots(obj->item);
+                            sprite_turn_off(obj->item);
                         if (obj->itemList == 2)
                             obj->itemList = 0;
                         else
@@ -885,7 +885,7 @@ u8 char_menu_cursor_step(struct PauseMenu *obj)
                 obj->gearState = 0;
                 obj->gearBro ^= 1;
                 sprite_set_anim(obj->bro, obj->gearBro + 1, -1, NULL, 0);
-                sprite_update_cd0(obj->bro);
+                sprite_turn_on(obj->bro);
                 REG_BUF_BG2CNT = ((obj->bgBase[obj->gearBro + 3] >> 11) << 8) | 2;
                 obj->redraw = 1;
                 obj->redrawStep = 1;
@@ -986,7 +986,7 @@ u8 char_menu_cursor_step(struct PauseMenu *obj)
         else if (obj->keySettings->pressed & 2)
         {
             obj->gearState = 2;
-            obj_release_slots(obj->bro);
+            sprite_turn_off(obj->bro);
         }
         else
         {
@@ -1060,7 +1060,7 @@ u8 char_menu_cursor_step(struct PauseMenu *obj)
                 }
                 obj->gearState = 1;
                 sprite_set_anim(obj->bro, 0, 5, NULL, 0);
-                sprite_update_cd0(obj->bro);
+                sprite_turn_on(obj->bro);
                 obj->bro->animSpeed = 0xF0;
                 obj->bro->flags.bits.mode = ANIM_HOLD_LAST;
             }
@@ -1079,7 +1079,7 @@ u8 char_menu_cursor_step(struct PauseMenu *obj)
                 }
                 obj->gearState = 1;
                 sprite_set_anim(obj->bro, 0, 0, NULL, 0);
-                sprite_update_cd0(obj->bro);
+                sprite_turn_on(obj->bro);
                 obj->bro->animSpeed = 0x10;
                 obj->bro->flags.bits.mode = ANIM_HOLD_LAST;
             }
@@ -1139,7 +1139,7 @@ u32 obj_sprite_state_step(struct PauseMenu *obj)
                 obj->statusState = 0;
                 obj->statusBro ^= 1;
                 sprite_set_anim(obj->bro, obj->statusBro + 1, -1, NULL, 0);
-                sprite_update_cd0(obj->bro);
+                sprite_turn_on(obj->bro);
                 REG_BUF_BG2CNT = ((obj->bgBase[obj->statusBro * 2 + 4] >> 11) << 8) | 2;
                 REG_BUF_BG1CNT = ((obj->bgBase[obj->statusBro * 2 + 3] >> 11) << 8) | 2;
                 obj->redraw = 1;
@@ -1151,7 +1151,7 @@ u32 obj_sprite_state_step(struct PauseMenu *obj)
         if (obj->keySettings->pressed & 2)
         {
             obj->statusState = 2;
-            obj_release_slots(obj->bro);
+            sprite_turn_off(obj->bro);
         }
         if (obj->keySettings->pressed & 0x300)
         {
@@ -1170,7 +1170,7 @@ u32 obj_sprite_state_step(struct PauseMenu *obj)
                 }
                 obj->statusState = 1;
                 sprite_set_anim(obj->bro, 0, 0, NULL, 0);
-                sprite_update_cd0(obj->bro);
+                sprite_turn_on(obj->bro);
                 obj->bro->animSpeed = 0x10;
                 obj->bro->flags.bits.mode = ANIM_HOLD_LAST;
             }
@@ -1189,7 +1189,7 @@ u32 obj_sprite_state_step(struct PauseMenu *obj)
                 }
                 obj->statusState = 1;
                 sprite_set_anim(obj->bro, 0, 5, NULL, 0);
-                sprite_update_cd0(obj->bro);
+                sprite_turn_on(obj->bro);
                 obj->bro->animSpeed = 0xF0;
                 obj->bro->flags.bits.mode = ANIM_HOLD_LAST;
             }
@@ -1219,12 +1219,12 @@ s32 obj_sprite_refresh(struct PauseMenu *obj)
         for (i = 0; i < 9; i++)
         {
             if (sprites[i] != NULL)
-                obj_release_slots(sprites[i]);
+                sprite_turn_off(sprites[i]);
         }
         for (j = 0; j < 5; j++)
         {
             if (beans[j + 2] != NULL)
-                obj_release_slots(beans[j + 2]);
+                sprite_turn_off(beans[j + 2]);
         }
         display_start_fade(obj->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
         obj->busy = 1;
@@ -1271,7 +1271,7 @@ s32 obj_sprite_refresh(struct PauseMenu *obj)
             play_sound(0x5F, -1);
             *form ^= 1;
             sprite_set_anim(obj->cursor, *form, -1, NULL, 0);
-            sprite_update_cd0(obj->cursor);
+            sprite_turn_on(obj->cursor);
         }
     }
 }
@@ -1288,10 +1288,10 @@ void window_obj_create_sprites(struct PauseMenu *obj)
     s32 k;
 
     room = (struct Room *)obj->task.parent;
-    find_or_alloc_obj_slots(5, 0x6000, 0, 0, 0, &obj->slotMask, -1);
-    obj->cursor = create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
+    obj_palettes_load(5, 0x6000, 0, 0, 0, &obj->slotMask, -1);
+    obj->cursor = sprite_new(5, 0x6000, 1, -1, -1, -1, -1);
     sprite_set_anim(obj->cursor, 0, -1, NULL, 0);
-    sprite_update_cd0(obj->cursor);
+    sprite_turn_on(obj->cursor);
     if (obj->mode != 0xFF)
     {
         if (obj->page == PAUSE_PAGE_OVERVIEW)
@@ -1312,12 +1312,12 @@ void window_obj_create_sprites(struct PauseMenu *obj)
     obj->cursor->gfx.bits.callAlways = 0;
     obj->cursor->gfx.bits.unpackNow = 0;
 
-    obj->title = create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
+    obj->title = sprite_new(5, 0x6000, 1, -1, -1, -1, -1);
     if (obj->mode != 0xFF && obj->page != PAUSE_PAGE_OVERVIEW)
         sprite_set_anim(obj->title, obj->page + 1, -1, NULL, 0);
     else
         sprite_set_anim(obj->title, 1, -1, NULL, 0);
-    sprite_update_cd0(obj->title);
+    sprite_turn_on(obj->title);
     obj->title->x = 0x18;
     if (obj->mode != 0xFF && obj->page != PAUSE_PAGE_OVERVIEW)
     {
@@ -1334,7 +1334,7 @@ void window_obj_create_sprites(struct PauseMenu *obj)
     obj->title->gfx.bits.callAlways = 0;
     obj->title->gfx.bits.unpackNow = 0;
 
-    obj->badge = create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
+    obj->badge = sprite_new(5, 0x6000, 1, -1, -1, -1, -1);
     sprite_set_anim(obj->badge, 6, -1, NULL, 0);
     obj->badge->x = 0x6C;
     obj->badge->y = 0x10;
@@ -1347,10 +1347,10 @@ void window_obj_create_sprites(struct PauseMenu *obj)
 
     if (test_flag(gSaveData->roomFlags, NULL, 0x225) && obj->mode == 0xFF && obj->mapForm != 0xFF)
     {
-        find_or_alloc_obj_slots(7, 0x80B2, 0, 0, 0, &obj->slotMask, -1);
+        obj_palettes_load(7, 0x80B2, 0, 0, 0, &obj->slotMask, -1);
         for (i = 0; i < 2; i++)
         {
-            obj->marks[i] = create_obj_de4(7, 0x80D8, 1, -1, -1, -1, -1);
+            obj->marks[i] = sprite_new(7, 0x80D8, 1, -1, -1, -1, -1);
             if ((read_var(0x1BC8) == 0x16 || read_var(0x1BC8) == 0x19) && i == 0)
                 sprite_set_anim(obj->marks[i], 2, -1, NULL, 0);
             else
@@ -1390,7 +1390,7 @@ void window_obj_create_sprites(struct PauseMenu *obj)
             obj->marks[i]->gfx.bits.unpackNow = 0;
         }
 
-        find_or_alloc_obj_slots(7, 0x80B4, 0, 0, 0, &obj->slotMask, -1);
+        obj_palettes_load(7, 0x80B4, 0, 0, 0, &obj->slotMask, -1);
         if ((read_var(0x1B9A) & 0x80) != 0)
         {
             u8 bit = 1;
@@ -1402,7 +1402,7 @@ void window_obj_create_sprites(struct PauseMenu *obj)
 
                 if ((read_var(0x1B9A) & bit) == 0)
                 {
-                    obj->keys[j] = create_obj_de4(7, 0x80DA, 1, -1, -1, -1, -1);
+                    obj->keys[j] = sprite_new(7, 0x80DA, 1, -1, -1, -1, -1);
                     sprite_set_anim(obj->keys[j], j, -1, NULL, 0);
                     if (j == 0 && (read_var(0x1B9A) & 0x40))
                     {
@@ -1424,7 +1424,7 @@ void window_obj_create_sprites(struct PauseMenu *obj)
         }
         else if (read_var(0x1BC8) != 0 && read_var(0x1BC8) != 0x19)
         {
-            obj->mark = create_obj_de4(7, 0x80DB, 1, -1, -1, -1, -1);
+            obj->mark = sprite_new(7, 0x80DB, 1, -1, -1, -1, -1);
             sprite_set_anim(obj->mark, 0, -1, NULL, 0);
             obj->mark->x = gLayoutTable[read_var(0x1BC8)].x;
             obj->mark->y = gLayoutTable[read_var(0x1BC8)].y;
@@ -1440,14 +1440,14 @@ void window_obj_create_sprites(struct PauseMenu *obj)
             u8 bit = 1;
             s32 j;
 
-            find_or_alloc_obj_slots(7, 0x80B3, 0, 0, 0, &obj->slotMask, -1);
+            obj_palettes_load(7, 0x80B3, 0, 0, 0, &obj->slotMask, -1);
             for (j = 0; j < 7; j++, bit <<= 1)
             {
                 s32 slot = j + 31;
 
                 if ((read_var(0x1B9E) & bit) == 0)
                 {
-                    obj->beans[j] = create_obj_de4(7, 0x80D9, 1, -1, -1, -1, -1);
+                    obj->beans[j] = sprite_new(7, 0x80D9, 1, -1, -1, -1, -1);
                     sprite_set_anim(obj->beans[j], j, -1, NULL, 0);
                     obj->beans[j]->x = gLayoutTable[slot].x;
                     obj->beans[j]->y = gLayoutTable[slot].y;
@@ -1461,17 +1461,17 @@ void window_obj_create_sprites(struct PauseMenu *obj)
         }
     }
 
-    find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, &obj->slotMask, -1);
+    obj_palettes_load(5, 0x6002, 0, 0, 0, &obj->slotMask, -1);
     if (!room->together && !room->switching)
     {
         if (!ROOM_LUIGI_LEADS(room))
-            obj->bro = create_obj_de4(5, 0x6003, 1, -1, -1, -1, -1);
+            obj->bro = sprite_new(5, 0x6003, 1, -1, -1, -1, -1);
         else
-            obj->bro = create_obj_de4(5, 0x6004, 1, -1, -1, -1, -1);
+            obj->bro = sprite_new(5, 0x6004, 1, -1, -1, -1, -1);
     }
     else
     {
-        obj->bro = create_obj_de4(5, 0x6002, 1, -1, -1, -1, -1);
+        obj->bro = sprite_new(5, 0x6002, 1, -1, -1, -1, -1);
     }
     sprite_set_anim(obj->bro, 1, -1, NULL, 0);
     obj->bro->x = 0x28;
@@ -1484,8 +1484,8 @@ void window_obj_create_sprites(struct PauseMenu *obj)
 
     if (obj->itemCount[1] != 0)
     {
-        obj->item = create_obj_de4(7, gSymbolTable[obj->symbols[obj->itemPick[obj->itemList]]].sprite, 1, -1,
-                                   -1, -1, -1);
+        obj->item =
+            sprite_new(7, gSymbolTable[obj->symbols[obj->itemPick[obj->itemList]]].sprite, 1, -1, -1, -1, -1);
         sprite_set_anim(obj->item, gSymbolTable[obj->symbols[obj->itemPick[obj->itemList]]].record, -1, NULL,
                         0);
         obj->item->x = 0xC8;
@@ -1501,10 +1501,10 @@ void window_obj_create_sprites(struct PauseMenu *obj)
     {
         if (gPartySpriteRecs[k].spriteId == 0 || (!room->together && !room->switching && room->leader != k))
         {
-            find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, &obj->slotMask, -1);
-            obj->bros[k] = create_obj_de4(5, 0x6006, 1, -1, -1, -1, -1);
+            obj_palettes_load(5, 0x6002, 0, 0, 0, &obj->slotMask, -1);
+            obj->bros[k] = sprite_new(5, 0x6006, 1, -1, -1, -1, -1);
             sprite_set_anim(obj->bros[k], k, -1, NULL, 0);
-            sprite_update_cd0(obj->bros[k]);
+            sprite_turn_on(obj->bros[k]);
             obj->bros[k]->x = 0xCC - k * 0x60;
             obj->bros[k]->y = 0x50;
             obj->bros[k]->depth = 0xEFFF;
@@ -1515,12 +1515,12 @@ void window_obj_create_sprites(struct PauseMenu *obj)
         }
         else
         {
-            find_or_alloc_obj_slots(0, rom_table_ptr(0, gPartySpriteRecs[k].spriteId)->paletteId, 0, 0, 0,
-                                    &obj->slotMask, -1);
-            obj->bros[k] = create_obj_de4(0, gPartySpriteRecs[k].spriteId, 1, -1, -1, -1, -1);
+            obj_palettes_load(0, sprite_entry(0, gPartySpriteRecs[k].spriteId)->paletteId, 0, 0, 0,
+                              &obj->slotMask, -1);
+            obj->bros[k] = sprite_new(0, gPartySpriteRecs[k].spriteId, 1, -1, -1, -1, -1);
             sprite_set_anim(obj->bros[k], gPartySpriteRecs[k].record, -1, NULL, 0);
             sprite_set_anim(obj->bros[k], gPartySpriteRecs[k].record, gPartySpriteRecs[k].frame, NULL, 0);
-            sprite_update_cd0(obj->bros[k]);
+            sprite_turn_on(obj->bros[k]);
             obj->bros[k]->x = 0xCC - k * 0x60;
             obj->bros[k]->y = 0x50;
             obj->bros[k]->depth = 0xEFFF;
@@ -1533,9 +1533,9 @@ void window_obj_create_sprites(struct PauseMenu *obj)
         }
     }
 
-    obj->pageTitle = create_obj_de4(5, 0x6001, 1, -1, -1, -1, -1);
+    obj->pageTitle = sprite_new(5, 0x6001, 1, -1, -1, -1, -1);
     sprite_set_anim(obj->pageTitle, 0, -1, NULL, 0);
-    sprite_update_cd0(obj->pageTitle);
+    sprite_turn_on(obj->pageTitle);
     obj->pageTitle->x = 0x78;
     obj->pageTitle->y = 0x20;
     obj->pageTitle->depth = 0xEFFF;
@@ -1545,7 +1545,7 @@ void window_obj_create_sprites(struct PauseMenu *obj)
     obj->pageTitle->gfx.bits.unpackNow = 0;
     obj->pageTitle->flags.bits.mode = ANIM_HOLD_LAST;
     obj->pageTitle->flags.bits.hold = 1;
-    update_obj_list();
-    obj_list_pass_0a8c();
+    sprites_step_anims();
+    sprites_draw();
     SORT_OAM_NODES();
 }

@@ -14,7 +14,7 @@
 
 /* The ends of the routines, counted from other symbols: the original had names of their own for them. */
 #define SORT_ROUTINE_END (canvas_tiles_routine - 0xD4) /* = oam_nodes_write_routine, 0x080008B8 */
-#define WRITE_ROUTINE_END (gRamRoutinesRomEnd - 0x200)  /* = oam_nodes_link_routine, 0x080008F0 */
+#define WRITE_ROUTINE_END (gRamRoutinesRomEnd - 0x200)  /* = oam_nodes_clear_routine, 0x080008F0 */
 #define LINK_ROUTINE_END clear_spans_routine             /* 0x08000914 */
 
 /* The source of obj_affine_set */
@@ -86,14 +86,15 @@ void sprite_routines_init(u8 mask)
     gSortOamNodes = heap_alloc_raw(0,
                                    ROUTINE_SIZE(oam_nodes_sort_routine, SORT_ROUTINE_END) +
                                        ROUTINE_SIZE(oam_nodes_write_routine, WRITE_ROUTINE_END) +
-                                       ROUTINE_SIZE(oam_nodes_link_routine, LINK_ROUTINE_END),
+                                       ROUTINE_SIZE(oam_nodes_clear_routine, LINK_ROUTINE_END),
                                    gHeapTagOamRoutines);
     CpuCopy32(oam_nodes_sort_routine, gSortOamNodes, ROUTINE_SIZE(oam_nodes_sort_routine, SORT_ROUTINE_END));
     gWriteOamNodes = (void *)(gSortOamNodes + ROUTINE_SIZE(oam_nodes_sort_routine, SORT_ROUTINE_END));
     CpuCopy32(oam_nodes_write_routine, gWriteOamNodes,
               ROUTINE_SIZE(oam_nodes_write_routine, WRITE_ROUTINE_END));
-    gLinkOamNodes = (void *)(gWriteOamNodes + ROUTINE_SIZE(oam_nodes_write_routine, WRITE_ROUTINE_END));
-    CpuCopy32(oam_nodes_link_routine, gLinkOamNodes, ROUTINE_SIZE(oam_nodes_link_routine, LINK_ROUTINE_END));
+    gClearOamNodes = (void *)(gWriteOamNodes + ROUTINE_SIZE(oam_nodes_write_routine, WRITE_ROUTINE_END));
+    CpuCopy32(oam_nodes_clear_routine, gClearOamNodes,
+              ROUTINE_SIZE(oam_nodes_clear_routine, LINK_ROUTINE_END));
     CpuFill32(0, gDrawPartsRoutines, SPRITE_CMD_HANDLER_COUNT * 4);
     for (i = 0; i < SPRITE_CMD_HANDLER_COUNT; i++)
     {

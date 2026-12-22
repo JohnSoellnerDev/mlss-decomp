@@ -418,7 +418,7 @@ void cam_free(struct CamObj *cam, u32 flags)
 {
     if (cam->sprite != NULL)
     {
-        release_obj_131c(cam->sprite);
+        sprite_delete(cam->sprite);
     }
     if ((flags & 1) != 0)
     {
@@ -1246,8 +1246,8 @@ void update_bg_scroll_shadows(struct Task *task)
     s32 bg0ScrollX;
     s32 bg0ScrollY;
 
-    update_obj_list();
-    obj_list_pass_0a8c();
+    sprites_step_anims();
+    sprites_draw();
     oamCur = gSys.oamCur;
     WRITE_OAM_NODES(oamCur);
     gSys.oamCur = oamCur;
@@ -1469,16 +1469,16 @@ struct TransObj *set_class_e7e0_ex(struct TransObj *obj, const struct TransSpawn
     obj->u.drop.shadow = NULL;
     obj_create_sprite(obj, 0);
 
-    obj->u.drop.shadow = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+    obj->u.drop.shadow = sprite_new(4, 0x5008, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->u.drop.shadow, 0x1C, -1, NULL, 0);
-    sprite_update_cd0(obj->u.drop.shadow);
+    sprite_turn_on(obj->u.drop.shadow);
     obj->u.drop.shadow->flags.bits.hidden = 1; /* hidden until armed */
     obj->u.drop.shadow->depth = obj->depth;
     SPRITE_SET_PRIORITIES(obj->u.drop.shadow, obj->priority - 1);
 
-    obj->u.drop.dust = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+    obj->u.drop.dust = sprite_new(4, 0x5008, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->u.drop.dust, 0x1B, -1, NULL, 0);
-    sprite_update_cd0(obj->u.drop.dust);
+    sprite_turn_on(obj->u.drop.dust);
     obj->u.drop.dust->flags.bits.hidden = 1; /* hidden until it lands */
     return obj;
 }
@@ -1573,18 +1573,18 @@ struct TransObj *set_class_e7a0_ex(struct TransObj *obj, const struct TransSpawn
     obj->u.drop.shadow = NULL;
     obj_finish_sprites_c0(obj);
 
-    obj->u.drop.shadow = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+    obj->u.drop.shadow = sprite_new(4, 0x5008, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->u.drop.shadow, 0x20, -1, NULL, 0);
-    sprite_update_cd0(obj->u.drop.shadow);
+    sprite_turn_on(obj->u.drop.shadow);
     obj->u.drop.shadow->depth = 0;
     obj->u.drop.shadow->priority.bits.prio0 = 2;
     obj->u.drop.shadow->priority.bits.prio1 = 2;
     obj->u.drop.shadow->priority.bits.prio2 = 2;
     obj->u.drop.shadow->flags.bits.hidden = 1; /* hidden */
 
-    obj->u.drop.dust = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+    obj->u.drop.dust = sprite_new(4, 0x5008, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->u.drop.dust, 0x1B, -1, NULL, 0);
-    sprite_update_cd0(obj->u.drop.dust);
+    sprite_turn_on(obj->u.drop.dust);
     obj->u.drop.dust->flags.bits.hidden = 1; /* hidden */
     return obj;
 }
@@ -2119,7 +2119,7 @@ struct TransObj *obj_init_e8a0(struct TransObj *obj, const struct TransSpawn *sp
     obj->u.chaser.puff = NULL;
     obj->u.chaser.phase = 0;
     obj_create_sprite(obj, 0);
-    child = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+    child = sprite_new(4, 0x5008, 0, -1, -1, -1, -1);
     obj->u.chaser.puff = child;
     sprite_set_anim(child, 0x27, -1, NULL, 0);
     obj->u.chaser.puff->depth = obj->depth;
@@ -2184,7 +2184,7 @@ u32 obj_cmd_home(struct TransObj *obj, struct TileRing *ground, u16 gravity, str
             {
                 obj->u.chaser.puff->x = obj->sprite->x;
                 obj->u.chaser.puff->y = obj->sprite->y;
-                sprite_update_cd0(obj->u.chaser.puff);
+                sprite_turn_on(obj->u.chaser.puff);
                 obj->state = 5;
                 return 0;
             }
@@ -2257,7 +2257,7 @@ struct TransObj *obj_init_e620(struct TransObj *obj, const struct TransSpawn *sp
     obj->klass = &gClassE620;
     obj->u.overlay.value = param;
     obj_create_sprite(obj, 0);
-    obj->u.overlay.sprite = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+    obj->u.overlay.sprite = sprite_new(4, 0x5008, 0, -1, -1, -1, -1);
     if (gHblankFxState->level <= 3)
     {
         sprite_set_anim(obj->u.overlay.sprite, gHblankFxState->level + 0x30, -1, NULL, 0);
@@ -2266,7 +2266,7 @@ struct TransObj *obj_init_e620(struct TransObj *obj, const struct TransSpawn *sp
     {
         sprite_set_anim(obj->u.overlay.sprite, 0x30, -1, NULL, 0);
     }
-    sprite_update_cd0(obj->u.overlay.sprite);
+    sprite_turn_on(obj->u.overlay.sprite);
     obj->u.overlay.sprite->flags.bits.hidden = 1;
     sprite = obj_get_sprite(obj);
     obj->u.overlay.sprite->x = sprite->x;
@@ -2496,15 +2496,15 @@ struct ScoreDisplay *sprite_group4_init(struct ScoreDisplay *g)
     g->markerY = 0x1400;
     for (i = 0; i < 3; i++)
     {
-        g->digits[i] = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+        g->digits[i] = sprite_new(4, 0x5008, 0, -1, -1, -1, -1);
         sprite_set_anim(g->digits[i], SCORE_DIGIT_RECORD, -1, NULL, 0);
-        sprite_update_cd0(g->digits[i]);
+        sprite_turn_on(g->digits[i]);
         g->digits[i]->x = 0xD8 + i * 8;
         g->digits[i]->y = 0x10;
     }
-    g->marker = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+    g->marker = sprite_new(4, 0x5008, 0, -1, -1, -1, -1);
     sprite_set_anim(g->marker, 0x26, -1, NULL, 0);
-    sprite_update_cd0(g->marker);
+    sprite_turn_on(g->marker);
     g->marker->x = SPRITE_OFFSCREEN;
     g->marker->y = SPRITE_OFFSCREEN;
     return g;
@@ -2676,7 +2676,7 @@ struct PopBanner *sprite_group5_init(struct PopBanner *group)
     delay = 0;
     for (i = 0; i <= 4; i++)
     {
-        part = create_obj_de4(4, 0x5005, 0, -1, -1, -1, -1);
+        part = sprite_new(4, 0x5005, 0, -1, -1, -1, -1);
         group->parts[i] = part;
         sprite_set_anim(part, i, -1, NULL, 0);
         group->parts[i]->x = (i << 4) + 0x58;
@@ -2704,7 +2704,7 @@ s32 sprite_group5_update(struct PopBanner *group)
         if (((s16)(--group->timer)) < 0)
         {
             for (i = 0; i < 5; i++)
-                obj_release_slots(group->parts[i]);
+                sprite_turn_off(group->parts[i]);
             return 2;
         }
         for (part = 0; part <= 4; part++)
@@ -2749,7 +2749,7 @@ struct SlideBanner *obj_create_group_e4a0(struct SlideBanner *banner)
     delay = 0;
     for (i = 0; i <= 4; i++)
     {
-        part = create_obj_de4(4, 0x5005, 0, -1, -1, -1, -1);
+        part = sprite_new(4, 0x5005, 0, -1, -1, -1, -1);
         banner->parts[i] = part;
         sprite_set_anim(part, i, -1, NULL, 0);
         banner->parts[i]->x = (banner->x >> 8) + (i << 4);
@@ -2802,7 +2802,7 @@ s32 obj_anim_e620(struct SlideBanner *banner)
         if (banner->x > 0xEFFF) /* past X 240 */
         {
             for (i = 0; i < 5; i++)
-                obj_release_slots(banner->parts[i]);
+                sprite_turn_off(banner->parts[i]);
             return BANNER_GONE;
         }
         return BANNER_BUSY;
@@ -2822,7 +2822,7 @@ struct EndBanner *obj_create_group_e714(struct EndBanner *group)
     index = 0;
     do
     {
-        part = create_obj_de4(4, 0x5005, 0, -1, -1, -1, -1);
+        part = sprite_new(4, 0x5005, 0, -1, -1, -1, -1);
         group->parts[index] = part;
         if (index > 3)
         {
@@ -2891,11 +2891,11 @@ struct FinalBanner *obj_create_group_e890(struct FinalBanner *group)
 
     for (i = 0; i <= 4; i++)
     {
-        group->parts[i] = create_obj_de4(4, 0x5005, 1, -1, -1, -1, -1);
+        group->parts[i] = sprite_new(4, 0x5005, 1, -1, -1, -1, -1);
         group->parts[i]->x = (i << 4) + 0x50;
         group->parts[i]->y = 0x3C;
         sprite_set_anim(group->parts[i], i + 5, -1, NULL, 0);
-        sprite_update_cd0(group->parts[i]);
+        sprite_turn_on(group->parts[i]);
         group->shown[i] = 0;
         group->delay[i] = i * 5;
         group->phase[i] = 0;
@@ -3018,7 +3018,7 @@ s32 transition_children_transition_step_b(struct TransIrisStep *step, struct Tra
     case 1:
         banner = scene->banner;
         for (i = 0; i < 5; i++)
-            sprite_update_cd0(banner->parts[i]);
+            sprite_turn_on(banner->parts[i]);
         step->base.state++;
     case 2:
         if (obj_anim_e620(scene->banner) != BANNER_LEAVING) /* still sliding in or waiting */
@@ -3134,7 +3134,7 @@ struct TransStep *transition_children_obj_init_scan_pool(struct TransLevelEndSte
     for (i = 0; i < 9; i++)
     {
         if (group->parts[i] != NULL)
-            sprite_update_cd0(group->parts[i]);
+            sprite_turn_on(group->parts[i]);
     }
     return &step->base;
 }
@@ -3400,7 +3400,7 @@ void obj_free_slots_flag(struct FinalBanner *obj, u32 freeFlags)
     for (i = 0; i < 5; i++)
     {
         if (obj->parts[i] != NULL)
-            release_obj_131c(obj->parts[i]);
+            sprite_delete(obj->parts[i]);
     }
     if (freeFlags & 1)
         heap_free_b(obj);
@@ -3414,7 +3414,7 @@ void obj_free_ptr_fields_d(struct EndBanner *obj)
     for (i = 0; i < 9; i++)
     {
         if (obj->parts[i] != NULL)
-            sprite_update_cd0(obj->parts[i]);
+            sprite_turn_on(obj->parts[i]);
     }
 }
 
@@ -3426,7 +3426,7 @@ void obj_release_children_9(struct EndBanner *obj, u32 flags)
     for (i = 0; i < 9; i++)
     {
         if (obj->parts[i] != NULL)
-            release_obj_131c(obj->parts[i]);
+            sprite_delete(obj->parts[i]);
     }
     if (flags & 1)
         heap_free_b(obj);
@@ -3438,7 +3438,7 @@ void obj_free_ptr_fields_a(struct SlideBanner *obj)
     s32 i;
 
     for (i = 0; i < 5; i++)
-        sprite_update_cd0(obj->parts[i]);
+        sprite_turn_on(obj->parts[i]);
 }
 
 /* Releases the object's five child pointers (+0x04, +0x08, +0x0C, +0x10, +0x14) that are set, then frees
@@ -3450,20 +3450,20 @@ void obj_release_children_5(struct SlideBanner *obj, u32 flags)
     for (i = 0; i < 5; i++)
     {
         if (obj->parts[i] != NULL)
-            release_obj_131c(obj->parts[i]);
+            sprite_delete(obj->parts[i]);
     }
     if (flags & 1)
         heap_free_b(obj);
 }
 
 /* Refreshes the sprite of each of the object's five child pointers (+0x04, +0x08, +0x0C, +0x10, +0x14)
-   with sprite_update_cd0. */
+   with sprite_turn_on. */
 void obj_free_ptr_fields_b(struct PopBanner *obj)
 {
     s32 i;
 
     for (i = 0; i < 5; i++)
-        sprite_update_cd0(obj->parts[i]);
+        sprite_turn_on(obj->parts[i]);
 }
 
 /* Releases the five child objects of obj (empty slots are skipped). If bit 0 of flags is set,
@@ -3475,7 +3475,7 @@ void obj_free_ptr_fields_c(struct PopBanner *obj, u32 flags)
     for (i = 0; i < 5; i++)
     {
         if (obj->parts[i] != NULL)
-            release_obj_131c(obj->parts[i]);
+            sprite_delete(obj->parts[i]);
     }
     if (flags & 1)
         heap_free_b(obj);
@@ -3541,10 +3541,10 @@ void obj_release_children_4(struct ScoreDisplay *score, u32 flags)
     {
         if (score->digits[i] != NULL)
         {
-            release_obj_131c(score->digits[i]);
+            sprite_delete(score->digits[i]);
         }
     }
-    release_obj_131c(score->marker);
+    sprite_delete(score->marker);
     if (flags & 1)
     {
         heap_free_b(score);
@@ -3746,7 +3746,7 @@ void set_class_e620(struct TransObj *obj, u32 flags)
     obj->klass = &gClassE620;
     if (obj->u.overlay.sprite != NULL)
     {
-        release_obj_131c(obj->u.overlay.sprite);
+        sprite_delete(obj->u.overlay.sprite);
         obj->u.overlay.sprite = NULL;
     }
     obj_reset(obj, flags);
@@ -4046,12 +4046,12 @@ void set_class_e7a0(struct TransObj *obj, u32 flags)
     obj->klass = &gClassE7a0;
     if (obj->u.drop.dust != NULL)
     {
-        release_obj_131c(obj->u.drop.dust);
+        sprite_delete(obj->u.drop.dust);
         obj->u.drop.dust = NULL;
     }
     if (obj->u.drop.shadow != NULL)
     {
-        release_obj_131c(obj->u.drop.shadow);
+        sprite_delete(obj->u.drop.shadow);
         obj->u.drop.shadow = NULL;
     }
     obj_reset(obj, flags);
@@ -4081,12 +4081,12 @@ void set_class_e7e0(struct TransObj *obj, u32 flags)
     obj->klass = &gClassE7e0;
     if (obj->u.drop.dust != NULL)
     {
-        release_obj_131c(obj->u.drop.dust);
+        sprite_delete(obj->u.drop.dust);
         obj->u.drop.dust = NULL;
     }
     if (obj->u.drop.shadow != NULL)
     {
-        release_obj_131c(obj->u.drop.shadow);
+        sprite_delete(obj->u.drop.shadow);
         obj->u.drop.shadow = NULL;
     }
     obj_reset(obj, flags);
@@ -4434,7 +4434,7 @@ void obj_create_sprite(struct TransObj *obj, u32 unused)
     {
         return;
     }
-    obj->sprite = create_obj_de4(obj->spriteBank, obj->spriteId, 0, -1, -1, -1, -1);
+    obj->sprite = sprite_new(obj->spriteBank, obj->spriteId, 0, -1, -1, -1, -1);
     obj->sprite->depth = obj->depth;
     SPRITE_SET_PRIORITIES(obj->sprite, obj->priority);
     obj->sprite->x = obj->pos.x >> 8;
@@ -4454,7 +4454,7 @@ void obj_free_sprite_slots(struct TransObj *obj)
 {
     if (obj->sprite != NULL)
     {
-        obj_release_slots(obj->sprite);
+        sprite_turn_off(obj->sprite);
     }
 }
 
@@ -4463,7 +4463,7 @@ void obj_update_sprite(struct TransObj *obj)
 {
     if (obj->sprite != NULL)
     {
-        sprite_update_cd0(obj->sprite);
+        sprite_turn_on(obj->sprite);
     }
 }
 
@@ -4520,13 +4520,13 @@ void obj_move_by_speed(struct TransObj *obj, s32 extraY)
     obj->pos.y = obj->pos.y + obj->speedY + extraY;
 }
 
-/* Frees the object's sprite (its list entry and slots, via release_obj_131c) and clears the pointer.
+/* Frees the object's sprite (its list entry and slots, via sprite_delete) and clears the pointer.
  * Objects without a sprite are skipped. */
 void obj_release_sprite(struct TransObj *obj)
 {
     if (obj->sprite != NULL)
     {
-        release_obj_131c(obj->sprite);
+        sprite_delete(obj->sprite);
         obj->sprite = NULL;
     }
 }

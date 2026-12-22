@@ -1488,7 +1488,7 @@ void update_owner_objects(struct ScriptTask *owner)
         else if (thread->flags & SCRIPT_WAIT_SCROLL)
         {
             if (!(*entry)->disabled)
-                sprites_obj_step_move(SCRIPT_ROOM(owner));
+                room_step_scroll(SCRIPT_ROOM(owner));
         }
     }
 }
@@ -1548,7 +1548,7 @@ void set_obj_mode(struct ScriptTask *owner, struct FieldObj *obj, u8 mode, u32 p
                 room->entries[1]->stoppedByObjs = 0;
             }
             if (!gFieldScript->keysSet)
-                apply_key_filter(SCRIPT_ROOM(owner), 0x3FF);
+                room_block_keys(SCRIPT_ROOM(owner), 0x3FF);
             break;
         }
         /* fall through */
@@ -1598,7 +1598,7 @@ void set_obj_mode(struct ScriptTask *owner, struct FieldObj *obj, u8 mode, u32 p
                     room->entries[1]->stoppedByObjs = 0;
                 }
                 if (!gFieldScript->keysSet)
-                    apply_key_filter(SCRIPT_ROOM(owner), 0x3FF);
+                    room_block_keys(SCRIPT_ROOM(owner), 0x3FF);
                 break;
             }
             thread = &state->threads[FIELD_THREAD_EVENT_2];
@@ -1706,11 +1706,11 @@ u8 field_script_next_command(struct ScriptTask *owner, struct FieldObj *obj, str
     if (!gFieldScript->keysSet)
     {
         if (gFieldScript->curThread == FIELD_THREAD_EVENT_1)
-            apply_key_filter(SCRIPT_ROOM(owner), 0);
+            room_block_keys(SCRIPT_ROOM(owner), 0);
     }
     else if (!gFieldScript->keysForAll && gFieldScript->keysThread == gFieldScript->curThread)
     {
-        apply_key_filter(SCRIPT_ROOM(owner), gFieldScript->keys[0]);
+        room_block_keys(SCRIPT_ROOM(owner), gFieldScript->keys[0]);
         gFieldScript->keysSet = gFieldScript->keysForAll = gFieldScript->keys[0] != 0;
         gFieldScript->keysThread = 0;
     }
@@ -1905,7 +1905,7 @@ u32 field_script_run_command(struct ScriptTask *owner, struct FieldObj *ent, str
     {
         struct Room *room = SCRIPT_ROOM(owner);
 
-        draw_desc_with_offset(room, room->entries[args[0]], args[1], (u8)(args[2] != 0), args[3], noOffset);
+        room_show_popup_above(room, room->entries[args[0]], args[1], (u8)(args[2] != 0), args[3], noOffset);
         break;
     }
     case 85:
@@ -1915,7 +1915,7 @@ u32 field_script_run_command(struct ScriptTask *owner, struct FieldObj *ent, str
         obj_set_auto_priority(ent);
         break;
     case 87:
-        free_slot_and_call_1588((s32)SCRIPT_ROOM(owner), 0, args[0], args[1]);
+        room_replace_palette((s32)SCRIPT_ROOM(owner), 0, args[0], args[1]);
         break;
     case 109:
         obj_undo_override_0(ent);
@@ -2047,15 +2047,15 @@ u32 field_script_run_command(struct ScriptTask *owner, struct FieldObj *ent, str
             index = args[1];
         else
             index = gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_START_ARG)];
-        obj_set_draw_attrs(room, id, index, 0, args[2], args[3], args[4], args[5] & 1,
-                           ((s32)args[5] >> 1) & 1, ((s32)args[5] >> 2) & 1, args[6]);
+        room_set_battle(room, id, index, 0, args[2], args[3], args[4], args[5] & 1, ((s32)args[5] >> 1) & 1,
+                        ((s32)args[5] >> 2) & 1, args[6]);
         return 0;
     }
     case 153:
-        set_scene_slot(SCRIPT_ROOM(owner), args[0]);
+        room_request_minigame(SCRIPT_ROOM(owner), args[0]);
         return 0;
     case 156:
-        set_obj_flags_12c_bit1(SCRIPT_ROOM(owner));
+        room_request_map(SCRIPT_ROOM(owner));
         return 0;
     case 154:
         return cmd_open_menu(owner, thread, args);
@@ -2064,7 +2064,7 @@ u32 field_script_run_command(struct ScriptTask *owner, struct FieldObj *ent, str
     case 158:
         return cmd_branch_if_inventory_empty(owner, thread, args);
     case 155:
-        set_scene_state(SCRIPT_ROOM(owner), args[0], args[1]);
+        room_request_shop(SCRIPT_ROOM(owner), args[0], args[1]);
         return 0;
     case 159:
         return cmd_allow_switch(owner, thread, args);

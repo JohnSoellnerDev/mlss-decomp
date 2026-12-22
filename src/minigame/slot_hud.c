@@ -226,7 +226,7 @@ void obj_phase_slide_a(struct SlotGame *game)
         break;
     }
     mini_obj_list_place_sprites(game->objs, 0, 0);
-    update_obj_list();
+    sprites_step_anims();
 }
 
 extern const u8 gCountOwnerJitterTable[];
@@ -460,15 +460,15 @@ void obj_phase_count_b(struct SlotGame *game)
         break;
     }
     mini_obj_list_place_sprites(game->objs, 0, 0);
-    update_obj_list();
+    sprites_step_anims();
 }
 
-/* Draws the object list into OAM: sorts it (obj_list_pass_0a8c, then the copied sprite pass
+/* Draws the object list into OAM: sorts it (sprites_draw, then the copied sprite pass
  * hook gSortOamNodes), writes its entries through the copied emit hook gWriteOamNodes, and keeps
  * the OAM write cursor in gSys.oamCur for the next vblank DMA. */
 void slot_hud_obj_list_pass_store(void)
 {
-    obj_list_pass_0a8c();
+    sprites_draw();
     WRITE_OAM_NODES(gSys.oamCur);
 }
 

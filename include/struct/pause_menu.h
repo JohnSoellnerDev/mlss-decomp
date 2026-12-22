@@ -113,7 +113,7 @@ struct PauseMenu
     u8 gearC[44]; /* gear list 1: gRowTableC ids */
     u8 gear8[12]; /* gear list 2: gRowTable8 ids */
     void *lineTable; /* WIN0H per line */
-    u16 slotMask; /* what find_or_alloc_obj_slots returned, not read */
+    u16 slotMask; /* what obj_palettes_load returned, not read */
     u8 slideMax;
     u8 slideStep;
     s8 slideMin;

@@ -14,7 +14,7 @@
    (bits 10-13) and id (bits 0-9). */
 #define OBJ_SLOT_FREE 0xFFFF
 
-extern struct BlockRec gSpriteBlockRecs;
+extern struct BlockRec gFirstSpriteBlock;
 extern const u8 gHeapTagSpriteNodes[];
 
 /* Sprite.unk1A as its two bytes. */
@@ -26,7 +26,7 @@ struct ObjId1A
 
 /* Copies the attributes of the nodes in use after head to the OAM entries from dst on. Returns the entry after
  * the last one written. */
-struct OamSlot *iwram_routine_03006c53(struct OamNode *head, struct OamSlot *dst)
+struct OamSlot *oam_nodes_write(struct OamNode *head, struct OamSlot *dst)
 {
     struct OamSlot *out = dst;
 
@@ -47,7 +47,7 @@ struct OamSlot *iwram_routine_03006c53(struct OamNode *head, struct OamSlot *dst
 
 /* Insertion sort of the sprite node list by key, up to stop: each node is linked back in front of
    the nodes before it whose key is larger, so the list comes out in ascending key order. */
-void sort_node_list(struct OamNode *list, struct OamNode *stop)
+void oam_nodes_sort(struct OamNode *list, struct OamNode *stop)
 {
     struct OamNode *node = list->next;
     struct OamNode *left;
@@ -80,7 +80,7 @@ void sort_node_list(struct OamNode *list, struct OamNode *stop)
 }
 
 /* Sets the key of the first of `nodeCount` sprite nodes to 0 and marks the rest as unused. */
-void init_node_flags(struct OamNode *first, s32 nodeCount)
+void oam_nodes_clear(struct OamNode *first, s32 nodeCount)
 {
     s32 remaining;
 
@@ -97,7 +97,7 @@ void init_node_flags(struct OamNode *first, s32 nodeCount)
 }
 
 /* Links `count` nodes of a buffer into a doubly linked list, each marked unused with key -1. */
-void init_node_list(struct OamNode *node, u32 count)
+void oam_nodes_link(struct OamNode *node, u32 count)
 {
     struct OamNode *prev = NULL;
     struct OamNode *next;
@@ -120,7 +120,7 @@ void init_node_list(struct OamNode *node, u32 count)
 }
 
 /* Sets the unpacking of the sprite's packed tiles to pending. */
-void fill_record_08f4(struct Sprite *src)
+void sprite_init_unpack_job(struct Sprite *src)
 {
     struct UnpackJob *job = src->tileJob;
 
@@ -131,17 +131,17 @@ void fill_record_08f4(struct Sprite *src)
 }
 
 /* Frees the routines copied into RAM for drawing objects: the object-list routine block
- * (gSortOamNodes, with its entry points gWriteOamNodes / gLinkOamNodes) and every loaded
+ * (gSortOamNodes, with its entry points gWriteOamNodes / gClearOamNodes) and every loaded
  * sprite-command handler (gDrawPartsRoutines[i] where bit i of gDrawPartsInRam is set, its Thumb bit
  * removed to get the block back), then marks them all unloaded. */
-void release_timers_0908(void)
+void sprite_routines_free(void)
 {
     s32 i;
 
     heap_free(gSortOamNodes);
     gSortOamNodes = NULL;
     gWriteOamNodes = NULL;
-    gLinkOamNodes = NULL;
+    gClearOamNodes = NULL;
     for (i = 0; i < SPRITE_CMD_HANDLER_COUNT; i++)
     {
         if ((gDrawPartsInRam >> i) & 1)
@@ -169,10 +169,10 @@ void release_timers_0908(void)
    tile range end (a0), slot start (a1) and palette start (a2), all 16 slots are marked free, and
    the buffer for the OAM nodes is allocated (from heap pool 0 when bit 7 of a3 is set, else pool 1)
    and filled with free nodes after the sprite buffers are set up from a3. */
-void init_obj_09a8(u16 a0, u8 a1, u8 a2, u8 a3)
+void sprites_init(u16 a0, u8 a1, u8 a2, u8 a3)
 {
     struct ObjListHead *obj = &gObjLists;
-    struct BlockRec *aux = &gSpriteBlockRecs;
+    struct BlockRec *aux = &gFirstSpriteBlock;
     s32 i;
 
     gModelCtx = obj;
@@ -181,22 +181,22 @@ void init_obj_09a8(u16 a0, u8 a1, u8 a2, u8 a3)
     aux->size = 0x0003FFB8;
     aux->kind = 0;
     MEM_FILL(0, obj, 0x40);
-    obj->rangeEnd = obj->unk0A = a0;
-    SET_BYTE_PAIR(obj->unk04, obj->unk03, a1);
-    SET_BYTE_PAIR(obj->unk06, obj->unk05, a2);
+    obj->vramEnd = obj->initialVramEnd = a0;
+    SET_BYTE_PAIR(obj->firstPalette, obj->initialPalette, a1);
+    SET_BYTE_PAIR(obj->firstAffine, obj->initialAffine, a2);
     obj->firstBlock = aux;
     for (i = 0; i < 16; i++)
         obj->palSlots[i] |= OBJ_SLOT_FREE;
     obj->oamNodes =
         heap_alloc(OAM_NODE_COUNT * sizeof(struct OamNode), (a3 >> 7) ^ 1, gHeapTagSpriteNodes, 0);
     sprite_routines_init(a3);
-    init_node_list(obj->oamNodes, OAM_NODE_COUNT);
+    oam_nodes_link(obj->oamNodes, OAM_NODE_COUNT);
 }
 
 /* One pass over the list's objects that have flag 0x40: each gets a palette and a tile range, shared
    with an earlier identical object when the list's mode says so (bit 2 for palettes, bit 1 for ranges),
    else the next free palette and range; then the object's graphics are stepped into the OAM. */
-void obj_list_pass_0a8c(void)
+void sprites_draw(void)
 {
     struct ObjListHead *list = &gObjLists;
     struct Sprite *obj = list->first;
@@ -208,11 +208,11 @@ void obj_list_pass_0a8c(void)
     s32 rangeShared;
 
     list->oamUsed = 0;
-    gLinkOamNodes(list->oamNodes, OAM_NODE_COUNT);
+    gClearOamNodes(list->oamNodes, OAM_NODE_COUNT);
     if (obj != NULL)
     {
-        rangeNext = list->rangeEnd;
-        palNext = list->unk06;
+        rangeNext = list->vramEnd;
+        palNext = list->firstAffine;
         node = list->oamNodes->next;
         do
         {

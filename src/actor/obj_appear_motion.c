@@ -319,9 +319,9 @@ void shadow_sprite_create_sprite(struct ShadowSprite *self, u32 bank, u32 index,
 
     shadow_sprite_release_sprite(self);
     self->mode = anim;
-    self->sprite = create_obj_de4(bank, index, with_size, -1, -1, -1, -1);
+    self->sprite = sprite_new(bank, index, with_size, -1, -1, -1, -1);
     sprite_set_anim(self->sprite, anim, -1, NULL, 0);
-    sprite_update_cd0(self->sprite);
+    sprite_turn_on(self->sprite);
     sprite = self->sprite;
     sprite->priority.bits.prio3 = prio;
     sprite->priority.bits.prio2 = prio;
@@ -387,8 +387,8 @@ void node_list_update_all(struct ObjList *head)
     {
         OBJ_CALL(obj, update);
     }
-    update_obj_list();
-    obj_list_pass_0a8c();
+    sprites_step_anims();
+    sprites_draw();
     WRITE_OAM_NODES(gSys.oamCur);
 }
 
@@ -535,12 +535,12 @@ void shadow_sprite_update_shadow(struct ShadowSprite *self)
             {
                 if (self->shadow->anim != gShadowSizes[zone][1])
                     sprite_set_anim(self->shadow, gShadowSizes[zone][1], -1, NULL, 0);
-                sprite_update_cd0(self->shadow);
+                sprite_turn_on(self->shadow);
                 break;
             }
         }
         if (zone > 2)
-            obj_release_slots(self->shadow);
+            sprite_turn_off(self->shadow);
     }
 }
 
@@ -641,7 +641,7 @@ void shadow_sprite_release_shadow(struct ShadowSprite *self)
 {
     if (self->shadow != NULL)
     {
-        release_obj_131c(self->shadow);
+        sprite_delete(self->shadow);
         self->shadow = NULL;
     }
 }
@@ -650,7 +650,7 @@ void shadow_sprite_release_sprite(struct ShadowSprite *self)
 {
     if (self->sprite != NULL)
     {
-        release_obj_131c(self->sprite);
+        sprite_delete(self->sprite);
         self->sprite = NULL;
     }
 }
@@ -659,9 +659,9 @@ void shadow_sprite_create_shadow(struct ShadowSprite *self, u32 bank, u32 index,
                                  u32 flags)
 {
     shadow_sprite_release_shadow(self);
-    self->shadow = create_obj_de4(bank, index, withSize, -1, -1, -1, -1);
+    self->shadow = sprite_new(bank, index, withSize, -1, -1, -1, -1);
     sprite_set_anim(self->shadow, recordId, -1, NULL, 0);
-    sprite_update_cd0(self->shadow);
+    sprite_turn_on(self->shadow);
     self->shadow->priority.bits.prio0 = flags & 3;
     self->shadow->depth = 0xFFFF;
 }

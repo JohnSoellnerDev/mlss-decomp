@@ -153,23 +153,23 @@ void mini_obj_update_shadow(struct MiniObj *obj)
     {
         if (obj->shadow->anim != 2)
             sprite_set_anim(obj->shadow, 2, 0, NULL, 0);
-        sprite_update_cd0(obj->shadow);
+        sprite_turn_on(obj->shadow);
     }
     else if (obj->jumpY < -0xA00)
     {
         if (obj->shadow->anim != 1)
             sprite_set_anim(obj->shadow, 1, 0, NULL, 0);
-        sprite_update_cd0(obj->shadow);
+        sprite_turn_on(obj->shadow);
     }
     else if (obj->jumpY < 0)
     {
         if (obj->shadow->anim != 0)
             sprite_set_anim(obj->shadow, 0, 0, NULL, 0);
-        sprite_update_cd0(obj->shadow);
+        sprite_turn_on(obj->shadow);
     }
     else
     {
-        obj_release_slots(obj->shadow);
+        sprite_turn_off(obj->shadow);
     }
 }
 
@@ -358,20 +358,20 @@ u32 mini_obj_run_script(struct MiniObj *obj)
                 gScriptGates &= ~NEXT_ARG(obj);
                 break;
             case MINI_OBJ_CMD_SET_SPRITE:
-                setup_obj_10bc(obj->sprite, ARG(obj, 0), ARG(obj, 1), ARG(obj, 2), -1, -1, -1, -1);
+                sprite_change(obj->sprite, ARG(obj, 0), ARG(obj, 1), ARG(obj, 2), -1, -1, -1, -1);
                 sprite_set_anim(obj->sprite, ARG(obj, 3), -1, NULL, 0);
-                sprite_update_cd0(obj->sprite);
+                sprite_turn_on(obj->sprite);
                 obj->scriptPos += 4;
                 break;
             case MINI_OBJ_CMD_SET_RECORD:
                 sprite_set_anim(obj->sprite, NEXT_ARG(obj), -1, NULL, 0);
-                sprite_update_cd0(obj->sprite);
+                sprite_turn_on(obj->sprite);
                 break;
             case MINI_OBJ_CMD_SHOW:
                 if (NEXT_ARG(obj) != 0)
-                    sprite_update_cd0(obj->sprite);
+                    sprite_turn_on(obj->sprite);
                 else
-                    obj_release_slots(obj->sprite);
+                    sprite_turn_off(obj->sprite);
                 break;
             case MINI_OBJ_CMD_SET_ANIM_MODE:
                 sprite = obj->sprite;
@@ -472,7 +472,7 @@ u32 mini_obj_run_script(struct MiniObj *obj)
                     continue;
                 }
                 sprite_set_anim(obj->sprite, obj->sprite->anim, -1, NULL, 0);
-                sprite_update_cd0(obj->sprite);
+                sprite_turn_on(obj->sprite);
                 obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             }
             return 0;
@@ -568,13 +568,13 @@ static inline void banner_part_init(struct Banner *banner, s32 i)
     struct MiniObj **part = &(*&parts)[i];
 
     *part = obj = mini_obj_init(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagBannerPart, 0), 0);
-    obj->sprite = create_obj_de4(4, 0x5005, 1, -1, -1, -1, -1);
+    obj->sprite = sprite_new(4, 0x5005, 1, -1, -1, -1, -1);
     sprite_set_anim(obj->sprite, 0, -1, NULL, 0);
-    sprite_update_cd0(obj->sprite);
+    sprite_turn_on(obj->sprite);
     sprite_set_priorities(obj->sprite, 0);
     obj->sprite->depth = 0;
     obj->shadow = NULL;
-    obj_release_slots((*part)->sprite);
+    sprite_turn_off((*part)->sprite);
 }
 
 struct Banner *banner_init(struct Banner *banner)
@@ -583,9 +583,9 @@ struct Banner *banner_init(struct Banner *banner)
     s32 slot;
 
     banner->active = FALSE;
-    lookup_or_alloc_13b4(4, 0x5005, -1, 1);
-    lookup_or_alloc_14b8(4, 0x5005, -1, 1);
-    find_or_alloc_obj_slots(4, 0x5005, 0, 0, 0, &slot, -1);
+    sprite_load_tiles(4, 0x5005, -1, 1);
+    sprite_load_tile_map(4, 0x5005, -1, 1);
+    obj_palettes_load(4, 0x5005, 0, 0, 0, &slot, -1);
     for (i = 0; i <= 2; i++)
         banner_part_init(banner, i);
 
@@ -626,9 +626,9 @@ struct MissMarks *miss_marks_init(struct MissMarks *marks)
     s32 slot;
     struct MiniObj *obj;
 
-    lookup_or_alloc_13b4(4, 0x5001, -1, 1);
-    lookup_or_alloc_14b8(4, 0x5001, -1, 1);
-    find_or_alloc_obj_slots(4, 0x5001, 0, 0, 0, &slot, -1);
+    sprite_load_tiles(4, 0x5001, -1, 1);
+    sprite_load_tile_map(4, 0x5001, -1, 1);
+    obj_palettes_load(4, 0x5001, 0, 0, 0, &slot, -1);
     for (row = 0; row <= 1; row++)
     {
         for (col = 0; col <= 2; col++)
@@ -637,9 +637,9 @@ struct MissMarks *miss_marks_init(struct MissMarks *marks)
 
             STORE_NEW(children[row * 3 + col],
                       obj = mini_obj_init(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagMissMark, 0), 0));
-            obj->sprite = create_obj_de4(4, 0x5001, 0, -1, -1, -1, -1);
+            obj->sprite = sprite_new(4, 0x5001, 0, -1, -1, -1, -1);
             sprite_set_anim(obj->sprite, row + 0x10, -1, NULL, 0);
-            sprite_update_cd0(obj->sprite);
+            sprite_turn_on(obj->sprite);
             sprite_set_priorities(obj->sprite, 1);
             obj->sprite->depth = 0;
             obj->shadow = NULL;
@@ -675,17 +675,17 @@ struct NumberLabel *number_label_init(struct NumberLabel *number)
     s32 found;
     struct MiniObj **children;
     struct MiniObj *child;
-    lookup_or_alloc_13b4(4, 0x500B, -1, 1);
-    lookup_or_alloc_14b8(4, 0x500B, -1, 1);
-    find_or_alloc_obj_slots(4, 0x500A, 0, 0, 0, &found, -1);
+    sprite_load_tiles(4, 0x500B, -1, 1);
+    sprite_load_tile_map(4, 0x500B, -1, 1);
+    obj_palettes_load(4, 0x500A, 0, 0, 0, &found, -1);
     children = number->parts;
     for (i = 0; i <= 3; i++)
     {
         STORE_NEW(children[i], child = mini_obj_init(
                                    heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagNumberLabelPart, 0), 0));
-        child->sprite = create_obj_de4(4, 0x500B, 0, -1, -1, -1, -1);
+        child->sprite = sprite_new(4, 0x500B, 0, -1, -1, -1, -1);
         sprite_set_anim(child->sprite, 0, -1, NULL, 0);
-        sprite_update_cd0(child->sprite);
+        sprite_turn_on(child->sprite);
         sprite_set_priorities(child->sprite, 1);
         child->sprite->depth = 0;
         child->shadow = NULL;
@@ -1277,11 +1277,11 @@ void mini_obj_hide(struct MiniObj *obj)
 {
     if (obj->sprite != NULL)
     {
-        obj_release_slots(obj->sprite);
+        sprite_turn_off(obj->sprite);
     }
     if (obj->shadow != NULL)
     {
-        obj_release_slots(obj->shadow);
+        sprite_turn_off(obj->shadow);
     }
 }
 
@@ -1289,11 +1289,11 @@ void mini_obj_show(struct MiniObj *obj)
 {
     if (obj->sprite != NULL)
     {
-        sprite_update_cd0(obj->sprite);
+        sprite_turn_on(obj->sprite);
     }
     if (obj->shadow != NULL)
     {
-        sprite_update_cd0(obj->shadow);
+        sprite_turn_on(obj->shadow);
     }
 }
 
@@ -1313,18 +1313,18 @@ void mini_obj_keep_frame(struct MiniObj *obj)
 void mini_obj_create_shadow(struct MiniObj *obj, u32 bank, u32 spriteIndex, u32 withSize, u32 recordId,
                             u32 prio)
 {
-    obj->shadow = create_obj_de4(bank, spriteIndex, withSize, -1, -1, -1, -1);
+    obj->shadow = sprite_new(bank, spriteIndex, withSize, -1, -1, -1, -1);
     sprite_set_anim(obj->shadow, recordId, -1, NULL, 0);
-    sprite_update_cd0(obj->shadow);
+    sprite_turn_on(obj->shadow);
     obj->shadow->priority.bits.prio0 = prio & 3;
     obj->shadow->depth = 0xFFFF;
 }
 
 void mini_obj_create_sprite(struct MiniObj *obj, u32 bank, u32 index, u32 withSize, u32 anim, u32 prio)
 {
-    obj->sprite = create_obj_de4(bank, index, withSize, -1, -1, -1, -1);
+    obj->sprite = sprite_new(bank, index, withSize, -1, -1, -1, -1);
     sprite_set_anim(obj->sprite, anim, -1, NULL, 0);
-    sprite_update_cd0(obj->sprite);
+    sprite_turn_on(obj->sprite);
     sprite_set_priorities(obj->sprite, prio);
     obj->sprite->depth = 0;
     obj->shadow = NULL;
@@ -1340,11 +1340,11 @@ void mini_obj_destroy(struct MiniObj *obj, u32 flags)
     obj->vtable = gMiniObjClass;
     if (obj->sprite != NULL)
     {
-        release_obj_131c(obj->sprite);
+        sprite_delete(obj->sprite);
     }
     if (obj->shadow != NULL)
     {
-        release_obj_131c(obj->shadow);
+        sprite_delete(obj->shadow);
     }
     obj->vtable = gMiniObjBaseClass;
     if ((flags & 1) != 0)

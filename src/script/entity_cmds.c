@@ -61,7 +61,7 @@ s8 cmd_start_thread(struct ScriptTask *owner, struct ScriptThread *unused, u32 *
             }
             if (!gFieldScript->keysSet)
             {
-                apply_key_filter(SCRIPT_ROOM(owner), 0x3FF);
+                room_block_keys(SCRIPT_ROOM(owner), 0x3FF);
             }
             break;
         }
@@ -353,7 +353,7 @@ struct ObjStateArgs
 struct Track
 {
     s32 flags;
-    u32 mode;      /* which entity list index the camera follows (entity_camera_offset) */
+    u32 mode;      /* which entity list index the camera follows (room_entry_screen_pos) */
     s32 x;         /* offset from the camera's position, 24.8 fixed point */
     s32 y;
     u32 z;         /* speed or z value, packed as described above */
@@ -512,7 +512,7 @@ s8 set_host_flags(struct ScriptTask *owner, void *unused1, u32 *args)
     if (args[0] != CAMERA_TARGET_LEAD)
     {
         SCRIPT_ROOM(owner)->cameraTarget = args[0];
-        set_flag_f8_40(SCRIPT_ROOM(owner));
+        camera_start_following(SCRIPT_ROOM(owner));
     }
     else
     {
@@ -524,7 +524,7 @@ s8 set_host_flags(struct ScriptTask *owner, void *unused1, u32 *args)
         room->cameraFollows = follow;
     }
     if (SCRIPT_ROOM(owner)->cameraFollows)
-        camera_track_entity(SCRIPT_ROOM(owner), SCRIPT_ROOM(owner)->cameraTarget, 0);
+        camera_jump_to_entry(SCRIPT_ROOM(owner), SCRIPT_ROOM(owner)->cameraTarget, 0);
     gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = SCRIPT_ROOM(owner)->cameraTarget;
     return 1;
 }
@@ -638,7 +638,7 @@ s8 set_effect_key(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptT
     gFieldScript->keys[slot] = args[0];
     if (args[0] != 0)
     {
-        apply_key_filter(SCRIPT_ROOM(owner), args[0]);
+        room_block_keys(SCRIPT_ROOM(owner), args[0]);
         if (slot == 1)
         {
             if (ent != NULL)
@@ -655,7 +655,7 @@ s8 set_effect_key(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptT
     }
     else
     {
-        apply_key_filter(SCRIPT_ROOM(owner), gFieldScript->keys[0]);
+        room_block_keys(SCRIPT_ROOM(owner), gFieldScript->keys[0]);
         gFieldScript->keysSet = -gFieldScript->keys[0] >> 31;
         gFieldScript->keysThread = (u32)-gFieldScript->keys[0] >> 31;
     }
@@ -1283,9 +1283,9 @@ s8 start_track_move(struct ScriptTask *owner, struct ScriptThread *thread, struc
             speed = packed << 8;
         track->z = speed;
     }
-    entity_camera_offset(SCRIPT_ROOM(owner), track->mode, &camX, &camY);
-    sprites_obj_set_move_target(SCRIPT_ROOM(owner), (track->flags >> 1) & 3, 1, camX + track->x - 0x78,
-                                camY + track->y - 0x70, (s16)track->z);
+    room_entry_screen_pos(SCRIPT_ROOM(owner), track->mode, &camX, &camY);
+    room_start_scroll(SCRIPT_ROOM(owner), (track->flags >> 1) & 3, 1, camX + track->x - 0x78,
+                      camY + track->y - 0x70, (s16)track->z);
     thread->flags = thread->flags | 0x100;
     return 0;
 }

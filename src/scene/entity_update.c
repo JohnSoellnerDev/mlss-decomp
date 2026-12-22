@@ -14,14 +14,14 @@
 #include "struct/room.h"
 #include "struct/sprite.h"
 
-extern const u16 gInputSequenceKeys[];
+extern const u16 gKonamiCodeKeys[];
 // Finds or allocates OBJ palette slots for palette `palId` (bank in its top nibble, else `bank`)
 // and copies it into the palette buffer unless `noCopy`; `slot` -1 takes any free slot.
 // Writes the mask of the slots used to *slotMask.
 
 typedef void (*EntCb)(void *view, void *sel, u32 a, u32 b);
 
-void obj_update_entities(struct Room *obj)
+void room_step_contacts(struct Room *obj)
 {
     s32 first;
     struct FieldObj **slot;
@@ -144,7 +144,7 @@ void obj_update_entities(struct Room *obj)
 // Updates every entity from the first one of the first non-empty group (P, A, C, B1, B2, E; group D
 // is not checked) to the end of obj->entries: advances its motion, calls its class's two update
 // methods (+0x68, then +0x70 with the entity list) and updates its state.
-void process_obj_entries(struct Room *obj)
+void room_step_entries(struct Room *obj)
 {
     s32 first;
     u32 remaining;
@@ -191,7 +191,7 @@ void process_obj_entries(struct Room *obj)
 /* Returns a 2-bit mask of which of the owner's first two entries overlap entry idx in the
  * box sense: bit k is set when entries[k]'s x extent, y extent and depth (with its depthDelta
  * applied) all overlap the subject's. Used as a quick "who is this touching" test. */
-u32 obj_collision_mask(struct Room *room, u32 idx)
+u32 room_bros_touching(struct Room *room, u32 idx)
 {
     struct FieldObj *subject;
     struct FieldObj *other;
@@ -333,11 +333,11 @@ u8 room_test_keys(struct Room *room, u32 which)
 /* Advances the button-sequence check (a cheat code: 10 presses) by this frame's key press. Each correct
  * press restarts a 30-frame window (seqTimer); a wrong key or a timeout resets the sequence. Returns 1
  * when the whole sequence was entered in time, else 0. */
-u32 obj_sequence_step(struct Room *obj)
+u32 room_step_konami_code(struct Room *obj)
 {
     if (gSys.keys[0].pressed != 0)
     {
-        if (gSys.keys[0].pressed == gInputSequenceKeys[obj->seqIndex])
+        if (gSys.keys[0].pressed == gKonamiCodeKeys[obj->seqIndex])
         {
             obj->seqIndex++;
             if ((u8)obj->seqIndex == 10)

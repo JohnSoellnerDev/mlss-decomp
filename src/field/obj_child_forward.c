@@ -33,7 +33,7 @@ void shot_place_sprite(struct WaterShot *obj, u16 camX, u16 camY)
 /* Ends the shot and takes its sprite off the list. */
 void shot_end(struct WaterShot *obj)
 {
-    unlink_d54(obj->sprite);
+    sprite_delist(obj->sprite);
     obj->active = 0;
 }
 

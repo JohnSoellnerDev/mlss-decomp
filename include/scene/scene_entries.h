@@ -7,7 +7,7 @@ struct Room;
 
 /* Builds a scene object's entries from its object definition and block table. */
 
-void build_scene_children(struct Room *obj, u32 def);
-void build_object_table(struct Room *obj);
+void room_build_entries(struct Room *obj, u32 def);
+void room_build_blocks(struct Room *obj);
 
 #endif /* GUARD_SCENE_SCENE_ENTRIES_H */

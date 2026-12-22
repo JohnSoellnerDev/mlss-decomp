@@ -1252,11 +1252,11 @@ struct PalTestScreen *screen_obj_setup(struct PalTestScreen *obj, u8 prio, const
     menu = heap_alloc2(0x5C, 0, gScreenMenuTag, 0);
     obj->fader = menu_obj_init(menu, 8, gScreenMenuTag, 0x10);
     obj->toggle->task.parent = &obj->task;
-    init_obj_09a8(0, 0, 0, 0);
-    sprite = create_obj_de4(0, 0x1001, 0, -1, -1, -1, -1);
+    sprites_init(0, 0, 0, 0);
+    sprite = sprite_new(0, 0x1001, 0, -1, -1, -1, -1);
     obj->sprite = sprite;
     sprite_set_anim(sprite, 4, -1, NULL, 0);
-    sprite_update_cd0(obj->sprite);
+    sprite_turn_on(obj->sprite);
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->sprite->x = 80;
     obj->sprite->y = 120;
@@ -1309,7 +1309,7 @@ void screen_obj_update(struct PalTestScreen *screen)
     if (gSys.keys[0].pressed & START_BUTTON && screen != NULL)
     {
         screen->task.vtable = gScreenObjClass;
-        run_pending_obj_callbacks();
+        sprites_free();
         if (screen->fader != NULL)
         {
             menu_obj_free(screen->fader, 3);
@@ -1330,8 +1330,8 @@ void run_frame_hooks(void)
     u16 *oam;
 
     oam = gSys.oamCur;
-    update_obj_list();
-    obj_list_pass_0a8c();
+    sprites_step_anims();
+    sprites_draw();
     WRITE_OAM_NODES(oam);
     gSys.oamCur = oam;
 }
@@ -1347,7 +1347,7 @@ void obj_toggle_1c(struct PalTestToggle *obj)
 void screen_obj_release(struct PalTestScreen *obj, u32 kind)
 {
     obj->task.vtable = gScreenObjClass;
-    run_pending_obj_callbacks();
+    sprites_free();
     if (obj->fader != NULL)
     {
         menu_obj_free(obj->fader, 3);

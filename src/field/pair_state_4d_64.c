@@ -89,7 +89,7 @@ void bros_step_hand_no_effect(struct Room *pair)
         if (pair->timer < HAND_CHARGE_FRAMES)
         {
             sound_stop_song(HAND_SOUND_CHARGE(pair->back));
-            unlink_d54(pair->back->u.bro.attached);
+            sprite_delist(pair->back->u.bro.attached);
             pair->back->state = 3;
             bro_set_sprite(pair->back, pair->front->index == 0 ? BRO_SPRITE_LUIGI : BRO_SPRITE_MARIO);
             pair->back->followsFloor = 0;
@@ -130,7 +130,7 @@ void bros_step_hand_no_effect(struct Room *pair)
             sprite_set_anim(pair->back->u.bro.attached, GLOW_OUT, 0, NULL, 0);
         if (pair->timer != 0 && --pair->timer == 0)
         {
-            unlink_d54(pair->back->u.bro.attached);
+            sprite_delist(pair->back->u.bro.attached);
             pair->back->state = 3;
             bro_set_sprite(pair->back, pair->front->index == 0 ? BRO_SPRITE_LUIGI : BRO_SPRITE_MARIO);
             obj_start_straight_move(pair->back, MOVE_BY_SPEED, 0, pair->front->posX / 0x100,

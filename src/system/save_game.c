@@ -1295,7 +1295,7 @@ void close_screen(struct SaveScreen *screen, u32 kind)
     gSys.cpuCopy = 0;
     if (screen->script != NULL)
         owner_destroy(screen->script, 3);
-    run_pending_obj_callbacks();
+    sprites_free();
     if (screen->textMap != NULL)
         heap_free_a(screen->textMap);
     if (screen->fader != NULL)
@@ -1354,8 +1354,8 @@ void save_screen_task(struct SaveScreen *obj)
         obj->task.state = 3;
         break;
     case 3:
-        init_obj_09a8(obj->objTilesSize + 0x400, 0, 0, 0);
-        lookup_or_alloc_13b4(5, 0x6005, -1, 1);
+        sprites_init(obj->objTilesSize + 0x400, 0, 0, 0);
+        sprite_load_tiles(5, 0x6005, -1, 1);
         obj->task.state = 4;
         break;
     case 4:
@@ -1505,7 +1505,7 @@ void save_screen_task(struct SaveScreen *obj)
                 if (obj->action == SAVE_ACTION_ERASE)
                 {
                     for (i = 0; i < 2; i++)
-                        release_obj_131c(obj->heroSprites[obj->slot * 2 + i]);
+                        sprite_delete(obj->heroSprites[obj->slot * 2 + i]);
                 }
                 if (obj->action == SAVE_ACTION_COPY)
                 {
@@ -1539,12 +1539,12 @@ void save_screen_task(struct SaveScreen *obj)
                 struct Sys *sys;
 
                 for (i = 0; i < 2; i++)
-                    release_obj_131c(obj->heroSprites[obj->slot * 2 + i]);
+                    sprite_delete(obj->heroSprites[obj->slot * 2 + i]);
                 gSaveSlotCtl.bits.slot = 0;
                 obj->slotsUsed = obj->save->slotsUsed;
                 obj->row = 0;
                 obj->choice = 0;
-                sprite_update_cd0(obj->cursor);
+                sprite_turn_on(obj->cursor);
                 obj->cursor->x = obj->slot * 32 + 32;
                 obj->cursor->y = 0x16;
                 obj->redraw = SAVE_REDRAW_TEXT;
@@ -1572,8 +1572,8 @@ void save_screen_task(struct SaveScreen *obj)
                          obj->infos[obj->freeSlots[obj->choice - 1]].bros == i))
                     {
                         obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i] =
-                            create_obj_de4(0, obj->infos[obj->freeSlots[obj->choice - 1]].sprites[i].spriteId,
-                                           1, -1, -1, -1, -1);
+                            sprite_new(0, obj->infos[obj->freeSlots[obj->choice - 1]].sprites[i].spriteId, 1,
+                                       -1, -1, -1, -1);
                         sprite_set_anim(obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i],
                                         obj->infos[obj->freeSlots[obj->choice - 1]].sprites[i].record, -1,
                                         NULL, 0);
@@ -1581,7 +1581,7 @@ void save_screen_task(struct SaveScreen *obj)
                                         obj->infos[obj->freeSlots[obj->choice - 1]].sprites[i].record,
                                         obj->infos[obj->freeSlots[obj->choice - 1]].sprites[i].frame, NULL,
                                         0);
-                        sprite_update_cd0(obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]);
+                        sprite_turn_on(obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]);
                         obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->x = 0xBC - i * 0x28;
                         obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->y = 0xB4;
                         obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->flags.bits.hold = 1;
@@ -1590,12 +1590,12 @@ void save_screen_task(struct SaveScreen *obj)
                     }
                     else
                     {
-                        find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, &obj->palMask, -1);
+                        obj_palettes_load(5, 0x6002, 0, 0, 0, &obj->palMask, -1);
                         obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i] =
-                            create_obj_de4(5, 0x6006, 1, -1, -1, -1, -1);
+                            sprite_new(5, 0x6006, 1, -1, -1, -1, -1);
                         sprite_set_anim(obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i], i, -1,
                                         NULL, 0);
-                        sprite_update_cd0(obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]);
+                        sprite_turn_on(obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]);
                         obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->x = 0xBC - i * 0x28;
                         obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->y = 0xB4;
                     }
@@ -1609,7 +1609,7 @@ void save_screen_task(struct SaveScreen *obj)
                 obj->slotsUsed = obj->save->slotsUsed;
                 obj->row = 0;
                 obj->choice = 0;
-                sprite_update_cd0(obj->cursor);
+                sprite_turn_on(obj->cursor);
                 obj->cursor->x = obj->slot * 32 + 32;
                 obj->cursor->y = 0x16;
                 obj->redraw = SAVE_REDRAW_TEXT;
@@ -1671,7 +1671,7 @@ void save_screen_task(struct SaveScreen *obj)
         obj->timer = 0;
         obj->action = SAVE_ACTION_NONE;
         obj->redraw = SAVE_REDRAW_TEXT;
-        sprite_update_cd0(obj->cursor);
+        sprite_turn_on(obj->cursor);
         obj->cursor->x = obj->slot * 32 + 32;
         obj->cursor->y = 0x16;
         obj->task.state = 13;
@@ -1763,13 +1763,13 @@ u8 obj_anim_step(struct SaveScreen *obj)
             {
                 obj->noFreeSlotTimer = 0;
                 obj->redraw = SAVE_REDRAW_TEXT;
-                sprite_update_cd0(obj->cursor);
+                sprite_turn_on(obj->cursor);
             }
             else if (obj->noFreeSlotTimer > 300)
             {
                 obj->noFreeSlotTimer = 0;
                 obj->redraw = SAVE_REDRAW_TEXT;
-                sprite_update_cd0(obj->cursor);
+                sprite_turn_on(obj->cursor);
             }
         }
         return 0;
@@ -1829,7 +1829,7 @@ u8 obj_anim_step(struct SaveScreen *obj)
                         obj->redraw = SAVE_REDRAW_TEXT;
                         obj->timer = 0;
                         play_sound(0x60, -1);
-                        obj_release_slots(obj->cursor);
+                        sprite_turn_off(obj->cursor);
                         sys = &gSys;
                         sys->maySleep = 0;
                         sys->resetCombo = 0;
@@ -1851,7 +1851,7 @@ u8 obj_anim_step(struct SaveScreen *obj)
                     obj->redraw = SAVE_REDRAW_TEXT;
                     obj->timer = 0;
                     play_sound(0x60, -1);
-                    obj_release_slots(obj->cursor);
+                    sprite_turn_off(obj->cursor);
                     sys = &gSys;
                     sys->maySleep = 0;
                     sys->resetCombo = 0;
@@ -1870,7 +1870,7 @@ u8 obj_anim_step(struct SaveScreen *obj)
                     if (obj->freeCount == 0)
                     {
                         obj->noFreeSlotTimer = 1;
-                        obj_release_slots(obj->cursor);
+                        sprite_turn_off(obj->cursor);
                     }
                     else
                     {
@@ -2076,10 +2076,10 @@ void obj_build_sprite_list(struct SaveScreen *obj)
     tableB = gSetupTableB;
     if (obj->step == 0)
     {
-        find_or_alloc_obj_slots(5, 0x6003, 0, 0, 0, &obj->palMask, -1);
-        obj->cursor = create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
+        obj_palettes_load(5, 0x6003, 0, 0, 0, &obj->palMask, -1);
+        obj->cursor = sprite_new(5, 0x6005, 0, -1, -1, -1, -1);
         sprite_set_anim(obj->cursor, 0, -1, NULL, 0);
-        sprite_update_cd0(obj->cursor);
+        sprite_turn_on(obj->cursor);
         obj->cursor->x = (obj->slot << 5) + 0x20;
         obj->cursor->y = 0x16;
         obj->cursor->depth = 0xEFFF;
@@ -2091,9 +2091,9 @@ void obj_build_sprite_list(struct SaveScreen *obj)
     }
     else if (obj->step == 1)
     {
-        obj->cover[obj->timer] = create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
+        obj->cover[obj->timer] = sprite_new(5, 0x6005, 0, -1, -1, -1, -1);
         sprite_set_anim(obj->cover[obj->timer], obj->timer + 3, -1, NULL, 0);
-        sprite_update_cd0(obj->cover[obj->timer]);
+        sprite_turn_on(obj->cover[obj->timer]);
         obj->cover[obj->timer]->x = tableA.w[obj->timer];
         obj->cover[obj->timer]->y = tableB.w[obj->timer];
         obj->cover[obj->timer]->depth = 0xEFFF;
@@ -2118,12 +2118,12 @@ void obj_build_sprite_list(struct SaveScreen *obj)
                     (obj->infos[i].bros == 2 || obj->infos[i].bros == k))
                 {
                     obj->heroSprites[i * 2 + k] =
-                        create_obj_de4(0, obj->infos[i].sprites[k].spriteId, 1, -1, -1, -1, -1);
+                        sprite_new(0, obj->infos[i].sprites[k].spriteId, 1, -1, -1, -1, -1);
                     sprite_set_anim(obj->heroSprites[i * 2 + k], obj->infos[i].sprites[k].record, -1, NULL,
                                     0);
                     sprite_set_anim(obj->heroSprites[i * 2 + k], obj->infos[i].sprites[k].record,
                                     obj->infos[i].sprites[k].frame, NULL, 0);
-                    sprite_update_cd0(obj->heroSprites[i * 2 + k]);
+                    sprite_turn_on(obj->heroSprites[i * 2 + k]);
                     obj->heroSprites[i * 2 + k]->x = 0xBC - k * 0x28;
                     obj->heroSprites[i * 2 + k]->y = (i != 0) ? 0xB4 : 0x68;
                     obj->heroSprites[i * 2 + k]->depth = 0xEFFF;
@@ -2139,10 +2139,10 @@ void obj_build_sprite_list(struct SaveScreen *obj)
                     s32 bit = (obj->slotsUsed >> i) & 1;
                     if (bit != 0)
                     {
-                        find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, &obj->palMask, -1);
-                        obj->heroSprites[i * 2 + k] = create_obj_de4(5, 0x6006, 1, -1, -1, -1, -1);
+                        obj_palettes_load(5, 0x6002, 0, 0, 0, &obj->palMask, -1);
+                        obj->heroSprites[i * 2 + k] = sprite_new(5, 0x6006, 1, -1, -1, -1, -1);
                         sprite_set_anim(obj->heroSprites[i * 2 + k], k, -1, NULL, 0);
-                        sprite_update_cd0(obj->heroSprites[i * 2 + k]);
+                        sprite_turn_on(obj->heroSprites[i * 2 + k]);
                         obj->heroSprites[i * 2 + k]->x = 0xBC - k * 0x28;
                         obj->heroSprites[i * 2 + k]->y = (i != 0) ? 0xB4 : 0x68;
                         obj->heroSprites[i * 2 + k]->depth = 0xEFFF;
@@ -2156,8 +2156,8 @@ void obj_build_sprite_list(struct SaveScreen *obj)
                 }
             }
         }
-        update_obj_list();
-        obj_list_pass_0a8c();
+        sprites_step_anims();
+        sprites_draw();
         SORT_OAM_NODES();
         obj->step = 0;
         obj->timer = 0;
@@ -2419,8 +2419,8 @@ void update_screen(struct SaveScreen *obj)
             u8 *secondShown = &menu->area113Slots;
             oam = draw_two_values(oam, level0, level1, (1 << slot) & *secondShown);
         }
-        update_obj_list();
-        obj_list_pass_0a8c();
+        sprites_step_anims();
+        sprites_draw();
         WRITE_OAM_NODES(oam);
         oam = draw_list_rows(menu, oam);
         gSys.oamCur = oam;
@@ -2624,7 +2624,7 @@ struct SaveMenu
     struct Sprite *writerDone; /* takes the writer's place at the end of the name */
     struct Sprite *cover[5]; /* the animation during which the new bros replace the old ones */
     struct SaveFile *saveFile;
-    u16 slotMask; /* what find_or_alloc_obj_slots returned, not read */
+    u16 slotMask; /* what obj_palettes_load returned, not read */
     u8 songMask;
     u8 songs[2];
     u8 unk65;
@@ -2828,7 +2828,7 @@ void screen_obj_free(struct SaveMenu *screen, u32 taskKind)
     gSys.cpuCopy = 0;
     if (screen->script != NULL)
         owner_destroy(screen->script, 3);
-    run_pending_obj_callbacks();
+    sprites_free();
     if (screen->map != NULL)
         heap_free_a(screen->map);
     if (screen->fader != NULL)
@@ -2971,7 +2971,7 @@ void save_menu_step(struct SaveMenu *obj)
         obj->task.state = SAVE_MENU_INIT_SPRITES;
         break;
     case SAVE_MENU_INIT_SPRITES:
-        init_obj_09a8(obj->objTilesSize + 0x400, 0, 0, 0);
+        sprites_init(obj->objTilesSize + 0x400, 0, 0, 0);
         obj->task.state = SAVE_MENU_MAKE_SPRITES;
         break;
     case SAVE_MENU_MAKE_SPRITES:
@@ -3308,7 +3308,7 @@ u32 save_menu_update(struct SaveMenu *menu)
                 {
                     menu->nextBlock = (CUR_SAVE_SLOT * SAVE_SLOT_BLOCKS) + 2;
                 }
-                obj_fill_sprite_entry(sprite);
+                room_write_save(sprite);
                 save_slot(0);
                 gSys.maySleep = 0;
                 gSys.resetCombo = 0;
@@ -3433,7 +3433,7 @@ u32 save_menu_update(struct SaveMenu *menu)
                 menu->choice = 0x80;
                 menu->timer = 1;
                 menu->songMask = stash_sound_slots(menu->songs, 0x1E);
-                obj_release_slots(menu->cursor);
+                sprite_turn_off(menu->cursor);
                 menu->saving = 2;
                 menu->redraw = SAVE_MENU_REDRAW_TEXT;
                 menu->redrawPart = REDRAW_BOX;
@@ -3590,11 +3590,11 @@ void screen_setup_sprites(struct SaveMenu *obj)
     room = (struct Room *)obj->task.parent;
     tmplA = gRomTmplA;
     tmplB = gRomTmplB;
-    find_or_alloc_obj_slots(5, 0x6003, 0, 0, 0, &obj->slotMask, -1);
+    obj_palettes_load(5, 0x6003, 0, 0, 0, &obj->slotMask, -1);
 
-    obj->cursor = create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
+    obj->cursor = sprite_new(5, 0x6005, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->cursor, 0, -1, NULL, 0);
-    sprite_update_cd0(obj->cursor);
+    sprite_turn_on(obj->cursor);
     obj->cursor->x = 0x24;
     obj->cursor->y = obj->rowY[obj->row];
     SPRITE_SET_PRIORITIES(obj->cursor, 0);
@@ -3603,9 +3603,9 @@ void screen_setup_sprites(struct SaveMenu *obj)
     obj->cursor->gfx.bits.callAlways = 0;
     obj->cursor->gfx.bits.unpackNow = 0;
 
-    obj->writer = create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
+    obj->writer = sprite_new(5, 0x6005, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->writer, 1, -1, NULL, 0);
-    sprite_update_cd0(obj->writer);
+    sprite_turn_on(obj->writer);
     obj->writer->x = 0x20;
     obj->writer->y = 0xC0;
     obj->writer->depth = 0xEFFF;
@@ -3615,9 +3615,9 @@ void screen_setup_sprites(struct SaveMenu *obj)
     obj->writer->gfx.bits.unpackNow = 0;
     obj->writer->flags.bits.hold = 1;
 
-    obj->eraser = create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
+    obj->eraser = sprite_new(5, 0x6005, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->eraser, 7, -1, NULL, 0);
-    sprite_update_cd0(obj->eraser);
+    sprite_turn_on(obj->eraser);
     obj->eraser->x = 0x20;
     obj->eraser->y = 0xC0;
     obj->eraser->depth = 0xEFFF;
@@ -3627,9 +3627,9 @@ void screen_setup_sprites(struct SaveMenu *obj)
     obj->eraser->gfx.bits.unpackNow = 0;
     obj->eraser->flags.bits.hold = 1;
 
-    obj->writerDone = create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
+    obj->writerDone = sprite_new(5, 0x6005, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->writerDone, 8, -1, NULL, 0);
-    sprite_update_cd0(obj->writerDone);
+    sprite_turn_on(obj->writerDone);
     obj->writerDone->x = 0x20;
     obj->writerDone->y = 0xC0;
     obj->writerDone->depth = 0xEFFF;
@@ -3641,9 +3641,9 @@ void screen_setup_sprites(struct SaveMenu *obj)
 
     for (i = 0; i < 4; i++)
     {
-        obj->cover[i] = create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
+        obj->cover[i] = sprite_new(5, 0x6005, 0, -1, -1, -1, -1);
         sprite_set_anim(obj->cover[i], i + 2, -1, NULL, 0);
-        sprite_update_cd0(obj->cover[i]);
+        sprite_turn_on(obj->cover[i]);
         obj->cover[i]->x = tmplA.w[i];
         obj->cover[i]->y = tmplB.w[i];
         obj->cover[i]->depth = 0xEFFF;
@@ -3670,13 +3670,13 @@ void screen_setup_sprites(struct SaveMenu *obj)
         {
             if (obj->slot.sprites[k].spriteId != 0 && (obj->slot.bros == 2 || obj->slot.bros == k))
             {
-                find_or_alloc_obj_slots(0, rom_table_ptr(0, obj->slot.sprites[k].spriteId)->paletteId, 0, 0,
-                                        0, &obj->slotMask, -1);
-                obj->oldHeroes[k] = create_obj_de4(0, obj->slot.sprites[k].spriteId, 1, -1, -1, -1, -1);
+                obj_palettes_load(0, sprite_entry(0, obj->slot.sprites[k].spriteId)->paletteId, 0, 0, 0,
+                                  &obj->slotMask, -1);
+                obj->oldHeroes[k] = sprite_new(0, obj->slot.sprites[k].spriteId, 1, -1, -1, -1, -1);
                 sprite_set_anim(obj->oldHeroes[k], obj->slot.sprites[k].record, -1, NULL, 0);
                 sprite_set_anim(obj->oldHeroes[k], obj->slot.sprites[k].record, obj->slot.sprites[k].frame,
                                 NULL, 0);
-                sprite_update_cd0(obj->oldHeroes[k]);
+                sprite_turn_on(obj->oldHeroes[k]);
                 obj->oldHeroes[k]->x = 0xBC - k * 0x28;
                 obj->oldHeroes[k]->y = 0x68;
                 obj->oldHeroes[k]->depth = 0xEFFF;
@@ -3689,10 +3689,10 @@ void screen_setup_sprites(struct SaveMenu *obj)
             }
             else
             {
-                find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, &obj->slotMask, -1);
-                obj->oldHeroes[k] = create_obj_de4(5, 0x6006, 0, -1, -1, -1, -1);
+                obj_palettes_load(5, 0x6002, 0, 0, 0, &obj->slotMask, -1);
+                obj->oldHeroes[k] = sprite_new(5, 0x6006, 0, -1, -1, -1, -1);
                 sprite_set_anim(obj->oldHeroes[k], k, -1, NULL, 0);
-                sprite_update_cd0(obj->oldHeroes[k]);
+                sprite_turn_on(obj->oldHeroes[k]);
                 obj->oldHeroes[k]->x = 0xBC - k * 0x28;
                 obj->oldHeroes[k]->y = 0x68;
                 obj->oldHeroes[k]->depth = 0xEFFF;
@@ -3712,10 +3712,10 @@ void screen_setup_sprites(struct SaveMenu *obj)
             if (gPartySpriteRecs[k].spriteId == 0 ||
                 (!room->together && !room->switching && room->leader != k))
             {
-                find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, &obj->slotMask, -1);
-                obj->newHeroes[k] = create_obj_de4(5, 0x6006, 0, -1, -1, -1, -1);
+                obj_palettes_load(5, 0x6002, 0, 0, 0, &obj->slotMask, -1);
+                obj->newHeroes[k] = sprite_new(5, 0x6006, 0, -1, -1, -1, -1);
                 sprite_set_anim(obj->newHeroes[k], k, -1, NULL, 0);
-                sprite_update_cd0(obj->newHeroes[k]);
+                sprite_turn_on(obj->newHeroes[k]);
                 obj->newHeroes[k]->x = 0xBC - k * 0x28;
                 obj->newHeroes[k]->y = 0xB4;
                 obj->newHeroes[k]->depth = 0xEFFF;
@@ -3726,13 +3726,13 @@ void screen_setup_sprites(struct SaveMenu *obj)
             }
             else
             {
-                find_or_alloc_obj_slots(0, rom_table_ptr(0, gPartySpriteRecs[k].spriteId)->paletteId, 0, 0, 0,
-                                        &obj->slotMask, -1);
-                obj->newHeroes[k] = create_obj_de4(0, gPartySpriteRecs[k].spriteId, 1, -1, -1, -1, -1);
+                obj_palettes_load(0, sprite_entry(0, gPartySpriteRecs[k].spriteId)->paletteId, 0, 0, 0,
+                                  &obj->slotMask, -1);
+                obj->newHeroes[k] = sprite_new(0, gPartySpriteRecs[k].spriteId, 1, -1, -1, -1, -1);
                 sprite_set_anim(obj->newHeroes[k], gPartySpriteRecs[k].record, -1, NULL, 0);
                 sprite_set_anim(obj->newHeroes[k], gPartySpriteRecs[k].record, gPartySpriteRecs[k].frame,
                                 NULL, 0);
-                sprite_update_cd0(obj->newHeroes[k]);
+                sprite_turn_on(obj->newHeroes[k]);
                 obj->newHeroes[k]->x = 0xBC - k * 0x28;
                 obj->newHeroes[k]->y = 0xB4;
                 obj->newHeroes[k]->depth = 0xEFFF;
@@ -3745,8 +3745,8 @@ void screen_setup_sprites(struct SaveMenu *obj)
             }
         }
     }
-    update_obj_list();
-    obj_list_pass_0a8c();
+    sprites_step_anims();
+    sprites_draw();
     SORT_OAM_NODES();
 }
 
@@ -4176,8 +4176,8 @@ void status_screen_update(struct Task *task)
                 }
                 oam = next;
             }
-            update_obj_list();
-            obj_list_pass_0a8c();
+            sprites_step_anims();
+            sprites_draw();
             WRITE_OAM_NODES(oam);
             oam = member_panel_draw(view, oam);
             gSys.oamCur = oam;

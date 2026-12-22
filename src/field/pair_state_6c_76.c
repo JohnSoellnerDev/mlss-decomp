@@ -124,7 +124,7 @@ void bros_step_dash(struct Room *obj)
         bro_set_sprite(obj->front, BRO_SPRITE_LUIGI);
 
         obj->back->followsFloor = 1;
-        unlink_d54(obj->back->u.bro.attached);
+        sprite_delist(obj->back->u.bro.attached);
     }
 
     {
@@ -371,7 +371,7 @@ void bros_step_dash(struct Room *obj)
                 if (obj->back->action == BRO_DASH_CRASH)
                 {
                     bro_set_sprite(obj->front, BRO_SPRITE_LUIGI_CRASH);
-                    unlink_d54(obj->back->u.bro.attached);
+                    sprite_delist(obj->back->u.bro.attached);
                     obj->back->dir = obj->front->dir;
                     obj->back->posX = obj->front->posX - (gDirVectors[obj->front->dir * 2] << 2);
                     obj->back->posY = obj->front->posY - (gDirVectors[obj->front->dir * 2 + 1] << 2);
@@ -486,7 +486,7 @@ void bros_step_dash(struct Room *obj)
             obj->front->state = 3;
             bro_set_sprite(obj->back, BRO_SPRITE_MARIO);
             bro_set_sprite(obj->front, BRO_SPRITE_LUIGI);
-            unlink_d54(obj->back->u.bro.attached);
+            sprite_delist(obj->back->u.bro.attached);
 
             obj->front->animSpeed = obj->front->sprite->animSpeed = obj->animSpeed;
             sound_stop_song(SOUND_FIRE_READY);

@@ -21,10 +21,10 @@ enum RoomKeys
     KEYS_SHOULDERS_HELD = 7,
 };
 
-void obj_update_entities(struct Room *obj);
-void process_obj_entries(struct Room *obj);
-u32 obj_collision_mask(struct Room *owner, u32 idx);
+void room_step_contacts(struct Room *obj);
+void room_step_entries(struct Room *obj);
+u32 room_bros_touching(struct Room *owner, u32 idx);
 u8 room_test_keys(struct Room *room, u32 which);
-u32 obj_sequence_step(struct Room *obj);
+u32 room_step_konami_code(struct Room *obj);
 
 #endif /* GUARD_SCENE_ENTITY_UPDATE_H */

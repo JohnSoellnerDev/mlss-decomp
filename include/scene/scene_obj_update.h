@@ -7,8 +7,8 @@ struct Room;
 
 /* Per-frame update of the scene object, and the save and restore of its state. */
 
-void scene_obj_update(struct Room *obj);
-void scene_obj_return_copy(struct Room *obj);
-void obj_pack_attrs(struct Room *obj);
+void room_update(struct Room *obj);
+void room_save_backup(struct Room *obj);
+void room_restore_backup(struct Room *obj);
 
 #endif /* GUARD_SCENE_SCENE_OBJ_UPDATE_H */

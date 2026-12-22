@@ -1101,14 +1101,14 @@ static inline void part_copy_flags(struct Actor *body, struct Sprite *part)
 }
 
 /* Gives a sprite that is not on the active list another sprite id (all is -1) */
-#define SET_HIDDEN_SPRITE_ID(sprite, id, all)             \
-    sprite_release_palettes(sprite);                      \
-    (sprite)->loadFlags.bits.ownsTiles = 0;               \
-    (sprite)->loadFlags.bits.ownsTileMap = 0;             \
-    setup_obj_10bc(sprite, 0, id, 1, all, all, all, all); \
-    (sprite)->loadFlags.bits.ownsTiles = 1;               \
-    (sprite)->loadFlags.bits.ownsTileMap = 1;             \
-    sprite_set_anim(sprite, 0, all, NULL, 0);             \
+#define SET_HIDDEN_SPRITE_ID(sprite, id, all)            \
+    sprite_release_palettes(sprite);                     \
+    (sprite)->loadFlags.bits.ownsTiles = 0;              \
+    (sprite)->loadFlags.bits.ownsTileMap = 0;            \
+    sprite_change(sprite, 0, id, 1, all, all, all, all); \
+    (sprite)->loadFlags.bits.ownsTiles = 1;              \
+    (sprite)->loadFlags.bits.ownsTileMap = 1;            \
+    sprite_set_anim(sprite, 0, all, NULL, 0);            \
     sprite_list_remove(sprite);
 
 /* Shows which button a bro has to press: a mark at the bro (A or B) and, at (dx, dy) from him, the
@@ -1288,7 +1288,7 @@ static inline void release_hidden_sprite(struct Sprite *sprite)
     sprite->loadFlags.bits.ownsTiles = 0;
     sprite->loadFlags.bits.ownsTileMap = 0;
     sprite_list_push(sprite);
-    release_obj_131c(sprite);
+    sprite_delete(sprite);
 }
 
 /* Takes away what hero_show_button shows. */
@@ -2339,24 +2339,24 @@ void battle_setup_load_map(struct TaskNode *task)
 }
 
 /* the tiles of the first enemy that uses tile set `set`, or an empty block when there is none */
-#define LOAD_ENEMY_TILES(set)                                                                                \
-    {                                                                                                        \
-        s32 i = 0;                                                                                           \
-        while (1)                                                                                            \
-        {                                                                                                    \
-            if (enemies[i].gfx == set)                                                                       \
-            {                                                                                                \
-                partTiles[set] = (u32)lookup_or_alloc_13b4(0, gPartTemplates[enemies[i].id].setup->spriteId, \
-                                                           sizes->size##set, 1);                             \
-                break;                                                                                       \
-            }                                                                                                \
-            if (i == 5)                                                                                      \
-            {                                                                                                \
-                partTiles[set] = (u32)alloc_list_entry(2, (sizes->size##set << 5) + 0x10, 0, 0);             \
-                break;                                                                                       \
-            }                                                                                                \
-            i++;                                                                                             \
-        }                                                                                                    \
+#define LOAD_ENEMY_TILES(set)                                                                             \
+    {                                                                                                     \
+        s32 i = 0;                                                                                        \
+        while (1)                                                                                         \
+        {                                                                                                 \
+            if (enemies[i].gfx == set)                                                                    \
+            {                                                                                             \
+                partTiles[set] = (u32)sprite_load_tiles(0, gPartTemplates[enemies[i].id].setup->spriteId, \
+                                                        sizes->size##set, 1);                             \
+                break;                                                                                    \
+            }                                                                                             \
+            if (i == 5)                                                                                   \
+            {                                                                                             \
+                partTiles[set] = (u32)sprite_block_alloc(2, (sizes->size##set << 5) + 0x10, 0, 0);        \
+                break;                                                                                    \
+            }                                                                                             \
+            i++;                                                                                          \
+        }                                                                                                 \
     }
 
 /* Picks one of the battles that follow World.battle in gBattles by their chances, starts the script task
@@ -2420,7 +2420,7 @@ void battle_setup_pick_battle(struct TaskNode *task)
     {
         load_sprite_tiles(gPartSetupA.spriteId);
     }
-    find_or_alloc_obj_slots(0, 0x7000, 0, 0, 0, &objSlotOut, 0xB);
+    obj_palettes_load(0, 0x7000, 0, 0, 0, &objSlotOut, 0xB);
     task->fn = battle_setup_place_parts;
 }
 
@@ -2500,7 +2500,7 @@ void battle_setup_init_parts(struct TaskNode *task)
             return;
         }
     }
-    gWorld->screen.tiles = lookup_or_alloc_13b4(0, 0x700A, -1, 1);
+    gWorld->screen.tiles = sprite_load_tiles(0, 0x700A, -1, 1);
     task->fn = battle_setup_make_shadows;
     task->timer = 0;
     queue_tile_upload(2, picture_entry(gPictureOffsets[54]), (void *)0x06016800, 0x200, NULL, 0);
@@ -2528,17 +2528,17 @@ void battle_setup_make_shadows(struct TaskNode *task)
         out = gWorkBuf->frameLists;
         for (i = 0; i < 8; i++)
         {
-            struct Sprite *obj = create_obj_de4(0, i + 0x700A, 0, -1, -1, -1, -1);
+            struct Sprite *obj = sprite_new(0, i + 0x700A, 0, -1, -1, -1, -1);
 
             sprite_set_anim(obj, 0, -1, NULL, 0);
-            sprite_update_cd0(obj);
+            sprite_turn_on(obj);
             obj->x = 0x78;
             obj->y = 0x50;
             frameCount = 0;
             sprite_draw(obj, gModelCtx->oamNodes, &frameCount);
             span = obj->vramSize;
             obj->loadFlags.bits.ownsTiles = 0;
-            release_obj_131c(obj);
+            sprite_delete(obj);
             gWorld->shadows[i] = out;
             *out = frameCount;
             out++;
@@ -2569,8 +2569,8 @@ void battle_setup_make_shadows(struct TaskNode *task)
                 } while (frameCount != 0xFF);
             }
         }
-        gModelCtx->rangeEnd += span;
-        release_block(gWorld->screen.tiles);
+        gModelCtx->vramEnd += span;
+        sprite_block_free(gWorld->screen.tiles);
         for (i = 0; i < 8; i++)
         {
             part = gWorld->slots[i];
@@ -2660,7 +2660,7 @@ void battle_setup_load_sprites(struct TaskNode *task)
         }
         load_effect_sprites(0x17B);
         load_effect_sprites(0x172);
-        lookup_or_alloc_14b8(0, 0x8004, -1, 1);
+        sprite_load_tile_map(0, 0x8004, -1, 1);
         task->fn = battle_setup_make_sprites;
     }
 }
@@ -2672,7 +2672,7 @@ void battle_setup_start_script(struct TaskNode *task)
 
     if (busy == 0)
     {
-        release_block(gWorld->screen.sprite->tileJob->dst);
+        sprite_block_free(gWorld->screen.sprite->tileJob->dst);
         set_flags_2_3(&gWorld->cur->task);
         gWorld->tileWindow->tileHeaps[0] = create_text_entry(gWorld->cur, 0, 0x06004020, 0x3FE0, 0xC);
         gWorld->tileWindow->tileHeaps[1] = create_text_entry(gWorld->cur, 1, 0x060082C0, 0x3D40, 0xC);
@@ -2812,9 +2812,9 @@ void actor_move_above_enemies(struct Actor *obj)
     obj->baseZ = top;
 }
 
-/* Resource ids (lookup_or_alloc_14b8): bits 12-15 pick the bank ((id >> 12) - 1), bits 0-11 the entry. */
+/* Resource ids (sprite_load_tile_map): bits 12-15 pick the bank ((id >> 12) - 1), bits 0-11 the entry. */
 #define RES_BANK_MASK 0xF000
-/* Banks whose resources aren't preloaded with lookup_or_alloc_14b8. */
+/* Banks whose resources aren't preloaded with sprite_load_tile_map. */
 #define RES_BANK_PRELOADS(bank) ((bank) != 0x2000 && (bank) != 0xB000 && (bank) != 0x4000 && (bank) != 0x7000)
 /* In a preload list: ends the resource groups; single resource ids follow. */
 #define PRELOAD_GROUPS_END 0xFFFF
@@ -3322,8 +3322,8 @@ void battle_setup_swap_sprite(struct TaskNode *task)
     {
         struct Sprite *node = gWorld->screen.sprite;
 
-        release_block(node->tileJob->dst);
-        node = create_obj_de4(0, 0x2091, 0, -1, -1, -1, -1);
+        sprite_block_free(node->tileJob->dst);
+        node = sprite_new(0, 0x2091, 0, -1, -1, -1, -1);
         sprite_set_anim(node, 0, -1, NULL, 0);
         gWorld->screen.sprite = node;
         task->fn = battle_setup_start_script;
@@ -3342,7 +3342,7 @@ void battle_setup_make_sprites(struct TaskNode *task)
         {
             gWorld->sprites[i] = sprite_create(0x2084, 0, 2, 1);
         }
-        sceneObj = create_obj_de4(0, 0x7000, 0, -1, -1, -1, -1);
+        sceneObj = sprite_new(0, 0x7000, 0, -1, -1, -1, -1);
         sprite_set_anim(sceneObj, 0, -1, NULL, 0);
         gWorld->screen.sprite = sceneObj;
         task->fn = battle_setup_swap_sprite;
@@ -3493,7 +3493,7 @@ void battle_create_sprites(void)
     parts = gWorkBuf->parts;
     for (i = 0; i < 8; i++)
     {
-        struct Sprite *sprite = create_obj_de4(0, -1, 1, -1, -1, -1, -1);
+        struct Sprite *sprite = sprite_new(0, -1, 1, -1, -1, -1, -1);
         sprite->gfx.bits.ownPalette = 1;
         parts[i].sprite = sprite;
         parts[i].body.sprite = sprite;
@@ -3502,14 +3502,14 @@ void battle_create_sprites(void)
     objs = gWorkBuf->fixedObjs;
     for (i = 0; i < 8; i++)
     {
-        struct Sprite *sprite = create_obj_de4(0, -1, 1, -1, -1, -1, -1);
+        struct Sprite *sprite = sprite_new(0, -1, 1, -1, -1, -1, -1);
         objs[i].sprite = sprite;
         sprite_list_remove(sprite);
     }
     objs = gWorkBuf->objPool;
     for (i = 0; i < 16; i++)
     {
-        struct Sprite *sprite = create_obj_de4(0, -1, 1, -1, -1, -1, -1);
+        struct Sprite *sprite = sprite_new(0, -1, 1, -1, -1, -1, -1);
         objs[i].sprite = sprite;
         sprite_list_remove(sprite);
     }
@@ -3635,7 +3635,7 @@ void load_listed_tile_maps(u16 *list)
 
                     if (RES_BANK_PRELOADS(bank))
                     {
-                        lookup_or_alloc_14b8(0, id, -1, 1);
+                        sprite_load_tile_map(0, id, -1, 1);
                     }
                 }
                 count--;
@@ -3661,7 +3661,7 @@ void load_listed_tile_maps(u16 *list)
 
         if (RES_BANK_PRELOADS(bank))
         {
-            lookup_or_alloc_14b8(0, id, -1, 1);
+            sprite_load_tile_map(0, id, -1, 1);
         }
     }
 }
@@ -3719,7 +3719,7 @@ static inline void load_listed_block(u32 id)
     for (entry = &gWorkBuf->blocks[47]; entry->unk0 != 0; entry--)
         if (entry->unk0 == id)
             return;
-    block = lookup_or_alloc_13b4(0, id, -1, 0);
+    block = sprite_load_tiles(0, id, -1, 0);
     if (block != NULL && (u32)block <= 0x07FFFFFF)
     {
         entry->unk0 = id;
@@ -3760,7 +3760,7 @@ void load_effect_tile_maps(u16 code)
 
             if (RES_BANK_PRELOADS(kind))
             {
-                lookup_or_alloc_14b8(0, item, -1, 1);
+                sprite_load_tile_map(0, item, -1, 1);
             }
         }
         count--;
@@ -3778,7 +3778,7 @@ void release_added_tiles(void)
         {
             if (entry->block != NULL)
             {
-                release_block(entry->block);
+                sprite_block_free(entry->block);
             }
             entry->unk0 = 0;
             entry->block = NULL;
@@ -3807,7 +3807,7 @@ s32 release_sprite_tiles(u32 code)
             {
                 struct BlockListEntry *prev;
 
-                release_block(entry->block);
+                sprite_block_free(entry->block);
                 while (entry->unk0 != 0)
                 {
                     prev = entry - 1;
@@ -3850,7 +3850,7 @@ void load_sprite_tile_map(u32 code)
 
         if (RES_BANK_PRELOADS(kind))
         {
-            lookup_or_alloc_14b8(0, code, -1, 1);
+            sprite_load_tile_map(0, code, -1, 1);
         }
     }
 }
@@ -3870,7 +3870,7 @@ void load_sprite_tiles(u32 key)
                 return;
             }
         }
-        block = (u32)lookup_or_alloc_13b4(0, key, -1, 0);
+        block = (u32)sprite_load_tiles(0, key, -1, 0);
 
         if (block != 0)
         {

@@ -190,7 +190,7 @@ void text_bubble_show_at(struct MenuScript *owner, s32 x, s32 y, u32 text)
     flags = 9; /* frame style 1, tail style 1 */
     leadIdx = ((struct Room *)SCRIPT_SCREEN(owner))->leader;
     leader = *(((struct Room *)SCRIPT_SCREEN(owner))->entries + leadIdx);
-    entity_camera_offset((struct Room *)SCRIPT_SCREEN(owner), leadIdx, &leadX, &leadY);
+    room_entry_screen_pos((struct Room *)SCRIPT_SCREEN(owner), leadIdx, &leadX, &leadY);
     SPEECH_BOX_AVOID_LEADER(x, y, 3, 8, leadX, leadY, leader->spriteHeight, tailX, flags);
     SPEECH_BOX_PLACE_Y(y, 3, 8, flags, (u16)(flags & SPEECH_BOX_SIDE));
     cols = (lang_table_pair(owner->text, (u8 **)text) >> 16) & 0xFF;
@@ -287,7 +287,7 @@ void owner_tick_records(struct MenuScript *owner)
 }
 
 /* Resets a script owner: when it keeps its own 12 slot objects, destroys each one's sprite node
- * (release_obj_131c) and resets the slot (scale 0x100, enabled); then clears the params and the
+ * (sprite_delete) and resets the slot (scale 0x100, enabled); then clears the params and the
  * script variables (through curSlot and bgArg998) and the mode. */
 void owner_reset(struct MenuScript *owner)
 {
@@ -303,7 +303,7 @@ void owner_reset(struct MenuScript *owner)
         {
             if (*(u32 *)slot != 0)
             {
-                release_obj_131c(*(void **)slot);
+                sprite_delete(*(void **)slot);
                 *(u32 *)slot = 0;
                 scale = 0x100;
                 *(u16 *)(slot + 0x3A) = scale;
@@ -1043,7 +1043,7 @@ u32 cmd_push_handle(struct MenuScript *owner, void *unused, u32 *args)
     struct MenuScriptState *state;
     u32 handle;
 
-    handle = (u32)create_obj_de4(0, args[0], 1, -1, -1, -1, -1);
+    handle = (u32)sprite_new(0, args[0], 1, -1, -1, -1, -1);
     sprite_set_anim((void *)handle, 0, -1, NULL, 0);
     state = owner->state;
     state->handles[state->handleCount++] = handle;
@@ -1278,7 +1278,7 @@ void owner_release_handles(struct MenuScript *owner)
     {
         if (*handle != 0)
         {
-            release_obj_131c((struct Sprite *)(*handle));
+            sprite_delete((struct Sprite *)(*handle));
             *handle = 0;
         }
         remaining--;

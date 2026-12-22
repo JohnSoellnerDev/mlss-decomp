@@ -1694,10 +1694,10 @@ void fx_particles_start(struct EffectTask *task)
     {                                                               \
         u8 *pal;                                                    \
                                                                     \
-        if (gSys.gbPlayer == 1 && gPartListsA[7] != NULL)           \
-            pal = (u8 *)gPartListsB[7][1];                          \
+        if (gSys.gbPlayer == 1 && gSpritePalettes[7] != NULL)       \
+            pal = (u8 *)gSpritePalettesBright[7][1];                \
         else                                                        \
-            pal = (u8 *)gPartListsA[7][1];                          \
+            pal = (u8 *)gSpritePalettes[7][1];                      \
         MEM_COPY(pal, OBJ_PALETTE(15), 0x20);                       \
         gSys.objPalDirty |= 1 << 15;                                \
         if ((u8)display_fade_running(gWorld->fader))                \

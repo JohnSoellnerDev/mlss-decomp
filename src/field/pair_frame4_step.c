@@ -12,7 +12,7 @@
 #include "system/agb_main.h"
 #include "field/obj_motion.h"
 #include "field/obj_move.h"
-#include "struct/hit_entry.h"
+#include "struct/bean_spot.h"
 #include "field/pair_frame4_step.h"
 #include "struct/sys.h"
 #include "globals.h"

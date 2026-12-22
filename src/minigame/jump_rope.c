@@ -243,14 +243,14 @@ struct DialogWindow *window_obj_setup(struct DialogWindow *win, u16 layer, u16 c
     code = (u8 *)(((u32)win->codeBlock + 3) & ~3);
     CpuCopy32(frame_9slice_tiles, code, codeSize);
     win->code = code;
-    lookup_or_alloc_13b4(2, 0x8003, -1, 1);
-    lookup_or_alloc_14b8(2, 0x8003, -1, 1);
-    find_or_alloc_obj_slots(2, 0x8001, 0, 0, 0, &slot, -1);
+    sprite_load_tiles(2, 0x8003, -1, 1);
+    sprite_load_tile_map(2, 0x8003, -1, 1);
+    obj_palettes_load(2, 0x8001, 0, 0, 0, &slot, -1);
     prio = layer & 3;
-    win->cursor = create_obj_de4(2, 0x8003, 0, -1, -1, -1, -1);
+    win->cursor = sprite_new(2, 0x8003, 0, -1, -1, -1, -1);
     win->cursor->priority.bits.prio0 = prio;
     win->cursor->depth = 0xFFFF;
-    win->tail = create_obj_de4(2, 0x8003, 0, -1, -1, -1, -1);
+    win->tail = sprite_new(2, 0x8003, 0, -1, -1, -1, -1);
     win->tail->priority.bits.prio0 = prio;
     win->tail->depth = -1;
     return win;
@@ -332,7 +332,7 @@ void window_layout_plain(struct DialogWindow *win, u8 *src, s32 x, s32 y)
     win->choice = 0;
     win->startChoice = 0;
     win->state = DIALOG_PRINTING;
-    obj_release_slots(win->cursor);
+    sprite_turn_off(win->cursor);
     *win->hofs = -win->frame.x;
     *win->vofs = -win->frame.y;
     obj_flush_tiles(win);
@@ -415,7 +415,7 @@ void win_set_layout(struct DialogWindow *win, u8 *src, s32 x, s32 y)
     win->choice = 0;
     win->startChoice = 0;
     win->state = DIALOG_PRINTING;
-    obj_release_slots(win->cursor);
+    sprite_turn_off(win->cursor);
     *win->hofs = -win->frame.x;
     *win->vofs = -win->frame.y;
     obj_flush_tiles(win);
@@ -551,7 +551,7 @@ void win_draw_text(struct DialogWindow *win, u8 *src, s32 x, s32 y, u32 flags)
     {
         win->tail->oam.flip.x = 1;
     }
-    sprite_update_cd0(win->tail);
+    sprite_turn_on(win->tail);
     if ((win->frame.y + ((win->frame.height / 2) * 8)) >= y)
     {
         win->tail->y = win->frame.y + 4;
@@ -603,7 +603,7 @@ u32 obj_dialog_step(struct DialogWindow *win)
             c = text_print_char(&win->printer);
             if (c == 0)
             {
-                obj_release_slots(win->cursor);
+                sprite_turn_off(win->cursor);
                 win->state = DIALOG_DONE;
                 continue;
             }
@@ -627,7 +627,7 @@ u32 obj_dialog_step(struct DialogWindow *win)
                 win->wait = 1;
                 return DIALOG_BUSY;
             case DLG_PAGE:
-                obj_release_slots(win->cursor);
+                sprite_turn_off(win->cursor);
                 ((void (*)(void *))(win->code + (frame_9slice_tiles_routine - frame_9slice_tiles)))(
                     &win->frame);
                 win->printer.x = 0xC;
@@ -653,7 +653,7 @@ u32 obj_dialog_step(struct DialogWindow *win)
                 if (win->choiceCount == win->startChoice)
                 {
                     sprite_set_anim(win->cursor, 0, -1, NULL, 0);
-                    sprite_update_cd0(win->cursor);
+                    sprite_turn_on(win->cursor);
                     win->cursor->x = win->choicePos[win->choiceCount][0];
                     win->cursor->y = win->choicePos[win->choiceCount][1];
                 }
@@ -667,7 +667,7 @@ u32 obj_dialog_step(struct DialogWindow *win)
                 }
                 if (win->returnText == NULL)
                 {
-                    obj_release_slots(win->cursor);
+                    sprite_turn_off(win->cursor);
                     win->state = DIALOG_DONE;
                     return DIALOG_BUSY;
                 }
@@ -743,7 +743,7 @@ u32 obj_dialog_step(struct DialogWindow *win)
                 {
                     sprite_set_anim(win->cursor, 1, -1, NULL, 0);
                 }
-                sprite_update_cd0(win->cursor);
+                sprite_turn_on(win->cursor);
                 // the arrow goes in the window's bottom right corner
                 win->cursor->x = win->frame.x + (win->frame.width << 3) - 8;
                 win->cursor->y = win->frame.y + (win->frame.height << 3) - 8;
@@ -751,7 +751,7 @@ u32 obj_dialog_step(struct DialogWindow *win)
                 win->printer.text++;
                 return DIALOG_BUSY;
             default:
-                obj_release_slots(win->cursor);
+                sprite_turn_off(win->cursor);
                 win->state = DIALOG_DONE;
                 return DIALOG_BUSY;
             }
@@ -759,7 +759,7 @@ u32 obj_dialog_step(struct DialogWindow *win)
         case DIALOG_WAIT_KEY:
             if (input->pressed & A_BUTTON)
             {
-                obj_release_slots(win->cursor);
+                sprite_turn_off(win->cursor);
                 win->state = DIALOG_PRINTING;
                 continue;
             }
@@ -786,14 +786,14 @@ u32 obj_dialog_step(struct DialogWindow *win)
             if (input->pressed & A_BUTTON)
             {
                 play_sound(0x60, -1);
-                obj_release_slots(win->cursor);
+                sprite_turn_off(win->cursor);
                 win->state = DIALOG_PRINTING;
                 return win->choice + 1;
             }
             if (input->pressed & B_BUTTON)
             {
                 play_sound(0x60, -1);
-                obj_release_slots(win->cursor);
+                sprite_turn_off(win->cursor);
                 win->state = DIALOG_PRINTING;
                 return DIALOG_CANCEL;
             }
@@ -863,8 +863,8 @@ void obj_slide_setup(struct DialogWindow *win, s32 x, s32 y, s32 steps)
         y = 0x9C - height;
     win->slideX = x;
     win->slideY = y;
-    obj_release_slots(win->cursor);
-    obj_release_slots(win->tail);
+    sprite_turn_off(win->cursor);
+    sprite_turn_off(win->tail);
 }
 
 static inline void obj_dma_flush(struct DialogWindow *win)
@@ -887,8 +887,8 @@ s32 obj_flush_anim(struct DialogWindow *win)
 void obj_release_tiles(struct DialogWindow *win)
 {
     CpuFastFill(0, win->frame.tiles, 0x3000);
-    obj_release_slots(win->cursor);
-    obj_release_slots(win->tail);
+    sprite_turn_off(win->cursor);
+    sprite_turn_off(win->tail);
 }
 
 /* Clears the window (obj_release_tiles), with flush nonzero in VRAM too. */
@@ -958,8 +958,8 @@ void window_destroy(struct DialogWindow *win, u32 flags)
 {
     *win->hofs = 0;
     *win->vofs = 0;
-    release_obj_131c(win->cursor);
-    release_obj_131c(win->tail);
+    sprite_delete(win->cursor);
+    sprite_delete(win->tail);
     if (win->codeBlock != NULL)
         heap_free(win->codeBlock);
     if (win->printerBlock != NULL)
@@ -1414,29 +1414,29 @@ struct RopeJump *scene_init_kind2(struct RopeJump *obj, u8 prio, const u8 *tag)
     scroller_step(obj->view);
     REG_BUF_BG3CNT = 0xE03;
     REG_BUF_DISPCNT = 0x1E40;
-    lookup_or_alloc_13b4(0, 0x1001, -1, 1);
-    lookup_or_alloc_14b8(0, 0x1001, -1, 1);
-    find_or_alloc_obj_slots(0, 0x1001, 0, 0, 0, &slots, -1);
-    lookup_or_alloc_13b4(0, 0x1002, -1, 1);
-    lookup_or_alloc_14b8(0, 0x1002, -1, 1);
-    find_or_alloc_obj_slots(0, 0x1002, 0, 0, 0, &slots, -1);
-    lookup_or_alloc_13b4(0, 0x105F, -1, 1);
-    lookup_or_alloc_14b8(0, 0x105F, -1, 1);
-    lookup_or_alloc_13b4(0, 0x107D, -1, 1);
-    lookup_or_alloc_14b8(0, 0x107D, -1, 1);
-    lookup_or_alloc_13b4(0, 0x105D, -1, 1);
-    lookup_or_alloc_14b8(0, 0x105D, -1, 1);
-    lookup_or_alloc_13b4(0, 0x107B, -1, 1);
-    lookup_or_alloc_14b8(0, 0x107B, -1, 1);
-    lookup_or_alloc_13b4(0, 0x1000, -1, 1);
-    lookup_or_alloc_14b8(0, 0x1000, -1, 1);
-    find_or_alloc_obj_slots(0, 0x1000, 0, 0, 0, &slots, -1);
-    lookup_or_alloc_13b4(4, 0x5002, -1, 1);
-    lookup_or_alloc_14b8(4, 0x5002, -1, 1);
-    find_or_alloc_obj_slots(4, 0x5002, 0, 0, 0, &slots, -1);
-    lookup_or_alloc_13b4(4, 0x5001, -1, 1);
-    lookup_or_alloc_14b8(4, 0x5001, -1, 1);
-    find_or_alloc_obj_slots(4, 0x5001, 0, 0, 0, &slots, -1);
+    sprite_load_tiles(0, 0x1001, -1, 1);
+    sprite_load_tile_map(0, 0x1001, -1, 1);
+    obj_palettes_load(0, 0x1001, 0, 0, 0, &slots, -1);
+    sprite_load_tiles(0, 0x1002, -1, 1);
+    sprite_load_tile_map(0, 0x1002, -1, 1);
+    obj_palettes_load(0, 0x1002, 0, 0, 0, &slots, -1);
+    sprite_load_tiles(0, 0x105F, -1, 1);
+    sprite_load_tile_map(0, 0x105F, -1, 1);
+    sprite_load_tiles(0, 0x107D, -1, 1);
+    sprite_load_tile_map(0, 0x107D, -1, 1);
+    sprite_load_tiles(0, 0x105D, -1, 1);
+    sprite_load_tile_map(0, 0x105D, -1, 1);
+    sprite_load_tiles(0, 0x107B, -1, 1);
+    sprite_load_tile_map(0, 0x107B, -1, 1);
+    sprite_load_tiles(0, 0x1000, -1, 1);
+    sprite_load_tile_map(0, 0x1000, -1, 1);
+    obj_palettes_load(0, 0x1000, 0, 0, 0, &slots, -1);
+    sprite_load_tiles(4, 0x5002, -1, 1);
+    sprite_load_tile_map(4, 0x5002, -1, 1);
+    obj_palettes_load(4, 0x5002, 0, 0, 0, &slots, -1);
+    sprite_load_tiles(4, 0x5001, -1, 1);
+    sprite_load_tile_map(4, 0x5001, -1, 1);
+    obj_palettes_load(4, 0x5001, 0, 0, 0, &slots, -1);
     obj->children =
         obj_create_four_children(heap_alloc2(sizeof(struct FourChildObj), 0, gHeapTagFour, 0), obj->objs);
     obj->missMarks = miss_marks_init(heap_alloc2(sizeof(struct MissMarks), 0, gHeapTagGroup5001, 0));
@@ -2062,7 +2062,7 @@ void obj_panel_sequence(struct RopeJump *obj)
         obj->step = 0xC;
         break;
     }
-    update_obj_list();
+    sprites_step_anims();
 }
 
 extern const s8 gDirTab[];
@@ -2355,7 +2355,7 @@ void obj_key_state_update(struct RopeJump *obj)
         obj->step = 0;
         break;
     }
-    update_obj_list();
+    sprites_step_anims();
 }
 
 // Phase 4 of the jump-rope minigame, one frame: plays the chosen level (unk60) until the
@@ -2573,7 +2573,7 @@ void obj_phase4_step(struct RopeJump *obj)
         obj->step = 6;
         break;
     }
-    update_obj_list();
+    sprites_step_anims();
 }
 
 /* Redraws the rope's grid lines when the object's flag bit 0 is set: the rope's 14 segments in the x/z plane,
@@ -2638,7 +2638,7 @@ void obj_frame_update(struct MiniDrawTask *obj)
 {
     struct RopeJump *game = (struct RopeJump *)obj->task.parent;
 
-    obj_list_pass_0a8c();
+    sprites_draw();
     WRITE_OAM_NODES(gSys.oamCur);
     grid_lines_obj_draw_grid(game);
 }
@@ -4258,12 +4258,12 @@ struct RingGame *obj_init_screen(struct RingGame *screen, u8 prio, const u8 *tag
     }
     if (game_flag_get(0x1EF))
         screen->flags |= RING_GAME_RECORD_SET;
-    lookup_or_alloc_13b4(4, 0x5006, -1, 1);
-    lookup_or_alloc_14b8(4, 0x5006, -1, 1);
-    find_or_alloc_obj_slots(4, 0x5006, 0, 0, 0, &slots, -1);
-    lookup_or_alloc_13b4(3, 0x415A, -1, 1);
-    lookup_or_alloc_14b8(3, 0x415A, -1, 1);
-    find_or_alloc_obj_slots(3, 0x40CF, 0, 0, 0, &slots, -1);
+    sprite_load_tiles(4, 0x5006, -1, 1);
+    sprite_load_tile_map(4, 0x5006, -1, 1);
+    obj_palettes_load(4, 0x5006, 0, 0, 0, &slots, -1);
+    sprite_load_tiles(3, 0x415A, -1, 1);
+    sprite_load_tile_map(3, 0x415A, -1, 1);
+    obj_palettes_load(3, 0x40CF, 0, 0, 0, &slots, -1);
     screen->objs = mini_obj_list_init(heap_alloc2(sizeof(struct MiniObjList), 0, gHeapTagScreenEmpty, 0));
     {
         struct DialogWindow *window = window_obj_setup(
@@ -4560,7 +4560,7 @@ void child_states_obj_run_stage(struct RingGame *s)
         break;
     }
     grid_lines_obj_step_motion(s->pair, s->region, s->objs);
-    update_obj_list();
+    sprites_step_anims();
 }
 
 extern const u8 gHeapTagRingItem[];
@@ -4750,7 +4750,7 @@ void obj_run_phases(struct RingGame *s)
         }
     }
     grid_lines_obj_step_motion(s->pair, s->region, s->objs);
-    update_obj_list();
+    sprites_step_anims();
 }
 
 void obj_run_substates(struct RingGame *obj)
@@ -5019,7 +5019,7 @@ void obj_run_substates(struct RingGame *obj)
         obj->timeBar->boostFrames = 0;
         obj_counter_step(obj->timeBar);
     }
-    update_obj_list();
+    sprites_step_anims();
 }
 
 /* Per-frame scene update: the view follows the pair of players, halved and
@@ -5117,7 +5117,7 @@ void obj_update_children(struct RingGame *obj)
  * routine (gWriteOamNodes) write its sprites into the OAM buffer, and keeps its result in gSys.oamCur. */
 void child_states_obj_list_pass_store(void)
 {
-    obj_list_pass_0a8c();
+    sprites_draw();
     WRITE_OAM_NODES(gSys.oamCur);
 }
 

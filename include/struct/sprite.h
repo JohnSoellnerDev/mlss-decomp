@@ -48,7 +48,7 @@ struct SpriteFlagsBits
     u8 mode : 2; /* what happens at the animation's end: ANIM_LOOP, ... */
     u8 animDone : 1; /* set when the animation has reached its end */
     u8 hold : 1; /* freezes the animation on its current frame */
-    u8 hidden : 1; /* not drawn; sprite_show and obj_queue_update bring it back */
+    u8 hidden : 1; /* not drawn; sprite_show and sprite_enlist bring it back */
     u8 tilesReady : 2; /* 0, or gSys.oamSwap + 1 once the tile data is in place (sprite_set_anim) */
 } __attribute__((packed));
 
@@ -123,7 +123,7 @@ struct Sprite;
 /* Called by sprite_step_anim at the end of an animation, or every step (Sprite.gfx.callAlways) */
 typedef void (*SpriteCallback)(struct Sprite *sprite, s32 arg);
 
-/* A sprite (made by create_obj_de4, listed in gObjLists): its screen position and affine values, tiles and
+/* A sprite (made by sprite_new, listed in gObjLists): its screen position and affine values, tiles and
  * palette slots, animation, OAM nodes and list links. Scales are 8.8 fixed point, 0x100 = normal size. */
 struct Sprite
 {
@@ -197,7 +197,7 @@ static inline void sprite_set_priorities(struct Sprite *sprite, u32 prio)
     sprite->priority.bits.prio0 = prio;
 }
 
-/* The id that create_obj_de4 takes: the bank + 1 in the top 4 bits, then the entry of its sprite table */
+/* The id that sprite_new takes: the bank + 1 in the top 4 bits, then the entry of its sprite table */
 #define SPRITE_ID(sprite) ((sprite)->spriteId | (((sprite)->banks.bits.bank + 1) << 12))
 
 #endif // GUARD_STRUCT_SPRITE_H

@@ -4,7 +4,7 @@
 #include "global.h"
 
 /* The sprites in the ROM. Each bank has a table of its sprites (gTableEntryRows), which name an animation set
- * (gBankRecordTablePtrs), tiles (gWindowData) and palettes (gPartListsA, gPartListsB). */
+ * (gAnimSets), tiles (gTileArchives) and palettes (gSpritePalettes, gSpritePalettesBright). */
 
 /* An entry of a bank's sprite table: what the sprite is made of */
 struct SpriteEntry

@@ -10,7 +10,7 @@ struct WipeCircle
     s16 x;
     s16 y;
     s16 radius; /* when it is wide open */
-    s16 mode; /* the fade mode of the room (6, 7), for clear_bd4_bit6 */
+    s16 mode; /* the fade mode of the room (6, 7), for room_circle_wipe_done */
 } __attribute__((packed, aligned(2)));
 
 /* The shapes of a wipe. The even ones open from nothing to the whole screen, the odd ones close. */

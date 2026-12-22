@@ -40,8 +40,8 @@ extern const u8 gHeapTagSceneKind3[];
 extern const u8 gHeapTagSceneKind4[];
 
 /*
- * Starts scene `scene` (0-4) once the previous one is unloaded (unload_scene): resets the sprite
- * heap (init_obj_09a8), allocates the scene's state and runs its init. Scene 0 also sets
+ * Starts scene `scene` (0-4) once the previous one is unloaded (room_start_minigame): resets the sprite
+ * heap (sprites_init), allocates the scene's state and runs its init. Scene 0 also sets
  * gGameMode: its mode is game var 0x1E, and when that's nonzero, var 0x1CD9 (1 if that is 0).
  */
 void scene_setup(s32 scene)
@@ -51,7 +51,7 @@ void scene_setup(s32 scene)
     switch (scene)
     {
     case 0:
-        init_obj_09a8(0, 0, 0, 0xBF);
+        sprites_init(0, 0, 0, 0xBF);
         gGameMode.level = game_var_read(0x1E);
         if (GAME_LEVEL != 0)
         {
@@ -69,22 +69,22 @@ void scene_setup(s32 scene)
         scene_init_display(state, 8, gHeapTagSceneKind0);
         break;
     case 1:
-        init_obj_09a8(0, 0, 0, 0);
+        sprites_init(0, 0, 0, 0);
         state = heap_alloc2(0x70, 0, gHeapTagSceneKind1, 0);
         obj_scene_init(state, 8, gHeapTagSceneKind1);
         break;
     case 2:
-        init_obj_09a8(0, 0, 0, 0);
+        sprites_init(0, 0, 0, 0);
         state = heap_alloc2(0x70, 0, gHeapTagSceneKind2, 0);
         scene_init_kind2(state, 8, gHeapTagSceneKind2);
         break;
     case 3:
-        init_obj_09a8(0, 0, 0, 0);
+        sprites_init(0, 0, 0, 0);
         state = heap_alloc2(0x54, 0, gHeapTagSceneKind3, 0);
         scene_build_hud(state, 8, gHeapTagSceneKind3);
         break;
     case 4:
-        init_obj_09a8(0, 0, 0, 0);
+        sprites_init(0, 0, 0, 0);
         state = heap_alloc2(0x494, 0, gHeapTagSceneKind4, 0);
         obj_init_screen(state, 8, gHeapTagSceneKind4);
         break;
@@ -109,10 +109,10 @@ void game_var_write(s32 index, u8 value)
     write_var(index + 0x1B90, value);
 }
 
-/* Runs the object callbacks pending at the end of a step (run_pending_obj_callbacks). */
+/* Runs the object callbacks pending at the end of a step (sprites_free). */
 void obj_run_callbacks(void)
 {
-    run_pending_obj_callbacks();
+    sprites_free();
 }
 
 extern const u8 gHeapTagObjTableBuf[];
@@ -458,7 +458,7 @@ void obj_destroy_iris(struct IrisObj *iris, u32 freeFlags)
 {
     if (iris->sprite != NULL)
     {
-        release_obj_131c(iris->sprite);
+        sprite_delete(iris->sprite);
     }
     if (iris->rows != NULL)
     {
@@ -1432,8 +1432,8 @@ void scene_update_screen(struct Task *task)
     u16 phase;
     s32 row;
 
-    update_obj_list();
-    obj_list_pass_0a8c();
+    sprites_step_anims();
+    sprites_draw();
     oam = gSys.oamCur;
     WRITE_OAM_NODES(oam);
     gSys.oamCur = oam;

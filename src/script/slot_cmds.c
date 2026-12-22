@@ -1562,9 +1562,9 @@ u32 cmd_world_slot(void *unused0, void *unused1, u32 *cmd)
         old = gWorld->partGfx[args[0]];
         if (old != 0)
         {
-            release_block((void *)old);
+            sprite_block_free((void *)old);
         }
-        block = (u32)lookup_or_alloc_13b4(gPartTemplates[args[1]].setup->spriteId, value, -1, 1);
+        block = (u32)sprite_load_tiles(gPartTemplates[args[1]].setup->spriteId, value, -1, 1);
         gWorld->partGfx[args[0]] = block;
         break;
     case 1:

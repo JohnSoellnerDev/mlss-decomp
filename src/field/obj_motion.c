@@ -261,19 +261,19 @@ void obj_build_sprite(struct FieldObj *obj, const u16 *ids, const u16 *extras, v
     obj->spriteTable = table;
     if (obj->spriteSave.valid)
     {
-        sub = create_obj_de4(0, obj->spriteKind, obj->hasTileMap != 0, -1, -1, -1, obj->spriteExtra);
+        sub = sprite_new(0, obj->spriteKind, obj->hasTileMap != 0, -1, -1, -1, obj->spriteExtra);
         obj->entrySprite = find_entry_code((u32)table, obj->spriteKind);
     }
     else if (obj->spriteKindIndex != 0xFF)
     {
         obj->spriteKind = ids[obj->spriteKindIndex];
         obj->spriteExtra = extras[obj->spriteExtraIndex];
-        sub = create_obj_de4(0, obj->spriteKind, obj->hasTileMap != 0, -1, -1, -1, obj->spriteExtra);
+        sub = sprite_new(0, obj->spriteKind, obj->hasTileMap != 0, -1, -1, -1, obj->spriteExtra);
         obj->entrySprite = find_entry_code((u32)table, obj->spriteKind);
     }
     else
     {
-        sub = create_obj_de4(0, 0x8006, obj->hasTileMap != 0, -1, -1, -1, -1);
+        sub = sprite_new(0, 0x8006, obj->hasTileMap != 0, -1, -1, -1, -1);
         obj->spriteKind = 0x8006;
         obj->spriteExtra = (((sub->banks.byte >> 4) + 1) << 12) | sub->paletteId;
     }
@@ -358,7 +358,7 @@ void obj_load_sprite(struct FieldObj *obj)
         isDefault = 1;
     }
     obj->defaultSprite = isDefault;
-    setup_obj_10bc(obj->sprite, 0, obj->spriteKind, obj->hasTileMap != 0, -1, -1, -1, obj->spriteExtra);
+    sprite_change(obj->sprite, 0, obj->spriteKind, obj->hasTileMap != 0, -1, -1, -1, obj->spriteExtra);
 }
 
 /* Starts animation `record` of the sprite, or the one for the object's direction if it is -1. mode 0: the
@@ -398,7 +398,7 @@ void obj_restart_anim(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
     {
         u32 pair = obj->sprite->flags.bits.mode;
 
-        obj_queue_update(obj->sprite);
+        sprite_enlist(obj->sprite);
         obj->sprite->flags.bits.mode = pair;
         if (mode != 0 && obj->ownEntry)
             obj_alloc_entry(obj, 0xFF);
@@ -561,7 +561,7 @@ void obj_place_sprite(struct FieldObj *obj, s16 camX, s16 camY, struct FieldObj 
         {
             obj->updateLevels = 1;
             pair = obj->sprite->flags.bits.mode;
-            obj_queue_update(obj->sprite);
+            sprite_enlist(obj->sprite);
             obj->sprite->flags.bits.mode = pair;
             if (obj->entry != 0xFF)
                 menu_entry_mark_1(obj->spriteTable, obj->entry);
@@ -576,7 +576,7 @@ void obj_place_sprite(struct FieldObj *obj, s16 camX, s16 camY, struct FieldObj 
             if (obj->entry != 0xFF)
                 menu_entry_mark_2(obj->spriteTable, obj->entry);
             obj->shadow = unlinked;
-            unlink_d54(obj->sprite);
+            sprite_delist(obj->sprite);
         }
     }
 }

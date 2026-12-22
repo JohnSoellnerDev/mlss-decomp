@@ -343,7 +343,7 @@ void room_start_battle_transition(struct Room *obj, u32 unused, u32 flag)
             {
                 ofs = &obj->jumpFollowBottom;
             }
-            sprites_obj_set_move_target(obj, 1, 0, offX, offY - *ofs, 0xC00);
+            room_start_scroll(obj, 1, 0, offX, offY - *ofs, 0xC00);
         }
     }
     else
@@ -365,8 +365,8 @@ void room_step_battle_transition(struct Room *obj)
         return;
     if (obj->battleScrolling)
     {
-        sprites_obj_step_move(obj);
-        obj->battleScrolling = obj_has_pending_bits(obj);
+        room_step_scroll(obj);
+        obj->battleScrolling = room_is_scrolling(obj);
     }
     unit = obj->entries[obj->battleBro];
     if ((s8)obj->gfxState == -2)
@@ -522,7 +522,7 @@ void room_step_battle_transition(struct Room *obj)
         }
         else
         {
-            unlink_d54(unit->u.bro.attached);
+            sprite_delist(unit->u.bro.attached);
             obj->phase = ROOM_IDLE;
             obj->front->u.bro.busy = obj->back->u.bro.busy = 0;
         }

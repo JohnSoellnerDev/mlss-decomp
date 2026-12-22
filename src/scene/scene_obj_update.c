@@ -37,7 +37,7 @@ void enemy_step_toss(struct FieldObj *part);
 void shot_place_sprite(struct WaterShot *obj, s32 camX, s32 camY);
 
 /* Per-frame update of the scene object. */
-void scene_obj_update(struct Room *obj)
+void room_update(struct Room *obj)
 {
     s32 lvl;
     struct FieldObj **parts; /* walks obj->entries or a slice of it */
@@ -48,44 +48,44 @@ void scene_obj_update(struct Room *obj)
     struct RoomZone *zone;
     s32 i;
 
-    if (obj->slot != -1)
+    if (obj->minigame != -1)
     {
-        unload_scene(obj);
+        room_start_minigame(obj);
         return;
     }
     if (obj->startsBattle)
     {
-        obj_start_battle(obj);
+        room_start_battle(obj);
         return;
     }
     if (obj->menuId != -2)
     {
-        object_start_kind(obj);
+        room_open_menu(obj);
         return;
     }
     if (obj->opensSaveMenu)
     {
-        object_start_flag(obj);
+        room_open_save_menu(obj);
         return;
     }
     if (obj->opensMap)
     {
-        object_start_sign(obj);
+        room_open_map(obj);
         return;
     }
     if (obj->opensShop)
     {
-        obj_start_scene_mode2(obj);
+        room_open_shop(obj);
         return;
     }
     if (obj->gameOver)
     {
-        scene_transition_step(obj);
+        room_start_game_over(obj);
         return;
     }
     if (obj->startsEnding)
     {
-        scene_end_begin(obj);
+        room_start_ending(obj);
         return;
     }
 
@@ -98,8 +98,8 @@ void scene_obj_update(struct Room *obj)
     obj->prevFlying = obj->flying;
     if (!obj->inTransition && obj->battleScrolling)
     {
-        sprites_obj_step_move(obj);
-        obj->battleScrolling = obj_has_pending_bits(obj);
+        room_step_scroll(obj);
+        obj->battleScrolling = room_is_scrolling(obj);
     }
 
     switch (obj->phase)
@@ -107,7 +107,7 @@ void scene_obj_update(struct Room *obj)
     case ROOM_IDLE:
         break;
     case ROOM_ENTER:
-        if ((u8)object_mode_check(obj))
+        if ((u8)room_fade_running(obj))
             break;
         if (obj->entering)
             break;
@@ -116,14 +116,14 @@ void scene_obj_update(struct Room *obj)
         obj->noContacts = 0;
         break;
     case ROOM_PLAY:
-        if (obj->restoresColour9 && !(u8)object_mode_check(obj))
+        if (obj->restoresColour9 && !(u8)room_fade_running(obj))
         {
             BG_PALETTE(15)[9] = obj->savedColour9;
             obj->restoresColour9 = 0;
             gSys.bgPalDirty |= 0x8000;
         }
         update_link_slot();
-        obj_sequence_step(obj);
+        room_step_konami_code(obj);
         if (!obj->front->u.bro.joined && room_test_keys(obj, KEYS_SHOULDERS_PRESSED))
             bros_reset_buttons(obj, 3);
         if (obj->changingPlaces || obj->resumesPairMove)
@@ -171,8 +171,8 @@ void scene_obj_update(struct Room *obj)
         obj->suspended = 0;
         break;
     case ROOM_SWITCH_LEADER:
-        sprites_obj_step_move(obj);
-        if ((u8)obj_has_pending_bits(obj))
+        room_step_scroll(obj);
+        if ((u8)room_is_scrolling(obj))
             break;
         if (obj->back->u.bro.button->savedPosB[0] != -1)
         {
@@ -225,9 +225,9 @@ void scene_obj_update(struct Room *obj)
     case ROOM_SWITCH_ROOM:
         if (!obj->fadedOut)
         {
-            if ((u8)object_mode_check(obj))
+            if ((u8)room_fade_running(obj))
                 break;
-            set_0d80_slot(NULL, 0);
+            set_vblank_handler(NULL, 0);
             DmaStop(0);
             obj->fadedOut = 1;
             break;
@@ -246,37 +246,37 @@ void scene_obj_update(struct Room *obj)
             obj->cameSurfing = obj->phase == ROOM_CHANGE_ROOM_SURFING;
             break;
         case ROOM_UNLOAD:
-            set_scene_slot(obj, 0);
-            unload_scene(obj);
+            room_request_minigame(obj, 0);
+            room_start_minigame(obj);
             obj->suspended = 1;
             break;
         case ROOM_MENU:
-            set_obj_12c_field(obj, -1);
-            object_start_kind(obj);
+            room_request_menu(obj, -1);
+            room_open_menu(obj);
             obj->suspended = 1;
             break;
         case ROOM_SAVE_MENU:
-            set_obj_flags_12c_bit0(obj);
-            object_start_flag(obj);
+            room_request_save_menu(obj);
+            room_open_save_menu(obj);
             obj->suspended = 1;
             break;
         case ROOM_MAP:
-            set_obj_flags_12c_bit1(obj);
-            object_start_sign(obj);
+            room_request_map(obj);
+            room_open_map(obj);
             obj->suspended = 1;
             break;
         case ROOM_SHOP:
-            set_scene_state(obj, 0, 0);
-            obj_start_scene_mode2(obj);
+            room_request_shop(obj, 0, 0);
+            room_open_shop(obj);
             obj->suspended = 1;
             break;
         case ROOM_GAME_OVER:
-            set_scene_loaded(obj);
-            scene_transition_step(obj);
+            room_request_game_over(obj);
+            room_start_game_over(obj);
             return;
         case ROOM_ENDING:
-            set_scene_flag_20(obj);
-            scene_end_begin(obj);
+            room_request_ending(obj);
+            room_start_ending(obj);
             return;
         case ROOM_SWITCH_ROOM:
         {
@@ -305,7 +305,7 @@ void scene_obj_update(struct Room *obj)
                 obj->leftBroZOffset = obj->back->zOffset;
                 obj->front->u.bro.busy = 0;
                 obj->back->u.bro.busy = 0;
-                obj_reinit(obj, id, 0, dir, x, y, z + zb, 0, 0, -1, (u8)1);
+                room_change_to(obj, id, 0, dir, x, y, z + zb, 0, 0, -1, (u8)1);
                 obj->front->u.bro.leads = 1;
                 obj->back->u.bro.leads = 0;
             }
@@ -323,9 +323,9 @@ void scene_obj_update(struct Room *obj)
         obj->fadedOut = 1;
         if (!obj->transitionToBattle)
             break;
-        obj_set_draw_attrs(obj, obj->touchedBattleId, obj->battleEntry, obj->battleBody != 0,
-                           obj->battleStart, -1, -1, 0, 0, 0, obj->battleBro);
-        obj_start_battle(obj);
+        room_set_battle(obj, obj->touchedBattleId, obj->battleEntry, obj->battleBody != 0, obj->battleStart,
+                        -1, -1, 0, 0, 0, obj->battleBro);
+        room_start_battle(obj);
         obj->phase = ROOM_IDLE;
         return;
     }
@@ -372,7 +372,7 @@ void scene_obj_update(struct Room *obj)
         {
             if (!obj->inAction)
             {
-                set_object_mode(obj, 2, 8, 0, 0xFFFF, 0xFFFF);
+                room_start_fade(obj, 2, 8, 0, 0xFFFF, 0xFFFF);
                 play_sound(0x54, -1);
                 obj->phase = ROOM_MENU;
             }
@@ -560,8 +560,8 @@ void scene_obj_update(struct Room *obj)
                                                                       : obj->entryCount);
             }
         }
-        update_entry_sprites(obj);
-        update_obj_list();
+        room_place_popups(obj);
+        sprites_step_anims();
         if (obj->front->u.bro.sides || obj->front->u.bro.kind)
             obj->contactKeys = obj->keys->held;
     }
@@ -577,7 +577,7 @@ void scene_obj_update(struct Room *obj)
 }
 
 /* Takes a copy of the game's variables and of the room's flags that go with them. */
-void scene_obj_return_copy(struct Room *obj)
+void room_save_backup(struct Room *obj)
 {
     CpuCopy32(gSaveData, (u8 *)obj->backup + 4, 0x574);
     obj->backup->maySwitch = obj->maySwitch;
@@ -590,8 +590,8 @@ void scene_obj_return_copy(struct Room *obj)
     obj->backup->taken = 1;
 }
 
-/* Goes back to the copy scene_obj_return_copy took. */
-void obj_pack_attrs(struct Room *obj)
+/* Goes back to the copy room_save_backup took. */
+void room_restore_backup(struct Room *obj)
 {
     CpuCopy32((u8 *)obj->backup + 4, gSaveData, 0x574);
     obj->maySwitch = obj->backup->maySwitch;

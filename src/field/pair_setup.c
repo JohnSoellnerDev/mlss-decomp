@@ -403,7 +403,7 @@ void bros_step_surf(struct Room *obj)
                     p += 8;
                 *(u8 **)((u8 *)obj + 0xE4) = (u8 *)p + 4;
                 bros_end_surf(obj);
-                set_object_mode(obj, 2, 0x10, 0, 0xFFFF, 0xFFFF);
+                room_start_fade(obj, 2, 0x10, 0, 0xFFFF, 0xFFFF);
                 obj->front->u.bro.busy = 1;
                 obj->back->u.bro.busy = 1;
                 obj->inAction = 0;

@@ -44,7 +44,7 @@
 02000C80 gHeapBase ram
 02000C8C gHeapInitTags ram
 02001000 gFieldObjFlagMask ram
-0203FFA8 gSpriteBlockRecs ram
+0203FFA8 gFirstSpriteBlock ram
 0203FFB8 gObjLists ram
 0203FFC0 gObjTileBumpPtr ram
 0203FFC4 gObjSlotTable ram
@@ -74,13 +74,13 @@
 03000D44 gCurObj ram
 03000D48 gSortOamNodes ram
 03000D4C gWriteOamNodes ram
-03000D50 gLinkOamNodes ram
+03000D50 gClearOamNodes ram
 03000D58 gDrawPartsRoutines ram
 03000D70 gDrawPartsInRam ram
 03000D74 gModelCtx ram
-03000D78 gSpawnedEffect ram
-03000D7C gSpawnedSceneObj ram
-03000D80 gFrameHandlerSlots ram
+03000D78 gRoomScript ram
+03000D7C gRoom ram
+03000D80 gVBlankHandlers ram
 03000D88 gBattleStarGfx ram
 03000D8C gBattleStarVerts ram
 03000D90 gBattleStarFaceOrder ram
@@ -257,7 +257,7 @@
 08000840 irq_registry_hook_pool_2 data
 08000850 oam_nodes_sort_routine data
 080008B8 oam_nodes_write_routine data
-080008F0 oam_nodes_link_routine data
+080008F0 oam_nodes_clear_routine data
 08000914 clear_spans_routine arm
 0800098C canvas_tiles_routine arm
 08000AF0 gRamRoutinesRomEnd data size=80
@@ -444,119 +444,119 @@
 0801FBC0 draw_parts_format3 thumb
 0801FFBC draw_parts_format4 thumb
 080203B0 draw_parts_format5 thumb
-08020798 iwram_routine_03006c53 thumb
-080207BC sort_node_list thumb
-080207FC init_node_flags thumb
-08020850 init_node_list thumb
-080208F4 fill_record_08f4 thumb
-08020908 release_timers_0908 thumb
-080209A8 init_obj_09a8 thumb
-08020A8C obj_list_pass_0a8c thumb
-08020CD0 sprite_update_cd0 thumb
-08020D54 unlink_d54 thumb
-08020DE4 create_obj_de4 thumb
-080210BC setup_obj_10bc thumb
-0802131C release_obj_131c thumb
-080213B4 lookup_or_alloc_13b4 thumb
-080214B8 lookup_or_alloc_14b8 thumb
-08021588 find_or_alloc_obj_slots thumb
-08021930 free_matching_slots_1930 thumb
-08021A2C find_obj_1a2c thumb
-08021ADC obj_setup_blocks thumb
-08021C38 obj_release_blocks thumb
-08021CD4 alloc_list_entry thumb
-08021D5C release_block thumb
-08021DAC find_list_entry thumb
-08021DEC obj_lists_fill_free thumb
-08021EBC rom_table_ptr thumb
-08021EEC obj_queue_update thumb
-08021F34 obj_release_slots thumb
-08021F90 update_obj_list thumb
-08021FE8 run_pending_obj_callbacks thumb
-0802200C init_scene_obj thumb
-08022568 obj_teardown_subs thumb
-0802266C scene_obj_state_dispatch thumb
-08023DE8 scene_obj_update thumb
-080254D4 scene_obj_return_copy thumb
-08025598 obj_pack_attrs thumb
-08025650 obj_update_entities thumb
-08025AE0 process_obj_entries thumb
-08025C18 obj_collision_mask thumb
+08020798 oam_nodes_write thumb
+080207BC oam_nodes_sort thumb
+080207FC oam_nodes_clear thumb
+08020850 oam_nodes_link thumb
+080208F4 sprite_init_unpack_job thumb
+08020908 sprite_routines_free thumb
+080209A8 sprites_init thumb
+08020A8C sprites_draw thumb
+08020CD0 sprite_turn_on thumb
+08020D54 sprite_delist thumb
+08020DE4 sprite_new thumb
+080210BC sprite_change thumb
+0802131C sprite_delete thumb
+080213B4 sprite_load_tiles thumb
+080214B8 sprite_load_tile_map thumb
+08021588 obj_palettes_load thumb
+08021930 obj_palettes_free_at thumb
+08021A2C sprite_find_sharer thumb
+08021ADC sprite_alloc_blocks thumb
+08021C38 sprite_free_blocks thumb
+08021CD4 sprite_block_alloc thumb
+08021D5C sprite_block_free thumb
+08021DAC sprite_block_find thumb
+08021DEC obj_palettes_free thumb
+08021EBC sprite_entry thumb
+08021EEC sprite_enlist thumb
+08021F34 sprite_turn_off thumb
+08021F90 sprites_step_anims thumb
+08021FE8 sprites_free thumb
+0802200C room_init thumb
+08022568 room_destroy thumb
+0802266C room_step thumb
+08023DE8 room_update thumb
+080254D4 room_save_backup thumb
+08025598 room_restore_backup thumb
+08025650 room_step_contacts thumb
+08025AE0 room_step_entries thumb
+08025C18 room_bros_touching thumb
 08025D38 room_test_keys thumb
-08025EA8 obj_sequence_step thumb
-08025F3C obj_fill_sprite_entry thumb
-080261D4 obj_find_hit_entry thumb
-080262E0 obj_draw_desc_entries thumb
-08026430 obj_build_message thumb
-08026508 obj_load_resources thumb
-08026600 sprites_obj_setup_sprites thumb
-080267D4 build_scene_children thumb
-08026C8C build_object_table thumb
-08026EA8 apply_display_state thumb
-08027044 set_object_mode thumb
-0802717C object_setup_wipe thumb
-0802738C object_mode_check thumb
-080273F8 object_teardown thumb
-0802756C object_start_kind thumb
-08027608 object_start_flag thumb
-0802769C object_start_sign thumb
-08027740 obj_start_scene_mode2 thumb
-080277D8 obj_reset_sprites_and_state thumb
-08027A18 obj_set_draw_attrs thumb
-08027AD8 obj_start_battle thumb
+08025EA8 room_step_konami_code thumb
+08025F3C room_write_save thumb
+080261D4 room_find_bean_spot thumb
+080262E0 room_show_popup thumb
+08026430 room_build_item_message thumb
+08026508 room_load_palettes thumb
+08026600 room_create_sprites thumb
+080267D4 room_build_entries thumb
+08026C8C room_build_blocks thumb
+08026EA8 room_restore_display thumb
+08027044 room_start_fade thumb
+0802717C room_start_circle_wipe thumb
+0802738C room_fade_running thumb
+080273F8 room_tear_down thumb
+0802756C room_open_menu thumb
+08027608 room_open_save_menu thumb
+0802769C room_open_map thumb
+08027740 room_open_shop thumb
+080277D8 room_meet_enemy thumb
+08027A18 room_set_battle thumb
+08027AD8 room_start_battle thumb
 08027D78 room_take_exit thumb
-08027EA4 obj_reinit thumb
-08028160 scene_transition_step thumb
-0802825C update_entity_render thumb
-080284C4 camera_track_entity thumb
+08027EA4 room_change_to thumb
+08028160 room_start_game_over thumb
+0802825C room_place_bros thumb
+080284C4 camera_jump_to_entry thumb
 080286C0 camera_update thumb
 080289D0 room_start_obj_script thumb
-08028B10 sprites_obj_set_move_target thumb
-08028C54 sprites_obj_step_move thumb
-08028D80 apply_key_filter thumb
-08028E28 free_slot_and_call_1588 thumb
-08028E60 clear_obj_state_2f8 thumb
-08028E84 obj_has_pending_bits thumb
-08028E9C entity_camera_offset thumb
-08028EEC clear_flags_f8_41 thumb
-08028EFC set_flag_f8_40 thumb
-08028F08 scene_end_begin thumb
-08028F40 set_scene_flag_20 thumb
-08028F54 set_scene_loaded thumb
-08028F68 start_battle_block thumb
-08028FD0 unload_scene thumb
-08029038 set_scene_slot thumb
-08029044 set_scene_state thumb
-08029074 set_obj_flags_12c_bit1 thumb
-08029084 set_obj_flags_12c_bit0 thumb
-08029094 enter_scene_mode2 thumb
-080290E0 set_obj_12c_field thumb
-080290F4 flush_dirty_blocks thumb
-08029134 load_dirty_blocks thumb
-08029184 set_obj_fc_state thumb
-080291DC call_7380_for_state thumb
-08029200 sync_and_draw_obj thumb
-080292B4 clear_bd4_bit6 thumb
-08029300 destroy_obj_children thumb
-08029394 process_obj_item_list thumb
-080293CC resolve_ids_14b8 thumb
-0802940C load_id_table_13b4 thumb
-08029474 queue_tile_dmas thumb
-080294B4 load_table_14b8 thumb
-08029570 load_table_13b4 thumb
-08029638 update_entry_sprites thumb
-080296E4 unlink_entry_sprites thumb
-08029750 draw_desc_with_offset thumb
-0802979C finish_obj_fc thumb
-080297CC release_obj_resource_if_idle thumb
-080297EC reset_obj_fc thumb
+08028B10 room_start_scroll thumb
+08028C54 room_step_scroll thumb
+08028D80 room_block_keys thumb
+08028E28 room_replace_palette thumb
+08028E60 room_stop_scroll thumb
+08028E84 room_is_scrolling thumb
+08028E9C room_entry_screen_pos thumb
+08028EEC camera_stop_following thumb
+08028EFC camera_start_following thumb
+08028F08 room_start_ending thumb
+08028F40 room_request_ending thumb
+08028F54 room_request_game_over thumb
+08028F68 room_start_next_battle thumb
+08028FD0 room_start_minigame thumb
+08029038 room_request_minigame thumb
+08029044 room_request_shop thumb
+08029074 room_request_map thumb
+08029084 room_request_save_menu thumb
+08029094 room_open_menu_after_battle thumb
+080290E0 room_request_menu thumb
+080290F4 room_restore_palettes thumb
+08029134 room_keep_palettes thumb
+08029184 room_resume_fade thumb
+080291DC room_hold_fade thumb
+08029200 room_fade_palettes thumb
+080292B4 room_circle_wipe_done thumb
+08029300 room_destroy_entries thumb
+08029394 room_revive_enemies thumb
+080293CC room_load_tile_maps thumb
+0802940C room_load_tiles thumb
+08029474 room_copy_shared_tiles thumb
+080294B4 room_load_shared_tile_maps thumb
+08029570 room_load_shared_tiles thumb
+08029638 room_place_popups thumb
+080296E4 room_hide_popups thumb
+08029750 room_show_popup_above thumb
+0802979C room_stop_waves thumb
+080297CC room_restart_waves thumb
+080297EC room_start_waves thumb
 08029818 room_take_control thumb
 08029844 room_give_control thumb
 0802988C play_buzzer thumb
-0802989C set_0d80_slot thumb
-080298C4 reset_0d80_table thumb
-08029924 call_0d80_handlers thumb
-08029948 init_obj_slots thumb
+0802989C set_vblank_handler thumb
+080298C4 reset_vblank_handlers thumb
+08029924 run_vblank_handlers thumb
+08029948 room_init_buttons thumb
 08029A20 bros_set_pair_move thumb
 0802A4FC back_bro_update_slowdown thumb
 0802A61C bros_update_exhausted thumb
@@ -11184,24 +11184,24 @@
 083A0680 gHeapTagsDrawParts data size=18
 083A0698 gPartFormatSizes data size=6
 083A06A0 gTableEntryRows data size=2C
-083A06CC gBankRecordTablePtrs data size=2C
-083A06F8 gWindowData data size=2C
-083A0724 gPartListsA data size=2C
-083A0750 gPartListsB data size=2C
-083A077C gPartCounts data size=2C
+083A06CC gAnimSets data size=2C
+083A06F8 gTileArchives data size=2C
+083A0724 gSpritePalettes data size=2C
+083A0750 gSpritePalettesBright data size=2C
+083A077C gSpritePaletteCounts data size=2C
 083A07A8 gUnk_083A07A8 data size=18
-083A07C0 gOtherBg083a07c0 data size=A3
-083A0864 gSceneObjState13Tilemap data size=500
+083A07C0 gRoom1C1Tiles data size=A3
+083A0864 gRoom1C1TileMap data size=500
 083A0D64 gTileCodeOffsets data size=40
 083A0DA4 gDirectionStepVectors data size=20
 083A0DC4 gDirVectors data size=20
-083A0DE4 gInputSequenceKeys data size=14
-083A0DF8 gSlotByCount data size=10
-083A0E08 gPrefixPtr data size=4
-083A0E0C gLookup13b4Ids data size=16
-083A0E22 gLookup14b8Ids data size=16
-083A0E38 gSlotValueByMode data size=18
-083A0E50 gSpriteKeyTable data size=10
+083A0DE4 gKonamiCodeKeys data size=14
+083A0DF8 gPopupSounds data size=10
+083A0E08 gItemMessageStart data size=4
+083A0E0C gSharedTileSprites data size=16
+083A0E22 gSharedTileMapSprites data size=16
+083A0E38 gBattleStartSounds data size=18
+083A0E50 gActionsEndedByExit data size=10
 083A0E60 gAngleDirTable data size=10
 083A0E70 gHopCurveHeights data size=18
 083A0E88 gGrowWidths data size=12
@@ -11210,7 +11210,7 @@
 083A0F0E gSquashLuigiSizes data size=62
 083A0F70 gSquashMarioSizes data size=62
 083A0FD2 gUnk_083A0FD2 data size=16E
-083A1140 gSlotInitPtrPairs data size=10
+083A1140 gBroActionLists data size=10
 083A1150 gDpadHeadingTable data size=10
 083A1160 gUnk_083A1160 data size=10
 083A1170 gButtonBlockMasks data size=1C
@@ -16870,7 +16870,7 @@
 08CDD758 gClassD758 data size=10
 08CDD768 gAnimDescA data size=10
 08CDD778 gTimerDesc data size=10
-08CDD788 gSceneObjClass data size=10
+08CDD788 gRoomClass data size=10
 08CDD798 gRoomTriggerTaskClass data size=10
 08CDD7A8 gRoomSpriteTaskClass data size=10
 08CDD7B8 gObjBaseClass data size=A0

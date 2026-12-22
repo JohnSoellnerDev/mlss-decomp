@@ -293,7 +293,7 @@ void screen_obj_destroy(struct PauseMenu *obj, u32 flags)
         map_picture_destroy(obj->mapPicture, 3);
     if (obj->script != NULL)
         owner_destroy(obj->script, 3);
-    run_pending_obj_callbacks();
+    sprites_free();
     buf88 = (void **)&obj->layers;
     for (j = 1; j >= 0; j--)
     {
@@ -625,7 +625,7 @@ void window_obj_step(struct PauseMenu *obj)
         obj->task.state = 3;
         break;
     case 3:
-        init_obj_09a8(obj->gfxSize + 0x400, 0, 0, 0);
+        sprites_init(obj->gfxSize + 0x400, 0, 0, 0);
         obj->task.state = 4;
         break;
     case 4:
@@ -768,7 +768,7 @@ void window_obj_step(struct PauseMenu *obj)
     case 15:
         if (obj->pageTitle->flags.bits.animDone)
         {
-            obj_release_slots(obj->pageTitle);
+            sprite_turn_off(obj->pageTitle);
             obj->waveFlag = 0;
             REG_BUF_WININ = 0x1B;
             REG_BUF_WINOUT = 0x1F;

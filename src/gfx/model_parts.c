@@ -589,7 +589,7 @@ struct Sprite *sprite_create(u16 id, u32 variant, u32 attr, u32 mode)
 {
     struct Sprite *obj;
 
-    obj = create_obj_de4(0, id, mode, -1, -1, -1, -1);
+    obj = sprite_new(0, id, mode, -1, -1, -1, -1);
     sprite_set_anim(obj, variant, -1, NULL, 0);
     obj->priority.bits.prio0 = attr;
     obj->priority.bits.prio1 = attr;

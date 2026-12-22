@@ -157,7 +157,7 @@ void bros_set_pair_move(struct Room *obj, u32 mode, u32 unstick)
     case PAIR_MOVE_WATER:
         if (mario->u.bro.exhausted)
             bro_end_exhausted(mario);
-        find_or_alloc_obj_slots(0, 0x1004, 0, 0, 0, &slots, 0xC);
+        obj_palettes_load(0, 0x1004, 0, 0, 0, &slots, 0xC);
         BRO_SET_NEXT_ACTIONS(mario->u.bro.button, ACTIONS_WATER);
         bro_set_speed(mario, 0x100 >> obj->underwater);
         mario->u.bro.mini = 0;
@@ -267,8 +267,8 @@ void bros_set_pair_move(struct Room *obj, u32 mode, u32 unstick)
         obj->back->action = ACTION_STAND;
         obj->back->state = 3;
     }
-    unlink_d54(obj->front->u.bro.attached);
-    unlink_d54(obj->back->u.bro.attached);
+    sprite_delist(obj->front->u.bro.attached);
+    sprite_delist(obj->back->u.bro.attached);
     bro_update_button(obj, obj->front, 0, 0);
     bro_update_button(obj, obj->back, obj->together, 0);
     bros_line_up(obj, 0);
@@ -406,8 +406,8 @@ void bros_step_walking(struct Room *room)
         }
         for (i = 2, entries = room->entries; i < room->entryCount; i++)
             obj_ride_platform(room->entries[i], room->entries);
-        obj_update_entities(room);
-        process_obj_entries(room);
+        room_step_contacts(room);
+        room_step_entries(room);
         obj_ride_platform(entries[0], entries);
         obj_ride_platform(entries[1], entries);
     }
@@ -489,7 +489,7 @@ void bros_step_walking(struct Room *room)
             bro_step_collisions(room, room->front);
         if (room->front->u.bro.mini && room->front->action <= BRO_SWIM)
         {
-            hit = obj_find_hit_entry(room, room->front);
+            hit = room_find_bean_spot(room, room->front);
             if (hit != -1)
             {
                 if (room->front->u.bro.attached->flags.bits.hidden ||
@@ -514,7 +514,7 @@ void bros_step_walking(struct Room *room)
                 if (!room->front->u.bro.attached->flags.bits.hidden &&
                     room->front->u.bro.attached->spriteId == 0x54)
                 {
-                    unlink_d54(room->front->u.bro.attached);
+                    sprite_delist(room->front->u.bro.attached);
                     serial_enter_phase_1();
                 }
             }
@@ -677,7 +677,7 @@ void bros_step_walking(struct Room *room)
     }
     else
     {
-        process_obj_entries(room);
+        room_step_entries(room);
         bro_restore_action_set(room->front);
         bro_restore_action_set(room->back);
     }

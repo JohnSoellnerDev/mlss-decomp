@@ -630,7 +630,7 @@ void thread_toggle_flag02_unless_07(void *unused, struct FieldObj *obj, struct S
 /* Ends the thread's wait for the camera once it has arrived. */
 void thread_toggle_flag100_if_idle(struct ScriptTask *owner, void *unused, struct ScriptThread *thread)
 {
-    if ((u8)obj_has_pending_bits(SCRIPT_ROOM(owner)) == 0)
+    if ((u8)room_is_scrolling(SCRIPT_ROOM(owner)) == 0)
     {
         thread->flags ^= SCRIPT_WAIT_SCROLL;
     }
@@ -691,14 +691,14 @@ struct SlotTable *init_obj_slot_table(struct SlotTable *table)
     table->entries = entries;
     entry = entries;
     MEM_FILL(0, entries, 0x40);
-    find_or_alloc_obj_slots(7, 0x8001, 1, 0, 0, &slotMask, 0xF);
+    obj_palettes_load(7, 0x8001, 1, 0, 0, &slotMask, 0xF);
     load_sprite_tiles(0x8004);
     load_sprite_tile_map(0x8004);
     i = SLOT_TABLE_COUNT;
     for (; i > 0;)
     {
         entry->objIndex = 0xFF;
-        entry->obj = create_obj_de4(0, 0xFFFFFFFF, 1, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF);
+        entry->obj = sprite_new(0, 0xFFFFFFFF, 1, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF);
         i--;
         entry++;
     }

@@ -44,7 +44,7 @@ void obj_set_visible(struct FieldObj *obj, u32 linked)
     {
         u32 mode = obj->sprite->flags.bits.mode;
 
-        obj_queue_update(obj->sprite);
+        sprite_enlist(obj->sprite);
         obj->sprite->flags.bits.mode = mode;
         if (obj->ownEntry)
         {
@@ -59,7 +59,7 @@ void obj_set_visible(struct FieldObj *obj, u32 linked)
         if (obj->entry != 0xFF)
             menu_entry_mark_2(obj->spriteTable, obj->entry);
         obj->shadow = linked;
-        unlink_d54(obj->sprite);
+        sprite_delist(obj->sprite);
     }
 }
 
@@ -479,7 +479,7 @@ void obj_show_sprite(struct FieldObj *obj)
     {
         obj->visible = 1;
         mode = obj->sprite->flags.bits.mode;
-        obj_queue_update(obj->sprite);
+        sprite_enlist(obj->sprite);
         obj->sprite->flags.bits.mode = mode;
         if (obj->ownEntry != 0)
             obj_alloc_entry(obj, 0xFF);
@@ -649,11 +649,11 @@ void bro_create_sprites(struct FieldObj *obj, const u16 *ids, const u16 *extras,
     obj_build_sprite(obj, ids, extras, table);
     if (obj->u.bro.attachedSave.valid)
     {
-        obj->u.bro.attached = create_obj_de4(0, obj->u.bro.attachedKind, 1, -1, -1, -1, -1);
+        obj->u.bro.attached = sprite_new(0, obj->u.bro.attachedKind, 1, -1, -1, -1, -1);
         sprite_set_anim(obj->u.bro.attached, obj->u.bro.attachedSave.anim, -1, NULL, 0);
         sprite_set_anim(obj->u.bro.attached, obj->u.bro.attachedSave.anim, obj->u.bro.attachedSave.frame,
                         NULL, 0);
-        obj_queue_update(obj->u.bro.attached);
+        sprite_enlist(obj->u.bro.attached);
         obj->u.bro.attached->oam.bits.flipX = obj->u.bro.attachedSave.flipX;
         obj->u.bro.attached->priority.bits.prio0 = obj->u.bro.attachedSave.prio0;
         obj->u.bro.attached->priority.bits.prio1 = obj->u.bro.attachedSave.prio1;
@@ -668,7 +668,7 @@ void bro_create_sprites(struct FieldObj *obj, const u16 *ids, const u16 *extras,
     }
     else
     {
-        obj->u.bro.attached = create_obj_de4(0, -1, 1, -1, -1, -1, -1);
+        obj->u.bro.attached = sprite_new(0, -1, 1, -1, -1, -1, -1);
     }
 }
 
@@ -947,7 +947,7 @@ void bro_set_sprite(struct FieldObj *obj, u16 spriteId)
         isDefault =
             (u16)(obj->spriteKind - BRO_SPRITE_MARIO) <= 1 || obj->spriteKind == BRO_SPRITE_MINI_MARIO;
         obj->defaultSprite = isDefault;
-        setup_obj_10bc(obj->sprite, 0, obj->spriteKind, 1, -1, -1, -1, -1);
+        sprite_change(obj->sprite, 0, obj->spriteKind, 1, -1, -1, -1, -1);
         obj->spriteExtra = ((obj->sprite->banks.byte >> 4) + 1) << 12 | obj->sprite->paletteId;
         obj_restart_anim(obj, 1, -1, -1);
     }
@@ -1102,7 +1102,7 @@ void bro_end_hand(struct FieldObj *obj)
     u32 v;
 
     obj->state = 3;
-    unlink_d54(obj->u.bro.attached);
+    sprite_delist(obj->u.bro.attached);
     if (obj->index == 0)
         spriteId = obj->u.bro.mini ? BRO_SPRITE_MINI_MARIO : BRO_SPRITE_MARIO;
     else
@@ -1129,9 +1129,9 @@ void bro_attach_glow(struct FieldObj *obj, u32 offsetSet)
     u8 *offsets;
 
     obj->u.bro.attachedKind = obj->index == 0 ? 0x1059 : 0x105A;
-    setup_obj_10bc(obj->u.bro.attached, 0, obj->u.bro.attachedKind, 1, -1, -1, -1, -1);
+    sprite_change(obj->u.bro.attached, 0, obj->u.bro.attachedKind, 1, -1, -1, -1, -1);
     sprite_set_anim(obj->u.bro.attached, 0, -1, NULL, 0);
-    obj_queue_update(obj->u.bro.attached);
+    sprite_enlist(obj->u.bro.attached);
     offsets = gAuxOffsetTable + offsetSet * 24;
     obj->u.bro.attachedFollows = 1;
     obj->u.bro.attachedX = offsets[obj->dir * 3];
@@ -1153,9 +1153,9 @@ void bro_attach_barrel_debris(struct FieldObj *obj)
     u32 bits01;
 
     obj->u.bro.attachedKind = BRO_SPRITE_BARREL;
-    setup_obj_10bc(obj->u.bro.attached, 0, BRO_SPRITE_BARREL, 1, -1, -1, -1, -1);
+    sprite_change(obj->u.bro.attached, 0, BRO_SPRITE_BARREL, 1, -1, -1, -1, -1);
     sprite_set_anim(obj->u.bro.attached, 1, -1, NULL, 0);
-    obj_queue_update(obj->u.bro.attached);
+    sprite_enlist(obj->u.bro.attached);
     obj->u.bro.attachedFollows = 1;
     obj->u.bro.attachedX = 0;
     obj->u.bro.attachedY = 0;
@@ -1181,9 +1181,9 @@ void bro_attach_bean_sign(struct FieldObj *obj)
     u32 flags;
 
     obj->u.bro.attachedKind = 0x1054;
-    setup_obj_10bc(obj->u.bro.attached, 0, 0x1054, 1, -1, -1, -1, -1);
+    sprite_change(obj->u.bro.attached, 0, 0x1054, 1, -1, -1, -1, -1);
     sprite_set_anim(obj->u.bro.attached, 0, -1, NULL, 0);
-    obj_queue_update(obj->u.bro.attached);
+    sprite_enlist(obj->u.bro.attached);
     obj->u.bro.attachedFollows = 1;
     obj->u.bro.attachedX = 0;
     obj->u.bro.attachedY = -16;
@@ -1212,9 +1212,9 @@ void bro_attach_sign_unused(struct FieldObj *obj)
     u32 flags;
 
     obj->u.bro.attachedKind = 0x8004;
-    setup_obj_10bc(obj->u.bro.attached, 0, 0x8004, 1, -1, -1, -1, -1);
+    sprite_change(obj->u.bro.attached, 0, 0x8004, 1, -1, -1, -1, -1);
     sprite_set_anim(obj->u.bro.attached, 0, -1, NULL, 0);
-    obj_queue_update(obj->u.bro.attached);
+    sprite_enlist(obj->u.bro.attached);
     obj->u.bro.attachedFollows = 1;
     obj->u.bro.attachedX = 0;
     obj->u.bro.attachedY = -32;
@@ -1238,9 +1238,9 @@ void bro_attach_sign_unused(struct FieldObj *obj)
 void bro_attach_hit_star(struct FieldObj *obj)
 {
     obj->u.bro.attachedKind = 0x800B;
-    setup_obj_10bc(obj->u.bro.attached, 2, 0x800B, 1, -1, -1, -1, -1);
+    sprite_change(obj->u.bro.attached, 2, 0x800B, 1, -1, -1, -1, -1);
     sprite_set_anim(obj->u.bro.attached, 2, -1, NULL, 0);
-    obj_queue_update(obj->u.bro.attached);
+    sprite_enlist(obj->u.bro.attached);
     obj->u.bro.attachedFollows = 0;
     obj->u.bro.attachedX = 0;
     obj->u.bro.attachedY = 0;
@@ -1264,9 +1264,9 @@ void bro_show_battle_hit(struct FieldObj *obj, u32 mode, u32 anim)
     {
     case 0:
         obj->u.bro.attachedKind = 0x800B;
-        setup_obj_10bc(obj->u.bro.attached, 2, 0x800B, 1, -1, -1, -1, -1);
+        sprite_change(obj->u.bro.attached, 2, 0x800B, 1, -1, -1, -1, -1);
         sprite_set_anim(obj->u.bro.attached, anim, -1, NULL, mode);
-        obj_queue_update(obj->u.bro.attached);
+        sprite_enlist(obj->u.bro.attached);
         obj->u.bro.attachedFollows = 0;
         obj->u.bro.attached->oam.bits.flipX = 0;
         obj->u.bro.attached->priority.bits.prio0 = obj->sprite->priority.bits.prio0;

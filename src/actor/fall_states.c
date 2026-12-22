@@ -194,7 +194,7 @@ static inline void show_afterimage(struct Actor *obj, struct Sprite *ghost)
     struct TaskNode *task;
 
     sprite_set_anim(ghost, 0, -1, NULL, 0);
-    sprite_update_cd0(ghost);
+    sprite_turn_on(ghost);
     sprite_set_anim(ghost, 0, obj->sprite->frame, NULL, 0);
     ghost->x = obj->sprite->x;
     ghost->y = obj->sprite->y;
@@ -219,7 +219,7 @@ void ghost_hammer_fly(struct Actor *obj)
     else
     {
         obj->timer = 2;
-        show_afterimage(obj, create_obj_de4(0, 0x417E, 1, -1, -1, -1, -1));
+        show_afterimage(obj, sprite_new(0, 0x417E, 1, -1, -1, -1, -1));
     }
     if (obj->dh > 0)
     {
@@ -254,7 +254,7 @@ void ghost_hammer_deflected(struct Actor *obj)
     else
     {
         obj->timer = 2;
-        show_afterimage(obj, create_obj_de4(0, 0x417E, 1, -1, -1, -1, -1));
+        show_afterimage(obj, sprite_new(0, 0x417E, 1, -1, -1, -1, -1));
     }
     if (screenX < -0x10 || screenY > 0x110)
     {
@@ -366,7 +366,7 @@ void afterimage_task(struct TaskNode *task)
 {
     if ((s16)++task->timer > 9)
     {
-        release_obj_131c(task->obj);
+        sprite_delete(task->obj);
         task->fn = NULL;
     }
 }

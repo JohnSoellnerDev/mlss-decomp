@@ -94,7 +94,7 @@ void menu_screen_destroy(struct ShopMenu *obj, u32 mode)
     REG_BUF_WINOUT = 0;
     REG_BUF_BLDCNT = 0;
     dma_cancel_request(0x0600D000);
-    run_pending_obj_callbacks();
+    sprites_free();
     if (obj->script != NULL)
     {
         owner_destroy(obj->script, 3);
@@ -364,7 +364,7 @@ void menu_screen_state_step(struct ShopMenu *obj)
         obj->task.state = 3;
         break;
     case 3:
-        init_obj_09a8(obj->gfxSize + 0x400, 0, 0, 0);
+        sprites_init(obj->gfxSize + 0x400, 0, 0, 0);
         obj->task.state = 4;
         break;
     case 4:
@@ -496,7 +496,7 @@ void menu_screen_state_step(struct ShopMenu *obj)
             if (poll_spline_path(obj->spline, &obj->handX, &obj->handY) == 0)
             {
                 sprite_set_anim(obj->hand, 6, -1, NULL, 0);
-                sprite_update_cd0(obj->hand);
+                sprite_turn_on(obj->hand);
                 obj->hand->flags.bits.mode = ANIM_VANISH;
                 obj->redraw = 1;
                 obj->handState = 2;
@@ -515,7 +515,7 @@ void menu_screen_state_step(struct ShopMenu *obj)
             if (obj->hand->flags.bits.animDone)
             {
                 obj->handState = 0;
-                sprite_update_cd0(obj->cursor);
+                sprite_turn_on(obj->cursor);
                 obj->cursor->x = 0x24;
                 obj->cursor->y = obj->row * 11 + 0x1C;
             }
@@ -550,7 +550,7 @@ void menu_screen_state_step(struct ShopMenu *obj)
                 slots[0] = gParty->gearOrder;
                 slots[1] = gParty->gearCOrder;
                 sprite_set_anim(obj->hand, 6, -1, NULL, 0);
-                sprite_update_cd0(obj->hand);
+                sprite_turn_on(obj->hand);
                 if (obj->bro != 0xFF)
                 {
                     obj->hand->x = 0x14;
@@ -599,7 +599,7 @@ void menu_screen_state_step(struct ShopMenu *obj)
                 obj->pick &= 0x7F;
                 REG_BUF_BG1CNT = (obj->bgBase[obj->gearMap + 4] >> 11) << 8 | 2;
                 obj->handState = 0;
-                sprite_update_cd0(obj->cursor);
+                sprite_turn_on(obj->cursor);
                 obj->cursor->x = 0x24;
                 obj->cursor->y = obj->row * 11 + 0xC;
                 obj->redraw = 1;
@@ -640,7 +640,7 @@ void menu_screen_state_step(struct ShopMenu *obj)
     }
 }
 
-/* A sprite of the menu screen (create_obj_de4): the cursor and the hand. */
+/* A sprite of the menu screen (sprite_new): the cursor and the hand. */
 /* The screen that owns a menu (MenuObj.parent14). */
 u16 *draw_sprite(u16 *oam, s16 x, s16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio, u8 palette, u8 flipH,
                  u8 flipV);
@@ -728,7 +728,7 @@ u8 menu_list_input(struct ShopMenu *obj)
             }
             if (obj->count == 0)
             {
-                obj_release_slots(obj->cursor);
+                sprite_turn_off(obj->cursor);
                 return 2;
             }
             if (total == 7 && obj->count == 6)
@@ -888,7 +888,7 @@ u8 menu_amount_input(struct ShopMenu *obj)
             obj->handX = 0x1C00;
             obj->handY = (obj->row * 11 + 0x18) << 8;
             play_sound(0x60, -1);
-            obj_release_slots(obj->cursor);
+            sprite_turn_off(obj->cursor);
         }
         input = obj->keySettings;
         if (input->pressed & B_BUTTON)
@@ -1073,7 +1073,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                 init_anim_record(obj->spline, obj->handPath[0], 3, 0xA00);
                 obj->handX = 0x1C00;
                 obj->handY = (obj->row * 11 + 8) << 8;
-                obj_release_slots(obj->cursor);
+                sprite_turn_off(obj->cursor);
             }
             else if (obj->keySettings->pressed & B_BUTTON)
             {
@@ -1088,7 +1088,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                 init_anim_record(obj->spline, obj->handPath[0], 3, 0xA00);
                 obj->handX = 0x1C00;
                 obj->handY = (obj->row * 11 + 8) << 8;
-                obj_release_slots(obj->cursor);
+                sprite_turn_off(obj->cursor);
                 play_sound(0x61, -1);
             }
             else if (obj->keySettings->pressed & DPAD_LEFT)
@@ -1179,7 +1179,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                         init_anim_record(obj->spline, obj->handPath[0], 3, 0xA00);
                         obj->handX = 0x1C00;
                         obj->handY = (obj->row * 11 + 8) << 8;
-                        obj_release_slots(obj->cursor);
+                        sprite_turn_off(obj->cursor);
                     }
                     else
                     {
@@ -1381,9 +1381,9 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
  * 0xC0, 0x2C. Then runs the object list passes once. */
 void menu_sprites_init(struct ShopMenu *obj)
 {
-    obj->cursor = create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
+    obj->cursor = sprite_new(5, 0x6000, 1, -1, -1, -1, -1);
     sprite_set_anim(obj->cursor, 0, -1, NULL, 0);
-    sprite_update_cd0(obj->cursor);
+    sprite_turn_on(obj->cursor);
     if (obj->buying == 0 || !(obj->shop & 1))
     {
         obj->cursor->x = 0x24;
@@ -1400,7 +1400,7 @@ void menu_sprites_init(struct ShopMenu *obj)
     obj->cursor->gfx.bits.callAlways = 0;
     obj->cursor->gfx.bits.unpackNow = 0;
 
-    obj->hand = create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
+    obj->hand = sprite_new(5, 0x6000, 1, -1, -1, -1, -1);
     sprite_set_anim(obj->hand, 6, -1, NULL, 0);
     obj->hand->x = 0xC0;
     obj->hand->y = 0x2C;
@@ -1410,8 +1410,8 @@ void menu_sprites_init(struct ShopMenu *obj)
     obj->hand->gfx.bits.callAlways = 0;
     obj->hand->gfx.bits.unpackNow = 0;
     obj->hand->flags.bits.mode = ANIM_VANISH;
-    update_obj_list();
-    obj_list_pass_0a8c();
+    sprites_step_anims();
+    sprites_draw();
     SORT_OAM_NODES();
 }
 
