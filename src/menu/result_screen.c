@@ -687,8 +687,9 @@ void state_show_hero_label(struct TaskNode *owner)
     alloc_code_entry(langSpriteSet);
 
     /* gMapTable holds offsets (from its own start) to compressed data blocks */
-    queue_display_entry(2, map_table_entry(gGlyphIndexTable[1]), (void *)0x06008000, 0x920, 0, 0);
-    queue_display_entry(2, map_table_entry(gGlyphIndexTable[gSys.lang + 2]), (void *)0x06008920, 0x520, 0, 0);
+    queue_display_entry(2, map_table_entry(gGlyphIndexTable[1]), (void *)0x06008000, 0x920, NULL, 0);
+    queue_display_entry(2, map_table_entry(gGlyphIndexTable[gSys.lang + 2]), (void *)0x06008920, 0x520, NULL,
+                        0);
 
     owner->timer = 0;
     owner->step = 3;

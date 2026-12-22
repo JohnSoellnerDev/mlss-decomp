@@ -7,6 +7,7 @@
 #include "struct/palette_fader.h"
 #include "struct/battle_work.h"
 #include "struct/party.h"
+#include "struct/script.h"
 #include "struct/sys.h"
 #include "struct/world.h"
 #include "struct/actor.h"
@@ -2814,7 +2815,7 @@ void task_init_map(struct TaskNode *task)
     slot = &gWorld->cur;
     stateMem = heap_alloc2(0x34, 0, gMapTableTag, 0);
     *slot = owner_init_state(stateMem, 7, gMapTableTag);
-    set_flag_2_2((struct Task *)gWorld->cur);
+    set_flag_2_2(&gWorld->cur->task);
     first = &gTaskPickTable[gWorld->battle];
     gWorld->pickedBattle = first;
     pickWeight = first->flags & BATTLE_CHANCE;
@@ -2939,7 +2940,7 @@ void task_run_parts(struct TaskNode *task)
     gWorld->screen.tiles = lookup_or_alloc_13b4(0, 0x700A, -1, 1);
     task->fn = task_spawn_objects;
     task->timer = 0;
-    queue_display_entry(2, picture_entry(gTileHalfTable[54]), (void *)0x06016800, 0x200, 0, 0);
+    queue_display_entry(2, picture_entry(gTileHalfTable[54]), (void *)0x06016800, 0x200, NULL, 0);
     MEM_COPY(picture_entry(gTileHalfTable[gSys.gbPlayer != 0 ? 56 : 55]), OBJ_PALETTE(10), 0x20);
     gSys.objPalDirty |= 0x400;
     task->fn = task_spawn_objects;
@@ -3132,7 +3133,7 @@ void task_free_blocks(struct TaskNode *task)
     if (busy == 0)
     {
         release_block(gWorld->screen.sprite->tileJob->dst);
-        set_flags_2_3((struct Task *)(gWorld)->cur);
+        set_flags_2_3(&gWorld->cur->task);
         gWorld->tileWindow->tileHeaps[0] = create_text_entry(gWorld->cur, 0, 0x06004020, 0x3FE0, 0xC);
         gWorld->tileWindow->tileHeaps[1] = create_text_entry(gWorld->cur, 1, 0x060082C0, 0x3D40, 0xC);
         setup_bg_entry(gWorld->cur, 0, 2, 0xF, gWorld->tileWindow->tilemap, 0, 0x7000, 0xF);
@@ -3305,18 +3306,6 @@ struct SpriteRunner
     u8 filler0[0x4C];
     void (*handler)(struct SpriteRunner *runner);
 };
-
-/* The low byte of DispEntry.tileInfo */
-struct DispKindBits
-{
-    u8 kind : 2;
-    u8 rest : 6;
-};
-
-/* Copy modes in DispEntry.tileInfo bits 0-1 */
-#define UPLOAD_NONE 0 /* unpacked straight into VRAM */
-#define UPLOAD_CPU 1
-#define UPLOAD_DMA 2
 
 struct Actor;
 
@@ -3885,7 +3874,7 @@ void run_slot_script(s32 slot)
  * switches this task to world_begin_scene and runs it in the same frame. */
 void state_set_flags_and_run(struct SpriteTask *task)
 {
-    set_flags_2_3((struct Task *)gWorld->cur);
+    set_flags_2_3(&gWorld->cur->task);
     task->next = (TaskFunc)world_begin_scene;
     task->next(task);
 }
@@ -3909,7 +3898,7 @@ void state_clear_mode_bit(struct SpriteTask *task)
     if (gWorld->turnFlags.bits.menuOpen)
     {
         gWorld->turnFlags.bits.menuOpen = 0;
-        set_flag_2_2((struct Task *)gWorld->cur);
+        set_flag_2_2(&gWorld->cur->task);
         task->next = state_wait_idle;
         task->next(task);
     }
@@ -4185,7 +4174,6 @@ void refresh_sprite_display(u8 startLine)
     struct Sys *sys;
     struct DispEntry *upload;
     s32 state;
-    s32 mode;
     s32 i;
 
     if ((u8)display_fade_running(gWorld->fader) != 0)
@@ -4212,26 +4200,24 @@ void refresh_sprite_display(u8 startLine)
     upload = gWorld->uploadTop;
     if (upload != NULL)
     {
-        state = upload->unpackState;
+        state = upload->job.state;
         if (state != 0)
         {
             if (state == 1)
             {
-                table_register((struct UnpackJob *)((u8 *)upload + 8));
+                table_register(&upload->job);
             }
         }
         else
         {
-            mode = (((u32) * (u8 *)upload) << 30) >> 30;
-            switch (mode)
+            switch (upload->mode)
             {
             case UPLOAD_CPU:
-                MEM_COPY((u8 *)upload->unpackBuf + upload->srcOffset, (void *)upload->dstAddr,
-                         (((s16)upload->tileInfo) >> 2) << 5);
+                MEM_COPY((u8 *)upload->job.dst + upload->srcOffset, upload->dst, upload->tiles << 5);
                 break;
             case UPLOAD_DMA: /* at the next VBlank */
-                dma_copy_or_queue((u8 *)upload->unpackBuf + upload->srcOffset, (void *)upload->dstAddr,
-                                  (((s16)upload->tileInfo) >> 2) << 5, 0x20, 0);
+                dma_copy_or_queue((u8 *)upload->job.dst + upload->srcOffset, upload->dst, upload->tiles << 5,
+                                  0x20, 0);
                 break;
             case UPLOAD_NONE:
                 break;
@@ -4331,17 +4317,14 @@ void preload_resource_list(u16 *list)
 }
 
 /* Pushes a tile upload onto the stack in BattleWork.uploads (gWorld->uploadTop): `packed` is
-   decompressed into `unpackBuf` (0: gWorld->tileBank; with UPLOAD_NONE straight into
+   decompressed into `unpackBuf` (NULL: gWorld->tileBank; with UPLOAD_NONE straight into
    `dst`), then copied from srcOffset on to `dst` with copy mode `mode`. `size` is the size in
    bytes, or negative to take it from the packed data's header. */
-void queue_display_entry(u32 mode, void *packed, void *dst, u32 size, u32 unpackBuf, u32 srcOffset)
+void queue_display_entry(u32 mode, void *packed, void *dst, s32 size, void *unpackBuf, u32 srcOffset)
 {
     struct DispEntry **top;
     struct DispEntry *next;
-    struct DispEntry *ent;
-    u32 tiles;
-    u32 sizeBits;
-    u16 tileInfo;
+    struct DispEntry *entry;
 
     top = &gWorld->uploadTop;
     next = *top;
@@ -4354,39 +4337,28 @@ void queue_display_entry(u32 mode, void *packed, void *dst, u32 size, u32 unpack
         next = gWorkBuf->uploads;
     }
     *top = next;
-    ent = gWorld->uploadTop;
-    ((struct DispKindBits *)ent)->kind = mode;
-    ent->dstAddr = (u32)dst;
-    ent->srcOffset = srcOffset;
-    if ((s32)size < 0)
-    {
-        tiles = read_varlen_plus1(packed) >> 5;
-    }
-    else
-    {
-        tiles = size >> 5;
-    }
-    /* size in 0x20-byte tiles goes in bits 2-15, next to the copy mode */
-    sizeBits = tiles << 2;
-    tileInfo = (ent->tileInfo & 3) | sizeBits;
-    ent->tileInfo = tileInfo;
-    ent->packedSrc = packed;
+    entry = gWorld->uploadTop;
+    entry->mode = mode;
+    entry->dst = dst;
+    entry->srcOffset = srcOffset;
+    entry->tiles = (size < 0 ? read_varlen_plus1(packed) : size) >> 5;
+    entry->job.src = packed;
     if (mode != UPLOAD_NONE)
     {
-        if (unpackBuf == 0)
+        if (unpackBuf == NULL)
         {
-            ent->unpackBuf = (u32)gWorld->tileBank;
+            entry->job.dst = gWorld->tileBank;
         }
         else
         {
-            ent->unpackBuf = unpackBuf;
+            entry->job.dst = unpackBuf;
         }
     }
     else
     {
-        ent->unpackBuf = (u32)dst;
+        entry->job.dst = dst;
     }
-    ent->unpackState = 1; /* to submit */
+    entry->job.state = UNPACK_PENDING;
 }
 
 /* loads a block and puts it on the block list, unless it is there already */

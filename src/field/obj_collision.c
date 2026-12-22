@@ -271,7 +271,7 @@ u8 probe_obj_cells(struct FieldObj *obj, u32 mode)
         else if (outB >= 0 && zLo <= outC && zHi > outB &&
                  (!(tile->openTop & (((u32)FIELD_OBJ_BYTE(obj, 0x20D) << 28) >> 31)) ||
                   tile->floor + tile->height + tile->top != 0) &&
-                 (mode != 0 || (*(u32 *)tile & 0x40000078) != 0x40000040))
+                 (mode != 0 || tile->kind != 8 || !(tile->layers & 2)))
             return 1;
     }
     return 0;

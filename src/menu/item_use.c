@@ -11,18 +11,27 @@
 #include "struct/items.h"
 #include "globals.h"
 
-extern const u8 gDropRollTable[];
+/* What a hit block drops: one of two rewards, each a kind and an amount */
+struct DropRoll
+{
+    u32 chance : 2; /* of the first one, 0-3 */
+    u32 item1 : 4;
+    u32 amount1 : 7;
+    u32 item2 : 4;
+    u32 amount2 : 7;
+};
+
+extern const struct DropRoll gDropRollTable[];
 void give_reward(u32 item, u32 amount, u32 flag);
 
-/* Rolls what a hit block drops and gives it. The block's gDropRollTable entry (struct DropRoll
- * layout) holds two drops (reward kind, amount). Blocks of kind 0x10 and 0x20 give the first
+/* Rolls what a hit block drops and gives it. The block's gDropRollTable entry
+ * holds two drops. Blocks of kind 0x10 and 0x20 give the first
  * drop when bro is 0 and the second otherwise; other blocks give the first one when a roll of
  * 0-3 is at most the entry's chance, the second one else. Kinds above 7 are given without an
  * amount. Returns what the block shows in bits 0-3 (mapped from the reward kind), bit 4 set and
  * the amount in bits 5-11. */
 u32 drop_roll(u16 index, u8 blockKind, u8 bro)
 {
-    const u8 *entry;
     u32 drop;
     u32 amount;
     u32 count;
@@ -33,37 +42,27 @@ u32 drop_roll(u16 index, u8 blockKind, u8 bro)
     {
         if (bro == 0)
         {
-            u32 tab = (u32)gDropRollTable;
-            const u8 *look = (const u8 *)(index * 4 + tab);
-            drop = ((u32)look[0] << 26) >> 28;
-            amount = ((u32) * (u16 *)look << 19) >> 25;
+            drop = gDropRollTable[index].item1;
+            amount = gDropRollTable[index].amount1;
         }
         else
         {
-            u32 tab = (u32)gDropRollTable;
-            const u8 *look = (const u8 *)(index * 4 + tab);
-            drop = (*(u32 *)look << 15) >> 28;
-            amount = look[2] >> 1;
+            drop = gDropRollTable[index].item2;
+            amount = gDropRollTable[index].amount2;
         }
     }
     else
     {
-        u32 tab;
         roll = rand_below(4, mt19937_next());
-        tab = (u32)gDropRollTable;
-        entry = (const u8 *)(index * 4 + tab);
-        /* DropRoll.chance */
-        if (roll <= ((u32)entry[0] << 30) >> 30)
+        if ((u32)roll <= gDropRollTable[index].chance)
         {
-            /* DropRoll.item1, amount1 */
-            drop = ((u32)entry[0] << 26) >> 28;
-            amount = ((u32) * (u16 *)entry << 19) >> 25;
+            drop = gDropRollTable[index].item1;
+            amount = gDropRollTable[index].amount1;
         }
         else
         {
-            /* DropRoll.item2, amount2 */
-            drop = (*(u32 *)entry << 15) >> 28;
-            amount = entry[2] >> 1;
+            drop = gDropRollTable[index].item2;
+            amount = gDropRollTable[index].amount2;
         }
     }
     count = amount;

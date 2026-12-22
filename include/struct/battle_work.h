@@ -2,6 +2,7 @@
 #define GUARD_STRUCT_BATTLE_WORK_H
 
 #include "global.h"
+#include "struct/unpack_job.h"
 #include "struct/actor_part.h"
 #include "struct/part_template.h"
 #include "struct/shape_task.h"
@@ -19,18 +20,20 @@ struct BlockListEntry
     void *block;
 };
 
-/* An entry of the tile upload stack (World.uploadTop) */
+/* An entry of the tile upload stack (World.uploadTop): packed tiles that go to VRAM */
 struct DispEntry
 {
-    u16 tileInfo; /* bits 0-1: copy mode, bits 2-15: size in 0x20-byte tiles */
-    u16 srcOffset; /* where in unpackBuf the copy starts */
-    u32 dstAddr;
-    /* From here on a decompression job, as submitted with table_register */
-    u32 unpackState; /* 0 unpacked, 1 to submit, 2 submitted */
-    void *packedSrc;
-    u32 unpackBuf;
-    u8 filler14[4];
+    u16 mode : 2; /* UPLOAD_* */
+    s16 tiles : 14;
+    u16 srcOffset; /* where in the unpacked data the copy starts */
+    void *dst;
+    struct UnpackJob job;
 };
+
+/* DispEntry.mode */
+#define UPLOAD_NONE 0 /* unpacked straight into VRAM */
+#define UPLOAD_CPU 1
+#define UPLOAD_DMA 2
 
 /* The numbers of a flight (pair_setup.c): the heroes run while A and B are pressed, lose coins on the way and
  * stumble now and then */

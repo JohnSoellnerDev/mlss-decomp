@@ -21,8 +21,14 @@ struct MapTile
     u8 doubled : 1;
 };
 
+static inline u8 tile_open_top(struct MapTile *tile)
+{
+    return tile->openTop;
+}
+
 /* The slope and the shape of a tile taken from its whole word. */
 #define MAP_TILE_FLOOR_SLOPE(tile) ((*(u32 *)(tile) << 29) >> 29)
 #define MAP_TILE_BLOCK_SHAPE(tile) ((*(u32 *)(tile) << 12) >> 28)
+#define MAP_TILE_SHAPE_MASKED(tile) ((*(u32 *)(tile) & 0xF0000) >> 16)
 
 #endif // GUARD_STRUCT_MAP_TILE_H

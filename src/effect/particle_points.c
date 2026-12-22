@@ -1599,7 +1599,8 @@ void start_obj_frame(struct EffectTask *task)
 {
     struct NodeEffectScript *script = (struct NodeEffectScript *)task->script;
 
-    queue_display_entry(2, picture_entry(gTileHalfTable[script->picture]), (void *)0x06016800, 0x100, 0, 0);
+    queue_display_entry(2, picture_entry(gTileHalfTable[script->picture]), (void *)0x06016800, 0x100, NULL,
+                        0);
     MEM_COPY(picture_palette(script->picture + 1), OBJ_PALETTE(15), 0x20);
     gSys.objPalDirty |= 1 << 15;
     gWorld->palette15Users++;
@@ -2243,7 +2244,7 @@ void show_frame_pair(u32 index)
     s32 palSize;
 
     gWorld->effectState.picture = index;
-    queue_display_entry(2, picture_entry(gTileHalfTable[index]), (void *)0x06004000, -1, 0, 0);
+    queue_display_entry(2, picture_entry(gTileHalfTable[index]), (void *)0x06004000, -1, NULL, 0);
     palSize = picture_palette_size(index);
     MEM_COPY(BG_PALETTE(8), gWorkBuf->savedPalettes[24], palSize);
     MEM_COPY(picture_palette(index + 2), BG_PALETTE(8), palSize);
@@ -3720,7 +3721,7 @@ struct TaskNode *zoom_spin_start_layers(s32 dir)
 /* Uploads the shadow shape tiles to BG VRAM at 0x06004000 by DMA (queue mode 2, whole block). */
 void shadow_upload_tiles(void)
 {
-    queue_display_entry(2, gShadowShapes083a16c8, (void *)0x06004000, -1, 0, 0);
+    queue_display_entry(2, gShadowShapes083a16c8, (void *)0x06004000, -1, NULL, 0);
 }
 
 /* Places one background tile of a layer as an object at (x, y, z): the position is moved by the

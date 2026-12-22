@@ -780,7 +780,7 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
                         slopeHits |= 1;
                 }
                 else if (tile0->blockShape == 14)
-                    slope = (*(u32 *)tile0 & 0xF0000) >> 16;
+                    slope = MAP_TILE_SHAPE_MASKED(tile0);
                 if (cC >= h + lift)
                 {
                     hits |= 1;
@@ -824,7 +824,7 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
                             slopeHits |= 2;
                     }
                     else if (tile1->blockShape == 12)
-                        slope = (*(u32 *)tile1 & 0xF0000) >> 16;
+                        slope = MAP_TILE_SHAPE_MASKED(tile1);
                     if (cC >= h + lift)
                     {
                         hits |= 2;
@@ -868,7 +868,7 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
                                 slopeHits |= 4;
                         }
                         else if (tile2->blockShape == 15)
-                            slope = (*(u32 *)tile2 & 0xF0000) >> 16;
+                            slope = MAP_TILE_SHAPE_MASKED(tile2);
                         if (cC >= h + lift)
                         {
                             hits |= 4;
@@ -912,7 +912,7 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
                                     slopeHits |= 8;
                             }
                             else if (tile3->blockShape == 13)
-                                slope = (*(u32 *)tile3 & 0xF0000) >> 16;
+                                slope = MAP_TILE_SHAPE_MASKED(tile3);
                             if (cC >= h + lift)
                             {
                                 hits |= 8;

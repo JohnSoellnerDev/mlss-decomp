@@ -625,43 +625,29 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
 struct MapTile *obj_probe_tile_heights(struct FieldObj *obj, s32 x, s32 y, s32 *baseZ, s32 *midZ, s32 *topZ)
 {
     struct MapTile *tile;
-    u32 w0;
-    u32 w1;
-    u32 w2;
-    u32 flags;
-    u32 upper;
-    u32 kind;
     s32 z;
     s32 top;
 
     tile = tile_ptr_at(obj->map, x, y);
     if (tile->kind != 15)
     {
-        w0 = *(u32 *)tile;
-        z = (((w0 << 20) >> 28) << 11) << (w0 >> 31);
+        z = (tile->floor << 11) << tile->doubled;
         *baseZ = z;
-        flags = FIELD_OBJ_BYTE(obj, 0x210);
-        upper = flags & 0x40;
-        w1 = *(u32 *)tile;
-        if (upper != 0)
+        if (obj->usesUpperFloor && (tile->top != 0 || (tile_open_top(tile) & obj->blockedByOpenTop)))
         {
-            kind = ((u8 *)tile)[2] & 0xF0;
-            flags <<= 28;
-            if (kind != 0 || (((w1 << 24) >> 31) & (flags >> 31)) != 0)
-            {
-                z += (((w1 << 16) >> 28) << 11) << (w1 >> 31);
-                *midZ = z;
-                w2 = *(u32 *)tile;
-                if ((((w2 << 24) >> 31) & (flags >> 31)) == 0)
-                    top = z + ((((w2 << 8) >> 28) << 11) << (w2 >> 31));
-                else
-                    top = 0x7FFFFFFF;
-                *topZ = top;
-                return tile;
-            }
+            z += (tile->height << 11) << tile->doubled;
+            *midZ = z;
+            if (!(tile_open_top(tile) & obj->blockedByOpenTop))
+                top = z + ((tile->top << 11) << tile->doubled);
+            else
+                top = 0x7FFFFFFF;
+            *topZ = top;
         }
-        *topZ = -1;
-        *midZ = -1;
+        else
+        {
+            *topZ = -1;
+            *midZ = -1;
+        }
     }
     else
     {

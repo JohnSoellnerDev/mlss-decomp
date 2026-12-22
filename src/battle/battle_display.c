@@ -3880,7 +3880,7 @@ void set_mark_state(u32 index, u32 state)
  * copied to the world's tile bank at +0x1880 (0x900 bytes). */
 void queue_mark_display(void)
 {
-    queue_display_entry(0, map_table_entry(gGlyphIndexTable[7]), gWorld->tileBank + 0x1880, 0x900, 0, 0);
+    queue_display_entry(0, map_table_entry(gGlyphIndexTable[7]), gWorld->tileBank + 0x1880, 0x900, NULL, 0);
 }
 
 /* Spawns the two slot markers, slot 0 then slot 1. */
@@ -4160,7 +4160,8 @@ void upload_obj_tiles(u32 block)
  * clears the world's upload state. */
 void queue_obj_upload_entry(void)
 {
-    queue_display_entry(0, map_table_entry(gGlyphIndexTable[8]), gWorkBuf->lines.tiles.animTiles, -1, 0, 0);
+    queue_display_entry(0, map_table_entry(gGlyphIndexTable[8]), gWorkBuf->lines.tiles.animTiles, -1, NULL,
+                        0);
     gWorld->uploadState = 0;
 }
 

@@ -144,7 +144,7 @@ void state_wait_mode_bit1(struct SpriteTask *task);
 void init_sprite_pools(void);
 void refresh_sprite_display(u8 startLine);
 void preload_resource_list(u16 *list);
-void queue_display_entry(u32 mode, void *packed, void *dst, u32 size, u32 unpackBuf, u32 srcOffset);
+void queue_display_entry(u32 mode, void *packed, void *dst, s32 size, void *unpackBuf, u32 srcOffset);
 void load_table_entries(u16 code);
 void load_table_entries_typed(u16 code);
 void clear_list_entries(void);
