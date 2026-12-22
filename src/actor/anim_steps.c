@@ -1091,7 +1091,7 @@ void gold_beanie_flee_run(struct Actor *obj)
 {
     s32 dist;
 
-    set_world_flag0(0);
+    battle_allow_dodge(0);
     sprite_set_action(obj, 2, 0, 0);
     obj->sprite->oam.flip.x ^= 1;
     play_sound(0x82, -1);

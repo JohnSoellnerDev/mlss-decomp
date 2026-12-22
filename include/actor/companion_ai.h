@@ -8,7 +8,7 @@ struct FieldObj;
 struct EnemySteps;
 struct Room;
 
-/* Behaviours of enemies on the map, one group of functions per species (gEntityModeDataTable 34 to 43): the
+/* Behaviours of enemies on the map, one group of functions per species (gFieldBehaviours 34 to 43): the
  * drifters, an unused sibling of the Blooper; the hidden Blooper that dives at the bros; the fish in the sand
  * of Teehee Valley; the Ice Snifit; the Glurp; the Gunner Guy, whose other half is in companion_zone.c. */
 

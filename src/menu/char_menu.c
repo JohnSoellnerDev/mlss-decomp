@@ -293,7 +293,7 @@ void pause_menu_destroy(struct PauseMenu *obj, u32 flags)
     if (GAME_FLAG(FLAG_MAP) << 24 != 0 && obj->mode == PAUSE_MODE_PLAYER && obj->mapPicture != NULL)
         map_picture_destroy(obj->mapPicture, 3);
     if (obj->script != NULL)
-        owner_destroy(obj->script, 3);
+        menu_script_destroy(obj->script, 3);
     sprites_free();
     buf88 = (void **)&obj->layers;
     for (j = 1; j >= 0; j--)
@@ -636,14 +636,14 @@ void pause_menu_step(struct PauseMenu *obj)
         break;
     case 5:
     {
-        struct MenuScript *script = owner_create(
+        struct MenuScript *script = menu_script_init(
             heap_new(sizeof(struct MenuScript), 0, gHeapTagPauseMenuScript, 0), 7, gHeapTagPauseMenuScript);
 
         obj->script = script;
         script->task.parent = &obj->task;
         MEM_FILL(0, (void *)0x06008000, 0x4000);
         obj->textHeap =
-            owner_init_entry(obj->script, 0, 0xF, 0x06008000, 0x4B00, obj->textMap, 0, 0x7000, 0xF, 0);
+            menu_script_init_text(obj->script, 0, 0xF, 0x06008000, 0x4B00, obj->textMap, 0, 0x7000, 0xF, 0);
         obj->redraw = 3;
         pause_texts_redraw(obj);
         if (!GAME_FLAG(FLAG_MAP) || obj->mode != PAUSE_MODE_PLAYER)
@@ -753,7 +753,7 @@ void pause_menu_step(struct PauseMenu *obj)
         obj->redraw = 1;
         if (obj->mode != PAUSE_MODE_PLAYER)
         {
-            begin_state_mode(obj->script, (u32)gPauseMenuScripts[obj->mode].script0);
+            menu_script_start(obj->script, (u32)gPauseMenuScripts[obj->mode].script0);
             obj->task.state = 19;
         }
         break;
@@ -798,10 +798,10 @@ void pause_menu_step(struct PauseMenu *obj)
         }
         break;
     case 19:
-        if (state_mode(obj->script) == 1)
+        if (menu_script_mode(obj->script) == 1)
         {
             obj->task.state = 14;
-            begin_state_mode(obj->script, (u32)gPauseMenuScripts[obj->mode].script4);
+            menu_script_start(obj->script, (u32)gPauseMenuScripts[obj->mode].script4);
         }
         break;
     case 20:

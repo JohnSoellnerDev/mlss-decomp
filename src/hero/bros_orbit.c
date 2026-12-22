@@ -177,7 +177,7 @@ void dodge_hammer_mario_raise(struct Actor *self)
         return;
     HAMMER_RAISE_PICTURES(self, SPRITE_MARIO_DODGE_HAMMER, 2);
     if (self->timer == 2 * 4 - 1)
-        set_cur_flags_both(0x40000000);
+        battle_raise_events(0x40000000);
     HAMMER_RAISE_STEP(self, ACTOR_PLAY_LOOP, 2, 2, dodge_hammer_mario_lower, dodge_hammer_mario_hold);
 }
 
@@ -214,7 +214,7 @@ void dodge_hammer_mario_lower(struct Actor *self)
                 ACTOR_PLAY_ONCE(bro, HAMMER_POSE_DROP, 0);           \
                 bro->sprite->flags.bits.hold = 0;                    \
                 bro->state = dodge_hammer_finish;                    \
-                set_cur_flags_both(0x40000000);                      \
+                battle_raise_events(0x40000000);                     \
             }                                                        \
             return;                                                  \
         }                                                            \
@@ -267,7 +267,7 @@ void dodge_hammer_luigi_raise(struct Actor *self)
         return;
     HAMMER_RAISE_PICTURES(self, SPRITE_LUIGI_DODGE_HAMMER, 3);
     if (self->timer == 3 * 4 - 1)
-        set_cur_flags_both(0x40000000);
+        battle_raise_events(0x40000000);
     HAMMER_RAISE_STEP(self, ACTOR_PLAY_LOOP, 3, 3, dodge_hammer_luigi_lower, dodge_hammer_luigi_hold);
 }
 

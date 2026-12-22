@@ -10,6 +10,7 @@
 #include "effect/particle_points.h"
 #include "script/scene_task.h"
 #include "script/slot_cmds.h"
+#include "script/script_commands.h"
 #include "system/agb_main.h"
 #include "text/text_box.h"
 #include "gfx/sprite_objects.h"
@@ -23,12 +24,12 @@
 #include "struct/slot_entry.h"
 #include "struct/text_obj.h"
 
-extern const u8 gObjTaskHandler[];
-extern const u8 gOwnerStateTag[];
+extern const u8 gBattleScriptClass[];
+extern const u8 gHeapTagBattleScriptState[];
 
-/* Sets up a battle script task (the counterpart of free_task_state): puts it into the task list with a
+/* Sets up a battle script task (the counterpart of battle_script_destroy): puts it into the task list with a
  * cleared state and makes the scripts read their commands with the battle's tables. */
-struct BattleScript *owner_init_state(struct BattleScript *script, u8 prio, const u8 *tag)
+struct BattleScript *battle_script_init(struct BattleScript *script, u8 prio, const u8 *tag)
 {
     struct BattleScriptState *state;
     u32 size;
@@ -36,9 +37,9 @@ struct BattleScript *owner_init_state(struct BattleScript *script, u8 prio, cons
     s16 i;
 
     task_insert(&script->task, prio, tag);
-    script->task.vtable = gObjTaskHandler;
+    script->task.vtable = gBattleScriptClass;
     size = sizeof *state;
-    state = heap_alloc_block(1, size, gOwnerStateTag);
+    state = heap_alloc_block(1, size, gHeapTagBattleScriptState);
     script->state = state;
     MEM_FILL(0, state, size);
     set_script_commands(gGameVars, SCRIPT_COMMANDS_BATTLE);
@@ -56,13 +57,13 @@ struct BattleScript *owner_init_state(struct BattleScript *script, u8 prio, cons
 
 /* Tears down a battle script task: frees its texts, slot table and state, goes back to the field
  * scripts' command tables and removes the task (task_remove with `kind`). */
-void free_task_state(struct BattleScript *script, u32 kind)
+void battle_script_destroy(struct BattleScript *script, u32 kind)
 {
     struct Emotes *table;
     struct TextLayer **text;
     s16 i;
 
-    script->task.vtable = gObjTaskHandler;
+    script->task.vtable = gBattleScriptClass;
     i = 2;
     text = script->texts;
     for (; i > 0; i--)
@@ -126,7 +127,7 @@ static inline void update_slot_bounds_inline(struct Emotes *table, u8 idx)
 
 /* One frame of the battle's scripts: the waits of all threads, then the main thread, the parts' and the
  * slots' threads that wait for nothing, the screen shake, the text, and the sprites shown over it. */
-void task_update(struct BattleScript *script)
+void battle_script_update(struct BattleScript *script)
 {
     struct BattleThread *thread;
     u8 *curThread;
@@ -139,11 +140,11 @@ void task_update(struct BattleScript *script)
 
     thread = &script->state->main;
     curThread = &script->state->curThread;
-    task_tick_objects(script);
+    battle_script_update_waits(script);
     *curThread = 0;
     if ((thread->thread.flags &
          (SCRIPT_PAUSED | SCRIPT_WAIT_TIMER | BATTLE_SCRIPT_HOLD | BATTLE_SCRIPT_WAIT_SLOT)) == 0)
-        cmd_node_stream(script, thread);
+        battle_script_run_thread(script, thread);
     *curThread = *curThread + 1;
     thread++;
     end = script->state->slots;
@@ -154,7 +155,7 @@ void task_update(struct BattleScript *script)
               BATTLE_SCRIPT_HOLD | BATTLE_SCRIPT_WAIT_SLOT | BATTLE_SCRIPT_WAIT_LEVEL)) == 0)
         {
             script->state->vars[SCRIPT_VAR(BATTLE_VAR_SLOT)] = thread->slot;
-            cmd_node_stream(script, thread);
+            battle_script_run_thread(script, thread);
         }
         thread++;
         *curThread = *curThread + 1;
@@ -166,12 +167,12 @@ void task_update(struct BattleScript *script)
                                      BATTLE_SCRIPT_HOLD)) == 0)
         {
             script->state->vars[SCRIPT_VAR(BATTLE_VAR_OWN_SLOT)] = thread->slot;
-            cmd_node_stream(script, thread);
+            battle_script_run_thread(script, thread);
         }
         thread++;
         *curThread = *curThread + 1;
     }
-    world_target_motion(script);
+    battle_script_step_shake(script);
     if (script->bgText->state->openBoxes != 0)
         script->bgText->state->openBoxes = text_layer_update(script->bgText);
     i = 0;
@@ -182,7 +183,7 @@ void task_update(struct BattleScript *script)
         {
             if (entry->follow != 0)
             {
-                slot_pos_offset(script, entry->entity, &x, &y, NULL);
+                slot_screen_pos(script, entry->entity, &x, &y, NULL);
                 if (entry->entity <= 7)
                     followed = WORLD_SLOT_ACTOR(entry->entity);
                 else
@@ -201,8 +202,8 @@ void task_update(struct BattleScript *script)
 }
 
 /* Runs script pc in part `slot`'s thread, like a call: if the thread is running a script and has none
- * saved yet, what it is doing is kept to go on with it afterwards (node_step). */
-void task_slot_write(struct BattleScript *script, u8 slot, u32 pc)
+ * saved yet, what it is doing is kept to go on with it afterwards (battle_script_next_command). */
+void battle_script_interrupt_part(struct BattleScript *script, u8 slot, u32 pc)
 {
     struct BattleThread *part;
     u32 args[2];
@@ -237,9 +238,9 @@ void task_slot_write(struct BattleScript *script, u8 slot, u32 pc)
             savedCaller = part->thread.nextCaller;
             savedFlags = part->thread.nextFlags;
         }
-        /* idle, so cmd_reset_obj_part restarts it */
+        /* idle, so cmd_battle_start_thread restarts it */
         part->thread.flags = 0;
-        cmd_reset_obj_part(script, &script->state->main, args, slot);
+        cmd_battle_start_thread(script, &script->state->main, args, slot);
         part->thread.nextPc = savedPc;
         part->thread.nextEnd = savedEnd;
         part->thread.nextFlags = savedFlags;
@@ -247,12 +248,12 @@ void task_slot_write(struct BattleScript *script, u8 slot, u32 pc)
     }
     else
     {
-        cmd_reset_obj_part(script, &script->state->main, args, slot);
+        cmd_battle_start_thread(script, &script->state->main, args, slot);
     }
 }
 
 /* Checks what the battle's script threads wait for: the main thread, the parts' and the slots'. */
-void task_tick_objects(struct BattleScript *script)
+void battle_script_update_waits(struct BattleScript *script)
 {
     struct BattleThread *thread;
     s16 index;
@@ -265,19 +266,19 @@ void task_tick_objects(struct BattleScript *script)
         flags = &thread->thread.flags;
         if (*flags & BATTLE_SCRIPT_WAIT_SLOT)
         {
-            slot_clear_flag800_if_idle(script, thread);
+            battle_script_check_slot(script, thread);
         }
         if (*flags & BATTLE_SCRIPT_WAIT_FLAG_4000)
         {
-            clear_node_bit9(script, thread);
+            battle_script_check_attack(script, thread);
         }
         if (*flags & SCRIPT_WAIT_SCROLL)
         {
-            world_scroll_step(script, thread);
+            battle_script_step_scroll(script, thread);
         }
         if (*flags & SCRIPT_WAIT_TIMER)
         {
-            tick_obj_timer(script->ctx, &thread->thread);
+            thread_count_wait(script->ctx, &thread->thread);
         }
     }
     for (index = 0; index < 6; index++, thread++)
@@ -285,27 +286,27 @@ void task_tick_objects(struct BattleScript *script)
         flags = &thread->thread.flags;
         if (*flags & BATTLE_SCRIPT_WAIT_FLAG_4000)
         {
-            clear_node_bit9(script, thread);
+            battle_script_check_attack(script, thread);
         }
         if (*flags & BATTLE_SCRIPT_WAIT_LEVEL)
         {
-            cmd_part_scan(script, thread, index);
+            battle_script_check_level(script, thread, index);
         }
         if (*flags & SCRIPT_WAIT_ANIM)
         {
-            cmd_update_kind(script, thread, index);
+            battle_script_count_anim(script, thread, index);
         }
         if (*flags & BATTLE_SCRIPT_WAIT_SLOT)
         {
-            slot_clear_flag800_if_idle(script, thread);
+            battle_script_check_slot(script, thread);
         }
         if (*flags & SCRIPT_WAIT_SCROLL)
         {
-            world_scroll_step(script, thread);
+            battle_script_step_scroll(script, thread);
         }
         if (*flags & SCRIPT_WAIT_TIMER)
         {
-            tick_obj_timer(script->ctx, &thread->thread);
+            thread_count_wait(script->ctx, &thread->thread);
         }
     }
     for (index = 0; index < 16; index++, thread++)
@@ -315,19 +316,19 @@ void task_tick_objects(struct BattleScript *script)
         {
             if (*flags & SCRIPT_WAIT_MOVE)
             {
-                cmd_slot_clear_flag2(script, thread, index);
+                battle_script_check_move(script, thread, index);
             }
             if (*flags & SCRIPT_WAIT_ANIM)
             {
-                cmd_update_kind(script, thread, index);
+                battle_script_count_anim(script, thread, index);
             }
             if (*flags & SCRIPT_WAIT_SCROLL)
             {
-                world_scroll_step(script, thread);
+                battle_script_step_scroll(script, thread);
             }
             if (*flags & SCRIPT_WAIT_TIMER)
             {
-                tick_obj_timer(script->ctx, &thread->thread);
+                thread_count_wait(script->ctx, &thread->thread);
             }
         }
     }
@@ -335,7 +336,7 @@ void task_tick_objects(struct BattleScript *script)
 
 /* SCRIPT_WAIT_ANIM: counts waitTimer down each time the animation of battle slot `slot` has played, and
  * at 0 goes back to the slot's own animation and ends the wait. */
-void cmd_update_kind(struct BattleScript *script, struct BattleThread *thread, u8 slot)
+void battle_script_count_anim(struct BattleScript *script, struct BattleThread *thread, u8 slot)
 {
     struct Actor *entry;
     struct Sprite *obj;
@@ -353,7 +354,7 @@ void cmd_update_kind(struct BattleScript *script, struct BattleThread *thread, u
         {
             if (--thread->thread.waitTimer == 0)
             {
-                slot_apply_anim(script, slot);
+                slot_restore_anim(script, slot);
                 thread->thread.flags ^= SCRIPT_WAIT_ANIM;
             }
             obj->flags.bits.mode = ANIM_LOOP;
@@ -364,7 +365,7 @@ void cmd_update_kind(struct BattleScript *script, struct BattleThread *thread, u
 /* One frame of the world map object's straight-line scroll: the distance covered grows by the
  * speed, and the target is put that far along (dx, -dy) from the start; at the end it is put on
  * start + (dx, -dy), the scroll is reset and the task's scroll flags (0x100, BATTLE_SCRIPT_HOLD) are cleared. */
-void world_scroll_step(struct BattleScript *script, struct BattleThread *thread)
+void battle_script_step_scroll(struct BattleScript *script, struct BattleThread *thread)
 {
     s32 dx;
     s32 dy;
@@ -397,7 +398,7 @@ void world_scroll_step(struct BattleScript *script, struct BattleThread *thread)
 
 /* Shakes the screen: each frame the camera target moves by the amplitude along x (or y), the amplitude
  * flips sign every swing, and after the last swing the target goes back to 0,0 and the shake ends. */
-void world_target_motion(struct BattleScript *script)
+void battle_script_step_shake(struct BattleScript *script)
 {
     struct BattleScriptState *state = script->state;
     struct BattleScriptState *cur;
@@ -445,8 +446,8 @@ void world_target_motion(struct BattleScript *script)
 
 /* Called before each command of a thread. Returns 0 when it is to run a command. At the end of its
  * script it unpauses the thread that started it and goes on with the queued script, or with the one
- * interrupted by task_slot_write, if there is one; returns 1 when the thread has to wait or is done. */
-u8 node_step(struct BattleScript *script, struct BattleThread *thread)
+ * interrupted by battle_script_interrupt_part, if there is one; returns 1 when the thread has to wait or is done. */
+u8 battle_script_next_command(struct BattleScript *script, struct BattleThread *thread)
 {
     struct BattleScriptState *state;
     struct Actor *entry;
@@ -531,297 +532,298 @@ u8 node_step(struct BattleScript *script, struct BattleThread *thread)
 
 /* Runs one command of a node record. The opcode is the byte at node[0xA7]; the handler's
  * result is returned, and unknown opcodes return 1. */
-s8 run_node_command(struct BattleScript *script, struct BattleThread *thread, u32 *args)
+s8 battle_script_run_command(struct BattleScript *script, struct BattleThread *thread, u32 *args)
 {
     switch (thread->thread.command)
     {
-    case 0x00:
-        return reset_cursor(script->ctx, &thread->thread);
-    case 0x01:
-        return restore_obj_word0(script->ctx, &thread->thread);
-    case 0x02:
-        return set_obj_word0_saved(script->ctx, &thread->thread, args);
-    case 0x03:
-        return set_obj_word9c_flag(script->ctx, &thread->thread, args);
-    case 0x04:
-        return cmd_reset_slot_node(script, &thread->thread, (struct SlotStartCmd *)args,
-                                   script->state->curThread);
-    case 0x05:
-        return cmd_part_flag4(script, &thread->thread, args);
-    case 0x06:
-        return cmd_find_part_copy(script, &thread->thread, args, script->state->curThread);
-    case 0x07:
-        return cmd_part_shift(script, &thread->thread, args);
-    case 0x09:
-        return cmd_reset_obj_part(script, thread, args, 0xFF);
-    case 0x0A:
-        return cmd_owner_part_reset(script, thread, args);
-    case 0x0B:
-        return cmd_owner_part_copy(script, thread, args);
-    case 0x0C:
-        return cmd_owner_set_var(script, thread, args, script->state->vars);
-    case 0x0D:
-        return cmd_slot_set_stream(script, thread, args);
-    case 0x0E:
-        return cmd_slot_restart(script, &thread->thread, (s16 *)args);
-    case 0x0F:
-        return cmd_slot_resync_pos(script, &thread->thread, (s16 *)args);
-    case 0x10:
-        return cmd_slot_apply_state(script, &thread->thread, (struct SlotActionWaitCmd *)args);
-    case 0x11:
-        return cmd_slot_reset_record(script, &thread->thread, (struct SlotRecordCmd *)args);
-    case 0x12:
-        return cmd_slot_set_cmd_state(script, thread, (struct SlotStateCmd *)args);
-    case 0x13:
-        return cmd_slot_reload_flagged(script, &thread->thread, (struct SlotReloadCmd *)args);
-    case 0x14:
-        return cmd_slot_refresh(script, &thread->thread, (s16 *)args);
-    case 0x15:
-        return draw_text_item_raw(script->ctx, script->bgText, &thread->thread, (struct TextItemRec *)args);
-    case 0x17:
-        return draw_list_item(script, script->bgText, &thread->thread, args);
-    case 0x16:
+    case CMD_END:
+        return cmd_end(script->ctx, &thread->thread);
+    case CMD_RETURN:
+        return cmd_return(script->ctx, &thread->thread);
+    case CMD_BRANCH_OR_CALL:
+        return cmd_branch_or_call(script->ctx, &thread->thread, args);
+    case CMD_WAIT:
+        return cmd_wait(script->ctx, &thread->thread, args);
+    case CMD_START_SCRIPT:
+        return cmd_start_slot_script(script, &thread->thread, (struct SlotStartCmd *)args,
+                                     script->state->curThread);
+    case CMD_PAUSE_SCRIPT:
+        return cmd_pause_slot_script(script, &thread->thread, args);
+    case CMD_WAIT_SCRIPT:
+        return cmd_wait_slot_script(script, &thread->thread, args, script->state->curThread);
+    case CMD_STOP_SCRIPT:
+        return cmd_stop_slot_script(script, &thread->thread, args);
+    case CMD_START_THREAD:
+        return cmd_battle_start_thread(script, thread, args, 0xFF);
+    case CMD_STOP_THREAD:
+        return cmd_battle_stop_thread(script, thread, args);
+    case CMD_BRANCH_IF_THREAD_RUNS:
+        return cmd_battle_branch_if_thread_runs(script, thread, args);
+    case CMD_SET_VAR_THREAD_RUNS:
+        return cmd_battle_set_var_thread_runs(script, thread, args, script->state->vars);
+    case CMD_MOVE_IN_DIRECTION:
+        return cmd_own_move_in_direction(script, thread, args);
+    case CMD_MOVE_TO:
+        return cmd_own_move_to_slot(script, &thread->thread, (s16 *)args);
+    case CMD_PLACE_AT:
+        return cmd_own_place_at_slot(script, &thread->thread, (s16 *)args);
+    case CMD_PLAY_ANIM:
+        return cmd_own_play_anim(script, &thread->thread, (struct SlotActionWaitCmd *)args);
+    case CMD_SHOW_ANIM:
+        return cmd_own_show_anim(script, &thread->thread, (struct SlotRecordCmd *)args);
+    case CMD_OTHER_PLAY_ANIM:
+        return cmd_slot_play_anim(script, thread, (struct SlotStateCmd *)args);
+    case CMD_OTHER_SHOW_ANIM:
+        return cmd_slot_show_anim(script, &thread->thread, (struct SlotReloadCmd *)args);
+    case CMD_OTHER_SHOW_FRAME:
+        return cmd_slot_show_frame(script, &thread->thread, (s16 *)args);
+    case CMD_TEXT_BOX_AT:
+        return cmd_text_box_at(script->ctx, script->bgText, &thread->thread, (struct TextItemRec *)args);
+    case CMD_SPEECH_BOX:
+        return cmd_slot_speech_box(script, script->bgText, &thread->thread, args);
+    case CMD_TEXT_BOX:
         return cmd_text_box(script->ctx, script->bgText, &thread->thread, args);
-    case 0x18:
-        return branch_if_state_bit(script->ctx, script->bgText, &thread->thread, args);
-    case 0x19:
-        return map_rects_cmd(script->ctx, script->bgText, &thread->thread, args);
-    case 0x1A:
-        return bump_or_branch_record(script->ctx, script->bgText, &thread->thread, args);
-    case 0x1F:
-        return set_text_window_32(script->ctx, script->bgText, args);
-    case 0x23:
-        return slot_target_cmd(script->ctx, &thread->thread, args);
-    case 0x24:
-        return set_slot_param(script->ctx, &thread->thread, args);
-    case 0x25:
-        return slot_value_cmd(script->ctx, &thread->thread, args);
-    case 0x26:
-        return set_ramp0_if_zero(script->ctx, &thread->thread, args);
-    case 0x1C:
-        return copy_if_slot_bit(script->ctx, script->bgText, &thread->thread, args);
-    case 0x1D:
-        return store_if_text_byte(script->ctx, &thread->thread, args);
-    case 0x1E:
-        return set_var_from_text_byte(script->ctx, &thread->thread, (s16 *)args, script->state->vars);
-    case 0x20:
-        return ring_release_key(script, &thread->thread, args);
-    case 0x21:
-        return cmd_spawn_item(script, &thread->thread, args);
-    case 0x22:
-        return ring_find_entry(script, &thread->thread, args);
-    case 0x27:
-        return cur_obj_bbf8(script->ctx, &thread->thread, args);
-    case 0x28:
-        return set_cur_obj_29(script->ctx, &thread->thread, args);
-    case 0x29:
-        return set_cur_obj_26_27(script->ctx, &thread->thread, args);
-    case 0x2A:
+    case CMD_WAIT_TEXT:
+        return cmd_wait_text(script->ctx, script->bgText, &thread->thread, args);
+    case CMD_CLOSE_TEXT:
+        return cmd_close_text(script->ctx, script->bgText, &thread->thread, args);
+    case CMD_TEXT_PAUSE:
+        return cmd_text_pause(script->ctx, script->bgText, &thread->thread, args);
+    case CMD_SET_CANCEL_CHOICE:
+        return cmd_set_cancel_choice(script->ctx, script->bgText, args);
+    case CMD_MUSIC:
+        return cmd_music(script->ctx, &thread->thread, args);
+    case CMD_MUSIC_WITH_VOLUME:
+        return cmd_music_with_volume(script->ctx, &thread->thread, args);
+    case CMD_SOUND:
+        return cmd_sound(script->ctx, &thread->thread, args);
+    case CMD_SET_SOUND_VOLUME:
+        return cmd_set_sound_volume(script->ctx, &thread->thread, args);
+    case CMD_BRANCH_IF_TEXT_OPEN:
+        return cmd_branch_if_text_open(script->ctx, script->bgText, &thread->thread, args);
+    case CMD_BRANCH_IF_CHOICE:
+        return cmd_branch_if_choice(script->ctx, &thread->thread, args);
+    case CMD_SET_VAR_CHOICE:
+        return cmd_set_var_choice(script->ctx, &thread->thread, (s16 *)args, script->state->vars);
+    case CMD_HIDE_EMOTE:
+        return cmd_battle_hide_emote(script, &thread->thread, args);
+    case CMD_SHOW_EMOTE:
+        return cmd_battle_show_emote(script, &thread->thread, args);
+    case CMD_WAIT_EMOTE:
+        return cmd_battle_wait_emote(script, &thread->thread, args);
+    case CMD_SET_TIMER_TIME:
+        return cmd_set_timer_time(script->ctx, &thread->thread, args);
+    case CMD_SET_TIMER_DIRECTION:
+        return cmd_set_timer_direction(script->ctx, &thread->thread, args);
+    case CMD_SET_TIMER_POS:
+        return cmd_set_timer_pos(script->ctx, &thread->thread, args);
+    case CMD_SCREEN_TIMER:
         return cmd_screen_timer(script->ctx, &thread->thread, args);
-    case 0x2B:
-        return store_obj_byte_to_var(script->ctx, &thread->thread, args, script->state->vars);
-    case 0x2C:
-        return cmd_sub_start(script, &thread->thread, (struct SubStartCmd *)args);
-    case 0x2D:
-        return cmd_sub_start_ext(script, &thread->thread, (struct SubStartCmd *)args);
-    case 0x2F:
-        return world_state_copy(script, &thread->thread);
-    case 0x30:
-        return cmd_mode_switch(script, &thread->thread, args);
-    case 0x31:
+    case CMD_SET_VAR_TIMER:
+        return cmd_set_var_timer(script->ctx, &thread->thread, args, script->state->vars);
+    case CMD_FADE:
+        return cmd_battle_fade_background(script, &thread->thread, (struct SubStartCmd *)args);
+    case CMD_FADE_PALETTES:
+        return cmd_battle_fade_palettes(script, &thread->thread, (struct SubStartCmd *)args);
+    case CMD_WAIT_FADE:
+        return cmd_battle_wait_fade(script, &thread->thread);
+    case CMD_CONTROL_FADE:
+        return cmd_battle_control_fade(script, &thread->thread, args);
+    case CMD_CHANGE_BRO_STATS:
         return cmd_change_bro_stats(script->ctx, &thread->thread, args);
-    case 0x32:
-        return set_obj_flag(script->ctx, &thread->thread, args);
-    case 0x33:
-        return cmd_store_obj_field(script->ctx, &thread->thread, args, script->state->vars);
-    case 0x34:
-        return cmd_reward_or_update(script, &thread->thread, args, script->state->vars);
-    case 0x35:
-        return cmd_read_store(script->ctx, &thread->thread, args, script->state->vars);
-    case 0x36:
-        return binary_op_and_set_var(script->ctx, &thread->thread, (struct BinaryOpArgs *)args,
-                                     script->state->vars, &script->state->localFlags, &thread->localFlags);
-    case 0x37:
-        return set_shadow_bits(script->ctx, &thread->thread, args);
-    case 0x38:
-        return set_key_mode_bits(script->ctx, &thread->thread, (u8 *)args);
-    case 0x39:
-        return set_var_from_key_group(script->ctx, &thread->thread, (struct KeyGroupRecord *)args,
+    case CMD_SET_BROS_ATTACK:
+        return cmd_set_bros_attack(script->ctx, &thread->thread, args);
+    case CMD_SET_VAR_BRO_STAT:
+        return cmd_set_var_bro_stat(script->ctx, &thread->thread, args, script->state->vars);
+    case CMD_CHANGE_GOODS:
+        return cmd_battle_change_goods(script, &thread->thread, args, script->state->vars);
+    case CMD_SET_VAR_GOODS:
+        return cmd_set_var_goods(script->ctx, &thread->thread, args, script->state->vars);
+    case CMD_SET_VAR:
+        return cmd_set_var(script->ctx, &thread->thread, (struct BinaryOpArgs *)args, script->state->vars,
+                           &script->state->localFlags, &thread->localFlags);
+    case CMD_PRESS_KEYS:
+        return cmd_press_keys(script->ctx, &thread->thread, args);
+    case CMD_TURN_DPAD:
+        return cmd_turn_dpad(script->ctx, &thread->thread, (u8 *)args);
+    case CMD_SET_VAR_KEYS:
+        return cmd_set_var_keys(script->ctx, &thread->thread, (struct KeyGroupRecord *)args,
+                                script->state->vars);
+    case CMD_SET_VAR_KEYS_FIRED:
+        return cmd_set_var_keys_fired(script->ctx, &thread->thread, (struct VarCmd *)args,
                                       script->state->vars);
-    case 0x3A:
-        return set_var_from_keys(script->ctx, &thread->thread, (struct VarCmd *)args, script->state->vars);
-    case 0x3B:
-        return copy_on_key_match_b(script->ctx, &thread->thread, (struct KeyMatchRecord *)args);
-    case 0x3C:
-        return copy_on_key_match_a(script->ctx, &thread->thread, (struct KeyMatchRecord *)args);
-    case 0x3D:
-        return cmd_world_flag_2b4(script, &thread->thread, args);
-    case 0x3F:
-        return copy_if_cmp_match(script->ctx, &thread->thread, (struct CmpMatchRecord *)args);
-    case 0x41:
-        return random_obj_placement(script->ctx, &thread->thread, (struct VarCmd *)args, script->state->vars);
-    case 0x42:
-        return pick_random_entry(script->ctx, &thread->thread, args);
-    case 0x43:
-        return push_obj_entry(script->ctx, &thread->thread, args);
-    case 0x46:
-        return set_obj_word_98(script->ctx, &thread->thread, args);
-    case 0x44:
-        return pop_obj_entry(script->ctx, &thread->thread);
-    case 0x45:
-        return counter_step_and_branch(script->ctx, &thread->thread, (struct CounterRec *)args);
-    case 0x47:
-        return set_obj_if_cmp(script->ctx, &thread->thread, (struct CmpRecord *)args);
-    case 0x48:
-        return dispatch_obj_mode_call(script->ctx, &thread->thread, args);
-    case 0x49:
-        return request_if_idle(script->ctx, &thread->thread, args);
-    case 0x4A:
-        return cmd_set_var_lang(script->ctx, &thread->thread, (struct VarCmd *)args, script->state->vars);
-    case 0x4D:
-        return cmd_restore_word0(script, &thread->thread, args);
-    case 0x4E:
-        return cmd_copy_if_active(script, &thread->thread, args);
-    case 0x4F:
-        return cmd_owner_flag_copy(script, thread, args);
-    case 0x50:
-        return cmd_wait_flag_copy(script, thread, args);
-    case 0x51:
-        return entry_flag_command(script, &thread->thread, args);
-    case 0x52:
-        return entry_value_command(script, &thread->thread, args);
-    case 0x53:
-        return entry_mode_command(script, &thread->thread, args);
-    case 0x54:
-        return entry_flag_store(script, &thread->thread, args);
-    case 0x56:
-        return owner_entry_cmds_cmd_slot_set_motion(script, &thread->thread, (struct SlotMoveCmd *)args);
-    case 0x57:
-        return cmd_slot_set_position(script, &thread->thread, (struct SlotPosCmd *)args);
-    case 0x59:
-        return cmd_slot_set_step(script, &thread->thread, args);
-    case 0x5A:
-        return cmd_copy_slot_flag(script, &thread->thread, args);
-    case 0x5B:
-        return cmd_slot_flag_copy(script, thread, args);
-    case 0x58:
-        return cmd_slot_shift_pos(script, &thread->thread, args);
-    case 0x5C:
-        return cmd_slot_set_object_state(script, &thread->thread, (struct SlotStateCmd *)args);
-    case 0x5D:
-        return cmd_slot_set_flags(script, &thread->thread, (struct SlotActionCmd *)args);
-    case 0x5E:
-        return cmd_slot_set_record_state(script, thread, (struct SlotAnimStateCmd *)args);
-    case 0x5F:
-        return cmd_slot_reload_object(script, &thread->thread, (struct SlotAnimReloadCmd *)args);
-    case 0x60:
-        return cmd_slot_mode_owner(script, &thread->thread, args);
-    case 0x61:
-        return cmd_slot_mode_cmd(script, &thread->thread, args);
-    case 0x55:
-        return cmd_slot_copy_tile(script, thread, args);
-    case 0x62:
-        return cmd_world_flag_2f8(script, &thread->thread, args);
-    case 0x63:
-        return cmd_flag_op(script, &thread->thread, args);
-    case 0x64:
-        return cmd_slot_get_set_var(script, thread, (s16 *)args, script->state->vars);
-    case 0x65:
+    case CMD_BRANCH_IF_KEYS:
+        return cmd_branch_if_keys(script->ctx, &thread->thread, (struct KeyMatchRecord *)args);
+    case CMD_BRANCH_IF_KEYS_FIRED:
+        return cmd_branch_if_keys_fired(script->ctx, &thread->thread, (struct KeyMatchRecord *)args);
+    case BATTLE_CMD_BLOCK_KEYS:
+        return cmd_block_battle_keys(script, &thread->thread, args);
+    case CMD_BRANCH_IF:
+        return cmd_branch_if(script->ctx, &thread->thread, (struct CmpMatchRecord *)args);
+    case CMD_SET_VAR_RANDOM:
+        return cmd_set_var_random(script->ctx, &thread->thread, (struct VarCmd *)args, script->state->vars);
+    case CMD_BRANCH_RANDOM:
+        return cmd_branch_random(script->ctx, &thread->thread, args);
+    case CMD_LOOP_START:
+        return cmd_loop_start(script->ctx, &thread->thread, args);
+    case CMD_SWITCH:
+        return cmd_switch(script->ctx, &thread->thread, args);
+    case CMD_LOOP_LEAVE:
+        return cmd_loop_leave(script->ctx, &thread->thread);
+    case CMD_LOOP_NEXT:
+        return cmd_loop_next(script->ctx, &thread->thread, (struct CounterRec *)args);
+    case CMD_CASE:
+        return cmd_case(script->ctx, &thread->thread, (struct CmpRecord *)args);
+    case CMD_SYSTEM:
+        return cmd_system(script->ctx, &thread->thread, args);
+    case CMD_RUMBLE:
+        return cmd_rumble(script->ctx, &thread->thread, args);
+    case CMD_SET_VAR_LANGUAGE:
+        return cmd_set_var_language(script->ctx, &thread->thread, (struct VarCmd *)args, script->state->vars);
+    case BATTLE_CMD_RETURN:
+        return cmd_battle_return(script, &thread->thread, args);
+    case BATTLE_CMD_BRANCH_IF_HIT:
+        return cmd_branch_if_hit(script, &thread->thread, args);
+    case BATTLE_CMD_BRANCH_IF_THREAD_BUSY:
+        return cmd_branch_if_thread_busy(script, thread, args);
+    case BATTLE_CMD_WAIT_BATTLE:
+        return cmd_wait_battle(script, thread, args);
+    case BATTLE_CMD_OWN_SET_FLAG:
+        return cmd_own_set_flag(script, &thread->thread, args);
+    case BATTLE_CMD_OWN_SET_VALUE:
+        return cmd_own_set_value(script, &thread->thread, args);
+    case BATTLE_CMD_SLOT_SET_FLAG:
+        return cmd_slot_set_flag(script, &thread->thread, args);
+    case BATTLE_CMD_SLOT_SET_VALUE:
+        return cmd_slot_set_value(script, &thread->thread, args);
+    case BATTLE_CMD_OWN_MOVE:
+        return cmd_own_move(script, &thread->thread, (struct SlotMoveCmd *)args);
+    case BATTLE_CMD_OWN_SET_POSITION:
+        return cmd_own_set_position(script, &thread->thread, (struct SlotPosCmd *)args);
+    case BATTLE_CMD_OWN_SLIDE_TO_STOP:
+        return cmd_own_slide_to_stop(script, &thread->thread, args);
+    case BATTLE_CMD_BRANCH_IF_OWN_STILL:
+        return cmd_branch_if_own_still(script, &thread->thread, args);
+    case BATTLE_CMD_BRANCH_IF_SLOT_STILL:
+        return cmd_branch_if_slot_still(script, thread, args);
+    case BATTLE_CMD_OWN_PLACE_NEAR_SLOT:
+        return cmd_own_place_near_slot(script, &thread->thread, args);
+    case BATTLE_CMD_OWN_PLAY_SPRITE_ANIM:
+        return cmd_own_play_sprite_anim(script, &thread->thread, (struct SlotStateCmd *)args);
+    case BATTLE_CMD_OWN_SHOW_SPRITE_ANIM:
+        return cmd_own_show_sprite_anim(script, &thread->thread, (struct SlotActionCmd *)args);
+    case BATTLE_CMD_SLOT_PLAY_SPRITE_ANIM:
+        return cmd_slot_play_sprite_anim(script, thread, (struct SlotAnimStateCmd *)args);
+    case BATTLE_CMD_SLOT_SHOW_SPRITE_ANIM:
+        return cmd_slot_show_sprite_anim(script, &thread->thread, (struct SlotAnimReloadCmd *)args);
+    case BATTLE_CMD_OWN_HOLD_SPRITE:
+        return cmd_own_hold_sprite(script, &thread->thread, args);
+    case BATTLE_CMD_SLOT_HOLD_SPRITE:
+        return cmd_slot_hold_sprite(script, &thread->thread, args);
+    case BATTLE_CMD_SLOT_LOAD_PALETTE:
+        return cmd_slot_load_palette(script, thread, args);
+    case BATTLE_CMD_PAUSE_BATTLE:
+        return cmd_pause_battle(script, &thread->thread, args);
+    case BATTLE_CMD_EVENT:
+        return cmd_battle_event(script, &thread->thread, args);
+    case BATTLE_CMD_SET_VAR_SLOT_VALUE:
+        return cmd_set_var_slot_value(script, thread, (s16 *)args, script->state->vars);
+    case BATTLE_CMD_SET_VAR_DISTANCE:
         return cmd_set_var_distance(script, thread, (struct DistanceVarCmd *)args, script->state->vars);
-    case 0x66:
-        return cmd_set_var_from_source(script, thread, (struct SourceVarCmd *)args, script->state->vars);
-    case 0x67:
-        return cmd_find_slot_set_var(script, thread, (s16 *)args, script->state->vars);
-    case 0x68:
-        return cmd_set_var_from_slot_field(script, thread, args, script->state->vars);
-    case 0x69:
-        return cmd_slot_set_field(script, &thread->thread, args);
-    case 0x6A:
-        return cmd_slot_link_list(script, &thread->thread, args);
-    case 0x6B:
-        return slot_cmds_cmd_slot_set_motion(script, &thread->thread, args);
-    case 0x6C:
-        return cmd_effect_mode(script, &thread->thread, args);
-    case 0x6D:
-        return world_cmds_cmd_world_mode(script, &thread->thread, args);
-    case 0x6E:
+    case BATTLE_CMD_SET_VAR_BATTLE_VALUE:
+        return cmd_set_var_battle_value(script, thread, (struct SourceVarCmd *)args, script->state->vars);
+    case BATTLE_CMD_SET_VAR_SLOT_BY_HP:
+        return cmd_set_var_slot_by_hp(script, thread, (s16 *)args, script->state->vars);
+    case BATTLE_CMD_SET_VAR_SLOT_PLACE:
+        return cmd_set_var_slot_place(script, thread, args, script->state->vars);
+    case BATTLE_CMD_SLOT_SET_STAT:
+        return cmd_slot_set_stat(script, &thread->thread, args);
+    case BATTLE_CMD_SLOT_EFFECT_OR_JOIN:
+        return cmd_slot_effect_or_join(script, &thread->thread, args);
+    case BATTLE_CMD_SLOT_SCALE_STAT:
+        return cmd_slot_scale_stat(script, &thread->thread, args);
+    case BATTLE_CMD_END_BATTLE:
+        return cmd_end_battle(script, &thread->thread, args);
+    case BATTLE_CMD_DISPLAY:
+        return cmd_battle_display(script, &thread->thread, args);
+    case BATTLE_CMD_SWAP_SLOTS:
         return cmd_swap_slots(script, &thread->thread, args);
-    case 0x6F:
-        return cmd_key_word(script, &thread->thread, args);
-    case 0x71:
-        return cmd_slot_spawn_a(script, thread, args);
-    case 0x72:
-        return cmd_slot_spawn_b(script, &thread->thread, args);
-    case 0x73:
-        return cmd_obj_chain(script, thread, args);
-    case 0x74:
-        return cmd_call_cf0(script, &thread->thread, args);
-    case 0x75:
-        return obj_slot_set_fields(script, thread, args);
-    case 0x76:
-        return cmd_slot_set_fields(script, &thread->thread, args);
-    case 0x77:
-        return cmd_slot_release(script, &thread->thread, args);
-    case 0x78:
-        return cmd_slot_move_step(script, &thread->thread, args);
-    case 0x79:
-        return cmd_slot_flag_20(script, &thread->thread, args);
-    case 0x7A:
-        return cmd_slot_set_bits(script, &thread->thread, args);
-    case 0x7B:
-        return cmd_call_ca04(script, &thread->thread, args);
-    case 0x7C:
-        return buf_obj_call_if_state(script, &thread->thread, args);
-    case 0x7D:
-        return cmd_slot_ring_pos(script, &thread->thread, args);
-    case 0x7E:
-        return cmd_slot_copy_pos(script, &thread->thread, args);
-    case 0x7F:
-        return cmd_slot_offset_row(script, &thread->thread, args);
-    case 0x80:
-        return cmd_slot_set_bit_pair(script, thread, args);
-    case 0x81:
-        return cmd_world_bits318(script, &thread->thread, args);
-    case 0x82:
-        return cmd_obj_flags(script, thread, args);
-    case 0x83:
-        return cmd_effect_set(script, &thread->thread, args);
-    case 0x84:
-        return cmd_world_set_byte350(script, &thread->thread, args);
-    case 0x85:
-        return cmd_world_slot(script, &thread->thread, args);
-    case 0x86:
-        return cmd_slot_table(script, &thread->thread, args);
-    case 0x87:
-        return busy_state_copy(script, &thread->thread);
-    case 0x88:
+    case BATTLE_CMD_ALLOW_BATTLE_KEYS:
+        return cmd_allow_battle_keys(script, &thread->thread, args);
+    case BATTLE_CMD_OWN_ATTACK:
+        return cmd_own_attack(script, thread, args);
+    case BATTLE_CMD_SLOT_ATTACK:
+        return cmd_slot_attack(script, &thread->thread, args);
+    case BATTLE_CMD_OWN_WAIT_ATTACK:
+        return cmd_own_wait_attack(script, thread, args);
+    case BATTLE_CMD_SLOT_GO_HOME:
+        return cmd_slot_go_home(script, &thread->thread, args);
+    case BATTLE_CMD_OWN_SET_HIT_STATUS:
+        return cmd_own_set_hit_status(script, thread, args);
+    case BATTLE_CMD_SLOT_SET_HIT_STATUS:
+        return cmd_slot_set_hit_status(script, &thread->thread, args);
+    case BATTLE_CMD_SLOT_REMOVE:
+        return cmd_slot_remove(script, &thread->thread, args);
+    case BATTLE_CMD_SLOT_CHANGE_HP:
+        return cmd_slot_change_hp(script, &thread->thread, args);
+    case BATTLE_CMD_SLOT_SET_TARGETABLE:
+        return cmd_slot_set_targetable(script, &thread->thread, args);
+    case BATTLE_CMD_PAUSE_ACTIVE:
+        return cmd_pause_active(script, &thread->thread, args);
+    case BATTLE_CMD_INIT_EXTRA_SLOT:
+        return cmd_init_extra_slot(script, &thread->thread, args);
+    case BATTLE_CMD_FREE_EXTRA_SLOT:
+        return cmd_free_extra_slot(script, &thread->thread, args);
+    case BATTLE_CMD_SLOT_SET_HOME:
+        return cmd_slot_set_home(script, &thread->thread, args);
+    case BATTLE_CMD_SLOT_COPY_HOME:
+        return cmd_slot_copy_home(script, &thread->thread, args);
+    case BATTLE_CMD_SLOT_MOVE_TILES:
+        return cmd_slot_move_tiles(script, &thread->thread, args);
+    case BATTLE_CMD_SLOT_SET_HIT_FLAGS:
+        return cmd_slot_set_hit_flags(script, thread, args);
+    case BATTLE_CMD_SET_BROS_LEVEL:
+        return cmd_set_bros_level(script, &thread->thread, args);
+    case BATTLE_CMD_COUNT_BEATEN_OR_WAIT:
+        return cmd_count_beaten_or_wait(script, thread, args);
+    case BATTLE_CMD_SET_NEXT_BATTLE:
+        return cmd_set_next_battle(script, &thread->thread, args);
+    case BATTLE_CMD_SET_LAST_TARGET:
+        return cmd_set_last_target(script, &thread->thread, args);
+    case BATTLE_CMD_PLACE_PART:
+        return cmd_place_part(script, &thread->thread, args);
+    case BATTLE_CMD_LOAD_OR_SWAP_PARTS:
+        return cmd_load_or_swap_parts(script, &thread->thread, args);
+    case BATTLE_CMD_WAIT_UNPACKING:
+        return cmd_wait_unpacking(script, &thread->thread);
+    case BATTLE_CMD_NOOP:
         return cmd_noop(script, &thread->thread, args);
-    case 0x89:
-        return cmd_slot_start_table(script, &thread->thread, args);
-    case 0x8A:
+    case BATTLE_CMD_SLOT_REPLACE_BEATEN:
+        return cmd_slot_replace_beaten(script, &thread->thread, args);
+    case BATTLE_CMD_SPAWN_EFFECT:
         effect_spawn_at(args[0], args[1], args[2], args[3], NULL);
         return 1;
-    case 0x8B:
-        return cmd_slot_place(script, &thread->thread, args);
-    case 0x8C:
-        return slot_follow_source(script, thread, args);
-    case 0x8D:
+    case BATTLE_CMD_SLOT_SPAWN_EFFECT:
+        return cmd_slot_spawn_effect(script, &thread->thread, args);
+    case BATTLE_CMD_OWN_PASS_DAMAGE:
+        return cmd_own_pass_damage(script, thread, args);
+    case BATTLE_CMD_SET_MENU_AFTER:
         gWorld->params->menu = args[0];
         return 1;
-    case 0x8E:
-        return cmd_set_ctx_fields(script, &thread->thread, args);
-    case 0x8F:
-        return owner_state_set(script, &thread->thread);
-    case 0x90:
-        return owner_state_copy(script, &thread->thread);
-    case 0x91:
-        return cmd_world_scroll(script, &thread->thread, args);
-    case 0x92:
-        return cmd_set_scroll(script, &thread->thread, args);
-    case 0x93:
-        return cmd_flags_show(script, &thread->thread, args);
-    case 0x94:
-        return list_slot_ops_cmd_world_mode(script, &thread->thread, args);
+    case BATTLE_CMD_START_SHAKE:
+        return cmd_battle_start_shake(script, &thread->thread, args);
+    case BATTLE_CMD_STOP_SHAKE:
+        return cmd_battle_stop_shake(script, &thread->thread);
+    case BATTLE_CMD_WAIT_SHAKE:
+        return cmd_battle_wait_shake(script, &thread->thread);
+    case BATTLE_CMD_SCROLL_IN_DIRECTION:
+        return cmd_battle_scroll_in_direction(script, &thread->thread, args);
+    case BATTLE_CMD_SCROLL:
+        return cmd_battle_scroll(script, &thread->thread, args);
+    case BATTLE_CMD_OPEN_MENU_OR_FADE:
+        return cmd_open_menu_or_fade(script, &thread->thread, args);
+    case BATTLE_CMD_TURN:
+        return cmd_battle_turn(script, &thread->thread, args);
     }
     return 1;
 }
@@ -830,7 +832,7 @@ s8 run_node_command(struct BattleScript *script, struct BattleThread *thread, u3
 #define ARG_FRACTION 0x40
 #define ARG_FRACTION_MASK 0xF
 
-/* Arguments of cmd_reset_slot_node. */
+/* Arguments of cmd_start_slot_script. */
 struct SlotStartCmd
 {
     u32 mode; /* bit 0: this script waits for the slot's; bit 1: the slot's script is at pc, else it is what comes up
@@ -840,8 +842,8 @@ struct SlotStartCmd
 };
 
 /* Script command: starts a script in a slot's thread. */
-u32 cmd_reset_slot_node(struct BattleScript *script, struct ScriptThread *thread, struct SlotStartCmd *cmd,
-                        u8 caller)
+u32 cmd_start_slot_script(struct BattleScript *script, struct ScriptThread *thread, struct SlotStartCmd *cmd,
+                          u8 caller)
 {
     u16 flags;
     struct BattleThread *slot;
@@ -858,27 +860,27 @@ u32 cmd_reset_slot_node(struct BattleScript *script, struct ScriptThread *thread
     {
     case 0:
     case 1:
-        reset_obj_params_b(script->ctx, &slot->thread, thread->pc, cmd->pc, flags, caller);
+        thread_start_script(script->ctx, &slot->thread, thread->pc, cmd->pc, flags, caller);
         thread->pc = cmd->pc;
         break;
     case 2:
     case 3:
-        reset_obj_params_b(script->ctx, &slot->thread, cmd->pc, 0, flags, caller);
+        thread_start_script(script->ctx, &slot->thread, cmd->pc, 0, flags, caller);
         break;
     case 4:
     case 5:
         if (SCRIPT_THREAD_IDLE(&slot->thread))
-            reset_obj_params_b(script->ctx, &slot->thread, thread->pc, cmd->pc, flags, caller);
+            thread_start_script(script->ctx, &slot->thread, thread->pc, cmd->pc, flags, caller);
         else
-            reset_obj_params_a(script->ctx, &slot->thread, thread->pc, cmd->pc, flags, caller);
+            thread_queue_script(script->ctx, &slot->thread, thread->pc, cmd->pc, flags, caller);
         thread->pc = cmd->pc;
         break;
     case 6:
     case 7:
         if (SCRIPT_THREAD_IDLE(&slot->thread))
-            reset_obj_params_b(script->ctx, &slot->thread, cmd->pc, 0, flags, caller);
+            thread_start_script(script->ctx, &slot->thread, cmd->pc, 0, flags, caller);
         else
-            reset_obj_params_a(script->ctx, &slot->thread, cmd->pc, 0, flags, caller);
+            thread_queue_script(script->ctx, &slot->thread, cmd->pc, 0, flags, caller);
         break;
     }
     return !(thread->flags & SCRIPT_PAUSED);
@@ -887,7 +889,7 @@ u32 cmd_reset_slot_node(struct BattleScript *script, struct ScriptThread *thread
 /* Script command 0x4E: reads a condition; for 0, whether the script's battler was hit (its number
  * is shown, or it takes no damage and shows none) and its sprite isn't in animation 0. If that equals the next
  * argument, the script jumps to the one after it. Returns 1. */
-u32 cmd_copy_if_active(struct BattleScript *owner, struct ScriptThread *thread, u32 *args)
+u32 cmd_branch_if_hit(struct BattleScript *owner, struct ScriptThread *thread, u32 *args)
 {
     u8 slotIdx;
     struct ActorPart *part;
@@ -920,7 +922,7 @@ u32 cmd_copy_if_active(struct BattleScript *owner, struct ScriptThread *thread, 
  * on/off value. 0: show the sprite again (re-run its current action, keeping status bit 4) or
  * take it off the active list; 1: clear (on) or set (off) the entry's flag bit at +0x79;
  * 2: the slot's flag bit 7 at +0x110. */
-u32 entry_flag_command(struct BattleScript *owner, void *unused, s32 *args)
+u32 cmd_own_set_flag(struct BattleScript *owner, void *unused, s32 *args)
 {
     u8 idx;
     s32 arg;
@@ -979,7 +981,7 @@ u32 entry_flag_command(struct BattleScript *owner, void *unused, s32 *args)
  * drawGroup (-1, 0 or 1). Slots 0-7 live in gWorld, the rest in the work buffer. Returns 1
  * so the script carries on.
  */
-u32 entry_value_command(struct BattleScript *owner, void *unused, u32 *args)
+u32 cmd_own_set_value(struct BattleScript *owner, void *unused, u32 *args)
 {
     u8 idx;
     s32 op;
@@ -1069,7 +1071,7 @@ u32 entry_value_command(struct BattleScript *owner, void *unused, u32 *args)
         break;
     }
     case 3:
-        slot_set_bias(owner, idx, (s8)*args);
+        slot_set_ofs_z(owner, idx, (s8)*args);
         break;
     case 4:
     {
@@ -1086,11 +1088,11 @@ u32 entry_value_command(struct BattleScript *owner, void *unused, u32 *args)
     return 1;
 }
 
-/* Script command like entry_flag_command, on the slot args[1] names instead of the script's own:
+/* Script command like cmd_own_set_flag, on the slot args[1] names instead of the script's own:
  * args[0] >> 1 picks what to set, bit 0 is the on/off value. 0: show the sprite again (re-run its
  * current action, keeping status bit 4) or take it off the active list; 1: clear (on) or set (off)
  * the entry's flag bit at +0x79; 2: the slot's flag bit 7 at +0x110. */
-u32 entry_mode_command(void *unused0, void *unused1, s32 *args)
+u32 cmd_slot_set_flag(void *unused0, void *unused1, s32 *args)
 {
     s32 arg;
     s32 what;

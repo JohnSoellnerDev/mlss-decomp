@@ -155,11 +155,11 @@ void bounce_bros_over_mario(struct Actor *self)
 
     if (step_reached(luigi, pressStart))
     {
-        set_cur_flags_both(0x40000000);
+        battle_raise_events(0x40000000);
         HERO_PLAY_LOOP(luigi, 0, SPRITE_LUIGI_BOUNCE);
     }
     if (step_reached(luigi, pressEnd))
-        set_cur_flags_both(0x40000000);
+        battle_raise_events(0x40000000);
 
     if (luigi->flags.motion.done)
     {
@@ -308,9 +308,9 @@ void bounce_bros_good_land(struct Actor *self)
         mario->sprite->scaleY = DIV(z << 8, ofsZ);
     }
     if (step_reached(luigi, limitA))
-        set_cur_flags_both(0x40000000);
+        battle_raise_events(0x40000000);
     if (step_reached(luigi, limitB))
-        set_cur_flags_both(0x40000000);
+        battle_raise_events(0x40000000);
     if (luigi->flags.motion.done)
     {
         effect_spawn_at(0x2F7D, POS_PX(luigi), luigi);
@@ -523,9 +523,9 @@ void bounce_bros_joint_fall(struct Actor *self)
         HERO_PLAY_LOOP(luigi, 3, SPRITE_LUIGI_BOUNCE);
     }
     if (step_reached_byte(luigi, pressStart))
-        set_cur_flags_both(0x40000000);
+        battle_raise_events(0x40000000);
     if (step_reached(luigi, pressEnd))
-        set_cur_flags_both(0x40000000);
+        battle_raise_events(0x40000000);
     gWorld->brosFlags.bits.bothReturn = 1;
 
     perFrame = luigi->motionStart;

@@ -41,10 +41,10 @@ struct SubStartCmd
 };
 
 // Sets slot idx. Slots 0-7 are the world's slot objects; the others are records in the work
-// buffer (0xD0 bytes each, from +0x300). With mode 0 it sets the slot's timer (slot_set_timer);
+// buffer (0xD0 bytes each, from +0x300). With mode 0 it sets the slot's timer (slot_set_move_time);
 // otherwise it sets the slot's speed (motionSpeed): bit 6 of value gives a 4-bit value << 4, a nonzero
 // value is used << 8, and 0 restores the default kept at +0x90. The slot's timer is then cleared.
-void slot_set_value(void *unused0, s16 idx, u32 value, u8 mode)
+void slot_set_speed_or_time(void *unused0, s16 idx, u32 value, u8 mode)
 {
     struct Actor *obj;
     if (idx <= 7)
@@ -62,14 +62,14 @@ void slot_set_value(void *unused0, s16 idx, u32 value, u8 mode)
         obj->motionStart = 0;
     }
     else
-        slot_set_timer(idx, value);
+        slot_set_move_time(idx, value);
 }
 
 // Reads one field of a slot for the scripts (field ids are the script's numbers). Slot fields are
 // 8-29. Its keyEC names the owner: below 0 is a party member (the stats 0-7, level 0x15, exp 0x16,
 // 0x17 and the exp table entry of its level, 0x1B), 0 or more is an enemy in the work buffer.
 // Unknown fields and fields of the other owner kind read -1.
-s32 slot_get_field(void *unused0, s16 slotIdx, s32 field)
+s32 slot_get_value(void *unused0, s16 slotIdx, s32 field)
 {
     s32 ownerKey = gWorld->slots[slotIdx]->id;
     struct ActorPart *slot = gWorld->slots[slotIdx];
@@ -172,7 +172,7 @@ s32 slot_get_field(void *unused0, s16 slotIdx, s32 field)
  * one index, or -1. With an owner of the active hero that is its part's slot + 0x11 (only in
  * turn_choose_target), with an icon of kind 5 0x10, otherwise the first cursor that is not away:
  * soloCursor (+4), brosCursor (+7), the item cursor (+0x19) or the command cursor (+0). */
-u32 world_frame_index(struct BattleScript *owner)
+u32 battle_chosen_entry(struct BattleScript *owner)
 {
     struct Actor *entry;
     if (gWorld->commandRing == NULL)
@@ -202,7 +202,7 @@ u32 world_frame_index(struct BattleScript *owner)
 /* Frame index for the world's current entry, or -1 when there is none. While the hero menu is
    open (camera target set) it is the target's frame + 0x11; an entry of kind 5 gives 0x10;
    otherwise it is brosLevel unless brosCursor is away. */
-u32 world_frame_index_b(struct BattleScript *owner)
+u32 battle_chosen_bros_level(struct BattleScript *owner)
 {
     struct Actor *entry;
     if (gWorld->commandRing == NULL)
@@ -224,9 +224,9 @@ u32 world_frame_index_b(struct BattleScript *owner)
 }
 
 /* Adds the signed amount to the count of reward id: id >> 7 picks the table in gParty (1: gearCCount,
-   2: gearCount, 3: pieces, 6: gear8Count; 4 goes to change_item_count, 5 does nothing) and id & 0x7F
+   2: gearCount, 3: pieces, 6: gear8Count; 4 goes to battle_change_item_count, 5 does nothing) and id & 0x7F
    the slot, where 0xFF counts as 0. A count that would drop below 0 is cleared and 0 returned. */
-u32 apply_slot_reward(u16 id, u16 amount)
+u32 battle_change_goods(u16 id, u16 amount)
 {
     u8 *addr;
     s16 count;
@@ -249,7 +249,7 @@ u32 apply_slot_reward(u16 id, u16 amount)
         addr = &gParty->accessoryCount[id & 0x7F];
         break;
     case 4:
-        result = change_item_count(id, amount);
+        result = battle_change_item_count(id, amount);
         goto done;
     case 5:
         return 0;
@@ -305,7 +305,7 @@ static inline void bro_recalc_both(void)
     bro_recalc(gWorld->heroes[1]);
 }
 
-u32 change_item_count(u8 index, s16 amount)
+u32 battle_change_item_count(u8 index, s16 amount)
 {
     u8 *entry = gWorld->items;
     u8 *counters = gParty->items;
@@ -383,11 +383,11 @@ u32 change_item_count(u8 index, s16 amount)
     return 0;
 }
 
-/* Script command (cmd_obj_flags kind 0) for a battle object: adds its record's two u16 values (h24,
+/* Script command (cmd_count_beaten_or_wait kind 0) for a battle object: adds its record's two u16 values (h24,
    h26; presumably the rewards it gives) to gWorld's totals pos16/pos18, then counts it in the work
    buffer's list of up to 4 object keys: an existing key's count goes up (to at most 0xFF), a new
    key is added with count 1 while there is room. */
-void record_slot_hit(struct ActorPart *slot)
+void battle_count_beaten(struct ActorPart *slot)
 {
     s32 i;
 
@@ -415,7 +415,7 @@ void record_slot_hit(struct ActorPart *slot)
 
 /* Sets the given flag bits on the current owner's state (both flag words). Bits that are
    pending in the world are taken off the pending list and flag2F8 is raised. */
-void set_cur_flags_pending(u32 bits)
+void battle_raise_events_and_pause(u32 bits)
 {
     struct BattleScriptState *state = gWorld->cur->state;
     state->vars[SCRIPT_VAR(BATTLE_VAR_FLAGS)] |= bits;
@@ -428,20 +428,20 @@ void set_cur_flags_pending(u32 bits)
 }
 
 /* Clears the given flag bits in the current owner's state flags (offset 0x1788). */
-void clear_cur_flags(u32 bits)
+void battle_clear_events(u32 bits)
 {
     gWorld->cur->state->vars[SCRIPT_VAR(BATTLE_VAR_FLAGS)] &= ~bits;
 }
 
-/* Sets the given flag bits in the current owner's flag word (BATTLE_VAR_FLAGS). Unlike set_cur_flags_both, the
+/* Sets the given flag bits in the current owner's flag word (BATTLE_VAR_FLAGS). Unlike battle_raise_events, the
    second word and the pending list are left alone. */
-void set_cur_flags(u32 bits)
+void battle_set_events(u32 bits)
 {
     gWorld->cur->state->vars[SCRIPT_VAR(BATTLE_VAR_FLAGS)] |= bits;
 }
 
 /* Sets the given flag bits in both flag words of the current owner's state. */
-void set_cur_flags_both(u32 bits)
+void battle_raise_events(u32 bits)
 {
     struct BattleScriptState *state = gWorld->cur->state;
     state->vars[SCRIPT_VAR(BATTLE_VAR_FLAGS)] |= bits;
@@ -450,7 +450,7 @@ void set_cur_flags_both(u32 bits)
 
 /* Sets bit 0 (the flag at gWorld->turnFlags) to `active`. Turning it on refreshes the slot markers;
    turning it off releases the slot objects. */
-void set_world_flag0(u8 active)
+void battle_allow_dodge(u8 active)
 {
     if (active != 0)
         dodge_signs_update();
@@ -481,8 +481,8 @@ void slot_start_motion(s16 index, u8 refresh_ring)
 }
 
 /* Sets the timer of slot index's object (motionStart) and clears motionSpeed. Slots 0-7 are gWorld->slots' objects,
-   higher ones objects of gWorkBuf, like refresh_slot_view. */
-void slot_set_timer(s16 index, u32 timer)
+   higher ones objects of gWorkBuf, like slot_save_anim. */
+void slot_set_move_time(s16 index, u32 timer)
 {
     struct Actor *obj;
     if (index <= 7)
@@ -495,7 +495,7 @@ void slot_set_timer(s16 index, u32 timer)
 
 /* Sets the position of slot object idx: slots 0-7 are found through the world's slot table, the rest in
  * the work buffer. x, y and z are stored in 8.8 fixed point, flag goes to bit 5 of flag79. */
-void slot_set_vec(s32 idxArg, s32 x, s32 y, s32 z, u8 flag)
+void slot_set_target(s32 idxArg, s32 x, s32 y, s32 z, u8 flag)
 {
     s16 idx = idxArg;
     struct Actor *obj;
@@ -511,16 +511,16 @@ void slot_set_vec(s32 idxArg, s32 x, s32 y, s32 z, u8 flag)
 
 /* Adds the object's slot (slot) with its entry (enemyState) to the current owner's task list,
    then sets bit 2 (0x4) of gWorld->turnFlags. */
-void obj_task_attach(struct ActorPart *obj)
+void part_interrupt_script(struct ActorPart *obj)
 {
-    task_slot_write(gWorld->cur, obj->slot, obj->turnScript);
+    battle_script_interrupt_part(gWorld->cur, obj->slot, obj->turnScript);
     gWorld->turnFlags.bits.scriptBusy = 1;
 }
 
 /* Attaches the object's part slot (index slot) to the current task: clears the slot's 0xA0 field,
- * restarts it through cmd_reset_obj_part with params {1, enemyState}, then sets bit 2 (0x4) of
+ * restarts it through cmd_battle_start_thread with params {1, enemyState}, then sets bit 2 (0x4) of
  * gWorld->turnFlags. */
-void obj_task_attach_idx(struct ActorPart *obj)
+void part_start_script(struct ActorPart *obj)
 {
     struct World *world = gWorld;
     u8 partIdx = obj->slot;
@@ -530,13 +530,13 @@ void obj_task_attach_idx(struct ActorPart *obj)
     args[0] = 1;
     args[1] = arg2;
     (&task->state->main + partIdx)[BATTLE_THREAD_PARTS].thread.flags = 0;
-    cmd_reset_obj_part(task, &task->state->main, args, partIdx);
+    cmd_battle_start_thread(task, &task->state->main, args, partIdx);
     gWorld->turnFlags.bits.scriptBusy = 1;
 }
 
 /* Returns the index (0-5) of the slot in lock state 2 whose span (maxHp - hp) is widest and
    above threshold, or 0xFFFFFFFF when no slot is. */
-u32 slot_widest_span(void *unused0, s32 threshold)
+u32 slot_find_most_hurt(void *unused0, s32 threshold)
 {
     s32 widest = threshold;
     u32 widestIdx = 0xFFFFFFFF;
@@ -559,7 +559,7 @@ u32 slot_widest_span(void *unused0, s32 threshold)
 
 /* Returns the index (0..5) of the slot with the smallest key (hp) below threshold, among the
  * enemies. Returns 0xFFFFFFFF when none qualifies. */
-u32 slot_find_min_key(void *unused0, s32 threshold)
+u32 slot_find_lowest_hp(void *unused0, s32 threshold)
 {
     s32 bestKey = threshold;
     u32 bestIdx = 0xFFFFFFFF;
@@ -582,7 +582,7 @@ u32 slot_find_min_key(void *unused0, s32 threshold)
 
 /* Returns the index (0-5) of the slot with the largest key (hp) above threshold, among the
    enemies, or 0xFFFFFFFF if none qualifies. */
-u32 slot_find_max_key(void *unused0, s32 threshold)
+u32 slot_find_highest_hp(void *unused0, s32 threshold)
 {
     s32 bestKey = threshold;
     u32 bestIndex = 0xFFFFFFFF;
@@ -674,7 +674,7 @@ void slot_set_pos_abs(void *unused0, s16 idx, s32 x, s32 y, s32 z)
 
 /* Sets the 6-bit field (bit6 = flag) in the byte at 0x110 of slot `idx` (its world slot entry, when
  * idx <= 7), and the same field in the sprite object that goes with it, when there is one. */
-void slot_set_flag6(void *unused0, s16 idx, s8 flag)
+void slot_set_flip(void *unused0, s16 idx, s8 flag)
 {
     struct Actor *obj;
     struct Sprite *sprite;
@@ -690,8 +690,8 @@ void slot_set_flag6(void *unused0, s16 idx, s8 flag)
 }
 
 /* Sets the bias byte (biasC5) of slot idx's object. Slots 0-7 are gWorld->slots' objects, higher
- * ones objects of gWorkBuf, as in slot_set_timer. */
-void slot_set_bias(void *unused0, s16 idx, s32 biasArg)
+ * ones objects of gWorkBuf, as in slot_set_move_time. */
+void slot_set_ofs_z(void *unused0, s16 idx, s32 biasArg)
 {
     u8 bias = biasArg;
     struct Actor *obj;
@@ -705,7 +705,7 @@ void slot_set_bias(void *unused0, s16 idx, s32 biasArg)
 /* Writes slot idx's object position, in pixels (posX/Y/Z / 0x100), to outX/outY/outZ, shifted by the
  * camera's offset: slots 0-7 are read from the world's slot table, the others from the work buffer.
  * A NULL output goes to a scratch value. */
-void slot_pos_offset(void *unused0, s16 idx, s32 *outX, s32 *outY, s32 *outZ)
+void slot_screen_pos(void *unused0, s16 idx, s32 *outX, s32 *outY, s32 *outZ)
 {
     s32 tmp[3];
     struct Actor *slot;
@@ -727,7 +727,7 @@ void slot_pos_offset(void *unused0, s16 idx, s32 *outX, s32 *outY, s32 *outZ)
 
 /* Looks through the slot's ring of 4 entries for an active one (flagF set) whose key matches *keyPtr,
  * where key 0x3F matches any entry. On a hit the node's unk0 takes its posY and it returns 0; else 1. */
-u32 ring_find_entry(struct BattleScript *script, struct ScriptThread *thread, u32 *keyPtr)
+u32 cmd_battle_wait_emote(struct BattleScript *script, struct ScriptThread *thread, u32 *keyPtr)
 {
     s16 count = 0;
     struct Emote *entry = script->emotes->entries;
@@ -746,7 +746,7 @@ u32 ring_find_entry(struct BattleScript *script, struct ScriptThread *thread, u3
 
 /* Finds the ring entry in use with key *key among the four, detaches the object it holds and
    frees the entry. Always returns 1. */
-u32 ring_release_key(struct BattleScript *script, void *unused1, u32 *key)
+u32 cmd_battle_hide_emote(struct BattleScript *script, void *unused1, u32 *key)
 {
     s16 count = 0;
     struct Emote *entry = script->emotes->entries;
@@ -768,7 +768,7 @@ u32 ring_release_key(struct BattleScript *script, void *unused1, u32 *key)
 
 /* Script command 0x30 (mode switch): cmd[0] 0 or 1 finishes the display in that mode, 2 pauses it.
  * Other values do nothing. Always returns 1. */
-u32 cmd_mode_switch(void *unused0, void *unused1, u32 *cmd)
+u32 cmd_battle_control_fade(void *unused0, void *unused1, u32 *cmd)
 {
     switch ((s32)cmd[0])
     {
@@ -788,7 +788,7 @@ u32 cmd_mode_switch(void *unused0, void *unused1, u32 *cmd)
 /* Script command 0x2F: wait until the menu objects, the entry menu, the hero menu and objHook are all idle.
  * While anything is still busy, jump back to the start of the command (cmdStart) and stop (return 0);
  * otherwise carry on with the next command (return 1). */
-u32 world_state_copy(void *unused0, struct ScriptThread *thread)
+u32 cmd_battle_wait_fade(void *unused0, struct ScriptThread *thread)
 {
     if ((u8)palette_fade_state(gWorld->fader) != 0 || battle_fade_running() != 0 ||
         gWorld->turnFlags.bits.menuOpen || gWorld->objHook != NULL)
@@ -801,7 +801,7 @@ u32 world_state_copy(void *unused0, struct ScriptThread *thread)
 
 /* Script command: draws the sprite block described by cmd. Bit 0 of mode picks the block kind (4 or 0),
  * and mode values above 1 set the 0x7FFF limit. Always continues with the next command (returns 1). */
-u32 cmd_sub_start_ext(void *unused0, void *unused1, struct SubStartCmd *cmd)
+u32 cmd_battle_fade_palettes(void *unused0, void *unused1, struct SubStartCmd *cmd)
 {
     s32 modeBit = cmd->mode & 1;
     u32 kind = ((-modeBit | modeBit) >> 31) & 4;
@@ -814,7 +814,7 @@ u32 cmd_sub_start_ext(void *unused0, void *unused1, struct SubStartCmd *cmd)
 
 /* Script command: draws the small sprite at cmd->y. Bit 0 of mode picks the sprite kind (4 or 0),
  * and mode values above 1 set the 0x7FFF limit. Always continues with the next command (returns 1). */
-u32 cmd_sub_start(void *unused0, void *unused1, struct SubStartCmd *cmd)
+u32 cmd_battle_fade_background(void *unused0, void *unused1, struct SubStartCmd *cmd)
 {
     s32 modeBit = cmd->mode & 1;
     u32 kind = ((-modeBit | modeBit) >> 31) & 4;
@@ -825,7 +825,7 @@ u32 cmd_sub_start(void *unused0, void *unused1, struct SubStartCmd *cmd)
     return 1;
 }
 
-u32 owner_state_copy(struct BattleScript *owner, struct ScriptThread *thread)
+u32 cmd_battle_wait_shake(struct BattleScript *owner, struct ScriptThread *thread)
 {
     /* Copy step: while the owner's state is busy (low 7 bits of shakeCtrl set), the node takes its saved
      * value (posY) and the copy waits (returns 0); otherwise returns 1 to go on. */
@@ -837,8 +837,8 @@ u32 owner_state_copy(struct BattleScript *owner, struct ScriptThread *thread)
     return 1;
 }
 
-/* Marks the owner's state as busy: sets shakeCtrl.stop to 1, which owner_state_copy waits on. Returns 1. */
-u32 owner_state_set(struct BattleScript *owner, void *unused)
+/* Marks the owner's state as busy: sets shakeCtrl.stop to 1, which cmd_battle_wait_shake waits on. Returns 1. */
+u32 cmd_battle_stop_shake(struct BattleScript *owner, void *unused)
 {
     owner->state->shakeCtrl.bits.stop = 1;
     return 1;
@@ -847,7 +847,7 @@ u32 owner_state_set(struct BattleScript *owner, void *unused)
 /* Script command: spawns effect args[1] at the position of slot args[0] plus the offsets args[2..4] (in pixels).
  * Slots 0-7 keep their object at slot + 8; higher indices use the SlotObj records in gWorkBuf (0xD0 bytes each,
  * starting at +0x300). Returns 1. */
-u32 cmd_slot_place(void *unused0, void *unused1, s32 *args)
+u32 cmd_slot_spawn_effect(void *unused0, void *unused1, s32 *args)
 {
     s32 index = args[0];
     struct Actor *obj;
@@ -869,12 +869,12 @@ u32 cmd_slot_place(void *unused0, void *unused1, s32 *args)
 
 /* Script command: records a hit on slot args[0], places that slot's part at its spot in gBattleLayouts
  * for the current layout, runs the slot's script and refreshes its sprite. Returns 1. */
-u32 cmd_slot_start_table(void *owner, void *rec, s32 *args)
+u32 cmd_slot_replace_beaten(void *owner, void *rec, s32 *args)
 {
     struct ActorPart *slot = gWorld->slots[args[0]];
     const struct MotionEntry *place;
 
-    record_slot_hit(slot);
+    battle_count_beaten(slot);
     place = &gBattleLayouts[gWorld->pickedBattle->layout][args[0]];
     place_part_in_slot(args[0], gWorld->pickedBattle->enemies[args[0]].id, place->x, place->y, place->z,
                        place->flag, 0);
@@ -891,7 +891,7 @@ u32 cmd_noop(void *unused0, void *unused1, u32 *args)
 
 /* Copy step: while the world is busy (is_unpacking), the node takes its saved value (posY) and
  * the copy waits (returns 0); once the world is free it returns 1 to go on. */
-u32 busy_state_copy(void *unused0, struct ScriptThread *thread)
+u32 cmd_wait_unpacking(void *unused0, struct ScriptThread *thread)
 {
     if ((u8)is_unpacking())
     {
@@ -903,7 +903,7 @@ u32 busy_state_copy(void *unused0, struct ScriptThread *thread)
 
 /* Command 0x84 (see the command switch in script/object_cmds.c): block holds {id, flag, value}. When flag is
  * 0, stores value in gWorld->lastTarget at index id - 6. Returns 1. */
-u32 cmd_world_set_byte350(void *unused0, void *unused1, u32 *block)
+u32 cmd_set_last_target(void *unused0, void *unused1, u32 *block)
 {
     u16 idx = *block++ - 6;
     if (*block++ == 0)
@@ -913,7 +913,7 @@ u32 cmd_world_set_byte350(void *unused0, void *unused1, u32 *block)
 
 /* Command 0x83 (see the command switch in script/object_cmds.c): block holds {flag, value}. When flag is
  * 0, the battle goes on with battle `value`: stores it in nextBattle and clears fadeColour. Returns 1. */
-u32 cmd_effect_set(void *unused0, void *unused1, u32 *block)
+u32 cmd_set_next_battle(void *unused0, void *unused1, u32 *block)
 {
     u32 flag = *block++;
     if (flag == 0)
@@ -926,13 +926,13 @@ u32 cmd_effect_set(void *unused0, void *unused1, u32 *block)
 
 /* Script command on an object's flags. Sub-command 0 records a hit on the slot named by the next word.
  * Sub-command 1 sets the thread's level and makes it wait for it (BATTLE_SCRIPT_WAIT_LEVEL). Returns 0 when the command was handled here, 1 otherwise. */
-u32 cmd_obj_flags(void *unused0, struct BattleThread *thread, u32 *args)
+u32 cmd_count_beaten_or_wait(void *unused0, struct BattleThread *thread, u32 *args)
 {
     u32 subcmd = *args++;
     switch (subcmd)
     {
     case 0:
-        record_slot_hit(*(gWorld->slots + *args));
+        battle_count_beaten(*(gWorld->slots + *args));
         break;
     case 1:
         thread->level = *args;
@@ -944,9 +944,9 @@ u32 cmd_obj_flags(void *unused0, struct BattleThread *thread, u32 *args)
 
 /* Command: when the first argument is 0, sets the 2-bit field of gWorld->brosLevels chosen by the second
  * argument (field 7 is bits 0-1, each step up is two bits) to the third argument - 1, and copies that
- * value into turnFlags.brosLevel (read by world_frame_index_b).
+ * value into turnFlags.brosLevel (read by battle_chosen_bros_level).
  * Always returns 1. */
-u32 cmd_world_bits318(void *unused0, void *unused1, u32 *args)
+u32 cmd_set_bros_level(void *unused0, void *unused1, u32 *args)
 {
     if (*args++ == 0)
     {
@@ -964,7 +964,7 @@ u32 cmd_world_bits318(void *unused0, void *unused1, u32 *args)
 
 /* Script command: applies offset row args[1] (gLightShapePoints) to the object in slot args[0]. Always returns
  * 1. */
-u32 cmd_slot_offset_row(void *unused0, void *unused1, u32 *args)
+u32 cmd_slot_move_tiles(void *unused0, void *unused1, u32 *args)
 {
     sprite_move_tiles(gWorld->slots[args[0]]->body.sprite, args[1]);
     return 1;
@@ -972,7 +972,7 @@ u32 cmd_slot_offset_row(void *unused0, void *unused1, u32 *args)
 
 /* Script command: copies the position (homeX, homeY, homeZ) of slot args[1] into slot args[0].
    Returns the byte after the two slot indices. */
-u8 cmd_slot_copy_pos(void *unused0, void *unused1, u32 *args)
+u8 cmd_slot_copy_home(void *unused0, void *unused1, u32 *args)
 {
     struct ActorPart *dst = gWorld->slots[*args++];
     struct ActorPart *src = gWorld->slots[*args++];
@@ -984,7 +984,7 @@ u8 cmd_slot_copy_pos(void *unused0, void *unused1, u32 *args)
 
 /* Script command: sets (mode 0) or adds to (mode 1) a slot's position, homeX/homeY/homeZ, in 8.8 fixed
    point. The block holds mode, slot index, then x, y and h in whole units. Returns 1. */
-u32 cmd_slot_ring_pos(void *unused0, void *unused1, u32 *block)
+u32 cmd_slot_set_home(void *unused0, void *unused1, u32 *block)
 {
     struct ActorPart *slot = gWorld->slots[block[1]];
     u32 mode = *block++;
@@ -1006,7 +1006,7 @@ u32 cmd_slot_ring_pos(void *unused0, void *unused1, u32 *block)
 
 /* Script command for the fixed object slots (numbers 8-15, OBJ_FIXED_FIRST on): when the slot number is
  * above 7, releases that slot's object if both bits 1 and 2 of its state byte are set. */
-u32 buf_obj_call_if_state(void *unused0, void *unused1, s32 *p)
+u32 cmd_free_extra_slot(void *unused0, void *unused1, s32 *p)
 {
     s32 slot = *p;
     if (slot > 7)
@@ -1020,7 +1020,7 @@ u32 buf_obj_call_if_state(void *unused0, void *unused1, s32 *p)
 }
 
 /* Script command: initialises pool slot args[0] with height args[1]. Returns 1 (done). */
-u32 cmd_call_ca04(void *unused0, void *unused1, u32 *args)
+u32 cmd_init_extra_slot(void *unused0, void *unused1, u32 *args)
 {
     fixed_actor_init(args[0], args[1]);
     return 1;
@@ -1028,7 +1028,7 @@ u32 cmd_call_ca04(void *unused0, void *unused1, u32 *args)
 
 /* Script command 0x79: sets bit 5 of the byte at +0x110 of slot args[1] to 1 when args[0] is 0, else to 0.
  * Returns 1 (done). */
-u32 cmd_slot_flag_20(void *obj, void *unused, u32 *args)
+u32 cmd_slot_set_targetable(void *obj, void *unused, u32 *args)
 {
     gWorld->slots[args[1]]->attackFlags.bits.untargetable = args[0] == 0;
     return 1;
@@ -1036,7 +1036,7 @@ u32 cmd_slot_flag_20(void *obj, void *unused, u32 *args)
 
 /* Script command: picks the slot entry by args[0], then sets its halfword at +0xD0 to args[1], its 7-bit field
  * at +0xD4 to args[2] with bit 7 set, and its halfword at +0xD2 to args[3]. Returns 1 (done). */
-u32 cmd_slot_set_fields(struct BattleScript *obj, void *unused, u32 *p)
+u32 cmd_slot_set_hit_status(struct BattleScript *obj, void *unused, u32 *p)
 {
     struct ActorPart *part = gWorld->slots[*p++];
 
@@ -1050,7 +1050,7 @@ u32 cmd_slot_set_fields(struct BattleScript *obj, void *unused, u32 *p)
 /* Script command: sets the slot that node's index byte (+0xFD) picks in the world's slot table. Writes
  * args[0] to the slot's halfword at +0xD0, args[1] (7 bits) to the flags at +0xD4 with bit 7 set, and
  * args[2] to the halfword at +0xD2. Returns 1 (done). */
-u32 obj_slot_set_fields(struct BattleScript *owner, struct BattleThread *thread, u32 *args)
+u32 cmd_own_set_hit_status(struct BattleScript *owner, struct BattleThread *thread, u32 *args)
 {
     struct ActorPart *part = gWorld->slots[thread->slot];
 
@@ -1064,7 +1064,7 @@ u32 obj_slot_set_fields(struct BattleScript *owner, struct BattleThread *thread,
 /* Script command 0x74: when args[0] is negative, takes the current record (world +0x7C); otherwise
  * takes slot args[0] of the world's slot table. If that record's +0x54 word is set, its target at +8
  * goes to enemy_go_home. Always returns 1. */
-u32 cmd_call_cf0(void *obj, void *unused, s32 *args)
+u32 cmd_slot_go_home(void *obj, void *unused, s32 *args)
 {
     if (gWorld->active != NULL)
     {
@@ -1085,7 +1085,7 @@ u32 cmd_call_cf0(void *obj, void *unused, s32 *args)
  * slot + 8 and links through each entry's first word) has its +0x4C word set, then sets bit 0x200 in the
  * record's flags at +0xA0. Opcode 1 waits until the slot's +0x54 word is set, then copies the record's saved
  * word at +0x14 over its first word. Returns 1 while it has to wait, 0 when done. */
-u32 cmd_obj_chain(struct BattleScript *owner, struct BattleThread *thread, u32 *args)
+u32 cmd_own_wait_attack(struct BattleScript *owner, struct BattleThread *thread, u32 *args)
 {
     switch (args[0])
     {
@@ -1116,7 +1116,7 @@ u32 cmd_obj_chain(struct BattleScript *owner, struct BattleThread *thread, u32 *
 
 /* Script command: stores args[0] in the u16 at gWorld + 0x2B4 and sets bit 3 of the byte at gWorld +
  * 0x2C1. Always returns 1. */
-u32 cmd_world_flag_2b4(void *obj, void *unused, u32 *args)
+u32 cmd_block_battle_keys(void *obj, void *unused, u32 *args)
 {
     gWorld->blockedKeys = args[0];
     gWorld->hitFlags.bits.blocksKeys = 1;
@@ -1125,7 +1125,7 @@ u32 cmd_world_flag_2b4(void *obj, void *unused, u32 *args)
 
 /* Script command: sets which of the 10 key bits are enabled from args[0]. A set bit in args[0] means
  * that key is disabled, so the stored enable mask is its inverse. */
-u32 cmd_key_word(void *obj, void *unused, u32 *args)
+u32 cmd_allow_battle_keys(void *obj, void *unused, u32 *args)
 {
     struct Sys *sys = &gSys;
     u16 enable = ~*args & 0x3FF;
@@ -1151,7 +1151,7 @@ u32 cmd_swap_slots(void *obj, void *unused, u32 *args)
    spawns the slot markers (or only sets their callbacks when the value is 0), 1 sets the world flag,
    2 stores (value == 0) in gWorld bit 3 and updates or releases the slot objects, 3 starts or
    releases the timer display, 4 stores the value in gWorld bit 4. Returns 1. */
-u32 world_cmds_cmd_world_mode(void *obj, void *unused, u32 *args)
+u32 cmd_battle_display(void *obj, void *unused, u32 *args)
 {
     switch (*args++)
     {
@@ -1166,7 +1166,7 @@ u32 world_cmds_cmd_world_mode(void *obj, void *unused, u32 *args)
         }
         break;
     case 1:
-        set_world_flag0(args[0]);
+        battle_allow_dodge(args[0]);
         break;
     case 2:
         gWorld->displayFlags.bits.hideSigns = args[0] == 0;
@@ -1198,7 +1198,7 @@ u32 world_cmds_cmd_world_mode(void *obj, void *unused, u32 *args)
 
 /* Script command 0x6C: ends the battle. Its result comes from the command's first argument: won when bit 0
    is set, otherwise fled when bit 1 is set, else lost. The battle goes on with battle_end_load_bros. */
-u32 cmd_effect_mode(void *obj, void *unused, u32 *args)
+u32 cmd_end_battle(void *obj, void *unused, u32 *args)
 {
     struct BattleParams *params = gWorld->params;
     u32 op = *args;
@@ -1226,8 +1226,8 @@ u32 cmd_effect_mode(void *obj, void *unused, u32 *args)
 /* Script command 0x34 (reward / item change): a record whose first field is 0 and whose kind
  * (bits 7 and up of the flag word) is 4 changes an item count. The item is the flag word's low
  * 7 bits, the amount is the record's word 4 (negated when word 3 is set), and the change goes
- * through change_item_count. Any other record is handed to cmd_update_and_store. */
-u8 cmd_reward_or_update(struct BattleScript *obj, struct ScriptThread *thread, u32 *cmd, u32 *vars)
+ * through battle_change_item_count. Any other record is handed to cmd_change_goods. */
+u8 cmd_battle_change_goods(struct BattleScript *obj, struct ScriptThread *thread, u32 *cmd, u32 *vars)
 {
     if (cmd[1] == 0 && (s32)cmd[2] >> 7 == 4)
     {
@@ -1236,29 +1236,29 @@ u8 cmd_reward_or_update(struct BattleScript *obj, struct ScriptThread *thread, u
         {
             cmd[4] = -cmd[4];
         }
-        change_item_count(cmd[2], cmd[4]);
+        battle_change_item_count(cmd[2], cmd[4]);
         return 1;
     }
-    return cmd_update_and_store(obj->ctx, thread, cmd, vars);
+    return cmd_change_goods(obj->ctx, thread, cmd, vars);
 }
 
 /* Script command: find a slot by the record's key (the largest key for mode 0,
    the smallest for mode 1, the widest span for mode 2) and store its result in
    the record's variable. */
-u32 cmd_find_slot_set_var(struct BattleScript *obj, struct BattleThread *thread, s16 *rec, u32 *vars)
+u32 cmd_set_var_slot_by_hp(struct BattleScript *obj, struct BattleThread *thread, s16 *rec, u32 *vars)
 {
     u32 value;
 
     switch (*(s32 *)(rec + 2))
     {
     case 0:
-        value = slot_find_max_key(obj, *(s32 *)(rec + 4));
+        value = slot_find_highest_hp(obj, *(s32 *)(rec + 4));
         break;
     case 1:
-        value = slot_find_min_key(obj, *(s32 *)(rec + 4));
+        value = slot_find_lowest_hp(obj, *(s32 *)(rec + 4));
         break;
     case 2:
-        value = slot_widest_span(obj, *(s32 *)(rec + 4));
+        value = slot_find_most_hurt(obj, *(s32 *)(rec + 4));
         break;
     }
     set_var(vars, thread->thread.vars, &obj->state->localFlags, &thread->localFlags, rec[0], value);
@@ -1267,9 +1267,9 @@ u32 cmd_find_slot_set_var(struct BattleScript *obj, struct BattleThread *thread,
 
 /* Script command 0x64: sets the variable named by args[0] to one field of a slot (slot index in
    args[2], the field selector a 32-bit value at args + 4), then returns 1 to carry on. */
-u32 cmd_slot_get_set_var(struct BattleScript *obj, struct BattleThread *thread, s16 *args, u32 *vars)
+u32 cmd_set_var_slot_value(struct BattleScript *obj, struct BattleThread *thread, s16 *args, u32 *vars)
 {
-    u32 value = slot_get_field(obj, args[2], *(s32 *)(args + 4));
+    u32 value = slot_get_value(obj, args[2], *(s32 *)(args + 4));
 
     set_var(vars, thread->thread.vars, &obj->state->localFlags, &thread->localFlags, args[0], value);
     return 1;
@@ -1279,7 +1279,7 @@ u32 cmd_slot_get_set_var(struct BattleScript *obj, struct BattleThread *thread, 
    flag word unless world[0x2F8] is set; 1 ends the record (copies dst[5] to dst[0]) when the state's
    flag word lacks the operand's bit; 2 sets the text pointers, then runs the voice message or the timer
    display. Returns 0 when the record ends, 1 to carry on. */
-u32 cmd_flag_op(struct BattleScript *obj, struct ScriptThread *thread, u32 *p)
+u32 cmd_battle_event(struct BattleScript *obj, struct ScriptThread *thread, u32 *p)
 {
     switch ((s32)*p++)
     {
@@ -1311,7 +1311,7 @@ u32 cmd_flag_op(struct BattleScript *obj, struct ScriptThread *thread, u32 *p)
 
 /* Script command: sets the world's flag at gWorld + 0x2F8 (flag2F8) to 1 when args[0] is 0, and to 0
  * when args[0] is 1. Other values leave it alone. Always returns 1. */
-u32 cmd_world_flag_2f8(void *obj, void *unused, u32 *args)
+u32 cmd_pause_battle(void *obj, void *unused, u32 *args)
 {
     switch (args[0])
     {
@@ -1330,14 +1330,14 @@ u32 cmd_world_flag_2f8(void *obj, void *unused, u32 *args)
 // Script command: refreshes slot args[0] (its view, record and flag 6), then marks the slot's
 // entry as changed (bit 4 of the byte at +0x12). Slots below 8 live in the world's slot table;
 // higher numbers index the work buffer. Returns 1.
-u32 cmd_slot_refresh(struct BattleScript *obj, void *unused, s16 *args)
+u32 cmd_slot_show_frame(struct BattleScript *obj, void *unused, s16 *args)
 {
     struct Actor *entry;
     s32 slot;
 
-    refresh_slot_view(obj, args[0]);
-    slot_reload_record(obj, args[0], args[2]);
-    slot_set_flag6(obj, args[0], ((s8 *)args)[8]);
+    slot_save_anim(obj, args[0]);
+    slot_set_frame(obj, args[0], args[2]);
+    slot_set_flip(obj, args[0], ((s8 *)args)[8]);
     slot = *(s32 *)args;
     if (slot < 8)
         entry = WORLD_SLOT_ACTOR(slot);
@@ -1352,7 +1352,7 @@ u32 cmd_slot_refresh(struct BattleScript *obj, void *unused, s16 *args)
  * slot for the current base (state byte 0x179C: 1-6 map to slots 0-5, 7 and up to 0-5 as well)
  * to that position. Returns 0.
  */
-u32 cmd_slot_shift_pos(struct BattleScript *obj, void *unused, s32 *args)
+u32 cmd_own_place_near_slot(struct BattleScript *obj, void *unused, s32 *args)
 {
     u8 slotBase = obj->state->curThread;
     u8 slot;
@@ -1375,7 +1375,7 @@ u32 cmd_slot_shift_pos(struct BattleScript *obj, void *unused, s32 *args)
  * Script command: reads the position of slot args[0] and sets the owner's slot for the current base
  * (state byte 0x179C: 1-6 map to slots 0-5, 7 and up to 0-5 as well) to that position. Returns 0.
  */
-u32 cmd_slot_resync_pos(struct BattleScript *obj, void *unused, s16 *args)
+u32 cmd_own_place_at_slot(struct BattleScript *obj, void *unused, s16 *args)
 {
     u8 slotBase = obj->state->curThread;
     u8 slot;

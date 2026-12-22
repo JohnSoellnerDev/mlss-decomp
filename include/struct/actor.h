@@ -58,7 +58,7 @@ struct ActorShowFlagsBits
     u8 noPopupNext : 1; /* and the value noPopup gets after it */
     u8 noPose : 1; /* the same for the pose it is hit in */
     u8 noPoseNext : 1;
-    u8 paused : 1; /* its state does not run (cmd_slot_set_bits) */
+    u8 paused : 1; /* its state does not run (cmd_pause_active) */
     u8 shadow : 3; /* which of World.shadows is drawn under it */
 } __attribute__((packed));
 

@@ -142,7 +142,7 @@ void turn_start_attack(struct TaskNode *owner)
             gWorld->attackKinds <<= 2;
     }
     owner->fn = turn_run_action;
-    set_cur_flags(8);
+    battle_set_events(8);
 }
 
 /* Runs the turn's action until nobody is busy. While an enemy attacks, A and B make the bros dodge by a jump or
@@ -298,8 +298,8 @@ void turn_finish_action(struct TaskNode *owner)
     owner->fn = turn_check_sides;
     if (gWorld->active->id >= 0)
     {
-        clear_cur_flags(0x200);
-        set_cur_flags_pending(0x4000);
+        battle_clear_events(0x200);
+        battle_raise_events_and_pause(0x4000);
     }
     else if (gWorld->displayFlags.bits.perfect)
     {
@@ -321,13 +321,13 @@ void turn_finish_action(struct TaskNode *owner)
         {
             gWorld->displayFlags.bits.perfect = 0;
         }
-        clear_cur_flags(8);
-        set_cur_flags_pending(0x80);
+        battle_clear_events(8);
+        battle_raise_events_and_pause(0x80);
     }
     else
     {
-        clear_cur_flags(8);
-        set_cur_flags_pending(0x80);
+        battle_clear_events(8);
+        battle_raise_events_and_pause(0x80);
     }
     gWorld->brosFlags.bits.showButtons = 0;
 }
@@ -339,7 +339,7 @@ void turn_check_sides(struct TaskNode *owner)
     s32 i;
     u32 mode;
 
-    if (read_entry_half_1a0(gWorld->cur, gWorld->active->slot) != 0)
+    if (battle_script_part_flags(gWorld->cur, gWorld->active->slot) != 0)
     {
         return;
     }
@@ -361,9 +361,9 @@ void turn_check_sides(struct TaskNode *owner)
     if (i == 8)
     {
         /* the round is over */
-        set_cur_flags_pending(0x100000);
+        battle_raise_events_and_pause(0x100000);
     }
-    set_cur_flags_pending(0x4000000);
+    battle_raise_events_and_pause(0x4000000);
 }
 
 /* Before the bros celebrate, the one who is carried is put down. */

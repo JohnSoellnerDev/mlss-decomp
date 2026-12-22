@@ -157,9 +157,9 @@ u8 pause_menu_input(struct PauseMenu *obj)
         }
         return 0;
     }
-    if (obj->mode != PAUSE_MODE_PLAYER && state_mode(obj->script) == 0)
+    if (obj->mode != PAUSE_MODE_PLAYER && menu_script_mode(obj->script) == 0)
     {
-        clear_slot_marks(obj->script);
+        menu_script_freeze(obj->script);
         return 2;
     }
     switch (obj->page)

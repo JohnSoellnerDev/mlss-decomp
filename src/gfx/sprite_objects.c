@@ -2165,7 +2165,7 @@ void hero_ko_lie(struct TaskNode *task)
             play_sound(0x14E, -1);
         }
         obj->sprite->flags.bits.mode = ANIM_LOOP;
-        set_cur_flags_pending(0x80000);
+        battle_raise_events_and_pause(0x80000);
         obj->part->battleFlags.bits.goingDown = 0;
         task->fn = NULL;
     }
@@ -2380,11 +2380,11 @@ void battle_setup_pick_battle(struct TaskNode *task)
     }
     if (gWorld->cur != NULL)
     {
-        free_task_state(gWorld->cur, 3);
+        battle_script_destroy(gWorld->cur, 3);
     }
     slot = &gWorld->cur;
     stateMem = heap_new(0x34, 0, gHeapTagBattleScript, 0);
-    *slot = owner_init_state(stateMem, 7, gHeapTagBattleScript);
+    *slot = battle_script_init(stateMem, 7, gHeapTagBattleScript);
     task_pause(&gWorld->cur->task);
     first = &gBattles[gWorld->battle];
     gWorld->pickedBattle = first;
@@ -2674,11 +2674,11 @@ void battle_setup_start_script(struct TaskNode *task)
     {
         sprite_block_free(gWorld->screen.sprite->tileJob->dst);
         task_resume(&gWorld->cur->task);
-        gWorld->tileWindow->tileHeaps[0] = create_text_entry(gWorld->cur, 0, 0x06004020, 0x3FE0, 0xC);
-        gWorld->tileWindow->tileHeaps[1] = create_text_entry(gWorld->cur, 1, 0x060082C0, 0x3D40, 0xC);
-        setup_bg_entry(gWorld->cur, 0, 2, 0xF, gWorld->tileWindow->tilemap, 0, 0x7000, 0xF);
+        gWorld->tileWindow->tileHeaps[0] = battle_script_create_text(gWorld->cur, 0, 0x06004020, 0x3FE0, 0xC);
+        gWorld->tileWindow->tileHeaps[1] = battle_script_create_text(gWorld->cur, 1, 0x060082C0, 0x3D40, 0xC);
+        battle_script_init_text_layer(gWorld->cur, 0, 2, 0xF, gWorld->tileWindow->tilemap, 0, 0x7000, 0xF);
         gWorld->turnFlags.bits.menuOpen = 0;
-        reset_root_params(gWorld->cur, gBattles[gWorld->battle].script);
+        battle_script_start_main(gWorld->cur, gBattles[gWorld->battle].script);
         task->fn = battle_setup_wait_script;
     }
 }

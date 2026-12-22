@@ -546,7 +546,7 @@ s32 popple_steal_touch(struct Actor *obj, struct Actor *hit, s32 kind)
     }
     if (item != -1)
     {
-        change_item_count(item, -1);
+        battle_change_item_count(item, -1);
         obj->part->enemyState = item | STOLEN_ITEM;
     }
     else
@@ -818,7 +818,7 @@ s32 thrown_item_caught(struct Actor *obj, struct Actor *partner, s32 kind)
     obj->state = thrown_item_remove;
     if (obj->part->enemyState & STOLEN_ITEM)
     {
-        change_item_count(obj->part->enemyState & 0x7F, 1);
+        battle_change_item_count(obj->part->enemyState & 0x7F, 1);
         obj->part->enemyState = 0;
     }
     return 1;
@@ -1148,7 +1148,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
             return NULL;
         data->battleFlags.bits.goingDown = 0;
         part_leave_ring(data);
-        set_cur_flags_pending(0x2000);
+        battle_raise_events_and_pause(0x2000);
         break;
     case FX_OP_DIM:
         battle_fade_start_background(4, (u16)x, y);
@@ -1290,7 +1290,7 @@ void fx_script_step(struct EffectTask *fx)
                 {
                     data->battleFlags.bits.goingDown = 0;
                     part_leave_ring(data);
-                    set_cur_flags_pending(0x2000);
+                    battle_raise_events_and_pause(0x2000);
                 }
             }
             break;

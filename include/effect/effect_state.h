@@ -14,7 +14,7 @@ struct VarDirCmd;
 /* The tasks that run the field's scripts, and the commands only these scripts have. */
 
 s8 cmd_show_speech_box(struct ScriptTask *owner, void *unused, u32 *args);
-s8 cmd_show_slot_sprite(struct ScriptTask *owner, void *unused, u32 *args);
+s8 cmd_show_emote(struct ScriptTask *owner, void *unused, u32 *args);
 s8 cmd_bros_formation(struct ScriptTask *owner, struct ScriptThread *thread, u32 *cmds);
 s8 cmd_branch_if_bros(struct ScriptTask *owner, struct ScriptThread *thread, u32 *cmds);
 s8 cmd_set_record_done(void *unused0, void *unused1, u32 *cmds);
@@ -70,7 +70,7 @@ s8 cmd_branch_if_inventory_empty(void *unused0, struct ScriptThread *thread, u32
 s8 cmd_end_game(struct ScriptTask *owner, void *unused, u32 *args);
 s8 cmd_open_menu(struct ScriptTask *owner, void *unused, s32 *args);
 s8 cmd_control_fade(struct ScriptTask *owner, void *unused, s32 *args);
-s8 cmd_wait_display(struct ScriptTask *owner, struct ScriptThread *thread);
+s8 cmd_wait_fade(struct ScriptTask *owner, struct ScriptThread *thread);
 s8 cmd_fade_palettes_to_colour(struct ScriptTask *owner, void *unused, u32 *block);
 s8 cmd_fade_palettes(struct ScriptTask *owner, void *unused, u32 *block);
 s8 cmd_fade_screen(struct ScriptTask *owner, void *unused, u32 *args);

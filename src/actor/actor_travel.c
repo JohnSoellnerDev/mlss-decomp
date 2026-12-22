@@ -78,7 +78,7 @@ void bowser_fire_start(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        set_cur_flags_both(0x40000000);
+        battle_raise_events(0x40000000);
         sprite_set_action(obj, 6, 0, 0);
         play_sound(0x9D, -1);
         obj->sprite->flags.bits.mode = ANIM_LOOP;

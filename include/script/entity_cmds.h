@@ -15,34 +15,34 @@ struct Track;
 /* Script commands that set entity boxes, modes, fields, camera tracks and motion slots. */
 
 s8 cmd_start_thread(struct ScriptTask *owner, struct ScriptThread *unused, u32 *args);
-s8 reset_state_slot_kind(struct ScriptTask *owner, struct ScriptThread *thread, s32 *args);
-s8 apply_object_command(struct ScriptTask *owner, struct FieldObj *obj, void *unused, s32 *args);
-s8 dispatch_object_command(struct ScriptTask *owner, struct FieldObj *obj, void *unused, u32 *args);
-s8 command_on_list_entry(struct ScriptTask *owner, void *unused, u32 *args);
-s8 set_obj_flags_cmd(struct ScriptTask *owner, void *unused, u32 *args);
-s8 set_host_flags(struct ScriptTask *owner, void *unused1, u32 *args);
-s8 reset_host_entry(struct ScriptTask *owner, void *unused, u32 *args);
-u32 set_obj_via_ptr(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread,
-                    struct ObjStateArgs *args);
-u32 set_list_obj_state(struct ScriptTask *owner, void *unused1, struct ListObjArgs *args);
-s8 set_record_from_args(struct ScriptTask *owner, void *unused, u32 *args);
-s8 set_effect_key(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *thread, u32 *args);
-s8 cmd_test_and_store(struct ScriptTask *owner, struct ScriptThread *thread, u32 *args);
-s8 cmd_move_toward(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *thread,
-                   struct MoveTowardArgs *args);
-s8 cmd_move_slot(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *thread,
-                 struct MoveToSlotArgs *args);
-s8 apply_stage_command(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread,
-                       u32 *args);
-s8 set_entity_box(void *unused0, struct FieldObj *entity, void *unused2, u32 *cmds);
-s8 step_entity_track(void *unused0, struct FieldObj *entity, void *unused2, struct Track *track);
-s8 set_quad_coords(struct ScriptTask *owner, struct FieldObj *entity, struct ScriptThread *thread, u32 *cmds);
-s8 set_entity_field(void *unused0, struct FieldObj *entity, void *unused2, u32 *cmds);
-s8 set_box_fields(void *unused0, struct FieldObj *entity, void *unused2, u32 *cmds);
-s8 set_entity_mode(void *unused0, struct FieldObj *entity, void *unused2, u32 *cmds);
-s8 set_entity_mode_and_link(void *unused0, struct FieldObj *entity, void *unused2, u32 *args);
-s8 start_track_move(struct ScriptTask *owner, struct ScriptThread *thread, struct Track *track);
-s8 set_motion_slot(void *unused0, struct FieldObj *obj, void *unused2, u32 *cmd);
-s8 set_effect_flags(void *unused0, void *unused1, s32 *args);
+s8 cmd_stop_thread(struct ScriptTask *owner, struct ScriptThread *thread, s32 *args);
+s8 cmd_set_object_flag(struct ScriptTask *owner, struct FieldObj *obj, void *unused, s32 *args);
+s8 cmd_set_object_value(struct ScriptTask *owner, struct FieldObj *obj, void *unused, u32 *args);
+s8 cmd_entry_set_flag(struct ScriptTask *owner, void *unused, u32 *args);
+s8 cmd_entry_set_value(struct ScriptTask *owner, void *unused, u32 *args);
+s8 cmd_set_camera_target(struct ScriptTask *owner, void *unused1, u32 *args);
+s8 cmd_entry_show_frame(struct ScriptTask *owner, void *unused, u32 *args);
+u32 cmd_play_sprite_anim_then_idle(struct ScriptTask *owner, struct FieldObj *obj,
+                                   struct ScriptThread *thread, struct ObjStateArgs *args);
+u32 cmd_entry_play_sprite_anim_then_idle(struct ScriptTask *owner, void *unused1, struct ListObjArgs *args);
+s8 cmd_set_party_sprite(struct ScriptTask *owner, void *unused, u32 *args);
+s8 cmd_allow_keys(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *thread, u32 *args);
+s8 cmd_branch_if_entry(struct ScriptTask *owner, struct ScriptThread *thread, u32 *args);
+s8 cmd_swing_to_point(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *thread,
+                      struct MoveTowardArgs *args);
+s8 cmd_swing_to_entry(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *thread,
+                      struct MoveToSlotArgs *args);
+s8 cmd_turn_object(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread, u32 *args);
+s8 cmd_set_wander_area(void *unused0, struct FieldObj *entity, void *unused2, u32 *cmds);
+s8 cmd_set_path_point(void *unused0, struct FieldObj *entity, void *unused2, struct Track *track);
+s8 cmd_set_orbit_sectors(struct ScriptTask *owner, struct FieldObj *entity, struct ScriptThread *thread,
+                         u32 *cmds);
+s8 cmd_set_behaviour_value(void *unused0, struct FieldObj *entity, void *unused2, u32 *cmds);
+s8 cmd_set_behaviour_values(void *unused0, struct FieldObj *entity, void *unused2, u32 *cmds);
+s8 cmd_set_behaviour(void *unused0, struct FieldObj *entity, void *unused2, u32 *cmds);
+s8 cmd_set_behaviour_and_sensor(void *unused0, struct FieldObj *entity, void *unused2, u32 *args);
+s8 cmd_scroll_to_entry(struct ScriptTask *owner, struct ScriptThread *thread, struct Track *track);
+s8 cmd_start_motion(void *unused0, struct FieldObj *obj, void *unused2, u32 *cmd);
+s8 cmd_start_shake(void *unused0, void *unused1, s32 *args);
 
 #endif /* GUARD_SCRIPT_ENTITY_CMDS_H */

@@ -490,7 +490,7 @@ void swing_adv_shake(struct Actor *self)
                 itemId = drops->dropItem1;
             else
                 itemId = drops->dropItem0;
-            apply_slot_reward(itemId, 1);
+            battle_change_goods(itemId, 1);
             target->part->turns.bits.dropState = 1;
             fxId = 0;
             itemKind = itemId >> 7;

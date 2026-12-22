@@ -15,6 +15,7 @@
 #include "system/agb_main.h"
 #include "text/text_window.h"
 #include "scene/script_owner.h"
+#include "script/script_commands.h"
 #include "gfx/sprite_parts.h"
 #include "menu/party_stats.h"
 #include "text/text_box.h"
@@ -31,95 +32,11 @@ static inline void sprite_set_flip(struct Sprite *spr, u32 flag)
 /* the menu screen a script runs in */
 #define SCRIPT_SCREEN(script) ((struct PauseMenu *)(script)->task.parent)
 
-// Script command opcodes, the byte at +0xA7 of a command record; record_dispatch
-// runs them. Names follow their handlers.
-enum RecordCmd
-{
-    RCMD_RESET_CURSOR = 0x00,
-    RCMD_RESTORE_OBJ_WORD0 = 0x01,
-    RCMD_SET_OBJ_WORD0_SAVED = 0x02,
-    RCMD_SET_OBJ_WORD9C_FLAG = 0x03,
-    RCMD_SET_VALUE = 0x04,
-    RCMD_SET_NEXT_FLAG4 = 0x05,
-    RCMD_FIND_RECORD = 0x06,
-    RCMD_RESET_NEXT_RECORD = 0x07,
-    RCMD_OBJ_SETUP_GLOBAL = 0x09,
-    RCMD_START_MOVE = 0x0D,
-    RCMD_OBJECT_OP_CUR = 0x10,
-    RCMD_SET_POS_FOR_CURRENT = 0x11,
-    RCMD_OBJ_OP_AE49 = 0x12,
-    RCMD_SET_OBJ_FLAGS_LIST2 = 0x13,
-    RCMD_SET_OBJECT_FLAGS_LIST = 0x14,
-    RCMD_DRAW_TEXT_ITEM_RAW = 0x15,
-    RCMD_DRAW_TEXT_ITEM = 0x16,
-    RCMD_PLACE_SPRITE = 0x17,
-    RCMD_BRANCH_IF_STATE_BIT = 0x18,
-    RCMD_MAP_RECTS = 0x19,
-    RCMD_BUMP_OR_BRANCH = 0x1A,
-    RCMD_COPY_IF_SLOT_BIT = 0x1C,
-    RCMD_STORE_IF_TEXT_BYTE = 0x1D,
-    RCMD_SET_VAR_FROM_TEXT_BYTE = 0x1E,
-    RCMD_SET_TEXT_WINDOW_32 = 0x1F,
-    RCMD_CLEAR_LIST_ENTRY = 0x20,
-    RCMD_AUX_ENTRY = 0x21,
-    RCMD_BRANCH_IF_LIST_ENTRY = 0x22,
-    RCMD_SLOT_TARGET = 0x23,
-    RCMD_SET_SLOT_PARAM = 0x24,
-    RCMD_SLOT_VALUE = 0x25,
-    RCMD_SET_RAMP0_IF_ZERO = 0x26,
-    RCMD_CUR_OBJ_BBF8 = 0x27,
-    RCMD_SET_CUR_OBJ_29 = 0x28,
-    RCMD_SET_CUR_OBJ_26_27 = 0x29,
-    RCMD_APPLY_OBJ_MODE = 0x2A,
-    RCMD_STORE_OBJ_BYTE_TO_VAR = 0x2B,
-    RCMD_LIST_TOGGLE = 0x2C,
-    RCMD_LATCH_WHEN_READY = 0x2F,
-    RCMD_UPDATE_OBJ_COUNTERS = 0x31,
-    RCMD_SET_OBJ_FLAG = 0x32,
-    RCMD_STORE_OBJ_FIELD = 0x33,
-    RCMD_UPDATE_AND_STORE = 0x34,
-    RCMD_READ_STORE = 0x35,
-    RCMD_BINARY_OP = 0x36,
-    RCMD_SET_SHADOW_BITS = 0x37,
-    RCMD_SET_KEY_MODE_BITS = 0x38,
-    RCMD_SET_VAR_FROM_KEY_GROUP = 0x39,
-    RCMD_SET_VAR_FROM_KEYS = 0x3A,
-    RCMD_COPY_ON_KEY_MATCH_B = 0x3B,
-    RCMD_COPY_ON_KEY_MATCH_A = 0x3C,
-    RCMD_CALL_B0C0 = 0x3D,
-    RCMD_COPY_IF_CMP_MATCH = 0x3F,
-    RCMD_RANDOM_OBJ_PLACEMENT = 0x41,
-    RCMD_PICK_RANDOM_ENTRY = 0x42,
-    RCMD_PUSH_OBJ_ENTRY = 0x43,
-    RCMD_POP_OBJ_ENTRY = 0x44,
-    RCMD_COUNTER_STEP_AND_BRANCH = 0x45,
-    RCMD_SET_OBJ_WORD_98 = 0x46,
-    RCMD_SET_OBJ_IF_CMP = 0x47,
-    RCMD_DISPATCH_OBJ_MODE_CALL = 0x48,
-    RCMD_REQUEST_IF_IDLE = 0x49,
-    RCMD_SET_VAR_LANG = 0x4A,
-    RCMD_SLOT_VALUE_BY_KIND = 0x4D,
-    RCMD_SLOT_OP = 0x4E,
-    RCMD_SET_SLOT_FLAG = 0x4F,
-    RCMD_SLOT_FIELD = 0x50,
-    RCMD_START_MOVE_LIST = 0x51,
-    RCMD_SET_POSITION = 0x52,
-    RCMD_PLACE_OBJ_FLAGS3 = 0x53,
-    RCMD_PLACE_OBJ_SYNC = 0x54,
-    RCMD_PLACE_OBJECT = 0x55,
-    RCMD_PLACE_SLOT_FLAGS = 0x56,
-    RCMD_SET_KEY_IGNORE_MASK = 0x57,
-    RCMD_PUSH_HANDLE = 0x58,
-    RCMD_LATCH_WHEN_FREE = 0x59,
-    RCMD_SET_MODE_1 = 0x5A,
-    RCMD_LIST_MODE = 0x5B,
-};
-
 // Runs one frame of a script owner: counts its threads' waits down, runs the main thread unless it
 // is paused or waiting on a timer, then every slot thread that isn't paused or waiting (curSlot tells
 // the script whose it is), and steps the text layer. When the owner keeps its own slot objects, each
 // of the 4 text box sprites that follows one is moved onto it (raised by its height).
-void owner_step(struct MenuScript *owner)
+void menu_script_update(struct MenuScript *owner)
 {
     struct MenuScriptState *state = owner->state;
     u8 *cur = &state->curThread;
@@ -129,12 +46,12 @@ void owner_step(struct MenuScript *owner)
     s16 i;
 
     state->handlesBusy = 0;
-    owner_tick_records(owner);
+    menu_script_update_waits(owner);
     *cur = 0;
     thread = state->threads;
     if ((thread->flags & (SCRIPT_PAUSED | SCRIPT_WAIT_TIMER)) == 0)
     {
-        run_record(owner, thread);
+        menu_script_run_thread(owner, thread);
     }
     *cur = *cur + 1;
     thread++;
@@ -144,7 +61,7 @@ void owner_step(struct MenuScript *owner)
         if ((thread->flags & (SCRIPT_WAIT_MOVE | SCRIPT_PAUSED | SCRIPT_WAIT_TIMER | SCRIPT_WAIT_ANIM)) == 0)
         {
             owner->state->vars[SCRIPT_VAR(MENU_VAR_SLOT)] = *cur - 1;
-            run_record(owner, thread);
+            menu_script_run_thread(owner, thread);
         }
         thread++;
         *cur = *cur + 1;
@@ -175,7 +92,7 @@ void owner_step(struct MenuScript *owner)
     }
 }
 
-void text_bubble_show_at(struct MenuScript *owner, s32 x, s32 y, u32 text)
+void menu_script_speech_box_at(struct MenuScript *owner, s32 x, s32 y, u32 text)
 {
     s16 tailX;
     u32 flags;
@@ -204,25 +121,26 @@ void text_bubble_show_at(struct MenuScript *owner, s32 x, s32 y, u32 text)
     TEXT_BOX_OPEN_WORD_FLAGS(owner->text, 4, (s16)x, (s16)y, cols, 3, (u16)tailOfs, flags, 0, (u8 **)text);
 }
 
-extern const u8 gOwnerEntryTag[];
-extern const u8 gOwnerAuxTag[];
+extern const u8 gHeapTagMenuText[];
+extern const u8 gHeapTagMenuEmotes[];
 
 /* Sets up the script's text: a text holder (VRAM destination vramAddr, textSize bytes, mode 0xA) with its
  * BG layer (layer, pal, gfx), and the sprites shown over it. Unless keep_slots is set, the screen's 12 slot
  * objects belong to the script and are cleared. Returns the holder's record chain. */
-struct TileHeap *owner_init_entry(struct MenuScript *owner, u8 layer, u8 pal, u32 vramAddr, u32 textSize,
-                                  void *gfx, u16 bgArg, u32 timerTile, u8 timerPalette, u8 keep_slots)
+struct TileHeap *menu_script_init_text(struct MenuScript *owner, u8 layer, u8 pal, u32 vramAddr, u32 textSize,
+                                       void *gfx, u16 bgArg, u32 timerTile, u8 timerPalette, u8 keep_slots)
 {
     struct MenuScriptState *state = owner->state;
     struct TextLayer *text;
 
     gScreenTimer->tile = timerTile;
     gScreenTimer->palette = timerPalette;
-    text = text_layer_init(heap_new(sizeof(struct TextLayer), 0, gOwnerEntryTag, 0), vramAddr, textSize, 0xA);
+    text =
+        text_layer_init(heap_new(sizeof(struct TextLayer), 0, gHeapTagMenuText, 0), vramAddr, textSize, 0xA);
     owner->text = text;
     text_layer_set_bg(text, layer, pal, gfx, 2, bgArg, &state->vars[SCRIPT_VAR(52)], NULL, NULL);
     owner->text->state->flags.bits.keepMap = 0;
-    owner->slotTable = emotes_init(heap_new(sizeof(struct Emotes), 0, gOwnerAuxTag, 0));
+    owner->slotTable = emotes_init(heap_new(sizeof(struct Emotes), 0, gHeapTagMenuEmotes, 0));
     owner->state->ownSlots = keep_slots == 0;
     if (keep_slots == 0)
     {
@@ -243,7 +161,7 @@ struct TileHeap *owner_init_entry(struct MenuScript *owner, u8 layer, u8 pal, u3
 
 /* Counts a script owner's thread waits down by one frame: the main thread's timer, then for each of
  * the 12 slot threads that isn't paused, its tween, slot animation timer and timer waits. */
-void owner_tick_records(struct MenuScript *owner)
+void menu_script_update_waits(struct MenuScript *owner)
 {
     s16 i;
     struct ScriptThread *thread;
@@ -255,7 +173,7 @@ void owner_tick_records(struct MenuScript *owner)
     {
         if ((thread->flags & SCRIPT_WAIT_TIMER) != 0)
         {
-            tick_obj_timer(owner->ctx, thread);
+            thread_count_wait(owner->ctx, thread);
         }
         i--;
         thread++;
@@ -268,15 +186,15 @@ void owner_tick_records(struct MenuScript *owner)
         {
             if ((*flags & SCRIPT_WAIT_MOVE) != 0)
             {
-                toggle_on_motion_done(owner, thread, i);
+                menu_script_step_move(owner, thread, i);
             }
             if ((*flags & SCRIPT_WAIT_ANIM) != 0)
             {
-                tick_slot_timer(owner, thread, i);
+                menu_script_count_anim(owner, thread, i);
             }
             if ((*flags & SCRIPT_WAIT_TIMER) != 0)
             {
-                tick_obj_timer(owner->ctx, thread);
+                thread_count_wait(owner->ctx, thread);
             }
         }
         i++;
@@ -288,7 +206,7 @@ void owner_tick_records(struct MenuScript *owner)
 /* Resets a script owner: when it keeps its own 12 slot objects, destroys each one's sprite node
  * (sprite_delete) and resets the slot (scale 0x100, enabled); then clears the params and the
  * script variables (through curSlot and bgArg998) and the mode. */
-void owner_reset(struct MenuScript *owner)
+void menu_script_reset(struct MenuScript *owner)
 {
     u8 *slot;
     s16 count;
@@ -319,8 +237,8 @@ void owner_reset(struct MenuScript *owner)
 
 /* Saves the settings of a slot's sprite (depth, animSpeed and the four priorities) in
  * its entry, or the defaults when the slot has no sprite yet, so that they survive the
- * sprite being set up again; slot_store_object writes them back. */
-void slot_load_object(struct MenuScript *owner, u8 index)
+ * sprite being set up again; menu_slot_restore_sprite writes them back. */
+void menu_slot_save_sprite(struct MenuScript *owner, u8 index)
 {
     struct TweenEntry *entry = &SCRIPT_SCREEN(owner)->tweens[index];
     struct Sprite *sprite = entry->sprite;
@@ -345,8 +263,8 @@ void slot_load_object(struct MenuScript *owner, u8 index)
     }
 }
 
-/* Writes the sprite settings saved in slot entry idx (see slot_load_object) back into its sprite. */
-void slot_store_object(struct MenuScript *owner, u8 idx)
+/* Writes the sprite settings saved in slot entry idx (see menu_slot_save_sprite) back into its sprite. */
+void menu_slot_restore_sprite(struct MenuScript *owner, u8 idx)
 {
     struct TweenEntry *entry = &SCRIPT_SCREEN(owner)->tweens[idx];
     struct Sprite *node = entry->sprite;
@@ -363,7 +281,7 @@ void slot_store_object(struct MenuScript *owner, u8 idx)
  * a queued script was started in its place (the thread waits on nothing else). Otherwise the thread
  * stops (flags 0, unless it still waits on something) and 1 is returned. At the end it unpauses its
  * caller if SCRIPT_RESUME_CALLER asks for it; the main thread ending also clears mode9A1 unless it's 1. */
-u8 record_advance(struct MenuScript *owner, struct ScriptThread *thread)
+u8 menu_script_next_command(struct MenuScript *owner, struct ScriptThread *thread)
 {
     struct MenuScriptState *state;
     u32 waits;
@@ -406,167 +324,167 @@ u8 record_advance(struct MenuScript *owner, struct ScriptThread *thread)
 // Runs the decoded command of a script record (opcode at +0xA7, arguments in args) by
 // calling its handler. Returns the handler's result: 0 stops the record for this frame,
 // nonzero keeps running it. Unknown opcodes are skipped (1).
-s8 record_dispatch(struct MenuScript *owner, struct ScriptThread *thread, u32 *args)
+s8 menu_script_run_command(struct MenuScript *owner, struct ScriptThread *thread, u32 *args)
 {
     switch (thread->command)
     {
-    case RCMD_RESET_CURSOR:
-        return reset_cursor(owner->ctx, thread);
-    case RCMD_RESTORE_OBJ_WORD0:
-        return restore_obj_word0(owner->ctx, thread);
-    case RCMD_SET_OBJ_WORD0_SAVED:
-        return set_obj_word0_saved(owner->ctx, thread, args);
-    case RCMD_SET_OBJ_WORD9C_FLAG:
-        return set_obj_word9c_flag(owner->ctx, thread, args);
-    case RCMD_SET_VALUE:
-        return cmd_set_value(owner, thread, args, owner->state->curThread);
-    case RCMD_SET_NEXT_FLAG4:
-        return cmd_set_next_flag4(owner, thread, args);
-    case RCMD_FIND_RECORD:
-        return cmd_find_record(owner, thread, args, owner->state->curThread);
-    case RCMD_RESET_NEXT_RECORD:
-        return cmd_reset_next_record(owner, thread, args);
-    case RCMD_OBJ_SETUP_GLOBAL:
-        return cmd_obj_setup_global(owner, thread, args);
-    case RCMD_START_MOVE:
-        return cmd_start_move(owner, thread, args);
-    case RCMD_OBJECT_OP_CUR:
-        return cmd_object_op_cur(owner, thread, args);
-    case RCMD_SET_POS_FOR_CURRENT:
-        return cmd_set_pos_for_current(owner, thread, args);
-    case RCMD_OBJ_OP_AE49:
-        return cmd_obj_op_ae49(owner, thread, args);
-    case RCMD_SET_OBJ_FLAGS_LIST2:
-        return cmd_set_obj_flags_list2(owner, thread, args);
-    case RCMD_SET_OBJECT_FLAGS_LIST:
-        return cmd_set_object_flags_list(owner, thread, args);
-    case RCMD_DRAW_TEXT_ITEM_RAW:
-        return draw_text_item_raw(owner->ctx, owner->text, thread, (struct TextItemRec *)args);
-    case RCMD_PLACE_SPRITE:
-        return cmd_place_sprite(owner, owner->text, thread, args);
-    case RCMD_DRAW_TEXT_ITEM:
+    case CMD_END:
+        return cmd_end(owner->ctx, thread);
+    case CMD_RETURN:
+        return cmd_return(owner->ctx, thread);
+    case CMD_BRANCH_OR_CALL:
+        return cmd_branch_or_call(owner->ctx, thread, args);
+    case CMD_WAIT:
+        return cmd_wait(owner->ctx, thread, args);
+    case CMD_START_SCRIPT:
+        return cmd_menu_start_slot_script(owner, thread, args, owner->state->curThread);
+    case CMD_PAUSE_SCRIPT:
+        return cmd_menu_pause_slot_script(owner, thread, args);
+    case CMD_WAIT_SCRIPT:
+        return cmd_menu_wait_slot_script(owner, thread, args, owner->state->curThread);
+    case CMD_STOP_SCRIPT:
+        return cmd_menu_stop_slot_script(owner, thread, args);
+    case CMD_START_THREAD:
+        return cmd_menu_start_side_script(owner, thread, args);
+    case CMD_MOVE_IN_DIRECTION:
+        return cmd_menu_own_move_in_direction(owner, thread, args);
+    case CMD_PLAY_ANIM:
+        return cmd_menu_own_play_anim(owner, thread, args);
+    case CMD_SHOW_ANIM:
+        return cmd_menu_own_show_anim(owner, thread, args);
+    case CMD_OTHER_PLAY_ANIM:
+        return cmd_menu_slot_play_anim(owner, thread, args);
+    case CMD_OTHER_SHOW_ANIM:
+        return cmd_menu_slot_show_anim(owner, thread, args);
+    case CMD_OTHER_SHOW_FRAME:
+        return cmd_menu_slot_show_frame(owner, thread, args);
+    case CMD_TEXT_BOX_AT:
+        return cmd_text_box_at(owner->ctx, owner->text, thread, (struct TextItemRec *)args);
+    case CMD_SPEECH_BOX:
+        return cmd_menu_speech_box(owner, owner->text, thread, args);
+    case CMD_TEXT_BOX:
         return cmd_text_box(owner->ctx, owner->text, thread, args);
-    case RCMD_BRANCH_IF_STATE_BIT:
-        return branch_if_state_bit(owner->ctx, owner->text, thread, args);
-    case RCMD_MAP_RECTS:
-        return map_rects_cmd(owner->ctx, owner->text, thread, args);
-    case RCMD_BUMP_OR_BRANCH:
-        return bump_or_branch_record(owner->ctx, owner->text, thread, args);
-    case RCMD_SET_TEXT_WINDOW_32:
-        return set_text_window_32(owner->ctx, owner->text, args);
-    case RCMD_SLOT_TARGET:
-        return slot_target_cmd(owner->ctx, thread, args);
-    case RCMD_SET_SLOT_PARAM:
-        return set_slot_param(owner->ctx, thread, args);
-    case RCMD_SLOT_VALUE:
-        return slot_value_cmd(owner->ctx, thread, args);
-    case RCMD_SET_RAMP0_IF_ZERO:
-        return set_ramp0_if_zero(owner->ctx, thread, args);
-    case RCMD_COPY_IF_SLOT_BIT:
-        return copy_if_slot_bit(owner->ctx, owner->text, thread, args);
-    case RCMD_STORE_IF_TEXT_BYTE:
-        return store_if_text_byte(owner->ctx, thread, args);
-    case RCMD_SET_VAR_FROM_TEXT_BYTE:
-        return set_var_from_text_byte(owner->ctx, thread, (s16 *)args, owner->state->vars);
-    case RCMD_CLEAR_LIST_ENTRY:
-        return clear_list_entry(owner->ctx, owner->slotTable, thread, args);
-    case RCMD_AUX_ENTRY:
-        return cmd_aux_entry(owner, thread, args);
-    case RCMD_BRANCH_IF_LIST_ENTRY:
-        return branch_if_list_entry(owner->ctx, owner->slotTable, thread, args);
-    case RCMD_CUR_OBJ_BBF8:
-        return cur_obj_bbf8(owner->ctx, thread, args);
-    case RCMD_SET_CUR_OBJ_29:
-        return set_cur_obj_29(owner->ctx, thread, args);
-    case RCMD_SET_CUR_OBJ_26_27:
-        return set_cur_obj_26_27(owner->ctx, thread, args);
-    case RCMD_APPLY_OBJ_MODE:
+    case CMD_WAIT_TEXT:
+        return cmd_wait_text(owner->ctx, owner->text, thread, args);
+    case CMD_CLOSE_TEXT:
+        return cmd_close_text(owner->ctx, owner->text, thread, args);
+    case CMD_TEXT_PAUSE:
+        return cmd_text_pause(owner->ctx, owner->text, thread, args);
+    case CMD_SET_CANCEL_CHOICE:
+        return cmd_set_cancel_choice(owner->ctx, owner->text, args);
+    case CMD_MUSIC:
+        return cmd_music(owner->ctx, thread, args);
+    case CMD_MUSIC_WITH_VOLUME:
+        return cmd_music_with_volume(owner->ctx, thread, args);
+    case CMD_SOUND:
+        return cmd_sound(owner->ctx, thread, args);
+    case CMD_SET_SOUND_VOLUME:
+        return cmd_set_sound_volume(owner->ctx, thread, args);
+    case CMD_BRANCH_IF_TEXT_OPEN:
+        return cmd_branch_if_text_open(owner->ctx, owner->text, thread, args);
+    case CMD_BRANCH_IF_CHOICE:
+        return cmd_branch_if_choice(owner->ctx, thread, args);
+    case CMD_SET_VAR_CHOICE:
+        return cmd_set_var_choice(owner->ctx, thread, (s16 *)args, owner->state->vars);
+    case CMD_HIDE_EMOTE:
+        return cmd_hide_emote(owner->ctx, owner->slotTable, thread, args);
+    case CMD_SHOW_EMOTE:
+        return cmd_menu_own_show_emote(owner, thread, args);
+    case CMD_WAIT_EMOTE:
+        return cmd_wait_emote(owner->ctx, owner->slotTable, thread, args);
+    case CMD_SET_TIMER_TIME:
+        return cmd_set_timer_time(owner->ctx, thread, args);
+    case CMD_SET_TIMER_DIRECTION:
+        return cmd_set_timer_direction(owner->ctx, thread, args);
+    case CMD_SET_TIMER_POS:
+        return cmd_set_timer_pos(owner->ctx, thread, args);
+    case CMD_SCREEN_TIMER:
         return cmd_screen_timer(owner->ctx, thread, args);
-    case RCMD_STORE_OBJ_BYTE_TO_VAR:
-        return store_obj_byte_to_var(owner->ctx, thread, args, owner->state->vars);
-    case RCMD_LIST_TOGGLE:
-        return cmd_list_toggle(owner, thread, args);
-    case RCMD_LATCH_WHEN_READY:
-        return cmd_latch_when_ready(owner, thread);
-    case RCMD_UPDATE_OBJ_COUNTERS:
+    case CMD_SET_VAR_TIMER:
+        return cmd_set_var_timer(owner->ctx, thread, args, owner->state->vars);
+    case CMD_FADE:
+        return cmd_menu_fade(owner, thread, args);
+    case CMD_WAIT_FADE:
+        return cmd_menu_wait_fade(owner, thread);
+    case CMD_CHANGE_BRO_STATS:
         return cmd_change_bro_stats(owner->ctx, thread, args);
-    case RCMD_SET_OBJ_FLAG:
-        return set_obj_flag(owner->ctx, thread, args);
-    case RCMD_STORE_OBJ_FIELD:
-        return cmd_store_obj_field(owner->ctx, thread, args, owner->state->vars);
-    case RCMD_UPDATE_AND_STORE:
-        return cmd_update_and_store(owner->ctx, thread, args, owner->state->vars);
-    case RCMD_READ_STORE:
-        return cmd_read_store(owner->ctx, thread, args, owner->state->vars);
-    case RCMD_BINARY_OP:
-        return binary_op_and_set_var(owner->ctx, thread, (struct BinaryOpArgs *)args, owner->state->vars,
-                                     &owner->state->localFlags, NULL);
-    case RCMD_SET_SHADOW_BITS:
-        return set_shadow_bits(owner->ctx, thread, args);
-    case RCMD_SET_VAR_FROM_KEY_GROUP:
-        return set_var_from_key_group(owner->ctx, thread, (struct KeyGroupRecord *)args, owner->state->vars);
-    case RCMD_SET_VAR_FROM_KEYS:
-        return set_var_from_keys(owner->ctx, thread, (struct VarCmd *)args, owner->state->vars);
-    case RCMD_COPY_ON_KEY_MATCH_B:
-        return copy_on_key_match_b(owner->ctx, thread, (struct KeyMatchRecord *)args);
-    case RCMD_COPY_ON_KEY_MATCH_A:
-        return copy_on_key_match_a(owner->ctx, thread, (struct KeyMatchRecord *)args);
-    case RCMD_SET_KEY_MODE_BITS:
-        return set_key_mode_bits(owner->ctx, thread, (u8 *)args);
-    case RCMD_CALL_B0C0:
-        return call_b0c0(owner->ctx, thread, (u16 *)args);
-    case RCMD_COPY_IF_CMP_MATCH:
-        return copy_if_cmp_match(owner->ctx, thread, (struct CmpMatchRecord *)args);
-    case RCMD_RANDOM_OBJ_PLACEMENT:
-        return random_obj_placement(owner->ctx, thread, (struct VarCmd *)args, owner->state->vars);
-    case RCMD_PICK_RANDOM_ENTRY:
-        return pick_random_entry(owner->ctx, thread, args);
-    case RCMD_PUSH_OBJ_ENTRY:
-        return push_obj_entry(owner->ctx, thread, args);
-    case RCMD_SET_OBJ_WORD_98:
-        return set_obj_word_98(owner->ctx, thread, args);
-    case RCMD_POP_OBJ_ENTRY:
-        return pop_obj_entry(owner->ctx, thread);
-    case RCMD_COUNTER_STEP_AND_BRANCH:
-        return counter_step_and_branch(owner->ctx, thread, (struct CounterRec *)args);
-    case RCMD_SET_OBJ_IF_CMP:
-        return set_obj_if_cmp(owner->ctx, thread, (struct CmpRecord *)args);
-    case RCMD_DISPATCH_OBJ_MODE_CALL:
-        return dispatch_obj_mode_call(owner->ctx, thread, args);
-    case RCMD_REQUEST_IF_IDLE:
-        return request_if_idle(owner->ctx, thread, args);
-    case RCMD_SET_VAR_LANG:
-        return cmd_set_var_lang(owner->ctx, thread, (struct VarCmd *)args, owner->state->vars);
-    case RCMD_SLOT_VALUE_BY_KIND:
-        return cmd_slot_value_by_kind(owner, thread, args);
-    case RCMD_SLOT_OP:
-        return cmd_slot_op(owner, thread, args);
-    case RCMD_SET_SLOT_FLAG:
-        return cmd_set_slot_flag(owner, thread, args);
-    case RCMD_SLOT_FIELD:
-        return cmd_slot_field(owner, thread, args);
-    case RCMD_START_MOVE_LIST:
-        return cmd_start_move_list(owner, thread, args);
-    case RCMD_SET_POSITION:
-        return cmd_set_position(owner, thread, args);
-    case RCMD_PLACE_OBJ_FLAGS3:
-        return cmd_place_obj_flags3(owner, thread, args);
-    case RCMD_PLACE_OBJ_SYNC:
-        return cmd_place_obj_sync(owner, thread, args);
-    case RCMD_PLACE_OBJECT:
-        return cmd_place_object(owner, thread, args);
-    case RCMD_PLACE_SLOT_FLAGS:
-        return cmd_place_slot_flags(owner, thread, args);
-    case RCMD_SET_KEY_IGNORE_MASK:
-        return set_key_ignore_mask(owner->ctx, thread, args);
-    case RCMD_PUSH_HANDLE:
-        return cmd_push_handle(owner, thread, args);
-    case RCMD_LATCH_WHEN_FREE:
-        return cmd_latch_when_free(owner, thread);
-    case RCMD_SET_MODE_1:
-        return cmd_set_mode_1(owner, thread, args);
-    case RCMD_LIST_MODE:
-        return cmd_list_mode(owner, thread, args);
+    case CMD_SET_BROS_ATTACK:
+        return cmd_set_bros_attack(owner->ctx, thread, args);
+    case CMD_SET_VAR_BRO_STAT:
+        return cmd_set_var_bro_stat(owner->ctx, thread, args, owner->state->vars);
+    case CMD_CHANGE_GOODS:
+        return cmd_change_goods(owner->ctx, thread, args, owner->state->vars);
+    case CMD_SET_VAR_GOODS:
+        return cmd_set_var_goods(owner->ctx, thread, args, owner->state->vars);
+    case CMD_SET_VAR:
+        return cmd_set_var(owner->ctx, thread, (struct BinaryOpArgs *)args, owner->state->vars,
+                           &owner->state->localFlags, NULL);
+    case CMD_PRESS_KEYS:
+        return cmd_press_keys(owner->ctx, thread, args);
+    case CMD_SET_VAR_KEYS:
+        return cmd_set_var_keys(owner->ctx, thread, (struct KeyGroupRecord *)args, owner->state->vars);
+    case CMD_SET_VAR_KEYS_FIRED:
+        return cmd_set_var_keys_fired(owner->ctx, thread, (struct VarCmd *)args, owner->state->vars);
+    case CMD_BRANCH_IF_KEYS:
+        return cmd_branch_if_keys(owner->ctx, thread, (struct KeyMatchRecord *)args);
+    case CMD_BRANCH_IF_KEYS_FIRED:
+        return cmd_branch_if_keys_fired(owner->ctx, thread, (struct KeyMatchRecord *)args);
+    case CMD_TURN_DPAD:
+        return cmd_turn_dpad(owner->ctx, thread, (u8 *)args);
+    case CMD_SET_KEY_SOUNDS:
+        return cmd_set_key_sounds(owner->ctx, thread, (u16 *)args);
+    case CMD_BRANCH_IF:
+        return cmd_branch_if(owner->ctx, thread, (struct CmpMatchRecord *)args);
+    case CMD_SET_VAR_RANDOM:
+        return cmd_set_var_random(owner->ctx, thread, (struct VarCmd *)args, owner->state->vars);
+    case CMD_BRANCH_RANDOM:
+        return cmd_branch_random(owner->ctx, thread, args);
+    case CMD_LOOP_START:
+        return cmd_loop_start(owner->ctx, thread, args);
+    case CMD_SWITCH:
+        return cmd_switch(owner->ctx, thread, args);
+    case CMD_LOOP_LEAVE:
+        return cmd_loop_leave(owner->ctx, thread);
+    case CMD_LOOP_NEXT:
+        return cmd_loop_next(owner->ctx, thread, (struct CounterRec *)args);
+    case CMD_CASE:
+        return cmd_case(owner->ctx, thread, (struct CmpRecord *)args);
+    case CMD_SYSTEM:
+        return cmd_system(owner->ctx, thread, args);
+    case CMD_RUMBLE:
+        return cmd_rumble(owner->ctx, thread, args);
+    case CMD_SET_VAR_LANGUAGE:
+        return cmd_set_var_language(owner->ctx, thread, (struct VarCmd *)args, owner->state->vars);
+    case MENU_CMD_OWN_SET_SHOWN:
+        return cmd_menu_own_set_shown(owner, thread, args);
+    case MENU_CMD_OWN_SET_VALUE:
+        return cmd_menu_own_set_value(owner, thread, args);
+    case MENU_CMD_SLOT_SET_SHOWN:
+        return cmd_menu_slot_set_shown(owner, thread, args);
+    case MENU_CMD_SLOT_SET_VALUE:
+        return cmd_menu_slot_set_value(owner, thread, args);
+    case MENU_CMD_OWN_MOVE:
+        return cmd_menu_own_move(owner, thread, args);
+    case MENU_CMD_OWN_SET_POSITION:
+        return cmd_menu_own_set_position(owner, thread, args);
+    case MENU_CMD_OWN_PLAY_SPRITE_ANIM:
+        return cmd_menu_own_play_sprite_anim(owner, thread, args);
+    case MENU_CMD_OWN_SHOW_SPRITE_ANIM:
+        return cmd_menu_own_show_sprite_anim(owner, thread, args);
+    case MENU_CMD_SLOT_PLAY_SPRITE_ANIM:
+        return cmd_menu_slot_play_sprite_anim(owner, thread, args);
+    case MENU_CMD_SLOT_SHOW_SPRITE_ANIM:
+        return cmd_menu_slot_show_sprite_anim(owner, thread, args);
+    case MENU_CMD_ALLOW_KEYS:
+        return cmd_menu_allow_keys(owner->ctx, thread, args);
+    case MENU_CMD_LOAD_SPRITE:
+        return cmd_menu_load_sprite(owner, thread, args);
+    case MENU_CMD_WAIT_UNPACKING:
+        return cmd_menu_wait_unpacking(owner, thread);
+    case MENU_CMD_RETURN:
+        return cmd_menu_return(owner, thread, args);
+    case MENU_CMD_SHOW_CURSOR:
+        return cmd_menu_show_cursor(owner, thread, args);
     default:
         return 1;
     }
@@ -578,13 +496,13 @@ struct Sprite;
 
 /*
  * Script command: starts script slot args[1] + 1 of the owner at address args[2]
- * (reset_obj_params_b sets the slot's main pair, reset_obj_params_a its alternate one).
+ * (thread_start_script sets the slot's main pair, thread_queue_script its alternate one).
  * Ops 0-1 and 4-5 also hand the running script's position to the slot and continue the
  * running script at args[2]; ops 4-7 use the alternate pair when the slot's flags bit 0
  * is set. Odd ops make the running script wait for the slot (CMD_FLAG_WAITING, slot mode 9
  * instead of 1). Returns 1 to go on with the next command, 0 while waiting.
  */
-u32 cmd_set_value(struct MenuScript *owner, struct ScriptThread *thread, u32 *args, u8 caller)
+u32 cmd_menu_start_slot_script(struct MenuScript *owner, struct ScriptThread *thread, u32 *args, u8 caller)
 {
     struct ScriptThread *slot = &(owner->state->threads + args[1])[1];
     u32 flags = SCRIPT_RUNNING;
@@ -598,27 +516,27 @@ u32 cmd_set_value(struct MenuScript *owner, struct ScriptThread *thread, u32 *ar
     {
     case 0:
     case 1:
-        reset_obj_params_b(owner->ctx, slot, thread->pc, args[2], flags, caller);
+        thread_start_script(owner->ctx, slot, thread->pc, args[2], flags, caller);
         thread->pc = args[2];
         break;
     case 2:
     case 3:
-        reset_obj_params_b(owner->ctx, slot, args[2], 0, flags, caller);
+        thread_start_script(owner->ctx, slot, args[2], 0, flags, caller);
         break;
     case 4:
     case 5:
         if (SCRIPT_THREAD_IDLE(slot))
-            reset_obj_params_b(owner->ctx, slot, thread->pc, args[2], flags, caller);
+            thread_start_script(owner->ctx, slot, thread->pc, args[2], flags, caller);
         else
-            reset_obj_params_a(owner->ctx, slot, thread->pc, args[2], flags, caller);
+            thread_queue_script(owner->ctx, slot, thread->pc, args[2], flags, caller);
         thread->pc = args[2];
         break;
     case 6:
     case 7:
         if (SCRIPT_THREAD_IDLE(slot))
-            reset_obj_params_b(owner->ctx, slot, args[2], 0, flags, caller);
+            thread_start_script(owner->ctx, slot, args[2], 0, flags, caller);
         else
-            reset_obj_params_a(owner->ctx, slot, args[2], 0, flags, caller);
+            thread_queue_script(owner->ctx, slot, args[2], 0, flags, caller);
         break;
     default:
         break;
@@ -628,7 +546,7 @@ u32 cmd_set_value(struct MenuScript *owner, struct ScriptThread *thread, u32 *ar
 
 /* Script command on the running script's slot (cur9A0 - 1): kind 0 or 1 sets the slot's flag bit 0 to
    the kind, kinds 2-4 store 0, 0xF000 or 0x8000 in the u16 at +0xE of the slot's object. Returns 1. */
-u32 cmd_slot_value_by_kind(struct MenuScript *owner, void *unused, u32 *args)
+u32 cmd_menu_own_set_shown(struct MenuScript *owner, void *unused, u32 *args)
 {
     struct Sprite *obj;
 
@@ -667,7 +585,7 @@ u32 cmd_slot_value_by_kind(struct MenuScript *owner, void *unused, u32 *args)
 // 1 sets the sprite's animSpeed from the low or high nibble, 2 counts its unkE down and 3 counts it up
 // (each taking the counter from another slot), 4 sets the height, 5 sets the sprite's priorities prio0
 // and prio1. Returns 1.
-u32 cmd_slot_op(struct MenuScript *owner, void *unused, u32 *args)
+u32 cmd_menu_own_set_value(struct MenuScript *owner, void *unused, u32 *args)
 {
     u8 slot = owner->state->curThread - 1;
     u32 op = *args++;
@@ -744,7 +662,7 @@ u32 cmd_slot_op(struct MenuScript *owner, void *unused, u32 *args)
 /* Script command on one slot of the owner's object list. args[0] is the slot index, args[1] the field:
    0 sets the slot's move speed, 1 its sprite's animation speed. In args[2], bit 6 picks the 4-bit form
    (low nibble, moved up 4 bits); without it the value is a whole byte (speed in 8.8 form). */
-u32 cmd_slot_field(struct MenuScript *owner, void *unused, u32 *args)
+u32 cmd_menu_slot_set_value(struct MenuScript *owner, void *unused, u32 *args)
 {
     u8 index = *args++;
     u32 kind = *args++;
@@ -787,18 +705,18 @@ u32 cmd_slot_field(struct MenuScript *owner, void *unused, u32 *args)
 
 /* Script command: puts an object into the given slot of the owner's list (loading it and its
    tween sprite), sets its tween animation and sprite parameters, and updates the owner's object state. */
-u32 cmd_place_object(struct MenuScript *owner, struct ScriptThread *thread, u32 *args)
+u32 cmd_menu_slot_play_sprite_anim(struct MenuScript *owner, struct ScriptThread *thread, u32 *args)
 {
     struct Sprite *sprite;
 
-    slot_load_object(owner, args[0]);
+    menu_slot_save_sprite(owner, args[0]);
     tween_set_sprite(SCRIPT_SCREEN(owner), args[0], args[1]);
     tween_set_anim(SCRIPT_SCREEN(owner), args[0], args[2], 0);
-    slot_store_object(owner, args[0]);
+    menu_slot_restore_sprite(owner, args[0]);
     sprite = SCRIPT_SCREEN(owner)->tweens[args[0]].sprite;
     sprite->flags.bits.hold = 0;
     sprite_set_flip(sprite, args[3]);
-    return flags_vars_set_obj_state(owner->ctx, thread, sprite, args[4], 0);
+    return thread_wait_for_anim(owner->ctx, thread, sprite, args[4], 0);
 }
 
 /* Script command: moves the current slot's object (cur9A0 - 1) to (data[2], data[3]) pixels, in units
@@ -807,7 +725,7 @@ u32 cmd_place_object(struct MenuScript *owner, struct ScriptThread *thread, u32 
  * pixels per frame, or with bit 0x40 set its low 4 bits in sixteenths of a pixel, and a nonzero speed
  * becomes the slot's moveSpeed; in the other modes data[4] goes to tween_move_to as it is. Sets the
  * script record's flag 2 and returns 0. */
-u32 cmd_start_move_list(struct MenuScript *owner, struct ScriptThread *thread, s32 *data)
+u32 cmd_menu_own_move(struct MenuScript *owner, struct ScriptThread *thread, s32 *data)
 {
     s32 mode = (data[1] >> 1) & 3;
     s32 relative = data[1] & 1;
@@ -835,7 +753,7 @@ u32 cmd_start_move_list(struct MenuScript *owner, struct ScriptThread *thread, s
 /* Script command: sets the current slot's position from data[1] (x) and data[2] (y). Flag bit 1
  * means the values are in tiles (centred, +8, unless bit 0 is clear); bit 0 makes the move relative
  * to the slot's previous fixed-point position. The integer part goes to the slot's object. */
-u32 cmd_set_position(struct MenuScript *owner, void *unused, u32 *data)
+u32 cmd_menu_own_set_position(struct MenuScript *owner, void *unused, u32 *data)
 {
     u8 index = owner->state->curThread - 1;
     u32 flags;
@@ -877,7 +795,7 @@ u32 cmd_set_position(struct MenuScript *owner, void *unused, u32 *data)
  * picks the frame style and the side and vertical placement; the box is moved to stay on screen.
  * Returns 1 to go on with the next command.
  */
-u32 cmd_place_sprite(struct MenuScript *owner, struct TextLayer *unused1, void *unused2, u32 *args)
+u32 cmd_menu_speech_box(struct MenuScript *owner, struct TextLayer *unused1, void *unused2, u32 *args)
 {
     s32 x;
     s32 y;
@@ -908,7 +826,7 @@ u32 cmd_place_sprite(struct MenuScript *owner, struct TextLayer *unused1, void *
 /* Script command: claims an aux slot for the current object's entry in data. When data[2] is set, the aux
    entry follows the object's position (its whole-pixel x and y, the y less its height). A data[5] of
    0xFF takes the claim kind from gEmoteDurations. */
-u32 cmd_aux_entry(struct MenuScript *owner, void *unused, u32 *data)
+u32 cmd_menu_own_show_emote(struct MenuScript *owner, void *unused, u32 *data)
 {
     u8 slot;
     u8 index = owner->state->curThread - 1;
@@ -939,7 +857,7 @@ u32 cmd_aux_entry(struct MenuScript *owner, void *unused, u32 *data)
 // Script command: waits until the list's object is busy (pause_fade_busy nonzero). Then it copies cmd[5]
 // into
 // cmd[0] and returns 0 (done). Until then it returns 1 so the script keeps waiting.
-u32 cmd_latch_when_ready(struct MenuScript *owner, struct ScriptThread *thread)
+u32 cmd_menu_wait_fade(struct MenuScript *owner, struct ScriptThread *thread)
 {
     if (pause_fade_busy(SCRIPT_SCREEN(owner)) != 0)
     {
@@ -951,7 +869,7 @@ u32 cmd_latch_when_ready(struct MenuScript *owner, struct ScriptThread *thread)
 
 /* Script command: bit 0 of args[0] picks the variant that starts the owner's list: set runs
    pause_fade_out, clear runs pause_fade_in. Always returns 1. */
-u32 cmd_list_toggle(struct MenuScript *owner, void *unused, u32 *args)
+u32 cmd_menu_fade(struct MenuScript *owner, void *unused, u32 *args)
 {
     if (*args & 1)
         pause_fade_out(SCRIPT_SCREEN(owner));
@@ -963,7 +881,7 @@ u32 cmd_list_toggle(struct MenuScript *owner, void *unused, u32 *args)
 /* Command handler. If the owner's list check (pause_menu_return_0, a placeholder that returns 0)
  * isn't 1, copies cmd[5] into cmd[0] and returns 0. Otherwise sets the owner state's mode9A1
  * to 2 and returns 1. */
-u32 cmd_set_mode2_or_latch(struct MenuScript *owner, struct ScriptThread *thread)
+u32 cmd_menu_wait_and_resume(struct MenuScript *owner, struct ScriptThread *thread)
 {
     if (pause_menu_return_0(SCRIPT_SCREEN(owner)) != 1)
     {
@@ -977,14 +895,14 @@ u32 cmd_set_mode2_or_latch(struct MenuScript *owner, struct ScriptThread *thread
 /* Script command start-move: reads x, y and h from the stream, then the mode (low 2 bits of the next word)
  * and a 16-bit speed, starts a relative tween of the current object to (x, y) in the list, and sets flag 2
  * in the command record. Returns 0. */
-u32 cmd_start_move(struct MenuScript *owner, struct ScriptThread *thread, u32 *data)
+u32 cmd_menu_own_move_in_direction(struct MenuScript *owner, struct ScriptThread *thread, u32 *data)
 {
     u32 x;
     u32 y;
     u32 h;
     u8 index = owner->state->curThread - 1;
 
-    unpack_stream_values(owner->ctx, data, &x, &y, &h);
+    script_direction_offset(owner->ctx, data, &x, &y, &h);
     data += 3;
     tween_move_to(SCRIPT_SCREEN(owner), index, data[0] & 3, 1, x, y, *(s16 *)&data[1]);
     thread->flags = thread->flags | SCRIPT_WAIT_MOVE;
@@ -993,7 +911,7 @@ u32 cmd_start_move(struct MenuScript *owner, struct ScriptThread *thread, u32 *d
 
 /* Script command: args[0] picks the list mode. 0 releases the list's slots, 1 updates its sprite objects.
  * Returns 1 to go on with the next command. */
-u32 cmd_list_mode(struct MenuScript *owner, void *unused, u32 *args)
+u32 cmd_menu_show_cursor(struct MenuScript *owner, void *unused, u32 *args)
 {
     switch (*args)
     {
@@ -1008,11 +926,11 @@ u32 cmd_list_mode(struct MenuScript *owner, void *unused, u32 *args)
 }
 
 /* Script command: sets the owner's mode9A1 to 1, then restores the saved word0 of the owner's
- * script object (at +0x1C) from rec. Returns restore_obj_word0's result. */
-u32 cmd_set_mode_1(struct MenuScript *owner, struct ScriptThread *thread, u32 *args)
+ * script object (at +0x1C) from rec. Returns cmd_return's result. */
+u32 cmd_menu_return(struct MenuScript *owner, struct ScriptThread *thread, u32 *args)
 {
     owner->state->mode = 1;
-    return (u8)restore_obj_word0(owner->ctx, thread);
+    return (u8)cmd_return(owner->ctx, thread);
 }
 
 /*
@@ -1020,7 +938,7 @@ u32 cmd_set_mode_1(struct MenuScript *owner, struct ScriptThread *thread, u32 *a
  * number of jobs waiting) and the owner has no handles pending (OwnerState.busy9A2 bit 0). Otherwise
  * the script jumps back to the position saved in rec[5] and the command returns 0 to wait.
  */
-u32 cmd_latch_when_free(struct MenuScript *owner, struct ScriptThread *thread)
+u32 cmd_menu_wait_unpacking(struct MenuScript *owner, struct ScriptThread *thread)
 {
     u32 handlesBusy = owner->state->handlesBusy;
 
@@ -1037,7 +955,7 @@ u32 cmd_latch_when_free(struct MenuScript *owner, struct ScriptThread *thread)
  * the owner's handle list (OwnerState.handles, counted in busy9A2 bits 1-7). Sets the list's busy bit.
  * Returns 0.
  */
-u32 cmd_push_handle(struct MenuScript *owner, void *unused, u32 *args)
+u32 cmd_menu_load_sprite(struct MenuScript *owner, void *unused, u32 *args)
 {
     struct MenuScriptState *state;
     u32 handle;
@@ -1053,7 +971,7 @@ u32 cmd_push_handle(struct MenuScript *owner, void *unused, u32 *args)
 /* Script command: for the slot cmd[0] in the owner's object list, keeps its current animation (the sprite's
  * unk24) and sets the tween argument to cmd[1], sets the mirror bit from cmd[2], and sets the sprite's hold
  * flag. Returns 1. */
-u32 cmd_set_object_flags_list(struct MenuScript *owner, void *unused, u32 *cmd)
+u32 cmd_menu_slot_show_frame(struct MenuScript *owner, void *unused, u32 *cmd)
 {
     tween_set_anim(SCRIPT_SCREEN(owner), cmd[0], SCRIPT_SCREEN(owner)->tweens[cmd[0]].sprite->animCount,
                    cmd[1]);
@@ -1064,7 +982,7 @@ u32 cmd_set_object_flags_list(struct MenuScript *owner, void *unused, u32 *cmd)
 
 /* Script command: starts a tween on slot cmd[0] of the owner's object list (with cmd[1] and cmd[2]), sets that slot's
  * mirror bit from cmd[3], and sets its sprite's hold flag. Returns 1. */
-u32 cmd_set_obj_flags_list2(struct MenuScript *owner, void *unused, u32 *cmd)
+u32 cmd_menu_slot_show_anim(struct MenuScript *owner, void *unused, u32 *cmd)
 {
     tween_set_anim(SCRIPT_SCREEN(owner), cmd[0], cmd[1], cmd[2]);
     sprite_set_flip(SCRIPT_SCREEN(owner)->tweens[cmd[0]].sprite, cmd[3]);
@@ -1075,7 +993,7 @@ u32 cmd_set_obj_flags_list2(struct MenuScript *owner, void *unused, u32 *cmd)
 /* Script command: sets the object in slot cmd[0] to tween animation cmd[1], sets its mirror bit from
  * cmd[2], clears its hold flag, then sets its flags state from cmd[3] and returns
  * that result (the script waits on the object when it is nonzero). */
-u32 cmd_obj_op_ae49(struct MenuScript *owner, struct ScriptThread *thread, u32 *cmd)
+u32 cmd_menu_slot_play_anim(struct MenuScript *owner, struct ScriptThread *thread, u32 *cmd)
 {
     struct Sprite *spr;
 
@@ -1083,18 +1001,18 @@ u32 cmd_obj_op_ae49(struct MenuScript *owner, struct ScriptThread *thread, u32 *
     spr = SCRIPT_SCREEN(owner)->tweens[cmd[0]].sprite;
     sprite_set_flip(spr, cmd[2]);
     spr->flags.bits.hold = 0;
-    return flags_vars_set_obj_state(owner->ctx, thread, spr, cmd[3], 0);
+    return thread_wait_for_anim(owner->ctx, thread, spr, cmd[3], 0);
 }
 
 /* Script command: loads slot cmd[0] into the owner's working object, makes sure it has a tween sprite,
    sets its tween animation (cmd[2], cmd[3]), stores the object back, then sets the sprite's b6 flag
    (cmd[4]) and bit 0x10 of byte 0x12. Returns 1. */
-u32 cmd_place_slot_flags(struct MenuScript *owner, void *unused, u32 *cmd)
+u32 cmd_menu_slot_show_sprite_anim(struct MenuScript *owner, void *unused, u32 *cmd)
 {
-    slot_load_object(owner, cmd[0]);
+    menu_slot_save_sprite(owner, cmd[0]);
     tween_set_sprite(SCRIPT_SCREEN(owner), cmd[0], cmd[1]);
     tween_set_anim(SCRIPT_SCREEN(owner), cmd[0], cmd[2], cmd[3]);
-    slot_store_object(owner, cmd[0]);
+    menu_slot_restore_sprite(owner, cmd[0]);
     sprite_set_flip(SCRIPT_SCREEN(owner)->tweens[cmd[0]].sprite, cmd[4]);
     SCRIPT_SCREEN(owner)->tweens[cmd[0]].sprite->flags.bits.hold = 1;
     return 1;
@@ -1102,7 +1020,7 @@ u32 cmd_place_slot_flags(struct MenuScript *owner, void *unused, u32 *cmd)
 
 /* Script command: sets the current slot's object to tween animation cmd[0] with argument cmd[1],
  * sets its mirror bit from cmd[2] and sets its hold flag. Returns 1. */
-u32 cmd_set_pos_for_current(struct MenuScript *owner, void *unused, u32 *cmd)
+u32 cmd_menu_own_show_anim(struct MenuScript *owner, void *unused, u32 *cmd)
 {
     u8 slot = owner->state->curThread - 1;
 
@@ -1114,7 +1032,7 @@ u32 cmd_set_pos_for_current(struct MenuScript *owner, void *unused, u32 *cmd)
 
 /* Script command: sets the current slot's object to the animation cmd[0], clears its 0x10 flag bit, sets the
  * mirror bit from cmd[1] and then sets its flags state from cmd[2]. */
-u32 cmd_object_op_cur(struct MenuScript *owner, struct ScriptThread *thread, u32 *cmd)
+u32 cmd_menu_own_play_anim(struct MenuScript *owner, struct ScriptThread *thread, u32 *cmd)
 {
     u8 slot = owner->state->curThread - 1;
     struct Sprite *spr;
@@ -1123,19 +1041,19 @@ u32 cmd_object_op_cur(struct MenuScript *owner, struct ScriptThread *thread, u32
     spr = SCRIPT_SCREEN(owner)->tweens[slot].sprite;
     spr->flags.bits.hold = 0;
     sprite_set_flip(spr, cmd[1]);
-    return flags_vars_set_obj_state(owner->ctx, thread, spr, cmd[2], 0);
+    return thread_wait_for_anim(owner->ctx, thread, spr, cmd[2], 0);
 }
 
 /* Places the current slot's object at the position and animation given by cmd[0..3]: loads it, sets up
  * its tween sprite and animation, stores it back, and sets its sprite's hold flag. Returns 1. */
-u32 cmd_place_obj_sync(struct MenuScript *owner, void *unused, u32 *cmd)
+u32 cmd_menu_own_show_sprite_anim(struct MenuScript *owner, void *unused, u32 *cmd)
 {
     u8 index = owner->state->curThread - 1;
 
-    slot_load_object(owner, index);
+    menu_slot_save_sprite(owner, index);
     tween_set_sprite(SCRIPT_SCREEN(owner), index, cmd[0]);
     tween_set_anim(SCRIPT_SCREEN(owner), index, cmd[1], cmd[2]);
-    slot_store_object(owner, index);
+    menu_slot_restore_sprite(owner, index);
     sprite_set_flip(SCRIPT_SCREEN(owner)->tweens[index].sprite, cmd[3]);
     SCRIPT_SCREEN(owner)->tweens[index].sprite->flags.bits.hold = 1;
     return 1;
@@ -1143,34 +1061,34 @@ u32 cmd_place_obj_sync(struct MenuScript *owner, void *unused, u32 *cmd)
 
 /* Script command: loads the current object into its slot, sets its tween sprite and animation,
  * clears its 0x10 flag, sets the mirror bit from cmd[2] and then sets its flags state from cmd[3]. */
-u32 cmd_place_obj_flags3(struct MenuScript *owner, struct ScriptThread *thread, u32 *cmd)
+u32 cmd_menu_own_play_sprite_anim(struct MenuScript *owner, struct ScriptThread *thread, u32 *cmd)
 {
     u8 slot = owner->state->curThread - 1;
     struct Sprite *spr;
 
-    slot_load_object(owner, slot);
+    menu_slot_save_sprite(owner, slot);
     tween_set_sprite(SCRIPT_SCREEN(owner), slot, cmd[0]);
     tween_set_anim(SCRIPT_SCREEN(owner), slot, cmd[1], 0);
-    slot_store_object(owner, slot);
+    menu_slot_restore_sprite(owner, slot);
     spr = SCRIPT_SCREEN(owner)->tweens[slot].sprite;
     spr->flags.bits.hold = 0;
     sprite_set_flip(spr, cmd[2]);
-    return flags_vars_set_obj_state(owner->ctx, thread, spr, cmd[3], 0);
+    return thread_wait_for_anim(owner->ctx, thread, spr, cmd[3], 0);
 }
 
 /* Script command: resets the global effect slot at gFieldScript + 0x1F8 with the object word cmd[1] (flags
  * 1, mask 0xFF). */
-u32 cmd_obj_setup_global(struct MenuScript *owner, void *unused, u32 *cmd)
+u32 cmd_menu_start_side_script(struct MenuScript *owner, void *unused, u32 *cmd)
 {
-    reset_obj_params_b(owner->ctx, &gFieldScript->threads[FIELD_THREAD_SIDE], cmd[1], 0, SCRIPT_RUNNING,
-                       0xFF);
+    thread_start_script(owner->ctx, &gFieldScript->threads[FIELD_THREAD_SIDE], cmd[1], 0, SCRIPT_RUNNING,
+                        0xFF);
     return 1;
 }
 
 /* Script command: for slot cmd[0] it clears the u16 at +0x148 of that slot's 0xA8-byte record and copies the
  * next record's second word into its first word. It also sets the slot sprite's animation end mode
  * to 1 (hold the last frame). Returns 1. */
-u32 cmd_reset_next_record(struct MenuScript *owner, void *unused, u32 *cmd)
+u32 cmd_menu_stop_slot_script(struct MenuScript *owner, void *unused, u32 *cmd)
 {
     u32 idx = cmd[0];
     struct ScriptThread *thread = &(&owner->state->threads[idx])[1];
@@ -1182,12 +1100,12 @@ u32 cmd_reset_next_record(struct MenuScript *owner, void *unused, u32 *cmd)
     return 1;
 }
 
-extern u8 gOwnerTypeCreateDestroy[]; /* handler table of the Owner task (Owner.type) */
-extern u8 gStateTag[];
+extern u8 gMenuScriptClass[]; /* handler table of the Owner task (Owner.type) */
+extern u8 gHeapTagMenuScriptState[];
 
 /* Script command "set slot flag": cmd[0] is the slot's index in the owner's object list, cmd[1] the
  * value for the slot's flag0 bit. */
-u32 cmd_set_slot_flag(struct MenuScript *owner, void *unused, u32 *cmd)
+u32 cmd_menu_slot_set_shown(struct MenuScript *owner, void *unused, u32 *cmd)
 {
     SCRIPT_SCREEN(owner)->tweens[cmd[0]].shown = cmd[1];
     return 1;
@@ -1196,7 +1114,7 @@ u32 cmd_set_slot_flag(struct MenuScript *owner, void *unused, u32 *cmd)
 /* Script command: looks for an active record (bit 0 of +0xA0) whose key byte (+0xA4) is `key`. args[0] == 0
  * searches only record args[1]; otherwise all 12 records of the owner's state are searched. On a hit, cmd[0]
  * gets cmd[5] and the function returns 0; otherwise it returns 1. */
-u32 cmd_find_record(struct MenuScript *owner, struct ScriptThread *thread, u32 *args, u8 key)
+u32 cmd_menu_wait_slot_script(struct MenuScript *owner, struct ScriptThread *thread, u32 *args, u8 key)
 {
     struct ScriptThread *slot = &owner->state->threads[1];
     u32 count = 12;
@@ -1223,7 +1141,7 @@ u32 cmd_find_record(struct MenuScript *owner, struct ScriptThread *thread, u32 *
 
 /* Script command: cmd[0] == 0 sets bit 4 of record cmd[1]'s u16 flags at +0x148, 1 clears it; other values
  * do nothing. Returns 1. */
-u32 cmd_set_next_flag4(struct MenuScript *owner, void *unused, u32 *cmd)
+u32 cmd_menu_pause_slot_script(struct MenuScript *owner, void *unused, u32 *cmd)
 {
     u16 flagBit = SCRIPT_PAUSED;
     struct ScriptThread *thread = &owner->state->threads[cmd[1]];
@@ -1249,26 +1167,26 @@ u32 cmd_set_next_flag4(struct MenuScript *owner, void *unused, u32 *cmd)
 /* Runs a script record while it is enabled (bit 0 of its flags at +0xA0): each step advances
    the record, decodes its next stream run into words, and dispatches it. Stops when the record
    ends or a dispatch returns 0. Returns 1 when the record ran, 0 when it's disabled. */
-u32 run_record(struct MenuScript *owner, struct ScriptThread *thread)
+u32 menu_script_run_thread(struct MenuScript *owner, struct ScriptThread *thread)
 {
     u32 words[13];
     u32 advanced;
 
     if (SCRIPT_THREAD_IDLE(thread))
         return 0;
-    while ((advanced = record_advance(owner, thread)) == 0)
+    while ((advanced = menu_script_next_command(owner, thread)) == 0)
     {
         script_fetch_command(thread, words, gGameVars, owner->state->vars, &owner->state->localFlags,
                              (u32 *)advanced);
-        if (record_dispatch(owner, thread, words) == 0)
+        if (menu_script_run_command(owner, thread, words) == 0)
             break;
     }
     return 1;
 }
 
-/* Releases the handles pushed for this owner (cmd_push_handle), then clears the handle count
+/* Releases the handles pushed for this owner (cmd_menu_load_sprite), then clears the handle count
  * and the busy bit in OwnerState.busy9A2. */
-void owner_release_handles(struct MenuScript *owner)
+void menu_script_free_sprites(struct MenuScript *owner)
 {
     s16 remaining = owner->state->handleCount;
     u32 *handle = owner->state->handles;
@@ -1288,7 +1206,7 @@ void owner_release_handles(struct MenuScript *owner)
 }
 
 /* Zeroes the owner's 13 command records (0xA8 bytes each, from owner->state) with the RAM fill routine. */
-void clear_command_records(struct MenuScript *owner)
+void menu_script_clear_threads(struct MenuScript *owner)
 {
     s16 remaining = 13;
     struct ScriptThread *thread = owner->state->threads;
@@ -1304,7 +1222,7 @@ void clear_command_records(struct MenuScript *owner)
 /* Ticks the wait of the thread for the object in owner's slot[index]: sets its sprite's animation end mode to 1
  * (hold the last frame); once the animation is done, counts the thread's waitTimer down and sets the mode back to 0
  * (loop). At zero the sprite gets its hold flag and the thread's SCRIPT_WAIT_ANIM flips. */
-void tick_slot_timer(struct MenuScript *owner, struct ScriptThread *thread, u8 index)
+void menu_script_count_anim(struct MenuScript *owner, struct ScriptThread *thread, u8 index)
 {
     struct Sprite *obj = SCRIPT_SCREEN(owner)->tweens[index].sprite;
 
@@ -1321,34 +1239,34 @@ void tick_slot_timer(struct MenuScript *owner, struct ScriptThread *thread, u8 i
 }
 
 /* Flips bit 1 of the word at +0xA0 of the script thread once the tween of object slot `slot` has finished. */
-void toggle_on_motion_done(struct MenuScript *owner, struct ScriptThread *thread, u8 slot)
+void menu_script_step_move(struct MenuScript *owner, struct ScriptThread *thread, u8 slot)
 {
     if (tween_step(SCRIPT_SCREEN(owner), slot) == 1)
         thread->flags ^= SCRIPT_WAIT_MOVE;
 }
 
-/* Returns the owner state's mode byte (mode9A1): begin_state_mode sets it to 2, and the state scripts set
+/* Returns the owner state's mode byte (mode9A1): menu_script_start sets it to 2, and the state scripts set
  * it to 1 or 2. */
-u8 state_mode(struct MenuScript *owner)
+u8 menu_script_mode(struct MenuScript *owner)
 {
     return owner->state->mode;
 }
 
 /* Stops the owner: resets it, releases its handles, and clears bit 0 of the word at +0x100 in the save
  * block (gGameVars). */
-void owner_stop(struct MenuScript *owner)
+void menu_script_stop(struct MenuScript *owner)
 {
     u32 *word;
 
-    owner_reset(owner);
-    owner_release_handles(owner);
+    menu_script_reset(owner);
+    menu_script_free_sprites(owner);
     word = &gGameVars->flags[0x700 / 32];
     *word &= -2;
 }
 
 /* When the owner keeps its own 12 slot objects (ownSlots), clears the animSpeed of each
  * one's sprite; then clears the owner's command records. */
-void clear_slot_marks(struct MenuScript *owner)
+void menu_script_freeze(struct MenuScript *owner)
 {
     if (owner->state->ownSlots)
     {
@@ -1363,38 +1281,38 @@ void clear_slot_marks(struct MenuScript *owner)
             remaining--;
         } while (remaining > 0);
     }
-    clear_command_records(owner);
+    menu_script_clear_threads(owner);
 }
 
-void owner_reset_commands(struct MenuScript *owner)
+void menu_script_clear(struct MenuScript *owner)
 {
     // Clears the owner's 13 command records, then resets its state.
-    clear_command_records(owner);
-    owner_reset(owner);
+    menu_script_clear_threads(owner);
+    menu_script_reset(owner);
 }
 
 /* Starts the owner's first thread at pc and sets the state's mode to 2. */
-void begin_state_mode(struct MenuScript *owner, u32 pc)
+void menu_script_start(struct MenuScript *owner, u32 pc)
 {
-    reset_obj_params_b(owner->ctx, &owner->state->threads[0], pc, 0, SCRIPT_RUNNING, 0xFF);
+    thread_start_script(owner->ctx, &owner->state->threads[0], pc, 0, SCRIPT_RUNNING, 0xFF);
     owner->state->mode = 2;
 }
 
 /* Clears the owner's entry rectangles: slot 4 of its entry block is cleared, then the map rects
    selected by mask 0x10 are copied. */
-void owner_clear_entries(struct MenuScript *owner)
+void menu_script_close_text(struct MenuScript *owner)
 {
     text_box_close(owner->text, 4);
     text_layer_copy_maps(owner->text, 0x10);
 }
 
-/* Destructor of the Owner task (the counterpart of owner_create): stops it, releases its aux pair,
+/* Destructor of the Owner task (the counterpart of menu_script_init): stops it, releases its aux pair,
    its object parts and its state block, points the var block's text tables back at their default
    set (0) and takes the task out of the task list. */
-void owner_destroy(struct MenuScript *owner, u32 arg)
+void menu_script_destroy(struct MenuScript *owner, u32 arg)
 {
-    owner->task.vtable = gOwnerTypeCreateDestroy;
-    owner_stop(owner);
+    owner->task.vtable = gMenuScriptClass;
+    menu_script_stop(owner);
     if (owner->slotTable != NULL)
     {
         emotes_destroy(owner->slotTable, 3);
@@ -1410,18 +1328,18 @@ void owner_destroy(struct MenuScript *owner, u32 arg)
     task_remove(&owner->task, arg);
 }
 
-/* Constructor of the Owner task (the counterpart of owner_destroy): inserts it in the task list,
+/* Constructor of the Owner task (the counterpart of menu_script_destroy): inserts it in the task list,
    allocates and clears its 0x9A8-byte state block and points the var block's text tables at
    set 2. */
-struct MenuScript *owner_create(struct MenuScript *owner, u32 prio, const u8 *tag)
+struct MenuScript *menu_script_init(struct MenuScript *owner, u32 prio, const u8 *tag)
 {
     struct MenuScriptState *state;
 
     task_insert(&owner->task, prio, tag);
-    owner->task.vtable = gOwnerTypeCreateDestroy;
+    owner->task.vtable = gMenuScriptClass;
     owner->text = NULL;
     owner->slotTable = NULL;
-    state = heap_alloc_block(1, sizeof *state, gStateTag);
+    state = heap_alloc_block(1, sizeof *state, gHeapTagMenuScriptState);
     owner->state = state;
     MEM_FILL(0, state, sizeof *state);
     set_script_commands(gGameVars, SCRIPT_COMMANDS_MENU);

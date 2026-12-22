@@ -8,7 +8,7 @@ struct FieldObj;
 struct EnemySteps;
 struct Room;
 
-/* The Boo and the Magikoopa on the map (gEntityModeDataTable 44 and 45) and the second half of the Gunner Guy,
+/* The Boo and the Magikoopa on the map (gFieldBehaviours 44 and 45) and the second half of the Gunner Guy,
  * which begins in companion_ai.c. */
 
 void boo_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);

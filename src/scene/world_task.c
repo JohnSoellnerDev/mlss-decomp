@@ -86,7 +86,7 @@ void battle_task_destroy(struct Task *task, u32 flags)
         for (obj = gWorld->layers; obj != NULL; obj = obj->next)
             actor_release(obj);
         if (gWorld->cur != NULL)
-            free_task_state(gWorld->cur, 3);
+            battle_script_destroy(gWorld->cur, 3);
         if (gWorld->battleMap != NULL)
             battle_map_destroy(gWorld->battleMap, 3);
         if (gWorld->fader != NULL)

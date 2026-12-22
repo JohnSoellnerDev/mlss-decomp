@@ -16,7 +16,7 @@ enum ScriptThreadFlags
     SCRIPT_WAIT_MOVE = 0x0002,     /* until its object's scripted move (menu: tween) ends */
     SCRIPT_PAUSED = 0x0004,        /* until the script it called ends */
     SCRIPT_RESUME_CALLER = 0x0008, /* unpause thread `caller` when the script ends */
-    SCRIPT_WAIT_TIMER = 0x0010,    /* until waitTimer runs out (tick_obj_timer) */
+    SCRIPT_WAIT_TIMER = 0x0010,    /* until waitTimer runs out (thread_count_wait) */
     SCRIPT_WAIT_ANIM = 0x0020,     /* until its object's animation has played waitTimer times */
     SCRIPT_WAIT_MOTION = 0x0040,   /* until its object's motion ends */
     SCRIPT_SUSPENDED = 0x0080,     /* its object is held: no wait counts down */
@@ -93,7 +93,7 @@ struct WatchBox
     u8 fillerD[3];
 };
 
-/* After `delay` frames, when gScriptConditions[kind] returns `expect` for it, `script` is started (set_obj_mode)
+/* After `delay` frames, when gScriptConditions[kind] returns `expect` for it, `script` is started (field_script_start_on_free)
  * and the watch is turned off. */
 struct ScriptWatch
 {
@@ -101,7 +101,7 @@ struct ScriptWatch
     u32 script;
     u8 delay;
     u8 kind;
-    u8 mode; /* on which thread, see set_obj_mode */
+    u8 mode; /* on which thread, see field_script_start_on_free */
     u8 expect : 1;
     u8 useLeader : 1; /* for entry -1: the leading bro, else the active one (room_find_able_bro) */
     u8 unkB_2 : 6;
@@ -178,7 +178,7 @@ enum ShakeMode
 struct MenuScriptState
 {
     struct ScriptThread threads[13];
-    u32 handles[32]; /* sprites made by cmd_push_handle, handleCount of them */
+    u32 handles[32]; /* sprites made by cmd_menu_load_sprite, handleCount of them */
     u32 vars[SCRIPT_STATE_VARS];
     u32 localFlags;
     u8 curThread;
@@ -190,7 +190,7 @@ struct MenuScriptState
     u8 filler9A4[4];
 };
 
-/* A menu script task (owner_create); its parent is the menu screen. */
+/* A menu script task (menu_script_init); its parent is the menu screen. */
 struct MenuScript
 {
     struct Task task;
@@ -204,7 +204,7 @@ struct MenuScript
 #define TEXT_VRAM_BASE(menu) ((menu)->script->text->state->bufferOffset)
 
 /* A thread of the battle scripts: the thread, its own flag variables, and the script it goes back to
- * when the one that interrupted it ends (task_slot_write). */
+ * when the one that interrupted it ends (battle_script_interrupt_part). */
 struct BattleThread
 {
     struct ScriptThread thread;
@@ -257,18 +257,18 @@ struct BattleScript
 {
     struct Task task;
     u8 ctx[4];
-    struct TextLayer *texts[2]; /* made by create_text_entry */
+    struct TextLayer *texts[2]; /* made by battle_script_create_text */
     struct Emotes *emotes; /* the sprites shown over the text box */
     struct BattleScriptState *state;
-    struct TextLayer *bgText; /* the text setup_bg_entry gave a BG layer */
+    struct TextLayer *bgText; /* the text battle_script_init_text_layer gave a BG layer */
 };
 
 /* The command tables of each set (enum ScriptCommandSet) */
-extern u8 *gTextExtraFlagPtrs[];
-extern u8 *gTextCountPtrs[];
-extern u8 *gTextKindPtrs[];
-extern u8 *gTextModePtrs[];
-extern u16 *gTextHalfPtrs[];
+extern u8 *gScriptHasExtraArg[];
+extern u8 *gScriptArgCounts[];
+extern u8 *gScriptArgWidths[];
+extern u8 *gScriptArgSigned[];
+extern u16 *gScriptFirstArgs[];
 
 enum ScriptCommandSet
 {
@@ -280,11 +280,11 @@ enum ScriptCommandSet
 /* Makes the scripts read their commands with the tables of command set `set`. */
 static inline void set_script_commands(struct GameVars *vars, u32 set)
 {
-    vars->cmdHasExtraArg = gTextExtraFlagPtrs[set];
-    vars->cmdArgCount = gTextCountPtrs[set];
-    vars->cmdArgWidth = gTextKindPtrs[set];
-    vars->cmdArgSigned = gTextModePtrs[set];
-    vars->cmdFirstArg = gTextHalfPtrs[set];
+    vars->cmdHasExtraArg = gScriptHasExtraArg[set];
+    vars->cmdArgCount = gScriptArgCounts[set];
+    vars->cmdArgWidth = gScriptArgWidths[set];
+    vars->cmdArgSigned = gScriptArgSigned[set];
+    vars->cmdFirstArg = gScriptFirstArgs[set];
 }
 
 #endif // GUARD_STRUCT_SCRIPT_H

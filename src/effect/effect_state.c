@@ -156,7 +156,7 @@ s8 cmd_show_speech_box(struct ScriptTask *owner, void *unused, u32 *args)
 
 /* Script command: shows sprite record args[1] at (args[3], args[4]) for args[5] frames (0xFF: the
  * record's usual time). With args[2] set it stays above the head of entity args[0]. */
-s8 cmd_show_slot_sprite(struct ScriptTask *owner, void *unused, u32 *args)
+s8 cmd_show_emote(struct ScriptTask *owner, void *unused, u32 *args)
 {
     s32 offsetX;
     s32 offsetY;
@@ -654,11 +654,11 @@ struct FieldScript *field_script_init(struct FieldScript *script, u32 inCharge, 
 
     gFieldScript = heap_alloc_block(1, sizeof(struct FieldScriptState), gHeapTagFieldScript);
     MEM_FILL(0, gFieldScript, sizeof(struct FieldScriptState));
-    gGameVars->cmdHasExtraArg = gTextExtraFlagPtrs[SCRIPT_COMMANDS_FIELD];
-    gGameVars->cmdArgCount = gTextCountPtrs[SCRIPT_COMMANDS_FIELD];
-    gGameVars->cmdArgWidth = gTextKindPtrs[SCRIPT_COMMANDS_FIELD];
-    gGameVars->cmdArgSigned = gTextModePtrs[SCRIPT_COMMANDS_FIELD];
-    gGameVars->cmdFirstArg = gTextHalfPtrs[SCRIPT_COMMANDS_FIELD];
+    gGameVars->cmdHasExtraArg = gScriptHasExtraArg[SCRIPT_COMMANDS_FIELD];
+    gGameVars->cmdArgCount = gScriptArgCounts[SCRIPT_COMMANDS_FIELD];
+    gGameVars->cmdArgWidth = gScriptArgWidths[SCRIPT_COMMANDS_FIELD];
+    gGameVars->cmdArgSigned = gScriptArgSigned[SCRIPT_COMMANDS_FIELD];
+    gGameVars->cmdFirstArg = gScriptFirstArgs[SCRIPT_COMMANDS_FIELD];
 
     gFieldText = NULL;
     gFieldEmotes = NULL;
@@ -699,7 +699,7 @@ void field_script_update(struct FieldScript *script)
         (*curThread)++;
         thread++;
     } while (*curThread <= FIELD_THREAD_EVENT_2);
-    update_owner_objects(script->base);
+    field_script_update_objects(script->base);
     field_script_step_shake(script);
     field_script_step_motions(script);
     if (gFieldText->state->openBoxes != 0)
@@ -802,15 +802,15 @@ void field_script_start_room(struct FieldScript *script, u32 pc)
     {
         struct FieldObj *obj = *entry;
 
-        reset_obj_params_b(script->base->ctx, &(*entry)->ai.thread, (*entry)->defWord0, 0, SCRIPT_RUNNING,
-                           0xFF);
+        thread_start_script(script->base->ctx, &(*entry)->ai.thread, (*entry)->defWord0, 0, SCRIPT_RUNNING,
+                            0xFF);
         entry++;
         left--;
     }
     vtbl = script->base->task.vtable;
     vtbl->run((u8 *)script->base + vtbl->thisOffset);
-    reset_obj_params_b(script->base->ctx, &gFieldScript->threads[FIELD_THREAD_ROOM], pc, 0, SCRIPT_RUNNING,
-                       0xFF);
+    thread_start_script(script->base->ctx, &gFieldScript->threads[FIELD_THREAD_ROOM], pc, 0, SCRIPT_RUNNING,
+                        0xFF);
 }
 
 /* cmd_start_thread kind: event thread 1, else 2 */
@@ -938,7 +938,7 @@ void field_script_update_waits(struct FieldScript *script)
         if ((*flags & SCRIPT_WAIT_SCROLL) && (u8)room_is_scrolling(SCRIPT_ROOM(script->base)) == 0)
             *flags ^= SCRIPT_WAIT_SCROLL;
         if (*flags & SCRIPT_WAIT_TIMER)
-            tick_obj_timer(script->base->ctx, thread);
+            thread_count_wait(script->base->ctx, thread);
     }
 
     room = SCRIPT_ROOM(script->base);
@@ -954,12 +954,12 @@ void field_script_update_waits(struct FieldScript *script)
             if ((objThread->flags & SCRIPT_WAIT_MOTION) && obj_jump_running(*entry) == 0)
                 objThread->flags ^= SCRIPT_WAIT_MOTION;
             if (objThread->flags & SCRIPT_WAIT_ANIM)
-                update_obj_sub_state(script->base, *entry, objThread);
+                field_script_count_anim(script->base, *entry, objThread);
             if ((objThread->flags & SCRIPT_WAIT_SCROLL) &&
                 (u8)room_is_scrolling(SCRIPT_ROOM(script->base)) == 0)
                 objThread->flags ^= SCRIPT_WAIT_SCROLL;
             if (objThread->flags & SCRIPT_WAIT_TIMER)
-                tick_obj_timer(script->base->ctx, objThread);
+                thread_count_wait(script->base->ctx, objThread);
         }
     }
 
@@ -987,7 +987,7 @@ void field_script_update_waits(struct FieldScript *script)
                              watch->expect &&
                          (obj == NULL || (!obj->ai.busy && obj->active)))
                 {
-                    set_obj_mode(script->base, obj, watch->mode, watch->script);
+                    field_script_start_on_free(script->base, obj, watch->mode, watch->script);
                     gFieldScript->watchMask &= ~(1 << i);
                     obj->ai.thread.flags &= 0xF3FF;
                 }
@@ -1206,7 +1206,7 @@ void field_script_restart_object(struct FieldScript *script, u8 idx, u32 pc)
     {
         obj_undo_override_0(obj);
     }
-    reset_obj_params_b(script->base->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
+    thread_start_script(script->base->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
 }
 
 /* Starts script `pc` on a free event thread, with `arg` in FIELD_VAR_START_ARG. */
@@ -1278,7 +1278,7 @@ void side_script_update_waits(struct FieldScript *script)
     if ((thread->flags & SCRIPT_WAIT_SCROLL) && (u8)room_is_scrolling(SCRIPT_ROOM(script->base)) == 0)
         thread->flags ^= SCRIPT_WAIT_SCROLL;
     if (thread->flags & SCRIPT_WAIT_TIMER)
-        tick_obj_timer(script->base->ctx, thread);
+        thread_count_wait(script->base->ctx, thread);
 }
 
 /* Destructor of the task that runs the side thread; flags as for field_script_destroy. */
@@ -1681,7 +1681,7 @@ s8 cmd_control_fade(struct ScriptTask *owner, void *unused, s32 *args)
 }
 
 /* Script command: waits until the running fade or wipe is over. */
-s8 cmd_wait_display(struct ScriptTask *owner, struct ScriptThread *thread)
+s8 cmd_wait_fade(struct ScriptTask *owner, struct ScriptThread *thread)
 {
     u32 result;
     if ((u8)room_fade_running(SCRIPT_ROOM(owner)) != 1)
@@ -2244,7 +2244,7 @@ s8 cmd_move_in_direction(struct ScriptTask *owner, struct FieldObj *obj, struct 
     s32 y;
     s32 z;
     s32 flags;
-    unpack_stream_values(owner->ctx, block, &x, &y, &z);
+    script_direction_offset(owner->ctx, block, &x, &y, &z);
     block += 3;
     flags = *block++;
     if ((flags & 3) == 1)

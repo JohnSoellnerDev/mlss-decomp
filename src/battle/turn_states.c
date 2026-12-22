@@ -120,7 +120,7 @@ void battle_begin_wait(struct TaskNode *task)
         }
         MEM_FILL(0x33333333, (void *)0x06017600, 0x200);
         gWorld->mode.bits.phase = 2;
-        set_cur_flags_both(1);
+        battle_raise_events(1);
         gWorld->params->fadeColour = 0;
         task->fn = turn_end;
     }
@@ -748,7 +748,7 @@ void turn_build_commands(struct TaskNode *obj)
     }
     gWorld->brosCount = (listed > tooDear) ? listed : 0;
     obj->fn = turn_bros_step_forward;
-    set_cur_flags_pending(2);
+    battle_raise_events_and_pause(2);
 }
 
 /* The bro whose turn it is steps forward, the other one back. */
@@ -771,25 +771,25 @@ void turn_bros_step_forward(struct TaskNode *owner)
         {
             if (gWorld->active == bro)
             {
-                slot_set_vec(bro->slot, bro->homeX / 0x100 + 0x12, bro->body.baseY / 0x100, 0, 1);
+                slot_set_target(bro->slot, bro->homeX / 0x100 + 0x12, bro->body.baseY / 0x100, 0, 1);
             }
             else
             {
-                slot_set_vec(bro->slot, bro->homeX / 0x100 - 0x10, bro->body.baseY / 0x100, 0, 1);
+                slot_set_target(bro->slot, bro->homeX / 0x100 - 0x10, bro->body.baseY / 0x100, 0, 1);
             }
         }
         else if (gWorld->heroes[1] != NULL)
         {
             if (gWorld->active == bro)
-                slot_set_vec(bro->slot, bro->homeX / 0x100 + 4, bro->body.baseY / 0x100, 0, 1);
+                slot_set_target(bro->slot, bro->homeX / 0x100 + 4, bro->body.baseY / 0x100, 0, 1);
             else
-                slot_set_vec(bro->slot, bro->homeX / 0x100 - 0x1E, bro->body.baseY / 0x100, 0, 1);
+                slot_set_target(bro->slot, bro->homeX / 0x100 - 0x1E, bro->body.baseY / 0x100, 0, 1);
         }
         else
         {
-            slot_set_vec(bro->slot, bro->homeX / 0x100 + 0xB, bro->body.baseY / 0x100, 0, 1);
+            slot_set_target(bro->slot, bro->homeX / 0x100 + 0xB, bro->body.baseY / 0x100, 0, 1);
         }
-        slot_set_timer(bro->slot, 4);
+        slot_set_move_time(bro->slot, 4);
         slot_start_motion(bro->slot, 0);
         if (bro->id == PART_ID_MARIO)
             sprite_set_action(&bro->body, HERO_STAND, SPRITE_MARIO_REST, 0);

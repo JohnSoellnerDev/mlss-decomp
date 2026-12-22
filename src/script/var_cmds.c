@@ -23,6 +23,7 @@
 #include "scene/scene_obj_state.h"
 #include "script/entity_cmds.h"
 #include "script/object_cmds.h"
+#include "script/script_commands.h"
 #include "system/mt19937.h"
 #include "system/ram_routines.h"
 #include "system/interwork_glue.h"
@@ -110,7 +111,7 @@ enum BinaryOp
     BINOP_BITWISE_NOT
 };
 
-/* Operators of the script's conditions (compare_op): true when `a OP b` holds. 6 and 7 are
+/* Operators of the script's conditions (script_compare): true when `a OP b` holds. 6 and 7 are
    never true. */
 enum CompareOp
 {
@@ -140,7 +141,7 @@ struct BinaryOpArgs
 /* Script command: set or clear one of a hero's 9 per-hero flags. args: 0 (anything else does
    nothing), 1 to clear or 0 to set, index 0-8 for Mario or 9-17 for Luigi. Index i is bit i % 3
    of 6-bit set i / 3 (brosJump, brosHammer, brosHand). */
-u32 set_obj_flag(void *ctx, void *unused, u32 *args)
+u32 cmd_set_bros_attack(void *ctx, void *unused, u32 *args)
 {
     struct BroStats *hero;
 
@@ -198,7 +199,7 @@ u32 set_obj_flag(void *ctx, void *unused, u32 *args)
  * var_id (when var_id >= 0). op 0 is an item or stat (group from the high bits of sel,
  * index from the low 7 bits) and op 1 is the coins (capped at 9999).
  * op 2 is a bit of gParty->flagBits. Each op has an add/set and a subtract/clear variant. */
-u32 cmd_update_and_store(void *ctx, struct ScriptThread *thread, s32 *cmd, u32 *vars)
+u32 cmd_change_goods(void *ctx, struct ScriptThread *thread, s32 *cmd, u32 *vars)
 {
     s32 var_id;
     s32 op;
@@ -341,7 +342,7 @@ u32 cmd_update_and_store(void *ctx, struct ScriptThread *thread, s32 *cmd, u32 *
    for the coins (the u16 at gParty + 0x88), else kind << 7 | slot: kinds 1-4 and 6 are count
    tables at gParty + 0xBA, 0xF2, 0xAA, 0x8A and 0x12A, kind 5 the bit flags at gParty + 0xB2.
    A count of 0xFF (empty) reads as 0. */
-u32 cmd_read_store(void *ctx, struct ScriptThread *thread, u32 *args, u32 *vars)
+u32 cmd_set_var_goods(void *ctx, struct ScriptThread *thread, u32 *args, u32 *vars)
 {
     u32 value;
     u32 varIndex = *args++;
@@ -389,7 +390,7 @@ u32 cmd_read_store(void *ctx, struct ScriptThread *thread, u32 *args, u32 *vars)
     return 1;
 }
 
-/* Arguments of counter_step_and_branch: the end of a loop */
+/* Arguments of cmd_loop_next: the end of a loop */
 struct CounterRec
 {
     u32 mode; /* bits 0-2: enum LoopStep, bits 3-4: LOOP_END_* */
@@ -413,7 +414,7 @@ enum LoopStep
 
 /* Script command: steps the innermost loop counter and compares it with a limit; if that holds, the script jumps
  * back to loopPc. */
-u32 counter_step_and_branch(void *ctx, struct ScriptThread *thread, struct CounterRec *rec)
+u32 cmd_loop_next(void *ctx, struct ScriptThread *thread, struct CounterRec *rec)
 {
     u8 *counterIdx = &thread->loopDepth;
     u8 *slot;
@@ -435,7 +436,7 @@ u32 counter_step_and_branch(void *ctx, struct ScriptThread *thread, struct Count
     {
         *counter = *counter - 1;
     }
-    cmpResult = compare_op(ctx, rec->op, rec->limit, *counter);
+    cmpResult = script_compare(ctx, rec->op, rec->limit, *counter);
     if (cmpResult != 0)
     {
         thread->pc = rec->loopPc;
@@ -464,7 +465,7 @@ u32 counter_step_and_branch(void *ctx, struct ScriptThread *thread, struct Count
 }
 
 /* Queues a script behind the thread's current one. */
-void set_obj_params_a(void *ctx, struct ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller)
+void thread_set_queued(void *ctx, struct ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller)
 {
     thread->nextPc = pc;
     thread->nextEnd = end;
@@ -473,7 +474,7 @@ void set_obj_params_a(void *ctx, struct ScriptThread *thread, u32 pc, u32 end, u
 }
 
 /* Gives the thread a script to run from pc up to end. */
-void set_obj_params_b(void *ctx, struct ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller)
+void thread_set_script(void *ctx, struct ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller)
 {
     thread->pc = pc;
     thread->end = end;
@@ -484,7 +485,7 @@ void set_obj_params_b(void *ctx, struct ScriptThread *thread, u32 pc, u32 end, u
 
 /* Drops the thread's queued script, and lets the caller of its current one go on. The two callers below pass the
  * new script instead of a thread. */
-void clear_obj_fields(void *ctx, struct ScriptThread *thread, struct ScriptThread *caller)
+void thread_clear_queued(void *ctx, struct ScriptThread *thread, struct ScriptThread *caller)
 {
     if ((thread->flags & SCRIPT_RESUME_CALLER) != 0)
     {
@@ -497,22 +498,22 @@ void clear_obj_fields(void *ctx, struct ScriptThread *thread, struct ScriptThrea
 }
 
 /* Replaces the thread's queued script. */
-void reset_obj_params_a(void *ctx, struct ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller)
+void thread_queue_script(void *ctx, struct ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller)
 {
-    clear_obj_fields(ctx, thread, (struct ScriptThread *)pc);
-    set_obj_params_a(ctx, thread, pc, end, flags, caller);
+    thread_clear_queued(ctx, thread, (struct ScriptThread *)pc);
+    thread_set_queued(ctx, thread, pc, end, flags, caller);
 }
 
 /* Starts a script in the thread, in place of what it runs and has queued. */
-void reset_obj_params_b(void *ctx, struct ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller)
+void thread_start_script(void *ctx, struct ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller)
 {
-    clear_obj_fields(ctx, thread, (struct ScriptThread *)pc);
-    set_obj_params_b(ctx, thread, pc, end, flags, caller);
+    thread_clear_queued(ctx, thread, (struct ScriptThread *)pc);
+    thread_set_script(ctx, thread, pc, end, flags, caller);
 }
 
 /* Mirrors the sprite if flip is set. With a nonzero wait its animation repeats and the script waits until it has
  * played that many times; otherwise it plays once. Returns 1 when there is nothing to wait for. */
-u8 flags_vars_set_obj_state(void *ctx, struct ScriptThread *thread, struct Sprite *sprite, u8 wait, u8 flip)
+u8 thread_wait_for_anim(void *ctx, struct ScriptThread *thread, struct Sprite *sprite, u8 wait, u8 flip)
 {
     sprite->oam.flip.x ^= flip;
     if (wait != 0)
@@ -567,7 +568,7 @@ u8 direction_octant(void *root, s32 from_x, s32 from_y, s32 to_x, s32 to_y)
 /* Turns a script command's direction and distance (args[0], args[1]) into an X/Y/Z offset:
    directions 0-7 go clockwise from -Y (0 = -Y, 2 = +X, 4 = +Y, 6 = -X, odd ones diagonal),
    8 is +Z and 9 is -Z. A nonzero args[2] scales the offset by 16. ctx isn't used. */
-void unpack_stream_values(void *ctx, u32 *args, u32 *outX, u32 *outY, u32 *outZ)
+void script_direction_offset(void *ctx, u32 *args, u32 *outX, u32 *outY, u32 *outZ)
 {
     u32 direction;
 
@@ -621,7 +622,7 @@ void unpack_stream_values(void *ctx, u32 *args, u32 *outX, u32 *outY, u32 *outZ)
 }
 
 /* Counts the thread's wait down; at 0 the script goes on. */
-void tick_obj_timer(void *ctx, struct ScriptThread *thread)
+void thread_count_wait(void *ctx, struct ScriptThread *thread)
 {
     s32 t = thread->waitTimer - 1;
 
@@ -633,7 +634,7 @@ void tick_obj_timer(void *ctx, struct ScriptThread *thread)
 }
 
 /* Evaluates a script condition: whether `a OP b` holds for the CompareOp op (1 or 0). */
-u8 compare_op(void *ctx, u32 op, u32 a, u32 b)
+u8 script_compare(void *ctx, u32 op, u32 a, u32 b)
 {
     switch ((u8)op)
     {
@@ -665,7 +666,7 @@ u8 compare_op(void *ctx, u32 op, u32 a, u32 b)
 
 /* Script command: stores the language in a script variable. There is only case 0; with another the value is left
  * unset. */
-u32 cmd_set_var_lang(void *ctx, struct ScriptThread *thread, struct VarCmd *cmd, u32 *vars)
+u32 cmd_set_var_language(void *ctx, struct ScriptThread *thread, struct VarCmd *cmd, u32 *vars)
 {
     u32 lang;
 
@@ -679,7 +680,7 @@ u32 cmd_set_var_lang(void *ctx, struct ScriptThread *thread, struct VarCmd *cmd,
 
 /* Script idle request (struct IdleRequest, read past its flag word): when the flag is 0, schedules the
    serial timer with its delay (a), frame count (b) and final state (c). Returns 1 either way. */
-u32 request_if_idle(void *ctx, void *unused, u32 *rec)
+u32 cmd_rumble(void *ctx, void *unused, u32 *rec)
 {
     u32 flag = *rec++;
 
@@ -692,7 +693,7 @@ u32 request_if_idle(void *ctx, void *unused, u32 *rec)
 
 /* Controls the rumble of the Game Boy Player as *mode_ptr says: 0 stops and resets DMA, 1-3 run the serial
  * link phases (start phase 2, clear the phase, enter phase 1). Other values do nothing. Always returns 1. */
-u32 dispatch_obj_mode_call(void *ctx, void *unused, u32 *mode_ptr)
+u32 cmd_system(void *ctx, void *unused, u32 *mode_ptr)
 {
     s32 mode = *mode_ptr;
 
@@ -715,9 +716,9 @@ u32 dispatch_obj_mode_call(void *ctx, void *unused, u32 *mode_ptr)
 }
 
 /* Script command: jumps to rec->pc if the comparison of rec->a with the switch value holds. */
-u32 set_obj_if_cmp(void *ctx, struct ScriptThread *thread, struct CmpRecord *rec)
+u32 cmd_case(void *ctx, struct ScriptThread *thread, struct CmpRecord *rec)
 {
-    if (compare_op(ctx, rec->op, rec->a, thread->switchValue))
+    if (script_compare(ctx, rec->op, rec->a, thread->switchValue))
     {
         thread->pc = rec->pc;
     }
@@ -725,7 +726,7 @@ u32 set_obj_if_cmp(void *ctx, struct ScriptThread *thread, struct CmpRecord *rec
 }
 
 /* Script command: leaves the innermost loop. */
-u32 pop_obj_entry(void *ctx, struct ScriptThread *thread)
+u32 cmd_loop_leave(void *ctx, struct ScriptThread *thread)
 {
     u8 *count = &thread->loopDepth;
 
@@ -734,15 +735,15 @@ u32 pop_obj_entry(void *ctx, struct ScriptThread *thread)
     return 1;
 }
 
-/* Script command: sets the value that the following set_obj_if_cmp commands compare. */
-u32 set_obj_word_98(void *ctx, struct ScriptThread *thread, u32 *value)
+/* Script command: sets the value that the following cmd_case commands compare. */
+u32 cmd_switch(void *ctx, struct ScriptThread *thread, u32 *value)
 {
     thread->switchValue = *value;
     return 1;
 }
 
 /* Script command: starts a loop, with its counter at *src. */
-u32 push_obj_entry(void *ctx, struct ScriptThread *thread, u32 *src)
+u32 cmd_loop_start(void *ctx, struct ScriptThread *thread, u32 *src)
 {
     *(thread->loopCounters + thread->loopDepth) = *src;
     thread->loopDepth++;
@@ -750,7 +751,7 @@ u32 push_obj_entry(void *ctx, struct ScriptThread *thread, u32 *src)
 }
 
 /* Script command: jumps to one of table[0] places at random (0: goes on). */
-u32 pick_random_entry(void *ctx, struct ScriptThread *thread, u32 *table)
+u32 cmd_branch_random(void *ctx, struct ScriptThread *thread, u32 *table)
 {
     s32 count = table[0];
     u32 rnd = mt19937_next();
@@ -765,7 +766,7 @@ u32 pick_random_entry(void *ctx, struct ScriptThread *thread, u32 *table)
 }
 
 /* Script command: stores a random number below cmd->arg in a script variable. */
-u32 random_obj_placement(void *ctx, struct ScriptThread *thread, struct VarCmd *cmd, u32 *vars)
+u32 cmd_set_var_random(void *ctx, struct ScriptThread *thread, struct VarCmd *cmd, u32 *vars)
 {
     s32 range = cmd->arg;
     u32 rnd = mt19937_next();
@@ -777,7 +778,7 @@ u32 random_obj_placement(void *ctx, struct ScriptThread *thread, struct VarCmd *
 
 /* Script command 61: sets the link key mask (gKeySoundMask, see key_sound_set_mask) from the halfword rec points
  * to. Returns 1. */
-u32 call_b0c0(void *ctx, void *unused, u16 *rec)
+u32 cmd_set_key_sounds(void *ctx, void *unused, u16 *rec)
 {
     key_sound_set_mask(*rec);
     return 1;
@@ -786,7 +787,7 @@ u32 call_b0c0(void *ctx, void *unused, u16 *rec)
 /* Script key match: tests the keys held in gSys.keys2E against rec's mask (its kind picks the
  * form of the test; rec->flag bit 0 inverts it). When the test holds, stores rec->value in *out.
  * Always returns 1. */
-u32 copy_on_key_match_a(void *ctx, struct ScriptThread *thread, struct KeyMatchRecord *rec)
+u32 cmd_branch_if_keys_fired(void *ctx, struct ScriptThread *thread, struct KeyMatchRecord *rec)
 {
     u32 held = gSys.keys[0].fired;
     u32 mask = rec->mask;
@@ -820,7 +821,7 @@ u32 copy_on_key_match_a(void *ctx, struct ScriptThread *thread, struct KeyMatchR
 /* Script command: copies rec->value to *out when the key state matches rec. rec->flag bit 1 picks the
    key word (keys28, or keys2A when flag is 0 or 1); rec->kind 0 tests that none of the masked keys is
    held, kind 1 that every key outside the mask is held; rec->flag bit 0 inverts the test. Returns 1. */
-u32 copy_on_key_match_b(void *ctx, struct ScriptThread *thread, struct KeyMatchRecord *rec)
+u32 cmd_branch_if_keys(void *ctx, struct ScriptThread *thread, struct KeyMatchRecord *rec)
 {
     u32 keys = gSys.keys[0].held;
     u32 mask;
@@ -858,7 +859,7 @@ u32 copy_on_key_match_b(void *ctx, struct ScriptThread *thread, struct KeyMatchR
 
 /* Script command: sets the variable named by cmd->var to the keys held in gSys.keys2E. ctx is unused.
    Returns 1. */
-u32 set_var_from_keys(void *ctx, struct ScriptThread *thread, struct VarCmd *cmd, u32 *vars)
+u32 cmd_set_var_keys_fired(void *ctx, struct ScriptThread *thread, struct VarCmd *cmd, u32 *vars)
 {
     set_var(vars, thread->vars, NULL, NULL, cmd->var, gSys.keys[0].fired);
     return 1;
@@ -866,7 +867,7 @@ u32 set_var_from_keys(void *ctx, struct ScriptThread *thread, struct VarCmd *cmd
 
 /* Script command: sets variable src->index to a key word picked by src->group: 0 takes keys2A, 1 takes keys28,
    any other group gives 0. Returns 1. */
-u32 set_var_from_key_group(void *ctx, struct ScriptThread *thread, struct KeyGroupRecord *src, u32 *vars)
+u32 cmd_set_var_keys(void *ctx, struct ScriptThread *thread, struct KeyGroupRecord *src, u32 *vars)
 {
     u16 keys = src->group;
 
@@ -888,7 +889,7 @@ u32 set_var_from_key_group(void *ctx, struct ScriptThread *thread, struct KeyGro
 
 /* Script command: blocks the pad keys not in *src. gSys.keyMask gets the complement of the keep mask in *src, then the keys are
  * polled. Returns 1 (done). */
-u32 set_key_ignore_mask(void *ctx, void *unused, u32 *src)
+u32 cmd_menu_allow_keys(void *ctx, void *unused, u32 *src)
 {
     struct Sys *sys = &gSys;
     u16 blocked = ~*src & 0x3FF;
@@ -899,7 +900,7 @@ u32 set_key_ignore_mask(void *ctx, void *unused, u32 *src)
 }
 
 /* Turns the d-pad by *mode quarter turns (gSys.dpadTurns). */
-u32 set_key_mode_bits(void *ctx, void *unused, u8 *mode)
+u32 cmd_turn_dpad(void *ctx, void *unused, u8 *mode)
 {
     gSys.dpadTurns = *mode;
     return 1;
@@ -908,7 +909,7 @@ u32 set_key_mode_bits(void *ctx, void *unused, u8 *mode)
 /* Script command: edits the game's key shadow words. args[0] is the operation: 0 ORs args[1] into
  * the one-frame keys (oneFrame7C), 1 ORs it into the keys the game sets (setByGame7A), 2 clears
  * those bits. Returns 1 (done). */
-u32 set_shadow_bits(void *ctx, void *unused, u32 *src)
+u32 cmd_press_keys(void *ctx, void *unused, u32 *src)
 {
     s32 op = *src++;
 
@@ -927,11 +928,11 @@ u32 set_shadow_bits(void *ctx, void *unused, u32 *src)
     return 1;
 }
 
-/* Script command: evaluates the record's comparison (compare_op on a and b). When the result equals
+/* Script command: evaluates the record's comparison (script_compare on a and b). When the result equals
  * rec->expect, stores rec->value at dest. Always returns 1 (the command is done). */
-u32 copy_if_cmp_match(void *ctx, struct ScriptThread *thread, struct CmpMatchRecord *rec)
+u32 cmd_branch_if(void *ctx, struct ScriptThread *thread, struct CmpMatchRecord *rec)
 {
-    u8 matched = compare_op(ctx, rec->op, rec->a, rec->b);
+    u8 matched = script_compare(ctx, rec->op, rec->a, rec->b);
 
     if (matched == rec->expect)
     {
@@ -942,8 +943,8 @@ u32 copy_if_cmp_match(void *ctx, struct ScriptThread *thread, struct CmpMatchRec
 
 /* Script command: applies args->op to args->value and args->operand, keeps the result in args->value
  * and stores it in script variable args->var. */
-u32 binary_op_and_set_var(void *ctx, struct ScriptThread *thread, struct BinaryOpArgs *args, u32 *vars,
-                          u32 *localFlags, u32 *threadFlags)
+u32 cmd_set_var(void *ctx, struct ScriptThread *thread, struct BinaryOpArgs *args, u32 *vars, u32 *localFlags,
+                u32 *threadFlags)
 {
     switch (args->op)
     {
@@ -993,7 +994,7 @@ u32 binary_op_and_set_var(void *ctx, struct ScriptThread *thread, struct BinaryO
 /* Script command: copies one field of a party member into a script variable. args holds the variable index,
  * the party slot and the field selector: 0 = hp, 1 = maxHp, 2 = bp, 3 = maxBp. The result is stored with
  * set_var in the variable table vars, and the command returns 1 (done). */
-u32 cmd_store_obj_field(void *ctx, struct ScriptThread *thread, u32 *args, u32 *vars)
+u32 cmd_set_var_bro_stat(void *ctx, struct ScriptThread *thread, u32 *args, u32 *vars)
 {
     u32 varIndex = *args++;
     struct BroStats *partyMember = &gParty->bros[*args++];
@@ -1020,7 +1021,7 @@ u32 cmd_store_obj_field(void *ctx, struct ScriptThread *thread, u32 *args, u32 *
 
 /* Script command: stores one part of the on-screen timer's time in script variable args[0]. args[1] picks
    it: 0 minutes, 1 seconds, 2 hundredths, 3 frames. Returns 1 (go on). */
-u32 store_obj_byte_to_var(void *ctx, struct ScriptThread *thread, u32 *args, u32 *vars)
+u32 cmd_set_var_timer(void *ctx, struct ScriptThread *thread, u32 *args, u32 *vars)
 {
     s32 field = args[1];
     switch (field)
@@ -1042,7 +1043,7 @@ u32 store_obj_byte_to_var(void *ctx, struct ScriptThread *thread, u32 *args, u32
 }
 
 /* Script command: moves the on-screen timer to (args[0], args[1]). Returns 1 (go on). */
-u32 set_cur_obj_26_27(void *ctx, void *unused, u32 *args)
+u32 cmd_set_timer_pos(void *ctx, void *unused, u32 *args)
 {
     gScreenTimer->x = *args++;
     gScreenTimer->y = *args;
@@ -1051,7 +1052,7 @@ u32 set_cur_obj_26_27(void *ctx, void *unused, u32 *args)
 
 /* Script command: starts the on-screen timer, counting up when args[0] is 0 and down otherwise. Returns 1
    (go on). */
-u32 set_cur_obj_29(void *ctx, void *unused, u32 *args)
+u32 cmd_set_timer_direction(void *ctx, void *unused, u32 *args)
 {
     if (*args == 0)
         gScreenTimer->dir = 1;
@@ -1062,7 +1063,7 @@ u32 set_cur_obj_29(void *ctx, void *unused, u32 *args)
 
 /* Script command: sets the on-screen timer to args[0] minutes, args[1] seconds and args[2] frames.
  * Returns 1 (go on). */
-u32 cur_obj_bbf8(void *ctx, void *unused, u32 *args)
+u32 cmd_set_timer_time(void *ctx, void *unused, u32 *args)
 {
     s8 *bytes = (s8 *)args;
 
@@ -1071,14 +1072,14 @@ u32 cur_obj_bbf8(void *ctx, void *unused, u32 *args)
 }
 
 /* Script command with nothing to do: returns 1 so the script moves on to the next command. */
-u32 stub_return_1_080EB624(void)
+u32 cmd_none(void)
 {
     return 1;
 }
 
 /* Script command: waits while an entry of the slot table shows a sprite over slot object *id (0x3F: any
  * object): the command is run again and returns 0. Otherwise returns 1. */
-u32 branch_if_list_entry(void *ctx, struct Emotes *table, struct ScriptThread *thread, u32 *id)
+u32 cmd_wait_emote(void *ctx, struct Emotes *table, struct ScriptThread *thread, u32 *id)
 {
     struct Emote *entry;
     s16 slot;
@@ -1097,14 +1098,14 @@ u32 branch_if_list_entry(void *ctx, struct Emotes *table, struct ScriptThread *t
 }
 
 // Hook that does nothing and reports 1 (done). Used where a callback slot only needs a "yes" answer.
-u32 stub_return_1_b(void)
+u32 cmd_none_2(void)
 {
     return 1;
 }
 
 /* Script command: clears the slot table entry that shows a sprite over slot object *id (emote_hide).
  * Always returns 1. */
-u32 clear_list_entry(void *ctx, struct Emotes *table, void *unused, u32 *id)
+u32 cmd_hide_emote(void *ctx, struct Emotes *table, void *unused, u32 *id)
 {
     struct Emote *entry;
     s16 slot;
@@ -1124,7 +1125,7 @@ u32 clear_list_entry(void *ctx, struct Emotes *table, void *unused, u32 *id)
 
 /* Sets script variable *varIndex (in the object's variable block) to the text box's selected choice
  * (gTextCursor->choice). */
-u32 set_var_from_text_byte(void *ctx, struct ScriptThread *thread, s16 *varIndex, u32 *vars)
+u32 cmd_set_var_choice(void *ctx, struct ScriptThread *thread, s16 *varIndex, u32 *vars)
 {
     set_var(vars, thread->vars, NULL, NULL, *varIndex, gTextCursor->choice);
     return 1;
@@ -1132,7 +1133,7 @@ u32 set_var_from_text_byte(void *ctx, struct ScriptThread *thread, s16 *varIndex
 
 /* Text script command: if the text box's selected choice (gTextCursor->choice) equals
    args[0], stores args[1] to *dst. Always returns 1. */
-u32 store_if_text_byte(void *ctx, struct ScriptThread *thread, u32 *args)
+u32 cmd_branch_if_choice(void *ctx, struct ScriptThread *thread, u32 *args)
 {
     if (gTextCursor->choice == args[0])
     {
@@ -1143,7 +1144,7 @@ u32 store_if_text_byte(void *ctx, struct ScriptThread *thread, u32 *args)
 
 /* Script op: if text box args[0] is open, jumps to args[1]. Always
  * returns 1. */
-u32 copy_if_slot_bit(void *ctx, struct TextLayer *text, struct ScriptThread *thread, u32 *args)
+u32 cmd_branch_if_text_open(void *ctx, struct TextLayer *text, struct ScriptThread *thread, u32 *args)
 {
     if (((text->state->openBoxes >> *args++) & 1) != 0)
     {
@@ -1154,7 +1155,7 @@ u32 copy_if_slot_bit(void *ctx, struct TextLayer *text, struct ScriptThread *thr
 
 /* Script command 0x26: when the record's leading flag word is 0, sets ramp 0's level (byte 4) and period
    (byte 0) from the record. Always returns 1. */
-u32 set_ramp0_if_zero(void *ctx, void *unused, u32 *rec)
+u32 cmd_set_sound_volume(void *ctx, void *unused, u32 *rec)
 {
     u32 flag = *rec++;
 
@@ -1169,7 +1170,7 @@ u32 set_ramp0_if_zero(void *ctx, void *unused, u32 *rec)
    op 1 stops song args[0] (or every song when it is 0), and op 2 waits while the sound args[0]
    is playing: then it is run again and returns 0. Returns 1 to carry on
    with the script. */
-u32 slot_value_cmd(void *ctx, struct ScriptThread *thread, u32 *args)
+u32 cmd_sound(void *ctx, struct ScriptThread *thread, u32 *args)
 {
     s32 op = *args++;
 
@@ -1204,7 +1205,7 @@ u32 slot_value_cmd(void *ctx, struct ScriptThread *thread, u32 *args)
  * slot's mode with volume args[2] (2: last volume) and fade frames args[1], and 2 and 3 set the
  * volume and the word of slot args[0] to level args[2], fading over frames args[1] (0: at once).
  * Returns 1 to carry on with the script. */
-u32 set_slot_param(void *ctx, void *unused, u32 *args)
+u32 cmd_music_with_volume(void *ctx, void *unused, u32 *args)
 {
     s32 op = *args++;
 
@@ -1238,7 +1239,7 @@ u32 set_slot_param(void *ctx, void *unused, u32 *args)
  * ops 2 and 3 set its level and period. Op 4 is a sub-command: 0 and 1 reset the slot, 2
  * is run again while the slot's bit is set.
  * Returns 1 to carry on with the script. */
-u32 slot_target_cmd(void *ctx, struct ScriptThread *thread, u32 *args)
+u32 cmd_music(void *ctx, struct ScriptThread *thread, u32 *args)
 {
     u32 op = *args++;
 
@@ -1281,7 +1282,7 @@ u32 slot_target_cmd(void *ctx, struct ScriptThread *thread, u32 *args)
 }
 
 /* Script command: sets the choice the cancel key takes. */
-u32 set_text_window_32(void *ctx, void *unused, u32 *arg)
+u32 cmd_set_cancel_choice(void *ctx, void *unused, u32 *arg)
 {
     gTextCursor->cancelChoice = *arg;
     return 1;
@@ -1289,7 +1290,7 @@ u32 set_text_window_32(void *ctx, void *unused, u32 *arg)
 
 /* Script command: sel 0 lets the text of box *args go on (text_box_unpause), sel 1 waits until it is paused: while
    it is not, the command is run again and returns 0. */
-u32 bump_or_branch_record(void *unused, struct TextLayer *text, struct ScriptThread *thread, u32 *args)
+u32 cmd_text_pause(void *unused, struct TextLayer *text, struct ScriptThread *thread, u32 *args)
 {
     u32 sel = *args++;
 
@@ -1312,7 +1313,7 @@ u32 bump_or_branch_record(void *unused, struct TextLayer *text, struct ScriptThr
 /* Script command: copies the map rectangles to VRAM. The argument is a slot number 0-4 (that slot's
  * rectangle is cleared, then copied); anything larger clears all active slots and copies the
  * boxes that were mapped. Ends by clearing the number of choices. */
-u32 map_rects_cmd(void *ctx, struct TextLayer *text, void *unused, u32 *slotArg)
+u32 cmd_close_text(void *ctx, struct TextLayer *text, void *unused, u32 *slotArg)
 {
     if ((s32)*slotArg <= 4)
     {
@@ -1330,7 +1331,7 @@ u32 map_rects_cmd(void *ctx, struct TextLayer *text, void *unused, u32 *slotArg)
 
 /* Script command: waits until the text of box args[0] is over: while it is not, the command is run again
    and returns 0; then it returns 1. */
-u32 branch_if_state_bit(void *ctx, struct TextLayer *text, struct ScriptThread *thread, u32 *args)
+u32 cmd_wait_text(void *ctx, struct TextLayer *text, struct ScriptThread *thread, u32 *args)
 {
     if (((text->state->busyBoxes >> *args) & 1) != 0)
     {
@@ -1341,7 +1342,7 @@ u32 branch_if_state_bit(void *ctx, struct TextLayer *text, struct ScriptThread *
 }
 
 /* Script command: draws a text, with the draw flags made from rec->style and the height looked up. */
-u32 draw_text_item_raw(void *ctx, struct TextLayer *text, void *unused, struct TextItemRec *rec)
+u32 cmd_text_box_at(void *ctx, struct TextLayer *text, void *unused, struct TextItemRec *rec)
 {
     s32 size = rec->size;
     u32 style = rec->style;
@@ -1355,7 +1356,7 @@ u32 draw_text_item_raw(void *ctx, struct TextLayer *text, void *unused, struct T
 }
 
 /* Script command: draws a text; rec->style holds the draw flags. */
-u32 text_item_draw_stored_flags(void *ctx, struct TextLayer *text, void *unused, struct TextItemRec *rec)
+u32 cmd_text_box_raw(void *ctx, struct TextLayer *text, void *unused, struct TextItemRec *rec)
 {
     text_box_open(text, rec->slot, rec->x, rec->y, (u8)(rec->size >> 8), (u8)rec->size, rec->a6,
                   (u16)rec->style, rec->sound, rec->langTable);
@@ -1363,7 +1364,7 @@ u32 text_item_draw_stored_flags(void *ctx, struct TextLayer *text, void *unused,
 }
 
 /* Script command: waits *count frames. */
-u32 set_obj_word9c_flag(void *ctx, struct ScriptThread *thread, u32 *count)
+u32 cmd_wait(void *ctx, struct ScriptThread *thread, u32 *count)
 {
     u32 result;
 
@@ -1380,8 +1381,8 @@ u32 set_obj_word9c_flag(void *ctx, struct ScriptThread *thread, u32 *count)
     return result;
 }
 
-/* Script command: jumps to record[1]. With record[0] == 1 it is a call: restore_obj_word0 returns from it. */
-u32 set_obj_word0_saved(void *ctx, struct ScriptThread *thread, u32 *record)
+/* Script command: jumps to record[1]. With record[0] == 1 it is a call: cmd_return returns from it. */
+u32 cmd_branch_or_call(void *ctx, struct ScriptThread *thread, u32 *record)
 {
     if (record[0] == 1)
     {
@@ -1392,7 +1393,7 @@ u32 set_obj_word0_saved(void *ctx, struct ScriptThread *thread, u32 *record)
 }
 
 /* Script command: returns from a call, or ends the script. */
-u32 restore_obj_word0(void *ctx, struct ScriptThread *thread)
+u32 cmd_return(void *ctx, struct ScriptThread *thread)
 {
     register u32 saved asm("r2") = thread->returnPc;
 
@@ -1409,7 +1410,7 @@ u32 restore_obj_word0(void *ctx, struct ScriptThread *thread)
 }
 
 /* Script command: ends the script. */
-u32 reset_cursor(void *ctx, struct ScriptThread *thread)
+u32 cmd_end(void *ctx, struct ScriptThread *thread)
 {
     thread->end = thread->pc;
     thread->returnPc = 0;
@@ -1418,7 +1419,7 @@ u32 reset_cursor(void *ctx, struct ScriptThread *thread)
 
 /* Runs one frame of the room's objects: first the script of each, then their tweens and what moves them: a scripted
    motion, their behaviour (ai.state) or, while the script waits for it, the camera. */
-void update_owner_objects(struct ScriptTask *owner)
+void field_script_update_objects(struct ScriptTask *owner)
 {
     struct Room *room;
     s16 count;
@@ -1494,7 +1495,7 @@ void update_owner_objects(struct ScriptTask *owner)
 
 /* Counts how often the animation the thread waits for has played. After the last time the object stops waiting: it
  * goes back to state 0 (FIELD_SCRIPT_THEN_IDLE) or to the animation it had. */
-void update_obj_sub_state(void *ctx, struct FieldObj *obj, struct ScriptThread *thread)
+void field_script_count_anim(void *ctx, struct FieldObj *obj, struct ScriptThread *thread)
 {
     if (obj->sprite->flags.bits.mode != ANIM_HOLD_LAST)
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -1518,7 +1519,7 @@ void update_obj_sub_state(void *ctx, struct FieldObj *obj, struct ScriptThread *
 /* Starts script `pc` on a thread that is free. mode: 0 the room's thread, 1 thread 3, 2 the first event thread, or,
  * when that is busy, 3 the second (only if eventsOverlap is set), 4 the thread of obj, any other: the first free one
  * of obj's, the event threads, thread 3 and the room's. */
-void set_obj_mode(struct ScriptTask *owner, struct FieldObj *obj, u8 mode, u32 pc)
+void field_script_start_on_free(struct ScriptTask *owner, struct FieldObj *obj, u8 mode, u32 pc)
 {
     struct ScriptThread *thread;
 
@@ -1526,7 +1527,7 @@ void set_obj_mode(struct ScriptTask *owner, struct FieldObj *obj, u8 mode, u32 p
     {
     case 4:
         if (obj != NULL && SCRIPT_THREAD_IDLE(&obj->ai.thread))
-            reset_obj_params_b(owner->ctx, &obj->ai.thread, pc, 0, SCRIPT_RUNNING, 0xFF);
+            thread_start_script(owner->ctx, &obj->ai.thread, pc, 0, SCRIPT_RUNNING, 0xFF);
         break;
     case 2:
         thread = &gFieldScript->threads[FIELD_THREAD_EVENT_1];
@@ -1534,7 +1535,7 @@ void set_obj_mode(struct ScriptTask *owner, struct FieldObj *obj, u8 mode, u32 p
         {
             struct Room *room;
 
-            reset_obj_params_b(owner->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
+            thread_start_script(owner->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
             room = SCRIPT_ROOM(owner);
             if (room->entries[0]->stoppedByObjs)
             {
@@ -1557,23 +1558,23 @@ void set_obj_mode(struct ScriptTask *owner, struct FieldObj *obj, u8 mode, u32 p
 
         thread = &state->threads[FIELD_THREAD_EVENT_2];
         if (SCRIPT_THREAD_IDLE(thread) && state->eventsOverlap)
-            reset_obj_params_b(owner->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
+            thread_start_script(owner->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
         break;
     }
     case 0:
         thread = &gFieldScript->threads[FIELD_THREAD_ROOM];
         if (SCRIPT_THREAD_IDLE(thread))
-            reset_obj_params_b(owner->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
+            thread_start_script(owner->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
         break;
     case 1:
         thread = &gFieldScript->threads[FIELD_THREAD_SIDE];
         if (SCRIPT_THREAD_IDLE(thread))
-            reset_obj_params_b(owner->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
+            thread_start_script(owner->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
         break;
     default:
         if (obj != NULL && SCRIPT_THREAD_IDLE(&obj->ai.thread))
         {
-            reset_obj_params_b(owner->ctx, &obj->ai.thread, pc, 0, SCRIPT_RUNNING, 0xFF);
+            thread_start_script(owner->ctx, &obj->ai.thread, pc, 0, SCRIPT_RUNNING, 0xFF);
             break;
         }
         {
@@ -1584,7 +1585,7 @@ void set_obj_mode(struct ScriptTask *owner, struct FieldObj *obj, u8 mode, u32 p
             {
                 struct Room *room;
 
-                reset_obj_params_b(owner->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
+                thread_start_script(owner->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
                 room = SCRIPT_ROOM(owner);
                 if (room->entries[0]->stoppedByObjs)
                 {
@@ -1603,7 +1604,7 @@ void set_obj_mode(struct ScriptTask *owner, struct FieldObj *obj, u8 mode, u32 p
             thread = &state->threads[FIELD_THREAD_EVENT_2];
             if (SCRIPT_THREAD_IDLE(thread) && state->eventsOverlap)
             {
-                reset_obj_params_b(owner->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
+                thread_start_script(owner->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
                 break;
             }
         }
@@ -1613,12 +1614,12 @@ void set_obj_mode(struct ScriptTask *owner, struct FieldObj *obj, u8 mode, u32 p
             thread = &state->threads[FIELD_THREAD_SIDE];
             if (SCRIPT_THREAD_IDLE(thread))
             {
-                reset_obj_params_b(owner->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
+                thread_start_script(owner->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
                 break;
             }
             thread = &state->threads[FIELD_THREAD_ROOM];
             if (SCRIPT_THREAD_IDLE(thread))
-                reset_obj_params_b(owner->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
+                thread_start_script(owner->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
         }
         break;
     }
@@ -1727,316 +1728,315 @@ u32 field_script_run_command(struct ScriptTask *owner, struct FieldObj *ent, str
 
     switch (thread->command)
     {
-    case 0:
-        return (s8)reset_cursor(owner->ctx, thread);
-    case 1:
-        return (s8)restore_obj_word0(owner->ctx, thread);
-    case 2:
-        return (s8)set_obj_word0_saved(owner->ctx, thread, args);
-    case 3:
-        return (s8)set_obj_word9c_flag(owner->ctx, thread, args);
-    case 4:
+    case CMD_END:
+        return (s8)cmd_end(owner->ctx, thread);
+    case CMD_RETURN:
+        return (s8)cmd_return(owner->ctx, thread);
+    case CMD_BRANCH_OR_CALL:
+        return (s8)cmd_branch_or_call(owner->ctx, thread, args);
+    case CMD_WAIT:
+        return (s8)cmd_wait(owner->ctx, thread, args);
+    case CMD_START_SCRIPT:
         return cmd_start_object_script(owner, ent, thread, args, gFieldScript->curThread);
-    case 5:
-        return cmd_set_clear_flag4(owner, thread, args);
-    case 6:
-        return cmd_find_slot(owner, ent, thread, args, gFieldScript->curThread,
-                             SCRIPT_ROOM(owner)->entryCount);
-    case 7:
-        return cmd_stop_move(owner, thread, args);
-    case 8:
-        return cmd_set_global_flag(owner, thread, args);
-    case 9:
+    case CMD_PAUSE_SCRIPT:
+        return cmd_pause_object_script(owner, thread, args);
+    case CMD_WAIT_SCRIPT:
+        return cmd_wait_object_script(owner, ent, thread, args, gFieldScript->curThread,
+                                      SCRIPT_ROOM(owner)->entryCount);
+    case CMD_STOP_SCRIPT:
+        return cmd_stop_object_script(owner, thread, args);
+    case CMD_ALLOW_SECOND_EVENT:
+        return cmd_allow_second_event(owner, thread, args);
+    case CMD_START_THREAD:
         return cmd_start_thread(owner, thread, args);
-    case 10:
-        return reset_state_slot_kind(owner, thread, args);
-    case 11:
-        return cmd_copy_if_flag(owner, thread, args);
-    case 12:
-        return cmd_set_var_from_flag(owner, thread, args, gFieldScript->vars);
-    case 13:
+    case CMD_STOP_THREAD:
+        return cmd_stop_thread(owner, thread, args);
+    case CMD_BRANCH_IF_THREAD_RUNS:
+        return cmd_branch_if_thread_runs(owner, thread, args);
+    case CMD_SET_VAR_THREAD_RUNS:
+        return cmd_set_var_thread_runs(owner, thread, args, gFieldScript->vars);
+    case CMD_MOVE_IN_DIRECTION:
         return cmd_move_in_direction(owner, ent, thread, args);
-    case 14:
+    case CMD_MOVE_TO:
         return cmd_move_to_entry(owner, ent, thread, args);
-    case 15:
+    case CMD_PLACE_AT:
         return cmd_place_at_entry(owner, ent, thread, args);
-    case 16:
-        return (s8)cmd_set_obj_state(owner, ent, thread, args);
-    case 17:
-        return obj_state_read_command(owner, ent, thread, args);
-    case 18:
-        return (s8)obj_state_entry_plain(owner, thread, args);
-    case 19:
-        return obj_reset_command(owner, thread, args);
-    case 20:
-        return reset_host_entry(owner, thread, args);
-    case 21:
-        return (s8)draw_text_item_raw(owner->ctx, gFieldText, thread, (struct TextItemRec *)args);
-    case 23:
+    case CMD_PLAY_ANIM:
+        return (s8)cmd_play_anim(owner, ent, thread, args);
+    case CMD_SHOW_ANIM:
+        return cmd_show_anim(owner, ent, thread, args);
+    case CMD_OTHER_PLAY_ANIM:
+        return (s8)cmd_entry_play_anim(owner, thread, args);
+    case CMD_OTHER_SHOW_ANIM:
+        return cmd_entry_show_anim(owner, thread, args);
+    case CMD_OTHER_SHOW_FRAME:
+        return cmd_entry_show_frame(owner, thread, args);
+    case CMD_TEXT_BOX_AT:
+        return (s8)cmd_text_box_at(owner->ctx, gFieldText, thread, (struct TextItemRec *)args);
+    case CMD_SPEECH_BOX:
         return cmd_show_speech_box(owner, thread, args);
-    case 22:
+    case CMD_TEXT_BOX:
         return (s8)cmd_text_box(owner->ctx, gFieldText, thread, args);
-    case 24:
-        return (s8)branch_if_state_bit(owner->ctx, gFieldText, thread, args);
-    case 25:
-        return (s8)map_rects_cmd(owner->ctx, gFieldText, thread, args);
-    case 26:
-        return (s8)bump_or_branch_record(owner->ctx, gFieldText, thread, args);
-    case 31:
-        return (s8)set_text_window_32(owner->ctx, gFieldText, args);
-    case 27:
+    case CMD_WAIT_TEXT:
+        return (s8)cmd_wait_text(owner->ctx, gFieldText, thread, args);
+    case CMD_CLOSE_TEXT:
+        return (s8)cmd_close_text(owner->ctx, gFieldText, thread, args);
+    case CMD_TEXT_PAUSE:
+        return (s8)cmd_text_pause(owner->ctx, gFieldText, thread, args);
+    case CMD_SET_CANCEL_CHOICE:
+        return (s8)cmd_set_cancel_choice(owner->ctx, gFieldText, args);
+    case CMD_SCROLL_TEXT:
         text_layer_scroll_start(gFieldText, args[0], args[1], args[2], args[3]);
         break;
-    case 35:
-        return (s8)slot_target_cmd(owner->ctx, thread, args);
-    case 36:
-        return (s8)set_slot_param(owner->ctx, thread, args);
-    case 37:
-        return (s8)slot_value_cmd(owner->ctx, thread, args);
-    case 38:
-        return (s8)set_ramp0_if_zero(owner->ctx, thread, args);
-    case 28:
-        return (s8)copy_if_slot_bit(owner->ctx, gFieldText, thread, args);
-    case 29:
-        return (s8)store_if_text_byte(owner->ctx, thread, args);
-    case 30:
-        return (s8)set_var_from_text_byte(owner->ctx, thread, (s16 *)args, gFieldScript->vars);
-    case 32:
-        return (s8)clear_list_entry(owner->ctx, gFieldEmotes, thread, args);
-    case 33:
-        return cmd_show_slot_sprite(owner, thread, args);
-    case 34:
-        return (s8)branch_if_list_entry(owner->ctx, gFieldEmotes, thread, args);
-    case 39:
-        return (s8)cur_obj_bbf8(owner->ctx, thread, args);
-    case 40:
-        return (s8)set_cur_obj_29(owner->ctx, thread, args);
-    case 41:
-        return (s8)set_cur_obj_26_27(owner->ctx, thread, args);
-    case 42:
+    case CMD_MUSIC:
+        return (s8)cmd_music(owner->ctx, thread, args);
+    case CMD_MUSIC_WITH_VOLUME:
+        return (s8)cmd_music_with_volume(owner->ctx, thread, args);
+    case CMD_SOUND:
+        return (s8)cmd_sound(owner->ctx, thread, args);
+    case CMD_SET_SOUND_VOLUME:
+        return (s8)cmd_set_sound_volume(owner->ctx, thread, args);
+    case CMD_BRANCH_IF_TEXT_OPEN:
+        return (s8)cmd_branch_if_text_open(owner->ctx, gFieldText, thread, args);
+    case CMD_BRANCH_IF_CHOICE:
+        return (s8)cmd_branch_if_choice(owner->ctx, thread, args);
+    case CMD_SET_VAR_CHOICE:
+        return (s8)cmd_set_var_choice(owner->ctx, thread, (s16 *)args, gFieldScript->vars);
+    case CMD_HIDE_EMOTE:
+        return (s8)cmd_hide_emote(owner->ctx, gFieldEmotes, thread, args);
+    case CMD_SHOW_EMOTE:
+        return cmd_show_emote(owner, thread, args);
+    case CMD_WAIT_EMOTE:
+        return (s8)cmd_wait_emote(owner->ctx, gFieldEmotes, thread, args);
+    case CMD_SET_TIMER_TIME:
+        return (s8)cmd_set_timer_time(owner->ctx, thread, args);
+    case CMD_SET_TIMER_DIRECTION:
+        return (s8)cmd_set_timer_direction(owner->ctx, thread, args);
+    case CMD_SET_TIMER_POS:
+        return (s8)cmd_set_timer_pos(owner->ctx, thread, args);
+    case CMD_SCREEN_TIMER:
         return (s8)cmd_screen_timer(owner->ctx, thread, args);
-    case 43:
-        return (s8)store_obj_byte_to_var(owner->ctx, thread, args, gFieldScript->vars);
-    case 44:
+    case CMD_SET_VAR_TIMER:
+        return (s8)cmd_set_var_timer(owner->ctx, thread, args, gFieldScript->vars);
+    case CMD_FADE:
         return cmd_fade_screen(owner, thread, args);
-    case 45:
+    case CMD_FADE_PALETTES:
         return cmd_fade_palettes(owner, thread, args);
-    case 46:
+    case CMD_FADE_PALETTES_TO_COLOUR:
         return cmd_fade_palettes_to_colour(owner, thread, args);
-    case 47:
-        return cmd_wait_display(owner, thread);
-    case 48:
+    case CMD_WAIT_FADE:
+        return cmd_wait_fade(owner, thread);
+    case CMD_CONTROL_FADE:
         return cmd_control_fade(owner, thread, args);
-    case 49:
+    case CMD_CHANGE_BRO_STATS:
         return (s8)cmd_change_bro_stats(owner->ctx, thread, args);
-    case 50:
-        return (s8)set_obj_flag(owner->ctx, thread, args);
-    case 51:
-        return (s8)cmd_store_obj_field(owner->ctx, thread, args, gFieldScript->vars);
-    case 52:
-        return (s8)cmd_update_and_store(owner->ctx, thread, args, gFieldScript->vars);
-    case 53:
-        return (s8)cmd_read_store(owner->ctx, thread, args, gFieldScript->vars);
-    case 54:
-        return (s8)binary_op_and_set_var(owner->ctx, thread, (struct BinaryOpArgs *)args, gFieldScript->vars,
-                                         gGameVars->roomFlags, NULL);
-    case 55:
-        return (s8)set_shadow_bits(owner->ctx, thread, args);
-    case 57:
-        return (s8)set_var_from_key_group(owner->ctx, thread, (struct KeyGroupRecord *)args,
-                                          gFieldScript->vars);
-    case 58:
-        return (s8)set_var_from_keys(owner->ctx, thread, (struct VarCmd *)args, gFieldScript->vars);
-    case 59:
-        return (s8)copy_on_key_match_b(owner->ctx, thread, (struct KeyMatchRecord *)args);
-    case 60:
-        return (s8)copy_on_key_match_a(owner->ctx, thread, (struct KeyMatchRecord *)args);
-    case 56:
-        return (s8)set_key_mode_bits(owner->ctx, thread, (u8 *)args);
-    case 61:
-        return (s8)call_b0c0(owner->ctx, thread, (u16 *)args);
-    case 63:
-        return (s8)copy_if_cmp_match(owner->ctx, thread, (struct CmpMatchRecord *)args);
-    case 65:
-        return (s8)random_obj_placement(owner->ctx, thread, (struct VarCmd *)args, gFieldScript->vars);
-    case 66:
-        return (s8)pick_random_entry(owner->ctx, thread, args);
-    case 67:
-        return (s8)push_obj_entry(owner->ctx, thread, args);
-    case 70:
-        return (s8)set_obj_word_98(owner->ctx, thread, args);
-    case 68:
-        return (s8)pop_obj_entry(owner->ctx, thread);
-    case 69:
-        return (s8)counter_step_and_branch(owner->ctx, thread, (struct CounterRec *)args);
-    case 71:
-        return (s8)set_obj_if_cmp(owner->ctx, thread, (struct CmpRecord *)args);
-    case 72:
-        return (s8)dispatch_obj_mode_call(owner->ctx, thread, args);
-    case 73:
-        return (s8)request_if_idle(owner->ctx, thread, args);
-    case 74:
-        return (s8)cmd_set_var_lang(owner->ctx, thread, (struct VarCmd *)args, gFieldScript->vars);
-    case 75:
-        return cmd_copy_if_equal(owner, thread, args);
-    case 76:
-        return copy_word(owner, thread, args);
-    case 80:
-        return apply_object_command(owner, ent, thread, args);
-    case 81:
-        return dispatch_object_command(owner, ent, thread, args);
-    case 82:
-        return command_on_list_entry(owner, thread, args);
-    case 83:
-        return set_obj_flags_cmd(owner, thread, args);
-    case 84:
-        return cmd_set_obj_bit(owner, ent, thread, args);
-    case 88:
-        return cmd_set_sprite_slot(owner, ent, thread, args);
-    case 89:
-        return cmd_toggle_flag(owner, ent, thread, args);
-    case 90:
+    case CMD_SET_BROS_ATTACK:
+        return (s8)cmd_set_bros_attack(owner->ctx, thread, args);
+    case CMD_SET_VAR_BRO_STAT:
+        return (s8)cmd_set_var_bro_stat(owner->ctx, thread, args, gFieldScript->vars);
+    case CMD_CHANGE_GOODS:
+        return (s8)cmd_change_goods(owner->ctx, thread, args, gFieldScript->vars);
+    case CMD_SET_VAR_GOODS:
+        return (s8)cmd_set_var_goods(owner->ctx, thread, args, gFieldScript->vars);
+    case CMD_SET_VAR:
+        return (s8)cmd_set_var(owner->ctx, thread, (struct BinaryOpArgs *)args, gFieldScript->vars,
+                               gGameVars->roomFlags, NULL);
+    case CMD_PRESS_KEYS:
+        return (s8)cmd_press_keys(owner->ctx, thread, args);
+    case CMD_SET_VAR_KEYS:
+        return (s8)cmd_set_var_keys(owner->ctx, thread, (struct KeyGroupRecord *)args, gFieldScript->vars);
+    case CMD_SET_VAR_KEYS_FIRED:
+        return (s8)cmd_set_var_keys_fired(owner->ctx, thread, (struct VarCmd *)args, gFieldScript->vars);
+    case CMD_BRANCH_IF_KEYS:
+        return (s8)cmd_branch_if_keys(owner->ctx, thread, (struct KeyMatchRecord *)args);
+    case CMD_BRANCH_IF_KEYS_FIRED:
+        return (s8)cmd_branch_if_keys_fired(owner->ctx, thread, (struct KeyMatchRecord *)args);
+    case CMD_TURN_DPAD:
+        return (s8)cmd_turn_dpad(owner->ctx, thread, (u8 *)args);
+    case CMD_SET_KEY_SOUNDS:
+        return (s8)cmd_set_key_sounds(owner->ctx, thread, (u16 *)args);
+    case CMD_BRANCH_IF:
+        return (s8)cmd_branch_if(owner->ctx, thread, (struct CmpMatchRecord *)args);
+    case CMD_SET_VAR_RANDOM:
+        return (s8)cmd_set_var_random(owner->ctx, thread, (struct VarCmd *)args, gFieldScript->vars);
+    case CMD_BRANCH_RANDOM:
+        return (s8)cmd_branch_random(owner->ctx, thread, args);
+    case CMD_LOOP_START:
+        return (s8)cmd_loop_start(owner->ctx, thread, args);
+    case CMD_SWITCH:
+        return (s8)cmd_switch(owner->ctx, thread, args);
+    case CMD_LOOP_LEAVE:
+        return (s8)cmd_loop_leave(owner->ctx, thread);
+    case CMD_LOOP_NEXT:
+        return (s8)cmd_loop_next(owner->ctx, thread, (struct CounterRec *)args);
+    case CMD_CASE:
+        return (s8)cmd_case(owner->ctx, thread, (struct CmpRecord *)args);
+    case CMD_SYSTEM:
+        return (s8)cmd_system(owner->ctx, thread, args);
+    case CMD_RUMBLE:
+        return (s8)cmd_rumble(owner->ctx, thread, args);
+    case CMD_SET_VAR_LANGUAGE:
+        return (s8)cmd_set_var_language(owner->ctx, thread, (struct VarCmd *)args, gFieldScript->vars);
+    case CMD_BRANCH_IF_LAST_SCRIPT:
+        return cmd_branch_if_last_script(owner, thread, args);
+    case CMD_BRANCH:
+        return cmd_branch(owner, thread, args);
+    case FIELD_CMD_SET_OBJECT_FLAG:
+        return cmd_set_object_flag(owner, ent, thread, args);
+    case FIELD_CMD_SET_OBJECT_VALUE:
+        return cmd_set_object_value(owner, ent, thread, args);
+    case FIELD_CMD_ENTRY_SET_FLAG:
+        return cmd_entry_set_flag(owner, thread, args);
+    case FIELD_CMD_ENTRY_SET_VALUE:
+        return cmd_entry_set_value(owner, thread, args);
+    case FIELD_CMD_SET_MOVE_STOPS:
+        return cmd_set_move_stops(owner, ent, thread, args);
+    case FIELD_CMD_SET_PALETTE_SLOT:
+        return cmd_set_palette_slot(owner, ent, thread, args);
+    case FIELD_CMD_FLIP_OBJECT:
+        return cmd_flip_object(owner, ent, thread, args);
+    case FIELD_CMD_SET_BOX_SIZE:
         obj_set_box_size(ent, args[0], args[1], args[3], args[2]);
         break;
-    case 91:
-        return cmd_commit_or_activate(owner, ent, thread, args);
-    case 92:
+    case FIELD_CMD_USE_UP_BLOCK:
+        return cmd_use_up_block(owner, ent, thread, args);
+    case FIELD_CMD_SHOW_POPUP:
     {
         struct Room *room = SCRIPT_ROOM(owner);
 
         room_show_popup_above(room, room->entries[args[0]], args[1], (u8)(args[2] != 0), args[3], noOffset);
         break;
     }
-    case 85:
+    case FIELD_CMD_SET_PRIORITY:
         obj_set_priority(ent, args[0], args[1]);
         break;
-    case 86:
+    case FIELD_CMD_SET_AUTO_PRIORITY:
         obj_set_auto_priority(ent);
         break;
-    case 87:
+    case FIELD_CMD_REPLACE_PALETTE:
         room_replace_palette((s32)SCRIPT_ROOM(owner), 0, args[0], args[1]);
         break;
-    case 109:
+    case FIELD_CMD_RESTORE_SPRITE:
         obj_undo_override_0(ent);
         break;
-    case 110:
+    case FIELD_CMD_SET_STATE:
         obj_set_state(ent, args[0]);
         break;
-    case 111:
-        return obj_sub_pair_command(owner, thread, args);
-    case 112:
-        return set_host_flags(owner, thread, args);
-    case 105:
-        return (s8)cmd_set_obj_state_b(owner, ent, thread, args);
-    case 106:
-        return cmd_place_object_toggle(owner, ent, thread, args);
-    case 107:
-        return (s8)cmd_place_list_entry(owner, thread, (struct ListEntryArgs *)args);
-    case 108:
-        return obj_routine_entry(owner, thread, args);
-    case 113:
-        return cmd_apply_list_entry(owner, thread, args);
-    case 114:
-        return obj_set_state_entry(owner, thread, args);
-    case 115:
-        return (s8)obj_state_direct(owner, ent, thread, args);
-    case 116:
-        return (s8)obj_state_entry(owner, thread, args);
-    case 117:
-        return (s8)set_obj_via_ptr(owner, ent, thread, (struct ObjStateArgs *)args);
-    case 118:
-        return (s8)set_list_obj_state(owner, thread, (struct ListObjArgs *)args);
-    case 119:
-        return set_record_from_args(owner, thread, args);
-    case 120:
-        return obj_request_halfword(owner, ent, thread, (u16 *)args);
-    case 121:
-        return obj_entry_mode(owner, ent, thread, args);
-    case 122:
-        return obj_request_command(owner, thread, args);
-    case 123:
-        return obj_entry_command(owner, thread, args);
-    case 124:
-        return set_effect_key(owner, ent, thread, args);
-    case 125:
-        return cmd_test_and_store(owner, thread, args);
-    case 93:
+    case FIELD_CMD_SET_LEADER:
+        return cmd_set_leader(owner, thread, args);
+    case FIELD_CMD_SET_CAMERA_TARGET:
+        return cmd_set_camera_target(owner, thread, args);
+    case FIELD_CMD_PLAY_SPRITE_ANIM:
+        return (s8)cmd_play_sprite_anim(owner, ent, thread, args);
+    case FIELD_CMD_SHOW_SPRITE_ANIM:
+        return cmd_show_sprite_anim(owner, ent, thread, args);
+    case FIELD_CMD_ENTRY_PLAY_SPRITE_ANIM:
+        return (s8)cmd_entry_play_sprite_anim(owner, thread, (struct ListEntryArgs *)args);
+    case FIELD_CMD_ENTRY_SHOW_SPRITE_ANIM:
+        return cmd_entry_show_sprite_anim(owner, thread, args);
+    case FIELD_CMD_ENTRY_RESTORE_SPRITE:
+        return cmd_entry_restore_sprite(owner, thread, args);
+    case FIELD_CMD_ENTRY_SET_STATE:
+        return cmd_entry_set_state(owner, thread, args);
+    case FIELD_CMD_PLAY_ANIM_THEN_IDLE:
+        return (s8)cmd_play_anim_then_idle(owner, ent, thread, args);
+    case FIELD_CMD_ENTRY_PLAY_ANIM_THEN_IDLE:
+        return (s8)cmd_entry_play_anim_then_idle(owner, thread, args);
+    case FIELD_CMD_PLAY_SPRITE_ANIM_THEN_IDLE:
+        return (s8)cmd_play_sprite_anim_then_idle(owner, ent, thread, (struct ObjStateArgs *)args);
+    case FIELD_CMD_ENTRY_PLAY_SPRITE_ANIM_THEN_IDLE:
+        return (s8)cmd_entry_play_sprite_anim_then_idle(owner, thread, (struct ListObjArgs *)args);
+    case FIELD_CMD_SET_PARTY_SPRITE:
+        return cmd_set_party_sprite(owner, thread, args);
+    case FIELD_CMD_LOAD_SPRITE:
+        return cmd_load_sprite(owner, ent, thread, (u16 *)args);
+    case FIELD_CMD_CONTROL_SPRITE:
+        return cmd_control_sprite(owner, ent, thread, args);
+    case FIELD_CMD_ENTRY_LOAD_SPRITE:
+        return cmd_entry_load_sprite(owner, thread, args);
+    case FIELD_CMD_ENTRY_CONTROL_SPRITE:
+        return cmd_entry_control_sprite(owner, thread, args);
+    case FIELD_CMD_ALLOW_KEYS:
+        return cmd_allow_keys(owner, ent, thread, args);
+    case FIELD_CMD_BRANCH_IF_ENTRY:
+        return cmd_branch_if_entry(owner, thread, args);
+    case FIELD_CMD_MOVE_OBJECT:
         return cmd_move_object(owner, ent, thread, args);
-    case 94:
-        return cmd_move_toward(owner, ent, thread, (struct MoveTowardArgs *)args);
-    case 95:
-        return cmd_move_slot(owner, ent, thread, (struct MoveToSlotArgs *)args);
-    case 96:
+    case FIELD_CMD_SWING_TO_POINT:
+        return cmd_swing_to_point(owner, ent, thread, (struct MoveTowardArgs *)args);
+    case FIELD_CMD_SWING_TO_ENTRY:
+        return cmd_swing_to_entry(owner, ent, thread, (struct MoveToSlotArgs *)args);
+    case FIELD_CMD_PLACE_AT_POINT:
         return cmd_place_at_point(owner, ent, thread, args);
-    case 97:
+    case FIELD_CMD_MOVE_BESIDE_ENTRY:
         return cmd_move_beside_entry(owner, ent, thread, args);
-    case 98:
+    case FIELD_CMD_JUMP:
         return cmd_jump(owner, ent, thread, args);
-    case 99:
+    case FIELD_CMD_BRANCH_IF_JUMPING:
         return cmd_branch_if_jumping(owner, ent, thread, args);
-    case 100:
+    case FIELD_CMD_BRANCH_IF_ENTRY_JUMPING:
         return cmd_branch_if_entry_jumping(owner, thread, args);
-    case 101:
-        return apply_stage_command(owner, ent, thread, args);
-    case 102:
+    case FIELD_CMD_TURN_OBJECT:
+        return cmd_turn_object(owner, ent, thread, args);
+    case FIELD_CMD_TWEEN_SCALE:
         return cmd_tween_scale(owner, ent, thread, args);
-    case 103:
+    case FIELD_CMD_TWEEN_ROTATION:
         return cmd_tween_rotation(owner, ent, thread, args);
-    case 104:
+    case FIELD_CMD_CONTROL_TWEENS:
         return cmd_control_tweens(owner, ent, thread, args);
-    case 126:
-        return set_entity_box(owner, ent, thread, args);
-    case 127:
-        return step_entity_track(owner, ent, thread, (struct Track *)args);
-    case 128:
+    case FIELD_CMD_SET_WANDER_AREA:
+        return cmd_set_wander_area(owner, ent, thread, args);
+    case FIELD_CMD_SET_PATH_POINT:
+        return cmd_set_path_point(owner, ent, thread, (struct Track *)args);
+    case FIELD_CMD_SET_WANDER_LENGTHS:
         return cmd_set_wander_lengths(owner, ent, thread, args);
-    case 129:
-        return set_quad_coords(owner, ent, thread, args);
-    case 130:
-        return set_entity_field(owner, ent, thread, args);
-    case 131:
-        return set_box_fields(owner, ent, thread, args);
-    case 132:
+    case FIELD_CMD_SET_ORBIT_SECTORS:
+        return cmd_set_orbit_sectors(owner, ent, thread, args);
+    case FIELD_CMD_SET_BEHAVIOUR_VALUE:
+        return cmd_set_behaviour_value(owner, ent, thread, args);
+    case FIELD_CMD_SET_BEHAVIOUR_VALUES:
+        return cmd_set_behaviour_values(owner, ent, thread, args);
+    case FIELD_CMD_SET_MOVE_POINTS:
         return cmd_set_move_points(owner, ent, thread, args);
-    case 133:
-        return set_entity_mode(owner, ent, thread, args);
-    case 134:
-        return set_entity_mode_and_link(owner, ent, thread, args);
-    case 135:
+    case FIELD_CMD_SET_BEHAVIOUR:
+        return cmd_set_behaviour(owner, ent, thread, args);
+    case FIELD_CMD_SET_BEHAVIOUR_AND_SENSOR:
+        return cmd_set_behaviour_and_sensor(owner, ent, thread, args);
+    case FIELD_CMD_CHANGE_ROOM_CELLS:
         return cmd_change_room_cells(owner, thread, (struct ChangeRoomArgs *)args);
-    case 136:
+    case FIELD_CMD_CHANGE_ROOM:
         return cmd_change_room(owner, thread, (struct ChangeRoomArgs *)args);
-    case 137:
+    case FIELD_CMD_SCROLL_CAMERA:
         return cmd_scroll_camera(owner, thread, args);
-    case 138:
-        return start_track_move(owner, thread, (struct Track *)args);
-    case 139:
+    case FIELD_CMD_SCROLL_TO_ENTRY:
+        return cmd_scroll_to_entry(owner, thread, (struct Track *)args);
+    case FIELD_CMD_SET_LAYER_SPEEDS:
         return cmd_set_layer_speeds(owner, thread, args);
-    case 140:
+    case FIELD_CMD_SCROLL_TO_LEADER:
         return cmd_scroll_to_leader(owner, thread, args);
-    case 141:
-        return set_motion_slot(owner, ent, thread, args);
-    case 142:
+    case FIELD_CMD_START_MOTION:
+        return cmd_start_motion(owner, ent, thread, args);
+    case FIELD_CMD_WAIT_MOTION:
         return cmd_wait_motion(owner, ent, thread);
-    case 143:
+    case FIELD_CMD_CHANGE_MAP:
         return cmd_change_map(owner, thread, (u16 *)args);
-    case 144:
+    case FIELD_CMD_START_MAP_ANIMATION:
         return cmd_start_map_animation(owner, thread, (u16 *)args);
-    case 145:
+    case FIELD_CMD_START_MAP_PALETTE_ANIM:
         return cmd_start_map_palette_anim(owner, thread, (u8 *)args);
-    case 146:
+    case FIELD_CMD_STOP_MAP_PALETTE_ANIM:
         return cmd_stop_map_palette_anim(owner, thread, (u8 *)args);
-    case 147:
-        return set_effect_flags(owner, thread, args);
-    case 148:
+    case FIELD_CMD_START_SHAKE:
+        return cmd_start_shake(owner, thread, args);
+    case FIELD_CMD_STOP_SHAKE:
         return cmd_stop_shake(owner, thread, args);
-    case 149:
+    case FIELD_CMD_WAIT_SHAKE:
         return cmd_wait_shake(owner, thread, args);
-    case 150:
+    case FIELD_CMD_SET_MAP_CHANGE_FLAG:
         return cmd_set_map_change_flag(owner, thread, args);
-    case 151:
+    case FIELD_CMD_SET_CAMERA_CENTERED:
         return cmd_set_camera_centered(owner, thread, args);
-    case 152:
+    case FIELD_CMD_START_BATTLE:
     {
         struct Room *room = SCRIPT_ROOM(owner);
         u32 id = args[0];
@@ -2050,64 +2050,64 @@ u32 field_script_run_command(struct ScriptTask *owner, struct FieldObj *ent, str
                         ((s32)args[5] >> 2) & 1, args[6]);
         return 0;
     }
-    case 153:
+    case FIELD_CMD_START_MINIGAME:
         room_request_minigame(SCRIPT_ROOM(owner), args[0]);
         return 0;
-    case 156:
+    case FIELD_CMD_OPEN_MAP:
         room_request_map(SCRIPT_ROOM(owner));
         return 0;
-    case 154:
+    case FIELD_CMD_OPEN_MENU:
         return cmd_open_menu(owner, thread, args);
-    case 157:
+    case FIELD_CMD_END_GAME:
         return cmd_end_game(owner, thread, args);
-    case 158:
+    case FIELD_CMD_BRANCH_IF_INVENTORY_EMPTY:
         return cmd_branch_if_inventory_empty(owner, thread, args);
-    case 155:
+    case FIELD_CMD_OPEN_SHOP:
         room_request_shop(SCRIPT_ROOM(owner), args[0], args[1]);
         return 0;
-    case 159:
+    case FIELD_CMD_ALLOW_SWITCH:
         return cmd_allow_switch(owner, thread, args);
-    case 160:
+    case FIELD_CMD_BROS_FORMATION:
         return cmd_bros_formation(owner, thread, args);
-    case 161:
+    case FIELD_CMD_WAIT_BROS_TOGETHER:
         return cmd_wait_bros_together(owner, thread, args);
-    case 163:
+    case FIELD_CMD_PAIR_LAND_ON_ENTRY:
         return cmd_pair_land_on_entry(owner, thread, args);
-    case 164:
+    case FIELD_CMD_CONTROL_PAIR:
         return cmd_control_pair(owner, thread, args);
-    case 165:
+    case FIELD_CMD_SET_PAIR_MOVE:
         return cmd_set_pair_move(owner, thread, args);
-    case 78:
-    case 166:
+    case FIELD_CMD_BRANCH_IF_BROS_ALIAS:
+    case FIELD_CMD_BRANCH_IF_BROS:
         return cmd_branch_if_bros(owner, thread, args);
-    case 167:
+    case FIELD_CMD_ROOM_DISPLAY:
         return cmd_room_display(owner, thread, args);
-    case 168:
+    case FIELD_CMD_WAIT_ROOM_TRANSITION:
         return cmd_wait_room_transition(owner, thread);
-    case 169:
+    case FIELD_CMD_SET_RECORD_DONE:
         return cmd_set_record_done(owner, thread, args);
-    case 170:
+    case FIELD_CMD_SELECT_BUTTON:
         bro_select_button(SCRIPT_ROOM(owner), args[0], args[1]);
         break;
-    case 162:
+    case FIELD_CMD_FORCE_ICONS:
         SCRIPT_ROOM(owner)->iconsForce = args[0];
         break;
-    case 171:
+    case FIELD_CMD_END_PAIR_MOVE:
         bros_end_pair_move(SCRIPT_ROOM(owner), args[0], 0);
         break;
-    case 172:
+    case FIELD_CMD_END_PAIR_MOVE_UNSTUCK:
         bros_end_pair_move_unstuck(SCRIPT_ROOM(owner), args[0]);
         break;
-    case 173:
+    case FIELD_CMD_WAIT_BROS_ACTION:
         return cmd_wait_bros_action(owner, thread);
-    case 174:
+    case FIELD_CMD_SET_ENTITY_OR_ROOM_FLAG:
         return cmd_set_entity_or_room_flag(owner, thread, args);
-    case 175:
+    case FIELD_CMD_UPDATE_ENEMIES:
         return cmd_update_enemies(owner, thread, args);
-    case 176:
+    case FIELD_CMD_SET_BLEND_WEIGHTS:
         REG_BUF_BLDALPHA = (args[1] << 8) | args[0];
         return 1;
-    case 177:
+    case FIELD_CMD_SET_BLEND_LAYERS:
     {
         u32 bld = (args[1] << 8) | args[0];
 
@@ -2116,27 +2116,27 @@ u32 field_script_run_command(struct ScriptTask *owner, struct FieldObj *ent, str
         REG_BUF_BLDCNT = bld;
         break;
     }
-    case 178:
+    case FIELD_CMD_SET_VAR_ROOM_VALUE:
         return cmd_set_var_room_value(owner, thread, args, gFieldScript->vars);
-    case 179:
+    case FIELD_CMD_SET_VAR_ENTITY_PROPERTY:
         return cmd_set_var_entity_property(owner, thread, (struct EntityPropCmd *)args, gFieldScript->vars);
-    case 180:
+    case FIELD_CMD_SET_VAR_DIRECTION:
         return cmd_set_var_direction(owner, thread, (struct VarDirCmd *)args, gFieldScript->vars);
-    case 181:
+    case FIELD_CMD_SET_VAR_MAP_CELL:
         return cmd_set_var_map_cell(owner, thread, args, gFieldScript->vars);
-    case 182:
+    case FIELD_CMD_SET_VAR_CONTACT_KEYS:
         return cmd_set_var_contact_keys(owner, thread, args, gFieldScript->vars);
-    case 183:
+    case FIELD_CMD_SET_WATCH_OBJECT:
         return cmd_set_watch_object(owner, thread, args);
-    case 184:
+    case FIELD_CMD_SET_WATCH_RECT:
         return cmd_set_watch_rect(owner, thread, args);
-    case 185:
+    case FIELD_CMD_SET_WATCH_BOX:
         return cmd_set_watch_box(owner, thread, args);
-    case 186:
+    case FIELD_CMD_START_WATCH:
         return cmd_start_watch(owner, ent, thread, args);
-    case 187:
+    case FIELD_CMD_STOP_WATCH:
         return cmd_stop_watch(owner, ent, thread, args);
-    case 188:
+    case FIELD_CMD_BRANCH_IF_CONDITION:
         return cmd_branch_if_condition(owner, ent, thread, args);
     }
     return 1;
@@ -2170,7 +2170,7 @@ s8 cmd_start_object_script(struct ScriptTask *owner, struct FieldObj *ent, struc
             obj_end_jump(obj);
         if (thread->flags & SCRIPT_WAIT_ANIM)
             obj_undo_override_0(obj);
-        reset_obj_params_b(owner->ctx, thread, rec->pc, args[2], flags, cur);
+        thread_start_script(owner->ctx, thread, rec->pc, args[2], flags, cur);
         rec->pc = args[2];
         break;
     case 2:
@@ -2181,7 +2181,7 @@ s8 cmd_start_object_script(struct ScriptTask *owner, struct FieldObj *ent, struc
             obj_end_jump(obj);
         if (thread->flags & SCRIPT_WAIT_ANIM)
             obj_undo_override_0(obj);
-        reset_obj_params_b(owner->ctx, thread, args[2], 0, flags, cur);
+        thread_start_script(owner->ctx, thread, args[2], 0, flags, cur);
         break;
     case 4:
     case 5:
@@ -2194,10 +2194,10 @@ s8 cmd_start_object_script(struct ScriptTask *owner, struct FieldObj *ent, struc
                 obj_end_jump(obj);
             if (thread->flags & SCRIPT_WAIT_ANIM)
                 obj_undo_override_0(obj);
-            reset_obj_params_b(owner->ctx, thread, rec->pc, args[2], flags, cur);
+            thread_start_script(owner->ctx, thread, rec->pc, args[2], flags, cur);
         }
         else
-            reset_obj_params_a(owner->ctx, thread, rec->pc, args[2], flags, cur);
+            thread_queue_script(owner->ctx, thread, rec->pc, args[2], flags, cur);
         rec->pc = args[2];
         break;
     case 6:
@@ -2211,10 +2211,10 @@ s8 cmd_start_object_script(struct ScriptTask *owner, struct FieldObj *ent, struc
                 obj_end_jump(obj);
             if (thread->flags & SCRIPT_WAIT_ANIM)
                 obj_undo_override_0(obj);
-            reset_obj_params_b(owner->ctx, thread, args[2], 0, flags, cur);
+            thread_start_script(owner->ctx, thread, args[2], 0, flags, cur);
         }
         else
-            reset_obj_params_a(owner->ctx, thread, args[2], 0, flags, cur);
+            thread_queue_script(owner->ctx, thread, args[2], 0, flags, cur);
         break;
     }
     return !(rec->flags & SCRIPT_PAUSED);

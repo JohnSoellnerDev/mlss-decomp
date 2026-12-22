@@ -78,7 +78,7 @@ void mario_hammer_hold(struct Actor *self)
     path_advance_flagged(mario);
     if (mario->flags.motion.done)
     {
-        set_cur_flags_both(0x40000000);
+        battle_raise_events(0x40000000);
         play_sound(0x7C, -1);
         HERO_PLAY_LOOP(mario, 1, SPRITE_MARIO_HAMMER);
         HERO_START_PATH(mario, 20);
@@ -298,7 +298,7 @@ void luigi_hammer_hold(struct Actor *self)
     path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
-        set_cur_flags_both(0x40000000);
+        battle_raise_events(0x40000000);
         play_sound(0x7C, -1);
         HERO_PLAY_LOOP(luigi, 1, SPRITE_LUIGI_HAMMER);
         HERO_START_PATH(luigi, 20);

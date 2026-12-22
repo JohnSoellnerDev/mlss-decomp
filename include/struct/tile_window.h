@@ -55,7 +55,7 @@ struct TileWindow
     struct TileWindowNode nodePool[TILE_WINDOW_NODE_COUNT];
     struct TileWindowNode *freeNodes;
     struct TileWindowNode *unk27C;
-    struct TileHeap *tileHeaps[2]; // free lists of each tilemap's tile block (create_text_entry)
+    struct TileHeap *tileHeaps[2]; // free lists of each tilemap's tile block (battle_script_create_text)
     u16 *tilemap;       // TILE_WINDOW_MAP_SIZE bytes
 };
 

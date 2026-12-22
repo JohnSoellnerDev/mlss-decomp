@@ -151,9 +151,9 @@ void splash_bros_land_on_luigi(struct Actor *self)
     }
 
     if (step_reached(mario, slowStart))
-        set_cur_flags_both(0x40000000);
+        battle_raise_events(0x40000000);
     if (step_reached(mario, pressStart))
-        set_cur_flags_both(0x40000000);
+        battle_raise_events(0x40000000);
     if (step_reached(mario, PATH_END))
     {
         play_sound(0x7C, -1);
@@ -351,7 +351,7 @@ void splash_bros_over_target(struct Actor *self)
 
     if (step_reached(mario, pressStart))
     {
-        set_cur_flags_both(0x40000000);
+        battle_raise_events(0x40000000);
         luigi->sprite->flags.bits.hold = 0;
     }
     if (step_reached(mario, pressEnd))

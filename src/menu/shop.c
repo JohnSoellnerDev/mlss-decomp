@@ -180,7 +180,7 @@ void shop_menu_destroy(struct ShopMenu *obj, u32 mode)
     sprites_free();
     if (obj->script != NULL)
     {
-        owner_destroy(obj->script, 3);
+        menu_script_destroy(obj->script, 3);
     }
     if (obj->textMap != NULL)
     {
@@ -454,12 +454,12 @@ void shop_menu_step(struct ShopMenu *obj)
         obj->task.state = SHOP_INIT_TEXTS;
         break;
     case SHOP_INIT_TEXTS:
-        obj->script = owner_create(heap_new(sizeof(struct MenuScript), 0, gHeapTagShopScript, 0), 7,
-                                   gHeapTagShopScript);
+        obj->script = menu_script_init(heap_new(sizeof(struct MenuScript), 0, gHeapTagShopScript, 0), 7,
+                                       gHeapTagShopScript);
         obj->script->task.parent = &obj->task;
         MEM_FILL(0, (void *)0x06008000, 0x4000);
         obj->textHeap =
-            owner_init_entry(obj->script, 0, 0xF, 0x06008000, 0x4B00, obj->textMap, 0, 0x7000, 0xF, 1);
+            menu_script_init_text(obj->script, 0, 0xF, 0x06008000, 0x4B00, obj->textMap, 0, 0x7000, 0xF, 1);
         obj->redraw = SHOP_TEXTS_ALLOC;
         shop_texts_step(obj);
         obj->task.state = SHOP_LOAD_TILES;

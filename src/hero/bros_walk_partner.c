@@ -106,7 +106,7 @@ void splash_bros_pair_dive(struct Actor *self)
     gWorld->brosFlags.bits.bothReturn = 0;
 
     if (step_reached(mario, pressStart))
-        set_cur_flags_both(0x40000000);
+        battle_raise_events(0x40000000);
 
     if (step_reached(mario, PATH_END))
     {

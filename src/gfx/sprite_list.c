@@ -621,7 +621,7 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 
         gWorld->heroesLeft++;
     else if (part->body.mode.bits.side == 2)
         gWorld->enemiesLeft++;
-    set_state_word_1780(gWorld->cur, gWorld->enemiesLeft);
+    battle_script_set_enemies_left(gWorld->cur, gWorld->enemiesLeft);
     if (id < 0)
     {
         switch (part->gearEffect[1])
@@ -671,7 +671,7 @@ void part_release(struct ActorPart *part)
         {
             contact_list_remove(child);
         }
-        set_state_word_1780(gWorld->cur, gWorld->enemiesLeft);
+        battle_script_set_enemies_left(gWorld->cur, gWorld->enemiesLeft);
         part->body.mode.bits.side = SIDE_OUT;
         part->body.mode.bits.hold = 0;
         if (part->gearEffect[2] == GEAR_EFFECT_DOUBLE_DAMAGE)

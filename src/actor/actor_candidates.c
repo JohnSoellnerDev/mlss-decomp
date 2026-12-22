@@ -918,7 +918,7 @@ void actor_end_attack(struct Actor *obj)
     obj->attack = NULL;
     obj->target = NULL;
     if (obj->mode.bits.side == SIDE_HERO)
-        set_cur_flags_both(0x40000);
+        battle_raise_events(0x40000);
 }
 
 /* Runs the routine of the attack as soon as the battle is not busy. */

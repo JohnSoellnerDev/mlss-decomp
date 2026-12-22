@@ -23,12 +23,12 @@ struct HeapOwner
     void *block;
 };
 
-extern const u8 gTextEntryTag[];
-extern const u8 gLayerEntryTag[];
+extern const u8 gHeapTagBattleText[];
+extern const u8 gHeapTagBattleEmotes[];
 
 /* Script command: if the actor of battle slot args[0] moves (args[1] = 0) or stands still (1), jumps to args[2].
  * Returns 1. */
-u32 cmd_slot_flag_copy(struct BattleScript *script, struct BattleThread *thread, u32 *args)
+u32 cmd_branch_if_slot_still(struct BattleScript *script, struct BattleThread *thread, u32 *args)
 {
     u32 still = 0;
     s32 slot = args[0];
@@ -46,9 +46,9 @@ u32 cmd_slot_flag_copy(struct BattleScript *script, struct BattleThread *thread,
 }
 
 /* Script command: moves the slot the state's curThread belongs to by the vector args[0..2] says (see
-   unpack_stream_values), with slot_set_value's value args[4] (mode 1 when the low bits of args[3] are 1), and
+   script_direction_offset), with slot_set_speed_or_time's value args[4] (mode 1 when the low bits of args[3] are 1), and
    makes the thread wait for the move. */
-u32 cmd_slot_set_stream(struct BattleScript *script, struct BattleThread *node, u32 *args)
+u32 cmd_own_move_in_direction(struct BattleScript *script, struct BattleThread *node, u32 *args)
 {
     u8 thread = script->state->curThread;
     u8 slot;
@@ -66,15 +66,15 @@ u32 cmd_slot_set_stream(struct BattleScript *script, struct BattleThread *node, 
     {
         slot = thread - 7;
     }
-    unpack_stream_values(script->ctx, args, &posX, &posY, &posZ);
+    script_direction_offset(script->ctx, args, &posX, &posY, &posZ);
     value = args[4];
     valueMode = 0;
     if ((args[3] & 3) == 1)
     {
         valueMode = 1;
     }
-    slot_set_value(script, slot, value, valueMode);
-    slot_set_vec(slot, posX, posY, posZ, 0);
+    slot_set_speed_or_time(script, slot, value, valueMode);
+    slot_set_target(slot, posX, posY, posZ, 0);
     slot_start_motion(slot, 1);
     node->thread.flags |= SCRIPT_WAIT_MOVE;
     return 0;
@@ -82,7 +82,7 @@ u32 cmd_slot_set_stream(struct BattleScript *script, struct BattleThread *node, 
 
 /* Script command: waits as long as actors are listed in gWorld->blockingTasks (*args 0), a hit is reported (1: displayFlags bit
    1, which is cleared) or perfect is set (2). */
-u32 cmd_wait_flag_copy(struct BattleScript *script, struct BattleThread *thread, u32 *args)
+u32 cmd_wait_battle(struct BattleScript *script, struct BattleThread *thread, u32 *args)
 {
     u32 flag;
 
@@ -109,7 +109,7 @@ u32 cmd_wait_flag_copy(struct BattleScript *script, struct BattleThread *thread,
 
 /* Script command: args[0] is a thread (0: main, 1-22). When whether it runs or waits (SCRIPT_RESUME_CALLER
  * doesn't count) is what args[2] says, jumps to args[3]. */
-u32 cmd_owner_flag_copy(struct BattleScript *script, struct BattleThread *thread, u32 *args)
+u32 cmd_branch_if_thread_busy(struct BattleScript *script, struct BattleThread *thread, u32 *args)
 {
     u8 id = *args++ + 1;
     u32 mode = *args++;
@@ -132,20 +132,21 @@ u32 cmd_owner_flag_copy(struct BattleScript *script, struct BattleThread *thread
     return 1;
 }
 
-/* Script command: ends the thread's script or returns from its call (restore_obj_word0). args[0] nonzero also
+/* Script command: ends the thread's script or returns from its call (cmd_return). args[0] nonzero also
  * sets scriptOver. */
-u8 cmd_restore_word0(struct BattleScript *script, struct ScriptThread *thread, u32 *args)
+u8 cmd_battle_return(struct BattleScript *script, struct ScriptThread *thread, u32 *args)
 {
     if (args[0] != 0)
     {
         gWorld->turnFlags.bits.scriptOver = 1;
     }
-    return restore_obj_word0(script->ctx, thread);
+    return cmd_return(script->ctx, thread);
 }
 
 /* Script command: sets variable args[0] to 1 when a thread is running, else 0. args[1] is 0 for the main
    thread, 1 for part args[2]. */
-u32 cmd_owner_set_var(struct BattleScript *script, struct BattleThread *node, u32 *args, u32 *vars)
+u32 cmd_battle_set_var_thread_runs(struct BattleScript *script, struct BattleThread *node, u32 *args,
+                                   u32 *vars)
 {
     struct BattleThread *part;
     struct BattleScriptState *state;
@@ -171,7 +172,7 @@ u32 cmd_owner_set_var(struct BattleScript *script, struct BattleThread *node, u3
 
 /* Script command: jumps to args[1] while a thread is running: the main one (args[0] == 0) or part args[2]
    (args[0] == 1). */
-u32 cmd_owner_part_copy(struct BattleScript *script, struct BattleThread *thread, u32 *args)
+u32 cmd_battle_branch_if_thread_runs(struct BattleScript *script, struct BattleThread *thread, u32 *args)
 {
     u32 sel = *args++;
     struct BattleThread *part;
@@ -193,7 +194,7 @@ u32 cmd_owner_part_copy(struct BattleScript *script, struct BattleThread *thread
 }
 
 /* Script command: ends a thread's script: the main one's (args[0] == 0), part args[1]'s (1) or its own. */
-u32 cmd_owner_part_reset(struct BattleScript *script, struct BattleThread *node, u32 *args)
+u32 cmd_battle_stop_thread(struct BattleScript *script, struct BattleThread *node, u32 *args)
 {
     struct BattleThread *part;
     s16 count;
@@ -220,7 +221,7 @@ u32 cmd_owner_part_reset(struct BattleScript *script, struct BattleThread *node,
 
 /* Script command: starts script args[1] in the main thread (args[0] == 0) or, when it's idle, in part `slot`
  * (args[0] == 1). */
-u32 cmd_reset_obj_part(struct BattleScript *script, struct BattleThread *unused, u32 *args, u8 slot)
+u32 cmd_battle_start_thread(struct BattleScript *script, struct BattleThread *unused, u32 *args, u8 slot)
 {
     struct BattleThread *part;
 
@@ -228,7 +229,7 @@ u32 cmd_reset_obj_part(struct BattleScript *script, struct BattleThread *unused,
     {
     case 0:
         part = &script->state->main;
-        reset_obj_params_b(script->ctx, &part->thread, *args, 0, SCRIPT_RUNNING, 0xFF);
+        thread_start_script(script->ctx, &part->thread, *args, 0, SCRIPT_RUNNING, 0xFF);
         break;
     case 1:
         if (slot <= 5)
@@ -236,7 +237,7 @@ u32 cmd_reset_obj_part(struct BattleScript *script, struct BattleThread *unused,
             part = &script->state->parts[slot];
             if (SCRIPT_THREAD_IDLE(&part->thread))
             {
-                reset_obj_params_b(script->ctx, &part->thread, *args, 0, SCRIPT_RUNNING, 0xFF);
+                thread_start_script(script->ctx, &part->thread, *args, 0, SCRIPT_RUNNING, 0xFF);
                 part->slot = slot;
             }
         }
@@ -246,7 +247,7 @@ u32 cmd_reset_obj_part(struct BattleScript *script, struct BattleThread *unused,
 }
 
 /* Script command: stops the thread of slot args[0] and ends its script. */
-u32 cmd_part_shift(struct BattleScript *script, void *unused, u32 *args)
+u32 cmd_stop_slot_script(struct BattleScript *script, void *unused, u32 *args)
 {
     struct BattleThread *threads = &script->state->main + args[0];
 
@@ -257,7 +258,7 @@ u32 cmd_part_shift(struct BattleScript *script, void *unused, u32 *args)
 
 /* Script command: runs the command again next frame while a slot's thread started by thread `caller` runs: any
    of the 16, or only args[1]'s when args[0] is 0. */
-u32 cmd_find_part_copy(struct BattleScript *script, struct ScriptThread *thread, u32 *args, u8 caller)
+u32 cmd_wait_slot_script(struct BattleScript *script, struct ScriptThread *thread, u32 *args, u8 caller)
 {
     struct BattleThread *node = script->state->slots;
     u32 count = 16;
@@ -283,7 +284,7 @@ u32 cmd_find_part_copy(struct BattleScript *script, struct ScriptThread *thread,
 }
 
 /* Script command: pauses (args[0] == 0) or continues (1) the thread of slot args[1]. */
-u32 cmd_part_flag4(struct BattleScript *script, void *unused, u32 *args)
+u32 cmd_pause_slot_script(struct BattleScript *script, void *unused, u32 *args)
 {
     u16 paused = SCRIPT_PAUSED;
     struct BattleThread *threads = &script->state->main + args[1];
@@ -307,7 +308,7 @@ u32 cmd_part_flag4(struct BattleScript *script, void *unused, u32 *args)
 
 /* Runs a thread's commands until its script ends or one of them waits. Returns 0 when the thread isn't
  * running, otherwise 1. */
-u32 cmd_node_stream(struct BattleScript *script, struct BattleThread *node)
+u32 battle_script_run_thread(struct BattleScript *script, struct BattleThread *node)
 {
     u32 args[13];
 
@@ -315,11 +316,11 @@ u32 cmd_node_stream(struct BattleScript *script, struct BattleThread *node)
     {
         return 0;
     }
-    while (node_step(script, node) == 0)
+    while (battle_script_next_command(script, node) == 0)
     {
         script_fetch_command(&node->thread, args, gGameVars, script->state->vars, &script->state->localFlags,
                              &node->localFlags);
-        if (run_node_command(script, node, args) == 0)
+        if (battle_script_run_command(script, node, args) == 0)
         {
             return 1;
         }
@@ -328,7 +329,7 @@ u32 cmd_node_stream(struct BattleScript *script, struct BattleThread *node)
 }
 
 /* The thread stops waiting for the move once the actor of battle slot `slot` has arrived. */
-void cmd_slot_clear_flag2(struct BattleScript *script, struct BattleThread *thread, u8 slot)
+void battle_script_check_move(struct BattleScript *script, struct BattleThread *thread, u8 slot)
 {
     struct Actor *actor;
 
@@ -343,7 +344,7 @@ void cmd_slot_clear_flag2(struct BattleScript *script, struct BattleThread *thre
 /* Checks the 6 parts of the owner's state (0x100 bytes apart) against node: a part still in level mode
    (flag 0x1000) must not be below node's level (one level higher when idx is past it), and a part not in
    it must have no busy bits (0xFF7). When every part passes, node's level mode (0x1000) is cleared. */
-void cmd_part_scan(struct BattleScript *script, struct BattleThread *node, u8 idx)
+void battle_script_check_level(struct BattleScript *script, struct BattleThread *node, u8 idx)
 {
     s32 i;
     u32 canClear;
@@ -380,7 +381,7 @@ void cmd_part_scan(struct BattleScript *script, struct BattleThread *node, u8 id
 }
 
 /* Ends the thread's wait for flag 0x4000 of the state's flag variable once that is set. */
-void clear_node_bit9(struct BattleScript *script, struct BattleThread *node)
+void battle_script_check_attack(struct BattleScript *script, struct BattleThread *node)
 {
     if (script->state->vars[SCRIPT_VAR(BATTLE_VAR_FLAGS)] & 0x4000)
     {
@@ -389,7 +390,7 @@ void clear_node_bit9(struct BattleScript *script, struct BattleThread *node)
 }
 
 /* Ends the thread's wait for its linked slot once that slot's thread doesn't wait for an animation. */
-void slot_clear_flag800_if_idle(struct BattleScript *script, struct BattleThread *node)
+void battle_script_check_slot(struct BattleScript *script, struct BattleThread *node)
 {
     if ((node->linkedSlot[script->state->slots].thread.flags & SCRIPT_WAIT_ANIM) == 0)
     {
@@ -397,10 +398,10 @@ void slot_clear_flag800_if_idle(struct BattleScript *script, struct BattleThread
     }
 }
 
-/* Gives text idx (see create_text_entry) a BG layer (layer, pal, gfx, bgArg, mode 2) and makes it the
+/* Gives text idx (see battle_script_create_text) a BG layer (layer, pal, gfx, bgArg, mode 2) and makes it the
    script's bgText, sets the on-screen timer's tile and palette, and gives the script a fresh slot table. */
-void setup_bg_entry(struct BattleScript *script, u8 idx, u8 layer, u8 pal, void *gfx, u16 bgArg,
-                    u16 timerTile, u8 timerPalette)
+void battle_script_init_text_layer(struct BattleScript *script, u8 idx, u8 layer, u8 pal, void *gfx,
+                                   u16 bgArg, u16 timerTile, u8 timerPalette)
 {
     struct BattleScriptState *state = script->state;
     struct TextLayer *text;
@@ -410,25 +411,25 @@ void setup_bg_entry(struct BattleScript *script, u8 idx, u8 layer, u8 pal, void 
     text = script->texts[idx];
     script->bgText = text;
     text_layer_set_bg(text, layer, pal, gfx, 2, bgArg, &state->vars[SCRIPT_VAR(52)], NULL, NULL);
-    script->emotes = init_obj_slot_table(heap_new(sizeof(struct Emotes), 0, gLayerEntryTag, 0));
+    script->emotes = battle_emotes_init(heap_new(sizeof(struct Emotes), 0, gHeapTagBattleEmotes, 0));
 }
 
 /* Makes a text holder over the region [regionBase, regionBase + regionSize) with recordCount
  * records (text_layer_init), stores it in the script's texts[idx] and returns its tile heap. */
-struct TileHeap *create_text_entry(struct BattleScript *script, u8 idx, u32 regionBase, u32 regionSize,
-                                   u32 recordCount)
+struct TileHeap *battle_script_create_text(struct BattleScript *script, u8 idx, u32 regionBase,
+                                           u32 regionSize, u32 recordCount)
 {
     struct TextLayer **slot;
     u32 ofs = idx * sizeof *slot;
 
     slot = script->texts;
     slot = (struct TextLayer **)((u8 *)slot + ofs);
-    *slot = text_layer_init(heap_new(8, 0, gTextEntryTag, 0), regionBase, regionSize, recordCount);
+    *slot = text_layer_init(heap_new(8, 0, gHeapTagBattleText, 0), regionBase, regionSize, recordCount);
     return text_layer_heap(*slot);
 }
 
 /* Returns part idx's thread flags (nonzero while its script runs or waits). */
-u16 read_entry_half_1a0(struct BattleScript *script, u8 idx)
+u16 battle_script_part_flags(struct BattleScript *script, u8 idx)
 {
     struct BattleThread *part = &script->state->main + idx;
 
@@ -436,44 +437,44 @@ u16 read_entry_half_1a0(struct BattleScript *script, u8 idx)
 }
 
 /* Sets script variable BATTLE_VAR_49. */
-void set_state_word_1784(struct BattleScript *script, u8 value)
+void battle_script_set_var_49(struct BattleScript *script, u8 value)
 {
     script->state->vars[SCRIPT_VAR(BATTLE_VAR_49)] = value;
 }
 
 /* Sets script variable BATTLE_VAR_SLOT. */
-void owner_set_slot_number(struct BattleScript *script, u8 value)
+void battle_script_set_slot_var(struct BattleScript *script, u8 value)
 {
     script->state->vars[SCRIPT_VAR(BATTLE_VAR_SLOT)] = value;
 }
 
 /* Sets script variable BATTLE_VAR_48. */
-void set_state_word_1780(struct BattleScript *script, u8 value)
+void battle_script_set_enemies_left(struct BattleScript *script, u8 value)
 {
     script->state->vars[SCRIPT_VAR(BATTLE_VAR_48)] = value;
 }
 
 /* Sets the bits in mask in the script's flag variable for one frame (flagsToClear). */
-void owner_set_flags_both(struct BattleScript *script, u32 mask)
+void battle_script_raise_events(struct BattleScript *script, u32 mask)
 {
     script->state->vars[SCRIPT_VAR(BATTLE_VAR_FLAGS)] |= mask;
     script->state->flagsToClear |= mask;
 }
 
 /* Clears the bits in mask in the script's flag variable. */
-void owner_clear_flags_1788(struct BattleScript *script, u32 mask)
+void battle_script_clear_events(struct BattleScript *script, u32 mask)
 {
     script->state->vars[SCRIPT_VAR(BATTLE_VAR_FLAGS)] &= ~mask;
 }
 
 /* Sets the bits in mask in the script's flag variable. */
-void owner_set_flags_1788(struct BattleScript *script, u32 mask)
+void battle_script_set_events(struct BattleScript *script, u32 mask)
 {
     script->state->vars[SCRIPT_VAR(BATTLE_VAR_FLAGS)] |= mask;
 }
 
 /* Clears part idx's thread and slot idx's. */
-void owner_clear_slot_buffers(struct BattleScript *script, u8 idx)
+void battle_script_clear_slot(struct BattleScript *script, u8 idx)
 {
     struct BattleThread *node;
 
@@ -484,24 +485,24 @@ void owner_clear_slot_buffers(struct BattleScript *script, u8 idx)
 }
 
 /* Stops part idx's thread and starts script pc in it. */
-void reset_entry_part(struct BattleScript *script, u8 idx, u32 pc)
+void battle_script_start_part(struct BattleScript *script, u8 idx, u32 pc)
 {
     u32 args[2];
 
     args[0] = 1;
     args[1] = pc;
     idx[script->state->parts].thread.flags = 0;
-    cmd_reset_obj_part(script, &script->state->main, args, idx);
+    cmd_battle_start_thread(script, &script->state->main, args, idx);
 }
 
 /* Starts script pc in the main thread. */
-void reset_root_params(struct BattleScript *script, u32 pc)
+void battle_script_start_main(struct BattleScript *script, u32 pc)
 {
-    reset_obj_params_b(script->ctx, &script->state->main.thread, pc, 0, SCRIPT_RUNNING, 0xFF);
+    thread_start_script(script->ctx, &script->state->main.thread, pc, 0, SCRIPT_RUNNING, 0xFF);
 }
 
 /* Moves slot idx's sprite to its base position plus its offset, and sets its draw order: 0x7FFF - y. */
-void slot_place_sprite(struct Emotes *table, u8 idx)
+void battle_emote_place(struct Emotes *table, u8 idx)
 {
     struct Emote *entry = &table->entries[idx];
     struct Sprite *sprite = entry->sprite;
@@ -513,7 +514,7 @@ void slot_place_sprite(struct Emotes *table, u8 idx)
 
 /* Counts down the lifetime of slot idx. Returns 0 when the slot is free or its lifetime has just ended, in
  * which case its sprite is detached and the slot is freed; returns 1 while it is still counting. */
-u32 slot_countdown_step(struct Emotes *table, u8 idx)
+u32 battle_emote_countdown(struct Emotes *table, u8 idx)
 {
     struct Emote *entry = &table->entries[idx];
     u8 left;
@@ -541,7 +542,7 @@ u32 slot_countdown_step(struct Emotes *table, u8 idx)
 }
 
 /* Detaches the sprite of slot idx from the active list and frees the slot. */
-void slot_detach_entry(struct Emotes *table, u8 idx)
+void battle_emote_hide(struct Emotes *table, u8 idx)
 {
     struct Emote *entry = &table->entries[idx];
 
@@ -550,7 +551,7 @@ void slot_detach_entry(struct Emotes *table, u8 idx)
 }
 
 /* Frees the owner's heap block. With bit 0 of flags set, also frees the owner struct itself. */
-void heap_free_owner(struct HeapOwner *owner, u32 flags)
+void battle_emotes_destroy(struct HeapOwner *owner, u32 flags)
 {
     heap_free(owner->block);
     if (flags & 1)

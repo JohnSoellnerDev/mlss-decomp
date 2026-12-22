@@ -183,13 +183,13 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
                 {
                     target->part->turns.half.hi.half =
                         (target->part->turns.half.hi.half & ~TURNS_HI_DROP) | 2 << 7;
-                    apply_slot_reward(template->dropItem0, 1);
+                    battle_change_goods(template->dropItem0, 1);
                 }
                 else
                 {
                     target->part->turns.half.hi.half =
                         (target->part->turns.half.hi.half & ~TURNS_HI_DROP) | 1 << 7;
-                    apply_slot_reward(template->dropItem1, 1);
+                    battle_change_goods(template->dropItem1, 1);
                 }
             }
             break;
@@ -526,13 +526,13 @@ void hit_apply(struct Actor *attacker, struct Actor *target, s32 amount, s32 row
     }
     if (gWorld->active->id < 0)
     {
-        set_cur_flags_both(0x20);
-        obj_task_attach_idx(target->part);
+        battle_raise_events(0x20);
+        part_start_script(target->part);
     }
     else
     {
-        set_cur_flags_both(0x800);
-        obj_task_attach(target->part);
+        battle_raise_events(0x800);
+        part_interrupt_script(target->part);
     }
     target->attacker = attacker;
     if (attacker->attack != NULL)
@@ -629,7 +629,7 @@ void hit_apply_to_bro(struct Actor *attacker, struct Actor *target, s32 damage, 
     target->popupY.start = target->posY / 0x100;
     target->popupZ = popupZ;
     gWorld->hitFlags.bits.heroHurt = 1;
-    set_cur_flags_both(0x10000);
+    battle_raise_events(0x10000);
 }
 
 /* Damage of a plain attack: attack minus defense (both 8.8-scaled), times mult (8.8), at least

@@ -1335,7 +1335,7 @@ void file_select_destroy(struct FileSelect *screen, u32 kind)
     gSys.oamBank = 0;
     gSys.cpuCopy = 0;
     if (screen->script != NULL)
-        owner_destroy(screen->script, 3);
+        menu_script_destroy(screen->script, 3);
     sprites_free();
     if (screen->textMap != NULL)
         heap_delete_array(screen->textMap);
@@ -1461,12 +1461,12 @@ void file_select_update(struct FileSelect *obj)
             break;
         }
         STORE_NEW(obj->script,
-                  owner_create(heap_new(sizeof(struct MenuScript), 0, gHeapTagFileSelectScript, 0), 7,
-                               gHeapTagFileSelectScript));
+                  menu_script_init(heap_new(sizeof(struct MenuScript), 0, gHeapTagFileSelectScript, 0), 7,
+                                   gHeapTagFileSelectScript));
         obj->script->task.parent = &obj->task;
         MEM_FILL(0, BG_TILES(2, 0), 0x20);
         obj->tileHeap =
-            owner_init_entry(obj->script, 0, 0xF, 0x06008000, 0x4B00, obj->textMap, 0, 0x7000, 0xF, 1);
+            menu_script_init_text(obj->script, 0, 0xF, 0x06008000, 0x4B00, obj->textMap, 0, 0x7000, 0xF, 1);
         obj->redraw = SAVE_ALLOC_TEXT;
         file_select_draw_text(obj);
         obj->step = 0;
@@ -2759,7 +2759,7 @@ void save_menu_destroy(struct SaveMenu *screen, u32 taskKind)
     gSys.oamBank = 0;
     gSys.cpuCopy = 0;
     if (screen->script != NULL)
-        owner_destroy(screen->script, 3);
+        menu_script_destroy(screen->script, 3);
     sprites_free();
     if (screen->map != NULL)
         heap_delete_array(screen->map);
@@ -2916,13 +2916,13 @@ void save_menu_update(struct SaveMenu *obj)
     {
         struct MenuScript *owner;
 
-        owner = owner_create(heap_new(sizeof(struct MenuScript), 0, gHeapTagSaveMenuScript, 0), 7,
-                             gHeapTagSaveMenuScript);
+        owner = menu_script_init(heap_new(sizeof(struct MenuScript), 0, gHeapTagSaveMenuScript, 0), 7,
+                                 gHeapTagSaveMenuScript);
         obj->script = owner;
         owner->task.parent = &obj->task;
         MEM_FILL(0, BG_TILES(2, 0), 0x4000);
         obj->tileHeap =
-            owner_init_entry(obj->script, 0, 0xF, 0x06008000, 0x4B00, obj->map, 0, 0x7000, 0xF, 1);
+            menu_script_init_text(obj->script, 0, 0xF, 0x06008000, 0x4B00, obj->map, 0, 0x7000, 0xF, 1);
         obj->redraw = SAVE_MENU_ALLOC_TEXT;
         save_menu_draw_text(obj);
         obj->task.state = SAVE_MENU_UNPACK_BG;

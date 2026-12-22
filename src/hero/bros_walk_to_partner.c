@@ -132,7 +132,7 @@ void mario_jump_fly(struct Actor *self)
     if (x > 0x7FFF)
         x = 0x7FFF;
     if (step_reached_at(mario, x))
-        set_cur_flags_both(0x40000000);
+        battle_raise_events(0x40000000);
     dx = mario->dhStep;
     dy = mario->ground;
     x = DIV(dy << 14, dx);
@@ -467,7 +467,7 @@ void luigi_jump_fly(struct Actor *self)
         luigi->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
     if (step_reached(luigi, pressStart))
-        set_cur_flags_both(0x40000000);
+        battle_raise_events(0x40000000);
     if (step_reached(luigi, PATH_END))
     {
         HERO_PLAY_ONCE(luigi, 7, SPRITE_LUIGI);

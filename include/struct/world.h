@@ -357,7 +357,7 @@ struct World
     u32 partGfx[3]; /* the graphics of up to three kinds of enemies */
     struct BattleGfxSizes gfxSizes; /* of partGfx */
     void *objHook; /* cell_grid_destroy gets it at the end */
-    u32 pendingFlags; /* script flags set_cur_flags_pending waits for */
+    u32 pendingFlags; /* script flags battle_raise_events_and_pause waits for */
     u8 paused; /* nonzero: the state and the objects do not run */
     u8 dodge; /* enum DodgeKind of the attack going on (Attack.dodge) */
     u8 filler2FA[0x2FC - 0x2FA];
