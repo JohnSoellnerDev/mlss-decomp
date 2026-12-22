@@ -2089,13 +2089,6 @@ void state_entry_countdown(struct TaskNode *owner)
     }
 }
 
-struct PoseTail
-{
-    u8 filler0[0xC4];
-    s8 unkC4; /* aim point offset Y (pixels), as Obj.unkCC */
-    s8 unkC5; /* aim point offset height, as Obj.unkCD */
-};
-
 struct Scene;
 /* gMapTable entry `id` (an offset from gMapTable), plus `frame` words */
 #define MAP_TABLE_FRAME(id, frame)                                         \
@@ -2846,7 +2839,7 @@ void state_marker_text_place(struct TaskNode *owner)
             y += 0xFF;
         }
         y >>= 8;
-        marker->y = ((struct PoseTail *)body)->unkC4 + y - ((struct PoseTail *)body)->unkC5;
+        marker->y = body->ofsY + y - body->ofsZ;
         marker->flags.bits.mode = 1;
         set_slot_value(0x155, keep);
         owner->timer = 0x40;

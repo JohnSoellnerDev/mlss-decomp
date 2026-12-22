@@ -808,7 +808,7 @@ s32 arm_slot_anim_2f_then_step_2e0d(struct Actor *obj)
     return 1;
 }
 
-/* Plays action 0x2F on the first partner's actor body (partners[0] + 8), then hands obj to
+/* Plays action 0x2F on the first partner's actor body (slots[0]), then hands obj to
  * slot_follow_move. */
 void slot_anim_2f_then_follow(struct Actor *obj)
 {
@@ -846,7 +846,7 @@ void slot_follow_move(struct Actor *obj)
     }
 }
 
-/* Once the first partner (gWorld->partners[0]) is in its pose (flag 8), makes it play action 0x30 and
+/* Once the first partner (gWorld->slots[0]) is in its pose (flag 8), makes it play action 0x30 and
  * this object action 2, then slides this object to 64 px right of the partner, at its height, and
  * waits in begin_fx_wait. */
 void slide_to_anchor_start(struct Actor *obj)
@@ -895,7 +895,7 @@ void begin_fx_wait(struct Actor *obj)
 }
 
 /* Counts obj->dx up by one each call. At 55 it clears slot 0x9D. Once the pose is done, obj plays
-   action 0x14, its partner (gWorld->partners[0]) plays action 0 with 0x40AE, and the state moves
+   action 0x14, its partner (gWorld->slots[0]) plays action 0 with 0x40AE, and the state moves
    on to pose_action15_then_exit. */
 void advance_offset_then_notify(struct Actor *obj)
 {

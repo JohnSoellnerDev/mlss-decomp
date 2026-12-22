@@ -544,7 +544,7 @@ void start_parts_after_32(struct Actor *body)
         while (1)
         {
             part = &entry->body;
-            find_frame_entry((struct FrameObj *)part, 0);
+            find_frame_entry(part, 0);
             part->owner = body->owner;
             part->flags77.bits.unk77_3 = 0;
             part->flags77.bits.unk77_4 = 0;
@@ -695,7 +695,7 @@ void start_parts_after_16(struct Actor *body)
         while (1)
         {
             part = &hero->body;
-            find_frame_entry((struct FrameObj *)part, 0);
+            find_frame_entry(part, 0);
             part->owner = body->owner;
             part->flags77.bits.unk77_3 = 0;
             part->flags77.bits.unk77_4 = 0;

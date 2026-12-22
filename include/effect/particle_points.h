@@ -120,12 +120,12 @@ s32 scroll_slot_fill_fixed(struct ScrollSlot *dst, s32 unused, struct SlotSource
 s32 randomize_obj_params(struct ObjParams *p, struct ObjParamSrc *src);
 void fall_and_bounce(struct PosObj *obj, struct FallParams *params);
 void advance_z(struct PosObj *obj, struct FallParams *params);
-void move_record_by_table(struct StreamObj *obj, u32 offsetTrack, u32 sizeTrack);
+void move_record_by_table(struct Actor *obj, u32 offsetTrack, u32 sizeTrack);
 void start_obj_from_stream(struct StreamObj *obj);
 void start_stream_state_fe29(struct StreamObj *obj);
 void start_stream_state_232d(struct StreamObj *obj);
 void start_stream_state_faed(struct StreamObj *obj);
-void flush_pending_count(struct StreamObj *obj, struct ActorPart *rec);
+void flush_pending_count(struct Sprite *sprite, struct ActorPart *part);
 void count_down_then_stop(struct StreamObj *obj);
 u32 load_table_value(s32 *value, u32 index);
 void update_scroll_shadows(struct ScrollObj *obj);

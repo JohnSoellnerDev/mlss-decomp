@@ -525,7 +525,7 @@ void hero_pair_follow_step(struct Actor *body)
             height = partner->ofsZ;
         else
         {
-            find_frame_entry((struct FrameObj *)partner, 0);
+            find_frame_entry(partner, 0);
             height = partner->boxMaxZ;
         }
         height += partner->baseZ / 0x100;
@@ -707,7 +707,7 @@ void hero_a_on_partner(struct Actor *body)
         }
         else
         {
-            find_frame_entry((struct FrameObj *)partner, 0);
+            find_frame_entry(partner, 0);
             arcHeight = partner->boxMaxZ;
         }
         arcHeight += partner->baseZ / 0x100;

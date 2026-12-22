@@ -292,7 +292,7 @@ void obj_handoff_b(struct Actor *obj)
     if (obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
-        spawned = (struct ActorPart *)place_from_table(obj->paramA4, 0x16, 1);
+        spawned = place_from_table(obj->paramA4, 0x16, 1);
         obj_attach(&spawned->body, obj->owner, 0);
         spawned->flags110.bits.hadTurn = 1;
         sprite_set_action(&spawned->body, 0, -1, 0);

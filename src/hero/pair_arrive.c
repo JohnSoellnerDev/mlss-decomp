@@ -462,7 +462,7 @@ void hero_b_go_to_partner_height(struct Actor *body)
             }
             else
             {
-                find_frame_entry((struct FrameObj *)partner, 0);
+                find_frame_entry(partner, 0);
                 height = partner->boxMaxZ;
             }
             t = partner->baseZ;
@@ -736,7 +736,7 @@ void hero_b_go_to_partner_height_2(struct Actor *body)
             }
             else
             {
-                find_frame_entry((struct FrameObj *)target, 0);
+                find_frame_entry(target, 0);
                 height = target->boxMaxZ;
             }
             /* + targetZ / 0x100 */

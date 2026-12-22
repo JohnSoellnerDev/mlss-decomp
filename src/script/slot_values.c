@@ -10,8 +10,6 @@
 #include "struct/bro_stats.h"
 #include "struct/task_obj.h"
 #include "struct/bit0_bits.h"
-#include "struct/obj_flags.h"
-#include "struct/cam_target.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/battle_params.h"
@@ -38,12 +36,6 @@
 #include "gfx/sprite_objects.h"
 #include "menu/menu_objects.h"
 #include "struct/sprite.h"
-
-struct Cam
-{
-    u8 filler0[0x34];
-    struct CamTarget *target;
-};
 
 struct SubStartCmd
 {
@@ -201,7 +193,7 @@ u32 world_frame_index(struct BattleScript *owner)
     {
         if (gWorld->stateTask.fn != (void *)state_hero_menu_plain)
             return -1;
-        return ((struct Cam *)gWorld->active)->target->ptr28[0xF4] + 0x11;
+        return gWorld->active->body.owner->part->slot + 0x11;
     }
     if (entry->param9C == 5)
         return 0x10;
@@ -233,7 +225,7 @@ u32 world_frame_index_b(struct BattleScript *owner)
     {
         if (gWorld->stateTask.fn != (void *)state_hero_menu_plain)
             return -1;
-        return ((struct Cam *)gWorld->active)->target->ptr28[0xF4] + 0x11;
+        return gWorld->active->body.owner->part->slot + 0x11;
     }
     if (entry->param9C == 5)
         return 0x10;
@@ -539,11 +531,11 @@ u8 flag;
 
 /* Adds the object's slot (unkF4) with its entry (unkE8) to the current owner's task list,
    then sets bit 2 (0x4) of gWorld->flags2BF. */
-void obj_task_attach(struct TaskObj *obj)
+void obj_task_attach(struct ActorPart *obj)
 {
     s32 flags;
 
-    task_slot_write(gWorld->cur, obj->unkF4, obj->unkE8);
+    task_slot_write(gWorld->cur, obj->slot, obj->unkE8);
     flags = gWorld->flags2BF.byte;
     flags |= 4;
     gWorld->flags2BF.byte = flags;
@@ -552,7 +544,7 @@ void obj_task_attach(struct TaskObj *obj)
 /* Attaches the object's part slot (index unkF4) to the current task: clears the slot's 0xA0 field,
  * restarts it through cmd_reset_obj_part with params {1, unkE8}, then sets bit 2 (0x4) of
  * gWorld->flags2BF. */
-void obj_task_attach_idx(struct TaskObj *obj)
+void obj_task_attach_idx(struct ActorPart *obj)
 {
     struct TaskPartRec
     {
@@ -561,7 +553,7 @@ void obj_task_attach_idx(struct TaskObj *obj)
         u8 fillerA2[0x100 - 0xA2];
     };
     struct World *world = gWorld;
-    u8 partIdx = obj->unkF4;
+    u8 partIdx = obj->slot;
     struct BattleScript *task = world->cur;
     u32 arg2 = obj->unkE8;
     u32 args[2];
@@ -720,16 +712,8 @@ void slot_set_pos_abs(void *unused0, s16 idx, s32 x, s32 y, s32 z)
  * idx <= 7), and the same field in the sprite object that goes with it, when there is one. */
 void slot_set_flag6(unused0, idx, flag) void *unused0;
 s16 idx;
-u8 flag;
+s8 flag;
 {
-    struct SlotBits110
-    {
-        u8 filler0[0x110];
-        s8 lo6 : 6;
-        s8 bit6 : 1;
-        s8 bit7 : 1;
-    };
-
     s32 i = idx;
     struct Actor *obj;
     struct Sprite *sprite;
@@ -739,12 +723,9 @@ u8 flag;
         obj = WORK_SLOT_ACTOR(i);
     sprite = obj->sprite;
     if (idx <= 7)
-        ((struct SlotBits110 *)gWorld->slots[idx])->bit6 = flag;
+        gWorld->slots[idx]->flags110.bits.flip = flag;
     if (sprite != NULL)
-    {
-        s32 value = (s8)flag;
-        sprite->oam.flip.x = value;
-    }
+        sprite->oam.flip.x = flag;
 }
 /* Sets the bias byte (biasC5) of slot idx's object. Slots 0-7 are gWorld->slots' objects, higher
  * ones objects of gWorkBuf, as in slot_set_timer. */
@@ -935,17 +916,12 @@ u32 cmd_slot_place(void *unused0, void *unused1, s32 *args)
 u32 cmd_slot_start_table(void *owner, void *rec, s32 *args)
 {
     struct ActorPart *slot = gWorld->slots[args[0]];
-    u8 *slotInfo;
-    u8 *motion;
-    u32 layout;
+    const struct MotionEntry *place;
 
     ((void (*)(struct ActorPart *))record_slot_hit)(slot);
-    slotInfo = gWorld->pickedBattle;
-    layout = slotInfo[1];
-    motion = (u8 *)gRomMotionTable[0] + (((layout << 1) + layout) << 3) + (args[0] << 2);
-    place_part_in_slot(args[0], *(u16 *)((args[0] << 2) + slotInfo + 8), (*(u16 *)motion << 22) >> 22,
-                       ((s32)(*(u32 *)motion << 12)) >> 22, (*(u16 *)(motion + 2) << 18) >> 22,
-                       (*(u32 *)motion << 1) >> 31, 0);
+    place = &gRomMotionTable[gWorld->pickedBattle->layout][args[0]];
+    place_part_in_slot(args[0], gWorld->pickedBattle->enemies[args[0]].id, place->x, place->y, place->z,
+                       place->flag, 0);
     run_slot_script(args[0]);
     sprite_entry_update(slot->body.sprite);
     return 1;

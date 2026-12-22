@@ -155,30 +155,30 @@ void vram_slots_draw_number(u8 *base, u8 maxTiles, u16 x, u16 y, s32 value, u8 p
     }
 }
 
-s32 find_frame_entry(struct FrameObj *obj, s32 index)
+s32 find_frame_entry(struct Actor *obj, s32 index)
 {
-    struct FramePose *pose;
+    struct Sprite *sprite;
     const s8 *row;
     s32 sx;
     s32 sy;
     s32 anim;
-    s16 state;
+    s16 id;
 
-    if (obj->flags76 & 0x40)
+    if (obj->mode.bits.bit6)
         return -1;
-    if (obj->data == NULL)
+    if (obj->part == NULL)
         return -1;
-    pose = obj->pose;
-    if (pose == NULL)
+    sprite = obj->sprite;
+    if (sprite == NULL)
         return -1;
-    if ((pose->mode1E & 0xF) == 1)
+    if (sprite->banks.bits.bank == 1)
     {
         s32 offset;
 
-        state = *(s16 *)(obj->data + 0xEC);
-        if (state == -1)
+        id = obj->part->id;
+        if (id == PART_ID_MARIO)
             anim = 0;
-        if (state == -2)
+        if (id == PART_ID_LUIGI)
             anim = 0x4D;
         offset = gAnimIndexMode1[anim];
         if (offset < 0)
@@ -186,47 +186,47 @@ s32 find_frame_entry(struct FrameObj *obj, s32 index)
         row = gRowsMode1 + offset + index * 9;
         if (index == 0)
         {
-            while (row[0] != pose->key && row[0] != -1)
+            while (row[0] != sprite->frame && row[0] != -1)
             {
                 index++;
                 row = gRowsMode1 + offset + index * 9;
             }
         }
-        sx = pose->scaleX;
-        sy = pose->scaleY;
-        obj->unk44 = (row[1] * sx) / 256;
-        obj->unk45 = (row[2] * sx) / 256;
-        obj->unk46 = (row[3] * sy) / 256;
-        obj->unk47 = (row[4] * sy) / 256;
-        obj->unk48 = (row[5] * sx) / 256;
-        obj->unk49 = (row[6] * sx) / 256;
+        sx = sprite->scaleX;
+        sy = sprite->scaleY;
+        obj->boxMinX = (row[1] * sx) / 256;
+        obj->boxMaxX = (row[2] * sx) / 256;
+        obj->boxMinZ = (row[3] * sy) / 256;
+        obj->boxMaxZ = (row[4] * sy) / 256;
+        obj->boxMinY = (row[5] * sx) / 256;
+        obj->boxMaxY = (row[6] * sx) / 256;
         if (row[8] == 0)
             return index + 1;
     }
-    else if ((pose->mode1E & 0xF) == 3)
+    else if (sprite->banks.bits.bank == 3)
     {
         s32 offset;
 
-        offset = gAnimIndexMode3[pose->anim];
+        offset = gAnimIndexMode3[sprite->spriteId];
         if (offset < 0)
             return -1;
         row = gRowsMode3 + offset + index * 9;
         if (index == 0)
         {
-            while (row[0] != pose->key && row[0] != -1)
+            while (row[0] != sprite->frame && row[0] != -1)
             {
                 index++;
                 row = gRowsMode3 + offset + index * 9;
             }
         }
-        sx = pose->scaleX;
-        sy = pose->scaleY;
-        obj->unk44 = (row[1] * sx) / 256;
-        obj->unk45 = (row[2] * sx) / 256;
-        obj->unk46 = (row[3] * sy) / 256;
-        obj->unk47 = (row[4] * sy) / 256;
-        obj->unk48 = (row[5] * sx) / 256;
-        obj->unk49 = (row[6] * sx) / 256;
+        sx = sprite->scaleX;
+        sy = sprite->scaleY;
+        obj->boxMinX = (row[1] * sx) / 256;
+        obj->boxMaxX = (row[2] * sx) / 256;
+        obj->boxMinZ = (row[3] * sy) / 256;
+        obj->boxMaxZ = (row[4] * sy) / 256;
+        obj->boxMinY = (row[5] * sx) / 256;
+        obj->boxMaxY = (row[6] * sx) / 256;
         if (row[8] == 0)
             return index + 1;
     }
@@ -288,10 +288,10 @@ void sprite_refresh_display(void)
     ((u8 *)gWorld)[0xC] |= 1;
 }
 
-/* Head height of a sprite part in pixels: the signed byte at state[6] of its state block. */
-s32 signed_byte_e4(struct PartObj *part)
+/* The height of the top of a battler, in pixels */
+s32 signed_byte_e4(struct ActorPart *part)
 {
-    return (s8)part->state[6];
+    return part->setup->ofsZ;
 }
 
 /* Moves a block of a sprite's graphics as set by a gOffsetRows row: row[0] is the size, row[1] the source
@@ -328,11 +328,10 @@ void apply_offset_row(struct PartObj *obj, u32 row)
     }
 }
 
-/* Returns one 2-bit field of the state byte at obj->unkF0[0x1D]: kind 0 takes bits 6-7, kind 1 bits 4-5,
- * kind 2 bits 2-3. Any other kind returns -1. */
-s32 state_bits(struct PartObj *obj, s32 kind)
+/* What an enemy is to an attack kind (0 jump, 1 hammer, 2 hand): 2 bits of its template, -1 for other kinds */
+s32 state_bits(struct ActorPart *part, s32 kind)
 {
-    s32 stateByte = obj->unkF0[0x1D];
+    s32 stateByte = part->template->flags1D;
 
     switch (kind)
     {

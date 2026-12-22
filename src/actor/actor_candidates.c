@@ -741,10 +741,10 @@ void arbitrate_candidates(struct Actor *owner)
     }
     if (actorB->mode.bits.side == SIDE_HERO && actorB->state != NULL)
         return;
-    *((u8 *)actorA + 0x74) = zero = 0;
-    actorA->drawDepth = zero;
-    actorB->drawGroup = zero;
-    actorB->drawDepth = zero;
+    actorA->drawGroup = 0;
+    actorA->drawDepth = 0;
+    actorB->drawGroup = 0;
+    actorB->drawDepth = 0;
     actorA->flags.bits.bit2 = 0;
     actorB->flags.bits.bit2 = 0;
     owner->node = NULL;
@@ -1114,11 +1114,11 @@ u32 search_frame_pairs(struct Actor *self, struct Actor *other)
     selfIdx = 0;
     while (selfIdx >= 0)
     {
-        selfIdx = find_frame_entry((struct FrameObj *)self, selfIdx);
+        selfIdx = find_frame_entry(self, selfIdx);
         otherIdx = 0;
         while (otherIdx >= 0)
         {
-            otherIdx = find_frame_entry((struct FrameObj *)other, otherIdx);
+            otherIdx = find_frame_entry(other, otherIdx);
             face = contact_face(self, other);
             if (face != 0)
                 return face;

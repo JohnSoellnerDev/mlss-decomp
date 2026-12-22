@@ -500,7 +500,7 @@ void hero_b_place_at_a_height(struct Actor *body)
                 height = body_a->ofsZ;
             else
             {
-                find_frame_entry((struct FrameObj *)body_a, 0);
+                find_frame_entry(body_a, 0);
                 height = body_a->boxMaxZ;
             }
             fixedZ = body_a->baseZ;
@@ -753,7 +753,7 @@ void hero_b_window_d5114(struct Actor *body)
             }
             else
             {
-                find_frame_entry((struct FrameObj *)partner, 0);
+                find_frame_entry(partner, 0);
                 height = partner->boxMaxZ;
             }
             height += partner->baseZ / 0x100;

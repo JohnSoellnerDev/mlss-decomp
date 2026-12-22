@@ -667,7 +667,7 @@ void hero_a_step_window_2fec(struct Actor *body)
         }
         else
         {
-            find_frame_entry((struct FrameObj *)partner, 0);
+            find_frame_entry(partner, 0);
             height = partner->boxMaxZ;
         }
         height += partner->baseZ / 0x100;
@@ -1065,7 +1065,7 @@ void hero_a_place_on_partner_offset(struct Actor *body)
         }
         else
         {
-            find_frame_entry((struct FrameObj *)partner, 0);
+            find_frame_entry(partner, 0);
             height = partner->boxMaxZ;
         }
         height += partner->baseZ / 0x100;

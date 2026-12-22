@@ -1609,7 +1609,7 @@ void status_slots_update(struct StatusTask *owner)
             }
             break;
         case 3:
-            if ((*gWorld->pickedBattle & 0x80) != 0 ||
+            if ((gWorld->pickedBattle->flags & BATTLE_NO_FLEE) != 0 ||
                 (gWorld->fig[0]->body.mode.bits.side == 1 && (gWorld->fig[0]->status & 0x300) != 0) ||
                 (gWorld->fig[1]->body.mode.bits.side == 1 && (gWorld->fig[1]->status & 0x300) != 0))
             {
@@ -1951,7 +1951,7 @@ s32 slot_marker_step(u32 slot)
     {
         return 0;
     }
-    topZ = CMD_BLOCK_TOP_Z - (signed_byte_e4((struct PartObj *)bro->part) << 8);
+    topZ = CMD_BLOCK_TOP_Z - (signed_byte_e4(bro->part) << 8);
     if (bro->posZ < topZ)
     {
         return 0;
@@ -2342,7 +2342,7 @@ void refresh_world_object(struct ActorPart *fig, s32 action)
             w += 0xFF;
         }
         y = (w >> 8) + fig->setup->ofsY;
-        w = signed_byte_e4((struct PartObj *)fig);
+        w = signed_byte_e4(fig);
         v = fig->body.baseZ;
         if (v < 0)
         {

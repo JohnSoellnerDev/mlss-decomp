@@ -1595,26 +1595,6 @@ void obj_scene_move_or_stop(struct Actor *obj)
 
 #define EFFECT_MOTION_TRAIL 0x297A /* effect_spawn_at type left behind every 10 frames of a motion */
 
-struct ListItem
-{
-    u8 filler0[0x04];
-    struct Sprite *sprite;
-    u8 filler8[0xD8 - 0x08];
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 fillerE4[0x110 - 0xE4];
-    u8 flags110;
-};
-
-struct ItemFlags110
-{
-    u8 filler0[0x110];
-    u8 lo6 : 6;
-    u8 mirror : 1;
-    u8 bit7 : 1;
-};
-
 /* Throw: once the windup animation ends (sprite event flag 8), plays action 0x18 and spawns
  * the thrown object 0x403E 12 px back, 2 px down and 48 px up from the thrower (positions are
  * 24.8 fixed point). It flies to the scene target (obj_setup_motion_from_scene) and checks
@@ -1741,16 +1721,16 @@ void obj_motion_step_b(struct Actor *obj)
  * appears on the thrown object, it is released, and sound 0xAD plays. */
 void obj_place_sprite_part(struct Actor *obj)
 {
-    struct ListItem *item;
+    struct ActorPart *item;
     struct Actor *part;
     s32 none;
 
-    item = (struct ListItem *)gWorld->slots[obj->param9C];
-    part = (struct Actor *)&item->filler8;
-    item->sprite->oam.bits.flipX = ((struct ItemFlags110 *)item)->mirror;
-    part->posX = item->targetX;
-    part->posY = item->targetY;
-    part->posZ = item->targetZ;
+    item = gWorld->slots[obj->param9C];
+    part = &item->body;
+    item->sprite->oam.bits.flipX = item->flags110.bits.flip;
+    part->posX = item->homeX;
+    part->posY = item->homeY;
+    part->posZ = item->homeZ;
     none = -1;
     sprite_set_action(part, none, none, 0);
     sprite_entry_update(part->sprite);
@@ -1767,9 +1747,9 @@ void obj_place_sprite_part(struct Actor *obj)
    in 24.8 fixed point) through obj_motion_step_b. */
 u32 obj_query_contact_step(struct Actor *obj, struct Actor *other, u32 kind)
 {
-    struct Actor *part;
-    u8 *table;
-    struct MotionEntry *motion;
+    struct ActorPart *part;
+    const struct BattleEntry *battle;
+    const struct MotionEntry *motion;
     s32 slot;
     s32 dx;
     s32 dy;
@@ -1789,15 +1769,15 @@ u32 obj_query_contact_step(struct Actor *obj, struct Actor *other, u32 kind)
     slot = obj->param9C;
     if (slot > 2)
     {
-        table = gWorld->pickedBattle;
-        motion = &((struct MotionEntry(*)[6])gRomMotionTable[0])[table[1]][slot];
-        part = (struct Actor *)place_part_in_slot(slot, *(u16 *)(table + (slot << 2) + 8), motion->x,
-                                                  motion->y, motion->z, motion->flag, contact);
-        ((u8 *)part)[0x7E] |= 6;
+        battle = gWorld->pickedBattle;
+        motion = &gRomMotionTable[battle->layout][slot];
+        part = place_part_in_slot(slot, battle->enemies[slot].id, motion->x, motion->y, motion->z,
+                                  motion->flag, contact);
+        part->body.mode.bits.side = SIDE_OUT;
         gWorld->enemiesLeft -= 1;
-        obj->targetX = ((struct ListItem *)part)->targetX;
-        obj->targetY = ((struct ListItem *)part)->targetY;
-        obj->targetZ = ((struct ListItem *)part)->targetZ;
+        obj->targetX = part->homeX;
+        obj->targetY = part->homeY;
+        obj->targetZ = part->homeZ;
         obj->vx = obj->baseX / 0x100;
         obj->vy = obj->baseY / 0x100;
         dx = obj->targetX - obj->baseX;
@@ -1845,14 +1825,14 @@ u32 obj_link_flag_set(struct Actor *obj, struct Actor *other)
 {
     s32 frame = 0x10;
     u32 slot;
-    u8 *part;
+    struct ActorPart *part;
 
     slot = lookup_link_slot(obj, other);
     if (slot == 0)
     {
-        part = (u8 *)other->part;
-        *(part + 0x7E) |= 0x80; /* body.mode */
-        *(part + 0x7F) |= 0x20; /* body.flags77 */
+        part = other->part;
+        part->body.mode.bits.bit7 = 1;
+        part->body.flags77.bits.unk77_5 = 1;
         obj->state = obj_scene_move_or_stop;
         obj->sprite->animSpeed = frame;
         return 0;

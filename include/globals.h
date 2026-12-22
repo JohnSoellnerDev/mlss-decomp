@@ -16,6 +16,7 @@
 #include "struct/tile_info.h"
 #include "struct/vt_entry.h"
 
+struct BattleEntry;
 struct BattleWork;
 struct EepromType;
 struct GameState;
@@ -185,7 +186,7 @@ extern const struct Attack gAnim284[];
 extern const struct Attack gAnim374[];
 extern const struct PartTemplate gPartTemplates[];
 extern const struct MotionEntry gRomMotionTable[][6];
-extern const u8 gTaskPickTable[];
+extern const struct BattleEntry gTaskPickTable[];
 extern u32 gDriverParams[];
 extern const u8 gRoom149Layer1[];
 extern const u8 gPictureArchiveData[];

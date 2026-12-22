@@ -626,7 +626,7 @@ void partner_chase_pair_step(struct Actor *body)
                         }
                         else
                         {
-                            find_frame_entry((struct FrameObj *)body, 0);
+                            find_frame_entry(body, 0);
                             height = body->boxMaxZ;
                         }
                         height += partner->baseZ / 0x100;
@@ -648,7 +648,7 @@ void partner_chase_pair_step(struct Actor *body)
                         }
                         else
                         {
-                            find_frame_entry((struct FrameObj *)partner, 0);
+                            find_frame_entry(partner, 0);
                             height = partner->boxMaxZ;
                         }
                         height += partner->baseZ / 0x100;
@@ -1157,7 +1157,7 @@ static inline void child_place(struct Actor *child, struct Actor *src, struct Ac
     }
     else
     {
-        find_frame_entry((struct FrameObj *)src, 0);
+        find_frame_entry(src, 0);
         offZ = (s8)src->boxMaxZ;
     }
     offZ += partner->baseZ / 0x100;

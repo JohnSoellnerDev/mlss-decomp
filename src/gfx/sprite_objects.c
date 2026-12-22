@@ -67,15 +67,6 @@ struct PopupNode
 
 /* Actor.flags78 (draw_obj_pose): bit 0 blocks the number popup, bit 2 the pose; bits 1 and 3
    are copied down into them at the end of each draw. */
-struct ObjDrawBits
-{
-    u8 noPopup : 1;
-    u8 noPopupNext : 1;
-    u8 noPose : 1;
-    u8 noPoseNext : 1;
-    u8 hi4 : 4;
-} __attribute__((packed));
-
 #define OBJ_SLOT_PART(slot) (&(slot)->body)
 
 typedef s32 (*ObjHandler)(struct Actor *obj, struct Actor *part);
@@ -723,7 +714,6 @@ void draw_obj_pose(struct Actor *obj)
     s32 kind;
     s16 *popupPos;
     struct ActorPart *ring;
-    struct ObjDrawBits *drawFlags;
     void (*copyFn)(u8 *, u8 *, u32);
     const u8 *glyphTable;
     u32 paletteEntry;
@@ -739,7 +729,7 @@ void draw_obj_pose(struct Actor *obj)
     posZ = obj->popupZ;
     kind = obj->popupKind;
     ring = obj->part;
-    if (popupValue >= 0 && !((struct ObjDrawBits *)((u8 *)obj + 0x78))->noPopup)
+    if (popupValue >= 0 && !obj->flags78.bits.noPopup)
     {
         switch (kind)
         {
@@ -773,8 +763,7 @@ void draw_obj_pose(struct Actor *obj)
             break;
         }
     }
-    drawFlags = (struct ObjDrawBits *)((u8 *)obj + 0x78);
-    if (pose != 0 && !drawFlags->noPose)
+    if (pose != 0 && !obj->flags78.bits.noPose)
     {
         if (ring->id < 0)
         {
@@ -854,8 +843,8 @@ void draw_obj_pose(struct Actor *obj)
     case 4:
         break;
     }
-    drawFlags->noPopup = drawFlags->noPopupNext;
-    drawFlags->noPose = drawFlags->noPoseNext;
+    obj->flags78.bits.noPopup = obj->flags78.bits.noPopupNext;
+    obj->flags78.bits.noPose = obj->flags78.bits.noPoseNext;
     obj->attacker = 0;
 }
 
@@ -1138,7 +1127,7 @@ void obj_run_part(struct Actor *obj, struct Actor *part)
         }
     }
     if (owner->handlers[0] != NULL)
-        ((PartHandler)owner->handlers[0])(owner, (u8 *)part->part + 8, frames);
+        ((PartHandler)owner->handlers[0])(owner, &part->part->body, frames);
 }
 
 /*
@@ -2440,19 +2429,6 @@ struct TwBit4
     u8 rest : 3;
 };
 
-struct PartSlot
-{
-    u16 id;
-    u8 flags;
-    u8 pad3;
-};
-
-struct PartBlock
-{
-    u8 filler0[8];
-    struct PartSlot slots[6];
-};
-
 struct SubInner
 {
     u8 filler0[8];
@@ -3026,16 +3002,7 @@ void task_wait_poll_flag(struct TaskNode *task)
 }
 
 extern const u8 gMapTableTag[];
-extern u32 gTaskPickMaskTable[];
-
-/* A gTaskPickMaskTable entry: the tile counts of the three part groups (kinds 0, 2 and 4). */
-struct PickMask
-{
-    u32 tiles0 : 10;
-    u32 tiles2 : 10;
-    u32 tiles4 : 10;
-    u32 unk30 : 2;
-};
+extern const struct BattleGfxSizes gTaskPickMaskTable[];
 
 /* Sets up the map's task state: a random pick from gTaskPickTable (weighted by each entry's
    0x7F-masked first byte, the table index advancing as it goes), the three tile lists the
@@ -3045,13 +3012,12 @@ void task_init_map(struct TaskNode *task)
 {
     struct BattleScript **slot;
     void *stateMem;
-    u8 *pickTable;
-    u8 *pickEntry;
-    struct PartSlot *parts;
-    struct PickMask maskCopy;
-    u32 *worldMask;
+    const struct BattleEntry *first;
+    const struct BattleEntry *entry;
+    const struct BattleEnemy *enemies;
+    struct BattleGfxSizes sizesCopy;
     u32 *partTiles;
-    u32 *maskPtr;
+    const struct BattleGfxSizes *sizes;
     s32 pickLeft;
     u32 pickWeight;
     u32 objSlotOut;
@@ -3069,40 +3035,39 @@ void task_init_map(struct TaskNode *task)
     stateMem = heap_alloc2(0x34, 0, gMapTableTag, 0);
     *slot = owner_init_state(stateMem, 7, (u8 *)gMapTableTag);
     set_flag_2_2((struct Task *)gWorld->cur);
-    pickTable = (u8 *)gTaskPickTable + (gWorld->battle << 5);
-    gWorld->pickedBattle = pickTable;
-    pickWeight = pickTable[0] & 0x7F;
+    first = &gTaskPickTable[gWorld->battle];
+    gWorld->pickedBattle = first;
+    pickWeight = first->flags & BATTLE_CHANCE;
     pickLeft = 0x64;
     while (pickWeight < rand_below(pickLeft, mt19937_next()))
     {
         gWorld->battle++;
-        gWorld->pickedBattle += 0x20;
+        gWorld->pickedBattle++;
         pickLeft -= pickWeight;
         if (pickLeft < 0)
         {
             pickLeft = 0;
         }
-        pickWeight = gWorld->pickedBattle[0] & 0x7F;
+        pickWeight = gWorld->pickedBattle->flags & BATTLE_CHANCE;
     }
 
-    pickEntry = gWorld->pickedBattle;
-    maskPtr = &gTaskPickMaskTable[pickEntry[2]];
+    entry = gWorld->pickedBattle;
+    sizes = &gTaskPickMaskTable[entry->gfxSizes];
     partTiles = gWorld->partGfx;
-    parts = (struct PartSlot *)(pickEntry + 8);
-    worldMask = (u32 *)((u8 *)gWorld + 0x2EC);
-    *worldMask = *maskPtr;
+    enemies = entry->enemies;
+    gWorld->gfxSizes = *sizes;
 
     for (idx = 0;; idx++)
     {
-        if ((parts[idx].flags & 0xE) == 0)
+        if (enemies[idx].gfx == 0)
         {
-            partTiles[0] = (u32)lookup_or_alloc_13b4(0, gPartTemplates[parts[idx].id].setup->spriteId,
-                                                     ((struct PickMask *)maskPtr)->tiles0, 1);
+            partTiles[0] = (u32)lookup_or_alloc_13b4(0, gPartTemplates[enemies[idx].id].setup->spriteId,
+                                                     sizes->size0, 1);
             goto done1;
         }
         if (idx == 5)
         {
-            partTiles[0] = (u32)alloc_list_entry(2, (((struct PickMask *)maskPtr)->tiles0 << 5) + 0x10, 0, 0);
+            partTiles[0] = (u32)alloc_list_entry(2, (sizes->size0 << 5) + 0x10, 0, 0);
             goto done1;
         }
     }
@@ -3110,31 +3075,31 @@ done1:
 
     for (idx = 0;; idx++)
     {
-        if ((parts[idx].flags & 0xE) == 2)
+        if (enemies[idx].gfx == 1)
         {
-            partTiles[1] = (u32)lookup_or_alloc_13b4(0, gPartTemplates[parts[idx].id].setup->spriteId,
-                                                     ((struct PickMask *)maskPtr)->tiles2, 1);
+            partTiles[1] = (u32)lookup_or_alloc_13b4(0, gPartTemplates[enemies[idx].id].setup->spriteId,
+                                                     sizes->size1, 1);
             goto done2;
         }
         if (idx == 5)
         {
-            partTiles[1] = (u32)alloc_list_entry(2, (((struct PickMask *)maskPtr)->tiles2 << 5) + 0x10, 0, 0);
+            partTiles[1] = (u32)alloc_list_entry(2, (sizes->size1 << 5) + 0x10, 0, 0);
             goto done2;
         }
     }
 done2:
 
-    for (idx = 0, maskCopy = *(struct PickMask *)maskPtr;; idx++)
+    for (idx = 0, sizesCopy = *sizes;; idx++)
     {
-        if ((parts[idx].flags & 0xE) == 4)
+        if (enemies[idx].gfx == 2)
         {
-            partTiles[2] = (u32)lookup_or_alloc_13b4(0, gPartTemplates[parts[idx].id].setup->spriteId,
-                                                     maskCopy.tiles4, 1);
+            partTiles[2] = (u32)lookup_or_alloc_13b4(0, gPartTemplates[enemies[idx].id].setup->spriteId,
+                                                     sizesCopy.size2, 1);
             goto done3;
         }
         if (idx == 5)
         {
-            partTiles[2] = (u32)alloc_list_entry(2, (maskCopy.tiles4 << 5) + 0x10, 0, 0);
+            partTiles[2] = (u32)alloc_list_entry(2, (sizesCopy.size2 << 5) + 0x10, 0, 0);
             goto done3;
         }
     }
@@ -3161,27 +3126,27 @@ done3:
  */
 void sprite_update_parts(struct TaskNode *task)
 {
-    struct PartSlot *slots;
+    const struct BattleEnemy *slots;
     struct ActorPart **parts;
     s32 i;
     s32 j;
 
     if ((u8)is_state_busy())
         return;
-    slots = ((struct PartBlock *)gWorld->pickedBattle)->slots;
+    slots = gWorld->pickedBattle->enemies;
     for (i = 0; i < 6; i++)
     {
-        if ((slots[i].flags & 1) == 0)
+        if (!slots[i].later)
             place_from_table(i, slots[i].id, 1);
     }
     for (i = 0; i < 6; i++)
     {
         parts = gWorld->slots;
-        if ((slots[i].flags & 0x30) != 0 && (parts[i]->template->flags1C & 0x80) != 0)
+        if (slots[i].ring != 0 && (parts[i]->template->flags1C & 0x80) != 0)
         {
             for (j = 0; j < 6; j++)
             {
-                if (i != j && (slots[j].flags & 0x30) == (slots[i].flags & 0x30))
+                if (i != j && slots[j].ring == slots[i].ring)
                     list_splice_pair(parts[i], parts[j]);
             }
         }
@@ -3231,7 +3196,7 @@ void task_run_parts(struct TaskNode *task)
         {
             part->template->init(part);
             task->timer = index + 1;
-            task->data = (u8 *)part + 8;
+            task->data = &part->body;
             task->fn = (void *)state_run_handler;
             return;
         }
@@ -3434,18 +3399,12 @@ void task_load_part_codes(struct TaskNode *task)
     }
 }
 
-static inline u8 *task_pick_table(void)
-{
-    return (u8 *)gTaskPickTable;
-}
-
 /* Task step: once the state isn't busy, frees the sub-object's block, sets up the script owner
  * (unk244) again (two text entries in BG VRAM at 0x06004020 and 0x060082C0, its bg entry, flags2BF
  * bit 5 cleared), restarts it with word +4 of the gTaskPickTable entry picked earlier
  * (unk2B6, 0x20 bytes each) and moves the task on to state_clear_mode_bit. */
 void task_free_blocks(struct TaskNode *task)
 {
-    s32 paramOffset = 4;
     u8 busy = is_state_busy();
 
     if (busy == 0)
@@ -3459,7 +3418,7 @@ void task_free_blocks(struct TaskNode *task)
         setup_bg_entry((*world)->cur, 0, 2, 0xF, (void *)(*(u32 *)((*world)->slot4 + 0x288)), busy, 0x7000,
                        0xF);
         (*world)->flags2BF.bits.bit5 = 0;
-        reset_root_params((*world)->cur, *(u32 *)(task_pick_table() + paramOffset + ((*world)->battle << 5)));
+        reset_root_params((*world)->cur, gTaskPickTable[(*world)->battle].script);
         task->fn = (void *)state_clear_mode_bit;
     }
 }
@@ -3474,7 +3433,7 @@ void task_state_machine(struct TaskNode *task)
     if (busy == 0)
     {
         struct ActorPart *part;
-        u8 *partObj;
+        struct Actor *partObj;
         struct Actor *obj;
         u8 stateIndex;
         u32 animValue;
@@ -3483,7 +3442,7 @@ void task_state_machine(struct TaskNode *task)
         gWorld->mode.bits.lo2 = 1;
         task->obj = (void *)(u32)busy; /* NULL */
         part = (!gWorld->status.bits.luigiLeads ? gWorld->slots[6] : gWorld->slots[7]);
-        partObj = (u8 *)part + 8;
+        partObj = &part->body;
         if (part->body.mode.bits.side == SIDE_HERO)
         {
             task->obj = partObj;

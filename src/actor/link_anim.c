@@ -957,7 +957,7 @@ u32 slot_place_and_move(struct Actor *obj, u32 other)
 void set_pose_halfword_and_link(struct Actor *obj)
 {
     struct Actor *target;
-    u8 *shooter;
+    struct Actor *shooter;
 
     if (--obj->timer <= 0)
     {
@@ -967,13 +967,12 @@ void set_pose_halfword_and_link(struct Actor *obj)
     obj->sprite->rotation += 0x1200;
     if (obj->motionLeft == 0)
     {
-        shooter = (u8 *)gWorld->slots[gPartnerSlotIndex + 6] + 8;
+        shooter = &gWorld->slots[gPartnerSlotIndex + 6]->body;
         if (gLinkShotTarget != NULL)
         {
             target = gLinkShotTarget;
-            resolve_contact_action((struct Actor *)shooter, target, target->posX / 0x100,
-                                   target->posZ / 0x100,
-                                   (((struct Actor *)shooter)->part->id != -1) ? 0x13 : 0x12);
+            resolve_contact_action(shooter, target, target->posX / 0x100, target->posZ / 0x100,
+                                   (shooter->part->id != -1) ? 0x13 : 0x12);
         }
         set_slot_value(0xCC, -1);
         effect_spawn_at(0x2A76, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);

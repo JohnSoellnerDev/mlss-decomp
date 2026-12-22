@@ -2,6 +2,7 @@
 #define GUARD_STRUCT_WORLD_H
 
 #include "global.h"
+#include "struct/battle_entry.h"
 #include "struct/actor_part.h"
 #include "struct/dialog_voice.h"
 #include "struct/task_node.h"
@@ -152,7 +153,8 @@ struct WorldFlags2C1Bits
     u8 : 1;
     u8 stage : 1;
     u8 running : 1;
-    u8 : 5;
+    u8 bit3 : 1;
+    u8 : 4;
 } __attribute__((packed));
 
 union WorldFlags2C1Byte
@@ -213,7 +215,7 @@ struct World
     u16 expGain;
     u16 coinGain;
     u8 filler1A[0x1C - 0x1A];
-    u8 *pickedBattle; /* its 32-byte entry of gTaskPickTable */
+    const struct BattleEntry *pickedBattle; /* its entry of gTaskPickTable */
     struct TaskNode stateTask; /* runs the state functions of the battle */
     struct TaskNode *taskFree; /* the pool of free nodes for the task lists and rasterList */
     struct TaskNode *list40;
@@ -236,7 +238,8 @@ struct World
     struct BlockListEntry *list1F4;
     struct DispEntry *uploadTop;
     u8 filler1FC[0x200 - 0x1FC];
-    struct Sprite *sprites[10];
+    struct Sprite *sprites[8];
+    struct Sprite *hammerSprites[2]; /* the hammers: their palette depends on the hammer level */
     struct Sprite *partsB[2];
     struct Sprite *partsA[2];
     struct DrawNode *nodeFree;
@@ -288,9 +291,8 @@ struct World
     s16 timer2D6;
     struct BattleParams *params;
     struct ActionEntry *curEntry;
-    u32 partGfx[3];
-    u16 unk2EC;
-    u16 unk2EE;
+    u32 partGfx[3]; /* the graphics of up to three kinds of enemies */
+    struct BattleGfxSizes gfxSizes; /* of partGfx */
     void *objHook; /* reset_obj_hook gets it at the end */
     u32 pending2F4;
     u8 paused; /* nonzero: the state and the objects do not run */

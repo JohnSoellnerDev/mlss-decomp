@@ -710,7 +710,7 @@ void actor_arc_move_step(struct Actor *obj)
     struct Actor *partObj;
     struct ActorPart *part;
     struct Actor *partner;
-    u8 *entry;
+    struct ActorPart *entry;
     s32 i;
 
     obj->posX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
@@ -736,18 +736,18 @@ void actor_arc_move_step(struct Actor *obj)
         i = 0;
         for (; i < 6; i += 2)
         {
-            entry = (u8 *)gWorld->slots[i];
-            partner = (struct Actor *)(entry + 8);
-            if ((entry[0x7E] & 6) == 4)
+            entry = gWorld->slots[i];
+            partner = &entry->body;
+            if (entry->body.mode.bits.side == SIDE_ENEMY)
             {
                 resolve_contact_action(partObj->owner, partner, partner->posX / 0x100, partner->posZ / 0x100,
                                        contactKind);
                 sprite_set_action(partner, 1, 0, 0);
             }
             odd = i + 1;
-            entry = (u8 *)gWorld->slots[odd];
-            partner = (struct Actor *)(entry + 8);
-            if ((entry[0x7E] & 6) == 4)
+            entry = gWorld->slots[odd];
+            partner = &entry->body;
+            if (entry->body.mode.bits.side == SIDE_ENEMY)
             {
                 resolve_contact_action(partObj->owner, partner, partner->posX / 0x100, partner->posZ / 0x100,
                                        contactKind);
@@ -1041,40 +1041,33 @@ u32 actor_wait_for_slot(struct Actor *obj, u32 slot)
     return found;
 }
 
-/* gWorld->partners[0..5]: the party slots before the two heroes (6 and 7); actor body 8 bytes in */
+/* gWorld->slots[0..5]: the party slots before the two heroes (6 and 7) */
 #define PARTY_SLOT_COUNT 6
-#define PARTNER_BODY_OFFSET 8
-/* mode bits (bits 1-2) at this offset of a partners[] entry; partner_link_update only hits
- * PARTNER_MODE_1 and PARTNER_MODE_SHAKEN */
-#define PARTNER_MODE_OFFSET 0x7E
-#define PARTNER_MODE_MASK 6
-#define PARTNER_MODE_1 (1 << 1)
-#define PARTNER_MODE_SHAKEN (2 << 1) /* knocked by the landing in actor_arc_move_step */
 
 /* Impact of the actor's attack: spawns effect 0x1C19 at its owner's part, plays sound 0x40, hits
- * each of the two heroes that is in PARTNER_MODE_1 (partner_link_update), then removes itself. */
+ * each of the two heroes that is in play (partner_link_update), then removes itself. */
 u32 actor_unlink_partners_and_release(struct Actor *obj)
 {
     struct ActorPart *part;
-    u8 *entryA;
-    u8 *heroA;
-    u8 *entryB;
-    u8 *heroB;
+    struct ActorPart *entryA;
+    struct Actor *heroA;
+    struct ActorPart *entryB;
+    struct Actor *heroB;
 
     part = obj->owner->part;
     effect_spawn_at(0x1C19, part->homeX / 0x100, part->homeY / 0x100, part->homeZ / 0x100, obj);
     set_slot_value(0x40, -1);
-    entryA = (u8 *)gWorld->slots[HERO_SLOT_A];
-    heroA = entryA + PARTNER_BODY_OFFSET;
-    entryB = (u8 *)gWorld->slots[HERO_SLOT_B];
-    heroB = entryB + PARTNER_BODY_OFFSET;
-    if ((entryA[PARTNER_MODE_OFFSET] & PARTNER_MODE_MASK) == PARTNER_MODE_1)
+    entryA = gWorld->slots[HERO_SLOT_A];
+    heroA = &entryA->body;
+    entryB = gWorld->slots[HERO_SLOT_B];
+    heroB = &entryB->body;
+    if (entryA->body.mode.bits.side == SIDE_HERO)
     {
-        partner_link_update(obj, (struct Actor *)heroA, 0xFF);
+        partner_link_update(obj, heroA, 0xFF);
     }
-    if ((entryB[PARTNER_MODE_OFFSET] & PARTNER_MODE_MASK) == PARTNER_MODE_1)
+    if (entryB->body.mode.bits.side == SIDE_HERO)
     {
-        partner_link_update(obj, (struct Actor *)heroB, 0xFF);
+        partner_link_update(obj, heroB, 0xFF);
     }
     obj->state = NULL;
     obj_release(obj);
@@ -1087,7 +1080,7 @@ u32 actor_unlink_partners_and_release(struct Actor *obj)
  */
 void actor_countdown_release_partners(struct Actor *obj)
 {
-    u8 *entry;
+    struct ActorPart *entry;
     struct Actor *partner;
     s32 i;
     s32 odd;
@@ -1099,9 +1092,9 @@ void actor_countdown_release_partners(struct Actor *obj)
     {
         for (i = 0; i < PARTY_SLOT_COUNT; i += 2)
         {
-            entry = (u8 *)gWorld->slots[i];
-            partner = (struct Actor *)(entry + PARTNER_BODY_OFFSET);
-            if ((entry[PARTNER_MODE_OFFSET] & PARTNER_MODE_MASK) == PARTNER_MODE_SHAKEN)
+            entry = gWorld->slots[i];
+            partner = &entry->body;
+            if (entry->body.mode.bits.side == SIDE_ENEMY)
             {
                 if (partner->part->hp != 0)
                 {
@@ -1113,9 +1106,9 @@ void actor_countdown_release_partners(struct Actor *obj)
                 }
             }
             odd = i + 1;
-            entry = (u8 *)gWorld->slots[odd];
-            partner = (struct Actor *)(entry + PARTNER_BODY_OFFSET);
-            if ((entry[PARTNER_MODE_OFFSET] & PARTNER_MODE_MASK) == PARTNER_MODE_SHAKEN)
+            entry = gWorld->slots[odd];
+            partner = &entry->body;
+            if (entry->body.mode.bits.side == SIDE_ENEMY)
             {
                 if (partner->part->hp != 0)
                 {

@@ -283,19 +283,6 @@ struct PairEntry
     s32 posY;
 };
 
-struct PartSprite
-{
-    u8 filler0[0xC];
-    u16 anim;
-    u8 filler0E[0x11 - 0x0E];
-    u8 flags11;
-    u8 flags12;
-    u8 filler13[0x20 - 0x13];
-    u8 frame20;
-    u8 filler21[0x2C - 0x21];
-    s16 unk2C;
-};
-
 /* a position along a shot's path (the list at Actor.nodes) */
 struct PathNode
 {
@@ -464,13 +451,6 @@ struct WindowSlide
     u8 state;
     u8 fillerD[0x14 - 0xD];
     struct SlideLayer layers[3];
-};
-
-struct WorldLink
-{
-    struct WorldLink *next;
-    u32 unk4;
-    void *obj;
 };
 
 #endif // GUARD_STRUCTS_H

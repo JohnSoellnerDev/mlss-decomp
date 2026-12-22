@@ -39,7 +39,7 @@ void hero_a_place_at_b(struct Actor *body)
     gWorld->mode.bits.hi2 = 3;
     hero_a = &gWorld->slots[HERO_SLOT_A]->body;
     hero_b = &gWorld->slots[HERO_SLOT_B]->body;
-    find_frame_entry((struct FrameObj *)hero_a, 0);
+    find_frame_entry(hero_a, 0);
     set_slot_value(0x2B, -1);
     if (ACTOR_ACTIVE(hero_a))
     {
@@ -266,7 +266,7 @@ void hero_b_settle_on_partner(struct Actor *body)
             }
             else
             {
-                find_frame_entry((struct FrameObj *)target, 0);
+                find_frame_entry(target, 0);
                 height = target->boxMaxZ;
             }
             height += target->baseZ / 0x100;
@@ -409,7 +409,7 @@ void hero_pair_settle_b(struct Actor *body)
         }
         else
         {
-            find_frame_entry((struct FrameObj *)target, 0);
+            find_frame_entry(target, 0);
             height = target->boxMaxZ;
         }
         height += target->baseZ / 0x100;
@@ -664,7 +664,7 @@ void hero_a_pick_partner(struct Actor *body)
         }
         else
         {
-            find_frame_entry((struct FrameObj *)target, 0);
+            find_frame_entry(target, 0);
             height = target->boxMaxZ;
         }
         t = target->baseZ;

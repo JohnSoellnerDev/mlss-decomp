@@ -186,7 +186,7 @@ void obj_countdown_place_and_setup(struct Actor *obj)
             }
             heal = (((damage << 4) - damage) << 2) / 100; /* 60% */
             newHp = menu_cursor_pos(part->hp, part->maxHp, heal);
-            popupZ = signed_byte_e4((struct PartObj *)obj->part);
+            popupZ = signed_byte_e4(obj->part);
             gained = newHp - obj->part->hp;
             popup_digit_spawn(gained, arc_px(obj->baseX), arc_px(obj->baseY), popupZ, 1);
             obj->part->hp = newHp;
@@ -558,7 +558,7 @@ void obj_land_random_target(struct Actor *obj)
     {
         obj->posZ = 0;
         sprite_set_action(obj, 3, 0x40E7, 0);
-        /* gWorld->partners[6] and [7] are the two heroes; their actor body sits 8 bytes in */
+        /* gWorld->slots[6] and [7] are the two heroes */
         heroA = &gWorld->slots[HERO_SLOT_A]->body;
         heroB = &gWorld->slots[HERO_SLOT_B]->body;
         if (mt19937_next() & 1)
@@ -965,7 +965,7 @@ s32 wave_obj_dispatch_by_mode(struct Actor *item, struct Actor *unit)
     {
     case 0:
         hp = menu_cursor_pos(unit->part->hp, unit->part->maxHp, 8);
-        popupKind = signed_byte_e4((struct PartObj *)unit->part);
+        popupKind = signed_byte_e4(unit->part);
         popup_digit_spawn(hp - unit->part->hp, unit->baseX / 0x100, unit->baseY / 0x100, popupKind, 1);
         unit->part->hp = hp;
         effect_spawn_at(0xF93, unit->baseX / 0x100, unit->baseY / 0x100, unit->baseZ / 0x100, unit);

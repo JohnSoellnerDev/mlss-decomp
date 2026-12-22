@@ -6,7 +6,6 @@
 #include "struct/sys.h"
 #include "struct/actor.h"
 #include "struct/sprite.h"
-#include "struct/obj_flags.h"
 #include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_objects.h"
@@ -434,7 +433,7 @@ void pair_regroup(struct Actor *body)
     struct Actor *body_b = &hero_b->body;
     struct Actor *partner = body->owner;
     struct Actor *node;
-    struct WorldLink *entry;
+    struct Actor *entry;
     struct Actor *spawned;
     struct Actor *slot;
     u32 last_place;
@@ -453,10 +452,10 @@ void pair_regroup(struct Actor *body)
             node->motionSpeed = 0x100;
         for (node = partner; node != NULL; node = node->child)
             node->motionSpeed = 0x100;
-        for (entry = (struct WorldLink *)gWorld->layers; entry != NULL; entry = entry->next)
+        for (entry = gWorld->layers; entry != NULL; entry = entry->next)
         {
-            if (entry->obj != NULL)
-                ((struct ObjFlags *)entry->obj)->flags = 0x10;
+            if (entry->sprite != NULL)
+                entry->sprite->animSpeed = 0x10;
         }
     }
     else
@@ -467,10 +466,10 @@ void pair_regroup(struct Actor *body)
             node->motionSpeed = 0x100;
         for (node = partner; node != NULL; node = node->child)
             node->motionSpeed = 0x100;
-        for (entry = (struct WorldLink *)gWorld->layers; entry != NULL; entry = entry->next)
+        for (entry = gWorld->layers; entry != NULL; entry = entry->next)
         {
-            if (entry->obj != NULL)
-                ((struct ObjFlags *)entry->obj)->flags = 0x10;
+            if (entry->sprite != NULL)
+                entry->sprite->animSpeed = 0x10;
         }
     }
     spawned = obj_spawn_linked(body_a, 0, NULL);

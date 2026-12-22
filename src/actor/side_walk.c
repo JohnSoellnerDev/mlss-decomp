@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/actor.h"
 #include "struct/flags78_bits.h"
-#include "struct/actor_world.h"
 #include "struct/actor_part.h"
 #include "struct/world.h"
 #include "struct/sprite.h"
@@ -95,17 +94,6 @@ void actor_spawn_effect_set_cmd(struct Actor *obj)
     }
 }
 
-#define HERO_MODE_OFFSET 0x7E
-
-struct HeroModeBits
-{
-    u8 low : 1;
-    u8 mode : 2;
-    u8 high : 5;
-};
-
-#define HERO_MODE_ON_FIELD 1 /* standing in battle, can be targeted */
-
 #define EFFECT_SHOT_FIRE 0x1DF0
 #define SPRITE_WAVE_SHOT 0x4101
 #define SLOT_SHOT_FIRED 0x12B
@@ -117,18 +105,17 @@ struct HeroModeBits
  */
 void actor_spawn_lift_child(struct Actor *obj)
 {
-    struct ActorWorld *world;
-    u8 *heroA;
+    struct World *world;
+    struct ActorPart *heroA;
     struct Actor *shot;
     void (*next)(struct Actor *);
 
     if (obj->sprite->flags.bits.animDone)
     {
-        world = (struct ActorWorld *)gWorld;
-        heroA = world->partners[HERO_SLOT_A];
-        if (!(((struct HeroModeBits *)(world->partners[HERO_SLOT_B] + HERO_MODE_OFFSET))->mode ==
-                  HERO_MODE_ON_FIELD ||
-              ((struct HeroModeBits *)(heroA + HERO_MODE_OFFSET))->mode == HERO_MODE_ON_FIELD))
+        world = gWorld;
+        heroA = world->slots[HERO_SLOT_A];
+        if (!(world->slots[HERO_SLOT_B]->body.mode.bits.side == SIDE_HERO ||
+              heroA->body.mode.bits.side == SIDE_HERO))
         {
             sprite_set_action(obj, 0, 0, 0);
             next = NULL;
@@ -170,30 +157,28 @@ void actor_random_partner_link(struct Actor *obj)
 {
     s32 anyOnField;
     s32 pick;
-    struct HeroModeBits *modeA;
-    u8 *heroA;
+    struct ActorPart *heroA;
     struct Actor *baseA;
     struct Actor *baseB;
 
-    heroA = (u8 *)gWorld->slots[HERO_SLOT_A];
-    baseA = (struct Actor *)(heroA + 8);
-    baseB = (struct Actor *)(((u8 *)gWorld->slots[HERO_SLOT_B]) + 8);
+    heroA = gWorld->slots[HERO_SLOT_A];
+    baseA = &heroA->body;
+    baseB = &gWorld->slots[HERO_SLOT_B]->body;
     anyOnField = 0;
-    modeA = (struct HeroModeBits *)(heroA + HERO_MODE_OFFSET);
     do
     {
         pick = mt19937_next() & 1;
         if (pick == 0)
         {
-            if (modeA->mode == HERO_MODE_ON_FIELD)
+            if (heroA->body.mode.bits.side == SIDE_HERO)
                 anyOnField = 1;
         }
         else
         {
-            if (baseB->mode.bits.side == HERO_MODE_ON_FIELD)
+            if (baseB->mode.bits.side == SIDE_HERO)
                 anyOnField = 1;
         }
-        if (baseB->mode.bits.side != HERO_MODE_ON_FIELD && modeA->mode != HERO_MODE_ON_FIELD)
+        if (baseB->mode.bits.side != SIDE_HERO && heroA->body.mode.bits.side != SIDE_HERO)
         {
             obj_release(obj);
             return;
@@ -300,11 +285,11 @@ void actor_countdown_then_timer(struct Actor *obj)
 }
 
 /* Returns query_contact's result if there was contact. Otherwise `other` reacts to the party
-   partner picked by obj->paramA8 (gWorld->partners[2], or [1]): action 0x11 when `other` has a
+   partner picked by obj->paramA8 (gWorld->slots[2], or [1]): action 0x11 when `other` has a
    part slot, else 0x10. Returns 0. */
 u32 actor_link_contact_partner(struct Actor *obj, struct Actor *other, u32 arg)
 {
-    u8 *entry;
+    struct ActorPart *entry;
     struct Actor *partner;
     u32 result;
 
@@ -315,13 +300,13 @@ u32 actor_link_contact_partner(struct Actor *obj, struct Actor *other, u32 arg)
     }
     if (obj->paramA8 == 0)
     {
-        entry = (u8 *)gWorld->slots[2];
+        entry = gWorld->slots[2];
     }
     else
     {
-        entry = (u8 *)gWorld->slots[1];
+        entry = gWorld->slots[1];
     }
-    partner = (struct Actor *)(entry + 8);
+    partner = &entry->body;
     resolve_contact_action(other, partner, partner->posX / 0x100, partner->posZ / 0x100,
                            other->part->id != -1 ? 0x11 : 0x10);
     return 0;

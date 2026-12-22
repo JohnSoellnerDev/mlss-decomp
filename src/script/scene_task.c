@@ -516,7 +516,7 @@ u32 node_step(struct BattleScript *script, struct BattleThread *thread)
                 else
                     entry = WORK_SLOT_ACTOR(script->state->curThread - 1);
                 flags = thread->thread.flags;
-                if (*(u32 *)((u8 *)entry + 0x4C) == 0 || (((u8 *)entry)[0x76] & 6) != 4)
+                if (entry->state == NULL || entry->mode.bits.side != SIDE_ENEMY)
                 {
                     flags &= ~BATTLE_SCRIPT_WAIT_FLAG_4000;
                 }
@@ -855,13 +855,6 @@ s8 run_node_command(struct BattleScript *script, struct BattleThread *thread, u3
     return 1;
 }
 
-struct FlagBit0At79
-{
-    u8 filler0[0x79];
-    u8 bit0 : 1;
-    u8 hi7 : 7;
-};
-
 /* Script arguments for a fixed-point value: either a whole number, or ARG_FRACTION | n for n/16. */
 #define ARG_FRACTION 0x40
 #define ARG_FRACTION_MASK 0xF
@@ -992,7 +985,7 @@ u32 entry_flag_command(struct BattleScript *owner, void *unused, struct Cmd *cmd
             entry = WORLD_SLOT_ACTOR(idx);
         else
             entry = WORK_SLOT_ACTOR(idx);
-        ((struct FlagBit0At79 *)entry)->bit0 = (cmd->unk0 & 1) ^ 1;
+        entry->flags.bits.bit0 = (cmd->unk0 & 1) ^ 1;
     }
     break;
     case 2:
@@ -1162,7 +1155,7 @@ u32 entry_mode_command(void *unused0, void *unused1, struct Cmd *cmd)
             entry = WORLD_SLOT_ACTOR(cmd->unk4);
         else
             entry = WORK_SLOT_ACTOR(cmd->unk4);
-        ((struct FlagBit0At79 *)entry)->bit0 = (cmd->unk0 & 1) ^ 1;
+        entry->flags.bits.bit0 = (cmd->unk0 & 1) ^ 1;
     }
     break;
     case 2:

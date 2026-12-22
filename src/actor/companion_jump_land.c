@@ -347,7 +347,7 @@ void approach_heroes_step(struct Actor *body)
     s32 goal;
     s32 tick;
     s32 i;
-    u8 *partner;
+    struct ActorPart *partner;
     struct Actor *hero;
     struct Actor *child;
     s32 fromX;
@@ -372,8 +372,8 @@ void approach_heroes_step(struct Actor *body)
     arrange_child_nodes(body);
     for (i = HERO_SLOT_A; i <= HERO_SLOT_B; i++)
     {
-        partner = (u8 *)gWorld->slots[i];
-        hero = (struct Actor *)(partner + 8);
+        partner = gWorld->slots[i];
+        hero = &partner->body;
         if (HERO_ON_FIELD(hero->mode.byte))
         {
             if (hero->mode.bits.hold == 0 && hero->baseZ <= 0xC00)

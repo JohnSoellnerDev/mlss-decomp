@@ -72,7 +72,7 @@ u32 process_object_chain(void)
         {
             if (obj->state != 0)
             {
-                if (!(obj->flags78.byte & 0x10))
+                if (!obj->flags78.bits.paused)
                 {
                     if (obj->part != NULL && !obj->flags.bits.b4 && obj->motionLeft != 0)
                     {

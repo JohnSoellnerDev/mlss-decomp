@@ -6,7 +6,6 @@
 #include "struct/flags78_bits.h"
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
-#include "struct/part.h"
 #include "struct/sys.h"
 #include "struct/world.h"
 #include "struct/draw_node.h"
@@ -818,14 +817,14 @@ void wait_then_start_motion(struct Actor *obj)
 {
     if (obj->timer-- <= 0)
     {
-        struct Part *entry;
-        if (obj->owner->part->id == -2)
-            entry = (struct Part *)((u8 *)obj->owner->part - 0x130);
+        struct ActorPart *entry;
+        if (obj->owner->part->id == PART_ID_LUIGI)
+            entry = obj->owner->part - 1;
         else
-            entry = (struct Part *)((u8 *)obj->owner->part + 0x130);
-        obj->targetX = entry->unkD8;
-        obj->targetY = entry->unkDC;
-        obj->targetZ = entry->unkE0;
+            entry = obj->owner->part + 1;
+        obj->targetX = entry->homeX;
+        obj->targetY = entry->homeY;
+        obj->targetZ = entry->homeZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x100;
         obj->motionStart = 0;

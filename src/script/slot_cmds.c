@@ -65,11 +65,6 @@ struct SlotActionWaitCmd
     u8 wait;        /* nonzero: the script waits on the object (flags_vars_set_obj_state) */
 };
 
-struct Words7
-{
-    s32 w[7];
-};
-
 /* Arguments of cmd_slot_set_cmd_state. */
 struct SlotStateCmd
 {
@@ -802,23 +797,21 @@ u32 cmd_slot_copy_tile(struct BattleScript *owner, struct BattleThread *thread, 
 u32 cmd_set_var_distance(struct BattleScript *owner, struct BattleThread *thread, struct Cmd *cmd, u32 *vars)
 {
     s32 distance;
-    s32 pos[14];  /* the 7 words at +0x14 of each slot: [1..3] are x, y, z */
-    s32 *posB;
+    struct SpriteNode a;
+    struct SpriteNode b;
 
     if (cmd->unk4 == 0)
     {
-        *(struct Words7 *)pos = *(struct Words7 *)((u8 *)gWorld->slots[cmd->unk8] + 0x14);
-        posB = &pos[7];
-        *(struct Words7 *)posB = *(struct Words7 *)((u8 *)gWorld->slots[cmd->unkC] + 0x14);
-        pos[1] = pos[1] / 0x10;
-        pos[2] = pos[2] / 0x10;
-        pos[3] = pos[3] / 0x10;
-        posB[1] = posB[1] / 0x10;
-        posB[2] = posB[2] / 0x10;
-        posB[3] = posB[3] / 0x10;
-        distance = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)((posB[1] - pos[1]) * (posB[1] - pos[1]) +
-                                                          (posB[2] - pos[2]) * (posB[2] - pos[2]) +
-                                                          (posB[3] - pos[3]) * (posB[3] - pos[3])) /
+        a = *ACTOR_NODE(&gWorld->slots[cmd->unk8]->body);
+        b = *ACTOR_NODE(&gWorld->slots[cmd->unkC]->body);
+        a.x = a.x / 0x10;
+        a.y = a.y / 0x10;
+        a.z = a.z / 0x10;
+        b.x = b.x / 0x10;
+        b.y = b.y / 0x10;
+        b.z = b.z / 0x10;
+        distance = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(
+                       (b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y) + (b.z - a.z) * (b.z - a.z)) /
                    0x10;
     }
     set_var(vars, thread->thread.vars, &owner->state->localFlags, &thread->localFlags, *(s16 *)cmd, distance);
@@ -906,29 +899,6 @@ enum SlotField
 /* Flags in the u16 at +0xA0 of a script object. */
 #define SCRIPT_OBJ_SCROLLING 0x100 /* world_scroll_step moves the camera each frame */
 
-/* Three 10-bit fields packed in the word at gWorld+0x2EC: which graphics entry cmd_world_slot loads
- * into gWorld->partGfx[0-2]. */
-struct WorldBits2EC
-{
-    u8 filler0[0x2EC];
-    u32 partGfxIndex0 : 10;
-    u32 partGfxIndex1 : 10;
-    u32 partGfxIndex2 : 10;
-    u32 rest : 2;
-};
-
-struct SlotBits7F
-{
-    u8 filler0[0x7F];
-    u8 lo7 : 7;
-    u8 bit7 : 1;
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    u8 hi4 : 4;
-};
-
 /* Inline copy of owner_set_flags_1788 (script/slot_values.c): sets `mask` in the owner state's word at
  * 0x1788. */
 static inline void owner_state_set_flags(struct BattleScript *owner, u32 mask)
@@ -962,7 +932,7 @@ static inline struct Actor *slot_entity(s32 idx)
  * Script command: sets variable cmd[0] (set_var) to a value of slot cmd[2], picked by cmd[1]:
  * 0-2: its entity's x, y or height in whole pixels (slots 0-7 are gWorld's, 8 and up gWorkBuf's),
  * 3: the halfword at +0xEC of the slot, 4-6: its x, y or z in gRomMotionTable for the current
- * layout (gWorld->pickedBattle[1]), 7-9: the same plus the slot's offsets (bytes 4-6 of its data at +0xE4).
+ * layout (gWorld->pickedBattle->layout), 7-9: the same plus the slot's offsets (bytes 4-6 of its data at +0xE4).
  */
 u32 cmd_set_var_from_slot_field(struct BattleScript *owner, struct BattleThread *thread, s32 *cmd, u32 *vars)
 {
@@ -996,22 +966,22 @@ u32 cmd_set_var_from_slot_field(struct BattleScript *owner, struct BattleThread 
         value = gWorld->slots[cmd[2]]->id;
         break;
     case 4:
-        value = gRomMotionTable[gWorld->pickedBattle[1]][cmd[2]].x;
+        value = gRomMotionTable[gWorld->pickedBattle->layout][cmd[2]].x;
         break;
     case 5:
-        value = gRomMotionTable[gWorld->pickedBattle[1]][cmd[2]].y;
+        value = gRomMotionTable[gWorld->pickedBattle->layout][cmd[2]].y;
         break;
     case 6:
-        value = gRomMotionTable[gWorld->pickedBattle[1]][cmd[2]].z;
+        value = gRomMotionTable[gWorld->pickedBattle->layout][cmd[2]].z;
         break;
     case 7:
-        value = gRomMotionTable[gWorld->pickedBattle[1]][cmd[2]].x + gWorld->slots[cmd[2]]->setup->ofsX;
+        value = gRomMotionTable[gWorld->pickedBattle->layout][cmd[2]].x + gWorld->slots[cmd[2]]->setup->ofsX;
         break;
     case 8:
-        value = gRomMotionTable[gWorld->pickedBattle[1]][cmd[2]].y + gWorld->slots[cmd[2]]->setup->ofsY;
+        value = gRomMotionTable[gWorld->pickedBattle->layout][cmd[2]].y + gWorld->slots[cmd[2]]->setup->ofsY;
         break;
     case 9:
-        value = gRomMotionTable[gWorld->pickedBattle[1]][cmd[2]].z + gWorld->slots[cmd[2]]->setup->ofsZ;
+        value = gRomMotionTable[gWorld->pickedBattle->layout][cmd[2]].z + gWorld->slots[cmd[2]]->setup->ofsZ;
         break;
     }
     set_var(vars, thread->thread.vars, &owner->state->localFlags, &thread->localFlags, *cmd, (s16)value);
@@ -1131,8 +1101,8 @@ u32 cmd_slot_link_list(void *unused0, void *unused1, u32 *cmd)
     switch (mode)
     {
     case 0:
-        ((struct SlotBits7F *)entry)->bit3 = ((struct SlotBits7F *)entry)->bit2;
-        ((struct SlotBits7F *)entry)->bit2 = 1;
+        entry->body.flags78.bits.noPoseNext = entry->body.flags78.bits.noPose;
+        entry->body.flags78.bits.noPose = 1;
         effect_spawn_at(*cursor, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         break;
     case 1:
@@ -1461,10 +1431,7 @@ u32 cmd_slot_move_step(void *unused0, struct ScriptThread *thread, u32 *cmd)
     return 1;
 }
 
-/* Script command: cmd[0] 0 or 2 sets, 1 or 3 clears flag 0x10 on the current object (gWorld->curObj).
- * The object's sprite object starts at +8, so +0x80 is that sprite object's flags byte (+0x78) and
- * +0x10 its pose (+8), whose flags byte is at +0x12; +0x38 is the sprite object's child (+0x30), which
- * gets the same flag on its own flags byte and pose. Returns 1 (done). */
+/* Script command: 0 or 2 stops the battler whose turn it is and its child object, 1 or 3 lets them run again */
 u32 cmd_slot_set_bits(void *unused0, void *unused1, u32 *cmd)
 {
     struct ActorPart *cur;
@@ -1478,48 +1445,28 @@ u32 cmd_slot_set_bits(void *unused0, void *unused1, u32 *cmd)
     {
     case 0:
     case 2:
-    {
-        u8 *pose;
-
-        ((u8 *)cur)[0x80] |= 0x10;
-        pose = (u8 *)cur->body.sprite;
-        if (pose != NULL)
-        {
-            pose[0x12] |= 0x10;
-        }
+        cur->body.flags78.bits.paused = 1;
+        if (cur->body.sprite != NULL)
+            cur->body.sprite->flags.bits.hold = 1;
         if (child != NULL)
         {
-            ((u8 *)child)[0x78] |= 0x10;
-            pose = (u8 *)child->sprite;
-            if (pose != NULL)
-            {
-                pose[0x12] |= 0x10;
-            }
+            child->flags78.bits.paused = 1;
+            if (child->sprite != NULL)
+                child->sprite->flags.bits.hold = 1;
         }
-    }
-    break;
+        break;
     case 1:
     case 3:
-    {
-        s8 *pose;
-
-        *(s8 *)&cur->body.flags78.byte &= ~0x10;
-        pose = (s8 *)cur->body.sprite;
-        if (pose != NULL)
-        {
-            pose[0x12] &= ~0x10;
-        }
+        cur->body.flags78.bits.paused = 0;
+        if (cur->body.sprite != NULL)
+            cur->body.sprite->flags.bits.hold = 0;
         if (child != NULL)
         {
-            *(s8 *)&child->flags78.byte &= ~0x10;
-            pose = (s8 *)child->sprite;
-            if (pose != NULL)
-            {
-                pose[0x12] &= ~0x10;
-            }
+            child->flags78.bits.paused = 0;
+            if (child->sprite != NULL)
+                child->sprite->flags.bits.hold = 0;
         }
-    }
-    break;
+        break;
     }
     return 1;
 }
@@ -1532,6 +1479,7 @@ u32 cmd_slot_set_bit_pair(void *unused0, struct BattleThread *thread, u32 *cmd)
     struct ActorPart *slot;
     s32 arg;
     s32 mode;
+    s32 on;
 
     if (cmd[0] == 0x3F)
     {
@@ -1543,49 +1491,16 @@ u32 cmd_slot_set_bit_pair(void *unused0, struct BattleThread *thread, u32 *cmd)
     switch (mode)
     {
     case 0:
-    {
-        u8 *flags7F;
-        u8 *flags80;
-        s32 bit;
-        s32 hi;
-        s32 lo;
-        s32 flags;
-
-        bit = arg & 1;
-        flags7F = (u8 *)slot + 0x7F;
-        hi = bit << 7;
-        *flags7F = (*flags7F & 0x7F) | hi;
-        flags80 = (u8 *)slot + 0x80;
-        flags = *flags80;
-        flags = (flags & -2) | bit;
-        lo = bit << 1;
-        flags = (flags & -3) | lo;
-        *flags80 = flags;
-    }
-    break;
+        on = arg & 1;
+        slot->body.flags77.bits.unk77_7 = on;
+        slot->body.flags78.bits.noPopup = on;
+        slot->body.flags78.bits.noPopupNext = on;
+        break;
     case 1:
-    {
-        s32 flags;
-        s32 old;
-        s32 both;
-        s32 hi;
-        u8 *flags80;
-
-        both = arg & mode;
-        flags80 = &slot->body.flags78.byte;
-        hi = both << 2;
-        old = *flags80;
-        {
-            s32 mask = -5;
-
-            mask &= old;
-            flags = mask | hi;
-        }
-        both <<= 3;
-        flags = (flags & -9) | both;
-        *flags80 = flags;
-    }
-    break;
+        /* mode is 1 here, so this is the same bit */
+        slot->body.flags78.bits.noPose = arg & mode;
+        slot->body.flags78.bits.noPoseNext = arg & mode;
+        break;
     }
     return 1;
 }
@@ -1611,11 +1526,11 @@ u32 cmd_world_slot(void *unused0, void *unused1, u32 *cmd)
     {
     case 0:
         if (args[0] == 0)
-            value = ((struct WorldBits2EC *)gWorld)->partGfxIndex0;
+            value = gWorld->gfxSizes.size0;
         else if (args[0] == 1)
-            value = ((struct WorldBits2EC *)gWorld)->partGfxIndex1;
+            value = gWorld->gfxSizes.size1;
         else
-            value = ((struct WorldBits2EC *)gWorld)->partGfxIndex2;
+            value = gWorld->gfxSizes.size2;
         old = gWorld->partGfx[args[0]];
         if (old != 0)
         {
@@ -1954,7 +1869,7 @@ u32 cmd_flags_show(void *unused0, void *unused1, u32 *cmd)
  * 2 clears gWorld->blockedKeys and bit 3 of the byte at 0x2C1. Always returns 1 (done). */
 u32 list_slot_ops_cmd_world_mode(void *unused0, void *unused1, s32 *cmd)
 {
-    u8 *fig;
+    struct ActorPart *fig;
 
     switch (*cmd)
     {
@@ -1968,21 +1883,21 @@ u32 list_slot_ops_cmd_world_mode(void *unused0, void *unused1, s32 *cmd)
         spawn_timer_child();
         sprite_set_action(&gWorld->active->body, 0, 0, 0);
         gWorld->command = 0xFF;
-        fig = (u8 *)gWorld->fig[0];
-        if (fig != NULL && *(s16 *)(fig + 0xF6) != 0)
+        fig = gWorld->fig[0];
+        if (fig != NULL && fig->hp != 0)
         {
-            obj_track_target((struct Actor *)(fig + 8));
+            obj_track_target(&fig->body);
         }
-        fig = (u8 *)gWorld->fig[1];
-        if (fig != NULL && *(s16 *)(fig + 0xF6) != 0)
+        fig = gWorld->fig[1];
+        if (fig != NULL && fig->hp != 0)
         {
-            obj_track_target((struct Actor *)(fig + 8));
+            obj_track_target(&fig->body);
         }
         gWorld->stateTask.fn = state_update_hero_markers;
         break;
     case 2:
         gWorld->blockedKeys = 0;
-        *((s8 *)gWorld + 0x2C1) &= -9;
+        gWorld->flags2C1.bits.bit3 = 0;
         break;
     }
     return 1;

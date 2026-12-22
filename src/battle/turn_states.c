@@ -144,7 +144,7 @@ void world_objects_tick(struct TaskNode *owner)
             part->body.dy = 0;
             part->body.dh = 0;
             part->body.mode.bits.bit7 = 0;
-            part->body.flags78.bits.b4 = 0;
+            part->body.flags78.bits.paused = 0;
             part->body.attack = NULL;
             part->body.handler68 = NULL;
             part->body.handler54 = NULL;
@@ -393,18 +393,16 @@ void state_move(struct TaskNode *owner)
     switch (kind)
     {
     case 1:
-        popup_digit_spawn((s16)owner->x, body->baseX / 0x100, body->baseY / 0x100,
-                          signed_byte_e4((struct PartObj *)bro), kind);
+        popup_digit_spawn((s16)owner->x, body->baseX / 0x100, body->baseY / 0x100, signed_byte_e4(bro), kind);
         break;
     case 2:
-        popup_digit_spawn((s16)owner->y, body->baseX / 0x100, body->baseY / 0x100,
-                          signed_byte_e4((struct PartObj *)bro), 1);
+        popup_digit_spawn((s16)owner->y, body->baseX / 0x100, body->baseY / 0x100, signed_byte_e4(bro), 1);
         break;
     case 3:
         popup_digit_spawn((s16)owner->x, body->baseX / 0x100 + 0xC, body->baseY / 0x100 + 4,
-                          signed_byte_e4((struct PartObj *)bro), 1);
+                          signed_byte_e4(bro), 1);
         popup_digit_spawn((s16)owner->y, body->baseX / 0x100 - 0xC, body->baseY / 0x100 - 4,
-                          signed_byte_e4((struct PartObj *)bro), 1);
+                          signed_byte_e4(bro), 1);
         break;
     }
     if (owner->step & 1)

@@ -53,8 +53,11 @@ enum ActorSide
 /* Actor.flags78 as bits */
 struct ActorFlags78Bits
 {
-    u8 low4 : 4;
-    u8 b4 : 1;
+    u8 noPopup : 1; /* no number popup for the next hit; */
+    u8 noPopupNext : 1; /* and the value noPopup gets after it */
+    u8 noPose : 1; /* the same for the pose it is hit in */
+    u8 noPoseNext : 1;
+    u8 paused : 1; /* its state does not run (cmd_slot_set_bits) */
     u8 kind : 3;
 } __attribute__((packed));
 

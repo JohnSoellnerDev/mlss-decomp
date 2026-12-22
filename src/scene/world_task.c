@@ -108,10 +108,7 @@ struct Task *effect_start(struct Task *owner, u32 kind, void *tag, u8 *params)
     if ((s8)params[2] <= 0)
     {
         {
-            const u8 *table = gTaskPickTable;
-
-            /* entry of the battle id params[0..1] */
-            value = (table + (*(u16 *)params << 5))[3];
+            value = gTaskPickTable[*(u16 *)params].background;
         }
         params[2] = value;
         if ((s8)value <= 0)

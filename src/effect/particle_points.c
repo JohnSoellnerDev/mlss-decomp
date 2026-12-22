@@ -400,7 +400,7 @@ void obj_spawn_linked_child_jump(struct Actor *obj)
         }
         else
         {
-            find_frame_entry((struct FrameObj *)receiver, 0);
+            find_frame_entry(receiver, 0);
             height = receiver->boxMaxZ;
         }
         height += receiver->baseZ / 0x100;
@@ -585,14 +585,6 @@ struct FxSpawnFlags1B
     u8 filler0[0x1B];
     u8 lo7 : 7;
     u8 bit7 : 1;
-};
-
-struct SpawnedBits11
-{
-    u8 filler0[0x11];
-    u8 lo6 : 6;
-    u8 bit6 : 1;
-    u8 hi1 : 1;
 };
 
 struct FxScriptTask
@@ -1222,7 +1214,7 @@ void fx_obj_spawn(u32 a, u32 b, u32 c, u32 d, void *next, u32 key, u32 recArg, u
                   u32 bit7Arg, u32 bit6Arg, u32 *src, u32 words)
 {
     struct FxSpawnList *task;
-    struct Actor *spawned;
+    struct Sprite *spawned;
     u32 keyId = key;
     u32 *out;
     u32 total;
@@ -1237,9 +1229,9 @@ void fx_obj_spawn(u32 a, u32 b, u32 c, u32 d, void *next, u32 key, u32 recArg, u
     task->baseH = c;
     task->delay = d;
     ((struct FxSpawnFlags1B *)task)->bit7 = bit7Arg;
-    spawned = (struct Actor *)spawn_obj_by_id(keyId, recArg, 2, 1);
-    ((struct SpawnedBits11 *)spawned)->bit6 = bit6Arg;
-    task->owner = spawned;
+    spawned = spawn_obj_by_id(keyId, recArg, 2, 1);
+    spawned->oam.flip.x = bit6Arg;
+    task->owner = (struct Actor *)spawned;
     total = count;
     out = heap_alloc_raw(1, (count * 3 + words) << 2, gPairFxTag);
     task->cursor = (u16 *)out;
@@ -1657,9 +1649,9 @@ void fx_tick_move_records(struct FxMove *fx)
     offsetTrack = fx->x;
     sizeTrack = fx->y;
     actionTrack = fx->h;
-    move_record_by_table((struct StreamObj *)owner, offsetTrack, sizeTrack);
+    move_record_by_table(owner, offsetTrack, sizeTrack);
     /* an owner that is its data's own object also moves its children and the data's record list */
-    if (owner->part != NULL && (u8 *)owner->part + 8 == (u8 *)owner)
+    if (owner->part != NULL && &owner->part->body == owner)
     {
         child = owner->child;
         if (child != NULL)
@@ -1668,7 +1660,7 @@ void fx_tick_move_records(struct FxMove *fx)
             {
                 if (child->flags.bits.bit3)
                 {
-                    move_record_by_table((struct StreamObj *)child, offsetTrack, sizeTrack);
+                    move_record_by_table(child, offsetTrack, sizeTrack);
                 }
                 child = child->child;
             } while (child != NULL);
@@ -1684,7 +1676,7 @@ void fx_tick_move_records(struct FxMove *fx)
                 {
                     if (cur->body.sprite != owner->sprite)
                     {
-                        move_record_by_table((struct StreamObj *)&cur->body, offsetTrack, sizeTrack);
+                        move_record_by_table(&cur->body, offsetTrack, sizeTrack);
                     }
                     cur = cur->link;
                 } while (cur != listHead);
@@ -3186,31 +3178,32 @@ void advance_z(struct PosObj *obj, struct FallParams *params)
 /* Moves and resizes the record of obj by two tracks of gDeltaTable, as used by fx_tick_move_records.
    offsetTrack (if not 0) is a key index of (dx, dy): the record moves by it, backwards in x when
    flags11 bit 6 is set. sizeTrack (if not 0) is a key index of (w, h): the record takes that size. */
-void move_record_by_table(struct StreamObj *obj, u32 offsetTrack, u32 sizeTrack)
+void move_record_by_table(struct Actor *obj, u32 offsetTrack, u32 sizeTrack)
 {
-    struct Rec *rec = obj->rec;
-    if (rec == NULL)
+    struct Sprite *sprite = obj->sprite;
+
+    if (sprite == NULL)
     {
         return;
     }
     if (offsetTrack != 0)
     {
         const s16 *offset = &gDeltaTable[offsetTrack];
-        if (((struct Sprite *)rec)->oam.bytes[1] & 0x40)
+        if (sprite->oam.bytes[1] & 0x40)
         {
-            ((struct Sprite *)rec)->x = ((struct Sprite *)rec)->x - offset[0];
+            sprite->x = sprite->x - offset[0];
         }
         else
         {
-            ((struct Sprite *)rec)->x = ((struct Sprite *)rec)->x + offset[0];
+            sprite->x = sprite->x + offset[0];
         }
-        ((struct Sprite *)rec)->y = ((struct Sprite *)rec)->y + offset[1];
+        sprite->y = sprite->y + offset[1];
     }
     if (sizeTrack != 0)
     {
         const s16 *size = &gDeltaTable[sizeTrack];
-        rec->w4 = size[0];
-        rec->h6 = size[1];
+        sprite->scaleX = size[0];
+        sprite->scaleY = size[1];
     }
 }
 
@@ -3262,18 +3255,18 @@ void start_stream_state_faed(struct StreamObj *obj)
    both, together with the stream object's two counters at +0x5C and +0x60. If a change was pending and
    the record's busy flags (0x38) are set, it starts that action on the record's sprite and clears
    the flag's middle bits. */
-void flush_pending_count(struct StreamObj *obj, struct ActorPart *rec)
+void flush_pending_count(struct Sprite *sprite, struct ActorPart *part)
 {
-    u32 image = rec->body.unk70;
-    u32 action = rec->body.unk72;
-    rec->body.unk70 = 0;
-    rec->body.unk72 = 0;
-    obj->unk5C = 0;
-    obj->unk60 = 0;
-    if (image != 0 && rec->body.mode.bits.hold != 0)
+    u32 image = part->body.unk70;
+    u32 action = part->body.unk72;
+    part->body.unk70 = 0;
+    part->body.unk72 = 0;
+    sprite->callback = NULL;
+    sprite->callbackArg = 0;
+    if (image != 0 && part->body.mode.bits.hold != 0)
     {
-        sprite_set_action(&rec->body, action, image, 0);
-        rec->body.mode.bits.hold = 0;
+        sprite_set_action(&part->body, action, image, 0);
+        part->body.mode.bits.hold = 0;
     }
 }
 

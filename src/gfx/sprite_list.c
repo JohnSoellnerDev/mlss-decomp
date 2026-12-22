@@ -35,15 +35,6 @@
 #include "struct/sprite.h"
 #include "struct/obj_list_head.h"
 
-struct SlotWorld
-{
-    u8 filler0[0x70];
-    struct ActorPart *heroA;
-    struct ActorPart *heroB;
-    u8 filler78[0x220 - 0x78];
-    struct Sprite *slots[2];
-};
-
 struct FrameRecTable
 {
     u8 filler0[0x2C];
@@ -329,12 +320,12 @@ void update_slot_sprites(void)
     }
     for (i = 0; i < 2; i++)
     {
-        obj = ((struct SlotWorld *)gWorld)->slots[i];
+        obj = gWorld->hammerSprites[i];
         if (obj == NULL || obj->flags13.bits.palReady != 0)
         {
             continue;
         }
-        ((struct SlotWorld *)gWorld)->slots[i] = NULL;
+        gWorld->hammerSprites[i] = NULL;
         bit = 0;
         mask = obj->palMask;
         while (((mask >> bit) & 1) == 0)
@@ -407,12 +398,6 @@ void update_slot_sprites(void)
     }
 }
 
-struct SpriteInfo
-{
-    u8 unk0;
-    u8 unk1;
-};
-
 struct ChildBits
 {
     u8 f0 : 2;
@@ -442,60 +427,6 @@ struct TileSheetTable
 {
     u8 filler0[0x2C];
     u8 *records;
-};
-
-struct SpriteWorld
-{
-    u8 unk0[4];
-    u8 counter4; /* live entries whose state & 6 is 2 (release_object) */
-    u8 counter5; /* live entries whose state & 6 is 4 */
-    u8 unk6;
-    u8 oamRow;
-    u8 unk8[0xA - 8];
-    u8 unkA;
-    u8 unkB[0xD - 0xB];
-    u8 unkD;
-    u8 unkE[0x12 - 0xE];
-    u16 unk12;
-    u16 unk14; /* bit i set: sprite slot i is taken (alloc_slot_for_node) */
-    u16 scrollX;
-    u16 scrollY;
-    u8 unk1A[0x1C - 0x1A];
-    struct SpriteInfo *info;
-    u8 unk20[0x3C - 0x20];
-    struct TaskNode *taskFree;
-    u8 unk40[0x44 - 0x40];
-    struct TaskNode *spriteList;
-    u8 unk48[0x4C - 0x48];
-    struct TaskNode *list4C;
-    u8 unk50[0x58 - 0x50];
-    struct SlotHead *slots[8];
-    struct Actor *list78;
-    u8 unk7C[0x1C0 - 0x7C];
-    u32 frames[8];
-    u8 unk1E0[0x220 - 0x1E0];
-    struct Sprite *slot220;
-    struct Sprite *slot224;
-    u8 unk228[0x238 - 0x228];
-    struct DrawNode *nodeFree;
-    struct DrawNode *nodeUsed;
-    u8 unk240[0x244 - 0x240];
-    void *resource244;
-    struct TileSheetTable *table248;
-    s32 *camera;
-};
-
-struct SlotMove
-{
-    u8 filler0[0x24];
-    u16 dx;
-    u16 dy;
-};
-
-struct SlotHead
-{
-    u8 filler0[0xF0];
-    struct SlotMove *move;
 };
 
 /* The mode byte of an actor (Actor.mode): its mode in bits 1-2
@@ -586,7 +517,7 @@ static inline void part_add_bonus(struct ActorPart *h)
     }
 }
 
-u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 keep)
+struct ActorPart *place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 keep)
 {
     struct ActorPart *h;
     struct BroStats *stats;
@@ -790,7 +721,7 @@ u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
             break;
         }
     }
-    return (u32)h;
+    return h;
 }
 
 /* Releases a part: drops its count in gWorld, takes its body and the body's chain of children
@@ -830,43 +761,22 @@ void release_object(struct ActorPart *part)
     }
 }
 
-/* Places the part in world slot `slot` at the spot its row of gRomMotionTable gives for the current
- * layout: the three 10-bit signed offsets and the flag bit are read straight from the 4-byte entry
- * (see struct MotionEntry in script/slot_cmds.c). For a slot that moves and a non-negative mode, the
- * world scroll follows the slot's move when `flag` is set. Returns place_part_in_slot's result, or
- * 0 when the slot is empty. */
-u32 place_from_table(s32 slot, s32 mode, s32 flag)
+/* Puts a battler in a slot, at the place of this slot in the battle's layout. An enemy taken away for it counts as
+ * beaten if countBeaten is set. */
+struct ActorPart *place_from_table(s32 slot, s32 mode, s32 countBeaten)
 {
-    struct SpriteWorld *world = (struct SpriteWorld *)gWorld;
-    struct SlotHead *head = world->slots[slot];
-    u32 result;
+    struct ActorPart *old = gWorld->slots[slot];
+    const struct MotionEntry *place;
 
-    if (head == NULL)
+    if (old == NULL)
+        return NULL;
+    if (mode >= 0 && old->template != NULL && countBeaten != 0)
     {
-        result = 0;
+        gWorld->expGain += old->template->exp;
+        gWorld->coinGain += old->template->coins;
     }
-    else
-    {
-        if (mode >= 0)
-        {
-            if (head->move != NULL)
-            {
-                if (flag != 0)
-                {
-                    world->scrollX += head->move->dx;
-                    world->scrollY += head->move->dy;
-                }
-            }
-        }
-        {
-            u32 layout = ((struct SpriteInfo *)gWorld->pickedBattle)->unk1;
-            u8 *motion = (u8 *)gRomMotionTable[0] + (((layout << 1) + layout) << 3) + (slot << 2);
-            result = place_part_in_slot(slot, mode, (*(u16 *)motion << 22) >> 22,
-                                        ((s32)(*(u32 *)motion << 12)) >> 22,
-                                        (*(u16 *)(motion + 2) << 18) >> 22, (*(u32 *)motion << 1) >> 31, 0);
-        }
-    }
-    return result;
+    place = &gRomMotionTable[gWorld->pickedBattle->layout][slot];
+    return place_part_in_slot(slot, mode, place->x, place->y, place->z, place->flag, 0);
 }
 
 /* Gives a sprite node's entry a sprite slot: nothing to do if the entry is hidden or has no palette
@@ -1033,7 +943,7 @@ void sprite_entry_update(struct Sprite *ent)
         u16 dirtyMask;
         struct Sprite *other;
         struct TaskNode *task;
-        struct SpriteWorld *world;
+        struct World *world;
         void (*taskFn)(struct TaskNode *);
 
         sprite_update_cd0(ent);
@@ -1051,13 +961,13 @@ void sprite_entry_update(struct Sprite *ent)
         bankBits = ent->banks.byte << 28;
         if (((code | ((bankBits >> 16) + 0x1000)) - 0x2000) <= 1)
         {
-            if (gWorld->sprites[8] == NULL)
+            if (gWorld->hammerSprites[0] == NULL)
             {
-                gWorld->sprites[8] = ent;
+                gWorld->hammerSprites[0] = ent;
             }
-            else if (gWorld->sprites[8] != ent)
+            else if (gWorld->hammerSprites[0] != ent)
             {
-                gWorld->sprites[9] = ent;
+                gWorld->hammerSprites[1] = ent;
             }
         }
         else
@@ -1082,7 +992,7 @@ void sprite_entry_update(struct Sprite *ent)
                 } while (other != NULL);
             }
             taskFn = alloc_slot_for_node;
-            world = (struct SpriteWorld *)gWorld;
+            world = gWorld;
             task = world->taskFree;
             world->taskFree = task->next;
             task->next = world->list4C;

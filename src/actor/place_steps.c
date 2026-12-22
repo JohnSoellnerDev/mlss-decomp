@@ -518,7 +518,7 @@ void menu_cursor_place_step(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         newHp = menu_cursor_pos(obj->part->hp, obj->part->maxHp, 0xA);
-        popupKind = signed_byte_e4((struct PartObj *)obj->part);
+        popupKind = signed_byte_e4(obj->part);
         popup_digit_spawn(newHp - obj->part->hp, obj->baseX / 0x100, obj->baseY / 0x100, popupKind, 1);
         obj->part->hp = newHp;
         sprite_set_action(obj, 0, 0, 0);
@@ -540,7 +540,7 @@ s32 kind_place_or_finish(struct Actor *obj, struct Actor *owner)
     {
     case 0:
         newHp = menu_cursor_pos(owner->part->hp, owner->part->maxHp, 5);
-        popupZ = signed_byte_e4((struct PartObj *)owner->part);
+        popupZ = signed_byte_e4(owner->part);
         popup_digit_spawn(newHp - owner->part->hp, owner->baseX / 0x100, owner->baseY / 0x100, popupZ, 1);
         owner->part->hp = newHp;
         effect_spawn_at(0xF93, owner->baseX / 0x100, owner->baseY / 0x100, owner->baseZ / 0x100, owner);

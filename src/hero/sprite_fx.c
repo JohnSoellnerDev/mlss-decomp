@@ -468,7 +468,7 @@ void hero_a_place_jump_arc(struct Actor *body)
         }
         else
         {
-            find_frame_entry((struct FrameObj *)partner, 0);
+            find_frame_entry(partner, 0);
             top = partner->boxMaxZ;
         }
         top += partner->baseZ / 0x100;

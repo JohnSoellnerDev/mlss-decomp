@@ -111,8 +111,8 @@ u32 obj_pick_follow_mode(struct Actor *obj)
         obj->timer = 8;
         obj->paramA4 = obj->baseX;
         obj->paramA8 = obj->baseY;
-        obj->targetX = *(s32 *)(*(u8 **)((u8 *)obj->owner + 0x28) + 0xD8);
-        obj->targetY = *(s32 *)(*(u8 **)((u8 *)obj->owner + 0x28) + 0xDC);
+        obj->targetX = obj->owner->part->homeX;
+        obj->targetY = obj->owner->part->homeY;
         obj->u.dx = obj->param9C;
         obj->state = appear_motion_obj_fall_step;
         set_slot_value(0xDB, -1);
@@ -123,13 +123,13 @@ u32 obj_pick_follow_mode(struct Actor *obj)
         obj_list_push_default(obj);
         centreX = &obj->targetX;
         {
-            u8 *first;
-            u8 *second;
+            struct ActorPart *first;
+            struct ActorPart *second;
 
-            first = (u8 *)gWorld->slots[HERO_SLOT_A];
-            second = (u8 *)gWorld->slots[HERO_SLOT_B];
-            *centreX = (*(s32 *)(first + 0x40) + *(s32 *)(second + 0x40)) / 2;
-            obj->targetY = (*(s32 *)(first + 0x44) + *(s32 *)(second + 0x44)) / 2;
+            first = gWorld->slots[HERO_SLOT_A];
+            second = gWorld->slots[HERO_SLOT_B];
+            *centreX = (first->body.baseX + second->body.baseX) / 2;
+            obj->targetY = (first->body.baseY + second->body.baseY) / 2;
         }
         obj->targetZ = (obj->baseX - obj->targetX) / 0x100;
         obj->timer = 8;
@@ -362,26 +362,24 @@ u32 obj_step_accum_clamp(struct Actor *obj)
     return 1;
 }
 
-/* Each frame the appearing object's part tracks its target: if the part's slot (+0xEC) is -1 it
- * walks toward the first target record (+0x138) when that record's flag (+0x226) is set; otherwise
- * it walks toward the record at -0x128 when the flag at -0x3A is set. */
+/* Makes the other hero react to the object if it isn't defeated */
 void appear_motion_obj_track_step(struct Actor *obj)
 {
-    u8 *part;
+    struct ActorPart *part;
 
-    part = (u8 *)obj->part;
-    if (*(s16 *)(part + 0xEC) == -1)
+    part = obj->part;
+    if (part->id == PART_ID_MARIO)
     {
-        if (*(s16 *)(part + 0x226) != 0)
+        if (part[1].hp != 0)
         {
-            obj_track_target((struct Actor *)(part + 0x138));
+            obj_track_target(&part[1].body);
         }
     }
     else
     {
-        if (*(s16 *)(part - 0x3A) != 0)
+        if (part[-1].hp != 0)
         {
-            obj_track_target((struct Actor *)(part - 0x128));
+            obj_track_target(&part[-1].body);
         }
     }
 }

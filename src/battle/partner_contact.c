@@ -100,7 +100,7 @@ s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 a2, s3
     {
         kind = 0;
     }
-    code = state_bits((struct PartObj *)tPart, kind);
+    code = state_bits(tPart, kind);
     if (code != 1)
     {
         goto l_e68a;
@@ -613,12 +613,12 @@ void apply_partner_effect(struct Actor *attacker, struct Actor *target, s32 amou
     if (gWorld->active->id < 0)
     {
         set_cur_flags_both(0x20);
-        obj_task_attach_idx((struct TaskObj *)target->part);
+        obj_task_attach_idx(target->part);
     }
     else
     {
         set_cur_flags_both(0x800);
-        obj_task_attach((struct TaskObj *)target->part);
+        obj_task_attach(target->part);
     }
     target->attacker = attacker;
     if (attacker->attack != NULL)
