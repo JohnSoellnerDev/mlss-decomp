@@ -951,7 +951,7 @@ void state_select_targets(struct FigObj *obj)
     for (i = 0; i < 8; i++)
     {
         other = gWorld->slots[i];
-        if ((u8 *)other + 8 != NULL && (ACTOR_ACTIVE(&other->body)))
+        if ((u8 *)other + 8 != NULL && ACTOR_ACTIVE(&other->body))
         {
             anim_ensure_pose(other);
             if (other->id == SLOT_HERO_B)
@@ -2019,7 +2019,7 @@ void hero_marker_sync(void)
         {
             struct ActorPart *fig = *figSlot;
 
-            if (fig->body.mode.bits.side == side && !(fig->flags110.bits.bit5) && &fig->body != target)
+            if (fig->body.mode.bits.side == side && !fig->flags110.bits.bit5 && &fig->body != target)
             {
                 if (fig->body.mode.bits.side == SIDE_ENEMY)
                 {
@@ -2049,7 +2049,7 @@ void hero_marker_sync(void)
         if (m == NULL)
             return;
         figp = &gWorld->slots[HERO_SLOT_A];
-        if (FIG_SIDE(*figp) != 3 || ((*figp)->flags110.bits.bit5))
+        if (FIG_SIDE(*figp) != 3 || (*figp)->flags110.bits.bit5)
             figp = &gWorld->slots[HERO_SLOT_B];
         m->x = (*figp)->body.baseX + ((*figp)->setup->ofsX << 8);
         m->y = (*figp)->body.baseY + ((*figp)->setup->ofsY << 8);
@@ -2086,7 +2086,7 @@ void hero_marker_create(struct MenuOwner *owner)
         return;
     figSlot = gWorld->slots;
     gWorld->node364 = sprite_node_take();
-    gWorld->node364->sprite = (struct Sprite *)spawn_obj_by_id(0x7001, 0x16, 1, 1);
+    gWorld->node364->sprite = spawn_obj_by_id(0x7001, 0x16, 1, 1);
     sprite_entry_update(gWorld->node364->sprite);
     mode = gWorld->mode2BD;
     if (mode != 3)
@@ -2099,7 +2099,7 @@ void hero_marker_create(struct MenuOwner *owner)
             fig = figSlot[0];
             if (FIG_SIDE(fig) == side)
             {
-                if (!(fig->flags110.bits.bit5))
+                if (!fig->flags110.bits.bit5)
                 {
                     node = sprite_node_alloc(0x80000000, 0, 0);
                     node->next = (struct SpriteNode *)gWorld->node364->chain;
@@ -2109,7 +2109,7 @@ void hero_marker_create(struct MenuOwner *owner)
             fig = figSlot[1];
             if (FIG_SIDE(fig) == side)
             {
-                if (!(fig->flags110.bits.bit5))
+                if (!fig->flags110.bits.bit5)
                 {
                     node = sprite_node_alloc(0x80000000, 0, 0);
                     node->next = (struct SpriteNode *)gWorld->node364->chain;
@@ -2135,14 +2135,13 @@ void hero_marker_create(struct MenuOwner *owner)
         cand = active_candidate(world->active);
         if (cand != NULL)
         {
-            sprite = (struct Sprite *)spawn_obj_by_id(0x7001, ((struct Actor *)gWorld->obj278)->sprite->anim,
-                                                      2, 1);
+            sprite = spawn_obj_by_id(0x7001, ((struct Actor *)gWorld->obj278)->sprite->anim, 2, 1);
             sprite_entry_update(sprite);
             sprite->x = (cand->body.baseX / 0x100) + 0x20;
             sprite->y = (cand->body.baseY / 0x100) - 4;
             sprite->frame = ((struct Actor *)gWorld->obj278)->sprite->frame;
             sprite->frameTime = ((struct Actor *)gWorld->obj278)->sprite->frameTime + 1;
-            gWorld->marker368 = (u8 *)sprite;
+            gWorld->marker368 = sprite;
         }
         owner->state = (void (*)(struct MenuOwner *))state_hero_menu_marker;
     }
@@ -2437,10 +2436,10 @@ void state_hero_menu_marker(struct StateOwner *owner)
             gWorld->active->body.flags77.bits.unk77_3 = 1;
             if (gWorld->marker368 != NULL)
             {
-                sprite_entry_update((struct Sprite *)gWorld->marker368);
-                gWorld->marker368[0x23] = 0;
+                sprite_entry_update(gWorld->marker368);
+                gWorld->marker368->frame = 0;
                 /* draw the marker just above the leader's sprite */
-                *(u16 *)(gWorld->marker368 + 0x2A) = ((struct Actor *)gWorld->obj278)->sprite->frameTime + 1;
+                gWorld->marker368->frameTime = ((struct Actor *)gWorld->obj278)->sprite->frameTime + 1;
             }
         }
         hero_marker_sync();
@@ -2460,7 +2459,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
         gWorld->cmdB2CE[broIndex][2] = gWorld->cmd2C2[1][2];
         if (gWorld->marker368 != NULL)
         {
-            obj_release_node((struct Sprite *)gWorld->marker368);
+            obj_release_node(gWorld->marker368);
             gWorld->marker368 = NULL;
         }
         bro1 = gWorld->fig[0];
@@ -2495,7 +2494,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
             /* back out to the command blocks */
             if (gWorld->marker368 != NULL)
             {
-                obj_release_node((struct Sprite *)gWorld->marker368);
+                obj_release_node(gWorld->marker368);
                 gWorld->marker368 = NULL;
             }
             hero_actor_stand(broActor);

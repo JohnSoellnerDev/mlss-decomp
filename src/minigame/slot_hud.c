@@ -17,6 +17,9 @@
 #include "globals.h"
 #include "actor/tween_groups.h"
 #include "struct/task.h"
+#include "struct/sprite.h"
+
+struct Sprite;
 
 struct HudObj
 {
@@ -168,15 +171,15 @@ extern const u8 gSlideOwnerJitterTableStage8[];
 
 void obj_phase_slide_a(struct SlideHud *obj)
 {
-    s16 *spot;
+    struct Sprite *spot;
     register s32 x asm("r4");
     register s32 y asm("r5");
     u32 flag;
 
-    spot = obj->board->child0->unk10;
-    x = spot[0];
+    spot = obj->board->child0->sprite;
+    x = spot->x;
     {
-        register s32 raw asm("r0") = spot[1];
+        register s32 raw asm("r0") = spot->y;
 
         y = raw - 0x18;
     }
@@ -366,14 +369,14 @@ extern const u8 gOwnerInnerScript[];
  * and the owner returns to state 2. */
 void obj_phase_count_b(struct SlideHud *obj)
 {
-    s16 *spot_pos;
+    struct Sprite *spot_pos;
     s32 text_x;
     s32 text_y;
     u32 text_flags;
 
-    spot_pos = obj->board->child0->unk10;
-    text_x = spot_pos[0];
-    text_y = spot_pos[1] - 0x18;
+    spot_pos = obj->board->child0->sprite;
+    text_x = spot_pos->x;
+    text_y = spot_pos->y - 0x18;
     text_flags = 0;
     obj_update_slot(obj->scriptA, (struct SlotObj *)obj->board);
     obj_update_slot_2(obj->scriptB, (struct SlotObj *)obj->board);

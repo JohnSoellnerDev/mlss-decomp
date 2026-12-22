@@ -743,7 +743,7 @@ void hero_pair_follow_ae14(struct Actor *body)
     body_a->scale = 0x100;
     resolve_contact_action(body_a, partner, 0, 0, 0x040301AB);
     body_a->count++;
-    if (partner->part->hp > 0 || (partner->part->flags111.bits.bit1))
+    if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
     {
         switch (body->sprite->anim)
         {
@@ -775,7 +775,7 @@ void hero_pair_follow_ae14(struct Actor *body)
             break;
         }
         }
-        if ((partner->part->flags111.bits.bit1) && partner->part->hp <= 0)
+        if (partner->part->flags111.bits.bit1 && partner->part->hp <= 0)
             body_a->paramA4 = 0;
     }
     if (body_a->paramA4 <= 0)

@@ -360,7 +360,7 @@ void pair_state_6c_76_step(struct Room *obj)
 
         if (att->anim != 5)
             break;
-        if (!(att->flags.bits.animDone))
+        if (!att->flags.bits.animDone)
             break;
         slotA = &obj->subA;
         a = *slotA;

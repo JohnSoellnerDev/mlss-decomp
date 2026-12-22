@@ -3217,8 +3217,8 @@ void move_record_by_table(struct StreamObj *obj, u32 offsetTrack, u32 sizeTrack)
  * sprite, keeps it in obj->rec, and hands obj to release_or_update_rec, which it runs at once. */
 void start_obj_from_stream(struct StreamObj *obj)
 {
-    u32 handle = (u32)spawn_obj_by_id(obj->stream[0], (s16)obj->stream[1], 2, 1);
-    sprite_entry_update((struct Sprite *)handle);
+    struct Sprite *handle = spawn_obj_by_id(obj->stream[0], (s16)obj->stream[1], 2, 1);
+    sprite_entry_update(handle);
     obj->rec = (struct Rec *)handle;
     obj->state = release_or_update_rec;
     release_or_update_rec(obj);

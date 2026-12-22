@@ -12,7 +12,6 @@
 #include "struct/figure.h"
 #include "struct/script.h"
 #include "struct/sprite.h"
-#include "struct/sprite_flags11.h"
 #include "gfx/sprite_objects.h"
 #include "scene/scene_obj_states.h"
 #include "gfx/sprite_list.h"

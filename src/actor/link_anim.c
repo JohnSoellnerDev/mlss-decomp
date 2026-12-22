@@ -498,12 +498,12 @@ void link_actor_if_free(struct Actor *obj)
         pattern = obj->paramA0;
         if (pattern == PAIR_SHOT_PAST_A || pattern == PAIR_SHOT_PAST_BOTH)
         {
-            if ((heroA->body.mode.bits.bit7) || bodyA->posZ <= 0x1000)
+            if (heroA->body.mode.bits.bit7 || bodyA->posZ <= 0x1000)
                 goto count_down;
             partner_link_update(obj, bodyA, 0xFF);
             goto count_down;
         }
-        if ((heroA->body.mode.bits.bit7) || bodyA->posZ != 0)
+        if (heroA->body.mode.bits.bit7 || bodyA->posZ != 0)
             goto count_down;
         partner_link_update(obj, bodyA, 0xFF);
         goto count_down;
@@ -513,7 +513,7 @@ void link_actor_if_free(struct Actor *obj)
     {
     case PAIR_SHOT_PAST_B:
     case PAIR_SHOT_PAST_BOTH:
-        if ((heroB->body.mode.bits.bit7) || bodyB->posZ <= 0x1000)
+        if (heroB->body.mode.bits.bit7 || bodyB->posZ <= 0x1000)
             goto count_down;
         partner_link_update(obj, bodyB, 0xFF);
         goto count_down;
@@ -521,7 +521,7 @@ void link_actor_if_free(struct Actor *obj)
         goto hits_on_ground;
     }
 hits_on_ground:
-    if (!(bodyB->mode.bits.bit7) && bodyB->posZ == 0)
+    if (!bodyB->mode.bits.bit7 && bodyB->posZ == 0)
         partner_link_update(obj, bodyB, 0xFF);
 count_down:
     if (obj->timer-- <= 0)

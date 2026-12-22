@@ -1163,12 +1163,12 @@ void pair_state_2e_3a(struct Room *obj)
                     b->zOffset = obj->subA->posZ + obj->subA->zOffset - b->posZ;
             }
             {
-                u8 *bSprite = (u8 *)obj->subB->sprite;
+                struct Sprite *bSprite = obj->subB->sprite;
 
-                if (*(s16 *)(bSprite + 0x2A) <= (u32)(obj->flagsFB >> 3))
+                if (bSprite->frameTime <= (u32)(obj->flagsFB >> 3))
                 {
-                    obj->subA->sprite->scaleY = gSpriteAnimTable2e3a[bSprite[0x23]];
-                    if (((u8 *)obj->subB->sprite)[0x23] == 4)
+                    obj->subA->sprite->scaleY = gSpriteAnimTable2e3a[bSprite->frame];
+                    if (obj->subB->sprite->frame == 4)
                     {
                         obj->slotUse.bits.count--;
                         obj_init_from_table(obj->heapBufs[obj->slotUse.bits.count], 3,
@@ -1181,9 +1181,9 @@ void pair_state_2e_3a(struct Room *obj)
                 return;
             obj->timer26E = 0x14;
             {
-                u8 *bSprite = (u8 *)obj->subB->sprite;
+                struct Sprite *bSprite = obj->subB->sprite;
 
-                obj_load_record((struct Sprite *)bSprite, bSprite[0x21] + 5, 0, NULL, 0);
+                obj_load_record(bSprite, bSprite->anim + 5, 0, NULL, 0);
             }
             {
                 struct FieldObj *b = obj->subB;

@@ -388,7 +388,7 @@ void pair_state_7a_7f(struct Room *obj)
             struct FieldObj **slotB = &obj->subB;
             struct FieldObj *b = *slotB;
 
-            if (!(b->sprite->flags.bits.animDone))
+            if (!b->sprite->flags.bits.animDone)
                 break;
             b->state = 0;
             {
@@ -411,7 +411,7 @@ void pair_state_7a_7f(struct Room *obj)
 
             if (rec->anim != 5)
                 break;
-            if (!(rec->flags.bits.animDone))
+            if (!rec->flags.bits.animDone)
                 break;
             slotA = &obj->subA;
             (*slotA)->u.bro.unk351_6 = 0;

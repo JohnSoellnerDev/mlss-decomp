@@ -647,31 +647,21 @@ void list_remove_active(struct Sprite *node)
     gModelCtx->count--;
 }
 
-/* Creates a part object of type id, loads its record variant, and sets all four 2-bit fields of its
- * byte 0x1F to attr & 3. When mode is 1 the new object is taken off the active list before it is returned. */
-struct PartObj *spawn_obj_by_id(u16 id, u32 variant, u32 attr, u32 mode)
+/* Creates a sprite of type id, loads its record variant, and gives all four of
+ * its priorities the value attr. When mode is 1 the new object is taken off the active list before it is returned. */
+struct Sprite *spawn_obj_by_id(u16 id, u32 variant, u32 attr, u32 mode)
 {
-    struct PartObj *obj;
-    s32 flags;
-    u8 prio;
-    u32 prioHigh;
-    u32 prio2;
-    u32 prio4;
+    struct Sprite *obj;
 
-    obj = (struct PartObj *)create_obj_de4(0, id, mode, -1, -1, -1, -1);
-    obj_load_record((struct Sprite *)obj, variant, -1, NULL, 0);
-    prio = attr & 3;
-    flags = obj->unk1F;
-    flags = (flags & -4) | prio;
-    prio2 = prio << 2;
-    flags = (flags & -13) | prio2;
-    prio4 = prio << 4;
-    flags = (flags & -49) | prio4;
-    prioHigh = attr << 6;
-    obj->unk1F = (flags & 0x3F) | prioHigh;
+    obj = create_obj_de4(0, id, mode, -1, -1, -1, -1);
+    obj_load_record(obj, variant, -1, NULL, 0);
+    obj->priority.bits.prio0 = attr;
+    obj->priority.bits.prio1 = attr;
+    obj->priority.bits.prio2 = attr;
+    obj->priority.bits.prio3 = attr;
     if (mode == 1)
     {
-        list_remove_active((struct Sprite *)obj);
+        list_remove_active(obj);
     }
     return obj;
 }

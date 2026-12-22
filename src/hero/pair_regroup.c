@@ -488,7 +488,7 @@ void pair_regroup(struct Actor *body)
             break;
         slot = &gWorld->slots[place]->body;
         slot->param9C = -2;
-        if (slot->mode.bits.side == SIDE_ENEMY && !(slot->part->flags110.bits.bit5))
+        if (slot->mode.bits.side == SIDE_ENEMY && !slot->part->flags110.bits.bit5)
         {
             gWorld->slots[last_place]->body.param9C = place;
             last_place = place;

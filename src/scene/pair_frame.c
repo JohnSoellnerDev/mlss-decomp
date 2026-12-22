@@ -551,7 +551,7 @@ void pair_frame_update(struct CtPair *room)
             child_forward_obj_step_motion(room->subs[0], room->entries);
             if (((s16)room->subs[0]->action) == 4 && !(room->subs[0]->moveMode || room->subs[0]->moveHeld))
             {
-                if (room->subs[0]->state == 4 && (room->subs[0]->sprite->flags.bits.animDone) &&
+                if (room->subs[0]->state == 4 && room->subs[0]->sprite->flags.bits.animDone &&
                     --room->subs[0]->u.bro.counter == 0)
                     room->subs[0]->state = 5;
                 if (room->subs[0]->posZ + room->subs[0]->zOffset > room->subs[0]->u.bro.maxZ)
@@ -566,7 +566,7 @@ void pair_frame_update(struct CtPair *room)
             hit = obj_find_hit_entry((struct Room *)room, (struct Desc *)room->subs[0]);
             if (hit != -1)
             {
-                if ((room->subs[0]->u.bro.attached->flags.bits.refresh) ||
+                if (room->subs[0]->u.bro.attached->flags.bits.refresh ||
                     room->subs[0]->u.bro.attached->spriteId != 0x54)
                 {
                     obj_setup_aux_1054(room->subs[0]);
@@ -587,7 +587,7 @@ void pair_frame_update(struct CtPair *room)
             {
                 struct Sprite *aux = room->subs[0]->u.bro.attached;
 
-                if (!(aux->flags.bits.refresh) && aux->spriteId == 0x54)
+                if (!aux->flags.bits.refresh && aux->spriteId == 0x54)
                 {
                     unlink_d54(aux);
                     serial_enter_phase_1();
@@ -649,7 +649,7 @@ void pair_frame_update(struct CtPair *room)
             child_forward_obj_step_motion(room->subs[1], room->entries);
             if (((s16)room->subs[1]->action) == 4 && !(room->subs[1]->moveMode || room->subs[1]->moveHeld))
             {
-                if (room->subs[1]->state == 4 && (room->subs[1]->sprite->flags.bits.animDone) &&
+                if (room->subs[1]->state == 4 && room->subs[1]->sprite->flags.bits.animDone &&
                     --room->subs[1]->u.bro.counter == 0)
                     room->subs[1]->state = 5;
                 if (room->subs[1]->posZ + room->subs[1]->zOffset > room->subs[1]->u.bro.maxZ)

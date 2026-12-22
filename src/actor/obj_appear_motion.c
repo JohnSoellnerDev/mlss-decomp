@@ -7,7 +7,6 @@
 #include "struct/obj_list.h"
 #include "struct/obj_list_node.h"
 #include "struct/vt_slot.h"
-#include "struct/rec_flags11.h"
 #include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "actor/obj_appear_motion.h"
@@ -60,7 +59,7 @@ struct AnimSub
 {
     u32 unk00;
     u32 unk04;
-    struct PartObj *unk08;
+    struct Sprite *unk08;
     struct Sprite *unk0C;
     u32 unk10;
     u32 unk14;
@@ -388,40 +387,23 @@ void appear_motion_obj_track_step(struct Actor *obj)
     }
 }
 
-struct FxRecE
-{
-    u16 unk0;
-    u16 unk2;
-    u8 filler4[0xE - 0x4];
-    u16 unkE;
-};
-
-struct FxBits1FLow
-{
-    u8 filler0[0x1F];
-    u8 a : 2;
-    u8 b : 2;
-    u8 c : 2;
-    u8 d : 2;
-};
-
 /* Replaces the item's sprite with a new one from the given bank and index, plays record anim on it and
  * gives all four of its priority fields prio. */
 void item_attach_sprite_8(struct AnimSub *sub, u32 bank, u32 index, u32 with_size, u32 anim, u32 prio)
 {
-    struct FxBits1FLow *bits;
+    struct Sprite *bits;
 
     release_item_8(sub);
     sub->unk1C = anim;
-    sub->unk08 = (struct PartObj *)create_obj_de4(bank, index, with_size, -1, -1, -1, -1);
-    obj_load_record((struct Sprite *)sub->unk08, anim, -1, NULL, 0);
-    sprite_update_cd0((struct Sprite *)sub->unk08);
-    bits = (struct FxBits1FLow *)sub->unk08;
-    bits->d = prio;
-    bits->c = prio;
-    bits->b = prio;
-    bits->a = prio;
-    sub->unk08->unk0E = 0;
+    sub->unk08 = create_obj_de4(bank, index, with_size, -1, -1, -1, -1);
+    obj_load_record(sub->unk08, anim, -1, NULL, 0);
+    sprite_update_cd0(sub->unk08);
+    bits = sub->unk08;
+    bits->priority.bits.prio3 = prio;
+    bits->priority.bits.prio2 = prio;
+    bits->priority.bits.prio1 = prio;
+    bits->priority.bits.prio0 = prio;
+    sub->unk08->depth = 0;
 }
 
 /* Advances a sub-object's animation: when its mode or frame position changed, loads the sprite
@@ -446,9 +428,9 @@ void anim_update_frame(struct AnimSub *sub)
                     u32 record = 0x7F & frame;
                     u32 mirror = frame >> 7;
 
-                    obj_load_record((struct Sprite *)sub->unk08, record + recordBases[mode], 0,
+                    obj_load_record(sub->unk08, record + recordBases[mode], 0,
                                     (void (*)(void *, s32))sub->unk38, sub->unk3C);
-                    ((struct RecFlags11 *)sub->unk08)->bit6 = mirror;
+                    sub->unk08->oam.flip.x = mirror;
                     if ((s8)sub->unk1C == 0)
                         sub->unk23 = 1;
                 }
@@ -465,16 +447,16 @@ void anim_place_record(struct AnimSub *sub, s32 off_x, s32 off_y)
 {
     s32 y;
 
-    sub->unk08->unk0 = sub->unk28 / 256 - off_x;
+    sub->unk08->x = sub->unk28 / 256 - off_x;
     y = sub->unk2C + sub->unk30;
-    sub->unk08->unk2 = y / 256 - off_y;
+    sub->unk08->y = y / 256 - off_y;
     if (sub->unk0C != NULL)
     {
-        sub->unk0C->x = sub->unk08->unk0;
-        sub->unk0C->y = sub->unk08->unk2;
+        sub->unk0C->x = sub->unk08->x;
+        sub->unk0C->y = sub->unk08->y;
     }
-    sub->unk08->unk2 += sub->unk34 / 256;
-    sub->unk08->unk0E = sub->unk24 - (sub->unk30 / 256 - 0x400);
+    sub->unk08->y += sub->unk34 / 256;
+    sub->unk08->depth = sub->unk24 - (sub->unk30 / 256 - 0x400);
 }
 
 /* One frame of the scene's object list: runs every object's update (its vt40 slot 10 function), updates
@@ -840,7 +822,7 @@ void release_item_8(struct AnimSub *sub)
 {
     if (sub->unk08 != NULL)
     {
-        release_obj_131c((struct Sprite *)sub->unk08);
+        release_obj_131c(sub->unk08);
         sub->unk08 = NULL;
     }
 }
@@ -853,8 +835,8 @@ void item_attach_sprite_c(struct AnimSub *sub, u32 bank, u32 index, u32 withSize
     sub->unk0C = create_obj_de4(bank, index, withSize, -1, -1, -1, -1);
     obj_load_record(sub->unk0C, recordId, -1, NULL, 0);
     sprite_update_cd0(sub->unk0C);
-    ((struct FxBits1FLow *)sub->unk0C)->a = flags & 3;
-    ((struct FxRecE *)sub->unk0C)->unkE = 0xFFFF;
+    sub->unk0C->priority.bits.prio0 = flags & 3;
+    sub->unk0C->depth = 0xFFFF;
 }
 
 /* Resets an appear sub to its base state: no records or items attached, the two unknown-object init

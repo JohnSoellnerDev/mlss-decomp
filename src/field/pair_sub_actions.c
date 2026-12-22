@@ -75,13 +75,6 @@ struct PairFlagBits2A8
     u8 hi : 2;
 };
 
-struct CtlBits12
-{
-    u8 b0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
-};
-
 struct Flags291
 {
     u8 b0 : 1;
@@ -426,7 +419,7 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
                 motion_obj_set_move_target(unit, 0x10, -1, -1);
                 attach_sprite_mode(unit, 0, 0);
                 ctl = unit->u.bro.attached;
-                ((struct CtlBits12 *)&ctl->flags.byte)->mode = 2;
+                ctl->flags.bits.mode = 2;
                 if (unit->spriteKind == 0x1001 || unit->spriteKind == 0x1028 || unit->spriteKind == 0x1002)
                 {
                     sprite = unit->sprite;

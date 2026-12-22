@@ -150,7 +150,7 @@ void pair_b_state_4d_64_step(struct Room *pair)
             (*slotB)->action++;
             pair->subA->action++;
             OBJ_CALL(*slotB, syncFacing, 1);
-            ((struct Bits12 *)&((u8 *)(*slotB)->sprite)[0x12])->b12 = 1;
+            (*slotB)->sprite->flags.bits.mode = 1;
             set_slot_value((*slotB)->index == 0 ? 0x9C : 0x9A, -1);
         }
         break;
@@ -160,25 +160,25 @@ void pair_b_state_4d_64_step(struct Room *pair)
     {
         struct FieldObj **slot = &pair->subB;
 
-        if (((u8 *)(*slot)->sprite)[0x12] & 8)
+        if ((*slot)->sprite->flags.byte & 8)
         {
             pair->timer26E = 0x28;
             (*slot)->state = 0;
             (*slot)->action++;
             pair->subA->action++;
             obj_load_record((*slot)->u.bro.attached, 5, 0, NULL, 0);
-            ((struct Bits12 *)&((u8 *)(*slot)->u.bro.attached)[0x12])->b12 = 1;
+            (*slot)->u.bro.attached->flags.bits.mode = 1;
         }
         break;
     }
     case 0x4F:
     case 0x63:
     {
-        u8 *rec = (u8 *)pair->subB->u.bro.attached;
+        struct Sprite *rec = pair->subB->u.bro.attached;
         struct FieldObj **slotB;
 
-        if (rec[0x21] == 5 && (rec[0x12] & 8))
-            obj_load_record((struct Sprite *)rec, 6, 0, NULL, 0);
+        if (rec->anim == 5 && (rec->flags.byte & 8))
+            obj_load_record(rec, 6, 0, NULL, 0);
         if (pair->timer26E != 0 && --pair->timer26E == 0)
         {
             slotB = &pair->subB;

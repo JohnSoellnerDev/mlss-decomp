@@ -22,6 +22,7 @@
 #include "system/mt19937.h"
 #include "globals.h"
 #include "struct/actor.h"
+#include "struct/sprite.h"
 
 // The spawned child takes over two flag bits of its parent.
 static inline void part_child_flags(struct Part *obj, struct Part *child)

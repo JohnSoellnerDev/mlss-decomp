@@ -87,7 +87,7 @@ void pair_ab_jump_start(struct Room *obj)
         other->action = 0x5C;
         mover->action = 0x5C;
         aux = other->u.bro.attached;
-        if (!(aux->flags.bits.refresh) && aux->spriteId == 0x54)
+        if (!aux->flags.bits.refresh && aux->spriteId == 0x54)
             unlink_d54(aux);
         obj->timer272 = !(obj->flagsFB & PAIR_SLOW_JUMP) ? 0x1E : 0x14;
     }

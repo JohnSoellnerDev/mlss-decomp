@@ -3,12 +3,14 @@
 
 #include "global.h"
 
+struct Sprite;
+
 struct EffectObj
 {
     u32 unk00;
     s32 unk04;
     s32 unk08;
-    void *unk0C;
+    struct Sprite *unk0C;
     s32 unk10;
     s32 unk14; /* position X, 8.8 fixed point */
     s32 unk18; /* position Y */

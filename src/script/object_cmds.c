@@ -3,7 +3,6 @@
 #include "global.h"
 #include "struct/flags8.h"
 #include "struct/script.h"
-#include "struct/sprite_bits12.h"
 #include "struct/method_entry.h"
 #include "structs.h"
 #include "field/hit_block.h"

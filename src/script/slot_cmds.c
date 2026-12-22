@@ -173,7 +173,7 @@ u32 entry_flag_store(struct BattleScript *owner, void *unused, u32 *cmd)
         }
         else if (idx == 0x13)
         {
-            obj = (struct Sprite *)gWorld->marker368;
+            obj = gWorld->marker368;
         }
         else
         {
@@ -623,7 +623,7 @@ u32 cmd_slot_mode_owner(struct BattleScript *owner, void *unused, struct Cmd *cm
         }
         else if (slot == 19)
         {
-            obj = (struct Sprite *)gWorld->marker368;
+            obj = gWorld->marker368;
         }
         else
         {
@@ -651,7 +651,7 @@ u32 cmd_slot_mode_owner(struct BattleScript *owner, void *unused, struct Cmd *cm
         }
         else if (slot == 19)
         {
-            obj = (struct Sprite *)gWorld->marker368;
+            obj = gWorld->marker368;
         }
         else
         {
@@ -705,7 +705,7 @@ u32 cmd_slot_mode_cmd(struct BattleScript *owner, void *unused, s32 *args)
         }
         else if (slot == 19)
         {
-            obj = (struct Sprite *)gWorld->marker368;
+            obj = gWorld->marker368;
         }
         else
         {
@@ -737,7 +737,7 @@ u32 cmd_slot_mode_cmd(struct BattleScript *owner, void *unused, s32 *args)
         }
         else if (slot == 19)
         {
-            obj = (struct Sprite *)gWorld->marker368;
+            obj = gWorld->marker368;
         }
         else
         {

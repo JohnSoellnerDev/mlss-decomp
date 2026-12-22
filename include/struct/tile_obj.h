@@ -3,6 +3,8 @@
 
 #include "global.h"
 
+struct Sprite;
+
 /* TileObj.unk20C as bits */
 struct TileObjUnk20CBits
 {
@@ -85,7 +87,7 @@ struct TileObj
     s8 unk3E; /* first animation frame to show (wrapped to the animation's frame count) */
     u8 filler3F;
     u8 *unk40; /* the map it stands on (tile_ptr_at) */
-    u8 *unk44; /* the object's sprite (see SPRITE_FRAME_COUNT / SPRITE_ANIM) */
+    struct Sprite *unk44; /* the object's sprite (see SPRITE_FRAME_COUNT / SPRITE_ANIM) */
     void *unk48;
     u8 unk4C;
     u8 filler4D[0x54 - 0x4D];

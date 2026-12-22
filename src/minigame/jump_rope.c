@@ -1329,16 +1329,8 @@ void obj_free_pair_bufs(u8 *obj, u32 flag)
  * value is more than 0x800 below the object's stored height at 0x3C, otherwise to 2. */
 void obj_refresh_flags(u8 *obj, s32 value)
 {
-    struct PrioBits
-    {
-        u8 f0 : 2;
-        u8 f1 : 2;
-        u8 f2 : 2;
-        u8 f3 : 2;
-    } __attribute__((packed));
-
     u32 flags;
-    u8 *sprite;
+    struct Sprite *sprite;
 
     flags = *(u16 *)(obj + 0x6C) << 16;
     if (flags != 0)
@@ -1355,27 +1347,19 @@ void obj_refresh_flags(u8 *obj, s32 value)
     obj_update_frame_flags((struct BigObj *)obj);
     if (value < ((struct GridObj *)obj)->base.unk3C - 0x800)
     {
-        struct PrioBits bits;
-
-        sprite = ((struct GridObj *)obj)->base.unk10;
-        bits = *(struct PrioBits *)(sprite + 0x1F);
-        bits.f3 = 3;
-        bits.f2 = 3;
-        bits.f1 = 3;
-        bits.f0 = 3;
-        *(struct PrioBits *)(sprite + 0x1F) = bits;
+        sprite = ((struct GridObj *)obj)->base.sprite;
+        sprite->priority.bits.prio3 = 3;
+        sprite->priority.bits.prio2 = 3;
+        sprite->priority.bits.prio1 = 3;
+        sprite->priority.bits.prio0 = 3;
     }
     else
     {
-        struct PrioBits bits;
-
-        sprite = ((struct GridObj *)obj)->base.unk10;
-        bits = *(struct PrioBits *)(sprite + 0x1F);
-        bits.f3 = 2;
-        bits.f2 = 2;
-        bits.f1 = 2;
-        bits.f0 = 2;
-        *(struct PrioBits *)(sprite + 0x1F) = bits;
+        sprite = ((struct GridObj *)obj)->base.sprite;
+        sprite->priority.bits.prio3 = 2;
+        sprite->priority.bits.prio2 = 2;
+        sprite->priority.bits.prio1 = 2;
+        sprite->priority.bits.prio0 = 2;
     }
 }
 
@@ -1398,28 +1382,28 @@ void obj_update_anim_state(struct GridObj *obj)
         {
             if (mode < 0)
                 goto skip_record;
-            sprite = obj->base.unk10;
+            sprite = obj->base.sprite;
             dirRecords = gFrameRecordOffsets + 4;
             obj_load_record(sprite, dirRecords[obj->base.unk52] + (gKeyRecOffsets + 1)[mode], 0, NULL, 0);
             if (obj->base.unk56 == 0)
-                *&((struct GridSprite *)obj->base.unk10)->attr12 |= 0x10;
+                *&obj->base.sprite->flags.byte |= 0x10;
         }
     skip_record:;
     }
     if (obj->base.unk20 <= 0x87FF)
     {
-        *&((struct GridSprite *)obj->base.unk10)->prio1F |= 3;
+        *&obj->base.sprite->priority.byte |= 3;
     }
     else
     {
         s32 bits;
         s32 prio;
 
-        bits = ((struct GridSprite *)obj->base.unk10)->prio1F;
+        bits = obj->base.sprite->priority.byte;
         prio = -4;
         prio &= bits;
         prio |= 2;
-        ((struct GridSprite *)obj->base.unk10)->prio1F = prio;
+        obj->base.sprite->priority.byte = prio;
     }
     obj_set_anim_from_offset(&obj->base);
 }
@@ -1804,7 +1788,7 @@ void obj_state_machine(struct Phase4Obj *obj)
 {
     u32 phase;
     u32 palMaskOffset;
-    struct GridSprite *spriteB;
+    struct Sprite *spriteB;
     vu16 *blend;
 
     palMaskOffset = 0x884; // gSys: mask of the palettes to reload
@@ -1851,8 +1835,8 @@ void obj_state_machine(struct Phase4Obj *obj)
     default:
         break;
     }
-    spriteB = obj->unk2C->base.unk10;
-    spriteB->unk14 = ((struct GridSprite *)obj->unk28->base.unk10)->unk14 << 1;
+    spriteB = obj->unk2C->base.sprite;
+    spriteB->palMask = obj->unk28->base.sprite->palMask << 1;
     obj_copy_pos_to_shadow(obj->unk3C);
 }
 
@@ -1860,14 +1844,6 @@ extern const u8 gObjScript08215556[];
 
 // The current language's text of the LangText at gText + off.
 #define LANG_TEXT(off) (((const struct LangText *)(gText + (off)))->text[gSys.lang])
-
-// GridSprite.attr12 bits 1-2: the sprite's drawing mode.
-struct Attr12Bits
-{
-    u8 b0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
-};
 
 extern const u8 gClassEb58[];
 
@@ -1877,7 +1853,7 @@ static inline struct GridObj *panel_sprite_init(struct GridObj *obj, u32 arg, u3
     obj_init_big((struct BigObj *)obj, 2);
     obj->base.unkC = gClassEb58;
     obj_create_sprite_10(&obj->base, 2, 0x8004, 0, arg, 1);
-    ((struct Attr12Bits *)&((struct GridSprite *)obj->base.unk10)->attr12)->mode = 1;
+    obj->base.sprite->flags.bits.mode = 1;
     obj_set_fields_18(&obj->base, x, y, z);
     obj_init_class_38fa(&obj->base, 0x1E);
     return obj;
@@ -1937,7 +1913,7 @@ static inline u32 obj_rope_touches(struct Phase4Obj *obj, u32 x, u32 y, u32 z, u
 static inline void rope_child_step(struct GridObj *obj, void *list)
 {
     obj_script_step(&obj->base);
-    if (((struct GridSprite *)obj->base.unk10)->attr12 & 0x10)
+    if (obj->base.sprite->flags.byte & 0x10)
     {
         if (obj_is_done(&obj->base))
             obj_list_remove_call(list, &obj->base);
@@ -2062,17 +2038,17 @@ void obj_panel_sequence(u8 *p)
     obj_update_grid_children(obj);
     if (obj->flags & 0x20)
     {
-        textA[0] = ((s16 *)obj->unk28->base.unk10)[0] + 0x10;
+        textA[0] = obj->unk28->base.sprite->x + 0x10;
         flagA = 0x10;
     }
     else
     {
-        textA[0] = ((s16 *)obj->unk28->base.unk10)[0] - 0x10;
+        textA[0] = obj->unk28->base.sprite->x - 0x10;
         flagA = 0x110;
     }
-    textA[1] = ((s16 *)obj->unk28->base.unk10)[1] - 0x18;
-    textB[0] = ((s16 *)obj->unk2C->base.unk10)[0];
-    textB[1] = ((s16 *)obj->unk2C->base.unk10)[1] - 0x20;
+    textA[1] = obj->unk28->base.sprite->y - 0x18;
+    textB[0] = obj->unk2C->base.sprite->x;
+    textB[1] = obj->unk2C->base.sprite->y - 0x20;
     flagB = 0;
 
     switch (obj->state)
@@ -2317,13 +2293,6 @@ struct RopePath
     struct RopePoint pts[15];
 };
 
-struct SpriteAttrBits
-{
-    u8 low : 4;
-    u8 bit4 : 1;
-    u8 high : 3;
-};
-
 // A group of five objects: two ends (objA, objB) on either side of a middle one (objC),
 // and two followers (objD, objE) that copy the ends' positions.
 struct GridGroup
@@ -2386,7 +2355,7 @@ static inline void phase4_child_setup(struct Phase4Sub *sub, u32 arg)
 
     obj_set_table_fields(&sub->unk8->base, (void *)gPhase4ChildETable[idx - 2]);
     idx -= 2;
-    obj_load_record(sub->unkC->base.unk10, gLoadRecordIds[idx], -1, 0, 0);
+    obj_load_record(sub->unkC->base.sprite, gLoadRecordIds[idx], -1, 0, 0);
     obj_update_sprites(&sub->unkC->base);
     obj_set_table_fields(&sub->unkC->base, (void *)gObjScript08216806);
 }
@@ -2423,10 +2392,10 @@ void obj_key_state_update(struct Phase4Obj *obj)
     s32 turner_b_pos[2];
 
     obj_update_grid_children(obj);
-    turner_a_pos[0] = ((s16 *)obj->unk28->base.unk10)[0];
-    turner_a_pos[1] = ((s16 *)obj->unk28->base.unk10)[1] - 0x20;
-    turner_b_pos[0] = ((s16 *)obj->unk2C->base.unk10)[0];
-    turner_b_pos[1] = ((s16 *)obj->unk2C->base.unk10)[1] - 0x10;
+    turner_a_pos[0] = obj->unk28->base.sprite->x;
+    turner_a_pos[1] = obj->unk28->base.sprite->y - 0x20;
+    turner_b_pos[0] = obj->unk2C->base.sprite->x;
+    turner_b_pos[1] = obj->unk2C->base.sprite->y - 0x10;
     switch (obj->state)
     {
     case 0:
@@ -2653,10 +2622,10 @@ void obj_phase4_step(struct Phase4Obj *obj)
     struct TextPos aboveTurnerA;
     struct TextPos aboveTurnerB;
 
-    aboveTurnerA.x = ((s16 *)obj->unk28->base.unk10)[0];
-    aboveTurnerA.y = ((s16 *)obj->unk28->base.unk10)[1] - 0x18;
-    aboveTurnerB.x = ((s16 *)obj->unk2C->base.unk10)[0];
-    aboveTurnerB.y = ((s16 *)obj->unk2C->base.unk10)[1] - 0x10;
+    aboveTurnerA.x = obj->unk28->base.sprite->x;
+    aboveTurnerA.y = obj->unk28->base.sprite->y - 0x18;
+    aboveTurnerB.x = obj->unk2C->base.sprite->x;
+    aboveTurnerB.y = obj->unk2C->base.sprite->y - 0x10;
     obj_update_grid_children(obj);
 
     // A third miss by either brother stops the rope.
@@ -2877,7 +2846,7 @@ void grid_lines_obj_draw_grid(void *obj)
     anchorZ = ((s32 *)self->base.unk3C)[1];
     if ((*(u32 *)&self->flags & 1) != 0)
     {
-        obj_clear_buffer((u8 *)self->base.unk44);
+        obj_clear_buffer((u8 *)self->base.script);
         sumY = 0;
         sumX = 0;
         rope = (struct RopePath *)self->base.unk40;
@@ -2888,7 +2857,7 @@ void grid_lines_obj_draw_grid(void *obj)
         }
         sumX = (-MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(sumX, 15) >> 8) + 0x40;
         sumY = ((anchorZ - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(sumY, 15)) >> 8) + 0x40;
-        obj_set_offset((u8 *)self->base.unk44, sumX, sumY);
+        obj_set_offset((u8 *)self->base.script, sumX, sumY);
         for (i = 0; i < 14;)
         {
             struct RopePath *line = (struct RopePath *)self->base.unk40;
@@ -2899,7 +2868,7 @@ void grid_lines_obj_draw_grid(void *obj)
             next = i + 1;
             args[2] = sumX + (line->pts[next].x >> 8);
             args[3] = ((line->pts[next].z - anchorZ) >> 8) + sumY;
-            obj_child_ram_call((u8 *)self->base.unk44, (u32)args, 1);
+            obj_child_ram_call((u8 *)self->base.script, (u32)args, 1);
             i = next;
         }
         for (i = 0; i < 14;)
@@ -2912,10 +2881,10 @@ void grid_lines_obj_draw_grid(void *obj)
             next = i + 1;
             args[2] = sumX + (line->pts[next].x >> 8);
             args[3] = ((line->pts[next].y + line->pts[next].z - anchorZ) >> 8) + sumY;
-            obj_child_ram_call((u8 *)self->base.unk44, (u32)args, (i & 2) ? 2 : 3);
+            obj_child_ram_call((u8 *)self->base.script, (u32)args, (i & 2) ? 2 : 3);
             i = next;
         }
-        obj_upload_tiles((u8 *)self->base.unk44);
+        obj_upload_tiles((u8 *)self->base.script);
     }
 }
 
@@ -3022,7 +2991,7 @@ void obj_phase4_child_setup(struct Phase4Sub *sub, u32 score)
 
     obj_set_table_fields(&sub->unk8->base, (void *)gPhase4ChildETable[idx - 2]);
     idx -= 2;
-    obj_load_record(sub->unkC->base.unk10, gLoadRecordIds[idx], -1, NULL, 0);
+    obj_load_record(sub->unkC->base.sprite, gLoadRecordIds[idx], -1, NULL, 0);
     obj_update_sprites(&sub->unkC->base);
     obj_set_table_fields(&sub->unkC->base, (void *)gObjScript08216806);
 }
@@ -3030,7 +2999,7 @@ void obj_phase4_child_setup(struct Phase4Sub *sub, u32 score)
 /* Sets the object's class (unk10) to gClassEb28, then frees the object when free_flag bit 0 is set. */
 void obj_class_eb28_free(struct GridObj *obj, u32 free_flag)
 {
-    obj->base.unk10 = (void *)gClassEb28;
+    obj->base.sprite = (void *)gClassEb28;
     if (free_flag & 1)
     {
         heap_free_b(obj);
@@ -3093,7 +3062,7 @@ struct GridObj *init_vt_08cdeb48(struct GridObj *obj, u32 a1, const void *a2, u3
 void obj_step_remove_when_done(struct GridObj *obj, struct ObjList *list)
 {
     obj_script_step(&obj->base);
-    if (((struct GridSprite *)obj->base.unk10)->attr12 & 0x10)
+    if (obj->base.sprite->flags.byte & 0x10)
     {
         if (obj_is_done(&obj->base))
         {
@@ -3117,7 +3086,7 @@ struct GridObj *init_vt_08cdeb58(struct GridObj *obj, u32 anim, u32 x, u32 y, u3
     obj_init_big((struct BigObj *)obj, 2);
     obj->base.unkC = gClassEb58;
     obj_create_sprite_10(&obj->base, 2, 0x8004, 0, anim, 1);
-    ((struct SpriteModeBits *)&((struct GridSprite *)obj->base.unk10)->attr12)->mode = 1;
+    obj->base.sprite->flags.bits.mode = 1;
     obj_set_fields_18(&obj->base, x, y, z);
     obj_init_class_38fa(&obj->base, 0x1E);
     return obj;
@@ -3255,13 +3224,13 @@ void obj_place_child(struct GridObj *obj, u32 mode, u32 angle, s32 *center, u32 
     obj->base.unk18 = center[0] - scale * obj->offX;
     obj->base.unk20 = center[2] + scale * obj->offY;
     angle_byte = angle & 0xFF;
-    ((struct GridSprite *)obj->base.unk10)->word0C = angle_byte << 8;
+    obj->base.sprite->rotation = angle_byte << 8;
     if ((s16)obj->counter != 0)
     {
         if (obj->base.unk56 != 4)
         {
             obj->base.unk56 = 4;
-            obj_load_record(obj->base.unk10, anim + 1, 0, NULL, 0);
+            obj_load_record(obj->base.sprite, anim + 1, 0, NULL, 0);
         }
         // blink: hidden while bit 1 of the counter is set
         if (((obj->counter << 16) >> 17) & 1)
@@ -3282,13 +3251,13 @@ void obj_place_child(struct GridObj *obj, u32 mode, u32 angle, s32 *center, u32 
     }
     else if (mode != obj->base.unk58)
     {
-        obj_load_record(obj->base.unk10, anim, 0, NULL, 0);
+        obj_load_record(obj->base.sprite, anim, 0, NULL, 0);
         obj->base.unk56 = mode;
         if (mode == 0)
         {
-            u8 attr = ((struct GridSprite *)obj->base.unk10)->attr12;
+            u8 attr = obj->base.sprite->flags.byte;
 
-            ((struct GridSprite *)obj->base.unk10)->attr12 = attr | 0x10;
+            obj->base.sprite->flags.byte = attr | 0x10;
         }
     }
 }
@@ -3324,10 +3293,10 @@ struct GridGroup *create_obj_group_main(struct GridGroup *group, void *objList, 
         group->objC = ((void *(*)(void *, u32))obj_init_big)(heap_alloc2(0x6C, 0, gHeapTagGridObjC, 0), 2);
         list_insert(objList, group->objC);
         obj_create_sprite_10(group->objC, 4, 0x5006, 0, 0, 2);
-        ((struct SpriteAttrBits *)(&((struct GridSprite *)group->objC->unk10)->attr12))->bit4 = 1;
+        group->objC->sprite->flags.bits.hold = 1;
     }
     obj_create_sprite_10(&group->objA->base, 4, 0x5006, 0, 1, 2);
-    ((struct SpriteAttrBits *)(&((struct GridSprite *)group->objA->base.unk10)->attr12))->bit4 = 1;
+    group->objA->base.sprite->flags.bits.hold = 1;
     do
     {
         group->objD = ((void *(*)(void *, u32))obj_init_big)(heap_alloc2(0x6C, 0, followerTag, 0), 7);
@@ -3335,7 +3304,7 @@ struct GridGroup *create_obj_group_main(struct GridGroup *group, void *objList, 
         obj_create_sprite_10(group->objD, 4, 0x5006, 0, 10, 2);
         obj_release_sprites(group->objD);
         obj_create_sprite_10(&group->objB->base, 4, 0x5006, 0, 3, 2);
-        ((struct SpriteAttrBits *)(&((struct GridSprite *)group->objB->base.unk10)->attr12))->bit4 = 1;
+        group->objB->base.sprite->flags.bits.hold = 1;
         group->objE = ((void *(*)(void *, u32))obj_init_big)(heap_alloc2(0x6C, 0, followerTag, 0), 7);
         list_insert(objList, group->objE);
         obj_create_sprite_10(group->objE, 4, 0x5006, 0, 10, 2);
@@ -3373,7 +3342,7 @@ void obj_place_pair(struct GridGroup *group, u32 mode)
             obj_release_sprites(&(&group->objA)[follower]->base);
     }
     triple_copy((struct Triple *)(&group->objC->unk18), (struct Triple *)center);
-    ((struct GridSprite *)group->objC->unk10)->word0C = group->angle << 8;
+    group->objC->sprite->rotation = group->angle << 8;
     offX = group->dirX * 18;
     centerX = group->centerX;
     group->endAX = centerX - offX;
@@ -3527,27 +3496,7 @@ extern const u8 gClassEb68[];
 extern const u8 gHeapTagCounterB[];
 extern const s16 gCounterSpriteRecordByLang[];
 
-struct NodeAttr
-{
-    u8 b0 : 1;
-    u8 mode : 2;
-    u8 b3 : 1;
-    u8 bit4 : 1;
-    u8 hi3 : 3;
-};
-
 // The sprite of an orbiter (obj_node_update).
-struct OrbiterSprite
-{
-    u8 filler0[4];
-    u16 scaleX;
-    u16 scaleY;
-    u8 filler8[4];
-    u16 rotation;
-    u8 fillerE[4];
-    u8 attr; // struct NodeAttr; 0x10: the animation has finished
-};
-
 // The object the orbiters circle (obj_node_update's owner).
 struct OrbiterHub
 {
@@ -3818,9 +3767,9 @@ void obj_line_bounce_step(struct ProjObj *shot, struct GridLinesObj *pair, void 
         {
             set_slot_value(0x36, -1);
             shot->unk80 = 120;
-            obj_load_record(shot->base.unk10, 8, 0, NULL, 0);
-            obj_load_record(pair->unk8->base.unk10, 0, 0, NULL, 0);
-            ((struct Sprite *)pair->unk8->base.unk10)->flags.bits.mode = 1;
+            obj_load_record(shot->base.sprite, 8, 0, NULL, 0);
+            obj_load_record(pair->unk8->base.sprite, 0, 0, NULL, 0);
+            pair->unk8->base.sprite->flags.bits.mode = 1;
             dx = pair->lineB.x - pair->lineA.x;
             dy = pair->lineB.y - pair->lineA.y;
             proj = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((shot->unk70 * dx + shot->unk78 * dy) << 4,
@@ -3927,8 +3876,7 @@ void obj_line_bounce_step(struct ProjObj *shot, struct GridLinesObj *pair, void 
     case PROJ_FADE:
         if (++shot->unk80 > 9)
             goto destroy;
-        ((struct Sprite *)shot->base.unk10)->scaleX = ((struct Sprite *)shot->base.unk10)->scaleY =
-            smoothstep_lerp(0x100, 0x10, 10, shot->unk80);
+        shot->base.sprite->scaleX = shot->base.sprite->scaleY = smoothstep_lerp(0x100, 0x10, 10, shot->unk80);
         break;
     case PROJ_HIT:
         shot->unk78 = 0;
@@ -3944,8 +3892,7 @@ void obj_line_bounce_step(struct ProjObj *shot, struct GridLinesObj *pair, void 
                 ((struct VtA *)shot->base.unkC)->fn((u8 *)shot + ((struct VtA *)shot->base.unkC)->thisOff, 3);
             return;
         }
-        ((struct Sprite *)shot->base.unk10)->scaleX = ((struct Sprite *)shot->base.unk10)->scaleY =
-            smoothstep_lerp(0x200, 0x10, 20, shot->unk80);
+        shot->base.sprite->scaleX = shot->base.sprite->scaleY = smoothstep_lerp(0x200, 0x10, 20, shot->unk80);
         break;
     }
 }
@@ -3982,7 +3929,7 @@ u8 obj_check_contact(struct ProjObj *shot, struct GridPart *target)
                 part_clear_flag(target, 1);
                 play_sound(0x4C);
                 shot->unk80 = 0x78;
-                obj_load_record(shot->base.unk10, 0xB, 0, NULL, 0);
+                obj_load_record(shot->base.sprite, 0xB, 0, NULL, 0);
                 angle = target->unk7C;
                 shot->unk70 = -angle * (target->unk78 >> 3);
                 shot->unk78 = angle * (target->unk74 >> 3);
@@ -4005,13 +3952,13 @@ struct Orbiter *obj_init_bullet(struct Orbiter *obj, s32 centerX, s32 centerY, s
     s32 orbitY;
     s32 startX;
     s32 startY;
-    struct OrbiterSprite *sprite;
+    struct Sprite *sprite;
 
     obj_init_big((struct BigObj *)obj, 3);
     obj->base.unkC = gClassEba8;
     obj_create_sprite_10(&obj->base, 4, 0x5006, 0, 5, 2);
-    ((struct NodeAttr *)&((struct OrbiterSprite *)obj->base.unk10)->attr)->bit4 = 1;
-    sprite = obj->base.unk10;
+    obj->base.sprite->flags.bits.hold = 1;
+    sprite = obj->base.sprite;
     sprite->scaleY = 0x200;
     sprite->scaleX = 0x200;
     obj->stateTimer = 0;
@@ -4042,7 +3989,7 @@ struct Orbiter *obj_init_bullet(struct Orbiter *obj, s32 centerX, s32 centerY, s
 u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *list)
 {
     struct ProjObj *proj;
-    struct OrbiterSprite *sprite;
+    struct Sprite *sprite;
     void *trail;
     u32 hubMode;
     s32 scale;
@@ -4060,14 +4007,14 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
             set_slot_value(0x120, -1);
             obj->base.unk0 = 3;
             obj->state = ORBITER_ORBIT;
-            sprite = obj->base.unk10;
+            sprite = obj->base.sprite;
             sprite->scaleY = 0x100;
             sprite->scaleX = 0x100;
         }
         else
         {
             scale = smoothstep_lerp(0x200, 0x100, 60, obj->stateTimer);
-            sprite = obj->base.unk10;
+            sprite = obj->base.sprite;
             sprite->scaleY = scale;
             sprite->scaleX = scale;
             obj->stateTimer++;
@@ -4106,15 +4053,15 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
             {
                 obj_set_fields_18(&proj->base, obj->base.unk18 + (proj->unk70 << 3), 0,
                                   obj->base.unk20 + (proj->unk78 << 3));
-                obj_load_record(obj->base.unk10, 0x11, 0, NULL, 0);
+                obj_load_record(obj->base.sprite, 0x11, 0, NULL, 0);
             }
             else
             {
                 obj_set_fields_18(&proj->base, obj->base.unk18 + (proj->unk70 << 4), 0,
                                   obj->base.unk20 + (proj->unk78 << 4));
-                obj_load_record(obj->base.unk10, 5, 0, NULL, 0);
+                obj_load_record(obj->base.sprite, 5, 0, NULL, 0);
             }
-            ((struct NodeAttr *)&((struct OrbiterSprite *)obj->base.unk10)->attr)->mode = 1;
+            obj->base.sprite->flags.bits.mode = 1;
             obj->state = ORBITER_FIRED;
         }
         break;
@@ -4129,14 +4076,14 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
         }
         if (hubMode != ORBITER_HUB_FROZEN)
             child_states_obj_orbit_step(&obj->base);
-        if (((struct OrbiterSprite *)obj->base.unk10)->attr & 0x10)
+        if (obj->base.sprite->flags.byte & 0x10)
         {
             obj->idleTime = rand_scaled(0, 0x80);
             if (obj->hits > 1)
-                obj_load_record(obj->base.unk10, 0x11, 0, NULL, 0);
+                obj_load_record(obj->base.sprite, 0x11, 0, NULL, 0);
             else
-                obj_load_record(obj->base.unk10, 5, 0, NULL, 0);
-            ((struct NodeAttr *)&((struct OrbiterSprite *)obj->base.unk10)->attr)->bit4 = 1;
+                obj_load_record(obj->base.sprite, 5, 0, NULL, 0);
+            obj->base.sprite->flags.bits.hold = 1;
             obj->state = ORBITER_ORBIT;
         }
         break;
@@ -4146,9 +4093,9 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
         hub->hitCountA++;
         hub->hitCountB++;
         if (obj->hits > 1)
-            obj_load_record(obj->base.unk10, 0x12, 0, NULL, 0);
+            obj_load_record(obj->base.sprite, 0x12, 0, NULL, 0);
         else
-            obj_load_record(obj->base.unk10, 6, 0, NULL, 0);
+            obj_load_record(obj->base.sprite, 6, 0, NULL, 0);
         // Fly out to twice the orbit's radius over 60 frames.
         obj_setup_slot(obj, obj->centerX + (((gSineTable[obj->angle & 0xFF] / 0x40) * obj->radiusX) << 1), 0,
                        obj->centerY + (((gCosineTable[obj->angle & 0xFF] / 0x40) * obj->radiusY) << 1), 60,
@@ -4180,7 +4127,7 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
             return 0;
         }
         scale = smoothstep_lerp(0x100, 0x10, 60, obj->hitTimer);
-        sprite = obj->base.unk10;
+        sprite = obj->base.sprite;
         sprite->scaleY = scale;
         sprite->scaleX = scale;
         break;
@@ -4210,10 +4157,10 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
         obj->idleTime = rand_scaled(0, 0x80);
         obj_update_sprites(&obj->base);
         if (obj->hits > 1)
-            obj_load_record(obj->base.unk10, 0x11, 0, NULL, 0);
+            obj_load_record(obj->base.sprite, 0x11, 0, NULL, 0);
         else
-            obj_load_record(obj->base.unk10, 5, 0, NULL, 0);
-        ((struct NodeAttr *)&((struct OrbiterSprite *)obj->base.unk10)->attr)->bit4 = 1;
+            obj_load_record(obj->base.sprite, 5, 0, NULL, 0);
+        obj->base.sprite->flags.bits.hold = 1;
         // Start at twice the orbit's radius and move back onto it over 60 frames.
         obj_set_fields_18(&obj->base,
                           obj->centerX + (((gSineTable[obj->angle & 0xFF] / 0x40) * obj->radiusX) << 1), 0,
@@ -4223,7 +4170,7 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
         obj->state = ORBITER_APPEAR;
         break;
     }
-    ((struct OrbiterSprite *)obj->base.unk10)->rotation =
+    obj->base.sprite->rotation =
         arc_tan2(((hub->y - obj->base.unk20) << 8) >> 16, ((hub->x - obj->base.unk18) << 8) >> 16);
     if (obj->state == ORBITER_ORBIT)
         return 1;
@@ -4289,17 +4236,17 @@ void obj_counter_step(struct TimeBar *bar)
         switch (mode)
         {
         case 0:
-            obj_load_record((struct Sprite *)bar->icon->base.unk10, 0xE, 0, NULL, mode);
+            obj_load_record(bar->icon->base.sprite, 0xE, 0, NULL, mode);
             break;
         case 1:
-            obj_load_record((struct Sprite *)bar->icon->base.unk10, 0x14, 0, NULL, 0);
+            obj_load_record(bar->icon->base.sprite, 0x14, 0, NULL, 0);
             break;
         }
     }
     update_obj_sprite_pos(&bar->icon->base, 0, 0);
-    ((struct Sprite *)bar->icon->base.unk10)->depth = 0;
+    bar->icon->base.sprite->depth = 0;
     update_obj_sprite_pos(&bar->label->base, 0, 0);
-    ((struct Sprite *)bar->label->base.unk10)->depth = 4;
+    bar->label->base.sprite->depth = 4;
 }
 
 void obj_clamp_pos(void *region, struct PosXY *pos, struct PosXY *vel)
@@ -5159,7 +5106,7 @@ void obj_run_phases(struct PhaseScreen *s)
             {
                 u32 owner = (u32)s->list;
 
-                if (((struct Sprite *)((struct ObjWithVt *)node)->base.unk10)->flags.bits.hold)
+                if (((struct ObjWithVt *)node)->base.sprite->flags.bits.hold)
                 {
                     obj_list_unlink((struct GroupObjList *)owner, &((struct ObjWithVt *)node)->base);
                     ((struct ObjVtable *)((struct ObjWithVt *)node)->base.unkC)
@@ -5400,7 +5347,7 @@ void obj_run_substates(u8 *obj)
         {
             void *l = *(void **)(obj + 0x1C);
 
-            if (((struct Sprite *)((struct ObjWithVt *)node)->base.unk10)->flags.bits.hold)
+            if (((struct ObjWithVt *)node)->base.sprite->flags.bits.hold)
             {
                 obj_list_unlink(l, &((struct ObjWithVt *)node)->base);
                 ((struct ObjVtable *)((struct ObjWithVt *)node)->base.unkC)
@@ -5655,7 +5602,7 @@ void obj_remove_if_child_flagged(struct ObjWithVt *obj, struct ObjList *list)
 {
     struct Sprite *sprite;
 
-    sprite = obj->base.unk10;
+    sprite = obj->base.sprite;
     if (sprite->flags.bits.hold)
     {
         obj_list_unlink((struct GroupObjList *)list, &obj->base);
@@ -5673,25 +5620,17 @@ void obj_destroy_eb98(struct GroupObj *obj, u32 flags)
     obj_destroy_sprites(obj, flags);
 }
 
-struct SpriteAttr12
-{
-    u8 filler0[0x12];
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
-};
-
 /* Sets up obj as a sprite-carrying object of kind 6 with class gClassEb98: it gets sprite 0x415A
  * from bank 3 (mode 1) and is placed at pos, moved back by offX in x and offZ in z. Returns obj. */
 struct GroupObj *obj_init_sprite_offset(struct GroupObj *obj, s32 *pos, s32 offX, s32 offZ)
 {
-    struct SpriteAttr12 *sprite;
+    struct Sprite *sprite;
 
     obj_init_big((struct BigObj *)obj, 6);
     obj->unkC = gClassEb98;
     obj_create_sprite_10(obj, 3, 0x415A, 0, 0, 2);
-    sprite = obj->unk10;
-    sprite->mode = 1;
+    sprite = obj->sprite;
+    sprite->flags.bits.mode = 1;
     obj_set_fields_18(obj, pos[0] - offX, pos[1], pos[2] - offZ);
     return obj;
 }

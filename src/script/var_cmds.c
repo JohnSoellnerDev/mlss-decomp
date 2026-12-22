@@ -523,35 +523,21 @@ void reset_obj_params_b(void *ctx, struct ScriptThread *obj, u32 word0, u32 word
     set_obj_params_b(ctx, obj, word0, word4, halfA0, byteA4);
 }
 
-struct FlagRecBits
-{
-    u8 filler0[0x11];
-    u8 lo6 : 6;
-    u8 b6 : 1;
-    u8 b7 : 1;
-    u8 lo1 : 1;
-    u8 mode : 2;
-    u8 hi5 : 5;
-};
-
 /* Sets the script record's wait state for one object. Toggles the record's flip bit (b6) with flip, then:
    a nonzero wait makes the script wait on the object (its word9C holds wait, halfA0 gets the animation-wait
    bit 0x20, mode 1); zero clears the wait (mode 0). Returns 1 when nothing is left to wait for. */
-u8 flags_vars_set_obj_state(void *ctx, struct ScriptThread *obj, struct Sprite *sub, u8 wait, u8 flip)
+u8 flags_vars_set_obj_state(void *ctx, struct ScriptThread *obj, struct Sprite *sprite, u8 wait, u8 flip)
 {
-    struct FlagRecBits *rec = (struct FlagRecBits *)sub;
-    u8 prevFlip = rec->b6;
-
-    rec->b6 = prevFlip ^ flip;
+    sprite->oam.flip.x ^= flip;
     if (wait != 0)
     {
         obj->waitTimer = wait;
         obj->flags |= 0x20;
-        rec->mode = 1;
+        sprite->flags.bits.mode = 1;
     }
     else
     {
-        rec->mode = 0;
+        sprite->flags.bits.mode = 0;
     }
     return wait == 0;
 }

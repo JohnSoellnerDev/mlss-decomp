@@ -6,18 +6,6 @@
 
 // The jump-rope minigame (minigame/jump_rope.c, minigame/jump_rope.c).
 
-struct GridSprite
-{
-    u8 filler0[0xC];
-    u16 word0C;
-    u8 filler0E[0x12 - 0xE];
-    u8 attr12;
-    u8 filler13;
-    u16 unk14;
-    u8 filler16[0x1F - 0x16];
-    u8 prio1F; /* low 2 bits: drawing priority (3 = behind the rope, 2 = in front) */
-};
-
 struct GridObj
 {
     struct GroupObj base;

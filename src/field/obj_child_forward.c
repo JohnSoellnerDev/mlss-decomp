@@ -33,17 +33,15 @@ extern const u8 gFacingTable[];
    bank from flags0 and the sprite's priority from its Y position. */
 void write_oam_entry(struct TileObj *obj, u16 cam_x, u16 cam_y)
 {
-    ((struct Sprite *)obj->unk44)->x = (obj->unk8 / 0x100) - ((cam_x << 16) >> 16);
-    ((struct Sprite *)obj->unk44)->y =
-        ((obj->unkC - obj->unk10 - obj->unk14) / 0x100) - ((cam_y << 16) >> 16);
-    ((struct Sprite *)obj->unk44)->depth =
-        ((((u32) * (u16 *)obj << 21) >> 28) << 12) | (0x800 - (obj->unkC / 0x100));
+    obj->unk44->x = (obj->unk8 / 0x100) - ((cam_x << 16) >> 16);
+    obj->unk44->y = ((obj->unkC - obj->unk10 - obj->unk14) / 0x100) - ((cam_y << 16) >> 16);
+    obj->unk44->depth = ((((u32) * (u16 *)obj << 21) >> 28) << 12) | (0x800 - (obj->unkC / 0x100));
 }
 
 /* Releases the object's OAM block: takes it off the sprite list and clears flag bit 6 of unk0. */
 void obj_release_oam(struct TileObj *obj)
 {
-    unlink_d54((struct Sprite *)obj->unk44);
+    unlink_d54(obj->unk44);
     ((struct Bit6Bits *)&obj->unk0)->bit6 = 0;
 }
 

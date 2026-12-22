@@ -114,14 +114,6 @@ struct StatsCtx
     u16 displayShadow17E;
 };
 
-struct SprBits1F
-{
-    u32 f0 : 2;
-    u32 f2 : 2;
-    u32 f4 : 2;
-    u32 f6 : 2;
-} __attribute__((packed));
-
 struct SlideObj
 {
     u8 filler0[0xC];
@@ -429,7 +421,7 @@ void tween_save_sprite_state(struct ScreenView *screen)
             bits = screen->tweens[i].sprite->priority.bits.prio1 & 3;
             ((struct TweenSavedBits8 *)&screen->tweens[i])->bits1F_2 = bits;
             ((struct TweenSavedBits16 *)&screen->tweens[i])->bits1F_4 =
-                ((struct SprBits1F *)&screen->tweens[i].sprite->priority.byte)->f4 & 3;
+                screen->tweens[i].sprite->priority.bits.prio2;
             bits = screen->tweens[i].sprite->priority.bits.prio3 & 3;
             ((struct TweenSavedBits8 *)&screen->tweens[i])->bits1F_6 = bits;
             screen->tweens[i].savedUnkE = screen->tweens[i].sprite->depth;

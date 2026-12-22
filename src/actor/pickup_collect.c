@@ -65,7 +65,7 @@ u32 obj_behavior_e1a0(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
     {
     case OBJ_MSG_START:
         obj->klass->unk34((u8 *)obj + obj->klass->unk30);
-        *((u8 *)obj_get_sprite(obj) + 0x20) = 8;
+        obj_get_sprite(obj)->animSpeed = 8;
         obj->state = PICKUP_WAITING;
         return OBJ_KEEP;
     case OBJ_MSG_FREE:
@@ -196,7 +196,7 @@ u32 obj_behavior_e160(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
     case OBJ_MSG_START:
         obj_create_sprite(obj, 0);
         obj->klass->unk34((u8 *)obj + obj->klass->unk30);
-        *((u8 *)obj_get_sprite(obj) + 0x20) = 8;
+        obj_get_sprite(obj)->animSpeed = 8;
         obj->state = PICKUP_WAITING;
         return OBJ_KEEP;
     case OBJ_MSG_FREE:

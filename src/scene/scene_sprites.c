@@ -161,19 +161,6 @@ u32 obj_find_hit_entry(struct Room *obj, struct Desc *desc)
     return -1;
 }
 
-struct DescFlags12
-{
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
-};
-
-struct DescFlags1F
-{
-    u8 mode : 2;
-    u8 rest : 6;
-};
-
 struct DescSlot
 {
     struct Sprite *rec;
@@ -230,9 +217,9 @@ void obj_draw_desc_entries(struct Room *obj, s32 x, s32 y, s32 z, s32 h, s32 cou
     y = (y - z - h) / 256;
     obj_load_record(slot->rec, recordId, 0, NULL, 0);
     obj_queue_update(slot->rec);
-    ((struct DescFlags12 *)&slot->rec->flags.byte)->mode = 2;
+    slot->rec->flags.bits.mode = 2;
     slot->rec->depth = 0x800 - y;
-    ((struct DescFlags1F *)&slot->rec->priority.byte)->mode = 1;
+    slot->rec->priority.bits.prio0 = 1;
     slot->x = x;
     slot->y = y;
     if (playSound)

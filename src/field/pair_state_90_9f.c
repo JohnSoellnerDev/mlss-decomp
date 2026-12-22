@@ -84,7 +84,7 @@ void pair_state_90_start(struct Room *obj)
     (*pb)->state = 4;
     obj_set_id(*pb, 0x1026);
     a = *pa;
-    spr = &((u8 *)a->sprite)[0x20];
+    spr = &a->sprite->animSpeed;
     {
         u32 prio = 8;
         *spr = prio;
@@ -207,7 +207,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
             (*slotB)->action++;
             obj->subA->action++;
             OBJ_CALL(*slotB, syncFacing, 1);
-            ((struct Bits12 *)&((u8 *)(*slotB)->sprite)[0x12])->b12 = 1;
+            ((struct Bits12 *)&(*slotB)->sprite->flags.byte)->b12 = 1;
             set_slot_value((*slotB)->index == 0 ? 0x9C : 0x9A, -1);
         }
         break;
@@ -217,13 +217,13 @@ void pair_b_state_90_9f_step(struct Room *obj)
     {
         struct FieldObj **slotB = &obj->subB;
 
-        if (((u8 *)(*slotB)->sprite)[0x12] & 8)
+        if ((*slotB)->sprite->flags.byte & 8)
         {
             (*slotB)->state = 0;
             (*slotB)->action++;
             obj->subA->action++;
             obj_load_record((*slotB)->u.bro.attached, 5, 0, NULL, 0);
-            ((struct Bits12 *)&((u8 *)(*slotB)->u.bro.attached)[0x12])->b12 = 1;
+            ((struct Bits12 *)&(*slotB)->u.bro.attached->flags.byte)->b12 = 1;
         }
         break;
     }

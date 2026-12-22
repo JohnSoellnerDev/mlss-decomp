@@ -63,7 +63,7 @@ void spawn_two_children(struct Actor *body)
         childInit = init_random_timer;
         child->state = childInit;
         childInit(child);
-        child->link.heroNode = (struct HeroNode *)gPoseTable[0];          /* hero 0's first pose record */
+        child->link.heroNode = (struct Sprite *)gPoseTable[0];          /* hero 0's first pose record */
         child->subTimer = 0;
 
         child = obj_spawn_linked(body, childArt, NULL);
@@ -71,7 +71,7 @@ void spawn_two_children(struct Actor *body)
         child->flags.bits.bit2 = 1;
         child->state = childInit;
         childInit(child);
-        child->link.heroNode = (struct HeroNode *)gPoseTable[18];         /* hero 1's first pose record */
+        child->link.heroNode = (struct Sprite *)gPoseTable[18];         /* hero 1's first pose record */
         child->subTimer = 1;
 
         set_slot_value(0x15D, -1);
@@ -221,7 +221,7 @@ void seek_hero(struct Actor *body)
             continue;
         if (heroBody->state == NULL || heroBody->dh > 0)
             heroBody->dh = 0;
-        link = (struct Sprite *)spawn_obj_by_id(0x40C1, 0, 2, 1);
+        link = spawn_obj_by_id(0x40C1, 0, 2, 1);
         sprite_entry_update(link);
         frame = body->sprite->frame + 1;
         if (frame == body->sprite->frameCount)
@@ -260,7 +260,7 @@ void seek_hero(struct Actor *body)
                     if (rand_below(count, rnd) == 0)
                     {
                         u32 poseOff = (*entry << 2) + body->subTimer * 0x48;
-                        body->link.heroNode = (struct HeroNode *)*(u32 *)(poseOff + poseTable);
+                        body->link.heroNode = (struct Sprite *)*(u32 *)(poseOff + poseTable);
                     }
                     entry++;
                     count++;

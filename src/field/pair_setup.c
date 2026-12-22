@@ -24,6 +24,7 @@
 #include "struct/vt_slot.h"
 #include "globals.h"
 #include "struct/field_obj.h"
+#include "struct/sprite.h"
 
 struct Lo3BitsU
 {
@@ -316,21 +317,21 @@ void pair_state_a1_b2_step(struct Room *obj)
         obj->subA->moveSpeed = obj->subA->walkSpeed = 0;
         obj->subB->action = obj->subA->action = 0xA2;
         OBJ_CALL(obj->subB, syncFacing, 1);
-        ((struct Bits12 *)((u8 *)obj->subB->sprite + 0x12))->b12 = 1;
+        obj->subB->sprite->flags.bits.mode = 1;
         obj->timer26E = 0;
         goto L_post;
 
     case 1:
-        if ((((u8 *)obj->subA->sprite)[0x12] & 8) == 0)
+        if ((obj->subA->sprite->flags.byte & 8) == 0)
             goto L_post;
         obj->subB->action = obj->subA->action = 0xA3;
         OBJ_CALL(obj->subB, syncFacing, 1);
-        ((struct Bits12 *)((u8 *)obj->subB->sprite + 0x12))->b12 = 1;
+        obj->subB->sprite->flags.bits.mode = 1;
         set_slot_value(0x58, -1);
         goto L_post;
 
     case 2:
-        if ((((u8 *)obj->subA->sprite)[0x12] & 8) == 0)
+        if ((obj->subA->sprite->flags.byte & 8) == 0)
             goto L_post;
         obj_set_id(obj->subB, 0x1038);
         obj_set_id(obj->subA, 0x1050);
@@ -496,7 +497,7 @@ void pair_state_a1_b2_step(struct Room *obj)
                 obj->subB->action = obj->subA->action = 0xA5;
             break;
         case 0xA7:
-            if (((u8 *)obj->subA->sprite)[0x12] & 8)
+            if (obj->subA->sprite->flags.byte & 8)
                 obj->subB->action = obj->subA->action = 0xA4;
             else if (obj->subA->speedZ > 0)
                 obj->subB->action = obj->subA->action = 0xA5;
@@ -509,8 +510,8 @@ void pair_state_a1_b2_step(struct Room *obj)
         OBJ_CALL(obj->subB, syncFacing, 1);
         if ((s16)obj->subA->action != 0xA7)
             goto L_post;
-        ((struct Bits12 *)((u8 *)obj->subA->sprite + 0x12))->b12 = 1;
-        ((struct Bits12 *)((u8 *)obj->subB->sprite + 0x12))->b12 = 1;
+        obj->subA->sprite->flags.bits.mode = 1;
+        obj->subB->sprite->flags.bits.mode = 1;
         goto L_post;
 
     case 7:
@@ -533,17 +534,17 @@ void pair_state_a1_b2_step(struct Room *obj)
         obj_set_id(obj->subA, 0x1051);
         obj_refresh_anim_state(obj->subB, 1, -1, -1);
         obj_refresh_anim_state(obj->subA, 1, -1, -1);
-        ((struct Bits12 *)((u8 *)obj->subB->sprite + 0x12))->b12 = 1;
-        ((struct Bits12 *)((u8 *)obj->subA->sprite + 0x12))->b12 = 1;
+        obj->subB->sprite->flags.bits.mode = 1;
+        obj->subA->sprite->flags.bits.mode = 1;
         goto L_post;
 
     case 9:
-        if (((u8 *)obj->subA->sprite)[0x12] & 8)
+        if (obj->subA->sprite->flags.byte & 8)
         {
             obj_set_sprite_link(obj->subA, 0);
             obj_set_active(obj->subA, 0);
         }
-        if (((u8 *)obj->subB->sprite)[0x12] & 8)
+        if (obj->subB->sprite->flags.byte & 8)
         {
             obj_set_sprite_link(obj->subB, 0);
             obj_set_active(obj->subB, 0);
@@ -614,34 +615,34 @@ void pair_state_a1_b2_step(struct Room *obj)
         obj->subA->state = 1;
         obj->subB->action = obj->subA->action = 0xAE;
         OBJ_CALL(obj->subA, syncFacing, 1);
-        ((struct Bits12 *)((u8 *)obj->subA->sprite + 0x12))->b12 = 1;
+        obj->subA->sprite->flags.bits.mode = 1;
         goto L_post;
 
     case 13:
-        if ((((u8 *)obj->subA->sprite)[0x12] & 8) == 0)
+        if ((obj->subA->sprite->flags.byte & 8) == 0)
             goto L_post;
         obj->subB->state = 1;
         obj->subA->state = 0;
         obj->subB->action = obj->subA->action = 0xAF;
         obj_set_id(obj->subB, 0x1038);
         OBJ_CALL(obj->subB, syncFacing, 1);
-        ((struct Bits12 *)((u8 *)obj->subB->sprite + 0x12))->b12 = 1;
+        obj->subB->sprite->flags.bits.mode = 1;
         goto L_post;
 
     case 14:
-        if ((((u8 *)obj->subB->sprite)[0x12] & 8) == 0)
+        if ((obj->subB->sprite->flags.byte & 8) == 0)
             goto L_post;
         obj->subB->state = 1;
         obj->subA->state = 1;
         obj->subB->action = obj->subA->action = 0xB0;
         OBJ_CALL(obj->subB, syncFacing, 1);
         OBJ_CALL(obj->subA, syncFacing, 1);
-        ((struct Bits12 *)((u8 *)obj->subA->sprite + 0x12))->b12 = 1;
+        obj->subA->sprite->flags.bits.mode = 1;
         set_slot_value(0xD7, -1);
         goto L_post;
 
     case 15:
-        if ((((u8 *)obj->subA->sprite)[0x12] & 8) == 0)
+        if ((obj->subA->sprite->flags.byte & 8) == 0)
             goto L_post;
         obj->subB->state = 3;
         obj->subA->state = 3;

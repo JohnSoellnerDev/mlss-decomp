@@ -303,8 +303,8 @@ struct World
     u16 scrollProgress;
     u8 filler360[0x364 - 0x360];
     struct DrawNode *node364;
-    u8 *marker368;
-    struct Widget *obj36C;
+    struct Sprite *marker368;
+    struct Sprite *obj36C;
     struct TaskNode *digitObj;
     struct TaskNode *listOut;
     void *spriteChain;

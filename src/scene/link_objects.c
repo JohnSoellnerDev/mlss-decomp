@@ -5,7 +5,6 @@
 #include "struct/owner.h"
 #include "struct/draw_node.h"
 #include "struct/sprite_node.h"
-#include "struct/sprite_flags11.h"
 #include "struct/world.h"
 #include "struct/link_obj.h"
 #include "struct/scene.h"

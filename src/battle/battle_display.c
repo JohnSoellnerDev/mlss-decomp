@@ -1202,7 +1202,7 @@ void state_figure_begin(struct AnimTask *owner)
     obj->dh = ((s32)isqrt(0xB37D29) - FIGURE_JUMP_GRAVITY) / 2;
     if (obj == &gWorld->active->body)
     {
-        sprite_set_action(obj, (gWorld->active->body.flags77.bits.unk77_3) ? 5 : 0xA, 0, 0);
+        sprite_set_action(obj, gWorld->active->body.flags77.bits.unk77_3 ? 5 : 0xA, 0, 0);
     }
     else
     {
@@ -3604,7 +3604,7 @@ void update_slot_display(u32 index)
     }
     else
     {
-        rec = (struct Sprite *)spawn_obj_by_id(0x7001, 0, 2, 1);
+        rec = spawn_obj_by_id(0x7001, 0, 2, 1);
         obj->obj = rec;
     }
     obj_load_record(rec, frame, -1, NULL, 0);

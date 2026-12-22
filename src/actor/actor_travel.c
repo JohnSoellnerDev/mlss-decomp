@@ -1253,7 +1253,7 @@ void wait_then_remove_part(struct Actor *obj)
     struct Actor *owner = obj->owner;
     s32 v;
 
-    if (!(owner->mode.bits.bit7) && owner->posZ == 0)
+    if (!owner->mode.bits.bit7 && owner->posZ == 0)
         partner_link_update(obj, owner, 0xFF);
     if (obj->timer-- <= 0)
     {
@@ -1610,7 +1610,7 @@ void wait_release_child(struct Actor *obj)
 {
     struct Actor *owner = obj->owner;
 
-    if (!(owner->mode.bits.bit7) && owner->posZ == 0)
+    if (!owner->mode.bits.bit7 && owner->posZ == 0)
         partner_link_update(obj, owner, 0xFF);
     if (obj->timer-- <= 0)
     {

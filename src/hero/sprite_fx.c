@@ -656,7 +656,7 @@ void hero_a_z_cross_link_fx(struct Actor *body)
         heroA->body.scale = 0x100;
         resolve_contact_action(a, target, 0, 0, 0x0403228A);
         a->count++;
-        if (target->part->hp > 0 || (target->part->flags111.bits.bit1))
+        if (target->part->hp > 0 || target->part->flags111.bits.bit1)
         {
             x = target->baseX / 0x100 + target->ofsX;
             y = target->baseY / 0x100 + target->ofsY;

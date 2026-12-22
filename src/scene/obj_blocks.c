@@ -649,7 +649,7 @@ u16 free_matching_slots_1930(u32 slotIndex)
  * obj's slots. Other modes need the same low nibble of unk1E too, and then: 0 the same unk18
  * (block48), 1 the same unk1A (block44), 3 the same rangeStart, 4 the same unk18 with no block44.
  * Returns the object found, or 0. */
-u32 find_obj_1a2c(struct Sprite *obj, u32 mode)
+struct Sprite *find_obj_1a2c(struct Sprite *obj, u32 mode)
 {
     struct Sprite *other;
 
@@ -662,7 +662,7 @@ u32 find_obj_1a2c(struct Sprite *obj, u32 mode)
         {
             if (other != obj && !other->flags.bits.refresh && !other->gfx.bits.ownPalette &&
                 (*(u32 *)&other->paletteId & 0x00F0FFFF) == (*(u32 *)&obj->paletteId & 0x00F0FFFF))
-                return (u32)other;
+                return other;
             other = other->next;
         } while (other != NULL);
         return 0;
@@ -675,7 +675,7 @@ u32 find_obj_1a2c(struct Sprite *obj, u32 mode)
                 (mode == 1 && other->animSetId == obj->animSetId) ||
                 (mode == 3 && other->vramOffset == obj->vramOffset) ||
                 (mode == 4 && other->tilesId == obj->tilesId && other->tileMap == NULL))
-                return (u32)other;
+                return other;
         }
         other = other->next;
     } while (other != NULL);
@@ -754,7 +754,7 @@ void obj_setup_blocks(struct Sprite *obj, u32 dataSrc, u8 *table, u16 *partList,
     }
     else if (noRange == 0)
     {
-        sharer = (struct Sprite *)find_obj_1a2c(obj, 4);
+        sharer = find_obj_1a2c(obj, 4);
         if (sharer == NULL)
         {
             obj->vramOffset = gObjTileBumpPtr;
@@ -780,7 +780,7 @@ void obj_release_blocks(struct Sprite *obj)
 
     if (obj->tileJob != NULL && obj->flags13.bits.ownsTiles)
     {
-        sharer = (struct Sprite *)find_obj_1a2c(obj, 0);
+        sharer = find_obj_1a2c(obj, 0);
         if (sharer == NULL)
             release_block(obj->tileJob);
         else
@@ -790,7 +790,7 @@ void obj_release_blocks(struct Sprite *obj)
     {
         if ((u32)obj->tileMap <= 0x07FFFFFF && obj->flags13.bits.ownsTileMap)
         {
-            sharer = (struct Sprite *)find_obj_1a2c(obj, 1);
+            sharer = find_obj_1a2c(obj, 1);
             if (sharer == NULL)
                 release_block(obj->tileMap);
             else

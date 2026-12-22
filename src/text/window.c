@@ -2,7 +2,6 @@
  * open, step, draw, place and free. */
 
 #include "global.h"
-#include "struct/sprite_flags.h"
 #include "struct/sys.h"
 #include "struct/sprite_pos.h"
 #include "struct/io_shadow.h"
@@ -28,12 +27,7 @@
 #include "globals.h"
 #include "struct/byte_bits.h"
 #include "struct/task.h"
-
-struct FramePos
-{
-    u16 x;
-    u16 y;
-};
+#include "struct/sprite.h"
 
 /* The map screen: a map larger than the screen, scrolled with the d-pad, with a marker
    on it and an arrow at each edge there is more map beyond. */
@@ -48,17 +42,14 @@ struct MapWindow
     u16 markerX;        /* on the map */
     u16 markerY;
     u16 id;             /* looked up in gWindowSizeTable */
-    u32 arrowUp;        /* edge arrows, in gWindowSpritePoints order */
-    u32 arrowRight;
-    u32 arrowDown;
-    u32 arrowLeft;
-    u8 *marker;
+    struct Sprite *arrows[4]; /* at the edges: up, right, down, left */
+    struct Sprite *marker;
     u8 *block;
     u8 *map;
     u8 *fader;          /* fades the screen in and out */
 };
 
-extern struct FramePos gWindowSpritePoints[];
+extern struct Pos16 gWindowSpritePoints[];
 extern s8 gWindowScrollTable[];
 struct MenuTable;
 struct MapObj;
@@ -128,13 +119,13 @@ struct MapWindow *window_create(struct MapWindow *window, u8 kind, u8 *taskData,
    pressed, fades out and frees everything. */
 void window_state_step(struct MapWindow *window)
 {
-    u32 *arrows;
+    struct Sprite **arrows;
     u16 *width;
     u16 *height;
     s32 i;
     u32 dir;
     struct Sys *sys;
-    struct FramePos *points;
+    struct Pos16 *points;
 
     switch (window->task.state)
     {
@@ -146,18 +137,18 @@ void window_state_step(struct MapWindow *window)
         i = 0;
         width = &window->mapWidth;
         height = &window->mapHeight;
-        arrows = &window->arrowUp;
+        arrows = window->arrows;
         points = gWindowSpritePoints;
         for (; i < 4; i++)
         {
-            arrows[i] = (u32)create_obj_de4(0, 0x80FE, 1, -1, -1, -1, -1);
-            obj_load_record((void *)arrows[i], i, -1, NULL, 0);
-            ((struct FramePos *)arrows[i])->x = points[i].x;
-            ((struct FramePos *)arrows[i])->y = points[i].y;
+            arrows[i] = create_obj_de4(0, 0x80FE, 1, -1, -1, -1, -1);
+            obj_load_record(arrows[i], i, -1, NULL, 0);
+            arrows[i]->x = points[i].x;
+            arrows[i]->y = points[i].y;
         }
-        window->marker = (u8 *)create_obj_de4(0, 0x80FD, 1, -1, -1, -1, -1);
-        obj_load_record((struct Sprite *)window->marker, 0, -1, NULL, 0);
-        ((struct SpriteFlags *)window->marker)->lo2 = 2;
+        window->marker = create_obj_de4(0, 0x80FD, 1, -1, -1, -1, -1);
+        obj_load_record(window->marker, 0, -1, NULL, 0);
+        window->marker->priority.bits.prio0 = 2;
         set_flags_2_3((struct Task *)window->block);
         copy_track_limits(window->map, 2, width, height);
         window->task.state = 1;
@@ -168,7 +159,7 @@ void window_state_step(struct MapWindow *window)
             break;
         }
         set_flags_2_3((struct Task *)window->fader);
-        sprite_update_cd0((struct Sprite *)window->marker);
+        sprite_update_cd0(window->marker);
         window->scrollX = window->markerX - 0x78;
         window->scrollY = window->markerY - 0x58;
         scroll_clamp((struct WinObj *)window);
@@ -176,7 +167,7 @@ void window_state_step(struct MapWindow *window)
         window->task.state = 2;
         break;
     case 2:
-        if (window->marker[0x13] & 3)
+        if (window->marker->flags13.bits.palReady)
         {
             break;
         }
@@ -250,39 +241,39 @@ void scene_update_sprites(u8 *obj)
     struct MapWindow *window;
 
     window = (struct MapWindow *)obj;
-    ((struct FramePos *)window->marker)->x = window->markerX - window->scrollX;
-    ((struct FramePos *)window->marker)->y = window->markerY - window->scrollY;
+    window->marker->x = window->markerX - window->scrollX;
+    window->marker->y = window->markerY - window->scrollY;
     if (window->scrollY == 0)
     {
-        obj_release_slots((struct Sprite *)window->arrowUp);
+        obj_release_slots(window->arrows[0]);
     }
     else
     {
-        sprite_update_cd0((struct Sprite *)window->arrowUp);
+        sprite_update_cd0(window->arrows[0]);
     }
     if (window->scrollX == window->mapWidth - SCREEN_WIDTH)
     {
-        obj_release_slots((struct Sprite *)window->arrowRight);
+        obj_release_slots(window->arrows[1]);
     }
     else
     {
-        sprite_update_cd0((struct Sprite *)window->arrowRight);
+        sprite_update_cd0(window->arrows[1]);
     }
     if (window->scrollY == window->mapHeight - SCREEN_HEIGHT)
     {
-        obj_release_slots((struct Sprite *)window->arrowDown);
+        obj_release_slots(window->arrows[2]);
     }
     else
     {
-        sprite_update_cd0((struct Sprite *)window->arrowDown);
+        sprite_update_cd0(window->arrows[2]);
     }
     if (window->scrollX == 0)
     {
-        obj_release_slots((struct Sprite *)window->arrowLeft);
+        obj_release_slots(window->arrows[3]);
     }
     else
     {
-        sprite_update_cd0((struct Sprite *)window->arrowLeft);
+        sprite_update_cd0(window->arrows[3]);
     }
 }
 

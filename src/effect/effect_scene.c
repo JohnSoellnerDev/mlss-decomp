@@ -988,19 +988,19 @@ void obj_set_pos_pair(struct EffectObj *obj, u32 *src)
  * camera position, in pixels. */
 void obj_sprite_pos_rel_cam(struct EffectObj *obj, struct PosPair *camera)
 {
-    ((struct SpritePos *)obj->unk0C)->x = (obj->unk14 - camera->x) >> 8;
-    ((struct SpritePos *)obj->unk0C)->y = (obj->unk18 - camera->y) >> 8;
+    obj->unk0C->x = (obj->unk14 - camera->x) >> 8;
+    obj->unk0C->y = (obj->unk18 - camera->y) >> 8;
 }
 
 /* Reloads an effect object's sprite record if it isn't loaded yet, then either
  * refreshes the sprite (update != 0) or releases its slots (update == 0). */
 void sprites_obj_refresh_sprite(struct EffectObj *obj, u32 update)
 {
-    u8 *sprite = obj->unk0C;
+    struct Sprite *sprite = obj->unk0C;
 
-    if (!(sprite[0x29] & 0x40))
+    if (!sprite->gfx.bits.loaded)
     {
-        obj_load_record((struct Sprite *)sprite, *(s8 *)&obj->unk08, -1, NULL, 0);
+        obj_load_record(sprite, *(s8 *)&obj->unk08, -1, NULL, 0);
     }
     if (update != 0)
     {
@@ -1023,12 +1023,12 @@ void obj_release_child_131c(struct EffectObj *obj)
  * at obj's position: x from +0x14 and y from +0x18, both 8.8 fixed point. The child is kept at +0x0C. */
 void obj_create_child(struct EffectObj *obj, u32 arg)
 {
-    struct SpritePos *child;
+    struct Sprite *child;
 
-    child = (struct SpritePos *)create_obj_de4(0, *(s16 *)((u8 *)obj + 6), arg, -1, -1, -1, -1);
+    child = create_obj_de4(0, *(s16 *)((u8 *)obj + 6), arg, -1, -1, -1, -1);
     obj->unk0C = child;
     child->x = obj->unk14 >> 8;
-    ((struct SpritePos *)obj->unk0C)->y = obj->unk18 >> 8;
+    obj->unk0C->y = obj->unk18 >> 8;
 }
 
 /* Placeholder method with nothing to report: always returns 0. */

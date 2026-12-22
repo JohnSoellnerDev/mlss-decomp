@@ -29,6 +29,6 @@ void list_insert_before_active(struct Sprite *node, struct Sprite *other);
 void list_append_active(struct Sprite *node);
 void list_push_active(struct Sprite *node);
 void list_remove_active(struct Sprite *node);
-struct PartObj *spawn_obj_by_id(u16 id, u32 variant, u32 attr, u32 mode);
+struct Sprite *spawn_obj_by_id(u16 id, u32 variant, u32 attr, u32 mode);
 
 #endif /* GUARD_GFX_MODEL_PARTS_H */

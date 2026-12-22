@@ -9,11 +9,8 @@
 #include "struct/world.h"
 #include "struct/actor.h"
 #include "struct/bro_stats.h"
-#include "struct/sprite_flags12.h"
 #include "struct/part_template.h"
 #include "struct/slot_entry.h"
-#include "struct/rec_flags29.h"
-#include "struct/rec_flags11.h"
 #include "struct/draw_node.h"
 #include "struct/sprite_node.h"
 #include "struct/task_node.h"
@@ -428,21 +425,6 @@ struct PoolFlags
     u8 bit0 : 1;
     u8 mode : 2;
     u8 rest : 5;
-};
-
-struct RecFlags12
-{
-    u8 lo4 : 4;
-    u8 b4 : 1;
-    u8 hi3 : 3;
-};
-
-struct RecFlags13
-{
-    u8 lo2 : 2;
-    u8 b2 : 1;
-    u8 b3 : 1;
-    u8 rest : 4;
 };
 
 /* gWorkBuf + OBJ_POOL_OFFSET: the pool of OBJ_POOL_COUNT struct Actor slots obj_spawn takes from */
@@ -1185,7 +1167,7 @@ void obj_bind_slots(struct Sprite *rec)
 
     if ((*(u32 *)&rec->paletteId & 0x00F0FFFF) == 0x600000)
     {
-        ((struct SpriteFlags12 *)&rec->flags.byte)->bit5 = 1;
+        rec->flags.bits.refresh = 1;
         return;
     }
 
@@ -1242,11 +1224,11 @@ struct Actor *obj_spawn(struct ActorPart *parent, u32 groupFlags, s32 x, s32 y, 
     if (group != 0)
     {
         obj_bind_slots(record);
-        ((struct RecFlags13 *)&record->flags13.byte)->b2 = 0;
-        ((struct RecFlags13 *)&record->flags13.byte)->b3 = 0;
+        record->flags13.bits.ownsTiles = 0;
+        record->flags13.bits.ownsTileMap = 0;
         setup_obj_10bc(record, 0, group, 1, -1, -1, -1, -1);
-        ((struct RecFlags13 *)&record->flags13.byte)->b2 = 1;
-        ((struct RecFlags13 *)&record->flags13.byte)->b3 = 1;
+        record->flags13.bits.ownsTiles = 1;
+        record->flags13.bits.ownsTileMap = 1;
         obj_load_record(record, 0, -1, NULL, 0);
         list_remove_active(record);
         obj_load_record(record, 0, -1, NULL, 0);
@@ -1259,7 +1241,7 @@ struct Actor *obj_spawn(struct ActorPart *parent, u32 groupFlags, s32 x, s32 y, 
             bits->f4 = 2;
             bits->f6 = 2;
         }
-        ((struct RecFlags11 *)&record->oam.bytes[1])->b6 = visible & 1;
+        record->oam.bits.flipX = visible & 1;
     }
     obj->mode.bits.side = SIDE_ENEMY;
     obj->posX = x << 8;
@@ -1445,13 +1427,13 @@ void obj_release(struct Actor *obj)
             rec->stretchX = 0x100;
             rec->stretchY = 0x100;
             rec->rotation = 0;
-            ((struct RecFlags11 *)&rec->oam.bytes[1])->mid2 = 0;
-            ((struct RecFlags11 *)&rec->oam.bytes[1])->b4 = 0;
-            ((struct RecFlags11 *)&rec->oam.bytes[1])->b5 = 0;
-            ((struct RecFlags11 *)&rec->oam.bytes[1])->b6 = 0;
-            ((struct RecFlags11 *)&rec->oam.bytes[1])->b7 = 0;
-            ((struct RecFlags12 *)&rec->flags.byte)->b4 = 0;
-            ((struct RecFlags29 *)&rec->gfx.bytes[1])->b1 = 0;
+            rec->oam.bits.objMode = 0;
+            rec->oam.bits.mosaic = 0;
+            rec->oam.bits.colors256 = 0;
+            rec->oam.bits.flipX = 0;
+            rec->oam.bits.flipY = 0;
+            rec->flags.bits.hold = 0;
+            rec->gfx.bits.callAlways = 0;
             rec->callback = 0;
             rec->callbackArg = 0;
             obj_bind_slots(rec);

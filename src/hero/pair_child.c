@@ -959,7 +959,7 @@ void hero_a_release_body_cf9f4(struct Actor *body)
     body->scale = 0x100;
     resolve_contact_action(body, partner, 0, 0, 0x0413428C);
     body->count++;
-    if (partner->part->hp > 0 || (partner->part->flags111.bits.bit1))
+    if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
         effect_spawn_at(0x6A, partner->baseX / 0x100 + partner->ofsX, partner->baseY / 0x100 + partner->ofsY,
                         0, partner);
     obj_release(body);
@@ -2042,7 +2042,7 @@ void body_link_partner_fx_slot55(struct Actor *body)
         body->scale = 0x100;
         resolve_contact_action(body, target, 0, 0, 0x0423448C);
         body->count++;
-        if (target->part->hp > 0 || (target->part->flags111.bits.bit1))
+        if (target->part->hp > 0 || target->part->flags111.bits.bit1)
         {
             switch (body->sprite->anim - 3)
             {
@@ -2263,7 +2263,7 @@ void body_link_partner_fx_slot9d(struct Actor *body)
         body->scale = 0x100;
         resolve_contact_action(body, partner, 0, 0, 0x0423458C);
         body->count++;
-        if (partner->part->hp > 0 || (partner->part->flags111.bits.bit1))
+        if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
         {
             /* effect position: the partner's target (8.8 fixed point) plus its offset */
             switch (body->sprite->anim)

@@ -1081,7 +1081,7 @@ u32 entry_value_command(struct BattleScript *owner, void *unused, u32 *args)
         }
         else if (idx == 0x13)
         {
-            obj = (struct Sprite *)gWorld->marker368;
+            obj = gWorld->marker368;
         }
         else
         {

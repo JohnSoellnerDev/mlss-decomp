@@ -111,7 +111,7 @@ struct Actor
         /* next object on the world's active list (gWorld->objs, obj_list_push_default) */
         struct Actor *activeNext;
         /* hero bodies: the sprite they carry; companion children: their pose record */
-        struct HeroNode *heroNode;
+        struct Sprite *heroNode;
         /* pool objects (obj_spawn): the first OAM node draw_sprite_nodes fills for it */
         struct OamNode *oamStart;
     } link;

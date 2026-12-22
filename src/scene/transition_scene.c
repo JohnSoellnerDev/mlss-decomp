@@ -2299,7 +2299,7 @@ u32 obj_cmd_motion(struct TransObj *obj, struct TileObj *ctx, u16 gravity, u32 u
     case PICKUP_MSG_START:
         klass = obj->behavior;
         klass->unk34((u8 *)obj + klass->unk30);
-        *((u8 *)obj_get_sprite(obj) + 0x20) = 8;
+        obj_get_sprite(obj)->animSpeed = 8;
         obj->state = PICKUP_WAITING;
         return 0;
     case PICKUP_MSG_FREE:
@@ -2420,7 +2420,7 @@ u32 obj_cmd_move_spawn(struct TransObj *obj, struct TileObj *ctx, u16 gravity, u
         obj_create_sprite(obj, 0);
         klass = obj->behavior;
         klass->unk34((u8 *)obj + klass->unk30);
-        *((u8 *)obj_get_sprite(obj) + 0x20) = 8;
+        obj_get_sprite(obj)->animSpeed = 8;
         obj->state = PICKUP_WAITING;
         return 0;
     case PICKUP_MSG_FREE:
@@ -2732,32 +2732,32 @@ struct TransObj *obj_init_e620(struct TransObj *obj, u32 rec, u16 param)
     bits = sprite->priority.byte;
     bits = bits << 30;
     bits = bits >> 30;
-    cur = ((u8 *)child)[0x1F];
+    cur = child->priority.byte;
     cur = (cur & -4) | bits;
-    ((u8 *)child)[0x1F] = cur;
+    child->priority.byte = cur;
     /* prio1 */
     sprite = obj_get_sprite(obj);
     child = obj->slot34.sprite;
     bits = sprite->priority.byte & 0xC;
-    cur = ((u8 *)child)[0x1F];
+    cur = child->priority.byte;
     cur = (cur & -13) | bits;
-    ((u8 *)child)[0x1F] = cur;
+    child->priority.byte = cur;
     /* prio2 */
     sprite = obj_get_sprite(obj);
     child = obj->slot34.sprite;
     bits = sprite->priority.byte & 0x30;
-    cur = ((u8 *)child)[0x1F];
+    cur = child->priority.byte;
     cur = (cur & -0x31) | bits;
-    ((u8 *)child)[0x1F] = cur;
+    child->priority.byte = cur;
     /* prio3 */
     sprite = obj_get_sprite(obj);
     child = obj->slot34.sprite;
     bits = sprite->priority.byte;
     bits = bits >> 6;
     bits = bits << 6;
-    cur = ((u8 *)child)[0x1F];
+    cur = child->priority.byte;
     cur = (cur & 0x3F) | bits;
-    ((u8 *)child)[0x1F] = cur;
+    child->priority.byte = cur;
     return obj;
 }
 

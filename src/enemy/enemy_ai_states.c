@@ -16,7 +16,6 @@
 #include "struct/sensor_box.h"
 #include "struct/flags8.h"
 #include "struct/sensor.h"
-#include "struct/sprite_bits11.h"
 #include "struct/motion_bits.h"
 #include "system/ram_routines.h"
 #include "enemy/enemy_ai_states.h"

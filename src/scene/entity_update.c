@@ -169,13 +169,13 @@ void obj_update_entities(struct EntObj *obj)
         while (remaining != 0)
         {
             struct FieldObj *e = *slot;
-            if ((e->sprite->anim == 1) && (e->sprite->flags.bits.animDone))
+            if ((e->sprite->anim == 1) && e->sprite->flags.bits.animDone)
             {
                 obj_set_sprite_link(e, 0);
                 (*slot)->state = 0;
                 obj_load_record((*slot)->sprite, 0, 0, NULL, 0);
-                ((struct RecBits12 *)(&(*slot)->sprite->flags.byte))->b12 = 0;
-                ((struct RecBits12 *)(&(*slot)->sprite->flags.byte))->b3 = 0;
+                (*slot)->sprite->flags.bits.mode = 0;
+                (*slot)->sprite->flags.bits.animDone = 0;
             }
             remaining--;
             slot++;

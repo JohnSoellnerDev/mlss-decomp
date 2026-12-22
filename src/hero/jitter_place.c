@@ -1691,7 +1691,7 @@ void hero_a_jitter_link_partner(struct Actor *body)
     resolve_contact_action(body_a, partner, 0, 0, 0x0403058B);
     body_a->count++;
     data = partner->part;
-    if ((data->hp > 0) || (data->flags111.bits.bit1))
+    if ((data->hp > 0) || data->flags111.bits.bit1)
     {
         tx = partner->baseX;
         if (tx < 0)
@@ -1800,7 +1800,7 @@ void hero_pair_timer_step_080c7104(struct Actor *body)
     partner = body->owner;
     stepEnd = PATH_END;
     step_motion(heroA);
-    oldMode = (TIMING_RESULT(heroA)) & 0xF;
+    oldMode = TIMING_RESULT(heroA) & 0xF;
     rate = heroA->motionStart;
     lead20 = stepEnd - (((rate << 2) + rate) << 2);
     stepLo = heroA->dy * rate + stepEnd;
@@ -1810,7 +1810,7 @@ void hero_pair_timer_step_080c7104(struct Actor *body)
     if (heroA->progress < stepEnd)
         heroA->flags.bits.absTarget = 0;
 
-    if (((TIMING_RESULT(heroA)) & 0xF) != 0)
+    if ((TIMING_RESULT(heroA) & 0xF) != 0)
         goto after_zero;
 
     if (step_reached(heroA, lead20))
@@ -1881,7 +1881,7 @@ after_zero:
         }
     }
 
-    if (TIMING_RESULT(heroA) == TIMING_MISSED && (TIMING_RESULT(heroA)) != oldMode &&
+    if (TIMING_RESULT(heroA) == TIMING_MISSED && TIMING_RESULT(heroA) != oldMode &&
         heroA->progress < stepEnd && ACTOR_ACTIVE(heroB))
     {
         sprite_set_action(heroB, 8, 0x2063, 0);

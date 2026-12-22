@@ -24,9 +24,9 @@ struct SpriteOamBits
 struct SpriteFlipBits
 {
     u8 filler0;
-    u8 unused0 : 6;
-    u8 x : 1;
-    u8 y : 1;
+    u32 unused0 : 6;
+    u32 x : 1;
+    u32 y : 1;
 } __attribute__((packed));
 
 union SpriteOam
@@ -164,6 +164,15 @@ struct Sprite
     struct Sprite *prev;
     struct Sprite *next;
 };
+
+/* Gives all four priorities the same value. */
+static inline void sprite_set_priorities(struct Sprite *sprite, u32 prio)
+{
+    sprite->priority.bits.prio3 = prio;
+    sprite->priority.bits.prio2 = prio;
+    sprite->priority.bits.prio1 = prio;
+    sprite->priority.bits.prio0 = prio;
+}
 
 /* The id that create_obj_de4 takes: the bank + 1 in the top 4 bits, then the entry of its sprite table */
 #define SPRITE_ID(sprite) ((sprite)->spriteId | (((sprite)->banks.bits.bank + 1) << 12))

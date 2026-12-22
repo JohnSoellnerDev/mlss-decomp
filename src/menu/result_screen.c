@@ -4,7 +4,6 @@
 #include <string.h>
 #include "global.h"
 #include "struct/level_exp.h"
-#include "struct/sprite_flags12.h"
 #include "struct/state_owner.h"
 #include "struct/result_owner.h"
 #include "struct/sys.h"
@@ -874,12 +873,12 @@ void state_assign_figure(struct ResultOwner *owner)
         clear_map_rect(gWorld->slot4, 1, 0, 0, 0x1E, 0x14);
         if (gWorld->marker368 != NULL)
         {
-            obj_release_node((void *)gWorld->marker368);
+            obj_release_node(gWorld->marker368);
             gWorld->marker368 = NULL;
         }
         if (gWorld->obj36C != NULL)
         {
-            obj_release_node((void *)gWorld->obj36C);
+            obj_release_node(gWorld->obj36C);
             gWorld->obj36C = NULL;
         }
         if (gWorld->digitObj != NULL)
@@ -1184,13 +1183,6 @@ void state_digits_slide(struct ResultOwner *obj)
     }
 }
 
-struct Widget
-{
-    u16 unk0;
-    u8 filler2[0x12 - 0x2];
-    u16 unk12;
-};
-
 /* The gGlyphIndexTable entries used here (indices into gMapTable) */
 extern u16 gMapIndexCell; /* gMapTable index of the stat row highlight */
 
@@ -1251,8 +1243,8 @@ void state_figure_land(struct ResultOwner *owner)
             fig->body.sprite->flags.bits.mode = 0;
         }
         fig->body.sprite->flags.bits.mode = 1;
-        widget = (struct Sprite *)spawn_obj_by_id(0x7003, fig->id != -1, 0, 1);
-        gWorld->marker368 = (u8 *)widget;
+        widget = spawn_obj_by_id(0x7003, fig->id != -1, 0, 1);
+        gWorld->marker368 = widget;
         sprite_entry_update(widget);
         widget->x = 0x78;
         widget->y = 0x1C;
@@ -1278,8 +1270,8 @@ void state_figure_land(struct ResultOwner *owner)
                 break;
             }
         }
-        widget = (struct Sprite *)spawn_obj_by_id(labelId, 0, 0, 1);
-        gWorld->obj36C = (struct Widget *)widget;
+        widget = spawn_obj_by_id(labelId, 0, 0, 1);
+        gWorld->obj36C = widget;
         sprite_entry_update(widget);
         widget->x = 0x78;
         widget->y = 0x40;
@@ -1392,9 +1384,9 @@ void state_slide_back(struct ResultOwner *owner)
         owner->timer = 0x40;
         owner->fig->body.posX += -0x300;
         world = gWorld;
-        ((struct Widget *)world->marker368)->unk0 -= 3;
+        world->marker368->x -= 3;
         world->digitObj->unk12 -= 3;
-        world->obj36C->unk0 -= 3;
+        world->obj36C->x -= 3;
         owner->timer -= 3;
         owner->state = state_create_result_entries;
     }
@@ -1417,9 +1409,9 @@ void state_create_result_entries(struct ResultOwner *owner)
 
     fig->body.posX += -0x300;
     world = gWorld;
-    ((struct Widget *)world->marker368)->unk0 -= 3;
+    world->marker368->x -= 3;
     world->digitObj->unk12 -= 3;
-    world->obj36C->unk0 -= 3;
+    world->obj36C->x -= 3;
     gBg3HOfsShadow += 3;
     owner->timer -= 3;
     overshoot = owner->timer - 0x18;
@@ -1428,9 +1420,9 @@ void state_create_result_entries(struct ResultOwner *owner)
     if (overshoot != 0)
     {
         fig->body.posX -= overshoot << 8;
-        ((struct Widget *)world->marker368)->unk0 -= overshoot;
+        world->marker368->x -= overshoot;
         world->digitObj->unk12 -= overshoot;
-        world->obj36C->unk0 -= overshoot;
+        world->obj36C->x -= overshoot;
         gBg3HOfsShadow += overshoot;
         owner->timer -= overshoot;
     }
@@ -1999,7 +1991,7 @@ void state_draw_value_step(struct ResultOwner *owner)
     draw_digits_c0_p11(value, rightEdge, rowY, 0);
     if (++owner->timer > 9)
     {
-        sprite = (struct Sprite *)spawn_obj_by_id(0x7003, 8, 0, 1);
+        sprite = spawn_obj_by_id(0x7003, 8, 0, 1);
         sprite_entry_update(sprite);
         sprite->x = 0xB8;
         sprite->y = rowY + 0xA;
@@ -2756,7 +2748,7 @@ void state_marker_show(struct ResultOwner *owner)
         s32 groundY;
 
         sprite_set_action(&hero->body, 0, gWorld->hero33F ? 0x2067 : 0x2038, 0);
-        marker = (struct Sprite *)spawn_obj_by_id(0x8004, 3, 2, 0);
+        marker = spawn_obj_by_id(0x8004, 3, 2, 0);
         owner->sprite = marker;
         sprite_entry_update(marker);
         /* positions are in 1/256 pixels; the screen y is y - z */
@@ -3075,8 +3067,8 @@ void state_menu_build(struct ResultOwner *owner)
             }
         } while (1);
 
-        menu = (struct Sprite *)spawn_obj_by_id(0x7009, gSys.lang, 0, 1);
-        gWorld->marker368 = (u8 *)menu;
+        menu = spawn_obj_by_id(0x7009, gSys.lang, 0, 1);
+        gWorld->marker368 = menu;
         sprite_entry_update(menu);
         menu->x = 0x78;
         menu->y = 0xFFF0; /* -16: just above the screen, state_menu_slide_in brings it down */
@@ -3114,7 +3106,7 @@ void state_menu_slide_in(struct ResultOwner *owner)
     }
     else
     {
-        struct Sprite *menu = (struct Sprite *)gWorld->marker368;
+        struct Sprite *menu = gWorld->marker368;
         s32 newY;
 
         newY = (u16)menu->y + 0x10;

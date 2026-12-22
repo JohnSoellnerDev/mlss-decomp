@@ -7,7 +7,6 @@
 #include "struct/overlay_obj.h"
 #include "struct/sys.h"
 #include "struct/byte_bits.h"
-#include "struct/sprite_flags12.h"
 #include "struct/bit5_bits.h"
 #include "struct/bro_stats.h"
 #include "struct/save_ctl.h"
@@ -742,7 +741,7 @@ struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const void *tag)
     obj_load_record(obj->sprite40, 0xC, -1, NULL, 0);
     obj->sprite40->x = 0x50;
     obj->sprite40->y = 0xFFDD;
-    ((u8 *)obj->sprite40)[0x11] |= 0x40;
+    obj->sprite40->oam.flip.x = 1;
     obj->sprite44 = create_obj_de4(2, 0x1002, 1, -1, -1, -1, -1);
     obj_load_record(obj->sprite44, 0xC, -1, NULL, 0);
     obj->sprite44->x = 0xA0;
@@ -951,12 +950,7 @@ void scene_step(struct LogoScene *obj)
                 setup_obj_10bc(obj->sprite40, 2, 0x100D, 1, -1, -1, -1, -1);
                 obj_load_record(obj->sprite40, 0, -1, NULL, 0);
                 sprite_update_cd0(obj->sprite40);
-                ((struct {
-                    u32 lo6 : 6;
-                    u32 b6 : 1;
-                    u32 b7 : 1;
-                } __attribute__((packed)) *)((u8 *)obj->sprite40 + 0x11))
-                    ->b6 ^= 1;
+                obj->sprite40->oam.flip.x ^= 1;
                 obj->sprite40->flags.bits.mode = 1;
                 setup_obj_10bc(obj->sprite44, 2, 0x100E, 1, -1, -1, -1, -1);
                 obj_load_record(obj->sprite44, 0, -1, NULL, 0);

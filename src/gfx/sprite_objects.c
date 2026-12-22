@@ -80,13 +80,6 @@ typedef s32 (*ObjHandler)(struct Actor *obj, struct Actor *part);
 /* obj_run_part calls the same handlers with the search_frame_pairs result as well */
 typedef s32 (*PartHandler)(struct Actor *obj, void *part, s32 frames);
 
-struct RecordStateBits
-{
-    u8 lo1 : 1;
-    u8 mid2 : 2;
-    u8 hi5 : 5;
-};
-
 #define IRQ_SLOT_VCOUNT 3 // set_irq_callback
 
 /* OBJ palettes of the number popups (number_popup's kind) */
@@ -1004,7 +997,7 @@ void task_release_obj(struct TaskNode *task)
         set_slot_value(0x71, -1);
     }
     record = obj->sprite;
-    ((struct RecordStateBits *)&record->flags.byte)->mid2 = 0;
+    record->flags.bits.mode = 0;
     place_targets(obj, obj->baseX / 0x100 - 0x16, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
     set_motion_start(obj, 0x80);
     task->fn = obj_update_pose;
@@ -1034,7 +1027,7 @@ void obj_run_part(struct Actor *obj, struct Actor *part)
     handler = owner->handlers[handlerIndex];
     if (part->mode.bits.hold)
         return;
-    if (owner->flags77.bits.unk77_5 && (part->mode.bits.bit7))
+    if (owner->flags77.bits.unk77_5 && part->mode.bits.bit7)
         return;
     if (owner->flags77.bits.unk77_6)
     {
@@ -1486,7 +1479,7 @@ void set_body_part(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 step)
         {
             if (side_part == NULL)
             {
-                side_part = (struct Sprite *)spawn_obj_by_id(0x20B1, side, 0, 1);
+                side_part = spawn_obj_by_id(0x20B1, side, 0, 1);
                 sprite_entry_update(side_part);
                 part_copy_flags(body, side_part);
             }
@@ -1525,7 +1518,7 @@ void set_body_part(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 step)
         aim_dir = ((angle / 16 + 5) / 2) & 7;
         if (pose_part == NULL)
         {
-            pose_part = (struct Sprite *)spawn_obj_by_id(0x20B2, aim_dir, 0, 1);
+            pose_part = spawn_obj_by_id(0x20B2, aim_dir, 0, 1);
             sprite_entry_update(pose_part);
             pose_part->depth = 0;
         }
@@ -1614,7 +1607,7 @@ void set_body_part(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 step)
         pose_index += step << 1;
         if (pose_part == NULL)
         {
-            pose_part = (struct Sprite *)spawn_obj_by_id(0x2083, pose_index, 0, 1);
+            pose_part = spawn_obj_by_id(0x2083, pose_index, 0, 1);
             sprite_entry_update(pose_part);
             pose_part->depth = 0;
         }
@@ -2503,13 +2496,6 @@ struct MapObj;
 struct PartObj;
 extern const u8 gMapObjTag[];
 
-struct ObjBit2
-{
-    u8 lo2 : 2;
-    u8 b2 : 1;
-    u8 rest : 5;
-};
-
 extern u8 gObjPalette10Shadow[];
 
 /* Counts the world's 8 battle parts whose mode (bits 1-2 of byte 0x7E: 1 = on the field, so
@@ -3319,17 +3305,17 @@ void task_spawn_objects(struct TaskNode *task)
         out = (u16 *)(gWorkBuf + 0x3A68);
         for (i = 0; i < 8; i++)
         {
-            u8 *obj = (u8 *)create_obj_de4(0, i + 0x700A, 0, -1, -1, -1, -1);
+            struct Sprite *obj = create_obj_de4(0, i + 0x700A, 0, -1, -1, -1, -1);
 
-            obj_load_record((struct Sprite *)obj, 0, -1, NULL, 0);
-            sprite_update_cd0((struct Sprite *)obj);
-            *(u16 *)obj = 0x78;
-            *(u16 *)(obj + 2) = 0x50;
+            obj_load_record(obj, 0, -1, NULL, 0);
+            sprite_update_cd0(obj);
+            obj->x = 0x78;
+            obj->y = 0x50;
             frameCount = 0;
-            obj_gfx_step((struct Sprite *)obj, (u32)gModelCtx->buf3C, (u32)(&frameCount));
-            span = *(u16 *)(obj + 0x30);
-            ((struct ObjBit2 *)(obj + 0x13))->b2 = 0;
-            release_obj_131c((struct Sprite *)obj);
+            obj_gfx_step(obj, (u32)gModelCtx->buf3C, (u32)(&frameCount));
+            span = obj->vramSize;
+            obj->flags13.bits.ownsTiles = 0;
+            release_obj_131c(obj);
             gWorld->frames[i] = out;
             *out = frameCount;
             out++;
@@ -4027,7 +4013,7 @@ void state_wait_flag(struct SpriteTask *task)
 {
     struct ActorPart *head = task->obj->part;
 
-    if (!(head->flags111.bits.bit0))
+    if (!head->flags111.bits.bit0)
     {
         task->next = state_set_flags_and_run;
     }
@@ -4360,12 +4346,12 @@ void state_spawn_object(struct SpriteTask *task)
 
     if (busy == 0)
     {
-        u8 *node = (u8 *)gWorld->scene;
+        struct Sprite *node = (struct Sprite *)gWorld->scene;
 
-        release_block(*(void **)(*(u8 **)(node + 0x48) + 8));
-        node = (u8 *)create_obj_de4(0, 0x2091, 0, -1, -1, -1, -1);
-        obj_load_record((struct Sprite *)node, 0, -1, NULL, busy);
-        ((struct SpriteState *)gWorld)->unk0 = node;
+        release_block(node->tileJob->dst);
+        node = create_obj_de4(0, 0x2091, 0, -1, -1, -1, -1);
+        obj_load_record(node, 0, -1, NULL, busy);
+        gWorld->scene = (struct Scene *)node;
         task->next = (TaskFunc)task_free_blocks;
     }
 }
@@ -4376,17 +4362,17 @@ void state_spawn_object(struct SpriteTask *task)
 void state_fill_table_and_spawn(struct SpriteTask *task)
 {
     s32 i;
-    u8 *sceneObj;
+    struct Sprite *sceneObj;
 
     if (!(u8)is_state_busy())
     {
         for (i = 0; i < 8; i++)
         {
-            gWorld->sprites[i] = (struct Sprite *)spawn_obj_by_id(0x2084, 0, 2, 1);
+            gWorld->sprites[i] = spawn_obj_by_id(0x2084, 0, 2, 1);
         }
-        sceneObj = (u8 *)create_obj_de4(0, 0x7000, 0, -1, -1, -1, -1);
-        obj_load_record((struct Sprite *)sceneObj, 0, -1, NULL, 0);
-        ((struct SpriteState *)gWorld)->unk0 = sceneObj;
+        sceneObj = create_obj_de4(0, 0x7000, 0, -1, -1, -1, -1);
+        obj_load_record(sceneObj, 0, -1, NULL, 0);
+        gWorld->scene = (struct Scene *)sceneObj;
         task->next = state_spawn_object;
     }
 }
@@ -4591,25 +4577,25 @@ void init_sprite_pools(void)
     partPool = gWorkBuf + 4;
     for (i = 0; i < 8; i++)
     {
-        u8 *sprite = (u8 *)create_obj_de4(0, -1, 1, -1, -1, -1, -1);
-        sprite[0x29] |= 0x10;
-        *(u8 **)(partPool + i * 0x130) = sprite;
-        *(u8 **)(partPool + i * 0x130 + 0xC) = sprite;
-        list_remove_active((struct Sprite *)sprite);
+        struct Sprite *sprite = create_obj_de4(0, -1, 1, -1, -1, -1, -1);
+        sprite->gfx.bits.ownPalette = 1;
+        *(struct Sprite **)(partPool + i * 0x130) = sprite;
+        *(struct Sprite **)(partPool + i * 0x130 + 0xC) = sprite;
+        list_remove_active(sprite);
     }
     slotPool = gWorkBuf + 0x980;
     for (i = 0; i < 8; i++)
     {
-        u8 *sprite = (u8 *)create_obj_de4(0, -1, 1, -1, -1, -1, -1);
-        *(u8 **)(slotPool + i * 0xD0 + 8) = sprite;
-        list_remove_active((struct Sprite *)sprite);
+        struct Sprite *sprite = create_obj_de4(0, -1, 1, -1, -1, -1, -1);
+        *(struct Sprite **)(slotPool + i * 0xD0 + 8) = sprite;
+        list_remove_active(sprite);
     }
     slotPool = gWorkBuf + 0x1000;
     for (i = 0; i < 16; i++)
     {
-        u8 *sprite = (u8 *)create_obj_de4(0, -1, 1, -1, -1, -1, -1);
-        *(u8 **)(slotPool + i * 0xD0 + 8) = sprite;
-        list_remove_active((struct Sprite *)sprite);
+        struct Sprite *sprite = create_obj_de4(0, -1, 1, -1, -1, -1, -1);
+        *(struct Sprite **)(slotPool + i * 0xD0 + 8) = sprite;
+        list_remove_active(sprite);
     }
 }
 
