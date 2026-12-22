@@ -592,7 +592,6 @@ void spawn_child_part(struct Actor *body)
     s32 distance;
     s32 jumpDX;
     s32 span;
-    s32 (*divide)(s32, s32);
 
     if (spr->flags.bits.animDone)
     {
@@ -626,8 +625,7 @@ void spawn_child_part(struct Actor *body)
         child->u.dx = body->work.vars[0];
         jumpDX = child->u.dx;
         span = jumpDX + (distance << 3);
-        divide = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
-        child->dy = divide(-jumpDX * jumpDX + span / 2, span);
+        child->dy = DIV(-jumpDX * jumpDX + span / 2, span);
         set_slot_value(0x89, minusOne);
         sprite_set_action(body, 0x12, 0, 0);
         body->attack = NULL;

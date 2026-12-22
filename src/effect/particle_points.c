@@ -2636,7 +2636,6 @@ void show_frame_pair(u32 index)
     u32 srcEntry;
     s32 roundedSize;
     u8 *tiles;
-    void (*saveCopy)(u8 *, u8 *, u32);
     void (*loadCopy)(u8 *, u8 *, u32);
 
     gWorld->tile26C = index;
@@ -2648,8 +2647,7 @@ void show_frame_pair(u32 index)
     palEntry = (index + 2) << 1;
     palOfs = (u32 *)(gPictureArchiveData + *(u16 *)((u32)gTileHalfTable + palEntry) * 4);
     palSize = *palEndOfs - *palOfs;
-    saveCopy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-    saveCopy(gBgPalette8Shadow, gWorkBuf->savedPalettes + 0x300, palSize);
+    MEM_COPY(gBgPalette8Shadow, gWorkBuf->savedPalettes + 0x300, palSize);
     loadCopy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
     srcEntry = palEntry;
     if (gSys.gbPlayer != 0)
@@ -4100,12 +4098,11 @@ struct TaskNode *zoom_spin_start(s32 n)
  * HBlank it copies the next line's 16 bytes into the scroll registers. */
 void copy_scroll_and_start_dma(void)
 {
-    void (*copy)(u8 *, u8 *, u32);
     u8 *dma0;
     if (gWorld->savedIrq != NULL)
         gWorld->savedIrq();
-    copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-    copy(gWorkBuf->lines.scroll[gWorld->flags0B.bits.lineBuffer], (u8 *)REG_ADDR_BG0HOFS, SCROLL_LINE_SIZE);
+    MEM_COPY(gWorkBuf->lines.scroll[gWorld->flags0B.bits.lineBuffer], (u8 *)REG_ADDR_BG0HOFS,
+             SCROLL_LINE_SIZE);
     dma0 = (u8 *)REG_ADDR_DMA0SAD;
     *(vu16 *)(dma0 + 0xA) = *(vu16 *)(dma0 + 0xA) & DMA_STOP_MASK;
     *(vu16 *)(dma0 + 0xA) = *(vu16 *)(dma0 + 0xA) & ~DMA_ENABLE;

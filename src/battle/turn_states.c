@@ -1012,7 +1012,6 @@ void figure_status_enter(struct TaskNode *owner)
 {
     struct ActorPart *bro;
     u32 i;
-    void (*copy)(u8 *, u8 *, u32);
 
     if (gWorld->fig[0] != NULL && gWorld->fig[0]->body.flags.bits.taskMoves)
         return;
@@ -1031,9 +1030,8 @@ void figure_status_enter(struct TaskNode *owner)
             bro->body.sprite->oam.bits.flipX = 0;
         }
     }
-    copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-    copy((u8 *)gMapTable + *(gMapTable + gGlyphIndexTable[gSys.gbPlayer ? 0x10 : 0xF]), gObjPalette14Shadow,
-         0x20);
+    MEM_COPY((u8 *)gMapTable + *(gMapTable + gGlyphIndexTable[gSys.gbPlayer ? 0x10 : 0xF]),
+             gObjPalette14Shadow, 0x20);
     // The palette shadow changed.
     gSys.objPalDirty |= 0x4000;
     create_status_objects();

@@ -7,6 +7,7 @@
 #include "structs.h"
 #include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
+#include "actor/actor_inline.h"
 #include "gfx/sprite_objects.h"
 #include "hero/bros_jump_arc.h"
 #include "system/agb_main.h"
@@ -183,32 +184,22 @@ s32 slot_begin_d(struct Actor *obj)
     return 1;
 }
 
-/* Starts the arc-c jump after a hold: clears switch 0x2B, sets the jump's vertical speed to
-   -0x48 and its height to (sqrt(0x3F1440) - 0x48) / 2, sets the pose to action 5 at SPRITE_LUIGI with
-   mode 1, and moves on to hold_orbit_arc_rise_c. */
+/* Jumps off, 28 px high: plays sound 0x2B and the jump action and goes on with hold_orbit_arc_rise_c. */
 void hold_orbit_start_jump_arc_c(struct Actor *obj)
 {
-    s32 (*isqrt)(u32);
-
     set_slot_value(0x2B, -1);
-    isqrt = (s32 (*)(u32))gMathRoutines;
-    obj->dh = (isqrt(0x003F1440) - 0x48) / 2;
+    obj->dh = jump_speed(28 << 8, 0x48);
     obj->dhStep = -0x48;
     sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
     obj->sprite->flags.bits.mode = 1;
     obj->state = hold_orbit_arc_rise_c;
 }
 
-/* Starts the first hold-orbit jump (variant D): clears slot 0x2B, sets dh to half the distance between the
- * integer square root of 0x4D1E40 (gMathRoutines) and 0x58, sets the upward speed to -0x58, plays action 5
- * with sprite offset 0x2000, sets the pose mode to 1 and moves the state to hold_orbit_arc_rise_d. */
+/* Jumps off, 28 px high: plays sound 0x2B and the jump action and goes on with hold_orbit_arc_rise_d. */
 void hold_orbit_start_jump_arc_d(struct Actor *obj)
 {
-    s32 (*isqrt)(u32);
-
     set_slot_value(0x2B, -1);
-    isqrt = (s32 (*)(u32))gMathRoutines;
-    obj->dh = (isqrt(0x004D1E40) - 0x58) / 2;
+    obj->dh = jump_speed(28 << 8, 0x58);
     obj->dhStep = -0x58;
     sprite_set_action(obj, HERO_JUMP, SPRITE_MARIO, 0);
     obj->sprite->flags.bits.mode = 1;
@@ -363,32 +354,22 @@ u32 random_jump_setup_list_slot_b(struct Actor *obj)
     return 1;
 }
 
-/* Starts the random jump's arc: silences slot 0x2B, computes the rise speed from the math routine's
-   result, sets the sprite action and pose mode, and hands the object over to the rise state. */
+/* Jumps off, 28 px high: plays sound 0x2B and the jump action and goes on with random_jump_arc_rise_a. */
 void random_jump_start_jump_arc_a(struct Actor *obj)
 {
-    s32 (*mathFn)(u32);
-
     set_slot_value(0x2B, -1);
-    mathFn = (s32 (*)(u32))gMathRoutines;
-    obj->dh = (mathFn(0x0096F390) - 0xAC) / 2;
+    obj->dh = jump_speed(28 << 8, 0xAC);
     obj->dhStep = -0xAC;
     sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
     obj->sprite->flags.bits.mode = POSE_MODE_HOLD_LAST;
     obj->state = random_jump_arc_rise_a;
 }
 
-/* Starts the rising half of the random jump (variant B): slot 0x2B is set to -1, the starting height
-   is the integer square root of a fixed value (gMathRoutines), the object's dh is half the distance
-   above that height, its speed is -0xBC, sprite action 5 starts, the pose is set to mode 1 and the
-   state moves to random_jump_arc_rise_b. */
+/* Jumps off, 28 px high: plays sound 0x2B and the jump action and goes on with random_jump_arc_rise_b. */
 void random_jump_start_jump_arc_b(struct Actor *obj)
 {
-    s32 (*fn)(u32);
-
     set_slot_value(0x2B, -1);
-    fn = (s32 (*)(u32))gMathRoutines;
-    obj->dh = (fn(0x00A50A10) - 0xBC) / 2;
+    obj->dh = jump_speed(28 << 8, 0xBC);
     obj->dhStep = -0xBC;
     sprite_set_action(obj, HERO_JUMP, SPRITE_MARIO, 0);
     obj->sprite->flags.bits.mode = POSE_MODE_HOLD_LAST;
@@ -567,32 +548,22 @@ void random_jump_timer_arc_d(struct Actor *obj)
     }
 }
 
-/* Starts the random jump's arc (variant c): silences slot 0x2B, computes the rise speed from the math
-   routine's result, sets the sprite action and pose mode, and hands the object over to the rise state. */
+/* Jumps off, 28 px high: plays sound 0x2B and the jump action and goes on with random_jump_arc_rise_c. */
 void random_jump_start_jump_arc_c(struct Actor *obj)
 {
-    s32 (*mathFn)(u32);
-
     set_slot_value(0x2B, -1);
-    mathFn = (s32 (*)(u32))gMathRoutines;
-    obj->dh = (mathFn(0x0025A739) - 0x2B) / 2;
+    obj->dh = jump_speed(28 << 8, 0x2B);
     obj->dhStep = -0x2B;
     sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
     obj->sprite->flags.bits.mode = 1;
     obj->state = random_jump_arc_rise_c;
 }
 
-/* Starts the rising half of the random jump (variant D): slot 0x2B is set to -1, the starting height
-   is the integer square root of a fixed value (gMathRoutines), the object's dh is half the distance
-   above that height, its speed is -0x2F, sprite action 5 starts, the pose is set to mode 1 and the
-   state moves to random_jump_arc_rise_d. */
+/* Jumps off, 28 px high: plays sound 0x2B and the jump action and goes on with random_jump_arc_rise_d. */
 void random_jump_start_jump_arc_d(struct Actor *obj)
 {
-    s32 (*fn)(u32);
-
     set_slot_value(0x2B, -1);
-    fn = (s32 (*)(u32))gMathRoutines;
-    obj->dh = (fn(0x002928A1) - 0x2F) / 2;
+    obj->dh = jump_speed(28 << 8, 0x2F);
     obj->dhStep = -0x2F;
     sprite_set_action(obj, HERO_JUMP, SPRITE_MARIO, 0);
     obj->sprite->flags.bits.mode = 1;

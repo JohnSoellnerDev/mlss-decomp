@@ -8,6 +8,7 @@
 #include "struct/actor_part.h"
 #include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
+#include "actor/actor_inline.h"
 #include "gfx/sprite_objects.h"
 #include "hero/bros_orbit.h"
 #include "hero/bros_random_pause.h"
@@ -19,12 +20,11 @@
 /* Jump set-up for the party member in slot -1 (gParty entry 0; called by
  * dispatch_slot_random_jump_a): animation gAnim278, takes the member's
  * jumpScale and waits a random 4..9 frames in action 4 (hold_decay_jump_timer_arc_d)
- * before the jump (hold_decay_start_jump_arc_d, speed -0x58). dh = (sqrt(0x6E1E40) - 0x58) / 2. */
+ * before the jump (hold_decay_start_jump_arc_d). The jump is 40 px high. */
 u32 random_jump_c(struct Actor *obj)
 {
     s32 delay;
     struct BroStats *stats;
-    s32 (*sqrt_fn)(u32);
 
     obj->attack = gAnim278;
     stats = &gParty->bros[PARTY_MARIO];
@@ -43,20 +43,18 @@ u32 random_jump_c(struct Actor *obj)
     {
         obj->state = hold_decay_start_jump_arc_d;
     }
-    sqrt_fn = (s32 (*)(u32))gMathRoutines; /* iwram_sqrt's copy */
-    obj->dh = (sqrt_fn(0x006E1E40) - 0x58) / 2;
+    obj->dh = jump_speed(40 << 8, 0x58);
     return 1;
 }
 
 /* Jump set-up for the party member in slot -2 (gParty entry 1, 0x3C bytes each; called by
  * dispatch_slot_random_jump_a): animation gAnim374, takes the member's
  * jumpScale and waits a random 5..15 frames in action 4 (hold_decay_jump_timer_arc_c)
- * before the jump (hold_decay_start_jump_arc_c, speed -0x48). dh = (sqrt(0x5A1440) - 0x48) / 2. */
+ * before the jump (hold_decay_start_jump_arc_c). The jump is 40 px high. */
 u32 random_jump_d(struct Actor *obj)
 {
     s32 delay;
     struct BroStats *stats;
-    s32 (*sqrt_fn)(u32);
 
     obj->attack = gAnim374;
     stats = &gParty->bros[PARTY_LUIGI];
@@ -75,8 +73,7 @@ u32 random_jump_d(struct Actor *obj)
     {
         obj->state = hold_decay_start_jump_arc_c;
     }
-    sqrt_fn = (s32 (*)(u32))gMathRoutines; /* iwram_sqrt's copy */
-    obj->dh = (sqrt_fn(0x005A1440) - 0x48) / 2;
+    obj->dh = jump_speed(40 << 8, 0x48);
     return 1;
 }
 
@@ -245,12 +242,11 @@ void hold_decay_finish_if_pose_visible_d(struct Actor *obj)
 /* Jump set-up for the party member in slot -1 (gParty entry 0; called by
  * dispatch_slot_random_jump_b): animation gAnim278, takes the member's
  * jumpScale and waits a random 7..11 frames in action 4 (hold_decay_jump_timer_arc_f)
- * before the jump (hold_decay_start_jump_arc_f, speed -0x58). dh = (sqrt(0x6E1E40) - 0x58) / 2. */
+ * before the jump (hold_decay_start_jump_arc_f). The jump is 40 px high. */
 u32 random_jump_e(struct Actor *obj)
 {
     s32 delay;
     struct BroStats *stats;
-    s32 (*sqrt_fn)(u32);
 
     obj->attack = gAnim278;
     stats = &gParty->bros[PARTY_MARIO];
@@ -269,20 +265,18 @@ u32 random_jump_e(struct Actor *obj)
     {
         obj->state = hold_decay_start_jump_arc_f;
     }
-    sqrt_fn = (s32 (*)(u32))gMathRoutines; /* iwram_sqrt's copy */
-    obj->dh = (sqrt_fn(0x006E1E40) - 0x58) / 2;
+    obj->dh = jump_speed(40 << 8, 0x58);
     return 1;
 }
 
 /* Starts the jump of the hero in slot -2 (party entry 1; random_jump_e does entry 0): copies the
    party record's jumpScale, then waits a random 5-15 frames in action 4
-   (hold_decay_jump_timer_arc_e) before hold_decay_start_jump_arc_e jumps off at speed -0x48.
-   dh gets (sqrt(0x5A1440) - 0x48) / 2, using the RAM copy of the square root routine. */
+   (hold_decay_jump_timer_arc_e) before hold_decay_start_jump_arc_e jumps off,
+   40 px high. */
 u32 random_jump_f(struct Actor *obj)
 {
     s32 delay;
     struct BroStats *stats;
-    s32 (*sqrt)(u32);
 
     obj->attack = gAnim374;
     stats = &gParty->bros[PARTY_LUIGI];
@@ -301,8 +295,7 @@ u32 random_jump_f(struct Actor *obj)
     {
         obj->state = hold_decay_start_jump_arc_e;
     }
-    sqrt = (s32 (*)(u32))gMathRoutines;
-    obj->dh = (sqrt(0x005A1440) - 0x48) / 2;
+    obj->dh = jump_speed(40 << 8, 0x48);
     return 1;
 }
 
@@ -472,12 +465,11 @@ void charge_release_finish_if_pose_visible_d(struct Actor *obj)
 /* Jump set-up for the party member in slot -1 (gParty entry 0; called by
  * dispatch_slot_random_pause_jump): animation gAnim278, takes the member's
  * jumpScale and waits a random 2..5 frames in action 4 (timer_start_jump_d) before the
- * jump (charge_release_start_jump_arc_d, speed -0x58). dh = (sqrt(0x6E1E40) - 0x58) / 2. */
+ * jump (charge_release_start_jump_arc_d). The jump is 40 px high. */
 u32 random_pause_jump_c(struct Actor *obj)
 {
     s32 delay;
     struct BroStats *stats;
-    s32 (*sqrt_fn)(u32);
 
     obj->attack = gAnim278;
     stats = &gParty->bros[PARTY_MARIO];
@@ -496,20 +488,18 @@ u32 random_pause_jump_c(struct Actor *obj)
     {
         obj->state = charge_release_start_jump_arc_d;
     }
-    sqrt_fn = (s32 (*)(u32))gMathRoutines; /* iwram_sqrt's copy */
-    obj->dh = (sqrt_fn(0x006E1E40) - 0x58) / 2;
+    obj->dh = jump_speed(40 << 8, 0x58);
     return 1;
 }
 
 /* Jump set-up for the party member in slot -2 (gParty entry 1, 0x3C bytes each; called by
  * dispatch_slot_random_pause_jump): animation gAnim374, takes the member's
  * jumpScale and waits a random 5..15 frames in action 4 (timer_start_jump_c) before the
- * jump (charge_release_start_jump_arc_c, speed -0x48). dh = (sqrt(0x5A1440) - 0x48) / 2. */
+ * jump (charge_release_start_jump_arc_c). The jump is 40 px high. */
 u32 random_pause_jump_d(struct Actor *obj)
 {
     s32 delay;
     struct BroStats *stats;
-    s32 (*sqrt_fn)(u32);
 
     obj->attack = gAnim374;
     stats = &gParty->bros[PARTY_LUIGI];
@@ -528,8 +518,7 @@ u32 random_pause_jump_d(struct Actor *obj)
     {
         obj->state = charge_release_start_jump_arc_c;
     }
-    sqrt_fn = (s32 (*)(u32))gMathRoutines; /* iwram_sqrt's copy */
-    obj->dh = (sqrt_fn(0x005A1440) - 0x48) / 2;
+    obj->dh = jump_speed(40 << 8, 0x48);
     return 1;
 }
 

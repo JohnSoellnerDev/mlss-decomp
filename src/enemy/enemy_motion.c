@@ -5527,7 +5527,6 @@ void enemy_hop_land_on_partner(struct Room *owner, struct FieldObj *ent, EnemyFn
     struct FieldObjAi *hop = &ent->ai;
     u8 *rec = (u8 *)((struct Record *)ent->ai.rec);
     struct FieldObj *partner;
-    s32 (*div)(s32, s32);
     u16 speed;
     u8 flag;
 
@@ -5540,8 +5539,7 @@ void enemy_hop_land_on_partner(struct Room *owner, struct FieldObj *ent, EnemyFn
         *out = enemy_hop_fall_to_tile;
         return;
     }
-    div = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
-    switch (div(ent->dir, 2))
+    switch (DIV(ent->dir, 2))
     {
     case 0:
         if (ent->posY <= partner->posY)
@@ -6196,7 +6194,6 @@ void enemy_run_move(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
     s32 tileC;
     s32 nextX;
     s32 nextY;
-    s32 (*div)(s32, s32);
     s32 halfWidth;
     s32 cornerDx;
     s32 cornerDy;
@@ -6230,8 +6227,7 @@ void enemy_run_move(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
     }
 
     // The corner of the collision box that leads in the direction of motion.
-    div = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
-    halfWidth = div(ent->boxWidth, 2);
+    halfWidth = DIV(ent->boxWidth, 2);
     if (ent->speedX <= 0)
     {
         cornerDx = 0;
@@ -6326,7 +6322,6 @@ void enemy_run_until_contact(struct Room *owner, struct FieldObj *ent, EnemyFn *
     u8 probe;
     s32 nextX;
     s32 nextY;
-    s32 (*div)(s32, s32);
     s32 halfWidth;
     struct FieldObj *partner;
     s32 pick;
@@ -6335,8 +6330,7 @@ void enemy_run_until_contact(struct Room *owner, struct FieldObj *ent, EnemyFn *
     {
         nextX = ent->posX + ent->speedX;
         nextY = ent->posY + ent->speedY;
-        div = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
-        halfWidth = div(ent->boxWidth, 2);
+        halfWidth = DIV(ent->boxWidth, 2);
         for (probe = 0; probe < ((u8 *)sensor)[0xB]; probe++)
         {
             obj_box_to_stack(box, ent, 0x22, ((probe << 19) + 0xC0000) >> 16);

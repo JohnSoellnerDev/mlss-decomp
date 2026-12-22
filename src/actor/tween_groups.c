@@ -1242,13 +1242,9 @@ void obj_set_child_table(struct GroupObj *obj)
  * loaded as that sprite's animation, hundreds on obj->unk8, tens on obj->unk4, ones on obj->unk0. */
 void obj_load_scaled_anims(struct GroupObj *obj, u32 value)
 {
-    s32 (*div)(s32, s32);
-    s32 (*mod)(s32, s32);
     s32 digit;
 
-    div = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
-    mod = MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424);
-    digit = div(mod(value, 1000), 100);
+    digit = DIV(MOD(value, 1000), 100);
     obj_load_record(obj->unk8->sprite, digit, 0, NULL, 0);
     digit = DIV(MOD(value, 100), 10);
     obj_load_record(obj->unk4->sprite, digit, 0, NULL, 0);

@@ -15,6 +15,7 @@
 #include "structs.h"
 #include "actor/actor_candidates.h"
 #include "battle/battle_display.h"
+#include "actor/actor_inline.h"
 #include "gfx/sprite_objects.h"
 #include "system/ram_routines.h"
 #include "gfx/sprite_list.h"
@@ -1167,7 +1168,6 @@ void state_figure_wait(struct TaskNode *owner)
 void state_figure_begin(struct TaskNode *owner)
 {
     struct Actor *obj = owner->obj;
-    u32 (*isqrt)(u32);
 
     gWorld->flags0B.bits.heroJumps = 1;
     if (obj->state != 0)
@@ -1177,8 +1177,7 @@ void state_figure_begin(struct TaskNode *owner)
         return;
     }
     set_slot_value(0x2B, -1);
-    isqrt = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt);
-    obj->dh = ((s32)isqrt(0xB37D29) - FIGURE_JUMP_GRAVITY) / 2;
+    obj->dh = jump_speed(32 << 8, FIGURE_JUMP_GRAVITY);
     if (obj == &gWorld->active->body)
     {
         sprite_set_action(obj, gWorld->active->body.flags77.bits.hitMario ? 5 : 0xA, 0, 0);

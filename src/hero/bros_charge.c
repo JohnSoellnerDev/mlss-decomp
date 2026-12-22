@@ -11,6 +11,7 @@
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
+#include "actor/actor_inline.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "hero/bros_charge.h"
@@ -32,13 +33,12 @@
 /*
  * Mario's jump after a random wait (slot PART_ID_MARIO of random_jump_dispatch_slot_random_jump):
  * switches to Mario's animation table (gAnim278), takes over his jumpScale, then crouches in a loop for 4-9 frames (random_jump_timer_arc_e) before
- * random_jump_start_jump_arc_e takes off. The arc starts (isqrt(0x689E40) - 0x58) / 2 above its base.
+ * random_jump_start_jump_arc_e takes off, 38 px high.
  * Returns 1 (handled).
  */
 u32 random_jump_a(struct Actor *obj)
 {
     s32 waitFrames;
-    s32 (*isqrt)(u32);
     struct BroStats *stats;
 
     obj->attack = gAnim278;
@@ -58,21 +58,19 @@ u32 random_jump_a(struct Actor *obj)
     {
         obj->state = random_jump_start_jump_arc_e;
     }
-    isqrt = (s32 (*)(u32))gMathRoutines; /* gMathRoutines starts with the integer square root */
-    obj->dh = (isqrt(0x00689E40) - 0x58) / 2;
+    obj->dh = jump_speed(38 << 8, 0x58);
     return 1;
 }
 
 /*
  * Luigi's jump after a random wait (slot PART_ID_LUIGI of random_jump_dispatch_slot_random_jump):
  * switches to Luigi's animation table (gAnim374), takes over his jumpScale, then crouches in a loop for 10-31 frames (random_jump_timer_arc_f) before
- * random_jump_start_jump_arc_f takes off. The arc starts (isqrt(0x559440) - 0x48) / 2 above its base.
+ * random_jump_start_jump_arc_f takes off, 38 px high.
  * Returns 1 (handled).
  */
 u32 random_jump_b(struct Actor *obj)
 {
     s32 waitFrames;
-    s32 (*isqrt)(u32);
     struct BroStats *stats;
 
     obj->attack = gAnim374;
@@ -92,8 +90,7 @@ u32 random_jump_b(struct Actor *obj)
     {
         obj->state = random_jump_start_jump_arc_f;
     }
-    isqrt = (s32 (*)(u32))gMathRoutines; /* gMathRoutines starts with the integer square root */
-    obj->dh = (isqrt(0x00559440) - 0x48) / 2;
+    obj->dh = jump_speed(38 << 8, 0x48);
     return 1;
 }
 
@@ -870,15 +867,12 @@ void finish_if_pose_visible_h(struct Actor *obj)
 
 /* Starts the jump of the hero in slot -1 (party entry 0; _b is entry 1): takes over his
    jumpScale, then waits a random 8-15 frames in action 4
-   (timer_start_jump_b) before charge_release_start_jump_arc_b jumps off at speed -0x58. dh gets
-   (sqrt(0x6E1E40) - 0x58) / 2, using the RAM copy of the square root routine. */
+   (timer_start_jump_b) before charge_release_start_jump_arc_b jumps off, 40 px high. */
 s32 hold_orbit_random_pause_jump_a(struct Actor *obj)
 {
     struct BroStats *stats;
     u32 delay;
     void (*next)(struct Actor *);
-    u32 (*sqrt)(u32);
-    s32 root;
 
     obj->attack = gAnim278;
     stats = &gParty->bros[PARTY_MARIO];
@@ -898,23 +892,18 @@ s32 hold_orbit_random_pause_jump_a(struct Actor *obj)
         next = charge_release_start_jump_arc_b;
     }
     obj->state = next;
-    sqrt = (u32 (*)(u32))gMathRoutines;
-    root = sqrt(0x006E1E40);
-    obj->dh = (root - 0x58) / 2;
+    obj->dh = jump_speed(40 << 8, 0x58);
     return 1;
 }
 
 /* Starts the jump of the hero in slot -2 (party entry 1; _a is entry 0): takes over his
    jumpScale, then waits a random 10-31 frames in action 4
-   (timer_start_jump_a) before charge_release_start_jump_arc_a jumps off at speed -0x48. dh gets
-   (sqrt(0x5A1440) - 0x48) / 2, using the RAM copy of the square root routine. */
+   (timer_start_jump_a) before charge_release_start_jump_arc_a jumps off, 40 px high. */
 s32 hold_orbit_random_pause_jump_b(struct Actor *obj)
 {
     struct BroStats *stats;
     u32 delay;
     void (*next)(struct Actor *);
-    u32 (*sqrt)(u32);
-    s32 root;
 
     obj->attack = gAnim374;
     stats = &gParty->bros[PARTY_LUIGI];
@@ -934,9 +923,7 @@ s32 hold_orbit_random_pause_jump_b(struct Actor *obj)
         next = charge_release_start_jump_arc_a;
     }
     obj->state = next;
-    sqrt = (u32 (*)(u32))gMathRoutines;
-    root = sqrt(0x005A1440);
-    obj->dh = (root - 0x48) / 2;
+    obj->dh = jump_speed(40 << 8, 0x48);
     return 1;
 }
 
@@ -2383,16 +2370,11 @@ u32 hold_decay_random_pause_jump_b(struct Actor *obj)
     return 1;
 }
 
-/* Starts the arc-a jump after a hold decays: clears switch 0x2B, sets the vertical speed to -0x48
-   and the height to (sqrt(0x5A1440) - 0x48) / 2, sets the pose to action 5 at SPRITE_LUIGI with mode 1,
-   and moves on to hold_decay_arc_rise_a. */
+/* Jumps off, 40 px high: plays sound 0x2B and the jump action and goes on with hold_decay_arc_rise_a. */
 void hold_decay_start_jump_arc_a(struct Actor *obj)
 {
-    s32 (*isqrt)(u32);
-
     set_slot_value(0x2B, -1);
-    isqrt = (s32 (*)(u32))gMathRoutines;
-    obj->dh = (isqrt(0x005A1440) - 0x48) / 2;
+    obj->dh = jump_speed(40 << 8, 0x48);
     obj->dhStep = -0x48;
     sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
     obj->sprite->flags.bits.mode = 1;
@@ -2410,16 +2392,11 @@ void hold_decay_jump_timer_arc_a(struct Actor *obj)
     }
 }
 
-/* Starts the arc-b jump after a hold decays: clears switch 0x2B, sets the vertical speed to -0x58
-   and the height to (sqrt(0x6E1E40) - 0x58) / 2, sets the pose to action 5 at 0x2000 with mode 1,
-   and moves on to hold_decay_arc_rise_b. */
+/* Jumps off, 40 px high: plays sound 0x2B and the jump action and goes on with hold_decay_arc_rise_b. */
 void hold_decay_start_jump_arc_b(struct Actor *obj)
 {
-    s32 (*isqrt)(u32);
-
     set_slot_value(0x2B, -1);
-    isqrt = (s32 (*)(u32))gMathRoutines;
-    obj->dh = (isqrt(0x006E1E40) - 0x58) / 2;
+    obj->dh = jump_speed(40 << 8, 0x58);
     obj->dhStep = -0x58;
     sprite_set_action(obj, HERO_JUMP, SPRITE_MARIO, 0);
     obj->sprite->flags.bits.mode = 1;
