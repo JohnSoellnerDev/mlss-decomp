@@ -449,8 +449,8 @@ void room_step(struct Room *obj)
         gSys.palMask = 0;
         if (obj->map != NULL)
             task_pause(&obj->map->task);
-        STORE_NEW(obj->fader, menu_obj_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagRoomFader, 0),
-                                            8, gHeapTagRoomFader, 8));
+        STORE_NEW(obj->fader, menu_obj_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagRoomFader, 0), 8,
+                                            gHeapTagRoomFader, 8));
         task_pause(&obj->fader->task);
         obj->task.state = ROOM_LOAD_MAP;
         break;
@@ -486,8 +486,7 @@ void room_step(struct Room *obj)
     case ROOM_WAIT_MAP:
         if (obj->map->phase != 0)
             break;
-        STORE_NEW(obj->ringWipe,
-                  ring_wipe_init(heap_new(sizeof(struct RingWipe), 0, gHeapTagRingWipe, 0)));
+        STORE_NEW(obj->ringWipe, ring_wipe_init(heap_new(sizeof(struct RingWipe), 0, gHeapTagRingWipe, 0)));
         field_map_get_layer_size(obj->map, 2, &obj->mapWidth, &obj->mapHeight);
         obj->task.state = ROOM_LOAD_SHARED_TILES;
         break;

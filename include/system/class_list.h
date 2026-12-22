@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-struct TransStep;
+struct CartStep;
 struct FieldObj;
 struct ObjList;
 struct BaseObj;
@@ -16,12 +16,12 @@ void bro_destroy(struct FieldObj *obj, u32 flags);
 void enemy_body_destroy(struct FieldObj *obj, u32 flags);
 void block_destroy(struct FieldObj *obj, u32 flags);
 void overlay_obj_destroy(struct FieldObj *obj, u32 flags);
-void noop_methods_e400(void);
-void noop_methods_e400_slot14(void);
-void class_e400_destroy(struct TransStep *step, u32 flags);
-void noop_methods_e920(void);
-void noop_methods_e920_slot14(void);
-void class_e920_destroy(struct TransStep *step, u32 flags);
+void cart_step_nop(void);
+void cart_step_run(void);
+void class_e400_destroy(struct CartStep *step, u32 flags);
+void old_cart_step_nop(void);
+void old_cart_step_run(void);
+void class_e920_destroy(struct CartStep *step, u32 flags);
 void effect_ground_child_destroy(struct EffectChild *child, u32 flags);
 struct ObjList *obj_list_init(struct ObjList *list);
 void obj_list_append(struct ObjList *list, struct BaseObj *obj);

@@ -173,9 +173,8 @@ void room_build_blocks(struct Room *room)
         case 0:
         case 0x20:
         case 0x40:
-            item =
-                block_init_from_map(heap_new(FIELD_OBJ_SIZE_WITH(FieldObjBlock), 1, gHeapTagMapBlock, 1),
-                                    block, blockId, -1, -1);
+            item = block_init_from_map(heap_new(FIELD_OBJ_SIZE_WITH(FieldObjBlock), 1, gHeapTagMapBlock, 1),
+                                       block, blockId, -1, -1);
             if ((type & 0x10) && item->u.block.hittable)
                 item->visible = 0;
             item->index = room->entryCount;

@@ -3,12 +3,12 @@
 
 #include "global.h"
 
-struct TransObj;
+struct CartObj;
 
 /* Walker object that follows hero A through its walk and jump states, and a tracker that matches the
  * hero's speed. */
 
-void obj_state_load_step(struct TransObj *obj);
-void obj_track_char_a(struct TransObj *obj);
+void cart_guide_animate(struct CartObj *obj);
+void cart_guide_follow_mario(struct CartObj *obj);
 
 #endif /* GUARD_SCENE_CHAR_WALKER_H */

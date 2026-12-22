@@ -1,23 +1,23 @@
-/* The leaper of the second transition scene, which jumps out of the water at hero A, and the battery that hops
+/* The leaper of the second transition scene, which jumps out of the water at Mario, and the battery that hops
  * on its spot. */
 
 #include "global.h"
 #include "struct/sprite.h"
-#include "struct/game_state.h"
+#include "struct/cart_game.h"
 #include "system/ram_routines.h"
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
 #include "actor/leaper.h"
 #include "scene/transition_scene.h"
 #include "globals.h"
-#include "struct/trans_obj.h"
+#include "struct/cart_obj.h"
 
-struct TransObj *trans_leaper_init(struct TransObj *obj, const struct TransSpawn *spawn, u16 kind)
+struct CartObj *cart_cheep_init(struct CartObj *obj, const struct CartSpawn *spawn, u16 kind)
 {
-    obj_init_from_record(obj, spawn);
-    obj->klass = &gTransitionClassE080;
+    cart_obj_init(obj, spawn);
+    obj->klass = &gCartCheepClass;
     obj->u.overlay.value = kind;
-    obj_create_sprite(obj, 0);
+    cart_obj_create_sprite(obj, 0);
     obj->sprite->oam.bits.objMode = 1;
     obj->u.overlay.sprite = sprite_new(4, 0x500A, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->u.overlay.sprite, 2, -1, NULL, 0);
@@ -33,64 +33,64 @@ struct TransObj *trans_leaper_init(struct TransObj *obj, const struct TransSpawn
 
 enum
 {
-    LEAPER_IDLE = 0,
-    LEAPER_SWAY = 1,
-    LEAPER_LEAP = 2,
+    CHEEP_IDLE = 0,
+    CHEEP_SWAY = 1,
+    CHEEP_LEAP = 2,
 };
 
-#define LEAPER_JUMP_SPEED -0x320
-/* How close (8.8 pixels) hero A comes from the left before it leaps. */
-#define LEAPER_TRIGGER_DIST 0x2800
+#define CHEEP_JUMP_SPEED -0x320
+/* How close (8.8 pixels) Mario comes from the left before it leaps. */
+#define CHEEP_TRIGGER_DIST 0x2800
 
-/* It sways below the surface until hero A is within 40 pixels, then leaps. The splash shows once. */
-u32 trans_leaper_update(struct TransObj *obj, u32 ctx, u16 gravity, u32 unused3, u8 msg)
+/* It sways below the surface until Mario is within 40 pixels, then leaps. The splash shows once. */
+u32 cart_cheep_update(struct CartObj *obj, u32 ctx, u16 gravity, u32 unused3, u8 msg)
 {
     u16 phase;
 
     switch (msg)
     {
-    case TRANS_MSG_ENTER:
+    case CART_MSG_ENTER:
         OBJ_CALL(obj, showSprite);
-        obj->state = LEAPER_SWAY;
+        obj->state = CHEEP_SWAY;
         break;
-    case TRANS_MSG_LEAVE:
+    case CART_MSG_LEAVE:
         OBJ_CALL(obj, hideSprite);
         obj->u.overlay.sprite->flags.bits.hidden = 1;
         break;
     default:
         switch (obj->state)
         {
-        case LEAPER_IDLE:
+        case CHEEP_IDLE:
             break;
-        case LEAPER_SWAY:
+        case CHEEP_SWAY:
             obj->pos.x += obj->speedX;
             phase = obj->accelX;
             obj->speedX = gCosineTable[(u8)phase] / 64 * 2 / 3;
             obj->accelX = (phase + 1) & 0xFF;
             if (obj->speedX > 0)
-                obj_get_sprite(obj)->oam.flip.x = 1;
+                cart_obj_get_sprite(obj)->oam.flip.x = 1;
             else
-                obj_get_sprite(obj)->oam.flip.x = 0;
-            if (gGamePtr->heroA->pos.x - obj->pos.x > -LEAPER_TRIGGER_DIST)
+                cart_obj_get_sprite(obj)->oam.flip.x = 0;
+            if (gCartGame->mario->pos.x - obj->pos.x > -CHEEP_TRIGGER_DIST)
             {
-                obj_set_sprite_kind(obj, 0x35);
+                cart_obj_set_anim(obj, 0x35);
                 obj->accelX = 0;
                 obj->accelY = 0;
-                obj->speedY = LEAPER_JUMP_SPEED;
+                obj->speedY = CHEEP_JUMP_SPEED;
                 obj->speedX = 0;
-                obj->state = LEAPER_LEAP;
+                obj->state = CHEEP_LEAP;
             }
             break;
-        case LEAPER_LEAP:
-            trans_obj_fall(obj, gravity);
+        case CHEEP_LEAP:
+            cart_obj_fall(obj, gravity);
             if (obj->speedY > 0)
             {
-                obj_get_sprite(obj)->priority.bits.prio0 = 2;
-                obj_get_sprite(obj)->priority.bits.prio1 = 2;
-                obj_get_sprite(obj)->priority.bits.prio2 = 2;
-                obj_get_sprite(obj)->priority.bits.prio3 = 2;
+                cart_obj_get_sprite(obj)->priority.bits.prio0 = 2;
+                cart_obj_get_sprite(obj)->priority.bits.prio1 = 2;
+                cart_obj_get_sprite(obj)->priority.bits.prio2 = 2;
+                cart_obj_get_sprite(obj)->priority.bits.prio3 = 2;
             }
-            else if ((obj->pos.y >> 8) < gIrisHblankBuf->surfaceY)
+            else if ((obj->pos.y >> 8) < gCartLines->surfaceY)
             {
                 if ((((u8)obj->u.overlay.value ^ 1) & 1) != 0)
                 {
@@ -103,15 +103,15 @@ u32 trans_leaper_update(struct TransObj *obj, u32 ctx, u16 gravity, u32 unused3,
                     obj->u.overlay.sprite->flags.bits.hidden = 1;
                 }
             }
-            if (gGamePtr->heroA->pos.x - obj->pos.x > 0)
-                obj_get_sprite(obj)->oam.flip.x = 1;
+            if (gCartGame->mario->pos.x - obj->pos.x > 0)
+                cart_obj_get_sprite(obj)->oam.flip.x = 1;
             else
-                obj_get_sprite(obj)->oam.flip.x = 0;
+                cart_obj_get_sprite(obj)->oam.flip.x = 0;
             break;
         }
         break;
     }
-    return TRANS_KEEP;
+    return CART_OBJ_KEEP;
 }
 
 #define BATTERY_JUMP_SPEED -0x1F4
@@ -123,32 +123,32 @@ enum
     BATTERY_LEFT = 2,
 };
 
-u32 trans_battery_update(struct TransObj *obj, u32 unused1, u16 gravity, u32 unused3, u8 msg)
+u32 cart_battery_update(struct CartObj *obj, u32 unused1, u16 gravity, u32 unused3, u8 msg)
 {
     switch (msg)
     {
-    case TRANS_MSG_ENTER:
+    case CART_MSG_ENTER:
         OBJ_CALL(obj, showSprite);
         obj->speedY = BATTERY_JUMP_SPEED;
         obj->state = BATTERY_HOP;
         break;
-    case TRANS_MSG_LEAVE:
+    case CART_MSG_LEAVE:
         OBJ_CALL(obj, hideSprite);
         obj->state = BATTERY_LEFT;
         break;
-    case TRANS_MSG_HURT:
+    case CART_MSG_HURT:
         break;
     default:
         if (obj->state == BATTERY_HOP)
         {
-            trans_obj_fall(obj, gravity);
-            if (obj->pos.y > obj->u.hopper.home.y)
+            cart_obj_fall(obj, gravity);
+            if (obj->pos.y > obj->u.battery.home.y)
             {
-                obj->pos = obj->u.hopper.home;
+                obj->pos = obj->u.battery.home;
                 obj->speedY = BATTERY_JUMP_SPEED;
             }
         }
         break;
     }
-    return TRANS_KEEP;
+    return CART_OBJ_KEEP;
 }

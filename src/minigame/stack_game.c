@@ -1628,7 +1628,7 @@ void obj_destroy_parts(struct StackGame *game, u32 flags)
     }
     if (game->objs != NULL)
         MINI_OBJ_DELETE(game->objs);
-    obj_run_callbacks();
+    minigame_free_sprites();
     task_resume(game->task.parent);
     timer_destroy(&game->timer, 2);
     task_remove(&game->task, flags);

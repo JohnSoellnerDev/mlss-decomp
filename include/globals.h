@@ -20,7 +20,7 @@ struct SaveFile;
 struct BattleEntry;
 struct BattleWork;
 struct EepromType;
-struct GameState;
+struct CartGame;
 struct IoShadow;
 struct OamNode;
 struct ObjListHead;
@@ -79,9 +79,9 @@ extern struct Party *gParty; /* the party block: the bros' records, money, items
 /* the two sprite records in the party block (gParty->sprites) */
 extern struct PartySpriteRec *gPartySpriteRecs;
 extern struct SaveFile *gSaveFile;
-extern struct GameMode gGameMode;
-extern struct IrisBuf *gIrisHblankBuf;
-extern struct GameState *gGamePtr;
+extern struct CartMode gCartMode;
+extern struct CartLines *gCartLines;
+extern struct CartGame *gCartGame;
 extern const struct EepromType *gEepromType;
 
 /* ROM tables and data */
@@ -92,9 +92,9 @@ extern u8 rle_row_draw_routine[];
 extern u8 var_block_routine[];
 extern u8 tile_shift_copy[];
 extern u8 menu_obj_routine[];
-extern const u8 gSceneBgGfxPack[];
-extern const u16 gScenePaletteA[];
-extern const u8 gSceneTilemap[];
+extern const u8 gCartTilesPack[];
+extern const u16 gCartPalette[];
+extern const u8 gCartDarknessMap[];
 extern const u8 gPairContactActionTable[];
 extern u8 iwram_overlay[];
 extern u8 iwram_text_routine_1[];
@@ -172,7 +172,7 @@ extern const u8 gRoomSpriteTaskClass[];
 extern const u8 gBattleMapClass[];
 extern const u8 gWindowChildClass[];
 extern const u8 gSubCallbacks[];
-extern const u8 gSceneDisplayClass[];
+extern const u8 gCartDrawTaskClass[];
 extern const struct BaseObjClass gBaseObjClass;
 extern const u8 gClassScene[];
 extern const u8 gClassTask[];

@@ -1,7 +1,7 @@
-/* The walker and the flyer, two enemies of the second transition scene that go for hero A. */
+/* The walker and the flyer, two enemies of the second transition scene that go for Mario. */
 
 #include "global.h"
-#include "struct/game_state.h"
+#include "struct/cart_game.h"
 #include "scene/transition_scene.h"
 #include "scene/transition_states.h"
 #include "scene/scene_setup.h"
@@ -10,65 +10,65 @@
 #include "globals.h"
 #include "actor/hero_chasers.h"
 #include "struct/sprite.h"
-#include "struct/trans_obj.h"
+#include "struct/cart_obj.h"
 
-enum WalkerState
+enum GroundBatState
 {
-    WALKER_GONE,
-    WALKER_KNOCKED, /* flies away from hero A */
-    WALKER_STUNNED,
-    WALKER_HANG,
-    WALKER_FALL,
-    WALKER_GLIDE, /* over the floor at hero A */
-    WALKER_DONE,
+    GROUND_BAT_GONE,
+    GROUND_BAT_KNOCKED, /* flies away from Mario */
+    GROUND_BAT_STUNNED,
+    GROUND_BAT_HANG,
+    GROUND_BAT_FALL,
+    GROUND_BAT_GLIDE, /* over the floor at Mario */
+    GROUND_BAT_DONE,
 };
 
-/* It hangs and swings until hero A is near, drops to the floor and glides at him. In the light it is stunned,
+/* It hangs and swings until Mario is near, drops to the floor and glides at him. In the light it is stunned,
  * then flies away. Returns 1 when it is gone. */
-u32 trans_walker_update(struct TransObj *obj, void *view, u16 gravity, u32 unused, u32 msg)
+u32 cart_ground_bat_update(struct CartObj *obj, void *view, u16 gravity, u32 unused, u32 msg)
 {
     register u32 grav asm("r8") = gravity;
 
     switch ((u8)msg)
     {
-    case TRANS_MSG_ENTER:
+    case CART_MSG_ENTER:
         OBJ_CALL(obj, showSprite);
-        obj->state = WALKER_HANG;
+        obj->state = GROUND_BAT_HANG;
         break;
-    case TRANS_MSG_LEAVE:
+    case CART_MSG_LEAVE:
         OBJ_CALL(obj, hideSprite);
         obj->pos.y = -0xA0;
-        obj->state = WALKER_DONE;
+        obj->state = GROUND_BAT_DONE;
         break;
     default:
-        if (obj->state == WALKER_GONE)
+        if (obj->state == GROUND_BAT_GONE)
             break;
-        if (obj->state == WALKER_HANG)
+        if (obj->state == GROUND_BAT_HANG)
         {
             MOVER_SWING(obj);
             if (obj->variant == 1)
             {
-                if (obj->pos.x - gGamePtr->heroA->pos.x <= 0xB3FF)
-                    trans_walker_start_fall(obj, (s16)grav);
+                if (obj->pos.x - gCartGame->mario->pos.x <= 0xB3FF)
+                    cart_ground_bat_dive(obj, (s16)grav);
             }
-            else if (obj->pos.x - gGamePtr->heroA->pos.x < 0)
+            else if (obj->pos.x - gCartGame->mario->pos.x < 0)
             {
-                trans_walker_start_fall(obj, (s16)grav);
+                cart_ground_bat_dive(obj, (s16)grav);
             }
         }
-        else if (obj->state == WALKER_STUNNED)
+        else if (obj->state == GROUND_BAT_STUNNED)
         {
             if ((s16)--obj->u.mover.timer < 0)
             {
-                if (obj->pos.x > gGamePtr->heroA->pos.x)
+                if (obj->pos.x > gCartGame->mario->pos.x)
                     obj->speedX = 0x200;
                 else
                     obj->speedX = -0x200;
                 obj->speedY = 0;
-                obj->state = WALKER_KNOCKED;
+                obj->state = GROUND_BAT_KNOCKED;
             }
         }
-        else if (obj->state == WALKER_KNOCKED)
+        else if (obj->state == GROUND_BAT_KNOCKED)
         {
             s32 y;
             s32 fall;
@@ -80,48 +80,48 @@ u32 trans_walker_update(struct TransObj *obj, void *view, u16 gravity, u32 unuse
             obj->speedY += fall;
             obj->pos.x += obj->speedX;
             obj->pos.y = y + obj->speedY;
-            if ((obj->flags & TRANS_OBJ_NEAR_SCREEN) == 0)
+            if ((obj->flags & CART_OBJ_NEAR_SCREEN) == 0)
             {
                 obj->pos.x = 0;
-                obj->state = WALKER_DONE;
+                obj->state = GROUND_BAT_DONE;
             }
         }
-        else if (obj->state == WALKER_FALL)
+        else if (obj->state == GROUND_BAT_FALL)
         {
-            if (obj_point_in_iris(gGamePtr->light, &obj->pos, &gGamePtr->heroA->pos) != 0)
+            if (cart_light_hits(gCartGame->light, &obj->pos, &gCartGame->mario->pos) != 0)
             {
-                trans_walker_stun(obj);
+                cart_ground_bat_stun(obj);
             }
             else
             {
-                if (obj_get_sprite(obj) != NULL)
+                if (cart_obj_get_sprite(obj) != NULL)
                 {
-                    obj_set_sprite_kind(obj, 4);
-                    if (obj->pos.x > gGamePtr->heroA->pos.x)
-                        obj_get_sprite(obj)->oam.flip.x = 0;
+                    cart_obj_set_anim(obj, 4);
+                    if (obj->pos.x > gCartGame->mario->pos.x)
+                        cart_obj_get_sprite(obj)->oam.flip.x = 0;
                     else
-                        obj_get_sprite(obj)->oam.flip.x = 1;
+                        cart_obj_get_sprite(obj)->oam.flip.x = 1;
                 }
-                obj_get_sprite(obj)->rotation = 0;
-                trans_obj_fall(obj, grav);
+                cart_obj_get_sprite(obj)->rotation = 0;
+                cart_obj_fall(obj, grav);
                 if (obj->pos.y >= (tile_ring_ground_y(view, obj->pos.x) << 8) - 0x1000)
                 {
-                    if (obj->pos.x > gGamePtr->heroA->pos.x)
+                    if (obj->pos.x > gCartGame->mario->pos.x)
                         obj->speedX = -0x190;
                     else
                         obj->speedX = 0x190;
                     obj->speedY = 0;
-                    obj->state = WALKER_GLIDE;
+                    obj->state = GROUND_BAT_GLIDE;
                 }
             }
             obj->u.mover.phase += 4;
             obj->pos.y += MOVER_BOB(obj);
         }
-        else if (obj->state == WALKER_GLIDE)
+        else if (obj->state == GROUND_BAT_GLIDE)
         {
-            if (obj_point_in_iris(gGamePtr->light, &obj->pos, &gGamePtr->heroA->pos) != 0)
+            if (cart_light_hits(gCartGame->light, &obj->pos, &gCartGame->mario->pos) != 0)
             {
-                trans_walker_stun(obj);
+                cart_ground_bat_stun(obj);
             }
             else
             {
@@ -135,14 +135,14 @@ u32 trans_walker_update(struct TransObj *obj, void *view, u16 gravity, u32 unuse
                 obj->speedY += fall;
                 obj->pos.x += obj->speedX;
                 obj->pos.y = y + obj->speedY;
-                if ((obj->flags & TRANS_OBJ_NEAR_SCREEN) == 0)
+                if ((obj->flags & CART_OBJ_NEAR_SCREEN) == 0)
                 {
                     obj->pos.x = 0;
-                    obj->state = WALKER_DONE;
+                    obj->state = GROUND_BAT_DONE;
                 }
             }
         }
-        else if (obj->state == WALKER_DONE)
+        else if (obj->state == GROUND_BAT_DONE)
         {
             obj->pos.y = -100;
             return 1;
@@ -152,68 +152,68 @@ u32 trans_walker_update(struct TransObj *obj, void *view, u16 gravity, u32 unuse
     return 0;
 }
 
-enum FlyerState
+enum HomingBatState
 {
-    FLYER_GONE,
-    FLYER_CHASE,
-    FLYER_WAIT,
-    FLYER_KNOCKED,
-    FLYER_STUNNED,
-    FLYER_DONE,
+    HOMING_BAT_GONE,
+    HOMING_BAT_CHASE,
+    HOMING_BAT_WAIT,
+    HOMING_BAT_KNOCKED,
+    HOMING_BAT_STUNNED,
+    HOMING_BAT_DONE,
 };
 
-static inline void trans_flyer_start_chase(struct TransObj *obj)
+static inline void cart_homing_bat_start_chase(struct CartObj *obj)
 {
     obj->accelX = 0x4000;
-    obj_set_sprite_kind(obj, 4);
-    obj_get_sprite(obj)->rotation = 0;
-    obj->state = FLYER_CHASE;
+    cart_obj_set_anim(obj, 4);
+    cart_obj_get_sprite(obj)->rotation = 0;
+    obj->state = HOMING_BAT_CHASE;
 }
 
-/* It hangs and swings until hero A is near, then turns towards him as it flies. In the light it is stunned,
+/* It hangs and swings until Mario is near, then turns towards him as it flies. In the light it is stunned,
  * then flies away. Returns 1 when it is gone. */
-u32 trans_flyer_update(struct TransObj *obj, u32 ctx, u16 gravity, s32 *view, u8 msg)
+u32 cart_homing_bat_update(struct CartObj *obj, u32 ctx, u16 gravity, s32 *view, u8 msg)
 {
     s32 angle;
 
     switch (msg)
     {
-    case TRANS_MSG_ENTER:
+    case CART_MSG_ENTER:
         OBJ_CALL(obj, showSprite);
         break;
-    case TRANS_MSG_LEAVE:
+    case CART_MSG_LEAVE:
         OBJ_CALL(obj, hideSprite);
-        obj->state = FLYER_DONE;
+        obj->state = HOMING_BAT_DONE;
         break;
-    case TRANS_MSG_LIT:
+    case CART_MSG_LIT:
         break;
     default:
         switch (obj->state)
         {
-        case FLYER_GONE:
+        case HOMING_BAT_GONE:
             break;
-        case FLYER_WAIT:
+        case HOMING_BAT_WAIT:
             if (obj->variant == 0)
             {
-                if (obj->pos.x - gGamePtr->heroA->pos.x < -0x3200)
+                if (obj->pos.x - gCartGame->mario->pos.x < -0x3200)
                 {
-                    trans_flyer_start_chase(obj);
+                    cart_homing_bat_start_chase(obj);
                 }
                 else
                 {
                     MOVER_SWING(obj);
                 }
             }
-            else if (obj->pos.x - gGamePtr->heroA->pos.x < 0x6400)
+            else if (obj->pos.x - gCartGame->mario->pos.x < 0x6400)
             {
-                trans_flyer_start_chase(obj);
+                cart_homing_bat_start_chase(obj);
             }
             else
             {
                 MOVER_SWING(obj);
             }
             break;
-        case FLYER_CHASE:
+        case HOMING_BAT_CHASE:
         {
             s32 dx;
             s32 bobY;
@@ -223,10 +223,10 @@ u32 trans_flyer_update(struct TransObj *obj, u32 ctx, u16 gravity, s32 *view, u8
             obj->u.mover.phase += 2;
             bobY = obj->pos.y + MOVER_BOB(obj);
             obj->pos.y = bobY;
-            /* turn towards a point 32 px below hero A, both angles wrapped to -127..127 */
-            dx = gGamePtr->heroA->pos.x - obj->pos.x;
+            /* turn towards a point 32 px below Mario, both angles wrapped to -127..127 */
+            dx = gCartGame->mario->pos.x - obj->pos.x;
             bobY += 0x2000;
-            angle = atan2_angle(dx, gGamePtr->heroA->pos.y - bobY);
+            angle = atan2_angle(dx, gCartGame->mario->pos.y - bobY);
             if (angle > 0x7F)
                 angle -= 0x100;
             else if (angle < -0x7F)
@@ -242,51 +242,51 @@ u32 trans_flyer_update(struct TransObj *obj, u32 ctx, u16 gravity, s32 *view, u8
                 obj->accelX -= 0x96;
             obj->speedX = gCosineTable[obj->accelX >> 8] / 64;
             obj->speedY = gSineTable[obj->accelX >> 8] / 64;
-            /* face hero A */
-            if (obj->pos.x - gGamePtr->heroA->pos.x > 0)
-                obj_get_sprite(obj)->oam.flip.x = 0;
+            /* face Mario */
+            if (obj->pos.x - gCartGame->mario->pos.x > 0)
+                cart_obj_get_sprite(obj)->oam.flip.x = 0;
             else
-                obj_get_sprite(obj)->oam.flip.x = 1;
-            if (obj_point_in_iris(gGamePtr->light, &obj->pos, &gGamePtr->heroA->pos) != 0)
-                trans_flyer_stun(obj);
-            if ((obj->flags & TRANS_OBJ_NEAR_SCREEN) == 0)
+                cart_obj_get_sprite(obj)->oam.flip.x = 1;
+            if (cart_light_hits(gCartGame->light, &obj->pos, &gCartGame->mario->pos) != 0)
+                cart_homing_bat_stun(obj);
+            if ((obj->flags & CART_OBJ_NEAR_SCREEN) == 0)
             {
                 obj->pos.x = 0;
-                obj->state = FLYER_DONE;
+                obj->state = HOMING_BAT_DONE;
             }
             break;
         }
-        case FLYER_STUNNED:
+        case HOMING_BAT_STUNNED:
             if ((s16)--obj->u.mover.timer <= 0)
             {
-                /* 2 px a frame away from hero A */
-                if (obj->pos.x > gGamePtr->heroA->pos.x)
+                /* 2 px a frame away from Mario */
+                if (obj->pos.x > gCartGame->mario->pos.x)
                     obj->speedX = 0x200;
                 else
                     obj->speedX = -0x200;
                 obj->accelX = 0;
                 obj->speedY = 0;
-                if (obj_get_sprite(obj) != NULL)
+                if (cart_obj_get_sprite(obj) != NULL)
                 {
-                    obj_set_sprite_kind(obj, 1);
-                    obj_get_sprite(obj)->rotation = 0;
+                    cart_obj_set_anim(obj, 1);
+                    cart_obj_get_sprite(obj)->rotation = 0;
                 }
-                obj->state = FLYER_KNOCKED;
+                obj->state = HOMING_BAT_KNOCKED;
             }
             break;
-        case FLYER_KNOCKED:
-            trans_obj_fall(obj, gravity);
+        case HOMING_BAT_KNOCKED:
+            cart_obj_fall(obj, gravity);
             /* gone once it is more than 256 px left of the view or 300 px right of it */
             if (obj->pos.x - *view < -0x10000 || obj->pos.x - *view > 0x12C00)
             {
                 obj->pos.x = 0;
-                obj->state = FLYER_GONE;
+                obj->state = HOMING_BAT_GONE;
                 return 1;
             }
             obj->u.mover.phase += 4;
             obj->pos.y += MOVER_BOB(obj);
             break;
-        case FLYER_DONE:
+        case HOMING_BAT_DONE:
             obj->pos.x = 0;
             return 1;
         }

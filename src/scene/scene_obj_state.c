@@ -44,7 +44,7 @@ void room_start_minigame(struct Room *obj)
     set_irq_callback(2, NULL);
     obj->task.state = ROOM_LOAD_TEXT;
     QUEUE_UNPACKING();
-    scene_setup(obj->minigame);
+    minigame_start(obj->minigame);
     obj->minigame = NO_MINIGAME;
 }
 

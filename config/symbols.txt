@@ -165,11 +165,11 @@
 03001008 gStatusScrollObj ram
 0300100C gBandSlideCounter ram
 0300100E gBandSlideState ram
-03001010 gGameMode ram
-03001014 gIrisHblankBuf ram
-03001018 gGamePtr ram
-0300101C gHblankTablePtr ram
-03001020 gHblankFxState ram
+03001010 gCartMode ram
+03001014 gCartLines ram
+03001018 gCartGame ram
+0300101C gOldCartLines ram
+03001020 gOldCartGame ram
 03001024 gEffectScene ram
 03001028 gLerpRandSeed ram
 0300102C gScriptGates ram
@@ -291,10 +291,10 @@
 08002A84 span_fill_rows arm
 08002BE8 gFillRectHelperRoutine data
 08002C28 frame_9slice_tiles arm dup=frame_9slice_tiles_routine
-08002D2C gSceneBgGfxPack data size=A0E4
-0800CE10 gScenePaletteA data size=200
-0800D010 gScenePaletteB data size=200
-0800D210 gSceneTilemap data size=1000
+08002D2C gCartTilesPack data size=A0E4
+0800CE10 gCartPalette data size=200
+0800D010 gCartPaletteBright data size=200
+0800D210 gCartDarknessMap data size=1000
 0800E210 gPairContactActionTable data size=528C
 0801349C gPartShapeRow00 data size=4A0
 0801393C gPartShapeRow02 data size=A10
@@ -5673,347 +5673,347 @@
 081515B0 gunner_shot_drop thumb
 081515F4 gunner_shot_fly thumb
 08151618 gunner_shot_roll thumb
-08151664 scene_setup thumb
-081517F0 store_byte_base_53c thumb
+08151664 minigame_start thumb
+081517F0 save_set_minigame_byte thumb
 08151808 game_var_read thumb
 08151824 game_var_write thumb
-08151840 obj_run_callbacks thumb
-0815184C obj_init_table thumb
-081518D0 cam_update thumb
-08151994 obj_place_on_screen thumb
-08151A70 obj_build_iris_rows thumb
-08151BD0 obj_set_flag_08 thumb
-08151BF0 obj_set_behavior_table thumb
-08151BF4 obj_get_base thumb
-08151BF8 obj_set_value_steps thumb
-08151C1C call_zeroed_arg_block thumb
-08151C34 obj_clear_flag_01 thumb
-08151C40 obj_set_flag_01 thumb
-08151C4C obj_set_vy_if_free thumb
-08151C68 obj_point_in_iris thumb
-08151CC8 obj_set_iris thumb
-08151D04 obj_ofs_addr thumb
-08151D08 obj_apply_flag_offsets thumb
-08151D68 obj_destroy_iris thumb
-08151D98 sync_script_vars thumb
-08151E6C hblank_iris_window thumb
-08151F60 hitboxes_overlap thumb
-08151FEC scene_init_display thumb
-08152458 scene_teardown thumb
-08152560 scene_build_state thumb
-081529C4 scene_release_objects thumb
-08152AE4 transition_scene_update thumb
-08153308 game_update_camera thumb
-081533D0 game_clamp_camera thumb
-08153458 obj_create thumb
-081536D8 game_set_chars_active thumb
-08153754 scene_update_screen thumb
-081539FC obj_mode_switch thumb
-08153AF8 obj_tick_state thumb
-08153DF0 obj_mode_step thumb
-08153FB8 obj_mode_step_alt thumb
-0815410C trans_walker_update thumb
-08154490 trans_flyer_update thumb
-08154818 trans_coin_update thumb
-08154AD8 trans_other_coin_update thumb
-08154D64 trans_light_chaser_init thumb
-08154E38 trans_light_chaser_update thumb
-081550E4 trans_sign_init thumb
-08155228 trans_sign_update thumb
-0815539C trans_leaper_init thumb
-08155494 trans_leaper_update thumb
-081556A8 trans_battery_update thumb
-08155758 obj_state_load_step thumb
-081558B4 obj_track_char_a thumb
-0815592C obj_create_digits thumb
-08155A10 obj_shake_or_countdown thumb
-08155AA4 obj_anim_fall_step thumb
-08155B40 obj_create_sprite_record thumb
-08155C18 transition_setup_scene thumb
-08155E7C transition_step_a thumb
-081560F0 transition_states_transition_step_b thumb
-08156520 obj_step_ddf00 thumb
-081581B8 transition_states_obj_init_scan_pool thumb
-081582AC transition_state_step thumb
-081586F0 transition_step_c thumb
-08158AE4 transition_states_transition_step_d thumb
-08158E9C transition_states_obj_destroy thumb
-08158EE0 obj_init_alloc thumb
-08158F40 obj_update_scroll thumb
-08158F7C obj_is_ready thumb
-08158F94 obj_init_find_type13 thumb
-08159018 obj_init_basic thumb
-08159034 obj_reset_e400 thumb
-08159044 obj_release_child thumb
-08159068 obj_init_timer thumb
-081590A0 obj_update_digits thumb
-0815910C obj_clear_field20 thumb
-08159114 obj_add_value thumb
-08159150 obj_get_value thumb
-08159158 obj_set_value thumb
-08159178 obj_release_all thumb
-081591B0 transition_states_obj_move_step thumb
-08159244 obj_byte24_is_zero thumb
-08159258 obj_init_timed_state thumb
-08159298 set_class_df80 thumb
-081592AC set_class_df80_ex thumb
-081592D8 transition_states_obj_move_step_b thumb
-08159360 set_class_dfc0 thumb
-08159374 set_class_dfc0_ex thumb
-0815939C stub_nop_0815939C thumb
-081593A0 obj_dispatch_mode thumb
-081593E4 set_class_e040 thumb
-081593F8 set_class_e040_ex thumb
-08159420 set_class_e000 thumb
-08159434 set_class_e000_ex thumb
-08159464 obj_sync_sprite_scroll thumb
-0815949C set_class_e080 thumb
-081594B0 obj_mode_update thumb
-08159544 set_class_e0c0 thumb
-08159558 set_class_e0c0_ex thumb
-08159580 transition_states_obj_sync_sprite_pos thumb
-081595AC set_class_e100 thumb
-081595D8 obj_phase_update thumb
-08159650 set_class_e140 thumb
-08159664 set_class_e140_ex thumb
-0815968C obj_scroll_recycle thumb
-081596CC transition_states_obj_setup_sprites thumb
-08159710 set_class_e300 thumb
-08159724 set_class_e300_ex thumb
-08159764 stub_return_zero_08159764 thumb
-08159768 set_class_e340 thumb
-0815977C obj_set_class_e340_val thumb
-0815979C set_class_e380 thumb
-081597D0 obj_prepare_a thumb
-081597DC set_class_e180 thumb
-081597F0 set_class_e180_ex thumb
-08159818 transition_states_obj_prepare_b thumb
-08159824 set_class_e1c0 thumb
-08159838 set_class_e1c0_ex thumb
-08159868 trans_flyer_stun thumb
-08159898 obj_setup_e200 thumb
-081598AC obj_create_e200 thumb
-081598E0 trans_walker_start_fall thumb
-08159904 trans_walker_stun thumb
-08159934 obj_setup_e240 thumb
-08159948 obj_create_e240_random thumb
-08159990 obj_init_from_pair_a thumb
-081599AC obj_update_sub_pos_e280 thumb
-081599D8 obj_create_sprite_c0 thumb
-081599FC obj_reset_e280 thumb
-08159A28 obj_create_e280 thumb
-08159A98 obj_init_from_pair_b thumb
-08159AB4 obj_update_sub_pos_e2c0 thumb
-08159AE0 obj_reset_e2c0 thumb
-08159B0C obj_create_e2c0 thumb
-08159B80 obj_set_mode_flag25_de thumb
-08159BA4 obj_set_mode_flag25_bc thumb
-08159BC8 obj_update_pos_e3c0 thumb
-08159BE8 obj_set_flag36_bit11 thumb
-08159C0C obj_pos_less_than_limit thumb
-08159C20 obj_copy_pair thumb
-08159C30 obj_clear_state_flags thumb
-08159C58 obj_clear_offset_14 thumb
-08159C60 obj_set_char_offset thumb
-08159CB8 obj_init_value_9 thumb
-08159CD8 obj_update_view_pos thumb
-08159D14 obj_step_by_speed thumb
-08159D20 obj_clamp_value_8 thumb
-08159D34 obj_teardown_e3c0 thumb
-08159D70 obj_create_e3c0 thumb
-08159DA8 game_countdown_1f2a thumb
-08159DD0 game_set_1f28 thumb
-08159E04 set_win_blend_shadow thumb
-08159E80 store_at_1cac thumb
-08159E8C pool_find_kind2 thumb
-08159F18 pool_find_by_kind thumb
-08159F78 pool_spawn_from_record thumb
-08159FF0 pool_first_free_slot thumb
-0815A054 transition_place_camera_obj thumb
-0815A0A0 transition_end_check thumb
-0815A0D4 irq_hblank_line thumb
-0815A134 irq_copy_tilemaps thumb
-0815A19C obj_set_class_de90 thumb
-0815A1B8 stub_nop_0815a1b8 thumb
-0815A1BC stub_nop_0815a1bc thumb
-0815A1C0 obj_free_ddec0 thumb
-0815A1E0 obj_set_class_dec0 thumb
-0815A1FC stub_nop_0815a1fc thumb
-0815A200 obj_free_ddee0 thumb
-0815A220 stub_nop_0815a220 thumb
-0815A224 obj_free_ddf00 thumb
-0815A244 stub_nop_0815a244 thumb
-0815A248 obj_free_ddf20 thumb
-0815A268 obj_set_class_df20 thumb
-0815A284 stub_nop_0815a284 thumb
-0815A288 obj_free_ddf40 thumb
-0815A2A8 stub_nop_0815a2a8 thumb
-0815A2AC obj_free_ddf60 thumb
-0815A2CC obj_init_class_df60 thumb
-0815A2E4 obj_init_ext_fields thumb
-0815A444 cam_pan_by_keys thumb
-0815A4BC cam_scroll_anim thumb
-0815A52C cam_follow_target thumb
-0815A648 cam_build_line_table thumb
-0815A74C cam_set_factor thumb
-0815A758 cam_start_scroll_to thumb
-0815A790 call_zeroed_arg_block_b thumb
-0815A7A8 obj_clear_halfword_528_bit0 thumb
-0815A7BC cam_enable_scroll thumb
-0815A7CC cam_start_wobble thumb
-0815A7E4 cam_target_within_range thumb
-0815A860 cam_setup_relative thumb
-0815A8A8 stub_nop_0815a8a8 thumb
-0815A8AC cam_free thumb
-0815A8D8 bg_update_wave thumb
-0815AA20 irq_hblank_fx_bg thumb
-0815AAF4 irq_hblank_fx_blend thumb
-0815AC04 obj_overlap_box thumb
-0815AC90 transition_scene_init thumb
-0815B0D0 transition_exit thumb
-0815B1DC scene_init_objects thumb
-0815B418 scene_free_objects thumb
-0815B520 transition_scene_step thumb
-0815BDF0 camera_follow_chars thumb
-0815BEA0 obj_spawn_by_kind thumb
-0815C100 update_bg_scroll_shadows thumb
-0815C26C obj_command thumb
-0815C398 obj_step_by_state thumb
-0815C668 set_class_e7e0_ex thumb
-0815C798 obj_cmd_follow_a thumb
-0815C994 set_class_e7a0_ex thumb
-0815CA80 obj_cmd_follow_b thumb
-0815CBDC obj_cmd_approach_char thumb
-0815CF08 obj_cmd_seek_char thumb
-0815D224 obj_cmd_motion thumb
-0815D4A8 obj_cmd_move_spawn thumb
-0815D734 obj_init_e8a0 thumb
-0815D7FC obj_cmd_home thumb
-0815DAA8 obj_init_e620 thumb
-0815DBBC obj_cmd_follow thumb
-0815DDC8 obj_cmd_fly thumb
-0815DF74 obj_cmd_drop thumb
-0815E024 sprite_group4_init thumb
-0815E130 obj_update_sprites_e130 thumb
-0815E288 sprite_group5_init thumb
-0815E3D0 sprite_group5_update thumb
-0815E4A0 obj_create_group_e4a0 thumb
-0815E620 obj_anim_e620 thumb
-0815E714 obj_create_group_e714 thumb
-0815E7C8 obj_timer_e7c8 thumb
-0815E890 obj_create_group_e890 thumb
-0815EA04 obj_timer_ea04 thumb
-0815EADC transition_setup thumb
-0815EC78 transition_children_transition_step_b thumb
-0815EF5C transition_spawn_child thumb
-0815EFE8 transition_children_obj_init_scan_pool thumb
-0815F120 transition_children_transition_step_d thumb
-0815F484 transition_step_e thumb
-0815F834 obj_init_e4a0 thumb
-0815F850 obj_reset_e920 thumb
-0815F860 obj_free_slots_flag thumb
-0815F8AC obj_free_ptr_fields_d thumb
-0815F914 obj_release_children_9 thumb
-0815F98C obj_free_ptr_fields_a thumb
-0815F9B8 obj_release_children_5 thumb
-0815FA08 obj_free_ptr_fields_b thumb
-0815FA34 obj_free_ptr_fields_c thumb
-0815FA84 obj_set_child_flag20 thumb
-0815FA94 obj_step_pos18 thumb
-0815FAD4 obj_get_pos18 thumb
-0815FADC obj_store_nonneg_u16_18 thumb
-0815FAF0 obj_release_children_4 thumb
-0815FB30 obj_move_dispatch thumb
-0815FBB8 set_class_e4e0 thumb
-0815FBCC set_class_e4e0_ex thumb
-0815FBF4 stub_nop_0815fbf4 thumb
-0815FBF8 transition_children_obj_dispatch_by_mode thumb
-0815FC3C set_class_e560 thumb
-0815FC50 set_class_e560_ex thumb
-0815FC78 set_class_e520 thumb
-0815FC8C set_class_e520_ex thumb
-0815FCBC set_class_e5a0 thumb
-0815FCD0 set_class_e5a0_ex thumb
-0815FCF8 obj_set_state_by_mode thumb
-0815FD8C set_class_e5e0 thumb
-0815FDA0 set_class_e5e0_ex thumb
-0815FDC8 transition_children_obj_sync_sprite_pos thumb
-0815FDF4 set_class_e620 thumb
-0815FE20 obj_check_chars thumb
-0815FE98 set_class_e660 thumb
-0815FEAC set_class_e660_ex thumb
-0815FED4 obj_drift_x thumb
-0815FF14 obj_finish_sprites thumb
-0815FF58 set_class_e820 thumb
-0815FF6C set_class_e820_ex thumb
-0815FFAC stub_return_zero_0815ffac thumb
-0815FFB0 set_class_e860 thumb
-0815FFC4 obj_set_class_e860_val thumb
-0815FFE4 set_class_e8a0 thumb
-08160018 obj_prepare thumb
-08160024 set_class_e6a0 thumb
-08160038 set_class_e6a0_ex thumb
-08160060 obj_prepare_2 thumb
-0816006C set_class_e6e0 thumb
-08160080 set_class_e6e0_ex thumb
-081600C4 set_class_e720 thumb
-081600D8 set_class_e720_ex thumb
-0816010C obj_init_state3 thumb
-08160130 obj_set_dir_to_char_a thumb
-08160188 set_class_e760 thumb
-0816019C set_class_e760_ex thumb
-081601C8 obj_sync_sprites_a thumb
-08160214 obj_finish_sprites_c0 thumb
-08160238 set_class_e7a0 thumb
-08160270 obj_sync_sprites_b thumb
-081602BC set_class_e7e0 thumb
-081602F4 clear_child_u16_0c thumb
-081602FC trans_obj_set_speed_from_level thumb
-08160358 set_pos_from_view_coord thumb
-08160378 obj_update_y_limit thumb
-081603B4 obj_apply_092c thumb
-081603C0 clamp_max_reset_timer thumb
-081603D4 set_class_e8e0 thumb
-08160410 set_class_e8e0_ex thumb
-08160448 transition_child_init thumb
-08160480 store_at_1e94 thumb
-0816048C pool_find_kind1_2 thumb
-081604EC pool_spawn_by_kind thumb
-08160564 pool_first_free_slot_3 thumb
-081605C8 game_dma3_scroll thumb
-08160624 init_vt_08cde430 thumb
-08160640 stub_nop_08160640 thumb
-08160644 obj_class_e920_free thumb
-08160664 init_child_e440 thumb
-0816067C stub_nop_0816067c thumb
-08160680 obj_class_e920_free_2 thumb
-081606A0 stub_nop_081606a0 thumb
-081606A4 obj_class_e920_free_3 thumb
-081606C4 init_child_e480 thumb
-081606DC stub_nop_081606dc thumb
-081606E0 obj_class_e920_free_4 thumb
-08160700 stub_nop_08160700 thumb
-08160704 obj_class_e920_free_5 thumb
-08160724 init_child_e4c0 thumb
-0816073C obj_init_from_record thumb
-081607C4 obj_create_sprite thumb
-08160884 obj_get_sprite thumb
-08160888 obj_free_sprite_slots thumb
-08160898 obj_update_sprite thumb
-081608A8 stub_nop_081608a8 thumb
-081608AC obj_set_class_e940 thumb
-081608B8 obj_set_sprite_kind thumb
-081608EC sprite_set_pos_rel_cam thumb
-08160914 obj_update_speed thumb
-0816092C obj_move_by_speed thumb
-08160944 obj_release_sprite thumb
-0816095C obj_reset thumb
-08160984 obj_bit2e_ops thumb
-08160990 obj_bit2e_set thumb
-0816099C obj_bit2e_test thumb
-081609AC obj_near_flag_clear thumb
-081609B8 obj_near_flag_set thumb
-081609C4 obj_near_flag_test thumb
+08151840 minigame_free_sprites thumb
+0815184C cart_light_init thumb
+081518D0 cart_light_update thumb
+08151994 cart_light_follow_mario thumb
+08151A70 cart_light_build_rows thumb
+08151BD0 cart_light_allow_change thumb
+08151BF0 cart_light_set_radius thumb
+08151BF4 cart_light_get_scale thumb
+08151BF8 cart_light_grow_to thumb
+08151C1C cart_light_build_rows_at_origin thumb
+08151C34 cart_light_turn_off thumb
+08151C40 cart_light_turn_on thumb
+08151C4C cart_light_start_wobble thumb
+08151C68 cart_light_hits thumb
+08151CC8 cart_light_set thumb
+08151D04 cart_light_get_offset thumb
+08151D08 cart_light_move_by_keys thumb
+08151D68 cart_light_destroy thumb
+08151D98 cart_save_results thumb
+08151E6C cart_irq_hblank_bars thumb
+08151F60 cart_obj_overlap thumb
+08151FEC cart_game_init thumb
+08152458 cart_game_destroy thumb
+08152560 cart_game_load_level thumb
+081529C4 cart_game_free_level thumb
+08152AE4 cart_game_update_objects thumb
+08153308 cart_game_move_light thumb
+081533D0 cart_game_center_camera thumb
+08153458 cart_obj_create thumb
+081536D8 cart_game_set_stopped thumb
+08153754 cart_draw_task_update thumb
+081539FC cart_hero_update thumb
+08153AF8 cart_hero_move thumb
+08153DF0 cart_mario_dropper_update thumb
+08153FB8 cart_luigi_dropper_update thumb
+0815410C cart_ground_bat_update thumb
+08154490 cart_homing_bat_update thumb
+08154818 cart_diamond_update thumb
+08154AD8 cart_late_diamond_update thumb
+08154D64 cart_boo_init thumb
+08154E38 cart_boo_update thumb
+081550E4 cart_mario_sign_init thumb
+08155228 cart_mario_sign_update thumb
+0815539C cart_cheep_init thumb
+08155494 cart_cheep_update thumb
+081556A8 cart_battery_update thumb
+08155758 cart_guide_animate thumb
+081558B4 cart_guide_follow_mario thumb
+0815592C cart_counter_init thumb
+08155A10 cart_counter_update thumb
+08155AA4 cart_title_update thumb
+08155B40 cart_title_start thumb
+08155C18 cart_setup_step_run thumb
+08155E7C cart_ready_step_run thumb
+081560F0 cart_play_step_run thumb
+08156520 cart_tutorial_step_run thumb
+081581B8 cart_next_step_init thumb
+081582AC cart_next_step_run thumb
+081586F0 cart_clear_step_run thumb
+08158AE4 cart_game_over_step_run thumb
+08158E9C cart_game_over_step_destroy thumb
+08158EE0 cart_game_over_step_init thumb
+08158F40 cart_tutorial_show_text thumb
+08158F7C cart_tutorial_text_done thumb
+08158F94 cart_tutorial_step_init thumb
+08159018 cart_ready_step_init thumb
+08159034 cart_step_init thumb
+08159044 cart_title_destroy thumb
+08159068 cart_title_init thumb
+081590A0 cart_counter_show thumb
+0815910C cart_counter_stop_effect thumb
+08159114 cart_counter_add thumb
+08159150 cart_counter_get thumb
+08159158 cart_counter_set thumb
+08159178 cart_counter_destroy thumb
+081591B0 cart_guide_update thumb
+08159244 cart_guide_stands thumb
+08159258 cart_guide_jump thumb
+08159298 cart_guide_destroy thumb
+081592AC cart_guide_init thumb
+081592D8 cart_flame_update thumb
+08159360 cart_flame_destroy thumb
+08159374 cart_flame_init thumb
+0815939C cart_lamp_place_sprite thumb
+081593A0 cart_lamp_update thumb
+081593E4 cart_lamp_destroy thumb
+081593F8 cart_lamp_init thumb
+08159420 cart_battery_destroy thumb
+08159434 cart_battery_init thumb
+08159464 cart_cheep_place_sprite thumb
+0815949C cart_cheep_destroy thumb
+081594B0 cart_luigi_sign_update thumb
+08159544 cart_luigi_sign_destroy thumb
+08159558 cart_luigi_sign_init thumb
+08159580 cart_mario_sign_place_sprite thumb
+081595AC cart_mario_sign_destroy thumb
+081595D8 cart_diamond_goal_update thumb
+08159650 cart_diamond_goal_destroy thumb
+08159664 cart_diamond_goal_init thumb
+0815968C cart_pole_update thumb
+081596CC cart_pole_create_sprite thumb
+08159710 cart_pole_destroy thumb
+08159724 cart_pole_init thumb
+08159764 cart_empty_obj_update thumb
+08159768 cart_empty_obj_destroy thumb
+0815977C cart_empty_obj_init thumb
+0815979C cart_boo_destroy thumb
+081597D0 cart_late_diamond_place_sprite thumb
+081597DC cart_late_diamond_destroy thumb
+081597F0 cart_late_diamond_init thumb
+08159818 cart_diamond_place_sprite thumb
+08159824 cart_diamond_destroy thumb
+08159838 cart_diamond_init thumb
+08159868 cart_homing_bat_stun thumb
+08159898 cart_homing_bat_destroy thumb
+081598AC cart_homing_bat_init thumb
+081598E0 cart_ground_bat_dive thumb
+08159904 cart_ground_bat_stun thumb
+08159934 cart_ground_bat_destroy thumb
+08159948 cart_ground_bat_init thumb
+08159990 cart_luigi_dropper_set_pos thumb
+081599AC cart_luigi_dropper_place_sprite thumb
+081599D8 cart_dropper_create_sprite thumb
+081599FC cart_luigi_dropper_destroy thumb
+08159A28 cart_luigi_dropper_init thumb
+08159A98 cart_mario_dropper_set_pos thumb
+08159AB4 cart_mario_dropper_place_sprite thumb
+08159AE0 cart_mario_dropper_destroy thumb
+08159B0C cart_mario_dropper_init thumb
+08159B80 cart_hero_show_anim_d thumb
+08159BA4 cart_hero_show_anim_b thumb
+08159BC8 cart_hero_place_sprite thumb
+08159BE8 cart_hero_follow_camera thumb
+08159C0C cart_hero_in_air thumb
+08159C20 cart_hero_set_pos thumb
+08159C30 cart_hero_reset thumb
+08159C58 cart_hero_stop thumb
+08159C60 cart_hero_start_run thumb
+08159CB8 cart_hero_put_on_ground thumb
+08159CD8 cart_hero_keep_above_ground thumb
+08159D14 cart_hero_move_by_speed thumb
+08159D20 cart_hero_clamp_y thumb
+08159D34 cart_hero_destroy thumb
+08159D70 cart_hero_init thumb
+08159DA8 cart_game_update_sound thumb
+08159DD0 cart_game_play_sound thumb
+08159E04 cart_game_set_blend thumb
+08159E80 cart_game_set_step thumb
+08159E8C cart_game_find_variant thumb
+08159F18 cart_game_find_obj thumb
+08159F78 cart_game_spawn thumb
+08159FF0 cart_game_find_free_slot thumb
+0815A054 cart_game_light_mario thumb
+0815A0A0 cart_game_update thumb
+0815A0D4 cart_irq_hblank thumb
+0815A134 cart_irq_vblank thumb
+0815A19C cart_draw_task_init thumb
+0815A1B8 cart_game_over_step_nop thumb
+0815A1BC cart_clear_step_nop thumb
+0815A1C0 cart_clear_step_destroy thumb
+0815A1E0 cart_clear_step_init thumb
+0815A1FC cart_next_step_nop thumb
+0815A200 cart_next_step_destroy thumb
+0815A220 cart_tutorial_step_nop thumb
+0815A224 cart_tutorial_step_destroy thumb
+0815A244 cart_play_step_nop thumb
+0815A248 cart_play_step_destroy thumb
+0815A268 cart_play_step_init thumb
+0815A284 cart_ready_step_nop thumb
+0815A288 cart_ready_step_destroy thumb
+0815A2A8 cart_setup_step_nop thumb
+0815A2AC cart_setup_step_destroy thumb
+0815A2CC cart_setup_step_init thumb
+0815A2E4 old_cart_light_init thumb
+0815A444 old_cart_light_move_by_keys thumb
+0815A4BC old_cart_light_update thumb
+0815A52C old_cart_light_follow_mario thumb
+0815A648 old_cart_light_build_rows thumb
+0815A74C old_cart_light_set_radius thumb
+0815A758 old_cart_light_grow_to thumb
+0815A790 old_cart_light_build_rows_at_origin thumb
+0815A7A8 old_cart_light_turn_off thumb
+0815A7BC old_cart_light_turn_on thumb
+0815A7CC old_cart_light_start_wobble thumb
+0815A7E4 old_cart_light_hits thumb
+0815A860 old_cart_light_set thumb
+0815A8A8 old_cart_light_nop thumb
+0815A8AC old_cart_light_destroy thumb
+0815A8D8 old_cart_irq_vblank thumb
+0815AA20 old_cart_irq_hblank thumb
+0815AAF4 old_cart_irq_hblank_bars thumb
+0815AC04 old_cart_obj_overlap thumb
+0815AC90 old_cart_game_init thumb
+0815B0D0 old_cart_game_destroy thumb
+0815B1DC old_cart_game_load_level thumb
+0815B418 old_cart_game_free_level thumb
+0815B520 old_cart_game_update_objects thumb
+0815BDF0 old_cart_game_center_camera thumb
+0815BEA0 old_cart_obj_create thumb
+0815C100 old_cart_draw_task_update thumb
+0815C26C old_cart_hero_update thumb
+0815C398 old_cart_hero_move thumb
+0815C668 old_cart_mario_dropper_init thumb
+0815C798 old_cart_mario_dropper_update thumb
+0815C994 old_cart_luigi_dropper_init thumb
+0815CA80 old_cart_luigi_dropper_update thumb
+0815CBDC old_cart_ground_bat_update thumb
+0815CF08 old_cart_homing_bat_update thumb
+0815D224 old_cart_diamond_update thumb
+0815D4A8 old_cart_late_diamond_update thumb
+0815D734 old_cart_boo_init thumb
+0815D7FC old_cart_boo_update thumb
+0815DAA8 old_cart_mario_sign_init thumb
+0815DBBC old_cart_mario_sign_update thumb
+0815DDC8 old_cart_cheep_update thumb
+0815DF74 old_cart_battery_update thumb
+0815E024 old_cart_counter_init thumb
+0815E130 old_cart_counter_update thumb
+0815E288 old_cart_pop_banner_init thumb
+0815E3D0 old_cart_pop_banner_update thumb
+0815E4A0 old_cart_title_init thumb
+0815E620 old_cart_title_update thumb
+0815E714 old_cart_end_banner_init thumb
+0815E7C8 old_cart_end_banner_update thumb
+0815E890 old_cart_final_banner_init thumb
+0815EA04 old_cart_final_banner_update thumb
+0815EADC old_cart_setup_step_run thumb
+0815EC78 old_cart_ready_step_run thumb
+0815EF5C old_cart_play_step_run thumb
+0815EFE8 old_cart_next_step_init thumb
+0815F120 old_cart_next_step_run thumb
+0815F484 old_cart_end_step_run thumb
+0815F834 old_cart_ready_step_init thumb
+0815F850 old_cart_step_init thumb
+0815F860 old_cart_final_banner_destroy thumb
+0815F8AC old_cart_end_banner_show thumb
+0815F914 old_cart_end_banner_destroy thumb
+0815F98C old_cart_title_show thumb
+0815F9B8 old_cart_title_destroy thumb
+0815FA08 old_cart_pop_banner_show thumb
+0815FA34 old_cart_pop_banner_destroy thumb
+0815FA84 old_cart_counter_stop_effect thumb
+0815FA94 old_cart_counter_add thumb
+0815FAD4 old_cart_counter_get thumb
+0815FADC old_cart_counter_set thumb
+0815FAF0 old_cart_counter_destroy thumb
+0815FB30 old_cart_flame_update thumb
+0815FBB8 old_cart_flame_destroy thumb
+0815FBCC old_cart_flame_init thumb
+0815FBF4 old_cart_lamp_place_sprite thumb
+0815FBF8 old_cart_lamp_update thumb
+0815FC3C old_cart_lamp_destroy thumb
+0815FC50 old_cart_lamp_init thumb
+0815FC78 old_cart_battery_destroy thumb
+0815FC8C old_cart_battery_init thumb
+0815FCBC old_cart_cheep_destroy thumb
+0815FCD0 old_cart_cheep_init thumb
+0815FCF8 old_cart_luigi_sign_update thumb
+0815FD8C old_cart_luigi_sign_destroy thumb
+0815FDA0 old_cart_luigi_sign_init thumb
+0815FDC8 old_cart_mario_sign_place_sprite thumb
+0815FDF4 old_cart_mario_sign_destroy thumb
+0815FE20 old_cart_diamond_goal_update thumb
+0815FE98 old_cart_diamond_goal_destroy thumb
+0815FEAC old_cart_diamond_goal_init thumb
+0815FED4 old_cart_pole_update thumb
+0815FF14 old_cart_pole_create_sprite thumb
+0815FF58 old_cart_pole_destroy thumb
+0815FF6C old_cart_pole_init thumb
+0815FFAC old_cart_empty_obj_update thumb
+0815FFB0 old_cart_empty_obj_destroy thumb
+0815FFC4 old_cart_empty_obj_init thumb
+0815FFE4 old_cart_boo_destroy thumb
+08160018 old_cart_late_diamond_place_sprite thumb
+08160024 old_cart_late_diamond_destroy thumb
+08160038 old_cart_late_diamond_init thumb
+08160060 old_cart_diamond_place_sprite thumb
+0816006C old_cart_diamond_destroy thumb
+08160080 old_cart_diamond_init thumb
+081600C4 old_cart_homing_bat_destroy thumb
+081600D8 old_cart_homing_bat_init thumb
+0816010C old_cart_ground_bat_knock_away thumb
+08160130 old_cart_ground_bat_walk_to_mario thumb
+08160188 old_cart_ground_bat_destroy thumb
+0816019C old_cart_ground_bat_init thumb
+081601C8 old_cart_luigi_dropper_place_sprite thumb
+08160214 old_cart_dropper_create_sprite thumb
+08160238 old_cart_luigi_dropper_destroy thumb
+08160270 old_cart_mario_dropper_place_sprite thumb
+081602BC old_cart_mario_dropper_destroy thumb
+081602F4 old_cart_hero_reset thumb
+081602FC old_cart_hero_start_run thumb
+08160358 old_cart_hero_put_on_ground thumb
+08160378 old_cart_hero_keep_above_ground thumb
+081603B4 old_cart_hero_move_by_speed thumb
+081603C0 old_cart_hero_clamp_y thumb
+081603D4 old_cart_hero_destroy thumb
+08160410 old_cart_hero_init thumb
+08160448 old_cart_game_next_level thumb
+08160480 old_cart_game_set_step thumb
+0816048C old_cart_game_find_obj thumb
+081604EC old_cart_game_spawn thumb
+08160564 old_cart_game_find_free_slot thumb
+081605C8 old_cart_game_update thumb
+08160624 old_cart_draw_task_init thumb
+08160640 old_cart_end_step_nop thumb
+08160644 old_cart_end_step_destroy thumb
+08160664 old_cart_end_step_init thumb
+0816067C old_cart_next_step_nop thumb
+08160680 old_cart_next_step_destroy thumb
+081606A0 old_cart_play_step_nop thumb
+081606A4 old_cart_play_step_destroy thumb
+081606C4 old_cart_play_step_init thumb
+081606DC old_cart_ready_step_nop thumb
+081606E0 old_cart_ready_step_destroy thumb
+08160700 old_cart_setup_step_nop thumb
+08160704 old_cart_setup_step_destroy thumb
+08160724 old_cart_setup_step_init thumb
+0816073C cart_obj_init thumb
+081607C4 cart_obj_create_sprite thumb
+08160884 cart_obj_get_sprite thumb
+08160888 cart_obj_hide_sprite thumb
+08160898 cart_obj_show_sprite thumb
+081608A8 cart_obj_nop thumb
+081608AC cart_obj_init_class thumb
+081608B8 cart_obj_set_anim thumb
+081608EC cart_obj_place_sprite thumb
+08160914 cart_obj_update_speed thumb
+0816092C cart_obj_move_by_speed thumb
+08160944 cart_obj_free_sprite thumb
+0816095C cart_obj_destroy thumb
+08160984 cart_obj_clear_flag_2 thumb
+08160990 cart_obj_set_flag_2 thumb
+0816099C cart_obj_test_flag_2 thumb
+081609AC cart_obj_clear_near thumb
+081609B8 cart_obj_set_near thumb
+081609C4 cart_obj_is_near thumb
 081609D0 tile_ring_init_packed thumb
 08160BC0 tile_ring_init thumb
 08160D40 tile_ring_scroll thumb
@@ -7660,11 +7660,11 @@
 081DE6A8 enemy_body_destroy thumb
 081DE6CC block_destroy thumb
 081DE6F0 overlay_obj_destroy thumb
-081DE714 noop_methods_e400 thumb
-081DE718 noop_methods_e400_slot14 thumb
+081DE714 cart_step_nop thumb
+081DE718 cart_step_run thumb
 081DE71C class_e400_destroy thumb
-081DE73C noop_methods_e920 thumb
-081DE740 noop_methods_e920_slot14 thumb
+081DE73C old_cart_step_nop thumb
+081DE740 old_cart_step_run thumb
 081DE744 class_e920_destroy thumb
 081DE764 effect_ground_child_destroy thumb
 081DE770 obj_list_init thumb
@@ -7975,73 +7975,73 @@
 08213658 gHeapTagT3df data size=8
 08213660 gHeapTagHdrw data size=8
 08213668 gHeapTagHasd data size=8
-08213670 gHeapTagSceneKind0 data size=8
-08213678 gHeapTagSceneKind1 data size=8
-08213680 gHeapTagSceneKind2 data size=8
-08213688 gHeapTagSceneKind3 data size=8
-08213690 gHeapTagSceneKind4 data size=8
-08213698 gHeapTagObjTableBuf data size=8
-082136A0 gHeapTagSceneTask data size=8
-082136A8 gHeapTagSceneUnpack data size=8
-082136B0 gHeapTagScrollBuf data size=8
-082136B8 gHeapTagSceneTable data size=8
-082136C0 gHeapTagSceneObjB data size=8
-082136C8 gHeapTagTimer data size=8
-082136D0 gHeapTagBounds data size=8
-082136D8 gHeapTagDigits data size=8
+08213670 gHeapTagCartGame data size=8
+08213678 gHeapTagMinigamePach data size=8
+08213680 gHeapTagMinigameRope data size=8
+08213688 gHeapTagMinigameKOr data size=8
+08213690 gHeapTagMinigameKR4 data size=8
+08213698 gHeapTagCartLightRows data size=8
+082136A0 gHeapTagCartDrawTask data size=8
+082136A8 gHeapTagCartUnpack data size=8
+082136B0 gHeapTagCartLines data size=8
+082136B8 gHeapTagCartLight data size=8
+082136C0 gHeapTagCartStep data size=8
+082136C8 gHeapTagCartTitle data size=8
+082136D0 gHeapTagCartClearBanner data size=8
+082136D8 gHeapTagCartCounter data size=8
 082136E0 gHeapTagWindowObj data size=8
-082136E8 gHeapTagObjKind0 data size=8
-082136F0 gHeapTagObjKind1 data size=8
-082136F8 gHeapTagObjKind2 data size=8
-08213700 gHeapTagObjKind4 data size=8
-08213708 gHeapTagObjKind5 data size=8
-08213710 gHeapTagObjKind6 data size=8
-08213718 gHeapTagObjKind7 data size=8
-08213720 gHeapTagObjKind9 data size=8
-08213728 gHeapTagObjKind8 data size=8
-08213730 gHeapTagObjE140 data size=8
-08213738 gHeapTagObjE100 data size=8
-08213740 gHeapTagObjE0c0 data size=8
-08213748 gHeapTagObjE080 data size=8
-08213750 gHeapTagObjE000 data size=8
-08213758 gHeapTagObjE040 data size=8
-08213760 gHeapTagObjDfc0 data size=8
-08213768 gHeapTagObjDf80 data size=8
-08213770 gHeapTagTransitionSprite data size=8
-08213778 gHeapTagTransitionBasic data size=8
-08213780 gHeapTagTransitionRec data size=8
-08213788 gHeapTagTransitionObjDec0 data size=8
-08213790 gHeapTagScanPoolObj data size=8
-08213798 gHeapTagTransitionObjDea0 data size=8
-082137A0 gHeapTagTransitionObjDf60 data size=8
-082137A8 gHeapTagTransitionAux data size=8
-082137B0 gHeapTagObjInitBuf data size=8
-082137B8 gHeapTagOtkd data size=8
-082137C0 gHeapTagWork data size=8
-082137C8 gHeapTagLigh data size=8
-082137D0 gHeapTagScor data size=8
-082137D8 gHeapTagHbwk data size=8
-082137E0 gHeapTagPhaz data size=8
-082137E8 gHeapTagGroupA data size=8
-082137F0 gHeapTagGroupB data size=8
-082137F8 gHeapTagSpawnE8e0A data size=8
-08213800 gHeapTagSpawnE8e0B data size=8
-08213808 gHeapTagSpawnE8a0 data size=8
-08213810 gHeapTagSpawnE820 data size=8
-08213818 gHeapTagSpawnE7e0 data size=8
-08213820 gHeapTagSpawnE7a0 data size=8
-08213828 gSpawnTagKoum data size=8
-08213830 gSpawnTagKoub data size=8
-08213838 gSpawnTagCoin data size=8
-08213840 gSpawnTagCgoa data size=8
-08213848 gSpawnTagJump data size=8
-08213850 gSpawnTagJumb data size=8
-08213858 gSpawnTagPuku data size=8
-08213860 gSpawnTagDenc data size=8
-08213868 gSpawnTagLamp data size=8
-08213870 gSpawnTagFlam data size=8
-08213878 gTransitionTagPhaz data size=8
-08213880 gTransitionTagClea data size=8
+082136E8 gHeapTagCartMario data size=8
+082136F0 gHeapTagCartLuigi data size=8
+082136F8 gHeapTagCartBoo data size=8
+08213700 gHeapTagCartPole data size=8
+08213708 gHeapTagCartMarioDropper data size=8
+08213710 gHeapTagCartLuigiDropper data size=8
+08213718 gHeapTagCartGroundBat data size=8
+08213720 gHeapTagCartHomingBat data size=8
+08213728 gHeapTagCartDiamond data size=8
+08213730 gHeapTagCartDiamondGoal data size=8
+08213738 gHeapTagCartMarioSign data size=8
+08213740 gHeapTagCartLuigiSign data size=8
+08213748 gHeapTagCartCheep data size=8
+08213750 gHeapTagCartBattery data size=8
+08213758 gHeapTagCartLamp data size=8
+08213760 gHeapTagCartFlame data size=8
+08213768 gHeapTagCartGuide data size=8
+08213770 gHeapTagCartTutorialStep data size=8
+08213778 gHeapTagCartReadyStep data size=8
+08213780 gHeapTagCartPlayStep data size=8
+08213788 gHeapTagCartClearStep data size=8
+08213790 gHeapTagCartNextStep data size=8
+08213798 gHeapTagCartGameOverStep data size=8
+082137A0 gHeapTagCartSetupStep data size=8
+082137A8 gHeapTagCartLevel6Banner data size=8
+082137B0 gHeapTagCartGameOverBanner data size=8
+082137B8 gHeapTagOldCartDrawTask data size=8
+082137C0 gHeapTagOldCartUnpack data size=8
+082137C8 gHeapTagOldCartLight data size=8
+082137D0 gHeapTagOldCartCounter data size=8
+082137D8 gHeapTagOldCartLines data size=8
+082137E0 gHeapTagOldCartStep data size=8
+082137E8 gHeapTagOldCartTitle data size=8
+082137F0 gHeapTagOldCartGoalBanner data size=8
+082137F8 gHeapTagOldCartMario data size=8
+08213800 gHeapTagOldCartLuigi data size=8
+08213808 gHeapTagOldCartBoo data size=8
+08213810 gHeapTagOldCartPole data size=8
+08213818 gHeapTagOldCartMarioDropper data size=8
+08213820 gHeapTagOldCartLuigiDropper data size=8
+08213828 gHeapTagOldCartGroundBat data size=8
+08213830 gHeapTagOldCartHomingBat data size=8
+08213838 gHeapTagOldCartDiamond data size=8
+08213840 gHeapTagOldCartDiamondGoal data size=8
+08213848 gHeapTagOldCartMarioSign data size=8
+08213850 gHeapTagOldCartLuigiSign data size=8
+08213858 gHeapTagOldCartCheep data size=8
+08213860 gHeapTagOldCartBattery data size=8
+08213868 gHeapTagOldCartLamp data size=8
+08213870 gHeapTagOldCartFlame data size=8
+08213878 gHeapTagOldCartNewStep data size=8
+08213880 gHeapTagOldCartClearBanner data size=8
 08213888 gHeapTagTileRing data size=8
 08213890 gHeapTagEffectBg data size=8
 08213898 gHeapTagObjectPass data size=8
@@ -11539,8 +11539,8 @@
 083CB98C gUnk_083CB98C data size=4
 083CB990 gEntityModeDataTable data size=D0
 083CBA60 gStateObjDefs data size=1060
-083CCAC0 gSceneStateTable_083CCAC0 data size=10B0
-083CDB70 gSceneLayerSetupTable data size=C0
+083CCAC0 gCartLevels data size=10B0
+083CDB70 gOldCartLevels data size=C0
 083CDC30 gSlotTable data size=24
 083CDC54 gMissMarkPlaceScripts data size=18
 083CDC6C gNumberLabelFlashScripts data size=14
@@ -16926,60 +16926,60 @@
 08CDDE50 gAppearCallback10Class data size=10
 08CDDE60 gFadeClass data size=10
 08CDDE70 gTaskRemoveClass data size=10
-08CDDE80 gSceneTable08cdde80 data size=10
-08CDDE90 gSceneDisplayClass data size=10
-08CDDEA0 gTransitionClassDea0 data size=20
-08CDDEC0 gTransitionClassDec0 data size=20
-08CDDEE0 gTransitionClassDee0 data size=20
-08CDDF00 gTransitionClassDf00 data size=20
-08CDDF20 gTransitionClassDf20 data size=20
-08CDDF40 gTransitionClassDf40 data size=20
-08CDDF60 gTransitionClassDf60 data size=20
-08CDDF80 gTransitionClassDf80 data size=40
-08CDDFC0 gTransitionClassDfc0 data size=40
-08CDE000 gTransitionClassE000 data size=40
-08CDE040 gTransitionClassE040 data size=40
-08CDE080 gTransitionClassE080 data size=40
-08CDE0C0 gTransitionClassE0c0 data size=40
-08CDE100 gClassE100 data size=40
-08CDE140 gClassE140 data size=40
-08CDE180 gClassE180 data size=40
-08CDE1C0 gClassE1c0 data size=40
-08CDE200 gClassE200 data size=40
-08CDE240 gClassE240 data size=40
-08CDE280 gClassE280 data size=40
-08CDE2C0 gClassE2c0 data size=40
-08CDE300 gClassE300 data size=40
-08CDE340 gClassE340 data size=40
-08CDE380 gClassE380 data size=40
-08CDE3C0 gClassE3c0 data size=40
-08CDE400 gClassE400 data size=20
-08CDE420 gClassE420 data size=10
-08CDE430 gClassE430 data size=10
-08CDE440 gClassE440 data size=20
-08CDE460 gClassE460 data size=20
-08CDE480 gClassE480 data size=20
-08CDE4A0 gClassE4a0 data size=20
-08CDE4C0 gClassE4c0 data size=20
-08CDE4E0 gClassE4e0 data size=40
-08CDE520 gClassE520 data size=40
-08CDE560 gClassE560 data size=40
-08CDE5A0 gClassE5a0 data size=40
-08CDE5E0 gClassE5e0 data size=40
-08CDE620 gClassE620 data size=40
-08CDE660 gClassE660 data size=40
-08CDE6A0 gTransitionChildVtableE6a0 data size=40
-08CDE6E0 gTransitionChildVtableE6e0 data size=40
-08CDE720 gTransitionChildVtableE720 data size=40
-08CDE760 gTransitionChildVtableE760 data size=40
-08CDE7A0 gClassE7a0 data size=40
-08CDE7E0 gClassE7e0 data size=40
-08CDE820 gTransitionChildVtableE820 data size=40
-08CDE860 gTransitionChildVtableE860 data size=40
-08CDE8A0 gClassE8a0 data size=40
-08CDE8E0 gTransitionChildVtableE8e0 data size=40
-08CDE920 gReleaseVtableE920 data size=20
-08CDE940 gClassE940 data size=40
+08CDDE80 gCartGameClass data size=10
+08CDDE90 gCartDrawTaskClass data size=10
+08CDDEA0 gCartGameOverStepClass data size=20
+08CDDEC0 gCartClearStepClass data size=20
+08CDDEE0 gCartNextStepClass data size=20
+08CDDF00 gCartTutorialStepClass data size=20
+08CDDF20 gCartPlayStepClass data size=20
+08CDDF40 gCartReadyStepClass data size=20
+08CDDF60 gCartSetupStepClass data size=20
+08CDDF80 gCartGuideClass data size=40
+08CDDFC0 gCartFlameClass data size=40
+08CDE000 gCartBatteryClass data size=40
+08CDE040 gCartLampClass data size=40
+08CDE080 gCartCheepClass data size=40
+08CDE0C0 gCartLuigiSignClass data size=40
+08CDE100 gCartMarioSignClass data size=40
+08CDE140 gCartDiamondGoalClass data size=40
+08CDE180 gCartLateDiamondClass data size=40
+08CDE1C0 gCartDiamondClass data size=40
+08CDE200 gCartHomingBatClass data size=40
+08CDE240 gCartGroundBatClass data size=40
+08CDE280 gCartLuigiDropperClass data size=40
+08CDE2C0 gCartMarioDropperClass data size=40
+08CDE300 gCartPoleClass data size=40
+08CDE340 gCartEmptyObjClass data size=40
+08CDE380 gCartBooClass data size=40
+08CDE3C0 gCartHeroClass data size=40
+08CDE400 gCartStepClass data size=20
+08CDE420 gOldCartGameClass data size=10
+08CDE430 gOldCartDrawTaskClass data size=10
+08CDE440 gOldCartEndStepClass data size=20
+08CDE460 gOldCartNextStepClass data size=20
+08CDE480 gOldCartPlayStepClass data size=20
+08CDE4A0 gOldCartReadyStepClass data size=20
+08CDE4C0 gOldCartSetupStepClass data size=20
+08CDE4E0 gOldCartFlameClass data size=40
+08CDE520 gOldCartBatteryClass data size=40
+08CDE560 gOldCartLampClass data size=40
+08CDE5A0 gOldCartCheepClass data size=40
+08CDE5E0 gOldCartLuigiSignClass data size=40
+08CDE620 gOldCartMarioSignClass data size=40
+08CDE660 gOldCartDiamondGoalClass data size=40
+08CDE6A0 gOldCartLateDiamondClass data size=40
+08CDE6E0 gOldCartDiamondClass data size=40
+08CDE720 gOldCartHomingBatClass data size=40
+08CDE760 gOldCartGroundBatClass data size=40
+08CDE7A0 gOldCartLuigiDropperClass data size=40
+08CDE7E0 gOldCartMarioDropperClass data size=40
+08CDE820 gOldCartPoleClass data size=40
+08CDE860 gOldCartEmptyObjClass data size=40
+08CDE8A0 gOldCartBooClass data size=40
+08CDE8E0 gOldCartHeroClass data size=40
+08CDE920 gOldCartStepClass data size=20
+08CDE940 gCartObjClass data size=40
 08CDE980 gEffectSceneClass data size=10
 08CDE990 gObjectPassTaskClass data size=10
 08CDE9A0 gEffectGroundChildClass data size=48

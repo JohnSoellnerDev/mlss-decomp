@@ -99,7 +99,7 @@ struct Sys
     u8 gbPlayer : 2;           /* 1: the game runs on a Game Boy Player */
     u32 oamBank : 1;           /* the OAM buffer being filled */
     u8 oamHold : 1;
-    u8 oamSwap : 1; /* set: the buffers swap every frame (the other one is shown); scene_init_display
+    u8 oamSwap : 1; /* set: the buffers swap every frame (the other one is shown); cart_game_init
                                   also picks the palette bank of freshly loaded sprite records by it */
     u8 cpuCopy : 1; /* copy OAM and palettes with the CPU instead of DMA3 */
     u8 waitIntr : 1;

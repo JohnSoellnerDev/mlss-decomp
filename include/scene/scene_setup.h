@@ -3,56 +3,57 @@
 
 #include "global.h"
 
-struct GameState;
-struct IrisObj;
+struct CartGame;
+struct CartLight;
 struct Task;
 struct TileRing;
-struct TransObj;
-struct TransSpawn;
+struct CartObj;
+struct CartSpawn;
 #include "struct/vec.h"
 
 /* Scene start and teardown, the iris and camera updates, scene object creation, and the hero and
  * dropping-object message handlers. */
 
-void scene_setup(s32 scene);
-void store_byte_base_53c(s32 index, u8 value);
+void minigame_start(s32 scene);
+void save_set_minigame_byte(s32 index, u8 value);
 u8 game_var_read(s32 index);
 void game_var_write(s32 index, u8 value);
-void obj_run_callbacks(void);
-struct IrisObj *obj_init_table(struct IrisObj *iris);
-void cam_update(struct IrisObj *iris, u32 mode);
-void obj_place_on_screen(struct IrisObj *iris, struct Vec2 *hero);
-void obj_build_iris_rows(struct IrisObj *iris, struct Vec2 *hero);
-void obj_set_flag_08(struct IrisObj *iris, s32 on);
-void obj_set_behavior_table(struct IrisObj *iris, s32 radius);
-s32 obj_get_base(struct IrisObj *iris);
-void obj_set_value_steps(struct IrisObj *iris, s32 value);
-void call_zeroed_arg_block(struct IrisObj *iris);
-void obj_clear_flag_01(struct IrisObj *iris);
-void obj_set_flag_01(struct IrisObj *iris);
-void obj_set_vy_if_free(struct IrisObj *iris, s32 vy);
-u32 obj_point_in_iris(struct IrisObj *iris, struct Vec2 *point, struct Vec2 *hero);
-void obj_set_iris(struct IrisObj *iris, struct Vec2 *centre, struct Vec2 *hero, s32 radius);
-struct Vec2 *obj_ofs_addr(struct IrisObj *iris);
-void obj_apply_flag_offsets(struct IrisObj *iris);
-void obj_destroy_iris(struct IrisObj *iris, u32 freeFlags);
-void sync_script_vars(void);
-void hblank_iris_window(void);
-u32 hitboxes_overlap(struct TransObj *a, struct TransObj *b);
-void *scene_init_display(void *obj, u32 kind, const u8 *tag);
-void scene_teardown(struct GameState *state, u32 task);
-void scene_build_state(struct GameState *scene);
-void scene_release_objects(struct GameState *state);
-s32 transition_scene_update(struct GameState *game);
-void game_update_camera(struct GameState *game);
-void game_clamp_camera(struct GameState *game);
-struct TransObj *obj_create(void *unused, const struct TransSpawn *spawn);
-void game_set_chars_active(struct GameState *game, u32 active);
-void scene_update_screen(struct Task *task);
-u32 obj_mode_switch(struct TransObj *hero, struct TileRing *ground, u16 gravity, struct Vec2 *scroll, u8 msg);
-u32 obj_tick_state(struct TransObj *hero, struct TileRing *ground, s16 gravity, struct Vec2 *scroll);
-u32 obj_mode_step(struct TransObj *obj, struct TileRing *ground, u16 gravity, struct Vec2 *scroll, u8 msg);
-u32 obj_mode_step_alt(struct TransObj *obj, struct TileRing *ground, u16 gravity, struct Vec2 *scroll,
-                      u8 msg);
+void minigame_free_sprites(void);
+struct CartLight *cart_light_init(struct CartLight *iris);
+void cart_light_update(struct CartLight *iris, u32 mode);
+void cart_light_follow_mario(struct CartLight *iris, struct Vec2 *hero);
+void cart_light_build_rows(struct CartLight *iris, struct Vec2 *hero);
+void cart_light_allow_change(struct CartLight *iris, s32 on);
+void cart_light_set_radius(struct CartLight *iris, s32 radius);
+s32 cart_light_get_scale(struct CartLight *iris);
+void cart_light_grow_to(struct CartLight *iris, s32 value);
+void cart_light_build_rows_at_origin(struct CartLight *iris);
+void cart_light_turn_off(struct CartLight *iris);
+void cart_light_turn_on(struct CartLight *iris);
+void cart_light_start_wobble(struct CartLight *iris, s32 vy);
+u32 cart_light_hits(struct CartLight *iris, struct Vec2 *point, struct Vec2 *hero);
+void cart_light_set(struct CartLight *iris, struct Vec2 *centre, struct Vec2 *hero, s32 radius);
+struct Vec2 *cart_light_get_offset(struct CartLight *iris);
+void cart_light_move_by_keys(struct CartLight *iris);
+void cart_light_destroy(struct CartLight *iris, u32 freeFlags);
+void cart_save_results(void);
+void cart_irq_hblank_bars(void);
+u32 cart_obj_overlap(struct CartObj *a, struct CartObj *b);
+void *cart_game_init(void *obj, u32 kind, const u8 *tag);
+void cart_game_destroy(struct CartGame *state, u32 task);
+void cart_game_load_level(struct CartGame *scene);
+void cart_game_free_level(struct CartGame *state);
+s32 cart_game_update_objects(struct CartGame *game);
+void cart_game_move_light(struct CartGame *game);
+void cart_game_center_camera(struct CartGame *game);
+struct CartObj *cart_obj_create(void *unused, const struct CartSpawn *spawn);
+void cart_game_set_stopped(struct CartGame *game, u32 active);
+void cart_draw_task_update(struct Task *task);
+u32 cart_hero_update(struct CartObj *hero, struct TileRing *ground, u16 gravity, struct Vec2 *scroll, u8 msg);
+u32 cart_hero_move(struct CartObj *hero, struct TileRing *ground, s16 gravity, struct Vec2 *scroll);
+u32 cart_mario_dropper_update(struct CartObj *obj, struct TileRing *ground, u16 gravity, struct Vec2 *scroll,
+                              u8 msg);
+u32 cart_luigi_dropper_update(struct CartObj *obj, struct TileRing *ground, u16 gravity, struct Vec2 *scroll,
+                              u8 msg);
 
 #endif /* GUARD_SCENE_SCENE_SETUP_H */

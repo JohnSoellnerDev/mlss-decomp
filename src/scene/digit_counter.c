@@ -9,7 +9,7 @@
 
 /* Sets up a three-digit counter at 0: clears its state and creates one sprite per digit, 8 pixels
  * apart from (0xD8, 0x10), then shows the value. */
-struct DigitCounter *obj_create_digits(struct DigitCounter *counter)
+struct CartCounter *cart_counter_init(struct CartCounter *counter)
 {
     s32 i;
     struct Sprite **digit;
@@ -37,7 +37,7 @@ struct DigitCounter *obj_create_digits(struct DigitCounter *counter)
         (*digit)->y = 0x10;
     }
 
-    obj_update_digits(counter);
+    cart_counter_show(counter);
     return counter;
 }
 
@@ -46,7 +46,7 @@ struct DigitCounter *obj_create_digits(struct DigitCounter *counter)
  * back and forth, for the frames left in unk24; then it's idle. While blinking (state 2), the first
  * digit record flips colour every 6 frames, and the counter returns to idle when its time runs out.
  */
-void obj_shake_or_countdown(struct DigitCounter *counter)
+void cart_counter_update(struct CartCounter *counter)
 {
     s32 i;
 
@@ -74,7 +74,7 @@ void obj_shake_or_countdown(struct DigitCounter *counter)
             counter->blinkTimer = 0;
             counter->firstRecord = 0;
             counter->effect = COUNTER_EFFECT_NONE;
-            obj_update_digits(counter);
+            cart_counter_show(counter);
         }
         else
         {
@@ -83,7 +83,7 @@ void obj_shake_or_countdown(struct DigitCounter *counter)
             {
                 counter->firstRecord = 0xA - counter->firstRecord;
                 counter->blinkTimer = 5;
-                obj_update_digits(counter);
+                cart_counter_show(counter);
             }
             counter->unk2C += 1;
         }

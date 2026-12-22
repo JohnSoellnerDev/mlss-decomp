@@ -611,7 +611,7 @@ struct EffectScene *effect_scene_init(struct EffectScene *scene, u8 prio, const 
 /* Loads the tiles and palettes of both backgrounds and turns BG1 and BG3 on. */
 void effect_scene_load_bg(struct EffectScene *scene)
 {
-    const u8 *packed = gSceneBgGfxPack + 0x81F4;
+    const u8 *packed = gCartTilesPack + 0x81F4;
     u8 *tiles = heap_new_array(read_packed_length(packed), 1, gHeapTagEffectBg, 0);
 
     gRamDecompressRoutine(packed, tiles);
@@ -620,7 +620,7 @@ void effect_scene_load_bg(struct EffectScene *scene)
     {
         heap_delete_array(tiles);
     }
-    CpuFastCopy(gScenePaletteA, BG_PALETTE(0), 0x200);
+    CpuFastCopy(gCartPalette, BG_PALETTE(0), 0x200);
     BG_PALETTE(0)[0] = 0x190; /* backdrop colour */
     /* the BG1CNT and BG3CNT shadows */
     REG_BUF_BG1CNT = BGCNT_SCREENBASE(23) | BGCNT_PRIORITY(1);
@@ -831,11 +831,11 @@ s32 effect_state_step(struct EffectState *state, struct EffectScene *scene)
 
             scene->tilesA =
                 tile_ring_clear_buffers(heap_new(sizeof(struct TileRing), 1, gHeapTagEffectTilesA, 0));
-            tilemap = gSceneBgGfxPack + 4;
+            tilemap = gCartTilesPack + 4;
             tile_ring_init_packed(scene->tilesA, tilemap, 0xE0, 0x20, 0, 0, 0x0600B800, 0);
             scene->tilesB =
                 tile_ring_clear_buffers(heap_new(sizeof(struct TileRing), 1, gHeapTagEffectTilesB, 0));
-            tilemap = gSceneBgGfxPack + 0x2F34;
+            tilemap = gCartTilesPack + 0x2F34;
             tile_ring_init_packed(scene->tilesB, tilemap, 0xE0, 0x20, 0, 0, 0x0600E800, 0);
         }
         effect_scene_load_bg(scene);

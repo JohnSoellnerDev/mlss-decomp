@@ -236,7 +236,7 @@ struct DialogWindow *window_obj_setup(struct DialogWindow *win, u16 layer, u16 c
     cpu_fast_set(&zero, win->printerBlock, CPU_SET_SRC_FIXED | (size / 4 & 0x1FFFFF));
     text_printer_init(win->printerBlock, gDriverParams);
     text_set_control_handler(text_stream_step);
-    codeSize = (u32)gSceneBgGfxPack - (u32)frame_9slice_tiles;
+    codeSize = (u32)gCartTilesPack - (u32)frame_9slice_tiles;
     win->codeBlock = heap_alloc_block(0, codeSize + 3, gHeapTagWindowTiles);
     if (win->codeBlock == NULL)
         return win;
@@ -1577,7 +1577,7 @@ void obj_end_sequence(struct RopeJump *obj, u32 flags)
     objs = obj->objs;
     if (objs != NULL)
         MINI_OBJ_DELETE(objs);
-    obj_run_callbacks();
+    minigame_free_sprites();
     task_resume(obj->task.parent);
     timer_destroy(&obj->wait, 2);
     task_remove(&obj->task, flags);
@@ -4380,7 +4380,7 @@ void obj_destroy_all(struct RingGame *screen, u32 freeMem)
     {
         MINI_OBJ_DELETE(objs);
     }
-    obj_run_callbacks();
+    minigame_free_sprites();
     task_resume(screen->task.parent);
     timer_destroy(&screen->wait, 2);
     task_remove(&screen->task, freeMem);

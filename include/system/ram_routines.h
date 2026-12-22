@@ -41,7 +41,7 @@ extern s16 gCosineTable[];
    copies; the names here mark where each routine starts inside its block. */
 
 /* From now on data is unpacked in the frame task, not at once. */
-#define QUEUE_UNPACKING()           \
+#define QUEUE_UNPACKING()    \
     if (gUnpackMode == NULL) \
     gUnpackMode = decompress_routine_tail
 

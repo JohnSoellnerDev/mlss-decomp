@@ -2,7 +2,7 @@
    asked (flags bit 0), and a doubly linked list of class objects. */
 
 #include "global.h"
-#include "struct/trans_obj.h"
+#include "struct/cart_obj.h"
 #include "struct/field_obj.h"
 #include "struct/obj_list.h"
 #include "struct/vtable.h"
@@ -51,34 +51,34 @@ void overlay_obj_destroy(struct FieldObj *obj, u32 flags)
         heap_delete(obj);
 }
 
-void noop_methods_e400(void)
+void cart_step_nop(void)
 {
 }
 
-void noop_methods_e400_slot14(void)
+void cart_step_run(void)
 {
 }
 
-/* Resets the object's class to gClassE400; frees it when flags bit 0 is set. */
-void class_e400_destroy(struct TransStep *step, u32 flags)
+/* Resets the object's class to gCartStepClass; frees it when flags bit 0 is set. */
+void class_e400_destroy(struct CartStep *step, u32 flags)
 {
-    step->klass = &gClassE400;
+    step->klass = &gCartStepClass;
     if (flags & 1)
         heap_delete(step);
 }
 
-void noop_methods_e920(void)
+void old_cart_step_nop(void)
 {
 }
 
-void noop_methods_e920_slot14(void)
+void old_cart_step_run(void)
 {
 }
 
-/* Resets the object's class to gReleaseVtableE920; frees it when flags bit 0 is set. */
-void class_e920_destroy(struct TransStep *step, u32 flags)
+/* Resets the object's class to gOldCartStepClass; frees it when flags bit 0 is set. */
+void class_e920_destroy(struct CartStep *step, u32 flags)
 {
-    step->klass = &gReleaseVtableE920;
+    step->klass = &gOldCartStepClass;
     if (flags & 1)
         heap_delete(step);
 }

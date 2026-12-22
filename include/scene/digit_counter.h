@@ -14,8 +14,8 @@ enum CounterEffect
     COUNTER_EFFECT_BLINK, /* the value went up */
 };
 
-/* A three-digit counter on screen (obj_create_digits, obj_add_value, obj_update_digits). */
-struct DigitCounter
+/* A three-digit counter on screen (cart_counter_init, cart_counter_add, cart_counter_show). */
+struct CartCounter
 {
     struct Sprite *digits[3]; /* hundreds, tens and ones */
     s32 unk0C;
@@ -31,7 +31,7 @@ struct DigitCounter
     s32 blinkTimer;  /* frames until the colour flips */
 };
 
-struct DigitCounter *obj_create_digits(struct DigitCounter *counter);
-void obj_shake_or_countdown(struct DigitCounter *counter);
+struct CartCounter *cart_counter_init(struct CartCounter *counter);
+void cart_counter_update(struct CartCounter *counter);
 
 #endif /* GUARD_SCENE_DIGIT_COUNTER_H */
