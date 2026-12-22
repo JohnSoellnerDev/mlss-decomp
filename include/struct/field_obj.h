@@ -97,6 +97,27 @@ struct FieldObjOrbit
     s16 sectorWeights[8]; /* how often each eighth of the circle is picked */
 };
 
+/* An enemy that comes up next to a bro and strikes; picks one of each group at random. */
+struct FieldObjSeek
+{
+    s16 speed[4];
+    s16 homeSpeed[4]; /* of its way back */
+    s16 waitAnimSpeed[4];
+    s16 moveAnimSpeed[4];
+    s16 unk20[2];
+    s16 homeAnimSpeed[2];
+    s16 strikeAnimSpeed[4];
+};
+
+/* What an enemy throws at a bro; picks one of each group at random. */
+struct FieldObjShot
+{
+    u16 speed[4]; /* of a shot that flies straight on */
+    u16 unk8[8];
+    u16 fallSpeed[4]; /* how fast the other shots start to fall */
+    u16 fallingSpeed[4]; /* and how fast they fly while they do */
+};
+
 /* The parts of an enemy that is made of several objects. */
 struct FieldObjParts
 {
@@ -120,6 +141,7 @@ struct FieldObjPath
     s16 z[16];
     s8 cur; /* point it is at */
     s8 next;
+    u8 filler94[4];
 };
 
 union FieldObjAiParams
@@ -128,19 +150,8 @@ union FieldObjAiParams
     struct FieldObjPath path;
     struct FieldObjOrbit orbit;
     struct FieldObjParts parts;
-    u16 table[0x98 / 2]; /* wander as one list of numbers, see enum WanderTable */
-};
-
-/* Where the arrays of FieldObjWander start in FieldObjAiParams.table. */
-enum WanderTable
-{
-    WANDER_SPEED = 0,
-    WANDER_ANIM_SPEED = 4,
-    WANDER_JUMP_SPEED = 8,
-    WANDER_JUMP_GRAVITY = 12,
-    WANDER_HOP_HEIGHT = 16,
-    WANDER_WAIT = 20,
-    WANDER_LENGTH = 24
+    struct FieldObjSeek seek;
+    struct FieldObjShot shot;
 };
 
 /* What drives the object: its script thread and, for enemies, their behaviour. */

@@ -3961,15 +3961,6 @@ void place_child_by_stage(struct Room *arg, struct FieldObj *ent, EnemyFn *out)
     }
 }
 
-/* Where each table of EnemyMoveTable.words starts; a move adds a random pick to it. */
-enum EnemyMoveWord
-{
-    MOVE_SPEED = 0,       /* [4] move speed */
-    MOVE_ANIM_SPEED = 4,  /* [4] sprite animation speed while moving */
-    MOVE_WAIT_TIME = 0x14, /* [4] frames to wait between moves */
-    MOVE_DIST = 0x18      /* [2] move distance in pixels */
-};
-
 /* Enemy state set by timer_overlap_state_c after a party member touched its hit box: if tiles block
  * the enemy's body where it stands, it drops the body's sprite, resets its cell and goes back to
  * enter_state_dbc0; otherwise it moves on toward the active party member (obj_state_run_advance),
@@ -4685,12 +4676,12 @@ void random_collide(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 
 /* Move state after random_collide: steps the enemy along its move. Every lookInterval frames it looks
  * for the active partner in its sight box (and, when the enemy has a second box, in that one too) and
- * goes to load_record_state if it finds one. When the move ends it waits a random MOVE_WAIT_TIME in
+ * goes to load_record_state if it finds one. When the move ends it waits a random time in
  * tick_store, then moves again with random_collide. */
 void step_with_box_check(struct Room *ctx, struct FieldObj *ent, EnemyFn *out)
 {
     struct FieldObjAi *ai = &ent->ai;
-    u16 *moves = ent->ai.params.wander.speed;
+    struct FieldObjWander *wander = &ai->params.wander;
     const struct DashParams *rec = ent->ai.rec;
     struct FieldObj *partner;
     s16 box[8];
@@ -4721,7 +4712,7 @@ void step_with_box_check(struct Room *ctx, struct FieldObj *ent, EnemyFn *out)
     if (step_pos_xy(ent) == 0)
     {
         s32 pick = rand_below(4, mt19937_next());
-        waitTime = moves[pick + MOVE_WAIT_TIME];
+        waitTime = *(wander->wait + pick);
         ai->waitTimer = waitTime;
         out[0] = tick_store;
         out[3] = random_collide;

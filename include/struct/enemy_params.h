@@ -362,12 +362,57 @@ struct ZoneParams
 {
     s16 speed[4];
     s8 animSpeed[4];
-    s16 jumpGravity[4];
+    s16 jumpSpeed[4];
     s8 wait[4];
     u16 startMood;
     s16 chaseTime; /* frames of a chase that make it faster */
     u16 moodStep;
     s16 maxMood;
+};
+
+/* Wanders with its body, which hops along on its own (obj_init_ai) */
+struct HoppingBodyParams
+{
+    struct WanderParams wander;
+    u8 filler1A[2];
+    u16 bodyJumpSpeed[4];
+    s8 bodyJumpGravity[4];
+    s8 bodyAnimSpeed[4];
+    s8 bodyWait[4];
+    u16 bodySpeed[4];
+};
+
+/* Runs after a bro from one of its states to the next (chase_active_entry) */
+struct ChaserParams
+{
+    struct WanderParams wander;
+    u8 filler1A[0xE];
+    u16 chaseSpeed[4];
+};
+
+/* Comes up next to a bro and strikes (ai_seek_target); the first groups are loaded into FieldObjSeek */
+struct SeekParams
+{
+    u16 speed[4];
+    u16 homeSpeed[4];
+    s8 waitAnimSpeed[4];
+    s8 moveAnimSpeed[4];
+    s8 unk18[2];
+    s8 homeAnimSpeed[2];
+    s8 strikeAnimSpeed[4];
+    s8 growSpeed[4];
+    u8 straightChance[2]; /* percent: how often it goes straight to the bro, else along one axis */
+};
+
+/* Keeps level with a bro and shoots at them (follow_entry_axis) */
+struct SpitterParams
+{
+    u16 speed[4];
+    s8 animSpeed[4];
+    u16 shotSpeed[4];
+    u16 shotFallSpeed[4];
+    u16 shotFallingSpeed[4];
+    s8 wait[4];
 };
 
 /* Turns a struct EnemyBox into pixels, in the order of boxes_overlap_oriented */

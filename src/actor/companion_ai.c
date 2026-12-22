@@ -454,7 +454,7 @@ void enemy_approach_target_step(struct Room *parent, struct FieldObj *obj)
         return;
     }
     bro = *(parent->entries + activeIdx);
-    speed = *(u16 *)(ai->rec + ai->index * 2 + 0x28);
+    speed = *(((const struct ChaserParams *)ai->rec)->chaseSpeed + ai->index);
     heading = vector_heading(bro->posX - obj->posX, bro->posY - obj->posY);
     zero = 0;
     obj->heading = heading;
@@ -665,7 +665,7 @@ void chase_active_entry(struct Room *parent, struct FieldObj *obj)
         return;
     }
     hero = *(parent->entries + heroSlot);
-    speed = *(u16 *)(ai->rec + ai->index * 2 + 0x28);
+    speed = *(((const struct ChaserParams *)ai->rec)->chaseSpeed + ai->index);
     heading = vector_heading(hero->posX - obj->posX, hero->posY - obj->posY);
     zero = 0;
     *((u8 *)obj + 2) = heading;
@@ -1865,7 +1865,7 @@ void face_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHandler)
 
 /*
  * AI step of an enemy that faces and chases its target. The target is the leader's active child
- * (leader->flags208), found through the leader's slot table. While the enemy is idle it turns to face
+ *, found through the leader's slot table. While the enemy is idle it turns to face
  * the target (the facing bits sit in its jump field, bit 2 for a vertical facing). When it is
  * ready to act it waits a random number of frames, rolls between a long and a short wait, then
  * either dashes or hops (*nextAi is set to the next AI step).
@@ -2319,29 +2319,23 @@ void obj_enter_ai(void *parent, struct FieldObj *obj)
  * picked at random from the parameter record's bytes +0x20..+0x23; next state ai_check_flags_c0. */
 void ai_seek_target(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 {
-    u8 box[0x10];
+    s16 box[8];
     u8 activeIdx;
     struct FieldObj *partner;
-    s8 *speedPtr;
-    u16 speed;
 
     if (find_active_entry(owner, &activeIdx) != 0)
     {
         /* owner's entries start at word 10 (+0x28) */
         partner = *(owner->entries + activeIdx);
-        obj_box_to_stack((s16 *)box, obj, 0x22, 0x10);
-        if (point_in_box((s16 *)box, partner, 0x7FFF, 0) != 0)
+        obj_box_to_stack(box, obj, 0x22, 0x10);
+        if (point_in_box(box, partner, 0x7FFF, 0) != 0)
         {
-            u32 roll;
-            u32 goal;
+            s8 speed;
 
             obj_set_sprite_link(obj, 1);
-            roll = rand_below(4, mt19937_next());
-            speedPtr = (u8 *)(roll + (u32)obj->ai.rec) + 0x20;
-            goal = 0x100;
-            speed = *speedPtr;
-            obj_set_motion_a_08046AA4(obj, 2, 0, goal, speed);
-            obj_set_motion_b(obj, 2, 0, goal, speed);
+            speed = *(((const struct SeekParams *)obj->ai.rec)->growSpeed + rand_below(4, mt19937_next()));
+            obj_set_motion_a_08046AA4(obj, 2, 0, 0x100, speed);
+            obj_set_motion_b(obj, 2, 0, 0x100, speed);
             obj_advance_axes(obj);
             *slot = ai_check_flags_c0;
         }
@@ -2388,16 +2382,13 @@ void ai_check_flags_c0(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 void ai_choose_move_target(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 {
     struct FieldObjAi *ai = &obj->ai;
-    s16 *tbl = (s16 *)&obj->ai.params;
+    struct FieldObjSeek *seek = &obj->ai.params.seek;
     struct FieldObj *target;
     s16 box[8];
     u8 chance;
     u32 seed;
     s32 dx;
     s32 dy;
-    ByteArg zero1 = { 0 }; /* these calls pass start_move_to a ByteArg variable (value-first stack byte) */
-    ByteArg zero2 = { 0 };
-    ByteArg zero3 = { 0 };
 
     if (!owner->entries[0]->active || !owner->entries[1]->active)
     {
@@ -2423,12 +2414,11 @@ void ai_choose_move_target(struct Room *owner, struct FieldObj *obj, EnemyFn *sl
         target = owner->entries[1];
         break;
     }
-    chance = ((u8 *)obj->ai.rec)[rand_below(2, mt19937_next()) + 0x24];
+    chance = *(((const struct SeekParams *)obj->ai.rec)->straightChance + rand_below(2, mt19937_next()));
     seed = mt19937_next();
     if ((u32)rand_below(1001, seed) <= chance * 10)
     {
-        ((void (*)(struct FieldObj *, s32, s32, s32, ByteArg))start_move_to)(
-            obj, target->posX, target->posY, tbl[rand_below(4, mt19937_next())], zero1);
+        start_move_to(obj, target->posX, target->posY, *(seek->speed + rand_below(4, mt19937_next())), (u8)0);
     }
     else
     {
@@ -2439,11 +2429,11 @@ void ai_choose_move_target(struct Room *owner, struct FieldObj *obj, EnemyFn *sl
         if (dy < 0)
             dy = -dy;
         if (dx >= dy)
-            ((void (*)(struct FieldObj *, s32, s32, s32, ByteArg))start_move_to)(
-                obj, target->posX, obj->posY, tbl[rand_below(4, mt19937_next())], zero2);
+            start_move_to(obj, target->posX, obj->posY, *(seek->speed + rand_below(4, mt19937_next())),
+                          (u8)0);
         else
-            ((void (*)(struct FieldObj *, s32, s32, s32, ByteArg))start_move_to)(
-                obj, obj->posX, target->posY, tbl[rand_below(4, mt19937_next())], zero3);
+            start_move_to(obj, obj->posX, target->posY, *(seek->speed + rand_below(4, mt19937_next())),
+                          (u8)0);
     }
     ai->homeX = obj->posX;
     ai->homeY = obj->posY;
@@ -2455,14 +2445,14 @@ void ai_choose_move_target(struct Room *owner, struct FieldObj *obj, EnemyFn *sl
  * AI state: with a small strike box (8 x 4 x 6 px, 8.8 fixed point) swapped in for the
  * check, if the object overlaps either of the owner's targets it goes on to
  * ai_aim_and_strike. Otherwise it keeps stepping its current move; once that ends it
- * walks back home at a random one of its speeds tbl[4..7] (step_xy_or_handler) when
+ * walks back home at a random one of its speeds (step_xy_or_handler) when
  * it's outside its area, or picks a new move target (ai_choose_move_target).
  */
 void ai_move_or_return(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 {
     s32 unused[4];
     struct FieldObjAi *ai;
-    s16 *tbl;
+    struct FieldObjSeek *seek;
     u16 savedSizeX;
     u16 savedSizeY;
     u16 savedSizeZ;
@@ -2470,7 +2460,7 @@ void ai_move_or_return(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     u32 roll;
 
     ai = &obj->ai;
-    tbl = (s16 *)&obj->ai.params;
+    seek = &obj->ai.params.seek;
     savedSizeX = obj->boxWidth;
     savedSizeY = obj->boxHeight;
     savedSizeZ = obj->boxDepth;
@@ -2495,7 +2485,7 @@ void ai_move_or_return(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
             if ((u8)obj_inside_area(obj) == 0)
             {
                 roll = rand_below(4, mt19937_next());
-                speed = tbl[roll + 4];
+                speed = *(seek->homeSpeed + roll);
                 start_move_to(obj, ai->homeX, ai->homeY, speed, (u8)0);
                 ai_set_anim_by_mode(obj, 2);
                 *slot = step_xy_or_handler;
@@ -2514,7 +2504,7 @@ void ai_move_or_return(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
    frame to ai_set_box_for_state. */
 void ai_aim_and_strike(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHandler)
 {
-    u16 *animTable;
+    struct FieldObjSeek *seek;
     u8 targetIdx;
     struct FieldObj *target;
     u32 facingDir;
@@ -2523,7 +2513,7 @@ void ai_aim_and_strike(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHa
     u32 angle;
 
     ai_set_facing_from_velocity(owner, obj);
-    animTable = (s16 *)&obj->ai.params;
+    seek = &obj->ai.params.seek;
     targetIdx = find_active_entry(owner, &targetIdx) ? targetIdx : owner->playerSteers;
     target = *(owner->entries + targetIdx);
     facingDir = vector_dir8(target->posX - obj->posX, target->posY - obj->posY);
@@ -2533,7 +2523,7 @@ void ai_aim_and_strike(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHa
     obj->state = 1;
     obj->sprite->flags.bits.mode = 1;
     roll = rand_below(4, mt19937_next());
-    obj->sprite->animSpeed = animTable[roll + 20];
+    obj->sprite->animSpeed = *(seek->strikeAnimSpeed + roll);
     angle = vector_heading(target->posX - obj->posX, target->posY - obj->posY);
     obj->heading = angle;
     *nextHandler = ai_set_box_for_state;
@@ -2571,12 +2561,12 @@ void ai_set_box_for_state(struct Room *parent, struct FieldObj *obj, EnemyFn *ne
  * 8.8 fixed point) while the sprite is in state 0 or 1, and waits until the reversed
  * animation has wound back (timer <= |anim step|). Then it reloads the idle record,
  * restores the normal box (14 x 1 x 8 px) and walks home at a random one of its
- * speeds tbl[4..7] (step_xy_or_handler) when outside its area, or picks a new move
+ * speeds (step_xy_or_handler) when outside its area, or picks a new move
  * target (ai_choose_move_target).
  */
 void ai_hold_at_home(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
-    s16 *tbl;
+    struct FieldObjSeek *seek;
     struct FieldObjAi *ai;
     s32 timer;
     s32 step;
@@ -2584,7 +2574,7 @@ void ai_hold_at_home(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     u32 roll;
 
     ai = &obj->ai;
-    tbl = (s16 *)&obj->ai.params;
+    seek = &obj->ai.params.seek;
     if (obj->sprite->frame == 0)
     {
         obj->boxWidth = 0xC00;
@@ -2615,7 +2605,7 @@ void ai_hold_at_home(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     if ((u8)obj_inside_area(obj) == 0)
     {
         roll = rand_below(4, mt19937_next());
-        speed = tbl[roll + 4];
+        speed = *(seek->homeSpeed + roll);
         start_move_to(obj, ai->homeX, ai->homeY, speed, (u8)0);
         *slot = step_xy_or_handler;
     }
@@ -2623,69 +2613,50 @@ void ai_hold_at_home(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
         *slot = ai_choose_move_target;
 }
 
-/*
- * Loads the object's AI parameters tbl[0..23] from its 0x20-byte parameter record (animTable):
- * two runs of 4 halfwords (tbl[0..3], and the walking speeds tbl[4..7]) copied as they are,
- * then 16 signed bytes widened to tbl[8..23] (the animation values ai_set_anim_by_mode and
- * ai_set_facing_from_velocity pick from).
- */
+/* Loads the object's parameters (FieldObjSeek) from its record (struct SeekParams). */
 void obj_load_anim_table(struct FieldObj *obj)
 {
-    s16 *params;
-    s8 *src;
+    struct FieldObjSeek *seek = &obj->ai.params.seek;
+    u16 *rec = obj->ai.rec;
+    s8 *bytes;
 
-    params = (s16 *)&obj->ai.params;
-    src = obj->ai.rec;
-    CpuCopy16(src, params, 8); /* 4 halfwords */
-    src += 8;
-    CpuCopy16(src, &obj->ai.params.wander.animSpeed[0], 8);
-    src += 8;
-    params[8] = src[0];
-    params[9] = src[1];
-    src += 2;
-    params[10] = src[0];
-    src++;
-    params[11] = src[0];
-    src++;
-    params[12] = src[0];
-    src++;
-    params[13] = src[0];
-    src++;
-    params[14] = src[0];
-    src++;
-    params[15] = src[0];
-    src++;
-    params[16] = src[0];
-    src++;
-    params[17] = src[0];
-    src++;
-    params[18] = src[0];
-    src++;
-    params[19] = src[0];
-    src++;
-    params[20] = src[0];
-    src++;
-    params[21] = src[0];
-    src++;
-    params[22] = src[0];
-    src++;
-    params[23] = src[0];
+    CpuCopy16(rec, seek->speed, 8);
+    rec += 4;
+    CpuCopy16(rec, seek->homeSpeed, 8);
+    rec += 4;
+    bytes = (s8 *)rec;
+    seek->waitAnimSpeed[0] = *bytes++;
+    seek->waitAnimSpeed[1] = *bytes++;
+    seek->waitAnimSpeed[2] = *bytes++;
+    seek->waitAnimSpeed[3] = *bytes++;
+    seek->moveAnimSpeed[0] = *bytes++;
+    seek->moveAnimSpeed[1] = *bytes++;
+    seek->moveAnimSpeed[2] = *bytes++;
+    seek->moveAnimSpeed[3] = *bytes++;
+    seek->unk20[0] = *bytes++;
+    seek->unk20[1] = *bytes++;
+    seek->homeAnimSpeed[0] = *bytes++;
+    seek->homeAnimSpeed[1] = *bytes++;
+    seek->strikeAnimSpeed[0] = *bytes++;
+    seek->strikeAnimSpeed[1] = *bytes++;
+    seek->strikeAnimSpeed[2] = *bytes++;
+    seek->strikeAnimSpeed[3] = *bytes++;
 }
 
 /* Puts the object in state 1 facing its velocity (one of 8 directions, -1 when it stands still),
-   picks the sprite cell for that direction, plays a random one of the animations tbl[20..23] and
+   picks the sprite cell for that direction, plays the strike animation at a random speed and
    aims obj->angle (256 steps, 0xFF when on top of it) at the owner's active target, or at entry
    (owner->playerSteers) when none is active. */
 void ai_set_facing_from_velocity(struct Room *owner, struct FieldObj *obj)
 {
-    s16 *params;
+    struct FieldObjSeek *seek;
     u8 targetIdx;
     struct FieldObj *target;
     u32 cell;
     u32 roll;
     u32 angle;
 
-    params = (s16 *)&obj->ai.params;
+    seek = &obj->ai.params.seek;
     targetIdx = find_active_entry(owner, &targetIdx) ? targetIdx : owner->playerSteers;
     /* owner->entries[targetIdx] */
     target = *(owner->entries + targetIdx);
@@ -2694,7 +2665,7 @@ void ai_set_facing_from_velocity(struct Room *owner, struct FieldObj *obj)
     cell = UDIV(obj->dir, 2);
     obj_set_cell_coord(obj, cell, 0);
     roll = rand_below(4, mt19937_next());
-    obj->sprite->animSpeed = params[roll + 20];
+    obj->sprite->animSpeed = *(seek->strikeAnimSpeed + roll);
     angle = vector_heading(target->posX - obj->posX, target->posY - obj->posY);
     obj->heading = angle;
 }
@@ -2714,16 +2685,15 @@ void ai_reload_sprite_mirrored(struct Room *parent, struct FieldObj *obj)
     (*sprp)->animSpeed = -(*sprp)->animSpeed;
 }
 
-/* Reloads the sprite with record 9, puts the object in AI state 4 and sets the sprite's anim value
- * to a random one of its parameters (obj_load_anim_table): tbl[8..11] for mode 0 (before a new move
- * target), tbl[12..13] for mode 1, tbl[18..19] for mode 2 (walking back home; the record is reloaded
- * once more first). */
+/* Reloads the sprite with record 9, puts the object in AI state 4 and sets the sprite's speed to a random
+ * one: of waitAnimSpeed for mode 0 (before a new move target), moveAnimSpeed for mode 1, homeAnimSpeed
+ * for mode 2 (walking back home; the record is reloaded once more first). */
 void ai_set_anim_by_mode(struct FieldObj *obj, u8 mode)
 {
-    u16 *params;
+    struct FieldObjSeek *seek;
     u32 roll;
 
-    params = (s16 *)&obj->ai.params;
+    seek = &obj->ai.params.seek;
     obj_load_record(obj->sprite, 9, -1, NULL, 0);
     sprite_step_e6a0(obj->sprite);
     obj->state = 4;
@@ -2732,17 +2702,17 @@ void ai_set_anim_by_mode(struct FieldObj *obj, u8 mode)
     {
     case 0:
         roll = rand_below(4, mt19937_next());
-        obj->sprite->animSpeed = params[roll + 8];
+        obj->sprite->animSpeed = *(seek->waitAnimSpeed + roll);
         break;
     case 1:
         roll = rand_below(2, mt19937_next());
-        obj->sprite->animSpeed = params[roll + 12];
+        obj->sprite->animSpeed = *(seek->moveAnimSpeed + roll);
         break;
     case 2:
         obj_load_record(obj->sprite, 9, -1, NULL, 0);
         sprite_step_e6a0(obj->sprite);
         roll = rand_below(2, mt19937_next());
-        obj->sprite->animSpeed = params[roll + 18];
+        obj->sprite->animSpeed = *(seek->homeAnimSpeed + roll);
         break;
     }
 }
@@ -2941,18 +2911,18 @@ void entry_switch_handler(struct Room *owner, struct FieldObj *obj, EnemyFn *slo
     }
 }
 
-/* Gives obj a random pose: its sprite (mode 1) takes one of the four animations in tbl[4..7], loads
-   record 4 (variant 0) or 5 (variant 1) and steps once; a random index 0-3 goes to index1D0 and the
+/* Gives obj a random pose: its sprite (mode 1) gets one of its four speeds, loads
+   record 4 (variant 0) or 5 (variant 1) and steps once; a random index 0-3 goes to ai.index and the
    handler goes on to obj_roll_spawn. */
 void random_pose(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 {
     struct FieldObjAi *ai;
-    s16 *tbl;
+    struct FieldObjWander *wander;
 
     ai = &obj->ai;
-    tbl = (s16 *)&obj->ai.params;
+    wander = &obj->ai.params.wander;
     obj->sprite->flags.bits.mode = 1;
-    obj->sprite->animSpeed = tbl[rand_below(4, mt19937_next()) + 4];
+    obj->sprite->animSpeed = *(wander->animSpeed + rand_below(4, mt19937_next()));
     switch (obj->ai.hopHeight)
     {
     case 0:
@@ -2963,25 +2933,25 @@ void random_pose(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         break;
     }
     sprite_step_e6a0(obj->sprite);
-    ai->index = rand_below(4, mt19937_next()); /* obj->index1D0 */
+    ai->index = rand_below(4, mt19937_next());
     *slot = obj_roll_spawn;
 }
 
 /* Moves obj along one axis after its partner, the owner's other entry. If the partner is out of reach,
  * obj takes the other entry, and hands over to entry_switch_handler when that one cannot be followed
  * either. Variant 0 steps obj in y toward the partner; variant 1 steps it in x while the partner is
- * lower on screen. Each step is the speed at index178 of the speeds table. */
+ * lower on screen. Each step is the speed that ai.index picks. */
 void follow_entry_axis(struct Room *owner, struct FieldObj *obj, EnemyFn *handler)
 {
     u8 unused[0x10];
     u8 partnerIdx;
     struct FieldObjAi *behavior;
-    u16 *speeds;
+    struct FieldObjWander *wander;
     u8 *idxp;
     struct FieldObj *partner;
 
     behavior = &obj->ai;
-    speeds = (s16 *)&obj->ai.params;
+    wander = &obj->ai.params.wander;
     idxp = &partnerIdx;
     if (find_active_entry(owner, idxp) == 0)
     {
@@ -3030,85 +3000,75 @@ void follow_entry_axis(struct Room *owner, struct FieldObj *obj, EnemyFn *handle
     {
     case 0:
         if (obj->posY <= partner->posY)
-            obj->speedY = speeds[behavior->index];
+            obj->speedY = *(wander->speed + behavior->index);
         else
-            obj->speedY = -speeds[behavior->index];
+            obj->speedY = -*(wander->speed + behavior->index);
         obj->posY += obj->speedY;
         break;
     case 1:
         if (partner->posY > obj->posY)
         {
             if (obj->posX <= partner->posX)
-                obj->speedX = speeds[behavior->index];
+                obj->speedX = *(wander->speed + behavior->index);
             else
-                obj->speedX = -speeds[behavior->index];
+                obj->speedX = -*(wander->speed + behavior->index);
             obj->posX += obj->speedX;
         }
         break;
     }
 }
 
-/* Copies obj's animation record (obj->animTable) into the tables: 8-byte blocks fill
- * obj->tbl[0..3], the child's tbl[0..3], tbl[12..15] and tbl[16..19]; single bytes fill
- * obj->tbl[4..7] and tbl[20..23]. */
+/* Loads the parameters of obj and of its body, the shot, from obj's record (struct SpitterParams). */
 void load_anim_tables(struct FieldObj *obj)
 {
-    register s16 *objTbl asm("r4");
-    register void *arg1 asm("r1");
-    struct FieldObj *child;
-    s16 *childTbl;
-    register s8 *rec asm("r6");
+    struct FieldObjAi *ai = &obj->ai;
+    struct FieldObjWander *wander = &ai->params.wander;
+    struct FieldObjAi *bodyAi = &obj->u.enemy.body->ai;
+    struct FieldObjShot *shot = &bodyAi->params.shot;
+    u16 *rec = ai->rec;
+    s8 *bytes;
 
-    if (obj == arg1)
-        childTbl = NULL;
-    objTbl = (s16 *)&obj->ai.params;
-    child = obj->u.enemy.body;
-    if (child == NULL && obj == NULL)
-        childTbl = NULL;
-    childTbl = (s16 *)&child->ai.params;
-    rec = obj->ai.rec;
-    CpuCopy16(rec, objTbl, 8);
-    rec += 8;
-    objTbl[4] = rec[0];
-    objTbl[5] = rec[1];
-    rec += 2;
-    objTbl[6] = rec[0];
-    rec++;
-    objTbl[7] = rec[0];
-    rec++;
-    CpuCopy16(rec, childTbl, 8);
-    rec += 8;
-    CpuCopy16(rec, &child->ai.params.wander.jumpGravity[0], 8);
-    rec += 8;
-    CpuCopy16(rec, &child->ai.params.wander.hopHeight[0], 8);
-    rec += 8;
-    objTbl[20] = rec[0];
-    objTbl[21] = rec[1];
-    rec += 2;
-    objTbl[22] = rec[0];
-    objTbl[23] = rec[1];
+    CpuCopy16(rec, wander->speed, 8);
+    rec += 4;
+    bytes = (s8 *)rec;
+    wander->animSpeed[0] = *bytes++;
+    wander->animSpeed[1] = *bytes++;
+    wander->animSpeed[2] = *bytes++;
+    wander->animSpeed[3] = *bytes++;
+    rec = (u16 *)bytes;
+    CpuCopy16(rec, shot->speed, 8);
+    rec += 4;
+    CpuCopy16(rec, shot->fallSpeed, 8);
+    rec += 4;
+    CpuCopy16(rec, shot->fallingSpeed, 8);
+    rec += 4;
+    bytes = (s8 *)rec;
+    wander->wait[0] = *bytes++;
+    wander->wait[1] = *bytes++;
+    wander->wait[2] = *bytes++;
+    wander->wait[3] = *bytes++;
 }
 
 /* Puts a companion into its idle wait: sets the idle state, reloads its sprite
- * record and picks a random wait time from tbl. handlers[0] becomes tick_store
+ * record and picks a random wait time. handlers[0] becomes tick_store
  * and handlers[3] (nextHandler) entry_switch_handler. */
 void enter_idle_wait(struct FieldObj *obj, EnemyFn *handlers)
 {
-    s16 *timers;
+    struct FieldObjWander *wander;
 
-    timers = (s16 *)&obj->ai.params;
+    wander = &obj->ai.params.wander;
     obj->allowsActions = 1;
     obj->sprite->flags.bits.mode = 0;
     obj->state = 1;
     obj_load_record(obj->sprite, obj->ai.hopHeight, -1, NULL, 0);
     sprite_step_e6a0(obj->sprite);
-    obj->ai.waitTimer = timers[rand_below(4, mt19937_next()) + 20];
+    obj->ai.waitTimer = *(wander->wait + rand_below(4, mt19937_next()));
     *handlers = tick_store;
     handlers[3] = entry_switch_handler;
 }
 
 /* Puts a companion's child in AI state 4 with sprite anim 0x10, reloads its sprite with record 8,
- * gives both of its size triples (size272-276 and size278-27C) 0x800 x 0x600 x 0x600, and sets
+ * gives both of its boxes 0x800 x 0x600 x 0x600, and sets
  * stoppedByTiles and hasShadow while clearing allowsActions and airborne and activeOffscreen. */
 void init_size_and_pose(struct FieldObj *obj)
 {
@@ -3131,11 +3091,11 @@ void init_size_and_pose(struct FieldObj *obj)
 
 /* Launch obj from its parent (obj->child): 0x14 pixels in front of it and 0xB above when the
  * parent faces sideways (variant 0), 8 pixels below it when it faces down (variant 1), with a
- * speed picked at random from obj->tbl. Small shots (kind 0) also pick a random travel length;
+ * speed picked at random. Small shots (kind 0) also pick a random travel length;
  * big ones (kind 1) take their speed from another row of the table. */
 void spawn_random_offset(struct FieldObj *obj, u8 kind)
 {
-    u16 *tbl;
+    struct FieldObjShot *shot;
     struct FieldObjAi *parentBody;
     struct FieldObj *parent;
     s32 variant;
@@ -3147,20 +3107,20 @@ void spawn_random_offset(struct FieldObj *obj, u8 kind)
     s32 zOff;
 
     parentBody = &obj->u.enemy.body->ai;
-    tbl = (s16 *)&obj->ai.params;
+    shot = &obj->ai.params.shot;
     if (kind == 0)
     {
         pick = rand_below(4, mt19937_next());
         lengthLeft = &obj->moveStartOffset;
         lengthCopy = &obj->gravity;
-        length = tbl[pick + 12];
+        length = *(shot->fallSpeed + pick);
         *lengthCopy = length;
         *lengthLeft = length;
-        speed = tbl[rand_below(4, mt19937_next()) + 16];
+        speed = *(shot->fallingSpeed + rand_below(4, mt19937_next()));
     }
     else if (kind == 1)
     {
-        speed = tbl[rand_below(4, mt19937_next())];
+        speed = *(shot->speed + rand_below(4, mt19937_next()));
     }
     /* the parent's variant, at +0x1BE */
     variant = parentBody->hopHeight;
@@ -3254,8 +3214,8 @@ u32 box_fx8_div_and_dispatch(void *self, struct FieldObj *obj, struct BoxVol *bo
 }
 
 /* Tells whether `other` is inside obj's sensor. Variant 0 looks sideways: other's x must lie
- * within half of size278 either side of obj's x. Variant 1 looks up: other's y must lie between
- * obj's y and size27C above it. Both need a sensor of kind 1. Returns 1 if it is, else 0. */
+ * within half of tileBoxWidth either side of obj's x. Variant 1 looks up: other's y must lie between
+ * obj's y and tileBoxDepth above it. Both need a sensor of kind 1. Returns 1 if it is, else 0. */
 u8 entry_within_reach(struct FieldObj *obj, struct FieldObj *other)
 {
     struct Sensor *sensor = obj->ai.sensor;

@@ -214,17 +214,13 @@ void zone_entry_handler(struct Room *parent, struct FieldObj *obj)
  */
 void enter_zone_move(struct Room *unused, struct FieldObj *obj, EnemyFn *handler_slot)
 {
-    u16 *params;
+    struct FieldObjAi *ai = &obj->ai;
+    struct FieldObjWander *wander = &ai->params.wander;
 
-    {
-        register u32 ofs asm("r0") = 0x100;
-
-        params = (u16 *)((u8 *)obj + ofs);
-    }
     if (!obj->ai.bit2) /* stretch not started yet */
     {
         obj_set_sprite_link(obj, 1);
-        obj_set_motion_a_08046AA4(obj, 2, 0, 0x100, params[(rand_below(4, mt19937_next())) + 20]);
+        obj_set_motion_a_08046AA4(obj, 2, 0, 0x100, *(wander->wait + rand_below(4, mt19937_next())));
         obj_advance_axes(obj);
         obj->ai.bit2 = 1;
     }
@@ -272,33 +268,28 @@ void enter_zone_entry(struct Room *unused, struct FieldObj *obj, EnemyFn *handle
     }
 }
 
-/* Loads the first half of the object's parameter table (tbl) from its animation record (animTbl):
- * tbl[0..3] by a 4-halfword copy, tbl[4..7] and tbl[20..23] from single bytes, and the record's
- * middle block copied to obj + 0x110. The second half of the record is loaded by the function
- * described further down (the comment before the one that puts the object at its linked position). */
+/* Loads the object's parameters from its record (struct ZoneParams). */
 void load_anim_tables_plain(struct FieldObj *obj)
 {
-    register s16 *tbl asm("r4");
-    s8 *rec;
+    struct FieldObjWander *wander = &obj->ai.params.wander;
+    u16 *rec = obj->ai.rec;
+    s8 *bytes;
 
-    tbl = obj->ai.params.table;
-    rec = obj->ai.rec;
-    CpuCopy16(rec, tbl, 8);
-    rec += 8;
-    tbl[WANDER_ANIM_SPEED] = rec[0];
-    tbl[WANDER_ANIM_SPEED + 1] = rec[1];
-    rec += 2;
-    tbl[WANDER_ANIM_SPEED + 2] = rec[0];
-    rec += 1;
-    tbl[WANDER_ANIM_SPEED + 3] = rec[0];
-    rec += 1;
-    CpuCopy16(rec, (u8 *)obj + 0x110, 8);
-    rec += 8;
-    tbl[WANDER_WAIT] = rec[0];
-    tbl[WANDER_WAIT + 1] = rec[1];
-    rec += 2;
-    tbl[WANDER_WAIT + 2] = rec[0];
-    tbl[WANDER_WAIT + 3] = rec[1];
+    CpuCopy16(rec, wander->speed, 8);
+    rec += 4;
+    bytes = (s8 *)rec;
+    wander->animSpeed[0] = *bytes++;
+    wander->animSpeed[1] = *bytes++;
+    wander->animSpeed[2] = *bytes++;
+    wander->animSpeed[3] = *bytes++;
+    rec = (u16 *)bytes;
+    CpuCopy16(rec, wander->jumpSpeed, 8);
+    rec += 4;
+    bytes = (s8 *)rec;
+    wander->wait[0] = *bytes++;
+    wander->wait[1] = *bytes++;
+    wander->wait[2] = *bytes++;
+    wander->wait[3] = *bytes++;
 }
 
 /* Whether obj can reach target: obj's box, grown by 0x28 as its reach, must overlap the target's
@@ -428,7 +419,7 @@ u32 obj_target_in_reach(struct FieldObj *obj, struct FieldObj *target)
  * direction / 2, otherwise by the 8-way direction itself; only cases 0-3 set
  * a point) and probe it 3 px above obj's height. If nothing is in the way,
  * start walking and hand over to obj_run_step. Otherwise keep stepping, and
- * when the step ends wander toward an edge picked at random from obj->tbl.
+ * when the step ends wander toward an edge picked at random.
  */
 void obj_seek_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 {
@@ -777,21 +768,15 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     obj->u.enemy.body->boxDepth = depth_scale_a(obj->sprite->scaleY);
 }
 
-/*
- * Puts the object at its linked object's position (z + dz as its height), loads cell
- * record 0xC, sets its flags, and fills its parameter table from the second half of its
- * animation record (load_anim_tables_plain loads the first half):
- *   tbl[8..11] <- rec[0x1C..0x23]   tbl[12..15] <- rec[0x24..0x27]
- *   tbl[4..7]  <- rec[0x28..0x2B]   tbl[20..23] <- rec[0x2C..0x2F]
- *   tbl[0..3]  <- rec[0x30..0x37]
- * (cpu_set with control 4 copies four halfwords; the single bytes are signed.)
- */
+/* Puts the object at its linked object's position (posZ + zOffset as its height), loads cell record 0xC,
+ * sets its flags, and loads its parameters from the second half of the record both share (struct
+ * HoppingBodyParams). */
 void obj_init_from_link(struct FieldObj *obj)
 {
-    s16 *tbl;
-    s8 *rec;
+    struct FieldObjWander *wander;
+    struct HoppingBodyParams *rec;
 
-    tbl = obj->ai.params.table;
+    wander = &obj->ai.params.wander;
     obj_set_or_add_pos(obj, obj->u.enemy.body->posX, obj->u.enemy.body->posY,
                        obj->u.enemy.body->posZ + obj->u.enemy.body->zOffset, 1, 0);
     obj->state = 4;
@@ -805,26 +790,26 @@ void obj_init_from_link(struct FieldObj *obj)
     obj->hasShadow = 1;
 
     rec = obj->ai.rec;
-    CpuCopy16(rec + 0x1C, &obj->ai.params.wander.jumpSpeed[0], 8);
-    tbl[WANDER_JUMP_GRAVITY] = rec[0x24];
-    tbl[WANDER_JUMP_GRAVITY + 1] = rec[0x25];
-    tbl[WANDER_JUMP_GRAVITY + 2] = rec[0x26];
-    tbl[WANDER_JUMP_GRAVITY + 3] = rec[0x27];
-    tbl[WANDER_ANIM_SPEED] = rec[0x28];
-    tbl[WANDER_ANIM_SPEED + 1] = rec[0x29];
-    tbl[WANDER_ANIM_SPEED + 2] = rec[0x2A];
-    tbl[WANDER_ANIM_SPEED + 3] = rec[0x2B];
-    tbl[WANDER_WAIT] = rec[0x2C];
-    tbl[WANDER_WAIT + 1] = rec[0x2D];
-    tbl[WANDER_WAIT + 2] = rec[0x2E];
-    tbl[WANDER_WAIT + 3] = rec[0x2F];
-    CpuCopy16(rec + 0x30, tbl, 8);
+    CpuCopy16(rec->bodyJumpSpeed, obj->ai.params.wander.jumpSpeed, 8);
+    wander->jumpGravity[0] = rec->bodyJumpGravity[0];
+    wander->jumpGravity[1] = rec->bodyJumpGravity[1];
+    wander->jumpGravity[2] = rec->bodyJumpGravity[2];
+    wander->jumpGravity[3] = rec->bodyJumpGravity[3];
+    wander->animSpeed[0] = rec->bodyAnimSpeed[0];
+    wander->animSpeed[1] = rec->bodyAnimSpeed[1];
+    wander->animSpeed[2] = rec->bodyAnimSpeed[2];
+    wander->animSpeed[3] = rec->bodyAnimSpeed[3];
+    wander->wait[0] = rec->bodyWait[0];
+    wander->wait[1] = rec->bodyWait[1];
+    wander->wait[2] = rec->bodyWait[2];
+    wander->wait[3] = rec->bodyWait[3];
+    CpuCopy16(rec->bodySpeed, wander->speed, 8);
 }
 
 // Starts one stage (mode 0, 1 or 2) of the object's run animation: picks one of the four
-// random values in tbl[4..7] for the cell, and if face_target is set first turns the
+// speeds for the sprite, and if face_target is set first turns the
 // object toward the owner's active entry (directions in flags24: 0 up, 2 right, 4 down,
-// 6 left). The frame comes from gFrameAttrTable by kind (flags216) and direction, plus 4/8/12.
+// 6 left). The frame comes from gFrameAttrTable by dirMode and direction, plus 4/8/12.
 void obj_start_walk(struct Room *owner, struct FieldObj *obj, u16 mode, u8 face_target)
 {
     struct FieldObj *target;
@@ -1120,9 +1105,8 @@ u32 edge_facing_ok(struct FieldObj *obj, s32 x, s32 y, u8 dirDiag, u8 dirY, u8 d
     return 0;
 }
 
-/* Picks a random entry (table slots 4-7) as the object's cell value, sets the low 3 mode
-   bits of flags214 to 1, and moves the object to the cell at baseKind plus the frame
-   attribute for its unk216 and facing (gFrameAttrTable). */
+/* Gives the sprite one of the object's four speeds at random, sets the object's state to 1 and shows the
+ * cell baseKind plus the attribute for its dirMode and facing (gFrameAttrTable). */
 void obj_random_cell(struct FieldObj *obj, s32 baseKind)
 {
     u8 kind;
@@ -1303,7 +1287,7 @@ void zone_pick_handler(struct Room *owner, struct FieldObj *obj, EnemyFn *out)
 }
 
 /* Jump step: each frame the height dz drops by jumpCount, and jumpCount grows by 0x20 (gravity).
-   When dz reaches the ground, the object lands: dz is clamped to 0, the bit3 flag in flags20D is
+   When dz reaches the ground, the object lands: dz is clamped to 0, stoppedByTiles is
    cleared, and obj_air_step becomes the next handler. */
 void obj_jump_step(struct Room *unused, struct FieldObj *obj, EnemyFn *next)
 {

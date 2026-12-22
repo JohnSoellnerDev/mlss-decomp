@@ -2670,7 +2670,6 @@ void enemy_wait_count(struct Room *owner, struct FieldObj *ent, EnemyFn *state_o
     const struct PushParams *rec = ent->ai.rec;
     s16 box[8];
     u16 speed;
-    ByteArg zero;
 
     ent->ai.waitTimer--;
     if (ent->ai.waitTimer == 0)
@@ -2689,8 +2688,7 @@ void enemy_wait_count(struct Room *owner, struct FieldObj *ent, EnemyFn *state_o
             speed = *(rec->homeSpeed + ent->ai.index);
             ent->sprite->animSpeed = *(rec->homeAnimSpeed + ent->ai.index);
             ent->state = 3;
-            zero.value = 0;
-            enemy_start_move_3d(ent, ent->ai.homeX, ent->ai.homeY, ent->posZ, speed, zero, state_out,
+            enemy_start_move_3d(ent, ent->ai.homeX, ent->ai.homeY, ent->posZ, speed, (u8)0, state_out,
                                 tick_store);
             state_out[3] = enemy_push_by_mode;
         }
