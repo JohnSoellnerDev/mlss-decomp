@@ -3,14 +3,11 @@
 
 #include "global.h"
 #include "math/motion.h"
-#include "struct/flags8.h"
 #include "struct/field_obj.h"
-#include "struct/mode3.h"
 #include "struct/record.h"
 #include "struct/script.h"
 #include "struct/sprite.h"
 #include "struct/sensor.h"
-#include "struct/byte_bits.h"
 #include "system/ram_routines.h"
 #include "actor/companion_ai.h"
 #include "field/obj_flags.h"
@@ -2506,11 +2503,8 @@ void ai_seek_target(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
    and goes on to ai_choose_move_target. */
 void ai_check_flags_c0(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
-    struct ByteBits *done;
+    struct FieldObjAi *ai;
     u8 moving;
-    u8 doneFlags;
-    u32 doneA;
-    u32 doneB;
 
     moving = obj_flags_2b5_30_set(obj);
     if (moving == 0)
@@ -2519,23 +2513,20 @@ void ai_check_flags_c0(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
         obj->ai.bit2 = 1;
     }
     moving = obj_flags_2b5_c0_set(obj);
-    done = (struct ByteBits *)&FIELD_OBJ_BYTE(obj, 0x1D6);
+    ai = &obj->ai;
     if (moving == 0)
     {
         obj_clear_flags_2b5_c0(obj);
-        done->b3 = 1;
+        ai->bit3 = 1;
     }
-    doneFlags = FIELD_OBJ_BYTE(obj, 0x1D6);
-    doneA = ((u32)doneFlags << 29) >> 31;
-    doneB = ((u32)doneFlags << 28) >> 31;
-    if (doneB & doneA)
+    if (ai->bit2 & ai->bit3)
     {
         obj->solidToBros = 1;
         obj->stoppedByBros = 1;
         obj->touchable = 1;
         obj->allowsActions = 1;
-        done->b3 = 0;
-        done->b2 = 0;
+        ai->bit3 = 0;
+        ai->bit2 = 0;
         obj->boxWidth = 0xE00;
         obj->boxHeight = 0x100;
         obj->boxDepth = 0x800;

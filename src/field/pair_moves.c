@@ -5,7 +5,6 @@
 #include "struct/room.h"
 #include "struct/field_obj.h"
 #include "struct/vt_slot.h"
-#include "struct/pair_vt_slot.h"
 #include "struct/sprite.h"
 #include "field/map_loader.h"
 #include "hero/hero_follow.h"
@@ -342,7 +341,6 @@ void pair_state_step(struct Room *obj)
         struct FieldObj *ledger;
         struct FieldObj **slot;
         struct FieldObj *sub;
-        struct PairVtSlot *entry;
 
         ledger = obj->subA;
         if (ledger->u.bro.underground)
@@ -885,7 +883,6 @@ void pair_b_state_step(struct Room *obj)
     {
         struct FieldObj **slotA = &obj->subA;
         struct FieldObj *subA;
-        struct PairVtSlot *entry;
 
         pair_call_entry_routine(obj, *slotA);
         obj_advance_motion(*slotA);
@@ -1046,7 +1043,6 @@ void pair_b_state_step(struct Room *obj)
     {
         struct FieldObj **slotB3 = &obj->subB;
         struct FieldObj *subB;
-        struct PairVtSlot *entry;
 
         pair_call_entry_routine(obj, *slotB3);
         obj_advance_motion(*slotB3);

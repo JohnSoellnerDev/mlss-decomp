@@ -4,7 +4,6 @@
 #include "struct/party.h"
 #include "struct/world.h"
 #include "struct/actor.h"
-#include "struct/action_part.h"
 #include "struct/actor_part.h"
 #include "actor/actor_candidates.h"
 #include "battle/partner_contact.h"

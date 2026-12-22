@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/vec2.h"
 #include "struct/sys.h"
-#include "struct/cam_obj.h"
 #include "struct/trans_step.h"
 #include "struct/game_mode.h"
 #include "struct/vt_slot.h"
@@ -26,8 +25,106 @@
 #include "struct/tile_ring.h"
 #include "struct/trans_level.h"
 #include "struct/trans_obj.h"
-#include "struct/trans_scene.h"
 #include "struct/task.h"
+
+struct EndBanner;
+struct ScoreDisplay;
+struct SlideBanner;
+struct CamObj;
+struct TransStep;
+struct TransObj;
+
+/* The first transition scene (transition_scene_init builds it, transition_exit tears it down).
+ * Below its water line the hblank handlers swap in a darker palette and shift BG1 by a per-line
+ * wave offset. Positions and scrolls are 24.8 fixed point. */
+struct TransScene
+{
+    struct Task task;
+    struct TileRing tileBufs[3]; /* BG1 (hero A's ground), BG3 (hero B's ground), BG0 */
+    s32 bg1OffsetX; /* added to the camera's scroll */
+    s32 bg1OffsetY;
+    s32 bg3OffsetX; /* BG0 scrolls at a quarter of it */
+    s32 bg3OffsetY;
+    struct TransObj *objects[256];
+    struct TransObj *heroA; /* the one in the lead */
+    struct TransObj *heroB;
+    s16 gravity; /* passed to every object's update */
+    u8 filler1CA2[2];
+    struct Vec2 scroll; /* BG1's */
+    u8 filler1CAC[4];
+    u16 unk1CB0;
+    u8 unk1CB2;
+    u8 unk1CB3;
+    u16 flags;
+    u8 filler1CB6[2];
+    struct ScoreDisplay *score;
+    struct CamObj *cam;
+    u16 unk1CC0;
+    s16 waterLine;           /* scanline; 0: no water */
+    u16 waterPalette[0x40];  /* used below the water line: the scene's palette halved */
+    u16 waveOffsets[0xA0];   /* added to BG1's horizontal scroll, per scanline */
+    u16 wavePhase;           /* +2 each frame */
+    u8 filler1E86[2];
+    struct SlideBanner *banner;
+    struct EndBanner *endBanner;
+    struct DialogWindow *window;
+    struct TransStep *step; /* the step running now */
+    u16 heroSpeed;           /* the level's walkSpeed */
+    u16 heroSlowSpeed;       /* the same less 100 */
+    u16 startGravity;
+    u16 jumpSpeed;           /* upward speed a jump starts with */
+    u8 filler1EA0[2];
+    u8 level;                /* index into gSceneLayerSetupTable (gGameMode & 0x1F) */
+    u8 filler1EA3;
+    struct Task *drawTask; /* runs update_bg_scroll_shadows */
+};
+
+extern struct TransScene *gHblankFxState;
+
+struct Sprite;
+
+struct HblankLine
+{
+    u16 scrollX;               /* BG2HOFS */
+    u16 scrollY;               /* BG2VOFS */
+    u16 blend;               /* BLDALPHA: EVA | EVB << 8 */
+    u16 unk6;
+};
+
+#define CAM_FLAG_ON 1      /* the lines give BG2's scroll and blend */
+#define CAM_FLAG_GROWING 4 /* scale grows towards targetScale, else it shrinks */
+
+/* The circle of light around hero A in the first transition scene, which BG2 draws scanline by scanline
+ * (irq_hblank_fx_bg). The second scene's struct IrisObj is the same without the lines. 24.8 fixed point. */
+struct CamObj
+{
+    struct HblankLine lines[0xA0];
+    struct Vec2 scroll; /* minus the centre */
+    struct Vec2 offset; /* the centre, from the hero; the D-pad moves it */
+    s16 wobbleX;        /* added to the offset each frame of the wobble */
+    u8 filler512[2];
+    u16 wobbleY;
+    u8 filler516[2];
+    u16 wobblePhase; /* gCosineTable index, +12 a frame from 1 until it passes 0xFF; 0: no wobble */
+    u8 filler51A[2];
+    s16 unk51C; /* copy of wobbleY */
+    u8 filler51E[2];
+    u16 unk520;
+    u8 filler522[2];
+    struct Sprite *sprite;
+
+    union
+    {
+        s16 half;
+        u8 byte;
+    } flags; /* CAM_FLAG_* */
+
+    s32 radius; /* pixels */
+    s32 scale;  /* 16.16 */
+    s32 targetScale;
+    s32 scaleStep;
+    s32 unk53C;
+};
 
 #define IRQ_SLOT_HBLANK 4 /* set_irq_callback */
 

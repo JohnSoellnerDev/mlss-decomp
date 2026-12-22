@@ -2,10 +2,8 @@
  * frame draw flags. */
 
 #include "global.h"
-#include "struct/flags8.h"
 #include "struct/field_obj.h"
 #include "struct/room.h"
-#include "struct/mode3.h"
 #include "struct/record.h"
 #include "struct/sprite.h"
 #include "stack_arg.h"

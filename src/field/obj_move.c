@@ -2,13 +2,19 @@
 
 #include "global.h"
 #include "struct/field_obj.h"
-#include "struct/motion_bits.h"
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
 #include "field/obj_move.h"
 #include "system/link_window.h"
 #include "field/obj_motion.h"
 #include "agb/libagbsyscall.h"
+
+/* FieldObj.moveMode as an unsigned field */
+struct FieldObjMoveMode
+{
+    u8 filler0[0x2B5];
+    u32 moveMode : 3;
+};
 
 /* flags20D: the object moves on the ground plane only, its height is left alone */
 #define MOVEOBJ_FLAT 0x40
@@ -227,7 +233,7 @@ void advance_obj_motion(struct FieldObj *obj, struct FieldObj **entries)
         if (obj->moveMode)
         {
             obj->moveTime++;
-            switch ((u32)((struct MotionBits *)obj)->mode)
+            switch ((u32)((struct FieldObjMoveMode *)obj)->moveMode)
             {
             case 1:
                 if (((u8)(obj->moveLock ^ 1) & 1) && obj->moveDestX != obj->moveStartX)

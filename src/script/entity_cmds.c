@@ -4,9 +4,7 @@
 #include "struct/sprite.h"
 #include "struct/party_sprite_rec.h"
 #include "struct/script.h"
-#include "struct/flags8.h"
 #include "struct/record.h"
-#include "struct/method_entry.h"
 #include "field/obj_state.h"
 #include "text/text_window.h"
 #include "system/ram_routines.h"
@@ -18,7 +16,6 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "globals.h"
-#include "struct/flags20_d.h"
 #include "script/entity_cmds.h"
 #include "struct/room.h"
 #include "struct/field_obj.h"
@@ -518,15 +515,8 @@ u32 set_obj_flags_cmd(struct ScriptTask *owner, void *unused, u32 *args)
     return 1;
 }
 
-#define SCENE_CAMERA_FOLLOW 0x40 /* Room.flagsF8: the camera follows an object */
-
 /* Camera-target argument meaning "follow the leading brother". */
 #define CAMERA_TARGET_LEAD 0xFF
-
-static inline void set_bit6_f8(struct Room *host, u32 v)
-{
-    ((struct Flags8 *)(((u8 *)host) + 0xF8))->bit6 = v;
-}
 
 /* Script command: sets the object the camera follows. args[0] is its entry index (the camera then follows it), or
  * CAMERA_TARGET_LEAD for the leading bro, with args[1] saying whether the camera follows. If it does, the camera
@@ -542,7 +532,12 @@ u32 set_host_flags(struct ScriptTask *owner, void *unused1, u32 *args)
     {
         u32 leadIndex = SCRIPT_ROOM(owner)->leader;
         SCRIPT_ROOM(owner)->cameraTarget = leadIndex;
-        set_bit6_f8(SCRIPT_ROOM(owner), args[1]);
+        {
+            struct Room *room = SCRIPT_ROOM(owner);
+            u32 follow = args[1];
+
+            room->cameraFollows = follow;
+        }
     }
     if ((SCRIPT_ROOM(owner)->cameraFollows))
         camera_track_entity(SCRIPT_ROOM(owner), SCRIPT_ROOM(owner)->cameraTarget, 0);
@@ -579,7 +574,6 @@ u32 reset_host_entry(struct ScriptTask *owner, void *unused, u32 *args)
 u32 set_obj_via_ptr(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread,
                     struct ObjStateArgs *args)
 {
-    struct MethodEntry *method;
     obj_set_state(obj, 1);
     obj_sync_sub_slot(obj, args->wait);
     if (args->wait != 0)

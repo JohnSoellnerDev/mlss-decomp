@@ -2,7 +2,8 @@
 #define GUARD_STRUCT_OBJ_LIST_H
 
 #include "global.h"
-#include "struct/slot_object_entry.h"
+
+struct Sprite;
 
 struct ObjList
 {

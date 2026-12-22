@@ -39,7 +39,6 @@
 #include "field/obj_tile_collide.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
-#include "struct/ct_list_method.h"
 #include "struct/sprite.h"
 #include "struct/field_obj.h"
 #include "struct/bro_slot.h"

@@ -24,7 +24,6 @@
 #include "system/agb_main.h"
 #include "globals.h"
 #include "struct/vt_slot.h"
-#include "struct/pair_vt_slot.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 #include "struct/bro_slot.h"

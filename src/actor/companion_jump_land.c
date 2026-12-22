@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/draw_node.h"
 #include "struct/sprite_node.h"
-#include "struct/body_ground.h"
 #include "struct/actor.h"
 #include "struct/world.h"
 #include "struct/actor_part.h"
@@ -22,6 +21,12 @@
 #include "actor/actor_motion.h"
 #include "globals.h"
 #include "actor/actor_inline.h"
+
+struct BodyGround
+{
+    s16 unk0;
+    s16 floorZ; /* height in pixels the body lands on */
+};
 
 typedef void (*BodyFunc)(struct Actor *body);
 

@@ -1,9 +1,7 @@
 /* Script commands on object-list entries, object modes and thread flags. */
 
 #include "global.h"
-#include "struct/flags8.h"
 #include "struct/script.h"
-#include "struct/method_entry.h"
 #include "field/hit_block.h"
 #include "field/obj_state.h"
 #include "scene/scene_obj_state.h"
@@ -200,7 +198,6 @@ u32 obj_routine_entry(struct ScriptTask *owner, void *unused, s32 *args)
     u32 index = args[0];
     struct Room *list_addr = SCRIPT_ROOM(owner);
     struct FieldObj *entity = *(list_addr->entries + index);
-    struct MethodEntry *method;
     obj_set_state(entity, 0);
     obj_sync_sub_slot(entity, 0);
     OBJ_CALL(entity, setTableIdFlag7, (u8)args[1]);
@@ -331,7 +328,6 @@ u32 cmd_set_obj_state(struct ScriptTask *owner, struct FieldObj *obj, struct Scr
 u32 cmd_place_object_toggle(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread,
                             u32 *args)
 {
-    struct MethodEntry *method;
     obj_set_state(obj, 0);
     obj_sync_sub_slot(obj, 0);
     OBJ_CALL(obj, setTableIdFlag7, *(u8 *)args);
@@ -419,16 +415,12 @@ u32 cmd_set_obj_bit(struct ScriptTask *owner, struct FieldObj *obj, struct Scrip
     if (*block++ != 0)
     {
         u32 on = *block;
-        struct Flags8 *flags = (struct Flags8 *)((u8 *)obj + 0x2B6);
-
-        flags->bit7 = on;
+        obj->moveStopsAtTiles = on;
     }
     else
     {
         u32 on = *block;
-        struct Flags8 *flags = (struct Flags8 *)((u8 *)obj + 0x2B6);
-
-        flags->bit6 = on;
+        obj->moveStopsAtObjs = on;
     }
     return 1;
 }

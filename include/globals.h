@@ -12,7 +12,6 @@
 #include "struct/level_exp.h"
 #include "struct/part_template.h"
 #include "struct/symbol_entry.h"
-#include "struct/text_row12.h"
 #include "struct/tile_info.h"
 #include "struct/vt_entry.h"
 
@@ -149,7 +148,7 @@ extern const u16 gTextWidthTable[]; /* text box height in tiles, by box size */
 extern const struct LevelExp gLevelExpTable[2][99];
 extern const struct ItemEntry gItemTable[];
 extern const struct SymbolEntry gSymbolTable[];
-extern const struct TextRow12 gStringTable12[];
+extern const struct SymbolEntry gStringTable12[];
 extern struct GearRow gRowTableC[];
 extern struct GearRow gRowTable[];
 extern struct Gear8Row gRowTable8[];

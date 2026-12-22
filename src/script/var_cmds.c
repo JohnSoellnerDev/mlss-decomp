@@ -3,11 +3,9 @@
 
 #include "global.h"
 #include "struct/screen_timer.h"
-#include "struct/flags8.h"
 #include "struct/room.h"
 #include "struct/party.h"
 #include "struct/sys.h"
-#include "struct/scene_bits20_a.h"
 #include "struct/script.h"
 #include "field/obj_move.h"
 #include "field/obj_state.h"
@@ -2122,7 +2120,7 @@ u32 obj_command_dispatch(struct ScriptTask *owner, struct FieldObj *ent, struct 
         obj_anim_tick_queue_tiles(SCRIPT_ROOM(owner), args[0], args[1]);
         break;
     case 162:
-        ((struct SceneBits20A *)SCRIPT_ROOM(owner))->mode = args[0];
+        SCRIPT_ROOM(owner)->iconsForce = args[0];
         break;
     case 171:
         pair_kind8_step(SCRIPT_ROOM(owner), args[0], 0);

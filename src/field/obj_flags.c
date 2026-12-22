@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/field_obj.h"
-#include "struct/field_bits24.h"
 #include "struct/sprite.h"
 #include "menu/menu_objects.h"
 #include "scene/obj_blocks.h"
@@ -13,8 +12,14 @@
 #include "field/obj_motion.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
-#include "struct/slot_buf.h"
 #include "struct/map_tile.h"
+
+/* The word that starts with FieldObj.dir, written as a whole */
+struct FieldObjDirWord
+{
+    u32 dir : 3;
+    u32 rest : 29;
+};
 
 static inline void obj_alloc_entry_inl(struct FieldObj *obj, u8 mode)
 {
@@ -167,9 +172,9 @@ void obj_set_table_id_flag7(struct FieldObj *obj, u8 idx)
  * get the angle (stage * 32), unk4C gets the facing again, and the object's data callback runs with 0. */
 void obj_set_stage(struct FieldObj *obj, u8 stage)
 {
-    ((struct FieldBits24 *)&FIELD_OBJ_BYTE(obj, 0x24))->low = stage;
+    ((struct FieldObjDirWord *)&FIELD_OBJ_BYTE(obj, 0x24))->dir = stage;
     obj->heading = stage << 5;
-    ((struct FieldBits24 *)&FIELD_OBJ_BYTE(obj, 0x4C))->low = obj->dir;
+    ((struct FieldObjDirWord *)&FIELD_OBJ_BYTE(obj, 0x4C))->dir = obj->dir;
     obj->prev.heading = obj->heading;
     OBJ_CALL(obj, syncFacing, 0);
 }
@@ -1547,16 +1552,16 @@ void attach_sprite_mode(struct FieldObj *obj, u32 mode, u32 anim)
    */
 void obj_set_slot_value(struct FieldObj *unit, u32 value)
 {
-    struct SlotBuf **slots = (struct SlotBuf **)&unit->u.bro.slot;
-    u8 old = (*slots)->value;
+    struct BroSlot **slots = &unit->u.bro.slot;
+    u8 old = (*slots)->actionSet;
     if (old != value)
     {
-        if ((*slots)->unk13 == -1)
+        if ((*slots)->savedPos[1] == -1)
         {
-            (*slots)->prev = old;
-            (*slots)->unk13 = (*slots)->pair[!unit->u.bro.leads];
+            (*slots)->nextActionSet = old;
+            (*slots)->savedPos[1] = (*slots)->listPos[!unit->u.bro.leads];
         }
-        (*slots)->value = value;
-        (*slots)->pair[!unit->u.bro.leads] = 0;
+        (*slots)->actionSet = value;
+        (*slots)->listPos[!unit->u.bro.leads] = 0;
     }
 }

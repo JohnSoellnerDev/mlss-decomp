@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/screen_timer.h"
-#include "struct/flags8.h"
 #include "struct/area_entry.h"
 #include "struct/layer3_info.h"
 #include "struct/script.h"
@@ -1484,8 +1483,6 @@ struct ReinitBlock
 
 extern const struct TaskDesc gTaskDescA;
 extern void *gLastTaskSlot;
-
-#define SCENE_CAMERA_FOLLOW 0x40 /* Room.flagsF8: the camera follows an object */
 
 /* Arguments of place_object_scaled's script command. */
 struct PlaceArgs

@@ -3,7 +3,6 @@
 #include "global.h"
 #include "struct/room.h"
 #include "struct/vt_slot.h"
-#include "struct/pair_vt_slot.h"
 #include "stack_arg.h"
 #include "field/map_loader.h"
 #include "field/pair_steps.h"
@@ -155,7 +154,6 @@ void pair_state_6c_76_step(struct Room *obj)
     {
         struct FieldObj **slotA = &obj->subA;
         struct FieldObj *a;
-        struct PairVtSlot *entry;
 
         pair_call_entry_routine(obj, *slotA);
         obj_advance_motion(*slotA);
@@ -256,7 +254,6 @@ void pair_state_6c_76_step(struct Room *obj)
         struct FieldObj **slotB = &obj->subB;
         struct FieldObj *b;
         struct FieldObj *a;
-        struct PairVtSlot *entry;
 
         pair_call_entry_routine(obj, *slotB);
         obj_advance_motion(*slotB);

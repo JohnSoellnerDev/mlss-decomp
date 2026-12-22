@@ -14,7 +14,6 @@
 #include "struct/party.h"
 #include "struct/bro_stats.h"
 #include "struct/item_entry.h"
-#include "struct/text_row12.h"
 #include "struct/tile_info.h"
 #include "struct/sys.h"
 #include "text/text_window.h"

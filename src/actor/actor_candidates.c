@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/sprite.h"
-#include "struct/rec.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/task_node.h"

@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/field_obj.h"
-#include "struct/field_bits24.h"
 #include "field/map_loader.h"
 #include "field/obj_motion.h"
 #include "field/obj_tile_collide.h"

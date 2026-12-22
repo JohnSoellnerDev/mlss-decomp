@@ -8,7 +8,6 @@
 #include "struct/save_ctl.h"
 #include "struct/save_file.h"
 #include "struct/area_entry.h"
-#include "struct/scene_bits20_a.h"
 #include "field/obj_child_forward.h"
 #include "field/pair_sub_actions.h"
 #include "menu/menu_objects.h"

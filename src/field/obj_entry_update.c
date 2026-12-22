@@ -7,7 +7,6 @@
 #include "struct/room.h"
 #include "struct/room_zone.h"
 #include "struct/sprite.h"
-#include "struct/oam_shadow.h"
 #include "struct/oam_node.h"
 #include "struct/sys.h"
 #include "stack_arg.h"
@@ -38,25 +37,27 @@
 #include "globals.h"
 #include "struct/task.h"
 #include "struct/io_shadow.h"
-#include "struct/byte_bits.h"
 #include "struct/party.h"
 #include "struct/field_obj.h"
 #include "struct/map_tile.h"
+
+/* One entry of gSys.oam (only the byte holding the priority is named). */
+struct OamShadow
+{
+    u8 filler0[0x5 - 0x0];
+    u8 tileHi : 2;
+    u8 priority : 2;
+    u8 palette : 4;
+    u8 filler6[0x8 - 0x6];
+};
 
 struct FieldMap;
 
 /* The parts of gSys used by update_obj_gfx_state. */
 struct SysRam
 {
-    u8 filler0[2];
-    u16 half2;
-    u8 filler4[0x80 - 0x4];
+    u8 filler0[0x80 - 0x0];
     volatile struct OamShadow oam[128]; /* the OAM shadow (first bank) */
-    u8 filler480[0x884 - 0x480];
-    u32 word884;
-    struct ByteBits flags888;
-    u8 filler889[0x8C1 - 0x889];
-    u8 speed8C1;
 };
 
 extern struct AnimGfx *gPointModelGfx; /* the point model's bitmap */

@@ -3,17 +3,12 @@
 
 #include "global.h"
 #include "struct/script.h"
-#include "struct/bits3.h"
 #include "struct/sprite.h"
 #include "struct/record.h"
 #include "struct/enemy_fn.h"
-#include "struct/flags20_d.h"
 #include "struct/field_obj.h"
-#include "struct/mode3.h"
 #include "struct/sensor_box.h"
-#include "struct/flags8.h"
 #include "struct/sensor.h"
-#include "struct/motion_bits.h"
 #include "math/motion.h"
 #include "system/ram_routines.h"
 #include "enemy/enemy_ai_states.h"
@@ -4540,10 +4535,9 @@ void enemy_face_owner(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
         else
         {
             /* dy >= 0: down (direction 4, sprite row 2), else up (0) */
-            ent->sprite->anim = ((~dy) >> 31) & 2;
-            down = 4;
-            direction = (struct Mode3 *)&FIELD_OBJ_BYTE(ent, 0x24);
-            direction->mode = ((~dy) >> 31) & down;
+            ent->sprite->anim = dy >= 0 ? 2 : 0;
+            down = dy >= 0 ? 4 : 0;
+            ent->dir = down;
         }
         obj_set_cell_coord(ent, gFrameAttrTable[(ent->dirMode << 4) + ent->dir + 8] + 0xC, 0);
         ent->state = 1;

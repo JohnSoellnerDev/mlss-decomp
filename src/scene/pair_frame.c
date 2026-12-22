@@ -20,7 +20,6 @@
 #include "field/obj_tile_collide.h"
 #include "struct/sys.h"
 #include "globals.h"
-#include "struct/ct_list_method.h"
 #include "struct/party.h"
 #include "struct/bro_slot.h"
 #include "struct/field_obj.h"

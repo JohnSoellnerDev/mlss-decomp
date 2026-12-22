@@ -1,18 +1,13 @@
 /* Enemy motion steps, hops and jumps, record and hit-box loading, and enemy helper routines. */
 
 #include "global.h"
-#include "struct/flags8.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 #include "struct/script.h"
 #include "struct/record.h"
-#include "struct/byte_bits.h"
 #include "math/matrix.h"
 #include "struct/sensor_box.h"
-#include "struct/flags20_d.h"
 #include "struct/vt_slot.h"
-#include "struct/mode3.h"
-#include "struct/bits3.h"
 #include "math/motion.h"
 #include "system/ram_routines.h"
 #include "text/text_window.h"
@@ -4347,11 +4342,8 @@ void enter_seek_state(struct Room *ctx, struct FieldObj *obj)
  * 0x20D, sets flag 0x40 in unk2B6, then enters the seek state. */
 void set_flags_enter_seek(struct Room *ctx, struct FieldObj *obj)
 {
-    struct Flags20D *bodyFlags;
-
     obj->u.enemy.startsWithBody = 1;
-    bodyFlags = (struct Flags20D *)&FIELD_OBJ_BYTE(obj->u.enemy.body, 0x20D);
-    bodyFlags->bit2 = 0;
+    obj->u.enemy.body->allowsActions = 0;
     obj->moveStopsAtObjs = 1;
     enter_seek_state(ctx, obj);
 }

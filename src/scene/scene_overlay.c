@@ -5,7 +5,6 @@
 #include "struct/party.h"
 #include "struct/lang_text.h"
 #include "struct/sys.h"
-#include "struct/byte_bits.h"
 #include "struct/bro_stats.h"
 #include "struct/save_ctl.h"
 #include "struct/save_file.h"

@@ -8,7 +8,6 @@
 #include "struct/task_node.h"
 #include "struct/bros_attack.h"
 #include "struct/sys.h"
-#include "struct/byte_bits.h"
 #include "struct/sprite.h"
 #include "battle/battle_display.h"
 #include "battle/battle_end.h"

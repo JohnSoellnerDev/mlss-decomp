@@ -16,8 +16,7 @@
 #include "struct/party.h"
 #include "struct/party_sprite_rec.h"
 #include "struct/obj_list.h"
-#include "struct/save_screen.h"
-#include "struct/save_slot_info.h"
+#include "struct/text_printer.h"
 #include "system/ram_routines.h"
 #include "system/agb_main.h"
 #include "system/save_slot.h"
@@ -45,6 +44,110 @@
 #include "globals.h"
 #include "struct/sprite.h"
 #include "struct/task.h"
+
+/* What a save slot shows: its party and which members (2 = both). save_slot_info fills it from the
+ * save image; an empty slot is zeroed with area 0xFFFF when its image is blank. */
+struct SaveSlotInfo
+{
+    struct PartySpriteRec sprites[2];
+    u16 coins;
+    u16 area; /* where the slot was saved (area_table_lookup_081240AC), 0xFFFF: none */
+    u8 level[2];
+    u8 hours; /* play time, at most 99:59 */
+    u8 minutes;
+    u8 bros; /* the bro in front, 2: both together */
+    u8 filler19[3];
+};
+
+struct KeyRecord;
+struct MenuScript;
+struct PaletteFader;
+struct SaveFile;
+struct Sprite;
+struct TileHeap;
+
+/* SaveScreen.action: what happens once the slot menu has closed */
+enum SaveScreenAction
+{
+    SAVE_ACTION_NONE, /* load the slot, or start a new game in it */
+    SAVE_ACTION_LEAVE, /* back to the title screen */
+    SAVE_ACTION_COPY,
+    SAVE_ACTION_ERASE
+};
+
+/* SaveScreen.row: the cursor is on the slots, or on a row of the selected slot's menu */
+enum SaveScreenRow
+{
+    SAVE_ROW_SLOTS,
+    SAVE_ROW_PLAY,
+    SAVE_ROW_COPY,
+    SAVE_ROW_ERASE,
+    SAVE_ROW_BACK
+};
+
+/* SaveScreen.choice: 0, the free slot to copy to (counted from 1), or the answer to a question */
+#define SAVE_ASK_ERASE 0x10
+#define SAVE_ASK_ERASE_AGAIN 0x20
+#define SAVE_ANSWER 0x0F /* 1: yes */
+
+/* SaveScreen.redraw */
+#define SAVE_REDRAW_TEXT 1
+#define SAVE_FREE_TEXT 2
+#define SAVE_ALLOC_TEXT 3
+
+/* The screen with the three save slots shown before a game (system/save_game.c): the parties, the cursor
+ * and the box with the menu of the selected slot. */
+struct SaveScreen
+{
+    struct Task task;
+    struct Sprite *cursor;
+    struct Sprite *heroSprites[6]; /* the bros of each slot; those of the other slots wait below the screen */
+    struct Sprite *cover[4]; /* records 3-6 of sprite 0x6005, made one per frame by obj_build_sprite_list */
+    struct SaveFile *save;
+    u32 palMask;
+    struct KeyRecord *keys;
+    void *textMap; /* the text layer's tilemap */
+    u8 *boxTiles; /* tiles of the box's text, in VRAM */
+    u8 *areaTiles; /* tiles of the slot's area name, in VRAM */
+    struct TileHeap *tileHeap;
+    struct TextPrinter boxPrinter; /* writes into boxTiles (obj_redraw_box) */
+    u8 filler78[0xB4 - 0x78];
+    struct TextPrinter areaPrinter; /* writes into areaTiles */
+    const void *packed; /* the graphics being unpacked */
+    u8 *unpacked;
+    s32 objTilesSize;
+    s32 bgSize; /* of the data unpacked last */
+    u16 vramEnd; /* where the next background data goes */
+    u16 frameMap; /* VRAM offsets of the tilemaps: the frame, */
+    u16 slotMap; /* the slot's box, */
+    u16 slotMapArea113; /* and the one for slots of area113Slots */
+    u8 fillerE0[0xE4 - 0xE0];
+    u16 fadeColor; /* what the screen fades in from */
+    u16 dispcnt;
+    u16 nextBlock; /* EEPROM block to write next, 0xFFFF: a write failed */
+    u16 noFreeSlotTimer; /* runs while the text shows that there is no slot to copy to */
+    u16 timer;
+    u8 redraw; /* SAVE_REDRAW_TEXT, SAVE_FREE_TEXT or SAVE_ALLOC_TEXT: what obj_redraw_box has to do */
+    u8 fading;
+    u8 action; /* enum SaveScreenAction */
+    u8 slotsUsed; /* bit per slot */
+    u8 step; /* of the setup states; in the menu: another slot was selected */
+    u8 area113Slots; /* bit per slot: saved in area 0x113 */
+    u8 songMask;
+    u8 songs[2];
+    u8 savedKeyDelay; /* the key settings from before the screen was opened */
+    u8 savedKeyInterval;
+    s8 row; /* enum SaveScreenRow */
+    s8 slot;
+    s8 choice; /* SAVE_ASK_* */
+    u8 fillerFC[0x100 - 0xFC];
+    struct SaveSlotInfo infos[3];
+    u8 freeSlots[3];
+    u8 freeCount;
+    struct Task *drawTask;
+    struct PaletteFader *fader;
+    struct MenuScript *script; /* owns the text layer */
+};
 
 /* The selected save slot, from gSaveSlotCtl. */
 #define CUR_SAVE_SLOT (gSaveSlotCtl.bits.slot)
@@ -2571,19 +2674,19 @@ struct SaveMenu
     struct Sprite *cursor;
     struct Sprite *oldHeroes[2]; /* the bros of the save in the slot */
     struct Sprite *newHeroes[2]; /* the bros now; below the screen until the game is saved */
-    struct Sprite *writer;       /* uncovers the area's new name from left to right */
-    struct Sprite *eraser;       /* covers the old one from right to left */
-    struct Sprite *writerDone;   /* takes the writer's place at the end of the name */
-    struct Sprite *cover[5];     /* the animation during which the new bros replace the old ones */
+    struct Sprite *writer; /* uncovers the area's new name from left to right */
+    struct Sprite *eraser; /* covers the old one from right to left */
+    struct Sprite *writerDone; /* takes the writer's place at the end of the name */
+    struct Sprite *cover[5]; /* the animation during which the new bros replace the old ones */
     struct SaveFile *saveFile;
     u16 slotMask; /* what find_or_alloc_obj_slots returned, not read */
     u8 songMask;
     u8 songs[2];
     u8 unk65;
     u8 unk66;
-    u8 redraw;     /* SAVE_MENU_REDRAW_TEXT, ...: what status_view_redraw has to do */
+    u8 redraw; /* SAVE_MENU_REDRAW_TEXT, ...: what status_view_redraw has to do */
     u8 redrawPart; /* REDRAW_* */
-    u8 fading;     /* set by save_menu_fade_in/out, cleared once the fade is done */
+    u8 fading; /* set by save_menu_fade_in/out, cleared once the fade is done */
     u8 filler6A[0x6C - 0x6A];
     struct TileHeap *tileHeap;
     struct SaveSlotInfo slot; /* the save in the slot */
@@ -2591,30 +2694,30 @@ struct SaveMenu
     s32 objTilesSize;
     const u8 *packed; /* the graphics being unpacked */
     u8 *unpacked;
-    s32 bgSize;  /* of the data unpacked last */
+    s32 bgSize; /* of the data unpacked last */
     u16 vramEnd; /* where the next background data goes */
     u16 dispcnt; /* what save_menu_fade_in restores */
     u16 timer;
     u16 savedKeyMask; /* the key settings from before the menu was opened */
     u8 savedKeyDelay;
     u8 savedKeyInterval;
-    u8 rowY[3];    /* cursor Y of each row */
-    u8 row;        /* enum SaveMenuRow, SAVE_MENU_CONFIRM */
-    u8 choice;     /* row of the question: 0 yes, 1 no; 0x80 once the game is being saved */
-    u8 area113;    /* OLD_SAVE_IN_113, NEW_SAVE_IN_113 */
-    u8 slotFlags;  /* SLOT_* */
-    u8 showNew;    /* the new save is shown instead of the old one */
-    u8 nameReady;  /* the new name is drawn: the save may be written */
-    u8 saving;     /* 2: yes */
+    u8 rowY[3]; /* cursor Y of each row */
+    u8 row; /* enum SaveMenuRow, SAVE_MENU_CONFIRM */
+    u8 choice; /* row of the question: 0 yes, 1 no; 0x80 once the game is being saved */
+    u8 area113; /* OLD_SAVE_IN_113, NEW_SAVE_IN_113 */
+    u8 slotFlags; /* SLOT_* */
+    u8 showNew; /* the new save is shown instead of the old one */
+    u8 nameReady; /* the new name is drawn: the save may be written */
+    u8 saving; /* 2: yes */
     u8 oldNameWidth;
     u8 newNameWidth;
     u8 newNameStart; /* width of the new name's first part */
-    u8 nameWritten;  /* the writer is at the end of the name */
-    u8 windowStep;   /* window_state_update's step, 1-8 */
+    u8 nameWritten; /* the writer is at the end of the name */
+    u8 windowStep; /* window_state_update's step, 1-8 */
     u8 fillerB9;
     u16 nextBlock; /* EEPROM block to write next, 0xFFFF: a write failed */
-    u16 textPos;   /* characters of the text while saving printed so far, 0: a new text */
-    vu16 win0H;    /* set at the next redraw, unless 0 */
+    u16 textPos; /* characters of the text while saving printed so far, 0: a new text */
+    vu16 win0H; /* set at the next redraw, unless 0 */
     u16 maps
         [3]; /* VRAM offsets of the tilemaps: the frame, the empty slot, a slot with a save in area 0x113 */
     u8 fillerC6[0xC8 - 0xC6];

@@ -2,7 +2,11 @@
 #define GUARD_GFX_TRIANGLE_RASTER_H
 
 #include "global.h"
-#include "struct/cull_flag.h"
+
+struct CullFlag
+{
+    u8 enabled;
+} __attribute__((packed));
 
 struct DmaObj;
 struct GradObj;

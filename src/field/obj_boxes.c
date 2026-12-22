@@ -8,7 +8,6 @@
 #include "field/obj_move.h"
 #include "struct/sprite.h"
 #include "field/obj_entry_update.h"
-#include "struct/slot_buf.h"
 #include "struct/field_obj.h"
 #include "field/obj_boxes.h"
 #include "struct/room_exit.h"

@@ -15,14 +15,9 @@
 #include "struct/item_entry.h"
 #include "struct/actor_part.h"
 #include "struct/frame_rec.h"
-#include "struct/frame_obj.h"
 #include "struct/sys.h"
-#include "struct/chain_node.h"
 #include "struct/sprite_node.h"
-#include "struct/stream_obj.h"
 #include "struct/script.h"
-#include "struct/scroll_obj.h"
-#include "struct/light_ctx.h"
 #include "struct/triple.h"
 #include "gfx/archive.h"
 #include "system/ram_routines.h"
@@ -51,9 +46,109 @@
 #include "globals.h"
 #include "struct/oam_node.h"
 #include "struct/obj_list_head.h"
-#include "struct/rec.h"
 #include "struct/task_node.h"
 #include "struct/task.h"
+
+struct StreamObj
+{
+    u8 filler0[0x4 - 0x0];
+    void (*state)();
+    void *owner; /* the sprite it made, or the actor its effects belong to */
+    u16 *stream;
+    s16 unk10;
+    u16 unk12;
+    u16 unk14;
+    s16 unk16;
+    u8 filler18[0x5C - 0x18];
+    u32 unk5C;
+    u32 unk60;
+};
+
+/* The map object's scroll state for its 3 BG layers (index 2 is the main layer). */
+struct ScrollObj
+{
+    u8 filler0[0x10 - 0x0];
+    u16 posX;
+    u16 speedX;
+    u16 speedY;
+    u8 filler16[0x18 - 0x16];
+    u16 posY;
+    u8 filler1A[0x22 - 0x1A];
+    u16 targetX;
+    u16 targetY;
+    u8 filler26[0x36 - 0x26];
+    u16 width[3];
+    u16 height[3];
+    u8 filler42[0x4E - 0x42];
+    s16 camX[3];
+    s16 camY[3];
+    s16 scrollX[3];
+    s16 scrollY[3];
+    s16 unk66[3];
+    s16 unk6C[3];
+    u16 baseX[3];
+    u16 baseY[3];
+    s16 rateX[3];
+    s16 rateY[3];
+    u8 flags[3];
+    u8 filler8D[0x579 - 0x8D];
+    u8 bgDirty;
+};
+
+/* The shading state of the 3D point models (gLightShadeCtx, 0x60 bytes): the light and the OBJ
+ * palettes start..end-1 that light_obj_palette_for_shade hands out, with the source palette (0 when free) and
+ * the shade each was loaded with. */
+struct LightCtx
+{
+    u8 start;
+    u8 end;
+    s8 min; /* shade for a face turned away from the light */
+    s8 max; /* shade for a face turned toward it */
+    s32 x;  /* light position */
+    s32 y;
+    s32 z;
+    const u16 *src[16];
+    s8 shade[16];
+};
+
+extern struct LightCtx *gLightShadeCtx;
+
+struct FrameObj
+{
+    u8 filler0[0x4 - 0x0];
+    u32 callback;
+    struct FramePose *pose;
+    struct FrameRec *rec;
+    u16 delay;
+    u8 filler12[0x18 - 0x12];
+    u16 zero18;
+    u8 filler1A[0x28 - 0x1A];
+    u8 *data;
+    u8 filler2C[0x44 - 0x2C];
+    s8 unk44; /* frame box, scaled from the row */
+    s8 unk45;
+    s8 unk46;
+    s8 unk47;
+    s8 unk48;
+    s8 unk49;
+    u8 filler4A[0x76 - 0x4A];
+    u8 flags76;
+    u8 filler77;
+};
+
+/* One link of a chain (0x28 bytes): chain_links_step moves the active ones and keeps neighbours
+ *    within `len` of each other. Positions and velocities are 24.8 fixed point. */
+struct ChainNode
+{
+    struct ChainNode *next;
+    s32 x;
+    s32 y;
+    s32 h;
+    s32 unk10;
+    s32 unk14;
+    s32 z;
+    u8 filler1C[0x28 - 0x1C];
+};
 
 #define ITEM_COUNT_UNUSABLE 0xFF /* the count of an item that can't be used */
 

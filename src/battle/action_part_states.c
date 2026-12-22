@@ -3,7 +3,6 @@
 #include "global.h"
 #include "struct/sprite.h"
 #include "struct/actor.h"
-#include "struct/action_part.h"
 #include "battle/action_part_states.h"
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"

@@ -12,7 +12,6 @@
 #include "struct/world.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/task_data.h"
 #include "struct/sprite.h"
 #include "struct/draw_node.h"
 #include "struct/sprite_node.h"
@@ -2007,61 +2006,61 @@ void oam_write_tiles(u32 digits, s32 x, s32 y, u32 prio, u32 rightAlign)
 }
 
 /* Counts a number's frames down without drawing it: sets the world's pending flag (popupBusy)
- * and decrements data->count. When the count runs out it resets it to 0x14 and hands the task to
+ * and decrements node->life. When the count runs out it resets it to 0x14 and hands the task to
  * task_slide_step. */
 void task_anim_countdown(struct TaskNode *task)
 {
-    struct TaskData *data = task->data;
+    struct PopupNode *node = task->data;
 
     {
         gWorld->displayFlags.bits.popupBusy = 1;
     }
 
     {
-        if (--data->count == 0)
+        if (--node->life == 0)
         {
-            data->count = 0x14;
+            node->life = 0x14;
             task->fn = task_slide_step;
         }
     }
 }
 
 /* Draws a number popup's digits at its position, sets the world's pending flag (popupBusy)
- * and counts down data->count frames. When they run out it hands the task to popup_rise_step_b. */
+ * and counts down node->life frames. When they run out it hands the task to popup_rise_step_b. */
 void task_draw_step_a(struct TaskNode *task)
 {
-    struct TaskData *data = task->data;
+    struct PopupNode *node = task->data;
     struct Actor *digits = task->obj;
 
-    oam_write_tiles((u32)digits, data->posX / 0x100, data->posY / 0x100, data->posZ, 0);
+    oam_write_tiles((u32)digits, node->x / 0x100, node->y / 0x100, node->kind, 0);
     {
         gWorld->displayFlags.bits.popupBusy = 1;
     }
     {
-        if (--data->count == 0)
+        if (--node->life == 0)
         {
-            data->count = 0xE;
+            node->life = 0xE;
             task->fn = popup_rise_step_b;
         }
     }
 }
 
 /* One frame of a number before it rises: draws it at the task's position, sets the screen-dirty
-   bit, and counts data->count down. When the count runs out it resets it and hands the task to
+   bit, and counts node->life down. When the count runs out it resets it and hands the task to
    popup_rise_step. */
 void task_draw_step_b(struct TaskNode *task)
 {
-    struct TaskData *data = task->data;
+    struct PopupNode *node = task->data;
     struct Actor *obj = task->obj;
 
-    oam_write_tiles((u32)obj, data->posX / 0x100, data->posY / 0x100, data->posZ, 0);
+    oam_write_tiles((u32)obj, node->x / 0x100, node->y / 0x100, node->kind, 0);
     {
         gWorld->displayFlags.bits.popupBusy = 1;
     }
     {
-        if (--data->count == 0)
+        if (--node->life == 0)
         {
-            data->count = 0xE;
+            node->life = 0xE;
             task->fn = popup_rise_step;
         }
     }

@@ -2,13 +2,11 @@
  * sequence. */
 
 #include "global.h"
-#include "struct/field_bits24.h"
 #include "field/map_loader.h"
 #include "field/obj_flags.h"
 #include "field/obj_motion.h"
 #include "field/obj_settle_on_tiles.h"
 #include "field/obj_entry_update.h"
-#include "struct/byte_bits.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 #include "struct/map_tile.h"

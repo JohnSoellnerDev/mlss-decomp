@@ -2,14 +2,10 @@
  * object flights. */
 
 #include "global.h"
-#include "struct/action_part.h"
 #include "struct/actor_part.h"
 #include "struct/draw_node.h"
 #include "struct/sprite_node.h"
-#include "struct/layout_offsets.h"
-#include "struct/angle_step.h"
 #include "struct/world.h"
-#include "struct/figure.h"
 #include "struct/script.h"
 #include "struct/sprite.h"
 #include "gfx/sprite_objects.h"
@@ -25,6 +21,11 @@
 #include "globals.h"
 #include "struct/actor.h"
 #include "struct/task_node.h"
+
+struct AngleStep
+{
+    u16 step[4]; /* per orbit slot (obj->dirY) */
+};
 
 /* Once the current animation ends: plays animation 5 or 8 (by the owner's part kind), spawns the
  * companion object 0x40A7/0x40A8 next to obj, and object 0x40A9 with a chain of 5 layout nodes
@@ -77,7 +78,7 @@ void obj_spawn_part_chain(struct Actor *obj)
 void obj_layout_node_chain(struct Actor *obj)
 {
     struct ActorPart *part;
-    struct LayoutOffsets *anchor;
+    struct SpriteNode *anchor;
     s32 baseX;
     s32 baseY;
     s32 baseZ;
@@ -92,15 +93,15 @@ void obj_layout_node_chain(struct Actor *obj)
 
     part = obj->part;
     node = ACTOR_NODE(&part->body);
-    anchor = (struct LayoutOffsets *)((u8 *)part->body.child + 0xC);
+    anchor = ACTOR_NODE(part->body.child);
     baseX = node->x - 0xE00;
     targetY = node->y;
     baseY = targetY - 0x100;
     baseZ = node->z + 0x1000;
-    stepX = anchor->unk4 - baseX;
+    stepX = anchor->x - baseX;
     targetY += 0x100;
-    stepY = anchor->unk8 - targetY;
-    stepZ = anchor->unkC - baseZ;
+    stepY = anchor->y - targetY;
+    stepZ = anchor->z - baseZ;
     node = ACTOR_NODE(obj);
     if (node != NULL)
     {

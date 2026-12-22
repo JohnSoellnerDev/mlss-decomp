@@ -11,7 +11,6 @@
 #include "field/obj_move.h"
 #include "field/pair_state_4d_64.h"
 #include "struct/vt_slot.h"
-#include "struct/pair_vt_slot.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 

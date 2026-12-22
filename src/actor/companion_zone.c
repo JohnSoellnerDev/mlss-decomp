@@ -6,7 +6,6 @@
 #include "struct/sensor.h"
 #include "struct/sprite.h"
 #include "struct/script.h"
-#include "struct/bits3.h"
 #include "stack_arg.h"
 #include "text/text_window.h"
 #include "system/ram_routines.h"
@@ -172,8 +171,7 @@ void zone_entry_handler(struct Room *parent, struct FieldObj *obj)
     s32 ax;
     s32 ay;
     u8 pick2;
-    s32 four;
-    struct Bits3 *fb;
+    s32 down;
 
     table = obj->ai.params.wander.speed;
     sensor = obj->ai.sensor;
@@ -212,10 +210,9 @@ void zone_entry_handler(struct Room *parent, struct FieldObj *obj)
                 }
                 else
                 {
-                    obj->sprite->anim = ((~dy) >> 31) & 2;
-                    four = 4;
-                    fb = (struct Bits3 *)&FIELD_OBJ_BYTE(obj, 0x24);
-                    fb->field0 = ((~dy) >> 31) & four;
+                    obj->sprite->anim = dy >= 0 ? 2 : 0;
+                    down = dy >= 0 ? 4 : 0;
+                    obj->dir = down;
                 }
                 obj_load_record(obj->sprite, obj->sprite->anim, -1, NULL, 0);
                 obj_set_cell_coord(obj, obj->dir >> 1, 0);
@@ -897,10 +894,9 @@ void obj_start_walk(struct Room *owner, struct FieldObj *obj, u16 mode, u8 face_
         else
         {
             /* face down (dy >= 0) or up */
-            obj->sprite->anim = ((~dy) >> 31) & 2;
-            down = 4;
-            dirBits = (struct Bits3 *)&FIELD_OBJ_BYTE(obj, 0x24);
-            dirBits->field0 = ((~dy) >> 31) & down;
+            obj->sprite->anim = dy >= 0 ? 2 : 0;
+            down = dy >= 0 ? 4 : 0;
+            obj->dir = down;
         }
     }
     switch (mode)

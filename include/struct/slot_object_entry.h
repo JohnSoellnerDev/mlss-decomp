@@ -1,8 +1,0 @@
-#ifndef GUARD_STRUCT_SLOT_OBJECT_ENTRY_H
-#define GUARD_STRUCT_SLOT_OBJECT_ENTRY_H
-
-#include "global.h"
-
-struct Sprite;
-
-#endif // GUARD_STRUCT_SLOT_OBJECT_ENTRY_H
