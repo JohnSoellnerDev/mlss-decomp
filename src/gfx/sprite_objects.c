@@ -3287,7 +3287,7 @@ void load_slot_effects(s32 slot)
 void battle_opening_end(struct TaskNode *task)
 {
     set_flags_2_3(&gWorld->cur->task);
-    task->fn = world_begin_scene;
+    task->fn = battle_begin_rounds;
     task->fn(task);
 }
 

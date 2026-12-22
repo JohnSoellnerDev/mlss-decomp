@@ -116,7 +116,7 @@ void enemy_start_attack(struct Actor *obj, struct Actor *target, u32 index)
         obj->statusArg.bits.value = 0;
         obj->statusExtra = 0;
     }
-    copy_obj_mode_to_world(obj);
+    dodge_signs_show_attack(obj);
     load_attack_sprites(obj);
     obj->state = enemy_wait_attack;
 }

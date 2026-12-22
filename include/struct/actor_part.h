@@ -19,11 +19,15 @@ enum HeroSprite
     SPRITE_MARIO_DOWN = 0x2028,
     SPRITE_MARIO_TRIPPED = 0x2029,
     SPRITE_MARIO_KO = 0x2039,
+    SPRITE_MARIO_CARRIES = 0x203A, /* with the other bro on his back */
+    SPRITE_MARIO_ON_BACK = 0x203B,
     SPRITE_LUIGI = 0x204D,
     SPRITE_LUIGI_REST = 0x204F,
     SPRITE_LUIGI_DOWN = 0x2057,
     SPRITE_LUIGI_TRIPPED = 0x2058,
-    SPRITE_LUIGI_KO = 0x2068
+    SPRITE_LUIGI_KO = 0x2068,
+    SPRITE_LUIGI_CARRIES = 0x2069,
+    SPRITE_LUIGI_ON_BACK = 0x206A
 };
 
 /* Actions of SPRITE_MARIO and SPRITE_LUIGI */
@@ -42,7 +46,7 @@ struct ActorPartAttackFlagsBits
     u8 attack : 5; /* entry of template->attacks it was attached to last (enemy_start_attack) */
     u8 untargetable : 1; /* can't be picked as a target */
     u8 flip : 1; /* the sprite is mirrored (place_part_in_slot) */
-    u8 hadTurn : 1; /* has had its turn in this round (state_select_target) */
+    u8 hadTurn : 1; /* has had its turn in this round (turn_next_battler) */
 } __attribute__((packed));
 
 union ActorPartAttackFlagsByte
@@ -244,7 +248,7 @@ struct ActorPart
     u16 status; /* enum BattleStatus */
     union ActorPartTurnsWord turns;
     u16 onceScale; /* 8.8 damage multiplier for the next hit only; a pair shot sets it to 0x100 - 51 per hit */
-    u16 markTimer; /* its status mark (update_world_objects): frames until the next picture */
+    u16 markTimer; /* its status mark (status_marks_update): frames until the next picture */
     s8 markFrame;
     s8 statMark; /* which of the raised and lowered stats (STATUS_STATS) is shown, -1: none */
     u8 unk12A;

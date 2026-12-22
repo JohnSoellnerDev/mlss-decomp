@@ -1,4 +1,5 @@
-/* Animates the status markers drawn over battle units. */
+/* The small pictures over a battler that show his statuses. Each is one or two OAM entries that are put in
+ * front of the ones of his sprite, so they are drawn with it. */
 
 #include "global.h"
 #include "struct/sprite.h"
@@ -22,12 +23,9 @@ extern s8 gTable800X2[];
 extern u8 gTable800Flip[];
 extern u8 gTable800Tile[];
 
-/*
- * Animates and draws the status markers over the battle's units, picked by each unit's status:
- * the six enemy slots of gWorld->slots (mode bits == 4) first, then the two heroes (== 2).
- * Markers are drawn only while poseCached is set; the STATUS_DOWN marker's animation runs anyway.
- */
-void update_world_objects(void)
+/* One mark for each battler, and for an enemy also the arrows of changed stats. The stars of STATUS_DOWN go on
+ * turning while nothing is drawn. */
+void status_marks_update(void)
 {
     struct ActorPart **slot;
     struct ActorPart *unit;
@@ -48,7 +46,7 @@ void update_world_objects(void)
             {
                 unit->lowestPose = enemy_front_sprite(&unit->body);
             }
-            marker_flag100_update(unit);
+            status_mark_down(unit);
             if (!unit->turns.b.flags.bits.poseCached)
             {
                 continue;
@@ -62,16 +60,16 @@ void update_world_objects(void)
             }
             if ((unit->status & STATUS_POISON_SHORT) != 0)
             {
-                marker_flag1_update(unit);
+                status_mark_poison_short(unit);
             }
             else if ((unit->status & STATUS_POISON) != 0)
             {
-                marker_flag2_update(unit);
+                status_mark_poison(unit);
             }
         }
         if ((unit->status & STATUS_STATS) != 0)
         {
-            marker_cursor_update(unit);
+            status_mark_stats(unit);
         }
     }
     /* slot now points at the heroes, slots[6] and [7] */
@@ -82,22 +80,18 @@ void update_world_objects(void)
         {
             if ((unit->status & STATUS_HEAVY) != 0)
             {
-                marker_flag400_update(unit);
+                status_mark_heavy(unit);
             }
             else if ((unit->status & STATUS_LIGHT) != 0)
             {
-                marker_flag800_update(unit);
+                status_mark_light(unit);
             }
         }
     }
 }
 
-/*
- * Animates a unit's STATUS_DOWN marker. The 8-frame cycle advances every 2 or 4 frames. While
- * the unit is shown and its pose slot is free, the marker's two OAM sprites are placed at this
- * frame's offsets and appended to the unit's pose ring.
- */
-void marker_flag100_update(struct ActorPart *obj)
+/* STATUS_DOWN: two stars circle over the head. */
+void status_mark_down(struct ActorPart *obj)
 {
     struct Sprite *sprite;
     struct OamNode *sprA;
@@ -158,13 +152,8 @@ void marker_flag100_update(struct ActorPart *obj)
     }
 }
 
-/*
- * Animates and draws the status marker of a unit with STATUS_POISON_SHORT: one OAM sprite (tile 0xB899)
- * above the unit that swings up and down over 8 frames of 12 ticks each, linked into the unit's
- * pose ring so it is drawn with it. Nothing is drawn while the unit's sprite is hidden
- * (flags12 bit 5).
- */
-void marker_flag1_update(struct ActorPart *obj)
+/* STATUS_POISON_SHORT: a picture that goes up and down. */
+void status_mark_poison_short(struct ActorPart *obj)
 {
     struct Sprite *sprite;
     if (--obj->markTimer == 0)
@@ -224,13 +213,8 @@ void marker_flag1_update(struct ActorPart *obj)
     }
 }
 
-/*
- * Animates and draws the status marker of a unit with STATUS_POISON: one OAM sprite (tile 0xB89A)
- * above the unit that swings up and down over 8 frames (frames 2 and 6 last 6 ticks, the others 12),
- * linked into the unit's pose ring so it is drawn with it. Nothing is drawn while the unit's sprite
- * is hidden (flags12 bit 5).
- */
-void marker_flag2_update(struct ActorPart *obj)
+/* STATUS_POISON: the same with another picture, which stays shorter at both ends. */
+void status_mark_poison(struct ActorPart *obj)
 {
     register struct Sprite *sprite asm("r6");
     u16 *timer = &obj->markTimer;
@@ -302,7 +286,8 @@ void marker_flag2_update(struct ActorPart *obj)
     }
 }
 
-void marker_cursor_update(struct ActorPart *obj)
+/* The changed stats take turns, 64 frames each: the stat's name and an arrow up or down that hops. */
+void status_mark_stats(struct ActorPart *obj)
 {
     s16 sel = obj->statMark;
     struct Sprite *sprite;
@@ -369,11 +354,8 @@ void marker_cursor_update(struct ActorPart *obj)
     }
 }
 
-/* Steps the animation of the STATUS_HEAVY marker (gTable400Timer gives how long each frame lasts). While the
-   linked unit is visible and not hidden, it takes a pair of OAM entries from the sprite
-   pool, places them over the unit at the marker's offset (gTable400Y) and puts them on
-   the unit's ring of entries. */
-void marker_flag400_update(struct ActorPart *obj)
+/* STATUS_HEAVY: a weight that comes down on the bro; its frames differ in length (gTable400Timer). */
+void status_mark_heavy(struct ActorPart *obj)
 {
     struct Sprite *sprite;
     struct OamNode *partA;
@@ -429,10 +411,8 @@ void marker_flag400_update(struct ActorPart *obj)
     }
 }
 
-/* Animates the STATUS_LIGHT marker: its frame ticks every 5 steps (wrapping after 25), and when the link's pose ring
- * is idle the five ring sprites of the current frame are drawn from the sprite pool into the link's ring, in a
- * palette bank picked from the link's mask. */
-void marker_flag800_update(struct ActorPart *obj)
+/* STATUS_LIGHT: five feathers rise beside the bro one after the other, swaying as they go. */
+void status_mark_light(struct ActorPart *obj)
 {
     struct Sprite *sprite;
     struct OamNode *head;

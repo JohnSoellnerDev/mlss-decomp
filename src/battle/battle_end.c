@@ -1,9 +1,11 @@
-/* Battle-end checks, hero markers, the object chain and the results effects with the status
- * display setup. */
+/* The part of a turn in which somebody acts, what follows from it, and the end of a battle: saving the bros' HP
+ * and counting the rewards. */
 
 #include "global.h"
 #include "struct/battle_work.h"
+#include "struct/menu_sound.h"
 #include "struct/party.h"
+#include "struct/items.h"
 #include "struct/part_template.h"
 #include "struct/task.h"
 #include "actor/actor_motion.h"
@@ -27,29 +29,19 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 
-/* The bit of the side the actor is on, for the masks of busy sides. */
-static inline u32 obj_mode_bit(struct Actor *obj)
-{
-    return 1 << obj->mode.bits.side;
-}
+/* The bit of a side in the masks of busy sides */
+#define SIDE_BIT(side) (1 << (side))
 
-/* sound played when a hero marker can't be used (the buzzer) */
-#define SE_KEY_BLOCKED 0x15F
+/* test_flag number: the bros have their hammers */
+#define FLAG_HAVE_HAMMERS 0x230
 
 /* sprite resources of the heroes' figures (SPRITE_MARIO + 3, SPRITE_LUIGI + 3) */
 #define MARIO_FIG_SPRITE 0x2003
 #define LUIGI_FIG_SPRITE 0x2050
 
-/* hero selection value meaning "no hero selected" */
-#define HERO_SEL_NONE 0xFF
-
-/* figure status: the bits cleared when a figure's busy state is reset (bits 10-11) */
-#define FIG_BITS11E_CLEAR_MASK 0xF3FF
-
-/* Runs one frame of the world's object chain: draws the objects that have a pose, steps every object's motion and
- * runs its state handler (clearing its motion fields once the state ends). Returns the mask of the modes of the
- * objects drawn or still running a state, also kept in gWorld->busyKinds. */
-u32 process_object_chain(void)
+/* Runs one frame of all actors: shows the hits, moves them and runs their states. Returns the sides that are
+ * still busy, one bit each (also in gWorld->busyKinds). */
+u32 battle_actors_step(void)
 {
     struct Actor *obj;
     u32 modes;
@@ -60,7 +52,7 @@ u32 process_object_chain(void)
         if (obj->attacker != 0)
         {
             actor_show_hit(obj);
-            modes |= obj_mode_bit(obj);
+            modes |= SIDE_BIT(obj->mode.bits.side);
         }
     }
     for (obj = gWorld->layers; obj != NULL; obj = obj->next)
@@ -106,18 +98,16 @@ u32 process_object_chain(void)
     {
         if (obj->state != 0)
         {
-            modes |= obj_mode_bit(obj);
+            modes |= SIDE_BIT(obj->mode.bits.side);
         }
     }
     gWorld->busyKinds = modes;
     return modes;
 }
 
-/* Per-frame step of the world map's current object, once no object is busy: runs its callback and
- * clears its flags 5 and 6. With the menu open, sets the walk phase from the selected hero and
- * moves the object's position along by that hero's step; otherwise the phase counts from
- * soloAttack. Then hands over to state_update_hero_markers. */
-void world_mode_step(struct TaskNode *owner)
+/* Starts the chosen attack once its graphics are loaded; a Bros. Attack is paid now. attackKinds notes which
+ * kind of attack each bro used, two bits per bro. */
+void turn_start_attack(struct TaskNode *owner)
 {
     struct ActorPart *curObj;
     struct Actor *actor;
@@ -153,22 +143,21 @@ void world_mode_step(struct TaskNode *owner)
         if (gWorld->active->id == PART_ID_LUIGI)
             gWorld->attackKinds <<= 2;
     }
-    owner->fn = state_update_hero_markers;
+    owner->fn = turn_run_action;
     set_cur_flags(8);
 }
 
-/* Hero markers: while a hero can be picked (canDodge, no hero selected yet), A and B pick the figure in
- * their slot (slots[6] for A, slots[7] for B) and set it up or dispatch it. Keys on an empty or blocked slot
- * buzz. Then a frame with no busy mode resets the pick and starts the hero animation or chooses a hero. */
-void state_update_hero_markers(struct TaskNode *owner)
+/* Runs the turn's action until nobody is busy. While an enemy attacks, A and B make the bros dodge by a jump or
+ * with the hammer, whichever the attack asks for; the buttons of a bro who can't only buzz. */
+void turn_run_action(struct TaskNode *owner)
 {
     struct ActorPart *hero;
     u32 modes;
 
-    modes = process_object_chain();
-    if (!(modes & 2))
+    modes = battle_actors_step();
+    if (!(modes & SIDE_BIT(SIDE_HERO)))
         gWorld->brosAttack = 0xFF;
-    if (gWorld->turnFlags.bits.canDodge && (modes & 4) && gWorld->brosAttack == 0xFF)
+    if (gWorld->turnFlags.bits.canDodge && (modes & SIDE_BIT(SIDE_ENEMY)) && gWorld->brosAttack == 0xFF)
     {
         if (!gWorld->hitFlags.bits.blocksKeys && (gSys.keys[0].pressed & (R_BUTTON | L_BUTTON)))
             play_sound(SE_KEY_BLOCKED, -1);
@@ -184,8 +173,8 @@ void state_update_hero_markers(struct TaskNode *owner)
         {
             switch (gWorld->dodge)
             {
-            case 1:
-            case 3:
+            case DODGE_JUMP:
+            case DODGE_SHELL:
                 if (!(hero->status & STATUS_NO_JUMP))
                 {
                     if (gWorld->attackKinds == 0)
@@ -193,8 +182,9 @@ void state_update_hero_markers(struct TaskNode *owner)
                     hero_dodge_by_jump(&hero->body);
                 }
                 break;
-            case 2:
-                if (test_flag(gSaveData->roomFlags, NULL, 0x230) && !(hero->status & STATUS_NO_HAMMER))
+            case DODGE_HAMMER:
+                if (test_flag(gSaveData->roomFlags, NULL, FLAG_HAVE_HAMMERS) &&
+                    !(hero->status & STATUS_NO_HAMMER))
                 {
                     if (gWorld->attackKinds == 0)
                         gWorld->attackKinds = 2;
@@ -216,8 +206,8 @@ void state_update_hero_markers(struct TaskNode *owner)
         {
             switch (gWorld->dodge)
             {
-            case 1:
-            case 3:
+            case DODGE_JUMP:
+            case DODGE_SHELL:
                 if (!(hero->status & STATUS_NO_JUMP))
                 {
                     if (gWorld->attackKinds == 0)
@@ -225,8 +215,9 @@ void state_update_hero_markers(struct TaskNode *owner)
                     hero_dodge_by_jump(&hero->body);
                 }
                 break;
-            case 2:
-                if (test_flag(gSaveData->roomFlags, NULL, 0x230) && !(hero->status & STATUS_NO_HAMMER))
+            case DODGE_HAMMER:
+                if (test_flag(gSaveData->roomFlags, NULL, FLAG_HAVE_HAMMERS) &&
+                    !(hero->status & STATUS_NO_HAMMER))
                 {
                     if (gWorld->attackKinds == 0)
                         gWorld->attackKinds = 8;
@@ -241,23 +232,19 @@ void state_update_hero_markers(struct TaskNode *owner)
     {
         gWorld->turnFlags.bits.canDodge = 0;
         if (gWorld->drainDamage != 0)
-            state_hero_anim_begin(owner);
+            turn_drain_start(owner);
         else
-            state_choose_hero(owner);
+            turn_finish_action(owner);
     }
 }
 
-/* Battle turn state: waits (re-arming itself) until the world's object list is idle. Then sets the
-   owner's speed: for an acting object in mode 4-6 it is drainDamage / 10, at least 1. Clears drainDamage,
-   makes state_choose_hero the state to come back to (Work.savedState), picks the effect index for
-   the owner's kind (1: 0, 2: 8, else 0xE), loads that effect's table entries and goes on to
-   state_place_sprite_at_obj. */
-void state_hero_anim_begin(struct TaskNode *owner)
+/* With the right badge a solo attack gives the bro a tenth of the damage back as HP (at least 1). */
+void turn_drain_start(struct TaskNode *owner)
 {
     struct ActorPart *curObj;
     s32 index;
 
-    owner->fn = state_hero_anim_begin;
+    owner->fn = turn_drain_start;
     if (world_list_idle() == 0)
     {
         return;
@@ -266,13 +253,13 @@ void state_hero_anim_begin(struct TaskNode *owner)
     owner->x = 0;
     switch (curObj->gearEffect[0])
     {
-    case 4:
+    case GEAR_EFFECT_HEAL_JUMP:
         owner->x = gWorld->drainDamage / 10;
         break;
-    case 5:
+    case GEAR_EFFECT_HEAL_HAMMER:
         owner->x = gWorld->drainDamage / 10;
         break;
-    case 6:
+    case GEAR_EFFECT_HEAL_HAND:
         owner->x = gWorld->drainDamage / 10;
         break;
     }
@@ -280,7 +267,7 @@ void state_hero_anim_begin(struct TaskNode *owner)
         owner->x = 1;
     owner->step = 1;
     gWorld->drainDamage = 0;
-    gWorkBuf->savedState = state_choose_hero;
+    gWorkBuf->savedState = turn_finish_action;
     if (owner->step != 1)
     {
         index = 0xE;
@@ -294,30 +281,23 @@ void state_hero_anim_begin(struct TaskNode *owner)
         index = 0;
     }
     owner->index = index;
-    owner->fn = state_place_sprite_at_obj;
+    owner->fn = turn_regen_effect;
     load_effect_sprites(gItemEffects[(u16)owner->index]);
 }
 
-/*
- * Waits (re-arming itself) until the world's object list is idle, then goes on to
- * state_check_slots. When the acting object is no hero (id >= 0) it clears cur flag 0x200
- * and queues 0x4000. Otherwise it clears cur flag 8 and queues 0x80; if perfect is set
- * and both figures stand on the field (SIDE_HERO) and can both act, it asks
- * bros_move_count_perfect for a pick: with one (1 or 2) it stores it in soloCount / brosCount and goes
- * on to state_queue_texts instead, without one it clears perfect. Always clears showButtons.
- */
-void state_choose_hero(struct TaskNode *owner)
+/* After a Bros. Attack that was done perfectly often enough, the bros find out that it has an advanced form. */
+void turn_finish_action(struct TaskNode *owner)
 {
     struct ActorPart *figA;
     struct ActorPart *figB;
     u32 pick;
 
-    owner->fn = state_choose_hero;
+    owner->fn = turn_finish_action;
     if (world_list_idle() == 0)
     {
         return;
     }
-    owner->fn = state_check_slots;
+    owner->fn = turn_check_sides;
     if (gWorld->active->id >= 0)
     {
         clear_cur_flags(0x200);
@@ -337,7 +317,7 @@ void state_choose_hero(struct TaskNode *owner)
         {
             gWorld->soloCount = pick - 1;
             gWorld->brosCount = -pick + 2;
-            owner->fn = state_queue_texts;
+            owner->fn = hint_scene_start;
         }
         else
         {
@@ -354,13 +334,8 @@ void state_choose_hero(struct TaskNode *owner)
     gWorld->brosFlags.bits.showButtons = 0;
 }
 
-/*
- * Battle turn state: waits while the acting object's script entry (cur's entry curObj->slot)
- * still has its 0x1A0 half set. If either side's count (heroesLeft, enemiesLeft) has run out, it goes on to
- * state_wait_free_slots; otherwise to state_wait_menu_ready, queueing cur flag 0x100000 when none of
- * the 8 battle objects is on the field (SIDE_HERO or SIDE_ENEMY) without hadTurn, and always 0x4000000.
- */
-void state_check_slots(struct TaskNode *owner)
+/* Waits for the enemy's script. Then the battle ends when a side has nobody left, else the turn. */
+void turn_check_sides(struct TaskNode *owner)
 {
     struct ActorPart *obj;
     s32 i;
@@ -372,36 +347,29 @@ void state_check_slots(struct TaskNode *owner)
     }
     if (gWorld->heroesLeft == 0 || gWorld->enemiesLeft == 0)
     {
-        owner->fn = state_wait_free_slots;
+        owner->fn = battle_end_start;
         return;
     }
-    owner->fn = state_wait_menu_ready;
+    owner->fn = turn_wait_enemy_script;
     for (i = 0; i < 8; i++)
     {
         obj = gWorld->slots[i];
-        mode = 6 & obj->body.mode.byte;
-        if (mode != 6 && mode != 0 && !obj->attackFlags.bits.hadTurn)
+        mode = MODE_SIDE & obj->body.mode.byte;
+        if (mode != SIDE_OUT << 1 && mode != 0 && !obj->attackFlags.bits.hadTurn)
         {
             break;
         }
     }
     if (i == 8)
     {
-        /* nobody can act */
+        /* the round is over */
         set_cur_flags_pending(0x100000);
     }
     set_cur_flags_pending(0x4000000);
 }
 
-/*
- * Battle-end state (state_check_slots goes here once world unk4 or unk5 has run out): waits until
- * the world's object list is idle and heroJumps is clear. With a joint move pending (brosFlags
- * bit 7), no enemy left and both bros able to act, it starts the bros'
- * joint move first (figure_pair_begin), coming back here after it. Otherwise it clears both hero
- * markers in menu mode 2, spawns the timer child, ticks the world's objects and goes on to
- * state_hero_fx_dispatch. owner[1] is the owner's state.
- */
-void state_wait_free_slots(struct TaskNode *owner)
+/* Before the bros celebrate, the one who is carried is put down. */
+void battle_end_start(struct TaskNode *owner)
 {
     s32 i;
 
@@ -416,25 +384,22 @@ void state_wait_free_slots(struct TaskNode *owner)
     if (gWorld->brosFlags.bits.carrying && gWorld->enemiesLeft == 0 &&
         !((gWorld->fig[0]->status | gWorld->fig[1]->status) & STATUS_NO_TURN))
     {
-        gWorkBuf->savedState = state_wait_free_slots;
-        owner->fn = figure_pair_begin;
+        gWorkBuf->savedState = battle_end_start;
+        owner->fn = ko_put_down_start;
         return;
     }
-    if (gWorld->command == 2)
+    if (gWorld->command == COMMAND_ITEM)
     {
         for (i = 0; i < 2; i++)
             hp_panel_set_mode(i, 0);
     }
     hint_window_start_slide_out();
-    world_objects_tick(owner);
-    owner->fn = state_hero_fx_dispatch;
+    turn_end(owner);
+    owner->fn = battle_end_save_bros;
 }
 
-/* Copies each bro's battle HP (at least 1) and unkFC back into the party data (gParty, 0x3C bytes
- * per bro; the battle objects of bro 0 and 1 are slots[6] and [7]). Then goes on, by the world's
- * bytes 4 and 5: state_effect_mode_2 when byte 4 is 0, state_effect_release when only byte 5 is 0,
- * else state_clear_hero_flags. */
-void state_hero_fx_dispatch(struct TaskNode *owner)
+/* Writes the bros' HP (at least 1) and BP back and goes on by how the battle ended. */
+void battle_end_save_bros(struct TaskNode *owner)
 {
     s32 broIndex;
     struct BroStats *hero;
@@ -463,24 +428,22 @@ void state_hero_fx_dispatch(struct TaskNode *owner)
     byte4 = gWorld->heroesLeft;
     if (byte4 == 0 || gWorld->enemiesLeft == 0)
     {
-        next = state_effect_mode_2;
+        next = battle_end_lost;
         if (byte4 != 0)
         {
-            next = state_effect_release;
+            next = battle_end_won;
         }
     }
     else
     {
-        next = state_clear_hero_flags;
+        next = battle_end_fled;
     }
     next(owner);
 }
 
-/* The results of a finished battle: the two figures that won (ctrl bits 6 == 2) give their kind and
-   item, a figure of kind 10 adds to the bonus and item 0x20 makes the symbol draws sure. Each beaten
-   enemy kind and each enemy object adds its symbol chances, 0x17 adds random symbols, the rewards are
-   given, and items 0x1A / 0x1B double the coins / the experience. Then the status display starts. */
-void state_play_result_effects(struct TaskNode *owner)
+/* Adds up the EXP, coins and dropped items of the beaten enemies. Gear raises the chances, adds a Mushroom or
+ * doubles the coins or the EXP (the latter only when nobody was hurt). */
+void battle_end_count_rewards(struct TaskNode *owner)
 {
     struct ActorPart *figure;
     struct ActorPart *enemy;
@@ -513,18 +476,18 @@ void state_play_result_effects(struct TaskNode *owner)
     gWorld->status.bits.count = 0;
 
     tens = 0;
-    if (kind1 == 10)
+    if (kind1 == GEAR_EFFECT_ITEM_GRAB)
         tens++;
-    if (kind2 == 10)
+    if (kind2 == GEAR_EFFECT_ITEM_GRAB)
         tens++;
     bonus = tens * 12;
-    sure = (item1 == 0x20) | (item2 == 0x20);
+    sure = (item1 == GEAR_EFFECT_RARE_ITEMS) | (item2 == GEAR_EFFECT_RARE_ITEMS);
 
     for (i = 0; i < gWorld->beatenKinds; i++)
     {
         template = &gPartTemplates[gWorkBuf->beatenIds[i]];
         for (count = gWorkBuf->beatenCounts[i]; count > 0; count--)
-            chance_add_symbol(template, bonus, sure);
+            reward_add_drop(template, bonus, sure);
     }
 
     for (i = 0; i < 6; i++)
@@ -535,63 +498,58 @@ void state_play_result_effects(struct TaskNode *owner)
             gWorld->expGain += enemy->template->exp;
             gWorld->coinGain += enemy->template->coins;
             if (!enemy->turns.half.hi.bits.dropState)
-                chance_add_symbol(enemy->template, bonus, sure);
+                reward_add_drop(enemy->template, bonus, sure);
         }
     }
 
-    extra = kind1 == 0x17;
+    extra = kind1 == GEAR_EFFECT_WIN_MUSHROOM;
     count = extra;
-    if (kind2 == 0x17)
+    if (kind2 == GEAR_EFFECT_WIN_MUSHROOM)
         count++;
     for (; count != 0; count--)
-        add_random_symbol_200();
+        reward_add_mushrooms();
 
     for (i = 0; i < gWorld->status.bits.count; i++)
         give_reward(gWorkBuf->rewards[i] >> 7, gWorkBuf->rewards[i] & 0x7F, gWorkBuf->rewardCounts[i]);
 
-    if (item1 == 0x1A || item2 == 0x1A)
+    if (item1 == GEAR_EFFECT_DOUBLE_COINS || item2 == GEAR_EFFECT_DOUBLE_COINS)
         gWorld->coinGain *= 2;
-    if (!gWorld->hitFlags.bits.heroHurt && (item1 == 0x1B || item2 == 0x1B))
+    if (!gWorld->hitFlags.bits.heroHurt &&
+        (item1 == GEAR_EFFECT_DOUBLE_EXP || item2 == GEAR_EFFECT_DOUBLE_EXP))
         gWorld->expGain *= 2;
-    owner->fn = state_setup_status_display;
+    owner->fn = result_screen_load;
 }
 
-/* Runs the object chain. If no hero-mode object is busy, the hero selection is cleared; if any
-   object is busy, both figures' busy bits are cleared. With nothing busy, the heroes' stats are applied. */
-void state_fig_flags_reset(struct TaskNode *owner)
+/* The bros run away; coins they drop are not counted any more. */
+void battle_fled_run(struct TaskNode *owner)
 {
-    u32 busyModes = process_object_chain();
+    u32 busyModes = battle_actors_step();
 
-    if (!(busyModes & 2))
+    if (!(busyModes & SIDE_BIT(SIDE_HERO)))
     {
-        gWorld->brosAttack = HERO_SEL_NONE;
+        gWorld->brosAttack = 0xFF;
     }
     if (busyModes != 0)
     {
         struct ActorPart *fig = gWorld->fig[0];
         if (fig != NULL && fig->body.state == 0)
         {
-            fig->status &= FIG_BITS11E_CLEAR_MASK;
+            fig->status &= (u16)~STATUS_WEIGHT;
         }
         fig = gWorld->fig[1];
         if (fig != NULL && fig->body.state == 0)
         {
-            fig->status &= FIG_BITS11E_CLEAR_MASK;
+            fig->status &= (u16)~STATUS_WEIGHT;
         }
     }
     else
     {
-        state_apply_hero_stats(owner);
+        battle_end_load_bros(owner);
     }
 }
 
-/*
- * Sets up the status display: draws the leading hero's block (fig2's when figMode bit 2 is set,
- * a blank one when figMode bits 0-1 are clear), queues the panel's tiles for VRAM at 0x06008000,
- * preloads object 0x7002 and the figures' sprites, then waits 12 frames in
- * state_load_record_when_free.
- */
-void state_setup_status_display(struct TaskNode *owner)
+/* Darkens all but a bro who is down and loads the graphics of the result screen. */
+void result_screen_load(struct TaskNode *owner)
 {
     u32 glyphIndex;
 
@@ -614,5 +572,5 @@ void state_setup_status_display(struct TaskNode *owner)
     load_sprite_tile_map(LUIGI_FIG_SPRITE);
     load_sprite_tile_map(0x401F);
     owner->timer = 12;
-    owner->fn = state_load_record_when_free;
+    owner->fn = result_screen_wait_load;
 }

@@ -170,7 +170,7 @@ s32 slot_get_field(void *unused0, s16 slotIdx, s32 field)
 
 /* Value 6 of the script's get-value command: what is chosen in the current command block (commandBlocks), as
  * one index, or -1. With an owner of the active hero that is its part's slot + 0x11 (only in
- * state_hero_menu_plain), with an icon of kind 5 0x10, otherwise the first cursor that is not away:
+ * turn_choose_target), with an icon of kind 5 0x10, otherwise the first cursor that is not away:
  * soloCursor (+4), brosCursor (+7), the item cursor (+0x19) or the command cursor (+0). */
 u32 world_frame_index(struct BattleScript *owner)
 {
@@ -182,7 +182,7 @@ u32 world_frame_index(struct BattleScript *owner)
         return -1;
     if (gWorld->active->body.target != NULL)
     {
-        if (gWorld->stateTask.fn != state_hero_menu_plain)
+        if (gWorld->stateTask.fn != turn_choose_target)
             return -1;
         return gWorld->active->body.target->part->slot + 0x11;
     }
@@ -212,7 +212,7 @@ u32 world_frame_index_b(struct BattleScript *owner)
         return -1;
     if (gWorld->active->body.target != NULL)
     {
-        if (gWorld->stateTask.fn != state_hero_menu_plain)
+        if (gWorld->stateTask.fn != turn_choose_target)
             return -1;
         return gWorld->active->body.target->part->slot + 0x11;
     }
@@ -1197,7 +1197,7 @@ u32 world_cmds_cmd_world_mode(void *obj, void *unused, u32 *args)
 }
 
 /* Script command 0x6C: ends the battle. Its result comes from the command's first argument: won when bit 0
-   is set, otherwise fled when bit 1 is set, else lost. The battle goes on with state_apply_hero_stats. */
+   is set, otherwise fled when bit 1 is set, else lost. The battle goes on with battle_end_load_bros. */
 u32 cmd_effect_mode(void *obj, void *unused, u32 *args)
 {
     struct BattleParams *params = gWorld->params;
@@ -1219,7 +1219,7 @@ u32 cmd_effect_mode(void *obj, void *unused, u32 *args)
         result = BATTLE_WON;
     }
     params->result = result;
-    gWorld->stateTask.fn = state_apply_hero_stats;
+    gWorld->stateTask.fn = battle_end_load_bros;
     return 1;
 }
 

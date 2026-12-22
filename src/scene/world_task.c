@@ -15,6 +15,7 @@
 #include "gfx/tile_slots.h"
 #include "system/agb_main.h"
 #include "struct/battle_work.h"
+#include "struct/menu_sound.h"
 #include "struct/sys.h"
 #include "struct/world.h"
 #include "system/mt19937.h"
@@ -37,7 +38,6 @@ extern void (*gWorldFrameFunc)(void);
 
 // Sound played for a key the world doesn't take right now
 // (play_sound queues a song and sets its volume, -1: the current one).
-#define SE_KEY_BLOCKED 0x15F
 // The usual battle music (music_play)
 #define SONG_BATTLE 0xA
 
@@ -201,7 +201,7 @@ void world_main_frame(void)
     if (gModelCtx->oamUsed != 0)
         gSortOamNodes(gModelCtx->oamNodes, gModelCtx->oamCur);
     command_ring_draw_labels();
-    update_world_objects();
+    status_marks_update();
     if (gModelCtx->oamUsed != 0)
     {
         // Unlink the model while its parts are emitted, then link it back.

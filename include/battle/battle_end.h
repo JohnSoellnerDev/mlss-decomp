@@ -5,18 +5,19 @@
 
 struct TaskNode;
 
-/* Battle-end checks, hero markers, the object chain and the results effects with the status display setup. */
+/* The part of a turn in which somebody acts, what follows from it, and the end of a battle: saving the bros' HP
+ * and counting the rewards. */
 
-u32 process_object_chain(void);
-void world_mode_step(struct TaskNode *owner);
-void state_update_hero_markers(struct TaskNode *owner);
-void state_hero_anim_begin(struct TaskNode *owner);
-void state_choose_hero(struct TaskNode *owner);
-void state_check_slots(struct TaskNode *owner);
-void state_wait_free_slots(struct TaskNode *owner);
-void state_hero_fx_dispatch(struct TaskNode *owner);
-void state_play_result_effects(struct TaskNode *owner);
-void state_fig_flags_reset(struct TaskNode *owner);
-void state_setup_status_display(struct TaskNode *owner);
+u32 battle_actors_step(void);
+void turn_start_attack(struct TaskNode *owner);
+void turn_run_action(struct TaskNode *owner);
+void turn_drain_start(struct TaskNode *owner);
+void turn_finish_action(struct TaskNode *owner);
+void turn_check_sides(struct TaskNode *owner);
+void battle_end_start(struct TaskNode *owner);
+void battle_end_save_bros(struct TaskNode *owner);
+void battle_end_count_rewards(struct TaskNode *owner);
+void battle_fled_run(struct TaskNode *owner);
+void result_screen_load(struct TaskNode *owner);
 
 #endif /* GUARD_BATTLE_BATTLE_END_H */

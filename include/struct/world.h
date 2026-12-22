@@ -156,7 +156,7 @@ enum KoState
 {
     KO_NONE = 0,
     KO_DOWN = 1, /* a hero has no HP left */
-    KO_CARRIED = 2, /* the other hero carries him */
+    KO_SEEN = 2, /* the other hero has reacted to it */
     KO_PICKING_UP = 3
 };
 

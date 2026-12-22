@@ -5,6 +5,7 @@
 
 #include "global.h"
 #include "struct/battle_work.h"
+#include "struct/menu_sound.h"
 #include "struct/party.h"
 #include "struct/bros_attack.h"
 #include "struct/world.h"
@@ -706,14 +707,14 @@ void bro_jump_try(s32 index)
     if (bro == NULL)
     {
         if (!gWorld->hitFlags.bits.blocksKeys)
-            play_sound(0x15F, -1);
+            play_sound(SE_KEY_BLOCKED, -1);
         return;
     }
     /* control mode (bits 1-2) must be 1 */
     if (bro->body.mode.bits.side != SIDE_HERO)
     {
         if (!gWorld->hitFlags.bits.blocksKeys)
-            play_sound(0x15F, -1);
+            play_sound(SE_KEY_BLOCKED, -1);
         return;
     }
     sprite = bro->body.sprite;
@@ -1443,7 +1444,7 @@ s32 command_block_check_hit(u32 slot)
             return -1;
         }
     }
-    play_sound(0x77, -1);
+    play_sound(SE_MENU_PICK, -1);
     return 1;
 }
 

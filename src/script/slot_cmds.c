@@ -1214,7 +1214,7 @@ u32 cmd_slot_spawn_a(struct BattleScript *owner, struct BattleThread *thread, u3
     {
         if (koState != 3)
         {
-            late_task_add(state_setup_menu, NULL);
+            late_task_add(ko_pick_up_start, NULL);
             gWorld->ko.bits.state = KO_PICKING_UP;
         }
         thread->thread.pc = thread->thread.cmdStart;
@@ -1258,11 +1258,11 @@ u32 cmd_slot_spawn_a(struct BattleScript *owner, struct BattleThread *thread, u3
         slot->body.work.vars[1] = cmd[4];
     if ((s32)cmd[5] > -0x10000)
         slot->body.work.vars[2] = cmd[5];
-    if (gWorld->stateTask.fn != state_update_hero_markers)
+    if (gWorld->stateTask.fn != turn_run_action)
     {
         owner_state_set_flags(owner, 0x200);
         gWorld->stateTask.timer = 10;
-        gWorld->stateTask.fn = state_countdown_then_clear;
+        gWorld->stateTask.fn = turn_resume_action;
     }
     return 0;
 }
@@ -1297,7 +1297,7 @@ u32 cmd_slot_spawn_b(struct BattleScript *owner, struct ScriptThread *thread, u3
     {
         if (koState != 3)
         {
-            late_task_add(state_setup_menu, NULL);
+            late_task_add(ko_pick_up_start, NULL);
             gWorld->ko.bits.state = KO_PICKING_UP;
         }
         thread->pc = thread->cmdStart;
@@ -1341,12 +1341,12 @@ u32 cmd_slot_spawn_b(struct BattleScript *owner, struct ScriptThread *thread, u3
         slot->body.work.vars[1] = args[4];
     if ((s32)args[5] > -0x10000)
         slot->body.work.vars[2] = args[5];
-    if (gWorld->stateTask.fn != state_update_hero_markers)
+    if (gWorld->stateTask.fn != turn_run_action)
     {
         flag = 0x200;
         owner->state->vars[SCRIPT_VAR(BATTLE_VAR_FLAGS)] |= flag;
         gWorld->stateTask.timer = 10;
-        gWorld->stateTask.fn = state_countdown_then_clear;
+        gWorld->stateTask.fn = turn_resume_action;
     }
     return 0;
 }
@@ -1825,7 +1825,7 @@ u32 cmd_set_scroll(void *unused0, struct ScriptThread *thread, u32 *cmd)
 /* Script command: cmd[0] bit 0 clear only sets gWorld bit 0x2BF.5. With it set, when bit 2 is set or
    gWorld->heroesLeft is nonzero, saves both palette shadows (0x400 bytes) at gWorkBuf->savedPalettes, sets bit
    0x2BF.3 and fades the whole screen out over 16 frames, to white with bit 1 or else to black;
-   otherwise opens the menu (menu_open_setup). */
+   otherwise opens the menu (game_over_start). */
 u32 cmd_flags_show(void *unused0, void *unused1, u32 *cmd)
 {
     u32 flags;
@@ -1852,7 +1852,7 @@ u32 cmd_flags_show(void *unused0, void *unused1, u32 *cmd)
         }
         else
         {
-            menu_open_setup();
+            game_over_start();
         }
     }
     else
@@ -1865,7 +1865,7 @@ u32 cmd_flags_show(void *unused0, void *unused1, u32 *cmd)
 /* Script command: cmd[0] picks what to do. 0 sets gWorld bytes 0x350/0x351 to 0x80. 1 ends the
  * current turn's display: releases the status display and the marker, respawns the linked and
  * timer children, resets the active object's sprite, sends each battle figure that still has hp
- * back to its home spot (actor_walk_home) and hands gWorld back to state_update_hero_markers.
+ * back to its home spot (actor_walk_home) and hands gWorld back to turn_run_action.
  * 2 clears gWorld->blockedKeys and bit 3 of the byte at 0x2C1. Always returns 1 (done). */
 u32 list_slot_ops_cmd_world_mode(void *unused0, void *unused1, s32 *cmd)
 {
@@ -1892,7 +1892,7 @@ u32 list_slot_ops_cmd_world_mode(void *unused0, void *unused1, s32 *cmd)
                 actor_walk_home(&fig->body);
             }
         }
-        gWorld->stateTask.fn = state_update_hero_markers;
+        gWorld->stateTask.fn = turn_run_action;
         break;
     case 2:
         gWorld->blockedKeys = 0;

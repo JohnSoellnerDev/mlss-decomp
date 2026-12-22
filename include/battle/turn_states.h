@@ -6,36 +6,38 @@
 struct TaskNode;
 struct TaskNode;
 
-/* Battle turn state machine: choosing the acting bro, joint moves, hero select and the hero menu. */
+/* The turns of a battle, as states of gWorld->stateTask: who is next, what the statuses do at the start of a
+ * turn, picking up a bro who is down, and the player's choice of command, attack or item and target
+ * (turn_choose_*). */
 
-void world_begin_scene(struct TaskNode *task);
-void state_prepare_world(struct TaskNode *task);
-void world_objects_tick(struct TaskNode *owner);
-void state_select_target(struct TaskNode *task);
-void state_start(struct TaskNode *owner);
-void state_ready_check(struct TaskNode *owner);
-void state_move(struct TaskNode *owner);
-void state_wait_menu(struct TaskNode *owner);
-void state_update_bits(struct TaskNode *owner);
-void state_camera(struct TaskNode *owner);
-void state_message(struct TaskNode *owner);
-void state_setup_menu(struct TaskNode *owner);
-void figure_sync_step(struct TaskNode *obj);
-void figure_pair_begin(struct TaskNode *owner);
-void figure_pair_place(struct TaskNode *owner);
-void figure_pair_step(struct TaskNode *obj);
-void state_select_targets(struct TaskNode *obj);
-void figure_vectors_setup(struct TaskNode *owner);
-void figure_status_enter(struct TaskNode *owner);
-void hero_select_begin(struct TaskNode *owner);
-void hero_select_step(struct TaskNode *owner);
-void hero_select_target(void);
-void hero_select_cursor(struct TaskNode *owner);
-void hero_select_pick_step(struct TaskNode *owner);
-void hero_select_frame(struct TaskNode *owner);
-void hero_marker_sync(void);
-void hero_marker_create(struct TaskNode *owner);
-void state_hero_menu_plain(struct TaskNode *owner);
-void state_hero_menu_marker(struct TaskNode *owner);
+void battle_begin_rounds(struct TaskNode *task);
+void battle_begin_wait(struct TaskNode *task);
+void turn_end(struct TaskNode *owner);
+void turn_next_battler(struct TaskNode *task);
+void turn_start(struct TaskNode *owner);
+void turn_regen_start(struct TaskNode *owner);
+void turn_regen_apply(struct TaskNode *owner);
+void turn_poison_check(struct TaskNode *owner);
+void turn_count_statuses(struct TaskNode *owner);
+void turn_act(struct TaskNode *owner);
+void ko_react_start(struct TaskNode *owner);
+void ko_pick_up_start(struct TaskNode *owner);
+void ko_pick_up_end(struct TaskNode *obj);
+void ko_put_down_start(struct TaskNode *owner);
+void ko_put_down_jump(struct TaskNode *owner);
+void ko_put_down_land(struct TaskNode *obj);
+void turn_build_commands(struct TaskNode *obj);
+void turn_bros_step_forward(struct TaskNode *owner);
+void turn_bros_stand(struct TaskNode *owner);
+void turn_show_commands(struct TaskNode *owner);
+void turn_choose_command(struct TaskNode *owner);
+void turn_aim_solo_attack(void);
+void turn_choose_solo_attack(struct TaskNode *owner);
+void turn_choose_bros_attack(struct TaskNode *owner);
+void turn_choose_item(struct TaskNode *owner);
+void target_marks_place(void);
+void target_marks_show(struct TaskNode *owner);
+void turn_choose_target(struct TaskNode *owner);
+void turn_choose_both_bros(struct TaskNode *owner);
 
 #endif /* GUARD_BATTLE_TURN_STATES_H */

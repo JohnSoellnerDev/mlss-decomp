@@ -75,7 +75,7 @@ struct ActorFlagsBits
     u8 flatShadow : 1; /* the shadow doesn't shrink with the height */
     u8 ownDepth : 1; /* the depth of its sprite isn't worked out from its position */
     u8 attached : 1; /* a part of its owner's object: moved and released with it */
-    u8 taskMoves : 1; /* a task moves it, not process_object_chain */
+    u8 taskMoves : 1; /* a task moves it, not battle_actors_step */
     /* start_motion's target is absolute, not relative to the position (start_motion clears it) */
     u8 absTarget : 1;
     u8 unused6 : 2;
