@@ -33,7 +33,7 @@ static inline void body_push_part(struct Actor *body)
     body->nodes = node;
 }
 
-extern const s8 gChildChainOffsetTable[][3];
+extern const s8 gMechaBlooperPartOffsets[][3];
 
 /* Adds one of the five parts, which are drawn one behind the other. */
 #define ADD_PART(body, set, order)             \
@@ -79,9 +79,9 @@ void mecha_blooper_launch_part(struct Actor *body)
             {
                 if (child->child == NULL || child->child->state != NULL)
                 {
-                    x = gChildChainOffsetTable[i][0];
-                    y = gChildChainOffsetTable[i][1];
-                    z = gChildChainOffsetTable[i][2];
+                    x = gMechaBlooperPartOffsets[i][0];
+                    y = gMechaBlooperPartOffsets[i][1];
+                    z = gMechaBlooperPartOffsets[i][2];
                     child->posX += x << 8;
                     child->posY += y << 8;
                     child->posZ += z << 8;

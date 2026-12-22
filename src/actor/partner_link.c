@@ -213,13 +213,13 @@ void chuckolator_charge_go_home(struct Actor *obj)
 
 s32 chuckolator_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = enemy_hit_by_hammer(obj, partner, kind);
+    u32 missed = enemy_hit_by_hammer(obj, partner, kind);
 
-    if (found != 0)
-        return found;
+    if (missed != 0)
+        return missed;
     sprite_set_action(obj, 1, 0, 0);
     obj->timer = 0x14;
-    obj->motionLeft = found;
+    obj->motionLeft = missed;
     obj->state = chuckolator_charge_go_home;
     return 0;
 }
@@ -284,11 +284,11 @@ void chuckolator_shoot_end(struct Actor *obj)
 
 s32 chuckolator_wave_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = hammer_contact_check(obj, partner, kind);
+    u32 missed = hammer_contact_check(obj, partner, kind);
 
-    if (found != 0)
+    if (missed != 0)
     {
-        return found;
+        return missed;
     }
     effect_spawn_at(0xD82, BASE_PX(obj), obj);
     actor_release(obj);

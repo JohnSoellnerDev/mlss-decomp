@@ -732,7 +732,7 @@ void phantom_dash_start(struct Actor *obj)
 /* It flies to the soul or one of her other parts, by chance, and hurts it. */
 s32 phantom_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
 {
-    u32 found;
+    u32 missed;
     s32 i;
     s32 pick;
     s32 slotBase;
@@ -741,12 +741,12 @@ s32 phantom_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
     struct Actor *child;
     struct ActorPart *walk;
 
-    found = hammer_contact_check(obj, other, kind);
-    if (found != 0)
-        return found;
+    missed = hammer_contact_check(obj, other, kind);
+    if (missed != 0)
+        return missed;
     gPhantomHitter = other;
     if (other->part->id == PART_ID_MARIO)
-        gPhantomHammerHero = found;
+        gPhantomHammerHero = missed;
     else
         gPhantomHammerHero = 1;
     child = obj->part->body.child;

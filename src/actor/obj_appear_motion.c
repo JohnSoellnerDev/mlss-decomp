@@ -823,7 +823,6 @@ s32 lerp_steps(s32 from, s32 to, s32 steps, s32 step)
 /* from + (to - from) * (3t^2 - 2t^3) with t = step / steps */
 s32 smoothstep_steps(s32 from, s32 to, s32 steps, s32 step)
 {
-    s32 off;
     s32 (*divide)(s32, s32);
     s32 (*divide2)(s32, s32);
     s32 from3;
@@ -842,13 +841,10 @@ s32 smoothstep_steps(s32 from, s32 to, s32 steps, s32 step)
     {
         step = steps;
     }
-    off = iwram_div - iwram_sqrt;
-    divide = (s32 (*)(s32, s32))gMathRoutines;
-    divide += off;
+    divide = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
     from3 = from * 3;
     first = divide(divide((to * 3 - from3) * step, steps) * step, steps);
-    divide2 = (s32 (*)(s32, s32))gMathRoutines;
-    divide2 += off;
+    divide2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
     second = divide2(divide2(divide2((from - to) * (step << 1), steps) * step, steps) * step, steps);
     return first + from + second;
 }

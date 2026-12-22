@@ -438,7 +438,6 @@ void piranha_plant_spit_shoot(struct Actor *obj)
         {
             sprite_set_action(obj, 9, 0, 0);
         }
-        /* spawned 0x11 px to the left and 0x13 px up, facing the way the actor faces */
         if (obj->work.aim.variant == 0)
         {
             shot = actor_spawn(obj->part, 0x40CB, obj->baseX / 0x100 - 0x11, obj->baseY / 0x100 + 2,
@@ -770,11 +769,11 @@ void gritty_goomba_charge_dust(struct Actor *obj)
 
 s32 gritty_goomba_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = hammer_contact_check(obj, partner, kind);
+    u32 missed = hammer_contact_check(obj, partner, kind);
 
-    if (found != 0)
+    if (missed != 0)
     {
-        return found;
+        return missed;
     }
     sound_stop_song(0x81);
     bro_attack_hit(partner, obj, obj->posX / 0x100, obj->posZ / 0x100,

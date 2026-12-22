@@ -144,10 +144,7 @@ u32 trans_battery_update(struct TransObj *obj, u32 unused1, u16 gravity, u32 unu
             trans_obj_fall(obj, gravity);
             if (obj->pos.y > obj->u.hopper.home.y)
             {
-                s32 homeX = obj->u.hopper.home.x;
-                s32 homeY = *(volatile s32 *)&obj->u.hopper.home.y;
-                obj->pos.x = homeX;
-                obj->pos.y = homeY;
+                obj->pos = obj->u.hopper.home;
                 obj->speedY = BATTERY_JUMP_SPEED;
             }
         }

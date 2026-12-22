@@ -150,43 +150,32 @@ void boo_chase(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 
 void boo_lurk(struct Room *parent, struct FieldObj *obj)
 {
-    u16 *table;
-    const struct BooSensor *sensor;
-    struct FieldObj *entry;
-    u16 *ea;
-    s32 *tbl2;
+    struct FieldObjWander *wander = &obj->ai.params.wander;
+    const struct BooSensor *sensor = obj->ai.sensor;
+    struct FieldObj *bro;
     s32 dx;
     s32 dy;
-    s32 ax;
-    s32 ay;
-    u8 pick2;
+    s32 absX;
+    s32 absY;
     s32 down;
+    u8 pick;
 
-    table = obj->ai.params.wander.speed;
-    sensor = obj->ai.sensor;
-    if (enemy_bros_in_home(parent, obj, 0) != -1)
-    {
-        entry = enemy_target_bro(parent);
-        {
-            if ((sensor->minHeight << 8) <= entry->posZ + entry->zOffset &&
-                (sensor->maxHeight << 8) >= entry->posZ + entry->zOffset)
-            {
-                pick2 = RANDOM(4);
-                tbl2 = &obj->moveStartX;
-                ea = &table[pick2];
-                obj->moveSpeed = ea[0];
-                *tbl2 = (s16)ea[0];
-                obj->arcStep = ea[8];
-                obj->gravity = (s16)ea[12];
-                dx = entry->posX - obj->posX;
-                dy = entry->posY - obj->posY;
-                SHOW_SIDE(obj, ax, ay, down);
-                sprite_set_anim(obj->sprite, obj->sprite->anim, -1, NULL, 0);
-                obj_set_dir_anim(obj, obj->dir >> 1, 0);
-                boo_change_visibility(obj, 0);
-            }
-        }
-    }
+    if (enemy_bros_in_home(parent, obj, 0) == -1)
+        return;
+    bro = enemy_target_bro(parent);
+    if ((sensor->minHeight << 8) > bro->posZ + bro->zOffset ||
+        (sensor->maxHeight << 8) < bro->posZ + bro->zOffset)
+        return;
+    pick = RANDOM(4);
+    obj->moveStartX = (s16)(obj->moveSpeed = *(wander->speed + pick));
+    obj->arcStep = *(wander->jumpSpeed + pick);
+    obj->gravity = (s16) * (wander->jumpGravity + pick);
+    dx = bro->posX - obj->posX;
+    dy = bro->posY - obj->posY;
+    SHOW_SIDE(obj, absX, absY, down);
+    sprite_set_anim(obj->sprite, obj->sprite->anim, -1, NULL, 0);
+    obj_set_dir_anim(obj, obj->dir >> 1, 0);
+    boo_change_visibility(obj, 0);
 }
 
 /* It grows from a line to its full width. */
@@ -198,7 +187,7 @@ void boo_appear(struct Room *unused, struct FieldObj *obj, EnemyFn *handler_slot
     if (!obj->ai.bit2)
     {
         obj_set_visible(obj, 1);
-        obj_tween_scale_x(obj, TWEEN_TIMED, 0, 0x100, *(wander->wait + RANDOM(4)));
+        obj_tween_scale_x(obj, TWEEN_TIMED, 0, 0x100, RANDOM_OF(wander->wait, 4));
         obj_step_tweens(obj);
         obj->ai.bit2 = 1;
     }
@@ -216,11 +205,12 @@ void boo_appear(struct Room *unused, struct FieldObj *obj, EnemyFn *handler_slot
 void boo_vanish(struct Room *unused, struct FieldObj *obj, EnemyFn *handler_slot)
 {
     struct FieldObjWander *wander;
+    const struct BooParams *params;
 
     wander = &obj->ai.params.wander;
     if (!obj->ai.bit2)
     {
-        obj_tween_scale_x(obj, TWEEN_TIMED, 0, 0x10, *(wander->wait + RANDOM(4)));
+        obj_tween_scale_x(obj, TWEEN_TIMED, 0, 0x10, RANDOM_OF(wander->wait, 4));
         obj_step_tweens(obj);
         obj->ai.bit2 = 1;
     }
@@ -232,7 +222,8 @@ void boo_vanish(struct Room *unused, struct FieldObj *obj, EnemyFn *handler_slot
         obj->posY = obj->ai.homeY;
         obj->posZ = obj->ai.homeZ;
         obj->zOffset = obj->ai.homeZOffset;
-        obj->ai.index = ((const struct BooParams *)obj->ai.rec)->startMood;
+        params = obj->ai.rec;
+        obj->ai.index = params->startMood;
         obj->touchable = 0;
         obj->stoppedByBros = 0;
         obj->solidToBros = 0;
@@ -444,8 +435,8 @@ void magikoopa_wander(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     }
     if (enemy_move_step_4(obj) == 0)
     {
-        wanderA = *(wander->length + RANDOM(2));
-        wanderB = *(wander->speed + RANDOM(4));
+        wanderA = RANDOM_OF(wander->length, 2);
+        wanderB = wander->speed[RANDOM(4)];
         enemy_wander_straight(obj, wanderA, wanderB);
     }
 }
@@ -492,7 +483,7 @@ void magikoopa_wave_wand(struct Room *owner, struct FieldObj *obj, EnemyFn *hand
     obj_place(obj->u.enemy.body, obj->posX, obj->posY, obj->posZ + obj->zOffset, 1, 0); \
     obj_set_active(obj->u.enemy.body, 0);                                               \
     obj_set_visible(obj->u.enemy.body, 0);                                              \
-    ai->waitTimer = *(wander->wait + RANDOM(4));                                        \
+    ai->waitTimer = RANDOM_OF(wander->wait, 4);                                         \
     slot[0] = enemy_wait;                                                               \
     slot[3] = enemy_start_stroll;                                                       \
     ai->handler[1] = magikoopa_wander
@@ -530,7 +521,7 @@ void magikoopa_run_spell(struct Room *owner, struct FieldObj *obj, EnemyFn *slot
             obj_stop_scale_x_tween(obj->u.enemy.body);
             obj_stop_scale_y_tween(obj->u.enemy.body);
             obj->u.enemy.body->state = 4;
-            obj->u.enemy.body->sprite->animSpeed = *(wander->animSpeed + RANDOM(4));
+            obj->u.enemy.body->sprite->animSpeed = RANDOM_OF(wander->animSpeed, 4);
             linked = obj->u.enemy.body;
             linked->solidToBros = 0;
             linked->touchable = 0;
@@ -553,8 +544,8 @@ void magikoopa_run_spell(struct Room *owner, struct FieldObj *obj, EnemyFn *slot
             obj_step_tweens(obj->u.enemy.body);
             obj_stop_scale_x_tween(obj->u.enemy.body);
             obj_stop_scale_y_tween(obj->u.enemy.body);
-            obj->u.enemy.body->moveStepZ = *(wander->jumpSpeed + RANDOM(4));
-            obj->u.enemy.body->gravity = (s16) * (wander->jumpGravity + RANDOM(4));
+            obj->u.enemy.body->moveStepZ = RANDOM_OF(wander->jumpSpeed, 4);
+            obj->u.enemy.body->gravity = (s16)RANDOM_OF(wander->jumpGravity, 4);
             obj->u.enemy.body->state = 0;
             dx = target->posX - obj->posX;
             dy = target->posY - obj->posY;
@@ -576,8 +567,8 @@ void magikoopa_run_spell(struct Room *owner, struct FieldObj *obj, EnemyFn *slot
             obj_tween_scale_y(obj->u.enemy.body, TWEEN_TIMED, 0, 5, spell_scale(3) / 2);
             obj->ai.index = 30;
             obj->u.enemy.body->state = 4;
-            obj->u.enemy.body->sprite->animSpeed = *(wander->animSpeed + RANDOM(4));
-            obj->ai.waitTimer = *(wander->wait + RANDOM(4));
+            obj->u.enemy.body->sprite->animSpeed = RANDOM_OF(wander->animSpeed, 4);
+            obj->ai.waitTimer = RANDOM_OF(wander->wait, 4);
             slot[0] = enemy_wait;
             slot[3] = magikoopa_run_spell;
             obj->u.enemy.body->moveDestX = owner->front->posX;
@@ -589,7 +580,7 @@ void magikoopa_run_spell(struct Room *owner, struct FieldObj *obj, EnemyFn *slot
         dx = obj->u.enemy.body->moveDestX + (target->posX - obj->u.enemy.body->moveDestX) / 20;
         dy = obj->u.enemy.body->moveDestY + (target->posY - obj->u.enemy.body->moveDestY) / 20;
         z = target->posZ + target->zOffset + 0xF00;
-        enemy_start_move_xyz(obj->u.enemy.body, dx, dy, z, *(wander->speed + RANDOM(4)), relative);
+        enemy_start_move_xyz(obj->u.enemy.body, dx, dy, z, RANDOM_OF(wander->speed, 4), relative);
         if (obj->u.enemy.body->speedX == 0 || obj->u.enemy.body->speedY == 0)
         {
             dx = target->posX - obj->u.enemy.body->posX;
@@ -743,7 +734,7 @@ void magikoopa_play_cast(struct Room *owner, struct FieldObj *obj, u16 mode, u8 
     s32 down;
 
     wander = &obj->ai.params.wander;
-    obj->sprite->animSpeed = *(wander->animSpeed + RANDOM(4));
+    obj->sprite->animSpeed = RANDOM_OF(wander->animSpeed, 4);
     obj->state = 1;
     if (face_target != 0)
     {
@@ -966,18 +957,11 @@ u32 boo_bro_faces_quadrant(struct FieldObj *obj, s32 x, s32 y, u8 dirDiag, u8 di
 
 void boo_play_pose(struct FieldObj *obj, s32 baseKind)
 {
-    u8 kind;
     struct FieldObjWander *wander;
-    u8 *cell;
-    u16 value;
-    s32 idx;
+    u8 kind = baseKind;
 
-    kind = baseKind;
     wander = &obj->ai.params.wander;
-    idx = RANDOM(4);
-    cell = (u8 *)obj->sprite;
-    value = *(wander->animSpeed + idx);
-    cell[0x20] = value;
+    obj->sprite->animSpeed = RANDOM_OF(wander->animSpeed, 4);
     obj->state = 1;
     obj_set_dir_anim(obj, kind + gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8], 0);
 }
@@ -1111,10 +1095,10 @@ void gunner_guy_after_shot(struct Room *owner, struct FieldObj *obj, EnemyFn *ou
     else
     {
         find_active_entry(owner, &entry);
-        if (!gunner_guy_bro_beside(obj, *(owner->entries + entry)))
+        if (!gunner_guy_bro_beside(obj, room_entry(owner, entry)))
         {
             entry = entry == 0;
-            if (!gunner_guy_bro_beside(obj, *(owner->entries + entry)))
+            if (!gunner_guy_bro_beside(obj, room_entry(owner, entry)))
                 return;
         }
         handler = gunner_guy_start_follow;

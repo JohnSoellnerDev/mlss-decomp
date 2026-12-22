@@ -476,15 +476,18 @@ void trunkle_punch_run_home(struct Actor *obj)
     }
 }
 
+/* Whether the hero is out of the battle */
+static inline s32 hero_is_down(struct Actor *hero)
+{
+    if (hero->part->hp != 0)
+        return FALSE;
+    return TRUE;
+}
+
 /* The heroes in turn, as long as they are up. */
 void trunkle_punch_next(struct Actor *obj)
 {
     struct Actor *target;
-    struct World *world;
-    s32 *hero;
-    s32 hp;
-    s32 down;
-    u8 flags;
 
     if (--obj->timer <= 0)
     {
@@ -496,24 +499,11 @@ void trunkle_punch_next(struct Actor *obj)
         {
             do
             {
-                hero = &obj->work.blows.hero;
-                world = gWorld;
-                *hero = (*hero + 1) & 1;
-                target = &world->slots[SLOT_MARIO + *hero]->body;
-                hp = target->part->hp;
-                down = TRUE;
-                if (hp != 0)
-                    down = FALSE;
-            } while (down);
+                obj->work.blows.hero = (obj->work.blows.hero + 1) & 1;
+                target = &gWorld->slots[SLOT_MARIO + obj->work.blows.hero]->body;
+            } while (hero_is_down(target));
             sprite_set_action(obj, 3, 0, 0);
-            obj->targetX = target->part->homeX + 0x1C00;
-            obj->targetY = target->part->homeY;
-            obj->targetZ = target->part->homeZ;
-            flags = obj->flags.byte;
-            obj->flags.byte = flags | 0x20; /* absTarget */
-            obj->motionSpeed = 0x180;
-            obj->motionStart = 0;
-            start_motion(obj);
+            MOVE_TO(obj, target->part->homeX + 0x1C00, target->part->homeY, target->part->homeZ, 0x180);
             obj->timer = 8;
             obj->state = trunkle_punch_run;
         }
@@ -756,11 +746,11 @@ void trunkle_shot_1_cross(struct Actor *obj)
 
 s32 trunkle_shot_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = hammer_contact_check(obj, partner, kind);
+    u32 missed = hammer_contact_check(obj, partner, kind);
 
-    if (found != 0)
+    if (missed != 0)
     {
-        return found;
+        return missed;
     }
     effect_spawn_at(0x2423, BASE_PX(obj), obj);
     actor_release(obj);

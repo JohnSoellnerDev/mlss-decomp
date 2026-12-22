@@ -188,18 +188,18 @@ s32 sniper_shot_hit_by_jump(struct Actor *obj, struct Actor *other, s32 kind)
 /* A jump on the flying Bill sends it home at once. */
 s32 sniper_bill_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    s32 found;
+    s32 missed;
 
-    found = jump_contact_check(obj);
-    if (found != 0)
-        return found;
+    missed = jump_contact_check(obj);
+    if (missed != 0)
+        return missed;
     contact_list_remove(obj);
     obj->sprite->oam.bits.flipX = 0;
     obj->targetX = obj->work.line.homeX;
     obj->targetY = obj->work.line.homeY;
     obj->flags.bits.absTarget = 1;
     obj->motionSpeed = 0x300;
-    obj->motionStart = found;
+    obj->motionStart = missed;
     start_motion(obj);
     sprite_set_action(obj, 7, 0, 0);
     obj->state = sniper_bill_fire_stomped;
@@ -804,13 +804,13 @@ void goomdiver_swim_start(struct Actor *obj)
 
 s32 goomdiver_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found;
+    u32 missed;
     struct Actor *target;
 
-    found = hammer_contact_check(obj, partner, kind);
-    if (found != 0)
+    missed = hammer_contact_check(obj, partner, kind);
+    if (missed != 0)
     {
-        return found;
+        return missed;
     }
     heap_free_b(gActorSplinePath);
     target = obj->target;

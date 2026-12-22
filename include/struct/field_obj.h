@@ -120,7 +120,7 @@ struct FieldObjSeek
     s16 homeSpeed[4]; /* of its way back */
     s16 waitAnimSpeed[4];
     s16 moveAnimSpeed[4];
-    s16 unk20[2];
+    s16 unused20[2];
     s16 homeAnimSpeed[2];
     s16 strikeAnimSpeed[4];
 };

@@ -163,9 +163,6 @@ void laser_snifit_beam_charge(struct Actor *obj)
 
 void laser_snifit_beam_charge_wait(struct Actor *obj)
 {
-    /* While the pose's timed flag (0x8) is set, tick the object's timer down.
-       When it reaches zero, switch the sprite to action 5 and hand the object
-       to laser_snifit_beam_shoot. */
     if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
         sprite_set_action(obj, 5, 0, 0);

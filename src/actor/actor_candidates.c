@@ -485,14 +485,28 @@ static inline s32 query_contact_inline(struct Actor *obj, struct Actor *other, s
     return 0;
 }
 
+/* found: whether actor is one of the objects attached to part */
+#define FIND_PART_CHILD(found, part, actor)                           \
+    {                                                                 \
+        struct Actor *cur;                                            \
+                                                                      \
+        for (cur = (part)->body.child; cur != NULL; cur = cur->child) \
+        {                                                             \
+            if ((actor) == cur)                                       \
+            {                                                         \
+                found = TRUE;                                         \
+                break;                                                \
+            }                                                         \
+        }                                                             \
+    }
+
 /* Contact handler of an attack that can be jumped on: the enemy takes the counter hit and breaks off its
  * attack. */
 s32 enemy_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    struct ActorPart *rec;
-    struct Actor *part;
+    struct ActorPart *part;
     s32 result;
-    u8 isPart;
+    u8 found;
 
     result = query_contact_inline(obj, partner, kind);
     if (result != 0)
@@ -502,21 +516,14 @@ s32 enemy_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
                                                                : HIT_LUIGI | HIT_COUNTER_JUMP);
     if (result > 0)
         return result;
-    rec = obj->part;
-    if (rec == NULL)
+    part = obj->part;
+    if (part == NULL)
         return 0;
-    isPart = 0;
-    if (obj != &rec->body)
+    found = FALSE;
+    if (obj != &part->body)
     {
-        for (part = rec->body.child; part != NULL; part = part->child)
-        {
-            if (obj == part)
-            {
-                isPart = 1;
-                break;
-            }
-        }
-        if (!isPart)
+        FIND_PART_CHILD(found, part, obj);
+        if (!found)
             return 0;
     }
     obj->motionLeft = 0;
@@ -708,40 +715,32 @@ s32 attack_routine_none(struct Actor *obj)
 }
 
 /* Contact handler of an attack that can be hit back with the hammer. */
-s32 enemy_hit_by_hammer(struct Actor *a, struct Actor *partner, s32 kind)
+s32 enemy_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    struct ActorPart *rec;
-    struct Actor *cur;
+    struct ActorPart *part;
     s32 result;
     u8 found;
 
-    result = hammer_contact_check(a, partner, kind);
+    result = hammer_contact_check(obj, partner, kind);
     if (result != 0)
         return result;
-    result = bro_attack_hit(partner, a, 0, 0,
+    result = bro_attack_hit(partner, obj, 0, 0,
                             partner->part->id == PART_ID_MARIO ? HIT_MARIO | HIT_COUNTER_HAMMER
                                                                : HIT_LUIGI | HIT_COUNTER_HAMMER);
     if (result > 0)
         return result;
-    rec = a->part;
-    if (rec != NULL)
+    part = obj->part;
+    if (part != NULL)
     {
-        found = 0;
-        if (a != &rec->body)
+        found = FALSE;
+        if (obj != &part->body)
         {
-            for (cur = rec->body.child; cur != NULL; cur = cur->child)
-            {
-                if (a == cur)
-                {
-                    found = 1;
-                    break;
-                }
-            }
+            FIND_PART_CHILD(found, part, obj);
             if (!found)
                 return 0;
         }
-        a->motionLeft = 0;
-        a->state = enemy_go_home_when_standing;
+        obj->motionLeft = 0;
+        obj->state = enemy_go_home_when_standing;
     }
     return 0;
 }
@@ -857,7 +856,9 @@ void actor_play_timed(struct Actor *obj, s32 action, s32 duration)
 /* Task of a defeated enemy, first frame. */
 void enemy_defeat_land(struct TaskNode *task)
 {
-    ((struct ActorPart *)task->obj)->body.dh = 0;
+    struct ActorPart *part = task->obj;
+
+    part->body.dh = 0;
     task->fn = enemy_defeat_effect;
 }
 
@@ -2191,9 +2192,9 @@ s32 beanie_rush(struct Actor *obj)
 
 s32 bullet_bill_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
 {
-    u32 found = hammer_contact_check(obj, other, kind);
+    u32 missed = hammer_contact_check(obj, other, kind);
 
-    if (found == 0)
+    if (missed == 0)
     {
         obj->state = bullet_bill_fall;
         obj->u.dx /= 2;
@@ -2201,7 +2202,7 @@ s32 bullet_bill_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
         obj->dh = 0;
         sprite_set_action(obj, 1, 0, 0);
     }
-    return found;
+    return missed;
 }
 
 s32 bullet_bill_hit_by_jump(struct Actor *obj, struct Actor *other, s32 kind)

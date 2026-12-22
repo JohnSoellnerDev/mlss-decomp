@@ -827,11 +827,11 @@ void fawful_dive_in_air(struct Actor *obj)
 
 s32 fawful_ball_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = hammer_contact_check(obj, partner, kind);
+    u32 missed = hammer_contact_check(obj, partner, kind);
 
-    if (found != 0)
+    if (missed != 0)
     {
-        return found;
+        return missed;
     }
     obj->state = fawful_ball_thrown_back;
     play_sound(0xAD, -1);

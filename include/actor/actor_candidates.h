@@ -33,7 +33,7 @@ void heroes_in_front_step(struct TaskNode *task);
 void heroes_in_front_end(struct TaskNode *task);
 void heroes_draw_in_front(struct Actor *obj);
 s32 attack_routine_none(struct Actor *obj);
-s32 enemy_hit_by_hammer(struct Actor *a, struct Actor *partner, s32 kind);
+s32 enemy_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind);
 u32 jump_contact_check(); /* callers pass different numbers of arguments */
 void hero_drop_back(struct Actor *obj);
 void hero_hop_home_wait(struct Actor *obj);
