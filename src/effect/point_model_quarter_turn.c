@@ -229,9 +229,8 @@ void obj_zoom_quarter10_1440(struct PointModel *obj)
  * data[1] the zoom's speed. Each point is scaled, rotated with the table entries at index 12 (the
  * tilt), lowered by 0x800, offset by the object's position and placed through the camera. Then the
  * zoom grows by its speed and the speed decays by an eighth. */
-void obj_zoom_tilt10_1620(struct PointModel *self)
+void obj_zoom_tilt10_1620(struct PointModel *obj)
 {
-    register struct PointModel *obj asm("r6") = self;
     s32 x, y, z;
     struct OamNode *oam;
     struct Sprite *sprite;

@@ -10,9 +10,8 @@
  * velocity. Each point is scaled, rotated with the table entries at index 0, offset by the object's
  * position and placed through the camera. Then the scale grows by its velocity and the velocity
  * decays by a quarter. */
-void sprite_list_draw(struct PointModel *self)
+void sprite_list_draw(struct PointModel *obj)
 {
-    register struct PointModel *obj asm("r6") = self;
     s32 x, y, z;
     struct OamNode *oam;
     struct Sprite *sprite;
@@ -49,9 +48,8 @@ void sprite_list_draw(struct PointModel *self)
  * object. data[0] is its scale (8.8 fixed point) and data[1] the scale's velocity. Each point is
  * scaled, rotated with the table entries at index 0, offset by the object's position and placed
  * through the camera. Then the scale grows by its velocity and the velocity decays by a quarter. */
-void sprite_list_draw_copy(struct PointModel *self)
+void sprite_list_draw_copy(struct PointModel *obj)
 {
-    register struct PointModel *obj asm("r6") = self;
     s32 x, y, z;
     struct OamNode *oam;
     struct Sprite *sprite;
@@ -89,9 +87,8 @@ void sprite_list_draw_copy(struct PointModel *self)
  * velocity. Each point is scaled, rotated with the table entries at index 0, offset by the object's
  * position and placed through the camera. Then the scale grows by its velocity and the velocity
  * decays by a quarter. */
-void obj_zoom_grow2_3494(struct PointModel *self)
+void obj_zoom_grow2_3494(struct PointModel *obj)
 {
-    register struct PointModel *obj asm("r6") = self;
     s32 x, y, z;
     struct OamNode *oam;
     struct Sprite *sprite;
