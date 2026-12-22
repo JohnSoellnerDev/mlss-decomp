@@ -13,6 +13,7 @@ struct FallParams;
 struct FrameObj;
 struct FxMove;
 struct FxSpawnList;
+struct PointModel;
 struct LightCtx;
 struct OwnedNode;
 struct MeshFace;
@@ -82,8 +83,8 @@ void obj_pose_active_action11(struct Actor *obj);
 void obj_pose_active_action11_notify(struct Actor *obj);
 void obj_wait_idle_then_action12(struct Actor *obj);
 void obj_pose_active_arrive_idle(struct Actor *obj);
-void fx_obj_spawn(u32 a, u32 b, u32 c, u32 d, void *next, u32 key, u32 recArg, u32 flag, u32 count,
-                  u32 bit7Arg, u32 bit6Arg, u32 *src, u32 words);
+void fx_obj_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(struct PointModel *), u32 spriteId,
+                  u32 recArg, u32 noPoints, u32 count, u32 mirrored, u32 flipX, const u32 *state, u32 words);
 void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner);
 void fx_script_step(struct FxSpawnList *fx);
 void fx_spawn_list_step(struct FxSpawnList *fx);

@@ -3,34 +3,34 @@
 
 #include "global.h"
 
-struct Point1Obj;
+struct PointModel;
 
 /* Decaying and summed point effects, with the spawn table for the point-1 effects. */
 
-void obj_point1_zoom23_acc_5cd0(struct Point1Obj *obj);
-void obj_point1_decay45_5e00(struct Point1Obj *obj);
-void obj_point1_decay67_5f1c(struct Point1Obj *obj);
-void obj_point1_sum_6040(struct Point1Obj *obj);
-void obj_point1_sum_6150(struct Point1Obj *obj);
-void obj_point1_div3_6260(struct Point1Obj *obj);
-void obj_point1_half_637c(struct Point1Obj *obj);
-void obj_point1_sum_6494(struct Point1Obj *obj);
-void obj_point1_sum_65a4(struct Point1Obj *obj);
-void obj_point1_sum_66b4(struct Point1Obj *obj);
-void obj_point1_turn_p2_67c4(struct Point1Obj *obj);
-void obj_point1_turn_m4_6900(struct Point1Obj *obj);
-void obj_zoom_model8_turn_6a40(struct Point1Obj *obj);
-void obj_zoom_model8_turn_6cbc(struct Point1Obj *obj);
-void obj_pulse_tilt_model4(struct Point1Obj *obj);
-void obj_point1_pm20(struct Point1Obj *obj);
-void obj_point1_mp20(struct Point1Obj *obj);
-void obj_point1_half(struct Point1Obj *obj);
-void obj_point1_turn_a(struct Point1Obj *obj);
-void obj_point1_turn_b(struct Point1Obj *obj);
-void obj_point1_sum_a(struct Point1Obj *obj);
-void obj_point1_sum_b(struct Point1Obj *obj);
-void obj_point1_sum_c(struct Point1Obj *obj);
-void obj_point1_diff(struct Point1Obj *obj);
+void obj_point1_zoom23_acc_5cd0(struct PointModel *obj);
+void obj_point1_decay45_5e00(struct PointModel *obj);
+void obj_point1_decay67_5f1c(struct PointModel *obj);
+void obj_point1_sum_6040(struct PointModel *obj);
+void obj_point1_sum_6150(struct PointModel *obj);
+void obj_point1_div3_6260(struct PointModel *obj);
+void obj_point1_half_637c(struct PointModel *obj);
+void obj_point1_sum_6494(struct PointModel *obj);
+void obj_point1_sum_65a4(struct PointModel *obj);
+void obj_point1_sum_66b4(struct PointModel *obj);
+void obj_point1_turn_p2_67c4(struct PointModel *obj);
+void obj_point1_turn_m4_6900(struct PointModel *obj);
+void obj_zoom_model8_turn_6a40(struct PointModel *obj);
+void obj_zoom_model8_turn_6cbc(struct PointModel *obj);
+void obj_pulse_tilt_model4(struct PointModel *obj);
+void obj_point1_pm20(struct PointModel *obj);
+void obj_point1_mp20(struct PointModel *obj);
+void obj_point1_half(struct PointModel *obj);
+void obj_point1_turn_a(struct PointModel *obj);
+void obj_point1_turn_b(struct PointModel *obj);
+void obj_point1_sum_a(struct PointModel *obj);
+void obj_point1_sum_b(struct PointModel *obj);
+void obj_point1_sum_c(struct PointModel *obj);
+void obj_point1_diff(struct PointModel *obj);
 void spawn_cb_08197a90(u32 x, u32 y, u32 z, u32 flags);
 void spawn_cb_08197980(u32 x, u32 y, u32 z, u32 flags);
 void spawn_cb_08197870(u32 x, u32 y, u32 z, u32 flags);

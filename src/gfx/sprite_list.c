@@ -1388,7 +1388,7 @@ void draw_sprite_nodes(void)
         {
             prev = node;
             oamCursor = sprite->oamNodes;
-            oamCount = block_flag_byte((struct PartObj *)sprite);
+            oamCount = block_flag_byte(sprite);
             anyPlaced = 0;
         }
         else

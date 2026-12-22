@@ -6,7 +6,6 @@
 #include "struct/room.h"
 #include "struct/sprite.h"
 #include "struct/bits2_a9.h"
-#include "struct/part_obj.h"
 #include "struct/io_shadow.h"
 #include "struct/obj_flags28.h"
 #include "struct/sys.h"
@@ -52,12 +51,6 @@ struct Bits2A8
     u8 bit5 : 1;
     u8 bit6 : 1;
     u8 bit7 : 1;
-};
-
-struct Lo3Bits33
-{
-    u8 lo3 : 3;
-    u8 rest : 5;
 };
 
 /* Room's flags2A8 / flags2A9 as bits at their own offsets */
@@ -456,10 +449,11 @@ static inline void set_flags2a9_bits67(u8 *flags, u32 v)
     ((struct Bits2A9 *)flags)->bit7 = ((struct Bits2A9 *)flags)->bit6 = v;
 }
 
-void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct PartObj *lead, struct PartObj *other,
+void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct FieldObj *lead, struct FieldObj *other,
                                  ByteArg flag)
 {
     struct EntrySlot *entry;
+
     u8 f = flag.value;
     s32 i;
     u32 bit5;
@@ -475,30 +469,32 @@ void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct PartObj *lea
     obj->byte10A = 0;
     obj->unkFC_2 = 0;
     obj->unk2A9_2 = mode;
-    ((struct SceneFlagBits2A8 *)obj)->idx = other->unk54;
-    ((struct SceneFlagBits2A8 *)obj)->bit5 = lead->flags33C.bits.bit7;
-    bit5 = lead->unk54;
+    ((struct SceneFlagBits2A8 *)obj)->idx = other->index;
+    ((struct SceneFlagBits2A8 *)obj)->bit5 = lead->u.bro.contactChild;
+    bit5 = lead->index;
     obj->unk2A9_5 = bit5;
-    if (!other->flags33C.bits.bit7)
+    if (!other->u.enemy.statePending)
     {
-        u32 saved = ((u32)other->flags214 << 29) >> 29;
+        u32 saved = other->state;
 
-        ((struct Lo3Bits33 *)&other->flags33D)->lo3 = saved;
-        other->flags33C.bits.bit7 = 1;
+        other->u.enemy.pendingState = saved;
+        other->u.enemy.statePending = 1;
     }
-    ((struct Lo3Bits33 *)&other->flags214)->lo3 = 0;
-    other->flags33C.bits.bit0 = 0;
-    if (other->body != NULL && (other->body->flags20C & 1))
+    other->state = 0;
+    other->u.enemy.unk33C_0 = 0;
+    if (other->u.enemy.body != NULL && other->u.enemy.body->active)
     {
-        if (!other->body->flags33C.bits.bit1)
+        if (!other->u.enemy.body->u.body.statePending)
         {
-            other->body->flags33C.bits.field2 = ((u32)other->body->flags214 << 29) >> 29;
-            other->body->flags33C.bits.bit1 = 1;
+            u32 saved = other->u.enemy.body->state;
+
+            other->u.enemy.body->u.body.pendingState = saved;
+            other->u.enemy.body->u.body.statePending = 1;
         }
-        ((struct Lo3Bits33 *)&other->body->flags214)->lo3 = 0;
+        other->u.enemy.body->state = 0;
     }
-    obj->half2AA = other->unk22C & 0x3FF;
-    set_slot_value(gSlotValueByMode[(obj->unk2A9_2) * 2 + lead->unk54], -1);
+    obj->half2AA = other->defWord1.word & 0x3FF;
+    set_slot_value(gSlotValueByMode[(obj->unk2A9_2) * 2 + lead->index], -1);
     set_flags2a9_bits67(&ROOM_BYTE(obj, 0x2A9), f);
     set_sub_pair_action(obj, 0, 1);
 }

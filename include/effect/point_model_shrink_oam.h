@@ -3,24 +3,24 @@
 
 #include "global.h"
 
-struct Point1Obj;
+struct PointModel;
 
 /* Zoom and shrink point-model effects in their OAM size variants, with the spawn functions for the zoom
  * and shrink effects. */
 
-void obj_point_shrink_5b20(struct Point1Obj *obj);
-void obj_point_shrink140_5c34(struct Point1Obj *obj);
-void obj_point_shrink180_5d48(struct Point1Obj *obj);
-void obj_point_shrink1c0_5e5c(struct Point1Obj *obj);
-void obj_zoom_spin5_size100_5f70(struct Point1Obj *obj);
-void obj_zoom_spin5_size1c0_6260(struct Point1Obj *obj);
-void obj_zoom_spin5_size200_6550(struct Point1Obj *obj);
-void obj_zoom_spin5_size140_683c(struct Point1Obj *obj);
-void obj_zoom_spin4_size180_6b24(struct Point1Obj *obj);
-void obj_zoom_spin5_6e14(struct Point1Obj *obj);
-void obj_zoom_spin5_7104(struct Point1Obj *obj);
-void obj_zoom_spin5_736c(struct Point1Obj *obj);
-void obj_zoom_spin6_75d4(struct Point1Obj *obj);
+void obj_point_shrink_5b20(struct PointModel *obj);
+void obj_point_shrink140_5c34(struct PointModel *obj);
+void obj_point_shrink180_5d48(struct PointModel *obj);
+void obj_point_shrink1c0_5e5c(struct PointModel *obj);
+void obj_zoom_spin5_size100_5f70(struct PointModel *obj);
+void obj_zoom_spin5_size1c0_6260(struct PointModel *obj);
+void obj_zoom_spin5_size200_6550(struct PointModel *obj);
+void obj_zoom_spin5_size140_683c(struct PointModel *obj);
+void obj_zoom_spin4_size180_6b24(struct PointModel *obj);
+void obj_zoom_spin5_6e14(struct PointModel *obj);
+void obj_zoom_spin5_7104(struct PointModel *obj);
+void obj_zoom_spin5_736c(struct PointModel *obj);
+void obj_zoom_spin6_75d4(struct PointModel *obj);
 void spawn_obj_zoom_spin6_75d4(u32 x, u32 y, u32 z, u32 flag);
 void spawn_obj_zoom_spin5_736c(u32 x, u32 y, u32 z, u32 flag);
 void spawn_obj_zoom_spin5_7104(u32 x, u32 y, u32 z, u32 flag);
@@ -60,6 +60,6 @@ void spawn_obj_zoom_grow2_3678(u32 x, u32 y, u32 z, u32 flag);
 void spawn_obj_zoom_grow2_3494(u32 x, u32 y, u32 z, u32 flag);
 void spawn_sprite_list_draw_copy(u32 x, u32 y, u32 z, u32 flag);
 void spawn_sprite_list_draw(u32 posX, u32 posY, u32 posZ, u32 flag);
-void obj_point_grow_814c(struct Point1Obj *obj);
+void obj_point_grow_814c(struct PointModel *obj);
 
 #endif /* GUARD_EFFECT_POINT_MODEL_SHRINK_OAM_H */

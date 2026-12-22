@@ -3,31 +3,31 @@
 
 #include "global.h"
 
-struct Point1Obj;
+struct PointModel;
 
 /* Basic point and model effect updates, and the large block of spawn functions for the point-model
  * effects. */
 
-void obj_spin_model5(struct Point1Obj *obj);
-void obj_fall_point(struct Point1Obj *obj);
-void obj_fall_point_b(struct Point1Obj *obj);
-void obj_bounce_point(struct Point1Obj *obj);
-void obj_slide_point(struct Point1Obj *obj);
-void obj_fixed_point(struct Point1Obj *obj);
-void obj_fixed_point_b(struct Point1Obj *obj);
-void obj_place_point(struct Point1Obj *obj);
-void obj_place_point_b(struct Point1Obj *obj);
-void obj_place_point_c(struct Point1Obj *obj);
-void obj_fall_floor_point(struct Point1Obj *obj);
-void obj_bounce_point_b(struct Point1Obj *obj);
-void obj_pulse_model6_b(struct Point1Obj *obj);
-void obj_spin_model6(struct Point1Obj *obj);
-void obj_rise_point(struct Point1Obj *obj);
-void obj_spin_model10(struct Point1Obj *obj);
-void obj_pulse_model8(struct Point1Obj *obj);
-void obj_tilt45_model4(struct Point1Obj *obj);
-void obj_pulse_model6(struct Point1Obj *obj);
-void obj_grow_point1(struct Point1Obj *obj);
+void obj_spin_model5(struct PointModel *obj);
+void obj_fall_point(struct PointModel *obj);
+void obj_fall_point_b(struct PointModel *obj);
+void obj_bounce_point(struct PointModel *obj);
+void obj_slide_point(struct PointModel *obj);
+void obj_fixed_point(struct PointModel *obj);
+void obj_fixed_point_b(struct PointModel *obj);
+void obj_place_point(struct PointModel *obj);
+void obj_place_point_b(struct PointModel *obj);
+void obj_place_point_c(struct PointModel *obj);
+void obj_fall_floor_point(struct PointModel *obj);
+void obj_bounce_point_b(struct PointModel *obj);
+void obj_pulse_model6_b(struct PointModel *obj);
+void obj_spin_model6(struct PointModel *obj);
+void obj_rise_point(struct PointModel *obj);
+void obj_spin_model10(struct PointModel *obj);
+void obj_pulse_model8(struct PointModel *obj);
+void obj_tilt45_model4(struct PointModel *obj);
+void obj_pulse_model6(struct PointModel *obj);
+void obj_grow_point1(struct PointModel *obj);
 void spawn_tbl_6b60(u32 x, u32 y, u32 z, u32 flag);
 void spawn_tbl_6b58(u32 x, u32 y, u32 z, u32 flag);
 void spawn_tbl_6b50(u32 x, u32 y, u32 z, u32 flag);

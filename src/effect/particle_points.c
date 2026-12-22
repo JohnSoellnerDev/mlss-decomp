@@ -48,6 +48,7 @@
 #include "system/umull_high.h"
 #include "system/interwork_glue.h"
 #include "agb/libagbsyscall.h"
+#include "struct/point_model.h"
 #include "globals.h"
 #include "struct/oam_node.h"
 #include "struct/obj_list_head.h"
@@ -577,13 +578,6 @@ struct FxMove
     s16 x; /* offset track: (dx, dy, last frame) per key */
     s16 y; /* size track: (w, h, last frame) per key */
     s16 h; /* action track: (frame, action) per key */
-};
-
-struct FxSpawnFlags1B
-{
-    u8 filler0[0x1B];
-    u8 lo7 : 7;
-    u8 bit7 : 1;
 };
 
 struct FxScriptTask
@@ -1210,59 +1204,48 @@ void obj_pose_active_arrive_idle(struct Actor *obj)
     }
 }
 
-void fx_obj_spawn(u32 a, u32 b, u32 c, u32 d, void *next, u32 key, u32 recArg, u32 flag, u32 count,
-                  u32 bit7Arg, u32 bit6Arg, u32 *src, u32 words)
+/* Starts a point model: `step` draws it at (x, y, z) each frame for `frames` frames, as `count` sprites of
+ * spriteId. Its data starts as `words` words from `state`, which hold the state and the points; without
+ * noPoints, `count` points on a unit circle follow. */
+void fx_obj_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(struct PointModel *), u32 spriteId,
+                  u32 recArg, u32 noPoints, u32 count, u32 mirrored, u32 flipX, const u32 *state, u32 words)
 {
-    struct FxSpawnList *task;
-    struct Sprite *spawned;
-    u32 keyId = key;
+    struct PointModel *model;
+    struct Sprite *sprite;
     u32 *out;
     u32 total;
     u32 *p;
     u32 *q;
     s32 angle;
-    s32 sine;
+    s32 value;
 
-    task = task_create_list_44(next);
-    task->baseX = a;
-    task->baseY = b;
-    task->baseH = c;
-    task->delay = d;
-    ((struct FxSpawnFlags1B *)task)->bit7 = bit7Arg;
-    spawned = spawn_obj_by_id(keyId, recArg, 2, 1);
-    spawned->oam.flip.x = bit6Arg;
-    task->owner = (struct Actor *)spawned;
+    model = task_create_list_44(step);
+    model->x = x;
+    model->y = y;
+    model->z = z;
+    model->timer = frames;
+    model->mirrored = mirrored;
+    sprite = spawn_obj_by_id(spriteId, recArg, 2, 1);
+    sprite->oam.flip.x = flipX;
+    model->sprite = sprite;
     total = count;
     out = heap_alloc_raw(1, (count * 3 + words) << 2, gPairFxTag);
-    task->cursor = (u16 *)out;
-    words = words - 1;
-    if (words != -1)
+    model->data = out;
+    while (words-- != 0)
+        *out++ = *state++;
+    if (!noPoints)
     {
-        do
+        while (count-- != 0)
         {
-            *out++ = *src++;
-            words--;
-        } while (words != -1);
-    }
-    if (flag == 0)
-    {
-        count = count - 1;
-        if (count != -1)
-        {
-            do
-            {
-                *(q = out++) =
-                    gCosineTable[MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(count << 8, total) & 0xFF] / 0x40;
-                *(q = out++) = 0;
-                angle = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(count << 8, total);
-                p = out;
-                sine = gSineTable[angle & 0xFF];
-                out = p + 1;
-                if (sine < 0)
-                    sine += 0x3F;
-                *p = sine >> 6;
-                count = count - 1;
-            } while (count != -1);
+            *(q = out++) = gCosineTable[DIV(count << 8, total) & 0xFF] / 0x40;
+            *(q = out++) = 0;
+            angle = DIV(count << 8, total);
+            p = out;
+            value = gSineTable[angle & 0xFF];
+            out = p + 1;
+            if (value < 0)
+                value += 0x3F;
+            *p = value >> 6;
         }
     }
 }
@@ -2209,7 +2192,7 @@ void chain_nodes_spawn_sprites(struct ChainNode *nodes, s32 count)
             spr->attr0 = zero;
             spr->attr1 = zero;
             spr->attr2 = zero;
-            part_set_screen_position((struct PartObj *)spr, pos[0], pos[1]);
+            part_set_screen_position(spr, pos[0], pos[1]);
             spr->attr2 = (spr->attr2 & 0xFC00) | 4 | bits;
             spr->attr2 = (spr->attr2 & 0x0FFF) | (pal << 12) | bits;
             spr->attr2 = (spr->attr2 & 0xF3FF) | ((spr->key >> 30) << 10);
@@ -3666,7 +3649,7 @@ void view_model_project_faces(struct ViewModel *model, u32 *slotCounter)
         }
         paletteBuf[model->unkE * 16 + ++slot] = color;
         oam->attr0 = (pos[1] & 0xFF) | 0x100;
-        oam->attr1 = (s16)((pos[0] & 0x1FF) | 0x8000) | (affIndex << 9);
+        oam->attr1 = (pos[0] & 0x1FF) | 0x8000 | (affIndex << 9);
         affIndex++;
         oam->attr2 = tileAttr;
         tileAttr += 0x10;

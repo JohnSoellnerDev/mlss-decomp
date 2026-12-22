@@ -2,8 +2,6 @@
  * animations, layer-3 edits and palette upload. */
 
 #include "global.h"
-#include "struct/layer3_info.h"
-#include "struct/area_entry.h"
 #include "struct/sys.h"
 #include "struct/battle_map.h"
 #include "struct/field_map.h"
@@ -11,7 +9,6 @@
 #include "struct/menu_map.h"
 #include "struct/bg_slot_entry.h"
 #include "struct/unpack_job.h"
-#include "structs.h"
 #include "field/map_loader.h"
 #include "system/agb_main.h"
 #include "system/ram_routines.h"
@@ -20,10 +17,6 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 #include "menu/menu_objects.h"
-#include "struct/field_map.h"
-#include "struct/map_picture.h"
-#include "struct/battle_map.h"
-#include "struct/menu_map.h"
 #include "struct/map_tile.h"
 
 struct MapTile;

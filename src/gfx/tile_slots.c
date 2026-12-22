@@ -2,7 +2,6 @@
  * restore. */
 
 #include "global.h"
-#include "struct/part_obj.h"
 #include "system/ram_routines.h"
 #include "tile_window.h"
 #include "gfx/sprite_objects.h"
@@ -18,12 +17,11 @@ extern const u8 gSpriteObjectTag[];
 
 // Sets up a window tilemap manager: allocates and clears its RAM tilemap, clears the tile
 // slots and threads the span and node pools onto their free lists.
-struct PartObj *init_sprite_object(struct PartObj *obj)
+struct TileWindow *init_sprite_object(struct TileWindow *win)
 {
     s32 i;
     u8 *tilemap;
     struct SpanNode *spans;
-    struct TileWindow *win = (void *)obj;
 
     tilemap = heap_alloc_raw(1, TILE_WINDOW_MAP_SIZE, gSpriteObjectTag);
     win->tilemap = (u16 *)tilemap;
@@ -39,7 +37,7 @@ struct PartObj *init_sprite_object(struct PartObj *obj)
     for (i = TILE_WINDOW_NODE_COUNT - 2; i >= 0; i--)
         win->nodePool[i].next = &win->nodePool[i + 1];
     win->nodePool[TILE_WINDOW_NODE_COUNT - 1].next = NULL;
-    return (struct PartObj *)win;
+    return win;
 }
 
 /* Clears BG VRAM (0x06004000-0x0600CFFF and the tilemap at 0x0600F000), queues gMapTable

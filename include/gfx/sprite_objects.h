@@ -9,7 +9,6 @@ struct Actor;
 struct MapObj;
 struct DrawNode;
 struct OamNode;
-struct PartObj;
 struct RasterNode;
 struct SpriteNode;
 struct Sprite;

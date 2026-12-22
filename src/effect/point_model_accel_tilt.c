@@ -1,10 +1,6 @@
 /* Accelerating zoom bursts and zoom models turned by the object's angle. */
 
-#include "point1_obj.h"
-#include "system/ram_routines.h"
-#include "gfx/model_parts.h"
-#include "gfx/sprite_objects.h"
-#include "gfx/sprite_list.h"
+#include "global.h"
 #include "effect/point_model.h"
 #include "effect/point_model_accel_tilt.h"
 #include "globals.h"
@@ -14,106 +10,96 @@
 // accelerate, and the X speed grows by 6; it is stored in the record facing the object's
 // direction (flag 0x80). The data block holds the zoom, the height and its speed, the Y
 // offset and its speed, the X speed, then the 9 model points (x, y, z).
-void obj_accel_tilt9_e2c4(struct Point1Obj *obj)
+void obj_accel_tilt9_e2c4(struct PointModel *obj)
 {
-    s32 x;
-    s32 y;
-    s32 z;
+    s32 x, y, z;
     struct OamNode *oam;
-    u32 *words;
+    u32 *data;
     s32 zoom;
     s32 height;
-    s32 height_speed;
-    s32 offset_y;
-    s32 offset_y_speed;
-    s32 x_speed;
-    struct PartObj *rec;
-    u32 rowCount;
+    s32 heightSpeed;
+    s32 offsetY;
+    s32 offsetYSpeed;
+    s32 xSpeed;
+    struct Sprite *sprite;
+    u32 partCount;
     u32 oamTaken;
     s32 i;
 
-    words = obj->data;
-    zoom = *words++;
-    height = *words++;
-    height_speed = *words++;
-    offset_y = *words++;
-    offset_y_speed = *words++;
-    x_speed = *words++;
-    rec = obj->rec;
-    oam = rec->model;
-    rowCount = block_flag_byte(rec);
-    oamTaken = 0;
-    oam_list_rows_b(oam, rowCount);
+    data = obj->data;
+    zoom = *data++;
+    height = *data++;
+    heightSpeed = *data++;
+    offsetY = *data++;
+    offsetYSpeed = *data++;
+    xSpeed = *data++;
+    sprite = obj->sprite;
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
     for (i = 0; i < 9; i++)
     {
-        MODEL_READ_POINT(x, y, z, words);
+        MODEL_READ_POINT(x, y, z, data);
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(y, z, 12);
-        y += offset_y;
+        y += offsetY;
         MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, rowCount, oamTaken, x, y, z);
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
     MODEL_END(oam, oamTaken);
 
     zoom += 0x400;
-    offset_y += offset_y_speed;
-    offset_y_speed += 0x60;
-    height += height_speed;
-    height_speed += 1;
-    rec->unk4 = 0x140 - height;
-    rec->unk6 = 0x140 - height;
-    x_speed += 6;
-    rec->unkC = (obj->flags & 0x80) ? -x_speed << 8 : x_speed << 8;
+    offsetY += offsetYSpeed;
+    offsetYSpeed += 0x60;
+    height += heightSpeed;
+    heightSpeed += 1;
+    sprite->scaleX = 0x140 - height;
+    sprite->scaleY = 0x140 - height;
+    xSpeed += 6;
+    sprite->rotation = (obj->mirrored ? -xSpeed : xSpeed) << 8;
 
-    words = obj->data;
-    *words++ = zoom;
-    *words++ = height;
-    *words++ = height_speed;
-    *words++ = offset_y;
-    *words++ = offset_y_speed;
-    *words = x_speed;
+    data = obj->data;
+    *data++ = zoom;
+    *data++ = height;
+    *data++ = heightSpeed;
+    *data++ = offsetY;
+    *data++ = offsetYSpeed;
+    *data = xSpeed;
 }
 
 // Burst effect: draws the sprite at 9 model points, scaled by a growing zoom, tilted
 // back by a fixed angle and falling; the sprite shrinks and spins faster each frame.
-void obj_accel_tilt9_e4f0(struct Point1Obj *obj)
+void obj_accel_tilt9_e4f0(struct PointModel *obj)
 {
-    s32 x;
-    s32 y;
-    s32 z;
+    s32 x, y, z;
     struct OamNode *oam;
-    u32 *words;
+    u32 *data;
     s32 zoom;
     s32 shrink;
     s32 shrinkSpeed;
     s32 fall;
     s32 fallSpeed;
     s32 spin;
-    struct PartObj *sprite;
-    u32 rowCount;
+    struct Sprite *sprite;
+    u32 partCount;
     u32 oamTaken;
     s32 i;
 
-    words = obj->data;
-    zoom = *words++;
-    shrink = *words++;
-    shrinkSpeed = *words++;
-    fall = *words++;
-    fallSpeed = *words++;
-    spin = *words++;
-    sprite = obj->rec;
-    oam = sprite->model;
-    rowCount = block_flag_byte(sprite);
-    oamTaken = 0;
-    oam_list_rows_b(oam, rowCount);
+    data = obj->data;
+    zoom = *data++;
+    shrink = *data++;
+    shrinkSpeed = *data++;
+    fall = *data++;
+    fallSpeed = *data++;
+    spin = *data++;
+    sprite = obj->sprite;
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
     for (i = 0; i < 9; i++)
     {
-        MODEL_READ_POINT(x, y, z, words);
+        MODEL_READ_POINT(x, y, z, data);
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(y, z, 12);
         y += fall;
         MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, rowCount, oamTaken, x, y, z);
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
     MODEL_END(oam, oamTaken);
 
@@ -122,114 +108,104 @@ void obj_accel_tilt9_e4f0(struct Point1Obj *obj)
     fallSpeed += 0x60;
     shrink += shrinkSpeed;
     shrinkSpeed += 1;
-    sprite->unk4 = 0x140 - shrink;
-    sprite->unk6 = 0x140 - shrink;
+    sprite->scaleX = 0x140 - shrink;
+    sprite->scaleY = 0x140 - shrink;
     spin += 6;
-    sprite->unkC = (obj->flags & 0x80) ? (-spin << 8) : (spin << 8);
+    sprite->rotation = (obj->mirrored ? -spin : spin) << 8;
 
-    words = obj->data;
-    *words++ = zoom;
-    *words++ = shrink;
-    *words++ = shrinkSpeed;
-    *words++ = fall;
-    *words++ = fallSpeed;
-    *words = spin;
+    data = obj->data;
+    *data++ = zoom;
+    *data++ = shrink;
+    *data++ = shrinkSpeed;
+    *data++ = fall;
+    *data++ = fallSpeed;
+    *data = spin;
 }
 
 // Angle zoom: draws the sprite at the 4 model points, turned by the object's yaw and tilted back
 // by a fixed angle. The zoom grows each frame while its speed decays.
-void obj_angle_zoom4_e71c(struct Point1Obj *obj)
+void obj_angle_zoom4_e71c(struct PointModel *obj)
 {
-    s32 x;
-    s32 y;
-    s32 z;
+    s32 x, y, z;
     struct OamNode *oam;
     s32 zoom;
     s32 zoomSpeed;
     s32 yaw;
-    struct PartObj *sprite;
-    u32 *words;
-    u32 rowCount;
+    struct Sprite *sprite;
+    u32 *data;
+    u32 partCount;
     u32 oamTaken;
     s32 i;
 
-    words = obj->data;
-    zoom = *words++;
-    zoomSpeed = *words++;
-    yaw = *words++;
-    sprite = obj->rec;
-    oam = sprite->model;
-    rowCount = block_flag_byte(sprite);
-    oamTaken = 0;
-    oam_list_rows_b(oam, rowCount);
+    data = obj->data;
+    zoom = *data++;
+    zoomSpeed = *data++;
+    yaw = *data++;
+    sprite = obj->sprite;
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
     for (i = 0; i < 4; i++)
     {
-        MODEL_READ_POINT(x, y, z, words);
+        MODEL_READ_POINT(x, y, z, data);
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, yaw);
         MODEL_ROTATE(y, z, 12);
         y -= 0x800;
         MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, rowCount, oamTaken, x, y, z);
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
     MODEL_END(oam, oamTaken);
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
-    sprite->unk4 = 0x200;
-    sprite->unk6 = 0x200;
-    words = obj->data;
-    *words++ = zoom;
-    *words++ = zoomSpeed;
-    *words = yaw;
+    sprite->scaleX = 0x200;
+    sprite->scaleY = 0x200;
+    data = obj->data;
+    *data++ = zoom;
+    *data++ = zoomSpeed;
+    *data = yaw;
 }
 
 // Zoom effect: draws the sprite at the 4 model points, each turned by the object's yaw and tilted back
 // by a fixed angle; the zoom eases out and the yaw is kept. State words: zoom, zoom_speed, yaw.
-void obj_angle_zoom4_e998(struct Point1Obj *obj)
+void obj_angle_zoom4_e998(struct PointModel *obj)
 {
-    s32 x;
-    s32 y;
-    s32 z;
+    s32 x, y, z;
     struct OamNode *oam;
     s32 zoom;
     s32 zoomSpeed;
     s32 yaw;
-    struct PartObj *sprite;
-    u32 *words;
-    u32 rowCount;
+    struct Sprite *sprite;
+    u32 *data;
+    u32 partCount;
     u32 oamTaken;
     s32 i;
 
-    words = obj->data;
-    zoom = *words++;
-    zoomSpeed = *words++;
-    yaw = *words++;
-    sprite = obj->rec;
-    oam = sprite->model;
-    rowCount = block_flag_byte(sprite);
-    oamTaken = 0;
-    oam_list_rows_b(oam, rowCount);
+    data = obj->data;
+    zoom = *data++;
+    zoomSpeed = *data++;
+    yaw = *data++;
+    sprite = obj->sprite;
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
     for (i = 0; i < 4; i++)
     {
-        MODEL_READ_POINT(x, y, z, words);
+        MODEL_READ_POINT(x, y, z, data);
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, yaw);
         MODEL_ROTATE(y, z, 12);
         y -= 0x800;
         MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, rowCount, oamTaken, x, y, z);
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
     MODEL_END(oam, oamTaken);
 
     // Ease the zoom out and keep the sprite at 2x (0x200).
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
-    sprite->unk4 = 0x200;
-    sprite->unk6 = 0x200;
-    words = obj->data;
-    *words++ = zoom;
-    *words++ = zoomSpeed;
-    *words = yaw;
+    sprite->scaleX = 0x200;
+    sprite->scaleY = 0x200;
+    data = obj->data;
+    *data++ = zoom;
+    *data++ = zoomSpeed;
+    *data = yaw;
 }
 
 /*
@@ -239,18 +215,16 @@ void obj_angle_zoom4_e998(struct Point1Obj *obj)
  * flipped, offset by the object's position and placed on screen through the camera.
  * Afterwards the burst grows by its velocity (which decays by 7/8); the angle stays the same.
  */
-void obj_angle_zoom8_ec14(struct Point1Obj *obj)
+void obj_angle_zoom8_ec14(struct PointModel *obj)
 {
-    s32 x;
-    s32 y;
-    s32 z;
+    s32 x, y, z;
     struct OamNode *oam;
     s32 scale;
     s32 scaleVel;
     s32 angle;
-    struct PartObj *rec;
+    struct Sprite *sprite;
     u32 *data;
-    u32 rowCount;
+    u32 partCount;
     u32 oamTaken;
     s32 i;
 
@@ -258,11 +232,8 @@ void obj_angle_zoom8_ec14(struct Point1Obj *obj)
     scale = *data++;
     scaleVel = *data++;
     angle = *data++;
-    rec = obj->rec;
-    oam = rec->model;
-    rowCount = block_flag_byte(rec);
-    oamTaken = 0;
-    oam_list_rows_b(oam, rowCount);
+    sprite = obj->sprite;
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
     for (i = 0; i < 8; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -270,13 +241,13 @@ void obj_angle_zoom8_ec14(struct Point1Obj *obj)
         MODEL_ROTATE(z, x, angle);
         MODEL_ROTATE(y, z, 12);
         MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, rowCount, oamTaken, x, y, z);
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
     MODEL_END(oam, oamTaken);
     scale += scaleVel;
     scaleVel = (scaleVel * 7) / 8;
-    rec->unk4 = 0x100;
-    rec->unk6 = 0x100;
+    sprite->scaleX = 0x100;
+    sprite->scaleY = 0x100;
     data = obj->data;
     *data++ = scale;
     *data++ = scaleVel;
@@ -286,89 +257,79 @@ void obj_angle_zoom8_ec14(struct Point1Obj *obj)
 /* Effect update: draws 12 pieces that spread out (scale grows by a speed that slows to 9/10 each frame),
    turned 16/256 around the vertical axis and tipped 12/256 around the x axis, with sprites at
    1.25x size; state is 2 words in obj->data (scale, scale speed). */
-void obj_turn_zoom12_ee84(struct Point1Obj *obj)
+void obj_turn_zoom12_ee84(struct PointModel *obj)
 {
-    s32 x;
-    s32 y;
-    s32 z;
+    s32 x, y, z;
     struct OamNode *oam;
-    u32 *state;
+    u32 *data;
     s32 scale;
     s32 scaleSpeed;
-    struct PartObj *rec;
-    u32 rowCount;
+    struct Sprite *sprite;
+    u32 partCount;
     u32 oamTaken;
     s32 i;
 
-    state = obj->data;
-    scale = *state++;
-    scaleSpeed = *state++;
-    rec = obj->rec;
-    oam = rec->model;
-    rowCount = block_flag_byte(rec);
-    oamTaken = 0;
-    oam_list_rows_b(oam, rowCount);
-    /* each piece: its offset (x, y, z) follows the state words */
+    data = obj->data;
+    scale = *data++;
+    scaleSpeed = *data++;
+    sprite = obj->sprite;
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    /* each piece: its offset (x, y, z) follows the data words */
     for (i = 0; i < 12; i++)
     {
-        MODEL_READ_POINT(x, y, z, state);
+        MODEL_READ_POINT(x, y, z, data);
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, 16);
         MODEL_ROTATE(y, z, 12);
         MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, rowCount, oamTaken, x, y, z);
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
     MODEL_END(oam, oamTaken);
     scale += scaleSpeed;
     scaleSpeed = (scaleSpeed * 9) / 10;
-    rec->unk4 = 0x140;
-    rec->unk6 = 0x140;
-    state = obj->data;
-    *state++ = scale;
-    *state = scaleSpeed;
+    sprite->scaleX = 0x140;
+    sprite->scaleY = 0x140;
+    data = obj->data;
+    *data++ = scale;
+    *data = scaleSpeed;
 }
 
 /* Effect update: draws 12 pieces that spread out (scale grows by a speed that slows to 7/8 each frame),
    tipped a sixteenth of a turn (16/256) around the x axis, with the sprites drawn at double size; state
    is 2 words in obj->data (scale, scale speed), followed by each piece's offset (x, y, z). */
-void obj_rotx_zoom12_f0c0(struct Point1Obj *obj)
+void obj_rotx_zoom12_f0c0(struct PointModel *obj)
 {
-    s32 x;
-    s32 y;
-    s32 z;
+    s32 x, y, z;
     struct OamNode *oam;
-    struct PartObj *rec;
+    struct Sprite *sprite;
     s32 scale;
     s32 scaleSpeed;
-    u32 *state;
-    u32 rowCount;
+    u32 *data;
+    u32 partCount;
     u32 oamTaken;
     s32 i;
 
-    state = obj->data;
-    scale = *state++;
-    scaleSpeed = *state++;
-    rec = obj->rec;
-    oam = rec->model;
-    rowCount = block_flag_byte(rec);
-    oamTaken = 0;
-    oam_list_rows_b(oam, rowCount);
+    data = obj->data;
+    scale = *data++;
+    scaleSpeed = *data++;
+    sprite = obj->sprite;
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
     for (i = 0; i < 12; i++)
     {
-        MODEL_READ_POINT(x, y, z, state);
+        MODEL_READ_POINT(x, y, z, data);
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(y, z, 16);
         MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, rowCount, oamTaken, x, y, z);
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
     MODEL_END(oam, oamTaken);
     scale += scaleSpeed;
     scaleSpeed = (scaleSpeed * 7) / 8;
-    rec->unk4 = 0x200;
-    rec->unk6 = 0x200;
-    state = obj->data;
-    *state++ = scale;
-    *state = scaleSpeed;
+    sprite->scaleX = 0x200;
+    sprite->scaleY = 0x200;
+    data = obj->data;
+    *data++ = scale;
+    *data = scaleSpeed;
 }
 
 /*
@@ -377,53 +338,48 @@ void obj_rotx_zoom12_f0c0(struct Point1Obj *obj)
  * scale of 0xEC. State in obj->data: drift x, drift y, speed x, speed y, then
  * the sprite's offset (x, y, z).
  */
-void obj_drift_point_f2a4(struct Point1Obj *obj)
+void obj_drift_point_f2a4(struct PointModel *obj)
 {
-    s32 x;
-    s32 y;
-    s32 z;
+    s32 x, y, z;
     struct OamNode *oam;
-    u32 *state;
+    u32 *data;
     s32 driftX;
     s32 driftY;
     s32 speedX;
     s32 speedY;
-    struct PartObj *rec;
-    u32 rowCount;
+    struct Sprite *sprite;
+    u32 partCount;
     u32 oamTaken;
     s32 i;
 
-    state = obj->data;
-    driftX = *state++;
-    driftY = *state++;
-    speedX = *state++;
-    speedY = *state++;
-    rec = obj->rec;
-    oam = rec->model;
-    rowCount = block_flag_byte(rec);
-    oamTaken = 0;
-    oam_list_rows_b(oam, rowCount);
+    data = obj->data;
+    driftX = *data++;
+    driftY = *data++;
+    speedX = *data++;
+    speedY = *data++;
+    sprite = obj->sprite;
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
     for (i = 0; i < 1; i++)
     {
-        MODEL_READ_POINT(x, y, z, state);
+        MODEL_READ_POINT(x, y, z, data);
         x += driftX;
         y += driftY;
-        x = obj->posX + x / 0x100;
-        y = obj->posY + y / 0x100;
-        z = obj->posZ + z / 0x100;
+        x = obj->x + x / 0x100;
+        y = obj->y + y / 0x100;
+        z = obj->z + z / 0x100;
         model_point_to_screen(&x, &y, &z);
-        MODEL_DRAW_POINT(oam, rowCount, oamTaken, x, y, z);
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
     MODEL_END(oam, oamTaken);
     driftX += speedX;
     driftY += speedY;
-    rec->unk4 = 0xEC;
-    rec->unk6 = 0xEC;
-    state = obj->data;
-    *state++ = driftX;
-    *state++ = driftY;
-    *state++ = speedX;
-    *state = speedY;
+    sprite->scaleX = 0xEC;
+    sprite->scaleY = 0xEC;
+    data = obj->data;
+    *data++ = driftX;
+    *data++ = driftY;
+    *data++ = speedX;
+    *data = speedY;
 }
 
 /*
@@ -432,99 +388,89 @@ void obj_drift_point_f2a4(struct Point1Obj *obj)
  * constant speed every frame, at a fixed scale of 0xEC. State in obj->data:
  * drift x, drift y, speed x, speed y, then the sprite's offset (x, y, z).
  */
-void obj_drift_point_f3c4(struct Point1Obj *obj)
+void obj_drift_point_f3c4(struct PointModel *obj)
 {
-    s32 x;
-    s32 y;
-    s32 z;
+    s32 x, y, z;
     struct OamNode *oam;
-    u32 *state;
+    u32 *data;
     s32 driftX;
     s32 driftY;
     s32 speedX;
     s32 speedY;
-    struct PartObj *rec;
-    u32 rowCount;
+    struct Sprite *sprite;
+    u32 partCount;
     u32 oamTaken;
     s32 i;
 
-    state = obj->data;
-    driftX = *state++;
-    driftY = *state++;
-    speedX = *state++;
-    speedY = *state++;
-    rec = obj->rec;
-    oam = rec->model;
-    rowCount = block_flag_byte(rec);
-    oamTaken = 0;
-    oam_list_rows_b(oam, rowCount);
+    data = obj->data;
+    driftX = *data++;
+    driftY = *data++;
+    speedX = *data++;
+    speedY = *data++;
+    sprite = obj->sprite;
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
     for (i = 0; i < 1; i++)
     {
-        MODEL_READ_POINT(x, y, z, state);
+        MODEL_READ_POINT(x, y, z, data);
         x += driftX;
         y += driftY;
-        x = obj->posX + x / 0x100;
-        y = obj->posY + y / 0x100;
-        z = obj->posZ + z / 0x100;
+        x = obj->x + x / 0x100;
+        y = obj->y + y / 0x100;
+        z = obj->z + z / 0x100;
         model_point_to_screen(&x, &y, &z);
-        MODEL_DRAW_POINT(oam, rowCount, oamTaken, x, y, z);
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
     MODEL_END(oam, oamTaken);
     driftX += speedX;
     driftY += speedY;
-    rec->unk4 = 0xEC;
-    rec->unk6 = 0xEC;
-    state = obj->data;
-    *state++ = driftX;
-    *state++ = driftY;
-    *state++ = speedX;
-    *state = speedY;
+    sprite->scaleX = 0xEC;
+    sprite->scaleY = 0xEC;
+    data = obj->data;
+    *data++ = driftX;
+    *data++ = driftY;
+    *data++ = speedX;
+    *data = speedY;
 }
 
 // Five-point object that grows and falls: each point is zoomed (8.8 fixed point), tilted by the
 // fixed table angle 12, shifted by the x offset and the fall height and drawn at the object
 // (mirrored when flags bit 7 is set). Every frame the zoom grows by 4.0, gravity speeds up the
 // fall, and the record's size (0xA0 - shrink) shrinks ever faster.
-void obj_accel_tilt5_f4e4(struct Point1Obj *obj)
+void obj_accel_tilt5_f4e4(struct PointModel *obj)
 {
-    s32 x;
-    s32 y;
-    s32 z;
+    s32 x, y, z;
     struct OamNode *oam;
-    u32 *words;
+    u32 *data;
     s32 zoom;
     s32 shrink;
     s32 shrinkSpeed;
     s32 offsetX;
     s32 fallY;
     s32 fallVel;
-    struct PartObj *rec;
-    u32 rowCount;
+    struct Sprite *sprite;
+    u32 partCount;
     u32 oamTaken;
     s32 i;
 
-    // State: six words in obj->data, followed by the points.
-    words = obj->data;
-    zoom = *words++;
-    shrink = *words++;
-    shrinkSpeed = *words++;
-    offsetX = *words++;
-    fallY = *words++;
-    fallVel = *words++;
-    rec = obj->rec;
-    oam = rec->model;
-    rowCount = block_flag_byte(rec);
-    oamTaken = 0;
-    oam_list_rows_b(oam, rowCount);
+    // State: six data in obj->data, followed by the points.
+    data = obj->data;
+    zoom = *data++;
+    shrink = *data++;
+    shrinkSpeed = *data++;
+    offsetX = *data++;
+    fallY = *data++;
+    fallVel = *data++;
+    sprite = obj->sprite;
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
     for (i = 0; i < 5; i++)
     {
-        MODEL_READ_POINT(x, y, z, words);
+        MODEL_READ_POINT(x, y, z, data);
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(y, z, 12);
         x = offsetX + x;
         y += fallY;
         MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, rowCount, oamTaken, x, y, z);
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
     MODEL_END(oam, oamTaken);
     zoom += 0x400;
@@ -532,13 +478,13 @@ void obj_accel_tilt5_f4e4(struct Point1Obj *obj)
     fallVel += 0x60; // gravity
     shrink += shrinkSpeed;
     shrinkSpeed++;
-    rec->unk4 = 0xA0 - shrink;
-    rec->unk6 = 0xA0 - shrink;
-    words = obj->data;
-    *words++ = zoom;
-    *words++ = shrink;
-    *words++ = shrinkSpeed;
-    *words++ = offsetX;
-    *words++ = fallY;
-    *words = fallVel;
+    sprite->scaleX = 0xA0 - shrink;
+    sprite->scaleY = 0xA0 - shrink;
+    data = obj->data;
+    *data++ = zoom;
+    *data++ = shrink;
+    *data++ = shrinkSpeed;
+    *data++ = offsetX;
+    *data++ = fallY;
+    *data = fallVel;
 }

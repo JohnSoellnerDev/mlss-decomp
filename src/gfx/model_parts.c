@@ -3,8 +3,7 @@
 
 #include "global.h"
 #include "struct/battle_work.h"
-#include "struct/part_obj.h"
-#include "struct/frame_obj.h"
+#include "struct/oam_node.h"
 #include "system/ram_routines.h"
 #include "gfx/model_parts.h"
 #include "gfx/sprite_objects.h"
@@ -43,28 +42,26 @@ extern const s8 gRowsMode1[];
 extern const s16 gAnimIndexMode3[];
 extern const s8 gRowsMode3[];
 
-/* Sets the part's position to (x, y) on the 240x160 screen. The part's size comes from its size bits
- * (unk0 and unk2 bits 14-15) through the w and h tables. A point outside the screen, with the
- * part's half-size margin, sets obj->unk6 = 1 and leaves the position alone. Otherwise the 9-bit x
- * goes into unk2 and the 8-bit y into unk0, keeping the other bits of both. */
-void part_set_screen_position(struct PartObj *obj, s32 x, s32 y)
+/* Puts an OBJ at (x, y) on the screen. One that lies outside it stays where it is and is marked hidden
+ * (attr3 = 1); the OBJ's size comes from the shape and size bits of its attributes. */
+void part_set_screen_position(struct OamNode *node, s32 x, s32 y)
 {
     s32 w;
     s32 h;
     s32 xMask;
     s32 yMask;
 
-    w = gModelPartWidthTable[(obj->unk2 >> 14) + ((obj->unk0 >> 14) << 2)];
-    h = gModelPartHeightTable[(obj->unk2 >> 14) + ((obj->unk0 >> 14) << 2)];
+    w = gModelPartWidthTable[(node->attr1 >> 14) + ((node->attr0 >> 14) << 2)];
+    h = gModelPartHeightTable[(node->attr1 >> 14) + ((node->attr0 >> 14) << 2)];
     if (x < -w || x > 0xEF || y < -h || y > 0x9F)
     {
-        obj->unk6 = 1;
+        node->attr3 = 1;
         return;
     }
     xMask = 0x1FF;
-    obj->unk2 = (x & xMask) | (obj->unk2 & 0xFE00);
+    node->attr1 = (x & xMask) | (node->attr1 & 0xFE00);
     yMask = 0xFF;
-    obj->unk0 = (y & yMask) | (obj->unk0 & 0xFF00);
+    node->attr0 = (y & yMask) | (node->attr0 & 0xFF00);
 }
 
 /*
@@ -297,20 +294,20 @@ s32 signed_byte_e4(struct ActorPart *part)
 /* Moves a block of a sprite's graphics as set by a gOffsetRows row: row[0] is the size, row[1] the source
  * and row[2] the destination, each in 32-byte units. A negative source copies nothing and clears the
  * destination instead. Does nothing for a missing object or sprite. */
-void apply_offset_row(struct PartObj *obj, u32 row)
+void apply_offset_row(struct Sprite *sprite, u32 row)
 {
-    u8 *sprite;
+    u8 *tiles;
     const s16 *entry;
     s32 size;
     s32 srcOfs;
     s32 dstOfs;
 
-    if (obj == NULL)
+    if (sprite == NULL)
     {
         return;
     }
-    sprite = obj->sprite;
-    if (sprite == NULL)
+    tiles = sprite->tiles;
+    if (tiles == NULL)
     {
         return;
     }
@@ -320,11 +317,11 @@ void apply_offset_row(struct PartObj *obj, u32 row)
     dstOfs = entry[2] << 5;
     if (srcOfs < 0)
     {
-        MEM_ROUTINE(void (*)(u32, u8 *, u32), iwram_fill)(0, sprite + dstOfs, size);
+        MEM_ROUTINE(void (*)(u32, u8 *, u32), iwram_fill)(0, tiles + dstOfs, size);
     }
     else
     {
-        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(sprite + srcOfs, sprite + dstOfs, size);
+        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(tiles + srcOfs, tiles + dstOfs, size);
     }
 }
 
@@ -445,7 +442,7 @@ s32 draw_decimal_digits(s32 value, void (*put_digit)(s32, s32, u32), u32 arg)
 
 /* Moves (x, y, h) into camera space and places obj there. The height goes to unk8 with bit 30 set,
    and its top two bits go to unk4 bits 10-11. */
-void sprite_set_camera_offset(struct PartObj *obj, s32 x, s32 y, s32 h)
+void sprite_set_camera_offset(struct OamNode *node, s32 x, s32 y, s32 h)
 {
     s32 pos[3];
     u32 packedH;
@@ -454,26 +451,21 @@ void sprite_set_camera_offset(struct PartObj *obj, s32 x, s32 y, s32 h)
     pos[1] = y;
     pos[2] = h;
     offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
-    part_set_screen_position(obj, pos[0], pos[1]);
+    part_set_screen_position(node, pos[0], pos[1]);
     packedH = pos[2] | 0x40000000;
-    obj->unk8 = packedH;
-    obj->unk4 = (obj->unk4 & 0xF3FF) | ((packedH >> 30) << 10);
+    node->key = packedH;
+    node->attr2 = (node->attr2 & 0xF3FF) | ((packedH >> 30) << 10);
 }
 
-u8 filler0[0x40];
-
-/* Returns a sprite block's first byte (block[0]): its row/piece count or attribute bits, as the
- * caller reads it. When bit 7 of block[0] is set, the value is block[7] instead. */
-u32 block_flag_byte(struct PartObj *obj)
+/* Returns the number of parts of the sprite's current cell. */
+u32 block_flag_byte(struct Sprite *sprite)
 {
-    u8 *block = obj->block;
-    u8 value = block[0];
+    u8 *cell = sprite->cellData;
+    u8 count = cell[0];
 
-    if (value & 0x80)
-    {
-        value = block[7];
-    }
-    return value;
+    if (count & 0x80)
+        count = cell[7];
+    return count;
 }
 
 /* Puts replacement in node's place in the active part list (gModelCtx->first/last) and clears node's

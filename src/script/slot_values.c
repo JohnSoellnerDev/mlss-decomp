@@ -1013,7 +1013,7 @@ u32 cmd_world_bits318(void *unused0, void *unused1, u32 *args)
  * 1. */
 u32 cmd_slot_offset_row(void *unused0, void *unused1, u32 *args)
 {
-    apply_offset_row((struct PartObj *)gWorld->slots[args[0]]->body.sprite, args[1]);
+    apply_offset_row(gWorld->slots[args[0]]->body.sprite, args[1]);
     return 1;
 }
 

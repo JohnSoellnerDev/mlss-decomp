@@ -3,11 +3,14 @@
 
 #include "global.h"
 #include "globals.h"
-#include "point1_obj.h"
 #include "gfx/model_parts.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "struct/oam_node.h"
+#include "struct/obj_list_head.h"
+#include "struct/point_model.h"
+#include "struct/sprite.h"
+#include "system/ram_routines.h"
 
 /* The steps that all point models share. A model is a list of points (x, y and z, 8.8 fixed point) in
  * the object's data, behind the words of its state. Each point is read, scaled, turned and moved to
@@ -16,6 +19,15 @@
 
 #define MODEL_COS(angle) (gCosineTable[(angle) & 0xFF] / 0x40)
 #define MODEL_SIN(angle) (gSineTable[(angle) & 0xFF] / 0x40)
+
+/* Before the first point: finds the part count of the sprite's picture and its rows in the OAM list. */
+#define MODEL_BEGIN(oam, partCount, oamTaken, sprite) \
+    {                                                 \
+        oam = sprite->oamNodes;                       \
+        partCount = block_flag_byte(sprite);          \
+        oamTaken = 0;                                 \
+        oam_list_rows_b(oam, partCount);              \
+    }
 
 /* Reads the next point of the model. */
 #define MODEL_READ_POINT(x, y, z, data) \
@@ -49,27 +61,27 @@ static inline void model_point_to_screen(s32 *x, s32 *y, s32 *z)
 }
 
 /* Moves a point to the object, mirrored when the object faces left, and from there to the screen. */
-#define MODEL_PLACE(x, y, z, obj)             \
-    {                                         \
-        if (obj->flags & POINT1_OBJ_MIRRORED) \
-            x = obj->posX - x / 0x100;        \
-        else                                  \
-            x = obj->posX + x / 0x100;        \
-        y = obj->posY + y / 0x100;            \
-        z = obj->posZ + z / 0x100;            \
-        model_point_to_screen(&x, &y, &z);    \
+#define MODEL_PLACE(x, y, z, obj)          \
+    {                                      \
+        if (obj->mirrored)                 \
+            x = obj->x - x / 0x100;        \
+        else                               \
+            x = obj->x + x / 0x100;        \
+        y = obj->y + y / 0x100;            \
+        z = obj->z + z / 0x100;            \
+        model_point_to_screen(&x, &y, &z); \
     }
 
 /* Draws the sprite at a point on the screen. The first one uses the rows of the sprite itself, the others
  * take the next free ones of the OAM list. */
-#define MODEL_DRAW_POINT(oam, rowCount, oamTaken, x, y, z)     \
-    {                                                          \
-        oam_place_points(&oam, rowCount, x, y, z << 14, 0, 0); \
-        if (!oamTaken)                                         \
-        {                                                      \
-            oam = gModelCtx->oamCur;                           \
-            oamTaken = 1;                                      \
-        }                                                      \
+#define MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z)     \
+    {                                                           \
+        oam_place_points(&oam, partCount, x, y, z << 14, 0, 0); \
+        if (!oamTaken)                                          \
+        {                                                       \
+            oam = gModelCtx->oamCur;                            \
+            oamTaken = 1;                                       \
+        }                                                       \
     }
 
 /* Keeps the OAM rows that the points have taken. */

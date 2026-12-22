@@ -2,7 +2,6 @@
  * fades and interpolation. */
 
 #include "global.h"
-#include "struct/part_obj.h"
 #include "struct/obj_list.h"
 #include "struct/obj_list_node.h"
 #include "struct/vt_slot.h"

@@ -3,12 +3,12 @@
 
 #include "global.h"
 
-struct PartObj;
+struct TileWindow;
 struct TileWindow;
 
 /* Window tilemap manager: VRAM tile slots and span lists, tile loading, and display reset and restore. */
 
-struct PartObj *init_sprite_object(struct PartObj *obj);
+struct TileWindow *init_sprite_object(struct TileWindow *win);
 void load_vram_tiles(void *p);
 void set_tile_slot(u8 *obj, u8 idx, u32 tilemap, u32 column, u32 row, u32 width, u32 height);
 void insert_span(u8 *obj, s32 start, s32 len);
