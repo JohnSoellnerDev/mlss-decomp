@@ -193,7 +193,7 @@ void pair_frame4_step(struct Room *obj)
         {
             struct FieldObj *sub = obj->subB;
 
-            if ((FIELD_OBJ_CONTACT(sub) & 1) || (sub->tileContact & 1))
+            if (HIT_ABOVE(sub))
             {
                 u16 frames;
 

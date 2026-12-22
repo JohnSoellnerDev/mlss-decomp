@@ -2281,8 +2281,7 @@ s8 place_object_scaled(struct ScriptTask *owner, struct FieldObj *obj, void *unu
     listFocus = 0;
     if (SCRIPT_ROOM(owner)->cameraFollows)
     {
-        u32 field = ((u32) * (u16 *)((u8 *)SCRIPT_ROOM(owner) + 0xFA) << 22) >> 27;
-        if (field == obj->index)
+        if (SCRIPT_ROOM(owner)->cameraTarget == obj->index)
             listFocus = 1;
     }
     if (listFocus & args->warp)

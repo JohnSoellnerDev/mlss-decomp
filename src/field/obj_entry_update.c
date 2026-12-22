@@ -475,13 +475,13 @@ void obj_update_entry(struct Task *task)
                                 break;
                             if (!unit->u.bro.meetsBlocks)
                                 break;
-                            if (FIELD_OBJ_CONTACT(unit) & 1)
+                            if (obj_contact_word(unit) & 1)
                                 obj_clear_mask_if_timer(ent);
                             if (ent->u.block.fromMap)
                             {
                                 if (ent->u.block.hitsLeft <= 0)
                                     break;
-                                if (!(FIELD_OBJ_CONTACT(unit) & 1))
+                                if (!(obj_contact_word(unit) & 1))
                                     break;
                                 if (ent->visible)
                                 {
@@ -497,7 +497,7 @@ void obj_update_entry(struct Task *task)
                                     set_slot_value(0x95, -1);
                                 }
                             }
-                            else if (FIELD_OBJ_CONTACT(unit) & 1)
+                            else if (obj_contact_word(unit) & 1)
                             {
                                 apply_anim_state(obj, unit, ent);
                             }
@@ -520,7 +520,7 @@ void obj_update_entry(struct Task *task)
                             {
                                 if (i == 0 && unit->u.bro.inBarrel)
                                     mode = BATTLE_START_TOUCH;
-                                else if ((FIELD_OBJ_BYTE(ent, 0x33D) & 0xF0) == 0x10)
+                                else if (ent->u.enemy.spiked == 1)
                                 {
                                     /* spiked == 1 */
                                     mode = gParty->bros[unit->index].gearStat[1] == 1

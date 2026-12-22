@@ -344,7 +344,7 @@ struct FieldObjEnemy
     /* 0x33D */
     u8 pendingState : 3; /* the state to take when linkMode ends */
     u8 hidesBodyForBattle : 1; /* its body is gone after a battle */
-    u32 spiked : 4; /* 1: jumping on it hurts */
+    u8 spiked : 4; /* 1: jumping on it hurts */
     /* 0x33E */
     u8 spinStep : 2; /* step of the spin-and-recover sequence (obj_update_mode), 0: none */
     u8 savedAirborne : 1; /* airborne from before the spin */
@@ -498,7 +498,7 @@ struct FieldObj
     u8 flipAnim1 : 1;
     u16 depthLayer : 4; /* above the y position in the draw order, 0-15 */
     /* 0x216 */
-    u32 unk216_1 : 1;
+    u8 unk216_1 : 1;
     u8 dirMode : 2; /* how many directions the sprite is drawn in */
     u8 allDirsDrawn : 1; /* no mirrored directions */
     u8 disabled : 1; /* no moves, no contacts */
@@ -681,16 +681,19 @@ static inline u32 enemy_moves_in_z(struct FieldObj *enemy)
     return enemy->ai.movesInZ;
 }
 
-/* The halfword with FieldObj.objContact, for code that takes the field as a word */
-struct FieldObjContacts
+/* FieldObj.objContact as a halfword and as a word */
+static inline u16 obj_contact(struct FieldObj *obj)
 {
-    u32 dir : 3;
-    u32 objSides : 4;
-    u32 objContact : 2;
-    u32 rest : 7;
-} __attribute__((packed, aligned(2)));
+    return obj->objContact;
+}
 
-#define FIELD_OBJ_CONTACT(obj) (((struct FieldObjContacts *)&FIELD_OBJ_BYTE(obj, 0x24))->objContact)
+static inline u32 obj_contact_word(struct FieldObj *obj)
+{
+    return obj->objContact;
+}
+
+/* Something is above the object: another object or a map cell */
+#define HIT_ABOVE(obj) ((obj_contact(obj) & 1) || ((obj)->tileContact & 1))
 
 /* A value of FieldObjBro.counter and the animation that starts when it is reached */
 struct CountRecord

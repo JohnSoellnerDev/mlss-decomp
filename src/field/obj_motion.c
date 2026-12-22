@@ -288,21 +288,19 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
     obj->spriteTable = table;
     if (obj->spriteSave.valid)
     {
-        sub = create_obj_de4(0, obj->spriteKind, ((flags = FIELD_OBJ_BYTE(obj, 0x216)) >> 1) & 1, -1, -1, -1,
-                             obj->spriteExtra);
+        sub = create_obj_de4(0, obj->spriteKind, obj->unk216_1 != 0, -1, -1, -1, obj->spriteExtra);
         obj->entrySprite = find_entry_code((u32)table, obj->spriteKind);
     }
     else if (obj->spriteKindIndex != 0xFF)
     {
         obj->spriteKind = ids[obj->spriteKindIndex];
         obj->spriteExtra = extras[obj->spriteExtraIndex];
-        sub = create_obj_de4(0, obj->spriteKind, ((flags = FIELD_OBJ_BYTE(obj, 0x216)) >> 1) & 1, -1, -1, -1,
-                             obj->spriteExtra);
+        sub = create_obj_de4(0, obj->spriteKind, obj->unk216_1 != 0, -1, -1, -1, obj->spriteExtra);
         obj->entrySprite = find_entry_code((u32)table, obj->spriteKind);
     }
     else
     {
-        sub = create_obj_de4(0, 0x8006, ((flags = FIELD_OBJ_BYTE(obj, 0x216)) >> 1) & 1, -1, -1, -1, -1);
+        sub = create_obj_de4(0, 0x8006, obj->unk216_1 != 0, -1, -1, -1, -1);
         obj->spriteKind = 0x8006;
         obj->spriteExtra = (((sub->banks.byte >> 4) + 1) << 12) | sub->paletteId;
     }
@@ -386,19 +384,14 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
 void obj_update_special_flag(struct FieldObj *obj)
 {
     u32 isDefault;
-    u32 flags;
-    u8 *pf;
 
     isDefault = 0;
     if ((u16)(obj->spriteKind - 0x1001) <= 1 || obj->spriteKind == 0x1028)
     {
         isDefault = 1;
     }
-    pf = &FIELD_OBJ_BYTE(obj, 0x216);
-    isDefault <<= 7;
-    flags = (*pf & 0x7F) | isDefault;
-    *pf = flags;
-    setup_obj_10bc(obj->sprite, 0, obj->spriteKind, (flags >> 1) & 1, -1, -1, -1, obj->spriteExtra);
+    obj->defaultSprite = isDefault;
+    setup_obj_10bc(obj->sprite, 0, obj->spriteKind, obj->unk216_1 != 0, -1, -1, -1, obj->spriteExtra);
 }
 
 /* Reloads obj's sub-sprite animation: refreshes the sprite id (mode 0), the direction bits from the

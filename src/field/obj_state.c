@@ -161,26 +161,18 @@ void obj_set_state(struct FieldObj *obj, u8 state)
  */
 void obj_apply_state_a(struct FieldObj *obj)
 {
-    u8 *state;
-    u32 bits;
-    u32 restored;
-    u32 prevState;
     u32 slotFlags;
     s32 anim;
     s32 flip;
     u8 idOverridden;
 
-    state = &FIELD_OBJ_BYTE(obj, 0x214);
-    bits = *state;
-    if (bits & 0x40)
+    if (obj->stateChanged)
     {
         /* state changed: cur = prev */
-        prevState = (bits << 26) >> 29;
-        restored = (bits & -8) | prevState;
-        *state = restored;
-        if (((restored << 29) >> 29) > 2)
+        obj->state = obj->prevState;
+        if (obj->state > 2)
             obj->heading = obj->dir << 5;
-        *(s8 *)state &= -0x41;
+        obj->stateChanged = 0;
     }
     if (obj->idOverridden && obj->nextSpriteKind != obj->spriteKind)
     {
@@ -210,26 +202,18 @@ void obj_apply_state_a(struct FieldObj *obj)
  */
 void obj_apply_state_b(struct FieldObj *obj)
 {
-    u8 *state;
-    u32 bits;
-    u32 restored;
-    u32 prevState;
     u8 idOverridden;
     u32 slotFlags;
     s32 anim;
     s32 flip;
 
-    state = &FIELD_OBJ_BYTE(obj, 0x214);
-    bits = *state;
-    if (bits & 0x40)
+    if (obj->stateChanged)
     {
         /* state changed: cur = prev */
-        prevState = (bits << 26) >> 29;
-        restored = (bits & -8) | prevState;
-        *state = restored;
-        if (((restored << 29) >> 29) > 2)
+        obj->state = obj->prevState;
+        if (obj->state > 2)
             obj->heading = obj->dir << 5;
-        *(s8 *)state &= -0x41;
+        obj->stateChanged = 0;
     }
     if (obj->prevIdOverridden && obj->prevSpriteKind != obj->spriteKind)
     {

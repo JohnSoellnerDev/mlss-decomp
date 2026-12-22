@@ -482,6 +482,12 @@ enum TimingResult
     TIMING_OTHER_BUTTON = 3 /* in time, but the button of the attack's other variant */
 };
 
+/* The actor's side (enum ActorSide) as a word */
+static inline u32 actor_side(struct Actor *actor)
+{
+    return actor->mode.bits.side;
+}
+
 #define TIMING_COUNT(actor) ((actor)->u.timing & 0xFFF)
 #define TIMING_RESULT(actor) ((actor)->u.timing >> 12)
 #define SET_TIMING_RESULT(actor, result) ((actor)->u.timing = TIMING_COUNT(actor) | ((result) << 12))

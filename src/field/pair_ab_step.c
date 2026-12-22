@@ -244,7 +244,7 @@ void pair_ab_step_59_6a(struct Room *obj)
                 struct FieldObj **slotB2 = &obj->subB;
                 struct FieldObj *subB2 = *slotB2;
 
-                if (subB2->speedZ < 0 && ((FIELD_OBJ_CONTACT(subB2) & 1) || (subB2->tileContact & 1)))
+                if (subB2->speedZ < 0 && HIT_ABOVE(subB2))
                 {
                     u16 frames;
 

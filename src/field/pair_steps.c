@@ -546,7 +546,7 @@ void pair_b_state_10_1c(struct Room *obj)
     case 0:
         if (obj->subB->speedZ < 0)
         {
-            if (((((u32) * (u16 *)((u8 *)obj->subB + 0x24)) << 23) >> 30) & 1 || obj->subB->tileContact & 1)
+            if (HIT_ABOVE(obj->subB))
             {
                 {
                     struct FieldObj *b = obj->subB;
@@ -601,8 +601,7 @@ void pair_b_state_10_1c(struct Room *obj)
         obj->subB->posY = obj->subA->posY;
         break;
     case 4:
-        if (obj->fastMoves || obj_test_mode(obj, 0) ||
-            ((((u32) * (u16 *)((u8 *)obj->subB + 0x24)) << 23) >> 30) & 1 || obj->subB->tileContact & 1)
+        if (obj->fastMoves || obj_test_mode(obj, 0) || HIT_ABOVE(obj->subB))
         {
             struct FieldObj *b = obj->subB;
             obj->subA->action = 0x16;
@@ -709,7 +708,7 @@ void pair_b_state_10_1c(struct Room *obj)
     }
     break;
     case 9:
-        if (((((u32) * (u16 *)((u8 *)obj->subB + 0x24)) << 23) >> 30) & 1 || obj->subB->tileContact & 1)
+        if (HIT_ABOVE(obj->subB))
         {
             obj->subA->zOffset = obj->subB->zOffset - 0x1C00;
             obj->subA->speedZ = -obj->subA->speedZ;
@@ -1265,7 +1264,7 @@ void pair_state_2e_3a(struct Room *obj)
     case 0:
         if (obj->subB->speedZ < 0)
         {
-            if (((((u32) * (u16 *)((u8 *)obj->subB + 0x24)) << 23) >> 30) & 1 || obj->subB->tileContact & 1)
+            if (HIT_ABOVE(obj->subB))
             {
                 u16 frames;
 

@@ -357,11 +357,7 @@ u32 slot_obj_flag_1d6(struct Room *room, struct ScriptWatch *watch)
 /* Zone condition: 0 when both bits 2 and 3 of the slot's object's AI flags are set, else 1. */
 u32 slot_obj_not_bits_2_3(struct Room *room, struct ScriptWatch *watch)
 {
-    u32 flags = FIELD_OBJ_BYTE(watch->obj, 0x1D6);
-    u32 bit2 = (flags << 29) >> 31;
-    u32 bit3 = (flags << 28) >> 31;
-
-    if ((bit3 & bit2) != 0)
+    if (watch->obj->ai.bit2 & watch->obj->ai.bit3)
     {
         return 0;
     }

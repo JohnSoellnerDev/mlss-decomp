@@ -372,7 +372,7 @@ void pair_state_step(struct Room *obj)
                 subB->action = 0x41;
             }
             subB = *slotB;
-            if ((FIELD_OBJ_CONTACT(subB) & 1) || (subB->tileContact & 1))
+            if (HIT_ABOVE(subB))
             {
                 obj->subA->action = 0x43;
                 subB->action = 0x43;
@@ -1014,7 +1014,7 @@ void pair_b_state_step(struct Room *obj)
                 part->action = 0x52;
             }
             part = *slot;
-            if ((FIELD_OBJ_CONTACT(part) & 1) || (part->tileContact & 1))
+            if (HIT_ABOVE(part))
             {
                 obj->subA->action = 0x54;
                 part->action = 0x54;

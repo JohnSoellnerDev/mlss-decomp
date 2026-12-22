@@ -1056,9 +1056,6 @@ void hero_select_begin(struct TaskNode *owner)
     owner->fn = hero_select_step;
 }
 
-/* mode.bits.side of a battler's body */
-#define FIG_SIDE(fig) (((u32)(fig)->body.mode.byte << 29) >> 30)
-
 /* Bit n of a flag set. */
 static inline u32 flag_bit(u32 flags, s32 n)
 {
@@ -1814,7 +1811,7 @@ void hero_marker_sync(void)
         if (m == NULL)
             return;
         figp = &gWorld->slots[HERO_SLOT_A];
-        if (FIG_SIDE(*figp) != SIDE_OUT || (*figp)->attackFlags.bits.untargetable)
+        if (actor_side(&(*figp)->body) != SIDE_OUT || (*figp)->attackFlags.bits.untargetable)
             figp = &gWorld->slots[HERO_SLOT_B];
         m->x = (*figp)->body.baseX + ((*figp)->setup->ofsX << 8);
         m->y = (*figp)->body.baseY + ((*figp)->setup->ofsY << 8);

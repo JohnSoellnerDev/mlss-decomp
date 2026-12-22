@@ -194,7 +194,7 @@ struct Room
     u16 linksReported : 4; /* entries that have been told a bro stands on them (mark_link_entry) */
     u16 unkFA_4 : 1;
     u32 cameraTarget : 5; /* entries[] index */
-    u16 underwater : 1; /* everything runs at half speed and with half the gravity */
+    u8 underwater : 1; /* everything runs at half speed and with half the gravity */
     u16 animSpeed : 5; /* speed of the sprites here: 0x10, underwater 8 */
     /* 0xFC */
     u16 restoresVolume : 1; /* the music was turned down for a menu */

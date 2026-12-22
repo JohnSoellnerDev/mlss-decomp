@@ -248,7 +248,7 @@ s8 apply_object_command(struct ScriptTask *owner, struct FieldObj *obj, void *un
         }
         else
         {
-            obj->u.enemy.spiked &= ~1;
+            FIELD_OBJ_SET(obj, u.enemy.spiked, obj->u.enemy.spiked & ~1);
         }
         break;
     }
@@ -427,7 +427,7 @@ s8 command_on_list_entry(struct ScriptTask *owner, void *unused, u32 *args)
         }
         else
         {
-            ent->u.enemy.spiked &= ~1;
+            FIELD_OBJ_SET(ent, u.enemy.spiked, ent->u.enemy.spiked & ~1);
         }
         break;
     }
