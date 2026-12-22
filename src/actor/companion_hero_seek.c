@@ -45,6 +45,19 @@
         path_set_speed(body, speed);                                                               \
     }
 
+/* The state of a bat that is on its way: once there it flies on, and that is the state `next`. */
+#define BAT_FLY_ON(body, x, y, z, speed, next)                     \
+    {                                                              \
+        struct World **world = &gWorld;                            \
+                                                                   \
+        path_step(body);                                           \
+        if ((body)->flags.motion.done)                             \
+        {                                                          \
+            BAT_FLY_TO(body, world_focus(*world), x, y, z, speed); \
+            (body)->state = next;                                  \
+        }                                                          \
+    }
+
 /* One of the spots a hole flies to, and those it can go to from there. */
 struct HoleSpot
 {
@@ -406,7 +419,7 @@ void cackletta_thunder_start(struct Actor *body)
     struct Actor *heroA = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *partner = body->target;
 
-    if (body->work.vars[0] != 0)
+    if (body->work.thunder.windUp != 0)
     {
         if (partner == heroA)
         {
@@ -534,7 +547,7 @@ void cackletta_thunder_point(struct Actor *body)
     struct Actor *hero_a = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *partner = body->target;
 
-    if (body->work.vars[0] == 0 || body->sprite->flags.bits.animDone)
+    if (body->work.thunder.windUp == 0 || body->sprite->flags.bits.animDone)
     {
         play_sound(0x65, -1);
         if (partner == hero_a)
@@ -776,7 +789,7 @@ void thunder_both_appear(struct Actor *body)
 
 void cackletta_thunder_both_start(struct Actor *body)
 {
-    if (body->work.vars[0] != 0)
+    if (body->work.thunder.windUp != 0)
     {
         PLAY_SET_ONCE(body, 8, 0x40BF);
     }
@@ -786,7 +799,7 @@ void cackletta_thunder_both_start(struct Actor *body)
 
 void cackletta_thunder_both_point(struct Actor *body)
 {
-    if (body->work.vars[0] == 0 || body->sprite->flags.bits.animDone)
+    if (body->work.thunder.windUp == 0 || body->sprite->flags.bits.animDone)
     {
         play_sound(0x65, -1);
         PLAY_SET_ONCE(body, 9, 0x40BF);
@@ -910,21 +923,27 @@ static inline void *world_focus(struct World *world)
     return world->battleMap;
 }
 
+/* Down at the hero it is meant for; without one it only passes. */
+#define BAT_DIVE(body, toX, toY, nextState)                             \
+    {                                                                   \
+        struct World **world = &gWorld;                                 \
+        struct Actor *partner = body->target;                           \
+                                                                        \
+        path_step(body);                                                \
+        if (body->flags.motion.done)                                    \
+        {                                                               \
+            if (partner != NULL)                                        \
+            {                                                           \
+                contact_list_add(body, NULL);                           \
+            }                                                           \
+            BAT_FLY_TO(body, world_focus(*world), toX, toY, 10, 0x2c0); \
+            body->state = nextState;                                    \
+        }                                                               \
+    }
+
 void bat_mario_dive(struct Actor *body)
 {
-    struct World **world = &gWorld;
-    struct Actor *partner = body->target;
-
-    path_step(body);
-    if (body->flags.motion.done)
-    {
-        if (partner != NULL)
-        {
-            contact_list_add(body, NULL);
-        }
-        BAT_FLY_TO(body, world_focus(*world), 0x36, 0x5c, 10, 0x2c0);
-        body->state = bat_mario_leave;
-    }
+    BAT_DIVE(body, 0x36, 0x5C, bat_mario_leave);
 }
 
 void bat_luigi_start(struct Actor *body)
@@ -941,19 +960,7 @@ void bat_luigi_start(struct Actor *body)
 
 void bat_luigi_dive(struct Actor *body)
 {
-    struct World **world = &gWorld;
-    struct Actor *partner = body->target;
-
-    path_step(body);
-    if (body->flags.motion.done)
-    {
-        if (partner != NULL)
-        {
-            contact_list_add(body, NULL);
-        }
-        BAT_FLY_TO(body, world_focus(*world), 0x28, 0x7c, 10, 0x2c0);
-        body->state = bat_luigi_leave;
-    }
+    BAT_DIVE(body, 0x28, 0x7C, bat_luigi_leave);
 }
 
 void bat_middle_start(struct Actor *body)
@@ -970,14 +977,7 @@ void bat_middle_start(struct Actor *body)
 
 void bat_middle_hover(struct Actor *body)
 {
-    struct World **world = &gWorld;
-
-    path_step(body);
-    if (body->flags.motion.done)
-    {
-        BAT_FLY_TO(body, world_focus(*world), 0xb1, 0x6c, 0x18, 0x100);
-        body->state = bat_middle_near;
-    }
+    BAT_FLY_ON(body, 0xb1, 0x6c, 0x18, 0x100, bat_middle_near);
 }
 
 void bat_luigi_leave(struct Actor *body)
@@ -991,14 +991,7 @@ void bat_luigi_leave(struct Actor *body)
 
 void bat_luigi_hover(struct Actor *body)
 {
-    struct World **world = &gWorld;
-
-    path_step(body);
-    if (body->flags.motion.done)
-    {
-        BAT_FLY_TO(body, world_focus(*world), 0xaa, 0x7c, 0x18, 0x180);
-        body->state = bat_luigi_near;
-    }
+    BAT_FLY_ON(body, 0xaa, 0x7c, 0x18, 0x180, bat_luigi_near);
 }
 
 void bat_mario_leave(struct Actor *body)
@@ -1012,14 +1005,7 @@ void bat_mario_leave(struct Actor *body)
 
 void bat_mario_hover(struct Actor *body)
 {
-    struct World **world = &gWorld;
-
-    path_step(body);
-    if (body->flags.motion.done)
-    {
-        BAT_FLY_TO(body, world_focus(*world), 0xb8, 0x5c, 0x18, 0x180);
-        body->state = bat_mario_near;
-    }
+    BAT_FLY_ON(body, 0xb8, 0x5c, 0x18, 0x180, bat_mario_near);
 }
 
 /* She does not come back. */
@@ -1042,38 +1028,17 @@ u32 cackletta_bats(struct Actor *body)
 
 void bat_middle_near(struct Actor *body)
 {
-    struct World **world = &gWorld;
-
-    path_step(body);
-    if (body->flags.motion.done)
-    {
-        BAT_FLY_TO(body, world_focus(*world), 0x89, 0x6c, 10, 0x140);
-        body->state = bat_middle_dive;
-    }
+    BAT_FLY_ON(body, 0x89, 0x6c, 10, 0x140, bat_middle_dive);
 }
 
 void bat_luigi_near(struct Actor *body)
 {
-    struct World **world = &gWorld;
-
-    path_step(body);
-    if (body->flags.motion.done)
-    {
-        BAT_FLY_TO(body, world_focus(*world), 0x82, 0x7c, 10, 0x200);
-        body->state = bat_luigi_dive;
-    }
+    BAT_FLY_ON(body, 0x82, 0x7c, 10, 0x200, bat_luigi_dive);
 }
 
 void bat_mario_near(struct Actor *body)
 {
-    struct World **world = &gWorld;
-
-    path_step(body);
-    if (body->flags.motion.done)
-    {
-        BAT_FLY_TO(body, world_focus(*world), 0x90, 0x5c, 10, 0x200);
-        body->state = bat_mario_dive;
-    }
+    BAT_FLY_ON(body, 0x90, 0x5c, 10, 0x200, bat_mario_dive);
 }
 
 void cackletta_bats_start(struct Actor *body)
@@ -1084,14 +1049,7 @@ void cackletta_bats_start(struct Actor *body)
 
 void bat_middle_dive(struct Actor *body)
 {
-    struct World **world = &gWorld;
-
-    path_step(body);
-    if (body->flags.motion.done)
-    {
-        BAT_FLY_TO(body, world_focus(*world), 0x2F, 0x6C, 10, 0x14C);
-        body->state = bat_middle_leave;
-    }
+    BAT_FLY_ON(body, 0x2F, 0x6C, 10, 0x14C, bat_middle_leave);
 }
 
 void cackletta_bats_dissolve(struct Actor *body)

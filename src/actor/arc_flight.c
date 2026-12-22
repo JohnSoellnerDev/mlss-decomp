@@ -15,6 +15,7 @@
 #include "battle/partner_contact.h"
 #include "struct/actor_part.h"
 #include "actor/actor_inline.h"
+#include "actor/actor_shot.h"
 #include "struct/world.h"
 #include "system/mt19937.h"
 #include "globals.h"
@@ -50,7 +51,7 @@ void fuzzbush_throw_release(struct Actor *obj)
     {
         obj_child_flags(obj, child, 1);
     }
-    child->handler68 = actor_end_attack;
+    child->onEnd = actor_end_attack;
     do
     {
         share_attack(child, obj);
@@ -348,9 +349,9 @@ void virus_infect_enter(struct Actor *obj)
     FLY_ARC(obj, 0x3000);
     if (obj->timer >= obj->work.arc.frames / 2 && obj->posZ <= 0x1000)
     {
-        if (obj->target->handler68 != NULL)
+        if (obj->target->onEnd != NULL)
         {
-            obj->target->handler68(obj->target);
+            obj->target->onEnd(obj->target);
         }
         target = obj->target;
         target->state = virus_host_wait;
@@ -443,7 +444,7 @@ void virus_infect_enter(struct Actor *obj)
 
         obj->child = child;
         obj_child_flags(obj, child, 1);
-        child->handler68 = actor_end_attack;
+        child->onEnd = actor_end_attack;
         share_attack(child, obj);
         child->drawGroup = obj->drawGroup;
         child->timer = 30;
@@ -598,9 +599,7 @@ void ice_snifit_toss_throw(struct Actor *obj)
                             obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
-        child->handler68 = actor_end_attack;
-        share_attack(child, obj);
-        contact_list_add_enemy(child);
+        SEND_SHOT(child, obj);
         child->handlers[2] = ice_block_hit_by_hammer;
         child->drawGroup = obj->drawGroup;
         child->timer = 0;
@@ -611,13 +610,13 @@ void ice_snifit_toss_throw(struct Actor *obj)
         START_ARC(child, 0x3000, 0x200);
         child->timer = 0;
         child->state = ice_block_fly;
-        child->targetZ = obj->work.vars[0];
+        child->targetZ = obj->work.iceToss.spin;
         play_sound(0x57, -1);
         obj->state = ice_snifit_toss_end;
     }
 }
 
-/* targetZ is the attack's argument, targetX the speed of the slide. */
+/* targetZ is its spin, targetX becomes the speed of the slide. */
 void ice_block_fly(struct Actor *obj)
 {
     obj->sprite->rotation += obj->targetZ;
@@ -677,9 +676,7 @@ void ice_snifit_shoot_fire(struct Actor *obj)
         }
         tail->child = spawned;
         obj_child_flags(obj, spawned, 1);
-        spawned->handler68 = actor_end_attack;
-        share_attack(spawned, obj);
-        contact_list_add_enemy(spawned);
+        SEND_SHOT(spawned, obj);
         spawned->handlers[0] = ice_shot_touch;
         spawned->handlers[1] = ice_shot_hit_by_jump;
         spawned->drawGroup = obj->drawGroup;

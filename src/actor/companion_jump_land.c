@@ -490,8 +490,8 @@ void dry_bones_toss_head_release(struct Actor *body)
         body->child = child;
         obj_child_flags(body, child, 1);
         child->state = thrown_head_fly;
-        child->handler68 = actor_end_attack;
-        child->handler54 = thrown_head_stop;
+        child->onEnd = actor_end_attack;
+        child->onHit = thrown_head_stop;
         child->attack = body->attack;
         contact_list_add_enemy(child);
         child->handlers[1] = thrown_head_hit_by_jump;
@@ -509,7 +509,7 @@ void dry_bones_toss_head_release(struct Actor *body)
         sprite_set_action(body, 0x12, 0, 0);
         body->attack = NULL;
         body->state = NULL;
-        body->handler68 = NULL;
+        body->onEnd = NULL;
     }
 }
 
@@ -535,7 +535,7 @@ void thrown_head_fly(struct Actor *body)
         struct Actor *owner = &data->body;
 
         owner->state = dry_bones_toss_head_end;
-        owner->handler68 = actor_end_attack;
+        owner->onEnd = actor_end_attack;
         owner->attack = body->attack;
         sprite_set_action(owner, 0x13, 0, 0);
         body->attack = NULL;
@@ -600,7 +600,7 @@ void thrown_head_return(struct Actor *body)
     {
         struct Actor *linked = &body->part->body;
 
-        linked->handler68 = actor_end_attack;
+        linked->onEnd = actor_end_attack;
         linked->attack = body->attack;
         body->attack = NULL;
         if (linked->part->hp != 0)

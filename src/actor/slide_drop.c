@@ -29,7 +29,7 @@ void gunner_guy_call_cannon(struct Actor *obj)
         obj->child = child;
         child->flags.bits.noShadow = 1;
         pass_hit_flags(child, obj);
-        child->handler68 = actor_end_attack;
+        child->onEnd = actor_end_attack;
         share_attack(child, obj);
         child->drawGroup = obj->drawGroup;
         child->targetX = obj->baseX + 0x2200;
@@ -116,7 +116,7 @@ void gunner_guy_fire(struct Actor *obj)
                                obj->baseZ / 256 + 0x10, obj->sprite->oam.bits.flipX, 1);
             obj->child->child = shot;
             obj_child_flags(obj, shot, 1);
-            shot->handler68 = actor_end_attack;
+            shot->onEnd = actor_end_attack;
             share_attack(shot, obj);
             shot->drawGroup = obj->drawGroup;
             contact_list_add_enemy(shot);
@@ -131,7 +131,7 @@ void gunner_guy_fire(struct Actor *obj)
                                obj->baseZ / 256 + 0x10, obj->sprite->oam.bits.flipX, 1);
             obj->child->child = shot;
             obj_child_flags(obj, shot, 1);
-            shot->handler68 = actor_end_attack;
+            shot->onEnd = actor_end_attack;
             share_attack(shot, obj);
             shot->drawGroup = obj->drawGroup;
             contact_list_add_enemy(shot);
@@ -570,11 +570,7 @@ void bob_omb_run(struct Actor *obj)
         sound_stop_song(0x81);
         return;
     }
-    if (--obj->timer <= 0)
-    {
-        effect_spawn_at(0x1C9F, BASE_PX(obj), obj);
-        obj->timer = 15;
-    }
+    TRAIL_EFFECT(obj, 0x1C9F, 15);
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 6, 0, 0);

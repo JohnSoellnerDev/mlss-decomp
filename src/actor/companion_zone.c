@@ -862,62 +862,40 @@ void magikoopa_place_spell(struct FieldObj *obj, u8 alt)
     obj_set_visible(linked, 1);
 }
 
+/* The further down in the room, the larger the box */
+#define RETURN_BY_DEPTH(depth, a, b, c, d, e, f, g) \
+    {                                               \
+        if (depth <= 208)                           \
+            return a;                               \
+        if (depth <= 256)                           \
+            return b;                               \
+        if (depth <= 304)                           \
+            return c;                               \
+        if (depth <= 352)                           \
+            return d;                               \
+        if (depth <= 400)                           \
+            return e;                               \
+        if (depth <= 448)                           \
+            return f;                               \
+        if (depth <= 512)                           \
+            return g;                               \
+        return 0;                                   \
+    }
+
 /* The box of a spell from its scale. */
 u32 spell_box_depth(s16 depth)
 {
-    if (depth <= 208)
-        return 0x400;
-    if (depth <= 256)
-        return 0x600;
-    if (depth <= 304)
-        return 0x600;
-    if (depth <= 352)
-        return 0x700;
-    if (depth <= 400)
-        return 0x800;
-    if (depth <= 448)
-        return 0x800;
-    if (depth <= 512)
-        return 0xA00;
-    return 0;
+    RETURN_BY_DEPTH(depth, 0x400, 0x600, 0x600, 0x700, 0x800, 0x800, 0xA00);
 }
 
 u32 spell_box_height(s16 depth)
 {
-    if (depth <= 208)
-        return 0x500;
-    if (depth <= 256)
-        return 0x700;
-    if (depth <= 304)
-        return 0x900;
-    if (depth <= 352)
-        return 0xB00;
-    if (depth <= 400)
-        return 0xC00;
-    if (depth <= 448)
-        return 0xD00;
-    if (depth <= 512)
-        return 0xF00;
-    return 0;
+    RETURN_BY_DEPTH(depth, 0x500, 0x700, 0x900, 0xB00, 0xC00, 0xD00, 0xF00);
 }
 
 u32 spell_box_width(s16 depth)
 {
-    if (depth <= 208)
-        return 0x800;
-    if (depth <= 256)
-        return 0xA00;
-    if (depth <= 304)
-        return 0xA00;
-    if (depth <= 352)
-        return 0xC00;
-    if (depth <= 400)
-        return 0xC00;
-    if (depth <= 448)
-        return 0x1200;
-    if (depth <= 512)
-        return 0x1400;
-    return 0;
+    RETURN_BY_DEPTH(depth, 0x800, 0xA00, 0xA00, 0xC00, 0xC00, 0x1200, 0x1400);
 }
 
 s16 spell_scale(s8 kind)

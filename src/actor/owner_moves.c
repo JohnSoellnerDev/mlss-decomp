@@ -18,6 +18,7 @@
 #include "effect/particle_points.h"
 #include "globals.h"
 #include "actor/actor_inline.h"
+#include "actor/actor_shot.h"
 
 void thunder_adv_luigi_lands(struct Actor *actor)
 {
@@ -160,9 +161,7 @@ void lakipea_throw_hatching_release(struct Actor *obj)
         obj->child = child;
         obj_child_flags(obj, child, 1);
         child->state = hatching_egg_first_hop;
-        child->handler68 = actor_end_attack;
-        share_attack(child, obj);
-        contact_list_add_enemy(child);
+        SEND_SHOT(child, obj);
         child->handlers[2] = lakipea_egg_hit_by_hammer;
         pass_work(child, obj);
         child->drawGroup = 0xFF;
@@ -281,9 +280,7 @@ void lakipea_throw_plain_release(struct Actor *obj)
         obj->child = child;
         obj_child_flags(obj, child, 1);
         child->state = plain_egg_first_hop;
-        child->handler68 = actor_end_attack;
-        share_attack(child, obj);
-        contact_list_add_enemy(child);
+        SEND_SHOT(child, obj);
         child->handlers[2] = lakipea_egg_hit_by_hammer;
         pass_work(child, obj);
         child->drawGroup = 0xFF;
@@ -390,11 +387,7 @@ s32 lakipea_egg_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind
 
     if (result == 0)
     {
-        obj->u.dx = -obj->u.dx / 2;
-        obj->dy = 0;
-        obj->dh = 0;
-        obj->state = lakipea_egg_fall;
-        sprite_set_action(obj, -1, 0, 0);
+        KNOCK_BACK_SHOT(obj, lakipea_egg_fall);
     }
     return result;
 }
@@ -458,16 +451,7 @@ void lakipea_throw_hatching(struct Actor *obj)
 
 void lakipea_egg_fall(struct Actor *obj)
 {
-    s32 screenPos[3];
-
-    obj->posX = obj->baseX + obj->u.dx;
-    obj->posZ = obj->baseZ + obj->dh;
-    obj->dh -= 0x5E;
-    get_screen_pos(obj, screenPos);
-    if (screenPos[0] < -16 || screenPos[1] > 272)
-    {
-        actor_release(obj);
-    }
+    knocked_shot_fall(obj);
 }
 
 void lakipea_throw_plain_look(struct Actor *obj)

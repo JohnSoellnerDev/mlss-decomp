@@ -160,7 +160,7 @@ s32 hero_dodge_by_hammer(struct Actor *self)
     dest = &self->part->damageScale;
     self->part->damageScale = gParty->bros[~self->part->id].hammerScale;
     self->state = dodge_hammer_take;
-    self->handler68 = dodge_hammer_end;
+    self->onEnd = dodge_hammer_end;
     return 1;
 }
 

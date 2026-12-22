@@ -37,7 +37,7 @@ struct Attack
 {
     const u16 *codes; /* the reaction codes of a target that is hit, [0]: the kind of the attack */
     void (*routine)(struct Actor *); /* the attacker's first state */
-    u8 flags8; /* bits 5, 6: cleared ones set hitOnce and skipHurt; bit 7: a hit runs handler54 */
+    u8 flags8; /* bits 5, 6: cleared ones set hitOnce and skipHurt; bit 7: a hit runs onHit */
     u8 flags9; /* bit 7: the heroes can hit the enemy during it */
     u8 dodge; /* enum DodgeKind */
     u8 fillerB;

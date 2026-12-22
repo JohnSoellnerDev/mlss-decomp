@@ -13,6 +13,7 @@
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
 #include "actor/actor_inline.h"
+#include "actor/actor_shot.h"
 #include "battle/partner_contact.h"
 #include "script/slot_values.h"
 #include "system/ram_routines.h"
@@ -42,7 +43,7 @@ void sworm_ambush_burst_out(struct Actor *obj)
         actor_spawn_hitbox(obj, 0x138A);
         play_sound(0xAF, -1);
         obj->handlers[1] = sworm_hit_by_jump;
-        obj->handler54 = (void(*))index;
+        obj->onHit = (void(*))index;
         obj->timer = 0;
         obj->state = sworm_ambush_hang;
     }
@@ -132,7 +133,7 @@ void sworm_ambush_fall(struct Actor *obj)
             sprite_set_action(obj, 0xB, 0, 0);
             actor_spawn_hitbox(obj, 0x13CA);
             obj->handlers[1] = sworm_hit_by_jump;
-            obj->handler54 = (void(*))flag;
+            obj->onHit = (void(*))flag;
         }
         obj->timer = 0x18;
         obj->state = sworm_dig_home;
@@ -326,7 +327,7 @@ void sworm_bite_snap(struct Actor *obj)
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         actor_spawn_hitbox(obj, 0x1349);
         obj->handlers[2] = sworm_hit_by_hammer;
-        obj->handler54 = NULL;
+        obj->onHit = NULL;
         obj->state = sworm_bite_snapped;
     }
 }
@@ -358,7 +359,7 @@ void sworm_bite_end(struct Actor *obj)
     (obj)->child = child;                                                                                 \
     obj_child_flags(obj, child, 1);                                                                       \
     child->state = flyState;                                                                              \
-    child->handler68 = actor_end_attack;                                                                  \
+    child->onEnd = actor_end_attack;                                                                      \
     share_attack(child, obj);                                                                             \
     contact_list_add_enemy(child);                                                                        \
     child->handlers[2] = hammer_hit_by_hammer;                                                            \
@@ -458,11 +459,7 @@ s32 hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 
     if (result == 0)
     {
-        obj->u.dx = -obj->u.dx / 2;
-        obj->dy = 0;
-        obj->dh = 0;
-        obj->state = hammer_deflected;
-        sprite_set_action(obj, -1, 0, 0);
+        KNOCK_BACK_SHOT(obj, hammer_deflected);
     }
     return result;
 }
@@ -508,16 +505,7 @@ void hammer_bro_throw_wind_up(struct Actor *obj)
 
 void hammer_deflected(struct Actor *obj)
 {
-    s32 pos[3];
-
-    obj->posX = obj->baseX + obj->u.dx;
-    obj->posZ = obj->baseZ + obj->dh;
-    obj->dh -= 0x5E;
-    get_screen_pos(obj, pos);
-    if (pos[0] < -16 || pos[1] > 272)
-    {
-        actor_release(obj);
-    }
+    knocked_shot_fall(obj);
 }
 
 void hammer_bro_jump_throw_jump(struct Actor *obj)
@@ -988,7 +976,7 @@ s32 pestnut_sneak_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind
 {
     u32 result;
 
-    obj->handler54 = obj->state;
+    obj->onHit = obj->state;
     result = enemy_hit_by_jump(obj, partner, kind);
     if (result == 0)
     {
@@ -1002,7 +990,7 @@ void pestnut_sneak_resume(struct Actor *obj)
     if (obj->sprite->anim == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = obj->handler54;
+        obj->state = obj->onHit;
     }
 }
 
@@ -1216,7 +1204,7 @@ void spiny_roll_run(struct Actor *obj)
         quarterDist = SQRT(quarterX * quarterX + quarterY * quarterY + quarterH * quarterH);
         span = (quarterDist << 3) + (obj->u.dx = 0x200);
         obj->dy = DIV((span >> 1) - 0x40000, span);
-        obj->handler54 = spiny_roll_bounce_back;
+        obj->onHit = spiny_roll_bounce_back;
         sprite_set_action(obj, 5, 0, 0);
         obj->state = spiny_roll_running;
     }

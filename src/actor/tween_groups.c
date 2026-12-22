@@ -221,9 +221,6 @@ void mini_obj_update_frame(struct MiniObj *obj)
     const u8 *recordTable;
     const u8 *frames;
     s32 mode;
-    u32 mirror;
-    s32 mask;
-    register u32 frame asm("r3");
 
     recordTable = obj->records;
     if (recordTable != NULL)
@@ -234,10 +231,10 @@ void mini_obj_update_frame(struct MiniObj *obj)
             mode = obj->anim;
             if (mode >= 0 && (mode <= 3 || mode == 5))
             {
-                frame = frames[obj->frame];
-                mask = 0x7F;
-                mirror = frame >> 7;
-                sprite_set_anim(obj->sprite, (mask & frame) + recordTable[mode], 0, NULL, 0);
+                u32 record = 0x7F & frames[obj->frame];
+                u32 mirror = frames[obj->frame] >> 7;
+
+                sprite_set_anim(obj->sprite, record + recordTable[mode], 0, NULL, 0);
                 obj->sprite->oam.flip.x = mirror;
                 if (obj->anim == 0)
                 {

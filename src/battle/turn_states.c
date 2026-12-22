@@ -135,8 +135,8 @@ void turn_end(struct TaskNode *owner)
     for (i = 0; i < 8; i++)
     {
         part = gWorld->slots[i];
-        if (part->body.handler68 != NULL)
-            part->body.handler68(&part->body);
+        if (part->body.onEnd != NULL)
+            part->body.onEnd(&part->body);
         if (part->body.sprite != NULL)
         {
             contact_list_remove(&part->body);
@@ -146,8 +146,8 @@ void turn_end(struct TaskNode *owner)
             part->body.mode.bits.hurt = 0;
             part->body.showFlags.bits.paused = 0;
             part->body.attack = NULL;
-            part->body.handler68 = NULL;
-            part->body.handler54 = NULL;
+            part->body.onEnd = NULL;
+            part->body.onHit = NULL;
         }
     }
     release_added_tiles();

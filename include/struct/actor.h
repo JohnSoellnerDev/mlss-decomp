@@ -691,6 +691,31 @@ union ActorWork
         s32 hitOther;
     } shockWave;
 
+    /* Cackletta's thunder */
+    struct
+    {
+        s32 windUp; /* it takes the pose for it first */
+    } thunder;
+
+    /* the way home of a beaten hero */
+    struct
+    {
+        s32 unused[3];
+        s32 left; /* hops, then the frames until it gets up */
+    } hopHome;
+
+    /* the ice an Ice Snifit throws */
+    struct
+    {
+        s32 spin; /* per frame; also picks the speed it slides at */
+    } iceToss;
+
+    /* half of a Magikoopa's ring */
+    struct
+    {
+        s32 released;
+    } ringHalf;
+
     /* a Malibut's bubble */
     struct
     {
@@ -761,11 +786,11 @@ struct Actor
     u8 filler4A[0x4C - 0x4A];
     void (*state)(struct Actor *);
     void (*savedState)(struct Actor *);
-    void (*handler54)(struct Actor *);
+    void (*onHit)(struct Actor *); /* its next state when an attack with flags8 bit 7 has hit */
     /* contact handlers: [0] runs on every contact (the link handler), [1..3] are picked by the touching
      * part's index (contact_check_hero) */
     ContactHandler handlers[4];
-    void (*handler68)(struct Actor *); /* pool objects: run with the object when it is released (0: none) */
+    void (*onEnd)(struct Actor *); /* ends what it does: at the end of the turn, or when it is released */
     const struct Attack *attack; /* the one it is carrying out; its extra objects get it, too */
     u16 returnSprite;
     u16 returnAction;

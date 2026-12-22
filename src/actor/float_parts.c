@@ -80,9 +80,9 @@ void mecha_blooper_launch_part(struct Actor *body)
             body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             sprite_copy_pose_to_ring(body);
             child = body->child;
-            srcTime = &body->work.vars[0];
-            srcA0 = &body->work.vars[1];
-            srcA4 = &body->work.vars[2];
+            srcTime = &body->work.args.delay;
+            srcA0 = &body->work.args.speed;
+            srcA4 = &body->work.args.x;
             table = gChildChainOffsetTable;
             cursor = table;
             offset = 0;
@@ -104,9 +104,9 @@ void mecha_blooper_launch_part(struct Actor *body)
                     sprite_set_action(child, 0, 0x40EF, 0);
                     child->sprite->flags.bits.mode = ANIM_LOOP;
                     child->target = body->target;
-                    child->work.vars[0] = *srcTime;
-                    child->work.vars[1] = *srcA0;
-                    child->work.vars[2] = *srcA4;
+                    child->work.args.delay = *srcTime;
+                    child->work.args.speed = *srcA0;
+                    child->work.args.x = *srcA4;
                     child->attack = body->attack;
                     child->flags.bits.noShadow = 0;
                     child->showFlags.bits.shadow = 2;
@@ -235,7 +235,7 @@ u32 bullet_bill_launch(struct Actor *body)
 
 void mecha_blooper_init(struct Actor *body)
 {
-    body->handler54 = mecha_blooper_set_up;
+    body->onHit = mecha_blooper_set_up;
 }
 
 void mecha_blooper_grow_parts(struct Actor *body)
@@ -449,7 +449,7 @@ s32 clumph_quake(struct Actor *body)
 
 void clumph_init(struct Actor *body)
 {
-    body->handler54 = clumph_add_club;
+    body->onHit = clumph_add_club;
 }
 
 void clumph_slow_quake_start(struct Actor *body)
@@ -479,58 +479,51 @@ void clumph_add_club(struct Actor *body)
     body->state = NULL;
 }
 
+#define CLUMPH_HOLD_CLUB(body, frames, nextState)             \
+    {                                                         \
+        if (body->sprite->flags.bits.animDone)                \
+        {                                                     \
+            sprite_set_action(body, 0, 0x410A, 0);            \
+            sprite_set_action(body->child, 0, 0x410B, 0);     \
+            body->sprite->flags.bits.mode = ANIM_LOOP;        \
+            body->child->sprite->flags.bits.mode = ANIM_LOOP; \
+            body->timer = frames;                             \
+            body->state = nextState;                          \
+        }                                                     \
+    }
+
 void clumph_slow_quake_raise(struct Actor *body)
 {
-    if (body->sprite->flags.bits.animDone)
-    {
-        sprite_set_action(body, 0, 0x410A, 0);
-        sprite_set_action(body->child, 0, 0x410B, 0);
-        body->sprite->flags.bits.mode = ANIM_LOOP;
-        body->child->sprite->flags.bits.mode = ANIM_LOOP;
-        body->timer = 0x32;
-        body->state = clumph_slow_quake_wait;
-    }
+    CLUMPH_HOLD_CLUB(body, 0x32, clumph_slow_quake_wait);
 }
 
 void clumph_quake_raise(struct Actor *body)
 {
-    if (body->sprite->flags.bits.animDone)
-    {
-        sprite_set_action(body, 0, 0x410A, 0);
-        sprite_set_action(body->child, 0, 0x410B, 0);
-        body->sprite->flags.bits.mode = ANIM_LOOP;
-        body->child->sprite->flags.bits.mode = ANIM_LOOP;
-        body->timer = 0;
-        body->state = clumph_quake_wait;
-    }
+    CLUMPH_HOLD_CLUB(body, 0, clumph_quake_wait);
 }
+
+#define CLUMPH_WAIT_TO_SLAM(body, nextState)              \
+    {                                                     \
+        if (body->timer > 0)                              \
+        {                                                 \
+            body->timer--;                                \
+        }                                                 \
+        else                                              \
+        {                                                 \
+            sprite_set_action(body, 0, 0x4108, 0);        \
+            sprite_set_action(body->child, 6, 0x4109, 0); \
+            body->state = nextState;                      \
+        }                                                 \
+    }
 
 void clumph_slow_quake_wait(struct Actor *body)
 {
-    if (body->timer > 0)
-    {
-        body->timer--;
-    }
-    else
-    {
-        sprite_set_action(body, 0, 0x4108, 0);
-        sprite_set_action(body->child, 6, 0x4109, 0);
-        body->state = clumph_slow_quake_hit;
-    }
+    CLUMPH_WAIT_TO_SLAM(body, clumph_slow_quake_hit);
 }
 
 void clumph_quake_wait(struct Actor *body)
 {
-    if (body->timer > 0)
-    {
-        body->timer--;
-    }
-    else
-    {
-        sprite_set_action(body, 0, 0x4108, 0);
-        sprite_set_action(body->child, 6, 0x4109, 0);
-        body->state = clumph_quake_hit;
-    }
+    CLUMPH_WAIT_TO_SLAM(body, clumph_quake_hit);
 }
 
 void jojora_breath_walk(struct Actor *body)

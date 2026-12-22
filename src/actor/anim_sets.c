@@ -19,6 +19,7 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 #include "actor/actor_inline.h"
+#include "actor/actor_shot.h"
 
 void bowletta_countdown_add_blocks(struct Actor *obj)
 {
@@ -41,7 +42,7 @@ void bowletta_countdown_add_blocks(struct Actor *obj)
             children[i]->flags.bits.noShadow = 1;
             children[i]->touchFlags.bits.hitOnce = 0;
             children[i]->touchFlags.bits.skipHurt = 0;
-            children[i]->handler68 = actor_end_attack;
+            children[i]->onEnd = actor_end_attack;
             children[i]->attack = obj->attack;
             children[i]->target = obj->target;
             contact_list_add_enemy(children[i]);
@@ -76,7 +77,7 @@ void bowletta_countdown_add_clock(struct Actor *obj)
         digit->flags.bits.noShadow = 1;
         digit->touchFlags.bits.hitOnce = 0;
         digit->touchFlags.bits.skipHurt = 0;
-        digit->handler68 = actor_end_attack;
+        digit->onEnd = actor_end_attack;
         share_attack(digit, obj);
         digit->timer = obj->work.countdown.seconds;
         digit->work.args.delay = 60;
@@ -156,9 +157,7 @@ void bowletta_spit_release(struct Actor *obj)
         child->showFlags.bits.shadow = 1;
         child->touchFlags.bits.hitOnce = 0;
         child->touchFlags.bits.skipHurt = 0;
-        child->handler68 = actor_end_attack;
-        share_attack(child, obj);
-        contact_list_add_enemy(child);
+        SEND_SHOT(child, obj);
         child->state = spit_ball_fly;
 
         if ((u32)(obj->work.spitBall.spot - 3) <= 1)
@@ -259,9 +258,7 @@ u32 bowletta_add_meteor(struct Actor *obj, u32 lastKindArg)
     WALK_TO(child, gMeteorSpotX[kind] << 8, gMeteorSpotY[kind] << 8, 0x1000, 0x2CC);
     child->touchFlags.bits.hitOnce = 0;
     child->touchFlags.bits.skipHurt = 0;
-    child->handler68 = actor_end_attack;
-    share_attack(child, obj);
-    contact_list_add_enemy(child);
+    SEND_SHOT(child, obj);
 
     child->handlers[0] = meteor_touch;
     child->handlers[2] = meteor_hit_by_hammer;
@@ -383,9 +380,7 @@ void flaret_fireball_throw(struct Actor *obj)
         child->showFlags.bits.shadow = 1;
         child->touchFlags.bits.hitOnce = 0;
         child->touchFlags.bits.skipHurt = 0;
-        child->handler68 = actor_end_attack;
-        share_attack(child, obj);
-        contact_list_add_enemy(child);
+        SEND_SHOT(child, obj);
 
         startX = child->posX;
         startY = child->posY;

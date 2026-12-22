@@ -20,6 +20,7 @@
 #include "system/mt19937.h"
 #include "globals.h"
 #include "actor/actor_inline.h"
+#include "actor/actor_shot.h"
 
 /* The flames are a child of Rookie with the same pictures. */
 void rookie_throw_pick_up(struct Actor *obj)
@@ -56,11 +57,7 @@ void rookie_throw_run(struct Actor *obj)
 
 void rookie_throw_aim(struct Actor *obj)
 {
-    if (--obj->timer <= 0)
-    {
-        effect_spawn_at(0x21A6, BASE_PX(obj), obj);
-        obj->timer = 8;
-    }
+    TRAIL_EFFECT(obj, 0x21A6, 8);
     if (obj->motionLeft == 0)
     {
         obj->timer = obj->work.args.delay;
@@ -72,19 +69,12 @@ void rookie_throw_aim(struct Actor *obj)
 void rookie_throw_release(struct Actor *obj)
 {
     struct Actor *shot;
-    s32 timerStart;
-    u8 poseFlags;
     s32 dx;
     s32 speed;
     s32 half;
     s32 ratio;
-    register s32 mask asm("r0");
 
-    poseFlags = obj->sprite->flags.byte;
-    mask = 8;
-    timerStart = mask;
-    mask &= poseFlags;
-    if (mask != 0)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 6, 0x40B4, 0);
         sprite_set_action(obj->child, 6, 0, 0);
@@ -99,13 +89,11 @@ void rookie_throw_release(struct Actor *obj)
         shot->state = popple_thrown_fly;
         shot->touchFlags.bits.hitOnce = 0;
         shot->touchFlags.bits.skipHurt = 0;
-        shot->handler68 = actor_end_attack;
-        share_attack(shot, obj);
-        contact_list_add_enemy(shot);
+        SEND_SHOT(shot, obj);
         shot->handlers[0] = popple_thrown_touch;
         shot->handlers[2] = popple_thrown_hit_by_hammer;
         shot->work.popple.phase = 0;
-        shot->dy = timerStart;
+        shot->dy = 8;
         obj->state = rookie_throw_watch;
         shot->targetX = obj->target->part->homeX + 0x800;
         shot->u.dx = shot->posX / 0x100;
@@ -189,11 +177,7 @@ void popple_thrown_bounce(struct Actor *obj)
 
 void popple_thrown_walk_home(struct Actor *obj)
 {
-    if (--obj->timer <= 0)
-    {
-        effect_spawn_at(0x21E9, BASE_PX(obj), obj);
-        obj->timer = 8;
-    }
+    TRAIL_EFFECT(obj, 0x21E9, 8);
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 0, 0x40AA, 0);
@@ -316,9 +300,7 @@ void rookie_slam_fall(struct Actor *obj)
         leftA->flags.bits.noShadow = 1;
         leftA->touchFlags.bits.hitOnce = 0;
         leftA->touchFlags.bits.skipHurt = 0;
-        leftA->handler68 = actor_end_attack;
-        share_attack(leftA, obj);
-        contact_list_add_enemy(leftA);
+        SEND_SHOT(leftA, obj);
         leftA->handlers[0] = quake_wave_touch;
         leftA->handlers[1] = NULL;
         leftA->timer = 0x3C;
@@ -344,9 +326,7 @@ void rookie_slam_fall(struct Actor *obj)
         leftB->state = quake_ripple_run;
         leftB->touchFlags.bits.hitOnce = 0;
         leftB->touchFlags.bits.skipHurt = 0;
-        leftB->handler68 = actor_end_attack;
-        share_attack(leftB, obj);
-        contact_list_add_enemy(leftB);
+        SEND_SHOT(leftB, obj);
         leftB->handlers[0] = quake_ripple_touch;
         leftB->handlers[1] = NULL;
 

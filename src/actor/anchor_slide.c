@@ -20,6 +20,7 @@
 #include "system/mt19937.h"
 #include "globals.h"
 #include "actor/actor_inline.h"
+#include "actor/actor_shot.h"
 
 #define EFFECT_SLIDE_TRAIL 0x2276 /* effect_spawn_at type left behind every 5 frames of a dive */
 
@@ -38,9 +39,7 @@ void fawful_ball_shoot(struct Actor *obj)
                             obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 3);
-        child->handler68 = actor_end_attack;
-        share_attack(child, obj);
-        contact_list_add_enemy(child);
+        SEND_SHOT(child, obj);
         child->handlers[0] = fawful_ball_touch;
         child->handlers[2] = fawful_ball_hit_by_hammer;
         MOVE_TO(child, obj->posX, obj->posY, obj->posZ + 0x8000, 0x400);
@@ -242,80 +241,53 @@ void fawful_dive_knocked_up(struct Actor *obj)
     }
 }
 
-/* Every link runs from the headgear to the ground. */
+/* Every link runs from the headgear to the ground; links[] is how far each has come, 0: it waits. */
+#define BEAM_FLOW(obj, links)                                    \
+    {                                                            \
+        struct SpriteNode *node = ACTOR_NODE(obj);               \
+        s32 dX = (obj->u.dx << 8) - obj->targetX;                \
+        s32 dY = (obj->dy << 8) - obj->targetY;                  \
+        s32 dH = ((obj->dh + 8) << 8) - obj->targetZ;            \
+        s32 unit = 0x100;                                        \
+        s32 i = 0;                                               \
+                                                                 \
+        while (node != NULL)                                     \
+        {                                                        \
+            if (links[i] != 0)                                   \
+            {                                                    \
+                s32 progress;                                    \
+                                                                 \
+                node->x = obj->targetX + (links[i] * dX) / unit; \
+                node->y = obj->targetY + (links[i] * dY) / unit; \
+                node->z = obj->targetZ + (links[i] * dH) / unit; \
+                progress = links[i] + 0xC;                       \
+                links[i] = progress;                             \
+                if ((u16)progress > 0xFF)                        \
+                {                                                \
+                    links[i] = 0;                                \
+                    obj->timer = 1;                              \
+                }                                                \
+            }                                                    \
+            else                                                 \
+            {                                                    \
+                node->x = 0x10000;                               \
+                node->y = 0x10000;                               \
+                node->z = 0x10000;                               \
+            }                                                    \
+            node = node->next;                                   \
+            i++;                                                 \
+        }                                                        \
+    }
+
 void fawful_beam_flow(struct Actor *obj)
 {
-    struct SpriteNode *node = ACTOR_NODE(obj);
-    s32 dX = (obj->u.dx << 8) - obj->targetX;
-    s32 dY = (obj->dy << 8) - obj->targetY;
-    s32 dH = ((obj->dh + 8) << 8) - obj->targetZ;
-    s32 unit = 0x100;
-    s32 i = 0;
-
-    while (node != NULL)
-    {
-        if (gFawfulBeamLinks1[i] != 0)
-        {
-            s32 progress;
-
-            node->x = obj->targetX + (gFawfulBeamLinks1[i] * dX) / unit;
-            node->y = obj->targetY + (gFawfulBeamLinks1[i] * dY) / unit;
-            node->z = obj->targetZ + (gFawfulBeamLinks1[i] * dH) / unit;
-            progress = gFawfulBeamLinks1[i] + 0xC;
-            gFawfulBeamLinks1[i] = progress;
-            if ((u16)progress > 0xFF)
-            {
-                gFawfulBeamLinks1[i] = 0;
-                obj->timer = 1;
-            }
-        }
-        else
-        {
-            node->x = 0x10000;
-            node->y = 0x10000;
-            node->z = 0x10000;
-        }
-        node = node->next;
-        i++;
-    }
+    BEAM_FLOW(obj, gFawfulBeamLinks1);
 }
 
 /* The same for the other beam. */
 void fawful_beam_flow_2(struct Actor *obj)
 {
-    struct SpriteNode *node = ACTOR_NODE(obj);
-    s32 dX = (obj->u.dx << 8) - obj->targetX;
-    s32 dY = (obj->dy << 8) - obj->targetY;
-    s32 dH = ((obj->dh + 8) << 8) - obj->targetZ;
-    s32 unit = 0x100;
-    s32 i = 0;
-
-    while (node != NULL)
-    {
-        if (gFawfulBeamLinks2[i] != 0)
-        {
-            s32 progress;
-
-            node->x = obj->targetX + (gFawfulBeamLinks2[i] * dX) / unit;
-            node->y = obj->targetY + (gFawfulBeamLinks2[i] * dY) / unit;
-            node->z = obj->targetZ + (gFawfulBeamLinks2[i] * dH) / unit;
-            progress = gFawfulBeamLinks2[i] + 0xC;
-            gFawfulBeamLinks2[i] = progress;
-            if ((u16)progress > 0xFF)
-            {
-                gFawfulBeamLinks2[i] = 0;
-                obj->timer = 1;
-            }
-        }
-        else
-        {
-            node->x = 0x10000;
-            node->y = 0x10000;
-            node->z = 0x10000;
-        }
-        node = node->next;
-        i++;
-    }
+    BEAM_FLOW(obj, gFawfulBeamLinks2);
 }
 
 /* Creates a flash and a beam for each eye of the headgear and the two spots on the ground, which do the harm. A
@@ -428,7 +400,7 @@ void fawful_beams_shoot(struct Actor *obj)
     e->target = obj->target;
     e->touchFlags.bits.hitOnce = 0;
     e->touchFlags.bits.skipHurt = 0;
-    e->handler68 = actor_end_attack;
+    e->onEnd = actor_end_attack;
     e->attack = obj->attack;
 
     f = actor_spawn(obj->part, 0x414C, 0x100, 0x100, 0x100, obj->sprite->oam.bits.flipX, 1);
@@ -438,7 +410,7 @@ void fawful_beams_shoot(struct Actor *obj)
     f->target = obj->target;
     f->touchFlags.bits.hitOnce = 0;
     f->touchFlags.bits.skipHurt = 0;
-    f->handler68 = actor_end_attack;
+    f->onEnd = actor_end_attack;
     f->attack = obj->attack;
 
     switch (obj->work.beams.way)
@@ -668,7 +640,7 @@ void fawful_ring_create(struct Actor *obj)
         link->target = obj->target;
         link->touchFlags.bits.hitOnce = 0;
         link->touchFlags.bits.skipHurt = 0;
-        link->handler68 = actor_end_attack;
+        link->onEnd = actor_end_attack;
         link->attack = obj->attack;
         link->work.orbs.count = 0;
         link->work.orbs.angle = 0;
@@ -688,7 +660,7 @@ void fawful_ring_create(struct Actor *obj)
             link->target = obj->target;
             link->touchFlags.bits.hitOnce = 0;
             link->touchFlags.bits.skipHurt = 0;
-            link->handler68 = actor_end_attack;
+            link->onEnd = actor_end_attack;
             link->attack = obj->attack;
             link->work.orbs.count = i;
             link->work.orbs.angle = ((i << 8) / *chainLen) << 8;
@@ -819,14 +791,7 @@ void ring_ball_vanish(struct Actor *obj)
 
 s32 ring_ball_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = hammer_contact_check(obj, partner, kind);
-    if (found != 0)
-    {
-        return found;
-    }
-    effect_spawn_at(0x22F0, BASE_PX(obj), obj);
-    actor_release(obj);
-    return 0;
+    return smash_shot(obj, partner, kind, 0x22F0);
 }
 
 void fawful_ring_close(struct Actor *obj)

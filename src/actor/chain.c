@@ -19,6 +19,7 @@
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
 #include "actor/actor_inline.h"
+#include "actor/actor_shot.h"
 #include "system/link_window.h"
 #include "system/mt19937.h"
 #include "globals.h"
@@ -401,9 +402,7 @@ void starkiss_kiss_blow(struct Actor *obj)
                             obj->baseZ / 0x100 + 16, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
-        child->handler68 = actor_end_attack;
-        share_attack(child, obj);
-        contact_list_add_enemy(child);
+        SEND_SHOT(child, obj);
         child->handlers[0] = kiss_touch;
         child->handlers[1] = kiss_hit_by_jump;
         child->drawGroup = obj->drawGroup;
@@ -600,9 +599,7 @@ void sand_fish_emerge(struct Actor *obj)
             child = actor_spawn(obj->part, 0x40F8, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
             obj->child = child;
             obj_child_flags(obj, child, 1);
-            child->handler68 = actor_end_attack;
-            share_attack(child, obj);
-            contact_list_add_enemy(child);
+            SEND_SHOT(child, obj);
             child->handlers[2] = sand_cheep_hit_by_hammer;
             child->drawGroup = obj->drawGroup;
             child->posZ = obj->posZ + 0x800;
@@ -727,7 +724,7 @@ void sand_cheep_hit_wait(struct Actor *obj)
     {
         struct Actor *sub = &obj->part->body;
 
-        sub->handler68 = actor_end_attack;
+        sub->onEnd = actor_end_attack;
         sub->attack = obj->attack;
         obj->attack = NULL;
         if (sub->part->hp != 0)

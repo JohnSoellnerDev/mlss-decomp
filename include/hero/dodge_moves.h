@@ -166,7 +166,7 @@ enum HammerPose
         hammer->targetZ = hammer->baseZ;                                                                \
         hammer->attack = attacks;                                                                       \
         hammer->mode.bits.noContact = 1;                                                                \
-        hammer->handler68 = actor_end_attack;                                                           \
+        hammer->onEnd = actor_end_attack;                                                               \
         hammer->flags.bits.noShadow = 1;                                                                \
         bro->timer = 0;                                                                                 \
         play_sound(0x7C, -1);                                                                           \
@@ -356,7 +356,7 @@ enum HammerPose
             marioStart(bro);                       \
         else if (bro->part->id == PART_ID_LUIGI)   \
             luigiStart(bro);                       \
-        bro->handler68 = actor_end_attack;         \
+        bro->onEnd = actor_end_attack;             \
     }
 
 /* The hammer as an attack */
@@ -366,7 +366,7 @@ enum HammerPose
         bro->touchFlags.bits.skipHurt = 0;                                 \
         bro->part->damageScale = gParty->bros[~bro->part->id].hammerScale; \
         bro->state = takeState;                                            \
-        bro->handler68 = dodge_hammer_end;                                 \
+        bro->onEnd = dodge_hammer_end;                                     \
     }
 
 /* The end of a swing: the hammer rests on the ground. */

@@ -1033,7 +1033,7 @@ void dragohoho_shot_land(struct Actor *shot)
 s32 fawful_ram(struct Actor *obj)
 {
     obj->state = fawful_ram_approach;
-    obj->handler54 = fawful_ram_stop;
+    obj->onHit = fawful_ram_stop;
     return 1;
 }
 

@@ -16,6 +16,7 @@
 #include "agb/libagbsyscall.h"
 #include "struct/actor_part.h"
 #include "actor/actor_inline.h"
+#include "actor/actor_shot.h"
 
 /* Sends out the front and the back half of the beam. They grow until the timer of the Snifit, then fly off. */
 void laser_snifit_beam_shoot(struct Actor *obj)
@@ -33,9 +34,7 @@ void laser_snifit_beam_shoot(struct Actor *obj)
         obj->child = upper;
         obj_child_flags(obj, upper, 2);
         upper->state = laser_beam_grow;
-        upper->handler68 = actor_end_attack;
-        share_attack(upper, obj);
-        contact_list_add_enemy(upper);
+        SEND_SHOT(upper, obj);
         upper->u.dx = 0x100;
         upper->timer = 0;
         pass_work(upper, obj);
@@ -47,9 +46,7 @@ void laser_snifit_beam_shoot(struct Actor *obj)
         upper->child = lower;
         obj_child_flags(obj, lower, 2);
         lower->state = laser_beam_grow;
-        lower->handler68 = actor_end_attack;
-        share_attack(lower, obj);
-        contact_list_add_enemy(lower);
+        SEND_SHOT(lower, obj);
         lower->u.dx = 0x100;
         lower->timer = 0;
         pass_work(lower, obj);
@@ -185,8 +182,8 @@ static inline void ring_release(struct Actor *ring)
     struct Actor *holder = ring->child;
     struct Actor *half = holder->child;
 
-    half->work.vars[0] = 1;
-    half->child->work.vars[0] = 1;
+    half->work.ringHalf.released = 1;
+    half->child->work.ringHalf.released = 1;
     actor_release(holder);
     actor_release(ring);
 }
@@ -222,7 +219,7 @@ void magikoopa_cast_release(struct Actor *obj)
         obj->child = head;
         head->flags.bits.noShadow = 1;
         pass_hit_flags(head, obj);
-        head->handler68 = actor_end_attack;
+        head->onEnd = actor_end_attack;
         share_attack(head, obj);
         head->drawGroup = obj->drawGroup;
 
@@ -301,11 +298,9 @@ void magikoopa_cast_release(struct Actor *obj)
         holder->child = piece0;
         piece0->flags.bits.noShadow = 1;
         pass_hit_flags(piece0, obj);
-        piece0->handler68 = actor_end_attack;
-        share_attack(piece0, obj);
-        contact_list_add_enemy(piece0);
+        SEND_SHOT(piece0, obj);
         piece0->drawGroup = obj->drawGroup;
-        piece0->work.vars[0] = 0;
+        piece0->work.ringHalf.released = 0;
         piece0->u.dx = obj->baseX / 0x100 - 0x10;
         piece0->dy = obj->baseY / 0x100 + 2;
         piece0->dh = obj->baseZ / 0x100 + 0x30;
@@ -317,11 +312,9 @@ void magikoopa_cast_release(struct Actor *obj)
         piece0->child = piece1;
         piece1->flags.bits.noShadow = 1;
         pass_hit_flags(piece1, obj);
-        piece1->handler68 = actor_end_attack;
-        share_attack(piece1, obj);
-        contact_list_add_enemy(piece1);
+        SEND_SHOT(piece1, obj);
         piece1->drawGroup = obj->drawGroup;
-        piece1->work.vars[0] = 0;
+        piece1->work.ringHalf.released = 0;
         piece1->u.dx = obj->baseX / 0x100 - 0x10;
         piece1->dy = obj->baseY / 0x100 + 2;
         piece1->dh = obj->baseZ / 0x100 + 0x30;
@@ -740,7 +733,7 @@ void ring_half_follow(struct Actor *obj)
     obj->posY = obj->dy * 0x100;
     obj->posZ = obj->dh * 0x100;
     get_screen_pos(obj, screenPos);
-    if (obj->work.pick.variant != 0)
+    if (obj->work.ringHalf.released != 0)
     {
         actor_release(obj);
     }

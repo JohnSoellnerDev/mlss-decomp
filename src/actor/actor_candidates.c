@@ -28,6 +28,7 @@
 #include "globals.h"
 #include "hero/hero_moves.h"
 #include "actor/actor_inline.h"
+#include "actor/actor_shot.h"
 
 #define POSE_FREE 0x20 /* Sprite.flags: it has been released */
 
@@ -101,8 +102,8 @@ void enemy_start_attack(struct Actor *obj, struct Actor *target, u32 index)
         }
     }
     obj->part->attackFlags.bits.attack = index;
-    obj->handler68 = actor_end_attack;
-    obj->handler54 = enemy_go_home;
+    obj->onEnd = actor_end_attack;
+    obj->onHit = enemy_go_home;
     obj->work.args.delay = attack->delay;
     obj->work.args.speed = attack->speed;
     obj->work.args.x = attack->x;
@@ -139,8 +140,8 @@ void enemy_start_attack_alone(struct Actor *obj, struct Actor *target, s32 index
     obj->touchFlags.bits.skipHurt = (unset >> 6) & 1;
     obj->attack = &attack->attack;
     obj->part->attackFlags.bits.attack = index;
-    obj->handler68 = actor_end_attack;
-    obj->handler54 = enemy_go_home;
+    obj->onEnd = actor_end_attack;
+    obj->onHit = enemy_go_home;
     obj->work.args.delay = attack->delay;
     obj->work.args.speed = attack->speed;
     obj->work.args.x = attack->x;
@@ -418,12 +419,12 @@ void hero_hop_home(struct Actor *obj)
         action += 1;
     sprite_set_action(obj, 0, action, 0);
     obj->sprite->flags.bits.mode = ANIM_LOOP;
-    obj->work.vars[3] = 3;
+    obj->work.hopHome.left = 3;
     x = DIV((obj->part->homeX + obj->baseX * 2) / 0x100, 3);
     y = DIV((obj->part->homeY + obj->baseY * 2) / 0x100, 3);
     path_set_end(obj, x, y, 0, 0x100);
     path_set_jump(obj, 0x700, (obj->baseZ / 0x100) + 0x18);
-    obj->work.vars[3]--;
+    obj->work.hopHome.left--;
     obj->state = hero_hop_home_step;
 }
 
@@ -436,18 +437,18 @@ void hero_hop_home_step(struct Actor *obj)
 
     if (path_step(obj) == 0)
     {
-        jumpsLeft = obj->work.vars[3];
+        jumpsLeft = obj->work.hopHome.left;
         if (jumpsLeft != 0)
         {
             x = DIV((obj->part->homeX + obj->baseX * (jumpsLeft - 1)) / 0x100, jumpsLeft);
             y = DIV((obj->part->homeY + obj->baseY * (jumpsLeft - 1)) / 0x100, jumpsLeft);
             path_set_end(obj, x, y, 0, 0x100);
             path_set_jump(obj, 0x700, (obj->baseZ / 0x100) + 0x14);
-            obj->work.vars[3]--;
+            obj->work.hopHome.left--;
         }
         else
         {
-            obj->work.vars[3] = 0x14;
+            obj->work.hopHome.left = 0x14;
             obj->state = hero_hop_home_wait;
         }
     }
@@ -535,7 +536,7 @@ s32 enemy_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
     return -1;
 }
 
-/* Whether a hero's hammer (partner, its angle is in work.vars[1]) hits obj: only in the half circle in front of
+/* Whether a hero's hammer (partner) hits obj: only in the half circle in front of
  * it. 0: yes, 1: not a hammer, -1: missed. */
 s32 hammer_contact_check(struct Actor *obj, struct Actor *partner, s32 kind)
 {
@@ -554,7 +555,7 @@ s32 hammer_contact_check(struct Actor *obj, struct Actor *partner, s32 kind)
     objH = (-obj->posZ) / 0x100;
     angle = arc_tan2(objX - partnerX, objH - partnerH);
     /* degrees (8.8) to a 16-bit binary angle */
-    facing = DIV((-partner->work.vars[1]) << 8, 360) & 0xFFFF;
+    facing = DIV((-partner->work.swing.angle) << 8, 360) & 0xFFFF;
     if (partner->part->body.sprite->oam.bits.flipX)
         angle = (angle + 0x8000) & 0xFFFF;
     if (angle < facing)
@@ -787,14 +788,14 @@ void hero_hop_home_wait(struct Actor *obj)
     {
         obj->part->battleFlags.bits.goingDown = 1;
         late_task_add(hero_ko_start, obj);
-        obj->work.vars[3] = 0;
+        obj->work.hopHome.left = 0;
         obj->state = hero_defeated_wait;
     }
     else
     {
-        if (obj->work.vars[3] > 0)
+        if (obj->work.hopHome.left > 0)
         {
-            obj->work.vars[3]--;
+            obj->work.hopHome.left--;
             return;
         }
         sprite_set_action(obj, 0, -1, 0);
@@ -925,8 +926,8 @@ void actor_end_attack(struct Actor *obj)
         sprite_set_action(obj, -1, -1, 0);
     }
     contact_list_remove(obj);
-    obj->handler68 = NULL;
-    obj->handler54 = NULL;
+    obj->onEnd = NULL;
+    obj->onHit = NULL;
     obj->state = NULL;
     obj->attack = NULL;
     obj->target = NULL;
@@ -1285,8 +1286,8 @@ void enemy_go_home_wait(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        if (obj->handler68 != NULL)
-            obj->handler68(obj);
+        if (obj->onEnd != NULL)
+            obj->onEnd(obj);
         obj->attack = NULL;
     }
 }
@@ -1798,9 +1799,7 @@ void bill_blaster_fire_shoot(struct Actor *obj)
     obj->child = child;
     obj_child_flags(obj, child, 1);
     child->state = bullet_bill_start;
-    child->handler68 = actor_end_attack;
-    share_attack(child, obj);
-    contact_list_add_enemy(child);
+    SEND_SHOT(child, obj);
     child->handlers[1] = bullet_bill_hit_by_jump;
     child->handlers[2] = bullet_bill_hit_by_hammer;
     child->u.dx = -0x100;
@@ -1988,8 +1987,8 @@ void dry_bones_throw_release(struct Actor *obj)
         obj->child = child;
         obj_child_flags(obj, child, 1);
         child->state = dry_bones_head_fly;
-        child->handler68 = actor_end_attack;
-        child->handler54 = dry_bones_head_knocked_back;
+        child->onEnd = actor_end_attack;
+        child->onHit = dry_bones_head_knocked_back;
         child->attack = obj->attack;
         contact_list_add_enemy(child);
         child->handlers[1] = dry_bones_head_hit_by_jump;
@@ -2004,13 +2003,13 @@ void dry_bones_throw_release(struct Actor *obj)
         tileY = (targetPart->homeY - child->baseY) / 4;
         tileH = (targetPart->homeZ - child->baseZ + 0x800) / 4;
         len = SQRT(tileX * tileX + tileY * tileY + tileH * tileH);
-        child->u.dx = obj->work.args.delay;
+        child->u.dx = obj->work.toss.speed;
         child->dy = stop_accel(child->u.dx, len * 4);
         play_sound(0x89, -1);
         sprite_set_action(obj, 5, 0, 0);
         obj->attack = NULL;
         obj->state = NULL;
-        obj->handler68 = NULL;
+        obj->onEnd = NULL;
     }
 }
 
@@ -2031,12 +2030,12 @@ void dry_bones_head_fly(struct Actor *obj)
     obj->posX = obj->baseX + stepX;
     obj->posY = obj->baseY + stepY;
     obj->posZ = obj->baseZ + stepH;
-    if (obj->u.dx <= -obj->work.vars[0])
+    if (obj->u.dx <= -obj->work.toss.speed)
     {
         struct Actor *spawner = &part->body;
 
         spawner->state = dry_bones_throw_end;
-        spawner->handler68 = actor_end_attack;
+        spawner->onEnd = actor_end_attack;
         spawner->attack = obj->attack;
         sprite_set_action(spawner, 6, 0, 0);
         obj->attack = NULL;
@@ -2283,7 +2282,7 @@ void dry_bones_head_return(struct Actor *obj)
     {
         struct Actor *partner = &obj->part->body;
 
-        partner->handler68 = actor_end_attack;
+        partner->onEnd = actor_end_attack;
         partner->attack = obj->attack;
         obj->attack = NULL;
         if (partner->part->hp != 0)

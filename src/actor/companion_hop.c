@@ -44,7 +44,7 @@ void spiky_snifit_throw_release(struct Actor *body)
                                 1, 1);
         body->child = child;
         child->target = body->target;
-        child->handler68 = actor_end_attack;
+        child->onEnd = actor_end_attack;
         child->attack = body->attack;
         contact_list_add_enemy(child);
         child->drawGroup = 0xFF;
@@ -217,7 +217,7 @@ void spiky_snifit_throw_end(struct Actor *body)
 u32 spiky_snifit_throw_straight(struct Actor *body)
 {
     body->state = spiky_snifit_throw_start;
-    body->handler68 = actor_end_attack;
+    body->onEnd = actor_end_attack;
     if (body->target->part->id == PART_ID_MARIO)
         body->ground = 6;
     else
@@ -231,7 +231,7 @@ u32 spiky_snifit_throw_hop(struct Actor *body)
     u32 mode;
 
     body->state = spiky_snifit_throw_start;
-    body->handler68 = actor_end_attack;
+    body->onEnd = actor_end_attack;
     mode = 1;
     if (body->target->part->id == PART_ID_MARIO)
         body->ground = 0;

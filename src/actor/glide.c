@@ -12,6 +12,7 @@
 #include "gfx/sprite_list.h"
 #include "actor/actor_candidates.h"
 #include "actor/actor_inline.h"
+#include "actor/actor_shot.h"
 #include "effect/particle_points.h"
 #include "battle/partner_contact.h"
 #include "struct/sprite_node.h"
@@ -115,9 +116,7 @@ void eeker_spawn_drop(struct Actor *obj)
         walk = walk->child;
     }
     obj_child_flags(obj, child, 1);
-    child->handler68 = actor_end_attack;
-    share_attack(child, obj);
-    contact_list_add_enemy(child);
+    SEND_SHOT(child, obj);
     child->handlers[2] = eeker_drop_hit_by_hammer;
     child->drawGroup = obj->drawGroup;
     child->targetX = obj->target->part->homeX;
@@ -225,14 +224,7 @@ void eeker_lunge_arrive(struct Actor *obj)
 
 s32 eeker_drop_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 status = hammer_contact_check(obj, partner, kind);
-    if (status != 0)
-    {
-        return status;
-    }
-    effect_spawn_at(0x113D, BASE_PX(obj), obj);
-    actor_release(obj);
-    return 0;
+    return smash_shot(obj, partner, kind, 0x113D);
 }
 
 s32 eeker_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
@@ -497,9 +489,7 @@ void mecha_chomp_launch_shoot(struct Actor *obj)
     else
         obj->child = child;
     obj_child_flags(obj, child, 1);
-    child->handler68 = actor_end_attack;
-    share_attack(child, obj);
-    contact_list_add_enemy(child);
+    SEND_SHOT(child, obj);
     child->handlers[1] = chomp_head_hit_by_jump;
     child->drawGroup = obj->drawGroup;
     child->state = chomp_head_fly;
@@ -508,7 +498,7 @@ void mecha_chomp_launch_shoot(struct Actor *obj)
                        obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
     child->child = tail;
     obj_child_flags(obj, tail, 0);
-    tail->handler68 = actor_end_attack;
+    tail->onEnd = actor_end_attack;
     tail->attack = obj->attack;
     tail->target = child;
     tail->drawGroup = obj->drawGroup;
@@ -551,7 +541,7 @@ void chomp_head_wait(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         partObj = &obj->part->body;
-        partObj->handler68 = actor_end_attack;
+        partObj->onEnd = actor_end_attack;
         partObj->attack = obj->attack;
         obj->attack = NULL;
         if (partObj->part->hp == 0)
@@ -725,7 +715,7 @@ s32 mecha_chomp_launch(struct Actor *obj)
 
 void mecha_chomp_init(struct Actor *obj)
 {
-    obj->handler54 = mecha_chomp_add_part;
+    obj->onHit = mecha_chomp_add_part;
 }
 
 void mecha_chomp_launch_go_home(struct Actor *obj)

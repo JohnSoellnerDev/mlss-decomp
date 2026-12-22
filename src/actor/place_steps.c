@@ -19,6 +19,7 @@
 #include "gfx/model_parts.h"
 #include "menu/char_menu.h"
 #include "actor/actor_inline.h"
+#include "actor/actor_shot.h"
 #include "system/mt19937.h"
 #include "globals.h"
 
@@ -109,9 +110,7 @@ void trunkle_shoot_fire(struct Actor *obj)
             child->state = trunkle_shot_1_approach;
             obj->child = child;
             obj_child_flags(obj, child, 1);
-            child->handler68 = actor_end_attack;
-            share_attack(child, obj);
-            contact_list_add_enemy(child);
+            SEND_SHOT(child, obj);
             child->handlers[2] = trunkle_shot_hit_by_hammer;
             child->work.rowShot.speed = obj->work.shoot.speed;
             MOVE_TO(child, obj->posX - 0x2000, first->part->homeY, obj->posZ + heightBias,
@@ -141,9 +140,7 @@ void trunkle_shoot_fire(struct Actor *obj)
             child->child = obj->child;
             obj->child = child;
             obj_child_flags(obj, child, 1);
-            child->handler68 = actor_end_attack;
-            share_attack(child, obj);
-            contact_list_add_enemy(child);
+            SEND_SHOT(child, obj);
             child->handlers[2] = trunkle_shot_hit_by_hammer;
             child->work.rowShot.speed = obj->work.shoot.speed;
             MOVE_TO(child, obj->posX - 0x3000, second->part->homeY, obj->posZ + heightBias,
@@ -353,9 +350,7 @@ void trunkle_inhale_add_item(struct Actor *obj)
     child->child = obj->child;
     obj->child = child;
     pass_hit_flags(child, obj);
-    child->handler68 = actor_end_attack;
-    share_attack(child, obj);
-    contact_list_add_enemy(child);
+    SEND_SHOT(child, obj);
     child->handlers[0] = inhaled_item_touch;
     child->state = inhaled_item_hop;
     child->targetX = sx;
@@ -413,11 +408,7 @@ void trunkle_inhale_pull(struct Actor *obj)
         trunkle_inhale_add_item(obj);
         obj->targetZ = 60;
     }
-    if (--obj->timer <= 0)
-    {
-        effect_spawn_at(0x23D5, BASE_PX(obj), obj);
-        obj->timer = 16;
-    }
+    TRAIL_EFFECT(obj, 0x23D5, 16);
     if (obj->sprite->flags.bits.animDone && --obj->targetX <= 0)
     {
         sound_stop_song(0x157);
@@ -483,11 +474,7 @@ void trunkle_punch_set_off(struct Actor *obj)
 
 void trunkle_punch_run(struct Actor *obj)
 {
-    if (--obj->timer <= 0)
-    {
-        effect_spawn_at(0x244B, BASE_PX(obj), obj);
-        obj->timer = 8;
-    }
+    TRAIL_EFFECT(obj, 0x244B, 8);
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x58);
@@ -525,11 +512,7 @@ void trunkle_punch_leave(struct Actor *obj)
 
 void trunkle_punch_run_home(struct Actor *obj)
 {
-    if (--obj->timer <= 0)
-    {
-        effect_spawn_at(0x2487, BASE_PX(obj), obj);
-        obj->timer = 8;
-    }
+    TRAIL_EFFECT(obj, 0x2487, 8);
     if (obj->motionLeft == 0)
     {
         play_sound(0x12B, -1);
@@ -767,7 +750,7 @@ void trunkle_punch_raise(struct Actor *obj)
         obj->timer = 4;
         obj->touchFlags.bits.hitOnce = 0;
         obj->touchFlags.bits.skipHurt = 0;
-        obj->handler68 = actor_end_attack;
+        obj->onEnd = actor_end_attack;
         contact_list_add_enemy(obj);
         obj->handlers[2] = trunkle_punch_hit_by_hammer;
         obj->state = trunkle_punch_hit;
@@ -818,11 +801,7 @@ void inhaled_item_vanish(struct Actor *obj)
 
 void trunkle_shot_2_cross(struct Actor *obj)
 {
-    if (--obj->timer <= 0)
-    {
-        effect_spawn_at(0x23CC, BASE_PX(obj), obj);
-        obj->timer = 0xA;
-    }
+    TRAIL_EFFECT(obj, 0x23CC, 0xA);
     if (obj->motionLeft == 0)
     {
         obj->state = trunkle_shot_2_pass;
@@ -831,11 +810,7 @@ void trunkle_shot_2_cross(struct Actor *obj)
 
 void trunkle_shot_1_cross(struct Actor *obj)
 {
-    if (--obj->timer <= 0)
-    {
-        effect_spawn_at(0x23CC, BASE_PX(obj), obj);
-        obj->timer = 0xA;
-    }
+    TRAIL_EFFECT(obj, 0x23CC, 0xA);
     if (obj->motionLeft == 0)
     {
         obj->state = trunkle_shot_1_pass;

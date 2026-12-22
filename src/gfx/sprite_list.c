@@ -1062,7 +1062,7 @@ struct Actor *actor_spawn_child(struct Actor *src, u16 spriteId, struct Actor *a
     child->attack = src->attack;
     child->target = src->target;
     child->state = NULL;
-    child->handler68 = NULL;
+    child->onEnd = NULL;
     child->motionSpeed = src->motionSpeed;
     pass_work(child, src);
     return child;
@@ -1107,7 +1107,7 @@ struct Actor *fixed_actor_init(s32 slot, u32 height)
     return actor;
 }
 
-/* Gives an actor back, with everything that is attached to it. handler68 is called first. */
+/* Gives an actor back, with everything that is attached to it. onEnd is called first. */
 void actor_release(struct Actor *actor)
 {
     struct SpriteNode *node;
@@ -1119,7 +1119,7 @@ void actor_release(struct Actor *actor)
 
         actor->mode.bits.hold = 0;
         contact_list_remove(actor);
-        onRelease = (u32)actor->handler68;
+        onRelease = (u32)actor->onEnd;
         if (onRelease != 0 && onRelease != (u32)actor_release)
         {
             ((void (*)(void *))onRelease)(actor);
@@ -1213,7 +1213,7 @@ void actor_release(struct Actor *actor)
         {
             actor->mode.bits.side = 0;
         }
-        actor->handler54 = NULL;
+        actor->onHit = NULL;
     }
 }
 

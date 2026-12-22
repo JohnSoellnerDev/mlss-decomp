@@ -138,7 +138,7 @@ void tanoomba_mimic_ready(struct Actor *obj)
         child->flags.bits.noShadow = 1;
         child->touchFlags.bits.hitOnce = obj->touchFlags.bits.hitOnce;
         child->touchFlags.bits.skipHurt = 0;
-        child->handler68 = actor_end_attack;
+        child->onEnd = actor_end_attack;
         share_attack(child, obj);
         child->drawGroup = obj->drawGroup;
         child->flags.bits.attached = 0;

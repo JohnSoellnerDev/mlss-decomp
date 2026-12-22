@@ -19,6 +19,7 @@
 #include "system/mt19937.h"
 #include "globals.h"
 #include "actor/actor_inline.h"
+#include "actor/actor_shot.h"
 
 void hermie_slam_wait(struct Actor *obj)
 {
@@ -104,7 +105,7 @@ void hermie_spit_shoot(struct Actor *obj)
             shot->showFlags.bits.shadow = 2;
             shot->touchFlags.bits.hitOnce = obj->touchFlags.bits.hitOnce;
             shot->touchFlags.bits.skipHurt = 0;
-            shot->handler68 = actor_end_attack;
+            shot->onEnd = actor_end_attack;
             share_attack(shot, obj);
             shot->drawGroup = obj->drawGroup;
             contact_list_add_enemy(shot);
@@ -184,14 +185,7 @@ void hermie_shot_fly(struct Actor *obj)
 
 s32 hermie_shot_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 status = hammer_contact_check(obj, partner, kind);
-    if (status != 0)
-    {
-        return status;
-    }
-    effect_spawn_at(0x1DF8, BASE_PX(obj), obj);
-    actor_release(obj);
-    return 0;
+    return smash_shot(obj, partner, kind, 0x1DF8);
 }
 
 s32 hermie_shot_touch(struct Actor *obj, struct Actor *other, s32 kind)
@@ -327,14 +321,20 @@ u32 hermie_spit(struct Actor *obj)
     return 1;
 }
 
+/* What the attack does when its script gives it no arguments */
+#define SLAM_DEFAULT_ARGS(obj)                                                                   \
+    {                                                                                            \
+        if (obj->work.turn.time == 0 && obj->work.turn.speed == 0 && obj->work.turn.action == 0) \
+        {                                                                                        \
+            obj->work.turn.time = 8;                                                             \
+            obj->work.turn.speed = 0x10;                                                         \
+            obj->work.turn.action = 0;                                                           \
+        }                                                                                        \
+    }
+
 u32 hermie_slam_other_claw(struct Actor *obj)
 {
-    if (obj->work.turn.time == 0 && obj->work.turn.speed == 0 && obj->work.turn.action == 0)
-    {
-        obj->work.turn.time = 8;
-        obj->work.turn.speed = 0x10;
-        obj->work.turn.action = 0;
-    }
+    SLAM_DEFAULT_ARGS(obj);
     obj->work.turn.side = 1;
     obj->state = hermie_slam_start;
     return 1;
@@ -343,12 +343,7 @@ u32 hermie_slam_other_claw(struct Actor *obj)
 /* The arguments: frames until the slam, the speed of its animation, and whether it switches claws first. */
 u32 hermie_slam(struct Actor *obj)
 {
-    if (obj->work.turn.time == 0 && obj->work.turn.speed == 0 && obj->work.turn.action == 0)
-    {
-        obj->work.turn.time = 8;
-        obj->work.turn.speed = 0x10;
-        obj->work.turn.action = 0;
-    }
+    SLAM_DEFAULT_ARGS(obj);
     obj->work.turn.side = 0;
     obj->state = hermie_slam_start;
     return 1;
@@ -402,31 +397,37 @@ void hermie_spit_open(struct Actor *obj)
     }
 }
 
+/* Lands, then walks in front of the heroes: to bothX when two are left (u.dx is 1), to oneX for a single one. */
+#define OHO_JEE_HOP_DOWN(obj, bothX, oneX, nextState)                                  \
+    {                                                                                  \
+        struct Actor *heroA;                                                           \
+                                                                                       \
+        obj->posZ += obj->targetX;                                                     \
+        obj->targetX -= obj->targetZ;                                                  \
+        if (obj->posZ <= 0)                                                            \
+        {                                                                              \
+            obj->posZ = 0;                                                             \
+            sprite_set_action(obj, 3, 0, 0);                                           \
+            heroA = &gWorld->slots[SLOT_MARIO]->body;                                  \
+            if (gWorld->slots[SLOT_LUIGI]->body.part->id >= 0 || heroA->part->id >= 0) \
+            {                                                                          \
+                obj->u.dx = 1;                                                         \
+                WALK_TO(obj, bothX, 0x6C00, obj->baseZ, 0x200);                        \
+            }                                                                          \
+            else                                                                       \
+            {                                                                          \
+                obj->u.dx = 0;                                                         \
+                WALK_TO(obj, oneX, 0x6C00, obj->baseZ, 0x200);                         \
+            }                                                                          \
+            obj->state = nextState;                                                    \
+            play_sound(0x81, -1);                                                      \
+        }                                                                              \
+    }
+
 /* u.dx: whether a hero stands in the front row; otherwise the circle lies further left. */
 void oho_jee_circle_hop_down(struct Actor *obj)
 {
-    struct Actor *heroA;
-
-    obj->posZ += obj->targetX;
-    obj->targetX -= obj->targetZ;
-    if (obj->posZ <= 0)
-    {
-        obj->posZ = 0;
-        sprite_set_action(obj, 3, 0, 0);
-        heroA = &gWorld->slots[SLOT_MARIO]->body;
-        if (gWorld->slots[SLOT_LUIGI]->body.part->id >= 0 || heroA->part->id >= 0)
-        {
-            obj->u.dx = 1;
-            WALK_TO(obj, 0x7800, 0x6C00, obj->baseZ, 0x200);
-        }
-        else
-        {
-            obj->u.dx = 0;
-            WALK_TO(obj, 0x5800, 0x6C00, obj->baseZ, 0x200);
-        }
-        obj->state = oho_jee_circle_arrive;
-        play_sound(0x81, -1);
-    }
+    OHO_JEE_HOP_DOWN(obj, 0x7800, 0x5800, oho_jee_circle_arrive);
 }
 
 /* targetX and targetY are now the radii of the ellipse, targetZ the angle. */
@@ -436,7 +437,7 @@ void oho_jee_circle_set_off(struct Actor *obj)
     {
         sprite_set_action(obj, 5, 0, 0);
         play_sound(0xD2, -1);
-        obj->handler68 = actor_end_attack;
+        obj->onEnd = actor_end_attack;
         obj->touchFlags.bits.hitOnce = 0;
         obj->touchFlags.bits.skipHurt = 0;
         contact_list_add_enemy(obj);
@@ -503,28 +504,7 @@ void oho_jee_circle_run(struct Actor *obj)
 
 void oho_jee_round_hop_down(struct Actor *obj)
 {
-    struct Actor *heroA;
-
-    obj->posZ += obj->targetX;
-    obj->targetX -= obj->targetZ;
-    if (obj->posZ <= 0)
-    {
-        obj->posZ = 0;
-        sprite_set_action(obj, 3, 0, 0);
-        heroA = &gWorld->slots[SLOT_MARIO]->body;
-        if (gWorld->slots[SLOT_LUIGI]->body.part->id >= 0 || heroA->part->id >= 0)
-        {
-            obj->u.dx = 1;
-            WALK_TO(obj, 0x8000, 0x6C00, obj->baseZ, 0x200);
-        }
-        else
-        {
-            obj->u.dx = 0;
-            WALK_TO(obj, 0x6800, 0x6C00, obj->baseZ, 0x200);
-        }
-        obj->state = oho_jee_round_arrive;
-        play_sound(0x81, -1);
-    }
+    OHO_JEE_HOP_DOWN(obj, 0x8000, 0x6800, oho_jee_round_arrive);
 }
 
 /* Runs along the sides of a diamond around the heroes; sway.step is the side. */
@@ -558,11 +538,7 @@ void oho_jee_round_begin(struct Actor *obj)
 
 void oho_jee_round_side_1(struct Actor *obj)
 {
-    if (--obj->timer <= 0)
-    {
-        effect_spawn_at(0x2122, BASE_PX(obj), obj);
-        obj->timer = 10;
-    }
+    TRAIL_EFFECT(obj, 0x2122, 10);
     if (obj->motionLeft == 0)
     {
         obj->work.sway.step = 1;
@@ -586,11 +562,7 @@ void oho_jee_round_side_1(struct Actor *obj)
 
 void oho_jee_round_side_2(struct Actor *obj)
 {
-    if (--obj->timer <= 0)
-    {
-        effect_spawn_at(0x2122, BASE_PX(obj), obj);
-        obj->timer = 10;
-    }
+    TRAIL_EFFECT(obj, 0x2122, 10);
     if (obj->motionLeft == 0)
     {
         obj->work.sway.step = 2;
@@ -621,11 +593,7 @@ void oho_jee_round_side_2(struct Actor *obj)
 
 void oho_jee_round_side_3(struct Actor *obj)
 {
-    if (--obj->timer <= 0)
-    {
-        effect_spawn_at(0x212B, BASE_PX(obj), obj);
-        obj->timer = 10;
-    }
+    TRAIL_EFFECT(obj, 0x212B, 10);
     if (obj->motionLeft == 0)
     {
         obj->work.sway.step = 3;
@@ -649,11 +617,7 @@ void oho_jee_round_side_3(struct Actor *obj)
 
 void oho_jee_round_side_4(struct Actor *obj)
 {
-    if (--obj->timer <= 0)
-    {
-        effect_spawn_at(0x212B, BASE_PX(obj), obj);
-        obj->timer = 10;
-    }
+    TRAIL_EFFECT(obj, 0x212B, 10);
     if (obj->motionLeft == 0)
     {
         if (--obj->work.sway.count > 0)
@@ -753,7 +717,7 @@ void oho_jee_round_set_off(struct Actor *obj)
     {
         play_sound(0xD2, -1);
         sprite_set_action(obj, 5, 0, 0);
-        obj->handler68 = actor_end_attack;
+        obj->onEnd = actor_end_attack;
         obj->touchFlags.bits.hitOnce = 0;
         obj->touchFlags.bits.skipHurt = 0;
         contact_list_add_enemy(obj);
@@ -834,7 +798,7 @@ void sister_hug_leap(struct Actor *obj)
         SISTER_ACTION(obj, 7);
         obj->touchFlags.bits.hitOnce = 1;
         obj->touchFlags.bits.skipHurt = 1;
-        obj->handler68 = actor_end_attack;
+        obj->onEnd = actor_end_attack;
         gEffectFollower = actor_spawn_hitbox(obj, 0x178E);
         obj->handlers[0] = sister_hug_touch;
         obj->work.sister.caught = 0;
@@ -872,9 +836,9 @@ void sister_hug_grab(struct Actor *obj)
         obj->state = sister_hug_home;
         return;
     }
-    if (obj->target->handler68 != NULL)
+    if (obj->target->onEnd != NULL)
     {
-        obj->target->handler68(obj->target);
+        obj->target->onEnd(obj->target);
     }
     target = obj->target;
     target->state = hero_held_wait;
@@ -982,27 +946,27 @@ void sister_roll_start(struct Actor *obj)
     obj->state = sister_roll_walk_off;
 }
 
+static inline u16 sister_ball_sprite(struct Actor *obj)
+{
+    if (obj->work.sister.hero == 0)
+    {
+        if (obj->work.sister.look == 0)
+            return 0x4126;
+        return 0x4128;
+    }
+    if (obj->work.sister.look == 0)
+        return 0x4127;
+    return 0x4129;
+}
+
 /* u.dx keeps the shadow for sister_roll_toss_hero. */
 void sister_roll_launch(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        register u32 action asm("r2");
-
         sprite_hide(obj->child->sprite);
         obj->child->flags.bits.attached = 0;
-        if (obj->work.sister.hero == 0)
-        {
-            if (obj->work.sister.look == 0)
-                action = 0x4126;
-            else
-                action = 0x4128;
-        }
-        else if (obj->work.sister.look == 0)
-            action = 0x4127;
-        else
-            action = 0x4129;
-        sprite_set_action(obj, 0, action, 0);
+        sprite_set_action(obj, 0, sister_ball_sprite(obj), 0);
         obj->posY = obj->target->part->homeY;
         obj->posZ += 0x3000;
         obj->dh = 0;
@@ -1215,9 +1179,9 @@ void jojora_freeze_strike(struct Actor *obj)
             return;
         }
         contact_list_remove(obj);
-        if (obj->target->handler68 != NULL)
+        if (obj->target->onEnd != NULL)
         {
-            obj->target->handler68(obj->target);
+            obj->target->onEnd(obj->target);
         }
         obj->target->state = hero_held_wait;
         sprite_set_action(obj, 6, 0, 0);
@@ -1230,7 +1194,7 @@ void jojora_freeze_strike(struct Actor *obj)
         companion->flags.bits.noShadow = 1;
         companion->state = jojora_ice_end;
         pass_hit_flags(companion, obj);
-        companion->handler68 = actor_end_attack;
+        companion->onEnd = actor_end_attack;
         share_attack(companion, obj);
         gEffectFollower = actor_spawn_hitbox(companion, 0x173E);
         companion->handlers[2] = NULL;
@@ -1286,7 +1250,7 @@ s32 sister_roll_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind
 
 s32 sister_roll_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    void (*callback)(struct Actor *) = obj->target->handler68;
+    void (*callback)(struct Actor *) = obj->target->onEnd;
 
     if (callback != NULL)
     {
@@ -1392,12 +1356,12 @@ u32 sister_hug(struct Actor *obj)
 
 void sister_init_look_1(struct Actor *obj)
 {
-    obj->handler54 = sister_add_half_1;
+    obj->onHit = sister_add_half_1;
 }
 
 void sister_init_look_0(struct Actor *obj)
 {
-    obj->handler54 = sister_add_half_0;
+    obj->onHit = sister_add_half_0;
 }
 
 void jojora_taunt_walk(struct Actor *obj)
@@ -1439,11 +1403,11 @@ void sister_hug_wind_up(struct Actor *obj)
     }
 }
 
-void sister_add_half_1(struct Actor *obj)
+static inline void sister_add_half(struct Actor *obj, u32 sprite)
 {
     struct Actor *child;
 
-    child = actor_spawn_child(obj, 0x4115, NULL);
+    child = actor_spawn_child(obj, sprite, NULL);
     child->flags.bits.noShadow = 1;
     child->flags.bits.attached = 1;
     child->drawDepth = obj->drawDepth + 1;
@@ -1451,17 +1415,15 @@ void sister_add_half_1(struct Actor *obj)
     obj->state = NULL;
 }
 
+void sister_add_half_1(struct Actor *obj)
+{
+    sister_add_half(obj, 0x4115);
+}
+
 /* A sister consists of two pictures, so that she can hold a hero between them. */
 void sister_add_half_0(struct Actor *obj)
 {
-    struct Actor *child;
-
-    child = actor_spawn_child(obj, 0x4113, NULL);
-    child->flags.bits.noShadow = 1;
-    child->flags.bits.attached = 1;
-    child->drawDepth = obj->drawDepth + 1;
-    sprite_set_action(obj, 0, 0, 0);
-    obj->state = NULL;
+    sister_add_half(obj, 0x4113);
 }
 
 void jojora_taunt_arrive(struct Actor *obj)

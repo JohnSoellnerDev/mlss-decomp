@@ -20,6 +20,7 @@
 #include "system/interwork_glue.h"
 #include "struct/task.h"
 #include "actor/actor_inline.h"
+#include "actor/actor_shot.h"
 
 /* At the top of the jump. */
 void rookie_jump_fire_breathe(struct Actor *obj)
@@ -57,9 +58,7 @@ void rookie_hammer_throw(struct Actor *obj)
         obj->child = child;
         obj_child_flags(obj, child, 1);
         child->state = trail_hammer_launch;
-        child->handler68 = actor_end_attack;
-        share_attack(child, obj);
-        contact_list_add_enemy(child);
+        SEND_SHOT(child, obj);
         child->handlers[2] = trail_hammer_hit_by_hammer;
         pass_work(child, obj);
         child->targetX = obj->baseX / 0x100 - 37;
@@ -95,7 +94,7 @@ void trail_hammer_spawn_next(struct Actor *obj)
         child->flags.bits.noShadow = 1;
         pass_hit_flags(child, obj);
         child->state = trail_hammer_launch;
-        child->handler68 = actor_end_attack;
+        child->onEnd = actor_end_attack;
         share_attack(child, obj);
         pass_work(child, obj);
         child->drawGroup = 0xFF;
@@ -161,9 +160,7 @@ void rookie_jump_hammer_throw(struct Actor *obj)
     obj->child = child;
     obj_child_flags(obj, child, 1);
     child->state = ghost_hammer_launch;
-    child->handler68 = actor_end_attack;
-    share_attack(child, obj);
-    contact_list_add_enemy(child);
+    SEND_SHOT(child, obj);
     child->handlers[2] = ghost_hammer_hit_by_hammer;
     pass_work(child, obj);
     child->drawGroup = 0xFF;
@@ -438,16 +435,7 @@ void rookie_hammer_end(struct Actor *obj)
 
 void trail_hammer_deflected(struct Actor *obj)
 {
-    s32 pos[3];
-
-    obj->posX = obj->baseX + obj->u.dx;
-    obj->posZ = obj->baseZ + obj->dh;
-    obj->dh -= 0x5E;
-    get_screen_pos(obj, pos);
-    if (pos[0] < -16 || pos[1] > 272)
-    {
-        actor_release(obj);
-    }
+    knocked_shot_fall(obj);
 }
 
 s32 trail_hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)

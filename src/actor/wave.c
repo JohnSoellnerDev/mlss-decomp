@@ -678,7 +678,7 @@ void popple_throw_release(struct Actor *obj)
         launched->targetZ = kind;
         launched->state = popple_item_fly;
         launched->attack = obj->attack;
-        launched->handler68 = actor_end_attack;
+        launched->onEnd = actor_end_attack;
         launched->touchFlags.bits.hitOnce = 1;
         launched->touchFlags.bits.skipHurt = 0;
         contact_list_add_enemy(launched);
@@ -1369,9 +1369,9 @@ s32 birdo_inhale_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kin
 s32 birdo_inhale_catch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0xD2);
-    if (obj->target->handler68 != NULL)
+    if (obj->target->onEnd != NULL)
     {
-        obj->target->handler68(obj->target);
+        obj->target->onEnd(obj->target);
     }
     obj->target->state = hero_inhaled_wait;
     sprite_hide(obj->target->sprite);

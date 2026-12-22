@@ -15,6 +15,7 @@
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_objects.h"
 #include "actor/actor_inline.h"
+#include "actor/actor_shot.h"
 #include "system/link_window.h"
 #include "actor/actor_motion.h"
 #include "globals.h"
@@ -37,9 +38,7 @@ void malibut_bubble_blow(struct Actor *obj)
             shot->sprite->scaleY = 0x80;
             obj->child = shot;
             obj_child_flags(obj, shot, 1);
-            shot->handler68 = actor_end_attack;
-            share_attack(shot, obj);
-            contact_list_add_enemy(shot);
+            SEND_SHOT(shot, obj);
             shot->handlers[1] = malibut_bubble_hit_by_jump;
         }
         else
@@ -51,9 +50,7 @@ void malibut_bubble_blow(struct Actor *obj)
             shot->sprite->scaleY = 0x100;
             obj->child = shot;
             obj_child_flags(obj, shot, 1);
-            shot->handler68 = actor_end_attack;
-            share_attack(shot, obj);
-            contact_list_add_enemy(shot);
+            SEND_SHOT(shot, obj);
             shot->handlers[2] = malibut_bubble_hit_by_hammer;
         }
         shot->drawGroup = obj->drawGroup;
@@ -100,9 +97,7 @@ void malibut_toss_throw(struct Actor *obj)
                            obj->baseZ / 0x100 + 0xF, obj->sprite->oam.bits.flipX, 1);
         obj->child = shot;
         obj_child_flags(obj, shot, 1);
-        shot->handler68 = actor_end_attack;
-        share_attack(shot, obj);
-        contact_list_add_enemy(shot);
+        SEND_SHOT(shot, obj);
         shot->handlers[2] = malibut_ball_hit_by_hammer;
         shot->drawGroup = obj->drawGroup;
 
@@ -364,9 +359,7 @@ void boomerang_bro_throw_release(struct Actor *obj)
                            obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
         obj->child = shot;
         obj_child_flags(obj, shot, 1);
-        shot->handler68 = actor_end_attack;
-        share_attack(shot, obj);
-        contact_list_add_enemy(shot);
+        SEND_SHOT(shot, obj);
         shot->drawGroup = obj->drawGroup;
         if (obj->work.aim.variant == 0)
         {
@@ -665,9 +658,7 @@ void oucher_glass_drop_release(struct Actor *obj)
                     obj->baseZ / 256 + 0x48, obj->sprite->oam.bits.flipX, 1);
     obj->child = child;
     obj_child_flags(obj, child, 2);
-    child->handler68 = actor_end_attack;
-    share_attack(child, obj);
-    contact_list_add_enemy(child);
+    SEND_SHOT(child, obj);
     child->handlers[2] = glass_drop_hit_by_hammer;
     child->targetX = child->baseX;
     child->targetZ = child->baseZ;
@@ -686,9 +677,7 @@ void oucher_glass_spout_release(struct Actor *obj)
                         obj->baseZ / 256, obj->sprite->oam.bits.flipX, 1);
     obj->child = child;
     obj_child_flags(obj, child, 1);
-    child->handler68 = actor_end_attack;
-    share_attack(child, obj);
-    contact_list_add_enemy(child);
+    SEND_SHOT(child, obj);
     child->timer = 8;
     child->state = glass_spout_rise;
     play_sound(0x8C, -1);

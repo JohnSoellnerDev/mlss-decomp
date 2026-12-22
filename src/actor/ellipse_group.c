@@ -580,7 +580,7 @@ void twin_orbs_fly_off(struct Actor *body)
     }
 }
 
-static inline void copy_sprite_unk4(struct Actor *body, struct Actor *head)
+static inline void copy_scale_x(struct Actor *body, struct Actor *head)
 {
     struct Sprite *bodySpr;
     struct Sprite *childSpr;
@@ -593,7 +593,7 @@ static inline void copy_sprite_unk4(struct Actor *body, struct Actor *head)
     bodySpr->scaleX = headSpr->scaleX;
 }
 
-static inline void copy_sprite_unk6(struct Actor *body, struct Actor *head)
+static inline void copy_scale_y(struct Actor *body, struct Actor *head)
 {
     struct Sprite *bodySpr;
     struct Sprite *childSpr;
@@ -651,8 +651,8 @@ void twin_orbs_follow(struct Actor *body)
     trig = gSineTable[((leader->targetX / 0x100) + 0x80) & 0xFF] / 0x40;
     body->posY = 0x6C00 - ((*radius * trig) / 0x100);
     body->posZ = leader->posZ;
-    copy_sprite_unk4(body, leader);
-    copy_sprite_unk6(body, leader);
+    copy_scale_x(body, leader);
+    copy_scale_y(body, leader);
 }
 
 s32 twin_orbs_touch(struct Actor *body, struct Actor *partner, s32 kind)

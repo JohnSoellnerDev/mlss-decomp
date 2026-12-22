@@ -462,9 +462,9 @@ s32 obj_link_to_partner(struct Actor *obj, struct Actor *partner, s32 kind)
     obj->jumpInit = 0x1B58;
     obj->work.vars[3] = 1;
     obj->state = NULL;
-    obj->handler54 = NULL;
+    obj->onHit = NULL;
     obj->part->body.state = obj_remove_target;
-    obj->part->body.handler54 = NULL;
+    obj->part->body.onHit = NULL;
     obj->part->enemyState = 1;
     sound_stop_song(0xD5);
     sound_stop_song(0x120);

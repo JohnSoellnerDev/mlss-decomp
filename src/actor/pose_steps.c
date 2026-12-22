@@ -14,6 +14,7 @@
 #include "gfx/sprite_list.h"
 #include "actor/actor_candidates.h"
 #include "actor/actor_inline.h"
+#include "actor/actor_shot.h"
 #include "actor/actor_motion.h"
 #include "battle/partner_contact.h"
 #include "system/ram_routines.h"
@@ -54,9 +55,7 @@ void sniper_bill_fire_shoot(struct Actor *obj)
                            obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
         obj->child = shot;
         obj_child_flags(obj, shot, 2);
-        shot->handler68 = actor_end_attack;
-        share_attack(shot, obj);
-        contact_list_add_enemy(shot);
+        SEND_SHOT(shot, obj);
         shot->handlers[1] = sniper_shot_hit_by_jump;
         shot->handlers[2] = sniper_shot_hit_by_jump;
         shot->drawGroup = obj->drawGroup;
@@ -98,7 +97,7 @@ void sniper_bill_fire_launch(struct Actor *obj)
         effect = actor_spawn(obj->part, 0x4131, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
         effect->flags.bits.noShadow = 1;
         pass_hit_flags(effect, obj);
-        effect->handler68 = actor_end_attack;
+        effect->onEnd = actor_end_attack;
         share_attack(effect, obj);
         effect->drawGroup = obj->drawGroup;
         effect->state = sniper_bill_flame_wait;
@@ -139,46 +138,35 @@ void sniper_bill_fire_fly(struct Actor *obj)
 }
 
 /* x speeds up, y follows the line. */
+#define SNIPER_SHOT_FLY(obj, accel)                                                      \
+    {                                                                                    \
+        s32 screen[3];                                                                   \
+        s32 lineDX = obj->work.line.x - obj->targetX;                                    \
+        s32 lineDY = obj->work.line.y - obj->targetY;                                    \
+                                                                                         \
+        obj->u.dx += accel;                                                              \
+        obj->posX -= obj->u.dx;                                                          \
+        obj->posY = (obj->posX - obj->work.line.x) * lineDY / lineDX + obj->work.line.y; \
+        get_screen_pos(obj, screen);                                                     \
+        if (++obj->timer > 0xB)                                                          \
+        {                                                                                \
+            obj->timer = 0;                                                              \
+            effect_spawn_at(0xE7A, BASE_PX(obj), obj);                                   \
+        }                                                                                \
+        if (screen[0] < -0x20)                                                           \
+        {                                                                                \
+            actor_release(obj);                                                          \
+        }                                                                                \
+    }
+
 void sniper_shot_fly_fast(struct Actor *obj)
 {
-    s32 screen[3];
-    s32 lineDX = obj->work.line.x - obj->targetX;
-    s32 lineDY = obj->work.line.y - obj->targetY;
-
-    obj->u.dx += 0xC;
-    obj->posX -= obj->u.dx;
-    obj->posY = (obj->posX - obj->work.line.x) * lineDY / lineDX + obj->work.line.y;
-    get_screen_pos(obj, screen);
-    if (++obj->timer > 0xB)
-    {
-        obj->timer = 0;
-        effect_spawn_at(0xE7A, BASE_PX(obj), obj);
-    }
-    if (screen[0] < -0x20)
-    {
-        actor_release(obj);
-    }
+    SNIPER_SHOT_FLY(obj, 0xC);
 }
 
 void sniper_shot_fly_slow(struct Actor *obj)
 {
-    s32 screen[3];
-    s32 lineDX = obj->work.line.x - obj->targetX;
-    s32 lineDY = obj->work.line.y - obj->targetY;
-
-    obj->u.dx += 4;
-    obj->posX -= obj->u.dx;
-    obj->posY = (obj->posX - obj->work.line.x) * lineDY / lineDX + obj->work.line.y;
-    get_screen_pos(obj, screen);
-    if (++obj->timer > 0xB)
-    {
-        obj->timer = 0;
-        effect_spawn_at(0xE7A, BASE_PX(obj), obj);
-    }
-    if (screen[0] < -0x20)
-    {
-        actor_release(obj);
-    }
+    SNIPER_SHOT_FLY(obj, 4);
 }
 
 s32 sniper_shot_hit_by_jump(struct Actor *obj, struct Actor *other, s32 kind)
@@ -320,7 +308,7 @@ void sniper_bill_fire_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        void (*onArrive)(struct Actor *) = obj->handler68;
+        void (*onArrive)(struct Actor *) = obj->onEnd;
 
         if (onArrive != NULL)
         {
@@ -399,9 +387,7 @@ void glurp_spit_shoot(struct Actor *obj)
         shot->flags.bits.noShadow = 1;
         pass_hit_flags(shot, obj);
         shot->state = glurp_spittle_start;
-        shot->handler68 = actor_end_attack;
-        share_attack(shot, obj);
-        contact_list_add_enemy(shot);
+        SEND_SHOT(shot, obj);
         shot->handlers[0] = glurp_spittle_touch;
         shot->handlers[1] = glurp_spittle_hit_by_jump;
         shot->drawGroup = obj->drawGroup;

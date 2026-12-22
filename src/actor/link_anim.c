@@ -21,6 +21,7 @@
 #include "system/mt19937.h"
 #include "globals.h"
 #include "actor/actor_inline.h"
+#include "actor/actor_shot.h"
 
 /* Which bolts fly over their hero; any other value: both strike the ground. */
 enum LightningPattern
@@ -537,9 +538,7 @@ void soul_dark_ball_throw(struct Actor *obj)
         child->showFlags.bits.shadow = 4;
         child->touchFlags.bits.hitOnce = 0;
         child->touchFlags.bits.skipHurt = 0;
-        child->handler68 = actor_end_attack;
-        share_attack(child, obj);
-        contact_list_add_enemy(child);
+        SEND_SHOT(child, obj);
         child->handlers[0] = dark_ball_touch;
         child->handlers[2] = dark_ball_hit_by_hammer;
         MOVE_TO(child, obj->target->part->homeX, obj->target->part->homeY, 0xC000, 0x200);
@@ -656,7 +655,7 @@ void soul_phantoms_send(struct Actor *obj)
             child->showFlags.bits.shadow = 1;
             child->touchFlags.bits.hitOnce = 0;
             child->touchFlags.bits.skipHurt = 0;
-            child->handler68 = actor_end_attack;
+            child->onEnd = actor_end_attack;
             share_attack(child, obj);
             child->drawGroup = obj->drawGroup;
             child->state = phantom_appear;
@@ -794,11 +793,7 @@ void phantom_fly_back(struct Actor *obj)
 {
     struct Actor *shooter;
 
-    if (--obj->timer <= 0)
-    {
-        effect_spawn_at(0x2A86, BASE_PX(obj), obj);
-        obj->timer = 8;
-    }
+    TRAIL_EFFECT(obj, 0x2A86, 8);
     obj->sprite->rotation += 0x1200;
     if (obj->motionLeft == 0)
     {
@@ -834,7 +829,7 @@ void soul_helper_call_send(struct Actor *obj)
         child->state = helper_take_shape;
         child->touchFlags.bits.hitOnce = 0;
         child->touchFlags.bits.skipHurt = 0;
-        child->handler68 = actor_end_attack;
+        child->onEnd = actor_end_attack;
         share_attack(child, obj);
         side = mt19937_next() & 1;
         gSoulHelperSpot = side;
@@ -913,9 +908,7 @@ void helper_shoot_add_shot(struct Actor *obj)
     MOVE_TO(child, destX, destY, 0, 0x400);
     child->touchFlags.bits.hitOnce = 0;
     child->touchFlags.bits.skipHurt = 0;
-    child->handler68 = actor_end_attack;
-    share_attack(child, obj);
-    contact_list_add_enemy(child);
+    SEND_SHOT(child, obj);
 }
 
 void soul_helper_strike_order(struct Actor *obj)

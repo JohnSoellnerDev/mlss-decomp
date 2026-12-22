@@ -784,7 +784,7 @@ void hero_ko_start(struct TaskNode *task)
 
     part_release(obj->part);
     obj->state = NULL;
-    obj->handler68 = NULL;
+    obj->onEnd = NULL;
     if (obj->part->id == PART_ID_MARIO)
     {
         sprite_set_action(obj, 1, SPRITE_MARIO_DOWN, 0);
@@ -871,7 +871,7 @@ void contact_check_hero(struct Actor *obj, struct Actor *part)
     if (frames == 0)
         return;
     if (owner != obj)
-        owner->handler54 = NULL;
+        owner->onHit = NULL;
     if (handlerIndex != 0 && handler != NULL)
     {
         if (handlerIndex != 1)
@@ -942,7 +942,7 @@ s32 contact_check_tool(struct Actor *obj, struct Actor *part)
             if (kind != 0)
             {
                 if (owner != obj)
-                    owner->handler54 = NULL;
+                    owner->onHit = NULL;
                 if (handler(owner, part, kind) == 0)
                 {
                     CONTACT_LIST_UNLINK(obj, prev, cur, next)

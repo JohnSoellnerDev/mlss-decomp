@@ -15,6 +15,7 @@
 #include "gfx/sprite_list.h"
 #include "actor/actor_candidates.h"
 #include "actor/actor_inline.h"
+#include "actor/actor_shot.h"
 #include "system/ram_routines.h"
 #include "globals.h"
 
@@ -48,9 +49,7 @@ void chuckolator_wave_release(struct Actor *obj)
         child->work.velocity.x = obj->work.velocity.x;
         child->touchFlags.bits.hitOnce = obj->touchFlags.bits.hitOnce;
         child->touchFlags.bits.skipHurt = 0;
-        child->handler68 = actor_end_attack;
-        share_attack(child, obj);
-        contact_list_add_enemy(child);
+        SEND_SHOT(child, obj);
         child->handlers[0] = chuckolator_wave_touch;
         child->handlers[2] = chuckolator_wave_hit_by_hammer;
         child->drawGroup = obj->drawGroup;
@@ -88,7 +87,7 @@ void chuckolator_wave_walk_home(struct Actor *obj)
             obj->child = child;
             child->showFlags.bits.shadow = 4;
             pass_hit_flags(child, obj);
-            child->handler68 = actor_end_attack;
+            child->onEnd = actor_end_attack;
             share_attack(child, obj);
             child->targetX = obj->baseX;
             child->drawGroup = obj->drawGroup;
@@ -136,7 +135,7 @@ void chuckolator_shoot_fire(struct Actor *obj)
         child->showFlags.bits.shadow = 2;
         child->touchFlags.bits.hitOnce = obj->touchFlags.bits.hitOnce;
         child->touchFlags.bits.skipHurt = 0;
-        child->handler68 = actor_end_attack;
+        child->onEnd = actor_end_attack;
         share_attack(child, obj);
         child->drawGroup = obj->drawGroup;
         contact_list_add_enemy(child);
@@ -167,11 +166,7 @@ void chuckolator_charge_approach(struct Actor *obj)
 
 void chuckolator_charge_walk(struct Actor *obj)
 {
-    if (--obj->timer <= 0)
-    {
-        effect_spawn_at(0xDB2, BASE_PX(obj), obj);
-        obj->timer = 0xA;
-    }
+    TRAIL_EFFECT(obj, 0xDB2, 0xA);
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x6C);
@@ -197,11 +192,7 @@ void chuckolator_charge_strike(struct Actor *obj)
 
 void chuckolator_charge_slide(struct Actor *obj)
 {
-    if (--obj->timer <= 0)
-    {
-        effect_spawn_at(0xDB2, BASE_PX(obj), obj);
-        obj->timer = 0xA;
-    }
+    TRAIL_EFFECT(obj, 0xDB2, 0xA);
     if (obj->motionLeft == 0)
     {
         obj->timer = 0x14;
@@ -245,11 +236,7 @@ s32 chuckolator_charge_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 
 void chuckolator_charge_walk_home(struct Actor *obj)
 {
-    if (--obj->timer <= 0)
-    {
-        effect_spawn_at(0xDBB, BASE_PX(obj), obj);
-        obj->timer = 0xA;
-    }
+    TRAIL_EFFECT(obj, 0xDBB, 0xA);
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 0, 0, 0);
@@ -477,9 +464,7 @@ void mom_piranha_fireball_spit(struct Actor *obj)
         obj->child = child;
         child->showFlags.bits.shadow = 6;
         pass_hit_flags(child, obj);
-        child->handler68 = actor_end_attack;
-        share_attack(child, obj);
-        contact_list_add_enemy(child);
+        SEND_SHOT(child, obj);
         child->handlers[0] = mom_fireball_touch;
         child->handlers[2] = mom_fireball_hit_by_hammer;
         MOVE_TO(child, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ + 0x8000,
@@ -579,7 +564,7 @@ void mom_piranha_lash_ready(struct Actor *obj)
         obj->child = child;
         child->flags.bits.noShadow = 1;
         pass_hit_flags(child, obj);
-        child->handler68 = actor_end_attack;
+        child->onEnd = actor_end_attack;
         share_attack(child, obj);
         child->drawDepth = obj->drawDepth + 1;
         obj->state = mom_piranha_lash_wind_up;

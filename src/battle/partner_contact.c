@@ -405,8 +405,8 @@ s32 enemy_attack_hit(struct Actor *enemy, struct Actor *target, s32 kind)
         target->part->status = 0;
         return 1;
     }
-    if (enemy->attack != NULL && (enemy->attack->flags8 & 0x80) != 0 && enemy->handler54 != NULL)
-        enemy->state = enemy->handler54;
+    if (enemy->attack != NULL && (enemy->attack->flags8 & 0x80) != 0 && enemy->onHit != NULL)
+        enemy->state = enemy->onHit;
     if (target->child != NULL)
         actor_release(target->child);
     if (target->handlers[0] != NULL)

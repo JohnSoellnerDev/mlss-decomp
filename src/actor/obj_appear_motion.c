@@ -60,19 +60,19 @@ struct ScreenFade
 /* An animated picture with a shadow below it. */
 struct ShadowSprite
 {
-    u32 unk00;
-    u32 unk04;
+    struct ListObj *prev;
+    struct ListObj *next;
     struct Sprite *sprite;
     struct Sprite *shadow;
     const u8 *frames; /* per frame: the record within the mode, bit 7 mirrors it */
     const u8 *recordBases; /* first record of each mode */
-    void *unk18;
+    void *script; /* never set */
     s8 mode;
     s8 shownMode; /* the mode and frame the sprite shows */
     u16 framePos; /* 8.8 */
     u16 shownFramePos;
-    u8 unk22;
-    u8 unk23;
+    u8 running; /* the script */
+    u8 standing; /* it shows mode 0 */
     u8 baseDepth;
     u8 filler25[0x28 - 0x25];
     s32 x; /* 24.8 */
@@ -366,7 +366,7 @@ void shadow_sprite_update_frame(struct ShadowSprite *self)
                                     self->callbackArg);
                     self->sprite->oam.flip.x = mirror;
                     if (self->mode == 0)
-                        self->unk23 = 1;
+                        self->standing = 1;
                 }
             }
             self->shownMode = self->mode;
@@ -524,11 +524,11 @@ void node_list_init(struct ObjList *list)
 
 u32 shadow_sprite_is_idle(struct ShadowSprite *self)
 {
-    if (self->unk18 == NULL)
+    if (self->script == NULL)
     {
         return 1;
     }
-    if (self->unk22 == 0)
+    if (self->running == 0)
     {
         return 1;
     }
@@ -681,13 +681,13 @@ void shadow_sprite_create_shadow(struct ShadowSprite *self, u32 bank, u32 index,
 
 void shadow_sprite_clear(struct ShadowSprite *self)
 {
-    self->unk00 = 0;
-    self->unk04 = 0;
+    self->prev = NULL;
+    self->next = NULL;
     self->sprite = NULL;
     self->shadow = NULL;
     self->frames = gShadowSpriteFrames;
     self->recordBases = gShadowSpriteRecordBases;
-    self->unk18 = NULL;
+    self->script = NULL;
     self->shownFramePos = 0;
     self->framePos = 0;
     self->shownMode = -1;
@@ -697,8 +697,8 @@ void shadow_sprite_clear(struct ShadowSprite *self)
     self->y = 0;
     self->z = 0;
     self->height = 0;
-    self->unk22 = 0;
-    self->unk23 = 0;
+    self->running = 0;
+    self->standing = 0;
 }
 
 void shadow_sprite_destroy(struct ShadowSprite *self, u32 flags)

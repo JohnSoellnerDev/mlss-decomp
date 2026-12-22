@@ -71,9 +71,9 @@ u32 shell_start_bouncing(struct Actor *self)
     self->work.vars[3] = 0;
     target = self->target;
     attack = self->attack;
-    if (self->handler68 != NULL)
+    if (self->onEnd != NULL)
     {
-        self->handler68(self);
+        self->onEnd(self);
     }
     self->target = target;
     self->attack = attack;

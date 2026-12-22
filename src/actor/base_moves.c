@@ -15,6 +15,7 @@
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
 #include "actor/actor_inline.h"
+#include "actor/actor_shot.h"
 
 /* The numbers of the leap: [0] Cheep Cheep, [1] Puffer-Cheep */
 struct CheepLeapParams
@@ -450,9 +451,7 @@ void piranha_plant_spit_shoot(struct Actor *obj)
         }
         obj->child = shot;
         obj_child_flags(obj, shot, 1);
-        shot->handler68 = actor_end_attack;
-        share_attack(shot, obj);
-        contact_list_add_enemy(shot);
+        SEND_SHOT(shot, obj);
         shot->handlers[1] = NULL;
         shot->handlers[2] = NULL;
         shot->handlers[3] = NULL;
@@ -512,9 +511,7 @@ void piranha_plant_sow_spit(struct Actor *obj)
                             obj->baseZ / 0x100 + 0x18, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
-        child->handler68 = actor_end_attack;
-        share_attack(child, obj);
-        contact_list_add_enemy(child);
+        SEND_SHOT(child, obj);
         child->handlers[1] = NULL;
         child->handlers[2] = NULL;
         child->handlers[3] = NULL;
@@ -572,7 +569,7 @@ void piranha_plant_sow_grow(struct Actor *obj)
         sprite_set_action(spawned, 0xC, 0, 0);
         obj->child = spawned;
         obj_child_flags(obj, spawned, 1);
-        spawned->handler68 = actor_end_attack;
+        spawned->onEnd = actor_end_attack;
         spawned->target = obj->target;
         spawned->attack = NULL;
         obj->timer = 1;

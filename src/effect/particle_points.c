@@ -553,9 +553,9 @@ s32 popple_steal_touch(struct Actor *obj, struct Actor *hit, s32 kind)
     {
         obj->part->enemyState = STOLEN_NOTHING;
     }
-    if (obj->target->handler68 != NULL)
+    if (obj->target->onEnd != NULL)
     {
-        obj->target->handler68(obj->target);
+        obj->target->onEnd(obj->target);
     }
     hit->state = hero_robbed_sink;
     return 1;
@@ -686,7 +686,7 @@ void popple_throw_item_release(struct Actor *obj)
             item->showFlags.bits.shadow = 0;
             pass_hit_flags(item, obj);
             item->state = thrown_item_start;
-            item->handler68 = actor_end_attack;
+            item->onEnd = actor_end_attack;
             item->attack = obj->attack;
             item->target = obj->target;
             contact_list_add_enemy(item);

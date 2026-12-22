@@ -75,6 +75,16 @@ static inline void get_screen_pos(const struct Actor *obj, s32 *screen)
     world_to_screen(&screen[0], &screen[1], &screen[2], 0);
 }
 
+/* An effect at its feet every few frames, the dust or the smoke of its way */
+#define TRAIL_EFFECT(obj, effect, frames)               \
+    {                                                   \
+        if (--(obj)->timer <= 0)                        \
+        {                                               \
+            effect_spawn_at(effect, BASE_PX(obj), obj); \
+            (obj)->timer = frames;                      \
+        }                                               \
+    }
+
 /* Plays an action over and over, or once and stays on its last picture */
 #define PLAY_LOOP(obj, action)                      \
     {                                               \

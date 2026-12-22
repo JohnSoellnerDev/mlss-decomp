@@ -20,6 +20,7 @@
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
 #include "actor/actor_inline.h"
+#include "actor/actor_shot.h"
 
 u32 unused_dash(struct Actor *obj)
 {
@@ -90,7 +91,7 @@ void piranha_bean_spit_release(struct Actor *obj)
         obj->child = shot;
         shot->showFlags.bits.shadow = 1;
         pass_hit_flags(shot, obj);
-        shot->handler68 = actor_end_attack;
+        shot->onEnd = actor_end_attack;
         shot->attack = obj->attack;
         shot->target = obj->target;
         shot->target->mode.bits.hurt = 0;
@@ -125,9 +126,7 @@ void piranha_bean_boomerang_release(struct Actor *obj)
         obj->child = shot;
         shot->showFlags.bits.shadow = 1;
         pass_hit_flags(shot, obj);
-        shot->handler68 = actor_end_attack;
-        share_attack(shot, obj);
-        contact_list_add_enemy(shot);
+        SEND_SHOT(shot, obj);
         for (i = 1; i < 4; i++)
             shot->handlers[i] = NULL;
         shot->drawGroup = 3;
@@ -364,9 +363,7 @@ void chomp_bro_throw_release(struct Actor *obj)
         obj->child = shot;
         shot->showFlags.bits.shadow = 1;
         pass_hit_flags(shot, obj);
-        shot->handler68 = actor_end_attack;
-        share_attack(shot, obj);
-        contact_list_add_enemy(shot);
+        SEND_SHOT(shot, obj);
         shot->handlers[1] = thrown_chomp_hit;
         shot->handlers[2] = thrown_chomp_hit;
         shot->drawGroup = obj->drawGroup;
