@@ -370,18 +370,14 @@ void front_bro_set_heading(struct Room *obj, u8 dir)
 /* Steers the bro in front with the d-pad. A swimming one goes on drifting for a while without it. */
 void front_bro_steer(struct Room *obj, struct KeyRecord *keys)
 {
-    u32 zero;
     u32 dpad;
     s32 dir;
-    u16 old;
-    s32 offX;
 
     if (obj->entering)
         return;
     if (obj->front->moveMode != 0)
         return;
-    /* zero: busy, which is clear inside this block */
-    if (obj->phase == ROOM_PLAY && (zero = FIELD_OBJ_BYTE(obj->front, 0x351) & 0x40) == 0 && keys != NULL)
+    if (obj->phase == ROOM_PLAY && !obj->front->u.bro.busy && keys != NULL)
     {
         dpad = (keys->held & DPAD_ANY) >> 4;
         dir = gDpadHeadingTable[dpad];
@@ -394,31 +390,27 @@ void front_bro_steer(struct Room *obj, struct KeyRecord *keys)
         {
             obj->front->speedX = obj->front->u.bro.prevSpeedX;
             obj->front->speedY = obj->front->u.bro.prevSpeedY;
-            old = obj->front->speedX;
-            offX = obj->front->speedX;
-            if (offX > 0)
+            if (obj->front->speedX > 0)
             {
-                obj->front->speedX = old - 8;
+                obj->front->speedX -= 8;
                 if (obj->front->speedX < 0)
-                    obj->front->speedX = zero;
+                    obj->front->speedX = 0;
             }
-            else if (offX < 0)
+            else if (obj->front->speedX < 0)
             {
-                obj->front->speedX = old + 8;
+                obj->front->speedX += 8;
                 if (obj->front->speedX > 0)
-                    obj->front->speedX = zero;
+                    obj->front->speedX = 0;
             }
-            old = obj->front->speedY;
-            dir = obj->front->speedY;
-            if (dir > 0)
+            if (obj->front->speedY > 0)
             {
-                obj->front->speedY = old - 8;
+                obj->front->speedY -= 8;
                 if (obj->front->speedY < 0)
                     obj->front->speedY = 0;
             }
-            else if (dir < 0)
+            else if (obj->front->speedY < 0)
             {
-                obj->front->speedY = old + 8;
+                obj->front->speedY += 8;
                 if (obj->front->speedY > 0)
                     obj->front->speedY = 0;
             }
@@ -429,8 +421,8 @@ void front_bro_steer(struct Room *obj, struct KeyRecord *keys)
         }
         else
         {
-            obj->front->speedX = zero;
-            obj->front->speedY = zero;
+            obj->front->speedX = 0;
+            obj->front->speedY = 0;
         }
         return;
     }

@@ -318,7 +318,6 @@ void room_run_triggers(struct Task *task)
     struct FieldObj *ent;
     u32 n;
     u8 flag;
-    u32 f;
 
     obj = (struct Room *)task->parent;
     if (!obj->inTransition)
@@ -520,10 +519,8 @@ void room_run_triggers(struct Task *task)
                                     mode = BATTLE_START_TOUCH;
                             }
                             flag = 0;
-                            f = ROOM_BYTE(obj, 0x208);
-
-                            if (!(f & 0x10))
-                                flag = -(unit->index ^ ((f << 29) >> 31)) >> 31;
+                            if (!obj->together)
+                                flag = (u32) - (unit->index ^ obj->leader) >> 31; /* not the leader */
                             obj_reset_sprites_and_state(obj, mode, unit, ent, flag);
                             obj->front->speedX = obj->front->speedY = 0;
                             if (obj->back != NULL)

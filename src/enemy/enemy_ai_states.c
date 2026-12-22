@@ -143,7 +143,7 @@ void parabeanie_dive(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
         if (--ai->waitTimer == 0)
         {
             enemy_start_move_xyz(enemy, bro->posX + (bro->speedX << 4), bro->posY + (bro->speedY << 4),
-                                 bro->posZ + bro->zOffset, *(rec->leapSpeed + ai->index), (u8)0);
+                                 bro->posZ + bro->zOffset, *(rec->leapSpeed + ai->index), MOVE_ABSOLUTE);
             ai->homeX = enemy->posX;
             ai->homeY = enemy->posY;
             ai->homeZ = enemy->posZ;
@@ -273,7 +273,7 @@ void tanoomba_start_chase(struct Room *room, struct FieldObj *enemy, EnemyFn *ha
     sprite_set_anim(enemy->sprite, 3, -1, NULL, 0);
     sprite_step_anim(enemy->sprite);
     speed = *(rec->walkSpeed + ai->index);
-    enemy_start_move(enemy, bro->posX, bro->posY, speed, (u8)0);
+    enemy_start_move(enemy, bro->posX, bro->posY, speed, MOVE_ABSOLUTE);
     ai->homeX = enemy->posX;
     ai->homeY = enemy->posY;
     ai->homeZ = enemy->posZ;
@@ -369,7 +369,6 @@ void tanoomba_start_return(struct Room *room, struct FieldObj *enemy, EnemyFn *h
     struct FieldObjAi *home = &enemy->ai;
     const struct TanoombaParams *rec = enemy->ai.rec;
     u16 speed;
-    u8 zero = 0;
 
     enemy->state = 4;
     enemy->sprite->animSpeed = *(rec->homeAnimSpeed + enemy->ai.index);
@@ -377,7 +376,7 @@ void tanoomba_start_return(struct Room *room, struct FieldObj *enemy, EnemyFn *h
     /* eight-way facing towards home, -1 when already there */
     obj_set_dir_anim(enemy, DIV(vector_dir8(home->homeX - enemy->posX, home->homeY - enemy->posY), 2), 0);
     speed = *(rec->homeSpeed + home->index);
-    enemy_start_move(enemy, home->homeX, home->homeY, speed, zero);
+    enemy_start_move(enemy, home->homeX, home->homeY, speed, MOVE_ABSOLUTE);
     *handler = tanoomba_return;
 }
 
@@ -538,7 +537,6 @@ void bob_omb_notice(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
  * still in its home, else it goes back. */
 void bob_omb_charge(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
-    u8 zero = 0;
     struct FieldObjAi *home = &enemy->ai;
     const struct BobOmbParams *rec = enemy->ai.rec;
     s16 box[8];
@@ -565,7 +563,8 @@ void bob_omb_charge(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
         enemy->dir = vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY);
         obj_set_dir_anim(enemy, DIV(enemy->dir, 2), 0);
         speed = *(rec->chargeSpeed + home->index);
-        enemy_start_move(enemy, bro->posX + bro->speedX * 20, bro->posY + bro->speedY * 20, speed, zero);
+        enemy_start_move(enemy, bro->posX + bro->speedX * 20, bro->posY + bro->speedY * 20, speed,
+                         MOVE_ABSOLUTE);
         return;
     }
     if (!enemy_move_step_5(enemy))
@@ -616,7 +615,6 @@ void bob_omb_start_return(struct Room *room, struct FieldObj *enemy, EnemyFn *ha
     struct FieldObjAi *home = &enemy->ai;
     const struct BobOmbParams *rec = enemy->ai.rec;
     u16 speed;
-    u8 zero = 0;
 
     enemy->state = 4;
     enemy->sprite->animSpeed = *(rec->homeAnimSpeed + enemy->ai.index);
@@ -624,7 +622,7 @@ void bob_omb_start_return(struct Room *room, struct FieldObj *enemy, EnemyFn *ha
     /* eight-way facing towards home, -1 when already there */
     obj_set_dir_anim(enemy, DIV(vector_dir8(home->homeX - enemy->posX, home->homeY - enemy->posY), 2), 0);
     speed = *(rec->homeSpeed + home->index);
-    enemy_start_move(enemy, home->homeX, home->homeY, speed, zero);
+    enemy_start_move(enemy, home->homeX, home->homeY, speed, MOVE_ABSOLUTE);
     *handler = bob_omb_return;
 }
 
@@ -985,7 +983,8 @@ void troopea_start_dash(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     enemy->ai.homeX = enemy->posX;
     enemy->ai.homeY = enemy->posY;
     speed = *(((const struct TroopeaParams *)ai->rec)->dashSpeed + ai->index);
-    enemy_start_move(enemy, bro->posX + (bro->speedX << 4), bro->posY + (bro->speedY << 4), speed, (u8)0);
+    enemy_start_move(enemy, bro->posX + (bro->speedX << 4), bro->posY + (bro->speedY << 4), speed,
+                     MOVE_ABSOLUTE);
     *handler = troopea_dash;
 }
 
@@ -1569,7 +1568,7 @@ void chuck_guy_start_throw(struct Room *room, struct FieldObj *enemy, EnemyFn *h
 /* Throws the body: it flies over the bro to the point as far behind them as the Chuck Guy is in front. */
 void chuck_guy_throw(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
-    u8 zero = 0;
+    u8 relative = FALSE;
     struct FieldObjAi *aiState = &enemy->ai;
     const struct ChuckGuyParams *rec = enemy->ai.rec;
     struct FieldObj *body = enemy->u.enemy.body;
@@ -1597,7 +1596,7 @@ void chuck_guy_throw(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
     speed = *(rec->chaseSpeed + aiState->index);
     dx = mirrorX - enemy->posX;
     dy = mirrorY - enemy->posY;
-    enemy_start_move_xyz(body, mirrorX, mirrorY, zTarget, speed, zero);
+    enemy_start_move_xyz(body, mirrorX, mirrorY, zTarget, speed, relative);
     absDx = dx;
     if (absDx < 0)
     {
@@ -2329,14 +2328,13 @@ void virus_start_leap(struct Room *room, struct FieldObj *enemy, EnemyFn *handle
     struct FieldObjAi *ai = &enemy->ai;
     const struct VirusParams *rec = enemy->ai.rec;
     struct FieldObj *bro;
-    u8 zero = 0;
     u16 speed;
     u8 height;
 
     bro = enemy_target_bro(room);
     speed = *(rec->leapSpeed + ai->index);
     /* the member's position 6 frames ahead */
-    enemy_start_move(enemy, bro->posX + bro->speedX * 6, bro->posY + bro->speedY * 6, speed, zero);
+    enemy_start_move(enemy, bro->posX + bro->speedX * 6, bro->posY + bro->speedY * 6, speed, MOVE_ABSOLUTE);
     height = *(rec->leapHeight + ai->index);
     enemy_start_leap_z(enemy, enemy->posZ + enemy->zOffset + (height << 8), speed, 0, 0);
     enemy->state = 0;
@@ -2402,8 +2400,8 @@ void virus_landed_wait(struct Room *room, struct FieldObj *enemy, EnemyFn *handl
             speed = *(rec->homeSpeed + enemy_mood(enemy));
             enemy->sprite->animSpeed = *(rec->homeAnimSpeed + enemy_mood(enemy));
             enemy->state = 3;
-            virus_start_move(enemy, enemy->ai.homeX, enemy->ai.homeY, enemy->posZ, speed, (u8)0, handler,
-                             enemy_wait);
+            virus_start_move(enemy, enemy->ai.homeX, enemy->ai.homeY, enemy->posZ, speed, MOVE_ABSOLUTE,
+                             handler, enemy_wait);
             handler[3] = virus_start_wander;
         }
     }
@@ -2922,7 +2920,6 @@ void anuboo_throw(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
     struct FieldObj *body = enemy->u.enemy.body;
     const struct AnubooParams *rec = enemy->ai.rec;
     struct FieldObj *bro;
-    u8 zero = 0;
     u8 cell;
     u16 spd;
     s32 ax;
@@ -2984,7 +2981,7 @@ void anuboo_throw(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
     obj_set_dir_anim(enemy, cell + 8, 0);
     body->state = 1;
     spd = *(rec->throwSpeed + ai->index);
-    enemy_start_move(body, bro->posX, bro->posY, spd, zero);
+    enemy_start_move(body, bro->posX, bro->posY, spd, MOVE_ABSOLUTE);
 
     if (cell == 0)
     {
@@ -3216,11 +3213,10 @@ void gritty_goomba_start_leap(struct Room *room, struct FieldObj *enemy, EnemyFn
     const struct GrittyGoombaParams *rec = enemy->ai.rec;
     struct FieldObj *bro;
     u16 speed;
-    u8 zero = 0;
 
     bro = enemy_target_bro(room);
     speed = *(rec->leapSpeed + RANDOM(4));
-    enemy_start_move(enemy, bro->posX, bro->posY, speed, zero);
+    enemy_start_move(enemy, bro->posX, bro->posY, speed, MOVE_ABSOLUTE);
     ai->homeX = enemy->posX;
     ai->homeY = enemy->posY;
     *handler = gritty_goomba_leap;
@@ -3272,7 +3268,7 @@ void gritty_goomba_start_return(struct Room *room, struct FieldObj *enemy, Enemy
 {
     const struct GrittyGoombaParams *rec = enemy->ai.rec;
     u16 speed = *(rec->homeSpeed + RANDOM(4));
-    enemy_start_move(enemy, enemy->ai.homeX, enemy->ai.homeY, speed, (u8)0);
+    enemy_start_move(enemy, enemy->ai.homeX, enemy->ai.homeY, speed, MOVE_ABSOLUTE);
     *handler = gritty_goomba_return;
 }
 
@@ -3514,7 +3510,6 @@ void cheep_cheep_start_chase(struct Room *room, struct FieldObj *enemy, EnemyFn 
     struct FieldObjAi *ai;
     const struct CheepCheepParams *rec;
     struct FieldObj *bro;
-    u8 zero;
     u16 speed;
 
     ai = &enemy->ai;
@@ -3523,7 +3518,7 @@ void cheep_cheep_start_chase(struct Room *room, struct FieldObj *enemy, EnemyFn 
     enemy->heading = vector_heading(bro->posX - enemy->posX, bro->posY - enemy->posY);
     enemy->sprite->animSpeed = *(rec->chaseAnimSpeed + ai->index);
     speed = *(rec->chaseSpeed + ai->index);
-    enemy_start_move(enemy, bro->posX, bro->posY, speed, zero = 0);
+    enemy_start_move(enemy, bro->posX, bro->posY, speed, MOVE_ABSOLUTE);
     ai->waitTimer = *(rec->chaseTime + ai->index);
     *handler = cheep_cheep_chase;
 }
@@ -3559,11 +3554,10 @@ void cheep_cheep_start_hop(struct Room *room, struct FieldObj *enemy, EnemyFn *h
     struct FieldObj *bro;
     u16 speed;
     u8 kind;
-    u8 zero = 0;
 
     bro = enemy_target_bro(room);
     speed = *(rec->hopSpeed + ai->index);
-    enemy_start_move(enemy, bro->posX, bro->posY, speed, zero);
+    enemy_start_move(enemy, bro->posX, bro->posY, speed, MOVE_ABSOLUTE);
     kind = *(rec->hopHeight + ai->index);
     enemy_start_leap_z(enemy, enemy->posZ + enemy->zOffset + (kind << 8), speed, 0, 0);
     kind = DIV(speed_dir8(&enemy->speedX, &enemy->speedY), 2);
@@ -3585,11 +3579,10 @@ void cheep_cheep_start_return(struct Room *room, struct FieldObj *enemy, EnemyFn
     const struct CheepCheepParams *rec = enemy->ai.rec;
     s32 dx = enemy->ai.homeX - enemy->posX;
     u16 speed;
-    u8 zero;
 
     enemy->heading = vector_heading(dx, enemy->ai.homeY - enemy->posY);
     speed = *(rec->homeSpeed + ai->index);
-    enemy_start_move_xyz(enemy, ai->homeX, ai->homeY, ai->homeZ + ai->homeZOffset, speed, zero = 0);
+    enemy_start_move_xyz(enemy, ai->homeX, ai->homeY, ai->homeZ + ai->homeZOffset, speed, MOVE_ABSOLUTE);
     enemy->state = 4;
     enemy->sprite->animSpeed = rec->homeAnimSpeed[0];
     *handler = cheep_cheep_return;
@@ -3796,7 +3789,7 @@ void starkiss_release_star(struct Room *room, struct FieldObj *enemy, EnemyFn *h
    enemy waits and settles. */
 void starkiss_swing_star(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
-    u8 zero = 0;
+    u8 relative = FALSE;
     struct FieldObjAi *ai = &enemy->ai;
     const struct StarkissParams *rec = enemy->ai.rec;
     struct FieldObjWander *wander = &enemy->ai.params.wander;
@@ -3876,7 +3869,7 @@ void starkiss_swing_star(struct Room *room, struct FieldObj *enemy, EnemyFn *han
             body->stretchXStep = 0xC0;
             body->stretchYStep = 0x140;
         }
-        enemy_start_move_xyz(body, bro->posX, bro->posY, targetZ, speed, zero);
+        enemy_start_move_xyz(body, bro->posX, bro->posY, targetZ, speed, relative);
 
         /* move the centre along, then place the body on the ellipse around it */
         body->moveStepX = body->speedX;

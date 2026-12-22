@@ -1824,11 +1824,11 @@ static inline void set_target_xy(struct FieldObj *enemy, s32 x, s32 y)
 
 /* Starts a move to (x, y), relative to the enemy if `relative`, with `speed` along the way; enemy_move_step_1
  * and its copies run it. */
-void enemy_start_move(struct FieldObj *enemy, s32 x, s32 y, s32 speed, SlotFlagArg zero)
+void enemy_start_move(struct FieldObj *enemy, s32 x, s32 y, s32 speed, SlotFlagArg relative)
 {
     s32 frames;
 
-    if (zero.value != 0)
+    if (relative.value != 0)
     {
         x += enemy->posX;
         y += enemy->posY;
@@ -2078,34 +2078,34 @@ s8 enemy_wander_to(struct Room *room, struct FieldObj *enemy, struct FieldObj *o
                 {
                     if (code & COLLIDE_DIR_POS_X)
                     {
-                        enemy_start_move(enemy, dist, 0, speed, (u8)1);
+                        enemy_start_move(enemy, dist, 0, speed, MOVE_RELATIVE);
                         code = 2;
                     }
                     else
                     {
-                        enemy_start_move(enemy, -dist, 0, speed, (u8)1);
+                        enemy_start_move(enemy, -dist, 0, speed, MOVE_RELATIVE);
                         code = 0;
                     }
                 }
                 else if (code & COLLIDE_DIR_POS_Y)
                 {
-                    enemy_start_move(enemy, 0, dist, speed, (u8)1);
+                    enemy_start_move(enemy, 0, dist, speed, MOVE_RELATIVE);
                     code = 1;
                 }
                 else
                 {
-                    enemy_start_move(enemy, 0, -dist, speed, (u8)1);
+                    enemy_start_move(enemy, 0, -dist, speed, MOVE_RELATIVE);
                     code = 3;
                 }
             }
             else if (code & COLLIDE_DIR_POS_X)
             {
-                enemy_start_move(enemy, dist, 0, speed, (u8)1);
+                enemy_start_move(enemy, dist, 0, speed, MOVE_RELATIVE);
                 code = 2;
             }
             else
             {
-                enemy_start_move(enemy, -dist, 0, speed, (u8)1);
+                enemy_start_move(enemy, -dist, 0, speed, MOVE_RELATIVE);
                 code = 0;
             }
         }
@@ -2113,12 +2113,12 @@ s8 enemy_wander_to(struct Room *room, struct FieldObj *enemy, struct FieldObj *o
         {
             if (code & COLLIDE_DIR_POS_Y)
             {
-                enemy_start_move(enemy, 0, dist, speed, (u8)1);
+                enemy_start_move(enemy, 0, dist, speed, MOVE_RELATIVE);
                 code = 1;
             }
             else
             {
-                enemy_start_move(enemy, 0, -dist, speed, (u8)1);
+                enemy_start_move(enemy, 0, -dist, speed, MOVE_RELATIVE);
                 code = 3;
             }
         }
@@ -2152,12 +2152,12 @@ s8 enemy_wander_to_diagonal(struct Room *room, struct FieldObj *enemy, struct Fi
         {
             if (code & COLLIDE_DIR_NEG_Y)
             {
-                enemy_start_move(enemy, dist, -dist, speed, (u8)1);
+                enemy_start_move(enemy, dist, -dist, speed, MOVE_RELATIVE);
                 code = 0;
             }
             else if (code & COLLIDE_DIR_POS_Y)
             {
-                enemy_start_move(enemy, dist, dist, speed, (u8)1);
+                enemy_start_move(enemy, dist, dist, speed, MOVE_RELATIVE);
                 code = 1;
             }
         }
@@ -2165,12 +2165,12 @@ s8 enemy_wander_to_diagonal(struct Room *room, struct FieldObj *enemy, struct Fi
         {
             if (code & COLLIDE_DIR_NEG_Y)
             {
-                enemy_start_move(enemy, -dist, -dist, speed, (u8)1);
+                enemy_start_move(enemy, -dist, -dist, speed, MOVE_RELATIVE);
                 code = 3;
             }
             else if (code & COLLIDE_DIR_POS_Y)
             {
-                enemy_start_move(enemy, -dist, dist, speed, (u8)1);
+                enemy_start_move(enemy, -dist, dist, speed, MOVE_RELATIVE);
                 code = 2;
             }
         }
@@ -2377,7 +2377,7 @@ void enemy_start_rush(struct Room *room, struct FieldObj *enemy, EnemyFn *handle
     struct FieldObj *bro = room->front;
 
     enemy->heading = vector_heading(bro->posX - enemy->posX, bro->posY - enemy->posY);
-    enemy_start_move(enemy, bro->posX, bro->posY, enemy->moveSpeed, (u8)0);
+    enemy_start_move(enemy, bro->posX, bro->posY, enemy->moveSpeed, MOVE_ABSOLUTE);
     behavior->homeX = enemy->posX;
     behavior->homeY = enemy->posY;
     enemy->state = 3;
@@ -4334,7 +4334,6 @@ void troopea_start_return(struct Room *room, struct FieldObj *enemy, EnemyFn *ha
     struct FieldObjAi *ai = &enemy->ai;
     const struct TroopeaParams *rec = enemy->ai.rec;
     u32 speed;
-    u8 zero = 0;
 
     enemy->heading = vector_heading(enemy->ai.homeX - enemy->posX, enemy->ai.homeY - enemy->posY);
     enemy->sprite->animSpeed = *(rec->homeAnimSpeed + ai->index);
@@ -4342,7 +4341,7 @@ void troopea_start_return(struct Room *room, struct FieldObj *enemy, EnemyFn *ha
     enemy->sprite->flags.bits.mode = ANIM_LOOP;
     obj_set_dir_anim(enemy, DIV(vector_dir8(ai->homeX - enemy->posX, ai->homeY - enemy->posY), 2), 0);
     speed = *(rec->homeSpeed + ai->index);
-    enemy_start_move(enemy, ai->homeX, ai->homeY, speed, zero);
+    enemy_start_move(enemy, ai->homeX, ai->homeY, speed, MOVE_ABSOLUTE);
     *handler = troopea_return;
 }
 
@@ -4470,7 +4469,7 @@ void paratroopea_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
 // axis, sets the jump cell and animation speed, and remembers where the jump started.
 void paratroopea_start_rise(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
-    u8 one = 1;
+    u8 relative = TRUE;
     struct FieldObjAi *ai = &enemy->ai;
     const struct ParatroopeaParams *rec = enemy->ai.rec;
     struct FieldObj *bro;
@@ -4501,7 +4500,7 @@ void paratroopea_start_rise(struct Room *room, struct FieldObj *enemy, EnemyFn *
     }
 
     enemy_start_move_xyz(enemy, 0, 0, jumpDz,
-                         *(((const struct ParatroopeaParams *)ai->rec)->riseSpeed + ai->index), one);
+                         *(((const struct ParatroopeaParams *)ai->rec)->riseSpeed + ai->index), relative);
 
     dx = bro->posX - enemy->posX;
     absDx = dx;
@@ -4976,7 +4975,7 @@ void paratroopea_start_fall(struct Room *room, struct FieldObj *enemy, EnemyFn *
 /* Climbs to three cells above the floor. */
 void paratroopea_start_climb(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
-    u8 zero = 0;
+    u8 relative = FALSE;
     s32 floorH;
     s32 layerTop;
     s32 upperFloorH;
@@ -4992,7 +4991,7 @@ void paratroopea_start_climb(struct Room *room, struct FieldObj *enemy, EnemyFn 
     pick = RANDOM(4);
     rec = enemy->ai.rec;
     speed = *(rec->climbSpeed + pick);
-    enemy_start_move_xyz(enemy, enemy->posX, enemy->posY, floorH + 0x3000, speed, zero);
+    enemy_start_move_xyz(enemy, enemy->posX, enemy->posY, floorH + 0x3000, speed, relative);
     enemy->state = 4;
     obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy), 0);
     *handler = paratroopea_climb;
@@ -5004,14 +5003,13 @@ void paratroopea_start_return(struct Room *r0, struct FieldObj *enemy, EnemyFn *
     struct FieldObjAi *base58 = &enemy->ai;
     const struct ParatroopeaParams *rec;
     u32 facing;
-    u8 zero;
 
     rec = enemy->ai.rec;
     facing = vector_heading(enemy->ai.homeX - enemy->posX, enemy->ai.homeY - enemy->posY);
-    zero = 0;
     enemy->heading = facing;
     enemy_start_move(enemy, base58->homeX, base58->homeY,
-                     *(((const struct ParatroopeaParams *)base58->rec)->homeSpeed + RANDOM(4)), zero);
+                     *(((const struct ParatroopeaParams *)base58->rec)->homeSpeed + RANDOM(4)),
+                     MOVE_ABSOLUTE);
     enemy->state = 4;
     obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy), 0);
     enemy->sprite->animSpeed = *(rec->homeAnimSpeed + base58->index);
@@ -5679,7 +5677,7 @@ void lakipea_throw_sharpea(struct Room *room, struct FieldObj *enemy, EnemyFn *h
         ai->timer = k;
         speed = 0x180;
 
-        enemy_start_move(cand, bro->posX + dx, bro->posY + dy, speed, (u8)0);
+        enemy_start_move(cand, bro->posX + dx, bro->posY + dy, speed, MOVE_ABSOLUTE);
         cand->solidToBros = 1;
         cand->touchable = 1;
         cand->stoppedByBros = 1;
@@ -5746,7 +5744,6 @@ void lakipea_follow_bro(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     struct FieldObj *bro;
     s16 box[8];
     u32 facing;
-    u8 zero;
 
     if (find_active_entry(room, &idx) != 0)
     {
@@ -5773,8 +5770,7 @@ void lakipea_follow_bro(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
         enemy->moveStepX = *(rec->followSpeed + aiState->index);
     }
     facing = vector_heading(bro->posX - enemy->posX, bro->posY - enemy->posY);
-    zero = 0;
     enemy->heading = facing;
-    enemy_start_move(enemy, bro->posX, bro->posY, enemy->moveStepX, zero);
+    enemy_start_move(enemy, bro->posX, bro->posY, enemy->moveStepX, MOVE_ABSOLUTE);
     enemy_move_step_5(enemy);
 }

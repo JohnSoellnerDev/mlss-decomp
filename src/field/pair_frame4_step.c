@@ -273,7 +273,6 @@ void bros_step_spin_jump(struct Room *obj)
     case BRO_SPIN_OFF_DOWN:
     {
         u8 turn;
-        u32 zero;
 
         if (!obj->orderSwitched && obj_compare_depth(obj->back, obj->front))
         {
@@ -291,8 +290,8 @@ void bros_step_spin_jump(struct Room *obj)
         turn = 0;
         if (obj->back->action == BRO_SPIN_OFF_DOWN)
             turn = 1;
-        obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = zero = 0;
-        obj->back->action = obj->front->action = zero;
+        obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_NORMAL;
+        obj->back->action = obj->front->action = ACTION_STAND;
         BROS_RELEASE(obj);
         obj->back->state = 3;
         obj_end_move(obj->back);

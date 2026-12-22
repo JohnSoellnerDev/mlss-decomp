@@ -132,7 +132,7 @@ void blooper_start_chase(struct Room *room, struct FieldObj *enemy, EnemyFn *han
     dy = DIV(dy, len) * scale;
     z = bro->posZ + (rise << 8) - (enemy->posZ + enemy->zOffset);
     bro = enemy_target_bro(room);
-    enemy_start_move_xyz(enemy, dx, dy, z, speed, (u8)1);
+    enemy_start_move_xyz(enemy, dx, dy, z, speed, MOVE_RELATIVE);
     obj_set_dir_anim(enemy, 0, 2);
     enemy->state = 1;
     enemy->dir = DIR8_UP;
@@ -319,7 +319,7 @@ void drifter_start_chase_unused(struct Room *room, struct FieldObj *enemy, Enemy
 {
     s32 wanderDist = 0x200;
     s32 height = 0x6C00;
-    u8 one = 1;
+    u8 relative = TRUE;
     u8 idx;
 
     if (find_active_entry(room, &idx) == 0)
@@ -346,7 +346,7 @@ void drifter_start_chase_unused(struct Room *room, struct FieldObj *enemy, Enemy
         dx = ((dx / scale) * 5) << 5;
         dy = ((dy / scale) * 5) << 5;
         zTarget = bro->posZ + bro->zOffset + 0x2000;
-        enemy_start_timed_move(enemy, dx, dy, 0x28, one);
+        enemy_start_timed_move(enemy, dx, dy, 0x28, relative);
         enemy_start_timed_move_z(enemy, zTarget, 0x28, 1);
         do
         {
