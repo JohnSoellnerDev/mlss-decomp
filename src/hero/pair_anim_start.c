@@ -98,20 +98,8 @@ void chopper_bros_hammer_luigi(struct Actor *self)
     pressEnd = PATH_END;
     path_advance_flagged(mario);
 
-    if (mario->progress < pressEnd)
-    {
-        mario->flags.bits.absTarget = 0;
-    }
-
-    if (TIMING_RESULT(mario) == TIMING_PENDING)
-    {
-        PRESS_SLOW_DOWN(mario, pressStart, 20, mario, luigi, target);
-        PRESS_WINDOW(mario, pressStart, pressEnd, mario, A_BUTTON, 0, 0, 3, 0x16, 0, mario, luigi, target);
-    }
-    if (TIMING_RESULT(mario) == TIMING_PENDING)
-    {
-        PRESS_MISSED(mario, pressEnd, mario, A_BUTTON, 0x16, 0, mario, luigi, target);
-    }
+    TIMED_PRESS(mario, pressStart, 20, pressStart, pressEnd, mario, A_BUTTON, 0, 0, 3, 0x16, 0, mario, luigi,
+                target);
     ON_GOOD_PRESS(mario, pressStart, pressEnd, chopper_bros_bury_luigi)
 
     if (!mario->flags.motion.done)

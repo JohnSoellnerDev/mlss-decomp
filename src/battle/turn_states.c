@@ -443,7 +443,6 @@ void turn_count_statuses(struct TaskNode *owner)
         {
             if ((battler->status & STATUS_NO_TURN) == 0)
             {
-                // Run the chosen state after turn_wait_status_end.
                 gWorkBuf->savedState = owner->fn;
                 owner->fn = turn_wait_status_end;
                 battler->turns.bits.statusEnds = 0;
@@ -651,8 +650,8 @@ extern struct BrosAttack gLuigiBrosAttacks[];
         if ((learned) & bit)                       \
         {                                          \
             if (rows[i].cost > gWorld->active->bp) \
-                n_unaffordable++;                  \
-            gWorld->brosAttacks[n_list1++] = i;    \
+                tooDear++;                         \
+            gWorld->brosAttacks[listed++] = i;     \
         }                                          \
         bit <<= 1;                                 \
     }
@@ -663,14 +662,14 @@ void turn_build_commands(struct TaskNode *obj)
 {
     struct ActorPart *cur;
     struct ActorPart *other;
-    s32 has_hero_a;
-    s32 has_hero_b;
+    s32 hasMario;
+    s32 hasLuigi;
     s32 side;
     s32 i;
-    struct BroStats *party_entry;
+    struct BroStats *stats;
     struct BrosAttack *rows;
-    s32 n_unaffordable;
-    s32 n_list1;
+    s32 tooDear;
+    s32 listed;
     s32 bit;
 
     if (obj->timer != 0)
@@ -679,10 +678,10 @@ void turn_build_commands(struct TaskNode *obj)
         return;
     }
     cur = gWorld->active;
-    has_hero_a = 0;
-    has_hero_b = 0;
+    hasMario = 0;
+    hasLuigi = 0;
     side = ~cur->id;
-    cur->body.target = 0;
+    cur->body.target = NULL;
     for (i = 0; i < 8; i++)
     {
         other = gWorld->slots[i];
@@ -690,9 +689,9 @@ void turn_build_commands(struct TaskNode *obj)
         {
             part_cache_front_sprite(other);
             if (other->id == PART_ID_LUIGI)
-                has_hero_b = 1;
+                hasLuigi = 1;
             else if (other->id == PART_ID_MARIO)
-                has_hero_a = 1;
+                hasMario = 1;
         }
     }
     gWorld->ko.bits.marksHeld = 0;
@@ -718,35 +717,35 @@ void turn_build_commands(struct TaskNode *obj)
     else if (test_flag(gSaveData->roomFlags, NULL, FLAG_THUNDERHAND))
         gWorld->soloAttacks[i++] = 2;
     gWorld->soloCount = i;
-    party_entry = &gParty->bros[side];
+    stats = &gParty->bros[side];
     rows = gMarioBrosAttacks;
     if (side != 0)
         rows = gLuigiBrosAttacks;
-    n_unaffordable = 0;
-    n_list1 = 0;
-    if (has_hero_a && has_hero_b)
+    tooDear = 0;
+    listed = 0;
+    if (hasMario && hasLuigi)
     {
         bit = 1;
         if (side == 0)
         {
             i = 0;
-            LIST_BROS_ATTACKS(party_entry->brosJump, 3);
+            LIST_BROS_ATTACKS(stats->brosJump, 3);
             bit = 1;
-            LIST_BROS_ATTACKS(party_entry->brosHammer, 6);
+            LIST_BROS_ATTACKS(stats->brosHammer, 6);
             bit = 1;
-            LIST_BROS_ATTACKS(party_entry->brosHand, 9);
+            LIST_BROS_ATTACKS(stats->brosHand, 9);
         }
         else
         {
             i = 0;
-            LIST_BROS_ATTACKS(party_entry->brosJump, 3);
+            LIST_BROS_ATTACKS(stats->brosJump, 3);
             bit = 1;
-            LIST_BROS_ATTACKS(party_entry->brosHammer, 6);
+            LIST_BROS_ATTACKS(stats->brosHammer, 6);
             bit = 1;
-            LIST_BROS_ATTACKS(party_entry->brosHand, 9);
+            LIST_BROS_ATTACKS(stats->brosHand, 9);
         }
     }
-    gWorld->brosCount = (n_list1 > n_unaffordable) ? n_list1 : 0;
+    gWorld->brosCount = (listed > tooDear) ? listed : 0;
     obj->fn = turn_bros_step_forward;
     set_cur_flags_pending(2);
 }
@@ -756,9 +755,6 @@ void turn_bros_step_forward(struct TaskNode *owner)
 {
     struct ActorPart *bro;
     s32 i;
-    u32 held;
-    u32 slot;
-    s32 x;
 
     for (i = 0; i < 2; i++)
     {
@@ -767,34 +763,26 @@ void turn_bros_step_forward(struct TaskNode *owner)
             continue;
         if (bro->body.mode.bits.side != SIDE_HERO)
             continue;
-        held = bro->status & STATUS_NO_TURN;
-        if (held != 0)
+        if (bro->status & STATUS_NO_TURN)
             continue;
-        bro->body.dhStep = held; // 0
+        bro->body.dhStep = 0;
         if (i == 1)
         {
             if (gWorld->active == bro)
             {
-                slot_set_vec(bro->slot, bro->homeX / 0x100 + 0x12, bro->body.baseY / 0x100, 0, i);
+                slot_set_vec(bro->slot, bro->homeX / 0x100 + 0x12, bro->body.baseY / 0x100, 0, 1);
             }
             else
             {
-                slot_set_vec(bro->slot, bro->homeX / 0x100 - 0x10, bro->body.baseY / 0x100, 0, i);
+                slot_set_vec(bro->slot, bro->homeX / 0x100 - 0x10, bro->body.baseY / 0x100, 0, 1);
             }
         }
         else if (gWorld->fig[1] != NULL)
         {
             if (gWorld->active == bro)
-            {
-                slot = bro->slot;
-                x = bro->homeX / 0x100 + 4;
-            }
+                slot_set_vec(bro->slot, bro->homeX / 0x100 + 4, bro->body.baseY / 0x100, 0, 1);
             else
-            {
-                slot = bro->slot;
-                x = bro->homeX / 0x100 - 0x1E;
-            }
-            slot_set_vec(slot, x, bro->body.baseY / 0x100, 0, 1);
+                slot_set_vec(bro->slot, bro->homeX / 0x100 - 0x1E, bro->body.baseY / 0x100, 0, 1);
         }
         else
         {
@@ -806,7 +794,6 @@ void turn_bros_step_forward(struct TaskNode *owner)
             sprite_set_action(&bro->body, HERO_STAND, SPRITE_MARIO_REST, 0);
         else
             sprite_set_action(&bro->body, HERO_STAND, SPRITE_LUIGI_REST, 0);
-        // Moving left: flip the sprite.
         if (bro->body.targetX < bro->body.baseX)
             bro->body.sprite->oam.bits.flipX = 1;
     }
@@ -831,13 +818,11 @@ void turn_bros_stand(struct TaskNode *owner)
                 sprite_set_action(&bro->body, 1, -1, 0);
             else
                 sprite_set_action(&bro->body, -1, -1, 0);
-            // Face right: clear the sprite's flip bit.
             bro->body.sprite->oam.bits.flipX = 0;
         }
     }
     MEM_COPY(map_table_palette(0xF), OBJ_PALETTE(14), 0x20);
-    // The palette shadow changed.
-    gSys.objPalDirty |= 0x4000;
+    gSys.objPalDirty |= 1 << 14;
     hint_window_open_sliding();
     owner->fn = turn_show_commands;
 }

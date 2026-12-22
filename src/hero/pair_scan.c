@@ -86,21 +86,8 @@ void cyclone_bros_hammer_mario(struct Actor *self)
     pressStart = 0;
     path_advance_flagged(luigi);
 
-    if (luigi->progress < pressEnd)
-    {
-        luigi->flags.bits.absTarget = 0;
-    }
-
-    if (TIMING_RESULT(luigi) == TIMING_PENDING)
-    {
-        PRESS_SLOW_DOWN(luigi, pressStart, 40, mario, luigi, target);
-        PRESS_WINDOW(luigi, pressStart, pressEnd, luigi, B_BUTTON, 0, 0x14, 3, 0, -0x28, mario, luigi,
-                     target);
-    }
-    if (TIMING_RESULT(luigi) == TIMING_PENDING)
-    {
-        PRESS_MISSED(luigi, pressEnd, luigi, B_BUTTON, 0, -0x28, mario, luigi, target);
-    }
+    TIMED_PRESS(luigi, pressStart, 40, pressStart, pressEnd, luigi, B_BUTTON, 0, 0x14, 3, 0, -0x28, mario,
+                luigi, target);
     ON_GOOD_PRESS(luigi, pressStart, pressEnd, cyclone_bros_strike)
 
     if (!luigi->flags.motion.done)
@@ -889,19 +876,8 @@ void cyclone_adv_swing(struct Actor *self)
     pressEnd = PATH_END;
     path_advance_flagged(luigi);
 
-    if (luigi->progress < pressEnd)
-        luigi->flags.bits.absTarget = 0;
-
-    if (TIMING_RESULT(luigi) == TIMING_PENDING)
-    {
-        PRESS_SLOW_DOWN(luigi, pressStart, 20, mario, luigi, target);
-        PRESS_WINDOW(luigi, pressStart, pressEnd, mario, A_BUTTON, -0x1C, -0xC, 2, -0x28, -0x18, mario, luigi,
-                     target);
-    }
-    if (TIMING_RESULT(luigi) == TIMING_PENDING)
-    {
-        PRESS_MISSED(luigi, pressEnd, mario, A_BUTTON, -0x28, -0x18, mario, luigi, target);
-    }
+    TIMED_PRESS(luigi, pressStart, 20, pressStart, pressEnd, mario, A_BUTTON, -0x1C, -0xC, 2, -0x28, -0x18,
+                mario, luigi, target);
     ON_GOOD_PRESS(luigi, pressStart, pressEnd, cyclone_adv_good_swing)
 
     if (luigi->flags.motion.done)

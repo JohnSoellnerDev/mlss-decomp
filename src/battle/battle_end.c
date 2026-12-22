@@ -286,8 +286,8 @@ void turn_drain_start(struct TaskNode *owner)
 /* After a Bros. Attack that was done perfectly often enough, the bros find out that it has an advanced form. */
 void turn_finish_action(struct TaskNode *owner)
 {
-    struct ActorPart *figA;
-    struct ActorPart *figB;
+    struct ActorPart *mario;
+    struct ActorPart *luigi;
     u32 pick;
 
     owner->fn = turn_finish_action;
@@ -303,11 +303,11 @@ void turn_finish_action(struct TaskNode *owner)
     }
     else if (gWorld->displayFlags.bits.perfect)
     {
-        figA = gWorld->fig[0];
-        figB = gWorld->fig[1];
+        mario = gWorld->fig[0];
+        luigi = gWorld->fig[1];
         pick = 0;
-        if (figA->body.mode.bits.side == SIDE_HERO && figB->body.mode.bits.side == SIDE_HERO &&
-            !(figA->status & STATUS_NO_TURN) && !(figB->status & STATUS_NO_TURN))
+        if (mario->body.mode.bits.side == SIDE_HERO && luigi->body.mode.bits.side == SIDE_HERO &&
+            !(mario->status & STATUS_NO_TURN) && !(luigi->status & STATUS_NO_TURN))
         {
             pick = bros_move_count_perfect();
         }

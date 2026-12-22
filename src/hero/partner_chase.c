@@ -388,7 +388,7 @@ void item_use_bros_go_home(struct Actor *self)
         luigi = &gWorld->slots[SLOT_LUIGI]->body;
         modeA = &mario->mode.byte;
         if ((*modeA & 6) != 2)
-            goto hero_b;
+            goto luigi_goes;
     } while (0);
     HERO_WALK_HOME(mario, 0x200);
     do
@@ -402,7 +402,7 @@ void item_use_bros_go_home(struct Actor *self)
             HERO_END_ACTION(mario);
         }
     } while (0);
-hero_b:
+luigi_goes:
     if (luigi->mode.bits.side == SIDE_HERO)
     {
         HERO_WALK_HOME(luigi, 0x200);

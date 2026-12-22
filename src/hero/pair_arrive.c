@@ -245,19 +245,8 @@ void bounce_bros_low_fly(struct Actor *self)
     pressStart = pressEnd + perFrame * -7;
     pressEnd += perFrame * 5;
 
-    if (luigi->progress < pressEnd)
-        luigi->flags.bits.absTarget = 0;
-
-    if (TIMING_RESULT(luigi) == TIMING_PENDING)
-    {
-        PRESS_SLOW_DOWN(luigi, slowStart, 30, mario, luigi, target);
-        PRESS_WINDOW(luigi, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, 1, -0x2A, 0, mario, luigi,
-                     target);
-    }
-    if (TIMING_RESULT(luigi) == TIMING_PENDING)
-    {
-        PRESS_MISSED(luigi, pressEnd, luigi, B_BUTTON, -0x2A, 0, mario, luigi, target);
-    }
+    TIMED_PRESS(luigi, slowStart, 30, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, 1, -0x2A, 0, mario,
+                luigi, target);
     PRESS_HIT(luigi, pathEnd, pressEnd, target,
               HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                   HIT_POPUP_ON_BODY,
@@ -420,19 +409,8 @@ void bounce_bros_high_rise(struct Actor *self)
     goOnFrom = pressStart;
     pressEnd += perFrame * 10;
 
-    if (luigi->progress < pressEnd)
-        luigi->flags.bits.absTarget = 0;
-
-    if (TIMING_RESULT(luigi) == TIMING_PENDING)
-    {
-        PRESS_SLOW_DOWN(luigi, slowStart, 30, mario, luigi, target);
-        PRESS_WINDOW(luigi, pressStart, pressEnd, mario, A_BUTTON, 0, -0x22, 1, -0x16, -0x22, mario, luigi,
-                     target);
-    }
-    if (TIMING_RESULT(luigi) == TIMING_PENDING)
-    {
-        PRESS_MISSED(luigi, pressEnd, mario, A_BUTTON, -0x16, -0x22, mario, luigi, target);
-    }
+    TIMED_PRESS(luigi, slowStart, 30, pressStart, pressEnd, mario, A_BUTTON, 0, -0x22, 1, -0x16, -0x22, mario,
+                luigi, target);
     ON_GOOD_PRESS(luigi, goOnFrom, pressEnd, bounce_bros_mario_wind_up)
 
     if (step_reached(luigi, pressStart) && ACTOR_ACTIVE(mario))
@@ -480,19 +458,8 @@ void bounce_bros_high_fall(struct Actor *self)
     full = PATH_END;
     pressEnd = full + perFrame * 5;
 
-    if (luigi->progress < pressEnd)
-        luigi->flags.bits.absTarget = 0;
-
-    if (TIMING_RESULT(luigi) == TIMING_PENDING)
-    {
-        PRESS_SLOW_DOWN(luigi, slowStart, 50, mario, luigi, target);
-        PRESS_WINDOW(luigi, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, 1, -0x2A, 0, mario, luigi,
-                     target);
-    }
-    if (TIMING_RESULT(luigi) == TIMING_PENDING)
-    {
-        PRESS_MISSED(luigi, pressEnd, luigi, B_BUTTON, -0x2A, 0, mario, luigi, target);
-    }
+    TIMED_PRESS(luigi, slowStart, 50, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, 1, -0x2A, 0, mario,
+                luigi, target);
     result = TIMING_RESULT(luigi);
 
     if (result != TIMING_PENDING && step_in_window(luigi, full, pressEnd))
@@ -622,19 +589,8 @@ void bounce_bros_joint_fall(struct Actor *self)
     pressEnd = perFrame * 6 + PATH_END;
     pathEnd = PATH_END;
 
-    if (luigi->progress < pressEnd)
-        luigi->flags.bits.absTarget = 0;
-
-    if (TIMING_RESULT(luigi) == TIMING_PENDING)
-    {
-        PRESS_SLOW_DOWN(luigi, slowStart, 30, mario, luigi, target);
-        PRESS_WINDOW(luigi, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, 2, -0x2A, 0, mario, luigi,
-                     target);
-    }
-    if (TIMING_RESULT(luigi) == TIMING_PENDING)
-    {
-        PRESS_MISSED(luigi, pressEnd, luigi, B_BUTTON, -0x2A, 0, mario, luigi, target);
-    }
+    TIMED_PRESS(luigi, slowStart, 30, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, 2, -0x2A, 0, mario,
+                luigi, target);
     PRESS_HIT(luigi, pathEnd, pressEnd, target,
               HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                   HIT_POPUP_ON_BODY,

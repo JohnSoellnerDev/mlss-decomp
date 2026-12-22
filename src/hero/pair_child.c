@@ -983,21 +983,8 @@ void fire_adv_ball_fly(struct Actor *self)
     goOnFrom = pressStart;
     pressEnd = perFrame * 9;
 
-    if (mario->progress < pressEnd)
-    {
-        mario->flags.bits.absTarget = 0;
-    }
-
-    if (TIMING_RESULT(mario) == TIMING_PENDING)
-    {
-        PRESS_SLOW_DOWN(mario, slowStart, 30, mario, luigi, target);
-        PRESS_WINDOW(mario, pressStart, pressEnd, mario, A_BUTTON, 0x18, -0x18, 1, 0x20, -0x20, mario, luigi,
-                     target);
-    }
-    if (TIMING_RESULT(mario) == TIMING_PENDING)
-    {
-        PRESS_MISSED(mario, pressEnd, mario, A_BUTTON, 0x20, -0x20, mario, luigi, target);
-    }
+    TIMED_PRESS(mario, slowStart, 30, pressStart, pressEnd, mario, A_BUTTON, 0x18, -0x18, 1, 0x20, -0x20,
+                mario, luigi, target);
     result = TIMING_RESULT(mario);
 
     if (result != TIMING_PENDING && step_in_window(mario, goOnFrom, pressEnd) && result == TIMING_HIT)
@@ -1101,20 +1088,8 @@ void fire_adv_final_swing(struct Actor *self)
     pressStart = PATH_END;
     pressEnd = pressStart + perFrame * 8;
 
-    if (mario->progress < pressEnd)
-        mario->flags.bits.absTarget = 0;
-
-    if (TIMING_RESULT(mario) == TIMING_PENDING)
-    {
-        PRESS_SLOW_DOWN(mario, slowStart, 40, mario, luigi, target);
-
-        PRESS_WINDOW(mario, pressStart, pressEnd, mario, A_BUTTON, 0x20, 0, 2, 0x2E, 0, mario, luigi, target);
-
-        if (TIMING_RESULT(mario) == TIMING_PENDING)
-        {
-            PRESS_MISSED(mario, pressEnd, mario, A_BUTTON, 0x2E, 0, mario, luigi, target);
-        }
-    }
+    TIMED_PRESS(mario, slowStart, 40, pressStart, pressEnd, mario, A_BUTTON, 0x20, 0, 2, 0x2E, 0, mario,
+                luigi, target);
     ON_GOOD_PRESS(mario, pressStart, pressEnd, fire_adv_good_strike)
 
     if (step_reached(mario, pressStart) && ACTOR_ACTIVE(mario))

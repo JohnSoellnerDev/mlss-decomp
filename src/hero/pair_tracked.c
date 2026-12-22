@@ -130,23 +130,8 @@ void thunder_bros_charge(struct Actor *self)
     pressStart -= (((perFrame * 2 + perFrame) << 2) + perFrame) << 1;
     goOnFrom = pressStart;
 
-    if (luigi->progress < pressEnd)
-    {
-        luigi->flags.bits.absTarget = 0;
-    }
-
-    if (TIMING_RESULT(luigi) == TIMING_PENDING)
-    {
-        PRESS_SLOW_DOWN(luigi, slowStart, 50, mario, luigi, target);
-
-        PRESS_WINDOW(luigi, pressStart, pressEnd, luigi, B_BUTTON, 0, -0x28, 3, 0, -0x3C, mario, luigi,
-                     target);
-
-        if (TIMING_RESULT(luigi) == TIMING_PENDING)
-        {
-            PRESS_MISSED(luigi, pressEnd, luigi, B_BUTTON, 0, -0x3C, mario, luigi, target);
-        }
-    }
+    TIMED_PRESS(luigi, slowStart, 50, pressStart, pressEnd, luigi, B_BUTTON, 0, -0x28, 3, 0, -0x3C, mario,
+                luigi, target);
     ON_GOOD_PRESS(luigi, goOnFrom, pressEnd, thunder_bros_glow)
 
     if (step_reached(luigi, pressStart))
@@ -400,20 +385,8 @@ void thunder_bros_mario_bounce(struct Actor *self)
     goOnFrom = pressEnd - perFrame * 4;
     pressEnd += perFrame * 8;
 
-    if (luigi->progress < pressEnd)
-    {
-        luigi->flags.bits.absTarget = 0;
-    }
-
-    if (TIMING_RESULT(luigi) == TIMING_PENDING)
-    {
-        PRESS_SLOW_DOWN(luigi, slowStart, 30, mario, luigi, target);
-        PRESS_WINDOW(luigi, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, 1, 0x2E, 0, mario, luigi, target);
-    }
-    if (TIMING_RESULT(luigi) == TIMING_PENDING)
-    {
-        PRESS_MISSED(luigi, pressEnd, luigi, B_BUTTON, 0x2E, 0, mario, luigi, target);
-    }
+    TIMED_PRESS(luigi, slowStart, 30, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, 1, 0x2E, 0, mario,
+                luigi, target);
     ON_GOOD_PRESS(luigi, goOnFrom, pressEnd, thunder_bros_high_jump)
 
     if (luigi->posZ < luigi->baseZ && luigi->posZ < mario->posZ + (mario->ofsZ << 8))
@@ -449,7 +422,6 @@ void thunder_bros_weak_hit(struct Actor *self)
 
     path_step(luigi);
     PUT_AT_ACTOR(luigi->child, luigi);
-    // Grow A's sprite by 1/16 per frame up to 0x100 (full size).
     if (mario->sprite->scaleY <= 0xFF)
     {
         mario->sprite->scaleY += 0x10;
@@ -552,18 +524,8 @@ void thunder_bros_high_rise(struct Actor *self)
     goOnFrom = PATH_END - perFrame * 6;
     pressStart = goOnFrom;
     pressEnd = perFrame * 10 + PATH_END;
-    if (luigi->progress < pressEnd)
-        luigi->flags.bits.absTarget = 0;
-
-    if (TIMING_RESULT(luigi) == TIMING_PENDING)
-    {
-        PRESS_SLOW_DOWN(luigi, slowStart, 50, mario, luigi, target);
-        PRESS_WINDOW(luigi, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, 2, 0x2E, 0, mario, luigi, target);
-    }
-    if (TIMING_RESULT(luigi) == TIMING_PENDING)
-    {
-        PRESS_MISSED(luigi, pressEnd, luigi, B_BUTTON, 0x2E, 0, mario, luigi, target);
-    }
+    TIMED_PRESS(luigi, slowStart, 50, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, 2, 0x2E, 0, mario,
+                luigi, target);
     ON_GOOD_PRESS(luigi, goOnFrom, pressEnd, thunder_bros_strike)
 
     if (step_reached(luigi, pressStart))

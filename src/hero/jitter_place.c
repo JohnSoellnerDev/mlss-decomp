@@ -91,21 +91,8 @@ void knockback_bros_hammer_mario(struct Actor *self)
     pressStart = 0;
     path_advance_flagged(luigi);
 
-    if (luigi->progress < pressEnd)
-    {
-        luigi->flags.bits.absTarget = 0;
-    }
-
-    if (TIMING_RESULT(luigi) == TIMING_PENDING)
-    {
-        PRESS_SLOW_DOWN(luigi, pressStart, 20, mario, luigi, target);
-        PRESS_WINDOW(luigi, pressStart, pressEnd, luigi, B_BUTTON, 0, 0x14, 3, 0, -0x28, mario, luigi,
-                     target);
-    }
-    if (TIMING_RESULT(luigi) == TIMING_PENDING)
-    {
-        PRESS_MISSED(luigi, pressEnd, luigi, B_BUTTON, 0, -0x28, mario, luigi, target);
-    }
+    TIMED_PRESS(luigi, pressStart, 20, pressStart, pressEnd, luigi, B_BUTTON, 0, 0x14, 3, 0, -0x28, mario,
+                luigi, target);
     ON_GOOD_PRESS(luigi, pressStart, pressEnd, knockback_bros_strike)
 
     if (!luigi->flags.motion.done)
@@ -370,21 +357,8 @@ void knockback_bros_bat(struct Actor *self)
     pressStart = pressEnd - perFrame * 8;
     pressEnd += perFrame * 2;
 
-    if (mario->progress < pressEnd)
-    {
-        mario->flags.bits.absTarget = 0;
-    }
-
-    if (TIMING_RESULT(mario) == TIMING_PENDING)
-    {
-        PRESS_SLOW_DOWN(mario, slowStart, 20, mario, luigi, target);
-        PRESS_WINDOW(mario, pressStart, pressEnd, luigi, B_BUTTON, 0x14, 0, 1, 0, -0x28, mario, luigi,
-                     target);
-    }
-    if (TIMING_RESULT(mario) == TIMING_PENDING)
-    {
-        PRESS_MISSED(mario, pressEnd, luigi, B_BUTTON, 0, -0x28, mario, luigi, target);
-    }
+    TIMED_PRESS(mario, slowStart, 20, pressStart, pressEnd, luigi, B_BUTTON, 0x14, 0, 1, 0, -0x28, mario,
+                luigi, target);
     ON_GOOD_PRESS(mario, pathEnd, pressEnd, knockback_bros_shoot)
 
     if (!mario->flags.motion.done)
@@ -500,21 +474,8 @@ void knockback_adv_bat(struct Actor *self)
     pressStart = pressEnd - perFrame * 8;
     pressEnd += perFrame * 2;
 
-    if (mario->progress < pressEnd)
-    {
-        mario->flags.bits.absTarget = 0;
-    }
-
-    if (TIMING_RESULT(mario) == TIMING_PENDING)
-    {
-        PRESS_SLOW_DOWN(mario, slowStart, 20, mario, luigi, target);
-        PRESS_WINDOW(mario, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, 1, 0, -0x28, mario, luigi,
-                     target);
-    }
-    if (TIMING_RESULT(mario) == TIMING_PENDING)
-    {
-        PRESS_MISSED(mario, pressEnd, luigi, B_BUTTON, 0, -0x28, mario, luigi, target);
-    }
+    TIMED_PRESS(mario, slowStart, 20, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, 1, 0, -0x28, mario,
+                luigi, target);
     ON_GOOD_PRESS(mario, pathEnd, pressEnd, knockback_adv_shoot)
 
     if (!mario->flags.motion.done)
@@ -638,19 +599,8 @@ void knockback_bros_fly(struct Actor *self)
     pressStart = pressEnd - perFrame * 6;
     pressEnd += perFrame * 4;
 
-    if (mario->progress < pressEnd)
-        mario->flags.bits.absTarget = 0;
-
-    if (TIMING_RESULT(mario) == TIMING_PENDING)
-    {
-        PRESS_SLOW_DOWN(mario, slowStart, 20, mario, luigi, target);
-        PRESS_WINDOW(mario, pressStart, pressEnd, mario, A_BUTTON, 0x18, 0, 2, 0x14, -0x14, mario, luigi,
-                     target);
-    }
-    if (TIMING_RESULT(mario) == TIMING_PENDING)
-    {
-        PRESS_MISSED(mario, pressEnd, mario, A_BUTTON, 0x14, -0x14, mario, luigi, target);
-    }
+    TIMED_PRESS(mario, slowStart, 20, pressStart, pressEnd, mario, A_BUTTON, 0x18, 0, 2, 0x14, -0x14, mario,
+                luigi, target);
     result = TIMING_RESULT(mario);
 
     if (result != TIMING_PENDING && step_in_window(mario, full, pressEnd))
@@ -716,19 +666,8 @@ void knockback_bros_fly_on(struct Actor *self)
     pressStart = pressEnd - perFrame * 6;
     pressEnd += perFrame * 4;
 
-    if (mario->progress < pressEnd)
-        mario->flags.bits.absTarget = 0;
-
-    if (TIMING_RESULT(mario) == TIMING_PENDING)
-    {
-        PRESS_SLOW_DOWN(mario, slowStart, 20, mario, luigi, target);
-        PRESS_WINDOW(mario, pressStart, pressEnd, mario, A_BUTTON, 0x18, 0, 2, 0x14, -0x14, mario, luigi,
-                     target);
-    }
-    if (TIMING_RESULT(mario) == TIMING_PENDING)
-    {
-        PRESS_MISSED(mario, pressEnd, mario, A_BUTTON, 0x14, -0x14, mario, luigi, target);
-    }
+    TIMED_PRESS(mario, slowStart, 20, pressStart, pressEnd, mario, A_BUTTON, 0x18, 0, 2, 0x14, -0x14, mario,
+                luigi, target);
     result = TIMING_RESULT(mario);
 
     if (result != TIMING_PENDING && step_in_window(mario, pathEnd, pressEnd))
@@ -841,18 +780,8 @@ void knockback_adv_fly(struct Actor *self)
     pressStart = mario->dy * perFrame + pressEnd;
     pressEnd += mario->dh * perFrame;
 
-    if (mario->progress < pressEnd)
-        mario->flags.bits.absTarget = 0;
-
-    if (TIMING_RESULT(mario) == TIMING_PENDING)
-    {
-        PRESS_SLOW_DOWN(mario, slowStart, 20, mario, luigi, target);
-        PRESS_WINDOW(mario, pressStart, pressEnd, mario, 1, 0, 0x14, 2, 0x14, -0x14, mario, luigi, target);
-        if (TIMING_RESULT(mario) == TIMING_PENDING)
-        {
-            PRESS_MISSED(mario, pressEnd, mario, 1, 0x14, -0x14, mario, luigi, target);
-        }
-    }
+    TIMED_PRESS(mario, slowStart, 20, pressStart, pressEnd, mario, A_BUTTON, 0, 0x14, 2, 0x14, -0x14, mario,
+                luigi, target);
 
     ON_GOOD_PRESS(mario, pathEnd, pressEnd, knockback_adv_kick)
 
@@ -864,8 +793,7 @@ void knockback_adv_fly(struct Actor *self)
     }
 }
 
-/* sprite_set_action ids for a hero standing still, without and with a pose. */
-/* Most jitter hits hero A repeats (0: no limit), indexed by gWorld's difficulty bits. */
+/* The most rounds of the advanced form at each Bros. level (0: no limit) */
 extern const u8 gKnockbackMaxRounds[];
 /* Luigi's blows, for PICK_NEXT_KNOCKBACK */
 extern const s8 gKnockbackBatFirst[][2];
@@ -895,19 +823,8 @@ void knockback_adv_fly_on(struct Actor *self)
     pressEnd += mario->dh * perFrame;
     pathEnd = PATH_END;
 
-    if (mario->progress < pressEnd)
-        mario->flags.bits.absTarget = 0;
-
-    if (TIMING_RESULT(mario) == TIMING_PENDING)
-    {
-        PRESS_SLOW_DOWN(mario, slowStart, 20, mario, luigi, target);
-        PRESS_WINDOW(mario, pressStart, pressEnd, mario, A_BUTTON, 0, 0x14, 2, 0x14, -0x14, mario, luigi,
-                     target);
-    }
-    if (TIMING_RESULT(mario) == TIMING_PENDING)
-    {
-        PRESS_MISSED(mario, pressEnd, mario, A_BUTTON, 0x14, -0x14, mario, luigi, target);
-    }
+    TIMED_PRESS(mario, slowStart, 20, pressStart, pressEnd, mario, A_BUTTON, 0, 0x14, 2, 0x14, -0x14, mario,
+                luigi, target);
     ON_GOOD_PRESS(mario, pathEnd, pressEnd, knockback_adv_kick)
 
     if (step_reached(mario, PATH_END))
@@ -1180,19 +1097,8 @@ void knockback_adv_fly_again(struct Actor *self)
     pressStart = mario->dy * perFrame + pressEnd;
     pressEnd += mario->dh * perFrame;
 
-    if (mario->progress < pressEnd)
-        mario->flags.bits.absTarget = 0;
-
-    if (TIMING_RESULT(mario) == TIMING_PENDING)
-    {
-        PRESS_SLOW_DOWN(mario, slowStart, 20, mario, luigi, target);
-        PRESS_WINDOW(mario, pressStart, pressEnd, mario, A_BUTTON, 0, 0x14, 2, 0x14, -0x14, mario, luigi,
-                     target);
-    }
-    if (TIMING_RESULT(mario) == TIMING_PENDING)
-    {
-        PRESS_MISSED(mario, pressEnd, mario, A_BUTTON, 0x14, -0x14, mario, luigi, target);
-    }
+    TIMED_PRESS(mario, slowStart, 20, pressStart, pressEnd, mario, A_BUTTON, 0, 0x14, 2, 0x14, -0x14, mario,
+                luigi, target);
     ON_GOOD_PRESS(mario, pathEnd, pressEnd, knockback_adv_kick)
 
     if (mario->sprite->flags.bits.animDone)
@@ -1227,19 +1133,8 @@ void knockback_adv_fly_on_again(struct Actor *self)
     pressStart = mario->dy * perFrame + pressEnd;
     pressEnd += mario->dh * perFrame;
 
-    if (mario->progress < pressEnd)
-        mario->flags.bits.absTarget = 0;
-
-    if (TIMING_RESULT(mario) == TIMING_PENDING)
-    {
-        PRESS_SLOW_DOWN(mario, slowStart, 20, mario, luigi, target);
-        PRESS_WINDOW(mario, pressStart, pressEnd, mario, A_BUTTON, 0, 0x14, 2, 0x14, -0x14, mario, luigi,
-                     target);
-    }
-    if (TIMING_RESULT(mario) == TIMING_PENDING)
-    {
-        PRESS_MISSED(mario, pressEnd, mario, A_BUTTON, 0x14, -0x14, mario, luigi, target);
-    }
+    TIMED_PRESS(mario, slowStart, 20, pressStart, pressEnd, mario, A_BUTTON, 0, 0x14, 2, 0x14, -0x14, mario,
+                luigi, target);
     ON_GOOD_PRESS(mario, pathEnd, pressEnd, knockback_adv_kick)
 
     if (mario->flags.motion.done)

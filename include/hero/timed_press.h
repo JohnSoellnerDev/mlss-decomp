@@ -250,6 +250,23 @@
         }                                                                 \
     }
 
+/* A whole press: everything slows down from `slowStart` on, pressing `key` between `pressStart` and `pressEnd` is a
+ * hit, and later or earlier it is a miss. The path of `mover` goes on until `pressEnd`, if that lies behind its end. */
+#define TIMED_PRESS(mover, slowStart, percent, pressStart, pressEnd, presser, key, promptX, promptY, pose,   \
+                    poseX, poseY, mario, luigi, target)                                                      \
+    if ((mover)->progress < pressEnd)                                                                        \
+        (mover)->flags.bits.absTarget = 0;                                                                   \
+    if (TIMING_RESULT(mover) == TIMING_PENDING)                                                              \
+    {                                                                                                        \
+        PRESS_SLOW_DOWN(mover, slowStart, percent, mario, luigi, target);                                    \
+        PRESS_WINDOW(mover, pressStart, pressEnd, presser, key, promptX, promptY, pose, poseX, poseY, mario, \
+                     luigi, target);                                                                         \
+    }                                                                                                        \
+    if (TIMING_RESULT(mover) == TIMING_PENDING)                                                              \
+    {                                                                                                        \
+        PRESS_MISSED(mover, pressEnd, presser, key, poseX, poseY, mario, luigi, target);                     \
+    }
+
 /* The blow after such a window (`start` to `end`): a hit counts as step `goodStep` of the attack and shows
  * `goodEffect`, a miss as `weakStep` with `weakEffect`; `hits` are the other HIT_ flags. Leaves the state when the
  * hero is hurt by it. */

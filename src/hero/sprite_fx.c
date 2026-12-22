@@ -803,23 +803,8 @@ void chopper_adv_hammer_luigi(struct Actor *self)
     pressStart = 0;
     path_advance_flagged(mario);
 
-    if (mario->progress < pressEnd)
-    {
-        mario->flags.bits.absTarget = 0;
-    }
-
-    if (TIMING_RESULT(mario) == TIMING_PENDING)
-    {
-        PRESS_SLOW_DOWN(mario, pressStart, 25, mario, luigi, target);
-
-        PRESS_WINDOW(mario, pressStart, pressEnd, mario, A_BUTTON, -0x18, 0, 1, -0x2A, 0x10, mario, luigi,
-                     target);
-
-        if (TIMING_RESULT(mario) == TIMING_PENDING)
-        {
-            PRESS_MISSED(mario, pressEnd, mario, A_BUTTON, -0x2A, 0x10, mario, luigi, target);
-        }
-    }
+    TIMED_PRESS(mario, pressStart, 25, pressStart, pressEnd, mario, A_BUTTON, -0x18, 0, 1, -0x2A, 0x10, mario,
+                luigi, target);
     ON_GOOD_PRESS(mario, pressStart, pressEnd, chopper_adv_bury_luigi)
 
     if (!mario->flags.motion.done)
@@ -1294,21 +1279,8 @@ void chopper_adv_hammer_again(struct Actor *self)
     goOnFrom = pressStart;
     pressEnd += perFrame * mario->dh;
 
-    if (mario->progress < pressEnd)
-    {
-        mario->flags.bits.absTarget = 0;
-    }
-
-    if (TIMING_RESULT(mario) == TIMING_PENDING)
-    {
-        PRESS_SLOW_DOWN(mario, slowStart, 25, mario, luigi, target);
-        PRESS_WINDOW(mario, pressStart, pressEnd, mario, A_BUTTON, -0x18, 0, 1, -0x2A, 0, mario, luigi,
-                     target);
-    }
-    if (TIMING_RESULT(mario) == TIMING_PENDING)
-    {
-        PRESS_MISSED(mario, pressEnd, mario, A_BUTTON, -0x2A, 0, mario, luigi, target);
-    }
+    TIMED_PRESS(mario, slowStart, 25, pressStart, pressEnd, mario, A_BUTTON, -0x18, 0, 1, -0x2A, 0, mario,
+                luigi, target);
     ON_GOOD_PRESS(mario, goOnFrom, pressEnd, chopper_adv_bury_luigi)
 
     if (step_reached(mario, pressStart) && ACTOR_ACTIVE(mario))

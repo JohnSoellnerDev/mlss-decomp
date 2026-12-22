@@ -164,11 +164,11 @@ enum KoState
 struct WorldKoBits
 {
     u8 state : 2; /* enum KoState */
-    u8 hero : 1; /* the one that is down (0: A, 1: B) */
+    u8 hero : 1; /* the one who is down (0: Mario, 1: Luigi) */
     u8 marksHeld : 1; /* the marks of raised and lowered stats stand still */
     u8 acted : 1; /* the battler whose turn it is has started an attack */
     u8 gameOver : 1;
-    u8 turnOrder : 2; /* gear that moves hero B's turn: 1 right after hero A's, 2 before it */
+    u8 turnOrder : 2; /* gear that moves Luigi's turn: 1 right after Mario's, 2 before it */
 } __attribute__((packed));
 
 union WorldKoByte

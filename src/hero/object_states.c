@@ -259,20 +259,8 @@ void thunder_adv_fly(struct Actor *self)
     slowStart = pressEnd - perFrame * 4;
     pressEnd += perFrame * 10;
 
-    if (luigi->progress < pressEnd)
-    {
-        luigi->flags.bits.absTarget = 0;
-    }
-
-    if (TIMING_RESULT(luigi) == TIMING_PENDING)
-    {
-        PRESS_SLOW_DOWN(luigi, slowStart, 25, mario, luigi, target);
-        PRESS_WINDOW(luigi, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, 2, 0x2E, 0, mario, luigi, target);
-    }
-    if (TIMING_RESULT(luigi) == TIMING_PENDING)
-    {
-        PRESS_MISSED(luigi, pressEnd, luigi, B_BUTTON, 0x2E, 0, mario, luigi, target);
-    }
+    TIMED_PRESS(luigi, slowStart, 25, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, 2, 0x2E, 0, mario,
+                luigi, target);
     ON_GOOD_PRESS(luigi, pressStart, pressEnd, thunder_adv_blast)
 
     if (!luigi->flags.motion.done)

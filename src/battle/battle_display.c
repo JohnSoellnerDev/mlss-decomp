@@ -3397,7 +3397,7 @@ void hint_window_open(void)
     }
 }
 
-static inline void release_slot4_pair(void)
+static inline void info_line_free_tiles(void)
 {
     tile_slot_release(gWorld->tileWindow, 0);
     tile_slot_release(gWorld->tileWindow, 1);
@@ -3407,7 +3407,7 @@ void info_line_show_centered(void *text)
 {
     s32 width;
 
-    release_slot4_pair();
+    info_line_free_tiles();
     tile_slot_set(gWorld->tileWindow, 0, 0, 0, 0, 0xE, 3);
     tile_slot_draw_frame(gWorld->tileWindow, 1, 0, 1);
     width = measure_text(3, text, 0);
@@ -3653,7 +3653,7 @@ void info_line_slide_out(struct RasterNode *line)
     if ((s16)(line->slide += 3) > 0x18)
     {
         line->slide = 0x18;
-        release_slot4_pair();
+        info_line_free_tiles();
         line->handler = info_line_slid_out;
     }
     REG_BG2VOFS = REG_BUF_BG2VOFS + line->slide;
