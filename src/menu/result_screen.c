@@ -541,7 +541,6 @@ static inline void party_add_score(struct ActorPart *fig)
 void state_result_wait_confirm(struct TaskNode *owner)
 {
     void *banner_tiles;
-    u16 *party_coins;
     struct ActorPart *fig;
     s32 i;
 
@@ -559,9 +558,7 @@ void state_result_wait_confirm(struct TaskNode *owner)
             copy_map_rect_add(gWorld->tileWindow, 1, 7, 0xB, 7, 6, LANG_LABELS(6, 0), 0x8000);
         }
         if (owner->timer == 0x5A)
-        {
             copy_map_rect_add(gWorld->tileWindow, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x8000);
-        }
     }
     else
     {
@@ -576,9 +573,7 @@ void state_result_wait_confirm(struct TaskNode *owner)
             copy_map_rect_add(gWorld->tileWindow, 1, 7, 5, 7, 6, banner_tiles, 0x8000);
         }
         if (owner->timer == 0x3C)
-        {
             copy_map_rect_add(gWorld->tileWindow, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x8000);
-        }
     }
 
     if (owner->timer <= 0x6D)
@@ -598,9 +593,7 @@ void state_result_wait_confirm(struct TaskNode *owner)
                     copy_map_rect_add(gWorld->tileWindow, 1, 7, 0xB, 7, 6, LANG_LABELS(6, 0), 0x8000);
                 }
                 if (owner->timer <= 0x59)
-                {
                     copy_map_rect_add(gWorld->tileWindow, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x8000);
-                }
             }
             else
             {
@@ -614,26 +607,21 @@ void state_result_wait_confirm(struct TaskNode *owner)
                     copy_map_rect_add(gWorld->tileWindow, 1, 7, 5, 7, 6, banner_tiles, 0x8000);
                 }
                 if (owner->timer <= 0x3B)
-                {
                     copy_map_rect_add(gWorld->tileWindow, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x8000);
-                }
             }
             owner->timer = 0x6E;
         }
         else
-        {
             owner->timer++;
-        }
     }
     else
     {
         sound_stop_song(0x79);
         if (((gSys.keys[1].pressed ^ 1) & 1) == 0)
         {
-            party_coins = &gParty->coins;
-            *party_coins += gWorld->coinGain;
-            if (*party_coins > 9999)
-                *party_coins = 9999;
+            gParty->coins += gWorld->coinGain;
+            if (gParty->coins > 9999)
+                gParty->coins = 9999;
             for (i = 0; i < 2; i++)
             {
                 fig = gWorld->fig[i];

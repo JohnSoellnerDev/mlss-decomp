@@ -370,7 +370,6 @@ struct TileRing;
 s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameState *game)
 {
     s32 status;
-    void **win;
     vu16 *reg; /* DISPCNT shadow, then the blend shadows (one variable, as in transition_step_d) */
 
     switch (step->base.state)
@@ -424,9 +423,7 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
                     game_var_write(0x1D, 1);
             }
             else
-            {
                 game_var_write(0x1D, 0);
-            }
             OBJ_CALL(&step->base, destroy, 3);
             game->step = obj_init_alloc(heap_alloc2(0x18, 1, gHeapTagTransitionObjDea0, 0));
             return 1;
@@ -443,15 +440,16 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
 
     case 2:
         REG_BUF_DISPCNT |= DISPCNT_BG0_ON;
-        win = &game->window;
-        *win = window_obj_setup(heap_alloc2(0xA4, 0, gHeapTagWindowObj, 0), 0, 2, 0x1C, 0xD);
+        STORE_NEW(game->window,
+                  window_obj_setup(heap_alloc2(0xA4, 0, gHeapTagWindowObj, 0), 0, 2, 0x1C, 0xD));
         {
             /* the constant in a variable: a plain constant store adds the field offset first */
             u16 valA2 = 0x6F;
 
-            ((struct TransWindow *)*win)->unkA2 = valA2;
+            ((struct TransWindow *)game->window)->unkA2 = valA2;
         }
-        win_set_layout(*win, LANG_TEXT(0x11C518), 0x35, 0x3D);
+        win_set_layout(game->window, LANG_TEXT(0x11C518), 0x35,
+                       0x3D);
         step->base.state++;
         break;
 
@@ -461,9 +459,7 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
         {
             obj_release_and_flush(game->window, 0);
             if (status == 1)
-            {
                 step->base.state = 0xA;
-            }
             else if (status == 2 || status == 999)
             {
                 REG_BUF_DISPCNT &= ~DISPCNT_BG0_ON;

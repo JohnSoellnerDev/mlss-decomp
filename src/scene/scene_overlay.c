@@ -976,7 +976,6 @@ struct MapScene *scene_start_task(struct MapScene *obj, u32 prio, u8 *tag, u32 m
 {
     struct Sys *sys;
     struct ScoreRecord *record;
-    void **digitsSlot;
     void *block;
     u16 *first;
     u16 *tbl;
@@ -1000,10 +999,9 @@ struct MapScene *scene_start_task(struct MapScene *obj, u32 prio, u8 *tag, u32 m
     gResetInfo.lang = gSaveImageBuf->opts.lang;
     gResetInfo.gbPlayer = sys->gbPlayer;
     gMapScrollBuf = (u8 *)heap_alloc2(0x154, 0, gMapScrollTag, 1);
-    digitsSlot = &obj->digits;
-    *digitsSlot = set_obj_digits(heap_alloc2(0x24, 0, gDigitsObjTag, 0), 8, gDigitsObjTag, gResetInfo.score,
-                                 gResetInfo.unk4);
-    ((struct TextBoxObj *)(*digitsSlot))->owner14 = (u8 *)obj;
+    STORE_NEW(obj->digits, set_obj_digits(heap_alloc2(0x24, 0, gDigitsObjTag, 0), 8, gDigitsObjTag,
+                                          gResetInfo.score, gResetInfo.unk4));
+    ((struct TextBoxObj *)obj->digits)->owner14 = (u8 *)obj;
     obj->cursor = (mode != 0) ? (mode - 1) : 0;
     obj->menuAnim = 0;
     obj->timer = 0x10;
@@ -1051,9 +1049,7 @@ struct MapScene *scene_start_task(struct MapScene *obj, u32 prio, u8 *tag, u32 m
         sprite_update_cd0(obj->sprites[5]);
     }
     else
-    {
         map_obj_draw_obj_setup_sprites(obj, mode);
-    }
     gUnpackTailRoutine = decompress_routine_tail;
     REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
     REG_BUF_BLDY = 0x10;
@@ -1066,13 +1062,9 @@ struct MapScene *scene_start_task(struct MapScene *obj, u32 prio, u8 *tag, u32 m
     REG_BUF_BG1HOFS = 0;
     REG_BUF_BG1VOFS = 0;
     if (gSys.gbPlayer == 0)
-    {
         palette = gMapPaletteB;
-    }
     else
-    {
         palette = gMapPaletteA;
-    }
     CpuFastCopy(palette, gBgPaletteShadow, 0x1C0);
     *(u16 *)gBgPaletteShadow = 0x7FFF;
     gSys.bgPalDirty = 0xFFFF;

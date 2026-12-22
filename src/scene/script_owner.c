@@ -514,29 +514,24 @@ void slot_store_object(struct MenuScript *owner, u32 idx)
 u32 record_advance(struct MenuScript *owner, struct ScriptThread *thread)
 {
     struct MenuScriptState *state;
-    u16 *flags;
     register u32 waits asm("r4");
 
     if (thread->pc != thread->end)
-    {
         return 0;
-    }
-    flags = &thread->flags;
-    if ((*flags & SCRIPT_RESUME_CALLER) != 0)
+    if ((thread->flags & SCRIPT_RESUME_CALLER) != 0)
     {
         struct ScriptThread *caller = &owner->state->threads[thread->caller];
 
         caller->flags &= ~SCRIPT_PAUSED;
-        *flags &= 0xFFFF ^ SCRIPT_RESUME_CALLER;
+        thread->flags &= 0xFFFF ^ SCRIPT_RESUME_CALLER;
     }
-    waits = *flags & ~SCRIPT_RUNNING;
+    waits = thread->flags & ~SCRIPT_RUNNING;
     if (waits == 0)
     {
         if (thread->nextPc != 0)
         {
             /* start the queued script and empty the queue (waits is 0 here); the raw u16 access
              * to nextFlags keeps the original's register use */
-            u8 *nextCaller;
             u8 zero;
             u16 nextFlags;
 
@@ -544,22 +539,19 @@ u32 record_advance(struct MenuScript *owner, struct ScriptThread *thread)
             thread->end = thread->nextEnd;
             nextFlags = thread->nextFlags;
             zero = 0;
-            *flags = nextFlags;
-            nextCaller = &thread->nextCaller;
-            thread->caller = *nextCaller;
+            thread->flags = nextFlags;
+            thread->caller = thread->nextCaller;
             thread->nextEnd = waits;
             thread->nextPc = waits;
             *&thread->nextFlags = waits;
-            *nextCaller = zero;
+            thread->nextCaller = zero;
             return 0;
         }
-        *flags = 0;
+        thread->flags = 0;
     }
     state = owner->state;
     if (state->curThread == 0 && state->mode != 1)
-    {
         state->mode = 0;
-    }
     return 1;
 }
 

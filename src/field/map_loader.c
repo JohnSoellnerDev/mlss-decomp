@@ -44,27 +44,60 @@ extern const u8 gMapObjBuf98Tag[];
 extern const u8 gMapObjBufA8Tag[];
 extern const u8 gMapObjBuf9cTag[];
 extern const u8 gMapObjBufA0Tag[];
-struct FieldMap *map_obj_start(obj, kind, data, selector, x, y, extra)
-struct FieldMap *obj;
-u8 kind;
-u8 *data;
-u16 selector;
-u16 x;
-u16 y;
-void *extra;
+
+/* Sets up BG1-BG3 for the map's layers, with the priorities the area asks for: 512x256 text BGs with their
+ * tilemaps in the first 0x3000 bytes of VRAM and their tiles behind those. */
+static inline void set_map_bg_controls(void)
 {
-    void **bgBuf;
-    void **tilemap;
-    void **metatiles;
-    void **grid;
-    void **gridTiles;
-    void **tileBuf;
+    u8 layerOrder = gAreaLayerCfg.flags & AREA_LAYER_ORDER;
+    u16 bg1Priority = 0;
+    u16 bg2Priority = 0;
+    u16 bg3Priority = 0;
+
+    switch (layerOrder)
+    {
+    case AREA_ORDER_BG1_BG2_BG3:
+        bg1Priority = 1;
+        bg2Priority = 2;
+        bg3Priority = 3;
+        break;
+    case AREA_ORDER_BG1_BG3_BG2:
+        bg1Priority = 1;
+        bg2Priority = 3;
+        bg3Priority = 2;
+        break;
+    case AREA_ORDER_BG3_BG1_BG2:
+        bg1Priority = 2;
+        bg2Priority = 3;
+        bg3Priority = 1;
+        break;
+    }
+    REG_BUF_BG1CNT = bg1Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(0) | BGCNT_CHARBASE(1));
+    REG_BUF_BG2CNT = bg2Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(2) | BGCNT_CHARBASE(1));
+    REG_BUF_BG3CNT = bg3Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(4) | BGCNT_CHARBASE(1));
+}
+
+/* Where a layer starts: count pairs of screens (size pixels), a bit field of layerOffset at shift with its sign
+ * in the bit above it. */
+#define SET_LAYER_BASE(dest, field, shift, size)                       \
+    if (gAreaLayerCfg.layerOffset & field##_NEGATIVE)                  \
+        dest = -((gAreaLayerCfg.layerOffset & field) >> shift) * size; \
+    else                                                               \
+        dest = ((gAreaLayerCfg.layerOffset & field) >> shift) * size
+
+/* speed: in quarters of the camera's */
+#define SET_LAYER_SPEED(obj, layer, speed) \
+    {                                      \
+        obj->scaleX[layer] = speed;        \
+        obj->scaleY[layer] = speed;        \
+        obj->driftRate[layer] = speed;     \
+    }
+
+struct FieldMap *map_obj_start(struct FieldMap *obj, u8 kind, u8 *data, u16 selector, s16 x, s16 y,
+                               void *extra)
+{
     u32 zero;
     s16 i;
-    u8 layerOrder;
-    u16 bg1Priority;
-    u16 bg2Priority;
-    u16 bg3Priority;
     task_insert(&obj->task, kind, data);
     obj->task.vtable = gMapObjClass;
     obj->spriteCtx = extra;
@@ -72,172 +105,102 @@ void *extra;
     obj->selector = selector;
     obj->startX = x;
     obj->startY = y;
-    bgBuf = (void **)&obj->bgBuf;
-    *bgBuf = heap_alloc(0x3000, 1, gMapObjBuf94Tag, 0);
-    tilemap = (void **)&obj->tilemap;
-    *tilemap = heap_alloc(0x3000, 1, gMapObjBuf98Tag, 0);
-    metatiles = (void **)&obj->metatiles;
-    *metatiles = heap_alloc(0x2800, 1, gMapObjBufA8Tag, 0);
-    grid = (void **)&obj->grid;
-    *grid = heap_alloc(0x1000, 1, gMapObjBuf9cTag, 0);
-    gridTiles = (void **)&obj->gridTiles;
-    *gridTiles = heap_alloc(0x400, 1, gMapObjBufA0Tag, 0);
-    tileBuf = &obj->tileBuf;
-    *tileBuf = heap_alloc(0x2000, 1, gHeapTagObjBgLayers, 0);
+    STORE_NEW(obj->bgBuf, heap_alloc(0x3000, 1, gMapObjBuf94Tag, 0));
+    STORE_NEW(obj->tilemap, heap_alloc(0x3000, 1, gMapObjBuf98Tag, 0));
+    STORE_NEW(obj->metatiles, heap_alloc(0x2800, 1, gMapObjBufA8Tag, 0));
+    STORE_NEW(obj->grid, heap_alloc(0x1000, 1, gMapObjBuf9cTag, 0));
+    STORE_NEW(obj->gridTiles, heap_alloc(0x400, 1, gMapObjBufA0Tag, 0));
+    STORE_NEW(obj->tileBuf, heap_alloc(0x2000, 1, gHeapTagObjBgLayers, 0));
     zero = 0;
-    cpu_fast_set(&zero, *bgBuf, CPU_SET_SRC_FIXED | 0x3000 / 4);
+    cpu_fast_set(&zero, obj->bgBuf, CPU_SET_SRC_FIXED | 0x3000 / 4);
     zero = 0;
-    cpu_fast_set(&zero, *tilemap, CPU_SET_SRC_FIXED | 0x3000 / 4);
+    cpu_fast_set(&zero, obj->tilemap, CPU_SET_SRC_FIXED | 0x3000 / 4);
     zero = 0;
-    cpu_fast_set(&zero, *metatiles, CPU_SET_SRC_FIXED | 0x2800 / 4);
+    cpu_fast_set(&zero, obj->metatiles, CPU_SET_SRC_FIXED | 0x2800 / 4);
     zero = 0;
-    cpu_fast_set(&zero, *grid, CPU_SET_SRC_FIXED | 0x1000 / 4);
+    cpu_fast_set(&zero, obj->grid, CPU_SET_SRC_FIXED | 0x1000 / 4);
     zero = 0;
-    cpu_fast_set(&zero, *gridTiles, CPU_SET_SRC_FIXED | 0x400 / 4);
+    cpu_fast_set(&zero, obj->gridTiles, CPU_SET_SRC_FIXED | 0x400 / 4);
     zero = 0;
-    cpu_fast_set(&zero, *tileBuf, CPU_SET_SRC_FIXED | 0x2000 / 4);
+    cpu_fast_set(&zero, obj->tileBuf, CPU_SET_SRC_FIXED | 0x2000 / 4);
     map_obj_draw_load_map_state(obj, obj->selector & 0x7FFF);
     obj->baseX[2] = 0;
     obj->baseY[2] = 0;
     obj->layerFlags[2] = 0;
-    if (gAreaLayerCfg.layerOffset & 0x80)
-    {
-        obj->baseX[1] = (-((gAreaLayerCfg.layerOffset & 0x70) >> 4)) * 480;
-    }
-    else
-    {
-        obj->baseX[1] = (((gAreaLayerCfg.layerOffset & 0x70) >> 3) >> 1) * 480;
-    }
-    if (gAreaLayerCfg.layerOffset & 8)
-    {
-        obj->baseY[1] = (-(gAreaLayerCfg.layerOffset & 7)) * 320;
-    }
-    else
-    {
-        obj->baseY[1] = (gAreaLayerCfg.layerOffset & 7) * 320;
-    }
+    SET_LAYER_BASE(obj->baseX[1], AREA_BG2_X, 4, 480);
+    SET_LAYER_BASE(obj->baseY[1], AREA_BG2_Y, 0, 320);
     obj->layerFlags[1] = 0;
-    if ((gAreaLayerCfg.layerMode & 0x3000) == 0x1000)
+    if ((gAreaLayerCfg.layerMode & AREA_BG2_MODE) == AREA_BG2_DRIFTS)
     {
-        u8 follow = 0x80;
-        obj->layerFlags[1] = follow | (gAreaLayerCfg.layerMode & 7);
+        obj->layerFlags[1] = MAP_LAYER_DRIFTS;
+        obj->layerFlags[1] |= gAreaLayerCfg.layerMode & AREA_BG2_DIR;
     }
-    if (gAreaLayerCfg.layerMode & 0x400)
-    {
-        obj->layerFlags[1] |= 0x40;
-    }
-    if (gAreaLayerCfg.layerOffset & 0x8000)
-    {
-        obj->baseX[0] = (-((gAreaLayerCfg.layerOffset & 0x7000) >> 12)) * 480;
-    }
-    else
-    {
-        obj->baseX[0] = ((gAreaLayerCfg.layerOffset & 0x7000) >> 12) * 480;
-    }
-    if (gAreaLayerCfg.layerOffset & 0x800)
-    {
-        obj->baseY[0] = (-((gAreaLayerCfg.layerOffset & 0x700) >> 8)) * 320;
-    }
-    else
-    {
-        obj->baseY[0] = ((gAreaLayerCfg.layerOffset & 0x700) >> 8) * 320;
-    }
+    if (gAreaLayerCfg.layerMode & AREA_BG2_WRAPS)
+        obj->layerFlags[1] |= MAP_LAYER_WRAPS;
+    SET_LAYER_BASE(obj->baseX[0], AREA_BG1_X, 12, 480);
+    SET_LAYER_BASE(obj->baseY[0], AREA_BG1_Y, 8, 320);
     obj->layerFlags[0] = 0;
-    if ((gAreaLayerCfg.layerMode & 0xC000) == 0x4000)
+    if ((gAreaLayerCfg.layerMode & AREA_BG1_MODE) == AREA_BG1_DRIFTS)
     {
-        u8 follow = 0x80;
-        obj->layerFlags[0] = follow | ((gAreaLayerCfg.layerMode & 0x38) >> 3);
+        obj->layerFlags[0] = MAP_LAYER_DRIFTS;
+        obj->layerFlags[0] |= (gAreaLayerCfg.layerMode & AREA_BG1_DIR) >> 3;
     }
-    if (gAreaLayerCfg.layerMode & 0x800)
-    {
-        obj->layerFlags[0] |= 0x40;
-    }
+    if (gAreaLayerCfg.layerMode & AREA_BG1_WRAPS)
+        obj->layerFlags[0] |= MAP_LAYER_WRAPS;
     obj->scaleY[2] = 4;
     obj->scaleX[2] = 4;
-    switch (gAreaLayerCfg.layerMode & 0x300)
+    switch (gAreaLayerCfg.layerMode & AREA_BG1_SPEED)
     {
-    case 0:
-        obj->scaleX[0] = 4;
+    case AREA_BG1_SPEED_FULL:
+        SET_LAYER_SPEED(obj, 0, 4);
+        break;
+    case AREA_BG1_SPEED_QUARTER:
+        SET_LAYER_SPEED(obj, 0, 1);
+        break;
+    case AREA_BG1_SPEED_HALF:
+        SET_LAYER_SPEED(obj, 0, 2);
+        break;
+    case AREA_BG1_SPEED_DOUBLE:
+        SET_LAYER_SPEED(obj, 0, 8);
+        break;
+    }
+    if ((gAreaLayerCfg.layerMode & AREA_BG1_DIR) == AREA_BG1_DIR_X)
         obj->scaleY[0] = 4;
-        obj->driftRate[0] = 4;
-        break;
-    case 0x100:
-        obj->scaleX[0] = 1;
-        obj->scaleY[0] = 1;
-        obj->driftRate[0] = 1;
-        break;
-    case 0x200:
-        obj->scaleX[0] = 2;
-        obj->scaleY[0] = 2;
-        obj->driftRate[0] = 2;
-        break;
-    case 0x300:
-        obj->scaleX[0] = 8;
-        obj->scaleY[0] = 8;
-        obj->driftRate[0] = 8;
-        break;
-    }
-    if ((gAreaLayerCfg.layerMode & 0x38) == 8)
-    {
-        obj->scaleY[0] = 4;
-    }
-    else if ((gAreaLayerCfg.layerMode & 0x38) == 0x10)
-    {
+    else if ((gAreaLayerCfg.layerMode & AREA_BG1_DIR) == AREA_BG1_DIR_Y)
         obj->scaleX[0] = 4;
-    }
-    switch (gAreaLayerCfg.layerMode & 0xC0)
+    switch (gAreaLayerCfg.layerMode & AREA_BG2_SPEED)
     {
-    case 0:
-        obj->scaleX[1] = 4;
+    case AREA_BG2_SPEED_FULL:
+        SET_LAYER_SPEED(obj, 1, 4);
+        break;
+    case AREA_BG2_SPEED_QUARTER:
+        SET_LAYER_SPEED(obj, 1, 1);
+        break;
+    case AREA_BG2_SPEED_HALF:
+        SET_LAYER_SPEED(obj, 1, 2);
+        break;
+    case AREA_BG2_SPEED_DOUBLE:
+        SET_LAYER_SPEED(obj, 1, 8);
+        break;
+    }
+    if ((gAreaLayerCfg.layerMode & AREA_BG2_DIR) == AREA_BG2_DIR_X)
         obj->scaleY[1] = 4;
-        obj->driftRate[1] = 4;
-        break;
-    case 0x40:
-        obj->scaleX[1] = 1;
-        obj->scaleY[1] = 1;
-        obj->driftRate[1] = 1;
-        break;
-    case 0x80:
-        obj->scaleX[1] = 2;
-        obj->scaleY[1] = 2;
-        obj->driftRate[1] = 2;
-        break;
-    case 0xC0:
-        obj->scaleX[1] = 8;
-        obj->scaleY[1] = 8;
-        obj->driftRate[1] = 8;
-        break;
-    }
-    if ((gAreaLayerCfg.layerMode & 7) == 1)
-    {
-        obj->scaleY[1] = 4;
-    }
-    else if ((gAreaLayerCfg.layerMode & 7) == 2)
-    {
+    else if ((gAreaLayerCfg.layerMode & AREA_BG2_DIR) == AREA_BG2_DIR_Y)
         obj->scaleX[1] = 4;
-    }
     for (i = 2; i >= 0; i--)
     {
-        if ((i != 2) && (!(obj->layerFlags[i] & 0x80)))
+        if (i != 2 && !(obj->layerFlags[i] & MAP_LAYER_DRIFTS))
         {
-            obj->scrollX[i] = obj->baseX[i] + ((obj->screenX[2] * obj->scaleX[i]) >> 2);
-            obj->scrollY[i] = obj->baseY[i] + ((obj->screenY[2] * obj->scaleY[i]) >> 2);
+            obj->scrollX[i] = obj->baseX[i] + (obj->screenX[2] * obj->scaleX[i] >> 2);
+            obj->scrollY[i] = obj->baseY[i] + (obj->screenY[2] * obj->scaleY[i] >> 2);
             if (obj->scrollX[i] < 0)
-            {
                 obj->scrollX[i] = 0;
-            }
             else if (obj->scrollX[i] > (obj->pixelW[i] - 240))
-            {
                 obj->scrollX[i] = obj->pixelW[i] - 240;
-            }
             if (obj->scrollY[i] < 0)
-            {
                 obj->scrollY[i] = 0;
-            }
             else if (obj->scrollY[i] > (obj->pixelH[i] - 160))
-            {
                 obj->scrollY[i] = obj->pixelH[i] - 160;
-            }
             obj->screenX[i] = obj->scrollX[i];
             obj->screenY[i] = obj->scrollY[i];
         }
@@ -251,31 +214,7 @@ void *extra;
         obj->stepX[i] = 0;
         obj->stepY[i] = 0;
     }
-    layerOrder = gAreaLayerCfg.flags & 0x60;
-    bg1Priority = 0;
-    bg2Priority = 0;
-    bg3Priority = 0;
-    switch (layerOrder)
-    {
-    case 0:
-        bg1Priority = 1;
-        bg2Priority = 2;
-        bg3Priority = 3;
-        break;
-    case 0x20:
-        bg1Priority = 1;
-        bg2Priority = 3;
-        bg3Priority = 2;
-        break;
-    case 0x40:
-        bg1Priority = 2;
-        bg2Priority = 3;
-        bg3Priority = 1;
-        break;
-    }
-    REG_BUF_BG1CNT = bg1Priority | ((BGCNT_TXT512x256 | BGCNT_SCREENBASE(0)) | BGCNT_CHARBASE(1));
-    REG_BUF_BG2CNT = bg2Priority | ((BGCNT_TXT512x256 | BGCNT_SCREENBASE(2)) | BGCNT_CHARBASE(1));
-    REG_BUF_BG3CNT = bg3Priority | ((BGCNT_TXT512x256 | BGCNT_SCREENBASE(4)) | BGCNT_CHARBASE(1));
+    set_map_bg_controls();
     obj->loaded = 0;
     return obj;
 }
@@ -317,55 +256,17 @@ void obj_release_parts(struct FieldMap *obj, u32 mode)
     task_remove((struct Task *)obj, mode);
 }
 
-/*
- * Sets the map scene's BG layers up: allocates and clears its 8 KiB layer buffer (obj+0xA4) and
- * writes the BG1-BG3 control shadows (gBg1CntShadow, mirrors of REG_BG1CNT..REG_BG3CNT): 512x256
- * text BGs with tiles in char block 1 and maps at screen blocks 0, 2 and 4. Their priorities come
- * from bits 5-6 of the current area entry's byte 2 (gAreaLayerCfg.flags); an unknown order leaves all 0.
- */
+/* Starts loading the map's graphics into VRAM again, for a map whose layers are still in memory. */
 void init_obj_bg_layers(struct FieldMap *obj)
 {
     u32 zero = 0;
     u16 phase = 0xFFFB;
-    void **tileBuf;
-    u8 layerOrder;
-    u16 bg1Priority;
-    u16 bg2Priority;
-    u16 bg3Priority;
 
     obj->phase = phase;
     obj->loaded = 1;
-    tileBuf = &obj->tileBuf;
-    *tileBuf = heap_alloc(0x2000, 1, gHeapTagObjBgLayers, 0);
-    {
-        // Fill 0x800 words (8 KiB) with 0.
-        CpuFastFill(zero, *tileBuf, 0x2000);
-    }
-    layerOrder = gAreaLayerCfg.flags & 0x60;
-    bg1Priority = 0;
-    bg2Priority = 0;
-    bg3Priority = 0;
-    switch (layerOrder)
-    {
-    case 0:
-        bg1Priority = 1;
-        bg2Priority = 2;
-        bg3Priority = 3;
-        break;
-    case 0x20:
-        bg1Priority = 1;
-        bg2Priority = 3;
-        bg3Priority = 2;
-        break;
-    case 0x40:
-        bg1Priority = 2;
-        bg2Priority = 3;
-        bg3Priority = 1;
-        break;
-    }
-    REG_BUF_BG1CNT = bg1Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(0) | BGCNT_CHARBASE(1));
-    REG_BUF_BG2CNT = bg2Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(2) | BGCNT_CHARBASE(1));
-    REG_BUF_BG3CNT = bg3Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(4) | BGCNT_CHARBASE(1));
+    STORE_NEW(obj->tileBuf, heap_alloc(0x2000, 1, gHeapTagObjBgLayers, 0));
+    CpuFastFill(zero, obj->tileBuf, 0x2000);
+    set_map_bg_controls();
 }
 
 /* Clamps the camera target (x, y) to the map's pixel size, given a 240x160 screen. Stores the
@@ -517,9 +418,7 @@ void map_obj_slots_obj_state_step(struct FieldMap *obj)
     }
 }
 
-/* Shifts the object's base position on one map layer (0 or 1) by (dx, dy) pixels, but only when
- * that layer is in scroll mode 2: bits 14-15 of the map scroll word for layer 0, bits 12-13 for
- * layer 1. The x shift goes to baseA[layer] and the y shift to baseB[layer]. */
+/* Moves a layer that scripts can move by (dx, dy) pixels. */
 void offset_obj_pos_by_mode(struct FieldMap *obj, u8 layer, s16 dx, s16 dy)
 {
     s16 *pos;
@@ -527,20 +426,20 @@ void offset_obj_pos_by_mode(struct FieldMap *obj, u8 layer, s16 dx, s16 dy)
     switch (layer)
     {
     case 0:
-        if ((gAreaLayerCfg.layerMode & 0xC000) != 0x8000)
+        if ((gAreaLayerCfg.layerMode & AREA_BG1_MODE) != AREA_BG1_MOVABLE)
             return;
         pos = &obj->baseX[0];
-        *pos = dx + *pos;
-        pos += 3;
-        *pos = dy + *pos;
+        *pos += dx;
+        pos = &obj->baseY[0];
+        *pos += dy;
         break;
     case 1:
-        if ((gAreaLayerCfg.layerMode & 0x3000) != 0x2000)
+        if ((gAreaLayerCfg.layerMode & AREA_BG2_MODE) != AREA_BG2_MOVABLE)
             return;
         pos = &obj->baseX[1];
-        *pos = dx + *pos;
-        pos += 3;
-        *pos = dy + *pos;
+        *pos += dx;
+        pos = &obj->baseY[1];
+        *pos += dy;
         break;
     }
 }
@@ -559,11 +458,9 @@ void obj_slots_update(struct FieldMap *obj)
                 {
                     pos = obj->baseX[i] + ((obj->screenX[2] * obj->scaleX[i]) >> 2);
                     obj->stepX[i] = obj->screenX[i];
-                    obj->stepX[i] = obj->stepX[i];
                     obj->stepX[i] = pos - obj->stepX[i];
                     pos = obj->baseY[i] + ((obj->screenY[2] * obj->scaleY[i]) >> 2);
-                    obj->stepY[i] = obj->screenY[i];
-                    obj->stepY[i] = pos - obj->stepY[i];
+                    obj->stepY[i] = pos - obj->screenY[i];
                 }
                 else
                 {
@@ -608,28 +505,19 @@ void obj_slots_motion(struct FieldMap *obj)
 
         if (layout != 0xFFFF)
         {
-            u8 *stepXs;
-            u8 *stepYs;
-            s32 wave;
-            u32 ofs;
-
-            wave = obj->layerFlags[layer] & 0x80;
-            ofs = layer << 1;
-            stepXs = (u8 *)obj->stepX;
-            stepYs = (u8 *)obj->stepY;
-            if (wave != 0)
+            if (obj->layerFlags[layer] & 0x80)
             {
                 obj->driftPhase[layer] += obj->driftRate[layer];
-                *(s16 *)(stepXs + ofs) = gWaveX[obj->layerFlags[layer] & 0xF] * (obj->driftPhase[layer] >> 2);
-                *(s16 *)(stepYs + ofs) = gWaveY[obj->layerFlags[layer] & 0xF] * (obj->driftPhase[layer] >> 2);
-                if (*(s16 *)(stepXs + ofs) != 0 || *(s16 *)(stepYs + ofs) != 0)
+                obj->stepX[layer] = gWaveX[obj->layerFlags[layer] & 0xF] * (obj->driftPhase[layer] >> 2);
+                obj->stepY[layer] = gWaveY[obj->layerFlags[layer] & 0xF] * (obj->driftPhase[layer] >> 2);
+                if (obj->stepX[layer] != 0 || obj->stepY[layer] != 0)
                 {
-                    scroll_map_slot(obj, layer, *(s16 *)(stepXs + ofs), *(s16 *)(stepYs + ofs));
+                    scroll_map_slot(obj, layer, obj->stepX[layer], obj->stepY[layer]);
                     obj->driftPhase[layer] = 0;
                 }
             }
-            *(s16 *)(stepXs + ofs) = 0;
-            *(s16 *)(stepYs + ofs) = 0;
+            obj->stepX[layer] = 0;
+            obj->stepY[layer] = 0;
         }
         else
         {
@@ -1956,14 +1844,8 @@ extern const u16 gBgShadowBits[];
  * buffers (allocated and cleared), its base position, and its scale and wave step (waveFlags bits
  * 4-5: 0 gives 4, 1 gives 1, 2 gives 2, 3 gives 8; bits 0-1 make Y or X 4 instead). Its two BG
  * control registers get the shadow bits for the screens in bgBits. */
-struct BattleMap *obj_setup_map_object(obj, kind, data, selector, x, y, spriteCtx)
-struct BattleMap *obj;
-u8 kind;
-u8 *data;
-u16 selector;
-u16 x;
-u16 y;
-void *spriteCtx;
+struct BattleMap *obj_setup_map_object(struct BattleMap *obj, u8 kind, u8 *data, u16 selector, s16 x, s16 y,
+                                       void *spriteCtx)
 {
     u32 zero;
     u8 bgIndex0;
@@ -3149,8 +3031,6 @@ void map_obj_setup_state_sprites(struct FieldMap *obj)
 u8 *init_bg3_scroll_obj(u8 *scroll, u8 kind, u8 *arg, u16 mapId)
 {
     u16 tableIdx;
-    u16 **lineSrc;
-    u16 **lineDst;
     const u8 *paletteSet;
     const u32 *offsets;
     const u16 *palette;
@@ -3176,10 +3056,8 @@ u8 *init_bg3_scroll_obj(u8 *scroll, u8 kind, u8 *arg, u16 mapId)
     *(const u8 **)(scroll + 0x18) = gMapBg3ScrollClass;
     scroll[0x1C] = 0;
     tableIdx = mapId * 3;
-    lineSrc = &gBg3GradientColors;
-    *lineSrc = heap_alloc(0x280, 1, gTagGrds, 0);
-    lineDst = &gBg3GradientLines;
-    *lineDst = heap_alloc(0x280, 0, gTagGrdt, 0);
+    gBg3GradientColors = heap_alloc(0x280, 1, gTagGrds, 0);
+    gBg3GradientLines = heap_alloc(0x280, 0, gTagGrdt, 0);
     if (gMapGradientLineTable[tableIdx] != 0xFF)
     {
         if (gSys.gbPlayer == 1)
@@ -3794,41 +3672,27 @@ extern const u8 gHeapTagMapBuf98[];
 extern const u8 gHeapTagMapBufA8[];
 extern const u8 gHeapTagMapBufA4[];
 
-/* Sets up a map loader object: task node, four cleared buffers (heap blocks at +0x94, +0x98, +0xA4, +0xA8),
-   the start phase and position, the map state for selector, and the BG0-BG2 control registers. The layer
-   order comes from bits 5-6 of gAreaLayerCfg.flags; it picks the priority of BG1, BG2 and BG3. */
+/* Creates the map of the map menu and starts loading it. */
 struct MenuMap *init_map_obj(struct MenuMap *obj, u8 kind, u32 data, u16 selector, u16 y, u16 x, void *extra)
 {
-    void **bgBuf;
-    void **tilemap;
-    void **metatiles;
-    void **tileBuf;
     u32 zero;
     u16 phase;
-    u8 layerOrder;
-    u16 bg1Priority;
-    u16 bg2Priority;
-    u16 bg3Priority;
 
     task_insert(&obj->task, kind, (u8 *)data);
     obj->task.vtable = gMapObjLoaderClass;
     obj->menu = extra;
-    bgBuf = (void **)&obj->bgBuf;
-    *bgBuf = heap_alloc(0x3000, 1, gHeapTagMapBuf94, 0);
-    tilemap = (void **)&obj->tilemap;
-    *tilemap = heap_alloc(0x3000, 1, gHeapTagMapBuf98, 0);
-    metatiles = (void **)&obj->metatiles;
-    *metatiles = heap_alloc(0x2800, 1, gHeapTagMapBufA8, 0);
-    tileBuf = &obj->tileBuf;
-    *tileBuf = heap_alloc(0x2000, 1, gHeapTagMapBufA4, 0);
+    STORE_NEW(obj->bgBuf, heap_alloc(0x3000, 1, gHeapTagMapBuf94, 0));
+    STORE_NEW(obj->tilemap, heap_alloc(0x3000, 1, gHeapTagMapBuf98, 0));
+    STORE_NEW(obj->metatiles, heap_alloc(0x2800, 1, gHeapTagMapBufA8, 0));
+    STORE_NEW(obj->tileBuf, heap_alloc(0x2000, 1, gHeapTagMapBufA4, 0));
     zero = 0;
-    cpu_fast_set(&zero, *bgBuf, CPU_SET_SRC_FIXED | 0x3000 / 4);
+    cpu_fast_set(&zero, obj->bgBuf, CPU_SET_SRC_FIXED | 0x3000 / 4);
     zero = 0;
-    cpu_fast_set(&zero, *tilemap, CPU_SET_SRC_FIXED | 0x3000 / 4);
+    cpu_fast_set(&zero, obj->tilemap, CPU_SET_SRC_FIXED | 0x3000 / 4);
     zero = 0;
-    cpu_fast_set(&zero, *metatiles, CPU_SET_SRC_FIXED | 0x2800 / 4);
+    cpu_fast_set(&zero, obj->metatiles, CPU_SET_SRC_FIXED | 0x2800 / 4);
     zero = 0;
-    cpu_fast_set(&zero, *tileBuf, CPU_SET_SRC_FIXED | 0x2000 / 4);
+    cpu_fast_set(&zero, obj->tileBuf, CPU_SET_SRC_FIXED | 0x2000 / 4);
     phase = 0xFFFB;
     obj->phase = phase;
     obj->selector = selector;
@@ -3836,31 +3700,7 @@ struct MenuMap *init_map_obj(struct MenuMap *obj, u8 kind, u32 data, u16 selecto
     obj->startY = x;
     map_view_load_map_state(obj, obj->selector);
     anim_slots_clear(obj);
-    layerOrder = gAreaLayerCfg.flags & 0x60;
-    bg1Priority = 0;
-    bg2Priority = 0;
-    bg3Priority = 0;
-    switch (layerOrder)
-    {
-    case 0:
-        bg1Priority = 1;
-        bg2Priority = 2;
-        bg3Priority = 3;
-        break;
-    case 0x20:
-        bg1Priority = 1;
-        bg2Priority = 3;
-        bg3Priority = 2;
-        break;
-    case 0x40:
-        bg1Priority = 2;
-        bg2Priority = 3;
-        bg3Priority = 1;
-        break;
-    }
-    REG_BUF_BG1CNT = bg1Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(0) | BGCNT_CHARBASE(1));
-    REG_BUF_BG2CNT = bg2Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(2) | BGCNT_CHARBASE(1));
-    REG_BUF_BG3CNT = bg3Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(4) | BGCNT_CHARBASE(1));
+    set_map_bg_controls();
     return obj;
 }
 

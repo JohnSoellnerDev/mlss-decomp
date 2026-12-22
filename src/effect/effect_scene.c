@@ -736,19 +736,17 @@ void obj_task_update(struct EffectObj *obj)
 void update_objects_frame(void)
 {
     struct Sys *sys;
-    u16 **oamCur;
     struct ObjListHead *list;
     u16 *oam;
 
     sys = &gSys;
-    oamCur = &sys->oamCur;
-    oam = *oamCur;
+    oam = sys->oamCur;
     update_obj_list();
     obj_list_pass_0a8c();
     gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
     list = &gObjLists;
     oam = gSpriteEmitRoutine(list->buf3C, oam);
-    *oamCur = oam;
+    sys->oamCur = oam;
 }
 
 /* Releases a gClassE980 effect: switches its class to gClassE980, removes the task linked at unk1C (mode 3),

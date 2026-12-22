@@ -48,7 +48,6 @@ void enemy_state_wander_run(struct Room *owner, struct FieldObj *ent)
     EnemyFn *handler = ent->ai.handler;
     void *next;
     u8 bobAmp;
-    s32 *baseZ;
     s32 height;
     s32 bob;
     s32 phaseStep;
@@ -62,12 +61,9 @@ void enemy_state_wander_run(struct Room *owner, struct FieldObj *ent)
     next = *handler;
     if (next == enemy_aim_at_partner || next == enemy_move_to_partner_3d || next == enemy_move_home_3d ||
         next == enemy_z_step_done_wait)
-    {
         return;
-    }
     bobAmp = rec->bobAmp;
-    baseZ = &ent->pivotZ;
-    height = *baseZ - ent->posZ;
+    height = ent->pivotZ - ent->posZ;
     bob = gSineTable[ent->arcPos & 0xFF] / 0x40;
     ent->zOffset = height + bobAmp * bob;
     /* the bob's phase advances with the sprite's frame */
@@ -78,17 +74,17 @@ void enemy_state_wander_run(struct Room *owner, struct FieldObj *ent)
     hoverHeight = rec->hoverHeight;
     hoverSpeed = rec->hoverSpeed;
     targetHeight = hoverHeight << 12;
-    if (*baseZ - ent->posZ > targetHeight)
+    if (ent->pivotZ - ent->posZ > targetHeight)
     {
-        *baseZ -= hoverSpeed;
-        if (*baseZ - ent->posZ <= targetHeight)
-            *baseZ = ent->posZ + targetHeight;
+        ent->pivotZ -= hoverSpeed;
+        if (ent->pivotZ - ent->posZ <= targetHeight)
+            ent->pivotZ = ent->posZ + targetHeight;
     }
-    else if (*baseZ - ent->posZ < targetHeight)
+    else if (ent->pivotZ - ent->posZ < targetHeight)
     {
-        *baseZ += hoverSpeed;
-        if (*baseZ - ent->posZ >= targetHeight)
-            *baseZ = ent->posZ + targetHeight;
+        ent->pivotZ += hoverSpeed;
+        if (ent->pivotZ - ent->posZ >= targetHeight)
+            ent->pivotZ = ent->posZ + targetHeight;
     }
 }
 
@@ -3180,7 +3176,6 @@ void enemy_guard_aim(struct Room *owner, struct FieldObj *ent, EnemyFn *state_ou
     struct FieldObjAi *ai = &ent->ai;
     u8 *rec = ent->ai.rec;
     u8 facing;
-    u8 *facingOut;
     struct FieldObj *hero;
 
     if (ent->ai.bit4)
@@ -3189,13 +3184,10 @@ void enemy_guard_aim(struct Room *owner, struct FieldObj *ent, EnemyFn *state_ou
         {
             u32 heroIndex = find_active_entry(owner, &facing) ? facing : owner->playerSteers;
             hero = *(owner->entries + heroIndex);
-            facingOut = &facing;
             /* posX, posY: ent's x and y */
-            *facingOut = UDIV(vector_dir8(hero->posX - ent->posX, hero->posY - ent->posY), 2);
+            facing = UDIV(vector_dir8(hero->posX - ent->posX, hero->posY - ent->posY), 2);
             if (UDIV(ent->dir, 2) != facing)
-            {
                 obj_set_cell_coord(ent, facing, 0);
-            }
             {
                 u8 height = rec[rand_below(4, mt19937_next()) + 0x22];
                 u16 speed = ((u16 *)rec)[rand_below(4, mt19937_next()) + 0x13];
@@ -3213,9 +3205,7 @@ void enemy_guard_aim(struct Room *owner, struct FieldObj *ent, EnemyFn *state_ou
     else
     {
         if (z_approach(ent) == 0)
-        {
             ent->ai.bit4 = 1;
-        }
     }
 }
 
@@ -3249,7 +3239,6 @@ void enemy_wait_scan(struct Room *owner, struct FieldObj *ent, EnemyFn *state_ou
     u8 facing;
     u32 randomFacing;
     struct FieldObj *hero;
-    u16 *turnTimer;
 
     if (ent->ai.bit2)
     {
@@ -3258,17 +3247,14 @@ void enemy_wait_scan(struct Room *owner, struct FieldObj *ent, EnemyFn *state_ou
         state_out[2] = enemy_chase_partner;
         return;
     }
-    turnTimer = &ent->ai.waitTimer;
-    if (*turnTimer != 0)
-    {
-        *turnTimer = *turnTimer - 1;
-    }
+    if (ent->ai.waitTimer != 0)
+        ent->ai.waitTimer = ent->ai.waitTimer - 1;
     else
     {
         ent->dir = rand_below(8, mt19937_next());
         randomFacing = UDIV(ent->dir, 2);
         obj_set_cell_coord(ent, randomFacing, 0);
-        *turnTimer = 30;
+        ent->ai.waitTimer = 30;
     }
     if ((u8)box_hit_kind(owner, ent, 0x11, 0, 3) != 0)
     {
@@ -3277,9 +3263,7 @@ void enemy_wait_scan(struct Room *owner, struct FieldObj *ent, EnemyFn *state_ou
         /* posX, posY: ent's x and y */
         facing = UDIV(vector_dir8(hero->posX - ent->posX, hero->posY - ent->posY), 2);
         if (UDIV(ent->dir, 2) != facing)
-        {
             obj_set_cell_coord(ent, facing, 0);
-        }
         ai->bit2 = 1;
     }
 }

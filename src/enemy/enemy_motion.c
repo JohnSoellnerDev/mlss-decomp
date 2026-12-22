@@ -5066,7 +5066,6 @@ void enemy_hop_state_runner(struct Room *owner, struct FieldObj *ent)
     EnemyFn *subState = ent->ai.handler;
     EnemyFn current;
     u8 amplitude;
-    s32 *hoverZ;
     s32 baseHeight;
     s32 bob;
     s32 phaseStep;
@@ -5082,12 +5081,9 @@ void enemy_hop_state_runner(struct Room *owner, struct FieldObj *ent)
         current == enemy_hop_jump_to_partner || current == enemy_xyz_step_done ||
         current == enemy_hop_land_on_partner || current == enemy_hop_land_next ||
         current == enemy_hop_fall_to_tile || current == enemy_after_fall_check_box)
-    {
         return;
-    }
     amplitude = rec->unk22;
-    hoverZ = &ent->pivotZ;
-    baseHeight = *hoverZ - ent->posZ;
+    baseHeight = ent->pivotZ - ent->posZ;
     bob = gSineTable[ent->arcPos & 0xFF] / 0x40;
     ent->zOffset = baseHeight + amplitude * bob;
     bobSpeed = ent->arcStep;
@@ -5097,17 +5093,17 @@ void enemy_hop_state_runner(struct Room *owner, struct FieldObj *ent)
     height = rec->unk24;
     rate = rec->unk26;
     targetHeight = height << 12;
-    if (*hoverZ - ent->posZ > targetHeight)
+    if (ent->pivotZ - ent->posZ > targetHeight)
     {
-        *hoverZ -= rate;
-        if (*hoverZ - ent->posZ <= targetHeight)
-            *hoverZ = ent->posZ + targetHeight;
+        ent->pivotZ -= rate;
+        if (ent->pivotZ - ent->posZ <= targetHeight)
+            ent->pivotZ = ent->posZ + targetHeight;
     }
-    else if (*hoverZ - ent->posZ < targetHeight)
+    else if (ent->pivotZ - ent->posZ < targetHeight)
     {
-        *hoverZ += rate;
-        if (*hoverZ - ent->posZ >= targetHeight)
-            *hoverZ = ent->posZ + targetHeight;
+        ent->pivotZ += rate;
+        if (ent->pivotZ - ent->posZ >= targetHeight)
+            ent->pivotZ = ent->posZ + targetHeight;
     }
 }
 
@@ -6314,7 +6310,6 @@ void enemy_state_run_move(struct Room *owner, struct FieldObj *ent)
     struct HoverRec *rec = ent->ai.rec;
     u8 idx;
     u8 bobAmp;
-    s32 *landZ;
     s32 height;
     s32 bob;
     s32 phaseStep;
@@ -6332,8 +6327,7 @@ void enemy_state_run_move(struct Room *owner, struct FieldObj *ent)
     find_active_entry(owner, &idx);
     ai->prep(owner, ent, ai->handler);
     bobAmp = rec->bobAmp;
-    landZ = &ent->pivotZ;
-    height = *landZ - ent->posZ;
+    height = ent->pivotZ - ent->posZ;
     bob = gSineTable[ent->arcPos & 0xFF] / 0x40;
     ent->zOffset = height + bobAmp * bob;
     bobSpeed = ent->arcStep;
@@ -6347,17 +6341,17 @@ void enemy_state_run_move(struct Room *owner, struct FieldObj *ent)
         hoverHeight = rec->hoverHeight;
         hoverSpeed = rec->hoverSpeed;
         targetHeight = hoverHeight << 12;
-        if (*landZ - ent->posZ > targetHeight)
+        if (ent->pivotZ - ent->posZ > targetHeight)
         {
-            *landZ -= hoverSpeed;
-            if (*landZ - ent->posZ <= targetHeight)
-                *landZ = ent->posZ + targetHeight;
+            ent->pivotZ -= hoverSpeed;
+            if (ent->pivotZ - ent->posZ <= targetHeight)
+                ent->pivotZ = ent->posZ + targetHeight;
         }
-        else if (*landZ - ent->posZ < targetHeight)
+        else if (ent->pivotZ - ent->posZ < targetHeight)
         {
-            *landZ += hoverSpeed;
-            if (*landZ - ent->posZ >= targetHeight)
-                *landZ = ent->posZ + targetHeight;
+            ent->pivotZ += hoverSpeed;
+            if (ent->pivotZ - ent->posZ >= targetHeight)
+                ent->pivotZ = ent->posZ + targetHeight;
         }
     }
     for (i = 1; i < ((u8 *)ent->ai.sensor)[0] + 1; i++)

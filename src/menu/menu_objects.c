@@ -468,7 +468,6 @@ u32 menu_entry_refresh(struct PaletteFader *obj, u8 slotIndex, u8 restorePalette
 void display_start_fade(struct PaletteFader *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows,
                         u16 *extraSrc, u16 *extraDst)
 {
-    u8 *flags;
     u16 bgMask;
     u16 objMask;
     u16 length;
@@ -479,24 +478,17 @@ void display_start_fade(struct PaletteFader *obj, u8 mode, u16 colour, u32 frame
     bgMask = bgRows;
     objMask = objRows;
     if (obj->fadeFrames != 0)
-    {
         return;
-    }
     obj->fadeFlags = mode;
-    flags = &obj->fadeFlags;
     if (objMask == 0)
-    {
-        *flags = mode | PALETTE_FADE_NO_OBJ;
-    }
+        obj->fadeFlags = mode | PALETTE_FADE_NO_OBJ;
     if (bgMask == 0)
-    {
-        *flags |= PALETTE_FADE_NO_BG;
-    }
+        obj->fadeFlags |= PALETTE_FADE_NO_BG;
     obj->savedFrames = 0;
     obj->fadeColour = colour;
     obj->fadeFrames = length;
     obj->unk46 = framesHi >> 20;
-    if ((*flags & PALETTE_FADE_OUT) != 0)
+    if ((obj->fadeFlags & PALETTE_FADE_OUT) != 0)
     {
         obj->fadeStep = 1;
         obj->fadeLevel = 0;
@@ -511,10 +503,8 @@ void display_start_fade(struct PaletteFader *obj, u8 mode, u16 colour, u32 frame
     obj->extraSrc = extraSrc;
     obj->extraDst = extraDst;
     CpuCopy32(gBgPaletteShadow, obj->palettes, 0x400);
-    if ((*flags & PALETTE_FADE_OUT) != 0)
-    {
+    if ((obj->fadeFlags & PALETTE_FADE_OUT) != 0)
         return;
-    }
     /* fading back in: fill the rows with the fade colour now, and mark them for upload */
     obj_draw_tile_rows(obj, NULL, gBgPaletteShadow, 0, obj->fadeBgRows, colour, 1);
     obj_draw_tile_rows(obj, NULL, gObjPaletteShadow, 0, obj->fadeObjRows, colour, 1);
@@ -1369,19 +1359,17 @@ cursor_done:
 void run_frame_hooks(void)
 {
     struct Sys *sys;
-    u16 **oam_slot;
     struct ObjListHead *list;
     u16 *oam;
 
     sys = &gSys;
-    oam_slot = &sys->oamCur;
-    oam = *oam_slot;
+    oam = sys->oamCur;
     update_obj_list();
     obj_list_pass_0a8c();
     gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
     list = &gObjLists;
     oam = gSpriteEmitRoutine(list->buf3C, oam);
-    *oam_slot = oam;
+    sys->oamCur = oam;
 }
 
 /* Flips bit 0 of the flag byte at 0x1C; the B-button handler uses it to toggle the child menu object. */

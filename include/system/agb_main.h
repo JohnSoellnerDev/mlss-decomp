@@ -36,6 +36,12 @@ void heap_free_a(void *block);
 void heap_free_b(void *block);
 void *heap_alloc(u32 size, u32 pool, const u8 *tag, u8 clear);
 void *heap_alloc2(u32 size, u32 pool, const u8 *tag, u8 clear);
+/* dest = object, a new heap block or object; the address of dest is taken before object is made. */
+#define STORE_NEW(dest, object)          \
+    {                                    \
+        void **slot_ = (void **)&(dest); \
+        *slot_ = object;                 \
+    }
 void init_sys_defaults(void);
 void set_vcount_mode(u32 mode, u32 line);
 void update_meter_ramps(void);

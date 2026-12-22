@@ -300,11 +300,9 @@ s32 tick_timer_or_remove(struct Actor *body, struct Actor *hitter, s32 kind)
 void start_pair_motion(struct Actor *body)
 {
     struct Actor *child;
-    u16 *speed;
     BodyFunc nextState;
 
-    speed = &body->dh;
-    *speed = 0;
+    body->dh = 0;
     body->work.vars[3] = gPairStartByte << 8;
     arrange_child_nodes(body);
     if (body->child->sprite->flags.bits.animDone)
@@ -316,7 +314,7 @@ void start_pair_motion(struct Actor *body)
         child->sprite->flags.bits.mode = 0;
         nextState = countdown_then_next_state;
         body->state = nextState;
-        body->timer = gPairCountTable[(s16)*speed];
+        body->timer = gPairCountTable[(s16)body->dh];
         nextState(body);
     }
 }

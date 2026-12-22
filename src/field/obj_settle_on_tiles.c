@@ -707,7 +707,6 @@ u8 obj_probe_ledge(struct FieldObj *obj)
 void obj_step_sequence(struct FieldObj *obj)
 {
     u16 *seqFlags;
-    u8 *timer;
     s32 link;
     u8 *cur;
     u8 *next;
@@ -715,9 +714,8 @@ void obj_step_sequence(struct FieldObj *obj)
     seqFlags = (u16 *)&FIELD_OBJ_BYTE(obj, 0x212);
     if (*seqFlags & SEQ_DIR_MASK)
     {
-        timer = &obj->blinkTimer;
-        *timer = *timer - 1;
-        if (*timer == 0)
+        obj->blinkTimer = obj->blinkTimer - 1;
+        if (obj->blinkTimer == 0)
         {
             if (obj->visible)
             {
@@ -728,12 +726,12 @@ void obj_step_sequence(struct FieldObj *obj)
                 else
                     next = cur + 2;
                 obj->blinkPtr = next;
-                *timer = *next;
+                obj->blinkTimer = *next;
             }
             else
             {
                 obj_set_sprite_link(obj, 1);
-                *timer = obj->blinkPtr[1];
+                obj->blinkTimer = obj->blinkPtr[1];
             }
         }
         if (*(s8 *)&obj->blinkTimer == (s8)SEQ_END)

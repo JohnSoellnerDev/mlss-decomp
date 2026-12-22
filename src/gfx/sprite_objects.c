@@ -2745,7 +2745,6 @@ extern const u8 gSpritePoolTag[];
 void task_init_sprites(struct TaskNode *task)
 {
     struct PaletteFader **slot;
-    void **sprites;
     s32 i;
 
     {
@@ -2788,8 +2787,7 @@ void task_init_sprites(struct TaskNode *task)
         gWorld->frameHook = sys->irqCallback;
     }
     set_irq_callback(2, task_frame_update);
-    sprites = &gWorld->tileWindow;
-    *sprites = init_sprite_object(heap_alloc2(0x28C, 0, gSpritePoolTag, 0));
+    STORE_NEW(gWorld->tileWindow, init_sprite_object(heap_alloc2(0x28C, 0, gSpritePoolTag, 0)));
     init_sprite_pools();
     clear_ewram_from_obj();
     task->fn = task_wait_poll_flag;

@@ -5128,7 +5128,6 @@ void obj_update_children(struct RingGame *obj)
     s32 y;
     s32 clamped;
     struct MiniObj *child;
-    u32 *phase;
     u32 idx;
     s32 row;
     s16 *rows;
@@ -5188,10 +5187,9 @@ void obj_update_children(struct RingGame *obj)
     }
     if (obj->flags & RING_GAME_SHOW_SCORE)
         obj_load_scaled_anims(obj->scoreLabel, obj->pair->score);
-    phase = &obj->wavePhase;
-    *phase = (*phase + 1) & 0xFF;
+    obj->wavePhase = (obj->wavePhase + 1) & 0xFF;
     sineTab = gSineTable;
-    idx = *phase & 0xFF;
+    idx = obj->wavePhase & 0xFF;
     row = sineTab[idx];
     if (row < 0)
         row += 0x3F;

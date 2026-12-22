@@ -1416,20 +1416,18 @@ void save_screen_task(struct SaveScreen *obj)
     }
     case 5:
     {
-        void **owner;
-
         if (obj->busyF2 == 0)
         {
             text_window_open();
             obj->busyF2 = 1;
             break;
         }
-        owner = &obj->auxObj160;
-        *owner = owner_create(heap_alloc2(0x2C, 0, gSaveScreenOwnerTag, 0), 7, (u8 *)gSaveScreenOwnerTag);
-        ((struct SaveScreen *)*owner)->task.parent = &obj->task;
+        STORE_NEW(obj->auxObj160,
+                  owner_create(heap_alloc2(0x2C, 0, gSaveScreenOwnerTag, 0), 7, (u8 *)gSaveScreenOwnerTag));
+        ((struct SaveScreen *)obj->auxObj160)->task.parent = &obj->task;
         MEM_FILL(0, (void *)0x06008000, 0x20);
         obj->entry60 =
-            owner_init_entry(*owner, 0, 0xF, 0x06008000, 0x4B00, obj->heapBlock54, 0, 0x7000, 0xF, 1);
+            owner_init_entry(obj->auxObj160, 0, 0xF, 0x06008000, 0x4B00, obj->heapBlock54, 0, 0x7000, 0xF, 1);
         obj->unkEE = 3;
         obj_redraw_box(obj);
         obj->busyF2 = 0;
@@ -1732,7 +1730,6 @@ extern const u8 gSaveScreenChildClass[];
    when the menu closes (A on the last entry, B on the top level), 0 while it runs. */
 u8 obj_anim_step(struct AnimObj *obj)
 {
-    s8 *cursor;
     s8 *mode;
     s8 *flags;
     u8 *sel;
@@ -1774,9 +1771,7 @@ u8 obj_anim_step(struct AnimObj *obj)
             obj->unkE6 = 0x1D40;
         }
         else
-        {
             obj->unkE6 = 0x1940;
-        }
         REG_BUF_DISPCNT = obj->unkE6;
         obj->unkEE = 1;
         obj->unkF2 = 0;
@@ -1785,8 +1780,7 @@ u8 obj_anim_step(struct AnimObj *obj)
 
     if ((obj->keys->pressed & 1) != 0)
     {
-        cursor = &obj->cursor;
-        if (*cursor != 0)
+        if (obj->cursor != 0)
         {
             mode = &obj->unkFB;
             if (*mode != 0)
@@ -1806,7 +1800,7 @@ u8 obj_anim_step(struct AnimObj *obj)
                         set_slot_value(0x61, -1);
                         *mode = 0;
                         obj->sprite->x = 0x22;
-                        obj->sprite->y = (*cursor - 1) * 12 + 0x28;
+                        obj->sprite->y = (obj->cursor - 1) * 12 + 0x28;
                         obj->unkEE = 1;
                     }
                 }
@@ -1830,7 +1824,7 @@ u8 obj_anim_step(struct AnimObj *obj)
                         set_slot_value(0x61, -1);
                         *mode = 0;
                         obj->sprite->x = 0x22;
-                        obj->sprite->y = (*cursor - 1) * 12 + 0x28;
+                        obj->sprite->y = (obj->cursor - 1) * 12 + 0x28;
                         obj->unkEE = 1;
                     }
                 }
@@ -1850,7 +1844,7 @@ u8 obj_anim_step(struct AnimObj *obj)
             }
             else
             {
-                cursorVal = *cursor;
+                cursorVal = obj->cursor;
                 switch (cursorVal - 1)
                 {
                 case 0:
@@ -1882,7 +1876,7 @@ u8 obj_anim_step(struct AnimObj *obj)
                     set_slot_value(0x61, -1);
                     obj->sprite->x = (obj->unkFA << 5) + 0x20;
                     obj->sprite->y = 0x16;
-                    *cursor = 0;
+                    obj->cursor = 0;
                     obj->unkEE = 1;
                     break;
                 }
@@ -1892,9 +1886,9 @@ u8 obj_anim_step(struct AnimObj *obj)
         {
             set_slot_value(0x60, -1);
             obj->unkEE = 1;
-            *cursor = 1;
+            obj->cursor = 1;
             obj->sprite->x = 0x22;
-            obj->sprite->y = (*cursor - 1) * 12 + 0x28;
+            obj->sprite->y = (obj->cursor - 1) * 12 + 0x28;
         }
     }
     else if ((obj->keys->pressed & 2) != 0)
@@ -2060,14 +2054,12 @@ void obj_build_sprite_list(struct SaveScreen *obj)
 {
     struct Quad tableA;
     struct Quad tableB;
-    u8 *flag;
     s32 k;
     s32 zero;
 
     tableA = gSetupTable;
     tableB = gSetupTableB;
-    flag = &obj->busyF2;
-    if (*flag == 0)
+    if (obj->busyF2 == 0)
     {
         find_or_alloc_obj_slots(5, 0x6003, 0, 0, 0, &obj->palMask4C, -1);
         obj->cursor1C = create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
@@ -2083,9 +2075,9 @@ void obj_build_sprite_list(struct SaveScreen *obj)
         obj->cursor1C->oam.bits.affineSlot = 0;
         obj->cursor1C->gfx.bits.callAlways = 0;
         obj->cursor1C->gfx.bits.unpackNow = 0;
-        *flag = 1;
+        obj->busyF2 = 1;
     }
-    else if (*flag == 1)
+    else if (obj->busyF2 == 1)
     {
         obj->unk38[obj->timerEC] = create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
         obj_load_record(obj->unk38[obj->timerEC], obj->timerEC + 3, -1, NULL, 0);
@@ -2157,9 +2149,7 @@ void obj_build_sprite_list(struct SaveScreen *obj)
                         obj->slotSprites20[i * 2 + k]->gfx.bits.unpackNow = 0;
                     }
                     else
-                    {
                         obj->slotSprites20[i * 2 + k] = NULL;
-                    }
                 }
             }
         }

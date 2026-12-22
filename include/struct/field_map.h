@@ -25,8 +25,8 @@ struct FieldMap
     s16 phase; /* loading phase, -5 to 0 (map_obj_slots_obj_state_step) */
     u16 selector; /* the map's row in gColumnTable */
     u8 filler20[0x22 - 0x20];
-    u16 startX; /* camera position the map starts with */
-    u16 startY;
+    s16 startX; /* camera position the map starts with */
+    s16 startY;
     u16 gridCols; /* size of the collision grid: that of the last layer loaded, the main one */
     u16 gridRows;
     u16 stride[3]; /* metatiles per row of each layer (mapCols rounded up to 4) */

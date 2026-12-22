@@ -73,7 +73,6 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
     struct Room *o;
     u32 noSpeed;
     void **slot;
-    void **buf;
     void *task;
     void *effect;
     struct Sys *sys;
@@ -116,8 +115,7 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
 
     obj->table = heap_alloc2(0x2C0, 1, gHeapTagObjBuf1c, 1);
     obj->attr20 = heap_alloc2(0x574, 1, gHeapTagObjBuf20, 1);
-    buf = (void **)&obj->queue;
-    *buf = heap_alloc(0x1000, 1, gHeapTagObjBuf23c, 1);
+    STORE_NEW(obj->queue, heap_alloc(0x1000, 1, gHeapTagObjBuf23c, 1));
     obj->blocks = heap_alloc(0x400, 1, gHeapTagObjBuf24, 1);
 
     o->unkF8_2 = 0;

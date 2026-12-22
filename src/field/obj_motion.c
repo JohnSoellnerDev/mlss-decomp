@@ -106,32 +106,21 @@ void obj_refresh_dirty(struct FieldObj *obj)
 void motion_obj_set_move_target(struct FieldObj *obj, s32 height, s32 gravity, s32 airSpeed)
 {
     s32 *pGravity;
-    s16 *pSpeed;
     s32 vel;
     s32 dist;
     s32 rising;
 
     pGravity = &obj->gravity;
     if (gravity == -1)
-    {
         *pGravity = obj->defaultGravity;
-    }
     else
-    {
         *pGravity = gravity;
-    }
     if (height == -1)
-    {
         obj->jumpSpeed = obj->speedZ = obj->defaultJumpSpeed;
-    }
     else if (height == 0)
-    {
         obj->jumpSpeed = obj->speedZ = 0;
-    }
     else if (height == 30)
-    {
         obj->jumpSpeed = obj->speedZ = 0x52C;
-    }
     else
     {
         /* Add up the speeds of a fall from rest until it covers the height, then take off the
@@ -156,22 +145,17 @@ void motion_obj_set_move_target(struct FieldObj *obj, s32 height, s32 gravity, s
     }
     rising = 0;
     if (obj->speedZ > 0)
-    {
         rising = 1;
-    }
     obj->rising = rising;
     obj->jumpFrame = 0;
     obj->jumpStartZ = obj->posZ + obj->zOffset;
     obj->jumpStartOffset = obj->zOffset;
-    pSpeed = &obj->moveSpeed;
-    obj->savedMoveSpeed = *pSpeed;
+    obj->savedMoveSpeed = obj->moveSpeed;
     if (airSpeed == -1)
-    {
-        *pSpeed = obj->airSpeed;
-    }
+        obj->moveSpeed = obj->airSpeed;
     else
     {
-        *pSpeed = airSpeed;
+        obj->moveSpeed = airSpeed;
     }
 }
 
@@ -182,46 +166,30 @@ void obj_init_motion(struct FieldObj *obj, u32 velocity, u32 gravity, s32 airSpe
 {
     s32 *pGravity;
     s32 *pVelocity;
-    s16 *pSpeed;
     s32 rising;
 
     pGravity = &obj->gravity;
     if (gravity == -1)
-    {
         *pGravity = obj->defaultGravity;
-    }
     else
-    {
         *pGravity = gravity;
-    }
     pVelocity = &obj->jumpSpeed;
     if (velocity == -1)
-    {
         *pVelocity = obj->defaultJumpSpeed;
-    }
     else
-    {
         *pVelocity = velocity;
-    }
     obj->speedZ = obj->jumpSpeed;
     obj->jumpFrame = 0;
     obj->jumpStartZ = obj->posZ + obj->zOffset;
     obj->jumpStartOffset = obj->zOffset;
-    pSpeed = &obj->moveSpeed;
-    obj->savedMoveSpeed = *pSpeed;
+    obj->savedMoveSpeed = obj->moveSpeed;
     if (airSpeed == -1)
-    {
-        *pSpeed = obj->airSpeed;
-    }
+        obj->moveSpeed = obj->airSpeed;
     else
-    {
-        *pSpeed = airSpeed;
-    }
+        obj->moveSpeed = airSpeed;
     rising = 0;
     if (obj->speedZ > 0)
-    {
         rising = 1;
-    }
     obj->rising = rising;
 }
 

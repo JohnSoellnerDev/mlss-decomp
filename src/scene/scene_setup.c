@@ -438,11 +438,8 @@ u32 obj_point_in_iris(struct IrisObj *iris, struct Vec2 *point, struct Vec2 *her
  * are rebuilt around the anchor. radius goes into field30. */
 void obj_set_iris(struct IrisObj *iris, struct Vec2 *centre, struct Vec2 *hero, s32 radius)
 {
-    struct Vec2 *offset;
-
     iris->radius = radius;
-    offset = &iris->offset;
-    *offset = *hero;
+    iris->offset = *hero;
     iris->offset.x = centre->x - iris->offset.x;
     iris->offset.y = centre->y - iris->offset.y;
     obj_build_iris_rows(iris, hero);
@@ -1453,7 +1450,6 @@ void scene_update_screen(struct Task *task)
 {
     struct GameState *game = (struct GameState *)task->parent;
     struct Sys *base;
-    u16 **oamSlot;
     u16 *oam;
     vu16 *dst;
     vu16 *bg2;
@@ -1467,11 +1463,10 @@ void scene_update_screen(struct Task *task)
     update_obj_list();
     obj_list_pass_0a8c();
     base = &gSys;
-    oamSlot = &base->oamCur;
-    oam = *oamSlot;
+    oam = base->oamCur;
     gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
     oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
-    *oamSlot = oam;
+    base->oamCur = oam;
 
     obj_scroll_tile_ring(&game->tileBufs[0], (game->bg1OffsetX + game->scroll.x) >> 8,
                          (game->bg1OffsetY + game->scroll.y) >> 8);

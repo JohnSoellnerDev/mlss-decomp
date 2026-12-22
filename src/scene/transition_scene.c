@@ -717,8 +717,6 @@ extern const u8 gHeapTagGroupB[];
 void scene_init_objects(struct TransScene *scene)
 {
     const struct TransSpawn *spawn;
-    struct SlideBanner **banner;
-    struct EndBanner **endBanner;
     s32 i;
 
     scene->bg1OffsetX = 0;
@@ -752,10 +750,8 @@ void scene_init_objects(struct TransScene *scene)
     obj_setup_tiles(&scene->tileBufs[2], gSceneLayerSetupTable[scene->level].mapBack, 0x60, 0x20, 0, 0,
                     0x0600F000, 0);
 
-    banner = &scene->banner;
-    *banner = obj_create_group_e4a0(heap_alloc2(0x4C, 1, gHeapTagGroupA, 0));
-    endBanner = &scene->endBanner;
-    *endBanner = obj_create_group_e714(heap_alloc2(0x60, 1, gHeapTagGroupB, 0));
+    STORE_NEW(scene->banner, obj_create_group_e4a0(heap_alloc2(0x4C, 1, gHeapTagGroupA, 0)));
+    STORE_NEW(scene->endBanner, obj_create_group_e714(heap_alloc2(0x60, 1, gHeapTagGroupB, 0)));
     scene->window = NULL;
 
     if (scene->level > 3)
@@ -768,38 +764,30 @@ void scene_init_objects(struct TransScene *scene)
 void scene_free_objects(struct TransScene *scene)
 {
     struct TransObj *obj;
-    struct SlideBanner **banner;
-    struct EndBanner **endBanner;
-    void **window;
     s32 i;
 
     for (i = 0; i < 0x100; i++)
     {
         obj = scene->objects[i];
         if (obj != NULL)
-        {
             OBJ_CALL(obj, destroy, 3);
-        }
         scene->objects[i] = NULL;
     }
 
-    banner = &scene->banner;
-    if (*banner != NULL)
+    if (scene->banner != NULL)
     {
-        obj_release_children_5(*banner, 3);
-        *banner = NULL;
+        obj_release_children_5(scene->banner, 3);
+        scene->banner = NULL;
     }
-    endBanner = &scene->endBanner;
-    if (*endBanner != NULL)
+    if (scene->endBanner != NULL)
     {
-        obj_release_children_9(*endBanner, 3);
-        *endBanner = NULL;
+        obj_release_children_9(scene->endBanner, 3);
+        scene->endBanner = NULL;
     }
-    window = &scene->window;
-    if (*window != NULL)
+    if (scene->window != NULL)
     {
-        window_destroy(*window, 3);
-        *window = NULL;
+        window_destroy(scene->window, 3);
+        scene->window = NULL;
     }
     obj_free_tile_bufs(&scene->tileBufs[0]);
     obj_free_tile_bufs(&scene->tileBufs[1]);
@@ -1089,7 +1077,6 @@ void camera_follow_chars(struct TransScene *scene)
     /* the character slots are read as words, so they are read again after the scroll store */
     u32 *heroA = (u32 *)&scene->heroA;
     u32 *heroB;
-    s32 *scrollX;
     u32 a;
     u32 b;
     s32 ax;
@@ -1106,29 +1093,22 @@ void camera_follow_chars(struct TransScene *scene)
     dx = ax - bx;
     /* positions are 24.8 fixed point */
     scene->scroll.x = bx + dx / 2 - 0x7800;
-    scrollX = &scene->scroll.x;
     scene->scroll.y = (((struct TransObj *)*heroB)->pos.y + ((struct TransObj *)*heroA)->pos.y) / 2 - 0x8C00;
 
-    x = *scrollX;
+    x = scene->scroll.x;
     if (x < 0)
-    {
-        *scrollX = 0;
-    }
+        scene->scroll.x = 0;
     else
     {
         s32 xPixels = x >> 8;
         s32 lastBlock = gSceneLayerSetupTable[scene->level].width - 1;
         if (xPixels >= (lastBlock << 8))
-        {
-            *scrollX = lastBlock << 16;
-        }
+            scene->scroll.x = lastBlock << 16;
     }
 
     y = scene->scroll.y;
     if (y < 0)
-    {
         scene->scroll.y = 0;
-    }
     else if ((y >> 8) > 0x5F)
     {
         scene->scroll.y = 0x6000;
@@ -1214,7 +1194,6 @@ void update_bg_scroll_shadows(struct Task *task)
 {
     struct TransScene *game = (struct TransScene *)task->parent;
     struct Sys *sys;
-    u16 **oamCurSlot;
     struct ObjListHead *list;
     u16 *oamCur;
     vu16 *bg1Shadow;
@@ -1225,12 +1204,11 @@ void update_bg_scroll_shadows(struct Task *task)
     update_obj_list();
     obj_list_pass_0a8c();
     sys = &gSys;
-    oamCurSlot = &sys->oamCur;
-    oamCur = *oamCurSlot;
+    oamCur = sys->oamCur;
     gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
     list = &gObjLists;
     oamCur = gSpriteEmitRoutine(list->buf3C, oamCur);
-    *oamCurSlot = oamCur;
+    sys->oamCur = oamCur;
 
     obj_scroll_tile_ring(&game->tileBufs[0], (game->bg1OffsetX + game->scroll.x) >> 8,
                          (game->bg1OffsetY + game->scroll.y) >> 8);

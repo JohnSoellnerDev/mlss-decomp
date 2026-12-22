@@ -30,8 +30,6 @@ void obj_random_pose(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
     u16 pick;
     struct Sprite *sprite;
     u16 palette;
-    s16 *backX;
-    s16 *backY;
     s16 value;
     s32 height;
     u32 seed;
@@ -89,14 +87,12 @@ void obj_random_pose(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
     }
     params->path.cur = params->path.next;
     value = params->path.x[params->path.cur];
-    backX = &back->vecX;
-    *backX = value;
+    back->vecX = value;
     value = params->path.y[params->path.cur];
-    backY = &back->vecY;
-    *backY = value;
+    back->vecY = value;
     height = (obj->posZ + obj->zOffset) / 256;
     back->floorHeight = height;
-    obj_start_move_quarter(obj, 0, *backX << 8, *backY << 8);
+    obj_start_move_quarter(obj, 0, back->vecX << 8, back->vecY << 8);
     obj_move_interp(obj);
     out[0] = move_handler_timed_callback;
 }
@@ -397,9 +393,7 @@ void obj_move_to_target(struct Room *owner, struct FieldObj *obj, EnemyFn *out)
  * move_step_handler. */
 void obj_random_pose_short(struct Room *owner, struct FieldObj *obj, EnemyFn *out)
 {
-    s16 *backX;
     u16 *speed;
-    s16 *backY;
     struct Sprite *sprite;
     u32 pick;
     u16 palette;
@@ -407,11 +401,9 @@ void obj_random_pose_short(struct Room *owner, struct FieldObj *obj, EnemyFn *ou
 
     speed = obj->ai.params.wander.speed;
     startPos = obj->ai.moveFromX;
-    backX = &obj->ai.vecX;
-    *backX = startPos;
+    obj->ai.vecX = startPos;
     startPos = obj->ai.moveFromY;
-    backY = &obj->ai.vecY;
-    *backY = startPos;
+    obj->ai.vecY = startPos;
     pick = rand_below(4, mt19937_next());
     sprite = obj->sprite;
     palette = obj->ai.params.wander.animSpeed[(u16)pick];
@@ -419,7 +411,7 @@ void obj_random_pose_short(struct Room *owner, struct FieldObj *obj, EnemyFn *ou
     sprite->animSpeed = palette;
     speed += (u16)pick;
     obj->moveSpeed = *speed;
-    obj_start_move_quarter(obj, 0, *backX << 8, *backY << 8);
+    obj_start_move_quarter(obj, 0, obj->ai.vecX << 8, obj->ai.vecY << 8);
     obj_move_interp(obj);
     obj->ai.ready = 0;
     obj->ai.busy = 1;
@@ -899,10 +891,7 @@ void obj_start_move_to_target(struct FieldObj *obj, u8 mode, s32 targetX, s32 ta
 void obj_start_move_quarter(struct FieldObj *obj, u8 mode, s32 targetX, s32 targetY)
 {
     struct FieldObjAi *base58;
-    u16 *moveFlags;
     u16 flagValue;
-    s16 *velX;
-    s16 *velY;
     s32 len;
     s32 quarterX;
     s32 quarterY;
@@ -924,30 +913,23 @@ void obj_start_move_quarter(struct FieldObj *obj, u8 mode, s32 targetX, s32 targ
     obj->moveDestY = targetY;
 
     quarterX = (targetX - obj->posX) / 4;
-    velX = &obj->speedX;
-    *velX = quarterX;
+    obj->speedX = quarterX;
     obj->moveStepX = quarterX;
     quarterY = (targetY - obj->posY) / 4;
-    velY = &obj->speedY;
-    *velY = quarterY;
+    obj->speedY = quarterY;
     obj->moveStepY = quarterY;
 
     /* duration = length / speed, both scaled back up by 4 */
-    len = SQRT(*velX * *velX + *velY * *velY);
+    len = SQRT(obj->speedX * obj->speedX + obj->speedY * obj->speedY);
     obj->moveDuration = DIV(len, obj->moveSpeed) << 2;
     obj->ai.moveFrames = len << 2;
     obj->moveTime = 0;
-    rawVelX = *velX;
-    rawVelY = *velY;
+    rawVelX = obj->speedX;
+    rawVelY = obj->speedY;
     if ((rawVelX | rawVelY) != 0)
-    {
-        obj->heading = (u32)(angle_of_vector16(*velX, *velY) + 0x10) >> 8;
-    }
+        obj->heading = (u32)(angle_of_vector16(obj->speedX, obj->speedY) + 0x10) >> 8;
     else
-    {
         obj->heading = 0xFF;
-    }
-    moveFlags = &base58->thread.flags; // &obj->unkF8
-    flagValue = *moveFlags | 0x800;
-    *moveFlags = flagValue;
+    flagValue = base58->thread.flags | 0x800;
+    base58->thread.flags = flagValue;
 }

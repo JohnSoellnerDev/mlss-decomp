@@ -1185,7 +1185,6 @@ void emit_oam_entry(struct TextHolder *holder, struct TextSlot *ent, u16 index)
 {
     struct TextObj *st;
     struct Sys *sys;
-    u16 **oamCursor;
     u16 *oam;
     s32 xSum;
     s16 x;
@@ -1208,8 +1207,7 @@ void emit_oam_entry(struct TextHolder *holder, struct TextSlot *ent, u16 index)
                 if (screenY <= 172)
                 {
                     sys = &gSys;
-                    oamCursor = &sys->oamCur;
-                    oam = *oamCursor;
+                    oam = sys->oamCur;
                     /* attr0: y, tall shape */
                     *oam = (ent->tall << 15) | (screenY & 0xFF);
                     oam++;
@@ -1219,7 +1217,7 @@ void emit_oam_entry(struct TextHolder *holder, struct TextSlot *ent, u16 index)
                     /* attr2: tile, palette 15 */
                     *oam = ent->tile | OAM_ATTR2_PALETTE(15);
                     oam += 2;
-                    *oamCursor = oam;
+                    sys->oamCur = oam;
                 }
             }
         }

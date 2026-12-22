@@ -275,16 +275,14 @@ void scene_update_sprites(struct MapWindow *window)
 void obj_emit_oam(void)
 {
     struct Sys *base;
-    u16 **oamPtr;
     u16 *oam;
 
     base = &gSys;
-    oamPtr = &base->oamCur;
-    oam = *oamPtr;
+    oam = base->oamCur;
     obj_list_pass_0a8c();
     gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
     oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
-    *oamPtr = oam;
+    base->oamCur = oam;
 }
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
@@ -2082,16 +2080,14 @@ void textbox_task_free(struct NoticeScreen *screen, u32 kind)
 void oam_emit_objects(void)
 {
     struct Sys *sys;
-    u16 **oamNext;
     u16 *oam;
 
     sys = &gSys;
-    oamNext = &sys->oamCur;
-    oam = *oamNext;
+    oam = sys->oamCur;
     obj_list_pass_0a8c();
     gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
     oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
-    *oamNext = oam;
+    sys->oamCur = oam;
 }
 
 /* Opens the format screen's window, width by height tiles, centred on the screen. */

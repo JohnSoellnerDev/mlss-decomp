@@ -123,20 +123,16 @@ struct ScorePanel *obj_create_group(struct ScorePanel *obj, struct MiniObjList *
 {
     s32 i;
     struct MiniObj **row;
-    struct MiniObj **pa;
-    struct MiniObj **pb;
 
     for (i = 0; i < 3; i++)
     {
-        pa = &obj->digits[0][i];
-        *pa = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagGroupChild, 0), 8);
-        list_insert(list, *pa);
-        obj_create_sprite_10(*pa, 4, 0x5007, 0, 0x11, 3);
+        STORE_NEW(obj->digits[0][i], obj_init_big(heap_alloc2(0x6C, 0, gHeapTagGroupChild, 0), 8));
+        list_insert(list, obj->digits[0][i]);
+        obj_create_sprite_10(obj->digits[0][i], 4, 0x5007, 0, 0x11, 3);
         row = obj->digits[1];
-        pb = &row[i];
-        *pb = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagGroupChild, 0), 8);
-        list_insert(list, *pb);
-        obj_create_sprite_10(*pb, 4, 0x5007, 0, 0x11, 3);
+        STORE_NEW(row[i], obj_init_big(heap_alloc2(0x6C, 0, gHeapTagGroupChild, 0), 8));
+        list_insert(list, row[i]);
+        obj_create_sprite_10(row[i], 4, 0x5007, 0, 0x11, 3);
         obj->digits[0][i]->pos.x = (i << 12) + 0x4000;
         obj->digits[0][i]->pos.y = 0x1800;
         obj->digits[1][i]->pos.x = (i << 12) + 0x9000;

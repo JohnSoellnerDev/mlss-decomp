@@ -13,7 +13,7 @@ struct MapPicture;
 /* Map loader object: tilemap and layer loading, scroll and line-scroll drawing, tile animations, layer-3
  * edits and palette upload. */
 
-struct FieldMap *map_obj_start(struct FieldMap *obj, s32 kind, u8 *data, s32 selector, s32 x, s32 y,
+struct FieldMap *map_obj_start(struct FieldMap *obj, u8 kind, u8 *data, u16 selector, s16 x, s16 y,
                                void *extra);
 void obj_release_parts(struct FieldMap *obj, u32 mode);
 void init_obj_bg_layers(struct FieldMap *obj);
@@ -64,7 +64,7 @@ void stub_nop_destroy_08cddc68(void);
 void map_obj_task_destroy(u8 *obj, u32 kind);
 u8 *init_vt_08cddc68(u8 *obj, u8 kind, u8 *data);
 /* Old-style definition: callers pass the arguments as full words. */
-struct BattleMap *obj_setup_map_object(struct BattleMap *obj, s32 kind, u8 *data, s32 selector, s32 x, s32 y,
+struct BattleMap *obj_setup_map_object(struct BattleMap *obj, u8 kind, u8 *data, u16 selector, s16 x, s16 y,
                                        void *spriteCtx);
 void map_obj_update(struct BattleMap *obj);
 void map_obj_draw(struct BattleMap *obj);

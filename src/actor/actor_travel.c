@@ -588,24 +588,22 @@ void travel_then_spawn_home(struct Actor *obj)
 // down from 0x10. At step 1 it clears data->mark, stops sound 0x5E and removes itself.
 void settle_aim_then_finish(struct Actor *obj)
 {
-    u16 *step;
     s32 cosScaled;
     s32 sinScaled;
     struct OamAffineParams *group;
 
     travel_aim_at_target(obj);
-    step = &obj->timer;
-    *step = *step - 1;
-    if ((s16)*step <= 0x12)
+    obj->timer = obj->timer - 1;
+    if ((s16)obj->timer <= 0x12)
     {
-        cosScaled = DIV(obj->part->body.u.dx * 18, (s16)*step);
-        sinScaled = DIV(obj->part->body.dy * 18, (s16)*step);
+        cosScaled = DIV(obj->part->body.u.dx * 18, (s16)obj->timer);
+        sinScaled = DIV(obj->part->body.dy * 18, (s16)obj->timer);
         group = OAM_AFFINE(obj->node->layer);
         group->pa = cosScaled;
         group->pb = sinScaled;
         group->pc = -sinScaled;
         group->pd = cosScaled;
-        if ((s16)*step == 1)
+        if ((s16)obj->timer == 1)
         {
             obj->part->body.timer = 0;
             sound_stop_song(0x5E);
