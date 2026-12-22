@@ -274,6 +274,7 @@ struct PauseMenu *window_obj_init(struct PauseMenu *obj, u32 prio, const u8 *tag
 // then removes the object itself from the task list.
 void screen_obj_destroy(struct PauseMenu *obj, u32 flags)
 {
+    s32 j;
     void **buf88;
     s32 i;
 
@@ -294,10 +295,11 @@ void screen_obj_destroy(struct PauseMenu *obj, u32 flags)
         owner_destroy(obj->script, 3);
     run_pending_obj_callbacks();
     buf88 = (void **)&obj->layers;
-    if (obj->labelGfx[1] != NULL)
-        heap_free_a(obj->labelGfx[1]);
-    if (obj->labelGfx[0] != NULL)
-        heap_free_a(obj->labelGfx[0]);
+    for (j = 1; j >= 0; j--)
+    {
+        if (obj->labelGfx[j] != NULL)
+            heap_free_a(obj->labelGfx[j]);
+    }
     if (obj->tweens != NULL)
         heap_free_a(obj->tweens);
     if (*buf88 != NULL)

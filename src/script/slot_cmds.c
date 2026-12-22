@@ -1875,6 +1875,7 @@ u32 cmd_flags_show(void *unused0, void *unused1, u32 *cmd)
  * 2 clears gWorld->blockedKeys and bit 3 of the byte at 0x2C1. Always returns 1 (done). */
 u32 list_slot_ops_cmd_world_mode(void *unused0, void *unused1, s32 *cmd)
 {
+    s32 i;
     struct ActorPart *fig;
 
     switch (*cmd)
@@ -1889,15 +1890,13 @@ u32 list_slot_ops_cmd_world_mode(void *unused0, void *unused1, s32 *cmd)
         spawn_timer_child();
         sprite_set_action(&gWorld->active->body, 0, 0, 0);
         gWorld->command = 0xFF;
-        fig = gWorld->fig[0];
-        if (fig != NULL && fig->hp != 0)
+        for (i = 0; i < 2; i++)
         {
-            obj_track_target(&fig->body);
-        }
-        fig = gWorld->fig[1];
-        if (fig != NULL && fig->hp != 0)
-        {
-            obj_track_target(&fig->body);
+            fig = gWorld->fig[i];
+            if (fig != NULL && fig->hp != 0)
+            {
+                obj_track_target(&fig->body);
+            }
         }
         gWorld->stateTask.fn = state_update_hero_markers;
         break;

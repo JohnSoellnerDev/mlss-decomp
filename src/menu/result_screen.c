@@ -2180,65 +2180,23 @@ u8 *next_text_id(void)
    set, it clears it and returns 0, so the caller waits one more frame. Returns 0 otherwise. */
 u8 world_list_idle(void)
 {
-    struct ActorPart **slot;
-    s32 flags;
-    s32 mask;
     s32 i;
 
     if (gWorld->blockingTasks != NULL)
-    {
         return 0;
-    }
     if (gWorld->modelTasks != NULL)
+        return 0;
+    if (gWorld->displayFlags.bits.popupBusy)
     {
+        gWorld->displayFlags.bits.popupBusy = 0;
         return 0;
     }
-    flags = gWorld->displayFlags.byte;
-    if (flags & 2)
+    for (i = 0; i < 8; i++)
     {
-        mask = ~2;
-        mask &= flags;
-        gWorld->displayFlags.byte = mask;
-        return 0;
-    }
-    /* the slot table, four slots per pass */
-    i = 0;
-    slot = gWorld->slots;
-    for (; i < 8; i += 4)
-    {
-        if (slot[0]->battleFlags.bits.goingDown)
-        {
+        if (gWorld->slots[i]->battleFlags.bits.goingDown)
             return 0;
-        }
-        if (slot[0]->body.mode.bits.hold)
-        {
+        if (gWorld->slots[i]->body.mode.bits.hold)
             return 0;
-        }
-        if (slot[1]->battleFlags.bits.goingDown)
-        {
-            return 0;
-        }
-        if (slot[1]->body.mode.bits.hold)
-        {
-            return 0;
-        }
-        if (slot[2]->battleFlags.bits.goingDown)
-        {
-            return 0;
-        }
-        if (slot[2]->body.mode.bits.hold)
-        {
-            return 0;
-        }
-        if (slot[3]->battleFlags.bits.goingDown)
-        {
-            return 0;
-        }
-        if (slot[3]->body.mode.bits.hold)
-        {
-            return 0;
-        }
-        slot += 4;
     }
     return 1;
 }
@@ -3094,12 +3052,14 @@ void state_effect_release(struct TaskNode *owner)
  * both mark states, and it moves the owner on to world_objects_tick. */
 void state_wait_menu_ready(struct TaskNode *owner)
 {
+    s32 i;
+
     if (world_list_idle() && !gWorld->turnFlags.bits.scriptBusy)
     {
         if (gWorld->command == 2)
         {
-            set_mark_state(0, 0);
-            set_mark_state(1, 0);
+            for (i = 0; i < 2; i++)
+                set_mark_state(i, 0);
         }
         owner->fn = world_objects_tick;
     }

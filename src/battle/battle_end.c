@@ -403,6 +403,8 @@ void state_check_slots(struct TaskNode *owner)
  */
 void state_wait_free_slots(struct TaskNode *owner)
 {
+    s32 i;
+
     if (world_list_idle() == 0)
     {
         return;
@@ -420,8 +422,8 @@ void state_wait_free_slots(struct TaskNode *owner)
     }
     if (gWorld->command == 2)
     {
-        set_mark_state(0, 0);
-        set_mark_state(1, 0);
+        for (i = 0; i < 2; i++)
+            set_mark_state(i, 0);
     }
     spawn_timer_child();
     world_objects_tick(owner);

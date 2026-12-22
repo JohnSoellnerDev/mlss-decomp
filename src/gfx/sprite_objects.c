@@ -1111,6 +1111,7 @@ s32 obj_try_run_part(struct Actor *obj, struct Actor *part)
  * is in play too and obj_try_run_part takes it, else on the slot's own part. */
 void update_active_objs(void)
 {
+    s32 i;
     struct Actor *obj;
     struct Actor *next;
     struct ActorPart *slot;
@@ -1121,23 +1122,17 @@ void update_active_objs(void)
     while (obj != NULL)
     {
         next = obj->link.activeNext; /* obj_try_run_part may unlink obj */
-        slot = gWorld->fig[0];
-        if (slot != NULL && slot->body.mode.bits.side == SIDE_HERO)
+        for (i = 0; i < 2; i++)
         {
-            link = slot->body.child;
-            if (link == NULL || link->mode.bits.side != SIDE_HERO)
-                obj_run_part(obj, OBJ_SLOT_PART(slot));
-            else if (obj_try_run_part(obj, link) == 0)
-                obj_run_part(obj, OBJ_SLOT_PART(slot));
-        }
-        slot = gWorld->fig[1];
-        if (slot != NULL && slot->body.mode.bits.side == SIDE_HERO)
-        {
-            link = slot->body.child;
-            if (link == NULL || link->mode.bits.side != SIDE_HERO)
-                obj_run_part(obj, OBJ_SLOT_PART(slot));
-            else if (obj_try_run_part(obj, link) == 0)
-                obj_run_part(obj, OBJ_SLOT_PART(slot));
+            slot = gWorld->fig[i];
+            if (slot != NULL && slot->body.mode.bits.side == SIDE_HERO)
+            {
+                link = slot->body.child;
+                if (link == NULL || link->mode.bits.side != SIDE_HERO)
+                    obj_run_part(obj, OBJ_SLOT_PART(slot));
+                else if (obj_try_run_part(obj, link) == 0)
+                    obj_run_part(obj, OBJ_SLOT_PART(slot));
+            }
         }
         obj = next;
     }
@@ -2961,7 +2956,6 @@ void task_spawn_objects(struct TaskNode *task)
     s32 poseFrames;
     s32 randomPose;
     struct OamNode *node;
-    s32 oddIndex;
 
     if ((u8)is_state_busy() == 0)
     {
@@ -3011,19 +3005,9 @@ void task_spawn_objects(struct TaskNode *task)
         }
         gModelCtx->rangeEnd += span;
         release_block(gWorld->screen.tiles);
-        for (i = 0; i < 8; i += 2)
+        for (i = 0; i < 8; i++)
         {
             part = gWorld->slots[i];
-            if (part->body.mode.bits.side == 2 || part->body.mode.bits.side == 1)
-            {
-                pose = &part->body;
-                poseFrames = part->body.sprite->frameCount;
-                randomPose = rand_below(poseFrames, mt19937_next());
-                sprite_set_action(pose, 0, 0, randomPose);
-            }
-            oddIndex = i + 1;
-
-            part = gWorld->slots[oddIndex];
             if (part->body.mode.bits.side == 2 || part->body.mode.bits.side == 1)
             {
                 pose = &part->body;
@@ -3221,26 +3205,13 @@ void task_state_machine(struct TaskNode *task)
 void sprite_load_active_tables(void)
 {
     s32 partIndex;
-    s32 nextIndex;
 
     load_table_entries(0x17B);
-    for (partIndex = 0; partIndex <= 7; partIndex += 2)
+    for (partIndex = 0; partIndex < 8; partIndex++)
     {
         if (gWorld->loadedBlocks != NULL && partIndex >= 0 && partIndex <= 5)
         {
             struct ActorPart *part = gWorld->slots[partIndex];
-
-            if ((part->body.mode.bits.side == SIDE_ENEMY || part->body.mode.bits.side == SIDE_HERO) &&
-                part->setup != NULL)
-            {
-                load_table_entries(part->setup->tileBlockList);
-            }
-        }
-        nextIndex = partIndex + 1;
-
-        if (gWorld->loadedBlocks != NULL && nextIndex >= 0 && nextIndex <= 5)
-        {
-            struct ActorPart *part = gWorld->slots[nextIndex];
 
             if ((part->body.mode.bits.side == SIDE_ENEMY || part->body.mode.bits.side == SIDE_HERO) &&
                 part->setup != NULL)
@@ -3440,12 +3411,8 @@ void state_show_and_scale(struct SpriteTask *task)
     sprite_set_action(obj, 3, anim, 0);
     obj->sprite->flags.bits.mode = 0;
     effect_spawn_at(0x1E0, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-    /* parts 0-5, two at a time */
-    for (part = 0; part <= 5; part += 2)
-    {
+    for (part = 0; part < 6; part++)
         show_part_scaled(obj, part);
-        show_part_scaled(obj, part + 1);
-    }
     task->timer = 0x1E;
     task->next = state_start_wait;
 }

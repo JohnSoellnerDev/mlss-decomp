@@ -34,13 +34,13 @@ static inline s32 tween_lerp(s32 from, s32 to, s32 n, s32 t)
 extern const struct MiniObjClass gClassEac8[];
 extern u8 gBigObjTag[];
 
-extern u32 gObjGroup500bClasses[];
-extern u32 gObjGroup5001Classes[];
+extern const s16 *const gObjGroup500bClasses[4];
+extern const s16 *const gObjGroup5001Classes[2][3];
 extern u8 gTweenGroup5005Tag[];
-extern u8 gObjScript082139ee[];
+extern const s16 gObjScript082139ee[];
 extern s16 gAnimLangChildC[];
 extern s16 gAnimLangChildCFlagged[];
-extern u8 gObjScript08213b74[];
+extern const s16 gObjScript08213b74[];
 
 /* Sets up a freshly allocated BigObj (0x6C bytes): kind goes in unk0, the class and tag pointers are set,
    and the position, sprite, animation and jump fields all start at zero. Returns obj. */
@@ -627,8 +627,8 @@ struct Banner *create_obj_group_5005(struct Banner *banner)
 
 extern s16 gAnimLangPairChildA[];
 extern s16 gAnimLangPairChildB[];
-extern u8 gObjScript08213904[];
-extern u8 gObjScript08213964[];
+extern const s16 gObjScript08213904[];
+extern const s16 gObjScript08213964[];
 
 static inline void set_pair_child_table(struct MiniObj *child, const void *table)
 {
@@ -676,8 +676,7 @@ struct MissMarks *create_obj_group_5001(struct MissMarks *marks)
     s32 row;
     s32 col;
     s32 slot;
-    s32 offset;
-    struct MiniObj **mark;
+    struct MiniObj **children;
     struct MiniObj *obj;
 
     lookup_or_alloc_13b4(4, 0x5001, -1, 1);
@@ -687,18 +686,16 @@ struct MissMarks *create_obj_group_5001(struct MissMarks *marks)
     {
         for (col = 0; col <= 2; col++)
         {
-            mark = &marks->marks[0][0];
-            offset = ((row * 3) + col) << 2;
-            mark = (struct MiniObj **)((u8 *)mark + offset);
-            obj = obj_init_big(heap_alloc2(0x6C, 0, gTweenGroup5001Tag, 0), 0);
-            *mark = obj;
+            children = marks->marks[0];
+            STORE_NEW(children[row * 3 + col],
+                      obj = obj_init_big(heap_alloc2(0x6C, 0, gTweenGroup5001Tag, 0), 0));
             obj->sprite = create_obj_de4(4, 0x5001, 0, -1, -1, -1, -1);
             obj_load_record(obj->sprite, row + 0x10, -1, NULL, 0);
             sprite_update_cd0(obj->sprite);
             sprite_set_priorities(obj->sprite, 1);
             obj->sprite->depth = 0;
             obj->shadow = NULL;
-            set_pair_child_table(*mark, *((u8 **)(((u8 *)gObjGroup5001Classes) + offset)));
+            set_pair_child_table(children[row * 3 + col], gObjGroup5001Classes[0][row * 3 + col]);
         }
     }
 
@@ -708,34 +705,16 @@ struct MissMarks *create_obj_group_5001(struct MissMarks *marks)
 
 void init_obj_table_classes(struct MissMarks *obj)
 {
-    s32 row = 0;
-    u32 base = (u32)obj->marks;
-    s32 next;
+    s32 row;
+    s32 col;
 
-    while (1)
+    for (row = 0; row < 2; row++)
     {
-        s32 twice = row << 1;
-        s32 off;
-        s32 ofs;
-        struct MiniObj **entry;
-        struct MiniObj **first;
-        register u32 *classes asm("r6");
-
-        next = row + 1;
-        off = (twice + row) << 2;
-        entry = (struct MiniObj **)(off + base);
-        first = entry;
-        classes = gObjGroup5001Classes;
-        restart_slot_from_table(entry, classes, off);
-        entry++;
-        ofs = off + 4;
-        restart_slot_from_table(entry, classes, ofs);
-        ofs = off + 8;
-        restart_slot_from_table(first + 2, classes, ofs);
-        row = next;
-        if (row > 1)
+        for (col = 0; col < 3; col++)
         {
-            break;
+            set_pair_child_table(obj->marks[row][col], gObjGroup5001Classes[row][col]);
+            obj_script_step(obj->marks[row][col]);
+            set_pair_child_table(obj->marks[row][col], gObjScript082139ee);
         }
     }
 }
@@ -748,7 +727,6 @@ extern u8 gTweenGroup500bTag[];
 struct NumberLabel *create_obj_group_500b(struct NumberLabel *number)
 {
     s32 i;
-    s32 classOfs;
     s32 found;
     struct MiniObj **children;
     struct MiniObj *child;
@@ -758,16 +736,14 @@ struct NumberLabel *create_obj_group_500b(struct NumberLabel *number)
     children = number->parts;
     for (i = 0; i <= 3; i++)
     {
-        classOfs = i << 2;
-        child = obj_init_big(heap_alloc2(0x6C, 0, gTweenGroup500bTag, 0), 0);
-        children[i] = child;
+        STORE_NEW(children[i], child = obj_init_big(heap_alloc2(0x6C, 0, gTweenGroup500bTag, 0), 0));
         child->sprite = create_obj_de4(4, 0x500B, 0, -1, -1, -1, -1);
         obj_load_record(child->sprite, 0, -1, NULL, 0);
         sprite_update_cd0(child->sprite);
         sprite_set_priorities(child->sprite, 1);
         child->sprite->depth = 0;
         child->shadow = NULL;
-        set_pair_child_table(children[i], *((u8 **)(((u8 *)gObjGroup500bClasses) + classOfs)));
+        set_pair_child_table(children[i], gObjGroup500bClasses[i]);
     }
 
     obj_load_record(number->parts[NUMBER_LABEL_TEXT]->sprite, gAnimLangChildC[gSys.lang], 0, NULL, 0);
@@ -791,17 +767,11 @@ static inline void big_obj_set_fields_18(struct MiniObj *obj, s32 x, s32 y, s32 
 void obj_init_children_classes(struct NumberLabel *number, u8 flagged)
 {
     s32 i;
-    u32 *classWord;
-    struct MiniObj *child;
-    const void *script;
+    const s16 *script;
 
     for (i = 0; i < 4; i++)
     {
-        classWord = (u32 *)((u8 *)gObjGroup500bClasses + (i << 2));
-        child = number->parts[i];
-        child->script = (const s16 *)*classWord;
-        child->scriptPos = 0;
-        child->state = 0;
+        set_pair_child_table(number->parts[i], gObjGroup500bClasses[i]);
         script = gObjScript08213b74;
         obj_script_step(number->parts[i]);
         obj_set_class_38fa(number->parts[i], 6, i * 8);
@@ -1079,12 +1049,13 @@ static inline u32 obj_script_done(struct MiniObj *obj)
  * unk40 is 1. Returns 0 as soon as one child is still busy. */
 u8 obj_children_done(struct NumberLabel *number)
 {
-    if (!obj_script_done(number->parts[0]))
-        return 0;
-    if (!obj_script_done(number->parts[1]))
-        return 0;
-    if (!obj_script_done(number->parts[2]))
-        return 0;
+    s32 i;
+
+    for (i = 0; i < 3; i++)
+    {
+        if (!obj_script_done(number->parts[i]))
+            return 0;
+    }
     if (obj_script_done(number->parts[NUMBER_LABEL_TEXT]))
         return 1;
     return 0;
@@ -1097,7 +1068,7 @@ extern const s16 gTweenDefaultData[];
 extern const s16 gObjScript08213a04[];
 extern const void *gChildTableByLang[];
 extern const s16 gObjScript08213936[];
-extern const u8 gObjScript08213b8a[];
+extern const s16 gObjScript08213b8a[];
 extern const s16 gAnimLangSingleChild[];
 extern const u8 gPackedGfxBufferTag[];
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
@@ -1144,50 +1115,38 @@ void obj_load_scaled_anims(struct NumberLabel *number, u32 value)
  * unk48 cleared. */
 void obj_init_children_sprites(struct NumberLabel *number)
 {
-    struct MiniObj **children = number->parts;
-    u32 i = 0;
-    const void *script = gObjScript08213b8a;
+    const s16 *script;
+    s32 i;
 
-    obj_set_class_38fa(children[0], 6, i * 8);
-    children[0]->script = script;
-    children[0]->scriptPos = 0;
-    i++;
-    obj_set_class_38fa(children[1], 6, i * 8);
-    children[1]->script = script;
-    children[1]->scriptPos = 0;
-    i++;
-    obj_set_class_38fa(children[2], 6, i * 8);
-    children[2]->script = script;
-    children[2]->scriptPos = 0;
-    i++;
-    obj_set_class_38fa(children[3], 6, i * 8);
-    children[3]->script = script;
-    children[3]->scriptPos = 0;
+    for (i = 0; i < 4; i++)
+    {
+        script = gObjScript08213b8a;
+        obj_set_class_38fa(number->parts[i], 6, i * 8);
+        number->parts[i]->script = script;
+        number->parts[i]->scriptPos = 0;
+    }
 }
 
 /* Runs one script step on each of a group's four children (pointers stored at the start of the group
  * object), then updates each child's sprite position with no camera offset. */
 void obj_refresh_children(struct NumberLabel *number)
 {
-    struct MiniObj **children = number->parts;
+    s32 i;
 
-    obj_script_step(children[0]);
-    update_obj_sprite_pos(children[0], 0, 0);
-    obj_script_step(children[1]);
-    update_obj_sprite_pos(children[1], 0, 0);
-    obj_script_step(children[2]);
-    update_obj_sprite_pos(children[2], 0, 0);
-    obj_script_step(children[3]);
-    update_obj_sprite_pos(children[3], 0, 0);
+    for (i = 0; i < 4; i++)
+    {
+        obj_script_step(number->parts[i]);
+        update_obj_sprite_pos(number->parts[i], 0, 0);
+    }
 }
 
 /* Runs the behaviour of each of the group's four children, then frees the group if bit 0 of flags is set. */
 void obj_run_children_free(struct NumberLabel *number, u32 flags)
 {
-    obj_run_behavior(number->parts[0]);
-    obj_run_behavior(number->parts[1]);
-    obj_run_behavior(number->parts[2]);
-    obj_run_behavior(number->parts[NUMBER_LABEL_TEXT]);
+    s32 i;
+
+    for (i = 0; i < 4; i++)
+        obj_run_behavior(number->parts[i]);
     if ((flags & 1) != 0)
     {
         heap_free_b(number);
@@ -1238,44 +1197,22 @@ void obj_init_triples_class(struct MissMarks *obj)
  * counters. The children sit in obj->unk4 as a 2 x 3 table of object pointers (struct Vec3). */
 void obj_set_child_class_3a04(struct MissMarks *obj, u32 group, u32 slot)
 {
-    u32 index = slot - 1;
-    u32 offset = (group * 3 + index) * 4;
-    struct MiniObj **kids = &obj->marks[0][0];
-    struct MiniObj *child = *(struct MiniObj **)((u8 *)kids + offset);
-
-    child->script = gObjScript08213a04;
-    child->scriptPos = 0;
-    child->state = 0;
+    set_pair_child_table(obj->marks[group][slot - 1], gObjScript08213a04);
 }
 
 /* Runs each object's behaviour and updates its sprite position, for the 6 pointers in the two triples that
  * start at unk4 (3 pointers per triple). obj_run_triples_free does the same, then frees obj. */
 void obj_refresh_triples(struct MissMarks *obj)
 {
-    s32 triple = 0;
-    u32 base = (u32)obj->marks;
-    s32 nextTriple;
+    s32 row;
+    s32 col;
 
-    while (1)
+    for (row = 0; row < 2; row++)
     {
-        s32 twice = triple << 1;
-        struct MiniObj **entry;
-        struct MiniObj **first;
-
-        nextTriple = triple + 1;
-        entry = (struct MiniObj **)(((twice + triple) << 2) + base);
-        first = entry;
-
-        obj_script_step(*entry);
-        update_obj_sprite_pos(*entry++, 0, 0);
-        obj_script_step(*entry);
-        update_obj_sprite_pos(*entry, 0, 0);
-        obj_script_step(first[2]);
-        update_obj_sprite_pos(first[2], 0, 0);
-        triple = nextTriple;
-        if (triple > 1)
+        for (col = 0; col < 3; col++)
         {
-            break;
+            obj_script_step(obj->marks[row][col]);
+            update_obj_sprite_pos(obj->marks[row][col], 0, 0);
         }
     }
 }
@@ -1284,27 +1221,13 @@ void obj_refresh_triples(struct MissMarks *obj)
  * (3 pointers per triple), then frees obj when bit 0 of flags is set. */
 void obj_run_triples_free(struct MissMarks *obj, u32 flags)
 {
-    s32 triple = 0;
-    u32 base = (u32)obj->marks;
-    s32 next;
+    s32 row;
+    s32 col;
 
-    while (1)
+    for (row = 0; row < 2; row++)
     {
-        s32 twice = triple << 1;
-        struct MiniObj **entry;
-        struct MiniObj **first;
-
-        next = triple + 1;
-        entry = (struct MiniObj **)(((twice + triple) << 2) + base);
-        first = entry;
-        obj_run_behavior(*entry);
-        obj_run_behavior(entry[1]);
-        obj_run_behavior(first[2]);
-        triple = next;
-        if (triple > 1)
-        {
-            break;
-        }
+        for (col = 0; col < 3; col++)
+            obj_run_behavior(obj->marks[row][col]);
     }
     if ((flags & 1) != 0)
     {

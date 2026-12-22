@@ -483,6 +483,7 @@ s8 set_var_from_source(struct ScriptTask *owner, struct ScriptThread *thread, st
  * means the values are in tiles), then left, back, right and front. */
 s8 set_state_rect(void *unused0, void *unused1, u32 *args)
 {
+    s32 i;
     struct FieldScriptState **state = &gEffectState;
     u32 slot = *args++;
     struct ScriptWatch *watch = &(*state)->watches[slot];
@@ -491,10 +492,8 @@ s8 set_state_rect(void *unused0, void *unused1, u32 *args)
 
     if (flags & 2)
     {
-        args[0] <<= 4;
-        args[1] <<= 4;
-        args[2] <<= 4;
-        args[3] <<= 4;
+        for (i = 0; i < 4; i++)
+            args[i] <<= 4;
     }
     box->box[0] = *args++;
     box->box[3] = *args++;
@@ -506,6 +505,7 @@ s8 set_state_rect(void *unused0, void *unused1, u32 *args)
 /* Script command: like set_state_rect, with the height too: left, back, above, right, front and below. */
 s8 set_state_rect_ext(void *unused0, void *unused1, u32 *args)
 {
+    s32 i;
     struct FieldScriptState **state = &gEffectState;
     u32 slot = *args++;
     struct ScriptWatch *watch = &(*state)->watches[slot];
@@ -514,12 +514,8 @@ s8 set_state_rect_ext(void *unused0, void *unused1, u32 *args)
 
     if (flags & 2)
     {
-        args[0] <<= 4;
-        args[1] <<= 4;
-        args[2] <<= 4;
-        args[3] <<= 4;
-        args[4] <<= 4;
-        args[5] <<= 4;
+        for (i = 0; i < 6; i++)
+            args[i] <<= 4;
     }
     box->box[0] = *args++;
     box->box[3] = *args++;

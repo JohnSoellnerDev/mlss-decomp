@@ -3020,11 +3020,11 @@ void step_move_set_state_4(struct Room *owner, struct FieldObj *ent, EnemyFn *st
 /* Normalizes the 3-vector v into out in 8.8 fixed point: each component is v * 256 / |v|. */
 void vec3_normalize_fx8(s32 *v, s32 *out)
 {
+    s32 i;
     s32 length = SQRT(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
 
-    out[0] = (v[0] << 8) / length;
-    out[1] = (v[1] << 8) / length;
-    out[2] = (v[2] << 8) / length;
+    for (i = 0; i < 3; i++)
+        out[i] = (v[i] << 8) / length;
 }
 
 /* Normalizes the 2D vector vec into unit, in 8.8 fixed point (1.0 = 0x100). Uses the game's
@@ -3041,17 +3041,20 @@ void vec2_normalize_fx8(s32 *vec, s32 *unit)
  * by 8 bits. */
 void vec3_to_fx8(s32 *src, s32 *dst)
 {
-    dst[0] = src[0] << 8;
-    dst[1] = src[1] << 8;
-    dst[2] = src[2] << 8;
+    s32 i;
+
+    for (i = 0; i < 3; i++)
+        dst[i] = src[i] << 8;
 }
 
 /* Converts the first two components of an integer pair (src) to 24.8 fixed point (dst): each is shifted left
  * by 8 bits. src and dst may be the same array. */
 void pair_shl8(s32 *src, s32 *dst)
 {
-    dst[0] = src[0] << 8;
-    dst[1] = src[1] << 8;
+    s32 i;
+
+    for (i = 0; i < 2; i++)
+        dst[i] = src[i] << 8;
 }
 
 /* Divides a 3-component fixed-point (8.8) vector by 256 to whole units, x y z, with the division
@@ -3128,16 +3131,19 @@ s32 vec2_dot(s32 *vecA, s32 *vecB)
 /* Multiplies the three s32 components at src by scale and stores them at dst (dst may be src). */
 void vec3_scale_store(s32 *src, s32 scale, s32 *dst)
 {
-    dst[0] = src[0] * scale;
-    dst[1] = src[1] * scale;
-    dst[2] = src[2] * scale;
+    s32 i;
+
+    for (i = 0; i < 3; i++)
+        dst[i] = src[i] * scale;
 }
 
 /* Multiplies the two s32 components at src by scale and stores them at dst (dst may be src). */
 void vec2_scale(s32 *src, s32 scale, s32 *dst)
 {
-    dst[0] = src[0] * scale;
-    dst[1] = src[1] * scale;
+    s32 i;
+
+    for (i = 0; i < 2; i++)
+        dst[i] = src[i] * scale;
 }
 
 /* out = a - b, component by component. */
@@ -3151,23 +3157,28 @@ void vec3_sub(struct Vec3 *a, struct Vec3 *b, struct Vec3 *out)
 /* out = a - b, component-wise over the first two s32 values (x and y). */
 void vec2_sub(s32 *a, s32 *b, s32 *out)
 {
-    out[0] = a[0] - b[0];
-    out[1] = a[1] - b[1];
+    s32 i;
+
+    for (i = 0; i < 2; i++)
+        out[i] = a[i] - b[i];
 }
 
 /* Adds the three components of vector a and vector b and stores the sum in out. out may be a or b. */
 void vec3_add(s32 *a, s32 *b, s32 *out)
 {
-    out[0] = a[0] + b[0];
-    out[1] = a[1] + b[1];
-    out[2] = a[2] + b[2];
+    s32 i;
+
+    for (i = 0; i < 3; i++)
+        out[i] = a[i] + b[i];
 }
 
 /* out = a + b, component-wise over the first two s32 values (x and y). out may be a or b. */
 void vec2_add(s32 *a, s32 *b, s32 *out)
 {
-    out[0] = a[0] + b[0];
-    out[1] = a[1] + b[1];
+    s32 i;
+
+    for (i = 0; i < 2; i++)
+        out[i] = a[i] + b[i];
 }
 
 /* Stores the three components x, y, z into out[0..2]. */

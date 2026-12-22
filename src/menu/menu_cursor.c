@@ -1200,6 +1200,7 @@ u32 obj_sprite_state_step(struct PauseMenu *obj)
 
 s32 obj_sprite_refresh(struct PauseMenu *obj)
 {
+    s32 j;
     struct KeyRecord *keys;
     u16 pressed;
     struct Sprite **sprites;
@@ -1220,16 +1221,11 @@ s32 obj_sprite_refresh(struct PauseMenu *obj)
             if (sprites[i] != NULL)
                 obj_release_slots(sprites[i]);
         }
-        if (beans[2] != NULL)
-            obj_release_slots(beans[2]);
-        if (beans[3] != NULL)
-            obj_release_slots(beans[3]);
-        if (beans[4] != NULL)
-            obj_release_slots(beans[4]);
-        if (beans[5] != NULL)
-            obj_release_slots(beans[5]);
-        if (beans[6] != NULL)
-            obj_release_slots(beans[6]);
+        for (j = 0; j < 5; j++)
+        {
+            if (beans[j + 2] != NULL)
+                obj_release_slots(beans[j + 2]);
+        }
         display_start_fade(obj->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
         obj->busy = 1;
         obj->page = PAUSE_SLIDE_MAP;

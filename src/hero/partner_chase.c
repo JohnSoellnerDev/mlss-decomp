@@ -93,26 +93,13 @@ void pick_random_partner(struct Actor *body)
     struct Actor *candidate;
     s32 count = 0;
     s32 slot;
-    s32 next;
-    /* two list slots per pass */
-    for (slot = 0; slot < 6; slot += 2)
+    for (slot = 0; slot < 6; slot++)
     {
         candidate = &gWorld->slots[slot]->body;
         if (candidate->mode.bits.side == SIDE_ENEMY && candidate != body &&
             candidate->posZ < (body->boxMaxZ << 8))
         {
             /* keep the count-th candidate with chance 1/count */
-            count++;
-            if (rand_below(count, mt19937_next()) == 0)
-            {
-                partner = candidate;
-            }
-        }
-        next = slot + 1;
-        candidate = &gWorld->slots[next]->body;
-        if (candidate->mode.bits.side == SIDE_ENEMY && candidate != body &&
-            candidate->posZ < (body->boxMaxZ << 8))
-        {
             count++;
             if (rand_below(count, mt19937_next()) == 0)
             {

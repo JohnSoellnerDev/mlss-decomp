@@ -1144,28 +1144,16 @@ void hero_pair_find_partner(struct Actor *body)
     s32 from_y;
     s32 best_score;
     s32 slot;
-    s32 next;
 
     if (target == NULL || target->mode.bits.side != SIDE_ENEMY)
     {
         u32 seen = 0;
         s32 k;
 
-        for (k = 0; k <= 5; k += 2)
+        for (k = 0; k < 6; k++)
         {
             struct Actor *cand = &gWorld->slots[k]->body;
 
-            if (cand->mode.bits.side == SIDE_ENEMY && !cand->part->attackFlags.bits.untargetable)
-            {
-                seen++;
-                if (rand_below(seen, mt19937_next()) == 0)
-                {
-                    body->owner = cand;
-                }
-            }
-            next = k + 1;
-
-            cand = &gWorld->slots[next]->body;
             if (cand->mode.bits.side == SIDE_ENEMY && !cand->part->attackFlags.bits.untargetable)
             {
                 seen++;

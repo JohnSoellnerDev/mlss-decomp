@@ -632,6 +632,7 @@ static inline u32 stop_sound_slots(u8 *dst)
  * 7). Then stops both song slots and the sound FIFO DMAs 1 and 2. */
 void init_save_buffer(void)
 {
+    s32 j;
     s32 trailerSum;
     s32 headerSum;
     struct SaveFile *save;
@@ -663,8 +664,8 @@ void init_save_buffer(void)
     for (i = 0; i <= 6; i++)
         trailerSum += ((u8 *)record)[i];
     record->sum = trailerSum;
-    slot_reset(0);
-    slot_reset(1);
+    for (j = 0; j < 2; j++)
+        slot_reset(j);
     /* clear repeat and start timing, then the enable bit */
     DmaStop(1);
     DmaStop(2);

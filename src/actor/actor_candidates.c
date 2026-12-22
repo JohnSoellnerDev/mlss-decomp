@@ -363,6 +363,7 @@ void obj_slot_update(struct Actor *obj)
  */
 struct Actor *effect_from_table_obj(struct Actor *obj, u32 row)
 {
+    s32 i;
     struct Actor *follower;
     void (*follow)(struct Actor *);
     const u16 *header;
@@ -393,10 +394,8 @@ struct Actor *effect_from_table_obj(struct Actor *obj, u32 row)
     follower->baseX = follower->posX;
     follower->baseY = follower->posY;
     follower->baseZ = follower->posZ;
-    obj->handlers[0] = follower->handlers[0];
-    obj->handlers[1] = follower->handlers[1];
-    obj->handlers[2] = follower->handlers[2];
-    obj->handlers[3] = follower->handlers[3];
+    for (i = 0; i < 4; i++)
+        obj->handlers[i] = follower->handlers[i];
     return follower;
 }
 

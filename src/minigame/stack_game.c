@@ -8,6 +8,7 @@
 #include "system/ram_routines.h"
 #include "gfx/sprite_parts.h"
 #include "minigame/stack_game.h"
+#include "minigame/bg_map.h"
 #include "actor/tween_groups.h"
 #include "system/agb_main.h"
 #include "struct/stack_arg.h"
@@ -835,23 +836,8 @@ extern const u8 gHeapTagSceneBlock[];
 extern const u8 gHeapTagSpriteA[];
 extern const u8 gHeapTagSpriteB[];
 
-/* copies a 4x2 block of language-dependent tiles (tile column x, row y of the map at 0x06006800)
- * to entry dstOff of the same map */
-static inline void copy_lang_tiles(u32 x, u32 y, u32 dstOff)
-{
-    u16 *map = (u16 *)0x06006800;
-    u16 *src = (u16 *)(y * 64 + (x * 2 + (u32)map));
-
-    map += dstOff;
-    map[0] = src[0];
-    map[1] = src[1];
-    map[2] = src[2];
-    map[3] = src[3];
-    map[32] = src[32];
-    map[33] = src[33];
-    map[34] = src[34];
-    map[35] = src[35];
-}
+/* The BG map with the scenery; off screen it has the labels in each language. */
+#define STACK_MAP ((u16 *)(VRAM + 0x6800))
 
 struct StackGame *obj_scene_init(struct StackGame *game, u8 prio, const u8 *tag)
 {
@@ -894,7 +880,7 @@ struct StackGame *obj_scene_init(struct StackGame *game, u8 prio, const u8 *tag)
     reg += 12;
     *((vu16 *)reg) = (REG_BUF_BG2VOFS = 0);
     vram_load_packed(gScoreLabelsMultilangMarioLuigiFaces, (void *)0x06000000);
-    vram_load_packed(gRingSceneScreenMap6800, (void *)0x06006800);
+    vram_load_packed(gRingSceneScreenMap6800, STACK_MAP);
     CpuFastFill(0, (void *)0x06007800, 0x800);
     if (gSys.gbPlayer == 1)
     {
@@ -904,9 +890,12 @@ struct StackGame *obj_scene_init(struct StackGame *game, u8 prio, const u8 *tag)
     {
         vram_load_packed(gUnidentifiedDitherStrip08219d34, reg = BG_PALETTE(0));
     }
-    copy_lang_tiles(gTileSetSourceByLang[sys_lang()][0], gTileSetSourceByLang[sys_lang()][1], 0x6D);
-    copy_lang_tiles(gTileSetSourceByLang[sys_lang()][2], gTileSetSourceByLang[sys_lang()][3], 0x12);
-    copy_lang_tiles(gTileSetSourceByLang[sys_lang()][4], gTileSetSourceByLang[sys_lang()][5], 0x8);
+    copy_map_tiles_4x2(STACK_MAP, gTileSetSourceByLang[sys_lang()][0], gTileSetSourceByLang[sys_lang()][1],
+                       13, 3);
+    copy_map_tiles_4x2(STACK_MAP, gTileSetSourceByLang[sys_lang()][2], gTileSetSourceByLang[sys_lang()][3],
+                       18, 0);
+    copy_map_tiles_4x2(STACK_MAP, gTileSetSourceByLang[sys_lang()][4], gTileSetSourceByLang[sys_lang()][5], 8,
+                       0);
     lookup_or_alloc_13b4(4, 0x5007, -1, 1);
     lookup_or_alloc_14b8(4, 0x5007, -1, 1);
     find_or_alloc_obj_slots(4, 0x5007, 0, 0, 0, &slots, -1);

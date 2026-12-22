@@ -1038,45 +1038,16 @@ void tilemap_write_entry(struct TileCanvas *canvas, u32 index, u32 red, u32 gree
 /* Fills the canvas' 16-color palette with a ramp from black (color 0) toward (red, green, blue)
    in 16 steps, each color an RGB555 value from lerp_step_08164EE0; built two colors per loop pass
    on the stack and copied with one CpuFastSet of 8 words. */
-void palette_fade16(struct TileCanvas *canvas, u32 red, u32 green, u32 blue)
+void palette_fade16(struct TileCanvas *canvas, u16 red, u16 green, u16 blue)
 {
     u16 colors[16];
-    u16 red_end;
-    u16 green_end;
-    u16 blue_end;
-    s32 step;
-    u32 next;
-    u16 *out;
-    u32 r_even;
-    u32 g_even;
-    u32 b_even;
-    u32 r_odd;
-    u32 g_odd;
-    u32 b_odd;
+    s32 i;
 
-    red_end = red;
-    green_end = green;
-    blue_end = blue;
-    step = 0;
-    out = colors;
-    do
+    for (i = 0; i < 16; i++)
     {
-        r_even = lerp_step_08164EE0(0, red_end, 0x10, step);
-        g_even = lerp_step_08164EE0(0, green_end, 0x10, step);
-        b_even = lerp_step_08164EE0(0, blue_end, 0x10, step);
-        g_even <<= 5;
-        g_even |= r_even;
-        *out = (b_even << 10) | g_even;
-        next = step + 1;
-        r_odd = lerp_step_08164EE0(0, red_end, 0x10, next);
-        g_odd = lerp_step_08164EE0(0, green_end, 0x10, next);
-        b_odd = lerp_step_08164EE0(0, blue_end, 0x10, next);
-        g_odd <<= 5;
-        g_odd |= r_odd;
-        out[1] = (b_odd << 10) | g_odd;
-        out += 2;
-        step += 2;
-    } while (step <= 15);
+        colors[i] = lerp_step_08164EE0(0, red, 16, i) | (lerp_step_08164EE0(0, green, 16, i) << 5) |
+                    (lerp_step_08164EE0(0, blue, 16, i) << 10);
+    }
     CpuFastCopy(colors, canvas->palette, 0x20);
 }
 
@@ -1833,6 +1804,7 @@ extern const u8 gObjScript08215526[];
    Case 0 spawns the two panel sprites when the flag asks for them. */
 void obj_panel_sequence(struct RopeJump *obj)
 {
+    s32 i;
     s32 textA[2];
     u32 flagA;
     s32 textB[2];
@@ -1936,8 +1908,8 @@ void obj_panel_sequence(struct RopeJump *obj)
             break;
         win_draw_text(obj->window, LANG_TEXT(0x11C07C), textB[0], textB[1], flagB);
         obj_set_table_fields(obj->turners[1], gObjScript0821567c);
-        obj_init_class_38fa(&obj->brothers[0]->base, 0x3C);
-        obj_init_class_38fa(&obj->brothers[1]->base, 0x3C);
+        for (i = 0; i < 2; i++)
+            obj_init_class_38fa(&obj->brothers[i]->base, 0x3C);
         obj_set_table_44(&obj->brothers[0]->base, gObjScript08215562);
         obj_set_table_44(&obj->brothers[1]->base, gObjScript08215588);
         obj->step = 0xB;
@@ -3307,6 +3279,7 @@ static inline void part_clear_flag(struct PairPart *p, u32 mask)
    region, the parts' scripts run and obj_place_pair lays them out (moved: anything changed). */
 void grid_lines_obj_step_motion(struct PlayerPair *obj, void *region, struct MiniObjList *list)
 {
+    s32 i;
     struct KeyRecord *keys = &gSys.keys[0];
     u32 moved;
     s32 stepY;
@@ -3386,10 +3359,11 @@ void grid_lines_obj_step_motion(struct PlayerPair *obj, void *region, struct Min
     obj->step.x = stepX;
     obj->step.z = stepY;
     obj_clamp_pos(region, &obj->pos, &obj->step);
-    obj_copy_mode_fields(&obj->parts[0]->base);
-    obj_script_step(&obj->parts[0]->base);
-    obj_copy_mode_fields(&obj->parts[1]->base);
-    obj_script_step(&obj->parts[1]->base);
+    for (i = 0; i < 2; i++)
+    {
+        obj_copy_mode_fields(&obj->parts[i]->base);
+        obj_script_step(&obj->parts[i]->base);
+    }
     obj_place_pair(obj, moved);
 }
 

@@ -582,25 +582,15 @@ void hero_a_pick_partner(struct Actor *body)
     struct ActorPart *enemy;
     u32 candidates = 0;
     s32 index;
-    s32 next;
     s32 x;
     s32 y;
     s32 z;
     s32 height;
     s32 t;
 
-    for (index = 0; index < 6; index += 2)
+    for (index = 0; index < 6; index++)
     {
         enemy = gWorld->slots[index];
-        if (enemy->body.mode.bits.side == SIDE_ENEMY && !enemy->attackFlags.bits.untargetable &&
-            enemy != body->owner->part)
-        {
-            candidates++;
-            if (rand_below(candidates, mt19937_next()) == 0)
-                target = &enemy->body;
-        }
-        next = index + 1;
-        enemy = gWorld->slots[next];
         if (enemy->body.mode.bits.side == SIDE_ENEMY && !enemy->attackFlags.bits.untargetable &&
             enemy != body->owner->part)
         {

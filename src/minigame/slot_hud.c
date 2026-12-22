@@ -632,55 +632,19 @@ void obj_clear_bit8_e8(struct SlotBoard *board)
 /* Whether a line is still moving. */
 u8 owner_has_children(struct SlotBoard *board)
 {
-    if (board->timers[SLOT_ROWS][0] != 0)
+    s32 i;
+
+    for (i = 0; i < 6; i++)
     {
-        return 1;
+        if (board->timers[SLOT_ROWS][i] != 0)
+            return 1;
     }
-    if (board->timers[SLOT_ROWS][1] != 0)
+    for (i = 0; i < 6; i++)
     {
-        return 1;
+        if (board->timers[SLOT_COLUMNS][i] != 0)
+            return 1;
     }
-    if (board->timers[SLOT_ROWS][2] != 0)
-    {
-        return 1;
-    }
-    if (board->timers[SLOT_ROWS][3] != 0)
-    {
-        return 1;
-    }
-    if (board->timers[SLOT_ROWS][4] != 0)
-    {
-        return 1;
-    }
-    if (board->timers[SLOT_ROWS][5] != 0)
-    {
-        return 1;
-    }
-    if (board->timers[SLOT_COLUMNS][0] != 0)
-    {
-        return 1;
-    }
-    if (board->timers[SLOT_COLUMNS][1] != 0)
-    {
-        return 1;
-    }
-    if (board->timers[SLOT_COLUMNS][2] != 0)
-    {
-        return 1;
-    }
-    if (board->timers[SLOT_COLUMNS][3] != 0)
-    {
-        return 1;
-    }
-    if (board->timers[SLOT_COLUMNS][4] != 0)
-    {
-        return 1;
-    }
-    if (board->timers[SLOT_COLUMNS][5] == 0)
-    {
-        return 0;
-    }
-    return 1;
+    return 0;
 }
 
 /* The difficulty that goes with the lines cleared so far, 0 to 2. */

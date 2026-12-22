@@ -292,15 +292,14 @@ u8 poll_spline_path(struct SplinePath *obj, s32 *out_x, s32 *out_y)
  * square root in gMathRoutines; a zero vector is left as it is. */
 void vec4_normalize(s32 *v)
 {
+    s32 i;
     s32 len;
 
     len = SQRT(v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + v[3] * v[3]);
     if (len != 0)
     {
-        v[0] = (v[0] << 16) / len / 0x100;
-        v[1] = (v[1] << 16) / len / 0x100;
-        v[2] = (v[2] << 16) / len / 0x100;
-        v[3] = (v[3] << 16) / len / 0x100;
+        for (i = 0; i < 4; i++)
+            v[i] = (v[i] << 16) / len / 0x100;
     }
 }
 
@@ -344,14 +343,14 @@ void rotate_vec(struct Swing *v, u8 angle, s32 *outX, s32 *outY, s32 *outZ)
 // A zero vector is left as it is.
 void vec3_normalize_0801B540(s32 *vec)
 {
+    s32 i;
     s32 len;
 
     len = SQRT(vec[0] * vec[0] + vec[1] * vec[1] + vec[2] * vec[2]);
     if (len != 0)
     {
-        vec[0] = (vec[0] << 16) / len / 0x100;
-        vec[1] = (vec[1] << 16) / len / 0x100;
-        vec[2] = (vec[2] << 16) / len / 0x100;
+        for (i = 0; i < 3; i++)
+            vec[i] = (vec[i] << 16) / len / 0x100;
     }
 }
 

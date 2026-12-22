@@ -10,6 +10,7 @@
 #include "actor/tween_groups.h"
 #include "gfx/sprite_parts.h"
 #include "minigame/slot_puzzle.h"
+#include "minigame/bg_map.h"
 #include "system/agb_main.h"
 #include "struct/stack_arg.h"
 #include "minigame/jump_rope.h"
@@ -23,12 +24,45 @@
 
 extern const s16 gLanguageRowOffsets[];
 
-// The BG tilemap obj_draw_counter draws in (VRAM screen block 14, 32 cells a row). Its rows from
-// 20 on are off screen and hold the pieces it copies: the digits 0-9 (2 cells high) at
-// (16..25, 20), and the label in each language at the rows gLanguageRowOffsets gives.
-#define COUNTER_MAP_WIDTH 32
-#define COUNTER_MAP ((u16 *)(VRAM + 0x7000))
-#define COUNTER_MAP_CELL(x, y) (COUNTER_MAP + (y) * COUNTER_MAP_WIDTH + (x))
+/* The BG map with the board and the marks of the two cursors; off screen it has the arrows for the marks. */
+#define BOARD_MAP ((u16 *)(VRAM + 0x6800))
+
+/* The BG map with the scores and the clock. Off screen it has the labels in each language (4x2 tiles at row
+ * gLanguageRowOffsets[lang]) and the digits 0 to 9 (1x2 tiles, from (16, 20) on). */
+#define HUD_MAP ((u16 *)(VRAM + 0x7000))
+
+static inline void draw_hud_digit(s32 digit, s32 x, s32 y)
+{
+    u16 *src = HUD_MAP + digit;
+    u16 *dst;
+
+    src += 20 * 32 + 16;
+    dst = BG_MAP_AT(HUD_MAP, x, y);
+    dst[0] = src[0];
+    dst[32] = src[32];
+}
+
+/* Draws a number of up to three digits. */
+static inline void draw_hud_number(s32 value, s32 x, s32 y)
+{
+    s32 digit;
+
+    digit = 0;
+    while (value > 99)
+    {
+        value -= 100;
+        digit++;
+    }
+    draw_hud_digit(digit, x, y);
+    digit = 0;
+    while (value > 9)
+    {
+        value -= 10;
+        digit++;
+    }
+    draw_hud_digit(digit, x + 1, y);
+    draw_hud_digit(value, x + 2, y);
+}
 
 extern const u8 gHeapTagHudCounterA[];
 extern const u8 gHeapTagHudCounterB[];
@@ -47,97 +81,17 @@ struct FillEntry
 /* Draws the clock's seconds (0-999) with its label on the BG map, and marks it as visible. */
 void obj_draw_counter(struct SlotClock *clock)
 {
-    u16 *label;
-    u16 *dst;
-    u16 *digitTile;
-    u16 *pos;
-    s32 n;
-    s32 digit;
-
     clock->visible = 1;
-    label = COUNTER_MAP + gLanguageRowOffsets[gSys.lang] * COUNTER_MAP_WIDTH;
-    dst = COUNTER_MAP_CELL(23, 0);
-    dst[0] = label[0];
-    dst[1] = label[1];
-    dst[2] = label[2];
-    dst[3] = label[3];
-    *COUNTER_MAP_CELL(23, 1) = label[COUNTER_MAP_WIDTH + 0];
-    *COUNTER_MAP_CELL(24, 1) = label[COUNTER_MAP_WIDTH + 1];
-    *COUNTER_MAP_CELL(25, 1) = label[COUNTER_MAP_WIDTH + 2];
-    *COUNTER_MAP_CELL(26, 1) = label[COUNTER_MAP_WIDTH + 3];
-
-    // hundreds
-    n = clock->seconds;
-    digit = 0;
-    while (n > 99)
-    {
-        n -= 100;
-        digit++;
-    }
-    digitTile = COUNTER_MAP + digit;
-    digitTile += 20 * COUNTER_MAP_WIDTH + 16;
-    pos = COUNTER_MAP_CELL(25, 2);
-    pos[0] = digitTile[0];
-    pos[COUNTER_MAP_WIDTH] = digitTile[COUNTER_MAP_WIDTH];
-    // tens
-    digit = 0;
-    while (n > 9)
-    {
-        n -= 10;
-        digit++;
-    }
-    digitTile = COUNTER_MAP + digit;
-    digitTile += 20 * COUNTER_MAP_WIDTH + 16;
-    pos = COUNTER_MAP_CELL(26, 2);
-    pos[0] = digitTile[0];
-    pos[COUNTER_MAP_WIDTH] = digitTile[COUNTER_MAP_WIDTH];
-    // ones
-    digitTile = COUNTER_MAP + n;
-    digitTile += 20 * COUNTER_MAP_WIDTH + 16;
-    pos = COUNTER_MAP_CELL(27, 2);
-    pos[0] = digitTile[0];
-    pos[COUNTER_MAP_WIDTH] = digitTile[COUNTER_MAP_WIDTH];
+    copy_map_tiles_4x2(HUD_MAP, 0, gLanguageRowOffsets[gSys.lang], 23, 0);
+    draw_hud_number(clock->seconds, 25, 2);
 }
 
 /* Takes the clock off the BG map again: copies blank cells over its label and digits. */
 void obj_restore_counter_tiles(struct SlotClock *clock)
 {
-    u16 *src;
-    vu16 *dst;
-    u16 tile0, tile1, tile2, tile3, tile4, tile5, tile6, tile7;
-
     clock->visible = 0;
-    src = (u16 *)0x0600700C;
-    dst = (vu16 *)0x0600702E;
-    dst[0] = tile0 = src[0];
-    dst[1] = tile1 = src[1];
-    dst[2] = tile2 = src[2];
-    dst[3] = tile3 = src[3];
-    dst += 0x20;
-    src += 0x20;
-    *dst = tile4 = *src;
-    dst++;
-    src++;
-    *dst = tile5 = *src;
-    dst++;
-    src++;
-    *dst = tile6 = *src;
-    dst++;
-    src++;
-    *dst = tile7 = *src;
-    src += 0x30;
-    src[0] = tile0;
-    src[1] = tile1;
-    src[2] = tile2;
-    src[3] = tile3;
-    src += 0x20;
-    *src = tile4;
-    src++;
-    *src = tile5;
-    src++;
-    *src = tile6;
-    src++;
-    *(vu16 *)src = tile7;
+    copy_map_tiles_4x2(HUD_MAP, 6, 0, 23, 0);
+    copy_map_tiles_4x2(HUD_MAP, 6, 0, 25, 2);
 }
 
 /* Makes the board: empty and locked, with the dealer at its right. */
@@ -778,18 +732,6 @@ void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
 extern const u8 gHeapTagSpritePair0[];
 extern const u8 gHeapTagSpritePair1[];
 
-// Where the slot puzzle's row cursor draws its 2x2 marks in the BG map (two map rows per board row).
-#define SLOT_MAP ((u16 *)0x0600680C)
-// Where the slot puzzle's column cursor draws its 2x2 marks in the BG map (two map columns per board column).
-#define SLOT_COLUMN_MAP ((u16 *)0x06006900)
-
-// The HUD's BG map (32 entries a row). Off screen it keeps the tiles the HUD copies from: each
-// language's 4x2-tile labels at row gLanguageRowOffsets[lang], the digits 0-9 (2 tiles tall) at
-// HUD_DIGITS.
-#define HUD_MAP ((u16 *)0x06007000)
-#define HUD_MAP_AT(row, col) (HUD_MAP + (row) * 32 + (col))
-#define HUD_DIGITS 0x290
-
 extern const u8 gSlotHudUpScript[];
 extern const u8 gSlotHudDownScript[];
 extern const u8 gSlotHudLeftScript[];
@@ -939,68 +881,8 @@ void obj_fill_slot_group(struct SlotBoard *board, s32 col)
 /* Draws the score (upper) and the best score (lower) on the HUD map, three digits each. */
 void draw_two_numbers(struct SlotBoard *board)
 {
-    u16 *src;
-    u16 *dst;
-    s32 value;
-    s32 digit;
-
-    value = board->score;
-    digit = 0;
-    while (value > 99)
-    {
-        value -= 100;
-        digit++;
-    }
-    src = HUD_MAP + digit;
-    src += HUD_DIGITS;
-    dst = HUD_MAP_AT(5, 2);
-    dst[0] = src[0];
-    dst[0x20] = src[0x20];
-    digit = 0;
-    while (value > 9)
-    {
-        value -= 10;
-        digit++;
-    }
-    src = HUD_MAP + digit;
-    src += HUD_DIGITS;
-    dst = HUD_MAP_AT(5, 3);
-    dst[0] = src[0];
-    dst[0x20] = src[0x20];
-    src = HUD_MAP + value;
-    src += HUD_DIGITS;
-    dst = HUD_MAP_AT(5, 4);
-    dst[0] = src[0];
-    dst[0x20] = src[0x20];
-
-    value = board->bestScore;
-    digit = 0;
-    while (value > 99)
-    {
-        value -= 100;
-        digit++;
-    }
-    src = HUD_MAP + digit;
-    src += HUD_DIGITS;
-    dst = HUD_MAP_AT(15, 2);
-    dst[0] = src[0];
-    dst[0x20] = src[0x20];
-    digit = 0;
-    while (value > 9)
-    {
-        value -= 10;
-        digit++;
-    }
-    src = HUD_MAP + digit;
-    src += HUD_DIGITS;
-    dst = HUD_MAP_AT(15, 3);
-    dst[0] = src[0];
-    dst[0x20] = src[0x20];
-    src = HUD_MAP + value;
-    src += HUD_DIGITS;
-    dst = HUD_MAP_AT(15, 4);
-    dst[0] = src[0];
-    dst[0x20] = src[0x20];
+    draw_hud_number(board->score, 2, 5);
+    draw_hud_number(board->bestScore, 2, 15);
 }
 
 /* Shows the score and the best score with their labels. In the languages 2 to 4 the best score has a label
@@ -1013,162 +895,27 @@ void hud_update_tiles(struct SlotBoard *board)
     case 2:
     case 3:
     case 4:
-    {
-        u16 *label = HUD_MAP + gLanguageRowOffsets[gSys.lang] * 0x20;
-        u16 *dst;
-
-        label += 0xC;
-        dst = HUD_MAP_AT(3, 0);
-        dst[0] = label[0];
-        dst[1] = label[1];
-        dst[2] = label[2];
-        dst[3] = label[3];
-        *HUD_MAP_AT(4, 0) = label[0x20];
-        *HUD_MAP_AT(4, 1) = label[0x21];
-        *HUD_MAP_AT(4, 2) = label[0x22];
-        *HUD_MAP_AT(4, 3) = label[0x23];
-    }
-        {
-            u16 *label = HUD_MAP + gLanguageRowOffsets[gSys.lang] * 0x20;
-            u16 *dst;
-
-            label += 8;
-            dst = HUD_MAP_AT(13, 0);
-            dst[0] = label[0];
-            dst[1] = label[1];
-            dst[2] = label[2];
-            dst[3] = label[3];
-            *HUD_MAP_AT(14, 0) = label[0x20];
-            *HUD_MAP_AT(14, 1) = label[0x21];
-            *HUD_MAP_AT(14, 2) = label[0x22];
-            *HUD_MAP_AT(14, 3) = label[0x23];
-        }
+        copy_map_tiles_4x2(HUD_MAP, 12, gLanguageRowOffsets[gSys.lang], 0, 3);
+        copy_map_tiles_4x2(HUD_MAP, 8, gLanguageRowOffsets[gSys.lang], 0, 13);
         break;
     default:
-    {
-        u16 *label = HUD_MAP + gLanguageRowOffsets[gSys.lang] * 0x20;
-        u16 *dst;
-
-        label += 0xC;
-        dst = HUD_MAP_AT(3, 0);
-        dst[0] = label[0];
-        dst[1] = label[1];
-        dst[2] = label[2];
-        dst[3] = label[3];
-        *HUD_MAP_AT(4, 0) = label[0x20];
-        *HUD_MAP_AT(4, 1) = label[0x21];
-        *HUD_MAP_AT(4, 2) = label[0x22];
-        *HUD_MAP_AT(4, 3) = label[0x23];
-    }
-        {
-            u16 *label = HUD_MAP + gLanguageRowOffsets[gSys.lang] * 0x20;
-            u16 *dst;
-
-            label += 8;
-            dst = HUD_MAP_AT(11, 0);
-            dst[0] = label[0];
-            dst[1] = label[1];
-            dst[2] = label[2];
-            dst[3] = label[3];
-            *HUD_MAP_AT(12, 0) = label[0x20];
-            *HUD_MAP_AT(12, 1) = label[0x21];
-            *HUD_MAP_AT(12, 2) = label[0x22];
-            *HUD_MAP_AT(12, 3) = label[0x23];
-        }
-        {
-            u16 *label = HUD_MAP + gLanguageRowOffsets[gSys.lang] * 0x20;
-            u16 *dst;
-
-            label += 0xC;
-            dst = HUD_MAP_AT(13, 0);
-            dst[0] = label[0];
-            dst[1] = label[1];
-            dst[2] = label[2];
-            dst[3] = label[3];
-            *HUD_MAP_AT(14, 0) = label[0x20];
-            *HUD_MAP_AT(14, 1) = label[0x21];
-            *HUD_MAP_AT(14, 2) = label[0x22];
-            *HUD_MAP_AT(14, 3) = label[0x23];
-        }
+        copy_map_tiles_4x2(HUD_MAP, 12, gLanguageRowOffsets[gSys.lang], 0, 3);
+        copy_map_tiles_4x2(HUD_MAP, 8, gLanguageRowOffsets[gSys.lang], 0, 11);
+        copy_map_tiles_4x2(HUD_MAP, 12, gLanguageRowOffsets[gSys.lang], 0, 13);
         break;
     }
     draw_two_numbers(board);
-}
-
-/* Copies a 4x2 tile block of the HUD map from src to dst. */
-static inline void hud_copy_block(u16 *src, u16 *dst)
-{
-    dst[0] = src[0];
-    dst[1] = src[1];
-    dst[2] = src[2];
-    dst[3] = src[3];
-    dst[0x20] = src[0x20];
-    dst[0x21] = src[0x21];
-    dst[0x22] = src[0x22];
-    dst[0x23] = src[0x23];
 }
 
 /* Takes the two scores and their labels off the HUD map. */
 void obj_reset_hud_tiles(struct SlotBoard *board)
 {
     board->flags &= ~SLOT_BOARD_SCORE_SHOWN;
-    hud_copy_block(HUD_MAP_AT(0, 6), HUD_MAP_AT(3, 0));
-    {
-        u16 *label = HUD_MAP_AT(0, 6);
-        u16 *dst;
-
-        dst = HUD_MAP_AT(11, 0);
-        dst[0] = label[0];
-        dst[1] = label[1];
-        dst[2] = label[2];
-        dst[3] = label[3];
-        *HUD_MAP_AT(12, 0) = label[0x20];
-        *HUD_MAP_AT(12, 1) = label[0x21];
-        *HUD_MAP_AT(12, 2) = label[0x22];
-        *HUD_MAP_AT(12, 3) = label[0x23];
-    }
-    {
-        u16 *label = HUD_MAP_AT(0, 6);
-        u16 *dst;
-
-        dst = HUD_MAP_AT(13, 0);
-        dst[0] = label[0];
-        dst[1] = label[1];
-        dst[2] = label[2];
-        dst[3] = label[3];
-        *HUD_MAP_AT(14, 0) = label[0x20];
-        *HUD_MAP_AT(14, 1) = label[0x21];
-        *HUD_MAP_AT(14, 2) = label[0x22];
-        *HUD_MAP_AT(14, 3) = label[0x23];
-    }
-    {
-        u16 *label = HUD_MAP_AT(0, 6);
-        u16 *dst;
-
-        dst = HUD_MAP_AT(5, 2);
-        dst[0] = label[0];
-        dst[1] = label[1];
-        dst[2] = label[2];
-        dst[3] = label[3];
-        *HUD_MAP_AT(6, 2) = label[0x20];
-        *HUD_MAP_AT(6, 3) = label[0x21];
-        *HUD_MAP_AT(6, 4) = label[0x22];
-        *HUD_MAP_AT(6, 5) = label[0x23];
-    }
-    {
-        u16 *label = HUD_MAP_AT(0, 6);
-        u16 *dst;
-
-        dst = HUD_MAP_AT(15, 2);
-        dst[0] = label[0];
-        dst[1] = label[1];
-        dst[2] = label[2];
-        dst[3] = label[3];
-        *HUD_MAP_AT(16, 2) = label[0x20];
-        *HUD_MAP_AT(16, 3) = label[0x21];
-        *HUD_MAP_AT(16, 4) = label[0x22];
-        *HUD_MAP_AT(16, 5) = label[0x23];
-    }
+    copy_map_tiles_4x2(HUD_MAP, 6, 0, 0, 3);
+    copy_map_tiles_4x2(HUD_MAP, 6, 0, 0, 11);
+    copy_map_tiles_4x2(HUD_MAP, 6, 0, 0, 13);
+    copy_map_tiles_4x2(HUD_MAP, 6, 0, 2, 5);
+    copy_map_tiles_4x2(HUD_MAP, 6, 0, 2, 15);
 }
 
 /* One frame of Mario: LEFT and RIGHT walk to another column, UP and DOWN slide the column while A is held.
@@ -1178,16 +925,7 @@ void obj_update_slot(struct SlotCursor *cursor, struct SlotBoard *board)
     obj_copy_mode_fields(&cursor->base);
     obj_script_step(&cursor->base);
     if (gate_flag_set(1))
-    {
-        s32 col = cursor->line * 2 + 8;
-        u16 *src = (u16 *)0x060068BC;
-        u16 *dst = SLOT_COLUMN_MAP + col;
-
-        dst[0] = src[0];
-        dst[1] = src[1];
-        dst[0x20] = *(u16 *)0x060068FC;
-        dst[0x21] = *(u16 *)0x060068FE;
-    }
+        copy_map_tiles_2x2(BOARD_MAP, 30, 2, cursor->line * 2 + 8, 4);
     if (obj_is_done(&cursor->base) && !(board->flags & SLOT_BOARD_LOCKED))
     {
         if ((gSys.keys[0].held & A_BUTTON) && (((u8)cursor->flags ^ 1) & 1))
@@ -1198,31 +936,13 @@ void obj_update_slot(struct SlotCursor *cursor, struct SlotBoard *board)
                 if (gSys.keys[0].pressed & DPAD_UP)
                 {
                     obj_setup_row_slots_c(board, cursor->line);
-                    {
-                        s32 col = cursor->line * 2 + 8;
-                        u16 *src = (u16 *)0x0600693C;
-                        u16 *dst = SLOT_COLUMN_MAP + col;
-
-                        dst[0] = src[0];
-                        dst[1] = src[1];
-                        dst[0x20] = *(u16 *)0x0600697C;
-                        dst[0x21] = *(u16 *)0x0600697E;
-                    }
+                    copy_map_tiles_2x2(BOARD_MAP, 30, 4, cursor->line * 2 + 8, 4);
                     obj_set_table_fields(&cursor->base, gSlotHudUpScript);
                 }
                 else if (gSys.keys[0].pressed & DPAD_DOWN)
                 {
                     obj_fill_slot_group(board, cursor->line);
-                    {
-                        s32 col = cursor->line * 2 + 8;
-                        u16 *src = (u16 *)0x060069BC;
-                        u16 *dst = SLOT_COLUMN_MAP + col;
-
-                        dst[0] = src[0];
-                        dst[1] = src[1];
-                        dst[0x20] = *(u16 *)0x060069FC;
-                        dst[0x21] = *(u16 *)0x060069FE;
-                    }
+                    copy_map_tiles_2x2(BOARD_MAP, 30, 6, cursor->line * 2 + 8, 4);
                     obj_set_table_fields(&cursor->base, gSlotHudDownScript);
                 }
             }
@@ -1269,16 +989,7 @@ void obj_update_slot_2(struct SlotCursor *cursor, struct SlotBoard *board)
     obj_copy_mode_fields(&cursor->base);
     obj_script_step(&cursor->base);
     if (gate_flag_set(2))
-    {
-        s32 col = cursor->line * 0x40 + 0xC0;
-        u16 *src = (u16 *)0x06006D04;
-        u16 *dst = SLOT_MAP + col;
-
-        dst[0] = src[0];
-        dst[1] = src[1];
-        dst[0x20] = *(u16 *)0x06006D44;
-        dst[0x21] = *(u16 *)0x06006D46;
-    }
+        copy_map_tiles_2x2(BOARD_MAP, 2, 20, 6, cursor->line * 2 + 6);
     if (obj_is_done(&cursor->base) && !(board->flags & SLOT_BOARD_LOCKED))
     {
         if ((gSys.keys[0].held & A_BUTTON) && (((u8)cursor->flags ^ 1) & 1))
@@ -1289,31 +1000,13 @@ void obj_update_slot_2(struct SlotCursor *cursor, struct SlotBoard *board)
                 if (gSys.keys[0].pressed & DPAD_LEFT)
                 {
                     obj_setup_row_slots_a(board, cursor->line);
-                    {
-                        s32 col = cursor->line * 0x40 + 0xC0;
-                        u16 *src = (u16 *)0x06006D08;
-                        u16 *dst = SLOT_MAP + col;
-
-                        dst[0] = src[0];
-                        dst[1] = src[1];
-                        dst[0x20] = *(u16 *)0x06006D48;
-                        dst[0x21] = *(u16 *)0x06006D4A;
-                    }
+                    copy_map_tiles_2x2(BOARD_MAP, 4, 20, 6, cursor->line * 2 + 6);
                     obj_set_table_fields(&cursor->base, gSlotHudLeftScript);
                 }
                 else if (gSys.keys[0].pressed & DPAD_RIGHT)
                 {
                     obj_setup_row_slots_b(board, cursor->line);
-                    {
-                        s32 col = cursor->line * 0x40 + 0xC0;
-                        u16 *src = (u16 *)0x06006D0C;
-                        u16 *dst = SLOT_MAP + col;
-
-                        dst[0] = src[0];
-                        dst[1] = src[1];
-                        dst[0x20] = *(u16 *)0x06006D4C;
-                        dst[0x21] = *(u16 *)0x06006D4E;
-                    }
+                    copy_map_tiles_2x2(BOARD_MAP, 6, 20, 6, cursor->line * 2 + 6);
                     obj_set_table_fields(&cursor->base, gSlotHudRightScript);
                 }
             }

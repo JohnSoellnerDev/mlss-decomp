@@ -48,6 +48,8 @@ struct DigitCounter *obj_create_digits(struct DigitCounter *counter)
  */
 void obj_shake_or_countdown(struct DigitCounter *counter)
 {
+    s32 i;
+
     switch (counter->effect)
     {
     case COUNTER_EFFECT_NONE:
@@ -61,18 +63,8 @@ void obj_shake_or_countdown(struct DigitCounter *counter)
         else
         {
             counter->shake = 4 - counter->shake;
-            {
-                s32 x = (u16)counter->digits[0]->x - 2;
-                counter->digits[0]->x = counter->shake + x;
-            }
-            {
-                s32 x = (u16)counter->digits[1]->x - 2;
-                counter->digits[1]->x = counter->shake + x;
-            }
-            {
-                s32 x = (u16)counter->digits[2]->x - 2;
-                counter->digits[2]->x = counter->shake + x;
-            }
+            for (i = 0; i < 3; i++)
+                counter->digits[i]->x += counter->shake - 2;
         }
         break;
     case COUNTER_EFFECT_BLINK:

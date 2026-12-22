@@ -3886,8 +3886,10 @@ void queue_mark_display(void)
 /* Spawns the two slot markers, slot 0 then slot 1. */
 void spawn_slot_markers(void)
 {
-    spawn_slot_marker(0);
-    spawn_slot_marker(1);
+    s32 i;
+
+    for (i = 0; i < 2; i++)
+        spawn_slot_marker(i);
 }
 
 /* Raster handler: while the linked slide runs, copies the BG2/BG3 vertical scroll shadows

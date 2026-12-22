@@ -326,8 +326,8 @@ void t3d_node_free(struct T3dNode *node, u32 flags)
         while ((u8 *)node->vertices != end)
         {
             end -= sizeof(struct T3dVertex);
-            ((struct Vec3Obj *)(end + 0x14))->vtable = gAppearCallback10Class;
-            ((struct Vec3Obj *)end)->vtable = gAppearCallback10Class;
+            ((struct T3dVertex *)end)->normal.vtable = gAppearCallback10Class;
+            ((struct T3dVertex *)end)->pos.vtable = gAppearCallback10Class;
         }
         heap_free_a((u8 *)*verticesSlot - 4);
         *verticesSlot = NULL;
@@ -339,7 +339,7 @@ void t3d_node_free(struct T3dNode *node, u32 flags)
         while (*(void **)facesSlot != end)
         {
             end -= sizeof(struct T3dFace);
-            ((struct Vec3Obj *)(end + 0x10))->vtable = gAppearCallback10Class;
+            ((struct T3dFace *)end)->normal.vtable = gAppearCallback10Class;
         }
         heap_free_a((u8 *)*facesSlot - 4);
         *facesSlot = NULL;
@@ -728,12 +728,12 @@ void appear_callback_noop(void)
 /* Destructor of a light. Bit 0 of flags frees it. */
 void t3d_l_release(struct T3dLight *obj, u32 flags)
 {
+    s32 i;
     struct Mat4 *matrix = &obj->matrix;
 
     matrix->vtable = gAppearCallback40Class;
-    obj->vecs[2].vtable = gAppearCallback10Class;
-    obj->vecs[1].vtable = gAppearCallback10Class;
-    obj->vecs[0].vtable = gAppearCallback10Class;
+    for (i = 2; i >= 0; i--)
+        obj->vecs[i].vtable = gAppearCallback10Class;
     if (flags & 1)
         heap_free_b(obj);
 }
@@ -767,13 +767,12 @@ void t3d_c_free(void)
 /* Destructor of a camera. Bit 0 of flags frees it. */
 void t3d_c_release(struct T3dCamera *obj, u32 flags)
 {
+    s32 i;
     struct Mat4 *matrix = &obj->matrix;
 
     matrix->vtable = gAppearCallback40Class;
-    obj->vecs[3].vtable = gAppearCallback10Class;
-    obj->vecs[2].vtable = gAppearCallback10Class;
-    obj->vecs[1].vtable = gAppearCallback10Class;
-    obj->vecs[0].vtable = gAppearCallback10Class;
+    for (i = 3; i >= 0; i--)
+        obj->vecs[i].vtable = gAppearCallback10Class;
     if (flags & 1)
         heap_free_b(obj);
 }

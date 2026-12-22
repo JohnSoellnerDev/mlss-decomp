@@ -1232,13 +1232,14 @@ void effect_init_sprite_pair(struct SpritePair *pair)
 /* Releases the pair's sprites. flags bit 0: free the pair too. */
 void obj_release_two_children(struct SpritePair *pair, u32 flags)
 {
-    if (pair->sprites[0] != NULL)
+    s32 i;
+
+    for (i = 0; i < 2; i++)
     {
-        release_obj_131c(pair->sprites[0]);
-    }
-    if (pair->sprites[1] != NULL)
-    {
-        release_obj_131c(pair->sprites[1]);
+        if (pair->sprites[i] != NULL)
+        {
+            release_obj_131c(pair->sprites[i]);
+        }
     }
     if (flags & 1)
     {

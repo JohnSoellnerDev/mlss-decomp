@@ -694,7 +694,6 @@ void actor_arc_move_step(struct Actor *obj)
     s32 apexHeight;
     s32 slot;
     s32 noSlot;
-    s32 odd;
     u32 hit;
     struct Actor *partObj;
     struct ActorPart *part;
@@ -722,19 +721,9 @@ void actor_arc_move_step(struct Actor *obj)
         {
             hit = HIT_LUIGI | HIT_HAMMER | HIT_COUNTER;
         }
-        i = 0;
-        for (; i < 6; i += 2)
+        for (i = 0; i < 6; i++)
         {
             entry = gWorld->slots[i];
-            partner = &entry->body;
-            if (entry->body.mode.bits.side == SIDE_ENEMY)
-            {
-                resolve_contact_action(partObj->owner, partner, partner->posX / 0x100, partner->posZ / 0x100,
-                                       hit);
-                sprite_set_action(partner, 1, 0, 0);
-            }
-            odd = i + 1;
-            entry = gWorld->slots[odd];
             partner = &entry->body;
             if (entry->body.mode.bits.side == SIDE_ENEMY)
             {
@@ -1072,30 +1061,15 @@ void actor_countdown_release_partners(struct Actor *obj)
     struct ActorPart *entry;
     struct Actor *partner;
     s32 i;
-    s32 odd;
     s32 countdown;
 
     countdown = obj->targetX - 1;
     obj->targetX = countdown;
     if (countdown <= 0)
     {
-        for (i = 0; i < PARTY_SLOT_COUNT; i += 2)
+        for (i = 0; i < PARTY_SLOT_COUNT; i++)
         {
             entry = gWorld->slots[i];
-            partner = &entry->body;
-            if (entry->body.mode.bits.side == SIDE_ENEMY)
-            {
-                if (partner->part->hp != 0)
-                {
-                    sprite_set_action(partner, 0, 0, 0);
-                }
-                else
-                {
-                    obj_stop(partner);
-                }
-            }
-            odd = i + 1;
-            entry = gWorld->slots[odd];
             partner = &entry->body;
             if (entry->body.mode.bits.side == SIDE_ENEMY)
             {

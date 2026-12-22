@@ -606,6 +606,7 @@ static inline void trans_place_cam_obj(struct GameState *game)
 
 s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
 {
+    s32 j;
     struct TransObj *ch;
     struct DigitCounter *counter;
     struct TransStep **next;
@@ -740,8 +741,8 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
     case 0x28:
         gGamePtr->heroA->u.hero.flags |= CHAR_FLAG_NO_JUMP;
         gGamePtr->heroB->u.hero.flags |= CHAR_FLAG_NO_JUMP;
-        game_set_chars_active(game, 0);
-        game_set_chars_active(game, 1);
+        for (j = 0; j < 2; j++)
+            game_set_chars_active(game, j);
         obj_update_scroll(step, LANG_TEXT(0x11C9F0));
         step->base.state++;
         break;
@@ -1155,12 +1156,11 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
             register struct DigitCounter *c asm("r4") = counter;
             struct Sprite *digit;
 
-            if ((digit = c->digits[0]) != NULL)
-                release_obj_131c(digit);
-            if ((digit = c->digits[1]) != NULL)
-                release_obj_131c(digit);
-            if ((digit = c->digits[2]) != NULL)
-                release_obj_131c(digit);
+            for (j = 0; j < 3; j++)
+            {
+                if ((digit = c->digits[j]) != NULL)
+                    release_obj_131c(digit);
+            }
             heap_free_b(counter);
         }
         game->counter = NULL;
@@ -1787,17 +1787,14 @@ void obj_set_value(struct DigitCounter *counter, s16 value)
 /* Releases the counter's sprites; flags bit 0 also frees the counter. */
 void obj_release_all(struct DigitCounter *counter, u32 flags)
 {
-    if (counter->digits[0] != NULL)
+    s32 i;
+
+    for (i = 0; i < 3; i++)
     {
-        release_obj_131c(counter->digits[0]);
-    }
-    if (counter->digits[1] != NULL)
-    {
-        release_obj_131c(counter->digits[1]);
-    }
-    if (counter->digits[2] != NULL)
-    {
-        release_obj_131c(counter->digits[2]);
+        if (counter->digits[i] != NULL)
+        {
+            release_obj_131c(counter->digits[i]);
+        }
     }
     if (flags & 1)
     {
@@ -2725,24 +2722,19 @@ void store_at_1cac(struct GameState *game, struct TransStep *step)
 /* The scene's first object of the given kind and variant, or NULL. */
 struct TransObj *pool_find_kind2(struct GameState *game, s32 kind, s32 sub)
 {
+    s32 j;
     s32 i = 0;
     struct TransObj **entry = game->objects;
     struct TransObj *obj;
 
     do
     {
-        obj = entry[0];
-        if (obj != NULL && obj->kind == kind && obj->variant == sub)
-            return obj;
-        obj = entry[1];
-        if (obj != NULL && obj->kind == kind && obj->variant == sub)
-            return obj;
-        obj = entry[2];
-        if (obj != NULL && obj->kind == kind && obj->variant == sub)
-            return obj;
-        obj = entry[3];
-        if (obj != NULL && obj->kind == kind && obj->variant == sub)
-            return obj;
+        for (j = 0; j < 4; j++)
+        {
+            obj = entry[j];
+            if (obj != NULL && obj->kind == kind && obj->variant == sub)
+                return obj;
+        }
         entry += 4;
         i += 4;
     } while (i <= 0xFF);

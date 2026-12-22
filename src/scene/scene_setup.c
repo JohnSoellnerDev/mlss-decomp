@@ -764,6 +764,8 @@ void *scene_init_display(void *obj, u32 kind, const u8 *tag)
    REG_DISPCNT at 0x02000000) to OBJ 1D mapping only, frees the tile sets and removes the task. */
 void scene_teardown(struct GameState *state, u32 flags)
 {
+    s32 i;
+
     state->task.vtable = gSceneTable08cdde80;
     slot_reset(0);
     set_irq_callback(2, NULL);
@@ -789,9 +791,8 @@ void scene_teardown(struct GameState *state, u32 flags)
     set_flags_2_3(state->task.parent);
     obj_run_callbacks();
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP;
-    obj_free_tiles(&state->tileBufs[2], 2);
-    obj_free_tiles(&state->tileBufs[1], 2);
-    obj_free_tiles(&state->tileBufs[0], 2);
+    for (i = 2; i >= 0; i--)
+        obj_free_tiles(&state->tileBufs[i], 2);
     task_remove(&state->task, flags);
 }
 
@@ -922,6 +923,7 @@ enum
 // Mode 3 asks each destructor to free the memory as well.
 void scene_release_objects(struct GameState *state)
 {
+    s32 j;
     s32 i;
     struct TransObj *obj;
 
@@ -954,9 +956,8 @@ void scene_release_objects(struct GameState *state)
         window_destroy(state->window, 3);
         state->window = NULL;
     }
-    obj_free_tile_bufs(&state->tileBufs[0]);
-    obj_free_tile_bufs(&state->tileBufs[1]);
-    obj_free_tile_bufs(&state->tileBufs[2]);
+    for (j = 0; j < 3; j++)
+        obj_free_tile_bufs(&state->tileBufs[j]);
 }
 
 s32 transition_scene_update(struct GameState *game)

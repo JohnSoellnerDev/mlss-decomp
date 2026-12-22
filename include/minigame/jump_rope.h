@@ -47,7 +47,7 @@ void rom_offset_call_a(struct TileCanvas *canvas, u32 color);
 void rom_offset_call_b(struct TileCanvas *canvas, u32 edges);
 void rom_offset_call_c(struct TileCanvas *canvas);
 void tilemap_write_entry(struct TileCanvas *canvas, u32 index, u32 red, u32 green, u32 blue);
-void palette_fade16(struct TileCanvas *canvas, u32 red, u32 green, u32 blue);
+void palette_fade16(struct TileCanvas *canvas, u16 red, u16 green, u16 blue);
 void rom_offset_call_d(struct TileCanvas *canvas, u32 line, u16 color);
 void obj_child_ram_call(struct TileCanvas *canvas, u32 line, u16 color);
 void rom_offset_call_e(struct TileCanvas *canvas, u32 x, u32 y, u16 color);

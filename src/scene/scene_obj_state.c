@@ -220,6 +220,7 @@ void clear_bd4_bit6(void *shape)
  * object's eight heap buffers are freed. */
 void destroy_obj_children(struct Room *obj)
 {
+    s32 j;
     s32 i;
 
     for (i = 0; i < obj->entryCount; i++)
@@ -231,14 +232,8 @@ void destroy_obj_children(struct Room *obj)
             OBJ_CALL(e, destroy, 3);
         }
     }
-    heap_free_b(obj->shots[0]);
-    heap_free_b(obj->shots[1]);
-    heap_free_b(obj->shots[2]);
-    heap_free_b(obj->shots[3]);
-    heap_free_b(obj->shots[4]);
-    heap_free_b(obj->shots[5]);
-    heap_free_b(obj->shots[6]);
-    heap_free_b(obj->shots[7]);
+    for (j = 0; j < 8; j++)
+        heap_free_b(obj->shots[j]);
 }
 
 /* Updates the item children of a scene object: when itemFlag is set, each of the itemCount objects
@@ -341,21 +336,16 @@ void update_entry_sprites(struct Room *obj)
 /* Takes the object's four table sprites off the sprite list, skipping any that already are off it. */
 void unlink_entry_sprites(struct Room *obj)
 {
+    s32 i;
     struct RoomGfx *gfx = obj->gfx;
     struct Sprite *sprite;
 
-    sprite = gfx->popups[0].sprite;
-    if ((sprite->flags.byte & SPRITE_ENTRY_UNLINKED) == 0)
-        unlink_d54(sprite);
-    sprite = gfx->popups[1].sprite;
-    if ((sprite->flags.byte & SPRITE_ENTRY_UNLINKED) == 0)
-        unlink_d54(sprite);
-    sprite = gfx->popups[2].sprite;
-    if ((sprite->flags.byte & SPRITE_ENTRY_UNLINKED) == 0)
-        unlink_d54(sprite);
-    sprite = gfx->popups[3].sprite;
-    if ((sprite->flags.byte & SPRITE_ENTRY_UNLINKED) == 0)
-        unlink_d54(sprite);
+    for (i = 0; i < 4; i++)
+    {
+        sprite = gfx->popups[i].sprite;
+        if ((sprite->flags.byte & SPRITE_ENTRY_UNLINKED) == 0)
+            unlink_d54(sprite);
+    }
 }
 
 /* Draws descriptor desc through obj_draw_desc_entries. Words 3-6 of desc give the entry's data and position;
@@ -444,10 +434,13 @@ void reset_0d80_table(void)
 /* Per-frame IRQ callback: runs each frame-handler slot of gFrameHandlerSlots (0, then 1) that is set. */
 void call_0d80_handlers(void)
 {
-    if (gFrameHandlerSlots[0] != NULL)
-        gFrameHandlerSlots[0]();
-    if (gFrameHandlerSlots[1] != NULL)
-        gFrameHandlerSlots[1]();
+    s32 i;
+
+    for (i = 0; i < 2; i++)
+    {
+        if (gFrameHandlerSlots[i] != NULL)
+            gFrameHandlerSlots[i]();
+    }
 }
 
 /* Clears the scene's object slot table, then sets up its two slots: each takes its pointer pair from

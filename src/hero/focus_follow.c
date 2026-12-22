@@ -56,6 +56,7 @@ static inline void push_sprite_node(struct Actor *child)
    (pose_update_if_active_a). Variant b (0x403C, 8 nodes) is focus_follow_spawn_orbit_child_b. */
 void focus_follow_spawn_orbit_child_a(struct Actor *body)
 {
+    s32 i;
     struct Actor *orbit;
 
     if (body->sprite->flags.bits.animDone)
@@ -77,10 +78,8 @@ void focus_follow_spawn_orbit_child_a(struct Actor *body)
         orbit->targetX = orbit->posX;
         orbit->targetY = orbit->posY;
         orbit->u.dx = 0;
-        push_sprite_node(orbit);
-        push_sprite_node(orbit);
-        push_sprite_node(orbit);
-        push_sprite_node(orbit);
+        for (i = 0; i < 4; i++)
+            push_sprite_node(orbit);
         orbit->state = orbit_nodes_a;
         body->state = pose_update_if_active_a;
     }

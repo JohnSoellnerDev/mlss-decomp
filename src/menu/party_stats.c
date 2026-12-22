@@ -320,6 +320,7 @@ static inline u16 *bro_levels_draw(u16 *oam)
 // repositions the current page's sprites, then draws the page into OAM.
 void screen_view_update(struct Task *task)
 {
+    s32 num;
     struct PauseMenu *screen;
     u16 langTiles[5];
     u16 *oam;
@@ -354,8 +355,8 @@ void screen_view_update(struct Task *task)
             {
                 obj_release_slots(screen->cursor);
             }
-            obj_release_slots(screen->bros[0]);
-            obj_release_slots(screen->bros[1]);
+            for (num = 0; num < 2; num++)
+                obj_release_slots(screen->bros[num]);
             screen->title->y -= screen->slideStep;
             if (screen->slideMin > screen->title->y)
             {
@@ -365,8 +366,8 @@ void screen_view_update(struct Task *task)
         else if (screen->layers->state == SLIDE_MOVE_RIGHT)
         {
             obj_release_slots(screen->cursor);
-            obj_release_slots(screen->bros[0]);
-            obj_release_slots(screen->bros[1]);
+            for (num = 0; num < 2; num++)
+                obj_release_slots(screen->bros[num]);
             screen->title->y += screen->slideStep;
             if (screen->slideMax < screen->title->y)
             {
@@ -389,8 +390,8 @@ void screen_view_update(struct Task *task)
                 screen->bros[1]->x = 0x14;
                 screen->bros[0]->y = 0x7C;
                 screen->bros[1]->y = 0x7C;
-                sprite_update_cd0(screen->bros[0]);
-                sprite_update_cd0(screen->bros[1]);
+                for (num = 0; num < 2; num++)
+                    sprite_update_cd0(screen->bros[num]);
                 break;
             case PAUSE_PAGE_GEAR:
                 obj_load_record(screen->bro, screen->gearBro + 1, 0, NULL, 0);
@@ -459,8 +460,8 @@ void screen_view_update(struct Task *task)
                 screen->bros[1]->x = 0x6C;
                 screen->bros[0]->y = 0x50;
                 screen->bros[1]->y = 0x50;
-                sprite_update_cd0(screen->bros[0]);
-                sprite_update_cd0(screen->bros[1]);
+                for (num = 0; num < 2; num++)
+                    sprite_update_cd0(screen->bros[num]);
                 screen->title->flags.bits.hold = 0;
                 break;
             }

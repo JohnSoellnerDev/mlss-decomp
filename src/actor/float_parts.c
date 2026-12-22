@@ -325,6 +325,7 @@ void anim_stop_if_sprite_active(struct Actor *body)
    and starts falling (orbit_parts_falling). The body itself goes on to pose_update_b. */
 void float_parts_spawn_part_child(struct Actor *body)
 {
+    s32 i;
     struct Actor *child;
 
     if (body->sprite->flags.bits.animDone)
@@ -347,11 +348,8 @@ void float_parts_spawn_part_child(struct Actor *body)
         child->targetX = child->posX;
         child->targetY = child->posY;
         child->u.dx = 0x14;
-        body_push_part(child);
-        body_push_part(child);
-        body_push_part(child);
-        body_push_part(child);
-        body_push_part(child);
+        for (i = 0; i < 5; i++)
+            body_push_part(child);
         child->state = orbit_parts_falling;
         body->state = pose_update_b;
     }
@@ -467,6 +465,7 @@ static inline void push_node_part(struct Actor *child)
    partner. The body then waits for the end of its animation (pose_update_a). */
 void spawn_small_child(struct Actor *body)
 {
+    s32 i;
     struct Actor *orbit;
 
     if (body->sprite->flags.bits.animDone)
@@ -489,9 +488,8 @@ void spawn_small_child(struct Actor *body)
         orbit->targetX = orbit->posX;
         orbit->targetY = orbit->posY;
         orbit->u.dx = 2;
-        push_node_part(orbit);
-        push_node_part(orbit);
-        push_node_part(orbit);
+        for (i = 0; i < 3; i++)
+            push_node_part(orbit);
         orbit->state = orbit_parts_gentle;
         body->state = pose_update_a;
     }

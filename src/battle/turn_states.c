@@ -520,11 +520,10 @@ void state_update_bits(struct TaskNode *owner)
  */
 void state_camera(struct TaskNode *owner)
 {
+    s32 i;
     struct ActorPart *battler;
     struct ActorPart *bro1;
     struct ActorPart *bro2;
-    s32 mask;
-    s32 off;
 
     battler = gWorld->active;
     if (((u8)is_state_busy()) != 0)
@@ -544,17 +543,9 @@ void state_camera(struct TaskNode *owner)
             /* the saved state, run by state_call_saved_if_flag and the like */
             gWorkBuf->savedState = state_menu_open_active;
             owner->fn = state_menu_open_active;
-            /* find_lowest_order_pose has to look again: turns.b.flags.bits.poseCached = 0 for all eight */
-            off = 0x122;
-            mask = ~0x40;
-            *((u8 *)gWorld->slots[0] + off) &= mask;
-            *((u8 *)gWorld->slots[1] + off) &= mask;
-            *((u8 *)gWorld->slots[2] + off) &= mask;
-            *((u8 *)gWorld->slots[3] + off) &= mask;
-            *((u8 *)gWorld->slots[4] + off) &= mask;
-            *((u8 *)gWorld->slots[5] + off) &= mask;
-            *((u8 *)gWorld->slots[HERO_SLOT_A] + off) &= mask;
-            *((u8 *)gWorld->slots[HERO_SLOT_B] + off) &= mask;
+            /* find_lowest_order_pose has to look again */
+            for (i = 0; i < 8; i++)
+                gWorld->slots[i]->turns.b.flags.bits.poseCached = 0;
             gWorld->ko.bits.marksHeld = 1;
         }
         else
@@ -1489,6 +1480,7 @@ static inline void hero_actor_cancel(struct Actor *actor)
    to hero_select_step instead. */
 void hero_select_frame(struct TaskNode *owner)
 {
+    s32 j;
     struct ActorPart *active;
     s32 cursor;
     s32 lastIndex;
@@ -1516,8 +1508,8 @@ void hero_select_frame(struct TaskNode *owner)
         body->owner = NULL;
         clear_world_effect();
         place_at_active(0xF);
-        set_mark_state(0, 0);
-        set_mark_state(1, 0);
+        for (j = 0; j < 2; j++)
+            set_mark_state(j, 0);
         gWorld->item = 0xFF;
         gWorld->commandCursor = cursor | CURSOR_AWAY;
         set_world_mode_byte(0);
@@ -1850,26 +1842,19 @@ void hero_marker_create(struct TaskNode *owner)
     mode = gWorld->targetMode;
     if (mode != SIDE_OUT)
     {
-        /* a node for each targetable figure on that side, two figures per pass */
+        /* a node for each targetable figure on that side */
         side = mode & TARGET_SIDE;
         gWorld->targetMarks->chain = NULL;
-        for (i = 7; i >= 0; i -= 2)
+        for (i = 0; i < 8; i++)
         {
-            fig = figSlot[0];
+            fig = *figSlot;
             if (fig->body.mode.bits.side == side && !fig->attackFlags.bits.untargetable)
             {
                 node = sprite_node_alloc(0x80000000, 0, 0);
                 node->next = gWorld->targetMarks->chain;
                 gWorld->targetMarks->chain = node;
             }
-            fig = figSlot[1];
-            if (fig->body.mode.bits.side == side && !fig->attackFlags.bits.untargetable)
-            {
-                node = sprite_node_alloc(0x80000000, 0, 0);
-                node->next = gWorld->targetMarks->chain;
-                gWorld->targetMarks->chain = node;
-            }
-            figSlot += 2;
+            figSlot++;
         }
     }
     else

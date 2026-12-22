@@ -97,6 +97,7 @@ void motion_end(struct Actor *obj)
 // 6 px above the ground (part_flight_a); obj then rests (part_rest_idle_b).
 void part_launch_a(struct Actor *obj)
 {
+    s32 i;
     struct Actor *shot;
     struct Actor *target;
 
@@ -116,9 +117,8 @@ void part_launch_a(struct Actor *obj)
         shot->owner = target;
         target->mode.bits.hurt = 0;
         obj_list_push_default(shot);
-        shot->handlers[1] = NULL;
-        shot->handlers[2] = NULL;
-        shot->handlers[3] = NULL;
+        for (i = 1; i < 4; i++)
+            shot->handlers[i] = NULL;
         shot->drawGroup = 3;
 
         // During the flight dx/dy/dh hold the start point in pixels and
@@ -139,6 +139,7 @@ void part_launch_a(struct Actor *obj)
 // 6 px above the ground (part_flight_b); obj then stops (part_stop).
 void part_launch_b(struct Actor *obj)
 {
+    s32 i;
     struct Actor *shot;
 
     if (obj->sprite->flags.bits.animDone)
@@ -155,9 +156,8 @@ void part_launch_b(struct Actor *obj)
         shot->attack = obj->attack;
         shot->owner = obj->owner;
         obj_list_push_default(shot);
-        shot->handlers[1] = NULL;
-        shot->handlers[2] = NULL;
-        shot->handlers[3] = NULL;
+        for (i = 1; i < 4; i++)
+            shot->handlers[i] = NULL;
         shot->drawGroup = 3;
 
         // Start point in pixels, and the distance (1/256 px) from there to the target.

@@ -1543,8 +1543,10 @@ void sound_dma_reset(void)
  * marks the sound as off (gSys.soundOn). */
 void sound_stop_all_reset(void)
 {
-    queue_player_key_off(0);
-    queue_player_key_off(1);
+    s32 i;
+
+    for (i = 0; i < 2; i++)
+        queue_player_key_off(i);
     queue_stop_all();
     sound_dma_reset();
     gSys.soundOn = 0;

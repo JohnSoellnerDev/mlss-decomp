@@ -170,6 +170,7 @@ void update_active_objs(void);
 // function is cleared.
 void world_main_frame(void)
 {
+    s32 i;
     u8 vcount;
     struct OamNode *node;
 
@@ -234,22 +235,11 @@ void world_main_frame(void)
         // Every object's sprite back to full size.
         parts = gWorld->slots;
         scale = 0x100;
-        if (parts[0] != NULL && parts[0]->body.sprite != NULL)
-            parts[0]->body.sprite->stretchY = scale;
-        if (parts[1] != NULL && parts[1]->body.sprite != NULL)
-            parts[1]->body.sprite->stretchY = scale;
-        if (parts[2] != NULL && parts[2]->body.sprite != NULL)
-            parts[2]->body.sprite->stretchY = scale;
-        if (parts[3] != NULL && parts[3]->body.sprite != NULL)
-            parts[3]->body.sprite->stretchY = scale;
-        if (parts[4] != NULL && parts[4]->body.sprite != NULL)
-            parts[4]->body.sprite->stretchY = scale;
-        if (parts[5] != NULL && parts[5]->body.sprite != NULL)
-            parts[5]->body.sprite->stretchY = scale;
-        if (parts[6] != NULL && parts[6]->body.sprite != NULL)
-            parts[6]->body.sprite->stretchY = scale;
-        if (parts[7] != NULL && parts[7]->body.sprite != NULL)
-            parts[7]->body.sprite->stretchY = scale;
+        for (i = 0; i < 8; i++)
+        {
+            if (parts[i] != NULL && parts[i]->body.sprite != NULL)
+                parts[i]->body.sprite->stretchY = scale;
+        }
         gWorld->stateTask.fn(&gWorld->stateTask);
         update_active_objs();
         gWorld->frameCount++;
