@@ -239,7 +239,7 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
                 }
                 /* the cell at the back edge */
                 cell = field_map_tile_at(obj->map, (obj->posX & ~0xFFF) / 0x1000,
-                                   ((obj->posY - (obj->floorBoxDepth - 0x100)) & ~0xFFF) / 0x1000);
+                                         ((obj->posY - (obj->floorBoxDepth - 0x100)) & ~0xFFF) / 0x1000);
 
                 {
                     s32 modeA;

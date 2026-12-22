@@ -13,15 +13,16 @@ struct FieldMap;
 struct MenuMap;
 struct MapPicture;
 struct RoomExit;
+struct PaletteFader;
 
-/* Map loader object: tilemap and layer loading, scroll and line-scroll drawing, tile animations, layer-3
- * edits and palette upload. */
+/* The maps: FieldMap is the map of a room, MapPicture the picture of a map in a menu, BattleMap the background of a
+ * battle, MenuMap the map of the map menu, RingWipe the wipe between rooms. */
 
 struct FieldMap *field_map_init(struct FieldMap *obj, u8 kind, const u8 *tag, u16 selector, s16 x, s16 y,
-                               void *extra);
+                                struct PaletteFader *fader);
 void field_map_destroy(struct FieldMap *obj, u32 mode);
 void field_map_reload_vram(struct FieldMap *obj);
-u8 field_map_aim_camera(struct FieldMap *obj, s16 target_x, s16 target_y);
+u8 field_map_aim_camera(struct FieldMap *obj, s16 x, s16 y);
 void field_map_step(struct FieldMap *obj);
 void field_map_move_layer(struct FieldMap *obj, u8 layer, s16 dx, s16 dy);
 void field_map_scroll_layers(struct FieldMap *obj);
@@ -31,15 +32,15 @@ void field_map_load_layouts(struct FieldMap *obj);
 void field_map_draw_layers(struct FieldMap *obj);
 void field_map_load_metatiles(struct FieldMap *obj, u32 mode);
 void field_map_draw_metatile(struct FieldMap *map, u16 layer, s16 col, s16 row, u16 tile);
-void field_map_scroll_layer(struct FieldMap *obj, u16 slot, s16 a, s16 b);
+void field_map_scroll_layer(struct FieldMap *obj, u16 layer, s16 dx, s16 dy);
 void field_map_draw_row(struct FieldMap *obj, u16 layer, s16 col, s16 row);
 void field_map_draw_column(struct FieldMap *obj, u16 layer, s16 col, s16 row);
-void field_map_draw_wrapped_row(struct FieldMap *obj, u16 slot, u16 col, u16 row, u16 dstCol, u16 dstRow);
+void field_map_draw_wrapped_row(struct FieldMap *obj, u16 layer, u16 col, u16 row, u16 dstCol, u16 dstRow);
 void field_map_draw_wrapped_column(struct FieldMap *map, u16 layer, s16 col, s16 row, s16 dstCol, s16 dstRow);
 void area_set_field(u32 unused, u8 field, u16 value);
 void field_map_jump_to(struct FieldMap *obj, u16 x, u16 y);
 struct MapPicture *map_picture_init(struct MapPicture *obj, u8 prio, const u8 *tag, u16 areaIndex,
-                                             u16 extra);
+                                    u16 palette);
 void map_picture_step(struct MapPicture *obj);
 void map_picture_draw_layers(struct MapPicture *obj);
 void map_picture_draw_metatile(struct MapPicture *obj, u16 layer, s16 col, s16 row, u16 tile);
@@ -58,21 +59,21 @@ void field_map_load_palettes(struct FieldMap *obj);
 void field_map_load_layers(struct FieldMap *obj);
 void field_map_load_grid(struct FieldMap *obj);
 void field_map_load_grid_tiles(struct FieldMap *obj);
-void field_map_get_layer_size(struct FieldMap *obj, u16 track, u16 *outA, u16 *outB);
+void field_map_get_layer_size(struct FieldMap *obj, u16 layer, u16 *width, u16 *height);
 struct MapTile *field_map_get_grid_tile(struct FieldMap *obj, u8 idx);
 struct MapTile *field_map_tile_at(struct FieldMap *map, s16 x, s16 y);
 u8 field_map_tile_number_at(struct FieldMap *map, s16 x, s16 y);
-void field_map_get_layer_scroll(struct FieldMap *obj, u16 track, u16 *outA, u16 *outB);
+void field_map_get_layer_scroll(struct FieldMap *obj, u16 layer, u16 *x, u16 *y);
 void field_map_clear_vram(struct FieldMap *obj);
 void ring_wipe_task_nop(void);
 void ring_wipe_task_destroy(struct RingWipeTask *obj, u32 kind);
 struct RingWipeTask *ring_wipe_task_init(struct RingWipeTask *obj, u8 kind, const u8 *tag);
 /* Old-style definition: callers pass the arguments as full words. */
-struct BattleMap *battle_bg_init(struct BattleMap *obj, u8 kind, const u8 *tag, u16 selector, s16 x,
-                                       s16 y, void *spriteCtx);
+struct BattleMap *battle_bg_init(struct BattleMap *obj, u8 kind, const u8 *tag, u16 selector, s16 x, s16 y,
+                                 struct PaletteFader *fader);
 void battle_bg_step(struct BattleMap *obj);
 void battle_bg_draw(struct BattleMap *obj);
-void battle_bg_load_layouts(struct BattleMap *loader);
+void battle_bg_load_layouts(struct BattleMap *obj);
 void battle_bg_draw_layers(struct BattleMap *obj);
 void battle_bg_draw_metatile(struct BattleMap *map, u16 layer, s16 col, s16 row, u16 tile);
 void battle_bg_load_metatiles(struct BattleMap *obj);
@@ -106,12 +107,12 @@ void field_map_stop_waves(struct FieldMap *obj);
 void map_gradient_vblank(void);
 void map_gradient_nop(void);
 void map_gradient_destroy(struct GradientTask *obj, u32 taskKind);
-void field_map_stop_palette_anim(struct FieldMap *obj, u8 slot, u8 value);
+void field_map_stop_palette_anim(struct FieldMap *obj, u8 slot, u8 restore);
 void field_map_start_palette_anim(struct FieldMap *obj, u8 slot);
 void field_map_put_grid_rect(struct FieldMap *obj, u8 *rect);
 void field_map_make_change_group(struct FieldMap *obj, u16 group);
-void field_map_make_changes_by_id(struct FieldMap *obj, u16 attr);
-void field_map_set_metatiles(struct FieldMap *obj, u16 slot, u16 count, u16 *src);
+void field_map_make_changes_by_id(struct FieldMap *obj, u16 id);
+void field_map_set_metatiles(struct FieldMap *obj, u16 first, u16 count, u16 *src);
 void field_map_upload_tiles(struct FieldMap *unused, u16 vramTile, u8 tileCount, u16 frameIndex);
 u32 ring_wipe_start(struct RingWipe *wipe, u8 mode);
 u32 ring_wipe_step(struct RingWipe *wipe);
@@ -119,7 +120,7 @@ void ring_wipe_end(struct RingWipe *wipe);
 void ring_wipe_destroy(struct RingWipe *wipe, u32 destroyFlags);
 struct RingWipe *ring_wipe_init(struct RingWipe *wipe);
 struct MenuMap *menu_map_init(struct MenuMap *obj, u8 kind, const u8 *tag, u16 selector, u16 y, u16 x,
-                             void *extra);
+                              void *menu);
 void menu_map_step(struct MenuMap *obj);
 void menu_map_load_palettes(struct MenuMap *obj);
 void menu_map_load_layouts(struct MenuMap *obj);
@@ -133,7 +134,7 @@ void menu_map_upload_tiles(struct MenuMap *obj, u16 tileSlot, u8 tileCount, u16 
 void menu_map_load_area(struct MenuMap *obj, u16 areaIdx);
 void menu_map_load_metatiles(struct MenuMap *obj, u32 unused);
 void menu_map_draw(struct MenuMap *obj);
-void menu_map_change(struct MenuMap *obj, u16 sel);
-void menu_map_destroy(struct MenuMap *obj, u32 arg);
+void menu_map_change(struct MenuMap *obj, u16 selector);
+void menu_map_destroy(struct MenuMap *obj, u32 kind);
 
 #endif /* GUARD_FIELD_MAP_LOADER_H */

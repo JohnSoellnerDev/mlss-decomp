@@ -500,7 +500,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         else
         {
             obj->map = field_map_init(heap_alloc2(sizeof(struct FieldMap), 0, gHeapTagMapObj, 0), 8,
-                                     gHeapTagMapObj, obj->room, 0, 0, obj->fader);
+                                      gHeapTagMapObj, obj->room, 0, 0, obj->fader);
         }
         init_obj_09a8(0x15C0, 0, 1, 0xBE);
         obj->callbacksPending = 1;

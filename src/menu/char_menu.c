@@ -651,8 +651,8 @@ void window_obj_step(struct PauseMenu *obj)
         break;
     }
     case 6:
-        obj->mapPicture = map_picture_init(heap_alloc2(sizeof(struct MapPicture), 0, gTagTmap, 1), 8,
-                                                    gTagTmap, 0x200, 7);
+        obj->mapPicture =
+            map_picture_init(heap_alloc2(sizeof(struct MapPicture), 0, gTagTmap, 1), 8, gTagTmap, 0x200, 7);
         obj->task.state = 7;
         break;
     case 7:

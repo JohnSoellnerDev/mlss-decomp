@@ -108,8 +108,8 @@ struct MapWindow *window_create(struct MapWindow *window, u8 kind, const u8 *tag
     fader->task.parent = &window->task;
     set_flag_2_2(&fader->task);
     map = field_map_init(heap_alloc2(sizeof(struct FieldMap), 0, gWindowCreateSpriteTag, 0), 8,
-                        gWindowCreateSpriteTag, window->mapLayout, window->scrollX, window->scrollY,
-                        window->fader);
+                         gWindowCreateSpriteTag, window->mapLayout, window->scrollX, window->scrollY,
+                         window->fader);
     window->map = map;
     map->task.parent = &window->task;
     init_obj_09a8(0x15C0, 0, 1, 0x80);

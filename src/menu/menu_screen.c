@@ -911,8 +911,8 @@ struct Credits *status_obj_init(struct Credits *obj, u8 kind, const u8 *tag)
               menu_obj_init(heap_alloc2(sizeof(struct PaletteFader), 0, gTagMenu, 0), 8, gTagMenu, 8));
     obj->fader->task.parent = &obj->task;
     set_flag_2_2(&obj->fader->task);
-    STORE_NEW(obj->map, menu_map_init(heap_alloc2(sizeof(struct MenuMap), 0, gTagMap, 0), 8, gTagMap, 0x207, 0,
-                                     0, obj->fader));
+    STORE_NEW(obj->map, menu_map_init(heap_alloc2(sizeof(struct MenuMap), 0, gTagMap, 0), 8, gTagMap, 0x207,
+                                      0, 0, obj->fader));
     copy = MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy);
     pal = gRomPaletteStatus;
     if (gSys.gbPlayer)

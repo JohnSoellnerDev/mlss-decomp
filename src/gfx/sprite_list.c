@@ -52,9 +52,9 @@ void battle_update_sprites(void)
         u32 bit = 1 << i;
 
         if (gWorld->fader->slots[i].kind.bits.state == 0)
-            gWorld->spriteSlots &= ~bit;
+            gWorld->paletteAnims &= ~bit;
         else
-            gWorld->spriteSlots |= bit;
+            gWorld->paletteAnims |= bit;
     }
 
     for (i = 0; i < 8; i++)
@@ -730,7 +730,7 @@ void sprite_palette_anim_start(struct TaskNode *task)
         palIndex++;
     for (i = 0; i <= 7; i++)
     {
-        if (((((u16)(gWorld->spriteSlots >> i)) ^ 1) & 1) == 0 &&
+        if (((((u16)(gWorld->paletteAnims >> i)) ^ 1) & 1) == 0 &&
             gWorld->fader->slots[i].rows.bits.row == palIndex && gWorld->fader->slots[i].kind.bits.state != 0)
         {
             task->fn = NULL;
@@ -738,9 +738,9 @@ void sprite_palette_anim_start(struct TaskNode *task)
         }
     }
     freeSlot = 0;
-    while ((gWorld->spriteSlots >> freeSlot) & 1)
+    while ((gWorld->paletteAnims >> freeSlot) & 1)
         freeSlot++;
-    gWorld->spriteSlots |= 1 << freeSlot;
+    gWorld->paletteAnims |= 1 << freeSlot;
     sprite_alloc(gWorld->fader, freeSlot, entryKey, palIndex + 0x10, 0xFFFF, 0xFFFF);
     task->fn = NULL;
 }
@@ -775,7 +775,7 @@ void sprite_palette_anim_replace(struct TaskNode *task)
         palIndex++;
     for (i = 0; i <= 7; i++)
     {
-        if (((((u16)(gWorld->spriteSlots >> i)) ^ 1) & 1) == 0 &&
+        if (((((u16)(gWorld->paletteAnims >> i)) ^ 1) & 1) == 0 &&
             gWorld->fader->slots[i].rows.bits.row == palIndex && gWorld->fader->slots[i].kind.bits.state != 0)
         {
             menu_entry_refresh(gWorld->fader, i, 0);
@@ -785,9 +785,9 @@ void sprite_palette_anim_replace(struct TaskNode *task)
         }
     }
     freeSlot = 0;
-    while ((gWorld->spriteSlots >> freeSlot) & 1)
+    while ((gWorld->paletteAnims >> freeSlot) & 1)
         freeSlot++;
-    gWorld->spriteSlots |= 1 << freeSlot;
+    gWorld->paletteAnims |= 1 << freeSlot;
     sprite_alloc(gWorld->fader, freeSlot, key, palIndex + 0x10, 0xFFFF, 0xFFFF);
     task->fn = NULL;
 }

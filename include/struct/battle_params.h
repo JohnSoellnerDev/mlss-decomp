@@ -100,6 +100,8 @@ struct MapTileAnim
     u16 *rects1[16];
 };
 
+struct PaletteFader;
+
 /* The background of a battle: two layers of metatiles (BG0 and BG1), BG1 the ground that follows the
  * camera, BG0 with its own parallax or drift. */
 struct BattleMap
@@ -127,8 +129,8 @@ struct BattleMap
     u16 (*metatiles)[4];
     struct MapTileAnim tileAnims[4];
     struct MapAnimSlot anim[16];
-    void *spriteCtx; /* the menu object the map's sprites belong to */
-    u8 spriteSlots[4];
+    struct PaletteFader *fader; /* runs the palette animations */
+    u8 paletteAnims[4]; /* their slots in the fader */
     u8 animLock; /* stops the tile animations */
     u8 filler771[0x774 - 0x771];
     s16 cameraX;

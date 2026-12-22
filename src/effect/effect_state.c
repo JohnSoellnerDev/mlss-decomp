@@ -1794,7 +1794,7 @@ s8 cmd_set_camera_centered(struct ScriptTask *owner, void *unused, u32 *args)
  * map is loaded. */
 s8 cmd_set_map_change_flag(void *unused0, void *unused1, s32 *args)
 {
-    set_flag(NULL, NULL, LAYER3_FLAG_BASE + gMapChanges[gAreaLayerCfg.changeSet].list[args[0]].flag,
+    set_flag(NULL, NULL, MAP_CHANGE_FLAG_BASE + gMapChanges[gAreaLayerCfg.changeSet].list[args[0]].flag,
              args[1]);
     return 1;
 }
