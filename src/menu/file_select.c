@@ -1108,15 +1108,15 @@ struct Task *file_select_draw_task_create(struct Task *task, u8 kind, const u8 *
 /* Whether the screen still fades in or out. */
 bool file_select_fading(struct FileSelect *screen)
 {
-    u32 result;
+    bool result;
     u8 running = palette_fade_state(screen->fader);
 
     if (running != 0)
-        result = 1;
+        result = true;
     else
     {
         screen->fading = running;
-        result = 0;
+        result = false;
     }
     return result;
 }

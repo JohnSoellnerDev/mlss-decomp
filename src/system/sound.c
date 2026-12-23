@@ -134,7 +134,7 @@ void music_play(u32 slot, u32 song, s32 volume)
     {
         music_stop(slot);
     }
-    else if ((u8)music_is_playing(slot) == 0 || gSys.musicSong[slot] != song)
+    else if (music_is_playing(slot) == 0 || gSys.musicSong[slot] != song)
     {
         queue_player_start(slot + 1, song);
         if (volume == 0xFFFFFFFF)
@@ -251,10 +251,12 @@ void play_sound(u32 id, s32 volume)
     sound_set_volume(volume, 0);
 }
 
-u32 music_is_playing(u32 slot)
+bool music_is_playing(u32 slot)
 {
     s32 mask = active_player_mask();
-    return (mask >> (slot + 1)) & 1;
+    u32 playing = (mask >> (slot + 1)) & 1;
+
+    return playing;
 }
 
 u32 music_current_song(u32 slot)

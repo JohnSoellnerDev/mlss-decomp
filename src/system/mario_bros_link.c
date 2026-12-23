@@ -53,7 +53,7 @@ bool save_mario_bros_record(void)
     u32 score;
     u8 phase;
     u32 changed;
-    u8 result;
+    bool result;
 
     record = save_record_get();
     score = record->score;

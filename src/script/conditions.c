@@ -169,7 +169,7 @@ bool cond_bro_faces_obj(struct Room *room, struct ScriptWatch *watch)
 }
 
 /* Whether other is within reach of self: reach holds how far that is to the left, right, front and back. */
-u32 obj_reaches(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 above, s16 below)
+u8 obj_reaches(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 above, s16 below)
 {
     if (self->posX / 0x100 - reach[0] <= other->posX / 0x100 &&
         self->posX / 0x100 + reach[1] >= other->posX / 0x100 &&
@@ -182,7 +182,7 @@ u32 obj_reaches(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 a
 }
 
 /* The same with the reach turned to where self looks: reach is for one that looks down. */
-u32 obj_sees(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 above, s16 below)
+u8 obj_sees(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 above, s16 below)
 {
     s16 left;
     s16 right;
@@ -255,7 +255,7 @@ bool room_find_able_bro(struct Room *room, u8 *chosen)
 }
 
 /* Whether the object is between the edges in area (left, right, front and back), in pixels. */
-bool obj_is_in_area(s16 *area, struct FieldObj *obj, s16 above, s16 below)
+u8 obj_is_in_area(s16 *area, struct FieldObj *obj, s16 above, s16 below)
 {
     s16 x = obj->posX / 0x100;
     s16 y = obj->posY / 0x100;

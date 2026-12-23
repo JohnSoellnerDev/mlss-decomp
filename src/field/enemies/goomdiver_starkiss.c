@@ -214,7 +214,7 @@ void cheep_cheep_wander(struct Room *room, struct FieldObj *enemy, struct EnemyS
 
             enemy_load_box_mirrored(box, enemy, BOX_IN_PARAMS | BOX_S8,
                                     OFFSET_OF(struct CheepCheepParams, chaseReach));
-            if ((u8)obj_reaches(box, enemy, bro, 0x7ff, 0x7fff) != 0 && cheep_cheep_sees_bro(room, enemy))
+            if (obj_reaches(box, enemy, bro, 0x7ff, 0x7fff) != 0 && cheep_cheep_sees_bro(room, enemy))
             {
                 steps->now = cheep_cheep_start_chase;
                 return;
@@ -258,7 +258,7 @@ void cheep_cheep_chase(struct Room *room, struct FieldObj *enemy, struct EnemySt
 
     bro = enemy_target_bro(room);
     enemy_load_box_mirrored(box, enemy, BOX_IN_PARAMS | BOX_S8, OFFSET_OF(struct CheepCheepParams, hopReach));
-    if ((u8)obj_reaches(box, enemy, bro, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT) == 0)
+    if (obj_reaches(box, enemy, bro, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT) == 0)
         steps->now = cheep_cheep_start_hop;
     else
     {
@@ -668,16 +668,12 @@ bool starkiss_sees_bro(struct Room *room, struct FieldObj *enemy)
     s16 box[BOX_SIZE];
     u8 broIndex;
     struct FieldObj *bro;
-    u32 seen;
 
     if (!room_find_able_bro(room, &broIndex))
         return false;
     bro = room_entry(room, broIndex);
     enemy_load_box_oriented(box, enemy, BOX_IN_PARAMS | BOX_U8, OFFSET_OF(struct SightParams, sight));
-    seen = obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]);
-    if ((u8)seen)
-        seen = 1;
-    return seen;
+    return obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]) != 0;
 }
 
 /* Behaviour 37: a Starkiss; its body is the star. */

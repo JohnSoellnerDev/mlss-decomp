@@ -33,7 +33,7 @@ void glurp_face_movement(struct Room *room, struct FieldObj *enemy);
 void glurp_play_bite_backwards(struct Room *room, struct FieldObj *enemy);
 void glurp_play_crawl(struct FieldObj *enemy, u8 mode);
 void glurp_start_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
-u32 glurp_is_in_home(struct FieldObj *enemy);
+bool glurp_is_in_home(struct FieldObj *enemy);
 void glurp_bite_end(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void glurp_go_home(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void enemy_mode_42_noop(void);

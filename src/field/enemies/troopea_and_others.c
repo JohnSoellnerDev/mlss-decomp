@@ -1083,7 +1083,7 @@ void lakipea_throw_sharpea(struct Room *room, struct FieldObj *enemy, struct Ene
     else
         bro = room_entry(room, room->playerSteers);
     enemy_load_box(box, enemy, BOX_IN_PARAMS | BOX_U8, OFFSET_OF(struct LakipeaParams, sendBox) + ai->index);
-    if ((u8)obj_reaches(box, enemy, bro, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT) == 0)
+    if (obj_reaches(box, enemy, bro, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT) == 0)
         return;
     for (i = 0; i < sensor->barrierCount; i++)
     {

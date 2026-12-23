@@ -28,11 +28,11 @@ extern const u8 gButtonScriptValues[];
 /* For the scripts: are the bros dashing? */
 bool bros_dashing(struct Room *room)
 {
-    u32 dashing = 0;
+    bool dashing = false;
     s8 doing = room->front->u.bro.doing;
 
     if (doing == DOING_DASH_SPEED_UP || doing == DOING_DASH)
-        dashing = 1;
+        dashing = true;
     return dashing;
 }
 

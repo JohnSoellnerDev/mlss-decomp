@@ -561,7 +561,7 @@ static inline bool rope_near(struct BorderJump *game, u32 x, u32 y, u32 z, u32 d
 {
     struct Rope *rope = game->rope;
     u32 point[3];
-    u8 hit;
+    bool hit;
 
     point[0] = x;
     point[1] = y;
@@ -1584,7 +1584,7 @@ s32 rope_middle_x(struct Rope *rope)
 bool rope_touches(struct Rope *rope, u32 x, u32 y, u32 z, u32 dist)
 {
     u32 point[3];
-    u8 hit;
+    bool hit;
 
     point[0] = x;
     point[1] = y;

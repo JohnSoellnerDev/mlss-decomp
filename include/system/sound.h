@@ -14,7 +14,7 @@ u8 sound_is_playing(u32 kind);
 void sound_stop_all(void);
 void sound_stop_song(u32 song);
 void play_sound(u32 id, s32 volume); /* volume -1: as set before */
-u32 music_is_playing(u32 slot);
+bool music_is_playing(u32 slot);
 u32 music_current_song(u32 slot);
 void music_stop(u32 slot);
 void music_resume(u32 slot, u32 volume, u8 frames);

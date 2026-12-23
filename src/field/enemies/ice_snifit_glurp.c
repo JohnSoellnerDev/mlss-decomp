@@ -665,7 +665,7 @@ void glurp_start_crawl(struct Room *room, struct FieldObj *enemy, struct EnemySt
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_S16, OFFSET_OF(struct GlurpSensor, reach));
         box[BOX_LEFT] = -box[BOX_LEFT];
         box[BOX_TOP] = -box[BOX_TOP];
-        if ((u8)obj_reaches(box, enemy, bro, BOX_ANY_HEIGHT, 0) == 0)
+        if (obj_reaches(box, enemy, bro, BOX_ANY_HEIGHT, 0) == 0)
             return;
         break;
     case 0:
@@ -717,7 +717,7 @@ void glurp_crawl(struct Room *room, struct FieldObj *enemy, struct EnemySteps *s
         SET_BOX(enemy, boxWidth, boxHeight, boxDepth);
         if (!enemy_move_step_5(enemy))
         {
-            if ((u8)glurp_is_in_home(enemy) == 0)
+            if (glurp_is_in_home(enemy) == 0)
             {
                 enemy_start_move(enemy, ai->homeX, ai->homeY, RANDOM_OF(seek->homeSpeed, 4), MOVE_ABSOLUTE);
                 glurp_play_crawl(enemy, GLURP_CRAWL_GOES_HOME);
@@ -794,7 +794,7 @@ void glurp_bite_back_down(struct Room *room, struct FieldObj *enemy, struct Enem
     enemy->state = OBJ_STATE_STILL;
     sprite_set_anim(enemy->sprite, GLURP_ANIM_CRAWL, -1, NULL, 0);
     SET_BOX(enemy, PIXELS(14), PIXELS(1), PIXELS(8));
-    if ((u8)glurp_is_in_home(enemy) == 0)
+    if (glurp_is_in_home(enemy) == 0)
     {
         enemy_start_move(enemy, ai->homeX, ai->homeY, RANDOM_OF(seek->homeSpeed, 4), MOVE_ABSOLUTE);
         steps->now = glurp_go_home;
@@ -888,17 +888,12 @@ void glurp_start_wander(struct Room *room, struct FieldObj *enemy, struct EnemyS
     steps->now = glurp_wander;
 }
 
-u32 glurp_is_in_home(struct FieldObj *enemy)
+bool glurp_is_in_home(struct FieldObj *enemy)
 {
     s16 box[BOX_SIZE];
-    u32 inside;
 
     enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
-    /* the whole return register */
-    inside = ((u32 (*)(s16 *, struct FieldObj *, s32, s32))obj_is_in_area)(box, enemy, BOX_ANY_HEIGHT, 0);
-    if ((u8)inside != 0)
-        inside = 1;
-    return inside;
+    return obj_is_in_area(box, enemy, BOX_ANY_HEIGHT, 0) != 0;
 }
 
 void glurp_bite_end(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)

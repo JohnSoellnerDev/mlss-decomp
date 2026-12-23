@@ -191,19 +191,19 @@ static inline bool objs_overlap_x(struct FieldObj *a, struct FieldObj *b)
 {
     u16 halfA = DIV(a->boxWidth, 2);
     u16 halfB = DIV(b->boxWidth, 2);
-    u32 hit = 0;
+    bool hit = false;
 
     if (a->posX + halfA >= b->posX - halfB && a->posX - halfA <= b->posX + halfB)
-        hit = 1;
+        hit = true;
     return hit;
 }
 
 static inline bool objs_overlap_y(struct FieldObj *a, struct FieldObj *b)
 {
-    u32 hit = 0;
+    bool hit = false;
 
     if (a->posY >= b->posY - b->boxDepth && a->posY - a->boxDepth <= b->posY)
-        hit = 1;
+        hit = true;
     return hit;
 }
 
@@ -213,10 +213,10 @@ static inline bool objs_overlap_z(struct FieldObj *a, struct FieldObj *b)
     s32 zb = OBJ_Z(b);
     u16 ha = a->boxHeight;
     u16 hb = b->boxHeight;
-    u32 hit = 0;
+    bool hit = false;
 
     if (za + ha >= zb && za <= zb + hb)
-        hit = 1;
+        hit = true;
     return hit;
 }
 
@@ -274,9 +274,9 @@ s8 enemy_bros_in_reach(struct Room *room, struct FieldObj *enemy, u32 margin)
     enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_S16, OFFSET_OF(struct BooSensor, reach));
     box[BOX_LEFT] = -box[BOX_LEFT];
     box[BOX_TOP] = -box[BOX_TOP];
-    if ((u8)obj_reaches(box, enemy, room->entries[0], 0, 0))
+    if (obj_reaches(box, enemy, room->entries[0], 0, 0))
         found = ZONE_HIT_MARIO;
-    if ((u8)obj_reaches(box, enemy, room->entries[1], 0, 0))
+    if (obj_reaches(box, enemy, room->entries[1], 0, 0))
     {
         if (found == ZONE_HIT_MARIO)
             found = ZONE_HIT_BOTH;
@@ -347,10 +347,10 @@ u8 enemy_body_blocked(struct Room *room, struct FieldObj *enemy, s32 x, s32 y, s
 /* Whether two hitboxes overlap. */
 bool objs_overlap(struct FieldObj *a, struct FieldObj *b)
 {
-    u32 result = 0;
+    bool result = false;
 
     if (objs_overlap_x(a, b) && objs_overlap_y(a, b) && objs_overlap_z(a, b))
-        result = 1;
+        result = true;
     return result;
 }
 

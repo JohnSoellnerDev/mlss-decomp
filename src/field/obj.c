@@ -214,7 +214,7 @@ void obj_update_action(struct FieldObj *obj)
 /* Mario, Luigi or mini Mario as they stand, walk and jump */
 static inline bool is_bro_sprite(struct FieldObj *obj)
 {
-    u32 isBro = FALSE;
+    bool isBro = FALSE;
 
     if ((u16)(obj->spriteKind - BRO_SPRITE_MARIO) <= BRO_SPRITE_LUIGI - BRO_SPRITE_MARIO ||
         obj->spriteKind == BRO_SPRITE_MINI_MARIO)

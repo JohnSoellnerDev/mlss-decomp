@@ -489,16 +489,16 @@ void tween_create_sprite(struct PauseMenu *menu, u8 index, s32 spriteId)
 /* Returns 1 as long as the palettes fade. */
 bool pause_fade_busy(struct PauseMenu *menu)
 {
-    u32 busy;
+    bool busy;
 
     if ((u8)palette_fade_state(menu->fader) != 0)
     {
-        busy = 1;
+        busy = true;
     }
     else
     {
-        menu->busy = 0;
-        busy = 0;
+        menu->busy = false;
+        busy = false;
     }
     return busy;
 }

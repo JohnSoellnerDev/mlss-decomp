@@ -1172,14 +1172,10 @@ void buried_fish_set_state(struct Room *room, struct FieldObj *enemy, u8 state)
 bool buried_fish_bro_in_reach(struct Room *room, struct FieldObj *enemy)
 {
     s16 box[BOX_SIZE];
-    u32 hit;
 
     enemy_load_box_mirrored(box, enemy, BOX_IN_SENSOR | BOX_S8,
                             OFFSET_OF(struct SandCheepSensor, strikeReach));
-    hit = obj_reaches(box, enemy, room->front, 0x30, 0x30);
-    if ((u8)hit)
-        hit = 1;
-    return hit;
+    return obj_reaches(box, enemy, room->front, 0x30, 0x30) != 0;
 }
 
 /* One jump in five goes straight up; it lands shaking. */

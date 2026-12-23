@@ -797,7 +797,7 @@ void room_step(struct Room *obj)
                 music_stop(0);
                 break;
             case ENTER_MUSIC_IF_OTHER:
-                if ((u8)music_is_playing(0) && obj->area->music == music_current_song(0))
+                if (music_is_playing(0) && obj->area->music == music_current_song(0))
                     break;
             case ENTER_MUSIC_OF_ROOM:
                 music_play(0, obj->area->music, 0);

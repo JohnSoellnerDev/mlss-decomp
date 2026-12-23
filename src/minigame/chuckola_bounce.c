@@ -2302,7 +2302,7 @@ struct MiniDrawTask *chuckola_draw_task_init(struct MiniDrawTask *drawTask, u8 p
 
 bool chuckorok_has_flag(struct Chuckorok *chuckorok, u32 mask)
 {
-    u8 has = (chuckorok->flags & mask) != 0;
+    bool has = (chuckorok->flags & mask) != 0;
 
     return has;
 }
@@ -2319,7 +2319,7 @@ void chuckorok_set_flag(struct Chuckorok *chuckorok, u16 mask)
 
 bool chuckola_bro_has_flag(struct ChuckolaBro *bro, u32 mask)
 {
-    u8 has = (bro->flags & mask) != 0;
+    bool has = (bro->flags & mask) != 0;
 
     return has;
 }

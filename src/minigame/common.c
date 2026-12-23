@@ -801,10 +801,10 @@ void scroller_apply(struct Scroller *obj)
 
 bool scroller_is_idle(struct Scroller *obj)
 {
-    u32 idle = 0;
+    bool idle = false;
 
     if (obj->state == SCROLL_IDLE)
-        idle = 1;
+        idle = true;
     return idle;
 }
 
@@ -879,10 +879,10 @@ struct Scroller *scroller_init(struct Scroller *obj, u16 flags)
 
 bool timer_is_done(struct Timer *timer)
 {
-    u32 result = 0;
+    bool result = false;
 
     if (timer->counter >= timer->limit)
-        result = 1;
+        result = true;
     return result;
 }
 
@@ -927,7 +927,7 @@ void timer_init_default(struct Timer *timer)
 static inline bool obj_script_done(struct MiniObj *obj)
 {
     u32 state;
-    u32 done;
+    bool done;
 
     if (obj->script == NULL || (state = obj->state, done = FALSE, state == MINI_OBJ_STOPPED))
         done = TRUE;
@@ -1075,10 +1075,10 @@ void miss_marks_destroy(struct MissMarks *obj, u32 flags)
 
 bool banner_is_done(struct Banner *banner)
 {
-    u32 empty = 0;
+    bool empty = false;
 
     if (banner->active == 0)
-        empty = 1;
+        empty = true;
     return empty;
 }
 

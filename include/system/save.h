@@ -15,7 +15,7 @@ void save_slot_update(u32 mode);
 u16 save_slot_write_blocks(u16 firstBlock, u16 sizeBytes);
 void save_image_format(void);
 u16 save_image_write_blocks(u16 firstBlock, u16 sizeBytes);
-u32 save_options_write(void);
+bool save_options_write(void);
 bool save_record_write(struct ScoreRecord *record, u8 keepSound);
 bool eeprom_fill(u32 mode, u8 fill);
 void eeprom_write_end(void *buf, u16 offset);

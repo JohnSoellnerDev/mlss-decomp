@@ -54,11 +54,11 @@ static inline u8 stop_music(u8 *songs)
 {
     u8 players = 0;
 
-    if ((u8)music_is_playing(0) == 1)
+    if (music_is_playing(0) == 1)
         players = 1;
     songs[0] = gSys.musicSong[0];
     music_stop(0);
-    if ((u8)music_is_playing(1) == 1)
+    if (music_is_playing(1) == 1)
         players |= 2;
     songs[1] = gSys.musicSong[1];
     music_stop(1);
@@ -571,7 +571,7 @@ u16 save_image_write_blocks(u16 firstBlock, u16 sizeBytes)
    write up to 5 times and verifying it when a write fails. The checksum of bytes 8..14 goes into
    byte 15 first. The registers are restored and sound is reinitialised afterwards.
    Returns 1 on success, 0 if the write could not be made good. */
-u32 save_options_write(void)
+bool save_options_write(void)
 {
     vu16 savedIe;
     vu16 savedDispstat;
@@ -687,7 +687,7 @@ bool eeprom_fill(u32 mode, u8 fill)
     s32 tries;
     s32 i;
     u16 err;
-    u32 ok;
+    bool ok;
 
     savedIe = REG_IE;
     savedDispstat = REG_DISPSTAT;
@@ -746,7 +746,7 @@ bool eeprom_fill(u32 mode, u8 fill)
     REG_IME = 0;
     REG_IE = savedIe;
     REG_IF = savedIe;
-    ok = 1;
+    ok = true;
     REG_IME = ok;
     if (tries == SAVE_TRIES)
         return false;
@@ -956,11 +956,11 @@ u32 music_stop_players(u8 *saved_songs)
 {
     u32 playing = 0;
 
-    if ((u8)music_is_playing(0) == 1)
+    if (music_is_playing(0) == 1)
         playing = 1;
     saved_songs[0] = gSys.musicSong[0];
     music_stop(0);
-    if ((u8)music_is_playing(1) == 1)
+    if (music_is_playing(1) == 1)
         playing |= 2;
     saved_songs[1] = gSys.musicSong[1];
     music_stop(1);
@@ -974,11 +974,11 @@ u32 music_fade_out_players(u8 *dst, u32 value)
 {
     u32 active = 0;
 
-    if ((u8)music_is_playing(0) == 1)
+    if (music_is_playing(0) == 1)
         active = 1;
     dst[0] = gSys.musicSong[0];
     music_set_volume(0, 0, value);
-    if ((u8)music_is_playing(1) == 1)
+    if (music_is_playing(1) == 1)
         active |= 2;
     dst[1] = gSys.musicSong[1];
     music_set_volume(1, 0, value);

@@ -1010,7 +1010,7 @@ u32 cmd_music(void *ctx, struct ScriptThread *thread, u32 *args)
             music_stop(*args);
             break;
         case 2:
-            if ((u8)music_is_playing(*args) != 0)
+            if (music_is_playing(*args) != 0)
             {
                 thread->pc = thread->cmdStart;
                 return 0;

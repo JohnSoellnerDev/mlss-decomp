@@ -480,7 +480,7 @@ void boo_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps *ste
     enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_S16, OFFSET_OF(struct BooSensor, nearReach));
     box[BOX_LEFT] = -box[BOX_LEFT];
     box[BOX_TOP] = -box[BOX_TOP];
-    if ((u8)obj_reaches(box, enemy, target, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT))
+    if (obj_reaches(box, enemy, target, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT))
         speed = enemy->arcStep;
     else
         speed = enemy->moveSpeed;
@@ -631,7 +631,7 @@ bool boo_is_seen(struct FieldObj *boo, struct FieldObj *bro)
     enemy_load_box(reach, boo, BOX_IN_SENSOR | BOX_S16, OFFSET_OF(struct BooSensor, reach));
     reach[BOX_LEFT] = -reach[BOX_LEFT];
     reach[BOX_TOP] = -reach[BOX_TOP];
-    if ((u8)obj_reaches(reach, boo, bro, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT) == 0)
+    if (obj_reaches(reach, boo, bro, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT) == 0)
         return false;
 
     dx = broX - booX;
@@ -968,10 +968,10 @@ void magikoopa_run_spell(struct Room *room, struct FieldObj *enemy, struct Enemy
         box[BOX_TOP] = -box[BOX_TOP];
         if (!ai->bit4)
         {
-            if (!(u8)obj_reaches(box, enemy, target, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT))
+            if (!obj_reaches(box, enemy, target, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT))
                 ai->bit4 = 1;
         }
-        else if ((u8)obj_reaches(box, enemy, target, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT) && ai->index == 0)
+        else if (obj_reaches(box, enemy, target, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT) && ai->index == 0)
         {
             SPELL_FLY_AT(enemy, target, SPELL(enemy));
             ai->bit4 = 0;
@@ -1178,13 +1178,9 @@ s16 spell_scale(s8 kind)
 bool magikoopa_sees(struct FieldObj *enemy, struct FieldObj *bro)
 {
     s16 box[BOX_SIZE];
-    u32 hit;
 
     enemy_load_box_mirrored(box, enemy, BOX_IN_SENSOR | BOX_S16, OFFSET_OF(struct BooSensor, reach));
-    hit = obj_reaches(box, enemy, bro, 0x30, 0x30);
-    if ((u8)hit)
-        hit = 1;
-    return hit;
+    return obj_reaches(box, enemy, bro, 0x30, 0x30) != 0;
 }
 
 void magikoopa_start(struct Room *room, struct FieldObj *enemy)

@@ -14,10 +14,10 @@
 
 static inline bool jump_is_over(struct FieldObj *enemy)
 {
-    s32 over = 0;
+    bool over = false;
 
     if (enemy->jumpFrame + 1 == 0)
-        over = 1;
+        over = true;
     return over;
 }
 

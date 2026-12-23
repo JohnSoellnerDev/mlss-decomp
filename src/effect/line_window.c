@@ -230,11 +230,11 @@ void line_window_draw_ellipse(s32 cx, s32 cy, s32 scale, s32 radius)
  * Returns 0 when the windows are in use already. */
 bool line_window_start(s32 dmaChannel, u32 layers)
 {
-    u32 started;
+    bool started;
 
     if (gWindowLineTable != NULL)
     {
-        started = 0;
+        started = false;
     }
     else
     {
@@ -252,7 +252,7 @@ bool line_window_start(s32 dmaChannel, u32 layers)
         if (dmaChannel < 0)
             dmaChannel = 0;
         gWindowLineDmaChannel = dmaChannel;
-        started = 1;
+        started = true;
     }
     return started;
 }

@@ -2116,11 +2116,11 @@ void hero_ko_lie(struct TaskNode *task)
 /* Lets the bro fall for one frame. Returns 0 once he is on the ground. */
 bool hero_hurt_fall(struct Actor *obj)
 {
-    u8 inAir;
+    bool inAir;
 
     if (obj->baseZ <= 0)
     {
-        inAir = 0;
+        inAir = false;
     }
     else
     {
@@ -2133,11 +2133,11 @@ bool hero_hurt_fall(struct Actor *obj)
         {
             obj->dh = 0;
             obj->posZ = 0;
-            inAir = 0;
+            inAir = false;
         }
         else
         {
-            inAir = 1;
+            inAir = true;
         }
     }
     return inAir;
