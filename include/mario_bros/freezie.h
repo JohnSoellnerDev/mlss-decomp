@@ -24,9 +24,11 @@ enum MbFreezieState
 #define ALL_FLOORS_FROZEN ((1 << FREEZIE_FLOORS) - 1)
 
 /* One sprite of the picture */
+#define FREEZIE_PARTS_END 0xFF
+
 struct MbFreeziePart
 {
-    u8 size; /* square: 0 to 3; 0xFF: end of the list */
+    u8 size; /* square: 0 to 3, or FREEZIE_PARTS_END */
     u8 y;
     s8 x;
     u16 tile;

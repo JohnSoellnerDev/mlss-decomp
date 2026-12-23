@@ -96,12 +96,14 @@ struct MotionSlot
     u8 filler1D[0x20 - 0x1D];
 };
 
+#define WATCH_BRO (-1) /* WatchBox.entry: the bro picked by ScriptWatch.useLeader */
+
 /* A box a watch checks, and what has to be in it */
 struct WatchBox
 {
     s16 box
         [6]; /* left, right, front and back (its edges, or how far it reaches from the object); above, below */
-    s8 entry; /* a field object's entry index; -1: the bro picked by useLeader */
+    s8 entry; /* a field object's entry index, or WATCH_BRO */
     u8 fillerD[3];
 };
 
@@ -115,7 +117,7 @@ struct ScriptWatch
     u8 kind;
     u8 mode; /* on which thread, see field_script_start_on_free */
     u8 expect : 1;
-    u8 useLeader : 1; /* for entry -1: the leading bro, else the active one (room_find_able_bro) */
+    u8 useLeader : 1; /* for WATCH_BRO: the leading bro, else the active one (room_find_able_bro) */
     u8 : 6;
     struct WatchBox boxes[2];
 };

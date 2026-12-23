@@ -88,8 +88,8 @@ s32 unpack_to(const u8 *src, void *dst, u32 direct);
 
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 
-/* A text goes on while its byte isn't 0 or follows an 0xFF escape. */
-#define TRACK_MORE(text, i) ((text)[i] != 0 || (text)[(i) - 1] == 0xFF)
+/* A text goes on while its byte isn't 0 or follows TEXT_COMMAND. */
+#define TRACK_MORE(text, i) ((text)[i] != 0 || (text)[(i) - 1] == TEXT_COMMAND)
 
 /* prints a track as far as TRACK_MORE says */
 #define PRINT_TRACK(printer, track)            \
@@ -108,11 +108,11 @@ extern void (*gRamDecompressRoutine)(const void *src, void *dst);
     }
 
 /* prints a text in one line: line breaks (FF 00) are left out */
-#define TEXT_PRINT_LINE(printer)                             \
-    do                                                       \
-    {                                                        \
-        if (printer.text[0] == 0xFF && printer.text[1] == 0) \
-            printer.text += 2;                               \
+#define TEXT_PRINT_LINE(printer)                                     \
+    do                                                               \
+    {                                                                \
+        if (printer.text[0] == TEXT_COMMAND && printer.text[1] == 0) \
+            printer.text += 2;                                       \
     } while (text_print_char(&printer) != 0)
 
 #define AREA_NAME_PRINT(obj, name)                                                                        \

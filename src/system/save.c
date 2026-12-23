@@ -404,13 +404,15 @@ void save_slot_update(u32 mode)
     }
 }
 
+#define NO_STOP 0xFF
+
 /* Writes sizeBytes of the save buffer (gSaveFile, 8-byte blocks) to EEPROM from block firstBlock,
  * then reads each written block back and checks it. Block 0 is the 8-byte header. Interrupts, DMA and
  * timers are paused meanwhile, and each block gets up to 5 tries. A write stops at the end of the
  * current save slot. Returns the next block to write, or SAVE_BLOCK_FAILED if a block never verified. */
 u16 save_slot_write_blocks(u16 firstBlock, u16 sizeBytes)
 {
-    u8 stop = 0xFF;
+    u8 stop = NO_STOP;
     vu16 savedIe;
     vu16 savedDispstat;
     struct EepromBlock *src;
@@ -463,7 +465,7 @@ u16 save_slot_write_blocks(u16 firstBlock, u16 sizeBytes)
     {
         firstBlock = SAVE_SLOT_FIRST_BLOCK(CUR_SAVE_SLOT);
     }
-    else if (stop != 0xFF)
+    else if (stop != NO_STOP)
     {
         firstBlock = stop + firstBlock;
     }

@@ -129,6 +129,7 @@ enum BagThrow
 
 extern u8 gBirdoVolleyRow;
 extern u8 gBirdoVolleyStep;
+#define VOLLEY_END 0xFF
 extern const u8 gBirdoVolleyOrders[];
 
 void birdo_lay_egg_spit(struct Actor *obj)
@@ -1047,7 +1048,7 @@ void birdo_volley_turn_wait(struct Actor *obj)
 void birdo_volley_next(struct Actor *obj)
 {
     gBirdoVolleyStep++;
-    if (gBirdoVolleyStep > 3 || gBirdoVolleyOrders[gBirdoVolleyRow * 6 + gBirdoVolleyStep] == 0xFF)
+    if (gBirdoVolleyStep > 3 || gBirdoVolleyOrders[gBirdoVolleyRow * 6 + gBirdoVolleyStep] == VOLLEY_END)
     {
         PLAY(obj, BIRDO_TURNS);
         obj->state = NULL;
@@ -1073,7 +1074,7 @@ void birdo_volley_show_next(struct Actor *obj)
     {
         actor_release(obj->child);
         gBirdoVolleyStep++;
-        if (gBirdoVolleyStep > 3 || gBirdoVolleyOrders[gBirdoVolleyRow * 6 + gBirdoVolleyStep] == 0xFF)
+        if (gBirdoVolleyStep > 3 || gBirdoVolleyOrders[gBirdoVolleyRow * 6 + gBirdoVolleyStep] == VOLLEY_END)
         {
             gBirdoVolleyStep = 0;
             obj->state = birdo_volley_begin_turn;

@@ -93,7 +93,7 @@ extern const u8 gHeapTagPaletteAnimAlt[];
 extern const u8 gHeapTagPaletteAnimAlt2[];
 
 /* Starts palette animation `anim` in slot useSlot or, with NO_PALETTE_SLOT, in the first one that is free. attr:
- * the palette it changes, + 16 for the sprites; 0xFF: its own. Returns the slot. */
+ * the palette it changes, + 16 for the sprites; OWN_PALETTE: its own. Returns the slot. */
 u8 palette_anim_start(struct PaletteFader *fader, u8 useSlot, u16 anim, u8 attr, u16 unused4, u16 unused5)
 {
     struct PaletteSlot *walk = fader->slots;
@@ -129,7 +129,7 @@ u8 palette_anim_start(struct PaletteFader *fader, u8 useSlot, u16 anim, u8 attr,
     anims = tables.table[tbl];
     fader->slots[slot].kind.state = FADER_SLOT_RUNNING;
     fader->slots[slot].kind.mode = (anims[idx]->kind & 0x70) >> 4;
-    if (attr == 0xFF)
+    if (attr == OWN_PALETTE)
     {
         fader->slots[slot].kind.isObj = (anims[idx]->kind & 0x80) >> 7;
         fader->slots[slot].rows.row = anims[idx]->kind & 0xF;

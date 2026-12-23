@@ -89,6 +89,8 @@ enum MenuTweenMode
     TWEEN_IN_TIME /* is there after `duration` frames */
 };
 
+#define TWEEN_STANDS 0xFF /* tween_step: nothing to move */
+
 /* PauseMenu.task.state */
 enum PauseMenuState
 {
@@ -206,7 +208,7 @@ struct PauseMenu
     u8 target; /* bro the chosen item is for, or ITEM_TARGET_* */
     u8 rebuildItem; /* the item's sprite has to be set up again */
     u8 reelMode; /* enum StatReel */
-    u8 reelStat; /* stat picked by the reel (0xFF: none) */
+    u8 reelStat; /* stat picked by the reel, or STAT_REEL_NONE */
     u8 reelPrev;
     u8 reelTimer;
     u8 filler19C[0x19E - 0x19C];

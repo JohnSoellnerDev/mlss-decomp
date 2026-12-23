@@ -78,7 +78,7 @@ void palette_test_step(struct PaletteTest *test)
     {
         if (test->loaded == 0)
         {
-            palette_anim_start(test->fader, 0, test->cursor, 0xFF, ALL_PALETTES, ALL_PALETTES);
+            palette_anim_start(test->fader, 0, test->cursor, OWN_PALETTE, ALL_PALETTES, ALL_PALETTES);
             test->shown = test->cursor;
         }
         else

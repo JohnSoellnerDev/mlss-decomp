@@ -331,7 +331,7 @@ u16 *draw_badge_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
         DRAW_NEW_STAT(oam, 168, value, gParty->bros[bro].pow)
 
     if (prevGear == GEAR_NONE)
-        oam = draw_gear_effects(oam, GEAR_NONE, gBadgeTable[gear].stat2);
+        oam = draw_gear_effects(oam, GEAR_STAT_NONE, gBadgeTable[gear].stat2);
     else
         oam = draw_gear_effects(oam, gBadgeTable[prevGear].stat2, gBadgeTable[gear].stat2);
     return oam;
@@ -342,7 +342,7 @@ u16 *draw_gear_effects(u16 *oam, u8 oldEffect, u8 newEffect)
 {
     if (oldEffect < GEAR_STAT_MAX_HP)
     {
-        if (oldEffect != newEffect && oldEffect != GEAR_NONE)
+        if (oldEffect != newEffect && oldEffect != GEAR_STAT_NONE)
             oam = draw_sprite_inline(oam, 32, 120, 0, OAM_SHAPE_SQUARE, 1, 328, 0, 0, 0, 0);
         if (gGearEffectTexts[oldEffect].icon != 0)
             oam = draw_sprite_inline(oam, 8, 116, 0, OAM_SHAPE_WIDE, 2,

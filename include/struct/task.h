@@ -8,6 +8,10 @@ struct Actor;
 struct Sprite;
 struct SpriteNode;
 
+/* tasks_pause_all leaves these alone */
+#define TASK_PRIO_FIRST 0
+#define TASK_PRIO_LAST 0xFF
+
 /* A task of the main loop's scheduler: every object that run_tasks runs once a frame starts with one.
  * task_insert fills it in and links it into the list at gSys.listHead, task_remove takes it out. */
 struct Task

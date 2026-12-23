@@ -253,7 +253,7 @@ struct SpinMesh *spin_mesh_build(struct SpinMesh *list, struct SpinMesh *parent,
 struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s32 n)
 {
     struct Vec3 pos;
-    struct SpinMesh *p;
+    struct SpinMesh *ancestor;
     s32 i;
     struct MeshFace *face;
     s32 count;
@@ -267,12 +267,12 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
         pos.x = mesh->x;
         pos.y = mesh->y;
         pos.z = mesh->z;
-        for (p = mesh->parent; p != NULL; p = p->parent)
+        for (ancestor = mesh->parent; ancestor != NULL; ancestor = ancestor->parent)
         {
-            ROTATE_XYZ(pos, p);
-            pos.x += p->x;
-            pos.y += p->y;
-            pos.z += p->z;
+            ROTATE_XYZ(pos, ancestor);
+            pos.x += ancestor->x;
+            pos.y += ancestor->y;
+            pos.z += ancestor->z;
         }
         if (pos.z < PIXELS(128))
             continue;
@@ -286,8 +286,8 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
             struct MeshVertex *v = &verts[i];
 
             v->pos = *v->src;
-            for (p = mesh; p != NULL; p = p->parent)
-                ROTATE_XYZ(v->pos, p);
+            for (ancestor = mesh; ancestor != NULL; ancestor = ancestor->parent)
+                ROTATE_XYZ(v->pos, ancestor);
         }
 
         count = mesh->faceCount;

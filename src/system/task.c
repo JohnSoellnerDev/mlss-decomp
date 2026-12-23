@@ -167,7 +167,7 @@ void tasks_pause_all(void)
 
     for (; task != NULL; task = task->next)
     {
-        if (task->prio != 0 && task->prio != 0xFF)
+        if (task->prio != TASK_PRIO_FIRST && task->prio != TASK_PRIO_LAST)
         {
             task->active = 0;
             task->ranThisFrame = 1;

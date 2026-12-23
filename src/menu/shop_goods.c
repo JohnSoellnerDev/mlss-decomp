@@ -289,7 +289,7 @@ void shop_texts_step(struct ShopMenu *menu)
 
                         if (menu->gearList & GEAR_LIST_OPEN)
                         {
-                            icon = GEAR_NONE;
+                            icon = GEAR_STAT_NONE;
                             if (GEAR_LIST(menu) == GEAR_PANTS)
                             {
                                 const struct GearRow *row = &gPantsTable[SHOP_ENTRY(menu)];

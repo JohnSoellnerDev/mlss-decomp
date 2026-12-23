@@ -357,7 +357,7 @@ void pause_texts_redraw(struct PauseMenu *menu)
                 TEXT_CLEAR(menu->effects, TEXT_AREA_GEAR_EFFECTS);
                 if (menu->gearList & GEAR_LIST_OPEN)
                 {
-                    u8 effect = GEAR_NONE;
+                    u8 effect = GEAR_STAT_NONE;
 
                     if (GEAR_LIST(menu) == GEAR_PANTS)
                     {

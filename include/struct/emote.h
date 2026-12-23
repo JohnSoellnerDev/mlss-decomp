@@ -33,6 +33,7 @@ struct Emote
 
 #define EMOTE_COUNT 4
 
+#define EMOTE_USUAL_TIME 0xFF /* emote commands: for gEmoteDurations frames */
 #define NO_EMOTE 0xFF /* emote_show: all are in use */
 #define NO_EMOTE_OBJECT 0xFF /* Emote.object of a free one */
 

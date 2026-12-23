@@ -271,7 +271,7 @@ void mb_can_give_heart_egg(struct MbActor *actor, struct MbPlayer *player)
 /* CAN_POW */
 void mb_can_give_pow(struct MbActor *actor, struct MbPlayer *player)
 {
-    u16 index = mb_pow_lift(player, 0, player->y >> 8, 0xFF);
+    u16 index = mb_pow_lift(player, 0, player->y >> 8, NO_CELL);
 
     if (index != NO_ACTOR_U16)
     {

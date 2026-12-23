@@ -72,7 +72,7 @@ enum Goods
 #define ITEM_NUTS 4 /* the nuts heal both bros */
 #define ITEM_MAX_NUTS 7
 
-/* Party.items: the bros have none, and have not had one yet */
+/* The counts of Party (items, beans, gear): the bros have none, and have not had one yet */
 #define ITEM_NEVER_HAD 0xFF
 /* The end of a list of items */
 #define ITEM_NONE 0xFF
@@ -106,7 +106,7 @@ enum GearList
 
 /* What a piece of gear does besides raising a stat, in the order of the texts of gGearEffectTexts.
  * ActorPart.gearEffect holds these numbers; GearRow.stat1 / stat2, AccessoryRow.stat and BroStats.gearStat
- * hold them less 1 (or a GEAR_STAT_*, or 0xFF for none). */
+ * hold them less 1 (or a GEAR_STAT_*, also for none). */
 enum GearEffect
 {
     /* badges, ActorPart.gearEffect[WORN_BADGE] */
@@ -147,6 +147,7 @@ enum GearEffect
 };
 
 /* The other values of GearRow.stat1 / stat2 and BroStats.gearStat: the stat the gear raises */
+#define GEAR_STAT_NONE 0xFF
 #define GEAR_STAT_MAX_HP 100
 #define GEAR_STAT_MAX_BP 101
 #define GEAR_STAT_POW 102
@@ -161,7 +162,7 @@ struct GearRow
     u8 stat1; /* GEAR_STAT_*: the stat of the first bonus */
     u8 filler7;
     u16 amount1;
-    u8 stat2; /* GEAR_STAT_* of the second bonus, or an enum GearEffect - 1 (a row of gGearEffectTexts), 0xFF: none */
+    u8 stat2; /* the same of the second bonus, or an enum GearEffect - 1 (a row of gGearEffectTexts) */
     u8 fillerB;
     u16 amount2;
     u8 rateClass;

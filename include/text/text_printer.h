@@ -2,6 +2,7 @@
 #define GUARD_TEXT_TEXT_PRINTER_H
 
 #include "global.h"
+#include "struct/text_obj.h"
 #include "struct/text_printer.h"
 
 /* A set of glyphs: a word with their size in units of 4 pixels, the width - 1 of each one that a proportional
@@ -40,25 +41,26 @@ s32 text_printer_setup(struct TextPrinter *printer, void *buf, u32 width, u8 lef
 void text_draw_glyph(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 ch, u32 color, u8 flags);
 void text_set_control_handler(void (*fn)(struct TextPrinter *printer, u32 measuring));
 
-/* Prints a whole text. The command 0B 01 (FF is the prefix of a command) belongs to the speech boxes and is
+/* Prints a whole text. TEXT_CODE_PLACE with the argument 1 belongs to the speech boxes and is
  * left out; so is the line break FF 00 with TEXT_PRINT_IN_LINE. */
-#define TEXT_PRINT_ALL(printer)                                                                  \
-    do                                                                                           \
-    {                                                                                            \
-        if ((printer)->text[0] == 0xFF && (printer)->text[1] == 0x0B && (printer)->text[2] == 1) \
-            (printer)->text += 3;                                                                \
+#define TEXT_PRINT_ALL(printer)                                                            \
+    do                                                                                     \
+    {                                                                                      \
+        if ((printer)->text[0] == TEXT_COMMAND && (printer)->text[1] == TEXT_CODE_PLACE && \
+            (printer)->text[2] == 1)                                                       \
+            (printer)->text += 3;                                                          \
     } while (text_print_char(printer) != 0)
 
-#define TEXT_PRINT_IN_LINE(printer)                                         \
-    do                                                                      \
-    {                                                                       \
-        if ((printer)->text[0] == 0xFF)                                     \
-        {                                                                   \
-            if ((printer)->text[1] == 0)                                    \
-                (printer)->text += 2;                                       \
-            else if ((printer)->text[1] == 0x0B && (printer)->text[2] == 1) \
-                (printer)->text += 3;                                       \
-        }                                                                   \
+#define TEXT_PRINT_IN_LINE(printer)                                                    \
+    do                                                                                 \
+    {                                                                                  \
+        if ((printer)->text[0] == TEXT_COMMAND)                                        \
+        {                                                                              \
+            if ((printer)->text[1] == 0)                                               \
+                (printer)->text += 2;                                                  \
+            else if ((printer)->text[1] == TEXT_CODE_PLACE && (printer)->text[2] == 1) \
+                (printer)->text += 3;                                                  \
+        }                                                                              \
     } while (text_print_char(printer) != 0)
 
 #endif /* GUARD_TEXT_TEXT_PRINTER_H */

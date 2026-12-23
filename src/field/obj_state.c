@@ -32,8 +32,8 @@ static inline void obj_palette_anim_start_inl(struct FieldObj *obj, u8 useSlot)
 
         while (BIT_IS_CLEAR(obj->sprite->palMask, firstSlot))
             firstSlot++;
-        obj->paletteSlot =
-            palette_anim_start(obj->paletteFader, useSlot, obj->paletteAnim, firstSlot + 16, -1, -1);
+        obj->paletteSlot = palette_anim_start(obj->paletteFader, useSlot, obj->paletteAnim, firstSlot + 16,
+                                              ALL_PALETTES, ALL_PALETTES);
         obj->paletteAnimStarted = 1;
     }
 }
@@ -518,8 +518,8 @@ void obj_palette_anim_start(struct FieldObj *obj, u8 useSlot)
 
         while (BIT_IS_CLEAR(obj->sprite->palMask, firstSlot))
             firstSlot++;
-        obj->paletteSlot =
-            palette_anim_start(obj->paletteFader, useSlot, obj->paletteAnim, firstSlot + 16, -1, -1);
+        obj->paletteSlot = palette_anim_start(obj->paletteFader, useSlot, obj->paletteAnim, firstSlot + 16,
+                                              ALL_PALETTES, ALL_PALETTES);
         obj->paletteAnimStarted = 1;
     }
 }

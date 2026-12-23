@@ -963,7 +963,8 @@ void file_select_draw_text(struct FileSelect *obj)
             text_printer_setup(&obj->boxPrinter, obj->boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 9, 4);
             text_set_string(&obj->boxPrinter, 0, 11, tblB[SAVE_MENU_TEXT_FAILED]);
             /* BUG: the end is looked for in the other table */
-            for (i = 0; tbl[SAVE_TEXT_COPYING][i] != 0 || tblB[SAVE_MENU_TEXT_FAILED][i - 1] == 0xFF; i++)
+            for (i = 0; tbl[SAVE_TEXT_COPYING][i] != 0 || tblB[SAVE_MENU_TEXT_FAILED][i - 1] == TEXT_COMMAND;
+                 i++)
                 text_print_char(&obj->boxPrinter);
         }
         else
@@ -1174,7 +1175,7 @@ void save_slot_get_info(struct SaveSlotInfo *info, u8 slotIndex)
                      : save->slots[slotIndex].data.room.leader;
 }
 
-/* Draws a text in one line at (x, y) of the tiles at base, as far as it fits into maxTiles tiles. 0xFF is
+/* Draws a text in one line at (x, y) of the tiles at base, as far as it fits into maxTiles tiles. TEXT_COMMAND is
  * skipped, 0xFE takes the next character from font 1, if there is one. */
 void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
 {
@@ -1196,7 +1197,7 @@ void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
             ch = *text++;
         } while (ch == TEXT_COMMAND);
         fontIdx = GLYPH_SET(ch);
-        if (fontIdx == 0xFF)
+        if (fontIdx == GLYPH_SET_NONE)
             break;
         if (fontIdx > 1)
             fontIdx = 0;

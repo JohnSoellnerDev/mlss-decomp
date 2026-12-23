@@ -12,6 +12,7 @@
 #include "mario_bros/m4a.h"
 #include "mario_bros/main.h"
 #include "mario_bros/pause.h"
+#include "mario_bros/scene.h"
 #include "mario_bros/score_panel.h"
 #include "mario_bros/song.h"
 #include "struct/reset_info.h"
@@ -255,7 +256,7 @@ void mb_link_classic_loop(void)
                 {
                     gMb.bldcnt = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
                     gMb.phase = CLASSIC_NEXT_STAGE;
-                    gMb.game->sceneNumber = 0xFF;
+                    gMb.game->sceneNumber = SCENE_BEFORE_FIRST;
                     gMb.level = 0;
                     gMb.game->playersOver = 0;
                     gMb.game->credits = gMb.game->playerMax + 1;

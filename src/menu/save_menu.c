@@ -41,7 +41,7 @@
 #include "text/get_font.h"
 #include "text/text_printer.h"
 
-/* A line ends at a 0 that follows an 0xFF escape. */
+/* A line ends at a 0 that follows TEXT_COMMAND. */
 #define TRACK_LINE_END(text, i) ((text)[i] == 0 && (text)[(i) - 1] == TEXT_COMMAND)
 
 /* SaveMenu.task.state */
@@ -609,7 +609,7 @@ void save_menu_update(struct SaveMenu *obj)
             code = *name++;                                \
         } while (code == TEXT_COMMAND);                    \
         font = GLYPH_SET(code);                            \
-        if (font == 0xFF)                                  \
+        if (font == GLYPH_SET_NONE)                        \
             break;                                         \
         if (font > 1)                                      \
             font = 0;                                      \

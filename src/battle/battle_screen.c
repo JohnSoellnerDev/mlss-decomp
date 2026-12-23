@@ -214,8 +214,10 @@ s32 jump_solve_speed(s32 *outVx, s32 *outVy, s32 startX, s32 startY, s32 endX, s
     return 1;
 }
 
+#define RLE_ROW_END 0xFF
+
 /* Draws a run-length coded picture into tiles, clipped at the top and bottom. A row is pairs of the pixels
- * to skip and to draw, ended by 0xFF; a length of 0 ends the picture. The pixels to draw come one after the
+ * to skip and to draw, ended by RLE_ROW_END; a length of 0 ends the picture. The pixels to draw come one after the
  * other from pixels, eight in a word.
  * It goes on with jumps, because out of a loop the compiler would move the address of the routine. */
 void tile_draw_rle_rows(u32 *dst, s32 pitch, s32 h, u32 x0, s32 row, const u32 *pixels, u8 *data)
@@ -238,7 +240,7 @@ skip_row:
     if (row < 0)
     {
     skip_run:
-        if (*data++ == 0xFF)
+        if (*data++ == RLE_ROW_END)
             goto skip_row;
         len = *data++;
         if (len == 0)
@@ -254,7 +256,7 @@ skip_row:
     x = x0;
 draw_run:
     len = *data++;
-    if (len == 0xFF)
+    if (len == RLE_ROW_END)
         goto next_row;
     x += len;
     len = *data++;

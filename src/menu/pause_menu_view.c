@@ -138,8 +138,8 @@ void tween_move_to(struct PauseMenu *menu, u8 index, u32 mode, u32 relative, s32
     menu->tweens[index].mode = mode;
 }
 
-/* Moves a sprite for a frame. Returns 1 when it has just got to its end, 0 on the way and 0xFF when it
- * stands. */
+/* Moves a sprite for a frame. Returns 1 when it has just got to its end, 0 on the way and TWEEN_STANDS
+ * when it does not move. */
 u8 tween_step(struct PauseMenu *menu, u8 index)
 {
     u8 done;
@@ -203,7 +203,7 @@ u8 tween_step(struct PauseMenu *menu, u8 index)
             }
         }
     }
-    return menu->tweens[index].mode == TWEEN_IDLE ? 0xFF : 0;
+    return menu->tweens[index].mode == TWEEN_IDLE ? TWEEN_STANDS : 0;
 }
 
 /* Unused. Keeps the state of all the sprites that have a height. */

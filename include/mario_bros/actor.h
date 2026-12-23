@@ -90,7 +90,7 @@ struct MbFireballWork
 {
     u8 kind; /* enum MbFireballKind */
     u16 age; /* frames in the air; before that: how often it has flickered */
-    u8 player; /* who has put it out, 0xFF: nobody */
+    u8 player; /* who has put it out, or NO_PLAYER */
 };
 
 /* MbActor.work of a heart and of a star: how it blinks before it goes */

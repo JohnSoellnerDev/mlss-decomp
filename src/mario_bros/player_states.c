@@ -12,6 +12,7 @@
 #include "mario_bros/player_collision.h"
 #include "mario_bros/player_motion.h"
 #include "mario_bros/player_setup.h"
+#include "mario_bros/scene.h"
 #include "mario_bros/song.h"
 
 /* Another player is asked whether he continues */
@@ -1301,7 +1302,7 @@ void mb_player_state_over(struct MbPlayer *player)
         {
             gMb.bldcnt = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
             gMb.phase = CLASSIC_NEXT_STAGE;
-            gMb.game->sceneNumber = 0xFF;
+            gMb.game->sceneNumber = SCENE_BEFORE_FIRST;
             gMb.level = 0;
             gMb.game->playersOver = 0;
             gMb.game->credits = gMb.game->playerMax + 1;

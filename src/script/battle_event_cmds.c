@@ -387,7 +387,7 @@ u32 cmd_load_or_swap_parts(void *unused0, void *unused1, u32 *args)
     struct Sprite *spriteB;
     u32 activeA;
     u32 activeB;
-    s32 tmp;
+    s32 old;
     s32 pos;
 
     switch ((s32)*args++)
@@ -403,12 +403,12 @@ u32 cmd_load_or_swap_parts(void *unused0, void *unused1, u32 *args)
     case 2:
         a = gWorld->slots[args[0]];
         b = gWorld->slots[args[1]];
-        SWAP(tmp, a->setup, b->setup)
-        SWAP(tmp, a->id, b->id)
-        SWAP(tmp, a->body.ofsX, b->body.ofsX)
-        SWAP(tmp, a->body.ofsY, b->body.ofsY)
-        SWAP(tmp, a->body.ofsZ, b->body.ofsZ)
-        SWAP(tmp, a->template, b->template)
+        SWAP(old, a->setup, b->setup)
+        SWAP(old, a->id, b->id)
+        SWAP(old, a->body.ofsX, b->body.ofsX)
+        SWAP(old, a->body.ofsY, b->body.ofsY)
+        SWAP(old, a->body.ofsZ, b->body.ofsZ)
+        SWAP(old, a->template, b->template)
         spriteA = a->body.sprite;
         spriteB = b->body.sprite;
         a->body.sprite = spriteB;
@@ -663,7 +663,7 @@ u32 cmd_slot_speech_box(struct BattleScript *script, struct TextLayer *unused1, 
     return 1;
 }
 
-/* Shows emote args[1] at (args[3], args[4]) for args[5] frames (0xFF: as long as usual), with args[2] above
+/* Shows emote args[1] at (args[3], args[4]) for args[5] frames (EMOTE_USUAL_TIME: as long as usual), with args[2] above
  * slot args[0]. */
 u32 cmd_battle_show_emote(struct BattleScript *script, void *unused, s32 *args)
 {
@@ -678,7 +678,7 @@ u32 cmd_battle_show_emote(struct BattleScript *script, void *unused, s32 *args)
         slot_screen_pos(script, *args, &offsetX, &offsetY, NULL);
         offsetY -= slot_actor(args[0])->ofsZ;
     }
-    if (args[5] == 0xFF)
+    if (args[5] == EMOTE_USUAL_TIME)
         args[5] = gEmoteDurations[args[1]];
     slot = battle_emote_show(script->emotes, args[0], args[1], args[2], args[3], args[4], args[5]);
     /* always: without a free slot it is NO_EMOTE */

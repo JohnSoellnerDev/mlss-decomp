@@ -123,7 +123,9 @@ enum CacklettaEffect
     }
 
 /* The bytes of a spot a hole flies to; at the end the indices of the spots it can go to from there and
- * 0xFF */
+ * HOLE_NEXT_END */
+#define HOLE_NEXT_END 0xFF
+
 enum HoleSpotByte
 {
     HOLE_SPEED, /* 1/64 pixel per frame */
@@ -307,7 +309,7 @@ void hole_wander(struct Actor *obj)
             s32 i;
             u32 count;
 
-            for (i = HOLE_NEXT, count = 1; spot[i] != 0xFF; i++, count++)
+            for (i = HOLE_NEXT, count = 1; spot[i] != HOLE_NEXT_END; i++, count++)
             {
                 if (RANDOM(count) == 0)
                     obj->link.holeSpot = gHoleSpots[obj->vz][spot[i]];

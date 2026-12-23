@@ -82,7 +82,7 @@ u8 gear_list_fill(u8 kind, u8 *out, u8 skipWorn)
     {
         if (itemLists[kind][i] == GEAR_NONE)
             continue;
-        if (itemState[kind][itemLists[kind][i]] == 0 || itemState[kind][itemLists[kind][i]] == 0xFF)
+        if (itemState[kind][itemLists[kind][i]] == 0 || itemState[kind][itemLists[kind][i]] == ITEM_NEVER_HAD)
             continue;
         if (skipWorn == 1)
         {
@@ -105,7 +105,7 @@ u8 gear_list_fill(u8 kind, u8 *out, u8 skipWorn)
     return count;
 }
 
-/* What the first bonus of the gear a bro wears does (GearRow.stat1), or GEAR_NONE */
+/* What the first bonus of the gear a bro wears does (GearRow.stat1), or GEAR_STAT_NONE */
 u8 gear_first_bonus_stat(u8 kind, u8 idx)
 {
     u8 statKind;
@@ -114,18 +114,18 @@ u8 gear_first_bonus_stat(u8 kind, u8 idx)
     {
     case 0:
         if (BRO(idx).gear[WORN_PANTS] == GEAR_NONE)
-            statKind = GEAR_NONE;
+            statKind = GEAR_STAT_NONE;
         else
             statKind = gPantsTable[BRO(idx).gear[WORN_PANTS]].stat1;
         break;
     case 1:
         if (BRO(idx).gear[WORN_BADGE] == GEAR_NONE)
-            statKind = GEAR_NONE;
+            statKind = GEAR_STAT_NONE;
         else
             statKind = gBadgeTable[BRO(idx).gear[WORN_BADGE]].stat1;
         break;
     case 2:
-        statKind = GEAR_NONE;
+        statKind = GEAR_STAT_NONE;
         break;
     }
     return statKind;
@@ -140,19 +140,19 @@ u8 gear_second_bonus_stat(u8 slot, u8 bro)
     {
     case 0:
         if (BRO(bro).gear[WORN_PANTS] == GEAR_NONE)
-            statKind = GEAR_NONE;
+            statKind = GEAR_STAT_NONE;
         else
             statKind = gPantsTable[BRO(bro).gear[WORN_PANTS]].stat2;
         break;
     case 1:
         if (BRO(bro).gear[WORN_BADGE] == GEAR_NONE)
-            statKind = GEAR_NONE;
+            statKind = GEAR_STAT_NONE;
         else
             statKind = gBadgeTable[BRO(bro).gear[WORN_BADGE]].stat2;
         break;
     case 2:
         if (BRO(bro).gear[WORN_ACCESSORY] == GEAR_NONE)
-            statKind = GEAR_NONE;
+            statKind = GEAR_STAT_NONE;
         else
             statKind = gAccessoryTable[BRO(bro).gear[WORN_ACCESSORY]].stat;
         break;

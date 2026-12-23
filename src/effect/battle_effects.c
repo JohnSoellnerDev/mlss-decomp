@@ -8,6 +8,7 @@
 #include "battle/battle_setup.h"
 #include "battle/battle_sprites.h"
 #include "effect/battle_effects.h"
+#include "effect/line_window.h"
 #include "effect/model_defs.h"
 #include "effect/spin_mesh.h"
 #include "gfx/archive.h"
@@ -1263,7 +1264,7 @@ void light_shape_draw_polygon(s32 x, s32 y, s32 z)
                     column = x0;
                 else
                     column = SCREEN_WIDTH;
-                if (ends[0] == 0xFF)
+                if (ends[0] == NO_EDGE)
                     ends[0] = column;
                 else if (ends[0] < column)
                     ends[2] = column;

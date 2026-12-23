@@ -5,6 +5,9 @@
 
 struct Vec2;
 
+/* The tables of window edges, which start filled with -1: no edge crosses this line so far */
+#define NO_EDGE 0xFF
+
 void line_window_stop(void);
 void line_window_vblank(void);
 void line_window_draw_polygon(struct Vec2 *points, s32 count);

@@ -172,7 +172,7 @@ void line_window_draw_polygon(struct Vec2 *points, s32 count)
                 else
                     column = SCREEN_WIDTH;
                 old = ends[0];
-                if (old == 0xFF)
+                if (old == NO_EDGE)
                     ends[0] = column;
                 else if (old < column)
                     ends[2] = column;

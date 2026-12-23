@@ -97,7 +97,7 @@ void field_map_load_tile_anims(struct FieldMap *map)
             }
             else
             {
-                START_MAP_ANIM(map->anim[i], entries[i], j, 0xFF);
+                START_MAP_ANIM(map->anim[i], entries[i], j, MAP_ANIM_BEFORE_FIRST);
             }
             last = entries[i++].flags;
         } while (!(last & MAP_ANIM_ENTRY_LAST));

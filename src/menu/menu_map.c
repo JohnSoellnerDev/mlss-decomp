@@ -267,7 +267,7 @@ void menu_map_load_tile_anims(struct MenuMap *map)
             }
             else
             {
-                START_MAP_ANIM(map->anim[first], list[i], j, 0xFF);
+                START_MAP_ANIM(map->anim[first], list[i], j, MAP_ANIM_BEFORE_FIRST);
             }
             first++;
         } while (!((last = list[i++].flags) & MAP_ANIM_ENTRY_LAST));

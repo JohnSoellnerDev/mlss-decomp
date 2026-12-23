@@ -14,6 +14,7 @@
 #include "field/room_change.h"
 #include "field/room_state.h"
 #include "field/room_update.h"
+#include "math/motion.h"
 #include "struct/bro_action.h"
 #include "struct/bro_sprite.h"
 #include "struct/field_obj.h"
@@ -272,7 +273,7 @@ void bros_step_surf(struct Room *room)
                         {
                             u8 heading = *(gDpadHeadingTable + ((room->keys->held & DPAD_ANY) >> 4));
 
-                            if (heading != 0xFF)
+                            if (heading != NO_HEADING)
                                 room->front->dir = heading >> 5;
                         }
                     }

@@ -15,6 +15,7 @@
 #include "field/room_update.h"
 #include "gfx/sprite.h"
 #include "gfx/sprite_alloc.h"
+#include "math/motion.h"
 #include "struct/bro_action.h"
 #include "struct/bro_sprite.h"
 #include "struct/field_obj.h"
@@ -213,7 +214,7 @@ void bros_step_barrel_ride(struct Room *room)
         u32 pad = (room->keys->held & DPAD_ANY) >> 4;
         u8 heading = gDpadHeadingTable[pad];
 
-        if (heading != 0xFF)
+        if (heading != NO_HEADING)
             room->back->heading = heading;
         break;
     }

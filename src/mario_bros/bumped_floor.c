@@ -107,19 +107,21 @@ void mb_bumped_floor_draw_column(u16 mapOffset, u16 frame, u16 column, u8 cell)
     }
 }
 
-/* 0 when the actor touches the box, otherwise 0xFF */
+/* 0 when the actor touches the box, otherwise BOX_MISSED */
+#define BOX_MISSED 0xFF
+
 u8 mb_actor_misses_box(struct MbActor *actor, s32 x, s32 y, s32 halfWidth, s32 halfHeight)
 {
     x = (actor->x >> 8) + actor->boxX - x;
     if (x < 0)
         x = ~x + 1;
     if (halfWidth + actor->boxW < x)
-        return 0xFF;
+        return BOX_MISSED;
     y = (actor->y >> 8) + actor->boxY - y;
     if (y < 0)
         y = ~y + 1;
     if (halfHeight + actor->boxH < y)
-        return 0xFF;
+        return BOX_MISSED;
     return 0;
 }
 
@@ -140,11 +142,11 @@ u8 mb_bumped_floor_find_coin(struct MbActor *actor, u8 first)
             continue;
         if (kind == ACTOR_COIN && !other->untouchable)
         {
-            if (mb_actor_misses_box(other, x, y, w, h) != 0xFF)
+            if (mb_actor_misses_box(other, x, y, w, h) != BOX_MISSED)
                 return first;
-            if (x + 264 <= FIELD_WIDTH && mb_actor_misses_box(other, x + 264, y, w, h) != 0xFF)
+            if (x + 264 <= FIELD_WIDTH && mb_actor_misses_box(other, x + 264, y, w, h) != BOX_MISSED)
                 return first;
-            if (x - 264 >= -8 && mb_actor_misses_box(other, x - 264, y, w, h) != 0xFF)
+            if (x - 264 >= -8 && mb_actor_misses_box(other, x - 264, y, w, h) != BOX_MISSED)
                 return first;
         }
     }

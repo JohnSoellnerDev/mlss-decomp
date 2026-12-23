@@ -292,7 +292,7 @@ void shop_menu_step(struct ShopMenu *menu)
         s32 last;
         s32 k;
         s32 j;
-        struct ShopGoods tables;
+        struct ShopGoods goods;
 
         gSys.palMask = 0;
         menu->redraw = 0;
@@ -335,7 +335,7 @@ void shop_menu_step(struct ShopMenu *menu)
         {
             stop = -1;
             last = stop;
-            tables = gShopGoods;
+            goods = gShopGoods;
             for (k = 5; k > 0; k--)
             {
                 if (GAME_FLAG(FLAG_SHOP_STAGE(k)))
@@ -347,14 +347,14 @@ void shop_menu_step(struct ShopMenu *menu)
                     break;
                 }
             }
-            for (j = 0; tables.list[menu->shop][j] != stop;)
+            for (j = 0; goods.list[menu->shop][j] != stop;)
             {
-                if (tables.list[menu->shop][j] > -1)
+                if (goods.list[menu->shop][j] > -1)
                 {
                     menu->count++;
                     if (IS_GEAR_SHOP(menu))
                     {
-                        if (IS_BADGE_GOODS(tables.list[menu->shop][j]))
+                        if (IS_BADGE_GOODS(goods.list[menu->shop][j]))
                             menu->badgeCount++;
                         else
                             menu->pantsCount++;
@@ -362,80 +362,81 @@ void shop_menu_step(struct ShopMenu *menu)
                 }
                 else
                 {
-                    last = tables.list[menu->shop][j];
+                    last = goods.list[menu->shop][j];
                 }
                 j++;
-                if (tables.list[menu->shop][j] < stop)
+                if (goods.list[menu->shop][j] < stop)
                     break;
             }
             if (IS_GEAR_SHOP(menu))
             {
-                s32 nC = 0;
-                s32 nB = 0;
-                s32 mark = 0;
+                s32 badgeSlot = 0;
+                s32 pantsSlot = 0;
+                s32 isNew = 0;
 
                 menu->badges = NEW(heap_new_array(menu->count, 1, gHeapTagShopBadges, 1));
                 menu->pants = NEW(heap_new_array(menu->count, 1, gHeapTagShopPants, 1));
                 menu->badgePrices = NEW(heap_new_array(menu->count * 2, 1, gHeapTagShopBadgePrices, 1));
                 menu->pantsPrices = NEW(heap_new_array(menu->count * 2, 1, gHeapTagShopPantsPrices, 1));
-                for (j = 0; tables.list[menu->shop][j] != stop; j++)
+                for (j = 0; goods.list[menu->shop][j] != stop; j++)
                 {
-                    if (tables.list[menu->shop][j] > -1)
+                    if (goods.list[menu->shop][j] > -1)
                     {
-                        if (IS_BADGE_GOODS(tables.list[menu->shop][j]))
+                        if (IS_BADGE_GOODS(goods.list[menu->shop][j]))
                         {
-                            menu->badges[nC] = SHOP_GEAR(tables.list[menu->shop][j]);
-                            menu->badgePrices[nC] =
-                                shop_price(menu, gBadgeTable[menu->badges[nC]].price,
-                                           gBadgeTable[menu->badges[nC]].rateClass, WEARERS_BOTH, 0);
-                            if (mark)
-                                menu->badges[nC] |= SHOP_ENTRY_NEW;
-                            nC++;
+                            menu->badges[badgeSlot] = SHOP_GEAR(goods.list[menu->shop][j]);
+                            menu->badgePrices[badgeSlot] =
+                                shop_price(menu, gBadgeTable[menu->badges[badgeSlot]].price,
+                                           gBadgeTable[menu->badges[badgeSlot]].rateClass, WEARERS_BOTH, 0);
+                            if (isNew)
+                                menu->badges[badgeSlot] |= SHOP_ENTRY_NEW;
+                            badgeSlot++;
                         }
                         else
                         {
-                            menu->pants[nB] = SHOP_GEAR(tables.list[menu->shop][j]);
-                            menu->pantsPrices[nB] = shop_price(menu, gPantsTable[menu->pants[nB]].price,
-                                                               gPantsTable[menu->pants[nB]].rateClass,
-                                                               gPantsTable[menu->pants[nB]].wearers, 0);
-                            if (mark)
-                                menu->pants[nB] |= SHOP_ENTRY_NEW;
-                            nB++;
+                            menu->pants[pantsSlot] = SHOP_GEAR(goods.list[menu->shop][j]);
+                            menu->pantsPrices[pantsSlot] =
+                                shop_price(menu, gPantsTable[menu->pants[pantsSlot]].price,
+                                           gPantsTable[menu->pants[pantsSlot]].rateClass,
+                                           gPantsTable[menu->pants[pantsSlot]].wearers, 0);
+                            if (isNew)
+                                menu->pants[pantsSlot] |= SHOP_ENTRY_NEW;
+                            pantsSlot++;
                         }
                     }
                     else
                     {
-                        if (tables.list[menu->shop][j] < stop)
+                        if (goods.list[menu->shop][j] < stop)
                             break;
-                        if (stop != -1 && tables.list[menu->shop][j] == last && menu->newGoods)
-                            mark = 1;
+                        if (stop != -1 && goods.list[menu->shop][j] == last && menu->newGoods)
+                            isNew = 1;
                     }
                 }
             }
             else
             {
                 s32 n = 0;
-                s32 mark = 0;
+                s32 isNew = 0;
 
                 menu->entries = NEW(heap_new_array(menu->count, 1, gHeapTagShopItems, 1));
                 menu->prices = NEW(heap_new_array(menu->count * 2, 1, gHeapTagShopItemPrices, 1));
-                for (j = 0; tables.list[menu->shop][j] != stop; j++)
+                for (j = 0; goods.list[menu->shop][j] != stop; j++)
                 {
-                    if (tables.list[menu->shop][j] > -1)
+                    if (goods.list[menu->shop][j] > -1)
                     {
-                        menu->entries[n] = SHOP_GEAR(tables.list[menu->shop][j]);
+                        menu->entries[n] = SHOP_GEAR(goods.list[menu->shop][j]);
                         menu->prices[n] = shop_price(menu, gItemTable[menu->entries[n]].price,
                                                      gItemTable[menu->entries[n]].rateClass, WEARERS_BOTH, 0);
-                        if (mark)
+                        if (isNew)
                             menu->entries[n] |= SHOP_ENTRY_NEW;
                         n++;
                     }
                     else
                     {
-                        if (tables.list[menu->shop][j] < stop)
+                        if (goods.list[menu->shop][j] < stop)
                             break;
-                        if (stop != -1 && tables.list[menu->shop][j] == last && menu->newGoods)
-                            mark = 1;
+                        if (stop != -1 && goods.list[menu->shop][j] == last && menu->newGoods)
+                            isNew = 1;
                     }
                 }
                 menu->rate = shop_price(menu, 0, gItemTable[SHOP_ENTRY(menu)].rateClass, WEARERS_BOTH, 0);
@@ -641,7 +642,7 @@ void shop_menu_step(struct ShopMenu *menu)
                 u8 counts[2];
                 u8 *owned[2];
                 u8 *slots[2];
-                u8 *p;
+                u8 *carried;
                 s32 k;
 
                 memcpy(counts, gShopGearOrderSizes, 2);
@@ -664,13 +665,13 @@ void shop_menu_step(struct ShopMenu *menu)
                 menu->hand->flags.mode = ANIM_VANISH;
                 SHOP_REDRAW(menu)
                 menu->handState = HAND_ARRIVES;
-                p = owned[GEAR_LIST(menu)] + (SHOP_ENTRY(menu));
-                if (*p == 0xFF)
+                carried = owned[GEAR_LIST(menu)] + (SHOP_ENTRY(menu));
+                if (*carried == ITEM_NEVER_HAD)
                 {
-                    *p = 1;
+                    *carried = 1;
                     for (k = 0; k < counts[GEAR_LIST(menu)]; k++)
                     {
-                        if (slots[GEAR_LIST(menu)][k] == 0xFF)
+                        if (slots[GEAR_LIST(menu)][k] == GEAR_NONE)
                         {
                             slots[GEAR_LIST(menu)][k] = SHOP_ENTRY(menu);
                             break;
@@ -679,7 +680,7 @@ void shop_menu_step(struct ShopMenu *menu)
                 }
                 else
                 {
-                    *p += 1;
+                    *carried += 1;
                 }
                 gParty->coins -= menu->prices[SHOP_PICK(menu)];
                 if (menu->bro != NO_SHOP_BRO)
@@ -1569,7 +1570,7 @@ u16 *shop_menu_draw(struct ShopMenu *menu, u16 *oam)
                 else
                     oam = DRAW_ICON(oam, 192, 44, TILE_PANTS + gPantsTable[SHOP_ENTRY(menu)].wearers);
                 count = &carried[GEAR_LIST(menu)][SHOP_ENTRY(menu)];
-                if (*count == 0xFF)
+                if (*count == ITEM_NEVER_HAD)
                     oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1, 0, oam, 192, 48, 2, -1, -1);
                 else
                     oam =

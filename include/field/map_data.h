@@ -97,8 +97,9 @@ extern const struct MapAnimEntry *const gMapTileAnims[];
     }
 
 /* Starts animation `anim` of table 5 of the fader; the result is its slot there. */
-#define START_PALETTE_ANIM(map, anim) \
-    palette_anim_start((map)->fader, NO_PALETTE_SLOT, (anim) | 0x5000, 0xFF, ALL_PALETTES, ALL_PALETTES)
+#define START_PALETTE_ANIM(map, anim)                                                             \
+    palette_anim_start((map)->fader, NO_PALETTE_SLOT, (anim) | 0x5000, OWN_PALETTE, ALL_PALETTES, \
+                       ALL_PALETTES)
 
 /* Sets up BG1-BG3 for the map's layers, with the priorities the area asks for: 512x256 text BGs with their
  * tilemaps in the first 0x3000 bytes of VRAM and their tiles behind those. */
@@ -318,6 +319,8 @@ static inline void request_bg_copy(u8 *dirty)
             slot.durations[i] = 0; \
         }                          \
     }
+
+#define MAP_ANIM_BEFORE_FIRST 0xFF /* START_MAP_ANIM: the first step shows frame 0 */
 
 /* Fills a slot from an entry of the map's list; i counts the frames, the first step goes to firstFrame +
  * 1. */

@@ -43,7 +43,7 @@ struct BroStats
     u16 hammerScale; /* the same for hammer blows */
     u8 filler2E[0x30 - 0x2E];
     u8 level;
-    /* worn gear: badge (gBadgeTable row, or 0xFF), trousers (gPantsTable row), accessory (gAccessoryTable
+    /* worn gear: badge (gBadgeTable row, or GEAR_NONE), trousers (gPantsTable row), accessory (gAccessoryTable
      * row) */
     u8 gear[3];
     u8 gearStat[5]; /* what the worn gear does (enum WornStat): GearRow.stat1 or stat2 */
@@ -116,13 +116,13 @@ struct Party
     struct BroStats bros[2];
     struct PartySpriteRec sprites[2]; /* gPartySpriteRecs points at them */
     u16 coins; /* 9999 max */
-    u8 items[170 - 138]; /* per gItemTable entry: the amount carried (99 max, 0xFF: never had one) */
-    u8 beans[178 - 170]; /* per gBeanTable entry (99 max, 0xFF: never had one) */
+    u8 items[170 - 138]; /* per gItemTable entry: the amount carried (99 max, or ITEM_NEVER_HAD) */
+    u8 beans[178 - 170]; /* per gBeanTable entry (99 max, or ITEM_NEVER_HAD) */
     u8 keyItems[186 - 178]; /* one bit per GOODS_KEY_ITEM */
-    u8 badgeCount[242 - 186]; /* per gBadgeTable row (9 max, 0xFF: never had one) */
+    u8 badgeCount[242 - 186]; /* per gBadgeTable row (9 max, or ITEM_NEVER_HAD) */
     u8 pantsCount[0x12A - 0xF2]; /* per gPantsTable row */
     u8 accessoryCount[0x13A - 0x12A]; /* per gAccessoryTable row */
-    u8 badgeOrder[0x172 - 0x13A]; /* the gBadgeTable rows in the order they were got (0xFF: none yet) */
+    u8 badgeOrder[0x172 - 0x13A]; /* the gBadgeTable rows in the order they were got (GEAR_NONE: none yet) */
     u8 pantsOrder[0x1AA - 0x172]; /* the gPantsTable rows in that order (the bros' worn rows first) */
     u8 accessoryOrder[0x1BA - 0x1AA]; /* the gAccessoryTable rows in that order */
     u8 filler1BA[0x1BC - 0x1BA];

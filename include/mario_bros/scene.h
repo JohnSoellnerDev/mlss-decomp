@@ -27,12 +27,15 @@ enum MbFieldStyle
     FIELD_STYLE_SNOW = 3
 };
 
+#define COINS_END 0xFF
+#define SCENE_BEFORE_FIRST 0xFF /* MbGame.sceneNumber: the next stage is the first one */
+
 /* A kind of stage (gSceneRecords) or a course of the battle (gBattleSceneRecords) */
 struct MbSceneRecord
 {
     /* 00 */ const struct MbSpawnList *spawns; /* the enemies and when they come */
     /* 04 */ u8 style; /* enum MbFieldStyle */
-    /* 08 */ const u8 *coins; /* of a bonus stage: x and y in cells of 8 pixels, kind; ends with 0xFF */
+    /* 08 */ const u8 *coins; /* of a bonus stage: x and y in cells of 8 pixels, kind; ends with COINS_END */
     /* 0C */ u8 jingle; /* song before the start */
     /* 0E */ u16 song;
     /* 10 */ u8 targetCount; /* enemies to defeat or coins to collect */

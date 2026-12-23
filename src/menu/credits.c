@@ -771,7 +771,7 @@ void credits_step(struct Credits *credits)
         if (credits->textWait == 0)
         {
             /* FF 01: stop for so many frames, FF 02: fade out in so many frames */
-            if (CREDITS_LINE(credits)[0] == 0xFF && CREDITS_LINE(credits)[1] != 0)
+            if (CREDITS_LINE(credits)[0] == TEXT_COMMAND && CREDITS_LINE(credits)[1] != 0)
             {
                 switch (CREDITS_LINE(credits)[1])
                 {

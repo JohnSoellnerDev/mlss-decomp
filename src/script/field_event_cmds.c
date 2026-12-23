@@ -33,13 +33,15 @@ struct ObjectPropCmd
     u32 object; /* index into the room's entries */
 };
 
+#define NO_BRO_TOUCHES 0xFF
+
 enum ObjectProperty
 {
     OBJECT_PROP_X, /* world x, pixels */
     OBJECT_PROP_Y, /* world y, pixels */
     OBJECT_PROP_HEIGHT, /* height plus its offset, pixels */
     OBJECT_PROP_FACING, /* one of 8 */
-    OBJECT_PROP_TOUCHED_BY, /* the bro who touches it, else 0xFF */
+    OBJECT_PROP_TOUCHED_BY, /* the bro who touches it, else NO_BRO_TOUCHES */
     OBJECT_PROP_TOUCHED_INDEX,
     OBJECT_PROP_MOVE_SPEED, /* in pixels, below 1 in quarters: (n << 2) | 0x40 */
     OBJECT_PROP_SCREEN_X,
@@ -86,7 +88,7 @@ s8 cmd_show_speech_box(struct ScriptTask *script, void *unused, u32 *args)
     return 1;
 }
 
-/* Script command: shows emote args[1] at (args[3], args[4]) for args[5] frames (0xFF: its usual
+/* Script command: shows emote args[1] at (args[3], args[4]) for args[5] frames (EMOTE_USUAL_TIME: its usual
  * time). With args[2] set it stays above the head of object args[0]. */
 s8 cmd_show_emote(struct ScriptTask *script, void *unused, u32 *args)
 {
@@ -104,7 +106,7 @@ s8 cmd_show_emote(struct ScriptTask *script, void *unused, u32 *args)
         room_entry_screen_pos(room, index, &offsetX, &offsetY);
         offsetY = offsetY - obj->spriteHeight;
     }
-    if (args[5] == 0xFF)
+    if (args[5] == EMOTE_USUAL_TIME)
         args[5] = gEmoteDurations[args[1]];
     slot = emote_show(gFieldEmotes, args[0], args[1], args[2], args[3], args[4], args[5]);
     /* always: without a free slot it is NO_EMOTE */
@@ -352,7 +354,7 @@ s8 cmd_set_var_object_property(struct ScriptTask *script, struct ScriptThread *t
         else if (back->u.bro.contactIndex == cmd->object)
             value = back->index;
         else
-            value = 0xFF; /* neither */
+            value = NO_BRO_TOUCHES;
         break;
     }
     case OBJECT_PROP_TOUCHED_INDEX:

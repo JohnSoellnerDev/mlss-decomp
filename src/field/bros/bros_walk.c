@@ -34,6 +34,7 @@
 #include "field/shot.h"
 #include "gfx/sprite.h"
 #include "gfx/sprite_alloc.h"
+#include "math/motion.h"
 #include "script/script_vars.h"
 #include "struct/bro_action.h"
 #include "struct/bro_button.h"
@@ -372,7 +373,7 @@ void front_bro_steer(struct Room *room, struct KeyRecord *keys)
     {
         dpad = (keys->held & DPAD_ANY) >> 4;
         dir = gDpadHeadingTable[dpad];
-        if (dir != 0xFF)
+        if (dir != NO_HEADING)
         {
             front_bro_set_heading(room, dir);
             return;

@@ -180,8 +180,8 @@ void party_update_stats(u8 bro)
     }
     else
     {
-        bonusKind[2] = GEAR_NONE;
-        bonusKind[3] = GEAR_NONE;
+        bonusKind[2] = GEAR_STAT_NONE;
+        bonusKind[3] = GEAR_STAT_NONE;
     }
     bonusAmount[0] = gPantsTable[gParty->bros[bro].gear[WORN_PANTS]].amount1;
     bonusAmount[1] = gPantsTable[gParty->bros[bro].gear[WORN_PANTS]].amount2;
@@ -203,7 +203,7 @@ void party_update_stats(u8 bro)
     gParty->bros[bro].maxBp = gParty->bros[bro].maxBpBase;
     for (i = 0; i < 4; i++)
     {
-        if (bonusKind[i] >= GEAR_STAT_MAX_HP && bonusKind[i] != 0xFF)
+        if (bonusKind[i] >= GEAR_STAT_MAX_HP && bonusKind[i] != GEAR_STAT_NONE)
         {
             switch (bonusKind[i])
             {

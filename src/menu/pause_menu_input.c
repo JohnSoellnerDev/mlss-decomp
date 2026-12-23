@@ -686,7 +686,7 @@ u8 pause_items_input(struct PauseMenu *menu)
                     }
                     menu->target = item_find_target(menu->items[menu->itemPick[menu->itemList]]);
                     if (!(PICKED_ITEM(menu).flags & 1))
-                        menu->target |= 0xFF;
+                        menu->target |= ITEM_TARGET_NONE;
                     if (gParty->bros[room->leader ^ 1].hp == 0)
                         gParty->bros[room->leader ^ 1].hp = savedHp;
                     if (menu->target == ITEM_TARGET_NONE)

@@ -50,13 +50,15 @@ struct RoomExit *room_get_exits(u16 index)
     return gRoomExits[index];
 }
 
+#define AREA_TABLE_END 0xFF
+
 /* How many areas there are. */
 u16 area_count_entries(void)
 {
     u32 count = 0;
     const struct AreaEntry *entry = gAreaEntryTable;
 
-    while (entry->area != 0xFF && entry->layout != 0xFF)
+    while (entry->area != AREA_TABLE_END && entry->layout != AREA_TABLE_END)
     {
         entry++;
         count++;

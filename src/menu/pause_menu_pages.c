@@ -26,7 +26,7 @@
     (who) = 2
 
 /* The gear raises this stat (otherwise it has another effect, or none) */
-#define IS_GEAR_STAT(stat) ((stat) >= GEAR_STAT_MAX_HP && (stat) != GEAR_NONE)
+#define IS_GEAR_STAT(stat) ((stat) >= GEAR_STAT_MAX_HP && (stat) != GEAR_STAT_NONE)
 
 /* Draws the overview: the play time, the stars and coins, and HP, BP and level of the bros. */
 u16 *pause_overview_draw(struct PauseMenu *menu, u16 *oam)
@@ -287,8 +287,8 @@ u16 *pause_gear_draw(struct PauseMenu *menu, u16 *oam)
     case GEAR_PANTS:
         if (gParty->bros[menu->gearBro].gear[WORN_PANTS] == GEAR_NONE)
         {
-            stat1 = GEAR_NONE;
-            stat2 = GEAR_NONE;
+            stat1 = GEAR_STAT_NONE;
+            stat2 = GEAR_STAT_NONE;
         }
         else
         {
@@ -299,8 +299,8 @@ u16 *pause_gear_draw(struct PauseMenu *menu, u16 *oam)
     case GEAR_BADGES:
         if (gParty->bros[menu->gearBro].gear[WORN_BADGE] == GEAR_NONE)
         {
-            stat1 = GEAR_NONE;
-            stat2 = GEAR_NONE;
+            stat1 = GEAR_STAT_NONE;
+            stat2 = GEAR_STAT_NONE;
         }
         else
         {
@@ -309,9 +309,9 @@ u16 *pause_gear_draw(struct PauseMenu *menu, u16 *oam)
         }
         break;
     case GEAR_ACCESSORIES:
-        stat1 = GEAR_NONE;
+        stat1 = GEAR_STAT_NONE;
         if (gParty->bros[menu->gearBro].gear[WORN_ACCESSORY] == GEAR_NONE)
-            stat2 = GEAR_NONE;
+            stat2 = GEAR_STAT_NONE;
         else
             stat2 = gAccessoryTable[gParty->bros[menu->gearBro].gear[WORN_ACCESSORY]].stat;
         break;

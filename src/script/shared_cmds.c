@@ -148,7 +148,7 @@ u32 cmd_change_goods(void *ctx, struct ScriptThread *thread, s32 *args, u32 *var
             /* the same block written twice is not merged by the compiler */
             goto key_item;
         }
-        value = (*field == 0xFF) ? 0 : *field;
+        value = (*field == ITEM_NEVER_HAD) ? 0 : *field;
         switch (*args++)
         {
         case 0:
@@ -239,13 +239,15 @@ u32 cmd_change_goods(void *ctx, struct ScriptThread *thread, s32 *args, u32 *var
     return 1;
 }
 
-/* How many of thing args[1] the party has; 0xFF: its coins. */
+#define PARTY_COINS 0xFF /* cmd_set_var_goods: no goods but the coins */
+
+/* How many of thing args[1] the party has; PARTY_COINS: its coins. */
 u32 cmd_set_var_goods(void *ctx, struct ScriptThread *thread, u32 *args, u32 *vars)
 {
     u32 value;
     u32 varIndex = *args++;
 
-    if (*args == 0xFF)
+    if (*args == PARTY_COINS)
     {
         value = gParty->coins;
     }
@@ -279,7 +281,7 @@ u32 cmd_set_var_goods(void *ctx, struct ScriptThread *thread, u32 *args, u32 *va
             break;
         }
         }
-        if (value == 0xFF)
+        if (value == ITEM_NEVER_HAD)
             value = 0;
     }
     set_var(vars, thread->vars, NULL, NULL, varIndex, value);

@@ -136,7 +136,7 @@ u8 item_list_fill(u8 *out, u8 mask, u8 bag)
     return count;
 }
 
-/* The bro who has lost the larger share of his HP, 0xFF if nobody needs any. A bro who is down does not
+/* The bro who has lost the larger share of his HP, ITEM_TARGET_NONE if nobody needs any. A bro who is down does not
  * count. */
 u32 bro_needing_hp(void)
 {

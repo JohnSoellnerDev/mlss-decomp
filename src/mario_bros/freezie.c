@@ -584,7 +584,7 @@ void mb_freezie_draw(struct MbActor *actor)
 
     if (y < -32 || y > 160)
         return;
-    for (part = gFreeziePartLists[actor->frame]; part->size != 0xFF; part++)
+    for (part = gFreeziePartLists[actor->frame]; part->size != FREEZIE_PARTS_END; part++)
     {
         if (actor->priority == 3)
             oam = &gMb.oam[gMb.oamTail--];

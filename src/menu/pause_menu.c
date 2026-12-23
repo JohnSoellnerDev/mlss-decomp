@@ -320,7 +320,7 @@ void pause_menu_step(struct PauseMenu *menu)
                             c = *text++;
                         } while (c == TEXT_COMMAND);
                         font = GLYPH_SET(c);
-                        if (font == 0xFF)
+                        if (font == GLYPH_SET_NONE)
                             break;
                         if (font > 1)
                         {

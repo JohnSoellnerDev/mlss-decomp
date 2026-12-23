@@ -166,6 +166,7 @@ struct TextCursor
 #define GLYPH_SET(byte) (0xFF - (byte))
 #define GLYPH_SET_BYTE(set) (0xFF - (set))
 #define GLYPH_SET_LAST 5
+#define GLYPH_SET_NONE GLYPH_SET(0) /* the end of the text */
 
 /* The control codes of the texts (after TEXT_COMMAND; 0x20 and above are the printer's own, text_run_command). Those
  * from TEXT_CODE_PLACE on have an argument. */

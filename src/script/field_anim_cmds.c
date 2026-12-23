@@ -193,14 +193,16 @@ s8 cmd_entry_restore_sprite(struct ScriptTask *script, void *unused, u32 *args)
     return 1;
 }
 
-/* Bro args[0] leads from now on and the player steers (0xFF: nobody does). args[1] says how they change
+#define NO_LEADER 0xFF /* cmd_set_leader: the player loses control */
+
+/* Bro args[0] leads from now on and the player steers (NO_LEADER: nobody does). args[1] says how they change
  * places. */
 s8 cmd_set_leader(struct ScriptTask *script, void *unused, u32 *args)
 {
     u32 want = args[0];
     u32 stored;
 
-    if (want != 0xFF)
+    if (want != NO_LEADER)
     {
         if (SCRIPT_ROOM(script)->leader != want)
         {
@@ -214,18 +216,20 @@ s8 cmd_set_leader(struct ScriptTask *script, void *unused, u32 *args)
     }
     else
     {
-        stored = 0xFF;
+        stored = NO_LEADER;
         room_take_control(SCRIPT_ROOM(script));
     }
     gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = stored;
     return 0;
 }
 
-/* The own object holds frame args[1] of animation args[0] (0xFF: the one it has); args[2] mirrors it. */
+#define SAME_ANIM 0xFF
+
+/* The own object holds frame args[1] of animation args[0] (SAME_ANIM: the one it has); args[2] mirrors it. */
 s8 cmd_show_anim(void *unused0, struct FieldObj *obj, void *unused2, u32 *args)
 {
     obj_set_state(obj, OBJ_STATE_STILL);
-    if (args[0] == 0xFF)
+    if (args[0] == SAME_ANIM)
         args[0] = obj->sprite->anim;
     obj_save_anim(obj, 0);
     obj_set_dir_anim(obj, args[0], args[1]);

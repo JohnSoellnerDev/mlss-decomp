@@ -225,7 +225,7 @@ u32 battle_change_goods(u16 id, u16 amount)
     case GOODS_KEY_ITEM:
         return changed; /* the battle leaves them alone */
     }
-    count = (*addr == 0xFF) ? 0 : *addr;
+    count = (*addr == ITEM_NEVER_HAD) ? 0 : *addr;
     delta = amount;
     if (delta > 0)
     {

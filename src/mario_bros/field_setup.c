@@ -13,6 +13,7 @@
 #include "mario_bros/player_draw.h"
 #include "mario_bros/player_setup.h"
 #include "mario_bros/result_draw.h"
+#include "mario_bros/scene.h"
 #include "mario_bros/score_panel.h"
 #include "mario_bros/sprite_list.h"
 
@@ -126,7 +127,7 @@ void mb_draw_back_picture(u8 style)
     }
 }
 
-/* The coins of a bonus stage: x and y in tiles and the kind of each, 0xFF at the end. Every coin is two cells wide and
+/* The coins of a bonus stage: x and y in tiles and the kind of each, COINS_END at the end. Every coin is two cells wide and
  * two cells high. */
 void mb_place_coins(const u8 *coins)
 {
@@ -138,7 +139,7 @@ void mb_place_coins(const u8 *coins)
     gMb.game->hasCoins = false;
     if (coins == NULL)
         return;
-    while (*coins != 0xFF)
+    while (*coins != COINS_END)
     {
         u16 x = *coins++ * 8;
         u16 y = *coins++ * 8;

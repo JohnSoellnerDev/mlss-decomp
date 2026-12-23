@@ -12,6 +12,7 @@
 #include "field/obj_move.h"
 #include "field/obj_state.h"
 #include "field/room_update.h"
+#include "math/motion.h"
 #include "struct/bro_action.h"
 #include "struct/field_obj.h"
 #include "struct/map_units.h"
@@ -156,7 +157,7 @@ void bros_step_spin_jump(struct Room *room)
 
         pad = (room->keys->held & DPAD_ANY) >> 4;
         heading = gDpadHeadingTable[pad];
-        if (heading == 0xFF)
+        if (heading == NO_HEADING)
             break;
         room->front->heading = heading;
         room->savedDir = heading >> 5;

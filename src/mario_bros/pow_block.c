@@ -140,7 +140,7 @@ void mb_pow_hit(struct MbPlayer *player, s16 x, s16 y, u8 cell)
     }
 }
 
-/* A player takes the block from the field, x and y is one of its cells; 0xFF: it comes out of the trash can. Returns
+/* A player takes the block from the field, x and y is one of its cells; NO_CELL: it comes out of the trash can. Returns
  * the index of the actor in gMb.actors, NO_ACTOR_U16 when there is no room. */
 u16 mb_pow_lift(struct MbPlayer *player, s16 x, s16 y, u8 cell)
 {
@@ -150,7 +150,7 @@ u16 mb_pow_lift(struct MbPlayer *player, s16 x, s16 y, u8 cell)
     u8 boxH;
     u16 tile;
 
-    if (cell != 0xFF)
+    if (cell != NO_CELL)
     {
         if (CELL_IS_POW_RIGHT(cell))
             x -= 8;

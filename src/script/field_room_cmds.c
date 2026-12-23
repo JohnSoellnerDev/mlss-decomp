@@ -116,7 +116,7 @@ s8 cmd_set_watch_object(struct ScriptTask *script, void *unused, s32 *args)
         if (entryId >= *count)
         {
             watch->useLeader = entryId & one;
-            entryId = 0xFF;
+            entryId = (u8)WATCH_BRO;
         }
         box->entry = entryId;
     }

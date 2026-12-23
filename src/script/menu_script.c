@@ -724,7 +724,7 @@ u32 cmd_menu_speech_box(struct MenuScript *script, struct TextLayer *unused1, vo
     return 1;
 }
 
-/* Shows emote args[1] for args[5] frames (0xFF: as long as usual), at (args[3], args[4]) or, with args[2]
+/* Shows emote args[1] for args[5] frames (EMOTE_USUAL_TIME: as long as usual), at (args[3], args[4]) or, with args[2]
  * set, that far from sprite args[0]. */
 u32 cmd_menu_own_show_emote(struct MenuScript *script, void *unused, u32 *args)
 {
@@ -738,7 +738,7 @@ u32 cmd_menu_own_show_emote(struct MenuScript *script, void *unused, u32 *args)
         x = TO_PIXELS(SCRIPT_TWEEN(script, index).x);
         y = TO_PIXELS(SCRIPT_TWEEN(script, index).y) - SCRIPT_TWEEN(script, index).height;
     }
-    if (args[5] == 0xFF)
+    if (args[5] == EMOTE_USUAL_TIME)
         args[5] = gEmoteDurations[args[1]];
     slot = emote_show(script->emotes, args[0], args[1], args[2], args[3], args[4], args[5]);
     /* always: without a free slot it is NO_EMOTE */

@@ -337,7 +337,7 @@ void mb_battle_players_slide_out(void)
         REG_DISPCNT = gMb.dispcnt;
         CpuFastFill(0, BG_TILES(0, 7), TILE_SIZE_4BPP);
         mb_fill_map(0xE007, BG_MAP(22));
-        gMb.game->wallTimer = 0xFF;
+        gMb.game->wallTimer = -1; /* the first step makes it 0 */
         gMb.bgPalette[0] = 0;
         m4a_song_start_or_change(SONG_RESULT);
         gMb.scroll[1].x = 0;
