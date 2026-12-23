@@ -70,7 +70,7 @@ extern const u8 gBattleStarFaces[][STAR_FACE_BYTES]; /* 0: triangle, else quad; 
  * drawn by hand into a bitmap, until it fills the screen. */
 void room_step_battle_star(struct Room *room)
 {
-    s32 n;
+    s32 oamIndex;
     u32 vertexNum;
     u32 faceNum;
     u32 pos;
@@ -119,10 +119,10 @@ void room_step_battle_star(struct Room *room)
         if (room->oamTask != NULL)
             task_remove(room->oamTask, 3);
         room->oamTask = NULL;
-        for (n = 0; n < 128; n++)
+        for (oamIndex = 0; oamIndex < 128; oamIndex++)
         {
-            if (gSys.oam[0][n].attr2.bits.priority == 0)
-                gSys.oam[0][n].attr2.bits.priority = 1;
+            if (gSys.oam[0][oamIndex].attr2.bits.priority == 0)
+                gSys.oam[0][oamIndex].attr2.bits.priority = 1;
         }
         if (room->callbacksPending)
         {
@@ -217,14 +217,14 @@ void room_step_battle_star(struct Room *room)
                 }
                 else
                 {
-                    s16 *d = depth;
+                    s16 *quadDepth = depth;
                     s32 sum = gBattleStarVerts[face[1]][2] + gBattleStarVerts[face[2]][2] +
                               gBattleStarVerts[face[3]][2] + gBattleStarVerts[face[4]][2];
 
-                    depth = d + 1;
+                    depth = quadDepth + 1;
                     if (sum < 0)
                         sum += 3;
-                    *d = sum >> 2;
+                    *quadDepth = sum >> 2;
                 }
                 face += STAR_FACE_BYTES;
             }

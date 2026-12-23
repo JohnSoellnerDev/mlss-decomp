@@ -2614,6 +2614,22 @@ void anuboo_aim(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
     ENEMY_WAIT(ai, steps, OF_MOOD(params->aimTime, ai), anuboo_throw);
 }
 
+/* The pictures of what an Anuboo throws; CROSSWISE is for when it flies more to the side than away from it. */
+enum AnubooBodyAnim
+{
+    ANUBOO_BODY_ALONG_Y = 9,
+    ANUBOO_BODY_ALONG_X,
+    ANUBOO_BODY_CROSSWISE
+};
+
+/* Throws nothing and vanishes again. */
+#define ANUBOO_KEEP_BODY(body, steps)       \
+    {                                       \
+        obj_set_active(body, 0);            \
+        obj_set_visible(body, 0);           \
+        (steps)->now = anuboo_start_vanish; \
+    }
+
 /* Throws at the bro, unless they are no longer in front of it: then it vanishes again. The picture and the box of
  * what it throws depend on the way it flies. */
 void anuboo_throw(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
@@ -2622,7 +2638,6 @@ void anuboo_throw(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
     struct FieldObj *body = enemy->u.enemy.body;
     const struct AnubooParams *params = enemy->ai.rec;
     u16 speed;
-
     struct FieldObj *bro = enemy_target_bro(room);
     u8 facing = UDIV(enemy->dir, 2);
 
@@ -2635,9 +2650,7 @@ void anuboo_throw(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
     case DIR4_UP:
         if (bro->posY - enemy->posY >= -CELLS(1))
         {
-            obj_set_active(body, 0);
-            obj_set_visible(body, 0);
-            steps->now = anuboo_start_vanish;
+            ANUBOO_KEEP_BODY(body, steps);
             return;
         }
         obj_place(body, enemy->posX, enemy->posY, OBJ_Z(enemy) + PIXELS(20), 1, facing);
@@ -2645,9 +2658,7 @@ void anuboo_throw(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
     case DIR4_RIGHT:
         if (bro->posX - enemy->posX <= CELLS(1))
         {
-            obj_set_active(body, 0);
-            obj_set_visible(body, 0);
-            steps->now = anuboo_start_vanish;
+            ANUBOO_KEEP_BODY(body, steps);
             return;
         }
         obj_place(body, enemy->posX + PIXELS(10), enemy->posY, OBJ_Z(enemy) + PIXELS(20), facing, 0);
@@ -2655,9 +2666,7 @@ void anuboo_throw(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
     case DIR4_DOWN:
         if (bro->posY - enemy->posY <= CELLS(1))
         {
-            obj_set_active(body, 0);
-            obj_set_visible(body, 0);
-            steps->now = anuboo_start_vanish;
+            ANUBOO_KEEP_BODY(body, steps);
             return;
         }
         obj_place(body, enemy->posX, enemy->posY, OBJ_Z(enemy) + PIXELS(20), 1, 0);
@@ -2665,9 +2674,7 @@ void anuboo_throw(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
     case DIR4_LEFT:
         if (bro->posX - enemy->posX >= -CELLS(1))
         {
-            obj_set_active(body, 0);
-            obj_set_visible(body, 0);
-            steps->now = anuboo_start_vanish;
+            ANUBOO_KEEP_BODY(body, steps);
             return;
         }
         obj_place(body, enemy->posX - PIXELS(10), enemy->posY, OBJ_Z(enemy) + PIXELS(20), 1, 0);
@@ -2685,12 +2692,12 @@ void anuboo_throw(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
     {
         if (axis_length(body->speedX) >= axis_length(body->speedY))
         {
-            sprite_set_anim(body->sprite, 0xB, -1, NULL, 0);
+            sprite_set_anim(body->sprite, ANUBOO_BODY_CROSSWISE, -1, NULL, 0);
             body->sprite->oam.bits.flipX = (u32)body->speedX >> 31;
         }
         else
         {
-            sprite_set_anim(body->sprite, 9, -1, NULL, 0);
+            sprite_set_anim(body->sprite, ANUBOO_BODY_ALONG_Y, -1, NULL, 0);
             SET_BODY_BOX(body, 16, 6, 6);
         }
     }
@@ -2698,12 +2705,12 @@ void anuboo_throw(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
     {
         if (axis_length(body->speedX) <= axis_length(body->speedY))
         {
-            sprite_set_anim(body->sprite, 0xB, -1, NULL, 0);
+            sprite_set_anim(body->sprite, ANUBOO_BODY_CROSSWISE, -1, NULL, 0);
             body->sprite->oam.bits.flipX = (u32)~body->speedY >> 31;
         }
         else
         {
-            sprite_set_anim(body->sprite, 0xA, -1, NULL, 0);
+            sprite_set_anim(body->sprite, ANUBOO_BODY_ALONG_X, -1, NULL, 0);
             SET_BODY_BOX(body, 6, 6, 6);
         }
     }
@@ -2711,12 +2718,12 @@ void anuboo_throw(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
     {
         if (axis_length(body->speedX) >= axis_length(body->speedY))
         {
-            sprite_set_anim(body->sprite, 0xB, -1, NULL, 0);
+            sprite_set_anim(body->sprite, ANUBOO_BODY_CROSSWISE, -1, NULL, 0);
             body->sprite->oam.bits.flipX = (u32)~body->speedX >> 31;
         }
         else
         {
-            sprite_set_anim(body->sprite, 9, -1, NULL, 0);
+            sprite_set_anim(body->sprite, ANUBOO_BODY_ALONG_Y, -1, NULL, 0);
             SET_BODY_BOX(body, 16, 6, 6);
         }
     }
@@ -2724,12 +2731,12 @@ void anuboo_throw(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
     {
         if (axis_length(body->speedX) <= axis_length(body->speedY))
         {
-            sprite_set_anim(body->sprite, 0xB, -1, NULL, 0);
+            sprite_set_anim(body->sprite, ANUBOO_BODY_CROSSWISE, -1, NULL, 0);
             body->sprite->oam.bits.flipX = (u32)body->speedY >> 31;
         }
         else
         {
-            sprite_set_anim(body->sprite, 0xA, -1, NULL, 0);
+            sprite_set_anim(body->sprite, ANUBOO_BODY_ALONG_X, -1, NULL, 0);
             SET_BODY_BOX(body, 6, 6, 6);
         }
     }

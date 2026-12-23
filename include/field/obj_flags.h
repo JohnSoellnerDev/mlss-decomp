@@ -13,7 +13,7 @@ void obj_set_active(struct FieldObj *obj, u32 on);
 void obj_set_auto_priority(struct FieldObj *obj);
 void obj_set_priority(struct FieldObj *obj, u32 low, u32 high);
 void obj_set_table_sprite(struct FieldObj *obj, u8 tableIdx);
-void obj_override_table_sprite(struct FieldObj *obj, u8 idx);
+void obj_override_table_sprite(struct FieldObj *obj, u8 kindIndex);
 void obj_set_dir(struct FieldObj *obj, u8 dir);
 /* Old-style definition: callers pass the arguments as full words. */
 void obj_set_anim_speed(struct FieldObj *obj, s8 speed);
@@ -34,12 +34,12 @@ u8 obj_scale_x_tween_running(struct FieldObj *obj);
 /* Old-style definition: callers pass the arguments as full words. */
 u32 obj_tween_rotation(struct FieldObj *obj, u32 mode, s32 angleArg, s32 turn, s32 stepOrFramesArg);
 u8 obj_jump_running(struct FieldObj *obj);
-void obj_start_jump(struct FieldObj *obj, u32 mode, u32 value);
+void obj_start_jump(struct FieldObj *obj, u32 mode, u32 speedOrHeight);
 void obj_set_jump_gravity(struct FieldObj *obj, s32 gravity);
 u8 obj_move_running(struct FieldObj *obj);
 void obj_start_blink(struct FieldObj *obj, u32 blinkMode);
 s32 obj_compare_depth(struct FieldObj *a, struct FieldObj *b);
-void obj_update_depth(struct FieldObj *obj, struct FieldObj **list, u8 idx);
+void obj_update_depth(struct FieldObj *obj, struct FieldObj **list, u8 index);
 void obj_clear_contacts(struct FieldObj *obj);
 void obj_entry_activate(struct FieldObj *obj);
 void obj_entry_release(struct FieldObj *obj);

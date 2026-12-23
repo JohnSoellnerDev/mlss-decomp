@@ -375,14 +375,14 @@ void enemy_accel_move_step(struct FieldObj *enemy)
 #define HIT_BOX_RELATIVE 2 /* to the object's position */
 
 /* An edge of a hit box record in pixels */
-static inline s32 hit_box_edge(s32 value, s16 *record)
+static inline s32 hit_box_edge(s32 stored, s16 *record)
 {
     s32 inTiles = (u8)*record & HIT_BOX_IN_TILES;
     s32 edge;
 
     if (inTiles)
-        value <<= 4;
-    edge = value;
+        stored <<= 4;
+    edge = stored;
     if (inTiles)
         edge += 8;
     return edge;
@@ -642,9 +642,9 @@ void enemy_load_area(struct FieldObj *enemy, s16 index)
 }
 
 /* Takes one off a counter and returns it. */
-static inline u16 count_down(u16 c)
+static inline u16 count_down(u16 count)
 {
-    return ((c << 16) + 0xFFFF0000u) >> 16;
+    return ((count << 16) + 0xFFFF0000u) >> 16;
 }
 
 /* Loads the enemy's path from its sensor: mode, flag, number of points and the points. */
@@ -4990,9 +4990,9 @@ static inline u8 facing_offset(struct FieldObj *enemy, s32 *dx, s32 *dy, s32 ste
     return 0xFF;
 }
 
-static inline u8 active_bro(struct Room *room, u8 *idx)
+static inline u8 active_bro(struct Room *room, u8 *broIndex)
 {
-    return room_find_able_bro(room, idx);
+    return room_find_able_bro(room, broIndex);
 }
 
 void lakipea_throw_sharpea(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
@@ -5194,21 +5194,21 @@ void lakipea_follow_bro(struct Room *room, struct FieldObj *enemy, struct EnemyS
     struct FieldObjAi *ai = &enemy->ai;
     const struct LakipeaParams *params = enemy->ai.rec;
     const struct LakipeaSensor *sensor = enemy->ai.sensor;
-    u8 idx;
+    u8 index;
     struct FieldObj *bro;
     s16 box[BOX_SIZE];
 
-    if (room_find_able_bro(room, &idx))
+    if (room_find_able_bro(room, &index))
     {
-        bro = room_entry(room, idx);
+        bro = room_entry(room, index);
     }
     else
     {
         bro = room_entry(room, room->playerSteers);
     }
-    for (idx = 0; idx < sensor->barrierCount; idx++)
+    for (index = 0; index < sensor->barrierCount; index++)
     {
-        enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, OFFSET_OF(struct LakipeaSensor, barriers[idx]));
+        enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, OFFSET_OF(struct LakipeaSensor, barriers[index]));
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
             return;

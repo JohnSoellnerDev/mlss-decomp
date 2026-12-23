@@ -1190,7 +1190,7 @@ void field_map_draw_wrapped_row(struct FieldMap *map, u16 layer, u16 col, u16 ro
 {
     u16 stride;
     u16 i;
-    u16 n;
+    u16 size;
     s16 y;
 
     map->bgDirty = 1;
@@ -1199,8 +1199,8 @@ void field_map_draw_wrapped_row(struct FieldMap *map, u16 layer, u16 col, u16 ro
     stride = map->stride[layer];
     if ((s16)row < 0)
     {
-        n = map->mapRows[layer];
-        y = n + row;
+        size = map->mapRows[layer];
+        y = size + row;
     }
     else
     {
@@ -1210,19 +1210,19 @@ void field_map_draw_wrapped_row(struct FieldMap *map, u16 layer, u16 col, u16 ro
     }
     if ((s16)col < 0)
     {
-        n = map->mapCols[layer];
-        col = n + col;
+        size = map->mapCols[layer];
+        col = size + col;
     }
     else if ((s16)col >= map->mapCols[layer])
         col -= map->mapCols[layer];
     for (i = 0; i < 18; i++)
     {
-        s32 dy = dstRow << 16;
-        s32 off = stride * y;
+        s32 dstRowWord = dstRow << 16;
+        s32 rowStart = stride * y;
         s16 x = (s16)(i + col) % map->mapCols[layer];
         /* This call passes the screen position as full words. */
         ((void (*)(struct FieldMap *, u32, s32, s32, u16))field_map_draw_metatile)(
-            map, layer, (s16)(i + dstCol), dy >> 16, map->tilemap[(layer << 11) + off + x]);
+            map, layer, (s16)(i + dstCol), dstRowWord >> 16, map->tilemap[(layer << 11) + rowStart + x]);
     }
 }
 
@@ -1642,9 +1642,9 @@ u8 area_get_layout(u32 unused, u16 areaIdx)
 }
 
 /* The area number of an entry, with the same trap. */
-u8 area_get_area(u32 unused, u16 idx)
+u8 area_get_area(u32 unused, u16 index)
 {
-    return gAreaEntryTable[idx].area;
+    return gAreaEntryTable[index].area;
 }
 
 /* Makes an area the current one. */
@@ -1752,9 +1752,9 @@ void field_map_get_layer_size(struct FieldMap *map, u16 layer, u16 *width, u16 *
 }
 
 /* The collision tile with number idx. */
-struct MapTile *field_map_get_grid_tile(struct FieldMap *map, u8 idx)
+struct MapTile *field_map_get_grid_tile(struct FieldMap *map, u8 index)
 {
-    return &map->gridTiles[idx];
+    return &map->gridTiles[index];
 }
 
 /* The collision tile at (x, y) in metatiles; gMapTileOutside beyond the edges of the map. */
@@ -2173,24 +2173,24 @@ void battle_bg_put_rect(struct BattleMap *const map, u16 layer, u16 *rect)
 {
     u32 x = rect[0] >> 8;
     u32 y = rect[0] & 0xFF;
-    u32 w = rect[1] >> 8;
-    u32 h = rect[1] & 0xFF;
-    u16 k = 2;
-    u8 i;
-    u8 j;
+    u32 cols = rect[1] >> 8;
+    u32 rows = rect[1] & 0xFF;
+    u16 pos = 2;
+    u8 row;
+    u8 col;
 
-    for (i = 0; i < h; i++)
+    for (row = 0; row < rows; row++)
     {
-        u16 off = x + ((layer << 9) + ((y + i) << 5));
+        u16 rowStart = x + ((layer << 9) + ((y + row) << 5));
 
-        for (j = 0; j < w; j++)
+        for (col = 0; col < cols; col++)
         {
-            if (rect[k] != 0)
+            if (rect[pos] != 0)
             {
-                map->tilemap[off + j] = rect[k];
-                battle_bg_draw_metatile(map, layer, x + j, y + i, map->tilemap[off + j]);
+                map->tilemap[rowStart + col] = rect[pos];
+                battle_bg_draw_metatile(map, layer, x + col, y + row, map->tilemap[rowStart + col]);
             }
-            k++;
+            pos++;
         }
     }
 }
@@ -2497,29 +2497,29 @@ void field_map_put_rect(struct FieldMap *map, u16 layer, u16 *rect)
 {
     u16 x = rect[0] >> 8;
     u16 y = rect[0] & 0xFF;
-    u16 w = rect[1] >> 8;
-    u16 h = rect[1] & 0xFF;
-    s16 by = map->scrollY[layer] >> 4;
-    s16 bx = map->scrollX[layer] >> 4;
-    u16 k = 2;
-    u8 i;
-    u8 j;
-    for (i = 0; i < h; i++)
+    u16 cols = rect[1] >> 8;
+    u16 rows = rect[1] & 0xFF;
+    s16 topRow = map->scrollY[layer] >> 4;
+    s16 leftCol = map->scrollX[layer] >> 4;
+    u16 pos = 2;
+    u8 row;
+    u8 col;
+    for (row = 0; row < rows; row++)
     {
-        u16 off = x + ((layer << 11) + ((y + i) * map->stride[layer]));
-        for (j = 0; j < w; j++)
+        u16 rowStart = x + ((layer << 11) + ((y + row) * map->stride[layer]));
+        for (col = 0; col < cols; col++)
         {
-            u16 tile = rect[k];
+            u16 tile = rect[pos];
             if (tile != 0)
             {
-                map->tilemap[off + j] = tile;
-                if (map->tilemap[off + j] != 0 && (y + i) >= (by - 1) && (y + i) <= (by + 11) &&
-                    (x + j) >= (bx - 1) && (x + j) <= (bx + 16))
+                map->tilemap[rowStart + col] = tile;
+                if (map->tilemap[rowStart + col] != 0 && (y + row) >= (topRow - 1) &&
+                    (y + row) <= (topRow + 11) && (x + col) >= (leftCol - 1) && (x + col) <= (leftCol + 16))
                 {
-                    field_map_draw_metatile(map, layer, x + j, y + i, map->tilemap[off + j]);
+                    field_map_draw_metatile(map, layer, x + col, y + row, map->tilemap[rowStart + col]);
                 }
             }
-            k++;
+            pos++;
         }
     }
 }

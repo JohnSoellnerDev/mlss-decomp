@@ -100,9 +100,9 @@ void obj_set_table_sprite(struct FieldObj *obj, u8 tableIdx)
 }
 
 /* Shows sprite idx of the object's table for a while; obj_undo_override_0 undoes it. */
-void obj_override_table_sprite(struct FieldObj *obj, u8 idx)
+void obj_override_table_sprite(struct FieldObj *obj, u8 kindIndex)
 {
-    u16 newId = obj->spriteKinds[idx];
+    u16 newId = obj->spriteKinds[kindIndex];
 
     obj->nextSpriteKind = obj->spriteKind;
     obj->spriteKind = newId;
@@ -240,14 +240,14 @@ u8 obj_jump_running(struct FieldObj *obj)
 }
 
 /* Starts a jump with the launch speed `value` (mode 0) or `value` pixels high. */
-void obj_start_jump(struct FieldObj *obj, u32 mode, u32 value)
+void obj_start_jump(struct FieldObj *obj, u32 mode, u32 speedOrHeight)
 {
     s32 speed = obj->moveSpeed;
 
     if (mode == 0)
-        obj_jump_at_speed(obj, value, -1, -1);
+        obj_jump_at_speed(obj, speedOrHeight, -1, -1);
     else
-        obj_jump_to_height(obj, value, -1, -1);
+        obj_jump_to_height(obj, speedOrHeight, -1, -1);
     obj->moveSpeed = speed;
     obj->moveHeld = 1;
 }
@@ -288,12 +288,12 @@ s32 obj_compare_depth(struct FieldObj *a, struct FieldObj *b)
 
 /* Lets the object settle on the floor and works out its height in the draw order. One that is linked to
  * another counts as standing on it until it is above that one's top. */
-void obj_update_depth(struct FieldObj *obj, struct FieldObj **list, u8 idx)
+void obj_update_depth(struct FieldObj *obj, struct FieldObj **list, u8 index)
 {
     struct FieldObj *carrier;
     s32 depth;
 
-    OBJ_CALL(obj, settleOnTiles, idx);
+    OBJ_CALL(obj, settleOnTiles, index);
     carrier = NULL;
     if (obj->linkIndex != -1)
     {
