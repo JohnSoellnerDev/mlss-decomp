@@ -9,11 +9,13 @@ struct MbActor;
 struct MbBattleResult;
 struct MbStageTitle;
 
+#define EXTRA_LIFE_SCORE 20000
+
 /* The running game (gMb.game): score, lives and the routines that differ between the kinds of game */
 struct MbGame
 {
     /* 00 */ u32 scores[4];
-    /* 10 */ u32 bonusScores[4];
+    /* 10 */ u32 scoreToLife[4]; /* points until the extra life; below 0: he has got it */
     /* 20 */ u16 timer;
     /* 22 */ u16 song;
     /* 24 */ u16 bonusTime; /* frames that are left in a bonus stage */

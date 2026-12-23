@@ -142,7 +142,7 @@ void mb_fireball_check_bump(struct MbActor *actor)
 
     if (CELL_IS_BUMP(cell))
     {
-        actor->work.fireball->player = mb_slot_kind_at(x, y);
+        actor->work.fireball->player = mb_bumped_floor_player(x, y);
         mb_fireball_on_bump(actor);
         m4a_song_start(69);
     }
@@ -164,7 +164,7 @@ void mb_fireball_setup(struct MbActor *actor)
 {
     if (gMbGameKind == GAME_CLASSIC && gMb.game->targetsLeft == 0)
     {
-        mb_slot_reset_one(actor);
+        mb_actor_remove(actor);
         return;
     }
     if (!actor->work.fireball)
@@ -312,7 +312,7 @@ void mb_fireball_vanish(struct MbActor *actor)
             if (actor->work.fireball->kind == FIREBALL_GREEN)
             {
                 mb_fireball_schedule_next(actor);
-                mb_slot_reset_one(actor);
+                mb_actor_remove(actor);
             }
             else
             {
@@ -343,7 +343,7 @@ void mb_fireball_die(struct MbActor *actor)
             if (actor->work.fireball->kind == FIREBALL_GREEN)
             {
                 mb_fireball_schedule_next(actor);
-                mb_slot_reset_one(actor);
+                mb_actor_remove(actor);
             }
             else
             {
@@ -482,7 +482,7 @@ u8 mb_fireball_spawn_at(u8 kind, struct MbPlayer *player)
     {
         y = 272 << 8;
     }
-    slot = mb_slot_alloc(ACTOR_FIREBALL, x, y);
+    slot = mb_actor_spawn(ACTOR_FIREBALL, x, y);
     if (slot == NO_ACTOR)
         return 0;
     gMb.actors[slot]->tile = kind;

@@ -145,7 +145,7 @@ void mb_battle_load(void)
         mb_player_show_coins(player);
     }
     mb_init_actors();
-    mb_effect_pool_init();
+    mb_effects_init();
     mb_spawn_init(scene->spawns);
     mb_spawn_set_fireball_timers();
     field->redTarget = 0;
@@ -154,7 +154,7 @@ void mb_battle_load(void)
     mb_spawn_icicles();
     if (sceneNumber == SCENE_BOWSER_1 || sceneNumber == SCENE_BOWSER_2 || sceneNumber == SCENE_BOWSER_3)
     {
-        i = mb_slot_alloc(ACTOR_BOWSER, 0, 0);
+        i = mb_actor_spawn(ACTOR_BOWSER, 0, 0);
         mb_mover_draw_figure(gMb.actors[i]);
     }
     gMb.game->frozen = TRUE;
@@ -255,7 +255,7 @@ void mb_battle_next_round(void)
                 gMb.game->sceneNumber = 8;
         }
         CpuFastFill(0, BG_TILES(0, 7), 0x20);
-        mb_slot_reset_all();
+        mb_actors_remove_all();
     }
     else
     {

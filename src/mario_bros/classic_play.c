@@ -211,7 +211,7 @@ void mb_classic_load(void)
     gMb.game->redrawPanel = TRUE;
     mb_redraw_panel();
     mb_init_actors();
-    mb_effect_pool_init();
+    mb_effects_init();
     mb_spawn_init(scene->spawns);
     mb_spawn_set_fireball_timers();
     field->redTarget = 0;
@@ -421,7 +421,7 @@ void mb_classic_play(void)
     }
     if (gMb.pause == PAUSE_OFF)
     {
-        mb_effect_update_all();
+        mb_effects_update();
         mb_figures_frame();
         mb_update_actors();
     }
@@ -662,7 +662,7 @@ void mb_classic_play_on(void)
             if (gMb.game->playersOver & gFigureMaskTable[i])
                 mb_draw_game_over(player);
         }
-        mb_effect_update_all();
+        mb_effects_update();
         mb_figures_frame();
         mb_update_actors();
     }

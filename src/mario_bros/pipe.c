@@ -80,7 +80,7 @@ u8 mb_pipe_open_upper(struct MbActor *actor)
     s32 x = actor->x;
     s32 y = actor->y;
     u8 right = actor->goesRight;
-    u16 slot = mb_slot_alloc(ACTOR_PIPE, x & ~0xFFF, y & ~0xFFF);
+    u16 slot = mb_actor_spawn(ACTOR_PIPE, x & ~0xFFF, y & ~0xFFF);
     u16 i;
     s32 speed;
     s32 way;
@@ -91,7 +91,7 @@ u8 mb_pipe_open_upper(struct MbActor *actor)
     {
         if (slot != i && gMb.actorKinds[i] == ACTOR_PIPE && gMb.actors[i]->goesRight != right)
         {
-            mb_slot_reset_one(gMb.actors[slot]);
+            mb_actor_remove(gMb.actors[slot]);
             return FALSE;
         }
     }
@@ -118,7 +118,7 @@ u8 mb_pipe_open_upper(struct MbActor *actor)
 void mb_pipe_open_lower(struct MbActor *actor)
 {
     u8 right = actor->goesRight;
-    u16 slot = mb_slot_alloc(ACTOR_PIPE, 0, 0);
+    u16 slot = mb_actor_spawn(ACTOR_PIPE, 0, 0);
     u16 i;
     s32 speed;
     s32 way;
@@ -132,7 +132,7 @@ void mb_pipe_open_lower(struct MbActor *actor)
             struct MbActor *other = gMb.actors[i];
 
             if (other->tile == PIPE_LOWER && other->goesRight == right)
-                mb_slot_reset_one(other);
+                mb_actor_remove(other);
         }
     }
     gMb.actors[slot]->goesRight = right;
@@ -202,7 +202,7 @@ void mb_pipe_rest(struct MbActor *pipe)
 
     timer++;
     if (timer >= 64)
-        mb_slot_reset_one(pipe);
+        mb_actor_remove(pipe);
     else
         pipe->timer = timer;
 }

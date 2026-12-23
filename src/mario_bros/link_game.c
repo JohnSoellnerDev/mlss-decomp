@@ -262,7 +262,7 @@ void mb_link_classic_loop(void)
                     for (i = 0; i < PLAYER_COUNT; i++)
                     {
                         gMb.game->scores[i] = 0;
-                        gMb.game->bonusScores[i] = 20000;
+                        gMb.game->scoreToLife[i] = EXTRA_LIFE_SCORE;
                         gMb.game->lives[i] = 3;
                         gMb.game->continueQueue[i] = 0;
                     }

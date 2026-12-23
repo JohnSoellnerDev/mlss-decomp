@@ -293,23 +293,23 @@
 08F5ECF4 mb_actor_draw_tall thumb
 08F5ED40 mb_sprite_add_list thumb
 08F5EEC0 mb_sprite_add_affine thumb
-08F5EFD8 mb_slot_alloc thumb
-08F5F060 mb_slot_reset_one thumb
-08F5F0B0 mb_slot_reset_all thumb
-08F5F0F0 mb_slot_pool_free thumb
-08F5F148 mb_effect_alloc thumb
-08F5F1C8 mb_effect_reset thumb
-08F5F1FC mb_effect_pool_free thumb
-08F5F23C mb_slot_find_key thumb
-08F5F274 mb_actor_slide_y thumb
-08F5F314 mb_block_place thumb
-08F5F3C8 mb_obj_integrate thumb
-08F5F3E4 mb_rec_hit_test thumb
+08F5EFD8 mb_actor_spawn thumb
+08F5F060 mb_actor_remove thumb
+08F5F0B0 mb_actors_remove_all thumb
+08F5F0F0 mb_actors_free thumb
+08F5F148 mb_effect_spawn thumb
+08F5F1C8 mb_effect_remove thumb
+08F5F1FC mb_effects_free thumb
+08F5F23C mb_actor_find_kind thumb
+08F5F274 mb_actor_lift_out thumb
+08F5F314 mb_cell_set_block thumb
+08F5F3C8 mb_actor_move thumb
+08F5F3E4 mb_actor_find_player thumb
 08F5F4BC mb_add_score thumb
-08F5F5C0 mb_slot_find_enemy thumb
-08F5F73C mb_slot_kind_at thumb
-08F5F778 mb_effect_pool_init thumb
-08F5F7C4 mb_effect_update_all thumb
+08F5F5C0 mb_bumped_floor_find thumb
+08F5F73C mb_bumped_floor_player thumb
+08F5F778 mb_effects_init thumb
+08F5F7C4 mb_effects_update thumb
 08F5F800 mb_egg_spawn thumb
 08F5F8A4 mb_egg_carried thumb
 08F5F910 mb_egg_find_player thumb
@@ -920,7 +920,8 @@
 08F9FDD8 gCoinStateTable data size=1C
 08F9FDF4 gCoinAnimationTable data size=1C
 08F9FE10 gScorePointsTable data size=28
-08F9FE5C gEffectHandlerTable data size=3C
+08F9FE38 gEffectTemplate data size=24
+08F9FE5C gEffectHandlerTable data size=1C
 08F9FE98 gEggStateTable data size=C
 08F9FEA4 gFlyGravity data size=C
 08F9FEB0 gFlySpeed data size=18

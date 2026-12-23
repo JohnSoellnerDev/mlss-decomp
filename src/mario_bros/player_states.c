@@ -720,7 +720,7 @@ void mb_player_state_drop(struct MbPlayer *player)
         u16 index;
 
         m4a_song_start(SONG_SPLASH);
-        index = mb_effect_alloc(EFFECT_SPLASH, player->x, 200 << 8);
+        index = mb_effect_spawn(EFFECT_SPLASH, player->x, 200 << 8);
         if (index != NO_EFFECT)
             gMb.effects[index]->noCoin = TRUE;
         player->stateTimer = 100;
@@ -1232,7 +1232,7 @@ void mb_player_state_continue(struct MbPlayer *player)
         gMb.game->scores[id] = 0;
         gMb.game->redrawPanel = TRUE;
         gMb.game->lives[id] = 3;
-        gMb.game->bonusScores[id] = 20000;
+        gMb.game->scoreToLife[id] = EXTRA_LIFE_SCORE;
         gMb.game->credits--;
         if (gMb.game->playersOver == 0)
             gMb.phase = CLASSIC_PLAY;
@@ -1309,7 +1309,7 @@ void mb_player_state_over(struct MbPlayer *player)
             {
                 gMb.game->wins[i] = 0;
                 gMb.game->scores[i] = 0;
-                gMb.game->bonusScores[i] = 20000;
+                gMb.game->scoreToLife[i] = EXTRA_LIFE_SCORE;
                 gMb.game->lives[i] = 3;
                 gMb.game->continueQueue[i] = 0;
             }

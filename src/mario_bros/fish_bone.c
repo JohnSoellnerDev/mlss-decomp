@@ -12,7 +12,7 @@
 u16 mb_fish_bone_spawn(struct MbPlayer *player)
 {
     s16 x = (player->x >> 8) + player->boxX - 8;
-    u16 slot = mb_slot_alloc(ACTOR_FISH_BONE, x << 8, 0);
+    u16 slot = mb_actor_spawn(ACTOR_FISH_BONE, x << 8, 0);
     struct MbActor *actor;
 
     if (slot == NO_ACTOR)
@@ -59,7 +59,7 @@ void mb_fish_bone_fall(struct MbActor *actor)
 
     if (!gMb.game->frozen)
     {
-        mb_obj_integrate(actor);
+        mb_actor_move(actor);
         if (vy < 0x500)
             vy += 0x40;
         actor->vy = vy;
@@ -67,7 +67,7 @@ void mb_fish_bone_fall(struct MbActor *actor)
     if (actor->y < 512 << 8)
         mb_actor_draw(actor);
     else
-        mb_slot_reset_one(actor);
+        mb_actor_remove(actor);
 }
 
 void mb_fish_bone_update(struct MbActor *actor)

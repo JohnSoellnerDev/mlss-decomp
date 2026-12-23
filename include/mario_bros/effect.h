@@ -11,7 +11,7 @@ enum MbEffectKind
     EFFECT_POINTS = 3
 };
 
-#define NO_EFFECT 0xFFFF /* mb_effect_alloc: all are in use */
+#define NO_EFFECT 0xFFFF /* mb_effect_spawn: all are in use */
 
 /* A cloud of dust, a splash, points that rise (gMb.effects) */
 struct MbEffect
@@ -32,5 +32,10 @@ struct MbEffect
     /* 1C */ u16 timer;
     /* 20 */ void *work;
 };
+
+typedef void MbEffectFn(struct MbEffect *effect);
+
+extern const struct MbEffect gEffectTemplate;
+extern MbEffectFn *const gEffectHandlerTable[7];
 
 #endif /* GUARD_MARIO_BROS_EFFECT_H */

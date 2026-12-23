@@ -227,13 +227,13 @@ void mb_can_give_coin_egg(struct MbActor *actor, struct MbPlayer *player)
 void mb_can_give_star_egg(struct MbActor *actor, struct MbPlayer *player)
 {
     u16 star;
-    u16 refused = mb_slot_find_key(ACTOR_BOWSER);
+    u16 refused = mb_actor_find_kind(ACTOR_BOWSER);
     u8 i;
 
     refused++; /* 0: there is no such actor */
     for (i = 0; i <= gMb.game->playerMax; i++)
         refused |= gMb.players[i]->starTimer;
-    star = mb_slot_find_key(ACTOR_STAR);
+    star = mb_actor_find_kind(ACTOR_STAR);
     star++;
     if (refused | star)
     {
@@ -285,7 +285,7 @@ void mb_can_give_pow(struct MbActor *actor, struct MbPlayer *player)
 /* CAN_SHELL: only one at a time, otherwise a POW block */
 void mb_can_give_shell(struct MbActor *actor, struct MbPlayer *player)
 {
-    u16 shell = mb_slot_find_key(ACTOR_SHELL);
+    u16 shell = mb_actor_find_kind(ACTOR_SHELL);
 
     shell++; /* 0: there is no such actor */
     if (shell)

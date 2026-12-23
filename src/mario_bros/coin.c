@@ -124,7 +124,7 @@ void mb_coin_setup(struct MbActor *actor)
 
     if (gMbGameKind == GAME_CLASSIC && gMb.game->targetsLeft == 0)
     {
-        mb_slot_reset_one(actor);
+        mb_actor_remove(actor);
         return;
     }
     mb_enemy_set_spawn_pos(actor);
@@ -252,7 +252,7 @@ void mb_coin_enter_pipe(struct MbActor *actor)
 {
     if (mb_enemy_enter_pipe(actor) == TRUE)
     {
-        mb_slot_reset_one(actor);
+        mb_actor_remove(actor);
         if (gMbGameKind == GAME_BATTLE && gMb.actorsOut != 0)
             gMb.actorsOut--;
     }
@@ -326,7 +326,7 @@ void mb_coin_taken(struct MbActor *actor)
             {
                 if (gMb.game->targetsLeft == 0)
                 {
-                    mb_slot_reset_one(actor);
+                    mb_actor_remove(actor);
                     return;
                 }
             }
@@ -339,7 +339,7 @@ void mb_coin_taken(struct MbActor *actor)
         {
             if (gMb.game->targetsLeft != 0 && actor->anger == 0 && gMbGameKind == GAME_CLASSIC)
                 mb_show_points(actor->x, actor->y, POINTS_800, actor->work.coin->player);
-            mb_slot_reset_one(actor);
+            mb_actor_remove(actor);
             if (gMbGameKind == GAME_BATTLE && gMb.actorsOut != 0)
                 gMb.actorsOut--;
             return;
@@ -421,7 +421,7 @@ void mb_coin_update(struct MbActor *actor)
 /* A coin comes out of a broken egg. */
 void mb_coin_spawn(s32 x, s32 y, u8 toRight)
 {
-    u16 index = mb_slot_alloc(ACTOR_COIN, x, y);
+    u16 index = mb_actor_spawn(ACTOR_COIN, x, y);
 
     if (index != NO_ACTOR)
     {
@@ -453,7 +453,7 @@ void mb_coin_spawn(s32 x, s32 y, u8 toRight)
 /* A player takes a coin that lies on the field: only the coin that jumps up. */
 void mb_coin_spawn_taken(s32 x, s32 y, struct MbPlayer *player)
 {
-    u16 index = mb_slot_alloc(ACTOR_COIN, x, y);
+    u16 index = mb_actor_spawn(ACTOR_COIN, x, y);
 
     if (index != NO_ACTOR)
     {

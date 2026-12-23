@@ -5,7 +5,7 @@
 #include "mario_bros/fireball.h"
 #include "mario_bros/main.h"
 
-/* mb_slot_alloc returns 0xFFFF when there is no room, so this never happens. */
+/* mb_actor_spawn returns 0xFFFF when there is no room, so this never happens. */
 #define NO_ROOM 0xFF
 
 void mb_spawn_init(const struct MbSpawnList *spawns)
@@ -42,7 +42,7 @@ void mb_spawn_enemies(void)
 
     if (time == field->nextRight.time && field->nextRight.kind != ACTOR_NONE)
     {
-        index = mb_slot_alloc(field->nextRight.kind, 0, 0);
+        index = mb_actor_spawn(field->nextRight.kind, 0, 0);
         if (index == NO_ROOM)
             return;
         gMb.actors[index]->goesRight = 1;
@@ -60,7 +60,7 @@ void mb_spawn_enemies(void)
     }
     if (time == field->nextLeft.time && field->nextLeft.kind != ACTOR_NONE)
     {
-        index = mb_slot_alloc(field->nextLeft.kind, 0, 0);
+        index = mb_actor_spawn(field->nextLeft.kind, 0, 0);
         if (index == NO_ROOM)
             return;
         gMb.actors[index]->goesRight = 0;
@@ -195,7 +195,7 @@ void mb_spawn_icicles(void)
         if (count > 4)
             count = 4;
         for (i = 0; i < count; i++)
-            mb_slot_alloc(ACTOR_ICICLE, 0, 0);
+            mb_actor_spawn(ACTOR_ICICLE, 0, 0);
     }
 }
 
@@ -203,7 +203,7 @@ void mb_spawn_icicles(void)
 void mb_spawn_freezie(void)
 {
     struct MbField *field = &gMb.scene->field;
-    u16 index = mb_slot_alloc(ACTOR_FREEZIE, 0, 0);
+    u16 index = mb_actor_spawn(ACTOR_FREEZIE, 0, 0);
 
     if (index != NO_ROOM)
     {

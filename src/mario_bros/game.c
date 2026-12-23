@@ -16,8 +16,6 @@
 #define LAST_SCENE 23
 #define FIRST_REPEATED_SCENE 17 /* follows the last one */
 
-#define FIRST_BONUS_SCORE 20000 /* the score for the first extra life */
-
 /* The game is over: the screen fades out, then the title screen follows. */
 void mb_classic_end(void)
 {
@@ -50,7 +48,7 @@ void mb_classic_next_stage(void)
         if (sceneNumber > LAST_SCENE)
             sceneNumber = FIRST_REPEATED_SCENE;
         gMb.game->sceneNumber = sceneNumber;
-        mb_slot_reset_all();
+        mb_actors_remove_all();
     }
     else
     {
@@ -136,7 +134,7 @@ void mb_game_init(void)
     for (i = 0; i < PLAYER_COUNT; i++)
     {
         gMb.game->scores[i] = 0;
-        gMb.game->bonusScores[i] = FIRST_BONUS_SCORE;
+        gMb.game->scoreToLife[i] = EXTRA_LIFE_SCORE;
     }
     gMb.vblankCallback = 1;
 }
@@ -145,8 +143,8 @@ void mb_game_init(void)
  * addresses is not part of the block. */
 void mb_game_free(void)
 {
-    mb_effect_pool_free();
-    mb_slot_pool_free();
+    mb_effects_free();
+    mb_actors_free();
     mb_players_free();
     mb_free_cell_grid();
     if (gMb.scene != NULL)

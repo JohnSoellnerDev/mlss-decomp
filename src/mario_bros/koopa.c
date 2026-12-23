@@ -152,7 +152,7 @@ void mb_koopa_land(struct MbActor *actor)
         actor->inAir = 1;
         return;
     }
-    mb_actor_slide_y(actor, x, y, cell);
+    mb_actor_lift_out(actor, x, y, cell);
     actor->inAir = 0;
     actor->vy = 0;
 }

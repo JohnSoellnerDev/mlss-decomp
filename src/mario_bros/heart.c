@@ -22,7 +22,7 @@ void mb_heart_spawn(s32 x, s32 y)
     struct MbHeartWork *work;
 
     x += 8 << 8;
-    slot = mb_slot_alloc(ACTOR_HEART, x, y);
+    slot = mb_actor_spawn(ACTOR_HEART, x, y);
     if (slot == NO_ACTOR)
         return;
     actor = gMb.actors[slot];
@@ -57,7 +57,7 @@ void mb_heart_update(struct MbActor *actor)
     {
         s32 vx;
 
-        mb_obj_integrate(actor);
+        mb_actor_move(actor);
         vx = actor->vx;
         if (swingsLeft)
         {
@@ -80,7 +80,7 @@ void mb_heart_update(struct MbActor *actor)
         actor->hFlip = swingsLeft;
         actor->vx = vx;
     }
-    player = mb_rec_hit_test(actor);
+    player = mb_actor_find_player(actor);
     if (player && player->size != SIZE_OUT)
     {
         if (player->size <= SIZE_SMALL)
@@ -97,7 +97,7 @@ void mb_heart_update(struct MbActor *actor)
         }
         player->size = SIZE_SUPER;
         mb_player_show_coins(player);
-        mb_slot_reset_one(actor);
+        mb_actor_remove(actor);
         return;
     }
     if (!gMb.game->frozen)
@@ -142,6 +142,6 @@ void mb_heart_update(struct MbActor *actor)
     }
     else
     {
-        mb_slot_reset_one(actor);
+        mb_actor_remove(actor);
     }
 }

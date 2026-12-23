@@ -196,7 +196,7 @@ void mb_spiny_land(struct MbActor *actor)
         actor->inAir = 1;
         return;
     }
-    if (mb_actor_slide_y(actor, x, y, cell) == 1)
+    if (mb_actor_lift_out(actor, x, y, cell) == 1)
     {
         actor->inAir = 1;
         return;

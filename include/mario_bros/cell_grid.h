@@ -49,6 +49,11 @@ enum MbCell
      (cell) == CELL_POW_HIT_ONCE + 3 || (cell) == CELL_POW_HIT_TWICE + 2 ||                   \
      (cell) == CELL_POW_HIT_TWICE + 3)
 
+/* The tilemap of the field: 64 x 64 tiles in four blocks */
+#define FIELD_MAP_OFFSET 0x9000 /* in VRAM */
+#define FIELD_MAP_BLOCK_RIGHT 0x800
+#define FIELD_MAP_BLOCK_DOWN 0x1000
+
 /* A second form of the grid with rows of 32 */
 #define CELL32_COLUMNS 32
 

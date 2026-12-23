@@ -80,7 +80,8 @@ s32 mb_wrap_x(s32 x, s32 vx)
 /* Points for the player who has hit the floor below it */
 void mb_enemy_give_points(struct MbActor *actor, u8 points)
 {
-    u8 player = mb_slot_kind_at((actor->x >> 8) + actor->boxX, (actor->y >> 8) + actor->boxY + actor->boxH);
+    u8 player =
+        mb_bumped_floor_player((actor->x >> 8) + actor->boxX, (actor->y >> 8) + actor->boxY + actor->boxH);
 
     if (player != NO_PLAYER)
         mb_add_score(player, points);
@@ -95,17 +96,17 @@ void mb_show_points(s32 x, s32 y, u16 points, u8 player)
         return;
     if (points != POINTS_1UP)
     {
-        index = mb_effect_alloc(EFFECT_POINTS, x, y);
+        index = mb_effect_spawn(EFFECT_POINTS, x, y);
         if (index != NO_EFFECT)
             gMb.effects[index]->tile = points;
     }
     else
     {
-        index = mb_effect_alloc(EFFECT_POINTS, x, y - (16 << 8));
+        index = mb_effect_spawn(EFFECT_POINTS, x, y - (16 << 8));
         if (index != NO_EFFECT)
             gMb.effects[index]->tile = points;
         m4a_song_start(205);
-        index = mb_effect_alloc(EFFECT_POINTS, x, y);
+        index = mb_effect_spawn(EFFECT_POINTS, x, y);
         if (index != NO_EFFECT)
             gMb.effects[index]->tile = POINTS_3200;
     }
@@ -114,7 +115,7 @@ void mb_show_points(s32 x, s32 y, u16 points, u8 player)
 /* It has fallen into the water. */
 void mb_enemy_splash(struct MbActor *actor)
 {
-    u16 index = mb_effect_alloc(EFFECT_SPLASH, actor->x, 0);
+    u16 index = mb_effect_spawn(EFFECT_SPLASH, actor->x, 0);
 
     if (index != NO_EFFECT)
         gMb.effects[index]->fromRight = actor->fromRight;
@@ -386,7 +387,7 @@ void mb_actor_fall_out(struct MbActor *actor, u8 nextState)
         m4a_song_start(27);
         if (gMbGameKind == GAME_CLASSIC)
         {
-            mb_slot_reset_one(actor);
+            mb_actor_remove(actor);
         }
         else
         {

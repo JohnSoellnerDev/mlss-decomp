@@ -10,9 +10,6 @@
 #include "mario_bros/main.h"
 #include "mario_bros/player_collision.h"
 
-#define FIELD_MAP_BLOCK_RIGHT 0x800 /* the tilemap of the field: 64 x 64 tiles in four blocks */
-#define FIELD_MAP_BLOCK_DOWN 0x1000
-
 /* MbActor.state: columns that are missing because the floor ends there */
 #define BUMP_NO_LEFT 1
 #define BUMP_NO_RIGHT 2
@@ -32,8 +29,8 @@ void mb_floor_bump(u8 cell, struct MbPlayer *player)
             u16 index;
 
             player->bumped = TRUE;
-            index = mb_slot_alloc(ACTOR_BUMPED_FLOOR, player->x & ~0x7FF,
-                                  (player->y + (boxY << 8) - (boxH << 8)) & ~0x7FF);
+            index = mb_actor_spawn(ACTOR_BUMPED_FLOOR, player->x & ~0x7FF,
+                                   (player->y + (boxY << 8) - (boxH << 8)) & ~0x7FF);
             if (index != NO_ACTOR)
             {
                 struct MbActor *actor = gMb.actors[index];
@@ -188,7 +185,7 @@ void mb_bumped_floor_update(struct MbActor *actor)
     row = ((y & 0xF8) << 3) - 0x40;
     if (y > 255)
         row += FIELD_MAP_BLOCK_DOWN;
-    tilemap = row + 0x9000;
+    tilemap = row + FIELD_MAP_OFFSET;
     if (x >= 0)
     {
         if (gMb.game->playerMax == 0 || gMbNoCartridge == TRUE)
@@ -228,7 +225,7 @@ void mb_bumped_floor_update(struct MbActor *actor)
     }
     if (frame > 4)
     {
-        mb_slot_reset_one(actor);
+        mb_actor_remove(actor);
         return;
     }
     frameTimer++;

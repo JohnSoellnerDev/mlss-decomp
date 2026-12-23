@@ -20,7 +20,7 @@ u16 mb_egg_spawn(struct MbPlayer *player, u8 content)
     struct MbActor *actor;
     struct MbEggWork *work;
     s16 x = (player->x >> 8) + player->boxX - 8;
-    u16 index = mb_slot_alloc(ACTOR_EGG, x << 8, player->y);
+    u16 index = mb_actor_spawn(ACTOR_EGG, x << 8, player->y);
 
     if (index == 0xFFFF)
         return index;
@@ -117,7 +117,7 @@ void mb_egg_thrown(struct MbActor *actor)
         }
         else
         {
-            player = mb_rec_hit_test(actor);
+            player = mb_actor_find_player(actor);
         }
         if (player)
         {
@@ -138,7 +138,7 @@ void mb_egg_thrown(struct MbActor *actor)
             actor->vx = vx;
         }
         actor->timer = timer;
-        mb_obj_integrate(actor);
+        mb_actor_move(actor);
         if (vy < 0x500)
             vy += 0x28;
         actor->vy = vy;
@@ -154,7 +154,7 @@ void mb_egg_thrown(struct MbActor *actor)
         u8 toRight = actor->vx >= 0;
 
         y += 0x100;
-        if (mb_actor_slide_y(actor, x, y, cell) == 1)
+        if (mb_actor_lift_out(actor, x, y, cell) == 1)
         {
             mb_actor_draw_wide(actor);
         }
@@ -162,7 +162,7 @@ void mb_egg_thrown(struct MbActor *actor)
         {
             actor->vx = -0x800;
             actor->vy = 0;
-            mb_obj_integrate(actor);
+            mb_actor_move(actor);
             actor->vx = 0;
             actor->tile = 0x2A2;
             actor->state = EGG_BROKEN;
@@ -223,7 +223,7 @@ void mb_egg_broken(struct MbActor *actor)
     }
     actor->frameTimer = hidden;
     if (fade >= 0x3000)
-        mb_slot_reset_one(actor);
+        mb_actor_remove(actor);
 }
 
 void mb_egg_update(struct MbActor *actor)

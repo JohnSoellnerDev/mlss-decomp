@@ -54,7 +54,7 @@ u8 mb_player_take_coin(struct MbPlayer *player, s16 x, s16 y, u8 cell)
             x -= 8;
         if (cell == CELL_COIN + 2 || cell == CELL_COIN + 3 || cell == CELL_COIN + 6 || cell == CELL_COIN + 7)
             y -= 8;
-        mb_block_place(CELL_AIR, x, y);
+        mb_cell_set_block(CELL_AIR, x, y);
         if (gMbGameKind == GAME_CLASSIC)
         {
             player->coins++;
@@ -357,7 +357,7 @@ void mb_player_skid_step(struct MbPlayer *player)
 
                 if (!player->goesRight)
                     x = player->x + 0xE00;
-                mb_effect_alloc(EFFECT_DUST, x, player->y + 0x1A00);
+                mb_effect_spawn(EFFECT_DUST, x, player->y + 0x1A00);
             }
         }
     }
@@ -792,7 +792,7 @@ void mb_battle_end_round(void)
                 player->state = PLAYER_WINNER;
                 if (player->holds == HOLDS_ACTOR)
                 {
-                    mb_slot_reset_one(player->held.actor);
+                    mb_actor_remove(player->held.actor);
                     player->holds = HOLDS_NOTHING;
                 }
                 if (player->airMode == AIR_HIGH_JUMP)
