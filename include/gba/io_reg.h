@@ -146,6 +146,11 @@
 #define REG_WININ (*(vu16 *)REG_ADDR_WININ)
 #define REG_WINOUT (*(vu16 *)REG_ADDR_WINOUT)
 #define REG_MOSAIC (*(vu16 *)REG_ADDR_MOSAIC)
+// Two registers at once, the first one in the low half
+#define REG_BG2OFS (*(vu32 *)REG_ADDR_BG2HOFS) // BG2HOFS and BG2VOFS
+#define REG_WINH (*(vu32 *)REG_ADDR_WIN0H) // WIN0H and WIN1H
+#define REG_WINV (*(vu32 *)REG_ADDR_WIN0V) // WIN0V and WIN1V
+#define REG_WININOUT (*(vu32 *)REG_ADDR_WININ) // WININ and WINOUT
 #define REG_BLDCNT (*(vu16 *)REG_ADDR_BLDCNT)
 #define REG_BLDALPHA (*(vu16 *)REG_ADDR_BLDALPHA)
 #define REG_BLDY (*(vu16 *)REG_ADDR_BLDY)

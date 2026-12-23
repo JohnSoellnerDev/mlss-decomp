@@ -79,7 +79,7 @@ void line_window_vblank(void)
         WINDOW_DMA_START(3);
         break;
     }
-    *(vu32 *)REG_ADDR_WIN0H = *gWindowLineTable[gWindowLineBank];
+    REG_WINH = *gWindowLineTable[gWindowLineBank];
     gWindowLineBank ^= 1;
 }
 

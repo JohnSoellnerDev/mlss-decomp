@@ -12,6 +12,7 @@
 #define PLTT 0x05000000
 #define BG_PLTT PLTT
 #define OBJ_PLTT (PLTT + 0x200)
+#define BACKDROP_COLOR (*(vu16 *)BG_PLTT) // BG colour 0: where nothing is drawn
 #define VRAM 0x06000000
 #define VRAM_END (VRAM + 0x18000)
 #define OBJ_VRAM (VRAM + 0x10000)

@@ -84,7 +84,7 @@ void cart_irq_hblank_bars(void)
         REG_WIN0H = gCartLines->win0h[line];
     }
     if (!(gCartGame->flags & CART_FLAG_BG0))
-        *(u16 *)BG_PLTT = gCartLines->color[line];
+        BACKDROP_COLOR = gCartLines->color[line];
 }
 
 /* 1 when the boxes of two objects touch. Each box is centred on its object. */

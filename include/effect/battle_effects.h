@@ -59,7 +59,7 @@ void fx_sequence_start(struct EffectTask *task);
 void fx_script_start(struct EffectTask *task);
 void actor_end_fx_action(struct Sprite *sprite, struct ActorPart *part);
 void fx_dim_countdown(struct TaskNode *task);
-u32 fx_script_word(s32 *value, u32 index);
+const s16 *fx_script_sprites(s32 *count, u32 index);
 void fx_picture_scroll_step(struct TaskNode *task);
 void light_shape_vblank(u32 arg0, u32 arg1, u32 arg2, u32 arg3);
 void fx_sprite_step(struct EffectTask *task);

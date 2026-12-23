@@ -2468,11 +2468,12 @@ void hint_window_set_registers(struct RasterNode *line)
         scroll = 8;
     else
         scroll = gWorld->hintWindow->scroll / 0x100;
-    *((vu32 *)REG_ADDR_BG2HOFS) = ((u16)(scroll - 7)) | (((s16)line->scroll - 6) << 16);
-    *(vu32 *)REG_ADDR_WININ = 0x3F3B3F3F;
-    *(vu32 *)REG_ADDR_WIN0H = 0x7FF07FF0;
-    *(vu32 *)REG_ADDR_WIN0V = (REG_BUF_BG2VOFS + 0x99) | ((REG_BUF_BG2VOFS + 0x8E) << 8) |
-                              (((REG_BUF_BG2VOFS + 0x99) | ((REG_BUF_BG2VOFS + 0x8E) << 8)) << 16);
+    REG_BG2OFS = ((u16)(scroll - 7)) | (((s16)line->scroll - 6) << 16);
+    REG_WININOUT = (WIN_ALL_LAYERS | WIN_OTHER(WIN_ALL_LAYERS)) |
+                   (((WIN_ALL_LAYERS & ~WIN_BG2) | WIN_OTHER(WIN_ALL_LAYERS)) << 16);
+    REG_WINH = WIN_RANGE(127, SCREEN_WIDTH) | (WIN_RANGE(127, SCREEN_WIDTH) << 16);
+    REG_WINV = (REG_BUF_BG2VOFS + 0x99) | ((REG_BUF_BG2VOFS + 0x8E) << 8) |
+               (((REG_BUF_BG2VOFS + 0x99) | ((REG_BUF_BG2VOFS + 0x8E) << 8)) << 16);
 }
 
 /* The window slides out, gets the new text and slides in again. */

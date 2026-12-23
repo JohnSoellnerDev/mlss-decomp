@@ -1194,7 +1194,7 @@ void enemy_load_packed_wander(struct FieldObj *enemy, s16 index)
     struct FieldObjWander *wander = &enemy->ai.params.wander;
     s16 i;
     s8 *cursor = enemy->ai.rec + index * 2;
-    s16 groups = *(u16 *)cursor;
+    s16 groups = *(s16 *)cursor;
 
     cursor += 2;
     if (groups & WANDER_WAIT)

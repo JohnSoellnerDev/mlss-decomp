@@ -582,12 +582,12 @@ void waves_vblank_bg3(void)
 void waves_vblank(void)
 {
     u32 index = gAreaLayerCfg.lineScroll & 0x1F;
-    u32 bgOffset = gMapWaves[index].layer << 2;
-    vu16 *hofs = (vu16 *)(REG_ADDR_BG1HOFS + bgOffset);
+    u32 layer = gMapWaves[index].layer; /* 0: BG1 */
+    vu16 *hofs = &(&REG_BG1HOFS)[layer * 2];
     u16 *lines = gWaveLinesShown;
 
     *hofs = lines[0];
-    *(vu16 *)(bgOffset + REG_ADDR_BG1VOFS) = lines[1];
+    (&REG_BG1VOFS)[layer * 2] = lines[1];
     CpuFastCopy(gWaveLines, lines, WAVE_LINES_SIZE);
     DMA_START(0, gWaveLinesShown + 1, hofs, DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_FIXED, 1));
 }
@@ -607,7 +607,7 @@ void field_map_stop_waves(struct FieldMap *map)
 /* At the VBlank: sets HBlank DMA up that changes colour 0 line by line. */
 void map_gradient_vblank(void)
 {
-    *(vu16 *)BG_PLTT = *gGradientLines;
+    BACKDROP_COLOR = *gGradientLines;
     DMA_START(0, gGradientLines + 1, BG_PLTT, DMA_EACH_HBLANK(DMA_DEST_FIXED, 1));
 }
 

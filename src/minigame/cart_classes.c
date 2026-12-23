@@ -870,7 +870,7 @@ void cart_irq_hblank(void)
     REG_BG2VOFS = 0x80 - scanline;
     REG_WIN0H = gCartLines->win0h[scanline];
     if ((gCartGame->flags & CART_FLAG_BG0) == 0)
-        *(vu16 *)BG_PLTT = gCartLines->color[scanline];
+        BACKDROP_COLOR = gCartLines->color[scanline];
 }
 
 /* VBlank interrupt: the first line's light and the parts of the maps that have scrolled in. */

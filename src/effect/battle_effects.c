@@ -1744,15 +1744,11 @@ void fx_dim_countdown(struct TaskNode *task)
     }
 }
 
-/* Reads word `index` of the effect scripts; returns the address of the next one. */
-u32 fx_script_word(s32 *value, u32 index)
+/* The list of the sprites that the effect script at `index` of gEffectScriptTable uses */
+const s16 *fx_script_sprites(s32 *count, u32 index)
 {
-    const u8 *table = (const u8 *)gEffectScriptTable;
-    u32 offset = index << 1;
-
-    *value = *(s16 *)(table + offset);
-    table += 2;
-    return offset + (u32)table;
+    *count = gEffectScriptTable[index];
+    return &gEffectScriptTable[index + 1];
 }
 
 void fx_picture_scroll_step(struct TaskNode *task)
@@ -1769,7 +1765,7 @@ void light_shape_vblank(u32 arg0, u32 arg1, u32 arg2, u32 arg3)
     DmaStop(0);
     DmaSet(0, gWorkBuf->lines.windows[gWorld->displayFlags.bits.lineBuffer], REG_ADDR_WIN0H,
            DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_RELOAD, 1));
-    *(vu32 *)REG_ADDR_WIN0H = *gWorkBuf->lines.windows[gWorld->displayFlags.bits.lineBuffer];
+    REG_WINH = *gWorkBuf->lines.windows[gWorld->displayFlags.bits.lineBuffer];
 }
 
 void fx_sprite_step(struct EffectTask *task)

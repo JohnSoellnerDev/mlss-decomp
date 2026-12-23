@@ -6,7 +6,7 @@
 
 struct LinkState;
 
-extern u32 gIrqHandlerTable[];
+extern void (*gIrqHandlerTable[])(void); /* enum IrqSlot */
 extern const u8 gHeapTags[];
 
 /* The stacks at the end of IWRAM, from below: that of the unpack task (system/unpack_task.s), the main one and

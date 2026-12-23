@@ -3674,7 +3674,7 @@
 080E217C fx_script_start thumb
 080E2198 actor_end_fx_action thumb
 080E21E4 fx_dim_countdown thumb
-080E2208 fx_script_word thumb
+080E2208 fx_script_sprites thumb
 080E2228 fx_picture_scroll_step thumb
 080E2268 light_shape_vblank thumb
 080E22EC fx_sprite_step thumb

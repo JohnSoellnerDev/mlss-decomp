@@ -62,11 +62,16 @@ struct SerialHandshake
     u16 reply; /* the player's answer once the count is reached */
 };
 
-/* The rumble that is running (rumble_start) */
-struct RumbleTimer
+struct RumbleBits
 {
     u8 phase : 2; /* 0 none, 1 waiting for it to start, 2 rumbling */
     u8 brake : 1; /* ends with RUMBLE_BRAKE */
+} __attribute__((packed));
+
+/* The rumble that is running (rumble_start) */
+struct RumbleTimer
+{
+    struct RumbleBits state;
     u16 length; /* frames it rumbles */
     u16 count; /* frames left in this phase */
 };
@@ -432,8 +437,8 @@ void rumble_start(u16 delay, u16 frames, u32 brake)
     {
         if (delay != 0)
         {
-            gRumbleTimer.phase = 1;
-            gRumbleTimer.brake = brake & 1;
+            gRumbleTimer.state.phase = 1;
+            gRumbleTimer.state.brake = brake & 1;
             gRumbleTimer.length = value;
             gRumbleTimer.count = delay;
         }
@@ -441,7 +446,7 @@ void rumble_start(u16 delay, u16 frames, u32 brake)
         {
             if (gSys.rumble != 0)
                 gGbPlayerLink.rumble = RUMBLE_ON;
-            gRumbleTimer.phase = 2;
+            gRumbleTimer.state.phase = 2;
             gRumbleTimer.count = value;
         }
     }
@@ -451,18 +456,17 @@ void rumble_tick(void)
 {
     if (gSys.gbPlayer == 1)
     {
-        u32 bits; /* phase and brake */
         struct RumbleTimer *timer = &gRumbleTimer;
+        struct RumbleBits state = timer->state;
 
-        bits = *(u8 *)timer;
-        switch (timer->phase)
+        switch (state.phase)
         {
         case 1:
             if (--timer->count == 0)
             {
                 if (gSys.rumble)
                     gGbPlayerLink.rumble = RUMBLE_ON;
-                timer->phase = 2;
+                timer->state.phase = 2;
                 timer->count = timer->length;
             }
             break;
@@ -471,15 +475,12 @@ void rumble_tick(void)
             {
                 if (--timer->count == 0)
                 {
-                    u32 cleared;
-
-                    if ((4 & bits) == 0)
+                    if (!state.brake)
                         gGbPlayerLink.rumble = RUMBLE_OFF;
                     else
                         gGbPlayerLink.rumble = RUMBLE_BRAKE;
-                    cleared = ~3;
-                    cleared &= bits;
-                    *(u8 *)timer = cleared;
+                    state.phase = 0;
+                    timer->state = state;
                 }
             }
             break;
@@ -493,7 +494,7 @@ void rumble_brake(void)
     if (gSys.gbPlayer == 1)
     {
         gGbPlayerLink.rumble = RUMBLE_BRAKE;
-        gRumbleTimer.phase = 0;
+        gRumbleTimer.state.phase = 0;
     }
 }
 
@@ -503,7 +504,7 @@ void rumble_stop(void)
     if (gSys.gbPlayer == 1)
     {
         gGbPlayerLink.rumble = RUMBLE_OFF;
-        gRumbleTimer.phase = 0;
+        gRumbleTimer.state.phase = 0;
     }
 }
 
@@ -516,7 +517,7 @@ void rumble_start_endless(void)
             gGbPlayerLink.rumble = RUMBLE_ON;
 
         gRumbleTimer.count = 0;
-        gRumbleTimer.phase = 2;
+        gRumbleTimer.state.phase = 2;
     }
 }
 

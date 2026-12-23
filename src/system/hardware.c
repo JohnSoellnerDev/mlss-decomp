@@ -207,23 +207,12 @@ void irq_nop(void)
    handler. */
 void set_irq_callback(u32 kind, void *handler)
 {
-    u32 h = (u32)handler;
-    u32 base;
-    u32 table;
-
-    if (h == 0)
-        h = (u32)irq_nop;
+    if (handler == NULL)
+        handler = irq_nop;
     REG_IME = 0;
-    if (kind == 2)
-    {
-        base = (u32)&gSys;
-        table = 0x8C4;
-    }
+    if (kind == IRQ_SLOT_VBLANK)
+        gSys.irqCallback = handler;
     else
-    {
-        table = (u32)gIrqHandlerTable;
-        base = kind << 2;
-    }
-    *(u32 *)(base + table) = h;
+        gIrqHandlerTable[kind] = handler;
     REG_IME = 1;
 }

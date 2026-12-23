@@ -1334,7 +1334,7 @@ void load_listed_tile_maps(u16 *list)
     s32 none;
     u32 mask;
     u32 bank;
-    u16 *group;
+    const u16 *group;
     u16 code;
     u16 id;
 
@@ -1350,7 +1350,7 @@ void load_listed_tile_maps(u16 *list)
         stop = PRELOAD_GROUPS_END;
         do
         {
-            group = (u16 *)fx_script_word(&count, code);
+            group = (const u16 *)fx_script_sprites(&count, code);
             count--;
             while (count != none)
             {
@@ -1443,7 +1443,7 @@ void load_effect_sprites(u16 code)
 {
     s32 index;
     u16 id;
-    u16 *table = (u16 *)fx_script_word(&index, code);
+    const u16 *table = (const u16 *)fx_script_sprites(&index, code);
 
     for (index--; index != -1; index--)
     {
@@ -1457,9 +1457,9 @@ void load_effect_sprites(u16 code)
 void load_effect_tile_maps(u16 code)
 {
     s32 count;
-    u16 *table;
+    const u16 *table;
 
-    table = (u16 *)fx_script_word(&count, code);
+    table = (const u16 *)fx_script_sprites(&count, code);
     count--;
     while (count != -1)
     {

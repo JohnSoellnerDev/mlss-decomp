@@ -320,7 +320,7 @@ void room_step(struct Room *obj)
     {
     case ROOM_LOAD_OBJECTS:
         BG_PALETTE(0)[0] = obj->fadeColour;
-        *(vu16 *)BG_PLTT = obj->fadeColour;
+        BACKDROP_COLOR = obj->fadeColour;
         REG_BUF_DISPCNT = 0;
         gSys.palMask = 0;
         obj->underwater = 0;
