@@ -26,11 +26,11 @@ struct MbScroll
     u16 unused6;
 };
 
-/* The keys of a player in a game over the link cable */
-struct MbPlayerKeys
+/* MbMain.playerKeys: the keys of a player in a battle over the link cable */
+enum MbPlayerKeys
 {
-    u16 pressed; /* new in this frame */
-    u16 held;
+    KEYS_PRESSED = 0, /* new in this frame */
+    KEYS_HELD = 1
 };
 
 /* palRequest: which palette goes to the hardware in the next VBlank */
@@ -95,7 +95,7 @@ struct MbMain
     /* 0C58 */ u8 palRequest; /* PAL_REQUEST_* */
     /* 0C59 */ u8 stage; /* part of the program: index into gStageHandlerTable */
     /* 0C5A */ u8 phase; /* what happens in this part: index into its table */
-    /* 0C5B */ u8 flagsC5B;
+    /* 0C5B */ u8 frameCounter;
     /* 0C5C */ u8 unkC5C;
     /* 0C5E */ u16 unkC5E;
     /* 0C60 */ u8 random[19]; /* a shift register of 152 bits, moved on every frame */
@@ -110,7 +110,7 @@ struct MbMain
     /* 4494 */ struct MbActor *actors[ACTOR_COUNT];
     /* 4504 */ struct MbEffect *effects[EFFECT_COUNT];
     /* 4544 */ u16 actorKinds[ACTOR_COUNT]; /* 0: free */
-    /* 457C */ struct MbPlayerKeys playerKeys[PLAYER_COUNT];
+    /* 457C */ u16 playerKeys[PLAYER_COUNT][2]; /* enum MbPlayerKeys */
     /* 458C */ u16 waitTimer;
     /* 458E */ u8 actorsOut; /* actors that came out of the pipes */
     /* 458F */ u8 unk458F;

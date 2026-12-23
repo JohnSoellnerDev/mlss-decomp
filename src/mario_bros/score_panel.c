@@ -97,7 +97,7 @@ void mb_redraw_panel(void)
         tile = &PANEL_CELL(gPanelPlaces[i], 3, 1);
         *tile = 0x5111 + i;
     }
-    place = gPanelPlaces[gMb.game->unk39_2];
+    place = gPanelPlaces[gMb.game->localPlayer];
     tile = &PANEL_CELL(place, -1, 0);
     *tile = 0x5158;
     PANEL_CELL(place, -1, 1) = 0x590B;

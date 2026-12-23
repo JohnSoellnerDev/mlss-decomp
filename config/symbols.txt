@@ -1,6 +1,7 @@
 # Symbols of Mario & Luigi: Superstar Saga (EU, A88P): ADDR NAME KIND [size=N]
 # KIND: thumb/arm = function, data = ROM data, ram = EWRAM/IWRAM variable,
-# label = a place inside a function that other code refers to
+# label = a place inside a function that other code refers to,
+# number = not an address: a number the linker gives (the C takes the address of the symbol)
 02000480 gSoundInfo ram
 02000C80 gHeapBase ram
 02000C8C gHeapInitTags ram

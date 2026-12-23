@@ -4,7 +4,8 @@
 #include "global.h"
 
 struct MbSprite;
-struct MbRoller;
+struct MbBattleResult;
+struct MbLevelDigits;
 
 /* The running game (gMb.game): score, lives and the routines that differ between the kinds of game */
 struct MbGame
@@ -23,7 +24,7 @@ struct MbGame
     /* 2A */ u8 running;
     /* 2B */ u8 unk2B;
     /* 2C */ u8 sceneNumber;
-    /* 2D */ u8 rowCounts[4];
+    /* 2D */ u8 wins[4]; /* battle: rounds that every player has won */
     /* 31 */ u8 unk31;
     /* 32 */ u8 unk32;
     /* 33 */ u8 unk33;
@@ -33,8 +34,8 @@ struct MbGame
     /* 37 */ u8 unk37;
     /* 38 */ u8 unk38;
     /* 39 */ u8 playerMax : 2; /* number of players - 1 */
-    /* 39 */ u8 unk39_2 : 2;
-    /* 39 */ u8 rowBits : 4;
+    /* 39 */ u8 localPlayer : 2; /* battle: the player on this console */
+    /* 39 */ u8 winners : 4; /* battle: bit n: player n has won the round */
     /* 3A */ u8 unk3A;
     /* 3B */ u8 unk3B;
     /* 3C */ u8 unk3C;
@@ -46,8 +47,8 @@ struct MbGame
     /* 47 */ u8 unk47[4];
     /* 4B */ u8 unk4B;
     /* 4C */ u8 unk4C;
-    /* 50 */ u32 unk50;
-    /* 54 */ struct MbRoller *roller;
+    /* 50 */ struct MbLevelDigits *levelDigits;
+    /* 54 */ struct MbBattleResult *result; /* only between two rounds of a battle */
     /* 58 */ void (*moveActor)(void);
     /* 5C */ u8 (*tileKindAt)(s32 x, s32 y);
     /* 60 */ void (*unk60)(void);

@@ -184,7 +184,7 @@ void mb_io_flush_main(void)
 {
     if (gMb.vblankMissed)
         return;
-    gMb.flagsC5B++;
+    gMb.frameCounter++;
     CpuFastCopy(gMb.oam, (void *)OAM, sizeof(gMb.oam));
     if (gMb.palRequest)
     {
@@ -227,7 +227,7 @@ void mb_io_flush_alt(void)
 {
     if (gMb.vblankMissed)
         return;
-    gMb.flagsC5B++;
+    gMb.frameCounter++;
     DmaCopy32(3, gMb.oam, OAM, sizeof(gMb.oam));
     if (gMb.palRequest)
     {
@@ -346,7 +346,7 @@ void mb_setup_screen(void)
     CpuFill16(0x7FFF, gMb.objPalette, sizeof(gMb.objPalette));
     gMb.palRequest = PAL_REQUEST_BG | PAL_REQUEST_OBJ;
     gMb.dispcnt = 0;
-    gMb.flagsC5B = 0;
+    gMb.frameCounter = 0;
     gMb.dispatchStep++;
     gMb.bldcnt = 0xFF;
     gMb.bldy = 0;
