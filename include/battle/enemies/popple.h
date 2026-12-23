@@ -5,6 +5,28 @@
 
 struct Actor;
 
+/* Actions of Popple's sprite */
+enum PoppleAction
+{
+    POPPLE_STANDS = 0,
+    POPPLE_WALKS = 2,
+    POPPLE_AIMS_AT_MARIO = 4, /* runs on the spot */
+    POPPLE_AIMS_AT_LUIGI = 6, /* the same with his face turned to him */
+    POPPLE_DASHES = 7,
+    POPPLE_SEARCHES_POCKETS = 8, /* grins to the left and to the right */
+    POPPLE_SHOWS_LOOT = 9, /* with raised hands */
+    POPPLE_REACHES_BACK = 10,
+    POPPLE_SWINGS_ARM = 11,
+    POPPLE_HAS_THROWN = 12,
+    POPPLE_RUSH_WALKS = 13, /* the attack popple_rush has its own set of the same pictures */
+    POPPLE_RUSH_AIMS_AT_MARIO = 15,
+    POPPLE_RUSH_AIMS_AT_LUIGI = 17,
+    POPPLE_RUSHES = 18,
+    POPPLE_FINDS_NOTHING = 19, /* his grin fades */
+    POPPLE_BECKONS = 47, /* waves Rookie nearer */
+    POPPLE_WAITS_FOR_ROOKIE = 48 /* turned to him */
+};
+
 void popple_steal_walk_up(struct Actor *obj);
 void popple_steal_dash(struct Actor *obj);
 void popple_steal_step_back(struct Actor *obj);

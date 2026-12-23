@@ -18,6 +18,7 @@ enum BroEffect
 {
     EFFECT_LANDING = 0x1E, /* lands on his feet */
     EFFECT_FALL_FLAT = 0x33, /* falls down, SE_FALL_FLAT */
+    EFFECT_PEPPER = 0xCB, /* a wisp of flame over who has eaten one */
     EFFECT_ITEM_HEALS = 0xF93, /* a thrown mushroom */
     EFFECT_ITEM_POISONS = 0x2396,
     EFFECT_JOJORA_INHALES = 0x1E8A, /* the screen gets dark and snow is drawn in */
