@@ -1363,6 +1363,15 @@ void path_set_speed(struct Actor *obj, u32 speed)
     obj->flags.absTarget = 0;
 }
 
+/* length = how far a target (PATH_BETWEEN) is from its start */
+#define PATH_LENGTH(length, target) \
+    {                               \
+        s32 ends = target;          \
+        s32 to = PATH_TO(ends);     \
+        s16 from = PATH_FROM(ends); \
+        length = to - from;         \
+    }
+
 /* Works out the curve of a jump to the height arcHeight and the progress per frame at the speed `value`,
  * measured along the ground and over the peak. */
 void path_set_jump_speed(struct Actor *obj, u32 value)
@@ -1381,20 +1390,8 @@ void path_set_jump_speed(struct Actor *obj, u32 value)
 
     obj->arcHeight = clamped;
     step = (s16)clamped;
-    {
-        s32 key = obj->targetX;
-        s32 keyHi = key >> 16;
-        s16 keyLo = key;
-
-        dx = keyHi - keyLo;
-    }
-    {
-        s32 key = obj->targetY;
-        s32 keyHi = key >> 16;
-        s16 keyLo = key;
-
-        dy = keyHi - keyLo;
-    }
+    PATH_LENGTH(dx, obj->targetX);
+    PATH_LENGTH(dy, obj->targetY);
     sum = DIV(((outA * (step - th->from)) / 0x40) * outA, outB * (outB / 0x40));
     root = SQRT(dx * dx + dy * dy + sum * sum);
     obj->motionStart = root != 0 ? DIV((value << 6) + root / 2, root) : 0x4000;

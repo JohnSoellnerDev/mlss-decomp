@@ -1670,6 +1670,25 @@ static inline u8 bit_clear(s32 mask, s32 bit)
     return ((mask >> bit) ^ 1) & 1;
 }
 
+/* Where the last digit of the BP goes: the number is centred, so with every digit it moves 8 to the right. */
+static inline s32 bp_right_edge(s32 x, struct ActorPart *bro)
+{
+    s32 rightOfTwo = x + 0x28;
+    s32 right;
+
+    if (bro->bp < 100)
+    {
+        right = rightOfTwo;
+        if (bro->bp < 10)
+            right = x + 0x20;
+    }
+    else
+    {
+        right = x + 0x30;
+    }
+    return right;
+}
+
 /* HP over BP; a value that changed rolls to the new one. The raised and lowered stats show in turn beside
  * it. */
 void hp_panel_draw(struct TaskNode *panel)
@@ -1678,8 +1697,6 @@ void hp_panel_draw(struct TaskNode *panel)
     s32 pal;
     s32 x;
     s32 y;
-    s32 rightOfTwo;
-    s32 right;
     u16 *oam;
     u16 bits;
     u16 timer;
@@ -1701,38 +1718,16 @@ void hp_panel_draw(struct TaskNode *panel)
         u32 oldBp;
         u32 newBp;
 
-        rightOfTwo = x + 0x28;
         oldBp = to_bcd(bro->shownBp);
         newBp = to_bcd(bro->bp);
-        if (bro->bp < 100)
-        {
-            right = rightOfTwo;
-            if (bro->bp < 10)
-                right = x + 0x20;
-        }
-        else
-        {
-            right = x + 0x30;
-        }
-        draw_number_rolling(oldBp, newBp, right, y + 6, panel->timer);
+        draw_number_rolling(oldBp, newBp, bp_right_edge(x, bro), y + 6, panel->timer);
     }
     else
     {
         u32 bcd;
 
-        rightOfTwo = x + 0x28;
         bcd = to_bcd(bro->bp);
-        if (bro->bp < 100)
-        {
-            right = rightOfTwo;
-            if (bro->bp < 10)
-                right = x + 0x20;
-        }
-        else
-        {
-            right = x + 0x30;
-        }
-        hp_panel_draw_digits(bcd, right, y + 6);
+        hp_panel_draw_digits(bcd, bp_right_edge(x, bro), y + 6);
     }
     timer = panel->timer;
     if (panel->timer > 0)
