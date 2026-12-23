@@ -246,31 +246,28 @@ void chuck_guy_notice_wait(struct Room *room, struct FieldObj *enemy, struct Ene
 {
     struct FieldObjWander *wander = &enemy->ai.params.wander;
     u8 broIndex;
-    u8 found;
-    register struct Room *own asm("r6");
+    s8 found = room_find_able_bro(room, &broIndex);
 
-    found = room_find_able_bro(room, &broIndex);
-    own = room;
-    if (found == 0)
+    if (!found)
     {
         ENEMY_WAIT(&enemy->ai, steps, RANDOM_OF(wander->wait, 4), chuck_guy_start_wander);
     }
-    else if (--enemy->ai.waitTimer == 0)
-    {
-        enemy->ai.index = RANDOM(4);
-        steps->now = chuck_guy_start_throw;
-    }
     else
     {
-        struct FieldObj *bro = *(own->entries + broIndex);
-        u8 *facing = &broIndex;
-        s32 (*div)(s32, s32) = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
-        s32 dir;
+        enemy->ai.waitTimer--;
+        if (enemy->ai.waitTimer == 0)
+        {
+            enemy->ai.index = RANDOM(4);
+            steps->now = chuck_guy_start_throw;
+        }
+        else
+        {
+            struct FieldObj *bro = room_entry(room, broIndex);
 
-        dir = vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY);
-        *facing = div(dir, 2);
-        if (DIV(enemy->dir, 2) != broIndex)
-            obj_set_dir_anim(enemy, broIndex, enemy->sprite->frame);
+            broIndex = DIV(vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2);
+            if (DIV(enemy->dir, 2) != broIndex)
+                obj_set_dir_anim(enemy, broIndex, enemy->sprite->frame);
+        }
     }
 }
 
