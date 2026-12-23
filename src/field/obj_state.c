@@ -148,16 +148,9 @@ void obj_set_state(struct FieldObj *obj, u8 state)
     obj->state = state;
     if (obj->state >= OBJ_STATE_TURN_WALK)
     {
-        u32 stateByte;
-
         obj->heading = DIR8_HEADING(obj->dir);
-        stateByte = OBJ_STATE_BYTE(obj);
-        {
-            register u32 newState asm("r0") = 7; /* obj->state, read once more */
-            newState &= stateByte;
-            if (newState == OBJ_STATE_TURN_WALK)
-                sprite_set_anim(obj->sprite, obj->sprite->anim, 0, NULL, 0);
-        }
+        if (obj->state == OBJ_STATE_TURN_WALK)
+            sprite_set_anim(obj->sprite, obj->sprite->anim, 0, NULL, 0);
     }
     obj->stateChanged = 1;
 }

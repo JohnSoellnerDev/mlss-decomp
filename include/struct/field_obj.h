@@ -591,7 +591,7 @@ struct FieldObj
     u8 rising : 1;
     u8 blinkEnd : 2;
     /* 0x214 */
-    u8 state : 3; /* what the sprite shows (obj_set_state) */
+    u16 state : 3; /* what the sprite shows (obj_set_state) */
     u8 prevState : 3;
     u8 stateChanged : 1;
     u8 idOverridden : 1; /* nextSpriteKind holds the id to restore */
@@ -758,9 +758,8 @@ enum FieldObjSide
 /* A byte that several flags are in */
 #define FIELD_OBJ_BYTE(obj, offset) (((u8 *)(obj))[offset])
 
-/* The bytes of tileSides (bits 3-6) and of state (bits 0-2) */
+/* The byte of tileSides (bits 3-6) */
 #define TILE_SIDES_BYTE(obj) FIELD_OBJ_BYTE(obj, 0x25)
-#define OBJ_STATE_BYTE(obj) FIELD_OBJ_BYTE(obj, 0x214)
 
 /* u.bro.onTileCorners, where the code reads the whole byte */
 #define BRO_ON_TILE_CORNERS(bro) (FIELD_OBJ_BYTE(bro, 0x35A) & 2)

@@ -27,6 +27,9 @@ a macro has nearly always replaced it.
 
 - Bit fields are laid out from bit 0 upwards. The base type decides about the code: `u32 x : 3` is read
   with two shifts, `u8 x : 3` with a mask.
+- A mask that is loaded once more (`movs r0, #7`) although a register still holds it: the bit field has the
+  other base type. `u16 x : 3` between `u8` fields is still read as a byte, but `x == 3` then masks in 16 bits
+  and does not share the constant with the assignments to its neighbours. Try `u8`, `u16` and `u32` per field.
 - `flags &= ~8` on a `u8` narrows the constant (0xF7), an assignment to a bit field keeps it as an int
   (`movs r0, #9; rsbs r0, r0, #0`, that is -9).
 - Two masks in a row on one byte are two assignments to bit fields.
