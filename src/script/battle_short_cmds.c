@@ -476,7 +476,7 @@ u32 cmd_end_battle(void *obj, void *unused, u32 *args)
     u32 op = *args;
     u32 result;
 
-    if ((((u8)op ^ 1) & 1) != 0)
+    if (BIT_IS_CLEAR(op, 0))
     {
         u32 bit = op & 2;
 

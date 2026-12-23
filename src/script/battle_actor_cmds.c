@@ -421,7 +421,7 @@ u32 cmd_own_set_position(struct BattleScript *script, void *unused, struct SlotP
         cmd->x = cmd->x << 4;
         cmd->y = cmd->y << 4;
         cmd->z = cmd->z << 4;
-        if ((((u8)cmd->flags ^ 1) & 1) != 0)
+        if (BIT_IS_CLEAR(cmd->flags, 0))
         {
             cmd->x += 8;
             cmd->y += 8;

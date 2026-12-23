@@ -26,7 +26,7 @@
 #define TEXT_CURSOR_HAND 2 /* at a choice */
 
 /* Whether box i is closed, from TextLayerState.openBoxes */
-#define TEXT_BOX_IS_CLOSED(openBoxes, i) (((u8)((openBoxes) >> (i)) ^ 1) & 1)
+#define TEXT_BOX_IS_CLOSED(openBoxes, i) BIT_IS_CLEAR(openBoxes, i)
 
 extern const u8 gHeapTagTextLayer[];
 extern const u8 gHeapTagTextTileHeap[];
@@ -683,7 +683,7 @@ void text_layer_close_boxes(struct TextLayer *layer)
 
     for (i = 0, box = layer->state->boxes; i < TEXT_BOX_COUNT; i++, box++)
     {
-        closed = ((layer->state->openBoxes >> i) ^ 1) & 1;
+        closed = BIT_IS_CLEAR(layer->state->openBoxes, i);
         state = layer->state;
         if (closed == 0)
         {
@@ -754,11 +754,6 @@ void text_box_close(struct TextLayer *layer, u16 index)
     }
 }
 
-static inline bool box_not_in_mask(u8 mask, s16 box)
-{
-    return !((mask >> box) & 1);
-}
-
 /* Copies the parts of the tile map under the boxes in mask to VRAM. */
 void text_layer_copy_maps(struct TextLayer *layer, u8 mask)
 {
@@ -773,7 +768,7 @@ void text_layer_copy_maps(struct TextLayer *layer, u8 mask)
         vram = BG_MAP((*state->bgCnt & 0x1F00) >> 8);
         for (i = 0, box = state->boxes; i < TEXT_BOX_COUNT; i++, box++)
         {
-            if (!box_not_in_mask(mask, i))
+            if (!BIT_IS_CLEAR(mask, i))
             {
                 u16 tileX = box->x >> 3;
                 u16 tileY = box->y >> 3;
@@ -831,7 +826,7 @@ void text_layer_scroll_start(struct TextLayer *layer, u8 mode, s16 x, s16 y, s16
         for (i = 0, box = layer->state->boxes; i < TEXT_BOX_COUNT; i++, box++)
         {
             state = layer->state;
-            closed = ((state->openBoxes >> i) ^ 1) & 1;
+            closed = BIT_IS_CLEAR(state->openBoxes, i);
             if (closed == 0)
             {
                 if (box->x < state->boxX0)

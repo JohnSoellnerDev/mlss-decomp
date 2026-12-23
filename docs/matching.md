@@ -45,7 +45,7 @@ below for all of them). For the code it hardly matters, so this is C.
 - A getter `static inline bool f(x) { return x->flag != 0; }` gives `(byte >> n) & 1`, one with `!x->flag`
   `((byte >> n) ^ 1) & 1`. The 1 is a byte and is not shared with another 1 of the function: when the original
   loads a 1 although one is at hand, the flag comes from such a getter (`room_is_underwater`,
-  `box_not_in_mask`).
+  `is_even` and `BIT_IS_CLEAR` in `include/global.h`).
 - A `bool` parameter is passed as a byte, on the stack with `strb`. C widens it, so those parameters have the types
   `BoolArg` and `BoolSlotArg` of `include/struct/stack_arg.h`. They differ in what is worked out first, the value or
   its place on the stack.

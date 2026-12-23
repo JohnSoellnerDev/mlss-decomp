@@ -1461,7 +1461,7 @@ void axis_chaser_start_step(struct Room *room, struct FieldObj *enemy, struct En
             else if (step[0] != 0)
             {
                 aside = step[0] << 8;
-                if ((((u8)RANDOM(2) ^ 1) & 1) != 0)
+                if (is_even(RANDOM(2)))
                     aside = -aside;
                 step[1] = aside;
                 step[0] = 0;
@@ -1470,7 +1470,7 @@ void axis_chaser_start_step(struct Room *room, struct FieldObj *enemy, struct En
             {
                 aside = step[1];
                 aside <<= 8;
-                if ((((u8)RANDOM(2) ^ 1) & 1) != 0)
+                if (is_even(RANDOM(2)))
                     aside = -aside;
                 step[0] = aside;
                 step[1] = 0;

@@ -408,7 +408,7 @@ void options_menu_update(struct OptionsMenu *menu)
         case OPTION_ITEM_LANGUAGE:
             break;
         case OPTION_ITEM_EASY_SLEEP:
-            if ((menu->options ^ 1) & 1)
+            if (BIT_IS_CLEAR(menu->options, 0))
             {
                 if ((gSys.keys[0].pressed & DPAD_LEFT) == 0)
                     break;
@@ -705,7 +705,7 @@ void options_menu_draw_pages(struct OptionsMenu *menu, s32 stage)
         bottom_tile = gOptionPageTextY[lang * 6 + page * 2 + 1];
         y_off = SCREEN_HEIGHT / 2 - height * 4;
         margin = ((u8)width & 1) ? 4 : 0;
-        is_top = (line ^ 1) & 1;
+        is_top = is_even(line);
         if (is_top)
         {
             text_printer_setup(menu->printer, menu->pageTiles + page * OPTION_PAGE_TILES, (s16)width, margin,

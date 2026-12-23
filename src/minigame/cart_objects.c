@@ -345,7 +345,7 @@ u32 cart_cheep_update(struct CartObj *obj, u32 unused1, u16 gravity, u32 unused3
             }
             else if ((obj->pos.y >> 8) < gCartLines->surfaceY)
             {
-                if ((((u8)obj->u.overlay.value ^ 1) & 1) != 0)
+                if (is_even(obj->u.overlay.value))
                 {
                     obj->u.overlay.sprite->flags.hidden = 0;
                     obj->sprite->oam.objMode = 0;

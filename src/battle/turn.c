@@ -1093,7 +1093,7 @@ void turn_aim_solo_attack(void)
 }
 
 /* Whether the bro can use attacks of that kind (0 jump, 1 hammer, 2 hand), or an ailment keeps him from it */
-#define CAN_USE(bro, kind) (((u8)(((bro)->status >> STATUS_SEALED_SHIFT) >> (kind)) ^ 1) & 1)
+#define CAN_USE(bro, kind) BIT_IS_CLEAR((bro)->status >> STATUS_SEALED_SHIFT, kind)
 
 void turn_choose_solo_attack(struct TaskNode *owner)
 {
@@ -1262,7 +1262,7 @@ void turn_choose_bros_attack(struct TaskNode *owner)
     {
         u16 bits = active->status >> STATUS_SEALED_SHIFT;
 
-        if (sel > 2 ? !(bits & (sel <= 5 ? 2 : 4)) : (bits ^ 1) & 1)
+        if (sel > 2 ? !(bits & (sel <= 5 ? 2 : 4)) : BIT_IS_CLEAR(bits, 0))
         {
             if (target_pick_by_dpad(active, SIDE_ENEMY))
             {

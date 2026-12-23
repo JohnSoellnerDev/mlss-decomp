@@ -118,7 +118,7 @@ void status_mark_down(struct ActorPart *obj)
     {
         frame = (u8)obj->markFrame + 1;
         obj->markFrame = frame;
-        obj->markTimer = (((frame ^ 1) & 1) << 1) + 2;
+        obj->markTimer = is_even(frame) * 2 + 2;
         if (obj->markFrame > 7)
             obj->markFrame = 0;
     }
@@ -237,15 +237,13 @@ void status_mark_stats(struct ActorPart *obj)
     if (!gWorld->ko.marksHeld && (gWorld->frameCount & 0x3F) == 0x20)
     {
         s32 mask = (obj->status & STATUS_STATS) >> 2;
-        u8 off;
 
         do
         {
             stat++;
             if (stat > 5)
                 stat = 0;
-            off = ((mask >> stat) ^ 1) & 1;
-        } while (off != 0);
+        } while (BIT_IS_CLEAR(mask, stat));
         obj->statMark = stat;
     }
     if (stat < 0)

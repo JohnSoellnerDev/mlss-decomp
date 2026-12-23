@@ -30,7 +30,7 @@ static inline void obj_alloc_entry_inl(struct FieldObj *obj, u8 mode)
     {
         s32 firstSlot = 0;
 
-        while (((((u8)(obj->sprite->palMask >> firstSlot)) ^ 1) & 1) != 0)
+        while (BIT_IS_CLEAR(obj->sprite->palMask, firstSlot))
             firstSlot++;
         obj->entry = palette_anim_start(obj->spriteTable, mode, obj->entrySprite, firstSlot + 0x10, -1, -1);
         obj->entryAllocated = 1;
@@ -519,7 +519,7 @@ void obj_alloc_entry(struct FieldObj *obj, u8 mode)
     {
         s32 firstSlot = 0;
 
-        while (((((u8)(obj->sprite->palMask >> firstSlot)) ^ 1) & 1) != 0)
+        while (BIT_IS_CLEAR(obj->sprite->palMask, firstSlot))
             firstSlot++;
         obj->entry = palette_anim_start(obj->spriteTable, mode, obj->entrySprite, firstSlot + 0x10, -1, -1);
         obj->entryAllocated = 1;

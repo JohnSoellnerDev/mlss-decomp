@@ -19,4 +19,12 @@ typedef enum
 #define ARRAY_COUNT(a) (sizeof(a) / sizeof((a)[0]))
 #define OFFSET_OF(type, member) ((u32) & ((type *)0)->member)
 
+/* The tests of the lowest bit, and of bit n */
+static inline bool is_even(u32 number)
+{
+    return !(number & 1);
+}
+
+#define BIT_IS_CLEAR(bits, n) is_even((bits) >> (n))
+
 #endif /* GUARD_GLOBAL_H */

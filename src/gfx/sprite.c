@@ -631,12 +631,6 @@ struct OamNode *sprite_draw(struct Sprite *sprite, struct OamNode *node, u8 *cou
     return node;
 }
 
-/* The lowest bit of v's low byte is clear. */
-static inline u32 low_byte_bit_clear(s32 v)
-{
-    return ((u8)v ^ 1) & 1;
-}
-
 /* Affine mode of a part (attribute 0) */
 #define AFFINE_OFF 0
 #define AFFINE_ON 1
@@ -759,18 +753,18 @@ static inline void collect_palettes(u16 *slots, struct Sprite *obj)
 }
 
 /* The same for sprites with a single palette */
-#define FIND_ONLY_PALETTE(palette, obj)  \
-    {                                    \
-        s32 mask;                        \
-                                         \
-        palette = 0;                     \
-        mask = (obj)->palMask;           \
-        while (low_byte_bit_clear(mask)) \
-        {                                \
-            palette++;                   \
-            mask >>= 1;                  \
-        }                                \
-        palette <<= 12;                  \
+#define FIND_ONLY_PALETTE(palette, obj) \
+    {                                   \
+        s32 mask;                       \
+                                        \
+        palette = 0;                    \
+        mask = (obj)->palMask;          \
+        while (BIT_IS_CLEAR(mask, 0))   \
+        {                               \
+            palette++;                  \
+            mask >>= 1;                 \
+        }                               \
+        palette <<= 12;                 \
     }
 
 /* Draws parts of format 0 (see OamPart6). */

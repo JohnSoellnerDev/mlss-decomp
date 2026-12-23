@@ -713,7 +713,7 @@ void fire_adv_ball_join(struct Actor *self)
     }
     count = self->work.vars[0] + 1;
     self->work.vars[0] = count;
-    if ((((u8)count ^ 1) & 1) != 0 || self->sprite->anim > 0xA)
+    if (is_even(count) || self->sprite->anim > 0xA)
     {
         if (ACTOR_ACTIVE(self))
             next = fire_adv_ball_rest;

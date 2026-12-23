@@ -690,12 +690,12 @@ void sprite_palette_anim_start(struct TaskNode *task)
     }
     entryKey = palette_anim_find((u32)gWorld->fader, SPRITE_ID(sprite));
     palIndex = 0;
-    while (((((u16)(sprite->palMask >> palIndex)) ^ 1) & 1) != 0)
+    while (BIT_IS_CLEAR(sprite->palMask, palIndex))
         palIndex++;
     for (i = 0; i <= 7; i++)
     {
-        if (((((u16)(gWorld->paletteAnims >> i)) ^ 1) & 1) == 0 &&
-            gWorld->fader->slots[i].rows.row == palIndex && gWorld->fader->slots[i].kind.state != 0)
+        if (!BIT_IS_CLEAR(gWorld->paletteAnims, i) && gWorld->fader->slots[i].rows.row == palIndex &&
+            gWorld->fader->slots[i].kind.state != 0)
         {
             task->fn = NULL;
             return;
@@ -735,12 +735,12 @@ void sprite_palette_anim_replace(struct TaskNode *task)
     }
     key = (u32)task->data; /* which animation, as palette_anim_find returns it */
     palIndex = 0;
-    while (((((u16)(sprite->palMask >> palIndex)) ^ 1) & 1) != 0)
+    while (BIT_IS_CLEAR(sprite->palMask, palIndex))
         palIndex++;
     for (i = 0; i <= 7; i++)
     {
-        if (((((u16)(gWorld->paletteAnims >> i)) ^ 1) & 1) == 0 &&
-            gWorld->fader->slots[i].rows.row == palIndex && gWorld->fader->slots[i].kind.state != 0)
+        if (!BIT_IS_CLEAR(gWorld->paletteAnims, i) && gWorld->fader->slots[i].rows.row == palIndex &&
+            gWorld->fader->slots[i].kind.state != 0)
         {
             palette_anim_stop(gWorld->fader, i, 0);
             palette_anim_start(gWorld->fader, i, key, palIndex + 0x10, 0xFFFF, 0xFFFF);
@@ -873,7 +873,7 @@ void sprite_release_palettes(struct Sprite *rec)
     if (mask == 0)
         return;
     firstSlot = 0;
-    while (((mask ^ 1) & 1) != 0)
+    while (BIT_IS_CLEAR(mask, 0))
     {
         mask >>= 1;
         firstSlot++;
@@ -893,7 +893,7 @@ void sprite_release_palettes(struct Sprite *rec)
         }
         for (i = firstSlot; mask != 0; mask >>= 1, i++)
         {
-            if (((mask ^ 1) & 1) == 0)
+            if (!BIT_IS_CLEAR(mask, 0))
                 gModelCtx->palSlots[i] |= 0xFFFF;
         }
         rec->palMask = 0;

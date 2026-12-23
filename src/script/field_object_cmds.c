@@ -589,19 +589,19 @@ s8 cmd_branch_if_entry(struct ScriptTask *script, struct ScriptThread *thread, u
         passed = (args[0] & 1) == obj->visible;
         break;
     case 1:
-        passed = (objThread->flags & SCRIPT_RUNNING) ? args[0] & 1 : (args[0] ^ 1) & 1;
+        passed = (objThread->flags & SCRIPT_RUNNING) ? args[0] & 1 : BIT_IS_CLEAR(args[0], 0);
         break;
     case 2:
-        passed = (obj->objSides | obj->objContact) ? args[0] & 1 : (args[0] ^ 1) & 1;
+        passed = (obj->objSides | obj->objContact) ? args[0] & 1 : BIT_IS_CLEAR(args[0], 0);
         break;
     case 3:
-        passed = HIT_TILE(obj) ? args[0] & 1 : (args[0] ^ 1) & 1;
+        passed = HIT_TILE(obj) ? args[0] & 1 : BIT_IS_CLEAR(args[0], 0);
         break;
     case 4:
         passed = (SCRIPT_ROOM(script)->front->u.bro.contactIndex == obj->index ||
                   SCRIPT_ROOM(script)->back->u.bro.contactIndex == obj->index)
                      ? args[0] & 1
-                     : (args[0] ^ 1) & 1;
+                     : BIT_IS_CLEAR(args[0], 0);
         break;
     case 5:
         passed = (args[0] & 1) == obj->active;
@@ -627,7 +627,7 @@ struct SwingToPointCmd
 /* SwingToPointCmd.flags bit 1: the point is not relative */
 static inline bool swing_is_absolute(u32 flags)
 {
-    return ((u8)(flags >> 1) ^ 1) & 1;
+    return BIT_IS_CLEAR(flags, 1);
 }
 
 /* The object moves on a circle to a point and the thread waits for it. */
