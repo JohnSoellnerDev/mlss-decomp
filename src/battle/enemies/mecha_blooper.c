@@ -94,9 +94,9 @@ void mecha_blooper_launch_part(struct Actor *obj)
 void bullet_bill_get_ready(struct Actor *obj)
 {
     path_step(obj);
-    if (obj->work.wand.effectTimer++ > 5)
+    if (obj->work.fireball.effectTimer++ > 5)
     {
-        obj->work.wand.effectTimer = 0;
+        obj->work.fireball.effectTimer = 0;
         effect_spawn_at(EFFECT_BULLET_BILL_SMOKE, POS_PX(obj), obj);
     }
     if (obj->flags.arrived)
@@ -123,9 +123,9 @@ void bullet_bill_launched(struct Actor *obj)
     struct Actor *member;
 
     path_accel_step(obj);
-    if (obj->work.wand.effectTimer++ > 5)
+    if (obj->work.fireball.effectTimer++ > 5)
     {
-        obj->work.wand.effectTimer = 0;
+        obj->work.fireball.effectTimer = 0;
         effect_spawn_at(EFFECT_BULLET_BILL_SMOKE, POS_PX(obj), obj);
     }
     if (obj->flags.arrived)
@@ -167,7 +167,7 @@ void bullet_bill_rise(struct Actor *obj)
         path_set_end(obj, TO_PIXELS(partner->baseX) + 0x48, TO_PIXELS(partner->baseY), 0x14, -1);
         path_set_speed(obj, 0x200);
     }
-    obj->work.wand.effectTimer = 0;
+    obj->work.fireball.effectTimer = 0;
     obj->state = bullet_bill_get_ready;
 }
 

@@ -298,6 +298,14 @@ union ActorWork
         s32 curve;
     } entrance;
 
+    /* a Limbo Bro */
+    struct
+    {
+        s32 falls; /* once on his way */
+        s32 speed; /* while he limbos */
+        s32 animSpeed;
+    } limbo;
+
     /* icons of the battle display */
     struct
     {
@@ -305,7 +313,7 @@ union ActorWork
         s32 state;
     } icon;
 
-    /* a Koopaling circles the bros in the shell */
+    /* a Koopaling whirls around the bros */
     struct
     {
         s32 level; /* row of gKoopalingWhirlSpeeds */
@@ -320,14 +328,14 @@ union ActorWork
         s32 x; /* where he plays */
         s32 y;
         s32 unused;
-        s32 count; /* bounces of the ball at first, then strokes; of the ball: frames to the next spark */
+        s32 count; /* times he gathers fire at first, then strokes; of the ball: frames to the next smoke */
     } tennis;
 
     /* half of one of Wendy's rings */
     struct
     {
         s32 unused[3];
-        s32 behind; /* the half behind the bro */
+        s32 inFront; /* the half in front of the bro */
     } wendyRing;
 
     /* Queen Bean */
@@ -647,7 +655,7 @@ union ActorWork
         s32 speed;  /* pixels per frame */
         s32 arcHeight;
         s32 effectTimer;
-    } wand;
+    } fireball;
 
     /* Popple as Rookie throws him */
     struct

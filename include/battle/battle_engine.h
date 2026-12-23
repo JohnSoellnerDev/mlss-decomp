@@ -13,6 +13,8 @@ struct SpriteNode;
 struct TaskNode;
 
 struct TaskNode *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind, u8 *out);
+#define HIT_EFFECT_DEFAULT 0x193 /* Actor.hitEffect of a hit without one of its own */
+
 void number_popup_fly_right(struct TaskNode *task);
 void number_popup_rest_right(struct TaskNode *task);
 struct TaskNode *number_popup_left(u32 value, s32 x, s32 y, s32 z, s32 kind);

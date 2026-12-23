@@ -1476,8 +1476,6 @@ u16 bros_move_count_perfect(void)
     return 0;
 }
 
-#define HIT_EFFECT_DEFAULT 0x193
-
 /* Damages victim (or, when it has no sprite, the body of its part). Returns -1 when that defeats it, else
  * 0. */
 s32 enemy_take_damage(void *attacker, struct Actor *victim, u32 damage)

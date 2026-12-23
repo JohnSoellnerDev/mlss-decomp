@@ -1,4 +1,4 @@
-/* Attack of the Koopalings: fireballs from their wands that can be hit back. */
+/* Attack of the Koopalings: fireballs from their mouths that can be hit back. */
 
 #include "global.h"
 #include "battle/actor.h"
@@ -8,6 +8,7 @@
 #include "battle/battle_sprites.h"
 #include "battle/damage.h"
 #include "battle/enemies/koopaling_wand.h"
+#include "battle/enemies/koopalings.h"
 #include "battle/enemies/shot.h"
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
@@ -17,48 +18,57 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
-/* Where the tip of the wand is, in pixels from the Koopaling */
-#define WAND_TIP_AT(obj, x, z) \
-    {                          \
-        (obj)->targetX = x;    \
-        (obj)->targetY = 1;    \
-        (obj)->targetZ = z;    \
+/* All of them sparks */
+enum KoopalingFireEffect
+{
+    EFFECT_KOOPALING_GATHERS_FIRE = 0x2622,
+    EFFECT_KOOPALING_SPITS_FIRE = 0x263A,
+    EFFECT_KOOPALING_FIRE_HITS = 0x2651,
+    EFFECT_KOOPALING_BURNT = 0x2659 /* by his own fire */
+};
+
+/* Where the mouth is, in pixels from the Koopaling */
+#define MOUTH_AT(obj, x, z) \
+    {                       \
+        (obj)->targetX = x; \
+        (obj)->targetY = 1; \
+        (obj)->targetZ = z; \
     }
 
-/* The target is used for the tip of the wand here, in pixels from the actor. */
+/* The target is used for the mouth here, in pixels from the actor. */
 void koopaling_fireball_raise_wand(struct Actor *obj)
 {
     u32 type = SPRITE_ID(obj->sprite);
 
-    if (type == 0x4018)
+    if (type == SPRITE_IGGY)
     {
-        WAND_TIP_AT(obj, -1, 0x18);
+        MOUTH_AT(obj, -1, 0x18);
     }
-    else if (type == 0x401A)
+    else if (type == SPRITE_LEMMY)
     {
-        WAND_TIP_AT(obj, -1, 0x13);
+        MOUTH_AT(obj, -1, 0x13);
     }
-    else if (type == 0x401E)
+    else if (type == SPRITE_LARRY)
     {
-        WAND_TIP_AT(obj, -3, 0x13);
+        MOUTH_AT(obj, -3, 0x13);
     }
-    else if (type == 0x401D)
+    else if (type == SPRITE_WENDY)
     {
-        WAND_TIP_AT(obj, -2, 0x1A);
+        MOUTH_AT(obj, -2, 0x1A);
     }
-    else if (type == 0x401C)
+    else if (type == SPRITE_ROY)
     {
-        WAND_TIP_AT(obj, -4, 0x16);
+        MOUTH_AT(obj, -4, 0x16);
     }
-    else if (type == 0x4019)
+    else if (type == SPRITE_MORTON)
     {
-        WAND_TIP_AT(obj, -3, 0x16);
+        MOUTH_AT(obj, -3, 0x16);
     }
-    else if (type == 0x401B)
+    else if (type == SPRITE_LUDWIG)
     {
-        WAND_TIP_AT(obj, -5, 0x15);
+        MOUTH_AT(obj, -5, 0x15);
     }
-    sprite_set_action(obj, 3, 0, 0);
+    sprite_set_action(obj, KOOPALING_STANDS_STILL, 0, 0);
 
     obj->sprite->flags.mode = ANIM_HOLD_LAST;
     obj->state = koopaling_fireball_charge;
@@ -69,14 +79,14 @@ void koopaling_fireball_charge(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         play_sound(SE_SPIN, -1);
-        PLAY_LOOP(obj, 4);
+        PLAY_LOOP(obj, KOOPALING_GATHERS_FIRE);
         if (obj->part->hp != 0)
         {
-            obj->motionStart = UDIV(0x4000, 0x3C);
+            obj->motionStart = UDIV(PATH_END, 0x3C);
             obj->progress = 0;
             obj->flags.absTarget = 0;
         }
-        obj->work.wand.effectTimer = 0;
+        obj->work.fireball.effectTimer = 0;
         obj->state = koopaling_fireball_charging;
     }
 }
@@ -84,17 +94,17 @@ void koopaling_fireball_charge(struct Actor *obj)
 void koopaling_fireball_charging(struct Actor *obj)
 {
     path_advance_flagged(obj);
-    obj->work.wand.effectTimer += 1;
-    if (obj->work.wand.effectTimer > 12)
+    obj->work.fireball.effectTimer += 1;
+    if (obj->work.fireball.effectTimer > 12)
     {
-        obj->work.wand.effectTimer = 0;
-        effect_spawn_at(0x2622, TO_PIXELS(obj->posX) + obj->targetX, TO_PIXELS(obj->posY) + obj->targetY,
-                        TO_PIXELS(obj->posZ) + obj->targetZ, obj);
+        obj->work.fireball.effectTimer = 0;
+        effect_spawn_at(EFFECT_KOOPALING_GATHERS_FIRE, TO_PIXELS(obj->posX) + obj->targetX,
+                        TO_PIXELS(obj->posY) + obj->targetY, TO_PIXELS(obj->posZ) + obj->targetZ, obj);
     }
     if (obj->flags.arrived)
     {
         play_sound(SE_ENEMY_SHOOT, -1);
-        sprite_set_action(obj, 5, 0, 0);
+        sprite_set_action(obj, KOOPALING_DRAWS_BREATH, 0, 0);
         obj->sprite->flags.mode = ANIM_HOLD_LAST;
         obj->state = koopaling_fireball_shoot;
     }
@@ -106,15 +116,15 @@ void koopaling_fireball_shoot(struct Actor *obj)
     {
         struct Actor *shot;
 
-        effect_spawn_at(0x263A, TO_PIXELS(obj->posX) + obj->targetX, TO_PIXELS(obj->posY) + obj->targetY,
-                        TO_PIXELS(obj->posZ) + obj->targetZ, obj);
+        effect_spawn_at(EFFECT_KOOPALING_SPITS_FIRE, TO_PIXELS(obj->posX) + obj->targetX,
+                        TO_PIXELS(obj->posY) + obj->targetY, TO_PIXELS(obj->posZ) + obj->targetZ, obj);
         shot = actor_spawn_child(obj, SPRITE_KOOPALING_FIRE, NULL);
         shot->posX += PIXELS(obj->targetX);
         shot->posY += PIXELS(obj->targetY);
         shot->posZ += PIXELS(obj->targetZ);
         shot->showFlags.shadow = 2;
         shot->state = wand_fireball_start;
-        sprite_set_action(obj, 6, 0, 0);
+        sprite_set_action(obj, KOOPALING_SPITS_FIRE, 0, 0);
         obj->sprite->flags.mode = ANIM_HOLD_LAST;
         obj->state = koopaling_fireball_end;
     }
@@ -129,30 +139,30 @@ void wand_fireball_start(struct Actor *obj)
     obj->handlers[CONTACT_HAMMER] = wand_fireball_hit_by_hammer;
     if (obj->part->hp != 0)
     {
-        s32 height = obj->work.wand.height;
+        s32 height = obj->work.fireball.height;
 
         path_set_end(obj, TO_PIXELS(partner->baseX), TO_PIXELS(partner->baseY), height, -1);
-        obj->arcHeight = obj->work.wand.arcHeight;
-        path_set_jump_speed(obj, PIXELS(obj->work.wand.speed));
+        obj->arcHeight = obj->work.fireball.arcHeight;
+        path_set_jump_speed(obj, PIXELS(obj->work.fireball.speed));
     }
     obj->state = wand_fireball_fly;
 }
 
 void wand_fireball_fly_back(struct Actor *obj)
 {
-    struct Actor *partner = obj->target;
+    struct Actor *koopaling = obj->target;
 
     path_step(obj);
     if (obj->flags.arrived)
     {
-        struct Actor *member = obj->part->body.target;
+        struct Actor *bro = obj->part->body.target;
 
         play_sound(SE_SHOT_BURST, -1);
-        bro_attack_hit(member, partner, 0, 0,
-                       (member->part->id != -1) ? HIT_LUIGI | HIT_HAMMER | HIT_COUNTER
-                                                : HIT_MARIO | HIT_HAMMER | HIT_COUNTER);
-        partner->hitEffect = 0x193;
-        effect_spawn_at(0x2659, POS_PX(partner), partner);
+        bro_attack_hit(bro, koopaling, 0, 0,
+                       (bro->part->id != PART_ID_MARIO) ? HIT_LUIGI | HIT_HAMMER | HIT_COUNTER
+                                                        : HIT_MARIO | HIT_HAMMER | HIT_COUNTER);
+        koopaling->hitEffect = HIT_EFFECT_DEFAULT;
+        effect_spawn_at(EFFECT_KOOPALING_BURNT, POS_PX(koopaling), koopaling);
         sprite_hide(obj->sprite);
         obj->state = wand_fireball_wait;
     }
@@ -160,7 +170,7 @@ void wand_fireball_fly_back(struct Actor *obj)
 
 void wand_fireball_wait(struct Actor *obj)
 {
-    if (obj->part->body.sprite->anim == 0)
+    if (obj->part->body.sprite->anim == KOOPALING_STANDS)
         actor_release(obj);
 }
 
@@ -173,23 +183,23 @@ void wand_fireball_fly(struct Actor *obj)
 
 s32 wand_fireball_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
 {
-    s32 slot = hammer_contact_check(obj, other, kind);
+    s32 missed = hammer_contact_check(obj, other, kind);
 
-    if (slot == 0)
+    if (missed == 0)
     {
         effect_spawn_at(EFFECT_SHOT_RETURNED, POS_PX(obj), obj);
         contact_list_remove(obj);
         obj->target = &obj->part->body;
         obj->state = wand_fireball_turn_back;
     }
-    return slot;
+    return missed;
 }
 
 s32 wand_fireball_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     s32 result = enemy_attack_hit(obj, partner, kind);
 
-    effect_spawn_at(0x2651, POS_PX(obj), obj);
+    effect_spawn_at(EFFECT_KOOPALING_FIRE_HITS, POS_PX(obj), obj);
     actor_release(obj);
     return result;
 }
@@ -198,7 +208,7 @@ void koopaling_fireball_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        PLAY_LOOP(obj, 7);
+        PLAY_LOOP(obj, KOOPALING_STANDS_AGAIN);
         obj->state = NULL;
     }
 }
@@ -214,13 +224,13 @@ s32 koopaling_fireball(struct Actor *obj)
 
 void wand_fireball_turn_back(struct Actor *obj)
 {
-    struct Actor *partner = obj->target;
+    struct Actor *koopaling = obj->target;
 
     if (obj->part->hp != 0)
     {
         u16 height;
 
-        path_set_end(obj, TO_PIXELS(partner->baseX), TO_PIXELS(partner->baseY), 0x10, -1);
+        path_set_end(obj, TO_PIXELS(koopaling->baseX), TO_PIXELS(koopaling->baseY), 0x10, -1);
         height = 0x10;
         obj->arcHeight = height;
         path_set_jump_speed(obj, 0x600);

@@ -16,71 +16,96 @@
 #include "struct/sprite.h"
 #include "system/sound.h"
 
+enum LaserSnifitAction
+{
+    LASER_SNIFIT_WALKS = 2,
+    LASER_SNIFIT_GETS_READY = 3,
+    LASER_SNIFIT_CHARGES = 4,
+    LASER_SNIFIT_DRAWS_BACK = 5,
+    LASER_SNIFIT_SHOOTS = 6
+};
+
+enum LaserSprite
+{
+    SPRITE_LASER_FRONT = 0x408E, /* the left half of an upright ring */
+    SPRITE_LASER_BACK = 0x408F
+};
+
+enum LaserSnifitEffect
+{
+    EFFECT_LASER_SNIFIT_CHARGES = 0x10E6,
+    EFFECT_LASER_SNIFIT_SHOOTS = 0x10EE /* small stars */
+};
+
+#define SE_LASER_SNIFIT_SHOOTS 0xD3
+
+#define LASER_FULL_SIZE 0x140 /* 8.8 */
+
 /* Sends out the front and the back half of the beam. They grow until the timer of the Snifit, then fly
  * off. */
 void laser_snifit_beam_shoot(struct Actor *obj)
 {
-    struct Actor *upper;
-    struct Actor *lower;
+    struct Actor *front;
+    struct Actor *back;
 
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 6, 0, 0);
-        effect_spawn_at(0x10EE, BASE_PX(obj), obj);
+        sprite_set_action(obj, LASER_SNIFIT_SHOOTS, 0, 0);
+        effect_spawn_at(EFFECT_LASER_SNIFIT_SHOOTS, BASE_PX(obj), obj);
         obj->state = laser_snifit_beam_end;
-        upper = actor_spawn(obj->part, 0x408E, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 1,
+        front = actor_spawn(obj->part, SPRITE_LASER_FRONT, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 1,
                             TO_PIXELS(obj->baseZ) + obj->work.laser.height, obj->sprite->oam.flipX, 1);
-        obj->child = upper;
-        obj_child_flags(obj, upper, 2);
-        upper->state = laser_beam_grow;
-        SEND_SHOT(upper, obj);
-        upper->u.dx = 0x100;
-        upper->timer = 0;
-        pass_work(upper, obj);
-        upper->drawGroup = obj->drawGroup;
-        upper->sprite->scaleX = 0x10;
-        upper->sprite->scaleY = 0x10;
-        lower = actor_spawn(obj->part, 0x408F, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) - 1,
-                            TO_PIXELS(obj->baseZ) + obj->work.laser.height, obj->sprite->oam.flipX, 1);
-        upper->child = lower;
-        obj_child_flags(obj, lower, 2);
-        lower->state = laser_beam_grow;
-        SEND_SHOT(lower, obj);
-        lower->u.dx = 0x100;
-        lower->timer = 0;
-        pass_work(lower, obj);
-        lower->drawGroup = obj->drawGroup;
-        lower->sprite->scaleX = 0x10;
-        lower->sprite->scaleY = 0x10;
-        play_sound(0xD3, -1);
+        obj->child = front;
+        obj_child_flags(obj, front, 2);
+        front->state = laser_beam_grow;
+        SEND_SHOT(front, obj);
+        front->u.dx = 0x100;
+        front->timer = 0;
+        pass_work(front, obj);
+        front->drawGroup = obj->drawGroup;
+        front->sprite->scaleX = 0x10;
+        front->sprite->scaleY = 0x10;
+        back = actor_spawn(obj->part, SPRITE_LASER_BACK, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) - 1,
+                           TO_PIXELS(obj->baseZ) + obj->work.laser.height, obj->sprite->oam.flipX, 1);
+        front->child = back;
+        obj_child_flags(obj, back, 2);
+        back->state = laser_beam_grow;
+        SEND_SHOT(back, obj);
+        back->u.dx = 0x100;
+        back->timer = 0;
+        pass_work(back, obj);
+        back->drawGroup = obj->drawGroup;
+        back->sprite->scaleX = 0x10;
+        back->sprite->scaleY = 0x10;
+        play_sound(SE_LASER_SNIFIT_SHOOTS, -1);
     }
 }
 
 void laser_beam_grow(struct Actor *obj)
 {
-    s32 camX;
-    s32 camY;
-    s32 camH;
+    s32 screenX;
+    s32 screenY;
+    s32 screenH;
 
-    if (obj->sprite->scaleX <= 0x13F)
+    if (obj->sprite->scaleX < LASER_FULL_SIZE)
     {
         obj->sprite->scaleX += 0xC;
         obj->sprite->scaleY += 0xC;
         obj->posX = obj->baseX - 0x80;
-        camX = TO_PIXELS(obj->posX);
-        camY = TO_PIXELS(obj->posY);
-        camH = TO_PIXELS(obj->posZ);
-        world_to_screen(&camX, &camY, &camH, 0);
+        screenX = TO_PIXELS(obj->posX);
+        screenY = TO_PIXELS(obj->posY);
+        screenH = TO_PIXELS(obj->posZ);
+        world_to_screen(&screenX, &screenY, &screenH, 0);
     }
     else
     {
-        obj->sprite->scaleX = 0x140;
-        obj->sprite->scaleY = 0x140;
+        obj->sprite->scaleX = LASER_FULL_SIZE;
+        obj->sprite->scaleY = LASER_FULL_SIZE;
     }
     if (obj->part->body.timer == 0)
     {
-        obj->sprite->scaleX = 0x140;
-        obj->sprite->scaleY = 0x140;
+        obj->sprite->scaleX = LASER_FULL_SIZE;
+        obj->sprite->scaleY = LASER_FULL_SIZE;
         obj->state = laser_beam_fly;
     }
 }
@@ -105,7 +130,7 @@ void laser_snifit_beam_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 2, 0, 0);
+        sprite_set_action(obj, LASER_SNIFIT_WALKS, 0, 0);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -123,7 +148,7 @@ void laser_snifit_beam_approach(struct Actor *obj)
 
     MOVE_TO(obj, target->part->homeX + PIXELS(obj->work.laser.x), target->part->homeY, target->part->homeZ,
             0x200);
-    sprite_set_action(obj, 2, 0, 0);
+    sprite_set_action(obj, LASER_SNIFIT_WALKS, 0, 0);
     obj->state = laser_snifit_beam_arrive;
     play_sound(SE_ENEMY_WALK, -1);
 }
@@ -141,7 +166,7 @@ void laser_snifit_beam_ready(struct Actor *obj)
 {
     if (is_unpacking() == 0)
     {
-        sprite_set_action(obj, 3, 0, 0);
+        sprite_set_action(obj, LASER_SNIFIT_GETS_READY, 0, 0);
         obj->state = laser_snifit_beam_charge;
     }
 }
@@ -150,10 +175,10 @@ void laser_snifit_beam_charge(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 4, 0, 0);
+        sprite_set_action(obj, LASER_SNIFIT_CHARGES, 0, 0);
         obj->timer = obj->work.laser.charge;
         obj->state = laser_snifit_beam_charge_wait;
-        effect_spawn_at(0x10E6, BASE_PX(obj), obj);
+        effect_spawn_at(EFFECT_LASER_SNIFIT_CHARGES, BASE_PX(obj), obj);
         play_sound(SE_CHARGE_UP, -1);
     }
 }
@@ -162,7 +187,7 @@ void laser_snifit_beam_charge_wait(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
-        sprite_set_action(obj, 5, 0, 0);
+        sprite_set_action(obj, LASER_SNIFIT_DRAWS_BACK, 0, 0);
         obj->state = laser_snifit_beam_shoot;
     }
 }
