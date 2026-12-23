@@ -595,7 +595,7 @@ void room_run_triggers(struct Task *task)
 
 /* The buttons slide in from above the screen. */
 #define ICONS_HIDDEN_Y (-56)
-#define ICON_SWAP_FRAMES 9
+#define ICON_SWAP_FRAMES 9u
 
 /* Where the hammer's head is among the parts of the sprite, for each direction: a hit, one high up, and both
  * for mini Mario */
@@ -638,7 +638,7 @@ void room_draw_sprites(struct Task *task)
             index ^= 1;
         }
     }
-    if (room->iconSwap != 0)
+    if (room->iconSwap != 0u)
     {
         room->iconSwap++;
         if (room->iconSwap == ICON_SWAP_FRAMES)
@@ -726,11 +726,6 @@ extern const u16 gButtonPictureAttrs[]; /* and its shape and size (attributes 0 
 #define OAM_Y(y) ((y) & 0xFF)
 #define OAM_X(x) ((x) & 0x1FF)
 
-/* Room.iconSwap / 2 (the step of changing places), and whether they do at all */
-#define ICON_SWAP_BYTE(room) ROOM_BYTE(room, 0x209)
-#define ICON_SWAP_ON(bits) (((bits) & 0x1E) != 0)
-#define ICON_SWAP_STEP(bits) ((u32)((bits) << 27) >> 28)
-
 /* Draws the button of a bro: the cross over it if it is blocked, what it does, its letter and the frame, two
  * thirds as big with `small`. While the bros change places the two buttons go around each other. */
 u16 *room_draw_button(struct Task *task, u16 *oam, u32 broIndex, u32 small)
@@ -738,7 +733,6 @@ u16 *room_draw_button(struct Task *task, u16 *oam, u32 broIndex, u32 small)
     struct Room *room = (struct Room *)task->parent;
     struct FieldObj *bro = room->entries[broIndex];
     s32 second = !bro->u.bro.leads;
-    u8 swapBits = ICON_SWAP_BYTE(room);
     u32 x;
     u32 y;
     u32 actionX;
@@ -747,15 +741,15 @@ u16 *room_draw_button(struct Task *task, u16 *oam, u32 broIndex, u32 small)
     u32 tile;
     u32 tileAttr;
 
-    if (!ICON_SWAP_ON(swapBits))
+    if (room->iconSwap == 0u)
     {
         x = room->iconsX + gButtonIconPlaces[second * 2];
         y = room->iconsY + gButtonIconPlaces[second * 2 + 1];
     }
     else
     {
-        x = room->iconsX + gButtonIconSwapPlaces[second * 24 + ICON_SWAP_STEP(swapBits) * 3];
-        y = room->iconsY + gButtonIconSwapPlaces[second * 24 + ICON_SWAP_STEP(swapBits) * 3 + 1];
+        x = room->iconsX + gButtonIconSwapPlaces[second * 24 + room->iconSwap * 3];
+        y = room->iconsY + gButtonIconSwapPlaces[second * 24 + room->iconSwap * 3 + 1];
     }
     if (bro->u.bro.button->blocked)
     {

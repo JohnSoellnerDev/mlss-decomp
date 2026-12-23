@@ -229,27 +229,22 @@ u8 obj_sees(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 above
 /* The bro who leads, or the other one when he can't meet enemies now; returns 0 when neither can. */
 bool room_find_able_bro(struct Room *room, u8 *chosen)
 {
-    u32 select;
-    u32 sel;
-    struct FieldObj *entry;
-    struct FieldObj **slot;
+    struct FieldObj *bro = room_entry(room, room->leader);
 
-    select = ROOM_BYTE(room, 0x208);
-    sel = (select << 29) >> 31;
-    entry = room_entry(room, sel);
-    if ((entry->active & entry->u.bro.meetsEnemies & entry->solidToObjs) == 0)
+    if (!(bro->active & bro->u.bro.meetsEnemies & bro->solidToObjs))
     {
-        slot = room->entries;
-        if ((select & 4) == 0)
-            slot++;
-        entry = *slot;
-        if ((entry->active & entry->u.bro.meetsEnemies) == 0)
+        struct FieldObj **other = room->entries;
+
+        if (room->leader == LEADER_MARIO)
+            other++;
+        bro = *other;
+        if (!(bro->active & bro->u.bro.meetsEnemies))
             return false;
-        *chosen = ((select >> 2) ^ 1) & 1;
+        *chosen = room->leader == LEADER_MARIO;
     }
     else
     {
-        *chosen = sel;
+        *chosen = room->leader;
     }
     return true;
 }

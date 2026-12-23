@@ -346,7 +346,7 @@ struct Room
     u16 joinsOnLeave : 1; /* they are only apart for a passage: together again in the next room */
     /* 0x209 */
     u8 changingPlaces : 1; /* the bros run to each other's place (bros_change_places) */
-    u8 iconSwap : 4; /* frame of the A and B icons changing places */
+    unsigned iconSwap : 4; /* frame of the A and B icons changing places */
     u8 backApproaches : 1; /* the second bro moves up to the first one for an action of both */
     u8 noCombos : 1; /* actions of both bros are off here */
     u16 drawnInFront : 2; /* on the same height of the screen 1: front, 2: back is drawn in front */

@@ -375,8 +375,7 @@ void game_over_update(struct GameOver *screen)
                     screen->cursor = screen->firstChoice;
                 play_sound(SOUND_CURSOR, -1);
             }
-            old = *(u8 *)&screen->flags >> 1;
-            old = old & 1;
+            old = screen->flags.showsParty != 0;
             screen->flags.showsParty = screen->cursor != 0;
             if (screen->flags.showsParty != old)
             {

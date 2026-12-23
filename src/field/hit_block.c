@@ -33,11 +33,6 @@ extern const u16 gSpriteSelectAnimTable[];
 /* How long there is for each of the hits a block takes, in frames */
 #define FRAMES_PER_HIT 17
 
-/* FieldObjBlock.fromMap and .look, taken from their byte */
-#define BLOCK_BITS(block) FIELD_OBJ_BYTE(block, 0x33C)
-#define BLOCK_FROM_MAP(bits) ((bits) & 4)
-#define BLOCK_LOOK(bits) (((u32)(bits) << 26) >> 29)
-
 /* A sprite takes the place of another one in the drawing order. */
 #define COPY_SPRITE_ORDER(to, from)                \
     (to)->depth = (from)->depth;                   \
@@ -147,15 +142,12 @@ struct FieldObj *block_init_from_map(struct FieldObj *block, u8 *entry, u16 bloc
  * pendingSprite. The others show an animation of the common block sprite. */
 void block_create_sprites(struct FieldObj *block, const u16 *spriteIds, const u16 *animIds, void *codes)
 {
-    u8 bits;
-    u8 fromMap;
     struct Sprite *usedUp;
     struct Sprite *sprite;
     u32 spriteId;
     u32 anim;
 
-    fromMap = BLOCK_FROM_MAP(bits = BLOCK_BITS(block));
-    if (fromMap == 0)
+    if (!block->u.block.fromMap)
     {
         obj_build_sprite(block, spriteIds, animIds, codes);
         if (block->spriteKind == SPRITE_BLOCKS)
@@ -172,8 +164,8 @@ void block_create_sprites(struct FieldObj *block, const u16 *spriteIds, const u1
     }
     if (block->u.block.hittable)
     {
-        spriteId = LOOK_SPRITE(BLOCK_LOOK(bits));
-        anim = LOOK_ANIM(BLOCK_LOOK(bits));
+        spriteId = LOOK_SPRITE(block->u.block.look);
+        anim = LOOK_ANIM(block->u.block.look);
     }
     else
     {
