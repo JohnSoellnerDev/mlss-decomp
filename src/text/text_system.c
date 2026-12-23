@@ -255,7 +255,7 @@ void text_insert_command(struct TextPrinter *printer, u32 advance)
     }
 }
 
-#define NEXT_INDEX(i) (((i) << 16) + 0x10000) >> 16 /* i + 1, cut to 16 bits */
+#define NEXT_INDEX(i) ((((i) << 16) + 0x10000) >> 16) /* i + 1, cut to 16 bits */
 
 /* Writes a number to dst, right-aligned in `width` places or, with 0, from the left. The minus sign stands
  * before the first digit. Ends with TEXT_CODE_RETURN. */

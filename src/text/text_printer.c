@@ -171,16 +171,16 @@ u16 text_print_char(struct TextPrinter *printer)
     else
     {
         u32 *glyphs;
-        u32 *wide;
+        u32 *set;
         u8 glyph;
         u8 width;
         u8 advance;
         u8 x;
 
-        if (0xFF - c <= 5 && (wide = printer->font[0xFF - c]) != NULL)
+        if (0xFF - c <= 5 && (set = printer->font[0xFF - c]) != NULL)
         {
             c = ((u8)c << 8) | *++printer->text;
-            glyphs = wide;
+            glyphs = set;
         }
         else
             glyphs = printer->font[0];
