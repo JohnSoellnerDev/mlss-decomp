@@ -18,6 +18,7 @@
 #include "struct/actor.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/party.h"
 #include "struct/spline_path.h"
 #include "struct/sprite.h"
@@ -174,7 +175,7 @@ void starkiss_kiss_walk(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY(obj, STARKISS_WALKS);
-        MOVE_TO(obj, PIXELS(96), PIXELS(104), obj->baseZ, 0x200);
+        MOVE_TO(obj, PIXELS(96), PIXELS(104), obj->baseZ, FIXED(2));
         obj->state = starkiss_kiss_show_hero;
     }
 }

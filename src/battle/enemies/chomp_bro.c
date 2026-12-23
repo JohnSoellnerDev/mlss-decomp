@@ -13,6 +13,7 @@
 #include "struct/actor.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -90,7 +91,7 @@ void chomp_bro_throw_release(struct Actor *obj)
         shot->targetX = obj->target->part->homeX;
         shot->targetY = obj->target->part->homeY;
         shot->state = thrown_chomp_fly;
-        shot->u.dx = 0x280;
+        shot->u.dx = FIXED(2.5);
         obj->state = chomp_bro_throw_released;
     }
 }
@@ -221,7 +222,7 @@ void chomp_bro_throw_approach(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        MOVE_TO(obj, PIXELS(136), PIXELS(104), obj->baseZ, 0x180);
+        MOVE_TO(obj, PIXELS(136), PIXELS(104), obj->baseZ, FIXED(1.5));
         PLAY(obj, CHOMP_BRO_WALKS);
         play_sound(SE_ENEMY_CHARGE, -1);
         obj->state = chomp_bro_throw_take_aim;

@@ -14,6 +14,7 @@
 #include "math/spline_path.h"
 #include "struct/actor.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/spline_path.h"
 #include "struct/sprite.h"
 #include "system/heap.h"
@@ -172,7 +173,7 @@ void boomerang_loop_turn(struct Actor *obj)
     obj->sprite->rotation += ANGLE_TO_SPIN(16);
     if (--obj->timer <= 0)
     {
-        MOVE_HOME(obj, 0x900);
+        MOVE_HOME(obj, FIXED(9));
         obj->state = boomerang_loop_return;
     }
 }
@@ -218,7 +219,7 @@ void boomerang_fly_out(struct Actor *obj)
     if (x < PIXELS(94))
         obj->work.velocity.x -= 0x11;
     if (obj->posZ > PIXELS(8))
-        obj->posZ -= 0xE6;
+        obj->posZ -= FIXED(0.9);
     if (obj->posX < PIXELS(64))
     {
         if (obj->posY > PIXELS(104))
@@ -251,7 +252,7 @@ void boomerang_fly_back(struct Actor *obj)
     obj->posY = (obj->dy * ((obj->posX - obj->targetX) << 8)) / (obj->u.dx << 8) + obj->targetY;
     obj->work.velocity.x -= 0x11;
     if (obj->posZ < PIXELS(16))
-        obj->posZ += 0xE6;
+        obj->posZ += FIXED(0.9);
     if (obj->posX > obj->targetX)
     {
         obj->part->body.timer = 1;

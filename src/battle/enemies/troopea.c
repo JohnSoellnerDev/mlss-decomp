@@ -12,6 +12,7 @@
 #include "struct/actor.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
 #include "system/sound.h"
@@ -38,7 +39,7 @@ void troopea_charge_approach(struct Actor *obj)
     {
         PLAY(obj, TROOPEA_WALKS_UP);
         MOVE_TO(obj, obj->target->part->homeX + PIXELS(obj->work.ambush.distance), obj->target->part->homeY,
-                obj->baseZ, 0x200);
+                obj->baseZ, FIXED(2));
         obj->state = troopea_charge_arrive;
         play_sound(SE_ENEMY_RUN, -1);
     }
@@ -49,7 +50,7 @@ void troopea_charge_run(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         PLAY(obj, TROOPEA_RUNS);
-        MOVE_TO(obj, obj->target->part->homeX + PIXELS(8), obj->target->part->homeY, obj->baseZ, 0x200);
+        MOVE_TO(obj, obj->target->part->homeX + PIXELS(8), obj->target->part->homeY, obj->baseZ, FIXED(2));
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = troopea_touch;
         obj->handlers[CONTACT_JUMP] = troopea_hit_by_jump;
@@ -106,7 +107,7 @@ void paratroopea_dive_fly(struct Actor *obj)
         obj->posY = obj->part->homeY;
         obj->posZ = obj->part->homeZ;
         PLAY(obj, PARATROOPEA_FLIES_HOME);
-        MOVE_HOME(obj, 0x180);
+        MOVE_HOME(obj, FIXED(1.5));
         obj->state = paratroopea_dive_end;
         sound_stop_song(SE_PARATROOPEA_DIVES);
     }
@@ -232,7 +233,7 @@ void paratroopea_dive_rise(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY(obj, PARATROOPEA_RISES);
-        MOVE_TO(obj, obj->baseX, obj->baseY, obj->baseZ + PIXELS(128), 0x180);
+        MOVE_TO(obj, obj->baseX, obj->baseY, obj->baseZ + PIXELS(128), FIXED(1.5));
         obj->state = paratroopea_dive_hover;
         play_sound(SE_PARATROOPEA_RISES, -1);
     }

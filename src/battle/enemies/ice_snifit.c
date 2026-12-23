@@ -14,6 +14,7 @@
 #include "struct/actor.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -68,7 +69,7 @@ void ice_snifit_toss_throw(struct Actor *obj)
         child->targetY = obj->target->part->homeY;
         child->targetZ = child->baseZ;
         ARC_FROM_BASE(child);
-        START_ARC(child, PIXELS(48), 0x200);
+        START_ARC(child, PIXELS(48), FIXED(2));
         child->timer = 0;
         child->state = ice_block_fly;
         child->targetZ = obj->work.iceToss.spin;
@@ -92,10 +93,10 @@ void ice_block_fly(struct Actor *obj)
         switch (obj->targetZ)
         {
         case 0:
-            obj->targetX = 0x99;
+            obj->targetX = FIXED(0.6);
             break;
         case 1:
-            obj->targetX = 0x180;
+            obj->targetX = FIXED(1.5);
             break;
         default:
             obj->targetX = PIXELS(3);
@@ -111,7 +112,7 @@ void ice_snifit_shoot_approach(struct Actor *obj)
     if (is_unpacking() == 0)
     {
         PLAY(obj, ICE_SNIFIT_RUNS_TO_HERO);
-        MOVE_TO(obj, obj->target->part->homeX + PIXELS(56), obj->target->part->homeY, obj->baseZ, 0x200);
+        MOVE_TO(obj, obj->target->part->homeX + PIXELS(56), obj->target->part->homeY, obj->baseZ, FIXED(2));
         obj->timer = obj->work.burst.shots;
         play_sound(SE_ENEMY_RUN, -1);
         obj->state = ice_snifit_shoot_arrive;
@@ -193,7 +194,7 @@ s32 ice_shot_touch(struct Actor *obj, struct Actor *partner, s32 face)
 
 void ice_shot_fly(struct Actor *obj)
 {
-    obj->posX -= 0x133;
+    obj->posX -= FIXED(1.2);
     if (TO_PIXELS(obj->posX) <= -0x20)
         actor_release(obj);
 }
@@ -250,7 +251,7 @@ u32 ice_snifit_toss(struct Actor *obj)
 
 void ice_shot_fall(struct Actor *obj)
 {
-    obj->posX -= 0x133;
+    obj->posX -= FIXED(1.2);
     obj->posZ -= PIXELS(2);
     if (TO_PIXELS(obj->posX) <= -0x20 || TO_PIXELS(obj->posZ) <= 0)
         actor_release(obj);

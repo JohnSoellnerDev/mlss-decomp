@@ -13,6 +13,7 @@
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
 #include "system/sound.h"
@@ -460,7 +461,7 @@ s32 boo_ambush_on_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 
     if (missed != 0)
         return missed;
-    path_set_speed(obj, 0x300);
+    path_set_speed(obj, FIXED(3));
     PLAY(obj, BOO_IS_HIT);
     obj->motionLeft = missed;
     return CONTACT_PARRIED;
@@ -482,8 +483,8 @@ void boo_ambush_dash(struct Actor *obj)
 {
     if (!path_advance(obj))
     {
-        path_set_end(obj, -0x20, TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), 0x100);
-        path_set_speed(obj, 0x200);
+        path_set_end(obj, -0x20, TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), FIXED(1));
+        path_set_speed(obj, FIXED(2));
         PLAY_ONCE(obj, BOO_BITES);
         play_sound(SE_ENEMY_STRIKE, -1);
         obj->state = boo_ambush_come_back;
@@ -510,7 +511,7 @@ void boo_ambush_come_back(struct Actor *obj)
         obj->baseZ = targetZ;
         PLAY(obj, BOO_FLIES);
         path_set_end(obj, HOME_PX(part), 0x100);
-        path_set_speed(obj, 0x300);
+        path_set_speed(obj, FIXED(3));
         sound_stop_song(SE_ENEMY_STRIKE);
         obj->state = boo_ambush_end;
     }

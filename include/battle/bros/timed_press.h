@@ -11,6 +11,7 @@
 #include "battle/bros/body_steps.h"
 #include "battle/bros/world_mode.h"
 #include "struct/actor.h"
+#include "struct/map_units.h"
 #include "struct/sys.h"
 
 /* The parts of a hero's move that wait for a button: `mover` is the hero whose path runs and keeps the
@@ -295,12 +296,12 @@
             if (result > TIMING_MISSED)                                                                   \
             {                                                                                             \
                 hit = (hits) | HIT_STEP(goodStep);                                                        \
-                SET_HIT_STATUS(hero, 0, 0x100);                                                           \
+                SET_HIT_STATUS(hero, 0, FIXED(1));                                                        \
             }                                                                                             \
             else                                                                                          \
             {                                                                                             \
                 hit = (hits) | HIT_STEP(weakStep);                                                        \
-                SET_HIT_STATUS(hero, 0, 0x100);                                                           \
+                SET_HIT_STATUS(hero, 0, FIXED(1));                                                        \
             }                                                                                             \
             contact = bro_attack_hit(hero, target, 0, 0, hit);                                            \
             (hero)->count++;                                                                              \

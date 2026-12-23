@@ -21,6 +21,7 @@
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
 #include "struct/bros_attack.h"
+#include "struct/map_units.h"
 #include "struct/part_template.h"
 #include "struct/script.h"
 #include "struct/sprite.h"
@@ -153,7 +154,7 @@ void enemy_start_attack_alone(struct Actor *obj, struct Actor *target, s32 index
 /* Sets the step (stepX/Y/Z) to the direction (dx, dy, dh) scaled to length 0x200. */
 static inline void set_step_toward(s16 *stepX, s16 *stepY, s16 *stepZ, s32 dx, s32 dy, s32 dh)
 {
-    s32 speed = 0x200;
+    s32 speed = FIXED(2);
     s32 len;
 
     dx /= 4;
@@ -407,7 +408,7 @@ void hero_hop_home(struct Actor *obj)
     obj->work.hopHome.left = 3;
     x = DIV(TO_PIXELS(obj->part->homeX + obj->baseX * 2), 3);
     y = DIV(TO_PIXELS(obj->part->homeY + obj->baseY * 2), 3);
-    path_set_end(obj, x, y, 0, 0x100);
+    path_set_end(obj, x, y, 0, FIXED(1));
     path_set_jump(obj, PIXELS(7), TO_PIXELS(obj->baseZ) + 0x18);
     obj->work.hopHome.left--;
     obj->state = hero_hop_home_step;
@@ -425,7 +426,7 @@ void hero_hop_home_step(struct Actor *obj)
             s32 x = DIV(TO_PIXELS(obj->part->homeX + obj->baseX * (jumpsLeft - 1)), jumpsLeft);
             s32 y = DIV(TO_PIXELS(obj->part->homeY + obj->baseY * (jumpsLeft - 1)), jumpsLeft);
 
-            path_set_end(obj, x, y, 0, 0x100);
+            path_set_end(obj, x, y, 0, FIXED(1));
             path_set_jump(obj, PIXELS(7), TO_PIXELS(obj->baseZ) + 0x14);
             obj->work.hopHome.left--;
         }
@@ -445,7 +446,7 @@ void hero_drop_back_walk(struct Actor *obj)
         struct ActorPart *hero = obj->part;
 
         path_set_end(obj, HOME_PX(hero), 0x100);
-        path_set_speed(obj, 0x400);
+        path_set_speed(obj, FIXED(4));
         PLAY_SPRITE(obj, ONLY_ACTION, (hero->id == PART_ID_MARIO) ? SPRITE_MARIO_WALK : SPRITE_LUIGI_WALK);
         obj->sprite->oam.flipX = 1;
         obj->sprite->flags.mode = ANIM_LOOP;
@@ -737,7 +738,7 @@ u32 jump_contact_check(struct Actor *obj, struct Actor *other, u32 face)
 /* The hero on top of the other falls off backwards and lands on the ground. */
 void hero_drop_back(struct Actor *obj)
 {
-    path_set_end(obj, TO_PIXELS(obj->baseX) - 0x40, TO_PIXELS(obj->baseY), 0, 0x100);
+    path_set_end(obj, TO_PIXELS(obj->baseX) - 0x40, TO_PIXELS(obj->baseY), 0, FIXED(1));
     path_set_jump(obj, PIXELS(7), TO_PIXELS(obj->baseZ) + 0x18);
     PLAY_SPRITE(obj, ONLY_ACTION, gHeroPoseSprites[0][0][HURT_BACKWARDS] + ~obj->part->id);
     obj->sprite->flags.hold = 1;
@@ -769,7 +770,7 @@ void hero_hop_home_wait(struct Actor *obj)
 /* Jumps up and lands on the same spot. */
 void hero_jump_in_place(struct Actor *obj, u32 heightStep, u32 offsets)
 {
-    path_set_end(obj, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), 0, 0x100);
+    path_set_end(obj, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), 0, FIXED(1));
     path_set_jump(obj, offsets, heightStep);
     obj->state = NULL;
     hero_jump(obj);
@@ -862,7 +863,7 @@ bool enemy_defeat_all_parts(struct Actor *obj)
 /* Slides back to its home position; that ends the attack. */
 void enemy_go_home(struct Actor *obj)
 {
-    MOVE_HOME(obj, 0x800);
+    MOVE_HOME(obj, FIXED(8));
     obj->state = enemy_go_home_wait;
 }
 
@@ -1439,7 +1440,7 @@ void path_set_frames(struct Actor *obj, s32 value)
     if (value != 0)
     {
         obj->progress = 0;
-        obj->motionSpeed = 0x100;
+        obj->motionSpeed = FIXED(1);
         obj->motionStart = DIV(value / 2 + 0x4000, value);
     }
 }

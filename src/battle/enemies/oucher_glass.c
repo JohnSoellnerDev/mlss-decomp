@@ -14,6 +14,7 @@
 #include "struct/actor.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -167,7 +168,7 @@ void glass_drop_fall(struct Actor *obj)
     s32 drop;
 
     obj->sprite->rotation += ANGLE_TO_SPIN(2);
-    obj->posX -= 0xE6;
+    obj->posX -= FIXED(0.9);
     dxPx = TO_PIXELS(obj->posX - obj->targetX);
     drop = (dxPx * dxPx) * 17;
     obj->posZ = obj->targetZ - drop;

@@ -16,6 +16,7 @@
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -66,7 +67,7 @@ void sharpea_dash_run(struct Actor *obj)
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->target->part->homeZ;
     obj->targetZ = obj->baseZ;
-    START_MOVE(obj, 0x200);
+    START_MOVE(obj, FIXED(2));
     PLAY_LOOP(obj, SHARPEA_CHARGES);
     obj->timer = 0x10;
     obj->state = sharpea_dash_back_off;
@@ -78,7 +79,7 @@ void sharpea_dash_back_off(struct Actor *obj)
     {
         contact_list_remove(obj);
         play_sound(SE_ENEMY_RUN, -1);
-        MOVE_TO(obj, obj->baseX + PIXELS(40), obj->baseY, obj->baseZ, 0x400);
+        MOVE_TO(obj, obj->baseX + PIXELS(40), obj->baseY, obj->baseZ, FIXED(4));
         PLAY(obj, SHARPEA_BACKS_OFF);
         obj->state = sharpea_dash_stop;
     }
@@ -105,7 +106,7 @@ void sharpea_dash_approach(struct Actor *obj)
 {
     play_sound(SE_ENEMY_RUN, -1);
     MOVE_TO(obj, obj->target->part->homeX + PIXELS(40), obj->target->part->homeY, obj->target->part->homeZ,
-            0x200);
+            FIXED(2));
     PLAY(obj, SHARPEA_RUNS);
     obj->state = sharpea_dash_hop;
 }
@@ -116,7 +117,8 @@ void sharpea_dash_hop(struct Actor *obj)
     {
         sound_stop_song(SE_ENEMY_RUN);
         play_sound(SE_HOP, -1);
-        obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, PIXELS(20), 0x4CC, 0x104, NULL);
+        obj->dhStep =
+            jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, PIXELS(20), FIXED(4.8), 0x104, NULL);
         PLAY(obj, SHARPEA_HOPS);
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = sharpea_dash_touch;
@@ -170,7 +172,7 @@ s32 sharpea_dash_touch(struct Actor *obj, struct Actor *partner, s32 face)
             thirdX = (ownerPart->homeX - child->baseX) / 3;                                                  \
             thirdY = (ownerPart->homeY - child->baseY) / 3;                                                  \
             child->dhStep = jump_velocity(dxp, dyp, dhp, thirdX, thirdY, (groundH) - child->baseZ,           \
-                                          PIXELS(60), 0x4CC, 0xFD, NULL);                                    \
+                                          PIXELS(60), FIXED(4.8), FIXED(0.99), NULL);                        \
             obj->attack = NULL;                                                                              \
             PLAY_ONCE(obj, (obj->target->part->id == PART_ID_MARIO) ? LAKIPEA_THROWS_AT_MARIO                \
                                                                     : LAKIPEA_THROWS_AT_LUIGI);              \
@@ -184,20 +186,20 @@ void lakipea_throw_hatching_release(struct Actor *obj)
 }
 
 /* An egg lands and hops on, half of the way to the hero. */
-#define EGG_HOP_ON(obj, rise)                                                                 \
-    {                                                                                         \
-        struct ActorPart *ownerPart;                                                          \
-        s32 halfX;                                                                            \
-        s32 halfY;                                                                            \
-                                                                                              \
-        (obj)->posZ = (obj)->ground;                                                          \
-        play_sound(SE_LANDING, -1);                                                           \
-        ownerPart = (obj)->target->part;                                                      \
-        (obj)->ground = ownerPart->homeZ;                                                     \
-        halfX = (ownerPart->homeX - (obj)->baseX) / 2;                                        \
-        halfY = (ownerPart->homeY - (obj)->baseY) / 2;                                        \
-        (obj)->dhStep = jump_velocity(&(obj)->u.dx, &(obj)->dy, &(obj)->dh, halfX, halfY,     \
-                                      (obj)->ground - (obj)->baseZ, rise, 0x4CC, 0xFD, NULL); \
+#define EGG_HOP_ON(obj, rise)                                                                             \
+    {                                                                                                     \
+        struct ActorPart *ownerPart;                                                                      \
+        s32 halfX;                                                                                        \
+        s32 halfY;                                                                                        \
+                                                                                                          \
+        (obj)->posZ = (obj)->ground;                                                                      \
+        play_sound(SE_LANDING, -1);                                                                       \
+        ownerPart = (obj)->target->part;                                                                  \
+        (obj)->ground = ownerPart->homeZ;                                                                 \
+        halfX = (ownerPart->homeX - (obj)->baseX) / 2;                                                    \
+        halfY = (ownerPart->homeY - (obj)->baseY) / 2;                                                    \
+        (obj)->dhStep = jump_velocity(&(obj)->u.dx, &(obj)->dy, &(obj)->dh, halfX, halfY,                 \
+                                      (obj)->ground - (obj)->baseZ, rise, FIXED(4.8), FIXED(0.99), NULL); \
     }
 
 void hatching_egg_first_hop(struct Actor *obj)
@@ -249,7 +251,7 @@ void hatched_sharpea_run(struct Actor *obj)
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->target->part->homeZ;
     obj->targetZ = obj->baseZ;
-    START_MOVE(obj, 0x200);
+    START_MOVE(obj, FIXED(2));
     PLAY(obj, SHARPEA_CHARGES);
     obj->timer = 0x10;
     obj->state = hatched_sharpea_back_off;
@@ -260,7 +262,7 @@ void hatched_sharpea_back_off(struct Actor *obj)
     if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
         contact_list_remove(obj);
-        MOVE_TO(obj, obj->baseX + PIXELS(40), obj->baseY, obj->baseZ, 0x400);
+        MOVE_TO(obj, obj->baseX + PIXELS(40), obj->baseY, obj->baseZ, FIXED(4));
         PLAY(obj, SHARPEA_BACKS_OFF);
         obj->state = enemy_go_home_when_there;
     }
@@ -295,9 +297,9 @@ void plain_egg_second_hop(struct Actor *obj)
         obj->posZ = obj->ground;
         target = obj->target->part;
         obj->ground = targetH = target->homeZ;
-        obj->dhStep =
-            jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, target->homeX - obj->baseX,
-                          target->homeY - obj->baseY, targetH - obj->baseZ, PIXELS(20), 0x4CC, 0xFD, NULL);
+        obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, target->homeX - obj->baseX,
+                                    target->homeY - obj->baseY, targetH - obj->baseZ, PIXELS(20), FIXED(4.8),
+                                    FIXED(0.99), NULL);
         obj->state = plain_egg_third_hop;
     }
 }
@@ -383,7 +385,7 @@ void hatched_sharpea_hop(struct Actor *obj)
     {
         obj->ground = targetH = obj->part->homeZ;
         obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, targetH - obj->baseZ, PIXELS(20),
-                                    0x4CC, 0x104, NULL);
+                                    FIXED(4.8), 0x104, NULL);
         PLAY(obj, SHARPEA_HOPS);
         obj->state = hatched_sharpea_hopping;
     }

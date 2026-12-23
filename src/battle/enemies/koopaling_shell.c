@@ -18,6 +18,7 @@
 #include "struct/actor_part.h"
 #include "struct/battle_sound.h"
 #include "struct/battle_work.h"
+#include "struct/map_units.h"
 #include "struct/obj_list_head.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
@@ -342,7 +343,7 @@ void roy_quake_approach(struct Actor *obj)
 {
     if (is_unpacking() == 0)
     {
-        MOVE_TO(obj, PIXELS(obj->work.quake.x), PIXELS(106), obj->baseZ, 0x280);
+        MOVE_TO(obj, PIXELS(obj->work.quake.x), PIXELS(106), obj->baseZ, FIXED(2.5));
         PLAY(obj, ROY_WALKS_TO_HIS_PLACE);
         obj->state = roy_quake_crouch;
     }

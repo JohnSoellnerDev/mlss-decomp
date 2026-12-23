@@ -14,6 +14,7 @@
 #include "math/mt19937.h"
 #include "struct/actor.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -102,7 +103,7 @@ void gunner_guy_wait_helper(struct Actor *obj)
         obj->u.dx = TO_PIXELS(obj->baseX);
         obj->dy = TO_PIXELS(obj->baseY);
         MOVE_TO(obj, obj->target->part->homeX + PIXELS((mt19937_next() % 48) + 48), obj->target->part->homeY,
-                obj->baseZ, 0x166);
+                obj->baseZ, FIXED(1.4));
         if (obj->work.charge.variant == SHOT_BULLET)
             play_sound(SE_ENEMY_WALK, -1);
         else
@@ -189,7 +190,7 @@ void gunner_guy_fire(struct Actor *obj)
 /* Falls to the ground and rolls on. */
 void cannon_ball_fly(struct Actor *obj)
 {
-    obj->posX -= 0x133;
+    obj->posX -= FIXED(1.2);
     if (obj->posZ > PIXELS(8))
     {
         obj->posZ -= ONE_PIXEL;
@@ -205,7 +206,7 @@ void cannon_ball_fly(struct Actor *obj)
 
 void cannon_bullet_fly(struct Actor *obj)
 {
-    obj->posX -= 0x233;
+    obj->posX -= FIXED(2.2);
     if (TO_PIXELS(obj->posX) <= -32)
         actor_release(obj);
 }
@@ -226,7 +227,7 @@ void gunner_guy_go_home(struct Actor *obj)
     {
         PLAY(obj, GUNNER_GUY_IS_PUSHED_HOME);
         obj->child->posX = PIXELS(256);
-        MOVE_TO(obj, PIXELS(obj->u.dx), PIXELS(obj->dy), obj->baseZ, 0x166);
+        MOVE_TO(obj, PIXELS(obj->u.dx), PIXELS(obj->dy), obj->baseZ, FIXED(1.4));
         obj->state = gunner_guy_end;
     }
 }
@@ -272,7 +273,7 @@ u32 gunner_guy_fire_bullet(struct Actor *obj)
     if (obj->work.charge.delay == 0)
     {
         obj->work.charge.delay = 2;
-        obj->work.charge.speed = 0x30;
+        obj->work.charge.speed = FIXED(0.19);
     }
     obj->state = gunner_guy_call_helper;
     return 1;

@@ -9,7 +9,7 @@ struct Room;
 
 /* How high the drifters rise while they wander, and how fast they go up and sideways */
 #define DRIFTER_HEIGHT PIXELS(108)
-#define DRIFTER_WANDER_SPEED 0x200
+#define DRIFTER_WANDER_SPEED FIXED(2)
 
 #define DRIFTER_START_MOVE(obj)             \
     do                                      \

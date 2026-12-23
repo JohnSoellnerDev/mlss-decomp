@@ -15,6 +15,7 @@
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
 #include "system/sound.h"
@@ -181,21 +182,21 @@ void snifit_throw_start_hop(struct Actor *obj)
     switch (obj->throwKind & (THROW_STRAIGHT | THROW_AT_LUIGI))
     {
     case 0:
-        gravity = 0x500;
+        gravity = FIXED(5);
         break;
     case THROW_AT_LUIGI:
-        gravity = 0x500;
+        gravity = FIXED(5);
         break;
     case THROW_STRAIGHT:
-        gravity = 0x400;
+        gravity = FIXED(4);
         break;
     case THROW_STRAIGHT | THROW_AT_LUIGI:
-        gravity = 0x400;
+        gravity = FIXED(4);
         break;
     }
     obj->dhStep =
         jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
-                      obj->targetZ - obj->baseZ, riseHeight, gravity, 0x100, NULL);
+                      obj->targetZ - obj->baseZ, riseHeight, gravity, FIXED(1), NULL);
     obj->state = snifit_throw_fly;
 }
 
@@ -286,7 +287,7 @@ void snifit_throw_knocked_down(struct Actor *obj)
 
     obj->posX = obj->baseX + obj->u.dx;
     obj->posZ = obj->baseZ + obj->dh;
-    obj->dh -= 0x5E;
+    obj->dh -= FIXED(0.37);
     get_screen_pos(obj, screen);
     if (screen[1] > 272)
         actor_release(obj);

@@ -125,7 +125,7 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
                     if (HIT_GET_STEP(hit) == 1)
                     {
                         target->timer = 5;
-                        SPRING_BACK(target, 0x166);
+                        SPRING_BACK(target, FIXED(1.4));
                     }
                     else
                     {

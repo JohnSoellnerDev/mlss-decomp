@@ -32,6 +32,7 @@
 #include "struct/bros_attack.h"
 #include "struct/game_vars.h"
 #include "struct/items.h"
+#include "struct/map_units.h"
 #include "struct/menu_sound.h"
 #include "struct/part_template.h"
 #include "struct/party.h"
@@ -418,7 +419,7 @@ void turn_count_statuses(struct TaskNode *owner)
         if (--battler->turns.pow == 0)
         {
             battler->status &= ~STATUS_POW;
-            battler->powScale = 0x100;
+            battler->powScale = FIXED(1);
         }
     }
     if (battler->status & STATUS_DEF)
@@ -426,7 +427,7 @@ void turn_count_statuses(struct TaskNode *owner)
         if (--battler->turns.def == 0)
         {
             battler->status &= ~STATUS_DEF;
-            battler->defScale = 0x100;
+            battler->defScale = FIXED(1);
         }
     }
     if (battler->status & STATUS_SPEED)
@@ -434,7 +435,7 @@ void turn_count_statuses(struct TaskNode *owner)
         if (--battler->turns.speed == 0)
         {
             battler->status &= ~STATUS_SPEED;
-            battler->speedScale = 0x100;
+            battler->speedScale = FIXED(1);
         }
     }
     if (battler->status & STATUS_POISON_SHORT)
@@ -550,7 +551,7 @@ void ko_pick_up_start(struct TaskNode *owner)
         images = SPRITE_LUIGI_KO;
     }
     PLAY_SPRITE(body, KO_HURRY_OVER, images);
-    path_set_end(body, dest_x, dest_y, 0, 0x100);
+    path_set_end(body, dest_x, dest_y, 0, FIXED(1));
     path_set_jump(body, PIXELS(4), 0x20);
     enter_task_state(owner, ko_pick_up_land);
     play_sound(SE_BRO_JUMP, -1);
@@ -612,7 +613,7 @@ void ko_put_down_jump(struct TaskNode *owner)
         part_active = &gWorld->heroes[gWorld->ko.hero]->body;
         PLAY(part_other, KO_JUMP_HOME);
         PLAY(part_active, KO_LIE);
-        path_set_end(part_other, gWorld->ko.hero ? 0x36 : 0x28, gWorld->ko.hero ? 0x5C : 0x7C, 0, 0x100);
+        path_set_end(part_other, gWorld->ko.hero ? 0x36 : 0x28, gWorld->ko.hero ? 0x5C : 0x7C, 0, FIXED(1));
         path_set_jump(part_other, PIXELS(4), 0x20);
         enter_task_state(owner, ko_put_down_land);
         play_sound(SE_BRO_JUMP, -1);

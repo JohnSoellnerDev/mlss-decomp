@@ -15,6 +15,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "system/ram_routines.h"
@@ -162,14 +163,14 @@ void magikoopa_cast_release(struct Actor *obj)
             head->work.ringFall.tilt = 0;
             head->work.ringFall.direction =
                 arc_tan2(TO_PIXELS(PIXELS(64) - head->targetX), TO_PIXELS(PIXELS(64) - head->targetY)) >> 8;
-            head->work.ringFall.speed = 0x200;
+            head->work.ringFall.speed = FIXED(2);
             head->state = ring_fall_rise;
             break;
         case RING_SWEEPING:
             ring_start_at_wand(head, obj);
             ring_goal_set(head, obj, PIXELS(48));
             head->work.ringSweep.tilt = 0xC;
-            head->work.ringSweep.speed = 0x180;
+            head->work.ringSweep.speed = FIXED(1.5);
             head->timer = 0;
             head->state = ring_sweep_approach;
             break;
@@ -240,7 +241,7 @@ void ring_fall_aim(struct Actor *obj)
         obj->state = ring_fall_wind_up;
         obj->work.ringFall.direction =
             arc_tan2(TO_PIXELS(0 - obj->targetX), TO_PIXELS(PIXELS(240) - obj->targetY)) >> 8;
-        obj->work.ringFall.speed = 0x180;
+        obj->work.ringFall.speed = FIXED(1.5);
         obj->timer = 0;
     }
 }
@@ -300,7 +301,7 @@ static inline void ring_sweep_keep_line(struct Actor *obj)
 /* Stops in front of the hero. */
 void ring_sweep_approach(struct Actor *obj)
 {
-    obj->targetX -= 0x180;
+    obj->targetX -= FIXED(1.5);
     ring_sweep_keep_line(obj);
     RING_MOVE(obj, FIRE_RING_RADIUS, obj->work.ringSweep.tilt);
     obj->timer = (obj->timer + 2) & 0xFF;
@@ -346,7 +347,7 @@ void ring_sweep_pass(struct Actor *obj)
     if (obj->targetX < obj->target->part->homeX - PIXELS(48))
     {
         obj->state = ring_sweep_hold_behind;
-        obj->dh = 0x30;
+        obj->dh = FIXED(0.19);
     }
 }
 
@@ -369,7 +370,7 @@ void ring_sweep_wind_up_behind(struct Actor *obj)
     {
         obj->state = ring_sweep_return;
         obj->dh = FIRE_RING_RADIUS;
-        obj->work.ringSweep.speed = 0x180;
+        obj->work.ringSweep.speed = FIXED(1.5);
         play_sound(SE_WHIRR, -1);
     }
 }
@@ -414,7 +415,7 @@ void ring_loop_approach(struct Actor *obj)
     s32 spanX;
     s32 spanY;
 
-    obj->targetX -= 0x280;
+    obj->targetX -= FIXED(2.5);
     startX = PIXELS(obj->u.dx);
     doneX = startX - obj->targetX;
     spanX = startX - obj->work.ringLoop.x;

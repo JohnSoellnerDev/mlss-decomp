@@ -18,6 +18,7 @@
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "struct/world.h"
@@ -108,7 +109,7 @@ void fawful_ball_shoot(struct Actor *obj)
         SEND_SHOT(child, obj);
         child->handlers[CONTACT_BODY] = fawful_ball_touch;
         child->handlers[CONTACT_HAMMER] = fawful_ball_hit_by_hammer;
-        MOVE_TO(child, obj->posX, obj->posY, obj->posZ + PIXELS(128), 0x400);
+        MOVE_TO(child, obj->posX, obj->posY, obj->posZ + PIXELS(128), FIXED(4));
         child->drawGroup = obj->drawGroup;
         child->state = fawful_ball_rise;
         play_sound(SE_ENERGY_SHOT, -1);
@@ -121,7 +122,8 @@ void fawful_ball_drop(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         PLAY(obj, FAWFUL_BALL_FALLS);
-        MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ, 0x280);
+        MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ,
+                FIXED(2.5));
         obj->state = fawful_ball_missed;
     }
 }
@@ -133,7 +135,7 @@ void fawful_ball_thrown_back(struct Actor *obj)
     obj->targetY = obj->part->homeY;
     obj->targetZ = obj->part->homeZ;
     ARC_FROM_BASE(obj);
-    START_ARC(obj, PIXELS(48), 0x400);
+    START_ARC(obj, PIXELS(48), FIXED(4));
     obj->timer = 0;
     obj->state = fawful_ball_fly_back;
 }
@@ -166,7 +168,7 @@ void fawful_dive_take_off(struct Actor *obj)
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         PLAY(obj, FAWFUL_FLIES);
-        MOVE_TO(obj, obj->posX, obj->posY, obj->posZ + PIXELS(128), 0x400);
+        MOVE_TO(obj, obj->posX, obj->posY, obj->posZ + PIXELS(128), FIXED(4));
         play_sound(SE_FAWFUL_SWOOSH, -1);
         obj->state = fawful_dive_in_air;
     }
@@ -296,7 +298,7 @@ void fawful_dive_knocked_up(struct Actor *obj)
     {
         PLAY(obj, FAWFUL_IS_HIT);
         obj->sprite->rotation = ANGLE_TO_SPIN(0x80);
-        MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ + PIXELS(32), 0x500);
+        MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ + PIXELS(32), FIXED(5));
         play_sound(SE_THUD, -1);
         obj->state = fawful_dive_crash;
     }
@@ -845,7 +847,7 @@ s32 fawful_dive_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face
 
     if (lookup == 0)
     {
-        MOVE_TO(obj, obj->part->homeX, obj->part->homeY, PIXELS(192), 0x500);
+        MOVE_TO(obj, obj->part->homeX, obj->part->homeY, PIXELS(192), FIXED(5));
         obj->timer = 0;
         play_sound(SE_DIVE, -1);
         obj->state = fawful_dive_knocked_up;
@@ -909,7 +911,7 @@ void fawful_ball_rise(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY,
-                obj->target->part->homeZ + PIXELS(128), 0x300);
+                obj->target->part->homeZ + PIXELS(128), FIXED(3));
         obj->state = fawful_ball_above_hero;
     }
 }

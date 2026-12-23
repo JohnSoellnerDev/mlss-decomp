@@ -13,6 +13,7 @@
 #include "struct/actor.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/ram_routines.h"
@@ -53,12 +54,12 @@ enum OhoJeeEffect
             if (gWorld->slots[SLOT_LUIGI]->body.part->id >= 0 || mario->part->id >= 0) \
             {                                                                          \
                 obj->u.dx = 1;                                                         \
-                WALK_TO(obj, aloneX, PIXELS(108), obj->baseZ, 0x200);                  \
+                WALK_TO(obj, aloneX, PIXELS(108), obj->baseZ, FIXED(2));               \
             }                                                                          \
             else                                                                       \
             {                                                                          \
                 obj->u.dx = 0;                                                         \
-                WALK_TO(obj, bothX, PIXELS(108), obj->baseZ, 0x200);                   \
+                WALK_TO(obj, bothX, PIXELS(108), obj->baseZ, FIXED(2));                \
             }                                                                          \
             obj->state = nextState;                                                    \
             play_sound(SE_ENEMY_RUN, -1);                                              \
@@ -100,7 +101,7 @@ void oho_jee_circle_run(struct Actor *obj)
 
     if (--obj->timer <= 0)
     {
-        if (obj->targetZ > 0x80)
+        if (obj->targetZ > FIXED(0.5))
             effect_spawn_at(EFFECT_OHO_JEE_CIRCLE_DUST_RIGHT, BASE_PX(obj), obj);
         else
             effect_spawn_at(EFFECT_OHO_JEE_CIRCLE_DUST_LEFT, BASE_PX(obj), obj);
@@ -271,7 +272,7 @@ u32 oho_jee_round(struct Actor *obj)
     {
         obj->work.sway.side = mt19937_next() & 1;
         obj->work.sway.count = 2;
-        obj->work.sway.speed = 0x280;
+        obj->work.sway.speed = FIXED(2.5);
     }
     obj->state = oho_jee_round_hop_up;
     return 1;
@@ -311,7 +312,7 @@ void oho_jee_round_hop_up(struct Actor *obj)
 {
     PLAY(obj, OHO_JEE_HOPS);
     obj->targetX = PIXELS(3);
-    obj->targetZ = 0x33;
+    obj->targetZ = FIXED(0.2);
     obj->state = oho_jee_round_hop_down;
 }
 
@@ -319,7 +320,7 @@ void oho_jee_circle_hop_up(struct Actor *obj)
 {
     PLAY(obj, OHO_JEE_HOPS);
     obj->targetX = PIXELS(3);
-    obj->targetZ = 0x33;
+    obj->targetZ = FIXED(0.2);
     obj->state = oho_jee_circle_hop_down;
 }
 

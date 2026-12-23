@@ -20,6 +20,7 @@
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/party.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
@@ -439,7 +440,7 @@ void lightning_strike(struct Actor *obj)
     struct Actor *soul;
     struct Actor *impact;
 
-    obj->u.dx += 0x400;
+    obj->u.dx += FIXED(4);
     lightning_stretch(obj);
     parent = obj->part;
     soul = &parent->body;
@@ -622,7 +623,7 @@ void soul_dark_ball_throw(struct Actor *obj)
         SEND_SHOT(child, obj);
         child->handlers[CONTACT_BODY] = dark_ball_touch;
         child->handlers[CONTACT_HAMMER] = dark_ball_hit_by_hammer;
-        MOVE_TO(child, obj->target->part->homeX, obj->target->part->homeY, PIXELS(192), 0x200);
+        MOVE_TO(child, obj->target->part->homeX, obj->target->part->homeY, PIXELS(192), FIXED(2));
         child->drawGroup = obj->drawGroup;
         child->state = dark_ball_above_hero;
         child->u.dx = 0;
@@ -642,9 +643,9 @@ void dark_ball_sink(struct Actor *shot)
         effect_spawn_at(EFFECT_DARK_BALL_SINKS, TO_PIXELS(shot->baseX), TO_PIXELS(shot->baseY), 0, shot);
         shot->targetZ = 16;
     }
-    shot->work.fall.speed += 0x4C;
-    if (shot->work.fall.speed > 0x200)
-        shot->work.fall.speed = 0x200;
+    shot->work.fall.speed += FIXED(0.3);
+    if (shot->work.fall.speed > FIXED(2))
+        shot->work.fall.speed = FIXED(2);
     shot->posZ -= shot->work.fall.speed;
     if (shot->posZ <= PIXELS(32))
     {
@@ -652,12 +653,12 @@ void dark_ball_sink(struct Actor *shot)
         cut = shot->dh * 3;
         cut += cut << 4;
         if (cut <= 0x100)
-            shot->part->onceScale = 0x100 - cut;
+            shot->part->onceScale = FIXED(1) - cut;
         else
             shot->part->onceScale = 0;
         enemy_attack_hit(shot, shot->target, FACE_UNKNOWN);
         play_sound(SE_SHOT_HITS, -1);
-        shot->part->onceScale = 0x100;
+        shot->part->onceScale = FIXED(1);
         effect_spawn_at(EFFECT_DARK_BALL_HITS_HERO, BASE_PX(shot), shot);
         shot->state = dark_ball_remove;
     }
@@ -700,7 +701,7 @@ s32 dark_ball_hit_by_hammer(struct Actor *shot, struct Actor *hero, s32 face)
     {
         effect_spawn_at(EFFECT_DARK_BALL_HIT, BASE_PX(shot), shot);
     }
-    shot->work.fall.speed = -0x700;
+    shot->work.fall.speed = -FIXED(7);
     shot->state = dark_ball_sink;
     return CONTACT_IGNORED;
 }
@@ -853,7 +854,7 @@ s32 phantom_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 face)
     gPhantomTarget = &walk->body;
     idx = (walkSlot - slotBase);
     MOVE_TO(obj, obj->part->homeX + PIXELS(gPhantomTargetDx[idx]), obj->part->homeY,
-            obj->part->homeZ + PIXELS(gPhantomTargetDh[idx]), 0x200);
+            obj->part->homeZ + PIXELS(gPhantomTargetDh[idx]), FIXED(2));
     obj->timer = 8;
     obj->state = phantom_fly_back;
     return CONTACT_PARRIED;
@@ -901,7 +902,7 @@ void soul_helper_call_send(struct Actor *obj)
         side = mt19937_next() & 1;
         gSoulHelperSpot = side;
         HELPER_TO_SPOT(child, side, PIXELS(40));
-        START_MOVE(child, 0x300);
+        START_MOVE(child, FIXED(3));
         obj->state = soul_helper_call_end;
     }
 }
@@ -934,7 +935,7 @@ void helper_shoot_change_spot(struct Actor *obj)
         {
             obj->work.helper.spot = (obj->work.helper.spot + 1) & 1;
             HELPER_TO_SPOT(obj, obj->work.helper.spot, PIXELS(24));
-            START_MOVE(obj, 0x300);
+            START_MOVE(obj, FIXED(3));
             obj->state = helper_shoot_arrive;
             play_sound(SE_HELPER_CHANGES_SPOT, -1);
         }
@@ -957,8 +958,8 @@ void helper_shoot_add_shot(struct Actor *obj)
 
     if (gSoulHelperSpot != HELPER_SPOT_FRONT)
         place = 5 - place;
-    stepX = -0x4CC;
-    stepY = 0xB33;
+    stepX = -FIXED(4.8);
+    stepY = FIXED(11.2);
     destX = stepX * place + PIXELS(64);
     destY = place;
     destY = destY * stepY + PIXELS(80);
@@ -969,7 +970,7 @@ void helper_shoot_add_shot(struct Actor *obj)
     child->showFlags.shadow = 1;
     child->drawGroup = obj->drawGroup;
     child->state = helper_shot_land;
-    MOVE_TO(child, destX, destY, 0, 0x400);
+    MOVE_TO(child, destX, destY, 0, FIXED(4));
     child->touchFlags.hitOnce = 0;
     child->touchFlags.skipHurt = 0;
     SEND_SHOT(child, obj);
@@ -990,7 +991,7 @@ void soul_helper_strike_order(struct Actor *obj)
         {
             struct Actor *child = obj->child;
 
-            MOVE_TO(child, obj->target->part->homeX + PIXELS(28), obj->target->part->homeY, 0, 0x300);
+            MOVE_TO(child, obj->target->part->homeX + PIXELS(28), obj->target->part->homeY, 0, FIXED(3));
             if (obj->target->part->id == PART_ID_MARIO)
                 child->u.dx = PARTY_MARIO;
             else
@@ -1007,7 +1008,7 @@ void helper_strike_go_back(struct Actor *obj)
         contact_list_remove(obj);
         PLAY(obj, HELPER_HOVERS);
         HELPER_TO_SPOT(obj, gSoulHelperSpot, PIXELS(24));
-        START_MOVE(obj, 0x300);
+        START_MOVE(obj, FIXED(3));
         obj->state = helper_strike_end;
     }
 }
@@ -1124,7 +1125,7 @@ void phantom_trail_dash(struct Actor *obj)
 
 void phantom_dash(struct Actor *obj)
 {
-    obj->posX -= 0x280;
+    obj->posX -= FIXED(2.5);
     if (TO_PIXELS(obj->posX) <= -32)
         actor_release(obj);
 }
@@ -1203,7 +1204,7 @@ void dark_ball_above_hero(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        obj->work.fall.speed = 0x100;
+        obj->work.fall.speed = FIXED(1);
         obj->targetZ = 16;
         obj->timer = 1;
         obj->dh = 0;

@@ -15,6 +15,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/script.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
@@ -37,7 +38,7 @@ void mario_jump_step_forward(struct Actor *self)
     if (ACTOR_ACTIVE(mario))
     {
         AIM_NEAR_HOME(mario, 0x18, 0);
-        path_set_speed(mario, 0x300);
+        path_set_speed(mario, FIXED(3));
     }
     HERO_WALK(mario);
     self->state = mario_jump_arrive;
@@ -82,7 +83,7 @@ void mario_jump_leap(struct Actor *self)
         if (ACTOR_ACTIVE(mario))
         {
             path_set_end(mario, AIM_PX(target), -1);
-            JUMP_ON_TOP(mario, target, 38, 0x680);
+            JUMP_ON_TOP(mario, target, 38, FIXED(6.5));
         }
         HERO_ACT_ONCE(mario, HERO_JUMP);
         SET_TIMING_RESULT(mario, TIMING_PENDING);
@@ -146,7 +147,7 @@ void mario_jump_fly(struct Actor *self)
     if (!mario->flags.arrived)
         return;
     play_sound(SE_STOMP, -1);
-    SET_HIT_STATUS(mario, 0, 0x100);
+    SET_HIT_STATUS(mario, 0, FIXED(1));
     result = bro_attack_hit(mario, target, 0, 0,
                             HIT_MARIO | HIT_JUMP | HIT_SOLO | HIT_STEP(0) | HIT_AS_JUMP | HIT_REACHES |
                                 HIT_LANDS_ON | HIT_POPUP_ON_BODY);
@@ -185,7 +186,7 @@ void mario_jump_weak_bounce(struct Actor *self)
         if (ACTOR_ACTIVE(mario))
         {
             path_set_end(mario, AIM_X(mario) - 0x2E, AIM_Y(mario), 0, -1);
-            SET_JUMP_ARC(mario, TO_PIXELS(mario->baseZ) + 0x10, 0x633);
+            SET_JUMP_ARC(mario, TO_PIXELS(mario->baseZ) + 0x10, FIXED(6.2));
         }
         SET_TIMING_RESULT(mario, TIMING_PENDING);
         self->state = mario_jump_weak_land;
@@ -220,12 +221,12 @@ void mario_jump_weak_return(struct Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     if (mario->sprite->flags.animDone)
     {
-        BROS_RETURN_HOME(mario, luigi, 0x3CC);
+        BROS_RETURN_HOME(mario, luigi, FIXED(3.8));
     }
 }
 
 /* Actor.dh when a body starts its fall: -0x1B3 in 8.8 fixed point, eased back toward 0 each frame */
-#define BODY_SPEED_Z_START 0xFE4D
+#define BODY_SPEED_Z_START -FIXED(1.7)
 
 void mario_jump_good_hit(struct Actor *self)
 {
@@ -242,7 +243,7 @@ void mario_jump_good_hit(struct Actor *self)
             target->state = mario_jump_target_hit;
     }
     play_sound(SE_HIT, -1);
-    SET_HIT_STATUS(mario, 0, 0x100);
+    SET_HIT_STATUS(mario, 0, FIXED(1));
     result = bro_attack_hit(mario, target, 0, 0,
                             HIT_MARIO | HIT_JUMP | HIT_SOLO | HIT_STEP(1) | HIT_AS_JUMP | HIT_REACHES |
                                 HIT_LANDS_ON | HIT_POPUP_ON_BODY);
@@ -277,7 +278,7 @@ void mario_jump_good_bounce(struct Actor *self)
         if (ACTOR_ACTIVE(mario))
         {
             path_set_end(mario, HOME_PX(mario->part), -1);
-            SET_JUMP_ARC(mario, TO_PIXELS(mario->baseZ) + 0x16, 0x833);
+            SET_JUMP_ARC(mario, TO_PIXELS(mario->baseZ) + 0x16, FIXED(8.2));
         }
         SET_TIMING_RESULT(mario, TIMING_PENDING);
         self->state = mario_jump_good_land;
@@ -296,7 +297,7 @@ void mario_jump_good_land(struct Actor *self)
     if (arc_mark_reached(mario))
     {
         HERO_ACT_ONCE(mario, HERO_FALL);
-        HERO_RETURN_HOME(luigi, 0x400);
+        HERO_RETURN_HOME(luigi, FIXED(4));
     }
     if (mario->flags.arrived)
     {
@@ -326,7 +327,7 @@ void mario_jump_target_sink(struct Actor *self)
     struct Actor *target;
 
     target = self->target;
-    self->dh += 0x26;
+    self->dh += FIXED(0.15);
     if (self->dh < 0)
     {
         self->posZ += self->dh;
@@ -373,7 +374,7 @@ void luigi_jump_step_forward(struct Actor *self)
     if (ACTOR_ACTIVE(luigi))
     {
         AIM_NEAR_HOME(luigi, 0x23, 0);
-        path_set_speed(luigi, 0x200);
+        path_set_speed(luigi, FIXED(2));
     }
     HERO_WALK(luigi);
     self->state = luigi_jump_arrive;
@@ -416,7 +417,7 @@ void luigi_jump_leap(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_PX(target), -1);
-            JUMP_ON_TOP(luigi, target, 42, 0x680);
+            JUMP_ON_TOP(luigi, target, 42, FIXED(6.5));
         }
         HERO_ACT_ONCE(luigi, HERO_JUMP);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
@@ -466,7 +467,7 @@ void luigi_jump_fly(struct Actor *self)
     if (!luigi->flags.arrived)
         return;
     play_sound(SE_STOMP, -1);
-    SET_HIT_STATUS(luigi, 0, 0x100);
+    SET_HIT_STATUS(luigi, 0, FIXED(1));
     result = bro_attack_hit(luigi, target, 0, 0,
                             HIT_LUIGI | HIT_JUMP | HIT_SOLO | HIT_STEP(0) | HIT_AS_JUMP | HIT_REACHES |
                                 HIT_LANDS_ON | HIT_POPUP_ON_BODY);
@@ -505,7 +506,7 @@ void luigi_jump_weak_bounce(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(luigi) - 0x38, AIM_Y(luigi), 0, -1);
-            SET_JUMP_ARC(luigi, TO_PIXELS(luigi->baseZ) + 0x10, 0x600);
+            SET_JUMP_ARC(luigi, TO_PIXELS(luigi->baseZ) + 0x10, FIXED(6));
         }
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
         self->state = luigi_jump_weak_land;
@@ -541,7 +542,7 @@ void luigi_jump_weak_return(struct Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     if (luigi->sprite->flags.animDone)
     {
-        BROS_RETURN_HOME(mario, luigi, 0x399);
+        BROS_RETURN_HOME(mario, luigi, FIXED(3.6));
     }
 }
 
@@ -560,7 +561,7 @@ void luigi_jump_good_hit(struct Actor *self)
             target->state = luigi_jump_target_hit;
     }
     play_sound(SE_HIT, -1);
-    SET_HIT_STATUS(luigi, 0, 0x100);
+    SET_HIT_STATUS(luigi, 0, FIXED(1));
     result = bro_attack_hit(luigi, target, 0, 0,
                             HIT_LUIGI | HIT_JUMP | HIT_SOLO | HIT_STEP(1) | HIT_AS_JUMP | HIT_REACHES |
                                 HIT_LANDS_ON | HIT_POPUP_ON_BODY);
@@ -594,7 +595,7 @@ void luigi_jump_good_bounce(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, HOME_PX(luigi->part), -1);
-            SET_JUMP_ARC(luigi, TO_PIXELS(luigi->baseZ) + 26, 0x880);
+            SET_JUMP_ARC(luigi, TO_PIXELS(luigi->baseZ) + 26, FIXED(8.5));
         }
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
         self->state = luigi_jump_good_land;
@@ -612,7 +613,7 @@ void luigi_jump_good_land(struct Actor *self)
     if (arc_mark_reached(luigi))
     {
         HERO_ACT_ONCE(luigi, HERO_FALL);
-        HERO_RETURN_HOME(mario, 0x400);
+        HERO_RETURN_HOME(mario, FIXED(4));
     }
     if (luigi->flags.arrived)
     {
@@ -640,7 +641,7 @@ void luigi_jump_target_sink(struct Actor *self)
     struct Actor *target;
 
     target = self->target;
-    self->dh += 0x26;
+    self->dh += FIXED(0.15);
     if (self->dh < 0)
     {
         self->posZ += self->dh;
@@ -667,6 +668,6 @@ void luigi_jump_target_return(struct Actor *self)
 
 void luigi_jump_target_hit(struct Actor *self)
 {
-    self->dh = 0xFE4D;
+    self->dh = -FIXED(1.7);
     self->state = luigi_jump_target_sink;
 }

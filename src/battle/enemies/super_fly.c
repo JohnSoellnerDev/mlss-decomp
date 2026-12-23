@@ -10,6 +10,7 @@
 #include "math/mt19937.h"
 #include "struct/actor.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "system/sound.h"
 
 enum SuperFlyAction
@@ -32,7 +33,7 @@ void super_fly_hop_approach(struct Actor *obj)
 
 void super_fly_hop_approach_fly(struct Actor *obj)
 {
-    HOP_FRAME(obj, 0xFD);
+    HOP_FRAME(obj, FIXED(0.99));
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
@@ -63,7 +64,7 @@ void super_fly_hop_next(struct Actor *obj)
             obj->ground = groundH;
             obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, (obj->targetX - obj->baseX) / 2,
                                         (obj->targetY - obj->baseY) / 2, (groundH - obj->baseZ) / 2,
-                                        PIXELS(8), 0x200, 0xFD, NULL);
+                                        PIXELS(8), FIXED(2), FIXED(0.99), NULL);
             play_sound(SE_ENEMY_FLAP, -1);
             PLAY(obj, SUPER_FLY_HOPS);
             obj->state = super_fly_hop_halfway_fly;
@@ -73,7 +74,7 @@ void super_fly_hop_next(struct Actor *obj)
 
 void super_fly_hop_halfway_fly(struct Actor *obj)
 {
-    HOP_FRAME(obj, 0xFD);
+    HOP_FRAME(obj, FIXED(0.99));
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
@@ -99,7 +100,7 @@ void super_fly_hop_onto_hero(struct Actor *obj)
 
 void super_fly_hop_onto_hero_fly(struct Actor *obj)
 {
-    HOP_FRAME(obj, 0xFD);
+    HOP_FRAME(obj, FIXED(0.99));
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
@@ -125,14 +126,14 @@ void super_fly_hop_home(struct Actor *obj)
 
 void super_fly_hop_home_fly(struct Actor *obj)
 {
-    HOP_FRAME(obj, 0xFD);
+    HOP_FRAME(obj, FIXED(0.99));
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
         actor_end_attack(obj);
 }
 
 void super_fly_hop_in_place_fly(struct Actor *obj)
 {
-    HOP_FRAME(obj, 0xFD);
+    HOP_FRAME(obj, FIXED(0.99));
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
     {
         obj->timer = 8;

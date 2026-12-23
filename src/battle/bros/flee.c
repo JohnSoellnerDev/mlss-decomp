@@ -18,6 +18,7 @@
 #include "struct/actor_part.h"
 #include "struct/battle_sound.h"
 #include "struct/battle_work.h"
+#include "struct/map_units.h"
 #include "struct/party.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
@@ -119,13 +120,13 @@
             if (ACTOR_ACTIVE(active))                                         \
             {                                                                 \
                 path_set_end(self, AIM_X(active) + 10, AIM_Y(active), 0, -1); \
-                SET_JUMP_ARC(active, TO_PIXELS(self->baseZ) + 14, 0x200);     \
+                SET_JUMP_ARC(active, TO_PIXELS(self->baseZ) + 14, FIXED(2));  \
             }                                                                 \
         }                                                                     \
         else if (ACTOR_ACTIVE(self))                                          \
         {                                                                     \
             path_set_end(self, AIM_X(self) + 14, AIM_Y(self), 0, -1);         \
-            SET_JUMP_ARC(self, TO_PIXELS(self->baseZ) + 14, 0x200);           \
+            SET_JUMP_ARC(self, TO_PIXELS(self->baseZ) + 14, FIXED(2));        \
         }                                                                     \
     }
 
@@ -285,7 +286,7 @@ void flee_run(struct Actor *self)
 
             path_set_end(self, battle_map_camera_x(battle_map()) - 12,
                          battle_map_camera_y(battle_map()) + offsetY, 0, -1);
-            path_set_speed(self, 0x200);
+            path_set_speed(self, FIXED(2));
         }
         self->state = flee_leave;
     }
@@ -375,7 +376,7 @@ void flee_coins_fall(struct Actor *self)
         particle->x += particle->vx;
         particle->y += particle->vy;
         particle->z += particle->vz;
-        particle->vz -= 0x66;
+        particle->vz -= FIXED(0.4);
         if (particle->z > 0)
         {
             prev = particle;
@@ -409,9 +410,9 @@ void flee_drop_coin(struct Actor *self)
         coin->z = self->baseZ + (self->ofsZ - 0x16) * 0x100;
         coin->vx = rand_below(speedBase, mt19937_next());
         coin->vx += speedBase;
-        coin->vy = 0x4C - rand_below(0x99, mt19937_next());
+        coin->vy = FIXED(0.3) - rand_below(0x99, mt19937_next());
         coin->vz = rand_below(speedBase, mt19937_next());
-        coin->vz += 0x280;
+        coin->vz += FIXED(2.5);
         head = self->child->node->chain;
         coin->next = head->next;
         head->next = coin;
@@ -584,7 +585,7 @@ void flee_carrying_run(struct Actor *self)
 
             path_set_end(self, battle_map_camera_x(battle_map()) - 48,
                          battle_map_camera_y(battle_map()) + offsetY, 0, -1);
-            path_set_speed(self, 0x200);
+            path_set_speed(self, FIXED(2));
         }
         self->state = flee_carrying_leave;
     }

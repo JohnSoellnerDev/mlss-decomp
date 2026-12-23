@@ -26,6 +26,7 @@
 #include "struct/battle_work.h"
 #include "struct/bros_attack.h"
 #include "struct/items.h"
+#include "struct/map_units.h"
 #include "struct/menu_sound.h"
 #include "struct/obj_list_head.h"
 #include "struct/part_template.h"
@@ -44,7 +45,7 @@
 #define SE_BLOCKS_TURN 0x78
 
 /* a figure jump's vertical speed (dh, added to its height) drops by this each frame */
-#define FIGURE_JUMP_GRAVITY 0xB3
+#define FIGURE_JUMP_GRAVITY FIXED(0.7)
 
 /* A bro that isn't there or can't jump only gets a buzz. */
 void bro_jump_try(s32 index)

@@ -14,6 +14,7 @@
 #include "struct/actor.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -62,7 +63,7 @@ void eeker_lob_approach(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY(obj, EEKER_WALKS);
-        MOVE_TO(obj, obj->target->part->homeX + PIXELS(24), obj->target->part->homeY, obj->baseZ, 0x200);
+        MOVE_TO(obj, obj->target->part->homeX + PIXELS(24), obj->target->part->homeY, obj->baseZ, FIXED(2));
         obj->state = eeker_lob_arrive;
         play_sound(SE_ENEMY_RUN, -1);
     }
@@ -134,7 +135,7 @@ void eeker_lob_step_back(struct Actor *obj)
         obj->child = child;
         child->flags.noShadow = 1;
         child->flags.attached = 1;
-        MOVE_TO(obj, obj->target->part->homeX + PIXELS(48), obj->target->part->homeY, obj->baseZ, 0x200);
+        MOVE_TO(obj, obj->target->part->homeX + PIXELS(48), obj->target->part->homeY, obj->baseZ, FIXED(2));
         obj->state = eeker_lob_ready;
     }
 }
@@ -234,7 +235,7 @@ void eeker_lunge_approach(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY(obj, EEKER_LUNGE_WALKS);
-        MOVE_TO(obj, obj->target->part->homeX + PIXELS(48), obj->target->part->homeY, obj->baseZ, 0x180);
+        MOVE_TO(obj, obj->target->part->homeX + PIXELS(48), obj->target->part->homeY, obj->baseZ, FIXED(1.5));
         obj->state = eeker_lunge_arrive;
         play_sound(SE_ENEMY_RUN, -1);
     }
@@ -390,7 +391,7 @@ void eeker_lob_throw(struct Actor *obj)
 
 void eeker_lunge_strike(struct Actor *obj)
 {
-    MOVE_TO(obj, obj->target->part->homeX + PIXELS(8), obj->target->part->homeY, obj->baseZ, 0x200);
+    MOVE_TO(obj, obj->target->part->homeX + PIXELS(8), obj->target->part->homeY, obj->baseZ, FIXED(2));
     obj->state = eeker_lunge_hit;
 }
 

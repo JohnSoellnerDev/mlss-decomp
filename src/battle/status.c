@@ -12,6 +12,7 @@
 #include "struct/actor_part.h"
 #include "struct/battle_sound.h"
 #include "struct/items.h"
+#include "struct/map_units.h"
 #include "struct/party.h"
 #include "struct/sprite.h"
 #include "struct/task.h"
@@ -538,7 +539,7 @@ void status_end_speed_down(struct ActorPart *battler)
     if (battler->status & STATUS_SPEED_DOWN)
     {
         battler->status &= ~STATUS_SPEED_DOWN;
-        battler->speedScale = 0x100;
+        battler->speedScale = FIXED(1);
     }
 }
 
@@ -547,7 +548,7 @@ void status_end_def_down(struct ActorPart *battler)
     if (battler->status & STATUS_DEF_DOWN)
     {
         battler->status &= ~STATUS_DEF_DOWN;
-        battler->defScale = 0x100;
+        battler->defScale = FIXED(1);
     }
 }
 
@@ -556,7 +557,7 @@ void status_end_pow_down(struct ActorPart *battler)
     if (battler->status & STATUS_POW_DOWN)
     {
         battler->status &= ~STATUS_POW_DOWN;
-        battler->powScale = 0x100;
+        battler->powScale = FIXED(1);
     }
 }
 
@@ -614,10 +615,10 @@ void part_cache_front_sprite(struct ActorPart *battler)
 void status_end_stats(struct ActorPart *battler, u32 mask)
 {
     if (mask & STATUS_POW)
-        battler->powScale = 0x100;
+        battler->powScale = FIXED(1);
     if (mask & STATUS_DEF)
-        battler->defScale = 0x100;
+        battler->defScale = FIXED(1);
     if (mask & STATUS_SPEED)
-        battler->speedScale = 0x100;
+        battler->speedScale = FIXED(1);
     battler->status &= ~mask;
 }

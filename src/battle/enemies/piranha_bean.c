@@ -15,6 +15,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -52,8 +53,8 @@ u32 unused_dash(struct Actor *obj)
 
 void unused_dash_approach(struct Actor *obj)
 {
-    path_set_end(obj, TO_PIXELS(obj->target->baseX) + 40, TO_PIXELS(obj->target->baseY), 0, 0x100);
-    path_set_speed(obj, 0x280);
+    path_set_end(obj, TO_PIXELS(obj->target->baseX) + 40, TO_PIXELS(obj->target->baseY), 0, FIXED(1));
+    path_set_speed(obj, FIXED(2.5));
     obj->state = unused_dash_arrive;
 }
 
@@ -70,8 +71,8 @@ void unused_dash_run(struct Actor *obj)
 {
     if (!path_advance(obj))
     {
-        path_set_end(obj, TO_PIXELS(obj->target->baseX), TO_PIXELS(obj->target->baseY), 0, 0x100);
-        path_set_speed(obj, 0x300);
+        path_set_end(obj, TO_PIXELS(obj->target->baseX), TO_PIXELS(obj->target->baseY), 0, FIXED(1));
+        path_set_speed(obj, FIXED(3));
         contact_list_add_enemy(obj);
         obj->state = unused_dash_go_home;
     }
@@ -82,7 +83,7 @@ void unused_dash_go_home(struct Actor *obj)
     if (path_step(obj) == 0)
     {
         path_set_end(obj, HOME_PX(obj->part), 0x100);
-        path_set_speed(obj, 0x380);
+        path_set_speed(obj, FIXED(3.5));
         contact_list_remove(obj);
         obj->state = unused_dash_end;
     }
@@ -177,9 +178,9 @@ void bean_ball_fly(struct Actor *shot)
     if (shot->posX < PIXELS(shot->u.dx) + shot->targetX)
     {
         play_sound(SE_SHOT_BURST, -1);
-        shot->dhStep =
-            jump_velocity(&shot->u.dx, &shot->dy, &shot->dh, -PIXELS(200),
-                          -(shot->targetY * PIXELS(200)) / shot->targetX, 0, PIXELS(48), 0x400, 0x100, NULL);
+        shot->dhStep = jump_velocity(&shot->u.dx, &shot->dy, &shot->dh, -PIXELS(200),
+                                     -(shot->targetY * PIXELS(200)) / shot->targetX, 0, PIXELS(48), FIXED(4),
+                                     FIXED(1), NULL);
         shot->state = bean_ball_bounce;
     }
 }
@@ -187,14 +188,14 @@ void bean_ball_fly(struct Actor *shot)
 void bean_boomerang_fly(struct Actor *shot)
 {
     shot->sprite->rotation += ANGLE_TO_SPIN(16);
-    shot->posX -= 0x280;
+    shot->posX -= FIXED(2.5);
     shot->posY = ((shot->posX - PIXELS(shot->u.dx)) * shot->targetY) / shot->targetX + PIXELS(shot->dy);
     shot->posZ = ((shot->posX - PIXELS(shot->u.dx)) * shot->targetZ) / shot->targetX + PIXELS(shot->dh);
     if (shot->posZ < PIXELS(6))
     {
-        shot->dhStep =
-            jump_velocity(&shot->u.dx, &shot->dy, &shot->dh, -PIXELS(160),
-                          -(shot->targetY * PIXELS(160)) / shot->targetX, 0, PIXELS(56), 0x280, 0x100, NULL);
+        shot->dhStep = jump_velocity(&shot->u.dx, &shot->dy, &shot->dh, -PIXELS(160),
+                                     -(shot->targetY * PIXELS(160)) / shot->targetX, 0, PIXELS(56),
+                                     FIXED(2.5), FIXED(1), NULL);
         shot->state = bean_boomerang_bounce;
     }
 }
@@ -212,7 +213,7 @@ void bean_boomerang_bounce(struct Actor *shot)
         shot->posY = shot->part->body.baseY;
         shot->posZ = shot->part->body.baseZ;
         shot->dhStep = jump_velocity(&shot->u.dx, &shot->dy, &shot->dh, shot->part->body.baseX - PIXELS(233),
-                                     PIXELS(5), PIXELS(35), PIXELS(64), 0x280, 0x100, NULL);
+                                     PIXELS(5), PIXELS(35), PIXELS(64), FIXED(2.5), FIXED(1), NULL);
         contact_list_remove(shot);
         shot->state = bean_boomerang_return;
     }

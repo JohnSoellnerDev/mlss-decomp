@@ -17,6 +17,7 @@
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
 #include "struct/battle_work.h"
+#include "struct/map_units.h"
 #include "struct/obj_list_head.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
@@ -139,7 +140,7 @@ struct LayerTileTask
         struct Actor *part;                                                            \
         s32 stopX;                                                                     \
                                                                                        \
-        self->posX -= 0x2CC;                                                           \
+        self->posX -= FIXED(2.8);                                                      \
         self->timer += 1;                                                              \
         if (self->timer > 5)                                                           \
         {                                                                              \

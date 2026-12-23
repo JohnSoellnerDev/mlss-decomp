@@ -15,6 +15,7 @@
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -33,7 +34,7 @@ enum DryBonesAction
 void dry_bones_toss_head_approach(struct Actor *obj)
 {
     AIM_BEFORE_HEROES(obj, obj->work.toss.distance);
-    START_MOVE(obj, 0x600);
+    START_MOVE(obj, FIXED(6));
     PLAY(obj, DRY_BONES_WALKS);
     obj->state = dry_bones_toss_head_aim;
 }
@@ -116,7 +117,8 @@ void thrown_head_wait(struct Actor *obj)
     {
         struct ActorPart *part = obj->part;
 
-        MOVE_TO(obj, part->body.baseX - PIXELS(10), part->body.baseY, part->body.baseZ + PIXELS(13), 0x400);
+        MOVE_TO(obj, part->body.baseX - PIXELS(10), part->body.baseY, part->body.baseZ + PIXELS(13),
+                FIXED(4));
         obj->dy = part->body.baseZ + 0x680;
         obj->dh = 0;
         obj->state = thrown_head_return;

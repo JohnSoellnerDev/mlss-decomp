@@ -5,6 +5,7 @@
 #include "battle/battle_draw.h"
 #include "battle/damage.h"
 #include "effect/battle_effects.h"
+#include "struct/map_units.h"
 #include "system/ram_routines.h"
 #include "global.h"
 #include "struct/actor.h"
@@ -187,18 +188,18 @@
     }
 
 /* The same with one jump; the hero lands there (hero_crouch_and_jump) after the attack is over */
-#define HERO_JUMP_HOME(body)                                            \
-    {                                                                   \
-        if (ACTOR_ACTIVE(body))                                         \
-        {                                                               \
-            path_set_end(body, HOME_PX((body)->part), -1);              \
-            SET_JUMP_ARC(body, TO_PIXELS((body)->baseZ) + 0x28, 0x7CC); \
-        }                                                               \
-        if (ACTOR_ACTIVE(body))                                         \
-        {                                                               \
-            (body)->state = NULL;                                       \
-            hero_crouch_and_jump(body);                                 \
-        }                                                               \
+#define HERO_JUMP_HOME(body)                                                 \
+    {                                                                        \
+        if (ACTOR_ACTIVE(body))                                              \
+        {                                                                    \
+            path_set_end(body, HOME_PX((body)->part), -1);                   \
+            SET_JUMP_ARC(body, TO_PIXELS((body)->baseZ) + 0x28, FIXED(7.8)); \
+        }                                                                    \
+        if (ACTOR_ACTIVE(body))                                              \
+        {                                                                    \
+            (body)->state = NULL;                                            \
+            hero_crouch_and_jump(body);                                      \
+        }                                                                    \
     }
 
 /* The same with a jump of any height and speed; `land` ends the action (hero_jump, hero_crouch_and_jump) */
@@ -255,14 +256,14 @@
 /* The actor strikes its target (hits: HIT_ flags). Returns 1 when it gets hurt itself, by spikes or fire. */
 static inline s32 hit_target(struct Actor *actor, struct Actor *target, u32 hits)
 {
-    SET_HIT_STATUS(actor, 0, 0x100);
+    SET_HIT_STATUS(actor, 0, FIXED(1));
     return bro_attack_hit(actor, target, 0, 0, hits);
 }
 
 /* The same when what comes of it does not matter to the attack */
 #define HIT_TARGET(actor, target, hits)            \
     {                                              \
-        SET_HIT_STATUS(actor, 0, 0x100);           \
+        SET_HIT_STATUS(actor, 0, FIXED(1));        \
         bro_attack_hit(actor, target, 0, 0, hits); \
         (actor)->count++;                          \
     }

@@ -12,6 +12,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/world.h"
@@ -40,8 +41,8 @@ void jojora_breath_walk(struct Actor *obj)
         y = TO_PIXELS(mario->baseY);
     else
         y = (mario->baseY + luigi->baseY) / 0x200;
-    path_set_end(obj, TO_PIXELS(obj->target->baseX) + 0x38, y, 0, 0x100);
-    path_set_speed(obj, 0x180);
+    path_set_end(obj, TO_PIXELS(obj->target->baseX) + 0x38, y, 0, FIXED(1));
+    path_set_speed(obj, FIXED(1.5));
     play_sound(SE_JOJORA_FLOATS, -1);
     obj->state = jojora_breath_inhale;
 }

@@ -12,6 +12,7 @@
 #include "struct/actor.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/sound.h"
@@ -101,7 +102,7 @@ void mecha_blooper_launch_part(struct Actor *obj)
                     bullet->showFlags.shadow = 2;
                     bullet->savedState = NULL;
                     bullet->state = bullet_bill_rise;
-                    bullet->motionSpeed = 0x100;
+                    bullet->motionSpeed = FIXED(1);
                     obj->state = mecha_blooper_launch_end;
                     break;
                 }
@@ -131,7 +132,7 @@ void bullet_bill_get_ready(struct Actor *obj)
 
             path_set_end(obj, TO_PIXELS(obj->baseX) + toFocus, TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ),
                          -1);
-            path_set_accel(obj, 0x100, 0xC);
+            path_set_accel(obj, FIXED(1), FIXED(0.05));
         }
         obj->state = bullet_bill_launched;
     }
@@ -185,7 +186,7 @@ void bullet_bill_rise(struct Actor *obj)
     if (obj->part->hp != 0)
     {
         path_set_end(obj, TO_PIXELS(partner->baseX) + 0x48, TO_PIXELS(partner->baseY), 0x14, -1);
-        path_set_speed(obj, 0x200);
+        path_set_speed(obj, FIXED(2));
     }
     obj->work.bullet.smokeTimer = 0;
     obj->state = bullet_bill_get_ready;
@@ -208,7 +209,7 @@ u32 bullet_bill_launch(struct Actor *obj)
 {
     obj->savedState = NULL;
     obj->state = bullet_bill_rise;
-    obj->motionSpeed = 0x100;
+    obj->motionSpeed = FIXED(1);
     return 1;
 }
 

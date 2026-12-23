@@ -16,6 +16,7 @@
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/party.h"
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
@@ -66,7 +67,7 @@ void virus_infect_approach(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        MOVE_TO(obj, obj->target->part->homeX + PIXELS(56), obj->target->part->homeY, obj->baseZ, 0x200);
+        MOVE_TO(obj, obj->target->part->homeX + PIXELS(56), obj->target->part->homeY, obj->baseZ, FIXED(2));
         PLAY(obj, VIRUS_RUNS_UP);
         obj->state = virus_infect_arrive;
         play_sound(SE_ENEMY_SCURRY, -1);
@@ -80,7 +81,7 @@ void virus_infect_arrive(struct Actor *obj)
     {
         sound_stop_song(SE_ENEMY_SCURRY);
         PLAY(obj, VIRUS_STEPS);
-        MOVE_TO(obj, obj->target->part->homeX + PIXELS(22), obj->target->part->homeY, obj->baseZ, 0x200);
+        MOVE_TO(obj, obj->target->part->homeX + PIXELS(22), obj->target->part->homeY, obj->baseZ, FIXED(2));
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = virus_ignore_touch;
         obj->handlers[CONTACT_HAMMER] = virus_hit_by_hammer;
@@ -123,7 +124,7 @@ void virus_infect_step(struct Actor *obj)
         else
         {
             MOVE_TO(obj, obj->target->part->homeX + PIXELS(38) + PIXELS(mt19937_next() & 0x1D),
-                    obj->target->part->homeY, obj->baseZ, 0x200);
+                    obj->target->part->homeY, obj->baseZ, FIXED(2));
             obj->state = virus_infect_step_back;
         }
     }
@@ -296,7 +297,7 @@ void virus_infect_step_back(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        MOVE_TO(obj, obj->target->part->homeX + PIXELS(22), obj->target->part->homeY, obj->baseZ, 0x200);
+        MOVE_TO(obj, obj->target->part->homeX + PIXELS(22), obj->target->part->homeY, obj->baseZ, FIXED(2));
         obj->state = virus_infect_step;
     }
 }
@@ -347,7 +348,7 @@ void virus_knocked_back(struct Actor *obj)
 {
     obj->posX += PIXELS(2);
     obj->posZ -= obj->targetZ;
-    obj->targetZ += 0x66;
+    obj->targetZ += FIXED(0.4);
     if (obj->posZ <= 0)
     {
         obj->posZ = 0;

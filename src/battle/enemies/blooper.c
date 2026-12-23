@@ -12,6 +12,7 @@
 #include "struct/actor.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -40,7 +41,7 @@ void blooper_dive_stroke_1(struct Actor *obj)
         target = obj->target;
         MOVE_TO(obj, target->part->homeX + (PIXELS(obj->work.place.x) - target->part->homeX) * 2 / 3,
                 target->part->homeY + (PIXELS(obj->work.place.y) - target->part->homeY) * 2 / 3,
-                PIXELS(obj->work.place.z + 48), 0x380);
+                PIXELS(obj->work.place.z + 48), FIXED(3.5));
         PLAY(obj, BLOOPER_STROKES);
         obj->sprite->animSpeed = 0x10;
         effect_spawn_at(EFFECT_BLOOPER_STROKE, BASE_PX(obj), obj);
@@ -60,7 +61,7 @@ void blooper_dive_stroke_2(struct Actor *obj)
         target = obj->target;
         MOVE_TO(obj, target->part->homeX + (PIXELS(obj->work.place.x) - target->part->homeX) / 3,
                 target->part->homeY + (PIXELS(obj->work.place.y) - target->part->homeY) / 3,
-                PIXELS(obj->work.place.z + 48), 0x380);
+                PIXELS(obj->work.place.z + 48), FIXED(3.5));
         PLAY(obj, BLOOPER_STROKES);
         obj->sprite->animSpeed = 0x10;
         effect_spawn_at(EFFECT_BLOOPER_STROKE, BASE_PX(obj), obj);
@@ -73,7 +74,7 @@ void blooper_dive_sink_2(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        MOVE_TO(obj, obj->baseX, obj->baseY, obj->baseZ - PIXELS(48), 0x280);
+        MOVE_TO(obj, obj->baseX, obj->baseY, obj->baseZ - PIXELS(48), FIXED(2.5));
         PLAY(obj, BLOOPER_SINKS);
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = blooper_dive_touch;
@@ -100,7 +101,7 @@ void blooper_dive_stroke_3(struct Actor *obj)
             obj->targetZ = PIXELS(obj->work.place.z + 48);
         else
             obj->targetZ = PIXELS(obj->work.place.z + 72);
-        START_MOVE(obj, 0x380);
+        START_MOVE(obj, FIXED(3.5));
         PLAY(obj, BLOOPER_STROKES);
         obj->sprite->animSpeed = 0x10;
         effect_spawn_at(EFFECT_BLOOPER_STROKE, BASE_PX(obj), obj);
@@ -120,7 +121,7 @@ void blooper_dive_drop(struct Actor *obj)
             obj->targetZ = obj->baseZ - PIXELS(80);
         else
             obj->targetZ = obj->baseZ - PIXELS(96);
-        START_MOVE(obj, 0x280);
+        START_MOVE(obj, FIXED(2.5));
         PLAY(obj, BLOOPER_SINKS);
         obj->state = blooper_dive_return;
     }
@@ -130,7 +131,8 @@ void blooper_dive_return(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        MOVE_TO(obj, PIXELS(obj->work.place.x), PIXELS(obj->work.place.y), PIXELS(obj->work.place.z), 0x300);
+        MOVE_TO(obj, PIXELS(obj->work.place.x), PIXELS(obj->work.place.y), PIXELS(obj->work.place.z),
+                FIXED(3));
         PLAY(obj, BLOOPER_SWIMS_HOME);
         obj->sprite->oam.flipX = 0;
         obj->state = blooper_dive_land;
@@ -172,7 +174,7 @@ void blooper_dive_sink_1(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        MOVE_TO(obj, obj->baseX, obj->baseY, obj->baseZ - PIXELS(48), 0x280);
+        MOVE_TO(obj, obj->baseX, obj->baseY, obj->baseZ - PIXELS(48), FIXED(2.5));
         PLAY(obj, BLOOPER_SINKS);
         obj->state = blooper_dive_wind_up_2;
     }

@@ -5,6 +5,7 @@
 #include "battle/actor.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
+#include "struct/map_units.h"
 #include "struct/party.h"
 #include "struct/world.h"
 
@@ -31,9 +32,9 @@
         target->savedState = NULL;                         \
         luigi->savedState = NULL;                          \
         mario->savedState = NULL;                          \
-        target->motionSpeed = 0x100;                       \
-        luigi->motionSpeed = 0x100;                        \
-        mario->motionSpeed = 0x100;                        \
+        target->motionSpeed = FIXED(1);                    \
+        luigi->motionSpeed = FIXED(1);                     \
+        mario->motionSpeed = FIXED(1);                     \
         (self)->state = next;                              \
         luigi->count = 0;                                  \
         mario->count = 0;                                  \

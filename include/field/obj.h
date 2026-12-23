@@ -3,6 +3,7 @@
 
 #include "global.h"
 #include "struct/field_obj_class.h"
+#include "struct/map_units.h"
 
 struct FieldObj;
 struct OamNode;
@@ -22,7 +23,7 @@ struct OamNode;
 #define ROW_SPRITE_HEIGHT(row) ((((row[5] << 3) | (row[6] >> 5)) & 0x3F) + 1)
 
 /* A jump 30 pixels high, as the bros do it */
-#define DEFAULT_GRAVITY 0x75
+#define DEFAULT_GRAVITY FIXED(0.46)
 #define DEFAULT_JUMP_SPEED 0x52C
 
 enum ObjBox /* for obj_set_box_size */

@@ -11,6 +11,7 @@
 #include "struct/actor.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -42,7 +43,7 @@ void sworm_ambush_tunnel(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ, 0x100);
+        MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ, FIXED(1));
         PLAY(obj, SWORM_MOUND_CREEPS);
         obj->timer = 8;
         obj->state = sworm_ambush_burst_out;
@@ -155,7 +156,7 @@ void sworm_ambush_go_under(struct Actor *obj)
     {
         sprite_hide(obj->sprite);
         MOVE_TO(obj, obj->target->part->homeX + PIXELS(32), obj->target->part->homeY,
-                obj->target->part->homeZ, 0x200);
+                obj->target->part->homeZ, FIXED(2));
         obj->state = sworm_ambush_surface;
     }
 }
@@ -166,7 +167,7 @@ void sworm_bite_go_under(struct Actor *obj)
     {
         sprite_hide(obj->sprite);
         MOVE_TO(obj, obj->target->part->homeX + PIXELS(32), obj->target->part->homeY,
-                obj->target->part->homeZ, 0x200);
+                obj->target->part->homeZ, FIXED(2));
         obj->state = sworm_bite_surface;
     }
 }
@@ -215,7 +216,7 @@ void sworm_home_go_under(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         sprite_hide(obj->sprite);
-        MOVE_HOME(obj, 0x400);
+        MOVE_HOME(obj, FIXED(4));
         obj->state = sworm_home_surface;
     }
 }

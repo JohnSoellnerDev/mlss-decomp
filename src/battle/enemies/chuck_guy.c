@@ -13,6 +13,7 @@
 #include "struct/actor.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -57,13 +58,13 @@ void chuck_guy_hop_down(struct Actor *obj)
     else
     {
         obj->posZ += obj->targetZ;
-        obj->targetZ -= 0x80;
+        obj->targetZ -= FIXED(0.5);
         if (obj->posZ > 0)
             return;
         obj->posZ = 0;
     }
     PLAY(obj, CHUCK_GUY_WALKS);
-    MOVE_TO(obj, obj->target->part->homeX + PIXELS(64), obj->target->part->homeY, obj->posZ, 0x199);
+    MOVE_TO(obj, obj->target->part->homeX + PIXELS(64), obj->target->part->homeY, obj->posZ, FIXED(1.6));
     obj->timer = 0;
     obj->state = chuck_guy_arrive;
     if (obj->work.charge.variant == CHUCK_GUY_ATTACK_RAM)

@@ -12,6 +12,7 @@
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "system/sound.h"
@@ -139,8 +140,8 @@ void yoyo_start(struct Actor *obj)
 {
     struct ActorPart *part = obj->target->part;
 
-    path_set_end(obj, TO_PIXELS(part->homeX), TO_PIXELS(part->homeY), TO_PIXELS(part->homeZ) + 4, 0x100);
-    path_set_speed(obj, 0x300);
+    path_set_end(obj, TO_PIXELS(part->homeX), TO_PIXELS(part->homeY), TO_PIXELS(part->homeZ) + 4, FIXED(1));
+    path_set_speed(obj, FIXED(3));
     obj->drawDepth = part->body.drawDepth - 1;
     contact_list_add_enemy(obj);
     obj->handlers[CONTACT_JUMP] = yoyo_on_jump;
@@ -215,8 +216,8 @@ void yoyo_turn(struct Actor *obj)
     {
         src = &obj->part->body;
         path_set_end(obj, TO_PIXELS(src->baseX) - 27, TO_PIXELS(src->baseY) + 2, TO_PIXELS(src->baseZ) + 15,
-                     0x100);
-        path_set_speed(obj, 0x600);
+                     FIXED(1));
+        path_set_speed(obj, FIXED(6));
         PLAY(obj, YOYO_FLIES);
         obj->state = yoyo_return;
         sound_stop_song(SE_YOYO_GRINDS);

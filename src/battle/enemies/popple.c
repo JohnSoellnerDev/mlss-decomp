@@ -19,6 +19,7 @@
 #include "struct/actor_part.h"
 #include "struct/battle_sound.h"
 #include "struct/items.h"
+#include "struct/map_units.h"
 #include "struct/party.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
@@ -116,7 +117,7 @@ void popple_steal_dash(struct Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
         obj->flags.absTarget = 1;
-        obj->motionSpeed = 0x199;
+        obj->motionSpeed = FIXED(1.6);
         obj->motionStart = 0;
         start_motion(obj);
         PLAY(obj, POPPLE_DASHES);
@@ -136,7 +137,7 @@ void popple_steal_step_back(struct Actor *obj)
         obj->target->state = NULL;
         aim_off_bros(obj, PIXELS(64), 0, 0);
         obj->flags.absTarget = 1;
-        obj->motionSpeed = 0x200;
+        obj->motionSpeed = FIXED(2);
         obj->motionStart = 0;
         start_motion(obj);
         PLAY(obj, POPPLE_WALKS);
@@ -195,7 +196,7 @@ void popple_steal_walk_home(struct Actor *obj)
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
         obj->flags.absTarget = 1;
-        obj->motionSpeed = 0x200;
+        obj->motionSpeed = FIXED(2);
         obj->motionStart = 0;
         start_motion(obj);
         PLAY(obj, POPPLE_WALKS);
@@ -436,7 +437,7 @@ void popple_rush_dash(struct Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
         obj->flags.absTarget = 1;
-        obj->motionSpeed = 0x200;
+        obj->motionSpeed = FIXED(2);
         obj->motionStart = 0;
         start_motion(obj);
         PLAY(obj, POPPLE_RUSHES);
@@ -456,7 +457,7 @@ void popple_rush_step_back(struct Actor *obj)
             contact_list_remove(obj);
             aim_off_bros(obj, PIXELS(64), 0, 0);
             obj->flags.absTarget = 1;
-            obj->motionSpeed = 0x200;
+            obj->motionSpeed = FIXED(2);
             obj->motionStart = 0;
             start_motion(obj);
             PLAY(obj, POPPLE_RUSH_WALKS);
@@ -513,7 +514,7 @@ void thrown_item_start(struct Actor *obj)
     obj->ground = obj->target->part->homeZ;
     obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->target->part->homeX - obj->baseX,
                                 obj->target->part->homeY - obj->baseY, obj->ground - obj->baseZ, PIXELS(40),
-                                0x7CC, 0xFD, NULL);
+                                FIXED(7.8), FIXED(0.99), NULL);
     obj->state = thrown_item_fly;
 }
 
@@ -667,7 +668,7 @@ void popple_use_item_take(struct Actor *obj)
         gWorld->item = held;
         gWorld->usedItem = &gItemTable[held];
         load_item_sprites(held);
-        obj->motionSpeed = 0x100;
+        obj->motionSpeed = FIXED(1);
         obj->state = popple_use_item_wind_up;
     }
 }

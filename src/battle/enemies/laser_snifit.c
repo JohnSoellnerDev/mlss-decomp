@@ -13,6 +13,7 @@
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -59,7 +60,7 @@ void laser_snifit_beam_shoot(struct Actor *obj)
         obj_child_flags(obj, front, 2);
         front->state = laser_beam_grow;
         SEND_SHOT(front, obj);
-        front->u.dx = 0x100;
+        front->u.dx = FIXED(1);
         front->timer = 0;
         pass_work(front, obj);
         front->drawGroup = obj->drawGroup;
@@ -71,7 +72,7 @@ void laser_snifit_beam_shoot(struct Actor *obj)
         obj_child_flags(obj, back, 2);
         back->state = laser_beam_grow;
         SEND_SHOT(back, obj);
-        back->u.dx = 0x100;
+        back->u.dx = FIXED(1);
         back->timer = 0;
         pass_work(back, obj);
         back->drawGroup = obj->drawGroup;
@@ -116,7 +117,7 @@ void laser_beam_fly(struct Actor *obj)
     s32 screenY;
     s32 screenH;
 
-    obj->u.dx += 0x14;
+    obj->u.dx += FIXED(0.08);
     obj->posX = obj->baseX - obj->u.dx;
     screenX = TO_PIXELS(obj->posX);
     screenY = TO_PIXELS(obj->posY);
@@ -147,7 +148,7 @@ void laser_snifit_beam_approach(struct Actor *obj)
     struct Actor *target = obj->target;
 
     MOVE_TO(obj, target->part->homeX + PIXELS(obj->work.laser.x), target->part->homeY, target->part->homeZ,
-            0x200);
+            FIXED(2));
     PLAY(obj, LASER_SNIFIT_WALKS);
     obj->state = laser_snifit_beam_arrive;
     play_sound(SE_ENEMY_WALK, -1);

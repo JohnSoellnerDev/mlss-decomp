@@ -14,6 +14,7 @@
 #include "struct/actor.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/sound.h"
@@ -58,13 +59,13 @@ void bob_omb_hop_down(struct Actor *obj)
         {
             obj->targetX = obj->target->part->homeX + PIXELS(obj->work.drop.distance);
             obj->targetY = obj->target->part->homeY;
-            obj->motionSpeed = 0x100;
+            obj->motionSpeed = FIXED(1);
         }
         else
         {
             obj->targetX = obj->work.place.x;
             obj->targetY = obj->work.place.y;
-            obj->motionSpeed = 0x100;
+            obj->motionSpeed = FIXED(1);
         }
         obj->targetZ = obj->baseZ;
         obj->flags.absTarget = 1;
@@ -96,7 +97,7 @@ void bob_omb_set_off(struct Actor *obj)
         {
             obj->targetX = PIXELS(48);
             obj->targetY = obj->baseY;
-            obj->motionSpeed = 0x200;
+            obj->motionSpeed = FIXED(2);
         }
         obj->motionStart = 0;
         obj->targetZ = obj->baseZ;
@@ -123,8 +124,8 @@ void bob_omb_run(struct Actor *obj)
     if (kind == BOB_OMB && obj->target->part->battleFlags.locked)
     {
         obj->state = bob_omb_stumble;
-        obj->work.drop.fallSpeed = 0x280;
-        obj->work.drop.gravity = 0x66;
+        obj->work.drop.fallSpeed = FIXED(2.5);
+        obj->work.drop.gravity = FIXED(0.4);
         obj->motionLeft = kind; /* 0 */
         PLAY(obj, BOB_OMB_FALLS_OVER);
         sound_stop_song(SE_ENEMY_RUN);
@@ -180,7 +181,7 @@ void bob_omb_explode(struct Actor *obj)
 
 void bob_omb_stumble(struct Actor *obj)
 {
-    obj->posX -= 0x80;
+    obj->posX -= FIXED(0.5);
     obj->posZ += obj->work.drop.fallSpeed;
     obj->work.drop.fallSpeed -= obj->work.drop.gravity;
     if (obj->posZ <= 0)
@@ -247,7 +248,7 @@ u32 bob_omb_run_and_explode(struct Actor *obj)
     if (obj->work.drop.distance == 0)
     {
         obj->work.drop.distance = 72;
-        obj->work.drop.speed = 0x200;
+        obj->work.drop.speed = FIXED(2);
     }
     obj->u.dx = BOB_OMB;
     obj->state = bob_omb_hop_up;
@@ -268,8 +269,8 @@ void bob_omb_hop_up(struct Actor *obj)
     if (is_unpacking() == 0)
     {
         PLAY(obj, BOB_OMB_HOPS);
-        obj->work.drop.fallSpeed = 0x300;
-        obj->work.drop.gravity = 0x66;
+        obj->work.drop.fallSpeed = FIXED(3);
+        obj->work.drop.gravity = FIXED(0.4);
         obj->state = bob_omb_hop_down;
     }
 }

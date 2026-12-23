@@ -11,6 +11,7 @@
 #include "field/obj_move.h"
 #include "field/obj_state.h"
 #include "gfx/sprite.h"
+#include "struct/map_units.h"
 #include "system/sound.h"
 #include "struct/bro_action.h"
 #include "struct/bro_button.h"
@@ -22,7 +23,7 @@
 /* What the techniques of the two bros have in common. */
 
 /* The gravity of a bro who jumps over to the other one; half of it under water */
-#define BRO_JUMP_GRAVITY 0xEE
+#define BRO_JUMP_GRAVITY FIXED(0.93)
 
 /* How long the hand is charged until it can be used */
 #define HAND_CHARGE_FRAMES 60

@@ -14,6 +14,7 @@
 #include "struct/actor.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
 #include "system/sound.h"
@@ -214,7 +215,7 @@ s32 koopaling_fireball(struct Actor *obj)
 {
     obj->savedState = NULL;
     obj->state = koopaling_fireball_get_ready;
-    obj->motionSpeed = 0x100;
+    obj->motionSpeed = FIXED(1);
     return 1;
 }
 

@@ -12,6 +12,7 @@
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -29,7 +30,7 @@ void pestnut_roll_approach(struct Actor *obj)
     if (--obj->timer < 0)
     {
         MOVE_TO(obj, obj->target->part->homeX + PIXELS(44), obj->target->part->homeY,
-                obj->target->part->homeZ, 0x400);
+                obj->target->part->homeZ, FIXED(4));
         PLAY(obj, PESTNUT_ROLLS);
         obj->state = pestnut_roll_aim;
     }
@@ -53,7 +54,7 @@ void pestnut_roll_go_home(struct Actor *obj)
     if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
         contact_list_remove(obj);
-        MOVE_HOME(obj, 0x600);
+        MOVE_HOME(obj, FIXED(6));
         PLAY(obj, PESTNUT_ROLLS_HOME);
         obj->state = pestnut_roll_end;
     }
@@ -61,7 +62,7 @@ void pestnut_roll_go_home(struct Actor *obj)
 
 void pestnut_sneak_hopping(struct Actor *obj)
 {
-    HOP_FRAME(obj, 0xFD);
+    HOP_FRAME(obj, FIXED(0.99));
     if (obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
@@ -122,7 +123,7 @@ void pestnut_sneak_go_home(struct Actor *obj)
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
-        START_MOVE(obj, 0x400);
+        START_MOVE(obj, FIXED(4));
         PLAY(obj, PESTNUT_ROLLS);
         obj->state = pestnut_sneak_end;
     }
@@ -218,8 +219,8 @@ void pestnut_sneak_hop(struct Actor *obj)
     s32 ground;
 
     obj->ground = ground = obj->part->homeZ;
-    obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, ground - obj->baseZ, PIXELS(20), 0x4CC,
-                                0xFD, NULL);
+    obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, ground - obj->baseZ, PIXELS(20),
+                                FIXED(4.8), FIXED(0.99), NULL);
     play_sound(SE_HOP, -1);
     obj->state = pestnut_sneak_hopping;
 }

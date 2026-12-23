@@ -13,6 +13,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -64,13 +65,13 @@ void limbo_bro_light_limbo(struct Actor *obj)
         if (obj->work.limbo.falls != 0)
         {
             path_set_end(obj, TO_PIXELS(ownerPart->homeX) + 0x2A, TO_PIXELS(ownerPart->homeY),
-                         ownerPart->homeZ / 0x1000, 0x100);
+                         ownerPart->homeZ / 0x1000, FIXED(1));
             obj->state = limbo_bro_light_fall;
         }
         else
         {
             path_set_end(obj, TO_PIXELS(ownerPart->homeX) + 0x22, TO_PIXELS(ownerPart->homeY),
-                         TO_PIXELS(ownerPart->homeZ), 0x100);
+                         TO_PIXELS(ownerPart->homeZ), FIXED(1));
             obj->state = limbo_bro_light_arrive;
         }
         path_set_speed(obj, obj->work.limbo.speed);
@@ -87,7 +88,7 @@ void limbo_bro_light_limbo_on(struct Actor *obj)
         struct ActorPart *part = obj->target->part;
 
         path_set_end(obj, TO_PIXELS(part->homeX) + 0x22, TO_PIXELS(part->homeY), TO_PIXELS(part->homeZ),
-                     0x100);
+                     FIXED(1));
         path_set_speed(obj, obj->work.limbo.speed);
         PLAY(obj, LIMBO_BRO_LIMBOS);
         obj->sprite->animSpeed = obj->work.limbo.animSpeed;
@@ -145,7 +146,7 @@ void limbo_bro_light_burn(struct Actor *obj)
         sound_stop_song(SE_WHIRR);
         part = obj->part;
         path_set_end(obj, HOME_PX(part), 0x100);
-        path_set_speed(obj, 0x300);
+        path_set_speed(obj, FIXED(3));
         play_sound(SE_ENEMY_WALK, -1);
         obj->state = limbo_bro_light_end;
     }
@@ -162,13 +163,13 @@ void limbo_bro_ram_limbo(struct Actor *obj)
         if (obj->work.limbo.falls != 0)
         {
             path_set_end(obj, TO_PIXELS(ownerPart->homeX) + 0x2A, TO_PIXELS(ownerPart->homeY),
-                         TO_PIXELS(ownerPart->homeZ), 0x100);
+                         TO_PIXELS(ownerPart->homeZ), FIXED(1));
             obj->state = limbo_bro_ram_fall;
         }
         else
         {
             path_set_end(obj, TO_PIXELS(ownerPart->homeX) + 0x22, TO_PIXELS(ownerPart->homeY),
-                         TO_PIXELS(ownerPart->homeZ), 0x100);
+                         TO_PIXELS(ownerPart->homeZ), FIXED(1));
             obj->state = limbo_bro_ram_arrive;
         }
         path_set_speed(obj, obj->work.limbo.speed);
@@ -187,7 +188,7 @@ void limbo_bro_ram_limbo_on(struct Actor *obj)
         struct ActorPart *ownerPart = obj->target->part;
 
         path_set_end(obj, TO_PIXELS(ownerPart->homeX) + 0x22, TO_PIXELS(ownerPart->homeY),
-                     TO_PIXELS(ownerPart->homeZ), 0x100);
+                     TO_PIXELS(ownerPart->homeZ), FIXED(1));
         path_set_speed(obj, obj->work.limbo.speed);
         PLAY(obj, LIMBO_BRO_LIMBOS);
         obj->sprite->animSpeed = obj->work.limbo.animSpeed;
@@ -198,7 +199,7 @@ void limbo_bro_ram_limbo_on(struct Actor *obj)
 
 static inline void place_left_targets(struct Actor *obj, s32 y, s32 z)
 {
-    path_set_end(obj, -0x20, y, z, 0x100);
+    path_set_end(obj, -0x20, y, z, FIXED(1));
 }
 
 void limbo_bro_ram_dash(struct Actor *obj)
@@ -208,7 +209,7 @@ void limbo_bro_ram_dash(struct Actor *obj)
         struct ActorPart *part = obj->target->part;
 
         place_left_targets(obj, TO_PIXELS(part->homeY), TO_PIXELS(part->homeZ));
-        path_set_speed(obj, 0x300);
+        path_set_speed(obj, FIXED(3));
         PLAY(obj, LIMBO_BRO_FLIES);
         obj->drawDepth = obj->target->drawDepth - 1;
         actor_spawn_hitbox(obj, HITBOX_LIMBO_BRO_FLIES);
@@ -251,8 +252,8 @@ void limbo_bro_ram_come_back(struct Actor *obj)
         fixed = part->homeZ;
         if (fixed < 0)
             fixed += 0xFF;
-        path_set_end(obj, x, y, fixed >> 8, 0x100);
-        path_set_speed(obj, 0x200);
+        path_set_end(obj, x, y, fixed >> 8, FIXED(1));
+        path_set_speed(obj, FIXED(2));
         PLAY(obj, LIMBO_BRO_LIMBOS);
         obj->sprite->animSpeed = obj->work.limbo.animSpeed;
         obj->state = limbo_bro_ram_straighten;
@@ -272,7 +273,7 @@ s32 limbo_bro_ram_on_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 
     if (missed != 0)
         return missed;
-    path_set_speed(obj, 0x300);
+    path_set_speed(obj, FIXED(3));
     PLAY(obj, LIMBO_BRO_IS_HIT);
     obj->motionLeft = missed;
     return CONTACT_PARRIED;
@@ -444,8 +445,8 @@ void limbo_bro_ram_approach(struct Actor *obj)
         struct ActorPart *part = obj->target->part;
 
         path_set_end(obj, TO_PIXELS(part->homeX) + 0x44, TO_PIXELS(part->homeY), TO_PIXELS(part->homeZ),
-                     0x100);
-        path_set_speed(obj, 0x280);
+                     FIXED(1));
+        path_set_speed(obj, FIXED(2.5));
         PLAY(obj, LIMBO_BRO_WALKS);
         play_sound(SE_ENEMY_WALK, -1);
         obj->state = limbo_bro_ram_bend;
@@ -481,8 +482,8 @@ void limbo_bro_light_approach(struct Actor *obj)
         struct ActorPart *part = obj->target->part;
 
         path_set_end(obj, TO_PIXELS(part->homeX) + 0x44, TO_PIXELS(part->homeY), TO_PIXELS(part->homeZ),
-                     0x100);
-        path_set_speed(obj, 0x280);
+                     FIXED(1));
+        path_set_speed(obj, FIXED(2.5));
         PLAY(obj, LIMBO_BRO_WALKS);
         play_sound(SE_ENEMY_WALK, -1);
         obj->state = limbo_bro_light_bend;

@@ -22,6 +22,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/battle_work.h"
+#include "struct/map_units.h"
 #include "struct/menu_sound.h"
 #include "struct/palette_fader.h"
 #include "struct/party.h"
@@ -199,7 +200,8 @@ void level_up_bro_jumps(struct TaskNode *owner)
     dx = PIXELS(battle_map_camera_x(gWorld->battleMap)) - (bro->body.posX - PIXELS(120));
     dy = PIXELS(battle_map_camera_y(gWorld->battleMap)) - (bro->body.posY - PIXELS(160));
     dh = PIXELS(56) - bro->body.posZ;
-    bro->body.work.vars[0] = jump_velocity(&vx, &vy, &vh, dx, dy, dh, dh + PIXELS(30), 0xA00, 0x100, NULL);
+    bro->body.work.vars[0] =
+        jump_velocity(&vx, &vy, &vh, dx, dy, dh, dh + PIXELS(30), FIXED(10), FIXED(1), NULL);
     bro->body.u.dx = vx;
     bro->body.dy = vy;
     bro->body.dh = vh;

@@ -28,6 +28,7 @@
 #include "struct/battle_sound.h"
 #include "struct/battle_work.h"
 #include "struct/game_vars.h"
+#include "struct/map_units.h"
 #include "struct/obj_list_head.h"
 #include "struct/palette_fader.h"
 #include "struct/party.h"
@@ -146,9 +147,9 @@ struct TaskNode *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind
         *out = 1;
     node->out = out;
     node->x = PIXELS(x + 8);
-    node->vx = 0x100;
+    node->vx = FIXED(1);
     node->y = PIXELS(y - 0x10);
-    node->vy = 0xFD9A;
+    node->vy = -FIXED(2.4);
     node->kind = kind;
     node->life = 14;
     task->fn = number_popup_fly_right;
@@ -171,7 +172,7 @@ static inline void free_popup(struct PopupNode *node)
 static inline void number_popup_fly(struct TaskNode *task, struct PopupNode *node)
 {
     node->vx = (node->vx * 0xFA) / 0x100;
-    node->vy += 0x3D;
+    node->vy += FIXED(0.24);
     node->x += node->vx;
     node->y += node->vy;
     draw_number((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), node->kind, 0);
@@ -232,9 +233,9 @@ struct TaskNode *number_popup_left(u32 value, s32 x, s32 y, s32 z, s32 kind)
     /* world point to screen */
     battle_map_world_to_screen((*pworld)->battleMap, &x, &y, &z, 0);
     node->x = PIXELS(x - 12);
-    node->vx = -0xCC;
+    node->vx = -FIXED(0.8);
     node->y = PIXELS(y - 24);
-    node->vy = -0x166;
+    node->vy = -FIXED(1.4);
     node->kind = kind;
     node->life = 14;
     task->fn = number_popup_fly_left;
@@ -280,7 +281,7 @@ struct TaskNode *heal_popup_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
         node->x = x + 8;
     node->x = PIXELS(node->x);
     node->y = PIXELS(y);
-    node->vy = 0xFF00;
+    node->vy = -FIXED(1);
     node->life = 0xA;
     task->obj = (u8 *)to_bcd(digit);
     task->data = node;
@@ -771,8 +772,8 @@ void hero_ko_start(struct TaskNode *task)
         play_sound(SE_HERO_KO, -1);
     }
     obj->sprite->flags.mode = ANIM_LOOP;
-    path_set_end(obj, TO_PIXELS(obj->baseX) - 0x16, TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), 0x100);
-    path_set_speed(obj, 0x80);
+    path_set_end(obj, TO_PIXELS(obj->baseX) - 0x16, TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), FIXED(1));
+    path_set_speed(obj, FIXED(0.5));
     task->fn = hero_ko_move;
 }
 
@@ -1558,7 +1559,7 @@ void contact_list_add_enemy(struct Actor *obj)
 void hero_dropped_start(struct Actor *obj)
 {
     PLAY_SPRITE_ONCE(obj, KO_DROP, obj->part->id == PART_ID_MARIO ? SPRITE_MARIO_KO : SPRITE_LUIGI_KO);
-    path_set_end(obj, TO_PIXELS(obj->baseX) - 0x18, TO_PIXELS(obj->baseY) + 6, 0, 0x100);
+    path_set_end(obj, TO_PIXELS(obj->baseX) - 0x18, TO_PIXELS(obj->baseY) + 6, 0, FIXED(1));
     path_set_jump(obj, PIXELS(4), 0x10);
     obj->state = hero_dropped_fall;
 }
@@ -2118,7 +2119,7 @@ bool hero_hurt_fall(struct Actor *obj)
     {
         s32 newZ;
 
-        obj->dh -= 0x5E;
+        obj->dh -= FIXED(0.37);
         newZ = obj->baseZ + obj->dh;
         obj->posZ = newZ;
         if (newZ <= 0)

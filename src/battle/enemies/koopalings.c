@@ -16,6 +16,7 @@
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/party.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
@@ -131,8 +132,8 @@ void koopaling_whirl_approach(struct Actor *obj)
     {
         obj->u.dx = WHIRL_RIGHT - WHIRL_LEFT;
         obj->dy = 0;
-        path_set_end(obj, 96 - obj->u.dx / 2, WHIRL_Y, 0, 0x100);
-        path_set_speed(obj, 0x300);
+        path_set_end(obj, 96 - obj->u.dx / 2, WHIRL_Y, 0, FIXED(1));
+        path_set_speed(obj, FIXED(3));
         PLAY(obj, KOOPALING_WHIRLS);
         effect_spawn_at(EFFECT_WHIRL_STARTS, BASE_PX(obj), obj);
         obj->state = koopaling_whirl_arrive;
@@ -560,7 +561,7 @@ void wendy_ring_wait_for_others(struct Actor *obj)
 void wendy_ring_start_front(struct Actor *obj)
 {
     path_set_end(obj, TO_PIXELS(obj->target->part->homeX), TO_PIXELS(obj->target->part->homeY),
-                 TO_PIXELS(obj->baseZ), 0x100);
+                 TO_PIXELS(obj->baseZ), FIXED(1));
     wendy_ring_set_curve(obj, 0x380, 0xA4);
     obj->state = wendy_ring_fly;
 }
@@ -568,7 +569,7 @@ void wendy_ring_start_front(struct Actor *obj)
 void wendy_ring_start_behind(struct Actor *obj)
 {
     path_set_end(obj, TO_PIXELS(obj->target->part->homeX), TO_PIXELS(obj->target->part->homeY),
-                 TO_PIXELS(obj->baseZ), 0x100);
+                 TO_PIXELS(obj->baseZ), FIXED(1));
     wendy_ring_set_curve(obj, 0x280, 0x3C);
     obj->state = wendy_ring_fly;
 }
@@ -693,7 +694,7 @@ u32 larry_tennis_start(struct Actor *obj)
 {
     /* Step handler: hands the object over to larry_tennis_approach at normal speed (0x100). */
     obj->state = larry_tennis_approach;
-    obj->motionSpeed = 0x100;
+    obj->motionSpeed = FIXED(1);
     return 1;
 }
 
@@ -728,8 +729,8 @@ void wendy_rings_signal_end(struct Actor *obj)
 
 void wendy_rings_approach(struct Actor *obj)
 {
-    path_set_end(obj, 0x8A, 0x6C, 0, 0x100);
-    path_set_speed(obj, 0x380);
+    path_set_end(obj, 0x8A, 0x6C, 0, FIXED(1));
+    path_set_speed(obj, FIXED(3.5));
     PLAY(obj, WENDY_WALKS);
     obj->state = wendy_rings_wind_up;
     play_sound(SE_ENEMY_WALK, -1);
@@ -755,8 +756,8 @@ void larry_tennis_get_ready(struct Actor *obj)
 
 void larry_tennis_approach(struct Actor *obj)
 {
-    path_set_end(obj, obj->work.tennis.x, obj->work.tennis.y, 0, 0x100);
-    path_set_speed(obj, 0x300);
+    path_set_end(obj, obj->work.tennis.x, obj->work.tennis.y, 0, FIXED(1));
+    path_set_speed(obj, FIXED(3));
     PLAY(obj, KOOPALING_WALKS);
     obj->state = larry_tennis_arrive;
     play_sound(SE_ENEMY_WALK, -1);

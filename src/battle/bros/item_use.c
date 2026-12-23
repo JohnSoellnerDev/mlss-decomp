@@ -17,6 +17,7 @@
 #include "struct/actor_part.h"
 #include "struct/battle_sound.h"
 #include "struct/items.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/ram_routines.h"
@@ -62,10 +63,10 @@
     {                                                   \
         food = actor_spawn_child(self, picture, NULL);  \
         food->showFlags.shadow = 1;                     \
-        food->posX += 0x1000;                           \
+        food->posX += FIXED(16);                        \
         food->baseX = food->posX;                       \
         food->baseY = food->posY;                       \
-        food->posZ += 0x1000;                           \
+        food->posZ += FIXED(16);                        \
         food->baseZ = food->posZ;                       \
         if (gWorld->usedItem->forBoth == 0)             \
             break;                                      \
@@ -128,11 +129,11 @@ void item_use_bros_go_home(struct Actor *self)
 
     if (mario->mode.side == SIDE_HERO)
     {
-        HERO_RETURN_HOME(mario, 0x200);
+        HERO_RETURN_HOME(mario, FIXED(2));
     }
     if (luigi->mode.side == SIDE_HERO)
     {
-        HERO_RETURN_HOME(luigi, 0x200);
+        HERO_RETURN_HOME(luigi, FIXED(2));
     }
     self->savedState = item_use_get_ready;
 }
@@ -361,7 +362,7 @@ void revive_jump_to_bro(struct Actor *self)
 
     BRO_PLAY(self, KO_HURRY_OVER, SPRITE_LUIGI_KO);
     self->sprite->flags.mode = ANIM_HOLD_LAST;
-    path_set_end(self, BRO_PLACE_X(target == mario), BRO_PLACE_Y(target == mario), 0, 0x100);
+    path_set_end(self, BRO_PLACE_X(target == mario), BRO_PLACE_Y(target == mario), 0, FIXED(1));
     path_set_jump(self, PIXELS(4), 0x28);
     play_sound(SE_BRO_JUMP, -1);
     self->state = revive_land;
@@ -410,7 +411,7 @@ void revive_jump_home(struct Actor *self)
         self->baseX = self->posX;
         self->posY = (self == mario) ? PIXELS(BRO_PLACE_Y(0)) : PIXELS(BRO_PLACE_Y(1));
         self->baseY = self->posY;
-        path_set_end(self, BRO_PLACE_X(self == mario), BRO_PLACE_Y(self == mario), 0, 0x100);
+        path_set_end(self, BRO_PLACE_X(self == mario), BRO_PLACE_Y(self == mario), 0, FIXED(1));
         path_set_jump(self, PIXELS(4), 0x28);
         self->state = revive_jump_home_wait;
     }
@@ -472,7 +473,7 @@ void revive_stand_up(struct Actor *self)
     gWorld->ko.state = KO_NONE;
     play_sound(SE_BRO_JUMP, -1);
     PLAY_SPRITE_ONCE(self, HERO_JUMP, OWN_SPRITE);
-    path_set_end(self, BRO_PLACE_X(self == mario), BRO_PLACE_Y(self == mario), 0, 0x100);
+    path_set_end(self, BRO_PLACE_X(self == mario), BRO_PLACE_Y(self == mario), 0, FIXED(1));
     path_set_jump(self, PIXELS(3), 0x20);
     self->state = revive_bro_jump;
 }

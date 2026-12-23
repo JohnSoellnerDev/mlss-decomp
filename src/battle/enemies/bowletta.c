@@ -18,6 +18,7 @@
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/ram_routines.h"
@@ -287,7 +288,7 @@ void bowletta_spit_release(struct Actor *obj)
             child->targetY = PIXELS(gSpitSpotY[obj->work.spitBall.spot]);
         }
         child->targetZ = PIXELS(8);
-        child->motionSpeed = 0x400;
+        child->motionSpeed = FIXED(4);
         child->flags.absTarget = 1;
         child->motionStart = 0;
         start_motion(child);
@@ -363,7 +364,7 @@ u32 bowletta_add_meteor(struct Actor *obj, s16 lastSpot)
     child->child = obj->child;
     obj->child = child;
 
-    WALK_TO(child, PIXELS(gMeteorSpotX[spot]), PIXELS(gMeteorSpotY[spot]), PIXELS(16), 0x2CC);
+    WALK_TO(child, PIXELS(gMeteorSpotX[spot]), PIXELS(gMeteorSpotY[spot]), PIXELS(16), FIXED(2.8));
     child->touchFlags.hitOnce = 0;
     child->touchFlags.skipHurt = 0;
     SEND_SHOT(child, obj);
@@ -390,7 +391,7 @@ s32 meteor_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
     obj->targetX = PIXELS(obj->u.dx); /* where she stands */
     obj->targetY = PIXELS(obj->dy);
     ARC_FROM_POS(obj);
-    START_ARC(obj, PIXELS(56), 0x400);
+    START_ARC(obj, PIXELS(56), FIXED(4));
     obj->timer = result;
     obj->state = meteor_fly_back;
     obj->targetZ = result;
@@ -507,7 +508,7 @@ void flaret_fireball_throw(struct Actor *obj)
             dist = SQRT(dx * dx + dy * dy);
             child->targetZ = dist / 0x200;
             if (child->targetZ <= 0x2F)
-                child->targetZ = 0x30;
+                child->targetZ = FIXED(0.19);
         }
 
         child->u.dx = TO_PIXELS(startX);
@@ -768,7 +769,7 @@ void bowletta_clear_children(struct Actor *obj)
 void count_block_bounce(struct Actor *obj)
 {
     obj->posZ += obj->targetZ;
-    obj->targetZ -= 0x80;
+    obj->targetZ -= FIXED(0.5);
     if (TO_PIXELS(obj->posZ) <= COUNT_BLOCK_HEIGHT)
     {
         obj->posZ = PIXELS(COUNT_BLOCK_HEIGHT);

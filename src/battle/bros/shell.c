@@ -13,6 +13,7 @@
 #include "math/mt19937.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
+#include "struct/map_units.h"
 #include "struct/part_template.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
@@ -26,8 +27,8 @@ enum ShellTarget
     SHELL_TO_LUIGI
 };
 
-#define SHELL_SPEED_STEP 0x4C
-#define SHELL_SPEED_MAX 0x380
+#define SHELL_SPEED_STEP FIXED(0.3)
+#define SHELL_SPEED_MAX FIXED(3.5)
 #define SHELL_DUST_FRAMES 10
 
 /* Off with the speed so far, the next time a bit faster */
@@ -70,7 +71,7 @@ u32 shell_start_bouncing(struct Actor *self)
     self->handlers[CONTACT_HAMMER] = shell_contact_jump;
     self->handlers[3] = shell_contact_jump;
     self->hitEffect = 0x1AA8;
-    self->vx = 0x200;
+    self->vx = FIXED(2);
     self->vy = SHELL_TO_MARIO;
     if (target->part->id == PART_ID_MARIO)
         target->dh = PIXELS(3);
@@ -78,7 +79,7 @@ u32 shell_start_bouncing(struct Actor *self)
         target->dh = PIXELS(3);
     self->savedState = NULL;
     self->state = shell_wait;
-    self->motionSpeed = 0x100;
+    self->motionSpeed = FIXED(1);
     return 1;
 }
 

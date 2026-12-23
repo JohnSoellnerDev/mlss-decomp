@@ -15,6 +15,7 @@
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/ram_routines.h"
@@ -345,7 +346,7 @@ u32 hermie_spit(struct Actor *obj)
     if (obj->work.spit.shots == 0)
     {
         obj->work.spit.shots = mt19937_next() % 5;
-        obj->work.spit.speed = 0x100;
+        obj->work.spit.speed = FIXED(1);
         obj->work.spit.pause = given;
     }
     obj->state = hermie_spit_start;

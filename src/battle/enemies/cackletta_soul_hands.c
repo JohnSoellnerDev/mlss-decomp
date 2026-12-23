@@ -15,6 +15,7 @@
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
 #include "struct/hero_sprite.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "struct/world.h"
@@ -324,7 +325,7 @@ void soul_ball_circle(struct Actor *obj)
     *angleOut = next;
     if (obj->spinPos < FULL_SPIN / 4 || obj->spinPos > FULL_SPIN * 3 / 4)
     {
-        path_set_end(obj, BALL_LEFT_EDGE, TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), 0x100);
+        path_set_end(obj, BALL_LEFT_EDGE, TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), FIXED(1));
         path_set_speed(obj, gSoulBallSpeeds[obj->u.dx]);
         obj->state = soul_ball_fly;
     }
@@ -339,7 +340,7 @@ s32 soul_ball_on_hammer(struct Actor *obj, struct Actor *bro, s32 face)
         return CONTACT_IGNORED;
     if (obj->baseX < obj->posX)
         return CONTACT_IGNORED;
-    path_set_end(obj, BALL_CIRCLE_X, TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), 0x100);
+    path_set_end(obj, BALL_CIRCLE_X, TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), FIXED(1));
     path_set_speed(obj, gSoulBallSpeeds[obj->u.dx]);
     obj->part->enemyState ^= 1;
     obj->state = soul_ball_fly_back;
@@ -441,7 +442,7 @@ void soul_hand_partner_falls(struct Actor *bro)
 {
     PLAY_BRO_THROWN(bro);
     path_set_end(bro, TO_PIXELS(bro->part->homeX) - 12, TO_PIXELS(bro->part->homeY),
-                 TO_PIXELS(bro->part->homeZ), 0x100);
+                 TO_PIXELS(bro->part->homeZ), FIXED(1));
     path_set_jump(bro, PIXELS(8), 80);
     bro->state = soul_hand_partner_lands;
 }
@@ -451,7 +452,7 @@ void soul_hand_bro_falls(struct Actor *bro)
 {
     PLAY_BRO_THROWN(bro);
     path_set_end(bro, TO_PIXELS(bro->part->homeX), TO_PIXELS(bro->part->homeY), TO_PIXELS(bro->part->homeZ),
-                 0x100);
+                 FIXED(1));
     path_set_jump(bro, PIXELS(8), 80);
     bro->state = soul_hand_bro_lands;
 }
@@ -460,8 +461,8 @@ void soul_hand_go_home(struct Actor *obj)
 {
     struct Actor *hand = obj->child->child;
 
-    path_set_end(hand, hand->vx, hand->vy, hand->vz, 0x100);
-    path_set_speed(hand, 0x400);
+    path_set_end(hand, hand->vx, hand->vy, hand->vz, FIXED(1));
+    path_set_speed(hand, FIXED(4));
     PLAY(hand, SOUL_HAND_FLIES_HOME);
     contact_list_remove(hand);
     obj->state = soul_hand_come_home;
@@ -496,8 +497,8 @@ void soul_hand_fly_to_bro(struct Actor *obj)
     obj->handlers[CONTACT_BODY] = soul_hand_on_touch;
     obj->handlers[CONTACT_HAMMER] = soul_hand_on_hammer;
     path_set_end(obj, TO_PIXELS(bro->homeX) + 28, TO_PIXELS(bro->homeY) + 1, TO_PIXELS(bro->homeZ) + 24,
-                 0x100);
-    path_set_speed(obj, 0x400);
+                 FIXED(1));
+    path_set_speed(obj, FIXED(4));
     play_sound(SE_APPARITION, -1);
 }
 
@@ -556,7 +557,7 @@ void soul_ball_launch(struct Actor *obj)
 {
     if (--obj->timer == 0)
     {
-        path_set_end(obj, BALL_LEFT_EDGE, TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), 0x100);
+        path_set_end(obj, BALL_LEFT_EDGE, TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), FIXED(1));
         path_set_speed(obj, gSoulBallSpeeds[obj->u.dx]);
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = soul_ball_on_touch;
@@ -706,8 +707,8 @@ void soul_hand_change_bro(struct Actor *obj)
     obj->target = bro;
     part = bro->part;
     path_set_end(obj, TO_PIXELS(part->homeX) + 28, TO_PIXELS(part->homeY) + 1, TO_PIXELS(part->homeZ) + 24,
-                 0x100);
-    path_set_speed(obj, 0x200);
+                 FIXED(1));
+    path_set_speed(obj, FIXED(2));
 }
 
 void soul_hands_end(struct Actor *obj)

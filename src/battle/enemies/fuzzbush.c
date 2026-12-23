@@ -16,6 +16,7 @@
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/ram_routines.h"
@@ -217,7 +218,7 @@ void fuzzbush_throw_walk(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        MOVE_TO(obj, PIXELS(120), PIXELS(104), obj->baseZ, 0x180);
+        MOVE_TO(obj, PIXELS(120), PIXELS(104), obj->baseZ, FIXED(1.5));
         PLAY(obj, FUZZBUSH_WALKS);
         obj->state = fuzzbush_throw_arrive;
     }

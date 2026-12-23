@@ -15,6 +15,7 @@
 #include "struct/actor.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/party.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
@@ -71,7 +72,7 @@ void mecha_chomp_launch_approach(struct Actor *obj)
             PLAY(obj, MECHA_CHOMP_RUNS_FOR_RED);
         else
             PLAY(obj, MECHA_CHOMP_RUNS_FOR_GREEN);
-        MOVE_TO(obj, obj->target->part->homeX + PIXELS(64), PIXELS(104), obj->baseZ, 0x14C);
+        MOVE_TO(obj, obj->target->part->homeX + PIXELS(64), PIXELS(104), obj->baseZ, FIXED(1.3));
         obj->state = mecha_chomp_launch_arrive;
         if (obj->work.aim.variant == MECHA_CHOMP_INTACT)
             play_sound(SE_MECHA_CHOMP_RUNS, -1);
@@ -146,7 +147,7 @@ void chomp_head_fly(struct Actor *obj)
 {
     ARC_FROM_BASE(obj);
     MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY + 2,
-            obj->target->part->homeZ + PIXELS(16), 0x600);
+            obj->target->part->homeZ + PIXELS(16), FIXED(6));
     chomp_chain_set_end(obj->child, obj->posX, obj->posY, obj->posZ);
     obj->state = chomp_head_arrive;
 }
@@ -169,7 +170,7 @@ void chomp_head_wait(struct Actor *obj)
         }
         else
         {
-            MOVE_TO(obj, PIXELS(obj->u.dx), PIXELS(obj->dy), PIXELS(obj->dh), 0x600);
+            MOVE_TO(obj, PIXELS(obj->u.dx), PIXELS(obj->dy), PIXELS(obj->dh), FIXED(6));
             obj->state = chomp_head_return;
         }
     }
@@ -319,7 +320,7 @@ void mecha_chomp_launch_go_home(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY(obj, MECHA_CHOMP_RUNS_HOME);
-        MOVE_TO(obj, PIXELS(obj->u.dx), PIXELS(obj->dy), obj->baseZ, 0x14C);
+        MOVE_TO(obj, PIXELS(obj->u.dx), PIXELS(obj->dy), obj->baseZ, FIXED(1.3));
         obj->state = mecha_chomp_launch_end;
     }
 }

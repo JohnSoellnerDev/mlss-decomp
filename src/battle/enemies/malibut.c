@@ -14,6 +14,7 @@
 #include "struct/actor.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -114,9 +115,9 @@ void malibut_bubble_fly(struct Actor *obj)
         obj->u.dx = 0;
     }
     if (obj->work.bubble.big == 0)
-        obj->posX -= 0x219;
+        obj->posX -= FIXED(2.1);
     else
-        obj->posX -= 0x133;
+        obj->posX -= FIXED(1.2);
     offsetX = obj->baseX - obj->work.bubble.x;
     obj->posY = obj->work.bubble.y + offsetX * obj->targetY / obj->targetX;
     if (TO_PIXELS(obj->posX) < -0x20)
@@ -142,7 +143,7 @@ void malibut_toss_throw(struct Actor *obj)
         shot->targetY = obj->target->part->homeY;
         shot->targetZ = shot->baseZ;
         ARC_FROM_BASE(shot);
-        START_ARC(shot, PIXELS(64), 0x100);
+        START_ARC(shot, PIXELS(64), FIXED(1));
         shot->timer = 0;
         shot->state = malibut_pillow_fly;
         play_sound(SE_ITEM_THROWN, -1);
@@ -244,7 +245,7 @@ u32 malibut_bubble_small(struct Actor *obj)
 void malibut_pillow_knocked_away(struct Actor *obj)
 {
     obj->posX += PIXELS(2);
-    obj->posZ -= 0x380;
+    obj->posZ -= FIXED(3.5);
     if (obj->posZ <= 0)
         actor_release(obj);
 }
@@ -268,7 +269,7 @@ void malibut_gesture_start(struct Actor *obj)
 
 void malibut_bubble_sink(struct Actor *obj)
 {
-    obj->posX -= 0x219;
+    obj->posX -= FIXED(2.1);
     obj->posZ -= ONE_PIXEL;
     if (TO_PIXELS(obj->posX) <= -0x20 || TO_PIXELS(obj->posZ) <= 0)
         actor_release(obj);

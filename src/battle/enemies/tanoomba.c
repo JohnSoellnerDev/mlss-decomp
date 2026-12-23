@@ -16,6 +16,7 @@
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/party.h"
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
@@ -57,8 +58,8 @@ enum TanoombaHitbox
 /* The tail was hit: the disguised Tanoomba falls down. */
 static inline void tanoomba_unmask(struct Actor *obj, struct Actor *tail)
 {
-    obj->work.fall.speed = 0x300;
-    obj->work.fall.gravity = 0x66;
+    obj->work.fall.speed = FIXED(3);
+    obj->work.fall.gravity = FIXED(0.4);
     obj->state = tanoomba_mimic_fall;
     actor_release(tail);
 }
@@ -110,7 +111,7 @@ void tanoomba_strike_hop_down(struct Actor *obj)
     {
         obj->posZ = 0;
         PLAY(obj, TANOOMBA_WALKS_UP);
-        MOVE_TO(obj, obj->target->part->homeX + PIXELS(48), obj->target->part->homeY, obj->baseZ, 0x180);
+        MOVE_TO(obj, obj->target->part->homeX + PIXELS(48), obj->target->part->homeY, obj->baseZ, FIXED(1.5));
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = tanoomba_strike_touch;
         obj->handlers[CONTACT_JUMP] = tanoomba_strike_hit_by_jump;
@@ -126,7 +127,7 @@ void tanoomba_strike_step_back(struct Actor *obj)
         s32 movesLeft;
 
         PLAY(obj, TANOOMBA_RUNS);
-        MOVE_TO(obj, obj->target->part->homeX + PIXELS(48), obj->target->part->homeY, obj->baseZ, 0x180);
+        MOVE_TO(obj, obj->target->part->homeX + PIXELS(48), obj->target->part->homeY, obj->baseZ, FIXED(1.5));
         movesLeft = obj->work.strike.count - 1;
         obj->work.strike.count = movesLeft;
         obj->state = movesLeft > 0 ? tanoomba_strike_choose_wait : tanoomba_strike_end;
@@ -421,7 +422,7 @@ void tanoomba_mimic_fall(struct Actor *obj)
 {
     if (obj->posZ > 0)
     {
-        obj->posX += 0x133;
+        obj->posX += FIXED(1.2);
         obj->posZ += obj->work.fall.speed;
         obj->work.fall.speed -= obj->work.fall.gravity;
     }
@@ -558,7 +559,7 @@ void tanoomba_strike_run(struct Actor *obj)
     if (--obj->work.strike.timer <= 0)
     {
         PLAY(obj, TANOOMBA_RUNS);
-        MOVE_TO(obj, obj->target->part->homeX + PIXELS(22), obj->target->part->homeY, obj->baseZ, 0x199);
+        MOVE_TO(obj, obj->target->part->homeX + PIXELS(22), obj->target->part->homeY, obj->baseZ, FIXED(1.6));
         obj->state = tanoomba_strike_arrive;
     }
 }

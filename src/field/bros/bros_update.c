@@ -18,6 +18,7 @@
 #include "struct/bro_sprite.h"
 #include "struct/field_obj.h"
 #include "struct/game_vars.h"
+#include "struct/map_units.h"
 #include "struct/party.h"
 #include "struct/room.h"
 #include "struct/sprite.h"
@@ -365,7 +366,7 @@ void bros_update_exhausted(struct Room *room)
     case BRO_BARREL_ENTER_JUMP: \
     case BRO_BARREL_BREAK
 
-#define WATER_FALL_SPEED -0x200
+#define WATER_FALL_SPEED -FIXED(2)
 #define BRO_MOVES_BY_ITSELF(who) ((who)->moveMode || (who)->moveHeld)
 
 /* Moves a bro who falls, swims or walks. In water he sinks slowly and does not rise above the surface. */

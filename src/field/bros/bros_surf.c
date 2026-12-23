@@ -26,9 +26,9 @@
 #include "system/sound.h"
 
 /* Speeds on the board, 8.8 pixels per frame */
-#define SURF_START_SPEED 0x99
+#define SURF_START_SPEED FIXED(0.6)
 #define SURF_MAX_SPEED PIXELS(3)
-#define SURF_ACCEL 0x19
+#define SURF_ACCEL FIXED(0.1)
 #define SURF_BRAKE 12 /* down to one pixel per frame */
 #define SURF_MIN_TURN_SPEED 0x18 /* slower the board does not turn */
 #define SURF_ASHORE_SPEED PIXELS(2)

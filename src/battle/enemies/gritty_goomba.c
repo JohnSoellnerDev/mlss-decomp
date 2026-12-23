@@ -13,6 +13,7 @@
 #include "struct/actor.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -42,7 +43,7 @@ void gritty_goomba_charge_run(struct Actor *obj)
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = gritty_goomba_touch;
         obj->handlers[CONTACT_HAMMER] = gritty_goomba_hit_by_hammer;
-        MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->baseZ, 0x199);
+        MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->baseZ, FIXED(1.6));
         PLAY(obj, GRITTY_GOOMBA_CHARGES);
         effect_spawn_at(EFFECT_CHARGE_DUST, BASE_PX(obj), obj);
         obj->timer = 0;
@@ -128,7 +129,7 @@ void gritty_goomba_charge_approach(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        MOVE_TO(obj, PIXELS(104), PIXELS(obj->work.place.y), obj->baseZ, 0x200);
+        MOVE_TO(obj, PIXELS(104), PIXELS(obj->work.place.y), obj->baseZ, FIXED(2));
         PLAY(obj, GRITTY_GOOMBA_WALKS);
         obj->state = gritty_goomba_charge_show_target;
         play_sound(SE_ENEMY_RUN, -1);

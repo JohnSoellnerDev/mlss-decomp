@@ -14,6 +14,7 @@
 #include "math/spline_path.h"
 #include "struct/actor.h"
 #include "struct/actor_touch_flags.h"
+#include "struct/map_units.h"
 #include "struct/spline_path.h"
 #include "struct/sprite.h"
 #include "system/heap.h"
@@ -127,7 +128,7 @@ void goomdiver_swim_strike(struct Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = PIXELS(obj->dh - 16);
         obj->dh = TO_PIXELS(obj->posZ);
-        START_MOVE(obj, 0x300);
+        START_MOVE(obj, FIXED(3));
         obj->state = goomdiver_swim_pass;
         play_sound(SE_GOOMDIVER_STRIKE, -1);
     }
@@ -138,7 +139,7 @@ void goomdiver_swim_pass(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         PLAY(obj, GOOMDIVER_PASSES);
-        MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, PIXELS(obj->dh), 0x100);
+        MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, PIXELS(obj->dh), FIXED(1));
         obj->state = goomdiver_swim_go_home;
     }
 }
@@ -203,7 +204,7 @@ void goomdiver_swim_go_home(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         PLAY(obj, GOOMDIVER_SWIMS_HOME);
-        MOVE_TO(obj, PIXELS(obj->u.dx), PIXELS(obj->dy), PIXELS(obj->dh), 0x200);
+        MOVE_TO(obj, PIXELS(obj->u.dx), PIXELS(obj->dy), PIXELS(obj->dh), FIXED(2));
         obj->state = goomdiver_swim_end;
     }
 }

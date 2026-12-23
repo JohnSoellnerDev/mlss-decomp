@@ -17,6 +17,7 @@
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "struct/world.h"
@@ -184,8 +185,8 @@ void fawful_laser_shoot(struct Actor *obj)
 void laser_block_start(struct Actor *obj)
 {
     path_set_end(obj, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                 (obj->target->part->id == PART_ID_MARIO) ? 34 : 38, 0x100);
-    path_set_speed(obj, 0x300);
+                 (obj->target->part->id == PART_ID_MARIO) ? 34 : 38, FIXED(1));
+    path_set_speed(obj, FIXED(3));
     play_sound(SE_COMES_DOWN, -1);
     contact_list_add_enemy(obj);
     obj->handlers[CONTACT_BODY] = laser_block_touch;
@@ -248,8 +249,8 @@ void laser_block_hover(struct Actor *obj)
     if (obj->part->enemyState == LASER_IS_OVER)
     {
         contact_list_remove(obj);
-        path_set_end(obj, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), 160, 0x100);
-        path_set_speed(obj, 0x400);
+        path_set_end(obj, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), 160, FIXED(1));
+        path_set_speed(obj, FIXED(4));
         PLAY_LOOP(obj, LASER_BLOCK_FLIES);
         play_sound(SE_COMES_DOWN, -1);
         obj->state = laser_block_leave;

@@ -18,6 +18,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/party.h"
 #include "struct/script.h"
 #include "struct/sprite.h"
@@ -48,7 +49,7 @@ void bounce_bros_line_up(struct Actor *self)
     if (ACTOR_ACTIVE(mario))
     {
         AIM_NEAR_HOME(mario, 8, 0x10);
-        path_set_speed(mario, 0x300);
+        path_set_speed(mario, FIXED(3));
     }
 
     HERO_WALK_AND_END(mario);
@@ -56,7 +57,7 @@ void bounce_bros_line_up(struct Actor *self)
     if (ACTOR_ACTIVE(luigi))
     {
         AIM_NEAR_HOME(luigi, -0x14, -0x10);
-        path_set_speed(luigi, 0x400);
+        path_set_speed(luigi, FIXED(4));
     }
 
     HERO_WALK(luigi);
@@ -98,7 +99,7 @@ void bounce_bros_jump(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(mario), AIM_Y(mario), 0x3C, -1);
-            SET_JUMP_ARC(luigi, 0x40, 0x400);
+            SET_JUMP_ARC(luigi, 0x40, FIXED(4));
         }
         HERO_ACT_ONCE(luigi, HERO_JUMP);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
@@ -164,7 +165,7 @@ void bounce_bros_over_mario(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_PX(mario) - 12, -1);
-            path_set_accel(luigi, 0, 0x33);
+            path_set_accel(luigi, 0, FIXED(0.2));
         }
         HERO_ACT_ONCE(luigi, HERO_FALL);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
@@ -207,7 +208,7 @@ void bounce_bros_low_jump(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_PX(target), -1);
-            JUMP_ON_TOP(luigi, target, 60, 0x600);
+            JUMP_ON_TOP(luigi, target, 60, FIXED(6));
         }
         HERO_ACT_ONCE(luigi, HERO_JUMP);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
@@ -260,7 +261,7 @@ void bounce_bros_low_fly(struct Actor *self)
 
     if (luigi->flags.arrived)
     {
-        HERO_RETURN_HOME(mario, 0x300);
+        HERO_RETURN_HOME(mario, FIXED(3));
         play_sound(SE_BRO_JUMP, -1);
         HERO_JUMP_HOME(luigi);
     }
@@ -274,7 +275,7 @@ void bounce_bros_good_drop(struct Actor *self)
     if (ACTOR_ACTIVE(luigi))
     {
         path_set_end(luigi, AIM_PX(mario) - 0x10, -1);
-        path_set_accel(luigi, 0, 0xB3);
+        path_set_accel(luigi, 0, FIXED(0.7));
     }
     HERO_ACT_ONCE(luigi, HERO_FALL);
     SET_TIMING_RESULT(luigi, TIMING_PENDING);
@@ -324,7 +325,7 @@ void bounce_bros_high_jump(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_PX(target), -1);
-            JUMP_ON_TOP(luigi, target, 100, 0x600);
+            JUMP_ON_TOP(luigi, target, 100, FIXED(6));
         }
         HERO_ACT_ONCE(luigi, HERO_JUMP);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
@@ -360,7 +361,7 @@ void bounce_bros_high_rise(struct Actor *self)
             {
                 path_set_end(mario, (TO_PIXELS(target->baseX + mario->baseX) + target->ofsX) / 2,
                              (TO_PIXELS(target->baseY + mario->baseY) + target->ofsY) / 2, 0, -1);
-                path_set_speed(mario, 0x400);
+                path_set_speed(mario, FIXED(4));
             }
             HERO_WALK_AND_END(mario);
         }
@@ -435,7 +436,7 @@ void bounce_bros_high_fall(struct Actor *self)
     if (!luigi->flags.arrived)
         return;
 
-    HERO_RETURN_HOME(mario, 0x300);
+    HERO_RETURN_HOME(mario, FIXED(3));
     play_sound(SE_BRO_JUMP, -1);
     HERO_JUMP_HOME(luigi);
 }
@@ -451,7 +452,7 @@ void bounce_bros_mario_jump(struct Actor *self)
         if (ACTOR_ACTIVE(mario))
         {
             path_set_end(mario, AIM_X(luigi), AIM_Y(luigi), TO_PIXELS(luigi->baseZ), -1);
-            path_set_accel(mario, 0x600, 0);
+            path_set_accel(mario, FIXED(6), 0);
         }
         HERO_ACT_ONCE(mario, HERO_JUMP);
         self->state = bounce_bros_mario_join;
@@ -484,7 +485,7 @@ void bounce_bros_joint_dive(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_PX(target), -1);
-            path_set_accel(luigi, 0, 0x200);
+            path_set_accel(luigi, 0, FIXED(2));
         }
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
         self->state = bounce_bros_joint_fall;
@@ -569,7 +570,7 @@ void bounce_adv_mario_jump(struct Actor *self)
     {
         ofsZ = -mario->boxMaxZ;
         path_set_end(mario, AIM_X(luigi), AIM_Y(luigi), TO_PIXELS(luigi->baseZ) + ofsZ, -1);
-        path_set_speed(mario, 0x300);
+        path_set_speed(mario, FIXED(3));
     }
     HERO_ACT_ONCE(mario, HERO_JUMP);
     self->state = bounce_adv_mario_join;
@@ -591,7 +592,7 @@ void bounce_adv_mario_join(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(luigi) + 0x10, AIM_Y(luigi), 0, -1);
-            SET_JUMP_ARC(luigi, TO_PIXELS(luigi->baseZ) + 4, 0x600);
+            SET_JUMP_ARC(luigi, TO_PIXELS(luigi->baseZ) + 4, FIXED(6));
         }
         x = luigi->posX;
         mario->posX = x;
@@ -656,7 +657,7 @@ void bounce_adv_joint_jump(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_PX(target), -1);
-            JUMP_ON_TOP(luigi, target, 42, 0x800);
+            JUMP_ON_TOP(luigi, target, 42, FIXED(8));
         }
         self->state = bounce_adv_joint_fly;
     }
@@ -688,7 +689,7 @@ void bounce_adv_joint_hit(struct Actor *self)
     if (luigi->sprite->flags.animDone)
     {
         gWorld->brosFlags.bothReturn = 1;
-        SET_HIT_STATUS(mario, 0, 0x100);
+        SET_HIT_STATUS(mario, 0, FIXED(1));
         result = bro_attack_hit(mario, target, 0, 0,
                                 HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(6) | HIT_AS_JUMP |
                                     HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
@@ -721,7 +722,7 @@ void bounce_adv_split(struct Actor *self)
     if (ACTOR_ACTIVE(luigi))
     {
         path_set_end(luigi, AIM_PX(target), -1);
-        JUMP_ON_TOP(luigi, target, 32, 0x800);
+        JUMP_ON_TOP(luigi, target, 32, FIXED(8));
     }
     SET_TIMING_RESULT(luigi, TIMING_PENDING);
     self->state = bounce_adv_luigi_fly;
@@ -785,7 +786,7 @@ void bounce_adv_luigi_return(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, HOME_PX(luigi->part), -1);
-            SET_JUMP_ARC(luigi, TO_PIXELS(luigi->baseZ) + 0x20, 0x700);
+            SET_JUMP_ARC(luigi, TO_PIXELS(luigi->baseZ) + 0x20, FIXED(7));
         }
         self->state = bounce_adv_luigi_land;
     }
@@ -844,7 +845,7 @@ void bounce_adv_mario_aim(struct Actor *self)
     if (ACTOR_ACTIVE(mario))
     {
         path_set_end(mario, AIM_PX(target), -1);
-        JUMP_ON_TOP(mario, target, 42, 0x500);
+        JUMP_ON_TOP(mario, target, 42, FIXED(5));
     }
     SET_TIMING_RESULT(mario, TIMING_PENDING);
     self->state = bounce_adv_mario_fly;
@@ -905,7 +906,7 @@ void bounce_adv_mario_return(struct Actor *self)
         if (ACTOR_ACTIVE(mario))
         {
             path_set_end(mario, HOME_PX(mario->part), -1);
-            SET_JUMP_ARC(mario, TO_PIXELS(mario->baseZ) + 0x20, 0x700);
+            SET_JUMP_ARC(mario, TO_PIXELS(mario->baseZ) + 0x20, FIXED(7));
         }
         self->state = bounce_adv_mario_land;
     }

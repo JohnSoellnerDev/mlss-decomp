@@ -751,7 +751,7 @@ void opening_hurt_start(struct TaskNode *task)
     three = 3;
     hopX = div(TO_PIXELS(*homeX + obj->baseX * three), 4);
     hopY = DIV(TO_PIXELS(obj->part->homeY + obj->baseY * three), 4);
-    path_set_end(obj, hopX, hopY, 0, 0x100);
+    path_set_end(obj, hopX, hopY, 0, FIXED(1));
     path_set_jump(obj, PIXELS(7), TO_PIXELS(obj->baseZ) + 0x18);
     task->timer--;
     task->fn = opening_hurt_fade_in;
@@ -773,7 +773,7 @@ void opening_hurt_hop_home(struct TaskNode *task)
         /* (home + position * (n - 1)) / n, in whole pixels */
         hopX = DIV(TO_PIXELS(obj->part->homeX + obj->baseX * (hopsLeft - 1)), hopsLeft);
         hopY = DIV(TO_PIXELS(obj->part->homeY + obj->baseY * (hopsLeft - 1)), hopsLeft);
-        path_set_end(obj, hopX, hopY, 0, 0x100);
+        path_set_end(obj, hopX, hopY, 0, FIXED(1));
         path_set_jump(obj, PIXELS(7), TO_PIXELS(obj->baseZ) + 0x14);
         task->timer--;
     }
@@ -858,7 +858,7 @@ void opening_jump_start(struct TaskNode *task)
     head = obj->part;
     x = TO_PIXELS(head->homeX);
     y = TO_PIXELS(head->homeY);
-    path_set_end(obj, x, y, 0, 0x100);
+    path_set_end(obj, x, y, 0, FIXED(1));
     path_set_jump(obj, PIXELS(6), TO_PIXELS(obj->baseZ) + 0x20);
     PLAY_ONCE(obj, HERO_JUMP);
     task->timer = 0x14;

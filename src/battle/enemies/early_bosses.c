@@ -17,6 +17,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/script.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
@@ -195,7 +196,7 @@ void bowser_fire_go_home(struct Actor *obj)
     {
         actor_release(obj->child);
         play_sound(SE_ENEMY_CHARGE, -1);
-        MOVE_HOME(obj, 0x200);
+        MOVE_HOME(obj, FIXED(2));
         PLAY_LOOP(obj, BOWSER_WALKS);
         obj->sprite->oam.flipX = 0;
         obj->state = bowser_fire_end;
@@ -215,7 +216,7 @@ void bowser_fire_go_home(struct Actor *obj)
         shot->drawGroup = 0xFF;                                                                            \
         shot->showFlags.shadow = 1;                                                                        \
         pass_work(shot, obj);                                                                              \
-        MOVE_TO(shot, target->part->homeX, target->part->homeY, target->part->homeZ, 0x300);               \
+        MOVE_TO(shot, target->part->homeX, target->part->homeY, target->part->homeZ, FIXED(3));            \
         shot->attack = obj->attack;                                                                        \
         contact_list_add(shot, NULL);                                                                      \
         shot->state = fawful_shot_land;                                                                    \
@@ -248,7 +249,7 @@ void fawful_ram_back_off(struct Actor *obj)
     if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
         contact_list_remove(obj);
-        MOVE_TO(obj, obj->baseX + PIXELS(48), obj->baseY, obj->baseZ, 0x600);
+        MOVE_TO(obj, obj->baseX + PIXELS(48), obj->baseY, obj->baseZ, FIXED(6));
         PLAY_LOOP(obj, FAWFUL_WALKS);
         obj->state = enemy_go_home_when_there;
     }
@@ -478,7 +479,7 @@ void sweep_beam_reach(struct Actor *obj)
     struct Actor *light;
     s32 pathLength;
 
-    obj->u.dx += 0x300;
+    obj->u.dx += FIXED(3);
     pathLength = beam_stretch(obj);
     if ((obj->u.dx << 1) < pathLength)
         return;
@@ -532,7 +533,7 @@ void sweep_beam_wait(struct Actor *obj)
             part = obj->target->part - 1;
         else
             part = obj->target->part + 1;
-        MOVE_TO(obj, part->homeX, part->homeY, part->homeZ, 0x100);
+        MOVE_TO(obj, part->homeX, part->homeY, part->homeZ, FIXED(1));
         obj->state = sweep_beam_sweep;
     }
 }
@@ -636,7 +637,7 @@ void spike_ball_start(struct Actor *obj)
     gravity = baseGravity * gravityScale / 0x100;
     obj->dhStep =
         jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
-                      obj->targetZ - obj->baseZ, riseH, gravity, 0x100, NULL);
+                      obj->targetZ - obj->baseZ, riseH, gravity, FIXED(1), NULL);
     contact_list_add(obj, NULL);
     obj->state = spike_ball_first_hop;
 }
@@ -675,7 +676,7 @@ void spike_ball_first_hop(struct Actor *obj)
             gravity = gravityAccel * gravityScale / 0x100;
             obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
                                         obj->targetY - obj->baseY, obj->targetZ - obj->baseZ, apexH, gravity,
-                                        0x100, NULL);
+                                        FIXED(1), NULL);
         }
         obj->state = spike_ball_second_hop;
     }
@@ -1013,7 +1014,7 @@ void fawful_ram_approach(struct Actor *obj)
 {
     struct Actor *target = obj->target;
 
-    MOVE_TO(obj, target->baseX + PIXELS(48), target->baseY, target->baseZ, 0x200);
+    MOVE_TO(obj, target->baseX + PIXELS(48), target->baseY, target->baseZ, FIXED(2));
     PLAY(obj, FAWFUL_WALKS);
     play_sound(SE_ENEMY_RUN, -1);
     obj->sprite->flags.mode = ANIM_LOOP;
@@ -1064,7 +1065,7 @@ void bowser_fire_approach(struct Actor *obj)
     obj->targetY = target->baseY;
     obj->targetZ = target->baseZ;
     obj->flags.absTarget = 1;
-    obj->motionSpeed = 0x200;
+    obj->motionSpeed = FIXED(2);
     obj->motionStart = 0;
     start_motion(obj);
     PLAY(obj, BOWSER_WALKS);
@@ -1179,7 +1180,7 @@ void fawful_ram_run(struct Actor *obj)
 {
     struct Actor *target = obj->target;
 
-    MOVE_TO(obj, target->baseX, target->baseY, obj->baseZ, 0x200);
+    MOVE_TO(obj, target->baseX, target->baseY, obj->baseZ, FIXED(2));
     obj->timer = 0xA;
     PLAY_LOOP(obj, FAWFUL_RAMS);
     play_sound(SE_APPARITION, -1);

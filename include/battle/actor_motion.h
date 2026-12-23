@@ -3,6 +3,7 @@
 
 #include "global.h"
 #include "battle/actor_inline.h"
+#include "struct/map_units.h"
 #include "system/ram_routines.h"
 
 struct Actor;
@@ -129,7 +130,7 @@ s32 contact_face(struct Actor *obj, struct Actor *other);
     (obj)->ground = groundH;                                                               \
     (obj)->dhStep =                                                                        \
         jump_velocity(&(obj)->u.dx, &(obj)->dy, &(obj)->dh, (obj)->targetX - (obj)->baseX, \
-                      (obj)->targetY - (obj)->baseY, groundH - (obj)->baseZ, rise, speed, 0xFD, NULL)
+                      (obj)->targetY - (obj)->baseY, groundH - (obj)->baseZ, rise, speed, FIXED(0.99), NULL)
 
 /* Slows a speed down by factor / 256. The factor 0x100, which changes nothing, occurs too. */
 #define DAMP(speed, factor) (speed) = (speed) * (factor) / 0x100

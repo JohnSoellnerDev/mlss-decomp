@@ -20,6 +20,7 @@
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/sound.h"
@@ -407,7 +408,7 @@ void inhaled_item_hop(struct Actor *obj)
     obj->posX += PIXELS(2);
     obj->posY = PIXELS(obj->dy) + ((PIXELS(obj->u.dx) - obj->posX) * obj->targetY) / obj->targetX;
     obj->posZ += obj->targetZ;
-    obj->targetZ -= 0x80;
+    obj->targetZ -= FIXED(0.5);
     if (obj->work.spin.kind == INHALED_SHARPEA)
     {
         if (obj->posZ < PIXELS(8))
@@ -423,7 +424,7 @@ void inhaled_item_hop(struct Actor *obj)
     }
     if (obj->posX > PIXELS(obj->u.dx))
     {
-        MOVE_TO(obj, obj->part->homeX, obj->part->homeY + ONE_PIXEL, obj->part->homeZ + PIXELS(32), 0x200);
+        MOVE_TO(obj, obj->part->homeX, obj->part->homeY + ONE_PIXEL, obj->part->homeZ + PIXELS(32), FIXED(2));
         obj->state = inhaled_item_vanish;
     }
 }
@@ -496,7 +497,7 @@ void trunkle_punch_set_off(struct Actor *obj)
     {
         PLAY(obj, LITTLE_TRUNKLE_CREEPS);
         MOVE_TO(obj, obj->target->part->homeX + PIXELS(28), obj->target->part->homeY,
-                obj->target->part->homeZ, 0x180);
+                obj->target->part->homeZ, FIXED(1.5));
         obj->timer = 8;
         play_sound(SE_GROUND_WAVE, -1);
         obj->state = trunkle_punch_run;
@@ -536,7 +537,7 @@ void trunkle_punch_leave(struct Actor *obj)
     {
         PLAY(obj, LITTLE_TRUNKLE_CREEPS_HOME);
         obj->timer = 8;
-        MOVE_HOME(obj, 0x300);
+        MOVE_HOME(obj, FIXED(3));
         obj->state = trunkle_punch_run_home;
     }
 }
@@ -580,7 +581,8 @@ void trunkle_punch_next(struct Actor *obj)
                 target = &gWorld->slots[SLOT_MARIO + obj->work.blows.hero]->body;
             } while (hero_is_down(target));
             PLAY(obj, LITTLE_TRUNKLE_CREEPS);
-            MOVE_TO(obj, target->part->homeX + PIXELS(28), target->part->homeY, target->part->homeZ, 0x180);
+            MOVE_TO(obj, target->part->homeX + PIXELS(28), target->part->homeY, target->part->homeZ,
+                    FIXED(1.5));
             obj->timer = 8;
             obj->state = trunkle_punch_run;
         }
@@ -595,7 +597,7 @@ void trunkle_roll_start(struct Actor *obj)
         PLAY(obj, LITTLE_TRUNKLE_ROLLS);
         play_sound(SE_QUAKE, -1);
         MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY,
-                obj->target->part->homeZ + PIXELS(12), 0x380);
+                obj->target->part->homeZ + PIXELS(12), FIXED(3.5));
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = trunkle_roll_touch;
         obj->handlers[CONTACT_JUMP] = trunkle_roll_hit_by_jump;
@@ -627,7 +629,7 @@ void trunkle_roll_turn(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ + PIXELS(12), 0x280);
+        MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ + PIXELS(12), FIXED(2.5));
         obj->timer = 10;
         obj->state = trunkle_roll_back;
     }
@@ -657,7 +659,7 @@ void trunkle_roll_get_up(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         PLAY(obj, LITTLE_TRUNKLE_WALKS_HOME);
-        MOVE_HOME(obj, 0x300);
+        MOVE_HOME(obj, FIXED(3));
         obj->state = trunkle_roll_walk_home;
     }
 }
@@ -902,7 +904,7 @@ void trunkle_inhale_start(struct Actor *obj)
 void trunkle_shoot(struct Actor *obj)
 {
     if (obj->work.shoot.speed == 0)
-        obj->work.shoot.speed = 0x100;
+        obj->work.shoot.speed = FIXED(1);
     switch (obj->u.dx)
     {
     case TRUNKLE_AT_MARIO:

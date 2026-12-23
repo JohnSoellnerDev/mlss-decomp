@@ -15,6 +15,7 @@
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
 #include "system/sound.h"
@@ -52,7 +53,7 @@ void spiny_roll_run(struct Actor *obj)
         quarterY = (ownerData->homeY - obj->baseY) / 4;
         quarterH = (ownerData->homeZ - obj->baseZ) / 4;
         quarterDist = SQRT(quarterX * quarterX + quarterY * quarterY + quarterH * quarterH);
-        span = quarterDist * 8 + (obj->u.dx = 0x200);
+        span = quarterDist * 8 + (obj->u.dx = FIXED(2));
         obj->dy = DIV((span >> 1) - 0x40000, span);
         obj->onHit = spiny_roll_bounce_back;
         PLAY(obj, SPINY_ROLLS);
@@ -73,7 +74,7 @@ void spiny_roll_running(struct Actor *obj)
     obj->posX = obj->baseX + x;
     obj->posY = obj->baseY + y;
     obj->posZ = obj->baseZ + h;
-    if (obj->u.dx <= -0x200)
+    if (obj->u.dx <= -FIXED(2))
     {
         PLAY_ONCE(obj, SPINY_UNCURLS);
         obj->state = spiny_roll_go_home;
@@ -86,7 +87,7 @@ void spiny_charge_run(struct Actor *obj)
     {
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = spiny_charge_touch;
-        MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ, 0x200);
+        MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ, FIXED(2));
         PLAY(obj, SPINY_CHARGES);
         play_sound(SE_ENEMY_RUN, -1);
         obj->timer = 2;
@@ -101,7 +102,7 @@ void spiny_charge_back_off(struct Actor *obj)
         contact_list_remove(obj);
         sound_stop_song(SE_ENEMY_RUN);
         MOVE_TO(obj, obj->target->part->homeX + PIXELS(52), obj->target->part->homeY,
-                obj->target->part->homeZ, 0x600);
+                obj->target->part->homeZ, FIXED(6));
         PLAY(obj, SPINY_WALKS);
         obj->state = spiny_charge_end;
     }
@@ -126,7 +127,7 @@ void spiny_roll_go_home(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         contact_list_remove(obj);
-        MOVE_HOME(obj, 0x600);
+        MOVE_HOME(obj, FIXED(6));
         PLAY(obj, SPINY_WALKS);
         obj->state = spiny_roll_end;
     }
@@ -180,14 +181,14 @@ void spiny_roll_start(struct Actor *obj)
 void spiny_charge_approach(struct Actor *obj)
 {
     MOVE_TO(obj, obj->target->part->homeX + PIXELS(52), obj->target->part->homeY, obj->target->part->homeZ,
-            0x400);
+            FIXED(4));
     obj->state = spiny_charge_aim;
 }
 
 void spiny_roll_approach(struct Actor *obj)
 {
     MOVE_TO(obj, obj->target->part->homeX + PIXELS(32), obj->target->part->homeY, obj->target->part->homeZ,
-            0x400);
+            FIXED(4));
     play_sound(SE_ENEMY_RUN, -1);
     PLAY(obj, SPINY_WALKS);
     obj->state = spiny_roll_stop;

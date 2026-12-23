@@ -19,6 +19,7 @@
 #include "struct/actor_part.h"
 #include "struct/battle_sound.h"
 #include "struct/bros_attack.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/ram_routines.h"
@@ -330,7 +331,7 @@ void hero_fall_into_hole(struct Actor *obj)
     struct Actor *hole = obj->target;
 
     obj->posZ += obj->dh;
-    obj->dh -= 0x33;
+    obj->dh -= FIXED(0.2);
     if (obj->sprite->y >= hole->sprite->y + 32)
     {
         sprite_hide(obj->sprite);
@@ -364,7 +365,7 @@ void hero_drop_from_hole(struct Actor *obj)
         if (obj->part->hp != 0)
         {
             path_set_end(obj, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), 0, -1);
-            path_set_accel(obj, 0, 0x66);
+            path_set_accel(obj, 0, FIXED(0.4));
         }
         obj->state = hero_land_from_hole;
     }
@@ -432,7 +433,7 @@ u32 cackletta_holes(struct Actor *obj)
 {
     obj->savedState = NULL;
     obj->state = cackletta_holes_start;
-    obj->motionSpeed = 0x100;
+    obj->motionSpeed = FIXED(1);
     return 1;
 }
 
@@ -620,7 +621,7 @@ u32 cackletta_thunder(struct Actor *obj)
 {
     obj->savedState = NULL;
     obj->state = cackletta_thunder_start;
-    obj->motionSpeed = 0x100;
+    obj->motionSpeed = FIXED(1);
     return 1;
 }
 
@@ -799,7 +800,7 @@ u32 cackletta_thunder_both(struct Actor *obj)
 {
     obj->savedState = NULL;
     obj->state = cackletta_thunder_both_start;
-    obj->motionSpeed = 0x100;
+    obj->motionSpeed = FIXED(1);
     return 1;
 }
 
@@ -888,7 +889,7 @@ void cackletta_bats_send(struct Actor *obj)
         }
         else if (obj->vx & 0xFF00)
         {
-            obj->vx -= 0x100;
+            obj->vx -= FIXED(1);
             delay = RANDOM(20) + 70;
             obj->vx = delay + obj->vx;
             delay = RANDOM(15) + 35;
@@ -904,7 +905,7 @@ void cackletta_bats_send(struct Actor *obj)
         }
         else if (obj->vy & 0xFF00)
         {
-            obj->vy -= 0x100;
+            obj->vy -= FIXED(1);
             delay = RANDOM(20) + 70;
             obj->vy = delay + obj->vy;
             delay = RANDOM(15) + 35;
@@ -1040,7 +1041,7 @@ u32 cackletta_bats(struct Actor *obj)
 {
     obj->savedState = NULL;
     obj->state = cackletta_bats_start;
-    obj->motionSpeed = 0x100;
+    obj->motionSpeed = FIXED(1);
     return 1;
 }
 

@@ -13,6 +13,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/script.h"
 #include "struct/world.h"
 #include "system/sound.h"
@@ -35,7 +36,7 @@ void mario_hammer_walk(struct Actor *self)
     if (ACTOR_ACTIVE(mario))
     {
         path_set_end(mario, AIM_X(target) - 0x20, AIM_Y(target), 0, -1);
-        path_set_speed(mario, 0x300);
+        path_set_speed(mario, FIXED(3));
     }
     HERO_WALK(mario);
     self->state = mario_hammer_arrive;
@@ -150,7 +151,7 @@ void mario_hammer_weak_return(struct Actor *self)
     path_advance_flagged(mario);
     if (mario->flags.arrived)
     {
-        BROS_RETURN_HOME(mario, luigi, 0x400);
+        BROS_RETURN_HOME(mario, luigi, FIXED(4));
     }
 }
 
@@ -211,7 +212,7 @@ void mario_hammer_good_return(struct Actor *self)
     path_advance_flagged(mario);
     if (mario->flags.arrived)
     {
-        BROS_RETURN_HOME(mario, luigi, 0x400);
+        BROS_RETURN_HOME(mario, luigi, FIXED(4));
     }
 }
 
@@ -255,7 +256,7 @@ void luigi_hammer_walk(struct Actor *self)
     if (ACTOR_ACTIVE(luigi))
     {
         path_set_end(luigi, AIM_X(target) - 0x28, AIM_Y(target), 0, -1);
-        path_set_speed(luigi, 0x300);
+        path_set_speed(luigi, FIXED(3));
     }
     HERO_WALK(luigi);
     self->state = luigi_hammer_arrive;
@@ -369,7 +370,7 @@ void luigi_hammer_weak_return(struct Actor *self)
     path_advance_flagged(luigi);
     if (luigi->flags.arrived)
     {
-        BROS_RETURN_HOME(mario, luigi, 0x400);
+        BROS_RETURN_HOME(mario, luigi, FIXED(4));
     }
 }
 
@@ -430,9 +431,9 @@ void luigi_hammer_good_return(struct Actor *self)
     path_advance_flagged(luigi);
     if (luigi->flags.arrived)
     {
-        HERO_RETURN_HOME(luigi, 0x400);
+        HERO_RETURN_HOME(luigi, FIXED(4));
 
-        HERO_RETURN_HOME(mario, 0x400);
+        HERO_RETURN_HOME(mario, FIXED(4));
     }
 }
 

@@ -18,6 +18,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/party.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
@@ -50,7 +51,7 @@ void cyclone_bros_line_up(struct Actor *self)
     if (ACTOR_ACTIVE(mario))
     {
         AIM_NEAR_HOME(mario, 8, 0x10);
-        path_set_speed(mario, 0x200);
+        path_set_speed(mario, FIXED(2));
     }
     HERO_PLAY_LOOP(mario, KNOCKBACK_SPIN_OVER, SPRITE_MARIO_KNOCKBACK);
     if (ACTOR_ACTIVE(mario))
@@ -62,7 +63,7 @@ void cyclone_bros_line_up(struct Actor *self)
     if (ACTOR_ACTIVE(luigi))
     {
         AIM_NEAR_HOME(luigi, -10, -0x10);
-        path_set_speed(luigi, 0x200);
+        path_set_speed(luigi, FIXED(2));
     }
     HERO_PLAY_LOOP(luigi, KNOCKBACK_SPIN_OVER, SPRITE_LUIGI_KNOCKBACK);
     self->state = cyclone_bros_luigi_arrive;
@@ -179,7 +180,7 @@ void cyclone_bros_missed_push(struct Actor *self)
         if (ACTOR_ACTIVE(mario))
         {
             path_set_end(mario, AIM_X(target) - 0xA, AIM_Y(target), TO_PIXELS(target->baseZ), -1);
-            path_set_speed(mario, 0x400);
+            path_set_speed(mario, FIXED(4));
         }
         HERO_PLAY_LOOP(mario, MARIO_KNOCKBACK_STAGGER, SPRITE_MARIO_KNOCKBACK);
         self->state = cyclone_bros_missed_hit;
@@ -220,7 +221,7 @@ void cyclone_bros_missed_recoil(struct Actor *self)
             if (ACTOR_ACTIVE(mario))
             {
                 path_set_end(mario, AIM_X(mario) - 0x3A, AIM_Y(mario), 0, -1);
-                SET_JUMP_ARC(mario, TO_PIXELS(mario->baseZ) + 8, 0x500);
+                SET_JUMP_ARC(mario, TO_PIXELS(mario->baseZ) + 8, FIXED(5));
             }
             SET_TIMING_RESULT(mario, TIMING_PENDING);
             self->state = cyclone_bros_missed_fall;
@@ -256,8 +257,8 @@ void cyclone_bros_missed_return(struct Actor *self)
     if (mario->sprite->flags.animDone)
     {
         play_sound(SE_BRO_HURRY, -1);
-        HERO_RETURN_HOME(luigi, 0x400);
-        HERO_RETURN_HOME(mario, 0x400);
+        HERO_RETURN_HOME(luigi, FIXED(4));
+        HERO_RETURN_HOME(mario, FIXED(4));
     }
 }
 
@@ -299,7 +300,7 @@ void cyclone_bros_flatten(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(mario), AIM_Y(mario), 6, -1);
-            SET_JUMP_ARC(luigi, 0x3C, 0x399);
+            SET_JUMP_ARC(luigi, 0x3C, FIXED(3.6));
         }
         HERO_PLAY_LOOP(luigi, HAMMER_WAIT, SPRITE_LUIGI_HAMMER);
         mario->sprite->scaleY = 0x100;
@@ -434,7 +435,7 @@ void cyclone_bros_unroll(struct Actor *self)
         if (ACTOR_ACTIVE(mario))
         {
             path_set_end(mario, AIM_X(target), AIM_Y(target), 0, -1);
-            path_set_accel(mario, 0, 0x33);
+            path_set_accel(mario, 0, FIXED(0.2));
         }
         play_sound(SE_QUAKE, -1);
         self->state = cyclone_bros_spin;
@@ -659,7 +660,7 @@ void cyclone_bros_dizzy(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(luigi) - 0x32, AIM_Y(luigi) + 0x14, 0, -1);
-            SET_JUMP_ARC(luigi, 0x28, 0x500);
+            SET_JUMP_ARC(luigi, 0x28, FIXED(5));
         }
         HERO_ACT_ONCE(luigi, HERO_FALL);
         self->state = cyclone_bros_luigi_fall;
@@ -693,7 +694,7 @@ void cyclone_bros_luigi_return(struct Actor *self)
     if (luigi->sprite->flags.animDone)
     {
         play_sound(SE_BRO_HURRY, -1);
-        HERO_RETURN_HOME(luigi, 0x400);
+        HERO_RETURN_HOME(luigi, FIXED(4));
     }
 }
 
@@ -708,7 +709,7 @@ void cyclone_bros_mario_drop(struct Actor *self)
         if (ACTOR_ACTIVE(mario))
         {
             path_set_end(mario, AIM_X(mario) - 30, AIM_Y(mario) - 10, 0, -1);
-            SET_JUMP_ARC(mario, 0x24, 0x480);
+            SET_JUMP_ARC(mario, 0x24, FIXED(4.5));
         }
         HERO_PLAY_LOOP(mario, CYCLONE_SPIN, SPRITE_MARIO_CYCLONE);
         self->state = cyclone_bros_mario_land;
@@ -722,7 +723,7 @@ void cyclone_bros_mario_return(struct Actor *self)
     if (mario->sprite->flags.animDone)
     {
         play_sound(SE_BRO_HURRY, -1);
-        HERO_RETURN_HOME(mario, 0x400);
+        HERO_RETURN_HOME(mario, FIXED(4));
     }
 }
 
@@ -946,9 +947,9 @@ void cyclone_adv_weak_return(struct Actor *self)
     {
         play_sound(SE_BRO_HURRY, -1);
 
-        HERO_RETURN_HOME(luigi, 0x400);
+        HERO_RETURN_HOME(luigi, FIXED(4));
 
-        HERO_RETURN_HOME(mario, 0x400);
+        HERO_RETURN_HOME(mario, FIXED(4));
     }
 }
 
@@ -974,7 +975,7 @@ void cyclone_adv_good_hit(struct Actor *self)
     {
         play_sound(SE_BUMP, -1);
         target->part->battleFlags.staysUp = 0;
-        SET_HIT_STATUS(luigi, 0x50, 0x100);
+        SET_HIT_STATUS(luigi, 0x50, FIXED(1));
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(3) | HIT_AS_HAMMER |
                            HIT_PIERCES | HIT_REACHES | HIT_DOWNS | HIT_POPUP_ON_BODY);
@@ -1007,9 +1008,9 @@ void cyclone_adv_good_return(struct Actor *self)
     {
         play_sound(SE_BRO_HURRY, -1);
 
-        HERO_RETURN_HOME(luigi, 0x400);
+        HERO_RETURN_HOME(luigi, FIXED(4));
 
-        HERO_RETURN_HOME(mario, 0x400);
+        HERO_RETURN_HOME(mario, FIXED(4));
     }
 }
 

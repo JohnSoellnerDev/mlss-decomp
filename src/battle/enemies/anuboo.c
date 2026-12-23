@@ -16,6 +16,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite_node.h"
 #include "struct/world.h"
 #include "system/ram_routines.h"
@@ -89,7 +90,7 @@ void anuboo_beam_grow(struct Actor *obj)
 {
     s32 length;
 
-    obj->u.dx += 0x280;
+    obj->u.dx += FIXED(2.5);
     length = anuboo_beam_place(obj);
     if ((obj->u.dx << 1) >= length)
     {
@@ -213,7 +214,7 @@ void anuboo_beam_series_walk(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        MOVE_TO(obj, PIXELS(112), PIXELS(104), obj->baseZ, 0x100);
+        MOVE_TO(obj, PIXELS(112), PIXELS(104), obj->baseZ, FIXED(1));
         PLAY(obj, ANUBOO_GLIDES);
         obj->state = anuboo_beam_series_arrive;
     }

@@ -16,6 +16,7 @@
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -90,7 +91,7 @@ void glurp_attack_approach(struct Actor *obj)
             obj->targetZ = heroPart->homeZ;
             break;
         }
-        START_MOVE(obj, 0x180);
+        START_MOVE(obj, FIXED(1.5));
         PLAY(obj, GLURP_SLIDES);
         attack = obj->work.pick.variant;
         if (attack == GLURP_ATTACK_STRIKE)
@@ -154,7 +155,7 @@ s32 glurp_spittle_touch(struct Actor *obj, struct Actor *partner, s32 face)
 
 void glurp_spittle_start(struct Actor *obj)
 {
-    obj->posX -= 0x166;
+    obj->posX -= FIXED(1.4);
     if (obj->sprite->flags.animDone)
     {
         PLAY(obj, SPITTLE_FLIES);
@@ -188,7 +189,7 @@ void glurp_attack_go_home(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY(obj, GLURP_SLIDES);
-        MOVE_HOME(obj, 0x180);
+        MOVE_HOME(obj, FIXED(1.5));
         obj->state = glurp_attack_back_home;
     }
 }
@@ -243,7 +244,7 @@ s32 glurp_strike(struct Actor *obj)
 
 void glurp_spittle_fly(struct Actor *obj)
 {
-    obj->posX -= 0x166;
+    obj->posX -= FIXED(1.4);
     if (TO_PIXELS(obj->posX) <= -32)
         actor_release(obj);
 }

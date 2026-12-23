@@ -15,6 +15,7 @@
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/sound.h"
@@ -95,7 +96,7 @@ void mom_piranha_fireball_spit(struct Actor *obj)
         child->handlers[CONTACT_BODY] = mom_fireball_touch;
         child->handlers[CONTACT_HAMMER] = mom_fireball_hit_by_hammer;
         MOVE_TO(child, obj->target->part->homeX, obj->target->part->homeY,
-                obj->target->part->homeZ + PIXELS(128), 0x400);
+                obj->target->part->homeZ + PIXELS(128), FIXED(4));
         child->drawGroup = obj->drawGroup;
         child->state = mom_fireball_top;
         obj->state = mom_piranha_fireball_end;
@@ -106,7 +107,8 @@ void mom_fireball_fall(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ, 0x166);
+        MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ,
+                FIXED(1.4));
         obj->state = mom_fireball_gone;
     }
 }
@@ -117,7 +119,7 @@ void mom_fireball_fly_back(struct Actor *obj)
     obj->targetY = obj->part->homeY;
     obj->targetZ = obj->part->homeZ;
     ARC_FROM_BASE(obj);
-    START_ARC(obj, PIXELS(56), 0x500);
+    START_ARC(obj, PIXELS(56), FIXED(5));
     obj->timer = 0;
     obj->state = mom_fireball_return;
 }
@@ -269,7 +271,7 @@ void mom_piranha_lash_go_home(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY(obj, MOM_PIRANHA_WALKS_HOME);
-        MOVE_HOME(obj, 0x180);
+        MOVE_HOME(obj, FIXED(1.5));
         obj->timer = 0xA;
         obj->state = mom_piranha_lash_walk_home;
     }
@@ -433,7 +435,7 @@ u32 mom_piranha_fireball(struct Actor *obj)
 void mom_piranha_lash_approach(struct Actor *obj)
 {
     PLAY(obj, MOM_PIRANHA_WALKS);
-    MOVE_TO(obj, obj->baseX - PIXELS(72), obj->baseY, obj->baseZ, 0x180);
+    MOVE_TO(obj, obj->baseX - PIXELS(72), obj->baseY, obj->baseZ, FIXED(1.5));
     obj->timer = 0xA;
     play_sound(SE_ENEMY_CHARGE, -1);
     obj->state = mom_piranha_lash_walk;

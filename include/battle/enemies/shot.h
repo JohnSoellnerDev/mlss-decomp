@@ -9,6 +9,7 @@
 #include "battle/battle_sprites.h"
 #include "effect/battle_effects.h"
 #include "math/spline_path.h"
+#include "struct/map_units.h"
 #include "system/heap.h"
 #include "system/ram_routines.h"
 #include "battle/actor_inline.h"
@@ -51,7 +52,7 @@ static inline void knocked_shot_fall(struct Actor *obj)
 
     obj->posX = obj->baseX + obj->u.dx;
     obj->posZ = obj->baseZ + obj->dh;
-    obj->dh -= 0x5E;
+    obj->dh -= FIXED(0.37);
     get_screen_pos(obj, screen);
     if (screen[0] < -16 || screen[1] > 272)
         actor_release(obj);

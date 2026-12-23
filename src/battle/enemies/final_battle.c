@@ -16,6 +16,7 @@
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "system/ram_routines.h"
@@ -115,11 +116,11 @@ void soul_fists_create(struct Actor *obj)
 void soul_fists_rise(struct Actor *obj)
 {
     path_set_end(obj, TO_PIXELS(obj->part->body.baseX) - ELLIPSE_OFFSET_X(FIRST_FIST_ANGLE),
-                 TO_PIXELS(obj->part->body.baseY) - ELLIPSE_OFFSET_Y(FIRST_FIST_ANGLE), 60, 0x100);
+                 TO_PIXELS(obj->part->body.baseY) - ELLIPSE_OFFSET_Y(FIRST_FIST_ANGLE), 60, FIXED(1));
     path_set_end(obj->child, TO_PIXELS(obj->part->body.baseX) - ELLIPSE_OFFSET_X(SECOND_FIST_ANGLE),
-                 TO_PIXELS(obj->part->body.baseY) - ELLIPSE_OFFSET_Y(SECOND_FIST_ANGLE), 60, 0x100);
-    path_set_speed(obj, 0x200);
-    path_set_speed(obj->child, 0x200);
+                 TO_PIXELS(obj->part->body.baseY) - ELLIPSE_OFFSET_Y(SECOND_FIST_ANGLE), 60, FIXED(1));
+    path_set_speed(obj, FIXED(2));
+    path_set_speed(obj->child, FIXED(2));
     obj->state = soul_fists_arrive;
 }
 
@@ -292,11 +293,11 @@ void soul_fists_swing(struct Actor *obj)
     }
     else
     {
-        path_set_end(obj, TO_PIXELS(obj->part->body.baseX), TO_PIXELS(obj->part->body.baseY), 32, 0x100);
+        path_set_end(obj, TO_PIXELS(obj->part->body.baseX), TO_PIXELS(obj->part->body.baseY), 32, FIXED(1));
         path_set_end(obj->child, TO_PIXELS(obj->part->body.baseX), TO_PIXELS(obj->part->body.baseY), 32,
-                     0x100);
-        path_set_speed(obj, 0x400);
-        path_set_speed(obj->child, 0x400);
+                     FIXED(1));
+        path_set_speed(obj, FIXED(4));
+        path_set_speed(obj->child, FIXED(4));
         obj->state = soul_fists_draw_in;
     }
 }

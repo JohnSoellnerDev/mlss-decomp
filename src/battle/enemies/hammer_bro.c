@@ -14,6 +14,7 @@
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -31,25 +32,26 @@ enum ThrownHammerAction
 };
 
 /* Lets go of a hammer that flies to the target. The caller has the locals child and target. */
-#define THROW_HAMMER(obj, flyState)                                                                          \
-    child =                                                                                                  \
-        actor_spawn((obj)->part, SPRITE_HAMMER, TO_PIXELS((obj)->baseX) - 20, TO_PIXELS((obj)->baseY) - 1,   \
-                    TO_PIXELS((obj)->baseZ) + 20, (obj)->sprite->oam.flipX, 1);                              \
-    (obj)->child = child;                                                                                    \
-    obj_child_flags(obj, child, 1);                                                                          \
-    child->state = flyState;                                                                                 \
-    child->onEnd = actor_end_attack;                                                                         \
-    share_attack(child, obj);                                                                                \
-    contact_list_add_enemy(child);                                                                           \
-    child->handlers[CONTACT_HAMMER] = hammer_hit_by_hammer;                                                  \
-    pass_work(child, obj);                                                                                   \
-    child->drawGroup = 0xFF;                                                                                 \
-    PLAY(child, HAMMER_SPINS);                                                                               \
-    child->ground = (obj)->target->part->homeZ;                                                              \
-    target = (obj)->target->part;                                                                            \
-    child->dhStep = jump_velocity(&child->u.dx, &child->dy, &child->dh,                                      \
-                                  target->homeX - (child->baseX - aimXOfs), target->homeY - child->baseY,    \
-                                  child->ground - (child->baseZ - aimHOfs), PIXELS(92), 0x466, 0x100, NULL); \
+#define THROW_HAMMER(obj, flyState)                                                                        \
+    child =                                                                                                \
+        actor_spawn((obj)->part, SPRITE_HAMMER, TO_PIXELS((obj)->baseX) - 20, TO_PIXELS((obj)->baseY) - 1, \
+                    TO_PIXELS((obj)->baseZ) + 20, (obj)->sprite->oam.flipX, 1);                            \
+    (obj)->child = child;                                                                                  \
+    obj_child_flags(obj, child, 1);                                                                        \
+    child->state = flyState;                                                                               \
+    child->onEnd = actor_end_attack;                                                                       \
+    share_attack(child, obj);                                                                              \
+    contact_list_add_enemy(child);                                                                         \
+    child->handlers[CONTACT_HAMMER] = hammer_hit_by_hammer;                                                \
+    pass_work(child, obj);                                                                                 \
+    child->drawGroup = 0xFF;                                                                               \
+    PLAY(child, HAMMER_SPINS);                                                                             \
+    child->ground = (obj)->target->part->homeZ;                                                            \
+    target = (obj)->target->part;                                                                          \
+    child->dhStep =                                                                                        \
+        jump_velocity(&child->u.dx, &child->dy, &child->dh, target->homeX - (child->baseX - aimXOfs),      \
+                      target->homeY - child->baseY, child->ground - (child->baseZ - aimHOfs), PIXELS(92),  \
+                      FIXED(4.4), FIXED(1), NULL);                                                         \
     (obj)->attack = NULL
 
 void hammer_bro_throw_release(struct Actor *obj)
@@ -70,7 +72,7 @@ void hammer_bro_throw_release(struct Actor *obj)
 
 void hammer_fly(struct Actor *obj)
 {
-    HOP_FRAME(obj, 0x100);
+    HOP_FRAME(obj, FIXED(1));
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
@@ -86,7 +88,7 @@ void hammer_bro_jump_throw_release(struct Actor *obj)
     struct Actor *child;
     struct ActorPart *target;
 
-    HOP_FRAME(obj, 0xFD);
+    HOP_FRAME(obj, FIXED(0.99));
     if (obj->dh <= 0)
     {
         THROW_HAMMER(obj, jump_hammer_fly);
@@ -98,7 +100,7 @@ void hammer_bro_jump_throw_release(struct Actor *obj)
 
 void hammer_bro_jump_throw_fall(struct Actor *obj)
 {
-    HOP_FRAME(obj, 0xFD);
+    HOP_FRAME(obj, FIXED(0.99));
     if (obj->dh <= 0 && obj->posZ <= obj->part->homeZ)
     {
         obj->posZ = obj->part->homeZ;
@@ -108,7 +110,7 @@ void hammer_bro_jump_throw_fall(struct Actor *obj)
 
 void jump_hammer_fly(struct Actor *obj)
 {
-    HOP_FRAME(obj, 0x100);
+    HOP_FRAME(obj, FIXED(1));
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
@@ -181,7 +183,8 @@ void hammer_deflected(struct Actor *obj)
 
 void hammer_bro_jump_throw_jump(struct Actor *obj)
 {
-    obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, PIXELS(20), 0x499, 0xFD, NULL);
+    obj->dhStep =
+        jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, PIXELS(20), FIXED(4.6), FIXED(0.99), NULL);
     play_sound(SE_ENEMY_JUMP, -1);
     PLAY_ONCE(obj, HAMMER_BRO_WINDS_UP_IN_JUMP);
     obj->state = hammer_bro_jump_throw_release;

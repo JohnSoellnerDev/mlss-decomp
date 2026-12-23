@@ -12,6 +12,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -41,7 +42,7 @@ void gold_beanie_flee_run(struct Actor *obj)
 
         world_to_screen(&screenX, &screenY, &screenH, 0);
         dist = FLEE_SCREEN_X - screenX;
-        MOVE_TO(obj, obj->part->homeX + PIXELS(dist), obj->part->homeY, obj->part->homeZ, 0x400);
+        MOVE_TO(obj, obj->part->homeX + PIXELS(dist), obj->part->homeY, obj->part->homeZ, FIXED(4));
         obj->state = gold_beanie_flee_gone;
     }
 }
@@ -55,7 +56,7 @@ void gold_beanie_flee_part_way(struct Actor *obj)
 
     world_to_screen(&screenX, &screenY, &screenH, 0);
     MOVE_TO(obj, obj->part->homeX + PIXELS(RANDOM(SCREEN_WIDTH - screenX)), obj->part->homeY,
-            obj->part->homeZ, 0x400);
+            obj->part->homeZ, FIXED(4));
     obj->state = gold_beanie_flee_taunt;
 }
 
@@ -72,7 +73,7 @@ void gold_beanie_flee_on(struct Actor *obj)
 
         world_to_screen(&screenX, &screenY, &screenH, 0);
         dist = FLEE_SCREEN_X - screenX;
-        MOVE_TO(obj, obj->part->homeX + PIXELS(dist), obj->part->homeY, obj->part->homeZ, 0x400);
+        MOVE_TO(obj, obj->part->homeX + PIXELS(dist), obj->part->homeY, obj->part->homeZ, FIXED(4));
         PLAY(obj, BEANIE_WALKS);
         obj->state = gold_beanie_flee_gone;
     }

@@ -19,6 +19,7 @@
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "struct/task.h"
@@ -49,7 +50,7 @@ enum RookieEffect
 /* At the top of the jump. */
 void rookie_jump_fire_breathe(struct Actor *obj)
 {
-    HOP_FRAME(obj, 0xFD);
+    HOP_FRAME(obj, FIXED(0.99));
     if (obj->dh <= 0)
     {
         rookie_breathe_fire(obj);
@@ -61,7 +62,7 @@ void rookie_jump_fire_breathe(struct Actor *obj)
 
 void rookie_jump_fire_fall(struct Actor *obj)
 {
-    HOP_FRAME(obj, 0xFD);
+    HOP_FRAME(obj, FIXED(0.99));
     if (obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
@@ -109,7 +110,7 @@ void trail_hammer_spawn_next(struct Actor *obj)
 {
     struct Actor *child;
 
-    HOP_FRAME(obj, 0x100);
+    HOP_FRAME(obj, FIXED(1));
     if (obj->timer > 0)
     {
         obj->timer--;
@@ -141,7 +142,7 @@ void trail_hammer_spawn_next(struct Actor *obj)
 /* The timer runs only after the hammer in front was hit back; then this one follows. */
 void trail_hammer_fly(struct Actor *obj)
 {
-    HOP_FRAME(obj, 0x100);
+    HOP_FRAME(obj, FIXED(1));
     if (obj->timer > 0)
     {
         obj->timer--;
@@ -172,7 +173,7 @@ void rookie_jump_hammer_throw(struct Actor *obj)
 {
     struct Actor *child;
 
-    HOP_FRAME(obj, 0xFD);
+    HOP_FRAME(obj, FIXED(0.99));
     if (obj->dh > 0)
         return;
     ROOKIE_HAMMER_CREATE(obj, child, ghost_hammer_launch, ghost_hammer_hit_by_hammer);
@@ -186,7 +187,7 @@ void rookie_jump_hammer_throw(struct Actor *obj)
 
 void rookie_jump_hammer_fall(struct Actor *obj)
 {
-    HOP_FRAME(obj, 0xFD);
+    HOP_FRAME(obj, FIXED(0.99));
     if (obj->dh > 0)
         return;
     if (obj->posZ > obj->part->homeZ)
@@ -221,7 +222,7 @@ static inline void show_afterimage(struct Actor *obj, struct Sprite *ghost)
 
 void ghost_hammer_fly(struct Actor *obj)
 {
-    HOP_FRAME(obj, 0x100);
+    HOP_FRAME(obj, FIXED(1));
     if (obj->timer > 0)
     {
         obj->timer--;
@@ -248,7 +249,7 @@ void ghost_hammer_deflected(struct Actor *obj)
 
     obj->posX = obj->baseX + obj->u.dx;
     obj->posZ = obj->baseZ + obj->dh;
-    obj->dh -= 0x5E;
+    obj->dh -= FIXED(0.37);
     screenX = TO_PIXELS(obj->posX);
     screenY = TO_PIXELS(obj->posY);
     screenH = TO_PIXELS(obj->posZ);
@@ -299,7 +300,7 @@ void rookie_breathe_fire(struct Actor *obj)
     dist = SQRT(x * x + y * y);
     child->targetX = DIV(x * FIRE_DIRECTION, dist);
     child->targetY = DIV(y * FIRE_DIRECTION, dist);
-    child->u.dx = 0x200;
+    child->u.dx = FIXED(2);
     child->drawGroup = 0xFF;
     child->target = target;
     obj_child_flags(obj, child, 2);
@@ -397,7 +398,7 @@ static inline void hammer_launch(struct Actor *obj, s32 yOfs, s32 hOfs)
     target = obj->target->part;
     obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, target->homeX - obj->baseX,
                                 target->homeY - (obj->baseY + yOfs), obj->ground - (obj->baseZ + hOfs),
-                                PIXELS(72), obj->work.hammer.gravity, 0x100, NULL);
+                                PIXELS(72), obj->work.hammer.gravity, FIXED(1), NULL);
 }
 
 void ghost_hammer_launch(struct Actor *obj)
@@ -552,7 +553,8 @@ void rookie_jump_hammer_jump(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, PIXELS(20), 0x4CC, 0xFD, NULL);
+        obj->dhStep =
+            jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, PIXELS(20), FIXED(4.8), FIXED(0.99), NULL);
         play_sound(SE_ENEMY_JUMP, -1);
         PLAY_ONCE(obj, ROOKIE_SWINGS_HAMMER);
         play_sound(SE_ENEMY_THROW, -1);
@@ -599,7 +601,8 @@ void rookie_jump_fire_jump(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         obj->ground = obj->part->homeZ;
-        obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, PIXELS(20), 0x4CC, 0xFD, NULL);
+        obj->dhStep =
+            jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, PIXELS(20), FIXED(4.8), FIXED(0.99), NULL);
         PLAY_ONCE(obj, ROOKIE_BENDS_FORWARD);
         obj->state = rookie_jump_fire_breathe;
     }

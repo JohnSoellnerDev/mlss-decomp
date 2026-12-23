@@ -571,9 +571,9 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 
         }
     }
 
-    part->powScale = 0x100;
-    part->defScale = 0x100;
-    part->speedScale = 0x100;
+    part->powScale = FIXED(1);
+    part->defScale = FIXED(1);
+    part->speedScale = FIXED(1);
     part->body.ofsX = part->setup->ofsX;
     part->body.ofsY = part->setup->ofsY;
     part->body.ofsZ = part->setup->ofsZ;

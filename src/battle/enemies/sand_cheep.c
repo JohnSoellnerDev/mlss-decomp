@@ -15,6 +15,7 @@
 #include "struct/actor.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
 #include "system/sound.h"
@@ -77,7 +78,7 @@ void sand_fish_approach(struct Actor *obj)
     {
         struct Actor *target = obj->target;
 
-        MOVE_TO(obj, target->part->homeX + PIXELS(32), target->part->homeY + ONE_PIXEL, obj->baseZ, 0x100);
+        MOVE_TO(obj, target->part->homeX + PIXELS(32), target->part->homeY + ONE_PIXEL, obj->baseZ, FIXED(1));
         PLAY(obj, SAND_FISH_SWIMS_TO_HERO);
         if (obj->work.pick.variant == SAND_FISH_CHEEP)
             play_sound(SE_GROUND_WAVE, -1);

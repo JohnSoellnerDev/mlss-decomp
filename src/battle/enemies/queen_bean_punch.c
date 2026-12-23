@@ -15,6 +15,7 @@
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_params.h"
 #include "struct/battle_sound.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/ram_routines.h"
@@ -84,14 +85,14 @@ void queen_bean_punch_approach(struct Actor *obj)
     {
         obj->u.dx = TO_PIXELS(bro->homeX) + 46;
         path_set_end(obj, TO_PIXELS(bro->homeX) + 46, TO_PIXELS(bro->homeY) - 2, TO_PIXELS(bro->homeZ),
-                     0x100);
+                     FIXED(1));
     }
     else
     {
         obj->u.dx = TO_PIXELS(bro->homeX) + 64;
-        path_set_end(obj, TO_PIXELS(bro->homeX) + 64, TO_PIXELS(bro->homeY), TO_PIXELS(bro->homeZ), 0x100);
+        path_set_end(obj, TO_PIXELS(bro->homeX) + 64, TO_PIXELS(bro->homeY), TO_PIXELS(bro->homeZ), FIXED(1));
     }
-    path_set_speed(obj, 0x100);
+    path_set_speed(obj, FIXED(1));
     PLAY(obj, QUEEN_BEAN_WALKS);
     obj->work.punch.dustTimer = 0;
     obj->state = queen_bean_punch_walk;
@@ -178,7 +179,7 @@ void queen_bean_throw_bean(struct Actor *obj)
         PLAY(obj, QUEEN_BEAN_SPITS_BEAN);
         bean = actor_spawn_child(obj, SPRITE_BEANIE_BEAN, NULL);
         MOVE_BY(bean, -12, 2, 48);
-        bean->motionSpeed = 0x100;
+        bean->motionSpeed = FIXED(1);
         bean->state = beanie_bean_start;
         bean->showFlags.shadow = 2;
         contact_list_add_enemy(bean);
@@ -200,7 +201,7 @@ void beanie_bean_start(struct Actor *bean)
     bean->vy = TO_PIXELS(bean->baseY);
     bean->vz = TO_PIXELS(bean->baseZ);
     BEAN_FLY(bean, 0x1CC);
-    bean->arcHeight = 0x400;
+    bean->arcHeight = FIXED(4);
     bean->drawDepth = bro->body.drawDepth - 10;
     bean->state = beanie_bean_bounce;
 }
@@ -211,7 +212,7 @@ void beanie_bean_bounce(struct Actor *bean)
     bean->posX = PIXELS(bean->u.dx * bean->timer) / bean->dh + PIXELS(bean->vx);
     bean->posY = PIXELS(bean->dy * bean->timer) / bean->dh + PIXELS(bean->vy);
     bean->posZ += bean->arcHeight;
-    bean->arcHeight -= 0xCC;
+    bean->arcHeight -= FIXED(0.8);
     bean->sprite->rotation += 0xB4C;
     bean->timer++;
     if (bean->posZ <= PIXELS(8))
