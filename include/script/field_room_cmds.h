@@ -28,7 +28,7 @@ s8 cmd_set_pair_move(struct ScriptTask *script, void *unused, u32 *args);
 s8 cmd_control_pair(struct ScriptTask *script, void *unused, u32 *args);
 s8 cmd_pair_land_on_entry(struct ScriptTask *script, struct ScriptThread *thread, s32 *args);
 s8 cmd_wait_bros_together(struct ScriptTask *script, struct ScriptThread *thread, u32 *args);
-s8 cmd_allow_switch(struct ScriptTask *script, void *unused, u32 *flag);
+s8 cmd_allow_switch(struct ScriptTask *script, void *unused, u32 *args);
 s8 cmd_branch_if_inventory_empty(void *unused0, struct ScriptThread *thread, u32 *args);
 s8 cmd_end_game(struct ScriptTask *script, void *unused, u32 *args);
 s8 cmd_open_menu(struct ScriptTask *script, void *unused, s32 *args);

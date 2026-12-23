@@ -657,9 +657,6 @@ u16 text_layer_update(struct TextLayer *layer)
         cursor->timer = 0;           \
     }
 
-#define OAM_ATTR1_SIZE_1 0x4000 /* 16x16 for a square sprite */
-#define OAM_ATTR2_PALETTE(n) ((n) << 12)
-
 /* Clears the tiles x to xEnd - 1 of row y of the tile map. */
 static inline void fill_map_row(struct TextLayer *layer, u16 y, u16 x, u8 xEnd)
 {
@@ -961,19 +958,19 @@ void text_cursor_draw(struct TextLayer *layer, struct TextCursor *cursor)
                     switch (cursor->frame)
                     {
                     case 0:
-                        *oam++ = (screenY + 3) & 0xFF;
+                        *oam++ = OAM_Y(screenY + 3);
                         break;
                     case 1:
-                        *oam++ = (screenY + 6) & 0xFF;
+                        *oam++ = OAM_Y(screenY + 6);
                         break;
                     }
-                    *oam++ = (x + 1) & 0x1FF;
+                    *oam++ = OAM_X(x + 1);
                     if (cursor->timer > 20)
                     {
                         cursor->frame ^= 1;
                         cursor->timer = 0;
                     }
-                    *oam++ = OAM_ATTR2_PALETTE(15) | 4;
+                    *oam++ = OAM_PALETTE(15) | 4;
                     break;
                 case TEXT_CURSOR_END:
                     /* BUG: the masks for x and y are swapped */
@@ -997,43 +994,43 @@ void text_cursor_draw(struct TextLayer *layer, struct TextCursor *cursor)
                         }
                         break;
                     }
-                    *oam++ = (cursor->frame + 0x11) | 0xF000U;
+                    *oam++ = (cursor->frame + 0x11) | (u32)OAM_PALETTE(15);
                     break;
                 case TEXT_CURSOR_HAND:
-                    *oam++ = (screenY - 8) & 0xFF;
+                    *oam++ = OAM_Y(screenY - 8);
                     /* moves 4 pixels to the right and back, slower at the end */
                     switch (cursor->frame)
                     {
                     case 0:
-                        *oam++ = ((x - 16) & 0x1FF) | OAM_ATTR1_SIZE_1;
+                        *oam++ = OAM_X(x - 16) | OAM_SIZE(1);
                         CURSOR_NEXT_FRAME(cursor->timer != 0);
                         break;
                     case 1:
-                        *oam++ = ((x - 15) & 0x1FF) | OAM_ATTR1_SIZE_1;
+                        *oam++ = OAM_X(x - 15) | OAM_SIZE(1);
                         CURSOR_NEXT_FRAME(cursor->timer != 0);
                         break;
                     case 2:
-                        *oam++ = ((x - 14) & 0x1FF) | OAM_ATTR1_SIZE_1;
+                        *oam++ = OAM_X(x - 14) | OAM_SIZE(1);
                         CURSOR_NEXT_FRAME(cursor->timer > 2);
                         break;
                     case 3:
-                        *oam++ = ((x - 13) & 0x1FF) | OAM_ATTR1_SIZE_1;
+                        *oam++ = OAM_X(x - 13) | OAM_SIZE(1);
                         CURSOR_NEXT_FRAME(cursor->timer > 4);
                         break;
                     case 4:
-                        *oam++ = ((x - 12) & 0x1FF) | OAM_ATTR1_SIZE_1;
+                        *oam++ = OAM_X(x - 12) | OAM_SIZE(1);
                         CURSOR_NEXT_FRAME(cursor->timer > 6);
                         break;
                     case 5:
-                        *oam++ = ((x - 13) & 0x1FF) | OAM_ATTR1_SIZE_1;
+                        *oam++ = OAM_X(x - 13) | OAM_SIZE(1);
                         CURSOR_NEXT_FRAME(cursor->timer > 4);
                         break;
                     case 6:
-                        *oam++ = ((x - 14) & 0x1FF) | OAM_ATTR1_SIZE_1;
+                        *oam++ = OAM_X(x - 14) | OAM_SIZE(1);
                         CURSOR_NEXT_FRAME(cursor->timer > 2);
                         break;
                     case 7:
-                        *oam++ = ((x - 15) & 0x1FF) | OAM_ATTR1_SIZE_1;
+                        *oam++ = OAM_X(x - 15) | OAM_SIZE(1);
                         if (cursor->timer != 0)
                         {
                             cursor->frame = 0;
@@ -1041,7 +1038,7 @@ void text_cursor_draw(struct TextLayer *layer, struct TextCursor *cursor)
                         }
                         break;
                     }
-                    *oam++ = OAM_ATTR2_PALETTE(15);
+                    *oam++ = OAM_PALETTE(15);
                     break;
                 }
                 cursor->timer++;
@@ -1066,9 +1063,9 @@ void text_box_draw_pointer(struct TextLayer *layer, struct TextBox *box, u16 ind
         if (x >= -12 && x <= 252 && y >= -12 && y <= 172)
         {
             oam = gSys.oamCur;
-            *oam++ = (box->tall << 15) | (y & 0xFF);
-            *oam++ = (box->size16 << 14) | (x & 0x1FF) | (box->vflip << 13) | (box->hflip << 12);
-            *oam = box->tile | OAM_ATTR2_PALETTE(15);
+            *oam++ = (box->tall << 15) | OAM_Y(y);
+            *oam++ = OAM_SIZE(box->size16) | OAM_X(x) | (box->vflip << 13) | (box->hflip << 12);
+            *oam = box->tile | OAM_PALETTE(15);
             oam += 2;
             gSys.oamCur = oam;
         }

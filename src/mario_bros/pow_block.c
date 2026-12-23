@@ -226,12 +226,12 @@ void mb_pow_draw(struct MbActor *actor)
     sprite.objMode = 0;
     if (tile != POW_HIT_TWICE_TILE)
     {
-        sprite.shape = 0;
+        sprite.shape = OAM_SHAPE_SQUARE;
         sprite.size = 1;
     }
     else
     {
-        sprite.shape = 1;
+        sprite.shape = OAM_SHAPE_WIDE;
         sprite.size = 0;
     }
     gMb.game->drawSprite(&sprite);

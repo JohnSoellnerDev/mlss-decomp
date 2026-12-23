@@ -21,7 +21,7 @@ void mb_dust_update(struct MbEffect *effect)
     sprite.tile = gDustTiles[picture];
     sprite.priority = 8; /* only two bits of it count: 0 */
     sprite.objMode = 1;
-    sprite.shape = 0;
+    sprite.shape = OAM_SHAPE_SQUARE;
     sprite.size = 0;
     gMb.game->drawSprite(&sprite);
     if (!gMb.game->frozen)

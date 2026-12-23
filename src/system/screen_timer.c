@@ -116,9 +116,9 @@ void screen_timer_update(struct ScreenTimer *timer)
     {
         dy = (i == 2 || i == 5) ? 0xFFFF : 0;
         y = timer->y;
-        oam[0] = ((y + dy) & 0xFF) | 0x8000;
-        oam[1] = x & 0x1FF;
-        oam[2] = (timer->palette << 12) | ((timer->tile >> 5) + digits[i]);
+        oam[0] = OAM_Y(y + dy) | OAM_TALL;
+        oam[1] = OAM_X(x);
+        oam[2] = OAM_PALETTE(timer->palette) | ((timer->tile >> 5) + digits[i]);
         oam += 4;
     }
     gSys.oamCur = oam;

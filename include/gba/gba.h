@@ -4,6 +4,7 @@
 #include "gba/types.h"
 #include "gba/io_reg.h"
 #include "gba/macro.h"
+#include "gba/oam.h"
 
 #define EWRAM_START 0x02000000
 #define EWRAM_END (EWRAM_START + 0x40000)

@@ -720,12 +720,7 @@ extern const u16 gButtonPictureAttrs[]; /* and its shape and size (attributes 0 
 #define BUTTON_ACTION_TILE(index) ((index) * 32 + 0x6E)
 #define BUTTON_CROSS_TILE(index) ((index) * 32 + 0x7E)
 
-#define BUTTON_PALETTE (14 << 12) /* attribute 2 of the OAM */
-#define OAM_SIZE_16 0x4000 /* attribute 1 */
-#define OAM_SIZE_32 0x8000
-#define OAM_AFFINE_ON 0x100 /* attribute 0 */
-#define OAM_Y(y) ((y) & 0xFF)
-#define OAM_X(x) ((x) & 0x1FF)
+#define BUTTON_PALETTE OAM_PALETTE(14)
 
 /* Draws the button of a bro: the cross over it if it is blocked, what it does, its letter and the frame, two
  * thirds as big with `small`. While the bros change places the two buttons go around each other. */
@@ -755,7 +750,7 @@ u16 *room_draw_button(struct Task *task, u16 *oam, u32 broIndex, u32 small)
     if (bro->u.bro.button->blocked)
     {
         oam[0] = OAM_Y(y + 11);
-        oam[1] = OAM_X(x + 9) | OAM_SIZE_16;
+        oam[1] = OAM_X(x + 9) | OAM_SIZE(1);
         oam[2] = BUTTON_CROSS_TILE((s32)broIndex) | BUTTON_PALETTE;
         oam += 4;
     }
@@ -772,11 +767,11 @@ u16 *room_draw_button(struct Task *task, u16 *oam, u32 broIndex, u32 small)
     oam[2] = tileAttr;
     oam += 4;
     oam[0] = OAM_Y(y - (small * 2 - 16)) | affine;
-    oam[1] = OAM_X(x + small * 2) | OAM_SIZE_16;
+    oam[1] = OAM_X(x + small * 2) | OAM_SIZE(1);
     oam[2] = BUTTON_LETTER_TILE(second) | BUTTON_PALETTE;
     oam += 4;
     oam[0] = affine | OAM_Y(y);
-    oam[1] = OAM_X(x) | OAM_SIZE_32;
+    oam[1] = OAM_X(x) | OAM_SIZE(2);
     oam[2] = BUTTON_FRAME_TILE((s32)broIndex) | BUTTON_PALETTE;
     oam += 4;
     if (small)

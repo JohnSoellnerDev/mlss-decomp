@@ -321,12 +321,9 @@ s8 cmd_wait_bros_together(struct ScriptTask *script, struct ScriptThread *thread
 }
 
 /* Script command: whether the player may switch the leader. */
-s8 cmd_allow_switch(struct ScriptTask *script, void *unused, u32 *flag)
+s8 cmd_allow_switch(struct ScriptTask *script, void *unused, u32 *args)
 {
-    struct Room *room = SCRIPT_ROOM(script);
-    u32 value = *flag;
-
-    room->maySwitch = value;
+    room_allow_switch(SCRIPT_ROOM(script), args[0]);
     return 1;
 }
 

@@ -1303,22 +1303,22 @@ u16 *shop_menu_draw(struct ShopMenu *menu, u16 *oam)
 
     if (menu->buying == 0 || !IS_GEAR_SHOP(menu) || (menu->gearList & GEAR_LIST_OPEN))
     {
-        oam = draw_sprite(oam, 0xA5, 0xD, 0, 1, 1, 0x144, 1, 0, 0, 0);
+        oam = draw_sprite(oam, 0xA5, 0xD, 0, OAM_SHAPE_WIDE, 1, 0x144, 1, 0, 0, 0);
         if (menu->buying == 0)
         {
             oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1,
                                       UDIV(menu->basePrices[SHOP_PICK(menu)], 4), oam, 0xA8, 8, 3, -1, -1);
             oam = draw_number_sprites(NUMBER_RIGHT | NUMBER_FONT_2, menu->rate, oam, 0xBF, 5, 3, 6, 6);
-            oam = draw_sprite(oam, 0xC8, 0x10, 0, 1, 0, TILE_PLUS, 2, 1, 0, 0);
-            oam = draw_sprite(oam, 0xD2, 0xC, 0, 0, 0, TILE_PERCENT, 2, 1, 0, 0);
+            oam = draw_sprite(oam, 0xC8, 0x10, 0, OAM_SHAPE_WIDE, 0, TILE_PLUS, 2, 1, 0, 0);
+            oam = draw_sprite(oam, 0xD2, 0xC, 0, OAM_SHAPE_SQUARE, 0, TILE_PERCENT, 2, 1, 0, 0);
             {
                 s32 j;
 
                 for (j = 0; j < 2; j++)
                 {
                     if ((menu->wearers >> j) & 1)
-                        oam = draw_sprite(oam, 0xD9 + j * 3, 8 + j * 8, 0, 1, 0, TILE_WEARER + j * 2, 2, 2, 0,
-                                          0);
+                        oam = draw_sprite(oam, 0xD9 + j * 3, 8 + j * 8, 0, OAM_SHAPE_WIDE, 0,
+                                          TILE_WEARER + j * 2, 2, 2, 0, 0);
                 }
             }
         }
@@ -1333,8 +1333,8 @@ u16 *shop_menu_draw(struct ShopMenu *menu, u16 *oam)
                 oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1, gItemTable[SHOP_ENTRY(menu)].price,
                                           oam, 0xA8, 8, 3, -1, -1);
             oam = draw_number_sprites(NUMBER_RIGHT | NUMBER_FONT_2, menu->rate, oam, 0xBF, 5, 3, 6, 6);
-            oam = draw_sprite(oam, 0xC8, 0x10, 0, 1, 0, TILE_MINUS, 2, 1, 0, 0);
-            oam = draw_sprite(oam, 0xD2, 0xC, 0, 0, 0, TILE_PERCENT, 2, 1, 0, 0);
+            oam = draw_sprite(oam, 0xC8, 0x10, 0, OAM_SHAPE_WIDE, 0, TILE_MINUS, 2, 1, 0, 0);
+            oam = draw_sprite(oam, 0xD2, 0xC, 0, OAM_SHAPE_SQUARE, 0, TILE_PERCENT, 2, 1, 0, 0);
             {
                 s32 j;
 
@@ -1343,8 +1343,8 @@ u16 *shop_menu_draw(struct ShopMenu *menu, u16 *oam)
                     s32 wears = (menu->wearers >> j) & 1;
 
                     if ((u8)wears)
-                        oam = draw_sprite(oam, 0xD9 + j * 3, 8 + j * 8, 0, 1, 0, TILE_WEARER + j * 2, 2, 2, 0,
-                                          0);
+                        oam = draw_sprite(oam, 0xD9 + j * 3, 8 + j * 8, 0, OAM_SHAPE_WIDE, 0,
+                                          TILE_WEARER + j * 2, 2, 2, 0, 0);
                 }
             }
         }
@@ -1352,29 +1352,29 @@ u16 *shop_menu_draw(struct ShopMenu *menu, u16 *oam)
         if (menu->buying == 0 || !IS_GEAR_SHOP(menu))
         {
             if (menu->row <= 1)
-                oam = draw_sprite(oam, 0xA0, 0x18, 0, 1, 1, 0x278, 2, 0, 0, 0);
+                oam = draw_sprite(oam, 0xA0, 0x18, 0, OAM_SHAPE_WIDE, 1, 0x278, 2, 0, 0, 0);
             else if (menu->row <= 3)
             {
-                oam = draw_sprite(oam, 0xA0, 0x18, 0, 2, 2, 0x27C, 2, 0, 0, 0);
+                oam = draw_sprite(oam, 0xA0, 0x18, 0, OAM_SHAPE_TALL, 2, 0x27C, 2, 0, 0, 0);
             }
             else
             {
-                oam = draw_sprite(oam, 0xA0, 0x18, 0, 2, 2, 0x284, 2, 0, 0, 0);
-                oam = draw_sprite(oam, 0xA0, 0x38, 0, 0, 1, 0x28C, 2, 0, 0, 0);
+                oam = draw_sprite(oam, 0xA0, 0x18, 0, OAM_SHAPE_TALL, 2, 0x284, 2, 0, 0, 0);
+                oam = draw_sprite(oam, 0xA0, 0x38, 0, OAM_SHAPE_SQUARE, 1, 0x28C, 2, 0, 0, 0);
             }
         }
         else if (menu->row == 0)
-            oam = draw_sprite(oam, 0xA0, 0x18, 0, 1, 1, 0x156, 2, 0, 0, 0);
+            oam = draw_sprite(oam, 0xA0, 0x18, 0, OAM_SHAPE_WIDE, 1, 0x156, 2, 0, 0, 0);
         else if (menu->row <= 2)
-            oam = draw_sprite(oam, 0xA0, 0x18, 0, 1, 1, 0x278, 2, 0, 0, 0);
+            oam = draw_sprite(oam, 0xA0, 0x18, 0, OAM_SHAPE_WIDE, 1, 0x278, 2, 0, 0, 0);
         else if (menu->row <= 4)
         {
-            oam = draw_sprite(oam, 0xA0, 0x18, 0, 2, 2, 0x27C, 2, 0, 0, 0);
+            oam = draw_sprite(oam, 0xA0, 0x18, 0, OAM_SHAPE_TALL, 2, 0x27C, 2, 0, 0, 0);
         }
         else
         {
-            oam = draw_sprite(oam, 0xA0, 0x18, 0, 2, 2, 0x284, 2, 0, 0, 0);
-            oam = draw_sprite(oam, 0xA0, 0x38, 0, 0, 1, 0x28C, 2, 0, 0, 0);
+            oam = draw_sprite(oam, 0xA0, 0x18, 0, OAM_SHAPE_TALL, 2, 0x284, 2, 0, 0, 0);
+            oam = draw_sprite(oam, 0xA0, 0x38, 0, OAM_SHAPE_SQUARE, 1, 0x28C, 2, 0, 0, 0);
         }
     }
 
@@ -1384,24 +1384,25 @@ u16 *shop_menu_draw(struct ShopMenu *menu, u16 *oam)
         {
             if (menu->gearList & GEAR_LIST_OPEN)
             {
-                oam = draw_sprite(oam, 8, 0x43, 0, 2, 2, GEAR_LIST(menu) * 8 + TILE_GEAR_LISTS, 2, 2, 0, 0);
+                oam = draw_sprite(oam, 8, 0x43, 0, OAM_SHAPE_TALL, 2, GEAR_LIST(menu) * 8 + TILE_GEAR_LISTS,
+                                  2, 2, 0, 0);
             }
             else
             {
-                oam = draw_sprite(oam, 0x18, 0x20, 0, 2, 2, TILE_GEAR_LISTS, 2, 2, 0, 0);
-                oam = draw_sprite(oam, 0x18, 0x3A, 0, 2, 2, TILE_GEAR_LISTS + 8, 2, 2, 0, 0);
+                oam = draw_sprite(oam, 0x18, 0x20, 0, OAM_SHAPE_TALL, 2, TILE_GEAR_LISTS, 2, 2, 0, 0);
+                oam = draw_sprite(oam, 0x18, 0x3A, 0, OAM_SHAPE_TALL, 2, TILE_GEAR_LISTS + 8, 2, 2, 0, 0);
             }
         }
         else
         {
-            oam = draw_sprite(oam, 0, 0, 0, 0, 2, 0x220, 1, 2, 0, 0);
+            oam = draw_sprite(oam, 0, 0, 0, OAM_SHAPE_SQUARE, 2, 0x220, 1, 2, 0, 0);
         }
     }
     if ((menu->buying == 0 || !IS_GEAR_SHOP(menu) || (menu->gearList & GEAR_LIST_OPEN)) && menu->count > 6)
     {
         for (i = 0; i < 2; i++)
-            oam = draw_sprite(oam, 0x50, i * 0x48 + ((menu->gearList & GEAR_LIST_OPEN) ? 0 : 0x10), 0, 0, 0,
-                              TILE_LIST_ARROW, 0, 2, 0, i);
+            oam = draw_sprite(oam, 0x50, i * 0x48 + ((menu->gearList & GEAR_LIST_OPEN) ? 0 : 0x10), 0,
+                              OAM_SHAPE_SQUARE, 0, TILE_LIST_ARROW, 0, 2, 0, i);
     }
 
     if (menu->buying == 0)
@@ -1520,7 +1521,7 @@ u16 *shop_menu_draw(struct ShopMenu *menu, u16 *oam)
                     oam = DRAW_ICON(oam, 0x14, listRow * 11 + 8, wornBy + TILE_WORN_BY_MARIO - 1);
                 }
                 if (menu->entries[idx] & SHOP_ENTRY_NEW)
-                    oam = draw_sprite(oam, 0xC, listRow * 11 + 8, 0, 1, 0, TILE_NEW, 2, 2, 0, 0);
+                    oam = draw_sprite(oam, 0xC, listRow * 11 + 8, 0, OAM_SHAPE_WIDE, 0, TILE_NEW, 2, 2, 0, 0);
                 idx++;
                 if (idx >= menu->count)
                     idx = 0;
@@ -1543,7 +1544,7 @@ u16 *shop_menu_draw(struct ShopMenu *menu, u16 *oam)
             y = row * 11 + 0x18;
             oam = DRAW_ICON(oam, 0x1C, y, TILE_SHOP_ITEMS + gItemTable[item].shopIcon);
             if (menu->entries[idx] & SHOP_ENTRY_NEW)
-                oam = draw_sprite(oam, 0xC, y, 0, 1, 0, TILE_NEW, 2, 2, 0, 0);
+                oam = draw_sprite(oam, 0xC, y, 0, OAM_SHAPE_WIDE, 0, TILE_NEW, 2, 2, 0, 0);
             idx++;
             if (idx >= menu->count)
                 idx = 0;
@@ -1612,13 +1613,14 @@ u16 *shop_menu_draw(struct ShopMenu *menu, u16 *oam)
         {
             oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1, menu->amount, oam, 0x9C, 0x68, 3, -1,
                                       -1);
-            oam = draw_sprite(oam, 0xB3, 0x6D, 0, 0, 0, TILE_ARROW, 1, 0, 0, 0);
+            oam = draw_sprite(oam, 0xB3, 0x6D, 0, OAM_SHAPE_SQUARE, 0, TILE_ARROW, 1, 0, 0, 0);
             if (menu->amountMax > 1)
             {
                 s32 n;
 
                 for (n = 0; n < 2; n++)
-                    oam = draw_sprite(oam, 0xA4, 0x64 + n * 0x13, 0, 0, 0, TILE_LIST_ARROW, 0, 2, 0, n);
+                    oam = draw_sprite(oam, 0xA4, 0x64 + n * 0x13, 0, OAM_SHAPE_SQUARE, 0, TILE_LIST_ARROW, 0,
+                                      2, 0, n);
             }
             if (menu->buying == 0)
                 oam = draw_number_sprites(NUMBER_CENTERED, menu->price * menu->amount, oam, 0xBB, 0x68, 4, -1,
@@ -1652,8 +1654,8 @@ u16 *shop_menu_draw(struct ShopMenu *menu, u16 *oam)
                     oam = draw_badge_stats(oam, menu->statsBro, worn[GEAR_LIST(menu)], SHOP_ENTRY(menu), 1);
                 }
             }
-            oam = draw_sprite(oam, 0x1C, 0x46, 0, 0, 1, 0x14E, 1, 0, 0, 0);
-            oam = draw_sprite(oam, 0x6C, 0x46, 0, 0, 1, 0x152, 1, 0, 0, 0);
+            oam = draw_sprite(oam, 0x1C, 0x46, 0, OAM_SHAPE_SQUARE, 1, 0x14E, 1, 0, 0, 0);
+            oam = draw_sprite(oam, 0x6C, 0x46, 0, OAM_SHAPE_SQUARE, 1, 0x152, 1, 0, 0, 0);
         }
     }
     return oam;

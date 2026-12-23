@@ -27,7 +27,7 @@ void mb_link_draw_message(u8 message, u8 y)
         oam->objMode = 1;
         oam->mosaic = 0;
         oam->bpp = 0;
-        oam->shape = 2;
+        oam->shape = OAM_SHAPE_TALL;
         oam->x = letters[i].x;
         oam->matrixNum = 0;
         oam->vFlip = 0;
@@ -149,7 +149,7 @@ void mb_link_draw_badges(void)
         oam->objMode = 0;
         oam->mosaic = 0;
         oam->bpp = 0;
-        oam->shape = 0;
+        oam->shape = OAM_SHAPE_SQUARE;
         oam->x = gBadgeX[player] + 24;
         oam->matrixNum = 0;
         oam->vFlip = 0;
@@ -210,7 +210,7 @@ void mb_link_draw_bros(void)
     oam->objMode = 0;
     oam->mosaic = 0;
     oam->bpp = 0;
-    oam->shape = 2;
+    oam->shape = OAM_SHAPE_TALL;
     oam->x = (gLinkBroX[id] >> 8) + 8;
     oam->matrixNum = 0;
     oam->vFlip = 0;
@@ -225,7 +225,7 @@ void mb_link_draw_bros(void)
     oam->objMode = 0;
     oam->mosaic = 0;
     oam->bpp = 0;
-    oam->shape = 2;
+    oam->shape = OAM_SHAPE_TALL;
     oam->x = gLinkBroX[id] >> 8;
     oam->matrixNum = 0;
     oam->vFlip = 0;

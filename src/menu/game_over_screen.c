@@ -468,19 +468,19 @@ void game_over_draw_task_update(struct Task *task)
     struct Party *party;
     u32 seconds;
 
-    oam[0] = 0x4000;
-    oam[1] = 0x8080;
+    oam[0] = OAM_WIDE;
+    oam[1] = 128 | OAM_SIZE(2);
     if (gSys.lang == LANG_SPANISH)
-        oam[2] = 0xC010;
+        oam[2] = OAM_PALETTE(12) | 0x10;
     else
-        oam[2] = 0xC000;
+        oam[2] = OAM_PALETTE(12);
     oam += 4;
-    oam[0] = 0x4000;
-    oam[1] = 0x80A0;
+    oam[0] = OAM_WIDE;
+    oam[1] = 160 | OAM_SIZE(2);
     if (gSys.lang == LANG_SPANISH)
-        oam[2] = 0xC018;
+        oam[2] = OAM_PALETTE(12) | 0x18;
     else
-        oam[2] = 0xC008;
+        oam[2] = OAM_PALETTE(12) | 8;
     oam += 4;
     if (!screen->flags.showsParty)
         party = &screen->save->party;

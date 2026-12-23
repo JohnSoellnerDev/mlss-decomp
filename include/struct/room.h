@@ -557,6 +557,11 @@ static inline struct FieldObj *room_back(struct Room *room)
     return room->back;
 }
 
+static inline void room_allow_switch(struct Room *room, u32 allowed)
+{
+    room->maySwitch = allowed;
+}
+
 static inline u32 room_saved_camera_follows(struct Room *room)
 {
     return room->savedCameraFollows;

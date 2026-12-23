@@ -83,7 +83,7 @@ void mb_burst_flash(struct MbEffect *effect)
     sprite.tile = gBurstFlashTiles[picture];
     sprite.priority = 0;
     sprite.objMode = 1;
-    sprite.shape = 0;
+    sprite.shape = OAM_SHAPE_SQUARE;
     sprite.size = 1;
     gMb.game->drawSprite(&sprite);
     if (picture > 1)
@@ -102,7 +102,7 @@ void mb_burst_draw_star(s32 x, s32 y)
     sprite.tile = STAR_TILE;
     sprite.priority = 10; /* only two bits of it count: 2 */
     sprite.objMode = 1;
-    sprite.shape = 0;
+    sprite.shape = OAM_SHAPE_SQUARE;
     sprite.size = 0;
     gMb.game->drawSprite(&sprite);
 }

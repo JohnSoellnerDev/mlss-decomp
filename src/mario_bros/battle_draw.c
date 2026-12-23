@@ -72,7 +72,7 @@ void mb_draw_player_sign(struct MbPlayer *player, s32 lift)
     sprite.palette = id;
     sprite.priority = 0;
     sprite.objMode = 0;
-    sprite.shape = 0;
+    sprite.shape = OAM_SHAPE_SQUARE;
     sprite.size = 0;
     sprite.tile = 0xAB;
     gMb.game->drawSprite(&sprite);

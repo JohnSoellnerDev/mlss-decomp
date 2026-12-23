@@ -47,7 +47,7 @@ void mb_pause_menu(u16 keys)
     }
     gMb.pause = pause;
 
-    sprite.shape = 2;
+    sprite.shape = OAM_SHAPE_TALL;
     sprite.hFlip = FALSE;
     sprite.vFlip = FALSE;
     sprite.priority = 0;
@@ -55,7 +55,7 @@ void mb_pause_menu(u16 keys)
     sprite.size = 0;
     sprite.palette = 6;
     mb_draw_stage_title(25, 88, 48);
-    sprite.shape = 0;
+    sprite.shape = OAM_SHAPE_SQUARE;
     sprite.palette = 9;
     sprite.y = 76;
     for (i = 0; i < 8; i++)
@@ -92,13 +92,13 @@ void mb_pause_menu(u16 keys)
 
     if (gMbGameKind == GAME_BATTLE)
     {
-        sprite.shape = 2;
+        sprite.shape = OAM_SHAPE_TALL;
         sprite.palette = 6;
         for (i = 0; i <= gMb.game->playerMax; i++)
         {
             sprite.x = gPauseWinsPlaces[i][0];
             sprite.y = gPauseWinsPlaces[i][1];
-            sprite.shape = 2;
+            sprite.shape = OAM_SHAPE_TALL;
             wins = mb_byte_to_bcd(gMb.game->wins[i]);
             sprite.tile = (wins & 0xF) + RESULT_TILE_DIGIT;
             gMb.game->drawSprite(&sprite);
@@ -109,7 +109,7 @@ void mb_pause_menu(u16 keys)
             sprite.tile = RESULT_TILE_DIGIT + BATTLE_WINS_MAX;
             gMb.game->drawSprite(&sprite);
         }
-        sprite.shape = 0;
+        sprite.shape = OAM_SHAPE_SQUARE;
     }
 
     sprite.palette = 6;

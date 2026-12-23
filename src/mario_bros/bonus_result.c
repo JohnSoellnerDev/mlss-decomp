@@ -349,7 +349,7 @@ void mb_bonus_leave(void)
         sprite.vFlip = FALSE;
         sprite.priority = 0;
         sprite.objMode = 0;
-        sprite.shape = 1;
+        sprite.shape = OAM_SHAPE_WIDE;
         sprite.size = 2;
         sprite.x = 200;
         sprite.tile = 0x2B8;

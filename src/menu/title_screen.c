@@ -996,7 +996,7 @@ void title_record_update(struct TitleRecord *record)
         {
             node->attr0 = top - 34;
             node->attr1 = 43 + i * 7;
-            node->attr2 = (record->score[i] + 0x2C) | 0x2400;
+            node->attr2 = (record->score[i] + 0x2C) | OAM_PALETTE(2) | OAM_PRIORITY(1);
             node->attr3 = 0;
             node->key = 0x40000000;
             node = node->next;
@@ -1007,7 +1007,7 @@ void title_record_update(struct TitleRecord *record)
         {
             node->attr0 = bottom - 21;
             node->attr1 = 64 + j * 7;
-            node->attr2 = (record->phase[j] + 0x2C) | 0x2400;
+            node->attr2 = (record->phase[j] + 0x2C) | OAM_PALETTE(2) | OAM_PRIORITY(1);
             node->attr3 = 0;
             node->key = 0x40000000;
             node = node->next;

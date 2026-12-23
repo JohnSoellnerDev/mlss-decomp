@@ -66,7 +66,7 @@ void mb_actor_draw(struct MbActor *actor)
     sprite.tile = actor->tile;
     sprite.priority = actor->priority;
     sprite.objMode = actor->objMode;
-    sprite.shape = 0;
+    sprite.shape = OAM_SHAPE_SQUARE;
     sprite.size = 1;
     gMb.game->drawSprite(&sprite);
 }
@@ -85,7 +85,7 @@ void mb_actor_draw_wide(struct MbActor *actor)
     sprite.tile = actor->tile;
     sprite.priority = actor->priority;
     sprite.objMode = actor->objMode;
-    sprite.shape = 1;
+    sprite.shape = OAM_SHAPE_WIDE;
     sprite.size = 2;
     gMb.game->drawSprite(&sprite);
 }
@@ -116,8 +116,8 @@ void mb_sprite_add_tall(s32 x, s32 y, u8 hFlip, u8 vFlip, u8 palette, u16 tile, 
         upper->y = y;
         lower->y = y + 16;
     }
-    upper->shape = 0;
-    lower->shape = 1;
+    upper->shape = OAM_SHAPE_SQUARE;
+    lower->shape = OAM_SHAPE_WIDE;
     upper->bpp = lower->bpp = 0;
     upper->mosaic = lower->mosaic = 0;
     upper->objMode = lower->objMode = 0;

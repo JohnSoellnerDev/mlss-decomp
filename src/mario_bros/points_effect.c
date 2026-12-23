@@ -59,7 +59,7 @@ void mb_points_rise(struct MbEffect *effect)
         sprite.palette = 13;
         sprite.tile = effect->tile;
         sprite.priority = 2;
-        sprite.shape = 0;
+        sprite.shape = OAM_SHAPE_SQUARE;
         sprite.size = 0;
         gMb.game->drawSprite(&sprite);
         sprite.x = x + 8;
@@ -76,7 +76,7 @@ void mb_points_rise(struct MbEffect *effect)
         sprite.palette = 11;
         sprite.tile = effect->tile;
         sprite.priority = 2;
-        sprite.shape = 1;
+        sprite.shape = OAM_SHAPE_WIDE;
         sprite.size = 2;
         gMb.game->drawSprite(&sprite);
     }

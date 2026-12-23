@@ -1388,7 +1388,7 @@ void credits_draw_task_step(struct Task *task)
             spark->frames--;
             sprite->attr0 = spark->y;
             sprite->attr1 = spark->x;
-            sprite->attr2 = (CREDITS_SPARK_LAST_TILE - spark->frames / 6) | 0x1000;
+            sprite->attr2 = (CREDITS_SPARK_LAST_TILE - spark->frames / 6) | OAM_PALETTE(1);
             sprite->attr3 = 0;
             sprite->key = 1;
             sprite = sprite->next;

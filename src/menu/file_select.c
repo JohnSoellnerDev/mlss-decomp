@@ -895,13 +895,13 @@ u16 *file_select_draw_tabs(struct FileSelect *obj, u16 *oam)
         y = 8;
         rowY = 0xD;
         tile = 0x52;
-        shape = 1;
+        shape = OAM_SHAPE_WIDE;
         if (obj->slot == i)
         {
             y = 0;
             rowY = 6;
             tile = 0x42;
-            shape = 0;
+            shape = OAM_SHAPE_SQUARE;
         }
         if (((obj->slotsUsed >> i) & 1) == 0)
         {
@@ -909,7 +909,8 @@ u16 *file_select_draw_tabs(struct FileSelect *obj, u16 *oam)
         }
         else
         {
-            oam = draw_sprite(oam, i * 0x20 + 0x20, rowY, 0, 1, 0, (u16)(0x92 + i * 2), 2, 3, 0, 0);
+            oam = draw_sprite(oam, i * 0x20 + 0x20, rowY, 0, OAM_SHAPE_WIDE, 0, (u16)(0x92 + i * 2), 2, 3, 0,
+                              0);
             oam = draw_sprite(oam, i * 0x20 + 0x18, y, 0, shape, 2, (u16)(tile + 0x38), 2, 3, 0, 0);
         }
     }

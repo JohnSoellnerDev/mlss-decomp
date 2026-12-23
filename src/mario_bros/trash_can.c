@@ -568,7 +568,7 @@ void mb_trash_can_update(struct MbActor *actor)
         }
         sprite.priority = 0;
         sprite.objMode = 0;
-        sprite.shape = 0;
+        sprite.shape = OAM_SHAPE_SQUARE;
         sprite.size = 1;
         mb_sprite_add(&sprite);
     }

@@ -595,7 +595,7 @@ void mb_freezie_draw(struct MbActor *actor)
         if (x >= -32 && x <= 240)
         {
             oam->y = part->y + y;
-            oam->shape = 0;
+            oam->shape = OAM_SHAPE_SQUARE;
             oam->bpp = 0;
             oam->mosaic = 0;
             oam->objMode = actor->objMode;

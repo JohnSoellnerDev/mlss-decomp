@@ -401,7 +401,7 @@ void mb_fireball_draw(struct MbActor *actor)
         sprite.palette = actor->palette;
         sprite.tile = gFireballTiles[frame - 1];
         sprite.priority = 2;
-        sprite.shape = 0;
+        sprite.shape = OAM_SHAPE_SQUARE;
         sprite.size = 0;
         sprite.objMode = 1;
         gMb.game->drawSprite(&sprite);
@@ -430,7 +430,7 @@ void mb_fireball_draw(struct MbActor *actor)
         sprite.palette = actor->palette;
         sprite.tile = gFireballTiles[frame - 1];
         sprite.priority = 2;
-        sprite.shape = 0;
+        sprite.shape = OAM_SHAPE_SQUARE;
         sprite.size = 0;
         sprite.objMode = 1;
         gMb.game->drawSprite(&sprite);

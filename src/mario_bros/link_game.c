@@ -407,7 +407,7 @@ void mb_link_lost_step(void)
         struct MbOam *oam = &gMb.oam[gMb.oamCount++];
 
         oam->y = 72;
-        oam->shape = 2;
+        oam->shape = OAM_SHAPE_TALL;
         oam->x = 100 + i * 8;
         oam->size = 0;
         oam->tile = gLinkErrorLetters[i];

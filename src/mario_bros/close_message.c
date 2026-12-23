@@ -68,7 +68,7 @@ void mb_close_message_update(struct MbEffect *effect)
     sprite.vFlip = FALSE;
     sprite.priority = 0;
     sprite.objMode = 0;
-    sprite.shape = 0;
+    sprite.shape = OAM_SHAPE_SQUARE;
     sprite.size = 1;
     sprite.tile = 0x2F3; /* "P" */
     gMb.game->drawSprite(&sprite);
@@ -77,7 +77,7 @@ void mb_close_message_update(struct MbEffect *effect)
     gMb.game->drawSprite(&sprite);
     sprite.x += 20;
     sprite.tile = 0x232; /* "CLOSE" in three parts */
-    sprite.shape = 0;
+    sprite.shape = OAM_SHAPE_SQUARE;
     sprite.size = 1;
     gMb.game->drawSprite(&sprite);
     sprite.x += 16;
@@ -85,17 +85,17 @@ void mb_close_message_update(struct MbEffect *effect)
     gMb.game->drawSprite(&sprite);
     sprite.x += 16;
     sprite.tile = 0x237;
-    sprite.shape = 2;
+    sprite.shape = OAM_SHAPE_TALL;
     sprite.size = 0;
     gMb.game->drawSprite(&sprite);
     sprite.x += 8;
     sprite.tile = 0x2F6;
-    sprite.shape = 0;
+    sprite.shape = OAM_SHAPE_SQUARE;
     sprite.size = 1;
     gMb.game->drawSprite(&sprite);
     sprite.x += 16;
     sprite.tile = 0x16A; /* "!" */
-    sprite.shape = 0;
+    sprite.shape = OAM_SHAPE_SQUARE;
     sprite.size = 1;
     gMb.game->drawSprite(&sprite);
     if (x <= -MESSAGE_WIDTH << 8)

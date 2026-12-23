@@ -38,7 +38,7 @@ void mb_star_sparkle_update(struct MbEffect *effect)
     sprite.palette = 13;
     sprite.priority = 0;
     sprite.objMode = 1;
-    sprite.shape = 0;
+    sprite.shape = OAM_SHAPE_SQUARE;
     sprite.size = 0;
     sprite.tile = gStarSparkleTiles[picture];
     sprite.x = x;

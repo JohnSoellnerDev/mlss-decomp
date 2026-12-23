@@ -243,7 +243,7 @@ void mb_draw_sign_player(struct MbSprite *sprite, struct MbPlayer *player)
     sprite->palette = 15;
     sprite->priority = 0;
     sprite->objMode = 0;
-    sprite->shape = 0;
+    sprite->shape = OAM_SHAPE_SQUARE;
     sprite->size = 1;
     sprite->tile = SIGN_P_TILE;
     gMb.game->drawSprite(sprite);
@@ -255,16 +255,16 @@ void mb_draw_sign_player(struct MbSprite *sprite, struct MbPlayer *player)
 /* "OUT" */
 void mb_draw_sign_out(struct MbSprite *sprite)
 {
-    sprite->shape = 2;
+    sprite->shape = OAM_SHAPE_TALL;
     sprite->size = 0;
     sprite->tile = SIGN_O_TILE;
     gMb.game->drawSprite(sprite);
-    sprite->shape = 0;
+    sprite->shape = OAM_SHAPE_SQUARE;
     sprite->x += 6;
     sprite->size = 1;
     sprite->tile = SIGN_U_TILE;
     gMb.game->drawSprite(sprite);
-    sprite->shape = 0;
+    sprite->shape = OAM_SHAPE_SQUARE;
     sprite->x += 13;
     sprite->size = 1;
     sprite->tile = SIGN_T_TILE;
@@ -303,7 +303,7 @@ void mb_draw_clear(void)
     struct MbSprite sprite;
     u8 i;
 
-    sprite.shape = 2;
+    sprite.shape = OAM_SHAPE_TALL;
     sprite.size = 0;
     sprite.palette = 10;
     sprite.hFlip = FALSE;
@@ -369,10 +369,10 @@ void mb_player_draw_lives(struct MbPlayer *player)
         sprite.tile = LIVES_FACE_TILE;
         sprite.priority = 0;
         sprite.objMode = 0;
-        sprite.shape = 1;
+        sprite.shape = OAM_SHAPE_WIDE;
         sprite.size = 0;
         gMb.game->drawSprite(&sprite);
-        sprite.shape = 0;
+        sprite.shape = OAM_SHAPE_SQUARE;
         sprite.x += 16;
         sprite.tile = LIVES_TIMES_TILE;
         gMb.game->drawSprite(&sprite);
@@ -407,7 +407,7 @@ void mb_players_draw_caps(void)
             oam->objMode = 0;
             oam->mosaic = 0;
             oam->bpp = 0;
-            oam->shape = 0;
+            oam->shape = OAM_SHAPE_SQUARE;
             if (gMbGameKind == GAME_CLASSIC)
                 oam->x = gCapX[player->id];
             else

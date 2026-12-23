@@ -862,7 +862,7 @@ void mb_draw_platform(s32 x, s32 y, u16 tile)
     sprite.tile = tile;
     sprite.priority = 1;
     sprite.objMode = 0;
-    sprite.shape = 1;
+    sprite.shape = OAM_SHAPE_WIDE;
     sprite.size = 0;
     gMb.game->drawSprite(&sprite);
 }

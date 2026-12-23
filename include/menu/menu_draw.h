@@ -48,8 +48,8 @@ enum MenuTile
 #define NUMBER_RIGHT 0x10
 
 /* A 16x16 or 8x8 icon and the 32x16 name of a stat */
-#define DRAW_ICON(oam, x, y, tile) draw_sprite(oam, x, y, 0, 0, 0, tile, 2, 2, 0, 0)
-#define DRAW_STAT_NAME(oam, x, y, tile) draw_sprite(oam, x, y, 0, 1, 2, tile, 2, 2, 0, 0)
+#define DRAW_ICON(oam, x, y, tile) draw_sprite(oam, x, y, 0, OAM_SHAPE_SQUARE, 0, tile, 2, 2, 0, 0)
+#define DRAW_STAT_NAME(oam, x, y, tile) draw_sprite(oam, x, y, 0, OAM_SHAPE_WIDE, 2, tile, 2, 2, 0, 0)
 
 /* The two stats below a list of gear: those which that kind of gear raises */
 #define DRAW_GEAR_STATS(oam, name1, value1, name2, value2)                                          \

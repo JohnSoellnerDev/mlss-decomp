@@ -715,9 +715,10 @@ struct OamNode *obj_emit_shadow(struct FieldObj *obj, struct OamNode *node, stru
             {
                 node->key = (prio << 30) | 0x3FFFC000;
             }
-            node->attr0 = gOamEntryTemplateTable[obj->shadow - 1].attr0 | (y & 0xFF);
-            node->attr1 = gOamEntryTemplateTable[obj->shadow - 1].attr1 | (x & 0x1FF);
-            node->attr2 = (prio << 10) | 0xF000 | gOamEntryTemplateTable[obj->shadow - 1].attr2;
+            node->attr0 = gOamEntryTemplateTable[obj->shadow - 1].attr0 | OAM_Y(y);
+            node->attr1 = gOamEntryTemplateTable[obj->shadow - 1].attr1 | OAM_X(x);
+            node->attr2 =
+                OAM_PRIORITY(prio) | OAM_PALETTE(15) | gOamEntryTemplateTable[obj->shadow - 1].attr2;
             node->attr3 = 0;
             node = node->next;
         }

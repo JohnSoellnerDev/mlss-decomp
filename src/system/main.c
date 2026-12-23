@@ -42,7 +42,6 @@ extern u8 irq_handler[];
 
 #define WAITCNT_ROM_FAST (WAITCNT_PREFETCH | WAITCNT_ROM_3_1)
 #define DMA_QUEUE_SIZE 0x800
-#define OAM_HIDDEN 0x200 /* attributes 0 and 1 of an OBJ that is not shown */
 
 void agb_main(void)
 {

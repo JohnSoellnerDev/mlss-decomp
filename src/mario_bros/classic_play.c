@@ -320,7 +320,7 @@ u8 mb_bonus_sign_step(void)
     title->color = color;
     sprite.x = (title->signX >> 8) + 64;
     sprite.y = 24;
-    sprite.shape = 1;
+    sprite.shape = OAM_SHAPE_WIDE;
     sprite.hFlip = FALSE;
     sprite.vFlip = FALSE;
     sprite.palette = 10;
@@ -330,11 +330,11 @@ u8 mb_bonus_sign_step(void)
     sprite.tile = 0x380;
     gMb.game->drawSprite(&sprite);
     sprite.x += 64;
-    sprite.shape = 0;
+    sprite.shape = OAM_SHAPE_SQUARE;
     sprite.size = 2;
     sprite.tile = 0x388;
     gMb.game->drawSprite(&sprite);
-    sprite.shape = 2;
+    sprite.shape = OAM_SHAPE_TALL;
     sprite.x += 32;
     sprite.tile = 0x38C;
     gMb.game->drawSprite(&sprite);
@@ -451,7 +451,7 @@ void mb_draw_game_over(struct MbPlayer *player)
         sprite.palette = 15;
         sprite.priority = 0;
         sprite.objMode = 0;
-        sprite.shape = 1;
+        sprite.shape = OAM_SHAPE_WIDE;
         sprite.size = 2;
         sprite.tile = 0x2E0;
         gMb.game->drawSprite(&sprite);
@@ -480,7 +480,7 @@ void mb_draw_game_over(struct MbPlayer *player)
                 sprite.y = 120;
                 sprite.palette = 9;
                 sprite.x = 76;
-                sprite.shape = 0;
+                sprite.shape = OAM_SHAPE_SQUARE;
                 sprite.size = 0;
                 for (i = 0; i < 5; i++)
                 {
@@ -489,7 +489,7 @@ void mb_draw_game_over(struct MbPlayer *player)
                     sprite.x += 8;
                 }
                 sprite.x = 124;
-                sprite.shape = 0;
+                sprite.shape = OAM_SHAPE_SQUARE;
                 sprite.size = 0;
                 for (i = 5; i < 10; i++)
                 {
@@ -521,12 +521,12 @@ void mb_draw_continue(struct MbPlayer *player)
         sprite.priority = 0;
         sprite.objMode = 0;
         sprite.palette = 12;
-        sprite.shape = 1;
+        sprite.shape = OAM_SHAPE_WIDE;
         sprite.size = 2;
         sprite.tile = CONTINUE_GAME_TILE;
         gMb.game->drawSprite(&sprite);
         sprite.x += 40;
-        sprite.shape = 2;
+        sprite.shape = OAM_SHAPE_TALL;
         sprite.size = 0;
         for (i = 0; i < 4; i++)
         {
@@ -552,7 +552,7 @@ void mb_draw_continue(struct MbPlayer *player)
     else if (gMb.game->credits != 0 && id == gMb.game->localPlayer && gMb.game->continueQueue[0] == id + 1)
     {
         sprite.palette = 9;
-        sprite.shape = 0;
+        sprite.shape = OAM_SHAPE_SQUARE;
         sprite.size = 0;
         sprite.x = 84;
         sprite.y = 72;
@@ -586,7 +586,7 @@ void mb_draw_continue(struct MbPlayer *player)
             sprite.x = 88;
             sprite.y = declines * 16 + 83;
             sprite.palette = 10;
-            sprite.shape = 0;
+            sprite.shape = OAM_SHAPE_SQUARE;
             sprite.size = 1;
             sprite.tile = CONTINUE_HAND_TILE;
             gMb.game->drawSprite(&sprite);
@@ -607,7 +607,7 @@ void mb_draw_continue(struct MbPlayer *player)
         sprite.palette = 10;
         sprite.priority = 0;
         sprite.size = 2;
-        sprite.shape = 0;
+        sprite.shape = OAM_SHAPE_SQUARE;
         sprite.x = 80;
         sprite.y = 68;
         sprite.tile = CONTINUE_BOX_TILE;
@@ -622,7 +622,7 @@ void mb_draw_continue(struct MbPlayer *player)
         sprite.y = 100;
         sprite.tile = CONTINUE_BOX_TILE;
         gMb.game->drawSprite(&sprite);
-        sprite.shape = 2;
+        sprite.shape = OAM_SHAPE_TALL;
         sprite.x = 144;
         sprite.y = 68;
         sprite.tile = CONTINUE_BOX_TILE;
