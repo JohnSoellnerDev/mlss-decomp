@@ -11,7 +11,7 @@
 #define LINK_WORD_IDLE 0xFEFE
 #define LINK_WORD_CHILD 0xFDFD /* a console with number 1 to 3 is ready */
 #define LINK_WORD_START 0xFCFC /* the parent begins the handshake */
-#define LINK_WORD_MODE 0xFAFA /* the parent's choice: bit 0 is gMbPanelLock */
+#define LINK_WORD_MODE 0xFAFA /* the parent's choice: bit 0 is gMbGameKind */
 #define LINK_WORD_SYNC 0xF800
 #define LINK_WORD_END 0xF400 /* the packet is complete */
 #define LINK_WORD_KEYS 0x1000 /* with the pressed keys */

@@ -341,6 +341,7 @@
 // REG_SIOCNT bits (multiplayer mode)
 #define SIO_115200_BPS 0x0003
 #define SIO_MULTI_MODE 0x2000
+#define SIO_ID 0x0030 // the number of this GBA, 0 is the parent
 
 // REG_KEYCNT, REG_JOYCNT bits
 #define KEY_IRQ_ENABLE 0x4000

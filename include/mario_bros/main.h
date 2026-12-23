@@ -158,8 +158,14 @@ extern struct MbMain gMb;
 #define SLEEP_OPTION_IDLE 2 /* a minute without a key */
 #define RESET_LANGUAGE ((RESET_FLAGS >> 4) & 7)
 
-/* Not 0 in a game over the link cable: 1 stops actors and effects */
-extern u8 gMbPanelLock;
+/* gMbGameKind */
+enum MbGameKind
+{
+    GAME_CLASSIC = 0, /* also for a single player */
+    GAME_BATTLE = 1 /* only over the link cable */
+};
+
+extern u8 gMbGameKind;
 extern u8 gMbPlayerCount;
 extern u8 gMbEffectSwitch;
 extern u8 gMbFigureMask;

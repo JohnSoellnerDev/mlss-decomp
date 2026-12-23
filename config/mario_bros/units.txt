@@ -12,6 +12,7 @@
 08F52468 08F5351C mario_bros/title
 08F57FCC 08F58B64 mario_bros/battle_result
 08F58B64 08F58FF0 mario_bros/battle_draw
+08F58FF0 08F59734 mario_bros/link_draw
 08F6D160 08F6DD7C mario_bros/m4a_1
 08F6DD7C 08F6F314 mario_bros/m4a
 08F6F314 08F6F35C mario_bros/libagbsyscall

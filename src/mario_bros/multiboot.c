@@ -6,8 +6,6 @@
 #include "agb/libagbsyscall.h"
 #include "struct/sio_multi_cnt.h"
 
-#define SIO_MULTI_RECV(i) (*(vu16 *)(REG_ADDR_SIOMULTI0 + (i) * 2))
-
 void multi_boot_init(struct MultiBootParam *mp)
 {
     mp->clientBit = 0;

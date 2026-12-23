@@ -64,7 +64,7 @@ void mb_redraw_panel(void)
     u8 shown;
     u16 place;
 
-    if (gMbPanelLock == 1)
+    if (gMbGameKind == GAME_BATTLE)
         return;
     if (!gMb.game->redrawPanel)
         return;

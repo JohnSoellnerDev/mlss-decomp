@@ -2,6 +2,7 @@
 #define GUARD_MARIO_BROS_TITLE_H
 
 #include "global.h"
+#include "mario_bros/link.h"
 
 #define TITLE_LETTER_COUNT 6
 #define TITLE_BRO_COUNT 4
@@ -62,7 +63,17 @@ struct MbTitle
     /* 04 */ struct MbTitleLetter letters[TITLE_LETTER_COUNT];
     /* 34 */ struct MbTitleBro bros[TITLE_BRO_COUNT];
     /* 74 */ u8 paletteFrame; /* of the logo's cycling colours */
-    /* 78 */ u32 unused78[3];
+    /* the link menu: */
+    /* 75 */ u8 chosenPalette; /* flashing colours of the chosen kind of game: 0 to 4 */
+    /* 76 */ u8 chosenPaletteTimer;
+    /* 77 */ u8 badgeDimmed; /* the badge of the own player blinks */
+    /* 78 */ u8 badgeTimer;
+    /* 79 */ u8 handicaps[LINK_PLAYERS_MAX]; /* 0 to 4 */
+    /* 7D */ u8 level; /* enum MbLinkLevel */
+    /* 7E */ u8 fireballs;
+    /* 7F */ u8 cursorColumn; /* in the row of the handicaps: the player */
+    /* 80 */ u8 cursorRow; /* enum MbLinkRow */
+    /* 81 */ u8 unused81[3];
 };
 
 typedef void MbTitlePhaseFn(void);

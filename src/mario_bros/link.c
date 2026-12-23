@@ -220,7 +220,7 @@ void mb_link_handshake_intr(void)
         gMbLinkState = LINK_STATE_MODE_NEXT;
         break;
     case LINK_STATE_MODE:
-        gMbPanelLock = gMbPartnerWords[0] & 1;
+        gMbGameKind = gMbPartnerWords[0] & 1;
         REG_SIOMLT_SEND = LINK_WORD_MODE;
         gMbLinkState++;
         break;

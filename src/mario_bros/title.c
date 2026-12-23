@@ -266,7 +266,7 @@ void mb_title_init(void)
     gMb.oamCount = 0;
     gMb.oamTail = 111;
     gMb.dispcnt = DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_OBJ_ON;
-    gMbPanelLock = 0;
+    gMbGameKind = GAME_CLASSIC;
     mb_panel_init();
     REG_BG0CNT = gMb.bg0cnt = BGCNT_SCREENBASE(12);
     REG_BG1CNT = gMb.bg1cnt = BGCNT_PRIORITY(1) | BGCNT_SCREENBASE(8) | BGCNT_TXT256x512;

@@ -19,7 +19,7 @@
 03005A84 gMbLinkState ram
 03005A88 gMbLinkResult ram
 03005A8C gMbFigureMask ram
-03005A90 gMbPanelLock ram
+03005A90 gMbGameKind ram
 03005A98 gMbPartnerWords ram size=8
 03005AA0 gMbEffectSwitch ram
 03005AA4 gMbPlayerCount ram
@@ -187,15 +187,15 @@
 08F58D64 mb_battle_reset thumb
 08F58E04 mb_battle_anim_wall thumb
 08F58F68 mb_battle_draw_players thumb
-08F58FF0 mb_oam_list_add thumb
-08F590F4 mb_slot_oam_list thumb
-08F59124 mb_tilemap_rows_setup thumb
-08F591F8 mb_tilemap_rows_clear thumb
-08F59228 mb_oam_cursor_add thumb
-08F59298 mb_player_oam_draw thumb
-08F594BC mb_slots_init thumb
-08F59528 mb_draw_player_markers thumb
-08F596B4 mb_link_scan_players thumb
+08F58FF0 mb_link_draw_message thumb
+08F590F4 mb_link_blink_message thumb
+08F59124 mb_link_draw_game_kinds thumb
+08F591F8 mb_link_clear_game_kinds thumb
+08F59228 mb_link_draw_cursor thumb
+08F59298 mb_link_draw_badges thumb
+08F594BC mb_link_init_bros thumb
+08F59528 mb_link_draw_bros thumb
+08F596B4 mb_link_players_ready thumb
 08F59734 mb_sio_init thumb
 08F59844 mb_init_phase_state thumb
 08F59884 mb_ewram_init thumb
@@ -876,17 +876,17 @@
 08F9F6D0 gCoinAnimTiles data size=E
 08F9F6DE gPlayerNumberTiles data size=8
 08F9F6E6 gPlayerSignLift data size=8
-08F9F6F0 gOamListPairs data size=D8
-08F9F7C8 gOamListPtrs data size=14
-08F9F7DC gRowTilesA data size=7
-08F9F7E3 gRowTilesB data size=7
-08F9F7EA gRowTilesC data size=6
-08F9F7F0 gRowTilesD data size=6
-08F9F7F8 gOamCellTemplate data size=38
-08F9F830 gPlayerOamDx data size=4
-08F9F834 gOamAnimLimit data size=2
-08F9F836 gSlotInitBytes data size=4
-08F9F83A gPlayerXTable data size=8
+08F9F6F0 gLinkMessageLetters data size=D8
+08F9F7C8 gLinkMessages data size=14
+08F9F7DC gClassicTilesTop data size=7
+08F9F7E3 gClassicTilesBottom data size=7
+08F9F7EA gBattleTilesTop data size=6
+08F9F7F0 gBattleTilesBottom data size=6
+08F9F7F8 gBadgeSprites data size=38
+08F9F830 gBadgeX data size=4
+08F9F834 gBadgeBlinkFrames data size=2
+08F9F836 gLinkBroPalettes data size=4
+08F9F83A gLinkBroX data size=8
 08F9F842 gLobbyRowATile data size=20
 08F9F862 gLobbyRowBTile data size=28
 08F9F88A gLobbyRowCTile data size=28
