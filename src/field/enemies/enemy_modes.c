@@ -205,7 +205,7 @@ void beanie_start_rest(struct Room *room, struct FieldObj *enemy, struct EnemySt
     {
         enemy->ai.busy = 0;
         enemy->ai.ready = 1;
-        enemy->ai.thread.flags &= 0xFFFF ^ FIELD_SCRIPT_BEHAVE;
+        enemy->ai.thread.flags &= ALL_BUT(FIELD_SCRIPT_BEHAVE);
     }
 }
 
@@ -225,7 +225,7 @@ void enemy_start_notice(struct Room *room, struct FieldObj *enemy, struct EnemyS
     {
         enemy->ai.busy = 0;
         enemy->ai.ready = 1;
-        enemy->ai.thread.flags &= 0xFFFF ^ FIELD_SCRIPT_BEHAVE;
+        enemy->ai.thread.flags &= ALL_BUT(FIELD_SCRIPT_BEHAVE);
     }
 }
 

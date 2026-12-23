@@ -25,7 +25,6 @@
 /* The bits of the three components of a colour */
 #define RGB_RED 0x1F
 #define RGB_GREEN 0x3E0
-#define RGB_BLUE 0x7C00
 
 /* The waves of a map whose screen lines move (AreaEntry.lineScroll) */
 struct MapWave

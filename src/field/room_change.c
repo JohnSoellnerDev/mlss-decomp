@@ -117,8 +117,8 @@ static inline void room_prepare_opening(struct Room *room)
     }
     else
     {
-        gSys.objPalDirty = 0xFFFF;
-        gSys.bgPalDirty = 0xFFFF;
+        gSys.objPalDirty = ALL_PALETTES;
+        gSys.bgPalDirty = ALL_PALETTES;
         gSys.palMask = 0xFFFFFFFF;
     }
     room_restore_display(room);

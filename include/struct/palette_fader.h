@@ -71,6 +71,7 @@ struct PaletteSlot
 };
 
 /* PaletteFader.fadeFlags; without PALETTE_FADE_OUT the fade goes from the fade colour back to the colours */
+#define PALETTE_FADE_IN 0
 #define PALETTE_FADE_NO_OBJ 1 /* no OBJ rows to fade */
 #define PALETTE_FADE_NO_BG 2 /* no BG rows to fade */
 #define PALETTE_FADE_OUT 4

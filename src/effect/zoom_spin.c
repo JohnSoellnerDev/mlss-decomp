@@ -51,7 +51,7 @@ void zoom_spin_load_bg2(s32 n)
     }
     dma_copy_or_queue(WORK_TILES, BG_MAP(30), 0x150 * sizeof(u32), 0x20, 0);
     MEM_COPY(gPaletteGrayPink, BG_PALETTE(8), 0x20);
-    gSys.bgPalDirty = 0xFFFF;
+    gSys.bgPalDirty = ALL_PALETTES;
     gSys.palMask = -1; /* reload every palette */
 }
 

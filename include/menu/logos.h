@@ -9,7 +9,6 @@
 
 #define FADE_FRAMES 16
 #define SOUND_CURSOR 0x5F
-#define RGB_WHITE 0x7FFF
 
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 

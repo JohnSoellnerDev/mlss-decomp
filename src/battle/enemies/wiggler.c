@@ -228,8 +228,8 @@ void wiggler_wave_draw_task(struct LayerTileTask *task)
         gModelCtx->palSlots[14] = gModelCtx->palSlots[13];
         for (i = 0; i < 15; i++)
         {
-            if (gModelCtx->palSlots[i] == 0x1FFF)
-                gModelCtx->palSlots[i] = 0xFFFF;
+            if (gModelCtx->palSlots[i] == PAL_SLOT_LENT)
+                gModelCtx->palSlots[i] = OBJ_SLOT_FREE;
         }
         task->active = 0;
     }
@@ -305,7 +305,7 @@ void wiggler_wave_start_draw(struct Actor *self)
 {
     MEM_COPY(OBJ_PALETTE(15), gWorkBuf->savedPalettes[15], 0x20);
     gModelCtx->palSlots[14] = gModelCtx->palSlots[15];
-    gModelCtx->palSlots[15] |= 0xFFFF;
+    gModelCtx->palSlots[15] |= OBJ_SLOT_FREE;
     draw_task_add(wiggler_wave_draw_task, self);
     self->state = wiggler_stamp_end;
 }

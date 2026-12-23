@@ -13,13 +13,15 @@ struct SaveFile;
 struct Sprite;
 struct TileHeap;
 
+#define NO_AREA 0xFFFF /* SaveSlotInfo.area of an empty slot */
+
 /* What a save slot shows: its party and which members (2 = both). save_slot_get_info fills it from the
- * save image; an empty slot is zeroed with area 0xFFFF when its image is blank. */
+ * save image; an empty slot is zeroed with area NO_AREA when its image is blank. */
 struct SaveSlotInfo
 {
     struct PartySpriteRec sprites[2];
     u16 coins;
-    u16 area; /* where the slot was saved (room_area_name), 0xFFFF: none */
+    u16 area; /* where the slot was saved (room_area_name), or NO_AREA */
     u8 level[2];
     u8 hours; /* play time, at most 99:59 */
     u8 minutes;
@@ -86,7 +88,7 @@ struct FileSelect
     u8 fillerE0[0xE4 - 0xE0];
     u16 fadeColor; /* what the screen fades in from */
     u16 dispcnt;
-    u16 nextBlock; /* EEPROM block to write next, 0xFFFF: a write failed */
+    u16 nextBlock; /* EEPROM block to write next, or SAVE_BLOCK_FAILED */
     u16 noFreeSlotTimer; /* runs while the text shows that there is no slot to copy to */
     u16 timer;
     u8 redraw; /* SAVE_REDRAW_TEXT, SAVE_FREE_TEXT or SAVE_ALLOC_TEXT: what file_select_draw_text has to do */

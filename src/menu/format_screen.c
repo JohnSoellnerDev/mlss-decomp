@@ -15,6 +15,7 @@
 #include "struct/io_shadow.h"
 #include "struct/lang_text.h"
 #include "struct/menu_sound.h"
+#include "struct/save_file.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/task.h"
@@ -107,8 +108,8 @@ struct FormatScreen *format_screen_create(struct FormatScreen *screen, u8 prio, 
     {
         CpuFastCopy(gOptionsBgPaletteGbPlayer, BG_PALETTE(0), 0x1E0);
     }
-    BG_PALETTE(0)[0] = 0x7FFF;
-    gSys.bgPalDirty = 0xFFFF;
+    BG_PALETTE(0)[0] = RGB_WHITE;
+    gSys.bgPalDirty = ALL_PALETTES;
     screen->printerCode = NEW(heap_new_array(GLYPH_ROUTINES_SIZE, 0, gHeapTagPrinterCode, 1));
     text_printer_init(screen->printerCode, gFonts);
     screen->printer = NEW(heap_new(sizeof(struct TextPrinter), 0, gHeapTagPrinter, 1));
@@ -179,7 +180,6 @@ void format_screen_destroy(struct FormatScreen *screen, u32 taskKind)
 }
 
 #define KEY_LEFT_RIGHT 0x30
-#define NO_SAVE_BLOCK 0xFFFF
 #define SAVE_INDEX_END 0x400
 
 /* One frame of the format screen: asks twice, then erases a block of the EEPROM a frame, with a bar that
@@ -289,7 +289,7 @@ void format_screen_update(struct FormatScreen *screen)
             break;
         }
         nextIndex = save_image_write_blocks(screen->nextBlock, 8);
-        if (nextIndex == NO_SAVE_BLOCK)
+        if (nextIndex == SAVE_BLOCK_FAILED)
         {
             struct Sys *sys = &gSys;
 
@@ -398,8 +398,8 @@ struct SaveErrorScreen *save_error_screen_create(struct SaveErrorScreen *screen,
     {
         CpuFastCopy(gOptionsBgPaletteGbPlayer, BG_PALETTE(0), 0x1E0);
     }
-    BG_PALETTE(0)[0] = 0x7FFF;
-    gSys.bgPalDirty = 0xFFFF;
+    BG_PALETTE(0)[0] = RGB_WHITE;
+    gSys.bgPalDirty = ALL_PALETTES;
     screen->printerCode = NEW(heap_new_array(GLYPH_ROUTINES_SIZE, 0, gHeapTagPrinterCode, 1));
     text_printer_init(screen->printerCode, gFonts);
     screen->printer = NEW(heap_new(sizeof(struct TextPrinter), 0, gHeapTagPrinter, 1));

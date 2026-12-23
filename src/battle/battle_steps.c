@@ -31,6 +31,7 @@
 #include "struct/battle_params.h"
 #include "struct/battle_work.h"
 #include "struct/items.h"
+#include "struct/palette_fader.h"
 #include "struct/part_template.h"
 #include "struct/script.h"
 #include "struct/songs.h"
@@ -545,7 +546,7 @@ void level_up_darken(struct TaskNode *owner)
         hp_panels_close();
         cand = other_active_hero(target);
         if (cand != NULL)
-            battle_fade_start(4, 0, 0x20, 0, cand->body.sprite->palMask);
+            battle_fade_start(PALETTE_FADE_OUT, RGB_BLACK, 0x20, 0, cand->body.sprite->palMask);
         owner->timer = 0xC;
         owner->fn = level_up_hold_dark;
     }

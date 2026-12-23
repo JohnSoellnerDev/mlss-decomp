@@ -13,6 +13,7 @@
 #include "struct/actor_part.h"
 #include "struct/battle_work.h"
 #include "struct/items.h"
+#include "struct/palette_fader.h"
 #include "struct/part_template.h"
 #include "struct/party.h"
 #include "struct/sprite.h"
@@ -190,12 +191,13 @@ void result_screen_load(struct TaskNode *owner)
 
     if (gWorld->ko.state != KO_NONE)
     {
-        battle_fade_start(4, 0, 0x20, 0xFF, gWorld->heroes[gWorld->ko.hero]->sprite->palMask);
+        battle_fade_start(PALETTE_FADE_OUT, RGB_BLACK, 0x20, 0xFF,
+                          gWorld->heroes[gWorld->ko.hero]->sprite->palMask);
         glyphIndex = gBattlePictureIds[0];
     }
     else
     {
-        battle_fade_start(4, 0, 0x20, 0xFF, 0);
+        battle_fade_start(PALETTE_FADE_OUT, RGB_BLACK, 0x20, 0xFF, 0);
         glyphIndex = gBattlePictureIds[0];
     }
     queue_tile_upload(2, battle_picture(glyphIndex), (void *)0x06008000, 0xE40, NULL, 0);

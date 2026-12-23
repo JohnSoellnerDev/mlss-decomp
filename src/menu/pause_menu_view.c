@@ -510,14 +510,14 @@ bool pause_fade_busy(struct PauseMenu *menu)
 
 void pause_fade_out(struct PauseMenu *menu)
 {
-    palette_fade_start(menu->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
+    palette_fade_start(menu->fader, PALETTE_FADE_OUT, RGB_BLACK, 8, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
     menu->busy = 1;
 }
 
 void pause_fade_in(struct PauseMenu *menu)
 {
     gSys.palMask = -1;
-    palette_fade_start(menu->fader, 0, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
+    palette_fade_start(menu->fader, PALETTE_FADE_IN, RGB_BLACK, 8, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
     REG_BUF_DISPCNT = menu->dispcnt;
     menu->busy = 1;
 }

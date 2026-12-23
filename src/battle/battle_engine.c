@@ -1047,7 +1047,7 @@ void bros_dim_background(u32 tileCol, u32 tileRow)
         {
             if (palette_fade_state(gWorld->fader) != PALETTE_FADE_NONE)
                 return;
-            palette_fade_start(gWorld->fader, PALETTE_FADE_OUT, 0,
+            palette_fade_start(gWorld->fader, PALETTE_FADE_OUT, RGB_BLACK,
                                UDIV((tileRow << 8) + ((s32)tileCol / 2), tileCol), 0xFF, 0, NULL, NULL);
         }
         gWorld->fader->fadeLevel = tileRow;

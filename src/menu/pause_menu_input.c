@@ -29,10 +29,11 @@
 #include "system/sound.h"
 
 /* A page is about to slide in or out: the palettes fade away meanwhile. */
-#define PAUSE_PAGE_FADE(menu)                                                                  \
-    {                                                                                          \
-        palette_fade_start((menu)->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL); \
-        (menu)->busy = 1;                                                                      \
+#define PAUSE_PAGE_FADE(menu)                                                                               \
+    {                                                                                                       \
+        palette_fade_start((menu)->fader, PALETTE_FADE_OUT, RGB_BLACK, 8, ALL_PALETTES, ALL_PALETTES, NULL, \
+                           NULL);                                                                           \
+        (menu)->busy = 1;                                                                                   \
     }
 
 /* Copies the tilemap of a page to the n-th screen block of those behind the graphics */

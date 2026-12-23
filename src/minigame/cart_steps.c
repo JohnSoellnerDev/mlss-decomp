@@ -385,7 +385,7 @@ s32 cart_play_step_run(struct CartPlayStep *step, struct CartGame *game)
     case PLAY_QUIT_CLEAR_BG0:
         tile_ring_free_buffers(&game->tileBufs[CART_BACK]);
         REG_BUF_DISPCNT &= ~DISPCNT_BG0_ON;
-        game->flags &= 0xFFFF & ~CART_FLAG_BG0;
+        game->flags &= ALL_BUT(CART_FLAG_BG0);
         step->base.state++;
         break;
 
@@ -472,9 +472,9 @@ static inline void window_slide_out(struct DialogWindow *window)
     hero_set_pos((game)->mario, &(step)->savedMario); \
     hero_set_pos((game)->luigi, &(step)->savedLuigi)
 
-#define ALLOW_JUMPS()                                              \
-    gCartGame->mario->u.hero.flags &= 0xFFFF & ~HERO_FLAG_NO_JUMP; \
-    gCartGame->luigi->u.hero.flags &= 0xFFFF & ~HERO_FLAG_NO_JUMP
+#define ALLOW_JUMPS()                                             \
+    gCartGame->mario->u.hero.flags &= ALL_BUT(HERO_FLAG_NO_JUMP); \
+    gCartGame->luigi->u.hero.flags &= ALL_BUT(HERO_FLAG_NO_JUMP)
 
 #define FORBID_JUMPS()                                   \
     gCartGame->mario->u.hero.flags |= HERO_FLAG_NO_JUMP; \
@@ -562,7 +562,7 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         dialog_slide_step(game->window);
         if (--step->timer > 0)
             break;
-        game->flags &= 0xFFFF & ~CART_FLAG_LIGHT_KEYS;
+        game->flags &= ALL_BUT(CART_FLAG_LIGHT_KEYS);
         cart_tutorial_show_text(step, LANG_TEXT(TEXT_CART_LIGHT_LUIGI));
         step->base.state++;
         break;
@@ -587,7 +587,7 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         dy = game->luigi->pos.y - pos.y;
         if (SQRT(dx * dx + dy * dy) >= PIXELS(16))
             break;
-        game->flags &= 0xFFFF & ~CART_FLAG_LIGHT_KEYS;
+        game->flags &= ALL_BUT(CART_FLAG_LIGHT_KEYS);
         cart_tutorial_show_text(step, LANG_TEXT(TEXT_CART_LIGHT_DONE));
         step->base.state++;
         break;
@@ -633,7 +633,7 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         if (hero_in_air(game->luigi))
         {
             cart_tutorial_show_text(step, LANG_TEXT(TEXT_CART_WRONG_BROTHER));
-            game->flags &= 0xFFFF & ~CART_FLAG_JUMP_KEYS;
+            game->flags &= ALL_BUT(CART_FLAG_JUMP_KEYS);
             step->base.state = TUTORIAL_NOT_LUIGI;
             break;
         }
@@ -649,7 +649,7 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
     case TUTORIAL_MARIO_JUMP_LAND:
         if (hero_in_air(game->mario))
             break;
-        game->flags &= 0xFFFF & ~CART_FLAG_JUMP_KEYS;
+        game->flags &= ALL_BUT(CART_FLAG_JUMP_KEYS);
         FORBID_JUMPS();
         step->base.state++;
         /* fall through */
@@ -676,7 +676,7 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         if (hero_in_air(game->mario))
         {
             cart_tutorial_show_text(step, LANG_TEXT(TEXT_CART_WRONG_BROTHER));
-            game->flags &= 0xFFFF & ~CART_FLAG_JUMP_KEYS;
+            game->flags &= ALL_BUT(CART_FLAG_JUMP_KEYS);
             step->base.state++;
             break;
         }
@@ -692,7 +692,7 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
     case TUTORIAL_LUIGI_JUMP_LAND:
         if (hero_in_air(game->luigi))
             break;
-        game->flags &= 0xFFFF & ~CART_FLAG_JUMP_KEYS;
+        game->flags &= ALL_BUT(CART_FLAG_JUMP_KEYS);
         cart_tutorial_show_text(step, LANG_TEXT(TEXT_CART_JUMPS_DONE));
         step->base.state++;
         /* fall through */
@@ -722,8 +722,8 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         break;
     case TUTORIAL_MARIO_DIAMOND_START:
         cart_game_set_stopped(game, 0);
-        game->mario->u.hero.flags &= 0xFFFF & ~HERO_FLAG_NO_JUMP;
-        game->luigi->u.hero.flags &= 0xFFFF & ~HERO_FLAG_NO_JUMP;
+        game->mario->u.hero.flags &= ALL_BUT(HERO_FLAG_NO_JUMP);
+        game->luigi->u.hero.flags &= ALL_BUT(HERO_FLAG_NO_JUMP);
         SAVE_BROS(step, game);
         step->mark = find_variant(game, CART_OBJ_DIAMOND, 0);
         step->savedGuide = step->guide->pos;
@@ -1043,7 +1043,7 @@ u32 cart_next_step_run(struct CartNextStep *step, struct CartGame *game)
     switch (step->base.state)
     {
     case NEXT_START:
-        game->flags &= 0xFFFF & ~(CART_FLAG_JUMP_KEYS | CART_FLAG_LIGHT_KEYS);
+        game->flags &= ALL_BUT(CART_FLAG_JUMP_KEYS | CART_FLAG_LIGHT_KEYS);
         hero_reset(game->mario);
         hero_reset(game->luigi);
         step->timer = 45;
@@ -1130,7 +1130,7 @@ u32 cart_clear_step_run(struct CartClearStep *step, struct CartGame *game)
     switch (step->base.state)
     {
     case CLEAR_START:
-        game->flags &= 0xFFFF & ~(CART_FLAG_JUMP_KEYS | CART_FLAG_LIGHT_KEYS);
+        game->flags &= ALL_BUT(CART_FLAG_JUMP_KEYS | CART_FLAG_LIGHT_KEYS);
         hero_reset(game->mario);
         hero_reset(game->luigi);
         step->timer = 45;
@@ -1213,7 +1213,7 @@ u32 cart_game_over_step_run(struct CartGameOverStep *step, struct CartGame *game
     switch (step->base.state)
     {
     case OVER_START:
-        game->flags &= 0xFFFF & ~(CART_FLAG_JUMP_KEYS | CART_FLAG_LIGHT_KEYS);
+        game->flags &= ALL_BUT(CART_FLAG_JUMP_KEYS | CART_FLAG_LIGHT_KEYS);
         hero_reset(game->mario);
         hero_reset(game->luigi);
         step->base.state++;

@@ -1653,7 +1653,7 @@ void room_switch_bro(struct Room *room, s32 mode)
 
         if (mode == 0)
             step = 0x10;
-        room_start_fade(room, 2, step, 0, 0xFFFF, 0xFFFF);
+        room_start_fade(room, FADE_OUT, step, RGB_BLACK, ALL_PALETTES, ALL_PALETTES);
         room->front->stoppedByTiles = 0;
         room->front->followsFloor = 0;
         room->noContacts = 1;
@@ -1708,7 +1708,7 @@ u8 bro_check_exit(struct Room *room, struct FieldObj *bro, u8 engage, u8 grounde
                     room->timer = 60;
                 }
 
-                room_start_fade(room, 2, 0x10, 0, 0xFFFF, 0xFFFF);
+                room_start_fade(room, FADE_OUT, 0x10, RGB_BLACK, ALL_PALETTES, ALL_PALETTES);
                 room->front->u.bro.busy = 1;
                 room->back->u.bro.busy = 1;
                 room->phase = ROOM_CHANGE_ROOM;

@@ -705,7 +705,7 @@ void sprite_palette_anim_start(struct TaskNode *task)
     while ((gWorld->paletteAnims >> freeSlot) & 1)
         freeSlot++;
     gWorld->paletteAnims |= 1 << freeSlot;
-    palette_anim_start(gWorld->fader, freeSlot, entryKey, palIndex + 0x10, 0xFFFF, 0xFFFF);
+    palette_anim_start(gWorld->fader, freeSlot, entryKey, palIndex + 0x10, ALL_PALETTES, ALL_PALETTES);
     task->fn = NULL;
 }
 
@@ -743,7 +743,7 @@ void sprite_palette_anim_replace(struct TaskNode *task)
             gWorld->fader->slots[i].kind.state != 0)
         {
             palette_anim_stop(gWorld->fader, i, 0);
-            palette_anim_start(gWorld->fader, i, key, palIndex + 0x10, 0xFFFF, 0xFFFF);
+            palette_anim_start(gWorld->fader, i, key, palIndex + 0x10, ALL_PALETTES, ALL_PALETTES);
             task->fn = NULL;
             return;
         }
@@ -752,7 +752,7 @@ void sprite_palette_anim_replace(struct TaskNode *task)
     while ((gWorld->paletteAnims >> freeSlot) & 1)
         freeSlot++;
     gWorld->paletteAnims |= 1 << freeSlot;
-    palette_anim_start(gWorld->fader, freeSlot, key, palIndex + 0x10, 0xFFFF, 0xFFFF);
+    palette_anim_start(gWorld->fader, freeSlot, key, palIndex + 0x10, ALL_PALETTES, ALL_PALETTES);
     task->fn = NULL;
 }
 
@@ -891,7 +891,7 @@ void sprite_release_palettes(struct Sprite *rec)
         for (i = firstSlot; mask != 0; mask >>= 1, i++)
         {
             if (!BIT_IS_CLEAR(mask, 0))
-                gModelCtx->palSlots[i] |= 0xFFFF;
+                gModelCtx->palSlots[i] |= OBJ_SLOT_FREE;
         }
         rec->palMask = 0;
     }

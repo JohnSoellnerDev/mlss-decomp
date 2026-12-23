@@ -40,6 +40,7 @@ struct BlockRec
 
 /* What an OBJ palette holds (ObjListHead.palSlots): palette PAL_SLOT_ID of bank PAL_SLOT_BANK */
 #define OBJ_SLOT_FREE 0xFFFF
+#define PAL_SLOT_LENT 0x1FFF /* to place_layer_tile */
 #define PAL_SLOT_BANK(slot) (((slot) >> 10) & 0xF)
 #define PAL_SLOT_ID(slot) ((slot) & 0x3FF)
 #define PAL_SLOT_FREED 0x4000 /* free again after the last sprite that uses it */
@@ -70,7 +71,7 @@ struct ObjListHead
     u8 filler7;
     u16 vramEnd; /* OBJ VRAM from here on is filled anew each frame */
     u16 initialVramEnd;
-    u16 palSlots[16]; /* what each OBJ palette holds; 0x1FFF: lent to place_layer_tile */
+    u16 palSlots[16]; /* what each OBJ palette holds */
     struct BlockRec *firstBlock;
     struct Sprite *first;
     struct Sprite *last;

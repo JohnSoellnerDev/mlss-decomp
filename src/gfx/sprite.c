@@ -874,7 +874,7 @@ struct OamNode *draw_parts_format0(struct OamNode *node, struct Sprite *obj, u8 
                 oam->attr1 = (((part->attr1High & 0xC0) | ((part->attr1High & 0x10) ^ (obj->oam.flipX << 4)) |
                                ((part->attr1High & 0x20) ^ (obj->oam.flipY << 5)))
                               << 8) |
-                             (dx & 0x1FF);
+                             OAM_X(dx);
             }
 
             palette = part->attr2High >> 4;
@@ -956,7 +956,7 @@ struct OamNode *draw_parts_format1(struct OamNode *node, struct Sprite *obj, u8 
 
             node->attr3 = 0;
             oam = node;
-            oam->attr0 = OAM_ATTR0_BITS(obj) | ((part->flags & 0xC0) << 8) | (affine << 8) | (dy & 0xFF);
+            oam->attr0 = OAM_ATTR0_BITS(obj) | ((part->flags & 0xC0) << 8) | (affine << 8) | OAM_Y(dy);
 
             if (affine != AFFINE_OFF)
             {
@@ -968,7 +968,7 @@ struct OamNode *draw_parts_format1(struct OamNode *node, struct Sprite *obj, u8 
                     matrix = matrices[mirror];
                 else
                     matrix = obj->oam.affineSlot + (part->form & 0xF);
-                oam->attr1 = (matrix << 9) | sizeBits | xBits;
+                oam->attr1 = OAM_MATRIX(matrix) | sizeBits | xBits;
             }
             else
             {
@@ -976,7 +976,7 @@ struct OamNode *draw_parts_format1(struct OamNode *node, struct Sprite *obj, u8 
                 s32 flipBits = (part->form & 4) ^ (obj->oam.flipX << 2);
 
                 flipBits |= (part->form & 8) ^ (obj->oam.flipY << 3);
-                node->attr1 = ((sizeBits | flipBits) << 10) | (dx & 0x1FF);
+                node->attr1 = ((sizeBits | flipBits) << 10) | OAM_X(dx);
             }
 
             palette = part->form >> 4;
@@ -1053,13 +1053,13 @@ struct OamNode *draw_parts_format2(struct OamNode *node, struct Sprite *obj, u8 
             {
                 s32 bits = ((flags & 0x30) << 10) | (matrices[mirror] << 9);
 
-                node->attr1 = bits | (dx & 0x1FF);
+                node->attr1 = bits | OAM_X(dx);
             }
             else
             {
                 s32 bits = ((flags & 0x3C) ^ ((obj->oam.flipX << 2) | (obj->oam.flipY << 3))) << 10;
 
-                node->attr1 = bits | (dx & 0x1FF);
+                node->attr1 = bits | OAM_X(dx);
             }
 
             palette = flags & 3;
@@ -1138,13 +1138,13 @@ struct OamNode *draw_parts_format3(struct OamNode *node, struct Sprite *obj, u8 
             {
                 s32 bits = ((flags & 0x30) << 10) | (matrices[mirror] << 9);
 
-                node->attr1 = bits | (dx & 0x1FF);
+                node->attr1 = bits | OAM_X(dx);
             }
             else
             {
                 s32 bits = ((flags & 0x3C) ^ ((obj->oam.flipX << 2) | (obj->oam.flipY << 3))) << 10;
 
-                node->attr1 = bits | (dx & 0x1FF);
+                node->attr1 = bits | OAM_X(dx);
             }
 
             if (tiles == NULL)
@@ -1216,11 +1216,11 @@ struct OamNode *draw_parts_format4(struct OamNode *node, struct Sprite *obj, u8 
             }
             node->attr3 = 0;
             oam = node;
-            oam->attr0 = OAM_ATTR0_BITS(obj) | ((x & 0xC0) << 8) | (mode << 8) | (dy & 0xFF);
+            oam->attr0 = OAM_ATTR0_BITS(obj) | ((x & 0xC0) << 8) | (mode << 8) | OAM_Y(dy);
             if (mode != AFFINE_OFF)
-                node->attr1 = ((y & 0xC0) << 8) | (matrices[mirror] << 9) | (dx & 0x1FF);
+                node->attr1 = ((y & 0xC0) << 8) | OAM_MATRIX(matrices[mirror]) | OAM_X(dx);
             else
-                node->attr1 = ((y & 0xC0) << 8) | (mirror << 12) | (dx & 0x1FF);
+                node->attr1 = ((y & 0xC0) << 8) | (mirror << 12) | OAM_X(dx);
             if (tiles == NULL)
                 tile = tileBits & 0x7F;
             else
@@ -1288,11 +1288,11 @@ struct OamNode *draw_parts_format5(struct OamNode *node, struct Sprite *obj, u8 
             }
             node->attr3 = 0;
             oam = node;
-            oam->attr0 = OAM_ATTR0_BITS(obj) | ((x & 0xC0) << 8) | (mode << 8) | (dy & 0xFF);
+            oam->attr0 = OAM_ATTR0_BITS(obj) | ((x & 0xC0) << 8) | (mode << 8) | OAM_Y(dy);
             if (mode != AFFINE_OFF)
-                node->attr1 = ((y & 0xC0) << 8) | (matrices[mirror] << 9) | (dx & 0x1FF);
+                node->attr1 = ((y & 0xC0) << 8) | OAM_MATRIX(matrices[mirror]) | OAM_X(dx);
             else
-                node->attr1 = ((y & 0xC0) << 8) | (mirror << 12) | (dx & 0x1FF);
+                node->attr1 = ((y & 0xC0) << 8) | (mirror << 12) | OAM_X(dx);
             if (tiles == NULL)
                 tile = tileBits;
             else

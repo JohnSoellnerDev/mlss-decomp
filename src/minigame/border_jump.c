@@ -423,7 +423,7 @@ struct BorderJump *border_jump_init(struct BorderJump *game, u8 prio, const u8 *
         mini_obj_list_place_sprites(objs, 0, view->pixelY);
     }
     BG_PALETTE(0)[0] = 0;
-    gSys.bgPalDirty = 0xFFFF;
+    gSys.bgPalDirty = ALL_PALETTES;
     return game;
 }
 

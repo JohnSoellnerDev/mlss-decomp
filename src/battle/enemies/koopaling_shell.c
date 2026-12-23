@@ -140,8 +140,8 @@ void shock_wave_tile_task(struct ShockWaveTask *task)
         gModelCtx->palSlots[14] = gModelCtx->palSlots[13];
         for (i = 0; i < 15; i++)
         {
-            if (gModelCtx->palSlots[i] == 0x1FFF)
-                gModelCtx->palSlots[i] = 0xFFFF;
+            if (gModelCtx->palSlots[i] == PAL_SLOT_LENT)
+                gModelCtx->palSlots[i] = OBJ_SLOT_FREE;
         }
         task->active = 0;
     }
@@ -230,7 +230,7 @@ void roy_quake_landed(struct Actor *obj)
 {
     MEM_COPY(OBJ_PALETTE(15), gWorkBuf->savedPalettes[15], 0x20);
     gModelCtx->palSlots[14] = gModelCtx->palSlots[15];
-    gModelCtx->palSlots[15] |= 0xFFFF;
+    gModelCtx->palSlots[15] |= OBJ_SLOT_FREE;
     draw_task_add(shock_wave_tile_task, obj);
     obj->state = roy_quake_send_waves;
 }

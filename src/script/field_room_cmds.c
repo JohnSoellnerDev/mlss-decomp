@@ -400,7 +400,7 @@ s8 cmd_wait_fade(struct ScriptTask *script, struct ScriptThread *thread)
  * and blue parts in args[1] frames. */
 s8 cmd_fade_palettes_to_colour(struct ScriptTask *script, void *unused, u32 *args)
 {
-    room_start_fade(SCRIPT_ROOM(script), args[0] != 0 ? 2 : 1, args[1],
+    room_start_fade(SCRIPT_ROOM(script), args[0] != 0 ? FADE_OUT : FADE_IN, args[1],
                     args[2] | (args[3] << 5) | (args[4] << 10), args[5], args[6]);
     return 1;
 }
@@ -409,9 +409,9 @@ s8 cmd_fade_palettes_to_colour(struct ScriptTask *script, void *unused, u32 *arg
 s8 cmd_fade_palettes(struct ScriptTask *script, void *unused, u32 *args)
 {
     u32 flags = args[0];
-    u16 colour = flags & 2 ? 0x7FFF : 0;
+    u16 colour = flags & 2 ? RGB_WHITE : RGB_BLACK;
 
-    room_start_fade(SCRIPT_ROOM(script), flags & 1 ? 2 : 1, args[1], colour, args[2], args[3]);
+    room_start_fade(SCRIPT_ROOM(script), flags & 1 ? FADE_OUT : FADE_IN, args[1], colour, args[2], args[3]);
     return 1;
 }
 
@@ -420,39 +420,39 @@ s8 cmd_fade_palettes(struct ScriptTask *script, void *unused, u32 *args)
 s8 cmd_fade_screen(struct ScriptTask *script, void *unused, u32 *args)
 {
     u16 mode = 0;
-    u16 limit;
+    u16 colour;
     s32 x;
     s32 y;
 
     switch (*args++)
     {
     case 0:
-        mode = 1;
-        limit = 0;
+        mode = FADE_IN;
+        colour = RGB_BLACK;
         break;
     case 1:
-        mode = 2;
-        limit = 0;
+        mode = FADE_OUT;
+        colour = RGB_BLACK;
         break;
     case 2:
-        mode = 1;
-        limit = 0xFFFF;
+        mode = FADE_IN;
+        colour = 0xFFFF; /* white */
         break;
     case 3:
-        mode = 2;
-        limit = 0xFFFF;
+        mode = FADE_OUT;
+        colour = 0xFFFF;
         break;
     case 5:
         mode = 1;
     case 4:
         room_entry_screen_pos(SCRIPT_ROOM(script), SCRIPT_ROOM(script)->front->index, &x, &y);
-        room_start_circle_wipe(SCRIPT_ROOM(script), mode + 6, *args, x, y - 16);
+        room_start_circle_wipe(SCRIPT_ROOM(script), FADE_CIRCLE_OPEN + mode, *args, x, y - 16);
         return 1;
     default:
         mode = *args;
         break;
     }
-    room_start_fade(SCRIPT_ROOM(script), mode, *args, limit, 0xFFFF, 0xFFFF);
+    room_start_fade(SCRIPT_ROOM(script), mode, *args, colour, ALL_PALETTES, ALL_PALETTES);
     return 1;
 }
 

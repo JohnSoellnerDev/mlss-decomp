@@ -65,7 +65,7 @@ struct SlotValueCmd
 };
 
 #define FADE_KIND(cmd) (((cmd)->mode & 1) != 0 ? PALETTE_FADE_OUT : 0)
-#define FADE_COLOUR(cmd) ((s32)(cmd)->mode > 1 ? 0x7FFF : 0)
+#define FADE_COLOUR(cmd) ((s32)(cmd)->mode > 1 ? RGB_WHITE : RGB_BLACK)
 
 /* Waits while an emote is shown at slot *key (0x3F: any). */
 u32 cmd_battle_wait_emote(struct BattleScript *script, struct ScriptThread *thread, u32 *key)

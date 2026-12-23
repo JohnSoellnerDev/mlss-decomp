@@ -229,7 +229,7 @@ void file_select_update(struct FileSelect *obj)
         else
             obj->packed = menu_gfx_get(MENU_GFX_SAVE_PALETTES_GBPLAYER, &obj->bgSize);
         CpuCopy32(obj->packed, BG_PALETTE(0), obj->bgSize);
-        gSys.bgPalDirty = 0xFFFF;
+        gSys.bgPalDirty = ALL_PALETTES;
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26);
         REG_BUF_BG3CNT = SLOT_MAP_BGCNT(obj->frameMap);
         REG_BUF_BG2CNT = SLOT_MAP_BGCNT(obj->slotMap);
@@ -302,7 +302,7 @@ void file_select_update(struct FileSelect *obj)
         if (obj->timer == 0xFFFF)
         {
             obj->nextBlock = save_slot_write_blocks(obj->nextBlock, 8);
-            if (obj->nextBlock == 0xFFFF)
+            if (obj->nextBlock == SAVE_BLOCK_FAILED)
             {
                 if (obj->action == SAVE_ACTION_ERASE)
                 {
@@ -954,7 +954,7 @@ void file_select_draw_text(struct FileSelect *obj)
         {
             BOX_PRINT(&obj->boxPrinter, obj->boxTiles, 9, 4, tbl[SAVE_TEXT_NO_FREE_SLOT])
         }
-        else if (obj->nextBlock == 0xFFFF)
+        else if (obj->nextBlock == SAVE_BLOCK_FAILED)
         {
             u8 **tblB = gSaveMenuTexts[gSys.lang];
             u32 i;
@@ -998,7 +998,7 @@ void file_select_draw_text(struct FileSelect *obj)
         /* common tail of the mode 1 path */
         dma_copy_or_queue(obj->boxTiles, obj->boxTiles - TEXT_VRAM_BASE(obj), TEXT_BOX_SIZE, 0x20, 0);
         MEM_FILL(0, obj->areaTiles, AREA_NAME_SIZE);
-        if (obj->infos[obj->slot].area == 0xFFFF)
+        if (obj->infos[obj->slot].area == NO_AREA)
         {
             u8 **tblB = gSaveMenuTexts[gSys.lang];
 
@@ -1053,7 +1053,7 @@ void file_select_load_infos(struct FileSelect *obj)
             CpuFill16(0, &obj->infos[k], 0x1C);
             obj->infos[k].minutes = 0;
             if (obj->save->slots[k].index == 0xFF)
-                obj->infos[k].area = 0xFFFF;
+                obj->infos[k].area = NO_AREA;
         }
         else
         {
@@ -1115,7 +1115,7 @@ bool file_select_fading(struct FileSelect *screen)
 /* Fades the screen to a colour and the music to silence. */
 void file_select_fade_out(struct FileSelect *obj, u16 colour)
 {
-    palette_fade_start(obj->fader, PALETTE_FADE_OUT, colour, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
+    palette_fade_start(obj->fader, PALETTE_FADE_OUT, colour, 0x10, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
     music_set_volume(0, 0, 0x10);
     obj->fading = 1;
 }
@@ -1124,7 +1124,8 @@ void file_select_fade_out(struct FileSelect *obj, u16 colour)
 void file_select_fade_in(struct FileSelect *obj)
 {
     gSys.palMask = -1;
-    palette_fade_start(obj->fader, 0, obj->fadeColor, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
+    palette_fade_start(obj->fader, PALETTE_FADE_IN, obj->fadeColor, 0x10, ALL_PALETTES, ALL_PALETTES, NULL,
+                       NULL);
     music_play(0, SONG_FILE_SELECT, 0);
     music_set_volume(0, 0xFF, 0x10);
     REG_BUF_DISPCNT = obj->dispcnt;

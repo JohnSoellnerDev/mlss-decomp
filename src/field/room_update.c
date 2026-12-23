@@ -401,7 +401,7 @@ void room_update(struct Room *room)
         {
             if (!room->inAction)
             {
-                room_start_fade(room, FADE_OUT, 8, 0, 0xFFFF, 0xFFFF);
+                room_start_fade(room, FADE_OUT, 8, RGB_BLACK, ALL_PALETTES, ALL_PALETTES);
                 play_sound(SOUND_OPEN_MENU, -1);
                 room->phase = ROOM_MENU;
             }

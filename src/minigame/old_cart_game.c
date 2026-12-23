@@ -293,7 +293,7 @@ void old_cart_game_destroy(struct OldCartGame *game, u32 flags)
     if (game->light != NULL)
         old_cart_light_destroy(game->light, 3);
     heap_free(gOldCartLines);
-    gSys.bgPalDirty = 0xFFFF;
+    gSys.bgPalDirty = ALL_PALETTES;
     gSys.oamSwap = 0;
     task_resume(game->task.parent);
     minigame_free_sprites();

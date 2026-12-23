@@ -113,10 +113,10 @@ void agb_main(void)
     REG_IE |= IRQ_VBLANK;
     REG_IF |= IRQ_VBLANK;
     REG_IME = 1;
-    BG_PALETTE(0)[0] = 0x7FFF;
+    BG_PALETTE(0)[0] = RGB_WHITE;
     gSys.palMask = 0xFFFFFFFF;
-    gSys.objPalDirty = 0xFFFF;
-    gSys.bgPalDirty = 0xFFFF;
+    gSys.objPalDirty = ALL_PALETTES;
+    gSys.bgPalDirty = ALL_PALETTES;
     flush_palette_blocks();
     copy_shadow_to_io();
     frame_update();

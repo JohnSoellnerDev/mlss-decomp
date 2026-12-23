@@ -704,8 +704,8 @@ void credits_step(struct Credits *credits)
                     credits->pictureCount++;
                     break;
                 case CREDITS_FADE_PALETTES:
-                    palette_fade_start(credits->fader, PALETTE_FADE_OUT, 0, credits->cue->a, credits->cue->c,
-                                       credits->cue->b, NULL, NULL);
+                    palette_fade_start(credits->fader, PALETTE_FADE_OUT, RGB_BLACK, credits->cue->a,
+                                       credits->cue->c, credits->cue->b, NULL, NULL);
                     break;
                 case CREDITS_START_TEXT:
                     credits->printsText = 1;
@@ -1009,7 +1009,8 @@ void credits_step(struct Credits *credits)
 
             if (!credits->trailPaletteLoaded && credits->sprites[i]->loadFlags.palReady == 0)
             {
-                palette_anim_start(credits->fader, 0, credits->trailPalette, 0x11, 0xFFFF, 0xFFFF);
+                palette_anim_start(credits->fader, 0, credits->trailPalette, 0x11, ALL_PALETTES,
+                                   ALL_PALETTES);
                 credits->trailPaletteLoaded = 1;
             }
             if (!spline_path_step(&credits->path, &credits->spriteX[CREDITS_FLYER],

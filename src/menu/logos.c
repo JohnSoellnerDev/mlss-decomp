@@ -114,7 +114,7 @@ struct Logos *logos_init(struct Logos *logos, u32 prio, const u8 *tag)
     logos->logoY = 0x6300;
     CpuFastCopy(gNintendoLogoPalette, BG_PALETTE(0), 0x20);
     BG_PALETTE(0)[0] = RGB_WHITE;
-    gSys.bgPalDirty = 0xFFFF;
+    gSys.bgPalDirty = ALL_PALETTES;
     sprite_turn_on(logos->mario);
     sprite_turn_on(logos->luigi);
     logos->speedY = 0;
@@ -180,7 +180,7 @@ void logos_update(struct Logos *logos)
             sprite_turn_off(logos->mario);
             sprite_turn_off(logos->luigi);
             CpuFastCopy(gDeveloperLogoPalette, BG_PALETTE(0), 0x20);
-            gSys.bgPalDirty = 0xFFFF;
+            gSys.bgPalDirty = ALL_PALETTES;
             REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(3) | BGCNT_SCREENBASE(29);
             sprite_turn_on(logos->developer);
             logos->developer->flags.hold = 1;

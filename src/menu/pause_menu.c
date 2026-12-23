@@ -513,7 +513,7 @@ void pause_menu_step(struct PauseMenu *menu)
         else
             menu->packed = menu_gfx_get(MENU_GFX_PAUSE_PALETTES_GBPLAYER, &size);
         CpuCopy32(menu->packed, BG_PALETTE(0), size);
-        gSys.bgPalDirty = 0xFFFF;
+        gSys.bgPalDirty = ALL_PALETTES;
         REG_BUF_BG0VOFS = 0xE0;
         REG_BUF_BG1HOFS = menu->layers[2].x = 0;
         REG_BUF_BG1VOFS = menu->layers[2].pos = 0;
@@ -542,7 +542,7 @@ void pause_menu_step(struct PauseMenu *menu)
             if (menu->mapPicture->phase != 0)
                 break;
             CpuCopy32(menu->mapPicture->paletteBuf, BG_PALETTE(7), 0xA0);
-            gSys.bgPalDirty = 0xFFFF;
+            gSys.bgPalDirty = ALL_PALETTES;
         }
         gUnpackTask = unpack_queue_run;
         menu->task.state = PAUSE_SHOW_TITLE;

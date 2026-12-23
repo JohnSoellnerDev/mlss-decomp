@@ -14,6 +14,12 @@
 #define BG_PLTT PLTT
 #define OBJ_PLTT (PLTT + 0x200)
 #define BACKDROP_COLOR (*(vu16 *)BG_PLTT) // BG colour 0: where nothing is drawn
+
+// Colours are 5 bits each of red, green and blue, from the lowest on
+#define RGB_BLACK 0
+#define RGB_WHITE 0x7FFF
+#define RGB_BLUE 0x7C00 // only its blue
+
 #define VRAM 0x06000000
 #define VRAM_END (VRAM + 0x18000)
 #define OBJ_VRAM (VRAM + 0x10000)

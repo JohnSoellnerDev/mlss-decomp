@@ -64,6 +64,10 @@ struct OamAffineParams
     vu16 pd : 16;
 };
 
+/* Sys.objPalDirty, bgPalDirty and the masks of fades: the palettes as bits */
+#define ALL_PALETTES 0xFFFF
+#define BG_PALETTES_BUT_TEXT 0x7FFF /* the last one belongs to the text */
+
 /* The system block (gSys): palette and DMA queues, the task list, frame counters, key input, the
    double-buffered shadow OAM, system flags, sound fades and the IWRAM routine buffers. */
 struct Sys

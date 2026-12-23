@@ -147,7 +147,7 @@ s8 cmd_stop_thread(struct ScriptTask *script, struct ScriptThread *thread, s32 *
     entries = room->entries;
     for (; i > 0; i--, entries++)
     {
-        u32 mask = 0xFFFF ^ SCRIPT_RESUME_CALLER;
+        u32 mask = ALL_BUT(SCRIPT_RESUME_CALLER);
         struct FieldObj *entry = *entries;
 
         if (entry->ai.thread.caller == id)

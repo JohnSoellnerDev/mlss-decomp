@@ -706,7 +706,7 @@ void cart_hero_place_sprite(struct CartObj *obj, struct Vec2 *scroll)
 void cart_hero_follow_camera(struct CartObj *obj, u32 enable)
 {
     if (enable != 0)
-        obj->u.hero.flags &= 0xFFFF & ~HERO_FLAG_FIXED;
+        obj->u.hero.flags &= ALL_BUT(HERO_FLAG_FIXED);
     else
         obj->u.hero.flags |= HERO_FLAG_FIXED;
 }
@@ -881,7 +881,7 @@ void cart_irq_vblank(void)
     tile_ring_copy_to_vram(&gCartGame->tileBufs[LUIGI_GROUND]);
     if ((gCartGame->flags & CART_FLAG_BG0) != 0)
         tile_ring_copy_to_vram(&gCartGame->tileBufs[CART_BACK]);
-    gSys.bgPalDirty |= 0x7FFF;
+    gSys.bgPalDirty |= BG_PALETTES_BUT_TEXT;
 }
 
 /* Makes the task that draws the game. */

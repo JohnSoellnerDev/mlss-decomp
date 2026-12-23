@@ -112,7 +112,7 @@ struct GbPlayerLogoTask *gbplayer_logo_create(struct GbPlayerLogoTask *obj, u8 k
     dma_copy_or_queue(gGbPlayerLogoTiles, BG_TILES(2, 0), 0x4000, 0x20, 0);
     dma_copy_or_queue(gGbPlayerLogoTilemap, BG_MAP(0), 0x500, 0x20, 0);
     flags = gSys.palMask;
-    gSys.palMask = flags | (mask = 0xFFFF);
+    gSys.palMask = flags | (mask = ALL_PALETTES);
     gSys.bgPalDirty = mask | gSys.bgPalDirty;
     frame_update();
     REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;

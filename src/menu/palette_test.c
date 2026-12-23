@@ -79,7 +79,7 @@ void palette_test_step(struct PaletteTest *test)
     {
         if (test->loaded == 0)
         {
-            palette_anim_start(test->fader, 0, test->cursor, 0xFF, 0xFFFF, 0xFFFF);
+            palette_anim_start(test->fader, 0, test->cursor, 0xFF, ALL_PALETTES, ALL_PALETTES);
             test->shown = test->cursor;
         }
         else
@@ -89,7 +89,8 @@ void palette_test_step(struct PaletteTest *test)
         test->loaded ^= 1;
     }
     if (gSys.keys[0].pressed & R_BUTTON)
-        palette_fade_start(test->fader, PALETTE_FADE_OUT, 0, 8, 0x7FFF, 0xFFFF, NULL, NULL);
+        palette_fade_start(test->fader, PALETTE_FADE_OUT, RGB_BLACK, 8, BG_PALETTES_BUT_TEXT, ALL_PALETTES,
+                           NULL, NULL);
     if (gSys.keys[0].pressed & B_BUTTON)
         palette_test_view_toggle(test->toggle);
     if (gSys.keys[0].pressed & START_BUTTON && test != NULL)

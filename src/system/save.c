@@ -407,7 +407,7 @@ void save_slot_update(u32 mode)
 /* Writes sizeBytes of the save buffer (gSaveFile, 8-byte blocks) to EEPROM from block firstBlock,
  * then reads each written block back and checks it. Block 0 is the 8-byte header. Interrupts, DMA and
  * timers are paused meanwhile, and each block gets up to 5 tries. A write stops at the end of the
- * current save slot. Returns the next block to write, or 0xFFFF if a block never verified. */
+ * current save slot. Returns the next block to write, or SAVE_BLOCK_FAILED if a block never verified. */
 u16 save_slot_write_blocks(u16 firstBlock, u16 sizeBytes)
 {
     u8 stop = 0xFF;
@@ -457,7 +457,7 @@ u16 save_slot_write_blocks(u16 firstBlock, u16 sizeBytes)
     RESUME_IRQS(savedIe, savedDispstat);
     if (tries == SAVE_TRIES)
     {
-        firstBlock = 0xFFFF;
+        firstBlock = SAVE_BLOCK_FAILED;
     }
     else if (firstBlock == 0)
     {
@@ -510,7 +510,7 @@ void save_image_format(void)
 
 /* Writes sizeBytes of the save buffer (gSaveFile, 8-byte blocks) to EEPROM from firstBlock, then
  * reads each written block back and checks it. Interrupts, DMA and timers are paused meanwhile, and
- * each block gets up to 5 tries. Returns the next block to write, or 0xFFFF if a block never verified. */
+ * each block gets up to 5 tries. Returns the next block to write, or SAVE_BLOCK_FAILED if a block never verified. */
 u16 save_image_write_blocks(u16 firstBlock, u16 sizeBytes)
 {
     vu16 savedIe;
@@ -554,7 +554,7 @@ u16 save_image_write_blocks(u16 firstBlock, u16 sizeBytes)
     RESUME_IRQS(savedIe, savedDispstat);
     if (tries == SAVE_TRIES)
     {
-        firstBlock = 0xFFFF;
+        firstBlock = SAVE_BLOCK_FAILED;
     }
     else
     {

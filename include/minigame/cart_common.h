@@ -66,7 +66,7 @@ static inline void hero_reset(struct CartObj *hero)
 {
     hero->sprite->rotation = 0;
     hero->sprite->flags.hidden = 0;
-    hero->u.hero.flags &= 0xFFFF & ~HERO_FLAG_HURT;
+    hero->u.hero.flags &= ALL_BUT(HERO_FLAG_HURT);
     hero->speedX = 0;
 }
 

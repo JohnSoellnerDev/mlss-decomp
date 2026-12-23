@@ -549,13 +549,13 @@ bool shop_is_fading(struct ShopMenu *menu)
 
 void shop_fade_out(struct ShopMenu *menu)
 {
-    palette_fade_start(menu->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
+    palette_fade_start(menu->fader, PALETTE_FADE_OUT, RGB_BLACK, 8, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
 }
 
 void shop_fade_in(struct ShopMenu *menu)
 {
     gSys.palMask = -1;
-    palette_fade_start(menu->fader, 0, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
+    palette_fade_start(menu->fader, PALETTE_FADE_IN, RGB_BLACK, 8, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
 }
 
 struct Task *shop_draw_task_init(struct Task *task, u8 prio, const u8 *tag)

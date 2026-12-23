@@ -9,6 +9,7 @@
 #include "gfx/palette_fader.h"
 #include "struct/battle_params.h"
 #include "struct/obj_list_head.h"
+#include "struct/palette_fader.h"
 #include "struct/sys.h"
 #include "struct/world.h"
 #include "system/ram_routines.h"
@@ -98,7 +99,7 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
     /* No OBJ palette has it yet: take the last free one */
     for (i = 15; gObjPaletteOwners[i] != -1; i--)
         ;
-    gModelCtx->palSlots[i] = 0x1FFF;
+    gModelCtx->palSlots[i] = PAL_SLOT_LENT;
     palette_brighten(OBJ_PALETTE(i), BG_PALETTE(pal));
     gSys.objPalDirty |= 1 << i;
     gObjPaletteOwners[i] = pal;
@@ -120,7 +121,9 @@ void layer_tile_find_free_palettes(void)
 
     for (palette = 0; palette < 16; palette++)
         gObjPaletteOwners[palette] =
-            gModelCtx->palSlots[palette] == 0xFFFF || gModelCtx->palSlots[palette] == 0x1FFF ? -1 : -2;
+            gModelCtx->palSlots[palette] == OBJ_SLOT_FREE || gModelCtx->palSlots[palette] == PAL_SLOT_LENT
+                ? -1
+                : -2;
 }
 
 bool battle_fade_running(void)
@@ -140,7 +143,7 @@ void battle_fade_in(u32 arg)
     n = 0;
     if (obj != NULL)
         n = obj->fadeColour;
-    palette_fade_start(gWorld->fader, 0, n, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
+    palette_fade_start(gWorld->fader, PALETTE_FADE_IN, n, 0x10, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
     gSys.palMask = -1;
 }
 
@@ -174,7 +177,7 @@ void battle_fill_palettes(void)
     MEM_FILL(fillValue, BG_PALETTE(0), 0x200);
     fillValue |= fillValue << 16;
     MEM_FILL(fillValue, BG_PALETTE(0), 0x400);
-    gSys.bgPalDirty = 0xFFFF;
+    gSys.bgPalDirty = ALL_PALETTES;
     gSys.objPalDirty = -1;
     gSys.palMask = -1;
 }

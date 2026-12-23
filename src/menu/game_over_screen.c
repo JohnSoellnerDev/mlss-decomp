@@ -177,7 +177,7 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
     CpuFastCopy(unpacked, BG_MAP(25), read_packed_length(src));
     src = menu_gfx_get(gSys.gbPlayer == 0 ? MENU_GFX_SAVE_PALETTES : MENU_GFX_SAVE_PALETTES_GBPLAYER, &size);
     CpuFastCopy(src, BG_PALETTE(0), size);
-    gSys.bgPalDirty = 0xFFFF;
+    gSys.bgPalDirty = ALL_PALETTES;
     gRamDecompressRoutine(gGameOverTextEnEs, unpacked);
     CpuFastCopy(unpacked, OBJ_TILES(0), read_packed_length(gGameOverTextEnEs));
     src = menu_gfx_get(MENU_GFX_SAVE_SPRITES, NULL);
@@ -315,7 +315,7 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
     gUnpackTask = unpack_queue_run;
     CpuFastCopy(gSys.gbPlayer == 0 ? gGameOverObjPalette : gGameOverObjPaletteGbPlayer, OBJ_PALETTE(12),
                 0x20);
-    gSys.objPalDirty = 0xFFFF;
+    gSys.objPalDirty = ALL_PALETTES;
     BG_PALETTE(0)[0] = 0;
     gSys.bgPalDirty |= 1;
     REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;

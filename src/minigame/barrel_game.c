@@ -242,7 +242,7 @@ struct BarrelGame *barrel_game_init(struct BarrelGame *game, u8 prio, const u8 *
         game->board->bestScore = BARREL_GAME_WIN_SCORE - 1;
     mini_obj_list_place_sprites(game->objs, 0, 0);
     BG_PALETTE(0)[0] = 0;
-    gSys.bgPalDirty = 0xFFFF; /* upload every palette */
+    gSys.bgPalDirty = ALL_PALETTES; /* upload every palette */
     return game;
 }
 

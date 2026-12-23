@@ -56,14 +56,14 @@ void game_over_show_text(struct TaskNode *owner)
         menu->y = 0xFFF0; /* -16: just above the screen, game_over_text_falls brings it down */
         menu->depth = 0;
         menu->flags.hold = 1;
-        bgMask = 0xFFFF;
+        bgMask = ALL_PALETTES;
         heroMask = gWorld->heroes[0]->body.sprite->palMask;
         menuMask = menu->palMask;
         if (gWorld->heroes[1] != NULL)
             objMask = ~(gWorld->heroes[1]->body.sprite->palMask | heroMask | menuMask);
         else
             objMask = ~(heroMask | menuMask);
-        battle_fade_start(4, 0, 0x40, bgMask, objMask);
+        battle_fade_start(PALETTE_FADE_OUT, RGB_BLACK, 0x40, bgMask, objMask);
         hp_panels_close();
         owner->timer = 0x10;
         owner->fn = game_over_wait_panels;
@@ -149,8 +149,8 @@ void game_over_wipe_done(void *shape)
     gWorld->fader->savedFrames = 0;
     MEM_FILL(0, BG_PALETTE(0), 0x200);
     MEM_FILL(0, OBJ_PALETTE(0), 0x200);
-    gSys.objPalDirty = 0xFFFF;
-    gSys.bgPalDirty = 0xFFFF;
+    gSys.objPalDirty = ALL_PALETTES;
+    gSys.bgPalDirty = ALL_PALETTES;
     end = late_task_add(game_over_end, NULL);
     end->timer = 0x20;
 }

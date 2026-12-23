@@ -27,6 +27,7 @@
 #include "struct/script.h"
 #include "struct/slot_entry.h"
 #include "struct/sprite.h"
+#include "struct/sys.h"
 #include "struct/text_obj.h"
 #include "struct/world.h"
 #include "system/interwork_glue.h"
@@ -580,10 +581,10 @@ u32 cmd_open_menu_or_fade(void *unused0, void *unused1, u32 *args)
             gWorld->turnFlags.fadedOut = 1;
             fader = gWorld->fader;
             if ((*args & 2) != 0)
-                colour = 0x7FFF;
+                colour = RGB_WHITE;
             else
                 colour = 0;
-            palette_fade_start(fader, PALETTE_FADE_OUT, colour, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
+            palette_fade_start(fader, PALETTE_FADE_OUT, colour, 0x10, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
         }
         else
         {

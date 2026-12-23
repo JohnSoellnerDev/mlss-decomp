@@ -234,7 +234,7 @@ struct CartGame *cart_game_init(struct CartGame *game, u8 kind, const u8 *tag)
     }
 
     CpuFastCopy(gCartDarknessMap, BG_MAP(24), 0x1000);
-    gSys.bgPalDirty |= 0x7FFF;
+    gSys.bgPalDirty |= BG_PALETTES_BUT_TEXT;
 
     src = BG_PALETTE(0);
 
@@ -282,7 +282,7 @@ void cart_game_destroy(struct CartGame *game, u32 flags)
     if (game->light != NULL)
         cart_light_destroy(game->light, 3);
     heap_free(gCartLines);
-    gSys.bgPalDirty = 0xFFFF;
+    gSys.bgPalDirty = ALL_PALETTES;
     gSys.oamSwap = 0;
     task_resume(game->task.parent);
     minigame_free_sprites();

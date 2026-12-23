@@ -106,7 +106,7 @@ static inline void part_show_stat_mark(struct ActorPart *battler)
             if ((battler->status & STATUS_NO_TURN) == 0)                                           \
                 STATUS_SHOW_MARK(battler);                                                         \
         }                                                                                          \
-        battler->status = (battler->status & ~STATUS_POISONED & 0xFFFF) | (newStatus);             \
+        battler->status = (battler->status & ALL_BUT(STATUS_POISONED)) | (newStatus);              \
         battler->turns.poison = turnCount;                                                         \
         return 1;                                                                                  \
     }
@@ -147,7 +147,7 @@ static inline void part_show_stat_mark(struct ActorPart *battler)
         if (chance < rand_below(100, mt19937_next()))                                                        \
             return 0;                                                                                        \
         before = battler->status;                                                                            \
-        battler->status = before & ~STATUS_WEIGHT & 0xFFFF;                                                  \
+        battler->status = before & ALL_BUT(STATUS_WEIGHT);                                                   \
         if ((before & (opposite)) == 0)                                                                      \
         {                                                                                                    \
             STATUS_CACHE_FRONT_SPRITE(battler);                                                              \
@@ -420,7 +420,7 @@ void status_end_weight(struct ActorPart *battler)
 {
     if (battler->turns.weight != 0u)
     {
-        battler->status &= ~STATUS_WEIGHT & 0xFFFF;
+        battler->status &= ALL_BUT(STATUS_WEIGHT);
         if (battler->id < 0)
         {
             u32 kind = battler->gearEffect[1];

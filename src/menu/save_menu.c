@@ -230,7 +230,7 @@ void save_menu_update(struct SaveMenu *obj)
                 tables = gSaveMenuTexts[gSys.lang];
                 obj->slotFlags = SLOT_EMPTY;
                 MEM_FILL(0, &obj->slot, 0x1C);
-                obj->slot.area = 0xFFFF;
+                obj->slot.area = NO_AREA;
                 text = tables[SAVE_MENU_TEXT_NO_SAVE];
             }
             else
@@ -385,7 +385,7 @@ void save_menu_update(struct SaveMenu *obj)
         else
             obj->packed = menu_gfx_get(MENU_GFX_SAVE_PALETTES_GBPLAYER, &len);
         CpuCopy32(obj->packed, BG_PALETTE(0), len);
-        gSys.bgPalDirty = 0xFFFF;
+        gSys.bgPalDirty = ALL_PALETTES;
         REG_BUF_BG0VOFS = 0;
         REG_BUF_BG0HOFS = 0;
         REG_BUF_BG2VOFS = 0;
@@ -519,7 +519,7 @@ void save_menu_update(struct SaveMenu *obj)
             task_run(obj->drawTask);
             frame_update();
             obj->nextBlock = save_slot_write_blocks(obj->nextBlock, 8);
-            if (obj->nextBlock == 0xFFFF)
+            if (obj->nextBlock == SAVE_BLOCK_FAILED)
             {
                 sound_driver_init();
                 obj->saveFile->slots[CUR_SAVE_SLOT].index = 0xFF;
@@ -717,7 +717,7 @@ bool save_menu_input(struct SaveMenu *menu)
                 SAVE_MENU_REDRAW(menu, REDRAW_BOX);
                 if (menu->slotFlags & SLOT_EMPTY)
                 {
-                    if (menu->slot.area == 0xFFFF)
+                    if (menu->slot.area == NO_AREA)
                     {
                         menu->slot.area = 0;
                         REG_BUF_WIN0H = WIN_RANGE(NAME_X, menu->oldNameWidth + NAME_X);
@@ -1012,7 +1012,7 @@ void save_menu_draw_text(struct SaveMenu *view)
         {
             if (view->textPos == 0)
                 MEM_FILL(0, view->boxTiles, TEXT_BOX_SIZE);
-            if (view->nextBlock == 0xFFFF)
+            if (view->nextBlock == SAVE_BLOCK_FAILED)
             {
                 BOX_PRINT(&view->printers[0], view->boxTiles, 9, 0xB, tbl[SAVE_MENU_TEXT_FAILED])
             }
@@ -1078,7 +1078,7 @@ void save_menu_draw_text(struct SaveMenu *view)
                 view->nameReady = 1;
             }
             MEM_FILL(0, view->areaTiles, AREA_NAME_SIZE);
-            if (view->nextBlock == 0xFFFF || view->slot.area == 0xFFFF)
+            if (view->nextBlock == SAVE_BLOCK_FAILED || view->slot.area == NO_AREA)
                 area = tbl[SAVE_MENU_TEXT_NO_SAVE];
             else if (view->nameStep == NAME_WRITER_COMES || view->nameWritten != 0)
             {
@@ -1354,7 +1354,7 @@ bool save_menu_fading(struct SaveMenu *obj)
 /* Fades the menu to a colour. */
 void save_menu_fade_out(struct SaveMenu *obj, u16 colour)
 {
-    palette_fade_start(obj->fader, PALETTE_FADE_OUT, colour, 8, 0xFFFF, 0xFFFF, NULL, NULL);
+    palette_fade_start(obj->fader, PALETTE_FADE_OUT, colour, 8, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
     obj->fading = 1;
 }
 
@@ -1362,7 +1362,7 @@ void save_menu_fade_out(struct SaveMenu *obj, u16 colour)
 void save_menu_fade_in(struct SaveMenu *obj)
 {
     gSys.palMask = -1;
-    palette_fade_start(obj->fader, 0, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
+    palette_fade_start(obj->fader, PALETTE_FADE_IN, RGB_BLACK, 8, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
     REG_BUF_DISPCNT = obj->dispcnt;
     obj->fading = 1;
 }

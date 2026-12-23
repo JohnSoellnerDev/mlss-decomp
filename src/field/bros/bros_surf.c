@@ -417,7 +417,7 @@ void bros_step_surf(struct Room *room)
                     ;
                 room->exit = &way->exit;
                 bros_end_surf(room);
-                room_start_fade(room, 2, 0x10, 0, 0xFFFF, 0xFFFF);
+                room_start_fade(room, FADE_OUT, 0x10, RGB_BLACK, ALL_PALETTES, ALL_PALETTES);
                 room->front->u.bro.busy = 1;
                 room->back->u.bro.busy = 1;
                 room->inAction = 0;

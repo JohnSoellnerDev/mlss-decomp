@@ -1491,7 +1491,7 @@ struct ChuckolaGame *chuckola_game_init(struct ChuckolaGame *game, u8 prio, cons
     gHBlankScrollRows = game->scroll;
     set_irq_callback(IRQ_SLOT_VBLANK, start_hblank_scroll_dma);
     BG_PALETTE(0)[0] = 0;
-    gSys.bgPalDirty = 0xFFFF;
+    gSys.bgPalDirty = ALL_PALETTES;
     return game;
 }
 

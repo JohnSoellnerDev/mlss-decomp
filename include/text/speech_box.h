@@ -132,7 +132,7 @@
         if (x < 0)                                                                       \
         {                                                                                \
             tailX = 0x20;                                                                \
-            flags &= ~SPEECH_BOX_TAIL_LEFT & 0xFFFF;                                     \
+            flags &= ALL_BUT(SPEECH_BOX_TAIL_LEFT);                                      \
             flags |= SPEECH_BOX_TAIL_SLANTED;                                            \
         }                                                                                \
         else if (x > 0xEF)                                                               \
@@ -152,7 +152,7 @@
             else                                                                         \
                 tailX = 0x18;                                                            \
             x = 0;                                                                       \
-            flags &= ~SPEECH_BOX_TAIL_LEFT & 0xFFFF;                                     \
+            flags &= ALL_BUT(SPEECH_BOX_TAIL_LEFT);                                      \
             flags |= SPEECH_BOX_TAIL_SLANTED;                                            \
             if (x < tailX - (cols << 1) - 0x18)                                          \
                 x = tailX - (cols << 1) - 0x18;                                          \

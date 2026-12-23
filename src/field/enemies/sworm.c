@@ -210,7 +210,7 @@ void sworm_sink(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
         else
         {
             steps->now = steps->next;
-            enemy->ai.thread.flags &= 0xFFFF ^ FIELD_SCRIPT_BEHAVE;
+            enemy->ai.thread.flags &= ALL_BUT(FIELD_SCRIPT_BEHAVE);
             enemy->ai.ready = 1;
             enemy->ai.busy = 0;
         }

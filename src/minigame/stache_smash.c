@@ -1157,7 +1157,7 @@ struct StacheGame *stache_game_init(struct StacheGame *game, u8 prio, const u8 *
     game->spawnCount = 0;
     game->clockStopTime = 0;
     BG_PALETTE(0)[0] = 0;
-    gSys.bgPalDirty = 0xFFFF;
+    gSys.bgPalDirty = ALL_PALETTES;
     return game;
 }
 

@@ -78,7 +78,8 @@ void debug_menu_step(struct DebugMenu *menu)
             {
             case DEBUG_MENU_START:
                 menu->state = DEBUG_MENU_FADE_OUT;
-                palette_fade_start(menu->fader, PALETTE_FADE_OUT, 0, 0x10, 0x7FFF, 0xFFFF, NULL, NULL);
+                palette_fade_start(menu->fader, PALETTE_FADE_OUT, RGB_BLACK, 0x10, BG_PALETTES_BUT_TEXT,
+                                   ALL_PALETTES, NULL, NULL);
                 break;
             case DEBUG_MENU_PALETTES:
                 debug_menu_close(menu);

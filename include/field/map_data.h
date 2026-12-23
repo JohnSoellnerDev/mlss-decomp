@@ -27,9 +27,6 @@ struct UnpackJob;
 #define MAP_TILE_VRAM(tile) ((void *)(VRAM + 0x4000 + (tile) * TILE_SIZE_4BPP))
 #define MAP_TILE_PART_VRAM(part) ((void *)(VRAM + 0x4000 + (part) * MAP_TILE_PART_SIZE))
 
-/* gSys.bgPalDirty: all palettes but the last, which belongs to the text */
-#define BG_PALETTES_BUT_TEXT 0x7FFF
-
 #define PALETTE_ANIM_ON_DEMAND 0x40 /* not started with the map (field_map_start_palette_anim does it) */
 #define PALETTE_ANIM_LAST 0x80
 
@@ -103,7 +100,7 @@ extern const struct MapAnimEntry *const gMapTileAnims[];
 
 /* Starts animation `anim` of table 5 of the fader; the result is its slot there. */
 #define START_PALETTE_ANIM(map, anim) \
-    palette_anim_start((map)->fader, 0xFF, (anim) | 0x5000, 0xFF, 0xFFFF, 0xFFFF)
+    palette_anim_start((map)->fader, 0xFF, (anim) | 0x5000, 0xFF, ALL_PALETTES, ALL_PALETTES)
 
 /* Sets up BG1-BG3 for the map's layers, with the priorities the area asks for: 512x256 text BGs with their
  * tilemaps in the first 0x3000 bytes of VRAM and their tiles behind those. */

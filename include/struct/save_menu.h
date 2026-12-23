@@ -68,7 +68,7 @@ struct SaveMenu
     u8 nameWritten; /* the writer is at the end of the name */
     u8 nameStep; /* enum SaveNameStep, 0: nothing to do */
     u8 fillerB9;
-    u16 nextBlock; /* EEPROM block to write next, 0xFFFF: a write failed */
+    u16 nextBlock; /* EEPROM block to write next, or SAVE_BLOCK_FAILED */
     u16 textPos; /* characters of the text while saving printed so far, 0: a new text */
     vu16 win0H; /* set at the next redraw, unless 0 */
     u16 maps

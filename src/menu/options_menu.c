@@ -259,10 +259,10 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
     }
     if (mode == 1)
     {
-        BG_PALETTE(0)[0] = 0x7FFF;
+        BG_PALETTE(0)[0] = RGB_WHITE;
     }
-    gSys.objPalDirty = 0xFFFF;
-    gSys.bgPalDirty = 0xFFFF;
+    gSys.objPalDirty = ALL_PALETTES;
+    gSys.bgPalDirty = ALL_PALETTES;
     menu->printerCode = NEW(heap_new_array(GLYPH_ROUTINES_SIZE, 0, gHeapTagPrinterCode, 1));
     text_printer_init(menu->printerCode, gFonts);
     menu->printer = NEW(heap_new(sizeof(struct TextPrinter), 0, gHeapTagPrinter, 1));

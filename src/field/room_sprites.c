@@ -118,7 +118,7 @@ void room_step_battle_star(struct Room *room)
             task_remove(room->entryTask, 3);
         }
         room->entryTask = NULL;
-        room_keep_palettes(room, 0xFFFF, 0xFFFF);
+        room_keep_palettes(room, ALL_PALETTES, ALL_PALETTES);
         set_vblank_handler(NULL, 0);
         DmaStop(0);
         room->gfxState++;

@@ -589,10 +589,10 @@ void menu_palette_give_back(void)
     {
         gWorld->brosFlags.refreshPalette = 0;
         i = 13;
-        while (gModelCtx->palSlots[i] != 0xFFFF)
+        while (gModelCtx->palSlots[i] != OBJ_SLOT_FREE)
         {
             i -= 1;
-            if (gModelCtx->palSlots[i] == 0xFFFF || i == 0)
+            if (gModelCtx->palSlots[i] == OBJ_SLOT_FREE || i == 0)
                 break;
         }
         if (i >= 1 && i <= 12)
@@ -622,7 +622,7 @@ void menu_palette_give_back(void)
 void menu_palette_borrow(void)
 {
     MEM_COPY(OBJ_PALETTE(13), gWorkBuf->savedPalettes[13], 0x20);
-    gModelCtx->palSlots[13] = 0xFFFF;
+    gModelCtx->palSlots[13] = OBJ_SLOT_FREE;
     gWorld->brosFlags.refreshPalette = 1;
 }
 

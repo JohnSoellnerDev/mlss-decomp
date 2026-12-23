@@ -112,7 +112,7 @@ void ring_test_load_bg(struct RingTest *scene)
     REG_BUF_BG1CNT = BGCNT_SCREENBASE(23) | BGCNT_PRIORITY(1);
     REG_BUF_BG3CNT = BGCNT_SCREENBASE(29) | BGCNT_PRIORITY(2);
     REG_BUF_DISPCNT |= DISPCNT_BG1_ON | DISPCNT_BG3_ON;
-    gSys.bgPalDirty |= 0x7FFF;
+    gSys.bgPalDirty |= BG_PALETTES_BUT_TEXT;
 }
 
 bool ring_test_obj_in_view(struct RingTest *scene, struct RingTestObj *child)

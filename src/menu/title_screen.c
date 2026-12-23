@@ -338,8 +338,8 @@ struct TitleScreen *title_init(struct TitleScreen *title, u32 prio, const u8 *ta
         palette = gTitlePaletteGbPlayer;
     CpuFastCopy(palette, BG_PALETTE(0), 0x1C0);
     BG_PALETTE(0)[0] = RGB_WHITE;
-    gSys.bgPalDirty = 0xFFFF;
-    gSys.objPalDirty = 0xFFFF;
+    gSys.bgPalDirty = ALL_PALETTES;
+    gSys.objPalDirty = ALL_PALETTES;
     set_irq_callback(IRQ_SLOT_VBLANK, title_irq_vblank);
     music_play(0, SONG_TITLE, -1);
     if (mode == 0)

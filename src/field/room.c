@@ -856,7 +856,7 @@ void room_step(struct Room *room)
         gRunningScreen = SCREEN_ROOM;
         break;
     case ROOM_FADE_IN:
-        room_start_fade(room, FADE_IN, 8, 0, 0xFFFF, 0xFFFF);
+        room_start_fade(room, FADE_IN, 8, RGB_BLACK, ALL_PALETTES, ALL_PALETTES);
         task_resume(&room->script->base->task);
         task_resume(&room->sideScript->base->task);
         if (room->scrollsBack)

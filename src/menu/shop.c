@@ -525,7 +525,7 @@ void shop_menu_step(struct ShopMenu *menu)
         else
             menu->packed = menu_gfx_get(MENU_GFX_SHOP_PALETTES_GBPLAYER, &len);
         CpuCopy32(menu->packed, BG_PALETTE(0), len);
-        gSys.bgPalDirty = 0xFFFF;
+        gSys.bgPalDirty = ALL_PALETTES;
         REG_BUF_BG0VOFS = REG_BUF_BG1HOFS = 0;
         REG_BUF_BG1VOFS = REG_BUF_BG2HOFS = 0;
         REG_BUF_BG2VOFS = REG_BUF_BG3HOFS = 0;
