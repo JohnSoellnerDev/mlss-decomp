@@ -329,7 +329,7 @@ void mb_fly_enter_pipe(struct MbActor *actor)
 
     if (actor->shakeX == 0 && (x == 48 || x == 208))
     {
-        mb_activate_mover(actor);
+        mb_pipe_open_lower(actor);
         actor->shakeX = 1;
     }
     if (mb_actor_rise_step(actor) == 1)

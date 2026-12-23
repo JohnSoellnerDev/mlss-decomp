@@ -18,6 +18,7 @@
 08F59734 08F5B61C mario_bros/link_menu
 08F5F800 08F5FC44 mario_bros/egg
 08F5FC44 08F60638 mario_bros/fighter_fly
+08F65D78 08F66140 mario_bros/pipe
 08F6D160 08F6DD7C mario_bros/m4a_1
 08F6DD7C 08F6F314 mario_bros/m4a
 08F6F314 08F6F35C mario_bros/libagbsyscall

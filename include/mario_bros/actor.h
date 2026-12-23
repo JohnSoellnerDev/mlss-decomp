@@ -49,7 +49,7 @@ struct MbActor
     /* 05 */ u8 unk5;
     /* 06 */ u16 tile; /* 0: not drawn */
     /* 08 */ u8 priority : 2;
-    /* 08 */ u8 goesRight : 1;
+    /* 08 */ u8 goesRight : 1; /* a pipe: the one on the right side */
     /* 08 */ u8 onBack : 1; /* a player can kick it off the field */
     /* 08 */ u8 objMode : 2;
     /* 08 */ u8 unk8_6 : 1;

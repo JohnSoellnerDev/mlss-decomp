@@ -495,14 +495,14 @@
 08F65B9C mb_mover_draw_item thumb
 08F65BE4 mb_mover_spawn_effect thumb
 08F65C5C mb_mover_effect_anim thumb
-08F65D78 mb_mover_paint_inactive thumb
-08F65E0C mb_mover_paint_active thumb
-08F65EA0 mb_mover_claim_slot thumb
-08F65F94 mb_activate_mover thumb
-08F6605C mb_mover_frame_tick thumb
-08F6609C mb_mover_cycle_tick thumb
-08F660E4 mb_mover_bump_timer thumb
-08F66108 mb_run_mover_state thumb
+08F65D78 mb_pipe_draw_upper thumb
+08F65E0C mb_pipe_draw_lower thumb
+08F65EA0 mb_pipe_open_upper thumb
+08F65F94 mb_pipe_open_lower thumb
+08F6605C mb_pipe_wait thumb
+08F6609C mb_pipe_bulge thumb
+08F660E4 mb_pipe_rest thumb
+08F66108 mb_pipe_update thumb
 08F66140 mb_load_palette_bank thumb
 08F66198 mb_init_figures thumb
 08F66324 mb_free_figure_blocks thumb
@@ -1006,11 +1006,11 @@
 08FA0EA0 gEffectSteps data size=5
 08FA0EA6 gEffectFrames data size=A
 08FA0EB0 gEffectInit data size=C
-08FA0EBC gMoverIdleTiles data size=60
-08FA0F1C gMoverIdleTileTable data size=10
-08FA0F2C gMoverActiveTiles data size=60
-08FA0F8C gMoverActiveTileTable data size=10
-08FA0F9C gMoverStateJumpTable data size=C
+08FA0EBC gUpperPipeTiles data size=60
+08FA0F1C gUpperPipeImages data size=10
+08FA0F2C gLowerPipeTiles data size=60
+08FA0F8C gLowerPipeImages data size=10
+08FA0F9C gPipeStateTable data size=C
 08FA0FA8 gFigureBlockTemplate data size=64
 08FA100C gFigurePosePartTableB data size=78
 08FA1084 gFigurePosePartTableA data size=78
