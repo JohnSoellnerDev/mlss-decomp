@@ -659,7 +659,6 @@ void cart_game_load_level(struct CartGame *game)
     s32 objIndex;
     const struct CartSpawn *spawn;
     struct DialogWindow **window;
-    u16 soundId;
 
     if (game->level == 0)
         game->flags &= 4;
@@ -710,9 +709,7 @@ void cart_game_load_level(struct CartGame *game)
     {
         *window =
             dialog_init(heap_new(sizeof(struct DialogWindow), 0, gHeapTagWindowObj, 0), 0, 2, 0x1C, 0xD);
-        soundId = 0x6F;
-
-        (*window)->soundId = soundId;
+        window_set_sound(*window, SOUND_CART_WINDOW);
     }
     else
     {

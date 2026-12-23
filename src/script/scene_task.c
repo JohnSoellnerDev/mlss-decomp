@@ -152,7 +152,7 @@ void battle_script_update(struct BattleScript *script)
     script->state->flagsToClear = 0;
 }
 
-/* Runs script pc in the thread of part `slot`. What the thread was doing is kept and goes on afterwards *
+/* Runs script pc in the thread of part `slot`. What the thread was doing is kept and goes on afterwards
  * (battle_script_next_command). */
 void battle_script_interrupt_part(struct BattleScript *script, u8 slot, u32 pc)
 {
