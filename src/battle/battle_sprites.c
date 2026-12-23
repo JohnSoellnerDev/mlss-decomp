@@ -1257,6 +1257,20 @@ void oam_rows_draw(union OamCursor *cursor, u32 count, s32 x, s32 y, u32 zBits, 
     }
 }
 
+/* Puts one piece of a shadow at (x, y) into the list `out` and goes on to the next one: a piece is five numbers,
+ * y, the rest of attribute 0, x, the rest of attribute 1, attribute 2. */
+#define SHADOW_PIECE_PUT(out, piece, x, y)   \
+    {                                        \
+        u16 place = OAM_Y((piece)[0] + (y)); \
+                                             \
+        (out)[0] = place | (piece)[1];       \
+        place = OAM_X((piece)[2] + (x));     \
+        (out)[1] = place | (piece)[3];       \
+        (out)[2] = (piece)[4];               \
+        (out) += 4;                          \
+        (piece) += 5;                        \
+    }
+
 /* Draws the shadows of the battlers on the ground. The higher one is, the smaller is its shadow. Returns
  * the next free OAM entry. */
 u16 *shadows_draw(u16 *oam)
@@ -1275,7 +1289,6 @@ u16 *shadows_draw(u16 *oam)
     s32 entryZ;
     s32 scale;
     s32 quadCount;
-    u16 lowBits;
     u8 noScale;
     s32 offX;
     s32 offY;
@@ -1314,13 +1327,7 @@ u16 *shadows_draw(u16 *oam)
                 left = *src++;
                 for (left--; left != -1; left--)
                 {
-                    lowBits = OAM_Y(src[0] + screenY);
-                    out[0] = lowBits | src[1];
-                    lowBits = OAM_X(src[2] + screenX);
-                    out[1] = lowBits | src[3];
-                    out[2] = src[4];
-                    out += 4;
-                    src += 5;
+                    SHADOW_PIECE_PUT(out, src, screenX, screenY);
                 }
             }
             continue;
@@ -1340,13 +1347,7 @@ u16 *shadows_draw(u16 *oam)
         {
             for (quadCount--; quadCount != -1; quadCount--)
             {
-                lowBits = (frame[0] + entryY) & 0xFF;
-                out[0] = lowBits | frame[1];
-                lowBits = OAM_X(frame[2] + entryX);
-                out[1] = lowBits | frame[3];
-                out[2] = frame[4];
-                out += 4;
-                frame += 5;
+                SHADOW_PIECE_PUT(out, frame, entryX, entryY);
             }
             continue;
         }
@@ -1360,10 +1361,8 @@ u16 *shadows_draw(u16 *oam)
         affine->pd = scale;
         if (quadCount == 1)
         {
-            lowBits = (frame[0] + entryY) & 0xFF;
-            out[0] = lowBits | frame[1] | OAM_AFFINE_ON;
-            lowBits = OAM_X(frame[2] + entryX);
-            out[1] = lowBits | frame[3] | (level << 9);
+            out[0] = OAM_Y(frame[0] + entryY) | frame[1] | OAM_AFFINE_ON;
+            out[1] = OAM_X(frame[2] + entryX) | frame[3] | (level << 9);
             out[2] = frame[4];
             out += 4;
         }
@@ -1371,14 +1370,14 @@ u16 *shadows_draw(u16 *oam)
         {
             for (quadCount--; quadCount != -1; quadCount--)
             {
-                offX = (s16)frame[0];
-                offY = (s16)frame[2];
-                if (offX != 0)
-                    offX = DIV(offX << 8, scale);
+                offY = (s16)frame[0];
+                offX = (s16)frame[2];
                 if (offY != 0)
                     offY = DIV(offY << 8, scale);
-                out[0] = ((entryY + offX) & 0xFF) | frame[1] | OAM_AFFINE_ON;
-                out[1] = OAM_X(entryX + offY) | frame[3] | (level << 9);
+                if (offX != 0)
+                    offX = DIV(offX << 8, scale);
+                out[0] = ((entryY + offY) & 0xFF) | frame[1] | OAM_AFFINE_ON;
+                out[1] = OAM_X(entryX + offX) | frame[3] | (level << 9);
                 out[2] = frame[4];
                 out += 4;
                 frame += 5;
