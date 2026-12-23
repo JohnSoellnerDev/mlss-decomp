@@ -3,6 +3,9 @@
 
 #include "global.h"
 
+struct MbActor;
+struct MbPlayer;
+
 /* What mb_add_score adds: index into gScorePointsTable */
 enum MbPoints
 {
@@ -19,5 +22,13 @@ enum MbPoints
 
 void mb_slot_reset_all(void);
 void mb_add_score(u8 player, u8 points);
+u16 mb_slot_alloc(u16 kind, s32 x, s32 y);
+void mb_slot_reset_one(struct MbActor *actor);
+u8 mb_actor_slide_y(struct MbActor *actor, s16 x, s32 y, u8 kind);
+void mb_obj_integrate(struct MbActor *actor);
+struct MbPlayer *mb_rec_hit_test(struct MbActor *actor);
+u8 mb_slot_kind_at(s16 x, s16 y);
+void mb_effect_pool_init(void);
+void mb_effect_update_all(void);
 
 #endif /* GUARD_MARIO_BROS_ACTOR_SLOTS_H */

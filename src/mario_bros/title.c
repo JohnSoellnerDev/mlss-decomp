@@ -660,11 +660,11 @@ void mb_title_free_memory(void)
             mb_heap_free(&gMb.heap, gMb.game->tileKindAt);
             gMb.game->tileKindAt = NULL;
         }
-        if (gMb.game->moveActor != NULL)
+        if (gMb.game->findOverlap != NULL)
         {
-            gMb.game->moveActor = (void *)((u32)gMb.game->moveActor - 1);
-            mb_heap_free(&gMb.heap, gMb.game->moveActor);
-            gMb.game->moveActor = NULL;
+            gMb.game->findOverlap = (void *)((u32)gMb.game->findOverlap - 1);
+            mb_heap_free(&gMb.heap, gMb.game->findOverlap);
+            gMb.game->findOverlap = NULL;
         }
         if (gMb.game->stageTitle != NULL)
         {

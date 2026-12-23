@@ -6,34 +6,62 @@
 struct MbActor;
 struct MbPlayer;
 
+/* MbActor.kind and gMb.actorKinds: index + 1 into gMoverDrawTable */
+enum MbActorKind
+{
+    ACTOR_NONE = 0,
+    ACTOR_KOOPA = 1, /* battle; a hit from below leaves its shell */
+    ACTOR_SIDESTEPPER = 2,
+    ACTOR_FIGHTER_FLY = 3,
+    ACTOR_BOWSER = 4, /* battle */
+    ACTOR_SHELL = 5,
+    ACTOR_SPINY = 6,
+    ACTOR_COIN = 7,
+    ACTOR_TRASH_CAN = 8,
+    ACTOR_FREEZIE = 9,
+    ACTOR_BUMPED_FLOOR = 10, /* the piece of a floor that a player hits from below */
+    ACTOR_FIREBALL = 11,
+    ACTOR_PIPE = 12, /* the mouth of a pipe, moves while somebody goes through */
+    ACTOR_POW = 13,
+    ACTOR_FISH_BONE = 14,
+    ACTOR_EGG = 15,
+    ACTOR_HEART = 16,
+    ACTOR_STAR = 17,
+    ACTOR_FLAME = 18, /* of Bowser */
+    ACTOR_ICICLE = 19
+};
+
 typedef void MbActorFn(struct MbActor *actor);
 
 /* The variables that only one kind of actor needs, a heap block of its own */
-struct MbActorWork
+struct MbEggWork
 {
-    /* 00 */ union
-    {
-        u8 kind;
-        struct MbPlayer *player;
-    } u;
-
-    /* 04 */ u32 unk4;
-    /* 08 */ u32 unk8;
-    /* 0C */ u16 unkC;
-    /* 10 */ u16 unk10;
+    s32 fade; /* of the broken egg, 24.8: it blinks at every full step */
+    struct MbPlayer *player; /* who carries it or has thrown it */
 };
 
 /* An enemy, a coin or another thing that moves over the playing field (gMb.actors) */
 struct MbActor
 {
-    /* 00 */ u16 kind; /* the same as in gMb.actorKinds */
+    /* 00 */ u16 kind; /* enum MbActorKind, the same as in gMb.actorKinds */
     /* 02 */ u16 index; /* into gMb.actors */
     /* 04 */ u8 state;
     /* 05 */ u8 unk5;
-    /* 06 */ u16 tile;
-    /* 08 */ u8 flags8;
-    /* 09 */ u8 flags9;
-    /* 0A */ u8 flagsA;
+    /* 06 */ u16 tile; /* 0: not drawn */
+    /* 08 */ u8 priority : 2;
+    /* 08 */ u8 goesRight : 1;
+    /* 08 */ u8 onBack : 1; /* a player can kick it off the field */
+    /* 08 */ u8 objMode : 2;
+    /* 08 */ u8 unk8_6 : 1;
+    /* 08 */ u8 fromRight : 1; /* came out of the right pipe */
+    /* 09 */ u8 anger : 3; /* faster and in another colour after every rest on its back */
+    /* 09 */ u8 unk9_3 : 1;
+    /* 09 */ u8 unk9_4 : 4;
+    /* 0A */ u8 hFlip : 1;
+    /* 0A */ u8 vFlip : 1;
+    /* 0A */ u8 inAir : 1;
+    /* 0A */ u8 palette : 4;
+    /* 0A */ u8 untouchable : 1;
     /* 0B */ u8 frameTimer;
     /* 0C */ u8 frame;
     /* 10 */ s32 x; /* 24.8 */
@@ -45,14 +73,18 @@ struct MbActor
     /* 22 */ u8 boxW;
     /* 23 */ u8 boxH;
     /* 24 */ u16 timer;
-    /* 26 */ u8 counter;
-    /* 27 */ u8 nextState;
-    /* 28 */ u8 unk28;
-    /* 29 */ s8 unk29;
-    /* 2C */ MbActorFn *update;
-    /* 30 */ MbActorFn *onHit;
-    /* 34 */ MbActorFn *onTick;
-    /* 38 */ struct MbActorWork *work;
+    /* 26 */ u8 edgeTimer; /* frames that it is hidden on the way from one side of the field to the other */
+    /* 27 */ u8 tauntState; /* after it has caught a player */
+    /* 28 */ u8 kickedState;
+    /* 29 */ s8 shakeX; /* pixels, only for drawing */
+    /* 2C */ MbActorFn *onBump; /* a player has hit the floor below it */
+    /* 30 */ MbActorFn *onPow; /* the POW block shakes the field */
+    /* 34 */ MbActorFn *onLastOne; /* the other enemies are gone */
+    /* 38 */ union
+    {
+        void *any;
+        struct MbEggWork *egg;
+    } work;
 };
 
 #endif /* GUARD_MARIO_BROS_ACTOR_H */

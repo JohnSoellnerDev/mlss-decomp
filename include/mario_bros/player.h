@@ -38,9 +38,9 @@ struct MbPlayer
     /* 24 */ s32 unk24;
     /* 28 */ s32 unk28;
     /* 2C */ s32 unk2C;
-    /* 30 */ u8 boxW; /* half size and middle of its touch box */
+    /* 30 */ u8 boxX; /* its touch box: the middle relative to the position and the half size */
     /* 31 */ u8 boxY;
-    /* 32 */ u8 sideW;
+    /* 32 */ u8 boxW;
     /* 33 */ u8 boxH;
     /* 34 */ u8 place;
     /* 36 */ u16 overTimer; /* frames since his last life was lost */

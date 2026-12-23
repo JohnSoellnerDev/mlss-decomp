@@ -32,14 +32,10 @@ extern const u8 *const gSceneLayouts[]; /* pairs of a cell and its count, LAYOUT
 #define LAYOUT_NEXT_BLOCK 0xC7 /* the next 32 x 32 cells */
 #define LAYOUT_END 0xC8
 
-/* Cells of the playing field */
-#define CELL_POW_FIRST 0xAD /* the four cells of the POW block */
-#define CELL_POW_LAST 0xB0
-
 /* The playing field */
 struct MbField
 {
-    /* 00 */ u8 *cells; /* what is where: mb_cell_get */
+    /* 00 */ u8 *cells; /* enum MbCell: mb_cell_get */
     /* 04 */ u16 unk4;
     /* 08 */ u32 unk8;
     /* 0C */ u32 unkC;

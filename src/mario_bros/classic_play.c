@@ -5,7 +5,7 @@
 #include "mario_bros/battle_draw.h"
 #include "mario_bros/cell_grid.h"
 #include "mario_bros/classic.h"
-#include "mario_bros/enemy.h"
+#include "mario_bros/actor_slots.h"
 #include "mario_bros/link.h"
 #include "mario_bros/m4a.h"
 #include "mario_bros/main.h"
@@ -150,7 +150,7 @@ void mb_classic_load(void)
             u8 count;
 
             /* The POW block stays as it was, only some stages bring a new one. */
-            if (cell >= CELL_POW_FIRST && cell <= CELL_POW_LAST && gMb.game->sceneNumber != 0 &&
+            if (cell >= CELL_POW && cell <= CELL_POW + 3 && gMb.game->sceneNumber != 0 &&
                 gMb.game->sceneNumber != 3 && gMb.game->sceneNumber != 8 && gMb.game->sceneNumber != 15 &&
                 gMb.game->sceneNumber != 22)
                 cell = cells[block + place];

@@ -5,6 +5,7 @@
 
 struct MbPlayer;
 struct MbSprite;
+struct MbActor;
 struct MbBattleResult;
 struct MbStageTitle;
 
@@ -54,8 +55,8 @@ struct MbGame
     /* 4C */ u8 wallTimer;
     /* 50 */ struct MbStageTitle *stageTitle;
     /* 54 */ struct MbBattleResult *result; /* only between two rounds of a battle */
-    /* 58 */ void (*moveActor)(void);
-    /* 5C */ u8 (*tileKindAt)(s32 x, s32 y);
+    /* 58 */ u8 (*findOverlap)(struct MbActor *actor);
+    /* 5C */ u8 (*tileKindAt)(s16 x, s16 y);
     /* 60 */ void (*unk60)(void);
     /* 64 */ void (*drawSprite)(struct MbSprite *sprite);
     /* 68 */ void (*drawPlayer)(struct MbPlayer *player);

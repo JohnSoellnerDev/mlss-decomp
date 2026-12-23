@@ -5,7 +5,7 @@
 #include "mario_bros/main.h"
 #include "agb/libagbsyscall.h"
 #include "mario_bros/m4a.h"
-#include "mario_bros/enemy.h"
+#include "mario_bros/actor_slots.h"
 #include "mario_bros/panel_draw.h"
 #include "mario_bros/player_draw.h"
 #include "mario_bros/battle_draw.h"

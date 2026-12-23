@@ -9,6 +9,31 @@
 /* gMb.scene->field.cells: a byte for every 8 x 8 pixels, 0 is air */
 #define CELL_COLUMNS 64
 
+enum MbCell
+{
+    CELL_AIR = 0,
+    CELL_BUMP_LEFT = 0x17, /* a floor that is pushed up by a hit from below: two cells each */
+    CELL_BUMP_MIDDLE = 0x19,
+    CELL_BUMP_RIGHT = 0x1B,
+    CELL_BACKGROUND = 0x1D, /* to 0xAC: pipes and pictures, not solid */
+    CELL_BACKGROUND_LAST = 0xAC,
+    CELL_POW = 0xAD, /* the POW block: two cells for the upper half and two for the lower half */
+    CELL_POW_HIT_ONCE = 0xB1,
+    CELL_POW_HIT_TWICE = 0xB5,
+    CELL_SOLID_LAST = 0xBE
+};
+
+#define CELL_IS_BUMP(cell) ((cell) >= CELL_BUMP_LEFT && (cell) <= CELL_BUMP_RIGHT + 1)
+#define CELL_IS_BACKGROUND(cell) ((cell) >= CELL_BACKGROUND && (cell) <= CELL_BACKGROUND_LAST)
+#define CELL_IS_POW(cell) ((cell) >= CELL_POW && (cell) <= CELL_POW_HIT_TWICE + 3)
+/* The lower half of the POW block, on which nobody stands */
+#define CELL_IS_POW_BOTTOM(cell)                                                              \
+    (((cell) >= CELL_POW + 2 && (cell) <= CELL_POW + 3) || (cell) == CELL_POW_HIT_ONCE + 2 || \
+     (cell) == CELL_POW_HIT_ONCE + 3 || (cell) == CELL_POW_HIT_TWICE + 2 ||                   \
+     (cell) == CELL_POW_HIT_TWICE + 3)
+/* For a cell that is neither air nor background: does it carry somebody? */
+#define CELL_CARRIES(cell) (CELL_IS_POW(cell) ? !CELL_IS_POW_BOTTOM(cell) : (cell) <= CELL_SOLID_LAST)
+
 /* A second form of the grid with rows of 32 */
 #define CELL32_COLUMNS 32
 
