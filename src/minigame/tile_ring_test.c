@@ -99,7 +99,7 @@ struct RingTest *ring_test_init(struct RingTest *scene, u8 prio, const u8 *tag)
 
 void ring_test_load_bg(struct RingTest *scene)
 {
-    const u8 *packed = gCartTilesPack + 0x81F4;
+    const u8 *packed = CART_BG_TILES;
     u8 *tiles = heap_new_array(read_packed_length(packed), 1, gHeapTagRingTestBg, 0);
 
     gRamDecompressRoutine(packed, tiles);

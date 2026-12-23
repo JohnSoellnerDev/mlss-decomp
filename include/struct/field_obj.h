@@ -482,7 +482,7 @@ struct FieldObjBlock
 {
     /* 0x33C */
     u8 hittable : 1;
-    u8 unk33C_1 : 1; /* only cleared */
+    u8 unusedFlag : 1; /* only cleared */
     u8 fromMap : 1; /* made from an entry of the room's block table */
     u32 look : 3; /* its sprite and animation: row of gSpriteSelectAnimTable */
     u16 drop : 4; /* what its drop looks like (drop_roll bits 0-3) */

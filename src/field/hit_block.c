@@ -58,7 +58,7 @@ struct FieldObj *block_init(struct FieldObj *block, u32 def, u32 index)
     block->klass = &gBlockClass;
     block->u.block.hittable = 1;
     block->u.block.look = 0;
-    block->u.block.unk33C_1 = 0;
+    block->u.block.unusedFlag = 0;
     block->u.block.fromMap = 0;
     block->u.block.drop = 0;
     block_reset_hits(block);
@@ -127,7 +127,7 @@ struct FieldObj *block_init_from_map(struct FieldObj *block, u8 *entry, u16 bloc
     {
         block->u.block.hittable = 0;
     }
-    block->u.block.unk33C_1 = 0;
+    block->u.block.unusedFlag = 0;
     block->u.block.fromMap = 1;
     block->u.block.drop = 0;
     block_reset_hits(block);

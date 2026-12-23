@@ -171,6 +171,7 @@ static inline void black_out(void)
 }
 
 extern const u8 gCartTilesPack[];
+#define CART_BG_TILES (gCartTilesPack + 0x81F4) /* packed: the tiles of the mine, 0x8000 bytes */
 extern const u8 gCartLevel0MapA[]; /* packed map of the first level: Mario's ground */
 extern const u8 gCartLevel0MapB[]; /* Luigi's ground */
 extern const u16 gCartPalette[];

@@ -212,7 +212,7 @@ struct CartGame *cart_game_init(struct CartGame *game, u8 kind, const u8 *tag)
     REG_BUF_BG2CNT = BGCNT_PRIORITY(1) | BGCNT_SCREENBASE(24) | BGCNT_TXT512x256;
     REG_BUF_BG3CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(29);
 
-    packedGfx = gCartTilesPack + 0x81F4;
+    packedGfx = CART_BG_TILES;
     unpacked = heap_new_array(read_packed_length(packedGfx), 1, gHeapTagCartUnpack, 0);
     gRamDecompressRoutine(packedGfx, unpacked);
     CpuFastCopy(unpacked, (void *)VRAM, 0x8000);

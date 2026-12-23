@@ -295,7 +295,7 @@ extern const u8 gHeapTagStacheFade[];
 struct StacheBarEnd
 {
     struct MiniObj base;
-    s32 unk6C; /* only cleared */
+    s32 unused; /* only cleared */
     s32 speed; /* added to the height each frame */
     s32 x;
     s32 y; /* bounces (at half the speed) between BAR_TOP and BAR_BOTTOM */
@@ -349,7 +349,7 @@ struct StacheMouth
     struct MiniObj *lower;
     struct MiniObj *eyes;
     s32 state;    /* enum StacheMouthState */
-    s32 unk7C;    /* only cleared */
+    s32 unused;    /* only cleared */
     s32 ySpeed;   /* turns round at MOUTH_TOP and MOUTH_BOTTOM */
     s32 upperGap; /* from the middle to the upper lip */
     s32 lowerGap; /* and to the lower one */
@@ -653,7 +653,7 @@ static inline struct StacheBarEnd *bar_end_init(struct StacheBarEnd *end, u32 an
     end->base.vtable = gClassStacheBarEnd;
     mini_obj_create_sprite(&end->base, 4, SPRITE_STACHE_GAME, 0, anim, 2);
     end->speed = 0;
-    end->unk6C = 0;
+    end->unused = 0;
     end->x = x;
     end->y = BAR_BOTTOM;
     return end;
@@ -759,7 +759,7 @@ struct StacheMouth *stache_mouth_init(struct StacheMouth *mouth, struct MiniObjL
     }
     mouth->base.pos.x = x;
     mouth->base.pos.y = y;
-    mouth->unk7C = 0;
+    mouth->unused = 0;
     mouth->ySpeed = yStep;
     mouth->upperGap = 0;
     mouth->lowerGap = 0;
@@ -1798,7 +1798,7 @@ struct StacheBarEnd *stache_bar_end_init(struct StacheBarEnd *end, u32 anim, u32
     end->base.vtable = gClassStacheBarEnd;
     mini_obj_create_sprite(&end->base, 4, SPRITE_STACHE_GAME, 0, anim, 2);
     end->speed = 0;
-    end->unk6C = 0;
+    end->unused = 0;
     end->x = x;
     end->y = BAR_BOTTOM;
     return end;
