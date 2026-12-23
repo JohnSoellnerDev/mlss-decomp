@@ -57,13 +57,17 @@ struct CellTable
 
 #define ANIM_SET_CELLS(set) ((const struct CellTable *)((const u8 *)(set) - READ_U16((set)->cellsOffset)))
 
+/* The data of an animation and of a cell */
+#define ANIM_SET_ANIM(set, id) ((u8 *)(set) + READ_U16(*((set)->anims + (id))))
+#define CELL_DATA(table, cell) ((u8 *)(table) + READ_U16(*((table)->cells + (cell))))
+
 /* How some parts of a cell are turned */
 struct CellAffine
 {
     u8 rotation[2];
     u8 scaleX[2];
     u8 scaleY[2];
-};
+} __attribute__((packed));
 
 extern const u32 gSpriteTables[]; /* addresses of the banks' sprite tables */
 #define SPRITE_ENTRY(bank, index) ((const struct SpriteEntry *)(gSpriteTables[bank] + ((index) << 2)))

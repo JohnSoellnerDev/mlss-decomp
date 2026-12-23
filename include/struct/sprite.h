@@ -34,6 +34,8 @@ struct SpriteFlip
 } __attribute__((packed));
 
 #define SPRITE_FLIP(sprite) ((struct SpriteFlip *)&(sprite)->oam)
+
+/* The OBJ mode, mosaic and colour bits of Sprite.oam, where attribute 0 has them */
 #define OAM_ATTR0_BITS(sprite) (*(u16 *)&(sprite)->oam & 0x3C00)
 
 enum AnimEnd
@@ -94,6 +96,8 @@ struct Sprite;
 /* Called by sprite_step_anim at the end of an animation, or every step (Sprite.gfx.callAlways) */
 typedef void (*SpriteCallback)(struct Sprite *sprite, s32 arg);
 
+#define TILE_MAP_FILLED 1 /* the first byte of Sprite.tileMap once it is made */
+
 /* A sprite (made by sprite_new, listed in gObjLists): its screen position and affine values, tiles and
  * palette slots, animation, OAM nodes and list links. Scales are 8.8 fixed point, 0x100 = normal size. */
 struct Sprite
@@ -134,7 +138,7 @@ struct Sprite
     const struct AnimSet *animSet;
     u8 *animData; /* the current animation (see ANIM_FRAME) */
     u8 *cellData; /* the parts of the current cell */
-    u8 *tileMap; /* where each cell's tiles went (sprite_make_tile_map): 1 once it is filled */
+    u8 *tileMap; /* where each cell's tiles went (sprite_make_tile_map), after TILE_MAP_FILLED */
     struct UnpackJob *tileJob; /* the unpacking of packedTiles to tiles */
     u8 *tiles;
     const u8 *packedTiles; /* NULL once they are unpacked */
