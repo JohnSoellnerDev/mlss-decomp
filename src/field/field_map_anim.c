@@ -718,7 +718,6 @@ void field_map_set_metatiles(struct FieldMap *map, u16 first, u16 count, u16 *sr
 /* Copies the tiles of an animation's frame to VRAM. */
 void field_map_upload_tiles(struct FieldMap *unused, u16 vramTile, u8 tileCount, u16 frameIndex)
 {
-    const u8 *src = archive_entry(gMapAnimTiles, frameIndex);
-
-    dma_copy_or_queue(src, MAP_TILE_VRAM(vramTile), tileCount * TILE_SIZE_4BPP, 0x20, 0);
+    dma_copy_or_queue(archive_entry(gMapAnimTiles, frameIndex), MAP_TILE_VRAM(vramTile),
+                      tileCount * TILE_SIZE_4BPP, 0x20, 0);
 }

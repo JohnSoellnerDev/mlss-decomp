@@ -98,19 +98,15 @@ void text_layer_set_bg(struct TextLayer *layer, u8 bg, u8 palette, u16 *tileMap,
     const u8 *src;
 
     {
-        struct TextLayerState *obj = layer->state;
-
-        obj->bgCnt = (u16 *)&REG_BUF_BG0CNT + bg;
-        obj->bgHofs = (u16 *)&REG_BUF_BG0HOFS + bg * 2;
-        obj->bgVofs = (u16 *)&REG_BUF_BG0VOFS + bg * 2;
-        obj->bgLayer = bg;
+        layer->state->bgCnt = (u16 *)&REG_BUF_BG0CNT + bg;
+        layer->state->bgHofs = (u16 *)&REG_BUF_BG0HOFS + bg * 2;
+        layer->state->bgVofs = (u16 *)&REG_BUF_BG0VOFS + bg * 2;
+        layer->state->bgLayer = bg;
     }
     layer->state->palette = palette;
     {
-        struct TextLayerState *obj = layer->state;
-
-        obj->tileMap = tileMap;
-        obj->blankTile = blankTile;
+        layer->state->tileMap = tileMap;
+        layer->state->blankTile = blankTile;
     }
     {
         struct TextLayerState *obj = layer->state;
@@ -748,35 +744,36 @@ void text_box_close(struct TextLayer *layer, u16 index)
     }
 }
 
+static inline bool box_not_in_mask(u8 mask, s16 box)
+{
+    return !((mask >> box) & 1);
+}
+
 /* Copies the parts of the tile map under the boxes in mask to VRAM. */
 void text_layer_copy_maps(struct TextLayer *layer, u8 mask)
 {
     struct TextLayerState *state;
     struct TextBox *box;
-    u8 *vram;
+    u16 *vram;
     s16 i;
 
     if (mask != 0)
     {
         state = layer->state;
-        vram = (u8 *)(((*state->bgCnt & 0x1F00) << 3) + VRAM);
+        vram = BG_MAP((*state->bgCnt & 0x1F00) >> 8);
         for (i = 0, box = state->boxes; i < TEXT_BOX_COUNT; i++, box++)
         {
-            u8 deferred = ((mask >> i) ^ 1) & 1;
-
-            if (deferred == 0)
+            if (!box_not_in_mask(mask, i))
             {
                 u16 tileX = box->x >> 3;
                 u16 tileY = box->y >> 3;
+                u32 place = tileY * 32 + tileX; /* in the map, then in VRAM */
+                u16 *map = &layer->state->tileMap[place];
+                u16 *end = layer->state->tileMap + (box->height + tileY + 1) * 32 + (box->width + tileX + 2);
+                u32 size = (u32)end - (u32)map;
 
-                register u32 row asm("r0") = tileY << 5;
-                register u32 cell asm("r1") = row + tileX;
-                u8 **pmap = (u8 **)&layer->state->tileMap;
-                register u32 index asm("r5") = cell << 1;
-                u8 *dst = *pmap + index;
-                u32 size = *pmap + ((box->height + tileY + 1) << 6) + (((box->width + tileX) << 1) + 4) - dst;
-
-                dma_copy_or_queue(dst, vram + index, size, 0x20, deferred);
+                place = (u32)(vram + place);
+                dma_copy_or_queue(map, (void *)place, size, 0x20, 0);
             }
         }
     }

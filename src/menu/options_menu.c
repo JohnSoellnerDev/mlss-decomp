@@ -226,19 +226,17 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
         for (row = buf + 0xA0, count = 4; count != 0; count--, row += 0x60)
         {
             u16 *a;
-            u16 *b;
             s32 k;
 
             row[4] = 1;
             row[0x24] = 3;
             row[0x19] = 0x401;
             row[0x39] = 0x403;
-            b = row + 0x25;
             a = row + 5;
             for (k = 0; k < 20; k++)
             {
                 a[k] = 2;
-                b[k] = 0x11;
+                row[0x25 + k] = 0x11;
             }
         }
 

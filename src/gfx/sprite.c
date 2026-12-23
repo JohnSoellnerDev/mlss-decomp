@@ -876,9 +876,10 @@ struct OamNode *draw_parts_format0(struct OamNode *node, struct Sprite *obj, u8 
             }
             else
             {
-                s32 v = (part->attr1High & 0xC0) | ((part->attr1High & 0x10) ^ (obj->oam.flipX << 4));
-
-                oam->attr1 = ((v | ((part->attr1High & 0x20) ^ (obj->oam.flipY << 5))) << 8) | (dx & 0x1FF);
+                oam->attr1 = (((part->attr1High & 0xC0) | ((part->attr1High & 0x10) ^ (obj->oam.flipX << 4)) |
+                               ((part->attr1High & 0x20) ^ (obj->oam.flipY << 5)))
+                              << 8) |
+                             (dx & 0x1FF);
             }
 
             palette = part->attr2High >> 4;

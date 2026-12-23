@@ -585,7 +585,6 @@ void level_up_count_stats(struct TaskNode *owner)
     u32 row;
     u32 next;
     u16 timer;
-    s16 signedTimer;
 
     i = 0;
     cell = &gStatBarPictureId;
@@ -601,8 +600,7 @@ void level_up_count_stats(struct TaskNode *owner)
         row = next;
     }
     timer = owner->timer;
-    signedTimer = owner->timer;
-    if (signedTimer <= 0x5B)
+    if (owner->timer <= 0x5B)
     {
         owner->timer = timer + 1;
         if (gSys.keys[1].pressed & A_BUTTON)
@@ -612,7 +610,7 @@ void level_up_count_stats(struct TaskNode *owner)
                                   BATTLE_PICTURE(gBattlePictureIds[PICTURE_STAT_BARS]), 0x8200);
         }
     }
-    else if (signedTimer == 0x5C)
+    else if (owner->timer == 0x5C)
     {
         sound_stop_song(SE_STATS_COUNT);
         if (gSys.keys[1].pressed & A_BUTTON)
@@ -621,7 +619,7 @@ void level_up_count_stats(struct TaskNode *owner)
             owner->timer++;
         }
     }
-    else if (signedTimer <= 0xA4)
+    else if (owner->timer <= 0xA4)
     {
         owner->timer = timer + 1;
         if (gSys.keys[1].pressed & A_BUTTON)

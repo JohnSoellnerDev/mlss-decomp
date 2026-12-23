@@ -285,13 +285,12 @@ s8 cmd_control_pair(struct ScriptTask *script, void *unused, u32 *args)
  * wait until that is over. */
 s8 cmd_pair_land_on_entry(struct ScriptTask *script, struct ScriptThread *thread, s32 *args)
 {
-    s32 cmd_word = *args;
-    s32 mode = (cmd_word >> 1) & 0xF;
+    s32 mode = (*args >> 1) & 0xF;
 
     switch (mode)
     {
     case 0:
-        switch (cmd_word & 1)
+        switch (*args & 1)
         {
         case 0:
             bros_spin_onto_peg(SCRIPT_ROOM(script));
@@ -307,7 +306,7 @@ s8 cmd_pair_land_on_entry(struct ScriptTask *script, struct ScriptThread *thread
         }
         break;
     case 1:
-        switch (mode & cmd_word)
+        switch (mode & *args)
         {
         case 0:
             bros_spin_into_whirl(SCRIPT_ROOM(script));

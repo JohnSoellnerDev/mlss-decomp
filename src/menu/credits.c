@@ -433,6 +433,9 @@ extern const u8 gCreditsFireworkBursts[]; /* the step of each animation in which
     if (credits->sprites[i]->anim == before && credits->sprites[i]->flags.animDone) \
     SPRITE_ANIM(i, number)
 
+/* The line of the names that is printed next */
+#define CREDITS_LINE(credits) gCreditsNames[(credits)->textLine]
+
 #define SE_FIREWORK_RISE 0xC6
 #define SE_FIREWORK_BURST 0xC7
 
@@ -725,10 +728,10 @@ void credits_step(struct Credits *credits)
                     break;
                 case CREDITS_COPY_BANK:
                 {
-                    u32 idx = credits->cue->a;
+                    u32 bank = credits->cue->a;
 
-                    dma_copy_or_queue(credits->banks[idx], (void *)(gCreditsBankTargets[idx] + VRAM), 0x1000,
-                                      0x20, 0);
+                    dma_copy_or_queue(credits->banks[bank], (void *)(gCreditsBankTargets[bank] + VRAM),
+                                      0x1000, 0x20, 0);
                     break;
                 }
                 case CREDITS_SHOW_BG:
@@ -914,31 +917,25 @@ void credits_step(struct Credits *credits)
     {
         if (credits->textWait == 0)
         {
-            u8 *p = gCreditsNames[credits->textLine];
-
             /* FF 01: stop for so many frames, FF 02: fade out in so many frames */
-            if (p[0] == 0xFF && p[1] != 0)
+            if (CREDITS_LINE(credits)[0] == 0xFF && CREDITS_LINE(credits)[1] != 0)
             {
-                switch (p[1])
+                switch (CREDITS_LINE(credits)[1])
                 {
                 case 1:
                     gCreditsTextStopped = 1;
-                    credits->textWait = p[2] | (p[3] << 8);
+                    credits->textWait = CREDITS_LINE(credits)[2] | (CREDITS_LINE(credits)[3] << 8);
                     break;
                 case 2:
-                {
-                    u8 *q;
-
                     credits->blend = CREDITS_BLEND_BG0_OUT;
-                    q = gCreditsNames[credits->textLine];
-                    credits->blendLeft = credits->blendFrames = q[2] | (q[3] << 8);
+                    credits->blendLeft = credits->blendFrames =
+                        CREDITS_LINE(credits)[2] | (CREDITS_LINE(credits)[3] << 8);
                     BLEND_FROM(1, 0, 0, 0, 0, 0);
                     gBgRequestPtr->effect = BLEND_ALPHA;
                     BLEND_WITH(0, 1, 1, 1, 1, 0);
                     gBgRequestPtr->eva = 0x10;
                     gBgRequestPtr->evb = 0;
                     break;
-                }
                 }
                 credits->textLine++;
             }

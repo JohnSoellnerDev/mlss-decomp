@@ -1602,14 +1602,10 @@ void hero_hurt_step(struct TaskNode *task)
 void enemy_hurt_wait(struct TaskNode *task)
 {
     struct Actor *obj = task->obj;
-    u16 timer = task->timer;
 
     if (task->timer > 0)
     {
-        s32 t = timer - 1;
-
-        task->timer = t;
-        if ((t << 16) == 0)
+        if (--task->timer == 0)
             obj->mode.hold = 0;
     }
     else if (obj->baseZ >= obj->posZ && obj->baseZ <= 0xC00)

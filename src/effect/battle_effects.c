@@ -1495,10 +1495,10 @@ void fx_picture_load_map(struct TaskNode *task)
     s32 i;
     u32 tile = gWorld->effectState.picture;
     u32 *src = picture_entry(gPictureOffsets[tile + 1]);
-    u32 *dst = (u32 *)0x0600F000;
+    u32 *map = BG_MAP(30);
 
     for (i = 0; i < 0x200; i++)
-        dst[i] = src[i] + 0x80008000;
+        map[i] = src[i] + 0x80008000;
     task->fn = NULL;
 }
 

@@ -294,9 +294,7 @@ void result_screen_wait_load(struct TaskNode *owner)
 
         if (busy == 0)
         {
-            void *obj = sprite_create(SPRITE_RESULT, 0, 0, 0);
-
-            sprite_set_anim(obj, 0, -1, NULL, 0);
+            sprite_set_anim(sprite_create(SPRITE_RESULT, 0, 0, 0), 0, -1, NULL, 0);
             battle_fade_hold();
             owner->fn = result_bros_walk_up;
         }

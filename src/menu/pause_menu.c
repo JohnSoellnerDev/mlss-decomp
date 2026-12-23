@@ -89,7 +89,6 @@ struct PauseMenu *pause_menu_init(struct PauseMenu *menu, u32 prio, const u8 *ta
 void pause_menu_destroy(struct PauseMenu *menu, u32 flags)
 {
     s32 j;
-    void **buf88;
     s32 i;
 
     menu->task.vtable = gPauseMenuClass;
@@ -107,7 +106,6 @@ void pause_menu_destroy(struct PauseMenu *menu, u32 flags)
     if (menu->script != NULL)
         menu_script_destroy(menu->script, 3);
     sprites_free();
-    buf88 = (void **)&menu->layers;
     for (j = 1; j >= 0; j--)
     {
         if (menu->labelGfx[j] != NULL)
@@ -115,8 +113,8 @@ void pause_menu_destroy(struct PauseMenu *menu, u32 flags)
     }
     if (menu->tweens != NULL)
         heap_delete_array(menu->tweens);
-    if (*buf88 != NULL)
-        heap_delete_array(*buf88);
+    if (menu->layers != NULL)
+        heap_delete_array(menu->layers);
     if (menu->lineTable != NULL)
         heap_delete_array(menu->lineTable);
     if (menu->textMap != NULL)

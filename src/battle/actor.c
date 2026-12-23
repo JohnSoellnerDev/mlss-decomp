@@ -217,7 +217,6 @@ void actor_walk_home_step(struct Actor *obj)
     s32 baseDx;
     s32 baseDy;
     s32 baseDh;
-    s32 nextDist2;
 
     obj->posX = obj->baseX + obj->u.dx;
     obj->posY = obj->baseY + obj->dy;
@@ -233,8 +232,8 @@ void actor_walk_home_step(struct Actor *obj)
     baseDx = (obj->baseX - targetX) / 16;
     baseDy = (obj->baseY - targetY) / 16;
     baseDh = (obj->baseZ - targetH) / 16;
-    nextDist2 = nextDx * nextDx + nextDy * nextDy + nextDh * nextDh;
-    if (nextDist2 >= baseDx * baseDx + baseDy * baseDy + baseDh * baseDh)
+    if (nextDx * nextDx + nextDy * nextDy + nextDh * nextDh >=
+        baseDx * baseDx + baseDy * baseDy + baseDh * baseDh)
     {
         obj->posX = targetX;
         obj->posY = part->homeY;

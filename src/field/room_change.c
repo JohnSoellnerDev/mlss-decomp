@@ -328,15 +328,14 @@ void room_open_shop(struct Room *obj)
 extern const u16 gBattleStartSounds[];
 
 /* A battle begins because `lead` met the enemy `other` (mode: enum BattleStart): stops the enemy and the
- * bros, plays the sound for it and starts the transition. flag: the camera first moves to the bros. */
-void room_meet_enemy(struct Room *obj, u32 mode, struct FieldObj *lead, struct FieldObj *other, BoolArg flag)
+ * bros, plays the sound for it and starts the transition. scrolls: the camera first moves to the bros. */
+void room_meet_enemy(struct Room *obj, u32 mode, struct FieldObj *lead, struct FieldObj *other,
+                     BoolArg scrollsArg)
 {
     struct RoomPopup *popup;
-
-    u8 f = flag.value;
+    u8 scrolls = scrollsArg.value;
     s32 i;
     u32 bro;
-    u32 scrolls;
 
     sound_stop_all();
     field_script_clear_text_box(obj->script);
@@ -375,7 +374,6 @@ void room_meet_enemy(struct Room *obj, u32 mode, struct FieldObj *lead, struct F
     }
     obj->touchedBattleId = other->defWord1.word & 0x3FF;
     play_sound(gBattleStartSounds[obj->battleStart * 2 + lead->index], -1);
-    scrolls = f;
 
     obj->scrollsBack = obj->battleScrolling = scrolls;
     room_start_battle_transition(obj, 0, 1);

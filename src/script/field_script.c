@@ -263,7 +263,6 @@ void field_script_start_object_event(struct FieldScript *script, u8 index, u32 p
     u32 startArgs[2];
     struct FieldScriptState *state;
     s32 held;
-    u16 flags;
 
     obj = *(SCRIPT_ROOM(script->base)->entries + index);
     startArgs[0] = START_THREAD_1_OR_2;
@@ -281,8 +280,7 @@ void field_script_start_object_event(struct FieldScript *script, u8 index, u32 p
     state->heldMask |= 1 << held;
     state->heldObj[held] = index;
     gFieldScript->heldHeading[held] = obj->heading;
-    flags = SCRIPT_SUSPENDED | obj->ai.thread.flags;
-    obj->ai.thread.flags = flags;
+    obj->ai.thread.flags = SCRIPT_SUSPENDED | obj->ai.thread.flags;
     obj->speedY = 0;
     obj->speedX = 0;
     if (varArg != 0)
