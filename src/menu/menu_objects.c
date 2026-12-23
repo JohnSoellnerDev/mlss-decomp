@@ -2,6 +2,7 @@
 /* The debug menu, the palette fader (fades all palettes, animates single ones) and the palette test */
 
 #include "global.h"
+#include "struct/file_select.h"
 #include "struct/palette_fader.h"
 #include "struct/sys.h"
 #include "system/ram_routines.h"
@@ -130,25 +131,25 @@ void debug_menu_step(struct DebugMenu *menu)
 
     switch (menu->state)
     {
-    case 0:
+    case DEBUG_MENU_CHOOSE:
         pressed = gSys.keys[0].pressed;
-        if ((pressed & A_BUTTON) != 0)
+        if (pressed & A_BUTTON)
         {
             choice = menu->cursor;
             switch (choice)
             {
-            case 0:
-                menu->state = 1;
+            case DEBUG_MENU_START:
+                menu->state = DEBUG_MENU_FADE_OUT;
                 palette_fade_start(menu->fader, PALETTE_FADE_OUT, 0, 0x10, 0x7FFF, 0xFFFF, NULL, NULL);
                 break;
-            case 1:
+            case DEBUG_MENU_PALETTES:
                 debug_menu_close(menu);
-                screen = heap_new(0x54, 0, gHeapTagPaletteTest, 0);
+                screen = heap_new(sizeof(struct PaletteTest), 0, gHeapTagPaletteTest, 0);
                 palette_test_init(screen, 8, gHeapTagPaletteTest);
                 break;
-            case 2:
+            case DEBUG_MENU_SAVE:
                 debug_menu_close(menu);
-                screen = heap_new(0x164, 0, gHeapTagDebugFileSelect, 0);
+                screen = heap_new(sizeof(struct FileSelect), 0, gHeapTagDebugFileSelect, 0);
                 file_select_create(screen, 8, gHeapTagDebugFileSelect, 0xFFFF);
                 break;
             }
@@ -156,21 +157,21 @@ void debug_menu_step(struct DebugMenu *menu)
         }
         select = SELECT_BUTTON;
         select &= pressed;
-        if (select != 0)
+        if (select)
         {
             debug_menu_close(menu);
             break;
         }
-        if ((gSys.keys[0].fired & DPAD_UP) != 0)
+        if (gSys.keys[0].fired & DPAD_UP)
         {
             moved = menu->cursor - 1;
             menu->cursor = moved;
-            if ((moved << 24) < 0)
+            if ((s8)moved < 0)
             {
                 menu->cursor = DEBUG_MENU_ENTRIES - 1;
             }
         }
-        if ((gSys.keys[0].fired & DPAD_DOWN) != 0)
+        if (gSys.keys[0].fired & DPAD_DOWN)
         {
             moved = menu->cursor + 1;
             menu->cursor = moved;
@@ -180,13 +181,13 @@ void debug_menu_step(struct DebugMenu *menu)
             }
         }
         break;
-    case 1:
+    case DEBUG_MENU_FADE_OUT:
         if ((u8)palette_fade_state(menu->fader) == 0)
         {
-            menu->state = 2;
+            menu->state = DEBUG_MENU_LEAVE;
         }
         break;
-    case 2:
+    case DEBUG_MENU_LEAVE:
         debug_menu_close(menu);
         menu_open(-1, 0);
         break;

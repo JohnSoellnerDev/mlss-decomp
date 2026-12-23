@@ -5,13 +5,19 @@
 #include "struct/anim_set.h"
 #include "struct/unpack_job.h"
 
+enum ObjMode
+{
+    OBJ_MODE_NORMAL,
+    OBJ_MODE_BLEND /* blended with what is behind it */
+};
+
 /* Sprite.oam: bits 10-13 go into attribute 0 of every part as they are */
 struct SpriteOamBits
 {
     u16 sizeFixed : 1; /* the tiles take vramSize bytes, not gfx.tileCount tiles */
     u16 affineSlot : 5; /* first affine matrix used this frame */
     u16 affineCount : 4; /* affine matrices used this frame */
-    u16 objMode : 2; /* 1: semi-transparent */
+    u16 objMode : 2; /* enum ObjMode */
     u16 mosaic : 1;
     u16 colors256 : 1;
     u16 flipX : 1; /* flipped horizontally */
