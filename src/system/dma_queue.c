@@ -204,13 +204,32 @@ u32 dma_cancel_request(u32 dst)
     return 0;
 }
 
+/* Moves the next request behind the free entry e, number i of the queue, into it. Returns the number of the
+   entry the request came from, or dmaCount if there is none. */
+static inline s32 dma_queue_fill_gap(struct DmaQueueEntry *e, s32 i)
+{
+    s32 j = i;
+    struct DmaQueueEntry *f = e;
+
+    while (j < gSys.dmaCount)
+    {
+        j++;
+        f++;
+        if (j < gSys.dmaCount && f->dst != 0)
+        {
+            *e = *f;
+            f->dst = 0;
+            return j;
+        }
+    }
+    return j;
+}
+
 /* Runs the queue as far as the VBlank lasts, drops the entries that are done and closes the gaps. */
 void dma_queue_drain(void)
 {
     struct DmaQueueEntry *e;
-    struct DmaQueueEntry *f;
     s32 i;
-    s32 j;
     u16 fill;
     struct DmaQueueEntry *p;
     s32 count;
@@ -269,29 +288,11 @@ void dma_queue_drain(void)
         }
     }
 
-    i = 0;
-    e = gSys.dmaQueue;
-    for (; i < gSys.dmaCount - 1; i++, e++)
+    for (i = 0, e = gSys.dmaQueue; i < gSys.dmaCount - 1; i++, e++)
     {
         if (e->dst == 0)
         {
-            j = i;
-            f = e;
-            while (j < gSys.dmaCount)
-            {
-                j++;
-                f++;
-                if (j >= gSys.dmaCount)
-                    continue;
-                if (f->dst != 0)
-                {
-                    *e = *f;
-                    f->dst = 0;
-                    goto next;
-                }
-            }
-        next:
-            if (j == gSys.dmaCount)
+            if (dma_queue_fill_gap(e, i) == gSys.dmaCount)
                 break;
         }
     }
