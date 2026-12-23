@@ -27,7 +27,7 @@ u32 cmd_own_set_flag(struct BattleScript *script, void *unused, s32 *args);
 u32 cmd_own_set_value(struct BattleScript *script, void *unused, u32 *args);
 u32 cmd_slot_set_flag(void *unused0, void *unused1, s32 *args);
 
-u32 cmd_slot_set_value(struct BattleScript *script, void *unused, u32 *cmd);
+u32 cmd_slot_set_value(struct BattleScript *script, void *unused, u32 *args);
 u32 cmd_own_move(struct BattleScript *script, struct ScriptThread *thread, struct SlotMoveCmd *cmd);
 u32 cmd_own_set_position(struct BattleScript *script, void *unused, struct SlotPosCmd *cmd);
 u32 cmd_own_slide_to_stop(struct BattleScript *script, void *unused, s32 *args);
@@ -50,9 +50,9 @@ u32 cmd_set_var_distance(struct BattleScript *script, struct BattleThread *threa
                          u32 *vars);
 u32 cmd_set_var_battle_value(struct BattleScript *script, struct BattleThread *thread,
                              struct SourceVarCmd *cmd, u32 *vars);
-u32 cmd_set_var_slot_place(struct BattleScript *script, struct BattleThread *thread, s32 *cmd, u32 *vars);
-u32 cmd_slot_set_stat(void *unused0, void *unused1, u32 *cmd);
-u32 cmd_slot_effect_or_join(void *unused0, void *unused1, u32 *cmd);
+u32 cmd_set_var_slot_place(struct BattleScript *script, struct BattleThread *thread, s32 *args, u32 *vars);
+u32 cmd_slot_set_stat(void *unused0, void *unused1, u32 *args);
+u32 cmd_slot_effect_or_join(void *unused0, void *unused1, u32 *args);
 u32 cmd_slot_scale_stat(void *unused0, void *unused1, u32 *args);
 
 #endif /* GUARD_SCRIPT_BATTLE_ACTOR_CMDS_H */

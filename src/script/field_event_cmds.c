@@ -289,7 +289,7 @@ s8 cmd_set_object_or_room_flag(struct ScriptTask *script, void *unused, u32 *arg
     return 1;
 }
 
-/* Script command: stores one value of the room in script variable cmd[0]. */
+/* Script command: stores one value of the room in script variable args[0]. */
 s8 cmd_set_var_room_value(struct ScriptTask *script, struct ScriptThread *thread, s32 *args, u32 *vars)
 {
     switch (args[1])

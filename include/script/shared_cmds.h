@@ -86,7 +86,7 @@ struct LoopNextCmd
 };
 
 u32 cmd_set_bros_attack(void *ctx, void *unused, u32 *args);
-u32 cmd_change_goods(void *ctx, struct ScriptThread *thread, s32 *cmd, u32 *vars);
+u32 cmd_change_goods(void *ctx, struct ScriptThread *thread, s32 *args, u32 *vars);
 u32 cmd_set_var_goods(void *ctx, struct ScriptThread *thread, u32 *args, u32 *vars);
 u32 cmd_loop_next(void *ctx, struct ScriptThread *thread, struct LoopNextCmd *cmd);
 void thread_set_queued(void *ctx, struct ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller);
@@ -135,7 +135,7 @@ u32 cmd_set_sound_volume(void *ctx, void *unused, u32 *rec);
 u32 cmd_sound(void *ctx, struct ScriptThread *thread, u32 *args);
 u32 cmd_music_with_volume(void *ctx, void *unused, u32 *args);
 u32 cmd_music(void *ctx, struct ScriptThread *thread, u32 *args);
-u32 cmd_set_cancel_choice(void *ctx, void *unused, u32 *arg);
+u32 cmd_set_cancel_choice(void *ctx, void *unused, u32 *args);
 u32 cmd_text_pause(void *unused, struct TextLayer *text, struct ScriptThread *thread, u32 *args);
 u32 cmd_close_text(void *ctx, struct TextLayer *text, void *unused, u32 *slotArg);
 u32 cmd_wait_text(void *ctx, struct TextLayer *text, struct ScriptThread *thread, u32 *args);

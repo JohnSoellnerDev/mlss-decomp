@@ -18,10 +18,11 @@
 u32 cmd_text_box(void *ctx, struct TextLayer *text, void *unused, s32 *args)
 {
     s32 top = args[1];
+    s32 size = args[2];
     u32 flags = args[3];
     u16 drawFlags = ((flags << 8) & 0x800) | (flags & 3);
-    u16 height = gTextBoxHeights[(u8)args[2]];
-    u16 width = (args[2] >> 8) & 0xFF;
+    u16 height = gTextBoxHeights[(u8)size];
+    u16 width = (size >> 8) & 0xFF;
     s32 left;
 
     if (width == 0)

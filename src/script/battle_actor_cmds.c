@@ -337,12 +337,12 @@ u32 cmd_slot_set_flag(void *unused0, void *unused1, s32 *args)
     return 1;
 }
 
-/* cmd[0] is the slot, cmd[1] what to set to cmd[2]: 0 the speed it walks at, 1 the speed of its animation, 2
+/* args[0] is the slot, args[1] what to set to args[2]: 0 the speed it walks at, 1 the speed of its animation, 2
  * the priority of its sprite, 3 its height for texts and emotes. */
-u32 cmd_slot_set_value(struct BattleScript *script, void *unused, u32 *cmd)
+u32 cmd_slot_set_value(struct BattleScript *script, void *unused, u32 *args)
 {
-    u8 slot = *cmd++;
-    s32 what = *cmd++;
+    u8 slot = *args++;
+    s32 what = *args++;
     struct Actor *actor;
     struct Sprite *sprite;
 
@@ -352,7 +352,7 @@ u32 cmd_slot_set_value(struct BattleScript *script, void *unused, u32 *cmd)
         actor = own_slot_actor(slot);
         if (actor->sprite != NULL)
         {
-            u32 speed = *cmd;
+            u32 speed = *args;
 
             if (speed & ARG_FRACTION)
                 speed &= ARG_FRACTION_MASK;
@@ -362,16 +362,16 @@ u32 cmd_slot_set_value(struct BattleScript *script, void *unused, u32 *cmd)
         }
         break;
     case 0:
-        if (*cmd & ARG_FRACTION)
-            own_slot_actor(slot)->baseSpeed = (*cmd & ARG_FRACTION_MASK) << 4;
+        if (*args & ARG_FRACTION)
+            own_slot_actor(slot)->baseSpeed = (*args & ARG_FRACTION_MASK) << 4;
         else
-            own_slot_actor(slot)->baseSpeed = *cmd << 8;
+            own_slot_actor(slot)->baseSpeed = *args << 8;
         break;
     case 2:
         sprite = own_slot_sprite(slot);
         if (sprite != NULL)
         {
-            u32 priority = *cmd & 3;
+            u32 priority = *args & 3;
 
             sprite->priority.prio2 = priority;
             sprite->priority.prio1 = priority;
@@ -379,7 +379,7 @@ u32 cmd_slot_set_value(struct BattleScript *script, void *unused, u32 *cmd)
         }
         break;
     case 3:
-        slot_set_ofs_z(script, slot, *cmd);
+        slot_set_ofs_z(script, slot, *args);
         break;
     }
     return 1;
@@ -707,21 +707,22 @@ u32 cmd_set_var_distance(struct BattleScript *script, struct BattleThread *threa
                          u32 *vars)
 {
     s32 distance;
-    struct SpriteNode a;
-    struct SpriteNode b;
+    struct SpriteNode from;
+    struct SpriteNode to;
 
     if (cmd->mode == 0)
     {
-        a = *ACTOR_NODE(&gWorld->slots[cmd->slotA]->body);
-        b = *ACTOR_NODE(&gWorld->slots[cmd->slotB]->body);
-        a.x = a.x / 0x10;
-        a.y = a.y / 0x10;
-        a.z = a.z / 0x10;
-        b.x = b.x / 0x10;
-        b.y = b.y / 0x10;
-        b.z = b.z / 0x10;
-        distance =
-            SQRT((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y) + (b.z - a.z) * (b.z - a.z)) / 0x10;
+        from = *ACTOR_NODE(&gWorld->slots[cmd->slotA]->body);
+        to = *ACTOR_NODE(&gWorld->slots[cmd->slotB]->body);
+        from.x = from.x / 0x10;
+        from.y = from.y / 0x10;
+        from.z = from.z / 0x10;
+        to.x = to.x / 0x10;
+        to.y = to.y / 0x10;
+        to.z = to.z / 0x10;
+        distance = SQRT((to.x - from.x) * (to.x - from.x) + (to.y - from.y) * (to.y - from.y) +
+                        (to.z - from.z) * (to.z - from.z)) /
+                   0x10;
     }
     set_var(vars, thread->thread.vars, &script->state->localFlags, &thread->localFlags, cmd->var, distance);
     return 1;
@@ -778,133 +779,131 @@ u32 cmd_set_var_battle_value(struct BattleScript *script, struct BattleThread *t
     return 1;
 }
 
-/* cmd[1] picks what of slot cmd[2] the variable gets: 0-2 where it is, 3 its id, 4-6 where the battle's
+/* args[1] picks what of slot args[2] the variable gets: 0-2 where it is, 3 its id, 4-6 where the battle's
  * layout puts it, 7-9 the same with the offset of the enemy. */
-u32 cmd_set_var_slot_place(struct BattleScript *script, struct BattleThread *thread, s32 *cmd, u32 *vars)
+u32 cmd_set_var_slot_place(struct BattleScript *script, struct BattleThread *thread, s32 *args, u32 *vars)
 {
     s16 value;
     struct Actor *actor;
 
-    switch (cmd[1])
+    switch (args[1])
     {
     case 0:
-        actor = slot_actor(cmd[2]);
+        actor = slot_actor(args[2]);
         value = actor->posX / 0x100;
         break;
     case 1:
-        actor = slot_actor(cmd[2]);
+        actor = slot_actor(args[2]);
         value = actor->posY / 0x100;
         break;
     case 2:
-        actor = slot_actor(cmd[2]);
+        actor = slot_actor(args[2]);
         value = actor->posZ / 0x100;
         break;
     case 3:
-        value = gWorld->slots[cmd[2]]->id;
+        value = gWorld->slots[args[2]]->id;
         break;
     case 4:
-        value = gBattleLayouts[gWorld->pickedBattle->layout][cmd[2]].x;
+        value = gBattleLayouts[gWorld->pickedBattle->layout][args[2]].x;
         break;
     case 5:
-        value = gBattleLayouts[gWorld->pickedBattle->layout][cmd[2]].y;
+        value = gBattleLayouts[gWorld->pickedBattle->layout][args[2]].y;
         break;
     case 6:
-        value = gBattleLayouts[gWorld->pickedBattle->layout][cmd[2]].z;
+        value = gBattleLayouts[gWorld->pickedBattle->layout][args[2]].z;
         break;
     case 7:
-        value = gBattleLayouts[gWorld->pickedBattle->layout][cmd[2]].x + gWorld->slots[cmd[2]]->setup->ofsX;
+        value = gBattleLayouts[gWorld->pickedBattle->layout][args[2]].x + gWorld->slots[args[2]]->setup->ofsX;
         break;
     case 8:
-        value = gBattleLayouts[gWorld->pickedBattle->layout][cmd[2]].y + gWorld->slots[cmd[2]]->setup->ofsY;
+        value = gBattleLayouts[gWorld->pickedBattle->layout][args[2]].y + gWorld->slots[args[2]]->setup->ofsY;
         break;
     case 9:
-        value = gBattleLayouts[gWorld->pickedBattle->layout][cmd[2]].z + gWorld->slots[cmd[2]]->setup->ofsZ;
+        value = gBattleLayouts[gWorld->pickedBattle->layout][args[2]].z + gWorld->slots[args[2]]->setup->ofsZ;
         break;
     }
-    set_var(vars, thread->thread.vars, &script->state->localFlags, &thread->localFlags, *cmd, value);
+    set_var(vars, thread->thread.vars, &script->state->localFlags, &thread->localFlags, *args, value);
     return 1;
 }
 
-/* Sets value cmd[2] (enum SlotField) of slot cmd[0] to cmd[1]; does nothing when the slot is out. */
-u32 cmd_slot_set_stat(void *unused0, void *unused1, u32 *cmd)
+/* Sets value args[2] (enum SlotField) of slot args[0] to args[1]; does nothing when the slot is out. */
+u32 cmd_slot_set_stat(void *unused0, void *unused1, u32 *args)
 {
     struct ActorPart *slot;
-    s32 field = cmd[2];
+    s32 field = args[2];
 
     if (field == SLOT_FIELD_BATTLE_COINS)
     {
-        gWorld->coinGain = cmd[1];
+        gWorld->coinGain = args[1];
         return 1;
     }
-    slot = gWorld->slots[cmd[0]];
+    slot = gWorld->slots[args[0]];
     if (slot->body.mode.side == SIDE_OUT)
         return 1;
     switch (field)
     {
     case SLOT_FIELD_HP:
-        slot->hp = cmd[1];
+        slot->hp = args[1];
         break;
     case SLOT_FIELD_POW:
         if (slot->id < 0)
-            slot->pow = cmd[1];
+            slot->pow = args[1];
         break;
     case SLOT_FIELD_SPEED:
-        slot->speed = cmd[1];
+        slot->speed = args[1];
         break;
     case SLOT_FIELD_BP:
         if (slot->id < 0)
-            slot->bp = cmd[1];
+            slot->bp = args[1];
         break;
     case SLOT_FIELD_DEFENSE:
-        slot->def = cmd[1];
+        slot->def = args[1];
         break;
     case SLOT_FIELD_WORK_0:
-        slot->body.work.vars[0] = cmd[1];
+        slot->body.work.vars[0] = args[1];
         break;
     case SLOT_FIELD_WORK_1:
-        slot->body.work.vars[1] = cmd[1];
+        slot->body.work.vars[1] = args[1];
         break;
     case SLOT_FIELD_WORK_2:
-        slot->body.work.vars[2] = cmd[1];
+        slot->body.work.vars[2] = args[1];
         break;
     case SLOT_FIELD_TURNS:
-        slot->turnCount = cmd[1];
+        slot->turnCount = args[1];
         break;
     case SLOT_FIELD_SIDE:
-        slot->body.mode.side = cmd[1];
+        slot->body.mode.side = args[1];
         break;
     case SLOT_FIELD_STATUS:
-        status_inflict(slot, cmd[1], 0xC8, 0);
+        status_inflict(slot, args[1], 0xC8, 0);
         break;
     }
     return 1;
 }
 
-/* cmd[1]: 0 shows effect cmd[2] at slot cmd[0], 1 links it with slot cmd[2] (part_rings_join), 2 gives its
- * next hit the damage factor cmd[2]. */
-u32 cmd_slot_effect_or_join(void *unused0, void *unused1, u32 *cmd)
+/* args[1]: 0 shows effect args[2] at slot args[0], 1 links it with slot args[2] (part_rings_join), 2 gives its
+ * next hit the damage factor args[2]. */
+u32 cmd_slot_effect_or_join(void *unused0, void *unused1, u32 *args)
 {
-    u32 *cursor;
     struct Actor *obj;
     struct ActorPart *entry;
     s32 mode;
 
-    cursor = cmd;
-    entry = gWorld->slots[*cursor++];
+    entry = gWorld->slots[*args++];
     obj = &entry->body;
-    mode = *cursor++;
+    mode = *args++;
     switch (mode)
     {
     case 0:
         entry->body.showFlags.noPoseNext = entry->body.showFlags.noPose;
         entry->body.showFlags.noPose = 1;
-        effect_spawn_at(*cursor, BASE_PX(obj), obj);
+        effect_spawn_at(*args, BASE_PX(obj), obj);
         break;
     case 1:
-        part_rings_join(entry, gWorld->slots[*cursor]);
+        part_rings_join(entry, gWorld->slots[*args]);
         break;
     case 2:
-        entry->onceScale = *cursor;
+        entry->onceScale = *args;
         break;
     }
     return 1;
@@ -914,26 +913,21 @@ u32 cmd_slot_effect_or_join(void *unused0, void *unused1, u32 *cmd)
  * 0x100 instead. */
 u32 cmd_slot_scale_stat(void *unused0, void *unused1, u32 *args)
 {
-    u32 *arg;
-    struct ActorPart *battler;
-    s32 stat;
+    struct ActorPart *battler = gWorld->slots[*args++];
 
-    arg = args;
-    battler = gWorld->slots[*arg++];
-    stat = *arg++;
-    switch (stat)
+    switch ((s32)*args++)
     {
     case 0:
         battler->status &= ~STATUS_POW;
-        status_change_pow(battler, *arg, 0x7FFFFFFF);
+        status_change_pow(battler, *args, 0x7FFFFFFF);
         break;
     case 1:
         battler->status &= ~STATUS_DEF;
-        status_change_def(battler, *arg, 0x7FFFFFFF);
+        status_change_def(battler, *args, 0x7FFFFFFF);
         break;
     case 2:
         battler->status &= ~STATUS_SPEED;
-        status_change_speed(battler, *arg, 0x7FFFFFFF);
+        status_change_speed(battler, *args, 0x7FFFFFFF);
         break;
     }
     return 1;

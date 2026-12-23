@@ -945,8 +945,9 @@ u32 cmd_menu_start_side_script(struct MenuScript *script, void *unused, u32 *arg
 /* Stops the script of sprite args[0]; its animation ends with the last frame. */
 u32 cmd_menu_stop_slot_script(struct MenuScript *script, void *unused, u32 *args)
 {
-    struct ScriptThread *thread = &(&script->state->threads[args[0]])[1];
-    struct Sprite *sprite = SCRIPT_TWEEN(script, args[0]).sprite;
+    u32 slot = args[0];
+    struct ScriptThread *thread = &(&script->state->threads[slot])[1];
+    struct Sprite *sprite = SCRIPT_TWEEN(script, slot).sprite;
 
     thread->flags = 0;
     thread->pc = thread->end;

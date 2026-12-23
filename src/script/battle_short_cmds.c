@@ -102,9 +102,9 @@ u32 cmd_battle_hide_emote(struct BattleScript *script, void *unused1, u32 *key)
 }
 
 /* A fade goes on in (0) or out (1), or is held (2). */
-u32 cmd_battle_control_fade(void *unused0, void *unused1, u32 *cmd)
+u32 cmd_battle_control_fade(void *unused0, void *unused1, u32 *args)
 {
-    switch ((s32)cmd[0])
+    switch ((s32)args[0])
     {
     case 0:
         battle_fade_resume(0, -1);
@@ -212,23 +212,23 @@ u32 cmd_wait_unpacking(void *unused0, struct ScriptThread *thread)
 }
 
 /* args[1] = 0: sets whom bro args[0] - 6 attacked last. */
-u32 cmd_set_last_target(void *unused0, void *unused1, u32 *block)
+u32 cmd_set_last_target(void *unused0, void *unused1, u32 *args)
 {
-    u16 idx = *block++ - 6;
+    u16 idx = *args++ - 6;
 
-    if (*block++ == 0)
-        gWorld->lastTarget[idx] = *block;
+    if (*args++ == 0)
+        gWorld->lastTarget[idx] = *args;
     return 1;
 }
 
 /* args[0] = 0: battle args[1] follows this one, after a fade to black. */
-u32 cmd_set_next_battle(void *unused0, void *unused1, u32 *block)
+u32 cmd_set_next_battle(void *unused0, void *unused1, u32 *args)
 {
-    u32 flag = *block++;
+    u32 flag = *args++;
 
     if (flag == 0)
     {
-        gWorld->params->nextBattle = *block;
+        gWorld->params->nextBattle = *args;
         gWorld->params->fadeColour = flag;
     }
     return 1;
@@ -284,32 +284,32 @@ u8 cmd_slot_copy_home(void *unused0, void *unused1, u32 *args)
     return *args;
 }
 
-/* Sets the home place of slot block[1] to block[2..4] (block[0] = 0) or moves it by that (1). */
-u32 cmd_slot_set_home(void *unused0, void *unused1, u32 *block)
+/* Sets the home place of slot args[1] to args[2..4] (args[0] = 0) or moves it by that (1). */
+u32 cmd_slot_set_home(void *unused0, void *unused1, u32 *args)
 {
-    struct ActorPart *slot = gWorld->slots[block[1]];
-    u32 mode = *block++;
+    struct ActorPart *slot = gWorld->slots[args[1]];
+    u32 mode = *args++;
 
     switch (mode)
     {
     case 0:
-        slot->homeX = block[1] << 8;
-        slot->homeY = block[2] << 8;
-        slot->homeZ = block[3] << 8;
+        slot->homeX = args[1] << 8;
+        slot->homeY = args[2] << 8;
+        slot->homeZ = args[3] << 8;
         break;
     case 1:
-        slot->homeX += block[1] << 8;
-        slot->homeY += block[3] << 8;
-        slot->homeZ += block[2] << 8;
+        slot->homeX += args[1] << 8;
+        slot->homeY += args[3] << 8;
+        slot->homeZ += args[2] << 8;
         break;
     }
     return 1;
 }
 
 /* Frees an extra slot (8-15) whose object is out. */
-u32 cmd_free_extra_slot(void *unused0, void *unused1, s32 *p)
+u32 cmd_free_extra_slot(void *unused0, void *unused1, s32 *args)
 {
-    s32 slot = *p;
+    s32 slot = *args;
 
     if (slot > 7)
     {
@@ -335,14 +335,14 @@ u32 cmd_slot_set_targetable(void *obj, void *unused, u32 *args)
     return 1;
 }
 
-/* What the hits of slot p[0] do besides damage: status p[1] with argument p[2] and extra value p[3]. */
-u32 cmd_slot_set_hit_status(struct BattleScript *obj, void *unused, u32 *p)
+/* What the hits of slot args[0] do besides damage: status args[1] with argument args[2] and extra value args[3]. */
+u32 cmd_slot_set_hit_status(struct BattleScript *obj, void *unused, u32 *args)
 {
-    struct ActorPart *part = gWorld->slots[*p++];
+    struct ActorPart *part = gWorld->slots[*args++];
 
-    part->body.hitStatus = *p++;
-    part->body.statusArg.value = *p++;
-    part->body.statusExtra = *p;
+    part->body.hitStatus = *args++;
+    part->body.statusArg.value = *args++;
+    part->body.statusExtra = *args;
     part->body.statusArg.keep = 1;
     return 1;
 }
@@ -493,19 +493,19 @@ u32 cmd_end_battle(void *obj, void *unused, u32 *args)
     return 1;
 }
 
-/* cmd_change_goods, but items go through the battle's own list. cmd[2] is the thing, cmd[3] takes away,
- * cmd[4] how many. */
-u8 cmd_battle_change_goods(struct BattleScript *obj, struct ScriptThread *thread, u32 *cmd, u32 *vars)
+/* cmd_change_goods, but items go through the battle's own list. args[2] is the thing, args[3] takes away,
+ * args[4] how many. */
+u8 cmd_battle_change_goods(struct BattleScript *obj, struct ScriptThread *thread, u32 *args, u32 *vars)
 {
-    if (cmd[1] == 0 && (s32)cmd[2] >> 7 == GOODS_ITEM)
+    if (args[1] == 0 && (s32)args[2] >> 7 == GOODS_ITEM)
     {
-        cmd[2] &= 0x7F;
-        if (cmd[3] != 0)
-            cmd[4] = -cmd[4];
-        battle_change_item_count(cmd[2], cmd[4]);
+        args[2] &= 0x7F;
+        if (args[3] != 0)
+            args[4] = -args[4];
+        battle_change_item_count(args[2], args[4]);
         return 1;
     }
-    return cmd_change_goods(obj->ctx, thread, cmd, vars);
+    return cmd_change_goods(obj->ctx, thread, args, vars);
 }
 
 u32 cmd_set_var_slot_by_hp(struct BattleScript *obj, struct BattleThread *thread, struct SlotByHpCmd *cmd,
@@ -537,25 +537,25 @@ u32 cmd_set_var_slot_value(struct BattleScript *obj, struct BattleThread *thread
     return 1;
 }
 
-/* p[0]: 0 asks for a pause of the battle at events p[1], 1 waits for one of events p[1], 2 shows hint
- * p[1]. */
-u32 cmd_battle_event(struct BattleScript *obj, struct ScriptThread *thread, u32 *p)
+/* args[0]: 0 asks for a pause of the battle at events args[1], 1 waits for one of events args[1], 2 shows hint
+ * args[1]. */
+u32 cmd_battle_event(struct BattleScript *obj, struct ScriptThread *thread, u32 *args)
 {
-    switch ((s32)*p++)
+    switch ((s32)*args++)
     {
     case 0:
         if (gWorld->paused == 0)
-            gWorld->pendingFlags |= p[0];
+            gWorld->pendingFlags |= args[0];
         break;
     case 1:
-        if ((obj->state->vars[SCRIPT_VAR(BATTLE_VAR_FLAGS)] & p[0]) == 0)
+        if ((obj->state->vars[SCRIPT_VAR(BATTLE_VAR_FLAGS)] & args[0]) == 0)
         {
             thread->pc = thread->cmdStart;
             return 0;
         }
         break;
     case 2:
-        hint_texts_set(p[0]);
+        hint_texts_set(args[0]);
         if (gWorld->hintWindow != NULL)
             hint_window_change_text(gWorld->hintWindow);
         else
@@ -649,22 +649,22 @@ u32 cmd_own_move_in_direction(struct BattleScript *owner, struct BattleThread *n
  * (2). */
 u32 cmd_wait_battle(struct BattleScript *script, struct BattleThread *thread, u32 *args)
 {
-    u32 flag;
+    u32 busy;
 
-    switch ((s32)*args)
+    switch ((s32)args[0])
     {
     case 0:
-        flag = (u32)gWorld->blockingTasks;
+        busy = (u32)gWorld->blockingTasks;
         break;
     case 1:
-        flag = gWorld->displayFlags.popupBusy;
+        busy = gWorld->displayFlags.popupBusy;
         gWorld->displayFlags.popupBusy = 0;
         break;
     case 2:
-        flag = gWorld->displayFlags.perfect;
+        busy = gWorld->displayFlags.perfect;
         break;
     }
-    if (flag != 0)
+    if (busy != 0)
     {
         thread->thread.pc = thread->thread.cmdStart;
         return 0;

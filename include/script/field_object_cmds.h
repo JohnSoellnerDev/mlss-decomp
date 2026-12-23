@@ -33,16 +33,16 @@ s8 cmd_swing_to_point(struct ScriptTask *script, struct FieldObj *obj, struct Sc
 s8 cmd_swing_to_entry(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread,
                       struct SwingToEntryCmd *args);
 s8 cmd_turn_object(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread, u32 *args);
-s8 cmd_set_wander_area(void *unused0, struct FieldObj *obj, void *unused2, u32 *cmds);
+s8 cmd_set_wander_area(void *unused0, struct FieldObj *obj, void *unused2, u32 *args);
 s8 cmd_set_path_point(void *unused0, struct FieldObj *obj, void *unused2, struct PathPointCmd *args);
 s8 cmd_set_orbit_sectors(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread,
-                         u32 *cmds);
-s8 cmd_set_behaviour_value(void *unused0, struct FieldObj *obj, void *unused2, u32 *cmds);
-s8 cmd_set_behaviour_values(void *unused0, struct FieldObj *obj, void *unused2, u32 *cmds);
+                         u32 *args);
+s8 cmd_set_behaviour_value(void *unused0, struct FieldObj *obj, void *unused2, u32 *args);
+s8 cmd_set_behaviour_values(void *unused0, struct FieldObj *obj, void *unused2, u32 *args);
 s8 cmd_set_behaviour(void *unused0, struct FieldObj *obj, void *unused2, u32 *args);
 s8 cmd_set_behaviour_and_sensor(void *unused0, struct FieldObj *obj, void *unused2, u32 *args);
 s8 cmd_scroll_to_entry(struct ScriptTask *script, struct ScriptThread *thread, struct ScrollToEntryCmd *args);
-s8 cmd_start_motion(void *unused0, struct FieldObj *obj, void *unused2, u32 *cmd);
+s8 cmd_start_motion(void *unused0, struct FieldObj *obj, void *unused2, u32 *args);
 s8 cmd_start_shake(void *unused0, void *unused1, s32 *args);
 
 #endif /* GUARD_SCRIPT_FIELD_OBJECT_CMDS_H */

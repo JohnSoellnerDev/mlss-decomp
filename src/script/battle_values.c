@@ -617,16 +617,17 @@ void slot_set_ofs_z(void *unused0, s16 idx, s8 bias)
 /* Where the base of the slot is on the screen. Outputs can be NULL. */
 void slot_screen_pos(void *unused0, s16 idx, s32 *outX, s32 *outY, s32 *outZ)
 {
-    s32 tmp[3];
-    struct Actor *slot;
+    s32 x;
+    s32 y;
+    s32 z;
+    struct Actor *slot = slot_actor(idx);
 
-    slot = slot_actor(idx);
     if (outX == NULL)
-        outX = &tmp[0];
+        outX = &x;
     if (outY == NULL)
-        outY = &tmp[1];
+        outY = &y;
     if (outZ == NULL)
-        outZ = &tmp[2];
+        outZ = &z;
     *outX = slot->baseX / 0x100;
     *outY = slot->baseY / 0x100;
     *outZ = slot->baseZ / 0x100;

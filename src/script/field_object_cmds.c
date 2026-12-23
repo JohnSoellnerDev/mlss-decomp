@@ -432,12 +432,13 @@ s8 cmd_entry_set_value(struct ScriptTask *script, void *unused, u32 *args)
 /* The camera follows object args[0], or with CAMERA_TARGET_LEAD the leading bro if args[1] says so. */
 s8 cmd_set_camera_target(struct ScriptTask *script, void *unused1, u32 *args)
 {
+    u32 target = args[0];
     struct Room *room;
     u32 follow;
 
-    if (args[0] != CAMERA_TARGET_LEAD)
+    if (target != CAMERA_TARGET_LEAD)
     {
-        SCRIPT_ROOM(script)->cameraTarget = args[0];
+        SCRIPT_ROOM(script)->cameraTarget = target;
         camera_start_following(SCRIPT_ROOM(script));
     }
     else
@@ -809,9 +810,9 @@ s8 cmd_turn_object(struct ScriptTask *script, struct FieldObj *obj, struct Scrip
         edge = edge_;                     \
     }
 
-/* Sets the area the object wanders in: left, top, right and bottom are cmds[1..4], in cells (bit 0 of
- * cmds[0]) and from where it is now (bit 1). */
-s8 cmd_set_wander_area(void *unused0, struct FieldObj *obj, void *unused2, u32 *cmds)
+/* Sets the area the object wanders in: left, top, right and bottom are args[1..4], in cells (bit 0 of
+ * args[0]) and from where it is now (bit 1). */
+s8 cmd_set_wander_area(void *unused0, struct FieldObj *obj, void *unused2, u32 *args)
 {
     struct FieldObjWander *wander = &obj->ai.params.wander;
     s16 scale;
@@ -819,14 +820,14 @@ s8 cmd_set_wander_area(void *unused0, struct FieldObj *obj, void *unused2, u32 *
     s16 originY;
     s32 originX;
 
-    scale = (*cmds & 1) ? 16 : 1;
-    centre = (*cmds & 1) ? 8 : 0;
-    originY = ((*cmds & 2) ? obj->posY / 0x100 : 0) + centre;
-    originX = centre + ((*cmds++ & 2) ? obj->posX / 0x100 : 0);
-    SET_EDGE(wander->areaLeft, (s16)originX, scale * *cmds++)
-    SET_EDGE(wander->areaTop, originY, scale * *cmds++)
-    SET_EDGE(wander->areaRight, (s16)originX, scale * *cmds++)
-    SET_EDGE(wander->areaBottom, originY, scale * *cmds)
+    scale = (*args & 1) ? 16 : 1;
+    centre = (*args & 1) ? 8 : 0;
+    originY = ((*args & 2) ? obj->posY / 0x100 : 0) + centre;
+    originX = centre + ((*args++ & 2) ? obj->posX / 0x100 : 0);
+    SET_EDGE(wander->areaLeft, (s16)originX, scale * *args++)
+    SET_EDGE(wander->areaTop, originY, scale * *args++)
+    SET_EDGE(wander->areaRight, (s16)originX, scale * *args++)
+    SET_EDGE(wander->areaBottom, originY, scale * *args)
     return 1;
 }
 
@@ -887,57 +888,57 @@ s8 cmd_set_path_point(void *unused0, struct FieldObj *obj, void *unused2, struct
 }
 
 /* How often each eighth of the circle around its goal is picked by the object, or by the body of the enemy
- * (bit 1 of cmds[0]). */
+ * (bit 1 of args[0]). */
 s8 cmd_set_orbit_sectors(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread,
-                         u32 *cmds)
+                         u32 *args)
 {
     struct FieldObj *target;
 
-    if ((*cmds++ & 2) != 0)
+    if ((*args++ & 2) != 0)
         target = obj->u.enemy.body;
     else
         target = obj;
-    target->ai.params.orbit.sectorWeights[0] = *cmds++;
-    target->ai.params.orbit.sectorWeights[1] = *cmds++;
-    target->ai.params.orbit.sectorWeights[2] = *cmds++;
-    target->ai.params.orbit.sectorWeights[3] = *cmds++;
-    target->ai.params.orbit.sectorWeights[4] = *cmds++;
-    target->ai.params.orbit.sectorWeights[5] = *cmds++;
-    target->ai.params.orbit.sectorWeights[6] = *cmds++;
-    target->ai.params.orbit.sectorWeights[7] = *cmds;
+    target->ai.params.orbit.sectorWeights[0] = *args++;
+    target->ai.params.orbit.sectorWeights[1] = *args++;
+    target->ai.params.orbit.sectorWeights[2] = *args++;
+    target->ai.params.orbit.sectorWeights[3] = *args++;
+    target->ai.params.orbit.sectorWeights[4] = *args++;
+    target->ai.params.orbit.sectorWeights[5] = *args++;
+    target->ai.params.orbit.sectorWeights[6] = *args++;
+    target->ai.params.orbit.sectorWeights[7] = *args;
     return 1;
 }
 
-/* Sets one value of what the object, or the body of the enemy (cmds[0] != 0), does on its own. */
-s8 cmd_set_behaviour_value(void *unused0, struct FieldObj *obj, void *unused2, u32 *cmds)
+/* Sets one value of what the object, or the body of the enemy (args[0] != 0), does on its own. */
+s8 cmd_set_behaviour_value(void *unused0, struct FieldObj *obj, void *unused2, u32 *args)
 {
-    if (*cmds++ != 0)
+    if (*args++ != 0)
         obj = obj->u.enemy.body;
-    switch (*cmds++)
+    switch (*args++)
     {
     case 0:
-        obj->ai.params.path.count = *cmds;
+        obj->ai.params.path.count = *args;
         break;
     case 1:
-        obj->arcPos = *cmds;
+        obj->arcPos = *args;
         break;
     case 2:
-        obj->arcStep = *cmds;
+        obj->arcStep = *args;
         break;
     case 3:
-        obj->ai.params.wander.edgeMargin = *cmds;
+        obj->ai.params.wander.edgeMargin = *args;
         break;
     case 4:
-        obj->ai.params.wander.waitState = *cmds;
+        obj->ai.params.wander.waitState = *args;
         break;
     case 5:
-        obj->ai.params.path.mode = *cmds;
+        obj->ai.params.path.mode = *args;
         break;
     case 6:
-        obj->ai.params.path.random = *cmds;
+        obj->ai.params.path.random = *args;
         break;
     case 7:
-        obj->ai.params.wander.linkIndex = *cmds;
+        obj->ai.params.wander.linkIndex = *args;
         break;
     }
     return 1;
@@ -961,52 +962,52 @@ s8 cmd_set_behaviour_value(void *unused0, struct FieldObj *obj, void *unused2, u
     TAKE_SPEED((field)[3], (arg)[1], shift)
 
 /* Sets a group of four values it picks from at random, see cmd_set_behaviour_value. */
-s8 cmd_set_behaviour_values(void *unused0, struct FieldObj *obj, void *unused2, u32 *arg)
+s8 cmd_set_behaviour_values(void *unused0, struct FieldObj *obj, void *unused2, u32 *args)
 {
     struct FieldObj *target;
     struct FieldObjWander *wander;
     struct FieldObjOrbit *orbit;
 
-    target = *arg++ != 0 ? obj->u.enemy.body : obj;
+    target = *args++ != 0 ? obj->u.enemy.body : obj;
     wander = &target->ai.params.wander;
     orbit = &target->ai.params.orbit;
-    switch (*arg++)
+    switch (*args++)
     {
     case 0:
-        TAKE_FOUR_SPEEDS(wander->animSpeed, arg, 0)
+        TAKE_FOUR_SPEEDS(wander->animSpeed, args, 0)
         break;
     case 1:
-        TAKE_FOUR_SPEEDS(wander->speed, arg, 4)
+        TAKE_FOUR_SPEEDS(wander->speed, args, 4)
         break;
     case 2:
-        TAKE_FOUR(wander->wait, arg)
+        TAKE_FOUR(wander->wait, args)
         break;
     case 3:
-        arg[0] <<= 4;
-        arg[1] <<= 4;
-        arg[2] <<= 4;
-        arg[3] <<= 4;
+        args[0] <<= 4;
+        args[1] <<= 4;
+        args[2] <<= 4;
+        args[3] <<= 4;
         /* fall through */
     case 4:
-        TAKE_FOUR(wander->hopHeight, arg)
+        TAKE_FOUR(wander->hopHeight, args)
         break;
     case 5:
-        TAKE_FOUR(wander->jumpSpeed, arg)
+        TAKE_FOUR(wander->jumpSpeed, args)
         break;
     case 6:
-        TAKE_FOUR(wander->jumpGravity, arg)
+        TAKE_FOUR(wander->jumpGravity, args)
         break;
     case 7:
-        TAKE_FOUR(orbit->radii, arg)
+        TAKE_FOUR(orbit->radii, args)
         break;
     case 8:
-        TAKE_FOUR(orbit->holdTimes, arg)
+        TAKE_FOUR(orbit->holdTimes, args)
         break;
     case 9:
-        TAKE_FOUR(wander->animSpeed, arg)
+        TAKE_FOUR(wander->animSpeed, args)
         break;
     case 10:
-        TAKE_FOUR(wander->speed, arg)
+        TAKE_FOUR(wander->speed, args)
         break;
     }
     return 1;

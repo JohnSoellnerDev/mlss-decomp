@@ -534,7 +534,7 @@ s8 field_script_run_command(struct ScriptTask *script, struct FieldObj *obj, str
     case FIELD_CMD_SWING_TO_ENTRY:
         return cmd_swing_to_entry(script, obj, thread, (struct SwingToEntryCmd *)args);
     case FIELD_CMD_PLACE_AT_POINT:
-        return cmd_place_at_point(script, obj, thread, args);
+        return cmd_place_at_point(script, obj, thread, (struct PlaceArgs *)args);
     case FIELD_CMD_MOVE_BESIDE_ENTRY:
         return cmd_move_beside_entry(script, obj, thread, args);
     case FIELD_CMD_JUMP:

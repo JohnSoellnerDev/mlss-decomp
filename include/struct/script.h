@@ -166,7 +166,7 @@ struct FieldScriptState
     u16 brosMarked : 2; /* bit i: a script changed what bro i collides with, so that stays */
     u16 : 1;
     u16 motionMask : 4; /* bit i: motions[i] runs */
-    u16 unk55B_5 : 2; /* only cleared */
+    u16 unused55B_5 : 2; /* only cleared */
     u16 : 1;
     u8 filler55C;
     s8 shakeStep; /* the scene swings between -shakeAmp and shakeAmp */

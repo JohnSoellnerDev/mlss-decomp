@@ -90,10 +90,10 @@ static inline void attack_from_script(struct BattleScript *script, struct Script
     }
 }
 
-/* The slot of the thread attacks slot cmd[0]; above 8 it is a random one, 15 of the bros, else of the
- * enemies. Waits while the slot is busy (unless cmd[2] bit 2 is set) and, with cmd[6], until a bro who is
+/* The slot of the thread attacks slot args[0]; above 8 it is a random one, 15 of the bros, else of the
+ * enemies. Waits while the slot is busy (unless args[2] bit 2 is set) and, with args[6], until a bro who is
  * down has been picked up. */
-u32 cmd_own_attack(struct BattleScript *script, struct BattleThread *thread, u32 *cmd)
+u32 cmd_own_attack(struct BattleScript *script, struct BattleThread *thread, u32 *args)
 {
     struct ActorPart *slot;
     s32 koState;
@@ -102,12 +102,12 @@ u32 cmd_own_attack(struct BattleScript *script, struct BattleThread *thread, u32
 
     gWorld->active = gWorld->slots[thread->slot];
     slot = gWorld->active;
-    if ((cmd[2] & 4) == 0 && slot->body.state != NULL)
+    if ((args[2] & 4) == 0 && slot->body.state != NULL)
     {
         thread->thread.pc = thread->thread.cmdStart;
         return 0;
     }
-    if (cmd[6] != 0 && !gWorld->ko.acted && gWorld->ko.state != KO_NONE && !gWorld->brosFlags.carrying &&
+    if (args[6] != 0 && !gWorld->ko.acted && gWorld->ko.state != KO_NONE && !gWorld->brosFlags.carrying &&
         ((gWorld->heroes[0]->status | gWorld->heroes[1]->status) & STATUS_NO_TURN) == 0)
     {
         if (gWorld->ko.state != KO_PICKING_UP)
@@ -118,29 +118,26 @@ u32 cmd_own_attack(struct BattleScript *script, struct BattleThread *thread, u32
         thread->thread.pc = thread->thread.cmdStart;
         return 0;
     }
-    target = cmd[0];
+    target = args[0];
     if (target > 8)
     {
         side = SIDE_ENEMY;
         if (target == 15)
             side = SIDE_HERO;
-        pick_side_slot(&cmd[0], side);
+        pick_side_slot(&args[0], side);
     }
-    attack_from_script(script, &thread->thread, slot, cmd);
+    attack_from_script(script, &thread->thread, slot, args);
     return 0;
 }
 
-/* The same for slot cmd[0]; the other arguments follow. */
-u32 cmd_slot_attack(struct BattleScript *script, struct ScriptThread *thread, u32 *cmd)
+/* The same for slot args[0]; the other arguments follow. */
+u32 cmd_slot_attack(struct BattleScript *script, struct ScriptThread *thread, u32 *args)
 {
-    u32 *args;
-    struct ActorPart *slot;
+    struct ActorPart *slot = gWorld->active = gWorld->slots[*args++];
     s32 koState;
     s32 target;
     s32 side;
 
-    args = cmd;
-    slot = gWorld->active = gWorld->slots[*args++];
     if ((args[2] & 4) == 0 && slot->body.state != NULL)
     {
         thread->pc = thread->cmdStart;
@@ -169,19 +166,15 @@ u32 cmd_slot_attack(struct BattleScript *script, struct ScriptThread *thread, u3
     return 0;
 }
 
-/* cmd[0] picks what happens to slot cmd[1]: 0 it starts again at its place, 1 it is defeated, 2 taken away
+/* args[0] picks what happens to slot args[1]: 0 it starts again at its place, 1 it is defeated, 2 taken away
  * and out of its group, 3 part_remove, 4 part_release, 5 it and its group are defeated. Waits while it must
  * not fall. */
-u32 cmd_slot_remove(void *unused0, struct ScriptThread *thread, u32 *cmd)
+u32 cmd_slot_remove(void *unused0, struct ScriptThread *thread, u32 *args)
 {
-    u32 *args;
-    u32 action;
     struct ActorPart *slot;
     struct ActorPart *home;
 
-    args = cmd;
-    action = *args++;
-    switch (action)
+    switch (*args++)
     {
     case 0:
         home = gWorld->slots[args[0]];
@@ -224,9 +217,9 @@ u32 cmd_slot_remove(void *unused0, struct ScriptThread *thread, u32 *cmd)
     return 1;
 }
 
-/* Takes cmd[2] HP from slot cmd[0] (cmd[1] is 0) or gives them back (1) and shows the number. A slot without
+/* Takes args[2] HP from slot args[0] (args[1] is 0) or gives them back (1) and shows the number. A slot without
  * HP is defeated; waits while it must not fall. */
-u32 cmd_slot_change_hp(void *unused0, struct ScriptThread *thread, u32 *cmd)
+u32 cmd_slot_change_hp(void *unused0, struct ScriptThread *thread, u32 *args)
 {
     struct ActorPart *slot;
     s32 op;
@@ -235,12 +228,12 @@ u32 cmd_slot_change_hp(void *unused0, struct ScriptThread *thread, u32 *cmd)
     s32 hp;
     s32 maxHp;
 
-    slot = gWorld->slots[*cmd++];
-    op = *cmd++;
+    slot = gWorld->slots[*args++];
+    op = *args++;
     switch (op)
     {
     case 0:
-        amount = *cmd;
+        amount = *args;
         kind = 0;
         if (slot->hp <= amount)
         {
@@ -259,7 +252,7 @@ u32 cmd_slot_change_hp(void *unused0, struct ScriptThread *thread, u32 *cmd)
         }
         break;
     case 1:
-        amount = *cmd;
+        amount = *args;
         kind = 3;
         if (slot->hp + amount > slot->maxHp)
             amount = slot->maxHp - slot->hp;
@@ -270,23 +263,19 @@ u32 cmd_slot_change_hp(void *unused0, struct ScriptThread *thread, u32 *cmd)
     return 1;
 }
 
-/* cmd[0] even: stops the actor whose turn it is and the object it uses, odd: they go on. */
-u32 cmd_pause_active(void *unused0, void *unused1, u32 *cmd)
+/* args[0] even: stops the actor whose turn it is and the object it uses, odd: they go on. */
+u32 cmd_pause_active(void *unused0, void *unused1, u32 *args)
 {
-    struct ActorPart *cur;
-    struct Actor *child;
-    s32 mode;
+    struct ActorPart *actor = gWorld->active;
+    struct Actor *child = actor->body.child;
 
-    cur = gWorld->active;
-    child = cur->body.child;
-    mode = *cmd;
-    switch (mode)
+    switch ((s32)args[0])
     {
     case 0:
     case 2:
-        cur->body.showFlags.paused = 1;
-        if (cur->body.sprite != NULL)
-            cur->body.sprite->flags.hold = 1;
+        actor->body.showFlags.paused = 1;
+        if (actor->body.sprite != NULL)
+            actor->body.sprite->flags.hold = 1;
         if (child != NULL)
         {
             child->showFlags.paused = 1;
@@ -296,9 +285,9 @@ u32 cmd_pause_active(void *unused0, void *unused1, u32 *cmd)
         break;
     case 1:
     case 3:
-        cur->body.showFlags.paused = 0;
-        if (cur->body.sprite != NULL)
-            cur->body.sprite->flags.hold = 0;
+        actor->body.showFlags.paused = 0;
+        if (actor->body.sprite != NULL)
+            actor->body.sprite->flags.hold = 0;
         if (child != NULL)
         {
             child->showFlags.paused = 0;
@@ -310,19 +299,19 @@ u32 cmd_pause_active(void *unused0, void *unused1, u32 *cmd)
     return 1;
 }
 
-/* cmd[1] bit 0 is what to set for slot cmd[0] (0x3F: that of the thread): with bit 1 whether hits change its
+/* args[1] bit 0 is what to set for slot args[0] (0x3F: that of the thread): with bit 1 whether hits change its
  * pose, else whether it takes damage and shows it. */
-u32 cmd_slot_set_hit_flags(void *unused0, struct BattleThread *thread, u32 *cmd)
+u32 cmd_slot_set_hit_flags(void *unused0, struct BattleThread *thread, u32 *args)
 {
     struct ActorPart *slot;
     s32 arg;
     s32 mode;
     s32 on;
 
-    if (cmd[0] == 0x3F)
-        cmd[0] = thread->slot;
-    slot = gWorld->slots[*cmd++];
-    arg = *cmd;
+    if (args[0] == 0x3F)
+        args[0] = thread->slot;
+    slot = gWorld->slots[*args++];
+    arg = *args;
     mode = arg >> 1;
     switch (mode)
     {
@@ -341,18 +330,14 @@ u32 cmd_slot_set_hit_flags(void *unused0, struct BattleThread *thread, u32 *cmd)
     return 1;
 }
 
-/* 0 loads the graphics of part args[1] into one of three places (args[0]), 1 does nothing, 2 puts part
- * args[0] into slot args[1]. */
-u32 cmd_place_part(void *unused0, void *unused1, u32 *cmd)
+/* args[0]: 0 loads the graphics of part args[2] into one of three places (args[1]), 1 does nothing, 2 puts
+ * part args[1] into slot args[2]. */
+u32 cmd_place_part(void *unused0, void *unused1, u32 *args)
 {
     s32 value;
-    u32 *args;
-    s32 action;
     struct ActorPart *home;
 
-    args = cmd;
-    action = *args++;
-    switch (action)
+    switch ((s32)*args++)
     {
     case 0:
         if (args[0] == 0)
@@ -388,12 +373,10 @@ u32 cmd_place_part(void *unused0, void *unused1, u32 *cmd)
         b = (__typeof__(b))(old); \
     }
 
-/* 0 loads the graphics of sprite args[0], 1 those of effect args[0], 2 makes slots args[0] and args[1]
- * change places, 3 gives slot args[0] the setup of part args[1]. */
-u32 cmd_load_or_swap_parts(void *unused0, void *unused1, u32 *cmd)
+/* args[0]: 0 loads the graphics of sprite args[1], 1 those of effect args[1], 2 makes slots args[1] and
+ * args[2] change places, 3 gives slot args[1] the setup of part args[2]. */
+u32 cmd_load_or_swap_parts(void *unused0, void *unused1, u32 *args)
 {
-    u32 *args;
-    s32 action;
     struct ActorPart *a;
     struct ActorPart *b;
     struct ActorPart *obj;
@@ -404,9 +387,7 @@ u32 cmd_load_or_swap_parts(void *unused0, void *unused1, u32 *cmd)
     s32 tmp;
     s32 pos;
 
-    args = cmd;
-    action = *args++;
-    switch (action)
+    switch ((s32)*args++)
     {
     case 0:
         load_sprite_tiles(args[0]);
@@ -449,15 +430,9 @@ u32 cmd_load_or_swap_parts(void *unused0, void *unused1, u32 *cmd)
         {
             sprite_hide(spriteB);
         }
-        pos = a->body.posX;
-        a->body.posX = b->body.posX;
-        b->body.posX = pos;
-        pos = a->body.posY;
-        a->body.posY = b->body.posY;
-        b->body.posY = pos;
-        pos = a->body.posZ;
-        a->body.posZ = b->body.posZ;
-        b->body.posZ = pos;
+        SWAP(pos, a->body.posX, b->body.posX)
+        SWAP(pos, a->body.posY, b->body.posY)
+        SWAP(pos, a->body.posZ, b->body.posZ)
         break;
     case 3:
         obj = gWorld->slots[args[0]];
@@ -470,8 +445,8 @@ u32 cmd_load_or_swap_parts(void *unused0, void *unused1, u32 *cmd)
     return 1;
 }
 
-/* Slot cmd[0] gets the damage the thread's slot has got, shown as far from it as here. */
-u32 cmd_own_pass_damage(struct BattleScript *script, struct BattleThread *thread, u32 *cmd)
+/* Slot args[0] gets the damage the thread's slot has got, shown as far from it as here. */
+u32 cmd_own_pass_damage(struct BattleScript *script, struct BattleThread *thread, u32 *args)
 {
     u8 srcIdx;
     struct ActorPart *dst;
@@ -485,7 +460,7 @@ u32 cmd_own_pass_damage(struct BattleScript *script, struct BattleThread *thread
         srcIdx = thread->slot;
     else
         srcIdx = script->state->curThread - 7;
-    dst = gWorld->slots[*cmd];
+    dst = gWorld->slots[*args];
     dstSprite = &dst->body;
     src = gWorld->slots[srcIdx];
     srcSprite = &src->body;
@@ -522,42 +497,42 @@ u32 cmd_battle_start_shake(struct BattleScript *script, void *unused, s32 *args)
     return 1;
 }
 
-/* Scrolls the camera cmd[1] pixels in one of 8 directions (cmd[0]) at speed cmd[2]. With cmd[3] nothing else
+/* Scrolls the camera args[1] pixels in one of 8 directions (args[0]) at speed args[2]. With args[3] nothing else
  * happens in the thread meanwhile. */
-u32 cmd_battle_scroll_in_direction(void *unused0, struct ScriptThread *thread, u32 *cmd)
+u32 cmd_battle_scroll_in_direction(void *unused0, struct ScriptThread *thread, u32 *args)
 {
     s32 scaled;
     s32 diagonal;
 
-    scaled = SQRT(0x200) * cmd[1];
+    scaled = SQRT(0x200) * args[1];
     diagonal = scaled / 0x20;
     gWorld->scrollDY = 0;
     gWorld->scrollDX = 0;
-    switch (cmd[0])
+    switch (args[0])
     {
     case 0:
-        gWorld->scrollDY = -cmd[1];
+        gWorld->scrollDY = -args[1];
         break;
     case 1:
         gWorld->scrollDX = diagonal;
         gWorld->scrollDY = -diagonal;
         break;
     case 2:
-        gWorld->scrollDX = cmd[1];
+        gWorld->scrollDX = args[1];
         break;
     case 3:
         gWorld->scrollDX = diagonal;
         gWorld->scrollDY = diagonal;
         break;
     case 4:
-        gWorld->scrollDY = cmd[1];
+        gWorld->scrollDY = args[1];
         break;
     case 5:
         gWorld->scrollDX = -diagonal;
         gWorld->scrollDY = diagonal;
         break;
     case 6:
-        gWorld->scrollDX = -cmd[1];
+        gWorld->scrollDX = -args[1];
         break;
     case 7:
         gWorld->scrollDX = -diagonal;
@@ -566,40 +541,37 @@ u32 cmd_battle_scroll_in_direction(void *unused0, struct ScriptThread *thread, u
     }
     gWorld->scrollStartX = battle_map_camera_x(gWorld->battleMap);
     gWorld->scrollStartY = battle_map_camera_y(gWorld->battleMap);
-    gWorld->scrollSpeed = (cmd[2] & 0x40) ? (cmd[2] & 0xF) : (cmd[2] << 4);
+    gWorld->scrollSpeed = (args[2] & 0x40) ? (args[2] & 0xF) : (args[2] << 4);
     gWorld->scrollProgress = 0;
     thread_set_flags(thread, thread->flags |
-                                 (cmd[3] ? (SCRIPT_WAIT_SCROLL | BATTLE_SCRIPT_HOLD) : SCRIPT_WAIT_SCROLL));
+                                 (args[3] ? (SCRIPT_WAIT_SCROLL | BATTLE_SCRIPT_HOLD) : SCRIPT_WAIT_SCROLL));
     return 0;
 }
 
-/* Scrolls the camera by (cmd[0], -cmd[1]) pixels at speed cmd[2]. With cmd[3] nothing else happens in the
+/* Scrolls the camera by (args[0], -args[1]) pixels at speed args[2]. With args[3] nothing else happens in the
  * thread meanwhile. */
-u32 cmd_battle_scroll(void *unused0, struct ScriptThread *thread, u32 *cmd)
+u32 cmd_battle_scroll(void *unused0, struct ScriptThread *thread, u32 *args)
 {
-    u32 *arg;
-
     gWorld->scrollStartX = battle_map_camera_x(gWorld->battleMap);
     gWorld->scrollStartY = battle_map_camera_y(gWorld->battleMap);
-    arg = cmd;
-    gWorld->scrollDX = *arg++;
-    gWorld->scrollDY = *arg++;
-    gWorld->scrollSpeed = (*arg & 0x40) ? (*arg & 0xF) : (*arg << 4);
+    gWorld->scrollDX = *args++;
+    gWorld->scrollDY = *args++;
+    gWorld->scrollSpeed = (*args & 0x40) ? (*args & 0xF) : (*args << 4);
     gWorld->scrollProgress = 0;
     thread_set_flags(thread, thread->flags |
-                                 (arg[1] ? (SCRIPT_WAIT_SCROLL | BATTLE_SCRIPT_HOLD) : SCRIPT_WAIT_SCROLL));
+                                 (args[1] ? (SCRIPT_WAIT_SCROLL | BATTLE_SCRIPT_HOLD) : SCRIPT_WAIT_SCROLL));
     return 0;
 }
 
-/* cmd[0] bit 0 clear: the menu opens. Set: the screen fades to black (bit 1: white) and its palettes are
+/* args[0] bit 0 clear: the menu opens. Set: the screen fades to black (bit 1: white) and its palettes are
  * kept, or, when no bro is left and bit 2 is clear, the game is over. */
-u32 cmd_open_menu_or_fade(void *unused0, void *unused1, u32 *cmd)
+u32 cmd_open_menu_or_fade(void *unused0, void *unused1, u32 *args)
 {
     u32 flags;
     s32 colour;
     struct PaletteFader *fader;
 
-    flags = *cmd;
+    flags = *args;
     if ((flags & 1) != 0)
     {
         if ((flags & 4) != 0 || gWorld->heroesLeft != 0)
@@ -607,7 +579,7 @@ u32 cmd_open_menu_or_fade(void *unused0, void *unused1, u32 *cmd)
             MEM_COPY(BG_PALETTE(0), gWorkBuf->savedPalettes, 0x400);
             gWorld->turnFlags.fadedOut = 1;
             fader = gWorld->fader;
-            if ((*cmd & 2) != 0)
+            if ((*args & 2) != 0)
                 colour = 0x7FFF;
             else
                 colour = 0;
@@ -627,12 +599,12 @@ u32 cmd_open_menu_or_fade(void *unused0, void *unused1, u32 *cmd)
 
 /* 0 forgets whom the bros attacked last, 1 ends the choice of a command and starts the action, 2 gives all
  * keys back. */
-u32 cmd_battle_turn(void *unused0, void *unused1, s32 *cmd)
+u32 cmd_battle_turn(void *unused0, void *unused1, s32 *args)
 {
     s32 i;
     struct ActorPart *fig;
 
-    switch (*cmd)
+    switch (*args)
     {
     case 0:
         gWorld->lastTarget[0] = gWorld->lastTarget[1] = 0x80;
@@ -660,8 +632,8 @@ u32 cmd_battle_turn(void *unused0, void *unused1, s32 *cmd)
     return 1;
 }
 
-/* Shows a text in a speech box beside slot data[1]. */
-u32 cmd_slot_speech_box(struct BattleScript *script, struct TextLayer *unused1, void *unused2, u32 *data)
+/* Shows a text in a speech box beside slot args[1]. */
+u32 cmd_slot_speech_box(struct BattleScript *script, struct TextLayer *unused1, void *unused2, u32 *args)
 {
     s32 left;
     s32 top;
@@ -670,11 +642,11 @@ u32 cmd_slot_speech_box(struct BattleScript *script, struct TextLayer *unused1, 
     u8 rows;
     u32 flags;
 
-    slot_screen_pos(script, data[1], &left, &top, NULL);
-    height = slot_actor(data[1])->ofsZ;
+    slot_screen_pos(script, args[1], &left, &top, NULL);
+    height = slot_actor(args[1])->ofsZ;
     tailX = left;
-    rows = gTextBoxHeights[(u8)data[2]];
-    flags = SPEECH_BOX_FLAGS(data[3]);
+    rows = gTextBoxHeights[(u8)args[2]];
+    flags = SPEECH_BOX_FLAGS(args[3]);
     SPEECH_BOX_FIT_ROWS(rows, flags);
     if ((flags & SPEECH_BOX_SIDE) == 0)
     {
@@ -684,7 +656,7 @@ u32 cmd_slot_speech_box(struct BattleScript *script, struct TextLayer *unused1, 
     {
         SPEECH_BOX_SLANT_TAIL(tailX, flags);
     }
-    SPEECH_BOX_SHOW(script->bgText, data, left, top, tailX, rows, height, flags, 0xD8);
+    SPEECH_BOX_SHOW(script->bgText, args, left, top, tailX, rows, height, flags, 0xD8);
     return 1;
 }
 

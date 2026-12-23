@@ -5,6 +5,7 @@
 
 struct ChangeRoomArgs;
 struct FieldObj;
+struct PlaceArgs;
 struct ScriptTask;
 struct ScriptThread;
 struct VarDirCmd;
@@ -62,7 +63,7 @@ s8 cmd_jump(void *unused0, struct FieldObj *obj, struct ScriptThread *thread, u3
 s8 cmd_move_beside_entry(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread,
                          s32 *args);
 s8 cmd_place_at_entry(struct ScriptTask *script, struct FieldObj *obj, void *unused2, s32 *args);
-s8 cmd_place_at_point(struct ScriptTask *script, struct FieldObj *obj, void *unused2, s32 *block);
+s8 cmd_place_at_point(struct ScriptTask *script, struct FieldObj *obj, void *unused2, struct PlaceArgs *args);
 s8 cmd_move_to_entry(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread, s32 *args);
 s8 cmd_move_in_direction(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread,
                          s32 *args);

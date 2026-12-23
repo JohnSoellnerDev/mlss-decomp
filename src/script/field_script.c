@@ -338,7 +338,7 @@ void field_script_reset(struct FieldScript *script)
     gFieldScript->heldMask = 0;
     gFieldScript->watchMask = 0;
     gFieldScript->watchDelay = 0;
-    gFieldScript->unk55B_5 = 0;
+    gFieldScript->unused55B_5 = 0;
     gFieldScript->shakeMode = SHAKE_OFF;
 }
 

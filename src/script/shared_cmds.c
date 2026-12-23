@@ -108,10 +108,10 @@ u32 cmd_set_bros_attack(void *ctx, void *unused, u32 *args)
     return 1;
 }
 
-/* Gives the party something or takes it away. cmd[1]: 0: thing cmd[2] (enum Goods << 7 | its number), 1:
- * coins, 2: key item cmd[2]; cmd[3] is 0 to give and 1 to take, cmd[4] how many. Variable cmd[0] gets
+/* Gives the party something or takes it away. args[1]: 0: thing args[2] (enum Goods << 7 | its number), 1:
+ * coins, 2: key item args[2]; args[3] is 0 to give and 1 to take, args[4] how many. Variable args[0] gets
  * whether it worked. */
-u32 cmd_change_goods(void *ctx, struct ScriptThread *thread, s32 *cmd, u32 *vars)
+u32 cmd_change_goods(void *ctx, struct ScriptThread *thread, s32 *args, u32 *vars)
 {
     s32 var;
     s32 op;
@@ -120,12 +120,12 @@ u32 cmd_change_goods(void *ctx, struct ScriptThread *thread, s32 *cmd, u32 *vars
     u8 ok;
     u8 *field;
 
-    var = *cmd++;
-    op = *cmd++;
+    var = *args++;
+    op = *args++;
     switch (op)
     {
     case 0:
-        sel = *cmd++;
+        sel = *args++;
         switch (sel >> 7)
         {
         case GOODS_BADGE:
@@ -144,19 +144,20 @@ u32 cmd_change_goods(void *ctx, struct ScriptThread *thread, s32 *cmd, u32 *vars
             field = &gParty->accessoryCount[sel & 0x7F];
             break;
         case GOODS_KEY_ITEM:
-            cmd--;
+            args--;
+            /* the same block written twice is not merged by the compiler */
             goto key_item;
         }
         value = (*field == 0xFF) ? 0 : *field;
-        switch (*cmd++)
+        switch (*args++)
         {
         case 0:
-            value += *cmd;
-            party_give(sel >> 7, sel & 0x7F, *cmd);
+            value += *args;
+            party_give(sel >> 7, sel & 0x7F, *args);
             ok = *field == value;
             break;
         case 1:
-            value -= *cmd;
+            value -= *args;
             if (value < 0)
             {
                 *field = 0;
@@ -171,11 +172,11 @@ u32 cmd_change_goods(void *ctx, struct ScriptThread *thread, s32 *cmd, u32 *vars
         }
         break;
     case 1:
-        cmd++;
-        switch (*cmd++)
+        args++;
+        switch (*args++)
         {
         case 0:
-            value = gParty->coins + *cmd;
+            value = gParty->coins + *args;
             if (value > 9999)
             {
                 value = 9999;
@@ -187,7 +188,7 @@ u32 cmd_change_goods(void *ctx, struct ScriptThread *thread, s32 *cmd, u32 *vars
             }
             break;
         case 1:
-            value = gParty->coins - *cmd;
+            value = gParty->coins - *args;
             if (value < 0)
             {
                 value = 0;
@@ -203,9 +204,9 @@ u32 cmd_change_goods(void *ctx, struct ScriptThread *thread, s32 *cmd, u32 *vars
         break;
     case 2:
     key_item:
-        field = &gParty->keyItems[(cmd[0] & 0x7F) / 8];
-        value = 1 << (cmd[0] % 8);
-        switch (cmd[1])
+        field = &gParty->keyItems[(args[0] & 0x7F) / 8];
+        value = 1 << (args[0] % 8);
+        switch (args[1])
         {
         case 0:
             if ((*field & value) == 0)
@@ -400,7 +401,7 @@ u8 direction_octant(void *root, s32 from_x, s32 from_y, s32 to_x, s32 to_y)
 {
     s32 neg_x;
     s32 neg_y;
-    s32 t;
+    s32 angle;
 
     from_x = to_x - from_x;
     from_y = to_y - from_y;
@@ -425,8 +426,8 @@ u8 direction_octant(void *root, s32 from_x, s32 from_y, s32 to_x, s32 to_y)
         from_x = -from_x;
     if (neg_y)
         from_y = -from_y;
-    t = atan2_angle(from_x, from_y) + 0x50;
-    return t / 0x20 & 7;
+    angle = atan2_angle(from_x, from_y) + 0x50;
+    return angle / 0x20 & 7;
 }
 
 /* The offset for a direction (args[0]: 0-7 clockwise from up, 8 higher, 9 lower) and a distance (args[1], in
@@ -1024,9 +1025,9 @@ u32 cmd_music(void *ctx, struct ScriptThread *thread, u32 *args)
 }
 
 /* The choice the B button takes. */
-u32 cmd_set_cancel_choice(void *ctx, void *unused, u32 *arg)
+u32 cmd_set_cancel_choice(void *ctx, void *unused, u32 *args)
 {
-    gTextCursor->cancelChoice = *arg;
+    gTextCursor->cancelChoice = *args;
     return 1;
 }
 

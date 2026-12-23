@@ -75,7 +75,7 @@ void script_wait_for_move(struct ScriptTask *script, struct FieldObj *obj, struc
     thread->flags |= SCRIPT_WAIT_MOVE;
 }
 
-/* Script command: jumps to block[2] if watch condition block[0] answers block[1]. */
+/* Script command: jumps to args[2] if watch condition args[0] answers args[1]. */
 s8 cmd_branch_if_condition(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread,
                            u32 *args)
 {
@@ -399,8 +399,8 @@ s8 cmd_wait_fade(struct ScriptTask *script, struct ScriptThread *thread)
     return 1;
 }
 
-/* Script command: fades the palettes of two masks (block[5], block[6]) to or from a colour of red, green
- * and blue parts in block[1] frames. */
+/* Script command: fades the palettes of two masks (args[5], args[6]) to or from a colour of red, green
+ * and blue parts in args[1] frames. */
 s8 cmd_fade_palettes_to_colour(struct ScriptTask *script, void *unused, u32 *args)
 {
     room_start_fade(SCRIPT_ROOM(script), args[0] != 0 ? 2 : 1, args[1],
@@ -411,9 +411,10 @@ s8 cmd_fade_palettes_to_colour(struct ScriptTask *script, void *unused, u32 *arg
 /* Script command: like cmd_fade_palettes_to_colour with black, or white with bit 1 of the flags. */
 s8 cmd_fade_palettes(struct ScriptTask *script, void *unused, u32 *args)
 {
-    u16 colour = args[0] & 2 ? 0x7FFF : 0;
+    u32 flags = args[0];
+    u16 colour = flags & 2 ? 0x7FFF : 0;
 
-    room_start_fade(SCRIPT_ROOM(script), args[0] & 1 ? 2 : 1, args[1], colour, args[2], args[3]);
+    room_start_fade(SCRIPT_ROOM(script), flags & 1 ? 2 : 1, args[1], colour, args[2], args[3]);
     return 1;
 }
 
@@ -665,7 +666,7 @@ s8 cmd_change_room_cells(struct ScriptTask *owner, void *unused, struct ChangeRo
 }
 
 /* Script command: sets the start (kinds 0, 1) or the destination (2, 3) of the enemy's walk, in tiles for
- * the odd kinds. With block[0] set it is that of its body. */
+ * the odd kinds. With args[0] set it is that of its body. */
 s8 cmd_set_move_points(void *unused0, struct FieldObj *obj, void *unused2, u32 *args)
 {
     if (*args++ != 0)
@@ -759,8 +760,8 @@ s8 cmd_control_tweens(struct ScriptTask *script, struct FieldObj *obj, struct Sc
     return 1;
 }
 
-/* Script command: turns the object's sprite by angle block[1]; flags bit 0: the other way round, bit 1:
- * whether block[2] is a time or a step. */
+/* Script command: turns the object's sprite by angle args[1]; flags bit 0: the other way round, bit 1:
+ * whether args[2] is a time or a step. */
 s8 cmd_tween_rotation(void *unused0, struct FieldObj *obj, void *unused2, s32 *args)
 {
     s32 flags = args[0];
@@ -830,7 +831,7 @@ s8 cmd_jump(void *unused0, struct FieldObj *obj, struct ScriptThread *thread, u3
     return 1;
 }
 
-/* Script command: moves the object beside entry block[0] of the room (block[1] to block[3] pixels away)
+/* Script command: moves the object beside entry args[0] of the room (args[1] to args[3] pixels away)
  * in one frame. */
 s8 cmd_move_beside_entry(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread,
                          s32 *args)
@@ -861,9 +862,8 @@ s8 cmd_place_at_entry(struct ScriptTask *script, struct FieldObj *obj, void *unu
 
 /* Script command: puts the object at a point (struct PlaceArgs). The camera goes along if it follows the
  * object. */
-s8 cmd_place_at_point(struct ScriptTask *script, struct FieldObj *obj, void *unused2, s32 *block)
+s8 cmd_place_at_point(struct ScriptTask *script, struct FieldObj *obj, void *unused2, struct PlaceArgs *args)
 {
-    struct PlaceArgs *args = (struct PlaceArgs *)block;
     s32 flags = args->inTiles;
     s32 listFocus;
 
@@ -890,7 +890,7 @@ s8 cmd_place_at_point(struct ScriptTask *script, struct FieldObj *obj, void *unu
     return 0;
 }
 
-/* Script command: moves the object to where entry block[0] of the room is, and waits for it. */
+/* Script command: moves the object to where entry args[0] of the room is, and waits for it. */
 s8 cmd_move_to_entry(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread, s32 *args)
 {
     struct FieldObj *entry = *(SCRIPT_ROOM(script)->entries + args[0]);

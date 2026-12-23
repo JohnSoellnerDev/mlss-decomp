@@ -53,12 +53,12 @@ struct EntryChangeSpriteCmd
         args++;                             \
     }
 
-/* What happens to the graphics of object block[0]: 0 frees them, 1 lets others take them, 2 loads them
+/* What happens to the graphics of object args[0]: 0 frees them, 1 lets others take them, 2 loads them
  * again. */
-s8 cmd_entry_control_sprite(struct ScriptTask *script, void *unused, u32 *block)
+s8 cmd_entry_control_sprite(struct ScriptTask *script, void *unused, u32 *args)
 {
-    struct FieldObj *obj = script_object(script, *block++);
-    s32 action = *block;
+    struct FieldObj *obj = script_object(script, *args++);
+    s32 action = *args;
 
     switch (action)
     {
@@ -75,9 +75,9 @@ s8 cmd_entry_control_sprite(struct ScriptTask *script, void *unused, u32 *block)
     return 1;
 }
 
-s8 cmd_entry_load_sprite(struct ScriptTask *script, void *unused, u32 *block)
+s8 cmd_entry_load_sprite(struct ScriptTask *script, void *unused, u32 *args)
 {
-    obj_request_entry(script_object(script, *block++), (u16)*block);
+    obj_request_entry(script_object(script, *args++), (u16)*args);
     return 1;
 }
 
@@ -117,13 +117,13 @@ u32 cmd_entry_play_anim_then_idle(struct ScriptTask *script, void *unused, u32 *
     return thread_wait_for_anim(script->ctx, &obj->ai.thread, obj->sprite, args[3], args[2]);
 }
 
-/* The own object plays animation block[0] block[2] times, mirrored by block[1], and then stands again. */
+/* The own object plays animation args[0] args[2] times, mirrored by args[1], and then stands again. */
 u32 cmd_play_anim_then_idle(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread,
-                            s32 *block)
+                            s32 *args)
 {
-    OBJ_PLAY_OWN_ANIM(obj, block[0], block[2])
+    OBJ_PLAY_OWN_ANIM(obj, args[0], args[2])
     thread->flags |= FIELD_SCRIPT_THEN_IDLE;
-    return thread_wait_for_anim(script->ctx, thread, obj->sprite, block[2], block[1]);
+    return thread_wait_for_anim(script->ctx, thread, obj->sprite, args[2], args[1]);
 }
 
 /* Object args[0] holds frame args[2] of animation args[1]; args[3] mirrors it. */
@@ -140,13 +140,13 @@ s8 cmd_entry_show_anim(struct ScriptTask *script, void *unused, u32 *args)
     return 1;
 }
 
-/* Object block[0] plays animation block[1] block[3] times, mirrored by block[2]. */
-u32 cmd_entry_play_anim(struct ScriptTask *script, void *unused, u32 *block)
+/* Object args[0] plays animation args[1] args[3] times, mirrored by args[2]. */
+u32 cmd_entry_play_anim(struct ScriptTask *script, void *unused, u32 *args)
 {
-    struct FieldObj *obj = script_object(script, block[0]);
+    struct FieldObj *obj = script_object(script, args[0]);
 
-    OBJ_PLAY_OWN_ANIM(obj, block[1], block[3])
-    return thread_wait_for_anim(script->ctx, &obj->ai.thread, obj->sprite, block[3], block[2]);
+    OBJ_PLAY_OWN_ANIM(obj, args[1], args[3])
+    return thread_wait_for_anim(script->ctx, &obj->ai.thread, obj->sprite, args[3], args[2]);
 }
 
 /* Object args[0] holds frame args[3] of animation args[2] of sprite args[1] of its table; args[4] mirrors
@@ -182,24 +182,24 @@ u32 cmd_entry_play_sprite_anim(struct ScriptTask *script, void *unused, struct E
     return thread_wait_for_anim(script->ctx, &obj->ai.thread, obj->sprite, args->times, args->flip);
 }
 
-s8 cmd_entry_set_state(struct ScriptTask *script, void *unused, u32 *block)
+s8 cmd_entry_set_state(struct ScriptTask *script, void *unused, u32 *args)
 {
-    obj_set_state(script_object(script, *block++), *block);
+    obj_set_state(script_object(script, *args++), *args);
     return 1;
 }
 
 /* The object goes back to its usual sprite. */
-s8 cmd_entry_restore_sprite(struct ScriptTask *script, void *unused, u32 *cmd)
+s8 cmd_entry_restore_sprite(struct ScriptTask *script, void *unused, u32 *args)
 {
-    obj_undo_override_0(script_object(script, cmd[0]));
+    obj_undo_override_0(script_object(script, args[0]));
     return 1;
 }
 
-/* Bro block[0] leads from now on and the player steers (0xFF: nobody does). block[1] says how they change
+/* Bro args[0] leads from now on and the player steers (0xFF: nobody does). args[1] says how they change
  * places. */
-s8 cmd_set_leader(struct ScriptTask *script, void *unused, u32 *block)
+s8 cmd_set_leader(struct ScriptTask *script, void *unused, u32 *args)
 {
-    u32 want = block[0];
+    u32 want = args[0];
     u32 stored;
 
     if (want != 0xFF)
@@ -207,11 +207,11 @@ s8 cmd_set_leader(struct ScriptTask *script, void *unused, u32 *block)
         if (SCRIPT_ROOM(script)->leader != want)
         {
             if (SCRIPT_ROOM(script)->together)
-                bros_change_places(SCRIPT_ROOM(script), block[1]);
+                bros_change_places(SCRIPT_ROOM(script), args[1]);
             else
-                room_switch_bro(SCRIPT_ROOM(script), block[1]);
+                room_switch_bro(SCRIPT_ROOM(script), args[1]);
         }
-        stored = block[0];
+        stored = args[0];
         room_give_control(SCRIPT_ROOM(script));
     }
     else
@@ -223,16 +223,16 @@ s8 cmd_set_leader(struct ScriptTask *script, void *unused, u32 *block)
     return 0;
 }
 
-/* The own object holds frame block[1] of animation block[0] (0xFF: the one it has); block[2] mirrors it. */
-s8 cmd_show_anim(void *unused0, struct FieldObj *obj, void *unused2, u32 *block)
+/* The own object holds frame args[1] of animation args[0] (0xFF: the one it has); args[2] mirrors it. */
+s8 cmd_show_anim(void *unused0, struct FieldObj *obj, void *unused2, u32 *args)
 {
     obj_set_state(obj, 0);
-    if (block[0] == 0xFF)
-        block[0] = obj->sprite->anim;
+    if (args[0] == 0xFF)
+        args[0] = obj->sprite->anim;
     obj_save_anim(obj, 0);
-    obj_set_dir_anim(obj, block[0], block[1]);
+    obj_set_dir_anim(obj, args[0], args[1]);
     obj->idOverridden = 0;
-    obj->sprite->oam.flipX ^= block[2];
+    obj->sprite->oam.flipX ^= args[2];
     return 1;
 }
 
@@ -304,14 +304,13 @@ s8 cmd_set_palette_slot(struct ScriptTask *script, struct FieldObj *obj, void *u
     return 1;
 }
 
-/* Whether walls (block[0] != 0) or objects stop the moves of the own object. */
-s8 cmd_set_move_stops(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread,
-                      u32 *block)
+/* Whether walls (args[0] != 0) or objects stop the moves of the own object. */
+s8 cmd_set_move_stops(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread, u32 *args)
 {
-    if (*block++ != 0)
-        FIELD_OBJ_SET(obj, moveStopsAtTiles, *block)
+    if (*args++ != 0)
+        FIELD_OBJ_SET(obj, moveStopsAtTiles, *args)
     else
-        FIELD_OBJ_SET(obj, moveStopsAtObjs, *block)
+        FIELD_OBJ_SET(obj, moveStopsAtObjs, *args)
     return 1;
 }
 
@@ -353,10 +352,10 @@ s8 cmd_allow_second_event(void *unused0, void *unused1, u32 *args)
     return 1;
 }
 
-/* Ends the script of object cmd[0] and its move. */
-s8 cmd_stop_object_script(struct ScriptTask *script, struct ScriptThread *unused, u32 *cmd)
+/* Ends the script of object args[0] and its move. */
+s8 cmd_stop_object_script(struct ScriptTask *script, struct ScriptThread *unused, u32 *args)
 {
-    struct FieldObj **entry = &SCRIPT_ROOM(script)->entries[cmd[0]];
+    struct FieldObj **entry = &SCRIPT_ROOM(script)->entries[args[0]];
     struct FieldObj *obj = *entry;
     struct ScriptThread *thread = &obj->ai.thread;
 
@@ -399,12 +398,12 @@ s8 cmd_wait_object_script(struct ScriptTask *script, struct FieldObj *objRef, st
     return 1;
 }
 
-/* Pauses the script of object cmd[1] (cmd[0] = 0) or lets it go on (1). */
-s8 cmd_pause_object_script(struct ScriptTask *script, struct ScriptThread *unused, u32 *cmd)
+/* Pauses the script of object args[1] (args[0] = 0) or lets it go on (1). */
+s8 cmd_pause_object_script(struct ScriptTask *script, struct ScriptThread *unused, u32 *args)
 {
-    struct FieldObj *obj = script_object(script, cmd[1]);
+    struct FieldObj *obj = script_object(script, args[1]);
 
-    switch (cmd[0])
+    switch (args[0])
     {
     case 0:
         obj->ai.thread.flags |= SCRIPT_PAUSED;
