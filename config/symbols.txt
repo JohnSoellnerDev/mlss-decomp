@@ -213,6 +213,8 @@
 08002BE8 span_clear_rows arm
 08002C28 dialog_frame_routine arm dup=dialog_frame_draw end=tile_canvas_routines_end
 08002D2C gCartTilesPack data size=A0E4 end=dialog_frame_routine_end
+08002D30 gCartLevel0MapA data size=4F0
+08005C60 gCartLevel0MapB data size=6A0
 0800CE10 gCartPalette data size=200
 0800D010 gCartPaletteBright data size=200
 0800D210 gCartDarknessMap data size=1000

@@ -171,6 +171,8 @@ static inline void black_out(void)
 }
 
 extern const u8 gCartTilesPack[];
+extern const u8 gCartLevel0MapA[]; /* packed map of the first level: Mario's ground */
+extern const u8 gCartLevel0MapB[]; /* Luigi's ground */
 extern const u16 gCartPalette[];
 extern const u8 gCartDarknessMap[];
 extern const u8 gHeapTagWindowObj[];

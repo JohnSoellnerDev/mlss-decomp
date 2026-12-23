@@ -23,3 +23,6 @@
 080D9340  thunder_adv_enemy_blasted: hit word 0x0843868D written as a number
 080D9498  thunder_adv_enemy_blasted: hit word 0x0843868D written as a number
 080BF100  chopper_adv_target_launch: hit word 0x0801058A written as a number
+08152218  cart_game_init: the tiles behind the maps, written as gCartTilesPack+0x81F4
+0815B080  old_cart_game_init: the same tiles, written as gCartTilesPack+0x81F4
+08161F48  ring_test_load_bg: the same tiles, written as gCartTilesPack+0x81F4
