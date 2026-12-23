@@ -79,7 +79,7 @@ struct BarrelBro
     struct MiniObj base;
     s32 line; /* 0..5 */
     s32 moves; /* counted for the tutorial */
-    u16 flags; /* SLOT_CURSOR_* */
+    u16 flags; /* BARREL_BRO_* */
 };
 
 #define BARREL_BRO_NO_SLIDE 1 /* may not slide its line */
@@ -119,7 +119,7 @@ struct BarrelBoard
     s32 bestScore;
     s32 linesCleared;
     s32 linesDealt;
-    u16 flags; /* SLOT_BOARD_* */
+    u16 flags; /* BARREL_BOARD_* */
     u16 soundOn; /* the sliding sound is playing */
     u8 values[BARREL_BOARD_SIZE][BARREL_BOARD_SIZE]; /* 1..5, 0: empty */
 };
@@ -157,6 +157,66 @@ enum BarrelGameState
     BARREL_GAME_EXIT      /* black screen, stop the music, destroy the minigame */
 };
 
+/* BarrelGame.step in the menu */
+enum BarrelMenuStep
+{
+    BARREL_MENU_ASK,
+    BARREL_MENU_GREETING,
+    BARREL_MENU_ANSWER,
+    BARREL_MENU_PRACTICE = 4,
+    BARREL_MENU_TUTORIAL,
+    BARREL_MENU_START,
+    BARREL_MENU_LEAVE,
+    BARREL_MENU_GOODBYE
+};
+
+/* What the bros answer there */
+enum BarrelMenuAnswer
+{
+    BARREL_ANSWER_PLAY = 1,
+    BARREL_ANSWER_LEAVE,
+    BARREL_ANSWER_PRACTICE,
+    BARREL_ANSWER_TUTORIAL
+};
+
+/* BarrelGame.step in the tutorial */
+enum BarrelTutorialStep
+{
+    BARREL_TUTORIAL_DEAL,
+    BARREL_TUTORIAL_WAIT_DEAL,
+    BARREL_TUTORIAL_WALK_TEXT,
+    BARREL_TUTORIAL_WALK_TEXT_AWAY,
+    BARREL_TUTORIAL_WALK, /* until both have moved ten times */
+    BARREL_TUTORIAL_GO_HOME,
+    BARREL_TUTORIAL_BARRELS_TEXT,
+    BARREL_TUTORIAL_MARIO_TEXT,
+    BARREL_TUTORIAL_MARIO_TEXT_AWAY,
+    BARREL_TUTORIAL_MARIO_PLAYS, /* until a line is cleared */
+    BARREL_TUTORIAL_LUIGI_TEXT,
+    BARREL_TUTORIAL_LUIGI_TEXT_AWAY,
+    BARREL_TUTORIAL_LUIGI_PLAYS,
+    BARREL_TUTORIAL_LAST_TEXT
+};
+
+/* BarrelGame.step in a game */
+enum BarrelPlayStep
+{
+    BARREL_PLAY_DEAL,
+    BARREL_PLAY_WAIT_DEAL,
+    BARREL_PLAY_RUN,
+    BARREL_PLAY_PRACTICE_OVER, /* so many lines that Bink takes a rest */
+    BARREL_PLAY_TIRED_TEXT,
+    BARREL_PLAY_BINK_RESTS,
+    BARREL_PLAY_PRACTICE_STOPPED, /* START was pressed */
+    BARREL_PLAY_ASK_QUIT,
+    BARREL_PLAY_RESUME,
+    BARREL_PLAY_TO_MENU,
+    BARREL_PLAY_TIME_UP,
+    BARREL_PLAY_RESULT,
+    BARREL_PLAY_LOST_TEXT,
+    BARREL_PLAY_WON_TEXT
+};
+
 struct BarrelGame
 {
     struct Task task;
@@ -171,9 +231,9 @@ struct BarrelGame
     struct BarrelClock *clock;
     struct Timer timer; /* of the fades */
     u32 state; /* enum BarrelGameState */
-    u32 step; /* within the state */
+    u32 step; /* within the state: enum BarrelMenuStep, ... */
     s32 bestScore; /* since the minigame was entered */
-    u16 flags; /* SLOT_GAME_* */
+    u16 flags; /* BARREL_GAME_* */
 };
 
 /* BarrelGame.flags */

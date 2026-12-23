@@ -123,7 +123,7 @@ enum CartHeroState
 struct CartHeroData
 {
     s16 param; /* the constructor's last argument, always 0 (so in the others) */
-    u16 flags; /* CHAR_FLAG_* */
+    u16 flags; /* HERO_FLAG_* */
     u16 hurtTimer;
     u8 filler6[2];
     struct CartObj *child; /* moves with the hero while he is hurt */

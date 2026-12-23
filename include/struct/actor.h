@@ -332,7 +332,7 @@ union ActorWork
         s32 level; /* row of gKoopalingWhirlSpeeds */
         s32 clockwise;
         s32 unused;
-        s32 flags; /* KOOPALING_WHIRL_* */
+        s32 flags; /* WHIRL_* */
     } whirl;
 
     /* Larry, or the ball he plays */

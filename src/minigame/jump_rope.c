@@ -1228,9 +1228,7 @@ struct BorderJump *border_jump_init(struct BorderJump *game, u8 prio, const u8 *
     task_insert(&game->task, prio, tag);
     game->task.vtable = gClassBorderJump;
     timer_init_default(&game->wait);
-    timer_set(&game->wait, 0x20);
-    fade_task_create(heap_new(sizeof(struct FadeTask), 0, gHeapTagBorderFade, 0), 8, gHeapTagBorderFade,
-                     FADE_FROM_BLACK, 0x20);
+    MINIGAME_FADE(&game->wait, FADE_FROM_BLACK, gHeapTagBorderFade);
     game->phase = BORDER_JUMP_START;
     game->step = 0;
     write_var(VAR_BORDER_JUMP_LEVEL, 0);
@@ -1827,9 +1825,7 @@ void border_jump_menu(struct BorderJump *game)
     case MENU_LEAVING:
         if (mini_obj_is_done(&game->bros[0]->base))
         {
-            timer_set(&game->wait, 0x20);
-            fade_task_create(heap_new(sizeof(struct FadeTask), 0, gHeapTagBorderFade, 0), 8,
-                             gHeapTagBorderFade, FADE_TO_BLACK, 0x20);
+            MINIGAME_FADE(&game->wait, FADE_TO_BLACK, gHeapTagBorderFade);
             game->phase = BORDER_JUMP_FADE_OUT;
         }
         break;
@@ -3996,9 +3992,7 @@ struct ChuckolaGame *chuckola_game_init(struct ChuckolaGame *game, u8 prio, cons
     task_insert(&game->task, prio, tag);
     game->task.vtable = gClassChuckolaGame;
     timer_init_default(&game->wait);
-    timer_set(&game->wait, 0x20);
-    fade_task_create(heap_new(sizeof(struct FadeTask), 0, gHeapTagChuckolaFade, 0), 8, gHeapTagChuckolaFade,
-                     FADE_FROM_BLACK, 0x20);
+    MINIGAME_FADE(&game->wait, FADE_FROM_BLACK, gHeapTagChuckolaFade);
     game->stage = CHUCKOLA_GAME_START;
     game->step = 0;
     game->stepTime = 0;
@@ -4238,9 +4232,7 @@ void chuckola_game_menu(struct ChuckolaGame *game)
         if (dialog_update(game->window) != 0)
             break;
         dialog_close(game->window, 0);
-        timer_set(&game->wait, 0x20);
-        fade_task_create(heap_new(sizeof(struct FadeTask), 0, gHeapTagChuckolaFade, 0), 8,
-                         gHeapTagChuckolaFade, FADE_TO_BLACK, 0x20);
+        MINIGAME_FADE(&game->wait, FADE_TO_BLACK, gHeapTagChuckolaFade);
         game->stage = CHUCKOLA_GAME_FADE_OUT;
         break;
     }
@@ -4565,9 +4557,7 @@ void chuckola_game_play(struct ChuckolaGame *game)
         if (dialog_update(game->window) != 0)
             break;
         dialog_close(game->window, 0);
-        timer_set(&game->wait, 0x20);
-        fade_task_create(heap_new(sizeof(struct FadeTask), 0, gHeapTagChuckolaFade, 0), 8,
-                         gHeapTagChuckolaFade, FADE_TO_BLACK, 0x20);
+        MINIGAME_FADE(&game->wait, FADE_TO_BLACK, gHeapTagChuckolaFade);
         game->stage = CHUCKOLA_GAME_FADE_OUT;
         break;
     }

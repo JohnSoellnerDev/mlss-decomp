@@ -78,26 +78,26 @@ void barrel_game_tutorial(struct BarrelGame *game)
     barrel_marks_step(game->marks, game->board, game->mario->base.pos.x, game->luigi->base.pos.z);
     switch (game->step)
     {
-    case 0:
+    case BARREL_TUTORIAL_DEAL:
         barrel_board_deal(game->board, gBarrelTutorialDeal1, 0, 1);
         game->board->flags |= BARREL_BOARD_NO_REFILL;
-        game->step = 1;
+        game->step = BARREL_TUTORIAL_WAIT_DEAL;
         break;
-    case 1:
+    case BARREL_TUTORIAL_WAIT_DEAL:
         if (dialog_update(game->window) != 0)
             break;
         if (board_is_moving(game->board))
             break;
         dialog_say(game->window, LANG_TEXT(TEXT_BARREL_WALK), spot.x, spot.y, flags);
-        game->step = 2;
+        game->step = BARREL_TUTORIAL_WALK_TEXT;
         break;
-    case 2:
+    case BARREL_TUTORIAL_WALK_TEXT:
         if (dialog_update(game->window) != 0)
             break;
         dialog_slide_to(game->window, 0xF0, 0xA0, 10);
-        game->step = 3;
+        game->step = BARREL_TUTORIAL_WALK_TEXT_AWAY;
         break;
-    case 3:
+    case BARREL_TUTORIAL_WALK_TEXT_AWAY:
         if (!dialog_slide_step(game->window))
             break;
         dialog_close(game->window, 0);
@@ -108,9 +108,9 @@ void barrel_game_tutorial(struct BarrelGame *game)
         game->luigi->flags &= BARREL_BRO_NO_MOVE;
         game->mario->flags |= BARREL_BRO_NO_SLIDE;
         game->luigi->flags |= BARREL_BRO_NO_SLIDE;
-        game->step = 4;
+        game->step = BARREL_TUTORIAL_WALK;
         break;
-    case 4:
+    case BARREL_TUTORIAL_WALK:
         if (game->mario->moves <= 9)
             break;
         if (game->luigi->moves <= 9)
@@ -120,38 +120,38 @@ void barrel_game_tutorial(struct BarrelGame *game)
         luigi_go_home(game->luigi);
         game->mario->flags |= BARREL_BRO_NO_MOVE;
         game->luigi->flags |= BARREL_BRO_NO_MOVE;
-        game->step = 5;
+        game->step = BARREL_TUTORIAL_GO_HOME;
         break;
-    case 5:
+    case BARREL_TUTORIAL_GO_HOME:
         if (!mini_obj_is_done(&game->mario->base))
             break;
         if (!mini_obj_is_done(&game->luigi->base))
             break;
         dialog_say(game->window, LANG_TEXT(TEXT_BARREL_NEXT_BARRELS), spot.x, spot.y, flags);
-        game->step = 6;
+        game->step = BARREL_TUTORIAL_BARRELS_TEXT;
         break;
-    case 6:
+    case BARREL_TUTORIAL_BARRELS_TEXT:
         if (dialog_update(game->window) != 0)
             break;
         dialog_say(game->window, LANG_TEXT(TEXT_BARREL_MARIO_MOVES), spot.x, spot.y, flags);
-        game->step = 7;
+        game->step = BARREL_TUTORIAL_MARIO_TEXT;
         break;
-    case 7:
+    case BARREL_TUTORIAL_MARIO_TEXT:
         if (dialog_update(game->window) != 0)
             break;
         dialog_slide_to(game->window, 0xF0, 0xA0, 10);
-        game->step = 8;
+        game->step = BARREL_TUTORIAL_MARIO_TEXT_AWAY;
         break;
-    case 8:
+    case BARREL_TUTORIAL_MARIO_TEXT_AWAY:
         if (!dialog_slide_step(game->window))
             break;
         barrel_board_deal(game->board, gBarrelTutorialDeal2, 0, 0);
         game->board->flags &= ~BARREL_BOARD_LOCKED;
         game->mario->flags &= ~BARREL_BRO_NO_SLIDE;
         board_reset_score(game->board);
-        game->step = 9;
+        game->step = BARREL_TUTORIAL_MARIO_PLAYS;
         break;
-    case 9:
+    case BARREL_TUTORIAL_MARIO_PLAYS:
         if (game->board->linesCleared == 0)
             break;
         if (board_is_moving(game->board))
@@ -160,23 +160,23 @@ void barrel_game_tutorial(struct BarrelGame *game)
         dialog_say(game->window, LANG_TEXT(TEXT_BARREL_LUIGI_MOVES), spot.x, spot.y, flags);
         game->board->flags |= BARREL_BOARD_LOCKED;
         game->mario->flags |= BARREL_BRO_NO_SLIDE;
-        game->step = 10;
+        game->step = BARREL_TUTORIAL_LUIGI_TEXT;
         break;
-    case 10:
+    case BARREL_TUTORIAL_LUIGI_TEXT:
         if (dialog_update(game->window) != 0)
             break;
         dialog_slide_to(game->window, 0xF0, 0xA0, 10);
-        game->step = 11;
+        game->step = BARREL_TUTORIAL_LUIGI_TEXT_AWAY;
         break;
-    case 11:
+    case BARREL_TUTORIAL_LUIGI_TEXT_AWAY:
         if (!dialog_slide_step(game->window))
             break;
         game->board->flags &= ~BARREL_BOARD_LOCKED;
         game->luigi->flags &= ~BARREL_BRO_NO_SLIDE;
         board_reset_score(game->board);
-        game->step = 12;
+        game->step = BARREL_TUTORIAL_LUIGI_PLAYS;
         break;
-    case 12:
+    case BARREL_TUTORIAL_LUIGI_PLAYS:
         if (game->board->linesCleared == 0)
             break;
         if (board_is_moving(game->board))
@@ -186,9 +186,9 @@ void barrel_game_tutorial(struct BarrelGame *game)
         game->mario->flags |= BARREL_BRO_NO_SLIDE | BARREL_BRO_NO_MOVE;
         game->luigi->flags |= BARREL_BRO_NO_SLIDE | BARREL_BRO_NO_MOVE;
         board_reset_score(game->board);
-        game->step = 13;
+        game->step = BARREL_TUTORIAL_LAST_TEXT;
         break;
-    case 13:
+    case BARREL_TUTORIAL_LAST_TEXT:
         if (dialog_update(game->window) != 0)
             break;
         dialog_close(game->window, 0);
@@ -198,7 +198,7 @@ void barrel_game_tutorial(struct BarrelGame *game)
         game->luigi->flags &= ~(BARREL_BRO_NO_SLIDE | BARREL_BRO_NO_MOVE);
         game->flags |= BARREL_GAME_NO_CLOCK;
         game->state = BARREL_GAME_PLAY;
-        game->step = 0;
+        game->step = BARREL_PLAY_DEAL;
         break;
     }
     mini_obj_list_place_sprites(game->objs, 0, 0);
@@ -228,25 +228,25 @@ void barrel_game_play(struct BarrelGame *game)
     barrel_marks_step(game->marks, game->board, game->mario->base.pos.x, game->luigi->base.pos.z);
     switch (game->step)
     {
-    case 0:
+    case BARREL_PLAY_DEAL:
         if (game->flags & BARREL_GAME_NO_CLOCK)
             dialog_open_plain(game->window, LANG_TEXT(TEXT_BARREL_PRACTICING), 0x40, 0x88);
         if (game->flags & BARREL_GAME_AFTER_MENU_TUTORIAL)
             game->flags &= ~BARREL_GAME_AFTER_MENU_TUTORIAL;
         else
             barrel_board_deal(game->board, gBarrelDeal, 1, 1);
-        game->step = 1;
+        game->step = BARREL_PLAY_WAIT_DEAL;
         break;
-    case 1:
+    case BARREL_PLAY_WAIT_DEAL:
         if (dialog_update(game->window) != 0)
             break;
         if (board_is_moving(game->board))
             break;
         marks_show(game->marks);
         game->board->flags &= ~BARREL_BOARD_LOCKED;
-        game->step = 2;
+        game->step = BARREL_PLAY_RUN;
         break;
-    case 2:
+    case BARREL_PLAY_RUN:
     {
         if (game->flags & BARREL_GAME_NO_CLOCK)
         {
@@ -256,14 +256,14 @@ void barrel_game_play(struct BarrelGame *game)
             {
                 board->flags |= BARREL_BOARD_LOCKED;
                 marks_hide(game->marks);
-                game->step = 3;
+                game->step = BARREL_PLAY_PRACTICE_OVER;
                 break;
             }
             if (gSys.keys[0].pressed & START_BUTTON)
             {
                 board->flags |= BARREL_BOARD_LOCKED;
                 marks_hide(game->marks);
-                game->step = 6;
+                game->step = BARREL_PLAY_PRACTICE_STOPPED;
             }
             break;
         }
@@ -272,10 +272,10 @@ void barrel_game_play(struct BarrelGame *game)
             break;
         marks_hide(game->marks);
         game->board->flags |= BARREL_BOARD_LOCKED;
-        game->step = 10;
+        game->step = BARREL_PLAY_TIME_UP;
         break;
     }
-    case 3:
+    case BARREL_PLAY_PRACTICE_OVER:
         if (!mini_obj_is_done(&game->mario->base))
             break;
         if (!mini_obj_is_done(&game->luigi->base))
@@ -283,23 +283,23 @@ void barrel_game_play(struct BarrelGame *game)
         if (board_is_moving(game->board))
             break;
         dialog_say(game->window, LANG_TEXT(TEXT_BARREL_TIRED), spot.x, spot.y, flags);
-        game->step = 4;
+        game->step = BARREL_PLAY_TIRED_TEXT;
         break;
-    case 4:
+    case BARREL_PLAY_TIRED_TEXT:
         if (dialog_update(game->window) != 0)
             break;
         dialog_close(game->window, 0);
         mini_obj_start_script(game->board->bink, gBarrelBinkRestScript);
-        game->step = 5;
+        game->step = BARREL_PLAY_BINK_RESTS;
         break;
-    case 5:
+    case BARREL_PLAY_BINK_RESTS:
         if (!(u8)mini_obj_run_script(game->board->bink))
             break;
         dialog_open_plain(game->window, LANG_TEXT(TEXT_BARREL_PRACTICING), 0x40, 0x88);
         board_reset_score(game->board);
-        game->step = 8;
+        game->step = BARREL_PLAY_RESUME;
         break;
-    case 6:
+    case BARREL_PLAY_PRACTICE_STOPPED:
         if (!mini_obj_is_done(&game->mario->base))
             break;
         if (!mini_obj_is_done(&game->luigi->base))
@@ -307,49 +307,49 @@ void barrel_game_play(struct BarrelGame *game)
         if (board_is_moving(game->board))
             break;
         dialog_say(game->window, LANG_TEXT(TEXT_BARREL_ASK_QUIT), spot.x, spot.y, flags);
-        game->step = 7;
+        game->step = BARREL_PLAY_ASK_QUIT;
         break;
-    case 7:
+    case BARREL_PLAY_ASK_QUIT:
         switch (dialog_update(game->window))
         {
-        case 1:
+        case DIALOG_YES:
             dialog_close(game->window, 0);
             mini_obj_start_script(&game->mario->base, gBarrelMarioToBoardScript);
             mini_obj_start_script(&game->luigi->base, gBarrelLuigiToBoardScript);
             barrel_board_empty(game->board);
-            game->step = 9;
+            game->step = BARREL_PLAY_TO_MENU;
             break;
-        case 2:
+        case DIALOG_NO:
         case DIALOG_CANCEL:
             dialog_open_plain(game->window, LANG_TEXT(TEXT_BARREL_PRACTICING), 0x40, 0x88);
             mini_obj_start_script(&game->mario->base, gBarrelMarioNoScript);
             mini_obj_start_script(&game->luigi->base, gBarrelLuigiNoScript);
-            game->step = 8;
+            game->step = BARREL_PLAY_RESUME;
             break;
         }
         break;
-    case 8:
+    case BARREL_PLAY_RESUME:
         if (dialog_update(game->window) != 0)
             break;
         if (!mini_obj_is_done(&game->mario->base))
             break;
         game->board->flags &= ~BARREL_BOARD_LOCKED;
         marks_show(game->marks);
-        game->step = 2;
+        game->step = BARREL_PLAY_RUN;
         break;
-    case 9:
+    case BARREL_PLAY_TO_MENU:
         if (board_is_moving(game->board))
             break;
-        game->step = 0;
+        game->step = BARREL_MENU_ASK;
         game->state = BARREL_GAME_MENU;
         break;
-    case 10:
+    case BARREL_PLAY_TIME_UP:
         if (board_is_moving(game->board))
             break;
         dialog_say(game->window, LANG_TEXT(TEXT_BARREL_TIME_UP), spot.x, spot.y, flags);
-        game->step = 11;
+        game->step = BARREL_PLAY_RESULT;
         break;
-    case 11:
+    case BARREL_PLAY_RESULT:
         if (dialog_update(game->window) != 0)
             break;
         if (board_is_moving(game->board))
@@ -365,7 +365,7 @@ void barrel_game_play(struct BarrelGame *game)
             barrel_clock_hide(game->clock);
             dialog_close(game->window, 0);
             barrel_board_empty(game->board);
-            game->step = 9;
+            game->step = BARREL_PLAY_TO_MENU;
             break;
         }
         if (game->board->score >= BARREL_GAME_WIN_SCORE)
@@ -373,28 +373,26 @@ void barrel_game_play(struct BarrelGame *game)
             dialog_say(game->window, LANG_TEXT(TEXT_BARREL_WON), spot.x, spot.y, flags);
             game_flag_set(FLAG_BARREL_WON, 1);
             game->flags |= BARREL_GAME_WON;
-            game->step = 13;
+            game->step = BARREL_PLAY_WON_TEXT;
         }
         else
         {
             dialog_say(game->window, LANG_TEXT(TEXT_BARREL_LOST), spot.x, spot.y, flags);
-            game->step = 12;
+            game->step = BARREL_PLAY_LOST_TEXT;
         }
         break;
-    case 12:
+    case BARREL_PLAY_LOST_TEXT:
         if (dialog_update(game->window) != 0)
             break;
         barrel_clock_hide(game->clock);
         barrel_board_empty(game->board);
-        game->step = 9;
+        game->step = BARREL_PLAY_TO_MENU;
         break;
-    case 13:
+    case BARREL_PLAY_WON_TEXT:
         if (dialog_update(game->window) != 0)
             break;
         dialog_close(game->window, 0);
-        timer_set(&game->timer, 0x20);
-        fade_task_create(heap_new(sizeof(struct FadeTask), 0, gHeapTagBarrelFade, 0), 8, gHeapTagBarrelFade,
-                         FADE_TO_BLACK, 0x20);
+        MINIGAME_FADE(&game->timer, FADE_TO_BLACK, gHeapTagBarrelFade);
         game->state = BARREL_GAME_FADE_OUT;
         break;
     }

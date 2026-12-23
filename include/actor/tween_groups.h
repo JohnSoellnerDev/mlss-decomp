@@ -99,4 +99,11 @@ void mini_obj_base_init(struct MiniObj *obj, u32 value);
 void palette_fill(u16 color);
 void vram_load_packed(const u8 *src, void *dst);
 
+#define MINIGAME_FADE_FRAMES 32
+
+/* The picture fades from or to black, and the timer runs until it is done. */
+#define MINIGAME_FADE(timer, direction, tag) \
+    timer_set(timer, MINIGAME_FADE_FRAMES);  \
+    fade_task_create(heap_new(sizeof(struct FadeTask), 0, tag, 0), 8, tag, direction, MINIGAME_FADE_FRAMES)
+
 #endif /* GUARD_ACTOR_TWEEN_GROUPS_H */

@@ -338,6 +338,7 @@ enum StacheMouthState
 /* The mouths go up and down between these heights. */
 #define MOUTH_TOP 0x4000
 #define MOUTH_BOTTOM 0x8000
+#define MOUTH_MIDDLE 0x6000 /* where they start */
 
 /* How far the eyes are behind the mouth */
 #define EYES_DISTANCE 0x2800
@@ -442,6 +443,53 @@ enum StacheGameStage
     STACHE_STAGE_EXIT,     /* delete the game */
 };
 
+/* StacheGame.step in the intro */
+enum StacheIntroStep
+{
+    STACHE_INTRO_SETUP,
+    STACHE_INTRO_DOOR_OPENS, /* the right mouth is the door */
+    STACHE_INTRO_HOST_COMES,
+    STACHE_INTRO_WELCOME,
+    STACHE_INTRO_PRESS_START,
+    STACHE_INTRO_HOST_LEAVES,
+    STACHE_INTRO_DOOR_CLOSES,
+    STACHE_INTRO_MOUTHS_RISE, /* from here on the game can be paused */
+    STACHE_INTRO_WAIT,
+    STACHE_INTRO_MOUTHS_CHEW,
+    STACHE_INTRO_LAST_WAIT
+};
+
+/* StacheGame.step in the game */
+enum StachePlayStep
+{
+    STACHE_PLAY_SETUP,
+    STACHE_PLAY_RUN,
+    STACHE_PLAY_CLOSE_MOUTHS /* the time is up */
+};
+
+/* StacheGame.step after it */
+enum StacheResultsStep
+{
+    STACHE_RESULTS_SETUP,
+    STACHE_RESULTS_MOUTHS_SINK,
+    STACHE_RESULTS_LAST_STARS,
+    STACHE_RESULTS_DOOR_OPENS,
+    STACHE_RESULTS_HOST_COMES,
+    STACHE_RESULTS_HOST_LEAVES, /* to play again */
+    STACHE_RESULTS_DOOR_CLOSES,
+    STACHE_RESULTS_ASK_AGAIN,
+    STACHE_RESULTS_LAST_TEXT /* then the game is over */
+};
+
+/* StacheGame.pauseStep */
+enum StachePauseStep
+{
+    STACHE_PAUSE_START,
+    STACHE_PAUSE_PANEL_COMES,
+    STACHE_PAUSE_WAIT,
+    STACHE_PAUSE_PANEL_LEAVES
+};
+
 extern const s8 gStacheStarPoints[];
 
 static inline u32 sys_lang(void)
@@ -475,7 +523,7 @@ static inline void bar_stop_sound(struct StacheBar *bar)
     play_sound(SE_STACHE_PAUSE, -1);    \
     (game)->nextStage = (stageAfter);   \
     (game)->stage = STACHE_STAGE_PAUSE; \
-    (game)->pauseStep = 0
+    (game)->pauseStep = STACHE_PAUSE_START
 
 /* stache_bar_end_rise, inline */
 static inline void bar_end_rise(struct StacheBarEnd *end)
@@ -1030,9 +1078,7 @@ struct StacheGame *stache_game_init(struct StacheGame *game, u8 prio, const u8 *
     game->task.vtable = gClassStacheGame;
     timer_init_default(&game->timer);
     game->flags = 0;
-    timer_set(&game->timer, 0x20);
-    fade_task_create(heap_new(sizeof(struct FadeTask), 0, gHeapTagStacheFade, 0), 8, gHeapTagStacheFade,
-                     FADE_FROM_BLACK, 0x20);
+    MINIGAME_FADE(&game->timer, FADE_FROM_BLACK, gHeapTagStacheFade);
     game->bestScore = STACHE_FIRST_RECORD;
     game_flag_set(FLAG_STACHE_NEW_BEST, 0);
     write_var(VAR_STACHE_BEST_SCORE, 0);
@@ -1214,10 +1260,10 @@ void stache_game_intro(struct StacheGame *game)
 {
     switch (game->step)
     {
-    case 7:
-    case 8:
-    case 9:
-    case 10:
+    case STACHE_INTRO_MOUTHS_RISE:
+    case STACHE_INTRO_WAIT:
+    case STACHE_INTRO_MOUTHS_CHEW:
+    case STACHE_INTRO_LAST_WAIT:
         if (gSys.keys[0].pressed & START_BUTTON)
         {
             PAUSE_GAME(game, STACHE_STAGE_INTRO);
@@ -1235,88 +1281,88 @@ void stache_game_intro(struct StacheGame *game)
 
     switch (game->step)
     {
-    case 0:
+    case STACHE_INTRO_SETUP:
         game->clockStopTime = 0;
         scores_reset(game->scores);
         clock_wind_up(game->clock);
         if ((game->flags & STACHE_GAME_INTRO_DONE) != 0)
         {
-            MOUTHS_MOVE_TO(game, 0x6000);
-            game->step = 7;
+            MOUTHS_MOVE_TO(game, MOUTH_MIDDLE);
+            game->step = STACHE_INTRO_MOUTHS_RISE;
             break;
         }
-        game->step = 1;
+        game->step = STACHE_INTRO_DOOR_OPENS;
         game->flags |= STACHE_GAME_INTRO_DONE;
-    case 1:
+    case STACHE_INTRO_DOOR_OPENS:
         game->rightMouth->upperGap += 0x100;
         if (game->rightMouth->upperGap >= DOOR_FULL_GAP)
         {
             HOST_WALKS_TO(game, HOST_IN_X, 90);
-            game->step = 2;
+            game->step = STACHE_INTRO_HOST_COMES;
         }
         break;
-    case 2:
+    case STACHE_INTRO_HOST_COMES:
         if (mini_obj_is_done(game->host))
         {
             if (!game_flag_get(FLAG_STACHE_RECORD_SET))
             {
                 HOST_SAYS(game, TEXT_STACHE_WELCOME);
-                game->step = 3;
+                game->step = STACHE_INTRO_WELCOME;
             }
             else
             {
                 HOST_SAYS(game, TEXT_STACHE_PRESS_START);
-                game->step = 4;
+                game->step = STACHE_INTRO_PRESS_START;
             }
         }
         break;
-    case 3:
+    case STACHE_INTRO_WELCOME:
         if (dialog_update(game->window) == 0)
         {
             dialog_close(game->window, 0);
             HOST_SAYS(game, TEXT_STACHE_PRESS_START);
-            game->step = 4;
+            game->step = STACHE_INTRO_PRESS_START;
         }
         break;
-    case 4:
+    case STACHE_INTRO_PRESS_START:
         if (dialog_update(game->window) == 0)
         {
             dialog_close(game->window, 0);
             HOST_WALKS_TO(game, HOST_OUT_X, 30);
-            game->step = 5;
+            game->step = STACHE_INTRO_HOST_LEAVES;
         }
         break;
-    case 5:
+    case STACHE_INTRO_HOST_LEAVES:
         if (mini_obj_is_done(game->host))
-            game->step = 6;
+            game->step = STACHE_INTRO_DOOR_CLOSES;
         break;
-    case 6:
+    case STACHE_INTRO_DOOR_CLOSES:
         game->rightMouth->upperGap -= 0x100;
         if (game->rightMouth->upperGap <= 0)
         {
             game->rightMouth->upperGap = 0;
-            MOUTHS_MOVE_TO(game, 0x6000);
-            game->step = 7;
+            MOUTHS_MOVE_TO(game, MOUTH_MIDDLE);
+            game->step = STACHE_INTRO_MOUTHS_RISE;
         }
         break;
-    case 7:
+    case STACHE_INTRO_MOUTHS_RISE:
         if (mini_obj_is_done(&game->leftMouth->base))
         {
             mini_obj_wait(&game->leftMouth->base, 0x1E);
-            game->step = 8;
+            game->step = STACHE_INTRO_WAIT;
         }
         break;
-    case 8:
+    case STACHE_INTRO_WAIT:
         if (mini_obj_is_done(&game->leftMouth->base))
         {
-            game->step = 9;
+            game->step = STACHE_INTRO_MOUTHS_CHEW;
             mini_obj_wait(&game->leftMouth->base, 0x40);
         }
         break;
-    case 9:
+    case STACHE_INTRO_MOUTHS_CHEW:
         if (mini_obj_is_done(&game->leftMouth->base))
         {
-            game->step = 10;
+            game->step = STACHE_INTRO_LAST_WAIT;
             mini_obj_wait(&game->leftMouth->base, 0x1E);
             game->leftMouth->upperGap = game->leftMouth->lowerGap = game->rightMouth->upperGap =
                 game->rightMouth->lowerGap = 0;
@@ -1328,11 +1374,11 @@ void stache_game_intro(struct StacheGame *game)
                     __builtin_abs(gSineTable[((s16)game->leftMouth->base.time * 4) & 0xFF] / 64 * 16);
         }
         break;
-    case 10:
+    case STACHE_INTRO_LAST_WAIT:
         if (mini_obj_is_done(&game->leftMouth->base))
         {
             game->stage = STACHE_STAGE_PLAY;
-            game->step = 0;
+            game->step = STACHE_PLAY_SETUP;
         }
         break;
     }
@@ -1357,11 +1403,11 @@ void stache_game_play(struct StacheGame *game)
     }
     switch (game->step)
     {
-    case 0:
-        game->step = 1;
+    case STACHE_PLAY_SETUP:
+        game->step = STACHE_PLAY_RUN;
         game->rightIsOpen = 0;
         break;
-    case 1:
+    case STACHE_PLAY_RUN:
         if (mini_obj_list_count_kind(game->objs, STACHE_OBJ_STAR) <= 15)
         {
             game->spawnTime++;
@@ -1407,15 +1453,15 @@ void stache_game_play(struct StacheGame *game)
         }
         if (clock_is_done(game->clock))
         {
-            game->step = 2;
+            game->step = STACHE_PLAY_CLOSE_MOUTHS;
             game->leftMouth->state = MOUTH_CLOSING;
             game->rightMouth->state = MOUTH_CLOSING;
         }
         break;
-    case 2:
+    case STACHE_PLAY_CLOSE_MOUTHS:
         if (mouth_is_closed(game->leftMouth) && mouth_is_closed(game->rightMouth))
         {
-            game->step = 0;
+            game->step = STACHE_RESULTS_SETUP;
             game->stage = STACHE_STAGE_RESULTS;
         }
         break;
@@ -1475,35 +1521,35 @@ void stache_game_results(struct StacheGame *game)
 
     switch (game->step)
     {
-    case 0:
+    case STACHE_RESULTS_SETUP:
         game->clockStopTime = 0;
         sprite_set_anim(game->clockStopLabel->sprite, STACHE_ANIM_CLOCK_STOP, 0, NULL, 0);
         game->clockStopLabel->sprite->flags.bits.hold = 1;
         bar_start_sound(game->bar);
         MOUTHS_MOVE_TO(game, MOUTH_BOTTOM);
-        game->step = 1;
+        game->step = STACHE_RESULTS_MOUTHS_SINK;
         break;
-    case 1:
+    case STACHE_RESULTS_MOUTHS_SINK:
         if (mini_obj_is_done(&game->leftMouth->base))
         {
             bar_stop_sound(game->bar);
             mini_obj_wait(&game->leftMouth->base, 60);
-            game->step = 2;
+            game->step = STACHE_RESULTS_LAST_STARS;
         }
         break;
-    case 2:
+    case STACHE_RESULTS_LAST_STARS:
         if (mini_obj_is_done(&game->leftMouth->base) && starCount == 0)
-            game->step = 3;
+            game->step = STACHE_RESULTS_DOOR_OPENS;
         break;
-    case 3:
+    case STACHE_RESULTS_DOOR_OPENS:
         game->rightMouth->upperGap += 0x100;
         if (game->rightMouth->upperGap >= DOOR_FULL_GAP)
         {
             HOST_WALKS_TO(game, HOST_IN_X, 90);
-            game->step = 4;
+            game->step = STACHE_RESULTS_HOST_COMES;
         }
         break;
-    case 4:
+    case STACHE_RESULTS_HOST_COMES:
         if (mini_obj_is_done(game->host))
         {
             if (game->bestScore < game->scores->counters[SCORE_NOW].value)
@@ -1519,28 +1565,28 @@ void stache_game_results(struct StacheGame *game)
                 {
                     game_flag_set(FLAG_STACHE_RECORD_SET, 1);
                     HOST_SAYS(game, TEXT_STACHE_CONGRATULATIONS);
-                    game->step = 8;
+                    game->step = STACHE_RESULTS_LAST_TEXT;
                 }
                 else
                 {
                     HOST_SAYS(game, TEXT_STACHE_HIGH_SCORE);
-                    game->step = 7;
+                    game->step = STACHE_RESULTS_ASK_AGAIN;
                 }
             }
             else
             {
                 HOST_SAYS(game, TEXT_STACHE_ASK_AGAIN);
-                game->step = 7;
+                game->step = STACHE_RESULTS_ASK_AGAIN;
             }
         }
         break;
-    case 7:
+    case STACHE_RESULTS_ASK_AGAIN:
         switch (dialog_update(game->window))
         {
         case DIALOG_YES:
             dialog_close(game->window, 0);
             HOST_WALKS_TO(game, HOST_OUT_X, 30);
-            game->step = 5;
+            game->step = STACHE_RESULTS_HOST_LEAVES;
             break;
         case DIALOG_NO:
         case DIALOG_CANCEL:
@@ -1548,30 +1594,28 @@ void stache_game_results(struct StacheGame *game)
             dialog_close(game->window, 0);
             dialog_say(game->window, LANG_TEXT(TEXT_STACHE_GOODBYE), game->host->sprite->x - 8,
                        game->host->sprite->y - 0x10, 0);
-            game->step = 8;
+            game->step = STACHE_RESULTS_LAST_TEXT;
             break;
         }
         break;
-    case 8:
+    case STACHE_RESULTS_LAST_TEXT:
         if (dialog_update(game->window) == 0)
         {
             dialog_close(game->window, 0);
-            timer_set(&game->timer, 0x20);
-            fade_task_create(heap_new(sizeof(struct FadeTask), 0, gHeapTagStacheFade, 0), 8,
-                             gHeapTagStacheFade, FADE_TO_BLACK, 0x20);
+            MINIGAME_FADE(&game->timer, FADE_TO_BLACK, gHeapTagStacheFade);
             game->stage = STACHE_STAGE_FADE_OUT;
         }
         break;
-    case 5:
+    case STACHE_RESULTS_HOST_LEAVES:
         if (mini_obj_is_done(game->host))
-            game->step = 6;
+            game->step = STACHE_RESULTS_DOOR_CLOSES;
         break;
-    case 6:
+    case STACHE_RESULTS_DOOR_CLOSES:
         game->rightMouth->upperGap -= 0x100;
         if (game->rightMouth->upperGap <= 0)
         {
             game->rightMouth->upperGap = 0;
-            game->step = 0;
+            game->step = STACHE_INTRO_SETUP;
             game->stage = STACHE_STAGE_INTRO;
         }
         break;
@@ -1587,17 +1631,17 @@ void stache_game_paused(struct StacheGame *game)
 {
     switch (game->pauseStep)
     {
-    case 0:
+    case STACHE_PAUSE_START:
         scroller_scroll_to(game->pausePanel, 0, 0, 20, 0);
         game->pauseStep++;
         break;
-    case 1:
+    case STACHE_PAUSE_PANEL_COMES:
         if (scroller_is_idle(game->pausePanel))
         {
             game->pauseStep++;
         }
         break;
-    case 2:
+    case STACHE_PAUSE_WAIT:
         if (gSys.keys[0].pressed & START_BUTTON)
         {
             play_sound(SE_STACHE_PAUSE, -1);
@@ -1605,7 +1649,7 @@ void stache_game_paused(struct StacheGame *game)
             game->pauseStep++;
         }
         break;
-    case 3:
+    case STACHE_PAUSE_PANEL_LEAVES:
         if (scroller_is_idle(game->pausePanel))
         {
             game->stage = game->nextStage;

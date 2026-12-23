@@ -1147,9 +1147,7 @@ struct BarrelGame *barrel_game_init(struct BarrelGame *game, u8 prio, const u8 *
     game->task.vtable = gClassBarrelGame;
     timer_init_default(&game->timer);
     script_gates_open_all();
-    timer_set(&game->timer, 0x20);
-    fade_task_create(heap_new(sizeof(struct FadeTask), 0, gHeapTagBarrelFade, 0), 8, gHeapTagBarrelFade,
-                     FADE_FROM_BLACK, 0x20);
+    MINIGAME_FADE(&game->timer, FADE_FROM_BLACK, gHeapTagBarrelFade);
     game->flags = 0;
     if (game_flag_get(FLAG_BARREL_VISITED) == 0)
     {
@@ -1204,7 +1202,7 @@ struct BarrelGame *barrel_game_init(struct BarrelGame *game, u8 prio, const u8 *
     game->drawTask = task;
     task->task.parent = &game->task;
     game->state = BARREL_GAME_START;
-    game->step = 0;
+    game->step = BARREL_MENU_ASK;
     {
         struct MiniObjList *list = game->objs;
         struct BarrelBro *mario = mario_init(heap_new(sizeof(struct BarrelBro), 0, gHeapTagBarrelMario, 0));
@@ -1313,7 +1311,7 @@ void barrel_game_menu(struct BarrelGame *game)
     flags = 0;
     switch (game->step)
     {
-    case 0:
+    case BARREL_MENU_ASK:
         if (dialog_update(game->window) != 0)
             break;
         if (!mini_obj_is_done(&game->mario->base))
@@ -1322,7 +1320,7 @@ void barrel_game_menu(struct BarrelGame *game)
         if (game->flags & BARREL_GAME_FIRST_TEXT)
         {
             dialog_say(game->window, LANG_TEXT(TEXT_BARREL_GREETING), spot.x, spot.y, flags);
-            game->step = 1;
+            game->step = BARREL_MENU_GREETING;
             break;
         }
         if (game->flags & BARREL_GAME_WON)
@@ -1333,88 +1331,86 @@ void barrel_game_menu(struct BarrelGame *game)
             if (game->flags & BARREL_GAME_OFFER_TUTORIAL)
             {
                 game->flags &= ~BARREL_GAME_OFFER_TUTORIAL;
-                game->window->startChoice = 3;
-                game->window->choice = 3;
+                game->window->startChoice = BARREL_ANSWER_PRACTICE;
+                game->window->choice = BARREL_ANSWER_PRACTICE;
             }
         }
-        game->step = 2;
+        game->step = BARREL_MENU_ANSWER;
         break;
-    case 1:
+    case BARREL_MENU_GREETING:
     {
-        s32 res = dialog_update(game->window);
-
-        if (res != 0)
+        if (dialog_update(game->window) != 0)
             break;
         game->flags &= ~BARREL_GAME_FIRST_TEXT;
-        game->step = res;
+        game->step = BARREL_MENU_ASK;
         break;
     }
-    case 2:
+    case BARREL_MENU_ANSWER:
     {
         s32 res = dialog_update(game->window);
 
         switch (res)
         {
-        case 1:
+        case BARREL_ANSWER_PLAY:
         {
             struct BarrelClock *clock;
 
             dialog_close(game->window, 0);
             mini_obj_start_script(&game->mario->base, gBarrelMarioToBoardScript);
             mini_obj_start_script(&game->luigi->base, gBarrelLuigiToBoardScript);
-            game->step = 6;
+            game->step = BARREL_MENU_START;
             board_reset_score(game->board);
             barrel_board_show_scores(game->board);
             clock = game->clock;
             clock->seconds = BARREL_GAME_SECONDS;
-            clock->frames = res;
+            clock->frames = 1;
             if (clock->visible)
                 barrel_clock_draw(clock);
             barrel_clock_draw(game->clock);
             break;
         }
-        case 2:
+        case BARREL_ANSWER_LEAVE:
         case DIALOG_CANCEL:
             dialog_close(game->window, 0);
             mini_obj_start_script(&game->mario->base, gBarrelMarioNoScript);
             mini_obj_start_script(&game->luigi->base, gBarrelLuigiNoScript);
-            game->step = 7;
+            game->step = BARREL_MENU_LEAVE;
             break;
-        case 3:
+        case BARREL_ANSWER_PRACTICE:
         {
             dialog_close(game->window, 0);
             mini_obj_start_script(&game->mario->base, gBarrelMarioPracticeScript);
             mini_obj_start_script(&game->luigi->base, gBarrelLuigiPracticeScript);
             game->flags |= BARREL_GAME_NO_CLOCK;
-            game->step = 4;
+            game->step = BARREL_MENU_PRACTICE;
             board_reset_score(game->board);
             barrel_board_hide_scores(game->board);
             break;
         }
-        case 4:
+        case BARREL_ANSWER_TUTORIAL:
             dialog_close(game->window, 0);
             mini_obj_start_script(&game->mario->base, gBarrelMarioPracticeScript);
             mini_obj_start_script(&game->luigi->base, gBarrelLuigiPracticeScript);
             game->flags |= BARREL_GAME_AFTER_MENU_TUTORIAL;
-            game->step = 5;
+            game->step = BARREL_MENU_TUTORIAL;
             barrel_board_hide_scores(game->board);
             break;
         }
         break;
     }
-    case 4:
+    case BARREL_MENU_PRACTICE:
         if (!mini_obj_is_done(&game->mario->base))
             break;
         dialog_say(game->window, LANG_TEXT(TEXT_BARREL_NO), spot.x, spot.y, flags);
-        game->step = 6;
+        game->step = BARREL_MENU_START;
         break;
-    case 5:
+    case BARREL_MENU_TUTORIAL:
         if (!mini_obj_is_done(&game->mario->base))
             break;
         dialog_say(game->window, LANG_TEXT(TEXT_BARREL_RULES), spot.x, spot.y, flags);
-        game->step = 6;
+        game->step = BARREL_MENU_START;
         break;
-    case 6:
+    case BARREL_MENU_START:
         if (dialog_update(game->window) != 0)
             break;
         if (!mini_obj_is_done(&game->mario->base))
@@ -1426,19 +1422,17 @@ void barrel_game_menu(struct BarrelGame *game)
             game->state = BARREL_GAME_PLAY;
         game->step = 0;
         break;
-    case 7:
+    case BARREL_MENU_LEAVE:
         if (!mini_obj_is_done(&game->mario->base))
             break;
         dialog_say(game->window, LANG_TEXT(TEXT_BARREL_YES), spot.x, spot.y, flags);
-        game->step = 8;
+        game->step = BARREL_MENU_GOODBYE;
         break;
-    case 8:
+    case BARREL_MENU_GOODBYE:
         if (dialog_update(game->window) != 0)
             break;
         dialog_close(game->window, 0);
-        timer_set(&game->timer, 0x20);
-        fade_task_create(heap_new(sizeof(struct FadeTask), 0, gHeapTagBarrelFade, 0), 8, gHeapTagBarrelFade,
-                         FADE_TO_BLACK, 0x20);
+        MINIGAME_FADE(&game->timer, FADE_TO_BLACK, gHeapTagBarrelFade);
         game->state = BARREL_GAME_FADE_OUT;
         break;
     }
