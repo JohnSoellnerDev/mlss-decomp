@@ -411,8 +411,8 @@ struct Room
     s16 focusX; /* 0x274: the point the camera follows, in map pixels */
     s16 focusY;
     s16 focusFloorY; /* focusY of the floor below it */
-    u16 scrollX;
-    u16 scrollY;
+    s16 scrollX;
+    s16 scrollY;
     s16 camX;
     s16 camY;
     u16 prevScrollX;
