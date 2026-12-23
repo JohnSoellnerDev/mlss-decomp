@@ -1,5 +1,5 @@
 /* What the minigames share: objects that a script moves about (struct MiniObj) and lists of them, the banner,
- * the miss marks and the score of the jump-rope game, scrolling, timers and game flags. */
+ * the miss marks and the score of "Border Jump", scrolling, timers and game flags. */
 
 #include "global.h"
 #include "struct/mini_obj.h"
@@ -13,6 +13,8 @@
 #include "system/agb_main.h"
 #include "agb/libagbsyscall.h"
 #include "struct/game_vars.h"
+#include "struct/rope_jump.h"
+#include "struct/cart_obj.h"
 
 /* Linear from `from` to `to` over n frames, at frame t. */
 static inline s32 tween_lerp(s32 from, s32 to, s32 n, s32 t)
@@ -41,7 +43,7 @@ static inline void vec_set(struct Vec3 *vec, s32 x, s32 y, s32 z)
     vec->z = z;
 }
 
-static inline void vector_copy(struct Vec3 *dst, const struct Vec3 *src)
+static inline void vec_copy(struct Vec3 *dst, const struct Vec3 *src)
 {
     dst->x = src->x;
     dst->y = src->y;
@@ -53,6 +55,8 @@ static inline void mini_obj_delete(struct MiniObj *obj)
     if (obj != NULL)
         MINI_OBJ_DELETE(obj);
 }
+
+#define SPRITE_NUMBER_LABEL 0x500B
 
 /* MiniObj.anim while jumping */
 #define MINI_OBJ_ANIM_JUMP_UP 2
@@ -559,7 +563,7 @@ static inline void banner_part_init(struct Banner *banner, s32 i)
     struct MiniObj **part = &(*&parts)[i];
 
     *part = obj = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBannerPart, 0), 0);
-    obj->sprite = sprite_new(4, 0x5005, 1, -1, -1, -1, -1);
+    obj->sprite = sprite_new(4, SPRITE_CART_BANNERS, 1, -1, -1, -1, -1);
     sprite_set_anim(obj->sprite, 0, -1, NULL, 0);
     sprite_turn_on(obj->sprite);
     sprite_set_priorities(obj->sprite, 0);
@@ -574,10 +578,10 @@ struct Banner *banner_init(struct Banner *banner)
     u16 slot;
 
     banner->active = FALSE;
-    sprite_load_tiles(4, 0x5005, -1, 1);
-    sprite_load_tile_map(4, 0x5005, -1, 1);
-    obj_palettes_load(4, 0x5005, 0, 0, 0, &slot, -1);
-    for (i = 0; i <= 2; i++)
+    sprite_load_tiles(4, SPRITE_CART_BANNERS, -1, 1);
+    sprite_load_tile_map(4, SPRITE_CART_BANNERS, -1, 1);
+    obj_palettes_load(4, SPRITE_CART_BANNERS, 0, 0, 0, &slot, -1);
+    for (i = 0; i < BANNER_PARTS; i++)
         banner_part_init(banner, i);
 
     return banner;
@@ -617,18 +621,18 @@ struct MissMarks *miss_marks_init(struct MissMarks *marks)
     u16 slot;
     struct MiniObj *obj;
 
-    sprite_load_tiles(4, 0x5001, -1, 1);
-    sprite_load_tile_map(4, 0x5001, -1, 1);
-    obj_palettes_load(4, 0x5001, 0, 0, 0, &slot, -1);
+    sprite_load_tiles(4, SPRITE_BORDER_BRO, -1, 1);
+    sprite_load_tile_map(4, SPRITE_BORDER_BRO, -1, 1);
+    obj_palettes_load(4, SPRITE_BORDER_BRO, 0, 0, 0, &slot, -1);
     for (row = 0; row <= 1; row++)
     {
-        for (col = 0; col <= 2; col++)
+        for (col = 0; col < 3; col++)
         {
             struct MiniObj **children = marks->marks[0];
 
             STORE_NEW(children[row * 3 + col],
                       obj = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagMissMark, 0), 0));
-            obj->sprite = sprite_new(4, 0x5001, 0, -1, -1, -1, -1);
+            obj->sprite = sprite_new(4, SPRITE_BORDER_BRO, 0, -1, -1, -1, -1);
             sprite_set_anim(obj->sprite, row + 0x10, -1, NULL, 0);
             sprite_turn_on(obj->sprite);
             sprite_set_priorities(obj->sprite, 1);
@@ -666,15 +670,15 @@ struct NumberLabel *number_label_init(struct NumberLabel *number)
     u16 found;
     struct MiniObj **children;
     struct MiniObj *child;
-    sprite_load_tiles(4, 0x500B, -1, 1);
-    sprite_load_tile_map(4, 0x500B, -1, 1);
-    obj_palettes_load(4, 0x500A, 0, 0, 0, &found, -1);
+    sprite_load_tiles(4, SPRITE_NUMBER_LABEL, -1, 1);
+    sprite_load_tile_map(4, SPRITE_NUMBER_LABEL, -1, 1);
+    obj_palettes_load(4, SPRITE_CART_WATER, 0, 0, 0, &found, -1); /* the label has the same palettes */
     children = number->parts;
-    for (i = 0; i <= 3; i++)
+    for (i = 0; i < 4; i++)
     {
         STORE_NEW(children[i],
                   child = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagNumberLabelPart, 0), 0));
-        child->sprite = sprite_new(4, 0x500B, 0, -1, -1, -1, -1);
+        child->sprite = sprite_new(4, SPRITE_NUMBER_LABEL, 0, -1, -1, -1, -1);
         sprite_set_anim(child->sprite, 0, -1, NULL, 0);
         sprite_turn_on(child->sprite);
         sprite_set_priorities(child->sprite, 1);
@@ -688,6 +692,7 @@ struct NumberLabel *number_label_init(struct NumberLabel *number)
     return number;
 }
 
+/* mini_obj_set_pos, inline */
 static inline void set_pos(struct MiniObj *obj, s32 x, s32 y, s32 z)
 {
     obj->pos.x = x;
@@ -1189,7 +1194,7 @@ void mini_obj_set_move(struct MiniObj *obj, u32 x, u32 y, u32 z, SlotFlagArg eas
     u32 isEased = eased.value;
 
     obj->jumpFlags &= ~(MINI_OBJ_MOVE_EASED | MINI_OBJ_JUMP_ACTIVE);
-    vector_copy(&obj->start, &obj->pos);
+    vec_copy(&obj->start, &obj->pos);
     vec_set(&obj->target, x, y, z);
     if (isEased)
     {

@@ -13,7 +13,7 @@ struct Scroller;
 struct Timer;
 
 /* What the minigames share: objects that a script moves about (struct MiniObj) and lists of them, the banner,
- * the miss marks and the score of the jump-rope game, scrolling, timers and game flags. */
+ * the miss marks and the score of "Border Jump", scrolling, timers and game flags. */
 
 struct MiniObj *mini_obj_init(struct MiniObj *obj, u32 kind);
 void mini_obj_place_sprites(struct MiniObj *obj, u32 camX, u32 camY);

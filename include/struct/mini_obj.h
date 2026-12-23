@@ -132,7 +132,7 @@ struct MiniObj
     const u8 *frames;     /* the record of each step, the top bit mirrors it */
 };
 
-/* The three miss marks of each brother in the jump-rope minigame */
+/* The three miss marks of each brother in "Border Jump" */
 struct MissMarks
 {
     u32 unk0;

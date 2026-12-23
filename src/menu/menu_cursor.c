@@ -506,7 +506,7 @@ u8 pause_items_input(struct PauseMenu *menu)
             oldCount = menu->itemCount[menu->itemList];
             item_apply(menu->items[ITEM_PICK(menu)], menu->target, menu->reelStat);
             menu->target = 0;
-            menu->itemCount[menu->itemList] = item_list_fill(menu->items, 3, 0);
+            menu->itemCount[menu->itemList] = item_list_fill(menu->items, 3, BAG_ITEMS);
             ITEM_LIST_FIX_CURSOR(menu, oldCount);
             sprite_set_anim(menu->cursor, 0, 0, NULL, 0);
             item_cursor_show(menu);
@@ -626,7 +626,7 @@ u8 pause_items_input(struct PauseMenu *menu)
                             u8 oldCount = menu->itemCount[menu->itemList];
 
                             menu->target = 0;
-                            menu->itemCount[menu->itemList] = item_list_fill(menu->items, 3, 0);
+                            menu->itemCount[menu->itemList] = item_list_fill(menu->items, 3, BAG_ITEMS);
                             ITEM_LIST_FIX_CURSOR(menu, oldCount);
                         }
                         sprite_set_anim(menu->cursor, 0, 0, NULL, 0);

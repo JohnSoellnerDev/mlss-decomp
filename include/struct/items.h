@@ -55,6 +55,23 @@ enum Goods
     GOODS_10_COINS = 12
 };
 
+/* Items that heal both bros */
+#define ITEM_NUTS 4
+#define ITEM_MAX_NUTS 7
+
+/* Party.items: the bros have none, and have not had one yet */
+#define ITEM_NEVER_HAD 0xFF
+/* The end of a list of items */
+#define ITEM_NONE 0xFF
+
+/* The lists of item_list_fill */
+enum Bag
+{
+    BAG_ITEMS,
+    BAG_KEY_ITEMS,
+    BAG_BEANS
+};
+
 /* Whom an item can be used on (item_find_target) besides Mario (0) and Luigi (1) */
 #define ITEM_TARGET_BOTH 0xFD
 #define ITEM_TARGET_EITHER 0xFE

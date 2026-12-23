@@ -502,7 +502,7 @@ void shop_sell_list_fill(struct ShopMenu *menu)
     cpu_set(&fillWord, menu->basePrices, CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x200 / 4);
     fillWord = -1;
     cpu_set(&fillWord, menu->prices, CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x200 / 4);
-    menu->itemCount = item_list_fill(menu->entries, 3, 0);
+    menu->itemCount = item_list_fill(menu->entries, 3, BAG_ITEMS);
     menu->pants = menu->entries + menu->itemCount;
     menu->pantsCount = gear_list_fill(0, menu->pants, 1);
     menu->badges = menu->pants + menu->pantsCount;
