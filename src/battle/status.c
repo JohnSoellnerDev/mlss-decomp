@@ -177,7 +177,7 @@ static inline void part_show_stat_mark(struct ActorPart *battler)
 
 /* Tries to inflict the first status that `mask` (enum BattleStatus) names; returns 1 when it takes hold.
  * `value` is the chance in percent, or for the stats the factor, with the chance in `extra`. */
-s32 status_inflict(struct ActorPart *battler, u32 mask, s32 value, u32 extra)
+bool status_inflict(struct ActorPart *battler, u32 mask, s32 value, u32 extra)
 {
     if (mask & STATUS_POISON_SHORT)
         return status_try_poison_short(battler, value);

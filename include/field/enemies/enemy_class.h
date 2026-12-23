@@ -2,6 +2,7 @@
 #define GUARD_FIELD_ENEMIES_ENEMY_CLASS_H
 
 #include "global.h"
+#include "struct/field_obj_class.h"
 
 struct FieldObj;
 struct OamNode;
@@ -15,7 +16,7 @@ void enemy_end_blink(struct FieldObj *enemy);
 struct FieldObj *enemy_body_init(struct FieldObj *body, u32 def, u32 index, u8 bodyDef,
                                  struct FieldObj *enemy);
 void enemy_update_depth(struct FieldObj *enemy, struct FieldObj **entries, u8 cellStep);
-u32 enemy_stop_at_tiles(struct FieldObj *enemy);
+ObjSides enemy_stop_at_tiles(struct FieldObj *enemy);
 void enemy_resolve_contacts(struct FieldObj *enemy, struct FieldObj **entries, s32 count, u8 buried);
 void enemy_clear_contacts(struct FieldObj *enemy);
 struct OamNode *enemy_emit_shadow(struct FieldObj *enemy, struct OamNode *oam, struct FieldObj **entries);

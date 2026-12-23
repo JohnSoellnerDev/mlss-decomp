@@ -725,7 +725,7 @@ void bro_resolve_contacts(struct FieldObj *bro, struct FieldObj **list, s32 coun
     }
 }
 
-/* Works out on which side the bro touches `other` (enum FieldObjSide) and whether he is below or above it
+/* Works out on which side the bro touches `other` (ObjSides) and whether he is below or above it
  * (enum ObjContact, in bits 4 and 5), keeps both and returns them; 0 when the boxes do not touch. */
 u8 bro_touches_obj(struct FieldObj *bro, struct FieldObj *other)
 {

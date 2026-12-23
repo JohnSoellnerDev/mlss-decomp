@@ -910,7 +910,7 @@ void front_bro_check_button(struct Room *obj, u32 animFlag)
             if ((obj->underwater && lead->u.bro.button->action == BUTTON_JUMP && lead->action <= BRO_SWIM) ||
                 obj->front->action <= ACTION_WALK)
             {
-                if ((room_test_keys(obj, KEYS_FRONT_BUTTON) << 24) != 0)
+                if (room_test_keys(obj, KEYS_FRONT_BUTTON))
                 {
                     lead = obj->front;
                     if (!lead->u.bro.button->blocked)

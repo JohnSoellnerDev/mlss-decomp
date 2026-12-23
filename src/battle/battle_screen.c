@@ -128,7 +128,7 @@ void layer_tile_find_free_palettes(void)
 
 bool battle_fade_running(void)
 {
-    if ((u8)palette_fade_state(gWorld->fader) != 0)
+    if (palette_fade_state(gWorld->fader) != PALETTE_FADE_NONE)
         return true;
     return false;
 }

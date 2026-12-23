@@ -108,20 +108,15 @@ void popup_open(struct PopupWindow *window, u16 *map, u8 x, u8 y, u8 w, u8 h, u1
    Once it is open the whole screen shows again; once it is closed the frame's background is off. */
 void popup_step(struct PopupWindow *win)
 {
-    s32 step;
-    s32 next;
-    u32 width;
     u8 halfWidth;
     u8 halfHeight;
 
     if (win->step == 0)
         return;
-    width = win->width;
-    step = win->step;
-    halfWidth = (s32)(width * step) / 16;
-    halfHeight = (win->height * step) / 16;
+    halfWidth = (win->width * win->step) / 16;
+    halfHeight = (win->height * win->step) / 16;
 
-    gBgRequestPtr->win0Right = halfWidth + ((width >> 1) + win->x);
+    gBgRequestPtr->win0Right = win->x + (win->width >> 1) + halfWidth;
     gBgRequestPtr->win0Left = ((win->width >> 1) + win->x) - halfWidth;
     gBgRequestPtr->win0Bottom = halfHeight + ((win->height >> 1) + win->y);
     gBgRequestPtr->win0Top = ((win->height >> 1) + win->y) - halfHeight;
@@ -140,9 +135,7 @@ void popup_step(struct PopupWindow *win)
     }
     else
     {
-        next = (u8)win->step - 1;
-        win->step = next;
-        if ((next << 24) == 0)
+        if (--win->step == 0)
         {
             gBgRequestPtr->win0On = 0;
             REG_BUF_DISPCNT &= ~DISPCNT_BG1_ON;

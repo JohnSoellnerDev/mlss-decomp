@@ -486,7 +486,7 @@ void anuboo_fly_body(struct Room *room, struct FieldObj *enemy, struct EnemyStep
     }
     body->posX += body->speedX;
     body->posY += body->speedY;
-    if (body->visible && !body->disabled && body->active && !(u8)OBJ_CALL(body, stopAtTiles))
+    if (body->visible && !body->disabled && body->active && !OBJ_CALL(body, stopAtTiles))
         return;
     obj_set_dir_anim(enemy, DIV(enemy->dir, 2), 0);
     obj_set_active(body, 0);

@@ -49,6 +49,9 @@ below for all of them). For the code it hardly matters, so this is C.
 - A `bool` parameter is passed as a byte, on the stack with `strb`. C widens it, so those parameters have the types
   `BoolArg` and `BoolSlotArg` of `include/struct/stack_arg.h`. They differ in what is worked out first, the value or
   its place on the stack.
+- An `enum` with few values is one byte as well (a packed one here), and behaves like a `bool` as the result
+  of a function: `PaletteFadeState`, `ObjSides`. When all callers write `(u8)f()`, the function returns such an enum or a
+  `bool`. The enum needs a member with the value 0, or the compiler takes a test for 0 as never true.
 - `(bool)(v & 1) ? A : 0` is `v & 1 ? A : 0` with two instructions more until the loops have been handled: enough to
   keep a constant in the loop, or to change how often the loop is unrolled (`MT_TWIST` in `src/math/mt19937.c`).
 

@@ -9,7 +9,7 @@ struct Task;
 void *save_menu_create(struct SaveMenu *obj, u32 kind, const u8 *tag, s32 b);
 void save_menu_destroy(struct SaveMenu *screen, u32 taskKind);
 void save_menu_update(struct SaveMenu *obj);
-u32 save_menu_input(struct SaveMenu *menu);
+bool save_menu_input(struct SaveMenu *menu);
 void save_menu_make_sprites(struct SaveMenu *obj);
 u16 *save_menu_draw_info(struct SaveMenu *view, u16 *oam);
 void save_menu_draw_text(struct SaveMenu *view);

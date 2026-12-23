@@ -912,15 +912,15 @@ void palette_fade_hold(struct PaletteFader *fader)
 }
 
 /* What the fade does: 0 nothing, 1 it fades in, 2 it fades out, 4 it is held */
-u32 palette_fade_state(struct PaletteFader *fader)
+PaletteFadeState palette_fade_state(struct PaletteFader *fader)
 {
     if (fader->savedFrames != 0)
-        return 4;
+        return PALETTE_FADE_HELD;
     if (fader->fadeFrames == 0)
-        return 0;
+        return PALETTE_FADE_NONE;
     if (fader->fadeFlags & PALETTE_FADE_OUT)
-        return 2;
-    return 1;
+        return PALETTE_FADES_OUT;
+    return PALETTE_FADES_IN;
 }
 
 void palette_anim_resume(struct PaletteFader *fader, u8 index)

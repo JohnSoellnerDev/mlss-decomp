@@ -196,16 +196,11 @@ void room_start_circle_wipe(struct Room *obj, u32 mode, u32 duration, s16 x, s16
 }
 
 /* Whether the picture is still opening or closing. */
-u32 room_fade_running(struct Room *obj)
+bool room_fade_running(struct Room *obj)
 {
-    u32 running;
-
     if (obj->fadeMode <= FADE_OUT)
     {
-        running = palette_fade_state(obj->fader);
-        if ((u8)running)
-            running = 1;
-        return running;
+        return palette_fade_state(obj->fader) != PALETTE_FADE_NONE;
     }
     else if (obj->fadeMode >= FADE_RINGS_CLOSE && obj->fadeMode <= FADE_RINGS_CLOSE_2)
     {
@@ -217,7 +212,9 @@ u32 room_fade_running(struct Room *obj)
     }
     else if (obj->fadeMode >= FADE_CIRCLE_OPEN && obj->fadeMode <= FADE_CIRCLE_CLOSE)
     {
-        return task_is_linked(&obj->wipe->task);
+        bool running = task_is_linked(&obj->wipe->task);
+
+        return running;
     }
 }
 

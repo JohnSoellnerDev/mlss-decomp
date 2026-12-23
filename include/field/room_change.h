@@ -12,7 +12,7 @@ void room_restore_display(struct Room *obj);
 void room_start_fade(struct Room *obj, u32 mode, u32 drawArgA, u16 colour, u16 bgRows, u16 objRows);
 /* Old-style definition: callers pass the arguments as full words. */
 void room_start_circle_wipe(struct Room *obj, u32 mode, u32 duration, s16 x, s16 y);
-u32 room_fade_running(struct Room *obj);
+bool room_fade_running(struct Room *obj);
 void room_tear_down(struct Room *obj);
 void room_open_menu(struct Room *obj);
 void room_open_save_menu(struct Room *obj);

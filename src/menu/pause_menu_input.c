@@ -140,7 +140,7 @@ u8 pause_menu_input(struct PauseMenu *menu)
         }
         else if (menu->busy == 3)
         {
-            if ((u8)palette_fade_state(menu->fader) == 0)
+            if (palette_fade_state(menu->fader) == PALETTE_FADE_NONE)
             {
                 menu->busy = 0;
                 if (menu->page == PAUSE_PAGE_ITEMS && menu->itemList == BAG_KEY_ITEMS)

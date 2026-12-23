@@ -224,13 +224,13 @@ void enemy_update_depth(struct FieldObj *enemy, struct FieldObj **entries, u8 ce
         OBJ_CALL(enemy->u.enemy.body, updateDepth, entries, cellStep);
 }
 
-u32 enemy_stop_at_tiles(struct FieldObj *enemy)
+ObjSides enemy_stop_at_tiles(struct FieldObj *enemy)
 {
-    u32 stoppedSides = obj_stop_at_tiles(enemy);
+    u32 sides = obj_stop_at_tiles(enemy);
 
     if (enemy->u.enemy.body != NULL)
-        stoppedSides = OBJ_CALL(enemy->u.enemy.body, stopAtTiles);
-    return stoppedSides;
+        return OBJ_CALL(enemy->u.enemy.body, stopAtTiles);
+    return sides;
 }
 
 void enemy_resolve_contacts(struct FieldObj *enemy, struct FieldObj **entries, s32 count, u8 buried)

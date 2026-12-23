@@ -101,7 +101,7 @@ void pause_menu_destroy(struct PauseMenu *menu, u32 flags)
         if (menu->pageMaps[i] != NULL)
             heap_delete_array(menu->pageMaps[i]);
     }
-    if (GAME_FLAG(FLAG_MAP) << 24 != 0 && menu->mode == PAUSE_MODE_PLAYER && menu->mapPicture != NULL)
+    if (GAME_FLAG(FLAG_MAP) && menu->mode == PAUSE_MODE_PLAYER && menu->mapPicture != NULL)
         map_picture_destroy(menu->mapPicture, 3);
     if (menu->script != NULL)
         menu_script_destroy(menu->script, 3);

@@ -491,7 +491,7 @@ bool pause_fade_busy(struct PauseMenu *menu)
 {
     bool busy;
 
-    if ((u8)palette_fade_state(menu->fader) != 0)
+    if (palette_fade_state(menu->fader) != PALETTE_FADE_NONE)
     {
         busy = true;
     }

@@ -290,9 +290,7 @@ void result_screen_wait_load(struct TaskNode *owner)
     }
     else
     {
-        u8 busy = is_unpacking();
-
-        if (busy == 0)
+        if (!(u8)is_unpacking())
         {
             sprite_set_anim(sprite_create(SPRITE_RESULT, 0, 0, 0), 0, -1, NULL, 0);
             battle_fade_hold();
@@ -540,7 +538,7 @@ void turn_regen_load(struct TaskNode *owner)
 /* Once the screen has faded in, darkens everything but the bro who gets the level up. */
 void level_up_darken(struct TaskNode *owner)
 {
-    if ((u8)palette_fade_state(gWorld->fader) != 1)
+    if (palette_fade_state(gWorld->fader) != PALETTE_FADES_IN)
     {
         struct ActorPart *target = owner->data;
         struct ActorPart *cand;

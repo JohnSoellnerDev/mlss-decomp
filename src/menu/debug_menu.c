@@ -116,7 +116,7 @@ void debug_menu_step(struct DebugMenu *menu)
         }
         break;
     case DEBUG_MENU_FADE_OUT:
-        if ((u8)palette_fade_state(menu->fader) == 0)
+        if (palette_fade_state(menu->fader) == PALETTE_FADE_NONE)
             menu->state = DEBUG_MENU_LEAVE;
         break;
     case DEBUG_MENU_LEAVE:

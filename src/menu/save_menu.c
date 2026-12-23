@@ -635,7 +635,7 @@ void save_menu_update(struct SaveMenu *obj)
 /* The keys in the menu and in the question about a row. Returns 1 when the menu is to be left, 2 when the
  * game is to be saved: then the save file has the current game already and the pens for the area's name are
  * set up. */
-u32 save_menu_input(struct SaveMenu *menu)
+bool save_menu_input(struct SaveMenu *menu)
 {
     void *room = menu->task.parent;
     u32 **fonts;
@@ -1371,9 +1371,7 @@ void save_menu_draw(struct Task *task)
 /* Whether the menu still fades in or out. */
 bool save_menu_fading(struct SaveMenu *obj)
 {
-    u8 running = palette_fade_state(obj->fader);
-
-    if (running == 0)
+    if (palette_fade_state(obj->fader) == PALETTE_FADE_NONE)
     {
         obj->fading = 0;
         return false;

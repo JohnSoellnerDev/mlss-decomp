@@ -725,7 +725,7 @@ void fx_particles_start(struct EffectTask *task)
             pal = (u8 *)gSpritePalettes[7][1];                      \
         MEM_COPY(pal, OBJ_PALETTE(15), 0x20);                       \
         gSys.objPalDirty |= 1 << 15;                                \
-        if ((u8)palette_fade_state(gWorld->fader))                  \
+        if (palette_fade_state(gWorld->fader))                      \
             MEM_COPY(pal, gWorld->fader->palettes + 31 * 16, 0x20); \
     }
 

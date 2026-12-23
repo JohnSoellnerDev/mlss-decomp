@@ -402,7 +402,7 @@ void ice_snifit_shot_slide(struct Room *room, struct FieldObj *enemy, struct Ene
     shot->posY += shot->speedY;
     if (!shot->disabled)
     {
-        if (!(u8)OBJ_CALL(shot, stopAtTiles) && !HIT_TILE_Z(shot) && shot->active && shot->visible)
+        if (!OBJ_CALL(shot, stopAtTiles) && !HIT_TILE_Z(shot) && shot->active && shot->visible)
             return;
     }
     enemy->allowsActions = 1;

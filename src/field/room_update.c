@@ -141,7 +141,7 @@ void room_update(struct Room *obj)
     case ROOM_IDLE:
         break;
     case ROOM_ENTER:
-        if ((u8)room_fade_running(obj))
+        if (room_fade_running(obj))
             break;
         if (obj->entering)
             break;
@@ -150,7 +150,7 @@ void room_update(struct Room *obj)
         obj->noContacts = 0;
         break;
     case ROOM_PLAY:
-        if (obj->restoresColour9 && !(u8)room_fade_running(obj))
+        if (obj->restoresColour9 && !room_fade_running(obj))
         {
             BG_PALETTE(15)[9] = obj->savedColour9;
             obj->restoresColour9 = 0;
@@ -259,7 +259,7 @@ void room_update(struct Room *obj)
     case ROOM_SWITCH_ROOM:
         if (!obj->fadedOut)
         {
-            if ((u8)room_fade_running(obj))
+            if (room_fade_running(obj))
                 break;
             set_vblank_handler(NULL, 0);
             DmaStop(0);

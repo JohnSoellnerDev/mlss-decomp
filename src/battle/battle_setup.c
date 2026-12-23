@@ -438,9 +438,7 @@ void battle_setup_load_sprites(struct TaskNode *task)
 /* Sets the text layer up and starts the script of the battle. */
 void battle_setup_start_script(struct TaskNode *task)
 {
-    u8 busy = is_unpacking();
-
-    if (busy == 0)
+    if (!(u8)is_unpacking())
     {
         sprite_block_free(gWorld->screen.sprite->tileJob->dst);
         task_resume(&gWorld->cur->task);
@@ -456,9 +454,7 @@ void battle_setup_start_script(struct TaskNode *task)
 /* Starts the opening World.opening names: how the bros ran into the enemies on the field. */
 void battle_opening_start(struct TaskNode *task)
 {
-    u8 busy = is_unpacking();
-
-    if (busy == 0)
+    if (!(u8)is_unpacking())
     {
         struct ActorPart *part;
         struct Actor *partObj;
@@ -1036,9 +1032,7 @@ void battle_setup_wait_script(struct TaskNode *task)
 /* Puts sprite 0x2091 in the place of the one that held World.screen. */
 void battle_setup_swap_sprite(struct TaskNode *task)
 {
-    u8 busy = is_unpacking();
-
-    if (busy == 0)
+    if (!(u8)is_unpacking())
     {
         struct Sprite *node = gWorld->screen.sprite;
 
@@ -1241,7 +1235,7 @@ void battle_update_vram(u8 startLine)
     s32 state;
     s32 i;
 
-    if ((u8)palette_fade_state(gWorld->fader) != 0)
+    if (palette_fade_state(gWorld->fader) != PALETTE_FADE_NONE)
     {
         sys = &gSys;
         palMask = (u16 *)&sys->palMask;

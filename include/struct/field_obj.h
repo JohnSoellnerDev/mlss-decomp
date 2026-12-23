@@ -748,17 +748,6 @@ struct FieldObj
     } u; /* 0x33C */
 };
 
-/* FieldObj.objSides, tileSides */
-enum FieldObjSide
-{
-    OBJ_SIDE_UP = 1,
-    OBJ_SIDE_RIGHT = 2,
-    OBJ_SIDE_DOWN = 4,
-    OBJ_SIDE_LEFT = 8,
-    OBJ_SIDES_X = OBJ_SIDE_RIGHT | OBJ_SIDE_LEFT,
-    OBJ_SIDES_Y = OBJ_SIDE_UP | OBJ_SIDE_DOWN
-};
-
 #define HIT_TILE(obj) (((obj)->tileSides & OBJ_SIDES_X) || ((obj)->tileSides & OBJ_SIDES_Y))
 
 /* A byte that several flags are in */

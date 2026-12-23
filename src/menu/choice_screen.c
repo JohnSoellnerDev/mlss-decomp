@@ -18,7 +18,6 @@ void choice_screen_step(struct ChoiceScreen *screen)
 {
     s32 down;
     u16 newKeys;
-    s32 cursor;
     s8 choice;
 
     if (screen->darkness != 0)
@@ -29,9 +28,7 @@ void choice_screen_step(struct ChoiceScreen *screen)
     newKeys = gSys.keys[0].pressed;
     if (newKeys & DPAD_UP)
     {
-        cursor = screen->choice - 1;
-        screen->choice = cursor;
-        if ((cursor << 24) < 0)
+        if (--screen->choice < 0)
             screen->choice = 1;
     }
     else
@@ -40,9 +37,7 @@ void choice_screen_step(struct ChoiceScreen *screen)
         down &= newKeys;
         if (down)
         {
-            cursor = screen->choice + 1;
-            screen->choice = cursor;
-            if ((s8)cursor > 1)
+            if (++screen->choice > 1)
             {
                 /* up is 0 here: wrap round to the first choice */
                 screen->choice = 0;

@@ -670,7 +670,7 @@ void barrel_game_play(struct BarrelGame *game)
         game->step = BARREL_PLAY_BINK_RESTS;
         break;
     case BARREL_PLAY_BINK_RESTS:
-        if (!(u8)mini_obj_run_script(game->board->bink))
+        if (!mini_obj_run_script(game->board->bink))
             break;
         dialog_open_plain(game->window, LANG_TEXT(TEXT_BARREL_PRACTICING), 0x40, 0x88);
         board_reset_score(game->board);

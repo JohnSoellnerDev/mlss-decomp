@@ -117,7 +117,7 @@ void gunner_guy_run(struct Room *room, struct FieldObj *enemy)
     if (shotAi->steps.now == NULL)
         return;
     shotAi->steps.now(room, shot, &shotAi->steps);
-    if (!(u8)OBJ_CALL(shot, stopAtTiles) && !shot->disabled && shot->active &&
+    if (!OBJ_CALL(shot, stopAtTiles) && !shot->disabled && shot->active &&
         enemy_body_blocked(room, shot, shot->posX, shot->posY, OBJ_Z(shot), 1, 0) == 0)
         return;
     shotAi->steps.now = NULL;

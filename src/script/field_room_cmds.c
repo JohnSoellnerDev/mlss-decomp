@@ -391,7 +391,7 @@ s8 cmd_control_fade(struct ScriptTask *script, void *unused, s32 *args)
 /* Script command: waits until the running fade or wipe is over. */
 s8 cmd_wait_fade(struct ScriptTask *script, struct ScriptThread *thread)
 {
-    if ((u8)room_fade_running(SCRIPT_ROOM(script)) == 1)
+    if (room_fade_running(SCRIPT_ROOM(script)) == 1)
     {
         thread->pc = thread->cmdStart;
         return 0;

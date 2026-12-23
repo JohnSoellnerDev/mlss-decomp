@@ -16,7 +16,17 @@ void palette_fader_blend_rows(struct PaletteFader *fader, u16 *src, u16 *dst, u1
                               u8 fill);
 void palette_fade_resume(struct PaletteFader *fader, u32 fade);
 void palette_fade_hold(struct PaletteFader *fader);
-u32 palette_fade_state(struct PaletteFader *fader);
+
+/* What a fade does at the moment */
+typedef enum
+{
+    PALETTE_FADE_NONE,
+    PALETTE_FADES_IN,
+    PALETTE_FADES_OUT,
+    PALETTE_FADE_HELD = 4
+} __attribute__((packed)) PaletteFadeState;
+
+PaletteFadeState palette_fade_state(struct PaletteFader *fader);
 void palette_anim_resume(struct PaletteFader *fader, u8 index);
 void palette_anim_pause(struct PaletteFader *fader, u8 index);
 void palette_fader_destroy(struct PaletteFader *fader, u32 taskKind);

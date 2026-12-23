@@ -336,7 +336,7 @@ void room_run_triggers(struct Task *task)
 
     if (!room->inTransition)
     {
-        if (room->fadeMode != FADE_NONE && !(u8)room_fade_running(room))
+        if (room->fadeMode != FADE_NONE && !room_fade_running(room))
         {
             switch (room->fadeMode)
             {
@@ -486,7 +486,7 @@ void room_run_triggers(struct Task *task)
                                     break;
                                 if (touched->visible)
                                 {
-                                    u8 given = block_roll_drop(touched, bro->index);
+                                    bool given = block_roll_drop(touched, bro->index);
 
                                     room_show_popup_above(room, touched, touched->u.block.drop, given, 0,
                                                           true);

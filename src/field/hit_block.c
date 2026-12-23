@@ -212,7 +212,7 @@ void block_save_sprite(struct FieldObj *block)
 
 /* The block has been hit: rolls what comes out. 1 or 2 with a count above 1 is a block that can be hit that
  * many times within 17 frames each. Returns 0 if nothing comes out. */
-u32 block_roll_drop(struct FieldObj *block, u32 broIndex)
+bool block_roll_drop(struct FieldObj *block, u32 broIndex)
 {
     u8 *mapEntry = block->u.block.mapEntry;
     u16 drop;

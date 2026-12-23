@@ -7,6 +7,18 @@
 struct FieldObj;
 struct OamNode;
 
+/* The sides of an object (FieldObj.objSides, tileSides) */
+typedef enum
+{
+    OBJ_SIDE_NONE,
+    OBJ_SIDE_UP = 1,
+    OBJ_SIDE_RIGHT = 2,
+    OBJ_SIDE_DOWN = 4,
+    OBJ_SIDE_LEFT = 8,
+    OBJ_SIDES_X = OBJ_SIDE_RIGHT | OBJ_SIDE_LEFT,
+    OBJ_SIDES_Y = OBJ_SIDE_UP | OBJ_SIDE_DOWN
+} __attribute__((packed)) ObjSides;
+
 /* The class of a map object (FieldObj.klass): gObjBaseClass and the classes derived from it, which
    replace some of the methods. */
 struct FieldObjClass
@@ -25,7 +37,7 @@ struct FieldObjClass
                struct FieldObj **entries);
     OBJ_METHOD(void, clearContacts, struct FieldObj *self);
     OBJ_METHOD(void, resolveContacts, struct FieldObj *self, struct FieldObj **entries, s32 count, u32 flag);
-    OBJ_METHOD(u32, stopAtTiles, struct FieldObj *self); /* returns self->tileSides */
+    OBJ_METHOD(ObjSides, stopAtTiles, struct FieldObj *self); /* returns self->tileSides */
     OBJ_METHOD(void, updateDepth, struct FieldObj *self, struct FieldObj **entries, u32 cellStep);
     OBJ_METHOD(void, settleOnTiles, struct FieldObj *self, u32 cellStep);
     OBJ_METHOD(void, startBlink, struct FieldObj *self, u32 mode);

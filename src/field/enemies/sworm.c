@@ -107,7 +107,7 @@ void sworm_try_appear(struct Room *room, struct FieldObj *enemy, struct EnemySte
     enemy->posZ = floor;
     if (!enemy_body_blocked(room, enemy, enemy->posX, enemy->posY, floor + enemy->zOffset, 1, &hitFlags))
     {
-        if ((u8)OBJ_CALL(enemy, stopAtTiles) == 0 && is_even((u8)hitFlags) &&
+        if (OBJ_CALL(enemy, stopAtTiles) == 0 && is_even((u8)hitFlags) &&
             !enemy_on_buried_luigi(room, enemy, enemy->posX, enemy->posY, OBJ_Z(enemy)))
         {
             obj_set_dir_anim(enemy, 0xC, 0);

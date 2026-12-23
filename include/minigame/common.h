@@ -18,7 +18,7 @@ struct MiniObj *mini_obj_init(struct MiniObj *obj, u32 kind);
 void mini_obj_place_sprites(struct MiniObj *obj, u32 camX, u32 camY);
 void mini_obj_update_shadow(struct MiniObj *obj);
 void mini_obj_update_frame(struct MiniObj *obj);
-u32 mini_obj_run_script(struct MiniObj *obj);
+bool mini_obj_run_script(struct MiniObj *obj);
 void mini_obj_start_jump(struct MiniObj *obj, s32 height, s32 length, u8 oneWay);
 void mini_obj_jump_step(struct MiniObj *obj);
 struct Banner *banner_init(struct Banner *banner);
@@ -74,7 +74,7 @@ void mini_obj_move_to(struct MiniObj *obj, u32 x, u32 y, u32 z, u32 frames, Bool
 void mini_obj_jump(struct MiniObj *obj, u32 height, u32 frames, u8 oneWay);
 void mini_obj_wait(struct MiniObj *obj, u32 frames);
 void mini_obj_set_script(struct MiniObj *obj, const void *script);
-u32 mini_obj_run_new_script(struct MiniObj *obj, const void *script);
+bool mini_obj_run_new_script(struct MiniObj *obj, const void *script);
 void mini_obj_start_script(struct MiniObj *obj, const void *script);
 bool mini_obj_is_done(struct MiniObj *obj);
 void mini_obj_hide(struct MiniObj *obj);

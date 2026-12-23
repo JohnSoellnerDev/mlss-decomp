@@ -1040,7 +1040,7 @@ void bros_dim_background(u32 tileCol, u32 tileRow)
 {
     if (gWorld->brosFlags.dims)
     {
-        if ((u8)palette_fade_state(gWorld->fader) == 1)
+        if (palette_fade_state(gWorld->fader) == PALETTE_FADES_IN)
         {
             u16 savedFrames = gWorld->fader->fadeFrames;
 
@@ -1049,9 +1049,7 @@ void bros_dim_background(u32 tileCol, u32 tileRow)
         }
         else
         {
-            u8 zero = palette_fade_state(gWorld->fader);
-
-            if (zero != 0)
+            if (palette_fade_state(gWorld->fader) != PALETTE_FADE_NONE)
                 return;
             palette_fade_start(gWorld->fader, PALETTE_FADE_OUT, 0,
                                UDIV((tileRow << 8) + ((s32)tileCol / 2), tileCol), 0xFF, 0, NULL, NULL);

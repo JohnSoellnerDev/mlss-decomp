@@ -6,7 +6,7 @@
 struct ActorPart;
 struct TaskNode;
 
-s32 status_inflict(struct ActorPart *battler, u32 mask, s32 value, u32 extra);
+bool status_inflict(struct ActorPart *battler, u32 mask, s32 value, u32 extra);
 void status_copy(struct ActorPart *src, struct ActorPart *dst);
 s32 status_try_poison_short(struct ActorPart *battler, s32 chance);
 s32 status_try_poison(struct ActorPart *battler, s32 chance);

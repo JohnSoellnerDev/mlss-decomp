@@ -101,7 +101,6 @@ void update_key_state(u32 keys, u32 slot)
     u32 fired;
     u32 i;
     u32 down;
-    u32 left;
 
     rec = &gSys.keys[slot];
     now = (keys << 22) >> 22; /* the 10 key bits */
@@ -123,9 +122,7 @@ void update_key_state(u32 keys, u32 slot)
             }
             else
             {
-                left = rec->counters[i] - 1;
-                rec->counters[i] = left;
-                if ((left << 24) == 0)
+                if (--rec->counters[i] == 0)
                 {
                     fired |= down;
                     rec->counters[i] = rec->interval;

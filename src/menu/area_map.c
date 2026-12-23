@@ -155,7 +155,7 @@ void area_map_update(struct AreaMapScreen *window)
         window->task.state = AREA_MAP_FADE_IN;
         break;
     case AREA_MAP_FADE_IN:
-        if ((u8)palette_fade_state(window->fader) == 0)
+        if (palette_fade_state(window->fader) == PALETTE_FADE_NONE)
             window->task.state = AREA_MAP_SCROLL;
         break;
     case AREA_MAP_SCROLL:
@@ -175,7 +175,7 @@ void area_map_update(struct AreaMapScreen *window)
         area_map_place_sprites(window);
         break;
     case AREA_MAP_FADE_OUT:
-        if ((u8)palette_fade_state(window->fader) != 0)
+        if (palette_fade_state(window->fader) != PALETTE_FADE_NONE)
             break;
         task_resume(window->task.parent);
         if (window != NULL)

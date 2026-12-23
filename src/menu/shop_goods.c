@@ -542,7 +542,7 @@ void shop_draw_task_step(struct Task *task)
 
 bool shop_is_fading(struct ShopMenu *menu)
 {
-    if (!(u8)palette_fade_state(menu->fader))
+    if (!palette_fade_state(menu->fader))
         return false;
     return true;
 }

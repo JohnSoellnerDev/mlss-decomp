@@ -259,7 +259,7 @@ static inline s32 mini_obj_next_arg(struct MiniObj *obj)
 }
 
 /* Runs the script until the object has to wait. Returns 1 once the script is over. */
-u32 mini_obj_run_script(struct MiniObj *obj)
+bool mini_obj_run_script(struct MiniObj *obj)
 {
     struct Sprite *sprite;
     s16 cmd;
@@ -269,7 +269,7 @@ u32 mini_obj_run_script(struct MiniObj *obj)
     s32 cos;
 
     if (obj->script == NULL)
-        return 1;
+        return true;
     for (;;)
     {
         switch (obj->state)
@@ -401,7 +401,7 @@ u32 mini_obj_run_script(struct MiniObj *obj)
             }
             continue;
         case MINI_OBJ_STOPPED:
-            return 1;
+            return true;
         case MINI_OBJ_JUMP:
             if ((s16)++obj->time > (s16)obj->duration)
             {
@@ -413,7 +413,7 @@ u32 mini_obj_run_script(struct MiniObj *obj)
                 continue;
             }
             mini_obj_jump_step(obj);
-            return 0;
+            return false;
         case MINI_OBJ_MOVE:
         case MINI_OBJ_JUMP_AND_MOVE:
             if ((s16)++obj->time > (s16)obj->duration)
@@ -440,7 +440,7 @@ u32 mini_obj_run_script(struct MiniObj *obj)
             }
             if (obj->jumpFlags & MINI_OBJ_JUMP_ACTIVE)
                 mini_obj_jump_step(obj);
-            return 0;
+            return false;
         case MINI_OBJ_CIRCLE:
             if ((s16)++obj->time > (s16)obj->duration)
             {
@@ -453,18 +453,18 @@ u32 mini_obj_run_script(struct MiniObj *obj)
             obj->pos.x = (obj->start.x * cos + obj->start.z * sin) >> 8;
             obj->pos.z = (-obj->start.x * sin + obj->start.z * cos) >> 8;
             vec3_add(&obj->pos, &obj->target);
-            return 0;
+            return false;
         case MINI_OBJ_WAIT:
             if ((s16)++obj->time > (s16)obj->duration)
             {
                 obj->state = MINI_OBJ_NEXT_COMMAND;
                 continue;
             }
-            return 0;
+            return false;
         case MINI_OBJ_WAIT_GATE:
             closedGates = (s16)(gScriptGates & obj->duration);
             if (closedGates != 0)
-                return 0;
+                return false;
             obj->state = closedGates;
             continue;
         case MINI_OBJ_ANIM_REPEAT:
@@ -479,11 +479,11 @@ u32 mini_obj_run_script(struct MiniObj *obj)
                 sprite_turn_on(obj->sprite);
                 obj->sprite->flags.mode = ANIM_HOLD_LAST;
             }
-            return 0;
+            return false;
         default:
             continue;
         }
-        return 0;
+        return false;
     }
 }
 
@@ -1209,7 +1209,7 @@ void mini_obj_set_script(struct MiniObj *obj, const void *script)
     obj->scriptPos = 0;
 }
 
-u32 mini_obj_run_new_script(struct MiniObj *obj, const void *script)
+bool mini_obj_run_new_script(struct MiniObj *obj, const void *script)
 {
     play_script(obj, script);
     return mini_obj_run_script(obj);

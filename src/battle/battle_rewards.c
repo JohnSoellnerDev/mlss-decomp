@@ -76,7 +76,7 @@ void battle_end_finish(struct TaskNode *owner)
     {
         owner->timer--;
     }
-    else if (gWorld->turnFlags.scriptOver && (u8)palette_fade_state(gWorld->fader) == 0)
+    else if (gWorld->turnFlags.scriptOver && palette_fade_state(gWorld->fader) == PALETTE_FADE_NONE)
     {
         if (gWorld->heroesLeft == 0 && !gWorld->ko.gameOver)
         {

@@ -582,7 +582,7 @@ void hit_apply_to_bro(struct Actor *attacker, struct Actor *target, s32 damage, 
         play_sound(0x72, -1);
     before = part->status;
     if (part->hp != 0 && attacker->hitStatus != 0 &&
-        (u8)status_inflict(part, attacker->hitStatus, attacker->statusArg.value, attacker->statusExtra))
+        status_inflict(part, attacker->hitStatus, attacker->statusArg.value, attacker->statusExtra))
     {
         switch (attacker->hitStatus)
         {
