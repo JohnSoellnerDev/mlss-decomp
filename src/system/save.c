@@ -18,18 +18,21 @@
 #include "system/session.h"
 #include "system/sound.h"
 
-static inline u32 save_byte_sum(u8 *data, s32 size)
+static inline u32 save_byte_sum(void *data, s32 size)
 {
     u32 sum = 0;
     s32 i;
 
     for (i = 0; i < size; i++)
-        sum += data[i];
+        sum += ((u8 *)data)[i];
     return sum;
 }
 
 /* The checksum of the options and of the record is their last byte. */
 #define CHECKED_BYTES 7
+
+#define SAVE_HEADER_DAMAGED 1 /* SaveFile.damaged */
+#define SAVE_SLOT_DAMAGED(slot) (1 << ((slot) + 1))
 
 #define SET_SAVE_MAGIC(save)    \
     {                           \
@@ -170,7 +173,7 @@ bool save_init(void)
     u8 spare[4];
     u32 zero;
     struct SaveFile *save;
-    struct EepromBlock *p;
+    struct EepromBlock *block;
     struct ScoreRecord *record;
     s32 i;
     s32 tries;
@@ -183,14 +186,14 @@ bool save_init(void)
     savedIe = REG_IE;
     REG_IME = 0;
     REG_IE = 0;
-    p = EEPROM_BLOCKS(gSaveFile);
+    block = EEPROM_BLOCKS(gSaveFile);
     for (i = 0; i < gEepromType->blocks; i++)
     {
-        TRY_BLOCK(tries, eeprom_read_block(i, p->data));
+        TRY_BLOCK(tries, eeprom_read_block(i, block->data));
 
         if (tries == SAVE_TRIES)
             break;
-        p++;
+        block++;
     }
 
     save = gSaveFile;
@@ -198,7 +201,7 @@ bool save_init(void)
     {
         if (save->magic[i] != gSaveMagic[i])
         {
-            save->damaged |= 1;
+            save->damaged |= SAVE_HEADER_DAMAGED;
             save->magic[i] = gSaveMagic[i];
         }
     }
@@ -208,9 +211,9 @@ bool save_init(void)
         if ((save->slotsUsed >> i) & 1)
         {
             if (save->slots[i].index == i && save->slots[i].tag[0] == 'A' && save->slots[i].tag[1] == 'D' &&
-                save->slots[i].sum == (u8)save_byte_sum((u8 *)&save->slots[i].data, sizeof(struct SaveData)))
+                save->slots[i].sum == (u8)save_byte_sum(&save->slots[i].data, sizeof(struct SaveData)))
                 continue;
-            save->damaged |= 1 << (i + 1);
+            save->damaged |= SAVE_SLOT_DAMAGED(i);
         }
         else
         {
@@ -219,7 +222,7 @@ bool save_init(void)
     }
 
     REG_IE = savedIe;
-    if (save->damaged & 1)
+    if (save->damaged & SAVE_HEADER_DAMAGED)
     {
         zero = 0;
         cpu_fast_set(&zero, save, CPU_SET_SRC_FIXED | sizeof(struct SaveFile) / 4);
@@ -247,21 +250,17 @@ bool save_init(void)
             {
                 if ((save->damaged >> (i + 1)) & 1)
                 {
-                    u32 clear = 0;
-
                     save->slotsUsed &= ~(1 << i);
-                    zero = clear;
-                    cpu_set(&zero, &save->slots[i],
-                            CPU_SET_SRC_FIXED | CPU_SET_32BIT | sizeof(struct SaveSlot) / 4);
+                    CpuFillFrom(zero, 0, &save->slots[i], sizeof(struct SaveSlot));
                 }
             }
         }
         record = save_record_get();
-        if (record->sum != (u8)save_byte_sum((u8 *)record, CHECKED_BYTES))
+        if (record->sum != (u8)save_byte_sum(record, CHECKED_BYTES))
         {
             SET_DEFAULT_RECORD(record);
         }
-        if (save->opts.sum == (u8)save_byte_sum((u8 *)&save->opts, CHECKED_BYTES))
+        if (save->opts.sum == (u8)save_byte_sum(&save->opts, CHECKED_BYTES))
         {
             gSys.lang = save->opts.lang;
             gSys.easySleep = save->opts.easySleep;
@@ -288,13 +287,13 @@ bool save_slot_write_at_once(u32 mode, u8 songs, u8 *out)
     vu16 savedIe;
     s32 i;
     s32 attempt;
-    s32 wc;
-    s32 vc;
-    s32 n;
+    s32 writeCount;
+    s32 verifyCount;
+    s32 count;
     s32 blocks;
-    u32 blk;
-    struct EepromBlock *ptr;
-    u16 res;
+    u32 firstBlock;
+    struct EepromBlock *block;
+    u16 error;
 
     save = gSaveFile;
     savedIe = REG_IE;
@@ -312,30 +311,29 @@ bool save_slot_write_at_once(u32 mode, u8 songs, u8 *out)
             MEM_COPY(gParty, &save->slots[CUR_SAVE_SLOT].data.party, sizeof(struct Party));
         }
         save->slotsUsed |= 1 << CUR_SAVE_SLOT;
-        save->slots[CUR_SAVE_SLOT].index = CUR_SAVE_SLOT & 3;
+        save->slots[CUR_SAVE_SLOT].index = CUR_SAVE_SLOT;
         save->slots[CUR_SAVE_SLOT].sum =
-            save_byte_sum((u8 *)&save->slots[CUR_SAVE_SLOT].data, sizeof(struct SaveData));
+            save_byte_sum(&save->slots[CUR_SAVE_SLOT].data, sizeof(struct SaveData));
         save->slots[CUR_SAVE_SLOT].tag[0] = 'A';
         save->slots[CUR_SAVE_SLOT].tag[1] = 'D';
         for (i = 0; i < 4; i++)
             save->slots[CUR_SAVE_SLOT].tail[i] = 0;
     }
-    blk = 0;
+    firstBlock = 0;
     attempt = 0;
-    vc = 1;
-    wc = 1;
+    writeCount = verifyCount = 1;
     while (attempt < SAVE_TRIES)
     {
-        res = 0;
-        for (ptr = EEPROM_BLOCKS(gSaveFile), i = 0;
-             i < wc && (res = eeprom_write_block_wait(blk + i, ptr->data)) == 0; i++)
-            ptr++;
-        if (res == 0)
+        error = 0;
+        for (block = EEPROM_BLOCKS(gSaveFile), i = 0;
+             i < writeCount && (error = eeprom_write_block_wait(firstBlock + i, block->data)) == 0; i++)
+            block++;
+        if (error == 0)
         {
-            for (ptr = EEPROM_BLOCKS(gSaveFile), i = 0, n = vc;
-                 i < (short)n && (res = eeprom_verify(blk + i, ptr->data)) == 0; i++)
-                ptr++;
-            if (res == 0)
+            for (block = EEPROM_BLOCKS(gSaveFile), i = 0, count = verifyCount;
+                 i < (s16)count && (error = eeprom_verify(firstBlock + i, block->data)) == 0; i++)
+                block++;
+            if (error == 0)
                 break;
         }
         attempt++;
@@ -346,20 +344,20 @@ bool save_slot_write_at_once(u32 mode, u8 songs, u8 *out)
         REG_IE = savedIe;
         return false;
     }
-    blk = SAVE_SLOT_FIRST_BLOCK(CUR_SAVE_SLOT);
+    firstBlock = SAVE_SLOT_FIRST_BLOCK(CUR_SAVE_SLOT);
     blocks = SAVE_SLOT_BLOCKS;
     for (attempt = 0; attempt < SAVE_TRIES; attempt++)
     {
-        res = 0;
-        for (ptr = EEPROM_BLOCKS(&gSaveFile->slots[CUR_SAVE_SLOT]), i = 0, vc = SAVE_SLOT_BLOCKS;
-             i < blocks && (res = eeprom_write_block_wait(blk + i, ptr->data)) == 0; i++)
-            ptr++;
-        if (res == 0)
+        error = 0;
+        for (block = EEPROM_BLOCKS(&gSaveFile->slots[CUR_SAVE_SLOT]), i = 0, verifyCount = SAVE_SLOT_BLOCKS;
+             i < blocks && (error = eeprom_write_block_wait(firstBlock + i, block->data)) == 0; i++)
+            block++;
+        if (error == 0)
         {
-            for (ptr = EEPROM_BLOCKS(&gSaveFile->slots[CUR_SAVE_SLOT]), i = 0, n = vc;
-                 i < n && (res = eeprom_verify(blk + i, ptr->data)) == 0; i++)
-                ptr++;
-            if (res == 0)
+            for (block = EEPROM_BLOCKS(&gSaveFile->slots[CUR_SAVE_SLOT]), i = 0, count = verifyCount;
+                 i < count && (error = eeprom_verify(firstBlock + i, block->data)) == 0; i++)
+                block++;
+            if (error == 0)
                 break;
         }
     }
@@ -393,7 +391,7 @@ void save_slot_update(u32 mode)
         save->slotsUsed |= 1 << CUR_SAVE_SLOT;
         save->slots[CUR_SAVE_SLOT].index = CUR_SAVE_SLOT;
         save->slots[CUR_SAVE_SLOT].sum =
-            save_byte_sum((u8 *)&save->slots[CUR_SAVE_SLOT].data, sizeof(struct SaveData));
+            save_byte_sum(&save->slots[CUR_SAVE_SLOT].data, sizeof(struct SaveData));
         save->slots[CUR_SAVE_SLOT].tag[0] = 'A';
         save->slots[CUR_SAVE_SLOT].tag[1] = 'D';
         for (i = 0; i < 4; i++)
@@ -487,7 +485,7 @@ extern u8 gEepromClearSongs[]; /* both slots' song ids, saved when an EEPROM era
  * 7). Then stops both song slots and the sound FIFO DMAs 1 and 2. */
 void save_image_format(void)
 {
-    s32 j;
+    s32 player;
     struct SaveFile *save;
     struct ScoreRecord *record;
 
@@ -500,12 +498,12 @@ void save_image_format(void)
     save->opts.easySleep = 0;
     save->opts.rumble = 0;
     save->opts.autoSleep = 0;
-    save->opts.sum = save_byte_sum((u8 *)&save->opts, CHECKED_BYTES);
+    save->opts.sum = save_byte_sum(&save->opts, CHECKED_BYTES);
     record = save_record_get();
     SET_DEFAULT_RECORD(record);
-    record->sum = save_byte_sum((u8 *)record, CHECKED_BYTES);
-    for (j = 0; j < 2; j++)
-        music_stop(j);
+    record->sum = save_byte_sum(record, CHECKED_BYTES);
+    for (player = 0; player < 2; player++)
+        music_stop(player);
     DmaStop(1);
     DmaStop(2);
 }
@@ -590,7 +588,7 @@ bool save_options_write(void)
     REG_IE = 0;
     REG_IF = savedIe;
     STOP_IRQ_SOURCES();
-    save->opts.sum = save_byte_sum((u8 *)&save->opts, CHECKED_BYTES);
+    save->opts.sum = save_byte_sum(&save->opts, CHECKED_BYTES);
     firstBlock = 1;
     block = EEPROM_BLOCKS(&gSaveFile->opts);
     for (i = 0; i < 1; i++)
@@ -641,7 +639,7 @@ bool save_record_write(struct ScoreRecord *record, u8 keepSound)
     REG_IE = 0;
     REG_IF = savedIe;
     STOP_IRQ_SOURCES();
-    record->sum = save_byte_sum((u8 *)record, CHECKED_BYTES);
+    record->sum = save_byte_sum(record, CHECKED_BYTES);
     eepromBlock = EEPROM_BLOCK_COUNT - 1;
     blockPtr = EEPROM_BLOCKS(record);
     for (i = 0; i < 1; i++)
@@ -678,16 +676,15 @@ bool eeprom_fill(u32 mode, u8 fill)
     vu16 savedIe;
     vu16 savedDispstat;
     u16 data[4];
-    u8 slots[2];
-    u32 mask;
-    u16 *p;
+    u8 songs[2];
+    u32 players;
+    u16 *block;
     u16 pattern;
     s32 count;
     s32 start;
     s32 tries;
     s32 i;
     u16 err;
-    bool ok;
 
     savedIe = REG_IE;
     savedDispstat = REG_DISPSTAT;
@@ -695,12 +692,12 @@ bool eeprom_fill(u32 mode, u8 fill)
     REG_IE = 0;
     REG_IF = savedIe;
     REG_DISPSTAT = 0;
-    mask = stop_music(slots);
+    players = stop_music(songs);
     STOP_DMAS_AND_TIMERS();
     pattern = (fill << 8) | fill;
-    p = data;
+    block = data;
     for (i = 0; i < 8; i += 2)
-        *p++ = pattern;
+        *block++ = pattern;
     switch (mode)
     {
     case 0:
@@ -715,23 +712,23 @@ bool eeprom_fill(u32 mode, u8 fill)
     for (tries = 0; tries < SAVE_TRIES; tries++)
     {
         err = 0;
-        p = data;
+        block = data;
         for (i = start; i < count; i++)
         {
-            err = eeprom_write_block_wait(i, p);
+            err = eeprom_write_block_wait(i, block);
             if (err != 0)
                 break;
-            p += 4;
+            block += 4;
         }
         if (err == 0)
         {
-            p = data;
+            block = data;
             for (i = start; i < count; i++)
             {
-                err = eeprom_verify(i, p);
+                err = eeprom_verify(i, block);
                 if (err != 0)
                     break;
-                p += 4;
+                block += 4;
             }
             if (err == 0)
                 break;
@@ -741,16 +738,15 @@ bool eeprom_fill(u32 mode, u8 fill)
     {
         CpuFill32(0, gSaveFile, sizeof(struct SaveFile));
     }
-    resume_music(mask);
+    resume_music(players);
     REG_DISPSTAT = savedDispstat;
     REG_IME = 0;
     REG_IE = savedIe;
     REG_IF = savedIe;
-    ok = true;
-    REG_IME = ok;
+    REG_IME = 1;
     if (tries == SAVE_TRIES)
         return false;
-    return ok;
+    return true;
 }
 
 /* Writes buf (8-byte blocks) to the EEPROM from block `offset` counted back from the end of the save

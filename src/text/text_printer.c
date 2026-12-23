@@ -152,7 +152,7 @@ u16 text_print_char(struct TextPrinter *printer)
         u32 measure;
 
         printer->inLine = 1;
-        memcpy(&copy, printer, 0x14);
+        memcpy(&copy, printer, sizeof(copy));
         measure = text_measure_line(copy);
         printer->y += measure + printer->lineGap;
         ALIGN_LINE(printer, measure >> 16);
@@ -164,33 +164,33 @@ u16 text_print_char(struct TextPrinter *printer)
         text_run_command(printer, 0);
         return c;
     }
-    if (c == 0x20)
+    if (c == ' ')
     {
         printer->x += printer->spaceWidth;
     }
     else
     {
         u32 *glyphs;
-        u32 *g;
-        u8 ch;
+        u32 *wide;
+        u8 glyph;
         u8 width;
         u8 advance;
         u8 x;
 
-        if (0xFF - c <= 5 && (g = printer->font[0xFF - c]) != NULL)
+        if (0xFF - c <= 5 && (wide = printer->font[0xFF - c]) != NULL)
         {
             c = ((u8)c << 8) | *++printer->text;
-            glyphs = g;
+            glyphs = wide;
         }
         else
             glyphs = printer->font[0];
-        ch = c;
+        glyph = c;
         width = glyph_width(glyphs);
-        advance = glyph_advance(glyphs, ch);
+        advance = glyph_advance(glyphs, glyph);
         x = printer->x;
         if (!printer->proportional)
             x += (width - advance) / 2;
-        glyph_draw(printer->tiles, printer->lineTiles, x, printer->y, glyphs, ch, printer->colour,
+        glyph_draw(printer->tiles, printer->lineTiles, x, printer->y, glyphs, glyph, printer->colour,
                    printer->tall | (printer->wide << 1));
         printer->x += printer->charGap;
         if (printer->proportional)

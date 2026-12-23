@@ -40,46 +40,49 @@ extern u8 irq_handler[];
 #define SOFT_RESET_KEYS (A_BUTTON | B_BUTTON | SELECT_BUTTON | START_BUTTON)
 #define SLEEP_KEYS (L_BUTTON | R_BUTTON | SELECT_BUTTON)
 
+#define WAITCNT_ROM_FAST (WAITCNT_PREFETCH | WAITCNT_ROM_3_1)
+#define DMA_QUEUE_SIZE 0x800
+#define OAM_HIDDEN 0x200 /* attributes 0 and 1 of an OBJ that is not shown */
+
 void agb_main(void)
 {
-    u32 tmp;
+    u32 fill;
     s32 i;
     u64 *oam;
-    void *p;
+    void *queue;
     u32 valid;
 
-    REG_WAITCNT = 0x4014;
+    REG_WAITCNT = WAITCNT_ROM_FAST;
     if (gResetInfo.bootMode == BOOT_MARIO_BROS)
         __mario_bros_start_from_thumb();
     REG_SOUNDCNT_L = 0;
     REG_SOUNDCNT_H &= 0xCCFF;
-    register_ram_reset(0xFC);
-    REG_WAITCNT = 0x4014;
-    CpuFillFrom(tmp, 0, (void *)IWRAM_START, gUnpackStackTop - (IWRAM_START + UNPACK_STACK_SIZE));
-    CpuFillFrom(tmp, 0, (void *)EWRAM_START, 0x3FFF8);
+    register_ram_reset(0xFC); /* all but EWRAM and IWRAM */
+    REG_WAITCNT = WAITCNT_ROM_FAST;
+    CpuFillFrom(fill, 0, (void *)IWRAM_START, gUnpackStackTop - (IWRAM_START + UNPACK_STACK_SIZE));
+    CpuFillFrom(fill, 0, (void *)EWRAM_START, 0x3FFF8); /* all but gResetInfo */
     gSys.gbPlayer = gResetInfo.gbPlayer;
-    gSys.maySleep = 0;
+    gSys.maySleep = false;
     REG_IME = 0;
     REG_IE = IRQ_GAMEPAK;
     REG_IME = 1;
     REG_DISPCNT = DISPCNT_FORCED_BLANK;
     REG_BUF_DISPCNT = DISPCNT_FORCED_BLANK;
-    CpuFillFrom(tmp, (u32)irq_nop, gIrqHandlerTable, 0x38);
+    CpuFillFrom(fill, (u32)irq_nop, gIrqHandlerTable, 14 * sizeof(gIrqHandlerTable[0]));
     CpuCopy16(irq_handler, gIrqHandlerCode, 0x300);
     gIrqHandlerTable[IRQ_SLOT_VBLANK] = vblank_irq_callback;
     gSys.irqCallback = irq_nop;
     INTR_VECTOR = gIrqHandlerCode;
     init_heaps();
-    p = heap_new_array(0x800, 1, HEAP_TAG_DMA_QUEUE, 0);
-    gSys.dmaQueue = p;
-    CpuFillFrom(tmp, 0, p, 0x800);
+    gSys.dmaQueue = queue = heap_new_array(DMA_QUEUE_SIZE, 1, HEAP_TAG_DMA_QUEUE, 0);
+    CpuFillFrom(fill, 0, queue, DMA_QUEUE_SIZE);
     oam = (u64 *)gSys.oam;
     for (i = 0x100; i != 0; i--)
-        *(oam++) = 0x200;
+        *oam++ = OAM_HIDDEN;
 
     gSys.oamBank = 0;
     gSys.oamCur = (u16 *)gSys.oam[0];
-    gSys.keyMask = 0x3FF;
+    gSys.keyMask = KEYS_ALL;
     for (i = 0; i < 4; i++)
     {
         gSys.keys[i].delay = 10;
@@ -222,7 +225,7 @@ void frame_update(void)
         src = (struct OamSlot *)gSys.oam[gSys.oamBank ^ gSys.oamSwap];
         for (i = 0x80; i != 0; i--, dst++, src++)
         {
-            dst->attr01 = 0x200;
+            dst->attr01 = OAM_HIDDEN;
             dst->attr2.half = 0;
             dst->attr3 = src->attr3;
         }

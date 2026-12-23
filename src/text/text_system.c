@@ -255,18 +255,20 @@ void text_insert_command(struct TextPrinter *printer, u32 advance)
     }
 }
 
+#define NEXT_INDEX(i) (((i) << 16) + 0x10000) >> 16 /* i + 1, cut to 16 bits */
+
 /* Writes a number to dst, right-aligned in `width` places or, with 0, from the left. The minus sign stands
  * before the first digit. Ends with TEXT_CODE_RETURN. */
 void *format_decimal(void *dst, u16 width, s32 value)
 {
     s16 pad = width;
     u8 *p = dst;
-    u32 signLast = false;
-    u32 started;
+    bool signLast = false;
+    bool started;
     u32 i;
     u16 first;
     u16 digit;
-    u32 pow;
+    u32 power;
 
     if (value < 0)
     {
@@ -276,7 +278,6 @@ void *format_decimal(void *dst, u16 width, s32 value)
         }
         else
         {
-            p = dst;
             *p++ = '-';
         }
         value = -value;
@@ -284,15 +285,15 @@ void *format_decimal(void *dst, u16 width, s32 value)
     value %= 1000000;
     started = false;
     first = pad ? 6 - pad : 0;
-    for (i = first; (u16)i < 6; i = ((i << 16) + 0x10000) >> 16)
+    for (i = first; (u16)i < 6; i = NEXT_INDEX(i))
     {
         digit = 0;
-        pow = gDecPowers[(s16)i];
+        power = gDecPowers[(s16)i];
         if ((u16)i == 5)
             started = true;
-        while (value >= pow)
+        while (value >= power)
         {
-            value -= pow;
+            value -= power;
             digit++;
         }
         if (digit != 0 || started)

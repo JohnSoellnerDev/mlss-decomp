@@ -46,49 +46,38 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags)
     }
     else
     {
-        struct DmaQueueEntry *e;
+        struct DmaQueueEntry *entry;
         u32 i;
         u32 is32;
-        u32 ctl;
 
         REG_IME = 0;
-        e = gSys.dmaQueue;
-        for (i = 0x80; i != 0; i--, e++)
+        entry = gSys.dmaQueue;
+        for (i = 0x80; i != 0; i--, entry++)
         {
-            if (e->dst != 0)
+            if (entry->dst != 0)
             {
-                if (e->dst != (u32)dst)
+                if (entry->dst != (u32)dst)
                     continue;
             }
             else
             {
+                /* without the loop around it the function gets other registers */
                 do
                 {
                     gSys.dmaCount++;
                 } while (0);
             }
-            e->src = (u32)src;
-            e->dst = (u32)dst;
-            e->len = len;
-            e->isFill = 0;
+            entry->src = (u32)src;
+            entry->dst = (u32)dst;
+            entry->len = len;
+            entry->isFill = 0;
             is32 = unit == 0x20;
-            e->is32 = is32;
-            e->keep = flags;
+            entry->is32 = is32;
+            entry->keep = flags;
             if (unit == 0x20)
-            {
-                u32 count = len;
-
-                count >>= 2;
-                ctl = 0x84000000 | count;
-            }
+                entry->control = ((DMA_ENABLE | DMA_32BIT) << 16) | (len / 4);
             else
-            {
-                u32 count = len;
-
-                count >>= 1;
-                ctl = 0x80000000 | count;
-            }
-            e->control = ctl;
+                entry->control = (DMA_ENABLE << 16) | (len / 2);
             REG_IME = 1;
             return 1;
         }
@@ -122,46 +111,34 @@ u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 unit, u32 flags)
     }
     else
     {
-        struct DmaQueueEntry *e;
+        struct DmaQueueEntry *entry;
         u32 i;
         u32 is32;
-        u32 ctl;
 
         REG_IME = 0;
-        e = gSys.dmaQueue;
-        for (i = 0x80; i != 0; i--, e++)
+        entry = gSys.dmaQueue;
+        for (i = 0x80; i != 0; i--, entry++)
         {
-            if (e->dst != 0)
+            if (entry->dst != 0)
             {
-                if (e->dst != (u32)dst)
+                if (entry->dst != (u32)dst)
                     continue;
             }
             else
             {
                 gSys.dmaCount++;
             }
-            e->src = value;
-            e->dst = (u32)dst;
-            e->len = len;
-            e->isFill = 1;
+            entry->src = value;
+            entry->dst = (u32)dst;
+            entry->len = len;
+            entry->isFill = 1;
             is32 = unit == 0x20;
-            e->is32 = is32;
-            e->keep = flags;
+            entry->is32 = is32;
+            entry->keep = flags;
             if (unit == 0x20)
-            {
-                u32 count = len;
-
-                count >>= 2;
-                ctl = 0x85000000 | count;
-            }
+                entry->control = ((DMA_ENABLE | DMA_32BIT | DMA_SRC_FIXED) << 16) | (len / 4);
             else
-            {
-                u32 count = len;
-
-                count >>= 1;
-                ctl = 0x81000000 | count;
-            }
-            e->control = ctl;
+                entry->control = ((DMA_ENABLE | DMA_SRC_FIXED) << 16) | (len / 2);
             REG_IME = 1;
             return 1;
         }
@@ -169,6 +146,12 @@ u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 unit, u32 flags)
         return 0;
     }
     return 1;
+}
+
+static inline void dma_request_set(struct DmaQueueEntry *entry, u32 src, u32 dst)
+{
+    entry->src = src;
+    entry->dst = dst;
 }
 
 /* Takes the entry for dst out of the DMA queue. */
@@ -181,21 +164,15 @@ u32 dma_cancel_request(u32 dst)
     {
         if (gSys.dmaQueue[i].dst == dst)
         {
-            struct DmaQueueEntry *q;
+            struct DmaQueueEntry *queue;
 
             REG_IME = 0;
             for (j = i + 1; i < gSys.dmaCount - 1; i++, j++)
             {
-                q = gSys.dmaQueue;
-                q[i] = q[j];
+                queue = gSys.dmaQueue;
+                queue[i] = queue[j];
             }
-            {
-                u32 zero = 0;
-
-                q = gSys.dmaQueue;
-                q[i].src = zero;
-                q[i].dst = zero;
-            }
+            dma_request_set(&gSys.dmaQueue[i], 0, 0);
             gSys.dmaCount--;
             REG_IME = 1;
             return 1;

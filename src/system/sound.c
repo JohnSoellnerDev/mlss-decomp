@@ -8,7 +8,10 @@
 #include "system/main.h"
 #include "system/sound.h"
 
-extern u8 gSoundInfo[];
+extern struct SoundInfo gSoundInfo;
+
+#define FULL_VOLUME 0xFF00
+#define NORMAL_TICK_LENGTH 0x4B00
 
 /* One step of a fade: true while it is still running. */
 static inline u8 fade_step(u16 *value, u8 *count, s16 speed, u16 target, u8 period)
@@ -38,15 +41,15 @@ static inline u8 fade_step(u16 *value, u8 *count, s16 speed, u16 target, u8 peri
 
 void sound_init(void)
 {
-    gSys.soundVol = 0xFF00;
-    gSys.musicVol[0] = 0xFF00;
-    gSys.musicVol[1] = 0xFF00;
-    gSys.musicTickLength[0] = 0x4B00;
-    gSys.musicTickLength[1] = 0x4B00;
+    gSys.soundVol = FULL_VOLUME;
+    gSys.musicVol[0] = FULL_VOLUME;
+    gSys.musicVol[1] = FULL_VOLUME;
+    gSys.musicTickLength[0] = NORMAL_TICK_LENGTH;
+    gSys.musicTickLength[1] = NORMAL_TICK_LENGTH;
     sound_driver_init();
-    sound_players_init((struct SoundInfo *)gSoundInfo);
+    sound_players_init(&gSoundInfo);
     gSys.vcountMode = 3;
-    set_vcount_mode(0, 0x64);
+    set_vcount_mode(0, 100);
 }
 
 /* Mode 1 turns the VCOUNT interrupt on at a scanline (it flips the sound buffers there), 0 turns it off. */
@@ -150,7 +153,7 @@ void music_play(u32 slot, u32 song, s32 volume)
         {
             music_set_volume(slot, volume, 0);
         }
-        gSys.musicTickLength[slot] = 0x4B00;
+        gSys.musicTickLength[slot] = NORMAL_TICK_LENGTH;
     }
     gSys.musicSong[slot] = song;
 }

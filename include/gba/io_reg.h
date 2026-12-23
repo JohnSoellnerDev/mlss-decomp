@@ -195,6 +195,7 @@
 #define REG_NR44 (*(vu8 *)(REG_BASE + 0x07D))
 #define REG_NR50 (*(vu8 *)(REG_BASE + 0x080)) // volume of the Game Boy channels on both sides
 #define REG_NR51 (*(vu8 *)(REG_BASE + 0x081)) // on which side each of them sounds
+#define REG_NR52 (*(vu8 *)(REG_BASE + 0x084)) // which of them play, and the switch for all sound
 #define REG_FIFO_A (*(vu32 *)REG_ADDR_FIFO_A)
 #define REG_FIFO_B (*(vu32 *)REG_ADDR_FIFO_B)
 #define REG_DMA0SAD (*(vu32 *)REG_ADDR_DMA0SAD)

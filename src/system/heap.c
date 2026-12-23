@@ -88,6 +88,8 @@ void heap_free(void *p)
     }
 }
 
+#define BLOCK_ABOVE(block, size) ((struct HeapBlock *)((u8 *)(block) + (size)))
+
 /* Takes the first free block that is large enough from a heap (0: IWRAM, 1: EWRAM) and splits it if more than
    16 bytes would be left over. Returns NULL if nothing fits. */
 void *heap_alloc_block(u32 pool, u32 size, const u8 *tag)
@@ -95,8 +97,6 @@ void *heap_alloc_block(u32 pool, u32 size, const u8 *tag)
     struct HeapBlock *block;
     struct HeapBlock *rest;
     struct HeapBlock *next;
-    u8 *dst;
-    void *mem;
     u32 needed;
     u32 total;
     u32 blockSize;
@@ -121,14 +121,12 @@ void *heap_alloc_block(u32 pool, u32 size, const u8 *tag)
                 if (blockSize > size + 2 * sizeof(struct HeapBlock))
                 {
                     /* split: the rest becomes a free block right after this one */
-                    rest = (struct HeapBlock *)((u8 *)block + total);
+                    rest = BLOCK_ABOVE(block, total);
                     left = blockSize - sizeof(struct HeapBlock);
                     rest->size = (left - size) | HEAP_BLOCK_FREE;
                     rest->prev = block;
                     next = block->next;
                     rest->next = next;
-                    dst = block->tag;
-                    mem = block + 1;
                     for (k = 0; k < 4; k++)
                         rest->tag[k] = HEAP_FREE_TAG[k];
                     if (next != NULL)
@@ -139,12 +137,10 @@ void *heap_alloc_block(u32 pool, u32 size, const u8 *tag)
                 else
                 {
                     block->size = blockSize;
-                    dst = block->tag;
-                    mem = block + 1;
                 }
                 for (k = 0; k < 4; k++)
-                    dst[k] = tag[k];
-                return mem;
+                    block->tag[k] = tag[k];
+                return block + 1;
             }
         }
         block = block->next;

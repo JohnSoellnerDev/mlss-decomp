@@ -376,9 +376,9 @@ struct ToneEntry *find_tone(u32 program, s32 key)
 void sound_hw_init(void)
 {
     REG_NR50 = 0x77;
-    *(vu8 *)REG_ADDR_SOUNDCNT_X = 0x8F;
-    REG_SOUNDCNT_H = (REG_SOUNDCNT_H & 0xFFFC) | 2;
-    REG_NR14 = 0x80;
+    REG_NR52 = SOUND_MASTER_ENABLE | SOUND_CGB_ALL;
+    REG_SOUNDCNT_H = (REG_SOUNDCNT_H & 0xFFFC) | SOUND_CGB_FULL_VOLUME;
+    REG_NR14 = CGB_START;
     sound_info()->wave = 0xFF;
 }
 
@@ -492,17 +492,17 @@ void cgb_wave_note_on(struct SndTrack *track)
 /* Sets on which sides the track's CGB channel is heard. */
 void cgb_update_pan(struct SndTrack *track)
 {
-    u32 rightBit = (0x1000000u << (track->voice & 3)) >> 24;
+    u8 rightBit = 1 << (track->voice & 3);
     u32 nr51 = REG_NR51;
     u32 leftBit = rightBit << 4;
-    u8 v = nr51 & ~(rightBit | leftBit);
+    u8 sides = nr51 & ~(rightBit | leftBit);
     u32 pan = track->pan;
 
     if (pan <= 0x80)
-        v |= rightBit;
+        sides |= rightBit;
     if (pan > 0x7E)
-        v |= leftBit;
-    REG_NR51 = v;
+        sides |= leftBit;
+    REG_NR51 = sides;
 }
 
 /* Sets the volume of the track's CGB channel from the volumes of track and player. */
@@ -562,6 +562,8 @@ extern const struct CgbFreqRegs gCgbFreqRegTable;
 extern const struct CgbByteRegs gCgbEnvelopeRegTable;
 extern const struct CgbByteRegs gCgbLengthRegTable;
 
+#define CGB_RESTART 0x8000 /* in the frequency register */
+
 /* Steps one CGB channel's volume envelope by one frame, through the phases of its struct
    CgbChannel: attack, decay, sustain, release and fade. Each phase change writes the channel's
    NRx2 envelope register, and the frequency (NRx3/NRx4, restarted with bit 15) and duty (NRx1). */
@@ -584,10 +586,10 @@ void cgb_sequencer(u32 idx)
     case CGB_ATTACK:
         channel->phase++;
         if (channel->attack == 0xFF)
-            goto decay;
+            goto start_decay; /* no attack: into the middle of the next case */
         channel->counter = 0;
         *envRegs.reg[idx] = channel->env = ((0xFF - channel->attack) >> 5) | 8;
-        *freqRegs.reg[idx] = SOUND_INFO->cgb[0].freq | 0x8000;
+        *freqRegs.reg[idx] = SOUND_INFO->cgb[0].freq | CGB_RESTART;
         if (lenRegs.reg[idx] != NULL)
             *lenRegs.reg[idx] = channel->duty << 6;
         break;
@@ -598,10 +600,10 @@ void cgb_sequencer(u32 idx)
             *freqRegs.reg[idx] = SOUND_INFO->cgb[idx].freq;
             break;
         }
-    decay:
+    start_decay:
         channel->counter = 0;
         *envRegs.reg[idx] = channel->env = ((0xFF - channel->decay) >> 5) | (channel->volume << 4);
-        *freqRegs.reg[idx] = SOUND_INFO->cgb[idx].freq | 0x8000;
+        *freqRegs.reg[idx] = SOUND_INFO->cgb[idx].freq | CGB_RESTART;
         if (lenRegs.reg[idx] != NULL)
             *lenRegs.reg[idx] = channel->duty << 6;
         channel->phase++;
@@ -616,7 +618,7 @@ void cgb_sequencer(u32 idx)
         }
         channel->counter = 0;
         *envRegs.reg[idx] = channel->env = sustainLevel << 4;
-        *freqRegs.reg[idx] = SOUND_INFO->cgb[idx].freq | 0x8000;
+        *freqRegs.reg[idx] = SOUND_INFO->cgb[idx].freq | CGB_RESTART;
         channel->phase++;
         break;
     case CGB_HOLD:
@@ -633,7 +635,7 @@ void cgb_sequencer(u32 idx)
             break;
         }
         *envRegs.reg[idx] = channel->env = (level << 4) | releaseStep;
-        *freqRegs.reg[idx] = SOUND_INFO->cgb[0].freq | 0x8000;
+        *freqRegs.reg[idx] = SOUND_INFO->cgb[0].freq | CGB_RESTART;
         channel->phase++;
         break;
     case CGB_FADE:
@@ -939,13 +941,15 @@ enum TrackCmd
 
 /* reads the next byte of a track's data */
 #define NEXT_BYTE(track) ((track)->data[(track)->pos++])
+/* the next two bytes: how far to jump */
+#define NEXT_OFFSET(track) (NEXT_BYTE(track) | (NEXT_BYTE(track) << 8))
 
 /* Steps a track by one frame: the LFOs, then its commands for as many ticks as its tempo gives. */
 void track_step(struct SndTrack *track, struct TrackClass *cls, s32 tickLength)
 {
     s32 ticks;
-    s32 acc;
-    u32 cmd;
+    s32 sum;
+    u32 command;
     u32 arg;
 
     if (track->status & TRACK_NOTE_ON)
@@ -955,197 +959,192 @@ void track_step(struct SndTrack *track, struct TrackClass *cls, s32 tickLength)
         if (track->status & TRACK_VOL_LFO)
             lfo_vol_step(track, cls);
     }
-    acc = track->tempoSum + track->tempo;
+    sum = track->tempoSum + track->tempo;
     ticks = 0;
-    while (acc > tickLength)
+    while (sum > tickLength)
     {
         ticks++;
-        acc -= tickLength;
+        sum -= tickLength;
     }
-    track->tempoSum = acc;
+    track->tempoSum = sum;
     if (ticks == 0)
         return;
+/* The jumps to these labels are loops; written as loops the function gets other registers. */
 next_tick:
     ticks -= track->wait;
     if (ticks < 0)
     {
         track->wait = -ticks;
+        return;
     }
-    else
+check_note:
+    if ((track->status & (TRACK_NOTE_ON | TRACK_HELD)) == TRACK_NOTE_ON)
     {
-    check_note:
-        if ((track->status & (TRACK_NOTE_ON | TRACK_HELD)) == TRACK_NOTE_ON)
+        track->status &= ~(TRACK_NOTE_ON | TRACK_HELD);
+        cls->noteOff(track);
+        if (track->status & TRACK_TIED)
         {
-            track->status &= ~(TRACK_NOTE_ON | TRACK_HELD);
-            cls->noteOff(track);
-            if (track->status & TRACK_TIED)
+            track->wait = NEXT_BYTE(track);
+            goto next_tick;
+        }
+    }
+next_command:
+    command = NEXT_BYTE(track);
+    switch (command)
+    {
+    default:
+        arg = NEXT_BYTE(track);
+        track->key = arg;
+        track->key &= 0x7F;
+        if (track->status & TRACK_HELD)
+        {
+            cls->setPitch(track);
+            track->status &= ~TRACK_HELD;
+        }
+        else
+        {
+            if (track->status & TRACK_VOL_LFO)
+                lfo_vol_reset(track);
+            if (track->status & TRACK_PITCH_LFO)
+                lfo_pitch_reset(track);
+            cls->setPitch(track);
+            cls->noteOn(track);
+            track->status |= TRACK_NOTE_ON;
+        }
+        if (command == 0)
+        {
+            track->status |= TRACK_HELD;
+            if (arg & 0x80)
             {
                 track->wait = NEXT_BYTE(track);
                 goto next_tick;
             }
-        }
-    next_cmd:
-        cmd = NEXT_BYTE(track);
-        switch (cmd)
-        {
-        default:
-            arg = NEXT_BYTE(track);
-            track->key = arg;
-            track->key &= 0x7F;
-            if (track->status & TRACK_HELD)
-            {
-                cls->setPitch(track);
-                track->status &= ~TRACK_HELD;
-            }
-            else
-            {
-                if (track->status & TRACK_VOL_LFO)
-                    lfo_vol_reset(track);
-                if (track->status & TRACK_PITCH_LFO)
-                    lfo_pitch_reset(track);
-                cls->setPitch(track);
-                cls->noteOn(track);
-                track->status |= TRACK_NOTE_ON;
-            }
-            if (cmd == 0)
-            {
-                track->status |= TRACK_HELD;
-                if (arg & 0x80)
-                {
-                    track->wait = NEXT_BYTE(track);
-                    goto next_tick;
-                }
-                break;
-            }
-            if (arg & 0x80)
-                track->status |= TRACK_TIED;
-            track->wait = cmd;
-            goto next_tick;
-
-        case TRACK_CMD_PITCH_LFO:
-            track->pitchDepth = NEXT_BYTE(track);
-            track->pitchReload = NEXT_BYTE(track);
-            track->pitchDelay = NEXT_BYTE(track);
-            break;
-
-        case TRACK_CMD_PITCH_LFO_ON:
-            track->status |= TRACK_PITCH_LFO;
-            break;
-
-        case TRACK_CMD_PITCH_LFO_OFF:
-            track->status &= ~TRACK_PITCH_LFO;
-            break;
-
-        case TRACK_CMD_VOL_LFO:
-            track->volDepth = NEXT_BYTE(track);
-            track->volReload = NEXT_BYTE(track);
-            track->volDelay = NEXT_BYTE(track);
-            break;
-
-        case TRACK_CMD_VOL_LFO_ON:
-            track->status |= TRACK_VOL_LFO;
-            break;
-
-        case TRACK_CMD_VOL_LFO_OFF:
-            track->status &= ~TRACK_VOL_LFO;
-            break;
-
-        case TRACK_CMD_PROGRAM:
-            track->program = NEXT_BYTE(track);
-            break;
-
-        case TRACK_CMD_TEMPO:
-            track->tempo = NEXT_BYTE(track);
-            break;
-
-        case TRACK_CMD_VOLUME:
-            track->volume = NEXT_BYTE(track);
-            cls->setVolume(track);
-            break;
-
-        case TRACK_CMD_PAN:
-            track->pan = NEXT_BYTE(track);
-            cls->setPan(track);
-            break;
-
-        case TRACK_CMD_FINE:
-            track->fine = NEXT_BYTE(track);
-            break;
-
-        case TRACK_CMD_BEND_RANGE:
-            track->bendRange = NEXT_BYTE(track);
-            cls->setPitch(track);
-            break;
-
-        case TRACK_CMD_BEND:
-            track->bend = NEXT_BYTE(track);
-            cls->setPitch(track);
-            break;
-
-        case TRACK_CMD_WAIT:
-            track->wait = NEXT_BYTE(track);
-            goto next_tick;
-
-        case TRACK_CMD_JUMP:
-        {
-            u32 off = NEXT_BYTE(track);
-
-            track->pos += off | (NEXT_BYTE(track) << 8);
             break;
         }
+        if (arg & 0x80)
+            track->status |= TRACK_TIED;
+        track->wait = command;
+        goto next_tick;
 
-        case TRACK_CMD_LOOP_BREAK:
-        case TRACK_CMD_LOOP_BREAK + 1:
-        case TRACK_CMD_LOOP_BREAK + 2:
-        case TRACK_CMD_LOOP_BREAK + 3:
-        {
-            s32 count = NEXT_BYTE(track);
-            u32 off = NEXT_BYTE(track);
-            s32 n;
+    case TRACK_CMD_PITCH_LFO:
+        track->pitchDepth = NEXT_BYTE(track);
+        track->pitchReload = NEXT_BYTE(track);
+        track->pitchDelay = NEXT_BYTE(track);
+        break;
 
-            off |= NEXT_BYTE(track) << 8;
-            cmd &= 3;
-            n = track->loops[cmd] + 1;
-            track->loops[cmd] = n;
-            if (count < n)
-                track->pos += off;
-            else
-                track->loops[cmd] = 0;
-            break;
-        }
+    case TRACK_CMD_PITCH_LFO_ON:
+        track->status |= TRACK_PITCH_LFO;
+        break;
 
-        case TRACK_CMD_LOOP:
-        case TRACK_CMD_LOOP + 1:
-        case TRACK_CMD_LOOP + 2:
-        case TRACK_CMD_LOOP + 3:
-        {
-            s32 count = NEXT_BYTE(track);
-            u32 off = NEXT_BYTE(track);
-            s32 n;
+    case TRACK_CMD_PITCH_LFO_OFF:
+        track->status &= ~TRACK_PITCH_LFO;
+        break;
 
-            off |= NEXT_BYTE(track) << 8;
-            cmd &= 3;
-            n = track->loops[cmd] + 1;
-            track->loops[cmd] = n;
-            if (count >= n)
-            {
-                track->pos += off;
-                track->loops[cmd] = 0;
-            }
-            break;
-        }
+    case TRACK_CMD_VOL_LFO:
+        track->volDepth = NEXT_BYTE(track);
+        track->volReload = NEXT_BYTE(track);
+        track->volDelay = NEXT_BYTE(track);
+        break;
 
-        case TRACK_CMD_NOTE_OFF:
-            goto check_note;
+    case TRACK_CMD_VOL_LFO_ON:
+        track->status |= TRACK_VOL_LFO;
+        break;
 
-        case TRACK_CMD_END:
-            if (track->status & TRACK_NOTE_ON)
-                cls->noteOff(track);
-            track->status = 0;
-            return;
-        }
-        goto next_cmd;
+    case TRACK_CMD_VOL_LFO_OFF:
+        track->status &= ~TRACK_VOL_LFO;
+        break;
+
+    case TRACK_CMD_PROGRAM:
+        track->program = NEXT_BYTE(track);
+        break;
+
+    case TRACK_CMD_TEMPO:
+        track->tempo = NEXT_BYTE(track);
+        break;
+
+    case TRACK_CMD_VOLUME:
+        track->volume = NEXT_BYTE(track);
+        cls->setVolume(track);
+        break;
+
+    case TRACK_CMD_PAN:
+        track->pan = NEXT_BYTE(track);
+        cls->setPan(track);
+        break;
+
+    case TRACK_CMD_FINE:
+        track->fine = NEXT_BYTE(track);
+        break;
+
+    case TRACK_CMD_BEND_RANGE:
+        track->bendRange = NEXT_BYTE(track);
+        cls->setPitch(track);
+        break;
+
+    case TRACK_CMD_BEND:
+        track->bend = NEXT_BYTE(track);
+        cls->setPitch(track);
+        break;
+
+    case TRACK_CMD_WAIT:
+        track->wait = NEXT_BYTE(track);
+        goto next_tick;
+
+    case TRACK_CMD_JUMP:
+    {
+        track->pos += NEXT_OFFSET(track);
+        break;
     }
+
+    case TRACK_CMD_LOOP_BREAK:
+    case TRACK_CMD_LOOP_BREAK + 1:
+    case TRACK_CMD_LOOP_BREAK + 2:
+    case TRACK_CMD_LOOP_BREAK + 3:
+    {
+        s32 count = NEXT_BYTE(track);
+        u32 offset = NEXT_OFFSET(track);
+        s32 passes;
+
+        command &= 3;
+        passes = track->loops[command] + 1;
+        track->loops[command] = passes;
+        if (count < passes)
+            track->pos += offset;
+        else
+            track->loops[command] = 0;
+        break;
+    }
+
+    case TRACK_CMD_LOOP:
+    case TRACK_CMD_LOOP + 1:
+    case TRACK_CMD_LOOP + 2:
+    case TRACK_CMD_LOOP + 3:
+    {
+        s32 count = NEXT_BYTE(track);
+        u32 offset = NEXT_OFFSET(track);
+        s32 passes;
+
+        command &= 3;
+        passes = track->loops[command] + 1;
+        track->loops[command] = passes;
+        if (count >= passes)
+        {
+            track->pos += offset;
+            track->loops[command] = 0;
+        }
+        break;
+    }
+
+    case TRACK_CMD_NOTE_OFF:
+        goto check_note;
+
+    case TRACK_CMD_END:
+        if (track->status & TRACK_NOTE_ON)
+            cls->noteOff(track);
+        track->status = 0;
+        return;
+    }
+    goto next_command;
 }
 
 /* Steps the tracks of all active players. A voice belongs to the first active player that uses its track. */

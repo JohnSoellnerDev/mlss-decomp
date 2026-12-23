@@ -28,6 +28,10 @@ struct PaletteAnim
     u16 altColours2[2][0x10];
 };
 
+/* PaletteSlot.timer and extraTimer: that half of a slot that runs once is over; the slot is freed when both
+ * are. In extraTimer of the cycle modes: not started yet. */
+#define SLOT_TIMER_OFF 0xFFFF
+
 extern const struct PaletteAnim *const gPaletteAnims0[];
 extern const struct PaletteAnim *const gPaletteAnims1[];
 extern const struct PaletteAnim *const gPaletteAnims2[];
@@ -208,7 +212,7 @@ u8 palette_anim_start(struct PaletteFader *fader, u8 mode, u16 key, u8 attr, u16
     }
     fader->takenRows |= (1 << fader->slots[slot].rows.row) << (fader->slots[slot].kind.isObj << 4);
     if (fader->slots[slot].kind.mode == PAL_SLOT_CYCLE && fader->slots[slot].extraFrames != 0)
-        fader->slots[slot].extraTimer = 0xFFFF;
+        fader->slots[slot].extraTimer = SLOT_TIMER_OFF;
     return slot;
 }
 
@@ -405,10 +409,6 @@ static inline void fader_free(struct PaletteFader *fader, u32 taskKind)
         gSys.objPalDirty |= 1 << (slot)->rows.row; \
     else                                           \
         gSys.bgPalDirty |= 1 << (slot)->rows.row;
-
-/* PaletteSlot.timer and extraTimer: that half of a slot that runs once is over; the slot is freed when both
- * are. In extraTimer of the cycle modes: not started yet. */
-#define SLOT_TIMER_OFF 0xFFFF
 
 /* A blend goes through the levels 0-32 in the given time. */
 #define BLEND_LEVEL(timer, frames) DIV((timer) << 5, frames)

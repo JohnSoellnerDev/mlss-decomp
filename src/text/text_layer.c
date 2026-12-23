@@ -784,6 +784,12 @@ void text_layer_copy_maps(struct TextLayer *layer, u8 mask)
     }
 }
 
+/* The mode of text_layer_scroll_start */
+#define SCROLL_IN_MAP_TILES 1
+#define SCROLL_SPEED_KIND(mode) (((mode) >> 1) & 3)
+#define SCROLL_BY_SPEED 1
+#define SCROLL_SPEED_SLOW 0x40 /* in the speed: it is in 1/16 pixels */
+
 /* Starts to move the boxes by (x, y), in pixels, or in map tiles (16 pixels) if mode bit 0 is set. The way
  * takes `speed` frames; if mode bits 1-2 are 1, `speed` is the pixels per frame, or with bit 6 set in it,
  * 1/16 pixels. A window around the boxes hides what the layer repeats beside them. */
@@ -792,18 +798,17 @@ void text_layer_scroll_start(struct TextLayer *layer, u8 mode, s16 x, s16 y, s16
     struct TextLayerState *state;
     struct TextBox *box;
     s16 i;
-    u8 closed;
 
-    if (mode & TEXT_SOUND_START)
+    if (mode & SCROLL_IN_MAP_TILES)
     {
         x <<= 4;
         y <<= 4;
     }
-    if (((mode >> 1) & 3) == 1)
+    if (SCROLL_SPEED_KIND(mode) == SCROLL_BY_SPEED)
     {
         s32 dist = SQRT((x * x + y * y) << 4);
 
-        if (speed & 0x40)
+        if (speed & SCROLL_SPEED_SLOW)
             speed = (speed & 0xF) << 2;
         else
             speed = speed << 6;
@@ -815,8 +820,8 @@ void text_layer_scroll_start(struct TextLayer *layer, u8 mode, s16 x, s16 y, s16
         layer->state->velX = (x << 4) / speed;
         layer->state->velY = (y << 4) / speed;
     }
-    layer->state->targetX = (x << 16) >> 12;
-    layer->state->targetY = (y << 16) >> 12;
+    layer->state->targetX = x * 16;
+    layer->state->targetY = y * 16;
     if (!layer->state->flags.scrolling)
     {
         layer->state->boxX1 = layer->state->boxY1 = layer->state->posX = layer->state->posY = 0;
@@ -826,8 +831,7 @@ void text_layer_scroll_start(struct TextLayer *layer, u8 mode, s16 x, s16 y, s16
         for (i = 0, box = layer->state->boxes; i < TEXT_BOX_COUNT; i++, box++)
         {
             state = layer->state;
-            closed = BIT_IS_CLEAR(state->openBoxes, i);
-            if (closed == 0)
+            if (!BIT_IS_CLEAR(state->openBoxes, i))
             {
                 if (box->x < state->boxX0)
                     state->boxX0 = box->x;

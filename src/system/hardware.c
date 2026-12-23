@@ -47,6 +47,23 @@ void copy_shadow_to_io(void)
     COPY_REG16(dst, src); /* BLDY */
 }
 
+/* The d-pad, one direction a quarter turn from the next */
+enum
+{
+    PAD_UP,
+    PAD_RIGHT,
+    PAD_DOWN,
+    PAD_LEFT,
+};
+
+#define SWAP_DIRS(dpad, dir0, dir1)  \
+    {                                \
+        u8 held = (dpad)[dir0];      \
+                                     \
+        (dpad)[dir0] = (dpad)[dir1]; \
+        (dpad)[dir1] = held;         \
+    }
+
 /* Makes the keys the game reads (keys[1]) out of the pad's (keys[0]): turns and swaps the d-pad as the
    settings say and adds forced keys. */
 void poll_keys(void)
@@ -54,37 +71,27 @@ void poll_keys(void)
     u16 keys;
     u8 dpad[4];
     s32 turn;
-    u8 prev;
+    u8 up;
 
     keys = gSys.keys[0].held & gSys.keyMask;
-    dpad[0] = (keys >> 6) & 1;
-    dpad[1] = (keys >> 4) & 1;
-    dpad[2] = (keys >> 7) & 1;
-    dpad[3] = (keys >> 5) & 1;
+    dpad[PAD_UP] = (keys >> 6) & 1;
+    dpad[PAD_RIGHT] = (keys >> 4) & 1;
+    dpad[PAD_DOWN] = (keys >> 7) & 1;
+    dpad[PAD_LEFT] = (keys >> 5) & 1;
     for (turn = 0; turn < gSys.dpadTurns; turn++)
     {
-        prev = dpad[0];
-        dpad[0] = dpad[3];
-        dpad[3] = dpad[2];
-        dpad[2] = dpad[1];
-        dpad[1] = prev;
+        up = dpad[PAD_UP];
+        dpad[PAD_UP] = dpad[PAD_LEFT];
+        dpad[PAD_LEFT] = dpad[PAD_DOWN];
+        dpad[PAD_DOWN] = dpad[PAD_RIGHT];
+        dpad[PAD_RIGHT] = up;
     }
     if (gSys.swapUpDown)
-    {
-        u8 tmp = dpad[0];
-
-        dpad[0] = dpad[2];
-        dpad[2] = tmp;
-    }
+        SWAP_DIRS(dpad, PAD_UP, PAD_DOWN)
     if (gSys.swapRightLeft)
-    {
-        u8 tmp = dpad[1];
-
-        dpad[1] = dpad[3];
-        dpad[3] = tmp;
-    }
+        SWAP_DIRS(dpad, PAD_RIGHT, PAD_LEFT)
     keys &= 0xFF0F;
-    keys |= (dpad[0] << 6) | (dpad[1] << 4) | (dpad[2] << 7) | (dpad[3] << 5);
+    keys |= (dpad[PAD_UP] << 6) | (dpad[PAD_RIGHT] << 4) | (dpad[PAD_DOWN] << 7) | (dpad[PAD_LEFT] << 5);
     gSys.keys[1].held &= ~gSys.keysOnce;
     update_key_state((u16)(keys | gSys.keysForced | gSys.keysOnce), 1);
     gSys.keysOnce = 0;

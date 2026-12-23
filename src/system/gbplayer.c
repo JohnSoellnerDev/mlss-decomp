@@ -251,6 +251,7 @@ void gbplayer_serial_irq(void)
     {
     case GBPLAYER_HANDSHAKE:
         other = REG_SIODATA32;
+        /* without the loop around it the function gets other registers */
         do
         {
             mine = (other << (gGbPlayerHandshake.side * 16)) >> 16;
