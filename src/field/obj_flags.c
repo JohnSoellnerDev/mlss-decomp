@@ -31,8 +31,7 @@ static inline void obj_alloc_entry_inl(struct FieldObj *obj, u8 mode)
     }
 }
 
-/* Shows or hides the object's sprite. An object with a sprite entry of its own takes the entry or gives it
- * up. */
+/* Shows or hides the object's sprite. An object with a sprite entry of its own takes the entry or gives it up. */
 void obj_set_visible(struct FieldObj *obj, u32 visible)
 {
     if (obj->spriteKindIndex == NO_SPRITE_KIND)
@@ -1119,8 +1118,7 @@ void bro_attach_hit_star(struct FieldObj *bro)
     bro->u.bro.attached->flags.bits.mode = ANIM_VANISH;
 }
 
-/* At the start of a battle: the attached sprite is the star of a hit (animation anim), or the bro himself gets
- * hurt. */
+/* At the start of a battle: the attached sprite is the star of a hit (animation anim), or the bro himself gets hurt. */
 void bro_show_battle_hit(struct FieldObj *bro, u32 what, u32 anim)
 {
     switch (what)

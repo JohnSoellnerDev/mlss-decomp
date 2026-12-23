@@ -29,7 +29,7 @@ void shot_place_sprite(struct WaterShot *shot, s16 camX, s16 camY)
 {
     shot->sprite->x = TO_PIXELS(shot->posX) - camX;
     shot->sprite->y = TO_PIXELS(shot->posY - shot->posZ - shot->zOffset) - camY;
-    shot->sprite->depth = (shot->depthLayer << 12) | (0x800 - TO_PIXELS(shot->posY));
+    shot->sprite->depth = DEPTH_ON_MAP(shot->depthLayer, shot->posY);
 }
 
 /* Ends the shot and takes its sprite off the list. */
@@ -206,8 +206,7 @@ void bro_step_motion(struct FieldObj *bro, struct FieldObj **entries)
     }
 }
 
-/* Constructor of an enemy, with its body if its definition has one. It stays away once it has been
- * defeated. */
+/* Constructor of an enemy, with its body if its definition has one. It stays away once it has been defeated. */
 struct FieldObj *enemy_init(struct FieldObj *enemy, u32 defId, u32 index)
 {
     u8 bodyDef;
@@ -254,8 +253,7 @@ void enemy_start_toss(struct FieldObj *enemy)
     obj_jump_to_height(enemy, 64, 32, -1);
 }
 
-/* One frame of it: spinning up and down again, a pause, then shaking its head for a second before it goes
- * on. */
+/* One frame of it: spinning up and down again, a pause, then shaking its head for a second before it goes on. */
 void enemy_step_toss(struct FieldObj *enemy)
 {
     if (enemy->active && enemy->visible)

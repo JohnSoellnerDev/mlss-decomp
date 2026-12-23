@@ -203,8 +203,7 @@ u8 bro_tool_hits_obj(struct FieldObj *bro, u32 tool, struct FieldObj **list, u32
 extern const s16 gProbeRows[][8][6];
 extern const u8 gShotProbePoints[];
 
-/* Does the bro's hammer or hand hit a wall? The hammer passes some tiles
- * (TILE_KIND_HAMMER_PASSES), by their layers. */
+/* Does the bro's hammer or hand hit a wall? The hammer passes some tiles (TILE_KIND_HAMMER_PASSES), by their layers. */
 u8 bro_tool_hits_tile(struct FieldObj *bro, u32 tool)
 {
     const s16 *offsets;
@@ -556,7 +555,7 @@ struct RoomZone *shot_find_zone(struct WaterShot *shot, struct RoomZoneTable *ta
         width = TO_PIXELS(shot->tileBoxWidth);
         depth = TO_PIXELS(shot->tileBoxDepth);
         zoneCount = table->count;
-        zone = (struct RoomZone *)((u8 *)table - ((table->offset[1] << 8) | table->offset[0]));
+        zone = FIRST_ZONE(table);
         for (i = 0; i < zoneCount; i++, zone++)
         {
             s32 x0 = CELL_PIXELS(zone->cellX);
@@ -596,8 +595,7 @@ struct RoomZone *shot_find_zone(struct WaterShot *shot, struct RoomZoneTable *ta
     return NULL;
 }
 
-/* Stops the shot at the first object it hits; one that puts up a script gets it as the leading bro's
- * touch. */
+/* Stops the shot at the first object it hits; one that puts up a script gets it as the leading bro's touch. */
 void shot_resolve_contacts(struct WaterShot *shot, struct FieldObj **list, s32 count)
 {
     struct FieldObj *other;

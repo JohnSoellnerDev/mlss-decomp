@@ -1,5 +1,4 @@
-/* Firebrand or Thunderhand on a brother in a barrel or on mini Mario: it is charged and let go but does
- * nothing. */
+/* Firebrand or Thunderhand on a brother in a barrel or on mini Mario: it is charged and let go but does nothing. */
 
 #include "global.h"
 #include "field/bros.h"

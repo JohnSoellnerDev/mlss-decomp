@@ -16,6 +16,9 @@
 /* How far into its cell a position is, in whole pixels */
 #define IN_CELL(pos) ((pos) & 0xF00)
 
+/* The same with the part of the pixel */
+#define CELL_REST(pos) ((pos) & (ONE_CELL - 1))
+
 /* Whole pixels of cells, and the pixel in the middle of a cell */
 #define CELL_PIXELS(n) ((n) * 16)
 #define CELL_MIDDLE(n) ((n) * 16 + 8)

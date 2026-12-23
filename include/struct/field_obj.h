@@ -758,6 +758,10 @@ enum FieldObjSide
 /* A byte that several flags are in */
 #define FIELD_OBJ_BYTE(obj, offset) (((u8 *)(obj))[offset])
 
+/* The bytes of tileSides (bits 3-6) and of state (bits 0-2) */
+#define TILE_SIDES_BYTE(obj) FIELD_OBJ_BYTE(obj, 0x25)
+#define OBJ_STATE_BYTE(obj) FIELD_OBJ_BYTE(obj, 0x214)
+
 /* u.bro.onTileCorners, where the code reads the whole byte */
 #define BRO_ON_TILE_CORNERS(bro) (FIELD_OBJ_BYTE(bro, 0x35A) & 2)
 
@@ -868,6 +872,9 @@ enum TileContact /* FieldObj.tileContact */
 
 /* The height of its feet, wherever the floor below is */
 #define OBJ_Z(obj) ((obj)->posZ + (obj)->zOffset)
+
+/* Sprite.depth of something on the map: what is further in front is drawn over the rest of its layer */
+#define DEPTH_ON_MAP(layer, posY) (((layer) << 12) | (0x800 - TO_PIXELS(posY)))
 
 /* A map cell stopped the object on its way up or down */
 #define HIT_TILE_Z(obj) (((obj)->tileContact & TILE_ABOVE) || ((obj)->tileContact & TILE_BELOW))

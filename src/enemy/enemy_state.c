@@ -444,8 +444,7 @@ void enemy_pick_wander_move(struct FieldObj *enemy, u16 side)
     ai->floorHeight = 0;
 }
 
-/* Picks one of the four speeds and steps on to the next point of the enemy's path. The path's end follows
- * path.mode. */
+/* Picks one of the four speeds and steps on to the next point of the enemy's path. The path's end follows path.mode. */
 void enemy_pick_path_point(struct FieldObj *enemy)
 {
     union FieldObjAiParams *params;

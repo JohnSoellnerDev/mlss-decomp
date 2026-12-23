@@ -6,8 +6,7 @@
 struct FieldObj;
 struct Room;
 
-/* What the scripts ask about the bros and tell them, and the way into a battle: the bros end what they are
- * doing. */
+/* What the scripts ask about the bros and tell them, and the way into a battle: the bros end what they are doing. */
 
 void bros_stop_surf(struct Room *room);
 u8 bros_dashing(struct Room *room);

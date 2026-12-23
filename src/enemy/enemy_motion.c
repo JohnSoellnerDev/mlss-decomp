@@ -197,8 +197,7 @@ void enemy_try_start_hop(struct FieldObj *enemy)
     }
 }
 
-/* Makes the enemy jump with the jump speed and gravity of its walking speed, unless it is in the air
- * already. */
+/* Makes the enemy jump with the jump speed and gravity of its walking speed, unless it is in the air already. */
 void enemy_try_start_jump(struct FieldObj *enemy)
 {
     s16 jumpSpeed = enemy->ai.params.wander.jumpSpeed[enemy->ai.index];
@@ -262,22 +261,21 @@ void enemy_walk_step(struct FieldObj *enemy)
         enemy->posY += enemy->moveStepY;
         enemy->moveTime++;
         stepX = enemy->moveStepX;
-        if ((stepX > 0 && enemy->posX + 0x100 > enemy->moveDestX) ||
-            (stepX < 0 && enemy->posX - 0x100 < enemy->moveDestX) || stepX == 0)
+        if ((stepX > 0 && enemy->posX + ONE_PIXEL > enemy->moveDestX) ||
+            (stepX < 0 && enemy->posX - ONE_PIXEL < enemy->moveDestX) || stepX == 0)
         {
             enemy->posX = enemy->moveDestX;
         }
         stepY = enemy->moveStepY;
-        if ((stepY > 0 && enemy->posY + 0x100 > enemy->moveDestY) ||
-            (stepY < 0 && enemy->posY - 0x100 < enemy->moveDestY) || stepY == 0)
+        if ((stepY > 0 && enemy->posY + ONE_PIXEL > enemy->moveDestY) ||
+            (stepY < 0 && enemy->posY - ONE_PIXEL < enemy->moveDestY) || stepY == 0)
         {
             enemy->posY = enemy->moveDestY;
         }
     }
 }
 
-/* One frame of a straight move: the enemy stands at the elapsed part of the way, so it ends exactly at the
- * target. */
+/* One frame of a straight move: the enemy stands at the elapsed part of the way, so it ends exactly at the target. */
 void enemy_straight_move_step(struct FieldObj *enemy)
 {
     if (!enemy->disabled)
@@ -358,14 +356,14 @@ void enemy_accel_move_step(struct FieldObj *enemy)
         }
         enemy->moveTime++;
         speedX = enemy->moveStartX;
-        if ((speedX > 0 && enemy->posX + 0x100 > enemy->moveDestX) ||
-            (speedX < 0 && enemy->posX - 0x100 < enemy->moveDestX) || speedX == 0)
+        if ((speedX > 0 && enemy->posX + ONE_PIXEL > enemy->moveDestX) ||
+            (speedX < 0 && enemy->posX - ONE_PIXEL < enemy->moveDestX) || speedX == 0)
         {
             enemy->posX = enemy->moveDestX;
         }
         speedY = enemy->moveStartY;
-        if ((speedY > 0 && enemy->posY + 0x100 > enemy->moveDestY) ||
-            (speedY < 0 && enemy->posY - 0x100 < enemy->moveDestY) || speedY == 0)
+        if ((speedY > 0 && enemy->posY + ONE_PIXEL > enemy->moveDestY) ||
+            (speedY < 0 && enemy->posY - ONE_PIXEL < enemy->moveDestY) || speedY == 0)
         {
             enemy->posY = enemy->moveDestY;
         }
@@ -832,8 +830,7 @@ u32 hop_height(u32 frames, u32 dist, u32 height, u32 speed)
     return (DIV(-height * frames * frames, dist * dist) + height) << 8;
 }
 
-/* The room entry at index; for an index behind the last one (ROOM_ACTIVE_BRO) the active bro, NULL if there is
- * none. */
+/* The room entry at index; for an index behind the last one (ROOM_ACTIVE_BRO) the active bro, NULL if there is none. */
 struct FieldObj *room_entry_or_bro(struct Room *room, u16 index)
 {
     u8 active;
@@ -874,8 +871,7 @@ void enemy_load_area_bytes(struct FieldObj *enemy, s16 index)
     wander->areaBottom = CELL_MIDDLE(edge[1]);
 }
 
-/* Loads the enemy's home from its sensor: the tiles at its corners. The edges go through the middle of these
- * tiles. */
+/* Loads the enemy's home from its sensor: the tiles at its corners. The edges go through the middle of these tiles. */
 void enemy_load_area_tiles(struct FieldObj *enemy, s16 index)
 {
     struct FieldObjWander *wander = &enemy->ai.params.wander;
@@ -984,7 +980,7 @@ void enemy_spawner_open(struct Room *room, struct FieldObj *enemy)
     obj_set_state(enemy, OBJ_STATE_PLAY);
     obj_save_anim(enemy, 0);
     obj_set_dir_anim(enemy, (enemy->dir >> 1) + 4, 0);
-    obj_set_anim_speed(enemy, 0x10);
+    obj_set_anim_speed(enemy, ANIM_SPEED(1));
     enemy->ai.state = enemy_spawner_spawn;
 }
 
@@ -1581,8 +1577,7 @@ s8 enemy_bros_in_home(struct Room *room, struct FieldObj *enemy, s32 margin)
     return found;
 }
 
-/* Which of the bros are in the enemy's home, grown by margin pixels, and also touch the given box (enum
- * ZoneHit). */
+/* Which of the bros are in the enemy's home, grown by margin pixels, and also touch the given box (enum ZoneHit). */
 s8 enemy_bros_in_reach(struct Room *room, struct FieldObj *enemy, u32 margin)
 {
     s16 box[BOX_SIZE];
@@ -1623,8 +1618,7 @@ s8 enemy_bros_in_reach(struct Room *room, struct FieldObj *enemy, u32 margin)
     return found;
 }
 
-/* Whether the enemy's box (see enemy_load_box_oriented) touches the bros that `kind` asks for (enum
- * BoxHitKind). */
+/* Whether the enemy's box (see enemy_load_box_oriented) touches the bros that `kind` asks for (enum BoxHitKind). */
 u8 enemy_box_hits_bros(struct Room *room, struct FieldObj *enemy, u16 boxFlags, u16 boxIndex, u16 kind)
 {
     s16 box[BOX_SIZE];
@@ -1795,8 +1789,26 @@ void enemy_start_move_xyz(struct FieldObj *enemy, s32 x, s32 y, s32 z, s32 speed
     }
 }
 
-/* Starts a move of `dist` pixels to one of the sides where it stays inside the enemy's home. Returns the side
- * (0 left, 1 up, 2 right, 3 down), -1 if there is none. */
+/* The ways enemy_wander_straight chooses from */
+enum StraightWay
+{
+    GO_LEFT,
+    GO_UP,
+    GO_RIGHT,
+    GO_DOWN
+};
+
+/* and those of enemy_wander_diagonal */
+enum DiagonalWay
+{
+    GO_UP_LEFT,
+    GO_DOWN_LEFT,
+    GO_UP_RIGHT,
+    GO_DOWN_RIGHT
+};
+
+/* Starts a move of `dist` pixels to one of the sides where it stays inside the enemy's home. Returns which (enum
+ * StraightWay), -1 if there is none. */
 s8 enemy_wander_straight(struct FieldObj *enemy, u16 dist, s32 speed)
 {
     s16 *edge = enemy->ai.sensor;
@@ -1813,46 +1825,46 @@ s8 enemy_wander_straight(struct FieldObj *enemy, u16 dist, s32 speed)
 
     left = x - step;
     if (left > CELLS(*edge++))
-        dirs[dir++] = 0;
+        dirs[dir++] = GO_LEFT;
     up = y - step;
     if (up > CELLS(*edge++))
-        dirs[dir++] = 1;
+        dirs[dir++] = GO_UP;
     right = x + step;
     if (right < CELLS(*edge++))
-        dirs[dir++] = 2;
+        dirs[dir++] = GO_RIGHT;
     down = y + step;
     if (down < CELLS(*edge))
-        dirs[dir++] = 3;
+        dirs[dir++] = GO_DOWN;
     if (dir == 0)
         return -1;
-    /* dir is reused for the chosen direction */
+
     dir = dirs[RANDOM(dir)];
     enemy->moveStartX = enemy->posX;
     enemy->moveStartY = enemy->posY;
     switch (dir)
     {
-    case 0:
+    case GO_LEFT:
         enemy->moveDestX = left;
         enemy->moveDestY = 0;
         enemy->speedX = enemy->moveDestX - enemy->moveStartX;
         enemy->speedX /= DIV(step, speed);
         enemy->speedY = 0;
         break;
-    case 1:
+    case GO_UP:
         enemy->moveDestX = 0;
         enemy->moveDestY = up;
         enemy->speedX = 0;
         enemy->speedY = enemy->moveDestY - enemy->moveStartY;
         enemy->speedY /= DIV(step, speed);
         break;
-    case 2:
+    case GO_RIGHT:
         enemy->moveDestX = right;
         enemy->moveDestY = 0;
         enemy->speedX = enemy->moveDestX - enemy->moveStartX;
         enemy->speedX /= DIV(step, speed);
         enemy->speedY = 0;
         break;
-    case 3:
+    case GO_DOWN:
         enemy->moveDestX = 0;
         enemy->moveDestY = down;
         enemy->speedX = 0;
@@ -1869,7 +1881,7 @@ s8 enemy_wander_straight(struct FieldObj *enemy, u16 dist, s32 speed)
     return dir;
 }
 
-/* The same for the four diagonals (0 up left, 1 down left, 2 up right, 3 down right). */
+/* The same for the four diagonals (enum DiagonalWay). */
 s8 enemy_wander_diagonal(struct FieldObj *enemy, u16 dist, s32 speed)
 {
     s16 *edge = enemy->ai.sensor;
@@ -1886,16 +1898,16 @@ s8 enemy_wander_diagonal(struct FieldObj *enemy, u16 dist, s32 speed)
     if (x - reach > left)
     {
         if (y - reach > top)
-            dirs[dir++] = 0;
+            dirs[dir++] = GO_UP_LEFT;
         if (y + reach < bottom)
-            dirs[dir++] = 1;
+            dirs[dir++] = GO_DOWN_LEFT;
     }
     if (x + reach < right)
     {
         if (y - reach > top)
-            dirs[dir++] = 2;
+            dirs[dir++] = GO_UP_RIGHT;
         if (y + reach < bottom)
-            dirs[dir++] = 3;
+            dirs[dir++] = GO_DOWN_RIGHT;
     }
     if (dir == 0)
         return -1;
@@ -1905,19 +1917,19 @@ s8 enemy_wander_diagonal(struct FieldObj *enemy, u16 dist, s32 speed)
     enemy->moveStartY = enemy->posY;
     switch (dir)
     {
-    case 0:
+    case GO_UP_LEFT:
         enemy->moveDestX = x - reach;
         enemy->moveDestY = y - reach;
         break;
-    case 1:
+    case GO_DOWN_LEFT:
         enemy->moveDestX = x - reach;
         enemy->moveDestY = y + reach;
         break;
-    case 2:
+    case GO_UP_RIGHT:
         enemy->moveDestX = x + reach;
         enemy->moveDestY = y - reach;
         break;
-    case 3:
+    case GO_DOWN_RIGHT:
         enemy->moveDestX = x + reach;
         enemy->moveDestY = y + reach;
         break;
@@ -2008,8 +2020,7 @@ s8 enemy_wander_to(struct Room *room, struct FieldObj *enemy, struct FieldObj *o
     return dir;
 }
 
-/* The same for the four diagonals. The diagonal towards `other` is never taken: the test for it can not be
- * true. */
+/* The same for the four diagonals. The diagonal towards `other` is never taken: the test for it can not be true. */
 s8 enemy_wander_to_diagonal(struct Room *room, struct FieldObj *enemy, struct FieldObj *other, u16 dist,
                             u16 speed, s8 chanceX, s8 chanceY, u16 boxFlags, u16 boxIndex)
 {
@@ -2168,12 +2179,12 @@ void enemy_start_random_wander(struct FieldObj *enemy, s8 (*start_move)(struct F
  * to each side. */
 u32 box_around_contains(struct Box6 *box, struct FieldObj *center, struct FieldObj *point)
 {
-    s32 x = DIV(center->posX, 0x100);
-    s32 y = DIV(center->posY, 0x100);
-    s32 z = DIV(center->posZ, 0x100);
-    s32 pointX = DIV(point->posX, 0x100);
-    s32 pointY = DIV(point->posY, 0x100);
-    s32 pointZ = DIV(point->posZ, 0x100);
+    s32 x = DIV(center->posX, ONE_PIXEL);
+    s32 y = DIV(center->posY, ONE_PIXEL);
+    s32 z = DIV(center->posZ, ONE_PIXEL);
+    s32 pointX = DIV(point->posX, ONE_PIXEL);
+    s32 pointY = DIV(point->posY, ONE_PIXEL);
+    s32 pointZ = DIV(point->posZ, ONE_PIXEL);
 
     if (x - box->left > pointX)
         return 0;
@@ -2636,15 +2647,15 @@ void vec2_to_fx8(s32 *src, s32 *dst)
 
 void vec3_from_fx8(s32 *v, s32 *out)
 {
-    out[0] = DIV(v[0], 0x100);
-    out[1] = DIV(v[1], 0x100);
-    out[2] = DIV(v[2], 0x100);
+    out[0] = DIV(v[0], ONE_PIXEL);
+    out[1] = DIV(v[1], ONE_PIXEL);
+    out[2] = DIV(v[2], ONE_PIXEL);
 }
 
 void vec2_from_fx8(s32 *v, s32 *out)
 {
-    out[0] = DIV(v[0], 0x100);
-    out[1] = DIV(v[1], 0x100);
+    out[0] = DIV(v[0], ONE_PIXEL);
+    out[1] = DIV(v[1], ONE_PIXEL);
 }
 
 /* Divides v by its length without a fixed point, so each part of the result is -1, 0 or 1. */
@@ -2805,8 +2816,8 @@ void axis_chaser_start_step(struct Room *room, struct FieldObj *enemy, struct En
 
         axis_chaser_pick_step(enemy, bro, 0, step);
         vec2_from_fx8(step, step);
-        pixelX = DIV(enemy->posX, 0x100);
-        pixelY = DIV(enemy->posY, 0x100);
+        pixelX = DIV(enemy->posX, ONE_PIXEL);
+        pixelY = DIV(enemy->posY, ONE_PIXEL);
         box[BOX_LEFT] = (step[0] > 0 ? 0 : step[0]) + pixelX - 16;
         box[BOX_TOP] = (step[1] > 0 ? 0 : step[1]) + pixelY - 16;
         box[BOX_RIGHT] = (step[0] < 0 ? 0 : step[0]) + pixelX + 16;
@@ -3429,7 +3440,7 @@ void dry_bones_throw_bone(struct Room *room, struct FieldObj *enemy, struct Enem
 
     bone->stoppedByTiles = 1;
 
-    bone->shadowKind = 1;
+    bone->shadowKind = SHADOW_SMALL;
     enemy->ai.ready = 0;
     enemy->ai.busy = 1;
     steps->now = dry_bones_fly_bone;
@@ -3567,7 +3578,7 @@ void dry_bones_catch_bone(struct Room *room, struct FieldObj *enemy, struct Enem
         enemy->allowsActions = 1;
         obj_set_visible(bone, 0);
         obj_set_active(bone, 0);
-        bone->shadowKind = 0;
+        bone->shadowKind = SHADOW_NONE;
         enemy->state = OBJ_STATE_TURN_WALK;
         obj_set_dir_anim(enemy, enemy->dir >> 1, 0);
         enemy->ai.ready = 1;
@@ -3971,8 +3982,7 @@ void troopea_start_wander(struct Room *room, struct FieldObj *enemy, struct Enem
     steps->now = troopea_wander;
 }
 
-/* Wanders and looks for the active bro every lookInterval frames, in its sight and, if it has one, in its
- * zone. */
+/* Wanders and looks for the active bro every lookInterval frames, in its sight and, if it has one, in its zone. */
 void troopea_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
@@ -4287,9 +4297,65 @@ void paratroopea_start_strike(struct Room *room, struct FieldObj *enemy, struct 
 #define IS_FILLED_FROM(height, floor, underside, top) \
     ((floor) == (height) && (underside) == (height) && (top) == ENDLESS_HEIGHT)
 
+#define IS_ENDLESS_BLOCK(floor, underside, top) \
+    ((((floor) != 0 && (underside) != 0) || ((floor) == 0 && (underside) == 0)) && (top) == ENDLESS_HEIGHT)
+
+/* What paratroopea_strike does in some rooms, the same for every direction. The second one goes on after the `if`
+ * for room 0x83. */
+#define RULES_OF_ROOM_81                            \
+    if (room->room == 0x81)                         \
+    {                                               \
+        if (IS_ENDLESS_WALL(floor, underside, top)) \
+        {                                           \
+            if (enemy->posY >= PIXELS(629))         \
+                return;                             \
+            if (enemy->posX <= PIXELS(10))          \
+                return;                             \
+        }                                           \
+        if (tile->openTop)                          \
+            break;                                  \
+    }
+
+#define RULES_OF_OTHER_ROOMS                                                                 \
+    else if (room->room == 0x157 || room->room == 0x16D)                                     \
+    {                                                                                        \
+        if (IS_ENDLESS_WALL(floor, underside, top))                                          \
+            return;                                                                          \
+        if (IS_FILLED_FROM(CELLS(14), floor, underside, top) && enemy->zOffset <= PIXELS(8)) \
+            break;                                                                           \
+        if (room->room == 0x16D && floor >= 0 && underside == NO_HEIGHT && top == NO_HEIGHT) \
+        {                                                                                    \
+            if (enemy->zOffset <= PIXELS(12))                                                \
+                break;                                                                       \
+            return;                                                                          \
+        }                                                                                    \
+    }                                                                                        \
+    else if (room->room == 0x165 || room->room == 0x170 || room->room == 0x171)              \
+    {                                                                                        \
+        if (IS_ENDLESS_WALL(floor, underside, top))                                          \
+            return;                                                                          \
+        if (IS_FILLED_FROM(CELLS(14), floor, underside, top))                                \
+            break;                                                                           \
+        if (IS_FILLED_FROM(CELLS(14), floor, underside, top))                                \
+        {                                                                                    \
+            /* never reached, the test is the same as the one before */                      \
+            if (enemy->zOffset <= CELLS(3))                                                  \
+                break;                                                                       \
+        }                                                                                    \
+        else if (IS_FILLED_FROM(CELLS(4), floor, underside, top))                            \
+            break;                                                                           \
+    }                                                                                        \
+    else if (room->room == 0x16B)                                                            \
+    {                                                                                        \
+        if (IS_ENDLESS_WALL(floor, underside, top))                                          \
+            return;                                                                          \
+        if (IS_FILLED_FROM(CELLS(14), floor, underside, top))                                \
+            break;                                                                           \
+    }
+
 /* Flies down at the bro; at the height of their feet it climbs again. If it bumps into something on the way it may
- * fall to the ground: in the cases below `break` lets it fall and `return` lets it fly on. Which tiles stop it depends
- * on the room. */
+ * fall to the ground: in the cases below and in the rules above `break` lets it fall and `return` lets it fly on.
+ * Which tiles stop it depends on the room. */
 void paratroopea_strike(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s32 floor;
@@ -4312,24 +4378,13 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, struct EnemyS
         if (!(OBJ_CALL(enemy, stopAtTiles) & OBJ_SIDE_UP))
             return;
         {
-            s32 x = DIV(enemy->posX, 0x1000);
-            s32 y = DIV(enemy->posY, 0x1000);
+            s32 x = DIV(enemy->posX, ONE_CELL);
+            s32 y = DIV(enemy->posY, ONE_CELL);
 
             y--;
             tile = obj_tile_heights(enemy, x, y, &floor, &underside, &top);
         }
-        if (room->room == 0x81)
-        {
-            if (IS_ENDLESS_WALL(floor, underside, top))
-            {
-                if (enemy->posY >= PIXELS(629))
-                    return;
-                if (enemy->posX <= PIXELS(10))
-                    return;
-            }
-            if (tile->openTop)
-                break;
-        }
+        RULES_OF_ROOM_81;
         if (room->room == 0x83)
         {
             if (!paratroopea_can_land(room, enemy, floor, underside, top))
@@ -4343,134 +4398,44 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, struct EnemyS
             if (enemy->posX >= PIXELS(412) && OBJ_Z(enemy) <= CELLS(3))
                 break;
         }
-        else if (room->room == 0x157 || room->room == 0x16D)
-        {
-            if (IS_ENDLESS_WALL(floor, underside, top))
-                return;
-            if (IS_FILLED_FROM(CELLS(14), floor, underside, top) && enemy->zOffset <= PIXELS(8))
-                break;
-            if (room->room == 0x16D && floor >= 0 && underside == NO_HEIGHT && top == NO_HEIGHT)
-            {
-                if (enemy->zOffset <= PIXELS(12))
-                    break;
-                return;
-            }
-        }
-        else if (room->room == 0x165 || room->room == 0x170 || room->room == 0x171)
-        {
-            if (IS_ENDLESS_WALL(floor, underside, top))
-                return;
-            if (IS_FILLED_FROM(CELLS(14), floor, underside, top))
-                break;
-            if (IS_FILLED_FROM(CELLS(14), floor, underside, top))
-            {
-                /* never reached, the test is the same as the one before */
-                if (enemy->zOffset <= CELLS(3))
-                    break;
-            }
-            else if (IS_FILLED_FROM(CELLS(4), floor, underside, top))
-                break;
-        }
-        else if (room->room == 0x16B)
-        {
-            if (IS_ENDLESS_WALL(floor, underside, top))
-                return;
-            if (IS_FILLED_FROM(CELLS(14), floor, underside, top))
-                break;
-        }
-        if (!(((floor != 0 && underside != 0) || (floor == 0 && underside == 0)) && top == ENDLESS_HEIGHT))
+        RULES_OF_OTHER_ROOMS;
+        if (!IS_ENDLESS_BLOCK(floor, underside, top))
             break;
         return;
     case DIR8_RIGHT:
         if (!(OBJ_CALL(enemy, stopAtTiles) & OBJ_SIDE_RIGHT))
             return;
         {
-            s32 x = DIV(enemy->posX, 0x1000);
+            s32 x = DIV(enemy->posX, ONE_CELL);
             s32 y;
 
             x++;
-            y = DIV(enemy->posY, 0x1000);
+            y = DIV(enemy->posY, ONE_CELL);
             tile = obj_tile_heights(enemy, x, y, &floor, &underside, &top);
         }
         if (room->room == 0x7A && enemy->posX >= PIXELS(708))
             return;
-        if (room->room == 0x81)
-        {
-            if (IS_ENDLESS_WALL(floor, underside, top))
-            {
-                if (enemy->posY >= PIXELS(629))
-                    return;
-                if (enemy->posX <= PIXELS(10))
-                    return;
-            }
-            if (tile->openTop)
-                break;
-        }
+        RULES_OF_ROOM_81;
         if (room->room == 0x83)
         {
             if (enemy->posX >= PIXELS(412) && OBJ_Z(enemy) <= CELLS(3))
                 break;
         }
-        else if (room->room == 0x157 || room->room == 0x16D)
-        {
-            if (IS_ENDLESS_WALL(floor, underside, top))
-                return;
-            if (IS_FILLED_FROM(CELLS(14), floor, underside, top) && enemy->zOffset <= PIXELS(8))
-                break;
-            if (room->room == 0x16D && floor >= 0 && underside == NO_HEIGHT && top == NO_HEIGHT)
-            {
-                if (enemy->zOffset <= PIXELS(12))
-                    break;
-                return;
-            }
-        }
-        else if (room->room == 0x165 || room->room == 0x170 || room->room == 0x171)
-        {
-            if (IS_ENDLESS_WALL(floor, underside, top))
-                return;
-            if (IS_FILLED_FROM(CELLS(14), floor, underside, top))
-                break;
-            if (IS_FILLED_FROM(CELLS(14), floor, underside, top))
-            {
-                /* never reached, the test is the same as the one before */
-                if (enemy->zOffset <= CELLS(3))
-                    break;
-            }
-            else if (IS_FILLED_FROM(CELLS(4), floor, underside, top))
-                break;
-        }
-        else if (room->room == 0x16B)
-        {
-            if (IS_ENDLESS_WALL(floor, underside, top))
-                return;
-            if (IS_FILLED_FROM(CELLS(14), floor, underside, top))
-                break;
-        }
-        if (!(((floor != 0 && underside != 0) || (floor == 0 && underside == 0)) && top == ENDLESS_HEIGHT))
+        RULES_OF_OTHER_ROOMS;
+        if (!IS_ENDLESS_BLOCK(floor, underside, top))
             break;
         return;
     case DIR8_DOWN:
         if (!(OBJ_CALL(enemy, stopAtTiles) & OBJ_SIDE_DOWN))
             return;
         {
-            s32 x = DIV(enemy->posX, 0x1000);
-            s32 y = DIV(enemy->posY, 0x1000);
+            s32 x = DIV(enemy->posX, ONE_CELL);
+            s32 y = DIV(enemy->posY, ONE_CELL);
 
             y++;
             tile = obj_tile_heights(enemy, x, y, &floor, &underside, &top);
         }
-        if (room->room == 0x81)
-        {
-            if (IS_ENDLESS_WALL(floor, underside, top))
-            {
-                if (enemy->posY >= PIXELS(629))
-                    return;
-                if (enemy->posX <= PIXELS(10))
-                    return;
-            }
-            if (tile->openTop)
-                break;
-        }
+        RULES_OF_ROOM_81;
         if (room->room == 0x83)
         {
             if (!paratroopea_can_land(room, enemy, floor, underside, top))
@@ -4480,60 +4445,26 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, struct EnemyS
             if (enemy->posX >= PIXELS(412) && OBJ_Z(enemy) <= CELLS(3))
                 break;
         }
-        else if (room->room == 0x157 || room->room == 0x16D)
-        {
-            if (IS_ENDLESS_WALL(floor, underside, top))
-                return;
-            if (IS_FILLED_FROM(CELLS(14), floor, underside, top) && enemy->zOffset <= PIXELS(8))
-                break;
-            if (room->room == 0x16D && floor >= 0 && underside == NO_HEIGHT && top == NO_HEIGHT)
-            {
-                if (enemy->zOffset <= PIXELS(12))
-                    break;
-                return;
-            }
-        }
-        else if (room->room == 0x165 || room->room == 0x170 || room->room == 0x171)
-        {
-            if (IS_ENDLESS_WALL(floor, underside, top))
-                return;
-            if (IS_FILLED_FROM(CELLS(14), floor, underside, top))
-                break;
-            if (IS_FILLED_FROM(CELLS(14), floor, underside, top))
-            {
-                /* never reached, the test is the same as the one before */
-                if (enemy->zOffset <= CELLS(3))
-                    break;
-            }
-            else if (IS_FILLED_FROM(CELLS(4), floor, underside, top))
-                break;
-        }
-        else if (room->room == 0x16B)
-        {
-            if (IS_ENDLESS_WALL(floor, underside, top))
-                return;
-            if (IS_FILLED_FROM(CELLS(14), floor, underside, top))
-                break;
-        }
-        if (((floor != 0 && underside != 0) || (floor == 0 && underside == 0)) && top == ENDLESS_HEIGHT)
+        RULES_OF_OTHER_ROOMS;
+        if (IS_ENDLESS_BLOCK(floor, underside, top))
             return;
         {
-            s32 x = DIV(enemy->posX, 0x1000);
+            s32 x = DIV(enemy->posX, ONE_CELL);
             s32 y;
 
             x--;
-            y = DIV(enemy->posY, 0x1000);
+            y = DIV(enemy->posY, ONE_CELL);
             y++;
             obj_tile_heights(enemy, x, y, &floor, &underside, &top);
         }
         if (IS_FILLED_FROM(CELLS(14), floor, underside, top))
             return;
         {
-            s32 x = DIV(enemy->posX, 0x1000);
+            s32 x = DIV(enemy->posX, ONE_CELL);
             s32 y;
 
             x++;
-            y = DIV(enemy->posY, 0x1000);
+            y = DIV(enemy->posY, ONE_CELL);
             y++;
             obj_tile_heights(enemy, x, y, &floor, &underside, &top);
         }
@@ -4544,23 +4475,12 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, struct EnemyS
         if (!(OBJ_CALL(enemy, stopAtTiles) & OBJ_SIDE_LEFT))
             return;
         {
-            s32 x = DIV(enemy->posX, 0x1000);
+            s32 x = DIV(enemy->posX, ONE_CELL);
 
             x--;
-            tile = obj_tile_heights(enemy, x, DIV(enemy->posY, 0x1000), &floor, &underside, &top);
+            tile = obj_tile_heights(enemy, x, DIV(enemy->posY, ONE_CELL), &floor, &underside, &top);
         }
-        if (room->room == 0x81)
-        {
-            if (IS_ENDLESS_WALL(floor, underside, top))
-            {
-                if (enemy->posY >= PIXELS(629))
-                    return;
-                if (enemy->posX <= PIXELS(10))
-                    return;
-            }
-            if (tile->openTop)
-                break;
-        }
+        RULES_OF_ROOM_81;
         if (room->room == 0x83)
         {
             if (!paratroopea_can_land(room, enemy, floor, underside, top))
@@ -4575,42 +4495,8 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, struct EnemyS
                     break;
             }
         }
-        else if (room->room == 0x157 || room->room == 0x16D)
-        {
-            if (IS_ENDLESS_WALL(floor, underside, top))
-                return;
-            if (IS_FILLED_FROM(CELLS(14), floor, underside, top) && enemy->zOffset <= PIXELS(8))
-                break;
-            if (room->room == 0x16D && floor >= 0 && underside == NO_HEIGHT && top == NO_HEIGHT)
-            {
-                if (enemy->zOffset <= PIXELS(12))
-                    break;
-                return;
-            }
-        }
-        else if (room->room == 0x165 || room->room == 0x170 || room->room == 0x171)
-        {
-            if (IS_ENDLESS_WALL(floor, underside, top))
-                return;
-            if (IS_FILLED_FROM(CELLS(14), floor, underside, top))
-                break;
-            if (IS_FILLED_FROM(CELLS(14), floor, underside, top))
-            {
-                /* never reached, the test is the same as the one before */
-                if (enemy->zOffset <= CELLS(3))
-                    break;
-            }
-            else if (IS_FILLED_FROM(CELLS(4), floor, underside, top))
-                break;
-        }
-        else if (room->room == 0x16B)
-        {
-            if (IS_ENDLESS_WALL(floor, underside, top))
-                return;
-            if (IS_FILLED_FROM(CELLS(14), floor, underside, top))
-                break;
-        }
-        if (!(((floor != 0 && underside != 0) || (floor == 0 && underside == 0)) && top == ENDLESS_HEIGHT))
+        RULES_OF_OTHER_ROOMS;
+        if (!IS_ENDLESS_BLOCK(floor, underside, top))
             break;
         return;
     default:
@@ -4726,7 +4612,7 @@ void paratroopea_take_off(struct Room *room, struct FieldObj *enemy, struct Enem
 
     obj_set_dir_anim(enemy, (u8)DIV(vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2), 0);
     enemy->moveDestZ = OBJ_Z(enemy) + CELLS(params->hover.height);
-    enemy->sprite->animSpeed = 0x10;
+    enemy->sprite->animSpeed = ANIM_SPEED(1);
     enemy->state = OBJ_STATE_PLAY;
     steps->now = paratroopea_take_off_rise;
 }

@@ -72,6 +72,10 @@ struct RoomZoneTable
     u8 offset[2]; /* back to the first zone */
 };
 
+/* The zones are in front of their table. */
+#define FIRST_ZONE(table) \
+    ((struct RoomZone *)((u8 *)(table) - (((table)->offset[1] << 8) | (table)->offset[0])))
+
 struct RoomExit;
 struct RoomZone;
 struct RoomZoneTable;

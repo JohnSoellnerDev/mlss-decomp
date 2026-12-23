@@ -499,9 +499,9 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
                         CORNER_IN(CORNER_BACK_RIGHT, backRight, BLOCK_BACK_HALF))
                         y -= ONE_CELL / 2;
                     else if (CORNER_IN(CORNER_BACK_LEFT, backLeft, BLOCK_BACK_LEFT))
-                        y -= left & 0xFFF;
+                        y -= CELL_REST(left);
                     else if (CORNER_IN(CORNER_BACK_RIGHT, backRight, BLOCK_BACK_RIGHT))
-                        y -= ONE_CELL - (right & 0xFFF);
+                        y -= ONE_CELL - CELL_REST(right);
                     obj->posY = y + (obj->tileBoxDepth - ONE_PIXEL);
                 }
                 else if (blockedSides & OBJ_SIDE_DOWN)
@@ -511,9 +511,9 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
                         CORNER_IN(CORNER_FRONT_RIGHT, frontRight, BLOCK_FRONT_HALF))
                         y += ONE_CELL / 2;
                     else if (CORNER_IN(CORNER_FRONT_LEFT, frontLeft, BLOCK_FRONT_LEFT))
-                        y += left & 0xFFF;
+                        y += CELL_REST(left);
                     else if (CORNER_IN(CORNER_FRONT_RIGHT, frontRight, BLOCK_FRONT_RIGHT))
-                        y += ONE_CELL - (right & 0xFFF);
+                        y += ONE_CELL - CELL_REST(right);
                     obj->posY = y - ONE_PIXEL;
                 }
 
@@ -524,9 +524,9 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
                         CORNER_IN(CORNER_FRONT_LEFT, frontLeft, BLOCK_LEFT_HALF))
                         x -= ONE_CELL / 2;
                     else if (CORNER_IN(CORNER_BACK_LEFT, backLeft, BLOCK_BACK_LEFT))
-                        x -= back & 0xFFF;
+                        x -= CELL_REST(back);
                     else if (CORNER_IN(CORNER_FRONT_LEFT, frontLeft, BLOCK_FRONT_LEFT))
-                        x -= ONE_CELL - (front & 0xFFF);
+                        x -= ONE_CELL - CELL_REST(front);
                     obj->posX = x + (obj->tileBoxWidth >> 1);
                 }
                 else if (blockedSides & OBJ_SIDE_RIGHT)
@@ -536,9 +536,9 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
                         CORNER_IN(CORNER_FRONT_RIGHT, frontRight, BLOCK_RIGHT_HALF))
                         x += ONE_CELL / 2;
                     else if (CORNER_IN(CORNER_BACK_RIGHT, backRight, BLOCK_BACK_RIGHT))
-                        x += back & 0xFFF;
+                        x += CELL_REST(back);
                     else if (CORNER_IN(CORNER_FRONT_RIGHT, frontRight, BLOCK_FRONT_RIGHT))
-                        x += ONE_CELL - (front & 0xFFF);
+                        x += ONE_CELL - CELL_REST(front);
                     obj->posX = x - (obj->tileBoxWidth >> 1);
                 }
 
@@ -634,7 +634,7 @@ s32 bro_slip_around_corner(struct FieldObj *obj)
     u32 left;
     u8 sideCount;
 
-    hit.raw = FIELD_OBJ_BYTE(obj, 0x25);
+    hit.raw = TILE_SIDES_BYTE(obj);
     if (hit.bits.sides == 0)
         return -1;
     if (obj->prev.objSides != 0)
@@ -715,11 +715,11 @@ s32 bro_slip_around_corner(struct FieldObj *obj)
     else
         aheadY = obj->posY - obj->tileBoxDepth;
     {
-        u32 w = obj->tileBoxWidth;
-        s32 x = obj->posX - (w >> 1);
+        u32 width = obj->tileBoxWidth;
+        s32 x = obj->posX - (width >> 1);
 
         posX = obj->posX;
-        rightX = (x + w + 0xFF) & -ONE_PIXEL;
+        rightX = (x + width + 0xFF) & -ONE_PIXEL;
 
         HEIGHTS_AT(x, aheadY, (u8)1);
     }

@@ -157,7 +157,7 @@ void hidden_blooper_first_dive(struct Room *room, struct FieldObj *enemy, struct
             obj_place(enemy, ai->homeX, ai->homeY, ai->homeZ + ai->homeZOffset, 1, 0);
             dx = bro->posX - enemy->posX;
             dy = bro->posY - enemy->posY;
-            distance = DIV(SQRT(dx * dx + dy * dy), 0x100);
+            distance = DIV(SQRT(dx * dx + dy * dy), ONE_PIXEL);
             dz = bro->posZ + PIXELS(sensor->flyHeight) - (OBJ_Z(enemy));
             length = OF_MOOD(params->diveLength, ai);
             dx = length * DIV(dx, distance);
@@ -215,7 +215,7 @@ void hidden_blooper_start_chase(struct Room *room, struct FieldObj *enemy, struc
     struct FieldObj *bro = enemy_target_bro(room);
     s32 dx = bro->posX - enemy->posX;
     s32 dy = bro->posY - enemy->posY;
-    s32 distance = DIV(SQRT(dx * dx + dy * dy), 0x100);
+    s32 distance = DIV(SQRT(dx * dx + dy * dy), ONE_PIXEL);
     s32 dz;
     u8 length;
     u16 speed;
@@ -269,7 +269,7 @@ void hidden_blooper_start_home(struct Room *room, struct FieldObj *enemy, struct
     const struct DiveParams *params = enemy->ai.rec;
     s32 dx = enemy->ai.homeX - enemy->posX;
     s32 dy = enemy->ai.homeY - enemy->posY;
-    s32 distance = DIV(SQRT(dx * dx + dy * dy), 0x100);
+    s32 distance = DIV(SQRT(dx * dx + dy * dy), ONE_PIXEL);
     u8 length = OF_MOOD(params->homeLength, &enemy->ai);
     s32 z;
     s32 homeZ;
@@ -308,8 +308,8 @@ void hidden_blooper_go_home(struct Room *room, struct FieldObj *enemy, struct En
     u16 halfWidth;
     homeX = TO_PIXELS(enemy->ai.homeX);
     homeY = TO_PIXELS(enemy->ai.homeY);
-    x = DIV(enemy->posX, 0x100);
-    y = DIV(enemy->posY, 0x100);
+    x = DIV(enemy->posX, ONE_PIXEL);
+    y = DIV(enemy->posY, ONE_PIXEL);
     halfWidth = DIV(enemy->tileBoxWidth, 0x200);
     if (enemy->sprite->frame == 2)
     {
@@ -322,7 +322,7 @@ void hidden_blooper_go_home(struct Room *room, struct FieldObj *enemy, struct En
     homeBox[BOX_BOTTOM] = homeY + 19;
     if (steps->next != hidden_blooper_start_leave && x + halfWidth >= homeBox[BOX_LEFT] &&
         x - halfWidth <= homeBox[BOX_RIGHT] && y >= homeBox[BOX_TOP] &&
-        y - DIV(enemy->tileBoxDepth, 0x100) <= homeBox[BOX_BOTTOM])
+        y - DIV(enemy->tileBoxDepth, ONE_PIXEL) <= homeBox[BOX_BOTTOM])
     {
         steps->next = hidden_blooper_start_leave;
     }
@@ -786,7 +786,7 @@ void buried_fish_play_state(struct Room *room, struct FieldObj *enemy, u8 state)
     {
         struct FieldObj *bro;
 
-        enemy->sprite->animSpeed = 0x30;
+        enemy->sprite->animSpeed = ANIM_SPEED(3);
         enemy->sprite->flags.bits.mode = ANIM_LOOP;
         enemy->state = OBJ_STATE_TURN_PLAY;
         bro = room->front;
@@ -1135,7 +1135,7 @@ void drifter_start(struct Room *room, struct FieldObj *enemy)
     enemy_load_wander(enemy, 0);
     enemy_load_area_tiles(enemy, 0);
     enemy->sprite->frame = 0;
-    enemy->sprite->animSpeed = 0x20;
+    enemy->sprite->animSpeed = ANIM_SPEED(2);
     enemy->ai.state = drifter_run;
     enemy->ai.steps.now = drifter_start_wander;
 }
@@ -1230,7 +1230,7 @@ void hidden_blooper_wait(struct Room *room, struct FieldObj *enemy, struct Enemy
         struct FieldObj *bro = room_entry(room, broIndex);
 
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
-        z = DIV(OBJ_Z(enemy), 0x100);
+        z = DIV(OBJ_Z(enemy), ONE_PIXEL);
         if (bro_comes_near(box, bro, z + 32, z - 32))
         {
             steps->now = hidden_blooper_appear;
@@ -1348,7 +1348,7 @@ void ice_snifit_shot_init(struct FieldObj *enemy)
     shot->allowsActions = 0;
     shot->airborne = 0;
     shot->followsFloor = 0;
-    shot->shadowKind = 1;
+    shot->shadowKind = SHADOW_SMALL;
     shot->hasShadow = 1;
 }
 
@@ -1942,8 +1942,8 @@ void glurp_lurk(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
 
             obj_set_visible(enemy, 1);
             speed = RANDOM_OF(ENEMY_PARAMS(&enemy->ai, GlurpParams)->growSpeed, 4);
-            obj_tween_scale_x(enemy, TWEEN_TIMED, 0, 0x100, speed);
-            obj_tween_scale_y(enemy, TWEEN_TIMED, 0, 0x100, speed);
+            obj_tween_scale_x(enemy, TWEEN_TIMED, 0, SPRITE_FULL_SCALE, speed);
+            obj_tween_scale_y(enemy, TWEEN_TIMED, 0, SPRITE_FULL_SCALE, speed);
             obj_step_tweens(enemy);
             steps->now = glurp_grow;
         }
@@ -2589,12 +2589,12 @@ u32 gunner_guy_bro_ahead_unused(struct Room *room, struct FieldObj *enemy, struc
     s32 above;
     s32 below;
 
-    DIV(enemy->posX, 0x100);
-    DIV(enemy->posY, 0x100);
-    DIV(OBJ_Z(enemy), 0x100);
-    DIV(bro->posX, 0x100);
-    DIV(bro->posY, 0x100);
-    DIV(OBJ_Z(bro), 0x100);
+    DIV(enemy->posX, ONE_PIXEL);
+    DIV(enemy->posY, ONE_PIXEL);
+    DIV(OBJ_Z(enemy), ONE_PIXEL);
+    DIV(bro->posX, ONE_PIXEL);
+    DIV(bro->posY, ONE_PIXEL);
+    DIV(OBJ_Z(bro), ONE_PIXEL);
     switch (GUN_DIRECTION(&enemy->ai))
     {
     case GUN_SIDEWAYS:

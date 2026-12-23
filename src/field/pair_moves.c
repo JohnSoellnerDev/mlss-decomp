@@ -122,8 +122,7 @@ void bros_start_buried_jump(struct Room *room)
 
 extern u16 gBuryHammerHeights[];
 
-/* One frame with Luigi in the ground: the blow, the walk of the one above ground, and coming out
- * again. */
+/* One frame with Luigi in the ground: the blow, the walk of the one above ground, and coming out again. */
 void bros_step_bury(struct Room *room)
 {
     switch (room->front->action)
@@ -160,7 +159,7 @@ void bros_step_bury(struct Room *room)
         bro_set_sprite(room->back, BRO_SPRITE_MARIO);
         BROS_SET_WALK_SPEED(room, room->walkSpeed >> room->underwater);
         room->back->shadowOnGround = 0;
-        room->front->sprite->scaleY = 0x100;
+        room->front->sprite->scaleY = SPRITE_FULL_SCALE;
         room->back->followsFloor = 0;
         if (!room->noCombos)
             BACK_BRO_WALK_TO_FRONT(room, TO_PIXELS(room->front->posZ), room->walkSpeed);

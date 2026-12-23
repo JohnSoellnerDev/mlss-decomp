@@ -117,13 +117,13 @@ void obj_set_state(struct FieldObj *obj, u8 state)
     obj->state = state;
     if (obj->state >= OBJ_STATE_TURN_WALK)
     {
-        u32 bits;
+        u32 stateByte;
 
         obj->heading = DIR8_HEADING(obj->dir);
-        bits = FIELD_OBJ_BYTE(obj, 0x214);
+        stateByte = OBJ_STATE_BYTE(obj);
         {
             register u32 newState asm("r0") = 7; /* obj->state, read once more */
-            newState &= bits;
+            newState &= stateByte;
             if (newState == OBJ_STATE_TURN_WALK)
                 sprite_set_anim(obj->sprite, obj->sprite->anim, 0, NULL, 0);
         }
@@ -175,7 +175,8 @@ void obj_undo_override_1(struct FieldObj *obj)
     obj->hasAnim1 = 0;
 }
 
-/* Gives the sprite the palette of table entry `slot` (ObjListHead.palSlots) and marks the palettes it takes up from there on. */
+/* Gives the sprite the palette of table entry `slot` (ObjListHead.palSlots) and marks the palettes it
+ * takes up from there on. */
 void obj_set_palette_slot(struct FieldObj *obj, u32 slot)
 {
     u16 key = *(gObjLists.palSlots + slot);

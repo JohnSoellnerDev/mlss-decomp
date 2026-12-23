@@ -176,7 +176,7 @@ void boo_appear(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
     if (!enemy->ai.bit2)
     {
         obj_set_visible(enemy, 1);
-        obj_tween_scale_x(enemy, TWEEN_TIMED, 0, 0x100, RANDOM_OF(wander->wait, 4));
+        obj_tween_scale_x(enemy, TWEEN_TIMED, 0, SPRITE_FULL_SCALE, RANDOM_OF(wander->wait, 4));
         obj_step_tweens(enemy);
         enemy->ai.bit2 = 1;
     }
@@ -526,8 +526,8 @@ void magikoopa_run_spell(struct Room *room, struct FieldObj *enemy, struct Enemy
             struct FieldObj *failed;
 
             magikoopa_place_spell(enemy, 0);
-            obj_tween_scale_x(SPELL(enemy), TWEEN_TIMED, 0, 0x100, 1);
-            obj_tween_scale_y(SPELL(enemy), TWEEN_TIMED, 0, 0x100, 1);
+            obj_tween_scale_x(SPELL(enemy), TWEEN_TIMED, 0, SPRITE_FULL_SCALE, 1);
+            obj_tween_scale_y(SPELL(enemy), TWEEN_TIMED, 0, SPRITE_FULL_SCALE, 1);
             obj_step_tweens(SPELL(enemy));
             obj_stop_scale_x_tween(SPELL(enemy));
             obj_stop_scale_y_tween(SPELL(enemy));

@@ -799,8 +799,7 @@ void field_map_load_layouts(struct FieldMap *map)
     SIZE_EMPTY_MAP_LAYERS(map, layer);
 }
 
-/* Draws all layers around the camera. When the camera is near the bottom ncols shrinks instead of nrows,
- * a mistake. */
+/* Draws all layers around the camera. When the camera is near the bottom ncols shrinks instead of nrows, a mistake. */
 void field_map_draw_layers(struct FieldMap *map)
 {
     u16 layer;
@@ -3106,8 +3105,7 @@ static inline void end_ring_wipe(struct RingWipe *wipe)
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(21);
 }
 
-/* One frame of a wipe: the next ring starts and the rings before it go one step on. Returns 0 when it is
- * over. */
+/* One frame of a wipe: the next ring starts and the rings before it go one step on. Returns 0 when it is over. */
 u32 ring_wipe_step(struct RingWipe *wipe)
 {
     const u8 *shapes;
@@ -3285,8 +3283,7 @@ void menu_map_step(struct MenuMap *map)
     }
 }
 
-/* Loads the palettes of the area. Those that are all black are left out, so that what the menu has there
- * stays. */
+/* Loads the palettes of the area. Those that are all black are left out, so that what the menu has there stays. */
 void menu_map_load_palettes(struct MenuMap *map)
 {
     const u8 *set;

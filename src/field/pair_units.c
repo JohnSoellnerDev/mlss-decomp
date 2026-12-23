@@ -161,8 +161,8 @@ void bro_drop_technique(struct Room *room, struct FieldObj *bro)
         normalSprite = BRO_SPRITE_LUIGI;
     bro_set_sprite(bro, normalSprite);
     sprite = bro->sprite;
-    sprite->scaleY = 0x100;
-    sprite->scaleX = 0x100;
+    sprite->scaleY = SPRITE_FULL_SCALE;
+    sprite->scaleX = SPRITE_FULL_SCALE;
     bro->spriteOfsY = 0;
     OBJ_CALL(bro, startBlink, BLINK_SLOWER);
     play_sound(SOUND_DROP_TECHNIQUE, -1);

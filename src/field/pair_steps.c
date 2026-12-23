@@ -454,7 +454,7 @@ void bros_step_high_jump(struct Room *room)
             if ((u8)(room->curveStep - 4) <= HOP_STEPS - 8) /* not in the first and last 4 steps */
             {
                 room->back->zOffset = room->front->zOffset + CARRY_HEIGHT;
-                room->front->sprite->scaleY = 0x100;
+                room->front->sprite->scaleY = SPRITE_FULL_SCALE;
                 room->front->spriteOfsY = 0;
                 room->back->u.bro.busy = room->front->u.bro.busy = 0;
                 BRO_SNAP_TO_PIXEL(room->front);
@@ -471,7 +471,7 @@ void bros_step_high_jump(struct Room *room)
                     room->front->moveSpeed = 0x100;
                 }
                 BROS_JOIN_BOXES(room);
-                room->front->sprite->scaleX = 0x100;
+                room->front->sprite->scaleX = SPRITE_FULL_SCALE;
                 BROS_SET_ACTION(room, BRO_HIGH_JUMP_FLY_UP);
                 play_sound(SOUND_HIGH_JUMP, -1);
             }
@@ -745,7 +745,7 @@ void bros_step_water(struct Room *room)
             if (room->timer > 0)
                 return;
             room->timer = 0;
-            room->front->sprite->scaleY = 0x100;
+            room->front->sprite->scaleY = SPRITE_FULL_SCALE;
             room->back->state = OBJ_STATE_TURN_WALK;
             bro_set_sprite(room->back, BRO_SPRITE_LUIGI);
             if (!room->noCombos)
@@ -755,7 +755,7 @@ void bros_step_water(struct Room *room)
             if (room->waterShots != 0)
                 return;
             bro_set_sprite(room->front, BRO_SPRITE_MARIO);
-            room->front->sprite->scaleY = 0x100;
+            room->front->sprite->scaleY = SPRITE_FULL_SCALE;
             return;
         case BRO_SPIT_BACK:
             if ((bro_is_stuck(room, room->back) == 0 && room->back->zOffset == 0) ||

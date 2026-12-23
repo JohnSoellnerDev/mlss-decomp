@@ -1,5 +1,4 @@
-/* What the scripts ask about the bros and tell them, and the way into a battle: the bros end what they are
- * doing. */
+/* What the scripts ask about the bros and tell them, and the way into a battle: the bros end what they are doing. */
 
 #include "global.h"
 #include "struct/script.h"

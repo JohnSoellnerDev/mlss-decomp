@@ -5,8 +5,7 @@
 
 struct Room;
 
-/* Firebrand or Thunderhand on a brother in a barrel or on mini Mario: it is charged and let go but does
- * nothing. */
+/* Firebrand or Thunderhand on a brother in a barrel or on mini Mario: it is charged and let go but does nothing. */
 
 void bros_start_hand_no_effect(struct Room *room);
 void bros_step_hand_no_effect(struct Room *room);

@@ -142,8 +142,7 @@ void tanoomba_start_wander(struct Room *room, struct FieldObj *enemy, struct Ene
     steps->now = tanoomba_wander;
 }
 
-/* Wanders and looks for the bros every lookInterval frames. It only goes for one that stands on its own
- * floor. */
+/* Wanders and looks for the bros every lookInterval frames. It only goes for one that stands on its own floor. */
 void tanoomba_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
@@ -790,8 +789,7 @@ void paratroopea_return(struct Room *room, struct FieldObj *enemy, struct EnemyS
     }
 }
 
-/* Climbs back to its hovering height. After that it wanders on if it is still in its home, else it goes
- * back. */
+/* Climbs back to its hovering height. After that it wanders on if it is still in its home, else it goes back. */
 void paratroopea_climb(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s16 box[BOX_SIZE];
@@ -942,7 +940,7 @@ void bob_omb_swell(struct Room *room, struct FieldObj *enemy, struct EnemySteps 
     {
         if (!obj_scale_x_tween_running(enemy))
         {
-            obj_tween_scale_x(enemy, TWEEN_TIMED, 0, 0x100, params->shrinkTime);
+            obj_tween_scale_x(enemy, TWEEN_TIMED, 0, SPRITE_FULL_SCALE, params->shrinkTime);
             obj_step_tweens(enemy);
             enemy->ai.ready = 1;
         }
@@ -972,8 +970,7 @@ void paratroopea_sit_wait(struct Room *room, struct FieldObj *enemy, struct Enem
     }
 }
 
-/* Dashes, then comes out of its shell. After that it wanders on if it is still in its home, else it goes
- * back. */
+/* Dashes, then comes out of its shell. After that it wanders on if it is still in its home, else it goes back. */
 void troopea_dash(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s16 box[BOX_SIZE];
@@ -1129,7 +1126,7 @@ void pestnut_wait_hidden(struct Room *room, struct FieldObj *enemy)
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
             enemy_load_packed_wander(enemy, 0);
-            enemy->shadowKind = 1;
+            enemy->shadowKind = SHADOW_SMALL;
             enemy->followsFloor = 1;
             enemy->zOffset += 1;
             enemy->activeOffscreen = 1;
@@ -1273,7 +1270,7 @@ void chuck_guy_start(struct Room *room, struct FieldObj *enemy)
     body->stoppedByTiles = 1;
     body->airborne = 0;
     body->followsFloor = 0;
-    body->shadowKind = 1;
+    body->shadowKind = SHADOW_SMALL;
     body->hasShadow = 1;
     obj_set_visible(body, 0);
     obj_set_active(body, 0);
@@ -1583,7 +1580,7 @@ void pestnut_fall(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
         enemy->zOffset = 0;
         enemy->activeOffscreen = 0;
         obj_set_dir_anim(enemy, 6, 0);
-        obj_set_anim_speed(enemy, 0x10);
+        obj_set_anim_speed(enemy, ANIM_SPEED(1));
         enemy->state = OBJ_STATE_PLAY;
         steps->now = pestnut_start_leave;
     }
@@ -1713,7 +1710,7 @@ void laser_snifit_line_up(struct Room *room, struct FieldObj *enemy)
             !enemy->u.enemy.body->active)
         {
             obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy) + 4, 0);
-            obj_set_anim_speed(enemy, 0x10);
+            obj_set_anim_speed(enemy, ANIM_SPEED(1));
             ai->state = laser_snifit_charge;
             ai->nextState = laser_snifit_shoot;
         }
@@ -1803,7 +1800,7 @@ void laser_snifit_charge(struct Room *room, struct FieldObj *enemy)
     body->stoppedByTiles = 0;
     body->airborne = 0;
     body->followsFloor = 0;
-    body->shadowKind = 0;
+    body->shadowKind = SHADOW_NONE;
     body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     body->sprite->flags.bits.hold = 1;
     x = enemy->posX;
@@ -1993,7 +1990,7 @@ void virus_notice(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
     enemy->state = OBJ_STATE_TURN_PLAY;
     enemy->sprite->anim = 4;
     obj_reload_anim(enemy);
-    enemy->sprite->animSpeed = 0x10;
+    enemy->sprite->animSpeed = ANIM_SPEED(1);
     steps->now = virus_follow;
 }
 
@@ -2382,8 +2379,7 @@ void anuboo_start(struct Room *room, struct FieldObj *enemy)
     enemy->ai.steps.now = anuboo_look;
 }
 
-/* Stands and turns to a random side every 30 frames. A bro in its sight makes it vanish and come up next to
- * them. */
+/* Stands and turns to a random side every 30 frames. A bro in its sight makes it vanish and come up next to them. */
 void anuboo_look(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
@@ -2805,7 +2801,7 @@ void anuboo_reset_body(struct FieldObj *enemy)
     enemy->stoppedByTiles = 1;
     enemy->airborne = 0;
     enemy->followsFloor = 0;
-    enemy->shadowKind = 0;
+    enemy->shadowKind = SHADOW_NONE;
     enemy->hasShadow = 0;
     enemy->touchable = 1;
     enemy->stoppedByBros = 1;
@@ -2844,7 +2840,7 @@ void gritty_goomba_start_hop(struct Room *room, struct FieldObj *enemy, struct E
 
     enemy->ai.timer = RANDOM_OF(params->hops, 4);
     enemy->ai.bit4 = 1;
-    enemy->shadowKind = 1;
+    enemy->shadowKind = SHADOW_SMALL;
     enemy->hasShadow = 1;
     enemy->state = OBJ_STATE_PLAY;
     steps->now = gritty_goomba_hop;
@@ -2898,8 +2894,7 @@ void gritty_goomba_return(struct Room *room, struct FieldObj *enemy, struct Enem
     }
 }
 
-/* Behaviour 32: a Goomdiver; its body is the shadow that falls ahead of a bro. It is invisible until it
- * dives. */
+/* Behaviour 32: a Goomdiver; its body is the shadow that falls ahead of a bro. It is invisible until it dives. */
 void goomdiver_start(struct Room *room, struct FieldObj *enemy)
 {
     enemy->u.enemy.startsWithBody = 0;
@@ -3430,8 +3425,8 @@ void starkiss_swing_star(struct Room *room, struct FieldObj *enemy, struct Enemy
         body->pivotY += body->moveStepY;
         body->pivotZ += body->gravity;
         {
-            s32 cosX = gCosineTable[(body->rotationOffset / 0x100) & 0xFF] / 0x40;
-            s32 sinY = gSineTable[(body->rotationTarget / 0x100) & 0xFF] / 0x40;
+            s32 cosX = COSINE(body->rotationOffset / 0x100);
+            s32 sinY = SINE(body->rotationTarget / 0x100);
 
             body->posX = body->pivotX + cosX * DIV(body->arcPos, 0x100);
             body->posY = body->pivotY + sinY * DIV(body->arcAngle, 0x100);
@@ -3489,13 +3484,12 @@ void starkiss_swing_star(struct Room *room, struct FieldObj *enemy, struct Enemy
     }
 }
 
-/* The star circles upwards around a fixed centre with a growing radius and disappears at a height of 320
- * pixels. */
+/* The star circles upwards around a fixed centre with a growing radius and disappears at a height of 320 pixels. */
 void starkiss_star_rise(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObj *body = enemy->u.enemy.body;
-    s32 cos = gCosineTable[(body->rotationOffset / 0x100) & 0xFF] / 0x40;
-    s32 sin = gSineTable[(body->rotationTarget / 0x100) & 0xFF] / 0x40;
+    s32 cos = COSINE(body->rotationOffset / 0x100);
+    s32 sin = SINE(body->rotationTarget / 0x100);
     u16 step;
 
     body->posX = body->pivotX + cos * DIV(body->arcPos, 0x100);
@@ -3723,7 +3717,7 @@ void starkiss_reset_star(struct FieldObj *body)
     body->followsFloor = 0;
     body->stoppedByTiles = 1;
     body->activeOffscreen = 1;
-    body->shadowKind = 1;
+    body->shadowKind = SHADOW_SMALL;
     body->hasShadow = 1;
     sprite_set_anim(body->sprite, 0xF, -1, NULL, 0);
 }

@@ -150,7 +150,7 @@ void drifter_run_unused(struct Room *room, struct FieldObj *enemy)
     struct FieldObjAi *ai = &enemy->ai;
     u8 broIndex;
 
-    enemy->sprite->animSpeed = enemy_chases_bro(enemy) ? 0x40 : 0x20;
+    enemy->sprite->animSpeed = enemy_chases_bro(enemy) ? ANIM_SPEED(4) : ANIM_SPEED(2);
     drifter_check_reach(room, enemy, &enemy->ai.steps);
     if (((!enemy_moves_in_z(enemy) && !enemy_chases_bro(enemy) && room->entries[0]->action == BRO_SWIM) ||
          room->entries[1]->action == BRO_SWIM) &&
@@ -301,7 +301,7 @@ void drifter_run(struct Room *room, struct FieldObj *enemy)
 
     ai = &enemy->ai;
     reach = enemy->ai.sensor + 8; /* DiveSensor.reach */
-    enemy->sprite->animSpeed = enemy_chases_bro(enemy) ? 0x40 : 0x20;
+    enemy->sprite->animSpeed = enemy_chases_bro(enemy) ? ANIM_SPEED(4) : ANIM_SPEED(2);
     drifter_check_reach(room, enemy, &enemy->ai.steps);
     if (((!enemy_moves_in_z(enemy) && !enemy_chases_bro(enemy) && room->entries[0]->action == BRO_SWIM) ||
          room->entries[1]->action == BRO_SWIM) &&

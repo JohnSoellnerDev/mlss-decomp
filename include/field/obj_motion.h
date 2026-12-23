@@ -6,8 +6,7 @@
 struct FieldObj;
 struct OamNode;
 
-/* The base class of the objects on the map (struct FieldObj): set-up, jumps, animation, boxes, shadow and
- * contacts. */
+/* The base class of the objects on the map (struct FieldObj): set-up, jumps, animation, boxes, shadow and contacts. */
 
 /* The sizes of a sprite in pixels, SIZE_ROW_LENGTH bytes of packed fields: 5 bits for a width (half of it, less one),
  * 6 for a height or depth (less one). The box is the one for other objects, the tile box the one for the map. */
@@ -34,8 +33,7 @@ enum ObjBox /* for obj_set_box_size */
 
 struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index);
 void obj_store_previous(struct FieldObj *obj);
-/* Starts a jump: the launch speed that reaches `height` pixels under `gravity` (-1: the object's
- * defaults). */
+/* Starts a jump: the launch speed that reaches `height` pixels under `gravity` (-1: the object's defaults). */
 void obj_jump_to_height(struct FieldObj *obj, s32 height, s32 gravity, s32 airSpeed);
 void obj_jump_at_speed(struct FieldObj *obj, u32 velocity, u32 gravity, s32 airSpeed);
 void obj_step_jump(struct FieldObj *obj);

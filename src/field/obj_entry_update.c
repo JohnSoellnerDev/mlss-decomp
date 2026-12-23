@@ -598,8 +598,7 @@ void room_run_triggers(struct Task *task)
  * mini Mario */
 extern const u8 gCarrierTrackStepTable[];
 
-/* Draws the bros' button icons and the sprites of the map. The hammer's head is brought in front of what it
- * hits. */
+/* Draws the bros' button icons and the sprites of the map. The hammer's head is brought in front of what it hits. */
 void room_draw_sprites(struct Task *task)
 {
     struct Room *room = (struct Room *)task->parent;
@@ -811,8 +810,8 @@ struct MapTile *map_tile_heights(struct FieldMap *map, s32 x, s32 y, s32 *floor,
     if (tile->top != 0 || (tile->openTop & openTops))
     {
         bool32 outside = FALSE;
-        s32 cellX = x & (ONE_CELL - 1);
-        s32 cellY = y & (ONE_CELL - 1);
+        s32 cellX = CELL_REST(x);
+        s32 cellY = CELL_REST(y);
 
         switch (tile_block_shape(tile))
         {

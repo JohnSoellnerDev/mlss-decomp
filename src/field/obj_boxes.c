@@ -145,8 +145,8 @@ struct RoomZone *bro_find_zone(struct FieldObj *bro, struct RoomZoneTable *table
         width = bro->tileBoxWidth >> 8;
         depth = bro->tileBoxDepth >> 8;
         zoneCount = table->count;
-        /* the zones are before the table */
-        zone = (struct RoomZone *)((u8 *)table - ((table->offset[1] << 8) | table->offset[0]));
+
+        zone = FIRST_ZONE(table);
         for (i = 0; i < zoneCount; i++, zone++)
         {
             s32 firstX = CELL_PIXELS(zone->cellX);
@@ -396,8 +396,7 @@ enum Tapers
             bro->pos = stop;                                                                  \
     }
 
-/* obj_resolve_contacts for a bro. Also goes through the bodies of the enemies, and notes who he touches and
- * how. */
+/* obj_resolve_contacts for a bro. Also goes through the bodies of the enemies, and notes who he touches and how. */
 void bro_resolve_contacts(struct FieldObj *bro, struct FieldObj **list, s32 count, u8 buried)
 {
     s32 boxLeft;

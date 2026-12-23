@@ -15,8 +15,7 @@
 #include "struct/sprite.h"
 #include "struct/bro_sprite.h"
 
-/* The size of the bro who has been hit, for each frame: the width in 16ths, the height in parts of his
- * own */
+/* The size of the bro who has been hit, for each frame: the width in 16ths, the height in parts of his own */
 struct SquashSize
 {
     s8 width;
@@ -127,7 +126,7 @@ void bros_step_squash(struct Room *room)
         {
             NEXT_STEP(room);
             room->back->state = OBJ_STATE_PLAY;
-            room->back->sprite->animSpeed = 0xF0;
+            room->back->sprite->animSpeed = ANIM_SPEED(15);
         }
         break;
     case BRO_SQUASH_LUIGI_RECOVER:
@@ -164,8 +163,8 @@ void bros_step_squash(struct Room *room)
         NEXT_STEP(room);
         room->back->shadowOnGround = 0;
         room->maySwitch = 1;
-        room->front->sprite->scaleX = 0x100;
-        room->front->sprite->scaleY = 0x100;
+        room->front->sprite->scaleX = SPRITE_FULL_SCALE;
+        room->front->sprite->scaleY = SPRITE_FULL_SCALE;
         room->front->spriteOfsY = 0;
         room->back->state = OBJ_STATE_TURN_WALK;
         room->front->state = OBJ_STATE_TURN_WALK;

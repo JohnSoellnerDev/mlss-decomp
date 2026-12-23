@@ -1,5 +1,4 @@
-/* The base class of the objects on the map (struct FieldObj): set-up, jumps, animation, boxes, shadow and
- * contacts. */
+/* The base class of the objects on the map (struct FieldObj): set-up, jumps, animation, boxes, shadow and contacts. */
 
 #include "global.h"
 #include "struct/field_obj.h"
@@ -61,7 +60,7 @@ struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
     obj->cellX = -1;
     obj->cellY = -1;
     obj->linkIndex = -1;
-    obj->animSpeed = 0x10;
+    obj->animSpeed = ANIM_SPEED(1);
     obj->shadow = 0;
     obj->entrySprite = NO_ENTRY_SPRITE;
     obj->entry = NO_ENTRY;
@@ -161,8 +160,7 @@ void obj_jump_at_speed(struct FieldObj *obj, u32 velocity, u32 gravity, s32 airS
     obj->rising = obj->speedZ > 0;
 }
 
-/* One frame of a jump. It ends on the floor, or for an object that floats (airborne) at the height it began
- * at. */
+/* One frame of a jump. It ends on the floor, or for an object that floats (airborne) at the height it began at. */
 void obj_step_jump(struct FieldObj *obj)
 {
     s32 *jumpFrame = &obj->jumpFrame;
@@ -383,8 +381,7 @@ void obj_save_sprite(struct FieldObj *obj)
     SAVE_SPRITE(obj->spriteSave, obj->sprite)
 }
 
-/* Turns the object the way it moves and starts its animation again when the direction or the action has
- * changed. */
+/* Turns the object the way it moves and starts its animation again when the direction or the action has changed. */
 void obj_refresh_motion(struct FieldObj *obj, u32 force)
 {
     s32 reload;
@@ -394,8 +391,7 @@ void obj_refresh_motion(struct FieldObj *obj, u32 force)
     {
         if (obj->state >= OBJ_STATE_TURN_WALK)
         {
-            /* the closest of the drawn directions for each of 16 headings: four of them (dirMode 1),
-             * then eight */
+            /* the closest of the drawn directions for each of 16 headings: four of them (dirMode 1), then eight */
             const u8 *closestDirs = gSpriteFacingTable;
             u32 heading = obj->heading >> 4;
 
@@ -485,7 +481,7 @@ void obj_place_sprite(struct FieldObj *obj, s16 camX, s16 camY, struct FieldObj 
               (s16)(obj->spriteOfsY + 1);
     obj->sprite->x = spriteX;
     obj->sprite->y = spriteY;
-    obj->sprite->depth = (obj->depthLayer << 12) | (0x800 - TO_PIXELS(obj->posY));
+    obj->sprite->depth = DEPTH_ON_MAP(obj->depthLayer, obj->posY);
     if ((u32)obj->shadowKind <= 2)
     {
         struct FieldObj *linked = obj->linkIndex >= 0 ? objs[obj->linkIndex] : NULL;
@@ -543,8 +539,7 @@ extern const struct OamTemplate gOamEntryTemplateTable[];
 
 extern const u8 *const gTablePartRows[];
 
-/* The bottom of the object's box: posZ, moved by zOffset while that is above 0 (or below 0 in two frames
- * running). */
+/* The bottom of the object's box: posZ, moved by zOffset while that is above 0 (or below 0 in two frames running). */
 static inline s32 obj_contact_bottom(struct FieldObj *obj)
 {
     s32 z = obj->posZ;
@@ -778,8 +773,7 @@ void obj_load_boxes(struct FieldObj *obj)
     }
 }
 
-/* Sets the size of the object's box for other objects or for tiles, in pixels; 0 takes the one
- * from the table. */
+/* Sets the size of the object's box for other objects or for tiles, in pixels; 0 takes the one from the table. */
 void obj_set_box_size(struct FieldObj *obj, u32 box, u8 width, u8 depth, u8 height)
 {
     const u8 *row = gTablePartRows[obj->sprite->banks.bits.bank];
