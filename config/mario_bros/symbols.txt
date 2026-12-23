@@ -290,7 +290,7 @@
 08F5EA10 mb_slot_sprite_shifted thumb
 08F5EA94 mb_slot_sprite_plain thumb
 08F5EB0C mb_oam_add_16x24 thumb
-08F5ECF4 mb_kind1_draw_16x24 thumb
+08F5ECF4 mb_actor_draw_tall thumb
 08F5ED40 mb_sprite_add_list thumb
 08F5EEC0 mb_sprite_add_obj thumb
 08F5EFD8 mb_slot_alloc thumb
@@ -385,23 +385,23 @@
 08F61C00 mb_spawn_fireballs thumb
 08F61D04 mb_spawn_icicles thumb
 08F61D74 mb_spawn_freezie thumb
-08F61E10 mb_set_state5_entry thumb
-08F61E30 mb_actor_set_walk_speed thumb
-08F61E58 mb_actor_set_anim_group thumb
-08F61E80 mb_actor_enter thumb
-08F61EE8 mb_actor_set_kind thumb
-08F61F6C mb_actor_kind_from_tile thumb
-08F61FC4 mb_actor_reset_motion thumb
-08F61FF4 mb_actor_walk_start thumb
-08F6202C mb_actor_check_floor thumb
-08F62110 mb_kind1_state0_setup thumb
-08F621A8 mb_kind1_state2_wait thumb
-08F621DC mb_kind1_state3_walk thumb
-08F622DC mb_kind1_state4_turn thumb
-08F62344 mb_kind1_state5_countdown thumb
-08F62378 mb_kind1_state6_turn_wait thumb
-08F623D0 mb_kind1_frame_cycle thumb
-08F62424 mb_kind1_update thumb
+08F61E10 mb_koopa_stop thumb
+08F61E30 mb_koopa_set_speed thumb
+08F61E58 mb_koopa_set_palette thumb
+08F61E80 mb_koopa_to_shell thumb
+08F61EE8 mb_koopa_bump thumb
+08F61F6C mb_koopa_on_bump thumb
+08F61FC4 mb_koopa_on_pow thumb
+08F61FF4 mb_koopa_on_last_one thumb
+08F6202C mb_koopa_land thumb
+08F62110 mb_koopa_setup thumb
+08F621A8 mb_koopa_leave_pipe thumb
+08F621DC mb_koopa_walk thumb
+08F622DC mb_koopa_enter_pipe thumb
+08F62344 mb_koopa_turn thumb
+08F62378 mb_koopa_taunt thumb
+08F623D0 mb_koopa_animate_walk thumb
+08F62424 mb_koopa_update thumb
 08F624A4 mb_kind1_set_speed thumb
 08F624CC mb_kind1_set_pose thumb
 08F624F4 mb_kind1_switch_mode thumb
@@ -464,7 +464,7 @@
 08F648AC mb_enemy_state7_draw_post thumb
 08F648D4 mb_enemy_emit_sprites thumb
 08F64A60 mb_enemy_draw thumb
-08F64AC0 mb_slot_init_base thumb
+08F64AC0 mb_shell_init thumb
 08F64B3C mb_slot_spawn_from_rec thumb
 08F64B84 mb_slot_hit_launch thumb
 08F64BAC mb_slot_state0_begin thumb
@@ -957,12 +957,12 @@
 08FA00DC gLaneXTable data size=8
 08FA00E4 gLaneYTable data size=10
 08FA00F4 gLaneOrderTable data size=20
-08FA0114 gWalkVxTable data size=20
-08FA0134 gActorAnimGroupTable data size=4
-08FA0138 gKind1CycleTileTable data size=6
-08FA013E gKind1CycleLenTable data size=6
-08FA0144 gKind1StateTable data size=20
-08FA0164 gKind1StatePostTable data size=20
+08FA0114 gKoopaSpeed data size=20
+08FA0134 gKoopaPalettes data size=4
+08FA0138 gKoopaWalkTiles data size=6
+08FA013E gKoopaWalkFrames data size=6
+08FA0144 gKoopaStateTable data size=20
+08FA0164 gKoopaAnimateTable data size=20
 08FA0184 gKind1SpeedTable data size=20
 08FA01A4 gActorPoseTable data size=4
 08FA01A8 gActorCycleTiles data size=6
@@ -989,7 +989,7 @@
 08FA03E8 gEnemyDrawPostJumpTable data size=28
 08FA0410 gAnimImageTable data size=8
 08FA0418 gAnimFlagTable data size=4
-08FA041C gWalkVx data size=8
+08FA041C gShellBumpSpeed data size=8
 08FA0424 gAnimFramesTable data size=6
 08FA042C gSlotStateJumpTable data size=18
 08FA0444 gRunVx data size=8

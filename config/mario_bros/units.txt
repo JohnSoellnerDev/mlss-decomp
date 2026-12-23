@@ -27,6 +27,7 @@
 08F60638 08F6118C mario_bros/sidestepper
 08F6118C 08F61A28 mario_bros/enemy
 08F61A28 08F61E10 mario_bros/spawn_schedule
+08F61E10 08F624A4 mario_bros/koopa
 08F65D78 08F66140 mario_bros/pipe
 08F66140 08F669A4 mario_bros/player_setup
 08F6D160 08F6DD7C mario_bros/m4a_1
