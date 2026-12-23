@@ -385,7 +385,7 @@ void bounce_bros_high_rise(struct Actor *self)
 
     if (step_reached(luigi, pressStart) && ACTOR_ACTIVE(mario))
     {
-        ACTOR_PLAY_ONCE(mario, MARIO_BOUNCE_LEAP, SPRITE_MARIO_BOUNCE);
+        PLAY_SPRITE_ONCE(mario, MARIO_BOUNCE_LEAP, SPRITE_MARIO_BOUNCE);
     }
 
     if (luigi->progress >= pressEnd)
@@ -991,7 +991,7 @@ void bounce_adv_mario_end(struct Actor *self)
 
     if (mario->sprite->flags.animDone)
     {
-        sprite_set_action(mario, HERO_STAND, -1, 0);
+        PLAY_SPRITE(mario, HERO_STAND, OWN_SPRITE);
         mario->sprite->oam.flipX = 0;
         mario->sprite->flags.mode = ANIM_LOOP;
         mario->state = NULL;
@@ -1004,7 +1004,7 @@ void bounce_adv_luigi_end(struct Actor *self)
 
     if (luigi->sprite->flags.animDone)
     {
-        sprite_set_action(luigi, HERO_STAND, -1, 0);
+        PLAY_SPRITE(luigi, HERO_STAND, OWN_SPRITE);
         luigi->sprite->oam.flipX = 0;
         luigi->sprite->flags.mode = ANIM_LOOP;
         luigi->state = NULL;

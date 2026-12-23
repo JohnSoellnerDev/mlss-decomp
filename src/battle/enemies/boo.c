@@ -86,7 +86,7 @@ void boo_swoop_fly_up(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, BOO_FLIES, 0, 0);
+        PLAY(obj, BOO_FLIES);
         obj->targetX = PIXELS(120);
         obj->targetY = PIXELS(108);
         obj->targetZ = PIXELS(64);
@@ -118,7 +118,7 @@ void boo_swoop_rise(struct Actor *obj)
         action = BOO_AIMS_AT_MARIO;
         if (hero != -PART_ID_MARIO)
             action = BOO_AIMS_AT_LUIGI;
-        sprite_set_action(obj, action, 0, 0);
+        PLAY(obj, action);
         obj->posX = obj->targetX;
         obj->posY = obj->targetY;
         obj->posZ = obj->targetZ;
@@ -158,7 +158,7 @@ void boo_swoop_hover(struct Actor *obj)
         obj->dh = steps;
         obj->dhStep = 0;
         obj->timer = 0x100;
-        sprite_set_action(obj, BOO_SWOOPS, 0, 0);
+        PLAY(obj, BOO_SWOOPS);
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = boo_swoop_on_bro;
         obj->handlers[CONTACT_JUMP] = boo_swoop_on_jump;
@@ -196,7 +196,7 @@ void boo_swoop_fly(struct Actor *obj)
                 anim = sprite->anim + BOO_IMAGE_CARRIES_BLOCK;
             else
                 anim = BOO_IMAGE_SWOOPS;
-            sprite_set_action(trail, anim, 0, 0);
+            PLAY(trail, anim);
             trail->sprite->frame = obj->sprite->frame;
             trail->sprite->flags.hold = 1;
             trail->state = boo_afterimage_step;
@@ -281,7 +281,7 @@ void boo_swoop_fly_home(struct Actor *obj)
         }
         else
         {
-            sprite_set_action(obj, -1, -1, 0);
+            PLAY_SPRITE(obj, REST_ACTION, OWN_SPRITE);
             obj->state = NULL;
         }
     }
@@ -317,7 +317,7 @@ void boo_afterimage_step(struct Actor *obj)
                 anim = flyer->sprite->anim + BOO_IMAGE_CARRIES_BLOCK;
             else
                 anim = BOO_IMAGE_SWOOPS;
-            sprite_set_action(obj, anim, 0, 0);
+            PLAY(obj, anim);
             obj->sprite->frame = flyer->sprite->frame;
             obj->sprite->flags.hold = 1;
             path_set_frames(obj, 0xC);
@@ -347,7 +347,7 @@ s32 boo_swoop_on_bro(struct Actor *obj, struct Actor *partner, s32 face)
         action = 0;
         while (BIT_IS_CLEAR(newSeals, action))
             action++;
-        sprite_set_action(obj, action, SPRITE_BOO_CARRYING, 0);
+        PLAY_SPRITE(obj, action, SPRITE_BOO_CARRYING);
         obj->part->enemyState = 1;
         play_sound(SE_COMES_DOWN, -1);
     }
@@ -376,7 +376,7 @@ void boo_swoop_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, -1, -1, 0);
+        PLAY_SPRITE(obj, REST_ACTION, OWN_SPRITE);
         obj->state = NULL;
     }
 }
@@ -443,7 +443,7 @@ void boo_ambush_appear(struct Actor *obj)
 {
     if (!path_advance(obj))
     {
-        sprite_set_action(obj, BOO_APPEARS, 0, 0);
+        PLAY(obj, BOO_APPEARS);
         sprite_show(obj->sprite);
         obj->sprite->flags.mode = ANIM_HOLD_LAST;
         effect_spawn_at(EFFECT_BOO_APPEARS, 0, 0, 0, NULL);
@@ -461,7 +461,7 @@ s32 boo_ambush_on_hammer(struct Actor *obj, struct Actor *partner, s32 face)
     if (missed != 0)
         return missed;
     path_set_speed(obj, 0x300);
-    sprite_set_action(obj, BOO_IS_HIT, 0, 0);
+    PLAY(obj, BOO_IS_HIT);
     obj->motionLeft = missed;
     return CONTACT_PARRIED;
 }
@@ -470,7 +470,7 @@ void boo_ambush_wind_up(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, BOO_THREATENS, 0, 0);
+        PLAY(obj, BOO_THREATENS);
         path_set_frames(obj, 0x10);
         obj->drawDepth = obj->target->drawDepth + 1;
         sound_stop_song(SE_APPARITION);
@@ -508,7 +508,7 @@ void boo_ambush_come_back(struct Actor *obj)
         targetZ = part->homeZ;
         obj->posZ = targetZ;
         obj->baseZ = targetZ;
-        sprite_set_action(obj, BOO_FLIES, 0, 0);
+        PLAY(obj, BOO_FLIES);
         path_set_end(obj, HOME_PX(part), 0x100);
         path_set_speed(obj, 0x300);
         sound_stop_song(SE_ENEMY_STRIKE);
@@ -520,7 +520,7 @@ void boo_ambush_end(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
-        sprite_set_action(obj, -1, -1, 0);
+        PLAY_SPRITE(obj, REST_ACTION, OWN_SPRITE);
         obj->state = NULL;
     }
 }

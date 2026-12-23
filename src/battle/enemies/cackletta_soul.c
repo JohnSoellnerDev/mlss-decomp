@@ -196,7 +196,7 @@ void soul_lightning_raise_arms(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
-        sprite_set_action(obj, SOUL_RAISES_ARMS, 0, 0);
+        PLAY(obj, SOUL_RAISES_ARMS);
         play_sound(SE_THROW_RELEASE, -1);
         effect_spawn_at(EFFECT_SOUL_RAISES_ARMS, BASE_PX(obj), obj);
         obj->timer = 60;
@@ -229,7 +229,7 @@ void soul_lightning_freeze(struct Actor *obj)
     struct Actor *child;
 
     if (obj->sprite->flags.animDone)
-        sprite_set_action(obj, SOUL_HOLDS_ARMS_UP, 0, 0);
+        PLAY(obj, SOUL_HOLDS_ARMS_UP);
     if (--obj->timer <= 0)
     {
         obj->timer = 32;
@@ -277,7 +277,7 @@ void soul_lightning_gather(struct Actor *obj)
     }
     if (--obj->timer <= 0)
     {
-        sprite_set_action(obj, SOUL_OPENS_MOUTH, 0, 0);
+        PLAY(obj, SOUL_OPENS_MOUTH);
         obj->timer = 100;
         obj->state = soul_lightning_shoot;
     }
@@ -319,7 +319,7 @@ void soul_lightning_shoot(struct Actor *obj)
     }
     if (--obj->timer <= 0)
     {
-        sprite_set_action(obj, SOUL_SHOOTS_LIGHTNING, 0, 0);
+        PLAY(obj, SOUL_SHOOTS_LIGHTNING);
         play_sound(SE_ENERGY_SHOT, -1);
         effect_spawn_at(EFFECT_SOUL_SHOOTS_LIGHTNING, BASE_PX(obj), obj);
 
@@ -446,7 +446,7 @@ void lightning_strike(struct Actor *obj)
     impact = actor_spawn(parent, SPRITE_SOUL_BOLT, TO_PIXELS(gLightningTargetX[obj->work.bolt.index]),
                          TO_PIXELS(gLightningTargetY[obj->work.bolt.index]),
                          TO_PIXELS(gLightningTargetH[obj->work.bolt.index]), 0, 1);
-    sprite_set_action(impact, BEAM_HITS_GROUND, 0, 0);
+    PLAY(impact, BEAM_HITS_GROUND);
     impact->drawGroup = 0xFF;
     impact->flags.noShadow = 1;
     impact->mode.side = SIDE_OUT;
@@ -611,7 +611,7 @@ void soul_dark_ball_throw(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, SOUL_THROWS_BALL, 0, 0);
+        PLAY(obj, SOUL_THROWS_BALL);
         effect_spawn_at(EFFECT_SOUL_THROWS_BALL, BASE_PX(obj), obj);
         child = actor_spawn(obj->part, FX_SPRITE_BLUE_ORB, TO_PIXELS(obj->baseX) - 16,
                             TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ) + 80, obj->sprite->oam.flipX, 1);
@@ -677,15 +677,15 @@ s32 dark_ball_hit_by_hammer(struct Actor *shot, struct Actor *hero, s32 face)
         switch (shot->u.dx) /* blows so far */
         {
         case 0:
-            sprite_set_action(shot, DARK_BALL_FLIES, SPRITE_WHITE_ORB, 0);
+            PLAY_SPRITE(shot, DARK_BALL_FLIES, SPRITE_WHITE_ORB);
             effect_spawn_at(EFFECT_DARK_BALL_HIT, BASE_PX(shot), shot);
             break;
         case 1:
-            sprite_set_action(shot, DARK_BALL_FLIES, SPRITE_YELLOW_ORB, 0);
+            PLAY_SPRITE(shot, DARK_BALL_FLIES, SPRITE_YELLOW_ORB);
             effect_spawn_at(EFFECT_DARK_BALL_HIT, BASE_PX(shot), shot);
             break;
         case 2:
-            sprite_set_action(shot, DARK_BALL_FLIES, SPRITE_PINK_ORB, 0);
+            PLAY_SPRITE(shot, DARK_BALL_FLIES, SPRITE_PINK_ORB);
             effect_spawn_at(EFFECT_DARK_BALL_HIT, BASE_PX(shot), shot);
             break;
         default:
@@ -739,7 +739,7 @@ void soul_phantoms_send(struct Actor *obj)
         }
         else
         {
-            sprite_set_action(obj, SOUL_ENDS_PHANTOMS, 0, 0);
+            PLAY(obj, SOUL_ENDS_PHANTOMS);
             obj->state = soul_phantoms_end;
         }
     }
@@ -752,7 +752,7 @@ void phantom_vanish(struct Actor *obj)
     {
         if (--obj->timer > 0)
         {
-            sprite_set_action(obj, PHANTOM_VANISHES, 0, 0);
+            PLAY(obj, PHANTOM_VANISHES);
             obj->state = phantom_move_on;
         }
         else
@@ -769,7 +769,7 @@ void phantom_vanish(struct Actor *obj)
             if (tries > 2)
                 hero = PARTY_MARIO;
             obj->work.turn.side = hero;
-            sprite_set_action(obj, hero + PHANTOM_VANISHES_FOR_MARIO, 0, 0);
+            PLAY(obj, hero + PHANTOM_VANISHES_FOR_MARIO);
             obj->state = phantom_face_hero;
         }
         play_sound(SE_VANISH, -1);
@@ -791,7 +791,7 @@ void phantom_dash_start(struct Actor *obj)
         obj->handlers[CONTACT_HAMMER] = phantom_hit_by_hammer;
         child = actor_spawn(obj->part, SPRITE_PHANTOM_TRAIL, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) - 2,
                             TO_PIXELS(obj->baseZ), obj->sprite->oam.flipX, 1);
-        sprite_set_action(child, obj->work.turn.side, 0, 0);
+        PLAY(child, obj->work.turn.side);
         child->child = obj->child;
         obj->child = child;
         child->flags.noShadow = 1;
@@ -884,7 +884,7 @@ void soul_helper_call_send(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, SOUL_SENDS_HELPER, 0, 0);
+        PLAY(obj, SOUL_SENDS_HELPER);
         play_sound(SE_LAUNCH, -1);
         effect_spawn_at(EFFECT_SOUL_SENDS_HELPER, BASE_PX(obj), obj);
         child = actor_spawn(obj->part, SPRITE_HELPER_ORB, TO_PIXELS(obj->baseX) - 16,
@@ -911,7 +911,7 @@ void helper_take_shape(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         effect_spawn_at(EFFECT_HELPER_TAKES_SHAPE, BASE_PX(obj), obj);
-        sprite_set_action(obj, HELPER_HOVERS, SPRITE_SOUL_HELPER, 0);
+        PLAY_SPRITE(obj, HELPER_HOVERS, SPRITE_SOUL_HELPER);
         obj->flags.noShadow = 0;
         obj->showFlags.shadow = 1;
         if (gSoulHelperSpot == HELPER_SPOT_FRONT)
@@ -928,7 +928,7 @@ void helper_shoot_change_spot(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, HELPER_HOVERS, SPRITE_SOUL_HELPER, 0);
+        PLAY_SPRITE(obj, HELPER_HOVERS, SPRITE_SOUL_HELPER);
         obj->work.helper.fans -= 1;
         if (obj->work.helper.fans > 0)
         {
@@ -979,7 +979,7 @@ void soul_helper_strike_order(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, SOUL_OPENS_MOUTH, 0, 0);
+        PLAY(obj, SOUL_OPENS_MOUTH);
         obj->state = soul_helper_strike_watch;
         obj->work.helperWatch.outcome = 0;
         if (obj->child == NULL)
@@ -1005,7 +1005,7 @@ void helper_strike_go_back(struct Actor *obj)
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         contact_list_remove(obj);
-        sprite_set_action(obj, HELPER_HOVERS, 0, 0);
+        PLAY(obj, HELPER_HOVERS);
         HELPER_TO_SPOT(obj, gSoulHelperSpot, PIXELS(24));
         START_MOVE(obj, 0x300);
         obj->state = helper_strike_end;
@@ -1029,7 +1029,7 @@ void helper_strike_wind_up(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, HELPER_STRIKES, SPRITE_SOUL_HELPER, 0);
+        PLAY_SPRITE(obj, HELPER_STRIKES, SPRITE_SOUL_HELPER);
         play_sound(SE_HELPER_STRIKES, -1);
         obj->timer = 4;
         obj->state = helper_strike_go_back;
@@ -1054,7 +1054,7 @@ void helper_shot_land(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, HELPER_SHOT_BURSTS, 0, 0);
+        PLAY(obj, HELPER_SHOT_BURSTS);
         obj->state = helper_shot_burst;
         play_sound(SE_SHOT_BURST, -1);
     }
@@ -1069,9 +1069,9 @@ void helper_shoot_arrive(struct Actor *obj)
 void helper_shoot_turn(struct Actor *obj)
 {
     if (gSoulHelperSpot == HELPER_SPOT_FRONT)
-        sprite_set_action(obj, HELPER_LIFTS_HEADGEAR_FRONT, SPRITE_SOUL_HELPER, 0);
+        PLAY_SPRITE(obj, HELPER_LIFTS_HEADGEAR_FRONT, SPRITE_SOUL_HELPER);
     else
-        sprite_set_action(obj, HELPER_LIFTS_HEADGEAR_BACK, SPRITE_SOUL_HELPER, 0);
+        PLAY_SPRITE(obj, HELPER_LIFTS_HEADGEAR_BACK, SPRITE_SOUL_HELPER);
     obj->state = helper_shoot_charge;
 }
 
@@ -1079,7 +1079,7 @@ void soul_helper_call_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, SOUL_STANDS, 0, 0);
+        PLAY(obj, SOUL_STANDS);
         obj->state = NULL;
     }
 }
@@ -1138,7 +1138,7 @@ void phantom_face_hero(struct Actor *obj)
         obj->posX = hero->homeX + PIXELS(56);
         obj->posY = hero->homeY + PIXELS(2);
         obj->posZ = hero->homeZ;
-        sprite_set_action(obj, obj->work.turn.side + PHANTOM_APPEARS_BY_MARIO, 0, 0);
+        PLAY(obj, obj->work.turn.side + PHANTOM_APPEARS_BY_MARIO);
         obj->state = phantom_aim;
     }
 }
@@ -1165,7 +1165,7 @@ void phantom_move_on(struct Actor *obj)
         obj->posX = spawnX;
         obj->posY = spawnY;
         obj->posZ = spawnH;
-        sprite_set_action(obj, PHANTOM_APPEARS, 0, 0);
+        PLAY(obj, PHANTOM_APPEARS);
         obj->state = phantom_appear;
     }
 }
@@ -1174,7 +1174,7 @@ void phantom_appear(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, PHANTOM_IS_THERE, 0, 0);
+        PLAY(obj, PHANTOM_IS_THERE);
         obj->work.turn.time = 4;
         obj->state = phantom_vanish;
     }
@@ -1184,7 +1184,7 @@ void soul_phantoms_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, SOUL_STANDS, 0, 0);
+        PLAY(obj, SOUL_STANDS);
         obj->state = NULL;
     }
 }
@@ -1216,7 +1216,7 @@ void soul_dark_ball_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, SOUL_STANDS, 0, 0);
+        PLAY(obj, SOUL_STANDS);
         obj->state = NULL;
     }
 }
@@ -1230,7 +1230,7 @@ void soul_lightning_shooting(struct Actor *obj)
     }
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, SOUL_SHOOTS_LIGHTNING, 0, 0);
+        PLAY(obj, SOUL_SHOOTS_LIGHTNING);
         obj->state = soul_lightning_lower_arms;
     }
 }
@@ -1328,9 +1328,9 @@ void helper_shoot_charge(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         if (gSoulHelperSpot == HELPER_SPOT_FRONT)
-            sprite_set_action(obj, HELPER_CHARGES_FRONT, SPRITE_SOUL_HELPER, 0);
+            PLAY_SPRITE(obj, HELPER_CHARGES_FRONT, SPRITE_SOUL_HELPER);
         else
-            sprite_set_action(obj, HELPER_CHARGES_BACK, SPRITE_SOUL_HELPER, 0);
+            PLAY_SPRITE(obj, HELPER_CHARGES_BACK, SPRITE_SOUL_HELPER);
         obj->timer = 6;
         obj->state = helper_shoot_open;
     }
@@ -1346,7 +1346,7 @@ void soul_helper_shoot_order(struct Actor *obj)
     {
         struct Actor *child;
 
-        sprite_set_action(obj, SOUL_OPENS_MOUTH, 0, 0);
+        PLAY(obj, SOUL_OPENS_MOUTH);
         obj->state = soul_helper_shoot_watch;
         child = obj->child;
         child->work.helper.fans = obj->work.target.count;
@@ -1356,7 +1356,7 @@ void soul_helper_shoot_order(struct Actor *obj)
 
 void soul_helper_call_charge(struct Actor *obj)
 {
-    sprite_set_action(obj, SOUL_CALLS_HELPER, 0, 0);
+    PLAY(obj, SOUL_CALLS_HELPER);
     effect_spawn_at(EFFECT_SOUL_CALLS_HELPER, BASE_PX(obj), obj);
     play_sound(SE_VANISH, -1);
     obj->state = soul_helper_call_send;
@@ -1366,7 +1366,7 @@ void phantom_aim(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, obj->work.turn.side + PHANTOM_AIMS_AT_MARIO, 0, 0);
+        PLAY(obj, obj->work.turn.side + PHANTOM_AIMS_AT_MARIO);
         obj->timer = 20;
         obj->state = phantom_dash_start;
     }
@@ -1374,14 +1374,14 @@ void phantom_aim(struct Actor *obj)
 
 void soul_phantoms_charge(struct Actor *obj)
 {
-    sprite_set_action(obj, SOUL_CALLS_PHANTOMS, 0, 0);
+    PLAY(obj, SOUL_CALLS_PHANTOMS);
     effect_spawn_at(EFFECT_SOUL_CALLS_PHANTOMS, BASE_PX(obj), obj);
     obj->state = soul_phantoms_start;
 }
 
 void soul_dark_ball_charge(struct Actor *obj)
 {
-    sprite_set_action(obj, SOUL_CHARGES_BALL, 0, 0);
+    PLAY(obj, SOUL_CHARGES_BALL);
     effect_spawn_at(EFFECT_SOUL_CHARGES_BALL, BASE_PX(obj), obj);
     play_sound(SE_ENERGY_CHARGE, -1);
     obj->state = soul_dark_ball_throw;
@@ -1396,7 +1396,7 @@ void soul_lightning_lower_arms(struct Actor *obj)
     }
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, SOUL_STANDS, 0, 0);
+        PLAY(obj, SOUL_STANDS);
         obj->state = soul_lightning_unfreeze;
     }
 }
@@ -1410,16 +1410,16 @@ void soul_lightning_show(struct Actor *obj)
     switch (pattern)
     {
     case LIGHTNING_OVER_MARIO:
-        sprite_set_action(obj, SOUL_SIGNALS_OVER_MARIO, 0, 0);
+        PLAY(obj, SOUL_SIGNALS_OVER_MARIO);
         break;
     case LIGHTNING_OVER_LUIGI:
-        sprite_set_action(obj, SOUL_SIGNALS_OVER_LUIGI, 0, 0);
+        PLAY(obj, SOUL_SIGNALS_OVER_LUIGI);
         break;
     case LIGHTNING_OVER_BOTH:
-        sprite_set_action(obj, SOUL_SIGNALS_OVER_BOTH, 0, 0);
+        PLAY(obj, SOUL_SIGNALS_OVER_BOTH);
         break;
     default:
-        sprite_set_action(obj, SOUL_SIGNALS_STRIKES, 0, 0);
+        PLAY(obj, SOUL_SIGNALS_STRIKES);
         break;
     }
     obj->state = soul_lightning_raise_arms;
@@ -1432,9 +1432,9 @@ void helper_shoot_open(struct Actor *obj)
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         if (gSoulHelperSpot == HELPER_SPOT_FRONT)
-            sprite_set_action(obj, HELPER_AIMS_FRONT, SPRITE_SOUL_HELPER, 0);
+            PLAY_SPRITE(obj, HELPER_AIMS_FRONT, SPRITE_SOUL_HELPER);
         else
-            sprite_set_action(obj, HELPER_AIMS_BACK, SPRITE_SOUL_HELPER, 0);
+            PLAY_SPRITE(obj, HELPER_AIMS_BACK, SPRITE_SOUL_HELPER);
         obj->state = helper_shoot_start;
     }
 }
@@ -1443,7 +1443,7 @@ void soul_helper_shoot_watch(struct Actor *obj)
 {
     if (obj->child->state == NULL)
     {
-        sprite_set_action(obj, SOUL_CLOSES_MOUTH, 0, 0);
+        PLAY(obj, SOUL_CLOSES_MOUTH);
         obj->state = soul_helper_shoot_end;
     }
 }
@@ -1452,7 +1452,7 @@ void soul_phantoms_start(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, SOUL_SENDS_PHANTOMS, 0, 0);
+        PLAY(obj, SOUL_SENDS_PHANTOMS);
         obj->timer = 6;
         obj->work.turn.time = 0;
         obj->state = soul_phantoms_send;
@@ -1463,7 +1463,7 @@ void helper_shoot_start(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, HELPER_SHOOTS, SPRITE_SOUL_HELPER, 0);
+        PLAY_SPRITE(obj, HELPER_SHOOTS, SPRITE_SOUL_HELPER);
         obj->state = helper_shoot_begin_fan;
     }
 }
@@ -1472,7 +1472,7 @@ void soul_helper_shoot_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, SOUL_STANDS, 0, 0);
+        PLAY(obj, SOUL_STANDS);
         obj->state = NULL;
         gSoulHelperTurns++;
     }
@@ -1480,7 +1480,7 @@ void soul_helper_shoot_end(struct Actor *obj)
 
 void helper_shoot_begin_fan(struct Actor *obj)
 {
-    sprite_set_action(obj, HELPER_SHOOTS, SPRITE_SOUL_HELPER, 0);
+    PLAY_SPRITE(obj, HELPER_SHOOTS, SPRITE_SOUL_HELPER);
     obj->state = helper_shoot_fan;
     obj->work.helper.pause = 0;
     obj->work.helper.shot = 0;
@@ -1498,9 +1498,9 @@ void helper_shoot_fan(struct Actor *obj)
         if (obj->work.helper.shot > 5 && obj->sprite->flags.animDone)
         {
             if (gSoulHelperSpot == HELPER_SPOT_FRONT)
-                sprite_set_action(obj, HELPER_LOWERS_HEADGEAR_FRONT, SPRITE_SOUL_HELPER, 0);
+                PLAY_SPRITE(obj, HELPER_LOWERS_HEADGEAR_FRONT, SPRITE_SOUL_HELPER);
             else
-                sprite_set_action(obj, HELPER_LOWERS_HEADGEAR_BACK, SPRITE_SOUL_HELPER, 0);
+                PLAY_SPRITE(obj, HELPER_LOWERS_HEADGEAR_BACK, SPRITE_SOUL_HELPER);
             obj->state = helper_shoot_change_spot;
         }
     }

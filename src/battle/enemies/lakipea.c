@@ -79,7 +79,7 @@ void sharpea_dash_back_off(struct Actor *obj)
         contact_list_remove(obj);
         play_sound(SE_ENEMY_RUN, -1);
         MOVE_TO(obj, obj->baseX + PIXELS(40), obj->baseY, obj->baseZ, 0x400);
-        sprite_set_action(obj, SHARPEA_BACKS_OFF, 0, 0);
+        PLAY(obj, SHARPEA_BACKS_OFF);
         obj->state = sharpea_dash_stop;
     }
 }
@@ -89,7 +89,7 @@ void sharpea_dash_stop(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sound_stop_song(SE_ENEMY_RUN);
-        sprite_set_action(obj, SHARPEA_RUNS, 0, 0);
+        PLAY(obj, SHARPEA_RUNS);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -106,7 +106,7 @@ void sharpea_dash_approach(struct Actor *obj)
     play_sound(SE_ENEMY_RUN, -1);
     MOVE_TO(obj, obj->target->part->homeX + PIXELS(40), obj->target->part->homeY, obj->target->part->homeZ,
             0x200);
-    sprite_set_action(obj, SHARPEA_RUNS, 0, 0);
+    PLAY(obj, SHARPEA_RUNS);
     obj->state = sharpea_dash_hop;
 }
 
@@ -117,7 +117,7 @@ void sharpea_dash_hop(struct Actor *obj)
         sound_stop_song(SE_ENEMY_RUN);
         play_sound(SE_HOP, -1);
         obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, PIXELS(20), 0x4CC, 0x104, NULL);
-        sprite_set_action(obj, SHARPEA_HOPS, 0, 0);
+        PLAY(obj, SHARPEA_HOPS);
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = sharpea_dash_touch;
         obj->handlers[CONTACT_HAMMER] = sharpea_dash_hit_by_hammer;
@@ -160,7 +160,7 @@ s32 sharpea_dash_touch(struct Actor *obj, struct Actor *partner, s32 face)
             child->handlers[CONTACT_HAMMER] = lakipea_egg_hit_by_hammer;                                     \
             pass_work(child, obj);                                                                           \
             child->drawGroup = 0xFF;                                                                         \
-            sprite_set_action(child, SHARPEA_EGG_SPINS, 0, 0);                                               \
+            PLAY(child, SHARPEA_EGG_SPINS);                                                                  \
             limitp = &child->ground;                                                                         \
             ownerPart = obj->target->part;                                                                   \
             *limitp = ownerPart->homeZ;                                                                      \
@@ -223,7 +223,7 @@ void hatching_egg_second_hop(struct Actor *obj)
         spawned = place_part_by_layout(obj->work.egg.slot, ENEMY_SHARPEA, 1);
         enemy_start_attack(&spawned->body, obj->target, 0);
         spawned->attackFlags.hadTurn = 1;
-        sprite_set_action(&spawned->body, SHARPEA_STANDS, -1, 0);
+        PLAY_SPRITE(&spawned->body, SHARPEA_STANDS, OWN_SPRITE);
         spawned->body.posX = obj->posX;
         spawned->body.posY = obj->posY;
         spawned->body.posZ = obj->posZ;
@@ -250,7 +250,7 @@ void hatched_sharpea_run(struct Actor *obj)
     obj->targetZ = obj->target->part->homeZ;
     obj->targetZ = obj->baseZ;
     START_MOVE(obj, 0x200);
-    sprite_set_action(obj, SHARPEA_CHARGES, 0, 0);
+    PLAY(obj, SHARPEA_CHARGES);
     obj->timer = 0x10;
     obj->state = hatched_sharpea_back_off;
 }
@@ -261,7 +261,7 @@ void hatched_sharpea_back_off(struct Actor *obj)
     {
         contact_list_remove(obj);
         MOVE_TO(obj, obj->baseX + PIXELS(40), obj->baseY, obj->baseZ, 0x400);
-        sprite_set_action(obj, SHARPEA_BACKS_OFF, 0, 0);
+        PLAY(obj, SHARPEA_BACKS_OFF);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -384,7 +384,7 @@ void hatched_sharpea_hop(struct Actor *obj)
         obj->ground = targetH = obj->part->homeZ;
         obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, targetH - obj->baseZ, PIXELS(20),
                                     0x4CC, 0x104, NULL);
-        sprite_set_action(obj, SHARPEA_HOPS, 0, 0);
+        PLAY(obj, SHARPEA_HOPS);
         obj->state = hatched_sharpea_hopping;
     }
 }
@@ -402,19 +402,15 @@ void lakipea_egg_fall(struct Actor *obj)
 
 void lakipea_throw_plain_look(struct Actor *obj)
 {
-    sprite_set_action(
-        obj, obj->target->part->id == PART_ID_MARIO ? LAKIPEA_DIVES_FOR_MARIO : LAKIPEA_DIVES_FOR_LUIGI, 0,
-        0);
-    obj->sprite->flags.mode = ANIM_HOLD_LAST;
+    PLAY_ONCE(obj,
+              obj->target->part->id == PART_ID_MARIO ? LAKIPEA_DIVES_FOR_MARIO : LAKIPEA_DIVES_FOR_LUIGI);
     obj->state = lakipea_throw_plain_raise;
 }
 
 void lakipea_throw_hatching_look(struct Actor *obj)
 {
-    sprite_set_action(
-        obj, obj->target->part->id == PART_ID_MARIO ? LAKIPEA_DIVES_FOR_MARIO : LAKIPEA_DIVES_FOR_LUIGI, 0,
-        0);
-    obj->sprite->flags.mode = ANIM_HOLD_LAST;
+    PLAY_ONCE(obj,
+              obj->target->part->id == PART_ID_MARIO ? LAKIPEA_DIVES_FOR_MARIO : LAKIPEA_DIVES_FOR_LUIGI);
     obj->state = lakipea_throw_hatching_raise;
 }
 
@@ -422,9 +418,7 @@ void lakipea_throw_plain_raise(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(
-            obj, obj->target->part->id == PART_ID_MARIO ? LAKIPEA_HIDES_FOR_MARIO : LAKIPEA_HIDES_FOR_LUIGI,
-            0, 0);
+        PLAY(obj, obj->target->part->id == PART_ID_MARIO ? LAKIPEA_HIDES_FOR_MARIO : LAKIPEA_HIDES_FOR_LUIGI);
         obj->timer = 0x18;
         obj->state = lakipea_throw_plain_swing;
     }
@@ -434,9 +428,7 @@ void lakipea_throw_hatching_raise(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(
-            obj, obj->target->part->id == PART_ID_MARIO ? LAKIPEA_HIDES_FOR_MARIO : LAKIPEA_HIDES_FOR_LUIGI,
-            0, 0);
+        PLAY(obj, obj->target->part->id == PART_ID_MARIO ? LAKIPEA_HIDES_FOR_MARIO : LAKIPEA_HIDES_FOR_LUIGI);
         obj->timer = 0x18;
         obj->state = lakipea_throw_hatching_swing;
     }
@@ -446,11 +438,8 @@ void lakipea_throw_plain_swing(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        sprite_set_action(obj,
-                          obj->target->part->id == PART_ID_MARIO ? LAKIPEA_COMES_UP_FOR_MARIO
-                                                                 : LAKIPEA_COMES_UP_FOR_LUIGI,
-                          0, 0);
-        obj->sprite->flags.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(obj, obj->target->part->id == PART_ID_MARIO ? LAKIPEA_COMES_UP_FOR_MARIO
+                                                              : LAKIPEA_COMES_UP_FOR_LUIGI);
         obj->state = lakipea_throw_plain_release;
     }
 }
@@ -459,11 +448,8 @@ void lakipea_throw_hatching_swing(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        sprite_set_action(obj,
-                          obj->target->part->id == PART_ID_MARIO ? LAKIPEA_COMES_UP_FOR_MARIO
-                                                                 : LAKIPEA_COMES_UP_FOR_LUIGI,
-                          0, 0);
-        obj->sprite->flags.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(obj, obj->target->part->id == PART_ID_MARIO ? LAKIPEA_COMES_UP_FOR_MARIO
+                                                              : LAKIPEA_COMES_UP_FOR_LUIGI);
         obj->state = lakipea_throw_hatching_release;
     }
 }

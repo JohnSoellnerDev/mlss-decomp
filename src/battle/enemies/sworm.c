@@ -43,7 +43,7 @@ void sworm_ambush_tunnel(struct Actor *obj)
     if (--obj->timer < 0)
     {
         MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ, 0x100);
-        sprite_set_action(obj, SWORM_MOUND_CREEPS, 0, 0);
+        PLAY(obj, SWORM_MOUND_CREEPS);
         obj->timer = 8;
         obj->state = sworm_ambush_burst_out;
     }
@@ -56,7 +56,7 @@ void sworm_ambush_burst_out(struct Actor *obj)
     if (index == 0 && --obj->timer < 0)
     {
         obj->work.sworm.noSecondHit = 0;
-        sprite_set_action(obj, SWORM_BURSTS_OUT, 0, 0);
+        PLAY(obj, SWORM_BURSTS_OUT);
         actor_spawn_hitbox(obj, HITBOX_SWORM_BURSTS_OUT);
         play_sound(SE_SWING, -1);
         obj->handlers[CONTACT_JUMP] = sworm_hit_by_jump;
@@ -106,7 +106,7 @@ void sworm_ambush_hang(struct Actor *obj)
 
 void sworm_ambush_dig(struct Actor *obj)
 {
-    sprite_set_action(obj, SWORM_DIGS_IN, 0, 0);
+    PLAY(obj, SWORM_DIGS_IN);
     play_sound(SE_ENEMY_DIG, -1);
     obj->sprite->flags.mode = ANIM_HOLD_LAST;
     obj->state = sworm_ambush_go_under;
@@ -115,7 +115,7 @@ void sworm_ambush_dig(struct Actor *obj)
 void sworm_bite_dig(struct Actor *obj)
 {
     obj->timer = 0;
-    sprite_set_action(obj, SWORM_DIGS_IN, 0, 0);
+    PLAY(obj, SWORM_DIGS_IN);
     play_sound(SE_ENEMY_DIG, -1);
     obj->sprite->flags.mode = ANIM_HOLD_LAST;
     obj->state = sworm_bite_go_under;
@@ -135,11 +135,11 @@ void sworm_ambush_fall(struct Actor *obj)
 
         if (flag != 0)
         {
-            sprite_set_action(obj, SWORM_AMBUSH_WAITS, 0, 0);
+            PLAY(obj, SWORM_AMBUSH_WAITS);
         }
         else
         {
-            sprite_set_action(obj, SWORM_AMBUSH_BARES_TEETH, 0, 0);
+            PLAY(obj, SWORM_AMBUSH_BARES_TEETH);
             actor_spawn_hitbox(obj, HITBOX_SWORM_AMBUSH_TEETH);
             obj->handlers[CONTACT_JUMP] = sworm_hit_by_jump;
             obj->onHit = (void(*))flag;
@@ -250,7 +250,7 @@ void sworm_bite_rise(struct Actor *obj)
         obj->handlers[CONTACT_JUMP] = sworm_hit_by_jump;
         obj->handlers[CONTACT_HAMMER] = sworm_hit_by_hammer;
         obj->handlers[3] = sworm_hit_by_hammer;
-        sprite_set_action(obj, SWORM_COMES_OUT, 0, 0);
+        PLAY(obj, SWORM_COMES_OUT);
         play_sound(SE_ENEMY_DIG, -1);
         obj->sprite->flags.mode = ANIM_HOLD_LAST;
         obj->state = sworm_bite_risen;
@@ -286,7 +286,7 @@ void sworm_home_stand(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, SWORM_STANDS_IN_ATTACK, 0, 0);
+        PLAY(obj, SWORM_STANDS_IN_ATTACK);
         actor_end_attack(obj);
     }
 }
@@ -295,7 +295,7 @@ void sworm_bite_stand(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        sprite_set_action(obj, SWORM_STANDS_IN_ATTACK, 0, 0);
+        PLAY(obj, SWORM_STANDS_IN_ATTACK);
         obj->timer = 0;
         obj->state = sworm_bite_rear_up;
     }
@@ -321,7 +321,7 @@ void sworm_bite_snap(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        sprite_set_action(obj, SWORM_BITES, 0, 0);
+        PLAY(obj, SWORM_BITES);
         play_sound(SE_ENEMY_STRIKE, -1);
         obj->sprite->flags.mode = ANIM_HOLD_LAST;
         actor_spawn_hitbox(obj, HITBOX_SWORM_BITES);
@@ -345,7 +345,7 @@ void sworm_bite_end(struct Actor *obj)
     if (--obj->timer < 0)
     {
         contact_list_remove(obj);
-        sprite_set_action(obj, SWORM_STANDS_IN_ATTACK, 0, 0);
+        PLAY(obj, SWORM_STANDS_IN_ATTACK);
         obj->timer = 8;
         obj->state = sworm_dig_home;
     }

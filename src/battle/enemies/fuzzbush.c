@@ -61,7 +61,7 @@ void fuzzbush_throw_release(struct Actor *obj)
 
     if (!obj->sprite->flags.animDone)
         return;
-    sprite_set_action(obj, FUZZBUSH_THROWS, 0, 0);
+    PLAY(obj, FUZZBUSH_THROWS);
     effect_spawn_at(EFFECT_FUZZBUSH_THROWS, BASE_PX(obj), obj);
     child = actor_spawn(obj->part, SPRITE_BURR, TO_PIXELS(obj->posX) - 6, TO_PIXELS(obj->posY),
                         TO_PIXELS(obj->posZ) + 12, obj->sprite->oam.flipX, one = 1);
@@ -157,7 +157,7 @@ void fuzzbush_throw_recover(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, FUZZBUSH_RESTS, 0, 0);
+        PLAY(obj, FUZZBUSH_RESTS);
         obj->timer = 2;
         obj->state = fuzzbush_throw_next;
     }
@@ -184,12 +184,12 @@ void fuzzbush_throw_next(struct Actor *obj)
         obj->work.volley.next++;
         if (--obj->work.volley.left > 0)
         {
-            sprite_set_action(obj, FUZZBUSH_WINDS_UP, 0, 0);
+            PLAY(obj, FUZZBUSH_WINDS_UP);
             obj->state = fuzzbush_throw_release;
         }
         else
         {
-            sprite_set_action(obj, FUZZBUSH_IS_DONE, 0, 0);
+            PLAY(obj, FUZZBUSH_IS_DONE);
             obj->state = fuzzbush_throw_end;
         }
     }
@@ -199,7 +199,7 @@ void fuzzbush_throw_start(struct Actor *obj)
 {
     if (!is_unpacking())
     {
-        sprite_set_action(obj, FUZZBUSH_STRETCHES, 0, 0);
+        PLAY(obj, FUZZBUSH_STRETCHES);
         obj->state = fuzzbush_throw_walk;
     }
 }
@@ -208,7 +208,7 @@ void fuzzbush_throw_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, FUZZBUSH_WALKS_HOME, 0, 0);
+        PLAY(obj, FUZZBUSH_WALKS_HOME);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -218,7 +218,7 @@ void fuzzbush_throw_walk(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         MOVE_TO(obj, PIXELS(120), PIXELS(104), obj->baseZ, 0x180);
-        sprite_set_action(obj, FUZZBUSH_WALKS, 0, 0);
+        PLAY(obj, FUZZBUSH_WALKS);
         obj->state = fuzzbush_throw_arrive;
     }
 }
@@ -228,9 +228,9 @@ void fuzzbush_throw_arrive(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         if (obj->work.volley.first == PARTY_MARIO)
-            sprite_set_action(obj, FUZZBUSH_SHAKES_FOR_MARIO, 0, 0);
+            PLAY(obj, FUZZBUSH_SHAKES_FOR_MARIO);
         else
-            sprite_set_action(obj, FUZZBUSH_SHAKES_FOR_LUIGI, 0, 0);
+            PLAY(obj, FUZZBUSH_SHAKES_FOR_LUIGI);
         obj->timer = 4;
         obj->state = fuzzbush_throw_shake;
         play_sound(SE_APPARITION, -1);
@@ -242,7 +242,7 @@ void fuzzbush_throw_shake(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
-        sprite_set_action(obj, FUZZBUSH_PAUSES, 0, 0);
+        PLAY(obj, FUZZBUSH_PAUSES);
         obj->work.volley.next = obj->work.volley.first;
         obj->work.volley.left = (mt19937_next() & 1) + 3;
         obj->state = fuzzbush_throw_raise;
@@ -253,7 +253,7 @@ void fuzzbush_throw_raise(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, FUZZBUSH_WINDS_UP, 0, 0);
+        PLAY(obj, FUZZBUSH_WINDS_UP);
         obj->state = fuzzbush_throw_release;
     }
 }

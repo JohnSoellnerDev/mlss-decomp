@@ -31,11 +31,10 @@
 #include "system/sound.h"
 
 /* The glow around Luigi (his child) plays the action, too. */
-#define THUNDER_GLOW_PLAY(luigi, action)                                   \
-    if ((luigi)->child != NULL)                                            \
-    {                                                                      \
-        sprite_set_action((luigi)->child, action, SPRITE_THUNDER_GLOW, 0); \
-        (luigi)->child->sprite->flags.mode = ANIM_LOOP;                    \
+#define THUNDER_GLOW_PLAY(luigi, action)                               \
+    if ((luigi)->child != NULL)                                        \
+    {                                                                  \
+        PLAY_SPRITE_LOOP((luigi)->child, action, SPRITE_THUNDER_GLOW); \
     }
 
 /* The charged Luigi plays an action once, or over and over. */
@@ -109,7 +108,7 @@ void thunder_bros_spark(struct Actor *self)
         spawned->posX += PIXELS(18);
         spawned->posZ += PIXELS(14);
         spawned = actor_spawn_child(spawned, 0, NULL);
-        sprite_set_action(spawned, ONLY_ACTION, SPRITE_SPARK_RAYS, 0);
+        PLAY_SPRITE(spawned, ONLY_ACTION, SPRITE_SPARK_RAYS);
         spawned->posZ += PIXELS(16);
         spawned->sprite->flags.mode = ANIM_LOOP;
         spawned->flags.ownDepth = 1;
@@ -153,8 +152,7 @@ void thunder_bros_charge(struct Actor *self)
         play_sound(SE_THUNDER_READY, -1);
         if (ACTOR_ACTIVE(luigi->child))
         {
-            sprite_set_action(luigi->child, HAND_LIGHT_FULL, SPRITE_SPARK, 0);
-            luigi->child->sprite->flags.mode = ANIM_HOLD_LAST;
+            PLAY_SPRITE_ONCE(luigi->child, HAND_LIGHT_FULL, SPRITE_SPARK);
         }
     }
 
@@ -704,7 +702,7 @@ void thunder_adv_swing(struct Actor *self)
 
     if (step_reached(luigi, pressStart) && ACTOR_ACTIVE(mario))
     {
-        ACTOR_PLAY_LOOP(mario, HAMMER_HOLD, SPRITE_MARIO_HAMMER);
+        PLAY_SPRITE_LOOP(mario, HAMMER_HOLD, SPRITE_MARIO_HAMMER);
     }
 
     if (!luigi->flags.arrived)
@@ -960,7 +958,7 @@ void thunder_adv_enemy_tossed(struct Actor *self)
         self->state = NULL;
         return;
     }
-    self->part->battleFlags.bit3 = 1;
+    self->part->battleFlags.tossed = 1;
     self->part->battleFlags.staysUp = 1;
     SET_HIT_STATUS(luigi, 0x46, 0xCC);
     bro_attack_hit(luigi, self, 0, 0,
@@ -1172,7 +1170,7 @@ void thunder_bros_luigi_back(struct Actor *obj)
     {
         if (ACTOR_ACTIVE(luigi))
         {
-            sprite_set_action(luigi, HERO_STAND, -1, 0);
+            PLAY_SPRITE(luigi, HERO_STAND, OWN_SPRITE);
             luigi->sprite->oam.flipX = 0;
             luigi->sprite->flags.mode = ANIM_LOOP;
         }

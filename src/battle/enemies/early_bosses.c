@@ -154,7 +154,7 @@ static inline struct Actor *beam_create(struct Actor *obj)
 
 /* Dragohoho spits: the picture, the place of its mouth, and where the shot goes (8.8, from the hero). */
 #define SPIT_AT(obj, action, endState, mouthX, mouthZ, effect, ofsX, ofsY, ofsZ, speed)                     \
-    sprite_set_action(obj, action, 0, 0);                                                                   \
+    PLAY(obj, action);                                                                                      \
     (obj)->state = endState;                                                                                \
     play_sound(SE_ENEMY_SHOOT, -1);                                                                         \
                                                                                                             \
@@ -179,12 +179,11 @@ void bowser_fire_start(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         battle_raise_events(BATTLE_EVENT_CUE);
-        sprite_set_action(obj, BOWSER_BREATHES_FIRE, 0, 0);
+        PLAY(obj, BOWSER_BREATHES_FIRE);
         play_sound(SE_FLARE, -1);
         obj->sprite->flags.mode = ANIM_LOOP;
         obj->child = actor_spawn(obj->part, SPRITE_BOWSER_FIRE, POS_PX(obj), obj->sprite->oam.flipX, 1);
-        sprite_set_action(obj->child, BOWSER_FIRE_GROWS, 0, 0);
-        obj->child->sprite->flags.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(obj->child, BOWSER_FIRE_GROWS);
         obj->child->drawGroup = 0xFF;
         obj->state = bowser_fire_grow;
     }
@@ -226,7 +225,7 @@ void fawful_shoot_mario_fire(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, FAWFUL_FIRES_AT_MARIO, 0, 0);
+        PLAY(obj, FAWFUL_FIRES_AT_MARIO);
         play_sound(SE_ENEMY_SHOOT, -1);
         obj->state = fawful_shoot_mario_end;
         FAWFUL_FIRE(obj);
@@ -237,7 +236,7 @@ void fawful_shoot_luigi_fire(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, FAWFUL_FIRES_AT_LUIGI, 0, 0);
+        PLAY(obj, FAWFUL_FIRES_AT_LUIGI);
         obj->state = fawful_shoot_luigi_end;
         play_sound(SE_ENEMY_SHOOT, -1);
         FAWFUL_FIRE(obj);
@@ -371,7 +370,7 @@ void pillar_beam_shoot(struct Actor *obj)
         obj->targetX = targetPart->homeX;
         obj->targetY = targetPart->homeY;
         obj->targetZ = targetPart->homeZ;
-        sprite_set_action(obj, PILLAR_SHOOTS, 0, 0);
+        PLAY(obj, PILLAR_SHOOTS);
         obj->state = pillar_beam_end;
         obj->timer = 6;
         play_sound(SE_BEAM_STARTS, -1);
@@ -464,7 +463,7 @@ void hoohooros_beam_shoot(struct Actor *obj)
         obj->targetX = targetPart->homeX + offsetX;
         obj->targetY = targetPart->homeY + offsetY;
         obj->targetZ = targetPart->homeZ + offsetH;
-        sprite_set_action(obj, HOOHOOROS_SHOOTS, 0, 0);
+        PLAY(obj, HOOHOOROS_SHOOTS);
         obj->timer = 1;
         obj->state = hoohooros_beam_close_eyes;
         play_sound(SE_BEAM_STARTS, -1);
@@ -558,14 +557,14 @@ void sweep_beam_wait(struct Actor *obj)
     switch ((obj)->throwKind)                       \
     {                                               \
     case THROW_LOW_LUIGI:                           \
-        sprite_set_action(obj, luigiAction, 0, 0);  \
+        PLAY(obj, luigiAction);                     \
         break;                                      \
     case THROW_LOW_MARIO:                           \
     case THROW_HIGH_MARIO:                          \
-        sprite_set_action(obj, marioAction, 0, 0);  \
+        PLAY(obj, marioAction);                     \
         break;                                      \
     case THROW_HIGH_LUIGI:                          \
-        sprite_set_action(obj, luigiAction, 0, 0);  \
+        PLAY(obj, luigiAction);                     \
         break;                                      \
     }
 
@@ -757,7 +756,7 @@ void hoohooros_beam_close_eyes(struct Actor *obj)
 {
     if (obj->timer == 0)
     {
-        sprite_set_action(obj, HOOHOOROS_SHRINKS, 0, 0);
+        PLAY(obj, HOOHOOROS_SHRINKS);
         obj->child->timer = 0x10;
         obj->state = hoohooros_beam_end;
     }
@@ -891,7 +890,7 @@ void fawful_shot_land(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         play_sound(SE_SHOT_BURST, -1);
-        sprite_set_action(obj, FAWFUL_SHOT_BURSTS, 0, 0);
+        PLAY(obj, FAWFUL_SHOT_BURSTS);
         contact_list_remove(obj);
         obj->state = fawful_shot_burst;
     }
@@ -913,7 +912,7 @@ void bowser_fire_grow(struct Actor *obj)
 
     if (child->sprite->flags.animDone)
     {
-        sprite_set_action(child, BOWSER_FIRE_BURNS, 0, 0);
+        PLAY(child, BOWSER_FIRE_BURNS);
         obj->child->sprite->flags.mode = ANIM_LOOP;
         obj->timer = 8;
         obj->state = bowser_fire_burn;
@@ -1006,7 +1005,7 @@ void fawful_ram_stop(struct Actor *obj)
 {
     obj->motionLeft = 0;
     obj->timer = 0;
-    sprite_set_action(obj, FAWFUL_WALKS, 0, 0);
+    PLAY(obj, FAWFUL_WALKS);
     obj->state = fawful_ram_back_off;
 }
 
@@ -1015,7 +1014,7 @@ void fawful_ram_approach(struct Actor *obj)
     struct Actor *target = obj->target;
 
     MOVE_TO(obj, target->baseX + PIXELS(48), target->baseY, target->baseZ, 0x200);
-    sprite_set_action(obj, FAWFUL_WALKS, 0, 0);
+    PLAY(obj, FAWFUL_WALKS);
     play_sound(SE_ENEMY_RUN, -1);
     obj->sprite->flags.mode = ANIM_LOOP;
     obj->state = fawful_ram_charge;
@@ -1050,9 +1049,8 @@ void bowser_fire_burn(struct Actor *obj)
         enemy_attack_hit(obj, target, FACE_UNKNOWN);
     if (obj->timer-- <= 0)
     {
-        sprite_set_action(obj, BOWSER_CLOSES_MOUTH, 0, 0);
-        sprite_set_action(obj->child, BOWSER_FIRE_GOES_OUT, 0, 0);
-        obj->child->sprite->flags.mode = ANIM_HOLD_LAST;
+        PLAY(obj, BOWSER_CLOSES_MOUTH);
+        PLAY_ONCE(obj->child, BOWSER_FIRE_GOES_OUT);
         obj->state = bowser_fire_go_home;
     }
 }
@@ -1069,7 +1067,7 @@ void bowser_fire_approach(struct Actor *obj)
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
     start_motion(obj);
-    sprite_set_action(obj, BOWSER_WALKS, 0, 0);
+    PLAY(obj, BOWSER_WALKS);
     obj->state = bowser_fire_arrive;
 }
 
@@ -1145,7 +1143,7 @@ void dragohoho_stone_luigi_lean(struct Actor *obj)
 {
     if (obj->timer-- <= 0)
     {
-        sprite_set_action(obj, DRAGOHOHO_AIMS_AT_LUIGI, 0, 0);
+        PLAY(obj, DRAGOHOHO_AIMS_AT_LUIGI);
         obj->state = dragohoho_stone_luigi_fire;
     }
 }
@@ -1154,7 +1152,7 @@ void dragohoho_stone_mario_lean(struct Actor *obj)
 {
     if (obj->timer-- <= 0)
     {
-        sprite_set_action(obj, DRAGOHOHO_AIMS_AT_MARIO, 0, 0);
+        PLAY(obj, DRAGOHOHO_AIMS_AT_MARIO);
         obj->state = dragohoho_stone_mario_fire;
     }
 }
@@ -1163,7 +1161,7 @@ void dragohoho_spit_luigi_lean(struct Actor *obj)
 {
     if (obj->timer-- <= 0)
     {
-        sprite_set_action(obj, DRAGOHOHO_AIMS_AT_LUIGI, 0, 0);
+        PLAY(obj, DRAGOHOHO_AIMS_AT_LUIGI);
         obj->state = dragohoho_spit_luigi_fire;
     }
 }
@@ -1172,7 +1170,7 @@ void dragohoho_spit_mario_lean(struct Actor *obj)
 {
     if (obj->timer-- <= 0)
     {
-        sprite_set_action(obj, DRAGOHOHO_AIMS_AT_MARIO, 0, 0);
+        PLAY(obj, DRAGOHOHO_AIMS_AT_MARIO);
         obj->state = dragohoho_spit_mario_fire;
     }
 }
@@ -1192,7 +1190,7 @@ void fawful_shoot_luigi_lean(struct Actor *obj)
 {
     if (obj->timer-- <= 0)
     {
-        sprite_set_action(obj, FAWFUL_AIMS_AT_LUIGI, 0, 0);
+        PLAY(obj, FAWFUL_AIMS_AT_LUIGI);
         obj->state = fawful_shoot_luigi_fire;
     }
 }
@@ -1201,7 +1199,7 @@ void fawful_shoot_mario_lean(struct Actor *obj)
 {
     if (obj->timer-- <= 0)
     {
-        sprite_set_action(obj, FAWFUL_AIMS_AT_MARIO, 0, 0);
+        PLAY(obj, FAWFUL_AIMS_AT_MARIO);
         obj->state = fawful_shoot_mario_fire;
     }
 }
@@ -1217,7 +1215,7 @@ void bowser_fire_open_mouth(struct Actor *obj)
 {
     if (obj->timer-- <= 0)
     {
-        sprite_set_action(obj, BOWSER_OPENS_MOUTH, 0, 0);
+        PLAY(obj, BOWSER_OPENS_MOUTH);
         obj->state = bowser_fire_start;
     }
 }

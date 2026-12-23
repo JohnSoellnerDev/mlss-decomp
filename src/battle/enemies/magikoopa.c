@@ -137,12 +137,12 @@ void magikoopa_cast_release(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, MAGIKOOPA_LOWERS_WAND, 0, 0);
+        PLAY(obj, MAGIKOOPA_LOWERS_WAND);
         effect_spawn_at(EFFECT_MAGIKOOPA_CASTS, BASE_PX(obj), obj);
         head =
             actor_spawn(obj->part, SPRITE_RING_FLAME, TO_PIXELS(obj->baseX) - 0x10, TO_PIXELS(obj->baseY) + 2,
                         TO_PIXELS(obj->baseZ) + 0x30, obj->sprite->oam.flipX, 1);
-        sprite_set_action(head, RING_FLAME_FLARES_UP, 0, 0);
+        PLAY(head, RING_FLAME_FLARES_UP);
         gRingAction = RING_FLAME_FLARES_UP;
         gRingNextAction = RING_FLAME_BURNS;
         obj->child = head;
@@ -533,7 +533,7 @@ void ring_place(struct Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 angle
 
     if (obj->sprite->flags.animDone && gRingAction != gRingNextAction)
     {
-        sprite_set_action(obj, gRingNextAction, 0, 0);
+        PLAY(obj, gRingNextAction);
         if ((gRingAction = gRingNextAction) == RING_FLAME_SHRINKS)
             obj->sprite->flags.mode = ANIM_HOLD_LAST;
     }
@@ -592,7 +592,7 @@ void magikoopa_cast_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, MAGIKOOPA_STANDS, 0, 0);
+        PLAY(obj, MAGIKOOPA_STANDS);
         if (obj->work.pick.variant == RING_FALLING)
         {
             obj->state = enemy_go_home_when_there;
@@ -642,7 +642,7 @@ void magikoopa_cast_start(struct Actor *obj)
 {
     if (!is_unpacking())
     {
-        sprite_set_action(obj, MAGIKOOPA_LIFTS_WAND, 0, 0);
+        PLAY(obj, MAGIKOOPA_LIFTS_WAND);
         play_sound(SE_CAST, -1);
         obj->state = magikoopa_cast_raise_wand;
     }
@@ -652,7 +652,7 @@ void magikoopa_cast_raise_wand(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, MAGIKOOPA_CHARGES_WAND, 0, 0);
+        PLAY(obj, MAGIKOOPA_CHARGES_WAND);
         effect_spawn_at(EFFECT_MAGIKOOPA_CHARGES, BASE_PX(obj), obj);
         obj->state = magikoopa_cast_charge;
     }
@@ -662,7 +662,7 @@ void magikoopa_cast_charge(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, MAGIKOOPA_POINTS_WAND, 0, 0);
+        PLAY(obj, MAGIKOOPA_POINTS_WAND);
         obj->state = magikoopa_cast_release;
     }
 }

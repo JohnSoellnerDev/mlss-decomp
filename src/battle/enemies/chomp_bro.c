@@ -54,9 +54,9 @@ void chomp_bro_throw_whirl(struct Actor *obj)
             obj->sprite->animSpeed = 0x10;
             sound_stop_song(SE_ENEMY_THROW);
             if (obj->work.aim.hero == PARTY_MARIO)
-                sprite_set_action(obj, CHOMP_BRO_THROWS_MARIO, 0, 0);
+                PLAY(obj, CHOMP_BRO_THROWS_MARIO);
             else
-                sprite_set_action(obj, CHOMP_BRO_THROWS_LUIGI, 0, 0);
+                PLAY(obj, CHOMP_BRO_THROWS_LUIGI);
             play_sound(SE_QUAKE, -1);
             obj->state = chomp_bro_throw_release;
         }
@@ -70,9 +70,9 @@ void chomp_bro_throw_release(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         if (obj->work.aim.hero == PARTY_MARIO)
-            sprite_set_action(obj, CHOMP_BRO_LOOKS_AFTER_MARIO, 0, 0);
+            PLAY(obj, CHOMP_BRO_LOOKS_AFTER_MARIO);
         else
-            sprite_set_action(obj, CHOMP_BRO_LOOKS_AFTER_LUIGI, 0, 0);
+            PLAY(obj, CHOMP_BRO_LOOKS_AFTER_LUIGI);
         shot = actor_spawn(obj->part, SPRITE_THROWN_CHOMP, TO_PIXELS(obj->baseX) - 32,
                            TO_PIXELS(obj->baseY) + 5, TO_PIXELS(obj->baseZ) + 20, obj->sprite->oam.flipX, 1);
         obj->child = shot;
@@ -127,9 +127,9 @@ s32 thrown_chomp_hit(struct Actor *obj, struct Actor *partner, s32 face)
         obj->u.dx /= 2;
         obj->dy = 0;
         obj->dh = 0;
-        sprite_set_action(obj, THROWN_CHOMP_IS_HIT, 0, 0);
+        PLAY(obj, THROWN_CHOMP_IS_HIT);
         play_sound(SE_CLASH, -1);
-        sprite_set_action(&obj->part->body, CHOMP_BRO_MOURNS, 0, 0);
+        PLAY(&obj->part->body, CHOMP_BRO_MOURNS);
         obj->part->body.state = chomp_bro_throw_mourn;
         obj->state = thrown_chomp_deflected;
         ret = 0;
@@ -146,7 +146,7 @@ void thrown_chomp_return(struct Actor *obj)
     obj->posX -= obj->u.dx;
     if (obj->posX <= obj->part->body.baseX - PIXELS(10))
     {
-        sprite_set_action(&obj->part->body, CHOMP_BRO_CATCHES, 0, 0);
+        PLAY(&obj->part->body, CHOMP_BRO_CATCHES);
         play_sound(SE_FALL_FLAT, -1);
         obj->part->body.state = chomp_bro_throw_catch;
         actor_release(obj);
@@ -172,7 +172,7 @@ void chomp_bro_throw_catch(struct Actor *owner)
 {
     if (owner->sprite->flags.animDone)
     {
-        sprite_set_action(owner, CHOMP_BRO_STANDS_EMPTY, 0, 0);
+        PLAY(owner, CHOMP_BRO_STANDS_EMPTY);
         owner->state = enemy_go_home_when_there;
     }
 }
@@ -181,7 +181,7 @@ void chomp_bro_throw_released(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, CHOMP_BRO_STANDS_EMPTY, 0, 0);
+        PLAY(obj, CHOMP_BRO_STANDS_EMPTY);
         obj->state = chomp_bro_throw_wait;
     }
 }
@@ -203,7 +203,7 @@ void chomp_bro_throw_wait(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
-        sprite_set_action(obj, CHOMP_BRO_STANDS_EMPTY, 0, 0);
+        PLAY(obj, CHOMP_BRO_STANDS_EMPTY);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -212,7 +212,7 @@ void chomp_bro_throw_start(struct Actor *obj)
 {
     if (is_unpacking() == 0)
     {
-        sprite_set_action(obj, CHOMP_BRO_ROARS, 0, 0);
+        PLAY(obj, CHOMP_BRO_ROARS);
         obj->state = chomp_bro_throw_approach;
     }
 }
@@ -222,7 +222,7 @@ void chomp_bro_throw_approach(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         MOVE_TO(obj, PIXELS(136), PIXELS(104), obj->baseZ, 0x180);
-        sprite_set_action(obj, CHOMP_BRO_WALKS, 0, 0);
+        PLAY(obj, CHOMP_BRO_WALKS);
         play_sound(SE_ENEMY_CHARGE, -1);
         obj->state = chomp_bro_throw_take_aim;
     }
@@ -234,9 +234,9 @@ void chomp_bro_throw_take_aim(struct Actor *obj)
     {
         sound_stop_song(SE_ENEMY_CHARGE);
         if (obj->work.aim.hero == PARTY_MARIO)
-            sprite_set_action(obj, CHOMP_BRO_WHIRLS_MARIO, 0, 0);
+            PLAY(obj, CHOMP_BRO_WHIRLS_MARIO);
         else
-            sprite_set_action(obj, CHOMP_BRO_WHIRLS_LUIGI, 0, 0);
+            PLAY(obj, CHOMP_BRO_WHIRLS_LUIGI);
         obj->timer = 10;
         obj->sprite->animSpeed = 0x10;
         play_sound(SE_ENEMY_THROW, -1);

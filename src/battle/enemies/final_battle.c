@@ -59,14 +59,14 @@ extern s8 gSoulFistScript[];
 extern s8 gSoulFlameScript[];
 
 /* The head (the main part) looks down for a low fist and up for a high one. */
-#define LOOK_AT_FIST(part, fist)                                     \
-    if ((fist)->dh < 30)                                             \
-    {                                                                \
-        if ((part)->body.sprite->anim != SOUL_LOOKS_DOWN)            \
-            sprite_set_action(&(part)->body, SOUL_LOOKS_DOWN, 0, 0); \
-    }                                                                \
-    else if ((part)->body.sprite->anim != SOUL_LOOKS_UP)             \
-        sprite_set_action(&(part)->body, SOUL_LOOKS_UP, 0, 0);
+#define LOOK_AT_FIST(part, fist)                          \
+    if ((fist)->dh < 30)                                  \
+    {                                                     \
+        if ((part)->body.sprite->anim != SOUL_LOOKS_DOWN) \
+            PLAY(&(part)->body, SOUL_LOOKS_DOWN);         \
+    }                                                     \
+    else if ((part)->body.sprite->anim != SOUL_LOOKS_UP)  \
+        PLAY(&(part)->body, SOUL_LOOKS_UP);
 
 /* The two fists, and one more actor for the lumps both arms are made of, the links: a list of nine points and
  * its child for the tenth. */
@@ -324,8 +324,7 @@ void soul_fists_draw_in(struct Actor *obj)
         actor_release(obj->child);
         actor_release(obj);
         obj = &obj->part->body;
-        sprite_set_action(obj, SOUL_DRAWS_ARMS_IN, 0, 0);
-        obj->sprite->flags.mode = ANIM_LOOP;
+        PLAY_LOOP(obj, SOUL_DRAWS_ARMS_IN);
         effect_spawn_at(EFFECT_SOUL_ARMS_BACK, POS_PX(obj), obj);
         obj->state = soul_fists_end;
     }
@@ -619,7 +618,7 @@ void soul_flames_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, SOUL_STANDS, 0, 0);
+        PLAY(obj, SOUL_STANDS);
         obj->state = NULL;
     }
 }
@@ -628,7 +627,7 @@ void soul_fists_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, SOUL_STANDS, 0, 0);
+        PLAY(obj, SOUL_STANDS);
         obj->state = NULL;
     }
 }

@@ -53,7 +53,7 @@ enum BeamAction
             actor_spawn(part, set, TO_PIXELS(part->body.targetX), TO_PIXELS(part->body.targetY), \
                         TO_PIXELS(part->body.targetZ), 0, 1);                                    \
                                                                                                  \
-        sprite_set_action(flame, BEAM_HITS_GROUND, 0, 0);                                        \
+        PLAY(flame, BEAM_HITS_GROUND);                                                           \
         flame->drawGroup = 0xFF;                                                                 \
         flame->flags.noShadow = 1;                                                               \
         flame->mode.side = SIDE_OUT;                                                             \

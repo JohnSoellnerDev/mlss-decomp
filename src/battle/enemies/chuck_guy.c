@@ -62,7 +62,7 @@ void chuck_guy_hop_down(struct Actor *obj)
             return;
         obj->posZ = 0;
     }
-    sprite_set_action(obj, CHUCK_GUY_WALKS, 0, 0);
+    PLAY(obj, CHUCK_GUY_WALKS);
     MOVE_TO(obj, obj->target->part->homeX + PIXELS(64), obj->target->part->homeY, obj->posZ, 0x199);
     obj->timer = 0;
     obj->state = chuck_guy_arrive;
@@ -101,7 +101,7 @@ void chuck_guy_ram_return(struct Actor *obj)
     if (obj->posX <= obj->part->homeX)
     {
         sound_stop_song(SE_ENEMY_ROLL);
-        sprite_set_action(obj, CHUCK_GUY_RAISES_HEAD, 0, 0);
+        PLAY(obj, CHUCK_GUY_RAISES_HEAD);
         obj->state = chuck_guy_ram_end;
     }
 }
@@ -110,7 +110,7 @@ void chuck_guy_ram_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, CHUCK_GUY_STANDS, 0, 0);
+        PLAY(obj, CHUCK_GUY_STANDS);
         obj->state = NULL;
     }
 }
@@ -122,14 +122,14 @@ void chuck_guy_arrive(struct Actor *obj)
         if (obj->work.charge.variant == CHUCK_GUY_ATTACK_RAM)
         {
             sound_stop_song(SE_ENEMY_RUN);
-            sprite_set_action(obj, CHUCK_GUY_TWIRLS_SPEAR, 0, 0);
+            PLAY(obj, CHUCK_GUY_TWIRLS_SPEAR);
             obj->timer = obj->work.charge.delay;
             play_sound(SE_WIND_UP, -1);
         }
         else
         {
             sound_stop_song(SE_ENEMY_RUN);
-            sprite_set_action(obj, CHUCK_GUY_TWIRLS_SPEAR_TO_STAB, 0, 0);
+            PLAY(obj, CHUCK_GUY_TWIRLS_SPEAR_TO_STAB);
             obj->timer = obj->work.charge.delay;
             play_sound(SE_WIND_UP, -1);
         }
@@ -161,9 +161,9 @@ void chuck_guy_wait(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         if (obj->work.charge.variant == CHUCK_GUY_ATTACK_RAM)
-            sprite_set_action(obj, CHUCK_GUY_LOWERS_HEAD, 0, 0);
+            PLAY(obj, CHUCK_GUY_LOWERS_HEAD);
         else
-            sprite_set_action(obj, CHUCK_GUY_READY_TO_STAB, 0, 0);
+            PLAY(obj, CHUCK_GUY_READY_TO_STAB);
         obj->state = chuck_guy_set_off;
     }
 }
@@ -172,7 +172,7 @@ void chuck_guy_attack_start(struct Actor *obj)
 {
     if (is_unpacking() == 0)
     {
-        sprite_set_action(obj, CHUCK_GUY_HOPS, 0, 0);
+        PLAY(obj, CHUCK_GUY_HOPS);
         obj->targetZ = PIXELS(3);
         obj->state = chuck_guy_hop_down;
     }
@@ -185,7 +185,7 @@ void chuck_guy_set_off(struct Actor *obj)
         if (obj->work.charge.variant == CHUCK_GUY_ATTACK_RAM)
         {
             obj->timer = 0;
-            sprite_set_action(obj, CHUCK_GUY_RAMS, 0, 0);
+            PLAY(obj, CHUCK_GUY_RAMS);
             obj->state = chuck_guy_ram_run;
             contact_list_add_enemy(obj);
             obj->handlers[CONTACT_BODY] = chuck_guy_touch;
@@ -194,7 +194,7 @@ void chuck_guy_set_off(struct Actor *obj)
         }
         else
         {
-            sprite_set_action(obj, CHUCK_GUY_RUNS_TO_STAB, 0, 0);
+            PLAY(obj, CHUCK_GUY_RUNS_TO_STAB);
             obj->state = chuck_guy_stab_run;
         }
     }
@@ -226,7 +226,7 @@ void chuck_guy_stab_run(struct Actor *obj)
     if (stopX >= obj->posX)
     {
         obj->posX = stopX;
-        sprite_set_action(obj, CHUCK_GUY_STABS, 0, 0);
+        PLAY(obj, CHUCK_GUY_STABS);
         gEffectFollower = actor_spawn_hitbox(obj, HITBOX_CHUCK_GUY_SPEAR);
         play_sound(SE_SWING, -1);
         obj->state = chuck_guy_stab_end;
@@ -243,7 +243,7 @@ void chuck_guy_stab_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, CHUCK_GUY_WALKS_HOME, 0, 0);
+        PLAY(obj, CHUCK_GUY_WALKS_HOME);
         obj->state = enemy_go_home_when_there;
     }
 }

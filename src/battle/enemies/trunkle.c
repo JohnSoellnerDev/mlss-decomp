@@ -133,13 +133,13 @@ void trunkle_shoot_charge(struct Actor *obj)
             switch (obj->u.dx)
             {
             case TRUNKLE_AT_MARIO:
-                sprite_set_action(obj, TRUNKLE_THROWS_AT_MARIO, 0, 0);
+                PLAY(obj, TRUNKLE_THROWS_AT_MARIO);
                 break;
             case TRUNKLE_AT_LUIGI:
-                sprite_set_action(obj, TRUNKLE_THROWS_AT_LUIGI, 0, 0);
+                PLAY(obj, TRUNKLE_THROWS_AT_LUIGI);
                 break;
             default:
-                sprite_set_action(obj, TRUNKLE_THROWS_AT_BOTH, 0, 0);
+                PLAY(obj, TRUNKLE_THROWS_AT_BOTH);
                 break;
             }
             obj->state = trunkle_shoot_fire;
@@ -190,13 +190,13 @@ void trunkle_shoot_fire(struct Actor *obj)
         switch (obj->u.dx)
         {
         case TRUNKLE_AT_MARIO:
-            sprite_set_action(obj, TRUNKLE_HAS_THROWN_AT_MARIO, 0, 0);
+            PLAY(obj, TRUNKLE_HAS_THROWN_AT_MARIO);
             break;
         case TRUNKLE_AT_LUIGI:
-            sprite_set_action(obj, TRUNKLE_HAS_THROWN_AT_LUIGI, 0, 0);
+            PLAY(obj, TRUNKLE_HAS_THROWN_AT_LUIGI);
             break;
         default:
-            sprite_set_action(obj, TRUNKLE_HAS_THROWN_AT_BOTH, 0, 0);
+            PLAY(obj, TRUNKLE_HAS_THROWN_AT_BOTH);
             break;
         }
         play_sound(SE_VANISH, -1);
@@ -456,7 +456,7 @@ void trunkle_inhale_heal(struct Actor *obj)
         heal_popup_spawn(newHp - obj->part->hp, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
                          part_height(obj->part), 1);
         obj->part->hp = newHp;
-        sprite_set_action(obj, TRUNKLE_STANDS, 0, 0);
+        PLAY(obj, TRUNKLE_STANDS);
         obj->state = trunkle_inhale_scroll_out;
         obj->u.count = 32; /* pixels the picture still moves */
     }
@@ -494,7 +494,7 @@ void trunkle_punch_set_off(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, LITTLE_TRUNKLE_CREEPS, 0, 0);
+        PLAY(obj, LITTLE_TRUNKLE_CREEPS);
         MOVE_TO(obj, obj->target->part->homeX + PIXELS(28), obj->target->part->homeY,
                 obj->target->part->homeZ, 0x180);
         obj->timer = 8;
@@ -510,7 +510,7 @@ void trunkle_punch_run(struct Actor *obj)
     {
         sound_stop_song(SE_GROUND_WAVE);
         play_sound(SE_HEAVY_BLOW, -1);
-        sprite_set_action(obj, LITTLE_TRUNKLE_COMES_UP, 0, 0);
+        PLAY(obj, LITTLE_TRUNKLE_COMES_UP);
         effect_spawn_at(EFFECT_LITTLE_TRUNKLE_COMES_UP, BASE_PX(obj), obj);
         obj->state = trunkle_punch_raise;
     }
@@ -520,7 +520,7 @@ void trunkle_punch_hit(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
-        sprite_set_action(obj, LITTLE_TRUNKLE_PUNCHES, 0, 0);
+        PLAY(obj, LITTLE_TRUNKLE_PUNCHES);
         play_sound(SE_SWING, -1);
         effect_spawn_at(EFFECT_LITTLE_TRUNKLE_PUNCHES, BASE_PX(obj), obj);
         gEffectFollower = actor_spawn_hitbox(obj, HITBOX_LITTLE_TRUNKLE_FIST);
@@ -534,7 +534,7 @@ void trunkle_punch_leave(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, LITTLE_TRUNKLE_CREEPS_HOME, 0, 0);
+        PLAY(obj, LITTLE_TRUNKLE_CREEPS_HOME);
         obj->timer = 8;
         MOVE_HOME(obj, 0x300);
         obj->state = trunkle_punch_run_home;
@@ -547,7 +547,7 @@ void trunkle_punch_run_home(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         play_sound(SE_HEAVY_BLOW, -1);
-        sprite_set_action(obj, LITTLE_TRUNKLE_COMES_OUT, 0, 0);
+        PLAY(obj, LITTLE_TRUNKLE_COMES_OUT);
         effect_spawn_at(EFFECT_LITTLE_TRUNKLE_COMES_OUT, BASE_PX(obj), obj);
         obj->state = trunkle_punch_end;
     }
@@ -579,7 +579,7 @@ void trunkle_punch_next(struct Actor *obj)
                 obj->work.blows.hero = (obj->work.blows.hero + 1) & 1;
                 target = &gWorld->slots[SLOT_MARIO + obj->work.blows.hero]->body;
             } while (hero_is_down(target));
-            sprite_set_action(obj, LITTLE_TRUNKLE_CREEPS, 0, 0);
+            PLAY(obj, LITTLE_TRUNKLE_CREEPS);
             MOVE_TO(obj, target->part->homeX + PIXELS(28), target->part->homeY, target->part->homeZ, 0x180);
             obj->timer = 8;
             obj->state = trunkle_punch_run;
@@ -592,7 +592,7 @@ void trunkle_roll_start(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         obj->posZ += PIXELS(12);
-        sprite_set_action(obj, LITTLE_TRUNKLE_ROLLS, 0, 0);
+        PLAY(obj, LITTLE_TRUNKLE_ROLLS);
         play_sound(SE_QUAKE, -1);
         MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY,
                 obj->target->part->homeZ + PIXELS(12), 0x380);
@@ -647,7 +647,7 @@ void trunkle_roll_back(struct Actor *obj)
     {
         obj->posZ = 0;
         obj->sprite->rotation = 0;
-        sprite_set_action(obj, LITTLE_TRUNKLE_UNCURLS, 0, 0);
+        PLAY(obj, LITTLE_TRUNKLE_UNCURLS);
         obj->state = trunkle_roll_end;
     }
 }
@@ -656,7 +656,7 @@ void trunkle_roll_get_up(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        sprite_set_action(obj, LITTLE_TRUNKLE_WALKS_HOME, 0, 0);
+        PLAY(obj, LITTLE_TRUNKLE_WALKS_HOME);
         MOVE_HOME(obj, 0x300);
         obj->state = trunkle_roll_walk_home;
     }
@@ -666,7 +666,7 @@ void trunkle_roll_walk_home(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, LITTLE_TRUNKLE_STANDS, 0, 0);
+        PLAY(obj, LITTLE_TRUNKLE_STANDS);
         obj->state = NULL;
     }
 }
@@ -680,7 +680,7 @@ s32 trunkle_roll_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
     sound_stop_song(SE_QUAKE);
     obj->posZ = slot;
     obj->sprite->rotation = slot;
-    sprite_set_action(obj, LITTLE_TRUNKLE_IS_HURT, 0, 0);
+    PLAY(obj, LITTLE_TRUNKLE_IS_HURT);
     obj->timer = 30;
     obj->state = trunkle_roll_get_up;
     return CONTACT_PARRIED;
@@ -699,7 +699,7 @@ void trunkle_roll_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, LITTLE_TRUNKLE_STANDS, 0, 0);
+        PLAY(obj, LITTLE_TRUNKLE_STANDS);
         obj->state = NULL;
     }
 }
@@ -711,7 +711,7 @@ s32 trunkle_punch_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 fa
     if (slot != 0)
         return slot;
     contact_list_remove(obj);
-    sprite_set_action(obj, LITTLE_TRUNKLE_IS_HURT, 0, 0);
+    PLAY(obj, LITTLE_TRUNKLE_IS_HURT);
     obj->timer = 30;
     obj->state = trunkle_punch_next;
     return CONTACT_PARRIED;
@@ -728,7 +728,7 @@ void trunkle_punch_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, LITTLE_TRUNKLE_STANDS, 0, 0);
+        PLAY(obj, LITTLE_TRUNKLE_STANDS);
         obj->state = NULL;
     }
 }
@@ -737,7 +737,7 @@ void trunkle_punch_turn(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, LITTLE_TRUNKLE_DIGS_IN_AGAIN, 0, 0);
+        PLAY(obj, LITTLE_TRUNKLE_DIGS_IN_AGAIN);
         play_sound(SE_HEAVY_BLOW, -1);
         effect_spawn_at(EFFECT_LITTLE_TRUNKLE_DIGS_IN_AGAIN, BASE_PX(obj), obj);
         obj->state = trunkle_punch_leave;
@@ -748,7 +748,7 @@ void trunkle_punch_raise(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, LITTLE_TRUNKLE_WAITS, 0, 0);
+        PLAY(obj, LITTLE_TRUNKLE_WAITS);
         obj->timer = 4;
         obj->touchFlags.hitOnce = 0;
         obj->touchFlags.skipHurt = 0;
@@ -773,7 +773,7 @@ void trunkle_inhale_swallow(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
-        sprite_set_action(obj, TRUNKLE_CHEWS, 0, 0);
+        PLAY(obj, TRUNKLE_CHEWS);
         obj->state = trunkle_inhale_heal;
         effect_spawn_at(EFFECT_TRUNKLE_CHEWS, BASE_PX(obj), obj);
         play_sound(SE_SWALLOW, -1);
@@ -829,7 +829,7 @@ void trunkle_shoot_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, TRUNKLE_STANDS, 0, 0);
+        PLAY(obj, TRUNKLE_STANDS);
         obj->state = NULL;
     }
 }
@@ -880,14 +880,14 @@ s32 trunkle_shoot_mario(struct Actor *obj)
 
 void trunkle_roll_crouch(struct Actor *obj)
 {
-    sprite_set_action(obj, LITTLE_TRUNKLE_CURLS_UP, 0, 0);
+    PLAY(obj, LITTLE_TRUNKLE_CURLS_UP);
     obj->state = trunkle_roll_start;
     play_sound(SE_SWING, -1);
 }
 
 void trunkle_punch_start(struct Actor *obj)
 {
-    sprite_set_action(obj, LITTLE_TRUNKLE_DIGS_IN, 0, 0);
+    PLAY(obj, LITTLE_TRUNKLE_DIGS_IN);
     play_sound(SE_HEAVY_BLOW, -1);
     effect_spawn_at(EFFECT_LITTLE_TRUNKLE_DIGS_IN, BASE_PX(obj), obj);
     obj->state = trunkle_punch_set_off;
@@ -895,7 +895,7 @@ void trunkle_punch_start(struct Actor *obj)
 
 void trunkle_inhale_start(struct Actor *obj)
 {
-    sprite_set_action(obj, TRUNKLE_OPENS_MOUTH, 0, 0);
+    PLAY(obj, TRUNKLE_OPENS_MOUTH);
     obj->state = trunkle_inhale_open;
 }
 
@@ -906,13 +906,13 @@ void trunkle_shoot(struct Actor *obj)
     switch (obj->u.dx)
     {
     case TRUNKLE_AT_MARIO:
-        sprite_set_action(obj, TRUNKLE_DRAWS_BACK_FOR_MARIO, 0, 0);
+        PLAY(obj, TRUNKLE_DRAWS_BACK_FOR_MARIO);
         break;
     case TRUNKLE_AT_LUIGI:
-        sprite_set_action(obj, TRUNKLE_DRAWS_BACK_FOR_LUIGI, 0, 0);
+        PLAY(obj, TRUNKLE_DRAWS_BACK_FOR_LUIGI);
         break;
     default:
-        sprite_set_action(obj, TRUNKLE_DRAWS_BACK_FOR_BOTH, 0, 0);
+        PLAY(obj, TRUNKLE_DRAWS_BACK_FOR_BOTH);
         break;
     }
     obj->state = trunkle_shoot_aim;
@@ -923,7 +923,7 @@ void trunkle_inhale_open(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         play_sound(SE_HAND_CHARGE, -1);
-        sprite_set_action(obj, TRUNKLE_INHALES, 0, 0);
+        PLAY(obj, TRUNKLE_INHALES);
         obj->timer = 16;
         obj->targetX = 50;
         obj->targetZ = 0;
@@ -940,13 +940,13 @@ void trunkle_shoot_aim(struct Actor *obj)
         switch (obj->u.dx)
         {
         case TRUNKLE_AT_MARIO:
-            sprite_set_action(obj, TRUNKLE_WHIRLS_FOR_MARIO, 0, 0);
+            PLAY(obj, TRUNKLE_WHIRLS_FOR_MARIO);
             break;
         case TRUNKLE_AT_LUIGI:
-            sprite_set_action(obj, TRUNKLE_WHIRLS_FOR_LUIGI, 0, 0);
+            PLAY(obj, TRUNKLE_WHIRLS_FOR_LUIGI);
             break;
         default:
-            sprite_set_action(obj, TRUNKLE_WHIRLS_FOR_BOTH, 0, 0);
+            PLAY(obj, TRUNKLE_WHIRLS_FOR_BOTH);
             break;
         }
         obj->targetX = obj->work.shoot.loops;

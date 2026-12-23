@@ -57,13 +57,13 @@ static inline void knocked_shot_fall(struct Actor *obj)
         actor_release(obj);
 }
 
-#define KNOCK_BACK_SHOT(obj, fall)        \
-    {                                     \
-        (obj)->u.dx = -(obj)->u.dx / 2;   \
-        (obj)->dy = 0;                    \
-        (obj)->dh = 0;                    \
-        (obj)->state = fall;              \
-        sprite_set_action(obj, -1, 0, 0); \
+#define KNOCK_BACK_SHOT(obj, fall)      \
+    {                                   \
+        (obj)->u.dx = -(obj)->u.dx / 2; \
+        (obj)->dy = 0;                  \
+        (obj)->dh = 0;                  \
+        (obj)->state = fall;            \
+        PLAY(obj, REST_ACTION);         \
     }
 
 /* A hammer breaks the shot. Returns what hammer_contact_check does. */
@@ -109,7 +109,7 @@ static inline void shot_drop(struct Actor *obj)
         if (owner->part->hp != 0)                   \
         {                                           \
             owner->state = endState;                \
-            sprite_set_action(owner, action, 0, 0); \
+            PLAY(owner, action);                    \
         }                                           \
         else                                        \
         {                                           \
@@ -181,7 +181,7 @@ static inline void shot_drop(struct Actor *obj)
             owner->state = endState;                                                           \
             owner->onEnd = actor_end_attack;                                                   \
             owner->attack = (obj)->attack;                                                     \
-            sprite_set_action(owner, action, 0, 0);                                            \
+            PLAY(owner, action);                                                               \
             (obj)->attack = NULL;                                                              \
             actor_release(obj);                                                                \
         }                                                                                      \

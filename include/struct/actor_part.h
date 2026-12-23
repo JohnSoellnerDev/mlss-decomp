@@ -28,7 +28,7 @@ struct ActorPartBattleFlags
     u8 goingDown : 1; /* defeated, on its way out */
     u8 staysUp : 1; /* a hit that would defeat it doesn't stop it yet */
     u8 locked : 1; /* taking part in a Bros action */
-    u8 bit3 : 1;
+    u8 tossed : 1; /* the hit it gets now throws it into the air */
     u8 unused4 : 4;
 } __attribute__((packed));
 

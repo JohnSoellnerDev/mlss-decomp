@@ -238,7 +238,7 @@ u32 cmd_own_set_flag(struct BattleScript *script, void *unused, s32 *args)
             struct Actor *actor = own_slot_actor(slot);
             u32 hold = actor->sprite->flags.hold;
 
-            sprite_set_action(actor, actor->sprite->anim, 0, 0);
+            PLAY(actor, actor->sprite->anim);
             actor->sprite->flags.hold = hold;
         }
         else
@@ -319,7 +319,7 @@ u32 cmd_slot_set_flag(void *unused0, void *unused1, s32 *args)
             struct Actor *actor = slot_actor(args[1]);
             u32 hold = actor->sprite->flags.hold;
 
-            sprite_set_action(actor, actor->sprite->anim, 0, 0);
+            PLAY(actor, actor->sprite->anim);
             actor->sprite->flags.hold = hold;
         }
         else
@@ -496,7 +496,7 @@ u32 cmd_own_play_sprite_anim(struct BattleScript *script, struct ScriptThread *t
     slot_save_anim(script, slot);
     sprite = own_slot_actor(slot)->sprite;
     speed = sprite != NULL ? sprite->animSpeed : 0x10;
-    sprite_set_action(own_slot_actor(slot), cmd->action, cmd->sprite, 0);
+    PLAY_SPRITE(own_slot_actor(slot), cmd->action, cmd->sprite);
     slot_set_flip(script, slot, cmd->flip);
     sprite = own_slot_actor(slot)->sprite;
     sprite->animSpeed = speed;
@@ -517,7 +517,7 @@ u32 cmd_own_show_sprite_anim(struct BattleScript *script, void *unused, struct O
         speed = sprite->animSpeed;
     else
         speed = 0x10;
-    sprite_set_action(own_slot_actor(slot), cmd->action, cmd->sprite, 0);
+    PLAY_SPRITE(own_slot_actor(slot), cmd->action, cmd->sprite);
     slot_set_frame(script, slot, cmd->frame);
     slot_set_flip(script, slot, cmd->flip);
     sprite = own_slot_actor(slot)->sprite;
@@ -532,7 +532,7 @@ u32 cmd_own_play_anim(struct BattleScript *script, struct ScriptThread *thread, 
     struct Sprite *sprite;
 
     slot_save_anim(script, slot);
-    sprite_set_action(own_slot_actor(slot), cmd->action, 0, 0);
+    PLAY(own_slot_actor(slot), cmd->action);
     slot_set_flip(script, slot, cmd->flip);
     sprite = own_slot_actor(slot)->sprite;
     sprite->flags.hold = 0;
@@ -547,7 +547,7 @@ u32 cmd_own_show_anim(struct BattleScript *script, void *unused, struct OwnShowC
     slot_save_anim(script, slot);
     if (cmd->action == ACTION_KEEP)
         cmd->action = sprite != NULL ? sprite->anim : 0;
-    sprite_set_action(own_slot_actor(slot), cmd->action, 0, 0);
+    PLAY(own_slot_actor(slot), cmd->action);
     slot_set_frame(script, slot, cmd->frame);
     slot_set_flip(script, slot, cmd->flip);
     if (sprite != NULL)
@@ -571,7 +571,7 @@ u32 cmd_slot_play_sprite_anim(struct BattleScript *script, struct BattleThread *
     slot_save_anim(script, cmd->slot);
     sprite = slot_actor(cmd->slot)->sprite;
     speed = sprite != NULL ? sprite->animSpeed : 0x10;
-    sprite_set_action(slot_actor(cmd->slot), cmd->action, cmd->sprite, 0);
+    PLAY_SPRITE(slot_actor(cmd->slot), cmd->action, cmd->sprite);
     slot_set_flip(script, cmd->slot, cmd->flip);
     sprite = slot_actor(cmd->slot)->sprite;
     sprite->animSpeed = speed;
@@ -590,7 +590,7 @@ u32 cmd_slot_show_sprite_anim(struct BattleScript *script, void *unused, struct 
         speed = sprite->animSpeed;
     else
         speed = 0x10;
-    sprite_set_action(slot_actor(cmd->slot), cmd->action, cmd->sprite, 0);
+    PLAY_SPRITE(slot_actor(cmd->slot), cmd->action, cmd->sprite);
     slot_set_frame(script, cmd->slot, cmd->frame);
     slot_set_flip(script, cmd->slot, cmd->flip);
     sprite = slot_actor(cmd->slot)->sprite;
@@ -610,7 +610,7 @@ u32 cmd_slot_play_anim(struct BattleScript *script, struct BattleThread *thread,
     }
     thread = &script->state->slots[cmd->slot];
     slot_save_anim(script, cmd->slot);
-    sprite_set_action(slot_actor(cmd->slot), cmd->action, 0, 0);
+    PLAY(slot_actor(cmd->slot), cmd->action);
     slot_set_flip(script, cmd->slot, cmd->flip);
     sprite = slot_actor(cmd->slot)->sprite;
     sprite->flags.hold = 0;
@@ -620,7 +620,7 @@ u32 cmd_slot_play_anim(struct BattleScript *script, struct BattleThread *thread,
 u32 cmd_slot_show_anim(struct BattleScript *script, void *unused, struct SlotShowCmd *cmd)
 {
     slot_save_anim(script, cmd->slot);
-    sprite_set_action(slot_actor(cmd->slot), cmd->action, 0, 0);
+    PLAY(slot_actor(cmd->slot), cmd->action);
     slot_set_frame(script, cmd->slot, cmd->frame);
     slot_set_flip(script, cmd->slot, cmd->flip);
     slot_actor(cmd->slot)->sprite->flags.hold = 1;

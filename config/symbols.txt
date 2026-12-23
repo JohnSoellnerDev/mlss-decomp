@@ -2603,8 +2603,8 @@
 08095CA4 shell_contact_jump thumb
 08095D18 shell_contact_hurt thumb
 08095D58 shell_withdraw thumb
-08095D84 shell_spin thumb
-08095DBC shell_spin_wait thumb
+08095D84 shell_lie thumb
+08095DBC shell_lie_wait thumb
 08095DC0 item_use_start thumb
 08095E54 item_use_bros_go_home thumb
 0809603C item_use_get_ready thumb

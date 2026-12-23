@@ -70,12 +70,12 @@ void carry_shell_jump_mario_rise(struct Actor *self)
 
 void carry_shell_jump_luigi_fall(struct Actor *self)
 {
-    DODGE_FALL(self, ACTOR_PLAY_ONCE, SPRITE_LUIGI, carry_shell_jump_luigi_land);
+    DODGE_FALL(self, PLAY_SPRITE_ONCE, SPRITE_LUIGI, carry_shell_jump_luigi_land);
 }
 
 void carry_shell_jump_mario_fall(struct Actor *self)
 {
-    DODGE_FALL(self, ACTOR_PLAY_ONCE, SPRITE_MARIO, carry_shell_jump_mario_land);
+    DODGE_FALL(self, PLAY_SPRITE_ONCE, SPRITE_MARIO, carry_shell_jump_mario_land);
 }
 
 void carry_shell_jump_luigi_land(struct Actor *self)
@@ -144,12 +144,12 @@ void carry_shell_heavy_mario_rise(struct Actor *self)
 
 void carry_shell_heavy_luigi_fall(struct Actor *self)
 {
-    DODGE_FALL(self, ACTOR_PLAY_ONCE, SPRITE_LUIGI, carry_shell_heavy_luigi_land);
+    DODGE_FALL(self, PLAY_SPRITE_ONCE, SPRITE_LUIGI, carry_shell_heavy_luigi_land);
 }
 
 void carry_shell_heavy_mario_fall(struct Actor *self)
 {
-    DODGE_FALL(self, ACTOR_PLAY_ONCE, SPRITE_MARIO, carry_shell_heavy_mario_land);
+    DODGE_FALL(self, PLAY_SPRITE_ONCE, SPRITE_MARIO, carry_shell_heavy_mario_land);
 }
 
 void carry_shell_heavy_luigi_land(struct Actor *self)
@@ -218,12 +218,12 @@ void carry_shell_light_mario_rise(struct Actor *self)
 
 void carry_shell_light_luigi_fall(struct Actor *self)
 {
-    DODGE_FALL(self, ACTOR_PLAY_ONCE, SPRITE_LUIGI, carry_shell_light_luigi_land);
+    DODGE_FALL(self, PLAY_SPRITE_ONCE, SPRITE_LUIGI, carry_shell_light_luigi_land);
 }
 
 void carry_shell_light_mario_fall(struct Actor *self)
 {
-    DODGE_FALL(self, ACTOR_PLAY_ONCE, SPRITE_MARIO, carry_shell_light_mario_land);
+    DODGE_FALL(self, PLAY_SPRITE_ONCE, SPRITE_MARIO, carry_shell_light_mario_land);
 }
 
 void carry_shell_light_luigi_land(struct Actor *self)

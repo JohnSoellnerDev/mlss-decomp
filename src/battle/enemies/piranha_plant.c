@@ -77,11 +77,11 @@ void piranha_plant_spit_inhale(struct Actor *obj)
         switch (obj->work.aim.hero & 1)
         {
         case PARTY_MARIO:
-            sprite_set_action(obj, PIRANHA_PLANT_GAPES_AT_MARIO, 0, 0);
+            PLAY(obj, PIRANHA_PLANT_GAPES_AT_MARIO);
             obj->timer = 4;
             break;
         case PARTY_LUIGI:
-            sprite_set_action(obj, PIRANHA_PLANT_GAPES_AT_LUIGI, 0, 0);
+            PLAY(obj, PIRANHA_PLANT_GAPES_AT_LUIGI);
             obj->timer = 4;
             break;
         }
@@ -99,9 +99,9 @@ void piranha_plant_spit_shoot(struct Actor *obj)
         effect_spawn_at(EFFECT_PIRANHA_PLANT_SPITS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
                         TO_PIXELS(obj->baseZ), obj);
         if (obj->work.aim.hero == PARTY_MARIO)
-            sprite_set_action(obj, PIRANHA_PLANT_SPITS_AT_MARIO, 0, 0);
+            PLAY(obj, PIRANHA_PLANT_SPITS_AT_MARIO);
         else
-            sprite_set_action(obj, PIRANHA_PLANT_SPITS_AT_LUIGI, 0, 0);
+            PLAY(obj, PIRANHA_PLANT_SPITS_AT_LUIGI);
         if (obj->work.aim.variant == PIRANHA_FIRE)
             shot = actor_spawn(obj->part, SPRITE_PIRANHA_FIRE_BALL, TO_PIXELS(obj->baseX) - 0x11,
                                TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ) + 0x13,
@@ -162,7 +162,7 @@ void piranha_plant_sow_spit(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, PIRANHA_PLANT_SPITS_SEED, 0, 0);
+        PLAY(obj, PIRANHA_PLANT_SPITS_SEED);
         effect_spawn_at(EFFECT_PIRANHA_PLANT_SPITS_SEED, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
                         TO_PIXELS(obj->baseZ), obj);
         seed = actor_spawn(obj->part, SPRITE_PIRANHA_SEED, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
@@ -218,7 +218,7 @@ void piranha_plant_sow_grow(struct Actor *obj)
                         TO_PIXELS(obj->baseZ), obj);
         sprout = actor_spawn(obj->part, SPRITE_PIRANHA_PLANT, obj->work.place.x, obj->work.place.y,
                              obj->baseZ, obj->sprite->oam.flipX, 1);
-        sprite_set_action(sprout, PIRANHA_PLANT_SPROUT, 0, 0);
+        PLAY(sprout, PIRANHA_PLANT_SPROUT);
         obj->child = sprout;
         obj_child_flags(obj, sprout, 1);
         sprout->onEnd = actor_end_attack;
@@ -253,7 +253,7 @@ void piranha_plant_sow_wait(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, PIRANHA_PLANT_STANDS, 0, 0);
+        PLAY(obj, PIRANHA_PLANT_STANDS);
         obj->state = piranha_plant_sow_grow;
     }
 }
@@ -276,7 +276,7 @@ void piranha_plant_spit_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, PIRANHA_PLANT_STANDS, 0, 0);
+        PLAY(obj, PIRANHA_PLANT_STANDS);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -286,9 +286,9 @@ void piranha_plant_spit_aim(struct Actor *obj)
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         if ((obj->work.aim.hero & 1) == PARTY_MARIO)
-            sprite_set_action(obj, PIRANHA_PLANT_LUNGES_AT_MARIO, 0, 0);
+            PLAY(obj, PIRANHA_PLANT_LUNGES_AT_MARIO);
         else
-            sprite_set_action(obj, PIRANHA_PLANT_LUNGES_AT_LUIGI, 0, 0);
+            PLAY(obj, PIRANHA_PLANT_LUNGES_AT_LUIGI);
         obj->state = piranha_plant_spit_shoot;
     }
 }
@@ -363,7 +363,7 @@ void piranha_plant_sow_start(struct Actor *obj)
     }
     else if (is_unpacking() == 0)
     {
-        sprite_set_action(obj, PIRANHA_PLANT_FETCHES_SEED, 0, 0);
+        PLAY(obj, PIRANHA_PLANT_FETCHES_SEED);
         obj->state = piranha_plant_sow_spit;
     }
 }
@@ -377,10 +377,10 @@ void piranha_plant_spit_start(struct Actor *obj)
         switch (obj->work.aim.hero & 1)
         {
         case PARTY_MARIO:
-            sprite_set_action(obj, PIRANHA_PLANT_AIMS_AT_MARIO, 0, 0);
+            PLAY(obj, PIRANHA_PLANT_AIMS_AT_MARIO);
             break;
         case PARTY_LUIGI:
-            sprite_set_action(obj, PIRANHA_PLANT_AIMS_AT_LUIGI, 0, 0);
+            PLAY(obj, PIRANHA_PLANT_AIMS_AT_LUIGI);
             break;
         }
         obj->state = piranha_plant_spit_inhale;

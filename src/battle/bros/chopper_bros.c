@@ -270,7 +270,7 @@ void chopper_bros_fly(struct Actor *self)
 
     if (step_reached(mario, PATH_END) && ACTOR_ACTIVE(mario))
     {
-        ACTOR_PLAY_ONCE(mario, MARIO_CHOPPER_RISE_LOW, SPRITE_MARIO_CHOPPER);
+        PLAY_SPRITE_ONCE(mario, MARIO_CHOPPER_RISE_LOW, SPRITE_MARIO_CHOPPER);
     }
 
     if (!mario->flags.arrived)
@@ -467,7 +467,7 @@ void chopper_bros_rise(struct Actor *self)
 
     if (step_reached(mario, slowStart) && ACTOR_ACTIVE(mario))
     {
-        ACTOR_PLAY_LOOP(mario, MARIO_CHOPPER_RISE, SPRITE_MARIO_CHOPPER);
+        PLAY_SPRITE_LOOP(mario, MARIO_CHOPPER_RISE, SPRITE_MARIO_CHOPPER);
     }
     if (!mario->flags.arrived)
         return;
@@ -1021,7 +1021,7 @@ void chopper_adv_target_launch(struct Actor *self)
         owner = self;
         play_sound(SE_LAUNCH, -1);
 
-        self->part->battleFlags.bit3 = 1;
+        self->part->battleFlags.tossed = 1;
         HIT_TARGET(mario, self,
                    HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(5) | HIT_PIERCES |
                        HIT_POPUP_ON_GROUND);
@@ -1399,7 +1399,7 @@ void chopper_adv_hammer_again(struct Actor *self)
 
     if (step_reached(mario, pressStart) && ACTOR_ACTIVE(mario))
     {
-        ACTOR_PLAY_LOOP(mario, HAMMER_POSE_UP, SPRITE_MARIO_DODGE_HAMMER);
+        PLAY_SPRITE_LOOP(mario, HAMMER_POSE_UP, SPRITE_MARIO_DODGE_HAMMER);
     }
 
     if (!mario->flags.arrived)

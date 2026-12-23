@@ -91,7 +91,7 @@ void malibut_bubble_blow(struct Actor *obj)
         }
         shot->drawGroup = obj->drawGroup;
         shot->timer = 0;
-        sprite_set_action(shot, MALIBUT_BUBBLE_GROWS, 0, 0);
+        PLAY(shot, MALIBUT_BUBBLE_GROWS);
         shot->u.dx = 1; /* still grows */
         shot->targetX = obj->target->part->homeX - shot->baseX;
         shot->targetY = obj->target->part->homeY - shot->baseY;
@@ -110,7 +110,7 @@ void malibut_bubble_fly(struct Actor *obj)
 
     if (obj->sprite->flags.animDone && obj->u.dx != 0)
     {
-        sprite_set_action(obj, MALIBUT_BUBBLE_FLIES, 0, 0);
+        PLAY(obj, MALIBUT_BUBBLE_FLIES);
         obj->u.dx = 0;
     }
     if (obj->work.bubble.big == 0)
@@ -129,7 +129,7 @@ void malibut_toss_throw(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, MALIBUT_THROWS_PILLOW, 0, 0);
+        PLAY(obj, MALIBUT_THROWS_PILLOW);
         shot = actor_spawn(obj->part, SPRITE_MALIBUT_PILLOW, TO_PIXELS(obj->baseX) - 9, TO_PIXELS(obj->baseY),
                            TO_PIXELS(obj->baseZ) + 0xF, obj->sprite->oam.flipX, 1);
         obj->child = shot;
@@ -164,7 +164,7 @@ s32 malibut_pillow_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 f
 
     if (result != CONTACT_PARRIED)
         return result;
-    sprite_set_action(obj, PILLOW_UPSIDE_DOWN, 0, 0);
+    PLAY(obj, PILLOW_UPSIDE_DOWN);
     obj->state = malibut_pillow_knocked_away;
     return CONTACT_PARRIED;
 }
@@ -173,7 +173,7 @@ void malibut_toss_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, MALIBUT_SLEEPS, 0, 0);
+        PLAY(obj, MALIBUT_SLEEPS);
         obj->state = NULL;
     }
 }
@@ -202,7 +202,7 @@ void malibut_bubble_recover(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, MALIBUT_SLEEPS, 0, 0);
+        PLAY(obj, MALIBUT_SLEEPS);
         obj->state = malibut_bubble_end;
     }
 }
@@ -251,7 +251,7 @@ void malibut_pillow_knocked_away(struct Actor *obj)
 
 void malibut_toss_start(struct Actor *obj)
 {
-    sprite_set_action(obj, MALIBUT_SWINGS_PILLOW, 0, 0);
+    PLAY(obj, MALIBUT_SWINGS_PILLOW);
     obj->state = malibut_toss_throw;
 }
 
@@ -287,7 +287,7 @@ void malibut_bubble_end(struct Actor *obj)
 
 void malibut_bubble_ready(struct Actor *obj)
 {
-    sprite_set_action(obj, MALIBUT_RAISES_FIN, 0, 0);
+    PLAY(obj, MALIBUT_RAISES_FIN);
     obj->state = malibut_bubble_blow;
 }
 
@@ -320,7 +320,7 @@ void malibut_bubble_breathe_out(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, MALIBUT_RAISES_FIN, 0, 0);
+        PLAY(obj, MALIBUT_RAISES_FIN);
         obj->state = malibut_bubble_blow;
     }
 }

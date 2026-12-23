@@ -83,17 +83,17 @@ void hermie_slam_wait(struct Actor *obj)
         if (obj->work.turn.action != 0)
         {
             if (obj->work.turn.side == CLAW_FAR)
-                sprite_set_action(obj, HERMIE_FAR_CLAW_DRAWS_BACK, 0, 0);
+                PLAY(obj, HERMIE_FAR_CLAW_DRAWS_BACK);
             else
-                sprite_set_action(obj, HERMIE_NEAR_CLAW_DRAWS_BACK, 0, 0);
+                PLAY(obj, HERMIE_NEAR_CLAW_DRAWS_BACK);
             obj->state = hermie_slam_switch;
         }
         else
         {
             if (obj->work.turn.side == CLAW_FAR)
-                sprite_set_action(obj, HERMIE_FAR_CLAW_WINDS_UP, 0, 0);
+                PLAY(obj, HERMIE_FAR_CLAW_WINDS_UP);
             else
-                sprite_set_action(obj, HERMIE_NEAR_CLAW_WINDS_UP, 0, 0);
+                PLAY(obj, HERMIE_NEAR_CLAW_WINDS_UP);
             obj->timer = 3;
             obj->state = hermie_slam_strike;
         }
@@ -110,12 +110,12 @@ void hermie_slam_strike(struct Actor *obj)
         obj->work.turn.time = 0;
         if (obj->work.turn.side == CLAW_FAR)
         {
-            sprite_set_action(obj, HERMIE_FAR_CLAW_STRIKES, 0, 0);
+            PLAY(obj, HERMIE_FAR_CLAW_STRIKES);
             hitbox = HITBOX_HERMIE_FAR_CLAW_STRIKES;
         }
         else
         {
-            sprite_set_action(obj, HERMIE_NEAR_CLAW_STRIKES, 0, 0);
+            PLAY(obj, HERMIE_NEAR_CLAW_STRIKES);
             hitbox = HITBOX_HERMIE_NEAR_CLAW_STRIKES;
         }
         gEffectFollower = actor_spawn_hitbox(obj, hitbox);
@@ -138,12 +138,12 @@ void hermie_spit_shoot(struct Actor *obj)
         if (!(gWorld->slots[SLOT_LUIGI]->body.mode.side == SIDE_HERO ||
               marioPart->body.mode.side == SIDE_HERO))
         {
-            sprite_set_action(obj, HERMIE_STANDS, 0, 0);
+            PLAY(obj, HERMIE_STANDS);
             obj->state = NULL;
         }
         else
         {
-            sprite_set_action(obj, HERMIE_SPITS, 0, 0);
+            PLAY(obj, HERMIE_SPITS);
             effect_spawn_at(EFFECT_HERMIE_SPITS, BASE_PX(obj), obj);
             shot =
                 actor_spawn(obj->part, SPRITE_HERMIE_SHOT, TO_PIXELS(obj->baseX) - 26,
@@ -160,7 +160,7 @@ void hermie_spit_shoot(struct Actor *obj)
             shot->handlers[CONTACT_HAMMER] = hermie_shot_hit_by_hammer;
             shot->state = hermie_shot_aim;
             shot->work.bob.speed = obj->work.spit.speed;
-            sprite_set_action(shot, HERMIE_SHOT_APPEARS, 0, 0);
+            PLAY(shot, HERMIE_SHOT_APPEARS);
             shot->dh = 0;
             play_sound(SE_HEAVY_BLOW, -1);
             obj->state = hermie_spit_next;
@@ -222,7 +222,7 @@ void hermie_shot_fly(struct Actor *obj)
     if (obj->sprite->flags.animDone && obj->dh == 0)
     {
         obj->dh++;
-        sprite_set_action(obj, HERMIE_SHOT_FLIES, 0, 0);
+        PLAY(obj, HERMIE_SHOT_FLIES);
     }
     if (TO_PIXELS(obj->posX) <= -0x20)
         actor_release(obj);
@@ -245,7 +245,7 @@ void hermie_spit_next(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, HERMIE_STANDS, 0, 0);
+        PLAY(obj, HERMIE_STANDS);
         if (--obj->work.spit.shots <= 0)
         {
             obj->state = NULL;
@@ -292,12 +292,12 @@ void hermie_slam_follow_through(struct Actor *obj)
         obj->sprite->animSpeed = 0x10;
         if (obj->work.turn.side == CLAW_FAR)
         {
-            sprite_set_action(obj, HERMIE_FAR_CLAW_SNAPS, 0, 0);
+            PLAY(obj, HERMIE_FAR_CLAW_SNAPS);
             hitbox = HITBOX_HERMIE_FAR_CLAW_SNAPS;
         }
         else
         {
-            sprite_set_action(obj, HERMIE_NEAR_CLAW_SNAPS, 0, 0);
+            PLAY(obj, HERMIE_NEAR_CLAW_SNAPS);
             hitbox = HITBOX_HERMIE_NEAR_CLAW_SNAPS;
         }
         gEffectFollower = actor_spawn_hitbox(obj, hitbox);
@@ -316,9 +316,9 @@ void hermie_slam_switch(struct Actor *obj)
         obj->work.turn.time = 0;
         obj->work.turn.action = 0;
         if (obj->work.turn.side == CLAW_FAR)
-            sprite_set_action(obj, HERMIE_FAR_CLAW_REACHES_OUT, 0, 0);
+            PLAY(obj, HERMIE_FAR_CLAW_REACHES_OUT);
         else
-            sprite_set_action(obj, HERMIE_NEAR_CLAW_REACHES_OUT, 0, 0);
+            PLAY(obj, HERMIE_NEAR_CLAW_REACHES_OUT);
         obj->state = hermie_slam_raise;
     }
 }
@@ -328,9 +328,9 @@ void hermie_slam_raise(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         if (obj->work.turn.side == CLAW_FAR)
-            sprite_set_action(obj, HERMIE_FAR_CLAW_OPENS, 0, 0);
+            PLAY(obj, HERMIE_FAR_CLAW_OPENS);
         else
-            sprite_set_action(obj, HERMIE_NEAR_CLAW_OPENS, 0, 0);
+            PLAY(obj, HERMIE_NEAR_CLAW_OPENS);
         obj->timer = obj->work.turn.time;
         play_sound(SE_SOFT_LANDING, -1);
         obj->state = hermie_slam_wait;
@@ -384,14 +384,14 @@ void hermie_spit_wait(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        sprite_set_action(obj, HERMIE_STRETCHES_UP, 0, 0);
+        PLAY(obj, HERMIE_STRETCHES_UP);
         obj->state = hermie_spit_shoot;
     }
 }
 
 void hermie_spit_start(struct Actor *obj)
 {
-    sprite_set_action(obj, HERMIE_STANDS_STILL, 0, 0);
+    PLAY(obj, HERMIE_STANDS_STILL);
     effect_spawn_at(EFFECT_HERMIE_SPIT_START, BASE_PX(obj), obj);
     obj->state = hermie_spit_open;
 }
@@ -400,7 +400,7 @@ void hermie_slam_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, HERMIE_STANDS, 0, 0);
+        PLAY(obj, HERMIE_STANDS);
         obj->sprite->animSpeed = 0x10;
         obj->state = NULL;
     }
@@ -409,9 +409,9 @@ void hermie_slam_end(struct Actor *obj)
 void hermie_slam_start(struct Actor *obj)
 {
     if (obj->work.turn.side == CLAW_FAR)
-        sprite_set_action(obj, HERMIE_FAR_CLAW_REACHES_OUT, 0, 0);
+        PLAY(obj, HERMIE_FAR_CLAW_REACHES_OUT);
     else
-        sprite_set_action(obj, HERMIE_NEAR_CLAW_REACHES_OUT, 0, 0);
+        PLAY(obj, HERMIE_NEAR_CLAW_REACHES_OUT);
     obj->state = hermie_slam_raise;
 }
 
@@ -419,7 +419,7 @@ void hermie_spit_open(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, HERMIE_STRETCHES_UP, 0, 0);
+        PLAY(obj, HERMIE_STRETCHES_UP);
         obj->state = hermie_spit_shoot;
     }
 }

@@ -55,7 +55,7 @@ void spiny_roll_run(struct Actor *obj)
         span = quarterDist * 8 + (obj->u.dx = 0x200);
         obj->dy = DIV((span >> 1) - 0x40000, span);
         obj->onHit = spiny_roll_bounce_back;
-        sprite_set_action(obj, SPINY_ROLLS, 0, 0);
+        PLAY(obj, SPINY_ROLLS);
         obj->state = spiny_roll_running;
     }
 }
@@ -87,7 +87,7 @@ void spiny_charge_run(struct Actor *obj)
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = spiny_charge_touch;
         MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ, 0x200);
-        sprite_set_action(obj, SPINY_CHARGES, 0, 0);
+        PLAY(obj, SPINY_CHARGES);
         play_sound(SE_ENEMY_RUN, -1);
         obj->timer = 2;
         obj->state = spiny_charge_back_off;
@@ -102,7 +102,7 @@ void spiny_charge_back_off(struct Actor *obj)
         sound_stop_song(SE_ENEMY_RUN);
         MOVE_TO(obj, obj->target->part->homeX + PIXELS(52), obj->target->part->homeY,
                 obj->target->part->homeZ, 0x600);
-        sprite_set_action(obj, SPINY_WALKS, 0, 0);
+        PLAY(obj, SPINY_WALKS);
         obj->state = spiny_charge_end;
     }
 }
@@ -127,7 +127,7 @@ void spiny_roll_go_home(struct Actor *obj)
     {
         contact_list_remove(obj);
         MOVE_HOME(obj, 0x600);
-        sprite_set_action(obj, SPINY_WALKS, 0, 0);
+        PLAY(obj, SPINY_WALKS);
         obj->state = spiny_roll_end;
     }
 }
@@ -189,7 +189,7 @@ void spiny_roll_approach(struct Actor *obj)
     MOVE_TO(obj, obj->target->part->homeX + PIXELS(32), obj->target->part->homeY, obj->target->part->homeZ,
             0x400);
     play_sound(SE_ENEMY_RUN, -1);
-    sprite_set_action(obj, SPINY_WALKS, 0, 0);
+    PLAY(obj, SPINY_WALKS);
     obj->state = spiny_roll_stop;
 }
 
@@ -197,7 +197,7 @@ void spiny_charge_aim(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, SPINY_RUNS_ON_THE_SPOT, 0, 0);
+        PLAY(obj, SPINY_RUNS_ON_THE_SPOT);
         obj->timer = 0x20;
         obj->state = spiny_charge_get_set;
     }
@@ -217,7 +217,7 @@ void spiny_charge_get_set(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        sprite_set_action(obj, SPINY_GETS_SET, 0, 0);
+        PLAY(obj, SPINY_GETS_SET);
         obj->state = spiny_charge_run;
     }
 }
@@ -226,7 +226,7 @@ void spiny_roll_curl_up(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, SPINY_SPINS, 0, 0);
+        PLAY(obj, SPINY_SPINS);
         play_sound(SE_LIFT_OFF, -1);
         obj->timer = 0x20;
         obj->state = spiny_roll_run;

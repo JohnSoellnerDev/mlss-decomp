@@ -686,7 +686,7 @@ void bonus_cursor_slide_in(struct TaskNode *owner)
         stopX = PIXELS(battle_map_camera_x(gWorld->battleMap)) + PIXELS(208);
         lakitu->posX = stopX;
         cursor->posX = stopX;
-        sprite_set_action(cursor, LEVEL_UP_CURSOR_TURNS, 0, 0);
+        PLAY(cursor, LEVEL_UP_CURSOR_TURNS);
         gWorld->commandCursor = 0;
         owner->fn = bonus_cursor_ready;
     }
@@ -740,16 +740,16 @@ void bonus_choose_stat(struct TaskNode *owner)
         cursor_place(x, y, z, LEVEL_UP_CURSOR_POINTS, SPRITE_BATTLE_ICONS);
     }
     if (gSys.keys[1].pressed & DPAD_UP)
-        sprite_set_action(lakitu, LAKITU_PULL_UP, 0, 0);
+        PLAY(lakitu, LAKITU_PULL_UP);
     else if (gSys.keys[1].pressed & DPAD_DOWN)
-        sprite_set_action(lakitu, LAKITU_LET_DOWN, 0, 0);
+        PLAY(lakitu, LAKITU_LET_DOWN);
     else if (gSys.keys[1].released & (DPAD_UP | DPAD_DOWN))
-        sprite_set_action(lakitu, LAKITU_WAIT, 0, 0);
+        PLAY(lakitu, LAKITU_WAIT);
     if (gSys.keys[1].pressed & A_BUTTON)
     {
         if (lakitu->sprite->anim != LAKITU_WAIT)
-            sprite_set_action(lakitu, LAKITU_WAIT, 0, 0);
-        sprite_set_action(cursor, LEVEL_UP_CURSOR_GRABS, 0, 0);
+            PLAY(lakitu, LAKITU_WAIT);
+        PLAY(cursor, LEVEL_UP_CURSOR_GRABS);
         play_sound(SE_MENU_CONFIRM, -1);
         owner->fn = bonus_roulette_start;
     }
@@ -932,7 +932,7 @@ void bonus_roulette_start(struct TaskNode *owner)
 
         bonus_digits_roll(gWorkBuf->bonusDigits, hero->level, gWorkBuf->after.list, gWorkBuf->gains.list,
                           gWorld->commandCursor, index);
-        sprite_set_action(cursor, LEVEL_UP_CURSOR_WAITS, 0, 0);
+        PLAY(cursor, LEVEL_UP_CURSOR_WAITS);
         owner->timer = 0;
         owner->fn = bonus_roulette_run;
         play_sound(SE_BONUS_ROULETTE, -1);
@@ -987,7 +987,7 @@ void bonus_roulette_run(struct TaskNode *owner)
     }
     else if (gSys.keys[1].pressed & B_BUTTON)
     {
-        sprite_set_action(cursor, LEVEL_UP_CURSOR_GRABS, 0, 0xB);
+        PLAY_SPRITE_FROM(cursor, LEVEL_UP_CURSOR_GRABS, SAME_SPRITE, 0xB);
         cursor->sprite->animSpeed = 0xF0;
         play_sound(SE_MENU_BACK, -1);
         owner->fn = bonus_cursor_ready;
@@ -1240,7 +1240,7 @@ void level_up_ring_start(struct TaskNode *owner)
     x = battle_map_camera_x(gWorld->battleMap) + 0x78;
     y = battle_map_camera_y(gWorld->battleMap) + 0xA0;
     orbit = actor_spawn(NULL, SPRITE_LEVEL_UP, x, y, 0x50, 0, 1);
-    sprite_set_action(orbit, LEVEL_UP_STAR, 0, 0);
+    PLAY(orbit, LEVEL_UP_STAR);
     SPRITE_SET_PRIORITIES(orbit->sprite, 0);
     orbit->work.circle.radius = 0x30;
     orbit->posX += (gCosineTable[0] / 0x40) * orbit->work.circle.radius;

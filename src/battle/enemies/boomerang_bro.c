@@ -57,12 +57,12 @@ void boomerang_bro_throw_show_hero(struct Actor *obj)
     {
         if (obj->work.aim.hero == PARTY_MARIO)
         {
-            sprite_set_action(obj, BOOMERANG_BRO_AIMS_AT_MARIO, 0, 0);
+            PLAY(obj, BOOMERANG_BRO_AIMS_AT_MARIO);
             effect_spawn_at(EFFECT_BOOMERANG_BRO_AIMS_AT_MARIO, BASE_PX(obj), obj);
         }
         else
         {
-            sprite_set_action(obj, BOOMERANG_BRO_AIMS_AT_LUIGI, 0, 0);
+            PLAY(obj, BOOMERANG_BRO_AIMS_AT_LUIGI);
             effect_spawn_at(EFFECT_BOOMERANG_BRO_AIMS_AT_LUIGI, BASE_PX(obj), obj);
         }
         if (obj->work.aim.variant == THROW_STRAIGHT)
@@ -81,9 +81,9 @@ void boomerang_bro_throw_release(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         if (obj->work.aim.variant == THROW_STRAIGHT)
-            sprite_set_action(obj, BOOMERANG_BRO_THROWS_STRAIGHT, 0, 0);
+            PLAY(obj, BOOMERANG_BRO_THROWS_STRAIGHT);
         else
-            sprite_set_action(obj, BOOMERANG_BRO_THROWS_WIDE, 0, 0);
+            PLAY(obj, BOOMERANG_BRO_THROWS_WIDE);
         obj->sprite->flags.mode = ANIM_HOLD_LAST;
         obj->timer = 0;
         shot =
@@ -107,7 +107,7 @@ void boomerang_bro_throw_release(struct Actor *obj)
         }
         else
         {
-            sprite_set_action(shot, THROW_WIDE, 0, 0);
+            PLAY(shot, THROW_WIDE);
             shot->u.dx = TO_PIXELS(shot->baseX - PIXELS(64));
             shot->dy = TO_PIXELS(shot->baseY - obj->target->part->homeY);
             shot->targetX = shot->baseX;
@@ -280,21 +280,21 @@ void boomerang_bro_throw_wait(struct Actor *obj)
             if (obj->work.aim.variant == THROW_STRAIGHT)
             {
                 sound_stop_song(SE_ENEMY_THROW);
-                sprite_set_action(obj, BOOMERANG_BRO_CATCHES_STRAIGHT, 0, 0);
+                PLAY(obj, BOOMERANG_BRO_CATCHES_STRAIGHT);
             }
             else
             {
                 sound_stop_song(SE_ENEMY_THROW);
-                sprite_set_action(obj, BOOMERANG_BRO_CATCHES_WIDE, 0, 0);
+                PLAY(obj, BOOMERANG_BRO_CATCHES_WIDE);
             }
         }
         else if (obj->work.aim.variant == THROW_STRAIGHT)
         {
-            sprite_set_action(obj, BOOMERANG_BRO_CATCHES_STRAIGHT_2, 0, 0);
+            PLAY(obj, BOOMERANG_BRO_CATCHES_STRAIGHT_2);
         }
         else
         {
-            sprite_set_action(obj, BOOMERANG_BRO_CATCHES_WIDE_2, 0, 0);
+            PLAY(obj, BOOMERANG_BRO_CATCHES_WIDE_2);
         }
         obj->state = boomerang_bro_throw_catch;
     }
@@ -305,9 +305,9 @@ void boomerang_bro_throw_swing(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         if (obj->work.aim.variant == THROW_STRAIGHT)
-            sprite_set_action(obj, BOOMERANG_BRO_SWINGS_STRAIGHT, 0, 0);
+            PLAY(obj, BOOMERANG_BRO_SWINGS_STRAIGHT);
         else
-            sprite_set_action(obj, BOOMERANG_BRO_SWINGS_WIDE, 0, 0);
+            PLAY(obj, BOOMERANG_BRO_SWINGS_WIDE);
         obj->state = boomerang_bro_throw_release;
     }
 }
@@ -332,7 +332,7 @@ void boomerang_bro_throw_catch(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, BOOMERANG_BRO_STANDS, 0, 0);
+        PLAY(obj, BOOMERANG_BRO_STANDS);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -341,7 +341,7 @@ void boomerang_bro_throw_start(struct Actor *obj)
 {
     if (is_unpacking() == 0)
     {
-        sprite_set_action(obj, BOOMERANG_BRO_NODS, 0, 0);
+        PLAY(obj, BOOMERANG_BRO_NODS);
         obj->state = boomerang_bro_throw_show_hero;
     }
 }

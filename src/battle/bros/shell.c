@@ -8,6 +8,7 @@
 #include "battle/bros/hero_moves.h"
 #include "battle/bros/shell.h"
 #include "battle/damage.h"
+#include "battle/enemies/troopea.h"
 #include "effect/battle_effects.h"
 #include "math/mt19937.h"
 #include "struct/actor.h"
@@ -106,7 +107,7 @@ void shell_kick_at_enemy(struct Actor *self)
     else
         path_set_end(self, TO_PIXELS(self->baseX) + 100, TO_PIXELS(self->baseY), 0, -1);
     SHELL_SET_OFF(self)
-    sprite_set_action(self, 0xA, 0, 0);
+    PLAY(self, TROOPEA_SHELL_SPINS);
     self->sprite->oam.flipX = 0;
     self->vz = SHELL_DUST_FRAMES;
     self->state = shell_fly_to_enemy;
@@ -221,20 +222,20 @@ void shell_withdraw(struct Actor *self)
 {
     if (self->sprite->flags.animDone)
     {
-        sprite_set_action(self, 8, 0, 0);
-        self->state = shell_spin;
+        PLAY(self, TROOPEA_HIDES);
+        self->state = shell_lie;
     }
 }
 
-void shell_spin(struct Actor *self)
+void shell_lie(struct Actor *self)
 {
     if (self->sprite->flags.animDone)
     {
-        ACTOR_PLAY_LOOP(self, 9, 0);
-        self->state = shell_spin_wait;
+        PLAY_LOOP(self, TROOPEA_SHELL_LIES);
+        self->state = shell_lie_wait;
     }
 }
 
-void shell_spin_wait(struct Actor *self)
+void shell_lie_wait(struct Actor *self)
 {
 }

@@ -92,7 +92,7 @@ void unused_dash_end(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
-        sprite_set_action(obj, -1, -1, 0);
+        PLAY_SPRITE(obj, REST_ACTION, OWN_SPRITE);
         obj->state = NULL;
     }
 }
@@ -118,7 +118,7 @@ void piranha_bean_spit_release(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, PIRANHA_BEAN_SPITS_FIRE, 0, 0);
+        PLAY(obj, PIRANHA_BEAN_SPITS_FIRE);
         play_sound(SE_ENEMY_SHOOT, -1);
         effect_spawn_at(EFFECT_PIRANHA_BEAN_SPITS_FIRE, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
                         TO_PIXELS(obj->baseZ), obj);
@@ -148,7 +148,7 @@ void piranha_bean_boomerang_release(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, PIRANHA_BEAN_SPITS_BEANISH, 0, 0);
+        PLAY(obj, PIRANHA_BEAN_SPITS_BEANISH);
         play_sound(SE_LIFT_OFF, -1);
         effect_spawn_at(EFFECT_PIRANHA_BEAN_SPITS_BEANISH, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
                         TO_PIXELS(obj->baseZ), obj);
@@ -226,7 +226,7 @@ void bean_boomerang_return(struct Actor *shot)
     if (shot->posX <= shot->part->body.baseX + PIXELS(23))
     {
         play_sound(SE_TAKE_HOLD, -1);
-        sprite_set_action(&shot->part->body, PIRANHA_BEAN_SWALLOWS_BEANISH, 0, 0);
+        PLAY(&shot->part->body, PIRANHA_BEAN_SWALLOWS_BEANISH);
         shot->part->body.sprite->oam.flipX = 0;
         shot->part->body.state = piranha_bean_boomerang_catch;
         actor_release(shot);
@@ -246,7 +246,7 @@ void piranha_bean_boomerang_catch(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, PIRANHA_BEAN_STANDS, 0, 0);
+        PLAY(obj, PIRANHA_BEAN_STANDS);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -255,7 +255,7 @@ void piranha_bean_boomerang_wait(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, PIRANHA_BEAN_STANDS, 0, 0);
+        PLAY(obj, PIRANHA_BEAN_STANDS);
         obj->state = NULL;
     }
 }
@@ -264,7 +264,7 @@ void piranha_bean_spit_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, PIRANHA_BEAN_STANDS, 0, 0);
+        PLAY(obj, PIRANHA_BEAN_STANDS);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -287,7 +287,7 @@ void piranha_bean_boomerang_start(struct Actor *obj)
 {
     if (is_unpacking() == 0)
     {
-        sprite_set_action(obj, PIRANHA_BEAN_LOOKS_UP, 0, 0);
+        PLAY(obj, PIRANHA_BEAN_LOOKS_UP);
         obj->state = piranha_bean_boomerang_gape;
     }
 }
@@ -296,7 +296,7 @@ void piranha_bean_spit_start(struct Actor *obj)
 {
     if (is_unpacking() == 0)
     {
-        sprite_set_action(obj, PIRANHA_BEAN_OPENS_MOUTH, 0, 0);
+        PLAY(obj, PIRANHA_BEAN_OPENS_MOUTH);
         obj->state = piranha_bean_spit_aim;
     }
 }
@@ -305,7 +305,7 @@ void piranha_bean_boomerang_gape(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, PIRANHA_BEAN_GAPES, 0, 0);
+        PLAY(obj, PIRANHA_BEAN_GAPES);
         obj->timer = 0x3C;
         obj->state = piranha_bean_boomerang_gaping;
     }
@@ -315,7 +315,7 @@ void piranha_bean_spit_aim(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, PIRANHA_BEAN_HEATS_FIRE, 0, 0);
+        PLAY(obj, PIRANHA_BEAN_HEATS_FIRE);
         obj->timer = obj->work.args.delay;
         play_sound(SE_SEED, -1);
         obj->state = piranha_bean_spit_aiming;
@@ -326,7 +326,7 @@ void piranha_bean_boomerang_gaping(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        sprite_set_action(obj, PIRANHA_BEAN_FETCHES_BEANISH, 0, 0);
+        PLAY(obj, PIRANHA_BEAN_FETCHES_BEANISH);
         play_sound(SE_ITEM_CAUGHT, -1);
         obj->state = piranha_bean_boomerang_release;
     }
@@ -336,7 +336,7 @@ void piranha_bean_spit_aiming(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        sprite_set_action(obj, PIRANHA_BEAN_LUNGES, 0, 0);
+        PLAY(obj, PIRANHA_BEAN_LUNGES);
         obj->state = piranha_bean_spit_release;
     }
 }

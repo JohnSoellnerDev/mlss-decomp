@@ -44,7 +44,7 @@ enum ThrownHammerAction
     child->handlers[CONTACT_HAMMER] = hammer_hit_by_hammer;                                                  \
     pass_work(child, obj);                                                                                   \
     child->drawGroup = 0xFF;                                                                                 \
-    sprite_set_action(child, HAMMER_SPINS, 0, 0);                                                            \
+    PLAY(child, HAMMER_SPINS);                                                                               \
     child->ground = (obj)->target->part->homeZ;                                                              \
     target = (obj)->target->part;                                                                            \
     child->dhStep = jump_velocity(&child->u.dx, &child->dy, &child->dh,                                      \

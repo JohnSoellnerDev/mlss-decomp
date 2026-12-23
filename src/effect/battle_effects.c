@@ -249,7 +249,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
             attr = owner->sprite->anim;
             owner->returnSprite = 0;
             owner->returnAction = 0;
-            sprite_set_action(owner, cursor[1], cursor[0], 0);
+            PLAY_SPRITE(owner, cursor[1], cursor[0]);
             owner->returnSprite = tile;
             owner->returnAction = attr;
             owner->sprite->callback = (SpriteCallback)actor_end_fx_action;
@@ -444,7 +444,7 @@ void fx_script_step(struct EffectTask *fx)
             args++;
             break;
         case FX_OP_OWNER_ACTION:
-            sprite_set_action(fx->u.owner, args[1], args[0], 0);
+            PLAY_SPRITE(fx->u.owner, args[1], args[0]);
             args += 2;
             break;
         default:
@@ -572,7 +572,7 @@ void fx_keyframes_step(struct EffectTask *fx)
         else if (key[0] == timer)
         {
             if (!owner->sprite->flags.hidden)
-                sprite_set_action(owner, key[1], 0, 0);
+                PLAY(owner, key[1]);
         }
     }
     if (fx->x == 0 && fx->y == 0 && fx->z == 0)
@@ -1708,7 +1708,7 @@ void actor_end_fx_action(struct Sprite *sprite, struct ActorPart *part)
     sprite->callbackArg = 0;
     if (image != 0 && part->body.mode.hold != 0)
     {
-        sprite_set_action(&part->body, action, image, 0);
+        PLAY_SPRITE(&part->body, action, image);
         part->body.mode.hold = 0;
     }
 }

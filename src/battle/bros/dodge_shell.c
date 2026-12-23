@@ -18,7 +18,7 @@ void shell_float_mario_rise(struct Actor *self)
     FLOAT_JUMP_MOVE(self, A_BUTTON, 0x7A);
     if (self->dh > 0)
         return;
-    ACTOR_PLAY_ONCE(self, HERO_FALL, SPRITE_MARIO);
+    PLAY_SPRITE_ONCE(self, HERO_FALL, SPRITE_MARIO);
     self->touchFlags.contact = CONTACT_JUMP;
     self->state = shell_float_mario_fall;
 }
@@ -30,7 +30,7 @@ void shell_float_mario_fall(struct Actor *self)
     {
         self->touchFlags.contact = CONTACT_BODY;
         self->posZ = self->part->homeZ;
-        ACTOR_PLAY(self, HERO_LAND, SPRITE_MARIO);
+        PLAY_SPRITE(self, HERO_LAND, SPRITE_MARIO);
         self->state = shell_float_mario_land;
     }
 }
@@ -40,7 +40,7 @@ void shell_float_luigi_rise(struct Actor *self)
     FLOAT_JUMP_MOVE(self, B_BUTTON, 0x7A);
     if (self->dh > 0)
         return;
-    ACTOR_PLAY_ONCE(self, HERO_FALL, SPRITE_LUIGI);
+    PLAY_SPRITE_ONCE(self, HERO_FALL, SPRITE_LUIGI);
     self->touchFlags.contact = CONTACT_JUMP;
     self->state = shell_float_luigi_fall;
 }
@@ -52,7 +52,7 @@ void shell_float_luigi_fall(struct Actor *self)
     {
         self->touchFlags.contact = CONTACT_BODY;
         self->posZ = self->part->homeZ;
-        ACTOR_PLAY(self, HERO_LAND, SPRITE_LUIGI);
+        PLAY_SPRITE(self, HERO_LAND, SPRITE_LUIGI);
         self->state = shell_float_luigi_land;
     }
 }
@@ -109,12 +109,12 @@ void shell_jump_mario_rise(struct Actor *self)
 
 void shell_jump_luigi_fall(struct Actor *self)
 {
-    DODGE_FALL(self, ACTOR_PLAY, SPRITE_LUIGI, shell_jump_luigi_land);
+    DODGE_FALL(self, PLAY_SPRITE, SPRITE_LUIGI, shell_jump_luigi_land);
 }
 
 void shell_jump_mario_fall(struct Actor *self)
 {
-    DODGE_FALL(self, ACTOR_PLAY, SPRITE_MARIO, shell_jump_mario_land);
+    DODGE_FALL(self, PLAY_SPRITE, SPRITE_MARIO, shell_jump_mario_land);
 }
 
 void shell_jump_luigi_land(struct Actor *self)
@@ -169,12 +169,12 @@ void shell_heavy_mario_rise(struct Actor *self)
 
 void shell_heavy_luigi_fall(struct Actor *self)
 {
-    DODGE_FALL(self, ACTOR_PLAY, SPRITE_LUIGI, shell_heavy_luigi_land);
+    DODGE_FALL(self, PLAY_SPRITE, SPRITE_LUIGI, shell_heavy_luigi_land);
 }
 
 void shell_heavy_mario_fall(struct Actor *self)
 {
-    DODGE_FALL(self, ACTOR_PLAY, SPRITE_MARIO, shell_heavy_mario_land);
+    DODGE_FALL(self, PLAY_SPRITE, SPRITE_MARIO, shell_heavy_mario_land);
 }
 
 void shell_heavy_luigi_land(struct Actor *self)
@@ -239,12 +239,12 @@ void shell_light_mario_rise(struct Actor *self)
 
 void shell_light_luigi_fall(struct Actor *self)
 {
-    DODGE_FALL(self, ACTOR_PLAY, SPRITE_LUIGI, shell_light_luigi_land);
+    DODGE_FALL(self, PLAY_SPRITE, SPRITE_LUIGI, shell_light_luigi_land);
 }
 
 void shell_light_mario_fall(struct Actor *self)
 {
-    DODGE_FALL(self, ACTOR_PLAY, SPRITE_MARIO, shell_light_mario_land);
+    DODGE_FALL(self, PLAY_SPRITE, SPRITE_MARIO, shell_light_mario_land);
 }
 
 void shell_light_luigi_land(struct Actor *self)

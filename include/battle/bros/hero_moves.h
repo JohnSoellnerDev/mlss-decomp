@@ -13,21 +13,6 @@
 /* The last steps of a hero's action. They are macros because the compiler orders the arguments of the calls
  * differently in inline functions. */
 
-/* Starts an action of a picture (0: the picture stays): as the picture says, from a frame on, once holding
- * the last frame, or over and over */
-#define ACTOR_PLAY(actor, action, picture) sprite_set_action(actor, action, picture, 0)
-#define ACTOR_PLAY_FROM(actor, action, picture, frame) sprite_set_action(actor, action, picture, frame)
-#define ACTOR_PLAY_ONCE(actor, action, picture)       \
-    {                                                 \
-        sprite_set_action(actor, action, picture, 0); \
-        (actor)->sprite->flags.mode = ANIM_HOLD_LAST; \
-    }
-#define ACTOR_PLAY_LOOP(actor, action, picture)       \
-    {                                                 \
-        sprite_set_action(actor, action, picture, 0); \
-        (actor)->sprite->flags.mode = ANIM_LOOP;      \
-    }
-
 /* Bends the path the actor has just got (path_set_end) into a jump that rises to `height` pixels */
 #define SET_JUMP_ARC(actor, height, speed) \
     {                                      \
@@ -89,15 +74,15 @@
     }
 
 /* What a hero does as long as it is in play */
-#define HERO_PLAY_ONCE(hero, action, picture)       \
-    {                                               \
-        if (ACTOR_ACTIVE(hero))                     \
-            ACTOR_PLAY_ONCE(hero, action, picture); \
+#define HERO_PLAY_ONCE(hero, action, picture)        \
+    {                                                \
+        if (ACTOR_ACTIVE(hero))                      \
+            PLAY_SPRITE_ONCE(hero, action, picture); \
     }
-#define HERO_PLAY_LOOP(hero, action, picture)       \
-    {                                               \
-        if (ACTOR_ACTIVE(hero))                     \
-            ACTOR_PLAY_LOOP(hero, action, picture); \
+#define HERO_PLAY_LOOP(hero, action, picture)        \
+    {                                                \
+        if (ACTOR_ACTIVE(hero))                      \
+            PLAY_SPRITE_LOOP(hero, action, picture); \
     }
 #define HERO_START_PATH(hero, frames) \
     {                                 \
@@ -106,12 +91,12 @@
     }
 
 /* Starts an action of the hero's own sprite */
-#define HERO_SET_ACTION(body, action)                         \
-    {                                                         \
-        if ((body)->part->id == PART_ID_MARIO)                \
-            sprite_set_action(body, action, SPRITE_MARIO, 0); \
-        else                                                  \
-            sprite_set_action(body, action, SPRITE_LUIGI, 0); \
+#define HERO_SET_ACTION(body, action)                \
+    {                                                \
+        if ((body)->part->id == PART_ID_MARIO)       \
+            PLAY_SPRITE(body, action, SPRITE_MARIO); \
+        else                                         \
+            PLAY_SPRITE(body, action, SPRITE_LUIGI); \
     }
 
 /* One of them, once, as long as the hero is in play */
@@ -125,12 +110,12 @@
     }
 
 /* The hero walks */
-#define HERO_SET_WALK(body)                                             \
-    {                                                                   \
-        if ((body)->part->id == PART_ID_MARIO)                          \
-            sprite_set_action(body, ONLY_ACTION, SPRITE_MARIO_WALK, 0); \
-        else                                                            \
-            sprite_set_action(body, ONLY_ACTION, SPRITE_LUIGI_WALK, 0); \
+#define HERO_SET_WALK(body)                                    \
+    {                                                          \
+        if ((body)->part->id == PART_ID_MARIO)                 \
+            PLAY_SPRITE(body, ONLY_ACTION, SPRITE_MARIO_WALK); \
+        else                                                   \
+            PLAY_SPRITE(body, ONLY_ACTION, SPRITE_LUIGI_WALK); \
     }
 
 /* Sends the hero back to its place in the line-up */
@@ -148,14 +133,14 @@
     }
 
 /* The hero stops where it is and looks at the enemies */
-#define HERO_STAND(body)                                \
-    {                                                   \
-        if (ACTOR_ACTIVE(body))                         \
-        {                                               \
-            sprite_set_action(body, HERO_STAND, -1, 0); \
-            (body)->sprite->oam.flipX = 0;              \
-            (body)->sprite->flags.mode = ANIM_LOOP;     \
-        }                                               \
+#define HERO_STAND(body)                               \
+    {                                                  \
+        if (ACTOR_ACTIVE(body))                        \
+        {                                              \
+            PLAY_SPRITE(body, HERO_STAND, OWN_SPRITE); \
+            (body)->sprite->oam.flipX = 0;             \
+            (body)->sprite->flags.mode = ANIM_LOOP;    \
+        }                                              \
     }
 
 /* The hero walks, turned the way it is going */

@@ -517,8 +517,8 @@ void ko_react_start(struct TaskNode *owner)
     if (gWorld->displayFlags.heroJumps)
         return;
     play_sound(gWorld->ko.hero ? SE_MARIO_MISSES_LUIGI : SE_LUIGI_MISSES_MARIO, -1);
-    sprite_set_action(&gWorld->heroes[1 ^ gWorld->ko.hero]->body, KO_SHOCKED,
-                      gWorld->ko.hero ? SPRITE_MARIO_KO : SPRITE_LUIGI_KO, 0);
+    PLAY_SPRITE(&gWorld->heroes[1 ^ gWorld->ko.hero]->body, KO_SHOCKED,
+                gWorld->ko.hero ? SPRITE_MARIO_KO : SPRITE_LUIGI_KO);
     gWorld->ko.state = KO_SEEN;
     owner->fn = ko_react_wait;
 }
@@ -549,7 +549,7 @@ void ko_pick_up_start(struct TaskNode *owner)
         dest_y = 0x5C;
         images = SPRITE_LUIGI_KO;
     }
-    sprite_set_action(body, KO_HURRY_OVER, images, 0);
+    PLAY_SPRITE(body, KO_HURRY_OVER, images);
     path_set_end(body, dest_x, dest_y, 0, 0x100);
     path_set_jump(body, PIXELS(4), 0x20);
     enter_task_state(owner, ko_pick_up_land);
@@ -573,10 +573,8 @@ void ko_pick_up_end(struct TaskNode *obj)
     if (part_other->sprite->flags.animDone)
     {
         gWorld->brosFlags.carrying = 1;
-        sprite_set_action(part_other, HERO_STAND,
-                          gWorld->ko.hero ? SPRITE_MARIO_CARRIES : SPRITE_LUIGI_CARRIES, 0);
-        sprite_set_action(part_active, HERO_STAND,
-                          gWorld->ko.hero ? SPRITE_LUIGI_ON_BACK : SPRITE_MARIO_ON_BACK, 0);
+        PLAY_SPRITE(part_other, HERO_STAND, gWorld->ko.hero ? SPRITE_MARIO_CARRIES : SPRITE_LUIGI_CARRIES);
+        PLAY_SPRITE(part_active, HERO_STAND, gWorld->ko.hero ? SPRITE_LUIGI_ON_BACK : SPRITE_MARIO_ON_BACK);
         part_other->part->homeX = part_other->posX;
         part_other->part->homeY = part_other->posY;
         part_other->part->homeZ = part_other->posZ;
@@ -594,8 +592,8 @@ void ko_put_down_start(struct TaskNode *owner)
     part_other = &gWorld->heroes[1 ^ gWorld->ko.hero]->body;
     part_active = &gWorld->heroes[gWorld->ko.hero]->body;
     gWorld->brosFlags.carrying = 0;
-    sprite_set_action(part_other, KO_PUT_DOWN, gWorld->ko.hero ? SPRITE_MARIO_KO : SPRITE_LUIGI_KO, 0);
-    sprite_set_action(part_active, KO_LET_DOWN, gWorld->ko.hero ? SPRITE_LUIGI_KO : SPRITE_MARIO_KO, 0);
+    PLAY_SPRITE(part_other, KO_PUT_DOWN, gWorld->ko.hero ? SPRITE_MARIO_KO : SPRITE_LUIGI_KO);
+    PLAY_SPRITE(part_active, KO_LET_DOWN, gWorld->ko.hero ? SPRITE_LUIGI_KO : SPRITE_MARIO_KO);
     sprite_other = part_other->sprite;
     part_active->sprite->flags.mode = ANIM_HOLD_LAST;
     sprite_other->flags.mode = ANIM_HOLD_LAST;
@@ -612,8 +610,8 @@ void ko_put_down_jump(struct TaskNode *owner)
     if (part_other->sprite->flags.animDone)
     {
         part_active = &gWorld->heroes[gWorld->ko.hero]->body;
-        sprite_set_action(part_other, KO_JUMP_HOME, 0, 0);
-        sprite_set_action(part_active, KO_LIE, 0, 0);
+        PLAY(part_other, KO_JUMP_HOME);
+        PLAY(part_active, KO_LIE);
         path_set_end(part_other, gWorld->ko.hero ? 0x36 : 0x28, gWorld->ko.hero ? 0x5C : 0x7C, 0, 0x100);
         path_set_jump(part_other, PIXELS(4), 0x20);
         enter_task_state(owner, ko_put_down_land);
@@ -627,7 +625,7 @@ void ko_put_down_land(struct TaskNode *obj)
 
     if (!path_step(hero))
     {
-        sprite_set_action(hero, HERO_STAND, -1, 0);
+        PLAY_SPRITE(hero, HERO_STAND, OWN_SPRITE);
         hero->part->homeX = hero->posX;
         hero->part->homeY = hero->posY;
         hero->part->homeZ = hero->posZ;
@@ -784,9 +782,9 @@ void turn_bros_step_forward(struct TaskNode *owner)
         slot_set_move_time(bro->slot, 4);
         slot_start_motion(bro->slot, 0);
         if (bro->id == PART_ID_MARIO)
-            sprite_set_action(&bro->body, ONLY_ACTION, SPRITE_MARIO_WALK, 0);
+            PLAY_SPRITE(&bro->body, ONLY_ACTION, SPRITE_MARIO_WALK);
         else
-            sprite_set_action(&bro->body, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
+            PLAY_SPRITE(&bro->body, ONLY_ACTION, SPRITE_LUIGI_WALK);
         if (bro->body.targetX < bro->body.baseX)
             bro->body.sprite->oam.flipX = 1;
     }
@@ -808,9 +806,9 @@ void turn_bros_stand(struct TaskNode *owner)
         if (bro != NULL && bro->body.mode.side == SIDE_HERO)
         {
             if (bro == gWorld->active)
-                sprite_set_action(&bro->body, HERO_CHOOSE, -1, 0);
+                PLAY_SPRITE(&bro->body, HERO_CHOOSE, OWN_SPRITE);
             else
-                sprite_set_action(&bro->body, -1, -1, 0);
+                PLAY_SPRITE(&bro->body, REST_ACTION, OWN_SPRITE);
             bro->body.sprite->oam.flipX = 0;
         }
     }
@@ -937,9 +935,9 @@ extern u8 **const gStatusTable[]; /* the names of the commands, by language */
 static inline void bro_get_ready(struct Actor *bro)
 {
     if (bro->sprite->anim == HERO_STAND)
-        sprite_set_action(bro, HERO_CHOOSE, 0, 0);
+        PLAY(bro, HERO_CHOOSE);
     if (bro->sprite->anim == HERO_STAND_WEAK)
-        sprite_set_action(bro, HERO_CHOOSE, 0, 0);
+        PLAY(bro, HERO_CHOOSE);
 }
 
 /* The bro stands again. HERO_STAND doesn't change the picture when he is weak: then it is HERO_STAND_WEAK. */
@@ -947,9 +945,9 @@ static inline void bro_stand(struct Actor *bro)
 {
     if (bro->sprite->anim == HERO_CHOOSE)
     {
-        sprite_set_action(bro, HERO_STAND, 0, 0);
+        PLAY(bro, HERO_STAND);
         if (bro->sprite->anim == HERO_CHOOSE)
-            sprite_set_action(bro, HERO_STAND_WEAK, 0, 0);
+            PLAY(bro, HERO_STAND_WEAK);
     }
 }
 

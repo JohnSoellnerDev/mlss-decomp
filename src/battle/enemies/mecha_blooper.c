@@ -74,8 +74,7 @@ void mecha_blooper_launch_part(struct Actor *obj)
         }
         else
         {
-            sprite_set_action(obj, MECHA_BLOOPER_LAUNCHES, -1, 0);
-            obj->sprite->flags.mode = ANIM_HOLD_LAST;
+            PLAY_SPRITE_ONCE(obj, MECHA_BLOOPER_LAUNCHES, OWN_SPRITE);
             sprite_copy_pose_to_ring(obj);
             i = 0;
             for (bullet = obj->child; true; bullet = bullet->child)
@@ -92,8 +91,7 @@ void mecha_blooper_launch_part(struct Actor *obj)
                     effect_spawn_at(EFFECT_BULLET_BILL_LAUNCHED, POS_PX(bullet), bullet);
                     play_sound(SE_ENEMY_FIRE, -1);
                     bullet->flags.attached = 0;
-                    sprite_set_action(bullet, BULLET_BILL_UPRIGHT, SPRITE_LAUNCHED_BULLET_BILL, 0);
-                    bullet->sprite->flags.mode = ANIM_LOOP;
+                    PLAY_SPRITE_LOOP(bullet, BULLET_BILL_UPRIGHT, SPRITE_LAUNCHED_BULLET_BILL);
                     bullet->target = obj->target;
                     bullet->work.args.delay = obj->work.args.delay;
                     bullet->work.args.speed = obj->work.args.speed;
@@ -156,7 +154,7 @@ void bullet_bill_launched(struct Actor *obj)
         {
             if (member == NULL)
             {
-                sprite_set_action(&obj->part->body, MECHA_BLOOPER_STANDS, 0, 0);
+                PLAY(&obj->part->body, MECHA_BLOOPER_STANDS);
                 break;
             }
             if (member != obj && member->state != NULL)
@@ -222,8 +220,7 @@ void mecha_blooper_init(struct Actor *obj)
 void mecha_blooper_grow_parts(struct Actor *obj)
 {
     mecha_blooper_add_parts(obj);
-    sprite_set_action(obj, MECHA_BLOOPER_REBUILDS, -1, 0);
-    obj->sprite->flags.mode = ANIM_HOLD_LAST;
+    PLAY_SPRITE_ONCE(obj, MECHA_BLOOPER_REBUILDS, OWN_SPRITE);
     sprite_copy_pose_to_ring(obj);
     play_sound(SE_MECHA_BLOOPER_REBUILDS, -1);
     obj->state = mecha_blooper_rebuild_end;
@@ -231,8 +228,7 @@ void mecha_blooper_grow_parts(struct Actor *obj)
 
 void mecha_blooper_launch_start(struct Actor *obj)
 {
-    sprite_set_action(obj, MECHA_BLOOPER_BLINKS, -1, 0);
-    obj->sprite->flags.mode = ANIM_HOLD_LAST;
+    PLAY_SPRITE_ONCE(obj, MECHA_BLOOPER_BLINKS, OWN_SPRITE);
     obj->state = mecha_blooper_launch_part;
 }
 
@@ -240,7 +236,7 @@ void mecha_blooper_set_up(struct Actor *obj)
 {
     obj->drawDepth += 5;
     mecha_blooper_add_parts(obj);
-    sprite_set_action(obj, MECHA_BLOOPER_STANDS, 0, 0);
+    PLAY(obj, MECHA_BLOOPER_STANDS);
     obj->state = NULL;
 }
 
@@ -248,7 +244,7 @@ void mecha_blooper_rebuild_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, MECHA_BLOOPER_STANDS, 0, 0);
+        PLAY(obj, MECHA_BLOOPER_STANDS);
         obj->state = NULL;
     }
 }

@@ -300,6 +300,23 @@ enum MushroomAction
     MUSHROOM_DROP = 1 /* into the mouth of the one who lies there */
 };
 
+/* SPRITE_ITEM: the picture of the item flies to the bro; what is in a bottle comes out as a drop. */
+enum ItemPictureAction
+{
+    ITEM_PICTURE_WHOLE = 0,
+    ITEM_PICTURE_DROP_RISES = 1,
+    ITEM_PICTURE_DROP_FALLS = 2
+};
+
+/* SPRITE_SWING_MARKER; the button only as a help (WorldBrosFlags.showButtons) */
+enum SwingMarkerAction
+{
+    SWING_MARKER_WITH_BUTTON = 0,
+    SWING_MARKER_NOW_WITH_BUTTON = 1, /* in the moment to press */
+    SWING_MARKER_CIRCLE = 2,
+    SWING_MARKER_NOW = 3
+};
+
 /* SPRITE_DRINK: the last drop out of the bottle */
 enum DrinkAction
 {

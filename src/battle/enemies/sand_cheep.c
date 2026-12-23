@@ -78,7 +78,7 @@ void sand_fish_approach(struct Actor *obj)
         struct Actor *target = obj->target;
 
         MOVE_TO(obj, target->part->homeX + PIXELS(32), target->part->homeY + ONE_PIXEL, obj->baseZ, 0x100);
-        sprite_set_action(obj, SAND_FISH_SWIMS_TO_HERO, 0, 0);
+        PLAY(obj, SAND_FISH_SWIMS_TO_HERO);
         if (obj->work.pick.variant == SAND_FISH_CHEEP)
             play_sound(SE_GROUND_WAVE, -1);
         else
@@ -139,7 +139,7 @@ void sand_fish_emerge(struct Actor *obj)
         {
             effect_spawn_at(EFFECT_SHARKBONE_COMES_OUT, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
                             TO_PIXELS(obj->baseZ), obj);
-            sprite_set_action(obj, SHARKBONE_COMES_OUT, 0, 0);
+            PLAY(obj, SHARKBONE_COMES_OUT);
             obj->state = sharkbone_bite_open;
             play_sound(SE_ENEMY_DIG, -1);
         }
@@ -166,7 +166,7 @@ s32 sand_cheep_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
         return status;
     bro_attack_hit(partner, obj, TO_PIXELS(obj->posX), TO_PIXELS(obj->posZ),
                    HIT_BY(partner) | HIT_HAMMER | HIT_COUNTER);
-    sprite_set_action(obj, SAND_CHEEP_LEAP_IS_HIT, 0, 0);
+    PLAY(obj, SAND_CHEEP_LEAP_IS_HIT);
     obj->targetX = 30; /* frames */
     obj->state = sand_cheep_hit_wait;
     return CONTACT_PARRIED;
@@ -176,7 +176,7 @@ void sharkbone_bite_open(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, SHARKBONE_HOLDS_JAWS_OPEN, 0, 0);
+        PLAY(obj, SHARKBONE_HOLDS_JAWS_OPEN);
         obj->timer = 3;
         obj->state = sharkbone_bite_snap;
     }
@@ -190,7 +190,7 @@ void sand_cheep_leap_land(struct Actor *obj)
         obj->baseY = obj->posY = obj->targetY;
         effect_spawn_at(EFFECT_SAND_SPRAY, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
                         TO_PIXELS(obj->baseZ), obj);
-        sprite_set_action(obj, SAND_CHEEP_COMES_UP, 0, 0);
+        PLAY(obj, SAND_CHEEP_COMES_UP);
         obj->state = sand_cheep_leap_sink;
     }
 }
@@ -199,7 +199,7 @@ void sand_fish_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, SAND_FISH_SINKS, 0, 0);
+        PLAY(obj, SAND_FISH_SINKS);
         obj->state = sand_fish_emerge;
     }
 }
@@ -230,7 +230,7 @@ void sand_cheep_hit_wait(struct Actor *obj)
         obj->attack = NULL;
         if (sub->part->hp != 0)
         {
-            sprite_set_action(obj, SAND_CHEEP_LEAPS, 0, 0);
+            PLAY(obj, SAND_CHEEP_LEAPS);
             obj->state = sand_cheep_leap_fly;
         }
         else
@@ -245,7 +245,7 @@ void sharkbone_bite_snap(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
-        sprite_set_action(obj, SHARKBONE_SNAPS, 0, 0);
+        PLAY(obj, SHARKBONE_SNAPS);
         actor_spawn_hitbox(obj, HITBOX_SHARKBONE_SNAPS);
         obj->handlers[CONTACT_JUMP] = sharkbone_hit_by_jump;
         play_sound(SE_ENEMY_STRIKE, -1);
@@ -257,7 +257,7 @@ void sand_cheep_leap_sink(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, SAND_CHEEP_SWIMS_OFF, 0, 0);
+        PLAY(obj, SAND_CHEEP_SWIMS_OFF);
         obj->state = sand_cheep_leap_swim_off;
     }
 }
@@ -266,7 +266,7 @@ void sand_fish_start(struct Actor *obj)
 {
     if (is_unpacking() == 0)
     {
-        sprite_set_action(obj, SAND_FISH_DIVES, 0, 0);
+        PLAY(obj, SAND_FISH_DIVES);
         obj->state = sand_fish_approach;
     }
 }
@@ -287,7 +287,7 @@ void sharkbone_bite_hold(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, SHARKBONE_HOLDS_JAWS_HALF_OPEN, 0, 0);
+        PLAY(obj, SHARKBONE_HOLDS_JAWS_HALF_OPEN);
         actor_spawn_hitbox(obj, HITBOX_SHARKBONE_JAWS);
         obj->handlers[CONTACT_JUMP] = sharkbone_hit_by_jump;
         obj->timer = 3;
@@ -318,7 +318,7 @@ void sharkbone_bite_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, SAND_FISH_SWIMS, 0, 0);
+        PLAY(obj, SAND_FISH_SWIMS);
         obj->state = enemy_go_home;
     }
 }
@@ -327,7 +327,7 @@ void sharkbone_bite_close(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
-        sprite_set_action(obj, SHARKBONE_SINKS, 0, 0);
+        PLAY(obj, SHARKBONE_SINKS);
         obj->state = sharkbone_bite_end;
     }
 }

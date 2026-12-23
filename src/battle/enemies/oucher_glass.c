@@ -58,7 +58,7 @@ void oucher_glass_drop_raise(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, OUCHER_GLASS_GATHERS_SAND, 0, 0);
+        PLAY(obj, OUCHER_GLASS_GATHERS_SAND);
         effect_spawn_at(EFFECT_OUCHER_GLASS_GATHERS_SAND, BASE_PX(obj), obj);
         obj->timer = 0x4A;
         effect_spawn_at(EFFECT_SAND_BALL_GROWS, TO_PIXELS(obj->target->part->homeX) + 0x30,
@@ -75,7 +75,7 @@ void oucher_glass_drop_release(struct Actor *obj)
 
     if (--obj->timer > 0)
         return;
-    sprite_set_action(obj, OUCHER_GLASS_DROPS_SAND, 0, 0);
+    PLAY(obj, OUCHER_GLASS_DROPS_SAND);
     child = actor_spawn(obj->part, FX_SPRITE_SAND_BALL, TO_PIXELS(obj->target->part->homeX) + 0x30,
                         TO_PIXELS(obj->target->part->homeY), TO_PIXELS(obj->baseZ) + 0x48,
                         obj->sprite->oam.flipX, 1);
@@ -112,7 +112,7 @@ void glass_fist_rise(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
-        sprite_set_action(obj, SAND_FIST_RISES, 0, 0);
+        PLAY(obj, SAND_FIST_RISES);
         gEffectFollower = actor_spawn_hitbox(obj, HITBOX_SAND_FIST_RISES);
         obj->handlers[CONTACT_JUMP] = glass_fist_jumped_low;
         effect_spawn_at(EFFECT_SAND_FIST_RISES, BASE_PX(obj), obj);
@@ -143,7 +143,7 @@ void glass_fist_grow(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, SAND_FIST_STANDS, 0, 0);
+        PLAY(obj, SAND_FIST_STANDS);
         gEffectFollower = actor_spawn_hitbox(obj, HITBOX_SAND_FIST_STANDS);
         obj->handlers[CONTACT_JUMP] = glass_fist_jumped_middle;
         obj->state = glass_fist_full;
@@ -182,7 +182,7 @@ void oucher_glass_fist_wait(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
-        sprite_set_action(obj, OUCHER_GLASS_STANDS, 0, 0);
+        PLAY(obj, OUCHER_GLASS_STANDS);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -191,7 +191,7 @@ void oucher_glass_drop_wait(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
-        sprite_set_action(obj, OUCHER_GLASS_STANDS, 0, 0);
+        PLAY(obj, OUCHER_GLASS_STANDS);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -214,7 +214,7 @@ s32 glass_fist_jumped_middle(struct Actor *obj, struct Actor *partner, s32 face)
 
     if (result == CONTACT_PARRIED)
     {
-        sprite_set_action(obj, SAND_FIST_SINKS, 0, 0);
+        PLAY(obj, SAND_FIST_SINKS);
         obj->state = glass_fist_end;
     }
     return result;
@@ -224,7 +224,7 @@ void glass_fist_full(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, SAND_FIST_SINKS, 0, 0);
+        PLAY(obj, SAND_FIST_SINKS);
         gEffectFollower = actor_spawn_hitbox(obj, HITBOX_SAND_FIST_SINKS);
         obj->handlers[CONTACT_JUMP] = glass_fist_jumped_high;
         obj->state = glass_fist_end;
@@ -242,7 +242,7 @@ void oucher_glass_fist_start(struct Actor *obj)
 {
     if (!is_unpacking())
     {
-        sprite_set_action(obj, OUCHER_GLASS_SHAKES, 0, 0);
+        PLAY(obj, OUCHER_GLASS_SHAKES);
         obj->state = oucher_glass_fist_raise;
     }
 }
@@ -251,7 +251,7 @@ void oucher_glass_drop_start(struct Actor *obj)
 {
     if (!is_unpacking())
     {
-        sprite_set_action(obj, OUCHER_GLASS_SHAKES, 0, 0);
+        PLAY(obj, OUCHER_GLASS_SHAKES);
         obj->state = oucher_glass_drop_raise;
     }
 }
@@ -265,7 +265,7 @@ void oucher_glass_fist_raise(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, OUCHER_GLASS_GATHERS_SAND, 0, 0);
+        PLAY(obj, OUCHER_GLASS_GATHERS_SAND);
         effect_spawn_at(EFFECT_OUCHER_GLASS_CALLS_FIST, BASE_PX(obj), obj);
         obj->timer = 0x4A;
         play_sound(SE_VANISH, -1);

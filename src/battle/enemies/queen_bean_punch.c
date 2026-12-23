@@ -92,7 +92,7 @@ void queen_bean_punch_approach(struct Actor *obj)
         path_set_end(obj, TO_PIXELS(bro->homeX) + 64, TO_PIXELS(bro->homeY), TO_PIXELS(bro->homeZ), 0x100);
     }
     path_set_speed(obj, 0x100);
-    sprite_set_action(obj, QUEEN_BEAN_WALKS, 0, 0);
+    PLAY(obj, QUEEN_BEAN_WALKS);
     obj->work.punch.dustTimer = 0;
     obj->state = queen_bean_punch_walk;
 }
@@ -158,7 +158,7 @@ void queen_bean_punch_go_home(struct Actor *obj)
         if (obj->work.punch.goesHome != 0)
         {
             GO_HOME(obj, 0x200);
-            sprite_set_action(obj, QUEEN_BEAN_WALKS, 0, 0);
+            PLAY(obj, QUEEN_BEAN_WALKS);
             obj->work.punch.dustTimer = 0;
             obj->state = queen_bean_punch_end;
         }
@@ -175,7 +175,7 @@ void queen_bean_throw_bean(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, QUEEN_BEAN_SPITS_BEAN, 0, 0);
+        PLAY(obj, QUEEN_BEAN_SPITS_BEAN);
         bean = actor_spawn_child(obj, SPRITE_BEANIE_BEAN, NULL);
         MOVE_BY(bean, -12, 2, 48);
         bean->motionSpeed = 0x100;
@@ -249,7 +249,7 @@ void beanie_bean_hatch(struct Actor *bean)
     body->posX = beanie->homeX;
     body->posY = beanie->homeY;
     body->posZ = beanie->homeZ;
-    sprite_set_action(body, -1, -1, 0);
+    PLAY_SPRITE(body, REST_ACTION, OWN_SPRITE);
     sprite_show(body->sprite);
     effect_spawn_at(EFFECT_BEANIE_HATCHES, BASE_PX(bean), bean);
     actor_release(bean);
@@ -334,7 +334,7 @@ void queen_bean_punch_wind_up(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, QUEEN_BEAN_HOLDS_FIST + obj->part->enemyState, 0, 0);
+        PLAY(obj, QUEEN_BEAN_HOLDS_FIST + obj->part->enemyState);
         obj->timer = 3;
         obj->state = queen_bean_punch_strike;
         play_sound(SE_QUEEN_BEAN_WIND_UP, -1);
@@ -368,10 +368,8 @@ u32 queen_bean_punch_start_far(struct Actor *obj)
 
 void queen_bean_throw_aim(struct Actor *obj)
 {
-    sprite_set_action(obj,
-                      (u16)~obj->target->part->id != (u16)~PART_ID_MARIO ? QUEEN_BEAN_AIMS_AT_LUIGI
-                                                                         : QUEEN_BEAN_AIMS_AT_MARIO,
-                      0, 0);
+    PLAY(obj, (u16)~obj->target->part->id != (u16)~PART_ID_MARIO ? QUEEN_BEAN_AIMS_AT_LUIGI
+                                                                 : QUEEN_BEAN_AIMS_AT_MARIO);
     obj->timer = 2;
     obj->state = queen_bean_throw_wind_up;
 }

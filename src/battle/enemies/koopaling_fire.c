@@ -68,9 +68,7 @@ void koopaling_fireball_get_ready(struct Actor *obj)
     {
         MOUTH_AT(obj, -5, 0x15);
     }
-    sprite_set_action(obj, KOOPALING_STANDS_STILL, 0, 0);
-
-    obj->sprite->flags.mode = ANIM_HOLD_LAST;
+    PLAY_ONCE(obj, KOOPALING_STANDS_STILL);
     obj->state = koopaling_fireball_charge;
 }
 
@@ -104,8 +102,7 @@ void koopaling_fireball_charging(struct Actor *obj)
     if (obj->flags.arrived)
     {
         play_sound(SE_ENEMY_SHOOT, -1);
-        sprite_set_action(obj, KOOPALING_DRAWS_BREATH, 0, 0);
-        obj->sprite->flags.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(obj, KOOPALING_DRAWS_BREATH);
         obj->state = koopaling_fireball_shoot;
     }
 }
@@ -124,8 +121,7 @@ void koopaling_fireball_shoot(struct Actor *obj)
         shot->posZ += PIXELS(obj->targetZ);
         shot->showFlags.shadow = 2;
         shot->state = koopaling_fire_start;
-        sprite_set_action(obj, KOOPALING_SPITS_FIRE, 0, 0);
-        obj->sprite->flags.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(obj, KOOPALING_SPITS_FIRE);
         obj->state = koopaling_fireball_end;
     }
 }

@@ -67,7 +67,7 @@ void virus_infect_approach(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         MOVE_TO(obj, obj->target->part->homeX + PIXELS(56), obj->target->part->homeY, obj->baseZ, 0x200);
-        sprite_set_action(obj, VIRUS_RUNS_UP, 0, 0);
+        PLAY(obj, VIRUS_RUNS_UP);
         obj->state = virus_infect_arrive;
         play_sound(SE_ENEMY_SCURRY, -1);
     }
@@ -79,7 +79,7 @@ void virus_infect_arrive(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sound_stop_song(SE_ENEMY_SCURRY);
-        sprite_set_action(obj, VIRUS_STEPS, 0, 0);
+        PLAY(obj, VIRUS_STEPS);
         MOVE_TO(obj, obj->target->part->homeX + PIXELS(22), obj->target->part->homeY, obj->baseZ, 0x200);
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = virus_ignore_touch;
@@ -101,7 +101,7 @@ void virus_infect_step(struct Actor *obj)
             s32 frames;
             s32 curve;
 
-            sprite_set_action(obj, VIRUS_LEAPS, 0, 0);
+            PLAY(obj, VIRUS_LEAPS);
             obj->targetZ = obj->work.aim.hero;
             obj->targetX = obj->target->part->homeX;
             obj->targetY = obj->target->part->homeY;
@@ -243,7 +243,7 @@ void virus_infect_fly_back(struct Actor *obj)
     obj->posZ = drop + peakH;
     if (--obj->timer < 0)
     {
-        sprite_set_action(obj, VIRUS_RUNS_HOME, 0, 0);
+        PLAY(obj, VIRUS_RUNS_HOME);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -259,7 +259,7 @@ s32 virus_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 
     if (contact != 0)
         return contact;
-    sprite_set_action(obj, VIRUS_IS_HURT, 0, 0);
+    PLAY(obj, VIRUS_IS_HURT);
     obj->motionLeft = 0;
     obj->targetX = 20; /* frames */
     obj->state = virus_hit_wait;
@@ -280,7 +280,7 @@ void virus_infect_leave(struct Actor *obj)
         obj->target->state = NULL;
         sprite_show(obj->sprite);
         sprite_show(obj->target->sprite);
-        sprite_set_action(obj, VIRUS_LEAPS_BACK, 0, 0);
+        PLAY(obj, VIRUS_LEAPS_BACK);
         obj->timer--;
         enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
         obj->state = virus_infect_fly_back;
@@ -338,7 +338,7 @@ void virus_infect_start(struct Actor *obj)
 {
     if (!is_unpacking())
     {
-        sprite_set_action(obj, VIRUS_STRETCHES, 0, 0);
+        PLAY(obj, VIRUS_STRETCHES);
         obj->state = virus_infect_approach;
     }
 }

@@ -40,7 +40,7 @@ static inline void wave_add_node(struct Actor *self)
     {                                                                                                \
         play_sound(SE_THUD, -1);                                                                     \
         play_sound(SE_QUAKE, -1);                                                                    \
-        sprite_set_action(self, action, 0, 0);                                                       \
+        PLAY(self, action);                                                                          \
         effect_spawn_at(effect, BASE_PX(self), self);                                                \
         wave = actor_spawn(self->part, picture, TO_PIXELS(self->baseX) - 50, TO_PIXELS(self->baseY), \
                            TO_PIXELS(self->baseZ), 1, 1);                                            \
@@ -68,7 +68,7 @@ void queen_bean_slow_wave(struct Actor *self)
     {
         play_sound(SE_THUD, -1);
         play_sound(SE_QUAKE, -1);
-        sprite_set_action(self, QUEEN_BEAN_WAVE_HITS_ARMS, 0, 0);
+        PLAY(self, QUEEN_BEAN_WAVE_HITS_ARMS);
         effect_spawn_at(EFFECT_QUEEN_BEAN_HITS_ARMS, BASE_PX(self), self);
         wave = actor_spawn(self->part, SPRITE_PINK_SPIKES, TO_PIXELS(self->baseX) - 50,
                            TO_PIXELS(self->baseY), TO_PIXELS(self->baseZ), 1, 1);
@@ -137,7 +137,7 @@ u32 queen_bean_slow_start(struct Actor *self)
 
 void queen_bean_slow_raise(struct Actor *self)
 {
-    sprite_set_action(self, QUEEN_BEAN_WAVE_RAISES_ARMS, 0, 0);
+    PLAY(self, QUEEN_BEAN_WAVE_RAISES_ARMS);
     self->state = queen_bean_slow_strike;
 }
 
@@ -145,7 +145,7 @@ void queen_bean_slow_strike(struct Actor *self)
 {
     if (self->sprite->flags.animDone)
     {
-        sprite_set_action(self, QUEEN_BEAN_WAVE_SWINGS_ARMS, 0, 0);
+        PLAY(self, QUEEN_BEAN_WAVE_SWINGS_ARMS);
         effect_spawn_at(EFFECT_QUEEN_BEAN_LIGHT_ARMS, BASE_PX(self), self);
         play_sound(SE_ENERGY_CHARGE, -1);
         self->state = queen_bean_slow_wave;
@@ -207,7 +207,7 @@ u32 queen_bean_wave_b_start(struct Actor *self)
 
 void queen_bean_wave_b_raise(struct Actor *self)
 {
-    sprite_set_action(self, QUEEN_BEAN_WAVE_RAISES_NEAR_ARM, 0, 0);
+    PLAY(self, QUEEN_BEAN_WAVE_RAISES_NEAR_ARM);
     self->state = queen_bean_wave_b_strike;
 }
 
@@ -215,7 +215,7 @@ void queen_bean_wave_b_strike(struct Actor *self)
 {
     if (self->sprite->flags.animDone)
     {
-        sprite_set_action(self, QUEEN_BEAN_WAVE_SWINGS_NEAR_ARM, 0, 0);
+        PLAY(self, QUEEN_BEAN_WAVE_SWINGS_NEAR_ARM);
         effect_spawn_at(EFFECT_QUEEN_BEAN_LIGHT_NEAR_ARM, BASE_PX(self), self);
         play_sound(SE_ENERGY_CHARGE, -1);
         self->state = queen_bean_wave_b_send;
@@ -277,7 +277,7 @@ u32 queen_bean_wave_a_start(struct Actor *self)
 
 void queen_bean_wave_a_raise(struct Actor *self)
 {
-    sprite_set_action(self, QUEEN_BEAN_WAVE_RAISES_FAR_ARM, 0, 0);
+    PLAY(self, QUEEN_BEAN_WAVE_RAISES_FAR_ARM);
     self->state = queen_bean_wave_a_strike;
 }
 
@@ -285,7 +285,7 @@ void queen_bean_wave_a_strike(struct Actor *self)
 {
     if (self->sprite->flags.animDone)
     {
-        sprite_set_action(self, QUEEN_BEAN_WAVE_SWINGS_FAR_ARM, 0, 0);
+        PLAY(self, QUEEN_BEAN_WAVE_SWINGS_FAR_ARM);
         effect_spawn_at(EFFECT_QUEEN_BEAN_LIGHT_FAR_ARM, BASE_PX(self), self);
         play_sound(SE_ENERGY_CHARGE, -1);
         self->state = queen_bean_wave_a_send;

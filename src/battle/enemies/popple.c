@@ -100,7 +100,7 @@ void popple_steal_walk_up(struct Actor *obj)
     obj->motionStart = 0;
     start_motion(obj);
     play_sound(SE_ENEMY_SCURRY, -1);
-    sprite_set_action(obj, POPPLE_WALKS, 0, 0);
+    PLAY(obj, POPPLE_WALKS);
     obj->state = popple_steal_wind_up;
 }
 
@@ -119,7 +119,7 @@ void popple_steal_dash(struct Actor *obj)
         obj->motionSpeed = 0x199;
         obj->motionStart = 0;
         start_motion(obj);
-        sprite_set_action(obj, POPPLE_DASHES, 0, 0);
+        PLAY(obj, POPPLE_DASHES);
         play_sound(SE_ENEMY_SCURRY, -1);
         obj->state = popple_steal_dash_end;
     }
@@ -139,7 +139,7 @@ void popple_steal_step_back(struct Actor *obj)
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
-        sprite_set_action(obj, POPPLE_WALKS, 0, 0);
+        PLAY(obj, POPPLE_WALKS);
         sprite_toggle_flip_x(obj->sprite);
         obj->state = popple_steal_show_loot;
         code = obj->part->enemyState;
@@ -162,11 +162,11 @@ void popple_steal_show_loot(struct Actor *obj)
     if (obj->part->enemyState == STOLEN_NOTHING)
     {
         obj->part->enemyState = obj->motionLeft; /* 0: he holds nothing any more */
-        sprite_set_action(obj, POPPLE_FINDS_NOTHING, 0, 0);
+        PLAY(obj, POPPLE_FINDS_NOTHING);
     }
     else
     {
-        sprite_set_action(obj, POPPLE_SHOWS_LOOT, 0, 0);
+        PLAY(obj, POPPLE_SHOWS_LOOT);
         play_sound(SE_COMES_DOWN, -1);
         itemSprite =
             actor_spawn(obj->part, (u16)obj->work.args.spawnId, TO_PIXELS(obj->baseX) + 2,
@@ -175,7 +175,7 @@ void popple_steal_show_loot(struct Actor *obj)
         itemSprite->flags.noShadow = 1;
         itemSprite->target = obj->target;
         itemSprite->drawGroup = 0xFF;
-        sprite_set_action(itemSprite, ONLY_ACTION, 0, 0);
+        PLAY(itemSprite, ONLY_ACTION);
     }
     obj->timer = 0x30;
     obj->state = popple_steal_walk_home;
@@ -198,7 +198,7 @@ void popple_steal_walk_home(struct Actor *obj)
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
-        sprite_set_action(obj, POPPLE_WALKS, 0, 0);
+        PLAY(obj, POPPLE_WALKS);
         obj->state = popple_steal_end;
     }
 }
@@ -382,11 +382,10 @@ void popple_throw_item_release(struct Actor *obj)
             item->work.args.x = obj->work.args.x;
             item->work.args.spawnId = obj->work.args.spawnId;
             item->drawGroup = 0xFF;
-            sprite_set_action(item, ONLY_ACTION, 0, 0);
+            PLAY(item, ONLY_ACTION);
         }
         obj->attack = NULL;
-        sprite_set_action(obj, POPPLE_HAS_THROWN, 0, 0);
-        obj->sprite->flags.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(obj, POPPLE_HAS_THROWN);
         obj->state = popple_throw_item_end;
     }
 }
@@ -421,7 +420,7 @@ void popple_rush_walk_up(struct Actor *obj)
     obj->motionStart = 0;
     start_motion(obj);
     play_sound(SE_ENEMY_SCURRY, -1);
-    sprite_set_action(obj, POPPLE_RUSH_WALKS, 0, 0);
+    PLAY(obj, POPPLE_RUSH_WALKS);
     obj->state = popple_rush_wind_up;
 }
 
@@ -440,7 +439,7 @@ void popple_rush_dash(struct Actor *obj)
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
-        sprite_set_action(obj, POPPLE_RUSHES, 0, 0);
+        PLAY(obj, POPPLE_RUSHES);
         obj->timer = 0x30;
         obj->state = popple_rush_step_back;
     }
@@ -460,7 +459,7 @@ void popple_rush_step_back(struct Actor *obj)
             obj->motionSpeed = 0x200;
             obj->motionStart = 0;
             start_motion(obj);
-            sprite_set_action(obj, POPPLE_RUSH_WALKS, 0, 0);
+            PLAY(obj, POPPLE_RUSH_WALKS);
             obj->state = popple_rush_end;
         }
     }
@@ -490,10 +489,8 @@ void popple_rush_wind_up(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sound_stop_song(SE_ENEMY_SCURRY);
-        sprite_set_action(obj,
-                          obj->target->part->id != PART_ID_MARIO ? POPPLE_RUSH_AIMS_AT_LUIGI
-                                                                 : POPPLE_RUSH_AIMS_AT_MARIO,
-                          0, 0);
+        PLAY(obj,
+             obj->target->part->id != PART_ID_MARIO ? POPPLE_RUSH_AIMS_AT_LUIGI : POPPLE_RUSH_AIMS_AT_MARIO);
         obj->timer = obj->work.args.delay;
         obj->state = popple_rush_dash;
     }
@@ -524,7 +521,7 @@ void popple_throw_item_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, POPPLE_STANDS, 0, 0);
+        PLAY(obj, POPPLE_STANDS);
         actor_end_attack(obj);
     }
 }
@@ -542,7 +539,7 @@ void popple_steal_end(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, POPPLE_STANDS, 0, 0);
+        PLAY(obj, POPPLE_STANDS);
         sprite_toggle_flip_x(obj->sprite);
         actor_end_attack(obj);
     }
@@ -552,7 +549,7 @@ void popple_steal_dash_end(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, POPPLE_SEARCHES_POCKETS, 0, 0);
+        PLAY(obj, POPPLE_SEARCHES_POCKETS);
         play_sound(SE_POPPLE_SEARCHES, -1);
         obj->timer = 0x30;
         obj->state = popple_steal_step_back;
@@ -570,8 +567,7 @@ void popple_steal_wind_up(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(
-            obj, obj->target->part->id != PART_ID_MARIO ? POPPLE_AIMS_AT_LUIGI : POPPLE_AIMS_AT_MARIO, 0, 0);
+        PLAY(obj, obj->target->part->id != PART_ID_MARIO ? POPPLE_AIMS_AT_LUIGI : POPPLE_AIMS_AT_MARIO);
         sound_stop_song(SE_ENEMY_SCURRY);
         obj->timer = obj->work.args.delay;
         obj->state = popple_steal_dash;
@@ -687,16 +683,14 @@ void popple_throw_item_wind_up(struct Actor *obj)
 {
     if (is_unpacking() == 0)
     {
-        sprite_set_action(obj, POPPLE_REACHES_BACK, 0, 0);
-        obj->sprite->flags.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(obj, POPPLE_REACHES_BACK);
         obj->state = popple_throw_item_swing;
     }
 }
 
 void popple_use_item_wind_up(struct Actor *obj)
 {
-    sprite_set_action(obj, POPPLE_REACHES_BACK, 0, 0);
-    obj->sprite->flags.mode = ANIM_HOLD_LAST;
+    PLAY_ONCE(obj, POPPLE_REACHES_BACK);
     obj->state = popple_use_item_swing;
 }
 
@@ -704,8 +698,7 @@ void popple_throw_item_swing(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, POPPLE_SWINGS_ARM, 0, 0);
-        obj->sprite->flags.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(obj, POPPLE_SWINGS_ARM);
         obj->state = popple_throw_item_release;
     }
 }
@@ -714,8 +707,7 @@ void popple_use_item_swing(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, POPPLE_SWINGS_ARM, 0, 0);
-        obj->sprite->flags.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(obj, POPPLE_SWINGS_ARM);
         play_sound(SE_ITEM_THROWN, -1);
         obj->state = popple_use_item_toss;
     }
@@ -727,8 +719,7 @@ void popple_use_item_toss(struct Actor *obj)
     {
         actor_toss_used_item(obj);
         obj->attack = NULL;
-        sprite_set_action(obj, POPPLE_HAS_THROWN, 0, 0);
-        obj->sprite->flags.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(obj, POPPLE_HAS_THROWN);
         obj->state = popple_use_item_end;
     }
 }
@@ -737,7 +728,7 @@ void popple_use_item_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, POPPLE_STANDS, 0, 0);
+        PLAY(obj, POPPLE_STANDS);
         actor_end_attack(obj);
     }
 }

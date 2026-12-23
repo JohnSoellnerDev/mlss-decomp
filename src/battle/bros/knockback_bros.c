@@ -944,7 +944,7 @@ void knockback_adv_bat_back(struct Actor *self)
     if (TIMING_RESULT(mario) == TIMING_MISSED && TIMING_RESULT(mario) != oldMode &&
         mario->progress < pressEnd && ACTOR_ACTIVE(luigi))
     {
-        ACTOR_PLAY_ONCE(luigi, LUIGI_KNOCKBACK_LOSE_HAMMER, SPRITE_LUIGI_KNOCKBACK);
+        PLAY_SPRITE_ONCE(luigi, LUIGI_KNOCKBACK_LOSE_HAMMER, SPRITE_LUIGI_KNOCKBACK);
     }
 
     if (mario->flags.arrived)

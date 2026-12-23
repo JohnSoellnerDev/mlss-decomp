@@ -5,6 +5,19 @@
 
 struct Actor;
 
+/* The Dry Bones has the same ones. They only differ in the speed of the steps. */
+enum TroopeaAction
+{
+    TROOPEA_STARTS = 2,
+    TROOPEA_WALKS_UP = 3,
+    TROOPEA_RUNS_ON_THE_SPOT = 4,
+    TROOPEA_RUNS = 5,
+    TROOPEA_WALKS_HOME = 6,
+    TROOPEA_HIDES = 8, /* only the Troopea: in its shell */
+    TROOPEA_SHELL_LIES = 9,
+    TROOPEA_SHELL_SPINS = 10
+};
+
 void troopea_charge_approach(struct Actor *obj);
 void troopea_charge_run(struct Actor *obj);
 void paratroopea_dive_down(struct Actor *obj);

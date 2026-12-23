@@ -13,7 +13,7 @@ void shell_wait(struct Actor *self);
 s32 shell_contact_jump(struct Actor *body, struct Actor *other, s32 face);
 s32 shell_contact_hurt(struct Actor *body, struct Actor *partner, s32 face);
 void shell_withdraw(struct Actor *self);
-void shell_spin(struct Actor *self);
-void shell_spin_wait(struct Actor *self);
+void shell_lie(struct Actor *self);
+void shell_lie_wait(struct Actor *self);
 
 #endif /* GUARD_BATTLE_BROS_SHELL_H */

@@ -26,7 +26,7 @@ void super_fly_hop_approach(struct Actor *obj)
     HOP_TO(obj, obj->target->part->homeX + PIXELS(52), obj->target->part->homeY, obj->target->part->homeZ,
            PIXELS(4), 0x400);
     play_sound(SE_ENEMY_FLAP, -1);
-    sprite_set_action(obj, SUPER_FLY_FLIES, 0, 0);
+    PLAY(obj, SUPER_FLY_FLIES);
     obj->state = super_fly_hop_approach_fly;
 }
 
@@ -36,7 +36,7 @@ void super_fly_hop_approach_fly(struct Actor *obj)
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
-        sprite_set_action(obj, SUPER_FLY_LANDS, 0, 0);
+        PLAY(obj, SUPER_FLY_LANDS);
         obj->work.hops.left = RANDOM(3);
         obj->timer = 8;
         obj->state = super_fly_hop_next;
@@ -65,7 +65,7 @@ void super_fly_hop_next(struct Actor *obj)
                                         (obj->targetY - obj->baseY) / 2, (groundH - obj->baseZ) / 2,
                                         PIXELS(8), 0x200, 0xFD, NULL);
             play_sound(SE_ENEMY_FLAP, -1);
-            sprite_set_action(obj, SUPER_FLY_HOPS, 0, 0);
+            PLAY(obj, SUPER_FLY_HOPS);
             obj->state = super_fly_hop_halfway_fly;
         }
     }
@@ -77,7 +77,7 @@ void super_fly_hop_halfway_fly(struct Actor *obj)
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
-        sprite_set_action(obj, SUPER_FLY_LANDS, 0, 0);
+        PLAY(obj, SUPER_FLY_LANDS);
         obj->timer = 8;
         obj->state = super_fly_hop_onto_hero;
     }
@@ -92,7 +92,7 @@ void super_fly_hop_onto_hero(struct Actor *obj)
         HOP_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ, PIXELS(8),
                0x200);
         play_sound(SE_ENEMY_FLAP, -1);
-        sprite_set_action(obj, SUPER_FLY_HOPS, 0, 0);
+        PLAY(obj, SUPER_FLY_HOPS);
         obj->state = super_fly_hop_onto_hero_fly;
     }
 }
@@ -103,7 +103,7 @@ void super_fly_hop_onto_hero_fly(struct Actor *obj)
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
-        sprite_set_action(obj, SUPER_FLY_LANDS, 0, 0);
+        PLAY(obj, SUPER_FLY_LANDS);
         obj->timer = 0x10;
         obj->state = super_fly_hop_home;
     }
@@ -118,7 +118,7 @@ void super_fly_hop_home(struct Actor *obj)
         contact_list_remove(obj);
         HOP_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, PIXELS(4), 0x400);
         play_sound(SE_ENEMY_FLAP, -1);
-        sprite_set_action(obj, SUPER_FLY_FLIES, 0, 0);
+        PLAY(obj, SUPER_FLY_FLIES);
         obj->state = super_fly_hop_home_fly;
     }
 }
@@ -146,7 +146,7 @@ void super_fly_hop_in_place(struct Actor *obj)
 
     HOP_TO(obj, obj->baseX, obj->baseY, obj->baseZ, PIXELS(12), 0x200);
     play_sound(SE_ENEMY_FLAP, -1);
-    sprite_set_action(obj, SUPER_FLY_HOPS, 0, 0);
+    PLAY(obj, SUPER_FLY_HOPS);
     obj->state = super_fly_hop_in_place_fly;
 }
 

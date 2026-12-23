@@ -53,7 +53,7 @@ void bob_omb_hop_down(struct Actor *obj)
     if (obj->posZ <= 0)
     {
         obj->posZ = 0;
-        sprite_set_action(obj, BOB_OMB_WALKS, 0, 0);
+        PLAY(obj, BOB_OMB_WALKS);
         if (obj->u.dx == BOB_OMB)
         {
             obj->targetX = obj->target->part->homeX + PIXELS(obj->work.drop.distance);
@@ -85,7 +85,7 @@ void bob_omb_set_off(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
-        sprite_set_action(obj, BOB_OMB_RUNS, 0, 0);
+        PLAY(obj, BOB_OMB_RUNS);
         if (obj->u.dx == BOB_OMB)
         {
             obj->targetX = obj->target->part->homeX;
@@ -126,14 +126,14 @@ void bob_omb_run(struct Actor *obj)
         obj->work.drop.fallSpeed = 0x280;
         obj->work.drop.gravity = 0x66;
         obj->motionLeft = kind; /* 0 */
-        sprite_set_action(obj, BOB_OMB_FALLS_OVER, 0, 0);
+        PLAY(obj, BOB_OMB_FALLS_OVER);
         sound_stop_song(SE_ENEMY_RUN);
         return;
     }
     TRAIL_EFFECT(obj, EFFECT_BOB_OMB_DUST, 15);
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, BOB_OMB_EXPLODES, 0, 0);
+        PLAY(obj, BOB_OMB_EXPLODES);
         obj->sprite->flags.mode = ANIM_VANISH;
         obj->state = bob_omb_explode;
         if (obj->u.dx == BOB_OMB)
@@ -188,7 +188,7 @@ void bob_omb_stumble(struct Actor *obj)
         obj->posZ = 0;
         effect_spawn_at(EFFECT_BOB_OMB_FALLS_OVER, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
                         TO_PIXELS(obj->baseZ), obj);
-        sprite_set_action(obj, BOB_OMB_GETS_UP, 0, 0);
+        PLAY(obj, BOB_OMB_GETS_UP);
         obj->state = bob_omb_stumble_end;
     }
 }
@@ -224,7 +224,7 @@ void bob_omb_arrive(struct Actor *obj)
             sound_stop_song(SE_ENEMY_RUN);
         else
             sound_stop_song(SE_ENEMY_RUN);
-        sprite_set_action(obj, BOB_OMB_WAITS, 0, 0);
+        PLAY(obj, BOB_OMB_WAITS);
         if (obj->u.dx == BOB_OMB)
             obj->timer = 4;
         else
@@ -258,7 +258,7 @@ void bob_omb_stumble_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, BOB_OMB_WALKS_HOME, 0, 0);
+        PLAY(obj, BOB_OMB_WALKS_HOME);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -267,7 +267,7 @@ void bob_omb_hop_up(struct Actor *obj)
 {
     if (is_unpacking() == 0)
     {
-        sprite_set_action(obj, BOB_OMB_HOPS, 0, 0);
+        PLAY(obj, BOB_OMB_HOPS);
         obj->work.drop.fallSpeed = 0x300;
         obj->work.drop.gravity = 0x66;
         obj->state = bob_omb_hop_down;

@@ -184,7 +184,7 @@ void actor_walk_home(struct Actor *obj)
                     part->homeZ - obj->baseZ);
     if (obj->u.dx == 0 && obj->dy == 0 && obj->dh == 0)
     {
-        sprite_set_action(obj, -1, -1, 0);
+        PLAY_SPRITE(obj, REST_ACTION, OWN_SPRITE);
         obj->sprite->oam.flipX = 0;
         obj->handlers[CONTACT_BODY] = NULL;
         obj->state = obj->savedState;
@@ -193,9 +193,9 @@ void actor_walk_home(struct Actor *obj)
     else
     {
         if (obj->part->id == PART_ID_MARIO && SPRITE_ID(obj->sprite) != SPRITE_MARIO_WALK)
-            sprite_set_action(obj, ONLY_ACTION, SPRITE_MARIO_WALK, 0);
+            PLAY_SPRITE(obj, ONLY_ACTION, SPRITE_MARIO_WALK);
         if (obj->part->id == PART_ID_LUIGI && SPRITE_ID(obj->sprite) != SPRITE_LUIGI_WALK)
-            sprite_set_action(obj, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
+            PLAY_SPRITE(obj, ONLY_ACTION, SPRITE_LUIGI_WALK);
         if (obj->u.dx < 0)
             obj->sprite->oam.flipX = 1;
         obj->state = actor_walk_home_step;
@@ -238,7 +238,7 @@ void actor_walk_home_step(struct Actor *obj)
         obj->posX = targetX;
         obj->posY = part->homeY;
         obj->posZ = part->homeZ;
-        sprite_set_action(obj, -1, -1, 0);
+        PLAY_SPRITE(obj, REST_ACTION, OWN_SPRITE);
         obj->sprite->oam.flipX = 0;
         obj->handlers[CONTACT_BODY] = NULL;
         obj->state = obj->savedState;
@@ -397,14 +397,13 @@ void hitbox_follow(struct Actor *obj)
 /* A hero goes home in three hops. */
 void hero_hop_home(struct Actor *obj)
 {
-    s32 action = gHeroPoseSprites[0][1][HURT_UPWARDS];
+    s32 spriteId = gHeroPoseSprites[0][1][HURT_UPWARDS];
     s32 x;
     s32 y;
 
     if (obj->part->id == PART_ID_LUIGI)
-        action += 1;
-    sprite_set_action(obj, 0, action, 0);
-    obj->sprite->flags.mode = ANIM_LOOP;
+        spriteId += 1;
+    PLAY_SPRITE_LOOP(obj, ONLY_ACTION, spriteId);
     obj->work.hopHome.left = 3;
     x = DIV(TO_PIXELS(obj->part->homeX + obj->baseX * 2), 3);
     y = DIV(TO_PIXELS(obj->part->homeY + obj->baseY * 2), 3);
@@ -447,8 +446,7 @@ void hero_drop_back_walk(struct Actor *obj)
 
         path_set_end(obj, HOME_PX(hero), 0x100);
         path_set_speed(obj, 0x400);
-        sprite_set_action(obj, ONLY_ACTION,
-                          (hero->id == PART_ID_MARIO) ? SPRITE_MARIO_WALK : SPRITE_LUIGI_WALK, 0);
+        PLAY_SPRITE(obj, ONLY_ACTION, (hero->id == PART_ID_MARIO) ? SPRITE_MARIO_WALK : SPRITE_LUIGI_WALK);
         obj->sprite->oam.flipX = 1;
         obj->sprite->flags.mode = ANIM_LOOP;
         obj->state = NULL;
@@ -741,7 +739,7 @@ void hero_drop_back(struct Actor *obj)
 {
     path_set_end(obj, TO_PIXELS(obj->baseX) - 0x40, TO_PIXELS(obj->baseY), 0, 0x100);
     path_set_jump(obj, PIXELS(7), TO_PIXELS(obj->baseZ) + 0x18);
-    sprite_set_action(obj, 0, gHeroPoseSprites[0][0][HURT_BACKWARDS] + ~obj->part->id, 0);
+    PLAY_SPRITE(obj, ONLY_ACTION, gHeroPoseSprites[0][0][HURT_BACKWARDS] + ~obj->part->id);
     obj->sprite->flags.hold = 1;
     obj->state = hero_drop_back_land;
 }
@@ -763,8 +761,7 @@ void hero_hop_home_wait(struct Actor *obj)
             obj->work.hopHome.left--;
             return;
         }
-        sprite_set_action(obj, HERO_STAND, -1, 0);
-        obj->sprite->flags.mode = ANIM_LOOP;
+        PLAY_SPRITE_LOOP(obj, HERO_STAND, OWN_SPRITE);
         obj->state = NULL;
     }
 }
@@ -805,7 +802,7 @@ void actor_play_timed(struct Actor *obj, s32 action, s32 duration)
 {
     struct Sprite *pose;
 
-    sprite_set_action(obj, action, 0, 0);
+    PLAY(obj, action);
     pose = obj->sprite;
     if (duration != 0)
     {
@@ -891,7 +888,7 @@ void actor_end_attack(struct Actor *obj)
     if (part != NULL && obj == &part->body && obj->sprite != NULL)
     {
         part->body.returnSprite = 0;
-        sprite_set_action(obj, -1, -1, 0);
+        PLAY_SPRITE(obj, REST_ACTION, OWN_SPRITE);
     }
     contact_list_remove(obj);
     obj->onEnd = NULL;
@@ -1489,19 +1486,19 @@ u32 path_advance_flagged(struct Actor *obj)
 }
 
 /* A hero whose move along a path is done stands, and the state it had before comes back. */
-#define HERO_STAND_WHEN_DONE(obj)                          \
-    {                                                      \
-        if ((obj)->flags.arrived)                          \
-        {                                                  \
-            if (ACTOR_ACTIVE(obj))                         \
-            {                                              \
-                sprite_set_action(obj, HERO_STAND, -1, 0); \
-                (obj)->sprite->oam.flipX = 0;              \
-                (obj)->sprite->flags.mode = ANIM_LOOP;     \
-            }                                              \
-            (obj)->state = (obj)->savedState;              \
-            (obj)->savedState = NULL;                      \
-        }                                                  \
+#define HERO_STAND_WHEN_DONE(obj)                         \
+    {                                                     \
+        if ((obj)->flags.arrived)                         \
+        {                                                 \
+            if (ACTOR_ACTIVE(obj))                        \
+            {                                             \
+                PLAY_SPRITE(obj, HERO_STAND, OWN_SPRITE); \
+                (obj)->sprite->oam.flipX = 0;             \
+                (obj)->sprite->flags.mode = ANIM_LOOP;    \
+            }                                             \
+            (obj)->state = (obj)->savedState;             \
+            (obj)->savedState = NULL;                     \
+        }                                                 \
     }
 
 void hero_jump_landed(struct Actor *obj)

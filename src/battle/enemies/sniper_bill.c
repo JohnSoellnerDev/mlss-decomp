@@ -66,7 +66,7 @@ void sniper_bill_fire_aim(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, SNIPER_BILL_AIMS, 0, 0);
+        PLAY(obj, SNIPER_BILL_AIMS);
         play_sound(SE_SNIPER_BILL_AIMS, -1);
         if (obj->dy == SNIPER_SHOT_FAST)
             effect_spawn_at(EFFECT_SNIPER_BILL_AIMS_FAST, HOME_PX(obj->target->part), obj);
@@ -83,7 +83,7 @@ void sniper_bill_fire_shoot(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, SNIPER_BILL_SHOOTS, 0, 0);
+        PLAY(obj, SNIPER_BILL_SHOOTS);
         effect_spawn_at(EFFECT_SNIPER_BILL_SHOOTS, BASE_PX(obj), obj);
         shot = actor_spawn(obj->part, SPRITE_SNIPER_SHOT, TO_PIXELS(obj->baseX) - 32,
                            TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ) + 16, obj->sprite->oam.flipX, 1);
@@ -122,7 +122,7 @@ void sniper_bill_fire_launch(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, SNIPER_BILL_FLIES, 0, 0);
+        PLAY(obj, SNIPER_BILL_FLIES);
         obj->dh = 1;
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_JUMP] = sniper_bill_hit_by_jump;
@@ -209,7 +209,7 @@ s32 sniper_shot_hit_by_jump(struct Actor *obj, struct Actor *other, s32 face)
     obj->u.dx /= 2;
     obj->dy = 0;
     obj->dh = 0;
-    sprite_set_action(obj, SNIPER_SHOT_IS_HIT, 0, 0);
+    PLAY(obj, SNIPER_SHOT_IS_HIT);
     obj->state = sniper_shot_fall;
     return CONTACT_PARRIED;
 }
@@ -229,7 +229,7 @@ s32 sniper_bill_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
     obj->motionSpeed = 0x300;
     obj->motionStart = missed;
     start_motion(obj);
-    sprite_set_action(obj, SNIPER_BILL_WALKS_HOME, 0, 0);
+    PLAY(obj, SNIPER_BILL_WALKS_HOME);
     obj->state = sniper_bill_fire_stomped;
     return CONTACT_PARRIED;
 }
@@ -252,7 +252,7 @@ void sniper_bill_fire_return(struct Actor *obj)
     {
         obj->dh = 0;
         obj->posX = obj->work.line.homeX;
-        sprite_set_action(obj, SNIPER_BILL_IS_BACK, 0, 0);
+        PLAY(obj, SNIPER_BILL_IS_BACK);
         obj->state = sniper_bill_fire_end;
     }
 }
@@ -261,7 +261,7 @@ void sniper_bill_fire_lean(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, SNIPER_BILL_SLIPS_OUT, 0, 0);
+        PLAY(obj, SNIPER_BILL_SLIPS_OUT);
         obj->state = sniper_bill_fire_launch;
     }
 }
@@ -303,7 +303,7 @@ void sniper_bill_fire_stomped(struct Actor *obj)
         obj->sprite->oam.flipX = 1;
         obj->dh = 0;
         obj->posX = obj->work.line.homeX;
-        sprite_set_action(obj, SNIPER_BILL_IS_BACK, 0, 0);
+        PLAY(obj, SNIPER_BILL_IS_BACK);
         obj->state = sniper_bill_fire_end;
     }
 }
@@ -324,7 +324,7 @@ void sniper_bill_fire_start(struct Actor *obj)
 {
     if (!is_unpacking())
     {
-        sprite_set_action(obj, SNIPER_BILL_TAKES_AIM, 0, 0);
+        PLAY(obj, SNIPER_BILL_TAKES_AIM);
         obj->state = sniper_bill_fire_aim;
     }
 }

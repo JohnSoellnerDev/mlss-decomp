@@ -99,7 +99,7 @@ void fawful_ball_shoot(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, FAWFUL_SHOOTS_BALL, 0, 0);
+        PLAY(obj, FAWFUL_SHOOTS_BALL);
         effect_spawn_at(EFFECT_FAWFUL_BALL_SHOT, BASE_PX(obj), obj);
         child = actor_spawn(obj->part, SPRITE_FAWFUL_BALL, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
                             TO_PIXELS(obj->baseZ) + 32, obj->sprite->oam.flipX, 1);
@@ -120,7 +120,7 @@ void fawful_ball_drop(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        sprite_set_action(obj, FAWFUL_BALL_FALLS, 0, 0);
+        PLAY(obj, FAWFUL_BALL_FALLS);
         MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ, 0x280);
         obj->state = fawful_ball_missed;
     }
@@ -128,7 +128,7 @@ void fawful_ball_drop(struct Actor *obj)
 
 void fawful_ball_thrown_back(struct Actor *obj)
 {
-    sprite_set_action(obj, FAWFUL_BALL_FLIES_BACK, 0, 0);
+    PLAY(obj, FAWFUL_BALL_FLIES_BACK);
     obj->targetX = obj->part->homeX;
     obj->targetY = obj->part->homeY;
     obj->targetZ = obj->part->homeZ;
@@ -154,7 +154,7 @@ void fawful_ball_fly_back(struct Actor *obj)
         hitOwner = hitObj->target;
         bro_attack_hit(hitOwner, hitObj, TO_PIXELS(hitObj->posX), TO_PIXELS(hitObj->posZ),
                        HIT_BY(hitOwner) | HIT_HAMMER | HIT_COUNTER);
-        sprite_set_action(hitObj, FAWFUL_IS_HIT, 0, 0);
+        PLAY(hitObj, FAWFUL_IS_HIT);
         obj->targetX = 30;
         obj->state = fawful_ball_vanish;
         obj->posX = PIXELS(300); /* off screen */
@@ -165,7 +165,7 @@ void fawful_dive_take_off(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
-        sprite_set_action(obj, FAWFUL_FLIES, 0, 0);
+        PLAY(obj, FAWFUL_FLIES);
         MOVE_TO(obj, obj->posX, obj->posY, obj->posZ + PIXELS(128), 0x400);
         play_sound(SE_FAWFUL_SWOOSH, -1);
         obj->state = fawful_dive_in_air;
@@ -180,7 +180,7 @@ void fawful_dive_start(struct Actor *obj)
     s32 steps;
     s32 arcFactor;
 
-    sprite_set_action(obj, FAWFUL_DIVES, 0, 0);
+    PLAY(obj, FAWFUL_DIVES);
     obj->targetZ = obj->work.rounds.left;
     ARC_FROM_BASE(obj);
     part = obj->target->part;
@@ -269,7 +269,7 @@ void fawful_dive_circle(struct Actor *obj)
         if (obj->target->mode.side != SIDE_HERO)
         {
             play_sound(SE_FAWFUL_SWOOSH, none);
-            sprite_set_action(obj, FAWFUL_FLIES, 0, 0);
+            PLAY(obj, FAWFUL_FLIES);
             obj->sprite->rotation = reset;
         }
         else
@@ -281,7 +281,7 @@ void fawful_dive_circle(struct Actor *obj)
                 return;
             }
             play_sound(SE_FAWFUL_SWOOSH, none);
-            sprite_set_action(obj, FAWFUL_FLIES, 0, 0);
+            PLAY(obj, FAWFUL_FLIES);
             obj->sprite->rotation = reset;
         }
         obj->state = enemy_go_home_when_there;
@@ -294,7 +294,7 @@ void fawful_dive_knocked_up(struct Actor *obj)
     obj->sprite->rotation = obj->timer;
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, FAWFUL_IS_HIT, 0, 0);
+        PLAY(obj, FAWFUL_IS_HIT);
         obj->sprite->rotation = ANGLE_TO_SPIN(0x80);
         MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ + PIXELS(32), 0x500);
         play_sound(SE_THUD, -1);
@@ -434,7 +434,7 @@ void fawful_beams_shoot(struct Actor *obj)
     if (!obj->sprite->flags.animDone)
         return;
 
-    sprite_set_action(obj, HEADGEAR_SHOOTS_BEAMS, 0, 0);
+    PLAY(obj, HEADGEAR_SHOOTS_BEAMS);
     obj->state = fawful_beams_sweep;
     effect_spawn_at(EFFECT_BEAMS_START, HOME_PX(obj->part), obj);
 
@@ -517,7 +517,7 @@ static inline void fawful_beams_stop(struct Actor *obj, struct Actor *flashA, st
 {
     actor_release(flashA);
     actor_release(flashB);
-    sprite_set_action(obj, HEADGEAR_STANDS, 0, 0);
+    PLAY(obj, HEADGEAR_STANDS);
     obj->state = fawful_beams_run_out;
 }
 
@@ -586,15 +586,15 @@ void fawful_beams_sweep(struct Actor *obj)
         {
             if (--obj->targetX == 8)
             {
-                sprite_set_action(beamA, EYE_BEAM_IS_WHITE, 0, 0);
-                sprite_set_action(beamB, EYE_BEAM_IS_WHITE, 0, 0);
+                PLAY(beamA, EYE_BEAM_IS_WHITE);
+                PLAY(beamB, EYE_BEAM_IS_WHITE);
             }
             if (obj->targetX <= 0)
             {
                 contact_list_add_enemy(markA);
                 contact_list_add_enemy(markB);
-                sprite_set_action(beamA, EYE_BEAM_IS_PINK, 0, 0);
-                sprite_set_action(beamB, EYE_BEAM_IS_PINK, 0, 0);
+                PLAY(beamA, EYE_BEAM_IS_PINK);
+                PLAY(beamB, EYE_BEAM_IS_PINK);
             }
         }
     }
@@ -638,8 +638,8 @@ void fawful_beams_sweep(struct Actor *obj)
     default: /* BEAMS_WAIT */
         if (--obj->u.dx <= 0)
         {
-            sprite_set_action(beamA, EYE_BEAM_IS_PINK, 0, 0);
-            sprite_set_action(beamB, EYE_BEAM_IS_PINK, 0, 0);
+            PLAY(beamA, EYE_BEAM_IS_PINK);
+            PLAY(beamB, EYE_BEAM_IS_PINK);
             beamB->work.ring.angle = ANGLE_TO_SPIN(0x5A);
             beamA->work.ring.angle = ANGLE_TO_SPIN(0x84);
             beamB->work.ring.radius = 60;
@@ -652,8 +652,8 @@ void fawful_beams_sweep(struct Actor *obj)
         }
         else if (obj->u.dx == 8)
         {
-            sprite_set_action(beamA, EYE_BEAM_IS_WHITE, 0, 0);
-            sprite_set_action(beamB, EYE_BEAM_IS_WHITE, 0, 0);
+            PLAY(beamA, EYE_BEAM_IS_WHITE);
+            PLAY(beamB, EYE_BEAM_IS_WHITE);
         }
         break;
     }
@@ -686,7 +686,7 @@ void fawful_ring_create(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, HEADGEAR_SPINS, 0, 0);
+        PLAY(obj, HEADGEAR_SPINS);
         play_sound(SE_SPIN, -1);
         play_sound(SE_APPARITION, -1);
         effect_spawn_at(EFFECT_RING_STARTS, HOME_PX(obj->part), obj);
@@ -755,7 +755,7 @@ void ring_ball_appear(struct Actor *obj)
     ring_ball_move(obj);
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, RING_ORB_CIRCLES, 0, 0);
+        PLAY(obj, RING_ORB_CIRCLES);
         obj->state = ring_ball_circle;
     }
 }
@@ -765,7 +765,7 @@ void ring_ball_circle(struct Actor *obj)
     ring_ball_move(obj);
     if (obj->part->body.work.orbs.radius == 0)
     {
-        sprite_set_action(obj, RING_ORB_VANISHES, 0, 0);
+        PLAY(obj, RING_ORB_VANISHES);
         obj->state = ring_ball_vanish;
     }
 }
@@ -832,7 +832,7 @@ void fawful_dive_crash(struct Actor *obj)
         bro_attack_hit(target, obj, TO_PIXELS(obj->posX), TO_PIXELS(obj->posZ),
                        HIT_BY(target) | HIT_HAMMER | HIT_COUNTER);
         obj->posZ = obj->part->homeZ;
-        sprite_set_action(obj, FAWFUL_IS_HIT, 0, 0);
+        PLAY(obj, FAWFUL_IS_HIT);
         obj->timer = 30;
         obj->state = fawful_dive_lie;
     }
@@ -918,7 +918,7 @@ void fawful_ball_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, FAWFUL_STANDS, 0, 0);
+        PLAY(obj, FAWFUL_STANDS);
         obj->state = NULL;
     }
 }
@@ -955,7 +955,7 @@ u32 fawful_ball(struct Actor *obj)
 
 void fawful_ring_stop(struct Actor *obj)
 {
-    sprite_set_action(obj, HEADGEAR_STOPS_SPINNING, 0, 0);
+    PLAY(obj, HEADGEAR_STOPS_SPINNING);
     effect_spawn_at(EFFECT_RING_STOPS, BASE_PX(obj), obj);
     sound_stop_song(SE_SPIN);
     obj->state = fawful_ring_end;
@@ -980,7 +980,7 @@ void fawful_ring_turn(struct Actor *obj)
 
 void fawful_ring_charge(struct Actor *obj)
 {
-    sprite_set_action(obj, HEADGEAR_SPINS_UP, 0, 0);
+    PLAY(obj, HEADGEAR_SPINS_UP);
     effect_spawn_at(EFFECT_RING_CHARGE, HOME_PX(obj->part), obj);
     obj->state = fawful_ring_create;
 }
@@ -1001,7 +1001,7 @@ void fawful_beams_end(struct Actor *obj)
 
 void fawful_beams_charge(struct Actor *obj)
 {
-    sprite_set_action(obj, HEADGEAR_CHARGES_BEAMS, 0, 0);
+    PLAY(obj, HEADGEAR_CHARGES_BEAMS);
     effect_spawn_at(EFFECT_BEAMS_CHARGE, BASE_PX(obj), obj);
     obj->state = fawful_beams_shoot;
 }
@@ -1018,14 +1018,14 @@ void fawful_dive_crouch(struct Actor *obj)
 
     if (obj->target->part->id == PART_ID_MARIO)
     {
-        sprite_set_action(obj, FAWFUL_TAKES_OFF_AT_MARIO, 0, 0);
+        PLAY(obj, FAWFUL_TAKES_OFF_AT_MARIO);
         timer = &obj->timer;
         *timer = 4;
         obj->state = fawful_dive_take_off;
     }
     else
     {
-        sprite_set_action(obj, FAWFUL_TAKES_OFF_AT_LUIGI, 0, 0);
+        PLAY(obj, FAWFUL_TAKES_OFF_AT_LUIGI);
         timer = &obj->timer;
         *timer = 4;
         obj->state = fawful_dive_take_off;
@@ -1043,7 +1043,7 @@ void fawful_ball_above_hero(struct Actor *obj)
 
 void fawful_ball_charge(struct Actor *obj)
 {
-    sprite_set_action(obj, FAWFUL_CHARGES_BALL, 0, 0);
+    PLAY(obj, FAWFUL_CHARGES_BALL);
     obj->state = fawful_ball_shoot;
 }
 
@@ -1051,7 +1051,7 @@ void fawful_ring_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, HEADGEAR_STANDS, 0, 0);
+        PLAY(obj, HEADGEAR_STANDS);
         obj->state = NULL;
     }
 }

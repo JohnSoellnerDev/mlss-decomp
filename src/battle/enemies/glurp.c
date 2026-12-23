@@ -91,7 +91,7 @@ void glurp_attack_approach(struct Actor *obj)
             break;
         }
         START_MOVE(obj, 0x180);
-        sprite_set_action(obj, GLURP_SLIDES, 0, 0);
+        PLAY(obj, GLURP_SLIDES);
         attack = obj->work.pick.variant;
         if (attack == GLURP_ATTACK_STRIKE)
         {
@@ -117,7 +117,7 @@ void glurp_spit_shoot(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, GLURP_SPITS, 0, 0);
+        PLAY(obj, GLURP_SPITS);
         shot = actor_spawn(obj->part, SPRITE_SPITTLE, TO_PIXELS(obj->baseX) - 16, TO_PIXELS(obj->baseY),
                            TO_PIXELS(obj->baseZ) + 8, obj->sprite->oam.flipX, 1);
         obj->child = shot;
@@ -157,7 +157,7 @@ void glurp_spittle_start(struct Actor *obj)
     obj->posX -= 0x166;
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, SPITTLE_FLIES, 0, 0);
+        PLAY(obj, SPITTLE_FLIES);
         obj->timer = 8;
         obj->state = glurp_spittle_fly;
     }
@@ -168,7 +168,7 @@ void glurp_cover_arrive(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sound_stop_song(SE_GLURP_SLIDE);
-        sprite_set_action(obj, GLURP_RISES, 0, 0);
+        PLAY(obj, GLURP_RISES);
         obj->state = glurp_cover_wind_up;
     }
 }
@@ -178,7 +178,7 @@ void glurp_spit_arrive(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sound_stop_song(SE_GLURP_SLIDE);
-        sprite_set_action(obj, GLURP_RISES, 0, 0);
+        PLAY(obj, GLURP_RISES);
         obj->state = glurp_spit_wind_up;
     }
 }
@@ -187,7 +187,7 @@ void glurp_attack_go_home(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, GLURP_SLIDES, 0, 0);
+        PLAY(obj, GLURP_SLIDES);
         MOVE_HOME(obj, 0x180);
         obj->state = glurp_attack_back_home;
     }
@@ -201,7 +201,7 @@ void glurp_strike_arrive(struct Actor *obj)
         sound_stop_song(SE_GLURP_SLIDE);
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_HAMMER] = glurp_hit_by_hammer;
-        sprite_set_action(obj, GLURP_RISES, 0, 0);
+        PLAY(obj, GLURP_RISES);
         obj->state = glurp_strike_wind_up;
     }
 }
@@ -213,7 +213,7 @@ s32 glurp_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
     if (missed != 0)
         return missed;
     obj->motionLeft = 0;
-    sprite_set_action(obj, GLURP_IS_HIT, 0, 0);
+    PLAY(obj, GLURP_IS_HIT);
     obj->timer = 30;
     obj->state = glurp_hit_wait;
     return CONTACT_PARRIED;
@@ -252,7 +252,7 @@ void glurp_cover_wind_up(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, GLURP_WAITS_TO_COVER, 0, 0);
+        PLAY(obj, GLURP_WAITS_TO_COVER);
         obj->timer = 8;
         obj->state = glurp_cover_hit;
     }
@@ -262,7 +262,7 @@ void glurp_spit_wind_up(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, GLURP_PAUSES, 0, 0);
+        PLAY(obj, GLURP_PAUSES);
         obj->state = glurp_spit_inhale;
     }
 }
@@ -271,7 +271,7 @@ void glurp_attack_back_home(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, GLURP_RISES, 0, 0);
+        PLAY(obj, GLURP_RISES);
         obj->state = glurp_attack_end;
     }
 }
@@ -280,7 +280,7 @@ void glurp_strike_wind_up(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, GLURP_LEANS_BACK, 0, 0);
+        PLAY(obj, GLURP_LEANS_BACK);
         obj->state = glurp_strike_raise;
     }
 }
@@ -289,7 +289,7 @@ void glurp_attack_start(struct Actor *obj)
 {
     if (!is_unpacking())
     {
-        sprite_set_action(obj, GLURP_MELTS, 0, 0);
+        PLAY(obj, GLURP_MELTS);
         obj->state = glurp_attack_approach;
     }
 }
@@ -304,7 +304,7 @@ void glurp_cover_hit(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone && --obj->timer < 0)
     {
-        sprite_set_action(obj, GLURP_COVERS, 0, 0);
+        PLAY(obj, GLURP_COVERS);
         play_sound(SE_ENEMY_STRIKE, -1);
         obj->state = glurp_attack_recover;
     }
@@ -315,7 +315,7 @@ void glurp_spit_inhale(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         obj->timer = 4;
-        sprite_set_action(obj, GLURP_INHALES, 0, 0);
+        PLAY(obj, GLURP_INHALES);
         effect_spawn_at(EFFECT_GLURP_INHALES, BASE_PX(obj), obj);
         obj->state = glurp_spit_open_mouth;
     }
@@ -325,7 +325,7 @@ void glurp_attack_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, GLURP_STANDS, 0, 0);
+        PLAY(obj, GLURP_STANDS);
         obj->state = NULL;
     }
 }
@@ -334,7 +334,7 @@ void glurp_attack_recover(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, GLURP_MELTS, 0, 0);
+        PLAY(obj, GLURP_MELTS);
         obj->state = glurp_attack_go_home;
     }
 }
@@ -343,7 +343,7 @@ void glurp_strike_raise(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, GLURP_WAITS_TO_SLAM, 0, 0);
+        PLAY(obj, GLURP_WAITS_TO_SLAM);
         obj->timer = 1;
         obj->state = glurp_strike_hit;
     }
@@ -353,7 +353,7 @@ void glurp_spit_open_mouth(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone && --obj->timer < 0)
     {
-        sprite_set_action(obj, GLURP_OPENS_MOUTH, 0, 0);
+        PLAY(obj, GLURP_OPENS_MOUTH);
         effect_spawn_at(EFFECT_GLURP_SPITS, BASE_PX(obj), obj);
         obj->state = glurp_spit_shoot;
     }
@@ -363,7 +363,7 @@ void glurp_strike_hit(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone && --obj->timer < 0)
     {
-        sprite_set_action(obj, GLURP_SLAMS, 0, 0);
+        PLAY(obj, GLURP_SLAMS);
         gEffectFollower = actor_spawn_hitbox(obj, HITBOX_GLURP_SLAM);
         obj->handlers[CONTACT_HAMMER] = glurp_hit_by_hammer;
         play_sound(SE_ENEMY_STRIKE, -1);

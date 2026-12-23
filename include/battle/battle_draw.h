@@ -8,7 +8,7 @@ struct ActorPart;
 struct OamNode;
 struct Sprite;
 
-void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags);
+void sprite_set_action(struct Actor *obj, s32 action, s32 spriteId, s32 frame);
 void sprite_copy_pose_to_ring(struct Actor *obj);
 
 void oam_node_set_position(struct OamNode *node, s32 x, s32 y);
@@ -33,5 +33,35 @@ void sprite_list_remove(struct Sprite *node);
 struct Sprite *sprite_create(u16 id, u32 variant, u32 attr, u32 mode);
 
 extern s16 gLightShapePoints[];
+
+/* sprite_set_action: the action the actor rests in (Actor.restAction) */
+#define REST_ACTION (-1)
+/* The first two actions of all enemies' sprites (0 is also HERO_STAND) */
+#define ENEMY_STANDS 0
+#define ENEMY_HURT 1
+/* and instead of the number of a sprite: the one it shows, or its usual one */
+#define SAME_SPRITE 0
+#define OWN_SPRITE (-1)
+
+/* The actor plays an action of the sprite it shows: as the sprite says, once and then stays on the last picture,
+ * or over and over. (Macros because the compiler orders the arguments of the calls differently in inline
+ * functions.) */
+#define PLAY(actor, action) sprite_set_action(actor, action, SAME_SPRITE, 0)
+#define PLAY_ONCE(actor, action) PLAY_SPRITE_ONCE(actor, action, SAME_SPRITE)
+#define PLAY_LOOP(actor, action) PLAY_SPRITE_LOOP(actor, action, SAME_SPRITE)
+
+/* The same with another sprite, and from a picture in the middle on */
+#define PLAY_SPRITE(actor, action, id) sprite_set_action(actor, action, id, 0)
+#define PLAY_SPRITE_FROM(actor, action, id, frame) sprite_set_action(actor, action, id, frame)
+#define PLAY_SPRITE_ONCE(actor, action, id)           \
+    {                                                 \
+        sprite_set_action(actor, action, id, 0);      \
+        (actor)->sprite->flags.mode = ANIM_HOLD_LAST; \
+    }
+#define PLAY_SPRITE_LOOP(actor, action, id)      \
+    {                                            \
+        sprite_set_action(actor, action, id, 0); \
+        (actor)->sprite->flags.mode = ANIM_LOOP; \
+    }
 
 #endif /* GUARD_BATTLE_BATTLE_DRAW_H */

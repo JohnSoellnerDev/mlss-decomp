@@ -96,35 +96,11 @@ static inline void get_screen_pos(const struct Actor *obj, s32 *screen)
         }                                               \
     }
 
-/* Plays an action over and over, or once and stays on its last picture */
-#define PLAY_LOOP(obj, action)                 \
-    {                                          \
-        sprite_set_action(obj, action, 0, 0);  \
-        (obj)->sprite->flags.mode = ANIM_LOOP; \
-    }
-#define PLAY_ONCE(obj, action)                      \
-    {                                               \
-        sprite_set_action(obj, action, 0, 0);       \
-        (obj)->sprite->flags.mode = ANIM_HOLD_LAST; \
-    }
-
-/* The same with the pictures of another sprite. */
-#define PLAY_SET_LOOP(obj, action, set)         \
-    {                                           \
-        sprite_set_action(obj, action, set, 0); \
-        (obj)->sprite->flags.mode = ANIM_LOOP;  \
-    }
-#define PLAY_SET_ONCE(obj, action, set)             \
-    {                                               \
-        sprite_set_action(obj, action, set, 0);     \
-        (obj)->sprite->flags.mode = ANIM_HOLD_LAST; \
-    }
-
 /* The attack is over: the actor stands as before. */
-#define ATTACK_OVER(obj)                   \
-    {                                      \
-        sprite_set_action(obj, -1, -1, 0); \
-        (obj)->state = NULL;               \
+#define ATTACK_OVER(obj)                           \
+    {                                              \
+        PLAY_SPRITE(obj, REST_ACTION, OWN_SPRITE); \
+        (obj)->state = NULL;                       \
     }
 
 /* Plays an action for `frames` frames, then goes on to the state `next` */

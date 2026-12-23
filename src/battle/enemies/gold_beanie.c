@@ -25,7 +25,7 @@ void gold_beanie_flee_run(struct Actor *obj)
     s32 dist;
 
     battle_allow_dodge(0);
-    sprite_set_action(obj, BEANIE_WALKS, 0, 0);
+    PLAY(obj, BEANIE_WALKS);
     sprite_toggle_flip_x(obj->sprite);
     play_sound(SE_GOLD_BEANIE_FLEES, -1);
     if (RANDOM(1) != 0)
@@ -73,7 +73,7 @@ void gold_beanie_flee_on(struct Actor *obj)
         world_to_screen(&screenX, &screenY, &screenH, 0);
         dist = FLEE_SCREEN_X - screenX;
         MOVE_TO(obj, obj->part->homeX + PIXELS(dist), obj->part->homeY, obj->part->homeZ, 0x400);
-        sprite_set_action(obj, BEANIE_WALKS, 0, 0);
+        PLAY(obj, BEANIE_WALKS);
         obj->state = gold_beanie_flee_gone;
     }
 }
@@ -82,7 +82,7 @@ void gold_beanie_flee_taunt(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, BEANIE_SOMERSAULTS, 0, 0);
+        PLAY(obj, BEANIE_SOMERSAULTS);
         play_sound(SE_ENEMY_HOP, -1);
         obj->timer = 32;
         obj->state = gold_beanie_flee_on;

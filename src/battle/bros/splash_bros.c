@@ -152,7 +152,7 @@ void splash_bros_land_on_luigi(struct Actor *self)
     if (step_reached(mario, PATH_END))
     {
         play_sound(SE_SOFT_LANDING, -1);
-        sprite_set_action(mario, MARIO_SPLASH_VAULT, SPRITE_MARIO_SPLASH, 0);
+        PLAY_SPRITE(mario, MARIO_SPLASH_VAULT, SPRITE_MARIO_SPLASH);
         mario->sprite->flags.hold = 1;
     }
 
@@ -574,8 +574,8 @@ void splash_bros_luigi_catch(struct Actor *self)
         play_sound(SE_SPIN_UP, -1);
         HERO_START_PATH(luigi, 20);
         spriteA = mario->sprite;
-        sprite_set_action(luigi, LUIGI_SPLASH_SPIN_UP, SPRITE_LUIGI_SPLASH, spriteA->frame);
-        sprite_set_action(mario, spriteA->anim, SPRITE_ID(spriteA), spriteA->frame);
+        PLAY_SPRITE_FROM(luigi, LUIGI_SPLASH_SPIN_UP, SPRITE_LUIGI_SPLASH, spriteA->frame);
+        PLAY_SPRITE_FROM(mario, spriteA->anim, SPRITE_ID(spriteA), spriteA->frame);
         self->state = splash_bros_pair_hang;
     }
 }
@@ -866,12 +866,12 @@ void splash_adv_tumble(struct Actor *self)
     path_step(mario);
     if (step_reached(mario, 0x1555) && ACTOR_ACTIVE(mario))
     {
-        ACTOR_PLAY_LOOP(mario, MARIO_SPLASH_SPIN_FAST, SPRITE_MARIO_SPLASH);
+        PLAY_SPRITE_LOOP(mario, MARIO_SPLASH_SPIN_FAST, SPRITE_MARIO_SPLASH);
     }
     /* two thirds */
     if (step_reached(mario, 0x2AAA) && ACTOR_ACTIVE(mario))
     {
-        ACTOR_PLAY_LOOP(mario, MARIO_SPLASH_SPIN, SPRITE_MARIO_SPLASH);
+        PLAY_SPRITE_LOOP(mario, MARIO_SPLASH_SPIN, SPRITE_MARIO_SPLASH);
     }
     if (mario->flags.arrived)
     {

@@ -610,32 +610,31 @@ void actor_show_hit(struct Actor *obj)
             DROP_CARRIED_HERO(gWorld, ring)
             new_late_task(hero_hurt_step, gWorld)->obj = obj;
             shift = ring->id + 1;
-            sprite_set_action(obj, 0, pose - shift, 0);
-            obj->sprite->flags.mode = ANIM_HOLD_LAST;
+            PLAY_SPRITE_ONCE(obj, ONLY_ACTION, pose - shift)
             obj->mode.hold = 1;
         }
         else
         {
-            if (!ring->battleFlags.bit3)
+            if (!ring->battleFlags.tossed)
                 effect_spawn_at(pose, posX, posY, posZ, obj);
             if (!obj->sprite->flags.hidden)
             {
-                if (ring->battleFlags.bit3)
+                if (ring->battleFlags.tossed)
                 {
                     struct TaskNode *task;
 
-                    action = ring->setup->filler9;
+                    action = ring->setup->tossedAction;
                     task = new_late_task(enemy_hurt_wait, gWorld);
                     task->obj = obj;
                     task->timer = 12;
                 }
                 else
                 {
-                    action = ring->setup->mode8;
+                    action = ring->setup->hurtAction;
                 }
-                if (action != -1)
-                    sprite_set_action(obj, action, 0, 0);
-                ring->battleFlags.bit3 = 0;
+                if (action != REST_ACTION)
+                    PLAY(obj, action);
+                ring->battleFlags.tossed = 0;
                 obj->mode.hold = 1;
             }
         }
@@ -672,48 +671,48 @@ void hero_hurt_start(struct Actor *obj, s32 status)
     case STATUS_DOWN:
         if (ring->id == PART_ID_MARIO)
         {
-            sprite_set_action(obj, DOWN_SPIN, SPRITE_MARIO_DOWN, 0);
+            PLAY_SPRITE(obj, DOWN_SPIN, SPRITE_MARIO_DOWN);
             play_sound(SE_MARIO_DOWN, -1);
         }
         else
         {
-            sprite_set_action(obj, DOWN_SPIN, SPRITE_LUIGI_DOWN, 0);
+            PLAY_SPRITE(obj, DOWN_SPIN, SPRITE_LUIGI_DOWN);
             play_sound(SE_LUIGI_DOWN, -1);
         }
         break;
     case STATUS_TRIPPED:
         if (ring->id == PART_ID_MARIO)
         {
-            sprite_set_action(obj, TRIPPED_SLIP, SPRITE_MARIO_TRIPPED, 0);
+            PLAY_SPRITE(obj, TRIPPED_SLIP, SPRITE_MARIO_TRIPPED);
             play_sound(SE_MARIO_OUCH, -1);
         }
         else
         {
-            sprite_set_action(obj, TRIPPED_SLIP, SPRITE_LUIGI_TRIPPED, 0);
+            PLAY_SPRITE(obj, TRIPPED_SLIP, SPRITE_LUIGI_TRIPPED);
             play_sound(SE_LUIGI_TRIPPED, -1);
         }
         break;
     case STATUS_POISON_SHORT:
         if (ring->id == PART_ID_MARIO)
         {
-            sprite_set_action(obj, ONLY_ACTION, SPRITE_MARIO_POISONED_SHORT, 0);
+            PLAY_SPRITE(obj, ONLY_ACTION, SPRITE_MARIO_POISONED_SHORT);
             play_sound(SE_HERO_POISONED, -1);
         }
         else
         {
-            sprite_set_action(obj, ONLY_ACTION, SPRITE_LUIGI_POISONED_SHORT, 0);
+            PLAY_SPRITE(obj, ONLY_ACTION, SPRITE_LUIGI_POISONED_SHORT);
             play_sound(SE_BURNT, -1);
         }
         break;
     case STATUS_POISON:
         if (ring->id == PART_ID_MARIO)
         {
-            sprite_set_action(obj, ONLY_ACTION, SPRITE_MARIO_POISONED, 0);
+            PLAY_SPRITE(obj, ONLY_ACTION, SPRITE_MARIO_POISONED);
             play_sound(SE_HERO_POISONED, -1);
         }
         else
         {
-            sprite_set_action(obj, ONLY_ACTION, SPRITE_LUIGI_POISONED, 0);
+            PLAY_SPRITE(obj, ONLY_ACTION, SPRITE_LUIGI_POISONED);
             play_sound(SE_BURNT, -1);
         }
         break;
@@ -763,12 +762,12 @@ void hero_ko_start(struct TaskNode *task)
     obj->onEnd = NULL;
     if (obj->part->id == PART_ID_MARIO)
     {
-        sprite_set_action(obj, DOWN_SPIN, SPRITE_MARIO_DOWN, 0);
+        PLAY_SPRITE(obj, DOWN_SPIN, SPRITE_MARIO_DOWN);
         play_sound(SE_HERO_KO, -1);
     }
     else
     {
-        sprite_set_action(obj, DOWN_SPIN, SPRITE_LUIGI_DOWN, 0);
+        PLAY_SPRITE(obj, DOWN_SPIN, SPRITE_LUIGI_DOWN);
         play_sound(SE_HERO_KO, -1);
     }
     obj->sprite->flags.mode = ANIM_LOOP;
@@ -884,7 +883,7 @@ void contact_check_hero(struct Actor *obj, struct Actor *part)
                 if (part->dhStep > -0x30)
                     part->dhStep = -0x30;
                 part->dh = -part->dhStep * 10;
-                sprite_set_action(part, HERO_STOMP, -1, 0);
+                PLAY_SPRITE(part, HERO_STOMP, OWN_SPRITE);
                 return;
             }
         }
@@ -1558,8 +1557,7 @@ void contact_list_add_enemy(struct Actor *obj)
 /* The bro who was carried falls, as the other one is knocked out now. */
 void hero_dropped_start(struct Actor *obj)
 {
-    sprite_set_action(obj, KO_DROP, obj->part->id == PART_ID_MARIO ? SPRITE_MARIO_KO : SPRITE_LUIGI_KO, 0);
-    obj->sprite->flags.mode = ANIM_HOLD_LAST;
+    PLAY_SPRITE_ONCE(obj, KO_DROP, obj->part->id == PART_ID_MARIO ? SPRITE_MARIO_KO : SPRITE_LUIGI_KO);
     path_set_end(obj, TO_PIXELS(obj->baseX) - 0x18, TO_PIXELS(obj->baseY) + 6, 0, 0x100);
     path_set_jump(obj, PIXELS(4), 0x10);
     obj->state = hero_dropped_fall;
@@ -1573,9 +1571,9 @@ void hero_ko_move(struct TaskNode *task)
     if (path_step(obj) == 0)
     {
         if (obj->part->id == PART_ID_MARIO)
-            sprite_set_action(obj, KO_COLLAPSE, SPRITE_MARIO_KO, 0);
+            PLAY_SPRITE(obj, KO_COLLAPSE, SPRITE_MARIO_KO);
         else
-            sprite_set_action(obj, KO_COLLAPSE, SPRITE_LUIGI_KO, 0);
+            PLAY_SPRITE(obj, KO_COLLAPSE, SPRITE_LUIGI_KO);
         obj->sprite->flags.mode = ANIM_HOLD_LAST;
         effect_spawn_at(EFFECT_FALL_FLAT, BASE_PX(obj), obj);
         task->fn = hero_ko_lie;
@@ -1609,7 +1607,7 @@ void enemy_hurt_wait(struct TaskNode *task)
     }
     else if (obj->baseZ >= obj->posZ && obj->baseZ <= PIXELS(12))
     {
-        sprite_set_action(obj, 0, 0, 0);
+        PLAY(obj, ENEMY_STANDS);
         task->fn = NULL;
     }
 }
@@ -2077,8 +2075,7 @@ void hero_dropped_fall(struct Actor *obj)
             anim = SPRITE_MARIO_KO;
         else
             anim = SPRITE_LUIGI_KO;
-        sprite_set_action(obj, KO_DROP_COLLAPSE, anim, 0);
-        obj->sprite->flags.mode = ANIM_HOLD_LAST;
+        PLAY_SPRITE_ONCE(obj, KO_DROP_COLLAPSE, anim);
         effect_spawn_at(EFFECT_FALL_FLAT, BASE_PX(obj), obj);
         obj->state = hero_dropped_lie;
     }
@@ -2093,12 +2090,12 @@ void hero_ko_lie(struct TaskNode *task)
     {
         if (obj->part->id == PART_ID_MARIO)
         {
-            sprite_set_action(obj, KO_LIE, SPRITE_MARIO_KO, 0);
+            PLAY_SPRITE(obj, KO_LIE, SPRITE_MARIO_KO);
             play_sound(SE_MARIO_KO, -1);
         }
         else
         {
-            sprite_set_action(obj, KO_LIE, SPRITE_LUIGI_KO, 0);
+            PLAY_SPRITE(obj, KO_LIE, SPRITE_LUIGI_KO);
             play_sound(SE_LUIGI_KO, -1);
         }
         obj->sprite->flags.mode = ANIM_LOOP;
@@ -2166,9 +2163,9 @@ void hero_dropped_lie(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         if (obj->part->id == PART_ID_MARIO)
-            sprite_set_action(obj, KO_LIE, SPRITE_MARIO_KO, 0);
+            PLAY_SPRITE(obj, KO_LIE, SPRITE_MARIO_KO);
         else
-            sprite_set_action(obj, KO_LIE, SPRITE_LUIGI_KO, 0);
+            PLAY_SPRITE(obj, KO_LIE, SPRITE_LUIGI_KO);
         obj->sprite->flags.mode = ANIM_LOOP;
         obj->state = NULL;
     }

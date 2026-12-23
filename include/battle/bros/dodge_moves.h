@@ -15,7 +15,7 @@
 #include "struct/world.h"
 
 /* The steps of the dodges (dodge.c), shared by all their forms. `bro` is the actor of the bro; PLAY is
- * one of ACTOR_PLAY, ACTOR_PLAY_ONCE and ACTOR_PLAY_LOOP. */
+ * one of PLAY_SPRITE, PLAY_SPRITE_ONCE and PLAY_SPRITE_LOOP. */
 
 /* Start speed of the swing, in 256ths of a degree per frame */
 #define MARIO_SWING_SPEED -460
@@ -36,7 +36,7 @@
 /* Crouches for a fixed time before the jump */
 #define DODGE_WIND_UP_FOR(bro, picture, speed, frames, windUpState) \
     {                                                               \
-        sprite_set_action(bro, HERO_WIND_UP, picture, 0);           \
+        PLAY_SPRITE(bro, HERO_WIND_UP, picture);                    \
         bro->sprite->animSpeed = speed;                             \
         bro->work.swing.wait = frames;                              \
         bro->state = windUpState;                                   \
@@ -49,7 +49,7 @@
                                                                      \
         if (wait != 0)                                               \
         {                                                            \
-            ACTOR_PLAY_LOOP(bro, HERO_WIND_UP, picture);             \
+            PLAY_SPRITE_LOOP(bro, HERO_WIND_UP, picture);            \
             bro->work.swing.wait = wait;                             \
             bro->state = windUpState;                                \
         }                                                            \
@@ -64,7 +64,7 @@
     {                                                    \
         play_sound(SE_BRO_JUMP, -1);                     \
         bro->dhStep = -(gravity);                        \
-        ACTOR_PLAY_ONCE(bro, HERO_JUMP, picture);        \
+        PLAY_SPRITE_ONCE(bro, HERO_JUMP, picture);       \
         bro->state = riseState;                          \
     }
 
@@ -74,24 +74,24 @@
         play_sound(SE_BRO_JUMP, -1);                                \
         bro->dh = jump_speed(PIXELS(height), gravity);              \
         bro->dhStep = -(gravity);                                   \
-        ACTOR_PLAY_ONCE(bro, HERO_JUMP, picture);                   \
+        PLAY_SPRITE_ONCE(bro, HERO_JUMP, picture);                  \
         bro->state = riseState;                                     \
     }
 
 /* On the way up; from the top on the bro stomps on what it touches. */
-#define DODGE_RISE(bro, picture, fallState)               \
-    {                                                     \
-        bro->dh += bro->dhStep;                           \
-        bro->posZ = bro->baseZ + bro->dh;                 \
-        if (bro->dh <= 0)                                 \
-        {                                                 \
-            bro->state = fallState;                       \
-            if (!dodge_jump_try_float(bro))               \
-            {                                             \
-                ACTOR_PLAY_ONCE(bro, HERO_FALL, picture); \
-                bro->touchFlags.contact = CONTACT_JUMP;   \
-            }                                             \
-        }                                                 \
+#define DODGE_RISE(bro, picture, fallState)                \
+    {                                                      \
+        bro->dh += bro->dhStep;                            \
+        bro->posZ = bro->baseZ + bro->dh;                  \
+        if (bro->dh <= 0)                                  \
+        {                                                  \
+            bro->state = fallState;                        \
+            if (!dodge_jump_try_float(bro))                \
+            {                                              \
+                PLAY_SPRITE_ONCE(bro, HERO_FALL, picture); \
+                bro->touchFlags.contact = CONTACT_JUMP;    \
+            }                                              \
+        }                                                  \
     }
 
 /* A step of the jumps that fall slower while the button is held (not used) */
@@ -120,13 +120,13 @@
     }
 
 /* Stands again when the landing picture is over */
-#define DODGE_LAND(bro, picture)                  \
-    {                                             \
-        if (bro->sprite->flags.animDone)          \
-        {                                         \
-            ACTOR_PLAY(bro, HERO_STAND, picture); \
-            bro->state = NULL;                    \
-        }                                         \
+#define DODGE_LAND(bro, picture)                   \
+    {                                              \
+        if (bro->sprite->flags.animDone)           \
+        {                                          \
+            PLAY_SPRITE(bro, HERO_STAND, picture); \
+            bro->state = NULL;                     \
+        }                                          \
     }
 
 /* Jumps off when the crouching is over */
@@ -176,16 +176,16 @@
     }
 
 /* The hammer goes up in four pictures of `frames` frames each. */
-#define HAMMER_RAISE_PICTURES(bro, picture, frames)              \
-    {                                                            \
-        if (bro->timer == 0)                                     \
-            ACTOR_PLAY_FROM(bro, HAMMER_POSE_RAISE, picture, 0); \
-        if (bro->timer == (frames))                              \
-            ACTOR_PLAY_FROM(bro, HAMMER_POSE_RAISE, picture, 1); \
-        if (bro->timer == (frames) * 2)                          \
-            ACTOR_PLAY_FROM(bro, HAMMER_POSE_RAISE, picture, 2); \
-        if (bro->timer == (frames) * 3)                          \
-            ACTOR_PLAY_FROM(bro, HAMMER_POSE_RAISE, picture, 3); \
+#define HAMMER_RAISE_PICTURES(bro, picture, frames)               \
+    {                                                             \
+        if (bro->timer == 0)                                      \
+            PLAY_SPRITE_FROM(bro, HAMMER_POSE_RAISE, picture, 0); \
+        if (bro->timer == (frames))                               \
+            PLAY_SPRITE_FROM(bro, HAMMER_POSE_RAISE, picture, 1); \
+        if (bro->timer == (frames) * 2)                           \
+            PLAY_SPRITE_FROM(bro, HAMMER_POSE_RAISE, picture, 2); \
+        if (bro->timer == (frames) * 3)                           \
+            PLAY_SPRITE_FROM(bro, HAMMER_POSE_RAISE, picture, 3); \
     }
 
 /* Counts on; when the button is let go before the hammer is up it goes down again, with `downFrames` frames a
@@ -226,17 +226,17 @@
         if (bro->timer <= (frames) * (downFrames) - 1)                           \
         {                                                                        \
             if (bro->sprite->frame != 0)                                         \
-                ACTOR_PLAY_FROM(bro, HAMMER_POSE_RAISE, picture, 0);             \
+                PLAY_SPRITE_FROM(bro, HAMMER_POSE_RAISE, picture, 0);            \
         }                                                                        \
         else if (bro->timer <= (frames) * (downFrames) * 2 - 1)                  \
         {                                                                        \
             if (bro->sprite->frame > 1)                                          \
-                ACTOR_PLAY_FROM(bro, HAMMER_POSE_RAISE, picture, 1);             \
+                PLAY_SPRITE_FROM(bro, HAMMER_POSE_RAISE, picture, 1);            \
         }                                                                        \
         else if (bro->timer <= (frames) * (downFrames) * 3 - 1)                  \
         {                                                                        \
             if (bro->sprite->frame > 2)                                          \
-                ACTOR_PLAY_FROM(bro, HAMMER_POSE_RAISE, picture, 2);             \
+                PLAY_SPRITE_FROM(bro, HAMMER_POSE_RAISE, picture, 2);            \
         }                                                                        \
         bro->sprite->flags.hold = 1;                                             \
         bro->timer -= frames;                                                    \
@@ -252,7 +252,7 @@
             {                                                         \
                 if (gWorld->busyKinds == 1)                           \
                 {                                                     \
-                    ACTOR_PLAY_ONCE(bro, HAMMER_POSE_DOWN, 0);        \
+                    PLAY_ONCE(bro, HAMMER_POSE_DOWN);                 \
                     bro->sprite->animSpeed = DIV(0xC0, speed);        \
                 }                                                     \
                 else                                                  \
@@ -282,7 +282,7 @@
         hammer = bro->child;                            \
         hammer->work.swing.angle = 180 << 8;            \
         hammer->work.swing.spin = startSpeed;           \
-        ACTOR_PLAY(bro, HAMMER_POSE_SWING, 0);          \
+        PLAY(bro, HAMMER_POSE_SWING);                   \
         bro->sprite->flags.hold = 1;                    \
         bro->state = swingState;                        \
     }
@@ -308,15 +308,15 @@
             hammer->work.swing.spin -= speedUp;                                            \
                                                                                            \
         if (bro->timer == (time1))                                                         \
-            ACTOR_PLAY_FROM(bro, HAMMER_POSE_SWING, picture, 1);                           \
+            PLAY_SPRITE_FROM(bro, HAMMER_POSE_SWING, picture, 1);                          \
         if (bro->timer == (time2))                                                         \
-            ACTOR_PLAY_FROM(bro, HAMMER_POSE_SWING, picture, 2);                           \
+            PLAY_SPRITE_FROM(bro, HAMMER_POSE_SWING, picture, 2);                          \
         if (bro->timer == (time2) + 1)                                                     \
-            ACTOR_PLAY_FROM(bro, HAMMER_POSE_SWING, picture, 3);                           \
+            PLAY_SPRITE_FROM(bro, HAMMER_POSE_SWING, picture, 3);                          \
         if (bro->timer == (time2) + 2)                                                     \
-            ACTOR_PLAY_FROM(bro, HAMMER_POSE_SWING, picture, 4);                           \
+            PLAY_SPRITE_FROM(bro, HAMMER_POSE_SWING, picture, 4);                          \
         if (bro->timer == (time2) + 3)                                                     \
-            ACTOR_PLAY_FROM(bro, HAMMER_POSE_SWING, picture, 5);                           \
+            PLAY_SPRITE_FROM(bro, HAMMER_POSE_SWING, picture, 5);                          \
         if (bro->timer == (time2) + 4)                                                     \
         {                                                                                  \
             hammer->mode.side = SIDE_OUT;                                                  \
@@ -365,15 +365,15 @@
     }
 
 /* The end of a swing: the hammer rests on the ground. */
-#define HAMMER_REST(bro)                      \
-    {                                         \
-        ACTOR_PLAY(bro, HAMMER_POSE_REST, 0); \
-        bro->sprite->flags.hold = 0;          \
+#define HAMMER_REST(bro)             \
+    {                                \
+        PLAY(bro, HAMMER_POSE_REST); \
+        bro->sprite->flags.hold = 0; \
     }
-#define HAMMER_REST_LOOP(bro)                      \
-    {                                              \
-        ACTOR_PLAY_LOOP(bro, HAMMER_POSE_REST, 0); \
-        bro->sprite->flags.hold = 0;               \
+#define HAMMER_REST_LOOP(bro)             \
+    {                                     \
+        PLAY_LOOP(bro, HAMMER_POSE_REST); \
+        bro->sprite->flags.hold = 0;      \
     }
 
 #define HAMMER_REST_THEN_LOOP(bro)           \

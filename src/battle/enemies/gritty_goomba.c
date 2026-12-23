@@ -43,7 +43,7 @@ void gritty_goomba_charge_run(struct Actor *obj)
         obj->handlers[CONTACT_BODY] = gritty_goomba_touch;
         obj->handlers[CONTACT_HAMMER] = gritty_goomba_hit_by_hammer;
         MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->baseZ, 0x199);
-        sprite_set_action(obj, GRITTY_GOOMBA_CHARGES, 0, 0);
+        PLAY(obj, GRITTY_GOOMBA_CHARGES);
         effect_spawn_at(EFFECT_CHARGE_DUST, BASE_PX(obj), obj);
         obj->timer = 0;
         obj->state = gritty_goomba_charge_dust;
@@ -91,7 +91,7 @@ void gritty_goomba_charge_end(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        sprite_set_action(obj, GRITTY_GOOMBA_WALKS_HOME, 0, 0);
+        PLAY(obj, GRITTY_GOOMBA_WALKS_HOME);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -108,7 +108,7 @@ void gritty_goomba_charge_start(struct Actor *obj)
 {
     if (is_unpacking() == 0)
     {
-        sprite_set_action(obj, GRITTY_GOOMBA_DUCKS, 0, 0);
+        PLAY(obj, GRITTY_GOOMBA_DUCKS);
         obj->state = gritty_goomba_charge_dig_out;
     }
 }
@@ -118,7 +118,7 @@ void gritty_goomba_charge_dig_out(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         effect_spawn_at(EFFECT_GRITTY_GOOMBA_THREATENS, BASE_PX(obj), obj);
-        sprite_set_action(obj, GRITTY_GOOMBA_THREATENS, 0, 0);
+        PLAY(obj, GRITTY_GOOMBA_THREATENS);
         obj->state = gritty_goomba_charge_approach;
         play_sound(SE_INHALE, -1);
     }
@@ -129,7 +129,7 @@ void gritty_goomba_charge_approach(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         MOVE_TO(obj, PIXELS(104), PIXELS(obj->work.place.y), obj->baseZ, 0x200);
-        sprite_set_action(obj, GRITTY_GOOMBA_WALKS, 0, 0);
+        PLAY(obj, GRITTY_GOOMBA_WALKS);
         obj->state = gritty_goomba_charge_show_target;
         play_sound(SE_ENEMY_RUN, -1);
     }
@@ -141,9 +141,9 @@ void gritty_goomba_charge_show_target(struct Actor *obj)
     {
         sound_stop_song(SE_ENEMY_RUN);
         if (obj->work.aim.hero == PARTY_MARIO)
-            sprite_set_action(obj, GRITTY_GOOMBA_SHOWS_MARIO, 0, 0);
+            PLAY(obj, GRITTY_GOOMBA_SHOWS_MARIO);
         else
-            sprite_set_action(obj, GRITTY_GOOMBA_SHOWS_LUIGI, 0, 0);
+            PLAY(obj, GRITTY_GOOMBA_SHOWS_LUIGI);
         obj->timer = 4;
         obj->state = gritty_goomba_charge_wind_up;
     }
@@ -154,9 +154,9 @@ void gritty_goomba_charge_wind_up(struct Actor *obj)
     if (obj->sprite->flags.animDone && --obj->timer < 0)
     {
         if (obj->work.aim.hero == PARTY_MARIO)
-            sprite_set_action(obj, GRITTY_GOOMBA_READY_FOR_MARIO, 0, 0);
+            PLAY(obj, GRITTY_GOOMBA_READY_FOR_MARIO);
         else
-            sprite_set_action(obj, GRITTY_GOOMBA_READY_FOR_LUIGI, 0, 0);
+            PLAY(obj, GRITTY_GOOMBA_READY_FOR_LUIGI);
         obj->state = gritty_goomba_charge_run;
     }
 }

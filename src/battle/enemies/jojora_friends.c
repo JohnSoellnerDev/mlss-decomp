@@ -75,10 +75,10 @@ enum SisterHitbox
 };
 
 /* Both halves of a sister */
-#define SISTER_ACTION(obj, action)                     \
-    {                                                  \
-        sprite_set_action(obj, action, 0, 0);          \
-        sprite_set_action((obj)->child, action, 0, 0); \
+#define SISTER_ACTION(obj, action)  \
+    {                               \
+        PLAY(obj, action);          \
+        PLAY((obj)->child, action); \
     }
 
 void sister_hug_step_back(struct Actor *obj)
@@ -135,10 +135,10 @@ void sister_hug_reach(struct Actor *obj)
 }
 
 /* Both halves show the pictures of the hero she holds; those of the other half are in the next set. */
-#define SISTER_ACTION_SET(obj, set)                                       \
-    {                                                                     \
-        sprite_set_action((obj)->child, SISTER_HOLDS_HERO, (set) + 1, 0); \
-        sprite_set_action(obj, SISTER_HOLDS_HERO, set, 0);                \
+#define SISTER_ACTION_SET(obj, set)                              \
+    {                                                            \
+        PLAY_SPRITE((obj)->child, SISTER_HOLDS_HERO, (set) + 1); \
+        PLAY_SPRITE(obj, SISTER_HOLDS_HERO, set);                \
     }
 
 /* The picture has the hero in it: one set for each look of the sister, and again for a poisoned hero. */
@@ -207,14 +207,14 @@ void sister_hug_release(struct Actor *obj)
         enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
         if (obj->work.sister.look == 0)
         {
-            sprite_set_action(obj, SISTER_STANDS, SPRITE_SISTER_0, 0);
-            sprite_set_action(obj->child, SISTER_STANDS, SPRITE_SISTER_0_HALF, 0);
+            PLAY_SPRITE(obj, SISTER_STANDS, SPRITE_SISTER_0);
+            PLAY_SPRITE(obj->child, SISTER_STANDS, SPRITE_SISTER_0_HALF);
             SISTER_ACTION(obj, SISTER_WALKS_HOME);
         }
         else
         {
-            sprite_set_action(obj, SISTER_STANDS, SPRITE_SISTER_1, 0);
-            sprite_set_action(obj->child, SISTER_STANDS, SPRITE_SISTER_1_HALF, 0);
+            PLAY_SPRITE(obj, SISTER_STANDS, SPRITE_SISTER_1);
+            PLAY_SPRITE(obj->child, SISTER_STANDS, SPRITE_SISTER_1_HALF);
             SISTER_ACTION(obj, SISTER_WALKS_HOME);
         }
         WALK_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x300);
@@ -262,7 +262,7 @@ void sister_roll_launch(struct Actor *obj)
     {
         sprite_hide(obj->child->sprite);
         obj->child->flags.attached = 0;
-        sprite_set_action(obj, ONLY_ACTION, sister_ball_sprite(obj), 0);
+        PLAY_SPRITE(obj, ONLY_ACTION, sister_ball_sprite(obj));
         obj->posY = obj->target->part->homeY;
         obj->posZ += PIXELS(48);
         obj->dh = 0;
@@ -361,12 +361,12 @@ void sister_roll_hero_fly(struct Actor *obj)
             sprite_show(obj->child->sprite);
             if (obj->work.sister.look == 0)
             {
-                sprite_set_action(obj, SISTER_STANDS, SPRITE_SISTER_0, 0);
+                PLAY_SPRITE(obj, SISTER_STANDS, SPRITE_SISTER_0);
                 SISTER_ACTION(obj, SISTER_COMES_BACK);
             }
             else
             {
-                sprite_set_action(obj, SISTER_STANDS, SPRITE_SISTER_1, 0);
+                PLAY_SPRITE(obj, SISTER_STANDS, SPRITE_SISTER_1);
                 SISTER_ACTION(obj, SISTER_COMES_BACK);
             }
             obj->sprite->rotation = 0;
@@ -414,12 +414,12 @@ void sister_roll_knocked_back(struct Actor *obj)
     obj->child->flags.attached = 1;
     if (obj->work.sister.look == 0)
     {
-        sprite_set_action(obj, SISTER_STANDS, SPRITE_SISTER_0, 0);
+        PLAY_SPRITE(obj, SISTER_STANDS, SPRITE_SISTER_0);
         SISTER_ACTION(obj, SISTER_IS_HIT);
     }
     else
     {
-        sprite_set_action(obj, SISTER_STANDS, SPRITE_SISTER_1, 0);
+        PLAY_SPRITE(obj, SISTER_STANDS, SPRITE_SISTER_1);
         SISTER_ACTION(obj, SISTER_IS_HIT);
     }
     obj->sprite->rotation = 0;
@@ -445,7 +445,7 @@ void jojora_freeze_approach(struct Actor *obj)
 {
     obj->drawGroup = obj->target->drawGroup;
     obj->drawDepth = obj->target->drawDepth - 5;
-    sprite_set_action(obj, JOJORA_FLOATS_TO_HERO, 0, 0);
+    PLAY(obj, JOJORA_FLOATS_TO_HERO);
     WALK_TO(obj, obj->target->part->homeX + PIXELS(24), obj->target->part->homeY, obj->baseZ, 0x199);
     play_sound(SE_JOJORA_FLOATS, -1);
     obj->state = jojora_freeze_arrive;
@@ -463,7 +463,7 @@ void jojora_freeze_strike(struct Actor *obj)
         if (obj->target->onEnd != NULL)
             obj->target->onEnd(obj->target);
         obj->target->state = hero_held_wait;
-        sprite_set_action(obj, JOJORA_LIFTS_WAND, 0, 0);
+        PLAY(obj, JOJORA_LIFTS_WAND);
         effect_spawn_at(EFFECT_JOJORA_FREEZES, HOME_PX(obj->target->part), obj);
         ice =
             actor_spawn(obj->part, SPRITE_JOJORA_ICE, HOME_PX(obj->target->part), obj->sprite->oam.flipX, 1);
@@ -494,7 +494,7 @@ void jojora_freeze_end(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         obj->target->state = NULL;
-        sprite_set_action(obj, JOJORA_FLOATS_HOME, 0, 0);
+        PLAY(obj, JOJORA_FLOATS_HOME);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -504,7 +504,7 @@ void jojora_freeze_arrive(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sound_stop_song(SE_JOJORA_FLOATS);
-        sprite_set_action(obj, JOJORA_LOWERS_WAND, 0, 0);
+        PLAY(obj, JOJORA_LOWERS_WAND);
         contact_list_add_enemy(obj);
         play_sound(SE_CAST, -1);
         obj->state = jojora_freeze_wind_up;
@@ -639,7 +639,7 @@ void sister_init_look_0(struct Actor *obj)
 
 void jojora_taunt_walk(struct Actor *obj)
 {
-    sprite_set_action(obj, JOJORA_FLOATS_TO_HEROES, 0, 0);
+    PLAY(obj, JOJORA_FLOATS_TO_HEROES);
     WALK_TO(obj, obj->target->part->homeX + PIXELS(56), obj->target->part->homeY, obj->baseZ, 0x180);
     obj->state = jojora_taunt_arrive;
 }
@@ -648,7 +648,7 @@ void jojora_freeze_wind_up(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, JOJORA_WAND_GLOWS, 0, 0);
+        PLAY(obj, JOJORA_WAND_GLOWS);
         obj->timer = 0xA;
         obj->state = jojora_freeze_strike;
     }
@@ -684,7 +684,7 @@ static inline void sister_add_half(struct Actor *obj, u32 sprite)
     child->flags.noShadow = 1;
     child->flags.attached = 1;
     child->drawDepth = obj->drawDepth + 1;
-    sprite_set_action(obj, SISTER_STANDS, 0, 0);
+    PLAY(obj, SISTER_STANDS);
     obj->state = NULL;
 }
 
@@ -703,7 +703,7 @@ void jojora_taunt_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, JOJORA_WHIRLS_WAND, 0, 0);
+        PLAY(obj, JOJORA_WHIRLS_WAND);
         effect_spawn_at(EFFECT_JOJORA_INHALES, BASE_PX(obj), obj);
         obj->state = jojora_taunt_wait;
     }
@@ -713,7 +713,7 @@ void jojora_taunt_wait(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, JOJORA_HOLDS_UP_WAND, 0, 0);
+        PLAY(obj, JOJORA_HOLDS_UP_WAND);
         obj->timer = 0x3C;
         obj->state = jojora_taunt_end;
     }
@@ -723,7 +723,7 @@ void jojora_taunt_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
-        sprite_set_action(obj, JOJORA_FLOATS_BACK, 0, 0);
+        PLAY(obj, JOJORA_FLOATS_BACK);
         obj->state = enemy_go_home_when_there;
     }
 }

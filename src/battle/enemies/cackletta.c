@@ -138,7 +138,7 @@ void cackletta_holes_create(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        PLAY_SET_ONCE(obj, CACKLETTA_SIDE_RECOVERS, SPRITE_CACKLETTA_SIDE);
+        PLAY_SPRITE_ONCE(obj, CACKLETTA_SIDE_RECOVERS, SPRITE_CACKLETTA_SIDE);
 
         child = actor_spawn_child(obj, SPRITE_HOLE, NULL);
         child->flags.noShadow = 1;
@@ -244,7 +244,7 @@ void hole_open(struct Actor *obj)
 {
     obj->target = NULL;
     obj->work.hole.back = NULL;
-    PLAY_SET_ONCE(obj, HOLE_OPENS, SPRITE_HOLE);
+    PLAY_SPRITE_ONCE(obj, HOLE_OPENS, SPRITE_HOLE);
     obj->vx = RANDOM(0) + 20; /* flights to go */
     obj->vy = 0;
     obj->drawGroup = 0x7F;
@@ -317,7 +317,7 @@ void hole_wander(struct Actor *obj)
         }
         else
         {
-            PLAY_SET_ONCE(obj, HOLE_CLOSES, SPRITE_HOLE);
+            PLAY_SPRITE_ONCE(obj, HOLE_CLOSES, SPRITE_HOLE);
             obj->state = hole_close;
         }
     }
@@ -357,8 +357,8 @@ void hero_drop_from_hole(struct Actor *obj)
     if (obj->target->child == NULL)
     {
         REG_BUF_BLDALPHA = BLDALPHA_BLEND(8, 8);
-        sprite_set_action(obj, 0,
-                          gHeroPoseSprites[world->brosFlags.carrying][0][HURT_BACKWARDS] + ~obj->part->id, 0);
+        PLAY_SPRITE(obj, ONLY_ACTION,
+                    gHeroPoseSprites[world->brosFlags.carrying][0][HURT_BACKWARDS] + ~obj->part->id);
         obj->sprite->flags.hold = 1;
         obj->baseZ = obj->posZ = PIXELS(battle_map_camera_y(gWorld->battleMap)) + obj->part->homeY;
         if (obj->part->hp != 0)
@@ -410,7 +410,7 @@ void hole_ready(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        PLAY_SET_LOOP(obj, HOLE_IS_OPEN, SPRITE_HOLE);
+        PLAY_SPRITE_LOOP(obj, HOLE_IS_OPEN, SPRITE_HOLE);
         play_sound(SE_QUAKE, -1);
         REG_BUF_WINOUT = 0xC0FF;
         obj->state = hole_next_spot;
@@ -421,7 +421,7 @@ void cackletta_holes_laugh(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        PLAY_SET_LOOP(obj, CACKLETTA_SIDE_STANDS, SPRITE_CACKLETTA_SIDE);
+        PLAY_SPRITE_LOOP(obj, CACKLETTA_SIDE_STANDS, SPRITE_CACKLETTA_SIDE);
         obj->u.timing = RANDOM(40) + 30;
         obj->work.holes.effectTimer = RANDOM(10) + 50;
         obj->state = cackletta_holes_watch;
@@ -443,7 +443,7 @@ void hero_out_of_hole(struct Actor *obj)
 
 void cackletta_holes_start(struct Actor *obj)
 {
-    PLAY_SET_ONCE(obj, CACKLETTA_SIDE_DRAWS_BACK, SPRITE_CACKLETTA_SIDE);
+    PLAY_SPRITE_ONCE(obj, CACKLETTA_SIDE_DRAWS_BACK, SPRITE_CACKLETTA_SIDE);
     obj->state = cackletta_holes_charge;
 }
 
@@ -451,7 +451,7 @@ void cackletta_holes_charge(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        PLAY_SET_ONCE(obj, CACKLETTA_SIDE_WINDS_UP, SPRITE_CACKLETTA_SIDE);
+        PLAY_SPRITE_ONCE(obj, CACKLETTA_SIDE_WINDS_UP, SPRITE_CACKLETTA_SIDE);
         obj->state = cackletta_holes_throw;
     }
 }
@@ -460,7 +460,7 @@ void cackletta_holes_throw(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        PLAY_SET_ONCE(obj, CACKLETTA_SIDE_THROWS, SPRITE_CACKLETTA_SIDE);
+        PLAY_SPRITE_ONCE(obj, CACKLETTA_SIDE_THROWS, SPRITE_CACKLETTA_SIDE);
         effect_spawn_at(EFFECT_HOLES_THROWN, POS_PX(obj), obj);
         obj->state = cackletta_holes_create;
     }
@@ -475,11 +475,11 @@ void cackletta_thunder_start(struct Actor *obj)
     {
         if (hero == mario)
         {
-            PLAY_SET_ONCE(obj, CACKLETTA_WINDS_UP_MARIO, SPRITE_CACKLETTA_FRONT);
+            PLAY_SPRITE_ONCE(obj, CACKLETTA_WINDS_UP_MARIO, SPRITE_CACKLETTA_FRONT);
         }
         else
         {
-            PLAY_SET_ONCE(obj, CACKLETTA_WINDS_UP_LUIGI, SPRITE_CACKLETTA_FRONT);
+            PLAY_SPRITE_ONCE(obj, CACKLETTA_WINDS_UP_LUIGI, SPRITE_CACKLETTA_FRONT);
         }
     }
     effect_spawn_at(EFFECT_THUNDER_POINT, POS_PX(obj), obj);
@@ -495,11 +495,11 @@ void cackletta_thunder_lower(struct Actor *obj)
     {
         if (hero == mario)
         {
-            PLAY_SET_ONCE(obj, CACKLETTA_LOWERS_ARM_MARIO, SPRITE_CACKLETTA_FRONT);
+            PLAY_SPRITE_ONCE(obj, CACKLETTA_LOWERS_ARM_MARIO, SPRITE_CACKLETTA_FRONT);
         }
         else
         {
-            PLAY_SET_ONCE(obj, CACKLETTA_LOWERS_ARM_LUIGI, SPRITE_CACKLETTA_FRONT);
+            PLAY_SPRITE_ONCE(obj, CACKLETTA_LOWERS_ARM_LUIGI, SPRITE_CACKLETTA_FRONT);
         }
         START_WAIT(obj, 1);
         obj->state = cackletta_thunder_flash;
@@ -531,7 +531,7 @@ void cackletta_thunder_other_hero(struct Actor *obj)
 
     path_advance_flagged(obj);
     if (obj->sprite->anim != CACKLETTA_STANDS && obj->sprite->flags.animDone)
-        sprite_set_action(obj, CACKLETTA_STANDS, 0, 0);
+        PLAY(obj, CACKLETTA_STANDS);
     if (obj->flags.arrived)
     {
         if (target == mario && luigi->mode.side == SIDE_HERO)
@@ -572,7 +572,7 @@ void cackletta_thunder_end(struct Actor *obj)
     {
         if (!obj->sprite->flags.animDone)
             return;
-        sprite_set_action(obj, CACKLETTA_STANDS, 0, 0);
+        PLAY(obj, CACKLETTA_STANDS);
     }
     if (obj->child == NULL)
         obj->state = NULL;
@@ -604,12 +604,12 @@ void cackletta_thunder_point(struct Actor *obj)
         play_sound(SE_LANDING, -1);
         if (hero == mario)
         {
-            PLAY_SET_ONCE(obj, CACKLETTA_POINTS_AT_MARIO, SPRITE_CACKLETTA_FRONT);
+            PLAY_SPRITE_ONCE(obj, CACKLETTA_POINTS_AT_MARIO, SPRITE_CACKLETTA_FRONT);
             obj->state = cackletta_thunder_lower;
         }
         else
         {
-            PLAY_SET_ONCE(obj, CACKLETTA_POINTS_AT_LUIGI, SPRITE_CACKLETTA_FRONT);
+            PLAY_SPRITE_ONCE(obj, CACKLETTA_POINTS_AT_LUIGI, SPRITE_CACKLETTA_FRONT);
             obj->state = cackletta_thunder_lower;
         }
     }
@@ -629,7 +629,7 @@ void thunder_second_appear(struct Actor *obj)
     path_advance_flagged(obj);
     if (obj->flags.arrived)
     {
-        PLAY_SET_ONCE(obj, THUNDER_COMES_DOWN, SPRITE_THUNDER);
+        PLAY_SPRITE_ONCE(obj, THUNDER_COMES_DOWN, SPRITE_THUNDER);
         play_sound(SE_THUNDER_HOLE, -1);
         obj->state = thunder_second_strike;
     }
@@ -639,7 +639,7 @@ void thunder_first_appear(struct Actor *obj)
 {
     obj->posY += ONE_PIXEL;
     obj->posZ = PIXELS(38);
-    PLAY_SET_ONCE(obj, THUNDER_COMES_DOWN, SPRITE_THUNDER);
+    PLAY_SPRITE_ONCE(obj, THUNDER_COMES_DOWN, SPRITE_THUNDER);
     play_sound(SE_THUNDER_HOLE, -1);
     obj->state = thunder_first_strike;
 }
@@ -650,7 +650,7 @@ void thunder_second_strike(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        PLAY_SET_ONCE(obj, THUNDER_STRIKES, SPRITE_THUNDER);
+        PLAY_SPRITE_ONCE(obj, THUNDER_STRIKES, SPRITE_THUNDER);
         effect_spawn_at(EFFECT_THUNDER_STRIKES, TO_PIXELS(hero->posX), TO_PIXELS(hero->posY), 0, hero);
         obj->state = thunder_second_burn;
     }
@@ -662,7 +662,7 @@ void thunder_first_strike(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        PLAY_SET_ONCE(obj, THUNDER_STRIKES, SPRITE_THUNDER);
+        PLAY_SPRITE_ONCE(obj, THUNDER_STRIKES, SPRITE_THUNDER);
         effect_spawn_at(EFFECT_THUNDER_STRIKES, TO_PIXELS(hero->posX), TO_PIXELS(hero->posY), 0, hero);
         obj->state = thunder_first_burn;
     }
@@ -676,7 +676,7 @@ void thunder_second_burn(struct Actor *obj)
         enemy_attack_hit(obj, hero, FACE_UNKNOWN);
     if (obj->sprite->flags.animDone)
     {
-        PLAY_SET_ONCE(obj, THUNDER_FADES, SPRITE_THUNDER);
+        PLAY_SPRITE_ONCE(obj, THUNDER_FADES, SPRITE_THUNDER);
         obj->state = thunder_second_vanish;
     }
 }
@@ -689,7 +689,7 @@ void thunder_first_burn(struct Actor *obj)
         enemy_attack_hit(obj, hero, FACE_UNKNOWN);
     if (obj->sprite->flags.animDone)
     {
-        PLAY_SET_ONCE(obj, THUNDER_FADES, SPRITE_THUNDER);
+        PLAY_SPRITE_ONCE(obj, THUNDER_FADES, SPRITE_THUNDER);
         obj->state = thunder_first_vanish;
     }
 }
@@ -710,7 +710,7 @@ void cackletta_thunder_both_lower(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        PLAY_SET_ONCE(obj, CACKLETTA_LOWERS_ARMS_BOTH, SPRITE_CACKLETTA_FRONT);
+        PLAY_SPRITE_ONCE(obj, CACKLETTA_LOWERS_ARMS_BOTH, SPRITE_CACKLETTA_FRONT);
         START_WAIT(obj, 1);
         obj->state = cackletta_thunder_both_strike;
     }
@@ -752,7 +752,7 @@ void thunder_both_strike(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        PLAY_SET_ONCE(obj, THUNDER_STRIKES, SPRITE_THUNDER);
+        PLAY_SPRITE_ONCE(obj, THUNDER_STRIKES, SPRITE_THUNDER);
         effect_spawn_at(EFFECT_THUNDER_STRIKES, TO_PIXELS(hero->posX), TO_PIXELS(hero->posY), 0, hero);
         if (hero->baseZ == 0 && (hero->mode.side == SIDE_HERO && hero->mode.hold == 0))
             enemy_attack_hit(obj, hero, FACE_UNKNOWN);
@@ -764,7 +764,7 @@ void thunder_both_burn(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        PLAY_SET_ONCE(obj, THUNDER_FADES, SPRITE_THUNDER);
+        PLAY_SPRITE_ONCE(obj, THUNDER_FADES, SPRITE_THUNDER);
         obj->state = thunder_both_vanish;
     }
 }
@@ -788,7 +788,7 @@ void cackletta_thunder_both_end(struct Actor *obj)
     {
         if (!obj->sprite->flags.animDone)
             return;
-        PLAY_SET_LOOP(obj, CACKLETTA_STANDS, SPRITE_CACKLETTA_FRONT);
+        PLAY_SPRITE_LOOP(obj, CACKLETTA_STANDS, SPRITE_CACKLETTA_FRONT);
     }
     if (obj->child == NULL)
         obj->state = NULL;
@@ -814,7 +814,7 @@ void thunder_both_appear(struct Actor *obj)
     path_advance_flagged(obj);
     if (obj->flags.arrived)
     {
-        PLAY_SET_ONCE(obj, THUNDER_COMES_DOWN, SPRITE_THUNDER);
+        PLAY_SPRITE_ONCE(obj, THUNDER_COMES_DOWN, SPRITE_THUNDER);
         play_sound(SE_THUNDER_HOLE, -1);
         obj->state = thunder_both_strike;
     }
@@ -824,7 +824,7 @@ void cackletta_thunder_both_start(struct Actor *obj)
 {
     if (obj->work.thunder.windUp != 0)
     {
-        PLAY_SET_ONCE(obj, CACKLETTA_WINDS_UP_BOTH, SPRITE_CACKLETTA_FRONT);
+        PLAY_SPRITE_ONCE(obj, CACKLETTA_WINDS_UP_BOTH, SPRITE_CACKLETTA_FRONT);
     }
     effect_spawn_at(EFFECT_THUNDER_POINT, POS_PX(obj), obj);
     obj->state = cackletta_thunder_both_point;
@@ -835,7 +835,7 @@ void cackletta_thunder_both_point(struct Actor *obj)
     if (obj->work.thunder.windUp == 0 || obj->sprite->flags.animDone)
     {
         play_sound(SE_LANDING, -1);
-        PLAY_SET_ONCE(obj, CACKLETTA_POINTS_AT_BOTH, SPRITE_CACKLETTA_FRONT);
+        PLAY_SPRITE_ONCE(obj, CACKLETTA_POINTS_AT_BOTH, SPRITE_CACKLETTA_FRONT);
         obj->state = cackletta_thunder_both_lower;
     }
 }
@@ -1061,7 +1061,7 @@ void bat_mario_near(struct Actor *obj)
 
 void cackletta_bats_start(struct Actor *obj)
 {
-    PLAY_SET_ONCE(obj, CACKLETTA_WRAPS_UP, SPRITE_CACKLETTA_FRONT);
+    PLAY_SPRITE_ONCE(obj, CACKLETTA_WRAPS_UP, SPRITE_CACKLETTA_FRONT);
     obj->state = cackletta_bats_dissolve;
 }
 
@@ -1074,7 +1074,7 @@ void cackletta_bats_dissolve(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        PLAY_SET_ONCE(obj, CACKLETTA_DISSOLVES, SPRITE_CACKLETTA_FRONT);
+        PLAY_SPRITE_ONCE(obj, CACKLETTA_DISSOLVES, SPRITE_CACKLETTA_FRONT);
         play_sound(SE_APPARITION, -1);
         effect_spawn_at(EFFECT_BATS_SWIRL_UP, POS_PX(obj), obj);
         obj->state = cackletta_bats_prepare;

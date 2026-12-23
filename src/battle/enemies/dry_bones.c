@@ -34,7 +34,7 @@ void dry_bones_toss_head_approach(struct Actor *obj)
 {
     AIM_BEFORE_HEROES(obj, obj->work.toss.distance);
     START_MOVE(obj, 0x600);
-    sprite_set_action(obj, DRY_BONES_WALKS, 0, 0);
+    PLAY(obj, DRY_BONES_WALKS);
     obj->state = dry_bones_toss_head_aim;
 }
 
@@ -64,7 +64,7 @@ void dry_bones_toss_head_release(struct Actor *obj)
         child->target = obj->target;
         THROW_AND_RETURN(child, obj->work.toss.speed);
         play_sound(SE_THROW_RELEASE, -1);
-        sprite_set_action(obj, DRY_BONES_HEADLESS, 0, 0);
+        PLAY(obj, DRY_BONES_HEADLESS);
         obj->attack = NULL;
         obj->state = NULL;
         obj->onEnd = NULL;
@@ -172,8 +172,8 @@ void dry_bones_toss_head_swing(struct Actor *obj)
     struct Actor *target = obj->target;
 
     if (target->part->id == PART_ID_MARIO)
-        sprite_set_action(obj, DRY_BONES_THROWS_AT_MARIO, 0, 0);
+        PLAY(obj, DRY_BONES_THROWS_AT_MARIO);
     if (target->part->id == PART_ID_LUIGI)
-        sprite_set_action(obj, DRY_BONES_THROWS_AT_LUIGI, 0, 0);
+        PLAY(obj, DRY_BONES_THROWS_AT_LUIGI);
     obj->state = dry_bones_toss_head_release;
 }

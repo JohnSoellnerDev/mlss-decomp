@@ -15,8 +15,8 @@ struct PartSetup
     s8 ofsY;
     s8 ofsZ;
     u8 shadow; /* one of World.shadows, 1-based; 0: none */
-    s8 mode8;
-    u8 filler9;
+    s8 hurtAction; /* what it plays when it is hit (mostly ENEMY_HURT); REST_ACTION: it goes on */
+    u8 tossedAction; /* and when the hit throws it into the air (battleFlags.tossed) */
     u8 drawDepth;
     s8 markX; /* where the marks of raised and lowered stats are, from the sprite's position */
     s8 markY;

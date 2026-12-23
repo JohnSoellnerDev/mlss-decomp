@@ -64,27 +64,25 @@ static inline void tanoomba_unmask(struct Actor *obj, struct Actor *tail)
 }
 
 /* The disguised Tanoomba uses the pictures of the hero it looks like, the one it does not attack. */
-#define MIMIC_ACTION(obj, action)                            \
-    {                                                        \
-        if ((obj)->targetY == PARTY_LUIGI)                   \
-            sprite_set_action(obj, action, SPRITE_MARIO, 0); \
-        else                                                 \
-            sprite_set_action(obj, action, SPRITE_LUIGI, 0); \
+#define MIMIC_ACTION(obj, action)                   \
+    {                                               \
+        if ((obj)->targetY == PARTY_LUIGI)          \
+            PLAY_SPRITE(obj, action, SPRITE_MARIO); \
+        else                                        \
+            PLAY_SPRITE(obj, action, SPRITE_LUIGI); \
     }
 
 /* The same; the last picture stays. */
-#define MIMIC_ONCE(obj, action)                              \
-    {                                                        \
-        if ((obj)->targetY == PARTY_LUIGI)                   \
-        {                                                    \
-            sprite_set_action(obj, action, SPRITE_MARIO, 0); \
-            (obj)->sprite->flags.mode = ANIM_HOLD_LAST;      \
-        }                                                    \
-        else                                                 \
-        {                                                    \
-            sprite_set_action(obj, action, SPRITE_LUIGI, 0); \
-            (obj)->sprite->flags.mode = ANIM_HOLD_LAST;      \
-        }                                                    \
+#define MIMIC_ONCE(obj, action)                          \
+    {                                                    \
+        if ((obj)->targetY == PARTY_LUIGI)               \
+        {                                                \
+            PLAY_SPRITE_ONCE(obj, action, SPRITE_MARIO); \
+        }                                                \
+        else                                             \
+        {                                                \
+            PLAY_SPRITE_ONCE(obj, action, SPRITE_LUIGI); \
+        }                                                \
     }
 
 /* 40 frames from (u.dx, dy) to the goal, peak pixels high */
@@ -111,7 +109,7 @@ void tanoomba_strike_hop_down(struct Actor *obj)
     if (obj->posZ <= 0)
     {
         obj->posZ = 0;
-        sprite_set_action(obj, TANOOMBA_WALKS_UP, 0, 0);
+        PLAY(obj, TANOOMBA_WALKS_UP);
         MOVE_TO(obj, obj->target->part->homeX + PIXELS(48), obj->target->part->homeY, obj->baseZ, 0x180);
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = tanoomba_strike_touch;
@@ -127,7 +125,7 @@ void tanoomba_strike_step_back(struct Actor *obj)
     {
         s32 movesLeft;
 
-        sprite_set_action(obj, TANOOMBA_RUNS, 0, 0);
+        PLAY(obj, TANOOMBA_RUNS);
         MOVE_TO(obj, obj->target->part->homeX + PIXELS(48), obj->target->part->homeY, obj->baseZ, 0x180);
         movesLeft = obj->work.strike.count - 1;
         obj->work.strike.count = movesLeft;
@@ -142,12 +140,12 @@ void tanoomba_mimic_start(struct Actor *obj)
         play_sound(SE_BUMP, -1);
         if (obj->work.aim.hero == PARTY_LUIGI)
         {
-            sprite_set_action(obj, TANOOMBA_BECOMES_MARIO, 0, 0);
+            PLAY(obj, TANOOMBA_BECOMES_MARIO);
             effect_spawn_at(EFFECT_TANOOMBA_BECOMES_MARIO, BASE_PX(obj), obj);
         }
         else
         {
-            sprite_set_action(obj, TANOOMBA_BECOMES_LUIGI, 0, 0);
+            PLAY(obj, TANOOMBA_BECOMES_LUIGI);
             effect_spawn_at(EFFECT_TANOOMBA_BECOMES_LUIGI, BASE_PX(obj), obj);
         }
         obj->state = tanoomba_mimic_ready;
@@ -163,9 +161,9 @@ void tanoomba_mimic_ready(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         if (obj->work.aim.hero == PARTY_LUIGI)
-            sprite_set_action(obj, HERO_WIND_UP, SPRITE_MARIO, 0);
+            PLAY_SPRITE(obj, HERO_WIND_UP, SPRITE_MARIO);
         else
-            sprite_set_action(obj, HERO_WIND_UP, SPRITE_LUIGI, 0);
+            PLAY_SPRITE(obj, HERO_WIND_UP, SPRITE_LUIGI);
         child = actor_spawn(obj->part, SPRITE_TANOOMBA_TAIL, BASE_PX(obj), obj->sprite->oam.flipX, 1);
         obj->child = child;
         child->flags.noShadow = 1;
@@ -405,13 +403,13 @@ void tanoomba_mimic_fly_home(struct Actor *obj)
     {
         if (obj->targetY == PARTY_LUIGI)
         {
-            sprite_set_action(obj, TANOOMBA_WAS_MARIO, SPRITE_TANOOMBA, 0);
+            PLAY_SPRITE(obj, TANOOMBA_WAS_MARIO, SPRITE_TANOOMBA);
             part = obj->part;
             effect_spawn_at(EFFECT_TANOOMBA_WAS_MARIO, HOME_PX(part), obj);
         }
         else
         {
-            sprite_set_action(obj, TANOOMBA_WAS_LUIGI, SPRITE_TANOOMBA, 0);
+            PLAY_SPRITE(obj, TANOOMBA_WAS_LUIGI, SPRITE_TANOOMBA);
             part = obj->part;
             effect_spawn_at(EFFECT_TANOOMBA_WAS_LUIGI, HOME_PX(part), obj);
         }
@@ -432,12 +430,12 @@ void tanoomba_mimic_fall(struct Actor *obj)
         obj->posZ = 0;
         if (obj->targetY == PARTY_LUIGI)
         {
-            sprite_set_action(obj, TANOOMBA_WAS_MARIO, 0, 0);
+            PLAY(obj, TANOOMBA_WAS_MARIO);
             effect_spawn_at(EFFECT_TANOOMBA_WAS_MARIO, BASE_PX(obj), obj);
         }
         else
         {
-            sprite_set_action(obj, TANOOMBA_WAS_LUIGI, 0, 0);
+            PLAY(obj, TANOOMBA_WAS_LUIGI);
             effect_spawn_at(EFFECT_TANOOMBA_WAS_LUIGI, BASE_PX(obj), obj);
         }
         obj->state = tanoomba_mimic_unmasked;
@@ -452,7 +450,7 @@ void tanoomba_mimic_unmasked(struct Actor *obj)
 
         bro_attack_hit(target, obj, TO_PIXELS(obj->posX), TO_PIXELS(obj->posZ),
                        HIT_BY(target) | HIT_HAMMER | HIT_COUNTER);
-        sprite_set_action(obj, TANOOMBA_WALKS_HOME, SPRITE_TANOOMBA, 0);
+        PLAY_SPRITE(obj, TANOOMBA_WALKS_HOME, SPRITE_TANOOMBA);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -471,7 +469,7 @@ void tanoomba_mimic_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, TANOOMBA_STANDS, SPRITE_TANOOMBA, 0);
+        PLAY_SPRITE(obj, TANOOMBA_STANDS, SPRITE_TANOOMBA);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -497,7 +495,7 @@ void tanoomba_strike_end(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, TANOOMBA_WALKS_HOME, 0, 0);
+        PLAY(obj, TANOOMBA_WALKS_HOME);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -548,7 +546,7 @@ void tanoomba_strike_hit(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        sprite_set_action(obj, TANOOMBA_SPINS_TAIL, 0, 0);
+        PLAY(obj, TANOOMBA_SPINS_TAIL);
         gEffectFollower = actor_spawn_hitbox(obj, HITBOX_TANOOMBA_TAIL);
         obj->state = tanoomba_strike_step_back;
         play_sound(SE_SWING, -1);
@@ -559,7 +557,7 @@ void tanoomba_strike_run(struct Actor *obj)
 {
     if (--obj->work.strike.timer <= 0)
     {
-        sprite_set_action(obj, TANOOMBA_RUNS, 0, 0);
+        PLAY(obj, TANOOMBA_RUNS);
         MOVE_TO(obj, obj->target->part->homeX + PIXELS(22), obj->target->part->homeY, obj->baseZ, 0x199);
         obj->state = tanoomba_strike_arrive;
     }
@@ -569,7 +567,7 @@ void tanoomba_strike_hop_up(struct Actor *obj)
 {
     if (is_unpacking() == 0)
     {
-        sprite_set_action(obj, TANOOMBA_HOPS, 0, 0);
+        PLAY(obj, TANOOMBA_HOPS);
         obj->targetZ = PIXELS(3);
         obj->work.strike.timer = 0x66;
         obj->state = tanoomba_strike_hop_down;

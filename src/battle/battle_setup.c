@@ -350,7 +350,7 @@ void battle_setup_make_shadows(struct TaskNode *task)
                 pose = &part->body;
                 poseFrames = part->body.sprite->frameCount;
                 randomPose = rand_below(poseFrames, mt19937_next());
-                sprite_set_action(pose, 0, 0, randomPose);
+                PLAY_SPRITE_FROM(pose, ENEMY_STANDS, SAME_SPRITE, randomPose);
             }
         }
         task->fn = battle_setup_load_sprites;
@@ -646,10 +646,10 @@ void opening_hit_enemies(struct Actor *obj)
             number_popup(damage, TO_PIXELS(target->baseX), TO_PIXELS(target->baseY),
                          TO_PIXELS(target->baseZ) + target->ofsZ, 0, 0xB, NULL);
             effect_spawn_at(EFFECT_OPENING_HIT, BASE_PX(target), target);
-            hitAction = target->part->setup->mode8;
-            if (hitAction != -1)
-                hitAction = 1;
-            sprite_set_action(target, hitAction, 0, 0);
+            hitAction = target->part->setup->hurtAction;
+            if (hitAction != REST_ACTION)
+                hitAction = ENEMY_HURT;
+            PLAY(target, hitAction);
         }
     }
 }
@@ -670,7 +670,7 @@ static inline void show_part_scaled(struct Actor *obj, s32 index)
         scale = (obj->part->id == -1) ? 0x78 : 0x8C;
         ratio = (scale * objSize) / slotSize;
         status_try_down(slotObj->part, ratio);
-        sprite_set_action(slotObj, 0, -1, 0);
+        PLAY_SPRITE(slotObj, ENEMY_STANDS, OWN_SPRITE);
     }
 }
 
@@ -703,8 +703,7 @@ void opening_stun_start(struct TaskNode *task)
     s32 part;
 
     anim = !gWorld->status.luigiLeads ? SPRITE_MARIO_DODGE_HAMMER : SPRITE_LUIGI_DODGE_HAMMER;
-    sprite_set_action(obj, HAMMER_POSE_REST, anim, 0);
-    obj->sprite->flags.mode = ANIM_LOOP;
+    PLAY_SPRITE_LOOP(obj, HAMMER_POSE_REST, anim);
     effect_spawn_at(EFFECT_SHAKE, BASE_PX(obj), obj);
     for (part = 0; part < 6; part++)
         show_part_scaled(obj, part);
@@ -742,8 +741,7 @@ void opening_hurt_start(struct TaskNode *task)
     anim = gHeroPoseSprites[0][1][HURT_UPWARDS];
     if (gWorld->status.luigiLeads)
         anim++;
-    sprite_set_action(obj, ONLY_ACTION, anim, 0);
-    obj->sprite->flags.mode = ANIM_LOOP;
+    PLAY_SPRITE_LOOP(obj, ONLY_ACTION, anim);
     task->timer = 4;
     /* first hop: (home + 3 * position) / 4 */
     div = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
@@ -805,8 +803,7 @@ void opening_hurt_arrive(struct TaskNode *task)
     }
     else
     {
-        sprite_set_action(obj, HERO_STAND, -1, 0);
-        obj->sprite->flags.mode = ANIM_LOOP;
+        PLAY_SPRITE_LOOP(obj, HERO_STAND, OWN_SPRITE);
         task->fn = battle_opening_end;
     }
 }
@@ -861,8 +858,7 @@ void opening_jump_start(struct TaskNode *task)
     y = TO_PIXELS(head->homeY);
     path_set_end(obj, x, y, 0, 0x100);
     path_set_jump(obj, PIXELS(6), TO_PIXELS(obj->baseZ) + 0x20);
-    sprite_set_action(obj, HERO_JUMP, 0, 0);
-    obj->sprite->flags.mode = ANIM_HOLD_LAST;
+    PLAY_ONCE(obj, HERO_JUMP);
     task->timer = 0x14;
     task->fn = opening_jump_fade_in;
 }
@@ -1090,8 +1086,7 @@ void opening_stun_wait(struct TaskNode *task)
     }
     else
     {
-        sprite_set_action(obj, HERO_STAND, -1, 0);
-        obj->sprite->flags.mode = ANIM_LOOP;
+        PLAY_SPRITE_LOOP(obj, HERO_STAND, OWN_SPRITE);
         task->fn = battle_opening_end;
     }
 }
@@ -1128,8 +1123,7 @@ void opening_jump_rise(struct TaskNode *task)
     opening_count_to_hit(task, obj);
     if (obj->baseZ >= obj->posZ)
     {
-        sprite_set_action(obj, HERO_FALL, 0, 0);
-        obj->sprite->flags.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(obj, HERO_FALL);
         task->fn = opening_jump_fall;
     }
 }
@@ -1142,7 +1136,7 @@ void opening_jump_fall(struct TaskNode *task)
     opening_count_to_hit(task, obj);
     if (!path_step(obj))
     {
-        sprite_set_action(obj, HERO_LAND, 0, 0);
+        PLAY(obj, HERO_LAND);
         task->fn = opening_jump_land;
     }
 }
@@ -1155,8 +1149,7 @@ void opening_jump_land(struct TaskNode *task)
     opening_count_to_hit(task, obj);
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, HERO_STAND, 0, 0);
-        obj->sprite->flags.mode = ANIM_LOOP;
+        PLAY_LOOP(obj, HERO_STAND);
         task->fn = opening_jump_wait_numbers;
     }
 }

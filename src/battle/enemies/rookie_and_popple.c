@@ -104,8 +104,8 @@ void rookie_throw_pick_up(struct Actor *obj)
         child->drawDepth = obj->drawDepth - 1;
         child->flags.attached = 1;
         child->state = NULL;
-        sprite_set_action(obj, ROOKIE_THROW_PICKS_UP, SPRITE_ROOKIE_THROW, 0);
-        sprite_set_action(obj->child, ROOKIE_THROW_PICKS_UP, 0, 0);
+        PLAY_SPRITE(obj, ROOKIE_THROW_PICKS_UP, SPRITE_ROOKIE_THROW);
+        PLAY(obj->child, ROOKIE_THROW_PICKS_UP);
         sprite_hide(gWorld->slots[0]->body.sprite);
         obj->state = rookie_throw_run;
     }
@@ -116,8 +116,8 @@ void rookie_throw_run(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         play_sound(SE_ENEMY_CHARGE, -1);
-        sprite_set_action(obj, ROOKIE_THROW_WHIRLS, SPRITE_ROOKIE_THROW, 0);
-        sprite_set_action(obj->child, ROOKIE_THROW_WHIRLS, 0, 0);
+        PLAY_SPRITE(obj, ROOKIE_THROW_WHIRLS, SPRITE_ROOKIE_THROW);
+        PLAY(obj->child, ROOKIE_THROW_WHIRLS);
         WALK_TO(obj, obj->target->part->homeX + PIXELS(160), obj->target->part->homeY, obj->baseZ, 0x100);
         obj->timer = 8;
         obj->state = rookie_throw_aim;
@@ -145,13 +145,13 @@ void rookie_throw_release(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, ROOKIE_THROW_LETS_GO, SPRITE_ROOKIE_THROW, 0);
-        sprite_set_action(obj->child, ROOKIE_THROW_LETS_GO, 0, 0);
+        PLAY_SPRITE(obj, ROOKIE_THROW_LETS_GO, SPRITE_ROOKIE_THROW);
+        PLAY(obj->child, ROOKIE_THROW_LETS_GO);
         sound_stop_song(SE_ENEMY_CHARGE);
         effect_spawn_at(EFFECT_ROOKIE_THROWS_POPPLE, BASE_PX(obj), obj);
         shot = &gWorld->slots[0]->body;
         sprite_show(shot->sprite);
-        sprite_set_action(shot, POPPLE_BURNS_IN_FLIGHT, SPRITE_POPPLE_BURNT, 0);
+        PLAY_SPRITE(shot, POPPLE_BURNS_IN_FLIGHT, SPRITE_POPPLE_BURNT);
         shot->posX = obj->posX - PIXELS(32);
         shot->posY = obj->posY;
         shot->posZ = obj->posZ + PIXELS(8);
@@ -189,13 +189,13 @@ void rookie_throw_watch(struct Actor *obj)
     {
         if (phase == POPPLE_HAS_HIT)
         {
-            sprite_set_action(obj, ROOKIE_THROW_LAUGHS, SPRITE_ROOKIE_THROW, 0);
-            sprite_set_action(obj->child, ROOKIE_THROW_LAUGHS, 0, 0);
+            PLAY_SPRITE(obj, ROOKIE_THROW_LAUGHS, SPRITE_ROOKIE_THROW);
+            PLAY(obj->child, ROOKIE_THROW_LAUGHS);
             obj->state = rookie_throw_cheer;
         }
         else
         {
-            sprite_set_action(obj, ROOKIE_WALKS, SPRITE_ROOKIE, 0);
+            PLAY_SPRITE(obj, ROOKIE_WALKS, SPRITE_ROOKIE);
             actor_release(obj->child);
             WALK_TO(obj, obj->part->homeX, obj->part->homeY, obj->baseZ, 0x200);
             obj->state = enemy_go_home_when_there;
@@ -220,7 +220,7 @@ void popple_thrown_fly(struct Actor *obj)
     obj->timer++;
     if (obj->timer >= obj->work.popple.frames)
     {
-        sprite_set_action(obj, POPPLE_STANDS, SPRITE_POPPLE, 0);
+        PLAY_SPRITE(obj, POPPLE_STANDS, SPRITE_POPPLE);
         obj->work.popple.phase = POPPLE_OUT;
         obj->state = enemy_go_home_when_there;
     }
@@ -233,7 +233,7 @@ void popple_thrown_bounce(struct Actor *obj)
     if (obj->posZ <= 0)
     {
         obj->posZ = 0;
-        sprite_set_action(obj, POPPLE_SOOTY_WALKS, SPRITE_POPPLE_BURNT, 0);
+        PLAY_SPRITE(obj, POPPLE_SOOTY_WALKS, SPRITE_POPPLE_BURNT);
         obj->drawDepth = obj->target->drawDepth;
         WALK_TO(obj, obj->part->homeX, obj->part->homeY, obj->baseZ, 0x200);
         obj->timer = 8;
@@ -246,7 +246,7 @@ void popple_thrown_walk_home(struct Actor *obj)
     TRAIL_EFFECT(obj, EFFECT_POPPLE_SMOKES, 8);
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, POPPLE_STANDS, SPRITE_POPPLE, 0);
+        PLAY_SPRITE(obj, POPPLE_STANDS, SPRITE_POPPLE);
         obj->state = NULL;
     }
 }
@@ -260,7 +260,7 @@ s32 popple_thrown_touch(struct Actor *obj, struct Actor *partner, s32 face)
     enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
     play_sound(SE_BUMP, -1);
     obj->drawDepth = obj->target->drawDepth - 2;
-    sprite_set_action(obj, POPPLE_BURNS_BOUNCES, SPRITE_POPPLE_BURNT, 0);
+    PLAY_SPRITE(obj, POPPLE_BURNS_BOUNCES, SPRITE_POPPLE_BURNT);
     effect_spawn_at(EFFECT_POPPLE_HITS_HERO, BASE_PX(obj), obj);
     obj->work.hop.speed = 0x300;
     obj->work.hop.gravity = 0x33;
@@ -272,7 +272,7 @@ s32 popple_thrown_touch(struct Actor *obj, struct Actor *partner, s32 face)
 void popple_thrown_drop(struct Actor *obj)
 {
     obj->posZ = 0;
-    sprite_set_action(obj, POPPLE_SOOTY_WALKS_OFF, SPRITE_POPPLE_BURNT, 0);
+    PLAY_SPRITE(obj, POPPLE_SOOTY_WALKS_OFF, SPRITE_POPPLE_BURNT);
     obj->drawDepth = obj->target->drawDepth;
     WALK_TO(obj, obj->part->homeX, obj->part->homeY, obj->posZ, 0x200);
     obj->timer = 8;
@@ -293,8 +293,8 @@ void rookie_slam_pick_up(struct Actor *obj)
         child->drawDepth = obj->drawDepth - 1;
         child->flags.attached = 1;
         child->state = 0;
-        sprite_set_action(obj, ROOKIE_SLAM_PICKS_UP, SPRITE_ROOKIE_SLAM, 0);
-        sprite_set_action(obj->child, ROOKIE_SLAM_PICKS_UP, 0, 0);
+        PLAY_SPRITE(obj, ROOKIE_SLAM_PICKS_UP, SPRITE_ROOKIE_SLAM);
+        PLAY(obj->child, ROOKIE_SLAM_PICKS_UP);
         effect_spawn_at(EFFECT_POPPLE_KNOCKED_UP, BASE_PX(obj), obj);
         obj->state = rookie_slam_charge;
         obj->u.count = 0;
@@ -305,8 +305,8 @@ void rookie_slam_leap(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, ROOKIE_SLAM_LEAPS, SPRITE_ROOKIE_SLAM, 0);
-        sprite_set_action(obj->child, ROOKIE_SLAM_LEAPS, 0, 0);
+        PLAY_SPRITE(obj, ROOKIE_SLAM_LEAPS, SPRITE_ROOKIE_SLAM);
+        PLAY(obj->child, ROOKIE_SLAM_LEAPS);
         effect_spawn_at(EFFECT_ROOKIE_LEAPS, BASE_PX(obj), obj);
         WALK_TO(obj, PIXELS(160), PIXELS(104), PIXELS(160), 0x500);
         play_sound(SE_ENEMY_JUMP, -1);
@@ -320,8 +320,8 @@ void rookie_slam_turn_over(struct Actor *obj)
 
     if (--obj->timer <= 0)
     {
-        sprite_set_action(obj, ROOKIE_SLAM_FALLS, SPRITE_ROOKIE_SLAM, 0);
-        sprite_set_action(obj->child, ROOKIE_SLAM_FALLS, 0, 0);
+        PLAY_SPRITE(obj, ROOKIE_SLAM_FALLS, SPRITE_ROOKIE_SLAM);
+        PLAY(obj->child, ROOKIE_SLAM_FALLS);
         obj->work.fall.speed = 0x66;
         obj->work.fall.gravity = 0x33;
         rider = actor_spawn(obj->part, SPRITE_ROOKIE_SLAM_FALL, BASE_PX(obj), obj->sprite->oam.flipX, 1);
@@ -351,8 +351,8 @@ void rookie_slam_fall(struct Actor *obj)
         obj->posZ = 0;
         play_sound(SE_BLAST, -1);
         actor_release(obj->child->child);
-        sprite_set_action(obj, ROOKIE_SLAM_LANDS, SPRITE_ROOKIE_SLAM, 0);
-        sprite_set_action(obj->child, ROOKIE_SLAM_LANDS, 0, 0);
+        PLAY_SPRITE(obj, ROOKIE_SLAM_LANDS, SPRITE_ROOKIE_SLAM);
+        PLAY(obj->child, ROOKIE_SLAM_LANDS);
         effect_spawn_at(EFFECT_SLAM_SHAKES_MAP, POS_PX(obj), obj);
         effect_spawn_at(EFFECT_SLAM_SHAKES_MAP_2, POS_PX(obj), obj);
         obj->timer = 0x14;
@@ -418,7 +418,7 @@ void rookie_slam_part(struct Actor *obj)
         partner->posX = obj->posX;
         partner->posY = obj->posY;
         partner->posZ = obj->posZ;
-        sprite_set_action(partner, POPPLE_STANDS, SPRITE_POPPLE, 0);
+        PLAY_SPRITE(partner, POPPLE_STANDS, SPRITE_POPPLE);
         partner->state = rookie_slam_popple_home;
         partner->targetX = partner->part->homeX;
         partner->targetY = partner->part->homeY;
@@ -426,8 +426,8 @@ void rookie_slam_part(struct Actor *obj)
         START_ARC(partner, PIXELS(48), 0x66);
         partner->timer = 0;
 
-        sprite_set_action(obj, ROOKIE_SLAM_JUMPS_HOME, SPRITE_ROOKIE_SLAM, 0);
-        sprite_set_action(obj->child, ROOKIE_SLAM_JUMPS_HOME, 0, 0);
+        PLAY_SPRITE(obj, ROOKIE_SLAM_JUMPS_HOME, SPRITE_ROOKIE_SLAM);
+        PLAY(obj->child, ROOKIE_SLAM_JUMPS_HOME);
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         ARC_FROM_POS(obj);
@@ -457,7 +457,7 @@ void rookie_slam_jump_home(struct Actor *obj)
         obj->posZ = obj->part->homeZ;
         effect_spawn_at(EFFECT_ROOKIE_LANDS_HOME, TO_PIXELS(obj->posX), TO_PIXELS(obj->posY),
                         TO_PIXELS(obj->posZ), obj);
-        sprite_set_action(obj, ROOKIE_STANDS, SPRITE_ROOKIE, 0);
+        PLAY_SPRITE(obj, ROOKIE_STANDS, SPRITE_ROOKIE);
         actor_release(obj->child);
         obj->state = enemy_go_home_when_there;
     }
@@ -497,7 +497,7 @@ s32 quake_ripple_touch(struct Actor *obj, struct Actor *target, s32 face)
     if (roll <= 50 && target->part->hp != 0)
     {
         status_try_tripped(target->part, 200);
-        sprite_set_action(target, HERO_STAND, 0, 0);
+        PLAY(target, HERO_STAND);
     }
     obj->state = quake_ripple_run;
 }
@@ -560,8 +560,8 @@ void rookie_slam_charge(struct Actor *obj)
         play_sound(SE_ENEMY_CHARGE, -1);
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, ROOKIE_SLAM_CROUCHES, SPRITE_ROOKIE_SLAM, 0);
-        sprite_set_action(obj->child, ROOKIE_SLAM_CROUCHES, 0, 0);
+        PLAY_SPRITE(obj, ROOKIE_SLAM_CROUCHES, SPRITE_ROOKIE_SLAM);
+        PLAY(obj->child, ROOKIE_SLAM_CROUCHES);
         obj->state = rookie_slam_leap;
         sound_stop_song(SE_ENEMY_CHARGE);
     }
@@ -582,7 +582,7 @@ void rookie_throw_cheer(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, ROOKIE_WALKS, SPRITE_ROOKIE, 0);
+        PLAY_SPRITE(obj, ROOKIE_WALKS, SPRITE_ROOKIE);
         actor_release(obj->child);
         WALK_TO(obj, obj->part->homeX, obj->part->homeY, obj->baseZ, 0x200);
         obj->state = enemy_go_home_when_there;
@@ -593,8 +593,8 @@ void rookie_throw_wind_up(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
-        sprite_set_action(obj, ROOKIE_THROW_WINDS_UP, SPRITE_ROOKIE_THROW, 0);
-        sprite_set_action(obj->child, ROOKIE_THROW_WINDS_UP, 0, 0);
+        PLAY_SPRITE(obj, ROOKIE_THROW_WINDS_UP, SPRITE_ROOKIE_THROW);
+        PLAY(obj->child, ROOKIE_THROW_WINDS_UP);
         obj->state = rookie_throw_release;
     }
 }
@@ -613,13 +613,13 @@ s32 rookie_throw(struct Actor *obj)
 
 void rookie_slam_call_popple(struct Actor *obj)
 {
-    sprite_set_action(&gWorld->slots[0]->body, POPPLE_BECKONS, 0, 0);
+    PLAY(&gWorld->slots[0]->body, POPPLE_BECKONS);
     obj->state = rookie_slam_approach;
 }
 
 void rookie_throw_call_popple(struct Actor *obj)
 {
-    sprite_set_action(&gWorld->slots[0]->body, POPPLE_BECKONS, 0, 0);
+    PLAY(&gWorld->slots[0]->body, POPPLE_BECKONS);
     obj->state = rookie_throw_approach;
 }
 
@@ -630,8 +630,8 @@ void rookie_throw_call_popple(struct Actor *obj)
                                                                                         \
         if (popple->sprite->flags.animDone)                                             \
         {                                                                               \
-            sprite_set_action(popple, POPPLE_WAITS_FOR_ROOKIE, 0, 0);                   \
-            sprite_set_action(obj, ROOKIE_WALKS, 0, 0);                                 \
+            PLAY(popple, POPPLE_WAITS_FOR_ROOKIE);                                      \
+            PLAY(obj, ROOKIE_WALKS);                                                    \
             WALK_TO(obj, popple->posX + PIXELS(64), popple->posY, (obj)->baseZ, 0x100); \
             (obj)->state = next;                                                        \
         }                                                                               \
@@ -651,7 +651,7 @@ void rookie_slam_meet(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, ROOKIE_SLAM_REACHES_OUT, 0, 0);
+        PLAY(obj, ROOKIE_SLAM_REACHES_OUT);
         obj->state = rookie_slam_pick_up;
     }
 }
@@ -660,7 +660,7 @@ void rookie_throw_meet(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, ROOKIE_LIGHTS_POPPLE, 0, 0);
+        PLAY(obj, ROOKIE_LIGHTS_POPPLE);
         effect_spawn_at(EFFECT_ROOKIE_LIGHTS_POPPLE, BASE_PX(obj), obj);
         obj->state = rookie_throw_load;
         obj->u.count = 0;
@@ -676,8 +676,8 @@ void rookie_throw_load(struct Actor *obj)
     {
         struct Actor *partner = &gWorld->slots[0]->body;
 
-        sprite_set_action(obj, ROOKIE_FIRE_ENDS, 0, 0);
-        sprite_set_action(partner, POPPLE_BURNS, SPRITE_POPPLE_BURNT, 0);
+        PLAY(obj, ROOKIE_FIRE_ENDS);
+        PLAY_SPRITE(partner, POPPLE_BURNS, SPRITE_POPPLE_BURNT);
         obj->state = rookie_throw_loaded;
     }
 }
@@ -686,7 +686,7 @@ void rookie_throw_loaded(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, ROOKIE_THROW_REACHES_OUT, 0, 0);
+        PLAY(obj, ROOKIE_THROW_REACHES_OUT);
         obj->state = rookie_throw_pick_up;
     }
 }

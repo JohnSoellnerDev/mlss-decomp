@@ -74,7 +74,7 @@ void cheep_leap_dive(struct Actor *obj)
 {
     if (is_unpacking() == 0)
     {
-        sprite_set_action(obj, CHEEP_DIVES, 0, 0);
+        PLAY(obj, CHEEP_DIVES);
         if (obj->work.pick.variant == CHEEP_CHEEP)
         {
             effect_spawn_at(EFFECT_CHEEP_CHEEP_DIVES, BASE_PX(obj), obj);
@@ -99,7 +99,7 @@ void cheep_leap_swim(struct Actor *obj)
                 obj->target->part->homeY + PIXELS(gCheepLeapParams[variant].dy),
                 obj->target->part->homeZ + PIXELS(gCheepLeapParams[variant].dh),
                 gCheepLeapParams[variant].speed);
-        sprite_set_action(obj, CHEEP_SWIMS, 0, 0);
+        PLAY(obj, CHEEP_SWIMS);
         obj->work.pick.frame = 0;
         obj->work.pick.duration = gCheepLeapParams[variant].trailWait;
         if (obj->work.pick.variant == CHEEP_CHEEP)
@@ -126,7 +126,7 @@ void cheep_leap_jump(struct Actor *obj)
         obj->motionStart = 0;
         start_motion(obj);
         contact_list_add_enemy(obj);
-        sprite_set_action(obj, CHEEP_LEAPS, 0, 0);
+        PLAY(obj, CHEEP_LEAPS);
         obj->state = cheep_leap_top;
     }
 }
@@ -150,7 +150,7 @@ void cheep_leap_arrive(struct Actor *obj)
     {
         s32 variant;
 
-        sprite_set_action(obj, CHEEP_WINDS_UP, 0, 0);
+        PLAY(obj, CHEEP_WINDS_UP);
         variant = obj->work.pick.variant;
         obj->timer = gCheepLeapParams[variant].windUp;
         if (obj->work.pick.variant == CHEEP_CHEEP)
@@ -188,7 +188,7 @@ void cheep_leap_fall_back(struct Actor *obj)
     cheep_spawn_trail(obj);
     if (--obj->timer <= 0)
     {
-        sprite_set_action(obj, CHEEP_FALLS_BACK, 0, 0);
+        PLAY(obj, CHEEP_FALLS_BACK);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -198,7 +198,7 @@ void cheep_leap_wind_up(struct Actor *obj)
     cheep_spawn_trail(obj);
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
-        sprite_set_action(obj, CHEEP_TAKES_OFF, 0, 0);
+        PLAY(obj, CHEEP_TAKES_OFF);
         obj->state = cheep_leap_jump;
     }
 }

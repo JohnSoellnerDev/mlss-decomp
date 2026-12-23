@@ -411,7 +411,7 @@ void status_end_down(struct ActorPart *battler)
         }
         else
         {
-            sprite_set_action(&battler->body, -1, -1, 0);
+            PLAY_SPRITE(&battler->body, REST_ACTION, OWN_SPRITE);
         }
     }
 }
@@ -455,7 +455,7 @@ void bro_get_up_finish(struct TaskNode *task)
 
     if (body->sprite->flags.animDone)
     {
-        ACTOR_PLAY(body, -1, -1);
+        PLAY_SPRITE(body, REST_ACTION, OWN_SPRITE);
         bro->turns.statusEnds = 0;
         task->fn = NULL;
         sound_stop_song(bro->id == PART_ID_MARIO ? SE_MARIO_RECOVERS : SE_LUIGI_RECOVERS);
@@ -470,7 +470,7 @@ void bro_get_up_start(struct TaskNode *task)
     {
         struct Actor *body = &bro->body;
 
-        ACTOR_PLAY(body, DOWN_RECOVER, bro->id == PART_ID_MARIO ? SPRITE_MARIO_DOWN : SPRITE_LUIGI_DOWN);
+        PLAY_SPRITE(body, DOWN_RECOVER, bro->id == PART_ID_MARIO ? SPRITE_MARIO_DOWN : SPRITE_LUIGI_DOWN);
         task->fn = bro_get_up_finish;
         play_sound(bro->id == PART_ID_MARIO ? SE_MARIO_RECOVERS : SE_LUIGI_RECOVERS, -1);
     }
@@ -488,7 +488,7 @@ void bro_cured_finish(struct TaskNode *task)
 
     if (body->sprite->flags.animDone)
     {
-        sprite_set_action(body, -1, -1, 0);
+        PLAY_SPRITE(body, REST_ACTION, OWN_SPRITE);
         bro->turns.statusEnds = 0;
         task->fn = NULL;
     }
@@ -508,8 +508,8 @@ void bro_cured_start(struct TaskNode *task)
     {
         struct ActorPart *bro = task->obj;
 
-        ACTOR_PLAY(&bro->body, ONLY_ACTION,
-                   bro->id == PART_ID_MARIO ? SPRITE_MARIO_CURED : SPRITE_LUIGI_CURED);
+        PLAY_SPRITE(&bro->body, ONLY_ACTION,
+                    bro->id == PART_ID_MARIO ? SPRITE_MARIO_CURED : SPRITE_LUIGI_CURED);
         play_sound(bro->id == PART_ID_MARIO ? SE_MARIO_CURED : SE_LUIGI_CURED, -1);
         task->timer = 16;
         task->fn = bro_cured_wait;

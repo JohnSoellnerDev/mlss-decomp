@@ -68,9 +68,9 @@ void mecha_chomp_launch_approach(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         if (obj->work.aim.hero == PARTY_MARIO)
-            sprite_set_action(obj, MECHA_CHOMP_RUNS_FOR_RED, 0, 0);
+            PLAY(obj, MECHA_CHOMP_RUNS_FOR_RED);
         else
-            sprite_set_action(obj, MECHA_CHOMP_RUNS_FOR_GREEN, 0, 0);
+            PLAY(obj, MECHA_CHOMP_RUNS_FOR_GREEN);
         MOVE_TO(obj, obj->target->part->homeX + PIXELS(64), PIXELS(104), obj->baseZ, 0x14C);
         obj->state = mecha_chomp_launch_arrive;
         if (obj->work.aim.variant == MECHA_CHOMP_INTACT)
@@ -91,9 +91,9 @@ void mecha_chomp_launch_shoot(struct Actor *obj)
     if (!obj->sprite->flags.animDone)
         return;
     if (obj->work.aim.hero == PARTY_MARIO)
-        sprite_set_action(obj, MECHA_CHOMP_HEADLESS_RED, 0, 0);
+        PLAY(obj, MECHA_CHOMP_HEADLESS_RED);
     else
-        sprite_set_action(obj, MECHA_CHOMP_HEADLESS_GREEN, 0, 0);
+        PLAY(obj, MECHA_CHOMP_HEADLESS_GREEN);
     if (obj->work.aim.hero == PARTY_MARIO)
         head =
             actor_spawn(obj->part, SPRITE_CHOMP_HEAD_RED, TO_PIXELS(obj->baseX) - 0xF,
@@ -220,7 +220,7 @@ s32 chomp_head_hit_by_jump(struct Actor *obj, struct Actor *owner, s32 face)
         return result;
     bro_attack_hit(owner, obj, TO_PIXELS(obj->posX), TO_PIXELS(obj->posZ),
                    HIT_BY(owner) | HIT_HAMMER | HIT_COUNTER);
-    sprite_set_action(obj, CHOMP_HEAD_IS_HIT, 0, 0);
+    PLAY(obj, CHOMP_HEAD_IS_HIT);
     obj->timer = 8;
     obj->state = chomp_head_wait;
     return CONTACT_PARRIED;
@@ -265,9 +265,9 @@ void mecha_chomp_launch_wait(struct Actor *obj)
     {
         play_sound(SE_LAUNCH, -1);
         if (obj->work.aim.hero == PARTY_MARIO)
-            sprite_set_action(obj, MECHA_CHOMP_HEAD_BACK_RED, 0, 0);
+            PLAY(obj, MECHA_CHOMP_HEAD_BACK_RED);
         else
-            sprite_set_action(obj, MECHA_CHOMP_HEAD_BACK_GREEN, 0, 0);
+            PLAY(obj, MECHA_CHOMP_HEAD_BACK_GREEN);
         obj->state = mecha_chomp_launch_go_home;
     }
 }
@@ -281,9 +281,9 @@ void mecha_chomp_launch_arrive(struct Actor *obj)
         else
             sound_stop_song(SE_MECHA_CHOMP_BROKEN_RUNS);
         if (obj->work.aim.hero == PARTY_MARIO)
-            sprite_set_action(obj, MECHA_CHOMP_LAMP_TURNS_RED, 0, 0);
+            PLAY(obj, MECHA_CHOMP_LAMP_TURNS_RED);
         else
-            sprite_set_action(obj, MECHA_CHOMP_LAMP_TURNS_GREEN, 0, 0);
+            PLAY(obj, MECHA_CHOMP_LAMP_TURNS_GREEN);
         obj->state = mecha_chomp_launch_open;
         if (obj->work.aim.variant == MECHA_CHOMP_INTACT)
             play_sound(SE_MECHA_CHOMP_LAMP, -1);
@@ -318,7 +318,7 @@ void mecha_chomp_launch_go_home(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, MECHA_CHOMP_RUNS_HOME, 0, 0);
+        PLAY(obj, MECHA_CHOMP_RUNS_HOME);
         MOVE_TO(obj, PIXELS(obj->u.dx), PIXELS(obj->dy), obj->baseZ, 0x14C);
         obj->state = mecha_chomp_launch_end;
     }
@@ -329,9 +329,9 @@ void mecha_chomp_launch_open(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         if (obj->work.aim.hero == PARTY_MARIO)
-            sprite_set_action(obj, MECHA_CHOMP_AIMS_RED, 0, 0);
+            PLAY(obj, MECHA_CHOMP_AIMS_RED);
         else
-            sprite_set_action(obj, MECHA_CHOMP_AIMS_GREEN, 0, 0);
+            PLAY(obj, MECHA_CHOMP_AIMS_GREEN);
         obj->state = mecha_chomp_launch_shoot;
     }
 }
@@ -340,7 +340,7 @@ void mecha_chomp_launch_start(struct Actor *obj)
 {
     if (!is_unpacking())
     {
-        sprite_set_action(obj, MECHA_CHOMP_SETS_OFF, 0, 0);
+        PLAY(obj, MECHA_CHOMP_SETS_OFF);
         obj->u.dx = TO_PIXELS(obj->baseX);
         obj->dy = TO_PIXELS(obj->baseY);
         if (obj->work.aim.variant != MECHA_CHOMP_INTACT)
@@ -357,7 +357,7 @@ void mecha_chomp_add_part(struct Actor *obj)
     sparks->flags.noShadow = 1;
     sparks->flags.attached = 1;
     sparks->drawDepth = obj->drawDepth - 2;
-    sprite_set_action(obj, MECHA_CHOMP_STANDS, 0, 0);
+    PLAY(obj, MECHA_CHOMP_STANDS);
     obj->state = NULL;
 }
 
@@ -365,7 +365,7 @@ void mecha_chomp_launch_end(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, MECHA_CHOMP_STANDS, 0, 0);
+        PLAY(obj, MECHA_CHOMP_STANDS);
         obj->state = enemy_go_home_when_there;
     }
 }

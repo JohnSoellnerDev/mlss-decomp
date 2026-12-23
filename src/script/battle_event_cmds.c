@@ -416,7 +416,7 @@ u32 cmd_load_or_swap_parts(void *unused0, void *unused1, u32 *args)
         if (activeA)
         {
             if (!activeB)
-                sprite_set_action(&b->body, -1, -1, 0);
+                PLAY_SPRITE(&b->body, REST_ACTION, OWN_SPRITE);
         }
         else if (activeB)
         {
@@ -425,7 +425,7 @@ u32 cmd_load_or_swap_parts(void *unused0, void *unused1, u32 *args)
         if (activeB)
         {
             if (!activeA)
-                sprite_set_action(&a->body, -1, -1, 0);
+                PLAY_SPRITE(&a->body, REST_ACTION, OWN_SPRITE);
         }
         else if (activeA)
         {
@@ -615,7 +615,7 @@ u32 cmd_battle_turn(void *unused0, void *unused1, s32 *args)
         cursor_release();
         info_line_start_slide_out();
         hint_window_start_slide_out();
-        sprite_set_action(&gWorld->active->body, 0, 0, 0);
+        PLAY(&gWorld->active->body, HERO_STAND);
         gWorld->command = NOT_PICKED;
         for (i = 0; i < 2; i++)
         {
@@ -717,7 +717,7 @@ void slot_restore_anim(void *unused0, s16 idx)
     if (obj->sprite != NULL)
     {
         obj->sprite->oam.flipX = obj->mode.savedFlip;
-        sprite_set_action(obj, obj->returnAction, obj->returnSprite, 0);
+        PLAY_SPRITE(obj, obj->returnAction, obj->returnSprite);
         obj->returnAction = 0;
         obj->returnSprite = 0;
     }

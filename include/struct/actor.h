@@ -906,7 +906,7 @@ struct Actor
     s8 ofsX; /* offset (pixels) of the point others aim at */
     s8 ofsY;
     s8 ofsZ; /* height of its top above posZ: number popups and markers are raised by it */
-    u8 defMode; /* the mode sprite_set_action uses when it is given none */
+    u8 restAction; /* REST_ACTION */
     s8 biasX;
     /* the status its next hit inflicts (bits of ActorPart.status, 0: none), and what status_inflict gets with
      * it; actor_spawn copies them from the owner's object */

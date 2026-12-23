@@ -407,7 +407,7 @@ void cyclone_bros_wind_up(struct Actor *self)
         bros_undim_background();
         hero_hide_button(mario);
         luigi->posZ = mario->posZ - ((0x100 - mario->sprite->scaleY) << 4);
-        sprite_set_action(luigi, mario->sprite->anim, SPRITE_LUIGI_CYCLONE, mario->sprite->frame);
+        PLAY_SPRITE_FROM(luigi, mario->sprite->anim, SPRITE_LUIGI_CYCLONE, mario->sprite->frame);
         luigi->sprite->flags.mode = ANIM_LOOP;
         self->state = cyclone_bros_unroll;
     }
@@ -483,12 +483,12 @@ void cyclone_bros_spin(struct Actor *self)
     if (mario->work.press.stage == last)
     {
         HERO_PLAY_LOOP(mario, CYCLONE_SPIN_FAST, SPRITE_MARIO_CYCLONE);
-        sprite_set_action(luigi, mario->sprite->anim, 0, 0);
+        PLAY(luigi, mario->sprite->anim);
     }
     if (mario->work.press.stage == first)
     {
         HERO_PLAY_LOOP(mario, CYCLONE_SPIN, SPRITE_MARIO_CYCLONE);
-        sprite_set_action(luigi, mario->sprite->anim, 0, 0);
+        PLAY(luigi, mario->sprite->anim);
     }
     play_sound(SE_BUMP, -1);
     i = 0;

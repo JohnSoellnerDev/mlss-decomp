@@ -20,17 +20,18 @@
 #include "text/get_font.h"
 #include "text/text_printer.h"
 
-static inline void sprite_update_part(struct Sprite *p, s32 mode, u32 flags, s32 flip, s32 hold, s32 anim)
+static inline void sprite_update_part(struct Sprite *sprite, s32 action, u32 frame, s32 flip, s32 hold,
+                                      s32 animSpeed)
 {
-    u16 img = p->depth;
+    u16 depth = sprite->depth;
 
-    sprite_set_anim(p, mode, flags, NULL, 0);
-    p->depth = img;
-    p->flags.animDone = 0;
-    p->oam.flipX = flip;
-    sprite_show(p);
-    p->animSpeed = anim;
-    p->flags.hold = hold;
+    sprite_set_anim(sprite, action, frame, NULL, 0);
+    sprite->depth = depth;
+    sprite->flags.animDone = 0;
+    sprite->oam.flipX = flip;
+    sprite_show(sprite);
+    sprite->animSpeed = animSpeed;
+    sprite->flags.hold = hold;
 }
 
 extern const u8 gObjWidths[];
@@ -43,57 +44,56 @@ extern const s8 gBroBoxes[];
 extern const s16 gEnemyBoxOffsets[];
 extern const s8 gEnemyBoxes[];
 
-/* Shows action `mode` of sprite id `image` (negative or 0: the ones the actor has). A bro who is down or
- * tripped gets that sprite in place of his usual one, and a bro at less than 15% of his HP stands
- * differently. While one bro carries the other both change to their sprites for that. An actor that is
+/* Shows an action of a sprite, from picture `frame` on. A bro who is down or tripped gets that sprite in place
+ * of his usual one, and a bro at less than 15% of his HP stands differently. While one bro carries the other both change to their sprites for that. An actor that is
  * one of several parts changes all of them, with their attached children. */
-void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
+void sprite_set_action(struct Actor *obj, s32 action, s32 spriteId, s32 frame)
 {
-    struct Sprite *part;
+    struct Sprite *sprite;
     struct ActorPart *node;
     struct ActorPart *scan;
     struct Actor *child;
-    s32 poseAnim;
-    s32 oldImage;
-    s32 defMode;
+    s32 animSpeed;
+    s32 shownId;
+    s32 restAction;
     s32 hold;
     s32 flip;
-    s32 headImage;
-    s32 tripped;
-    s32 down;
+    s32 ownId;
+    s32 trippedId;
+    s32 downId;
     struct ActorPart *ring;
 
     if (obj->mode.hold && obj->part->id < 0)
         return;
 
-    part = obj->sprite;
-    poseAnim = part->animSpeed;
-    oldImage = SPRITE_ID(part);
-    defMode = obj->defMode;
+    sprite = obj->sprite;
+    animSpeed = sprite->animSpeed;
+    shownId = SPRITE_ID(sprite);
+    restAction = obj->restAction;
     hold = 0;
-    flip = part->oam.flipX;
+    flip = sprite->oam.flipX;
     if (obj->part == NULL || obj != &obj->part->body)
     {
-        headImage = 0;
+        ownId = 0;
     }
     else
     {
-        headImage = obj->part->setup->spriteId;
-        if (headImage == 0)
+        ownId = obj->part->setup->spriteId;
+        if (ownId == 0)
         {
             scan = obj->part->link;
             while (!(scan->template->status & IS_MAIN_PART))
                 scan = scan->link;
-            headImage = scan->setup->spriteId;
+            ownId = scan->setup->spriteId;
         }
     }
 
-    if (image < 0)
-        image = headImage;
-    if (image == 0)
-        image = oldImage;
-    if (mode < 0)
-        mode = defMode;
+    if (spriteId < 0) /* OWN_SPRITE */
+        spriteId = ownId;
+    if (spriteId == SAME_SPRITE)
+        spriteId = shownId;
+    if (action < 0) /* REST_ACTION */
+        action = restAction;
 
     if (obj == &obj->part->body)
     {
@@ -115,183 +115,183 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
             id = obj->part->id;
             if (id == PART_ID_MARIO)
             {
-                tripped = SPRITE_MARIO_TRIPPED;
-                down = SPRITE_MARIO_DOWN;
+                trippedId = SPRITE_MARIO_TRIPPED;
+                downId = SPRITE_MARIO_DOWN;
             }
             else if (id == PART_ID_LUIGI)
             {
-                tripped = SPRITE_LUIGI_TRIPPED;
-                down = SPRITE_LUIGI_DOWN;
+                trippedId = SPRITE_LUIGI_TRIPPED;
+                downId = SPRITE_LUIGI_DOWN;
             }
-            if (image == headImage)
+            if (spriteId == ownId)
             {
-                if (mode == HERO_STAND)
+                if (action == HERO_STAND)
                 {
                     if (obj->part->status & STATUS_TRIPPED)
-                        image = tripped;
+                        spriteId = trippedId;
                     else if (obj->part->status & STATUS_DOWN)
-                        image = down;
+                        spriteId = downId;
                 }
-                if (image == headImage && obj->part->hp * 100 < obj->part->maxHp * 15 && mode == HERO_STAND)
-                    mode = HERO_STAND_WEAK;
+                if (spriteId == ownId && obj->part->hp * 100 < obj->part->maxHp * 15 && action == HERO_STAND)
+                    action = HERO_STAND_WEAK;
             }
 
             if (gWorld->brosFlags.carrying)
             {
-                switch (image)
+                switch (spriteId)
                 {
                 case SPRITE_MARIO:
-                    image = SPRITE_MARIO_CARRIES;
+                    spriteId = SPRITE_MARIO_CARRIES;
                     break;
                 case SPRITE_LUIGI:
-                    image = SPRITE_LUIGI_CARRIES;
+                    spriteId = SPRITE_LUIGI_CARRIES;
                     break;
                 case SPRITE_MARIO_DODGE_HAMMER:
-                    image = SPRITE_MARIO_CARRIES_HAMMER;
+                    spriteId = SPRITE_MARIO_CARRIES_HAMMER;
                     break;
                 case SPRITE_LUIGI_DODGE_HAMMER:
-                    image = SPRITE_LUIGI_CARRIES_HAMMER;
+                    spriteId = SPRITE_LUIGI_CARRIES_HAMMER;
                     break;
                 }
-                if (image != 0 && image != oldImage)
-                    hidden_sprite_set_id(part, image);
+                if (spriteId != SAME_SPRITE && spriteId != shownId)
+                    hidden_sprite_set_id(sprite, spriteId);
 
-                sprite_update_part(part, mode, flags, flip, hold, poseAnim);
+                sprite_update_part(sprite, action, frame, flip, hold, animSpeed);
 
                 if (obj != &gWorld->slots[SLOT_MARIO]->body)
-                    part = gWorld->slots[SLOT_MARIO]->body.sprite;
+                    sprite = gWorld->slots[SLOT_MARIO]->body.sprite;
                 else
-                    part = gWorld->slots[SLOT_LUIGI]->body.sprite;
+                    sprite = gWorld->slots[SLOT_LUIGI]->body.sprite;
 
-                oldImage = SPRITE_ID(part);
-                switch (image)
+                shownId = SPRITE_ID(sprite);
+                switch (spriteId)
                 {
                 case SPRITE_MARIO_CARRIES:
-                    image = SPRITE_LUIGI_ON_BACK;
+                    spriteId = SPRITE_LUIGI_ON_BACK;
                     break;
                 case SPRITE_LUIGI_CARRIES:
-                    image = SPRITE_MARIO_ON_BACK;
+                    spriteId = SPRITE_MARIO_ON_BACK;
                     break;
                 case SPRITE_MARIO_CARRIES_HAMMER:
-                    if (mode == HERO_FALL)
+                    if (action == HERO_FALL)
                         return;
-                    image = SPRITE_LUIGI_ON_BACK_HAMMER;
+                    spriteId = SPRITE_LUIGI_ON_BACK_HAMMER;
                     break;
                 case SPRITE_LUIGI_CARRIES_HAMMER:
-                    if (mode == HERO_FALL)
+                    if (action == HERO_FALL)
                         return;
-                    image = SPRITE_MARIO_ON_BACK_HAMMER;
+                    spriteId = SPRITE_MARIO_ON_BACK_HAMMER;
                     break;
                 case SPRITE_MARIO_TRIPPED:
-                    image = SPRITE_LUIGI_ON_BACK_TRIPPED;
+                    spriteId = SPRITE_LUIGI_ON_BACK_TRIPPED;
                     break;
                 case SPRITE_LUIGI_TRIPPED:
-                    image = SPRITE_MARIO_ON_BACK_TRIPPED;
+                    spriteId = SPRITE_MARIO_ON_BACK_TRIPPED;
                     break;
                 case SPRITE_MARIO_DOWN:
-                    image = SPRITE_LUIGI_ON_BACK_DOWN;
+                    spriteId = SPRITE_LUIGI_ON_BACK_DOWN;
                     break;
                 case SPRITE_LUIGI_DOWN:
-                    image = SPRITE_MARIO_ON_BACK_DOWN;
+                    spriteId = SPRITE_MARIO_ON_BACK_DOWN;
                     break;
                 case SPRITE_MARIO_FLEE:
-                    image = SPRITE_LUIGI_ON_BACK_FLEE;
+                    spriteId = SPRITE_LUIGI_ON_BACK_FLEE;
                     break;
                 case SPRITE_LUIGI_FLEE:
-                    image = SPRITE_MARIO_ON_BACK_FLEE;
+                    spriteId = SPRITE_MARIO_ON_BACK_FLEE;
                     break;
                 case SPRITE_HURT_CARRYING(0):
-                    image = SPRITE_LUIGI_HURT_ON_BACK(0, 0);
+                    spriteId = SPRITE_LUIGI_HURT_ON_BACK(0, 0);
                     break;
                 case SPRITE_HURT_CARRYING(0) + 1:
-                    image = SPRITE_MARIO_HURT_ON_BACK(0, 0);
+                    spriteId = SPRITE_MARIO_HURT_ON_BACK(0, 0);
                     break;
                 case SPRITE_HURT(0, 1):
-                    image = SPRITE_LUIGI_HURT_ON_BACK(0, 1);
+                    spriteId = SPRITE_LUIGI_HURT_ON_BACK(0, 1);
                     break;
                 case SPRITE_HURT(0, 1) + 1:
-                    image = SPRITE_MARIO_HURT_ON_BACK(0, 1);
+                    spriteId = SPRITE_MARIO_HURT_ON_BACK(0, 1);
                     break;
                 case SPRITE_HURT(0, 2):
-                    image = SPRITE_LUIGI_HURT_ON_BACK(0, 2);
+                    spriteId = SPRITE_LUIGI_HURT_ON_BACK(0, 2);
                     break;
                 case SPRITE_HURT(0, 2) + 1:
-                    image = SPRITE_MARIO_HURT_ON_BACK(0, 2);
+                    spriteId = SPRITE_MARIO_HURT_ON_BACK(0, 2);
                     break;
                 case SPRITE_HURT(1, 0):
-                    image = SPRITE_LUIGI_HURT_ON_BACK(1, 0);
+                    spriteId = SPRITE_LUIGI_HURT_ON_BACK(1, 0);
                     break;
                 case SPRITE_HURT(1, 0) + 1:
-                    image = SPRITE_MARIO_HURT_ON_BACK(1, 0);
+                    spriteId = SPRITE_MARIO_HURT_ON_BACK(1, 0);
                     break;
                 case SPRITE_HURT(1, 1):
-                    image = SPRITE_LUIGI_HURT_ON_BACK(1, 1);
+                    spriteId = SPRITE_LUIGI_HURT_ON_BACK(1, 1);
                     break;
                 case SPRITE_HURT(1, 1) + 1:
-                    image = SPRITE_MARIO_HURT_ON_BACK(1, 1);
+                    spriteId = SPRITE_MARIO_HURT_ON_BACK(1, 1);
                     break;
                 case SPRITE_HURT(1, 2):
-                    image = SPRITE_LUIGI_HURT_ON_BACK(1, 2);
+                    spriteId = SPRITE_LUIGI_HURT_ON_BACK(1, 2);
                     break;
                 case SPRITE_HURT(1, 2) + 1:
-                    image = SPRITE_MARIO_HURT_ON_BACK(1, 2);
+                    spriteId = SPRITE_MARIO_HURT_ON_BACK(1, 2);
                     break;
                 case SPRITE_HURT(3, 1):
-                    image = SPRITE_LUIGI_HURT_ON_BACK(3, 1);
+                    spriteId = SPRITE_LUIGI_HURT_ON_BACK(3, 1);
                     break;
                 case SPRITE_HURT(3, 2):
-                    image = SPRITE_LUIGI_HURT_ON_BACK(3, 2);
+                    spriteId = SPRITE_LUIGI_HURT_ON_BACK(3, 2);
                     break;
                 case SPRITE_HURT(4, 0):
-                    image = SPRITE_LUIGI_HURT_ON_BACK(4, 0);
+                    spriteId = SPRITE_LUIGI_HURT_ON_BACK(4, 0);
                     break;
                 case SPRITE_HURT(4, 1):
-                    image = SPRITE_LUIGI_HURT_ON_BACK(4, 1);
+                    spriteId = SPRITE_LUIGI_HURT_ON_BACK(4, 1);
                     break;
                 case SPRITE_HURT(4, 2):
-                    image = SPRITE_LUIGI_HURT_ON_BACK(4, 2);
+                    spriteId = SPRITE_LUIGI_HURT_ON_BACK(4, 2);
                     break;
                 case SPRITE_HURT(3, 0):
                 case SPRITE_HURT_CARRYING(3):
-                    image = SPRITE_LUIGI_HURT_ON_BACK(3, 0);
+                    spriteId = SPRITE_LUIGI_HURT_ON_BACK(3, 0);
                     break;
                 case SPRITE_HURT(3, 1) + 1:
-                    image = SPRITE_MARIO_HURT_ON_BACK(3, 1);
+                    spriteId = SPRITE_MARIO_HURT_ON_BACK(3, 1);
                     break;
                 case SPRITE_HURT(3, 2) + 1:
-                    image = SPRITE_MARIO_HURT_ON_BACK(3, 2);
+                    spriteId = SPRITE_MARIO_HURT_ON_BACK(3, 2);
                     break;
                 case SPRITE_HURT(4, 0) + 1:
-                    image = SPRITE_MARIO_HURT_ON_BACK(4, 0);
+                    spriteId = SPRITE_MARIO_HURT_ON_BACK(4, 0);
                     break;
                 case SPRITE_HURT(4, 1) + 1:
-                    image = SPRITE_MARIO_HURT_ON_BACK(4, 1);
+                    spriteId = SPRITE_MARIO_HURT_ON_BACK(4, 1);
                     break;
                 case SPRITE_HURT(4, 2) + 1:
-                    image = SPRITE_MARIO_HURT_ON_BACK(4, 2);
+                    spriteId = SPRITE_MARIO_HURT_ON_BACK(4, 2);
                     break;
                 case SPRITE_HURT(3, 0) + 1:
                 case SPRITE_HURT_CARRYING(3) + 1:
-                    image = SPRITE_MARIO_HURT_ON_BACK(3, 0);
+                    spriteId = SPRITE_MARIO_HURT_ON_BACK(3, 0);
                     break;
                 default:
                     return;
                 }
-                if (image != oldImage)
-                    hidden_sprite_set_id(part, image);
-                sprite_update_part(part, mode, flags, flip, hold, poseAnim);
+                if (spriteId != shownId)
+                    hidden_sprite_set_id(sprite, spriteId);
+                sprite_update_part(sprite, action, frame, flip, hold, animSpeed);
                 return;
             }
         }
         else if (obj->mode.side == SIDE_ENEMY)
         {
-            if (image == headImage && mode == 0)
+            if (spriteId == ownId && action == ENEMY_STANDS)
             {
                 if (obj->part->status & STATUS_DOWN)
                 {
-                    mode = obj->part->setup->mode8;
-                    if (mode == -1)
-                        mode = 1;
+                    action = obj->part->setup->hurtAction;
+                    if (action == REST_ACTION)
+                        action = ENEMY_HURT;
                     hold = 1;
                 }
                 obj->mode.hold = 0;
@@ -299,16 +299,16 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
         }
     }
 
-    if (image != oldImage)
-        hidden_sprite_set_id(part, image);
+    if (spriteId != shownId)
+        hidden_sprite_set_id(sprite, spriteId);
     ring = obj->part;
     if (ring != NULL && (&ring->body == obj || obj->flags.attached))
     {
-        sprite_update_part(ring->body.sprite, mode, flags, flip, hold, poseAnim);
+        sprite_update_part(ring->body.sprite, action, frame, flip, hold, animSpeed);
         for (child = ring->body.child; child != NULL; child = child->child)
         {
             if (child->flags.attached)
-                sprite_update_part(child->sprite, mode, flags, flip, hold, poseAnim);
+                sprite_update_part(child->sprite, action, frame, flip, hold, animSpeed);
         }
 
         node = ring->link;
@@ -316,17 +316,17 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
             return;
         while (node != ring)
         {
-            sprite_update_part(node->body.sprite, mode, flags, flip, hold, poseAnim);
+            sprite_update_part(node->body.sprite, action, frame, flip, hold, animSpeed);
             for (child = node->body.child; child != NULL; child = child->child)
             {
                 if (child->flags.attached)
-                    sprite_update_part(child->sprite, mode, flags, flip, hold, poseAnim);
+                    sprite_update_part(child->sprite, action, frame, flip, hold, animSpeed);
             }
             node = node->link;
         }
         return;
     }
-    sprite_update_part(part, mode, flags, flip, hold, poseAnim);
+    sprite_update_part(sprite, action, frame, flip, hold, animSpeed);
 }
 
 /* Gives part p the pose values of another part (see sprite_copy_pose_to_ring). */

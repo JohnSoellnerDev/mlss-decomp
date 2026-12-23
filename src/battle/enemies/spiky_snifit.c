@@ -66,9 +66,9 @@ void spiky_snifit_throw_release(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         if ((obj->throwKind & THROW_STRAIGHT) == 0)
-            sprite_set_action(obj, SPIKY_SNIFIT_SPITS_HOP, 0, 0);
+            PLAY(obj, SPIKY_SNIFIT_SPITS_HOP);
         else
-            sprite_set_action(obj, SPIKY_SNIFIT_SPITS_STRAIGHT, 0, 0);
+            PLAY(obj, SPIKY_SNIFIT_SPITS_STRAIGHT);
         obj->state = spiky_snifit_throw_end;
         if (obj->work.thrown.item < 0)
             effect_spawn_at(EFFECT_SPIKY_SNIFIT_SPITS_BALL, BASE_PX(obj), obj);
@@ -296,7 +296,7 @@ void snifit_throw_knocked_down(struct Actor *obj)
 
 void spiky_snifit_throw_start(struct Actor *obj)
 {
-    sprite_set_action(obj, SPIKY_SNIFIT_STARTS, 0, 0);
+    PLAY(obj, SPIKY_SNIFIT_STARTS);
     obj->state = spiky_snifit_throw_reach_back;
 }
 
@@ -305,9 +305,9 @@ void spiky_snifit_throw_reach_back(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         if (!(obj->throwKind & THROW_AT_LUIGI))
-            sprite_set_action(obj, SPIKY_SNIFIT_MEANS_MARIO, 0, 0);
+            PLAY(obj, SPIKY_SNIFIT_MEANS_MARIO);
         else
-            sprite_set_action(obj, SPIKY_SNIFIT_MEANS_LUIGI, 0, 0);
+            PLAY(obj, SPIKY_SNIFIT_MEANS_LUIGI);
         play_sound(SE_WIND_UP, -1);
         obj->state = spiky_snifit_throw_swing;
     }
@@ -318,9 +318,9 @@ void spiky_snifit_throw_swing(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         if (!(obj->throwKind & THROW_STRAIGHT))
-            sprite_set_action(obj, SPIKY_SNIFIT_AIMS_HOP, 0, 0);
+            PLAY(obj, SPIKY_SNIFIT_AIMS_HOP);
         else
-            sprite_set_action(obj, SPIKY_SNIFIT_AIMS_STRAIGHT, 0, 0);
+            PLAY(obj, SPIKY_SNIFIT_AIMS_STRAIGHT);
         obj->state = spiky_snifit_throw_release;
     }
 }

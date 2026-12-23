@@ -175,7 +175,7 @@ void bill_blaster_fire_shoot(struct Actor *obj)
     pass_work(child, obj);
     child->drawGroup = 0xFF;
     effect_spawn_at(EFFECT_BILL_BLASTER_FIRES, BASE_PX(obj), obj);
-    sprite_set_action(obj, BILL_BLASTER_FIRES, 0, 0);
+    PLAY(obj, BILL_BLASTER_FIRES);
     obj->attack = NULL;
     obj->state = bill_blaster_fire_end;
 }
@@ -218,7 +218,7 @@ void beanie_feint_hop_back(struct Actor *obj)
         obj->motionStart = obj->work.args.x;
         start_motion(obj);
         obj->dh = PIXELS(3);
-        sprite_set_action(obj, BEANIE_SOMERSAULTS, 0, 0);
+        PLAY(obj, BEANIE_SOMERSAULTS);
         sound_stop_song(SE_ENEMY_RUN);
         play_sound(SE_ENEMY_HOP, -1);
         obj->state = beanie_feint_run;
@@ -247,7 +247,7 @@ void beanie_feint_run(struct Actor *obj)
         obj->motionSpeed = PIXELS(obj->work.args.speed);
         obj->motionStart = 0;
         start_motion(obj);
-        sprite_set_action(obj, BEANIE_RUNS, 0, 0);
+        PLAY(obj, BEANIE_RUNS);
         play_sound(SE_ENEMY_RUN, -1);
         obj->state = beanie_feint_back_off;
     }
@@ -270,7 +270,7 @@ void dry_bones_throw_approach(struct Actor *obj)
 {
     AIM_BEFORE_HEROES(obj, obj->work.args.x);
     START_MOVE(obj, 0x600);
-    sprite_set_action(obj, DRY_BONES_WALKS, 0, 0);
+    PLAY(obj, DRY_BONES_WALKS);
     obj->state = dry_bones_throw_wind_up;
 }
 
@@ -306,7 +306,7 @@ void dry_bones_throw_release(struct Actor *obj)
         child->target = obj->target;
         THROW_AND_RETURN(child, obj->work.toss.speed);
         play_sound(SE_THROW_RELEASE, -1);
-        sprite_set_action(obj, DRY_BONES_HEADLESS, 0, 0);
+        PLAY(obj, DRY_BONES_HEADLESS);
         obj->attack = NULL;
         obj->state = NULL;
         obj->onEnd = NULL;
@@ -403,7 +403,7 @@ void fighter_fly_hop_approach_fly(struct Actor *obj)
         obj->posY = obj->targetY;
         obj->posZ = obj->targetZ;
         obj->sprite->animSpeed = 0x10;
-        sprite_set_action(obj, FIGHTER_FLY_WAITS, 0, 0);
+        PLAY(obj, FIGHTER_FLY_WAITS);
         obj->timer = 32;
         obj->stayHops = 0;
         obj->state = fighter_fly_hop_halfway;
@@ -415,7 +415,7 @@ void fighter_fly_hop_halfway(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        sprite_set_action(obj, FIGHTER_FLY_HOPS, 0, 0);
+        PLAY(obj, FIGHTER_FLY_HOPS);
         if (obj->stayHops < 0)
         {
             /* small hop in place, 4 px high */
@@ -443,19 +443,19 @@ void fighter_fly_hop_halfway(struct Actor *obj)
 }
 
 /* One frame of a hop to the target; the Fighter Fly waits there for some frames. */
-#define FIGHTER_FLY_FALL(obj, frames, next)                  \
-    {                                                        \
-        (obj)->dh += (obj)->dhStep;                          \
-        add_velocity(obj);                                   \
-        if ((obj)->targetZ >= (obj)->posZ)                   \
-        {                                                    \
-            sprite_set_action(obj, FIGHTER_FLY_WAITS, 0, 0); \
-            (obj)->posX = (obj)->targetX;                    \
-            (obj)->posY = (obj)->targetY;                    \
-            (obj)->posZ = (obj)->targetZ;                    \
-            (obj)->timer = frames;                           \
-            (obj)->state = next;                             \
-        }                                                    \
+#define FIGHTER_FLY_FALL(obj, frames, next) \
+    {                                       \
+        (obj)->dh += (obj)->dhStep;         \
+        add_velocity(obj);                  \
+        if ((obj)->targetZ >= (obj)->posZ)  \
+        {                                   \
+            PLAY(obj, FIGHTER_FLY_WAITS);   \
+            (obj)->posX = (obj)->targetX;   \
+            (obj)->posY = (obj)->targetY;   \
+            (obj)->posZ = (obj)->targetZ;   \
+            (obj)->timer = frames;          \
+            (obj)->state = next;            \
+        }                                   \
     }
 
 void fighter_fly_hop_halfway_fly(struct Actor *obj)
@@ -470,7 +470,7 @@ void fighter_fly_hop_at_hero(struct Actor *obj)
     {
         struct Actor *target;
 
-        sprite_set_action(obj, FIGHTER_FLY_HOPS, 0, 0);
+        PLAY(obj, FIGHTER_FLY_HOPS);
         target = obj->target;
         obj->targetX = target->part->homeX + PIXELS(2);
         obj->targetY = target->part->homeY;
@@ -503,7 +503,7 @@ void fighter_fly_hop_in_place(struct Actor *obj)
     obj->posZ += obj->dh;
     if (obj->targetZ >= obj->posZ)
     {
-        sprite_set_action(obj, FIGHTER_FLY_WAITS, 0, 0);
+        PLAY(obj, FIGHTER_FLY_WAITS);
         obj->posZ = obj->targetZ;
         obj->stayHops++;
         obj->timer = 8;
@@ -612,7 +612,7 @@ s32 bullet_bill_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 face)
         obj->u.dx /= 2;
         obj->dy = 0;
         obj->dh = 0;
-        sprite_set_action(obj, BULLET_BILL_IS_HIT, 0, 0);
+        PLAY(obj, BULLET_BILL_IS_HIT);
     }
     return missed;
 }
@@ -627,7 +627,7 @@ s32 bullet_bill_hit_by_jump(struct Actor *obj, struct Actor *other, s32 face)
         obj->u.dx /= 2;
         obj->dy = 0;
         obj->dh = 0;
-        sprite_set_action(obj, BULLET_BILL_IS_HIT, 0, 0);
+        PLAY(obj, BULLET_BILL_IS_HIT);
     }
     return contact;
 }
@@ -707,7 +707,7 @@ void rex_charge_approach(struct Actor *obj)
     struct Actor *target = obj->target;
 
     MOVE_TO(obj, target->part->homeX + PIXELS(52), target->part->homeY, target->part->homeZ, 0x600);
-    sprite_set_action(obj, REX_WALKS, 0, 0);
+    PLAY(obj, REX_WALKS);
     play_sound(SE_ENEMY_CHARGE, -1);
     obj->state = rex_charge_wind_up;
 }
@@ -717,9 +717,9 @@ void dry_bones_throw_swing(struct Actor *obj)
     struct Actor *target = obj->target;
 
     if (target->part->id == PART_ID_MARIO)
-        sprite_set_action(obj, DRY_BONES_THROWS_AT_MARIO, 0, 0);
+        PLAY(obj, DRY_BONES_THROWS_AT_MARIO);
     if (target->part->id == PART_ID_LUIGI)
-        sprite_set_action(obj, DRY_BONES_THROWS_AT_LUIGI, 0, 0);
+        PLAY(obj, DRY_BONES_THROWS_AT_LUIGI);
     obj->state = dry_bones_throw_release;
 }
 
@@ -728,7 +728,7 @@ void beanie_feint_approach(struct Actor *obj)
     struct Actor *target = obj->target;
 
     MOVE_TO(obj, target->part->homeX + PIXELS(56), target->part->homeY, target->part->homeZ, 0x400);
-    sprite_set_action(obj, BEANIE_WALKS, 0, 0);
+    PLAY(obj, BEANIE_WALKS);
     play_sound(SE_ENEMY_RUN, -1);
     obj->state = beanie_feint_wind_up;
 }
@@ -738,7 +738,7 @@ void beanie_rush_approach(struct Actor *obj)
     struct Actor *target = obj->target;
 
     MOVE_TO(obj, target->part->homeX + PIXELS(40), target->part->homeY, target->part->homeZ, 0x400);
-    sprite_set_action(obj, BEANIE_WALKS, 0, 0);
+    PLAY(obj, BEANIE_WALKS);
     play_sound(SE_ENEMY_RUN, -1);
     obj->state = beanie_rush_wind_up;
 }
@@ -776,7 +776,7 @@ void goomba_charge_approach(struct Actor *obj)
     struct Actor *target = obj->target;
 
     MOVE_TO(obj, target->part->homeX + PIXELS(48), target->part->homeY, target->part->homeZ, 0x200);
-    sprite_set_action(obj, GOOMBA_WALKS, 0, 0);
+    PLAY(obj, GOOMBA_WALKS);
     play_sound(SE_ENEMY_RUN, -1);
     obj->state = goomba_charge_wind_up;
 }
@@ -789,7 +789,7 @@ void attack_ram_start(struct Actor *obj)
     obj->posZ = part->homeZ;
     set_velocity_3d(&obj->u.dx, &obj->dy, &obj->dh, target->posX - obj->baseX, target->posY - obj->baseY,
                     target->posZ - obj->baseZ, 0x300);
-    sprite_set_action(obj, ENEMY_WALKS, 0, 0);
+    PLAY(obj, ENEMY_WALKS);
     contact_list_add_enemy(obj);
     obj->state = attack_ram_fly;
 }

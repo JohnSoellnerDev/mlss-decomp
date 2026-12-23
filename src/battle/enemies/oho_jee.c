@@ -48,7 +48,7 @@ enum OhoJeeEffect
         if (obj->posZ <= 0)                                                            \
         {                                                                              \
             obj->posZ = 0;                                                             \
-            sprite_set_action(obj, OHO_JEE_WALKS, 0, 0);                               \
+            PLAY(obj, OHO_JEE_WALKS);                                                  \
             mario = &gWorld->slots[SLOT_MARIO]->body;                                  \
             if (gWorld->slots[SLOT_LUIGI]->body.part->id >= 0 || mario->part->id >= 0) \
             {                                                                          \
@@ -76,7 +76,7 @@ void oho_jee_circle_set_off(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
-        sprite_set_action(obj, OHO_JEE_SPINS, 0, 0);
+        PLAY(obj, OHO_JEE_SPINS);
         play_sound(SE_OHO_JEE_CIRCLES, -1);
         obj->onEnd = actor_end_attack;
         obj->touchFlags.hitOnce = 0;
@@ -220,7 +220,7 @@ void oho_jee_round_arrive(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sound_stop_song(SE_ENEMY_RUN);
-        sprite_set_action(obj, OHO_JEE_WINDS_UP, 0, 0);
+        PLAY(obj, OHO_JEE_WINDS_UP);
         obj->timer = 4;
         obj->state = oho_jee_round_set_off;
     }
@@ -238,7 +238,7 @@ void oho_jee_round_end(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         sound_stop_song(SE_OHO_JEE_CIRCLES);
-        sprite_set_action(obj, OHO_JEE_WALKS_HOME, 0, 0);
+        PLAY(obj, OHO_JEE_WALKS_HOME);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -248,7 +248,7 @@ void oho_jee_circle_end(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         sound_stop_song(SE_OHO_JEE_CIRCLES);
-        sprite_set_action(obj, OHO_JEE_WALKS_HOME, 0, 0);
+        PLAY(obj, OHO_JEE_WALKS_HOME);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -258,7 +258,7 @@ void oho_jee_circle_arrive(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sound_stop_song(SE_ENEMY_RUN);
-        sprite_set_action(obj, OHO_JEE_WINDS_UP, 0, 0);
+        PLAY(obj, OHO_JEE_WINDS_UP);
         obj->timer = 4;
         obj->state = oho_jee_circle_set_off;
     }
@@ -297,7 +297,7 @@ void oho_jee_round_set_off(struct Actor *obj)
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         play_sound(SE_OHO_JEE_CIRCLES, -1);
-        sprite_set_action(obj, OHO_JEE_SPINS, 0, 0);
+        PLAY(obj, OHO_JEE_SPINS);
         obj->onEnd = actor_end_attack;
         obj->touchFlags.hitOnce = 0;
         obj->touchFlags.skipHurt = 0;
@@ -309,7 +309,7 @@ void oho_jee_round_set_off(struct Actor *obj)
 
 void oho_jee_round_hop_up(struct Actor *obj)
 {
-    sprite_set_action(obj, OHO_JEE_HOPS, 0, 0);
+    PLAY(obj, OHO_JEE_HOPS);
     obj->targetX = PIXELS(3);
     obj->targetZ = 0x33;
     obj->state = oho_jee_round_hop_down;
@@ -317,7 +317,7 @@ void oho_jee_round_hop_up(struct Actor *obj)
 
 void oho_jee_circle_hop_up(struct Actor *obj)
 {
-    sprite_set_action(obj, OHO_JEE_HOPS, 0, 0);
+    PLAY(obj, OHO_JEE_HOPS);
     obj->targetX = PIXELS(3);
     obj->targetZ = 0x33;
     obj->state = oho_jee_circle_hop_down;

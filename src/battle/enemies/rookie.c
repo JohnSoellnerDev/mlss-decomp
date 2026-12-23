@@ -65,7 +65,7 @@ void rookie_jump_fire_fall(struct Actor *obj)
     if (obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
-        sprite_set_action(obj, ROOKIE_STANDS, 0, 0);
+        PLAY(obj, ROOKIE_STANDS);
         actor_end_attack(obj);
     }
 }
@@ -96,7 +96,7 @@ void rookie_hammer_throw(struct Actor *obj)
         child->targetY = TO_PIXELS(obj->baseY) - 1;
         child->targetZ = TO_PIXELS(obj->baseZ) + 38;
         child->drawGroup = 0xFF;
-        sprite_set_action(child, HAMMER_SPINS, 0, 0);
+        PLAY(child, HAMMER_SPINS);
         child->timer = 2;
         obj->attack = NULL;
         PLAY_ONCE(obj, ROOKIE_HAS_THROWN);
@@ -129,7 +129,7 @@ void trail_hammer_spawn_next(struct Actor *obj)
         share_attack(child, obj);
         pass_work(child, obj);
         child->drawGroup = 0xFF;
-        sprite_set_action(child, HAMMER_SPINS, 0, 0);
+        PLAY(child, HAMMER_SPINS);
         child->timer = 2;
         child->targetX = obj->targetX;
         child->targetY = obj->targetY;
@@ -155,7 +155,7 @@ void trail_hammer_fly(struct Actor *obj)
             if (obj->child != NULL)
                 obj->child->timer = 8;
             obj->state = trail_hammer_deflected;
-            sprite_set_action(obj, HAMMER_SPINS, 0, 0);
+            PLAY(obj, HAMMER_SPINS);
             return;
         }
     }
@@ -177,7 +177,7 @@ void rookie_jump_hammer_throw(struct Actor *obj)
         return;
     ROOKIE_HAMMER_CREATE(obj, child, ghost_hammer_launch, ghost_hammer_hit_by_hammer);
     child->drawGroup = 0xFF;
-    sprite_set_action(child, HAMMER_SPINS, 0, 0);
+    PLAY(child, HAMMER_SPINS);
     child->timer = 2;
     obj->attack = NULL;
     PLAY_ONCE(obj, ROOKIE_HAS_THROWN);
@@ -193,7 +193,7 @@ void rookie_jump_hammer_fall(struct Actor *obj)
         return;
     obj->posZ = obj->part->homeZ;
     play_sound(SE_ENEMY_JUMP, -1);
-    sprite_set_action(obj, ROOKIE_STANDS, 0, 0);
+    PLAY(obj, ROOKIE_STANDS);
     actor_end_attack(obj);
 }
 
@@ -383,7 +383,7 @@ s32 ghost_hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 fac
         obj->dy = 0;
         obj->dh = 0;
         obj->state = ghost_hammer_deflected;
-        sprite_set_action(obj, HAMMER_SPINS, 0, 0);
+        PLAY(obj, HAMMER_SPINS);
     }
     return missed;
 }
@@ -422,7 +422,7 @@ void rookie_hammer_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, ROOKIE_STANDS, 0, 0);
+        PLAY(obj, ROOKIE_STANDS);
         actor_end_attack(obj);
     }
 }
@@ -444,7 +444,7 @@ s32 trail_hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 fac
         if (obj->child != NULL)
             obj->child->timer = 8;
         obj->state = trail_hammer_deflected;
-        sprite_set_action(obj, HAMMER_SPINS, 0, 0);
+        PLAY(obj, HAMMER_SPINS);
     }
     return missed;
 }
@@ -587,7 +587,7 @@ void rookie_fire_inhale(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         inhale_effect(obj);
-        sprite_set_action(obj, ROOKIE_BREATHES_IN, 0, 0);
+        PLAY(obj, ROOKIE_BREATHES_IN);
         play_sound(SE_FLARE, -1);
         obj->sprite->flags.mode = ANIM_HOLD_LAST;
         obj->state = rookie_fire_aim;
@@ -629,7 +629,7 @@ void rookie_fire_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, ROOKIE_STANDS, 0, 0);
+        PLAY(obj, ROOKIE_STANDS);
         actor_end_attack(obj);
     }
 }

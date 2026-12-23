@@ -54,7 +54,7 @@ void anuboo_beam_shoot(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, ANUBOO_SHOOTS, 0, 0);
+        PLAY(obj, ANUBOO_SHOOTS);
         child = actor_spawn(obj->part, SPRITE_ANUBOO_BEAM, TO_PIXELS(obj->posX) - 8, TO_PIXELS(obj->posY),
                             TO_PIXELS(obj->posZ) + 0x18, obj->sprite->oam.flipX, 1);
         BEAM_START(obj, child);
@@ -134,7 +134,7 @@ void anuboo_beam_wait(struct Actor *obj)
     if (obj->child == NULL)
     {
         sound_stop_song(SE_ENERGY_SHOT);
-        sprite_set_action(obj, ANUBOO_STOPS_SHOOTING, 0, 0);
+        PLAY(obj, ANUBOO_STOPS_SHOOTING);
         if (--obj->work.beam.shots > 0)
         {
             obj->timer = 0xC;
@@ -166,7 +166,7 @@ u32 anuboo_beam_series(struct Actor *obj)
 
 void anuboo_beam_end(struct Actor *obj)
 {
-    sprite_set_action(obj, ANUBOO_STANDS_AFTER_BEAM, 0, 0);
+    PLAY(obj, ANUBOO_STANDS_AFTER_BEAM);
     obj->state = enemy_go_home_when_there;
 }
 
@@ -174,7 +174,7 @@ void anuboo_beam_again(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        sprite_set_action(obj, ANUBOO_AIMS, 0, 0);
+        PLAY(obj, ANUBOO_AIMS);
         effect_spawn_at(EFFECT_ANUBOO_GATHERS_LIGHT, BASE_PX(obj), obj);
         obj->state = anuboo_beam_charge;
     }
@@ -184,7 +184,7 @@ void anuboo_beam_charge(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, ANUBOO_EYES_FLASH, 0, 0);
+        PLAY(obj, ANUBOO_EYES_FLASH);
         obj->state = anuboo_beam_shoot;
     }
 }
@@ -193,7 +193,7 @@ void anuboo_beam_start(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, ANUBOO_AIMS, 0, 0);
+        PLAY(obj, ANUBOO_AIMS);
         effect_spawn_at(EFFECT_ANUBOO_GATHERS_LIGHT, BASE_PX(obj), obj);
         play_sound(SE_COUNT_DOWN, -1);
         obj->state = anuboo_beam_charge;
@@ -204,7 +204,7 @@ void anuboo_beam_series_start(struct Actor *obj)
 {
     if (is_unpacking() == 0)
     {
-        sprite_set_action(obj, ANUBOO_BOBS, 0, 0);
+        PLAY(obj, ANUBOO_BOBS);
         obj->state = anuboo_beam_series_walk;
     }
 }
@@ -214,7 +214,7 @@ void anuboo_beam_series_walk(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         MOVE_TO(obj, PIXELS(112), PIXELS(104), obj->baseZ, 0x100);
-        sprite_set_action(obj, ANUBOO_GLIDES, 0, 0);
+        PLAY(obj, ANUBOO_GLIDES);
         obj->state = anuboo_beam_series_arrive;
     }
 }
@@ -224,9 +224,9 @@ void anuboo_beam_series_arrive(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         if (obj->work.beam.hero == PARTY_MARIO)
-            sprite_set_action(obj, ANUBOO_BECOMES_MARIO, 0, 0);
+            PLAY(obj, ANUBOO_BECOMES_MARIO);
         else
-            sprite_set_action(obj, ANUBOO_BECOMES_LUIGI, 0, 0);
+            PLAY(obj, ANUBOO_BECOMES_LUIGI);
         obj->state = anuboo_beam_series_point;
     }
 }
@@ -236,9 +236,9 @@ void anuboo_beam_series_point(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         if (obj->work.beam.hero == PARTY_MARIO)
-            sprite_set_action(obj, ANUBOO_IS_MARIO, 0, 0);
+            PLAY(obj, ANUBOO_IS_MARIO);
         else
-            sprite_set_action(obj, ANUBOO_IS_LUIGI, 0, 0);
+            PLAY(obj, ANUBOO_IS_LUIGI);
         obj->timer = 0x1E;
         obj->state = anuboo_beam_series_ready;
     }
@@ -249,9 +249,9 @@ void anuboo_beam_series_ready(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         if (obj->work.beam.hero == PARTY_MARIO)
-            sprite_set_action(obj, ANUBOO_MARIO_ENDS, 0, 0);
+            PLAY(obj, ANUBOO_MARIO_ENDS);
         else
-            sprite_set_action(obj, ANUBOO_LUIGI_ENDS, 0, 0);
+            PLAY(obj, ANUBOO_LUIGI_ENDS);
         obj->state = anuboo_beam_start;
     }
 }

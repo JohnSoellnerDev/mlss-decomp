@@ -109,9 +109,9 @@ void bro_jump_start(struct TaskNode *task)
     play_sound(SE_BRO_JUMP, -1);
     bro->dh = jump_speed(PIXELS(32), FIGURE_JUMP_GRAVITY);
     if (bro == &gWorld->active->body)
-        sprite_set_action(bro, gWorld->active->body.touchFlags.hitMario ? HERO_JUMP : HERO_JUMP_UP, 0, 0);
+        PLAY(bro, gWorld->active->body.touchFlags.hitMario ? HERO_JUMP : HERO_JUMP_UP);
     else
-        sprite_set_action(bro, HERO_JUMP, 0, 0);
+        PLAY(bro, HERO_JUMP);
     bro->sprite->flags.mode = ANIM_HOLD_LAST;
     task->fn = bro_jump_rise;
 }
@@ -132,7 +132,7 @@ void bro_jump_rise(struct TaskNode *task)
     if (bro->dh > 0)
         return;
     if (bro != &gWorld->active->body)
-        sprite_set_action(bro, HERO_FALL, 0, 0);
+        PLAY(bro, HERO_FALL);
     bro->sprite->flags.mode = ANIM_HOLD_LAST;
     bro->touchFlags.contact = CONTACT_JUMP;
     task->fn = bro_jump_fall;
@@ -157,7 +157,7 @@ void bro_jump_fall(struct TaskNode *task)
     bro->touchFlags.contact = CONTACT_BODY;
     bro->posZ = bro->part->homeZ;
     if (bro != &gWorld->active->body)
-        sprite_set_action(bro, HERO_LAND, 0, 0);
+        PLAY(bro, HERO_LAND);
     task->fn = bro_jump_land;
 }
 
@@ -174,13 +174,13 @@ void bro_jump_land(struct TaskNode *task)
     }
     if (bro == &gWorld->active->body)
     {
-        ACTOR_PLAY(bro, gWorld->active->body.touchFlags.hitMario ? 0 : 1, 0);
+        PLAY(bro, gWorld->active->body.touchFlags.hitMario ? 0 : 1);
     }
     else
     {
         if (!bro->sprite->flags.animDone)
             return;
-        sprite_set_action(bro, HERO_STAND, 0, 0);
+        PLAY(bro, HERO_STAND);
     }
     gWorld->displayFlags.heroJumps = 0;
     task->fn = NULL;
@@ -468,7 +468,7 @@ void command_ring_update(struct CommandRing *ring)
         if (state == CMD_BLOCK_STATE_DISABLED)
             anim += COMMAND_GREYED;
         if (slot->sprite->anim != anim)
-            sprite_set_action(slot, anim, 0, 0);
+            PLAY(slot, anim);
 
         if (count > 1)
         {
@@ -939,7 +939,7 @@ void cursor_place(s32 x, s32 y, s32 z, s32 mode, u32 picture)
     {
         cursor = actor_spawn(NULL, (u16)picture, x, y, z, 0, 1);
         cursor->flags.noShadow = 1;
-        sprite_set_action(cursor, action, 0, 0);
+        PLAY(cursor, action);
         cursor->drawGroup = 0x80;
         gWorld->cursor = cursor;
     }
@@ -953,7 +953,7 @@ void cursor_place(s32 x, s32 y, s32 z, s32 mode, u32 picture)
         sprite->priority.prio1 = 2;
         sprite->priority.prio0 = 2;
         if (cursor->sprite->anim != action)
-            sprite_set_action(cursor, action, 0, 0);
+            PLAY(cursor, action);
     }
     x <<= 8;
     y <<= 8;

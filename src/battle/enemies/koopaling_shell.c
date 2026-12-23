@@ -134,7 +134,7 @@ void roy_quake_fall(struct Actor *obj)
 
         shock_wave_create(obj, true);
 
-        sprite_set_action(obj, ROY_LANDS, 0, 0);
+        PLAY(obj, ROY_LANDS);
         obj->timer = 1;
         obj->state = roy_quake_landed;
     }
@@ -191,7 +191,7 @@ void roy_quake_send_waves(struct Actor *obj)
         }
         else
         {
-            sprite_set_action(obj, ROY_WALKS_HOME, 0, 0);
+            PLAY(obj, ROY_WALKS_HOME);
             obj->state = enemy_go_home_when_there;
         }
     }
@@ -252,7 +252,7 @@ void unused_roy_quake_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, ROY_WALKS_HOME, 0, 0);
+        PLAY(obj, ROY_WALKS_HOME);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -273,14 +273,14 @@ void roy_quake_next_spin(struct Actor *obj)
         if (obj->timer < obj->work.quake.waves)
         {
             obj->posZ += PIXELS(16);
-            sprite_set_action(obj, ROY_TURNS_OVER, 0, 0);
+            PLAY(obj, ROY_TURNS_OVER);
             play_sound(SE_APPARITION, -1);
             obj->state = roy_quake_spin;
         }
         else
         {
             obj->timer = 0;
-            sprite_set_action(obj, ROY_FALLS, 0, 0);
+            PLAY(obj, ROY_FALLS);
             obj->state = roy_quake_fall;
         }
     }
@@ -296,7 +296,7 @@ void roy_quake_spin(struct Actor *obj)
         obj->work.quake.count = 0;
         obj->posZ -= PIXELS(16);
         obj->state = roy_quake_next_spin;
-        sprite_set_action(obj, ROY_HANGS_IN_THE_AIR, 0, 0);
+        PLAY(obj, ROY_HANGS_IN_THE_AIR);
     }
 }
 
@@ -309,7 +309,7 @@ void roy_quake_rise(struct Actor *obj)
         obj->posZ += PIXELS(16);
         obj->work.quake.x = 0xC;
         obj->work.quake.count = 0;
-        sprite_set_action(obj, ROY_TURNS_OVER, 0, 0);
+        PLAY(obj, ROY_TURNS_OVER);
         play_sound(SE_APPARITION, -1);
         obj->state = roy_quake_spin;
     }
@@ -323,7 +323,7 @@ void roy_quake_jump(struct Actor *obj)
                         TO_PIXELS(obj->baseZ), obj);
         obj->targetZ = PIXELS(8);
         obj->dhStep = 0x80;
-        sprite_set_action(obj, ROY_LEAPS, 0, 0);
+        PLAY(obj, ROY_LEAPS);
         play_sound(SE_ENEMY_JUMP, -1);
         obj->state = roy_quake_rise;
     }
@@ -333,7 +333,7 @@ void roy_quake_crouch(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, ROY_CROUCHES, 0, 0);
+        PLAY(obj, ROY_CROUCHES);
         obj->state = roy_quake_jump;
     }
 }
@@ -343,7 +343,7 @@ void roy_quake_approach(struct Actor *obj)
     if (is_unpacking() == 0)
     {
         MOVE_TO(obj, PIXELS(obj->work.quake.x), PIXELS(106), obj->baseZ, 0x280);
-        sprite_set_action(obj, ROY_WALKS_TO_HIS_PLACE, 0, 0);
+        PLAY(obj, ROY_WALKS_TO_HIS_PLACE);
         obj->state = roy_quake_crouch;
     }
 }

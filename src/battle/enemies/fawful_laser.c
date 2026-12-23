@@ -107,9 +107,9 @@ void fawful_laser_add_clock(struct Actor *obj)
         child->drawDepth = obj->drawDepth - 1;
         child->posX += PIXELS(32);
         child->posZ += PIXELS(32);
-        sprite_set_action(child, 5, 0, 0); /* the number 5 */
+        PLAY(child, 5); /* the number 5 */
         child->sprite->oam.flipX = 0;
-        sprite_set_action(obj, FAWFUL_WAITS, 0, 0);
+        PLAY(obj, FAWFUL_WAITS);
         obj->timer = 0;
         obj->work.laserCountdown.effectTimer = 20;
         obj->sprite->flags.mode = ANIM_LOOP;
@@ -133,7 +133,7 @@ void fawful_laser_count_down(struct Actor *obj)
         obj->timer = 0;
         if (obj->child->sprite->anim != 0)
         {
-            sprite_set_action(obj->child, obj->child->sprite->anim - 1, 0, 0);
+            PLAY(obj->child, obj->child->sprite->anim - 1);
             play_sound(SE_COUNT_DOWN, -1);
         }
         else
@@ -162,8 +162,7 @@ void fawful_laser_shoot(struct Actor *obj)
         child->posX = obj->posX;
         child->posY = obj->posY;
         child->posZ = obj->posZ;
-        sprite_set_action(child, LASER_GROWS, SPRITE_LASER_END, 0);
-        child->sprite->flags.mode = ANIM_HOLD_LAST;
+        PLAY_SPRITE_ONCE(child, LASER_GROWS, SPRITE_LASER_END);
         child->state = sweep_laser_grow;
         play_sound(SE_FAWFUL_LASER, -1);
         child = actor_spawn_child(child, SPRITE_LASER, NULL);
@@ -209,7 +208,7 @@ void laser_block_come_down(struct Actor *obj)
         {
             obj->work.laserBlock.rise = 0;
             obj->dh = 0;
-            sprite_set_action(obj, LASER_BLOCK_HOVERS, 0, 0);
+            PLAY(obj, LASER_BLOCK_HOVERS);
         }
         obj->posZ += obj->work.laserBlock.rise;
     }
@@ -237,13 +236,13 @@ void laser_block_hover(struct Actor *obj)
         {
             obj->dh = 0;
             obj->posZ = PIXELS(PATH_TO(obj->targetZ));
-            sprite_set_action(obj, LASER_BLOCK_HOVERS, 0, 0);
+            PLAY(obj, LASER_BLOCK_HOVERS);
         }
     }
     hero = obj->target;
     if (hero->mode.side == SIDE_HERO && hero->sprite->anim == HERO_LAND)
     {
-        sprite_set_action(hero, HERO_STAND, 0, 0);
+        PLAY(hero, HERO_STAND);
         hero->state = NULL;
     }
     if (obj->part->enemyState == LASER_IS_OVER)
@@ -437,7 +436,7 @@ void fawful_laser_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, FAWFUL_STANDS, -1, 0);
+        PLAY_SPRITE(obj, FAWFUL_STANDS, OWN_SPRITE);
         obj->state = NULL;
     }
 }

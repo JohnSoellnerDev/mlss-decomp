@@ -50,7 +50,7 @@ void laser_snifit_beam_shoot(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, LASER_SNIFIT_SHOOTS, 0, 0);
+        PLAY(obj, LASER_SNIFIT_SHOOTS);
         effect_spawn_at(EFFECT_LASER_SNIFIT_SHOOTS, BASE_PX(obj), obj);
         obj->state = laser_snifit_beam_end;
         front = actor_spawn(obj->part, SPRITE_LASER_FRONT, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 1,
@@ -130,7 +130,7 @@ void laser_snifit_beam_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, LASER_SNIFIT_WALKS, 0, 0);
+        PLAY(obj, LASER_SNIFIT_WALKS);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -148,7 +148,7 @@ void laser_snifit_beam_approach(struct Actor *obj)
 
     MOVE_TO(obj, target->part->homeX + PIXELS(obj->work.laser.x), target->part->homeY, target->part->homeZ,
             0x200);
-    sprite_set_action(obj, LASER_SNIFIT_WALKS, 0, 0);
+    PLAY(obj, LASER_SNIFIT_WALKS);
     obj->state = laser_snifit_beam_arrive;
     play_sound(SE_ENEMY_WALK, -1);
 }
@@ -166,7 +166,7 @@ void laser_snifit_beam_ready(struct Actor *obj)
 {
     if (is_unpacking() == 0)
     {
-        sprite_set_action(obj, LASER_SNIFIT_GETS_READY, 0, 0);
+        PLAY(obj, LASER_SNIFIT_GETS_READY);
         obj->state = laser_snifit_beam_charge;
     }
 }
@@ -175,7 +175,7 @@ void laser_snifit_beam_charge(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, LASER_SNIFIT_CHARGES, 0, 0);
+        PLAY(obj, LASER_SNIFIT_CHARGES);
         obj->timer = obj->work.laser.charge;
         obj->state = laser_snifit_beam_charge_wait;
         effect_spawn_at(EFFECT_LASER_SNIFIT_CHARGES, BASE_PX(obj), obj);
@@ -187,7 +187,7 @@ void laser_snifit_beam_charge_wait(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
-        sprite_set_action(obj, LASER_SNIFIT_DRAWS_BACK, 0, 0);
+        PLAY(obj, LASER_SNIFIT_DRAWS_BACK);
         obj->state = laser_snifit_beam_shoot;
     }
 }

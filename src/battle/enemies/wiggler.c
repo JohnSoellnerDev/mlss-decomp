@@ -87,7 +87,7 @@ struct LayerTileTask
         if ((self->timer << 7) >= distance)                                          \
         {                                                                            \
             play_sound(SE_APPARITION, -1);                                           \
-            sprite_set_action(self, WIGGLER_RUNS_ON_THE_SPOT, 0, 0);                 \
+            PLAY(self, WIGGLER_RUNS_ON_THE_SPOT);                                    \
             self->timer = 0;                                                         \
             target = self->target;                                                   \
             self->posX = target->baseX + WIGGLER_DISTANCE;                           \
@@ -104,7 +104,7 @@ struct LayerTileTask
                                                                                  \
         if (++self->timer >= frames)                                             \
         {                                                                        \
-            sprite_set_action(self, WIGGLER_RUNS, 0, 0);                         \
+            PLAY(self, WIGGLER_RUNS);                                            \
             play_sound(SE_ENEMY_ROLL, -1);                                       \
             entry = self->part->link;                                            \
             while (1)                                                            \
@@ -169,7 +169,7 @@ struct LayerTileTask
             if (stopX >= self->posX)                                                   \
             {                                                                          \
                 self->posX = stopX;                                                    \
-                sprite_set_action(self, -1, 0, 0);                                     \
+                PLAY(self, REST_ACTION);                                               \
                 sound_stop_song(SE_ENEMY_ROLL);                                        \
                 self->state = NULL;                                                    \
             }                                                                          \
@@ -267,7 +267,7 @@ void wiggler_stamp_wave(struct Actor *self)
 
     if (self->sprite->flags.animDone)
     {
-        sprite_set_action(self, WIGGLER_LANDS, 0, 0);
+        PLAY(self, WIGGLER_LANDS);
         effect_spawn_at(EFFECT_WIGGLER_LANDS, BASE_PX(self), self);
         trail = actor_spawn(self->part, 0, TO_PIXELS(self->baseX) - 20, TO_PIXELS(self->baseY) - 8,
                             TO_PIXELS(self->baseZ), 1, 1);
@@ -369,13 +369,13 @@ void wiggler_stamp_end(struct Actor *self)
 
 void wiggler_stamp_rear_up(struct Actor *self)
 {
-    sprite_set_action(self, WIGGLER_LIFTS_HEAD, 0, 0);
+    PLAY(self, WIGGLER_LIFTS_HEAD);
     self->state = wiggler_stamp_wave_feet;
 }
 
 void wiggler_run_approach(struct Actor *self)
 {
-    sprite_set_action(self, WIGGLER_WALKS_UP, 0, 0);
+    PLAY(self, WIGGLER_WALKS_UP);
     self->timer = 0;
     self->targetX = self->baseX;
     self->targetY = self->baseY;
@@ -396,14 +396,14 @@ void wiggler_hurt_run(struct Actor *self)
     }
     if (self->sprite->anim == WIGGLER_STANDS)
     {
-        sprite_set_action(self, WIGGLER_RUNS, 0, 0);
+        PLAY(self, WIGGLER_RUNS);
         self->state = self->savedState;
     }
 }
 
 void wiggler_run_slow_approach(struct Actor *self)
 {
-    sprite_set_action(self, WIGGLER_WALKS_UP, 0, 0);
+    PLAY(self, WIGGLER_WALKS_UP);
     self->timer = 0;
     self->targetX = self->baseX;
     self->targetY = self->baseY;
@@ -414,7 +414,7 @@ void wiggler_stamp_wave_feet(struct Actor *self)
 {
     if (self->sprite->flags.animDone)
     {
-        sprite_set_action(self, WIGGLER_STEAMS, 0, 0);
+        PLAY(self, WIGGLER_STEAMS);
         effect_spawn_at(EFFECT_WIGGLER_STEAMS, BASE_PX(self), self);
         self->state = wiggler_stamp_wave_feet_2;
     }
@@ -424,7 +424,7 @@ void wiggler_stamp_wave_feet_2(struct Actor *self)
 {
     if (self->sprite->flags.animDone)
     {
-        sprite_set_action(self, WIGGLER_REARS_UP, 0, 0);
+        PLAY(self, WIGGLER_REARS_UP);
         self->state = wiggler_stamp_wave_feet_3;
     }
 }
@@ -433,7 +433,7 @@ void wiggler_stamp_wave_feet_3(struct Actor *self)
 {
     if (self->sprite->flags.animDone)
     {
-        sprite_set_action(self, WIGGLER_STANDS_UPRIGHT, 0, 0);
+        PLAY(self, WIGGLER_STANDS_UPRIGHT);
         self->state = wiggler_stamp_drop;
     }
 }
@@ -442,7 +442,7 @@ void wiggler_stamp_drop(struct Actor *self)
 {
     if (self->sprite->flags.animDone)
     {
-        sprite_set_action(self, WIGGLER_DROPS, 0, 0);
+        PLAY(self, WIGGLER_DROPS);
         self->state = wiggler_stamp_wave;
     }
 }

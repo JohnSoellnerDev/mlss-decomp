@@ -67,7 +67,7 @@ void hint_scene_gesture(struct TaskNode *owner)
     }
     else
     {
-        sprite_set_action(&gWorld->slots[gWorld->soloCount + SLOT_MARIO]->body, HINT_SHOW, 0, 0);
+        PLAY(&gWorld->slots[gWorld->soloCount + SLOT_MARIO]->body, HINT_SHOW);
         owner->timer = 0x20;
         enter_task_state(owner, hint_scene_other_wonders);
         play_sound(gWorld->soloCount ? SE_LUIGI_SHOWS : SE_MARIO_SHOWS, -1);
@@ -238,7 +238,7 @@ void bonus_cursor_ready(struct TaskNode *owner)
 
     if (cursor->sprite->flags.animDone)
     {
-        sprite_set_action(cursor, LEVEL_UP_CURSOR_POINTS, 0, 0);
+        PLAY(cursor, LEVEL_UP_CURSOR_POINTS);
         cursor->sprite->animSpeed = 0x10;
         owner->fn = bonus_choose_stat;
     }
@@ -432,8 +432,8 @@ void ko_pick_up_land(struct TaskNode *owner)
     {
         struct Actor *selected = &gWorld->heroes[gWorld->ko.hero]->body;
 
-        sprite_set_action(moving, KO_LIFT, 0, 0);
-        sprite_set_action(selected, KO_LIFTED, 0, 0);
+        PLAY(moving, KO_LIFT);
+        PLAY(selected, KO_LIFTED);
         owner->fn = ko_pick_up_end;
     }
 }

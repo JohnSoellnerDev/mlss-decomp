@@ -67,7 +67,7 @@ static inline void body_push_part(struct Actor *obj)
         {                                                                                    \
             play_sound(SE_THUD, -1);                                                         \
             play_sound(SE_QUAKE, -1);                                                        \
-            sprite_set_action(obj, CLUMPH_STANDS_UP, 0, 0);                                  \
+            PLAY(obj, CLUMPH_STANDS_UP);                                                     \
             effect_spawn_at(EFFECT_CLUMPH_STRIKES, BASE_PX(obj), obj);                       \
             child = actor_spawn(obj->part, spikesSprite, TO_PIXELS(obj->baseX) - 21,         \
                                 TO_PIXELS(obj->baseY) + 1, TO_PIXELS(obj->baseZ), 1, 1);     \
@@ -214,7 +214,7 @@ void clumph_init(struct Actor *obj)
 void clumph_slow_quake_start(struct Actor *obj)
 {
     play_sound(SE_SWING, -1);
-    sprite_set_action(obj, CLUMPH_RAISES_CLUB, 0, 0);
+    PLAY(obj, CLUMPH_RAISES_CLUB);
     effect_spawn_at(EFFECT_CLUMPH_RAISES_CLUB, BASE_PX(obj), obj);
     obj->state = clumph_slow_quake_raise;
 }
@@ -222,7 +222,7 @@ void clumph_slow_quake_start(struct Actor *obj)
 void clumph_quake_start(struct Actor *obj)
 {
     play_sound(SE_SWING, -1);
-    sprite_set_action(obj, CLUMPH_RAISES_CLUB, 0, 0);
+    PLAY(obj, CLUMPH_RAISES_CLUB);
     effect_spawn_at(EFFECT_CLUMPH_RAISES_CLUB, BASE_PX(obj), obj);
     obj->state = clumph_quake_raise;
 }
@@ -234,21 +234,21 @@ void clumph_add_club(struct Actor *obj)
     child->flags.noShadow = 1;
     child->flags.attached = 1;
     child->drawDepth = 0xFF;
-    sprite_set_action(obj, CLUMPH_STANDS, 0, 0);
+    PLAY(obj, CLUMPH_STANDS);
     obj->state = NULL;
 }
 
-#define CLUMPH_HOLD_CLUB(obj, frames, nextState)                                           \
-    {                                                                                      \
-        if (obj->sprite->flags.animDone)                                                   \
-        {                                                                                  \
-            sprite_set_action(obj, CLUMPH_FLASHES, SPRITE_CLUMPH_FLASHING, 0);             \
-            sprite_set_action(obj->child, CLUMPH_FLASHES, SPRITE_CLUMPH_CLUB_FLASHING, 0); \
-            obj->sprite->flags.mode = ANIM_LOOP;                                           \
-            obj->child->sprite->flags.mode = ANIM_LOOP;                                    \
-            obj->timer = frames;                                                           \
-            obj->state = nextState;                                                        \
-        }                                                                                  \
+#define CLUMPH_HOLD_CLUB(obj, frames, nextState)                                  \
+    {                                                                             \
+        if (obj->sprite->flags.animDone)                                          \
+        {                                                                         \
+            PLAY_SPRITE(obj, CLUMPH_FLASHES, SPRITE_CLUMPH_FLASHING);             \
+            PLAY_SPRITE(obj->child, CLUMPH_FLASHES, SPRITE_CLUMPH_CLUB_FLASHING); \
+            obj->sprite->flags.mode = ANIM_LOOP;                                  \
+            obj->child->sprite->flags.mode = ANIM_LOOP;                           \
+            obj->timer = frames;                                                  \
+            obj->state = nextState;                                               \
+        }                                                                         \
     }
 
 void clumph_slow_quake_raise(struct Actor *obj)
@@ -261,18 +261,18 @@ void clumph_quake_raise(struct Actor *obj)
     CLUMPH_HOLD_CLUB(obj, 0, clumph_quake_wait);
 }
 
-#define CLUMPH_WAIT_TO_SLAM(obj, nextState)                                       \
-    {                                                                             \
-        if (obj->timer > 0)                                                       \
-        {                                                                         \
-            obj->timer--;                                                         \
-        }                                                                         \
-        else                                                                      \
-        {                                                                         \
-            sprite_set_action(obj, CLUMPH_STANDS, SPRITE_CLUMPH, 0);              \
-            sprite_set_action(obj->child, CLUMPH_STRIKES, SPRITE_CLUMPH_CLUB, 0); \
-            obj->state = nextState;                                               \
-        }                                                                         \
+#define CLUMPH_WAIT_TO_SLAM(obj, nextState)                              \
+    {                                                                    \
+        if (obj->timer > 0)                                              \
+        {                                                                \
+            obj->timer--;                                                \
+        }                                                                \
+        else                                                             \
+        {                                                                \
+            PLAY_SPRITE(obj, CLUMPH_STANDS, SPRITE_CLUMPH);              \
+            PLAY_SPRITE(obj->child, CLUMPH_STRIKES, SPRITE_CLUMPH_CLUB); \
+            obj->state = nextState;                                      \
+        }                                                                \
     }
 
 void clumph_slow_quake_wait(struct Actor *obj)

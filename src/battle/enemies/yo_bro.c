@@ -84,7 +84,7 @@ void yo_bro_yoyo_throw(struct Actor *obj)
             actor_spawn(obj->part, SPRITE_YOYO_STRING, TO_PIXELS(obj->baseX) - 14, TO_PIXELS(obj->baseY) - 1,
                         TO_PIXELS(obj->baseZ) + 16, obj->sprite->oam.flipX, 1);
         yoyo->child = string;
-        sprite_set_action(string, ONLY_ACTION, 0, 0);
+        PLAY(string, ONLY_ACTION);
         string->state = yoyo_string_update;
         string->showFlags.shadow = 0;
         /* the string itself counts as the node before the first */
@@ -175,7 +175,7 @@ void yoyo_fly(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
-        sprite_set_action(obj, YOYO_GRINDS, 0, 0);
+        PLAY(obj, YOYO_GRINDS);
         path_set_frames(obj, 4);
         effect_spawn_at(FOR_BRO(obj, EFFECT_YOYO_GRINDS_AT_MARIO, EFFECT_YOYO_GRINDS_AT_LUIGI), BASE_PX(obj),
                         obj);
@@ -217,7 +217,7 @@ void yoyo_turn(struct Actor *obj)
         path_set_end(obj, TO_PIXELS(src->baseX) - 27, TO_PIXELS(src->baseY) + 2, TO_PIXELS(src->baseZ) + 15,
                      0x100);
         path_set_speed(obj, 0x600);
-        sprite_set_action(obj, YOYO_FLIES, 0, 0);
+        PLAY(obj, YOYO_FLIES);
         obj->state = yoyo_return;
         sound_stop_song(SE_YOYO_GRINDS);
     }

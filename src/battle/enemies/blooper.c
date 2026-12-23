@@ -41,7 +41,7 @@ void blooper_dive_stroke_1(struct Actor *obj)
         MOVE_TO(obj, target->part->homeX + (PIXELS(obj->work.place.x) - target->part->homeX) * 2 / 3,
                 target->part->homeY + (PIXELS(obj->work.place.y) - target->part->homeY) * 2 / 3,
                 PIXELS(obj->work.place.z + 48), 0x380);
-        sprite_set_action(obj, BLOOPER_STROKES, 0, 0);
+        PLAY(obj, BLOOPER_STROKES);
         obj->sprite->animSpeed = 0x10;
         effect_spawn_at(EFFECT_BLOOPER_STROKE, BASE_PX(obj), obj);
         obj->state = blooper_dive_sink_1;
@@ -61,7 +61,7 @@ void blooper_dive_stroke_2(struct Actor *obj)
         MOVE_TO(obj, target->part->homeX + (PIXELS(obj->work.place.x) - target->part->homeX) / 3,
                 target->part->homeY + (PIXELS(obj->work.place.y) - target->part->homeY) / 3,
                 PIXELS(obj->work.place.z + 48), 0x380);
-        sprite_set_action(obj, BLOOPER_STROKES, 0, 0);
+        PLAY(obj, BLOOPER_STROKES);
         obj->sprite->animSpeed = 0x10;
         effect_spawn_at(EFFECT_BLOOPER_STROKE, BASE_PX(obj), obj);
         obj->state = blooper_dive_sink_2;
@@ -74,7 +74,7 @@ void blooper_dive_sink_2(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         MOVE_TO(obj, obj->baseX, obj->baseY, obj->baseZ - PIXELS(48), 0x280);
-        sprite_set_action(obj, BLOOPER_SINKS, 0, 0);
+        PLAY(obj, BLOOPER_SINKS);
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = blooper_dive_touch;
         obj->touchFlags.skipHurt = 1;
@@ -101,7 +101,7 @@ void blooper_dive_stroke_3(struct Actor *obj)
         else
             obj->targetZ = PIXELS(obj->work.place.z + 72);
         START_MOVE(obj, 0x380);
-        sprite_set_action(obj, BLOOPER_STROKES, 0, 0);
+        PLAY(obj, BLOOPER_STROKES);
         obj->sprite->animSpeed = 0x10;
         effect_spawn_at(EFFECT_BLOOPER_STROKE, BASE_PX(obj), obj);
         obj->state = blooper_dive_drop;
@@ -121,7 +121,7 @@ void blooper_dive_drop(struct Actor *obj)
         else
             obj->targetZ = obj->baseZ - PIXELS(96);
         START_MOVE(obj, 0x280);
-        sprite_set_action(obj, BLOOPER_SINKS, 0, 0);
+        PLAY(obj, BLOOPER_SINKS);
         obj->state = blooper_dive_return;
     }
 }
@@ -131,7 +131,7 @@ void blooper_dive_return(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         MOVE_TO(obj, PIXELS(obj->work.place.x), PIXELS(obj->work.place.y), PIXELS(obj->work.place.z), 0x300);
-        sprite_set_action(obj, BLOOPER_SWIMS_HOME, 0, 0);
+        PLAY(obj, BLOOPER_SWIMS_HOME);
         obj->sprite->oam.flipX = 0;
         obj->state = blooper_dive_land;
     }
@@ -149,7 +149,7 @@ void blooper_dive_land(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, BLOOPER_ARRIVES, 0, 0);
+        PLAY(obj, BLOOPER_ARRIVES);
         obj->state = blooper_dive_end;
     }
 }
@@ -162,7 +162,7 @@ void blooper_dive_wind_up_3(struct Actor *obj)
     obj->timer++;
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, BLOOPER_DRAWS_ARMS_IN, 0, 0);
+        PLAY(obj, BLOOPER_DRAWS_ARMS_IN);
         obj->sprite->animSpeed = 0x10;
         obj->state = blooper_dive_stroke_3;
     }
@@ -173,7 +173,7 @@ void blooper_dive_sink_1(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         MOVE_TO(obj, obj->baseX, obj->baseY, obj->baseZ - PIXELS(48), 0x280);
-        sprite_set_action(obj, BLOOPER_SINKS, 0, 0);
+        PLAY(obj, BLOOPER_SINKS);
         obj->state = blooper_dive_wind_up_2;
     }
 }
@@ -193,7 +193,7 @@ void blooper_dive_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, BLOOPER_FLOATS, 0, 0);
+        PLAY(obj, BLOOPER_FLOATS);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -202,7 +202,7 @@ void blooper_dive_wind_up_2(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, BLOOPER_DRAWS_ARMS_IN, 0, 0);
+        PLAY(obj, BLOOPER_DRAWS_ARMS_IN);
         obj->sprite->animSpeed = 0x10;
         obj->state = blooper_dive_stroke_2;
     }
@@ -212,7 +212,7 @@ void blooper_dive_start(struct Actor *obj)
 {
     if (!is_unpacking())
     {
-        sprite_set_action(obj, BLOOPER_BLINKS, 0, 0);
+        PLAY(obj, BLOOPER_BLINKS);
         obj->state = blooper_dive_wind_up_1;
     }
 }
@@ -221,7 +221,7 @@ void blooper_dive_wind_up_1(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, BLOOPER_DRAWS_ARMS_IN, 0, 0);
+        PLAY(obj, BLOOPER_DRAWS_ARMS_IN);
         obj->sprite->animSpeed = 0x10;
         obj->state = blooper_dive_stroke_1;
     }

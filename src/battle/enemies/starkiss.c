@@ -53,7 +53,7 @@ void starkiss_kiss_blow(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, STARKISS_BLOWS_KISS, 0, 0);
+        PLAY(obj, STARKISS_BLOWS_KISS);
         effect_spawn_at(EFFECT_STARKISS_BLOWS_KISS, BASE_PX(obj), obj);
         child = actor_spawn(obj->part, FX_SPRITE_HEART, TO_PIXELS(obj->baseX) - 12, TO_PIXELS(obj->baseY) + 2,
                             TO_PIXELS(obj->baseZ) + 16, obj->sprite->oam.flipX, 1);
@@ -131,7 +131,7 @@ void starkiss_kiss_end(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         play_sound(SE_STARKISS_HAS_KISSED, -1);
-        sprite_set_action(obj, STARKISS_WALKS_HOME, 0, 0);
+        PLAY(obj, STARKISS_WALKS_HOME);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -163,7 +163,7 @@ void starkiss_kiss_start(struct Actor *obj)
 {
     if (is_unpacking() == 0)
     {
-        sprite_set_action(obj, STARKISS_HOPS, 0, 0);
+        PLAY(obj, STARKISS_HOPS);
         effect_spawn_at(EFFECT_STARKISS_HOPS, BASE_PX(obj), obj);
         obj->state = starkiss_kiss_walk;
     }
@@ -173,7 +173,7 @@ void starkiss_kiss_walk(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, STARKISS_WALKS, 0, 0);
+        PLAY(obj, STARKISS_WALKS);
         MOVE_TO(obj, PIXELS(96), PIXELS(104), obj->baseZ, 0x200);
         obj->state = starkiss_kiss_show_hero;
     }
@@ -184,9 +184,9 @@ void starkiss_kiss_show_hero(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         if (obj->work.curve.hero == PARTY_MARIO)
-            sprite_set_action(obj, STARKISS_MEANS_MARIO, 0, 0);
+            PLAY(obj, STARKISS_MEANS_MARIO);
         else
-            sprite_set_action(obj, STARKISS_MEANS_LUIGI, 0, 0);
+            PLAY(obj, STARKISS_MEANS_LUIGI);
         obj->timer = 1;
         obj->state = starkiss_kiss_pucker;
     }
@@ -196,7 +196,7 @@ void starkiss_kiss_pucker(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
-        sprite_set_action(obj, STARKISS_PUCKERS_UP, 0, 0);
+        PLAY(obj, STARKISS_PUCKERS_UP);
         play_sound(SE_TAKE_HOLD, -1);
         obj->state = starkiss_kiss_blow;
     }
