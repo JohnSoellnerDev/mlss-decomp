@@ -480,11 +480,11 @@ extern const s8 gWallSnapCommandTable[];
 /* The floor of the cell is higher than the shot was and is. */
 #define SHOT_FLOOR_STOPS (floor > obj->prevZ && floor > bottom)
 
-#define SHOT_OLD_TOP (obj->prevZ + obj->prevZOffset + obj->tileBoxHeight)
+#define SHOT_PREV_TOP (obj->prevZ + obj->prevZOffset + obj->tileBoxHeight)
 
 /* The shot is or was below or above the block of the cell. */
-#define SHOT_CLEARS_BLOCK                                                                          \
-    (blockBottom < 0 || blockBottom >= top || blockTop <= bottom || blockBottom >= SHOT_OLD_TOP || \
+#define SHOT_CLEARS_BLOCK                                                                           \
+    (blockBottom < 0 || blockBottom >= top || blockTop <= bottom || blockBottom >= SHOT_PREV_TOP || \
      blockTop <= obj->prevZ)
 
 #define TILE_STOPS_SHOTS(tile) \
@@ -497,12 +497,11 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
     s32 floor;
     s32 blockBottom;
     s32 blockTop;
-    s32 oldLeft;
-    s32 oldRight;
-    s32 oldBack;
-    s32 oldFront;
-    s32 oldBottom;
-    s32 oldTop;
+    s32 prevLeft;
+    s32 prevRight;
+    s32 prevBack;
+    s32 prevFront;
+    s32 prevTop;
     s32 left;
     s32 right;
     s32 back;
@@ -515,12 +514,11 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
     if (!obj->solid)
         return obj->tileSides;
 
-    oldLeft = obj->prevX - obj->tileBoxWidth / 2;
-    oldRight = oldLeft + obj->tileBoxWidth;
-    oldBack = obj->prevY - (obj->tileBoxDepth - ONE_PIXEL);
-    oldFront = obj->prevY + ONE_PIXEL;
-    oldBottom = obj->prevZ + obj->prevZOffset;
-    oldTop = oldBottom + obj->tileBoxHeight;
+    prevLeft = obj->prevX - obj->tileBoxWidth / 2;
+    prevRight = prevLeft + obj->tileBoxWidth;
+    prevBack = obj->prevY - (obj->tileBoxDepth - ONE_PIXEL);
+    prevFront = obj->prevY + ONE_PIXEL;
+    prevTop = obj->prevZ + obj->prevZOffset + obj->tileBoxHeight;
     left = obj->posX - obj->tileBoxWidth / 2;
     right = left + obj->tileBoxWidth;
     back = obj->posY - (obj->tileBoxDepth - ONE_PIXEL);
@@ -545,15 +543,15 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
             {
             case STEP_BACK:
             {
-                s32 i = TO_CELL(oldLeft);
-                s32 row = TO_CELL(oldBack) - pass;
-                s32 last = TO_CELL(oldRight - ONE_PIXEL);
+                s32 i = TO_CELL(prevLeft);
+                s32 row = TO_CELL(prevBack) - pass;
+                s32 last = TO_CELL(prevRight - ONE_PIXEL);
 
                 for (; i <= last; i++)
                 {
-                    s32 x0;
-                    s32 x1;
-                    s32 y1;
+                    s32 blockLeft;
+                    s32 blockRight;
+                    s32 blockFront;
                     s32 solid;
                     struct MapTile *tile = SHOT_TILE_HEIGHTS(i, row);
 
@@ -566,10 +564,10 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                         continue;
                     if (SHOT_CLEARS_BLOCK)
                         continue;
-                    x0 = CELLS(i);
-                    x1 = CELLS(i + 1);
-                    y1 = CELLS(row + 1);
-                    if (tile->blockShape == BLOCK_BACK_LEFT && i == TO_CELL(oldLeft))
+                    blockLeft = CELLS(i);
+                    blockRight = CELLS(i + 1);
+                    blockFront = CELLS(row + 1);
+                    if (tile->blockShape == BLOCK_BACK_LEFT && i == TO_CELL(prevLeft))
                     {
                         SLIDE_BACK_AT_LEFT();
                     }
@@ -583,13 +581,13 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                         switch (MAP_TILE_BLOCK_SHAPE(tile))
                         {
                         case BLOCK_BACK_HALF:
-                            y1 -= ONE_CELL / 2;
+                            blockFront -= ONE_CELL / 2;
                             break;
                         case BLOCK_RIGHT_HALF:
-                            x0 += ONE_CELL / 2;
+                            blockLeft += ONE_CELL / 2;
                             break;
                         case BLOCK_LEFT_HALF:
-                            x1 -= ONE_CELL / 2;
+                            blockRight -= ONE_CELL / 2;
                             solid = true;
                             /* fallthrough */
                         case BLOCK_FRONT_HALF:
@@ -597,9 +595,9 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                             if (!solid)
                                 continue;
                         }
-                        if (CROSSES_X(x0, x1) && y1 <= oldBack && y1 > back)
+                        if (CROSSES_X(blockLeft, blockRight) && blockFront <= prevBack && blockFront > back)
                         {
-                            STOP_BACK_AT(y1);
+                            STOP_BACK_AT(blockFront);
                         }
                     }
                 }
@@ -607,15 +605,15 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
             }
             case STEP_FRONT:
             {
-                s32 i = TO_CELL(oldLeft);
-                s32 row = TO_CELL(oldFront - ONE_PIXEL) + pass;
-                s32 last = TO_CELL(oldRight - ONE_PIXEL);
+                s32 i = TO_CELL(prevLeft);
+                s32 row = TO_CELL(prevFront - ONE_PIXEL) + pass;
+                s32 last = TO_CELL(prevRight - ONE_PIXEL);
 
                 for (; i <= last; i++)
                 {
-                    s32 x0;
-                    s32 x1;
-                    s32 y0;
+                    s32 blockLeft;
+                    s32 blockRight;
+                    s32 blockBack;
                     s32 solid;
                     struct MapTile *tile = SHOT_TILE_HEIGHTS(i, row);
 
@@ -628,10 +626,10 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                         continue;
                     if (SHOT_CLEARS_BLOCK)
                         continue;
-                    x0 = CELLS(i);
-                    x1 = CELLS(i + 1);
-                    y0 = CELLS(row);
-                    if (tile->blockShape == BLOCK_FRONT_LEFT && i == TO_CELL(oldLeft))
+                    blockLeft = CELLS(i);
+                    blockRight = CELLS(i + 1);
+                    blockBack = CELLS(row);
+                    if (tile->blockShape == BLOCK_FRONT_LEFT && i == TO_CELL(prevLeft))
                     {
                         SLIDE_FRONT_AT_LEFT();
                     }
@@ -645,13 +643,13 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                         switch (MAP_TILE_BLOCK_SHAPE(tile))
                         {
                         case BLOCK_FRONT_HALF:
-                            y0 += ONE_CELL / 2;
+                            blockBack += ONE_CELL / 2;
                             break;
                         case BLOCK_RIGHT_HALF:
-                            x0 += ONE_CELL / 2;
+                            blockLeft += ONE_CELL / 2;
                             break;
                         case BLOCK_LEFT_HALF:
-                            x1 -= ONE_CELL / 2;
+                            blockRight -= ONE_CELL / 2;
                             solid = true;
                             /* fallthrough */
                         case BLOCK_BACK_HALF:
@@ -659,9 +657,9 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                             if (!solid)
                                 continue;
                         }
-                        if (CROSSES_X(x0, x1) && y0 >= oldFront && y0 < front)
+                        if (CROSSES_X(blockLeft, blockRight) && blockBack >= prevFront && blockBack < front)
                         {
-                            STOP_FRONT_AT(y0);
+                            STOP_FRONT_AT(blockBack);
                         }
                     }
                 }
@@ -669,15 +667,15 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
             }
             case STEP_LEFT:
             {
-                s32 col = TO_CELL(oldLeft) - pass;
-                s32 i = TO_CELL(oldBack);
-                s32 last = TO_CELL(oldFront - ONE_PIXEL);
+                s32 col = TO_CELL(prevLeft) - pass;
+                s32 i = TO_CELL(prevBack);
+                s32 last = TO_CELL(prevFront - ONE_PIXEL);
 
                 for (; i <= last; i++)
                 {
-                    s32 y0;
-                    s32 y1;
-                    s32 x1;
+                    s32 blockBack;
+                    s32 blockFront;
+                    s32 blockRight;
                     s32 solid;
                     struct MapTile *tile = SHOT_TILE_HEIGHTS(col, i);
 
@@ -690,10 +688,10 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                         continue;
                     if (SHOT_CLEARS_BLOCK)
                         continue;
-                    y0 = CELLS(i);
-                    y1 = CELLS(i + 1);
-                    x1 = CELLS(col + 1);
-                    if (tile->blockShape == BLOCK_BACK_LEFT && i == TO_CELL(oldBack))
+                    blockBack = CELLS(i);
+                    blockFront = CELLS(i + 1);
+                    blockRight = CELLS(col + 1);
+                    if (tile->blockShape == BLOCK_BACK_LEFT && i == TO_CELL(prevBack))
                     {
                         SLIDE_LEFT_AT_BACK();
                     }
@@ -707,13 +705,13 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                         switch (MAP_TILE_BLOCK_SHAPE(tile))
                         {
                         case BLOCK_BACK_HALF:
-                            y1 -= ONE_CELL / 2;
+                            blockFront -= ONE_CELL / 2;
                             break;
                         case BLOCK_FRONT_HALF:
-                            y0 += ONE_CELL / 2;
+                            blockBack += ONE_CELL / 2;
                             break;
                         case BLOCK_LEFT_HALF:
-                            x1 -= ONE_CELL / 2;
+                            blockRight -= ONE_CELL / 2;
                             solid = true;
                             /* fallthrough */
                         case BLOCK_RIGHT_HALF:
@@ -721,9 +719,9 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                             if (!solid)
                                 continue;
                         }
-                        if (CROSSES_Y(y0, y1) && x1 <= oldLeft && x1 > left)
+                        if (CROSSES_Y(blockBack, blockFront) && blockRight <= prevLeft && blockRight > left)
                         {
-                            STOP_LEFT_AT(x1);
+                            STOP_LEFT_AT(blockRight);
                         }
                     }
                 }
@@ -731,15 +729,15 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
             }
             case STEP_RIGHT:
             {
-                s32 col = TO_CELL(oldRight - ONE_PIXEL) + pass;
-                s32 i = TO_CELL(oldBack);
-                s32 last = TO_CELL(oldFront - ONE_PIXEL);
+                s32 col = TO_CELL(prevRight - ONE_PIXEL) + pass;
+                s32 i = TO_CELL(prevBack);
+                s32 last = TO_CELL(prevFront - ONE_PIXEL);
 
                 for (; i <= last; i++)
                 {
-                    s32 y0;
-                    s32 y1;
-                    s32 x0;
+                    s32 blockBack;
+                    s32 blockFront;
+                    s32 blockLeft;
                     s32 solid;
                     struct MapTile *tile = SHOT_TILE_HEIGHTS(col, i);
 
@@ -752,10 +750,10 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                         continue;
                     if (SHOT_CLEARS_BLOCK)
                         continue;
-                    y0 = CELLS(i);
-                    y1 = CELLS(i + 1);
-                    x0 = CELLS(col);
-                    if (tile->blockShape == BLOCK_BACK_RIGHT && i == TO_CELL(oldBack))
+                    blockBack = CELLS(i);
+                    blockFront = CELLS(i + 1);
+                    blockLeft = CELLS(col);
+                    if (tile->blockShape == BLOCK_BACK_RIGHT && i == TO_CELL(prevBack))
                     {
                         SLIDE_RIGHT_AT_BACK();
                     }
@@ -769,22 +767,22 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                         switch (MAP_TILE_BLOCK_SHAPE(tile))
                         {
                         case BLOCK_BACK_HALF:
-                            y1 -= ONE_CELL / 2;
+                            blockFront -= ONE_CELL / 2;
                             break;
                         case BLOCK_FRONT_HALF:
-                            y0 += ONE_CELL / 2;
+                            blockBack += ONE_CELL / 2;
                             break;
                         case BLOCK_RIGHT_HALF:
-                            x0 += ONE_CELL / 2;
+                            blockLeft += ONE_CELL / 2;
                             solid = true;
                             /* fallthrough */
                         default:
                             if (!solid)
                                 continue;
                         }
-                        if (CROSSES_Y(y0, y1) && x0 >= oldRight && x0 < right)
+                        if (CROSSES_Y(blockBack, blockFront) && blockLeft >= prevRight && blockLeft < right)
                         {
-                            STOP_RIGHT_AT(x0);
+                            STOP_RIGHT_AT(blockLeft);
                         }
                     }
                 }
@@ -792,19 +790,19 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
             }
             case STEP_BACK_LEFT:
             {
-                s32 oldCol = TO_CELL(oldLeft);
-                s32 col = oldCol - 1;
-                s32 oldRow = TO_CELL(oldBack);
-                s32 row = oldRow - 1;
+                s32 prevCol = TO_CELL(prevLeft);
+                s32 col = prevCol - 1;
+                s32 prevRow = TO_CELL(prevBack);
+                s32 row = prevRow - 1;
 
-                if (CELLS(oldCol) > left && CELLS(oldRow) > back)
+                if (CELLS(prevCol) > left && CELLS(prevRow) > back)
                 {
                     SHOT_TILE_HEIGHTS(col, row);
                     if (SHOT_FLOOR_STOPS)
                     {
-                        STOP_BACK_AT(CELLS(oldRow));
+                        STOP_BACK_AT(CELLS(prevRow));
                     }
-                    else if (blockBottom >= 0 && blockBottom < SHOT_OLD_TOP && blockTop > obj->prevZ &&
+                    else if (blockBottom >= 0 && blockBottom < SHOT_PREV_TOP && blockTop > obj->prevZ &&
                              blockBottom < top && blockTop > bottom && CELLS(row + 1) > back)
                     {
                         STOP_BACK_AT(CELLS(row + 1));
@@ -814,18 +812,18 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
             }
             case STEP_BACK_RIGHT:
             {
-                s32 col = TO_CELL(oldRight - ONE_PIXEL) + 1;
-                s32 oldRow = TO_CELL(oldBack);
-                s32 row = oldRow - 1;
+                s32 col = TO_CELL(prevRight - ONE_PIXEL) + 1;
+                s32 prevRow = TO_CELL(prevBack);
+                s32 row = prevRow - 1;
 
-                if (CELLS(col) < right && CELLS(oldRow) > back)
+                if (CELLS(col) < right && CELLS(prevRow) > back)
                 {
                     SHOT_TILE_HEIGHTS(col, row);
                     if (SHOT_FLOOR_STOPS)
                     {
-                        STOP_BACK_AT(CELLS(oldRow));
+                        STOP_BACK_AT(CELLS(prevRow));
                     }
-                    else if (blockBottom >= 0 && blockBottom < SHOT_OLD_TOP && blockTop > obj->prevZ &&
+                    else if (blockBottom >= 0 && blockBottom < SHOT_PREV_TOP && blockTop > obj->prevZ &&
                              blockBottom < top && blockTop > bottom && CELLS(row + 1) > back)
                     {
                         STOP_BACK_AT(CELLS(row + 1));
@@ -835,18 +833,18 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
             }
             case STEP_FRONT_LEFT:
             {
-                s32 oldCol = TO_CELL(oldLeft);
-                s32 col = oldCol - 1;
-                s32 row = TO_CELL(oldFront - ONE_PIXEL) + 1;
+                s32 prevCol = TO_CELL(prevLeft);
+                s32 col = prevCol - 1;
+                s32 row = TO_CELL(prevFront - ONE_PIXEL) + 1;
 
-                if (CELLS(oldCol) > left && CELLS(row) < front)
+                if (CELLS(prevCol) > left && CELLS(row) < front)
                 {
                     SHOT_TILE_HEIGHTS(col, row);
                     if (SHOT_FLOOR_STOPS)
                     {
                         STOP_FRONT_AT(CELLS(row));
                     }
-                    else if (blockBottom >= 0 && blockBottom < SHOT_OLD_TOP && blockTop > obj->prevZ &&
+                    else if (blockBottom >= 0 && blockBottom < SHOT_PREV_TOP && blockTop > obj->prevZ &&
                              blockBottom < top && blockTop > bottom && CELLS(row) < front)
                     {
                         STOP_FRONT_AT(CELLS(row));
@@ -856,8 +854,8 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
             }
             case STEP_FRONT_RIGHT:
             {
-                s32 col = TO_CELL(oldRight - ONE_PIXEL) + 1;
-                s32 row = TO_CELL(oldFront - ONE_PIXEL) + 1;
+                s32 col = TO_CELL(prevRight - ONE_PIXEL) + 1;
+                s32 row = TO_CELL(prevFront - ONE_PIXEL) + 1;
 
                 if (CELLS(col) < right && CELLS(row) < front)
                 {
@@ -866,7 +864,7 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                     {
                         STOP_FRONT_AT(CELLS(row));
                     }
-                    else if (blockBottom >= 0 && blockBottom < SHOT_OLD_TOP && blockTop > obj->prevZ &&
+                    else if (blockBottom >= 0 && blockBottom < SHOT_PREV_TOP && blockTop > obj->prevZ &&
                              blockBottom < top && blockTop > bottom && CELLS(row) < front)
                     {
                         STOP_FRONT_AT(CELLS(row));

@@ -1225,10 +1225,10 @@ extern const s8 gDirStepLists[][4];
       tile->kind == TILE_KIND_HARD))
 
 /* The block above the floor is as high as the object. */
-#define BLOCK_STOPS(margin)                                                                          \
-    ((blockBottom >= 0 && blockBottom < top && blockTop - margin > bottom && blockBottom < oldTop && \
-      blockTop - margin > obj->prev.posZ) ||                                                         \
-     (!obj->passesHardFloor && blockTop == obj->prev.posZ && tile->kind == TILE_KIND_HARD &&         \
+#define BLOCK_STOPS(margin)                                                                           \
+    ((blockBottom >= 0 && blockBottom < top && blockTop - margin > bottom && blockBottom < prevTop && \
+      blockTop - margin > obj->prev.posZ) ||                                                          \
+     (!obj->passesHardFloor && blockTop == obj->prev.posZ && tile->kind == TILE_KIND_HARD &&          \
       tile->blockShape == TILE_HARD))
 
 /* Ledges stop everything but the objects that may pass them. */
@@ -1240,23 +1240,23 @@ extern const s8 gDirStepLists[][4];
     (obj->airborne && floor < obj->prev.posZ && !(obj->climbsInAir && tile->layers & obj->layers))
 
 /* The cell (col, row) at a corner of the box; only its y stops the object. */
-#define STOP_AT_CORNER_CELL(touches, stop)                                                    \
-    tile = obj_tile_heights(obj, col, row, &floor, &blockBottom, &blockTop);                  \
-    margin = 0;                                                                               \
-    ADD_SLOPE_CORNER(tile->floorSlope > 3u, floor, margin);                                   \
-    if (floor - margin > obj->prev.posZ && floor - margin > bottom && touches)                \
-    {                                                                                         \
-        stop;                                                                                 \
-    }                                                                                         \
-    else if (obj->usesUpperFloor)                                                             \
-    {                                                                                         \
-        margin = 0;                                                                           \
-        ADD_SLOPE_CORNER(BLOCK_SLOPES(tile), blockTop, margin);                               \
-        if (blockBottom >= 0 && blockBottom < oldTop && blockTop - margin > obj->prev.posZ && \
-            blockBottom < top && blockTop - margin > bottom && touches)                       \
-        {                                                                                     \
-            stop;                                                                             \
-        }                                                                                     \
+#define STOP_AT_CORNER_CELL(touches, stop)                                                     \
+    tile = obj_tile_heights(obj, col, row, &floor, &blockBottom, &blockTop);                   \
+    margin = 0;                                                                                \
+    ADD_SLOPE_CORNER(tile->floorSlope > 3u, floor, margin);                                    \
+    if (floor - margin > obj->prev.posZ && floor - margin > bottom && touches)                 \
+    {                                                                                          \
+        stop;                                                                                  \
+    }                                                                                          \
+    else if (obj->usesUpperFloor)                                                              \
+    {                                                                                          \
+        margin = 0;                                                                            \
+        ADD_SLOPE_CORNER(BLOCK_SLOPES(tile), blockTop, margin);                                \
+        if (blockBottom >= 0 && blockBottom < prevTop && blockTop - margin > obj->prev.posZ && \
+            blockBottom < top && blockTop - margin > bottom && touches)                        \
+        {                                                                                      \
+            stop;                                                                              \
+        }                                                                                      \
     }
 
 /* The angle of the object's last step, -1 without one */
@@ -1279,18 +1279,18 @@ static inline s32 to_dir8(s32 angle)
 
 /* Stops the object at the tiles it has run into since the last frame, or lets it slide along slanted corners,
  * and notes the sides in tileSides, which it returns. The first pass takes the cells the box was in (parts of
- * a cell can be solid), the second one those beyond. old*: the edges of the box in the last frame. */
+ * a cell can be solid), the second one those beyond. prev*: the edges of the box in the last frame. */
 u32 obj_stop_at_tiles(struct FieldObj *obj)
 {
     s32 floor;
     s32 blockBottom;
     s32 blockTop;
     s32 dir;
-    s32 oldLeft;
-    s32 oldRight;
-    s32 oldBack;
-    s32 oldFront;
-    s32 oldTop;
+    s32 prevLeft;
+    s32 prevRight;
+    s32 prevBack;
+    s32 prevFront;
+    s32 prevTop;
     s32 left;
     s32 right;
     s32 back;
@@ -1318,14 +1318,14 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                 u32 boxWidth = obj->tileBoxWidth;
                 u32 halfWidth = boxWidth >> 1;
 
-                oldLeft = obj->prev.posX - halfWidth;
-                oldRight = oldLeft + boxWidth;
-                oldBack = obj->prev.posY - (obj->tileBoxDepth - ONE_PIXEL);
-                oldFront = obj->prev.posY + ONE_PIXEL;
+                prevLeft = obj->prev.posX - halfWidth;
+                prevRight = prevLeft + boxWidth;
+                prevBack = obj->prev.posY - (obj->tileBoxDepth - ONE_PIXEL);
+                prevFront = obj->prev.posY + ONE_PIXEL;
                 z = obj->prev.posZ;
                 floats = obj->airborne << 5; /* only 0 or not */
                 height = obj->tileBoxHeight;
-                oldTop = z + obj->prev.zOffset + height;
+                prevTop = z + obj->prev.zOffset + height;
                 left = obj->posX - halfWidth;
                 right = left + boxWidth;
                 back = obj->posY - (obj->tileBoxDepth - ONE_PIXEL);
@@ -1353,18 +1353,18 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                         case STEP_BACK:
                         {
                             s32 row;
-                            s32 end;
+                            s32 last;
                             struct MapTile *tile;
                             s32 margin;
-                            s32 x0;
-                            s32 x1;
-                            s32 y1;
-                            s32 ok;
+                            s32 blockLeft;
+                            s32 blockRight;
+                            s32 blockFront;
+                            s32 solid;
 
-                            i = TO_CELL(oldLeft);
-                            row = TO_CELL(oldBack) - pass;
-                            end = TO_CELL(oldRight - 1);
-                            for (; i <= end; i++)
+                            i = TO_CELL(prevLeft);
+                            row = TO_CELL(prevBack) - pass;
+                            last = TO_CELL(prevRight - 1);
+                            for (; i <= last; i++)
                             {
                                 tile = obj_tile_heights(obj, i, row, &floor, &blockBottom, &blockTop);
                                 if (pass != 0)
@@ -1392,40 +1392,41 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                     if ((pass != 0 || tile->blockShape >= BLOCK_BACK_HALF) &&
                                         BLOCK_STOPS(margin))
                                     {
-                                        x0 = CELLS(i);
-                                        x1 = CELLS(i + 1);
-                                        y1 = CELLS(row + 1);
-                                        if (tile->blockShape == BLOCK_BACK_LEFT && i == TO_CELL(oldLeft))
+                                        blockLeft = CELLS(i);
+                                        blockRight = CELLS(i + 1);
+                                        blockFront = CELLS(row + 1);
+                                        if (tile->blockShape == BLOCK_BACK_LEFT && i == TO_CELL(prevLeft))
                                         {
                                             SLIDE_BACK_AT_LEFT();
                                         }
-                                        else if (tile->blockShape == BLOCK_BACK_RIGHT && i == end)
+                                        else if (tile->blockShape == BLOCK_BACK_RIGHT && i == last)
                                         {
                                             SLIDE_BACK_AT_RIGHT();
                                         }
                                         else if (LEDGE_STOPS(tile))
                                         {
-                                            ok = pass;
+                                            solid = pass;
                                             switch ((u32)tile->blockShape)
                                             {
                                             case BLOCK_BACK_HALF:
-                                                y1 -= ONE_CELL / 2;
-                                                ok = 1;
+                                                blockFront -= ONE_CELL / 2;
+                                                solid = 1;
                                                 break;
                                             case BLOCK_FRONT_HALF:
                                                 break;
                                             case BLOCK_RIGHT_HALF:
-                                                x0 += ONE_CELL / 2;
-                                                ok = 1;
+                                                blockLeft += ONE_CELL / 2;
+                                                solid = 1;
                                                 break;
                                             case BLOCK_LEFT_HALF:
-                                                x1 -= ONE_CELL / 2;
-                                                ok = 1;
+                                                blockRight -= ONE_CELL / 2;
+                                                solid = 1;
                                                 break;
                                             }
-                                            if (ok && CROSSES_X(x0, x1) && y1 <= oldBack && y1 > back)
+                                            if (solid && CROSSES_X(blockLeft, blockRight) &&
+                                                blockFront <= prevBack && blockFront > back)
                                             {
-                                                STOP_BACK_AT(y1);
+                                                STOP_BACK_AT(blockFront);
                                             }
                                         }
                                     }
@@ -1444,14 +1445,14 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                     }
                                     else if (obj->usesUpperFloor)
                                     {
-                                        x0 = CELLS(i);
-                                        x1 = CELLS(i + 1);
-                                        y1 = CELLS(row + 1);
-                                        if (tile->blockShape == BLOCK_FRONT_RIGHT && i == TO_CELL(oldLeft))
+                                        blockLeft = CELLS(i);
+                                        blockRight = CELLS(i + 1);
+                                        blockFront = CELLS(row + 1);
+                                        if (tile->blockShape == BLOCK_FRONT_RIGHT && i == TO_CELL(prevLeft))
                                         {
                                             SLIDE_BACK_AT_LEFT();
                                         }
-                                        else if (tile->blockShape == BLOCK_FRONT_LEFT && i == end)
+                                        else if (tile->blockShape == BLOCK_FRONT_LEFT && i == last)
                                         {
                                             SLIDE_BACK_AT_RIGHT();
                                         }
@@ -1460,20 +1461,21 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                             switch ((u32)tile->blockShape)
                                             {
                                             case BLOCK_FRONT_HALF:
-                                                y1 -= ONE_CELL / 2;
+                                                blockFront -= ONE_CELL / 2;
                                                 break;
                                             case BLOCK_RIGHT_HALF:
-                                                x1 -= ONE_CELL / 2;
+                                                blockRight -= ONE_CELL / 2;
                                                 break;
                                             case BLOCK_LEFT_HALF:
-                                                x0 += ONE_CELL / 2;
+                                                blockLeft += ONE_CELL / 2;
                                                 break;
                                             default:
                                                 continue;
                                             }
-                                            if (CROSSES_X(x0, x1) && y1 <= oldBack && y1 > back)
+                                            if (CROSSES_X(blockLeft, blockRight) && blockFront <= prevBack &&
+                                                blockFront > back)
                                             {
-                                                STOP_BACK_AT(y1);
+                                                STOP_BACK_AT(blockFront);
                                             }
                                         }
                                     }
@@ -1484,18 +1486,18 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                         case STEP_FRONT:
                         {
                             s32 row;
-                            s32 end;
+                            s32 last;
                             struct MapTile *tile;
                             s32 margin;
-                            s32 x0;
-                            s32 x1;
-                            s32 y0;
-                            s32 ok;
+                            s32 blockLeft;
+                            s32 blockRight;
+                            s32 blockBack;
+                            s32 solid;
 
-                            i = TO_CELL(oldLeft);
-                            row = TO_CELL(oldFront - 1) + pass;
-                            end = TO_CELL(oldRight - 1);
-                            for (; i <= end; i++)
+                            i = TO_CELL(prevLeft);
+                            row = TO_CELL(prevFront - 1) + pass;
+                            last = TO_CELL(prevRight - 1);
+                            for (; i <= last; i++)
                             {
                                 tile = obj_tile_heights(obj, i, row, &floor, &blockBottom, &blockTop);
                                 if (pass != 0)
@@ -1523,40 +1525,41 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                     if ((pass != 0 || tile->blockShape >= BLOCK_BACK_HALF) &&
                                         BLOCK_STOPS(margin))
                                     {
-                                        x0 = CELLS(i);
-                                        x1 = CELLS(i + 1);
-                                        y0 = CELLS(row);
-                                        if (tile->blockShape == BLOCK_FRONT_LEFT && i == TO_CELL(oldLeft))
+                                        blockLeft = CELLS(i);
+                                        blockRight = CELLS(i + 1);
+                                        blockBack = CELLS(row);
+                                        if (tile->blockShape == BLOCK_FRONT_LEFT && i == TO_CELL(prevLeft))
                                         {
                                             SLIDE_FRONT_AT_LEFT();
                                         }
-                                        else if (tile->blockShape == BLOCK_FRONT_RIGHT && i == end)
+                                        else if (tile->blockShape == BLOCK_FRONT_RIGHT && i == last)
                                         {
                                             SLIDE_FRONT_AT_RIGHT();
                                         }
                                         else if (LEDGE_STOPS(tile))
                                         {
-                                            ok = pass;
+                                            solid = pass;
                                             switch ((u32)tile->blockShape)
                                             {
                                             case BLOCK_BACK_HALF:
                                                 break;
                                             case BLOCK_FRONT_HALF:
-                                                y0 += ONE_CELL / 2;
-                                                ok = 1;
+                                                blockBack += ONE_CELL / 2;
+                                                solid = 1;
                                                 break;
                                             case BLOCK_RIGHT_HALF:
-                                                x0 += ONE_CELL / 2;
-                                                ok = 1;
+                                                blockLeft += ONE_CELL / 2;
+                                                solid = 1;
                                                 break;
                                             case BLOCK_LEFT_HALF:
-                                                x1 -= ONE_CELL / 2;
-                                                ok = 1;
+                                                blockRight -= ONE_CELL / 2;
+                                                solid = 1;
                                                 break;
                                             }
-                                            if (ok && CROSSES_X(x0, x1) && y0 >= oldFront && y0 < front)
+                                            if (solid && CROSSES_X(blockLeft, blockRight) &&
+                                                blockBack >= prevFront && blockBack < front)
                                             {
-                                                STOP_FRONT_AT(y0);
+                                                STOP_FRONT_AT(blockBack);
                                             }
                                         }
                                     }
@@ -1575,14 +1578,14 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                     }
                                     else if (obj->usesUpperFloor)
                                     {
-                                        x0 = CELLS(i);
-                                        x1 = CELLS(i + 1);
-                                        y0 = CELLS(row);
-                                        if (tile->blockShape == BLOCK_BACK_RIGHT && i == TO_CELL(oldLeft))
+                                        blockLeft = CELLS(i);
+                                        blockRight = CELLS(i + 1);
+                                        blockBack = CELLS(row);
+                                        if (tile->blockShape == BLOCK_BACK_RIGHT && i == TO_CELL(prevLeft))
                                         {
                                             SLIDE_FRONT_AT_LEFT();
                                         }
-                                        else if (tile->blockShape == BLOCK_BACK_LEFT && i == end)
+                                        else if (tile->blockShape == BLOCK_BACK_LEFT && i == last)
                                         {
                                             SLIDE_FRONT_AT_RIGHT();
                                         }
@@ -1591,20 +1594,21 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                             switch ((u32)tile->blockShape)
                                             {
                                             case BLOCK_BACK_HALF:
-                                                y0 += ONE_CELL / 2;
+                                                blockBack += ONE_CELL / 2;
                                                 break;
                                             case BLOCK_RIGHT_HALF:
-                                                x1 -= ONE_CELL / 2;
+                                                blockRight -= ONE_CELL / 2;
                                                 break;
                                             case BLOCK_LEFT_HALF:
-                                                x0 += ONE_CELL / 2;
+                                                blockLeft += ONE_CELL / 2;
                                                 break;
                                             default:
                                                 continue;
                                             }
-                                            if (CROSSES_X(x0, x1) && y0 >= oldFront && y0 < front)
+                                            if (CROSSES_X(blockLeft, blockRight) && blockBack >= prevFront &&
+                                                blockBack < front)
                                             {
-                                                STOP_FRONT_AT(y0);
+                                                STOP_FRONT_AT(blockBack);
                                             }
                                         }
                                     }
@@ -1614,18 +1618,18 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                         }
                         case STEP_LEFT:
                         {
-                            s32 col = TO_CELL(oldLeft) - pass;
-                            s32 end;
+                            s32 col = TO_CELL(prevLeft) - pass;
+                            s32 last;
                             struct MapTile *tile;
                             s32 margin;
-                            s32 x1;
-                            s32 y0;
-                            s32 y1;
-                            s32 ok;
+                            s32 blockRight;
+                            s32 blockBack;
+                            s32 blockFront;
+                            s32 solid;
 
-                            i = TO_CELL(oldBack);
-                            end = TO_CELL(oldFront - 1);
-                            for (; i <= end; i++)
+                            i = TO_CELL(prevBack);
+                            last = TO_CELL(prevFront - 1);
+                            for (; i <= last; i++)
                             {
                                 tile = obj_tile_heights(obj, col, i, &floor, &blockBottom, &blockTop);
                                 if (pass != 0)
@@ -1655,40 +1659,41 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                     if ((pass != 0 || tile->blockShape >= BLOCK_BACK_HALF) &&
                                         BLOCK_STOPS(margin))
                                     {
-                                        y0 = CELLS(i);
-                                        y1 = CELLS(i + 1);
-                                        x1 = CELLS(col + 1);
-                                        if (tile->blockShape == BLOCK_BACK_LEFT && i == TO_CELL(oldBack))
+                                        blockBack = CELLS(i);
+                                        blockFront = CELLS(i + 1);
+                                        blockRight = CELLS(col + 1);
+                                        if (tile->blockShape == BLOCK_BACK_LEFT && i == TO_CELL(prevBack))
                                         {
                                             SLIDE_LEFT_AT_BACK();
                                         }
-                                        else if (tile->blockShape == BLOCK_FRONT_LEFT && i == end)
+                                        else if (tile->blockShape == BLOCK_FRONT_LEFT && i == last)
                                         {
                                             SLIDE_LEFT_AT_FRONT();
                                         }
                                         else if (LEDGE_STOPS(tile))
                                         {
-                                            ok = pass;
+                                            solid = pass;
                                             switch ((u32)tile->blockShape)
                                             {
                                             case BLOCK_BACK_HALF:
-                                                y1 -= ONE_CELL / 2;
-                                                ok = 1;
+                                                blockFront -= ONE_CELL / 2;
+                                                solid = 1;
                                                 break;
                                             case BLOCK_FRONT_HALF:
-                                                y0 += ONE_CELL / 2;
-                                                ok = 1;
+                                                blockBack += ONE_CELL / 2;
+                                                solid = 1;
                                                 break;
                                             case BLOCK_RIGHT_HALF:
                                                 break;
                                             case BLOCK_LEFT_HALF:
-                                                x1 -= ONE_CELL / 2;
-                                                ok = 1;
+                                                blockRight -= ONE_CELL / 2;
+                                                solid = 1;
                                                 break;
                                             }
-                                            if (ok && CROSSES_Y(y0, y1) && x1 <= oldLeft && x1 > left)
+                                            if (solid && CROSSES_Y(blockBack, blockFront) &&
+                                                blockRight <= prevLeft && blockRight > left)
                                             {
-                                                STOP_LEFT_AT(x1);
+                                                STOP_LEFT_AT(blockRight);
                                             }
                                         }
                                     }
@@ -1707,14 +1712,14 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                     }
                                     else if (obj->usesUpperFloor)
                                     {
-                                        y0 = CELLS(i);
-                                        y1 = CELLS(i + 1);
-                                        x1 = CELLS(col + 1);
-                                        if (tile->blockShape == BLOCK_FRONT_RIGHT && i == TO_CELL(oldBack))
+                                        blockBack = CELLS(i);
+                                        blockFront = CELLS(i + 1);
+                                        blockRight = CELLS(col + 1);
+                                        if (tile->blockShape == BLOCK_FRONT_RIGHT && i == TO_CELL(prevBack))
                                         {
                                             SLIDE_LEFT_AT_BACK();
                                         }
-                                        else if (tile->blockShape == BLOCK_BACK_RIGHT && i == end)
+                                        else if (tile->blockShape == BLOCK_BACK_RIGHT && i == last)
                                         {
                                             SLIDE_LEFT_AT_FRONT();
                                         }
@@ -1723,20 +1728,21 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                             switch ((u32)tile->blockShape)
                                             {
                                             case BLOCK_BACK_HALF:
-                                                y0 += ONE_CELL / 2;
+                                                blockBack += ONE_CELL / 2;
                                                 break;
                                             case BLOCK_FRONT_HALF:
-                                                y1 -= ONE_CELL / 2;
+                                                blockFront -= ONE_CELL / 2;
                                                 break;
                                             case BLOCK_RIGHT_HALF:
-                                                x1 -= ONE_CELL / 2;
+                                                blockRight -= ONE_CELL / 2;
                                                 break;
                                             default:
                                                 continue;
                                             }
-                                            if (CROSSES_Y(y0, y1) && x1 <= oldLeft && x1 > left)
+                                            if (CROSSES_Y(blockBack, blockFront) && blockRight <= prevLeft &&
+                                                blockRight > left)
                                             {
-                                                STOP_LEFT_AT(x1);
+                                                STOP_LEFT_AT(blockRight);
                                             }
                                         }
                                     }
@@ -1746,18 +1752,18 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                         }
                         case STEP_RIGHT:
                         {
-                            s32 col = TO_CELL(oldRight - 1) + pass;
-                            s32 end;
+                            s32 col = TO_CELL(prevRight - 1) + pass;
+                            s32 last;
                             struct MapTile *tile;
                             s32 margin;
-                            s32 x0;
-                            s32 y0;
-                            s32 y1;
-                            s32 ok;
+                            s32 blockLeft;
+                            s32 blockBack;
+                            s32 blockFront;
+                            s32 solid;
 
-                            i = TO_CELL(oldBack);
-                            end = TO_CELL(oldFront - 1);
-                            for (; i <= end; i++)
+                            i = TO_CELL(prevBack);
+                            last = TO_CELL(prevFront - 1);
+                            for (; i <= last; i++)
                             {
                                 tile = obj_tile_heights(obj, col, i, &floor, &blockBottom, &blockTop);
                                 if (pass != 0)
@@ -1787,40 +1793,41 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                     if ((pass != 0 || tile->blockShape >= BLOCK_BACK_HALF) &&
                                         BLOCK_STOPS(margin))
                                     {
-                                        y0 = CELLS(i);
-                                        y1 = CELLS(i + 1);
-                                        x0 = CELLS(col);
-                                        if (tile->blockShape == BLOCK_BACK_RIGHT && i == TO_CELL(oldBack))
+                                        blockBack = CELLS(i);
+                                        blockFront = CELLS(i + 1);
+                                        blockLeft = CELLS(col);
+                                        if (tile->blockShape == BLOCK_BACK_RIGHT && i == TO_CELL(prevBack))
                                         {
                                             SLIDE_RIGHT_AT_BACK();
                                         }
-                                        else if (tile->blockShape == BLOCK_FRONT_RIGHT && i == end)
+                                        else if (tile->blockShape == BLOCK_FRONT_RIGHT && i == last)
                                         {
                                             SLIDE_RIGHT_AT_FRONT();
                                         }
                                         else if (LEDGE_STOPS(tile))
                                         {
-                                            ok = pass;
+                                            solid = pass;
                                             switch ((u32)tile->blockShape)
                                             {
                                             case BLOCK_BACK_HALF:
-                                                y1 -= ONE_CELL / 2;
-                                                ok = 1;
+                                                blockFront -= ONE_CELL / 2;
+                                                solid = 1;
                                                 break;
                                             case BLOCK_FRONT_HALF:
-                                                y0 += ONE_CELL / 2;
-                                                ok = 1;
+                                                blockBack += ONE_CELL / 2;
+                                                solid = 1;
                                                 break;
                                             case BLOCK_RIGHT_HALF:
-                                                x0 += ONE_CELL / 2;
-                                                ok = 1;
+                                                blockLeft += ONE_CELL / 2;
+                                                solid = 1;
                                                 break;
                                             case BLOCK_LEFT_HALF:
                                                 break;
                                             }
-                                            if (ok && CROSSES_Y(y0, y1) && x0 >= oldRight && x0 < right)
+                                            if (solid && CROSSES_Y(blockBack, blockFront) &&
+                                                blockLeft >= prevRight && blockLeft < right)
                                             {
-                                                STOP_RIGHT_AT(x0);
+                                                STOP_RIGHT_AT(blockLeft);
                                             }
                                         }
                                     }
@@ -1839,14 +1846,14 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                     }
                                     else if (obj->usesUpperFloor)
                                     {
-                                        y0 = CELLS(i);
-                                        y1 = CELLS(i + 1);
-                                        x0 = CELLS(col);
-                                        if (tile->blockShape == BLOCK_FRONT_LEFT && i == TO_CELL(oldBack))
+                                        blockBack = CELLS(i);
+                                        blockFront = CELLS(i + 1);
+                                        blockLeft = CELLS(col);
+                                        if (tile->blockShape == BLOCK_FRONT_LEFT && i == TO_CELL(prevBack))
                                         {
                                             SLIDE_RIGHT_AT_BACK();
                                         }
-                                        else if (tile->blockShape == BLOCK_BACK_LEFT && i == end)
+                                        else if (tile->blockShape == BLOCK_BACK_LEFT && i == last)
                                         {
                                             SLIDE_RIGHT_AT_FRONT();
                                         }
@@ -1855,20 +1862,21 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                             switch ((u32)tile->blockShape)
                                             {
                                             case BLOCK_BACK_HALF:
-                                                y0 += ONE_CELL / 2;
+                                                blockBack += ONE_CELL / 2;
                                                 break;
                                             case BLOCK_FRONT_HALF:
-                                                y1 -= ONE_CELL / 2;
+                                                blockFront -= ONE_CELL / 2;
                                                 break;
                                             case BLOCK_LEFT_HALF:
-                                                x0 += ONE_CELL / 2;
+                                                blockLeft += ONE_CELL / 2;
                                                 break;
                                             default:
                                                 continue;
                                             }
-                                            if (CROSSES_Y(y0, y1) && x0 >= oldRight && x0 < right)
+                                            if (CROSSES_Y(blockBack, blockFront) && blockLeft >= prevRight &&
+                                                blockLeft < right)
                                             {
-                                                STOP_RIGHT_AT(x0);
+                                                STOP_RIGHT_AT(blockLeft);
                                             }
                                         }
                                     }
@@ -1878,8 +1886,8 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                         }
                         case STEP_BACK_LEFT:
                         {
-                            s32 col = TO_CELL(oldLeft) - 1;
-                            s32 row = TO_CELL(oldBack) - 1;
+                            s32 col = TO_CELL(prevLeft) - 1;
+                            s32 row = TO_CELL(prevBack) - 1;
                             struct MapTile *tile;
                             s32 margin;
 
@@ -1891,10 +1899,10 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                         }
                         case STEP_BACK_RIGHT:
                         {
-                            s32 col = TO_CELL(oldRight - ONE_PIXEL) + 1;
+                            s32 col = TO_CELL(prevRight - ONE_PIXEL) + 1;
                             struct MapTile *tile;
                             s32 margin;
-                            s32 row = TO_CELL(oldBack) - 1;
+                            s32 row = TO_CELL(prevBack) - 1;
 
                             if (CELLS(col) < right && CELLS(row + 1) > back)
                             {
@@ -1904,8 +1912,8 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                         }
                         case STEP_FRONT_LEFT:
                         {
-                            s32 col = TO_CELL(oldLeft) - 1;
-                            s32 row = TO_CELL(oldFront - ONE_PIXEL) + 1;
+                            s32 col = TO_CELL(prevLeft) - 1;
+                            s32 row = TO_CELL(prevFront - ONE_PIXEL) + 1;
                             struct MapTile *tile;
                             s32 margin;
 
@@ -1917,10 +1925,10 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                         }
                         case STEP_FRONT_RIGHT:
                         {
-                            s32 col = TO_CELL(oldRight - ONE_PIXEL) + 1;
+                            s32 col = TO_CELL(prevRight - ONE_PIXEL) + 1;
                             struct MapTile *tile;
                             s32 margin;
-                            s32 row = TO_CELL(oldFront - ONE_PIXEL) + 1;
+                            s32 row = TO_CELL(prevFront - ONE_PIXEL) + 1;
 
                             if (CELLS(col) < right && CELLS(row) < front)
                             {

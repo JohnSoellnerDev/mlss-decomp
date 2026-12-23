@@ -12,6 +12,7 @@
 #define TO_CELL(pos) ((pos) / ONE_CELL)
 
 #define WHOLE_PIXELS(pos) ((pos) & ~0xFF)
+#define PIXELS_ROUNDED_UP(pos) (((pos) + (ONE_PIXEL - 1)) & -ONE_PIXEL)
 
 /* How far into its cell a position is, in whole pixels */
 #define IN_CELL(pos) ((pos) & 0xF00)

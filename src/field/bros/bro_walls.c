@@ -124,12 +124,11 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
     s32 topY;
     u8 floorProbe;
     u8 topProbe;
-    s32 oldBottom;
-    s32 oldTop;
+    s32 prevBottom;
+    s32 prevTop;
     s32 bottom;
     s32 top;
     struct MapTile *backTile;
-    s32 oldOffset;
     struct MapTile *tile;
     s32 bestFloor;
     s32 bestTop;
@@ -147,31 +146,21 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
     {
         if (cellStep == 0 && obj->airborne && !obj->climbsInAir)
         {
-            s32 oldX = obj->prev.posX;
-            s32 x = obj->posX;
-            s32 y = obj->posY;
-            s32 zOffset;
             s32 floor;
             s32 blockBottom;
             s32 blockTop;
 
-            if (x != oldX || y != obj->prev.posY || obj->posZ != obj->prev.posZ ||
-                (zOffset = obj->zOffset) != (oldOffset = obj->prev.zOffset))
+            if (obj->posX != obj->prev.posX || obj->posY != obj->prev.posY || obj->posZ != obj->prev.posZ ||
+                obj->zOffset != obj->prev.zOffset)
             {
-                obj->tile = HEIGHTS_AT(x, y, false);
+                obj->tile = HEIGHTS_AT(obj->posX, obj->posY, false);
                 HANG_OVER_TILE(obj);
             }
         }
         else
         {
-            s32 posX = obj->posX;
-            s32 oldX = obj->prev.posX;
-            s32 posZ = obj->posZ;
-            s32 oldZ = obj->prev.posZ;
-
-            oldOffset = obj->prev.zOffset;
-            if (posX != oldX || obj->posY != obj->prev.posY || posZ != oldZ || obj->zOffset != oldOffset ||
-                cellStep != 0)
+            if (obj->posX != obj->prev.posX || obj->posY != obj->prev.posY || obj->posZ != obj->prev.posZ ||
+                obj->zOffset != obj->prev.zOffset || cellStep != 0)
             {
                 s32 floor;
                 s32 blockBottom;
@@ -182,9 +171,9 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
                 bestTop = 0;
                 floorProbe = AT_MIDDLE;
                 topProbe = AT_MIDDLE;
-                oldBottom = oldZ + oldOffset;
-                oldTop = oldBottom + obj->tileBoxHeight;
-                bottom = posZ + obj->zOffset;
+                prevBottom = obj->prev.posZ + obj->prev.zOffset;
+                prevTop = prevBottom + obj->tileBoxHeight;
+                bottom = OBJ_Z(obj);
                 top = bottom + obj->tileBoxHeight;
 
                 tile = HEIGHTS_AT(obj->posX, obj->posY, true);
@@ -325,26 +314,26 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
 
                 height = bottom;
                 hitCeiling = false;
-                if (height > oldBottom)
+                if (height > prevBottom)
                 {
                     /* he rises: a ceiling throws him back, a block he comes up through carries him */
                     if (obj->stoppedByTiles && ceiling > 0)
                     {
-                        if (oldTop < ceiling + PIXELS(8) && top > ceiling)
+                        if (prevTop < ceiling + PIXELS(8) && top > ceiling)
                         {
                             height = ceiling - obj->tileBoxHeight;
                             hitCeiling = true;
                             if (obj->jumpFrame >= 0 && obj->speedZ > 0)
                                 obj->speedZ = -obj->speedZ;
                         }
-                        else if (oldTop >= bestTop && bottom < bestTop)
+                        else if (prevTop >= bestTop && bottom < bestTop)
                             height = bestTop;
                     }
                 }
-                else if (height < oldBottom)
+                else if (height < prevBottom)
                 {
                     /* he falls: he comes to rest on what is between his old and his new height */
-                    if (bestTop > 0 && oldTop > bestTop && height < bestTop)
+                    if (bestTop > 0 && prevTop > bestTop && height < bestTop)
                         height = bestTop;
                     else if (bottom < bestFloor)
                         height = bestFloor;
@@ -411,21 +400,16 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
     /* on his way down he does not end up with a corner in a tile */
     if (obj->stoppedByTiles)
     {
-        s32 offset = obj->zOffset;
-        s32 prevOffset = obj->prev.zOffset;
-        s32 newZ;
-
-        if (offset == 0 && prevOffset == 0)
+        if (obj->zOffset == 0 && obj->prev.zOffset == 0)
             return;
-        newZ = obj->posZ + offset;
-        if (newZ < obj->prev.posZ + prevOffset)
+        if (OBJ_Z(obj) < obj->prev.posZ + obj->prev.zOffset)
         {
             u32 half = obj->tileBoxWidth >> 1;
             s32 left = obj->posX - half;
-            s32 right = (obj->posX + (half - ONE_PIXEL) + 0xFF) & -ONE_PIXEL;
+            s32 right = PIXELS_ROUNDED_UP(obj->posX + (half - ONE_PIXEL));
             s32 back = obj->posY - (obj->tileBoxDepth - ONE_PIXEL);
-            s32 front = (obj->posY + 0xFF) & -ONE_PIXEL;
-            s32 z = newZ;
+            s32 front = PIXELS_ROUNDED_UP(obj->posY);
+            s32 z = OBJ_Z(obj);
             u16 inBlocks;
             u32 slantedBlock;
             u16 onSlopes;
@@ -604,6 +588,27 @@ bool bro_hits_tile(struct FieldObj *obj)
     bottom < floor || (blockBottom >= 0 && top > blockBottom && bottom < blockTop) || \
         (obj->airborne && bottom > floor && bottom != blockTop)
 
+/* The byte of a FieldObj that has tileSides in it. SIDES_IN: the same four bits by shifts */
+union TileSidesByte
+{
+    u8 raw;
+
+    struct
+    {
+        u8 : 3;
+        u8 sides : 4;
+        u8 : 1;
+    } __attribute__((packed)) bits;
+} __attribute__((packed));
+
+#define SIDES_IN(byte) (((u32)(byte) << 25) >> 28)
+
+/* The places along the side he walks against, from the left or from the back */
+#define FIRST_PLACE (1 << 0)
+#define BEFORE_MIDDLE (1 << 1)
+#define BEHIND_MIDDLE (1 << 2)
+#define LAST_PLACE (1 << 3)
+
 /* A bro who walks straight against a corner that only stops one edge of him is moved a pixel or two around
  * it. Returns the direction of that, -1 if there is none. */
 s32 bro_slip_around_corner(struct FieldObj *obj)
@@ -621,20 +626,9 @@ s32 bro_slip_around_corner(struct FieldObj *obj)
     s32 posX;
     s32 rightX;
 
-    union
-    {
-        u8 raw;
-
-        struct
-        {
-            u8 lo : 3;
-            u8 sides : 4;
-            u8 hi : 1;
-        } __attribute__((packed)) bits;
-    } __attribute__((packed)) hit; /* the byte that holds obj->tileSides */
-
-    u32 side;
-    u32 left;
+    union TileSidesByte hit;
+    u8 side;
+    s32 i;
     u8 sideCount;
 
     hit.raw = TILE_SIDES_BYTE(obj);
@@ -645,26 +639,17 @@ s32 bro_slip_around_corner(struct FieldObj *obj)
     if (obj->speedX != 0 && obj->speedY != 0)
         return -1;
 
-    side = 1;
-    left = 4;
     /* only one side may be blocked */
-    sideCount = (((u32)hit.raw << 25) >> 28) & side;
-    while (1)
+    sideCount = 0;
+    for (side = 1, i = 4; i != 0; side <<= 1, i--)
     {
-        side = (side << 25) >> 24;
-        left--;
-        if (left == 0)
-            break;
-        if (((((u32)hit.raw << 25) >> 28) & side) == 0)
-            continue;
-        sideCount++;
-        if (sideCount == 2)
+        if ((SIDES_IN(hit.raw) & side) && ++sideCount == 2)
             break;
     }
     if (sideCount != 1)
         return -1;
 
-    stopped = 0; /* one bit for each place along the side he walks against */
+    stopped = 0;
     bottom = OBJ_Z(obj);
     top = obj->tileBoxHeight + bottom;
 
@@ -682,30 +667,30 @@ s32 bro_slip_around_corner(struct FieldObj *obj)
         {
             s32 x = obj->u.bro.slideX - ONE_PIXEL;
 
-            aheadX = (x + (obj->tileBoxWidth >> 1) + 0xFF) & -ONE_PIXEL;
+            aheadX = PIXELS_ROUNDED_UP(x + (obj->tileBoxWidth >> 1));
         }
 
         y = obj->u.bro.slideY;
         y += ONE_PIXEL;
         backY = y - obj->tileBoxDepth;
-        frontY = ((y + 0xFF) & -ONE_PIXEL) - ONE_PIXEL;
+        frontY = PIXELS_ROUNDED_UP(y) - ONE_PIXEL;
 
         HEIGHTS_AT(aheadX, backY, true);
         if (TILE_STOPS_BRO)
-            stopped = 1;
+            stopped = FIRST_PLACE;
 
         HEIGHTS_AT(aheadX, frontY, true);
         if (TILE_STOPS_BRO)
-            stopped |= 8;
+            stopped |= LAST_PLACE;
 
-        if (stopped == 1)
+        if (stopped == FIRST_PLACE)
         {
             obj->posY = (obj->posY + ONE_PIXEL) & -ONE_PIXEL;
             return DIR8_DOWN;
         }
-        if (stopped != 8)
+        if (stopped != LAST_PLACE)
             return -1;
-        obj->posY = ((obj->posY + 0xFF) & -ONE_PIXEL) - ONE_PIXEL;
+        obj->posY = PIXELS_ROUNDED_UP(obj->posY) - ONE_PIXEL;
         return DIR8_UP;
     }
 
@@ -722,31 +707,31 @@ s32 bro_slip_around_corner(struct FieldObj *obj)
         s32 x = obj->posX - (width >> 1);
 
         posX = obj->posX;
-        rightX = (x + width + 0xFF) & -ONE_PIXEL;
+        rightX = PIXELS_ROUNDED_UP(x + width);
 
         HEIGHTS_AT(x, aheadY, true);
     }
     if (TILE_STOPS_BRO)
-        stopped = 1;
+        stopped = FIRST_PLACE;
 
     HEIGHTS_AT(posX - ONE_PIXEL, aheadY, true);
     if (TILE_STOPS_BRO)
-        stopped |= 2;
+        stopped |= BEFORE_MIDDLE;
 
     HEIGHTS_AT(posX, aheadY, true);
     if (TILE_STOPS_BRO)
-        stopped |= 4;
+        stopped |= BEHIND_MIDDLE;
 
     HEIGHTS_AT(rightX, aheadY, true);
     if (TILE_STOPS_BRO)
-        stopped |= 8;
+        stopped |= LAST_PLACE;
 
-    if (stopped == 1)
+    if (stopped == FIRST_PLACE)
     {
         obj->posX = (obj->posX + PIXELS(2)) & -PIXELS(2);
         return DIR8_RIGHT;
     }
-    if (stopped != 8)
+    if (stopped != LAST_PLACE)
         return -1;
     obj->posX = (obj->posX - ONE_PIXEL) & -PIXELS(2);
     return DIR8_LEFT;

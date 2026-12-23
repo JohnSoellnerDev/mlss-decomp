@@ -5,8 +5,8 @@
 #include "struct/map_units.h"
 
 /* What obj_stop_at_tiles and shot_stop_at_tiles have in common. Both have the edges of the box in left,
- * right, back and front, those of the last frame in oldLeft, oldRight, oldBack and oldFront, the edges of the
- * solid part of a cell in x0, x1, y0 and y1, and collect in stopX, stopY and `stopped` where the object
+ * right, back and front, those of the last frame in prevLeft, prevRight, prevBack and prevFront, the edges of the
+ * solid part of a cell in blockLeft, blockRight, blockBack and blockFront, and collect in stopX, stopY and `stopped` where the object
  * stops. The file defines NOTE_STOP(side), what it keeps of a stop, and SLIDE_POS(pos), how it rounds a
  * position on a slant. */
 
@@ -29,8 +29,8 @@ enum TileStep
 #define STOPPED_Y (1 << 1)
 
 /* The object was or is between two x or y. */
-#define CROSSES_X(x0, x1) ((x0 < oldRight && x1 > left) || (x1 > oldLeft && x0 < right))
-#define CROSSES_Y(y0, y1) ((y0 < oldFront && y1 > back) || (y1 > oldBack && y0 < front))
+#define CROSSES_X(from, to) ((from < prevRight && to > left) || (to > prevLeft && from < right))
+#define CROSSES_Y(from, to) ((from < prevFront && to > back) || (to > prevBack && from < front))
 
 /* Where the object has to be so that an edge of its box is at x or y */
 #define X_FOR_LEFT(x) ((x) + (obj->tileBoxWidth >> 1))
@@ -72,81 +72,82 @@ enum TileStep
     stopped = STOPPED_X | STOPPED_Y; \
     NOTE_STOP(side)
 
-#define SLIDE_BACK_AT_LEFT()                                                                         \
-    if (y1 - back - (left - x0) > 0)                                                                 \
-    {                                                                                                \
-        s32 inX = left - x0;                                                                         \
-        s32 y0 = y1 - ONE_CELL;                                                                      \
-        s32 inY = back - y0;                                                                         \
-                                                                                                     \
-        SLIDE(inX + (ONE_CELL - inX - inY) / 2 + x0 + (obj->tileBoxWidth >> 1),                      \
-              inY + (ONE_CELL - inY - inX) / 2 + y0 + (obj->tileBoxDepth - ONE_PIXEL), OBJ_SIDE_UP); \
+#define SLIDE_BACK_AT_LEFT()                                                                                \
+    if (blockFront - back - (left - blockLeft) > 0)                                                         \
+    {                                                                                                       \
+        s32 inX = left - blockLeft;                                                                         \
+        s32 blockBack = blockFront - ONE_CELL;                                                              \
+        s32 inY = back - blockBack;                                                                         \
+                                                                                                            \
+        SLIDE(inX + (ONE_CELL - inX - inY) / 2 + blockLeft + (obj->tileBoxWidth >> 1),                      \
+              inY + (ONE_CELL - inY - inX) / 2 + blockBack + (obj->tileBoxDepth - ONE_PIXEL), OBJ_SIDE_UP); \
     }
-#define SLIDE_BACK_AT_RIGHT()                                                             \
-    if (y1 - back - (x1 - right) > 0)                                                     \
-    {                                                                                     \
-        s32 y0 = y1 - ONE_CELL;                                                           \
-        s32 inX = right - x0;                                                             \
-        s32 inY = back - y0;                                                              \
-                                                                                          \
-        SLIDE(inY + (inX - inY) / 2 + x0 - (obj->tileBoxWidth >> 1),                      \
-              inX + (inY - inX) / 2 + y0 + (obj->tileBoxDepth - ONE_PIXEL), OBJ_SIDE_UP); \
+#define SLIDE_BACK_AT_RIGHT()                                                                    \
+    if (blockFront - back - (blockRight - right) > 0)                                            \
+    {                                                                                            \
+        s32 blockBack = blockFront - ONE_CELL;                                                   \
+        s32 inX = right - blockLeft;                                                             \
+        s32 inY = back - blockBack;                                                              \
+                                                                                                 \
+        SLIDE(inY + (inX - inY) / 2 + blockLeft - (obj->tileBoxWidth >> 1),                      \
+              inX + (inY - inX) / 2 + blockBack + (obj->tileBoxDepth - ONE_PIXEL), OBJ_SIDE_UP); \
     }
-#define SLIDE_FRONT_AT_LEFT()                                                                                \
-    if ((front - y0) - (left - x0) > 0)                                                                      \
-    {                                                                                                        \
-        s32 inY = front - y0;                                                                                \
-        s32 inX = left - x0;                                                                                 \
-                                                                                                             \
-        SLIDE(inY + (inX - inY) / 2 + x0 + (obj->tileBoxWidth >> 1), inX + (inY - inX) / 2 + y0 - ONE_PIXEL, \
-              OBJ_SIDE_DOWN);                                                                                \
+#define SLIDE_FRONT_AT_LEFT()                                                \
+    if ((front - blockBack) - (left - blockLeft) > 0)                        \
+    {                                                                        \
+        s32 inY = front - blockBack;                                         \
+        s32 inX = left - blockLeft;                                          \
+                                                                             \
+        SLIDE(inY + (inX - inY) / 2 + blockLeft + (obj->tileBoxWidth >> 1),  \
+              inX + (inY - inX) / 2 + blockBack - ONE_PIXEL, OBJ_SIDE_DOWN); \
     }
-#define SLIDE_FRONT_AT_RIGHT()                                                   \
-    if ((front - y0) - (x1 - right) > 0)                                         \
-    {                                                                            \
-        s32 inY = front - y0;                                                    \
-        s32 inX = right - x0;                                                    \
-                                                                                 \
-        SLIDE(inX + (ONE_CELL - inX - inY) / 2 + x0 - (obj->tileBoxWidth >> 1),  \
-              inY + (ONE_CELL - inY - inX) / 2 + y0 - ONE_PIXEL, OBJ_SIDE_DOWN); \
+#define SLIDE_FRONT_AT_RIGHT()                                                          \
+    if ((front - blockBack) - (blockRight - right) > 0)                                 \
+    {                                                                                   \
+        s32 inY = front - blockBack;                                                    \
+        s32 inX = right - blockLeft;                                                    \
+                                                                                        \
+        SLIDE(inX + (ONE_CELL - inX - inY) / 2 + blockLeft - (obj->tileBoxWidth >> 1),  \
+              inY + (ONE_CELL - inY - inX) / 2 + blockBack - ONE_PIXEL, OBJ_SIDE_DOWN); \
     }
-#define SLIDE_LEFT_AT_BACK()                                                                           \
-    if ((x1 - left) - (back - y0) > 0)                                                                 \
-    {                                                                                                  \
-        s32 inY = back - y0;                                                                           \
-        s32 x0 = x1 - ONE_CELL;                                                                        \
-        s32 inX = left - x0;                                                                           \
-                                                                                                       \
-        SLIDE(inX + (ONE_CELL - inX - inY) / 2 + (obj->tileBoxWidth >> 1) + x0,                        \
-              inY + (ONE_CELL - inY - inX) / 2 + (obj->tileBoxDepth - ONE_PIXEL) + y0, OBJ_SIDE_LEFT); \
+#define SLIDE_LEFT_AT_BACK()                                                                  \
+    if ((blockRight - left) - (back - blockBack) > 0)                                         \
+    {                                                                                         \
+        s32 inY = back - blockBack;                                                           \
+        s32 blockLeft = blockRight - ONE_CELL;                                                \
+        s32 inX = left - blockLeft;                                                           \
+                                                                                              \
+        SLIDE(inX + (ONE_CELL - inX - inY) / 2 + (obj->tileBoxWidth >> 1) + blockLeft,        \
+              inY + (ONE_CELL - inY - inX) / 2 + (obj->tileBoxDepth - ONE_PIXEL) + blockBack, \
+              OBJ_SIDE_LEFT);                                                                 \
     }
-#define SLIDE_LEFT_AT_FRONT()                                                                                \
-    if ((x1 - left) - (y1 - front) > 0)                                                                      \
-    {                                                                                                        \
-        s32 x0 = x1 - ONE_CELL;                                                                              \
-        s32 inX = left - x0;                                                                                 \
-        s32 inY = front - y0;                                                                                \
-                                                                                                             \
-        SLIDE(inY + (inX - inY) / 2 + x0 + (obj->tileBoxWidth >> 1), inX + (inY - inX) / 2 + y0 - ONE_PIXEL, \
-              OBJ_SIDE_LEFT);                                                                                \
+#define SLIDE_LEFT_AT_FRONT()                                                \
+    if ((blockRight - left) - (blockFront - front) > 0)                      \
+    {                                                                        \
+        s32 blockLeft = blockRight - ONE_CELL;                               \
+        s32 inX = left - blockLeft;                                          \
+        s32 inY = front - blockBack;                                         \
+                                                                             \
+        SLIDE(inY + (inX - inY) / 2 + blockLeft + (obj->tileBoxWidth >> 1),  \
+              inX + (inY - inX) / 2 + blockBack - ONE_PIXEL, OBJ_SIDE_LEFT); \
     }
-#define SLIDE_RIGHT_AT_BACK()                                                                \
-    if ((right - x0) - (back - y0) > 0)                                                      \
-    {                                                                                        \
-        s32 inX = right - x0;                                                                \
-        s32 inY = back - y0;                                                                 \
-                                                                                             \
-        SLIDE(inY + (inX - inY) / 2 + x0 - (obj->tileBoxWidth >> 1),                         \
-              inX + (inY - inX) / 2 + y0 + (obj->tileBoxDepth - ONE_PIXEL), OBJ_SIDE_RIGHT); \
+#define SLIDE_RIGHT_AT_BACK()                                                                       \
+    if ((right - blockLeft) - (back - blockBack) > 0)                                               \
+    {                                                                                               \
+        s32 inX = right - blockLeft;                                                                \
+        s32 inY = back - blockBack;                                                                 \
+                                                                                                    \
+        SLIDE(inY + (inX - inY) / 2 + blockLeft - (obj->tileBoxWidth >> 1),                         \
+              inX + (inY - inX) / 2 + blockBack + (obj->tileBoxDepth - ONE_PIXEL), OBJ_SIDE_RIGHT); \
     }
-#define SLIDE_RIGHT_AT_FRONT()                                                    \
-    if ((right - x0) - (y1 - front) > 0)                                          \
-    {                                                                             \
-        s32 inX = right - x0;                                                     \
-        s32 inY = front - y0;                                                     \
-                                                                                  \
-        SLIDE(inX + (ONE_CELL - inX - inY) / 2 + x0 - (obj->tileBoxWidth >> 1),   \
-              inY + (ONE_CELL - inY - inX) / 2 + y0 - ONE_PIXEL, OBJ_SIDE_RIGHT); \
+#define SLIDE_RIGHT_AT_FRONT()                                                           \
+    if ((right - blockLeft) - (blockFront - front) > 0)                                  \
+    {                                                                                    \
+        s32 inX = right - blockLeft;                                                     \
+        s32 inY = front - blockBack;                                                     \
+                                                                                         \
+        SLIDE(inX + (ONE_CELL - inX - inY) / 2 + blockLeft - (obj->tileBoxWidth >> 1),   \
+              inY + (ONE_CELL - inY - inX) / 2 + blockBack - ONE_PIXEL, OBJ_SIDE_RIGHT); \
     }
 
 #endif /* GUARD_FIELD_TILE_STOP_H */

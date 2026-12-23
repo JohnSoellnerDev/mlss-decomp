@@ -40,7 +40,6 @@ extern s16 gTableLedge[];
  * if the object has not moved. */
 void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
 {
-    u8 zero = 0;
     struct MapTile *topTile;
     s32 floorLimit;
     s32 topLimit;
@@ -50,15 +49,10 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
     s32 topY;
     u8 floorProbe;
     u8 topProbe;
-    s32 oldBottom;
-    s32 oldTop;
+    s32 prevBottom;
+    s32 prevTop;
     s32 bottom;
     struct MapTile *backTile;
-    s32 posX;
-    s32 oldX;
-    s32 posZ;
-    s32 oldZ;
-    s32 oldOffset;
     struct MapTile *tile;
     struct MapTile *floorTile;
     s32 bestFloor;
@@ -77,29 +71,23 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
             return;
         if (obj->airborne && !obj->climbsInAir)
         {
-            s32 oldX = obj->prev.posX;
-            s32 x = obj->posX;
-            s32 y = obj->posY;
+            bool withSlopes = false;
             s32 floor;
             s32 blockBottom;
             s32 blockTop;
 
-            if (x == oldX && y == obj->prev.posY && obj->posZ == obj->prev.posZ &&
-                obj->zOffset == obj->prev.zOffset)
-                return;
-            obj->tile = HEIGHTS_AT(x, y, zero);
-            HANG_OVER_TILE(obj);
+            if (obj->posX != obj->prev.posX || obj->posY != obj->prev.posY || obj->posZ != obj->prev.posZ ||
+                obj->zOffset != obj->prev.zOffset)
+            {
+                obj->tile = HEIGHTS_AT(obj->posX, obj->posY, withSlopes);
+                HANG_OVER_TILE(obj);
+            }
             return;
         }
     }
 
-    posX = obj->posX;
-    oldX = obj->prev.posX;
-    posZ = obj->posZ;
-    oldZ = obj->prev.posZ;
-    oldOffset = obj->prev.zOffset;
-    if (posX != oldX || obj->posY != obj->prev.posY || posZ != oldZ || obj->zOffset != oldOffset ||
-        cellStep != 0)
+    if (obj->posX != obj->prev.posX || obj->posY != obj->prev.posY || obj->posZ != obj->prev.posZ ||
+        obj->zOffset != obj->prev.zOffset || cellStep != 0)
     {
         s32 hitCeiling = false;
         s32 floor;
@@ -110,9 +98,9 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
         bestTop = 0;
         floorProbe = AT_MIDDLE;
         topProbe = AT_MIDDLE;
-        oldBottom = oldZ + oldOffset;
-        oldTop = oldBottom + obj->tileBoxHeight;
-        bottom = posZ + obj->zOffset;
+        prevBottom = obj->prev.posZ + obj->prev.zOffset;
+        prevTop = prevBottom + obj->tileBoxHeight;
+        bottom = OBJ_Z(obj);
 
         tile = HEIGHTS_AT(obj->posX, obj->posY, (u8)(!obj->airborne || obj->climbsInAir));
         floorLimit = floor;
@@ -243,9 +231,9 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
 
         /* an object that falls comes to rest on what is between its old and its new height */
         height = bottom;
-        if (height < oldBottom)
+        if (height < prevBottom)
         {
-            if (bestTop > 0 && oldTop > bestTop && height < bestTop)
+            if (bestTop > 0 && prevTop > bestTop && height < bestTop)
                 height = bestTop;
             else if (bottom < bestFloor)
                 height = bestFloor;
