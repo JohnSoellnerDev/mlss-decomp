@@ -132,3 +132,6 @@ a macro has nearly always replaced it.
   declared with a result but has no `return`, so r0 counts as in use (`pause_title_wave_step`).
 - What stays is in the code with a short comment: a few `goto`s, `register` variables and `do { } while (0)`
   for which nobody has found the natural form yet. Corrections are welcome.
+- A value sits in r2 although r0 is free: it is still used further down by code that left no instruction. A store
+  that writes back what is already in memory is dropped only after the registers are given out: in
+  `if (thread->returnPc == 0) { …; thread->returnPc = 0; }` nothing is left of the assignment but the register.

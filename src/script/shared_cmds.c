@@ -1130,18 +1130,20 @@ u32 cmd_branch_or_call(void *ctx, struct ScriptThread *thread, u32 *record)
     return 1;
 }
 
+static inline void thread_end_script(struct ScriptThread *thread)
+{
+    thread->end = thread->pc;
+    thread->returnPc = 0;
+}
+
 /* Goes back to where the script was called from, or ends it. */
 u32 cmd_return(void *ctx, struct ScriptThread *thread)
 {
-    register u32 saved asm("r2") = thread->returnPc;
-
-    if (saved == 0)
-    {
-        thread->end = thread->pc;
-    }
+    if (thread->returnPc == 0)
+        thread_end_script(thread);
     else
     {
-        thread->pc = saved;
+        thread->pc = thread->returnPc;
         thread->returnPc = 0;
     }
     return 1;
@@ -1149,7 +1151,6 @@ u32 cmd_return(void *ctx, struct ScriptThread *thread)
 
 u32 cmd_end(void *ctx, struct ScriptThread *thread)
 {
-    thread->end = thread->pc;
-    thread->returnPc = 0;
+    thread_end_script(thread);
     return 1;
 }
