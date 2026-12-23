@@ -225,9 +225,6 @@ void limbo_bro_ram_come_back(struct Actor *obj)
     if (!path_step(obj))
     {
         struct ActorPart *part;
-        s32 fixed;
-        s32 x;
-        s32 y;
 
         contact_list_remove(obj);
         sound_stop_song(SE_ENEMY_FIRE);

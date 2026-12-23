@@ -47,12 +47,12 @@ u32 cart_hero_update(struct CartObj *hero, struct TileRing *ground, u16 gravity,
         break;
 
     case CART_MSG_PAST_SIGN:
-        hero->state = 8;
+        hero->state = HERO_STATE_PAST_SIGN;
         break;
 
     case CART_MSG_LEVEL_END:
         hero->speedY = -1000;
-        hero->state = 2;
+        hero->state = HERO_STATE_GROUND;
         break;
 
     default:

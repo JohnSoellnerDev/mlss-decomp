@@ -39,7 +39,7 @@ void cart_battery_destroy(struct CartObj *obj, u32 flags);
 struct CartObj *cart_battery_init(struct CartObj *obj, const struct CartSpawn *spawn, u16 param);
 void cart_cheep_place_sprite(struct CartObj *obj, struct Vec2 *scroll);
 void cart_cheep_destroy(struct CartObj *obj, u32 flags);
-s32 cart_luigi_sign_update(struct CartObj *obj, struct TileRing *ground, u16 speed, u32 unused, u8 msg);
+s32 cart_luigi_sign_update(struct CartObj *obj, struct TileRing *ground, u16 gravity, u32 unused, u8 msg);
 void cart_luigi_sign_destroy(struct CartObj *obj, u32 flags);
 struct CartObj *cart_luigi_sign_init(struct CartObj *obj, const struct CartSpawn *spawn, u16 param);
 void cart_mario_sign_place_sprite(struct CartObj *obj, struct Vec2 *scroll);

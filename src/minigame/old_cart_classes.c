@@ -346,9 +346,9 @@ s32 old_cart_diamond_goal_update(struct CartObj *obj)
 
     switch (obj->state)
     {
-    case 0:
+    case GOAL_OFF:
         return 0;
-    case 1:
+    case GOAL_WATCH_BROS:
         count = 0;
         hero = gOldCartGame->mario;
         if (obj->pos.x - hero->pos.x < 0)
@@ -363,9 +363,9 @@ s32 old_cart_diamond_goal_update(struct CartObj *obj)
             hero->state = HERO_STATE_GONE;
         }
         if (count > 1)
-            obj->state = 2;
+            obj->state = GOAL_PASSED;
         return 0;
-    case 2:
+    case GOAL_PASSED:
         return 1;
     }
     return 0;
@@ -382,7 +382,7 @@ struct CartObj *old_cart_diamond_goal_init(struct CartObj *obj, const struct Car
     cart_obj_init(obj, spawn);
     obj->klass = &gOldCartDiamondGoalClass;
     obj->u.plain.param = param;
-    obj->state = 1;
+    obj->state = GOAL_WATCH_BROS;
     return obj;
 }
 

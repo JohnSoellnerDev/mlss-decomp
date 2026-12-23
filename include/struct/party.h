@@ -129,6 +129,8 @@ struct Party
 };
 
 #define MAX_COINS 9999
+#define MAX_GEAR 9 /* of one kind */
+#define MAX_ITEMS 99
 
 /* A bro's stats, 0: Mario, 1: Luigi */
 #define BRO(i) (gParty->bros[i])

@@ -1888,7 +1888,7 @@ void hp_panel_slide_in(struct TaskNode *panel)
     struct ActorPart *bro;
     u16 y0;
 
-    if (gWorld->mode.phase > 1)
+    if (gWorld->mode.phase > BATTLE_PHASE_OPENING)
     {
         hp_panel_draw(panel);
         y0 = panel->y;

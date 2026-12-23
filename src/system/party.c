@@ -13,9 +13,6 @@ extern const struct BroStats gBrosStartStats[];
 
 #define NEVER_HAD 0xFF
 
-#define MAX_GEAR 9 /* of one kind */
-#define MAX_ITEMS 99
-
 /* The stats that the pants change, for the menus */
 #define WEAR_START_PANTS(bro)                                                                            \
     if (IS_GEAR(gParty->bros[bro].gear[WORN_PANTS]))                                                     \

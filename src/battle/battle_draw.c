@@ -607,7 +607,8 @@ void menu_palette_give_back(void)
                     obj->palMask = (obj->palMask & ~(1 << 13)) | (1 << i);
             for (i = 0; i < 8; i++)
             {
-                if (gWorld->fader->slots[i].rows.row == 13 && gWorld->fader->slots[i].kind.state != 0)
+                if (gWorld->fader->slots[i].rows.row == 13 &&
+                    gWorld->fader->slots[i].kind.state != FADER_SLOT_FREE)
                 {
                     palette_anim_stop(gWorld->fader, i, 0);
                     break;

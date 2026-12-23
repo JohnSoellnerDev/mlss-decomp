@@ -66,9 +66,16 @@ struct SerialHandshake
     u16 reply; /* the player's answer once the count is reached */
 };
 
+enum RumblePhase
+{
+    RUMBLE_PHASE_NONE,
+    RUMBLE_PHASE_WAIT, /* until it starts */
+    RUMBLE_PHASE_RUNS
+};
+
 struct RumbleBits
 {
-    u8 phase : 2; /* 0 none, 1 waiting for it to start, 2 rumbling */
+    u8 phase : 2; /* enum RumblePhase */
     u8 brake : 1; /* ends with RUMBLE_BRAKE */
 } __attribute__((packed));
 
@@ -435,7 +442,7 @@ void rumble_start(u16 delay, u16 frames, u32 brake)
     {
         if (delay != 0)
         {
-            gRumbleTimer.state.phase = 1;
+            gRumbleTimer.state.phase = RUMBLE_PHASE_WAIT;
             gRumbleTimer.state.brake = brake & 1;
             gRumbleTimer.length = value;
             gRumbleTimer.count = delay;
@@ -444,7 +451,7 @@ void rumble_start(u16 delay, u16 frames, u32 brake)
         {
             if (gSys.rumble != 0)
                 gGbPlayerLink.rumble = RUMBLE_ON;
-            gRumbleTimer.state.phase = 2;
+            gRumbleTimer.state.phase = RUMBLE_PHASE_RUNS;
             gRumbleTimer.count = value;
         }
     }
@@ -459,16 +466,16 @@ void rumble_tick(void)
 
         switch (state.phase)
         {
-        case 1:
+        case RUMBLE_PHASE_WAIT:
             if (--timer->count == 0)
             {
                 if (gSys.rumble)
                     gGbPlayerLink.rumble = RUMBLE_ON;
-                timer->state.phase = 2;
+                timer->state.phase = RUMBLE_PHASE_RUNS;
                 timer->count = timer->length;
             }
             break;
-        case 2:
+        case RUMBLE_PHASE_RUNS:
             if (timer->count != 0)
             {
                 if (--timer->count == 0)
@@ -477,7 +484,7 @@ void rumble_tick(void)
                         gGbPlayerLink.rumble = RUMBLE_OFF;
                     else
                         gGbPlayerLink.rumble = RUMBLE_BRAKE;
-                    state.phase = 0;
+                    state.phase = RUMBLE_PHASE_NONE;
                     timer->state = state;
                 }
             }
@@ -492,7 +499,7 @@ void rumble_brake(void)
     if (gSys.gbPlayer == 1)
     {
         gGbPlayerLink.rumble = RUMBLE_BRAKE;
-        gRumbleTimer.state.phase = 0;
+        gRumbleTimer.state.phase = RUMBLE_PHASE_NONE;
     }
 }
 
@@ -502,7 +509,7 @@ void rumble_stop(void)
     if (gSys.gbPlayer == 1)
     {
         gGbPlayerLink.rumble = RUMBLE_OFF;
-        gRumbleTimer.state.phase = 0;
+        gRumbleTimer.state.phase = RUMBLE_PHASE_NONE;
     }
 }
 
@@ -515,7 +522,7 @@ void rumble_start_endless(void)
             gGbPlayerLink.rumble = RUMBLE_ON;
 
         gRumbleTimer.count = 0;
-        gRumbleTimer.state.phase = 2;
+        gRumbleTimer.state.phase = RUMBLE_PHASE_RUNS;
     }
 }
 

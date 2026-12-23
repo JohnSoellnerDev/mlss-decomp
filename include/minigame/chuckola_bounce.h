@@ -14,10 +14,10 @@ struct MiniObjList;
 struct TimeBar;
 struct Vec3;
 
-void chuckola_bro_place(struct ChuckolaBro *bro, u32 mode, u32 angle, struct Vec3 *center, u32 anim);
+void chuckola_bro_place(struct ChuckolaBro *bro, u32 moved, u32 angle, struct Vec3 *center, u32 anim);
 struct ChuckolaPair *chuckola_pair_init(struct ChuckolaPair *pair, struct MiniObjList *objList, s32 x, s32 y,
                                         s32 z);
-void chuckola_pair_place(struct ChuckolaPair *pair, u32 mode);
+void chuckola_pair_place(struct ChuckolaPair *pair, u32 moved);
 void chuckola_pair_step(struct ChuckolaPair *pair, void *region, struct MiniObjList *list);
 struct ChuckolaRock *chuckola_rock_init(struct ChuckolaRock *rock, struct Vec3 *src, struct Vec3 *dst,
                                         u32 kind);

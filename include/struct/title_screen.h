@@ -32,11 +32,20 @@ enum TitlePart
     TITLE_PART_LOGO,
     TITLE_PART_ZOOM1,
     TITLE_PART_ZOOM2,
-    TITLE_PART_PROMPT,
-    TITLE_PART_CURSOR,
+    TITLE_PART_PROMPT, /* TITLE_PROMPT_FALLS */
+    TITLE_PART_CURSOR, /* enum TitleCursorStep */
     TITLE_PARTS,
 
     TITLE_PART_RESTS = -1 /* the value of one that does not move */
+};
+
+#define TITLE_PROMPT_FALLS 2 /* out of the screen, for the menu */
+
+enum TitleCursorStep
+{
+    TITLE_CURSOR_FLIES, /* thrown by the hero */
+    TITLE_CURSOR_CLIMBS, /* past the entries, which appear */
+    TITLE_CURSOR_AT_ENTRY
 };
 
 enum TitleHeroStep

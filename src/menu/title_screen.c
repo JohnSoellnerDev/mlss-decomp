@@ -652,7 +652,7 @@ void title_update(struct TitleScreen *title)
         if (gSys.keys[0].pressed & (A_BUTTON | START_BUTTON))
         {
             title->promptSpeed = 0;
-            title->parts[TITLE_PART_PROMPT] = 2;
+            title->parts[TITLE_PART_PROMPT] = TITLE_PROMPT_FALLS;
             title->heroSpeedX = 0;
             title->parts[TITLE_PART_HERO] = TITLE_HERO_LEAVES;
             play_sound(SE_MENU_CONFIRM, -1);
@@ -714,7 +714,7 @@ void title_update(struct TitleScreen *title)
                 title->sprites[TITLE_HERO]->y = title->heroY / 256;
                 break;
             case TITLE_PART_PROMPT:
-                if (title->parts[TITLE_PART_PROMPT] == 2)
+                if (title->parts[TITLE_PART_PROMPT] == TITLE_PROMPT_FALLS)
                 {
                     title->promptSpeed -= 98;
                     title->promptY -= title->promptSpeed;
@@ -729,7 +729,7 @@ void title_update(struct TitleScreen *title)
             case TITLE_PART_CURSOR:
                 switch (title->parts[TITLE_PART_CURSOR])
                 {
-                case 0:
+                case TITLE_CURSOR_FLIES:
                     title->cursorSpeedY -= 98;
                     title->cursorY -= title->cursorSpeedY;
                     title->cursorX += title->cursorSpeedX;
@@ -737,10 +737,10 @@ void title_update(struct TitleScreen *title)
                     {
                         title->cursorY = PIXELS(HERO_FLOOR_Y);
                         title->row = 2;
-                        title->parts[TITLE_PART_CURSOR] = 1;
+                        title->parts[TITLE_PART_CURSOR] = TITLE_CURSOR_CLIMBS;
                     }
                     break;
-                case 1:
+                case TITLE_CURSOR_CLIMBS:
                     if (TO_PIXELS(title->cursorY) <= CURSOR_Y(title->row))
                     {
                         sprite_set_anim(title->sprites[TITLE_ENTRIES + title->row],
@@ -751,12 +751,12 @@ void title_update(struct TitleScreen *title)
                         if (title->row == 0)
                         {
                             sprite_set_anim(title->sprites[TITLE_CURSOR], 12, 0, NULL, 0);
-                            title->parts[TITLE_PART_CURSOR] = 2;
+                            title->parts[TITLE_PART_CURSOR] = TITLE_CURSOR_AT_ENTRY;
                         }
                         else
                             title->row--;
                     }
-                    if (title->parts[TITLE_PART_CURSOR] == 1)
+                    if (title->parts[TITLE_PART_CURSOR] == TITLE_CURSOR_CLIMBS)
                         title->cursorY -= FIXED(6);
                     break;
                 case 2:

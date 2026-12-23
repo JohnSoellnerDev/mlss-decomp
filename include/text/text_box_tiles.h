@@ -25,7 +25,7 @@ void text_box_clear(struct TextLayer *unused, u32 tiles, s16 x, s16 y, u8 cols, 
 void text_box_fill_buffer(struct TextLayer *unused0, u32 tiles, u32 unused2, u32 unused3, u8 cols, u8 rows,
                           u32 pattern);
 struct TileHeap *text_layer_heap(struct TextLayer *layer);
-u32 text_box_text_size(struct TextLayer *layer, void *data, u32 mode);
+u32 text_box_text_size(struct TextLayer *layer, void *text, u32 mode);
 u32 lang_text_size(struct TextLayer *unused, u8 **table);
 void text_box_unpause(struct TextLayer *layer, u16 k);
 

@@ -121,7 +121,7 @@ void battle_begin_wait(struct TaskNode *task)
             gWorld->lastTarget[bro] = NO_LAST_TARGET;
         }
         MEM_FILL(ALL_PIXELS(3), OBJ_TILES(BOX_TILE), 16 * TILE_SIZE_4BPP);
-        gWorld->mode.phase = 2;
+        gWorld->mode.phase = BATTLE_PHASE_TURNS;
         battle_raise_events(BATTLE_EVENT_BEGUN);
         gWorld->params->fadeColour = 0;
         task->fn = turn_end;
@@ -162,9 +162,13 @@ void turn_end(struct TaskNode *owner)
     owner->fn = next;
 }
 
+/* TaskNode.step of the task that begins a bro's turn */
+#define REGEN_HP 1
+#define REGEN_BP 2
+
 /* Picks who has the next turn: among the battlers that had none this round the fastest one, ties broken at
  * random. Gear can make a bro the first of all or put Luigi right before or after Mario. When everybody had a
- * turn, the next round starts. task->step tells turn_start what the bro's gear gives back (1: HP, 2: BP). */
+ * turn, the next round starts. task->step tells turn_start what the bro's gear gives back (REGEN_HP, REGEN_BP). */
 void turn_next_battler(struct TaskNode *task)
 {
     struct ActorPart *target;
@@ -268,9 +272,9 @@ void turn_next_battler(struct TaskNode *task)
     {
         dodge_signs_release();
         if (target->gearEffect[WORN_PANTS] == GEAR_EFFECT_HP_REGEN)
-            task->step = 1;
+            task->step = REGEN_HP;
         if (target->gearEffect[WORN_BADGE] == GEAR_EFFECT_BP_REGEN)
-            task->step |= 2;
+            task->step |= REGEN_BP;
     }
 }
 
@@ -346,26 +350,26 @@ void turn_regen_apply(struct TaskNode *owner)
     kind = owner->step;
     switch (kind)
     {
-    case 1:
+    case REGEN_HP:
         heal_popup_spawn(owner->x, TO_PIXELS(body->baseX), TO_PIXELS(body->baseY), part_height(bro), kind);
         break;
-    case 2:
+    case REGEN_BP:
         heal_popup_spawn(owner->y, TO_PIXELS(body->baseX), TO_PIXELS(body->baseY), part_height(bro), 1);
         break;
-    case 3:
+    case REGEN_HP | REGEN_BP:
         heal_popup_spawn(owner->x, TO_PIXELS(body->baseX) + 12, TO_PIXELS(body->baseY) + 4, part_height(bro),
                          1);
         heal_popup_spawn(owner->y, TO_PIXELS(body->baseX) - 12, TO_PIXELS(body->baseY) - 4, part_height(bro),
                          1);
         break;
     }
-    if (owner->step & 1)
+    if (owner->step & REGEN_HP)
     {
         bro->hp += owner->x;
         if (bro->hp > bro->maxHp)
             bro->hp = bro->maxHp;
     }
-    if (owner->step & 2)
+    if (owner->step & REGEN_BP)
     {
         bro->bp += owner->y;
         if (bro->bp > bro->maxBp)
@@ -2211,13 +2215,13 @@ void turn_drain_start(struct TaskNode *owner)
     }
     if (owner->x <= 0)
         owner->x = 1;
-    owner->step = 1;
+    owner->step = REGEN_HP;
     gWorld->drainDamage = 0;
     gWorkBuf->savedState = turn_finish_action;
-    if (owner->step != 1)
+    if (owner->step != REGEN_HP)
     {
         index = 14;
-        if (owner->step == 2)
+        if (owner->step == REGEN_BP)
             index = 8;
     }
     else

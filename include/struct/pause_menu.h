@@ -282,6 +282,7 @@ enum PauseBroState
 };
 
 #define STAT_REEL_NONE 0xFF /* PauseMenu.reelStat */
+#define STAT_REEL_STATS 6
 
 /* Puts the cursor of the gear page on the list it chooses from. The lists stand further apart as long as some
  * are missing. */

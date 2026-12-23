@@ -194,7 +194,7 @@ void bros_step_mini(struct Room *room)
                     room->front->speedZ = 0;
                     if (gParty->bros[1].hp > 1)
                     {
-                        if (gParty->coins < 9999)
+                        if (gParty->coins < MAX_COINS)
                             gParty->coins++;
                         gParty->bros[1].hp--;
                         room_show_popup_above(room, room->front, DROP_COIN, true, 0, false);

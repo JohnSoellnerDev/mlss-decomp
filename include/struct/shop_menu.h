@@ -36,8 +36,10 @@ struct Sprite;
 
 #define IS_GEAR_SHOP(menu) ((menu)->shop & 1)
 
-/* wearers of what both bros can use */
-#define WEARERS_BOTH 3
+/* GearRow.wearers */
+#define WEARER_MARIO 1
+#define WEARER_LUIGI 2
+#define WEARERS_BOTH (WEARER_MARIO | WEARER_LUIGI)
 
 /* Draws the list and the question again; the description follows in the next frame. */
 #define SHOP_REDRAW(menu)             \

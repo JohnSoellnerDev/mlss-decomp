@@ -295,7 +295,7 @@ void piranha_plant_spit_aim(struct Actor *obj)
 s32 piranha_plant_spark_at_row(struct Actor *obj)
 {
     if ((u32)obj->work.aim.hero > 2)
-        obj->work.aim.hero = 2;
+        obj->work.aim.hero = PIRANHA_AT_UPPER_ROW;
     else
         obj->work.aim.hero += PIRANHA_AT_UPPER_ROW;
     obj->work.aim.variant = PIRANHA_SPARK;
@@ -322,7 +322,7 @@ s32 piranha_plant_clear_sprout(struct Actor *obj)
 s32 piranha_plant_fire_at_row(struct Actor *obj)
 {
     if ((u32)obj->work.aim.hero > 2)
-        obj->work.aim.hero = 2;
+        obj->work.aim.hero = PIRANHA_AT_UPPER_ROW;
     else
         obj->work.aim.hero += PIRANHA_AT_UPPER_ROW;
     obj->work.aim.variant = PIRANHA_FIRE;

@@ -466,7 +466,7 @@ void battle_opening_start(struct TaskNode *task)
         struct Actor *partObj;
         struct Actor *obj;
 
-        gWorld->mode.phase = 1;
+        gWorld->mode.phase = BATTLE_PHASE_OPENING;
         task->obj = NULL;
         part = !gWorld->status.luigiLeads ? gWorld->slots[SLOT_MARIO] : gWorld->slots[SLOT_LUIGI];
         partObj = &part->body;

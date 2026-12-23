@@ -151,7 +151,7 @@ void shop_texts_step(struct ShopMenu *menu)
                         {
                             value = menu->prices[pos];
                             if (((menu->pick & SHOP_CHOSEN) && pos != SHOP_PICK(menu)) ||
-                                value > gParty->coins || gParty->badgeCount[id] == 9)
+                                value > gParty->coins || gParty->badgeCount[id] == MAX_GEAR)
                                 pal = TEXT_GOODS_GREYED;
                             draw_text(menu->list, 18, 24, i * 11, gBadgeTable[id].names[gSys.lang][0], pal);
                         }
@@ -159,7 +159,7 @@ void shop_texts_step(struct ShopMenu *menu)
                         {
                             value = menu->prices[pos];
                             if (((menu->pick & SHOP_CHOSEN) && pos != SHOP_PICK(menu)) ||
-                                value > gParty->coins || gParty->pantsCount[id] == 9)
+                                value > gParty->coins || gParty->pantsCount[id] == MAX_GEAR)
                                 pal = TEXT_GOODS_GREYED;
                             draw_text(menu->list, 18, 24, i * 11, gPantsTable[id].names[gSys.lang][0], pal);
                         }
@@ -202,7 +202,7 @@ void shop_texts_step(struct ShopMenu *menu)
                     u16 value = menu->prices[pos];
 
                     if (((menu->pick & SHOP_CHOSEN) && pos != SHOP_PICK(menu)) || value > gParty->coins ||
-                        gParty->items[id] == 99)
+                        gParty->items[id] == MAX_ITEMS)
                         pal = TEXT_GOODS_GREYED;
                     draw_text(menu->list, 18, 24, LIST_ROW_Y(i, 16), gItemTable[id].names[gSys.lang][0], pal);
                     if (++pos >= menu->count)
@@ -256,11 +256,11 @@ void shop_texts_step(struct ShopMenu *menu)
                         }
                         else
                         {
-                            if ((gPantsTable[SHOP_ENTRY(menu)].wearers & 1) &&
+                            if ((gPantsTable[SHOP_ENTRY(menu)].wearers & WEARER_MARIO) &&
                                 (room->together || room->switching || !room->leader))
                                 draw_text(menu->question, 26, n++ * 62 + 3, 18,
                                           texts[menu->shop]->texts[SHOP_TEXT_MARIO], TEXT_ON_BOX);
-                            if ((gPantsTable[SHOP_ENTRY(menu)].wearers & 2) &&
+                            if ((gPantsTable[SHOP_ENTRY(menu)].wearers & WEARER_LUIGI) &&
                                 (room->together || room->switching || room->leader))
                                 draw_text(menu->question, 26, n++ * 62 + 3, 18,
                                           texts[menu->shop]->texts[SHOP_TEXT_LUIGI], TEXT_ON_BOX);

@@ -30,8 +30,8 @@ void swing_init(struct Swing *swing, s32 dx, s32 dy, s32 dz, s32 axisX, s32 axis
                 u16 scaleY, u16 scaleZ);
 void quat_mul_vec(s32 *q, s32 vx, s32 vy, s32 vz);
 void quat_mul(s32 *q, s32 *p);
-u32 *quat_set(u32 *rec, u32 w0, u32 w1, u32 w2, u32 w3);
-void quat_clear(u32 *rec);
+u32 *quat_set(u32 *quat, u32 x, u32 y, u32 z, u32 w);
+void quat_clear(u32 *quat);
 void spline_path_start(struct SplinePath *path, const void *points, u16 count, s16 speed);
 void *spline_path_clear(struct SplinePath *path);
 void moving_sprite_update(struct MovingSprite *sprite);

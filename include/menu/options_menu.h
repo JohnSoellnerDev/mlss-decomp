@@ -43,19 +43,21 @@ extern const u8 gOptionsMenuSpriteTaskClass[];
         }                                       \
     }
 
+#define POPUP_STEPS 8 /* an opening or closing popup window has this many sizes */
+
 /* Starts the closing of a popup window. */
-#define POPUP_CLOSE(window)        \
-    {                              \
-        gBgRequestPtr->win0On = 1; \
-        (window).closing = 1;      \
-        (window).step = 7;         \
+#define POPUP_CLOSE(window)              \
+    {                                    \
+        gBgRequestPtr->win0On = 1;       \
+        (window).closing = 1;            \
+        (window).step = POPUP_STEPS - 1; \
     }
 
 /* A message window opening or closing, shown through window 0 (popup_step). */
 struct PopupWindow
 {
     u8 closing : 1;
-    s8 step; /* 0: idle, else the step (1-8) of the animation */
+    s8 step; /* 0: idle, else the step (up to POPUP_STEPS) of the animation */
     u8 x;    /* the window's rectangle in pixels */
     u8 y;
     u8 width;

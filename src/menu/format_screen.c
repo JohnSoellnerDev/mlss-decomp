@@ -336,7 +336,7 @@ void format_screen_update(struct FormatScreen *screen)
             gBgRequestPtr->outBg1 = 0;
             gBgRequestPtr->outBg2 = 0;
             screen->window.closing = 1;
-            screen->window.step = 7;
+            screen->window.step = POPUP_STEPS - 1;
             screen->task.state = FORMAT_CLOSE;
         }
         break;

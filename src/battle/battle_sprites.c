@@ -417,8 +417,8 @@ static inline void part_add_bonus(struct ActorPart *h)
         else
             val = acc;
         h->stache = base + val / 256;
-        if ((s16)(u16)h->stache > 999)
-            h->stache = 999;
+        if ((s16)(u16)h->stache > STAT_MAX)
+            h->stache = STAT_MAX;
     }
 }
 
@@ -564,7 +564,7 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 
             sprite->scaleX = FIXED(1);
             part->body.sprite = sprite;
         }
-        if (gWorld->mode.phase != 0 && template->init != NULL)
+        if (gWorld->mode.phase != BATTLE_PHASE_SETUP && template->init != NULL)
         {
             template->init(part);
             while (part->body.state != NULL)
@@ -678,7 +678,7 @@ void sprite_palette_anim_start(struct TaskNode *task)
     }
     if (sprite->loadFlags.palReady)
         return;
-    if (gWorld->mode.phase <= 1)
+    if (gWorld->mode.phase <= BATTLE_PHASE_OPENING)
         return;
     if (sprite->palMask == 0)
     {
@@ -723,7 +723,7 @@ void sprite_palette_anim_replace(struct TaskNode *task)
     }
     if (sprite->loadFlags.palReady)
         return;
-    if (gWorld->mode.phase <= 1)
+    if (gWorld->mode.phase <= BATTLE_PHASE_OPENING)
         return;
     if (sprite->palMask == 0)
     {
@@ -1291,7 +1291,7 @@ u16 *shadows_draw(u16 *oam)
     s32 offY;
     struct OamAffineParams *affine;
 
-    if (gWorld->mode.phase == 0)
+    if (gWorld->mode.phase == BATTLE_PHASE_SETUP)
         return out;
     level = gWorld->affine.affineNext;
     for (obj = gWorld->layers; obj != NULL; obj = obj->next)

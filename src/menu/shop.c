@@ -92,14 +92,14 @@
 
 /* B leaves the choice of the amount, or of what to do with the gear: back to the list. */
 #define SHOP_AMOUNT_CLOSE(menu)           \
-    (menu)->pick &= 0x7F;                 \
+    (menu)->pick &= (u8)~SHOP_CHOSEN;     \
     (menu)->amount = 1;                   \
     SHOP_CURSOR_TO_ROW(menu, SHOP_LIST_Y) \
     SHOP_REDRAW(menu)                     \
     play_sound(SE_MENU_BACK, -1);
 
 #define SHOP_GEAR_UNCHOOSE(menu)                                               \
-    (menu)->pick &= 0x7F;                                                      \
+    (menu)->pick &= (u8)~SHOP_CHOSEN;                                          \
     REG_BUF_BG1CNT = SHOP_BGCNT(menu, SHOP_MAP_LIST_STATS + (menu)->statsBro); \
     SHOP_CURSOR_TO_ROW(menu, GEAR_LIST_Y)                                      \
     SHOP_REDRAW(menu)                                                          \
@@ -606,7 +606,7 @@ void shop_menu_step(struct ShopMenu *menu)
                 else
                     gParty->items[SHOP_ENTRY(menu)] += menu->amount;
                 gParty->coins -= menu->price * menu->amount;
-                menu->pick &= 0x7F;
+                menu->pick &= (u8)~SHOP_CHOSEN;
                 menu->amount = 1;
                 play_sound(SE_ITEM_USED, -1);
             }
@@ -685,7 +685,7 @@ void shop_menu_step(struct ShopMenu *menu)
                 if (menu->bro != NO_SHOP_BRO)
                 {
                     gear_equip(GEAR_LIST(menu), SHOP_ENTRY(menu), menu->bro, 0);
-                    menu->entries[SHOP_PICK(menu)] &= 0x7F;
+                    menu->entries[SHOP_PICK(menu)] &= (u8)~SHOP_ENTRY_NEW;
                 }
                 play_sound(SE_ITEM_USED, -1);
             }
@@ -695,7 +695,7 @@ void shop_menu_step(struct ShopMenu *menu)
             if (menu->hand->flags.animDone)
             {
                 menu->broPick = 0;
-                menu->pick &= 0x7F;
+                menu->pick &= (u8)~SHOP_CHOSEN;
                 REG_BUF_BG1CNT = SHOP_BGCNT(menu, SHOP_MAP_LIST_STATS + menu->statsBro);
                 menu->handState = HAND_IDLE;
                 sprite_turn_on(menu->cursor);
@@ -802,7 +802,7 @@ u8 shop_sell_input(struct ShopMenu *menu)
             }
             else
             {
-                menu->pick &= 0x7F;
+                menu->pick &= (u8)~SHOP_CHOSEN;
                 if (menu->count - 1 < menu->pick)
                 {
                     menu->pick = menu->count - 1;
@@ -905,16 +905,16 @@ u8 shop_buy_input(struct ShopMenu *menu)
         u16 most = UDIV(gParty->coins, price);
         u8 owned;
 
-        if (gParty->items[SHOP_ENTRY(menu)] != 99 && price <= gParty->coins)
+        if (gParty->items[SHOP_ENTRY(menu)] != MAX_ITEMS && price <= gParty->coins)
         {
             menu->amount = 1;
-            if (most > 99)
-                most = 99;
+            if (most > MAX_ITEMS)
+                most = MAX_ITEMS;
             if (gParty->items[SHOP_ENTRY(menu)] != ITEM_NEVER_HAD)
             {
                 owned = gParty->items[SHOP_ENTRY(menu)];
-                if (owned + most > 99)
-                    most = 99 - owned;
+                if (owned + most > MAX_ITEMS)
+                    most = MAX_ITEMS - owned;
             }
             menu->amountMax = most;
             menu->price = price;
@@ -1133,7 +1133,7 @@ u8 shop_gear_input(struct ShopMenu *menu)
 
             if (menu->keySettings->pressed & B_BUTTON)
             {
-                menu->gearList &= 0x7F;
+                menu->gearList &= (u8)~GEAR_LIST_OPEN;
                 menu->cursor->x = 36;
                 menu->cursor->y = SHOP_TAB_Y(menu->gearList);
                 REG_BUF_BG2CNT = SHOP_BGCNT(menu, SHOP_MAP_GEAR);

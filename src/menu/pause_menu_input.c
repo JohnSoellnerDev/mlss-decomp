@@ -352,7 +352,7 @@ extern const struct BroCursorX gBroCursorX;
     {                                                                                     \
         if ((obj)->itemCount[(obj)->itemList] == 0)                                       \
         {                                                                                 \
-            (obj)->itemPick[(obj)->itemList] &= 0x7F;                                     \
+            (obj)->itemPick[(obj)->itemList] &= (u8)~ITEM_CHOSEN;                         \
             sprite_turn_off((obj)->cursor);                                               \
         }                                                                                 \
         else if ((oldCount) == 7 && (obj)->itemCount[(obj)->itemList] == 6)               \
@@ -362,7 +362,7 @@ extern const struct BroCursorX gBroCursorX;
         }                                                                                 \
         else                                                                              \
         {                                                                                 \
-            (obj)->itemPick[(obj)->itemList] &= 0x7F;                                     \
+            (obj)->itemPick[(obj)->itemList] &= (u8)~ITEM_CHOSEN;                         \
             if ((obj)->itemCount[(obj)->itemList] - 1 < (obj)->itemPick[(obj)->itemList]) \
             {                                                                             \
                 (obj)->itemPick[(obj)->itemList] = (obj)->itemCount[(obj)->itemList] - 1; \
@@ -404,7 +404,7 @@ static inline u16 item_details_bgcnt(struct PauseMenu *menu)
     }
 
 /* enum ItemKind of the item under the cursor */
-#define CHOSEN_ITEM_KIND(obj) (gItemTable[(obj)->items[(obj)->itemPick[(obj)->itemList] & 0x7F]].kind)
+#define CHOSEN_ITEM_KIND(obj) (gItemTable[(obj)->items[ITEM_PICK(obj)]].kind)
 
 /* The cursor is on another item. */
 #define ITEM_ENTRY_CHANGED(obj, oldSprite)                                                                 \
@@ -476,10 +476,10 @@ u8 pause_items_input(struct PauseMenu *menu)
         if (++menu->reelTimer % 6 == 0)
         {
             menu->reelPrev = menu->reelStat;
-            menu->reelStat = mt19937_next() % 6;
+            menu->reelStat = mt19937_next() % STAT_REEL_STATS;
             if (menu->reelStat == menu->reelPrev)
             {
-                if (++menu->reelStat > 5)
+                if (++menu->reelStat >= STAT_REEL_STATS)
                     menu->reelStat = 0;
             }
         }
@@ -558,17 +558,17 @@ u8 pause_items_input(struct PauseMenu *menu)
                     {
                         s32 tries;
 
-                        for (tries = 0; tries < 6; tries++)
+                        for (tries = 0; tries < STAT_REEL_STATS; tries++)
                         {
                             if (stats[menu->reelStat] < STAT_MAX)
                             {
                                 menu->reelMode = STAT_REEL_STOPPED;
                                 break;
                             }
-                            if (++menu->reelStat == 6)
+                            if (++menu->reelStat == STAT_REEL_STATS)
                                 menu->reelStat = 0;
                         }
-                        if (tries == 6)
+                        if (tries == STAT_REEL_STATS)
                             menu->reelStat = STAT_REEL_NONE;
                     }
                     if (menu->reelStat == STAT_REEL_NONE)

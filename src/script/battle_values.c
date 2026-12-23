@@ -265,8 +265,8 @@ static inline void bro_recalc(struct ActorPart *bro)
                                      : sum) /
                                     256;
         bro->stache = stat;
-        if ((s16)stat > 999)
-            bro->stache = 999;
+        if ((s16)stat > STAT_MAX)
+            bro->stache = STAT_MAX;
     }
 }
 
@@ -320,9 +320,9 @@ u32 battle_change_item_count(u8 index, s16 amount)
             *counter = 0;
             gWorld->itemCount++;
         }
-        if (*counter + amount > 99)
+        if (*counter + amount > MAX_ITEMS)
         {
-            amount = 99 - *counter;
+            amount = MAX_ITEMS - *counter;
         }
         party_give(GOODS_ITEM, index, amount);
         if (gItemTable[index].icon == 0)

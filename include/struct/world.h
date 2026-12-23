@@ -117,10 +117,17 @@ enum BrosMove
     BROS_THUNDER
 };
 
+enum BattlePhase
+{
+    BATTLE_PHASE_SETUP,
+    BATTLE_PHASE_OPENING,
+    BATTLE_PHASE_TURNS
+};
+
 /* World.mode */
 struct WorldMode
 {
-    u8 phase : 2; /* 0 setup, 1 the opening, 2 the battle */
+    u8 phase : 2; /* enum BattlePhase */
     /* bros attacks, a bit per bro (1: Mario, 2: Luigi): the presses still to come, and those made in this frame */
     u8 pressOpen : 2;
     u8 pressDone : 2;

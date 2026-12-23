@@ -125,7 +125,7 @@ void popup_step(struct PopupWindow *win)
 
     if (!win->closing)
     {
-        if (win->step == 8)
+        if (win->step == POPUP_STEPS)
         {
             gBgRequestPtr->win0On = 0;
             win->step = 0;
@@ -354,8 +354,8 @@ void options_menu_update(struct OptionsMenu *menu)
             menu->inputDelay--;
         if (menu->window.step > 0)
         {
-            if (menu->window.step >= 1 && menu->window.step <= 7)
-                options_menu_draw_pages(menu, 8 - menu->window.step);
+            if (menu->window.step >= 1 && menu->window.step < POPUP_STEPS)
+                options_menu_draw_pages(menu, POPUP_STEPS - menu->window.step);
             popup_step(&menu->window);
             break;
         }

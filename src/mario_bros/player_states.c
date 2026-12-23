@@ -743,7 +743,7 @@ void mb_player_come_back(struct MbPlayer *player)
     player->x = gPlayerStartX[player->id];
     player->cameraX = gPlayerStartCameraX[player->id];
     player->y = 184 << 8;
-    player->cameraY = 264;
+    player->cameraY = CAMERA_Y_MIN + 1;
     player->vy = 0;
     player->vx = 0;
     player->facesRight = false;

@@ -166,7 +166,7 @@ struct GearRow
     u16 amount2;
     u8 rateClass;
     u8 fillerF[0x11 - 0xF];
-    u8 wearers; /* bit per bro (0: Mario, 1: Luigi) who can wear it */
+    u8 wearers; /* WEARER_MARIO, WEARER_LUIGI (struct/shop_menu.h) */
     u8 filler12[0x14 - 0x12];
 };
 

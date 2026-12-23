@@ -417,7 +417,7 @@ void field_script_update_waits(struct FieldScript *script)
                 {
                     field_script_start_on_free(script->base, obj, watch->mode, watch->script);
                     gFieldScript->watchMask &= ~(1 << i);
-                    obj->ai.thread.flags &= 0xF3FF;
+                    obj->ai.thread.flags &= ALL_BUT(FIELD_SCRIPT_BEHAVE | FIELD_SCRIPT_ENEMY_MOVES);
                 }
             }
         }

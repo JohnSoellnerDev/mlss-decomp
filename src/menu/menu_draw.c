@@ -272,8 +272,8 @@ u16 *draw_raised_stat(u16 *oam, u8 bro, u8 stat)
         (value) = (base) + (gear).amount2;      \
     else                                        \
         (value) = (base);                       \
-    if ((value) > 999)                          \
-    (value) = 999
+    if ((value) > STAT_MAX)                     \
+    (value) = STAT_MAX
 
 /* Draws the new value of a stat, with an arrow in front that says whether it gets better. */
 #define DRAW_NEW_STAT(oam, x, value, current)                                                     \

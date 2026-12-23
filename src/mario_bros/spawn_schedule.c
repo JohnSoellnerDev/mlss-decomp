@@ -26,7 +26,7 @@ void mb_spawn_init(const struct MbSpawnList *spawns)
     else
     {
         field->freezieOut = 1;
-        field->frozenFloors = 0x1F;
+        field->frozenFloors = ALL_FLOORS_FROZEN;
     }
 }
 
