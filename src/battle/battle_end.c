@@ -85,43 +85,43 @@ void battle_end_save_bros(struct TaskNode *owner)
  * doubles the coins or the EXP (the latter only when nobody was hurt). */
 void battle_end_count_rewards(struct TaskNode *owner)
 {
-    struct ActorPart *figure;
+    struct ActorPart *bro;
     struct ActorPart *enemy;
     const struct PartTemplate *template;
-    u32 kind1 = 0;
-    u32 kind2 = 0;
-    u32 item1 = 0;
-    u32 item2 = 0;
-    s32 tens;
+    u32 marioTrousers = 0;
+    u32 luigiTrousers = 0;
+    u32 marioAccessory = 0;
+    u32 luigiAccessory = 0;
+    s32 grabbers;
     s32 bonus;
     s32 sure;
     s32 count;
-    u8 extra;
+    u8 mushrooms;
     s32 i;
 
-    figure = gWorld->heroes[1];
-    if (figure != NULL && figure->body.mode.side == SIDE_HERO)
+    bro = gWorld->heroes[1];
+    if (bro != NULL && bro->body.mode.side == SIDE_HERO)
     {
-        figure->status = 0;
-        kind2 = figure->gearEffect[1];
-        item2 = figure->gearEffect[2];
+        bro->status = 0;
+        luigiTrousers = bro->gearEffect[1];
+        luigiAccessory = bro->gearEffect[2];
     }
-    figure = gWorld->heroes[0];
-    if (figure != NULL && figure->body.mode.side == SIDE_HERO)
+    bro = gWorld->heroes[0];
+    if (bro != NULL && bro->body.mode.side == SIDE_HERO)
     {
-        figure->status = 0;
-        kind1 = figure->gearEffect[1];
-        item1 = figure->gearEffect[2];
+        bro->status = 0;
+        marioTrousers = bro->gearEffect[1];
+        marioAccessory = bro->gearEffect[2];
     }
     gWorld->status.count = 0;
 
-    tens = 0;
-    if (kind1 == GEAR_EFFECT_ITEM_GRAB)
-        tens++;
-    if (kind2 == GEAR_EFFECT_ITEM_GRAB)
-        tens++;
-    bonus = tens * 12;
-    sure = (item1 == GEAR_EFFECT_RARE_ITEMS) | (item2 == GEAR_EFFECT_RARE_ITEMS);
+    grabbers = 0;
+    if (marioTrousers == GEAR_EFFECT_ITEM_GRAB)
+        grabbers++;
+    if (luigiTrousers == GEAR_EFFECT_ITEM_GRAB)
+        grabbers++;
+    bonus = grabbers * 12;
+    sure = (marioAccessory == GEAR_EFFECT_RARE_ITEMS) | (luigiAccessory == GEAR_EFFECT_RARE_ITEMS);
 
     for (i = 0; i < gWorld->beatenKinds; i++)
     {
@@ -142,9 +142,9 @@ void battle_end_count_rewards(struct TaskNode *owner)
         }
     }
 
-    extra = kind1 == GEAR_EFFECT_WIN_MUSHROOM;
-    count = extra;
-    if (kind2 == GEAR_EFFECT_WIN_MUSHROOM)
+    mushrooms = marioTrousers == GEAR_EFFECT_WIN_MUSHROOM;
+    count = mushrooms;
+    if (luigiTrousers == GEAR_EFFECT_WIN_MUSHROOM)
         count++;
     for (; count != 0; count--)
         reward_add_mushrooms();
@@ -152,9 +152,10 @@ void battle_end_count_rewards(struct TaskNode *owner)
     for (i = 0; i < gWorld->status.count; i++)
         party_give(gWorkBuf->rewards[i] >> 7, gWorkBuf->rewards[i] & 0x7F, gWorkBuf->rewardCounts[i]);
 
-    if (item1 == GEAR_EFFECT_DOUBLE_COINS || item2 == GEAR_EFFECT_DOUBLE_COINS)
+    if (marioAccessory == GEAR_EFFECT_DOUBLE_COINS || luigiAccessory == GEAR_EFFECT_DOUBLE_COINS)
         gWorld->coinGain *= 2;
-    if (!gWorld->hitFlags.heroHurt && (item1 == GEAR_EFFECT_DOUBLE_EXP || item2 == GEAR_EFFECT_DOUBLE_EXP))
+    if (!gWorld->hitFlags.heroHurt &&
+        (marioAccessory == GEAR_EFFECT_DOUBLE_EXP || luigiAccessory == GEAR_EFFECT_DOUBLE_EXP))
         gWorld->expGain *= 2;
     owner->fn = result_screen_load;
 }

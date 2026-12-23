@@ -277,9 +277,9 @@ s32 contact_face(struct Actor *obj, struct Actor *other)
     s32 otherHi;
     s32 gap;
     s32 approach;
-    s32 gap2;
-    s32 approach2;
-    s32 face2;
+    s32 newGap;
+    s32 newApproach;
+    s32 newFace;
 
     if (obj->sprite->oam.flipX)
     {
@@ -321,51 +321,51 @@ s32 contact_face(struct Actor *obj, struct Actor *other)
         return 0;
 
     /* y */
-    gap2 = (other->baseY + (otherBox[4] << 8)) - (obj->baseY + (selfBox[5] << 8));
-    approach2 = (other->baseY - obj->baseY) - (other->posY - obj->posY);
-    if (gap2 >= 0)
+    newGap = (other->baseY + (otherBox[4] << 8)) - (obj->baseY + (selfBox[5] << 8));
+    newApproach = (other->baseY - obj->baseY) - (other->posY - obj->posY);
+    if (newGap >= 0)
     {
-        face2 = 5;
+        newFace = 5;
     }
     else
     {
-        gap2 = (obj->baseY + (selfBox[4] << 8)) - (other->baseY + (otherBox[5] << 8));
-        approach2 = -approach2;
-        face2 = 0;
-        if (gap2 >= 0)
-            face2 = 6;
+        newGap = (obj->baseY + (selfBox[4] << 8)) - (other->baseY + (otherBox[5] << 8));
+        newApproach = -newApproach;
+        newFace = 0;
+        if (newGap >= 0)
+            newFace = 6;
     }
-    if (face2 != 0 && gap2 > approach2)
+    if (newFace != 0 && newGap > newApproach)
         return 0;
-    if (face == 0 && face2 == 0)
+    if (face == 0 && newFace == 0)
     {
         approach = 0;
     }
-    else if (gap * approach2 <= gap2 * approach)
+    else if (gap * newApproach <= newGap * approach)
     {
-        gap = gap2;
-        approach = approach2;
-        face = face2;
+        gap = newGap;
+        approach = newApproach;
+        face = newFace;
     }
 
     /* height */
-    gap2 = (other->baseZ + (otherBox[2] << 8)) - (obj->baseZ + (selfBox[3] << 8));
-    approach2 = (other->baseZ - obj->baseZ) - (other->posZ - obj->posZ);
-    if (gap2 >= 0)
+    newGap = (other->baseZ + (otherBox[2] << 8)) - (obj->baseZ + (selfBox[3] << 8));
+    newApproach = (other->baseZ - obj->baseZ) - (other->posZ - obj->posZ);
+    if (newGap >= 0)
     {
-        face2 = 3;
+        newFace = 3;
     }
     else
     {
-        gap2 = (obj->baseZ + (selfBox[2] << 8)) - (other->baseZ + (otherBox[3] << 8));
-        approach2 = -approach2;
-        face2 = 0;
-        if (gap2 >= 0)
-            face2 = 4;
+        newGap = (obj->baseZ + (selfBox[2] << 8)) - (other->baseZ + (otherBox[3] << 8));
+        newApproach = -newApproach;
+        newFace = 0;
+        if (newGap >= 0)
+            newFace = 4;
     }
-    if (face2 != 0 && gap2 > approach2)
+    if (newFace != 0 && newGap > newApproach)
         return 0;
-    if (gap * approach2 <= gap2 * approach)
-        face = face2;
+    if (gap * newApproach <= newGap * approach)
+        face = newFace;
     return face;
 }

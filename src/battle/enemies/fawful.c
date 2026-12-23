@@ -920,14 +920,14 @@ void fawful_ring_charge(struct Actor *obj)
 
 void fawful_beams_end(struct Actor *obj)
 {
-    struct Actor *child1 = obj->child;
-    struct Actor *child2 = child1->child;
-    struct Actor *child3 = child2->child;
+    struct Actor *first = obj->child;
+    struct Actor *second = first->child;
+    struct Actor *third = second->child;
 
-    actor_release(child3->child);
-    actor_release(child3);
-    actor_release(child2);
-    actor_release(child1);
+    actor_release(third->child);
+    actor_release(third);
+    actor_release(second);
+    actor_release(first);
     sound_stop_song(SE_ENEMY_BEAM);
     obj->state = NULL;
 }

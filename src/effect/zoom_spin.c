@@ -19,7 +19,8 @@ struct OamHalf
     u16 v;
 } __attribute__((packed, aligned(2)));
 
-struct OamAttrs
+/* An entry of the OAM buffer. The affine matrices lie in the last halfwords of four entries each. */
+struct OamEntry
 {
     u16 attr0;
     struct OamHalf attr1;
@@ -207,13 +208,13 @@ void zoom_spin_task(struct TaskNode *task)
     s32 t;
     s32 line;
     u32 vofs;
-    struct OamAttrs *oamBase;
-    struct OamAttrs *oam;
+    struct OamEntry *oamBase;
+    struct OamEntry *oam;
     u32 a0;
     u16 size;
     s32 half;
     u16 mode;
-    struct OamAttrs *mat;
+    struct OamEntry *mat;
 
     gWorld->displayFlags.lineBuffer ^= 1;
     flags = task->index;
@@ -252,7 +253,7 @@ void zoom_spin_task(struct TaskNode *task)
         t = ((line - rows) * step2) / 0x100 - rows;
         SCROLL_LINE(flags2);
     }
-    oamBase = (struct OamAttrs *)gSys.oam[gSys.oamBank];
+    oamBase = (struct OamEntry *)gSys.oam[gSys.oamBank];
     oam = oamBase;
     if (speed > 0)
         ZOOM_SPRITES(step2, ((cosv + 0x100) * 0x50) / 0x100, sinv)

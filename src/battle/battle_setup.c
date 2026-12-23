@@ -923,8 +923,7 @@ void world_slot_cmd_nop(void)
 /* Loads the effects and sprites of the actor's attack, whose list starts after its first word. */
 void load_attack_sprites(struct Actor *obj)
 {
-    u16 *base = *((u16 **)obj->attack);
-    u16 *cursor = base + 1;
+    const u16 *cursor = obj->attack->codes + 1;
     u16 item;
 
     if (cursor == NULL)
@@ -936,7 +935,7 @@ void load_attack_sprites(struct Actor *obj)
 /* The same for a list without that word. */
 void load_actor_sprites(struct Actor *obj)
 {
-    u16 *cursor = *((u16 **)obj->attack);
+    const u16 *cursor = obj->attack->codes;
     u16 id;
 
     if (cursor == NULL)
