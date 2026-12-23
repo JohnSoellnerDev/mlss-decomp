@@ -150,7 +150,7 @@ void mb_battle_result_hold(void)
     }
 }
 
-/* The face of a player beside y; the others move faster than the player of this console. */
+/* The face of a player beside y; the others move faster than the player of this console. Nothing calls it. */
 void mb_battle_draw_icon_step(struct MbBattleResult *result, s32 y, u8 player, u8 animated)
 {
     u8 image = 2;
