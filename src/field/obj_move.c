@@ -148,7 +148,6 @@ static inline u32 round_to_pixel(u32 pos)
 }
 
 #define AXIS_ONE 0x100
-#define FULL_TURN 0x10000
 
 /* Starts a move on an arc of `angle` (a heading) around the pixel (pivotX, pivotY, pivotZ) or, if pivotEntry
  * is not negative, around that object. The arc goes around the axis (24.8, of length 1); `scale` flattens it

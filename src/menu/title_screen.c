@@ -538,8 +538,8 @@ void title_update(struct TitleScreen *title)
                     title->parts[1] = -1;
                     break;
                 }
-                title->affSrc.sx = DIV(0x10000, title->zooms[0].scaleX);
-                title->affSrc.sy = DIV(0x10000, title->zooms[0].scaleY);
+                title->affSrc.sx = DIV(FIXED(1) * 256, title->zooms[0].scaleX);
+                title->affSrc.sy = DIV(FIXED(1) * 256, title->zooms[0].scaleY);
                 title->affSrc.scrY = TO_PIXELS(title->zooms[0].y);
                 bg_affine_set(&title->affSrc, &title->affDst, 1);
                 REG_BUF_BG2PA = title->affDst.pa;

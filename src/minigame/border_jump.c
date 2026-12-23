@@ -1417,7 +1417,7 @@ void border_draw_task_step(struct MiniDrawTask *drawTask)
 void border_jump_face(struct BorderJump *game, struct MiniObj *obj, s32 x, s32 z)
 {
     u32 angle = arc_tan2((obj->pos.x - x) >> 8, (obj->pos.z - z) >> 8);
-    u32 sector = (angle + 0x1000) >> 13;
+    u32 sector = (angle + FULL_TURN / 16) >> 13;
 
     obj->frame = gBorderSectorFrames[sector];
 }

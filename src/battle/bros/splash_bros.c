@@ -500,7 +500,7 @@ void splash_bros_pair_dive(struct Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
     pathEnd = PATH_END;
-    pressStart = 0x4000;
+    pressStart = PATH_END;
     path_accel_step(mario);
     gWorld->brosFlags.bothReturn = 1;
     perFrame = mario->motionStart;
@@ -655,7 +655,7 @@ void splash_adv_land_on_luigi(struct Actor *self)
     }
 
     perFrame = mario->motionStart;
-    slowStart = -(perFrame << 3) + 0x4000;
+    slowStart = -(perFrame << 3) + PATH_END;
     goOnFrom = PATH_END - perFrame * 6;
     pressStart = goOnFrom;
     pressEnd = perFrame * 4 + PATH_END;

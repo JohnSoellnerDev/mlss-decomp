@@ -542,10 +542,10 @@ s32 hammer_contact_check(struct Actor *obj, struct Actor *partner, s32 face)
     /* degrees (8.8) to a 16-bit binary angle */
     facing = DIV((-partner->work.swing.angle) << 8, 360) & 0xFFFF;
     if (partner->part->body.sprite->oam.flipX)
-        angle = (angle + 0x8000) & 0xFFFF;
+        angle = (angle + FULL_TURN / 2) & 0xFFFF;
     if (angle < facing)
         angle += 0xFFFF;
-    if (angle - facing > 0x8000)
+    if (angle - facing > FULL_TURN / 2)
         return CONTACT_IGNORED;
     play_sound(SE_HAMMER_HIT, -1);
     if (partner->part->id == PART_ID_MARIO)
@@ -1018,7 +1018,7 @@ void actor_set_glide_speed(struct Actor *obj, s32 speed)
 /* Speed of a glide that takes `divisor` frames. */
 void actor_set_glide_frames(struct Actor *obj, s32 divisor)
 {
-    obj->motionSpeed = DIV(0x4000, divisor);
+    obj->motionSpeed = DIV(PATH_END, divisor);
 }
 
 /* One frame of a fall: returns 1 once it has landed on `ground`. */
@@ -1033,20 +1033,20 @@ bool actor_fall_step(struct Actor *obj)
     return true;
 }
 
-/* Height on a jump's curve at `fraction` (0x4000: the end) of the way. span and offset are the square roots
+/* Height on a jump's curve at `fraction` (PATH_END: the end) of the way. span and offset are the square roots
  * of the fall and rise around its top; a negative offset turns the curve upside down. */
 s32 parabola_height(s32 fraction, s32 span, s32 offset, s32 baseHeight)
 {
     if (offset < 0)
     {
-        s32 rest = span * (0x4000 - fraction) / 0x4000 - offset;
+        s32 rest = span * (PATH_END - fraction) / PATH_END - offset;
         s32 top = span - offset;
 
         return baseHeight - offset * offset / 256 - top * top / 256 + rest * rest / 256;
     }
     else
     {
-        s32 rest = span * fraction / 0x4000 - offset;
+        s32 rest = span * fraction / PATH_END - offset;
 
         return baseHeight - rest * rest / 256;
     }
@@ -1247,13 +1247,15 @@ bool path_step(struct Actor *obj)
 
     obj->timer = obj->progress;
     obj->progress = progress;
-    if (progress <= 0x3FFF && obj->motionStart != 0)
+    if (progress < PATH_END && obj->motionStart != 0)
     {
-        obj->posX = (PATH_TO(obj->targetX) * progress + PATH_FROM(obj->targetX) * (0x4000 - progress)) / 0x40;
-        obj->posY = (PATH_TO(obj->targetY) * progress + PATH_FROM(obj->targetY) * (0x4000 - progress)) / 0x40;
+        obj->posX =
+            (PATH_TO(obj->targetX) * progress + PATH_FROM(obj->targetX) * (PATH_END - progress)) / 0x40;
+        obj->posY =
+            (PATH_TO(obj->targetY) * progress + PATH_FROM(obj->targetY) * (PATH_END - progress)) / 0x40;
         if (obj->arcBend == 0)
             height =
-                (PATH_TO(obj->targetZ) * progress + PATH_FROM(obj->targetZ) * (0x4000 - progress)) / 0x40;
+                (PATH_TO(obj->targetZ) * progress + PATH_FROM(obj->targetZ) * (PATH_END - progress)) / 0x40;
         else
             height = parabola_height(progress, obj->dhStep, obj->arcBend, PIXELS(obj->arcHeight));
         obj->posZ = height;
@@ -1273,10 +1275,12 @@ u32 path_jump_step(struct Actor *obj)
 
     obj->timer = obj->progress;
     obj->progress = progress;
-    if (progress <= 0x3FFF)
+    if (progress < PATH_END)
     {
-        obj->posX = (PATH_TO(obj->targetX) * progress + PATH_FROM(obj->targetX) * (0x4000 - progress)) / 0x40;
-        obj->posY = (PATH_TO(obj->targetY) * progress + PATH_FROM(obj->targetY) * (0x4000 - progress)) / 0x40;
+        obj->posX =
+            (PATH_TO(obj->targetX) * progress + PATH_FROM(obj->targetX) * (PATH_END - progress)) / 0x40;
+        obj->posY =
+            (PATH_TO(obj->targetY) * progress + PATH_FROM(obj->targetY) * (PATH_END - progress)) / 0x40;
         obj->posZ = parabola_height(progress, obj->dhStep, obj->arcBend, PIXELS(obj->arcHeight));
         return 1;
     }
@@ -1303,7 +1307,7 @@ u32 path_accel_step(struct Actor *obj)
 
     obj->timer = obj->progress;
     obj->progress = p;
-    if (p <= 0x3FFF && obj->motionStart != 0)
+    if (p < PATH_END && obj->motionStart != 0)
     {
         s32 quadWeight = obj->arcBend;
         s32 linWeight = obj->dhStep;
@@ -1312,9 +1316,9 @@ u32 path_accel_step(struct Actor *obj)
         s32 dy = PATH_TO(obj->targetY) - PATH_FROM(obj->targetY);
         s32 dh = PATH_TO(obj->targetZ) - PATH_FROM(obj->targetZ);
 
-        obj->posX = PIXELS(PATH_FROM(obj->targetX)) + (dx * dist) / 0x4000;
-        obj->posY = PIXELS(PATH_FROM(obj->targetY)) + (dy * dist) / 0x4000;
-        obj->posZ = PIXELS(PATH_FROM(obj->targetZ)) + (dh * dist) / 0x4000;
+        obj->posX = PIXELS(PATH_FROM(obj->targetX)) + (dx * dist) / PATH_END;
+        obj->posY = PIXELS(PATH_FROM(obj->targetY)) + (dy * dist) / PATH_END;
+        obj->posZ = PIXELS(PATH_FROM(obj->targetZ)) + (dh * dist) / PATH_END;
         return 1;
     }
     obj->posX = PIXELS(PATH_ENDS(obj->targetX)->to);
@@ -1355,9 +1359,9 @@ void path_set_speed(struct Actor *obj, u32 speed)
     if (distance != 0)
         rate = DIV((speed << 6) + distance / 2, distance);
     else
-        rate = 0x4000;
-    if (rate > 0x4000)
-        rate = 0x4000;
+        rate = PATH_END;
+    if (rate > PATH_END)
+        rate = PATH_END;
     obj->motionStart = rate;
     obj->flags.absTarget = 0;
 }
@@ -1393,7 +1397,7 @@ void path_set_jump_speed(struct Actor *obj, u32 value)
     PATH_LENGTH(dy, obj->targetY);
     sum = DIV(((outA * (step - th->from)) / 64) * outA, outB * (outB / 64));
     root = SQRT(dx * dx + dy * dy + sum * sum);
-    obj->motionStart = root != 0 ? DIV((value << 6) + root / 2, root) : 0x4000;
+    obj->motionStart = root != 0 ? DIV((value << 6) + root / 2, root) : PATH_END;
     obj->flags.absTarget = 0;
     obj->dhStep = outA;
     obj->arcBend = outB;
@@ -1418,7 +1422,7 @@ void path_set_accel(struct Actor *obj, u32 startSpeed, u32 accel)
         if (gain != 0)
             step = DIV((accel << 14) + gain / 2, gain);
         else
-            step = 0x4000;
+            step = PATH_END;
     }
     else
     {
@@ -1426,7 +1430,7 @@ void path_set_accel(struct Actor *obj, u32 startSpeed, u32 accel)
         if (dist != 0)
             step = DIV((startSpeed << 6) + dist / 2, dist);
         else
-            step = 0x4000;
+            step = PATH_END;
     }
     if (step > 0x600)
         step = 0x600;
@@ -1441,7 +1445,7 @@ void path_set_frames(struct Actor *obj, s32 value)
     {
         obj->progress = 0;
         obj->motionSpeed = FIXED(1);
-        obj->motionStart = DIV(value / 2 + 0x4000, value);
+        obj->motionStart = DIV(value / 2 + PATH_END, value);
     }
 }
 
@@ -1449,7 +1453,7 @@ void path_set_frames(struct Actor *obj, s32 value)
 bool path_advance(struct Actor *obj)
 {
     obj->progress += obj->motionStart * obj->motionSpeed / 256;
-    if (obj->progress <= 0x3FFF)
+    if (obj->progress < PATH_END)
         return true;
     return false;
 }
@@ -1480,7 +1484,7 @@ u32 path_advance_flagged(struct Actor *obj)
 
     obj->timer = obj->progress;
     obj->progress = next;
-    if (next <= 0x3FFF)
+    if (next < PATH_END)
         return 1;
     obj->flags.absTarget = 1;
     return 0;

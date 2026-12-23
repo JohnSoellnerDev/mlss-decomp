@@ -87,8 +87,8 @@ static inline u32 step_in_window(struct Actor *a, s32 lo, s32 hi)
         lo = 0;
     if (hi < 0)
         hi = 0;
-    if (lo > 0x4000)
-        lo = 0x4000;
+    if (lo > PATH_END)
+        lo = PATH_END;
     if (hi > 0x7FFF)
         hi = 0x7FFF;
     if (hi < lo)

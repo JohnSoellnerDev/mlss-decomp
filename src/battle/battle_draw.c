@@ -601,8 +601,8 @@ void menu_palette_give_back(void)
             MEM_COPY(OBJ_PALETTE(13), OBJ_PALETTE(i), PALETTE_SIZE);
             gSys.objPalDirty |= 1 << i;
             for (obj = gModelCtx->first; obj != NULL; obj = obj->next)
-                if (!obj->flags.hidden && (obj->palMask & 0x2000))
-                    obj->palMask = (obj->palMask & 0xDFFF) | (1 << i);
+                if (!obj->flags.hidden && (obj->palMask & (1 << 13)))
+                    obj->palMask = (obj->palMask & ~(1 << 13)) | (1 << i);
             for (i = 0; i < 8; i++)
             {
                 if (gWorld->fader->slots[i].rows.row == 13 && gWorld->fader->slots[i].kind.state != 0)
@@ -614,7 +614,7 @@ void menu_palette_give_back(void)
         }
         gModelCtx->palSlots[13] = gModelCtx->palSlots[12];
         MEM_COPY(gWorkBuf->savedPalettes[13], OBJ_PALETTE(13), PALETTE_SIZE);
-        gSys.objPalDirty |= 0x2000;
+        gSys.objPalDirty |= 1 << 13;
     }
 }
 

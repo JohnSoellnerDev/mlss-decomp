@@ -746,7 +746,7 @@ static inline void set_affine_height(s32 slot, s32 height)
     affine->pa = FIXED(1);
     affine->pb = 0;
     affine->pc = 0;
-    affine->pd = DIV(0x10000, height);
+    affine->pd = DIV(FIXED(1) * 256, height);
 }
 
 /* One number rolls over to the next, as on a drum: the old one turns away while the new one turns in (`angle`
@@ -895,7 +895,7 @@ void draw_battle_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 alignRig
     }
     oam = gSys.oamCur;
     slot = gWorld->affine.affineNext--;
-    invScale = DIV(0x10000, scale);
+    invScale = DIV(FIXED(1) * 256, scale);
     affine = OAM_AFFINE(slot);
     affine->pa = invScale;
     affine->pb = 0;

@@ -270,7 +270,7 @@ struct TaskNode *heal_popup_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
     struct TaskNode *task;
 
     MEM_COPY(battle_picture_palette(13), OBJ_PALETTE(14), PALETTE_SIZE);
-    gSys.objPalDirty |= 0x4000;
+    gSys.objPalDirty |= 1 << 14;
     pworld = &gWorld;
     task = new_draw_task(*pworld, heal_popup_wait);
     node = new_popup(pworld);
@@ -326,7 +326,7 @@ void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 rightAlign)
     }
     oam = gSys.oamCur;
     affineSlot = gWorld->affine.affineNext--;
-    invScale = DIV(0x10000, scale);
+    invScale = DIV(FIXED(1) * 256, scale);
     params = OAM_AFFINE(affineSlot);
     params->pa = invScale;
     params->pb = 0;
@@ -539,13 +539,13 @@ void raster_irq_vcount(void)
             number_popup(value, x, y, z, 0, POPUP_PAL_NUMBER, shown);        \
         break;                                                               \
     case 4:                                                                  \
-        gWorld->usedPalettes |= 0x4000;                                      \
+        gWorld->usedPalettes |= 1 << 14;                                     \
         if ((side)->id < 0)                                                  \
             number_popup(value, x, y, z, 1, POPUP_PAL_SPECIAL, shown);       \
         else                                                                 \
             number_popup(value, x, y, z, 0, POPUP_PAL_SPECIAL, shown);       \
         MEM_COPY(battle_picture_palette(17), OBJ_PALETTE(14), PALETTE_SIZE); \
-        gSys.objPalDirty |= 0x4000;                                          \
+        gSys.objPalDirty |= 1 << 14;                                         \
         break;                                                               \
     case 3:                                                                  \
         if ((side)->id < 0)                                                  \
@@ -959,23 +959,24 @@ void contact_list_update(void)
     }
 }
 
-/* Draws the front and the back face of a box with one stretched sprite of objW x objH pixels each */
-#define DRAW_BOX(objW, objH, widthScale, attr0, attr1)  \
-    struct OamAffineParams *affine = OAM_AFFINE(slot);  \
-    affine->pa = DIV(widthScale, w);                    \
-    affine->pb = 0;                                     \
-    affine->pc = 0;                                     \
-    affine->pd = DIV(0x2000, h);                        \
-    x = OAM_X(x - (objW - w) / 2);                      \
-    y = OAM_Y(y - (objH - h) / 2);                      \
-    oam[0] = y | attr0;                                 \
-    oam[1] = OAM_MATRIX(slot) | x | attr1;              \
-    oam[2] = OAM_PALETTE(11) | OAM_PRIORITY(2) | 0x3B0; \
-    y = OAM_Y(y - depthY);                              \
-    oam[4] = y | attr0;                                 \
-    oam[5] = OAM_MATRIX(slot) | x | attr1;              \
-    slot--;                                             \
-    oam[6] = OAM_PALETTE(12) | OAM_PRIORITY(2) | 0x3B0;
+/* Draws the front and the back face of a box, each with one sprite of `width` x 32 pixels that is stretched
+ * within an area of areaW x areaH pixels */
+#define DRAW_BOX(areaW, areaH, width, shape, size)         \
+    struct OamAffineParams *affine = OAM_AFFINE(slot);     \
+    affine->pa = DIV(PIXELS(width), w);                    \
+    affine->pb = 0;                                        \
+    affine->pc = 0;                                        \
+    affine->pd = DIV(PIXELS(32), h);                       \
+    x = OAM_X(x - (areaW - w) / 2);                        \
+    y = OAM_Y(y - (areaH - h) / 2);                        \
+    oam[0] = y | (shape);                                  \
+    oam[1] = OAM_MATRIX(slot) | x | OAM_SIZE(size);        \
+    oam[2] = OAM_PALETTE(11) | OAM_PRIORITY(2) | BOX_TILE; \
+    y = OAM_Y(y - depthY);                                 \
+    oam[4] = y | (shape);                                  \
+    oam[5] = OAM_MATRIX(slot) | x | OAM_SIZE(size);        \
+    slot--;                                                \
+    oam[6] = OAM_PALETTE(12) | OAM_PRIORITY(2) | BOX_TILE;
 
 /* Draws the front and the back of the actor's box, for looking at the boxes. slot is the first free
  * affine slot; returns the next one. */
@@ -1001,19 +1002,19 @@ s32 draw_actor_box(struct Actor *obj, s32 slot)
     battle_map_world_to_screen(gWorld->battleMap, &x, &y, &z, 0);
     if (w <= 8 && h <= 32)
     {
-        DRAW_BOX(8, 32, 0x800, 0x8500, 0x4000)
+        DRAW_BOX(8, 32, 8, OAM_TALL | OAM_BLEND | OAM_AFFINE_ON, 1)
     }
     else if (w <= 16)
     {
-        DRAW_BOX(16, 64, 0x800, 0x8700, 0x4000)
+        DRAW_BOX(16, 64, 8, OAM_TALL | OAM_BLEND | OAM_AFFINE_DOUBLE, 1)
     }
     else if (w <= 32)
     {
-        DRAW_BOX(32, 64, 0x1000, 0x8700, 0x8000)
+        DRAW_BOX(32, 64, 16, OAM_TALL | OAM_BLEND | OAM_AFFINE_DOUBLE, 2)
     }
     else if (w <= 64)
     {
-        DRAW_BOX(64, 64, 0x2000, 0x700, 0x8000)
+        DRAW_BOX(64, 64, 32, OAM_BLEND | OAM_AFFINE_DOUBLE, 2)
     }
     else
     {

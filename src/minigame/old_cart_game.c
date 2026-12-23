@@ -577,7 +577,7 @@ s32 old_cart_game_update_objects(struct OldCartGame *game)
             if (old_cart_obj_overlap(obj, game->mario))
             {
                 play_sound(SOUND_OLD_CART_BATTERY, -1);
-                old_cart_light_grow_to(game->light, 0x10000);
+                old_cart_light_grow_to(game->light, FIXED(1) * 256);
                 REMOVE_OBJ(i);
             }
             else

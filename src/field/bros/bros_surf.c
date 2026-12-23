@@ -340,8 +340,8 @@ void bros_step_surf(struct Room *room)
                         room->turned = 0;
                     }
                 }
-                room->front->speedX = room->front->moveSpeed * gSineTable[room->front->heading] / 0x4000;
-                room->front->speedY = -room->front->moveSpeed * gCosineTable[room->front->heading] / 0x4000;
+                room->front->speedX = room->front->moveSpeed * gSineTable[room->front->heading] / SINE_ONE;
+                room->front->speedY = -room->front->moveSpeed * gCosineTable[room->front->heading] / SINE_ONE;
                 bro_step_motion(room->front, room->entries);
                 switch (room->back->action)
                 {
@@ -431,9 +431,10 @@ void bros_step_surf(struct Room *room)
                     room->front->moveSpeed -= 8;
                     if (room->front->moveSpeed <= 7)
                         room->front->moveSpeed = 8;
-                    room->front->speedX = room->front->moveSpeed * gSineTable[room->front->heading] / 0x4000;
+                    room->front->speedX =
+                        room->front->moveSpeed * gSineTable[room->front->heading] / SINE_ONE;
                     room->front->speedY =
-                        -room->front->moveSpeed * gCosineTable[room->front->heading] / 0x4000;
+                        -room->front->moveSpeed * gCosineTable[room->front->heading] / SINE_ONE;
                 }
                 room->timer += room->front->moveSpeed;
                 bro_step_motion(room->front, room->entries);
@@ -444,8 +445,8 @@ void bros_step_surf(struct Room *room)
                     room->front->state = OBJ_STATE_TURN_WALK;
                     bro_set_sprite(room->back, BRO_SPRITE_MARIO);
                     obj_start_straight_move(room->back, MOVE_BY_FRAMES, 1,
-                                            -(gSineTable[room->front->heading] * 24) / 0x4000,
-                                            gCosineTable[room->front->heading] * 24 / 0x4000, 0, 25);
+                                            -(gSineTable[room->front->heading] * 24) / SINE_ONE,
+                                            gCosineTable[room->front->heading] * 24 / SINE_ONE, 0, 25);
                     obj_start_jump(room->back, 1, 0x20);
                     BROS_SET_ACTION(room, BRO_SURF_OFF_UP);
                     OBJ_CALL(room->back, syncFacing, 1);
@@ -513,8 +514,8 @@ void bros_step_surf(struct Room *room)
                     u8 heading = DIR8_HEADING(room->front->dir ^ 4);
                     s32 distance = room->followDistance;
 
-                    x += gSineTable[heading] * distance / 0x4000;
-                    y -= gCosineTable[heading] * distance / 0x4000;
+                    x += gSineTable[heading] * distance / SINE_ONE;
+                    y -= gCosineTable[heading] * distance / SINE_ONE;
                     obj_start_straight_move(room->back, MOVE_BY_SPEED, 0, TO_PIXELS(x), TO_PIXELS(y), 0,
                                             room->back->moveSpeed);
                 }
@@ -613,9 +614,9 @@ void bros_step_surf(struct Room *room)
                             room->timer = 0;
                             room->front->heading = DIR8_HEADING(room->front->dir);
                             room->front->speedX =
-                                gSineTable[room->front->heading] * SURF_ASHORE_SPEED / 0x4000;
+                                gSineTable[room->front->heading] * SURF_ASHORE_SPEED / SINE_ONE;
                             room->front->speedY =
-                                -(gCosineTable[room->front->heading] * SURF_ASHORE_SPEED) / 0x4000;
+                                -(gCosineTable[room->front->heading] * SURF_ASHORE_SPEED) / SINE_ONE;
                             room->front->walkSpeed = room->front->moveSpeed = SURF_ASHORE_SPEED;
                             BROS_SET_ACTION(room, BRO_SURF_ASHORE);
                             OBJ_CALL(room->back, syncFacing, 1);

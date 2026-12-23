@@ -946,7 +946,7 @@ void light_shape_start(u16 color)
         for (i = 0; i < 8; i++)
             *p-- = 0xEEEEEEEE;
         BG_PALETTE(14)[14] = color;
-        gSys.bgPalDirty |= 0x4000;
+        gSys.bgPalDirty |= 1 << 14;
         gWorld->displayFlags.lineBuffer = 0;
     }
 }

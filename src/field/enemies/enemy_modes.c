@@ -635,8 +635,8 @@ void sworm_pick_spot(struct FieldObj *enemy, struct FieldObj *center)
     number = (u8)(sector * 32 - 64 + center->heading + RANDOM(0x20) - 16);
     radiusX = params->orbit.radii[RANDOM(4)] << 4;
     radiusY = radiusX;
-    ai->vecX = TO_PIXELS(center->posX) + (gCosineTable[number & 0xFF] * radiusX) / 0x4000;
-    ai->vecY = TO_PIXELS(center->posY) + (gSineTable[number & 0xFF] * radiusY) / 0x4000;
+    ai->vecX = TO_PIXELS(center->posX) + (gCosineTable[number & 0xFF] * radiusX) / SINE_ONE;
+    ai->vecY = TO_PIXELS(center->posY) + (gSineTable[number & 0xFF] * radiusY) / SINE_ONE;
     ai->floorHeight = TO_PIXELS(enemy->posZ);
     mood = ai->index = RANDOM(4);
     sprite = enemy->sprite;

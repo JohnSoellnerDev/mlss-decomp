@@ -246,7 +246,7 @@ void wiggler_wave_draw_task(struct LayerTileTask *task)
     else
     {
         MEM_COPY(gWorkBuf->savedPalettes[15], OBJ_PALETTE(15), PALETTE_SIZE);
-        gSys.objPalDirty |= 0x8000;
+        gSys.objPalDirty |= 1 << 15;
         gModelCtx->palSlots[15] = gModelCtx->palSlots[14];
         gModelCtx->palSlots[14] = gModelCtx->palSlots[13];
         for (i = 0; i < 15; i++)

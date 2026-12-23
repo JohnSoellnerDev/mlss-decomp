@@ -108,7 +108,7 @@ void mario_jump_fly(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     target = self->target;
-    pressStart = 0x4000;
+    pressStart = PATH_END;
     pathEnd = PATH_END;
     path_step(mario);
     perFrame = mario->motionStart;
@@ -437,8 +437,8 @@ void luigi_jump_fly(struct Actor *self)
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    pressStart = 0x4000;
-    pathEnd = 0x4000;
+    pressStart = PATH_END;
+    pathEnd = PATH_END;
     path_step(luigi);
     perFrame = luigi->motionStart;
     pressStart -= perFrame * 8;

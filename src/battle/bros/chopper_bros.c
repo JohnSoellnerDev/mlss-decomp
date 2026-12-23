@@ -1091,7 +1091,7 @@ void chopper_adv_sink(struct Actor *self)
     s32 newZ;
 
     path_advance_flagged(mario);
-    remain = 0x4000 - mario->progress;
+    remain = PATH_END - mario->progress;
     if (remain >= 0 && mario->posZ != 0)
         newZ = DIV(mario->posZ * remain, remain + mario->motionStart);
     else
@@ -1119,7 +1119,7 @@ void chopper_adv_pick_delay(struct Actor *self)
         PICK_NEXT_WINDOW(mario, marioPart->body.dy, 4, gChopperDelayFirst, gChopperDelayRange);
         if (ACTOR_ACTIVE(mario))
         {
-            mario->motionStart = mario->dy != 0 ? DIV(PATH_END, mario->dy) : 0x4000;
+            mario->motionStart = mario->dy != 0 ? DIV(PATH_END, mario->dy) : PATH_END;
             mario->progress = 0;
             mario->flags.absTarget = 0;
         }
@@ -1385,8 +1385,8 @@ void chopper_adv_hammer_again(struct Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    pressStart = 0x4000;
-    pressEnd = 0x4000;
+    pressStart = PATH_END;
+    pressEnd = PATH_END;
     path_advance_flagged(mario);
     perFrame = mario->motionStart;
     slowStart = pressStart - perFrame * 12;

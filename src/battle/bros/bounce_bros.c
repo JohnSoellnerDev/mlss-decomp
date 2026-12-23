@@ -230,8 +230,8 @@ void bounce_bros_low_fly(struct Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    pressEnd = 0x4000;
-    pathEnd = 0x4000;
+    pressEnd = PATH_END;
+    pathEnd = PATH_END;
     path_step(luigi);
     perFrame = luigi->motionStart;
     slowStart = pressEnd - perFrame * 10;
@@ -288,8 +288,8 @@ void bounce_bros_good_land(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     s32 z;
     s32 ofsZ;
-    s32 limitA = 0x4000;
-    s32 limitB = 0x4000;
+    s32 limitA = PATH_END;
+    s32 limitB = PATH_END;
 
     path_accel_step(luigi);
     z = TO_PIXELS(luigi->posZ);
@@ -507,7 +507,7 @@ void bounce_bros_joint_fall(struct Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
     pressStart = PATH_END;
-    slowStart = 0x4000;
+    slowStart = PATH_END;
     pressEnd = PATH_END;
     path_accel_step(luigi);
     PUT_AT_ACTOR(mario, luigi);
@@ -525,7 +525,7 @@ void bounce_bros_joint_fall(struct Actor *self)
     gWorld->brosFlags.bothReturn = 1;
 
     perFrame = luigi->motionStart;
-    slowStart = -(perFrame * 10) + 0x4000;
+    slowStart = -(perFrame * 10) + PATH_END;
     pressStart = PATH_END - perFrame * 6;
     pressEnd = perFrame * 6 + PATH_END;
     pathEnd = PATH_END;

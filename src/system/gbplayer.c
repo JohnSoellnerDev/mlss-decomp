@@ -10,6 +10,9 @@
 #include "system/main.h"
 #include "system/task.h"
 
+/* Timer 3 runs for 0x10000 - TIMER_RELOAD ticks of 64 cycles (1/8 s) */
+#define TIMER_RELOAD 0x8000
+
 #define gHandshakeWords ((const u16 *)(gHeapTags + 0x64)) /* "NINTENDO" */
 
 /* The low byte of REG_SIOCNT (32-bit mode) */
@@ -213,7 +216,7 @@ void gbplayer_link_open(void)
         REG_IME = 0;
         REG_SIOCNT = REG_SIOCNT | SIO_START;
         REG_IME = 1;
-        REG_TM3CNT_L = 0x8000;
+        REG_TM3CNT_L = TIMER_RELOAD;
         REG_TM3CNT_H = TIMER_ENABLE | TIMER_IRQ_ENABLE | TIMER_64CLK;
     }
 }
@@ -229,7 +232,7 @@ void gbplayer_link_close(void)
         IRQ_OFF(IRQ_SERIAL);
         REG_IME = 0;
         REG_SIOCNT = SIO_MULTI_MODE;
-        REG_TM3CNT = 0x8000; /* TM3CNT_L (reload) = 0x8000, TM3CNT_H = 0: timer off */
+        REG_TM3CNT = TIMER_RELOAD; /* TM3CNT_L (reload) = TIMER_RELOAD, TM3CNT_H = 0: timer off */
         REG_IME = 1;
     }
 }
@@ -262,7 +265,7 @@ void gbplayer_serial_irq(void)
 
     gGbPlayerLink.rx = REG_SIODATA32;
     REG_TM3CNT_H = 0;
-    REG_TM3CNT_L = 0x8000;
+    REG_TM3CNT_L = TIMER_RELOAD;
     switch (gGbPlayerLink.phase)
     {
     case GBPLAYER_HANDSHAKE:
@@ -532,7 +535,7 @@ void gbplayer_timeout_irq(void)
     REG_SIOCNT &= ~SIO_START;
     REG_IME = 1;
     REG_TM3CNT_H = 0;
-    REG_TM3CNT_L = 0x8000;
+    REG_TM3CNT_L = TIMER_RELOAD;
     gGbPlayerLink.phase = GBPLAYER_TIMED_OUT;
 }
 

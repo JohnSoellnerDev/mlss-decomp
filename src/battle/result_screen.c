@@ -36,7 +36,7 @@
      (row) * 32 + (col))
 
 /* The palettes of the labels: a number that still counts is dim */
-#define LABEL_LIT 0x8000
+#define LABEL_LIT TILEMAP_PALETTE(8)
 #define LABEL_DIM 0x9000
 
 /* The label with a bro's name (0: Mario, 1: Luigi) and "EXP", and the one of the coins */
@@ -91,10 +91,10 @@ void result_bros_walk_up(struct TaskNode *owner)
     n = 3;
     if (gWorld->status.count != 0)
         n = (gWorld->status.count * 11 + 1) / 8 + 2;
-    tile_window_copy_rect(gWorld->tileWindow, 1, 14, 5, 16, n - 1, LANG_LABELS(0, 6) + 1, 0x8000);
-    tile_window_copy_rect(gWorld->tileWindow, 1, 14, n + 4, 16, 1, LANG_LABELS(6, 7), 0x8000);
-    tile_window_copy_rect(gWorld->tileWindow, 1, 14, n + 5, 16, 1, LANG_LABELS(7, 7), 0x8000);
-    tile_window_copy_rect(gWorld->tileWindow, 1, 14, 13, 7, 4, LANG_LABELS(8, 7), 0x8000);
+    tile_window_copy_rect(gWorld->tileWindow, 1, 14, 5, 16, n - 1, LANG_LABELS(0, 6) + 1, TILEMAP_PALETTE(8));
+    tile_window_copy_rect(gWorld->tileWindow, 1, 14, n + 4, 16, 1, LANG_LABELS(6, 7), TILEMAP_PALETTE(8));
+    tile_window_copy_rect(gWorld->tileWindow, 1, 14, n + 5, 16, 1, LANG_LABELS(7, 7), TILEMAP_PALETTE(8));
+    tile_window_copy_rect(gWorld->tileWindow, 1, 14, 13, 7, 4, LANG_LABELS(8, 7), TILEMAP_PALETTE(8));
     DRAW_COIN_LABEL(LABEL_DIM);
     tile_slot_set(gWorld->tileWindow, 2, 0, 0xF, 6, 0xF, 0xB);
     tile_slot_fill(gWorld->tileWindow, 2, 0x90);
@@ -443,7 +443,7 @@ void result_count_up(struct TaskNode *owner)
                 banner_tiles = LANG_LABELS(0, 0);
             else
                 banner_tiles = LANG_LABELS(6, 0);
-            tile_window_copy_rect(gWorld->tileWindow, 1, 7, 5, 7, 6, banner_tiles, 0x8000);
+            tile_window_copy_rect(gWorld->tileWindow, 1, 7, 5, 7, 6, banner_tiles, TILEMAP_PALETTE(8));
         }
         if (owner->timer == 60)
             DRAW_COIN_LABEL(LABEL_LIT);
@@ -477,7 +477,8 @@ void result_count_up(struct TaskNode *owner)
                         banner_tiles = LANG_LABELS(0, 0);
                     else
                         banner_tiles = LANG_LABELS(6, 0);
-                    tile_window_copy_rect(gWorld->tileWindow, 1, 7, 5, 7, 6, banner_tiles, 0x8000);
+                    tile_window_copy_rect(gWorld->tileWindow, 1, 7, 5, 7, 6, banner_tiles,
+                                          TILEMAP_PALETTE(8));
                 }
                 if (owner->timer <= 59)
                     DRAW_COIN_LABEL(LABEL_LIT);

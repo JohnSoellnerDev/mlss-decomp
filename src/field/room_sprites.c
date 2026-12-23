@@ -156,7 +156,7 @@ void room_step_battle_star(struct Room *room)
         gBgRequestPtr->bg0Hofs = 0;
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(21);
         CpuCopy32(gGradientPaletteTable, BG_PALETTE(15), PALETTE_SIZE);
-        gSys.bgPalDirty |= 0x8000;
+        gSys.bgPalDirty |= 1 << 15;
         gBgRequestPtr->bg0On = 1;
         if (room->together || room->switching)
             play_sound(gRoomBattleStartSounds[room->battleStart], -1);
@@ -188,22 +188,22 @@ void room_step_battle_star(struct Room *room)
             {
                 vertex[1] = (gCosineTable[gBattleStarAngleX] * (first = vertex[1]) +
                              gSineTable[gBattleStarAngleX] * (second = vertex[2])) /
-                            0x4000;
+                            SINE_ONE;
                 vertex[2] =
                     (gSineTable[gBattleStarAngleX] * -first + gCosineTable[gBattleStarAngleX] * second) /
-                    0x4000;
+                    SINE_ONE;
                 vertex[0] = (gCosineTable[gBattleStarAngleY] * (first = vertex[0]) -
                              gSineTable[gBattleStarAngleY] * (second = vertex[2])) /
-                            0x4000;
+                            SINE_ONE;
                 vertex[2] =
                     (gSineTable[gBattleStarAngleY] * first + gCosineTable[gBattleStarAngleY] * second) /
-                    0x4000;
+                    SINE_ONE;
                 vertex[0] = (gCosineTable[gBattleStarAngleZ] * (first = vertex[0]) -
                              gSineTable[gBattleStarAngleZ] * (second = vertex[1])) /
-                            0x4000;
+                            SINE_ONE;
                 vertex[1] =
                     (gSineTable[gBattleStarAngleZ] * first + gCosineTable[gBattleStarAngleZ] * second) /
-                    0x4000;
+                    SINE_ONE;
                 vertex[2] -= STAR_DISTANCE;
                 vertex[0] = DIV(-(vertex[0] * STAR_DISTANCE), vertex[2]) * gBattleStarScale / 16;
                 vertex[1] = DIV(-(vertex[1] * STAR_DISTANCE), vertex[2]) * gBattleStarScale / 16;

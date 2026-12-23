@@ -1371,7 +1371,7 @@ void fx_small_star_circle8_gather(struct PointModel *obj)
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(y, z, 64);
         MODEL_ROTATE(x, y, spin);
-        y -= 0x1000;
+        y -= PIXELS(16);
     });
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
@@ -1394,7 +1394,7 @@ void fx_small_star_circle8_pulse(struct PointModel *obj)
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(y, z, 64);
         MODEL_ROTATE(x, y, spin);
-        y -= 0x1000;
+        y -= PIXELS(16);
     });
     zoom += zoomSpeed;
     zoomSpeed -= zoom / 0x80;
@@ -1450,7 +1450,7 @@ void fx_small_star_circle8_implode(struct PointModel *obj)
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(y, z, 64);
         MODEL_ROTATE(x, y, spin);
-        y -= 0x1000;
+        y -= PIXELS(16);
     });
     zoom -= zoomSpeed;
     zoomSpeed += FIXED(0.125);

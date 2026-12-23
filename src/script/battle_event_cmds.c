@@ -64,9 +64,12 @@ static inline void pick_side_slot(u32 *target, s32 side)
     }
 }
 
+/* An argument this low leaves the actor's variable as it is */
+#define KEEP_VAR -0x10000
+
 /* The actor attacks slot args[0] with attack args[1]. args[2]: bit 0 lets the thread wait for its end, with
  * bit 1 it is enemy_start_attack_alone. args[3..5] are the first three words of the attack's own values
- * unless they are below -0x10000. */
+ * unless they are KEEP_VAR or less. */
 static inline void attack_from_script(struct BattleScript *script, struct ScriptThread *thread,
                                       struct ActorPart *part, u32 *args)
 {
@@ -77,11 +80,11 @@ static inline void attack_from_script(struct BattleScript *script, struct Script
         enemy_start_attack(&part->body, &gWorld->slots[args[0]]->body, args[1]);
     if (args[2] & 1)
         thread->flags |= BATTLE_SCRIPT_WAIT_ATTACK;
-    if ((s32)args[3] > -0x10000)
+    if ((s32)args[3] > KEEP_VAR)
         part->body.work.vars[0] = args[3];
-    if ((s32)args[4] > -0x10000)
+    if ((s32)args[4] > KEEP_VAR)
         part->body.work.vars[1] = args[4];
-    if ((s32)args[5] > -0x10000)
+    if ((s32)args[5] > KEEP_VAR)
         part->body.work.vars[2] = args[5];
     if (gWorld->stateTask.fn != turn_run_action)
     {

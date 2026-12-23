@@ -197,7 +197,7 @@ struct Credits *credits_init(struct Credits *credits, u8 kind, const u8 *tag)
     for (t = 0; t < (gCreditsEndMapSizes[gSysLang] >> 1); t++)
     {
         credits->langMap[t] &= 0xFFF; /* palette row 1 */
-        credits->langMap[t] |= 0x1000;
+        credits->langMap[t] |= TILEMAP_PALETTE(1);
     }
 
     sprite_load_tiles(9, gCreditsTitleSprites[gSys.lang], -1, 1);
@@ -236,7 +236,7 @@ struct Credits *credits_init(struct Credits *credits, u8 kind, const u8 *tag)
     credits->map = NEW(menu_map_init(heap_new(sizeof(struct MenuMap), 0, gHeapTagCreditsMap, 0), 8,
                                      gHeapTagCreditsMap, 0x207, 0, 0, credits->fader));
     MEM_COPY(gSys.gbPlayer ? gTextPalettes + 0x20 : gTextPalettes, BG_PALETTE(15), PALETTE_SIZE);
-    gSys.bgPalDirty |= 0x8000;
+    gSys.bgPalDirty |= 1 << 15;
     credits->scrolls = 0;
     credits->printsText = 0;
     credits->windowFollowsX = 0;

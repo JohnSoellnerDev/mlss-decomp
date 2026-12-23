@@ -676,11 +676,11 @@ static inline s32 plain_damage(struct Actor *obj, struct Actor *target, s32 mult
     }
 
 /* The end of it: the damage in whole points, at least 1 */
-#define RETURN_BROS_DAMAGE(scale)     \
-    scale = damage * scale / 256;     \
-    scale = scale * factor / 0x10000; \
-    if (scale <= 0)                   \
-        scale = 1;                    \
+#define RETURN_BROS_DAMAGE(scale)         \
+    scale = damage * scale / 256;         \
+    scale = scale * factor / (256 * 256); \
+    if (scale <= 0)                       \
+        scale = 1;                        \
     return scale
 
 /* The factor of a Bros. Attack's hit number `step` */

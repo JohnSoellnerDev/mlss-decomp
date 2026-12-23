@@ -521,10 +521,10 @@ void level_up_slide_left(struct TaskNode *owner)
     tile_window_clear_rect(gWorld->tileWindow, 1, 8, 4, 14, 13);
     if (bro->id == PART_ID_MARIO)
         tile_window_copy_rect(gWorld->tileWindow, 1, 3, 4, 14, 13,
-                              BATTLE_PICTURE(gBattlePictureIds[PICTURE_MARIO]), 0x8000);
+                              BATTLE_PICTURE(gBattlePictureIds[PICTURE_MARIO]), TILEMAP_PALETTE(8));
     else
         tile_window_copy_rect(gWorld->tileWindow, 1, 3, 4, 14, 13,
-                              BATTLE_PICTURE(gBattlePictureIds[PICTURE_LUIGI]), 0x8000);
+                              BATTLE_PICTURE(gBattlePictureIds[PICTURE_LUIGI]), TILEMAP_PALETTE(8));
     width = 168;
     i = 0;
     gain_x = 0x2A;
@@ -1130,9 +1130,9 @@ void level_up_wait_key(struct TaskNode *owner)
 void level_up_border_start(struct TaskNode *owner)
 {
     tile_window_copy_rect(gWorld->tileWindow, 1, 0, 0, 30, 2,
-                          BATTLE_PICTURE(gBattlePictureIds[PICTURE_BORDER]), 0x8000);
+                          BATTLE_PICTURE(gBattlePictureIds[PICTURE_BORDER]), TILEMAP_PALETTE(8));
     tile_window_copy_rect(gWorld->tileWindow, 1, 0, 18, 30, 2,
-                          BATTLE_PICTURE(gBattlePictureIds[PICTURE_BORDER]), 0x8000);
+                          BATTLE_PICTURE(gBattlePictureIds[PICTURE_BORDER]), TILEMAP_PALETTE(8));
     owner->x = 0; /* border frame */
     owner->timer = 0;
     owner->fn = level_up_border_anim;
@@ -1151,10 +1151,10 @@ void level_up_border_anim(struct TaskNode *owner)
         owner->x = owner->x ^ 1;
         tile_window_copy_rect(gWorld->tileWindow, 1, 0, 0, 30, 2,
                               (u16 *)BATTLE_PICTURE(gBattlePictureIds[PICTURE_BORDER]) + owner->x * 2,
-                              0x8000);
+                              TILEMAP_PALETTE(8));
         tile_window_copy_rect(gWorld->tileWindow, 1, 0, 18, 30, 2,
                               (u16 *)BATTLE_PICTURE(gBattlePictureIds[PICTURE_BORDER]) + owner->x * 2,
-                              0x8000);
+                              TILEMAP_PALETTE(8));
     }
 }
 
@@ -1235,10 +1235,10 @@ void level_up_ring_start(struct TaskNode *owner)
     bro = owner->data;
     if (bro->id == PART_ID_MARIO)
         tile_window_copy_rect(gWorld->tileWindow, 1, 8, 4, 14, 13,
-                              BATTLE_PICTURE(gBattlePictureIds[PICTURE_MARIO]), 0x8000);
+                              BATTLE_PICTURE(gBattlePictureIds[PICTURE_MARIO]), TILEMAP_PALETTE(8));
     else
         tile_window_copy_rect(gWorld->tileWindow, 1, 8, 4, 14, 13,
-                              BATTLE_PICTURE(gBattlePictureIds[PICTURE_LUIGI]), 0x8000);
+                              BATTLE_PICTURE(gBattlePictureIds[PICTURE_LUIGI]), TILEMAP_PALETTE(8));
     x = battle_map_camera_x(gWorld->battleMap) + 0x78;
     y = battle_map_camera_y(gWorld->battleMap) + 0xA0;
     orbit = actor_spawn(NULL, SPRITE_LEVEL_UP, x, y, 80, 0, 1);

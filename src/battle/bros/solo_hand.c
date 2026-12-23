@@ -83,7 +83,7 @@ void mario_hand_charge(struct Actor *self)
     struct Sprite *spr;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
-    pressEnd = 0x4000;
+    pressEnd = PATH_END;
     pressStart = 0;
     path_advance_flagged(mario);
     node = mario->link.heroNode;

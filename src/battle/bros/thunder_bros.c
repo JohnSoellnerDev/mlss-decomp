@@ -423,7 +423,7 @@ void thunder_bros_weak_hop(struct Actor *self)
             path_set_end(luigi, AIM_X(luigi) - 24, AIM_Y(luigi), 0, -1);
             SET_JUMP_ARC(luigi, TO_PIXELS(luigi->baseZ) + 12, FIXED(4));
         }
-        luigi->motionStart = 0x2E8; /* 0x4000 / 22 */
+        luigi->motionStart = 0x2E8; /* PATH_END / 22 */
         self->state = thunder_bros_weak_return;
     }
 }
@@ -486,7 +486,7 @@ void thunder_bros_high_rise(struct Actor *self)
     }
 
     perFrame = luigi->motionStart;
-    slowStart = -(perFrame * 9) + 0x4000;
+    slowStart = -(perFrame * 9) + PATH_END;
     goOnFrom = PATH_END - perFrame * 6;
     pressStart = goOnFrom;
     pressEnd = perFrame * 10 + PATH_END;

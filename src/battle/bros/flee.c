@@ -31,7 +31,7 @@
 #define FLEE (gWorkBuf->flee)
 
 /* Actor.motionStart for a pause of `frames` frames, which path_advance_flagged counts */
-#define MOTION_RATE(frames) ((frames) != 0 ? DIV(PATH_END, (frames)) : 0x4000)
+#define MOTION_RATE(frames) ((frames) != 0 ? DIV(PATH_END, (frames)) : PATH_END)
 
 /* self runs, with the picture of the bro it is. */
 #define FLEE_PLAY_RUN(self, mario, luigi)               \
@@ -603,7 +603,7 @@ void flee_carrying_stumble(struct Actor *self)
     {
         s32 frames = self->part->stache + 100;
 
-        self->motionStart = (frames != self->vy) ? DIV(PATH_END, frames - self->vy) : 0x4000;
+        self->motionStart = (frames != self->vy) ? DIV(PATH_END, frames - self->vy) : PATH_END;
         self->progress = 0;
         self->flags.absTarget = 0;
     }
@@ -654,7 +654,7 @@ void flee_carrying_other_wait_start(struct Actor *self)
     {
         s32 target = self->part->stache + 100;
 
-        self->motionStart = (target != self->vy) ? DIV(PATH_END, target - self->vy) : 0x4000;
+        self->motionStart = (target != self->vy) ? DIV(PATH_END, target - self->vy) : PATH_END;
         self->progress = 0;
         self->flags.absTarget = 0;
     }

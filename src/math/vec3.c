@@ -116,7 +116,7 @@ struct Vector *vector_transform(struct Vector *point, struct Mat4 *matrix)
 /* Makes v 1.0 (FIXED(1)) long. */
 void vector_normalize(struct Vector *v)
 {
-    s32 invLength = DIV(0x10000, SQRT(v->x * v->x + v->y * v->y + v->z * v->z));
+    s32 invLength = DIV(FIXED(1) * 256, SQRT(v->x * v->x + v->y * v->y + v->z * v->z));
 
     v->x = DIV(v->x * invLength, 256);
     v->y = DIV(v->y * invLength, 256);

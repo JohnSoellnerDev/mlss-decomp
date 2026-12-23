@@ -1122,7 +1122,7 @@ void fire_adv_final_swing(struct Actor *self)
     SPRING_BACK(luigi, 0x10);
 
     perFrame = mario->motionStart;
-    slowStart = -(perFrame << 2) + 0x4000;
+    slowStart = -(perFrame << 2) + PATH_END;
     pressStart = PATH_END;
     pressEnd = pressStart + perFrame * 8;
 

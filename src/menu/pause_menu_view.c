@@ -117,9 +117,9 @@ void tween_move_to(struct PauseMenu *menu, u8 index, u32 mode, u32 relative, s32
         else
             moveSpeed = speed;
         vel = moveSpeed;
-        part = ROUND_DIV(gSineTable[menu->tweens[index].angle] * vel, 0x4000);
+        part = ROUND_DIV(gSineTable[menu->tweens[index].angle] * vel, SINE_ONE);
         menu->tweens[index].velX = part;
-        part = -(ROUND_DIV(gCosineTable[menu->tweens[index].angle] * vel, 0x4000));
+        part = -(ROUND_DIV(gCosineTable[menu->tweens[index].angle] * vel, SINE_ONE));
         menu->tweens[index].velY = part;
         menu->tweens[index].stepX = menu->tweens[index].velX;
         menu->tweens[index].stepY = menu->tweens[index].velY;
@@ -130,8 +130,8 @@ void tween_move_to(struct PauseMenu *menu, u8 index, u32 mode, u32 relative, s32
 
         menu->tweens[index].duration = speed;
         vel = (s16)((SQRT(dxPixels * dxPixels + dyPixels * dyPixels) << 8) / menu->tweens[index].duration);
-        menu->tweens[index].stepX = (gSineTable[menu->tweens[index].angle] * vel) / 0x4000;
-        menu->tweens[index].stepY = -((gCosineTable[menu->tweens[index].angle] * vel) / 0x4000);
+        menu->tweens[index].stepX = (gSineTable[menu->tweens[index].angle] * vel) / SINE_ONE;
+        menu->tweens[index].stepY = -((gCosineTable[menu->tweens[index].angle] * vel) / SINE_ONE);
     }
     TWEEN_RESTART(menu->tweens[index]);
     menu->tweens[index].mode = mode;

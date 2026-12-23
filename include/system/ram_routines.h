@@ -31,11 +31,15 @@ extern u8 iwram_modulo[];
 #define UMOD(num, den) MATH_ROUTINE(u32 (*)(u32, u32), iwram_modulo)(num, den)
 #define USQRT(x) MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(x)
 
-/* Sine and cosine over 256 steps (1.0 = 0x4000). The two tables overlap in ROM (the cosine
+/* A full turn in the angles of arc_tan2, vector_angle and Sprite.rotation */
+#define FULL_TURN 0x10000
+
+/* Sine and cosine over 256 steps (1.0 = SINE_ONE). The two tables overlap in ROM (the cosine
  * table starts 64 entries into the sine table) but the code always uses them by name. Not const:
  * the original reads the entries again after stores instead of keeping them in registers. */
 extern s16 gSineTable[];
 extern s16 gCosineTable[];
+#define SINE_ONE 0x4000
 
 /* The same as FIXED numbers (1.0 = 0x100), for an angle of any size */
 #define SINE(angle) (gSineTable[(angle) & 0xFF] / 64)

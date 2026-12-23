@@ -23,7 +23,7 @@ static inline s32 stop_accel(s32 speed, s32 distance)
 static inline s32 vector_dir8(s32 dx, s32 dy)
 {
     if ((dx | dy) != 0)
-        return ((vector_angle(dx, dy) + 0x1000) >> 13) & 7;
+        return ((vector_angle(dx, dy) + FULL_TURN / 16) >> 13) & 7;
     return -1;
 }
 
@@ -31,7 +31,7 @@ static inline s32 vector_dir8(s32 dx, s32 dy)
 static inline s32 vector_dir8_u16(s32 dx, s32 dy)
 {
     if ((dx | dy) != 0)
-        return ((vector_angle(dx, dy) + 0x1000) >> 13) & 7;
+        return ((vector_angle(dx, dy) + FULL_TURN / 16) >> 13) & 7;
     return 0xFFFF;
 }
 
@@ -39,7 +39,7 @@ static inline s32 vector_dir8_u16(s32 dx, s32 dy)
 static inline s32 vector_dir4(s32 dx, s32 dy)
 {
     if ((dx | dy) != 0)
-        return (((vector_angle(dx, dy) + 0x1000) >> 13) & 7) >> 1;
+        return (((vector_angle(dx, dy) + FULL_TURN / 16) >> 13) & 7) >> 1;
     return 0;
 }
 
@@ -55,7 +55,7 @@ static inline s32 vector_heading(s32 dx, s32 dy)
 static inline s32 speed_dir8(const s16 *vx, const s16 *vy)
 {
     if ((*vx | *vy) != 0)
-        return ((vector_angle(*vx, *vy) + 0x1000) >> 13) & 7;
+        return ((vector_angle(*vx, *vy) + FULL_TURN / 16) >> 13) & 7;
     return -1;
 }
 

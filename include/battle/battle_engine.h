@@ -35,6 +35,8 @@ void contact_check_hero(struct Actor *obj, struct Actor *part);
 s32 contact_check_tool(struct Actor *obj, struct Actor *part);
 void contact_list_update(void);
 s32 draw_actor_box(struct Actor *obj, s32 slot);
+/* The OBJ tiles of a full square of 32 x 32 pixels, for draw_actor_box */
+#define BOX_TILE 0x3B0
 void bros_dim_background(u32 tileCol, u32 tileRow);
 
 /* Actions of SPRITE_BUTTONS: A, then B */

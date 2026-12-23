@@ -233,7 +233,7 @@ void item_throw_food_fly(struct Actor *self)
             eater = food->target;
             FOOD_FLY_ON(self, food, eater);
             food->motionStart = MATH_ROUTINE(s32 (*)(s32, s32, s32), iwram_div)(
-                food->motionStart << 14, 0x4000 - order++ * food->motionStart * 18, 1);
+                food->motionStart << 14, PATH_END - order++ * food->motionStart * 18, 1);
             food->state = item_food_arrive;
         }
         self->state = NULL;

@@ -601,13 +601,13 @@ struct OamNode *sprite_draw(struct Sprite *sprite, struct OamNode *node, u8 *dra
                     oam = matrices + slots[i] * 16;
                     scale = sprite->scaleX;
                     if (scale != FIXED(1))
-                        scale = DIV(0x10000, scale);
+                        scale = DIV(FIXED(1) * 256, scale);
                     if (i & 1)
                         scale = -scale;
                     spriteAffine.sx = scale;
                     scale = sprite->scaleY;
                     if (scale != FIXED(1))
-                        scale = DIV(0x10000, scale);
+                        scale = DIV(FIXED(1) * 256, scale);
                     if (i & 2)
                         scale = -scale;
                     spriteAffine.sy = scale;
@@ -664,21 +664,21 @@ struct OamNode *sprite_draw(struct Sprite *sprite, struct OamNode *node, u8 *dra
     }
 
 /* Turns a part's offset around the origin of its sprite. */
-#define ROTATE_OFFSET(x, y, w, h, angle)                                                       \
-    {                                                                                          \
-        s16 turn = (angle);                                                                    \
-                                                                                               \
-        if (turn != 0)                                                                         \
-        {                                                                                      \
-            s32 halfW = w / 2;                                                                 \
-            s32 halfH = h / 2;                                                                 \
-            u32 step = (u16)turn >> 8;                                                         \
-            s32 centerX = x + halfW;                                                           \
-            s32 centerY = y + halfH;                                                           \
-                                                                                               \
-            x = (centerX * gCosineTable[step] + centerY * gSineTable[step]) / 0x4000 - halfW;  \
-            y = (-centerX * gSineTable[step] + centerY * gCosineTable[step]) / 0x4000 - halfH; \
-        }                                                                                      \
+#define ROTATE_OFFSET(x, y, w, h, angle)                                                         \
+    {                                                                                            \
+        s16 turn = (angle);                                                                      \
+                                                                                                 \
+        if (turn != 0)                                                                           \
+        {                                                                                        \
+            s32 halfW = w / 2;                                                                   \
+            s32 halfH = h / 2;                                                                   \
+            u32 step = (u16)turn >> 8;                                                           \
+            s32 centerX = x + halfW;                                                             \
+            s32 centerY = y + halfH;                                                             \
+                                                                                                 \
+            x = (centerX * gCosineTable[step] + centerY * gSineTable[step]) / SINE_ONE - halfW;  \
+            y = (-centerX * gSineTable[step] + centerY * gCosineTable[step]) / SINE_ONE - halfH; \
+        }                                                                                        \
     }
 
 /* The place of a part on the screen: scaled, mirrored, turned and stretched like its sprite.

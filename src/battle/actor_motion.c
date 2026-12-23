@@ -153,7 +153,7 @@ void start_motion(struct Actor *m)
     m->progress = 0x100;
 }
 
-/* How high a jump is with `left` of its 0x4000 still to go: with dhStep on a curve, measured from its peak,
+/* How high a jump is with `left` of its PATH_END still to go: with dhStep on a curve, measured from its peak,
  * else on a straight line. */
 static inline s32 jump_height_at(struct Actor *obj, s32 left)
 {
@@ -161,20 +161,20 @@ static inline s32 jump_height_at(struct Actor *obj, s32 left)
 
     if (obj->dhStep != 0)
     {
-        s32 passed = 0x4000 - left;
+        s32 passed = PATH_END - left;
         s32 ground = obj->ground;
         s32 base = obj->targetZ;
 
         if (ground < 0)
         {
-            s32 now = (obj->dhStep * (0x4000 - passed)) / 0x4000 - ground;
+            s32 now = (obj->dhStep * (PATH_END - passed)) / PATH_END - ground;
             s32 full = obj->dhStep - ground;
 
             height = base - (ground * ground) / 256 - (full * full) / 256 + (now * now) / 256;
         }
         else
         {
-            s32 now = (obj->dhStep * passed) / 0x4000 - ground;
+            s32 now = (obj->dhStep * passed) / PATH_END - ground;
 
             height = base - (now * now) / 256;
         }
@@ -186,7 +186,7 @@ static inline s32 jump_height_at(struct Actor *obj, s32 left)
     return height;
 }
 
-/* One frame of a jump that start_jump_to_point has set up; progress counts down from 0x4000. Returns true at its
+/* One frame of a jump that start_jump_to_point has set up; progress counts down from PATH_END. Returns true at its
  * end. */
 bool glide_step_to_base(struct Actor *mover)
 {
@@ -261,7 +261,7 @@ void start_jump_to_point(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
         obj->dh = 0;
         split_arc(&obj->dhStep, &obj->ground, obj->posZ, z, obj->targetZ);
     }
-    obj->progress = 0x4000;
+    obj->progress = PATH_END;
     actor_set_glide_frames(obj, 0x20);
 }
 

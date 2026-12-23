@@ -846,7 +846,7 @@ void bro_step_action(struct Room *room, struct FieldObj *sub)
             s32 dx = sub->posX - sub->u.bro.partner->posX;
             s32 dy = sub->posY - sub->u.bro.partner->posY;
 
-            if (SQRT(dx * dx + dy * dy) > 0x1000)
+            if (SQRT(dx * dx + dy * dy) > PIXELS(16))
                 room->forceQueue = 1;
         }
         if (sub->jumpFrame == -1)
@@ -1427,8 +1427,8 @@ void bros_join(struct Room *room, u32 atOnce)
     spotY = anchor->posY;
     spotAngle = (anchor->dir ^ 4) << 5;
     spacing = room->followDistance;
-    spotX += gSineTable[spotAngle] * spacing / 0x4000;
-    spotY -= gCosineTable[spotAngle] * spacing / 0x4000;
+    spotX += gSineTable[spotAngle] * spacing / SINE_ONE;
+    spotY -= gCosineTable[spotAngle] * spacing / SINE_ONE;
     if (room->pairMove == PAIR_MOVE_NONE)
         room->maySwitch = 1;
     else

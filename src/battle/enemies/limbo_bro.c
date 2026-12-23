@@ -65,7 +65,7 @@ void limbo_bro_light_limbo(struct Actor *obj)
         if (obj->work.limbo.falls != 0)
         {
             path_set_end(obj, TO_PIXELS(ownerPart->homeX) + 42, TO_PIXELS(ownerPart->homeY),
-                         ownerPart->homeZ / 0x1000, FIXED(1));
+                         TO_PIXELS(ownerPart->homeZ) / 16, FIXED(1));
             obj->state = limbo_bro_light_fall;
         }
         else

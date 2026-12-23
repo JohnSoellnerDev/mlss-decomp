@@ -186,7 +186,7 @@ void field_script_show_window(u32 unused, u16 y, u8 *text, u16 width)
     if (gSys.gbPlayer != 0)
         pal += 32;
     CpuFastCopy(pal, BG_PALETTE(15), PALETTE_SIZE);
-    gSys.bgPalDirty |= 0x8000;
+    gSys.bgPalDirty |= 1 << 15;
     text_box_open_text(gFieldText, 4, x, top, width, lines, 0, 0x803, 0, text - 2);
 }
 

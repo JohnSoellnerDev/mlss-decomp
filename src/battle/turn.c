@@ -119,7 +119,7 @@ void battle_begin_wait(struct TaskNode *task)
             gWorld->lastPick[LIST_ITEMS][bro] = NOT_PICKED;
             gWorld->lastTarget[bro] = NO_LAST_TARGET;
         }
-        MEM_FILL(0x33333333, OBJ_TILES(0x3B0), 16 * TILE_SIZE_4BPP);
+        MEM_FILL(0x33333333, OBJ_TILES(BOX_TILE), 16 * TILE_SIZE_4BPP);
         gWorld->mode.phase = 2;
         battle_raise_events(BATTLE_EVENT_BEGUN);
         gWorld->params->fadeColour = 0;
