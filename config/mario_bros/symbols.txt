@@ -246,15 +246,15 @@
 08F5CBCC mb_init_actors thumb
 08F5CC20 mb_reset_actor thumb
 08F5CC8C mb_update_actors thumb
-08F5CD0C mb_brick_bump thumb
-08F5CEE0 mb_brick_draw_stage thumb
-08F5CF8C mb_slot_box_overlap thumb
-08F5CFE4 mb_slot_find_hit thumb
-08F5D0C0 mb_map_next_col thumb
-08F5D0F0 mb_brick_slot_update thumb
-08F5D490 mb_bounce_slot_cb thumb
-08F5D4B8 mb_bounce_slot_init thumb
-08F5D538 mb_bounce_slot_fall thumb
+08F5CD0C mb_floor_bump thumb
+08F5CEE0 mb_bumped_floor_draw_column thumb
+08F5CF8C mb_actor_misses_box thumb
+08F5CFE4 mb_bumped_floor_find_coin thumb
+08F5D0C0 mb_next_map_column thumb
+08F5D0F0 mb_bumped_floor_update thumb
+08F5D490 mb_trash_can_bounce thumb
+08F5D4B8 mb_trash_can_init thumb
+08F5D538 mb_trash_can_fall thumb
 08F5D60C mb_enemy_state1_alert thumb
 08F5D790 mb_enemy_state2_drop thumb
 08F5D7F8 mb_spawn_rec_linked_actor thumb
@@ -904,8 +904,7 @@
 08F9FA74 gActorTemplate data size=3C
 08F9FAB0 gActorUpdateTable data size=4C
 08F9FAFC gSpriteRotations data size=40
-08F9FB3C gBrickPlainTiles data size=48
-08F9FB84 gBrickBgTiles data size=48
+08F9FB3C gBumpedFloorTiles data size=90
 08F9FBCC gEnemySpriteTemplates data size=E8
 08F9FCB4 gEnemySpriteTemplatePtrs data size=18
 08F9FCCC gEnemyPoseFrames data size=18

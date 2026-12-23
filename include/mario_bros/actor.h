@@ -46,10 +46,17 @@ struct MbSidestepperWork
     u8 angry; /* it was hit once and is faster; the next hit knocks it over */
 };
 
+/* MbActor.work of a bumped floor */
+struct MbBumpWork
+{
+    u8 cell; /* the cell in the middle, comes back at the end */
+};
+
 /* MbActor.work of a coin */
 struct MbCoinWork
 {
-    u8 player; /* who has hit the POW block that shakes it */
+    u8 player; /* who has hit the floor or the POW block below it */
+    u8 number; /* battle: how many coins he has with this one */
 };
 
 /* MbActor.work of a trash can */
@@ -58,6 +65,20 @@ struct MbCanWork
     u32 unk0;
     struct MbPlayer *inside; /* who has fallen into it */
     struct MbPlayer *onLid; /* who stands on it */
+};
+
+/* MbActor.work of a fireball */
+struct MbFireballWork
+{
+    u8 color;
+    u16 counter;
+    u8 player; /* who has hit it, 0xFF: nobody */
+};
+
+/* MbActor.work of a Freezie */
+struct MbFreezieWork
+{
+    u8 player; /* who has hit it */
 };
 
 /* An enemy, a coin or another thing that moves over the playing field (gMb.actors) */
@@ -107,6 +128,9 @@ struct MbActor
         struct MbCanWork *can;
         struct MbSidestepperWork *sidestepper;
         struct MbCoinWork *coin;
+        struct MbBumpWork *bump;
+        struct MbFireballWork *fireball;
+        struct MbFreezieWork *freezie;
     } work;
 };
 

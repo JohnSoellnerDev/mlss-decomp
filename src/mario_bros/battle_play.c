@@ -6,7 +6,7 @@
 #include "mario_bros/battle_play.h"
 #include "mario_bros/battle_result.h"
 #include "mario_bros/bowser.h"
-#include "mario_bros/brick.h"
+#include "mario_bros/trash_can.h"
 #include "mario_bros/cell_grid.h"
 #include "mario_bros/classic.h"
 #include "mario_bros/enemy.h"
@@ -164,7 +164,7 @@ void mb_battle_load(void)
         gMb.actors[i]->index = i;
         gMb.actors[i]->kind = ACTOR_TRASH_CAN;
         gMb.actorKinds[i] = ACTOR_TRASH_CAN;
-        mb_bounce_slot_init(gMb.actors[i]);
+        mb_trash_can_init(gMb.actors[i]);
     }
 
     mb_reset_scroll();

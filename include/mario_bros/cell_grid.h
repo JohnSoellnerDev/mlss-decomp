@@ -12,6 +12,8 @@
 enum MbCell
 {
     CELL_AIR = 0,
+    CELL_FLOOR = 0x11,
+    CELL_ICE = 0x15, /* a frozen floor, two cells */
     CELL_BUMP_LEFT = 0x17, /* a floor that is pushed up by a hit from below: two cells each */
     CELL_BUMP_MIDDLE = 0x19,
     CELL_BUMP_RIGHT = 0x1B,
@@ -25,6 +27,8 @@ enum MbCell
     CELL_SOLID_LAST = 0xBE
 };
 
+#define CELL_IS_FLOOR(cell) ((cell) >= CELL_FLOOR && (cell) <= CELL_ICE + 1)
+#define CELL_IS_ICE(cell) ((cell) >= CELL_ICE && (cell) <= CELL_ICE + 1)
 #define CELL_IS_BUMP(cell) ((cell) >= CELL_BUMP_LEFT && (cell) <= CELL_BUMP_RIGHT + 1)
 #define CELL_IS_BACKGROUND(cell) ((cell) >= CELL_BACKGROUND && (cell) <= CELL_BACKGROUND_LAST)
 /* The cells at the mouth of a lower pipe, CELL_LEFT_PIPE or CELL_RIGHT_PIPE, in both styles */
