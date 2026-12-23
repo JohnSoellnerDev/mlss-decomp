@@ -39,6 +39,11 @@ static inline void script_raise_event(struct BattleScript *script, u32 mask)
     script->state->vars[SCRIPT_VAR(BATTLE_VAR_FLAGS)] |= mask;
 }
 
+static inline void thread_set_flags(struct ScriptThread *thread, u32 flags)
+{
+    thread->flags = flags;
+}
+
 /* A random slot of a side; `target` when the side is empty */
 static inline void pick_side_slot(u32 *target, s32 side)
 {
@@ -574,11 +579,8 @@ u32 cmd_battle_scroll_in_direction(void *unused0, struct ScriptThread *thread, u
     gWorld->scrollStartY = battle_map_camera_y(gWorld->battleMap);
     gWorld->scrollSpeed = (cmd[2] & 0x40) ? (cmd[2] & 0xF) : (cmd[2] << 4);
     gWorld->scrollProgress = 0;
-    {
-        register u16 *flags asm("r0") = &thread->flags;
-
-        *flags |= cmd[3] ? (SCRIPT_WAIT_SCROLL | BATTLE_SCRIPT_HOLD) : SCRIPT_WAIT_SCROLL;
-    }
+    thread_set_flags(thread, thread->flags |
+                                 (cmd[3] ? (SCRIPT_WAIT_SCROLL | BATTLE_SCRIPT_HOLD) : SCRIPT_WAIT_SCROLL));
     return 0;
 }
 
@@ -595,11 +597,8 @@ u32 cmd_battle_scroll(void *unused0, struct ScriptThread *thread, u32 *cmd)
     gWorld->scrollDY = *arg++;
     gWorld->scrollSpeed = (*arg & 0x40) ? (*arg & 0xF) : (*arg << 4);
     gWorld->scrollProgress = 0;
-    {
-        register u16 *flags asm("r0") = &thread->flags;
-
-        *flags |= arg[1] ? (SCRIPT_WAIT_SCROLL | BATTLE_SCRIPT_HOLD) : SCRIPT_WAIT_SCROLL;
-    }
+    thread_set_flags(thread, thread->flags |
+                                 (arg[1] ? (SCRIPT_WAIT_SCROLL | BATTLE_SCRIPT_HOLD) : SCRIPT_WAIT_SCROLL));
     return 0;
 }
 
