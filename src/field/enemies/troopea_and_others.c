@@ -302,28 +302,28 @@ void paratroopea_start_strike(struct Room *room, struct FieldObj *enemy, struct 
     }
     switch (DIV(enemy->dir, 2))
     {
-    case 0:
+    case DIR4_UP:
         if (enemy->posY <= bro->posY)
         {
             steps->now = paratroopea_start_climb;
             return;
         }
         break;
-    case 1:
+    case DIR4_RIGHT:
         if (enemy->posX >= bro->posX)
         {
             steps->now = paratroopea_start_climb;
             return;
         }
         break;
-    case 2:
+    case DIR4_DOWN:
         if (enemy->posY >= bro->posY)
         {
             steps->now = paratroopea_start_climb;
             return;
         }
         break;
-    case 3:
+    case DIR4_LEFT:
         if (enemy->posX <= bro->posX)
         {
             steps->now = paratroopea_start_climb;

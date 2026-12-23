@@ -679,7 +679,7 @@ void buried_fish_chase_unused(struct Room *room, struct FieldObj *enemy)
     u16 speed;
     const struct SandCheepSensor *sensor;
 
-    if (!room_find_able_bro(room, &broIndex) || enemy_bros_in_home(room, enemy, 0) == -1)
+    if (!room_find_able_bro(room, &broIndex) || enemy_bros_in_home(room, enemy, 0) == ZONE_HIT_NONE)
     {
         buried_fish_set_state(room, enemy, BURIED_FISH_WANDER);
         return;

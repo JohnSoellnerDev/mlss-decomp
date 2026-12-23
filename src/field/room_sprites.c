@@ -527,7 +527,7 @@ void room_run_triggers(struct Task *task)
                                 if (i == 0 && bro->u.bro.inBarrel)
                                     start = BATTLE_START_TOUCH;
                                 else if (touched->u.enemy.spiked == 1)
-                                    start = gParty->bros[bro->index].gearStat[1] == 1
+                                    start = gParty->bros[bro->index].gearStat[WORN_BADGE_EFFECT] == 1
                                                 ? BATTLE_START_SPIKE_GEAR
                                                 : BATTLE_START_SPIKED;
                                 else
@@ -595,9 +595,7 @@ void room_run_triggers(struct Task *task)
         shot_store_previous(room->shots[i]);
 }
 
-/* The buttons slide in from above the screen. */
-#define ICONS_HIDDEN_Y (-56)
-#define ICON_SWAP_FRAMES 9u
+#define ICON_SWAP_FRAMES 9u /* the icons of the buttons change places */
 
 /* Where the hammer's head is among the parts of the sprite, for each direction: a hit, one high up, and both
  * for mini Mario */

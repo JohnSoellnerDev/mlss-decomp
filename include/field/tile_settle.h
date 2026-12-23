@@ -145,7 +145,7 @@ enum FloorProbe
     }
 
 /* FieldObj.slopeDir from the shape of a slope */
-#define SLOPE_DIR(shape) ((shape) - (TILE_RISES_RIGHT - 1))
+#define SLOPE_DIR(shape) ((shape) - (TILE_RISES_RIGHT - SLOPE_RISES_RIGHT))
 
 /* The object stands on a slope that one of its edges has found: `best` becomes the height of the slope below
  * its middle. If the slope ends before, that is the border of a cell. AT_SIDE does it for a slope to the

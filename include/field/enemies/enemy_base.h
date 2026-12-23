@@ -54,7 +54,6 @@ void enemy_start_move_xyz(struct FieldObj *enemy, s32 x, s32 y, s32 z, s32 speed
 
 s8 enemy_wander_straight(struct FieldObj *enemy, u16 dist, s32 speed);
 s8 enemy_wander_diagonal(struct FieldObj *enemy, u16 dist, s32 speed);
-/* Old-style definition: callers pass the arguments as full words. */
 s8 enemy_wander_to(struct Room *room, struct FieldObj *enemy, struct FieldObj *other, u16 dist, u16 speed,
                    s8 chanceX, s8 chanceY, u16 boxFlags, u16 boxIndex);
 s8 enemy_wander_to_diagonal(struct Room *room, struct FieldObj *enemy, struct FieldObj *other, u16 dist,

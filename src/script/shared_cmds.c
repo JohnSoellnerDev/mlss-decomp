@@ -177,9 +177,9 @@ u32 cmd_change_goods(void *ctx, struct ScriptThread *thread, s32 *args, u32 *var
         {
         case 0:
             value = gParty->coins + *args;
-            if (value > 9999)
+            if (value > MAX_COINS)
             {
-                value = 9999;
+                value = MAX_COINS;
                 ok = 0;
             }
             else

@@ -41,16 +41,6 @@ struct LinkPacket
     u8 filler14[4];
 };
 
-/* The entries of the interrupt handler table, for set_irq_callback */
-enum IrqSlot
-{
-    IRQ_SLOT_TIMER3,
-    IRQ_SLOT_SERIAL,
-    IRQ_SLOT_VBLANK,
-    IRQ_SLOT_VCOUNT,
-    IRQ_SLOT_HBLANK,
-};
-
 void agb_main(void);
 void frame_update(void);
 void vblank_irq_callback(void);

@@ -108,8 +108,6 @@ void obj_save_anim(struct FieldObj *obj, s32 slot)
     }
 }
 
-#define FRONT_DEPTH_LAYER 15
-
 /* FieldObj.depthLayer as a field of a whole word */
 struct FieldObjDepthWord
 {
@@ -130,14 +128,14 @@ void obj_set_depth_layer(struct FieldObj *obj, struct FieldObj *src, u32 advance
         depth->layer = src->depthLayer;
         if (advance)
         {
-            if ((u32)depth->layer < FRONT_DEPTH_LAYER)
+            if ((u32)depth->layer < DEPTH_LAYER_FRONT)
                 depth->layer++;
         }
         else if (obj->depthLayer != 0)
             depth->layer--;
     }
     else if (advance)
-        depth->layer = FRONT_DEPTH_LAYER;
+        depth->layer = DEPTH_LAYER_FRONT;
     else
         depth->layer = 0;
 }

@@ -398,7 +398,7 @@ void model_tasks_step(void)
  * kinds of Mushrooms carried, at most 999. */
 static inline void part_add_bonus(struct ActorPart *h)
 {
-    if (h != NULL && h->gearEffect[1] == GEAR_EFFECT_MUSHROOM_LUCK)
+    if (h != NULL && h->gearEffect[WORN_PANTS] == GEAR_EFFECT_MUSHROOM_LUCK)
     {
         s32 acc =
             ((gParty->items[ITEM_MUSHROOM] != ITEM_NEVER_HAD) ? gParty->items[ITEM_MUSHROOM] * FIXED(0.2)
@@ -510,11 +510,11 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 
         part->setup = heroSetup;
         part->turnScript = 0;
         part->body.sprite = sprite;
-        part->gearEffect[0] = stats->gearStat[1] + 1;
-        part->gearEffect[1] = stats->gearStat[3] + 1;
-        part->gearEffect[2] = stats->gearStat[4] + 1;
+        part->gearEffect[WORN_BADGE] = stats->gearStat[WORN_BADGE_EFFECT] + 1;
+        part->gearEffect[WORN_PANTS] = stats->gearStat[WORN_PANTS_EFFECT] + 1;
+        part->gearEffect[WORN_ACCESSORY] = stats->gearStat[WORN_ACCESSORY_EFFECT] + 1;
         part_add_bonus(part);
-        if (part->gearEffect[2] == GEAR_EFFECT_DOUBLE_DAMAGE)
+        if (part->gearEffect[WORN_ACCESSORY] == GEAR_EFFECT_DOUBLE_DAMAGE)
             gWorld->flags.doubleDamage = 1;
     }
     else
@@ -593,7 +593,7 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 
     battle_script_set_enemies_left(gWorld->cur, gWorld->enemiesLeft);
     if (id < 0)
     {
-        switch (part->gearEffect[1])
+        switch (part->gearEffect[WORN_PANTS])
         {
         case GEAR_EFFECT_LIGHT:
             status_try_light(part, 200);
@@ -637,7 +637,7 @@ void part_release(struct ActorPart *part)
         battle_script_set_enemies_left(gWorld->cur, gWorld->enemiesLeft);
         part->body.mode.side = SIDE_OUT;
         part->body.mode.hold = 0;
-        if (part->gearEffect[2] == GEAR_EFFECT_DOUBLE_DAMAGE)
+        if (part->gearEffect[WORN_ACCESSORY] == GEAR_EFFECT_DOUBLE_DAMAGE)
             gWorld->flags.doubleDamage = 0;
     }
 }

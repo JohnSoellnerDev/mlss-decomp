@@ -42,7 +42,7 @@ struct BgLayer
 struct TweenEntry
 {
     struct Sprite *sprite;
-    /* the sprite's state, kept while it is set up again (tween_save_sprite_state) */
+    /* the sprite's state, kept by tween_save_sprite_state (unused) */
     u16 savedX;
     u16 savedY;
     u16 savedSpriteId;
@@ -309,6 +309,9 @@ enum MapPlaceId
     PLACE_LITTLE_FUNGITOWN = 21,
     PLACE_GUFFAWHA_RUINS = 22, /* Luigi goes there alone, Mario stays in Little Fungitown */
     PLACE_LITTLE_FUNGITOWN_BACK = 25, /* Luigi goes back to Mario */
+    PLACE_STAR_PIECES = 26, /* four of them */
+    PLACE_FIRST_PIECE_MOVED = 30, /* where the first one is later on */
+    PLACE_NEON_EGGS = 31, /* seven of them */
     PLACE_SE_BEANBEAN_WOOHOO = 53 /* in front of the university */
 };
 

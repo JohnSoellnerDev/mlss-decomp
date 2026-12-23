@@ -6,7 +6,6 @@
 struct BattleMap;
 struct PaletteFader;
 
-/* Old-style definition: callers pass the arguments as full words. */
 struct BattleMap *battle_bg_init(struct BattleMap *map, u8 prio, const u8 *tag, u16 selector, s16 x, s16 y,
                                  struct PaletteFader *fader);
 void battle_bg_step(struct BattleMap *map);

@@ -126,7 +126,7 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
 
             for (j = 0; j < 4; j++, bit <<= 1)
             {
-                s32 slot = j + 26;
+                s32 slot = j + PLACE_STAR_PIECES;
 
                 if ((read_var(VAR_STAR_PIECES) & bit) == 0)
                 {
@@ -134,8 +134,10 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
                     sprite_set_anim(menu->starPieces[j], j, -1, NULL, 0);
                     if (j == 0 && (read_var(VAR_STAR_PIECES) & FIRST_PIECE_MOVED))
                     {
-                        menu->starPieces[j]->x = gMapPlaces[slot + 4].x;
-                        menu->starPieces[j]->y = gMapPlaces[slot + 4].y;
+                        menu->starPieces[j]->x =
+                            gMapPlaces[slot + (PLACE_FIRST_PIECE_MOVED - PLACE_STAR_PIECES)].x;
+                        menu->starPieces[j]->y =
+                            gMapPlaces[slot + (PLACE_FIRST_PIECE_MOVED - PLACE_STAR_PIECES)].y;
                     }
                     else
                     {
@@ -167,7 +169,7 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
             obj_palettes_load(7, PALETTES_MAP_NEON_EGGS, 0, 0, 0, &menu->slotMask, -1);
             for (j = 0; j < 7; j++, bit <<= 1)
             {
-                s32 slot = j + 31;
+                s32 slot = j + PLACE_NEON_EGGS;
 
                 if ((read_var(VAR_NEON_EGGS) & bit) == 0)
                 {

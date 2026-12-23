@@ -8,7 +8,6 @@
 #include "system/task.h"
 
 #define FADE_FRAMES 16
-#define SOUND_CURSOR 0x5F
 
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 

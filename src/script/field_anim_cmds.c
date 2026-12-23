@@ -33,7 +33,7 @@ struct EntryChangeSpriteCmd
 
 /* The object plays an animation of its own sprite `times` times (0: from now on) */
 #define OBJ_PLAY_OWN_ANIM(obj, anim, times) \
-    obj_set_state(obj, 1);                  \
+    obj_set_state(obj, OBJ_STATE_PLAY);     \
     obj_save_anim(obj, times);              \
     obj_set_dir_anim(obj, anim, 0);         \
     if ((times) != 0)                       \
@@ -129,7 +129,7 @@ s8 cmd_entry_show_anim(struct ScriptTask *script, void *unused, u32 *args)
 {
     struct FieldObj *obj = script_object(script, args[0]);
 
-    obj_set_state(obj, 0);
+    obj_set_state(obj, OBJ_STATE_STILL);
     obj_save_anim(obj, 0);
     obj_set_dir_anim(obj, args[1], args[2]);
     obj->kindSaved0 = 0;
@@ -153,7 +153,7 @@ s8 cmd_entry_show_sprite_anim(struct ScriptTask *script, void *unused, s32 *args
 {
     struct FieldObj *obj = script_object(script, args[0]);
 
-    obj_set_state(obj, 0);
+    obj_set_state(obj, OBJ_STATE_STILL);
     obj_save_anim(obj, 0);
     OBJ_CALL(obj, overrideTableSprite, (u8)args[1]);
     obj_set_dir_anim(obj, args[2], args[3]);
@@ -166,7 +166,7 @@ u32 cmd_entry_play_sprite_anim(struct ScriptTask *script, void *unused, struct E
 {
     struct FieldObj *obj = script_object(script, args->entry);
 
-    obj_set_state(obj, 1);
+    obj_set_state(obj, OBJ_STATE_PLAY);
     obj_save_anim(obj, 0);
     if (args->times != 0)
     {
@@ -224,7 +224,7 @@ s8 cmd_set_leader(struct ScriptTask *script, void *unused, u32 *args)
 /* The own object holds frame args[1] of animation args[0] (0xFF: the one it has); args[2] mirrors it. */
 s8 cmd_show_anim(void *unused0, struct FieldObj *obj, void *unused2, u32 *args)
 {
-    obj_set_state(obj, 0);
+    obj_set_state(obj, OBJ_STATE_STILL);
     if (args[0] == 0xFF)
         args[0] = obj->sprite->anim;
     obj_save_anim(obj, 0);
@@ -246,7 +246,7 @@ u32 cmd_play_anim(struct ScriptTask *script, struct FieldObj *obj, struct Script
 s8 cmd_show_sprite_anim(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread,
                         u32 *args)
 {
-    obj_set_state(obj, 0);
+    obj_set_state(obj, OBJ_STATE_STILL);
     obj_save_anim(obj, 0);
     OBJ_CALL(obj, overrideTableSprite, (u8)*args);
     obj_set_dir_anim(obj, args[1], args[2]);
@@ -259,7 +259,7 @@ s8 cmd_show_sprite_anim(struct ScriptTask *script, struct FieldObj *obj, struct 
 u32 cmd_play_sprite_anim(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread,
                          u32 *args)
 {
-    obj_set_state(obj, 1);
+    obj_set_state(obj, OBJ_STATE_PLAY);
     obj_save_anim(obj, args[3]);
     if (args[3] != 0)
     {

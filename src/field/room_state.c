@@ -152,7 +152,7 @@ void room_start_minigame(struct Room *room)
     room_tear_down(room);
     text_system_close();
     DESTROY_AND_CLEAR(room->map, field_map_destroy)
-    set_irq_callback(2, NULL);
+    set_irq_callback(IRQ_SLOT_VBLANK, NULL);
     room->task.state = ROOM_LOAD_TEXT;
     QUEUE_UNPACKING();
     minigame_start(room->minigame);
@@ -482,7 +482,7 @@ void reset_vblank_handlers(void)
 
     for (i = 0; i < 2; i++)
         slots[i] = NULL;
-    set_irq_callback(2, frameHandler);
+    set_irq_callback(IRQ_SLOT_VBLANK, frameHandler);
 }
 
 void run_vblank_handlers(void)

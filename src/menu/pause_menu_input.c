@@ -9,6 +9,7 @@
 #include "math/spline_path.h"
 #include "menu/gear.h"
 #include "menu/items.h"
+#include "menu/menu_draw.h"
 #include "menu/pause_menu_input.h"
 #include "script/menu_script.h"
 #include "script/script_vars.h"
@@ -376,7 +377,7 @@ extern const struct BroCursorX gBroCursorX;
 static inline void item_cursor_place(struct PauseMenu *menu)
 {
     menu->cursor->x = 78;
-    menu->cursor->y = menu->itemRow[menu->itemList] * 11 + 12;
+    menu->cursor->y = LIST_ROW_Y(menu->itemRow[menu->itemList], 12);
 }
 
 /* The same, and shows the cursor if the list is not empty. */
@@ -385,7 +386,7 @@ static inline void item_cursor_show(struct PauseMenu *menu)
     if (menu->itemCount[menu->itemList] != 0)
         sprite_turn_on(menu->cursor);
     menu->cursor->x = 78;
-    menu->cursor->y = menu->itemRow[menu->itemList] * 11 + 12;
+    menu->cursor->y = LIST_ROW_Y(menu->itemRow[menu->itemList], 12);
 }
 
 /* BG2CNT with the tilemap for items that raise a stat, which shows one number per bro instead of HP and
@@ -396,10 +397,10 @@ static inline u16 item_details_bgcnt(struct PauseMenu *menu)
 }
 
 /* item_cursor_place as a macro */
-#define ITEM_CURSOR_PLACE(obj)                                        \
-    {                                                                 \
-        (obj)->cursor->x = 78;                                        \
-        (obj)->cursor->y = (obj)->itemRow[(obj)->itemList] * 11 + 12; \
+#define ITEM_CURSOR_PLACE(obj)                                              \
+    {                                                                       \
+        (obj)->cursor->x = 78;                                              \
+        (obj)->cursor->y = LIST_ROW_Y((obj)->itemRow[(obj)->itemList], 12); \
     }
 
 /* enum ItemKind of the item under the cursor */
@@ -413,7 +414,8 @@ static inline u16 item_details_bgcnt(struct PauseMenu *menu)
         ITEM_CURSOR_PLACE(obj);                                                                            \
         if ((obj)->itemList == BAG_ITEMS)                                                                  \
         {                                                                                                  \
-            if (CHOSEN_ITEM_KIND(obj) >= 4 && CHOSEN_ITEM_KIND(obj) <= 9)                                  \
+            if (CHOSEN_ITEM_KIND(obj) >= ITEM_KIND_RAISE_MAX_HP &&                                         \
+                CHOSEN_ITEM_KIND(obj) <= ITEM_KIND_RAISE_DEF)                                              \
                 REG_BUF_BG2CNT = item_details_bgcnt(obj);                                                  \
             else                                                                                           \
                 REG_BUF_BG2CNT = BGCNT_SCREENBASE((obj)->vramEnd / BG_MAP_SIZE) | BGCNT_PRIORITY(2);       \
@@ -590,7 +592,8 @@ u8 pause_items_input(struct PauseMenu *menu)
                             item_apply(menu->items[ITEM_PICK(menu)], menu->target, menu->reelStat) == true)
                             applied = true;
                     }
-                    else if (menu->items[ITEM_PICK(menu)] >= 4 && menu->items[ITEM_PICK(menu)] <= 7)
+                    else if (menu->items[ITEM_PICK(menu)] >= ITEM_NUTS &&
+                             menu->items[ITEM_PICK(menu)] <= ITEM_MAX_NUTS)
                     {
                         if (item_apply(menu->items[ITEM_PICK(menu)], menu->target, menu->reelStat) == true)
                             applied = true;
@@ -832,14 +835,14 @@ u8 pause_gear_input(struct PauseMenu *menu)
                 {
                     menu->gearSwap = 1;
                     menu->iconPath[0][0] = 100;
-                    menu->iconPath[0][1] = menu->gearRow * 11 + 24;
+                    menu->iconPath[0][1] = LIST_ROW_Y(menu->gearRow, 24);
                     menu->iconPath[2][0] = 100;
                     menu->iconPath[2][1] = 8;
                     menu->iconPath[1][0] = 80;
                     menu->iconPath[1][1] = DIV(menu->iconPath[0][1] + menu->iconPath[2][1], 2);
                     spline_path_start(menu->spline, menu->iconPath[0], 3, FIXED(16));
                     menu->iconX = PIXELS(100);
-                    menu->iconY = PIXELS(menu->gearRow * 11 + 24);
+                    menu->iconY = PIXELS(LIST_ROW_Y(menu->gearRow, 24));
                     play_sound(SE_MENU_CONFIRM, -1);
                 }
                 else
@@ -870,7 +873,7 @@ u8 pause_gear_input(struct PauseMenu *menu)
                 else if (menu->gearRow != 0)
                     menu->gearRow--;
                 play_sound(SE_MENU_MOVE, -1);
-                menu->cursor->y = menu->gearRow * 11 + 28;
+                menu->cursor->y = LIST_ROW_Y(menu->gearRow, 28);
                 PAUSE_REDRAW(menu);
             }
             else if (menu->keys->fired & DPAD_DOWN)
@@ -885,7 +888,7 @@ u8 pause_gear_input(struct PauseMenu *menu)
                 else if (menu->gearRow != 5)
                     menu->gearRow++;
                 play_sound(SE_MENU_MOVE, -1);
-                menu->cursor->y = menu->gearRow * 11 + 28;
+                menu->cursor->y = LIST_ROW_Y(menu->gearRow, 28);
                 PAUSE_REDRAW(menu);
             }
         }
@@ -894,7 +897,7 @@ u8 pause_gear_input(struct PauseMenu *menu)
             menu->gearCursor = menu->gearCount[menu->gearList] - 1;
             menu->gearRow = 0;
             menu->gearList |= GEAR_LIST_OPEN;
-            menu->cursor->y = menu->gearRow * 11 + 28;
+            menu->cursor->y = LIST_ROW_Y(menu->gearRow, 28);
             REG_BUF_BG1CNT = PAUSE_BGCNT(menu->bgBase[5], 2);
             PAUSE_REDRAW(menu);
             play_sound(SE_MENU_MOVE, -1);
@@ -1043,12 +1046,13 @@ u32 pause_status_input(struct PauseMenu *menu)
 s32 pause_map_input(struct PauseMenu *menu)
 {
     s32 j;
-    struct Sprite **beans;
+    struct Sprite **eggs;
     s32 i;
 
     if (menu->keys->pressed & B_BUTTON)
     {
-        beans = menu->neonEggs;
+        eggs = menu->neonEggs;
+        /* Through marks, mark, starPieces and the first two of neonEggs, which lie one after the other. */
         for (i = 0; i < 9; i++)
         {
             if (menu->marks[i] != NULL)
@@ -1056,8 +1060,8 @@ s32 pause_map_input(struct PauseMenu *menu)
         }
         for (j = 0; j < 5; j++)
         {
-            if (beans[j + 2] != NULL)
-                sprite_turn_off(beans[j + 2]);
+            if (eggs[j + 2] != NULL)
+                sprite_turn_off(eggs[j + 2]);
         }
         PAUSE_PAGE_FADE(menu);
         menu->page = PAUSE_SLIDE_MAP;

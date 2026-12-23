@@ -17,14 +17,14 @@ extern const struct BroStats gBrosStartStats[];
 #define MAX_ITEMS 99
 
 /* The stats that the pants change, for the menus */
-#define WEAR_START_PANTS(bro)                                                            \
-    if (IS_GEAR(gParty->bros[bro].gear[WORN_PANTS]))                                     \
-    {                                                                                    \
-        const struct GearRow *pants = gPantsTable;                                       \
-                                                                                         \
-        gParty->bros[bro].gearStat[2] = pants[gParty->bros[bro].gear[WORN_PANTS]].stat1; \
-        gParty->bros[bro].gearStat[3] = pants[gParty->bros[bro].gear[WORN_PANTS]].stat2; \
-        party_update_stats(bro);                                                         \
+#define WEAR_START_PANTS(bro)                                                                            \
+    if (IS_GEAR(gParty->bros[bro].gear[WORN_PANTS]))                                                     \
+    {                                                                                                    \
+        const struct GearRow *pants = gPantsTable;                                                       \
+                                                                                                         \
+        gParty->bros[bro].gearStat[WORN_PANTS_STAT] = pants[gParty->bros[bro].gear[WORN_PANTS]].stat1;   \
+        gParty->bros[bro].gearStat[WORN_PANTS_EFFECT] = pants[gParty->bros[bro].gear[WORN_PANTS]].stat2; \
+        party_update_stats(bro);                                                                         \
     }
 
 /* A bonus of the gear */

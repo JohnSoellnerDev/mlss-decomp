@@ -185,6 +185,14 @@ enum KoState
     KO_PICKING_UP = 3
 };
 
+/* When it is Luigi's turn: some trousers bind it to Mario's */
+enum TurnOrder
+{
+    TURN_ORDER_BY_SPEED,
+    TURN_ORDER_AFTER_MARIO, /* right after his */
+    TURN_ORDER_BEFORE_MARIO
+};
+
 /* World.ko, with a few flags of the turn */
 struct WorldKo
 {
@@ -193,7 +201,7 @@ struct WorldKo
     u8 marksHeld : 1; /* the marks of raised and lowered stats stand still */
     u8 acted : 1; /* the battler whose turn it is has started an attack */
     u8 gameOver : 1;
-    u8 turnOrder : 2; /* gear that moves Luigi's turn: 1 right after Mario's, 2 before it */
+    u8 turnOrder : 2; /* enum TurnOrder */
 } __attribute__((packed));
 
 /* World.hitFlags */

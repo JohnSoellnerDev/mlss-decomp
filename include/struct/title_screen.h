@@ -25,7 +25,31 @@ struct TitleZoom
     s32 scaleY;
 };
 
-#define TITLE_PARTS 6
+/* TitleScreen.parts: what moves in the intro and when the menu opens. The value is the step it is at. */
+enum TitlePart
+{
+    TITLE_PART_HERO, /* enum TitleHeroStep */
+    TITLE_PART_LOGO,
+    TITLE_PART_ZOOM1,
+    TITLE_PART_ZOOM2,
+    TITLE_PART_PROMPT,
+    TITLE_PART_CURSOR,
+    TITLE_PARTS,
+
+    TITLE_PART_RESTS = -1 /* the value of one that does not move */
+};
+
+enum TitleHeroStep
+{
+    TITLE_HERO_FALLS,
+    TITLE_HERO_LANDS, /* three animations one after the other */
+    TITLE_HERO_LANDS_2,
+    TITLE_HERO_LANDS_3,
+    TITLE_HERO_THROWS, /* the parts of the title, one by one */
+    TITLE_HERO_ENDS,
+    TITLE_HERO_LEAVES, /* to the left, for the menu */
+    TITLE_HERO_THROWS_CURSOR
+};
 
 /* TitleScreen.sprites */
 enum TitleSprite
@@ -75,7 +99,7 @@ struct TitleScreen
     s16 cursorSpeedX;
     s16 cursorSpeedY;
     u8 filler70[0x80 - 0x70];
-    s8 parts[TITLE_PARTS]; /* step of the hero, the zooms, the prompt and the cursor; < 0: does not move */
+    s8 parts[TITLE_PARTS]; /* enum TitlePart */
     u16 frame; /* since the hero's last step began */
     u8 filler88[0x94 - 0x88];
     struct BgAffineSrc affSrc; /* BG2 */

@@ -305,13 +305,13 @@ void obj_step_move(struct FieldObj *obj, struct FieldObj **entries)
             rise = 0;
             switch ((u32)obj->prev.slopeDir)
             {
-            case SLOPE_DIR(TILE_RISES_RIGHT):
+            case SLOPE_RISES_RIGHT:
                 rise = obj->posX - obj->prev.posX;
                 break;
-            case SLOPE_DIR(TILE_RISES_LEFT):
+            case SLOPE_RISES_LEFT:
                 rise = obj->prev.posX - obj->posX;
                 break;
-            case SLOPE_DIR(TILE_RISES_BACK):
+            case SLOPE_RISES_BACK:
                 rise = obj->prev.posY - obj->posY;
                 break;
             }

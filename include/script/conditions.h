@@ -12,9 +12,7 @@ u8 cond_obj_in_area_bro_in_view_z(struct Room *room, struct ScriptWatch *watch);
 u8 cond_bro_in_area_and_view(struct Room *room, struct ScriptWatch *watch);
 u8 cond_bro_in_area_and_view_z(struct Room *room, struct ScriptWatch *watch);
 bool cond_bro_faces_obj(struct Room *room, struct ScriptWatch *watch);
-/* Old-style definition: callers pass the arguments as full words. */
 bool obj_reaches(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 above, s16 below);
-/* Old-style definition: callers pass the arguments as full words. */
 bool obj_sees(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 above, s16 below);
 bool room_find_able_bro(struct Room *room, u8 *chosen);
 

@@ -69,7 +69,6 @@ void dialog_frame_draw(void);
 /* Start-up helpers (system/ram_routines.c). */
 u8 *mem_routines_init(u8 *buf);
 u8 vcount_store(u8 *scanline);
-/* Old-style definition: callers pass the arguments as full words. */
 u32 atan2_angle(s32 dx, s32 dy);
 u8 *math_routines_init(u8 *buf);
 

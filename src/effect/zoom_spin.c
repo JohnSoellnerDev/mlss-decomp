@@ -72,7 +72,7 @@ struct TaskNode *zoom_spin_start(s32 n)
 
     zoom_spin_load_bg2();
     gWorld->savedIrq = gSys.irqCallback;
-    set_irq_callback(2, zoom_spin_vblank);
+    set_irq_callback(IRQ_SLOT_VBLANK, zoom_spin_vblank);
     gWorld->displayFlags.lineBuffer = 0;
     task = late_task_add(zoom_spin_task, NULL);
     task->x = (n > 0) ? 0 : ANGLE_TO_SPIN(64);
@@ -103,7 +103,7 @@ void zoom_spin_vblank(void)
 void zoom_spin_end_vblank(void)
 {
     DmaStop(0);
-    set_irq_callback(2, gWorld->savedIrq);
+    set_irq_callback(IRQ_SLOT_VBLANK, gWorld->savedIrq);
     REG_BUF_BG2VOFS = 0;
     tile_window_load_frames(gWorld->tileWindow);
     gWorld->savedIrq = NULL;
@@ -236,7 +236,7 @@ void zoom_spin_task(struct TaskNode *task)
     angle = TO_PIXELS(task->x);
     if ((speed > 0 && angle >= 64) || (speed < 0 && angle <= 0))
     {
-        set_irq_callback(2, zoom_spin_end_vblank);
+        set_irq_callback(IRQ_SLOT_VBLANK, zoom_spin_end_vblank);
         task->fn = NULL;
         return;
     }

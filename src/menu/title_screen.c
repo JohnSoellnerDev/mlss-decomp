@@ -13,6 +13,7 @@
 #include "minigame/tile_ring.h"
 #include "struct/file_select.h"
 #include "struct/io_shadow.h"
+#include "struct/menu_sound.h"
 #include "struct/obj_list_head.h"
 #include "struct/reset_info.h"
 #include "struct/save_file.h"
@@ -32,8 +33,6 @@
 #include "system/sound.h"
 #include "system/task.h"
 #include "system/unpack.h"
-
-#define SOUND_CHOOSE 0x60
 
 extern const u8 gTitleScrollGroupEnds[]; /* last scanline of each scroll group */
 
@@ -180,9 +179,9 @@ struct TitleScreen *title_init(struct TitleScreen *title, u32 prio, const u8 *ta
     title->timer = FADE_FRAMES;
     title->skipping = 0;
     title->canSkip = 1;
-    title->parts[0] = 0;
+    title->parts[TITLE_PART_HERO] = TITLE_HERO_FALLS;
     for (i = 1; i < TITLE_PARTS; i++)
-        title->parts[i] = -1;
+        title->parts[i] = TITLE_PART_RESTS;
     gUnpackTask = NULL;
     block = heap_new_array(2 * BG_CHAR_SIZE, 1, gHeapTagTitleUnpack, 0);
     gRamDecompressRoutine(gTitleSkyCopyright, block);
@@ -279,7 +278,7 @@ void title_end_intro(struct TitleScreen *title)
     title->zooms[0].y = 0;
     title->zooms[0].scaleX = FIXED(1);
     title->zooms[0].scaleY = FIXED(1);
-    title->parts[0] = -1;
+    title->parts[TITLE_PART_HERO] = TITLE_PART_RESTS;
 }
 
 extern const u8 gTitleEntryAnims[];
@@ -405,10 +404,10 @@ void title_update(struct TitleScreen *title)
                 continue;
             switch (i)
             {
-            case 0:
-                switch (title->parts[0])
+            case TITLE_PART_HERO:
+                switch (title->parts[TITLE_PART_HERO])
                 {
-                case 0:
+                case TITLE_HERO_FALLS:
                     title->heroY += title->heroSpeedY;
                     title->heroSpeedY += 32;
                     if (title->heroY >= PIXELS(HERO_FLOOR_Y))
@@ -416,26 +415,26 @@ void title_update(struct TitleScreen *title)
                         title->heroY = PIXELS(HERO_FLOOR_Y);
                         sprite_set_anim(title->sprites[TITLE_HERO], 1, 0, NULL, 0);
                         title->sprites[TITLE_HERO]->flags.mode = ANIM_HOLD_LAST;
-                        title->parts[0] = 1;
+                        title->parts[TITLE_PART_HERO] = TITLE_HERO_LANDS;
                     }
                     break;
-                case 1:
+                case TITLE_HERO_LANDS:
                     if (title->sprites[TITLE_HERO]->flags.animDone)
                     {
                         sprite_set_anim(title->sprites[TITLE_HERO], 2, 0, NULL, 0);
                         title->sprites[TITLE_HERO]->flags.mode = ANIM_HOLD_LAST;
-                        title->parts[0] = 2;
+                        title->parts[TITLE_PART_HERO] = TITLE_HERO_LANDS_2;
                     }
                     break;
-                case 2:
+                case TITLE_HERO_LANDS_2:
                     if (title->sprites[TITLE_HERO]->flags.animDone)
                     {
                         sprite_set_anim(title->sprites[TITLE_HERO], 3, 0, NULL, 0);
                         title->sprites[TITLE_HERO]->flags.mode = ANIM_HOLD_LAST;
-                        title->parts[0] = 3;
+                        title->parts[TITLE_PART_HERO] = TITLE_HERO_LANDS_3;
                     }
                     break;
-                case 3:
+                case TITLE_HERO_LANDS_3:
                     if (title->sprites[TITLE_HERO]->flags.animDone)
                     {
                         sprite_set_anim(title->sprites[TITLE_HERO], 4, 0, NULL, 0);
@@ -451,12 +450,12 @@ void title_update(struct TitleScreen *title)
                         title->affSrc.sx = FIXED(1);
                         title->affSrc.sy = FIXED(1);
                         title->affSrc.alpha = 0;
-                        title->parts[0] = 4;
-                        title->parts[1] = 0;
+                        title->parts[TITLE_PART_HERO] = TITLE_HERO_THROWS;
+                        title->parts[TITLE_PART_LOGO] = 0;
                         title->frame = 0;
                     }
                     break;
-                case 4:
+                case TITLE_HERO_THROWS:
                     if (title->frame < U16_MAX)
                     {
                         switch (title->frame)
@@ -475,7 +474,7 @@ void title_update(struct TitleScreen *title)
                             title->sprites[TITLE_ZOOM1]->priority.prio1 = 1;
                             title->sprites[TITLE_ZOOM1]->depth = 0;
                             sprite_turn_on(title->sprites[TITLE_ZOOM1]);
-                            title->parts[2] = 0;
+                            title->parts[TITLE_PART_ZOOM1] = 0;
                             break;
                         case 64:
                             title->zooms[2].t = 1945;
@@ -491,19 +490,19 @@ void title_update(struct TitleScreen *title)
                             title->sprites[TITLE_ZOOM2]->priority.prio1 = 1;
                             title->sprites[TITLE_ZOOM2]->depth = 0;
                             sprite_turn_on(title->sprites[TITLE_ZOOM2]);
-                            title->parts[3] = 0;
+                            title->parts[TITLE_PART_ZOOM2] = 0;
                             break;
                         }
                         title->frame++;
                     }
                     break;
-                case 5:
+                case TITLE_HERO_ENDS:
                     if (title->sprites[TITLE_HERO]->flags.animDone)
                     {
                         sprite_set_anim(title->sprites[TITLE_HERO], 2, 0, NULL, 0);
                         title->sprites[TITLE_HERO]->flags.hold = 1;
                         sprite_turn_off(title->sprites[TITLE_ZOOM2]);
-                        title->parts[0] = -1;
+                        title->parts[TITLE_PART_HERO] = TITLE_PART_RESTS;
                         REG_BUF_BG0CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(24);
                         REG_BUF_BG0HOFS = 0;
                         REG_BUF_BG0VOFS = 0;
@@ -519,8 +518,8 @@ void title_update(struct TitleScreen *title)
                 title->sprites[TITLE_HERO]->x = title->heroX / 256;
                 title->sprites[TITLE_HERO]->y = title->heroY / 256;
                 break;
-            case 1:
-                switch (title->parts[1])
+            case TITLE_PART_LOGO:
+                switch (title->parts[TITLE_PART_LOGO])
                 {
                 case 0:
                     TITLE_ZOOM_STEP(title->zooms[0]);
@@ -529,13 +528,13 @@ void title_update(struct TitleScreen *title)
                         REG_BUF_BG2CNT = BGCNT_PRIORITY(1) | BGCNT_CHARBASE(1) | BGCNT_256COLOR |
                                          BGCNT_SCREENBASE(25) | BGCNT_TXT512x256;
                         title->zooms[0].scaleX = FIXED(1);
-                        title->parts[1] = 1;
+                        title->parts[TITLE_PART_LOGO] = 1;
                         title->zooms[0].t = 0;
                     }
                     break;
                 case 1:
                     TITLE_WOBBLE_STEP(title->zooms[0], gTitleLogoWobble)
-                    title->parts[1] = -1;
+                    title->parts[TITLE_PART_LOGO] = TITLE_PART_RESTS;
                     break;
                 }
                 title->affSrc.sx = DIV(FIXED(1) * 256, title->zooms[0].scaleX);
@@ -549,29 +548,29 @@ void title_update(struct TitleScreen *title)
                 REG_BUF_BG2X = title->affDst.dx;
                 REG_BUF_BG2Y = title->affDst.dy;
                 break;
-            case 2:
-                switch (title->parts[2])
+            case TITLE_PART_ZOOM1:
+                switch (title->parts[TITLE_PART_ZOOM1])
                 {
                 case 0:
                     TITLE_ZOOM_STEP(title->zooms[1]);
                     if (title->zooms[1].scaleX >= FIXED(1))
                     {
                         title->zooms[1].scaleX = FIXED(1);
-                        title->parts[2] = 1;
+                        title->parts[TITLE_PART_ZOOM1] = 1;
                         title->zooms[1].t = 0;
                     }
                     break;
                 case 1:
                     TITLE_WOBBLE_STEP(title->zooms[1], gTitleZoom1Wobble)
-                    title->parts[2] = -1;
+                    title->parts[TITLE_PART_ZOOM1] = TITLE_PART_RESTS;
                     break;
                 }
                 title->sprites[TITLE_ZOOM1]->y = TO_PIXELS(title->zooms[1].y);
                 title->sprites[TITLE_ZOOM1]->scaleX = title->zooms[1].scaleX;
                 title->sprites[TITLE_ZOOM1]->scaleY = title->zooms[1].scaleY;
                 break;
-            case 3:
-                switch (title->parts[3])
+            case TITLE_PART_ZOOM2:
+                switch (title->parts[TITLE_PART_ZOOM2])
                 {
                 case 0:
                     title->zooms[2].t -= 98;
@@ -588,7 +587,7 @@ void title_update(struct TitleScreen *title)
                     if (title->zooms[2].scaleX >= FIXED(1))
                     {
                         title->zooms[2].scaleX = FIXED(1);
-                        title->parts[3] = 1;
+                        title->parts[TITLE_PART_ZOOM2] = 1;
                         title->zooms[2].t = 0;
                     }
                     break;
@@ -596,9 +595,9 @@ void title_update(struct TitleScreen *title)
                     TITLE_WOBBLE_STEP(title->zooms[2], gTitleZoom2Wobble)
                     {
                         sprite_set_anim(title->sprites[TITLE_HERO], 5, 0, NULL, 0);
-                        title->parts[0] = 5;
+                        title->parts[TITLE_PART_HERO] = TITLE_HERO_ENDS;
                         title->canSkip = 0;
-                        title->parts[3] = -1;
+                        title->parts[TITLE_PART_ZOOM2] = TITLE_PART_RESTS;
                     }
                     break;
                 }
@@ -653,10 +652,10 @@ void title_update(struct TitleScreen *title)
         if (gSys.keys[0].pressed & (A_BUTTON | START_BUTTON))
         {
             title->promptSpeed = 0;
-            title->parts[4] = 2;
+            title->parts[TITLE_PART_PROMPT] = 2;
             title->heroSpeedX = 0;
-            title->parts[0] = 6;
-            play_sound(SOUND_CHOOSE, -1);
+            title->parts[TITLE_PART_HERO] = TITLE_HERO_LEAVES;
+            play_sound(SE_MENU_CONFIRM, -1);
             title->task.state = TITLE_OPEN_MENU;
         }
         break;
@@ -670,10 +669,10 @@ void title_update(struct TitleScreen *title)
                 continue;
             switch (i)
             {
-            case 0:
-                switch (title->parts[0])
+            case TITLE_PART_HERO:
+                switch (title->parts[TITLE_PART_HERO])
                 {
-                case 6:
+                case TITLE_HERO_LEAVES:
                     title->heroSpeedX -= 102;
                     title->heroX += title->heroSpeedX;
                     if (title->heroX <= PIXELS(32))
@@ -681,14 +680,14 @@ void title_update(struct TitleScreen *title)
                         title->heroX = PIXELS(HERO_MENU_X);
                         sprite_set_anim(title->sprites[TITLE_HERO], 6, 0, NULL, 0);
                         title->frame = 0;
-                        title->parts[0] = 7;
+                        title->parts[TITLE_PART_HERO] = TITLE_HERO_THROWS_CURSOR;
                     }
                     break;
-                case 7:
+                case TITLE_HERO_THROWS_CURSOR:
                     if (title->sprites[TITLE_HERO]->flags.animDone)
                     {
                         sprite_set_anim(title->sprites[TITLE_HERO], 4, 0, NULL, 0);
-                        title->parts[0] = -1;
+                        title->parts[TITLE_PART_HERO] = TITLE_PART_RESTS;
                     }
                     if (title->frame < U16_MAX)
                     {
@@ -705,7 +704,7 @@ void title_update(struct TitleScreen *title)
                             title->sprites[TITLE_CURSOR]->priority.prio1 = 0;
                             title->sprites[TITLE_CURSOR]->depth = 0;
                             sprite_turn_on(title->sprites[TITLE_CURSOR]);
-                            title->parts[5] = 0;
+                            title->parts[TITLE_PART_CURSOR] = 0;
                         }
                         title->frame++;
                     }
@@ -714,21 +713,21 @@ void title_update(struct TitleScreen *title)
                 title->sprites[TITLE_HERO]->x = title->heroX / 256;
                 title->sprites[TITLE_HERO]->y = title->heroY / 256;
                 break;
-            case 4:
-                if (title->parts[4] == 2)
+            case TITLE_PART_PROMPT:
+                if (title->parts[TITLE_PART_PROMPT] == 2)
                 {
                     title->promptSpeed -= 98;
                     title->promptY -= title->promptSpeed;
                     if (title->promptY >= PIXELS(176))
                     {
                         sprite_turn_off(title->sprites[TITLE_PROMPT]);
-                        title->parts[4] = -1;
+                        title->parts[TITLE_PART_PROMPT] = TITLE_PART_RESTS;
                     }
                 }
                 title->sprites[TITLE_PROMPT]->y = title->promptY / 256;
                 break;
-            case 5:
-                switch (title->parts[5])
+            case TITLE_PART_CURSOR:
+                switch (title->parts[TITLE_PART_CURSOR])
                 {
                 case 0:
                     title->cursorSpeedY -= 98;
@@ -738,7 +737,7 @@ void title_update(struct TitleScreen *title)
                     {
                         title->cursorY = PIXELS(HERO_FLOOR_Y);
                         title->row = 2;
-                        title->parts[5] = 1;
+                        title->parts[TITLE_PART_CURSOR] = 1;
                     }
                     break;
                 case 1:
@@ -752,12 +751,12 @@ void title_update(struct TitleScreen *title)
                         if (title->row == 0)
                         {
                             sprite_set_anim(title->sprites[TITLE_CURSOR], 12, 0, NULL, 0);
-                            title->parts[5] = 2;
+                            title->parts[TITLE_PART_CURSOR] = 2;
                         }
                         else
                             title->row--;
                     }
-                    if (title->parts[5] == 1)
+                    if (title->parts[TITLE_PART_CURSOR] == 1)
                         title->cursorY -= FIXED(6);
                     break;
                 case 2:
@@ -790,7 +789,7 @@ void title_update(struct TitleScreen *title)
             REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
             REG_BUF_BLDY = 0;
             title->timer = FADE_FRAMES;
-            play_sound(SOUND_CHOOSE, -1);
+            play_sound(SE_MENU_CONFIRM, -1);
             music_set_volume(0, 0, 16);
             title->task.state = TITLE_LEAVE;
         }
@@ -802,13 +801,13 @@ void title_update(struct TitleScreen *title)
             {
                 if (--title->cursor < 0)
                     title->cursor = 2;
-                play_sound(SOUND_CURSOR, -1);
+                play_sound(SE_MENU_MOVE, -1);
             }
             else if (gSys.keys[0].fired & DPAD_DOWN)
             {
                 if (++title->cursor > 2)
                     title->cursor = 0;
-                play_sound(SOUND_CURSOR, -1);
+                play_sound(SE_MENU_MOVE, -1);
             }
             if (title->cursor != prev)
             {

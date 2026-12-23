@@ -255,11 +255,11 @@ void bros_set_pair_move(struct Room *room, u32 mode, u32 unstick)
     }
     room->flying = 0;
     room->front->action = ACTION_STAND;
-    room->front->state = 3;
+    room->front->state = OBJ_STATE_TURN_WALK;
     if (room->together || room->back->action > BRO_HAND_FLAME)
     {
         room->back->action = ACTION_STAND;
-        room->back->state = 3;
+        room->back->state = OBJ_STATE_TURN_WALK;
     }
     sprite_delist(room->front->u.bro.attached);
     sprite_delist(room->back->u.bro.attached);
@@ -278,11 +278,11 @@ void back_bro_update_slowdown(struct Room *room)
     facing = room->back->heading >> 5;
     if (room->front->u.bro.slowdown != 0)
     {
-        if (room->front->slopeDir == 3)
+        if (room->front->slopeDir == SLOPE_RISES_BACK)
         {
             if (room->front->u.bro.slowdown == 1)
             {
-                if (room->back->slopeDir == 3)
+                if (room->back->slopeDir == SLOPE_RISES_BACK)
                 {
                     if (room->front->jumpFrame == -1)
                     {
@@ -299,7 +299,7 @@ void back_bro_update_slowdown(struct Room *room)
                 else
                     room->back->u.bro.slowdown = 0;
             }
-            else if (room->back->slopeDir == 3)
+            else if (room->back->slopeDir == SLOPE_RISES_BACK)
             {
                 if (FACES_SIDEWAYS(facing))
                     room->back->u.bro.slowdown = 1;
@@ -312,7 +312,7 @@ void back_bro_update_slowdown(struct Room *room)
         else
             room->back->u.bro.slowdown = room->front->u.bro.slowdown;
     }
-    else if (room->back->slopeDir == 3)
+    else if (room->back->slopeDir == SLOPE_RISES_BACK)
     {
         if (FACES_SIDEWAYS(facing))
             room->back->u.bro.slowdown = room->front->u.bro.slowdown;
@@ -371,21 +371,22 @@ void bros_update_exhausted(struct Room *room)
 #define BRO_MOVES_BY_ITSELF(who) ((who)->moveMode || (who)->jumpRuns)
 
 /* Moves a bro who falls, swims or walks. In water he sinks slowly and does not rise above the surface. */
-#define BRO_FALL_AND_SWIM(room, who)                                                           \
-    if ((who)->action == ACTION_FALL || (who)->action == BRO_SWIM)                             \
-    {                                                                                          \
-        s32 slowest = (room)->underwater ? WATER_FALL_SPEED : 0;                               \
-                                                                                               \
-        if (slowest != 0 && (who)->speedZ < slowest)                                           \
-            (who)->speedZ = slowest;                                                           \
-    }                                                                                          \
-    bro_step_motion(who, (room)->entries);                                                     \
-    if ((who)->action == BRO_SWIM && !BRO_MOVES_BY_ITSELF(who))                                \
-    {                                                                                          \
-        if ((who)->state == 4 && (who)->sprite->flags.animDone && --(who)->u.bro.counter == 0) \
-            (who)->state = 5;                                                                  \
-        if ((who)->posZ + (who)->zOffset > (who)->u.bro.maxZ)                                  \
-            (who)->zOffset = (who)->u.bro.maxZ - (who)->posZ;                                  \
+#define BRO_FALL_AND_SWIM(room, who)                                                \
+    if ((who)->action == ACTION_FALL || (who)->action == BRO_SWIM)                  \
+    {                                                                               \
+        s32 slowest = (room)->underwater ? WATER_FALL_SPEED : 0;                    \
+                                                                                    \
+        if (slowest != 0 && (who)->speedZ < slowest)                                \
+            (who)->speedZ = slowest;                                                \
+    }                                                                               \
+    bro_step_motion(who, (room)->entries);                                          \
+    if ((who)->action == BRO_SWIM && !BRO_MOVES_BY_ITSELF(who))                     \
+    {                                                                               \
+        if ((who)->state == OBJ_STATE_TURN_PLAY && (who)->sprite->flags.animDone && \
+            --(who)->u.bro.counter == 0)                                            \
+            (who)->state = OBJ_STATE_TURN_STILL;                                    \
+        if ((who)->posZ + (who)->zOffset > (who)->u.bro.maxZ)                       \
+            (who)->zOffset = (who)->u.bro.maxZ - (who)->posZ;                       \
     }
 
 /* Barrels, rocks and blocks are the last of the room's objects. */
@@ -575,7 +576,8 @@ void bros_step_walking(struct Room *room)
             fell = bros_limit_distance(room);
             bro_settle_on_floor(room->back, room->entries, 0, 0);
             if (!room->front->slopeDir && !room->back->slopeDir &&
-                (room->front->prev.slopeDir == 3 || room->back->prev.slopeDir == 3))
+                (room->front->prev.slopeDir == SLOPE_RISES_BACK ||
+                 room->back->prev.slopeDir == SLOPE_RISES_BACK))
             {
                 room->back->posX = room->back->prev.posX;
                 room->back->posY = room->back->prev.posY;

@@ -96,7 +96,7 @@ void ice_snifit_stroll(struct Room *room, struct FieldObj *enemy, struct EnemySt
     }
     if (enemy_move_step_4(enemy))
         return;
-    if (enemy_bros_in_home(room, enemy, 0) != -1)
+    if (enemy_bros_in_home(room, enemy, 0) != ZONE_HIT_NONE)
         steps->now = ice_snifit_start_chase;
     else
         steps->now = ice_snifit_start_stroll;
@@ -184,7 +184,7 @@ void ice_snifit_chase(struct Room *room, struct FieldObj *enemy, struct EnemySte
     }
     if (enemy_move_step_5(enemy))
         return;
-    if (enemy_bros_in_home(room, enemy, 0) != -1)
+    if (enemy_bros_in_home(room, enemy, 0) != ZONE_HIT_NONE)
         steps->now = ice_snifit_start_chase;
     else
         steps->now = ice_snifit_start_stroll;
@@ -660,7 +660,7 @@ void glurp_start_crawl(struct Room *room, struct FieldObj *enemy, struct EnemySt
     }
     switch (enemy_bros_in_home(room, enemy, 0))
     {
-    case -1:
+    case ZONE_HIT_NONE:
         bro = room->front;
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_S16, OFFSET_OF(struct GlurpSensor, reach));
         box[BOX_LEFT] = -box[BOX_LEFT];
@@ -668,11 +668,11 @@ void glurp_start_crawl(struct Room *room, struct FieldObj *enemy, struct EnemySt
         if (obj_reaches(box, enemy, bro, BOX_ANY_HEIGHT, 0) == 0)
             return;
         break;
-    case 0:
-    case 2:
+    case ZONE_HIT_MARIO:
+    case ZONE_HIT_BOTH:
         bro = room->entries[0];
         break;
-    case 1:
+    case ZONE_HIT_LUIGI:
         bro = room->entries[1];
         break;
     }

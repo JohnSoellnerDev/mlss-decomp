@@ -96,9 +96,9 @@ enum ShopState
     SHOP_CLOSE
 };
 
-/* The menu of a shop (shop_menu_init): lists the shop's goods, or what the bros can sell. */
 #define NO_SHOP_BRO 0xFF /* ShopMenu.bro */
 
+/* The menu of a shop (shop_menu_init): lists the shop's goods, or what the bros can sell. */
 struct ShopMenu
 {
     struct Task task;
@@ -116,7 +116,7 @@ struct ShopMenu
     u8 *pants; /* the gPantsTable rows */
     u16 *badgePrices;
     u16 *pantsPrices;
-    u16 *basePrices; /* per entry: its id halfword from the table (the price box shows it divided by 4) */
+    u16 *basePrices; /* per entry: its price in the table (the shop pays a quarter of it) */
     u16 *prices;
     u8 *description; /* text buffers (shop_texts_step) */
     u8 *list;

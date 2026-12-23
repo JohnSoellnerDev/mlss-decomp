@@ -398,7 +398,7 @@ void credits_step(struct Credits *credits)
                 u32 g = fade_channel(fromG, toG, steps, len);
                 u32 b = fade_channel(fromB, toB, steps, len);
 
-                BG_PALETTE(slot)[k] = r | (g << 5) | (b << 10);
+                BG_PALETTE(slot)[k] = RGB(r, g, b);
             }
             if (slot < 16)
             {

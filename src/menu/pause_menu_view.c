@@ -206,12 +206,12 @@ u8 tween_step(struct PauseMenu *menu, u8 index)
     return menu->tweens[index].mode == TWEEN_IDLE ? 0xFF : 0;
 }
 
-/* Keeps the state of all the sprites while they are set up again. */
+/* Unused. Keeps the state of all the sprites that have a height. */
 void tween_save_sprite_state(struct PauseMenu *menu)
 {
     s32 i;
 
-    for (i = 0; i < 12; i++)
+    for (i = 0; i < PAUSE_TWEENS; i++)
     {
         if (menu->tweens[i].height != 0)
         {
@@ -293,7 +293,7 @@ void pause_menu_draw(struct Task *task)
             {
             case PAUSE_PAGE_ITEMS:
                 menu->cursor->x = 78;
-                menu->cursor->y = menu->itemRow[menu->itemList] * 11 + 12;
+                menu->cursor->y = LIST_ROW_Y(menu->itemRow[menu->itemList], 12);
                 if (menu->itemCount[menu->itemList] != 0)
                     sprite_turn_on(menu->cursor);
                 menu->bros[0]->x = 132;
@@ -523,7 +523,7 @@ void pause_fade_in(struct PauseMenu *menu)
     menu->busy = 1;
 }
 
-/* Window 0 or 1 covers the upper -value lines of the screen, or the lower value lines. */
+/* Unused (win0v_follow_layer does it). Window 0 or 1 covers the upper -value lines of the screen, or the lower value lines. */
 void window_v_follow(void *unused, s16 value, u8 index)
 {
     s32 absValue = value;
@@ -535,7 +535,7 @@ void window_v_follow(void *unused, s16 value, u8 index)
     if (value <= 0)
         (&REG_BUF_WIN0V)[index] = magnitude;
     else
-        (&REG_BUF_WIN0V)[index] = ((SCREEN_HEIGHT - magnitude) << 8) | SCREEN_HEIGHT;
+        (&REG_BUF_WIN0V)[index] = WIN_RANGE(SCREEN_HEIGHT - magnitude, SCREEN_HEIGHT);
 }
 
 /* Draws the levels of the bros on the overview. */

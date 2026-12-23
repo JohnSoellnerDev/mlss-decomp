@@ -155,7 +155,7 @@ u16 *pause_items_draw(struct PauseMenu *menu, u16 *oam)
                 tile += 437;
             else
                 tile = (u16)(428 + gItemTable[tile].icon);
-            oam = DRAW_ICON(oam, 70, slot * 11 + 9, (u16)(tile + 32));
+            oam = DRAW_ICON(oam, 70, LIST_ROW_Y(slot, 9), (u16)(tile + 32));
             idx++;
             if (idx >= menu->itemCount[menu->itemList])
                 idx = 0;
@@ -364,18 +364,18 @@ u16 *pause_gear_draw(struct PauseMenu *menu, u16 *oam)
                 rowTile = TILE_ACCESSORY;
                 WORN_BY(wornBy, menu->accessories[slot], WORN_ACCESSORY);
             }
-            oam = DRAW_ICON(oam, 100, row * 11 + 24, rowTile);
+            oam = DRAW_ICON(oam, 100, LIST_ROW_Y(row, 24), rowTile);
             if (wornBy == 3)
             {
                 slot--;
                 for (i = 0; i < 2; i++)
-                    oam = DRAW_ICON(oam, 86 + i * 6, row * 11 + 24, TILE_WORN_BY_MARIO + i);
+                    oam = DRAW_ICON(oam, 86 + i * 6, LIST_ROW_Y(row, 24), TILE_WORN_BY_MARIO + i);
             }
             else
             {
                 slot--;
                 if (wornBy != 0)
-                    oam = DRAW_ICON(oam, 92, row * 11 + 24, wornBy + TILE_WORN_BY_MARIO - 1);
+                    oam = DRAW_ICON(oam, 92, LIST_ROW_Y(row, 24), wornBy + TILE_WORN_BY_MARIO - 1);
             }
             if (slot < 0)
                 slot = menu->gearCount[GEAR_LIST(menu)] - 1;

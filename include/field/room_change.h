@@ -8,9 +8,7 @@ struct FieldObj;
 struct Room;
 
 void room_restore_display(struct Room *room);
-/* Old-style definition: callers pass the arguments as full words. */
 void room_start_fade(struct Room *room, u32 mode, u32 frames, u16 colour, u16 bgMask, u16 objMask);
-/* Old-style definition: callers pass the arguments as full words. */
 void room_start_circle_wipe(struct Room *room, u32 mode, u32 duration, s16 x, s16 y);
 bool room_fade_running(struct Room *room);
 void room_tear_down(struct Room *room);

@@ -46,9 +46,18 @@ struct BroStats
     /* worn gear: badge (gBadgeTable row, or 0xFF), trousers (gPantsTable row), accessory (gAccessoryTable
      * row) */
     u8 gear[3];
-    u8 gearStat
-        [5]; /* what the worn gear does, as in GearRow.stat1 / stat2: badge's two, trousers' two, accessory's */
+    u8 gearStat[5]; /* what the worn gear does (enum WornStat): GearRow.stat1 or stat2 */
     u8 filler39[0x3C - 0x39];
+};
+
+/* BroStats.gearStat */
+enum WornStat
+{
+    WORN_BADGE_STAT,
+    WORN_BADGE_EFFECT,
+    WORN_PANTS_STAT,
+    WORN_PANTS_EFFECT,
+    WORN_ACCESSORY_EFFECT
 };
 
 /* BroStats.gear: what a bro wears, or GEAR_NONE */

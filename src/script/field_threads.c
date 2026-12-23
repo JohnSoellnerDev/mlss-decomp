@@ -110,7 +110,7 @@ void field_script_count_anim(void *ctx, struct FieldObj *obj, struct ScriptThrea
         {
             if (thread->flags & FIELD_SCRIPT_THEN_IDLE)
             {
-                obj->state = 0;
+                obj->state = OBJ_STATE_STILL;
                 thread->flags &= ~(FIELD_SCRIPT_THEN_IDLE | SCRIPT_WAIT_ANIM);
                 return;
             }
@@ -232,7 +232,7 @@ bool field_script_next_command(struct ScriptTask *script, struct FieldObj *obj, 
             held->ai.thread.flags &= ~SCRIPT_SUSPENDED;
             held->prev.heading = state->heldHeading[event];
             held->heading = state->heldHeading[event];
-            if (held->turnsToBro || held->state == 3 || held->state == 4)
+            if (held->turnsToBro || held->state == OBJ_STATE_TURN_WALK || held->state == OBJ_STATE_TURN_PLAY)
                 held->dir = gFieldScript->heldHeading[event] >> 5;
         }
     }

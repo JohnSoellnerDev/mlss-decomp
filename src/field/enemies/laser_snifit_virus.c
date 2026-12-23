@@ -263,19 +263,19 @@ void laser_snifit_fire(struct Room *room, struct FieldObj *enemy, struct EnemySt
     /* a move relative to the body, out to the edge of the coordinate range */
     switch (OBJ_ANIM_DIR(enemy))
     {
-    case 0:
+    case DIR4_UP:
         moveX = 0;
         moveY = S32_MIN;
         break;
-    case 1:
+    case DIR4_RIGHT:
         moveX = 0x03FFFFFF;
         moveY = 0;
         break;
-    case 2:
+    case DIR4_DOWN:
         moveX = 0;
         moveY = 0x03FFFFFF;
         break;
-    case 3:
+    case DIR4_LEFT:
         moveX = S32_MIN;
         moveY = 0;
         break;
@@ -351,7 +351,7 @@ void virus_start_wander(struct Room *room, struct FieldObj *enemy, struct EnemyS
     break;
     default:
         enemy_wander_to_diagonal(room, enemy, bro, distance, speed, wander->stepXChance, wander->stepYChance,
-                                 34, 0);
+                                 BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
         break;
     }
     enemy->state = OBJ_STATE_TURN_PLAY;

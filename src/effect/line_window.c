@@ -53,7 +53,7 @@ void line_window_stop(void)
         DmaStop(3);
         break;
     }
-    set_irq_callback(2, gWindowLinePrevVBlank);
+    set_irq_callback(IRQ_SLOT_VBLANK, gWindowLinePrevVBlank);
     REG_BUF_DISPCNT &= ~(DISPCNT_WIN0_ON | DISPCNT_WIN1_ON);
 }
 
@@ -248,7 +248,7 @@ bool line_window_start(s32 dmaChannel, u32 layers)
         gWindowLineTable = heap_alloc_block(1, SCREEN_HEIGHT * 8, gWindowBufTag);
         gWindowLineBank = 0;
         gWindowLinePrevVBlank = gSys.irqCallback;
-        set_irq_callback(2, line_window_vblank);
+        set_irq_callback(IRQ_SLOT_VBLANK, line_window_vblank);
         if (dmaChannel > 3)
             dmaChannel = 3;
         if (dmaChannel < 0)
@@ -309,7 +309,7 @@ void line_scroll_fill_wave(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
 void line_scroll_stop(void)
 {
     heap_free(gLineScrollBuf);
-    set_irq_callback(2, NULL);
+    set_irq_callback(IRQ_SLOT_VBLANK, NULL);
 }
 
 /* Scroll offsets for each line for the layers first to last. */
@@ -330,7 +330,7 @@ void line_scroll_start(s32 first, s32 last)
     gLineScrollBuf = heap_alloc_block(1, LINE_SCROLL_TABLE_SIZE * 2, gTagYwav);
     MEM_FILL(0, gLineScrollBuf, LINE_SCROLL_TABLE_SIZE * 2);
     gLineScrollBank = 0;
-    set_irq_callback(2, line_scroll_vblank);
+    set_irq_callback(IRQ_SLOT_VBLANK, line_scroll_vblank);
 }
 
 void line_scroll_vblank(void)

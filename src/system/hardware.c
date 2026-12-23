@@ -211,14 +211,14 @@ void irq_nop(void)
 
 /* Sets an interrupt handler (enum IrqSlot); NULL takes it away. The VBlank one is called by the system's own
    handler. */
-void set_irq_callback(u32 kind, void *handler)
+void set_irq_callback(u32 slot, void *handler)
 {
     if (handler == NULL)
         handler = irq_nop;
     REG_IME = 0;
-    if (kind == IRQ_SLOT_VBLANK)
+    if (slot == IRQ_SLOT_VBLANK)
         gSys.irqCallback = handler;
     else
-        gIrqHandlerTable[kind] = handler;
+        gIrqHandlerTable[slot] = handler;
     REG_IME = 1;
 }

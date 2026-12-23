@@ -22,23 +22,23 @@ extern void *const gHintControlsOneBlock[];
 extern void *const *gHintTexts[][3];
 
 /* The bro takes over his stats from the party data. */
-#define BRO_LOAD_STATS(bro)                                    \
-    {                                                          \
-        struct BroStats *stats = gParty->bros - (bro)->id - 1; \
-                                                               \
-        (bro)->body.mode.side = SIDE_HERO;                     \
-        (bro)->level = stats->level;                           \
-        (bro)->hp = stats->hp != 0 ? stats->hp : 1;            \
-        (bro)->maxHp = stats->maxHp;                           \
-        (bro)->speed = stats->speed;                           \
-        (bro)->pow = stats->pow;                               \
-        (bro)->def = stats->def;                               \
-        (bro)->stache = stats->stache;                         \
-        (bro)->bp = stats->bp;                                 \
-        (bro)->maxBp = stats->maxBp;                           \
-        (bro)->gearEffect[0] = stats->gearStat[1] + 1;         \
-        (bro)->gearEffect[1] = stats->gearStat[3] + 1;         \
-        (bro)->gearEffect[2] = stats->gearStat[4] + 1;         \
+#define BRO_LOAD_STATS(bro)                                                             \
+    {                                                                                   \
+        struct BroStats *stats = gParty->bros - (bro)->id - 1;                          \
+                                                                                        \
+        (bro)->body.mode.side = SIDE_HERO;                                              \
+        (bro)->level = stats->level;                                                    \
+        (bro)->hp = stats->hp != 0 ? stats->hp : 1;                                     \
+        (bro)->maxHp = stats->maxHp;                                                    \
+        (bro)->speed = stats->speed;                                                    \
+        (bro)->pow = stats->pow;                                                        \
+        (bro)->def = stats->def;                                                        \
+        (bro)->stache = stats->stache;                                                  \
+        (bro)->bp = stats->bp;                                                          \
+        (bro)->maxBp = stats->maxBp;                                                    \
+        (bro)->gearEffect[WORN_BADGE] = stats->gearStat[WORN_BADGE_EFFECT] + 1;         \
+        (bro)->gearEffect[WORN_PANTS] = stats->gearStat[WORN_PANTS_EFFECT] + 1;         \
+        (bro)->gearEffect[WORN_ACCESSORY] = stats->gearStat[WORN_ACCESSORY_EFFECT] + 1; \
     }
 
 /* The battle bros take over the stats from the party data, which the level-up screen may have changed. */

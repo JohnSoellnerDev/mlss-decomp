@@ -109,7 +109,7 @@ enum GearList
  * hold them less 1 (or a GEAR_STAT_*, or 0xFF for none). */
 enum GearEffect
 {
-    /* badges, ActorPart.gearEffect[0] */
+    /* badges, ActorPart.gearEffect[WORN_BADGE] */
     GEAR_EFFECT_COUNTER = 1,     /* stronger counterattacks */
     GEAR_EFFECT_SPINY_JUMP = 2,  /* jumping on spiked enemies hurts them, twice as much */
     GEAR_EFFECT_BP_REGEN = 3,    /* some BP back every turn */
@@ -120,7 +120,7 @@ enum GearEffect
     GEAR_EFFECT_POW_UP = 8,      /* starts the battle with raised POW */
     GEAR_EFFECT_MUSHROOM_POW = 9, /* the more Mushrooms carried, the more damage */
     GEAR_EFFECT_ITEM_GRAB = 0xA, /* enemies drop more items */
-    /* trousers, gearEffect[1] */
+    /* trousers, gearEffect[WORN_PANTS] */
     GEAR_EFFECT_HP_REGEN = 0xB,
     GEAR_EFFECT_AFTER_MARIO = 0xC,  /* Luigi's turn comes right after Mario's */
     GEAR_EFFECT_BEFORE_MARIO = 0xD,
@@ -136,7 +136,7 @@ enum GearEffect
     GEAR_EFFECT_WIN_MUSHROOM = 0x17,  /* a Mushroom after every battle */
     GEAR_EFFECT_MUSHROOM_HEAL = 0x18,
     GEAR_EFFECT_MUSHROOM_LUCK = 0x19, /* the more Mushrooms carried, the more lucky hits */
-    /* accessories, gearEffect[2] */
+    /* accessories, gearEffect[WORN_ACCESSORY] */
     GEAR_EFFECT_DOUBLE_COINS = 0x1A,
     GEAR_EFFECT_DOUBLE_EXP = 0x1B,    /* when no HP were lost */
     GEAR_EFFECT_FLOAT_JUMP = 0x1C,    /* holding the button floats in a defending jump */

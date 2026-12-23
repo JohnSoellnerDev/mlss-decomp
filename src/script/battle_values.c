@@ -247,7 +247,7 @@ u32 battle_change_goods(u16 id, u16 amount)
    plus 0.2, 0.2, 0.3 and 0.4 for each of the four kinds of Mushrooms carried, at most 999. */
 static inline void bro_recalc(struct ActorPart *bro)
 {
-    if (bro != 0 && bro->gearEffect[1] == GEAR_EFFECT_MUSHROOM_LUCK)
+    if (bro != 0 && bro->gearEffect[WORN_PANTS] == GEAR_EFFECT_MUSHROOM_LUCK)
     {
         s32 first =
             (gParty->items[ITEM_MUSHROOM] != ITEM_NEVER_HAD) ? gParty->items[ITEM_MUSHROOM] * FIXED(0.2) : 0;

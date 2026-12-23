@@ -120,11 +120,13 @@ void shop_texts_step(struct ShopMenu *menu)
                     u8 pal = TEXT_NORMAL;
 
                     if (IS_ITEM_ENTRY(menu, pos))
-                        draw_text(menu->list, 18, 24, i * 11 + 16, gItemTable[id].names[*lang][0], pal);
+                        draw_text(menu->list, 18, 24, LIST_ROW_Y(i, 16), gItemTable[id].names[*lang][0], pal);
                     else if (IS_PANTS_ENTRY(menu, pos))
-                        draw_text(menu->list, 18, 24, i * 11 + 16, gPantsTable[id].names[*lang][0], pal);
+                        draw_text(menu->list, 18, 24, LIST_ROW_Y(i, 16), gPantsTable[id].names[*lang][0],
+                                  pal);
                     else if (IS_BADGE_ENTRY(menu, pos))
-                        draw_text(menu->list, 18, 24, i * 11 + 16, gBadgeTable[id].names[*lang][0], pal);
+                        draw_text(menu->list, 18, 24, LIST_ROW_Y(i, 16), gBadgeTable[id].names[*lang][0],
+                                  pal);
                     if (++pos >= menu->count)
                         pos = 0;
                 }
@@ -202,7 +204,7 @@ void shop_texts_step(struct ShopMenu *menu)
                     if (((menu->pick & SHOP_CHOSEN) && pos != SHOP_PICK(menu)) || value > gParty->coins ||
                         gParty->items[id] == 99)
                         pal = TEXT_GOODS_GREYED;
-                    draw_text(menu->list, 18, 24, i * 11 + 16, gItemTable[id].names[gSys.lang][0], pal);
+                    draw_text(menu->list, 18, 24, LIST_ROW_Y(i, 16), gItemTable[id].names[gSys.lang][0], pal);
                     if (++pos >= menu->count)
                         pos = 0;
                 }
@@ -288,18 +290,18 @@ void shop_texts_step(struct ShopMenu *menu)
                         if (menu->gearList & GEAR_LIST_OPEN)
                         {
                             icon = GEAR_NONE;
-                            if (GEAR_LIST(menu) == 0)
+                            if (GEAR_LIST(menu) == GEAR_PANTS)
                             {
                                 const struct GearRow *row = &gPantsTable[SHOP_ENTRY(menu)];
 
                                 if ((row->wearers >> menu->statsBro) & 1)
                                     icon = row->stat2;
                             }
-                            else if (GEAR_LIST(menu) == 1)
+                            else if (GEAR_LIST(menu) == GEAR_BADGES)
                             {
                                 icon = gBadgeTable[SHOP_ENTRY(menu)].stat2;
                             }
-                            if (icon < 100)
+                            if (icon < GEAR_STAT_MAX_HP)
                             {
                                 const struct GearEffectText *tiles = gGearEffectTexts;
                                 const struct GearEffectText *tile = &tiles[icon];
@@ -310,7 +312,7 @@ void shop_texts_step(struct ShopMenu *menu)
                                               TEXT_ON_BOX);
                             }
                         }
-                        if (ids[GEAR_LIST(menu)] != 0xFF && icons[GEAR_LIST(menu)] < 100)
+                        if (ids[GEAR_LIST(menu)] != GEAR_NONE && icons[GEAR_LIST(menu)] < GEAR_STAT_MAX_HP)
                         {
                             const struct GearEffectText *tiles = gGearEffectTexts;
                             const struct GearEffectText *tile = &tiles[icons[GEAR_LIST(menu)]];
@@ -480,9 +482,9 @@ void shop_sell_list_fill(struct ShopMenu *menu)
     cpu_set(&fillWord, menu->prices, CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x200 / 4);
     menu->itemCount = item_list_fill(menu->entries, ITEM_ANYWHERE, BAG_ITEMS);
     menu->pants = menu->entries + menu->itemCount;
-    menu->pantsCount = gear_list_fill(0, menu->pants, 1);
+    menu->pantsCount = gear_list_fill(GEAR_PANTS, menu->pants, 1);
     menu->badges = menu->pants + menu->pantsCount;
-    menu->badgeCount = gear_list_fill(1, menu->badges, 1);
+    menu->badgeCount = gear_list_fill(GEAR_BADGES, menu->badges, 1);
     menu->count = menu->badgeCount + (menu->itemCount + menu->pantsCount);
     for (entry = 0; entry < menu->count; entry++)
     {

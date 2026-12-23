@@ -148,6 +148,9 @@ enum RoomStep
  * read as a whole word first (docs/matching.md). */
 #define LEADER_MARIO 0u
 
+/* Room.iconsY: the icons of the buttons are above the screen */
+#define ICONS_HIDDEN_Y (-56)
+
 /* How room_start_scroll moves the camera to a place */
 enum ScrollMode
 {
@@ -379,7 +382,7 @@ struct Room
     struct Vec2 *queue; /* motion queue of BRO_QUEUE_POINTS, filled by bros_extend_trail */
     s16 followDistance; /* between the bros, 8.8 */
     s16 iconsX; /* place of the action icons */
-    s16 iconsY; /* 0, or up to 0x38 above the screen */
+    s16 iconsY; /* 0, or down to ICONS_HIDDEN_Y */
     /* 0x246 */
     u8 resetsAction : 1; /* the bros stand without an action when the room is back */
     u8 orderSwitched : 1; /* in this action the second bro has come in front of the first one */

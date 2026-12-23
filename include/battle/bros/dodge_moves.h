@@ -245,34 +245,34 @@
 
 /* The bro holds the hammer up: it starts to shake after `sagTime` frames and drops it after `dropTime`,
  * unless it wears the gear for a firm grip. */
-#define HAMMER_TIRE(bro, PLAY, dropTime, sagTime, speed, finishState) \
-    {                                                                 \
-        if (bro->timer > (dropTime) - 1)                              \
-        {                                                             \
-            if (bro->part->gearEffect[2] == GEAR_EFFECT_HAMMER_GRIP)  \
-            {                                                         \
-                if (gWorld->busyKinds == SIDE_BIT(SIDE_NONE))         \
-                {                                                     \
-                    PLAY_ONCE(bro, HAMMER_POSE_DOWN);                 \
-                    bro->sprite->animSpeed = DIV(192, speed);         \
-                }                                                     \
-                else                                                  \
-                {                                                     \
-                    bro->timer = dropTime;                            \
-                    return;                                           \
-                }                                                     \
-            }                                                         \
-            else                                                      \
-            {                                                         \
-                PLAY(bro, HAMMER_POSE_DROP, 0);                       \
-            }                                                         \
-            bro->sprite->flags.hold = 0;                              \
-            bro->state = finishState;                                 \
-            return;                                                   \
-        }                                                             \
-        if (bro->timer > (sagTime) - 1)                               \
-            bro->sprite->flags.hold = 0;                              \
-        bro->timer++;                                                 \
+#define HAMMER_TIRE(bro, PLAY, dropTime, sagTime, speed, finishState)             \
+    {                                                                             \
+        if (bro->timer > (dropTime) - 1)                                          \
+        {                                                                         \
+            if (bro->part->gearEffect[WORN_ACCESSORY] == GEAR_EFFECT_HAMMER_GRIP) \
+            {                                                                     \
+                if (gWorld->busyKinds == SIDE_BIT(SIDE_NONE))                     \
+                {                                                                 \
+                    PLAY_ONCE(bro, HAMMER_POSE_DOWN);                             \
+                    bro->sprite->animSpeed = DIV(192, speed);                     \
+                }                                                                 \
+                else                                                              \
+                {                                                                 \
+                    bro->timer = dropTime;                                        \
+                    return;                                                       \
+                }                                                                 \
+            }                                                                     \
+            else                                                                  \
+            {                                                                     \
+                PLAY(bro, HAMMER_POSE_DROP, 0);                                   \
+            }                                                                     \
+            bro->sprite->flags.hold = 0;                                          \
+            bro->state = finishState;                                             \
+            return;                                                               \
+        }                                                                         \
+        if (bro->timer > (sagTime) - 1)                                           \
+            bro->sprite->flags.hold = 0;                                          \
+        bro->timer++;                                                             \
     }
 
 /* The head of the hammer starts behind the bro (180 degrees) with the given speed in 256ths of a degree. */

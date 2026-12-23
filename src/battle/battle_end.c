@@ -104,15 +104,15 @@ void battle_end_count_rewards(struct TaskNode *owner)
     if (bro != NULL && bro->body.mode.side == SIDE_HERO)
     {
         bro->status = 0;
-        luigiTrousers = bro->gearEffect[1];
-        luigiAccessory = bro->gearEffect[2];
+        luigiTrousers = bro->gearEffect[WORN_PANTS];
+        luigiAccessory = bro->gearEffect[WORN_ACCESSORY];
     }
     bro = gWorld->heroes[0];
     if (bro != NULL && bro->body.mode.side == SIDE_HERO)
     {
         bro->status = 0;
-        marioTrousers = bro->gearEffect[1];
-        marioAccessory = bro->gearEffect[2];
+        marioTrousers = bro->gearEffect[WORN_PANTS];
+        marioAccessory = bro->gearEffect[WORN_ACCESSORY];
     }
     gWorld->status.count = 0;
 

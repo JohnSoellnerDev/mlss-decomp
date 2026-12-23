@@ -43,6 +43,19 @@ enum ObjMoved
     OBJ_MOVED_UP_DOWN = OBJ_MOVED_Z | OBJ_MOVED_OFFSET
 };
 
+/* FieldObj.depthLayer */
+#define DEPTH_LAYER_USUAL 14
+#define DEPTH_LAYER_FRONT 15
+
+/* FieldObj.slopeDir: the slope it stands on */
+enum SlopeDir
+{
+    SLOPE_NONE,
+    SLOPE_RISES_RIGHT,
+    SLOPE_RISES_LEFT,
+    SLOPE_RISES_BACK
+};
+
 enum ObjContact /* FieldObj.objContact, FieldObjBro.contact */
 {
     OBJ_ABOVE = 1,
@@ -120,7 +133,7 @@ struct FieldObjPose
     u32 tileSides : 4; /* the sides a blocking map cell was hit on */
     enum TileContact tileContact : 2;
     u8 onUpperFloor : 1; /* stands on the cell's upper floor */
-    u8 slopeDir : 2;
+    u8 slopeDir : 2; /* enum SlopeDir */
     unsigned layers : 2; /* the cell's collision layers */
     u8 : 2;
 };
@@ -532,7 +545,7 @@ struct FieldObj
     u32 tileSides : 4; /* the sides a blocking map cell was hit on */
     enum TileContact tileContact : 2;
     u8 onUpperFloor : 1; /* stands on the cell's upper floor */
-    u8 slopeDir : 2;
+    u8 slopeDir : 2; /* enum SlopeDir */
     unsigned layers : 2; /* the cell's collision layers */
     u8 : 2;
     struct FieldObjPose prev; /* 0x28: the frame before; its last word holds the sprite position */
@@ -600,7 +613,7 @@ struct FieldObj
     u8 hasAnim1 : 1;
     u8 flipAnim0 : 1;
     u8 flipAnim1 : 1;
-    u16 depthLayer : 4; /* above the y position in the draw order, 0-15 */
+    u16 depthLayer : 4; /* goes before the y position in the draw order: 0 to DEPTH_LAYER_FRONT */
     /* 0x216 */
     u8 hasTileMap : 1;
     u8 dirMode : 2; /* how many directions the sprite is drawn in */
@@ -836,8 +849,6 @@ enum BlinkMode /* FieldObj.blinkMode */
 
 /* Something is above the object: another object or a map cell */
 #define HIT_ABOVE(obj) ((obj_contact(obj) & OBJ_ABOVE) || ((obj)->tileContact & TILE_ABOVE))
-
-/* A value of FieldObjBro.counter and the animation that starts when it is reached */
 
 /* [dirMode][allDirsDrawn][direction]: the frame within the group (bits 0-6) and whether it is drawn flipped
  * (bit 7). dirMode 0: the frames face one direction, 1: four, 2 and 3: eight. */

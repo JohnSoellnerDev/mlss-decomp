@@ -44,7 +44,7 @@ struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
     obj->moveMode = 0;
     obj->pivotEntry = -1;
     obj->state = OBJ_STATE_TURN_WALK;
-    obj->depthLayer = 14;
+    obj->depthLayer = DEPTH_LAYER_USUAL;
     obj->hasTileMap = 1;
     obj->dirMode = 0;
     obj->cellX = -1;

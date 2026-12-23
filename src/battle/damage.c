@@ -97,7 +97,7 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
         {
             if ((hit & HIT_WEAPON) == HIT_JUMP)
             {
-                if (actor->part->gearEffect[0] != GEAR_EFFECT_SPINY_JUMP && !(hit & HIT_PIERCES))
+                if (actor->part->gearEffect[WORN_BADGE] != GEAR_EFFECT_SPINY_JUMP && !(hit & HIT_PIERCES))
                 {
                     /* the hero lands on spikes */
                     hit_apply(target, actor, rand_below(3, mt19937_next()) + 1, HURT_UPWARDS,
@@ -226,7 +226,7 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
 
             roll = rand_below(100, mt19937_next());
             kind = attacker->stache;
-            if (attacker->gearEffect[0] == GEAR_EFFECT_LUCKY_HITS)
+            if (attacker->gearEffect[WORN_BADGE] == GEAR_EFFECT_LUCKY_HITS)
                 power = kind * FIXED(1.2);
             else
                 power = kind << 8;
@@ -307,7 +307,7 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
 
     if ((hit & HIT_KIND) == HIT_SOLO && row != 1)
     {
-        kind = attacker->gearEffect[0];
+        kind = attacker->gearEffect[WORN_BADGE];
         if ((kind == GEAR_EFFECT_HEAL_JUMP && (hit & HIT_WEAPON) == HIT_JUMP) ||
             (kind == GEAR_EFFECT_HEAL_HAMMER && (hit & HIT_WEAPON) == HIT_HAMMER) ||
             (kind == GEAR_EFFECT_HEAL_HAND && (hit &= HIT_WEAPON) == HIT_HAND))
@@ -477,7 +477,7 @@ void hit_apply(struct Actor *attacker, struct Actor *target, s32 amount, s32 row
             amount = amount * attackerPart->onceScale / 256;
             attackerPart->onceScale = 0;
         }
-        if (attacker->part->gearEffect[0] == GEAR_EFFECT_MUSHROOM_POW)
+        if (attacker->part->gearEffect[WORN_BADGE] == GEAR_EFFECT_MUSHROOM_POW)
             amount = (amount > 0) ? mushroom_bonus(amount, 0) : mushroom_bonus(amount, 1);
     }
     gWorld->hitFlags.fixedDamage = 0;
@@ -898,7 +898,7 @@ s32 bro_attack_damage(struct Actor *obj, struct Actor *target, s32 hit)
     {
         s32 mult;
 
-        if (part->gearEffect[0] == GEAR_EFFECT_COUNTER)
+        if (part->gearEffect[WORN_BADGE] == GEAR_EFFECT_COUNTER)
             mult = FIXED(1.75);
         else
             mult = 0;

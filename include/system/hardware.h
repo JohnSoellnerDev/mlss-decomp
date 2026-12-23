@@ -12,6 +12,17 @@ void start_play_time(u32 frames);
 void sleep_until_key(void);
 void oam_affine_identity_init(void);
 void irq_nop(void);
-void set_irq_callback(u32 kind, void *handler);
+
+/* The entries of gIrqHandlerTable */
+enum IrqSlot
+{
+    IRQ_SLOT_TIMER3,
+    IRQ_SLOT_SERIAL,
+    IRQ_SLOT_VBLANK,
+    IRQ_SLOT_VCOUNT,
+    IRQ_SLOT_HBLANK,
+};
+
+void set_irq_callback(u32 slot, void *handler);
 
 #endif /* GUARD_SYSTEM_HARDWARE_H */

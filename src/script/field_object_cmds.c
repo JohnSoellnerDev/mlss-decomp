@@ -178,7 +178,7 @@ s8 cmd_set_object_flag(struct ScriptTask *script, struct FieldObj *obj, void *un
         switch (*args)
         {
         case 0:
-            obj->depthLayer = 14;
+            obj->depthLayer = DEPTH_LAYER_USUAL;
             break;
         case 1:
             obj_set_depth_layer(obj, NULL, 0);
@@ -465,7 +465,7 @@ s8 cmd_entry_show_frame(struct ScriptTask *script, void *unused, u32 *args)
     struct Room *room = SCRIPT_ROOM(script);
     struct FieldObj *obj = room_entry(room, index);
 
-    obj_set_state(obj, 0);
+    obj_set_state(obj, OBJ_STATE_STILL);
     sprite_set_anim(obj->sprite, obj->sprite->anim, args[1], NULL, 0);
     obj->kindSaved0 = 0;
     obj->hasAnim0 = 0;
@@ -478,7 +478,7 @@ s8 cmd_entry_show_frame(struct ScriptTask *script, void *unused, u32 *args)
 u32 cmd_play_sprite_anim_then_idle(struct ScriptTask *script, struct FieldObj *obj,
                                    struct ScriptThread *thread, struct ObjPlaySpriteCmd *args)
 {
-    obj_set_state(obj, 1);
+    obj_set_state(obj, OBJ_STATE_PLAY);
     obj_save_anim(obj, args->times);
     if (args->times != 0)
     {
@@ -508,7 +508,7 @@ u32 cmd_entry_play_sprite_anim_then_idle(struct ScriptTask *script, void *unused
 {
     struct FieldObj *obj = *(SCRIPT_ROOM(script)->entries + args->entry);
 
-    obj_set_state(obj, 1);
+    obj_set_state(obj, OBJ_STATE_PLAY);
     obj_save_anim(obj, 0);
     if (args->times != 0)
     {

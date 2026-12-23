@@ -21,25 +21,25 @@ bool gear_equip(u8 slotKind, u8 item, u8 member, u8 probeOnly)
 
     if (owned[slotKind][item] == 1 && otherGear[slotKind] == item)
         return false;
-    if (slotKind == 0 && ((gPantsTable[item].wearers >> member) & 1) == 0)
+    if (slotKind == GEAR_PANTS && ((gPantsTable[item].wearers >> member) & 1) == 0)
         return false;
     if (probeOnly == 0)
     {
         *slots[slotKind] = item;
-        if (slotKind != 2)
+        if (slotKind != GEAR_ACCESSORIES)
         {
             party_update_stats(member);
-            if (slotKind == 0)
+            if (slotKind == GEAR_PANTS)
             {
-                BRO(member).gearStat[2] = stats[0] = gPantsTable[item].stat1;
-                BRO(member).gearStat[3] = stats[1] = gPantsTable[item].stat2;
+                BRO(member).gearStat[WORN_PANTS_STAT] = stats[0] = gPantsTable[item].stat1;
+                BRO(member).gearStat[WORN_PANTS_EFFECT] = stats[1] = gPantsTable[item].stat2;
                 amounts[0] = gPantsTable[item].amount1;
                 amounts[1] = gPantsTable[item].amount2;
             }
             else
             {
-                BRO(member).gearStat[0] = stats[0] = gBadgeTable[item].stat1;
-                BRO(member).gearStat[1] = stats[1] = gBadgeTable[item].stat2;
+                BRO(member).gearStat[WORN_BADGE_STAT] = stats[0] = gBadgeTable[item].stat1;
+                BRO(member).gearStat[WORN_BADGE_EFFECT] = stats[1] = gBadgeTable[item].stat2;
                 amounts[0] = gBadgeTable[item].amount1;
                 amounts[1] = gBadgeTable[item].amount2;
             }
@@ -47,7 +47,7 @@ bool gear_equip(u8 slotKind, u8 item, u8 member, u8 probeOnly)
         else
         {
             BRO(member).stache = BRO(member).stacheBase;
-            BRO(member).gearStat[4] = gAccessoryTable[item].stat;
+            BRO(member).gearStat[WORN_ACCESSORY_EFFECT] = gAccessoryTable[item].stat;
             if (gAccessoryTable[item].stat == GEAR_EFFECT_DOUBLE_STACHE - 1)
             {
                 BRO(member).stache = BRO(member).stacheBase * 2;
@@ -80,7 +80,7 @@ u8 gear_list_fill(u8 kind, u8 *out, u8 skipWorn)
     end = out + entryCounts[kind];
     for (i = 0; i < entryCounts[kind]; i++)
     {
-        if (itemLists[kind][i] == 0xFF)
+        if (itemLists[kind][i] == GEAR_NONE)
             continue;
         if (itemState[kind][itemLists[kind][i]] == 0 || itemState[kind][itemLists[kind][i]] == 0xFF)
             continue;

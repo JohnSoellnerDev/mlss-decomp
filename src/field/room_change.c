@@ -278,7 +278,7 @@ void room_open_menu(struct Room *room)
     room_tear_down(room);
     field_map_clear_vram(room->map);
     task_pause(&room->map->task);
-    set_irq_callback(2, NULL);
+    set_irq_callback(IRQ_SLOT_VBLANK, NULL);
     ROOM_GIVE_WAY(room, SCREEN_MENU)
     menu_open(room->menuId, 0);
 }
@@ -292,7 +292,7 @@ void room_open_save_menu(struct Room *room)
     room_tear_down(room);
     field_map_clear_vram(room->map);
     task_pause(&room->map->task);
-    set_irq_callback(2, NULL);
+    set_irq_callback(IRQ_SLOT_VBLANK, NULL);
     ROOM_GIVE_WAY(room, SCREEN_MENU)
     menu_open(-1, 1);
 }
@@ -304,7 +304,7 @@ void room_open_map(struct Room *room)
     room_lower_music(room);
     room_tear_down(room);
     DESTROY_AND_CLEAR(room->map, field_map_destroy)
-    set_irq_callback(2, NULL);
+    set_irq_callback(IRQ_SLOT_VBLANK, NULL);
     ROOM_GIVE_WAY(room, SCREEN_MENU)
     area_map_create(heap_new(sizeof(struct AreaMapScreen), 0, gHeapTagAreaMap, 0), 8, gHeapTagAreaMap,
                     room->room);
@@ -317,7 +317,7 @@ void room_open_shop(struct Room *room)
     room_lower_music(room);
     room_tear_down(room);
     DESTROY_AND_CLEAR(room->map, field_map_destroy)
-    set_irq_callback(2, NULL);
+    set_irq_callback(IRQ_SLOT_VBLANK, NULL);
     ROOM_GIVE_WAY(room, SCREEN_MENU)
     shop_open(room->shopBuying, room->shop);
 }
@@ -356,7 +356,7 @@ void room_meet_enemy(struct Room *room, u32 mode, struct FieldObj *lead, struct 
         other->u.enemy.pendingState = saved;
         other->u.enemy.statePending = 1;
     }
-    other->state = 0;
+    other->state = OBJ_STATE_STILL;
     other->u.enemy.behaves = 0;
     if (other->u.enemy.body != NULL && other->u.enemy.body->active)
     {
@@ -367,7 +367,7 @@ void room_meet_enemy(struct Room *room, u32 mode, struct FieldObj *lead, struct 
             other->u.enemy.body->u.body.pendingState = saved;
             other->u.enemy.body->u.body.statePending = 1;
         }
-        other->u.enemy.body->state = 0;
+        other->u.enemy.body->state = OBJ_STATE_STILL;
     }
     room->touchedBattleId = other->defWord1.word & 0x3FF;
     play_sound(gBattleStartSounds[room->battleStart * 2 + lead->index], -1);
@@ -438,7 +438,7 @@ void room_start_battle(struct Room *room)
     }
     room_tear_down(room);
     DESTROY_AND_CLEAR(room->map, field_map_destroy)
-    set_irq_callback(2, NULL);
+    set_irq_callback(IRQ_SLOT_VBLANK, NULL);
     ROOM_GIVE_WAY(room, SCREEN_BATTLE)
     battle_task_init(heap_new(sizeof(struct Task), 0, gHeapTagBattle, 0), 8, gHeapTagBattle, &room->battle);
 }
@@ -524,7 +524,7 @@ void room_change_room(struct Room *room, u16 id, u16 walkIn, u8 dir, s32 x, s32 
     DESTROY_AND_CLEAR(room->fader, palette_fader_destroy)
     DESTROY_AND_CLEAR(room->ringWipe, ring_wipe_destroy)
     DESTROY_AND_CLEAR(room->map, field_map_destroy)
-    set_irq_callback(2, NULL);
+    set_irq_callback(IRQ_SLOT_VBLANK, NULL);
     task_pause(&room->script->base->task);
     task_pause(&room->sideScript->base->task);
     room->entering = walkIn;
@@ -564,7 +564,7 @@ void room_start_game_over(struct Room *room)
             field_map_destroy(room->map, 3);
             room->map = NULL;
         }
-        set_irq_callback(2, NULL);
+        set_irq_callback(IRQ_SLOT_VBLANK, NULL);
         room->gameOver = 0;
     }
     gameOverKind = read_var(VAR_GAME_OVER);

@@ -66,7 +66,7 @@ void bros_start_surf(struct Room *room)
     room->front->speedX = SURF_START_SPEED;
     room->front->speedY = 0;
     room->front->cellX = room->front->cellY = room->back->cellX = room->back->cellY = -1;
-    room->back->depthLayer = 14;
+    room->back->depthLayer = DEPTH_LAYER_USUAL;
     room->timer = 0;
     room->turned = 0;
     room->turnSpeed = 0;

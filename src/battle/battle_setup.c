@@ -101,7 +101,7 @@ void battle_setup_start(struct TaskNode *task)
     {
         gWorld->frameHook = gSys.irqCallback;
     }
-    set_irq_callback(2, battle_vblank);
+    set_irq_callback(IRQ_SLOT_VBLANK, battle_vblank);
     gWorld->tileWindow = NEW(tile_window_init(heap_new(sizeof(struct TileWindow), 0, gHeapTagTileWindow, 0)));
     battle_create_sprites();
     battle_fill_palettes();
@@ -630,7 +630,7 @@ void opening_hit_enemies(struct Actor *obj)
             damage = hit_damage(obj->part->pow, target->part->def);
             if (obj->work.vars[0] != 0)
                 damage *= 2;
-            if (obj->part->gearEffect[0] == GEAR_EFFECT_MUSHROOM_POW)
+            if (obj->part->gearEffect[WORN_BADGE] == GEAR_EFFECT_MUSHROOM_POW)
                 damage = (damage > 0) ? damage + mushrooms_bonus() : damage - mushrooms_bonus();
             if (gWorld->flags.doubleDamage)
                 damage *= 2;

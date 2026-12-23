@@ -58,6 +58,9 @@ enum MenuTile
     oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1, value1, oam, 40, 100, 3, -1, -1); \
     oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1, value2, oam, 144, 100, 3, -1, -1)
 
+/* The lists of the menus: y of something in a row, of which y0 is the place in the first row */
+#define LIST_ROW_Y(row, y0) ((row) * 11 + (y0))
+
 /* Colours of the texts (draw_text) */
 enum MenuTextColor
 {

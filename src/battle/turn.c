@@ -74,18 +74,19 @@ void battle_begin_rounds(struct TaskNode *task)
     if (gWorld->heroes[1] != NULL)
     {
         hero = gWorld->heroes[1];
-        if (hero->gearEffect[0] == GEAR_EFFECT_POW_UP)
+        if (hero->gearEffect[WORN_BADGE] == GEAR_EFFECT_POW_UP)
             status_change_pow(hero, FIXED(1.5), 200);
-        if (hero->gearEffect[1] == GEAR_EFFECT_DEF_UP)
+        if (hero->gearEffect[WORN_PANTS] == GEAR_EFFECT_DEF_UP)
             status_change_def(hero, FIXED(1.5), 200);
-        gWorld->ko.turnOrder = hero->gearEffect[1] == GEAR_EFFECT_AFTER_MARIO    ? 1
-                               : hero->gearEffect[1] == GEAR_EFFECT_BEFORE_MARIO ? 2
-                                                                                 : 0;
+        gWorld->ko.turnOrder =
+            hero->gearEffect[WORN_PANTS] == GEAR_EFFECT_AFTER_MARIO    ? TURN_ORDER_AFTER_MARIO
+            : hero->gearEffect[WORN_PANTS] == GEAR_EFFECT_BEFORE_MARIO ? TURN_ORDER_BEFORE_MARIO
+                                                                       : TURN_ORDER_BY_SPEED;
     }
     hero = gWorld->heroes[0];
-    if (hero->gearEffect[0] == GEAR_EFFECT_POW_UP)
+    if (hero->gearEffect[WORN_BADGE] == GEAR_EFFECT_POW_UP)
         status_change_pow(hero, FIXED(1.5), 200);
-    if (hero->gearEffect[1] == GEAR_EFFECT_DEF_UP)
+    if (hero->gearEffect[WORN_PANTS] == GEAR_EFFECT_DEF_UP)
         status_change_def(hero, FIXED(1.5), 200);
     listCount = 0;
     slotList = gWorld->items;
@@ -179,7 +180,7 @@ void turn_next_battler(struct TaskNode *task)
     bestScore = 0;
     ties = 0;
     luigiBlocked = 0;
-    if (gWorld->ko.turnOrder != 0)
+    if (gWorld->ko.turnOrder != TURN_ORDER_BY_SPEED)
     {
         cand = gWorld->heroes[0];
         luigiBlocked = 0;
@@ -197,7 +198,7 @@ void turn_next_battler(struct TaskNode *task)
             continue;
         if (cand->id == PART_ID_LUIGI && luigiBlocked && !gWorld->heroes[0]->attackFlags.hadTurn)
             continue;
-        if (cand->gearEffect[1] != GEAR_EFFECT_FIRST)
+        if (cand->gearEffect[WORN_PANTS] != GEAR_EFFECT_FIRST)
             score = cand->speed * cand->speedScale / 256;
         else
             score = S32_MAX;
@@ -230,18 +231,18 @@ void turn_next_battler(struct TaskNode *task)
         {
             switch (gWorld->ko.turnOrder)
             {
-            case 1:
+            case TURN_ORDER_AFTER_MARIO:
                 if (gWorld->heroes[0]->attackFlags.hadTurn)
                     target = bro;
                 break;
-            case 2:
+            case TURN_ORDER_BEFORE_MARIO:
                 if (target->id == PART_ID_MARIO)
                     target = bro;
                 break;
             }
         }
     }
-    if (target->gearEffect[1] == GEAR_EFFECT_RANDOM_WEIGHT)
+    if (target->gearEffect[WORN_PANTS] == GEAR_EFFECT_RANDOM_WEIGHT)
     {
         switch ((u32)rand_below(3, mt19937_next()))
         {
@@ -266,9 +267,9 @@ void turn_next_battler(struct TaskNode *task)
     if (target->id < 0)
     {
         dodge_signs_release();
-        if (target->gearEffect[1] == GEAR_EFFECT_HP_REGEN)
+        if (target->gearEffect[WORN_PANTS] == GEAR_EFFECT_HP_REGEN)
             task->step = 1;
-        if (target->gearEffect[0] == GEAR_EFFECT_BP_REGEN)
+        if (target->gearEffect[WORN_BADGE] == GEAR_EFFECT_BP_REGEN)
             task->step |= 2;
     }
 }
@@ -1444,7 +1445,7 @@ void turn_choose_item(struct TaskNode *owner)
                 target = active;
             else
                 target = fig;
-            switch (active->gearEffect[1])
+            switch (active->gearEffect[WORN_PANTS])
             {
             case GEAR_EFFECT_LIGHT:
                 if (!(active->status & STATUS_LIGHT))
@@ -1794,7 +1795,7 @@ void turn_choose_target(struct TaskNode *owner)
                     ok = 1;
                 break;
             case ITEM_KIND_CURE:
-                switch (f->gearEffect[1])
+                switch (f->gearEffect[WORN_PANTS])
                 {
                 default:
                     if ((f->status & STATUS_WEIGHT) && (f->turns.weight != 0u))
@@ -2196,7 +2197,7 @@ void turn_drain_start(struct TaskNode *owner)
         return;
     curObj = gWorld->active;
     owner->x = 0;
-    switch (curObj->gearEffect[0])
+    switch (curObj->gearEffect[WORN_BADGE])
     {
     case GEAR_EFFECT_HEAL_JUMP:
         owner->x = gWorld->drainDamage / 10;

@@ -22,6 +22,7 @@
 #include "struct/game_vars.h"
 #include "struct/io_shadow.h"
 #include "struct/lang_text.h"
+#include "struct/menu_sound.h"
 #include "struct/party.h"
 #include "struct/room.h"
 #include "struct/save_file.h"
@@ -332,13 +333,13 @@ void game_over_update(struct GameOver *screen)
             {
                 if (--screen->cursor < screen->firstChoice)
                     screen->cursor = screen->lastChoice;
-                play_sound(SOUND_CURSOR, -1);
+                play_sound(SE_MENU_MOVE, -1);
             }
             else if (gSys.keys[0].fired & DPAD_DOWN)
             {
                 if (++screen->cursor > screen->lastChoice)
                     screen->cursor = screen->firstChoice;
-                play_sound(SOUND_CURSOR, -1);
+                play_sound(SE_MENU_MOVE, -1);
             }
             old = screen->flags.showsParty != 0;
             screen->flags.showsParty = screen->cursor != 0;

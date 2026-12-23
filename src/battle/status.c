@@ -92,7 +92,7 @@ static inline void part_show_stat_mark(struct ActorPart *battler)
             return 0;                                                                              \
         if (battler->id < 0)                                                                       \
         {                                                                                          \
-            u8 gear = gParty->bros[~battler->id].gearStat[3];                                      \
+            u8 gear = gParty->bros[~battler->id].gearStat[WORN_PANTS_EFFECT];                      \
                                                                                                    \
             if (gear != GEAR_EFFECT_POISON_DODGE_30)                                               \
             {                                                                                      \
@@ -144,29 +144,30 @@ static inline void part_show_stat_mark(struct ActorPart *battler)
         return 1;                                                                                   \
     }
 
-#define STATUS_TRY_WEIGHT(battler, chance, newStatus, opposite)                                              \
-    {                                                                                                        \
-        u16 before;                                                                                          \
-                                                                                                             \
-        if (battler->status & (newStatus))                                                                   \
-            return 0;                                                                                        \
-        if (chance < rand_below(100, mt19937_next()))                                                        \
-            return 0;                                                                                        \
-        before = battler->status;                                                                            \
-        battler->status = before & ALL_BUT(STATUS_WEIGHT);                                                   \
-        if ((before & (opposite)) == 0)                                                                      \
-        {                                                                                                    \
-            STATUS_CACHE_FRONT_SPRITE(battler);                                                              \
-            STATUS_SHOW_MARK(battler);                                                                       \
-            battler->hadStatus = 1;                                                                          \
-            battler->status |= newStatus;                                                                    \
-        }                                                                                                    \
-        else if (battler->gearEffect[1] != GEAR_EFFECT_LIGHT && battler->gearEffect[1] != GEAR_EFFECT_HEAVY) \
-        {                                                                                                    \
-            return 1;                                                                                        \
-        }                                                                                                    \
-        battler->turns.weight = 4;                                                                           \
-        return 1;                                                                                            \
+#define STATUS_TRY_WEIGHT(battler, chance, newStatus, opposite)          \
+    {                                                                    \
+        u16 before;                                                      \
+                                                                         \
+        if (battler->status & (newStatus))                               \
+            return 0;                                                    \
+        if (chance < rand_below(100, mt19937_next()))                    \
+            return 0;                                                    \
+        before = battler->status;                                        \
+        battler->status = before & ALL_BUT(STATUS_WEIGHT);               \
+        if ((before & (opposite)) == 0)                                  \
+        {                                                                \
+            STATUS_CACHE_FRONT_SPRITE(battler);                          \
+            STATUS_SHOW_MARK(battler);                                   \
+            battler->hadStatus = 1;                                      \
+            battler->status |= newStatus;                                \
+        }                                                                \
+        else if (battler->gearEffect[WORN_PANTS] != GEAR_EFFECT_LIGHT && \
+                 battler->gearEffect[WORN_PANTS] != GEAR_EFFECT_HEAVY)   \
+        {                                                                \
+            return 1;                                                    \
+        }                                                                \
+        battler->turns.weight = 4;                                       \
+        return 1;                                                        \
     }
 
 /* Only one of the commands is taken away at a time. */
@@ -266,7 +267,8 @@ bool status_try_down(struct ActorPart *battler, s32 value)
         return false;
     if (battler->id < 0)
     {
-        kind = gParty->bros[~battler->id].gearStat[3]; /* the same bug as in STATUS_TRY_POISON */
+        kind =
+            gParty->bros[~battler->id].gearStat[WORN_PANTS_EFFECT]; /* the same bug as in STATUS_TRY_POISON */
         world = gWorld;
         if (kind != GEAR_EFFECT_DOWN_DODGE_30)
         {
@@ -349,7 +351,7 @@ bool status_try_tripped(struct ActorPart *battler, s32 chance)
 
     if (battler->status & STATUS_NO_TURN)
         return false;
-    kind = gParty->bros[~battler->id].gearStat[3]; /* the same bug as in STATUS_TRY_POISON */
+    kind = gParty->bros[~battler->id].gearStat[WORN_PANTS_EFFECT]; /* the same bug as in STATUS_TRY_POISON */
     if (kind != GEAR_EFFECT_DOWN_DODGE_30)
     {
         if (kind == GEAR_EFFECT_DOWN_DODGE_60)
@@ -429,7 +431,7 @@ void status_end_weight(struct ActorPart *battler)
         battler->status &= ALL_BUT(STATUS_WEIGHT);
         if (battler->id < 0)
         {
-            u32 kind = battler->gearEffect[1];
+            u32 kind = battler->gearEffect[WORN_PANTS];
             u32 bits = battler->status;
             u32 next;
 

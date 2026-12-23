@@ -48,7 +48,7 @@
 
 #define SHOP_CURSOR_TO_ROW(menu, y0) \
     (menu)->cursor->x = 36;          \
-    (menu)->cursor->y = (menu)->row * 11 + (y0);
+    (menu)->cursor->y = LIST_ROW_Y((menu)->row, y0);
 
 /* The cursor moves in the list, which wraps around; a list longer than the screen scrolls when the cursor is
  * on its first or last row. */
@@ -124,16 +124,16 @@
 #define SHOP_HAND_START(menu, y0)                                         \
     spline_path_start((menu)->spline, (menu)->handPath[0], 3, FIXED(10)); \
     (menu)->handX = PIXELS(28);                                           \
-    (menu)->handY = PIXELS((menu)->row * 11 + (y0));
+    (menu)->handY = PIXELS(LIST_ROW_Y((menu)->row, y0));
 
-#define SHOP_HAND_TO_BAG(menu, y0)                    \
-    (menu)->handState = HAND_FLIES;                   \
-    (menu)->handPath[0][0] = 28;                      \
-    (menu)->handPath[0][1] = (menu)->row * 11 + (y0); \
-    (menu)->handPath[2][0] = 192;                     \
-    (menu)->handPath[2][1] = 44;                      \
-    (menu)->handPath[1][0] = 192;                     \
-    (menu)->handPath[1][1] = (menu)->row * 11 + (y0); \
+#define SHOP_HAND_TO_BAG(menu, y0)                        \
+    (menu)->handState = HAND_FLIES;                       \
+    (menu)->handPath[0][0] = 28;                          \
+    (menu)->handPath[0][1] = LIST_ROW_Y((menu)->row, y0); \
+    (menu)->handPath[2][0] = 192;                         \
+    (menu)->handPath[2][1] = 44;                          \
+    (menu)->handPath[1][0] = 192;                         \
+    (menu)->handPath[1][1] = LIST_ROW_Y((menu)->row, y0); \
     SHOP_HAND_START(menu, y0)
 
 /* The entry in the first row of the screen (the list wraps around) */
@@ -769,8 +769,8 @@ u8 shop_sell_input(struct ShopMenu *menu)
                     list = 3;
             }
             gParty->coins += menu->price * menu->amount;
-            if (gParty->coins > 9999)
-                gParty->coins = 9999;
+            if (gParty->coins > MAX_COINS)
+                gParty->coins = MAX_COINS;
             menu->price = 0;
             play_sound(SE_ITEM_USED, -1);
             if (list != 0)
@@ -866,7 +866,7 @@ u8 shop_sell_input(struct ShopMenu *menu)
     {
         return 0;
     }
-    menu->cursor->y = menu->row * 11 + SHOP_LIST_Y;
+    menu->cursor->y = LIST_ROW_Y(menu->row, SHOP_LIST_Y);
     play_sound(SE_MENU_MOVE, -1);
     shop_sell_rate_update(menu);
     SHOP_REDRAW(menu)
@@ -935,7 +935,7 @@ u8 shop_buy_input(struct ShopMenu *menu)
     if (menu->keySettings->fired & DPAD_UP)
     {
         SHOP_LIST_UP(menu)
-        menu->cursor->y = menu->row * 11 + SHOP_LIST_Y;
+        menu->cursor->y = LIST_ROW_Y(menu->row, SHOP_LIST_Y);
         menu->rate = shop_price(menu, 0, gItemTable[SHOP_ENTRY(menu)].rateClass, WEARERS_BOTH, 0);
         SHOP_REDRAW(menu)
         play_sound(SE_MENU_MOVE, -1);
@@ -943,7 +943,7 @@ u8 shop_buy_input(struct ShopMenu *menu)
     else if (menu->keySettings->fired & DPAD_DOWN)
     {
         SHOP_LIST_DOWN(menu)
-        menu->cursor->y = menu->row * 11 + SHOP_LIST_Y;
+        menu->cursor->y = LIST_ROW_Y(menu->row, SHOP_LIST_Y);
         menu->rate = shop_price(menu, 0, gItemTable[SHOP_ENTRY(menu)].rateClass, WEARERS_BOTH, 0);
         SHOP_REDRAW(menu)
         play_sound(SE_MENU_MOVE, -1);
@@ -1004,7 +1004,7 @@ u8 shop_gear_input(struct ShopMenu *menu)
                 }
                 menu->handState = HAND_FLIES;
                 menu->handPath[0][0] = 28;
-                menu->handPath[0][1] = menu->row * 11 + 8;
+                menu->handPath[0][1] = LIST_ROW_Y(menu->row, GEAR_LIST_Y - 4);
                 if (menu->bro != NO_SHOP_BRO)
                 {
                     menu->handPath[2][0] = 16;
@@ -1018,12 +1018,10 @@ u8 shop_gear_input(struct ShopMenu *menu)
                     menu->handPath[2][0] = 192;
                     menu->handPath[2][1] = 44;
                     menu->handPath[1][0] = 192;
-                    menu->handPath[1][1] = menu->row * 11 + 8;
+                    menu->handPath[1][1] = LIST_ROW_Y(menu->row, GEAR_LIST_Y - 4);
                     play_sound(SE_MENU_BACK, -1);
                 }
-                spline_path_start(menu->spline, menu->handPath[0], 3, FIXED(10));
-                menu->handX = PIXELS(28);
-                menu->handY = PIXELS(menu->row * 11 + 8);
+                SHOP_HAND_START(menu, GEAR_LIST_Y - 4)
                 sprite_turn_off(menu->cursor);
             }
             else if (menu->keySettings->pressed & B_BUTTON)
@@ -1168,7 +1166,7 @@ u8 shop_gear_input(struct ShopMenu *menu)
                 if (input->fired & DPAD_UP)
                 {
                     SHOP_LIST_UP(menu)
-                    menu->cursor->y = menu->row * 11 + GEAR_LIST_Y;
+                    menu->cursor->y = LIST_ROW_Y(menu->row, GEAR_LIST_Y);
                     play_sound(SE_MENU_MOVE, -1);
                     SHOP_GEAR_RATE_UPDATE(menu, SHOP_ENTRY(menu))
                     SHOP_REDRAW(menu)
@@ -1176,7 +1174,7 @@ u8 shop_gear_input(struct ShopMenu *menu)
                 else if (input->fired & DPAD_DOWN)
                 {
                     SHOP_LIST_DOWN(menu)
-                    menu->cursor->y = menu->row * 11 + GEAR_LIST_Y;
+                    menu->cursor->y = LIST_ROW_Y(menu->row, GEAR_LIST_Y);
                     play_sound(SE_MENU_MOVE, -1);
                     SHOP_GEAR_RATE_UPDATE(menu, SHOP_ENTRY(menu))
                     SHOP_REDRAW(menu)
@@ -1249,7 +1247,7 @@ void shop_sprites_init(struct ShopMenu *menu)
     if (menu->buying == 0 || !IS_GEAR_SHOP(menu))
     {
         menu->cursor->x = 36;
-        menu->cursor->y = menu->pick * 11 + SHOP_LIST_Y;
+        menu->cursor->y = LIST_ROW_Y(menu->pick, SHOP_LIST_Y);
     }
     else
     {
@@ -1449,8 +1447,8 @@ u16 *shop_menu_draw(struct ShopMenu *menu, u16 *oam)
                 rowTile = TILE_BADGE;
             }
             oam = draw_number_sprites(NUMBER_RIGHT | NUMBER_FONT_1, menu->prices[idx], oam, 136,
-                                      row * 11 + 20, 3, -1, -1);
-            y = row * 11 + 24;
+                                      LIST_ROW_Y(row, 20), 3, -1, -1);
+            y = LIST_ROW_Y(row, 24);
             oam = DRAW_ICON(oam, 28, y, rowTile);
             if (wornBy == 3)
             {
@@ -1510,21 +1508,22 @@ u16 *shop_menu_draw(struct ShopMenu *menu, u16 *oam)
                     price = menu->prices[idx];
                     icon = TILE_PANTS + gPantsTable[item].wearers;
                 }
-                oam = draw_number_sprites(NUMBER_RIGHT | NUMBER_FONT_1, price, oam, 136, listRow * 11 + 4, 3,
-                                          -1, -1);
-                oam = DRAW_ICON(oam, 28, listRow * 11 + 8, icon);
+                oam = draw_number_sprites(NUMBER_RIGHT | NUMBER_FONT_1, price, oam, 136,
+                                          LIST_ROW_Y(listRow, 4), 3, -1, -1);
+                oam = DRAW_ICON(oam, 28, LIST_ROW_Y(listRow, 8), icon);
                 /* Both bros wear it: two markers; one bro: one marker. */
                 if (wornBy == 3)
                 {
                     for (i = 0; i < 2; i++)
-                        oam = DRAW_ICON(oam, 14 + i * 6, listRow * 11 + 8, TILE_WORN_BY_MARIO + i);
+                        oam = DRAW_ICON(oam, 14 + i * 6, LIST_ROW_Y(listRow, 8), TILE_WORN_BY_MARIO + i);
                 }
                 else if (wornBy != 0)
                 {
-                    oam = DRAW_ICON(oam, 20, listRow * 11 + 8, wornBy + TILE_WORN_BY_MARIO - 1);
+                    oam = DRAW_ICON(oam, 20, LIST_ROW_Y(listRow, 8), wornBy + TILE_WORN_BY_MARIO - 1);
                 }
                 if (menu->entries[idx] & SHOP_ENTRY_NEW)
-                    oam = draw_sprite(oam, 12, listRow * 11 + 8, 0, OAM_SHAPE_WIDE, 0, TILE_NEW, 2, 2, 0, 0);
+                    oam = draw_sprite(oam, 12, LIST_ROW_Y(listRow, 8), 0, OAM_SHAPE_WIDE, 0, TILE_NEW, 2, 2,
+                                      0, 0);
                 idx++;
                 if (idx >= menu->count)
                     idx = 0;
@@ -1543,8 +1542,8 @@ u16 *shop_menu_draw(struct ShopMenu *menu, u16 *oam)
             s32 y;
 
             oam = draw_number_sprites(NUMBER_RIGHT | NUMBER_FONT_1, menu->prices[idx], oam, 136,
-                                      row * 11 + 20, 3, -1, -1);
-            y = row * 11 + 24;
+                                      LIST_ROW_Y(row, 20), 3, -1, -1);
+            y = LIST_ROW_Y(row, 24);
             oam = DRAW_ICON(oam, 28, y, TILE_SHOP_ITEMS + gItemTable[item].shopIcon);
             if (menu->entries[idx] & SHOP_ENTRY_NEW)
                 oam = draw_sprite(oam, 12, y, 0, OAM_SHAPE_WIDE, 0, TILE_NEW, 2, 2, 0, 0);

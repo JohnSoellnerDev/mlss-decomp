@@ -246,7 +246,7 @@ void room_destroy(struct Room *room, u32 flags)
     DESTROY(room->sideScript, side_script_destroy)
     field_script_free_text(room->script);
     sprites_free();
-    set_irq_callback(2, NULL);
+    set_irq_callback(IRQ_SLOT_VBLANK, NULL);
     gSys.maySleep = 0;
     task_remove(&room->task, flags);
 }
@@ -690,7 +690,7 @@ void room_step(struct Room *room)
                 room->back->u.bro.joined = room->front->u.bro.joined = 1;
                 room->back->airborne = room->front->airborne = 1;
                 room->back->blockedByOpenTop = room->front->blockedByOpenTop = 0;
-                room->back->state = room->front->state = 1;
+                room->back->state = room->front->state = OBJ_STATE_PLAY;
                 room->turnSpeed = 0;
                 room->back->heading = room->front->heading;
                 room->back->dir = room->front->dir;

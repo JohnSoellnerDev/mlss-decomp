@@ -7,7 +7,6 @@ struct PauseMenu;
 struct Task;
 
 u32 pause_title_wave_step(struct PauseMenu *menu);
-/* Old-style definition: callers pass the arguments as full words. */
 void tween_move_to(struct PauseMenu *menu, u8 index, u32 mode, u32 relative, s32 x, s32 y, s16 speed);
 u8 tween_step(struct PauseMenu *menu, u8 index);
 void tween_save_sprite_state(struct PauseMenu *menu);

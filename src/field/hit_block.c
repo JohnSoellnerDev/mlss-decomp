@@ -17,8 +17,6 @@
 #include "struct/sprite.h"
 #include "system/unpack.h"
 
-/* the game's flags (test_flag, set_flag) */
-
 /* pairs of sprite and animation, by FieldObjBlock.look */
 extern const u16 gSpriteSelectAnimTable[];
 

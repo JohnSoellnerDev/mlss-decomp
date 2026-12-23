@@ -399,7 +399,7 @@ s8 cmd_wait_fade(struct ScriptTask *script, struct ScriptThread *thread)
 s8 cmd_fade_palettes_to_colour(struct ScriptTask *script, void *unused, u32 *args)
 {
     room_start_fade(SCRIPT_ROOM(script), args[0] != 0 ? FADE_OUT : FADE_IN, args[1],
-                    args[2] | (args[3] << 5) | (args[4] << 10), args[5], args[6]);
+                    RGB(args[2], args[3], args[4]), args[5], args[6]);
     return 1;
 }
 

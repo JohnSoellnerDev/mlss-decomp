@@ -950,7 +950,7 @@ void light_shape_start(u16 color)
                          BLDCNT_TGT2_BG2 | BLDCNT_TGT2_OBJ | BLDCNT_TGT2_BD;
         REG_BUF_WINOUT = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ | WIN_EFFECTS | WIN_OTHER(WIN_ALL_LAYERS);
         REG_BUF_WIN0H = 0;
-        set_irq_callback(2, light_shape_first_vblank);
+        set_irq_callback(IRQ_SLOT_VBLANK, light_shape_first_vblank);
         MEM_FILL(0, gWorkBuf->lines.windows, 4);
         p = (u32 *)BG_TILES(1, 512) - 1; /* the last tile of the map is of colour 14 */
         for (i = 0; i < 8; i++)
@@ -970,7 +970,7 @@ void light_shape_stop(void)
         REG_BUF_BLDCNT = gWorld->effectState.bldCnt;
         REG_BUF_WINOUT = gWorld->savedWinOut;
         REG_BUF_WIN0H = WIN_RANGE(0, SCREEN_WIDTH);
-        set_irq_callback(2, savedIrq);
+        set_irq_callback(IRQ_SLOT_VBLANK, savedIrq);
         gWorld->effectState.bldCnt = 0;
         gWorld->savedWinOut = 0;
         gWorld->savedIrq = NULL;
@@ -1495,9 +1495,6 @@ void fx_picture_load_map(struct TaskNode *task)
     task->fn = NULL;
 }
 
-/* IRQ callback slot the special mode uses (set_irq_callback). */
-#define IRQ_SLOT_SPECIAL_MODE 2
-
 /* Shakes or moves the battle map along a path, unless another effect does it already. */
 void fx_move_map_start(struct EffectTask *task)
 {
@@ -1566,7 +1563,7 @@ void light_shape_first_vblank(void)
     REG_WIN0H = 0;
     REG_WIN1H = 0;
     MEM_FILL(TWICE(TILEMAP_PALETTE(14) | 511), BG_MAP(30), SCREEN_MAP_SIZE);
-    set_irq_callback(IRQ_SLOT_SPECIAL_MODE, light_shape_vblank);
+    set_irq_callback(IRQ_SLOT_VBLANK, light_shape_vblank);
 }
 
 /* Links of a chain, all at (x, y, z); the first one is fixed. */

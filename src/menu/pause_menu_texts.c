@@ -147,25 +147,25 @@ void pause_texts_redraw(struct PauseMenu *menu)
                 if (menu->itemList == BAG_ITEMS)
                 {
                     if (menu->redrawStep == 1)
-                        draw_text_number(menu->list, 18, 144, row * 11, gParty->items[ids[menu->itemList]],
-                                         pal, 1, NULL);
+                        draw_text_number(menu->list, 18, 144, LIST_ROW_Y(row, 0),
+                                         gParty->items[ids[menu->itemList]], pal, 1, NULL);
                     if (menu->redrawStep == 2)
-                        draw_text(menu->list, 18, 32, row * 11,
+                        draw_text(menu->list, 18, 32, LIST_ROW_Y(row, 0),
                                   gItemTable[ids[menu->itemList]].names[*lang][0], pal);
                 }
                 else if (menu->itemList == BAG_KEY_ITEMS)
                 {
                     if (menu->redrawStep == 2)
-                        draw_text(menu->list, 18, 32, row * 11,
+                        draw_text(menu->list, 18, 32, LIST_ROW_Y(row, 0),
                                   gKeyItemTable[ids[menu->itemList]].names[*lang][0], pal);
                 }
                 else if (menu->itemList == BAG_BEANS)
                 {
                     if (menu->redrawStep == 1)
-                        draw_text_number(menu->list, 18, 144, row * 11, gParty->beans[ids[menu->itemList]],
-                                         pal, 1, NULL);
+                        draw_text_number(menu->list, 18, 144, LIST_ROW_Y(row, 0),
+                                         gParty->beans[ids[menu->itemList]], pal, 1, NULL);
                     if (menu->redrawStep == 2)
-                        draw_text(menu->list, 18, 32, row * 11,
+                        draw_text(menu->list, 18, 32, LIST_ROW_Y(row, 0),
                                   gBeanTable[ids[menu->itemList]].names[*lang][0], pal);
                 }
                 idx++;
@@ -308,22 +308,22 @@ void pause_texts_redraw(struct PauseMenu *menu)
                         {
                             if (!((gPantsTable[id].wearers >> menu->gearBro) & 1))
                                 pal = TEXT_GREYED;
-                            draw_text_number(menu->list, 17, 128, row * 11 + 24, gParty->pantsCount[id], pal,
-                                             1, NULL);
-                            draw_text(menu->list, 17, 24, row * 11 + 24, gPantsTable[id].names[*lang][0],
-                                      pal);
+                            draw_text_number(menu->list, 17, 128, LIST_ROW_Y(row, 24), gParty->pantsCount[id],
+                                             pal, 1, NULL);
+                            draw_text(menu->list, 17, 24, LIST_ROW_Y(row, 24),
+                                      gPantsTable[id].names[*lang][0], pal);
                         }
                         else if (GEAR_LIST(menu) == GEAR_BADGES)
                         {
-                            draw_text_number(menu->list, 17, 128, row * 11 + 24, gParty->badgeCount[id], pal,
-                                             1, NULL);
-                            draw_text(menu->list, 17, 24, row * 11 + 24, gBadgeTable[id].names[*lang][0],
-                                      pal);
+                            draw_text_number(menu->list, 17, 128, LIST_ROW_Y(row, 24), gParty->badgeCount[id],
+                                             pal, 1, NULL);
+                            draw_text(menu->list, 17, 24, LIST_ROW_Y(row, 24),
+                                      gBadgeTable[id].names[*lang][0], pal);
                         }
                         else if (GEAR_LIST(menu) == GEAR_ACCESSORIES)
                         {
-                            draw_text(menu->list, 17, 24, row * 11 + 24, gAccessoryTable[id].names[*lang][0],
-                                      pal);
+                            draw_text(menu->list, 17, 24, LIST_ROW_Y(row, 24),
+                                      gAccessoryTable[id].names[*lang][0], pal);
                         }
                         idx--;
                         if (idx < 0)

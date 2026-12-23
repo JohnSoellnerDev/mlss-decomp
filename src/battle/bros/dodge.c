@@ -95,7 +95,7 @@ s32 hero_dodge_by_jump(struct Actor *self)
  * most. */
 bool dodge_jump_try_float(struct Actor *self)
 {
-    if (self->part->gearEffect[2] != GEAR_EFFECT_FLOAT_JUMP)
+    if (self->part->gearEffect[WORN_ACCESSORY] != GEAR_EFFECT_FLOAT_JUMP)
         return false;
     if (self->part->id == PART_ID_MARIO)
     {
@@ -195,36 +195,36 @@ void dodge_hammer_mario_lower(struct Actor *self)
 
 /* HAMMER_TIRE of the plain dodge, which also tells the battle script when the hammer falls out of the bro's
  * hands */
-#define DODGE_HAMMER_TIRE(bro, dropTime, sagTime, speed)             \
-    {                                                                \
-        if (bro->timer > (dropTime) - 1)                             \
-        {                                                            \
-            if (bro->part->gearEffect[2] == GEAR_EFFECT_HAMMER_GRIP) \
-            {                                                        \
-                if (gWorld->busyKinds == SIDE_BIT(SIDE_NONE))        \
-                {                                                    \
-                    PLAY_ONCE(bro, HAMMER_POSE_DOWN);                \
-                    bro->sprite->animSpeed = DIV(192, speed);        \
-                    bro->sprite->flags.hold = 0;                     \
-                    bro->state = dodge_hammer_finish;                \
-                }                                                    \
-                else                                                 \
-                {                                                    \
-                    bro->timer = dropTime;                           \
-                }                                                    \
-            }                                                        \
-            else                                                     \
-            {                                                        \
-                PLAY_ONCE(bro, HAMMER_POSE_DROP);                    \
-                bro->sprite->flags.hold = 0;                         \
-                bro->state = dodge_hammer_finish;                    \
-                battle_raise_events(BATTLE_EVENT_CUE);               \
-            }                                                        \
-            return;                                                  \
-        }                                                            \
-        if (bro->timer > (sagTime) - 1)                              \
-            bro->sprite->flags.hold = 0;                             \
-        bro->timer++;                                                \
+#define DODGE_HAMMER_TIRE(bro, dropTime, sagTime, speed)                          \
+    {                                                                             \
+        if (bro->timer > (dropTime) - 1)                                          \
+        {                                                                         \
+            if (bro->part->gearEffect[WORN_ACCESSORY] == GEAR_EFFECT_HAMMER_GRIP) \
+            {                                                                     \
+                if (gWorld->busyKinds == SIDE_BIT(SIDE_NONE))                     \
+                {                                                                 \
+                    PLAY_ONCE(bro, HAMMER_POSE_DOWN);                             \
+                    bro->sprite->animSpeed = DIV(192, speed);                     \
+                    bro->sprite->flags.hold = 0;                                  \
+                    bro->state = dodge_hammer_finish;                             \
+                }                                                                 \
+                else                                                              \
+                {                                                                 \
+                    bro->timer = dropTime;                                        \
+                }                                                                 \
+            }                                                                     \
+            else                                                                  \
+            {                                                                     \
+                PLAY_ONCE(bro, HAMMER_POSE_DROP);                                 \
+                bro->sprite->flags.hold = 0;                                      \
+                bro->state = dodge_hammer_finish;                                 \
+                battle_raise_events(BATTLE_EVENT_CUE);                            \
+            }                                                                     \
+            return;                                                               \
+        }                                                                         \
+        if (bro->timer > (sagTime) - 1)                                           \
+            bro->sprite->flags.hold = 0;                                          \
+        bro->timer++;                                                             \
     }
 
 /* Swings as soon as the button is let go. After 50 frames the hammer gets too heavy and drops, unless the bro

@@ -455,7 +455,7 @@ void back_bro_follow_trail(struct Room *room)
         {
             dir += gAngleDirTable[arc_tan2(-dy, moving->speedX) >> 12];
             dir &= 7;
-            moving->heading = dir << 5;
+            moving->heading = DIR8_HEADING(dir);
             if (moving->state >= OBJ_STATE_TURN_WALK)
                 moving->dir = dir;
         }
@@ -473,7 +473,7 @@ void room_slide_buttons(struct Room *room)
     if (room->iconsForce == 2 ||
         (room->iconsForce == 0 && (gSys.keyMask & (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT)) == 0))
     {
-        if (room->iconsY > -56)
+        if (room->iconsY > ICONS_HIDDEN_Y)
             room->iconsY -= 8;
     }
     else if (room->iconsForce == 1 ||
@@ -539,7 +539,7 @@ void bros_stop(struct Room *room, u8 stopLead, u8 stopFollower)
                 angle = arc_tan2(-dy, dx);
                 /* the angle's top 4 bits (16 sectors) map to a direction 0-7 */
                 dir = gAngleDirTable[(angle << 16) >> 28];
-                follower->heading = (dir & 7) << 5;
+                follower->heading = DIR8_HEADING(dir & 7);
                 if (follower->state >= OBJ_STATE_TURN_WALK)
                     follower->dir = dir;
             }
@@ -788,8 +788,8 @@ void bro_step_action(struct Room *room, struct FieldObj *sub)
         sub->action = ACTION_STAND;
         sub->u.bro.busy = 0;
         sub->walkSpeed = sub->moveSpeed = room->walkSpeed;
-        if (sub->u.bro.partner->u.bro.button->actionSet == 1 ||
-            sub->u.bro.partner->u.bro.button->actionSet == 2)
+        if (sub->u.bro.partner->u.bro.button->actionSet == ACTIONS_TALK ||
+            sub->u.bro.partner->u.bro.button->actionSet == ACTIONS_LOOK)
             sub->u.bro.partner->u.bro.button->nextActionSet = ACTIONS_NORMAL;
         else
             sub->u.bro.partner->u.bro.button->actionSet = ACTIONS_NORMAL;
@@ -940,7 +940,7 @@ void back_bro_check_button(struct Room *room, u32 active)
     {
         if (!room->together)
         {
-            if ((gSys.keyMask & 8) && room->back->active && !room->back->u.bro.button->blocked)
+            if ((gSys.keyMask & START_BUTTON) && room->back->active && !room->back->u.bro.button->blocked)
                 bro_press_button(room, room->back);
             else
                 play_buzzer(room);
@@ -1036,7 +1036,7 @@ void bros_approach(struct Room *room)
     if (!room->noCombos && room->back->u.bro.button->action == BUTTON_HAMMER)
     {
         /* the direction behind the one in front */
-        angle = (room->front->dir ^ 4) << 5;
+        angle = DIR8_HEADING(room->front->dir ^ 4);
         room->returnX = TO_PIXELS(room->back->posX);
         room->returnY = TO_PIXELS(room->back->posY);
         speed = room->followDistance;
@@ -1267,7 +1267,7 @@ void bros_line_up(struct Room *room, u32 backLeads)
     if (dx != 0 || dy != 0)
     {
         facing = gAngleDirTable[arc_tan2(-dy, dx) >> 12];
-        follower->heading = facing << 5;
+        follower->heading = DIR8_HEADING(facing);
         if (follower->state >= OBJ_STATE_TURN_WALK)
             follower->dir = facing;
     }
@@ -1283,7 +1283,7 @@ void bros_line_up(struct Room *room, u32 backLeads)
     covered = 0;
     count = DIV(room->followDistance, 64);
     shift = 0;
-    if (leader->slopeDir == 3 && follower->slopeDir == 3)
+    if (leader->slopeDir == SLOPE_RISES_BACK && follower->slopeDir == SLOPE_RISES_BACK)
         shift = leader->u.bro.slowdown != 0;
     leader->u.bro.queuePos = count >> shift;
     for (i = leader->u.bro.queuePos - 1; i >= 0; i--)
@@ -1425,7 +1425,7 @@ void bros_join(struct Room *room, u32 atOnce)
     follower->stoppedByBros = 0;
     spotX = anchor->posX;
     spotY = anchor->posY;
-    spotAngle = (anchor->dir ^ 4) << 5;
+    spotAngle = DIR8_HEADING(anchor->dir ^ 4);
     spacing = room->followDistance;
     spotX += gSineTable[spotAngle] * spacing / SINE_ONE;
     spotY -= gCosineTable[spotAngle] * spacing / SINE_ONE;
@@ -1613,7 +1613,7 @@ void room_switch_bro(struct Room *room, s32 mode)
     bros_update_buttons(room, 1);
     room->front->u.bro.busy = 1;
     room->back->u.bro.busy = 1;
-    if (room->leftBro == 31)
+    if (room->leftBro == NO_BRO_LEFT)
     {
         if (mode == 0)
         {
@@ -1775,32 +1775,32 @@ void bros_enter_room(struct Room *room)
     case 0:
         moveX = 0;
         moveY = -speed;
-        if (room->front->slopeDir == 3)
+        if (room->front->slopeDir == SLOPE_RISES_BACK)
             moveZ = moveY;
         break;
 
     case 4:
         moveX = 0;
         moveY = speed;
-        if (room->front->slopeDir == 3)
+        if (room->front->slopeDir == SLOPE_RISES_BACK)
             moveZ = moveY;
         break;
 
     case 2:
         moveX = speed;
         moveY = 0;
-        if (room->front->slopeDir == 1)
+        if (room->front->slopeDir == SLOPE_RISES_RIGHT)
             moveZ = moveX;
-        else if (room->front->slopeDir == 2)
+        else if (room->front->slopeDir == SLOPE_RISES_LEFT)
             moveZ = -moveX;
         break;
 
     case 6:
         moveX = -speed;
         moveY = 0;
-        if (room->front->slopeDir == 1)
+        if (room->front->slopeDir == SLOPE_RISES_RIGHT)
             moveZ = moveX;
-        else if (room->front->slopeDir == 2)
+        else if (room->front->slopeDir == SLOPE_RISES_LEFT)
             moveZ = -moveX;
         break;
     }

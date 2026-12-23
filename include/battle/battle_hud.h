@@ -117,7 +117,7 @@ enum BattleIcon
     case ITEM_KIND_CURE:                                                                                  \
         if ((bro)->body.mode.side != SIDE_HERO)                                                           \
             break;                                                                                        \
-        switch ((bro)->gearEffect[1])                                                                     \
+        switch ((bro)->gearEffect[WORN_PANTS])                                                            \
         {                                                                                                 \
         case GEAR_EFFECT_LIGHT:                                                                           \
             if (!((bro)->status & STATUS_LIGHT))                                                          \

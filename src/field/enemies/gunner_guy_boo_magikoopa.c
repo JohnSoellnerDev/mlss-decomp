@@ -440,16 +440,16 @@ void boo_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps *ste
 
     switch (enemy_bros_in_home(room, enemy, 0))
     {
-    case -1:
+    case ZONE_HIT_NONE:
         boo_change_visibility(enemy, 1);
         return;
-    case 2:
+    case ZONE_HIT_BOTH:
         target = room->front;
         break;
-    case 0:
+    case ZONE_HIT_MARIO:
         target = room->entries[0];
         break;
-    case 1:
+    case ZONE_HIT_LUIGI:
         target = room->entries[1];
         break;
     }
@@ -505,7 +505,7 @@ void boo_lurk(struct Room *room, struct FieldObj *enemy, struct EnemySteps *step
     s32 down;
     u8 pick;
 
-    if (enemy_bros_in_home(room, enemy, 0) == -1)
+    if (enemy_bros_in_home(room, enemy, 0) == ZONE_HIT_NONE)
         return;
     bro = enemy_target_bro(room);
     if (PIXELS(sensor->minHeight) > OBJ_Z(bro) || PIXELS(sensor->maxHeight) < OBJ_Z(bro))
@@ -1249,7 +1249,7 @@ void boo_play_pose(struct FieldObj *enemy, u8 pose)
 
 void boo_hide_face(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    if (enemy_bros_in_home(room, enemy, 0) == -1)
+    if (enemy_bros_in_home(room, enemy, 0) == ZONE_HIT_NONE)
         boo_change_visibility(enemy, 1);
     else if (!boo_is_seen(enemy, room->front))
     {
@@ -1329,7 +1329,7 @@ void boo_start_chase(struct Room *room, struct FieldObj *enemy, struct EnemyStep
 
 void boo_hide_face_wait(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    if (enemy_bros_in_home(room, enemy, 0) == -1)
+    if (enemy_bros_in_home(room, enemy, 0) == ZONE_HIT_NONE)
         boo_change_visibility(enemy, 1);
     else
     {
