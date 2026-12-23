@@ -958,7 +958,7 @@ void swing_adv_squash(struct Actor *self)
     struct Actor *luigi;
     struct Actor *target;
     s32 pressEnd;
-    s32 zero;
+    s32 pressStart;
     s32 pathEnd;
     s32 vel;
     s32 newVel;
@@ -967,7 +967,7 @@ void swing_adv_squash(struct Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
     pressEnd = PATH_END;
-    zero = 0;
+    pressStart = 0;
     pathEnd = PATH_END;
     path_advance_flagged(luigi);
     vel = mario->dh;
@@ -989,7 +989,7 @@ void swing_adv_squash(struct Actor *self)
         {
             PRESS_SLOW_DOWN(luigi, 0, 60, mario, luigi, target);
 
-            if (step_in_window(luigi, zero, pathEnd))
+            if (step_in_window(luigi, pressStart, pathEnd))
             {
                 hero_show_button(luigi, 3, 0, -0x10, 1);
                 if ((gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)

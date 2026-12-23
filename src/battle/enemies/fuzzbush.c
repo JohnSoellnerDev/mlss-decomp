@@ -47,12 +47,12 @@ void fuzzbush_throw_release(struct Actor *obj)
         obj_child_flags(obj, child, 1);
     else
         obj_child_flags(obj, child, 1);
-    child->onEnd = actor_end_attack;
     do
     {
+        child->onEnd = actor_end_attack;
         share_attack(child, obj);
-    } while (0);
-    contact_list_add_enemy(child);
+        contact_list_add_enemy(child);
+    } while (0); /* without the loop `one` gets another register */
     child->drawGroup = obj->drawGroup;
     child->handlers[CONTACT_BODY] = burr_touch;
     child->handlers[CONTACT_JUMP] = NULL;

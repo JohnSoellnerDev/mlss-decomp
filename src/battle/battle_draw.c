@@ -422,6 +422,9 @@ void oam_node_set_position(struct OamNode *node, s32 x, s32 y)
     node->attr0 = (y & yMask) | (node->attr0 & 0xFF00);
 }
 
+/* The width of a character: a font begins with four bits for each */
+#define GLYPH_WIDTH(font, ch) (((font)[(ch) / 8 + 1] >> (((ch) & 7) * 4)) & 0xF)
+
 /* Draws a text into a block of tiles that is maxTiles wide, until it reaches the right end. 0xFE takes
  * the next character from the second font; 0xFF is skipped. */
 void draw_text(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
@@ -454,7 +457,7 @@ void draw_text(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
         }
         text_draw_glyph((u32 *)base, maxTiles, x, y, fonts[fontIdx], glyph, palette, 0);
         nextX = x + 1;
-        x = nextX + ((fonts[fontIdx][glyph / 8 + 1] >> ((glyph & 7) << 2)) & 0xF);
+        x = nextX + GLYPH_WIDTH(fonts[fontIdx], glyph);
     }
 }
 
@@ -496,9 +499,8 @@ void draw_text_number(u8 *base, u8 maxTiles, u16 x, u16 y, s32 value, u8 palette
         value *= 10;
         digit = DIV(value, place);
         glyph = digit + '0';
-        text_draw_glyph((u32 *)base, maxTiles,
-                        x + ((6 - ((font[glyph / 8 + 1] >> ((glyph & 7) << 2)) & 0xF)) >> 1), y, font,
-                        (u8)glyph, palette, 0);
+        text_draw_glyph((u32 *)base, maxTiles, x + ((6 - GLYPH_WIDTH(font, glyph)) >> 1), y, font, (u8)glyph,
+                        palette, 0);
         x += 7;
         value -= digit * place;
     }
@@ -641,10 +643,10 @@ void sprite_move_tiles(struct Sprite *sprite, u32 row)
     tiles = sprite->tiles;
     if (tiles == NULL)
         return;
-    entry = (const s16 *)((u8 *)gLightShapePoints + (row << 1));
-    size = entry[0] << 5;
-    srcOfs = entry[1] << 5;
-    dstOfs = entry[2] << 5;
+    entry = &gLightShapePoints[row];
+    size = entry[0] * 0x20;
+    srcOfs = entry[1] * 0x20;
+    dstOfs = entry[2] * 0x20;
     if (srcOfs < 0)
     {
         MEM_FILL(0, tiles + dstOfs, size);
@@ -673,16 +675,24 @@ s32 part_reaction_to(struct ActorPart *part, s32 kind)
     return -1;
 }
 
+/* How far a character moves the next one to the right */
+static inline s32 glyph_advance(u32 width, s32 spacing)
+{
+    s32 gap = spacing + 1;
+
+    return width + gap;
+}
+
 /* The width of a text in pixels, with `spacing` + 1 pixels after each character. 0xFC to 0xFE take the
  * next character from another font; 0xFF and the byte after it are skipped. */
 s32 measure_text(u32 index, const u8 *text, s32 spacing)
 {
-    u32 *fontTable;
+    u32 *font;
     s32 total;
     s32 c;
 
     total = 0;
-    fontTable = *get_font(index);
+    font = *get_font(index);
     for (;;)
     {
         c = *text++;
@@ -693,19 +703,11 @@ s32 measure_text(u32 index, const u8 *text, s32 spacing)
         }
         if (c > 0xFB)
         {
-            s32 fontIdx = 0xFF - c;
-            u32 ch = *text;
-            u32 v = ((fontTable + fontIdx)[(ch >> 3) + 1] >> ((ch & 7) << 2)) & 0xF;
-            s32 w = spacing + 1;
-
-            total += v + w;
+            total += glyph_advance(GLYPH_WIDTH(font + (0xFF - c), *text), spacing);
         }
         else if (c != 0)
         {
-            u32 v = (fontTable[c / 8 + 1] >> ((c & 7) << 2)) & 0xF;
-            s32 w = spacing + 1;
-
-            total += v + w;
+            total += glyph_advance(GLYPH_WIDTH(font, c), spacing);
         }
         else
         {

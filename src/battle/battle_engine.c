@@ -1897,17 +1897,17 @@ s32 find_enemy_slot(s32 kind)
 }
 
 /* How many battlers of a side can be aimed at. */
-u32 count_targets_on_side(u32 mode)
+u32 count_targets_on_side(u32 side)
 {
     u32 count = 0;
-    struct World *world = gWorld;
+    struct ActorPart **slots = gWorld->slots;
     s32 i;
 
     for (i = 0; i < 8; i++)
     {
-        struct ActorPart *part = world->slots[i];
+        struct ActorPart *part = slots[i];
 
-        if ((((u32) * (u8 *)&part->body.mode << 29) >> 30) == mode && !part->attackFlags.untargetable)
+        if (part->body.mode.side == side && !part->attackFlags.untargetable)
             count++;
     }
     return count;

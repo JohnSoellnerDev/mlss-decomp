@@ -927,7 +927,7 @@ static inline s32 advanced_cursor(s32 english)
     return gSys.lang != 0 ? english + (gSys.lang * 2 + 10) : english;
 }
 
-extern const u32 gStatusTable[];
+extern u8 **const gStatusTable[]; /* the names of the commands, by language */
 
 /* A bro who stands gets ready to jump (action 1) while the player looks for a command block. */
 static inline void bro_get_ready(struct Actor *bro)
@@ -1009,7 +1009,7 @@ void turn_choose_command(struct TaskNode *owner)
     if (cursor != gWorld->commandCursor)
     {
         gWorld->commandCursor = cursor;
-        info_line_show((void *)((u32 *)gStatusTable[gSys.lang])[command]);
+        info_line_show(gStatusTable[gSys.lang][command]);
         gWorld->brosAttackRows = NULL;
     }
     if (command_block_check_hit(cursor) == 0)

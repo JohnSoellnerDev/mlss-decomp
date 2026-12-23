@@ -180,7 +180,7 @@ void laser_block_hover(struct Actor *obj)
 {
     struct Actor *partner;
 
-    if (obj->baseZ > ((obj->targetZ >> 16) << 8) || obj->dh > 0)
+    if (obj->baseZ > (PATH_TO(obj->targetZ) << 8) || obj->dh > 0)
     {
         if (obj->work.laserBlock.rise != 0)
         {
@@ -189,10 +189,10 @@ void laser_block_hover(struct Actor *obj)
         }
         obj->dh -= 0xA0;
         obj->posZ += obj->dh;
-        if (obj->posZ <= ((obj->targetZ >> 16) << 8))
+        if (obj->posZ <= (PATH_TO(obj->targetZ) << 8))
         {
             obj->dh = 0;
-            obj->posZ = (obj->targetZ >> 16) << 8;
+            obj->posZ = PATH_TO(obj->targetZ) << 8;
             sprite_set_action(obj, 0, 0, 0);
         }
     }

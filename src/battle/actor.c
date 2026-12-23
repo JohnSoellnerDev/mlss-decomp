@@ -1468,9 +1468,9 @@ void path_set_jump(struct Actor *obj, s32 offsets, s32 heightStep)
 /* Sets a path from the current position to (toX, toY, toH), in pixels. */
 void path_set_end(struct Actor *obj, s32 toX, s32 toY, s32 toH, s32 speed)
 {
-    obj->targetX = (toX << 16) | ((obj->baseX / 0x100) & 0xFFFF);
-    obj->targetY = (toY << 16) | ((obj->baseY / 0x100) & 0xFFFF);
-    obj->targetZ = (toH << 16) | ((obj->baseZ / 0x100) & 0xFFFF);
+    obj->targetX = PATH_BETWEEN(obj->baseX / 0x100, toX);
+    obj->targetY = PATH_BETWEEN(obj->baseY / 0x100, toY);
+    obj->targetZ = PATH_BETWEEN(obj->baseZ / 0x100, toH);
     obj->ground = 0;
     obj->progress = 0;
     if (speed > 0)

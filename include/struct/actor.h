@@ -915,6 +915,7 @@ struct PathEnds
 /* the same as values */
 #define PATH_TO(target) ((target) >> 16)
 #define PATH_FROM(target) ((s16)(target))
+#define PATH_BETWEEN(from, to) (((to) << 16) | ((from) & 0xFFFF))
 /* Actor.progress at the end of a path, and the start of one that takes `frames` frames at normal speed */
 #define PATH_END 0x4000
 #define START_PATH(actor, frames)                     \

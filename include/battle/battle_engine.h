@@ -73,7 +73,7 @@ void world_to_screen(s32 *x, s32 *y, s32 *z, u32 hide);
 void actor_place_sprite(struct Actor *value);
 void sprite_place_at(u16 *entry, u32 x, u32 y, u32 z, u32 unused);
 s32 find_enemy_slot(s32 kind);
-u32 count_targets_on_side(u32 mode);
+u32 count_targets_on_side(u32 side);
 void part_rings_join(struct ActorPart *head_a, struct ActorPart *head_b);
 void part_leave_ring(struct ActorPart *head);
 void actor_start_motion_task(struct Actor *obj);
