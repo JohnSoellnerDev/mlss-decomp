@@ -3,29 +3,7 @@
 
 #include "global.h"
 
-/* Extra pixels after each character and each line */
-union TextSpacing
-{
-    u8 byte;
-
-    struct
-    {
-        u8 charGap : 4;
-        s8 lineGap : 4;
-    } __attribute__((packed)) bits;
-} __attribute__((packed));
-
-/* The palette colour of the glyphs */
-union TextColour
-{
-    u8 byte;
-
-    struct
-    {
-        u8 base : 4;
-        u8 cur : 4; /* base + n after command 0x2n, at most 14 */
-    } __attribute__((packed)) bits;
-} __attribute__((packed));
+#define TEXT_COLOUR_MAX 14u /* the last colour of a palette that glyphs can have */
 
 enum TextAlign
 {
@@ -64,15 +42,17 @@ struct TextPrinter
     u8 y;
     u8 leftMargin; /* pixels */
     u8 rightMargin;
-    union TextSpacing spacing;
-    union TextColour colour;
+    u32 charGap : 4; /* extra pixels after each character */
+    s32 lineGap : 4; /* the same after each line */
+    u32 baseColour : 4; /* the colour of the text in its palette */
+    u32 colour : 4; /* of the glyphs: baseColour + n after command 0x2n */
     u8 tall : 1; /* glyphs are drawn twice as high */
     u8 wide : 1;
-    u8 align : 2; /* enum TextAlign */
+    enum TextAlign align : 2;
     u8 proportional : 1; /* each glyph takes its own width */
     u8 inLine : 1; /* the cursor stands in a line that has been measured and aligned */
     u16 spaceWidth : 4; /* pixels a blank takes */
-    u8 lineTiles : 6; /* tiles a line is wide */
+    u32 lineTiles : 6; /* tiles a line is wide */
 };
 
 extern u32 **const gFonts[]; /* the fonts of the text printer */

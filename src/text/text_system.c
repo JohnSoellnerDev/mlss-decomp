@@ -125,7 +125,7 @@ u32 text_measure_pages(struct TextPrinter printer, u32 mode)
         if (!printer.inLine)
         {
             printer.x = 0;
-            printer.y += printer.spacing.bits.lineGap + lineHeight;
+            printer.y += printer.lineGap + lineHeight;
             lineHeight = (**printer.font & 0xF) << 2;
             printer.inLine = 1;
         }
@@ -196,7 +196,7 @@ u32 text_measure_pages(struct TextPrinter printer, u32 mode)
                     glyphH = (glyphHeader & 0xF) << 3;
                 if (lineHeight < glyphH)
                     lineHeight = glyphH;
-                printer.x += printer.spacing.bits.charGap;
+                printer.x += printer.charGap;
                 if (printer.proportional)
                     printer.x += (((glyphs[(ch >> 3) + 1] >> ((ch & 7) * 4)) & 0xF) + 1) << printer.wide;
                 else

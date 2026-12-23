@@ -27,6 +27,20 @@ typedef void (*GlyphRoutine)(u32 *dst, u32 height, u32 color, u32 shift, u32 nex
 #define GLYPH_ADVANCE(glyphs, ch) ((((glyphs)[((ch) >> 3) + 1] >> (((ch) & 7) << 2)) & 0xF) + 1)
 #define GLYPH_BITMAPS 0x21
 
+static inline u32 glyph_width(const u32 *font)
+{
+    u8 size = *font;
+
+    return GLYPH_WIDTH(size);
+}
+
+static inline u32 glyph_advance(const u32 *font, u8 ch)
+{
+    u8 advance = (font[(ch >> 3) + 1] >> ((ch & 7) << 2)) & 0xF;
+
+    return advance + 1;
+}
+
 /* The bytes 0xFA-0xFE stand for a glyph of set 5-1, whose number is the next byte. */
 #define NEXT_GLYPH_SET(glyphs, printer, ch)                \
     if (0xFF - ch <= 5 && printer.font[0xFF - ch] != NULL) \
@@ -41,7 +55,7 @@ typedef void (*GlyphRoutine)(u32 *dst, u32 height, u32 color, u32 shift, u32 nex
 
 /* Puts the cursor where a line that is `width` pixels wide starts */
 #define ALIGN_LINE(printer, width)                                                                   \
-    switch ((u32)printer->align)                                                                     \
+    switch (printer->align)                                                                          \
     {                                                                                                \
     case TEXT_ALIGN_LEFT:                                                                            \
         printer->x = printer->leftMargin;                                                            \
@@ -101,31 +115,27 @@ u8 *text_printer_init(u8 *ramBuf, u32 **const *fonts)
     return ramBuf + size;
 }
 
-/* The code of text_draw_glyph, which text_print_char contains. */
+/* text_draw_glyph for text_print_char, which contains its code */
 static inline void glyph_draw(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 ch, u32 color, u8 flags)
 {
-    u8 hdr;
-    u32 w;
-
-    register u32 width asm("r10");
+    u8 size = *font;
+    u8 units = size & 0xF;
+    u8 height = units << 2;
     u32 shift;
 
-    hdr = (u8)*font;
-    w = hdr & 0xF;
-    width = w << 2;
-    font += GLYPH_BITMAPS + ch * (hdr >> 4) * w;
-    y -= width;
+    font += GLYPH_BITMAPS + ch * (size >> 4) * units;
+    y -= height;
     if (flags & 1)
-        y -= width;
+        y -= height;
     dst += x & ~7;
     dst += y & 7;
     dst += pitch * (y & ~7);
     pitch = (pitch - 1) << 5;
     shift = x & 7;
-    if (color > 13)
-        color = 14;
+    if (color >= TEXT_COLOUR_MAX)
+        color = TEXT_COLOUR_MAX;
     color *= 0x11111111;
-    GLYPH_ROUTINE(hdr, flags)(dst, width, color, shift << 2, pitch, font, 0x11111111);
+    GLYPH_ROUTINE(size, flags)(dst, height, color, shift << 2, pitch, font, 0x11111111);
 }
 
 /* Prints the next character or runs the next command and returns it (a command as 0xFF00 | command, 0 at the
@@ -144,7 +154,7 @@ u16 text_print_char(struct TextPrinter *printer)
         printer->inLine = 1;
         memcpy(&copy, printer, 0x14);
         measure = text_measure_line(copy);
-        printer->y += measure + printer->spacing.bits.lineGap;
+        printer->y += measure + printer->lineGap;
         ALIGN_LINE(printer, measure >> 16);
     }
     if (c == 0xFF)
@@ -163,11 +173,9 @@ u16 text_print_char(struct TextPrinter *printer)
         u32 *glyphs;
         u32 *g;
         u8 ch;
-        u8 wadv;
-        u8 adv;
-        u8 hdr;
-
-        register u32 x asm("r9");
+        u8 width;
+        u8 advance;
+        u8 x;
 
         if (0xFF - c <= 5 && (g = printer->font[0xFF - c]) != NULL)
         {
@@ -177,19 +185,18 @@ u16 text_print_char(struct TextPrinter *printer)
         else
             glyphs = printer->font[0];
         ch = c;
-        hdr = glyphs[0];
-        wadv = GLYPH_WIDTH(hdr);
-        adv = GLYPH_ADVANCE(glyphs, ch);
+        width = glyph_width(glyphs);
+        advance = glyph_advance(glyphs, ch);
         x = printer->x;
         if (!printer->proportional)
-            x = (u8)(x + (wadv - adv) / 2);
-        glyph_draw(printer->tiles, printer->lineTiles, x, printer->y, glyphs, ch, printer->colour.bits.cur,
+            x += (width - advance) / 2;
+        glyph_draw(printer->tiles, printer->lineTiles, x, printer->y, glyphs, ch, printer->colour,
                    printer->tall | (printer->wide << 1));
-        printer->x += printer->spacing.bits.charGap;
+        printer->x += printer->charGap;
         if (printer->proportional)
-            printer->x += adv << printer->wide;
+            printer->x += advance << printer->wide;
         else
-            printer->x += wadv << printer->wide;
+            printer->x += width << printer->wide;
     }
     printer->text = printer->text + 1;
     return c;
@@ -210,9 +217,9 @@ void text_run_command(struct TextPrinter *printer, u32 measuring)
     }
     else if (cmd < TEXT_CMD_SIZE)
     {
-        printer->colour.bits.cur = printer->colour.bits.base + (cmd & 0xF);
-        if (printer->colour.bits.cur > 14)
-            printer->colour.bits.cur = 14;
+        printer->colour = printer->baseColour + (cmd & 0xF);
+        if (printer->colour > TEXT_COLOUR_MAX)
+            printer->colour = TEXT_COLOUR_MAX;
     }
     else if (cmd < TEXT_CMD_FONT)
     {
@@ -312,7 +319,7 @@ u32 text_measure_line(struct TextPrinter printer)
                 glyphH = GLYPH_HEIGHT(glyphHeader) * 2;
             if (lineHeight < glyphH)
                 lineHeight = glyphH;
-            printer.x += printer.spacing.bits.charGap;
+            printer.x += printer.charGap;
             if (printer.proportional)
             {
                 u32 adv = GLYPH_ADVANCE(glyphs, ch);
@@ -369,7 +376,7 @@ u32 text_measure_block(struct TextPrinter printer)
         if (!printer.inLine)
         {
             printer.x = 0;
-            printer.y += printer.spacing.bits.lineGap + lineHeight;
+            printer.y += printer.lineGap + lineHeight;
             lineHeight = GLYPH_HEIGHT(**printer.font);
             printer.inLine = 1;
         }
@@ -401,7 +408,7 @@ u32 text_measure_block(struct TextPrinter printer)
                 glyphH = GLYPH_HEIGHT(hdr) * 2;
             if (lineHeight < glyphH)
                 lineHeight = glyphH;
-            printer.x += printer.spacing.bits.charGap;
+            printer.x += printer.charGap;
             if (printer.proportional)
                 printer.x += GLYPH_ADVANCE(glyphs, ch) << printer.wide;
             else
@@ -429,32 +436,12 @@ void *text_set_string(struct TextPrinter *printer, u8 x, u8 y, void *text)
     return oldText;
 }
 
-static inline u8 pack_nibbles(u32 lo, u32 hi, u32 mask)
-{
-    u32 upper = hi << 4;
-
-    return (lo & mask) | upper;
-}
-
-static inline void set_spacing(struct TextPrinter *printer, s16 dx, u8 dy, u32 mask)
-{
-    printer->spacing.byte = pack_nibbles(dx, (s8)dy, mask);
-}
-
-static inline void set_font(struct TextPrinter *printer, s16 dx, u8 dy, u8 spaceWidth, u8 font, u32 mask)
-{
-    set_spacing(printer, dx, dy, mask);
-    printer->spaceWidth = spaceWidth;
-    text_set_font(printer, font);
-}
-
 /* Prepares a printer for a buffer of tiles, which has to be aligned to a tile (-1 if it is not). width: of a
  * line, in tiles. */
 s32 text_printer_setup(struct TextPrinter *printer, void *buf, u32 width, u8 leftMargin, u8 rightMargin,
                        u8 charGap, u8 lineGap, u8 spaceWidth, u8 colour, u8 font)
 {
     s32 ret;
-    u32 mask;
 
     if (((u32)buf & 0x1F) == 0)
     {
@@ -462,9 +449,12 @@ s32 text_printer_setup(struct TextPrinter *printer, void *buf, u32 width, u8 lef
         printer->lineTiles = width;
         printer->leftMargin = leftMargin;
         printer->rightMargin = rightMargin;
-        mask = 0xF;
-        set_font(printer, charGap, lineGap, spaceWidth, font, mask);
-        printer->colour.byte = pack_nibbles(colour, colour, mask);
+        printer->charGap = charGap;
+        printer->lineGap = (s8)lineGap;
+        printer->spaceWidth = spaceWidth;
+        text_set_font(printer, font);
+        printer->baseColour = colour;
+        printer->colour = colour;
         printer->tall = 0;
         printer->wide = 0;
         printer->align = TEXT_ALIGN_LEFT;
@@ -478,31 +468,28 @@ s32 text_printer_setup(struct TextPrinter *printer, void *buf, u32 width, u8 lef
     return ret;
 }
 
-/* Draws glyph `chArg` of a set, its lower left corner at (x, y), into a buffer that is `pitch` tiles wide.
- * flags bit 0: twice as high, bit 1: twice as wide. */
+/* Draws glyph `ch` of a set, its lower left corner at (x, y), into a buffer that is `pitch` tiles wide. flags
+ * bit 0: twice as high, bit 1: twice as wide. */
 void text_draw_glyph(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 ch, u32 color, u8 flags)
 {
-    u8 hdr;
-    u8 w;
+    u8 size = *font;
+    u8 units = size & 0xF;
+    u8 height = units << 2;
     u32 shift;
-    u8 wb;
 
-    hdr = *font;
-    w = hdr & 0xF;
-    wb = w << 2;
-    font += GLYPH_BITMAPS + ch * (hdr >> 4) * w;
-    y -= wb;
+    font += GLYPH_BITMAPS + ch * (size >> 4) * units;
+    y -= height;
     if (flags & 1)
-        y -= wb;
+        y -= height;
     dst += x & ~7;
     dst += y & 7;
     dst += pitch * (y & ~7);
     pitch = (pitch - 1) << 5;
     shift = x & 7;
-    if (color > 13)
-        color = 14;
+    if (color >= TEXT_COLOUR_MAX)
+        color = TEXT_COLOUR_MAX;
     color *= 0x11111111;
-    GLYPH_ROUTINE(hdr, flags)(dst, wb, color, shift << 2, pitch, font, 0x11111111);
+    GLYPH_ROUTINE(size, flags)(dst, height, color, shift << 2, pitch, font, 0x11111111);
 }
 
 /* Sets what runs the commands 0x01-0x1F. */
