@@ -88,8 +88,8 @@ void spiny_charge_back_off(struct Actor *obj)
     {
         contact_list_remove(obj);
         sound_stop_song(SE_ENEMY_RUN);
-        MOVE_TO(obj, obj->target->part->homeX + 0x3400, obj->target->part->homeY, obj->target->part->homeZ,
-                0x600);
+        MOVE_TO(obj, obj->target->part->homeX + PIXELS(52), obj->target->part->homeY,
+                obj->target->part->homeZ, 0x600);
         sprite_set_action(obj, 2, 0, 0);
         obj->state = spiny_charge_end;
     }
@@ -167,14 +167,14 @@ void spiny_roll_start(struct Actor *obj)
 
 void spiny_charge_approach(struct Actor *obj)
 {
-    MOVE_TO(obj, obj->target->part->homeX + 0x3400, obj->target->part->homeY, obj->target->part->homeZ,
+    MOVE_TO(obj, obj->target->part->homeX + PIXELS(52), obj->target->part->homeY, obj->target->part->homeZ,
             0x400);
     obj->state = spiny_charge_aim;
 }
 
 void spiny_roll_approach(struct Actor *obj)
 {
-    MOVE_TO(obj, obj->target->part->homeX + 0x2000, obj->target->part->homeY, obj->target->part->homeZ,
+    MOVE_TO(obj, obj->target->part->homeX + PIXELS(32), obj->target->part->homeY, obj->target->part->homeZ,
             0x400);
     play_sound(SE_ENEMY_RUN, -1);
     sprite_set_action(obj, 2, 0, 0);

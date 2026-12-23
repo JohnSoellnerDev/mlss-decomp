@@ -743,7 +743,7 @@ void buried_fish_leap(struct Room *room, struct FieldObj *enemy, struct EnemySte
             buried_fish_play_state(room, enemy, BURIED_FISH_FALL);
             enemy->ai.bit4 = 0;
         }
-        if (enemy->zOffset <= 0x400)
+        if (enemy->zOffset <= PIXELS(4))
         {
             buried_fish_land(room, enemy);
             return;
@@ -917,7 +917,7 @@ void buried_fish_hop_off(struct Room *room, struct FieldObj *enemy, struct Enemy
         enemy->zOffset += DIV(rise * enemy->moveStepZ, length);
     }
     enemy->moveStepZ -= enemy->gravity;
-    if (enemy->moveStepZ < 0 && enemy->zOffset <= 0x400)
+    if (enemy->moveStepZ < 0 && enemy->zOffset <= PIXELS(4))
         buried_fish_land(room, enemy);
 }
 

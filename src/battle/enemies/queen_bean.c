@@ -60,8 +60,8 @@ void queen_bean_slow_wave(struct Actor *self)
         play_sound(SE_QUAKE, -1);
         sprite_set_action(self, 0x14, 0, 0);
         effect_spawn_at(0x28DF, BASE_PX(self), self);
-        wave = actor_spawn(self->part, 0x403D, self->baseX / 0x100 - 0x32, self->baseY / 0x100,
-                           self->baseZ / 0x100, 1, 1);
+        wave = actor_spawn(self->part, 0x403D, TO_PIXELS(self->baseX) - 0x32, TO_PIXELS(self->baseY),
+                           TO_PIXELS(self->baseZ), 1, 1);
         self->child = wave;
         wave->flags.noShadow = 1;
         wave->work.circle.radius = 0;

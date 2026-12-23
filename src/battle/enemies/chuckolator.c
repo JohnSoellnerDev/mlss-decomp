@@ -28,7 +28,7 @@ void chuckolator_wave_walk(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 4, 0, 0);
-        MOVE_TO(obj, obj->target->part->homeX + 0x5000, obj->target->part->homeY, obj->baseZ, 0x100);
+        MOVE_TO(obj, obj->target->part->homeX + PIXELS(80), obj->target->part->homeY, obj->baseZ, 0x100);
         obj->timer = 0xA;
         obj->state = chuckolator_wave_walk_on;
     }
@@ -124,11 +124,11 @@ void chuckolator_shoot_fire(struct Actor *obj)
         }
         obj->state = chuckolator_shoot_end;
         if (obj->work.turn.side == 0)
-            child = actor_spawn(obj->part, 0x408B, obj->baseX / 0x100 - 0x40, obj->baseY / 0x100 + 2,
-                                obj->baseZ / 0x100 + 0x30, obj->sprite->oam.flipX, 1);
+            child = actor_spawn(obj->part, 0x408B, TO_PIXELS(obj->baseX) - 0x40, TO_PIXELS(obj->baseY) + 2,
+                                TO_PIXELS(obj->baseZ) + 0x30, obj->sprite->oam.flipX, 1);
         else
-            child = actor_spawn(obj->part, 0x408C, obj->baseX / 0x100 - 0x3C, obj->baseY / 0x100 + 2,
-                                obj->baseZ / 0x100 + 0x1D, obj->sprite->oam.flipX, 1);
+            child = actor_spawn(obj->part, 0x408C, TO_PIXELS(obj->baseX) - 0x3C, TO_PIXELS(obj->baseY) + 2,
+                                TO_PIXELS(obj->baseZ) + 0x1D, obj->sprite->oam.flipX, 1);
         obj->child = child;
         child->showFlags.shadow = 2;
         child->touchFlags.hitOnce = obj->touchFlags.hitOnce;
@@ -143,9 +143,9 @@ void chuckolator_shoot_fire(struct Actor *obj)
         child->state = chuckolator_shot_pass;
         pastY = obj->target->part->homeY - child->baseY;
         pastX = obj->target->part->homeX - child->baseX;
-        child->dh = child->baseZ / 0x100;
-        child->dy = (obj->target->part->homeY + pastY) / 0x100;
-        child->u.dx = (obj->target->part->homeX + pastX) / 0x100;
+        child->dh = TO_PIXELS(child->baseZ);
+        child->dy = TO_PIXELS(obj->target->part->homeY + pastY);
+        child->u.dx = TO_PIXELS(obj->target->part->homeX + pastX);
         play_sound(SE_ENEMY_SHOOT, -1);
     }
 }
@@ -155,7 +155,7 @@ void chuckolator_charge_approach(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
-        MOVE_TO(obj, obj->target->part->homeX + 0x4000, obj->target->part->homeY, obj->baseZ, 0x100);
+        MOVE_TO(obj, obj->target->part->homeX + PIXELS(64), obj->target->part->homeY, obj->baseZ, 0x100);
         obj->timer = 0xA;
         play_sound(SE_ENEMY_CHARGE, -1);
         obj->state = chuckolator_charge_walk;
@@ -178,7 +178,7 @@ void chuckolator_charge_strike(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 4, 0, 0);
-        MOVE_TO(obj, obj->target->part->homeX + 0x1000, obj->target->part->homeY, obj->baseZ, 0x200);
+        MOVE_TO(obj, obj->target->part->homeX + PIXELS(16), obj->target->part->homeY, obj->baseZ, 0x200);
         obj->timer = 10;
         obj->state = chuckolator_charge_slide;
         contact_list_add_enemy(obj);
@@ -307,7 +307,7 @@ void chuckolator_wave_roll_home(struct Actor *obj)
 void chuckolator_wave_roll(struct Actor *obj)
 {
     obj->posX -= obj->work.velocity.x;
-    if (obj->posX / 0x100 <= -0x40)
+    if (TO_PIXELS(obj->posX) <= -0x40)
     {
         sound_stop_song(SE_GROUND_WAVE);
         actor_release(obj);

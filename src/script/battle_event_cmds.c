@@ -469,14 +469,14 @@ u32 cmd_own_pass_damage(struct BattleScript *script, struct BattleThread *thread
     dst->body.hitEffect = v;
     dst->body.damage = src->body.damage;
     field = &src->body.popupX;
-    v = (dstSprite->baseX - srcSprite->baseX) / 0x100 + *field;
+    v = TO_PIXELS(dstSprite->baseX - srcSprite->baseX) + *field;
     dst->body.popupX = v;
     field = &src->body.popupY.start;
-    v = (dstSprite->baseY - srcSprite->baseY) / 0x100 + *field;
+    v = TO_PIXELS(dstSprite->baseY - srcSprite->baseY) + *field;
     field = &dst->body.popupY.start;
     *field = v;
     field = &src->body.popupZ;
-    v = (dstSprite->baseZ - srcSprite->baseZ) / 0x100 + *field;
+    v = TO_PIXELS(dstSprite->baseZ - srcSprite->baseZ) + *field;
     dst->body.popupZ = v;
     dst->body.attacker = NULL;
     return 1;

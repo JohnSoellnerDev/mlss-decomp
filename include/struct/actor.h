@@ -3,6 +3,7 @@
 
 #include "global.h"
 #include "struct/actor_touch_flags.h"
+#include "struct/map_units.h"
 
 /* Actor.statusArg */
 struct ActorStatusArg
@@ -59,6 +60,20 @@ struct ActorFlags
 
 /* ActorFlags.arrived until start_motion clears it: the target is absolute, not relative to the position */
 #define absTarget arrived
+
+/* What Actor.ground is for the actors that do not fall (as a union it would not match: the compiler reads other
+ * fields again after a store into a union) */
+#define arcBend \
+    ground /* path_step: the second factor of the arc (the first is dhStep); 0 on a straight way */
+#define spinPos ground /* what whirls or circles: how far it is, FULL_SPIN once around */
+#define throwKind ground /* what throws, and at whom: every enemy has its own numbers */
+#define stayHops ground /* up to 0: it still hops in place */
+#define imagesLeft ground /* the afterimages it still leaves behind */
+
+/* What turns slowly counts its angle in 1/0x100 of the units of gSineTable */
+#define FULL_SPIN 0x10000
+#define ANGLE_TO_SPIN(angle) ((angle) * 0x100)
+#define SPIN_TO_ANGLE(spin) ((spin) / 0x100)
 
 struct Attack;
 struct OamNode;
@@ -822,7 +837,7 @@ struct Actor
     u16 baseSpeed; /* what a script starts its moves with */
     s16 arcHeight; /* height of a jump arc set up by path_set_end / path_set_jump_speed */
     s32 dhStep; /* vertical velocity, added to dh every step */
-    s32 ground;
+    s32 ground; /* where it lands: the height it falls down to (8.8); it has other names, too, see above */
     union ActorWork work;
     s16 timer; /* frames in the current state; path_step keeps the progress before its last step here */
 
@@ -894,13 +909,13 @@ static inline s16 actor_progress(struct Actor *actor)
 #define SET_TIMING_RESULT(actor, result) ((actor)->u.timing = TIMING_COUNT(actor) | ((result) << 12))
 
 /* The position in whole pixels: the arguments x, y and z of a call */
-#define POS_PX(actor) (actor)->posX / 0x100, (actor)->posY / 0x100, (actor)->posZ / 0x100
-#define BASE_PX(actor) (actor)->baseX / 0x100, (actor)->baseY / 0x100, (actor)->baseZ / 0x100
+#define POS_PX(actor) TO_PIXELS((actor)->posX), TO_PIXELS((actor)->posY), TO_PIXELS((actor)->posZ)
+#define BASE_PX(actor) TO_PIXELS((actor)->baseX), TO_PIXELS((actor)->baseY), TO_PIXELS((actor)->baseZ)
 
 /* The point of it others aim at (ofsX, ofsY, ofsZ), in whole pixels, too */
-#define AIM_X(actor) ((actor)->baseX / 0x100 + (actor)->ofsX)
-#define AIM_Y(actor) ((actor)->baseY / 0x100 + (actor)->ofsY)
-#define AIM_Z(actor) ((actor)->baseZ / 0x100 + (actor)->ofsZ)
+#define AIM_X(actor) (TO_PIXELS((actor)->baseX) + (actor)->ofsX)
+#define AIM_Y(actor) (TO_PIXELS((actor)->baseY) + (actor)->ofsY)
+#define AIM_Z(actor) (TO_PIXELS((actor)->baseZ) + (actor)->ofsZ)
 #define AIM_PX(actor) AIM_X(actor), AIM_Y(actor), AIM_Z(actor)
 
 /* The moves along a path (path_set_end, path_step) keep both ends of an axis, in pixels, in targetX, targetY

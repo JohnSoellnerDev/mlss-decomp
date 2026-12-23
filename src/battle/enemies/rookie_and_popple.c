@@ -55,7 +55,7 @@ void rookie_throw_run(struct Actor *obj)
         play_sound(SE_ENEMY_CHARGE, -1);
         sprite_set_action(obj, 3, SPRITE_ROOKIE_THROW, 0);
         sprite_set_action(obj->child, 3, 0, 0);
-        WALK_TO(obj, obj->target->part->homeX + 0xA000, obj->target->part->homeY, obj->baseZ, 0x100);
+        WALK_TO(obj, obj->target->part->homeX + PIXELS(160), obj->target->part->homeY, obj->baseZ, 0x100);
         obj->timer = 8;
         obj->state = rookie_throw_aim;
     }
@@ -89,9 +89,9 @@ void rookie_throw_release(struct Actor *obj)
         shot = &gWorld->slots[0]->body;
         sprite_show(shot->sprite);
         sprite_set_action(shot, 2, SPRITE_POPPLE_THROWN, 0);
-        shot->posX = obj->posX - 0x2000;
+        shot->posX = obj->posX - PIXELS(32);
         shot->posY = obj->posY;
-        shot->posZ = obj->posZ + 0x800;
+        shot->posZ = obj->posZ + PIXELS(8);
         shot->state = popple_thrown_fly;
         shot->touchFlags.hitOnce = 0;
         shot->touchFlags.skipHurt = 0;
@@ -101,9 +101,9 @@ void rookie_throw_release(struct Actor *obj)
         shot->work.popple.phase = 0;
         shot->dy = 8;
         obj->state = rookie_throw_watch;
-        shot->targetX = obj->target->part->homeX + 0x800;
-        shot->u.dx = shot->posX / 0x100;
-        shot->dh = shot->posZ / 0x100;
+        shot->targetX = obj->target->part->homeX + PIXELS(8);
+        shot->u.dx = TO_PIXELS(shot->posX);
+        shot->dh = TO_PIXELS(shot->posZ);
         dx = (shot->u.dx << 8) - shot->targetX;
         speed = dx / 0x166;
         half = speed / 2;
@@ -153,7 +153,7 @@ void popple_thrown_fly(struct Actor *obj)
     fromMid = obj->timer - obj->work.popple.frames / 2;
     fromMidSq = fromMid * fromMid;
     drop = obj->work.popple.curve * fromMidSq;
-    peakH = (obj->dh << 8) + 0x4000;
+    peakH = (obj->dh << 8) + PIXELS(64);
     obj->posZ = drop + peakH;
     obj->timer++;
     if (obj->timer >= obj->work.popple.frames)
@@ -246,7 +246,7 @@ void rookie_slam_leap(struct Actor *obj)
         sprite_set_action(obj, 4, SPRITE_ROOKIE_SLAM, 0);
         sprite_set_action(obj->child, 4, 0, 0);
         effect_spawn_at(0x21FB, BASE_PX(obj), obj);
-        WALK_TO(obj, 0xA000, 0x6800, 0xA000, 0x500);
+        WALK_TO(obj, PIXELS(160), PIXELS(104), PIXELS(160), 0x500);
         play_sound(SE_ENEMY_JUMP, -1);
         obj->state = rookie_slam_at_top;
     }
@@ -281,7 +281,7 @@ void rookie_slam_fall(struct Actor *obj)
     struct Actor *leftB;
     struct Actor *rightB;
 
-    obj->child->child->posZ = obj->posZ + 0x1000;
+    obj->child->child->posZ = obj->posZ + PIXELS(16);
     obj->posZ -= obj->work.fall.speed;
     obj->work.fall.speed += obj->work.fall.gravity;
     if (obj->posZ <= 0)
@@ -379,7 +379,7 @@ void rookie_slam_popple_home(struct Actor *obj)
 {
     s32 arc;
 
-    FLY_ARC(obj, 0x3000);
+    FLY_ARC(obj, PIXELS(48));
     if (obj->timer >= obj->work.arc.frames / 2 && obj->posZ <= 0)
     {
         obj->posZ = obj->part->homeZ;
@@ -389,11 +389,11 @@ void rookie_slam_popple_home(struct Actor *obj)
 
 void rookie_slam_jump_home(struct Actor *obj)
 {
-    FLY_ARC(obj, 0x3000);
+    FLY_ARC(obj, PIXELS(48));
     if (obj->timer >= obj->work.arc.frames / 2 && obj->posZ <= 0)
     {
         obj->posZ = obj->part->homeZ;
-        effect_spawn_at(0x2214, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, obj);
+        effect_spawn_at(0x2214, TO_PIXELS(obj->posX), TO_PIXELS(obj->posY), TO_PIXELS(obj->posZ), obj);
         sprite_set_action(obj, 0, SPRITE_ROOKIE, 0);
         actor_release(obj->child);
         obj->state = enemy_go_home_when_there;
@@ -420,7 +420,7 @@ void quake_ripple_run(struct Actor *obj)
     {
         posX = obj->posX + speed;
         obj->posX = posX;
-        if (posX / 0x100 <= 0xFF)
+        if (TO_PIXELS(posX) <= 0xFF)
             return;
     }
     actor_release(obj);
@@ -466,7 +466,7 @@ void quake_wave_run(struct Actor *obj)
     {
         newX = obj->posX + speed;
         obj->posX = newX;
-        if (newX / 0x100 <= 0xFF)
+        if (TO_PIXELS(newX) <= 0xFF)
             return;
     }
     contact_list_remove(obj);
@@ -510,7 +510,7 @@ s32 popple_thrown_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 ki
 
     if (slot != 0)
         return slot;
-    obj->targetZ = 0x300;
+    obj->targetZ = PIXELS(3);
     obj->state = popple_thrown_drop;
     return 0;
 }

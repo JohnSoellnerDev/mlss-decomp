@@ -22,8 +22,8 @@ void oucher_glass_drop_raise(struct Actor *obj)
         sprite_set_action(obj, 3, 0, 0);
         effect_spawn_at(0xEDB, BASE_PX(obj), obj);
         obj->timer = 0x4A;
-        effect_spawn_at(0xEEA, obj->target->part->homeX / 0x100 + 0x30, obj->target->part->homeY / 0x100,
-                        obj->baseZ / 0x100 + 0x48, obj);
+        effect_spawn_at(0xEEA, TO_PIXELS(obj->target->part->homeX) + 0x30,
+                        TO_PIXELS(obj->target->part->homeY), TO_PIXELS(obj->baseZ) + 0x48, obj);
         obj->timer = 0x4A;
         play_sound(SE_ENERGY_CHARGE, -1);
         obj->state = oucher_glass_drop_release;
@@ -127,7 +127,7 @@ void glass_drop_fall(struct Actor *obj)
 
     obj->sprite->rotation += 0x200;
     obj->posX -= 0xE6;
-    dxPx = (obj->posX - obj->targetX) / 0x100;
+    dxPx = TO_PIXELS(obj->posX - obj->targetX);
     drop = (dxPx * dxPx) * 17;
     obj->posZ = obj->targetZ - drop;
     if (obj->posZ <= 2047)

@@ -80,9 +80,9 @@ static inline void add_velocity(struct Actor *obj)
 /* Where the actor is on the screen, in pixels: x, y and the height */
 static inline void get_screen_pos(const struct Actor *obj, s32 *screen)
 {
-    screen[0] = obj->posX / 0x100;
-    screen[1] = obj->posY / 0x100;
-    screen[2] = obj->posZ / 0x100;
+    screen[0] = TO_PIXELS(obj->posX);
+    screen[1] = TO_PIXELS(obj->posY);
+    screen[2] = TO_PIXELS(obj->posZ);
     world_to_screen(&screen[0], &screen[1], &screen[2], 0);
 }
 

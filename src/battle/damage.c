@@ -129,7 +129,7 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
                     else
                     {
                         target->timer = 2;
-                        SPRING_BACK(target, 0x100);
+                        SPRING_BACK(target, ONE_PIXEL);
                     }
                     code |= 4;
                 }
@@ -361,14 +361,14 @@ s32 enemy_attack_hit(struct Actor *enemy, struct Actor *target, s32 kind)
     }
     else if (kind == 3)
     {
-        target->dh += 0x400;
+        target->dh += PIXELS(4);
         pose = 2;
     }
     else
     {
         target->dh = pose;
     }
-    hit_apply(enemy, target, amount, pose, target->posX / 0x100, target->posZ / 0x100, 0);
+    hit_apply(enemy, target, amount, pose, TO_PIXELS(target->posX), TO_PIXELS(target->posZ), 0);
     if (!target->part->battleFlags.staysUp && target->part->hp == 0)
     {
         enemy_defeat(target);
@@ -408,9 +408,9 @@ u32 poison_hurt(struct Actor *actor)
     }
     actor->damage = amount;
     actor->popupKind = 4;
-    actor->popupX = actor->posX / 0x100 + actor->part->setup->ofsX;
-    actor->popupY.start = actor->posY / 0x100 + actor->part->setup->ofsY;
-    actor->popupZ = actor->posZ / 0x100 + actor->part->setup->ofsZ;
+    actor->popupX = TO_PIXELS(actor->posX) + actor->part->setup->ofsX;
+    actor->popupY.start = TO_PIXELS(actor->posY) + actor->part->setup->ofsY;
+    actor->popupZ = TO_PIXELS(actor->posZ) + actor->part->setup->ofsZ;
     if (battler->id < 0)
     {
         actor->hitEffect = SPRITE_MARIO_POISON_HURTS;
@@ -527,7 +527,7 @@ void hit_apply(struct Actor *attacker, struct Actor *target, s32 amount, s32 row
     target->damage = amount;
     target->popupKind = popupKind;
     target->popupX = popupX;
-    target->popupY.start = target->posY / 0x100;
+    target->popupY.start = TO_PIXELS(target->posY);
     target->popupZ = popupZ;
 }
 
@@ -607,7 +607,7 @@ void hit_apply_to_bro(struct Actor *attacker, struct Actor *target, s32 damage, 
     target->damage = damage;
     target->popupKind = popupKind;
     target->popupX = popupX;
-    target->popupY.start = target->posY / 0x100;
+    target->popupY.start = TO_PIXELS(target->posY);
     target->popupZ = popupZ;
     gWorld->hitFlags.heroHurt = 1;
     battle_raise_events(BATTLE_EVENT_BRO_HIT);

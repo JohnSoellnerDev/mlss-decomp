@@ -43,8 +43,8 @@ void birdo_lay_egg_spit(struct Actor *obj)
     {
         sprite_set_action(obj, 6, 0, 0);
         effect_spawn_at(0x2041, BASE_PX(obj), obj);
-        child = actor_spawn(obj->part, 0x40E3, obj->baseX / 0x100 - 16, obj->baseY / 0x100,
-                            obj->baseZ / 0x100, obj->sprite->oam.flipX, 1);
+        child = actor_spawn(obj->part, 0x40E3, TO_PIXELS(obj->baseX) - 16, TO_PIXELS(obj->baseY),
+                            TO_PIXELS(obj->baseZ), obj->sprite->oam.flipX, 1);
         obj->child = child;
         child->drawGroup = obj->drawGroup;
         child->drawDepth = obj->drawDepth;
@@ -77,7 +77,7 @@ void birdo_egg_fly(struct Actor *obj)
     ARC_MOVE(obj, obj);
     fromPeak = obj->timer - obj->work.arc.frames / 2;
     height = (fromPeak * fromPeak) * obj->work.arc.curve;
-    peakHeight = (obj->dh << 8) + 0x4000;
+    peakHeight = (obj->dh << 8) + PIXELS(64);
     obj->posZ = height + peakHeight;
     if (obj->posX <= obj->targetX)
         obj->posX = obj->targetX;
@@ -118,7 +118,7 @@ void birdo_inhale_pull(struct Actor *obj)
     s32 popupZ;
 
     if (!obj->target->sprite->flags.hidden)
-        obj->target->posX += 0x100;
+        obj->target->posX += ONE_PIXEL;
     if (--obj->work.target.count <= 0)
     {
         effect_spawn_at(0x202E, BASE_PX(obj), obj);
@@ -144,7 +144,7 @@ void birdo_inhale_pull(struct Actor *obj)
         heal = (damage * 60) / 100;
         newHp = points_restored(part->hp, part->maxHp, heal);
         popupZ = part_height(obj->part);
-        heal_popup_spawn(newHp - obj->part->hp, obj->baseX / 0x100, obj->baseY / 0x100, popupZ, 1);
+        heal_popup_spawn(newHp - obj->part->hp, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), popupZ, 1);
         obj->part->hp = newHp;
         obj->state = birdo_inhale_swallow;
     }
@@ -157,14 +157,14 @@ void birdo_volley_show_hero(struct Actor *obj)
     struct Actor *target = &gWorld->slots[slot + SLOT_MARIO]->body;
     struct Actor *child;
 
-    child = actor_spawn(obj->part, 0x40E8, target->part->homeX / 0x100, target->part->homeY / 0x100 + 4,
-                        target->part->homeZ / 0x100, obj->sprite->oam.flipX, 1);
+    child = actor_spawn(obj->part, 0x40E8, TO_PIXELS(target->part->homeX), TO_PIXELS(target->part->homeY) + 4,
+                        TO_PIXELS(target->part->homeZ), obj->sprite->oam.flipX, 1);
     obj->child = child;
     child->drawGroup = obj->drawGroup;
     child->drawDepth = obj->drawDepth;
     child->flags.noShadow = 1;
     child->state = NULL;
-    if (target->part->homeY < 0x6800)
+    if (target->part->homeY < PIXELS(104))
         sprite_set_action(obj, 0xA, 0, 0);
     else
         sprite_set_action(obj, 8, 0, 0);
@@ -200,8 +200,8 @@ void birdo_volley_turn(struct Actor *obj)
             struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
             struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-            child = actor_spawn(obj->part, 0x40E5, obj->baseX / 0x100 - 8, obj->baseY / 0x100,
-                                obj->baseZ / 0x100 + 0x18, obj->sprite->oam.flipX, 1);
+            child = actor_spawn(obj->part, 0x40E5, TO_PIXELS(obj->baseX) - 8, TO_PIXELS(obj->baseY),
+                                TO_PIXELS(obj->baseZ) + 0x18, obj->sprite->oam.flipX, 1);
             obj->child = child;
             child->drawGroup = obj->drawGroup;
             child->drawDepth = obj->drawDepth;
@@ -209,13 +209,13 @@ void birdo_volley_turn(struct Actor *obj)
             child->state = birdo_shot_fly;
             if (pick == 1)
             {
-                child->targetX = (src = mario->part)->homeX + 0x800;
-                child->targetY = src->homeY + 0x300;
+                child->targetX = (src = mario->part)->homeX + PIXELS(8);
+                child->targetY = src->homeY + PIXELS(3);
                 child->targetZ = src->homeZ;
             }
             else
             {
-                child->targetX = (src = luigi->part)->homeX + 0x1000;
+                child->targetX = (src = luigi->part)->homeX + PIXELS(16);
                 child->targetY = src->homeY;
                 child->targetZ = src->homeZ;
             }
@@ -250,8 +250,8 @@ void birdo_volley_turn(struct Actor *obj)
 void birdo_shot_fly(struct Actor *obj)
 {
     obj->sprite->rotation = obj->targetZ;
-    obj->targetZ += 0x400;
-    FLY_ARC(obj, 0x3000);
+    obj->targetZ += ANGLE_TO_SPIN(4);
+    FLY_ARC(obj, PIXELS(48));
     if (obj->timer >= obj->work.arc.frames / 2 && obj->posZ <= 0)
     {
         obj->posZ = 0;
@@ -286,12 +286,12 @@ void egg_roll_start(struct Actor *obj)
 {
     struct ActorPart *home;
 
-    obj->u.dx = obj->posX / 0x100;
-    obj->dy = obj->posY / 0x100;
+    obj->u.dx = TO_PIXELS(obj->posX);
+    obj->dy = TO_PIXELS(obj->posY);
     obj->work.arc.dx = (home = obj->target->part)->homeX - (obj->u.dx << 8);
     obj->work.arc.dy = home->homeY - (obj->dy << 8);
     sprite_set_action(obj, 4, 0, 0);
-    obj->posZ = 0x1000;
+    obj->posZ = PIXELS(16);
     contact_list_add_enemy(obj);
     obj->handlers[CONTACT_BODY] = egg_roll_touch;
     obj->handlers[CONTACT_HAMMER] = egg_roll_hit_by_hammer;
@@ -302,41 +302,41 @@ void egg_roll_start(struct Actor *obj)
 /* An egg is not round: it rolls faster on its long side. */
 void egg_roll_left(struct Actor *obj)
 {
-    obj->posZ = 0xE00 - (gSineTable[((obj->targetZ / 0x100) - 0x40) & 0xFF] / 0x40) * 2;
-    if ((u32)((obj->targetZ / 0x100) & 0x7F) <= 0x3F)
+    obj->posZ = PIXELS(14) - (gSineTable[(SPIN_TO_ANGLE(obj->targetZ) - 0x40) & 0xFF] / 0x40) * 2;
+    if ((u32)(SPIN_TO_ANGLE(obj->targetZ) & 0x7F) <= 0x3F)
     {
         obj->posX -= 0x199;
-        obj->targetZ += 0x400;
+        obj->targetZ += ANGLE_TO_SPIN(4);
     }
     else
     {
         obj->posX -= 0x133;
-        obj->targetZ += 0x300;
+        obj->targetZ += ANGLE_TO_SPIN(3);
     }
     obj->posY = obj->work.arc.dy * (obj->posX - (obj->u.dx << 8)) / obj->work.arc.dx + (obj->dy << 8);
     obj->sprite->rotation = obj->targetZ;
-    if (obj->posX / 0x100 <= -0x20)
+    if (TO_PIXELS(obj->posX) <= -0x20)
     {
         contact_list_remove(obj);
-        obj->posX = 0x10000;
+        obj->posX = PIXELS(256);
         obj->posY = obj->part->homeY;
         obj->state = egg_roll_return;
-        obj->targetZ = 0xF000;
+        obj->targetZ = ANGLE_TO_SPIN(240);
     }
 }
 
 void egg_roll_return(struct Actor *obj)
 {
-    obj->posZ = 0xE00 - (gSineTable[((obj->targetZ / 0x100) - 0x40) & 0xFF] / 0x40) * 2;
-    if ((u32)((obj->targetZ / 0x100) & 0x7F) <= 0x3F)
+    obj->posZ = PIXELS(14) - (gSineTable[(SPIN_TO_ANGLE(obj->targetZ) - 0x40) & 0xFF] / 0x40) * 2;
+    if ((u32)(SPIN_TO_ANGLE(obj->targetZ) & 0x7F) <= 0x3F)
     {
         obj->posX -= 0x199;
-        obj->targetZ += 0x400;
+        obj->targetZ += ANGLE_TO_SPIN(4);
     }
     else
     {
         obj->posX -= 0x133;
-        obj->targetZ += 0x300;
+        obj->targetZ += ANGLE_TO_SPIN(3);
     }
     obj->sprite->rotation = obj->targetZ;
     if (obj->posX <= obj->part->homeX)
@@ -351,10 +351,10 @@ void egg_roll_stop(struct Actor *obj)
     s32 prevHeight = obj->targetZ & 0xFF00;
     s32 sine;
 
-    obj->targetZ += 0x400;
+    obj->targetZ += ANGLE_TO_SPIN(4);
     obj->sprite->rotation = obj->targetZ;
-    sine = gSineTable[((obj->targetZ / 0x100) - 0x40) & 0xFF];
-    obj->posZ = 0xE00 - (sine / 0x40) * 2;
+    sine = gSineTable[(SPIN_TO_ANGLE(obj->targetZ) - 0x40) & 0xFF];
+    obj->posZ = PIXELS(14) - (sine / 0x40) * 2;
     if ((obj->targetZ & 0xFF00) <= prevHeight)
     {
         sprite_set_action(obj, 0, 0, 0);
@@ -367,16 +367,16 @@ void egg_roll_stop(struct Actor *obj)
 
 void egg_roll_back(struct Actor *obj)
 {
-    obj->posZ = 0xE00 - (gSineTable[((obj->targetZ / 0x100) - 0x40) & 0xFF] / 0x40) * 2;
-    if ((u32)((obj->targetZ / 0x100) & 0x7F) <= 0x3F)
+    obj->posZ = PIXELS(14) - (gSineTable[(SPIN_TO_ANGLE(obj->targetZ) - 0x40) & 0xFF] / 0x40) * 2;
+    if ((u32)(SPIN_TO_ANGLE(obj->targetZ) & 0x7F) <= 0x3F)
     {
-        obj->posX += 0x600;
-        obj->targetZ -= 0xC00;
+        obj->posX += PIXELS(6);
+        obj->targetZ -= ANGLE_TO_SPIN(12);
     }
     else
     {
-        obj->posX += 0x400;
-        obj->targetZ -= 0x900;
+        obj->posX += PIXELS(4);
+        obj->targetZ -= ANGLE_TO_SPIN(9);
     }
     obj->posY = obj->work.arc.dy * (obj->posX - (obj->u.dx << 8)) / obj->work.arc.dx + (obj->dy << 8);
     obj->sprite->rotation = obj->targetZ;
@@ -393,10 +393,10 @@ void egg_roll_back_stop(struct Actor *obj)
     s32 prevHeight = obj->targetZ & 0xFF00;
     s32 sine;
 
-    obj->targetZ -= 0xC00;
+    obj->targetZ -= ANGLE_TO_SPIN(12);
     obj->sprite->rotation = obj->targetZ;
-    sine = gSineTable[((obj->targetZ / 0x100) - 0x40) & 0xFF];
-    obj->posZ = 0xE00 - (sine / 0x40) * 2;
+    sine = gSineTable[(SPIN_TO_ANGLE(obj->targetZ) - 0x40) & 0xFF];
+    obj->posZ = PIXELS(14) - (sine / 0x40) * 2;
     if ((obj->targetZ & 0xFF00) >= prevHeight)
     {
         sprite_set_action(obj, 0, 0, 0);
@@ -423,7 +423,7 @@ void egg_hatch_land(struct Actor *obj)
             obj->targetY = mario->part->homeY;
         else
             obj->targetY = luigi->part->homeY;
-        obj->targetX = obj->target->part->homeX + 0x4000;
+        obj->targetX = obj->target->part->homeX + PIXELS(64);
         obj->targetZ = obj->baseZ;
         obj->motionSpeed = 0x280;
         obj->flags.absTarget = 1;
@@ -471,8 +471,8 @@ void popple_blows_jump(struct Actor *obj)
 {
     sprite_set_action(obj, 0x19, 0, 0);
     obj->targetZ = obj->work.blows.left;
-    obj->targetX = 0x7000;
-    obj->targetY = 0x6800;
+    obj->targetX = PIXELS(112);
+    obj->targetY = PIXELS(104);
     ARC_FROM_POS(obj);
     START_ARC(obj, 0x3000, 0x280);
     obj->timer = 0;
@@ -481,7 +481,7 @@ void popple_blows_jump(struct Actor *obj)
 
 void popple_blows_land(struct Actor *obj)
 {
-    FLY_ARC(obj, 0x3000);
+    FLY_ARC(obj, PIXELS(48));
     if (obj->timer >= obj->work.arc.frames / 2 && obj->posZ <= 0)
     {
         obj->posZ = 0;
@@ -519,7 +519,7 @@ void popple_blows_next(struct Actor *obj)
         else
         {
             sprite_set_action(obj, 0x1F, 0, 0);
-            WALK_TO(obj, 0x7000, 0x6800, obj->baseZ, 0x100);
+            WALK_TO(obj, PIXELS(112), PIXELS(104), obj->baseZ, 0x100);
             obj->state = popple_blows_stepped_back;
         }
     }
@@ -626,19 +626,19 @@ void popple_throw_release(struct Actor *obj)
         {
         case 0:
             arc = 0x4000 / (halfFrames * halfFrames);
-            launched->targetY = 0x4000;
+            launched->targetY = PIXELS(64);
             break;
         case 1:
             arc = 0x4000 / (halfFrames * halfFrames);
-            launched->targetY = 0x4000;
+            launched->targetY = PIXELS(64);
             break;
         case 2:
             arc = 0x400 / (halfFrames * halfFrames);
-            launched->targetY = 0x400;
+            launched->targetY = PIXELS(4);
             break;
         default:
             arc = 0x400 / (halfFrames * halfFrames);
-            launched->targetY = 0x400;
+            launched->targetY = PIXELS(4);
             break;
         }
         SET_ARC(launched, arc, frames, deltaX, deltaY);
@@ -677,7 +677,7 @@ void popple_throw_next(struct Actor *obj)
 void popple_item_fly(struct Actor *obj)
 {
     FLY_ARC_TO(obj, obj->targetY);
-    if (obj->posX / 0x100 < -32)
+    if (TO_PIXELS(obj->posX) < -32)
     {
         actor_release(obj);
     }
@@ -685,8 +685,8 @@ void popple_item_fly(struct Actor *obj)
     {
         obj->posZ = 0;
         obj->timer = 0;
-        obj->u.dx = obj->baseX / 0x100;
-        obj->dy = obj->baseY / 0x100;
+        obj->u.dx = TO_PIXELS(obj->baseX);
+        obj->dy = TO_PIXELS(obj->baseY);
     }
 }
 
@@ -699,7 +699,7 @@ s32 popple_item_touch(struct Actor *item, struct Actor *unit, s32 kind)
     {
     case 0:
         hp = points_restored(unit->part->hp, unit->part->maxHp, 8);
-        heal_popup_spawn(hp - unit->part->hp, unit->baseX / 0x100, unit->baseY / 0x100,
+        heal_popup_spawn(hp - unit->part->hp, TO_PIXELS(unit->baseX), TO_PIXELS(unit->baseY),
                          part_height(unit->part), 1);
         unit->part->hp = hp;
         effect_spawn_at(EFFECT_ITEM_HEALS, BASE_PX(unit), unit);
@@ -790,7 +790,7 @@ void popple_blows_run(struct Actor *obj)
 {
     struct ActorPart *slotObj = gWorld->slots[SLOT_MARIO + (obj->work.blows.hero & 1)];
 
-    WALK_TO(obj, slotObj->body.part->homeX + 0x2000, slotObj->body.part->homeY, obj->baseZ, 0x180);
+    WALK_TO(obj, slotObj->body.part->homeX + PIXELS(32), slotObj->body.part->homeY, obj->baseZ, 0x180);
     play_sound(SE_ENEMY_SCURRY, -1);
     obj->state = popple_blows_arrive;
 }
@@ -854,10 +854,10 @@ void popple_dash_run(struct Actor *obj)
     obj->work.drift.moved += 0x1CC;
     obj->posX = obj->work.drift.x - obj->work.drift.moved;
     obj->posY = obj->work.drift.y + (obj->targetY * obj->work.drift.moved) / obj->targetX;
-    if (obj->posX / 0x100 <= -0x20)
+    if (TO_PIXELS(obj->posX) <= -0x20)
     {
         sound_stop_song(SE_ENEMY_SCURRY);
-        obj->posX = 0x12C00;
+        obj->posX = PIXELS(300);
         obj->posY = obj->part->homeY;
         obj->state = popple_dash_gone;
     }
@@ -888,7 +888,7 @@ void egg_hatch_choose_hero(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        WALK_TO(obj, obj->target->part->homeX + 0x3000, obj->target->part->homeY, obj->baseZ, 0x280);
+        WALK_TO(obj, obj->target->part->homeX + PIXELS(48), obj->target->part->homeY, obj->baseZ, 0x280);
         obj->state = egg_hatch_run;
     }
 }
@@ -901,11 +901,11 @@ s32 egg_roll_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
     if (slotStatus != 0)
         return slotStatus;
     contact_list_remove(obj);
-    obj->u.dx = obj->posX / 0x100;
-    obj->dy = obj->posY / 0x100;
+    obj->u.dx = TO_PIXELS(obj->posX);
+    obj->dy = TO_PIXELS(obj->posY);
     obj->work.arc.dx = (home = obj->part)->homeX - (obj->u.dx << 8);
     obj->work.arc.dy = home->homeY - (obj->dy << 8);
-    obj->targetZ += 0x3000;
+    obj->targetZ += PIXELS(48);
     obj->state = egg_roll_back;
     return 0;
 }
@@ -927,7 +927,7 @@ u32 egg_hatch(struct Actor *obj)
 u32 egg_roll(struct Actor *obj)
 {
     SET_ATTACKED_HERO(obj->work.aim.hero, obj);
-    obj->targetZ = 0x300;
+    obj->targetZ = PIXELS(3);
     obj->state = egg_roll_hop;
     return 1;
 }
@@ -1052,7 +1052,7 @@ void popple_throw_end(struct Actor *obj)
 void popple_throw_walk(struct Actor *obj)
 {
     sprite_set_action(obj, 0x23, 0, 0);
-    WALK_TO(obj, 0x11800, obj->baseY, obj->baseZ, 0x199);
+    WALK_TO(obj, PIXELS(280), obj->baseY, obj->baseZ, 0x199);
     obj->state = popple_throw_walk_on;
     play_sound(SE_ENEMY_SCURRY, -1);
 }
@@ -1084,7 +1084,7 @@ void popple_dash_gone(struct Actor *obj)
 void popple_dash_walk(struct Actor *obj)
 {
     sprite_set_action(obj, 0x15, 0, 0);
-    WALK_TO(obj, 0x7800, 0x6800, obj->baseZ, 0x100);
+    WALK_TO(obj, PIXELS(120), PIXELS(104), obj->baseZ, 0x100);
     obj->state = popple_dash_arrive;
     play_sound(SE_ENEMY_SCURRY, -1);
 }
@@ -1096,7 +1096,7 @@ void egg_hatch_run(struct Actor *obj)
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = egg_hatch_touch;
         obj->handlers[CONTACT_JUMP] = egg_hatch_hit_by_jump;
-        WALK_TO(obj, -0x2000, obj->target->part->homeY, obj->baseZ, 0x280);
+        WALK_TO(obj, -PIXELS(32), obj->target->part->homeY, obj->baseZ, 0x280);
         obj->state = egg_hatch_gone;
     }
 }
@@ -1117,7 +1117,7 @@ void egg_roll_hop(struct Actor *obj)
         obj->posZ = 0;
         obj->work.aim.hero--;
         if (obj->work.aim.hero == 0)
-            obj->targetZ = 0x300;
+            obj->targetZ = PIXELS(3);
         else
             obj->state = egg_roll_start;
     }
@@ -1140,7 +1140,7 @@ void birdo_inhale_spit_out(struct Actor *obj)
 void birdo_inhale_approach(struct Actor *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
-    WALK_TO(obj, obj->target->part->homeX + 0x5000, obj->target->part->homeY, obj->baseZ, 0x180);
+    WALK_TO(obj, obj->target->part->homeX + PIXELS(80), obj->target->part->homeY, obj->baseZ, 0x180);
     play_sound(SE_ENEMY_WALK, -1);
     obj->state = birdo_inhale_start;
 }
@@ -1165,7 +1165,7 @@ void popple_throw_walk_on(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 0x24, 0, 0);
-        WALK_TO(obj, 0xA800, 0x6800, obj->baseZ, 0x199);
+        WALK_TO(obj, PIXELS(168), PIXELS(104), obj->baseZ, 0x199);
         obj->state = popple_throw_start;
     }
 }

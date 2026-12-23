@@ -21,7 +21,7 @@ struct CartLight *cart_light_init(struct CartLight *light)
     light->scroll.x = 0;
     light->scroll.y = 0;
     light->offset.x = 0;
-    light->offset.y = -0x6400;
+    light->offset.y = -PIXELS(100);
     light->wobbleX = 0;
     light->wobbleY = 0;
     light->wobblePhase = 0;
@@ -43,13 +43,13 @@ struct CartLight *cart_light_init(struct CartLight *light)
 static inline void light_move_by_keys(struct CartLight *light)
 {
     if (gSys.keys[0].held & DPAD_RIGHT)
-        light->offset.x += 0x400;
+        light->offset.x += PIXELS(4);
     if (gSys.keys[0].held & DPAD_LEFT)
-        light->offset.x -= 0x400;
+        light->offset.x -= PIXELS(4);
     if (gSys.keys[0].held & DPAD_DOWN)
-        light->offset.y += 0x400;
+        light->offset.y += PIXELS(4);
     if (gSys.keys[0].held & DPAD_UP)
-        light->offset.y -= 0x400;
+        light->offset.y -= PIXELS(4);
 }
 
 /* Moves the light with the D-pad. While it may change, it grows to its target size or else shrinks a little

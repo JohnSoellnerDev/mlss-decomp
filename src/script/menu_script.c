@@ -86,8 +86,8 @@ void menu_script_update(struct MenuScript *script)
                 {
                     struct TweenEntry *tween = &SCRIPT_TWEEN(script, emote->object);
 
-                    emote->offsetX = tween->x / 0x100;
-                    emote->offsetY = tween->y / 0x100 - tween->height;
+                    emote->offsetX = TO_PIXELS(tween->x);
+                    emote->offsetY = TO_PIXELS(tween->y) - tween->height;
                 }
                 emote_place(script->emotes, i);
             }
@@ -684,8 +684,8 @@ u32 cmd_menu_own_set_position(struct MenuScript *script, void *unused, struct Tw
     }
     SCRIPT_TWEEN(script, index).x = (args->x << 8) + baseX;
     SCRIPT_TWEEN(script, index).y = (args->y << 8) + baseY;
-    SCRIPT_TWEEN(script, index).sprite->x = args->x + baseX / 0x100;
-    SCRIPT_TWEEN(script, index).sprite->y = args->y + baseY / 0x100;
+    SCRIPT_TWEEN(script, index).sprite->x = args->x + TO_PIXELS(baseX);
+    SCRIPT_TWEEN(script, index).sprite->y = args->y + TO_PIXELS(baseY);
     return 0;
 }
 
@@ -700,8 +700,8 @@ u32 cmd_menu_speech_box(struct MenuScript *script, struct TextLayer *unused1, vo
     u8 rows;
     u32 flags;
 
-    x = SCRIPT_TWEEN(script, args[1]).x / 0x100;
-    y = SCRIPT_TWEEN(script, args[1]).y / 0x100;
+    x = TO_PIXELS(SCRIPT_TWEEN(script, args[1]).x);
+    y = TO_PIXELS(SCRIPT_TWEEN(script, args[1]).y);
     height = SCRIPT_TWEEN(script, args[1]).height;
     tailX = x;
     rows = gTextBoxHeights[(u8)args[2]];
@@ -730,8 +730,8 @@ u32 cmd_menu_own_show_emote(struct MenuScript *script, void *unused, u32 *args)
 
     if (args[2] != 0)
     {
-        x = SCRIPT_TWEEN(script, index).x / 0x100;
-        y = SCRIPT_TWEEN(script, index).y / 0x100 - SCRIPT_TWEEN(script, index).height;
+        x = TO_PIXELS(SCRIPT_TWEEN(script, index).x);
+        y = TO_PIXELS(SCRIPT_TWEEN(script, index).y) - SCRIPT_TWEEN(script, index).height;
     }
     if (args[5] == 0xFF)
         args[5] = gEmoteDurations[args[1]];

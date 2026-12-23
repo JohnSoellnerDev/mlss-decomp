@@ -183,7 +183,7 @@ struct Room *room_init(struct Room *room, u8 kind, const u8 *tag, u32 id, BoolAr
     room->prevFlying = 0;
     room->pendingZone = 0;
     room->leftBro = NO_BRO_LEFT;
-    room->followDistance = 0x1000;
+    room->followDistance = ONE_CELL;
     room->iconsForce = 0;
     room->iconsX = 0;
     room->iconsY = 0;

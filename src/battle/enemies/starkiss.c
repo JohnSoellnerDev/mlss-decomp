@@ -32,8 +32,8 @@ void starkiss_kiss_blow(struct Actor *obj)
     {
         sprite_set_action(obj, 7, 0, 0);
         effect_spawn_at(0x12AB, BASE_PX(obj), obj);
-        child = actor_spawn(obj->part, 0x40F4, obj->baseX / 0x100 - 12, obj->baseY / 0x100 + 2,
-                            obj->baseZ / 0x100 + 16, obj->sprite->oam.flipX, 1);
+        child = actor_spawn(obj->part, 0x40F4, TO_PIXELS(obj->baseX) - 12, TO_PIXELS(obj->baseY) + 2,
+                            TO_PIXELS(obj->baseZ) + 16, obj->sprite->oam.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
         SEND_SHOT(child, obj);
@@ -72,9 +72,9 @@ void kiss_fly(struct Actor *obj)
     {
         obj->posX = gKissPathX;
         obj->posY = gKissPathY;
-        screen[0] = gKissPathX / 0x100;
-        screen[1] = gKissPathY / 0x100;
-        screen[2] = obj->posZ / 0x100;
+        screen[0] = TO_PIXELS(gKissPathX);
+        screen[1] = TO_PIXELS(gKissPathY);
+        screen[2] = TO_PIXELS(obj->posZ);
         world_to_screen(&screen[0], &screen[1], &screen[2], 0);
     }
     else
@@ -151,7 +151,7 @@ void starkiss_kiss_walk(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
-        MOVE_TO(obj, 0x6000, 0x6800, obj->baseZ, 0x200);
+        MOVE_TO(obj, PIXELS(96), PIXELS(104), obj->baseZ, 0x200);
         obj->state = starkiss_kiss_show_hero;
     }
 }

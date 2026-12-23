@@ -478,7 +478,7 @@ static inline void model_fireball(struct PointModel *obj)
     struct Sprite *sprite = obj->sprite;
 
     MODEL_DRAW(obj, sprite, data, 5, { y += offsetY; });
-    offsetY -= 0x400;
+    offsetY -= PIXELS(4);
     size -= 0x20;
     MODEL_SIZE_SPRITE(sprite, size);
     data = obj->data;
@@ -835,7 +835,7 @@ void fx_orb_ring4_rise(struct PointModel *obj)
     s32 spin = *data++;
 
     ORB_RING_DRAW(obj, data, 0, offsetY, spin);
-    offsetY -= 0x400;
+    offsetY -= PIXELS(4);
     spin += 0xB;
     data = obj->data;
     *data++ = offsetY;
@@ -864,8 +864,8 @@ void fx_orb_ring4_sink_right(struct PointModel *obj)
 
     ORB_RING_DRAW(obj, data, offsetX, offsetY, spin);
     spin += 0xB;
-    offsetX += 0x300;
-    offsetY += 0x300;
+    offsetX += PIXELS(3);
+    offsetY += PIXELS(3);
     data = obj->data;
     *data++ = offsetX;
     *data++ = offsetY;
@@ -881,8 +881,8 @@ void fx_orb_ring4_rise_left(struct PointModel *obj)
 
     ORB_RING_DRAW(obj, data, offsetX, offsetY, spin);
     spin += 0xB;
-    offsetX -= 0x300;
-    offsetY -= 0x300;
+    offsetX -= PIXELS(3);
+    offsetY -= PIXELS(3);
     data = obj->data;
     *data++ = offsetX;
     *data++ = offsetY;
@@ -1139,7 +1139,7 @@ void fx_speck_ring4_gather(struct PointModel *obj)
     zoom -= zoomSpeed;
     zoomSpeed += 0x28;
     spin += 8;
-    offsetY -= 0x200;
+    offsetY -= PIXELS(2);
     data = obj->data;
     *data++ = zoom;
     *data++ = zoomSpeed;
@@ -1503,7 +1503,7 @@ void fx_small_star_pair_spiral_up(struct PointModel *obj)
         MODEL_ROTATE(y, z, 12);
         y += offsetY;
     });
-    offsetY -= 0x100;
+    offsetY -= ONE_PIXEL;
     spin += 0xC;
     data = obj->data;
     *data++ = offsetY;
@@ -1592,7 +1592,7 @@ void fx_flame_fly_grow(struct PointModel *obj)
     struct Sprite *sprite = obj->sprite;
 
     MODEL_DRAW_ONE_AT(obj, sprite, data, offsetX, 0);
-    offsetX += 0x300;
+    offsetX += PIXELS(3);
     size += 8;
     MODEL_SIZE_SPRITE(sprite, size);
     data = obj->data;
@@ -1611,7 +1611,7 @@ void fx_flame_hop_grow(struct PointModel *obj)
     struct Sprite *sprite = obj->sprite;
 
     MODEL_DRAW_ONE_AT(obj, sprite, data, offsetX, offsetY);
-    offsetX += 0x200;
+    offsetX += PIXELS(2);
     offsetY += speedY;
     speedY += 0x80;
     if (offsetY > 0)
@@ -1640,7 +1640,7 @@ void fx_leaf_ring3_spiral_up(struct PointModel *obj)
     });
     zoom += 0x100;
     spin += 4;
-    offsetY -= 0x100;
+    offsetY -= ONE_PIXEL;
     data = obj->data;
     *data++ = zoom;
     *data++ = spin;
@@ -1649,7 +1649,7 @@ void fx_leaf_ring3_spiral_up(struct PointModel *obj)
 
 void fx_leaf_ring3_swirl_up(struct PointModel *obj)
 {
-    MODEL_SWIRL_UP(obj, 3, 8, 0x200);
+    MODEL_SWIRL_UP(obj, 3, 8, PIXELS(2));
 }
 
 void fx_coin_drop_bounce(struct PointModel *obj)
@@ -1684,27 +1684,27 @@ void fx_coin_toss_bounce_short(struct PointModel *obj)
 
 void fx_bat_ring3_swirl_up_fast(struct PointModel *obj)
 {
-    MODEL_SWIRL_UP(obj, 3, 6, 0x300);
+    MODEL_SWIRL_UP(obj, 3, 6, PIXELS(3));
 }
 
 void fx_bat_ring3_swirl_up_1(struct PointModel *obj)
 {
-    MODEL_SWIRL_UP(obj, 3, 3, 0x200);
+    MODEL_SWIRL_UP(obj, 3, 3, PIXELS(2));
 }
 
 void fx_bat_ring3_swirl_up_2(struct PointModel *obj)
 {
-    MODEL_SWIRL_UP(obj, 3, 3, 0x200);
+    MODEL_SWIRL_UP(obj, 3, 3, PIXELS(2));
 }
 
 void fx_bat_ring3_swirl_up_3(struct PointModel *obj)
 {
-    MODEL_SWIRL_UP(obj, 3, 3, 0x200);
+    MODEL_SWIRL_UP(obj, 3, 3, PIXELS(2));
 }
 
 void fx_bat_ring12_swirl_up(struct PointModel *obj)
 {
-    MODEL_SWIRL_UP(obj, 12, 3, 0x200);
+    MODEL_SWIRL_UP(obj, 12, 3, PIXELS(2));
 }
 
 void fx_pink_orb_charge(struct PointModel *obj)
@@ -1823,7 +1823,7 @@ void fx_leaf_swing(struct PointModel *obj)
     MODEL_DRAW_ONE_AT(obj, obj->sprite, data, offsetX, offsetY);
     speedX -= offsetX / 0x40;
     offsetX += speedX;
-    speedY -= offsetX / 0x100;
+    speedY -= TO_PIXELS(offsetX);
     offsetY += speedY;
     data = obj->data;
     *data++ = offsetX;
@@ -2297,9 +2297,9 @@ void fx_crown_bounce_away(struct PointModel *obj)
     offsetX += speedX;
     offsetY += speedY;
     speedY += 0x20;
-    if (offsetY > -0x800)
+    if (offsetY > -PIXELS(8))
     {
-        offsetY = -0x800;
+        offsetY = -PIXELS(8);
         MODEL_REBOUND(speedY, rebound, 1);
     }
     turn += 6;

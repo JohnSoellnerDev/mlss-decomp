@@ -90,10 +90,10 @@ void chain_balls_create(struct Actor *obj)
 
 void chain_balls_rise(struct Actor *obj)
 {
-    path_set_end(obj, obj->part->body.baseX / 0x100 - ELLIPSE_OFFSET_X(ELLIPSE_SLOT_A),
-                 obj->part->body.baseY / 0x100 - ELLIPSE_OFFSET_Y(ELLIPSE_SLOT_A), 0x3C, 0x100);
-    path_set_end(obj->child, obj->part->body.baseX / 0x100 - ELLIPSE_OFFSET_X(ELLIPSE_SLOT_B),
-                 obj->part->body.baseY / 0x100 - ELLIPSE_OFFSET_Y(ELLIPSE_SLOT_B), 0x3C, 0x100);
+    path_set_end(obj, TO_PIXELS(obj->part->body.baseX) - ELLIPSE_OFFSET_X(ELLIPSE_SLOT_A),
+                 TO_PIXELS(obj->part->body.baseY) - ELLIPSE_OFFSET_Y(ELLIPSE_SLOT_A), 0x3C, 0x100);
+    path_set_end(obj->child, TO_PIXELS(obj->part->body.baseX) - ELLIPSE_OFFSET_X(ELLIPSE_SLOT_B),
+                 TO_PIXELS(obj->part->body.baseY) - ELLIPSE_OFFSET_Y(ELLIPSE_SLOT_B), 0x3C, 0x100);
     path_set_speed(obj, 0x200);
     path_set_speed(obj->child, 0x200);
     obj->state = chain_balls_arrive;
@@ -148,8 +148,8 @@ static inline s32 second_ball_height(struct Actor *obj)
 /* Puts a chained ball at its angle (targetX) on the ellipse around the owner. */
 static inline void chain_ball_place(struct Actor *ball, const struct Actor *owner)
 {
-    ball->posX = owner->baseX - (gCosineTable[(ball->targetX / 0x100) & 0xFF] / 0x40) * 0xA0;
-    ball->posY = owner->baseY - ((gSineTable[(ball->targetX / 0x100) & 0xFF] / 0x40) * 0x5780) / 0x100;
+    ball->posX = owner->baseX - (gCosineTable[SPIN_TO_ANGLE(ball->targetX) & 0xFF] / 0x40) * 0xA0;
+    ball->posY = owner->baseY - ((gSineTable[SPIN_TO_ANGLE(ball->targetX) & 0xFF] / 0x40) * 0x5780) / 0x100;
 }
 
 /* The angles settle at the start of the swing. */
@@ -180,9 +180,9 @@ void chain_balls_wind_up(struct Actor *obj)
     obj->dy = gChainBallScript[obj->work.script.pos] << 4;
     obj->work.script.pos += 2;
     if (obj->dy < 0)
-        obj->u.dx = (u8)(obj->targetX / 0x100) <= 0xC0 ? -0x40 : 0xC0;
+        obj->u.dx = (u8)(SPIN_TO_ANGLE(obj->targetX)) <= 0xC0 ? -0x40 : 0xC0;
     else
-        obj->u.dx = (u8)(obj->targetX / 0x100) > 0xBF ? 0x1C0 : 0xC0;
+        obj->u.dx = (u8)(SPIN_TO_ANGLE(obj->targetX)) > 0xBF ? 0x1C0 : 0xC0;
     obj->state = chain_balls_swing;
 }
 
@@ -207,7 +207,7 @@ void chain_balls_swing(struct Actor *obj)
 
     angle = obj->targetX;
     obj->targetX += obj->targetY;
-    offset = obj->targetX - 0x2000;
+    offset = obj->targetX - PIXELS(32);
     oldOffset = angle - 0x2000;
     if ((offset < 0 && oldOffset > 0) || (offset > 0 && oldOffset < 0))
         play_sound(SE_KNOCK, -1);
@@ -239,7 +239,7 @@ void chain_balls_swing(struct Actor *obj)
     chain_ball_place(obj, group);
     obj->posZ = (obj->posZ * 0xF3 + obj->dh * 0xD00) / 0x100;
 
-    obj->child->targetX = (obj->child->targetX * 0xCC + (obj->targetX - 0x8000) * 0x34) / 0x100;
+    obj->child->targetX = (obj->child->targetX * 0xCC + (obj->targetX - PIXELS(128)) * 0x34) / 0x100;
     chain_ball_place(obj->child, group);
     obj->child->posZ = (obj->child->posZ * 0xF3 + obj->child->dh * 0xD00) / 0x100;
 
@@ -265,8 +265,9 @@ void chain_balls_swing(struct Actor *obj)
     }
     else
     {
-        path_set_end(obj, obj->part->body.baseX / 0x100, obj->part->body.baseY / 0x100, 0x20, 0x100);
-        path_set_end(obj->child, obj->part->body.baseX / 0x100, obj->part->body.baseY / 0x100, 0x20, 0x100);
+        path_set_end(obj, TO_PIXELS(obj->part->body.baseX), TO_PIXELS(obj->part->body.baseY), 0x20, 0x100);
+        path_set_end(obj->child, TO_PIXELS(obj->part->body.baseX), TO_PIXELS(obj->part->body.baseY), 0x20,
+                     0x100);
         path_set_speed(obj, 0x400);
         path_set_speed(obj->child, 0x400);
         obj->state = chain_balls_draw_in;
@@ -359,7 +360,7 @@ void chain_links_place(struct Actor *obj)
     CHAIN_SPAN(owner, other, progress);
     obj->child->posX = DIV((dx - ofsX) * 4, 5) + ofsX + owner->posX;
     obj->child->posY = DIV((dy - ofsY) * 4, 5) + ofsY + owner->posY;
-    obj->child->posZ = DIV(dz * 4, 5) + owner->posZ + 0x2000;
+    obj->child->posZ = DIV(dz * 4, 5) + owner->posZ + PIXELS(32);
     CHAIN_LINKS(owner, 3);
 }
 
@@ -381,12 +382,12 @@ void twin_orbs_create(struct Actor *obj)
 
         partA = actor_spawn_child(obj, 0x4034, NULL);
         partA->flags.noShadow = 1;
-        partA->targetX = 0x4000;
-        partA->targetZ = 0x5000;
-        partA->posX =
-            0x2F00 - (partA->targetZ * (gCosineTable[(partA->targetX / 0x100) & 0xFF] / 0x40)) / 0x100;
-        partA->posY =
-            0x6C00 - (partA->targetZ * (gSineTable[(partA->targetX / 0x100) & 0xFF] / 0x40)) / 0x100;
+        partA->targetX = ANGLE_TO_SPIN(0x40);
+        partA->targetZ = PIXELS(80);
+        partA->posX = PIXELS(47) -
+                      (partA->targetZ * (gCosineTable[SPIN_TO_ANGLE(partA->targetX) & 0xFF] / 0x40)) / 0x100;
+        partA->posY = PIXELS(108) -
+                      (partA->targetZ * (gSineTable[SPIN_TO_ANGLE(partA->targetX) & 0xFF] / 0x40)) / 0x100;
         partA->posZ = 0;
         sprite = partA->sprite;
         sprite->scaleY = 4;
@@ -396,10 +397,11 @@ void twin_orbs_create(struct Actor *obj)
         partB = actor_spawn_child(partA, 0x4034, NULL);
         partB->flags.noShadow = 1;
         partB->posX =
-            0x2F00 -
-            (partA->targetZ * (gCosineTable[((partA->targetX / 0x100) + 0x80) & 0xFF] / 0x40)) / 0x100;
+            PIXELS(47) -
+            (partA->targetZ * (gCosineTable[(SPIN_TO_ANGLE(partA->targetX) + 0x80) & 0xFF] / 0x40)) / 0x100;
         partB->posY =
-            0x6C00 - (partA->targetZ * (gSineTable[((partA->targetX / 0x100) + 0x80) & 0xFF] / 0x40)) / 0x100;
+            PIXELS(108) -
+            (partA->targetZ * (gSineTable[(SPIN_TO_ANGLE(partA->targetX) + 0x80) & 0xFF] / 0x40)) / 0x100;
         partB->posZ = 0;
         sprite = partB->sprite;
         sprite->scaleY = 4;
@@ -446,13 +448,13 @@ void twin_orbs_start(struct Actor *obj)
     obj->dh = SQRT(0x4C4) / 2;
     if (obj->dy < 0)
     {
-        u8 angle = obj->targetX / 0x100;
+        u8 angle = SPIN_TO_ANGLE(obj->targetX);
 
         obj->u.dx = angle <= 0x80 ? -0x80 : 0x80;
     }
     else
     {
-        obj->u.dx = ((s8)(obj->targetX / 0x100)) < 0 ? 0x180 : 0x80;
+        obj->u.dx = ((s8)(SPIN_TO_ANGLE(obj->targetX))) < 0 ? 0x180 : 0x80;
     }
     obj->targetY = obj->dy << 3;
     obj->state = twin_orbs_circle;
@@ -462,16 +464,18 @@ void twin_orbs_start(struct Actor *obj)
  * leader's radius (targetZ). */
 static inline void orb_place(struct Actor *orb, const struct Actor *leader, s32 turn)
 {
-    orb->posX = 0x2F00 - (leader->targetZ * (gCosineTable[(leader->targetX / 0x100 + turn) & 0xFF] / 0x40)) /
-                             0x100 * 0x280 / 0x100;
+    orb->posX = PIXELS(47) -
+                (leader->targetZ * (gCosineTable[(SPIN_TO_ANGLE(leader->targetX) + turn) & 0xFF] / 0x40)) /
+                    0x100 * 0x280 / 0x100;
     orb->posY =
-        0x6C00 - (leader->targetZ * (gSineTable[(leader->targetX / 0x100 + turn) & 0xFF] / 0x40)) / 0x100;
+        PIXELS(108) -
+        (leader->targetZ * (gSineTable[(SPIN_TO_ANGLE(leader->targetX) + turn) & 0xFF] / 0x40)) / 0x100;
 }
 
 /* One frame of the leading orb: the smaller the ellipse, the bigger the sprite. */
 static inline void orb_move(struct Actor *orb)
 {
-    s32 scale = DIV(0x5000 - orb->targetZ, 0x50 - orb->dh);
+    s32 scale = DIV(PIXELS(80) - orb->targetZ, 0x50 - orb->dh);
     struct Sprite *sprite = orb->sprite;
 
     scale = (scale < 4) ? 4 : scale;
@@ -488,7 +492,7 @@ void twin_orbs_circle(struct Actor *obj)
     if (obj->targetZ != obj->dh << 8)
     {
         obj->targetZ = (obj->targetZ * 0xF8 + obj->dh * 0x800) / 0x100;
-        if (obj->targetZ - (obj->dh << 8) < 0x100)
+        if (obj->targetZ - (obj->dh << 8) < ONE_PIXEL)
             obj->targetZ = obj->dh << 8;
         if (obj->targetZ == obj->dh << 8)
         {
@@ -606,8 +610,8 @@ void chain_balls_arrive(struct Actor *obj)
     obj->vx = 0;
     if (!chain_balls_step(obj))
     {
-        obj->targetX = 0xD800;
-        obj->child->targetX = 0x2800;
+        obj->targetX = PIXELS(216);
+        obj->child->targetX = PIXELS(40);
         path_set_frames(obj, 0x3C);
         obj->state = chain_balls_wind_up;
     }

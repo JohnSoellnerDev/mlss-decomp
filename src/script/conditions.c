@@ -171,12 +171,12 @@ bool cond_bro_faces_obj(struct Room *room, struct ScriptWatch *watch)
 /* Whether other is within reach of self: reach holds how far that is to the left, right, front and back. */
 u8 obj_reaches(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 above, s16 below)
 {
-    if (self->posX / 0x100 - reach[0] <= other->posX / 0x100 &&
-        self->posX / 0x100 + reach[1] >= other->posX / 0x100 &&
-        self->posY / 0x100 - reach[3] <= other->posY / 0x100 &&
-        self->posY / 0x100 + reach[2] >= other->posY / 0x100 &&
-        (self->posZ + self->zOffset) / 0x100 - below <= (other->posZ + other->zOffset) / 0x100 &&
-        (self->posZ + self->zOffset) / 0x100 + above >= (other->posZ + other->zOffset) / 0x100)
+    if (TO_PIXELS(self->posX) - reach[0] <= TO_PIXELS(other->posX) &&
+        TO_PIXELS(self->posX) + reach[1] >= TO_PIXELS(other->posX) &&
+        TO_PIXELS(self->posY) - reach[3] <= TO_PIXELS(other->posY) &&
+        TO_PIXELS(self->posY) + reach[2] >= TO_PIXELS(other->posY) &&
+        TO_PIXELS(self->posZ + self->zOffset) - below <= TO_PIXELS(other->posZ + other->zOffset) &&
+        TO_PIXELS(self->posZ + self->zOffset) + above >= TO_PIXELS(other->posZ + other->zOffset))
         return 1;
     return 0;
 }
@@ -216,12 +216,12 @@ u8 obj_sees(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 above
         front = reach[0];
         break;
     }
-    if (self->posX / 0x100 - left <= other->posX / 0x100 &&
-        self->posX / 0x100 + right >= other->posX / 0x100 &&
-        self->posY / 0x100 - back <= other->posY / 0x100 &&
-        self->posY / 0x100 + front >= other->posY / 0x100 &&
-        (self->posZ + self->zOffset) / 0x100 - below <= (other->posZ + other->zOffset) / 0x100 &&
-        (self->posZ + self->zOffset) / 0x100 + above >= (other->posZ + other->zOffset) / 0x100)
+    if (TO_PIXELS(self->posX) - left <= TO_PIXELS(other->posX) &&
+        TO_PIXELS(self->posX) + right >= TO_PIXELS(other->posX) &&
+        TO_PIXELS(self->posY) - back <= TO_PIXELS(other->posY) &&
+        TO_PIXELS(self->posY) + front >= TO_PIXELS(other->posY) &&
+        TO_PIXELS(self->posZ + self->zOffset) - below <= TO_PIXELS(other->posZ + other->zOffset) &&
+        TO_PIXELS(self->posZ + self->zOffset) + above >= TO_PIXELS(other->posZ + other->zOffset))
         return 1;
     return 0;
 }
@@ -252,9 +252,9 @@ bool room_find_able_bro(struct Room *room, u8 *chosen)
 /* Whether the object is between the edges in area (left, right, front and back), in pixels. */
 u8 obj_is_in_area(s16 *area, struct FieldObj *obj, s16 above, s16 below)
 {
-    s16 x = obj->posX / 0x100;
-    s16 y = obj->posY / 0x100;
-    s16 z = (obj->posZ + obj->zOffset) / 0x100;
+    s16 x = TO_PIXELS(obj->posX);
+    s16 y = TO_PIXELS(obj->posY);
+    s16 z = TO_PIXELS(obj->posZ + obj->zOffset);
 
     if (x < area[0])
         return false;

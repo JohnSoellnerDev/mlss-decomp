@@ -12,6 +12,7 @@
 #include "script/script_vars.h"
 #include "struct/anim_set.h"
 #include "struct/io_shadow.h"
+#include "struct/map_units.h"
 #include "struct/menu_map.h"
 #include "struct/obj_list_head.h"
 #include "struct/palette_fader.h"
@@ -1031,7 +1032,7 @@ void credits_step(struct Credits *credits)
             {
                 if (!credits->secondFlight)
                 {
-                    if (credits->spriteY[CREDITS_FLYER] <= 0x5C00)
+                    if (credits->spriteY[CREDITS_FLYER] <= PIXELS(92))
                     {
                         gBgRequestPtr->win0Bottom = credits->spriteY[CREDITS_FLYER] / 256 - 12;
                         if (gBgRequestPtr->win0Bottom <= 0x10)
@@ -1144,14 +1145,14 @@ void credits_step(struct Credits *credits)
                 case 2:
                 case 3:
                     SPRITE_ANIM(i, 4);
-                    credits->spriteX[i] += 0x2F00;
+                    credits->spriteX[i] += PIXELS(47);
                     break;
                 case 4:
                     if (credits->sprites[i]->flags.animDone)
                         SPRITE_ANIM(i, 5);
                     break;
                 case 5:
-                    credits->spriteY[i] += 0x100;
+                    credits->spriteY[i] += ONE_PIXEL;
                     if (credits->spriteY[i] > 0x77FF)
                     {
                         SPRITE_ANIM(i, 6);
@@ -1192,14 +1193,14 @@ void credits_step(struct Credits *credits)
             break;
         case CREDITS_FLAG_RIGHT1:
         case CREDITS_FLAG_RIGHT2:
-            if (credits->spriteX[i] > 0xE800)
+            if (credits->spriteX[i] > PIXELS(232))
                 credits->spriteX[i] -= 0x40;
             dy = -credits->scrollY;
             break;
         case 15:
             credits->spriteX[i] += 0x80;
             if (credits->spriteAction[i] == 1)
-                credits->spriteX[i] += 0x100;
+                credits->spriteX[i] += ONE_PIXEL;
             break;
         case 16:
             credits->spriteX[i] += 0x80;
@@ -1255,12 +1256,12 @@ void credits_step(struct Credits *credits)
         case CREDITS_RUNNER1:
         case CREDITS_RUNNER2:
         case CREDITS_RUNNER3:
-            credits->spriteX[i] += 0x100;
+            credits->spriteX[i] += ONE_PIXEL;
             break;
         case CREDITS_SHADOW1:
         case CREDITS_SHADOW2:
         case CREDITS_SHADOW3:
-            credits->spriteX[i] += 0x100;
+            credits->spriteX[i] += ONE_PIXEL;
             break;
         case CREDITS_FIREWORK_FIRST ... CREDITS_FIREWORK_LAST:
             if (credits->sprites[i]->anim != 0)
@@ -1294,7 +1295,7 @@ void credits_step(struct Credits *credits)
             switch (credits->spriteAction[i])
             {
             case 0:
-                credits->spriteX[i] -= 0x100;
+                credits->spriteX[i] -= ONE_PIXEL;
                 break;
             case 1:
             {
@@ -1313,7 +1314,7 @@ void credits_step(struct Credits *credits)
                     }
                 }
                 else if (phase == 2)
-                    credits->spriteX[i] += 0x100;
+                    credits->spriteX[i] += ONE_PIXEL;
                 break;
             }
             }

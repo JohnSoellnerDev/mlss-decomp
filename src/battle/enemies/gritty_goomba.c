@@ -56,7 +56,7 @@ s32 gritty_goomba_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 ki
     if (missed != 0)
         return missed;
     sound_stop_song(SE_ENEMY_RUN);
-    bro_attack_hit(partner, obj, obj->posX / 0x100, obj->posZ / 0x100,
+    bro_attack_hit(partner, obj, TO_PIXELS(obj->posX), TO_PIXELS(obj->posZ),
                    HIT_BY(partner) | HIT_HAMMER | HIT_COUNTER);
     obj->state = enemy_go_home_when_there;
     return 0;
@@ -111,7 +111,7 @@ void gritty_goomba_charge_approach(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        MOVE_TO(obj, 0x6800, obj->work.place.y << 8, obj->baseZ, 0x200);
+        MOVE_TO(obj, PIXELS(104), obj->work.place.y << 8, obj->baseZ, 0x200);
         sprite_set_action(obj, 4, 0, 0);
         obj->state = gritty_goomba_charge_show_target;
         play_sound(SE_ENEMY_RUN, -1);

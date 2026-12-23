@@ -261,20 +261,20 @@ void soul_ball_circle(struct Actor *obj)
             return;
         }
     }
-    index = (obj->ground + 0x8000) / 0x100;
+    index = SPIN_TO_ANGLE(obj->spinPos + FULL_SPIN / 2);
     mask = 0xFF;
     obj->posX = (gCosineTable[index & mask] / 0x40) * 24 + (BALL_CIRCLE_X << 8);
     obj->posY = (gSineTable[index & mask] / 0x40) * 16 + (BALL_CIRCLE_Y << 8);
-    angleOut = &obj->ground;
-    cur = obj->ground;
+    angleOut = &obj->spinPos;
+    cur = obj->spinPos;
     if (obj->part->enemyState != 0)
         next = cur + gSoulBallTurns[obj->u.dx];
     else
         next = cur - gSoulBallTurns[obj->u.dx];
     *angleOut = next;
-    if (obj->ground < 0x4000 || obj->ground > 0xC000)
+    if (obj->spinPos < FULL_SPIN / 4 || obj->spinPos > FULL_SPIN * 3 / 4)
     {
-        path_set_end(obj, BALL_LEFT_EDGE, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
+        path_set_end(obj, BALL_LEFT_EDGE, TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), 0x100);
         path_set_speed(obj, gSoulBallSpeeds[obj->u.dx]);
         obj->state = soul_ball_fly;
     }
@@ -289,7 +289,7 @@ s32 soul_ball_on_hammer(struct Actor *obj, struct Actor *bro, s32 kind)
         return -1;
     if (obj->baseX < obj->posX)
         return -1;
-    path_set_end(obj, BALL_CIRCLE_X, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
+    path_set_end(obj, BALL_CIRCLE_X, TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), 0x100);
     path_set_speed(obj, gSoulBallSpeeds[obj->u.dx]);
     obj->part->enemyState ^= 1;
     obj->state = soul_ball_fly_back;
@@ -314,7 +314,7 @@ void soul_ball_fly_back(struct Actor *obj)
     }
     if (path_step(obj) == 0)
     {
-        obj->ground = obj->part->enemyState != 0 ? 0x4000 : 0xC000;
+        obj->spinPos = obj->part->enemyState != 0 ? FULL_SPIN / 4 : FULL_SPIN * 3 / 4;
         obj->state = soul_ball_circle;
     }
 }
@@ -390,9 +390,9 @@ s32 soul_hand_on_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 void soul_hand_partner_falls(struct Actor *bro)
 {
     PLAY_BRO_THROWN(bro);
-    path_set_end(bro, bro->part->homeX / 0x100 - 12, bro->part->homeY / 0x100, bro->part->homeZ / 0x100,
-                 0x100);
-    path_set_jump(bro, 0x800, 80);
+    path_set_end(bro, TO_PIXELS(bro->part->homeX) - 12, TO_PIXELS(bro->part->homeY),
+                 TO_PIXELS(bro->part->homeZ), 0x100);
+    path_set_jump(bro, PIXELS(8), 80);
     bro->state = soul_hand_partner_lands;
 }
 
@@ -400,8 +400,9 @@ void soul_hand_partner_falls(struct Actor *bro)
 void soul_hand_bro_falls(struct Actor *bro)
 {
     PLAY_BRO_THROWN(bro);
-    path_set_end(bro, bro->part->homeX / 0x100, bro->part->homeY / 0x100, bro->part->homeZ / 0x100, 0x100);
-    path_set_jump(bro, 0x800, 80);
+    path_set_end(bro, TO_PIXELS(bro->part->homeX), TO_PIXELS(bro->part->homeY), TO_PIXELS(bro->part->homeZ),
+                 0x100);
+    path_set_jump(bro, PIXELS(8), 80);
     bro->state = soul_hand_bro_lands;
 }
 
@@ -444,8 +445,8 @@ void soul_hand_fly_to_bro(struct Actor *obj)
     contact_list_add_enemy(obj);
     obj->handlers[CONTACT_BODY] = soul_hand_on_touch;
     obj->handlers[CONTACT_HAMMER] = soul_hand_on_hammer;
-    path_set_end(obj, scene->homeX / 0x100 + 0x1C, scene->homeY / 0x100 + 1, scene->homeZ / 0x100 + 0x18,
-                 0x100);
+    path_set_end(obj, TO_PIXELS(scene->homeX) + 0x1C, TO_PIXELS(scene->homeY) + 1,
+                 TO_PIXELS(scene->homeZ) + 0x18, 0x100);
     path_set_speed(obj, 0x400);
     play_sound(SOUND_SOUL_CHARGE, -1);
 }
@@ -505,7 +506,7 @@ void soul_ball_launch(struct Actor *obj)
 {
     if (--obj->timer == 0)
     {
-        path_set_end(obj, BALL_LEFT_EDGE, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
+        path_set_end(obj, BALL_LEFT_EDGE, TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), 0x100);
         path_set_speed(obj, gSoulBallSpeeds[obj->u.dx]);
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = soul_ball_on_touch;
@@ -654,7 +655,8 @@ void soul_hand_change_bro(struct Actor *obj)
     cursor = &OTHER_HERO(obj->target->part)->body;
     obj->target = cursor;
     part = cursor->part;
-    path_set_end(obj, part->homeX / 0x100 + 0x1C, part->homeY / 0x100 + 1, part->homeZ / 0x100 + 0x18, 0x100);
+    path_set_end(obj, TO_PIXELS(part->homeX) + 0x1C, TO_PIXELS(part->homeY) + 1,
+                 TO_PIXELS(part->homeZ) + 0x18, 0x100);
     path_set_speed(obj, 0x200);
 }
 

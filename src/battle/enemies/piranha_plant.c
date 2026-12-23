@@ -50,17 +50,17 @@ void piranha_plant_spit_shoot(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         play_sound(0, -1);
-        effect_spawn_at(0xC7F, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0xC7F, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ), obj);
         if (obj->work.aim.hero == 0)
             sprite_set_action(obj, 5, 0, 0);
         else
             sprite_set_action(obj, 9, 0, 0);
         if (obj->work.aim.variant == 0)
-            shot = actor_spawn(obj->part, 0x40CB, obj->baseX / 0x100 - 0x11, obj->baseY / 0x100 + 2,
-                               obj->baseZ / 0x100 + 0x13, obj->sprite->oam.flipX, 1);
+            shot = actor_spawn(obj->part, 0x40CB, TO_PIXELS(obj->baseX) - 0x11, TO_PIXELS(obj->baseY) + 2,
+                               TO_PIXELS(obj->baseZ) + 0x13, obj->sprite->oam.flipX, 1);
         else
-            shot = actor_spawn(obj->part, 0x40CE, obj->baseX / 0x100 - 0x11, obj->baseY / 0x100,
-                               obj->baseZ / 0x100 + 0x13, obj->sprite->oam.flipX, 1);
+            shot = actor_spawn(obj->part, 0x40CE, TO_PIXELS(obj->baseX) - 0x11, TO_PIXELS(obj->baseY),
+                               TO_PIXELS(obj->baseZ) + 0x13, obj->sprite->oam.flipX, 1);
         obj->child = shot;
         obj_child_flags(obj, shot, 1);
         SEND_SHOT(shot, obj);
@@ -69,8 +69,8 @@ void piranha_plant_spit_shoot(struct Actor *obj)
         shot->handlers[3] = NULL;
         shot->drawGroup = 3;
         /* start point in pixels; targetX/Y become the flight vector (8.8 fixed point) */
-        shot->u.dx = shot->baseX / 0x100;
-        shot->dy = shot->baseY / 0x100;
+        shot->u.dx = TO_PIXELS(shot->baseX);
+        shot->dy = TO_PIXELS(shot->baseY);
         switch (obj->work.aim.hero)
         {
         case 0:
@@ -79,16 +79,16 @@ void piranha_plant_spit_shoot(struct Actor *obj)
             shot->targetY = obj->target->part->homeY - (shot->dy << 8);
             break;
         case 2:
-            shot->targetX = 0x3000 - (shot->u.dx << 8);
-            shot->targetY = 0x3000 - (shot->dy << 8);
+            shot->targetX = PIXELS(48) - (shot->u.dx << 8);
+            shot->targetY = PIXELS(48) - (shot->dy << 8);
             break;
         case 3:
-            shot->targetX = 0x3000 - (shot->u.dx << 8);
-            shot->targetY = 0x6800 - (shot->dy << 8);
+            shot->targetX = PIXELS(48) - (shot->u.dx << 8);
+            shot->targetY = PIXELS(104) - (shot->dy << 8);
             break;
         default:
-            shot->targetX = 0x3000 - (shot->u.dx << 8);
-            shot->targetY = 0x9800 - (shot->dy << 8);
+            shot->targetX = PIXELS(48) - (shot->u.dx << 8);
+            shot->targetY = PIXELS(152) - (shot->dy << 8);
             break;
         }
         shot->state = piranha_ball_fly;
@@ -114,9 +114,9 @@ void piranha_plant_sow_spit(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0xB, 0, 0);
-        effect_spawn_at(0xC8E, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
-        child = actor_spawn(obj->part, 0x40CC, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
-                            obj->baseZ / 0x100 + 0x18, obj->sprite->oam.flipX, 1);
+        effect_spawn_at(0xC8E, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ), obj);
+        child = actor_spawn(obj->part, 0x40CC, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
+                            TO_PIXELS(obj->baseZ) + 0x18, obj->sprite->oam.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
         SEND_SHOT(child, obj);

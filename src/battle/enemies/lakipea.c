@@ -51,7 +51,7 @@ void sharpea_dash_back_off(struct Actor *obj)
     {
         contact_list_remove(obj);
         play_sound(SE_ENEMY_RUN, -1);
-        MOVE_TO(obj, obj->baseX + 0x2800, obj->baseY, obj->baseZ, 0x400);
+        MOVE_TO(obj, obj->baseX + PIXELS(40), obj->baseY, obj->baseZ, 0x400);
         sprite_set_action(obj, 5, 0, 0);
         obj->state = sharpea_dash_stop;
     }
@@ -77,7 +77,7 @@ u32 sharpea_dash(struct Actor *obj)
 void sharpea_dash_approach(struct Actor *obj)
 {
     play_sound(SE_ENEMY_RUN, -1);
-    MOVE_TO(obj, obj->target->part->homeX + 0x2800, obj->target->part->homeY, obj->target->part->homeZ,
+    MOVE_TO(obj, obj->target->part->homeX + PIXELS(40), obj->target->part->homeY, obj->target->part->homeZ,
             0x200);
     sprite_set_action(obj, 2, 0, 0);
     obj->state = sharpea_dash_hop;
@@ -89,7 +89,7 @@ void sharpea_dash_hop(struct Actor *obj)
     {
         sound_stop_song(SE_ENEMY_RUN);
         play_sound(SE_HOP, -1);
-        obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x4CC, 0x104, NULL);
+        obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, PIXELS(20), 0x4CC, 0x104, NULL);
         sprite_set_action(obj, 3, 0, 0);
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = sharpea_dash_touch;
@@ -178,7 +178,7 @@ void hatching_egg_first_hop(struct Actor *obj)
     apply_velocity(obj);
     if (obj->posZ <= obj->ground)
     {
-        EGG_HOP_ON(obj, 0x1400);
+        EGG_HOP_ON(obj, PIXELS(20));
         obj->state = hatching_egg_second_hop;
     }
 }
@@ -235,7 +235,7 @@ void hatched_sharpea_back_off(struct Actor *obj)
     if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
         contact_list_remove(obj);
-        MOVE_TO(obj, obj->baseX + 0x2800, obj->baseY, obj->baseZ, 0x400);
+        MOVE_TO(obj, obj->baseX + PIXELS(40), obj->baseY, obj->baseZ, 0x400);
         sprite_set_action(obj, 5, 0, 0);
         obj->state = enemy_go_home_when_there;
     }
@@ -252,7 +252,7 @@ void plain_egg_first_hop(struct Actor *obj)
     apply_velocity(obj);
     if (obj->posZ <= obj->ground)
     {
-        EGG_HOP_ON(obj, 0x2800);
+        EGG_HOP_ON(obj, PIXELS(40));
         obj->part->body.work.egg.done = 1;
         obj->state = plain_egg_second_hop;
     }
@@ -272,7 +272,7 @@ void plain_egg_second_hop(struct Actor *obj)
         obj->ground = targetH = target->homeZ;
         obj->dhStep =
             jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, target->homeX - obj->baseX,
-                          target->homeY - obj->baseY, targetH - obj->baseZ, 0x1400, 0x4CC, 0xFD, NULL);
+                          target->homeY - obj->baseY, targetH - obj->baseZ, PIXELS(20), 0x4CC, 0xFD, NULL);
         obj->state = plain_egg_third_hop;
     }
 }
@@ -359,8 +359,8 @@ void hatched_sharpea_hop(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         obj->ground = targetH = obj->part->homeZ;
-        obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, targetH - obj->baseZ, 0x1400, 0x4CC,
-                                    0x104, NULL);
+        obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, targetH - obj->baseZ, PIXELS(20),
+                                    0x4CC, 0x104, NULL);
         sprite_set_action(obj, 3, 0, 0);
         obj->state = hatched_sharpea_hopping;
     }

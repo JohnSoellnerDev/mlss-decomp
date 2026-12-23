@@ -181,7 +181,7 @@ void bounce_bros_weak_land(struct Actor *self)
     s32 aTop;
 
     path_accel_step(luigi);
-    bZ = luigi->posZ / 0x100;
+    bZ = TO_PIXELS(luigi->posZ);
     aTop = mario->ofsZ;
     if (bZ < aTop)
     {
@@ -291,7 +291,7 @@ void bounce_bros_good_land(struct Actor *self)
     s32 limitB = 0x4000;
 
     path_accel_step(luigi);
-    z = luigi->posZ / 0x100;
+    z = TO_PIXELS(luigi->posZ);
     ofsZ = mario->ofsZ;
     if (z < ofsZ)
     {
@@ -358,8 +358,8 @@ void bounce_bros_high_rise(struct Actor *self)
             mario->sprite->scaleY = 0x100;
             if (ACTOR_ACTIVE(mario))
             {
-                path_set_end(mario, ((target->baseX + mario->baseX) / 0x100 + target->ofsX) / 2,
-                             ((target->baseY + mario->baseY) / 0x100 + target->ofsY) / 2, 0, -1);
+                path_set_end(mario, (TO_PIXELS(target->baseX + mario->baseX) + target->ofsX) / 2,
+                             (TO_PIXELS(target->baseY + mario->baseY) + target->ofsY) / 2, 0, -1);
                 path_set_speed(mario, 0x400);
             }
             HERO_REST_AND_END(mario);
@@ -372,7 +372,7 @@ void bounce_bros_high_rise(struct Actor *self)
         luigi->sprite->flags.mode = ANIM_HOLD_LAST;
     }
 
-    pressEnd = DIV(luigi->ground << 14, luigi->dhStep);
+    pressEnd = DIV(luigi->arcBend << 14, luigi->dhStep);
     perFrame = luigi->motionStart;
     slowStart = pressEnd - perFrame * 4;
     pressStart = pressEnd - perFrame * 2;
@@ -450,7 +450,7 @@ void bounce_bros_mario_jump(struct Actor *self)
         effect_spawn_at(0x2FAC, POS_PX(mario), mario);
         if (ACTOR_ACTIVE(mario))
         {
-            path_set_end(mario, AIM_X(luigi), AIM_Y(luigi), luigi->baseZ / 0x100, -1);
+            path_set_end(mario, AIM_X(luigi), AIM_Y(luigi), TO_PIXELS(luigi->baseZ), -1);
             path_set_accel(mario, 0x600, 0);
         }
         HERO_ACT_ONCE(mario, HERO_JUMP);
@@ -568,7 +568,7 @@ void bounce_adv_mario_jump(struct Actor *self)
     if (ACTOR_ACTIVE(mario))
     {
         ofsZ = -mario->boxMaxZ;
-        path_set_end(mario, AIM_X(luigi), AIM_Y(luigi), luigi->baseZ / 0x100 + ofsZ, -1);
+        path_set_end(mario, AIM_X(luigi), AIM_Y(luigi), TO_PIXELS(luigi->baseZ) + ofsZ, -1);
         path_set_speed(mario, 0x300);
     }
     HERO_ACT_ONCE(mario, HERO_JUMP);
@@ -591,7 +591,7 @@ void bounce_adv_mario_join(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(luigi) + 0x10, AIM_Y(luigi), 0, -1);
-            SET_JUMP_ARC(luigi, luigi->baseZ / 0x100 + 4, 0x600);
+            SET_JUMP_ARC(luigi, TO_PIXELS(luigi->baseZ) + 4, 0x600);
         }
         x = luigi->posX;
         mario->posX = x;
@@ -599,7 +599,7 @@ void bounce_adv_mario_join(struct Actor *self)
         mario->posY = y;
         z = luigi->posZ;
         mario->posZ = z;
-        effect_spawn_at(EFFECT_ON_BRO, x / 0x100, y / 0x100, z / 0x100, mario);
+        effect_spawn_at(EFFECT_ON_BRO, TO_PIXELS(x), TO_PIXELS(y), TO_PIXELS(z), mario);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
         self->state = bounce_adv_land;
     }
@@ -702,8 +702,8 @@ void bounce_adv_joint_hit(struct Actor *self)
         gWorld->brosFlags.bothReturn = 0;
         play_sound(SE_BRO_JUMP, -1);
 
-        HERO_JUMP_HOME_BY(mario, mario->baseZ / 0x100 + 0x10, 0x700, hero_crouch_and_jump);
-        HERO_JUMP_HOME_BY(luigi, luigi->baseZ / 0x100 + 0x10, 0x700, hero_crouch_and_jump);
+        HERO_JUMP_HOME_BY(mario, TO_PIXELS(mario->baseZ) + 0x10, 0x700, hero_crouch_and_jump);
+        HERO_JUMP_HOME_BY(luigi, TO_PIXELS(luigi->baseZ) + 0x10, 0x700, hero_crouch_and_jump);
     }
 }
 
@@ -785,7 +785,7 @@ void bounce_adv_luigi_return(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, HOME_PX(luigi->part), -1);
-            SET_JUMP_ARC(luigi, luigi->baseZ / 0x100 + 0x20, 0x700);
+            SET_JUMP_ARC(luigi, TO_PIXELS(luigi->baseZ) + 0x20, 0x700);
         }
         self->state = bounce_adv_luigi_land;
     }
@@ -905,7 +905,7 @@ void bounce_adv_mario_return(struct Actor *self)
         if (ACTOR_ACTIVE(mario))
         {
             path_set_end(mario, HOME_PX(mario->part), -1);
-            SET_JUMP_ARC(mario, mario->baseZ / 0x100 + 0x20, 0x700);
+            SET_JUMP_ARC(mario, TO_PIXELS(mario->baseZ) + 0x20, 0x700);
         }
         self->state = bounce_adv_mario_land;
     }

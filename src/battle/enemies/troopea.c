@@ -35,7 +35,7 @@ void troopea_charge_run(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 5, 0, 0);
-        MOVE_TO(obj, obj->target->part->homeX + 0x800, obj->target->part->homeY, obj->baseZ, 0x200);
+        MOVE_TO(obj, obj->target->part->homeX + PIXELS(8), obj->target->part->homeY, obj->baseZ, 0x200);
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = troopea_touch;
         obj->handlers[CONTACT_JUMP] = troopea_hit_by_jump;
@@ -88,7 +88,7 @@ void paratroopea_dive_fly(struct Actor *obj)
     if (obj->timer > obj->work.arc.frames * 2)
     {
         contact_list_remove(obj);
-        obj->posX = 0x10000;
+        obj->posX = PIXELS(256);
         obj->posY = obj->part->homeY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, 5, 0, 0);
@@ -119,7 +119,7 @@ s32 paratroopea_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 
 void paratroopea_dive_fall(struct Actor *obj)
 {
-    obj->posZ -= 0x200;
+    obj->posZ -= PIXELS(2);
     if (obj->posZ <= 0)
     {
         obj->posZ = 0;
@@ -218,7 +218,7 @@ void paratroopea_dive_rise(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
-        MOVE_TO(obj, obj->baseX, obj->baseY, obj->baseZ + 0x8000, 0x180);
+        MOVE_TO(obj, obj->baseX, obj->baseY, obj->baseZ + PIXELS(128), 0x180);
         obj->state = paratroopea_dive_hover;
         play_sound(0x112, -1);
     }

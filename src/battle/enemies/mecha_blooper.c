@@ -107,9 +107,10 @@ void bullet_bill_get_ready(struct Actor *obj)
         obj->u.dx = 0xFE00;
         if (obj->part->hp != 0)
         {
-            s32 toFocus = (battle_map_camera_x(world_focus(gWorld))) - obj->baseX / 0x100;
+            s32 toFocus = (battle_map_camera_x(world_focus(gWorld))) - TO_PIXELS(obj->baseX);
 
-            path_set_end(obj, obj->baseX / 0x100 + toFocus, obj->baseY / 0x100, obj->baseZ / 0x100, -1);
+            path_set_end(obj, TO_PIXELS(obj->baseX) + toFocus, TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ),
+                         -1);
             path_set_accel(obj, 0x100, 0xC);
         }
         obj->state = bullet_bill_launched;
@@ -163,7 +164,7 @@ void bullet_bill_rise(struct Actor *obj)
 
     if (obj->part->hp != 0)
     {
-        path_set_end(obj, partner->baseX / 0x100 + 0x48, partner->baseY / 0x100, 0x14, -1);
+        path_set_end(obj, TO_PIXELS(partner->baseX) + 0x48, TO_PIXELS(partner->baseY), 0x14, -1);
         path_set_speed(obj, 0x200);
     }
     obj->work.wand.effectTimer = 0;

@@ -88,13 +88,13 @@ struct BarrelBoard *barrel_board_init(struct BarrelBoard *board, struct MiniObjL
         NEW(mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBarrelBink, 0), BARREL_OBJ_BINK));
     mini_obj_list_append(list, board->bink);
     mini_obj_create_sprite(board->bink, 4, SPRITE_BARREL_GAME, 0, BARREL_ANIM_BINK, 2);
-    mini_obj_set_pos(board->bink, 0xD000, 0, 0x4C00);
+    mini_obj_set_pos(board->bink, CELLS(13), 0, PIXELS(76));
     board->bink->depth = 0x100;
     board->cheeringBink =
         mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBarrelView, 0), BARREL_OBJ_CHEERING_BINK);
     mini_obj_list_append(list, board->cheeringBink);
     mini_obj_create_sprite(board->cheeringBink, 4, SPRITE_BARREL_GAME, 0, BARREL_ANIM_BINK_CHEER, 3);
-    mini_obj_set_pos(board->cheeringBink, 0xFA00, 0, 0x9000);
+    mini_obj_set_pos(board->cheeringBink, PIXELS(250), 0, CELLS(9));
     for (i = 0; i < BARREL_BOARD_SIZE; i++)
     {
         for (j = 0; j < BARREL_BOARD_SIZE; j++)
@@ -1001,7 +1001,7 @@ struct BarrelMarks *barrel_marks_init(struct BarrelMarks *marks, struct MiniObjL
         mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBarrelRowMark, 0), BARREL_OBJ_ROW_MARK);
     mini_obj_list_append(list, marks->row);
     mini_obj_create_sprite(marks->row, 4, SPRITE_BARREL_GAME, 0, BARREL_ANIM_ROW_MARK, 2);
-    marks->row->pos.x = 0x6E00;
+    marks->row->pos.x = PIXELS(110);
     sprite = marks->row->sprite;
     sprite->flags.hold = 1;
 
@@ -1009,7 +1009,7 @@ struct BarrelMarks *barrel_marks_init(struct BarrelMarks *marks, struct MiniObjL
                                       BARREL_OBJ_COLUMN_MARK));
     mini_obj_list_append(list, marks->column);
     mini_obj_create_sprite(marks->column, 4, SPRITE_BARREL_GAME, 0, BARREL_ANIM_COLUMN_MARK, 2);
-    marks->column->pos.z = 0x5C00;
+    marks->column->pos.z = PIXELS(92);
     sprite = marks->column->sprite;
     sprite->flags.hold = 1;
 
@@ -1043,5 +1043,5 @@ void barrel_marks_step(struct BarrelMarks *marks, struct BarrelBoard *board, u32
         }
     }
     marks->column->pos.x = x;
-    marks->row->pos.z = y - 0x500;
+    marks->row->pos.z = y - PIXELS(5);
 }

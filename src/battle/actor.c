@@ -406,10 +406,10 @@ void hero_hop_home(struct Actor *obj)
     sprite_set_action(obj, 0, action, 0);
     obj->sprite->flags.mode = ANIM_LOOP;
     obj->work.hopHome.left = 3;
-    x = DIV((obj->part->homeX + obj->baseX * 2) / 0x100, 3);
-    y = DIV((obj->part->homeY + obj->baseY * 2) / 0x100, 3);
+    x = DIV(TO_PIXELS(obj->part->homeX + obj->baseX * 2), 3);
+    y = DIV(TO_PIXELS(obj->part->homeY + obj->baseY * 2), 3);
     path_set_end(obj, x, y, 0, 0x100);
-    path_set_jump(obj, 0x700, (obj->baseZ / 0x100) + 0x18);
+    path_set_jump(obj, PIXELS(7), TO_PIXELS(obj->baseZ) + 0x18);
     obj->work.hopHome.left--;
     obj->state = hero_hop_home_step;
 }
@@ -423,11 +423,11 @@ void hero_hop_home_step(struct Actor *obj)
 
         if (jumpsLeft != 0)
         {
-            s32 x = DIV((obj->part->homeX + obj->baseX * (jumpsLeft - 1)) / 0x100, jumpsLeft);
-            s32 y = DIV((obj->part->homeY + obj->baseY * (jumpsLeft - 1)) / 0x100, jumpsLeft);
+            s32 x = DIV(TO_PIXELS(obj->part->homeX + obj->baseX * (jumpsLeft - 1)), jumpsLeft);
+            s32 y = DIV(TO_PIXELS(obj->part->homeY + obj->baseY * (jumpsLeft - 1)), jumpsLeft);
 
             path_set_end(obj, x, y, 0, 0x100);
-            path_set_jump(obj, 0x700, (obj->baseZ / 0x100) + 0x14);
+            path_set_jump(obj, PIXELS(7), TO_PIXELS(obj->baseZ) + 0x14);
             obj->work.hopHome.left--;
         }
         else
@@ -534,10 +534,10 @@ s32 hammer_contact_check(struct Actor *obj, struct Actor *partner, s32 kind)
 
     if (partner != partner->part->body.child)
         return 1;
-    partnerX = partner->posX / 0x100;
-    partnerH = (-partner->posZ) / 0x100;
-    objX = obj->posX / 0x100;
-    objH = (-obj->posZ) / 0x100;
+    partnerX = TO_PIXELS(partner->posX);
+    partnerH = TO_PIXELS(-partner->posZ);
+    objX = TO_PIXELS(obj->posX);
+    objH = TO_PIXELS(-obj->posZ);
     angle = arc_tan2(objX - partnerX, objH - partnerH);
     /* degrees (8.8) to a 16-bit binary angle */
     facing = DIV((-partner->work.swing.angle) << 8, 360) & 0xFFFF;
@@ -738,8 +738,8 @@ u32 jump_contact_check(struct Actor *obj, struct Actor *other, u32 kind)
 /* The hero on top of the other falls off backwards and lands on the ground. */
 void hero_drop_back(struct Actor *obj)
 {
-    path_set_end(obj, (obj->baseX / 0x100) - 0x40, obj->baseY / 0x100, 0, 0x100);
-    path_set_jump(obj, 0x700, (obj->baseZ / 0x100) + 0x18);
+    path_set_end(obj, TO_PIXELS(obj->baseX) - 0x40, TO_PIXELS(obj->baseY), 0, 0x100);
+    path_set_jump(obj, PIXELS(7), TO_PIXELS(obj->baseZ) + 0x18);
     sprite_set_action(obj, 0, gHeroPoseSprites[0][0][0] + ~obj->part->id, 0);
     obj->sprite->flags.hold = 1;
     obj->state = hero_drop_back_land;
@@ -771,7 +771,7 @@ void hero_hop_home_wait(struct Actor *obj)
 /* Jumps up and lands on the same spot. */
 void hero_jump_in_place(struct Actor *obj, u32 heightStep, u32 offsets)
 {
-    path_set_end(obj, obj->baseX / 0x100, obj->baseY / 0x100, 0, 0x100);
+    path_set_end(obj, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), 0, 0x100);
     path_set_jump(obj, offsets, heightStep);
     obj->state = NULL;
     hero_jump(obj);
@@ -1197,8 +1197,8 @@ void enemy_defeat_effect(struct TaskNode *task)
     struct ActorPart *part = task->obj;
 
     if (part->setup->tileBlockList != 0)
-        effect_spawn_at(part->setup->tileBlockList, part->body.baseX / 0x100, part->body.baseY / 0x100,
-                        part->body.baseZ / 0x100, &part->body);
+        effect_spawn_at(part->setup->tileBlockList, TO_PIXELS(part->body.baseX), TO_PIXELS(part->body.baseY),
+                        TO_PIXELS(part->body.baseZ), &part->body);
     part->body.state = NULL;
     task->fn = NULL;
 }
@@ -1252,11 +1252,11 @@ u8 path_step(struct Actor *obj)
     {
         obj->posX = (PATH_TO(obj->targetX) * progress + PATH_FROM(obj->targetX) * (0x4000 - progress)) / 0x40;
         obj->posY = (PATH_TO(obj->targetY) * progress + PATH_FROM(obj->targetY) * (0x4000 - progress)) / 0x40;
-        if (obj->ground == 0)
+        if (obj->arcBend == 0)
             height =
                 (PATH_TO(obj->targetZ) * progress + PATH_FROM(obj->targetZ) * (0x4000 - progress)) / 0x40;
         else
-            height = parabola_height(progress, obj->dhStep, obj->ground, obj->arcHeight << 8);
+            height = parabola_height(progress, obj->dhStep, obj->arcBend, obj->arcHeight << 8);
         obj->posZ = height;
         return 1;
     }
@@ -1278,12 +1278,12 @@ u32 path_jump_step(struct Actor *obj)
     {
         obj->posX = (PATH_TO(obj->targetX) * progress + PATH_FROM(obj->targetX) * (0x4000 - progress)) / 0x40;
         obj->posY = (PATH_TO(obj->targetY) * progress + PATH_FROM(obj->targetY) * (0x4000 - progress)) / 0x40;
-        obj->posZ = parabola_height(progress, obj->dhStep, obj->ground, obj->arcHeight << 8);
+        obj->posZ = parabola_height(progress, obj->dhStep, obj->arcBend, obj->arcHeight << 8);
         return 1;
     }
     obj->posX = PATH_ENDS(obj->targetX)->to << 8;
     obj->posY = PATH_ENDS(obj->targetY)->to << 8;
-    obj->posZ = parabola_height(progress, obj->dhStep, obj->ground, obj->arcHeight << 8);
+    obj->posZ = parabola_height(progress, obj->dhStep, obj->arcBend, obj->arcHeight << 8);
     if (obj->posZ < 0)
     {
         /* landed */
@@ -1306,7 +1306,7 @@ u32 path_accel_step(struct Actor *obj)
     obj->progress = p;
     if (p <= 0x3FFF && obj->motionStart != 0)
     {
-        s32 quadWeight = obj->ground;
+        s32 quadWeight = obj->arcBend;
         s32 linWeight = obj->dhStep;
         s32 dist = ((quadWeight * p) / 0x100 * p) / 0x40 + linWeight * p;
         s32 dx = PATH_TO(obj->targetX) - PATH_FROM(obj->targetX);
@@ -1397,7 +1397,7 @@ void path_set_jump_speed(struct Actor *obj, u32 value)
     obj->motionStart = root != 0 ? DIV((value << 6) + root / 2, root) : 0x4000;
     obj->flags.absTarget = 0;
     obj->dhStep = outA;
-    obj->ground = outB;
+    obj->arcBend = outB;
 }
 
 /* Sets up a path that begins at startSpeed and gets faster by accel every frame (8.8). */
@@ -1411,7 +1411,7 @@ void path_set_accel(struct Actor *obj, u32 startSpeed, u32 accel)
     s32 gain;
     s32 step;
 
-    obj->ground = DIV((gain = endSpeed - startSpeed) << 8, endSpeed + startSpeed);
+    obj->arcBend = DIV((gain = endSpeed - startSpeed) << 8, endSpeed + startSpeed);
     obj->dhStep = DIV(startSpeed << 9, endSpeed + startSpeed);
     if (accel != 0)
     {
@@ -1465,10 +1465,10 @@ void path_set_jump(struct Actor *obj, s32 offsets, s32 heightStep)
 /* Sets a path from the current position to (toX, toY, toH), in pixels. */
 void path_set_end(struct Actor *obj, s32 toX, s32 toY, s32 toH, s32 speed)
 {
-    obj->targetX = PATH_BETWEEN(obj->baseX / 0x100, toX);
-    obj->targetY = PATH_BETWEEN(obj->baseY / 0x100, toY);
-    obj->targetZ = PATH_BETWEEN(obj->baseZ / 0x100, toH);
-    obj->ground = 0;
+    obj->targetX = PATH_BETWEEN(TO_PIXELS(obj->baseX), toX);
+    obj->targetY = PATH_BETWEEN(TO_PIXELS(obj->baseY), toY);
+    obj->targetZ = PATH_BETWEEN(TO_PIXELS(obj->baseZ), toH);
+    obj->arcBend = 0;
     obj->progress = 0;
     if (speed > 0)
         obj->motionSpeed = speed;

@@ -63,8 +63,8 @@ void chomp_bro_throw_release(struct Actor *obj)
         shot->timer = 0;
         shot->work.aim.hero = obj->work.aim.hero;
         shot->work.aim.variant = obj->work.aim.variant;
-        shot->work.line.x = obj->baseX - 0x2000;
-        shot->work.line.y = obj->baseY + 0x500;
+        shot->work.line.x = obj->baseX - PIXELS(32);
+        shot->work.line.y = obj->baseY + PIXELS(5);
         shot->targetX = obj->target->part->homeX;
         shot->targetY = obj->target->part->homeY;
         shot->state = thrown_chomp_fly;
@@ -86,9 +86,9 @@ void thrown_chomp_fly(struct Actor *obj)
     get_screen_pos(obj, screen);
     if (screen[0] < -0x20)
     {
-        obj->posX = 0xF600;
-        obj->posY = obj->part->body.baseY - 0x600;
-        obj->posZ = obj->part->body.baseZ + 0x2A00;
+        obj->posX = PIXELS(246);
+        obj->posY = obj->part->body.baseY - PIXELS(6);
+        obj->posZ = obj->part->body.baseZ + PIXELS(42);
         contact_list_remove(obj);
         obj->state = thrown_chomp_return;
     }
@@ -122,7 +122,7 @@ s32 thrown_chomp_hit(struct Actor *obj, struct Actor *partner, s32 kind)
 void thrown_chomp_return(struct Actor *part)
 {
     part->posX -= part->u.dx;
-    if (part->posX <= part->part->body.baseX - 0xA00)
+    if (part->posX <= part->part->body.baseX - PIXELS(10))
     {
         sprite_set_action(&part->part->body, 0xA, 0, 0);
         play_sound(SE_FALL_FLAT, -1);
@@ -199,7 +199,7 @@ void chomp_bro_throw_approach(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        MOVE_TO(obj, 0x8800, 0x6800, obj->baseZ, 0x180);
+        MOVE_TO(obj, PIXELS(136), PIXELS(104), obj->baseZ, 0x180);
         sprite_set_action(obj, 3, 0, 0);
         play_sound(SE_ENEMY_CHARGE, -1);
         obj->state = chomp_bro_throw_take_aim;

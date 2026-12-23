@@ -234,8 +234,8 @@ void command_ring_fill(struct CommandRing *ring)
         slot = gWorld->commandBlocks[i];
         if (slot == NULL)
         {
-            slot = actor_spawn(NULL, SPRITE_BATTLE_ICONS, gWorld->active->body.baseX / 0x100,
-                               gWorld->active->body.baseY / 0x100, 0x30, 0, 1);
+            slot = actor_spawn(NULL, SPRITE_BATTLE_ICONS, TO_PIXELS(gWorld->active->body.baseX),
+                               TO_PIXELS(gWorld->active->body.baseY), 0x30, 0, 1);
             slot->drawGroup = 0xFF;
             slot->showFlags.shadow = 1;
             gWorld->commandBlocks[i] = slot;
@@ -341,7 +341,7 @@ void command_ring_close(struct CommandRing *ring)
         ;
     command_ring_update(ring);
     ring->fn = command_ring_close;
-    if ((gWorld->blockRadius -= 0x400) <= 0)
+    if ((gWorld->blockRadius -= PIXELS(4)) <= 0)
     {
         for (i = 0; i < 5; i++)
         {
@@ -610,7 +610,7 @@ struct BlockFlight *command_block_fly(struct Actor *block, s32 x, s32 y, s32 hei
     block->targetX = x;
     block->targetY = y;
     block->targetZ = height;
-    block->ground = peak;
+    block->arcBend = peak;
     block->dhStep = block->sprite->scaleX;
     motion->startX = block->baseX / 256;
     motion->startY = block->baseY / 256;
@@ -655,7 +655,7 @@ void command_block_fly_step(struct BlockFlight *task)
         frac = t / 0x40;
         block->posX = fromX + (frac * (toX - fromX)) / 0x100;
         block->posY = fromY + (frac * (toY - fromY)) / 0x100;
-        block->posZ = parabola_height(t, block->work.vars[2], block->work.vars[3], block->ground);
+        block->posZ = parabola_height(t, block->work.vars[2], block->work.vars[3], block->arcBend);
         startScale = block->dhStep;
         sprite = block->sprite;
         sprite->scaleY = sprite->scaleX = startScale + (frac * (0x100 - startScale)) / 0x100;
@@ -985,21 +985,21 @@ void cursor_point_at_part(struct ActorPart *part, s32 action)
 
     if (action > 16)
     {
-        x = part->body.baseX / 0x100 + 0x20;
-        y = part->body.baseY / 0x100;
+        x = TO_PIXELS(part->body.baseX) + 0x20;
+        y = TO_PIXELS(part->body.baseY);
         z = 4;
     }
     else if (part->body.mode.side == SIDE_OUT)
     {
-        x = part->body.baseX / 0x100 + part->setup->ofsX;
-        y = part->body.baseY / 0x100 + part->setup->ofsY;
-        z = part->body.baseZ / 0x100 + 0x10;
+        x = TO_PIXELS(part->body.baseX) + part->setup->ofsX;
+        y = TO_PIXELS(part->body.baseY) + part->setup->ofsY;
+        z = TO_PIXELS(part->body.baseZ) + 0x10;
     }
     else
     {
-        x = part->body.baseX / 0x100 + part->setup->ofsX;
-        y = part->body.baseY / 0x100 + part->setup->ofsY;
-        z = part->body.baseZ / 0x100 + part_height(part);
+        x = TO_PIXELS(part->body.baseX) + part->setup->ofsX;
+        y = TO_PIXELS(part->body.baseY) + part->setup->ofsY;
+        z = TO_PIXELS(part->body.baseZ) + part_height(part);
     }
     cursor_place(x, y, z, action, SPRITE_BATTLE_ICONS);
 }
@@ -1992,8 +1992,8 @@ void dodge_sign_update(u32 index)
         sign->obj = sprite;
     }
     sprite_set_anim(sprite, frame, -1, NULL, 0);
-    sprite->x = bro->homeX / 0x100 - 0xE;
-    sprite->y = (bro->homeY - bro->homeZ) / 0x100 - 0x34;
+    sprite->x = TO_PIXELS(bro->homeX) - 0xE;
+    sprite->y = TO_PIXELS(bro->homeY - bro->homeZ) - 0x34;
     sprite->priority.prio3 = 1;
     sprite->priority.prio2 = 1;
     sprite->priority.prio1 = 1;
@@ -2193,8 +2193,8 @@ bool target_pick_by_dpad(struct ActorPart *actor, s32 mode)
     }
     else
     {
-        targetX = target->baseX / 0x100 + target->part->setup->ofsX;
-        targetY = target->baseY / 0x100 + target->part->setup->ofsY;
+        targetX = TO_PIXELS(target->baseX) + target->part->setup->ofsX;
+        targetY = TO_PIXELS(target->baseY) + target->part->setup->ofsY;
 
         bestBehindScore = 0;
         bestScore = 0x7FFFFFFF;
@@ -2203,13 +2203,13 @@ bool target_pick_by_dpad(struct ActorPart *actor, s32 mode)
 
         if (gSys.keys[1].fired & DPAD_UP)
         {
-            TARGET_SEARCH(targetY - cand->body.baseY / 0x100 - cand->setup->ofsY,
-                          cand->body.baseX / 0x100 + cand->setup->ofsX - targetX);
+            TARGET_SEARCH(targetY - TO_PIXELS(cand->body.baseY) - cand->setup->ofsY,
+                          TO_PIXELS(cand->body.baseX) + cand->setup->ofsX - targetX);
         }
         else if (gSys.keys[1].fired & DPAD_DOWN)
         {
-            TARGET_SEARCH(cand->body.baseY / 0x100 + cand->setup->ofsY - targetY,
-                          cand->body.baseX / 0x100 + cand->setup->ofsX - targetX);
+            TARGET_SEARCH(TO_PIXELS(cand->body.baseY) + cand->setup->ofsY - targetY,
+                          TO_PIXELS(cand->body.baseX) + cand->setup->ofsX - targetX);
         }
         else if (gSys.keys[1].fired & DPAD_LEFT)
         {
@@ -2219,14 +2219,14 @@ bool target_pick_by_dpad(struct ActorPart *actor, s32 mode)
             }
             else
             {
-                TARGET_SEARCH(targetX - cand->body.baseX / 0x100 - cand->setup->ofsX,
-                              cand->body.baseY / 0x100 + cand->setup->ofsY - targetY);
+                TARGET_SEARCH(targetX - TO_PIXELS(cand->body.baseX) - cand->setup->ofsX,
+                              TO_PIXELS(cand->body.baseY) + cand->setup->ofsY - targetY);
             }
         }
         else if (gSys.keys[1].fired & DPAD_RIGHT)
         {
-            TARGET_SEARCH(cand->body.baseX / 0x100 + cand->setup->ofsX - targetX,
-                          cand->body.baseY / 0x100 + cand->setup->ofsY - targetY);
+            TARGET_SEARCH(TO_PIXELS(cand->body.baseX) + cand->setup->ofsX - targetX,
+                          TO_PIXELS(cand->body.baseY) + cand->setup->ofsY - targetY);
         }
 
         if (bestAhead != NULL)
@@ -2591,8 +2591,8 @@ void cursor_point_at_active(s32 frame)
 {
     struct ActorPart *active = gWorld->active;
 
-    cursor_place(active->body.baseX / 0x100 - 4, active->body.baseY / 0x100, active->homeZ / 0x100 + 0x18,
-                 frame, SPRITE_BATTLE_ICONS);
+    cursor_place(TO_PIXELS(active->body.baseX) - 4, TO_PIXELS(active->body.baseY),
+                 TO_PIXELS(active->homeZ) + 0x18, frame, SPRITE_BATTLE_ICONS);
 }
 
 void cursor_set_position(s32 x, s32 y, s32 z)
@@ -2669,12 +2669,12 @@ u32 command_block_take_out(void)
     s32 index = gWorld->commandRing->index;
     struct Actor *block = gWorld->commandBlocks[index];
     struct ActorPart *active = gWorld->active;
-    s32 targetY = active->body.baseY - 0x800;
+    s32 targetY = active->body.baseY - PIXELS(8);
     struct Actor *none = NULL;
 
     gWorld->takenBlock[0] = block;
     gWorld->commandBlocks[index] = none;
-    return (u32)command_block_fly(block, active->body.baseX - 0x2000, targetY, 0, 0x3800);
+    return (u32)command_block_fly(block, active->body.baseX - PIXELS(32), targetY, 0, 0x3800);
 }
 
 void command_block_hop(void)

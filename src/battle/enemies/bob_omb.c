@@ -66,7 +66,7 @@ void bob_omb_set_off(struct Actor *obj)
         }
         else
         {
-            obj->targetX = 0x3000;
+            obj->targetX = PIXELS(48);
             obj->targetY = obj->baseY;
             obj->motionSpeed = 0x200;
         }
@@ -140,9 +140,11 @@ void bob_omb_explode(struct Actor *obj)
                 enemy_attack_hit(obj, luigi, 0xFF);
         }
         if (obj->u.dx == 0)
-            effect_spawn_at(0x1C8A, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
+            effect_spawn_at(0x1C8A, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ),
+                            obj);
         else
-            effect_spawn_at(0x1CB1, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
+            effect_spawn_at(0x1CB1, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ),
+                            obj);
         obj->timer = 20;
         obj->state = bob_omb_gone;
     }
@@ -156,7 +158,7 @@ void bob_omb_stumble(struct Actor *obj)
     if (obj->posZ <= 0)
     {
         obj->posZ = 0;
-        effect_spawn_at(0x1CA8, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x1CA8, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ), obj);
         sprite_set_action(obj, 8, 0, 0);
         obj->state = bob_omb_stumble_end;
     }

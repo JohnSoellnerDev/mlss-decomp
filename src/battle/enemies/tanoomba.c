@@ -80,7 +80,7 @@ void tanoomba_strike_hop_down(struct Actor *obj)
     {
         obj->posZ = 0;
         sprite_set_action(obj, 3, 0, 0);
-        MOVE_TO(obj, obj->target->part->homeX + 0x3000, obj->target->part->homeY, obj->baseZ, 0x180);
+        MOVE_TO(obj, obj->target->part->homeX + PIXELS(48), obj->target->part->homeY, obj->baseZ, 0x180);
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = tanoomba_strike_touch;
         obj->handlers[CONTACT_JUMP] = tanoomba_strike_hit_by_jump;
@@ -96,7 +96,7 @@ void tanoomba_strike_step_back(struct Actor *obj)
         s32 movesLeft;
 
         sprite_set_action(obj, 4, 0, 0);
-        MOVE_TO(obj, obj->target->part->homeX + 0x3000, obj->target->part->homeY, obj->baseZ, 0x180);
+        MOVE_TO(obj, obj->target->part->homeX + PIXELS(48), obj->target->part->homeY, obj->baseZ, 0x180);
         movesLeft = obj->work.strike.count - 1;
         obj->work.strike.count = movesLeft;
         obj->state = movesLeft > 0 ? tanoomba_strike_choose_wait : tanoomba_strike_end;
@@ -181,8 +181,8 @@ void tanoomba_mimic_next_hop(struct Actor *obj)
             obj->targetZ = peak;
             goalX = obj->target->part->homeX;
             goalY = obj->target->part->homeY;
-            obj->u.dx = obj->baseX / 0x100;
-            obj->dy = obj->baseY / 0x100;
+            obj->u.dx = TO_PIXELS(obj->baseX);
+            obj->dy = TO_PIXELS(obj->baseY);
             START_HOP(obj, goalX, goalY, peak);
             obj->timer = 0;
             obj->state = tanoomba_mimic_stomp;
@@ -210,7 +210,7 @@ void tanoomba_mimic_hop_closer(struct Actor *obj)
         s32 goalX;
 
         play_sound(SE_HOP, -1);
-        goalX = obj->target->part->homeX + 0x1000;
+        goalX = obj->target->part->homeX + PIXELS(16);
         hopX = (obj->baseX - goalX) / (obj->targetX + 1);
         mt19937_next();
         peak = (mt19937_next() & 0xF) + 0x30;
@@ -245,7 +245,7 @@ void tanoomba_mimic_hop_in_front(struct Actor *obj)
         play_sound(SE_HOP, -1);
         peak = (mt19937_next() & 0xF) + 0x30;
         obj->targetZ = peak;
-        goalX = obj->target->part->homeX + 0x1C00;
+        goalX = obj->target->part->homeX + PIXELS(28);
         goalY = obj->target->part->homeY;
         ARC_FROM_BASE(obj);
         START_HOP(obj, goalX, goalY, peak);
@@ -309,7 +309,7 @@ void tanoomba_mimic_stomp(struct Actor *obj)
         {
             MIMIC_ONCE(obj, 6);
         }
-        if (obj->timer > obj->work.arc.frames / 2 && obj->posZ < obj->target->part->homeZ + 0x1800)
+        if (obj->timer > obj->work.arc.frames / 2 && obj->posZ < obj->target->part->homeZ + PIXELS(24))
         {
             actor_release(obj->child);
             obj->timer = 10;
@@ -341,8 +341,8 @@ void tanoomba_mimic_jump_home(struct Actor *obj)
         obj->targetZ = apex;
         targetX = obj->part->homeX;
         targetY = obj->part->homeY;
-        obj->u.dx = obj->baseX / 0x100;
-        obj->dy = obj->baseY / 0x100;
+        obj->u.dx = TO_PIXELS(obj->baseX);
+        obj->dy = TO_PIXELS(obj->baseY);
         spanX = targetX - (obj->u.dx << 8);
         spanY = targetY - (obj->dy << 8);
         dist = SQRT(spanX * spanX + spanY * spanY);
@@ -418,7 +418,7 @@ void tanoomba_mimic_unmasked(struct Actor *obj)
     {
         struct Actor *target = obj->target;
 
-        bro_attack_hit(target, obj, obj->posX / 0x100, obj->posZ / 0x100,
+        bro_attack_hit(target, obj, TO_PIXELS(obj->posX), TO_PIXELS(obj->posZ),
                        HIT_BY(target) | HIT_HAMMER | HIT_COUNTER);
         sprite_set_action(obj, 6, SPRITE_TANOOMBA_CHANGE, 0);
         obj->state = enemy_go_home_when_there;
@@ -528,7 +528,7 @@ void tanoomba_strike_run(struct Actor *obj)
     if (--obj->work.strike.timer <= 0)
     {
         sprite_set_action(obj, 4, 0, 0);
-        MOVE_TO(obj, obj->target->part->homeX + 0x1600, obj->target->part->homeY, obj->baseZ, 0x199);
+        MOVE_TO(obj, obj->target->part->homeX + PIXELS(22), obj->target->part->homeY, obj->baseZ, 0x199);
         obj->state = tanoomba_strike_arrive;
     }
 }
@@ -538,7 +538,7 @@ void tanoomba_strike_hop_up(struct Actor *obj)
     if (is_unpacking() == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
-        obj->targetZ = 0x300;
+        obj->targetZ = PIXELS(3);
         obj->work.strike.timer = 0x66;
         obj->state = tanoomba_strike_hop_down;
     }

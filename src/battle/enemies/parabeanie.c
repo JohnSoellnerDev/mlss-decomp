@@ -19,7 +19,7 @@ void parabeanie_swoop_dive(struct Actor *obj)
     if (--obj->timer < 0)
     {
         contact_list_add_enemy(obj);
-        MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ + 0x800,
+        MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ + PIXELS(8),
                 0x200);
         sprite_set_action(obj, 4, 0, 0);
         obj->timer = 8;
@@ -31,7 +31,8 @@ void parabeanie_swoop_pull_up(struct Actor *obj)
 {
     if (obj->motionLeft == 0 && --obj->timer < 0)
     {
-        MOVE_TO(obj, obj->target->part->homeX + 0x2800, obj->target->part->homeY, obj->part->homeZ, 0x400);
+        MOVE_TO(obj, obj->target->part->homeX + PIXELS(40), obj->target->part->homeY, obj->part->homeZ,
+                0x400);
         sprite_set_action(obj, 2, 0, 0);
         obj->state = parabeanie_swoop_go_home;
     }
@@ -54,8 +55,8 @@ void parabeanie_dash_back_off(struct Actor *obj)
     if (obj->motionLeft == 0 && --obj->timer < 0)
     {
         sound_stop_song(SE_ENEMY_RUN);
-        MOVE_TO(obj, obj->target->part->homeX + 0x2800, obj->target->part->homeY, obj->target->part->homeZ,
-                0x400);
+        MOVE_TO(obj, obj->target->part->homeX + PIXELS(40), obj->target->part->homeY,
+                obj->target->part->homeZ, 0x400);
         sprite_set_action(obj, 2, 0, 0);
         obj->state = parabeanie_dash_go_home;
     }
@@ -138,14 +139,14 @@ void parabeanie_swoop_start(struct Actor *obj)
 
 void parabeanie_dash_approach(struct Actor *obj)
 {
-    MOVE_TO(obj, obj->target->part->homeX + 0x2800, obj->target->part->homeY, obj->part->homeZ, 0x500);
+    MOVE_TO(obj, obj->target->part->homeX + PIXELS(40), obj->target->part->homeY, obj->part->homeZ, 0x500);
     sprite_set_action(obj, 2, 0, 0);
     obj->state = parabeanie_dash_descend;
 }
 
 void parabeanie_swoop_approach(struct Actor *obj)
 {
-    MOVE_TO(obj, obj->target->part->homeX + 0x2800, obj->target->part->homeY, obj->part->homeZ, 0x200);
+    MOVE_TO(obj, obj->target->part->homeX + PIXELS(40), obj->target->part->homeY, obj->part->homeZ, 0x200);
     sprite_set_action(obj, 2, 0, 0);
     obj->state = parabeanie_swoop_aim;
 }
@@ -155,8 +156,8 @@ void parabeanie_dash_descend(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         play_sound(SE_ENEMY_FLAP, -1);
-        MOVE_TO(obj, obj->target->part->homeX + 0x2800, obj->target->part->homeY, obj->target->part->homeZ,
-                0x500);
+        MOVE_TO(obj, obj->target->part->homeX + PIXELS(40), obj->target->part->homeY,
+                obj->target->part->homeZ, 0x500);
         sprite_set_action(obj, 6, 0, 0);
         obj->state = parabeanie_dash_land;
     }

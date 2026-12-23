@@ -788,15 +788,15 @@ u32 cmd_set_var_slot_place(struct BattleScript *script, struct BattleThread *thr
     {
     case 0:
         actor = slot_actor(args[2]);
-        value = actor->posX / 0x100;
+        value = TO_PIXELS(actor->posX);
         break;
     case 1:
         actor = slot_actor(args[2]);
-        value = actor->posY / 0x100;
+        value = TO_PIXELS(actor->posY);
         break;
     case 2:
         actor = slot_actor(args[2]);
-        value = actor->posZ / 0x100;
+        value = TO_PIXELS(actor->posZ);
         break;
     case 3:
         value = gWorld->slots[args[2]]->id;

@@ -155,13 +155,13 @@ void mini_obj_place_sprites(struct MiniObj *obj, u32 camX, u32 camY)
 /* The higher the object, the smaller its shadow; on the ground there is none. */
 void mini_obj_update_shadow(struct MiniObj *obj)
 {
-    if (obj->jumpY < -0x1400)
+    if (obj->jumpY < -PIXELS(20))
     {
         if (obj->shadow->anim != 2)
             sprite_set_anim(obj->shadow, 2, 0, NULL, 0);
         sprite_turn_on(obj->shadow);
     }
-    else if (obj->jumpY < -0xA00)
+    else if (obj->jumpY < -PIXELS(10))
     {
         if (obj->shadow->anim != 1)
             sprite_set_anim(obj->shadow, 1, 0, NULL, 0);

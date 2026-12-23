@@ -28,8 +28,8 @@ void laser_snifit_beam_shoot(struct Actor *obj)
         sprite_set_action(obj, 6, 0, 0);
         effect_spawn_at(0x10EE, BASE_PX(obj), obj);
         obj->state = laser_snifit_beam_end;
-        upper = actor_spawn(obj->part, 0x408E, obj->baseX / 0x100, obj->baseY / 0x100 + 1,
-                            obj->baseZ / 0x100 + obj->work.laser.height, obj->sprite->oam.flipX, 1);
+        upper = actor_spawn(obj->part, 0x408E, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 1,
+                            TO_PIXELS(obj->baseZ) + obj->work.laser.height, obj->sprite->oam.flipX, 1);
         obj->child = upper;
         obj_child_flags(obj, upper, 2);
         upper->state = laser_beam_grow;
@@ -40,8 +40,8 @@ void laser_snifit_beam_shoot(struct Actor *obj)
         upper->drawGroup = obj->drawGroup;
         upper->sprite->scaleX = 0x10;
         upper->sprite->scaleY = 0x10;
-        lower = actor_spawn(obj->part, 0x408F, obj->baseX / 0x100, obj->baseY / 0x100 - 1,
-                            obj->baseZ / 0x100 + obj->work.laser.height, obj->sprite->oam.flipX, 1);
+        lower = actor_spawn(obj->part, 0x408F, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) - 1,
+                            TO_PIXELS(obj->baseZ) + obj->work.laser.height, obj->sprite->oam.flipX, 1);
         upper->child = lower;
         obj_child_flags(obj, lower, 2);
         lower->state = laser_beam_grow;
@@ -67,9 +67,9 @@ void laser_beam_grow(struct Actor *obj)
         obj->sprite->scaleX += 0xC;
         obj->sprite->scaleY += 0xC;
         obj->posX = obj->baseX - 0x80;
-        camX = obj->posX / 0x100;
-        camY = obj->posY / 0x100;
-        camH = obj->posZ / 0x100;
+        camX = TO_PIXELS(obj->posX);
+        camY = TO_PIXELS(obj->posY);
+        camH = TO_PIXELS(obj->posZ);
         world_to_screen(&camX, &camY, &camH, 0);
     }
     else
@@ -93,9 +93,9 @@ void laser_beam_fly(struct Actor *obj)
 
     obj->u.dx += 0x14;
     obj->posX = obj->baseX - obj->u.dx;
-    screenX = obj->posX / 0x100;
-    screenY = obj->posY / 0x100;
-    screenH = obj->posZ / 0x100;
+    screenX = TO_PIXELS(obj->posX);
+    screenY = TO_PIXELS(obj->posY);
+    screenH = TO_PIXELS(obj->posZ);
     world_to_screen(&screenX, &screenY, &screenH, 0);
     if (screenX < -0x10)
         actor_release(obj);

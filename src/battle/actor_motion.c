@@ -70,7 +70,7 @@ s32 plan_jump_deltas_damped(u16 *outVx, u16 *outVy, u16 *outVh, s32 dx, s32 dy, 
 
     if (height > 0)
         rise += height;
-    rise = SQRT(rise * ((rise * (rise / 0x100)) / 0x100));
+    rise = SQRT(rise * ((rise * TO_PIXELS(rise)) / 0x100));
     rise = SQRT(rise << 14);
     return plan_jump(outVx, outVy, outVh, dx, dy, height, dist, rise, speed, damping, outLandFrame);
 }

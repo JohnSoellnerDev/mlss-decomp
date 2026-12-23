@@ -42,8 +42,8 @@ void sniper_bill_fire_shoot(struct Actor *obj)
     {
         sprite_set_action(obj, 4, 0, 0);
         effect_spawn_at(0xE64, BASE_PX(obj), obj);
-        shot = actor_spawn(obj->part, 0x4132, obj->baseX / 0x100 - 0x20, obj->baseY / 0x100 + 2,
-                           obj->baseZ / 0x100 + 0x10, obj->sprite->oam.flipX, 1);
+        shot = actor_spawn(obj->part, 0x4132, TO_PIXELS(obj->baseX) - 0x20, TO_PIXELS(obj->baseY) + 2,
+                           TO_PIXELS(obj->baseZ) + 0x10, obj->sprite->oam.flipX, 1);
         obj->child = shot;
         obj_child_flags(obj, shot, 2);
         SEND_SHOT(shot, obj);
@@ -53,7 +53,7 @@ void sniper_bill_fire_shoot(struct Actor *obj)
         shot->timer = 0;
         shot->work.line.homeX = obj->work.line.homeX;
         shot->work.line.homeY = obj->work.line.homeY;
-        shot->work.line.x = obj->baseX - 0x2000;
+        shot->work.line.x = obj->baseX - PIXELS(32);
         shot->work.line.y = obj->baseY;
         shot->targetX = obj->target->part->homeX;
         shot->targetY = obj->target->part->homeY;
@@ -118,7 +118,7 @@ void sniper_bill_fire_fly(struct Actor *obj)
     if (obj->posX < -0x20)
     {
         contact_list_remove(obj);
-        obj->posX = 0x11000;
+        obj->posX = PIXELS(272);
         obj->posY = obj->work.line.homeY;
         obj->state = sniper_bill_fire_return;
     }

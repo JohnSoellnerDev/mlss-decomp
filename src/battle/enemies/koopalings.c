@@ -98,7 +98,7 @@ void koopaling_whirl_arrive(struct Actor *obj)
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = koopaling_whirl_on_touch;
         obj->handlers[CONTACT_HAMMER] = koopaling_whirl_on_hammer;
-        obj->ground = 0;
+        obj->spinPos = 0;
         obj->dhStep =
             gKoopalingWhirlSpeeds[obj->work.whirl.level].step[0] * (obj->work.whirl.clockwise * 2 - 1);
         obj->dy = 0;
@@ -132,16 +132,16 @@ void koopaling_whirl_circle(struct Actor *obj)
     if (obj->work.whirl.clockwise != 0)
     {
         if (obj->dy <= 2)
-            koopaling_whirl_change_speed(obj, obj->timer * 0x10000 + obj->ground);
+            koopaling_whirl_change_speed(obj, obj->timer * FULL_SPIN + obj->spinPos);
     }
     else
     {
         if (obj->dy <= 2)
-            koopaling_whirl_change_speed(obj, obj->timer * 0x10000 - obj->ground);
+            koopaling_whirl_change_speed(obj, obj->timer * FULL_SPIN - obj->spinPos);
     }
-    if (obj->ground >= 0x10000 || obj->ground <= -0x10000)
+    if (obj->spinPos >= FULL_SPIN || obj->spinPos <= -FULL_SPIN)
     {
-        obj->ground %= 0x10000;
+        obj->spinPos %= FULL_SPIN;
         if (++obj->timer >= WHIRL_LAPS)
         {
             effect_spawn_at(0x2697, obj->u.dx / 2 + 0x19, 0x6C, 0, NULL);
@@ -156,7 +156,7 @@ void koopaling_whirl_circle(struct Actor *obj)
     }
     if (obj->motionSpeed == 0)
     {
-        effect_spawn_at(((obj->ground / 0x100) & 0xFF) < 0x80 ? EFFECT_DUST_LEFT : EFFECT_DUST_RIGHT,
+        effect_spawn_at((SPIN_TO_ANGLE(obj->spinPos) & 0xFF) < 0x80 ? EFFECT_DUST_LEFT : EFFECT_DUST_RIGHT,
                         BASE_PX(obj), obj);
         obj->motionSpeed = 4;
     }
@@ -166,9 +166,9 @@ void koopaling_whirl_circle(struct Actor *obj)
 void koopaling_whirl_carry_bros(struct Actor *obj)
 {
     koopaling_whirl_move(obj);
-    if (obj->ground >= 0x10000 || obj->ground <= -0x10000)
+    if (obj->spinPos >= FULL_SPIN || obj->spinPos <= -FULL_SPIN)
     {
-        obj->ground %= 0x10000;
+        obj->spinPos %= FULL_SPIN;
         if (++obj->timer >= WHIRL_LAPS_WITH_BROS)
             obj->state = koopaling_whirl_go_home;
         if (gKoopalingWhirlSounds[obj->dy] != 0)
@@ -181,7 +181,7 @@ void koopaling_whirl_carry_bros(struct Actor *obj)
     }
     if (obj->motionSpeed == 0)
     {
-        effect_spawn_at(((obj->ground / 0x100) & 0xFF) < 0x80 ? EFFECT_DUST_LEFT : EFFECT_DUST_RIGHT,
+        effect_spawn_at((SPIN_TO_ANGLE(obj->spinPos) & 0xFF) < 0x80 ? EFFECT_DUST_LEFT : EFFECT_DUST_RIGHT,
                         BASE_PX(obj), obj);
         obj->motionSpeed = 6; /* effect countdown */
     }
@@ -194,7 +194,7 @@ void koopaling_whirl_move(struct Actor *obj)
     s32 angle;
     s32 centerX;
 
-    angle = (obj->ground / 0x100) & 0xFF;
+    angle = SPIN_TO_ANGLE(obj->spinPos) & 0xFF;
     centerX = (angle - 0x40) & 0xFF;
     if (centerX <= 0x7F)
         centerX = (obj->u.dx * (centerX & 0xFF)) / 0x80 + WHIRL_LEFT;
@@ -202,7 +202,7 @@ void koopaling_whirl_move(struct Actor *obj)
         centerX = WHIRL_RIGHT - (obj->u.dx * ((centerX - 0x80) & 0xFF)) / 0x80;
     obj->posX = (gCosineTable[angle] / 0x40) * WHIRL_RADIUS_X + (centerX << 8);
     obj->posY = (gSineTable[angle] / 0x40) * WHIRL_RADIUS_Y + (WHIRL_Y << 8);
-    obj->ground += obj->dhStep;
+    obj->spinPos += obj->dhStep;
 }
 
 /* He bounces the ball on the ground before he serves. */
@@ -296,7 +296,7 @@ void tennis_ball_start(struct Actor *ball)
     struct ActorPart *bro = ball->target->part;
     u32 stroke = ball->part->body.work.tennis.count;
 
-    path_set_end(ball, bro->homeX / 0x100 - 8, bro->homeY / 0x100, bro->homeZ / 0x100 + 16, -1);
+    path_set_end(ball, TO_PIXELS(bro->homeX) - 8, TO_PIXELS(bro->homeY), TO_PIXELS(bro->homeZ) + 16, -1);
     path_set_jump(ball, gTennisBallFrames[stroke], 80);
     ball->part->onceScale = gTennisBallDamage[stroke];
     ball->sprite->scaleX = ball->sprite->scaleY = gTennisBallSizes[stroke];
@@ -316,8 +316,8 @@ s32 tennis_ball_on_hammer(struct Actor *ball, struct Actor *bro, s32 kind)
         struct ActorPart *larry = ball->part;
         struct Actor *thrower = &larry->body;
 
-        path_set_end(ball, thrower->baseX / 0x100 + 4, thrower->baseY / 0x100 + 1,
-                     thrower->baseZ / 0x100 + 40, -1);
+        path_set_end(ball, TO_PIXELS(thrower->baseX) + 4, TO_PIXELS(thrower->baseY) + 1,
+                     TO_PIXELS(thrower->baseZ) + 40, -1);
         path_set_jump(ball, gTennisBallFrames[larry->body.work.tennis.count], 80);
         effect_spawn_at(EFFECT_SHOT_RETURNED, BASE_PX(bro), bro);
         ball->sprite->oam.flipX = 0;
@@ -459,7 +459,7 @@ void wendy_ring_set_curve(struct Actor *obj, u32 speed, u32 peak)
     obj->motionStart = len != 0 ? DIV((speed << 6) + len / 2, len) : 0x4000;
     obj->flags.absTarget = 0;
     obj->dhStep = toPeak;
-    obj->ground = fromPeak;
+    obj->arcBend = fromPeak;
 }
 
 /* path_step for such a curve. */
@@ -475,11 +475,11 @@ bool wendy_ring_step_curve(struct Actor *obj)
             (PATH_TO(obj->targetX) * progress + PATH_FROM(obj->targetX) * (PATH_END - progress)) / 0x40;
         obj->posZ =
             (PATH_TO(obj->targetZ) * progress + PATH_FROM(obj->targetZ) * (PATH_END - progress)) / 0x40;
-        if (obj->ground == 0)
+        if (obj->arcBend == 0)
             obj->posY =
                 (PATH_TO(obj->targetY) * progress + PATH_FROM(obj->targetY) * (PATH_END - progress)) / 0x40;
         else
-            obj->posY = parabola_height(progress, obj->dhStep, obj->ground, obj->arcHeight << 8);
+            obj->posY = parabola_height(progress, obj->dhStep, obj->arcBend, obj->arcHeight << 8);
         return true;
     }
     obj->posX = PATH_TO(obj->targetX) << 8;
@@ -510,16 +510,16 @@ void wendy_ring_wait_for_others(struct Actor *obj)
 
 void wendy_ring_start_front(struct Actor *obj)
 {
-    path_set_end(obj, obj->target->part->homeX / 0x100, obj->target->part->homeY / 0x100, obj->baseZ / 0x100,
-                 0x100);
+    path_set_end(obj, TO_PIXELS(obj->target->part->homeX), TO_PIXELS(obj->target->part->homeY),
+                 TO_PIXELS(obj->baseZ), 0x100);
     wendy_ring_set_curve(obj, 0x380, 0xA4);
     obj->state = wendy_ring_fly;
 }
 
 void wendy_ring_start_behind(struct Actor *obj)
 {
-    path_set_end(obj, obj->target->part->homeX / 0x100, obj->target->part->homeY / 0x100, obj->baseZ / 0x100,
-                 0x100);
+    path_set_end(obj, TO_PIXELS(obj->target->part->homeX), TO_PIXELS(obj->target->part->homeY),
+                 TO_PIXELS(obj->baseZ), 0x100);
     wendy_ring_set_curve(obj, 0x280, 0x3C);
     obj->state = wendy_ring_fly;
 }
@@ -538,7 +538,8 @@ void tennis_ball_fly(struct Actor *obj)
 {
     if (obj->work.tennis.count == 0)
     {
-        effect_spawn_at(0x264C, obj->baseX / 0x100, obj->baseY / 0x100 - 1, obj->baseZ / 0x100 - 1, obj);
+        effect_spawn_at(0x264C, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) - 1, TO_PIXELS(obj->baseZ) - 1,
+                        obj);
         obj->work.tennis.count = 4;
     }
     obj->work.tennis.count--;
@@ -566,7 +567,7 @@ void larry_tennis_miss(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
-        bro_attack_hit(obj->target, obj, obj->posX / 0x100, obj->posZ / 0x100,
+        bro_attack_hit(obj->target, obj, TO_PIXELS(obj->posX), TO_PIXELS(obj->posZ),
                        HIT_BY(obj->target) | HIT_HAMMER | HIT_COUNTER);
         obj->hitEffect = 0x1B45;
         obj->state = larry_tennis_go_home;

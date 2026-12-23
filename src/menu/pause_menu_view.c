@@ -14,6 +14,7 @@
 #include "menu/pause_menu_texts.h"
 #include "menu/pause_menu_view.h"
 #include "script/script_vars.h"
+#include "struct/map_units.h"
 #include "struct/palette_fader.h"
 #include "struct/party.h"
 #include "struct/pause_menu.h"
@@ -96,8 +97,8 @@ void tween_move_to(struct PauseMenu *menu, u8 index, u32 mode, u32 relative, s32
     menu->tweens[index].endY = y;
     dx = menu->tweens[index].endX - menu->tweens[index].startX;
     dy = menu->tweens[index].startY - menu->tweens[index].endY;
-    dxPixels = dx / 0x100;
-    dyPixels = dy / 0x100;
+    dxPixels = TO_PIXELS(dx);
+    dyPixels = TO_PIXELS(dy);
     if (dx < -0x1000 || dx > 0x1000 || dy < -0x1000 || dy > 0x1000)
     {
         dx = dxPixels;
@@ -174,18 +175,18 @@ u8 tween_step(struct PauseMenu *menu, u8 index)
             menu->tweens[index].sprite->y = menu->tweens[index].y / 256;
             done = 0;
             if ((menu->tweens[index].endX >= menu->tweens[index].startX &&
-                 menu->tweens[index].endX - 0x100 <= menu->tweens[index].x) ||
+                 menu->tweens[index].endX - ONE_PIXEL <= menu->tweens[index].x) ||
                 (menu->tweens[index].endX <= menu->tweens[index].startX &&
-                 menu->tweens[index].endX + 0x100 >= menu->tweens[index].x))
+                 menu->tweens[index].endX + ONE_PIXEL >= menu->tweens[index].x))
             {
                 menu->tweens[index].x = menu->tweens[index].endX;
                 menu->tweens[index].sprite->x = menu->tweens[index].x / 256;
                 done = 1;
             }
             if ((menu->tweens[index].endY >= menu->tweens[index].startY &&
-                 menu->tweens[index].endY - 0x100 <= menu->tweens[index].y) ||
+                 menu->tweens[index].endY - ONE_PIXEL <= menu->tweens[index].y) ||
                 (menu->tweens[index].endY <= menu->tweens[index].startY &&
-                 menu->tweens[index].endY + 0x100 >= menu->tweens[index].y))
+                 menu->tweens[index].endY + ONE_PIXEL >= menu->tweens[index].y))
             {
                 menu->tweens[index].y = menu->tweens[index].endY;
                 menu->tweens[index].sprite->y = menu->tweens[index].y / 256;

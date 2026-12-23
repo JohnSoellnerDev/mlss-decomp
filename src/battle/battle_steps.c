@@ -507,8 +507,8 @@ void turn_regen_effect(struct TaskNode *owner)
     if ((u8)is_unpacking() == 0)
     {
         obj = gWorld->active;
-        effect_spawn_at(gItemEffects[(u16)owner->index], obj->body.posX / 0x100, obj->body.posY / 0x100 + 2,
-                        obj->body.posZ / 0x100 - 2, &obj->body);
+        effect_spawn_at(gItemEffects[(u16)owner->index], TO_PIXELS(obj->body.posX),
+                        TO_PIXELS(obj->body.posY) + 2, TO_PIXELS(obj->body.posZ) - 2, &obj->body);
         owner->fn = turn_regen_apply;
     }
 }
@@ -585,8 +585,8 @@ void bonus_cursor_slide_out(struct TaskNode *owner)
     s32 screenY;
     s32 screenZ;
 
-    cursor->posX = arrows->posX += 0x300;
-    screenX = arrows->posX / 0x100;
+    cursor->posX = arrows->posX += PIXELS(3);
+    screenX = TO_PIXELS(arrows->posX);
     screenY = 0;
     screenZ = 0;
     battle_map_world_to_screen(gWorld->battleMap, &screenX, &screenY, &screenZ, 0);

@@ -34,8 +34,8 @@ void anuboo_beam_shoot(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0xC, 0, 0);
-        child = actor_spawn(obj->part, 0x40D9, obj->posX / 0x100 - 8, obj->posY / 0x100,
-                            obj->posZ / 0x100 + 0x18, obj->sprite->oam.flipX, 1);
+        child = actor_spawn(obj->part, 0x40D9, TO_PIXELS(obj->posX) - 8, TO_PIXELS(obj->posY),
+                            TO_PIXELS(obj->posZ) + 0x18, obj->sprite->oam.flipX, 1);
         BEAM_START(obj, child);
         nextLink = ACTOR_NODE(child);
         child->node = draw_node_take();
@@ -192,7 +192,7 @@ void anuboo_beam_series_walk(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        MOVE_TO(obj, 0x7000, 0x6800, obj->baseZ, 0x100);
+        MOVE_TO(obj, PIXELS(112), PIXELS(104), obj->baseZ, 0x100);
         sprite_set_action(obj, 3, 0, 0);
         obj->state = anuboo_beam_series_arrive;
     }

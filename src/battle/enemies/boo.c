@@ -52,16 +52,16 @@ void boo_swoop_fly_up(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
-        obj->targetX = 0x7800;
-        obj->targetY = 0x6C00;
-        obj->targetZ = 0x4000;
+        obj->targetX = PIXELS(120);
+        obj->targetY = PIXELS(108);
+        obj->targetZ = PIXELS(64);
         dx = obj->targetX - obj->baseX;
         dy = obj->targetY - obj->baseY;
         dz = obj->targetZ - obj->baseZ;
         steps = SQRT(dx * dx + dy * dy + dz * dz) / 0x200;
         SET_ARC_CURVE(obj, dz / (steps * steps))
-        obj->u.dx = dx / 0x100;
-        obj->dy = dy / 0x100;
+        obj->u.dx = TO_PIXELS(dx);
+        obj->dy = TO_PIXELS(dy);
         obj->dh = steps;
         obj->timer = 0;
         play_sound(SE_BOO_SWOOP, -1);
@@ -118,8 +118,8 @@ void boo_swoop_hover(struct Actor *obj)
         dy = obj->targetY - obj->baseY;
         steps = SQRT(dx * dx + dy * dy) / 0x100;
         SET_ARC_CURVE(obj, obj->baseZ / (steps * steps))
-        obj->u.dx = dx / 0x100;
-        obj->dy = dy / 0x100;
+        obj->u.dx = TO_PIXELS(dx);
+        obj->dy = TO_PIXELS(dy);
         obj->dh = steps;
         obj->dhStep = 0;
         obj->timer = 0x100;
@@ -128,7 +128,7 @@ void boo_swoop_hover(struct Actor *obj)
         obj->handlers[0] = boo_swoop_on_bro;
         obj->handlers[1] = boo_swoop_on_jump;
         obj->arcHeight = 3;
-        obj->ground = 4;
+        obj->imagesLeft = 4;
         obj->state = boo_swoop_fly;
         sound_stop_song(SE_WIND_UP);
         play_sound(SE_WHIRR, -1);
@@ -147,7 +147,7 @@ void boo_swoop_fly(struct Actor *obj)
     s32 *progress;
     s16 *apex;
 
-    if (obj->ground != 0)
+    if (obj->imagesLeft != 0)
     {
         if (--obj->arcHeight == 0)
         {
@@ -167,7 +167,7 @@ void boo_swoop_fly(struct Actor *obj)
             trail->state = boo_afterimage_step;
             path_set_frames(trail, 0xC);
             obj->arcHeight = AFTERIMAGE_INTERVAL;
-            obj->ground--;
+            obj->imagesLeft--;
         }
     }
 
@@ -207,8 +207,8 @@ void boo_swoop_return(struct Actor *obj)
         dz = part->homeZ - obj->posZ;
         steps = SQRT(dx * dx + dy * dy) / 0x300;
         SET_ARC_CURVE(obj, dz / (steps * steps))
-        obj->u.dx = dx / 0x100;
-        obj->dy = dy / 0x100;
+        obj->u.dx = TO_PIXELS(dx);
+        obj->dy = TO_PIXELS(dy);
         obj->dh = steps;
         obj->timer = 0;
         contact_list_remove(obj);
@@ -371,7 +371,7 @@ void boo_ambush_vanish(struct Actor *obj)
 
 void boo_fall(struct Actor *obj)
 {
-    s32 remaining = obj->posZ - 0x200;
+    s32 remaining = obj->posZ - PIXELS(2);
 
     obj->posZ = remaining;
     if (remaining <= 0)
@@ -393,11 +393,11 @@ void boo_ambush_hide(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         path_set_frames(obj, 0x20);
-        obj->posX = obj->target->part->homeX + 0x2000;
+        obj->posX = obj->target->part->homeX + PIXELS(32);
         obj->baseX = obj->posX;
         obj->posY = obj->target->part->homeY;
         obj->baseY = obj->posY;
-        obj->posZ = obj->target->part->homeZ + 0x800;
+        obj->posZ = obj->target->part->homeZ + PIXELS(8);
         obj->baseZ = obj->posZ;
         sprite_hide(obj->sprite);
         sound_stop_song(SE_VANISH);
@@ -450,7 +450,7 @@ void boo_ambush_dash(struct Actor *obj)
 {
     if (!path_advance(obj))
     {
-        path_set_end(obj, -0x20, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
+        path_set_end(obj, -0x20, TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), 0x100);
         path_set_speed(obj, 0x200);
         PLAY_ONCE(obj, 0x12);
         play_sound(SE_ENEMY_STRIKE, -1);
@@ -468,8 +468,8 @@ void boo_ambush_come_back(struct Actor *obj)
     {
         contact_list_remove(obj);
         part = obj->part;
-        obj->posX = 0x10000;
-        obj->baseX = 0x10000;
+        obj->posX = PIXELS(256);
+        obj->baseX = PIXELS(256);
         targetY = part->homeY;
         obj->posY = targetY;
         obj->baseY = targetY;

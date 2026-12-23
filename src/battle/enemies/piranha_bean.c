@@ -25,7 +25,7 @@ u32 unused_dash(struct Actor *obj)
 
 void unused_dash_approach(struct Actor *obj)
 {
-    path_set_end(obj, obj->target->baseX / 0x100 + 0x28, obj->target->baseY / 0x100, 0, 0x100);
+    path_set_end(obj, TO_PIXELS(obj->target->baseX) + 0x28, TO_PIXELS(obj->target->baseY), 0, 0x100);
     path_set_speed(obj, 0x280);
     obj->state = unused_dash_arrive;
 }
@@ -43,7 +43,7 @@ void unused_dash_run(struct Actor *obj)
 {
     if (!path_advance(obj))
     {
-        path_set_end(obj, obj->target->baseX / 0x100, obj->target->baseY / 0x100, 0, 0x100);
+        path_set_end(obj, TO_PIXELS(obj->target->baseX), TO_PIXELS(obj->target->baseY), 0, 0x100);
         path_set_speed(obj, 0x300);
         contact_list_add_enemy(obj);
         obj->state = unused_dash_go_home;
@@ -107,7 +107,7 @@ void piranha_bean_spit_release(struct Actor *obj)
         BEAN_SHOT_START(shot);
         shot->targetX = obj->target->part->homeX - ((shot->u.dx - 4) << 8);
         shot->targetY = obj->target->part->homeY - (shot->dy << 8);
-        shot->targetZ = 0x600 - (shot->dh << 8);
+        shot->targetZ = PIXELS(6) - (shot->dh << 8);
         shot->state = bean_ball_fly;
         obj->state = piranha_bean_spit_end;
     }
@@ -131,7 +131,7 @@ void piranha_bean_boomerang_release(struct Actor *obj)
         BEAN_SHOT_START(shot);
         shot->targetX = obj->target->part->homeX - (shot->u.dx << 8);
         shot->targetY = obj->target->part->homeY - (shot->dy << 8);
-        shot->targetZ = 0x600 - (shot->dh << 8);
+        shot->targetZ = PIXELS(6) - (shot->dh << 8);
         shot->state = bean_boomerang_fly;
         obj->state = piranha_bean_boomerang_wait;
     }
@@ -140,15 +140,15 @@ void piranha_bean_boomerang_release(struct Actor *obj)
 void bean_ball_fly(struct Actor *shot)
 {
     shot->sprite->rotation += 0x1200;
-    shot->posX -= 0x400;
+    shot->posX -= PIXELS(4);
     shot->posY = ((shot->posX - (shot->u.dx << 8)) * shot->targetY) / shot->targetX + (shot->dy << 8);
     shot->posZ = ((shot->posX - (shot->u.dx << 8)) * shot->targetZ) / shot->targetX + (shot->dh << 8);
     if (shot->posX < (shot->u.dx << 8) + shot->targetX)
     {
         play_sound(SE_SHOT_BURST, -1);
         shot->dhStep =
-            jump_velocity(&shot->u.dx, &shot->dy, &shot->dh, -0xC800,
-                          -(shot->targetY * 0xC800) / shot->targetX, 0, 0x3000, 0x400, 0x100, NULL);
+            jump_velocity(&shot->u.dx, &shot->dy, &shot->dh, -PIXELS(200),
+                          -(shot->targetY * 0xC800) / shot->targetX, 0, PIXELS(48), 0x400, 0x100, NULL);
         shot->state = bean_ball_bounce;
     }
 }
@@ -162,8 +162,8 @@ void bean_boomerang_fly(struct Actor *shot)
     if (shot->posZ <= 0x5FF)
     {
         shot->dhStep =
-            jump_velocity(&shot->u.dx, &shot->dy, &shot->dh, -0xA000,
-                          -(shot->targetY * 0xA000) / shot->targetX, 0, 0x3800, 0x280, 0x100, NULL);
+            jump_velocity(&shot->u.dx, &shot->dy, &shot->dh, -PIXELS(160),
+                          -(shot->targetY * 0xA000) / shot->targetX, 0, PIXELS(56), 0x280, 0x100, NULL);
         shot->state = bean_boomerang_bounce;
     }
 }
@@ -174,14 +174,14 @@ void bean_boomerang_bounce(struct Actor *shot)
     shot->sprite->rotation += 0x1000;
     shot->dh += shot->dhStep;
     add_velocity(shot);
-    if (shot->posX < -0x1000)
+    if (shot->posX < -PIXELS(16))
     {
         play_sound(SE_LIFT_OFF, -1);
-        shot->posX = 0x10000;
+        shot->posX = PIXELS(256);
         shot->posY = shot->part->body.baseY;
         shot->posZ = shot->part->body.baseZ;
-        shot->dhStep = jump_velocity(&shot->u.dx, &shot->dy, &shot->dh, shot->part->body.baseX - 0xE900,
-                                     0x500, 0x2300, 0x4000, 0x280, 0x100, NULL);
+        shot->dhStep = jump_velocity(&shot->u.dx, &shot->dy, &shot->dh, shot->part->body.baseX - PIXELS(233),
+                                     PIXELS(5), PIXELS(35), PIXELS(64), 0x280, 0x100, NULL);
         contact_list_remove(shot);
         shot->state = bean_boomerang_return;
     }
@@ -192,7 +192,7 @@ void bean_boomerang_return(struct Actor *part)
     part->sprite->rotation += 0x1000;
     part->dh += part->dhStep;
     add_velocity(part);
-    if (part->posX <= part->part->body.baseX + 0x1700)
+    if (part->posX <= part->part->body.baseX + PIXELS(23))
     {
         play_sound(SE_TAKE_HOLD, -1);
         sprite_set_action(&part->part->body, 0xD, 0, 0);

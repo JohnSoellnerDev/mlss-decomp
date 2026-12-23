@@ -42,8 +42,8 @@ void yo_bro_yoyo_throw(struct Actor *obj)
         yoyo->drawDepth = obj->drawDepth - 1;
         yoyo->state = yoyo_start;
         yoyo->showFlags.shadow = 1;
-        string = actor_spawn(obj->part, 0x40A9, obj->baseX / 0x100 - 0xE, obj->baseY / 0x100 - 1,
-                             obj->baseZ / 0x100 + 0x10, obj->sprite->oam.flipX, 1);
+        string = actor_spawn(obj->part, 0x40A9, TO_PIXELS(obj->baseX) - 0xE, TO_PIXELS(obj->baseY) - 1,
+                             TO_PIXELS(obj->baseZ) + 0x10, obj->sprite->oam.flipX, 1);
         yoyo->child = string;
         sprite_set_action(string, 0, 0, 0);
         string->state = yoyo_string_update;
@@ -80,10 +80,10 @@ void yoyo_string_update(struct Actor *obj)
     part = obj->part;
     node = ACTOR_NODE(&part->body);
     anchor = ACTOR_NODE(part->body.child);
-    baseX = node->x - 0xE00;
+    baseX = node->x - PIXELS(14);
     targetY = node->y;
-    baseY = targetY - 0x100;
-    baseZ = node->z + 0x1000;
+    baseY = targetY - ONE_PIXEL;
+    baseZ = node->z + PIXELS(16);
     stepX = anchor->x - baseX;
     targetY += 0x100;
     stepY = anchor->y - targetY;
@@ -100,7 +100,7 @@ void yoyo_start(struct Actor *obj)
 {
     struct ActorPart *part = obj->target->part;
 
-    path_set_end(obj, part->homeX / 0x100, part->homeY / 0x100, part->homeZ / 0x100 + 4, 0x100);
+    path_set_end(obj, TO_PIXELS(part->homeX), TO_PIXELS(part->homeY), TO_PIXELS(part->homeZ) + 4, 0x100);
     path_set_speed(obj, 0x300);
     obj->drawDepth = part->body.drawDepth - 1;
     contact_list_add_enemy(obj);
@@ -174,7 +174,8 @@ void yoyo_turn(struct Actor *obj)
     if (!path_advance(obj))
     {
         src = &obj->part->body;
-        path_set_end(obj, src->baseX / 0x100 - 0x1B, src->baseY / 0x100 + 2, src->baseZ / 0x100 + 0xF, 0x100);
+        path_set_end(obj, TO_PIXELS(src->baseX) - 0x1B, TO_PIXELS(src->baseY) + 2,
+                     TO_PIXELS(src->baseZ) + 0xF, 0x100);
         path_set_speed(obj, 0x600);
         sprite_set_action(obj, 0, 0, 0);
         obj->state = yoyo_return;

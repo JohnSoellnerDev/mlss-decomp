@@ -166,9 +166,9 @@ u32 cmd_slot_spawn_effect(void *unused0, void *unused1, s32 *args)
 {
     struct Actor *obj = slot_actor(args[0]);
     u32 effectId = args[1];
-    s32 x = obj->baseX / 0x100 + args[2];
-    s32 y = obj->baseY / 0x100 + args[3];
-    s32 z = obj->baseZ / 0x100 + args[4];
+    s32 x = TO_PIXELS(obj->baseX) + args[2];
+    s32 y = TO_PIXELS(obj->baseY) + args[3];
+    s32 z = TO_PIXELS(obj->baseZ) + args[4];
 
     effect_spawn_at(effectId, x, y, z, obj);
     return 1;

@@ -67,9 +67,9 @@ static inline void ring_release(struct Actor *ring)
 /* The ring starts at the tip of the wand; it keeps the place in pixels. */
 static inline void ring_start_at_wand(struct Actor *head, struct Actor *obj)
 {
-    head->u.dx = obj->baseX / 0x100 - 0x10;
-    head->dy = obj->baseY / 0x100 + 2;
-    head->dh = obj->baseZ / 0x100 + 0x30;
+    head->u.dx = TO_PIXELS(obj->baseX) - 0x10;
+    head->dy = TO_PIXELS(obj->baseY) + 2;
+    head->dh = TO_PIXELS(obj->baseZ) + 0x30;
     head->targetX = head->u.dx << 8;
     head->targetY = head->dy << 8;
     head->targetZ = head->dh << 8;
@@ -101,8 +101,8 @@ void magikoopa_cast_release(struct Actor *obj)
     {
         sprite_set_action(obj, 5, 0, 0);
         effect_spawn_at(0x12E2, BASE_PX(obj), obj);
-        head = actor_spawn(obj->part, SPRITE_RING, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
-                           obj->baseZ / 0x100 + 0x30, obj->sprite->oam.flipX, 1);
+        head = actor_spawn(obj->part, SPRITE_RING, TO_PIXELS(obj->baseX) - 0x10, TO_PIXELS(obj->baseY) + 2,
+                           TO_PIXELS(obj->baseZ) + 0x30, obj->sprite->oam.flipX, 1);
         sprite_set_action(head, 1, 0, 0);
         gRingAction = 1;
         gRingNextAction = 0;
@@ -116,19 +116,19 @@ void magikoopa_cast_release(struct Actor *obj)
         switch (obj->work.pick.variant)
         {
         case 0:
-            head->targetX = obj->baseX - 0x1000;
-            head->targetY = obj->baseY + 0x200;
-            head->targetZ = obj->baseZ + 0x3000;
+            head->targetX = obj->baseX - PIXELS(16);
+            head->targetY = obj->baseY + PIXELS(2);
+            head->targetZ = obj->baseZ + PIXELS(48);
             head->timer = 0;
             head->work.ringFall.tilt = 0;
             head->work.ringFall.direction =
-                arc_tan2((0x4000 - head->targetX) / 0x100, (0x4000 - head->targetY) / 0x100) >> 8;
+                arc_tan2(TO_PIXELS(PIXELS(64) - head->targetX), TO_PIXELS(PIXELS(64) - head->targetY)) >> 8;
             head->work.ringFall.speed = 0x200;
             head->state = ring_fall_rise;
             break;
         case 1:
             ring_start_at_wand(head, obj);
-            ring_goal_set(head, obj, 0x3000);
+            ring_goal_set(head, obj, PIXELS(48));
             head->work.ringSweep.tilt = 0xC;
             head->work.ringSweep.speed = 0x180;
             head->timer = 0;
@@ -136,7 +136,7 @@ void magikoopa_cast_release(struct Actor *obj)
             break;
         case 2:
             ring_start_at_wand(head, obj);
-            ring_goal_set(head, obj, 0x2800);
+            ring_goal_set(head, obj, PIXELS(40));
             head->work.ringLoop.tilt = 0x1000;
             head->work.ringLoop.turn = 0x160;
             head->timer = 0;
@@ -153,8 +153,8 @@ void magikoopa_cast_release(struct Actor *obj)
         }
         tail->next = NULL;
 
-        shadow = actor_spawn(head->part, SPRITE_SHADOW + 2, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
-                             0, obj->sprite->oam.flipX, 1);
+        shadow = actor_spawn(head->part, SPRITE_SHADOW + 2, TO_PIXELS(obj->baseX) - 0x10,
+                             TO_PIXELS(obj->baseY) + 2, 0, obj->sprite->oam.flipX, 1);
         head->child = shadow;
         shadow->flags.noShadow = 1;
         shadow->drawGroup = obj->drawGroup;
@@ -181,10 +181,10 @@ void ring_fall_rise(struct Actor *obj)
         obj->work.ringFall.tilt++;
     obj->timer += 2;
     obj->timer &= 0xFF;
-    if (obj->targetX <= 0x4000 && obj->targetY <= 0x4000)
+    if (obj->targetX <= PIXELS(64) && obj->targetY <= PIXELS(64))
     {
-        obj->targetX = 0x4000;
-        obj->targetY = 0x4000;
+        obj->targetX = PIXELS(64);
+        obj->targetY = PIXELS(64);
         obj->work.ringFall.wait = 0;
         obj->state = ring_fall_aim;
     }
@@ -200,7 +200,7 @@ void ring_fall_aim(struct Actor *obj)
     {
         obj->state = ring_fall_wind_up;
         obj->work.ringFall.direction =
-            arc_tan2((0 - obj->targetX) / 0x100, (0xF000 - obj->targetY) / 0x100) >> 8;
+            arc_tan2(TO_PIXELS(0 - obj->targetX), TO_PIXELS(PIXELS(240) - obj->targetY)) >> 8;
         obj->work.ringFall.speed = 0x180;
         obj->timer = 0;
     }
@@ -242,7 +242,7 @@ void ring_fall_drop(struct Actor *obj)
     delta = (*speedPtr / 0x100) * (gSineTable[*anglePtr & mask] / 0x40);
     obj->targetY += delta;
     obj->timer = (obj->timer + 4) & mask;
-    if (obj->targetY > 0xF000)
+    if (obj->targetY > PIXELS(240))
         ring_release(obj);
 }
 
@@ -304,7 +304,7 @@ void ring_sweep_pass(struct Actor *obj)
     ring_sweep_keep_line(obj);
     RING_MOVE(obj, 0x22, obj->work.ringSweep.tilt);
     obj->timer = (obj->timer + 4) & 0xFF;
-    if (obj->targetX < obj->target->part->homeX - 0x3000)
+    if (obj->targetX < obj->target->part->homeX - PIXELS(48))
     {
         obj->state = ring_sweep_hold_behind;
         obj->dh = 0x30;
@@ -438,7 +438,7 @@ void ring_loop_turn(struct Actor *obj)
 {
     if (obj->work.ringLoop.y >= 0)
     {
-        obj->targetY += 0x100;
+        obj->targetY += ONE_PIXEL;
         obj->work.ringLoop.tilt += obj->work.ringLoop.turn;
         obj->work.ringLoop.y -= 0x100;
         if (obj->work.ringLoop.y <= 0)
@@ -446,7 +446,7 @@ void ring_loop_turn(struct Actor *obj)
     }
     else
     {
-        obj->targetY -= 0x100;
+        obj->targetY -= ONE_PIXEL;
         obj->work.ringLoop.tilt += obj->work.ringLoop.turn;
         obj->work.ringLoop.y += 0x100;
         if (obj->work.ringLoop.y >= 0)
@@ -465,7 +465,7 @@ void ring_loop_return(struct Actor *obj)
     obj->targetX += obj->u.dx;
     RING_MOVE(obj, obj->dy, obj->work.ringLoop.tilt / 0x100);
     obj->timer = (obj->timer + 2) & 0xFF;
-    if (obj->targetX > obj->work.ringLoop.x - 0x3000)
+    if (obj->targetX > obj->work.ringLoop.x - PIXELS(48))
     {
         gRingNextAction = 2;
         if (obj->dy > 0)
@@ -540,10 +540,10 @@ void ring_place_halves(struct Actor *obj, s32 x, s32 y, s32 h, s32 depthOfs)
     struct Actor *child = obj->child;
     struct Actor *grandchild = child->child;
 
-    child->u.dx = grandchild->u.dx = x / 0x100;
-    child->dy = grandchild->dy = y / 0x100;
-    child->dh = h / 0x100 + depthOfs;
-    grandchild->dh = h / 0x100 - depthOfs;
+    child->u.dx = grandchild->u.dx = TO_PIXELS(x);
+    child->dy = grandchild->dy = TO_PIXELS(y);
+    child->dh = TO_PIXELS(h) + depthOfs;
+    grandchild->dh = TO_PIXELS(h) - depthOfs;
 }
 
 void magikoopa_cast_end(struct Actor *obj)

@@ -28,7 +28,7 @@ void spiky_snifit_throw_release(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        if ((obj->ground & 2) == 0)
+        if ((obj->throwKind & 2) == 0)
             sprite_set_action(obj, 6, 0, 0);
         else
             sprite_set_action(obj, 8, 0, 0);
@@ -37,9 +37,9 @@ void spiky_snifit_throw_release(struct Actor *obj)
             effect_spawn_at(0xF69, BASE_PX(obj), obj);
         else
             effect_spawn_at(0xF75, BASE_PX(obj), obj);
-        spawnX = obj->baseX / 0x100 - 0x12;
-        spawnY = obj->baseY / 0x100 + 1;
-        spawnZ = obj->baseZ / 0x100 + 0x1D;
+        spawnX = TO_PIXELS(obj->baseX) - 0x12;
+        spawnY = TO_PIXELS(obj->baseY) + 1;
+        spawnZ = TO_PIXELS(obj->baseZ) + 0x1D;
         if (obj->work.thrown.item < 0)
             child = actor_spawn(obj->part, 0x40D7, spawnX, spawnY, spawnZ, 1, 1);
         else
@@ -53,7 +53,7 @@ void spiky_snifit_throw_release(struct Actor *obj)
         child->drawGroup = 0xFF;
         pass_hit_flags(child, obj);
         pass_work(child, obj);
-        child->ground = obj->ground;
+        child->throwKind = obj->throwKind;
         if (obj->work.thrown.item < 0)
         {
             child->handlers[CONTACT_HAMMER] = snifit_throw_hit_by_hammer;
@@ -84,9 +84,9 @@ void snifit_throw_start_hop(struct Actor *obj)
     s32 riseHeight;
     s32 gravity;
 
-    if ((obj->ground & 4) == 0)
+    if ((obj->throwKind & 4) == 0)
     {
-        switch (obj->ground & 3)
+        switch (obj->throwKind & 3)
         {
         case 0:
             arcBias = -0x20;
@@ -104,7 +104,7 @@ void snifit_throw_start_hop(struct Actor *obj)
     }
     else
     {
-        switch (obj->ground & 3)
+        switch (obj->throwKind & 3)
         {
         case 0:
             arcBias = 0x28;
@@ -122,8 +122,8 @@ void snifit_throw_start_hop(struct Actor *obj)
     }
     obj->targetX = obj->baseX + DIV(dx * ((arcBias << 6) + dist), dist) * 4;
     obj->targetY = obj->baseY + DIV(dy * ((arcBias << 6) + dist), dist) * 4;
-    obj->targetZ = partner->part->homeZ + 0x400;
-    switch (obj->ground & 3)
+    obj->targetZ = partner->part->homeZ + PIXELS(4);
+    switch (obj->throwKind & 3)
     {
     case 0:
         peakZ = 0x38;
@@ -141,7 +141,7 @@ void snifit_throw_start_hop(struct Actor *obj)
     riseHeight = (peakZ << 8) - obj->baseZ;
     if (riseHeight <= 0)
         riseHeight = 1;
-    switch (obj->ground & 3)
+    switch (obj->throwKind & 3)
     {
     case 0:
         gravity = 0x500;
@@ -174,9 +174,9 @@ void snifit_throw_fly(struct Actor *obj)
             play_sound(0x6A, -1);
         else
             play_sound(0x6A, -1);
-        if (!(obj->ground & 4))
+        if (!(obj->throwKind & 4))
         {
-            obj->ground |= 4;
+            obj->throwKind |= 4;
             obj->posX = obj->targetX;
             obj->posY = obj->targetY;
             obj->posZ = obj->targetZ;
@@ -222,9 +222,9 @@ u32 spiky_snifit_throw_straight(struct Actor *obj)
     obj->state = spiky_snifit_throw_start;
     obj->onEnd = actor_end_attack;
     if (obj->target->part->id == PART_ID_MARIO)
-        obj->ground = 6;
+        obj->throwKind = 6;
     else
-        obj->ground = 7;
+        obj->throwKind = 7;
     return 1;
 }
 
@@ -237,9 +237,9 @@ u32 spiky_snifit_throw_hop(struct Actor *obj)
     obj->onEnd = actor_end_attack;
     mode = 1;
     if (obj->target->part->id == PART_ID_MARIO)
-        obj->ground = 0;
+        obj->throwKind = 0;
     else
-        obj->ground = mode;
+        obj->throwKind = mode;
     return mode;
 }
 
@@ -267,7 +267,7 @@ void spiky_snifit_throw_reach_back(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        if (!(obj->ground & 1))
+        if (!(obj->throwKind & 1))
             sprite_set_action(obj, 3, 0, 0);
         else
             sprite_set_action(obj, 4, 0, 0);
@@ -280,7 +280,7 @@ void spiky_snifit_throw_swing(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        if (!(obj->ground & 2))
+        if (!(obj->throwKind & 2))
             sprite_set_action(obj, 5, 0, 0);
         else
             sprite_set_action(obj, 7, 0, 0);

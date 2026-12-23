@@ -68,9 +68,9 @@ static inline void shot_drop(struct Actor *obj)
     obj->posX = obj->baseX - obj->u.dx;
     obj->posZ = obj->baseZ - obj->dh;
     obj->dh += 0x20;
-    screenX = obj->posX / 0x100;
-    screenY = obj->posY / 0x100;
-    screenZ = obj->posZ / 0x100;
+    screenX = TO_PIXELS(obj->posX);
+    screenY = TO_PIXELS(obj->posY);
+    screenZ = TO_PIXELS(obj->posZ);
     world_to_screen(&screenX, &screenY, &screenZ, 0);
     if (screenY > 0x110)
         actor_release(obj);

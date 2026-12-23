@@ -216,7 +216,7 @@ void wiggler_wave_draw_task(struct LayerTileTask *task)
         /* the trail object itself starts like a node (its nodes, then its position) */
         for (node = (struct TileNode *)&owner->child->nodes; node != NULL; node = node->next)
         {
-            place_layer_tile(node->x / 0x100, node->y / 0x100, node->z / 0x100, 0, tile);
+            place_layer_tile(TO_PIXELS(node->x), TO_PIXELS(node->y), TO_PIXELS(node->z), 0, tile);
             tile += 2;
         }
     }
@@ -247,8 +247,8 @@ void wiggler_stamp_wave(struct Actor *self)
     {
         sprite_set_action(self, 0xB, 0, 0);
         effect_spawn_at(0xD5F, BASE_PX(self), self);
-        trail = actor_spawn(self->part, 0, self->baseX / 0x100 - 0x14, self->baseY / 0x100 - 8,
-                            self->baseZ / 0x100, 1, 1);
+        trail = actor_spawn(self->part, 0, TO_PIXELS(self->baseX) - 0x14, TO_PIXELS(self->baseY) - 8,
+                            TO_PIXELS(self->baseZ), 1, 1);
         self->child = trail;
         trail->work.circle.radius = 0;
         trail->attack = self->attack;

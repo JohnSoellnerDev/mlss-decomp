@@ -126,7 +126,7 @@ void mario_jump_fly(struct Actor *self)
     if (step_reached_at(mario, x))
         battle_raise_events(BATTLE_EVENT_CUE);
     dx = mario->dhStep;
-    dy = mario->ground;
+    dy = mario->arcBend;
     x = DIV(dy << 14, dx);
     if (step_reached_at(mario, x) && ACTOR_ACTIVE(mario))
     {
@@ -136,7 +136,7 @@ void mario_jump_fly(struct Actor *self)
     if (step_reached(mario, PATH_END))
     {
         HERO_PLAY_ONCE(mario, 7, SPRITE_MARIO);
-        if (target->baseZ > 0x800)
+        if (target->baseZ > PIXELS(8))
         {
             target->target = mario;
             if (ACTOR_ACTIVE(target))
@@ -185,7 +185,7 @@ void mario_jump_weak_bounce(struct Actor *self)
         if (ACTOR_ACTIVE(mario))
         {
             path_set_end(mario, AIM_X(mario) - 0x2E, AIM_Y(mario), 0, -1);
-            SET_JUMP_ARC(mario, mario->baseZ / 0x100 + 0x10, 0x633);
+            SET_JUMP_ARC(mario, TO_PIXELS(mario->baseZ) + 0x10, 0x633);
         }
         SET_TIMING_RESULT(mario, TIMING_PENDING);
         self->state = mario_jump_weak_land;
@@ -235,7 +235,7 @@ void mario_jump_good_hit(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     target = self->target;
-    if (target->state == NULL && target->baseZ > 0x800)
+    if (target->state == NULL && target->baseZ > PIXELS(8))
     {
         target->target = self;
         if (ACTOR_ACTIVE(target))
@@ -277,7 +277,7 @@ void mario_jump_good_bounce(struct Actor *self)
         if (ACTOR_ACTIVE(mario))
         {
             path_set_end(mario, HOME_PX(mario->part), -1);
-            SET_JUMP_ARC(mario, mario->baseZ / 0x100 + 0x16, 0x833);
+            SET_JUMP_ARC(mario, TO_PIXELS(mario->baseZ) + 0x16, 0x833);
         }
         SET_TIMING_RESULT(mario, TIMING_PENDING);
         self->state = mario_jump_good_land;
@@ -456,7 +456,7 @@ void luigi_jump_fly(struct Actor *self)
     if (step_reached(luigi, PATH_END))
     {
         HERO_PLAY_ONCE(luigi, 7, SPRITE_LUIGI);
-        if (target->baseZ > 0x800)
+        if (target->baseZ > PIXELS(8))
         {
             target->target = self;
             if (ACTOR_ACTIVE(target))
@@ -505,7 +505,7 @@ void luigi_jump_weak_bounce(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(luigi) - 0x38, AIM_Y(luigi), 0, -1);
-            SET_JUMP_ARC(luigi, luigi->baseZ / 0x100 + 0x10, 0x600);
+            SET_JUMP_ARC(luigi, TO_PIXELS(luigi->baseZ) + 0x10, 0x600);
         }
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
         self->state = luigi_jump_weak_land;
@@ -553,7 +553,7 @@ void luigi_jump_good_hit(struct Actor *self)
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    if (target->state == NULL && target->baseZ > 0x800)
+    if (target->state == NULL && target->baseZ > PIXELS(8))
     {
         target->target = self;
         if (ACTOR_ACTIVE(target))
@@ -594,7 +594,7 @@ void luigi_jump_good_bounce(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, HOME_PX(luigi->part), -1);
-            SET_JUMP_ARC(luigi, luigi->baseZ / 0x100 + 26, 0x880);
+            SET_JUMP_ARC(luigi, TO_PIXELS(luigi->baseZ) + 26, 0x880);
         }
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
         self->state = luigi_jump_good_land;

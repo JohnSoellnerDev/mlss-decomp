@@ -79,7 +79,7 @@ void malibut_bubble_fly(struct Actor *obj)
         obj->posX -= 0x133;
     offsetX = obj->baseX - obj->work.bubble.x;
     obj->posY = obj->work.bubble.y + offsetX * obj->targetY / obj->targetX;
-    if (obj->posX / 0x100 < -0x20)
+    if (TO_PIXELS(obj->posX) < -0x20)
         actor_release(obj);
 }
 
@@ -90,15 +90,15 @@ void malibut_toss_throw(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 7, 0, 0);
-        shot = actor_spawn(obj->part, 0x40F2, obj->baseX / 0x100 - 9, obj->baseY / 0x100,
-                           obj->baseZ / 0x100 + 0xF, obj->sprite->oam.flipX, 1);
+        shot = actor_spawn(obj->part, 0x40F2, TO_PIXELS(obj->baseX) - 9, TO_PIXELS(obj->baseY),
+                           TO_PIXELS(obj->baseZ) + 0xF, obj->sprite->oam.flipX, 1);
         obj->child = shot;
         obj_child_flags(obj, shot, 1);
         SEND_SHOT(shot, obj);
         shot->handlers[CONTACT_HAMMER] = malibut_ball_hit_by_hammer;
         shot->drawGroup = obj->drawGroup;
 
-        shot->targetX = obj->target->part->homeX + 0x800;
+        shot->targetX = obj->target->part->homeX + PIXELS(8);
         shot->targetY = obj->target->part->homeY;
         shot->targetZ = shot->baseZ;
         ARC_FROM_BASE(shot);
@@ -113,7 +113,7 @@ void malibut_toss_throw(struct Actor *obj)
 void malibut_ball_fly(struct Actor *shot)
 {
     shot->sprite->rotation += 0x400;
-    FLY_ARC(shot, 0x4000);
+    FLY_ARC(shot, PIXELS(64));
     if (shot->posZ <= 0)
         actor_release(shot);
 }
@@ -203,7 +203,7 @@ u32 malibut_bubble_small(struct Actor *obj)
 
 void malibut_ball_knocked_away(struct Actor *obj)
 {
-    obj->posX += 0x200;
+    obj->posX += PIXELS(2);
     obj->posZ -= 0x380;
     if (obj->posZ <= 0)
         actor_release(obj);
@@ -229,8 +229,8 @@ void malibut_gesture_start(struct Actor *obj)
 void malibut_bubble_sink(struct Actor *obj)
 {
     obj->posX -= 0x219;
-    obj->posZ -= 0x100;
-    if (obj->posX / 0x100 <= -0x20 || obj->posZ / 0x100 <= 0)
+    obj->posZ -= ONE_PIXEL;
+    if (TO_PIXELS(obj->posX) <= -0x20 || TO_PIXELS(obj->posZ) <= 0)
         actor_release(obj);
 }
 

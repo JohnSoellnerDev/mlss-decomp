@@ -24,7 +24,7 @@ void virus_infect_approach(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        MOVE_TO(obj, obj->target->part->homeX + 0x3800, obj->target->part->homeY, obj->baseZ, 0x200);
+        MOVE_TO(obj, obj->target->part->homeX + PIXELS(56), obj->target->part->homeY, obj->baseZ, 0x200);
         sprite_set_action(obj, 3, 0, 0);
         obj->state = virus_infect_arrive;
         play_sound(SE_ENEMY_SCURRY, -1);
@@ -38,7 +38,7 @@ void virus_infect_arrive(struct Actor *obj)
     {
         sound_stop_song(SE_ENEMY_SCURRY);
         sprite_set_action(obj, 4, 0, 0);
-        MOVE_TO(obj, obj->target->part->homeX + 0x1600, obj->target->part->homeY, obj->baseZ, 0x200);
+        MOVE_TO(obj, obj->target->part->homeX + PIXELS(22), obj->target->part->homeY, obj->baseZ, 0x200);
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = virus_ignore_touch;
         obj->handlers[CONTACT_HAMMER] = virus_hit_by_hammer;
@@ -80,7 +80,7 @@ void virus_infect_step(struct Actor *obj)
         }
         else
         {
-            MOVE_TO(obj, obj->target->part->homeX + 0x2600 + ((mt19937_next() & 0x1D) << 8),
+            MOVE_TO(obj, obj->target->part->homeX + PIXELS(38) + ((mt19937_next() & 0x1D) << 8),
                     obj->target->part->homeY, obj->baseZ, 0x200);
             obj->state = virus_infect_step_back;
         }
@@ -95,9 +95,9 @@ static inline struct Actor *virus_spawn_effect(struct Actor *obj, struct ActorPa
 
 static inline void virus_spawn_sparks(struct Actor *obj, struct Actor *child, u32 id)
 {
-    s32 x = child->baseX / 0x100;
-    s32 y = child->baseY / 0x100;
-    s32 h = child->baseZ / 0x100;
+    s32 x = TO_PIXELS(child->baseX);
+    s32 y = TO_PIXELS(child->baseY);
+    s32 h = TO_PIXELS(child->baseZ);
 
     effect_spawn_at(id, x, y, h, obj);
 }
@@ -120,8 +120,8 @@ void virus_infect_enter(struct Actor *obj)
     struct ActorPart *targetPart;
     s32 poisoned;
 
-    FLY_ARC(obj, 0x3000);
-    if (obj->timer >= obj->work.arc.frames / 2 && obj->posZ <= 0x1000)
+    FLY_ARC(obj, PIXELS(48));
+    if (obj->timer >= obj->work.arc.frames / 2 && obj->posZ <= PIXELS(16))
     {
         if (obj->target->onEnd != NULL)
             obj->target->onEnd(obj->target);
@@ -190,7 +190,7 @@ void virus_infect_fly_back(struct Actor *obj)
     fromPeak = obj->timer - obj->work.arc.frames / 2;
     drop = fromPeak * fromPeak * obj->work.arc.curve;
     peakH = obj->dh << 8;
-    peakH += 0x3000;
+    peakH += PIXELS(48);
     obj->posZ = drop + peakH;
     if (--obj->timer < 0)
     {
@@ -247,7 +247,7 @@ void virus_infect_step_back(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        MOVE_TO(obj, obj->target->part->homeX + 0x1600, obj->target->part->homeY, obj->baseZ, 0x200);
+        MOVE_TO(obj, obj->target->part->homeX + PIXELS(22), obj->target->part->homeY, obj->baseZ, 0x200);
         obj->state = virus_infect_step;
     }
 }
@@ -280,7 +280,7 @@ void virus_hit_wait(struct Actor *obj)
 {
     if (--obj->targetX <= 0)
     {
-        obj->targetZ = 0x300;
+        obj->targetZ = PIXELS(3);
         obj->state = virus_knocked_back;
     }
 }
@@ -296,7 +296,7 @@ void virus_infect_start(struct Actor *obj)
 
 void virus_knocked_back(struct Actor *obj)
 {
-    obj->posX += 0x200;
+    obj->posX += PIXELS(2);
     obj->posZ -= obj->targetZ;
     obj->targetZ += 0x66;
     if (obj->posZ <= 0)

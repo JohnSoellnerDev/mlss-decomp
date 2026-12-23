@@ -196,10 +196,10 @@ void level_up_bro_jumps(struct TaskNode *owner)
 
     bro = owner->data;
     index = owner->x;
-    dx = (battle_map_camera_x(gWorld->battleMap) << 8) - (bro->body.posX - 0x7800);
-    dy = (battle_map_camera_y(gWorld->battleMap) << 8) - (bro->body.posY - 0xA000);
-    dh = 0x3800 - bro->body.posZ;
-    bro->body.work.vars[0] = jump_velocity(&vx, &vy, &vh, dx, dy, dh, dh + 0x1E00, 0xA00, 0x100, NULL);
+    dx = (battle_map_camera_x(gWorld->battleMap) << 8) - (bro->body.posX - PIXELS(120));
+    dy = (battle_map_camera_y(gWorld->battleMap) << 8) - (bro->body.posY - PIXELS(160));
+    dh = PIXELS(56) - bro->body.posZ;
+    bro->body.work.vars[0] = jump_velocity(&vx, &vy, &vh, dx, dy, dh, dh + PIXELS(30), 0xA00, 0x100, NULL);
     bro->body.u.dx = vx;
     bro->body.dy = vy;
     bro->body.dh = vh;
@@ -474,7 +474,7 @@ void level_up_slide_start(struct TaskNode *owner)
 
         owner->timer = 0x40;
         bro = owner->data;
-        bro->body.posX -= 0x300;
+        bro->body.posX -= PIXELS(3);
         gWorld->nameSign->x -= 3;
         gWorld->levelNumber->x -= 3;
         gWorld->levelUpSign->x -= 3;
@@ -496,7 +496,7 @@ void level_up_slide_left(struct TaskNode *owner)
     s32 row_y2;
     s32 width;
 
-    bro->body.posX += -0x300;
+    bro->body.posX += -PIXELS(3);
     gWorld->nameSign->x -= 3;
     gWorld->levelNumber->x -= 3;
     gWorld->levelUpSign->x -= 3;
@@ -649,7 +649,7 @@ void level_up_count_stats(struct TaskNode *owner)
         arrows->mode.noContact = 1;
         arrows->mode.side = SIDE_OUT;
         gWorld->active = NULL;
-        cursor_place(arrows->baseX / 0x100, arrows->baseY / 0x100,
+        cursor_place(TO_PIXELS(arrows->baseX), TO_PIXELS(arrows->baseY),
                      0x70 - battle_map_camera_y(gWorld->battleMap), LEVEL_UP_CURSOR_COMES, SPRITE_LEVEL_UP);
         cursor = gWorld->cursor;
         rowY = 0x1C;
@@ -676,14 +676,14 @@ void bonus_cursor_slide_in(struct TaskNode *owner)
     s32 screenZ;
     s32 stopX;
 
-    cursor->posX = arrows->posX -= 0x100;
-    screenX = arrows->posX / 0x100;
+    cursor->posX = arrows->posX -= ONE_PIXEL;
+    screenX = TO_PIXELS(arrows->posX);
     screenY = 0;
     screenZ = 0;
     battle_map_world_to_screen(gWorld->battleMap, &screenX, &screenY, &screenZ, 0);
     if (screenX <= 0xD0)
     {
-        stopX = (battle_map_camera_x(gWorld->battleMap) << 8) + 0xD000;
+        stopX = (battle_map_camera_x(gWorld->battleMap) << 8) + PIXELS(208);
         arrows->posX = stopX;
         cursor->posX = stopX;
         sprite_set_action(cursor, LEVEL_UP_CURSOR_TURNS, 0, 0);
@@ -712,13 +712,13 @@ void bonus_choose_stat(struct TaskNode *owner)
     if (row < 0)
     {
         row = 5;
-        cursor_set_position(cursor->baseX / 0x100, cursor->baseY / 0x100,
+        cursor_set_position(TO_PIXELS(cursor->baseX), TO_PIXELS(cursor->baseY),
                             0x20 - battle_map_camera_y(gWorld->battleMap));
     }
     if (row > 5)
     {
         row = 0;
-        cursor_set_position(cursor->baseX / 0x100, cursor->baseY / 0x100,
+        cursor_set_position(TO_PIXELS(cursor->baseX), TO_PIXELS(cursor->baseY),
                             0x70 - battle_map_camera_y(gWorld->battleMap));
     }
     if (row != gWorld->commandCursor)
@@ -735,8 +735,8 @@ void bonus_choose_stat(struct TaskNode *owner)
         rowY = row << 4;
         rowY += 0x30;
         z = 0xA0 - (cameraY + rowY);
-        x = cursor->baseX / 0x100;
-        y = cursor->baseY / 0x100;
+        x = TO_PIXELS(cursor->baseX);
+        y = TO_PIXELS(cursor->baseY);
         cursor_place(x, y, z, 5, SPRITE_BATTLE_ICONS);
     }
     if (gSys.keys[1].pressed & DPAD_UP)
@@ -1281,7 +1281,7 @@ void level_up_ring_grow(struct TaskNode *owner)
         scale = &chain->work.circle.radius;
         centerX = (battle_map_camera_x(gWorld->battleMap) << 8) + 0x7800;
         node->x = centerX + (gCosineTable[angle & 0xFF] / 0x40) * *scale;
-        node->z = (gSineTable[angle & 0xFF] / 0x40) * *scale + 0x5000;
+        node->z = (gSineTable[angle & 0xFF] / 0x40) * *scale + PIXELS(80);
         node = node->next;
     }
     if (chain->work.circle.radius > 159)

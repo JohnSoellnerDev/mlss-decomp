@@ -107,9 +107,9 @@ u32 cart_hero_move(struct CartObj *hero, struct TileRing *ground, s16 gravity, s
             hero->pos.y = hero->u.hero.floorY;
             hero->speedY = 0;
             if (hero->kind == CART_OBJ_MARIO)
-                angle = -tile_ring_ground_angle(ground, hero->pos.x - 0x800, hero->pos.x + 0x800);
+                angle = -tile_ring_ground_angle(ground, hero->pos.x - PIXELS(8), hero->pos.x + PIXELS(8));
             else if (hero->kind == CART_OBJ_LUIGI)
-                angle = -tile_ring_ground_angle(ground, hero->pos.x - 0x400, hero->pos.x + 0x400);
+                angle = -tile_ring_ground_angle(ground, hero->pos.x - PIXELS(4), hero->pos.x + PIXELS(4));
             cart_obj_get_sprite(hero)->rotation = angle << 8;
         }
         break;
@@ -121,7 +121,7 @@ u32 cart_hero_move(struct CartObj *hero, struct TileRing *ground, s16 gravity, s
             hero->u.hero.flags &= ~HERO_FLAG_JUMP_HELD;
             if (hero->kind == CART_OBJ_MARIO)
                 cart_light_start_wobble(gCartGame->light, hero->speedY);
-            slope = tile_ring_ground_angle(ground, hero->pos.x - 0x800, hero->pos.x + 0x800);
+            slope = tile_ring_ground_angle(ground, hero->pos.x - PIXELS(8), hero->pos.x + PIXELS(8));
             if (slope <= 0x30 || slope >= 0xD0)
                 hero->state = HERO_STATE_GROUND;
             else

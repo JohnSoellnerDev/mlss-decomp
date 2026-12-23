@@ -131,8 +131,8 @@ void sworm_ambush_go_under(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         sprite_hide(obj->sprite);
-        MOVE_TO(obj, obj->target->part->homeX + 0x2000, obj->target->part->homeY, obj->target->part->homeZ,
-                0x200);
+        MOVE_TO(obj, obj->target->part->homeX + PIXELS(32), obj->target->part->homeY,
+                obj->target->part->homeZ, 0x200);
         obj->state = sworm_ambush_surface;
     }
 }
@@ -142,8 +142,8 @@ void sworm_bite_go_under(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         sprite_hide(obj->sprite);
-        MOVE_TO(obj, obj->target->part->homeX + 0x2000, obj->target->part->homeY, obj->target->part->homeZ,
-                0x200);
+        MOVE_TO(obj, obj->target->part->homeX + PIXELS(32), obj->target->part->homeY,
+                obj->target->part->homeZ, 0x200);
         obj->state = sworm_bite_surface;
     }
 }

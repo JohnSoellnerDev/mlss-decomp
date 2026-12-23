@@ -267,7 +267,7 @@ u32 bros_limit_distance(struct Room *room)
                     room->front->posY == room->front->prev.posY)
                 {
                     if (room->front->posZ == room->front->prev.posZ && room->front->zOffset == 0 &&
-                        room->back->zOffset == 0 && room->back->posZ + 0x1000 >= room->front->posZ)
+                        room->back->zOffset == 0 && room->back->posZ + ONE_CELL >= room->front->posZ)
                     {
                         room->pushFrames++;
                         ok = 0;
@@ -1253,7 +1253,7 @@ void bros_line_up(struct Room *room, u32 backLeads)
 
     if (!room->together)
         return;
-    room->followDistance = room->pairMove == PAIR_MOVE_BARREL ? 0x1400 : 0x1000;
+    room->followDistance = room->pairMove == PAIR_MOVE_BARREL ? PIXELS(20) : ONE_CELL;
     room->backLeads = backLeads;
     if (backLeads == 0)
     {
@@ -1436,8 +1436,8 @@ void bros_join(struct Room *room, u32 atOnce)
         room->maySwitch = 1;
     else
         room->maySwitch = 0;
-    if (atOnce == 0 && (spotX >= follower->posX + 0x100 || spotX <= follower->posX - 0x100 ||
-                        spotY >= follower->posY + 0x100 || spotY <= follower->posY - 0x100))
+    if (atOnce == 0 && (spotX >= follower->posX + ONE_PIXEL || spotX <= follower->posX - ONE_PIXEL ||
+                        spotY >= follower->posY + ONE_PIXEL || spotY <= follower->posY - ONE_PIXEL))
     {
         obj_start_straight_move(follower, MOVE_BY_SPEED, 0, spotX / 256, spotY / 256, 0, follower->moveSpeed);
         follower->moveStopsAtTiles = 1;
@@ -1852,7 +1852,7 @@ void bros_enter_room(struct Room *room)
     }
     if (room->pairMove == PAIR_MOVE_NONE && room->underwater && room->front->zOffset > 0)
     {
-        if (room->front->zOffset < 0x100)
+        if (room->front->zOffset < ONE_PIXEL)
         {
             if (room->front->active)
                 room->front->zOffset = 0;
@@ -1950,8 +1950,8 @@ void bros_check_on_map(struct Room *room)
     s32 pixelY;
 
     sub = room->front;
-    pixelX = sub->posX / 0x100;
-    pixelY = (sub->posY - sub->posZ - sub->zOffset) / 0x100;
+    pixelX = TO_PIXELS(sub->posX);
+    pixelY = TO_PIXELS(sub->posY - sub->posZ - sub->zOffset);
     if (pixelX < 0 || pixelY < 0 || pixelX >= room->mapWidth || pixelY >= room->mapHeight)
     {
         room->front->u.bro.offMap = 1;
@@ -1964,8 +1964,8 @@ void bros_check_on_map(struct Room *room)
     if (room->together)
     {
         sub = room->back;
-        pixelX = sub->posX / 0x100;
-        pixelY = (sub->posY - sub->posZ - room->front->zOffset) / 0x100;
+        pixelX = TO_PIXELS(sub->posX);
+        pixelY = TO_PIXELS(sub->posY - sub->posZ - room->front->zOffset);
         if (pixelX < 0 || pixelY < 0 || pixelX >= room->mapWidth || pixelY >= room->mapHeight)
         {
             room->back->u.bro.offMap = 1;

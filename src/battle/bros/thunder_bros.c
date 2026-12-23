@@ -106,11 +106,11 @@ void thunder_bros_spark(struct Actor *self)
         spawned->flags.ownDepth = 1;
         spawned->sprite->depth = luigi->sprite->depth - 3;
         spawned->flags.noShadow = 1;
-        spawned->posX += 0x1200;
-        spawned->posZ += 0xE00;
+        spawned->posX += PIXELS(18);
+        spawned->posZ += PIXELS(14);
         spawned = actor_spawn_child(spawned, 0, NULL);
         sprite_set_action(spawned, 0, 0x20B9, 0);
-        spawned->posZ += 0x1000;
+        spawned->posZ += PIXELS(16);
         spawned->sprite->flags.mode = ANIM_LOOP;
         spawned->flags.ownDepth = 1;
         spawned->sprite->depth = luigi->sprite->depth + 2;
@@ -263,7 +263,7 @@ void thunder_bros_jump_on_mario(struct Actor *self)
                 actor_load_touch_box(mario, 0);
                 height = mario->boxMaxZ;
             }
-            height += mario->baseZ / 0x100;
+            height += TO_PIXELS(mario->baseZ);
             height = height + DIV(0x400, (height * height) / 64 + 0x20);
             luigi->arcHeight = height;
             path_set_jump_speed(luigi, 0x400);
@@ -363,7 +363,7 @@ void thunder_bros_mario_bounce(struct Actor *self)
             THUNDER_PLAY_ONCE(luigi, 3);
             HERO_PLAY_LOOP(mario, 0, SPRITE_MARIO_THUNDER);
         }
-        mario->sprite->scaleY = DIV(luigi->posZ, mario->posZ / 0x100 + mario->ofsZ);
+        mario->sprite->scaleY = DIV(luigi->posZ, TO_PIXELS(mario->posZ) + mario->ofsZ);
     }
 
     if (luigi->flags.arrived)
@@ -422,7 +422,7 @@ void thunder_bros_weak_hop(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(luigi) - 0x18, AIM_Y(luigi), 0, -1);
-            SET_JUMP_ARC(luigi, luigi->baseZ / 0x100 + 0xC, 0x400);
+            SET_JUMP_ARC(luigi, TO_PIXELS(luigi->baseZ) + 0xC, 0x400);
         }
         luigi->motionStart = 0x2E8; /* 0x4000 / 22 */
         self->state = thunder_bros_weak_return;
@@ -619,7 +619,7 @@ void thunder_bros_strike_fall(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(luigi) - 0x28, AIM_Y(luigi), 0, -1);
-            SET_JUMP_ARC(luigi, luigi->baseZ / 0x100 + 2, 0x600);
+            SET_JUMP_ARC(luigi, TO_PIXELS(luigi->baseZ) + 2, 0x600);
         }
         self->state = thunder_bros_strike_return;
     }
@@ -820,9 +820,9 @@ void thunder_adv_launch(struct Actor *self)
         THUNDER_PLAY_LOOP(luigi, 0xD);
         if (ACTOR_ACTIVE(luigi))
         {
-            x = target->baseX / 0x100;
+            x = TO_PIXELS(target->baseX);
             x += target->ofsX;
-            y = target->baseY / 0x100;
+            y = TO_PIXELS(target->baseY);
             y += target->ofsY;
             path_set_end(luigi, x, y, 0, -1);
             path_set_speed(luigi, 0x300);
@@ -986,7 +986,7 @@ void thunder_adv_enemy_tossed(struct Actor *self)
     {
         part = self->part;
         path_set_end(self, HOME_PX(part), -1);
-        SET_JUMP_ARC(self, self->part->homeZ / 0x100 + 0x30, 0x600);
+        SET_JUMP_ARC(self, TO_PIXELS(self->part->homeZ) + 0x30, 0x600);
     }
     self->state = thunder_adv_tossed_land;
 }
@@ -1111,7 +1111,7 @@ void thunder_adv_enemy_blasted(struct Actor *self)
     {
         part = self->part;
         path_set_end(self, HOME_PX(part), -1);
-        SET_JUMP_ARC(self, self->part->homeZ / 0x100 + 0x40, 0x580);
+        SET_JUMP_ARC(self, TO_PIXELS(self->part->homeZ) + 0x40, 0x580);
     }
     self->state = thunder_adv_blasted_land;
 }

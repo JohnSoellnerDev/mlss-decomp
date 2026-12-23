@@ -563,9 +563,9 @@ void slot_read_pos(void *unused0, s16 idx, s16 *outX, s16 *outY, s16 *outZ)
 {
     struct Actor *obj = slot_actor(idx);
 
-    *outX = obj->posX / 0x100;
-    *outY = obj->posY / 0x100;
-    *outZ = obj->posZ / 0x100;
+    *outX = TO_PIXELS(obj->posX);
+    *outY = TO_PIXELS(obj->posY);
+    *outZ = TO_PIXELS(obj->posZ);
 }
 
 /* Puts a slot at an offset from its base, in pixels. */
@@ -624,8 +624,8 @@ void slot_screen_pos(void *unused0, s16 idx, s32 *outX, s32 *outY, s32 *outZ)
         outY = &y;
     if (outZ == NULL)
         outZ = &z;
-    *outX = slot->baseX / 0x100;
-    *outY = slot->baseY / 0x100;
-    *outZ = slot->baseZ / 0x100;
+    *outX = TO_PIXELS(slot->baseX);
+    *outY = TO_PIXELS(slot->baseY);
+    *outZ = TO_PIXELS(slot->baseZ);
     battle_map_world_to_screen(gWorld->battleMap, outX, outY, outZ, 0);
 }

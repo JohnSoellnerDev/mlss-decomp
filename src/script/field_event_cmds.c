@@ -329,13 +329,13 @@ s8 cmd_set_var_object_property(struct ScriptTask *script, struct ScriptThread *t
     switch (cmd->property)
     {
     case OBJECT_PROP_X:
-        value = obj->posX / 0x100;
+        value = TO_PIXELS(obj->posX);
         break;
     case OBJECT_PROP_Y:
-        value = obj->posY / 0x100;
+        value = TO_PIXELS(obj->posY);
         break;
     case OBJECT_PROP_HEIGHT:
-        value = (obj->posZ + obj->zOffset) / 0x100;
+        value = TO_PIXELS(obj->posZ + obj->zOffset);
         break;
     case OBJECT_PROP_FACING:
         value = obj->dir;

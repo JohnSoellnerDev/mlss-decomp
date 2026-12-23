@@ -200,9 +200,9 @@ struct StacheScores *stache_scores_init(struct StacheScores *scores, struct Mini
         mini_obj_list_append(list, scores->digits[SCORE_BEST][i]);
         mini_obj_create_sprite(scores->digits[SCORE_BEST][i], 4, SPRITE_STACHE_GAME, 0,
                                STACHE_ANIM_SCORE_DIGIT, 3);
-        scores->digits[SCORE_NOW][i]->pos.x = 0x4000 + i * DIGIT_WIDTH;
+        scores->digits[SCORE_NOW][i]->pos.x = CELLS(4) + i * DIGIT_WIDTH;
         scores->digits[SCORE_NOW][i]->pos.y = SCORES_Y;
-        scores->digits[SCORE_BEST][i]->pos.x = 0x9000 + i * DIGIT_WIDTH;
+        scores->digits[SCORE_BEST][i]->pos.x = CELLS(9) + i * DIGIT_WIDTH;
         scores->digits[SCORE_BEST][i]->pos.y = SCORES_Y;
     }
     scores->counters[SCORE_BEST].value = best;
@@ -626,7 +626,7 @@ static inline struct StacheStar *star_init(struct StacheStar *star, u32 kind)
     mini_obj_create_sprite(&star->base, 4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_STAR + kind, 2);
     star->radius = gStacheStarRadii[star->kind] << 8;
     star->base.pos.x = rand_scaled(0x58, 0x98) << 8;
-    star->base.pos.y = -0x800;
+    star->base.pos.y = -PIXELS(8);
     star->base.pos.z = 0;
     star->speedX = rand_scaled(-0x100, 0x100);
     star->speedY = 0;
@@ -721,9 +721,9 @@ void stache_bar_place(struct StacheBar *bar)
     bar->x2 = bar->base.pos.x + dx;
     bar->y2 = bar->base.pos.y + dy;
     bar->left->base.pos.x = bar->left->x;
-    bar->left->base.pos.y = bar->left->y + 0x2000;
+    bar->left->base.pos.y = bar->left->y + CELLS(2);
     bar->right->base.pos.x = bar->right->x;
-    bar->right->base.pos.y = bar->right->y + 0x2000;
+    bar->right->base.pos.y = bar->right->y + CELLS(2);
 }
 
 /* Makes a mouth at (x, y); the one at the right border is mirrored. It starts closed and moves by yStep a
@@ -1050,7 +1050,7 @@ static inline struct StacheClock *clock_init(struct StacheClock *clock, struct M
         mini_obj_list_append(list, clock->digits[i]);
         mini_obj_create_sprite(clock->digits[i], 4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_CLOCK_DIGIT, 3);
         digit = clock->digits[i];
-        digit->pos.x = 0x7000 + i * DIGIT_WIDTH;
+        digit->pos.x = CELLS(7) + i * DIGIT_WIDTH;
         digit->pos.y = CLOCK_Y;
     }
     stache_clock_wind_up(clock);
@@ -1149,7 +1149,7 @@ struct StacheGame *stache_game_init(struct StacheGame *game, u8 prio, const u8 *
                                           STACHE_OBJ_CLOCK_STOP)));
     mini_obj_create_sprite(game->clockStopLabel, 4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_CLOCK_STOP, 2);
     game->clockStopLabel->depth = 0x100;
-    game->clockStopLabel->pos.x = 0x7800;
+    game->clockStopLabel->pos.x = PIXELS(120);
     game->clockStopLabel->pos.y = CLOCK_Y;
     game->clockStopLabel->sprite->flags.hold = 1;
     mini_obj_list_place_sprites(game->objs, 0, 0);
@@ -1701,7 +1701,7 @@ struct StacheStar *stache_star_init(struct StacheStar *star, u32 kind)
     mini_obj_create_sprite(&star->base, 4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_STAR + kind, 2);
     star->radius = gStacheStarRadii[star->kind] << 8;
     star->base.pos.x = rand_scaled(0x58, 0x98) << 8;
-    star->base.pos.y = -0x800;
+    star->base.pos.y = -PIXELS(8);
     star->base.pos.z = 0;
     star->speedX = rand_scaled(-0x100, 0x100);
     star->speedY = 0;
@@ -1752,7 +1752,7 @@ void stache_bar_destroy(struct MiniObj *obj, u32 flags)
 void stache_bar_end_place(struct StacheBarEnd *end)
 {
     end->base.pos.x = end->x;
-    end->base.pos.y = end->y + 0x2000;
+    end->base.pos.y = end->y + CELLS(2);
 }
 
 /* Moves a bar end by its speed; at BAR_TOP and BAR_BOTTOM it bounces off at half the speed. */

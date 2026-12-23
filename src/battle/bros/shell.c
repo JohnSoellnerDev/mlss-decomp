@@ -72,9 +72,9 @@ u32 shell_start_bouncing(struct Actor *self)
     self->vx = 0x200;
     self->vy = SHELL_TO_MARIO;
     if (target->part->id == PART_ID_MARIO)
-        target->dh = 0x300;
+        target->dh = PIXELS(3);
     else
-        target->dh = 0x300;
+        target->dh = PIXELS(3);
     self->savedState = NULL;
     self->state = shell_wait;
     self->motionSpeed = 0x100;
@@ -101,9 +101,9 @@ void shell_kick_at_enemy(struct Actor *self)
     }
     self->target = partner;
     if (partner != NULL)
-        path_set_end(self, partner->baseX / 0x100, partner->baseY / 0x100, 0, -1);
+        path_set_end(self, TO_PIXELS(partner->baseX), TO_PIXELS(partner->baseY), 0, -1);
     else
-        path_set_end(self, self->baseX / 0x100 + 100, self->baseY / 0x100, 0, -1);
+        path_set_end(self, TO_PIXELS(self->baseX) + 100, TO_PIXELS(self->baseY), 0, -1);
     SHELL_SET_OFF(self)
     sprite_set_action(self, 0xA, 0, 0);
     self->sprite->oam.flipX = 0;
@@ -151,9 +151,9 @@ void shell_fly_to_enemy(struct Actor *self)
     target = (self->vy == SHELL_TO_MARIO) ? mario : luigi;
     self->target = target;
     if (target != NULL)
-        path_set_end(self, target->baseX / 0x100, target->baseY / 0x100, 0, -1);
+        path_set_end(self, TO_PIXELS(target->baseX), TO_PIXELS(target->baseY), 0, -1);
     else
-        path_set_end(self, self->baseX / 0x100 - 0x64, self->baseY / 0x100, 0, -1);
+        path_set_end(self, TO_PIXELS(self->baseX) - 0x64, TO_PIXELS(self->baseY), 0, -1);
     SHELL_SET_OFF(self)
     self->sprite->oam.flipX = 1;
     self->vz = SHELL_DUST_FRAMES;

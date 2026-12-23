@@ -87,8 +87,8 @@ void koopaling_fireball_charging(struct Actor *obj)
     if (obj->work.wand.effectTimer > 12)
     {
         obj->work.wand.effectTimer = 0;
-        effect_spawn_at(0x2622, obj->posX / 0x100 + obj->targetX, obj->posY / 0x100 + obj->targetY,
-                        obj->posZ / 0x100 + obj->targetZ, obj);
+        effect_spawn_at(0x2622, TO_PIXELS(obj->posX) + obj->targetX, TO_PIXELS(obj->posY) + obj->targetY,
+                        TO_PIXELS(obj->posZ) + obj->targetZ, obj);
     }
     if (obj->flags.arrived)
     {
@@ -105,8 +105,8 @@ void koopaling_fireball_shoot(struct Actor *obj)
     {
         struct Actor *shot;
 
-        effect_spawn_at(0x263A, obj->posX / 0x100 + obj->targetX, obj->posY / 0x100 + obj->targetY,
-                        obj->posZ / 0x100 + obj->targetZ, obj);
+        effect_spawn_at(0x263A, TO_PIXELS(obj->posX) + obj->targetX, TO_PIXELS(obj->posY) + obj->targetY,
+                        TO_PIXELS(obj->posZ) + obj->targetZ, obj);
         shot = actor_spawn_child(obj, 0x4040, NULL);
         shot->posX += obj->targetX << 8;
         shot->posY += obj->targetY << 8;
@@ -130,7 +130,7 @@ void wand_fireball_start(struct Actor *obj)
     {
         s32 height = obj->work.wand.height;
 
-        path_set_end(obj, partner->baseX / 0x100, partner->baseY / 0x100, height, -1);
+        path_set_end(obj, TO_PIXELS(partner->baseX), TO_PIXELS(partner->baseY), height, -1);
         obj->arcHeight = obj->work.wand.arcHeight;
         path_set_jump_speed(obj, obj->work.wand.speed << 8);
     }
@@ -219,7 +219,7 @@ void wand_fireball_turn_back(struct Actor *obj)
     {
         u16 height;
 
-        path_set_end(obj, partner->baseX / 0x100, partner->baseY / 0x100, 0x10, -1);
+        path_set_end(obj, TO_PIXELS(partner->baseX), TO_PIXELS(partner->baseY), 0x10, -1);
         height = 0x10;
         obj->arcHeight = height;
         path_set_jump_speed(obj, 0x600);

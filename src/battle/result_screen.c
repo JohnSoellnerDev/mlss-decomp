@@ -61,9 +61,9 @@ void result_bros_walk_up(struct TaskNode *owner)
         bro = gWorld->heroes[i];
         if (bro != NULL && bro->body.mode.side == SIDE_HERO)
         {
-            bro->body.posX += -0x300;
-            if (bro->body.posX < (battle_map_camera_x(gWorld->battleMap) << 8) + 0x2000)
-                bro->homeX = bro->body.posX = (battle_map_camera_x(gWorld->battleMap) << 8) + 0x2000;
+            bro->body.posX += -PIXELS(3);
+            if (bro->body.posX < (battle_map_camera_x(gWorld->battleMap) << 8) + PIXELS(32))
+                bro->homeX = bro->body.posX = (battle_map_camera_x(gWorld->battleMap) << 8) + PIXELS(32);
             else
                 walking = 1;
         }

@@ -28,9 +28,9 @@ void gold_beanie_flee_run(struct Actor *obj)
     else
     {
         struct ActorPart *part = obj->part;
-        s32 screenX = part->homeX / 0x100;
-        s32 screenY = part->homeY / 0x100;
-        s32 screenH = part->homeZ / 0x100;
+        s32 screenX = TO_PIXELS(part->homeX);
+        s32 screenY = TO_PIXELS(part->homeY);
+        s32 screenH = TO_PIXELS(part->homeZ);
 
         world_to_screen(&screenX, &screenY, &screenH, 0);
         dist = 0x110 - screenX;
@@ -42,9 +42,9 @@ void gold_beanie_flee_run(struct Actor *obj)
 void gold_beanie_flee_part_way(struct Actor *obj)
 {
     struct ActorPart *part = obj->part;
-    s32 screenX = part->homeX / 0x100;
-    s32 screenY = part->homeY / 0x100;
-    s32 screenH = part->homeZ / 0x100;
+    s32 screenX = TO_PIXELS(part->homeX);
+    s32 screenY = TO_PIXELS(part->homeY);
+    s32 screenH = TO_PIXELS(part->homeZ);
 
     world_to_screen(&screenX, &screenY, &screenH, 0);
     MOVE_TO(obj, obj->part->homeX + RANDOM(0xf0 - screenX) * 0x100, obj->part->homeY, obj->part->homeZ,
@@ -59,9 +59,9 @@ void gold_beanie_flee_on(struct Actor *obj)
     if (--obj->timer < 0)
     {
         struct ActorPart *part = obj->part;
-        s32 screenX = part->homeX / 0x100;
-        s32 screenY = part->homeY / 0x100;
-        s32 screenH = part->homeZ / 0x100;
+        s32 screenX = TO_PIXELS(part->homeX);
+        s32 screenY = TO_PIXELS(part->homeY);
+        s32 screenH = TO_PIXELS(part->homeZ);
 
         world_to_screen(&screenX, &screenY, &screenH, 0);
         dist = 0x110 - screenX;

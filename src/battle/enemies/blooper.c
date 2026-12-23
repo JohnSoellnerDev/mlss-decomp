@@ -61,7 +61,7 @@ void blooper_dive_sink_2(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        MOVE_TO(obj, obj->baseX, obj->baseY, obj->baseZ - 0x3000, 0x280);
+        MOVE_TO(obj, obj->baseX, obj->baseY, obj->baseZ - PIXELS(48), 0x280);
         sprite_set_action(obj, 5, 0, 0);
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = blooper_dive_touch;
@@ -105,9 +105,9 @@ void blooper_dive_drop(struct Actor *obj)
         obj->targetX = obj->baseX;
         obj->targetY = obj->baseY;
         if (obj->timer == 0)
-            obj->targetZ = obj->baseZ - 0x5000;
+            obj->targetZ = obj->baseZ - PIXELS(80);
         else
-            obj->targetZ = obj->baseZ - 0x6000;
+            obj->targetZ = obj->baseZ - PIXELS(96);
         START_MOVE(obj, 0x280);
         sprite_set_action(obj, 5, 0, 0);
         obj->state = blooper_dive_return;
@@ -160,7 +160,7 @@ void blooper_dive_sink_1(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        MOVE_TO(obj, obj->baseX, obj->baseY, obj->baseZ - 0x3000, 0x280);
+        MOVE_TO(obj, obj->baseX, obj->baseY, obj->baseZ - PIXELS(48), 0x280);
         sprite_set_action(obj, 5, 0, 0);
         obj->state = blooper_dive_wind_up_2;
     }
@@ -170,9 +170,9 @@ void blooper_dive_sink_1(struct Actor *obj)
  * the field is kept in work.place. */
 s32 blooper_dive(struct Actor *obj)
 {
-    obj->work.place.x = obj->baseX / 0x100;
-    obj->work.place.y = obj->baseY / 0x100;
-    obj->work.place.z = obj->baseZ / 0x100;
+    obj->work.place.x = TO_PIXELS(obj->baseX);
+    obj->work.place.y = TO_PIXELS(obj->baseY);
+    obj->work.place.z = TO_PIXELS(obj->baseZ);
     obj->state = blooper_dive_start;
     return 1;
 }

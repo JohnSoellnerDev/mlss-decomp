@@ -307,7 +307,7 @@ void hero_drop_from_hole(struct Actor *obj)
         obj->baseZ = obj->posZ = (battle_map_camera_y(gWorld->battleMap) << 8) + obj->part->homeY;
         if (obj->part->hp != 0)
         {
-            path_set_end(obj, obj->baseX / 0x100, obj->baseY / 0x100, 0, -1);
+            path_set_end(obj, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), 0, -1);
             path_set_accel(obj, 0, 0x66);
         }
         obj->state = hero_land_from_hole;
@@ -499,8 +499,8 @@ void cackletta_thunder_other_hero(struct Actor *obj)
 
 void thunder_second_start(struct Actor *obj)
 {
-    obj->posY += 0x100;
-    obj->posZ = 0x2600;
+    obj->posY += ONE_PIXEL;
+    obj->posZ = PIXELS(38);
     if (obj->part->hp != 0)
     {
         obj->motionStart = UDIV(PROGRESS_FULL, 24);
@@ -584,8 +584,8 @@ void thunder_second_appear(struct Actor *obj)
 
 void thunder_first_appear(struct Actor *obj)
 {
-    obj->posY += 0x100;
-    obj->posZ = 0x2600;
+    obj->posY += ONE_PIXEL;
+    obj->posZ = PIXELS(38);
     PLAY_SET_ONCE(obj, 1, 0x40C2);
     play_sound(SE_THUNDER_HOLE, -1);
     obj->state = thunder_first_strike;
@@ -598,7 +598,7 @@ void thunder_second_strike(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY_SET_ONCE(obj, 2, 0x40C2);
-        effect_spawn_at(EFFECT_THUNDER, partner->posX / 0x100, partner->posY / 0x100, 0, partner);
+        effect_spawn_at(EFFECT_THUNDER, TO_PIXELS(partner->posX), TO_PIXELS(partner->posY), 0, partner);
         obj->state = thunder_second_burn;
     }
 }
@@ -610,7 +610,7 @@ void thunder_first_strike(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY_SET_ONCE(obj, 2, ART_HERO_STRIKE);
-        effect_spawn_at(EFFECT_THUNDER, partner->posX / 0x100, partner->posY / 0x100, 0, partner);
+        effect_spawn_at(EFFECT_THUNDER, TO_PIXELS(partner->posX), TO_PIXELS(partner->posY), 0, partner);
         obj->state = thunder_first_burn;
     }
 }
@@ -700,7 +700,7 @@ void thunder_both_strike(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY_SET_ONCE(obj, 2, ART_HERO_STRIKE);
-        effect_spawn_at(EFFECT_THUNDER, partner->posX / 0x100, partner->posY / 0x100, 0, partner);
+        effect_spawn_at(EFFECT_THUNDER, TO_PIXELS(partner->posX), TO_PIXELS(partner->posY), 0, partner);
         if (partner->baseZ == 0 && (partner->mode.side == SIDE_HERO && partner->mode.hold == 0))
             enemy_attack_hit(obj, partner, 0xFF);
         obj->state = thunder_both_burn;
@@ -718,8 +718,8 @@ void thunder_both_burn(struct Actor *obj)
 
 void thunder_both_start(struct Actor *obj)
 {
-    obj->posY += 0x100;
-    obj->posZ = 0x2600;
+    obj->posY += ONE_PIXEL;
+    obj->posZ = PIXELS(38);
     if (obj->part->hp != 0)
     {
         obj->motionStart = UDIV(0x4000, 0x28);
@@ -881,10 +881,10 @@ void cackletta_bats_send(struct Actor *obj)
 
 void bat_mario_start(struct Actor *obj)
 {
-    obj->posX = battle_map_camera_x(gWorld->battleMap) * 0x100 + 0x10000;
+    obj->posX = battle_map_camera_x(gWorld->battleMap) * 0x100 + PIXELS(256);
     obj->baseX = obj->posX;
-    obj->posZ = 0x7800;
-    obj->baseZ = 0x7800;
+    obj->posZ = PIXELS(120);
+    obj->baseZ = PIXELS(120);
     obj->showFlags.shadow = 1;
     BAT_FLY_TO(obj, gWorld->battleMap, 0xE0, 0x5C, 0x3C, 0x140);
     play_sound(SE_WIND_UP, -1);
@@ -917,10 +917,10 @@ void bat_mario_dive(struct Actor *obj)
 
 void bat_luigi_start(struct Actor *obj)
 {
-    obj->posX = battle_map_camera_x(gWorld->battleMap) * 0x100 + 0x10000;
+    obj->posX = battle_map_camera_x(gWorld->battleMap) * 0x100 + PIXELS(256);
     obj->baseX = obj->posX;
-    obj->posZ = 0x7800;
-    obj->baseZ = 0x7800;
+    obj->posZ = PIXELS(120);
+    obj->baseZ = PIXELS(120);
     BAT_FLY_TO(obj, gWorld->battleMap, 0xD2, 0x7C, 0x3C, 0x140);
     play_sound(SE_WIND_UP, -1);
     play_sound(SE_ENEMY_FLAP, -1);
@@ -934,10 +934,10 @@ void bat_luigi_dive(struct Actor *obj)
 
 void bat_middle_start(struct Actor *obj)
 {
-    obj->posX = battle_map_camera_x(gWorld->battleMap) * 0x100 + 0x10000;
+    obj->posX = battle_map_camera_x(gWorld->battleMap) * 0x100 + PIXELS(256);
     obj->baseX = obj->posX;
-    obj->posZ = 0x7800;
-    obj->baseZ = 0x7800;
+    obj->posZ = PIXELS(120);
+    obj->baseZ = PIXELS(120);
     BAT_FLY_TO(obj, gWorld->battleMap, 0xD9, 0x6C, 0x3C, 0xC0);
     play_sound(SE_WIND_UP, -1);
     play_sound(SE_ENEMY_FLAP, -1);

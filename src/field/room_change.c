@@ -464,11 +464,11 @@ void room_take_exit(struct Room *room)
         case DIR8_UP:
         case DIR8_DOWN:
             posX = room->exitOffsetX;
-            posY = 0xF00;
+            posY = PIXELS(15);
             break;
         case DIR8_RIGHT:
         case DIR8_LEFT:
-            posX = 0x800;
+            posX = PIXELS(8);
             posY = room->exitOffsetY;
             break;
         }
@@ -477,8 +477,8 @@ void room_take_exit(struct Room *room)
     }
     else
     {
-        posX = (exit->cellX << 12) + 0x800 + (exit->pixelX << 8);
-        posY = (exit->cellY << 12) + 0xF00 + (exit->pixelY << 8);
+        posX = (exit->cellX << 12) + PIXELS(8) + (exit->pixelX << 8);
+        posY = (exit->cellY << 12) + PIXELS(15) + (exit->pixelY << 8);
     }
     for (i = 0; i < ACTIONS_ENDED_BY_EXIT; i++)
     {
@@ -490,8 +490,8 @@ void room_take_exit(struct Room *room)
     }
     room_change_room(room, room->exit->room, room->exit->walkIn, room->exit->dir, posX, posY,
                      room->exit->toUpperFloor == 0 ? ENTER_ON_FLOOR : ENTER_ON_UPPER_FLOOR,
-                     room->front->zOffset > 0x1E00 ? 0x1E00 : room->front->zOffset, 0, ENTER_MUSIC_IF_OTHER,
-                     true);
+                     room->front->zOffset > PIXELS(30) ? 0x1E00 : room->front->zOffset, 0,
+                     ENTER_MUSIC_IF_OTHER, true);
     room->exit = NULL;
 }
 

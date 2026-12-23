@@ -64,7 +64,7 @@ static inline bool step_reached_byte(struct Actor *a, s32 x)
 static inline u32 arc_mark_reached(struct Actor *a)
 {
     s32 dist = a->dhStep;
-    s32 total = a->ground;
+    s32 total = a->arcBend;
 
     return step_reached_at(a, DIV(total << 14, dist));
 }
@@ -72,7 +72,7 @@ static inline u32 arc_mark_reached(struct Actor *a)
 static inline bool arc_mark_reached_byte(struct Actor *a)
 {
     s32 dist = a->dhStep;
-    s32 total = a->ground;
+    s32 total = a->arcBend;
 
     return step_covers(a, DIV(total << 14, dist));
 }

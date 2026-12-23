@@ -94,7 +94,7 @@ static inline void food_jump_to(struct Actor *food, struct Actor *eater, struct 
         actor_load_touch_box(eater, 0);
         top = eater->boxMaxZ;
     }
-    top += target->baseZ / 0x100;
+    top += TO_PIXELS(target->baseZ);
     top += DIV(0x640, top * top / 64 + 0x28);
     food->arcHeight = top;
     path_set_jump_speed(food, 0x480);
@@ -306,7 +306,7 @@ void item_take_effect(struct Actor *self)
         {
         case ITEM_KIND_HEAL_HP:
             points = points_restored(target->part->hp, target->part->maxHp, gWorld->usedItem->amount);
-            heal_popup_spawn(points - target->part->hp, target->baseX / 0x100, target->baseY / 0x100,
+            heal_popup_spawn(points - target->part->hp, TO_PIXELS(target->baseX), TO_PIXELS(target->baseY),
                              target->ofsZ, 1);
             target->part->hp = points;
             break;
@@ -321,18 +321,18 @@ void item_take_effect(struct Actor *self)
             break;
         case ITEM_KIND_HEAL_BP:
             points = points_restored(target->part->bp, target->part->maxBp, gWorld->usedItem->amount);
-            heal_popup_spawn(points - target->part->bp, target->baseX / 0x100, target->baseY / 0x100,
+            heal_popup_spawn(points - target->part->bp, TO_PIXELS(target->baseX), TO_PIXELS(target->baseY),
                              target->ofsZ, 1);
             target->part->bp = points;
             break;
         case ITEM_KIND_HEAL_HP_BP:
             points = points_restored(target->part->bp, target->part->maxBp, gWorld->usedItem->amount);
-            heal_popup_spawn(points - target->part->bp, target->baseX / 0x100 - 0xC,
-                             target->baseY / 0x100 - 4, target->ofsZ, 1);
+            heal_popup_spawn(points - target->part->bp, TO_PIXELS(target->baseX) - 0xC,
+                             TO_PIXELS(target->baseY) - 4, target->ofsZ, 1);
             target->part->bp = points;
             points = points_restored(target->part->hp, target->part->maxHp, gWorld->usedItem->amount);
-            heal_popup_spawn(points - target->part->hp, target->baseX / 0x100 + 0xC,
-                             target->baseY / 0x100 + 4, target->ofsZ, 1);
+            heal_popup_spawn(points - target->part->hp, TO_PIXELS(target->baseX) + 0xC,
+                             TO_PIXELS(target->baseY) + 4, target->ofsZ, 1);
             target->part->hp = points;
             break;
         case ITEM_KIND_BATTLE_POW:
@@ -361,7 +361,7 @@ void revive_jump_to_bro(struct Actor *self)
     BRO_PLAY(self, 3, SPRITE_LUIGI_KO);
     self->sprite->flags.mode = ANIM_HOLD_LAST;
     path_set_end(self, BRO_PLACE_X(target == mario), BRO_PLACE_Y(target == mario), 0, 0x100);
-    path_set_jump(self, 0x400, 0x28);
+    path_set_jump(self, PIXELS(4), 0x28);
     play_sound(SE_BRO_JUMP, -1);
     self->state = revive_land;
 }
@@ -410,7 +410,7 @@ void revive_jump_home(struct Actor *self)
         self->posY = (self == mario) ? BRO_PLACE_Y(0) << 8 : BRO_PLACE_Y(1) << 8;
         self->baseY = self->posY;
         path_set_end(self, BRO_PLACE_X(self == mario), BRO_PLACE_Y(self == mario), 0, 0x100);
-        path_set_jump(self, 0x400, 0x28);
+        path_set_jump(self, PIXELS(4), 0x28);
         self->state = revive_jump_home_wait;
     }
 }
@@ -472,7 +472,7 @@ void revive_stand_up(struct Actor *self)
     play_sound(SE_BRO_JUMP, -1);
     ACTOR_PLAY_ONCE(self, 5, -1);
     path_set_end(self, BRO_PLACE_X(self == mario), BRO_PLACE_Y(self == mario), 0, 0x100);
-    path_set_jump(self, 0x300, 0x20);
+    path_set_jump(self, PIXELS(3), 0x20);
     self->state = revive_bro_jump;
 }
 

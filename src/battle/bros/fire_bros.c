@@ -112,7 +112,7 @@ void fire_bros_line_up(struct Actor *self)
                      0, -1);
         path_set_speed(luigi, 0x200);
     }
-    luigi->targetY = PATH_BETWEEN(luigi->baseY / 0x100, target->baseY / 0x100);
+    luigi->targetY = PATH_BETWEEN(TO_PIXELS(luigi->baseY), TO_PIXELS(target->baseY));
     HERO_REST_AND_END(luigi);
     if (ACTOR_ACTIVE(mario))
     {
@@ -120,7 +120,7 @@ void fire_bros_line_up(struct Actor *self)
                      battle_map_camera_y(battle_map()) + 0x64, 0, -1);
         path_set_speed(mario, 0x200);
     }
-    mario->targetY = PATH_BETWEEN(mario->baseY / 0x100, target->baseY / 0x100);
+    mario->targetY = PATH_BETWEEN(TO_PIXELS(mario->baseY), TO_PIXELS(target->baseY));
     HERO_REST(mario);
     self->state = fire_bros_mario_arrive;
 }
@@ -333,10 +333,10 @@ void fire_bros_unloaded_run(struct Actor *self)
     if (luigi->flags.arrived)
     {
         HERO_PLAY_ONCE(mario, 3, SPRITE_MARIO_FIRE);
-        luigi->posX += 0x10E00;
+        luigi->posX += PIXELS(270);
         luigi->baseX = luigi->posX;
         luigi->baseY = luigi->posY = target->posY;
-        mario->child->posX += 0x10E00;
+        mario->child->posX += PIXELS(270);
         mario->child->posY = target->posY;
         if (ACTOR_ACTIVE(luigi))
         {
@@ -391,8 +391,8 @@ void fire_bros_throw(struct Actor *self)
     mario->work.press.shots--;
     child = actor_spawn_child(mario, 0, NULL);
     child->drawDepth = mario->drawDepth + 1;
-    child->posX += 0xE00;
-    child->posZ += 0x1000;
+    child->posX += PIXELS(14);
+    child->posZ += PIXELS(16);
     child->flags.noShadow = 0;
     child->flags.ownDepth = 1;
     child->sprite->depth = mario->sprite->depth - 3;
@@ -489,7 +489,7 @@ void fire_bros_missed_burn(struct Actor *self)
         HERO_PLAY_LOOP(luigi, 1, SPRITE_LUIGI_FIRE);
         if (ACTOR_ACTIVE(luigi))
         {
-            s32 ownY = luigi->posY / 0x100;
+            s32 ownY = TO_PIXELS(luigi->posY);
 
             path_set_end(luigi, battle_map_camera_x(battle_map()) - 0x10,
                          battle_map_camera_y(battle_map()) + ownY, 0, -1);
@@ -510,10 +510,10 @@ void fire_bros_missed_run(struct Actor *self)
     if (luigi->flags.arrived)
     {
         HERO_PLAY_ONCE(mario, 3, SPRITE_MARIO_FIRE);
-        luigi->posX += 0x10E00;
+        luigi->posX += PIXELS(270);
         luigi->baseX = luigi->posX;
         luigi->baseY = luigi->posY = target->posY;
-        mario->child->posX += 0x10E00;
+        mario->child->posX += PIXELS(270);
         mario->child->posY = target->posY;
         if (ACTOR_ACTIVE(luigi))
         {
@@ -696,7 +696,7 @@ void fire_adv_ball_join(struct Actor *self)
     if (self->baseZ + 0x80 < self->posZ)
         return;
     play_sound(0x120, -1);
-    self->posZ -= 0x300;
+    self->posZ -= PIXELS(3);
     /* the ball that is up there is Mario's oldest child, the last one in the chain */
     for (;;)
     {
@@ -786,8 +786,8 @@ void fire_adv_throw(struct Actor *self)
         play_sound(SE_FIRE_BALL, -1);
         mario->work.press.shots--;
         spawned = actor_spawn_child(mario, SPRITE_FLAME, NULL);
-        spawned->posX += 0xE00;
-        spawned->posZ += 0x1000;
+        spawned->posX += PIXELS(14);
+        spawned->posZ += PIXELS(16);
         spawned->flags.noShadow = 0;
         spawned->flags.ownDepth = 1;
         spawned->sprite->depth = mario->sprite->depth - 3;
@@ -1092,9 +1092,9 @@ void fire_adv_jump_to_ball(struct Actor *self)
         mario->sprite->oam.flipX = 0;
         if (ACTOR_ACTIVE(mario))
         {
-            path_set_end(mario, AIM_X(mario->child) - 0x14, AIM_Y(mario->child), mario->child->baseZ / 0x100,
-                         -1);
-            SET_JUMP_ARC(mario, mario->child->baseZ / 0x100 + 2, 0x500);
+            path_set_end(mario, AIM_X(mario->child) - 0x14, AIM_Y(mario->child),
+                         TO_PIXELS(mario->child->baseZ), -1);
+            SET_JUMP_ARC(mario, TO_PIXELS(mario->child->baseZ) + 2, 0x500);
         }
         HERO_PLAY_ONCE(mario, 7, SPRITE_MARIO_FIRE);
         SET_TIMING_RESULT(mario, TIMING_PENDING);
@@ -1201,9 +1201,9 @@ void fire_adv_weak_ball_drop(struct Actor *self)
     target = self->target;
     if (ACTOR_ACTIVE(self))
     {
-        midX = ((target->baseX + self->baseX) / 0x100 + target->ofsX) / 2;
-        path_set_end(self, midX, ((target->baseY + self->baseY) / 0x100 + target->ofsY) / 2, 0, -1);
-        SET_JUMP_ARC(self, self->baseZ / 0x100 + 2, 0x300);
+        midX = (TO_PIXELS(target->baseX + self->baseX) + target->ofsX) / 2;
+        path_set_end(self, midX, (TO_PIXELS(target->baseY + self->baseY) + target->ofsY) / 2, 0, -1);
+        SET_JUMP_ARC(self, TO_PIXELS(self->baseZ) + 2, 0x300);
     }
     self->state = fire_adv_weak_ball_bounce;
 }
@@ -1220,9 +1220,9 @@ void fire_adv_weak_ball_bounce(struct Actor *self)
         {
             s32 clearance;
 
-            path_set_end(self, ((target->baseX + self->baseX) / 0x100 + target->ofsX) / 2,
-                         ((target->baseY + self->baseY) / 0x100 + target->ofsY) / 2, 0, -1);
-            clearance = (0x50 - (target->posZ / 0x100 + target->ofsZ)) / 2;
+            path_set_end(self, (TO_PIXELS(target->baseX + self->baseX) + target->ofsX) / 2,
+                         (TO_PIXELS(target->baseY + self->baseY) + target->ofsY) / 2, 0, -1);
+            clearance = (0x50 - (TO_PIXELS(target->posZ) + target->ofsZ)) / 2;
             JUMP_ON_TOP(self, target, clearance, 0x500);
         }
         self->state = fire_adv_weak_ball_hit;
@@ -1439,7 +1439,8 @@ void fire_adv_ball_reach_mario(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     ax = mario->posX;
-    if (self->posX < ax - 0x800 || (mario->posZ + (mario->ofsZ << 8) < self->posZ && ax + 0x800 < self->posX))
+    if (self->posX < ax - PIXELS(8) ||
+        (mario->posZ + (mario->ofsZ << 8) < self->posZ && ax + PIXELS(8) < self->posX))
     {
         path_step(self);
         return;

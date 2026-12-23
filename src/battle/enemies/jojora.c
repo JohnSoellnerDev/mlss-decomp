@@ -27,12 +27,12 @@ void jojora_breath_walk(struct Actor *obj)
 
     sprite_set_action(obj, 8, 0, 0);
     if (mario->mode.side != SIDE_HERO)
-        y = luigi->baseY / 0x100;
+        y = TO_PIXELS(luigi->baseY);
     else if (luigi->mode.side != SIDE_HERO)
-        y = mario->baseY / 0x100;
+        y = TO_PIXELS(mario->baseY);
     else
         y = (mario->baseY + luigi->baseY) / 0x200;
-    path_set_end(obj, obj->target->baseX / 0x100 + 0x38, y, 0, 0x100);
+    path_set_end(obj, TO_PIXELS(obj->target->baseX) + 0x38, y, 0, 0x100);
     path_set_speed(obj, 0x180);
     play_sound(0x99, -1);
     obj->state = jojora_breath_inhale;
@@ -144,7 +144,7 @@ void ice_block_grow(struct Actor *obj)
     obj->part->body.mode.hold = 0;
     sprite_set_action(&obj->part->body, 5, 0, 0);
     obj->part->body.mode.hold = 1;
-    obj->part->body.posZ = obj->posZ += 0x200;
+    obj->part->body.posZ = obj->posZ += PIXELS(2);
     obj->state = ice_block_land;
 }
 

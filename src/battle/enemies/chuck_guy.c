@@ -35,7 +35,7 @@ void chuck_guy_hop_down(struct Actor *obj)
         obj->posZ = 0;
     }
     sprite_set_action(obj, 3, 0, 0);
-    MOVE_TO(obj, obj->target->part->homeX + 0x4000, obj->target->part->homeY, obj->posZ, 0x199);
+    MOVE_TO(obj, obj->target->part->homeX + PIXELS(64), obj->target->part->homeY, obj->posZ, 0x199);
     obj->timer = 0;
     obj->state = chuck_guy_arrive;
     if (obj->work.charge.variant == 0)
@@ -52,10 +52,10 @@ void chuck_guy_ram_run(struct Actor *obj)
         obj->timer = 0;
     }
     obj->posX -= obj->work.charge.speed;
-    if (obj->posX / 0x100 <= -0x30)
+    if (TO_PIXELS(obj->posX) <= -0x30)
     {
         contact_list_remove(obj);
-        obj->posX = 0x10000;
+        obj->posX = PIXELS(256);
         obj->posY = obj->part->homeY;
         obj->state = chuck_guy_ram_return;
     }
@@ -145,7 +145,7 @@ void chuck_guy_attack_start(struct Actor *obj)
     if (is_unpacking() == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
-        obj->targetZ = 0x300;
+        obj->targetZ = PIXELS(3);
         obj->state = chuck_guy_hop_down;
     }
 }
@@ -194,7 +194,7 @@ void chuck_guy_stab_run(struct Actor *obj)
     s32 stopX;
 
     obj->posX -= obj->work.charge.speed;
-    stopX = obj->target->part->homeX + 0x1600;
+    stopX = obj->target->part->homeX + PIXELS(22);
     if (stopX >= obj->posX)
     {
         obj->posX = stopX;

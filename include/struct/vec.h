@@ -2,6 +2,7 @@
 #define GUARD_STRUCT_VEC_H
 
 #include "global.h"
+#include "struct/map_units.h"
 
 /* A position, offset or speed: 24.8 fixed point unless noted otherwise */
 struct Vec2

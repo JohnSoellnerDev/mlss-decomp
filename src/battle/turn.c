@@ -344,14 +344,16 @@ void turn_regen_apply(struct TaskNode *owner)
     switch (kind)
     {
     case 1:
-        heal_popup_spawn(owner->x, body->baseX / 0x100, body->baseY / 0x100, part_height(bro), kind);
+        heal_popup_spawn(owner->x, TO_PIXELS(body->baseX), TO_PIXELS(body->baseY), part_height(bro), kind);
         break;
     case 2:
-        heal_popup_spawn(owner->y, body->baseX / 0x100, body->baseY / 0x100, part_height(bro), 1);
+        heal_popup_spawn(owner->y, TO_PIXELS(body->baseX), TO_PIXELS(body->baseY), part_height(bro), 1);
         break;
     case 3:
-        heal_popup_spawn(owner->x, body->baseX / 0x100 + 0xC, body->baseY / 0x100 + 4, part_height(bro), 1);
-        heal_popup_spawn(owner->y, body->baseX / 0x100 - 0xC, body->baseY / 0x100 - 4, part_height(bro), 1);
+        heal_popup_spawn(owner->x, TO_PIXELS(body->baseX) + 0xC, TO_PIXELS(body->baseY) + 4, part_height(bro),
+                         1);
+        heal_popup_spawn(owner->y, TO_PIXELS(body->baseX) - 0xC, TO_PIXELS(body->baseY) - 4, part_height(bro),
+                         1);
         break;
     }
     if (owner->step & 1)
@@ -549,7 +551,7 @@ void ko_pick_up_start(struct TaskNode *owner)
     }
     sprite_set_action(body, 3, images, 0);
     path_set_end(body, dest_x, dest_y, 0, 0x100);
-    path_set_jump(body, 0x400, 0x20);
+    path_set_jump(body, PIXELS(4), 0x20);
     enter_task_state(owner, ko_pick_up_land);
     play_sound(SE_BRO_JUMP, -1);
 }
@@ -595,7 +597,7 @@ void ko_put_down_start(struct TaskNode *owner)
     sprite_other = part_other->sprite;
     part_active->sprite->flags.mode = ANIM_HOLD_LAST;
     sprite_other->flags.mode = ANIM_HOLD_LAST;
-    part_active->posX -= 0x1600;
+    part_active->posX -= PIXELS(22);
     owner->fn = ko_put_down_jump;
 }
 
@@ -611,7 +613,7 @@ void ko_put_down_jump(struct TaskNode *owner)
         sprite_set_action(part_other, 6, 0, 0);
         sprite_set_action(part_active, 1, 0, 0);
         path_set_end(part_other, gWorld->ko.hero ? 0x36 : 0x28, gWorld->ko.hero ? 0x5C : 0x7C, 0, 0x100);
-        path_set_jump(part_other, 0x400, 0x20);
+        path_set_jump(part_other, PIXELS(4), 0x20);
         enter_task_state(owner, ko_put_down_land);
         play_sound(SE_BRO_JUMP, -1);
     }
@@ -762,20 +764,20 @@ void turn_bros_step_forward(struct TaskNode *owner)
         if (i == 1)
         {
             if (gWorld->active == bro)
-                slot_set_target(bro->slot, bro->homeX / 0x100 + 0x12, bro->body.baseY / 0x100, 0, 1);
+                slot_set_target(bro->slot, TO_PIXELS(bro->homeX) + 0x12, TO_PIXELS(bro->body.baseY), 0, 1);
             else
-                slot_set_target(bro->slot, bro->homeX / 0x100 - 0x10, bro->body.baseY / 0x100, 0, 1);
+                slot_set_target(bro->slot, TO_PIXELS(bro->homeX) - 0x10, TO_PIXELS(bro->body.baseY), 0, 1);
         }
         else if (gWorld->heroes[1] != NULL)
         {
             if (gWorld->active == bro)
-                slot_set_target(bro->slot, bro->homeX / 0x100 + 4, bro->body.baseY / 0x100, 0, 1);
+                slot_set_target(bro->slot, TO_PIXELS(bro->homeX) + 4, TO_PIXELS(bro->body.baseY), 0, 1);
             else
-                slot_set_target(bro->slot, bro->homeX / 0x100 - 0x1E, bro->body.baseY / 0x100, 0, 1);
+                slot_set_target(bro->slot, TO_PIXELS(bro->homeX) - 0x1E, TO_PIXELS(bro->body.baseY), 0, 1);
         }
         else
         {
-            slot_set_target(bro->slot, bro->homeX / 0x100 + 0xB, bro->body.baseY / 0x100, 0, 1);
+            slot_set_target(bro->slot, TO_PIXELS(bro->homeX) + 0xB, TO_PIXELS(bro->body.baseY), 0, 1);
         }
         slot_set_move_time(bro->slot, 4);
         slot_start_motion(bro->slot, 0);
@@ -987,8 +989,8 @@ static inline struct ActorPart *first_target(void)
             target = enemy;
             break;
         }
-        if (target != NULL && enemy->body.baseX / 0x100 + enemy->setup->ofsX >=
-                                  target->body.baseX / 0x100 + target->setup->ofsX)
+        if (target != NULL && TO_PIXELS(enemy->body.baseX) + enemy->setup->ofsX >=
+                                  TO_PIXELS(target->body.baseX) + target->setup->ofsX)
             continue;
         target = enemy;
     }
@@ -1508,9 +1510,9 @@ void target_marks_place(void)
 
     if (target != NULL)
     {
-        m->x = active->body.baseX - 0x400;
+        m->x = active->body.baseX - PIXELS(4);
         m->y = active->body.baseY;
-        m->z = active->homeZ + 0x3000;
+        m->z = active->homeZ + PIXELS(48);
         m->flags.flip = 1;
         m = m->next;
         if (gWorld->targetMode & TARGET_BOTH)
@@ -1542,9 +1544,9 @@ void target_marks_place(void)
                 }
                 else
                 {
-                    m->x = fig->body.baseX + 0x400;
+                    m->x = fig->body.baseX + PIXELS(4);
                     m->y = fig->body.baseY;
-                    m->z = 0x800;
+                    m->z = PIXELS(8);
                     m->flags.flip = 1;
                 }
                 m = m->next;
@@ -1563,7 +1565,7 @@ void target_marks_place(void)
             figp = &gWorld->slots[SLOT_LUIGI];
         m->x = (*figp)->body.baseX + ((*figp)->setup->ofsX << 8);
         m->y = (*figp)->body.baseY + ((*figp)->setup->ofsY << 8);
-        m->z = (*figp)->body.baseZ + 0x2000;
+        m->z = (*figp)->body.baseZ + PIXELS(32);
         m->flags.flip = 1;
         m = m->next;
     }
@@ -1626,8 +1628,8 @@ void target_marks_show(struct TaskNode *owner)
         {
             sprite = sprite_create(SPRITE_BATTLE_ICONS, gWorld->cursor->sprite->anim, 2, 1);
             sprite_show(sprite);
-            sprite->x = (cand->body.baseX / 0x100) + 0x20;
-            sprite->y = (cand->body.baseY / 0x100) - 4;
+            sprite->x = TO_PIXELS(cand->body.baseX) + 0x20;
+            sprite->y = TO_PIXELS(cand->body.baseY) - 4;
             sprite->frame = gWorld->cursor->sprite->frame;
             sprite->frameTime = gWorld->cursor->sprite->frameTime + 1;
             gWorld->nameSign = sprite;

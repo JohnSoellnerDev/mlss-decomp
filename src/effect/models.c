@@ -243,9 +243,9 @@ void view_model_draw(struct ViewModel *model, u32 *colourCount)
             continue;
         pos[0] = (x1 + x2) / 0x200 - 0x10;
         pos[1] = (y1 + y2) / 0x200 - 0x10;
-        pos[0] += model->x / 0x100;
-        pos[1] += model->y / 0x100;
-        pos[2] = model->z / 0x100;
+        pos[0] += TO_PIXELS(model->x);
+        pos[1] += TO_PIXELS(model->y);
+        pos[2] = TO_PIXELS(model->z);
         world_to_screen(&pos[0], &pos[1], &pos[2], 0);
         if (pos[0] < -0x20 || pos[1] < -0x20 || pos[0] > 0x110 || pos[1] > 0xC0)
             continue;
@@ -425,9 +425,9 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
             continue;
         pos[0] = ((x1 + x2 + 0x100) / 0x200) - 0x10;
         pos[1] = ((y1 + y2 + 0x100) / 0x200) - 0x10;
-        pos[0] += (model->x + 0x80) / 0x100;
-        pos[1] += (model->y + 0x80) / 0x100;
-        pos[2] = (model->z + 0x80) / 0x100;
+        pos[0] += TO_PIXELS(model->x + 0x80);
+        pos[1] += TO_PIXELS(model->y + 0x80);
+        pos[2] = TO_PIXELS(model->z + 0x80);
         world_to_screen(&pos[0], &pos[1], &pos[2], 0);
         if (pos[0] < -0x10 || pos[1] < -0x10 || pos[0] > 0x100 || pos[1] > 0xB0)
             continue;

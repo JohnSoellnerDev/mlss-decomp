@@ -628,7 +628,7 @@ u32 particle_fountain_init(struct SpriteNode *node, s16 *src)
 
     node->x = 0;
     node->z = 0;
-    node->y = -0x400;
+    node->y = -PIXELS(4);
     rnd = mt19937_next();
     riseScale = -((rnd & 0xFF) + 0x300) >> 2;
     node->vy = (src[0] * riseScale) >> 8;
@@ -803,7 +803,7 @@ void fx_particles_step(struct EffectTask *task)
         {
             prev = node;
             gParticleStepFns[kind](node, script, task);
-            depth = node->z + 0x8000;
+            depth = node->z + PIXELS(128);
         }
         else
         {
@@ -1153,9 +1153,9 @@ void light_shape_rotate_z(s32 angle)
 /* Where a point of the light shape is on the screen when the shape's middle is at (x, y, z) */
 static inline void light_point_to_screen(struct Vec3 *screen, const struct Vec3 *point, s32 x, s32 y, s32 z)
 {
-    screen->x = point->x / 0x100 + x;
-    screen->y = point->y / 0x100 + y;
-    screen->z = point->z / 0x100 + z;
+    screen->x = TO_PIXELS(point->x) + x;
+    screen->y = TO_PIXELS(point->y) + y;
+    screen->z = TO_PIXELS(point->z) + z;
     battle_map_world_to_screen(gWorld->battleMap, &screen->x, &screen->y, &screen->z, 0);
 }
 

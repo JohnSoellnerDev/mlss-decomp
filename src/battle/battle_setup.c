@@ -642,8 +642,8 @@ void opening_hit_enemies(struct Actor *obj)
             {
                 target->part->hp -= damage;
             }
-            number_popup(damage, target->baseX / 0x100, target->baseY / 0x100,
-                         target->baseZ / 0x100 + target->ofsZ, 0, 0xB, NULL);
+            number_popup(damage, TO_PIXELS(target->baseX), TO_PIXELS(target->baseY),
+                         TO_PIXELS(target->baseZ) + target->ofsZ, 0, 0xB, NULL);
             effect_spawn_at(0x17B, BASE_PX(target), target);
             hitAction = target->part->setup->mode8;
             if (hitAction != -1)
@@ -736,8 +736,8 @@ void opening_hurt_start(struct TaskNode *task)
     else
         hpLeft = (u16)*hp - damage;
     *hp = hpLeft;
-    number_popup(damage, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 + obj->ofsZ, 1, 0xB,
-                 NULL);
+    number_popup(damage, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ) + obj->ofsZ, 1,
+                 0xB, NULL);
     anim = gHeroPoseSprites[0][1][2];
     if (gWorld->status.luigiLeads)
         anim++;
@@ -748,10 +748,10 @@ void opening_hurt_start(struct TaskNode *task)
     div = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
     homeX = &obj->part->homeX;
     three = 3;
-    hopX = div((*homeX + obj->baseX * three) / 0x100, 4);
-    hopY = DIV((obj->part->homeY + obj->baseY * three) / 0x100, 4);
+    hopX = div(TO_PIXELS(*homeX + obj->baseX * three), 4);
+    hopY = DIV(TO_PIXELS(obj->part->homeY + obj->baseY * three), 4);
     path_set_end(obj, hopX, hopY, 0, 0x100);
-    path_set_jump(obj, 0x700, obj->baseZ / 0x100 + 0x18);
+    path_set_jump(obj, PIXELS(7), TO_PIXELS(obj->baseZ) + 0x18);
     task->timer--;
     task->fn = opening_hurt_fade_in;
 }
@@ -770,10 +770,10 @@ void opening_hurt_hop_home(struct TaskNode *task)
     {
         hopsLeft = task->timer;
         /* (home + position * (n - 1)) / n, in whole pixels */
-        hopX = DIV((obj->part->homeX + obj->baseX * (hopsLeft - 1)) / 0x100, hopsLeft);
-        hopY = DIV((obj->part->homeY + obj->baseY * (hopsLeft - 1)) / 0x100, hopsLeft);
+        hopX = DIV(TO_PIXELS(obj->part->homeX + obj->baseX * (hopsLeft - 1)), hopsLeft);
+        hopY = DIV(TO_PIXELS(obj->part->homeY + obj->baseY * (hopsLeft - 1)), hopsLeft);
         path_set_end(obj, hopX, hopY, 0, 0x100);
-        path_set_jump(obj, 0x700, obj->baseZ / 0x100 + 0x14);
+        path_set_jump(obj, PIXELS(7), TO_PIXELS(obj->baseZ) + 0x14);
         task->timer--;
     }
     else
@@ -856,10 +856,10 @@ void opening_jump_start(struct TaskNode *task)
 
     actor_move_above_enemies(obj);
     head = obj->part;
-    x = head->homeX / 0x100;
-    y = head->homeY / 0x100;
+    x = TO_PIXELS(head->homeX);
+    y = TO_PIXELS(head->homeY);
     path_set_end(obj, x, y, 0, 0x100);
-    path_set_jump(obj, 0x600, obj->baseZ / 0x100 + 0x20);
+    path_set_jump(obj, PIXELS(6), TO_PIXELS(obj->baseZ) + 0x20);
     sprite_set_action(obj, 5, 0, 0);
     obj->sprite->flags.mode = ANIM_HOLD_LAST;
     task->timer = 0x14;

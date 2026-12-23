@@ -100,8 +100,8 @@ void room_entry_screen_pos(struct Room *room, u32 index, s32 *screenX, s32 *scre
 {
     struct FieldObj *entry = room->entries[index];
 
-    *screenX = entry->posX / 0x100 - room->camX;
-    *screenY = (entry->posY - entry->posZ - entry->zOffset) / 0x100 - room->camY;
+    *screenX = TO_PIXELS(entry->posX) - room->camX;
+    *screenY = TO_PIXELS(entry->posY - entry->posZ - entry->zOffset) - room->camY;
 }
 
 void camera_stop_following(struct Room *room)

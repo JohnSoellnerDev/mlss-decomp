@@ -167,7 +167,7 @@ void hammer_deflected(struct Actor *obj)
 
 void hammer_bro_jump_throw_jump(struct Actor *obj)
 {
-    obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x499, 0xFD, NULL);
+    obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, PIXELS(20), 0x499, 0xFD, NULL);
     play_sound(SE_ENEMY_JUMP, -1);
     PLAY_ONCE(obj, 4);
     obj->state = hammer_bro_jump_throw_release;

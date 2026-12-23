@@ -44,8 +44,8 @@ static inline struct Actor *beam_create(struct Actor *obj)
 {
     struct Actor *beam;
 
-    beam = actor_spawn(obj->part, SPRITE_BEAM, obj->posX / 0x100 - 0xA, obj->posY / 0x100,
-                       obj->posZ / 0x100 + 0x18, obj->sprite->oam.flipX, 1);
+    beam = actor_spawn(obj->part, SPRITE_BEAM, TO_PIXELS(obj->posX) - 0xA, TO_PIXELS(obj->posY),
+                       TO_PIXELS(obj->posZ) + 0x18, obj->sprite->oam.flipX, 1);
     BEAM_START(obj, beam);
     draw_node_take_for_actor(beam);
     beam->node->layer = gWorld->affine.affineNext--;
@@ -150,7 +150,7 @@ void fawful_ram_back_off(struct Actor *obj)
     if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
         contact_list_remove(obj);
-        MOVE_TO(obj, obj->baseX + 0x3000, obj->baseY, obj->baseZ, 0x600);
+        MOVE_TO(obj, obj->baseX + PIXELS(48), obj->baseY, obj->baseZ, 0x600);
         PLAY_LOOP(obj, 2);
         obj->state = enemy_go_home_when_there;
     }
@@ -158,7 +158,7 @@ void fawful_ram_back_off(struct Actor *obj)
 
 /* x = a value for each kind of throw */
 #define BY_THROW(obj, x, lowMario, lowLuigi, highMario, highLuigi) \
-    switch ((obj)->ground)                                         \
+    switch ((obj)->throwKind)                                      \
     {                                                              \
     case THROW_LOW_MARIO:                                          \
         x = lowMario;                                              \
@@ -193,7 +193,7 @@ void dragohoho_spit_mario_fire(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        SPIT_AT(obj, 5, dragohoho_spit_mario_end, -12, 50, 0xC52, -0x2000, -0x400, 0x1000, 0x400);
+        SPIT_AT(obj, 5, dragohoho_spit_mario_end, -12, 50, 0xC52, -PIXELS(32), -PIXELS(4), PIXELS(16), 0x400);
         shot->state = dragohoho_shot_land;
     }
 }
@@ -208,7 +208,7 @@ void dragohoho_spit_luigi_fire(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        SPIT_AT(obj, 9, dragohoho_spit_luigi_end, -10, 40, 0xC52, -0x2000, 0x400, 0x1200, 0x400);
+        SPIT_AT(obj, 9, dragohoho_spit_luigi_end, -10, 40, 0xC52, -PIXELS(32), PIXELS(4), PIXELS(18), 0x400);
         shot->state = dragohoho_shot_land;
     }
 }
@@ -327,8 +327,8 @@ void hoohooros_beam_shoot(struct Actor *obj)
 
     if (obj->timer-- <= 0)
     {
-        walker = actor_spawn(obj->part, SPRITE_BEAM, (obj->posX / 0x100) - 0xA, obj->posY / 0x100,
-                             (obj->posZ / 0x100) + 0x18, SPRITE_FLIP(obj->sprite)->x, 1);
+        walker = actor_spawn(obj->part, SPRITE_BEAM, TO_PIXELS(obj->posX) - 0xA, TO_PIXELS(obj->posY),
+                             TO_PIXELS(obj->posZ) + 0x18, SPRITE_FLIP(obj->sprite)->x, 1);
         BEAM_START(obj, walker);
         link = ACTOR_NODE(walker);
         walker->node = draw_node_take();
@@ -382,8 +382,8 @@ void sweep_beam_reach(struct Actor *obj)
         return;
     part = obj->part;
     template = &part->body;
-    spawned = actor_spawn(part, SPRITE_BEAM, part->body.targetX / 0x100, part->body.targetY / 0x100,
-                          part->body.targetZ / 0x100, 0, 1);
+    spawned = actor_spawn(part, SPRITE_BEAM, TO_PIXELS(part->body.targetX), TO_PIXELS(part->body.targetY),
+                          TO_PIXELS(part->body.targetZ), 0, 1);
     PLAY_LOOP(spawned, 1);
     spawned->drawGroup = 0xFF;
     spawned->target = template->target;
@@ -437,7 +437,7 @@ void sweep_beam_wait(struct Actor *obj)
 
 /* The same with one value for both throws at Mario */
 #define BY_THROW_AT(obj, x, lowLuigi, mario, highLuigi) \
-    switch ((obj)->ground)                              \
+    switch ((obj)->throwKind)                           \
     {                                                   \
     case THROW_LOW_LUIGI:                               \
         x = lowLuigi;                                   \
@@ -452,7 +452,7 @@ void sweep_beam_wait(struct Actor *obj)
     }
 
 #define THROW_ACTION(obj, marioAction, luigiAction) \
-    switch ((obj)->ground)                          \
+    switch ((obj)->throwKind)                       \
     {                                               \
     case THROW_LOW_LUIGI:                           \
         sprite_set_action(obj, luigiAction, 0, 0);  \
@@ -495,16 +495,16 @@ void tolstar_throw_release(struct Actor *obj)
         play_sound(SE_ENEMY_ROLL, -1);
         target = obj->target;
         BY_THROW_AT(obj, xOff, nearXOff, 0x35, 0x1B);
-        x = (obj->posX / 0x100) - xOff;
+        x = TO_PIXELS(obj->posX) - xOff;
         BY_THROW_AT(obj, yOff, -5, -9, -5);
-        y = (obj->posY / 0x100) + yOff;
-        part = actor_spawn(obj->part, 0x405D, x, y, obj->posZ / 0x100, 1, 1);
+        y = TO_PIXELS(obj->posY) + yOff;
+        part = actor_spawn(obj->part, 0x405D, x, y, TO_PIXELS(obj->posZ), 1, 1);
         obj->child = part;
         part->drawGroup = 0xFF;
         part->showFlags.shadow = 1;
         pass_work(part, obj);
         part->attack = obj->attack;
-        part->ground = obj->ground;
+        part->throwKind = obj->throwKind;
         part->target = target;
         spike_ball_start(part);
     }
@@ -613,14 +613,14 @@ void tolstar_throw_lean(struct Actor *obj)
 s32 tolstar_throw_high_luigi(struct Actor *obj)
 {
     obj->state = tolstar_throw_turn;
-    obj->ground = THROW_HIGH_LUIGI;
+    obj->throwKind = THROW_HIGH_LUIGI;
     return 1;
 }
 
 s32 tolstar_throw_high_mario(struct Actor *obj)
 {
     obj->state = tolstar_throw_turn;
-    obj->ground = THROW_HIGH_MARIO;
+    obj->throwKind = THROW_HIGH_MARIO;
     return 1;
 }
 
@@ -630,14 +630,14 @@ s32 tolstar_throw_low_luigi(struct Actor *obj)
 
     obj->state = tolstar_throw_turn;
     mode = 1;
-    obj->ground = mode;
+    obj->throwKind = mode;
     return mode;
 }
 
 s32 tolstar_throw_low_mario(struct Actor *obj)
 {
     obj->state = tolstar_throw_turn;
-    obj->ground = THROW_LOW_MARIO;
+    obj->throwKind = THROW_LOW_MARIO;
     return 1;
 }
 
@@ -911,7 +911,7 @@ void fawful_ram_approach(struct Actor *obj)
 {
     struct Actor *target = obj->target;
 
-    MOVE_TO(obj, target->baseX + 0x3000, target->baseY, target->baseZ, 0x200);
+    MOVE_TO(obj, target->baseX + PIXELS(48), target->baseY, target->baseZ, 0x200);
     sprite_set_action(obj, 2, 0, 0);
     play_sound(SE_ENEMY_RUN, -1);
     obj->sprite->flags.mode = ANIM_LOOP;
@@ -959,7 +959,7 @@ void bowser_fire_approach(struct Actor *obj)
     struct Actor *target = obj->target;
 
     play_sound(SE_ENEMY_CHARGE, -1);
-    obj->targetX = target->baseX + 0x4800;
+    obj->targetX = target->baseX + PIXELS(72);
     obj->targetY = target->baseY;
     obj->targetZ = target->baseZ;
     obj->flags.absTarget = 1;

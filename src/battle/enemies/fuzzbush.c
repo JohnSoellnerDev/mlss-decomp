@@ -41,8 +41,8 @@ void fuzzbush_throw_release(struct Actor *obj)
         return;
     sprite_set_action(obj, 8, 0, 0);
     effect_spawn_at(0xCFA, BASE_PX(obj), obj);
-    child = actor_spawn(obj->part, 0x407F, obj->posX / 0x100 - 6, obj->posY / 0x100, obj->posZ / 0x100 + 0xC,
-                        obj->sprite->oam.flipX, one = 1);
+    child = actor_spawn(obj->part, 0x407F, TO_PIXELS(obj->posX) - 6, TO_PIXELS(obj->posY),
+                        TO_PIXELS(obj->posZ) + 0xC, obj->sprite->oam.flipX, one = 1);
     if (obj->child != NULL)
         obj_child_flags(obj, child, 1);
     else
@@ -66,12 +66,12 @@ void fuzzbush_throw_release(struct Actor *obj)
 
         if (part->id < 0)
         {
-            dx = part->homeX + 0x2800 - (child->u.dx << 8);
+            dx = part->homeX + PIXELS(40) - (child->u.dx << 8);
             dy = part->homeY - (child->dy << 8);
         }
         else
         {
-            dx = luigiPart->homeX + 0x2800 - (child->u.dx << 8);
+            dx = luigiPart->homeX + PIXELS(40) - (child->u.dx << 8);
             dy = luigiPart->homeY - (child->dy << 8);
         }
     }
@@ -103,14 +103,14 @@ void burr_fly(struct Actor *obj)
     {
         obj->posZ = 0;
         play_sound(SE_SOFT_LANDING, -1);
-        if (obj->posX / 0x100 < -0x20)
+        if (TO_PIXELS(obj->posX) < -0x20)
         {
             actor_release(obj);
         }
         else
         {
-            obj->u.dx = obj->baseX / 0x100;
-            obj->dy = obj->baseY / 0x100;
+            obj->u.dx = TO_PIXELS(obj->baseX);
+            obj->dy = TO_PIXELS(obj->baseY);
             obj->dh = 0;
             obj->targetZ = 2;
             frames = SQRT(0x400000) / 0x299;
@@ -194,7 +194,7 @@ void fuzzbush_throw_walk(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        MOVE_TO(obj, 0x7800, 0x6800, obj->baseZ, 0x180);
+        MOVE_TO(obj, PIXELS(120), PIXELS(104), obj->baseZ, 0x180);
         sprite_set_action(obj, 3, 0, 0);
         obj->state = fuzzbush_throw_arrive;
     }

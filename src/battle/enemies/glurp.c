@@ -32,12 +32,12 @@ void glurp_attack_approach(struct Actor *obj)
         switch (obj->work.pick.variant)
         {
         case 0:
-            obj->targetX = (ownerPart = obj->target->part)->homeX + 0x1800;
+            obj->targetX = (ownerPart = obj->target->part)->homeX + PIXELS(24);
             obj->targetY = ownerPart->homeY - 2;
             obj->targetZ = ownerPart->homeZ;
             break;
         case 1:
-            obj->targetX = (ownerPart = obj->target->part)->homeX + 0x4000;
+            obj->targetX = (ownerPart = obj->target->part)->homeX + PIXELS(64);
             obj->targetY = ownerPart->homeY - 2;
             obj->targetZ = ownerPart->homeZ;
             break;
@@ -75,8 +75,8 @@ void glurp_spit_shoot(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0xB, 0, 0);
-        shot = actor_spawn(obj->part, 0x410E, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100,
-                           obj->baseZ / 0x100 + 8, obj->sprite->oam.flipX, 1);
+        shot = actor_spawn(obj->part, 0x410E, TO_PIXELS(obj->baseX) - 0x10, TO_PIXELS(obj->baseY),
+                           TO_PIXELS(obj->baseZ) + 8, obj->sprite->oam.flipX, 1);
         obj->child = shot;
         shot->flags.noShadow = 1;
         pass_hit_flags(shot, obj);
@@ -201,7 +201,7 @@ s32 glurp_strike(struct Actor *obj)
 void glurp_spittle_fly(struct Actor *obj)
 {
     obj->posX -= 0x166;
-    if (obj->posX / 0x100 <= -0x20)
+    if (TO_PIXELS(obj->posX) <= -0x20)
         actor_release(obj);
 }
 

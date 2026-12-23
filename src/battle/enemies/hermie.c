@@ -146,8 +146,8 @@ void hermie_shot_aim(struct Actor *obj)
         obj->targetX = luigi->part->homeX - obj->baseX;
         obj->targetY = luigi->part->homeY - obj->baseY;
     }
-    obj->u.dx = obj->baseX / 0x100;
-    obj->dy = obj->baseY / 0x100;
+    obj->u.dx = TO_PIXELS(obj->baseX);
+    obj->dy = TO_PIXELS(obj->baseY);
     obj->targetZ = obj->baseZ;
     obj->work.bob.phase = 0;
     obj->state = hermie_shot_fly;
@@ -168,7 +168,7 @@ void hermie_shot_fly(struct Actor *obj)
         obj->dh++;
         sprite_set_action(obj, 0, 0, 0);
     }
-    if (obj->posX / 0x100 <= -0x20)
+    if (TO_PIXELS(obj->posX) <= -0x20)
         actor_release(obj);
 }
 
@@ -216,7 +216,7 @@ s32 hermie_claw_hit_by_jump(struct Actor *obj, struct Actor *other, s32 kind)
     else
         part = gWorld->slots[1];
     claw = &part->body;
-    bro_attack_hit(other, claw, claw->posX / 0x100, claw->posZ / 0x100, HIT_BY(other) | HIT_COUNTER);
+    bro_attack_hit(other, claw, TO_PIXELS(claw->posX), TO_PIXELS(claw->posZ), HIT_BY(other) | HIT_COUNTER);
     return 0;
 }
 

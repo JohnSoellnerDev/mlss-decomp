@@ -27,7 +27,7 @@ void sand_fish_approach(struct Actor *obj)
     {
         struct Actor *target = obj->target;
 
-        MOVE_TO(obj, target->part->homeX + 0x2000, target->part->homeY + 0x100, obj->baseZ, 0x100);
+        MOVE_TO(obj, target->part->homeX + PIXELS(32), target->part->homeY + ONE_PIXEL, obj->baseZ, 0x100);
         sprite_set_action(obj, 4, 0, 0);
         if (obj->work.pick.variant == 0)
             play_sound(SE_GROUND_WAVE, -1);
@@ -50,18 +50,18 @@ void sand_fish_emerge(struct Actor *obj)
     {
         if (obj->work.pick.variant == 0)
         {
-            effect_spawn_at(EFFECT_SAND_SPRAY, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
-                            obj);
+            effect_spawn_at(EFFECT_SAND_SPRAY, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
+                            TO_PIXELS(obj->baseZ), obj);
             child = actor_spawn(obj->part, 0x40F8, BASE_PX(obj), obj->sprite->oam.flipX, 1);
             obj->child = child;
             obj_child_flags(obj, child, 1);
             SEND_SHOT(child, obj);
             child->handlers[CONTACT_HAMMER] = sand_cheep_hit_by_hammer;
             child->drawGroup = obj->drawGroup;
-            child->posZ = obj->posZ + 0x800;
+            child->posZ = obj->posZ + PIXELS(8);
             child->baseZ = child->posZ;
             /* fly 64 px to the left, starting from its whole-pixel position */
-            child->targetX = child->baseX - 0x4000;
+            child->targetX = child->baseX - PIXELS(64);
             child->targetY = child->baseY;
             child->targetZ = child->baseZ;
             ARC_FROM_BASE(child);
@@ -76,18 +76,19 @@ void sand_fish_emerge(struct Actor *obj)
             /* spin speed: a quarter turn over the flight */
             child->targetZ = 0x4000 / frames;
             /* hide off the map until the child has landed */
-            obj->targetX = obj->posX - 0x4000;
+            obj->targetX = obj->posX - PIXELS(64);
             obj->targetY = obj->posY;
-            obj->posX = 0x10000;
-            obj->baseX = 0x10000;
-            obj->posY = 0x10000;
-            obj->baseY = 0x10000;
+            obj->posX = PIXELS(256);
+            obj->baseX = PIXELS(256);
+            obj->posY = PIXELS(256);
+            obj->baseY = PIXELS(256);
             obj->state = sand_cheep_leap_land;
             play_sound(SE_ENEMY_SPIT, -1);
         }
         else
         {
-            effect_spawn_at(0x129B, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
+            effect_spawn_at(0x129B, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ),
+                            obj);
             sprite_set_action(obj, 8, 0, 0);
             obj->state = sharkbone_bite_open;
             play_sound(SE_ENEMY_DIG, -1);
@@ -98,7 +99,7 @@ void sand_fish_emerge(struct Actor *obj)
 void sand_cheep_leap_fly(struct Actor *obj)
 {
     obj->sprite->rotation += obj->targetZ;
-    FLY_ARC(obj, 0x3000);
+    FLY_ARC(obj, PIXELS(48));
     if (obj->timer > obj->work.arc.frames)
     {
         play_sound(0x45, -1);
@@ -113,7 +114,7 @@ s32 sand_cheep_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 
     if (status != 0)
         return status;
-    bro_attack_hit(partner, obj, obj->posX / 0x100, obj->posZ / 0x100,
+    bro_attack_hit(partner, obj, TO_PIXELS(obj->posX), TO_PIXELS(obj->posZ),
                    HIT_BY(partner) | HIT_HAMMER | HIT_COUNTER);
     sprite_set_action(obj, 1, 0, 0);
     obj->targetX = 0x1E;
@@ -137,8 +138,8 @@ void sand_cheep_leap_land(struct Actor *obj)
     {
         obj->baseX = obj->posX = obj->targetX;
         obj->baseY = obj->posY = obj->targetY;
-        effect_spawn_at(EFFECT_SAND_SPRAY, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
-                        obj);
+        effect_spawn_at(EFFECT_SAND_SPRAY, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
+                        TO_PIXELS(obj->baseZ), obj);
         sprite_set_action(obj, 6, 0, 0);
         obj->state = sand_cheep_leap_sink;
     }
@@ -246,10 +247,10 @@ void sharkbone_bite_hold(struct Actor *obj)
 
 void sand_cheep_leap_swim_off(struct Actor *obj)
 {
-    obj->posX -= 0x200;
-    if (obj->posX / 0x100 < -0x20)
+    obj->posX -= PIXELS(2);
+    if (TO_PIXELS(obj->posX) < -0x20)
     {
-        obj->posX = 0x10000;
+        obj->posX = PIXELS(256);
         obj->state = enemy_go_home_when_there;
     }
 }

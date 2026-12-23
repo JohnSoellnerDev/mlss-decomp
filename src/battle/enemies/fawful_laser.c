@@ -46,7 +46,7 @@ void fawful_laser_add_blocks(struct Actor *obj)
             child->drawDepth = hero->drawDepth - 1;
             child->posX = hero->baseX;
             child->posY = hero->baseY;
-            child->posZ = 0xA000;
+            child->posZ = PIXELS(160);
             child->target = hero;
             child->state = laser_block_start;
             obj->part->body.work.laserSweep.blocks++;
@@ -65,8 +65,8 @@ void fawful_laser_add_clock(struct Actor *obj)
 
         child->flags.noShadow = 1;
         child->drawDepth = obj->drawDepth - 1;
-        child->posX += 0x2000;
-        child->posZ += 0x2000;
+        child->posX += PIXELS(32);
+        child->posZ += PIXELS(32);
         sprite_set_action(child, 5, 0, 0);
         child->sprite->oam.flipX = 0;
         sprite_set_action(obj, 8, 0, 0);
@@ -144,7 +144,7 @@ void fawful_laser_shoot(struct Actor *obj)
 
 void laser_block_start(struct Actor *obj)
 {
-    path_set_end(obj, obj->baseX / 0x100, obj->baseY / 0x100,
+    path_set_end(obj, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
                  (obj->target->part->id == PART_ID_MARIO) ? 0x22 : 0x26, 0x100);
     path_set_speed(obj, 0x300);
     play_sound(SE_LASER_BLOCK, -1);
@@ -209,7 +209,7 @@ void laser_block_hover(struct Actor *obj)
     if (obj->part->enemyState == 0)
     {
         contact_list_remove(obj);
-        path_set_end(obj, obj->baseX / 0x100, obj->baseY / 0x100, 0xA0, 0x100);
+        path_set_end(obj, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), 0xA0, 0x100);
         path_set_speed(obj, 0x400);
         PLAY_LOOP(obj, 2);
         play_sound(SE_LASER_BLOCK, -1);
@@ -229,7 +229,7 @@ s32 laser_block_touch(struct Actor *obj, struct Actor *hitter, s32 kind)
         actor_release(obj);
         return -2;
     }
-    obj->dh = 0x300;
+    obj->dh = PIXELS(3);
     obj->work.laserBlock.rise = 0x300;
     PLAY_LOOP(obj, 1);
     play_sound(SE_KNOCK, -1);
@@ -283,7 +283,7 @@ void sweep_laser_sweep(struct Actor *obj)
 
         if (hero->mode.side == SIDE_HERO)
         {
-            if (hero->mode.hold == 0 && hero->baseZ <= 0xC00)
+            if (hero->mode.hold == 0 && hero->baseZ <= PIXELS(12))
             {
                 s32 fromX = obj->baseX;
                 s32 fromY = obj->baseY;
@@ -291,7 +291,7 @@ void sweep_laser_sweep(struct Actor *obj)
 
                 battle_map_world_to_screen(gWorld->battleMap, &fromX, &fromY, &fromZ, 0);
                 toX = hero->baseX;
-                toY = hero->baseY - 0x1400;
+                toY = hero->baseY - PIXELS(20);
                 toZ = 0;
                 battle_map_world_to_screen(gWorld->battleMap, &toX, &toY, &toZ, 0);
                 dot = ((toX - fromX) * (gSineTable[(tick / 0x100) & 0xFF] / 0x40) +

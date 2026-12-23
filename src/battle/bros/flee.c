@@ -279,7 +279,7 @@ void flee_run(struct Actor *self)
         sprite_set_action(self, FLEE_RUN, 0, 0);
     self->work.flee.x -= 0x19;
 
-    self->posX -= 0x200;
+    self->posX -= PIXELS(2);
     if (self->posX < self->work.flee.x)
         self->posX = self->work.flee.x;
 
@@ -413,7 +413,7 @@ void flee_drop_coin(struct Actor *self)
 
         gParty->coins--;
         coin = sprite_node_alloc_empty();
-        coin->x = self->baseX + 0x600;
+        coin->x = self->baseX + PIXELS(6);
         coin->y = self->baseY;
         coin->z = self->baseZ + (self->ofsZ - 0x16) * 0x100;
         coin->vx = rand_below(speedBase, mt19937_next());

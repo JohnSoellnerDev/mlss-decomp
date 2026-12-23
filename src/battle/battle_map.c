@@ -37,9 +37,9 @@ void battle_map_place_actor_sprite(struct BattleMap *camera, struct Actor *obj)
     entry = obj->sprite;
     if (entry == NULL)
         return;
-    px = obj->baseX / 0x100;
-    py = obj->baseY / 0x100;
-    pz = obj->baseZ / 0x100;
+    px = TO_PIXELS(obj->baseX);
+    py = TO_PIXELS(obj->baseY);
+    pz = TO_PIXELS(obj->baseZ);
     screenY = py - pz;
     entry->x = px - camera->cameraX;
     entry->y = screenY - camera->cameraY;

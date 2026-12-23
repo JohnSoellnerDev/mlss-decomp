@@ -69,7 +69,7 @@ void border_bro_draw(struct BorderBro *bro, s32 ropeY)
         mini_obj_show(&bro->base);
     }
     mini_obj_update_frame(&bro->base);
-    if (ropeY < bro->base.jumpY - 0x800)
+    if (ropeY < bro->base.jumpY - PIXELS(8))
         bro->base.sprite->priority.prio0 = bro->base.sprite->priority.prio1 =
             bro->base.sprite->priority.prio2 = bro->base.sprite->priority.prio3 = 3;
     else
@@ -100,7 +100,7 @@ void border_turner_draw(struct MiniObj *turner)
             break;
         }
     }
-    if (turner->pos.z < 0x8800)
+    if (turner->pos.z < PIXELS(136))
         turner->sprite->priority.prio0 = 3;
     else
         turner->sprite->priority.prio0 = 2;

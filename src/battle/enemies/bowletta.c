@@ -36,8 +36,8 @@ void bowletta_countdown_add_blocks(struct Actor *obj)
             struct ActorPart *bro = gWorld->slots[i + SLOT_MARIO];
 
             children[i] =
-                actor_spawn(obj->part, 0x4047, bro->body.part->homeX / 0x100, bro->body.part->homeY / 0x100,
-                            bro->body.part->homeZ / 0x100 + 0x28, 0, 1);
+                actor_spawn(obj->part, 0x4047, TO_PIXELS(bro->body.part->homeX),
+                            TO_PIXELS(bro->body.part->homeY), TO_PIXELS(bro->body.part->homeZ) + 0x28, 0, 1);
             sprite_set_action(children[i], obj->work.countdown.hits, 0, 0);
             children[i]->child = obj->child;
             obj->child = children[i];
@@ -51,8 +51,8 @@ void bowletta_countdown_add_blocks(struct Actor *obj)
             children[i]->handlers[CONTACT_BODY] = count_block_touch;
             children[i]->timer = obj->work.countdown.hits;
             children[i]->state = NULL;
-            effect_spawn_at(0x24C2, children[i]->posX / 0x100, children[i]->posY / 0x100,
-                            children[i]->posZ / 0x100, children[i]);
+            effect_spawn_at(0x24C2, TO_PIXELS(children[i]->posX), TO_PIXELS(children[i]->posY),
+                            TO_PIXELS(children[i]->posZ), children[i]);
         }
         play_sound(SE_VANISH, -1);
         obj->state = bowletta_countdown_laugh;
@@ -71,8 +71,8 @@ void bowletta_countdown_add_clock(struct Actor *obj)
     {
         sprite_set_action(obj, 5, 0, 0);
         part = obj->part;
-        digit = actor_spawn(part, OBJ_COUNTDOWN_DIGIT, part->homeX / 0x100, part->homeY / 0x100,
-                            (part->homeZ / 0x100) + 0x40, 0, 1);
+        digit = actor_spawn(part, OBJ_COUNTDOWN_DIGIT, TO_PIXELS(part->homeX), TO_PIXELS(part->homeY),
+                            TO_PIXELS(part->homeZ) + 0x40, 0, 1);
         sprite_set_action(digit, obj->work.countdown.seconds, 0, 0);
         digit->child = obj->child;
         obj->child = digit;
@@ -107,9 +107,10 @@ void bowletta_countdown_blow(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 7, 0, 0);
-        effect_spawn_at(0x2503, obj->baseX / 0x100, obj->baseY / 0x100 + 5, obj->baseZ / 0x100, obj);
-        child = actor_spawn(obj->part, 0x4046, obj->part->homeX / 0x100 - 72, obj->part->homeY / 0x100 + 2,
-                            obj->part->homeZ / 0x100, obj->sprite->oam.flipX, 1);
+        effect_spawn_at(0x2503, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 5, TO_PIXELS(obj->baseZ), obj);
+        child =
+            actor_spawn(obj->part, 0x4046, TO_PIXELS(obj->part->homeX) - 72, TO_PIXELS(obj->part->homeY) + 2,
+                        TO_PIXELS(obj->part->homeZ), obj->sprite->oam.flipX, 1);
         child->child = obj->child;
         obj->child = child;
         child->flags.noShadow = 1;
@@ -150,8 +151,9 @@ void bowletta_spit_release(struct Actor *obj)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         place_effect_at_base(obj, 0x2539);
-        child = actor_spawn(obj->part, 0x4048, obj->part->homeX / 0x100 - 0x10, obj->part->homeY / 0x100 + 8,
-                            obj->part->homeZ / 0x100 + 0x10, obj->sprite->oam.flipX, 1);
+        child = actor_spawn(obj->part, 0x4048, TO_PIXELS(obj->part->homeX) - 0x10,
+                            TO_PIXELS(obj->part->homeY) + 8, TO_PIXELS(obj->part->homeZ) + 0x10,
+                            obj->sprite->oam.flipX, 1);
         sprite_set_action(child, 2, 0, 0);
         child->child = obj->child;
         obj->child = child;
@@ -171,7 +173,7 @@ void bowletta_spit_release(struct Actor *obj)
             child->targetX = gSpitSpotX[obj->work.spitBall.spot] << 8;
             child->targetY = gSpitSpotY[obj->work.spitBall.spot] << 8;
         }
-        child->targetZ = 0x800;
+        child->targetZ = PIXELS(8);
         child->motionSpeed = 0x400;
         child->flags.absTarget = 1;
         child->motionStart = 0;
@@ -180,8 +182,8 @@ void bowletta_spit_release(struct Actor *obj)
         child->work.spitBall.rotation = 0;
 
         aimDx = gSpitSpotX[obj->work.spitBall.spot] + 0x10;
-        aimDx -= obj->part->homeX / 0x100;
-        aimDy = -8 - obj->part->homeZ / 0x100;
+        aimDx -= TO_PIXELS(obj->part->homeX);
+        aimDy = -8 - TO_PIXELS(obj->part->homeZ);
         child->work.spitBall.rotation = (arc_tan2(aimDx, aimDy) >> 8) - 0x4000;
         play_sound(SE_ENEMY_FIRE, -1);
         obj->state = bowletta_spit_end;
@@ -230,30 +232,33 @@ u32 bowletta_add_meteor(struct Actor *obj, s16 lastKind)
     switch (kind)
     {
     case 0:
-        child = actor_spawn(obj->part, 0x404A, obj->part->homeX / 0x100 + 0x40, obj->part->homeY / 0x100,
-                            obj->part->homeZ / 0x100 + 0xA0, obj->sprite->oam.flipX, 1);
+        child =
+            actor_spawn(obj->part, 0x404A, TO_PIXELS(obj->part->homeX) + 0x40, TO_PIXELS(obj->part->homeY),
+                        TO_PIXELS(obj->part->homeZ) + 0xA0, obj->sprite->oam.flipX, 1);
         break;
     case 1:
-        child = actor_spawn(obj->part, 0x404B, obj->part->homeX / 0x100 + 0x40, obj->part->homeY / 0x100,
-                            obj->part->homeZ / 0x100 + 0xA0, obj->sprite->oam.flipX, kind);
+        child =
+            actor_spawn(obj->part, 0x404B, TO_PIXELS(obj->part->homeX) + 0x40, TO_PIXELS(obj->part->homeY),
+                        TO_PIXELS(obj->part->homeZ) + 0xA0, obj->sprite->oam.flipX, kind);
         break;
     default:
-        child = actor_spawn(obj->part, 0x404C, obj->part->homeX / 0x100 + 0x40, obj->part->homeY / 0x100,
-                            obj->part->homeZ / 0x100 + 0xA0, obj->sprite->oam.flipX, 1);
+        child =
+            actor_spawn(obj->part, 0x404C, TO_PIXELS(obj->part->homeX) + 0x40, TO_PIXELS(obj->part->homeY),
+                        TO_PIXELS(obj->part->homeZ) + 0xA0, obj->sprite->oam.flipX, 1);
         break;
     }
     child->child = obj->child;
     obj->child = child;
 
-    WALK_TO(child, gMeteorSpotX[kind] << 8, gMeteorSpotY[kind] << 8, 0x1000, 0x2CC);
+    WALK_TO(child, gMeteorSpotX[kind] << 8, gMeteorSpotY[kind] << 8, PIXELS(16), 0x2CC);
     child->touchFlags.hitOnce = 0;
     child->touchFlags.skipHurt = 0;
     SEND_SHOT(child, obj);
 
     child->handlers[CONTACT_BODY] = meteor_touch;
     child->handlers[CONTACT_HAMMER] = meteor_hit_by_hammer;
-    child->u.dx = obj->part->homeX / 0x100;
-    child->dy = obj->part->homeY / 0x100;
+    child->u.dx = TO_PIXELS(obj->part->homeX);
+    child->dy = TO_PIXELS(obj->part->homeY);
     child->state = meteor_land;
     return kind;
 }
@@ -281,9 +286,9 @@ s32 meteor_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 
 void meteor_fly_back(struct Actor *obj)
 {
-    obj->targetZ -= 0x800;
+    obj->targetZ -= PIXELS(8);
     obj->sprite->rotation = obj->targetZ;
-    FLY_ARC(obj, 0x3800);
+    FLY_ARC(obj, PIXELS(56));
     if (obj->timer >= obj->work.arc.frames)
     {
         place_effect_at_base(obj, 0x25C7);
@@ -296,7 +301,7 @@ void meteor_fly_back(struct Actor *obj)
 /* A meteor a hero has knocked back hits her. */
 static inline void bowletta_hurt_by_meteor(struct Actor *obj, s32 hit)
 {
-    bro_attack_hit(obj->target, obj, obj->posX / 0x100, obj->posZ / 0x100,
+    bro_attack_hit(obj->target, obj, TO_PIXELS(obj->posX), TO_PIXELS(obj->posZ),
                    HIT_BY(obj->target) | HIT_HAMMER | HIT_COUNTER);
     sprite_set_action(obj, 1, 0, 0);
     obj->u.dx = 0x1E;
@@ -391,8 +396,8 @@ void flaret_fireball_throw(struct Actor *obj)
                 child->targetZ = 0x30;
         }
 
-        child->u.dx = startX / 0x100;
-        child->dy = startY / 0x100;
+        child->u.dx = TO_PIXELS(startX);
+        child->dy = TO_PIXELS(startY);
         child->dh = 0;
         duration = dist / 0x1B3;
         half = duration / 2;
@@ -407,7 +412,7 @@ void flaret_fireball_throw(struct Actor *obj)
 
 void flaret_fireball_hop(struct Actor *obj)
 {
-    if (obj->posX / 0x100 < -0x20)
+    if (TO_PIXELS(obj->posX) < -0x20)
     {
         actor_release(obj);
     }
@@ -415,11 +420,11 @@ void flaret_fireball_hop(struct Actor *obj)
     {
         obj->sprite->rotation += 0x600;
         FLY_ARC_TO(obj, obj->targetZ << 8);
-        if (obj->timer > obj->work.arc.frames / 2 && obj->posZ / 0x100 <= 7)
+        if (obj->timer > obj->work.arc.frames / 2 && TO_PIXELS(obj->posZ) <= 7)
         {
-            obj->posZ = 0x800;
-            obj->u.dx = obj->posX / 0x100;
-            obj->dy = obj->posY / 0x100;
+            obj->posZ = PIXELS(8);
+            obj->u.dx = TO_PIXELS(obj->posX);
+            obj->dy = TO_PIXELS(obj->posY);
             obj->timer = 0;
         }
     }
@@ -500,7 +505,7 @@ s32 count_block_touch(struct Actor *obj, struct Actor *other, s32 kind)
     {
         play_sound(SE_KNOCK, -1);
         sprite_set_action(obj, *wait, 0, 0);
-        obj->targetZ = 0x300;
+        obj->targetZ = PIXELS(3);
         obj->state = count_block_bounce;
         other->dh = 0;
     }
@@ -652,9 +657,9 @@ void count_block_bounce(struct Actor *obj)
 {
     obj->posZ += obj->targetZ;
     obj->targetZ -= 0x80;
-    if (obj->posZ / 0x100 <= 0x28)
+    if (TO_PIXELS(obj->posZ) <= 0x28)
     {
-        obj->posZ = 0x2800;
+        obj->posZ = PIXELS(40);
         obj->state = NULL;
     }
 }

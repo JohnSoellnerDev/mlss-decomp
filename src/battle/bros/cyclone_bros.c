@@ -178,7 +178,7 @@ void cyclone_bros_missed_push(struct Actor *self)
         effect_spawn_at(0, POS_PX(mario), mario);
         if (ACTOR_ACTIVE(mario))
         {
-            path_set_end(mario, AIM_X(target) - 0xA, AIM_Y(target), target->baseZ / 0x100, -1);
+            path_set_end(mario, AIM_X(target) - 0xA, AIM_Y(target), TO_PIXELS(target->baseZ), -1);
             path_set_speed(mario, 0x400);
         }
         HERO_PLAY_LOOP(mario, 0xA, SPRITE_MARIO_KNOCKBACK);
@@ -220,7 +220,7 @@ void cyclone_bros_missed_recoil(struct Actor *self)
             if (ACTOR_ACTIVE(mario))
             {
                 path_set_end(mario, AIM_X(mario) - 0x3A, AIM_Y(mario), 0, -1);
-                SET_JUMP_ARC(mario, mario->baseZ / 0x100 + 8, 0x500);
+                SET_JUMP_ARC(mario, TO_PIXELS(mario->baseZ) + 8, 0x500);
             }
             SET_TIMING_RESULT(mario, TIMING_PENDING);
             self->state = cyclone_bros_missed_fall;
@@ -337,7 +337,7 @@ void cyclone_bros_wind_up(struct Actor *self)
     pressEnd = PATH_END;
     path_step(luigi);
 
-    if (luigi->posZ < luigi->baseZ && luigi->posZ / 0x100 < 0x10)
+    if (luigi->posZ < luigi->baseZ && TO_PIXELS(luigi->posZ) < 0x10)
         mario->sprite->scaleY = DIV(luigi->posZ, 0x10);
 
     if (luigi->progress < pressEnd)
@@ -422,7 +422,7 @@ void cyclone_bros_unroll(struct Actor *self)
     if (mario->sprite->scaleY <= 0xFF)
     {
         mario->sprite->scaleY += 0x10;
-        luigi->posZ += 0x100; /* 1 pixel */
+        luigi->posZ += ONE_PIXEL; /* 1 pixel */
         if (mario->sprite->scaleY > 0x100)
         {
             mario->sprite->scaleY = 0x100;
@@ -593,7 +593,7 @@ void cyclone_bros_slow_down(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
-    s32 stopX = mario->baseX + 0x3C00;
+    s32 stopX = mario->baseX + PIXELS(60);
     s32 pull = (target->baseX - stopX) * 25 / 0x100;
 
     mario->u.dx = mario->u.dx * 0xE6 / 0x100;
@@ -795,8 +795,8 @@ void cyclone_bros_pick_target(struct Actor *self)
     {
         if ((gSys.keys[1].held & (DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN)) == 0)
             return;
-        fromX = target->baseX / 0x100 + target->part->setup->ofsX;
-        fromY = target->baseY / 0x100 + target->part->setup->ofsY;
+        fromX = TO_PIXELS(target->baseX) + target->part->setup->ofsX;
+        fromY = TO_PIXELS(target->baseY) + target->part->setup->ofsY;
         bestScore = 0x7FFFFFFF;
         for (slot = 0; slot <= 5; slot++)
         {
@@ -845,8 +845,8 @@ u32 cyclone_bros_target_keys(struct Actor *self)
 {
     u32 keys = 0;
     struct Actor *best = self->target;
-    s32 fromX = best->baseX / 0x100 + best->part->setup->ofsX;
-    s32 fromY = best->baseY / 0x100 + best->part->setup->ofsY;
+    s32 fromX = TO_PIXELS(best->baseX) + best->part->setup->ofsX;
+    s32 fromY = TO_PIXELS(best->baseY) + best->part->setup->ofsY;
     s32 bestScore;
 
     FIND_ENEMY_TOWARDS(DPAD_UP, fromY - PLACE_Y(cand), PLACE_X(cand) - fromX);

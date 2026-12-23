@@ -652,7 +652,7 @@ s8 cmd_swing_to_point(struct ScriptTask *script, struct FieldObj *obj, struct Sc
     switch (args->keptAxis)
     {
     case 0:
-        x = swing_is_absolute(args->flags) ? obj->posX / 0x100 : 0;
+        x = swing_is_absolute(args->flags) ? TO_PIXELS(obj->posX) : 0;
         y = args->first;
         z = args->second;
         keepX = 1;
@@ -661,7 +661,7 @@ s8 cmd_swing_to_point(struct ScriptTask *script, struct FieldObj *obj, struct Sc
         break;
     case 1:
         x = args->first;
-        y = swing_is_absolute(args->flags) ? obj->posY / 0x100 : 0;
+        y = swing_is_absolute(args->flags) ? TO_PIXELS(obj->posY) : 0;
         z = args->second;
         keepX = 0;
         keepY = 1;
@@ -670,7 +670,7 @@ s8 cmd_swing_to_point(struct ScriptTask *script, struct FieldObj *obj, struct Sc
     case 2:
         x = args->first;
         y = args->second;
-        z = swing_is_absolute(args->flags) ? (obj->posZ + obj->zOffset) / 0x100 : 0;
+        z = swing_is_absolute(args->flags) ? TO_PIXELS(obj->posZ + obj->zOffset) : 0;
         keepX = 0;
         keepY = 0;
         keepZ = 1;
@@ -722,25 +722,25 @@ s8 cmd_swing_to_entry(struct ScriptTask *script, struct FieldObj *obj, struct Sc
     switch (args->keptAxis)
     {
     case 0:
-        x = obj->posX / 0x100;
-        y = target->posY / 0x100;
-        z = (target->posZ + target->zOffset) / 0x100;
+        x = TO_PIXELS(obj->posX);
+        y = TO_PIXELS(target->posY);
+        z = TO_PIXELS(target->posZ + target->zOffset);
         keepX = 1;
         keepY = 0;
         keepZ = 0;
         break;
     case 1:
-        x = target->posX / 0x100;
-        y = obj->posY / 0x100;
-        z = (target->posZ + target->zOffset) / 0x100;
+        x = TO_PIXELS(target->posX);
+        y = TO_PIXELS(obj->posY);
+        z = TO_PIXELS(target->posZ + target->zOffset);
         keepX = 0;
         keepY = 1;
         keepZ = 0;
         break;
     case 2:
-        x = target->posX / 0x100;
-        y = target->posY / 0x100;
-        z = (obj->posZ + obj->zOffset) / 0x100;
+        x = TO_PIXELS(target->posX);
+        y = TO_PIXELS(target->posY);
+        z = TO_PIXELS(obj->posZ + obj->zOffset);
         keepX = 0;
         keepY = 0;
         keepZ = 1;
@@ -822,8 +822,8 @@ s8 cmd_set_wander_area(void *unused0, struct FieldObj *obj, void *unused2, u32 *
 
     scale = (*args & 1) ? 16 : 1;
     centre = (*args & 1) ? 8 : 0;
-    originY = ((*args & 2) ? obj->posY / 0x100 : 0) + centre;
-    originX = centre + ((*args++ & 2) ? obj->posX / 0x100 : 0);
+    originY = ((*args & 2) ? TO_PIXELS(obj->posY) : 0) + centre;
+    originX = centre + ((*args++ & 2) ? TO_PIXELS(obj->posX) : 0);
     SET_EDGE(wander->areaLeft, (s16)originX, scale * *args++)
     SET_EDGE(wander->areaTop, originY, scale * *args++)
     SET_EDGE(wander->areaRight, (s16)originX, scale * *args++)
@@ -869,11 +869,11 @@ s8 cmd_set_path_point(void *unused0, struct FieldObj *obj, void *unused2, struct
         {
             u32 z;
 
-            args->x += obj->posX / 0x100;
-            args->y += obj->posY / 0x100;
+            args->x += TO_PIXELS(obj->posX);
+            args->y += TO_PIXELS(obj->posY);
             z = args->z;
             if (z != PATH_KEEP_Z)
-                z += (obj->posZ + obj->zOffset) / 0x100;
+                z += TO_PIXELS(obj->posZ + obj->zOffset);
             args->z = z;
         }
     }
@@ -882,7 +882,7 @@ s8 cmd_set_path_point(void *unused0, struct FieldObj *obj, void *unused2, struct
 
         path->x[i] = args->x;
         path->y[i] = args->y;
-        path->z[i] = (args->z != PATH_KEEP_Z) ? args->z : (obj->posZ + obj->zOffset) / 0x100;
+        path->z[i] = (args->z != PATH_KEEP_Z) ? args->z : TO_PIXELS(obj->posZ + obj->zOffset);
     }
     return 1;
 }

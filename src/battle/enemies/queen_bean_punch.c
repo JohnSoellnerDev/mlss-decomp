@@ -53,13 +53,14 @@ void queen_bean_punch_approach(struct Actor *obj)
 
     if (obj->part->enemyState != 0)
     {
-        obj->u.dx = bro->homeX / 0x100 + 46;
-        path_set_end(obj, bro->homeX / 0x100 + 46, bro->homeY / 0x100 - 2, bro->homeZ / 0x100, 0x100);
+        obj->u.dx = TO_PIXELS(bro->homeX) + 46;
+        path_set_end(obj, TO_PIXELS(bro->homeX) + 46, TO_PIXELS(bro->homeY) - 2, TO_PIXELS(bro->homeZ),
+                     0x100);
     }
     else
     {
-        obj->u.dx = bro->homeX / 0x100 + 64;
-        path_set_end(obj, bro->homeX / 0x100 + 64, bro->homeY / 0x100, bro->homeZ / 0x100, 0x100);
+        obj->u.dx = TO_PIXELS(bro->homeX) + 64;
+        path_set_end(obj, TO_PIXELS(bro->homeX) + 64, TO_PIXELS(bro->homeY), TO_PIXELS(bro->homeZ), 0x100);
     }
     path_set_speed(obj, 0x100);
     sprite_set_action(obj, 0x19, 0, 0);
@@ -73,7 +74,8 @@ void queen_bean_punch_walk(struct Actor *obj)
     {
         if (obj->work.punch.dustTimer == 0)
         {
-            effect_spawn_at(obj->baseX / 0x100 < obj->u.dx ? EFFECT_BEAN_DUST_RIGHT : EFFECT_BEAN_DUST_LEFT,
+            effect_spawn_at(TO_PIXELS(obj->baseX) < obj->u.dx ? EFFECT_BEAN_DUST_RIGHT
+                                                              : EFFECT_BEAN_DUST_LEFT,
                             BASE_PX(obj), obj);
             obj->work.punch.dustTimer = 10;
         }
@@ -162,9 +164,9 @@ void beanie_bean_start(struct Actor *bean)
     bean->targetX = bro->homeX;
     bean->targetY = bro->homeY;
     bean->targetZ = 8 << 8;
-    bean->vx = bean->baseX / 0x100;
-    bean->vy = bean->baseY / 0x100;
-    bean->vz = bean->baseZ / 0x100;
+    bean->vx = TO_PIXELS(bean->baseX);
+    bean->vy = TO_PIXELS(bean->baseY);
+    bean->vz = TO_PIXELS(bean->baseZ);
     BEAN_FLY(bean, 0x1CC);
     bean->arcHeight = 0x400;
     bean->drawDepth = bro->body.drawDepth - 10;
@@ -186,7 +188,7 @@ void beanie_bean_bounce(struct Actor *bean)
         bean->arcHeight = -(bean->arcHeight << 8) / 0x180;
         play_sound(0x2F, -1);
     }
-    if (bean->posX / 0x100 <= -32)
+    if (TO_PIXELS(bean->posX) <= -32)
         actor_release(bean);
 }
 
@@ -247,8 +249,8 @@ s32 beanie_bean_on_jump(struct Actor *bean, struct Actor *bro, s32 kind)
         bean->targetX = part->homeX;
         bean->targetY = part->homeY;
         bean->targetZ = part->homeZ;
-        bean->vx = bean->baseX / 0x100;
-        bean->vy = bean->baseY / 0x100;
+        bean->vx = TO_PIXELS(bean->baseX);
+        bean->vy = TO_PIXELS(bean->baseY);
         BEAN_FLY(bean, 0x280);
         bean->part->enemyState = 1;
         bean->state = beanie_bean_fly_back;

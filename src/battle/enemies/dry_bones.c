@@ -37,8 +37,8 @@ void dry_bones_toss_head_release(struct Actor *obj)
     {
         s32 art = obj->target->part->id == PART_ID_MARIO ? 0x4062 : 0x4063;
 
-        child = actor_spawn(obj->part, art, obj->baseX / 0x100 - 0xA, obj->baseY / 0x100,
-                            obj->baseZ / 0x100 + 0xD, spr->oam.flipX, 1);
+        child = actor_spawn(obj->part, art, TO_PIXELS(obj->baseX) - 0xA, TO_PIXELS(obj->baseY),
+                            TO_PIXELS(obj->baseZ) + 0xD, spr->oam.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
         child->state = thrown_head_fly;
@@ -72,7 +72,7 @@ s32 thrown_head_hit_by_jump(struct Actor *target, struct Actor *attacker, s32 ki
     {
         s32 damage = counter_damage(attacker, target, attacker->part->damageScale);
 
-        hit_apply(attacker, target, damage, 0, attacker->posX / 0x100, attacker->posZ / 0x100, 0);
+        hit_apply(attacker, target, damage, 0, TO_PIXELS(attacker->posX), TO_PIXELS(attacker->posZ), 0);
         thrown_head_stop(target);
         target->timer = 8;
     }
@@ -87,7 +87,7 @@ s32 thrown_head_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
     {
         s32 damage = counter_damage(other, obj, other->part->damageScale);
 
-        hit_apply(other, obj, damage, 0, other->posX / 0x100, other->posZ / 0x100, 0);
+        hit_apply(other, obj, damage, 0, TO_PIXELS(other->posX), TO_PIXELS(other->posZ), 0);
         thrown_head_stop(obj);
         obj->timer = 8;
     }
@@ -104,7 +104,7 @@ void thrown_head_wait(struct Actor *obj)
     {
         struct ActorPart *part = obj->part;
 
-        MOVE_TO(obj, part->body.baseX - 0xA00, part->body.baseY, part->body.baseZ + 0xD00, 0x400);
+        MOVE_TO(obj, part->body.baseX - PIXELS(10), part->body.baseY, part->body.baseZ + PIXELS(13), 0x400);
         obj->dy = part->body.baseZ + 0x680;
         obj->dh = 0;
         obj->state = thrown_head_return;

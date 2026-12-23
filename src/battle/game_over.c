@@ -112,8 +112,8 @@ void game_over_wipe_start(struct TaskNode *owner)
         void *task;
 
         pose = &world->heroes[world->heroes[1] != NULL && world->ko.hero]->body;
-        gWorkBuf->before.wipeCircle.x = pose->baseX / 0x100;
-        gWorkBuf->before.wipeCircle.y = (pose->baseY - pose->baseZ) / 0x100 - 8;
+        gWorkBuf->before.wipeCircle.x = TO_PIXELS(pose->baseX);
+        gWorkBuf->before.wipeCircle.y = TO_PIXELS(pose->baseY - pose->baseZ) - 8;
         gWorkBuf->before.wipeCircle.radius = 0xF0;
         task = heap_new(0x44, 0, gHeapTagGameOverWipe, 0);
         world->screen.wipe = wipe_init(task, 7, gHeapTagGameOverWipe, WIPE_CIRCLE_CLOSE, 360,

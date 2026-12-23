@@ -174,7 +174,7 @@ static inline void number_popup_fly(struct TaskNode *task, struct PopupNode *nod
     node->vy += 0x3D;
     node->x += node->vx;
     node->y += node->vy;
-    draw_number((u32)task->obj, node->x / 0x100, node->y / 0x100, node->kind, 0);
+    draw_number((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), node->kind, 0);
     gWorld->displayFlags.popupBusy = 1;
 }
 
@@ -199,7 +199,7 @@ static inline void number_popup_rest(struct TaskNode *task)
     s16 life;
     s32 lifeLeft;
 
-    draw_number((u32)task->obj, node->x / 0x100, node->y / 0x100, node->kind, 0);
+    draw_number((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), node->kind, 0);
     gWorld->displayFlags.popupBusy = 1;
     lifeLeft = node->life - 1;
     node->life = lifeLeft;
@@ -297,10 +297,10 @@ void heal_popup_fly_off(struct TaskNode *task)
     node->y += node->vy;
     life = node->life - 1;
     node->life = life;
-    draw_number_scaled((u32)task->obj, node->x / 0x100, node->y / 0x100,
+    draw_number_scaled((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y),
                        ((s16)node->life * 2 + (s16)node->life) * 4, 0);
     gWorld->displayFlags.popupBusy = 1;
-    if (node->y / 0x100 <= -16)
+    if (TO_PIXELS(node->y) <= -16)
     {
         free_popup(node);
         task->fn = NULL;
@@ -560,9 +560,9 @@ void actor_show_number(struct Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32
 {
     if (value < 0)
         return;
-    x += obj->baseX / 0x100 + obj->ofsX;
-    y += obj->baseY / 0x100 + obj->ofsY;
-    z += obj->baseZ / 0x100 + obj->ofsZ;
+    x += TO_PIXELS(obj->baseX) + obj->ofsX;
+    y += TO_PIXELS(obj->baseY) + obj->ofsY;
+    z += TO_PIXELS(obj->baseZ) + obj->ofsZ;
     SHOW_NUMBER(value, kind, x, y, z, obj->part, &obj->popupY.shown)
 }
 
@@ -772,7 +772,7 @@ void hero_ko_start(struct TaskNode *task)
         play_sound(SE_HERO_KO, -1);
     }
     obj->sprite->flags.mode = ANIM_LOOP;
-    path_set_end(obj, obj->baseX / 0x100 - 0x16, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
+    path_set_end(obj, TO_PIXELS(obj->baseX) - 0x16, TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), 0x100);
     path_set_speed(obj, 0x80);
     task->fn = hero_ko_move;
 }
@@ -1309,9 +1309,9 @@ void battle_word_show(u32 art, struct Actor *body, s32 x, s32 y)
     memcpy(slotByArt, gBattleWordSounds, 0x10);
     memcpy(limitByArt, gBattleWordHalfWidths, 8);
     memcpy(poseKeys, gBattleWordSprites, 0x50);
-    z = body->posZ / 0x100 - y + 0x40;
-    x += body->posX / 0x100;
-    y = body->posY / 0x100 + 0x40;
+    z = TO_PIXELS(body->posZ) - y + 0x40;
+    x += TO_PIXELS(body->posX);
+    y = TO_PIXELS(body->posY) + 0x40;
     xLimit = limitByArt[art];
     battle_map_world_to_screen(gWorld->battleMap, &x, &y, &z, 0);
     if (x < xLimit)
@@ -1491,7 +1491,8 @@ s32 enemy_take_damage(void *attacker, struct Actor *victim, u32 damage)
         return 0;
     if (victim->sprite == NULL)
         body = &owner->body;
-    hit_apply(attacker, body, damage, 0, body->posX / 0x100 + body->ofsX, body->posZ / 0x100 + body->ofsZ, 0);
+    hit_apply(attacker, body, damage, 0, TO_PIXELS(body->posX) + body->ofsX,
+              TO_PIXELS(body->posZ) + body->ofsZ, 0);
     body->hitEffect = HIT_EFFECT_DEFAULT;
     if (owner->battleFlags.staysUp)
         return 0;
@@ -1555,8 +1556,8 @@ void hero_dropped_start(struct Actor *obj)
 {
     sprite_set_action(obj, 0xB, obj->part->id == PART_ID_MARIO ? SPRITE_MARIO_KO : SPRITE_LUIGI_KO, 0);
     obj->sprite->flags.mode = ANIM_HOLD_LAST;
-    path_set_end(obj, obj->baseX / 0x100 - 0x18, obj->baseY / 0x100 + 6, 0, 0x100);
-    path_set_jump(obj, 0x400, 0x10);
+    path_set_end(obj, TO_PIXELS(obj->baseX) - 0x18, TO_PIXELS(obj->baseY) + 6, 0, 0x100);
+    path_set_jump(obj, PIXELS(4), 0x10);
     obj->state = hero_dropped_fall;
 }
 
@@ -1602,7 +1603,7 @@ void enemy_hurt_wait(struct TaskNode *task)
         if (--task->timer == 0)
             obj->mode.hold = 0;
     }
-    else if (obj->baseZ >= obj->posZ && obj->baseZ <= 0xC00)
+    else if (obj->baseZ >= obj->posZ && obj->baseZ <= PIXELS(12))
     {
         sprite_set_action(obj, 0, 0, 0);
         task->fn = NULL;
@@ -1684,7 +1685,7 @@ void number_popup_wait_left(struct TaskNode *task)
 {
     struct PopupNode *node = task->data;
 
-    draw_number((u32)task->obj, node->x / 0x100, node->y / 0x100, node->kind, 0);
+    draw_number((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), node->kind, 0);
     gWorld->displayFlags.popupBusy = 1;
     if (--node->life == 0)
     {
@@ -1698,7 +1699,7 @@ void number_popup_wait_right(struct TaskNode *task)
 {
     struct PopupNode *node = task->data;
 
-    draw_number((u32)task->obj, node->x / 0x100, node->y / 0x100, node->kind, 0);
+    draw_number((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), node->kind, 0);
     gWorld->displayFlags.popupBusy = 1;
     if (--node->life == 0)
     {
@@ -2145,7 +2146,7 @@ void heal_popup_rise(struct TaskNode *task)
     struct PopupNode *node = task->data;
 
     node->y += node->vy;
-    draw_number((u32)task->obj, node->x / 0x100, node->y / 0x100, 0xE, 0);
+    draw_number((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), 0xE, 0);
     gWorld->displayFlags.popupBusy = 1;
     node->life -= 1;
     if (node->life == 0)
@@ -2173,7 +2174,7 @@ void heal_popup_rest(struct TaskNode *task)
 {
     struct PopupNode *node = task->data;
 
-    draw_number((u32)task->obj, node->x / 0x100, node->y / 0x100, 0xE, 0);
+    draw_number((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), 0xE, 0);
     gWorld->displayFlags.popupBusy = 1;
     if ((s16)node->life > 0)
     {
