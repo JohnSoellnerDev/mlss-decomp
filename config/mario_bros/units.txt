@@ -44,6 +44,15 @@
 08F67DE8 08F6883C mario_bros/player_motion
 08F6883C 08F6A754 mario_bros/player_states
 08F6A754 08F6B6D8 mario_bros/player_draw
+08F6B6D8 08F6B878 mario_bros/points_effect
+08F6B878 08F6C0E0 mario_bros/pow_block
+08F6C0E0 08F6C300 mario_bros/close_message
+08F6C300 08F6C3AC mario_bros/dust
+08F6C3AC 08F6C758 mario_bros/burst
+08F6C758 08F6C8E4 mario_bros/splash
+08F6C8E4 08F6CA90 mario_bros/star
+08F6CA90 08F6CF24 mario_bros/icicle
+08F6CF24 08F6D160 mario_bros/pow_dust
 08F6D160 08F6DD7C mario_bros/m4a_1
 08F6DD7C 08F6F314 mario_bros/m4a
 08F6F314 08F6F35C mario_bros/libagbsyscall

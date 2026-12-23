@@ -43,6 +43,10 @@ enum MbCell
         (cell) == (pipe) + 34 || (cell) == (pipe) + 35 || (cell) == (pipe) + 74 || (cell) == (pipe) + 75 || \
         (cell) == (pipe) + 85 || (cell) == (pipe) + 105 || (cell) == (pipe) + 106 || (cell) == (pipe) + 107
 #define CELL_IS_POW(cell) ((cell) >= CELL_POW && (cell) <= CELL_POW_HIT_TWICE + 3)
+#define CELL_IS_POW_RIGHT(cell)                                                             \
+    ((cell) == CELL_POW + 1 || (cell) == CELL_POW + 3 || (cell) == CELL_POW_HIT_ONCE + 1 || \
+     (cell) == CELL_POW_HIT_ONCE + 3 || (cell) == CELL_POW_HIT_TWICE + 1 ||                 \
+     (cell) == CELL_POW_HIT_TWICE + 3)
 /* The lower half of the POW block, on which nobody stands */
 #define CELL_IS_POW_BOTTOM(cell)                                                              \
     (((cell) >= CELL_POW + 2 && (cell) <= CELL_POW + 3) || (cell) == CELL_POW_HIT_ONCE + 2 || \

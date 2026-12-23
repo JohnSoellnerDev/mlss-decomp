@@ -2,15 +2,15 @@
 
 #include "mario_bros/player_collision.h"
 #include "mario_bros/actor_slots.h"
-#include "mario_bros/block.h"
 #include "mario_bros/bumped_floor.h"
+#include "mario_bros/burst.h"
 #include "mario_bros/cell_grid.h"
 #include "mario_bros/classic.h"
 #include "mario_bros/coin.h"
 #include "mario_bros/m4a.h"
 #include "mario_bros/main.h"
 #include "mario_bros/player_setup.h"
-#include "mario_bros/scene_map.h"
+#include "mario_bros/pow_block.h"
 #include "mario_bros/song.h"
 
 /* Throws what the player holds, or lets go of another player. */
@@ -94,7 +94,7 @@ u8 mb_player_lift_pow(struct MbPlayer *player, u8 cell, s16 x, s16 y)
         return cell;
     if (!(gMb.pressedKeys & B_BUTTON))
         return cell;
-    index = mb_place_slot(player, x, y, cell);
+    index = mb_pow_lift(player, x, y, cell);
     if (index == 0xFFFF)
         return cell;
     player->state = PLAYER_LIFT_THING;
@@ -230,7 +230,7 @@ void mb_player_check_ceiling(struct MbPlayer *player)
             mb_floor_bump(cell, player);
         else if (player->size != SIZE_OUT)
             mb_floor_bump(cell, player);
-        mb_block_hit(player, x, y, cell);
+        mb_pow_hit(player, x, y, cell);
     }
     vy = player->vy;
     if (cell >= CELL_FLOOR && cell <= CELL_BUMP_RIGHT + 1)
@@ -459,8 +459,8 @@ void mb_player_lift_player(struct MbPlayer *player, struct MbPlayer *other)
         player->airMode = AIR_JUMP;
         player->vy = -0x100;
         player->charged = FALSE;
-        mb_effect_burst_spawn(player->x + (player->boxX << 8), player->y + (player->boxY << 8),
-                              other->x + (other->boxX << 8), other->y + (other->boxY << 8));
+        mb_burst_spawn(player->x + (player->boxX << 8), player->y + (player->boxY << 8),
+                       other->x + (other->boxX << 8), other->y + (other->boxY << 8));
         m4a_song_start(SONG_STEP_ON);
     }
     else if (player->state <= PLAYER_CARRIED)
@@ -589,7 +589,7 @@ void mb_players_touch(struct MbPlayer *player, struct MbPlayer *other)
                             vx -= 0x20;
                         else
                             vx += 0x20;
-                        mb_effect_burst_spawn(middleX, middleY, otherX, otherY);
+                        mb_burst_spawn(middleX, middleY, otherX, otherY);
                         m4a_song_start(SONG_STEP_ON);
                     }
                 }
@@ -643,7 +643,7 @@ void mb_players_touch(struct MbPlayer *player, struct MbPlayer *other)
                 vx = -vx;
             vx = mb_push_speed(vx, size, other->size);
             if (mb_player_push(other, vx, size) == TRUE)
-                mb_effect_burst_spawn(middleX, middleY, otherX, otherY);
+                mb_burst_spawn(middleX, middleY, otherX, otherY);
             m4a_song_start(SONG_RUN_INTO);
             if (other->unk4E_5)
                 player->unk4E_7 = TRUE;
@@ -674,7 +674,7 @@ void mb_players_touch(struct MbPlayer *player, struct MbPlayer *other)
                 vx = -vx;
             vx = mb_push_speed(vx, size, other->size);
             if (mb_player_push(other, vx, size) == TRUE)
-                mb_effect_burst_spawn(middleX, middleY, otherX, otherY);
+                mb_burst_spawn(middleX, middleY, otherX, otherY);
             m4a_song_start(SONG_RUN_INTO);
             if (other->unk4E_5)
                 player->unk4E_7 = TRUE;
@@ -704,7 +704,7 @@ void mb_players_touch(struct MbPlayer *player, struct MbPlayer *other)
                 vx = -vx;
             vx = mb_push_speed(vx, size, other->size);
             if (mb_player_push(other, vx, size) == TRUE)
-                mb_effect_burst_spawn(middleX, middleY, otherX, otherY);
+                mb_burst_spawn(middleX, middleY, otherX, otherY);
             m4a_song_start(SONG_RUN_INTO);
             if (other->unk4E_5)
                 player->unk4E_7 = TRUE;
@@ -734,7 +734,7 @@ void mb_players_touch(struct MbPlayer *player, struct MbPlayer *other)
                 vx = -vx;
             vx = mb_push_speed(vx, size, other->size);
             if (mb_player_push(other, vx, size) == TRUE)
-                mb_effect_burst_spawn(middleX, middleY, otherX, otherY);
+                mb_burst_spawn(middleX, middleY, otherX, otherY);
             m4a_song_start(SONG_RUN_INTO);
             if (other->unk4E_5)
                 player->unk4E_7 = TRUE;

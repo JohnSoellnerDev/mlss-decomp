@@ -2,8 +2,9 @@
 
 #include "mario_bros/player_motion.h"
 #include "mario_bros/actor_slots.h"
-#include "mario_bros/block.h"
+#include "mario_bros/burst.h"
 #include "mario_bros/cell_grid.h"
+#include "mario_bros/close_message.h"
 #include "mario_bros/enemy.h"
 #include "mario_bros/m4a.h"
 #include "mario_bros/main.h"
@@ -48,7 +49,7 @@ void mb_player_turn_coins(struct MbPlayer *player)
             u8 frame;
 
             if (!player->coinsTurn)
-                mb_effect_attach(player);
+                mb_close_message_spawn(player);
             timer = player->coinTimer;
             frame = player->coinFrame;
             timer++;
@@ -151,7 +152,7 @@ void mb_player_kick(struct MbPlayer *player, u8 index)
         otherX = middleX + 0x1800;
     else
         otherX = middleX - 0x1800;
-    mb_effect_burst_spawn(middleX, y, otherX, y + 0x800);
+    mb_burst_spawn(middleX, y, otherX, y + 0x800);
 }
 
 /* One frame to the left or right. The camera follows when he is not in the middle of the screen; when he leaves the
@@ -503,7 +504,7 @@ void mb_player_touch_thing(struct MbPlayer *player, struct MbActor *actor)
 
     if (!actor)
         return;
-    if (!actor->unk8_6)
+    if (!actor->isThing)
         return;
     if (actor->untouchable)
         return;

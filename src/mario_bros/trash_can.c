@@ -4,7 +4,7 @@
 #include "mario_bros/trash_can.h"
 #include "mario_bros/actor_slots.h"
 #include "mario_bros/battle_result.h"
-#include "mario_bros/block.h"
+#include "mario_bros/pow_block.h"
 #include "mario_bros/cell_grid.h"
 #include "mario_bros/egg.h"
 #include "mario_bros/fish_bone.h"
@@ -270,7 +270,7 @@ void mb_can_give_heart_egg(struct MbActor *actor, struct MbPlayer *player)
 /* CAN_POW */
 void mb_can_give_pow(struct MbActor *actor, struct MbPlayer *player)
 {
-    u16 index = mb_place_slot(player, 0, player->y >> 8, 0xFF);
+    u16 index = mb_pow_lift(player, 0, player->y >> 8, 0xFF);
 
     if (index != 0xFFFF)
     {

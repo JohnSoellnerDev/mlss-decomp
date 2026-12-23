@@ -586,44 +586,44 @@
 08F6AF54 mb_players_draw_caps thumb
 08F6B054 mb_player_draw thumb
 08F6B438 mb_players_step thumb
-08F6B6D8 mb_effect_start thumb
-08F6B73C mb_effect_rise thumb
-08F6B860 mb_stage_dispatch thumb
-08F6B878 mb_kind_event thumb
-08F6B8F8 mb_block_hit thumb
-08F6BBAC mb_place_slot thumb
-08F6BCF4 mb_slot_rise_step thumb
-08F6BD54 mb_slot_draw thumb
-08F6BDDC mb_slot_rise_end thumb
-08F6BE7C mb_slot_rise_cap thumb
-08F6BF00 mb_slot_follow_owner thumb
-08F6BFD0 mb_slot_fall_step thumb
-08F6C0C8 mb_slot_dispatch thumb
-08F6C0E0 mb_effect_attach thumb
-08F6C14C mb_effect_move thumb
-08F6C300 mb_block_effect_anim thumb
-08F6C3AC mb_effect_burst_spawn thumb
-08F6C4F0 mb_effect_flash_step thumb
-08F6C584 mb_effect_particle_draw thumb
-08F6C5D0 mb_effect_burst_step thumb
-08F6C740 mb_effect_kind4_step thumb
-08F6C758 mb_effect_kind2_phase0_init thumb
-08F6C77C mb_effect_kind2_anim_step thumb
-08F6C8CC mb_effect_kind2_step thumb
+08F6B6D8 mb_points_start thumb
+08F6B73C mb_points_rise thumb
+08F6B860 mb_points_update thumb
+08F6B878 mb_players_pow thumb
+08F6B8F8 mb_pow_hit thumb
+08F6BBAC mb_pow_lift thumb
+08F6BCF4 mb_pow_shake thumb
+08F6BD54 mb_pow_draw thumb
+08F6BDDC mb_pow_state_hit thumb
+08F6BE7C mb_pow_state_settle thumb
+08F6BF00 mb_pow_state_carried thumb
+08F6BFD0 mb_pow_state_thrown thumb
+08F6C0C8 mb_pow_update thumb
+08F6C0E0 mb_close_message_spawn thumb
+08F6C14C mb_close_message_update thumb
+08F6C300 mb_dust_update thumb
+08F6C3AC mb_burst_spawn thumb
+08F6C4F0 mb_burst_flash thumb
+08F6C584 mb_burst_draw_star thumb
+08F6C5D0 mb_burst_fly thumb
+08F6C740 mb_burst_update thumb
+08F6C758 mb_splash_start thumb
+08F6C77C mb_splash_spray thumb
+08F6C8CC mb_splash_update thumb
 08F6C8E4 mb_star_spawn thumb
-08F6C980 mb_slot_walk_step thumb
-08F6CA90 mb_slot_enter_state5 thumb
-08F6CABC mb_slot_kind0_spawn thumb
-08F6CBA0 mb_slot_kind1_pipe_anim thumb
-08F6CC24 mb_slot_kind2_fall thumb
-08F6CCD0 mb_slot_kind3_flip thumb
-08F6CD20 mb_slot_kind4_blink thumb
-08F6CD50 mb_draw_obj_frame thumb
-08F6CEDC mb_obj_update_and_draw thumb
-08F6CF24 mb_effect_kind7_phase0_advance thumb
-08F6CF30 mb_emit_oam_parts thumb
-08F6D0E8 mb_obj_timed_draw thumb
-08F6D148 sub_08F6D148 thumb
+08F6C980 mb_star_update thumb
+08F6CA90 mb_icicle_rest thumb
+08F6CABC mb_icicle_start thumb
+08F6CBA0 mb_icicle_grow thumb
+08F6CC24 mb_icicle_fall thumb
+08F6CCD0 mb_icicle_break thumb
+08F6CD20 mb_icicle_crumble thumb
+08F6CD50 mb_icicle_draw thumb
+08F6CEDC mb_icicle_update thumb
+08F6CF24 mb_pow_dust_start thumb
+08F6CF30 mb_pow_dust_draw thumb
+08F6D0E8 mb_pow_dust_fade thumb
+08F6D148 mb_pow_dust_update thumb
 08F6D160 umul_high thumb
 08F6D170 sound_main thumb
 08F6D1F4 sound_main_ram thumb
@@ -957,9 +957,9 @@
 08FA00A0 gSceneRedFireballs data size=18
 08FA00B8 gSceneGreenFireballs data size=18
 08FA00D0 gBattleSceneFireballs data size=C
-08FA00DC gLaneXTable data size=8
-08FA00E4 gLaneYTable data size=10
-08FA00F4 gLaneOrderTable data size=20
+08FA00DC gIcicleX data size=8
+08FA00E4 gIcicleY data size=10
+08FA00F4 gIciclePlaces data size=20
 08FA0114 gKoopaSpeed data size=20
 08FA0134 gKoopaPalettes data size=4
 08FA0138 gKoopaWalkTiles data size=6
@@ -1049,28 +1049,28 @@
 08FA1484 gPlayerStateHandlers data size=68
 08FA14EC gClearTiles data size=E
 08FA14FA gClearX data size=E
-08FA1508 gEffectStageTiles data size=14
-08FA151C gEffectStageDurations data size=C
-08FA1528 gEffectStageHandlers data size=8
-08FA1530 gBumpTileVariants data size=C
-08FA153C gSlotStepHandlers data size=10
-08FA154C gEffectFormByKind data size=8
-08FA1554 gEffectStartYByKind data size=8
-08FA155C gEffectAnimForms data size=C
+08FA1508 gPointsTiles data size=14
+08FA151C gPointsFrames data size=C
+08FA1528 gPointsHandlers data size=8
+08FA1530 gPowCells data size=C
+08FA153C gPowHandlers data size=10
+08FA154C gCloseMessageNumbers data size=8
+08FA1554 gCloseMessageY data size=8
+08FA155C gDustTiles data size=C
 08FA1568 gBurstVelocity data size=80
-08FA15E8 gKind4FlashTiles data size=8
-08FA15F0 gKind4PhaseHandlers data size=8
-08FA15F8 gEffectSpriteFrames data size=A0
-08FA1698 gKind2FramePointers data size=28
-08FA16C0 gKind2StageFrames data size=5
-08FA16CC gKind2PhaseHandlers data size=8
-08FA16D4 gSlotStageFrames data size=8
-08FA16DC gFramePartLists data size=B8
-08FA1794 gFrameListPtrs data size=24
-08FA17B8 gObjUpdateHandlers data size=18
-08FA17D0 gTimedSpriteLists data size=90
-08FA1860 gTimedListPtrs data size=C
-08FA186C gEffect7PhaseHandlers data size=8
+08FA15E8 gBurstFlashTiles data size=8
+08FA15F0 gBurstHandlers data size=8
+08FA15F8 gSplashSpriteLists data size=A0
+08FA1698 gSplashSprites data size=28
+08FA16C0 gSplashFrames data size=A
+08FA16CC gSplashHandlers data size=8
+08FA16D4 gIcicleGrowFrames data size=8
+08FA16DC gIcicleSpriteLists data size=B8
+08FA1794 gIcicleSprites data size=24
+08FA17B8 gIcicleHandlers data size=18
+08FA17D0 gPowDustSpriteLists data size=90
+08FA1860 gPowDustSprites data size=C
+08FA186C gPowDustHandlers data size=8
 08FA1874 gCellTiles data size=18E
 08FA1A02 gMbUnk_08FA1A02 data size=64A
 08FA204C gBattleLayouts data size=30

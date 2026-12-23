@@ -109,10 +109,10 @@ u16 mb_effect_spawn(u16 kind, s32 x, s32 y)
 
 void mb_effect_remove(struct MbEffect *effect)
 {
-    if (effect->work != NULL)
+    if (effect->work.any != NULL)
     {
-        mb_heap_free(&gMb.heap, effect->work);
-        effect->work = NULL;
+        mb_heap_free(&gMb.heap, effect->work.any);
+        effect->work.any = NULL;
     }
     *effect = gEffectTemplate;
 }

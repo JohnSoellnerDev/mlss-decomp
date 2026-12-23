@@ -3,7 +3,7 @@
 
 #include "mario_bros/shell.h"
 #include "mario_bros/actor_slots.h"
-#include "mario_bros/block.h"
+#include "mario_bros/burst.h"
 #include "mario_bros/cell_grid.h"
 #include "mario_bros/enemy.h"
 #include "mario_bros/game.h"
@@ -27,7 +27,7 @@ void mb_shell_init(struct MbActor *actor)
     actor->boxY = 9;
     actor->boxW = 6;
     actor->boxH = 6;
-    actor->unk8_6 = 1;
+    actor->isThing = 1;
     actor->priority = 3;
     actor->tauntState = SHELL_SLIDE;
     actor->kickedState = SHELL_SLIDE;
@@ -208,8 +208,8 @@ void mb_shell_slide(struct MbActor *actor)
                 actor->goesRight ^= 1;
                 mb_enemy_kick(actor->index, actor->goesRight);
                 hit = TRUE;
-                mb_effect_burst_spawn(actor->x + (actor->boxX << 8), actor->y + (actor->boxY << 8),
-                                      other->x + (other->boxX << 8), other->y + (other->boxY << 8));
+                mb_burst_spawn(actor->x + (actor->boxX << 8), actor->y + (actor->boxY << 8),
+                               other->x + (other->boxX << 8), other->y + (other->boxY << 8));
             }
             else
             {

@@ -24,9 +24,9 @@ void mb_player_hurt(struct MbPlayer *player, struct MbActor *actor, u16 kind)
     u8 color = player->id * 16;
     u8 i;
 
-    if (!player->safe && (kind != ACTOR_ICICLE || !actor->unk8_6))
+    if (!player->safe && (kind != ACTOR_ICICLE || !actor->isThing))
     {
-        if (kind != ACTOR_BUMPED_FLOOR && !actor->unk8_6)
+        if (kind != ACTOR_BUMPED_FLOOR && !actor->isThing)
         {
             mb_enemy_catch_player(player, actor);
             mb_player_hit(player);
@@ -561,7 +561,7 @@ void mb_player_state_carried(struct MbPlayer *player)
 
                 mb_enemy_catch_player(player, actor);
                 index = player->id * 16; /* his palette */
-                if (kind != ACTOR_ICICLE || !actor->unk8_6)
+                if (kind != ACTOR_ICICLE || !actor->isThing)
                 {
                     mb_player_hit(player);
                     if (kind == ACTOR_FREEZIE || kind == ACTOR_ICICLE)

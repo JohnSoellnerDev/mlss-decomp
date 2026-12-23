@@ -263,7 +263,7 @@ void mb_koopa_enter_pipe(struct MbActor *actor)
         actor->vy = 0;
         actor->boxY = 15;
         actor->boxH = 8;
-        actor->unk8_6 = 0;
+        actor->isThing = 0;
         actor->state = KOOPA_WAIT_PIPE;
     }
 }

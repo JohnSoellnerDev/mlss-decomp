@@ -86,7 +86,7 @@ struct MbFireballWork
     u8 player; /* who has put it out, 0xFF: nobody */
 };
 
-/* MbActor.work of a heart: how it blinks before it goes */
+/* MbActor.work of a heart and of a star: how it blinks before it goes */
 struct MbHeartWork
 {
     s32 phase; /* 24.8: it changes at every full step */
@@ -98,6 +98,12 @@ struct MbHeartWork
 struct MbFishBoneWork
 {
     struct MbPlayer *player; /* who has it on the head */
+};
+
+/* MbActor.work of a POW block */
+struct MbPowWork
+{
+    struct MbPlayer *player; /* who hits, carries or has thrown it */
 };
 
 /* MbActor.work of a shell */
@@ -120,7 +126,7 @@ struct MbActor
     /* 08 */ u8 goesRight : 1; /* a pipe: the one on the right side */
     /* 08 */ u8 onBack : 1; /* a player can kick it off the field */
     /* 08 */ u8 objMode : 2;
-    /* 08 */ u8 unk8_6 : 1;
+    /* 08 */ u8 isThing : 1; /* a shell, an icicle that is still small: mb_player_touch_thing */
     /* 08 */ u8 fromRight : 1; /* came out of the right pipe */
     /* 09 */ u8 anger : 3; /* faster and in another colour after every rest on its back */
     /* 09 */ u8 kicked : 1; /* a player has kicked it off the field */
@@ -154,6 +160,7 @@ struct MbActor
         struct MbEggWork *egg;
         struct MbCanWork *can;
         struct MbShellWork *shell;
+        struct MbPowWork *pow;
         struct MbSidestepperWork *sidestepper;
         struct MbCoinWork *coin;
         struct MbFireballWork *fireball;

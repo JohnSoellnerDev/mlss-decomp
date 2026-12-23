@@ -14,6 +14,7 @@ enum MbSong
     SONG_HIT = 16,
     SONG_LOSE_LIFE = 17,
     SONG_COME_BACK = 18,
+    SONG_POW = 19,
     SONG_PAUSE = 20,
     SONG_EXTRA_LIFE = 20,
     SONG_COIN_ROLLS = 24,
@@ -37,6 +38,7 @@ enum MbSong
     SONG_LOOK = 59, /* L moves the camera */
     SONG_CHANGE = 62,
     SONG_REFUSED = 67,
+    SONG_ICICLE = 70, /* it breaks */
     SONG_NO_BONUS = 124,
     SONG_START = 186,
     SONG_SWITCH = 232,
