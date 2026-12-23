@@ -1,11 +1,14 @@
 # Symbols of Mario Bros., the program at 08F50000: ADDR NAME KIND [size=N]
 # KIND: thumb/arm = function, data = ROM data, ram = EWRAM/IWRAM variable,
-# label = a place inside a function that other code refers to
+# label = a place inside a function that other code refers to,
+# number = not an address: a number the linker gives (the C takes the address of the symbol)
+00000000 gMaxLines number
+00000020 gNumMusicPlayers number
 020000D0 gMbBootFlags ram
 020000D2 gMbBootOptions ram
 0203FFF8 gResetInfo ram
 03000000 gMultiBootRequiredData ram
-03000B48 gMbSoundUnk0B48 ram
+03000B48 gSoundMainRam ram
 03000F50 gMb ram size=49A4
 03005900 gIrqHandlerTable ram
 03005940 gMbLink ram size=D8
@@ -20,11 +23,11 @@
 03005A98 gMbPartnerWords ram size=8
 03005AA0 gMbEffectSwitch ram
 03005AA4 gMbPlayerCount ram
-03005AB0 gMbSoundInfo ram
+03005AB0 gSoundInfo ram
 03006A60 gMPlayJumpTable ram size=90
-03006AF0 gMbSoundUnk6AF0 ram
-03006C70 gMbSound ram size=8
-03006FF0 gMbSoundUnk6FF0 ram
+03006AF0 gCgbChannels ram size=100
+03006C70 gMPlayMusic ram size=40
+03006FF0 gMPlayMemAccArea ram
 08F50000 mb_rom_entry data
 08F500C0 mb_crt0_start arm
 08F500FC mb_irq_handler arm
@@ -618,73 +621,101 @@
 08F6CF30 mb_emit_oam_parts thumb
 08F6D0E8 mb_obj_timed_draw thumb
 08F6D148 sub_08F6D148 thumb
-08F6D160 sub_08F6D160 thumb
-08F6D164 mb_umul3232h32 arm
-08F6D170 sub_08F6D170 thumb
-08F6D1DC mb_sound_main_literals thumb
-08F6D1EC mb_sound_main_offsets thumb
-08F6D1F4 mb_mixer_iwram_code thumb
-08F6D592 sub_08F6D592 thumb
-08F6D594 mb_zero_fill_code thumb
-08F6D5B0 mb_chan_unlink thumb
-08F6D5D0 mb_clear_chain thumb
-08F6D600 sub_08F6D600 thumb
-08F6D618 sub_08F6D618 thumb
-08F6D634 sub_08F6D634 thumb
-08F6D640 mb_ply_goto thumb
-08F6D660 mb_track_cmd_call_return thumb
-08F6D690 mb_ply_rept thumb
-08F6D6BE mb_track_cmd_field_setters thumb
-08F6D7C4 mb_m4a_sound_vsync thumb
-08F6D810 mb_player_vsync_hook thumb
-08F6DA68 sub_08F6DA68 thumb
-08F6DA70 mb_m4a_sound_vsync_literals thumb
-08F6DA78 mb_track_detach_chans thumb
-08F6DABC sub_08F6DABC thumb
-08F6DAEC sub_08F6DAEC thumb
-08F6DCE4 mb_ply_note_literals thumb
-08F6DCEC mb_track_key_off thumb
-08F6DD2C mb_chan_mark_release thumb
-08F6DD46 mb_track_cmd_store_byte_pair thumb
-08F6DD7C mb_midi_key_to_freq thumb
-08F6DDE0 mb_player_resume thumb
-08F6DDE4 sub_08F6DDE4 thumb
-08F6DE20 mb_m4a_players_create thumb
-08F6DE98 mb_sound_tick thumb
-08F6DEA4 mb_m4a_song_num_start thumb
-08F6DED0 mb_m4a_song_start_or_change thumb
-08F6DF1C mb_song_select_or_resume thumb
-08F6DF70 mb_m4a_song_num_stop thumb
-08F6DFA4 mb_song_resume_if_current thumb
-08F6DFD8 mb_m4a_mplay_all_stop thumb
-08F6E004 mb_player_resume_wrap thumb
-08F6E0DC mb_mplay_extender thumb
-08F6E1F4 mb_sound_swi2a_stub thumb
-08F6E1F8 mb_call_hook_6ae8 thumb
-08F6E20C mb_call_hook_6aec thumb
-08F6E220 mb_m4a_sound_init thumb
-08F6E318 mb_sample_freq_set thumb
-08F6E3BC mb_m4a_sound_mode thumb
-08F6E454 mb_sound_clear_channels thumb
-08F6E4A8 mb_pcm_dma_pause thumb
-08F6E524 mb_pcm_dma_resume thumb
-08F6E560 mb_mplay_open thumb
-08F6E5D8 mb_mplay_start thumb
-08F6E6BC mb_mplay_stop thumb
-08F6E6FC mb_mplay_main thumb
-08F6E7C4 mb_cgb_chan_update thumb
-08F6E878 mb_midi_key_to_cgb_freq thumb
-08F6E920 mb_cgb_osc_off thumb
-08F6E970 mb_cgb_envelope_update thumb
-08F6E9D8 mb_cgb_sound_main thumb
-08F6EE22 mb_player_set_volume thumb
-08F6EE4C mb_mplay_volume_control thumb
-08F6EEB4 mb_chan_set_vol_pan_masked thumb
-08F6F098 mb_ply_xcmd thumb
-08F6F1F0 mb_ply_cmd_dispatch thumb
-08F6F210 mb_call_hook_6a60 thumb
-08F6F224 mb_track_read_addr thumb
-08F6F26C mb_track_cmd_store_fields thumb
+08F6D160 umul_high thumb
+08F6D170 sound_main thumb
+08F6D1F4 sound_main_ram thumb
+08F6D592 call_r3 thumb
+08F6D598 clear_64_bytes thumb
+08F6D5B0 unlink_channel thumb
+08F6D5D0 ply_fine thumb
+08F6D600 copy_jump_table thumb
+08F6D618 load_byte thumb
+08F6D634 next_command_byte thumb
+08F6D640 ply_goto thumb
+08F6D660 ply_patt thumb
+08F6D67C ply_pend thumb
+08F6D690 ply_rept thumb
+08F6D6C0 ply_prio thumb
+08F6D6CC ply_tempo thumb
+08F6D6E0 ply_keysh thumb
+08F6D6F4 ply_voice thumb
+08F6D724 ply_vol thumb
+08F6D738 ply_pan thumb
+08F6D74C ply_bend thumb
+08F6D760 ply_bendr thumb
+08F6D774 ply_lfodl thumb
+08F6D780 ply_modt thumb
+08F6D798 ply_tune thumb
+08F6D7AC ply_port thumb
+08F6D7C4 m4a_sound_vsync thumb
+08F6D810 mplay_main thumb
+08F6DA68 call_r3_2 thumb
+08F6DA78 track_stop thumb
+08F6DABC set_channel_volume thumb
+08F6DAEC ply_note thumb
+08F6DCEC ply_endtie thumb
+08F6DD2C clear_modulation thumb
+08F6DD48 next_argument_byte thumb
+08F6DD54 ply_lfos thumb
+08F6DD68 ply_mod thumb
+08F6DD7C midi_key_to_freq thumb
+08F6DDE0 m4a_unused thumb
+08F6DDE4 mplay_continue thumb
+08F6DE00 mplay_fade_out thumb
+08F6DE20 m4a_sound_init thumb
+08F6DE98 m4a_sound_main thumb
+08F6DEA4 m4a_song_start thumb
+08F6DED0 m4a_song_start_or_change thumb
+08F6DF1C m4a_song_start_or_continue thumb
+08F6DF70 m4a_song_stop thumb
+08F6DFA4 m4a_song_continue thumb
+08F6DFD8 m4a_mplay_all_stop thumb
+08F6E004 m4a_mplay_continue thumb
+08F6E010 m4a_mplay_all_continue thumb
+08F6E03C m4a_mplay_fade_out thumb
+08F6E04C m4a_mplay_fade_out_temporarily thumb
+08F6E06C m4a_mplay_fade_in thumb
+08F6E094 m4a_mplay_immediate_init thumb
+08F6E0DC mplay_extender thumb
+08F6E1F4 call_copy_jump_table thumb
+08F6E1F8 call_unlink_channel thumb
+08F6E20C call_clear_64_bytes thumb
+08F6E220 sound_init thumb
+08F6E318 sample_freq_set thumb
+08F6E3BC m4a_sound_mode thumb
+08F6E454 sound_clear thumb
+08F6E4A8 m4a_sound_vsync_off thumb
+08F6E524 m4a_sound_vsync_on thumb
+08F6E560 mplay_open thumb
+08F6E5D8 mplay_start thumb
+08F6E6BC m4a_mplay_stop thumb
+08F6E6FC fade_out_body thumb
+08F6E7C4 track_volume_pitch_set thumb
+08F6E878 midi_key_to_cgb_freq thumb
+08F6E920 cgb_osc_off thumb
+08F6E970 cgb_mod_volume thumb
+08F6E9D8 cgb_sound thumb
+08F6EE24 m4a_mplay_tempo_control thumb
+08F6EE4C m4a_mplay_volume_control thumb
+08F6EEB4 m4a_mplay_pitch_control thumb
+08F6EF28 m4a_mplay_panpot_control thumb
+08F6EF90 clear_mod_m thumb
+08F6EFB0 m4a_mplay_mod_depth_set thumb
+08F6F024 m4a_mplay_lfo_speed_set thumb
+08F6F098 ply_memacc thumb
+08F6F1F0 ply_xcmd thumb
+08F6F210 ply_xxx thumb
+08F6F224 ply_xwave thumb
+08F6F26C ply_xtype thumb
+08F6F280 ply_xatta thumb
+08F6F294 ply_xdeca thumb
+08F6F2A8 ply_xsust thumb
+08F6F2BC ply_xrele thumb
+08F6F2D0 ply_xiecv thumb
+08F6F2DC ply_xiecl thumb
+08F6F2E8 ply_xleng thumb
+08F6F2FC ply_xswee thumb
+08F6F310 m4a_dummy thumb
 08F6F314 cpu_fast_set thumb
 08F6F318 cpu_set thumb
 08F6F31C huff_uncomp thumb
@@ -1075,19 +1106,19 @@
 08FB1608 gMbcBgTiles data size=1628
 08FB2C30 gMbcObjTiles data size=1DE4
 08FB4A14 gMbUnk_08FB4A14 data size=14
-08FB4A28 gMplayJumpTable data size=90
-08FB4AB8 gKeyShiftTable data size=B4
-08FB4B6C gFreqScaleTable data size=30
-08FB4B9C gSampleRateTable data size=18
-08FB4BB4 gToneIndexTable data size=84
-08FB4C38 gToneFreqTable data size=18
-08FB4C50 gNoiseFreqTable data size=3C
-08FB4C8C gCh3VolumeTable data size=10
-08FB4C9C gNoteLengthTable data size=34
-08FB4CD0 gTrackCmdHandlerTable data size=30
+08FB4A28 gMPlayJumpTableTemplate data size=90
+08FB4AB8 gScaleTable data size=B4
+08FB4B6C gFreqTable data size=30
+08FB4B9C gPcmSamplesPerVBlankTable data size=18
+08FB4BB4 gCgbScaleTable data size=84
+08FB4C38 gCgbFreqTable data size=18
+08FB4C50 gNoiseTable data size=3C
+08FB4C8C gCgb3Vol data size=10
+08FB4C9C gClockTable data size=34
+08FB4CD0 gXcmdTable data size=30
 08FB4D00 gToneList data size=EC4
 08FB5BC4 gWaveRamPatterns data size=60
-08FB5C24 gMplayTable data size=180
+08FB5C24 gMPlayTable data size=180
 08FB5DA4 gSongTable data size=A18
 08FB67C0 gMbcSample00Voice92 data size=708
 08FB6ECC gMbcSample01Voice96 data size=764

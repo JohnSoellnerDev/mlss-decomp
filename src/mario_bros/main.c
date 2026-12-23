@@ -4,7 +4,7 @@
 #include "agb/libagbsyscall.h"
 #include "mario_bros/link.h"
 #include "mario_bros/score_panel.h"
-#include "mario_bros/sound.h"
+#include "mario_bros/m4a.h"
 #include "struct/reset_info.h"
 
 /* Restarts the console, which goes back to the title of the game; passes the record on to it. */
@@ -39,8 +39,8 @@ void mb_main_step(void)
             gMb.game->frozen = 0;
             gMb.game->redrawPanel = 1;
             mb_redraw_panel();
-            mb_m4a_song_num_start(20);
-            mb_mplay_volume_control(&gMbSound, 0x1F, 0x100);
+            m4a_song_start(20);
+            m4a_mplay_volume_control(&gMPlayMusic, 0x1F, 0x100);
         }
         return;
     }
@@ -50,8 +50,8 @@ void mb_main_step(void)
         gMb.game->frozen = 1;
         gMb.game->redrawPanel = 1;
         mb_redraw_panel();
-        mb_m4a_song_num_start(20);
-        mb_mplay_volume_control(&gMbSound, 0x1F, 0x64);
+        m4a_song_start(20);
+        m4a_mplay_volume_control(&gMPlayMusic, 0x1F, 0x64);
     }
     gStageHandlerTable[gMb.stage]();
     if (gMb.stage == 1 && gMb.mainPhase == 1)
@@ -140,7 +140,7 @@ void mb_agb_main(void)
     CpuCopy16(gIrqHandlers, gIrqHandlerTable, sizeof(gIrqHandlerTable));
     INTR_VECTOR = gMb.irqHandlerCode;
     REG_WAITCNT = WAITCNT_PREFETCH | WAITCNT_ROM_3_1;
-    mb_m4a_players_create();
+    m4a_sound_init();
     gMb.ie = IRQ_VBLANK | IRQ_SERIAL | IRQ_GAMEPAK;
     gMb.dispstat = DISPSTAT_VBLANK_IRQ;
     REG_DISPSTAT = DISPSTAT_VBLANK_IRQ;
@@ -267,10 +267,10 @@ void mb_io_flush_alt(void)
 void mb_vblank_handler(void)
 {
     if (!gMb.unkC53)
-        mb_m4a_sound_vsync();
+        m4a_sound_vsync();
     if (gMb.soundPending)
     {
-        mb_pcm_dma_pause();
+        m4a_sound_vsync_off();
         gMb.soundPending = 0;
     }
     gVblankCallbackTable[gMb.vblankCallback]();
@@ -278,7 +278,7 @@ void mb_vblank_handler(void)
     REG_IF = IRQ_VBLANK;
     gMb.vblankFlag = 1;
     if (!gMb.soundStopped)
-        mb_sound_tick();
+        m4a_sound_main();
 }
 
 void mb_hblank_handler(void)
@@ -363,7 +363,7 @@ void mb_fade_tick(void)
         gMb.topScore = RESET_TOP_SCORE;
         gMb.topLevel = RESET_TOP_LEVEL;
         RESET_FLAGS = (RESET_FLAGS & ~RESET_BOOT_MODE) | BOOT_RESTARTED;
-        mb_pcm_dma_pause();
+        m4a_sound_vsync_off();
         gMb.resetLocked = 0;
         gMb.sleepLocked = 0;
     }

@@ -114,6 +114,7 @@
 #define REG_DISPCNT (*(vu16 *)REG_ADDR_DISPCNT)
 #define REG_DISPSTAT (*(vu16 *)REG_ADDR_DISPSTAT)
 #define REG_VCOUNT (*(vu16 *)REG_ADDR_VCOUNT)
+#define REG_VCOUNT_L (*(vu8 *)REG_ADDR_VCOUNT)
 #define REG_BG0CNT (*(vu16 *)REG_ADDR_BG0CNT)
 #define REG_BG1CNT (*(vu16 *)REG_ADDR_BG1CNT)
 #define REG_BG2CNT (*(vu16 *)REG_ADDR_BG2CNT)
@@ -162,7 +163,33 @@
 #define REG_SOUNDCNT_H (*(vu16 *)REG_ADDR_SOUNDCNT_H)
 #define REG_SOUNDCNT_X (*(vu16 *)REG_ADDR_SOUNDCNT_X)
 #define REG_SOUNDBIAS (*(vu16 *)REG_ADDR_SOUNDBIAS)
+#define REG_SOUNDBIAS_H (*(vu8 *)(REG_ADDR_SOUNDBIAS + 1))
 #define REG_WAVE_RAM (*(vu32 *)REG_ADDR_WAVE_RAM)
+#define REG_WAVE_RAM0 (*(vu32 *)(REG_ADDR_WAVE_RAM + 0x0))
+#define REG_WAVE_RAM1 (*(vu32 *)(REG_ADDR_WAVE_RAM + 0x4))
+#define REG_WAVE_RAM2 (*(vu32 *)(REG_ADDR_WAVE_RAM + 0x8))
+#define REG_WAVE_RAM3 (*(vu32 *)(REG_ADDR_WAVE_RAM + 0xC))
+// The registers of the four Game Boy channels as bytes, with their Game Boy names (NRxy)
+#define REG_NR10 (*(vu8 *)(REG_BASE + 0x060)) // channel 1: sweep
+#define REG_NR11 (*(vu8 *)(REG_BASE + 0x062)) // duty cycle and length
+#define REG_NR12 (*(vu8 *)(REG_BASE + 0x063)) // volume and envelope
+#define REG_NR13 (*(vu8 *)(REG_BASE + 0x064)) // frequency, low byte
+#define REG_NR14 (*(vu8 *)(REG_BASE + 0x065)) // start, length on, frequency, high bits
+#define REG_NR21 (*(vu8 *)(REG_BASE + 0x068))
+#define REG_NR22 (*(vu8 *)(REG_BASE + 0x069))
+#define REG_NR23 (*(vu8 *)(REG_BASE + 0x06C))
+#define REG_NR24 (*(vu8 *)(REG_BASE + 0x06D))
+#define REG_NR30 (*(vu8 *)(REG_BASE + 0x070)) // channel 3: on, bank of the wave RAM
+#define REG_NR31 (*(vu8 *)(REG_BASE + 0x072))
+#define REG_NR32 (*(vu8 *)(REG_BASE + 0x073)) // volume
+#define REG_NR33 (*(vu8 *)(REG_BASE + 0x074))
+#define REG_NR34 (*(vu8 *)(REG_BASE + 0x075))
+#define REG_NR41 (*(vu8 *)(REG_BASE + 0x078))
+#define REG_NR42 (*(vu8 *)(REG_BASE + 0x079))
+#define REG_NR43 (*(vu8 *)(REG_BASE + 0x07C)) // channel 4: rate of the noise
+#define REG_NR44 (*(vu8 *)(REG_BASE + 0x07D))
+#define REG_NR50 (*(vu8 *)(REG_BASE + 0x080)) // volume of the Game Boy channels on both sides
+#define REG_NR51 (*(vu8 *)(REG_BASE + 0x081)) // on which side each of them sounds
 #define REG_FIFO_A (*(vu32 *)REG_ADDR_FIFO_A)
 #define REG_FIFO_B (*(vu32 *)REG_ADDR_FIFO_B)
 #define REG_DMA0SAD (*(vu32 *)REG_ADDR_DMA0SAD)
@@ -320,6 +347,22 @@
 #define KEY_IRQ_ALL 0x8000 // the chosen keys have to be down together
 #define JOY_IRQ_ENABLE 0x0040
 
+// REG_SOUNDCNT_H bits
+#define SOUND_CGB_FULL_VOLUME 0x0002
+#define SOUND_FIFO_FULL_VOLUME 0x000C // both FIFOs
+#define SOUND_FIFO_A_RIGHT 0x0100
+#define SOUND_FIFO_A_RESET 0x0800
+#define SOUND_FIFO_B_LEFT 0x2000
+#define SOUND_FIFO_B_RESET 0x8000
+
+// REG_SOUNDCNT_X bits
+#define SOUND_CGB_ALL 0x000F // channel 1 to 4 plays (read only)
+#define SOUND_MASTER_ENABLE 0x0080
+
+// REG_NRx2, REG_NRx4 bits
+#define CGB_ENVELOPE_UP 0x08
+#define CGB_START 0x80
+
 // REG_TMxCNT_H bits
 #define TIMER_64CLK 0x0001 // prescaler: count every 64 cycles
 #define TIMER_IRQ_ENABLE 0x0040
@@ -332,6 +375,7 @@
 #define DMA_REPEAT 0x0200
 #define DMA_32BIT 0x0400
 #define DMA_START_HBLANK 0x2000
+#define DMA_START_SPECIAL 0x3000 // DMA 1 and 2: when a sound FIFO is half empty
 #define DMA_DREQ_ON 0x0800 // game pak DRQ (DMA3 only)
 #define DMA_IRQ_ENABLE 0x4000
 #define DMA_START_MASK 0x3000 // start timing: now, VBlank, HBlank or special

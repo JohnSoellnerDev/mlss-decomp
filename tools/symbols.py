@@ -21,7 +21,7 @@ class Sym:
 
 
 def load_symbols(path):
-    """config/symbols.txt: `ADDR NAME KIND [size=N] [flag...]`; KIND thumb, arm, data, ram, label.
+    """config/symbols.txt: `ADDR NAME KIND [size=N] [flag...]`; KIND thumb, arm, data, ram, label, number.
 
     Flags give an address a second name: `dup=NAME` for the routine a block of routines starts with,
     `end=NAME` for the end of the code in front of it (which name a pool word gets: tools/disasm.py,
@@ -76,7 +76,8 @@ def write_symbols(path, syms):
         title = "Mario Bros., the program at 08F50000" if "mario_bros" in path else "Mario & Luigi: Superstar Saga (EU, A88P)"
         f.write(f"# Symbols of {title}: ADDR NAME KIND [size=N]\n"
                 "# KIND: thumb/arm = function, data = ROM data, ram = EWRAM/IWRAM variable,\n"
-                "# label = a place inside a function that other code refers to\n")
+                "# label = a place inside a function that other code refers to,\n"
+                "# number = not an address: a number the linker gives (the C takes the address of the symbol)\n")
         for s in sorted(syms.values(), key=lambda s: s.addr):
             extra = (f" size={s.size:X}" if s.size else "") + "".join(" " + x for x in sorted(s.flags))
             f.write(f"{s.addr:08X} {s.name} {s.kind}{extra}\n")

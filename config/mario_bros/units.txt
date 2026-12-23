@@ -9,6 +9,8 @@
 08F51EB8 08F51EF4 mario_bros/multiboot_wait_send_done
 08F51EF4 08F520E0 mario_bros/cell_grid
 08F520E0 08F52468 mario_bros/score_panel
+08F6D160 08F6DD7C mario_bros/m4a_1
+08F6DD7C 08F6F314 mario_bros/m4a
 08F6F314 08F6F35C mario_bros/libagbsyscall
 08F6F35C 08F6F398 libgcc/_call_via_rX
 08F6F398 08F6F42C libgcc/_divsi3
