@@ -18,7 +18,6 @@
 #include "mario_bros/screen_util.h"
 #include "mario_bros/song.h"
 #include "mario_bros/spawn_schedule.h"
-#include "mario_bros/stage_start.h"
 #include "struct/sio_multi_cnt.h"
 
 /* Places in VRAM */

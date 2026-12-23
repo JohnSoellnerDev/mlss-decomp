@@ -11,7 +11,6 @@
 #include "mario_bros/battle_draw.h"
 #include "mario_bros/roller.h"
 #include "mario_bros/spawn_schedule.h"
-#include "mario_bros/stage_start.h"
 
 /* "ROUND n" for two seconds, then the song of the round begins and the players may move. */
 void mb_battle_title(void)

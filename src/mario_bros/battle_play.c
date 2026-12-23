@@ -20,7 +20,6 @@
 #include "mario_bros/scene_map.h"
 #include "mario_bros/screen_util.h"
 #include "mario_bros/spawn_schedule.h"
-#include "mario_bros/stage_start.h"
 #include "struct/sio_multi_cnt.h"
 
 #define FIELD_MAP ((u16 *)(VRAM + 0x9000))

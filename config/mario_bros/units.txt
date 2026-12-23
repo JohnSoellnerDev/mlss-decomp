@@ -20,6 +20,8 @@
 08F58FF0 08F59734 mario_bros/link_draw
 08F59734 08F5B61C mario_bros/link_menu
 08F5B61C 08F5C8CC mario_bros/link_game
+08F5C8CC 08F5CBCC mario_bros/link_start
+08F5CBCC 08F5CD0C mario_bros/actor
 08F5F800 08F5FC44 mario_bros/egg
 08F5FC44 08F60638 mario_bros/fighter_fly
 08F60638 08F6118C mario_bros/sidestepper

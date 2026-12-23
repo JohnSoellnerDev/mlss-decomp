@@ -9,7 +9,6 @@
 #include "mario_bros/main.h"
 #include "mario_bros/pipe.h"
 #include "mario_bros/sprite_list.h"
-#include "mario_bros/stage_start.h"
 
 #define NO_EFFECT 0xFFFF
 #define NO_PLAYER 0xFF
