@@ -83,23 +83,23 @@
 08F52080 mb_reset_players thumb
 08F520E0 mb_number_to_tiles thumb
 08F521B0 mb_redraw_panel thumb
-08F52468 mb_init_sprite_slots thumb
-08F524B0 mb_build_sprite_list thumb
-08F52590 mb_anim_step thumb
-08F52604 mb_emit_sprite_strip thumb
-08F526E4 mb_init_movers thumb
-08F52750 mb_update_mover thumb
-08F52884 mb_draw_mover thumb
-08F52970 mb_init_screen thumb
-08F52C38 mb_frame_update thumb
-08F52D20 mb_state2_actor_step thumb
-08F52F08 mb_state3_palette_fade thumb
-08F52FF4 mb_state4_idle_anim thumb
-08F53194 mb_state6_menu_select thumb
-08F53258 mb_state5_display_and_cleanup thumb
-08F53304 mb_state_dispatch thumb
-08F53380 mb_free_scene_objects thumb
-08F53494 mb_frame_tick thumb
+08F52468 mb_title_init_letters thumb
+08F524B0 mb_title_draw_letters thumb
+08F52590 mb_title_cycle_palette thumb
+08F52604 mb_draw_press_start thumb
+08F526E4 mb_title_init_bros thumb
+08F52750 mb_title_move_bro thumb
+08F52884 mb_title_draw_bro thumb
+08F52970 mb_title_init thumb
+08F52C38 mb_title_scroll_in thumb
+08F52D20 mb_title_bros thumb
+08F52F08 mb_title_fade_in thumb
+08F52FF4 mb_title_menu thumb
+08F53194 mb_title_press_start thumb
+08F53258 mb_title_leave thumb
+08F53304 mb_title_step thumb
+08F53380 mb_title_free_memory thumb
+08F53494 mb_title_quit thumb
 08F5351C mb_update_timer_display thumb
 08F5364C mb_load_scene thumb
 08F53D2C mb_slide_step thumb
@@ -790,17 +790,17 @@
 08F9EBDC gPanelPlaces data size=8
 08F9EBE4 gDigitTiles data size=14
 08F9EBF8 gSpriteTemplateList data size=1B8
-08F9EDB0 gSpriteFrameTable data size=1C
-08F9EDCC gFrameDurationTable data size=6
-08F9EDD2 gSlotTileTable data size=3C
+08F9EDB0 gTitleMenuSprites data size=1C
+08F9EDCC gTitleCursorDurations data size=6
+08F9EDD2 gTitleLetterTiles data size=3C
 08F9EE0E gMbUnk_08F9EE0E data size=A
 08F9EE18 gSpriteTemplateTitle data size=48
 08F9EE60 gSpriteTemplateMenu data size=38
-08F9EE98 gTitleSpriteTable data size=8
-08F9EEA0 gAnimFrameOffsets data size=6
-08F9EEA6 gFigureSpriteParts data size=28
-08F9EECE gPhaseDurationTable data size=6
-08F9EED4 gStateHandlerTable data size=1C
+08F9EE98 gTitleSigns data size=8
+08F9EEA0 gTitlePaletteOffsets data size=6
+08F9EEA6 gPressStartLetters data size=28
+08F9EECE gTitleLetterDurations data size=6
+08F9EED4 gTitlePhaseTable data size=1C
 08F9EEF0 gLabelTileGrid data size=20
 08F9EF10 gCycleColorTable data size=12
 08F9EF22 gSymbolRowTop data size=C
@@ -1092,19 +1092,19 @@
 08FA4AC0 gAnimTiles data size=1C00
 08FA66C0 gSceneObjPalettesB data size=200
 08FA68C0 gMbUnk_08FA68C0 data size=5C8
-08FA6E88 gStatePalettes data size=200
-08FA7088 gMbUnk_08FA7088 data size=310
-08FA7398 gMbUnk_08FA7398 data size=138
-08FA74D0 gMbUnk_08FA74D0 data size=128
-08FA75F8 gLinkObjPalettes data size=200
+08FA6E88 gTitleBgPalette data size=200
+08FA7088 gTitleWallMap data size=310
+08FA7398 gTitleFrameMap data size=138
+08FA74D0 gTitleCopyrightMap data size=128
+08FA75F8 gTitleObjPalette data size=200
 08FA77F8 gMbUnk_08FA77F8 data size=1BC
 08FA79B4 gMbUnk_08FA79B4 data size=1E8
 08FA7B9C gMbUnk_08FA7B9C data size=214
 08FA7DB0 gMbUnk_08FA7DB0 data size=23C
 08FA7FEC gMbUnk_08FA7FEC data size=41C0
 08FAC1AC gMbUnk_08FAC1AC data size=545C
-08FB1608 gMbcBgTiles data size=1628
-08FB2C30 gMbcObjTiles data size=1DE4
+08FB1608 gTitleBgTiles data size=1628
+08FB2C30 gTitleObjTiles data size=1DE4
 08FB4A14 gMbUnk_08FB4A14 data size=14
 08FB4A28 gMPlayJumpTableTemplate data size=90
 08FB4AB8 gScaleTable data size=B4

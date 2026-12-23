@@ -2,6 +2,7 @@
 #define GUARD_MARIO_BROS_SCENE_H
 
 #include "global.h"
+#include "mario_bros/title.h"
 
 /* The playing field */
 struct MbField
@@ -12,6 +13,7 @@ struct MbField
 /* The memory of the running part of the program (gMb.scene) */
 union MbScene
 {
+    struct MbTitle title;
     struct MbField field;
 };
 

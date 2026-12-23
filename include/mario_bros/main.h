@@ -37,6 +37,23 @@ enum MbPlayerKeys
 #define PAL_REQUEST_BG 1
 #define PAL_REQUEST_OBJ 2
 
+/* MbMain.stage: parts of the program */
+enum MbStage
+{
+    STAGE_TITLE = 0,
+    STAGE_GAME = 1,
+    STAGE_QUIT = 2, /* the title screen fades out */
+    STAGE_RESET = 3
+};
+
+/* MbMain.mainPhase */
+enum MbMainPhase
+{
+    MAIN_PHASE_SETUP = 0,
+    MAIN_PHASE_RUN = 1,
+    MAIN_PHASE_LINK = 2 /* the screens before a game over the link cable */
+};
+
 /* MbMain.pause */
 enum MbPause
 {
@@ -93,11 +110,11 @@ struct MbMain
     /* 0C56 */ u8 vblankMissed; /* the frame took longer: only the sound runs in VBlank */
     /* 0C57 */ u8 oamCount; /* entries of oam in use, from the front */
     /* 0C58 */ u8 palRequest; /* PAL_REQUEST_* */
-    /* 0C59 */ u8 stage; /* part of the program: index into gStageHandlerTable */
+    /* 0C59 */ u8 stage; /* enum MbStage: index into gStageHandlerTable */
     /* 0C5A */ u8 phase; /* what happens in this part: index into its table */
     /* 0C5B */ u8 frameCounter;
-    /* 0C5C */ u8 unkC5C;
-    /* 0C5E */ u16 unkC5E;
+    /* 0C5C */ u8 titleChoice; /* enum MbTitleChoice */
+    /* 0C5E */ u16 titleFadeTimer;
     /* 0C60 */ u8 random[19]; /* a shift register of 152 bits, moved on every frame */
     /* 0C74 */ u16 idleFrames; /* no key was held */
     /* 0C76 */ s16 sleepState; /* enum MbSleepState */
@@ -118,15 +135,15 @@ struct MbMain
     /* 4591 */ u8 oamTail; /* next free entry of oam from the end */
     /* 4592 */ u8 sceneReady;
     /* 4593 */ u8 unk4593;
-    /* 4594 */ u8 mainPhase; /* index into gMainPhaseTable */
+    /* 4594 */ u8 mainPhase; /* enum MbMainPhase: index into gMainPhaseTable */
     /* 4598 */ u32 highScore; /* of the running game */
     /* 459C */ u32 topScore; /* survives a restart */
     /* 45A0 */ u16 level; /* 0 to 99 */
     /* 45A2 */ u16 topLevel;
     /* 45A4 */ u16 bgPalette[0x100];
     /* 47A4 */ u16 objPalette[0x100];
-    /* 49A4 */ u16 unk49A4;
-    /* 49A6 */ u16 unk49A6;
+    /* 49A4 */ u16 titleCursorTimer;
+    /* 49A6 */ u16 titleCursorFrame;
 };
 
 extern struct MbMain gMb;
@@ -176,6 +193,7 @@ void mb_fade_tick(void);
 void mb_dispatch_stage(void);
 u8 mb_shift_bit_row(void);
 
+void mb_panel_init(void);
 void mb_panel_draw(u16 keys);
 void mb_subphase3_blend(void);
 void mb_anim_pair_tiles(void);

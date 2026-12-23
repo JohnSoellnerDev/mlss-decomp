@@ -13,7 +13,9 @@ struct MbOam
     u32 bpp : 1;
     u32 shape : 2;
     u32 x : 9;
-    u32 matrixNum : 5; /* bits 3 and 4: horizontal and vertical flip */
+    u32 matrixNum : 3;
+    u32 hFlip : 1;
+    u32 vFlip : 1;
     u32 size : 2;
     u16 tile : 10;
     u16 priority : 2;
@@ -37,5 +39,7 @@ struct MbSprite
     /* 10 */ u8 shape;
     /* 11 */ u8 size;
 };
+
+void mb_sprite_add_list(const u16 *list, s32 x, s32 y);
 
 #endif /* GUARD_MARIO_BROS_SPRITE_H */

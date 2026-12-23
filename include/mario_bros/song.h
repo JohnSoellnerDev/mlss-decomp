@@ -1,0 +1,16 @@
+#ifndef GUARD_MARIO_BROS_SONG_H
+#define GUARD_MARIO_BROS_SONG_H
+
+/* The songs of Mario Bros.: numbers in the song table of its sound driver */
+enum MbSong
+{
+    SONG_TITLE = 0,
+    SONG_TIME_TICK = 5,
+    SONG_JUMP = 11,
+    SONG_JOIN = 28,
+    SONG_CURSOR = 53,
+    SONG_REFUSED = 67,
+    SONG_START = 186
+};
+
+#endif /* GUARD_MARIO_BROS_SONG_H */

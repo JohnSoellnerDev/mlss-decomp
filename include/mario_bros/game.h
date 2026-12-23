@@ -40,7 +40,9 @@ struct MbGame
     /* 3B */ u8 unk3B;
     /* 3C */ u8 unk3C;
     /* 3D */ u8 unk3D_0 : 4;
-    /* 3D */ u8 unk3D_4 : 4;
+    /* 3D */ u8 unk3D_4 : 2;
+    /* 3D */ u8 unk3D_6 : 1;
+    /* 3D */ u8 classicChosen : 1; /* the title screen shows "PRESS START" instead of the menu */
     /* 3E */ u8 unk3E[4];
     /* 42 */ u8 unk42;
     /* 43 */ u8 lives[4];

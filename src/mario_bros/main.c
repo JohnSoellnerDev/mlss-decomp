@@ -44,7 +44,7 @@ void mb_main_step(void)
         }
         return;
     }
-    if (gMb.stage == 1 && gMb.phase == 2 && (keys & START_BUTTON))
+    if (gMb.stage == STAGE_GAME && gMb.phase == 2 && (keys & START_BUTTON))
     {
         gMb.pause = PAUSE_ON;
         gMb.game->frozen = 1;
@@ -54,7 +54,7 @@ void mb_main_step(void)
         m4a_mplay_volume_control(&gMPlayMusic, 0x1F, 0x64);
     }
     gStageHandlerTable[gMb.stage]();
-    if (gMb.stage == 1 && gMb.mainPhase == 1)
+    if (gMb.stage == STAGE_GAME && gMb.mainPhase == MAIN_PHASE_RUN)
     {
         mb_anim_pair_tiles();
         mb_mode_anim_step();
@@ -146,7 +146,7 @@ void mb_agb_main(void)
     REG_DISPSTAT = DISPSTAT_VBLANK_IRQ;
     REG_IE = gMb.ie;
     REG_BLDCNT = gMb.bldcnt;
-    gMb.mainPhase = 0;
+    gMb.mainPhase = MAIN_PHASE_SETUP;
     gMb.resetLocked = 1;
     gMb.sleepLocked = 1;
     REG_RCNT = 0;
@@ -358,8 +358,8 @@ void mb_fade_tick(void)
     {
         gMb.bldy = 16;
         gMb.phase = 0;
-        gMb.mainPhase = 1;
-        gMb.stage = 0;
+        gMb.mainPhase = MAIN_PHASE_RUN;
+        gMb.stage = STAGE_TITLE;
         gMb.topScore = RESET_TOP_SCORE;
         gMb.topLevel = RESET_TOP_LEVEL;
         RESET_FLAGS = (RESET_FLAGS & ~RESET_BOOT_MODE) | BOOT_RESTARTED;
