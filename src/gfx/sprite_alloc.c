@@ -417,11 +417,6 @@ void *sprite_load_tile_map(u32 bank, u32 index, s32 mapSize, u8 reuse)
     return block;
 }
 
-static inline u32 bit0_clear(s32 v)
-{
-    return ((u8)v ^ 1) & 1;
-}
-
 /* Puts the palettes of a sprite palette into OBJ palettes: from `slot` on, with -1 wherever there is room.
  * If they are there already they are shared, unless `own` is set. noCopy: only the slots are taken. outMask
  * gets the OBJ palettes used. */
@@ -475,7 +470,7 @@ u32 obj_palettes_load(u32 bank, u32 index, u32 own, u32 noCopy, u32 freed, u16 *
         {
             u32 key = (own << 15) | (freed << 14) | (bank << 10) | index;
 
-            while (bit0_clear(freeMask >> slot))
+            while (BIT_IS_CLEAR(freeMask, slot))
             {
                 slot++;
                 if (slot == 16)

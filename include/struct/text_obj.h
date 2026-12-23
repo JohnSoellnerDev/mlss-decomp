@@ -194,7 +194,7 @@ static inline u8 text_open_boxes(struct TextLayerState *obj)
 
 static inline bool text_box_closed(struct TextLayerState *obj, u32 slot)
 {
-    return ((obj->openBoxes >> slot) ^ 1) & 1;
+    return BIT_IS_CLEAR(obj->openBoxes, slot);
 }
 
 struct Emotes;
