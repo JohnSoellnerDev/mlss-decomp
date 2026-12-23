@@ -1,4 +1,4 @@
-/* Attacks of the Magikoopa: a ring of magic that the hero has to jump through. */
+/* Attacks of the Magikoopa: a ring of flames that the hero has to jump through. */
 
 #include "global.h"
 #include "agb/libagbsyscall.h"
@@ -20,8 +20,46 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
-#define SPRITE_RING 0x412E
-#define SPRITE_RING_HALF 0x412F
+enum MagikoopaAction
+{
+    MAGIKOOPA_STANDS = 0,
+    MAGIKOOPA_LIFTS_WAND = 2,
+    MAGIKOOPA_CHARGES_WAND = 3,
+    MAGIKOOPA_POINTS_WAND = 4,
+    MAGIKOOPA_LOWERS_WAND = 5
+};
+
+enum RingFlameAction
+{
+    RING_FLAME_BURNS = 0,
+    RING_FLAME_FLARES_UP = 1,
+    RING_FLAME_SHRINKS = 2
+};
+
+enum MagikoopaSprite
+{
+    SPRITE_RING_FLAME = 0x412E,
+    SPRITE_RING_HALF = 0x412F /* has no picture, it only hits */
+};
+
+enum MagikoopaEffect
+{
+    EFFECT_MAGIKOOPA_CHARGES = 0x12D5, /* a glow */
+    EFFECT_MAGIKOOPA_CASTS = 0x12E2 /* small stars */
+};
+
+#define SE_MAGIKOOPA_RING 0x110
+
+/* ActorWork.pick.variant */
+enum MagikoopaRing
+{
+    RING_FALLING = 0,
+    RING_SWEEPING = 1,
+    RING_LOOPING = 2
+};
+
+#define FIRE_RING_RADIUS 34 /* pixels */
+#define RING_FALLING_TILT 56 /* how far it leans over (256 for a full turn) */
 
 extern u8 gRingAction;
 extern u8 gRingNextAction;
@@ -85,8 +123,8 @@ static inline void ring_goal_set(struct Actor *head, struct Actor *obj, s32 dx)
     head->work.ringSweep.y = home->homeY;
 }
 
-/* Makes the ring: 12 pictures (the head and its nodes) turn around the middle. Its shadow and two halves
- * that hit follow it (ring_half_follow). */
+/* Makes the ring: 12 flames (the head and its nodes) turn around the middle, the last one on top of the first.
+ * Its shadow follows it. What hits are two halves without a picture (ring_place_halves). */
 void magikoopa_cast_release(struct Actor *obj)
 {
     struct Actor *head;
@@ -99,13 +137,14 @@ void magikoopa_cast_release(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 5, 0, 0);
-        effect_spawn_at(0x12E2, BASE_PX(obj), obj);
-        head = actor_spawn(obj->part, SPRITE_RING, TO_PIXELS(obj->baseX) - 0x10, TO_PIXELS(obj->baseY) + 2,
-                           TO_PIXELS(obj->baseZ) + 0x30, obj->sprite->oam.flipX, 1);
-        sprite_set_action(head, 1, 0, 0);
-        gRingAction = 1;
-        gRingNextAction = 0;
+        sprite_set_action(obj, MAGIKOOPA_LOWERS_WAND, 0, 0);
+        effect_spawn_at(EFFECT_MAGIKOOPA_CASTS, BASE_PX(obj), obj);
+        head =
+            actor_spawn(obj->part, SPRITE_RING_FLAME, TO_PIXELS(obj->baseX) - 0x10, TO_PIXELS(obj->baseY) + 2,
+                        TO_PIXELS(obj->baseZ) + 0x30, obj->sprite->oam.flipX, 1);
+        sprite_set_action(head, RING_FLAME_FLARES_UP, 0, 0);
+        gRingAction = RING_FLAME_FLARES_UP;
+        gRingNextAction = RING_FLAME_BURNS;
         obj->child = head;
         head->flags.noShadow = 1;
         pass_hit_flags(head, obj);
@@ -115,7 +154,7 @@ void magikoopa_cast_release(struct Actor *obj)
 
         switch (obj->work.pick.variant)
         {
-        case 0:
+        case RING_FALLING:
             head->targetX = obj->baseX - PIXELS(16);
             head->targetY = obj->baseY + PIXELS(2);
             head->targetZ = obj->baseZ + PIXELS(48);
@@ -126,7 +165,7 @@ void magikoopa_cast_release(struct Actor *obj)
             head->work.ringFall.speed = 0x200;
             head->state = ring_fall_rise;
             break;
-        case 1:
+        case RING_SWEEPING:
             ring_start_at_wand(head, obj);
             ring_goal_set(head, obj, PIXELS(48));
             head->work.ringSweep.tilt = 0xC;
@@ -134,10 +173,10 @@ void magikoopa_cast_release(struct Actor *obj)
             head->timer = 0;
             head->state = ring_sweep_approach;
             break;
-        case 2:
+        case RING_LOOPING:
             ring_start_at_wand(head, obj);
             ring_goal_set(head, obj, PIXELS(40));
-            head->work.ringLoop.tilt = 0x1000;
+            head->work.ringLoop.tilt = ANGLE_TO_SPIN(16);
             head->work.ringLoop.turn = 0x160;
             head->timer = 0;
             head->state = ring_loop_approach;
@@ -165,19 +204,19 @@ void magikoopa_cast_release(struct Actor *obj)
         RING_HALF_CREATE(obj, piece0, piece1, 1);
 
         obj->state = magikoopa_cast_end;
-        play_sound(0x110, -1);
+        play_sound(SE_MAGIKOOPA_RING, -1);
     }
 }
 
 /* Flies to the upper left corner while it leans over. */
 void ring_fall_rise(struct Actor *obj)
 {
-    RING_MOVE(obj, 0x22, obj->work.ringFall.tilt);
+    RING_MOVE(obj, FIRE_RING_RADIUS, obj->work.ringFall.tilt);
     obj->targetX +=
         obj->work.ringFall.speed / 0x100 * (gCosineTable[obj->work.ringFall.direction & 0xFF] / 0x40);
     obj->targetY +=
         obj->work.ringFall.speed / 0x100 * (gSineTable[obj->work.ringFall.direction & 0xFF] / 0x40);
-    if (obj->work.ringFall.tilt <= 0x37)
+    if (obj->work.ringFall.tilt < RING_FALLING_TILT)
         obj->work.ringFall.tilt++;
     obj->timer += 2;
     obj->timer &= 0xFF;
@@ -192,9 +231,9 @@ void ring_fall_rise(struct Actor *obj)
 
 void ring_fall_aim(struct Actor *obj)
 {
-    RING_MOVE(obj, 0x22, obj->work.ringFall.tilt);
+    RING_MOVE(obj, FIRE_RING_RADIUS, obj->work.ringFall.tilt);
     obj->timer = (obj->timer + 2) & 0xFF;
-    if (obj->work.ringFall.tilt <= 0x37)
+    if (obj->work.ringFall.tilt < RING_FALLING_TILT)
         obj->work.ringFall.tilt++;
     if (--obj->work.ringFall.wait <= 0)
     {
@@ -210,7 +249,7 @@ void ring_fall_wind_up(struct Actor *obj)
 {
     s32 phase;
 
-    RING_MOVE(obj, 0x22, obj->work.ringFall.tilt);
+    RING_MOVE(obj, FIRE_RING_RADIUS, obj->work.ringFall.tilt);
     phase = ((u16)obj->timer + 4) & 0xFF;
     phase--;
     obj->timer = phase;
@@ -231,7 +270,7 @@ void ring_fall_drop(struct Actor *obj)
     s32 mask;
     s32 delta;
 
-    RING_MOVE(obj, 0x22, obj->work.ringFall.tilt);
+    RING_MOVE(obj, FIRE_RING_RADIUS, obj->work.ringFall.tilt);
     speedPtr = &obj->work.ringFall.speed;
     speed = *speedPtr / 0x100;
     cosTable = gCosineTable;
@@ -263,7 +302,7 @@ void ring_sweep_approach(struct Actor *obj)
 {
     obj->targetX -= 0x180;
     ring_sweep_keep_line(obj);
-    RING_MOVE(obj, 0x22, obj->work.ringSweep.tilt);
+    RING_MOVE(obj, FIRE_RING_RADIUS, obj->work.ringSweep.tilt);
     obj->timer = (obj->timer + 2) & 0xFF;
     if (obj->targetX < obj->work.ringSweep.x)
     {
@@ -275,7 +314,7 @@ void ring_sweep_approach(struct Actor *obj)
 
 void ring_sweep_hold(struct Actor *obj)
 {
-    RING_MOVE(obj, 0x22, obj->work.ringSweep.tilt);
+    RING_MOVE(obj, FIRE_RING_RADIUS, obj->work.ringSweep.tilt);
     obj->timer = (obj->timer + 2) & 0xFF;
     if (--obj->dy <= 0)
     {
@@ -286,11 +325,11 @@ void ring_sweep_hold(struct Actor *obj)
 
 void ring_sweep_wind_up(struct Actor *obj)
 {
-    RING_MOVE(obj, 0x22, obj->work.ringSweep.tilt);
+    RING_MOVE(obj, FIRE_RING_RADIUS, obj->work.ringSweep.tilt);
     obj->timer = (obj->timer + 4) & 0xFF;
     if (--obj->dy <= 0)
     {
-        obj->dy = obj->work.ringSweep.y / 0x100;
+        obj->dy = TO_PIXELS(obj->work.ringSweep.y);
         obj->state = ring_sweep_pass;
         play_sound(SE_WHIRR, -1);
     }
@@ -302,7 +341,7 @@ void ring_sweep_pass(struct Actor *obj)
     DAMP(obj->work.ringSweep.speed, 0x100);
     obj->targetX -= obj->work.ringSweep.speed;
     ring_sweep_keep_line(obj);
-    RING_MOVE(obj, 0x22, obj->work.ringSweep.tilt);
+    RING_MOVE(obj, FIRE_RING_RADIUS, obj->work.ringSweep.tilt);
     obj->timer = (obj->timer + 4) & 0xFF;
     if (obj->targetX < obj->target->part->homeX - PIXELS(48))
     {
@@ -313,7 +352,7 @@ void ring_sweep_pass(struct Actor *obj)
 
 void ring_sweep_hold_behind(struct Actor *obj)
 {
-    RING_MOVE(obj, 0x22, obj->work.ringSweep.tilt);
+    RING_MOVE(obj, FIRE_RING_RADIUS, obj->work.ringSweep.tilt);
     obj->timer = (obj->timer + 2) & 0xFF;
     if (--obj->dh <= 0)
     {
@@ -324,18 +363,18 @@ void ring_sweep_hold_behind(struct Actor *obj)
 
 void ring_sweep_wind_up_behind(struct Actor *obj)
 {
-    RING_MOVE(obj, 0x22, obj->work.ringSweep.tilt);
+    RING_MOVE(obj, FIRE_RING_RADIUS, obj->work.ringSweep.tilt);
     obj->timer = (obj->timer + 4) & 0xFF;
     if (--obj->dh <= 0)
     {
         obj->state = ring_sweep_return;
-        obj->dh = 0x22;
+        obj->dh = FIRE_RING_RADIUS;
         obj->work.ringSweep.speed = 0x180;
         play_sound(SE_WHIRR, -1);
     }
 }
 
-/* Back over the hero to the Magikoopa, where it shrinks away. */
+/* Back over the hero to the Magikoopa, where it shrinks away; dh is the radius now. */
 void ring_sweep_return(struct Actor *obj)
 {
     s32 endX;
@@ -356,7 +395,7 @@ void ring_sweep_return(struct Actor *obj)
     obj->timer = (obj->timer + 4) & 0xFF;
     if (obj->targetX > PIXELS(obj->u.dx - 0x18))
     {
-        gRingNextAction = 2;
+        gRingNextAction = RING_FLAME_SHRINKS;
         obj->targetZ -= 0x120;
         if (obj->dh > 0)
             obj->dh--;
@@ -382,7 +421,7 @@ void ring_loop_approach(struct Actor *obj)
     startY = PIXELS(obj->dy);
     spanY = startY - obj->work.ringLoop.y;
     obj->targetY = startY - ((spanY * doneX) / spanX);
-    RING_MOVE(obj, 0x22, obj->work.ringLoop.tilt / 0x100);
+    RING_MOVE(obj, FIRE_RING_RADIUS, SPIN_TO_ANGLE(obj->work.ringLoop.tilt));
     obj->timer = (obj->timer + 2) & 0xFF;
     if (obj->targetX < obj->work.ringLoop.x)
     {
@@ -395,7 +434,7 @@ void ring_loop_approach(struct Actor *obj)
 
 void ring_loop_hold(struct Actor *obj)
 {
-    RING_MOVE(obj, 0x22, obj->work.ringLoop.tilt / 0x100);
+    RING_MOVE(obj, FIRE_RING_RADIUS, SPIN_TO_ANGLE(obj->work.ringLoop.tilt));
     obj->timer = (obj->timer + 2) & 0xFF;
     if (--obj->dh <= 0)
     {
@@ -404,20 +443,21 @@ void ring_loop_hold(struct Actor *obj)
     }
 }
 
-/* The other hero is 32 pixels above or below: works out how far the ring turns per frame on the way there. */
+/* The other hero is 32 pixels above or below: works out how far the ring turns per frame on the way there, half
+ * a turn in all. ringLoop.y is what is left of that way from now on, u.dx the speed and dy the radius. */
 void ring_loop_wind_up(struct Actor *obj)
 {
-    RING_MOVE(obj, 0x22, obj->work.ringLoop.tilt / 0x100);
+    RING_MOVE(obj, FIRE_RING_RADIUS, SPIN_TO_ANGLE(obj->work.ringLoop.tilt));
     obj->timer = (obj->timer + 4) & 0xFF;
     if (--obj->dh <= 0)
     {
-        if (obj->targetY <= 0x5FFF)
-            obj->work.ringLoop.y = 0x2000;
+        if (obj->targetY < PIXELS(96))
+            obj->work.ringLoop.y = PIXELS(32);
         else
-            obj->work.ringLoop.y = -0x2000;
-        obj->work.ringLoop.turn = 0x800000 / obj->work.ringLoop.y;
+            obj->work.ringLoop.y = -PIXELS(32);
+        obj->work.ringLoop.turn = ANGLE_TO_SPIN(128) * ONE_PIXEL / obj->work.ringLoop.y;
         obj->u.dx = 0x160;
-        obj->dy = 0x22;
+        obj->dy = FIRE_RING_RADIUS;
         obj->state = ring_loop_pass;
         play_sound(SE_WHIRR, -1);
     }
@@ -427,9 +467,9 @@ void ring_loop_pass(struct Actor *obj)
 {
     DAMP(obj->u.dx, 0x100);
     obj->targetX -= obj->u.dx;
-    RING_MOVE(obj, 0x22, obj->work.ringLoop.tilt / 0x100);
+    RING_MOVE(obj, FIRE_RING_RADIUS, SPIN_TO_ANGLE(obj->work.ringLoop.tilt));
     obj->timer = (obj->timer + 4) & 0xFF;
-    if (obj->targetX <= 0x7FF)
+    if (obj->targetX < PIXELS(8))
         obj->state = ring_loop_turn;
 }
 
@@ -440,7 +480,7 @@ void ring_loop_turn(struct Actor *obj)
     {
         obj->targetY += ONE_PIXEL;
         obj->work.ringLoop.tilt += obj->work.ringLoop.turn;
-        obj->work.ringLoop.y -= 0x100;
+        obj->work.ringLoop.y -= ONE_PIXEL;
         if (obj->work.ringLoop.y <= 0)
             obj->state = ring_loop_return;
     }
@@ -448,11 +488,11 @@ void ring_loop_turn(struct Actor *obj)
     {
         obj->targetY -= ONE_PIXEL;
         obj->work.ringLoop.tilt += obj->work.ringLoop.turn;
-        obj->work.ringLoop.y += 0x100;
+        obj->work.ringLoop.y += ONE_PIXEL;
         if (obj->work.ringLoop.y >= 0)
             obj->state = ring_loop_return;
     }
-    RING_MOVE(obj, 0x22, obj->work.ringLoop.tilt / 0x100);
+    RING_MOVE(obj, FIRE_RING_RADIUS, SPIN_TO_ANGLE(obj->work.ringLoop.tilt));
     obj->timer = (obj->timer + 2) & 0xFF;
     obj->u.dx = 0x160;
     play_sound(SE_WHIRR, -1);
@@ -463,11 +503,11 @@ void ring_loop_return(struct Actor *obj)
 {
     DAMP(obj->u.dx, 0x100);
     obj->targetX += obj->u.dx;
-    RING_MOVE(obj, obj->dy, obj->work.ringLoop.tilt / 0x100);
+    RING_MOVE(obj, obj->dy, SPIN_TO_ANGLE(obj->work.ringLoop.tilt));
     obj->timer = (obj->timer + 2) & 0xFF;
     if (obj->targetX > obj->work.ringLoop.x - PIXELS(48))
     {
-        gRingNextAction = 2;
+        gRingNextAction = RING_FLAME_SHRINKS;
         if (obj->dy > 0)
             obj->dy--;
         else
@@ -477,9 +517,9 @@ void ring_loop_return(struct Actor *obj)
         ring_release(obj);
 }
 
-/* Puts the pictures on a circle around (cx, cy, ch): angle is the first one's place on it, tilt turns the
- * circle around the upright axis (both 256 for a full turn). Switches the picture once the action under way
- * is over. */
+/* Puts the flames on a circle around (cx, cy, ch): angle is the first one's place on it, tilt turns the
+ * circle around the upright axis (both 256 for a full turn). Switches the action of the flames once the one
+ * under way is over. */
 void ring_place(struct Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 angle, s32 tilt)
 {
     s32 screen[3];
@@ -494,7 +534,7 @@ void ring_place(struct Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 angle
     if (obj->sprite->flags.animDone && gRingAction != gRingNextAction)
     {
         sprite_set_action(obj, gRingNextAction, 0, 0);
-        if ((gRingAction = gRingNextAction) == 2)
+        if ((gRingAction = gRingNextAction) == RING_FLAME_SHRINKS)
             obj->sprite->flags.mode = ANIM_HOLD_LAST;
     }
     spread = (gCosineTable[angle & 0xFF] / 0x40) * radius;
@@ -521,43 +561,45 @@ void ring_place(struct Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 angle
     }
 }
 
-/* Goes where ring_place_halves tells it, until the ring is gone (work.pick.variant). */
+/* Goes where ring_place_halves tells it, until the ring is let go. */
 void ring_half_follow(struct Actor *obj)
 {
     s32 screenPos[3];
 
-    obj->posX = obj->u.dx * 0x100;
-    obj->posY = obj->dy * 0x100;
-    obj->posZ = obj->dh * 0x100;
+    obj->posX = PIXELS(obj->u.dx);
+    obj->posY = PIXELS(obj->dy);
+    obj->posZ = PIXELS(obj->dh);
     get_screen_pos(obj, screenPos);
     if (obj->work.ringHalf.released != 0)
         actor_release(obj);
 }
 
-/* The ring hits at its top and its bottom. */
-void ring_place_halves(struct Actor *obj, s32 x, s32 y, s32 h, s32 depthOfs)
+/* Seems meant for the two halves, which would hit at the top and at the bottom. But the first child of the
+ * ring is its shadow, which makes no use of this: only the first half goes along, at the bottom, and the
+ * second one stays where the ring came from. */
+void ring_place_halves(struct Actor *obj, s32 x, s32 y, s32 h, s32 radius)
 {
-    struct Actor *child = obj->child;
-    struct Actor *grandchild = child->child;
+    struct Actor *shadow = obj->child;
+    struct Actor *half = shadow->child;
 
-    child->u.dx = grandchild->u.dx = TO_PIXELS(x);
-    child->dy = grandchild->dy = TO_PIXELS(y);
-    child->dh = TO_PIXELS(h) + depthOfs;
-    grandchild->dh = TO_PIXELS(h) - depthOfs;
+    shadow->u.dx = half->u.dx = TO_PIXELS(x);
+    shadow->dy = half->dy = TO_PIXELS(y);
+    shadow->dh = TO_PIXELS(h) + radius;
+    half->dh = TO_PIXELS(h) - radius;
 }
 
 void magikoopa_cast_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 0, 0, 0);
-        if (obj->work.pick.variant == 0)
+        sprite_set_action(obj, MAGIKOOPA_STANDS, 0, 0);
+        if (obj->work.pick.variant == RING_FALLING)
         {
             obj->state = enemy_go_home_when_there;
         }
         else
         {
-            if (obj->work.pick.variant == 1)
+            if (obj->work.pick.variant == RING_SWEEPING)
                 obj->work.pick.frame = 0;
             else
                 obj->work.pick.frame = 0x96;
@@ -569,7 +611,7 @@ void magikoopa_cast_end(struct Actor *obj)
 /* The ring goes over one hero, turns and comes back over the other. */
 s32 magikoopa_cast_looping_ring(struct Actor *obj)
 {
-    obj->work.pick.variant = 2;
+    obj->work.pick.variant = RING_LOOPING;
     obj->state = magikoopa_cast_start;
     return 1;
 }
@@ -577,7 +619,7 @@ s32 magikoopa_cast_looping_ring(struct Actor *obj)
 /* The ring goes over the hero and comes back. */
 s32 magikoopa_cast_sweeping_ring(struct Actor *obj)
 {
-    obj->work.pick.variant = 1;
+    obj->work.pick.variant = RING_SWEEPING;
     obj->state = magikoopa_cast_start;
     return 1;
 }
@@ -585,7 +627,7 @@ s32 magikoopa_cast_sweeping_ring(struct Actor *obj)
 /* The ring comes from the upper left. */
 s32 magikoopa_cast_falling_ring(struct Actor *obj)
 {
-    obj->work.pick.variant = 0;
+    obj->work.pick.variant = RING_FALLING;
     obj->state = magikoopa_cast_start;
     return 1;
 }
@@ -600,7 +642,7 @@ void magikoopa_cast_start(struct Actor *obj)
 {
     if (!is_unpacking())
     {
-        sprite_set_action(obj, 2, 0, 0);
+        sprite_set_action(obj, MAGIKOOPA_LIFTS_WAND, 0, 0);
         play_sound(SE_CAST, -1);
         obj->state = magikoopa_cast_raise_wand;
     }
@@ -610,8 +652,8 @@ void magikoopa_cast_raise_wand(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 3, 0, 0);
-        effect_spawn_at(0x12D5, BASE_PX(obj), obj);
+        sprite_set_action(obj, MAGIKOOPA_CHARGES_WAND, 0, 0);
+        effect_spawn_at(EFFECT_MAGIKOOPA_CHARGES, BASE_PX(obj), obj);
         obj->state = magikoopa_cast_charge;
     }
 }
@@ -620,7 +662,7 @@ void magikoopa_cast_charge(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 4, 0, 0);
+        sprite_set_action(obj, MAGIKOOPA_POINTS_WAND, 0, 0);
         obj->state = magikoopa_cast_release;
     }
 }

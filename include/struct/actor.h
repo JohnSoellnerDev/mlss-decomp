@@ -669,6 +669,13 @@ union ActorWork
         s32 effectTimer;
     } fireball;
 
+    /* a Bullet Bill of Mecha-Blooper; the arguments of the attack come first */
+    struct
+    {
+        s32 unused[3];
+        s32 smokeTimer;
+    } bullet;
+
     /* Popple as Rookie throws him */
     struct
     {

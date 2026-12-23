@@ -288,7 +288,7 @@ void roy_quake_next_spin(struct Actor *obj)
 
 void roy_quake_spin(struct Actor *obj)
 {
-    obj->sprite->rotation += 0x1400;
+    obj->sprite->rotation += ANGLE_TO_SPIN(20);
     if (++obj->work.quake.count >= obj->work.quake.x)
     {
         obj->timer++;
