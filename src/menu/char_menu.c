@@ -530,7 +530,7 @@ void pause_menu_step(struct PauseMenu *menu)
                             slot += n;
                             *slot =
                                 heap_new_array(menu->labelWidth[n] * 8 + 0x20, 1, gHeapTagPauseMenuLabel, 1);
-                            dst = ((u32)*slot + 0x1F) & ~0x1F;
+                            dst = ALIGN_UP(*slot, 32);
                         }
                         if (n != 0)
                             text = map_place_name(read_var(VAR_MAP_GOAL));

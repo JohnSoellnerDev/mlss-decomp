@@ -5,6 +5,7 @@
 
 #define NAKED __attribute__((naked))
 #define ALIGNED(n) __attribute__((aligned(n)))
+#define ALIGN_UP(address, n) (((u32)(address) + (n) - 1) & ~((n) - 1))
 #define ARRAY_COUNT(a) (sizeof(a) / sizeof((a)[0]))
 #define OFFSET_OF(type, member) ((u32) & ((type *)0)->member)
 

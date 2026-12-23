@@ -1230,8 +1230,8 @@ struct PaletteTest *palette_test_init(struct PaletteTest *test, u8 prio, const u
     test->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     test->sprite->x = 80;
     test->sprite->y = 120;
-    CpuFastCopy(gPaletteTestTiles, (void *)0x06000000, 0x780);
-    CpuFastCopy(gPaletteTestMap, (void *)0x06001000, 0x580);
+    CpuFastCopy(gPaletteTestTiles, BG_TILES(0, 0), 0x780);
+    CpuFastCopy(gPaletteTestMap, BG_MAP(2), 0x580);
     CpuCopy32(gPaletteTestPalette, BG_PALETTE(0), 0x20);
     gSys.bgPalDirty = 0xFF;
     REG_BUF_BG1CNT = BGCNT_PRIORITY(1) | BGCNT_SCREENBASE(2);

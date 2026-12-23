@@ -709,10 +709,10 @@ void level_up_load_gfx(struct TaskNode *owner)
     load_sprite_tiles(sign);
     load_sprite_tile_map(sign);
 
-    queue_tile_upload(2, battle_picture(gBattlePictureIds[PICTURE_LEVEL_UP_TILES]), (void *)0x06008000, 0x920,
+    queue_tile_upload(2, battle_picture(gBattlePictureIds[PICTURE_LEVEL_UP_TILES]), BG_TILES(2, 0), 0x920,
                       NULL, 0);
     queue_tile_upload(2, battle_picture(gBattlePictureIds[PICTURE_LEVEL_UP_LANG_TILES + gSys.lang]),
-                      (void *)0x06008920, 0x520, NULL, 0);
+                      BG_TILES(2, 0x49), 0x520, NULL, 0);
 
     owner->timer = 0;
     owner->step = 3;
@@ -2466,7 +2466,7 @@ void game_over_prepare_bg(struct TaskNode *owner)
 {
     REG_BUF_BG2CNT |= 1;
     REG_BUF_BG3HOFS = REG_BUF_BG3VOFS = 0;
-    MEM_FILL(0x11111111, (void *)0x06008000, 0x20);
+    MEM_FILL(0x11111111, BG_TILES(2, 0), 0x20);
     owner->timer = 0x40;
     owner->step = 0;
     owner->fn = game_over_wipe_close;
@@ -2495,7 +2495,7 @@ void game_over_start(void)
     world->turnFlags.bits.menuOpen = 1;
     load_sprite_tiles(SPRITE_GAME_OVER);
     load_sprite_tile_map(SPRITE_GAME_OVER);
-    MEM_FILL(0x80008000, (void *)0x0600F800, 0x500);
+    MEM_FILL(0x80008000, BG_MAP(31), 0x500);
     ((struct TaskNode *)late_task_add(game_over_show_text, NULL))->timer = 0;
 }
 

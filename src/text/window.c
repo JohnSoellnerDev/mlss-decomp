@@ -85,8 +85,12 @@ extern const u8 gHeapTagFormatText[];
 extern u16 gFormatCursorX[];
 extern u16 gFormatTextY[];
 extern u16 gFormatPageSizes[];
-extern u32 gFormatPageTexts[];
+extern u8 **gFormatPageTexts[]; /* of a page: one text per language */
 extern const u8 gHeapTagFormatNextScene[];
+
+/* What the screens say: offsets for TEXT_IN */
+#define TEXT_SAVE_ERROR 0x110DD0 /* "Failed to save MARIO BROS. data" */
+#define TEXT_OPTIONS_SAVE_ERROR 0x110EC0 /* "Settings Save Error" */
 
 /* The save error screen */
 extern const u8 gSaveErrorScreenClass[];
@@ -616,7 +620,7 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
     text_printer_init(menu->printerCode, gFonts);
     menu->printer = heap_new(sizeof(struct TextPrinter), 0, gHeapTagPrinter, 1);
     menu->textBuf = heap_new_array(6 * OPTION_PAGE_TILES + 0x1F, 1, gHeapTagTextTiles, 1);
-    aligned = ((u32)menu->textBuf + 0x1F) & ~0x1F;
+    aligned = ALIGN_UP(menu->textBuf, 32);
     menu->itemTiles = (void *)aligned;
     menu->pageTiles = (void *)(aligned + 3 * OPTION_PAGE_TILES);
     menu->pageMaps = heap_new_array(3 * OPTION_PAGE_MAP * 2, 1, gHeapTagTextMap, 1);
@@ -1086,7 +1090,7 @@ void options_menu_draw_save_error(struct OptionsMenu *menu)
     yOffset = (lang * 2 + 1) * 2;
     margin = &gOptionsSaveErrorTextPos[lang * 4];
     y = *(u16 *)(gOptionsSaveErrorTextPos + yOffset);
-    text = ((const struct LangText *)(gText + 0x110EC0))->text[lang];
+    text = TEXT_IN(lang, TEXT_OPTIONS_SAVE_ERROR);
     text_printer_setup(menu->printer, menu->pageTiles, boxWidth, *margin, 0, 0, 1, 2, 5, 3);
     text_set_string(menu->printer, 0, y + 1, text + 2);
     TEXT_PRINT_ALL(menu->printer);
@@ -1211,19 +1215,19 @@ void options_menu_draw_sprites(struct Task *task)
 /* Opens the format screen and draws its five pages. */
 struct FormatScreen *format_screen_create(struct FormatScreen *screen, u8 prio, const u8 *tag)
 {
-    u8 *track;
+    u8 *text;
     s32 rowAdd;
     s32 next;
     struct Task *child;
     void *gfx;
     u16 *map;
-    u8 *row8;
+    u8 *mapPos;
     s32 i;
-    s32 channel;
+    s32 page;
     u32 lang;
-    u32 trackSrc;
+    u8 *source;
     u32 offset;
-    u16 voiceId;
+    u16 y;
     s16 boxW;
     u16 tile;
     s32 row;
@@ -1284,41 +1288,41 @@ struct FormatScreen *format_screen_create(struct FormatScreen *screen, u8 prio, 
     text_printer_init(screen->printerCode, gFonts);
     screen->printer = heap_new(sizeof(struct TextPrinter), 0, gHeapTagPrinter, 1);
     screen->textBuf = heap_new_array(5 * FORMAT_PAGE_TILES + 0x1F, 1, gHeapTagTextTiles, 1);
-    screen->pageTiles = (void *)(((u32)screen->textBuf + 0x1F) & ~0x1F);
+    screen->pageTiles = (void *)ALIGN_UP(screen->textBuf, 32);
     screen->pageMaps = heap_new_array(5 * FORMAT_PAGE_MAP * 2, 1, gHeapTagTextMap, 1);
     CpuFastFill(0, BG_TILES(1, 0), 0x20);
-    track = heap_new_array(0x100, 0, gHeapTagFormatText, 0);
-    for (channel = 0; channel < 5; channel = next)
+    text = heap_new_array(0x100, 0, gHeapTagFormatText, 0);
+    for (page = 0; page < 5; page = next)
     {
         lang = gSys.lang;
-        voiceId = gFormatTextY[(lang * 5) + channel];
-        boxW = gFormatPageSizes[(lang * 10) + (channel * 2)];
-        trackSrc = ((u32 *)gFormatPageTexts[channel])[lang];
-        track[0] = 0xFF;
-        track[1] = 0x35;
-        CpuCopy16(((u8 *)trackSrc) + 2, track + 2, 0xFE);
-        text_printer_setup(screen->printer, screen->pageTiles + (channel * FORMAT_PAGE_TILES), boxW, 0, 0, 0,
-                           1, 2, 5, 3);
-        text_set_string(screen->printer, 0, voiceId, track);
-        offset = channel * 0x800;
-        next = channel + 1;
+        y = gFormatTextY[(lang * 5) + page];
+        boxW = gFormatPageSizes[(lang * 10) + (page * 2)];
+        source = gFormatPageTexts[page][lang];
+        text[0] = 0xFF;
+        text[1] = 0x35;
+        CpuCopy16(source + 2, text + 2, 0xFE);
+        text_printer_setup(screen->printer, screen->pageTiles + (page * FORMAT_PAGE_TILES), boxW, 0, 0, 0, 1,
+                           2, 5, 3);
+        text_set_string(screen->printer, 0, y, text);
+        offset = page * 0x800;
+        next = page + 1;
         TEXT_PRINT_ALL(screen->printer);
-        row8 = (u8 *)screen->pageMaps + offset;
+        mapPos = (u8 *)screen->pageMaps + offset;
         tile = 0xE001;
         for (row = 0; row < 16; row++)
         {
-            row8 += (30 - boxW) / 2 * 2;
+            mapPos += (30 - boxW) / 2 * 2;
             for (x = 0; x < boxW; x++)
             {
-                *((u16 *)row8) = tile++;
-                row8 += 2;
+                *((u16 *)mapPos) = tile++;
+                mapPos += 2;
             }
             rowAdd = (30 - boxW) / 2 * 2 + 4;
-            row8 += rowAdd;
+            mapPos += rowAdd;
         }
     }
 
-    heap_delete_array(track);
+    heap_delete_array(text);
     CpuFastCopy(screen->pageTiles, BG_TILES(1, 1), FORMAT_PAGE_TILES);
     CpuFastCopy(screen->pageMaps, BG_MAP(4), 0x800);
     REG_BUF_BG0CNT = BGCNT_PRIORITY(2) | BGCNT_CHARBASE(1) | BGCNT_SCREENBASE(4);
@@ -1588,11 +1592,11 @@ struct SaveErrorScreen *save_error_screen_create(struct SaveErrorScreen *screen,
     text_printer_init(screen->printerCode, gFonts);
     screen->printer = heap_new(sizeof(struct TextPrinter), 0, gHeapTagPrinter, 1);
     screen->textBuf = heap_new_array(0x1001F, 1, gHeapTagTextTiles, 1);
-    screen->tiles = (void *)(((u32)screen->textBuf + 0x1F) & ~0x1F);
+    screen->tiles = (void *)ALIGN_UP(screen->textBuf, 32);
     screen->map = heap_new_array(0x2000, 1, gHeapTagTextMap, 1);
     CpuFastFill(0, BG_TILES(1, 0), 0x20);
     lang_idx = gSys.lang == LANG_NONE ? 0 : gSys.lang;
-    text_ptr = ((const struct LangText *)(gText + 0x110DD0))->text[lang_idx];
+    text_ptr = TEXT_IN(lang_idx, TEXT_SAVE_ERROR);
     box_w = gSaveErrorScreenSizes[gSys.lang * 2];
     text_printer_setup(screen->printer, screen->tiles, box_w, 0, 0, 0, 1, 2, 5, 0);
     text_set_string(screen->printer, 0, 0x48, text_ptr + 2);

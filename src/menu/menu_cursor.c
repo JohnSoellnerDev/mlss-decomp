@@ -311,14 +311,14 @@ u8 pause_overview_input(struct PauseMenu *menu)
         {
             PAUSE_PAGE_FADE(menu);
             menu->page = PAUSE_SLIDE_MAP;
-            dma_copy_or_queue(menu->mapPicture->tileBuf, (void *)0x06008000, 0x6000, 0x20, 0);
-            dma_copy_or_queue(menu->mapPicture->bgBuf, (void *)0x0600E000, 0x1800, 0x20, 0);
+            dma_copy_or_queue(menu->mapPicture->tileBuf, BG_TILES(2, 0), 0x6000, 0x20, 0);
+            dma_copy_or_queue(menu->mapPicture->bgBuf, BG_MAP(28), 0x1800, 0x20, 0);
             if (menu->labelGfx[0] != NULL)
-                cpu_fast_set((void *)(((u32)menu->labelGfx[0] + 0x1F) & ~0x1F),
-                             (void *)(0x06018000 - menu->labelWidth[0] * 8), menu->labelWidth[0] * 2);
+                cpu_fast_set((void *)ALIGN_UP(menu->labelGfx[0], 32),
+                             (void *)(VRAM_END - menu->labelWidth[0] * 8), menu->labelWidth[0] * 2);
             if (menu->labelGfx[1] != NULL)
-                cpu_fast_set((void *)(((u32)menu->labelGfx[1] + 0x1F) & ~0x1F),
-                             (void *)(0x06018000 - menu->labelWidth[0] * 8 - menu->labelWidth[1] * 8),
+                cpu_fast_set((void *)ALIGN_UP(menu->labelGfx[1], 32),
+                             (void *)(VRAM_END - menu->labelWidth[0] * 8 - menu->labelWidth[1] * 8),
                              menu->labelWidth[1] * 2);
             menu->dispcnt = PAUSE_DISPCNT(DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
             menu->transActive = 1;

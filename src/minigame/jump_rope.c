@@ -64,8 +64,6 @@ extern u8 fill_rect_4bpp_clip[];
 #define CANVAS_SIZE (16 * 16 * 0x20)
 #define CANVAS_EMPTY_TILE 0x100
 
-#define ALIGN_UP(address, n) (((u32)(address) + (n) - 1) & ~((n) - 1))
-
 #define CLAMP_U16(x, max) ((x) <= 0 ? 0 : (x) > (max) ? (max) : (x))
 
 /* Gives a canvas or a window its BG layer, with the layer's number as its priority. */

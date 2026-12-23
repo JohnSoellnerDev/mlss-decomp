@@ -150,7 +150,7 @@ void text_layer_set_bg(struct TextLayer *layer, u8 bg, u8 palette, u16 *tileMap,
         (slot)->height = (h);                                    \
         (slot)->flags = (boxFlags);                              \
         (slot)->sound = (boxSound);                              \
-        (slot)->soundMode = 0;                                   \
+        (slot)->soundMode = TEXT_SOUND_STOP;                     \
         (slot)->fast = 0;                                        \
         (slot)->cleared = 1;                                     \
         (slot)->paused = 0;                                      \
@@ -418,7 +418,7 @@ u16 text_layer_update(struct TextLayer *layer)
             text_box_draw_pointer(layer, box, i);
             layer->state->openBoxes &= ~(1 << i);
             layer->state->mappedBoxes |= 1 << i;
-            box->soundMode = 0;
+            box->soundMode = TEXT_SOUND_STOP;
             box->cleared = 0;
             cleared |= 1 << i;
             drawn |= 1 << i;
@@ -427,21 +427,21 @@ u16 text_layer_update(struct TextLayer *layer)
         if (box->paused)
         {
             text_box_draw_pointer(layer, box, i);
-            box->soundMode = 0;
+            box->soundMode = TEXT_SOUND_STOP;
             drawn |= 1 << i;
             continue;
         }
         if (layer->state->waitsForKey && layer->state->choiceBox == i)
         {
             text_box_draw_pointer(layer, box, i);
-            box->soundMode = 0;
+            box->soundMode = TEXT_SOUND_STOP;
             drawn |= 1 << i;
             continue;
         }
         if (box->waitFrames != 0)
         {
             text_box_draw_pointer(layer, box, i);
-            box->soundMode = 0;
+            box->soundMode = TEXT_SOUND_STOP;
             box->waitFrames--;
             drawn |= 1 << i;
             continue;
@@ -459,14 +459,14 @@ u16 text_layer_update(struct TextLayer *layer)
             {
             case 0:
                 box->fast = box->fast | layer->state->skip;
-                if (mode != 0)
+                if (mode != TEXT_SOUND_STOP)
                 {
                     if (box->fast)
-                        mode = 2;
+                        mode = TEXT_SOUND_HURRY;
                 }
                 else
                 {
-                    mode = 1;
+                    mode = TEXT_SOUND_START;
                 }
                 box->dirtyLength = 1;
                 if (box->fast || c == 0xFF)
@@ -476,7 +476,7 @@ u16 text_layer_update(struct TextLayer *layer)
                 text_box_new_page(layer, box);
                 box->cleared = 1;
                 box->fast = 0;
-                mode = 0;
+                mode = TEXT_SOUND_STOP;
                 snd = box->sound;
                 if (snd > 4)
                 {
@@ -486,13 +486,13 @@ u16 text_layer_update(struct TextLayer *layer)
                 goto loop;
             case TEXT_CODE_FAST:
                 box->fast = 1;
-                mode = 2;
+                mode = TEXT_SOUND_HURRY;
                 goto loop;
             case TEXT_CODE_CHOICE:
                 if (gTextCursor->count == 0)
                 {
-                    if (box->fast && (mode & 1))
-                        mode = 2;
+                    if (box->fast && (mode & TEXT_SOUND_START))
+                        mode = TEXT_SOUND_HURRY;
                     gTextCursor->kind = TEXT_CURSOR_HAND;
                     gTextCursor->choice = 0;
                     layer->state->cursorOff = 0;
@@ -508,8 +508,8 @@ u16 text_layer_update(struct TextLayer *layer)
                     box->skipPauses--;
                     goto loop;
                 }
-                if (mode & 1)
-                    mode = 0;
+                if (mode & TEXT_SOUND_START)
+                    mode = TEXT_SOUND_STOP;
                 box->paused = 1;
                 break;
             case TEXT_CODE_PLACE:
@@ -532,8 +532,8 @@ u16 text_layer_update(struct TextLayer *layer)
                 text_set_string(printer, 0, idle + lineY, printer->text);
                 goto loop;
             case TEXT_CODE_WAIT:
-                if (mode & 1)
-                    mode = 0;
+                if (mode & TEXT_SOUND_START)
+                    mode = TEXT_SOUND_STOP;
                 box->waitFrames = *printer->text++;
                 break;
             case TEXT_CODE_MARK:
@@ -568,15 +568,15 @@ u16 text_layer_update(struct TextLayer *layer)
                 }
                 else
                     printer->text++;
-                if (mode & 1)
-                    mode = 0;
+                if (mode & TEXT_SOUND_START)
+                    mode = TEXT_SOUND_STOP;
                 box->fast = 0;
                 layer->state->waitsForKey = 1;
                 layer->state->choiceBox = i;
                 break;
             case TEXT_CODE_RETURN:
-                if (mode & 1)
-                    mode = 0;
+                if (mode & TEXT_SOUND_START)
+                    mode = TEXT_SOUND_STOP;
                 if (box->resumeText == NULL)
                 {
                     if (box->flags & TEXT_BOX_AUTO_CLOSE)
@@ -588,7 +588,7 @@ u16 text_layer_update(struct TextLayer *layer)
                             layer->state->openBoxes &= ~cleared;
                             cleared = 0;
                             text_sound_update(layer, box->sound, mode);
-                            box->soundMode = 0;
+                            box->soundMode = TEXT_SOUND_STOP;
                             continue;
                         }
                     }
@@ -602,7 +602,7 @@ u16 text_layer_update(struct TextLayer *layer)
                         text_box_draw_pointer(layer, box, i);
                         drawn |= 1 << i;
                         text_sound_update(layer, box->sound, mode);
-                        box->soundMode = 0;
+                        box->soundMode = TEXT_SOUND_STOP;
                         continue;
                     }
                     break;
@@ -621,7 +621,8 @@ u16 text_layer_update(struct TextLayer *layer)
         text_box_draw_pointer(layer, box, i);
         drawn |= 1 << i;
         text_sound_update(layer, box->sound, mode);
-        box->soundMode = (mode == 0 || mode == 2) ? 0 : 3;
+        box->soundMode =
+            (mode == TEXT_SOUND_STOP || mode == TEXT_SOUND_HURRY) ? TEXT_SOUND_STOP : TEXT_SOUND_PLAYS;
     }
     if (drawn == 0 || layer->state->frame > 1)
         layer->state->frame = 0;
@@ -782,7 +783,7 @@ void text_layer_scroll_start(struct TextLayer *layer, u8 mode, s16 x, s16 y, s16
     s16 i;
     u8 closed;
 
-    if (mode & 1)
+    if (mode & TEXT_SOUND_START)
     {
         x <<= 4;
         y <<= 4;

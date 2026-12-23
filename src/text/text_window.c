@@ -770,8 +770,8 @@ u32 text_tile_number(struct TextLayer *layer, u32 addr)
     return ((addr - ((0xC & *layer->state->bgCnt) << 12)) << 16) >> 21;
 }
 
-/* The sound of the letters (index into gTextSounds, 0: none). mode 0: the text stops, 1: it starts, 2: the rest of the
- * page comes at once, with the shorter sound of the second half of the table. */
+/* The sound of the letters (index into gTextSounds, 0: none); mode: enum TextSoundMode. When the rest of the page comes
+ * at once, it is the shorter sound of the second half of the table. */
 void text_sound_update(struct TextLayer *unused, u32 sound, u32 mode)
 {
     u16 index;
@@ -781,19 +781,19 @@ void text_sound_update(struct TextLayer *unused, u32 sound, u32 mode)
     modeValue = mode;
     switch (modeValue)
     {
-    case 0:
+    case TEXT_SOUND_STOP:
         if (index != 0)
         {
             sound_stop_song(gTextSounds[index]);
         }
         break;
-    case 1:
+    case TEXT_SOUND_START:
         if (index != 0)
         {
             play_sound(gTextSounds[index], -1);
         }
         break;
-    case 2:
+    case TEXT_SOUND_HURRY:
         if (index != 0)
         {
             sound_stop_song(gTextSounds[index]);
@@ -1131,20 +1131,27 @@ u16 vector_angle(s32 x, s32 y)
     return arc_tan2(absX, absY) + 0x5000;
 }
 
-/* Lets a bro use one of the Bros. Attacks of a kind (0 jump, 1 hammer, 2 hand); not used. */
+enum
+{
+    BROS_ATTACK_JUMP,
+    BROS_ATTACK_HAMMER,
+    BROS_ATTACK_HAND
+};
+
+/* Lets a bro use one of the Bros. Attacks of a kind; not used. */
 void bros_attack_enable(s16 index, s16 kind, u16 attack)
 {
     struct BroStats *bro = &gParty->bros[index];
 
     switch (kind)
     {
-    case 0:
+    case BROS_ATTACK_JUMP:
         bro->brosJump |= 1 << (s16)attack;
         break;
-    case 1:
+    case BROS_ATTACK_HAMMER:
         bro->brosHammer |= 1 << (s16)attack;
         break;
-    case 2:
+    case BROS_ATTACK_HAND:
         bro->brosHand |= 1 << (s16)attack;
         break;
     }
@@ -1157,13 +1164,13 @@ void bros_attack_disable(s16 index, s16 kind, u16 attack)
 
     switch (kind)
     {
-    case 0:
+    case BROS_ATTACK_JUMP:
         bro->brosJump &= ~(1 << (s16)attack);
         break;
-    case 1:
+    case BROS_ATTACK_HAMMER:
         bro->brosHammer &= ~(1 << (s16)attack);
         break;
-    case 2:
+    case BROS_ATTACK_HAND:
         bro->brosHand &= ~(1 << (s16)attack);
         break;
     }
@@ -1553,27 +1560,35 @@ u32 cmd_text_box(void *ctx, struct TextLayer *text, void *unused, s32 *args)
     return 1;
 }
 
-/* Script command for the timer on the screen: hides it (0), shows it (1), lets it run (2) or stops it (3). Its task sleeps while
+enum
+{
+    SCREEN_TIMER_HIDE,
+    SCREEN_TIMER_SHOW,
+    SCREEN_TIMER_RUN,
+    SCREEN_TIMER_STOP
+};
+
+/* Script command for the timer on the screen: hides it, shows it, lets it run or stops it. Its task sleeps while
  * it is hidden and runs neither. */
 u32 cmd_screen_timer(void *unused0, void *unused1, s32 *args)
 {
     switch (*args)
     {
-    case 0:
+    case SCREEN_TIMER_HIDE:
         gScreenTimer->shown = 0;
         if (!(gScreenTimer->shown | gScreenTimer->stopped))
             task_pause(&gScreenTimer->task);
         break;
-    case 1:
+    case SCREEN_TIMER_SHOW:
         gScreenTimer->shown = 1;
         screen_timer_set_gfx(gScreenTimer, gScreenTimer->tile, gScreenTimer->palette);
         task_resume(&gScreenTimer->task);
         break;
-    case 2:
+    case SCREEN_TIMER_RUN:
         gScreenTimer->stopped = 0;
         task_resume(&gScreenTimer->task);
         break;
-    case 3:
+    case SCREEN_TIMER_STOP:
         gScreenTimer->stopped = 1;
         if (!(gScreenTimer->shown | gScreenTimer->stopped))
             task_pause(&gScreenTimer->task);
@@ -1581,6 +1596,19 @@ u32 cmd_screen_timer(void *unused0, void *unused1, s32 *args)
     }
     return 1;
 }
+
+/* The arguments of cmd_change_bro_stats */
+enum
+{
+    CHANGE_HP,
+    CHANGE_BP
+};
+
+enum
+{
+    CHANGE_ADD,
+    CHANGE_TAKE
+};
 
 /* Script command: adds to or takes from the HP or BP of a bro or of both. Arguments: the bro (2: both), HP or BP, add or
  * take, the amount. The HP stay above 0. */
@@ -1599,17 +1627,17 @@ u32 cmd_change_bro_stats(void *unused0, void *unused1, s32 *args)
         stat = *args++;
         switch (stat)
         {
-        case 0:
+        case CHANGE_HP:
             value = hero->hp;
             op = *args++;
             switch (op)
             {
-            case 0:
+            case CHANGE_ADD:
                 value += *args;
                 if (value > hero->maxHp)
                     value = hero->maxHp;
                 break;
-            case 1:
+            case CHANGE_TAKE:
                 value -= *args;
                 if (value <= 0)
                     value = 1;
@@ -1618,17 +1646,17 @@ u32 cmd_change_bro_stats(void *unused0, void *unused1, s32 *args)
             hero->hp = value;
             break;
 
-        case 1:
+        case CHANGE_BP:
             value = hero->bp;
             op = *args++;
             switch (op)
             {
-            case 0:
+            case CHANGE_ADD:
                 value += *args;
                 if (value > hero->maxBp)
                     value = hero->maxBp;
                 break;
-            case 1:
+            case CHANGE_TAKE:
                 value -= *args;
                 if (value < 0)
                     value = 0;
@@ -1645,11 +1673,11 @@ u32 cmd_change_bro_stats(void *unused0, void *unused1, s32 *args)
         stat = *args++;
         switch (stat)
         {
-        case 0:
+        case CHANGE_HP:
             op = *args++;
             switch (op)
             {
-            case 0:
+            case CHANGE_ADD:
                 for (n = PARTY_HERO_COUNT; n > 0; n--, hero++)
                 {
                     value = hero->hp + *args;
@@ -1658,7 +1686,7 @@ u32 cmd_change_bro_stats(void *unused0, void *unused1, s32 *args)
                     hero->hp = value;
                 }
                 break;
-            case 1:
+            case CHANGE_TAKE:
                 for (n = PARTY_HERO_COUNT; n > 0; n--, hero++)
                 {
                     value = hero->hp - *args;
@@ -1670,11 +1698,11 @@ u32 cmd_change_bro_stats(void *unused0, void *unused1, s32 *args)
             }
             break;
 
-        case 1:
+        case CHANGE_BP:
             op = *args++;
             switch (op)
             {
-            case 0:
+            case CHANGE_ADD:
                 for (n = PARTY_HERO_COUNT; n > 0; n--, hero++)
                 {
                     value = hero->bp + *args;
@@ -1683,7 +1711,7 @@ u32 cmd_change_bro_stats(void *unused0, void *unused1, s32 *args)
                     hero->bp = value;
                 }
                 break;
-            case 1:
+            case CHANGE_TAKE:
                 for (n = PARTY_HERO_COUNT; n > 0; n--, hero++)
                 {
                     value = hero->bp - *args;

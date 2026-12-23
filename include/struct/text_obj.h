@@ -31,6 +31,15 @@ enum TextFrame
     TEXT_FRAME_PLAQUE      /* a dark one with four rivets */
 };
 
+/* The sound of the letters (text_sound_update): what the box does to it in this frame. Bit 0: it plays. */
+enum TextSoundMode
+{
+    TEXT_SOUND_STOP,
+    TEXT_SOUND_START,
+    TEXT_SOUND_HURRY, /* the rest of the page comes at once */
+    TEXT_SOUND_PLAYS
+};
+
 #define TEXT_BOX_POINTER_SHOWN 0x38
 #define TEXT_BOX_POINTER(flags) (((flags) & 0x78) >> 3)
 #define TEXT_BOX_POINTER_HFLIP 0x80
@@ -53,7 +62,7 @@ struct TextBox
     u16 flags;
     u8 filler3E[3];
     u8 unk41_lo : 3;
-    u8 soundMode : 2; /* mode the text sound was last given (text_sound_update) */
+    u8 soundMode : 2; /* enum TextSoundMode */
     u8 sound : 3; /* index into gTextSounds */
     u16 fast : 1; /* print the rest of the page at once */
     u16 cleared : 1; /* just cleared: printing starts next frame */

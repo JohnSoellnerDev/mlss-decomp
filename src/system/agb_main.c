@@ -2071,8 +2071,8 @@ struct GbPlayerLogoTask *gbplayer_logo_create(struct GbPlayerLogoTask *obj, u8 k
     obj->dpadPressTime = 0;
     obj->prevDpadPressTime = 0;
     CpuFastCopy(gGbPlayerLogoPalette, BG_PALETTE(0), 0x200);
-    dma_copy_or_queue(gGbPlayerLogoTiles, (void *)0x06008000, 0x4000, 0x20, 0);
-    dma_copy_or_queue(gGbPlayerLogoTilemap, (void *)0x06000000, 0x500, 0x20, 0);
+    dma_copy_or_queue(gGbPlayerLogoTiles, BG_TILES(2, 0), 0x4000, 0x20, 0);
+    dma_copy_or_queue(gGbPlayerLogoTilemap, BG_MAP(0), 0x500, 0x20, 0);
     flags = gSys.palMask;
     gSys.palMask = flags | (mask = 0xFFFF);
     gSys.bgPalDirty = mask | gSys.bgPalDirty;

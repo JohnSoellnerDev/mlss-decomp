@@ -867,7 +867,7 @@ struct Credits *credits_init(struct Credits *credits, u8 kind, const u8 *tag)
     text_printer_init(credits->textDriver, gFonts);
     STORE_NEW(credits->printer, heap_new(sizeof(struct TextPrinter), 0, gHeapTagCreditsPrinter, 1));
     STORE_NEW(credits->textBuf, heap_new_array(4 * CREDITS_TEXT_ROW + 0x1F, 0, gHeapTagCreditsTextTiles, 1));
-    credits->textTiles = (u8 *)(((u32)credits->textBuf + 0x1F) & ~0x1F);
+    credits->textTiles = (u8 *)ALIGN_UP(credits->textBuf, 32);
 
     tilemap = heap_new_array(0x800, 1, gHeapTagCreditsTextMap, 1);
     p = tilemap;
