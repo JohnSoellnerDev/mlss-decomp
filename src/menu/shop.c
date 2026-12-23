@@ -11,6 +11,7 @@
 #include "menu/file_select.h"
 #include "menu/gear.h"
 #include "menu/menu_draw.h"
+#include "menu/menu_sprites.h"
 #include "menu/shop.h"
 #include "menu/shop_goods.h"
 #include "script/menu_script.h"
@@ -439,8 +440,8 @@ void shop_menu_step(struct ShopMenu *menu)
             }
         }
         menu->broPick = 0;
-        menu->textMap = NEW(heap_new_array(0x800, 1, gHeapTagShopTextMap, 1));
-        dma_copy_or_queue(menu->textMap, BG_MAP(26), 0x800, 0x20, 1);
+        menu->textMap = NEW(heap_new_array(BG_MAP_SIZE, 1, gHeapTagShopTextMap, 1));
+        dma_copy_or_queue(menu->textMap, BG_MAP(26), BG_MAP_SIZE, 0x20, 1);
         menu->task.state = SHOP_LOAD_SPRITES;
         break;
     }
@@ -506,7 +507,7 @@ void shop_menu_step(struct ShopMenu *menu)
             {
                 menu->packed = menu_gfx_get(ids[i], NULL);
                 menu->maps[i] = menu->vramEnd;
-                MEM_FILL(0, (void *)(menu->vramEnd + VRAM), 0x800);
+                MEM_FILL(0, (void *)(menu->vramEnd + VRAM), BG_MAP_SIZE);
                 menu->mapSize = unpack_to(menu->packed, (void *)(menu->vramEnd + VRAM), 0);
                 menu->vramEnd += menu->mapSize;
                 VRAM_END_ROUND_UP(menu);
@@ -1240,7 +1241,7 @@ u8 shop_gear_input(struct ShopMenu *menu)
 /* Creates the cursor and the hand. */
 void shop_sprites_init(struct ShopMenu *menu)
 {
-    menu->cursor = sprite_new(5, 0x6000, 1, -1, -1, -1, -1);
+    menu->cursor = sprite_new(5, SPRITE_PAUSE_MENU, 1, -1, -1, -1, -1);
     sprite_set_anim(menu->cursor, 0, -1, NULL, 0);
     sprite_turn_on(menu->cursor);
     if (menu->buying == 0 || !IS_GEAR_SHOP(menu))
@@ -1254,14 +1255,14 @@ void shop_sprites_init(struct ShopMenu *menu)
         menu->cursor->y = SHOP_TAB_Y(menu->gearList);
     }
     SPRITE_SET_PRIORITIES(menu->cursor, 0);
-    menu->cursor->depth = 0xEFFF;
+    menu->cursor->depth = MENU_SPRITE_DEPTH;
     SPRITE_PLAIN(menu->cursor);
 
-    menu->hand = sprite_new(5, 0x6000, 1, -1, -1, -1, -1);
+    menu->hand = sprite_new(5, SPRITE_PAUSE_MENU, 1, -1, -1, -1, -1);
     sprite_set_anim(menu->hand, 6, -1, NULL, 0);
     menu->hand->x = 0xC0;
     menu->hand->y = 0x2C;
-    menu->hand->depth = 0xEFFF;
+    menu->hand->depth = MENU_SPRITE_DEPTH;
     SPRITE_SET_PRIORITIES(menu->hand, 0);
     SPRITE_PLAIN(menu->hand);
     menu->hand->flags.mode = ANIM_VANISH;

@@ -8,6 +8,7 @@
 #include "gfx/sprite_draw.h"
 #include "menu/format_screen.h"
 #include "menu/logos.h"
+#include "menu/menu_sprites.h"
 #include "menu/options_menu.h"
 #include "menu/title_screen.h"
 #include "minigame/tile_ring.h"
@@ -79,21 +80,21 @@ struct FormatScreen *format_screen_create(struct FormatScreen *screen, u8 prio, 
     screen->answerNo = 1;
     screen->nextBlock = 0;
     screen->timer = 16;
-    screen->windowMap = NEW(heap_new_array(0x800, 1, gHeapTagPopupMap, 0));
+    screen->windowMap = NEW(heap_new_array(BG_MAP_SIZE, 1, gHeapTagPopupMap, 0));
     gfx = heap_new_array(0x8000, 1, gHeapTagOptionsGfx, 0);
     gRamDecompressRoutine(gOptionsBgTiles, gfx);
     CpuFastCopy(gfx, BG_TILES(0, 0), read_packed_length(gOptionsBgTiles));
     if (gfx != NULL)
         heap_delete_array(gfx);
-    map = heap_new_array(0x800, 1, gHeapTagFormatBarMap, 1);
+    map = heap_new_array(BG_MAP_SIZE, 1, gHeapTagFormatBarMap, 1);
     for (i = 0; i < 16; i++)
         map[0x167 + i] = 0x106C + i;
 
-    CpuFastCopy(map, BG_MAP(29), 0x800);
+    CpuFastCopy(map, BG_MAP(29), BG_MAP_SIZE);
     if (map != NULL)
         heap_delete_array(map);
     sprites_init(0x2000, 8, 0, 0);
-    screen->cursor = sprite_new(5, 0x6005, 1, -1, -1, -1, -1);
+    screen->cursor = sprite_new(5, SPRITE_SAVE_MENU, 1, -1, -1, -1, -1);
     sprite_set_anim(screen->cursor, 0, -1, NULL, 0);
     sprite_turn_on(screen->cursor);
     screen->cursor->x = gFormatCursorX[(gSys.lang * 2) + 1];
@@ -135,7 +136,7 @@ struct FormatScreen *format_screen_create(struct FormatScreen *screen, u8 prio, 
 
     heap_delete_array(text);
     CpuFastCopy(screen->pageTiles, BG_TILES(1, 1), FORMAT_PAGE_TILES);
-    CpuFastCopy(screen->pageMaps, BG_MAP(4), 0x800);
+    CpuFastCopy(screen->pageMaps, BG_MAP(4), BG_MAP_SIZE);
     REG_BUF_BG0CNT = BGCNT_PRIORITY(2) | BGCNT_CHARBASE(1) | BGCNT_SCREENBASE(4);
     REG_BUF_BG1CNT = BGCNT_PRIORITY(2) | BGCNT_CHARBASE(0) | BGCNT_SCREENBASE(28);
     REG_BUF_BG2CNT = BGCNT_PRIORITY(1) | BGCNT_CHARBASE(0) | BGCNT_SCREENBASE(29);
@@ -383,7 +384,7 @@ struct SaveErrorScreen *save_error_screen_create(struct SaveErrorScreen *screen,
     REG_BUF_DISPCNT = 0;
     frame_update();
     screen->timer = 0xF0;
-    screen->windowMap = NEW(heap_new_array(0x800, 1, gHeapTagPopupMap, 0));
+    screen->windowMap = NEW(heap_new_array(BG_MAP_SIZE, 1, gHeapTagPopupMap, 0));
     tiles = heap_new_array(0x8000, 1, gHeapTagOptionsGfx, 0);
     gRamDecompressRoutine(gOptionsBgTiles, tiles);
     CpuFastCopy(tiles, BG_TILES(0, 0), read_packed_length(gOptionsBgTiles));
@@ -415,7 +416,7 @@ struct SaveErrorScreen *save_error_screen_create(struct SaveErrorScreen *screen,
     map = screen->map;
     CENTRE_TEXT_MAP(map, box_w);
     CpuFastCopy(screen->tiles, BG_TILES(1, 1), 0x4000);
-    CpuFastCopy(screen->map, BG_MAP(4), 0x800);
+    CpuFastCopy(screen->map, BG_MAP(4), BG_MAP_SIZE);
     REG_BUF_BG0CNT = BGCNT_PRIORITY(2) | BGCNT_CHARBASE(1) | BGCNT_SCREENBASE(4);
     REG_BUF_BG1CNT = BGCNT_PRIORITY(2) | BGCNT_CHARBASE(0) | BGCNT_SCREENBASE(28);
     REG_BUF_BG0HOFS = 0;

@@ -14,6 +14,7 @@
 #include "menu/game_over_screen.h"
 #include "menu/logos.h"
 #include "menu/menu_draw.h"
+#include "menu/menu_sprites.h"
 #include "minigame/tile_ring.h"
 #include "struct/bro_sprite.h"
 #include "struct/game_vars.h"
@@ -187,9 +188,9 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
     if (unpacked != NULL)
         heap_delete_array(unpacked);
     sprites_init(0x4000, 0, 0, 0);
-    obj_palettes_load(5, 0x6003, 0, 0, 0, &slots, -1);
-    obj_palettes_load(5, 0x6002, 0, 0, 0, &slots, -1);
-    screen->cursorSprite = sprite_new(5, 0x6005, 1, -1, -1, -1, -1);
+    obj_palettes_load(5, PALETTES_SAVE_MENU, 0, 0, 0, &slots, -1);
+    obj_palettes_load(5, PALETTES_MENU_BROS, 0, 0, 0, &slots, -1);
+    screen->cursorSprite = sprite_new(5, SPRITE_SAVE_MENU, 1, -1, -1, -1, -1);
     sprite_set_anim(screen->cursorSprite, 0, -1, NULL, 0);
     sprite_turn_on(screen->cursorSprite);
     screen->cursorSprite->x = 0x20;
@@ -218,7 +219,7 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
                 id = !(i & 1) ? BRO_SPRITE_MARIO : BRO_SPRITE_LUIGI;
         }
         else
-            id = 0x6006;
+            id = SPRITE_MISSING_BRO;
         screen->broSprites[i] = sprite_new(0, id, 1, -1, -1, -1, -1);
         sprite_set_anim(screen->broSprites[i], !hide ? party->sprites[i & 1].record : (i & 1), -1, NULL, 0);
         sprite_set_anim(screen->broSprites[i], screen->broSprites[i]->anim,
@@ -241,7 +242,7 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
     sprite_turn_on(screen->broSprites[screen->flags.showsParty * 2 + 1]);
     for (j = 0; j < 4; j++)
     {
-        screen->signs[j] = sprite_new(5, 0x6005, 1, -1, -1, -1, -1);
+        screen->signs[j] = sprite_new(5, SPRITE_SAVE_MENU, 1, -1, -1, -1, -1);
         sprite_set_anim(screen->signs[j], j + 3, -1, NULL, 0);
         sprite_turn_on(screen->signs[j]);
         screen->signs[j]->x = gGameOverSignPositions[j][0];

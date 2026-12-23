@@ -19,6 +19,9 @@
 #include "system/sound.h"
 #include "system/task.h"
 
+#define SPRITE_AREA_MAP_MARKER 0x80FD
+#define SPRITE_AREA_MAP_ARROW 0x80FE
+
 struct Pos16
 {
     u16 x;
@@ -120,12 +123,12 @@ void area_map_update(struct AreaMapScreen *window)
         points = gAreaMapArrowPos;
         for (; i < 4; i++)
         {
-            window->arrows[i] = sprite_new(0, 0x80FE, 1, -1, -1, -1, -1);
+            window->arrows[i] = sprite_new(0, SPRITE_AREA_MAP_ARROW, 1, -1, -1, -1, -1);
             sprite_set_anim(window->arrows[i], i, -1, NULL, 0);
             window->arrows[i]->x = points[i].x;
             window->arrows[i]->y = points[i].y;
         }
-        window->marker = sprite_new(0, 0x80FD, 1, -1, -1, -1, -1);
+        window->marker = sprite_new(0, SPRITE_AREA_MAP_MARKER, 1, -1, -1, -1, -1);
         sprite_set_anim(window->marker, 0, -1, NULL, 0);
         window->marker->priority.prio0 = 2;
         task_resume(window->spriteTask);

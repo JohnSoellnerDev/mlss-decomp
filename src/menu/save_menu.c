@@ -12,6 +12,7 @@
 #include "gfx/tile_heap.h"
 #include "menu/file_select.h"
 #include "menu/menu_draw.h"
+#include "menu/menu_sprites.h"
 #include "menu/save_menu.h"
 #include "minigame/tile_ring.h"
 #include "script/menu_script.h"
@@ -290,7 +291,7 @@ void save_menu_update(struct SaveMenu *obj)
         obj->unused65 = 0;
         obj->unused66 = 4;
         obj->timer = 0;
-        obj->map = NEW(heap_new_array(0x800, 1, gHeapTagSaveMenuMap, 1));
+        obj->map = NEW(heap_new_array(BG_MAP_SIZE, 1, gHeapTagSaveMenuMap, 1));
         obj->rowY[0] = 0x2E;
         obj->rowY[1] = 0x3B;
         for (i = 0; track_at(tracks, 0, i)[0] != 0 || track_at(tracks, 0, i)[-1] == 0xFF; i++)
@@ -844,40 +845,40 @@ void save_menu_make_sprites(struct SaveMenu *obj)
     room = (struct Room *)obj->task.parent;
     coverX = gSaveMenuCoverX;
     coverY = gSaveMenuCoverY;
-    obj_palettes_load(5, 0x6003, 0, 0, 0, &obj->slotMask, -1);
+    obj_palettes_load(5, PALETTES_SAVE_MENU, 0, 0, 0, &obj->slotMask, -1);
 
-    obj->cursor = sprite_new(5, 0x6005, 0, -1, -1, -1, -1);
+    obj->cursor = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->cursor, 0, -1, NULL, 0);
     sprite_turn_on(obj->cursor);
     obj->cursor->x = 0x24;
     obj->cursor->y = obj->rowY[obj->row];
     SPRITE_SET_PRIORITIES(obj->cursor, 0);
-    obj->cursor->depth = 0xEFFF;
+    obj->cursor->depth = MENU_SPRITE_DEPTH;
     SPRITE_PLAIN(obj->cursor);
 
-    obj->writer = sprite_new(5, 0x6005, 0, -1, -1, -1, -1);
+    obj->writer = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->writer, 1, -1, NULL, 0);
     MENU_SPRITE_SHOW(obj->writer, NAME_X, PEN_Y_HIDDEN, 0);
     obj->writer->flags.hold = 1;
 
-    obj->eraser = sprite_new(5, 0x6005, 0, -1, -1, -1, -1);
+    obj->eraser = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->eraser, 7, -1, NULL, 0);
     MENU_SPRITE_SHOW(obj->eraser, NAME_X, PEN_Y_HIDDEN, 0);
     obj->eraser->flags.hold = 1;
 
-    obj->writerDone = sprite_new(5, 0x6005, 0, -1, -1, -1, -1);
+    obj->writerDone = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->writerDone, 8, -1, NULL, 0);
     MENU_SPRITE_SHOW(obj->writerDone, NAME_X, PEN_Y_HIDDEN, 0);
     obj->writerDone->flags.hold = 1;
 
     for (i = 0; i < 4; i++)
     {
-        obj->cover[i] = sprite_new(5, 0x6005, 0, -1, -1, -1, -1);
+        obj->cover[i] = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
         sprite_set_anim(obj->cover[i], i + 2, -1, NULL, 0);
         sprite_turn_on(obj->cover[i]);
         obj->cover[i]->x = coverX.w[i];
         obj->cover[i]->y = coverY.w[i];
-        obj->cover[i]->depth = 0xEFFF;
+        obj->cover[i]->depth = MENU_SPRITE_DEPTH;
         if (i == 0)
         {
             SPRITE_SET_PRIORITIES(obj->cover[i], 0);
@@ -1100,7 +1101,7 @@ void save_menu_draw_text(struct SaveMenu *view)
         tile_heap_free(view->tileHeap, (u32)(view->boxTiles - TEXT_VRAM_BASE(view)));
         MEM_FILL(0, view->areaTiles, AREA_NAME_SIZE);
         tile_heap_free(view->tileHeap, (u32)(view->areaTiles - TEXT_VRAM_BASE(view)));
-        MEM_FILL(0, view->map, 0x800);
+        MEM_FILL(0, view->map, BG_MAP_SIZE);
     }
     else if (mode == SAVE_MENU_ALLOC_TEXT)
     {
@@ -1121,7 +1122,7 @@ void save_menu_draw_text(struct SaveMenu *view)
         else
             view->redrawPart = REDRAW_NAME;
     }
-    MEM_COPY(view->map, BG_MAP(26), 0x800);
+    MEM_COPY(view->map, BG_MAP(26), BG_MAP_SIZE);
 }
 
 /* Moves the pens, one frame: the eraser covers the old name as far as it differs (steps 5-7), the writer

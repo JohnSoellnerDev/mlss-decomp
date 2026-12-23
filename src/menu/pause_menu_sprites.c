@@ -4,6 +4,7 @@
 #include "gfx/sprite.h"
 #include "gfx/sprite_alloc.h"
 #include "gfx/sprite_draw.h"
+#include "menu/menu_sprites.h"
 #include "menu/pause_menu_input.h"
 #include "menu/pause_menu_sprites.h"
 #include "script/script_vars.h"
@@ -13,8 +14,6 @@
 #include "struct/pause_menu.h"
 #include "struct/room.h"
 #include "struct/sprite.h"
-
-#define MENU_SPRITE_DEPTH 0xEFFF
 
 extern const struct MapPlace gMapPlaces[];
 
@@ -27,8 +26,8 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
     s32 k;
 
     room = (struct Room *)menu->task.parent;
-    obj_palettes_load(5, 0x6000, 0, 0, 0, &menu->slotMask, -1);
-    menu->cursor = sprite_new(5, 0x6000, 1, -1, -1, -1, -1);
+    obj_palettes_load(5, PALETTES_PAUSE_MENU, 0, 0, 0, &menu->slotMask, -1);
+    menu->cursor = sprite_new(5, SPRITE_PAUSE_MENU, 1, -1, -1, -1, -1);
     sprite_set_anim(menu->cursor, 0, -1, NULL, 0);
     sprite_turn_on(menu->cursor);
     if (menu->mode != PAUSE_MODE_PLAYER)
@@ -49,7 +48,7 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
     menu->cursor->depth = MENU_SPRITE_DEPTH;
     SPRITE_PLAIN(menu->cursor);
 
-    menu->title = sprite_new(5, 0x6000, 1, -1, -1, -1, -1);
+    menu->title = sprite_new(5, SPRITE_PAUSE_MENU, 1, -1, -1, -1, -1);
     if (menu->mode != PAUSE_MODE_PLAYER && menu->page != PAUSE_PAGE_OVERVIEW)
         sprite_set_anim(menu->title, menu->page + 1, -1, NULL, 0);
     else
@@ -69,21 +68,17 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
     SPRITE_SET_PRIORITIES(menu->title, 1);
     SPRITE_PLAIN(menu->title);
 
-    menu->badge = sprite_new(5, 0x6000, 1, -1, -1, -1, -1);
+    menu->badge = sprite_new(5, SPRITE_PAUSE_MENU, 1, -1, -1, -1, -1);
     sprite_set_anim(menu->badge, 6, -1, NULL, 0);
-    menu->badge->x = 0x6C;
-    menu->badge->y = 0x10;
-    menu->badge->depth = MENU_SPRITE_DEPTH;
-    SPRITE_SET_PRIORITIES(menu->badge, 0);
-    SPRITE_PLAIN(menu->badge);
+    MENU_SPRITE_PLACE(menu->badge, 0x6C, 0x10, 0)
     menu->badge->flags.mode = ANIM_VANISH;
 
     if (GAME_FLAG(FLAG_MAP) && menu->mode == PAUSE_MODE_PLAYER && menu->mapForm != 0xFF)
     {
-        obj_palettes_load(7, 0x80B2, 0, 0, 0, &menu->slotMask, -1);
+        obj_palettes_load(7, PALETTES_MAP_BROS, 0, 0, 0, &menu->slotMask, -1);
         for (i = 0; i < 2; i++)
         {
-            menu->marks[i] = sprite_new(7, 0x80D8, 1, -1, -1, -1, -1);
+            menu->marks[i] = sprite_new(7, SPRITE_MAP_BRO, 1, -1, -1, -1, -1);
             if ((read_var(VAR_MAP_GOAL) == 0x16 || read_var(VAR_MAP_GOAL) == 0x19) && i == 0)
                 sprite_set_anim(menu->marks[i], 2, -1, NULL, 0);
             else
@@ -121,7 +116,7 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
             SPRITE_PLAIN(menu->marks[i]);
         }
 
-        obj_palettes_load(7, 0x80B4, 0, 0, 0, &menu->slotMask, -1);
+        obj_palettes_load(7, PALETTES_MAP_STAR_PIECES, 0, 0, 0, &menu->slotMask, -1);
         if ((read_var(VAR_STAR_PIECES) & 0x80) != 0)
         {
             u8 bit = 1;
@@ -133,7 +128,7 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
 
                 if ((read_var(VAR_STAR_PIECES) & bit) == 0)
                 {
-                    menu->starPieces[j] = sprite_new(7, 0x80DA, 1, -1, -1, -1, -1);
+                    menu->starPieces[j] = sprite_new(7, SPRITE_MAP_STAR_PIECE, 1, -1, -1, -1, -1);
                     sprite_set_anim(menu->starPieces[j], j, -1, NULL, 0);
                     if (j == 0 && (read_var(VAR_STAR_PIECES) & 0x40))
                     {
@@ -153,7 +148,7 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
         }
         else if (read_var(VAR_MAP_GOAL) != 0 && read_var(VAR_MAP_GOAL) != 0x19)
         {
-            menu->mark = sprite_new(7, 0x80DB, 1, -1, -1, -1, -1);
+            menu->mark = sprite_new(7, SPRITE_MAP_GOAL, 1, -1, -1, -1, -1);
             sprite_set_anim(menu->mark, 0, -1, NULL, 0);
             menu->mark->x = gMapPlaces[read_var(VAR_MAP_GOAL)].x;
             menu->mark->y = gMapPlaces[read_var(VAR_MAP_GOAL)].y;
@@ -167,14 +162,14 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
             u8 bit = 1;
             s32 j;
 
-            obj_palettes_load(7, 0x80B3, 0, 0, 0, &menu->slotMask, -1);
+            obj_palettes_load(7, PALETTES_MAP_NEON_EGGS, 0, 0, 0, &menu->slotMask, -1);
             for (j = 0; j < 7; j++, bit <<= 1)
             {
                 s32 slot = j + 31;
 
                 if ((read_var(VAR_NEON_EGGS) & bit) == 0)
                 {
-                    menu->neonEggs[j] = sprite_new(7, 0x80D9, 1, -1, -1, -1, -1);
+                    menu->neonEggs[j] = sprite_new(7, SPRITE_MAP_NEON_EGG, 1, -1, -1, -1, -1);
                     sprite_set_anim(menu->neonEggs[j], j, -1, NULL, 0);
                     menu->neonEggs[j]->x = gMapPlaces[slot].x;
                     menu->neonEggs[j]->y = gMapPlaces[slot].y;
@@ -186,24 +181,20 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
         }
     }
 
-    obj_palettes_load(5, 0x6002, 0, 0, 0, &menu->slotMask, -1);
+    obj_palettes_load(5, PALETTES_MENU_BROS, 0, 0, 0, &menu->slotMask, -1);
     if (!room->together && !room->switching)
     {
         if (room->leader == LEADER_MARIO)
-            menu->bro = sprite_new(5, 0x6003, 1, -1, -1, -1, -1);
+            menu->bro = sprite_new(5, SPRITE_PAUSE_MARIO, 1, -1, -1, -1, -1);
         else
-            menu->bro = sprite_new(5, 0x6004, 1, -1, -1, -1, -1);
+            menu->bro = sprite_new(5, SPRITE_PAUSE_LUIGI, 1, -1, -1, -1, -1);
     }
     else
     {
-        menu->bro = sprite_new(5, 0x6002, 1, -1, -1, -1, -1);
+        menu->bro = sprite_new(5, SPRITE_PAUSE_BROS, 1, -1, -1, -1, -1);
     }
     sprite_set_anim(menu->bro, 1, -1, NULL, 0);
-    menu->bro->x = 0x28;
-    menu->bro->y = 0x2E;
-    menu->bro->depth = MENU_SPRITE_DEPTH;
-    SPRITE_SET_PRIORITIES(menu->bro, 1);
-    SPRITE_PLAIN(menu->bro);
+    MENU_SPRITE_PLACE(menu->bro, 0x28, 0x2E, 1)
 
     if (menu->itemCount[1] != 0)
     {
@@ -211,26 +202,17 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
                                 -1, -1, -1, -1);
         sprite_set_anim(menu->item, gKeyItemTable[menu->keyItems[menu->itemPick[menu->itemList]]].record, -1,
                         NULL, 0);
-        menu->item->x = 0xC8;
-        menu->item->y = 0x34;
-        menu->item->depth = MENU_SPRITE_DEPTH;
-        SPRITE_SET_PRIORITIES(menu->item, 1);
-        SPRITE_PLAIN(menu->item);
+        MENU_SPRITE_PLACE(menu->item, 0xC8, 0x34, 1)
     }
 
     for (k = 0; k < 2; k++)
     {
         if (gPartySpriteRecs[k].spriteId == 0 || (!room->together && !room->switching && room->leader != k))
         {
-            obj_palettes_load(5, 0x6002, 0, 0, 0, &menu->slotMask, -1);
-            menu->bros[k] = sprite_new(5, 0x6006, 1, -1, -1, -1, -1);
+            obj_palettes_load(5, PALETTES_MENU_BROS, 0, 0, 0, &menu->slotMask, -1);
+            menu->bros[k] = sprite_new(5, SPRITE_MISSING_BRO, 1, -1, -1, -1, -1);
             sprite_set_anim(menu->bros[k], k, -1, NULL, 0);
-            sprite_turn_on(menu->bros[k]);
-            menu->bros[k]->x = 0xCC - k * 0x60;
-            menu->bros[k]->y = 0x50;
-            menu->bros[k]->depth = MENU_SPRITE_DEPTH;
-            SPRITE_SET_PRIORITIES(menu->bros[k], 3);
-            SPRITE_PLAIN(menu->bros[k]);
+            MENU_SPRITE_SHOW(menu->bros[k], 0xCC - k * 0x60, 0x50, 3)
         }
         else
         {
@@ -239,25 +221,15 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
             menu->bros[k] = sprite_new(0, gPartySpriteRecs[k].spriteId, 1, -1, -1, -1, -1);
             sprite_set_anim(menu->bros[k], gPartySpriteRecs[k].record, -1, NULL, 0);
             sprite_set_anim(menu->bros[k], gPartySpriteRecs[k].record, gPartySpriteRecs[k].frame, NULL, 0);
-            sprite_turn_on(menu->bros[k]);
-            menu->bros[k]->x = 0xCC - k * 0x60;
-            menu->bros[k]->y = 0x50;
-            menu->bros[k]->depth = MENU_SPRITE_DEPTH;
-            SPRITE_SET_PRIORITIES(menu->bros[k], 3);
-            SPRITE_PLAIN(menu->bros[k]);
+            MENU_SPRITE_SHOW(menu->bros[k], 0xCC - k * 0x60, 0x50, 3)
             menu->bros[k]->flags.hold = 1;
             menu->bros[k]->flags.mode = ANIM_HOLD_LAST;
         }
     }
 
-    menu->pageTitle = sprite_new(5, 0x6001, 1, -1, -1, -1, -1);
+    menu->pageTitle = sprite_new(5, SPRITE_PAUSE_PAGE_TITLE, 1, -1, -1, -1, -1);
     sprite_set_anim(menu->pageTitle, 0, -1, NULL, 0);
-    sprite_turn_on(menu->pageTitle);
-    menu->pageTitle->x = 0x78;
-    menu->pageTitle->y = 0x20;
-    menu->pageTitle->depth = MENU_SPRITE_DEPTH;
-    SPRITE_SET_PRIORITIES(menu->pageTitle, 0);
-    SPRITE_PLAIN(menu->pageTitle);
+    MENU_SPRITE_SHOW(menu->pageTitle, 0x78, 0x20, 0)
     menu->pageTitle->flags.mode = ANIM_HOLD_LAST;
     menu->pageTitle->flags.hold = 1;
     sprites_step_anims();

@@ -326,7 +326,7 @@ struct Credits *credits_init(struct Credits *credits, u8 kind, const u8 *tag)
     credits->textBuf = NEW(heap_new_array(4 * CREDITS_TEXT_ROW + 0x1F, 0, gHeapTagCreditsTextTiles, 1));
     credits->textTiles = (u8 *)ALIGN_UP(credits->textBuf, 32);
 
-    tilemap = heap_new_array(0x800, 1, gHeapTagCreditsTextMap, 1);
+    tilemap = heap_new_array(BG_MAP_SIZE, 1, gHeapTagCreditsTextMap, 1);
     p = tilemap;
     tile = 0xF000;
     for (row = 32; row != 0; row--)
@@ -335,7 +335,7 @@ struct Credits *credits_init(struct Credits *credits, u8 kind, const u8 *tag)
             *p++ = tile++;
         p += 2;
     }
-    MEM_COPY(tilemap, BG_MAP(31), 0x800);
+    MEM_COPY(tilemap, BG_MAP(31), BG_MAP_SIZE);
     if (tilemap != NULL)
         heap_delete_array(tilemap);
     MEM_FILL(0, BG_TILES(2, 0), 0x7800);
@@ -354,7 +354,7 @@ struct Credits *credits_init(struct Credits *credits, u8 kind, const u8 *tag)
     MEM_COPY(gCreditsBank0Gfx, credits->banks[0], 0x400);
     MEM_COPY(gCreditsBank1Gfx, credits->banks[1], 0x1000);
     MEM_COPY(gCreditsBank2Gfx, credits->banks[2], 0xD80);
-    MEM_FILL(0x10001, credits->banks[3], 0x800);
+    MEM_FILL(0x10001, credits->banks[3], BG_MAP_SIZE);
     MEM_COPY(gCreditsEndMaps[gSysLang], credits->langMap, gCreditsEndMapSizes[gSysLang]);
     for (t = 0; t < (gCreditsEndMapSizes[gSysLang] >> 1); t++)
     {

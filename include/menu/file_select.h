@@ -2,6 +2,7 @@
 #define GUARD_MENU_FILE_SELECT_H
 
 #include "global.h"
+#include "menu/menu_sprites.h"
 #include "gfx/sprite.h"
 #include "gfx/sprite_alloc.h"
 #include "struct/sprite.h"
@@ -27,10 +28,10 @@ struct Task;
 #define SLOT_MAP_BGCNT_AT(map) ((map) >> 11) << 8 | BGCNT_PRIORITY(2)
 
 /* the next map starts at a multiple of its size */
-#define VRAM_END_ROUND_UP(menu)                                            \
-    {                                                                      \
-        if (MOD((menu)->vramEnd, 0x800) != 0)                              \
-            (menu)->vramEnd = DIV((menu)->vramEnd, 0x800) * 0x800 + 0x800; \
+#define VRAM_END_ROUND_UP(menu)                                                              \
+    {                                                                                        \
+        if (MOD((menu)->vramEnd, BG_MAP_SIZE) != 0)                                          \
+            (menu)->vramEnd = DIV((menu)->vramEnd, BG_MAP_SIZE) * BG_MAP_SIZE + BG_MAP_SIZE; \
     }
 
 const u8 *menu_gfx_get(u32 idx, u32 *len_out);
@@ -41,21 +42,10 @@ s32 unpack_to(const u8 *src, void *dst, u32 direct);
     {                                                                                 \
         (obj)->packed = menu_gfx_get(entry, NULL);                                    \
         map = (obj)->vramEnd;                                                         \
-        MEM_FILL(0, (void *)((obj)->vramEnd + VRAM), 0x800);                          \
+        MEM_FILL(0, (void *)((obj)->vramEnd + VRAM), BG_MAP_SIZE);                    \
         (obj)->bgSize = unpack_to((obj)->packed, (void *)((obj)->vramEnd + VRAM), 0); \
         (obj)->vramEnd += (obj)->bgSize;                                              \
         VRAM_END_ROUND_UP(obj);                                                       \
-    }
-
-/* Places a sprite of a menu, drawn with one of the background layers' priorities and moved by nothing else */
-#define MENU_SPRITE_SHOW(sprite, posX, posY, prio) \
-    {                                              \
-        sprite_turn_on(sprite);                    \
-        (sprite)->x = (posX);                      \
-        (sprite)->y = (posY);                      \
-        (sprite)->depth = 0xEFFF;                  \
-        SPRITE_SET_PRIORITIES(sprite, prio);       \
-        SPRITE_PLAIN(sprite);                      \
     }
 
 /* stays on the last frame of its animation */
@@ -78,11 +68,11 @@ s32 unpack_to(const u8 *src, void *dst, u32 direct);
         sprite_set_anim(sprite, (rec).record, (rec).frame, NULL, 0); \
     }
 /* the picture in the place of a bro who isn't there */
-#define MISSING_HERO_SPRITE_NEW(sprite, bro, arg, palMask)   \
-    {                                                        \
-        obj_palettes_load(5, 0x6002, 0, 0, 0, palMask, -1);  \
-        sprite = sprite_new(5, 0x6006, arg, -1, -1, -1, -1); \
-        sprite_set_anim(sprite, bro, -1, NULL, 0);           \
+#define MISSING_HERO_SPRITE_NEW(sprite, bro, arg, palMask)               \
+    {                                                                    \
+        obj_palettes_load(5, PALETTES_MENU_BROS, 0, 0, 0, palMask, -1);  \
+        sprite = sprite_new(5, SPRITE_MISSING_BRO, arg, -1, -1, -1, -1); \
+        sprite_set_anim(sprite, bro, -1, NULL, 0);                       \
     }
 
 /* The two texts, in tiles: the box with the menu and the name of the slot's area */

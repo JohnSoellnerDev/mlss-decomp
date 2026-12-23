@@ -7,6 +7,7 @@
 #include "gfx/sprite_alloc.h"
 #include "gfx/sprite_draw.h"
 #include "menu/palette_test.h"
+#include "struct/bro_sprite.h"
 #include "struct/palette_fader.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
@@ -44,7 +45,7 @@ struct PaletteTest *palette_test_init(struct PaletteTest *test, u8 prio, const u
     test->fader = palette_fader_init(menu, 8, gHeapTagPaletteTestFader, 0x10);
     test->toggle->task.parent = &test->task;
     sprites_init(0, 0, 0, 0);
-    sprite = sprite_new(0, 0x1001, 0, -1, -1, -1, -1);
+    sprite = sprite_new(0, BRO_SPRITE_MARIO, 0, -1, -1, -1, -1);
     test->sprite = sprite;
     sprite_set_anim(sprite, 4, -1, NULL, 0);
     sprite_turn_on(test->sprite);

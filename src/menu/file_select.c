@@ -11,6 +11,7 @@
 #include "gfx/tile_heap.h"
 #include "menu/file_select.h"
 #include "menu/menu_draw.h"
+#include "menu/menu_sprites.h"
 #include "menu/title_screen.h"
 #include "minigame/tile_ring.h"
 #include "script/menu_script.h"
@@ -164,7 +165,7 @@ void file_select_update(struct FileSelect *obj)
         obj->step = 0;
         obj->slotsUsed = obj->save->slotsUsed;
         file_select_load_infos(obj);
-        obj->textMap = NEW(heap_new_array(0x800, 1, gHeapTagFileSelectMap, 1));
+        obj->textMap = NEW(heap_new_array(BG_MAP_SIZE, 1, gHeapTagFileSelectMap, 1));
         obj->task.state = FILE_SELECT_UNPACK_TILES;
         break;
     case FILE_SELECT_UNPACK_TILES:
@@ -186,7 +187,7 @@ void file_select_update(struct FileSelect *obj)
         break;
     case FILE_SELECT_INIT_SPRITES:
         sprites_init(obj->objTilesSize + 0x400, 0, 0, 0);
-        sprite_load_tiles(5, 0x6005, -1, 1);
+        sprite_load_tiles(5, SPRITE_SAVE_MENU, -1, 1);
         obj->task.state = FILE_SELECT_MAKE_SPRITES;
         break;
     case FILE_SELECT_MAKE_SPRITES:
@@ -375,7 +376,7 @@ void file_select_update(struct FileSelect *obj)
                         COPY_TARGET_HERO(obj, i)->x = HERO_SPRITE_X(i);
                         COPY_TARGET_HERO(obj, i)->y = HERO_SPRITE_Y_HIDDEN;
                     }
-                    COPY_TARGET_HERO(obj, i)->depth = 0xEFFF;
+                    COPY_TARGET_HERO(obj, i)->depth = MENU_SPRITE_DEPTH;
                     SPRITE_SET_PRIORITIES(COPY_TARGET_HERO(obj, i), 3);
                     SPRITE_PLAIN(COPY_TARGET_HERO(obj, i));
                 }
@@ -454,7 +455,7 @@ void file_select_update(struct FileSelect *obj)
             break;
         MEM_FILL(0, obj->boxTiles, TEXT_BOX_SIZE);
         tile_heap_free(obj->tileHeap, (u32)(obj->boxTiles - TEXT_VRAM_BASE(obj)));
-        MEM_FILL(0, obj->textMap, 0x800);
+        MEM_FILL(0, obj->textMap, BG_MAP_SIZE);
         BG_PALETTE(0)[0] = 0;
         gSys.bgPalDirty = 1;
         obj->keys->delay = obj->savedKeyDelay;
@@ -820,19 +821,19 @@ void file_select_make_sprites(struct FileSelect *obj)
     coverY = gFileSelectCoverY;
     if (obj->step == 0)
     {
-        obj_palettes_load(5, 0x6003, 0, 0, 0, &obj->palMask, -1);
-        obj->cursor = sprite_new(5, 0x6005, 0, -1, -1, -1, -1);
+        obj_palettes_load(5, PALETTES_SAVE_MENU, 0, 0, 0, &obj->palMask, -1);
+        obj->cursor = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
         sprite_set_anim(obj->cursor, 0, -1, NULL, 0);
         sprite_turn_on(obj->cursor);
         CURSOR_TO_TAB(obj, obj->slot);
-        obj->cursor->depth = 0xEFFF;
+        obj->cursor->depth = MENU_SPRITE_DEPTH;
         SPRITE_SET_PRIORITIES(obj->cursor, 0);
         SPRITE_PLAIN(obj->cursor);
         obj->step = 1;
     }
     else if (obj->step == 1)
     {
-        obj->cover[obj->timer] = sprite_new(5, 0x6005, 0, -1, -1, -1, -1);
+        obj->cover[obj->timer] = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
         sprite_set_anim(obj->cover[obj->timer], obj->timer + 3, -1, NULL, 0);
         MENU_SPRITE_SHOW(obj->cover[obj->timer], coverX.w[obj->timer], coverY.w[obj->timer], 1);
         SPRITE_HOLD_LAST(obj->cover[obj->timer]);
@@ -1015,7 +1016,7 @@ void file_select_draw_text(struct FileSelect *obj)
         tile_heap_free(obj->tileHeap, (u32)(obj->boxTiles - TEXT_VRAM_BASE(obj)));
         MEM_FILL(0, obj->areaTiles, AREA_NAME_SIZE);
         tile_heap_free(obj->tileHeap, (u32)(obj->areaTiles - TEXT_VRAM_BASE(obj)));
-        MEM_FILL(0, obj->textMap, 0x800);
+        MEM_FILL(0, obj->textMap, BG_MAP_SIZE);
     }
     else if (mode == SAVE_ALLOC_TEXT)
     {
@@ -1030,7 +1031,7 @@ void file_select_draw_text(struct FileSelect *obj)
     }
 
     obj->redraw = 0;
-    MEM_COPY(obj->textMap, BG_MAP(26), 0x800);
+    MEM_COPY(obj->textMap, BG_MAP(26), BG_MAP_SIZE);
 }
 
 /* Collects what the slots show and which of them are free. */

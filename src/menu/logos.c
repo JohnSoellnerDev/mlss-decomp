@@ -25,6 +25,8 @@
 #include "system/task.h"
 #include "system/unpack.h"
 
+#define SPRITE_DEVELOPER_LOGO 0x814F
+
 /* Logos.task.state */
 enum LogoState
 {
@@ -78,7 +80,7 @@ struct Logos *logos_init(struct Logos *logos, u32 prio, const u8 *tag)
     sprite_set_anim(logos->luigi, 0xC, -1, NULL, 0);
     logos->luigi->x = 0xA0;
     logos->luigi->y = 0xFFDD;
-    logos->developer = sprite_new(7, 0x814F, 1, -1, -1, -1, -1);
+    logos->developer = sprite_new(7, SPRITE_DEVELOPER_LOGO, 1, -1, -1, -1, -1);
     sprite_set_anim(logos->developer, 0, -1, NULL, 0);
     logos->developer->x = 0x78;
     logos->developer->y = 0x4A;

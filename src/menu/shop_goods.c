@@ -342,7 +342,7 @@ void shop_texts_step(struct ShopMenu *menu)
         TEXT_FREE(menu, menu->description, TEXT_AREA_DESCRIPTION)
         TEXT_FREE(menu, menu->list, TEXT_AREA_SHOP_LIST)
         TEXT_FREE(menu, menu->question, TEXT_AREA_SHOP_QUESTION)
-        MEM_FILL(0, menu->textMap, 0x800);
+        MEM_FILL(0, menu->textMap, BG_MAP_SIZE);
     }
     else if (menu->redraw == SHOP_TEXTS_ALLOC)
     {

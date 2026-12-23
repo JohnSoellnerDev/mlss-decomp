@@ -166,7 +166,7 @@ void pause_menu_step(struct PauseMenu *menu)
     {
     case PAUSE_SETUP:
         MEM_FILL(0, BG_TILES(0, 0), 0x10000);
-        menu->textMap = NEW(heap_new_array(0x800, 1, gHeapTagPauseMenuTextMap, 1));
+        menu->textMap = NEW(heap_new_array(BG_MAP_SIZE, 1, gHeapTagPauseMenuTextMap, 1));
         menu->lineTable = NEW(heap_new_array(SCREEN_HEIGHT * sizeof(u16), 1, gHeapTagPauseMenuLineTable, 1));
         gCircleWindowLines = gCircleWindowNext = menu->lineTable;
         {
@@ -486,14 +486,14 @@ void pause_menu_step(struct PauseMenu *menu)
         {
             menu->packed = menu_gfx_get(ids[i], NULL);
             menu->bgBase[i] = menu->vramEnd;
-            MEM_FILL(0, (void *)(menu->vramEnd + VRAM), 0x800);
+            MEM_FILL(0, (void *)(menu->vramEnd + VRAM), BG_MAP_SIZE);
             menu->mapSize = unpack_to(menu->packed, (void *)(menu->vramEnd + VRAM), 0);
             menu->vramEnd += menu->mapSize;
             VRAM_END_ROUND_UP(menu);
         }
         for (i = 0; i <= 10; i++, k++)
         {
-            menu->pageMaps[i] = NEW(heap_new_array(0x800, 1, gHeapTagPauseMenuPage, 1));
+            menu->pageMaps[i] = NEW(heap_new_array(BG_MAP_SIZE, 1, gHeapTagPauseMenuPage, 1));
             if (i == 10)
             {
                 if (GAME_FLAG(FLAG_BADGES))
@@ -525,11 +525,12 @@ void pause_menu_step(struct PauseMenu *menu)
         REG_BUF_BG3CNT = PAUSE_BGCNT(menu->bgBase[0], 3);
         REG_BUF_BG2CNT = PAUSE_BGCNT(menu->bgBase[1], 2);
         menu->dispcnt = PAUSE_DISPCNT(DISPCNT_BG0_ON | DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
-        REG_BUF_WIN0H = 0xF0;
-        REG_BUF_WIN0V = 0x90A0;
-        REG_BUF_WININ = 0x3F;
-        REG_BUF_WINOUT = 0x1F00;
-        REG_BUF_BLDCNT = 0x1E41;
+        REG_BUF_WIN0H = WIN_RANGE(0, SCREEN_WIDTH);
+        REG_BUF_WIN0V = WIN_RANGE(144, SCREEN_HEIGHT);
+        REG_BUF_WININ = WIN_ALL_LAYERS;
+        REG_BUF_WINOUT = WIN_OTHER(WIN_BG_ALL | WIN_OBJ);
+        REG_BUF_BLDCNT = BLDCNT_TGT1_BG0 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_BG1 | BLDCNT_TGT2_BG2 |
+                         BLDCNT_TGT2_BG3 | BLDCNT_TGT2_OBJ;
         REG_BUF_BLDALPHA = (menu->blendHi << 8) | menu->blendLo;
         menu->task.state = PAUSE_WAIT_UNPACK;
         break;
@@ -567,8 +568,8 @@ void pause_menu_step(struct PauseMenu *menu)
         {
             sprite_turn_off(menu->pageTitle);
             menu->waveFlag = 0;
-            REG_BUF_WININ = 0x1B;
-            REG_BUF_WINOUT = 0x1F;
+            REG_BUF_WININ = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ;
+            REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;
             pause_transition_step(menu);
             menu->task.state = PAUSE_OPEN;
         }

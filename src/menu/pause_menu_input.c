@@ -37,7 +37,7 @@
 
 /* Copies the tilemap of a page to the n-th screen block of those behind the graphics */
 #define PAUSE_LOAD_MAP(menu, map, n) \
-    MEM_COPY((menu)->pageMaps[map], (void *)((menu)->vramEnd + (VRAM + (n) * 0x800)), 0x800)
+    MEM_COPY((menu)->pageMaps[map], (void *)((menu)->vramEnd + (VRAM + (n) * BG_MAP_SIZE)), BG_MAP_SIZE)
 
 /* Moves a layer to `to` and back from `from` with the new tilemap at `base` */
 #define PAUSE_LAYER_START(layer, base, to, stepTo, from, stepFrom, visible) \
@@ -261,7 +261,7 @@ u8 pause_overview_input(struct PauseMenu *menu)
             PAUSE_LOAD_MAP(menu, 9, 2);
             PAUSE_LOAD_MAP(menu, 10, 3);
             menu->bgBase[3] = menu->vramEnd;
-            menu->bgBase[4] = menu->vramEnd + 0x800;
+            menu->bgBase[4] = menu->vramEnd + BG_MAP_SIZE;
             menu->bgBase[5] = menu->vramEnd + 0x1000;
             menu->bgBase[6] = menu->vramEnd + 0x1800;
             menu->dispcnt = PAUSE_DISPCNT(DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
@@ -282,7 +282,7 @@ u8 pause_overview_input(struct PauseMenu *menu)
             PAUSE_LOAD_MAP(menu, 5, 2);
             PAUSE_LOAD_MAP(menu, 6, 3);
             menu->bgBase[3] = menu->vramEnd;
-            menu->bgBase[4] = menu->vramEnd + 0x800;
+            menu->bgBase[4] = menu->vramEnd + BG_MAP_SIZE;
             menu->bgBase[5] = menu->vramEnd + 0x1000;
             menu->bgBase[6] = menu->vramEnd + 0x1800;
             menu->dispcnt = PAUSE_DISPCNT(DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
@@ -391,7 +391,7 @@ static inline void item_cursor_show(struct PauseMenu *menu)
  * BP. */
 static inline u16 item_details_bgcnt(struct PauseMenu *menu)
 {
-    return ((((menu->vramEnd + 0x800) / 0x800) & 0x1F) << 8) | 2;
+    return BGCNT_SCREENBASE(((menu->vramEnd + BG_MAP_SIZE) / BG_MAP_SIZE) & 0x1F) | BGCNT_PRIORITY(2);
 }
 
 /* item_cursor_place as a macro */
@@ -415,7 +415,7 @@ static inline u16 item_details_bgcnt(struct PauseMenu *menu)
             if (CHOSEN_ITEM_KIND(obj) >= 4 && CHOSEN_ITEM_KIND(obj) <= 9)                                    \
                 REG_BUF_BG2CNT = item_details_bgcnt(obj);                                                    \
             else                                                                                             \
-                REG_BUF_BG2CNT = (((obj)->vramEnd / 0x800) << 8) | 2;                                        \
+                REG_BUF_BG2CNT = BGCNT_SCREENBASE((obj)->vramEnd / BG_MAP_SIZE) | BGCNT_PRIORITY(2);         \
         }                                                                                                    \
         else if ((obj)->itemList == BAG_KEY_ITEMS)                                                           \
         {                                                                                                    \
@@ -450,7 +450,7 @@ static inline u16 item_details_bgcnt(struct PauseMenu *menu)
                  (kind_ = CHOSEN_ITEM_KIND(obj)) >= ITEM_KIND_RAISE_MAX_HP && kind_ <= ITEM_KIND_RAISE_DEF) \
             REG_BUF_BG2CNT = item_details_bgcnt(obj);                                                       \
         else                                                                                                \
-            REG_BUF_BG2CNT = (((obj)->vramEnd / 0x800) << 8) | 2;                                           \
+            REG_BUF_BG2CNT = BGCNT_SCREENBASE((obj)->vramEnd / BG_MAP_SIZE) | BGCNT_PRIORITY(2);            \
         play_sound(SE_MENU_MOVE, -1);                                                                       \
         ITEM_CURSOR_PLACE(obj);                                                                             \
         PAUSE_REDRAW(obj);                                                                                  \

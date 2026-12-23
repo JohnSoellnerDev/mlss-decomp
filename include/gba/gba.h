@@ -22,7 +22,8 @@
 
 /* Places in VRAM: tile number `tile` of a background tile block (0-3), a tile map block (0-31), a sprite tile */
 #define BG_TILES(block, tile) ((void *)(VRAM + (block) * 0x4000 + (tile) * 0x20))
-#define BG_MAP(block) ((void *)(VRAM + (block) * 0x800))
+#define BG_MAP_SIZE 0x800 /* 32x32 tiles */
+#define BG_MAP(block) ((void *)(VRAM + (block) * BG_MAP_SIZE))
 #define OBJ_TILES(tile) ((void *)(VRAM + 0x10000 + (tile) * 0x20))
 
 // The BIOS's interrupt check flags: IRQ handlers set the IRQ_* bit of the interrupt they served,

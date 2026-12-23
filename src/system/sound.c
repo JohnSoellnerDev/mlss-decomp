@@ -75,7 +75,7 @@ void set_vcount_mode(u32 mode, u32 line)
             set_irq_callback(IRQ_SLOT_VCOUNT, sound_flip_buffer);
             REG_IME = 0;
             REG_BUF_DISPSTAT &= 0xFF;
-            dispstat = (line << 8) | 0x20;
+            dispstat = (line << DISPSTAT_VCOUNT_SHIFT) | DISPSTAT_VCOUNT_IRQ;
             REG_BUF_DISPSTAT = dispstat | REG_BUF_DISPSTAT;
             REG_IE |= IRQ_VCOUNT;
             REG_IF |= IRQ_VCOUNT;
@@ -305,7 +305,7 @@ void sound_flip_buffer(void)
    repetition, then off. */
 void sound_dma_reset(void)
 {
-    REG_TM0CNT_H &= 0xFF7F;
+    REG_TM0CNT_H &= ~TIMER_ENABLE;
     REG_SOUNDCNT_H = 0x88;
     REG_DMA1CNT = (REG_DMA1CNT & 0x41800000) | 0x84400004;
     DMA_WAIT_NOPS();

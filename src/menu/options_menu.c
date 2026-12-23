@@ -6,6 +6,7 @@
 #include "gfx/sprite_alloc.h"
 #include "gfx/sprite_draw.h"
 #include "menu/format_screen.h"
+#include "menu/menu_sprites.h"
 #include "menu/options_menu.h"
 #include "menu/title_screen.h"
 #include "minigame/tile_ring.h"
@@ -60,7 +61,7 @@ void popup_open(struct PopupWindow *window, u16 *map, u8 x, u8 y, u8 w, u8 h, u1
     u16 *right;
     u16 *row;
 
-    MEM_FILL(0, map, 0x800);
+    MEM_FILL(0, map, BG_MAP_SIZE);
     map[y * 32 + x] = 0x68;
     map[y * 32 + x + w - 1] = 0x468;
     map[(y + h - 1) * 32 + x] = 0x868;
@@ -87,7 +88,7 @@ void popup_open(struct PopupWindow *window, u16 *map, u8 x, u8 y, u8 w, u8 h, u1
         for (l = 0; l < w - 2; l++)
             *row++ = 0x6B;
     }
-    dma_copy_or_queue(map, (void *)(VRAM + vram), 0x800, 0x20, 0);
+    dma_copy_or_queue(map, (void *)(VRAM + vram), BG_MAP_SIZE, 0x20, 0);
     window->closing = 0;
     window->step = 1;
     window->x = x * 8;
@@ -199,7 +200,7 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
     child->parent = &menu->task;
     menu->item = OPTION_ITEM_LANGUAGE;
     menu->timer = 16;
-    menu->windowMap = NEW(heap_new_array(0x800, 1, gHeapTagPopupMap, 0));
+    menu->windowMap = NEW(heap_new_array(BG_MAP_SIZE, 1, gHeapTagPopupMap, 0));
     menu->lang = gSys.lang;
     menu->options = gSys.easySleep | (gSys.rumble << 1) | (gSaveFile->opts.autoSleep << 2);
     menu->inputDelay = 0;
@@ -214,7 +215,7 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
         u16 *row;
         s32 count;
 
-        CpuFastCopy(gOptionsMenuTilemap, buf, 0x800);
+        CpuFastCopy(gOptionsMenuTilemap, buf, BG_MAP_SIZE);
         /* the boxes of the four items */
         for (row = buf + 0xA0, count = 4; count != 0; count--, row += 0x60)
         {
@@ -233,12 +234,12 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
             }
         }
 
-        CpuFastCopy(buf, BG_MAP(27), 0x800);
+        CpuFastCopy(buf, BG_MAP(27), BG_MAP_SIZE);
     }
     if (buf != NULL)
         heap_delete_array(buf);
     sprites_init(0x3000, 8, 0, 0x80);
-    menu->cursor = sprite_new(5, 0x6005, 1, -1, -1, -1, -1);
+    menu->cursor = sprite_new(5, SPRITE_SAVE_MENU, 1, -1, -1, -1, -1);
     sprite_set_anim(menu->cursor, 0, -1, NULL, 0);
     if (mode == 0)
     {
@@ -289,7 +290,7 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
             }
         }
     }
-    CpuFastCopy(map, BG_MAP(26), 0x800);
+    CpuFastCopy(map, BG_MAP(26), BG_MAP_SIZE);
     CpuFastFill(0, BG_TILES(1, 0), 0x20);
     options_menu_draw_items(menu, 0);
     MEM_FILL(0, menu->pageTiles, 3 * OPTION_PAGE_TILES);

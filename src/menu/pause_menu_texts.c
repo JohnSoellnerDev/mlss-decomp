@@ -70,7 +70,7 @@ void pause_texts_redraw(struct PauseMenu *menu)
         else if (step == PAUSE_REDRAW_FREE)
         {
             TEXT_FREE(menu, menu->description, TEXT_AREA_DESCRIPTION)
-            MEM_FILL(0, menu->textMap, 0x800);
+            MEM_FILL(0, menu->textMap, BG_MAP_SIZE);
         }
         else if (step == PAUSE_REDRAW_ALLOC)
         {
@@ -182,7 +182,7 @@ void pause_texts_redraw(struct PauseMenu *menu)
         {
             TEXT_FREE(menu, menu->description, TEXT_AREA_DESCRIPTION)
             TEXT_FREE(menu, menu->list, TEXT_AREA_ITEMS)
-            MEM_FILL(0, menu->textMap, 0x800);
+            MEM_FILL(0, menu->textMap, BG_MAP_SIZE);
         }
         else if (step == PAUSE_REDRAW_ALLOC)
         {
@@ -400,7 +400,7 @@ void pause_texts_redraw(struct PauseMenu *menu)
             TEXT_FREE(menu, menu->description, TEXT_AREA_DESCRIPTION)
             TEXT_FREE(menu, menu->list, TEXT_AREA_GEAR)
             TEXT_FREE(menu, menu->effects, TEXT_AREA_GEAR_EFFECTS)
-            MEM_FILL(0, menu->textMap, 0x800);
+            MEM_FILL(0, menu->textMap, BG_MAP_SIZE);
         }
         else if (step == PAUSE_REDRAW_ALLOC)
         {
@@ -452,7 +452,7 @@ void pause_texts_redraw(struct PauseMenu *menu)
         {
             TEXT_FREE(menu, menu->description, TEXT_AREA_DESCRIPTION)
             TEXT_FREE(menu, menu->list, TEXT_AREA_STATUS_GEAR)
-            MEM_FILL(0, menu->textMap, 0x800);
+            MEM_FILL(0, menu->textMap, BG_MAP_SIZE);
         }
         else if (step == PAUSE_REDRAW_ALLOC)
         {
@@ -463,5 +463,5 @@ void pause_texts_redraw(struct PauseMenu *menu)
         break;
     }
     }
-    dma_copy_or_queue(menu->textMap, (void *)(VRAM + 0xD000), 0x800, 0x20, 2);
+    dma_copy_or_queue(menu->textMap, BG_MAP(26), BG_MAP_SIZE, 0x20, 2);
 }

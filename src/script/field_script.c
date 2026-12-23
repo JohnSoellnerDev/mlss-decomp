@@ -304,11 +304,11 @@ void field_script_init_text(struct FieldScript *script, u16 screenOfs, u16 charO
     REG_BUF_BG0CNT = (((screenOfs >> 11) & 0x1F) << 8) | (((charOfs >> 14) & 3) << 2);
     gFieldText = NEW(text_layer_init(heap_new(sizeof(struct TextLayer), 0, gHeapTagFieldText, 0),
                                      VRAM + 0x20 + charOfs, 0x4AE0, 6));
-    MEM_FILL(0x01800180, (void *)(VRAM + screenOfs), 0x800);
+    MEM_FILL(0x01800180, (void *)(VRAM + screenOfs), BG_MAP_SIZE);
     MEM_FILL(0, (void *)(VRAM + charOfs), 0x20);
-    mapBuf = heap_alloc_block(1, 0x800, gHeapTagFieldTextMap);
+    mapBuf = heap_alloc_block(1, BG_MAP_SIZE, gHeapTagFieldTextMap);
     gFieldScript->mapBuf = mapBuf;
-    MEM_FILL(0x01800180, mapBuf, 0x800);
+    MEM_FILL(0x01800180, mapBuf, BG_MAP_SIZE);
     text_layer_set_bg(gFieldText, 0, 0xF, gFieldScript->mapBuf, 2, 0x180, &state->vars[SCRIPT_VAR(52)],
                       (u16 *)&state->vars[SCRIPT_VAR(50)], &state->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)]);
 }
