@@ -432,7 +432,7 @@ extern const u8 gHeapTagChuckolaBarrier[];
 struct ChuckolaPair *chuckola_pair_init(struct ChuckolaPair *pair, struct MiniObjList *objList, s32 x, s32 y,
                                         s32 z)
 {
-    const u8 *followerTag = gHeapTagChuckolaBarrier;
+    s32 i;
 
     pair->mode = PAIR_NO_INPUT;
     pair->sine = 0;
@@ -456,23 +456,17 @@ struct ChuckolaPair *chuckola_pair_init(struct ChuckolaPair *pair, struct MiniOb
     mini_obj_list_append(objList, pair->line);
     mini_obj_create_sprite(pair->line, 4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOLA_ANIM_LINE, 2);
     pair->line->sprite->flags.hold = 1;
-    mini_obj_create_sprite(&pair->bros[0]->base, 4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOLA_ANIM_MARIO, 2);
-    pair->bros[0]->base.sprite->flags.hold = 1;
-    do
+    for (i = 0; i < 2; i++)
     {
-        pair->barriers[0] =
-            mini_obj_init(heap_new(sizeof(struct MiniObj), 0, followerTag, 0), CHUCKOLA_OBJ_BARRIER);
-        mini_obj_list_append(objList, pair->barriers[0]);
-        mini_obj_create_sprite(pair->barriers[0], 4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOLA_ANIM_BARRIER, 2);
-        mini_obj_hide(pair->barriers[0]);
-        mini_obj_create_sprite(&pair->bros[1]->base, 4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOLA_ANIM_LUIGI, 2);
-        pair->bros[1]->base.sprite->flags.hold = 1;
-        pair->barriers[1] =
-            mini_obj_init(heap_new(sizeof(struct MiniObj), 0, followerTag, 0), CHUCKOLA_OBJ_BARRIER);
-        mini_obj_list_append(objList, pair->barriers[1]);
-        mini_obj_create_sprite(pair->barriers[1], 4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOLA_ANIM_BARRIER, 2);
-        mini_obj_hide(pair->barriers[1]);
-    } while (0);
+        mini_obj_create_sprite(&pair->bros[i]->base, 4, SPRITE_CHUCKOLA_BOUNCE, 0,
+                               CHUCKOLA_ANIM_MARIO + i * 2, 2);
+        pair->bros[i]->base.sprite->flags.hold = 1;
+        pair->barriers[i] = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagChuckolaBarrier, 0),
+                                          CHUCKOLA_OBJ_BARRIER);
+        mini_obj_list_append(objList, pair->barriers[i]);
+        mini_obj_create_sprite(pair->barriers[i], 4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOLA_ANIM_BARRIER, 2);
+        mini_obj_hide(pair->barriers[i]);
+    }
     chuckola_pair_place(pair, 0);
     return pair;
 }
@@ -1404,7 +1398,7 @@ extern const u8 gChuckolaFieldMap[];
 extern const u8 gChuckolaFloorMap[];
 extern const u8 gChuckolaPalettesBright[];
 extern const u8 gChuckolaPalettes[];
-extern void *gHBlankScrollRows;
+extern s16 (*gHBlankScrollRows)[2];
 
 /* chuckola_draw_task_init, inline */
 static inline struct MiniDrawTask *chuckola_draw_task(struct MiniDrawTask *drawTask, u8 prio, const u8 *tag)
@@ -2007,19 +2001,23 @@ void chuckola_game_play(struct ChuckolaGame *game)
         {
         case CHUCKOLA_OBJ_CHUCKOROK:
         case CHUCKOLA_OBJ_CHUCKOROK_AWAY:
-            if (chuckorok_step((struct Chuckorok *)node, game->pair, game->turn >> 8, game->objs))
+        {
+            struct Chuckorok *chuckorok = (struct Chuckorok *)node;
+
+            if (chuckorok_step(chuckorok, game->pair, game->turn >> 8, game->objs))
             {
-                if (longestWait < ((struct Chuckorok *)node)->idleTime)
+                if (longestWait < chuckorok->idleTime)
                 {
-                    thrower = (struct Chuckorok *)node;
-                    longestWait = ((struct Chuckorok *)node)->idleTime;
+                    thrower = chuckorok;
+                    longestWait = chuckorok->idleTime;
                 }
             }
-            else if (((struct Chuckorok *)node)->state == CHUCKOROK_CHARGE)
+            else if (chuckorok->state == CHUCKOROK_CHARGE)
             {
                 rocks++;
             }
             break;
+        }
         case CHUCKOLA_OBJ_ROCK:
             chuckola_rock_step((struct ChuckolaRock *)node, game->pair, game->objs);
             rocks++;
@@ -2115,7 +2113,7 @@ void chuckola_game_draw(struct ChuckolaGame *game)
         number_label_set_value(game->scoreLabel, game->pair->score);
     game->wavePhase = (game->wavePhase + 1) & 0xFF;
     row = (SINE(game->wavePhase) >> 4) + 16;
-    gHBlankScrollRows = game->scroll[row > 1 ? (row > 31 ? 31 : row) : 1];
+    gHBlankScrollRows = &game->scroll[row > 1 ? (row > 31 ? 31 : row) : 1];
 }
 
 /* Draws the sprites of the frame: sorts them, then writes them to the OAM buffer. */
@@ -2283,10 +2281,9 @@ struct ChuckolaBro *chuckola_bro_init(struct ChuckolaBro *bro, u32 kind, s32 dis
 /* At each VBlank: the first row of the scroll table goes to BG3, and DMA 0 copies one more at each HBlank. */
 void start_hblank_scroll_dma(void)
 {
-    REG_BG3HOFS = ((u16 *)gHBlankScrollRows)[0];
-    REG_BG3VOFS = ((u16 *)gHBlankScrollRows)[1];
-    DMA_START(0, (u16 *)gHBlankScrollRows + 2, REG_ADDR_BG3HOFS,
-              DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_RELOAD, 1));
+    REG_BG3HOFS = gHBlankScrollRows[0][0];
+    REG_BG3VOFS = gHBlankScrollRows[0][1];
+    DMA_START(0, &gHBlankScrollRows[1], REG_ADDR_BG3HOFS, DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_RELOAD, 1));
 }
 
 void chuckola_draw_task_destroy(struct MiniDrawTask *drawTask, u32 flags)

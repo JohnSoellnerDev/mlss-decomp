@@ -789,6 +789,14 @@ u16 *room_draw_button(struct Task *task, u16 *oam, u32 broIndex, u32 small)
     return oam;
 }
 
+/* The tile has no block above its floor there. */
+#define NO_BLOCK_ABOVE()          \
+    do                            \
+    {                             \
+        *blockBottom = NO_HEIGHT; \
+        *blockTop = NO_HEIGHT;    \
+    } while (0)
+
 /* The tile at (x, y) and its heights there: floor, and bottom and top of the block above it (NO_HEIGHT
  * without one). A block whose top is open has no end there if `openTops` is set. Blocks that fill only a part
  * of the cell count in that part; `withSlopes` adds the height of the slopes. */
@@ -844,11 +852,7 @@ struct MapTile *map_tile_heights(struct FieldMap *map, s32 x, s32 y, s32 *floor,
         }
         if (outside)
         {
-            do
-            {
-                *blockBottom = NO_HEIGHT;
-            } while (0);
-            *blockTop = NO_HEIGHT;
+            NO_BLOCK_ABOVE();
         }
         else
         {
@@ -859,16 +863,12 @@ struct MapTile *map_tile_heights(struct FieldMap *map, s32 x, s32 y, s32 *floor,
                 top = *blockBottom + TILE_HEIGHT(tile, top);
             else
                 top = ENDLESS_HEIGHT;
-            do
-            {
-                *blockTop = top;
-            } while (0);
+            *blockTop = top;
         }
     }
     else
     {
-        *blockBottom = NO_HEIGHT;
-        *blockTop = NO_HEIGHT;
+        NO_BLOCK_ABOVE();
     }
     if (withSlopes)
     {

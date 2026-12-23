@@ -466,7 +466,6 @@ void field_map_draw_layers(struct FieldMap *map)
     u16 nrows;
     s16 col0;
     s16 row0;
-    s16 new_var;
     s16 x;
     s16 y;
     s16 col;
@@ -481,8 +480,8 @@ void field_map_draw_layers(struct FieldMap *map)
         {
             stride = map->stride[layer];
             col0 = (map->scrollX[layer] >> 4) - 1;
-            new_var = map->scrollY[layer] >> 4;
-            row0 = new_var - 1;
+            row0 = map->scrollY[layer] >> 4;
+            row0--;
             ncols = 18;
             nrows = 13;
             for (y = 0; y < nrows; y++)
@@ -577,55 +576,55 @@ void field_map_draw_metatile(struct FieldMap *map, u16 layer, s16 col, s16 row, 
 void field_map_scroll_layer(struct FieldMap *map, u16 layer, s16 dx, s16 dy)
 {
     u8 wrap = map->layerFlags[layer] & MAP_LAYER_WRAPS;
-    s16 oldCol;
-    s16 oldRow;
-    s16 oldDstCol;
-    s16 oldDstRow;
-    s16 newCol;
-    s16 newDstCol;
-    s16 newDstRow;
-    s16 newRow;
+    s16 prevCol;
+    s16 prevRow;
+    s16 prevScreenCol;
+    s16 prevScreenRow;
+    s16 col;
+    s16 screenCol;
+    s16 screenRow;
+    s16 row;
     s16 i;
 
     if (!wrap)
     {
-        oldCol = map->scrollX[layer] >> 4;
-        oldRow = map->scrollY[layer] >> 4;
+        prevCol = map->scrollX[layer] >> 4;
+        prevRow = map->scrollY[layer] >> 4;
         map->scrollX[layer] += dx;
         map->scrollY[layer] += dy;
         CLAMP_LAYER_SCROLL(map, layer);
-        newCol = map->scrollX[layer] >> 4;
-        newRow = map->scrollY[layer] >> 4;
-        if (newCol > oldCol)
+        col = map->scrollX[layer] >> 4;
+        row = map->scrollY[layer] >> 4;
+        if (col > prevCol)
         {
-            for (i = oldCol + 1; i <= newCol; i++)
+            for (i = prevCol + 1; i <= col; i++)
             {
                 if (i < map->mapCols[layer] - 16)
-                    field_map_draw_column(map, layer, i + 16, newRow - 1);
+                    field_map_draw_column(map, layer, i + 16, row - 1);
             }
         }
-        else if (newCol < oldCol)
+        else if (col < prevCol)
         {
-            for (i = oldCol - 1; i >= newCol; i--)
+            for (i = prevCol - 1; i >= col; i--)
             {
                 if (i > 0)
-                    field_map_draw_column(map, layer, i - 1, newRow - 1);
+                    field_map_draw_column(map, layer, i - 1, row - 1);
             }
         }
-        if (newRow > oldRow)
+        if (row > prevRow)
         {
-            for (i = oldRow + 1; i <= newRow; i++)
+            for (i = prevRow + 1; i <= row; i++)
             {
                 if (i < map->mapRows[layer] - 11)
-                    field_map_draw_row(map, layer, newCol - 1, i + 11);
+                    field_map_draw_row(map, layer, col - 1, i + 11);
             }
         }
-        else if (newRow < oldRow)
+        else if (row < prevRow)
         {
-            for (i = oldRow - 1; i >= newRow; i--)
+            for (i = prevRow - 1; i >= row; i--)
             {
                 if (i > 0)
-                    field_map_draw_row(map, layer, newCol - 1, i - 1);
+                    field_map_draw_row(map, layer, col - 1, i - 1);
             }
         }
         map->screenX[layer] = map->scrollX[layer];
@@ -633,14 +632,14 @@ void field_map_scroll_layer(struct FieldMap *map, u16 layer, s16 dx, s16 dy)
     }
     else
     {
-        oldDstCol = map->screenX[layer] >> 4;
-        oldDstRow = map->screenY[layer] >> 4;
+        prevScreenCol = map->screenX[layer] >> 4;
+        prevScreenRow = map->screenY[layer] >> 4;
         map->screenX[layer] += dx;
         map->screenY[layer] += dy;
-        newDstCol = map->screenX[layer] >> 4;
-        newDstRow = map->screenY[layer] >> 4;
-        oldCol = map->scrollX[layer] >> 4;
-        oldRow = map->scrollY[layer] >> 4;
+        screenCol = map->screenX[layer] >> 4;
+        screenRow = map->screenY[layer] >> 4;
+        prevCol = map->scrollX[layer] >> 4;
+        prevRow = map->scrollY[layer] >> 4;
         map->scrollX[layer] += dx;
         map->scrollY[layer] += dy;
         if (map->scrollX[layer] < 0)
@@ -651,35 +650,35 @@ void field_map_scroll_layer(struct FieldMap *map, u16 layer, s16 dx, s16 dy)
             map->scrollY[layer] += map->pixelH[layer];
         else if (map->scrollY[layer] >= map->pixelH[layer])
             map->scrollY[layer] -= map->pixelH[layer];
-        newCol = map->scrollX[layer] >> 4;
-        newRow = map->scrollY[layer] >> 4;
-        if (dx > 0 && newDstCol != oldDstCol)
+        col = map->scrollX[layer] >> 4;
+        row = map->scrollY[layer] >> 4;
+        if (dx > 0 && screenCol != prevScreenCol)
         {
             for (i = 0; i < ((dx / 16) + 1); i++)
-                field_map_draw_wrapped_column(map, layer, ((oldCol + 16) + i) % map->mapCols[layer],
-                                              newRow - 1, (oldDstCol + 16) + i, newDstRow - 1);
+                field_map_draw_wrapped_column(map, layer, ((prevCol + 16) + i) % map->mapCols[layer], row - 1,
+                                              (prevScreenCol + 16) + i, screenRow - 1);
         }
-        else if (dx < 0 && newDstCol != oldDstCol)
+        else if (dx < 0 && screenCol != prevScreenCol)
         {
             dx = -dx;
             for (i = 0; i < ((dx / 16) + 1); i++)
-                field_map_draw_wrapped_column(map, layer, ((oldCol - 1) - i) % map->mapCols[layer],
-                                              newRow - 1, (oldDstCol - 1) - i, newDstRow - 1);
+                field_map_draw_wrapped_column(map, layer, ((prevCol - 1) - i) % map->mapCols[layer], row - 1,
+                                              (prevScreenCol - 1) - i, screenRow - 1);
         }
-        if (dy > 0 && newDstRow != oldDstRow)
+        if (dy > 0 && screenRow != prevScreenRow)
         {
             for (i = 0; i < ((dy / 16) + 1); i++)
                 ((void (*)(struct FieldMap *, u16, s16, s16, s16, s16))field_map_draw_wrapped_row)(
-                    map, layer, newCol - 1, ((oldRow + 11) + i) % map->mapRows[layer], newDstCol - 1,
-                    (oldDstRow + i) + 11);
+                    map, layer, col - 1, ((prevRow + 11) + i) % map->mapRows[layer], screenCol - 1,
+                    (prevScreenRow + i) + 11);
         }
-        else if (dy < 0 && newDstRow != oldDstRow)
+        else if (dy < 0 && screenRow != prevScreenRow)
         {
             dy = -dy;
             for (i = 0; i < ((dy / 16) + 1); i++)
                 ((void (*)(struct FieldMap *, u16, s16, s16, s16, s16))field_map_draw_wrapped_row)(
-                    map, layer, newCol - 1, ((oldRow - 1) - i) % map->mapRows[layer], newDstCol - 1,
-                    (oldDstRow - i) - 1);
+                    map, layer, col - 1, ((prevRow - 1) - i) % map->mapRows[layer], screenCol - 1,
+                    (prevScreenRow - i) - 1);
         }
     }
 }

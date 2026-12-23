@@ -26,66 +26,55 @@
  * another layout. */
 void enemy_load_wander_raw(struct FieldObj *enemy)
 {
-    s32 highBits;
     struct FieldObjWander *wander = &enemy->ai.params.wander;
     s8 *cursor;
-    u32 groups;
-    u8 *src = enemy->ai.rec;
-    u32 groupsWord = *(u16 *)src;
+    s16 i;
+    u16 *src = enemy->ai.rec;
+    s16 groups = *src++;
 
-    src += 2;
-    groupsWord <<= 16;
-    groups = (s32)groupsWord >> 16;
-    if ((groups & WANDER_WAIT) != 0)
+    if (groups & WANDER_WAIT)
     {
-        CpuCopy16(src, enemy->ai.params.wander.wait, 8);
-        src += 8;
+        CpuCopy16(src, wander->wait, sizeof(wander->wait));
+        src += 4;
     }
-    if ((groups & WANDER_SPEED) != 0)
+    if (groups & WANDER_SPEED)
     {
-        CpuCopy16(src, wander->speed, 8);
-        src += 8;
+        CpuCopy16(src, wander->speed, sizeof(wander->speed));
+        src += 4;
     }
-    if ((groups & WANDER_ANIM_SPEED) != 0)
+    if (groups & WANDER_ANIM_SPEED)
     {
-        cursor = src;
-        wander->animSpeed[0] = *cursor;
-        cursor++;
-        wander->animSpeed[1] = *cursor;
-        cursor++;
-        wander->animSpeed[2] = *cursor;
-        cursor++;
-        wander->animSpeed[3] = *cursor;
-        cursor++;
-        src = cursor;
+        cursor = (s8 *)src;
+        wander->animSpeed[0] = *cursor++;
+        wander->animSpeed[1] = *cursor++;
+        wander->animSpeed[2] = *cursor++;
+        wander->animSpeed[3] = *cursor++;
+        src = (u16 *)cursor;
     }
-    if ((groups & WANDER_JUMP_SPEED) != 0)
+    if (groups & WANDER_JUMP_SPEED)
     {
-        CpuCopy16(src, enemy->ai.params.wander.jumpSpeed, 8);
-        src += 8;
+        CpuCopy16(src, wander->jumpSpeed, sizeof(wander->jumpSpeed));
+        src += 4;
     }
-    if ((groups & WANDER_JUMP_GRAVITY) != 0)
+    if (groups & WANDER_JUMP_GRAVITY)
     {
-        CpuCopy16(src, enemy->ai.params.wander.jumpGravity, 8);
-        src += 8;
+        CpuCopy16(src, wander->jumpGravity, sizeof(wander->jumpGravity));
+        src += 4;
     }
-    if ((groups & WANDER_LENGTH) != 0)
+    if (groups & WANDER_LENGTH)
     {
-        cursor = src;
-        wander->length[0] = *cursor;
-        cursor++;
-        wander->length[1] = *cursor;
-        cursor++;
+        cursor = (s8 *)src;
+        wander->length[0] = *cursor++;
+        wander->length[1] = *cursor++;
     }
-    if ((groups & WANDER_CHANCE) != 0)
+    if (groups & WANDER_CHANCE)
     {
-        *&enemy->ai.params.wander.stepXChance = cursor[0];
-        *&enemy->ai.params.wander.stepYChance = cursor[1];
+        /* *&: the place is worked out before the value */
+        *&wander->stepXChance = cursor[0];
+        *&wander->stepYChance = cursor[1];
     }
-    highBits = 0xF000;
-    highBits &= groups;
-    if (highBits != 0)
-        enemy->u.enemy.spiked = groupsWord >> 28;
+    if (groups & WANDER_SPIKED)
+        enemy->u.enemy.spiked = (u16)groups >> 12;
 }
 
 /* The loaders of boxes for one type of their edges. `inSensor` picks the pointer behind ai.rec. */

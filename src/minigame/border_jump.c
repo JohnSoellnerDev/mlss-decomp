@@ -280,7 +280,6 @@ extern const u8 gBorderLuigiEnterLeftScript[];
 struct BorderJump *border_jump_init(struct BorderJump *game, u8 prio, const u8 *tag)
 {
     s32 i;
-    s32 *coords;
     struct Rope *rope;
     s32 x1;
     s32 z1;
@@ -393,7 +392,6 @@ struct BorderJump *border_jump_init(struct BorderJump *game, u8 prio, const u8 *
     }
     rope = rope_make(heap_new(sizeof(struct Rope), 0, gHeapTagRope, 0), 0x20, 0xE8, 0x600);
     game->rope = rope;
-    coords = &rope->points[0].x;
     x0 = game->turners[0]->pos.x;
     z0 = game->turners[0]->pos.z;
     x1 = game->turners[1]->pos.x;
@@ -414,13 +412,13 @@ struct BorderJump *border_jump_init(struct BorderJump *game, u8 prio, const u8 *
         turner = game->turners[0];
         for (; i < ROPE_POINTS; i++)
         {
-            coords[i * 3] = (x1 - x0) * i / (ROPE_POINTS - 1) + x0;
+            game->rope->points[i].x = (x1 - x0) * i / (ROPE_POINTS - 1) + x0;
             y = turner->pos.y + turner->jumpY;
-            /* the y of point i */
+            /* rope->points[i].y, which only this form of the address matches */
             pointY = points + 1;
             offset = i * sizeof(struct Vec3);
             *(s32 *)((u8 *)pointY + offset) = y - ROPE_HAND_HEIGHT;
-            coords[i * 3 + 2] = (z1 - z0) * i / (ROPE_POINTS - 1) + z0;
+            game->rope->points[i].z = (z1 - z0) * i / (ROPE_POINTS - 1) + z0;
         }
         mini_obj_list_place_sprites(objs, 0, view->pixelY);
     }
@@ -721,17 +719,15 @@ void border_jump_menu(struct BorderJump *game)
     {
     case MENU_ASK:
     {
-        s32 busy = dialog_update(game->window);
-
-        if (busy != 0)
+        if (dialog_update(game->window) != 0)
             break;
         if (!mini_obj_is_done(&game->bros[0]->base))
             break;
         game->flags &= ~BORDER_JUMP_ROPE_FOLLOWS;
         if (game->flags & BORDER_JUMP_GREETING)
         {
-            ADD_EMOTE(game, game->bros[0], busy);
-            ADD_EMOTE(game, game->bros[1], busy);
+            ADD_EMOTE(game, game->bros[0], 0);
+            ADD_EMOTE(game, game->bros[1], 0);
             mini_obj_wait(&game->bros[0]->base, 60);
             game->step = MENU_GREETING;
             break;
@@ -794,25 +790,21 @@ void border_jump_menu(struct BorderJump *game)
         break;
     case MENU_GREETING_4:
     {
-        s32 busy = dialog_update(game->window);
-
-        if (busy != 0)
+        if (dialog_update(game->window) != 0)
             break;
         TURNER_SAYS(game, 0, TEXT_BORDER_CANT_LET_YOU_IN, spot0, flags0);
         game->flags &= ~BORDER_JUMP_GREETING;
-        game->step = busy;
+        game->step = MENU_ASK;
         break;
     }
     case MENU_ANSWER:
     {
-        s32 answer = dialog_update(game->window);
-
-        switch (answer)
+        switch (dialog_update(game->window))
         {
         case DIALOG_YES:
             dialog_close(game->window, 0);
             start_bros(game, gBorderMarioYesScript, gBorderLuigiYesScript);
-            game->step = answer;
+            game->step = MENU_GO_TO_ROPE;
             break;
         case DIALOG_NO:
         case DIALOG_CANCEL:

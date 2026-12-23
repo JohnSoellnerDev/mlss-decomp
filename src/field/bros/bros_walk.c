@@ -1298,6 +1298,15 @@ void bros_line_up(struct Room *room, u32 backLeads)
     }
 }
 
+/* Writes the end of the trail; the bro's queuePos is advanced separately. Only the second line is in the
+ * do while: with both or none the registers come out differently. */
+#define ADD_TO_TRAIL(room, leader, pointX, pointY)          \
+    (room)->queue[(leader)->u.bro.queuePos].x = pointX;     \
+    do                                                      \
+    {                                                       \
+        (room)->queue[(leader)->u.bro.queuePos].y = pointY; \
+    } while (0)
+
 /* Adds the way the leading bro has walked this frame to the trail, in quarter pixels. */
 void bros_extend_trail(struct Room *room)
 {
@@ -1376,11 +1385,7 @@ void bros_extend_trail(struct Room *room)
                 if (y <= mover->posY)
                     stepY = 0;
             }
-            room->queue[mover->u.bro.queuePos].x = x;
-            do
-            {
-                room->queue[mover->u.bro.queuePos].y = y;
-            } while (0);
+            ADD_TO_TRAIL(room, mover, x, y);
             mover->u.bro.queuePos++;
         }
         mover->u.bro.queueing = 1;
