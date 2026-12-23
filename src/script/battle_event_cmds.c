@@ -23,6 +23,7 @@
 #include "struct/actor_part.h"
 #include "struct/battle_work.h"
 #include "struct/emote.h"
+#include "struct/map_units.h"
 #include "struct/palette_fader.h"
 #include "struct/part_template.h"
 #include "struct/script.h"
@@ -545,7 +546,7 @@ u32 cmd_battle_scroll_in_direction(void *unused0, struct ScriptThread *thread, u
     }
     gWorld->scrollStartX = battle_map_camera_x(gWorld->battleMap);
     gWorld->scrollStartY = battle_map_camera_y(gWorld->battleMap);
-    gWorld->scrollSpeed = (args[2] & 0x40) ? (args[2] & 0xF) : (args[2] << 4);
+    gWorld->scrollSpeed = SPEED_BYTE_16THS(args[2]);
     gWorld->scrollProgress = 0;
     thread_set_flags(thread, thread->flags |
                                  (args[3] ? (SCRIPT_WAIT_SCROLL | BATTLE_SCRIPT_HOLD) : SCRIPT_WAIT_SCROLL));
@@ -560,7 +561,7 @@ u32 cmd_battle_scroll(void *unused0, struct ScriptThread *thread, u32 *args)
     gWorld->scrollStartY = battle_map_camera_y(gWorld->battleMap);
     gWorld->scrollDX = *args++;
     gWorld->scrollDY = *args++;
-    gWorld->scrollSpeed = (*args & 0x40) ? (*args & 0xF) : (*args << 4);
+    gWorld->scrollSpeed = SPEED_BYTE_16THS(*args);
     gWorld->scrollProgress = 0;
     thread_set_flags(thread, thread->flags |
                                  (args[1] ? (SCRIPT_WAIT_SCROLL | BATTLE_SCRIPT_HOLD) : SCRIPT_WAIT_SCROLL));

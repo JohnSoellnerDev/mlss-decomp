@@ -19,12 +19,12 @@
 extern const struct AnimSet *const *const gAnimSets[];
 extern u8 *gSpritePaletteCounts[];
 
-/* A sprite id above 0xFFF names its own bank: bits 12-15 are the bank plus 1. */
-#define SPLIT_SPRITE_ID(bank, index)       \
-    if (((index) & 0xF000) != 0)           \
-    {                                      \
-        (bank) = ((s32)(index) >> 12) - 1; \
-        (index) &= 0xFFF;                  \
+/* Takes the bank out of a sprite id that names one. */
+#define SPLIT_SPRITE_ID(bank, index)           \
+    if (SPRITE_ID_HAS_BANK(index))             \
+    {                                          \
+        (bank) = SPRITE_ID_BANK((s32)(index)); \
+        (index) = SPRITE_ID_NUMBER(index);     \
     }
 
 /* Hides the sprite and gives its palettes back, unless another sprite uses the same ones. */
@@ -175,10 +175,10 @@ struct Sprite *sprite_new(u32 bank, u32 index, u32 withTileMap, s32 tiles, s32 v
             paletteBank = bank;
             paletteId = entry.paletteId;
         }
-        else if ((paletteId & 0xF000) != 0)
+        else if (SPRITE_ID_HAS_BANK(paletteId))
         {
-            paletteBank = (paletteId >> 12) - 1;
-            paletteId &= 0xFFF;
+            paletteBank = SPRITE_ID_BANK(paletteId);
+            paletteId = SPRITE_ID_NUMBER(paletteId);
         }
         else
         {
@@ -274,10 +274,10 @@ void sprite_change(struct Sprite *obj, u32 bank, u32 index, u32 withTileMap, s32
         paletteBank = bank;
         paletteId = entry.paletteId;
     }
-    else if ((paletteId & 0xF000) != 0)
+    else if (SPRITE_ID_HAS_BANK(paletteId))
     {
-        paletteBank = (paletteId >> 12) - 1;
-        paletteId &= 0xFFF;
+        paletteBank = SPRITE_ID_BANK(paletteId);
+        paletteId = SPRITE_ID_NUMBER(paletteId);
     }
     else
     {

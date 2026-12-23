@@ -28,11 +28,9 @@
 #include "struct/field_obj.h"
 #include "struct/game_vars.h"
 #include "struct/items.h"
+#include "struct/map_units.h"
 #include "struct/room.h"
 #include "struct/script.h"
-
-/* A speed in a script command: pixels a frame, or sixteenths with bit 6 set */
-#define SCRIPT_SPEED(value) (((value) & 0x40) ? (((value) & 0xF) << 4) : ((value) << 8))
 
 /* Arguments of cmd_change_room and cmd_change_room_cells */
 struct ChangeRoomArgs
@@ -560,7 +558,7 @@ s8 cmd_scroll_to_leader(struct ScriptTask *script, struct ScriptThread *thread, 
     s32 y;
 
     if (args[0] == 0)
-        args[1] = SCRIPT_SPEED(args[1]);
+        args[1] = SPEED_BYTE(args[1]);
     room_entry_screen_pos(SCRIPT_ROOM(script), SCRIPT_ROOM(script)->leader, &x, &y);
     room_start_scroll(SCRIPT_ROOM(script), args[0] + 1, 1, x - 120, y - 100, (s16)args[1]);
     thread->flags |= SCRIPT_WAIT_SCROLL;
@@ -626,7 +624,7 @@ s8 cmd_scroll_camera(struct ScriptTask *script, struct ScriptThread *thread, s32
     mode = (args[1] >> 1) & 3;
     flags = args[1];
     if (mode == 1)
-        args[4] = SCRIPT_SPEED(args[4]);
+        args[4] = SPEED_BYTE(args[4]);
     room_start_scroll(SCRIPT_ROOM(script), (flags >> 1) & 3, flags & 1, args[2], args[3], (s16)args[4]);
     thread->flags |= SCRIPT_WAIT_SCROLL;
     return 0;
@@ -919,7 +917,7 @@ s8 cmd_move_in_direction(struct ScriptTask *script, struct FieldObj *obj, struct
     {
         s32 speed = *args;
 
-        *args = SCRIPT_SPEED(speed);
+        *args = SPEED_BYTE(speed);
         if (*args != 0)
             obj_set_move_speed(obj, *args);
     }
@@ -945,7 +943,7 @@ s8 cmd_move_object(struct ScriptTask *script, struct FieldObj *obj, struct Scrip
     {
         s32 value = args[5];
 
-        args[5] = SCRIPT_SPEED(value);
+        args[5] = SPEED_BYTE(value);
         if (args[5] != 0)
             obj_set_move_speed(obj, args[5]);
     }

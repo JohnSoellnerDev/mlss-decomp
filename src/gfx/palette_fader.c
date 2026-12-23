@@ -3,6 +3,7 @@
 #include "global.h"
 #include "agb/libagbsyscall.h"
 #include "gfx/palette_fader.h"
+#include "gfx/sprite_alloc.h"
 #include "struct/palette_fader.h"
 #include "struct/sys.h"
 #include "system/heap.h"
@@ -308,7 +309,7 @@ void palette_fade_start(struct PaletteFader *fader, u8 mode, u16 colour, u16 fra
 u16 palette_anim_find(struct PaletteFader *unused, u16 spriteId)
 {
     const struct PaletteAnim *const *entries;
-    u16 bank = (spriteId >> 12) - 1;
+    u16 bank = SPRITE_ID_BANK(spriteId);
     s32 count;
     u32 table;
     s32 i;

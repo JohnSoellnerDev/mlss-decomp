@@ -3,6 +3,11 @@
 
 #include "global.h"
 
+/* A sprite id above 0xFFF names its own bank: bits 12-15 are the bank plus 1, bits 0-11 the number in it. */
+#define SPRITE_ID_HAS_BANK(id) (((id) & 0xF000) != 0)
+#define SPRITE_ID_BANK(id) (((id) >> 12) - 1)
+#define SPRITE_ID_NUMBER(id) ((id) & 0xFFF)
+
 struct AnimSet;
 struct Sprite;
 struct SpriteEntry;

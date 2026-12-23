@@ -34,4 +34,9 @@
 /* The heading (0-0xFF, clockwise from the back of the map) of one of the eight directions */
 #define DIR8_HEADING(dir) ((dir) << 5)
 
+/* A speed in one byte, as scripts and the parameters of the enemies have it: whole pixels a frame, or with bit 6
+ * sixteenths of one. SPEED_BYTE_16THS gives it in sixteenths, SPEED_BYTE as a 24.8 number. */
+#define SPEED_BYTE_16THS(byte) (((byte) & 0x40) ? ((byte) & 0xF) : (byte) << 4)
+#define SPEED_BYTE(byte) (((byte) & 0x40) ? ((byte) & 0xF) << 4 : (byte) << 8)
+
 #endif /* GUARD_STRUCT_MAP_UNITS_H */

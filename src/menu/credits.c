@@ -659,8 +659,8 @@ void credits_step(struct Credits *credits)
                                     break;
                                 }
                             }
-                            bank = (credits->cue->b >> 12) - 1;
-                            n = credits->cue->b & 0xFFF;
+                            bank = SPRITE_ID_BANK(credits->cue->b);
+                            n = SPRITE_ID_NUMBER(credits->cue->b);
                             credits->fadeTo[k] = (gSys.gbPlayer == 1 && gSpritePalettes[bank] != NULL)
                                                      ? gSpritePalettesBright[bank][n]
                                                      : gSpritePalettes[bank][n];

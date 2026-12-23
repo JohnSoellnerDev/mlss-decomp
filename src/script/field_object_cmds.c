@@ -9,6 +9,7 @@
 #include "field/room_sprites.h"
 #include "field/room_state.h"
 #include "gfx/sprite.h"
+#include "gfx/sprite_alloc.h"
 #include "math/mt19937.h"
 #include "script/field_inline.h"
 #include "script/field_object_cmds.h"
@@ -535,7 +536,8 @@ s8 cmd_set_party_sprite(struct ScriptTask *script, void *unused, u32 *args)
 
     rec->spriteId = spriteIds[entry];
     record = *args++;
-    sprite_dir_anim((rec->spriteId >> 12) - 1, rec->spriteId & 0xFFF, record, &record, &flipped);
+    sprite_dir_anim(SPRITE_ID_BANK(rec->spriteId), SPRITE_ID_NUMBER(rec->spriteId), record, &record,
+                    &flipped);
     rec->record = record;
     rec->frame = *args++;
     rec->hud = *args++;

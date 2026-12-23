@@ -342,7 +342,8 @@ void pause_menu_draw(struct Task *task)
                 }
                 break;
             case PAUSE_PAGE_OVERVIEW:
-                if (menu->cursor->spriteId == (langTiles[gSys.lang] & 0xFFF) && menu->mapForm != NO_MAP)
+                if (menu->cursor->spriteId == SPRITE_ID_NUMBER(langTiles[gSys.lang]) &&
+                    menu->mapForm != NO_MAP)
                     sprite_change(menu->cursor, 5, SPRITE_PAUSE_MENU, 1, -1, -1, -1, -1);
                 sprite_set_anim(menu->cursor, 0, -1, NULL, 0);
                 menu->cursor->x = 24;
@@ -468,14 +469,14 @@ void tween_set_sprite(struct PauseMenu *menu, u8 index, s32 spriteId)
 
     if (sprite == NULL)
     {
-        void *created = sprite_new((spriteId >> 12) - 1, spriteId, 1, -1, -1, -1, -1);
+        void *created = sprite_new(SPRITE_ID_BANK(spriteId), spriteId, 1, -1, -1, -1, -1);
 
         entry->sprite = created;
         sprite_set_anim(created, 0, -1, NULL, (u32)sprite);
     }
     else
     {
-        sprite_change(sprite, (spriteId >> 12) - 1, spriteId, 1, -1, -1, -1, -1);
+        sprite_change(sprite, SPRITE_ID_BANK(spriteId), spriteId, 1, -1, -1, -1, -1);
     }
 }
 
@@ -488,7 +489,7 @@ bool unpack_queue_empty(void)
 
 void tween_create_sprite(struct PauseMenu *menu, u8 index, s32 spriteId)
 {
-    menu->tweens[index].sprite = sprite_new((spriteId >> 12) - 1, spriteId, 1, -1, -1, -1, -1);
+    menu->tweens[index].sprite = sprite_new(SPRITE_ID_BANK(spriteId), spriteId, 1, -1, -1, -1, -1);
 }
 
 /* Returns 1 as long as the palettes fade. */

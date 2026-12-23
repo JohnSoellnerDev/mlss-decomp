@@ -1161,7 +1161,7 @@ void enemy_load_wander(struct FieldObj *enemy, s16 index)
     {
         cursor = (u8 *)src;
         for (i = 0; i <= 3; i++, cursor++)
-            wander->animSpeed[i] = (*cursor & 0x40) ? (*cursor & 0xF) : *cursor << 4;
+            wander->animSpeed[i] = SPEED_BYTE_16THS(*cursor);
         src = (u16 *)cursor;
     }
     if (groups & WANDER_JUMP_SPEED)
@@ -1191,8 +1191,7 @@ void enemy_load_wander(struct FieldObj *enemy, s16 index)
         enemy->u.enemy.spiked = (u16)groups >> 12;
 }
 
-/* The same for PackedWanderParams, whose speeds are one byte each: whole pixels, or 1/16 of them with bit
- * 6. */
+/* The same for PackedWanderParams, whose speeds are one byte each. */
 void enemy_load_packed_wander(struct FieldObj *enemy, s16 index)
 {
     struct FieldObjWander *wander = &enemy->ai.params.wander;
@@ -1210,12 +1209,12 @@ void enemy_load_packed_wander(struct FieldObj *enemy, s16 index)
     if (groups & WANDER_SPEED)
     {
         for (i = 0; i <= 3; i++, cursor++)
-            wander->speed[i] = (*cursor & 0x40) ? (*cursor & 0xF) << 4 : PIXELS(*cursor);
+            wander->speed[i] = SPEED_BYTE(*cursor);
     }
     if (groups & WANDER_ANIM_SPEED)
     {
         for (i = 0; i <= 3; i++, cursor++)
-            wander->animSpeed[i] = (*cursor & 0x40) ? (*cursor & 0xF) : *cursor << 4;
+            wander->animSpeed[i] = SPEED_BYTE_16THS(*cursor);
     }
     if (groups & WANDER_LENGTH)
     {
