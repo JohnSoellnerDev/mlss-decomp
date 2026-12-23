@@ -11,6 +11,9 @@
 08000F9C 08001010 script/script_bits
 08001010 08001AF8 gfx/tile_draw
 08001AF8 08001DF8 gfx/palette_blend
+08001DF8 080022A4 minigame/rope_physics
+080022A4 08002C28 minigame/tile_canvas_routines
+08002C28 08002D2C minigame/dialog_frame
 08017A00 0801822C system/main
 0801822C 080187BC system/dma_queue
 080187BC 08018BD4 system/hardware
