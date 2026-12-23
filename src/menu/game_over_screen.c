@@ -38,7 +38,6 @@
 #include "system/session.h"
 #include "system/sound.h"
 #include "system/task.h"
-#include "system/umull_high.h"
 #include "system/unpack.h"
 #include "text/text_printer.h"
 
@@ -262,8 +261,7 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
         screen->signs[j]->y = gGameOverSignPositions[j * 2 + 1];
         screen->signs[j]->flags.byte |= 0x10; /* hold */
     }
-    screen->textDriver =
-        heap_new_array((u32)umull_high - (u32)iwram_overlay, 0, gHeapTagGameOverTextDriver, 1);
+    screen->textDriver = heap_new_array(GLYPH_ROUTINES_SIZE, 0, gHeapTagGameOverTextDriver, 1);
     text_printer_init(screen->textDriver, gFonts);
     screen->printer = heap_new(sizeof(struct TextPrinter), 0, gHeapTagGameOverPrinter, 1);
     screen->canvasBuf = heap_new_array(0x201F, 1, gHeapTagGameOverCanvas, 1);

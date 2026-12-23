@@ -1,5 +1,5 @@
-@ The last ARM routine of the IWRAM overlay block (iwram_overlay, still ROM data in front of it;
-@ text_printer.c copies the block into IWRAM): hand-written assembly in the original.
+@ The high word of a 64-bit product. It lies right behind the glyph routines, whose copy in RAM ends in front of
+@ it (glyph_routines_end); this one always runs in ROM.
 
 	.include "asm/macros.inc"
 	.syntax unified

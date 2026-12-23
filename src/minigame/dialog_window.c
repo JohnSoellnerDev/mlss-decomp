@@ -20,7 +20,6 @@
 #include "system/heap.h"
 #include "system/ram_routines.h"
 #include "system/sound.h"
-#include "system/umull_high.h"
 #include "text/text_printer.h"
 #include "text/text_system.h"
 
@@ -205,7 +204,7 @@ struct DialogWindow *dialog_init(struct DialogWindow *win, u16 layer, u16 charBl
     CpuFastCopy(win->frame.tiles, win->charBase, DIALOG_TILES_SIZE);
     CpuFastCopy(gDialogEmptyTile, win->charBase + DIALOG_TILES_SIZE, 0x20);
     SET_UP_LAYER(win, layer, screenBlock, charBlock, s16);
-    size = (u32)umull_high - (u32)iwram_overlay;
+    size = GLYPH_ROUTINES_SIZE;
     win->printerBlock = heap_alloc_block(0, size, gHeapTagDialogPrinter);
     zero = 0;
     cpu_fast_set(&zero, win->printerBlock, CPU_SET_SRC_FIXED | (size / 4 & 0x1FFFFF));

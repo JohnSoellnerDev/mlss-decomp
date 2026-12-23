@@ -1,12 +1,11 @@
 /* agbcc: -fno-builtin */
-/* The text printer: draws texts glyph by glyph into a buffer of tiles with the ARM routines in text_blit.s,
- * runs the commands in them and measures them. */
+/* The text printer: draws texts glyph by glyph into a buffer of tiles with the routines in
+ * text/glyph_routines.s, runs the commands in them and measures them. */
 
 #include <string.h>
 #include "global.h"
 #include "agb/libagbsyscall.h"
 #include "struct/text_printer.h"
-#include "system/umull_high.h"
 #include "text/text_printer.h"
 
 extern void (*gTextControlHandler)(struct TextPrinter *printer, u32 measuring);
@@ -70,35 +69,35 @@ u8 *text_printer_init(u8 *ramBuf, u32 **const *fonts)
     gTextControlHandler = NULL;
     if (ramBuf == NULL)
     {
-        gTextRoutines[0] = (u32)iwram_overlay;
-        gTextRoutines[1] = (u32)iwram_text_routine_1;
-        gTextRoutines[2] = (u32)iwram_text_routine_2;
-        gTextRoutines[3] = (u32)iwram_text_routine_3;
-        gTextRoutines[4] = (u32)iwram_text_routine_4;
-        gTextRoutines[5] = (u32)iwram_text_routine_5;
-        gTextRoutines[6] = (u32)iwram_text_routine_6;
-        gTextRoutines[7] = (u32)iwram_text_routine_7;
-        gTextRoutines[8] = (u32)iwram_text_routine_8;
-        gTextRoutines[9] = (u32)iwram_text_routine_9;
-        gTextRoutines[10] = (u32)iwram_text_routine_10;
-        gTextRoutines[11] = (u32)iwram_text_routine_11;
+        gTextRoutines[0] = (u32)glyph_routines; /* glyph_draw_8 */
+        gTextRoutines[1] = (u32)glyph_draw_8_tall;
+        gTextRoutines[2] = (u32)glyph_draw_8_wide;
+        gTextRoutines[3] = (u32)glyph_draw_8_big;
+        gTextRoutines[4] = (u32)glyph_draw_12;
+        gTextRoutines[5] = (u32)glyph_draw_12_tall;
+        gTextRoutines[6] = (u32)glyph_draw_12_wide;
+        gTextRoutines[7] = (u32)glyph_draw_12_big;
+        gTextRoutines[8] = (u32)glyph_draw_16;
+        gTextRoutines[9] = (u32)glyph_draw_16_tall;
+        gTextRoutines[10] = (u32)glyph_draw_16_wide;
+        gTextRoutines[11] = (u32)glyph_draw_16_big;
         return NULL;
     }
-    romBase = (u32)iwram_overlay;
-    size = (u32)umull_high - romBase;
+    romBase = (u32)glyph_routines;
+    size = (u32)glyph_routines_end - romBase;
     CpuCopy16((void *)romBase, ramBuf, size);
     gTextRoutines[0] = (u32)ramBuf;
-    gTextRoutines[1] = COPIED_ROUTINE(iwram_text_routine_1);
-    gTextRoutines[2] = COPIED_ROUTINE(iwram_text_routine_2);
-    gTextRoutines[3] = COPIED_ROUTINE(iwram_text_routine_3);
-    gTextRoutines[4] = COPIED_ROUTINE(iwram_text_routine_4);
-    gTextRoutines[5] = COPIED_ROUTINE(iwram_text_routine_5);
-    gTextRoutines[6] = COPIED_ROUTINE(iwram_text_routine_6);
-    gTextRoutines[7] = COPIED_ROUTINE(iwram_text_routine_7);
-    gTextRoutines[8] = COPIED_ROUTINE(iwram_text_routine_8);
-    gTextRoutines[9] = COPIED_ROUTINE(iwram_text_routine_9);
-    gTextRoutines[10] = COPIED_ROUTINE(iwram_text_routine_10);
-    gTextRoutines[11] = COPIED_ROUTINE(iwram_text_routine_11);
+    gTextRoutines[1] = COPIED_ROUTINE(glyph_draw_8_tall);
+    gTextRoutines[2] = COPIED_ROUTINE(glyph_draw_8_wide);
+    gTextRoutines[3] = COPIED_ROUTINE(glyph_draw_8_big);
+    gTextRoutines[4] = COPIED_ROUTINE(glyph_draw_12);
+    gTextRoutines[5] = COPIED_ROUTINE(glyph_draw_12_tall);
+    gTextRoutines[6] = COPIED_ROUTINE(glyph_draw_12_wide);
+    gTextRoutines[7] = COPIED_ROUTINE(glyph_draw_12_big);
+    gTextRoutines[8] = COPIED_ROUTINE(glyph_draw_16);
+    gTextRoutines[9] = COPIED_ROUTINE(glyph_draw_16_tall);
+    gTextRoutines[10] = COPIED_ROUTINE(glyph_draw_16_wide);
+    gTextRoutines[11] = COPIED_ROUTINE(glyph_draw_16_big);
     return ramBuf + size;
 }
 

@@ -6954,26 +6954,29 @@
 08199120 spawn_fx_blue_spark_circle5_spread thumb
 08199160 spawn_fx_blue_flash_shrink thumb
 0819919C get_font thumb
-081991AC iwram_fill data size=7C
-08199228 iwram_copy data size=CC
-081992F4 iwram_sqrt data size=10C dup=iwram_math_start
-08199400 iwram_div data size=24
-08199424 iwram_modulo data size=1B4
+081991AC iwram_fill arm
+08199228 iwram_copy arm
+081992F4 iwram_sqrt arm dup=iwram_math_start
+08199400 iwram_div arm
+08199424 iwram_modulo arm
 081995D8 gSineTable data size=80
 08199658 gCosineTable data size=200
-08199858 iwram_overlay data size=70
-081998C8 iwram_text_routine_4 data size=B4
-0819997C iwram_text_routine_8 data size=B0
-08199A2C iwram_text_routine_1 data size=9C
-08199AC8 iwram_text_routine_5 data size=F8
-08199BC0 iwram_text_routine_9 data size=F4
-08199CB4 iwram_text_routine_2 data size=98
-08199D4C iwram_text_routine_3 data size=E0
-08199E2C iwram_text_routine_6 data size=FC
-08199F28 iwram_text_routine_7 data size=170
-0819A098 iwram_text_routine_10 data size=128
-0819A1C0 iwram_text_routine_11 data size=330
-0819A4F0 umull_high arm
+08199858 glyph_routines arm dup=glyph_draw_8
+081998C8 glyph_draw_12 arm
+0819997C glyph_draw_16 arm
+08199A2C glyph_draw_8_tall arm
+08199AC8 glyph_draw_12_tall arm
+08199BC0 glyph_draw_16_tall arm
+08199CB4 glyph_draw_8_wide arm
+08199D4C glyph_draw_8_big arm
+08199E2C glyph_draw_12_wide arm
+08199F28 glyph_draw_12_big arm
+0819A098 glyph_draw_16_wide arm
+0819A1C0 glyph_draw_16_big arm
+0819A378 glyph_load_double_8 arm
+0819A40C glyph_load_double_8_2 arm
+0819A4A0 glyph_load_double_4 arm
+0819A4F0 umull_high arm end=glyph_routines_end
 0819A4F8 mem_routines_init thumb
 0819A544 vcount_store thumb
 0819A554 atan2_angle thumb

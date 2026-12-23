@@ -4,16 +4,16 @@
 #include "global.h"
 #include "struct/unpack_job.h"
 
-/* copy of the block starting with iwram_fill: +0 fill(value, dst, bytes), +0x7C copy(src, dst, bytes) */
+/* The copy of system/mem_routines.s, a block that starts with iwram_fill */
 extern u8 *gMemRoutines;
 extern u8 iwram_fill[];
 extern u8 iwram_copy[];
 
-/* copy of the block starting with iwram_sqrt: +0 square root, +0x10C division */
+/* The copy of math/math_routines.s, a block that starts with iwram_sqrt */
 extern u8 *gMathRoutines;
 extern u8 iwram_sqrt[];
-extern u8 iwram_div[];            /* (a, b) -> a / b */
-extern u8 iwram_modulo[];  /* (a, b) -> a % b */
+extern u8 iwram_div[];
+extern u8 iwram_modulo[];
 
 #define MEM_ROUTINE(type, name) ((type)(gMemRoutines + ((u32)name - (u32)iwram_fill)))
 #define MATH_ROUTINE_AT(base, type, name) ((type)((base) + ((u32)name - (u32)iwram_sqrt)))

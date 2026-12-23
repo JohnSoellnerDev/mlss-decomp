@@ -31,7 +31,6 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 #include "system/task.h"
-#include "system/umull_high.h"
 #include "system/unpack.h"
 #include "text/text_printer.h"
 
@@ -308,8 +307,7 @@ struct Credits *credits_init(struct Credits *credits, u8 kind, const u8 *tag)
     MEM_FILL(0, credits->sparks, sizeof(credits->sparks));
     gCreditsBands = heap_new(sizeof(struct CreditsBands), 0, gHeapTagCreditsBands, 1);
     gCreditsBands->flags.on = 1;
-    STORE_NEW(credits->textDriver,
-              heap_new_array((u32)umull_high - (u32)iwram_overlay, 0, gHeapTagCreditsTextRoutine, 1));
+    STORE_NEW(credits->textDriver, heap_new_array(GLYPH_ROUTINES_SIZE, 0, gHeapTagCreditsTextRoutine, 1));
     text_printer_init(credits->textDriver, gFonts);
     STORE_NEW(credits->printer, heap_new(sizeof(struct TextPrinter), 0, gHeapTagCreditsPrinter, 1));
     STORE_NEW(credits->textBuf, heap_new_array(4 * CREDITS_TEXT_ROW + 0x1F, 0, gHeapTagCreditsTextTiles, 1));

@@ -293,6 +293,9 @@
 08178254 0818EAD4 effect/fx_enemies
 0818EAD4 0819919C effect/fx_flashes
 0819919C 081991AC text/get_font
+081991AC 081992F4 system/mem_routines
+081992F4 081995D8 math/math_routines
+08199858 0819A4F0 text/glyph_routines
 0819A4F0 0819A4F8 system/umull_high
 0819A4F8 0819A5C0 system/ram_routines
 0819A5C0 0819B004 text/text_printer

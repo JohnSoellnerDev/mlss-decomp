@@ -12,7 +12,6 @@
 #include "system/hardware.h"
 #include "system/heap.h"
 #include "system/ram_routines.h"
-#include "system/umull_high.h"
 #include "text/get_font.h"
 #include "text/text_printer.h"
 
@@ -363,7 +362,7 @@ void load_engine_block(void)
 
     block = &gTileDrawRoutines;
     driverOff = tile_draw_routines_end - tile_draw;
-    textOff = driverOff + ((u32)umull_high - (u32)iwram_overlay);
+    textOff = driverOff + GLYPH_ROUTINES_SIZE;
     size = textOff + (tile_shape_routines_end - tile_rect_fill);
     *block = heap_alloc_block(0, size, gEngineBlockTag);
     CpuCopy32(tile_draw, *block, driverOff);

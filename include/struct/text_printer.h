@@ -76,17 +76,24 @@ struct TextPrinter
 };
 
 extern u32 **const gFonts[]; /* the fonts of the text printer */
-extern u8 iwram_overlay[];
-extern u8 iwram_text_routine_1[];
-extern u8 iwram_text_routine_2[];
-extern u8 iwram_text_routine_3[];
-extern u8 iwram_text_routine_4[];
-extern u8 iwram_text_routine_5[];
-extern u8 iwram_text_routine_6[];
-extern u8 iwram_text_routine_7[];
-extern u8 iwram_text_routine_8[];
-extern u8 iwram_text_routine_9[];
-extern u8 iwram_text_routine_10[];
-extern u8 iwram_text_routine_11[];
+
+/* The routines that draw a glyph (text/glyph_routines.s), by its width in pixels. The block starts with that for
+ * plain glyphs of 8 pixels. */
+extern u8 glyph_routines[];
+extern u8 glyph_draw_8_tall[];
+extern u8 glyph_draw_8_wide[];
+extern u8 glyph_draw_8_big[];
+extern u8 glyph_draw_12[];
+extern u8 glyph_draw_12_tall[];
+extern u8 glyph_draw_12_wide[];
+extern u8 glyph_draw_12_big[];
+extern u8 glyph_draw_16[];
+extern u8 glyph_draw_16_tall[];
+extern u8 glyph_draw_16_wide[];
+extern u8 glyph_draw_16_big[];
+extern u8 glyph_routines_end[];
+
+/* The room text_printer_init needs for its copy of them */
+#define GLYPH_ROUTINES_SIZE ((u32)glyph_routines_end - (u32)glyph_routines)
 
 #endif /* GUARD_STRUCT_TEXT_PRINTER_H */

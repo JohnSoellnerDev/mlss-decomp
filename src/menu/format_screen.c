@@ -24,7 +24,6 @@
 #include "system/save.h"
 #include "system/sound.h"
 #include "system/task.h"
-#include "system/umull_high.h"
 #include "system/unpack.h"
 #include "text/text_printer.h"
 
@@ -116,7 +115,7 @@ struct FormatScreen *format_screen_create(struct FormatScreen *screen, u8 prio, 
     }
     BG_PALETTE(0)[0] = 0x7FFF;
     gSys.bgPalDirty = 0xFFFF;
-    screen->printerCode = heap_new_array((u32)umull_high - (u32)iwram_overlay, 0, gHeapTagPrinterCode, 1);
+    screen->printerCode = heap_new_array(GLYPH_ROUTINES_SIZE, 0, gHeapTagPrinterCode, 1);
     text_printer_init(screen->printerCode, gFonts);
     screen->printer = heap_new(sizeof(struct TextPrinter), 0, gHeapTagPrinter, 1);
     screen->textBuf = heap_new_array(5 * FORMAT_PAGE_TILES + 0x1F, 1, gHeapTagTextTiles, 1);
@@ -420,7 +419,7 @@ struct SaveErrorScreen *save_error_screen_create(struct SaveErrorScreen *screen,
     }
     BG_PALETTE(0)[0] = 0x7FFF;
     gSys.bgPalDirty = 0xFFFF;
-    screen->printerCode = heap_new_array((u32)umull_high - (u32)iwram_overlay, 0, gHeapTagPrinterCode, 1);
+    screen->printerCode = heap_new_array(GLYPH_ROUTINES_SIZE, 0, gHeapTagPrinterCode, 1);
     text_printer_init(screen->printerCode, gFonts);
     screen->printer = heap_new(sizeof(struct TextPrinter), 0, gHeapTagPrinter, 1);
     screen->textBuf = heap_new_array(0x1001F, 1, gHeapTagTextTiles, 1);

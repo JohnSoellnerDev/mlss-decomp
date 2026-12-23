@@ -25,7 +25,6 @@
 #include "system/save.h"
 #include "system/sound.h"
 #include "system/task.h"
-#include "system/umull_high.h"
 #include "system/unpack.h"
 #include "text/text_printer.h"
 
@@ -275,7 +274,7 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
     }
     gSys.objPalDirty = 0xFFFF;
     gSys.bgPalDirty = 0xFFFF;
-    menu->printerCode = heap_new_array((u32)umull_high - (u32)iwram_overlay, 0, gHeapTagPrinterCode, 1);
+    menu->printerCode = heap_new_array(GLYPH_ROUTINES_SIZE, 0, gHeapTagPrinterCode, 1);
     text_printer_init(menu->printerCode, gFonts);
     menu->printer = heap_new(sizeof(struct TextPrinter), 0, gHeapTagPrinter, 1);
     menu->textBuf = heap_new_array(6 * OPTION_PAGE_TILES + 0x1F, 1, gHeapTagTextTiles, 1);
