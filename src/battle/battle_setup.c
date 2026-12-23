@@ -189,9 +189,9 @@ void battle_setup_pick_battle(struct TaskNode *task)
     LOAD_ENEMY_TILES(1)
     LOAD_ENEMY_TILES(2)
 
-    if (gWorld->party != 3)
+    if (gWorld->party != PARTY_LUIGI_ALONE)
         load_sprite_tiles(gMarioSetup.spriteId);
-    if (gWorld->party != 2)
+    if (gWorld->party != PARTY_MARIO_ALONE)
         load_sprite_tiles(gLuigiSetup.spriteId);
     obj_palettes_load(0, PALETTES_BATTLE_MARKS, 0, 0, 0, &objSlotOut, 11);
     task->fn = battle_setup_place_parts;
@@ -227,24 +227,24 @@ void battle_setup_place_parts(struct TaskNode *task)
     }
     switch (gWorld->party)
     {
-    case 0:
+    case PARTY_MARIO_LEADS:
         place_part_in_slot(SLOT_MARIO, PART_ID_MARIO, BRO_PLACE_X(true), BRO_PLACE_Y(true), 0, 0, 0);
         place_part_in_slot(SLOT_LUIGI, PART_ID_LUIGI, BRO_PLACE_X(false), BRO_PLACE_Y(false), 0, 0, 0);
         gWorld->heroes[0] = gWorld->slots[SLOT_MARIO];
         gWorld->heroes[1] = gWorld->slots[SLOT_LUIGI];
         break;
-    case 1:
+    case PARTY_LUIGI_LEADS:
         place_part_in_slot(SLOT_MARIO, PART_ID_MARIO, BRO_PLACE_X(true), BRO_PLACE_Y(true), 0, 0, 0);
         place_part_in_slot(SLOT_LUIGI, PART_ID_LUIGI, BRO_PLACE_X(false), BRO_PLACE_Y(false), 0, 0, 0);
         gWorld->heroes[0] = gWorld->slots[SLOT_MARIO];
         gWorld->heroes[1] = gWorld->slots[SLOT_LUIGI];
         break;
-    case 2:
+    case PARTY_MARIO_ALONE:
         place_part_in_slot(SLOT_MARIO, PART_ID_MARIO, LONE_BRO_PLACE, 0, 0);
         gWorld->heroes[0] = gWorld->slots[SLOT_MARIO];
         gWorld->heroes[1] = NULL;
         break;
-    case 3:
+    case PARTY_LUIGI_ALONE:
         place_part_in_slot(SLOT_LUIGI, PART_ID_LUIGI, LONE_BRO_PLACE, 0, 0);
         gWorld->heroes[0] = gWorld->slots[SLOT_LUIGI];
         gWorld->heroes[1] = NULL;
@@ -375,7 +375,7 @@ void battle_setup_load_sprites(struct TaskNode *task)
         }
         load_sprite_tiles(SPRITE_BATTLE_ICONS);
         load_sprite_tiles(SPRITE_BUTTONS);
-        if (gWorld->party != 3)
+        if (gWorld->party != PARTY_LUIGI_ALONE)
         {
             s32 j;
 
@@ -403,7 +403,7 @@ void battle_setup_load_sprites(struct TaskNode *task)
                 load_sprite_tiles(gHeroPoseSprites[1][j][HURT_UPWARDS]);
             }
         }
-        if (gWorld->party != 2)
+        if (gWorld->party != PARTY_MARIO_ALONE)
         {
             s32 k;
 

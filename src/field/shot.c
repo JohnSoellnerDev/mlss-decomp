@@ -233,7 +233,7 @@ void shot_update_priority(struct WaterShot *shot)
     shot->sprite->priority.prio0 = prio;
 }
 
-/* Returns the first zone that contains a shot of kind 4, or NULL. A zone without a height only counts when
+/* Returns the first zone that contains a shot of kind TOOL_SPIT_ALL, or NULL. A zone without a height only counts when
  * the shot is on the ground. */
 struct RoomZone *shot_find_zone(struct WaterShot *shot, struct RoomZoneTable *table)
 {
@@ -272,7 +272,7 @@ struct RoomZone *shot_find_zone(struct WaterShot *shot, struct RoomZoneTable *ta
             bottom = (zone->z & ZONE_SIZE_MASK) << 3;
             eighths = zone->height & ZONE_SIZE_MASK;
             height = 255 << 3;
-            if (eighths != 0x7F)
+            if (eighths != ZONE_ENDLESS)
                 height = eighths << 3;
             top = bottom + height;
             if (ZONE_TRIGGER(zone) == ZONE_TOUCH)

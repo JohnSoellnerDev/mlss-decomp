@@ -266,7 +266,7 @@ void camera_update(struct Room *room, s32 focusIndex)
  * object, and what the bro is doing. */
 void room_start_obj_script(struct Room *room, struct FieldObj *bro, struct FieldObj *other)
 {
-    u8 dir = 0;
+    u8 dir = DIR8_UP;
     u8 contact = 0;
     u32 sides = bro->u.bro.sides;
 

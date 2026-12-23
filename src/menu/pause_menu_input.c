@@ -34,7 +34,7 @@
     {                                                                                                       \
         palette_fade_start((menu)->fader, PALETTE_FADE_OUT, RGB_BLACK, 8, ALL_PALETTES, ALL_PALETTES, NULL, \
                            NULL);                                                                           \
-        (menu)->busy = 1;                                                                                   \
+        (menu)->busy = PAGE_FADE_RUNS;                                                                      \
     }
 
 /* Copies the tilemap of a page to the n-th screen block of those behind the graphics */
@@ -122,26 +122,26 @@ static inline u8 pause_menu_leave(u32 se)
  * icon of a gear that is put on flies to its place first. Returns PAUSE_LEAVE when the menu is to close. */
 u8 pause_menu_input(struct PauseMenu *menu)
 {
-    if (menu->busy != 0)
+    if (menu->busy != PAGE_FADE_NONE)
     {
         if (menu->fader->fadeFrames - menu->fader->fadeLevel == 5)
         {
             palette_fade_hold(menu->fader);
-            menu->busy = 2;
+            menu->busy = PAGE_FADE_HELD;
         }
-        if (menu->busy == 2)
+        if (menu->busy == PAGE_FADE_HELD)
         {
             if (menu->page <= PAUSE_PAGE_MAP)
             {
                 palette_fade_resume(menu->fader, 1);
-                menu->busy = 3;
+                menu->busy = PAGE_FADE_BACK;
             }
         }
-        else if (menu->busy == 3)
+        else if (menu->busy == PAGE_FADE_BACK)
         {
             if (palette_fade_state(menu->fader) == PALETTE_FADE_NONE)
             {
-                menu->busy = 0;
+                menu->busy = PAGE_FADE_NONE;
                 if (menu->page == PAUSE_PAGE_ITEMS && menu->itemList == BAG_KEY_ITEMS)
                     sprite_turn_on(menu->item);
             }

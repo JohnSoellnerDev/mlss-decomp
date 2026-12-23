@@ -26,6 +26,15 @@ enum BattleStart
 #define NO_MENU (-2) /* BattleParams.menu, Room.menuId */
 #define NO_BATTLE -1 /* BattleParams.nextBattle */
 
+/* Who fights */
+enum BattleParty
+{
+    PARTY_MARIO_LEADS, /* both, he has come first */
+    PARTY_LUIGI_LEADS,
+    PARTY_MARIO_ALONE,
+    PARTY_LUIGI_ALONE
+};
+
 /* What a battle is started with (battle_task_init gets the room's copy), and its result */
 struct BattleParams
 {
@@ -34,7 +43,7 @@ struct BattleParams
     s8 music; /* > 0: a song, -1: the usual one (battle_start_music) */
     u8 opening; /* enum BattleStart */
     u8 result : 2; /* enum BattleResult */
-    u8 party : 2; /* 0, 1: both heroes, 2: only Mario, 3: only Luigi */
+    u8 party : 2; /* enum BattleParty */
     u8 luigiLeads : 1; /* the opening is Luigi's */
     u8 unused5 : 3;
     s16 menu; /* menu to open when it is over, NO_MENU */

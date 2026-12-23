@@ -56,7 +56,7 @@ u32 pause_title_wave_step(struct PauseMenu *menu)
         scroll_y = (*counter - 16) * (*counter - 16) + 224;
         if (scroll_y > 96 && *counter > 26)
         {
-            menu->busy = 0;
+            menu->busy = PAGE_FADE_NONE;
             REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26);
             scroll_y = 0;
             REG_BUF_BLDCNT = 0;
@@ -503,7 +503,7 @@ bool pause_fade_busy(struct PauseMenu *menu)
     }
     else
     {
-        menu->busy = false;
+        menu->busy = PAGE_FADE_NONE;
         busy = false;
     }
     return busy;
@@ -512,7 +512,7 @@ bool pause_fade_busy(struct PauseMenu *menu)
 void pause_fade_out(struct PauseMenu *menu)
 {
     palette_fade_start(menu->fader, PALETTE_FADE_OUT, RGB_BLACK, 8, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
-    menu->busy = 1;
+    menu->busy = PAGE_FADE_RUNS;
 }
 
 void pause_fade_in(struct PauseMenu *menu)
@@ -520,7 +520,7 @@ void pause_fade_in(struct PauseMenu *menu)
     gSys.palMask = -1;
     palette_fade_start(menu->fader, PALETTE_FADE_IN, RGB_BLACK, 8, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
     REG_BUF_DISPCNT = menu->dispcnt;
-    menu->busy = 1;
+    menu->busy = PAGE_FADE_RUNS;
 }
 
 /* Unused (win0v_follow_layer does it). Window 0 or 1 covers the upper -value lines of the screen, or the lower value lines. */

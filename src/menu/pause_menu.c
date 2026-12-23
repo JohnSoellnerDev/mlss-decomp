@@ -264,7 +264,7 @@ void pause_menu_step(struct PauseMenu *menu)
         menu->gearCount[GEAR_ACCESSORIES] = gear_list_fill(GEAR_ACCESSORIES, menu->accessories, 0);
         menu->statusBro = 0;
         menu->statusState = PAUSE_BRO_SHOWN;
-        menu->busy = 0;
+        menu->busy = PAGE_FADE_NONE;
         menu->mapNames = 0;
         if (GAME_FLAG(FLAG_MAP) && menu->mode == PAUSE_MODE_PLAYER)
         {
@@ -578,7 +578,7 @@ void pause_menu_step(struct PauseMenu *menu)
         }
         break;
     case PAUSE_FADE_IN:
-        if (menu->busy != 1)
+        if (menu->busy != PAGE_FADE_RUNS)
             pause_fade_in(menu);
         menu->task.state = PAUSE_WAIT_FADE_IN;
         break;

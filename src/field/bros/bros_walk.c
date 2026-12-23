@@ -441,7 +441,7 @@ void back_bro_follow_trail(struct Room *room)
     {
         partner = room->back;
         moving = room->front;
-        dir = 4;
+        dir = 4; /* he walks backwards: half a turn */
     }
     if (moving->moveMode)
         return;
@@ -1775,21 +1775,21 @@ void bros_enter_room(struct Room *room)
     }
     switch (room->enterDir)
     {
-    case 0:
+    case DIR8_UP:
         moveX = 0;
         moveY = -speed;
         if (room->front->slopeDir == SLOPE_RISES_BACK)
             moveZ = moveY;
         break;
 
-    case 4:
+    case DIR8_DOWN:
         moveX = 0;
         moveY = speed;
         if (room->front->slopeDir == SLOPE_RISES_BACK)
             moveZ = moveY;
         break;
 
-    case 2:
+    case DIR8_RIGHT:
         moveX = speed;
         moveY = 0;
         if (room->front->slopeDir == SLOPE_RISES_RIGHT)
@@ -1798,7 +1798,7 @@ void bros_enter_room(struct Room *room)
             moveZ = -moveX;
         break;
 
-    case 6:
+    case DIR8_LEFT:
         moveX = -speed;
         moveY = 0;
         if (room->front->slopeDir == SLOPE_RISES_RIGHT)

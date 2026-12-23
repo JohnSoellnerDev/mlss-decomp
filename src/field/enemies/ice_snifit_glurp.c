@@ -235,16 +235,16 @@ void ice_snifit_face_bro(struct Room *room, struct FieldObj *enemy, struct Enemy
     dy = bro->posY - enemy->posY;
     if (axis_length(dx) > axis_length(dy))
     {
-        dir = 2;
+        dir = DIR8_RIGHT;
         if (dx < 0)
-            dir = 6;
+            dir = DIR8_LEFT;
         enemy->dir = dir;
     }
     else
     {
-        dir = 0;
+        dir = DIR8_UP;
         if (dy >= 0)
-            dir = 4;
+            dir = DIR8_DOWN;
         enemy->dir = dir;
     }
     side = DIV(enemy->dir, 2);

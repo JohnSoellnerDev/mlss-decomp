@@ -32,6 +32,10 @@
 #define BONUS_TIME_POINT 0x1120
 #define BONUS_TIME_DIGIT 0x1140 /* 0, the other digits follow */
 
+/* The stages (MbGame.sceneNumber) that start with a whole POW block: the first one and the bonus stages */
+#define SCENE_BRINGS_POW(scene) \
+    ((scene) == 0 || (scene) == 3 || (scene) == 8 || (scene) == 15 || (scene) == 22)
+
 /* Tiles of the sprites in the question "CONTINUE?" */
 #define CONTINUE_HAND_TILE 0x236
 #define CONTINUE_GAME_TILE 0x2F0 /* "GAME" in front of "OVER" */
@@ -148,10 +152,8 @@ void mb_classic_load(void)
             u16 tile;
             u8 count;
 
-            /* The POW block stays as it was, only some stages bring a new one. */
-            if (cell >= CELL_POW && cell <= CELL_POW + 3 && gMb.game->sceneNumber != 0 &&
-                gMb.game->sceneNumber != 3 && gMb.game->sceneNumber != 8 && gMb.game->sceneNumber != 15 &&
-                gMb.game->sceneNumber != 22)
+            /* The POW block stays as it was, only some stages bring a new one */
+            if (cell >= CELL_POW && cell <= CELL_POW + 3 && !SCENE_BRINGS_POW(gMb.game->sceneNumber))
                 cell = cells[block + place];
             tile = gCellTiles[cell];
             count = *layout;

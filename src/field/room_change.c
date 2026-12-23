@@ -406,9 +406,9 @@ void room_start_battle(struct Room *room)
     if (room->together)
         room->battle.party = room->leader;
     else if (room->switching)
-        room->battle.party = 0;
+        room->battle.party = PARTY_MARIO_LEADS;
     else
-        room->battle.party = room->battleBro + 2;
+        room->battle.party = PARTY_MARIO_ALONE + room->battleBro;
     room->battle.luigiLeads = room->battleBro;
     room->battle.nextBattle = NO_BATTLE;
     music_stop(0);

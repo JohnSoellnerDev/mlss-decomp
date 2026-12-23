@@ -91,6 +91,15 @@ enum MenuTweenMode
 
 #define TWEEN_STANDS 0xFF /* tween_step: nothing to move */
 
+/* PauseMenu.busy: the palettes fade while the menu opens, closes or changes the page */
+enum PageFade
+{
+    PAGE_FADE_NONE,
+    PAGE_FADE_RUNS,
+    PAGE_FADE_HELD, /* half dark, until the new page is there */
+    PAGE_FADE_BACK
+};
+
 /* PauseMenu.task.state */
 enum PauseMenuState
 {
@@ -177,7 +186,7 @@ struct PauseMenu
     u8 redrawStep;
     u8 transActive;
     u8 transTicks;
-    u8 busy; /* a page is opening or closing */
+    u8 busy; /* enum PageFade */
     u8 filler157;
     struct TweenEntry *tweens; /* 12 sprites the scripts move */
     struct TileHeap *textHeap; /* the text buffers come from it */

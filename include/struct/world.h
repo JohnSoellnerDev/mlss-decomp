@@ -349,7 +349,7 @@ struct World
     u16 blockedKeys; /* keys that only buzz */
     u16 battle; /* these five: see struct BattleParams */
     u8 background;
-    u8 party;
+    u8 party; /* enum BattleParty */
     u8 opening;
     u8 round; /* 1 at the start, one more once everybody had a turn */
     u8 uploadState;
