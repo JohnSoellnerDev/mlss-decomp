@@ -96,5 +96,7 @@ a macro has nearly always replaced it.
 - A local array that nothing uses still gets space on the stack (`s32 unused[4]` in `virus_wander` in
   `src/field/enemies/laser_snifit_virus.c`).
 - A register that is read on a path that never set it is an uninitialised variable in the original.
+- Nothing uses r0 after a call until the end of the function, not even for short-lived values: the function is
+  declared with a result but has no `return`, so r0 counts as in use (`pause_title_wave_step`).
 - What stays is in the code with a short comment: a few `goto`s, `register` variables and `do { } while (0)`
   for which nobody has found the natural form yet. Corrections are welcome.

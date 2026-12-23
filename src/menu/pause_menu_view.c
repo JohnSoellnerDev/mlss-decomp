@@ -29,25 +29,19 @@ extern const u16 gMapButtonSprites[];
 extern const u8 gTitleWaveTops[];
 
 /* One frame of the wave that brings in the title of a page: the window over BG0 opens from below, the title
- * gets brighter, and after 16 frames BG0 falls away. Returns the frame, modulo 5. */
+ * gets brighter, and after 16 frames BG0 falls away. It is declared with a result but returns none. */
 u32 pause_title_wave_step(struct PauseMenu *menu)
 {
     u8 wave[20];
     s32 scroll_y;
     u8 *counter;
     u16 win0v;
-    u32 step;
-
-    register u32 phase asm("r0");
 
     memcpy(wave, gTitleWaveTops, 0x14);
     scroll_y = 0xE0;
     win0v = (wave[menu->pageTitle->frame] << 8) | 0xA0;
     REG_BUF_WIN0V = win0v;
-    step = menu->pageTitle->frame;
-    step %= 5;
-    phase = step;
-    if ((u8)step == 0)
+    if (menu->pageTitle->frame % 5 == 0)
     {
         counter = &menu->blendHi;
         if (++*counter > 8)
@@ -68,7 +62,6 @@ u32 pause_title_wave_step(struct PauseMenu *menu)
         }
     }
     REG_BUF_BG0VOFS = scroll_y;
-    return phase;
 }
 
 /* Starts moving a sprite to (x, y), or by (x, y). speedArg is its speed (0: its own) or, for TWEEN_IN_TIME,
