@@ -12,8 +12,8 @@
 03000F50 gMb ram size=49A4
 03005900 gIrqHandlerTable ram
 03005940 gMbLink ram size=D8
-03005A20 gMbUnk_03005A20 ram
-03005A24 gMbUnk_03005A24 ram
+03005A20 gMbBootProgram ram
+03005A24 gMbBootProgramSize ram
 03005A30 gMbMultiBoot ram size=50
 03005A80 gMbLinkWordOut ram
 03005A84 gMbLinkState ram
@@ -196,37 +196,37 @@
 08F594BC mb_link_init_bros thumb
 08F59528 mb_link_draw_bros thumb
 08F596B4 mb_link_players_ready thumb
-08F59734 mb_sio_init thumb
-08F59844 mb_init_phase_state thumb
-08F59884 mb_ewram_init thumb
-08F598E8 mb_clear_player_bytes thumb
-08F59944 mb_lobby_menu_step thumb
-08F59DE8 mb_link_phase0_init thumb
-08F59FB8 mb_link_phase1_wait thumb
-08F5A0D4 mb_link_phase2_wait thumb
-08F5A1B8 mb_link_phase3_send thumb
-08F5A240 mb_link_phase4_connect thumb
-08F5A3B8 mb_link_phase5_ready thumb
-08F5A540 mb_subphase6_menu_frame thumb
-08F5A754 mb_subphase7_setup_and_advance thumb
-08F5A7B0 mb_subphase8_link_start thumb
-08F5A848 mb_link_all_ready thumb
-08F5A884 mb_subphase9_link_wait thumb
-08F5A934 mb_subphase10_link_stop_and_advance thumb
-08F5A97C mb_subphase11_link_sync_step thumb
-08F5AA74 mb_subphase12_wait_or_setup thumb
-08F5ABC8 mb_subphase13_play_frame thumb
-08F5ACF0 mb_subphase14_link_choice thumb
-08F5AF70 mb_subphase15_link_status_send thumb
-08F5B014 mb_subphase16_link_gather thumb
-08F5B120 mb_subphase17_link_shutdown thumb
-08F5B1EC mb_link_frame thumb
-08F5B28C mb_load_scene_gfx thumb
-08F5B394 mb_link_sprites_step thumb
-08F5B3FC mb_restart_countdown thumb
-08F5B4C8 mb_link_begin thumb
-08F5B564 mb_fade_step thumb
-08F5B594 mb_subphase_step thumb
+08F59734 mb_link_to_title thumb
+08F59844 mb_link_fail thumb
+08F59884 mb_link_copy_boot_program thumb
+08F598E8 mb_link_init_options thumb
+08F59944 mb_link_choose_battle_options thumb
+08F59DE8 mb_link_menu_init thumb
+08F59FB8 mb_link_check_cable thumb
+08F5A0D4 mb_link_wait_for_cable thumb
+08F5A1B8 mb_link_parent_begin thumb
+08F5A240 mb_link_find_players thumb
+08F5A3B8 mb_link_boot_press_start thumb
+08F5A540 mb_link_boot_options thumb
+08F5A754 mb_link_boot_send thumb
+08F5A7B0 mb_link_boot_wait thumb
+08F5A848 mb_link_parent_lost thumb
+08F5A884 mb_link_parent_handshake thumb
+08F5A934 mb_link_ask_game_code thumb
+08F5A97C mb_link_check_game_code thumb
+08F5AA74 mb_link_press_start thumb
+08F5ABC8 mb_link_choose_game_kind thumb
+08F5ACF0 mb_link_choose_options thumb
+08F5AF70 mb_link_send_options thumb
+08F5B014 mb_link_wait_for_start thumb
+08F5B120 mb_link_parent_leave_menu thumb
+08F5B1EC mb_link_child_wait thumb
+08F5B28C mb_link_child_joined thumb
+08F5B394 mb_link_child_wait_for_start thumb
+08F5B3FC mb_link_child_leave_menu thumb
+08F5B4C8 mb_link_error thumb
+08F5B564 mb_link_leave thumb
+08F5B594 mb_link_menu_step thumb
 08F5B61C mb_vblank_work thumb
 08F5B6A0 mb_noop_stub_08f5b6a0 thumb
 08F5B6A4 mb_init_program thumb
@@ -745,11 +745,11 @@
 08F6F430 __udivsi3 thumb
 08F6F4A8 __umodsi3 thumb
 08F6F568 memcpy thumb
-08F6F5C8 gMbMultibootHeader data size=C0
+08F6F5C8 gBootProgram data size=C0
 08F6F688 gMbUnk_08F6F688 data size=50E0
-08F74768 gDefaultBgTilesBase data size=2800
-08F76F68 gDefaultBgTilesUpper data size=7300
-08F7E268 mb_arm_ewram_boot_stub data
+08F74768 gBattleBgTiles data size=2800
+08F76F68 gBattleObjTiles2 data size=7300
+08F7E268 gBattleProgram data
 08F7E2A4 mb_irq_dispatch_mb data
 08F7E358 mb_dma3_copy_block data
 08F7E388 mb_irq_vblank_blend_ack data
@@ -779,7 +779,7 @@
 08F81164 gMbUnk_08F81164 data size=9B4
 08F81B18 gMbUnk_08F81B18 data size=E4
 08F81BFC mb_code_08f81bfc data
-08F9DE6C gBgTilemapDefault data size=D00
+08F9DE6C gBattleObjTiles1 data size=D00
 08F9EB6C gIrqHandlers data size=38
 08F9EBA4 gStageHandlerTable data size=10
 08F9EBB4 gMainPhaseTable data size=C
@@ -887,13 +887,13 @@
 08F9F834 gBadgeBlinkFrames data size=2
 08F9F836 gLinkBroPalettes data size=4
 08F9F83A gLinkBroX data size=8
-08F9F842 gLobbyRowATile data size=20
-08F9F862 gLobbyRowBTile data size=28
-08F9F88A gLobbyRowCTile data size=28
-08F9F8B2 gLobbyOptAText data size=24
-08F9F8D6 gLobbyOptBText data size=C
-08F9F8E2 gLobbyPlayerOfs data size=A
-08F9F8EC gSubphaseHandlerTable data size=60
+08F9F842 gLevelTitleTiles data size=20
+08F9F862 gFireballTitleTiles data size=28
+08F9F88A gHandicapTitleTiles data size=28
+08F9F8B2 gLevelNameTiles data size=24
+08F9F8D6 gFireballNameTiles data size=C
+08F9F8E2 gHandicapMapOffsets data size=A
+08F9F8EC gLinkPhaseTable data size=60
 08F9F94C gIwramCallbackTable data size=38
 08F9F984 gStageFnTable data size=C
 08F9F990 gStage2TilesA data size=60

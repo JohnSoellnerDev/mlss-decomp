@@ -69,10 +69,10 @@ struct MbTitle
     /* 77 */ u8 badgeDimmed; /* the badge of the own player blinks */
     /* 78 */ u8 badgeTimer;
     /* 79 */ u8 handicaps[LINK_PLAYERS_MAX]; /* 0 to 4 */
-    /* 7D */ u8 level; /* enum MbLinkLevel */
+    /* 7D */ u8 level; /* easy, normal, hard */
     /* 7E */ u8 fireballs;
-    /* 7F */ u8 cursorColumn; /* in the row of the handicaps: the player */
-    /* 80 */ u8 cursorRow; /* enum MbLinkRow */
+    /* 7F */ u8 optionRow; /* enum MbLinkRow */
+    /* 80 */ u8 handicapPlayer; /* the player whose handicap is chosen */
     /* 81 */ u8 unused81[3];
 };
 

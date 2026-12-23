@@ -1,6 +1,7 @@
 /* The link cable: the handshake of the consoles before the game and the exchange of a packet in every frame */
 
 #include "mario_bros/link.h"
+#include "mario_bros/link_menu.h"
 #include "agb/libagbsyscall.h"
 #include "mario_bros/main.h"
 #include "struct/sio_multi_cnt.h"
@@ -153,7 +154,7 @@ void mb_link_handshake_init(void)
 {
     u8 i;
 
-    register_ram_reset(0x20);
+    register_ram_reset(RESET_SIO_REGS);
     REG_RCNT = 0;
     REG_SIOCNT = SIO_MULTI_MODE;
     REG_SIOCNT |= SIO_IRQ_ENABLE | SIO_115200_BPS;
@@ -225,7 +226,7 @@ void mb_link_handshake_intr(void)
         gMbLinkState++;
         break;
     case LINK_STATE_OPTIONS:
-        gMbBootOptions = gMbPartnerWords[0];
+        BOOT_OPTIONS = gMbPartnerWords[0];
         REG_SIOMLT_SEND = LINK_WORD_SYNC;
         gMbLinkState++;
         break;

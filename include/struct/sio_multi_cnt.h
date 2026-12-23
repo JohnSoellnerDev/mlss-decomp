@@ -21,6 +21,17 @@ struct SioMultiCnt
 
 #define REG_SIO_MULTI ((struct SioMultiCnt *)REG_ADDR_SIOCNT)
 
+/* REG_RCNT: the levels of the lines of the cable */
+struct SioLines
+{
+    u16 sc : 1;
+    u16 sd : 1;
+    u16 si : 1;
+    u16 so : 1;
+};
+
+#define REG_SIO_LINES ((struct SioLines *)REG_ADDR_RCNT)
+
 #define SIO_MULTI_SI 4 /* the same bits in the register */
 #define SIO_MULTI_SD 8
 

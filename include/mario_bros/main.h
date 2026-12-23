@@ -170,7 +170,6 @@ extern u8 gMbGameKind;
 extern u8 gMbPlayerCount;
 extern u8 gMbEffectSwitch;
 extern u8 gMbFigureMask;
-extern u16 gMbBootOptions;
 extern const u8 gFigureMaskTable[PLAYER_COUNT]; /* 1 << player */
 
 typedef void MbFn(void);

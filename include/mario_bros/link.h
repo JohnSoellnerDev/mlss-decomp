@@ -11,10 +11,14 @@
 #define LINK_WORD_IDLE 0xFEFE
 #define LINK_WORD_CHILD 0xFDFD /* a console with number 1 to 3 is ready */
 #define LINK_WORD_START 0xFCFC /* the parent begins the handshake */
+#define LINK_WORD_ASK_GAME_CODE 0xFCFD
+#define LINK_WORD_GO 0xFBFB /* the parent starts the game */
 #define LINK_WORD_MODE 0xFAFA /* the parent's choice: bit 0 is gMbGameKind */
 #define LINK_WORD_SYNC 0xF800
+#define LINK_WORD_ERROR 0xF00F /* the parent gives up */
 #define LINK_WORD_END 0xF400 /* the packet is complete */
 #define LINK_WORD_KEYS 0x1000 /* with the pressed keys */
+#define LINK_WORD_KIND_MASK 0xFC00
 
 /* gMbLinkState: the answers of a child to the parent (mb_link_handshake_intr) */
 enum MbLinkState

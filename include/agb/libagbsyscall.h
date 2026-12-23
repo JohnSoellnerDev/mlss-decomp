@@ -15,7 +15,8 @@ void cpu_fast_set(const void *src, void *dst, u32 control);
 void cpu_set(const void *src, void *dst, u32 control);
 void intr_wait(u32 discardOld, u32 flags);
 void obj_affine_set(void *src, void *dst, u32 count, u32 stride);
-void register_ram_reset(u32 flags);
+void register_ram_reset(u32 flags); /* RESET_* */
+#define RESET_SIO_REGS 0x20
 void sound_bias_off(void);
 void sound_bias_on(void);
 void vblank_intr_wait(void);
