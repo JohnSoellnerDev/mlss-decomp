@@ -786,7 +786,7 @@ u8 enemy_dirs_to(struct FieldObj *enemy, struct FieldObj *other, u16 margin, s8 
     s32 bottom;
     s32 step;
     u16 dirs;
-    u8 roll;
+    s8 roll;
 
     step = PIXELS(margin);
     roll = RANDOM(100);
@@ -796,7 +796,7 @@ u8 enemy_dirs_to(struct FieldObj *enemy, struct FieldObj *other, u16 margin, s8 
     top = PIXELS(box[BOX_TOP]);
     bottom = PIXELS(box[BOX_BOTTOM]);
     dirs = 0;
-    if ((s8)roll < chanceX)
+    if (roll < chanceX)
     {
         if (enemy->posX >= other->posX)
         {
@@ -806,7 +806,7 @@ u8 enemy_dirs_to(struct FieldObj *enemy, struct FieldObj *other, u16 margin, s8 
         else if (enemy->posX + step <= right)
             dirs = WANDER_RIGHT;
     }
-    if ((s8)roll < chanceY)
+    if (roll < chanceY)
     {
         if (enemy->posY >= other->posY)
         {

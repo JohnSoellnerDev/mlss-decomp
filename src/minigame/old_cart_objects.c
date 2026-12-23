@@ -396,7 +396,7 @@ u32 old_cart_luigi_dropper_update(struct CartObj *obj, struct TileRing *ground, 
 
 /* It hangs and swings until Mario is near, then falls to the ground and glides at him. The light drives it
  * away. Returns 1 when it is gone. */
-u32 old_cart_ground_bat_update(struct CartObj *obj, struct TileRing *ground, u16 gravity, struct Vec2 *scroll,
+u32 old_cart_ground_bat_update(struct CartObj *obj, struct TileRing *ground, s16 gravity, struct Vec2 *scroll,
                                u8 msg)
 {
     switch (msg)
@@ -423,7 +423,7 @@ u32 old_cart_ground_bat_update(struct CartObj *obj, struct TileRing *ground, u16
             }
             else if (obj->pos.x - gOldCartGame->mario->pos.x >= -(40 << 8))
                 break;
-            old_cart_ground_bat_knock_away(obj, (s16)gravity);
+            old_cart_ground_bat_knock_away(obj, gravity);
         }
         else if (obj->state == OLD_GROUND_BAT_KNOCKED)
         {
@@ -773,7 +773,7 @@ struct CartObj *old_cart_boo_init(struct CartObj *obj, const struct CartSpawn *s
 
 /* Update of the Boo: it comes for Mario until Mario's light is on it for half a second, then it shrinks and
  * is gone. */
-u32 old_cart_boo_update(struct CartObj *obj, struct TileRing *ground, u16 gravity, struct Vec2 *scroll,
+u32 old_cart_boo_update(struct CartObj *obj, struct TileRing *ground, s16 gravity, struct Vec2 *scroll,
                         u8 msg)
 {
     switch (msg)
@@ -808,7 +808,7 @@ u32 old_cart_boo_update(struct CartObj *obj, struct TileRing *ground, u16 gravit
         s32 fall;
 
         obj->pos.y += obj->speedY;
-        fall = (s16)gravity + obj->accelY;
+        fall = gravity + obj->accelY;
         obj->speedY += fall;
         obj->accelY = 0;
         break;

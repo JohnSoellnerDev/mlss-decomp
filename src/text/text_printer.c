@@ -439,7 +439,7 @@ void *text_set_string(struct TextPrinter *printer, u8 x, u8 y, void *text)
 /* Prepares a printer for a buffer of tiles, which has to be aligned to a tile (-1 if it is not). width: of a
  * line, in tiles. */
 s32 text_printer_setup(struct TextPrinter *printer, void *buf, u32 width, u8 leftMargin, u8 rightMargin,
-                       u8 charGap, u8 lineGap, u8 spaceWidth, u8 colour, u8 font)
+                       u8 charGap, s8 lineGap, u8 spaceWidth, u8 colour, u8 font)
 {
     s32 ret;
 
@@ -450,7 +450,7 @@ s32 text_printer_setup(struct TextPrinter *printer, void *buf, u32 width, u8 lef
         printer->leftMargin = leftMargin;
         printer->rightMargin = rightMargin;
         printer->charGap = charGap;
-        printer->lineGap = (s8)lineGap;
+        printer->lineGap = lineGap;
         printer->spaceWidth = spaceWidth;
         text_set_font(printer, font);
         printer->baseColour = colour;

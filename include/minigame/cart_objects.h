@@ -33,7 +33,7 @@ enum BooState
 };
 
 struct CartObj *cart_boo_init(struct CartObj *obj, const struct CartSpawn *spawn, u16 kind);
-u32 cart_boo_update(struct CartObj *obj, struct TileRing *ground, u16 gravity, struct Vec2 *scroll, u8 msg);
+u32 cart_boo_update(struct CartObj *obj, struct TileRing *ground, s16 gravity, struct Vec2 *scroll, u8 msg);
 struct CartObj *cart_mario_sign_init(struct CartObj *obj, const struct CartSpawn *spawn, u16 kind);
 u32 cart_mario_sign_update(struct CartObj *obj, struct TileRing *ctx, u32 unused2, u32 unused3, u8 msg);
 

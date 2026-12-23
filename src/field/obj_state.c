@@ -737,7 +737,7 @@ void bro_end_frame(struct FieldObj *bro)
 }
 
 /* Places the bro's sprite and the second one attached to him for a camera at (camX, camY). */
-void bro_place_sprite(struct FieldObj *bro, u16 camX, u16 camY, void *objs)
+void bro_place_sprite(struct FieldObj *bro, s16 camX, s16 camY, void *objs)
 {
     if (bro->u.bro.drawnBelowAll)
     {
@@ -746,9 +746,9 @@ void bro_place_sprite(struct FieldObj *bro, u16 camX, u16 camY, void *objs)
             s32 screenX;
             s32 screenY;
 
-            screenX = TO_PIXELS(bro->posX) - (s16)camX;
+            screenX = TO_PIXELS(bro->posX) - camX;
             bro->screenX = screenX;
-            screenY = TO_PIXELS(bro->posY - bro->posZ) - (s16)camY - 3;
+            screenY = TO_PIXELS(bro->posY - bro->posZ) - camY - 3;
             bro->screenY = screenY;
             bro->sprite->x = bro->screenX + bro->spriteOfsX;
             bro->sprite->y = (u16)(bro->screenY - TO_PIXELS(bro->zOffset) + (bro->spriteOfsY + 4));

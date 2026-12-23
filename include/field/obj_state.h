@@ -60,7 +60,7 @@ void obj_destroy(struct FieldObj *obj, u32 flags);
 struct FieldObj *bro_init(struct FieldObj *bro, s32 def, u32 index);
 void bro_update_doing(struct FieldObj *bro, u32 move);
 void bro_end_frame(struct FieldObj *bro);
-void bro_place_sprite(struct FieldObj *bro, u16 camX, u16 camY, void *objs);
+void bro_place_sprite(struct FieldObj *bro, s16 camX, s16 camY, void *objs);
 void bro_create_sprites(struct FieldObj *bro, const u16 *ids, const u16 *extras, void *table);
 void bro_save_sprites(struct FieldObj *bro);
 void bro_update_anim(struct FieldObj *bro, u8 force);

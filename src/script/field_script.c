@@ -423,7 +423,7 @@ void field_script_update_waits(struct FieldScript *script)
 /* Shakes the screen for one frame: the room's x or y offset swings between -shakeAmp and shakeAmp. */
 void field_script_step_shake(struct FieldScript *script)
 {
-    u16 edge;
+    s16 edge;
     s16 magnitude;
     s16 *offset;
 
@@ -466,9 +466,9 @@ void field_script_step_shake(struct FieldScript *script)
             else
                 magnitude *= -1;
         }
-        if ((s16)edge < 0)
-            edge = (s16)edge * -1;
-        if (magnitude - (s16)edge <= 0)
+        if (edge < 0)
+            edge = edge * -1;
+        if (magnitude - edge <= 0)
         {
             SCRIPT_ROOM(script->base)->shakeY = 0;
             SCRIPT_ROOM(script->base)->shakeX = 0;

@@ -51,7 +51,7 @@ void copy_shadow_to_io(void)
    settings say and adds forced keys. */
 void poll_keys(void)
 {
-    u32 keys;
+    u16 keys;
     u8 dpad[4];
     s32 turn;
     u8 prev;

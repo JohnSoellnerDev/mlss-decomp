@@ -64,7 +64,7 @@ struct CartObj *cart_boo_init(struct CartObj *obj, const struct CartSpawn *spawn
 
 /* It bobs towards Mario and hurts him. In the light it shakes, and after 30 frames it shrinks to a puff;
  * returns 1 when that is over. */
-u32 cart_boo_update(struct CartObj *obj, struct TileRing *ground, u16 gravity, struct Vec2 *scroll, u8 msg)
+u32 cart_boo_update(struct CartObj *obj, struct TileRing *ground, s16 gravity, struct Vec2 *scroll, u8 msg)
 {
     switch (msg)
     {
@@ -98,7 +98,7 @@ u32 cart_boo_update(struct CartObj *obj, struct TileRing *ground, u16 gravity, s
         s32 fall;
 
         obj->pos.y += obj->speedY;
-        fall = (s16)gravity + obj->accelY;
+        fall = gravity + obj->accelY;
         obj->speedY += fall;
         obj->accelY = 0;
         break;

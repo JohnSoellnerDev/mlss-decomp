@@ -782,7 +782,7 @@ void field_map_draw_column(struct FieldMap *map, u16 layer, s16 col, s16 row)
 
 /* The same as field_map_draw_row for a layer that wraps: (col, row) is the place on the map, (dstCol,
  * dstRow) that on the screen. */
-void field_map_draw_wrapped_row(struct FieldMap *map, u16 layer, u16 col, u16 row, u16 dstCol, u16 dstRow)
+void field_map_draw_wrapped_row(struct FieldMap *map, u16 layer, s16 col, s16 row, u16 dstCol, u16 dstRow)
 {
     u16 stride;
     u16 i;
@@ -793,23 +793,23 @@ void field_map_draw_wrapped_row(struct FieldMap *map, u16 layer, u16 col, u16 ro
     if (LAYER_LAYOUT(map, layer) == NO_LAYOUT)
         return;
     stride = map->stride[layer];
-    if ((s16)row < 0)
+    if (row < 0)
     {
         size = map->mapRows[layer];
         y = size + row;
     }
     else
     {
-        if ((s16)row >= map->mapRows[layer])
+        if (row >= map->mapRows[layer])
             row -= map->mapRows[layer];
         y = row;
     }
-    if ((s16)col < 0)
+    if (col < 0)
     {
         size = map->mapCols[layer];
         col = size + col;
     }
-    else if ((s16)col >= map->mapCols[layer])
+    else if (col >= map->mapCols[layer])
         col -= map->mapCols[layer];
     for (i = 0; i < 18; i++)
     {

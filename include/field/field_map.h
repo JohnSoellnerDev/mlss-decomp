@@ -23,7 +23,7 @@ void field_map_draw_metatile(struct FieldMap *map, u16 layer, s16 col, s16 row, 
 void field_map_scroll_layer(struct FieldMap *map, u16 layer, s16 dx, s16 dy);
 void field_map_draw_row(struct FieldMap *map, u16 layer, s16 col, s16 row);
 void field_map_draw_column(struct FieldMap *map, u16 layer, s16 col, s16 row);
-void field_map_draw_wrapped_row(struct FieldMap *map, u16 layer, u16 col, u16 row, u16 dstCol, u16 dstRow);
+void field_map_draw_wrapped_row(struct FieldMap *map, u16 layer, s16 col, s16 row, u16 dstCol, u16 dstRow);
 void field_map_draw_wrapped_column(struct FieldMap *map, u16 layer, s16 col, s16 row, s16 dstCol, s16 dstRow);
 void area_set_field(u32 unused, u8 field, u16 value);
 void field_map_jump_to(struct FieldMap *map, u16 x, u16 y);

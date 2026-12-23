@@ -76,7 +76,7 @@ void old_cart_counter_update(struct OldCartCounter *counter)
     struct Sprite *hundreds;
     struct Sprite *tens;
     struct Sprite *ones;
-    s32 value;
+    s16 value;
     s32 digit;
     s32 x;
 
