@@ -26,6 +26,29 @@ void shadow_upload_tiles(void)
     queue_tile_upload(2, gShadowShapeTiles, (void *)0x06004000, -1, NULL, 0);
 }
 
+/* Copies a palette with a little added to every colour. Two colours are added at once; a channel that
+ * overflows becomes 31. */
+static inline void palette_brighten(u16 *to, u16 *from)
+{
+    s32 n;
+    u32 add = 0x04430443; /* red 3, green 2, blue 1 */
+    u32 fix = 0x3DEF3DEF;
+    u32 *dst = (u32 *)to;
+    u32 *src = (u32 *)from;
+
+    for (n = 0; n < 8; n++)
+    {
+        u32 c = *src;
+        int carry = ((((c & add) << 1) + ((c ^ add) & 0x7BDE7BDE)) & 0x84208420) >> 5;
+
+        carry = (carry + fix) ^ fix;
+        c += add;
+        *dst = (c - carry) | carry;
+        dst++;
+        src++;
+    }
+}
+
 /* Draws two tiles of a background layer as a sprite in front of everything, brightened: the ones at (x,
  * y, z). They are copied to OBJ VRAM at slot, their palette to a free OBJ palette. */
 void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
@@ -43,35 +66,27 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
     s32 i;
     struct OamNode *oam;
     s32 scrollX;
-    s32 px;
     s32 scrollY;
-    s32 n;
-    u32 dofs;
-    u32 add;
-    u32 fix;
-    u32 *dst;
-    u32 *src;
 
     battle_map_world_to_screen(gWorld->battleMap, &x, &y, &z, 0);
     bgcnt = ((u16 *)&REG_BUF_BG0CNT)[layer];
-    scrollX = (&REG_BUF_BG0HOFS)[layer * 2] + 4;
-    px = x + scrollX;
-    /* Rounds toward zero like a division by 8. */
-    if (px < 0)
-        px += 7;
-    col = px >> 3;
-    scrollY = (&REG_BUF_BG0VOFS)[layer * 2] + 4;
-
+    scrollX = BG_SCROLL_BUF(layer)[0] + 4;
+    col = (x + scrollX) / 8;
+    scrollY = BG_SCROLL_BUF(layer)[1] + 4;
     row = (y + scrollY) / 8;
     idx = col & 0x1F;
-    if ((bgcnt & 0x4000) && (col & 0x3F) > 0x1F)
-        idx += 0x400;
-    idx += (((bgcnt & 0x8000) ? 0x3F : 0x1F) & row) << 5;
-    map = (u16 *)(VRAM + (((bgcnt >> 8) & 0x1F) << 11));
+    if (bgcnt & BGCNT_TXT512x256)
+    {
+        col &= 0x3F;
+        if (col > 0x1F)
+            idx += 0x400;
+    }
+    idx += (row & ((bgcnt & BGCNT_TXT256x512) ? 0x3F : 0x1F)) * 32;
+    map = BG_MAP((bgcnt >> 8) & 0x1F);
     tile0 = map[idx];
     tile1 = map[idx + 1];
-    chars = (u8 *)VRAM + (((bgcnt >> 2) & 3) << 14);
-    objTiles = (u8 *)0x06010000;
+    chars = BG_TILES((bgcnt >> 2) & 3, 0);
+    objTiles = OBJ_TILES(0);
     MEM_COPY(chars + (tile0 & 0x3FF) * 32, objTiles + slot * 32, 0x20);
     MEM_COPY(chars + (tile1 & 0x3FF) * 32, objTiles + (slot + 1) * 32, 0x20);
     pal = tile0 >> 12;
@@ -80,35 +95,17 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
         if (gObjPaletteOwners[i] == pal)
             goto found;
     }
-    /* No slot holds this bank: take the highest free slot (owner byte -1) and blend the bank's
-     * palette row into it. */
+    /* No OBJ palette has it yet: take the last free one */
     for (i = 15; gObjPaletteOwners[i] != -1; i--)
         ;
     gModelCtx->palSlots[i] = 0x1FFF;
-    dofs = i << 5;
-    add = 0x04430443;
-    /* The base is set before fix and the row offset added afterwards. */
-    dst = (u32 *)OBJ_PLTT_BUF;
-    fix = 0x3DEF3DEF;
-    dst = (u32 *)((u8 *)dst + dofs);
-    src = (u32 *)(BG_PLTT_BUF + pal * 0x20);
-    for (n = 0; n < 8; n++)
-    {
-        u32 c = *src;
-        int carry = ((((c & add) << 1) + ((c ^ add) & 0x7BDE7BDE)) & 0x84208420) >> 5;
-
-        carry = (carry + fix) ^ fix;
-        c += add;
-        *dst = (c - carry) | carry;
-        dst++;
-        src++;
-    }
+    palette_brighten(OBJ_PALETTE(i), BG_PALETTE(pal));
     gSys.objPalDirty |= 1 << i;
     gObjPaletteOwners[i] = pal;
 found:
     oam = gModelCtx->oamCur;
     oam->attr0 = (y & 0xFF) | 0x4000;
-    oam->attr1 = (x & 0x1FF) | ((tile0 & 0xC00) << 2);
+    oam->attr1 = (x & 0x1FF) | ((tile0 & (TILEMAP_HFLIP | TILEMAP_VFLIP)) << 2);
     oam->attr2 = (slot & 0x3FF) | (i << 12) | 0x800;
     oam->key = 0x8FFFFFFF;
     oam->attr3 = 0;
@@ -215,9 +212,9 @@ s32 jump_solve_speed(s32 *outVx, s32 *outVy, s32 startX, s32 startY, s32 endX, s
 /* Draws a run-length coded picture into tiles, clipped at the top and bottom. A row is pairs of the pixels
  * to skip and to draw, ended by 0xFF; a length of 0 ends the picture. The pixels to draw come one after the
  * other from pixels, eight in a word. */
-void tile_draw_rle_rows(u32 *dst, s32 pitch, s32 h, unsigned int x0, s32 row, const u32 *pixels, u8 *data)
+void tile_draw_rle_rows(u32 *dst, s32 pitch, s32 h, u32 x0, s32 row, const u32 *pixels, u8 *data)
 {
-    s32 acc;
+    s32 drawn; /* the pixels taken from `pixels` so far */
     s32 x;
     s32 len;
     u32 *line;
@@ -228,7 +225,7 @@ void tile_draw_rle_rows(u32 *dst, s32 pitch, s32 h, unsigned int x0, s32 row, co
     end = h * 8;
     if (row >= end)
         return;
-    acc = 0;
+    drawn = 0;
     row--;
 skip_row:
     row++;
@@ -240,7 +237,7 @@ skip_row:
         len = *data++;
         if (len == 0)
             return;
-        acc += len;
+        drawn += len;
         goto skip_run;
     next_row:
         row++;
@@ -258,8 +255,8 @@ draw_run:
     if (len == 0)
         return;
     ((void (*)(u32 *, u8, s32, s32, const u32 *, s32))(
-        gTileShapeRoutines + (tile_run_copy - tile_shape_routines)))(line, pitch, x, len, pixels, acc);
-    acc += len;
+        gTileShapeRoutines + (tile_run_copy - tile_shape_routines)))(line, pitch, x, len, pixels, drawn);
+    drawn += len;
     goto draw_run;
 }
 

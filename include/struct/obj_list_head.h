@@ -19,6 +19,13 @@ struct OamNode
     struct OamNode *next;
 };
 
+/* A place in the OAM list: the next node to fill, or its attributes */
+union OamCursor
+{
+    struct OamNode *node;
+    u16 *attrs;
+};
+
 /* The record of a block of the sprite heap. The heap grows downwards: the payload lies below its record, and
  * right below the payload is the record of the next block. */
 struct BlockRec

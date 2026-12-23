@@ -41,7 +41,7 @@ void zoom_spin_load_bg2(s32 n)
 
         *(u32 *)(map + off) = gTileBlock5x2Table[i] + ((TILEMAP_PALETTE(8) << 16) | TILEMAP_PALETTE(8));
     }
-    dma_copy_or_queue(WORK_TILES, (void *)(VRAM + 0xF000), 0x540, 0x20, 0);
+    dma_copy_or_queue(WORK_TILES, BG_MAP(30), 0x150 * sizeof(u32), 0x20, 0);
     MEM_COPY(gPaletteGrayPink, BG_PALETTE(8), 0x20);
     gSys.bgPalDirty = 0xFFFF;
     gSys.palMask = -1; /* reload every palette */

@@ -117,10 +117,10 @@ enum FxSprite
 /* Before the first point: finds the part count of the sprite's picture and its rows in the OAM list. */
 #define MODEL_BEGIN(oam, partCount, oamTaken, sprite) \
     {                                                 \
-        oam = sprite->oamNodes;                       \
+        oam.node = sprite->oamNodes;                  \
         partCount = sprite_count_parts(sprite);       \
         oamTaken = 0;                                 \
-        oam_nodes_copy(oam, partCount);               \
+        oam_nodes_copy(oam.node, partCount);          \
     }
 
 /* Reads the next point of the model. */
@@ -182,22 +182,22 @@ static inline void model_point_to_screen(s32 *x, s32 *y, s32 *z)
         oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0); \
         if (!oamTaken)                                       \
         {                                                    \
-            oam = gModelCtx->oamCur;                         \
+            oam.node = gModelCtx->oamCur;                    \
             oamTaken = 1;                                    \
         }                                                    \
     }
 
 /* Keeps the OAM rows that the points have taken. */
-#define MODEL_END(oam, oamTaken)     \
-    {                                \
-        if (oamTaken)                \
-            gModelCtx->oamCur = oam; \
+#define MODEL_END(oam, oamTaken)          \
+    {                                     \
+        if (oamTaken)                     \
+            gModelCtx->oamCur = oam.node; \
     }
 
 #define MODEL_DRAW_PLACED(obj, sprite, data, count, turn, PLACE) \
     {                                                            \
         s32 x, y, z;                                             \
-        struct OamNode *oam;                                     \
+        union OamCursor oam;                                     \
         u32 partCount;                                           \
         u32 oamTaken;                                            \
         s32 i;                                                   \

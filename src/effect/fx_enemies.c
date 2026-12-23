@@ -346,7 +346,7 @@ static inline void point_turn(struct PointModel *obj)
 #define TUMBLE_DRAW(obj, sprite, data, count, spin, lift)                       \
     {                                                                           \
         s32 x, y, z;                                                            \
-        struct OamNode *oam;                                                    \
+        union OamCursor oam;                                                    \
         u32 partCount;                                                          \
         u32 oamTaken;                                                           \
         s32 i;                                                                  \

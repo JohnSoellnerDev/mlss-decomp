@@ -18,7 +18,7 @@
         s32 shrink = *data++;                                    \
         struct Sprite *sprite = obj->sprite;                     \
         s32 x, y, z;                                             \
-        struct OamNode *oam;                                     \
+        union OamCursor oam;                                     \
         u32 partCount;                                           \
         u32 oamTaken;                                            \
         s32 i;                                                   \

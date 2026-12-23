@@ -1150,7 +1150,7 @@ void draw_nodes_step(void)
     s32 x;
     s32 y;
     s32 z;
-    struct OamNode *oamCursor;
+    union OamCursor oam;
 
     prev = NULL;
     oamLayer = gWorld->affine.affineNext;
@@ -1161,7 +1161,7 @@ void draw_nodes_step(void)
         if (sprite != NULL)
         {
             prev = node;
-            oamCursor = sprite->oamNodes;
+            oam.node = sprite->oamNodes;
             oamCount = sprite_count_parts(sprite);
             anyPlaced = 0;
         }
@@ -1180,12 +1180,12 @@ void draw_nodes_step(void)
         if (node->layer != 0)
         {
             node->layer = oamLayer;
-            oam_nodes_copy_affine(oamCursor, oamCount, oamLayer);
+            oam_nodes_copy_affine(oam.node, oamCount, oamLayer);
             oamLayer--;
         }
         else
         {
-            oam_nodes_copy(oamCursor, oamCount);
+            oam_nodes_copy(oam.node, oamCount);
         }
         for (child = node->chain; child != NULL; child = child->next)
         {
@@ -1196,74 +1196,74 @@ void draw_nodes_step(void)
             z = child->z / 256;
             battle_map_world_to_screen(gWorld->battleMap, &x, &y, &z, 0);
             oamAttr = child->flags.mode << 10;
-            oam_rows_draw(&oamCursor, oamCount, x, y, z << 14, oamAttr, child->flags.flip);
+            oam_rows_draw(&oam, oamCount, x, y, z << 14, oamAttr, child->flags.flip);
             if (!anyPlaced)
             {
-                oamCursor = gModelCtx->oamCur;
+                oam.node = gModelCtx->oamCur;
                 anyPlaced = 1;
             }
         }
         if (anyPlaced)
-            gModelCtx->oamCur = oamCursor;
+            gModelCtx->oamCur = oam.node;
     }
     gWorld->affine.affineNext = oamLayer;
 }
 
-/* Draws the OBJs in BattleWork.oamRows (see oam_nodes_copy) at (x, y). oamList points to the next free
- * struct OamNode and moves on; zBits is their key without the priority. */
-void oam_rows_draw(void *oamList, u32 count, s32 x, s32 y, u32 zBits, u16 attr0, u32 flipX)
+/* Draws the OBJs in BattleWork.oamRows (see oam_nodes_copy) at (x, y) and moves the cursor on. zBits is
+ * their key without the priority. */
+void oam_rows_draw(union OamCursor *cursor, u32 count, s32 x, s32 y, u32 zBits, u16 attr0, u32 flipX)
 {
-    u16 *pt;
+    u16 *row;
     u16 coord;
 
     if (x < -0x40 || y < -0x40 || x > 0x130 || y > 0xE0)
         return;
-    pt = (u16 *)gWorkBuf->oamRows;
+    row = gWorkBuf->oamRows[0];
     if (flipX == 0)
     {
         while (count-- != 0)
         {
-            u16 *oam = (u16 *)*(u32 *)oamList;
+            u16 *attrs = cursor->attrs;
 
-            coord = (*pt++ + y) & 0xFF;
-            oam[0] = coord | *pt++ | attr0;
-            coord = (*pt++ + x) & 0x1FF;
-            oam[1] = coord | *pt++;
-            oam[2] = *pt;
-            coord = *pt++ & 0xC00;
-            *(u32 *)(oam + 4) = (coord << 20) | zBits;
-            oam[3] = 0;
-            *(u32 *)oamList = *(u32 *)(*(u32 *)oamList + 0x10);
+            coord = (*row++ + y) & 0xFF;
+            attrs[0] = coord | *row++ | attr0;
+            coord = (*row++ + x) & 0x1FF;
+            attrs[1] = coord | *row++;
+            attrs[2] = *row;
+            coord = *row++ & 0xC00;
+            ((struct OamNode *)attrs)->key = (coord << 20) | zBits;
+            attrs[3] = 0;
+            cursor->node = cursor->node->next;
         }
     }
     else
     {
         while (count-- != 0)
         {
-            u16 *entry = (u16 *)*(u32 *)oamList;
-            u16 *oam;
+            u16 *attrs = cursor->attrs;
+            u16 *oam; /* the same */
             u32 affine;
 
-            coord = (*pt++ + y) & 0xFF;
-            affine = *pt & 0x100;
-            oam = entry;
+            coord = (*row++ + y) & 0xFF;
+            affine = *row & 0x100;
+            oam = attrs;
             if (affine)
             {
-                oam[0] = coord | *pt++ | attr0;
-                coord = (x - *pt++) & 0x1FF;
-                oam[1] = coord | *pt++;
+                oam[0] = coord | *row++ | attr0;
+                coord = (x - *row++) & 0x1FF;
+                oam[1] = coord | *row++;
             }
             else
             {
-                oam[0] = coord | *pt++ | attr0;
-                coord = (x - *pt++) & 0x1FF;
-                oam[1] = coord | (*pt++ ^ 0x1000);
+                oam[0] = coord | *row++ | attr0;
+                coord = (x - *row++) & 0x1FF;
+                oam[1] = coord | (*row++ ^ 0x1000); /* flipped */
             }
-            entry[2] = *pt;
-            coord = *pt++ & 0xC00;
-            *(u32 *)(oam + 4) = (coord << 20) | zBits;
+            attrs[2] = *row;
+            coord = *row++ & 0xC00;
+            ((struct OamNode *)oam)->key = (coord << 20) | zBits;
             oam[3] = 0;
-            *(u32 *)oamList = *(u32 *)(*(u32 *)oamList + 0x10);
+            cursor->node = cursor->node->next;
         }
     }
 }

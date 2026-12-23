@@ -3,6 +3,8 @@
 
 #include "global.h"
 
+union OamCursor;
+
 struct Actor;
 struct ActorPart;
 struct Sprite;
@@ -24,7 +26,7 @@ struct Actor *actor_spawn_child(struct Actor *src, u16 spriteId, struct Actor *a
 struct Actor *fixed_actor_init(s32 slot, u32 height);
 void actor_release(struct Actor *actor);
 void draw_nodes_step(void);
-void oam_rows_draw(void *oamList, u32 count, s32 x, s32 y, u32 zBits, u16 attr0, u32 flipX);
+void oam_rows_draw(union OamCursor *cursor, u32 count, s32 x, s32 y, u32 zBits, u16 attr0, u32 flipX);
 u16 *shadows_draw(u16 *oam);
 
 #endif /* GUARD_BATTLE_BATTLE_SPRITES_H */
