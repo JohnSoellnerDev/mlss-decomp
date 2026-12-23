@@ -5,6 +5,7 @@
 
 /* The playing field is wider than the screen and closed to a ring: what leaves it on one side comes back on the other. */
 #define FIELD_WIDTH 272
+#define BATTLE_FIELD_WIDTH 384
 
 /* gMb.scene->field.cells: a byte for every 8 x 8 pixels, 0 is air */
 #define CELL_COLUMNS 64
@@ -12,6 +13,7 @@
 enum MbCell
 {
     CELL_AIR = 0,
+    CELL_THIN = 0x0D, /* to 0x10: a floor through which one can jump from below */
     CELL_FLOOR = 0x11,
     CELL_ICE = 0x15, /* a frozen floor, two cells */
     CELL_BUMP_LEFT = 0x17, /* a floor that is pushed up by a hit from below: two cells each */
@@ -24,11 +26,14 @@ enum MbCell
     CELL_POW = 0xAD, /* the POW block: two cells for the upper half and two for the lower half */
     CELL_POW_HIT_ONCE = 0xB1,
     CELL_POW_HIT_TWICE = 0xB5,
-    CELL_SOLID_LAST = 0xBE
+    CELL_SOLID_LAST = 0xBE,
+    CELL_COIN = 0xBF /* to 0xC6: two kinds of coins with four cells each */
 };
 
+#define CELL_IS_THIN(cell) ((cell) >= CELL_THIN && (cell) <= CELL_THIN + 3)
 #define CELL_IS_FLOOR(cell) ((cell) >= CELL_FLOOR && (cell) <= CELL_ICE + 1)
 #define CELL_IS_ICE(cell) ((cell) >= CELL_ICE && (cell) <= CELL_ICE + 1)
+#define CELL_IS_COIN(cell) ((cell) >= CELL_COIN && (cell) <= CELL_COIN + 7)
 #define CELL_IS_BUMP(cell) ((cell) >= CELL_BUMP_LEFT && (cell) <= CELL_BUMP_RIGHT + 1)
 #define CELL_IS_BACKGROUND(cell) ((cell) >= CELL_BACKGROUND && (cell) <= CELL_BACKGROUND_LAST)
 /* The cells at the mouth of a lower pipe, CELL_LEFT_PIPE or CELL_RIGHT_PIPE, in both styles */

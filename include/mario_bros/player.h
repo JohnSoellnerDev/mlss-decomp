@@ -86,7 +86,7 @@ struct MbPlayer
     /* 05 */ u8 charged : 1; /* he has crouched long enough for the high jump and flashes */
     /* 05 */ u8 flashFrame : 2;
     /* 06 */ u8 cameraTurn; /* enum MbCameraTurn */
-    /* 08 */ s16 wrapY; /* pixels on the way from the bottom of the field to its top (not used) */
+    /* 08 */ u16 wrapY; /* pixels on the way from the bottom of the field to its top (not used) */
     /* 0A */ u8 facesRight : 1;
     /* 0A */ u8 helpless : 1; /* carried or thrown: he cannot steer until he lands */
     /* 0A */ u8 airMode : 2; /* enum MbPlayerAirMode */

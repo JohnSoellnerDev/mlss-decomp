@@ -291,7 +291,7 @@ void mb_bumped_floor_update(struct MbActor *actor)
                         if (winner->size != SIZE_OUT)
                         {
                             winner->coins++;
-                            mb_obj_update_meter(winner);
+                            mb_player_show_coins(winner);
                             coin = other->work.coin;
                             if (coin != NULL)
                             {

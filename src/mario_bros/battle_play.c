@@ -142,7 +142,7 @@ void mb_battle_load(void)
     {
         player = gMb.players[i];
         player->coins = gMb.game->handicaps[i];
-        mb_obj_update_meter(player);
+        mb_player_show_coins(player);
     }
     mb_init_actors();
     mb_effect_pool_init();

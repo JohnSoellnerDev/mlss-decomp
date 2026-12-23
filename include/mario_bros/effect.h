@@ -6,6 +6,7 @@
 /* MbEffect.kind: index + 1 into gEffectHandlerTable */
 enum MbEffectKind
 {
+    EFFECT_DUST = 1, /* a player brakes */
     EFFECT_SPLASH = 2, /* an enemy has fallen into the water */
     EFFECT_POINTS = 3
 };

@@ -513,27 +513,27 @@
 08F6655C mb_player_find_actor thumb
 08F667EC mb_player_hit thumb
 08F6695C mb_player_start thumb
-08F669A4 mb_obj_unplace thumb
-08F66A40 mb_state_class thumb
-08F66A54 mb_special_tile thumb
-08F66B40 mb_claim_place thumb
-08F66C50 mb_obj_floor_check thumb
-08F66F2C mb_obj_head_bump thumb
-08F67078 mb_obj_push_down thumb
-08F67164 mb_obj_probe_tile thumb
-08F67228 mb_obj_side_check thumb
-08F672D0 mb_obj_collide thumb
-08F67314 mb_obj_dust_timer thumb
-08F6738C mb_arc_window thumb
-08F673B8 mb_track_window thumb
-08F673DC mb_boost_speed thumb
-08F67418 mb_obj_knockback thumb
-08F674CC mb_obj_grab_or_bounce thumb
-08F6762C mb_obj_bump_pair thumb
-08F676E8 mb_pair_collide thumb
-08F67C10 mb_obj_interact_all thumb
-08F67C7C mb_objs_retire_all thumb
-08F67D50 mb_obj_update_meter thumb
+08F669A4 mb_player_let_go thumb
+08F66A40 mb_air_mode_without_floor thumb
+08F66A54 mb_player_take_coin thumb
+08F66B40 mb_player_lift_pow thumb
+08F66C50 mb_player_check_floor thumb
+08F66F2C mb_player_check_ceiling thumb
+08F67078 mb_player_leave_ceiling thumb
+08F67164 mb_player_check_wall_at thumb
+08F67228 mb_player_check_walls thumb
+08F672D0 mb_player_check_field thumb
+08F67314 mb_player_skid_step thumb
+08F6738C mb_overlap_from_above thumb
+08F673B8 mb_overlap_from_side thumb
+08F673DC mb_push_speed thumb
+08F67418 mb_player_push thumb
+08F674CC mb_player_lift_player thumb
+08F6762C mb_players_squash_by_throw thumb
+08F676E8 mb_players_touch thumb
+08F67C10 mb_player_check_players thumb
+08F67C7C mb_battle_end_round thumb
+08F67D50 mb_player_show_coins thumb
 08F67DE8 mb_obj_draw_cells thumb
 08F67EF4 mb_obj_put_sprites thumb
 08F6812C mb_obj_move_x thumb
@@ -1031,7 +1031,7 @@
 08FA133C gStarSparkleColors data size=10
 08FA134C gObjectPaletteA data size=20
 08FA136C gObjectPaletteB data size=20
-08FA138C gObjectKindDestTable data size=10
+08FA138C gMeterTilemaps data size=10
 08FA139C gFigureMaskTable data size=4
 08FA13A0 gPlayerStartX data size=10
 08FA13B0 gPlayerStartCameraX data size=8
