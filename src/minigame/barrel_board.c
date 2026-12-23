@@ -587,12 +587,13 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
             if (board->pieces[row][0] == NULL)
                 continue;
             kind = board->pieces[row][0]->kind;
-            for (count = 1; count < BARREL_BOARD_SIZE; count++)
+            for (count = 1; count < BARREL_BOARD_SIZE;)
             {
-                if (board->pieces[row][count] == NULL || board->pieces[row][count]->kind != kind)
-                    goto row_checked;
+                if (board->pieces[row][count] != NULL && board->pieces[row][count]->kind == kind)
+                    count++;
+                else
+                    break;
             }
-        row_checked:
             if (count == BARREL_BOARD_SIZE)
             {
                 for (col = 0; col < BARREL_BOARD_SIZE; col++)
@@ -619,12 +620,13 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
             if (board->pieces[0][col] == NULL)
                 continue;
             kind = board->pieces[0][col]->kind;
-            for (count = 1; count < BARREL_BOARD_SIZE; count++)
+            for (count = 1; count < BARREL_BOARD_SIZE;)
             {
-                if (board->pieces[count][col] == NULL || board->pieces[count][col]->kind != kind)
-                    goto col_checked;
+                if (board->pieces[count][col] != NULL && board->pieces[count][col]->kind == kind)
+                    count++;
+                else
+                    break;
             }
-        col_checked:
             if (count == BARREL_BOARD_SIZE)
             {
                 for (row = 0; row < BARREL_BOARD_SIZE; row++)

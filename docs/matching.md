@@ -57,6 +57,8 @@ a macro has nearly always replaced it.
   (`rope_middle_z` in `src/minigame/border_jump.c`, `tile_window_clear_rect` in `src/battle/tile_window.c`);
   never unroll by hand. Entry-by-entry code is usually a `for` over an array.
 - A loop whose counter agbcc cannot analyse is not unrolled: `u8 i` stays one body, `s32 i` becomes copies.
+- A `for` that counts in its body only as long as something holds (`if (same) count++; else break;`) is not
+  unrolled either; the same loop with `count++` in its head is.
 - A counter that runs down to 0 and is not used in the body is a loop that counts up, reversed by the
   compiler.
 - A field that the condition of a `while` has read is not loaded again in the body. When the original does load it
