@@ -196,7 +196,7 @@ u32 cart_homing_bat_update(struct CartObj *obj, u32 unused, u16 gravity, s32 *sc
             obj->pos.y = bobY;
             /* turn towards a point 32 px below Mario, both angles wrapped to -127..127 */
             dx = gCartGame->mario->pos.x - obj->pos.x;
-            bobY += 0x2000;
+            bobY += PIXELS(32);
             angle = atan2_angle(dx, gCartGame->mario->pos.y - bobY);
             if (angle > 0x7F)
                 angle -= 0x100;

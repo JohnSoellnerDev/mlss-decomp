@@ -601,7 +601,7 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
                 {
                     board->pieces[row][col]->kind = BARREL_OBJ_COLOR5;
                     ROLL_BARREL(board->pieces[row][col]);
-                    mini_obj_move_to(board->pieces[row][col], 0xA600, 0, BARREL_Y(row),
+                    mini_obj_move_to(board->pieces[row][col], PIXELS(166), 0, BARREL_Y(row),
                                      (BARREL_BOARD_SIZE - col) * 16, MOVE_STEADY);
                     board->pieces[row][col]->frame = BARREL_UNDER_WAY;
                 }

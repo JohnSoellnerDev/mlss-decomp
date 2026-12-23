@@ -92,10 +92,10 @@ enum ChuckolaAnim
 };
 
 /* The field: a square with its corners cut off */
-#define FIELD_LOW 0x5800
-#define FIELD_HIGH 0xA800
-#define FIELD_CENTER 0x8000
-#define CORNER_SIZE 0x1800
+#define FIELD_LOW PIXELS(88)
+#define FIELD_HIGH PIXELS(168)
+#define FIELD_CENTER PIXELS(128)
+#define CORNER_SIZE PIXELS(24)
 #define CORNER_LOW (FIELD_LOW + CORNER_SIZE)
 #define CORNER_HIGH (FIELD_HIGH - CORNER_SIZE)
 

@@ -574,7 +574,7 @@ u32 old_cart_homing_bat_update(struct CartObj *obj, u32 unused, u16 gravity, s32
             obj->pos.y = bobY;
             /* turn towards a point 32 px below Mario, both angles wrapped to -127..127 */
             dx = gOldCartGame->mario->pos.x - obj->pos.x;
-            bobY += 0x2000;
+            bobY += PIXELS(32);
             angle = atan2_angle(dx, gOldCartGame->mario->pos.y - bobY);
             if (angle > 0x7F)
                 angle -= 0x100;
@@ -839,7 +839,7 @@ u32 old_cart_boo_update(struct CartObj *obj, struct TileRing *ground, s16 gravit
         return 0;
     case BOO_CHASE:
     {
-        s32 heightOffset = 0x2000;
+        s32 heightOffset = PIXELS(32);
         s32 dx;
         s32 dy;
         s32 dist;

@@ -615,7 +615,7 @@ void border_jump_step_objs(struct BorderJump *game)
         if (game->flags & BORDER_JUMP_FACE_ROPE)
             border_jump_face(game, &bro->base, ropeX, ropeZ);
         if (!(game->flags & BORDER_JUMP_NO_HITS) &&
-            rope_near(game, bro->base.pos.x, bro->base.pos.y + bro->base.jumpY, bro->base.pos.z, 0x800) &&
+            rope_near(game, bro->base.pos.x, bro->base.pos.y + bro->base.jumpY, bro->base.pos.z, PIXELS(8)) &&
             bro->hitTime == 0)
         {
             play_sound(SE_BORDER_HIT, -1);
@@ -687,7 +687,7 @@ extern const u8 gBorderLuigiLeaveLeftScript[];
 #define ADD_EMOTE(game, bro, anim)                                                                     \
     mini_obj_list_append((game)->objs,                                                                 \
                          emote_init(heap_new(sizeof(struct MiniObj), 1, gHeapTagBorderEmote, 0), anim, \
-                                    (bro)->base.pos.x, (bro)->base.pos.y - 0x2000, (bro)->base.pos.z))
+                                    (bro)->base.pos.x, (bro)->base.pos.y - PIXELS(32), (bro)->base.pos.z))
 
 /* The turners greet the brothers and ask whether they want to jump, and which level; then everyone goes to
  * the rope, or the brothers leave. */

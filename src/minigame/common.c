@@ -716,7 +716,7 @@ void number_label_show(struct NumberLabel *number, u8 flagged)
     {
         sprite_set_anim(number->parts[NUMBER_LABEL_TEXT]->sprite, gNumberLabelOtherTextRecords[gSys.lang], 0,
                         NULL, 0);
-        set_pos(number->parts[NUMBER_LABEL_TEXT], 0x3C00, -0x1000, 0);
+        set_pos(number->parts[NUMBER_LABEL_TEXT], PIXELS(60), -PIXELS(16), 0);
     }
     else
     {

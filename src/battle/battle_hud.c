@@ -261,10 +261,10 @@ void command_ring_fill(struct CommandRing *ring)
 #define CMD_BLOCK_STATE_DISABLED 1 /* greyed out: a jump bounces off it but can't pick it */
 #define CMD_BLOCK_STATE_PASS_THROUGH 2 /* a jump goes through it */
 #define COMMAND_GREYED 5 /* the first of the pictures of greyed out blocks */
-#define RING_RADIUS 0x2000 /* when it is open */
-#define RING_EYE_HEIGHT 0x6400 /* of the one who looks at it; blocks further back are drawn higher */
-#define RING_BLOCK_Z 0x3000 /* the blocks float this high above the bro */
-#define CMD_BLOCK_TOP_Z 0x3000 /* height (8.8) a bro's head reaches when it hits a command block */
+#define RING_RADIUS PIXELS(32) /* when it is open */
+#define RING_EYE_HEIGHT PIXELS(100) /* of the one who looks at it; blocks further back are drawn higher */
+#define RING_BLOCK_Z PIXELS(48) /* the blocks float this high above the bro */
+#define CMD_BLOCK_TOP_Z PIXELS(48) /* height (8.8) a bro's head reaches when it hits a command block */
 
 extern u8 gCommandLabelTiles[];
 /* Per list-window kind (ListWindow.kind & 0xF): the box's tile column, tile row, width and

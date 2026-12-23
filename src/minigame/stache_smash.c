@@ -86,11 +86,11 @@ enum StacheObjKind
 #define STACHE_FIRST_RECORD 200
 
 /* The digits of the clock and the scores; one rolls to the next number in a few frames. */
-#define DIGIT_WIDTH 0x1000
-#define DIGIT_HEIGHT 0x1000
+#define DIGIT_WIDTH PIXELS(16)
+#define DIGIT_HEIGHT PIXELS(16)
 #define DIGIT_ROLL_FRAMES 6
-#define CLOCK_Y 0x3000
-#define SCORES_Y 0x1800
+#define CLOCK_Y PIXELS(48)
+#define SCORES_Y PIXELS(24)
 
 extern const u8 gHeapTagStacheScoreDigit[];
 
@@ -301,12 +301,12 @@ struct StacheBarEnd
     s32 y; /* bounces (at half the speed) between BAR_TOP and BAR_BOTTOM */
 };
 
-#define BAR_TOP 0x5800
-#define BAR_BOTTOM 0x7800
+#define BAR_TOP PIXELS(88)
+#define BAR_BOTTOM PIXELS(120)
 
 #define BAR_ACCELERATION 0x20
 #define BAR_MAX_RISE 0x100
-#define BAR_MAX_FALL 0x200
+#define BAR_MAX_FALL PIXELS(2)
 
 /* The mustache: stars bounce off the line from (x1, y1) to (x2, y2). */
 struct StacheBar
@@ -331,15 +331,15 @@ enum StacheMouthState
     MOUTH_CLOSING
 };
 
-#define MOUTH_FULL_GAP 0x1800
+#define MOUTH_FULL_GAP PIXELS(24)
 
 /* The mouths go up and down between these heights. */
-#define MOUTH_TOP 0x4000
-#define MOUTH_BOTTOM 0x8000
-#define MOUTH_MIDDLE 0x6000 /* where they start */
+#define MOUTH_TOP PIXELS(64)
+#define MOUTH_BOTTOM PIXELS(128)
+#define MOUTH_MIDDLE PIXELS(96) /* where they start */
 
 /* How far the eyes are behind the mouth */
-#define EYES_DISTANCE 0x2800
+#define EYES_DISTANCE PIXELS(40)
 
 /* The mouth at the left or right border: it goes up and down and catches stars while it is open. */
 struct StacheMouth
@@ -367,12 +367,12 @@ enum StacheStarKind
 
 /* Speeds of the stars, in 1/256 px a frame */
 #define STAR_GRAVITY 0x40
-#define STAR_MAX_SPEED 0x400
+#define STAR_MAX_SPEED PIXELS(4)
 #define STAR_MIN_ENTRY_SPEED 0x100 /* a slower one bounces off the open mouth */
 
 /* The walls the stars bounce off */
-#define PLAYFIELD_LEFT 0x2000
-#define PLAYFIELD_RIGHT 0xD000
+#define PLAYFIELD_LEFT PIXELS(32)
+#define PLAYFIELD_RIGHT PIXELS(208)
 
 #define SCREEN_WIDTH_FIXED PIXELS(SCREEN_WIDTH)
 #define SCREEN_HEIGHT_FIXED PIXELS(SCREEN_HEIGHT)
@@ -598,12 +598,12 @@ static inline void mouth_shut(struct StacheMouth *mouth)
     sprite_set_anim((game)->host->sprite, STACHE_ANIM_HOST, 0, NULL, 0); \
     mini_obj_move_to((game)->host, toX, HOST_Y, 0, frames, MOVE_EASED)
 
-#define HOST_IN_X 0xFC00
-#define HOST_OUT_X 0x12000 /* off the screen */
-#define HOST_Y 0x7000
+#define HOST_IN_X PIXELS(252)
+#define HOST_OUT_X PIXELS(288) /* off the screen */
+#define HOST_Y PIXELS(112)
 
 /* How far the right mouth opens for the host */
-#define DOOR_FULL_GAP 0x2400
+#define DOOR_FULL_GAP PIXELS(36)
 
 /* stache_mouth_is_closed, inline */
 static inline bool mouth_is_closed(struct StacheMouth *mouth)
@@ -665,10 +665,10 @@ struct StacheBar *stache_bar_init(struct StacheBar *bar, struct MiniObjList *lis
     mini_obj_init(&bar->base, STACHE_OBJ_BAR);
     bar->base.vtable = gClassStacheBar;
     bar->left = NEW(bar_end_init(heap_new(sizeof(struct StacheBarEnd), 0, gHeapTagStacheLeftEnd, 0),
-                                 STACHE_ANIM_LEFT_END, 0x5000));
+                                 STACHE_ANIM_LEFT_END, PIXELS(80)));
     mini_obj_list_append(list, &bar->left->base);
     bar->right = NEW(bar_end_init(heap_new(sizeof(struct StacheBarEnd), 0, gHeapTagStacheRightEnd, 0),
-                                  STACHE_ANIM_RIGHT_END, 0xA000));
+                                  STACHE_ANIM_RIGHT_END, PIXELS(160)));
     mini_obj_list_append(list, &bar->right->base);
     mini_obj_create_sprite(&bar->base, 4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_BAR, 2);
     bar->y1 = 0;
@@ -746,7 +746,7 @@ struct StacheMouth *stache_mouth_init(struct StacheMouth *mouth, struct MiniObjL
     mouth->eyes =
         NEW(mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagStacheEyes, 0), STACHE_OBJ_EYES));
     mini_obj_list_append(list, mouth->eyes);
-    if (x > 0x7800)
+    if (x > PIXELS(120))
     {
         upperSprite = mouth->upper->sprite;
         mouth->lower->sprite->oam.flipX = 1;
@@ -1127,12 +1127,12 @@ struct StacheGame *stache_game_init(struct StacheGame *game, u8 prio, const u8 *
     mini_obj_list_append(game->objs,
                          &(game->leftMouth = stache_mouth_init(
                                heap_new(sizeof(struct StacheMouth), 0, gHeapTagStacheLeftMouth, 0),
-                               game->objs, 0, 0x8000, 0x80))
+                               game->objs, 0, PIXELS(128), 0x80))
                               ->base);
     mini_obj_list_append(game->objs,
                          &(game->rightMouth = stache_mouth_init(
                                heap_new(sizeof(struct StacheMouth), 0, gHeapTagStacheRightMouth, 0),
-                               game->objs, 0xF000, 0x8000, -0x80))
+                               game->objs, PIXELS(240), PIXELS(128), -0x80))
                               ->base);
     game->scores = NEW(stache_scores_init(heap_new(sizeof(struct StacheScores), 0, gHeapTagStacheScroller, 0),
                                           game->objs, best));

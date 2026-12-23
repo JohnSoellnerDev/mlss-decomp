@@ -51,8 +51,8 @@ struct OldCartCounter *old_cart_counter_init(struct OldCartCounter *counter)
     counter->effectTimer = 0;
     counter->shake = 0;
     counter->swingPhase = 0;
-    counter->markerX = 0xE800;
-    counter->markerY = 0x1400;
+    counter->markerX = PIXELS(232);
+    counter->markerY = PIXELS(20);
     for (i = 0; i < 3; i++)
     {
         counter->digits[i] = sprite_new(4, SPRITE_CART_OBJS, 0, -1, -1, -1, -1);

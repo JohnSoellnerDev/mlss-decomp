@@ -129,7 +129,7 @@ u32 cart_boo_update(struct CartObj *obj, struct TileRing *ground, s16 gravity, s
         return 0;
     case BOO_CHASE:
     {
-        s32 heightOffset = 0x2000;
+        s32 heightOffset = PIXELS(32);
         s32 dx;
         s32 dy;
         s32 dist;

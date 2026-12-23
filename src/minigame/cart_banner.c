@@ -24,8 +24,8 @@ struct CartCounter *cart_counter_init(struct CartCounter *counter)
     counter->effectTimer = 0;
     counter->shake = 0;
     counter->framesShown = 0;
-    counter->x = 0xE800;
-    counter->y = 0x1400;
+    counter->x = PIXELS(232);
+    counter->y = PIXELS(20);
     counter->firstRecord = 0;
     counter->blinkTimer = 0;
 

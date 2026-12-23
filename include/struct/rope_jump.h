@@ -166,12 +166,12 @@ enum BorderPlayStep
 #define BORDER_HIT_TIME 90
 
 /* From a turner's feet up to the hands */
-#define ROPE_HAND_HEIGHT 0x800
+#define ROPE_HAND_HEIGHT PIXELS(8)
 
 /* Where the view is: at the turners who talk, down at the rope, or up at the flag */
-#define BORDER_VIEW_X 0x800
-#define BORDER_VIEW_MENU 0x2000
-#define BORDER_VIEW_ROPE 0x3400
+#define BORDER_VIEW_X PIXELS(8)
+#define BORDER_VIEW_MENU PIXELS(32)
+#define BORDER_VIEW_ROPE PIXELS(52)
 #define BORDER_VIEW_FLAG 0
 
 /* The turners can also be asked for practice (DIALOG_YES, DIALOG_NO). */
