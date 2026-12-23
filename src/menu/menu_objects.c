@@ -103,20 +103,20 @@ struct PaletteTest
     struct PaletteFader *fader;
 };
 
-static inline void debug_menu_close(struct DebugMenu *obj)
+static inline void debug_menu_close(struct DebugMenu *menu)
 {
-    if (obj != 0)
+    if (menu != 0)
     {
-        obj->task.vtable = gDebugMenuClass;
-        if (obj->view != 0)
+        menu->task.vtable = gDebugMenuClass;
+        if (menu->view != 0)
         {
-            task_remove(obj->view, 3);
+            task_remove(menu->view, 3);
         }
-        if (obj->fader != 0)
+        if (menu->fader != 0)
         {
-            palette_fader_destroy(obj->fader, 3);
+            palette_fader_destroy(menu->fader, 3);
         }
-        task_remove(&obj->task, 3);
+        task_remove(&menu->task, 3);
     }
 }
 
@@ -127,7 +127,7 @@ static inline void debug_menu_close(struct DebugMenu *obj)
  * menu, and up/down move the cursor with wrap-around. palette_fade_start starts a palette fade (mode 4 =
  * fade out) on the fader in child24; palette_fade_state returns 0 once it has finished.
  */
-void debug_menu_step(struct DebugMenu *obj)
+void debug_menu_step(struct DebugMenu *menu)
 {
     u16 pressed;
     s8 choice;
@@ -135,26 +135,26 @@ void debug_menu_step(struct DebugMenu *obj)
     void *screen;
     s32 select;
 
-    switch (obj->state)
+    switch (menu->state)
     {
     case 0:
         pressed = gSys.keys[0].pressed;
         if ((pressed & A_BUTTON) != 0)
         {
-            choice = obj->cursor;
+            choice = menu->cursor;
             switch (choice)
             {
             case 0:
-                obj->state = 1;
-                palette_fade_start(obj->fader, PALETTE_FADE_OUT, 0, 0x10, 0x7FFF, 0xFFFF, NULL, NULL);
+                menu->state = 1;
+                palette_fade_start(menu->fader, PALETTE_FADE_OUT, 0, 0x10, 0x7FFF, 0xFFFF, NULL, NULL);
                 break;
             case 1:
-                debug_menu_close(obj);
+                debug_menu_close(menu);
                 screen = heap_new(0x54, 0, gHeapTagPaletteTest, 0);
                 palette_test_init(screen, 8, gHeapTagPaletteTest);
                 break;
             case 2:
-                debug_menu_close(obj);
+                debug_menu_close(menu);
                 screen = heap_new(0x164, 0, gHeapTagDebugFileSelect, 0);
                 file_select_create(screen, 8, gHeapTagDebugFileSelect, 0xFFFF);
                 break;
@@ -165,36 +165,36 @@ void debug_menu_step(struct DebugMenu *obj)
         select &= pressed;
         if (select != 0)
         {
-            debug_menu_close(obj);
+            debug_menu_close(menu);
             break;
         }
         if ((gSys.keys[0].fired & DPAD_UP) != 0)
         {
-            moved = obj->cursor - 1;
-            obj->cursor = moved;
+            moved = menu->cursor - 1;
+            menu->cursor = moved;
             if ((moved << 24) < 0)
             {
-                obj->cursor = DEBUG_MENU_ENTRIES - 1;
+                menu->cursor = DEBUG_MENU_ENTRIES - 1;
             }
         }
         if ((gSys.keys[0].fired & DPAD_DOWN) != 0)
         {
-            moved = obj->cursor + 1;
-            obj->cursor = moved;
+            moved = menu->cursor + 1;
+            menu->cursor = moved;
             if ((s8)moved > DEBUG_MENU_ENTRIES - 1)
             {
-                obj->cursor = 0;
+                menu->cursor = 0;
             }
         }
         break;
     case 1:
-        if ((u8)palette_fade_state(obj->fader) == 0)
+        if ((u8)palette_fade_state(menu->fader) == 0)
         {
-            obj->state = 2;
+            menu->state = 2;
         }
         break;
     case 2:
-        debug_menu_close(obj);
+        debug_menu_close(menu);
         menu_open(-1, 0);
         break;
     }
@@ -207,39 +207,39 @@ void debug_menu_view_draw(void)
 
 /* Releases a menu object: points its vtable at gDebugMenuClass, frees the child task at +0x20 and the
  * child at +0x24 if they exist, then removes the object's own task with the given kind. */
-void debug_menu_destroy(struct DebugMenu *obj, u32 kind)
+void debug_menu_destroy(struct DebugMenu *menu, u32 kind)
 {
-    obj->task.vtable = gDebugMenuClass;
-    if (obj->view != NULL)
+    menu->task.vtable = gDebugMenuClass;
+    if (menu->view != NULL)
     {
-        task_remove(obj->view, 3);
+        task_remove(menu->view, 3);
     }
-    if (obj->fader != NULL)
+    if (menu->fader != NULL)
     {
-        palette_fader_destroy(obj->fader, 3);
+        palette_fader_destroy(menu->fader, 3);
     }
-    task_remove(&obj->task, kind);
+    task_remove(&menu->task, kind);
 }
 
 /* Sets up a menu object as task `kind` with the menu vtable and cursor at 0, then creates its
    sprite child (task kind 8, vtable gDebugMenuViewClass, parent = obj) and its fade child (palette_fader_init). */
-struct DebugMenu *debug_menu_init(struct DebugMenu *obj, u8 kind, const u8 *tag)
+struct DebugMenu *debug_menu_init(struct DebugMenu *menu, u8 kind, const u8 *tag)
 {
     struct Task *view;
 
-    task_insert(&obj->task, kind, tag);
-    obj->task.vtable = gDebugMenuClass;
-    obj->cursor = 0;
-    obj->state = 0;
+    task_insert(&menu->task, kind, tag);
+    menu->task.vtable = gDebugMenuClass;
+    menu->cursor = 0;
+    menu->state = 0;
     view = heap_new(sizeof(struct Task), 0, gHeapTagDebugMenuView, 0);
     task_insert(view, 8, gHeapTagDebugMenuView);
     view->vtable = gDebugMenuViewClass;
-    obj->view = view;
-    obj->fader = palette_fader_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagDebugMenuFader, 0), 8,
-                                    gHeapTagDebugMenuFader, 1);
-    obj->view->parent = &obj->task;
+    menu->view = view;
+    menu->fader = palette_fader_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagDebugMenuFader, 0), 8,
+                                     gHeapTagDebugMenuFader, 1);
+    menu->view->parent = &menu->task;
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_OBJ_ON;
-    return obj;
+    return menu;
 }
 
 /* Inserts obj as task `kind` with the sprite class vtable (gDebugMenuViewClass) and returns it. Unlike
@@ -254,36 +254,36 @@ struct Task *debug_menu_view_init(struct Task *obj, u8 kind, const u8 *tag)
 /* Sets up a palette manager task: inserts it as task `kind`, allocates the palette backup (palettes) and a
    RAM copy of the routines at palette_blend_code (routines, entry points in blendRows, blend and blendSlot), and
    `entryCount` zeroed struct PaletteSlot slots; no fade is running afterwards. */
-struct PaletteFader *palette_fader_init(struct PaletteFader *obj, u8 kind, const u8 *tag, u8 entryCount)
+struct PaletteFader *palette_fader_init(struct PaletteFader *fader, u8 kind, const u8 *tag, u8 entryCount)
 {
     u32 entryWords;
     u16 zero;
     u16 *src = &zero;
 
-    task_insert(&obj->task, kind, tag);
-    obj->task.vtable = gPaletteFaderClass;
-    obj->palettes = heap_new_array(0x400, 0, gHeapTagFaderPalettes, 0);
-    obj->routines = heap_new_array(0x258, 0, gHeapTagFaderRoutines, 0);
-    CpuCopy32(palette_blend_code, obj->routines, 0x258); /* 0x96 words */
-    obj->blendRows = obj->routines;
-    obj->blend = obj->routines + 0x88;
-    obj->blendSlot = obj->routines + 0x13C;
-    obj->slotCount = entryCount;
-    obj->takenRows = 0;
+    task_insert(&fader->task, kind, tag);
+    fader->task.vtable = gPaletteFaderClass;
+    fader->palettes = heap_new_array(0x400, 0, gHeapTagFaderPalettes, 0);
+    fader->routines = heap_new_array(0x258, 0, gHeapTagFaderRoutines, 0);
+    CpuCopy32(palette_blend_code, fader->routines, 0x258); /* 0x96 words */
+    fader->blendRows = fader->routines;
+    fader->blend = fader->routines + 0x88;
+    fader->blendSlot = fader->routines + 0x13C;
+    fader->slotCount = entryCount;
+    fader->takenRows = 0;
     entryWords = entryCount * 7; /* sizeof(struct PaletteSlot) / 4 per entry */
-    obj->slots = heap_new_array(entryWords << 2, 0, gHeapTagFaderSlots, 0);
+    fader->slots = heap_new_array(entryWords << 2, 0, gHeapTagFaderSlots, 0);
     zero = 0;
-    cpu_set(src, obj->slots, CPU_SET_SRC_FIXED | (entryWords * 4 / 2 & 0x1FFFFF));
-    obj->fadeFlags = 0;
-    obj->fadeColour = 0;
-    obj->fadeFrames = 0;
-    obj->unk46 = 0;
-    obj->fadeStep = 0;
-    obj->fadeLevel = 0;
-    obj->fadeBgRows = 0;
-    obj->fadeObjRows = 0;
-    obj->savedFrames = 0;
-    return obj;
+    cpu_set(src, fader->slots, CPU_SET_SRC_FIXED | (entryWords * 4 / 2 & 0x1FFFFF));
+    fader->fadeFlags = 0;
+    fader->fadeColour = 0;
+    fader->fadeFrames = 0;
+    fader->unk46 = 0;
+    fader->fadeStep = 0;
+    fader->fadeLevel = 0;
+    fader->fadeBgRows = 0;
+    fader->fadeObjRows = 0;
+    fader->savedFrames = 0;
+    return fader;
 }
 
 struct PaletteAnimTables
@@ -296,9 +296,9 @@ extern const u8 gHeapTagPaletteAnim[];
 extern const u8 gHeapTagPaletteAnimAlt[];
 extern const u8 gHeapTagPaletteAnimAlt2[];
 
-u8 palette_anim_start(struct PaletteFader *obj, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5)
+u8 palette_anim_start(struct PaletteFader *fader, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5)
 {
-    struct PaletteSlot *walk = obj->slots;
+    struct PaletteSlot *walk = fader->slots;
     struct PaletteAnimTables tables = *((const struct PaletteAnimTables *)gPaletteAnimTables);
     u8 slot;
     s32 i;
@@ -308,7 +308,7 @@ u8 palette_anim_start(struct PaletteFader *obj, u8 mode, u16 key, u8 attr, u16 u
 
     if (mode == 0xFF)
     {
-        for (i = 0; i < obj->slotCount; i++, walk++)
+        for (i = 0; i < fader->slotCount; i++, walk++)
         {
             if (walk->kind.bits.state == 0)
             {
@@ -317,7 +317,7 @@ u8 palette_anim_start(struct PaletteFader *obj, u8 mode, u16 key, u8 attr, u16 u
             }
         }
 
-        if (i == obj->slotCount)
+        if (i == fader->slotCount)
         {
             return 0xFF;
         }
@@ -333,106 +333,106 @@ u8 palette_anim_start(struct PaletteFader *obj, u8 mode, u16 key, u8 attr, u16 u
         return 0xFF;
     }
     anims = tables.table[tbl];
-    obj->slots[slot].kind.bits.state = 1;
-    obj->slots[slot].kind.bits.mode = (anims[idx]->kind & 0x70) >> 4;
+    fader->slots[slot].kind.bits.state = 1;
+    fader->slots[slot].kind.bits.mode = (anims[idx]->kind & 0x70) >> 4;
     if (attr == 0xFF)
     {
-        obj->slots[slot].kind.bits.isObj = (anims[idx]->kind & 0x80) >> 7;
-        obj->slots[slot].rows.bits.row = anims[idx]->kind & 0xF;
+        fader->slots[slot].kind.bits.isObj = (anims[idx]->kind & 0x80) >> 7;
+        fader->slots[slot].rows.bits.row = anims[idx]->kind & 0xF;
     }
     else
     {
-        obj->slots[slot].kind.bits.isObj = (attr & 0x10) >> 4;
-        obj->slots[slot].rows.bits.row = attr & 0xF;
+        fader->slots[slot].kind.bits.isObj = (attr & 0x10) >> 4;
+        fader->slots[slot].rows.bits.row = attr & 0xF;
     }
-    obj->slots[slot].rows.bits.first = (anims[idx]->range & 0xF0) >> 4;
-    obj->slots[slot].altRow.bits.last = anims[idx]->range & 0xF;
-    obj->slots[slot].frames = anims[idx]->frames;
-    obj->slots[slot].extra.bits.a = (anims[idx]->extra & 0xF0) >> 4;
-    obj->slots[slot].extra.bits.b = anims[idx]->extra & 0xF;
+    fader->slots[slot].rows.bits.first = (anims[idx]->range & 0xF0) >> 4;
+    fader->slots[slot].altRow.bits.last = anims[idx]->range & 0xF;
+    fader->slots[slot].frames = anims[idx]->frames;
+    fader->slots[slot].extra.bits.a = (anims[idx]->extra & 0xF0) >> 4;
+    fader->slots[slot].extra.bits.b = anims[idx]->extra & 0xF;
     if (anims[idx]->extra != 0)
     {
-        obj->slots[slot].extraFrames = anims[idx]->extraFrames;
+        fader->slots[slot].extraFrames = anims[idx]->extraFrames;
     }
-    obj->slots[slot].timer = 0;
-    obj->slots[slot].extraTimer = 0;
-    obj->slots[slot].direction = 1;
-    obj->slots[slot].phase.bits.step = 0;
-    obj->slots[slot].phase.bits.extraStep = 0;
+    fader->slots[slot].timer = 0;
+    fader->slots[slot].extraTimer = 0;
+    fader->slots[slot].direction = 1;
+    fader->slots[slot].phase.bits.step = 0;
+    fader->slots[slot].phase.bits.extraStep = 0;
     {
-        struct PaletteSlot *e = (struct PaletteSlot *)(slot * sizeof(struct PaletteSlot) + (u32)obj->slots);
+        struct PaletteSlot *e = (struct PaletteSlot *)(slot * sizeof(struct PaletteSlot) + (u32)fader->slots);
 
         e->colours = heap_new_array(0x20, 0, gHeapTagPaletteAnim, 0);
     }
-    obj->colourIndex = (obj->slots[slot].kind.bits.isObj << 8) + (obj->slots[slot].rows.bits.row << 4);
-    CpuCopy32(BG_PALETTE(0) + obj->colourIndex, obj->palettes + obj->colourIndex, 0x20);
-    CpuCopy32(BG_PALETTE(0) + obj->colourIndex, obj->slots[slot].colours, 0x20);
-    if (obj->slots[slot].kind.bits.mode & 6)
+    fader->colourIndex = (fader->slots[slot].kind.bits.isObj << 8) + (fader->slots[slot].rows.bits.row << 4);
+    CpuCopy32(BG_PALETTE(0) + fader->colourIndex, fader->palettes + fader->colourIndex, 0x20);
+    CpuCopy32(BG_PALETTE(0) + fader->colourIndex, fader->slots[slot].colours, 0x20);
+    if (fader->slots[slot].kind.bits.mode & 6)
     {
         {
-            struct PaletteSlot *e = &obj->slots[slot];
+            struct PaletteSlot *e = &fader->slots[slot];
 
             e->altColours = heap_new_array(0x20, 0, gHeapTagPaletteAnimAlt, 0);
         }
-        if (obj->slots[slot].altRow.bits.last == obj->slots[slot].rows.bits.row ||
-            obj->slots[slot].kind.bits.isObj)
+        if (fader->slots[slot].altRow.bits.last == fader->slots[slot].rows.bits.row ||
+            fader->slots[slot].kind.bits.isObj)
         {
             if (gSys.gbPlayer == 0)
             {
-                CpuCopy32(anims[idx]->altColours[0], obj->slots[slot].altColours, 0x20);
+                CpuCopy32(anims[idx]->altColours[0], fader->slots[slot].altColours, 0x20);
             }
             else
             {
-                CpuCopy32(anims[idx]->altColours[1], obj->slots[slot].altColours, 0x20);
+                CpuCopy32(anims[idx]->altColours[1], fader->slots[slot].altColours, 0x20);
             }
-            if (obj->slots[slot].rows.bits.first == obj->slots[slot].altRow.bits.last)
+            if (fader->slots[slot].rows.bits.first == fader->slots[slot].altRow.bits.last)
             {
                 {
-                    struct PaletteSlot *e = &obj->slots[slot];
+                    struct PaletteSlot *e = &fader->slots[slot];
 
                     e->altColours2 = heap_new_array(0x20, 0, gHeapTagPaletteAnimAlt2, 0);
                 }
                 if (gSys.gbPlayer == 0)
                 {
-                    CpuCopy32(anims[idx]->altColours2[0], obj->slots[slot].altColours2, 0x20);
+                    CpuCopy32(anims[idx]->altColours2[0], fader->slots[slot].altColours2, 0x20);
                 }
                 else
                 {
-                    CpuCopy32(anims[idx]->altColours2[1], obj->slots[slot].altColours2, 0x20);
+                    CpuCopy32(anims[idx]->altColours2[1], fader->slots[slot].altColours2, 0x20);
                 }
             }
             else
             {
-                obj->slots[slot].altColours2 = NULL;
+                fader->slots[slot].altColours2 = NULL;
             }
         }
         else
         {
-            obj->colourIndex =
-                (obj->slots[slot].kind.bits.isObj << 8) + (obj->slots[slot].altRow.bits.last << 4);
-            CpuCopy32(BG_PALETTE(0) + obj->colourIndex, obj->slots[slot].altColours, 0x20);
-            if (obj->slots[slot].rows.bits.first != 0xF &&
-                obj->slots[slot].rows.bits.first != obj->slots[slot].rows.bits.row)
+            fader->colourIndex =
+                (fader->slots[slot].kind.bits.isObj << 8) + (fader->slots[slot].altRow.bits.last << 4);
+            CpuCopy32(BG_PALETTE(0) + fader->colourIndex, fader->slots[slot].altColours, 0x20);
+            if (fader->slots[slot].rows.bits.first != 0xF &&
+                fader->slots[slot].rows.bits.first != fader->slots[slot].rows.bits.row)
             {
                 {
-                    struct PaletteSlot *e = &obj->slots[slot];
+                    struct PaletteSlot *e = &fader->slots[slot];
 
                     e->altColours2 = heap_new_array(0x20, 0, gHeapTagPaletteAnimAlt2, 0);
                 }
-                obj->colourIndex =
-                    (obj->slots[slot].kind.bits.isObj << 8) + (obj->slots[slot].rows.bits.first << 4);
-                CpuCopy32(BG_PALETTE(0) + obj->colourIndex, obj->slots[slot].altColours2, 0x20);
+                fader->colourIndex =
+                    (fader->slots[slot].kind.bits.isObj << 8) + (fader->slots[slot].rows.bits.first << 4);
+                CpuCopy32(BG_PALETTE(0) + fader->colourIndex, fader->slots[slot].altColours2, 0x20);
             }
             else
             {
-                obj->slots[slot].altColours2 = NULL;
+                fader->slots[slot].altColours2 = NULL;
             }
         }
     }
-    obj->takenRows |= (1 << obj->slots[slot].rows.bits.row) << (obj->slots[slot].kind.bits.isObj << 4);
-    if (obj->slots[slot].kind.bits.mode == PAL_SLOT_CYCLE && obj->slots[slot].extraFrames != 0)
+    fader->takenRows |= (1 << fader->slots[slot].rows.bits.row) << (fader->slots[slot].kind.bits.isObj << 4);
+    if (fader->slots[slot].kind.bits.mode == PAL_SLOT_CYCLE && fader->slots[slot].extraFrames != 0)
     {
-        obj->slots[slot].extraTimer = 0xFFFF;
+        fader->slots[slot].extraTimer = 0xFFFF;
     }
     return slot;
 }
@@ -441,59 +441,59 @@ u8 palette_anim_start(struct PaletteFader *obj, u8 mode, u16 key, u8 attr, u16 u
  * row in takenRows, optionally copies the row's saved colours back into the palette buffer and
  * marks the row dirty (gSys.objPalDirty, bgPalDirty), frees its palette copies and clears
  * the slot. Returns 0 if the slot was already empty, 1 otherwise. */
-u32 palette_anim_stop(struct PaletteFader *obj, u8 slotIndex, u8 restorePalette)
+u32 palette_anim_stop(struct PaletteFader *fader, u8 slotIndex, u8 restorePalette)
 {
-    if (obj->slots[slotIndex].frames == 0)
+    if (fader->slots[slotIndex].frames == 0)
     {
         return 0;
     }
-    obj->takenRows ^= (1 << obj->slots[slotIndex].rows.bits.row)
-                      << (obj->slots[slotIndex].kind.bits.isObj << 4);
+    fader->takenRows ^= (1 << fader->slots[slotIndex].rows.bits.row)
+                        << (fader->slots[slotIndex].kind.bits.isObj << 4);
     /* first colour of the palette row: BG rows 0-15, OBJ rows 16-31 */
-    obj->colourIndex =
-        (obj->slots[slotIndex].kind.bits.isObj << 8) + (obj->slots[slotIndex].rows.bits.row << 4);
+    fader->colourIndex =
+        (fader->slots[slotIndex].kind.bits.isObj << 8) + (fader->slots[slotIndex].rows.bits.row << 4);
     if (restorePalette != 0)
     {
-        CpuCopy32(obj->slots[slotIndex].colours, BG_PALETTE(0) + obj->colourIndex, 0x20);
-        if (obj->slots[slotIndex].kind.bits.isObj)
+        CpuCopy32(fader->slots[slotIndex].colours, BG_PALETTE(0) + fader->colourIndex, 0x20);
+        if (fader->slots[slotIndex].kind.bits.isObj)
         {
-            gSys.objPalDirty |= 1 << obj->slots[slotIndex].rows.bits.row;
+            gSys.objPalDirty |= 1 << fader->slots[slotIndex].rows.bits.row;
         }
         else
         {
-            gSys.bgPalDirty |= 1 << obj->slots[slotIndex].rows.bits.row;
+            gSys.bgPalDirty |= 1 << fader->slots[slotIndex].rows.bits.row;
         }
     }
-    if (obj->slots[slotIndex].kind.bits.mode & 6)
+    if (fader->slots[slotIndex].kind.bits.mode & 6)
     {
-        if (obj->slots[slotIndex].altColours2 != NULL)
+        if (fader->slots[slotIndex].altColours2 != NULL)
         {
-            heap_delete_array(obj->slots[slotIndex].altColours2);
+            heap_delete_array(fader->slots[slotIndex].altColours2);
         }
-        if (obj->slots[slotIndex].altColours != NULL)
+        if (fader->slots[slotIndex].altColours != NULL)
         {
-            heap_delete_array(obj->slots[slotIndex].altColours);
+            heap_delete_array(fader->slots[slotIndex].altColours);
         }
     }
-    if (obj->slots[slotIndex].colours != NULL)
+    if (fader->slots[slotIndex].colours != NULL)
     {
-        heap_delete_array(obj->slots[slotIndex].colours);
+        heap_delete_array(fader->slots[slotIndex].colours);
     }
-    obj->slots[slotIndex].kind.bits.state = 0;
-    obj->slots[slotIndex].kind.bits.isObj = 0;
-    obj->slots[slotIndex].kind.bits.mode = 0;
-    obj->slots[slotIndex].rows.bits.row = 0;
-    obj->slots[slotIndex].rows.bits.first = 0;
-    obj->slots[slotIndex].altRow.bits.last = 0;
-    obj->slots[slotIndex].frames = 0;
-    obj->slots[slotIndex].extra.bits.a = 0;
-    obj->slots[slotIndex].extra.bits.b = 0;
-    obj->slots[slotIndex].extraFrames = 0;
-    obj->slots[slotIndex].timer = 0;
-    obj->slots[slotIndex].extraTimer = 0;
-    obj->slots[slotIndex].direction = 0;
-    obj->slots[slotIndex].phase.bits.step = 0;
-    obj->slots[slotIndex].phase.bits.extraStep = 0;
+    fader->slots[slotIndex].kind.bits.state = 0;
+    fader->slots[slotIndex].kind.bits.isObj = 0;
+    fader->slots[slotIndex].kind.bits.mode = 0;
+    fader->slots[slotIndex].rows.bits.row = 0;
+    fader->slots[slotIndex].rows.bits.first = 0;
+    fader->slots[slotIndex].altRow.bits.last = 0;
+    fader->slots[slotIndex].frames = 0;
+    fader->slots[slotIndex].extra.bits.a = 0;
+    fader->slots[slotIndex].extra.bits.b = 0;
+    fader->slots[slotIndex].extraFrames = 0;
+    fader->slots[slotIndex].timer = 0;
+    fader->slots[slotIndex].extraTimer = 0;
+    fader->slots[slotIndex].direction = 0;
+    fader->slots[slotIndex].phase.bits.step = 0;
+    fader->slots[slotIndex].phase.bits.extraStep = 0;
     return 1;
 }
 
@@ -501,7 +501,7 @@ u32 palette_anim_stop(struct PaletteFader *obj, u8 slotIndex, u8 restorePalette)
  * objRows (plus 0xA0 colours from extraSrc to extraDst, when both are set) blend towards `colour`
  * over `frames` frames (flags & PALETTE_FADE_OUT), or start as `colour` and blend back. Both
  * palette shadows are saved in palettes first. */
-void palette_fade_start(struct PaletteFader *obj, u8 mode, u16 colour, u16 frames, u32 bgRows, u32 objRows,
+void palette_fade_start(struct PaletteFader *fader, u8 mode, u16 colour, u16 frames, u32 bgRows, u32 objRows,
                         u16 *extraSrc, u16 *extraDst)
 {
     u16 bgMask;
@@ -513,39 +513,39 @@ void palette_fade_start(struct PaletteFader *obj, u8 mode, u16 colour, u16 frame
     length = framesHi >> 16;
     bgMask = bgRows;
     objMask = objRows;
-    if (obj->fadeFrames != 0)
+    if (fader->fadeFrames != 0)
         return;
-    obj->fadeFlags = mode;
+    fader->fadeFlags = mode;
     if (objMask == 0)
-        obj->fadeFlags = mode | PALETTE_FADE_NO_OBJ;
+        fader->fadeFlags = mode | PALETTE_FADE_NO_OBJ;
     if (bgMask == 0)
-        obj->fadeFlags |= PALETTE_FADE_NO_BG;
-    obj->savedFrames = 0;
-    obj->fadeColour = colour;
-    obj->fadeFrames = length;
-    obj->unk46 = framesHi >> 20;
-    if ((obj->fadeFlags & PALETTE_FADE_OUT) != 0)
+        fader->fadeFlags |= PALETTE_FADE_NO_BG;
+    fader->savedFrames = 0;
+    fader->fadeColour = colour;
+    fader->fadeFrames = length;
+    fader->unk46 = framesHi >> 20;
+    if ((fader->fadeFlags & PALETTE_FADE_OUT) != 0)
     {
-        obj->fadeStep = 1;
-        obj->fadeLevel = 0;
+        fader->fadeStep = 1;
+        fader->fadeLevel = 0;
     }
     else
     {
-        obj->fadeStep = -1;
-        obj->fadeLevel = length;
+        fader->fadeStep = -1;
+        fader->fadeLevel = length;
     }
-    obj->fadeBgRows = bgMask;
-    obj->fadeObjRows = objMask;
-    obj->extraSrc = extraSrc;
-    obj->extraDst = extraDst;
-    CpuCopy32(BG_PALETTE(0), obj->palettes, 0x400);
-    if ((obj->fadeFlags & PALETTE_FADE_OUT) != 0)
+    fader->fadeBgRows = bgMask;
+    fader->fadeObjRows = objMask;
+    fader->extraSrc = extraSrc;
+    fader->extraDst = extraDst;
+    CpuCopy32(BG_PALETTE(0), fader->palettes, 0x400);
+    if ((fader->fadeFlags & PALETTE_FADE_OUT) != 0)
         return;
     /* fading back in: fill the rows with the fade colour now, and mark them for upload */
-    palette_fader_blend_rows(obj, NULL, BG_PALETTE(0), 0, obj->fadeBgRows, colour, 1);
-    palette_fader_blend_rows(obj, NULL, OBJ_PALETTE(0), 0, obj->fadeObjRows, colour, 1);
-    gSys.bgPalDirty |= obj->fadeBgRows;
-    gSys.objPalDirty |= obj->fadeObjRows;
+    palette_fader_blend_rows(fader, NULL, BG_PALETTE(0), 0, fader->fadeBgRows, colour, 1);
+    palette_fader_blend_rows(fader, NULL, OBJ_PALETTE(0), 0, fader->fadeObjRows, colour, 1);
+    gSys.bgPalDirty |= fader->fadeBgRows;
+    gSys.objPalDirty |= fader->fadeObjRows;
 }
 
 /* Looks up a graphic key (bits 12-15: bank + 1, bits 0-11: id) in the lookup table of its bank and
@@ -625,14 +625,14 @@ u16 palette_anim_find(u32 unused, u16 key)
 }
 
 /* Frees the palettes of the slots and the buffers of the table, and takes it off task list `taskKind`. */
-static inline void fader_free(struct PaletteFader *obj, u32 taskKind)
+static inline void fader_free(struct PaletteFader *fader, u32 taskKind)
 {
     struct PaletteSlot *entry;
     s32 i;
 
-    obj->task.vtable = gPaletteFaderClass;
-    entry = obj->slots;
-    for (i = 0; i < obj->slotCount; i++, entry++)
+    fader->task.vtable = gPaletteFaderClass;
+    entry = fader->slots;
+    for (i = 0; i < fader->slotCount; i++, entry++)
     {
         if (entry->kind.bits.state != 0)
         {
@@ -645,16 +645,16 @@ static inline void fader_free(struct PaletteFader *obj, u32 taskKind)
             heap_delete(entry->colours);
         }
     }
-    if (obj->slots != NULL)
-        heap_delete_array(obj->slots);
-    if (obj->routines != NULL)
-        heap_delete_array(obj->routines);
-    if (obj->palettes != NULL)
-        heap_delete_array(obj->palettes);
-    task_remove(&obj->task, taskKind);
+    if (fader->slots != NULL)
+        heap_delete_array(fader->slots);
+    if (fader->routines != NULL)
+        heap_delete_array(fader->routines);
+    if (fader->palettes != NULL)
+        heap_delete_array(fader->palettes);
+    task_remove(&fader->task, taskKind);
 }
 
-void palette_fader_step(struct PaletteFader *obj)
+void palette_fader_step(struct PaletteFader *fader)
 {
     struct PaletteSlot *e;
     s32 i;
@@ -662,16 +662,16 @@ void palette_fader_step(struct PaletteFader *obj)
     u16 colors[2];
 
     release = 0;
-    e = obj->slots;
-    if (obj->fadeFrames == 0 && obj->takenRows == 0)
+    e = fader->slots;
+    if (fader->fadeFrames == 0 && fader->takenRows == 0)
         return;
-    for (i = 0; i < obj->slotCount; i++, e++)
+    for (i = 0; i < fader->slotCount; i++, e++)
     {
         if (e->direction == 0)
             continue;
         if (e->kind.bits.state != 1)
             continue;
-        obj->colourIndex = (e->kind.bits.isObj << 8) + (e->rows.bits.row << 4);
+        fader->colourIndex = (e->kind.bits.isObj << 8) + (e->rows.bits.row << 4);
         switch (e->kind.bits.mode)
         {
         case PAL_SLOT_CYCLE:
@@ -691,13 +691,13 @@ void palette_fader_step(struct PaletteFader *obj)
             rem = MOD(e->timer, colors[0]);
             if (rem != 0)
                 break;
-            obj->blendSlot(obj->palettes + obj->colourIndex, e->colours, e->rows.bits.first,
-                           e->altRow.bits.last, 0x10, e->extraTimer);
+            fader->blendSlot(fader->palettes + fader->colourIndex, e->colours, e->rows.bits.first,
+                             e->altRow.bits.last, 0x10, e->extraTimer);
             e->extraTimer++;
             if (e->altRow.bits.last < e->extraTimer)
                 e->extraTimer = e->rows.bits.first;
             e->timer = rem;
-            CpuCopy32(obj->palettes + obj->colourIndex, BG_PALETTE(0) + obj->colourIndex, 0x20);
+            CpuCopy32(fader->palettes + fader->colourIndex, BG_PALETTE(0) + fader->colourIndex, 0x20);
             if (e->kind.bits.isObj)
                 gSys.objPalDirty |= 1 << e->rows.bits.row;
             else
@@ -717,15 +717,15 @@ void palette_fader_step(struct PaletteFader *obj)
                 colors[0] = e->frames;
             if (MOD(e->timer, colors[0]) != 0)
                 break;
-            obj->blendSlot(obj->palettes + obj->colourIndex, e->colours, e->rows.bits.first,
-                           e->altRow.bits.last, 0x10, e->extraTimer);
+            fader->blendSlot(fader->palettes + fader->colourIndex, e->colours, e->rows.bits.first,
+                             e->altRow.bits.last, 0x10, e->extraTimer);
             if (e->direction == -1 && e->extraTimer == 0)
                 e->direction = 1;
             else if (e->direction == 1 && e->extraTimer == e->altRow.bits.last - e->rows.bits.first)
                 e->direction = -1;
             e->extraTimer += e->direction;
             e->timer = 0;
-            CpuCopy32(obj->palettes + obj->colourIndex, BG_PALETTE(0) + obj->colourIndex, 0x20);
+            CpuCopy32(fader->palettes + fader->colourIndex, BG_PALETTE(0) + fader->colourIndex, 0x20);
             if (e->kind.bits.isObj)
                 gSys.objPalDirty |= 1 << e->rows.bits.row;
             else
@@ -738,35 +738,35 @@ void palette_fader_step(struct PaletteFader *obj)
                 if (e->extraFrames != 0)
                 {
                     if (e->extra.bits.a != 0)
-                        colors[0] = (obj->palettes + obj->colourIndex)[e->extra.bits.a];
+                        colors[0] = (fader->palettes + fader->colourIndex)[e->extra.bits.a];
                     if (e->extra.bits.b != 0)
-                        colors[1] = (obj->palettes + obj->colourIndex)[e->extra.bits.b];
+                        colors[1] = (fader->palettes + fader->colourIndex)[e->extra.bits.b];
                 }
                 switch (DIV(e->timer, e->frames))
                 {
                 case 1:
-                    CpuCopy32(e->altColours, obj->palettes + obj->colourIndex, 0x20);
+                    CpuCopy32(e->altColours, fader->palettes + fader->colourIndex, 0x20);
                     break;
                 case 2:
                     if (e->altColours2 == NULL)
-                        CpuCopy32(e->colours, obj->palettes + obj->colourIndex, 0x20);
+                        CpuCopy32(e->colours, fader->palettes + fader->colourIndex, 0x20);
                     else
-                        CpuCopy32(e->altColours2, obj->palettes + obj->colourIndex, 0x20);
+                        CpuCopy32(e->altColours2, fader->palettes + fader->colourIndex, 0x20);
                     break;
                 case 0:
                 case 3:
-                    CpuCopy32(e->colours, obj->palettes + obj->colourIndex, 0x20);
+                    CpuCopy32(e->colours, fader->palettes + fader->colourIndex, 0x20);
                     e->timer = 0;
                     break;
                 }
                 if (e->extraFrames != 0)
                 {
                     if (e->extra.bits.a != 0)
-                        (obj->palettes + obj->colourIndex)[e->extra.bits.a] = colors[0];
+                        (fader->palettes + fader->colourIndex)[e->extra.bits.a] = colors[0];
                     if (e->extra.bits.b != 0)
-                        (obj->palettes + obj->colourIndex)[e->extra.bits.b] = colors[1];
+                        (fader->palettes + fader->colourIndex)[e->extra.bits.b] = colors[1];
                 }
-                CpuCopy32(obj->palettes + obj->colourIndex, BG_PALETTE(0) + obj->colourIndex, 0x20);
+                CpuCopy32(fader->palettes + fader->colourIndex, BG_PALETTE(0) + fader->colourIndex, 0x20);
                 if (e->kind.bits.isObj)
                     gSys.objPalDirty |= 1 << e->rows.bits.row;
                 else
@@ -809,41 +809,43 @@ void palette_fader_step(struct PaletteFader *obj)
             {
             case 1:
                 if (e->extra.bits.a != 0)
-                    (obj->palettes + obj->colourIndex)[e->extra.bits.a] = e->altColours[e->extra.bits.a];
+                    (fader->palettes + fader->colourIndex)[e->extra.bits.a] = e->altColours[e->extra.bits.a];
                 if (e->extra.bits.b != 0)
-                    (obj->palettes + obj->colourIndex)[e->extra.bits.b] = e->altColours[e->extra.bits.b];
+                    (fader->palettes + fader->colourIndex)[e->extra.bits.b] = e->altColours[e->extra.bits.b];
                 break;
             case 2:
                 if (e->altColours2 == NULL)
                 {
                     if (e->extra.bits.a != 0)
-                        (obj->palettes + obj->colourIndex)[e->extra.bits.a] = e->colours[e->extra.bits.a];
+                        (fader->palettes + fader->colourIndex)[e->extra.bits.a] = e->colours[e->extra.bits.a];
                     if (e->extra.bits.b != 0)
-                        (obj->palettes + obj->colourIndex)[e->extra.bits.b] = e->colours[e->extra.bits.b];
+                        (fader->palettes + fader->colourIndex)[e->extra.bits.b] = e->colours[e->extra.bits.b];
                 }
                 else
                 {
                     if (e->extra.bits.a != 0)
-                        (obj->palettes + obj->colourIndex)[e->extra.bits.a] = e->altColours2[e->extra.bits.a];
+                        (fader->palettes + fader->colourIndex)[e->extra.bits.a] =
+                            e->altColours2[e->extra.bits.a];
                     if (e->extra.bits.b != 0)
-                        (obj->palettes + obj->colourIndex)[e->extra.bits.b] = e->altColours2[e->extra.bits.b];
+                        (fader->palettes + fader->colourIndex)[e->extra.bits.b] =
+                            e->altColours2[e->extra.bits.b];
                 }
                 break;
             case 0:
             case 3:
                 if (e->extra.bits.a != 0)
-                    (obj->palettes + obj->colourIndex)[e->extra.bits.a] = e->colours[e->extra.bits.a];
+                    (fader->palettes + fader->colourIndex)[e->extra.bits.a] = e->colours[e->extra.bits.a];
                 if (e->extra.bits.a != 0)
-                    (obj->palettes + obj->colourIndex)[e->extra.bits.b] = e->colours[e->extra.bits.b];
+                    (fader->palettes + fader->colourIndex)[e->extra.bits.b] = e->colours[e->extra.bits.b];
                 e->extraTimer = 0;
                 break;
             }
             if (e->extra.bits.a != 0)
-                (BG_PALETTE(0) + obj->colourIndex)[e->extra.bits.a] =
-                    (obj->palettes + obj->colourIndex)[e->extra.bits.a];
+                (BG_PALETTE(0) + fader->colourIndex)[e->extra.bits.a] =
+                    (fader->palettes + fader->colourIndex)[e->extra.bits.a];
             if (e->extra.bits.b != 0)
-                (BG_PALETTE(0) + obj->colourIndex)[e->extra.bits.b] =
-                    (obj->palettes + obj->colourIndex)[e->extra.bits.b];
+                (BG_PALETTE(0) + fader->colourIndex)[e->extra.bits.b] =
+                    (fader->palettes + fader->colourIndex)[e->extra.bits.b];
             if (e->kind.bits.isObj)
                 gSys.objPalDirty |= 1 << e->rows.bits.row;
             else
@@ -880,37 +882,37 @@ void palette_fader_step(struct PaletteFader *obj)
                 if (e->extraFrames != 0)
                 {
                     if (e->extra.bits.a != 0)
-                        colors[0] = (obj->palettes + obj->colourIndex)[e->extra.bits.a];
+                        colors[0] = (fader->palettes + fader->colourIndex)[e->extra.bits.a];
                     if (e->extra.bits.b != 0)
-                        colors[1] = (obj->palettes + obj->colourIndex)[e->extra.bits.b];
+                        colors[1] = (fader->palettes + fader->colourIndex)[e->extra.bits.b];
                 }
                 switch (e->phase.bits.step)
                 {
                 case 0:
-                    obj->blendRows(obj->palettes + obj->colourIndex, e->colours, e->altColours, 0x10,
-                                   DIV(e->timer << 5, e->frames));
+                    fader->blendRows(fader->palettes + fader->colourIndex, e->colours, e->altColours, 0x10,
+                                     DIV(e->timer << 5, e->frames));
                     break;
                 case 1:
-                    obj->blendRows(obj->palettes + obj->colourIndex, e->altColours, e->altColours2, 0x10,
-                                   DIV(e->timer << 5, e->frames));
+                    fader->blendRows(fader->palettes + fader->colourIndex, e->altColours, e->altColours2,
+                                     0x10, DIV(e->timer << 5, e->frames));
                     break;
                 case 2:
-                    obj->blendRows(obj->palettes + obj->colourIndex, e->altColours2, e->colours, 0x10,
-                                   DIV(e->timer << 5, e->frames));
+                    fader->blendRows(fader->palettes + fader->colourIndex, e->altColours2, e->colours, 0x10,
+                                     DIV(e->timer << 5, e->frames));
                     break;
                 case 3:
-                    obj->blendRows(obj->palettes + obj->colourIndex, e->altColours, e->colours, 0x10,
-                                   DIV(e->timer << 5, e->frames));
+                    fader->blendRows(fader->palettes + fader->colourIndex, e->altColours, e->colours, 0x10,
+                                     DIV(e->timer << 5, e->frames));
                     break;
                 }
                 if (e->extraFrames != 0)
                 {
                     if (e->extra.bits.a != 0)
-                        (obj->palettes + obj->colourIndex)[e->extra.bits.a] = colors[0];
+                        (fader->palettes + fader->colourIndex)[e->extra.bits.a] = colors[0];
                     if (e->extra.bits.b != 0)
-                        (obj->palettes + obj->colourIndex)[e->extra.bits.b] = colors[1];
+                        (fader->palettes + fader->colourIndex)[e->extra.bits.b] = colors[1];
                 }
-                CpuCopy32(obj->palettes + obj->colourIndex, BG_PALETTE(0) + obj->colourIndex, 0x20);
+                CpuCopy32(fader->palettes + fader->colourIndex, BG_PALETTE(0) + fader->colourIndex, 0x20);
                 if (e->kind.bits.isObj)
                     gSys.objPalDirty |= 1 << e->rows.bits.row;
                 else
@@ -946,51 +948,51 @@ void palette_fader_step(struct PaletteFader *obj)
                 {
                 case 0:
                     if (e->extra.bits.a != 0)
-                        obj->blendRows(obj->palettes + obj->colourIndex + e->extra.bits.a,
-                                       e->colours + e->extra.bits.a, e->altColours + e->extra.bits.a, 1,
-                                       DIV(e->extraTimer << 5, e->extraFrames));
+                        fader->blendRows(fader->palettes + fader->colourIndex + e->extra.bits.a,
+                                         e->colours + e->extra.bits.a, e->altColours + e->extra.bits.a, 1,
+                                         DIV(e->extraTimer << 5, e->extraFrames));
                     if (e->extra.bits.b != 0)
-                        obj->blendRows(obj->palettes + obj->colourIndex + e->extra.bits.b,
-                                       e->colours + e->extra.bits.b, e->altColours + e->extra.bits.b, 1,
-                                       DIV(e->extraTimer << 5, e->extraFrames));
+                        fader->blendRows(fader->palettes + fader->colourIndex + e->extra.bits.b,
+                                         e->colours + e->extra.bits.b, e->altColours + e->extra.bits.b, 1,
+                                         DIV(e->extraTimer << 5, e->extraFrames));
                     break;
                 case 1:
                     if (e->extra.bits.a != 0)
-                        obj->blendRows(obj->palettes + obj->colourIndex + e->extra.bits.a,
-                                       e->altColours + e->extra.bits.a, e->altColours2 + e->extra.bits.a, 1,
-                                       DIV(e->extraTimer << 5, e->extraFrames));
+                        fader->blendRows(fader->palettes + fader->colourIndex + e->extra.bits.a,
+                                         e->altColours + e->extra.bits.a, e->altColours2 + e->extra.bits.a, 1,
+                                         DIV(e->extraTimer << 5, e->extraFrames));
                     if (e->extra.bits.b != 0)
-                        obj->blendRows(obj->palettes + obj->colourIndex + e->extra.bits.b,
-                                       e->altColours + e->extra.bits.b, e->altColours2 + e->extra.bits.b, 1,
-                                       DIV(e->extraTimer << 5, e->extraFrames));
+                        fader->blendRows(fader->palettes + fader->colourIndex + e->extra.bits.b,
+                                         e->altColours + e->extra.bits.b, e->altColours2 + e->extra.bits.b, 1,
+                                         DIV(e->extraTimer << 5, e->extraFrames));
                     break;
                 case 2:
                     if (e->extra.bits.a != 0)
-                        obj->blendRows(obj->palettes + obj->colourIndex + e->extra.bits.a,
-                                       e->altColours2 + e->extra.bits.a, e->colours + e->extra.bits.a, 1,
-                                       DIV(e->extraTimer << 5, e->extraFrames));
+                        fader->blendRows(fader->palettes + fader->colourIndex + e->extra.bits.a,
+                                         e->altColours2 + e->extra.bits.a, e->colours + e->extra.bits.a, 1,
+                                         DIV(e->extraTimer << 5, e->extraFrames));
                     if (e->extra.bits.b != 0)
-                        obj->blendRows(obj->palettes + obj->colourIndex + e->extra.bits.b,
-                                       e->altColours2 + e->extra.bits.b, e->colours + e->extra.bits.b, 1,
-                                       DIV(e->extraTimer << 5, e->extraFrames));
+                        fader->blendRows(fader->palettes + fader->colourIndex + e->extra.bits.b,
+                                         e->altColours2 + e->extra.bits.b, e->colours + e->extra.bits.b, 1,
+                                         DIV(e->extraTimer << 5, e->extraFrames));
                     break;
                 case 3:
                     if (e->extra.bits.a != 0)
-                        obj->blendRows(obj->palettes + obj->colourIndex + e->extra.bits.a,
-                                       e->altColours + e->extra.bits.a, e->colours + e->extra.bits.a, 1,
-                                       DIV(e->extraTimer << 5, e->extraFrames));
+                        fader->blendRows(fader->palettes + fader->colourIndex + e->extra.bits.a,
+                                         e->altColours + e->extra.bits.a, e->colours + e->extra.bits.a, 1,
+                                         DIV(e->extraTimer << 5, e->extraFrames));
                     if (e->extra.bits.b != 0)
-                        obj->blendRows(obj->palettes + obj->colourIndex + e->extra.bits.b,
-                                       e->altColours + e->extra.bits.b, e->colours + e->extra.bits.b, 1,
-                                       DIV(e->extraTimer << 5, e->extraFrames));
+                        fader->blendRows(fader->palettes + fader->colourIndex + e->extra.bits.b,
+                                         e->altColours + e->extra.bits.b, e->colours + e->extra.bits.b, 1,
+                                         DIV(e->extraTimer << 5, e->extraFrames));
                     break;
                 }
                 if (e->extra.bits.a != 0)
-                    (BG_PALETTE(0) + obj->colourIndex)[e->extra.bits.a] =
-                        (obj->palettes + obj->colourIndex)[e->extra.bits.a];
+                    (BG_PALETTE(0) + fader->colourIndex)[e->extra.bits.a] =
+                        (fader->palettes + fader->colourIndex)[e->extra.bits.a];
                 if (e->extra.bits.b != 0)
-                    (BG_PALETTE(0) + obj->colourIndex)[e->extra.bits.b] =
-                        (obj->palettes + obj->colourIndex)[e->extra.bits.b];
+                    (BG_PALETTE(0) + fader->colourIndex)[e->extra.bits.b] =
+                        (fader->palettes + fader->colourIndex)[e->extra.bits.b];
                 if (e->kind.bits.isObj)
                     gSys.objPalDirty |= 1 << e->rows.bits.row;
                 else
@@ -1026,61 +1028,63 @@ void palette_fader_step(struct PaletteFader *obj)
             e->timer++;
         if (release)
         {
-            palette_anim_stop(obj, i, 0);
+            palette_anim_stop(fader, i, 0);
             release = 0;
         }
     }
-    if (obj->fadeFrames == 0)
+    if (fader->fadeFrames == 0)
         return;
-    obj->fadeLevel += obj->fadeStep;
-    if (MOD(obj->fadeLevel << 5, obj->fadeFrames) == 0)
+    fader->fadeLevel += fader->fadeStep;
+    if (MOD(fader->fadeLevel << 5, fader->fadeFrames) == 0)
     {
-        palette_fader_blend_rows(obj, obj->palettes, BG_PALETTE(0), DIV(obj->fadeLevel << 5, obj->fadeFrames),
-                                 obj->fadeBgRows, obj->fadeColour, 0);
-        palette_fader_blend_rows(obj, obj->palettes + 16 * 16, OBJ_PALETTE(0),
-                                 DIV(obj->fadeLevel << 5, obj->fadeFrames), obj->fadeObjRows, obj->fadeColour,
-                                 0);
-        gSys.bgPalDirty |= obj->fadeBgRows;
-        gSys.objPalDirty |= obj->fadeObjRows;
+        palette_fader_blend_rows(fader, fader->palettes, BG_PALETTE(0),
+                                 DIV(fader->fadeLevel << 5, fader->fadeFrames), fader->fadeBgRows,
+                                 fader->fadeColour, 0);
+        palette_fader_blend_rows(fader, fader->palettes + 16 * 16, OBJ_PALETTE(0),
+                                 DIV(fader->fadeLevel << 5, fader->fadeFrames), fader->fadeObjRows,
+                                 fader->fadeColour, 0);
+        gSys.bgPalDirty |= fader->fadeBgRows;
+        gSys.objPalDirty |= fader->fadeObjRows;
     }
-    if (obj->fadeFlags & PALETTE_FADE_AND_BACK)
+    if (fader->fadeFlags & PALETTE_FADE_AND_BACK)
     {
-        if (obj->fadeStep == 1 && obj->fadeFrames <= obj->fadeLevel)
+        if (fader->fadeStep == 1 && fader->fadeFrames <= fader->fadeLevel)
         {
-            obj->fadeStep = -1;
-            obj->fadeLevel = obj->fadeFrames;
+            fader->fadeStep = -1;
+            fader->fadeLevel = fader->fadeFrames;
             return;
         }
-        if (obj->fadeStep != -1 || obj->fadeLevel != 0)
+        if (fader->fadeStep != -1 || fader->fadeLevel != 0)
             return;
-        if (obj->fadeFlags & PALETTE_FADE_THEN_FREE)
+        if (fader->fadeFlags & PALETTE_FADE_THEN_FREE)
         {
-            if (obj != NULL)
-                fader_free(obj, 3);
+            if (fader != NULL)
+                fader_free(fader, 3);
         }
         else
         {
-            obj->fadeFlags = 0;
-            obj->fadeColour = 0;
-            obj->fadeFrames = 0;
-            obj->unk46 = 0;
-            obj->fadeStep = 0;
+            fader->fadeFlags = 0;
+            fader->fadeColour = 0;
+            fader->fadeFrames = 0;
+            fader->unk46 = 0;
+            fader->fadeStep = 0;
         }
     }
-    else if ((obj->fadeFlags & PALETTE_FADE_OUT) ? obj->fadeFrames <= obj->fadeLevel : obj->fadeLevel == 0)
+    else if ((fader->fadeFlags & PALETTE_FADE_OUT) ? fader->fadeFrames <= fader->fadeLevel
+                                                   : fader->fadeLevel == 0)
     {
-        if (obj->fadeFlags & PALETTE_FADE_THEN_FREE)
+        if (fader->fadeFlags & PALETTE_FADE_THEN_FREE)
         {
-            if (obj != NULL)
-                fader_free(obj, 3);
+            if (fader != NULL)
+                fader_free(fader, 3);
         }
         else
         {
-            obj->fadeFlags = 0;
-            obj->fadeColour = 0;
-            obj->fadeFrames = 0;
-            obj->unk46 = 0;
-            obj->fadeStep = 0;
+            fader->fadeFlags = 0;
+            fader->fadeColour = 0;
+            fader->fadeFrames = 0;
+            fader->unk46 = 0;
+            fader->fadeStep = 0;
         }
     }
 }
@@ -1097,7 +1101,7 @@ extern const u8 gPaletteTestPalette[];
 /* Draws the palette fade: each run of consecutive palettes whose bit is set in rows (16 in all) is blended from
  * src to dst towards colour by level, or filled with colour when fill is set. Then the extra 0xA0 colours, if
  * both pointers are set. */
-void palette_fader_blend_rows(struct PaletteFader *obj, u16 *src, u16 *dst, u16 level, u16 rows, u16 colour,
+void palette_fader_blend_rows(struct PaletteFader *fader, u16 *src, u16 *dst, u16 level, u16 rows, u16 colour,
                               u8 fill)
 {
     u16 runStart;
@@ -1117,7 +1121,7 @@ void palette_fader_blend_rows(struct PaletteFader *obj, u16 *src, u16 *dst, u16 
             }
             else
             {
-                obj->blend(dst + runStart * 16, src + runStart * 16, colour, (row - runStart) * 16, level);
+                fader->blend(dst + runStart * 16, src + runStart * 16, colour, (row - runStart) * 16, level);
             }
             inRun = FALSE;
             runStart = row + 1;
@@ -1142,64 +1146,64 @@ void palette_fader_blend_rows(struct PaletteFader *obj, u16 *src, u16 *dst, u16 
         }
         else
         {
-            obj->blend(dst + runStart * 16, src + runStart * 16, colour, (row - runStart) * 16, level);
+            fader->blend(dst + runStart * 16, src + runStart * 16, colour, (row - runStart) * 16, level);
         }
     }
-    if ((obj->extraSrc != NULL) && (obj->extraDst != NULL))
+    if ((fader->extraSrc != NULL) && (fader->extraDst != NULL))
     {
         if (fill)
         {
-            CpuFill16(colour, obj->extraDst, 0x140);
+            CpuFill16(colour, fader->extraDst, 0x140);
         }
         else
         {
-            obj->blend(obj->extraDst, obj->extraSrc, colour, 0xA0, level);
+            fader->blend(fader->extraDst, fader->extraSrc, colour, 0xA0, level);
         }
     }
 }
 
 /* Moves savedFrames to fadeFrames and clears it. When `fade` is set, toggles the
  * fade: if it is fading out (PALETTE_FADE_OUT), it steps back from now on; otherwise it starts to fade out. */
-void palette_fade_resume(struct PaletteFader *obj, u32 fade)
+void palette_fade_resume(struct PaletteFader *fader, u32 fade)
 {
-    obj->fadeFrames = obj->savedFrames;
-    obj->savedFrames = 0;
+    fader->fadeFrames = fader->savedFrames;
+    fader->savedFrames = 0;
     if (fade != 0)
     {
-        if (obj->fadeFlags & PALETTE_FADE_OUT)
+        if (fader->fadeFlags & PALETTE_FADE_OUT)
         {
-            obj->fadeStep = -1;
-            obj->fadeFlags = 0;
+            fader->fadeStep = -1;
+            fader->fadeFlags = 0;
         }
         else
         {
-            obj->fadeStep = 1;
-            obj->fadeFlags = PALETTE_FADE_OUT;
+            fader->fadeStep = 1;
+            fader->fadeFlags = PALETTE_FADE_OUT;
         }
     }
 }
 
 /* Pauses a menu: saves its running counter (unk34) in unk44 and clears it. battle_fade_hold calls this for
  * the display's menu. */
-void palette_fade_hold(struct PaletteFader *obj)
+void palette_fade_hold(struct PaletteFader *fader)
 {
-    obj->savedFrames = obj->fadeFrames;
-    obj->fadeFrames = 0;
+    fader->savedFrames = fader->fadeFrames;
+    fader->fadeFrames = 0;
 }
 
 /* Reports what a menu object is doing: 4 while its child (unk44) is still pending, 0 when it is
    inactive (unk34 clear), 2 while its bit-2 flag (unk32) is set, and 1 otherwise. */
-u32 palette_fade_state(struct PaletteFader *menu)
+u32 palette_fade_state(struct PaletteFader *fader)
 {
-    if (menu->savedFrames != 0)
+    if (fader->savedFrames != 0)
     {
         return 4;
     }
-    if (menu->fadeFrames == 0)
+    if (fader->fadeFrames == 0)
     {
         return 0;
     }
-    if (menu->fadeFlags & PALETTE_FADE_OUT)
+    if (fader->fadeFlags & PALETTE_FADE_OUT)
     {
         return 2;
     }
@@ -1208,119 +1212,119 @@ u32 palette_fade_state(struct PaletteFader *menu)
 
 /* Moves entry `index` of the menu's entry table from mode 2 to mode 1 (other modes are left alone).
  * Entries are 0x1C bytes. */
-void palette_anim_resume(struct PaletteFader *obj, u8 index)
+void palette_anim_resume(struct PaletteFader *fader, u8 index)
 {
-    if (obj->slots[index].kind.bits.state == 2)
-        obj->slots[index].kind.bits.state = 1;
+    if (fader->slots[index].kind.bits.state == 2)
+        fader->slots[index].kind.bits.state = 1;
 }
 
 /* Switches menu entry `index` from state 1 to state 2 (the reverse of palette_anim_resume). Other states are
  * left alone. */
-void palette_anim_pause(struct PaletteFader *obj, u8 index)
+void palette_anim_pause(struct PaletteFader *fader, u8 index)
 {
-    if (obj->slots[index].kind.bits.state == 1)
-        obj->slots[index].kind.bits.state = 2;
+    if (fader->slots[index].kind.bits.state == 1)
+        fader->slots[index].kind.bits.state = 2;
 }
 
 // Frees a menu table: the heap blocks of each entry (the second group only for entries
 // whose flags bits 4-5 are set), then the entry array and the table's two other buffers,
 // and finally removes it from the task list under the given task kind.
-void palette_fader_destroy(struct PaletteFader *menu, u32 taskKind)
+void palette_fader_destroy(struct PaletteFader *fader, u32 taskKind)
 {
-    fader_free(menu, taskKind);
+    fader_free(fader, taskKind);
 }
 
 /* Sets up a screen object: links it into the task list at prio, creates its child (with its menu
  * object) and its sprite (record 4, placed at 0x50,0x78, bit 3 cleared and bit 1 set in its attribute
  * byte), copies the screen's background tiles and palette into VRAM and sets the BG control
  * registers. Returns obj. */
-struct PaletteTest *palette_test_init(struct PaletteTest *obj, u8 prio, const u8 *tag)
+struct PaletteTest *palette_test_init(struct PaletteTest *test, u8 prio, const u8 *tag)
 {
     struct PaletteTestView *child;
     void *menu;
     struct Sprite *sprite;
 
-    task_insert(&obj->task, prio, tag);
-    obj->task.vtable = gPaletteTestClass;
-    obj->loaded = 0;
-    obj->cursor = 0;
-    obj->unk24 = 0;
-    obj->unk22 = 0;
+    task_insert(&test->task, prio, tag);
+    test->task.vtable = gPaletteTestClass;
+    test->loaded = 0;
+    test->cursor = 0;
+    test->unk24 = 0;
+    test->unk22 = 0;
     child = heap_new(sizeof(struct PaletteTestView), 0, gHeapTagPaletteTestView, 0);
     task_insert(&child->task, 8, gTaskTagPaletteTestView);
     child->task.vtable = gPaletteTestViewClass;
     child->drawn = 0;
-    obj->toggle = child;
+    test->toggle = child;
     menu = heap_new(0x5C, 0, gHeapTagPaletteTestFader, 0);
-    obj->fader = palette_fader_init(menu, 8, gHeapTagPaletteTestFader, 0x10);
-    obj->toggle->task.parent = &obj->task;
+    test->fader = palette_fader_init(menu, 8, gHeapTagPaletteTestFader, 0x10);
+    test->toggle->task.parent = &test->task;
     sprites_init(0, 0, 0, 0);
     sprite = sprite_new(0, 0x1001, 0, -1, -1, -1, -1);
-    obj->sprite = sprite;
+    test->sprite = sprite;
     sprite_set_anim(sprite, 4, -1, NULL, 0);
-    sprite_turn_on(obj->sprite);
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    obj->sprite->x = 80;
-    obj->sprite->y = 120;
+    sprite_turn_on(test->sprite);
+    test->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    test->sprite->x = 80;
+    test->sprite->y = 120;
     CpuFastCopy(gPaletteTestTiles, (void *)0x06000000, 0x780);
     CpuFastCopy(gPaletteTestMap, (void *)0x06001000, 0x580);
     CpuCopy32(gPaletteTestPalette, BG_PALETTE(0), 0x20);
     gSys.bgPalDirty = 0xFF;
     REG_BUF_BG1CNT = BGCNT_PRIORITY(1) | BGCNT_SCREENBASE(2);
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_OBJ_ON;
-    return obj;
+    return test;
 }
 
 /* Per-frame input of the palette test screen: Up/Down move the cursor over palettes 0-7, A loads the
    selected one into slot 0 of the screen's PaletteFader (palette_anim_start) or frees it again
    (palette_anim_stop), R fades the palettes to black over 8 frames, B toggles the child task and
    Start closes the screen (as palette_test_destroy does). */
-void palette_test_step(struct PaletteTest *screen)
+void palette_test_step(struct PaletteTest *test)
 {
     if (gSys.keys[0].pressed & DPAD_UP)
     {
-        if (screen->cursor != 7)
-            screen->cursor++;
+        if (test->cursor != 7)
+            test->cursor++;
     }
     else if (gSys.keys[0].pressed & DPAD_DOWN)
     {
-        if (screen->cursor != 0)
-            screen->cursor--;
+        if (test->cursor != 0)
+            test->cursor--;
     }
     if (gSys.keys[0].pressed & A_BUTTON)
     {
-        if (screen->loaded == 0)
+        if (test->loaded == 0)
         {
-            palette_anim_start(screen->fader, 0, screen->cursor, 0xFF, 0xFFFF, 0xFFFF);
-            screen->shown = screen->cursor;
+            palette_anim_start(test->fader, 0, test->cursor, 0xFF, 0xFFFF, 0xFFFF);
+            test->shown = test->cursor;
         }
         else
         {
-            palette_anim_stop(screen->fader, 0, 1);
+            palette_anim_stop(test->fader, 0, 1);
         }
-        screen->loaded ^= 1;
+        test->loaded ^= 1;
     }
     if (gSys.keys[0].pressed & R_BUTTON)
     {
-        palette_fade_start(screen->fader, PALETTE_FADE_OUT, 0, 8, 0x7FFF, 0xFFFF, NULL, NULL);
+        palette_fade_start(test->fader, PALETTE_FADE_OUT, 0, 8, 0x7FFF, 0xFFFF, NULL, NULL);
     }
     if (gSys.keys[0].pressed & B_BUTTON)
     {
-        palette_test_view_toggle(screen->toggle);
+        palette_test_view_toggle(test->toggle);
     }
-    if (gSys.keys[0].pressed & START_BUTTON && screen != NULL)
+    if (gSys.keys[0].pressed & START_BUTTON && test != NULL)
     {
-        screen->task.vtable = gPaletteTestClass;
+        test->task.vtable = gPaletteTestClass;
         sprites_free();
-        if (screen->fader != NULL)
+        if (test->fader != NULL)
         {
-            palette_fader_destroy(screen->fader, 3);
+            palette_fader_destroy(test->fader, 3);
         }
-        if (screen->toggle != NULL)
+        if (test->toggle != NULL)
         {
-            task_remove(&screen->toggle->task, 3);
+            task_remove(&test->toggle->task, 3);
         }
-        task_remove(&screen->task, 3);
+        task_remove(&test->task, 3);
     }
 }
 
@@ -1339,34 +1343,34 @@ void palette_test_view_draw(void)
 }
 
 /* Flips bit 0 of the flag byte at 0x1C; the B-button handler uses it to toggle the child menu object. */
-void palette_test_view_toggle(struct PaletteTestView *obj)
+void palette_test_view_toggle(struct PaletteTestView *view)
 {
-    obj->drawn ^= 1;
+    view->drawn ^= 1;
 }
 
 /* Releases a palette test screen: resets its class, runs the pending object callbacks, then frees its
  * menu table and its child task (if any) and removes the screen's own task. */
-void palette_test_destroy(struct PaletteTest *obj, u32 kind)
+void palette_test_destroy(struct PaletteTest *test, u32 kind)
 {
-    obj->task.vtable = gPaletteTestClass;
+    test->task.vtable = gPaletteTestClass;
     sprites_free();
-    if (obj->fader != NULL)
+    if (test->fader != NULL)
     {
-        palette_fader_destroy(obj->fader, 3);
+        palette_fader_destroy(test->fader, 3);
     }
-    if (obj->toggle != NULL)
+    if (test->toggle != NULL)
     {
-        task_remove(&obj->toggle->task, 3);
+        task_remove(&test->toggle->task, 3);
     }
-    task_remove(&obj->task, kind);
+    task_remove(&test->task, kind);
 }
 
 /* Sets up a screen's child object: inserts its task (kind, data), points its class at
  * gPaletteTestViewClass and clears unk1C. Returns obj. */
-struct PaletteTestView *palette_test_view_init(struct PaletteTestView *obj, u8 kind, const u8 *tag)
+struct PaletteTestView *palette_test_view_init(struct PaletteTestView *view, u8 kind, const u8 *tag)
 {
-    task_insert(&obj->task, kind, tag);
-    obj->task.vtable = gPaletteTestViewClass;
-    obj->drawn = 0;
-    return obj;
+    task_insert(&view->task, kind, tag);
+    view->task.vtable = gPaletteTestViewClass;
+    view->drawn = 0;
+    return view;
 }

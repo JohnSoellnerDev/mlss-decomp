@@ -2589,8 +2589,8 @@ struct MiniDrawTask *border_draw_task_init(struct MiniDrawTask *drawTask, u8 pri
     return drawTask;
 }
 
-/* The second minigame of this file: enemies circle around a pair of parts with a line between them, which
- * the player moves and turns. A part that caught a shot fires it back, and shots bounce off the line. */
+/* "Chuckola Bounce" in Winkle Colosseum: Chuckoroks circle around the bros and throw rocks at them, which bounce off
+   the line between the two. A Barrier Mushroom wraps a bro in a barrier, which he can fire. */
 
 /* What is said in the game: offsets for LANG_TEXT */
 #define TEXT_CHUCKOLA_WELCOME 0x11C6F8 /* "Welcome to Winkle Colosseum." */
@@ -4146,7 +4146,7 @@ void chuckola_game_step(struct ChuckolaGame *game)
 
 extern const struct MiniObjClass gClassChuckolaTrail[];
 
-/* Makes an orbiter fire a shot at target: it charges first. */
+/* Makes a Chuckorok throw something at target: it charges first. */
 static inline void chuckorok_throw(struct Chuckorok *chuckorok, struct Vec3 *target, u16 rockKind)
 {
     chuckorok->target = target;

@@ -15,15 +15,15 @@ void shop_sell_rate_update(struct ShopMenu *menu);
 void shop_sell_list_fill(struct ShopMenu *menu);
 void shop_draw_task_step(struct Task *task);
 u8 shop_is_fading(struct ShopMenu *menu);
-void shop_fade_out(struct ShopMenu *obj);
+void shop_fade_out(struct ShopMenu *menu);
 void shop_fade_in(struct ShopMenu *menu);
 struct Task *shop_draw_task_init(struct Task *sub, u8 prio, const u8 *tag);
 void shop_open(u32 buying, u32 shop);
-struct Credits *credits_init(struct Credits *obj, u8 kind, const u8 *tag);
-void credits_step(struct Credits *obj);
+struct Credits *credits_init(struct Credits *credits, u8 kind, const u8 *tag);
+void credits_step(struct Credits *credits);
 void credits_draw_task_step(struct Task *task);
 void credits_vblank_irq(void);
-void credits_destroy(struct Credits *obj, u32 taskKind);
+void credits_destroy(struct Credits *credits, u32 taskKind);
 struct Task *credits_draw_task_init(struct Task *obj, u8 slot, const u8 *tag);
 
 #endif /* GUARD_MENU_MENU_SCREEN_H */
