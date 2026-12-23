@@ -53,8 +53,8 @@ struct ScriptThread
 #define ARG_FRACTION 0x40
 #define ARG_FRACTION_MASK 0xF
 
-/* Whether the thread has no script to run */
-#define SCRIPT_THREAD_IDLE(thread) (((u8)(thread)->flags ^ SCRIPT_RUNNING) & SCRIPT_RUNNING)
+/* Whether the thread has no script to run (SCRIPT_RUNNING is bit 0) */
+#define SCRIPT_THREAD_IDLE(thread) BIT_IS_CLEAR((u8)(thread)->flags, 0)
 
 /* The task every kind of script runs in. The field's scripts run in it as it is (struct FieldScript); its
  * parent is the room. */

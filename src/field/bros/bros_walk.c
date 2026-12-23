@@ -788,7 +788,8 @@ void bro_step_action(struct Room *room, struct FieldObj *sub)
         sub->action = ACTION_STAND;
         sub->u.bro.busy = 0;
         sub->walkSpeed = sub->moveSpeed = room->walkSpeed;
-        if ((u8)(sub->u.bro.partner->u.bro.button->actionSet - 1) <= 1)
+        if (sub->u.bro.partner->u.bro.button->actionSet == 1 ||
+            sub->u.bro.partner->u.bro.button->actionSet == 2)
             sub->u.bro.partner->u.bro.button->nextActionSet = ACTIONS_NORMAL;
         else
             sub->u.bro.partner->u.bro.button->actionSet = ACTIONS_NORMAL;
@@ -1461,7 +1462,7 @@ bool front_bro_at_passage(struct Room *room, u32 mode)
 
     anchor = room->front;
     facing = anchor->heading >> 5;
-    if (((u8)(facing ^ 1) & 1) == 0)
+    if (!is_even(facing))
         return false;
     x = anchor->prev.posX;
     y = anchor->prev.posY;
@@ -1689,7 +1690,7 @@ u8 bro_check_exit(struct Room *room, struct FieldObj *bro, u8 engage, u8 grounde
     struct RoomExit *exit;
     bool useDir = useDirArg.value;
 
-    if ((u8)(room->phase - ROOM_ENTER) <= ROOM_PLAY - ROOM_ENTER && (!room->suspended && !room->noContacts) &&
+    if (room->phase >= ROOM_ENTER && room->phase <= ROOM_PLAY && (!room->suspended && !room->noContacts) &&
         bro->moveMode == 0)
     {
         exit =

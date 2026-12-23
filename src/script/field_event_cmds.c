@@ -124,7 +124,7 @@ s8 cmd_bros_formation(struct ScriptTask *script, struct ScriptThread *thread, u3
     struct Room *room = SCRIPT_ROOM(script);
     u32 cmd;
 
-    if ((u8)(room->phase - ROOM_BROS_JOIN) <= ROOM_FILL_WATER - ROOM_BROS_JOIN)
+    if (room->phase >= ROOM_BROS_JOIN && room->phase <= ROOM_FILL_WATER)
     {
         thread->pc = thread->cmdStart;
         return 0;

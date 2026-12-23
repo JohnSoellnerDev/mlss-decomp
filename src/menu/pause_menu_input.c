@@ -417,7 +417,7 @@ static inline u16 item_details_bgcnt(struct PauseMenu *menu)
         ITEM_CURSOR_PLACE(obj);                                                                              \
         if ((obj)->itemList == BAG_ITEMS)                                                                    \
         {                                                                                                    \
-            if ((u8)(CHOSEN_ITEM_KIND(obj) - 4) <= 5)                                                        \
+            if (CHOSEN_ITEM_KIND(obj) >= 4 && CHOSEN_ITEM_KIND(obj) <= 9)                                    \
                 REG_BUF_BG2CNT = item_details_bgcnt(obj);                                                    \
             else                                                                                             \
                 REG_BUF_BG2CNT = (((obj)->vramEnd / 0x800) << 8) | 2;                                        \
@@ -602,7 +602,7 @@ u8 pause_items_input(struct PauseMenu *menu)
                             item_apply(menu->items[ITEM_PICK(menu)], menu->target, menu->reelStat) == true)
                             result = 1;
                     }
-                    else if ((u8)(menu->items[ITEM_PICK(menu)] - 4) <= 3)
+                    else if (menu->items[ITEM_PICK(menu)] >= 4 && menu->items[ITEM_PICK(menu)] <= 7)
                     {
                         if (item_apply(menu->items[ITEM_PICK(menu)], menu->target, menu->reelStat) == true)
                             result = 1;

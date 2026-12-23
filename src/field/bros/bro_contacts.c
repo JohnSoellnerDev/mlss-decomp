@@ -199,7 +199,7 @@ enum FeetCorner
 
 #define TEST_CORNER(x, y, corner)                                                         \
     map_tile_heights(bro->map, x, y, &floor, &blockBottom, &blockTop, false,              \
-                     (u8)(bro->stoppedByTiles != 0));                                     \
+                     (bool)(bro->stoppedByTiles != 0));                                   \
     if (cellZ == TO_CELL(floor) || (blockTop != NO_HEIGHT && cellZ == TO_CELL(blockTop))) \
         corners |= corner;
 

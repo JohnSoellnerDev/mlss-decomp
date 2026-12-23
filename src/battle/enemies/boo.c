@@ -309,7 +309,7 @@ s32 boo_swoop_on_bro(struct Actor *obj, struct Actor *partner, s32 kind)
     {
         newBits = hit >> 28;
         action = 0;
-        while (((s16)(1 ^ (newBits >> action))) & 1)
+        while (BIT_IS_CLEAR(newBits, action))
             action++;
         sprite_set_action(obj, action, SPRITE_BOO_CARRYING, 0);
         obj->part->enemyState = 1;

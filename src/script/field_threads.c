@@ -471,7 +471,7 @@ s8 field_script_run_command(struct ScriptTask *script, struct FieldObj *obj, str
     {
         struct Room *room = SCRIPT_ROOM(script);
 
-        room_show_popup_above(room, room->entries[args[0]], args[1], (u8)(args[2] != 0), args[3], noOffset);
+        room_show_popup_above(room, room->entries[args[0]], args[1], (bool)(args[2] != 0), args[3], noOffset);
         break;
     }
     case FIELD_CMD_SET_PRIORITY:

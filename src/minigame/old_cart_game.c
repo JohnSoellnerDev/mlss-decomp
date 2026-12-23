@@ -33,9 +33,12 @@
 
 struct Sprite;
 
-/* A test for the HBlank interrupt; `!(flags & OLD_CART_LIGHT_ON)` gives other code. */
-#define OLD_LIGHT_IS_OFF(light) ((((u8)(light)->flags ^ OLD_CART_LIGHT_ON) & OLD_CART_LIGHT_ON) != 0)
 #define SOUND_OLD_CART_BATTERY 0x51
+
+static inline bool light_is_off(struct OldCartLight *light)
+{
+    return !(light->flags & OLD_CART_LIGHT_ON);
+}
 
 extern const u8 gOldCartGameClass[];
 extern const u8 gHeapTagOldCartDrawTask[];
@@ -85,7 +88,7 @@ void old_cart_irq_hblank(void)
             DmaCopy32(0, gOldCartGame->waterPalette, BG_PLTT, sizeof(gOldCartGame->waterPalette));
             REG_BG1HOFS = (gOldCartGame->scroll.pos.x >> 8) + gOldCartGame->waveOffsets[scanline];
         }
-        if (OLD_LIGHT_IS_OFF(gOldCartGame->light))
+        if (light_is_off(gOldCartGame->light))
         {
             REG_BG2HOFS = 0;
             REG_BG2VOFS = 128 - scanline;
@@ -121,7 +124,7 @@ void old_cart_irq_hblank_bars(void)
             REG_BLDCNT = BLDCNT_DARKEN_ALL;
             REG_BLDY = BLDY_BLACK;
         }
-        else if (OLD_LIGHT_IS_OFF(gOldCartGame->light))
+        else if (light_is_off(gOldCartGame->light))
         {
             REG_BG2HOFS = 0;
             REG_BG2VOFS = 128 - scanline;

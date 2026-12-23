@@ -19,13 +19,13 @@ extern s16 gTableLedge[];
 /* The tile at (x, y); its heights go to floor, blockBottom and blockTop. */
 #define HEIGHTS_AT(x, y, withSlopes)                                              \
     map_tile_heights(obj->map, x, y, &floor, &blockBottom, &blockTop, withSlopes, \
-                     (u8)(obj->stoppedByTiles != 0))
+                     (bool)(obj->stoppedByTiles != 0))
 
 /* In the air an object does not count the slopes. */
 #define PROBE_AT(x, y) \
     probeX = x;        \
     probeY = y;        \
-    tile = HEIGHTS_AT(probeX, probeY, (u8)(!obj->airborne || obj->climbsInAir))
+    tile = HEIGHTS_AT(probeX, probeY, (bool)(!obj->airborne || obj->climbsInAir))
 
 /* How high the object is above what it stands on, `best`. A small step down keeps it on the ground. */
 #define PUT_ABOVE(best, tileBelow)                                                              \
@@ -102,7 +102,7 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
         prevTop = prevBottom + obj->tileBoxHeight;
         bottom = OBJ_Z(obj);
 
-        tile = HEIGHTS_AT(obj->posX, obj->posY, (u8)(!obj->airborne || obj->climbsInAir));
+        tile = HEIGHTS_AT(obj->posX, obj->posY, (bool)(!obj->airborne || obj->climbsInAir));
         floorLimit = floor;
         if (FLOOR_SLOPES(tile))
             floorLimit += ONE_CELL;
@@ -332,7 +332,7 @@ bool bro_in_low_passage(struct FieldObj *obj)
     {
         struct MapTile *tile =
             map_tile_heights(obj->map, obj->posX + gTableLedge[i * 2], obj->posY + gTableLedge[i * 2 + 1],
-                             &floor, &blockBottom, &blockTop, false, (u8)(obj->stoppedByTiles != 0));
+                             &floor, &blockBottom, &blockTop, false, (bool)(obj->stoppedByTiles != 0));
 
         if ((tile->kind == TILE_KIND_LEDGE || tile->kind == TILE_KIND_LEDGE_SHOTS_PASS) &&
             blockTop > obj->posZ && blockBottom <= obj->posZ + obj->tileBoxHeight)

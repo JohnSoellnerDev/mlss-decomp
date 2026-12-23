@@ -352,7 +352,7 @@ void options_menu_update(struct OptionsMenu *menu)
             menu->inputDelay--;
         if (menu->window.step > 0)
         {
-            if ((u8)(menu->window.step - 1) <= 6)
+            if (menu->window.step >= 1 && menu->window.step <= 7)
                 options_menu_draw_pages(menu, 8 - menu->window.step);
             popup_step(&menu->window);
             break;
@@ -807,7 +807,7 @@ void options_menu_draw_sprites(struct Task *task)
             if (gSys.gbPlayer != 1 && i == 1)
                 palette = 1;
             else
-                palette = ((u8)((menu->options >> i) ^ 1)) & 1;
+                palette = BIT_IS_CLEAR(menu->options, i);
             PUT_WIDE_SPRITE(oam, 0x98, y, 2, gOptionsOnOffTiles[menu->lang], 3, palette);
             if (gSys.gbPlayer == 1 || i != 1)
                 palette ^= 1;

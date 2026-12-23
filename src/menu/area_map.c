@@ -182,7 +182,7 @@ void area_map_update(struct AreaMapScreen *window)
             area_map_free(window, 3);
         break;
     }
-    if ((u8)(window->task.state - AREA_MAP_FADE_IN) <= AREA_MAP_FADE_OUT - AREA_MAP_FADE_IN)
+    if (window->task.state >= AREA_MAP_FADE_IN && window->task.state <= AREA_MAP_FADE_OUT)
         sprites_step_anims();
 }
 

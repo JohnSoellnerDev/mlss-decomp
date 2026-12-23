@@ -443,7 +443,7 @@ bool battle_script_next_command(struct BattleScript *script, struct BattleThread
             thread->thread.waitTimer = thread->savedWaitTimer;
             thread->thread.loopDepth = thread->savedLoopDepth;
             CpuCopy16(thread->savedLoopCounters, thread->thread.loopCounters, 0x40);
-            if ((u8)(script->state->curThread - 1) < 12)
+            if (script->state->curThread >= 1 && script->state->curThread <= 12)
             {
                 if (script->state->curThread - 1 <= 7)
                     entry = WORLD_SLOT_ACTOR(script->state->curThread - 1);
@@ -472,7 +472,7 @@ bool battle_script_next_command(struct BattleScript *script, struct BattleThread
         thread->thread.flags = 0;
     }
     state = script->state;
-    if ((u8)(state->curThread - 1) < 6)
+    if (state->curThread >= 1 && state->curThread <= 6)
     {
         thread = state->parts;
         for (i = 6; i > 0; i--)

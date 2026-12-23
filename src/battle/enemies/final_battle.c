@@ -216,12 +216,12 @@ void chain_balls_swing(struct Actor *obj)
     }
 
     angle = obj->targetX;
-    if ((u16)(angle - 1) <= 0x57FE && obj->dy < 0)
+    if (angle > 0 && angle < 0x5800 && obj->dy < 0)
     {
         LOOK_AT_BALL(member, obj);
     }
 
-    if ((u16)(angle - 0x2801) <= 0x57FE && obj->dy > 0)
+    if (angle > 0x2800 && angle < 0x8000 && obj->dy > 0)
     {
         LOOK_AT_BALL(member, obj->child);
     }
@@ -231,7 +231,7 @@ void chain_balls_swing(struct Actor *obj)
         LOOK_AT_BALL(member, obj);
     }
 
-    if ((u16)(angle + 0x7FFF) <= 0x67FE && obj->dy < 0)
+    if (angle > 0x8000 && angle < 0xE800 && obj->dy < 0)
     {
         LOOK_AT_BALL(member, obj->child);
     }

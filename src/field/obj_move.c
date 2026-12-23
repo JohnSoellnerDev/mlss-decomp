@@ -217,6 +217,11 @@ u8 obj_start_swing_move(struct FieldObj *obj, u32 kind, u32 relative, s32 pivotX
     return 1;
 }
 
+static inline bool moves_in_x(struct FieldObj *obj)
+{
+    return !(obj->moveLock & MOVE_LOCK_X);
+}
+
 /* One frame of the object's move and jump. On a slope the height follows. */
 void obj_step_move(struct FieldObj *obj, struct FieldObj **entries)
 {
@@ -234,7 +239,7 @@ void obj_step_move(struct FieldObj *obj, struct FieldObj **entries)
             switch ((u32)((struct FieldObjMoveMode *)obj)->moveMode)
             {
             case MOVE_BY_SPEED:
-                if (((u8)(obj->moveLock ^ MOVE_LOCK_X) & MOVE_LOCK_X) && obj->moveDestX != obj->moveStartX)
+                if (moves_in_x(obj) && obj->moveDestX != obj->moveStartX)
                     obj->posX += obj->moveStepX;
                 if (!(obj->moveLock & MOVE_LOCK_Y) && obj->moveDestY != obj->moveStartY)
                     obj->posY += obj->moveStepY;
@@ -338,9 +343,8 @@ void obj_check_move_end(struct FieldObj *obj)
         switch (obj->moveMode)
         {
         case MOVE_BY_SPEED:
-            if ((u8)(obj->moveLock ^ MOVE_LOCK_X) & MOVE_LOCK_X &&
-                ((obj->moveDestX >= obj->moveStartX && obj->moveDestX <= obj->posX) ||
-                 (obj->moveDestX <= obj->moveStartX && obj->moveDestX >= obj->posX)))
+            if (moves_in_x(obj) && ((obj->moveDestX >= obj->moveStartX && obj->moveDestX <= obj->posX) ||
+                                    (obj->moveDestX <= obj->moveStartX && obj->moveDestX >= obj->posX)))
             {
                 obj->posX = obj->moveDestX;
                 obj->moveLock |= MOVE_LOCK_X;

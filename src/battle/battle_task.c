@@ -266,7 +266,7 @@ void battle_start_music(struct TaskNode *node)
         music = params->music;
         if (music > 0)
             music_play(1, music, -1);
-        else if (music == -1 || ((u8)(kind + 3) <= 1 && music_current_song(1) != SONG_BATTLE))
+        else if (music == -1 || ((kind == 0xFD || kind == 0xFE) && music_current_song(1) != SONG_BATTLE))
             music_play(1, SONG_BATTLE, -1);
         else
         {

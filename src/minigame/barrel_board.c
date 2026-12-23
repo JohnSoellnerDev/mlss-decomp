@@ -866,7 +866,10 @@ void barrel_board_hide_scores(struct BarrelBoard *board)
 #define BARREL_GATE_MARIO 1
 #define BARREL_GATE_LUIGI 2
 
-#define MAY_SLIDE(bro) (((u8)(bro)->flags ^ BARREL_BRO_NO_SLIDE) & BARREL_BRO_NO_SLIDE)
+static inline bool bro_may_slide(struct BarrelBro *bro)
+{
+    return !(bro->flags & BARREL_BRO_NO_SLIDE);
+}
 
 #define WALK_TO_LINE(bro, x, y, direction)                   \
     mini_obj_move_to(&(bro)->base, x, 0, y, 8, MOVE_STEADY); \
@@ -885,7 +888,7 @@ void barrel_mario_step(struct BarrelBro *bro, struct BarrelBoard *board)
         copy_map_tiles_2x2(BOARD_MAP, 30, 2, bro->line * 2 + 8, 4);
     if (mini_obj_is_done(&bro->base) && !(board->flags & BARREL_BOARD_LOCKED))
     {
-        if ((gSys.keys[0].held & A_BUTTON) && MAY_SLIDE(bro))
+        if ((gSys.keys[0].held & A_BUTTON) && bro_may_slide(bro))
         {
             bro->base.frame = MINI_BRO_DOWN;
             if (!board_is_moving(board))
@@ -941,7 +944,7 @@ void barrel_luigi_step(struct BarrelBro *bro, struct BarrelBoard *board)
         copy_map_tiles_2x2(BOARD_MAP, 2, 20, 6, bro->line * 2 + 6);
     if (mini_obj_is_done(&bro->base) && !(board->flags & BARREL_BOARD_LOCKED))
     {
-        if ((gSys.keys[0].held & A_BUTTON) && MAY_SLIDE(bro))
+        if ((gSys.keys[0].held & A_BUTTON) && bro_may_slide(bro))
         {
             bro->base.frame = MINI_BRO_RIGHT;
             if (!board_is_moving(board))

@@ -29,7 +29,7 @@ void trunkle_shoot_charge(struct Actor *obj)
     {
         if (obj->u.dx == 0 || obj->u.dx == 2)
             effect_spawn_at(0x242B, BASE_PX(obj), obj);
-        if ((u16)(obj->u.dx - 1) <= 1)
+        if ((obj->u.dx == 1 || obj->u.dx == 2))
             effect_spawn_at(0x2434, BASE_PX(obj), obj);
         obj->timer = 8;
     }

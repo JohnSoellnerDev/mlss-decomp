@@ -128,7 +128,8 @@ void bros_step_high_jump(struct Room *room)
         }
         else if (room_test_keys(room, KEYS_BACK_BUTTON))
         {
-            if ((u8)(room->curveStep - 4) <= HOP_STEPS - 8) /* not in the first and last 4 steps */
+            if (room->curveStep >= 4 &&
+                room->curveStep <= HOP_STEPS - 4) /* not in the first and last 4 steps */
             {
                 room->back->zOffset = room->front->zOffset + CARRY_HEIGHT;
                 room->front->sprite->scaleY = SPRITE_FULL_SCALE;

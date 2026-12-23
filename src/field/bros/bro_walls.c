@@ -19,7 +19,7 @@ extern const u8 gTileFacingDirDTable[];
 
 /* The tile at (x, y); its heights go to floor, blockBottom and blockTop. */
 #define HEIGHTS_AT(x, y, withSlopes) \
-    TILE_QUERY(obj->map, x, y, &floor, &blockBottom, &blockTop, withSlopes, (u8)(obj->stoppedByTiles != 0))
+    TILE_QUERY(obj->map, x, y, &floor, &blockBottom, &blockTop, withSlopes, (bool)(obj->stoppedByTiles != 0))
 
 #define PROBE_AT(x, y) \
     probeX = x;        \

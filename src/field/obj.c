@@ -207,7 +207,7 @@ static inline bool is_bro_sprite(struct FieldObj *obj)
 {
     bool isBro = false;
 
-    if ((u16)(obj->spriteKind - BRO_SPRITE_MARIO) <= BRO_SPRITE_LUIGI - BRO_SPRITE_MARIO ||
+    if (obj->spriteKind == BRO_SPRITE_MARIO || obj->spriteKind == BRO_SPRITE_LUIGI ||
         obj->spriteKind == BRO_SPRITE_MINI_MARIO)
         isBro = true;
     return isBro;

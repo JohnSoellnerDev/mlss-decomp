@@ -801,11 +801,15 @@ void koopaling_whirl_break_off_end(struct Actor *obj)
     }
 }
 
+static inline bool whirl_waits_for_bros(struct Actor *obj)
+{
+    return !(obj->work.whirl.flags & WHIRL_BROS_REACTED);
+}
+
 /* Waits for the bros to be free, to hurt them, and for its own animation. */
 void koopaling_whirl_end(struct Actor *obj)
 {
-    if (gWorld->blockingTasks == NULL &&
-        ((u8)obj->work.whirl.flags ^ WHIRL_BROS_REACTED) & WHIRL_BROS_REACTED)
+    if (gWorld->blockingTasks == NULL && whirl_waits_for_bros(obj))
     {
         koopaling_whirl_set_bros_state(koopaling_whirl_bro_is_hurt);
         obj->work.whirl.flags |= WHIRL_BROS_REACTED;

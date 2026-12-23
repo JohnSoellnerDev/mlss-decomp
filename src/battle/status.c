@@ -138,29 +138,29 @@ static inline void part_show_stat_mark(struct ActorPart *battler)
         return 1;                                                                                   \
     }
 
-#define STATUS_TRY_WEIGHT(battler, chance, newStatus, opposite)                                            \
-    {                                                                                                      \
-        u16 before;                                                                                        \
-                                                                                                           \
-        if (battler->status & (newStatus))                                                                 \
-            return 0;                                                                                      \
-        if (chance < rand_below(100, mt19937_next()))                                                      \
-            return 0;                                                                                      \
-        before = battler->status;                                                                          \
-        battler->status = before & ~STATUS_WEIGHT & 0xFFFF;                                                \
-        if ((before & (opposite)) == 0)                                                                    \
-        {                                                                                                  \
-            STATUS_CACHE_FRONT_SPRITE(battler);                                                            \
-            STATUS_SHOW_MARK(battler);                                                                     \
-            battler->hadStatus = 1;                                                                        \
-            battler->status |= newStatus;                                                                  \
-        }                                                                                                  \
-        else if ((u8)(battler->gearEffect[1] - GEAR_EFFECT_LIGHT) > GEAR_EFFECT_HEAVY - GEAR_EFFECT_LIGHT) \
-        {                                                                                                  \
-            return 1;                                                                                      \
-        }                                                                                                  \
-        battler->turns.weight = 4;                                                                         \
-        return 1;                                                                                          \
+#define STATUS_TRY_WEIGHT(battler, chance, newStatus, opposite)                                              \
+    {                                                                                                        \
+        u16 before;                                                                                          \
+                                                                                                             \
+        if (battler->status & (newStatus))                                                                   \
+            return 0;                                                                                        \
+        if (chance < rand_below(100, mt19937_next()))                                                        \
+            return 0;                                                                                        \
+        before = battler->status;                                                                            \
+        battler->status = before & ~STATUS_WEIGHT & 0xFFFF;                                                  \
+        if ((before & (opposite)) == 0)                                                                      \
+        {                                                                                                    \
+            STATUS_CACHE_FRONT_SPRITE(battler);                                                              \
+            STATUS_SHOW_MARK(battler);                                                                       \
+            battler->hadStatus = 1;                                                                          \
+            battler->status |= newStatus;                                                                    \
+        }                                                                                                    \
+        else if (battler->gearEffect[1] != GEAR_EFFECT_LIGHT && battler->gearEffect[1] != GEAR_EFFECT_HEAVY) \
+        {                                                                                                    \
+            return 1;                                                                                        \
+        }                                                                                                    \
+        battler->turns.weight = 4;                                                                           \
+        return 1;                                                                                            \
     }
 
 /* Only one of the commands is taken away at a time. */

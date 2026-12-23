@@ -436,7 +436,7 @@ void room_run_triggers(struct Task *task)
                     break;
             }
         }
-        if ((u8)(room->phase - ROOM_ENTER) <= ROOM_PLAY - ROOM_ENTER)
+        if (room->phase >= ROOM_ENTER && room->phase <= ROOM_PLAY)
         {
             {
                 struct FieldObj *bro = front;
@@ -517,7 +517,7 @@ void room_run_triggers(struct Task *task)
                                 if (!(bro->u.bro.contact & OBJ_BELOW))
                                     break;
                             }
-                            if ((u8)(bro->u.bro.contactTool - TOOL_NONE) > TOOL_HAMMER - TOOL_NONE)
+                            if (bro->u.bro.contactTool != TOOL_NONE && bro->u.bro.contactTool != TOOL_HAMMER)
                                 break;
                             if (bro->u.bro.contact & OBJ_BELOW)
                             {
