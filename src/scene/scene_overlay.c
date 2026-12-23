@@ -33,6 +33,8 @@
 #include "struct/io_shadow.h"
 #include "struct/task.h"
 #include "struct/room.h"
+#include "struct/file_select.h"
+#include "struct/songs.h"
 
 #define FADE_FRAMES 16
 #define SOUND_CURSOR 0x5F
@@ -343,7 +345,7 @@ done:
     REG_BUF_BG3CNT = BGCNT_PRIORITY(2) | BGCNT_CHARBASE(1) | BGCNT_SCREENBASE(25);
     REG_BUF_BG2VOFS = REG_BUF_BG2HOFS = 0;
     REG_BUF_BG3VOFS = REG_BUF_BG3HOFS = 0;
-    music_play(1, 0x1E, -1);
+    music_play(1, SONG_FILE_SELECT, -1);
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
     return screen;
 }
@@ -1129,7 +1131,7 @@ struct TitleScreen *title_init(struct TitleScreen *title, u32 prio, const u8 *ta
     gSys.bgPalDirty = 0xFFFF;
     gSys.objPalDirty = 0xFFFF;
     set_irq_callback(IRQ_SLOT_VBLANK, title_irq_vblank);
-    music_play(0, 0x29, -1);
+    music_play(0, SONG_TITLE, -1);
     if (mode == 0)
     {
         title->fadeNext = 0;
@@ -1723,7 +1725,8 @@ void title_update(struct TitleScreen *title)
             sio_stop();
             session_alloc(0);
             REG_BUF_BLDCNT = 0;
-            file_select_create(heap_new(0x164, 0, gHeapTagFileSelect, 0), 8, gHeapTagFileSelect, 0xFFFF);
+            file_select_create(heap_new(sizeof(struct FileSelect), 0, gHeapTagFileSelect, 0), 8,
+                               gHeapTagFileSelect, 0xFFFF);
             break;
         case 1:
             gResetInfo.bootMode = BOOT_MARIO_BROS;

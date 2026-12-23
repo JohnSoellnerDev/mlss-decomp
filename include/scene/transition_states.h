@@ -42,7 +42,6 @@ struct CartTutorialStep;
 #define TEXT_CART_LIGHT_DONE 0x11CA40
 #define TEXT_CART_LIGHT_FIRST 0x11CA54
 
-#define MUSIC_CART 0x16
 #define SOUND_CART_START 0x4B
 #define SOUND_CART_LIGHT_ON 0x54
 

@@ -803,7 +803,7 @@
 0804E6F4 shot_resolve_contacts thumb
 0804EA7C shot_stop_at_tiles thumb
 0804F918 shot_settle_on_tiles thumb
-0804FA44 cell_offsets thumb
+0804FA44 shot_tile_heights thumb
 0804FAA8 shot_place_sprite thumb
 0804FB0C shot_end thumb
 0804FB28 shot_store_previous thumb
@@ -5380,7 +5380,7 @@
 081412F8 lakipea_run thumb
 081415A8 lakipea_wait_throw thumb
 08141648 lakipea_throw_sharpea thumb
-08141C60 lakipea_push_bro thumb
+08141C60 lakipea_move_thrown thumb
 08141DB4 lakipea_follow_bro thumb
 08141ED8 parabeanie_run thumb
 08141FC4 parabeanie_wander thumb
@@ -5624,7 +5624,7 @@
 0814EACC glurp_is_in_home thumb
 0814EB04 glurp_bite_end thumb
 0814EB1C glurp_go_home thumb
-0814EB3C entity_mode_42_noop thumb
+0814EB3C enemy_mode_42_noop thumb
 0814EB40 ice_snifit_start_standing thumb
 0814EBA0 ice_snifit_start thumb
 0814EC00 glurp_wander thumb
@@ -8104,9 +8104,9 @@
 082140D4 gBorderTiles data size=1032
 08215106 gBorderPalettes data size=F3
 082151F9 gBorderPalettesBright data size=F2
-082152EB gBorderBroRecords data size=6
-082152F1 gUnk_082152F1 data size=5
-082152F6 gBorderTurnerRecords data size=6
+082152EB gBorderBroRecords data size=4
+082152EF gBorderDirectionAnims data size=8
+082152F7 gBorderTurnerAnims data size=5
 082152FC gBorderSectorFrames data size=9
 08215306 gBorderMarioPlaceLeftScript data size=12
 08215318 gBorderLuigiPlaceLeftScript data size=12
@@ -11252,15 +11252,15 @@
 083A158A gBattleStarVertices data size=78
 083A1602 gBattleStarFaces data size=82
 083A1684 gGradientPaletteTable data size=20
-083A16A4 gSlotValueTable data size=24
+083A16A4 gRoomBattleStartSounds data size=24
 083A16C8 gShadowShapeTiles data size=160
 083A1828 gTileBlock5x2Table data size=500
 083A1D28 gPaletteGrayPink data size=20
-083A1D48 gCarrierTrackStepTable data size=20
-083A1D68 gOamPartBaseOffsetTable data size=8
-083A1D70 gOamPartRingOffsetTable data size=66
-083A1DD6 gOamPartAttrTable data size=38
-083A1E0E gOamPartOffsetTable data size=1E
+083A1D48 gHammerHeadNodes data size=20
+083A1D68 gButtonIconPlaces data size=8
+083A1D70 gButtonIconSwapPlaces data size=66
+083A1DD6 gButtonPictureAttrs data size=38
+083A1E0E gButtonPictureOffsets data size=1E
 083A1E2C gFrameAttrTable data size=40
 083A1E6C gUnk_083A1E6C data size=6
 083A1E72 gObjMoveTableMode1 data size=4
@@ -11271,7 +11271,7 @@
 083A1F00 gDirStepLists data size=20
 083A1F20 gTableLedge data size=28
 083A1F48 gUnk_083A1F48 data size=164
-083A20AC gAttachedSpriteCodePtrTable data size=8
+083A20AC gBroTouchableKinds data size=8
 083A20B4 gUnk_083A20B4 data size=168
 083A221C gBroDoingByAction data size=8
 083A2224 gAuxOffsetTable data size=48
@@ -11296,7 +11296,7 @@
 083A2516 gWallSnapCommandTable data size=20
 083A2538 gSpriteSelectAnimTable data size=1C
 083A2554 gObjAnimOffsetTable data size=4
-083A2558 gObjAnimWaveTable data size=14
+083A2558 gBlockBumpOffsets data size=14
 083A256C gAreaMapTable data size=138
 083A26A4 gAreaMapArrowPos data size=10
 083A26B4 gAreaMapScrollSteps data size=20

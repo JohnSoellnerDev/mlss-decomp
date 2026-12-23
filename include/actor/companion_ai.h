@@ -93,7 +93,7 @@ void glurp_start_wander(struct Room *room, struct FieldObj *enemy, struct EnemyS
 u32 glurp_is_in_home(struct FieldObj *enemy);
 void glurp_bite_end(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void glurp_go_home(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
-void entity_mode_42_noop(void);
+void enemy_mode_42_noop(void);
 void ice_snifit_start_standing(struct Room *room, struct FieldObj *enemy);
 void ice_snifit_start(struct Room *room, struct FieldObj *enemy);
 void glurp_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);

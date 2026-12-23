@@ -30,6 +30,7 @@
 #include "scene/digit_counter.h"
 #include "struct/cart_obj.h"
 #include "struct/task.h"
+#include "struct/songs.h"
 
 /* One frame of the title of a level: it slides in, holds for a second and leaves to the right. */
 u32 cart_title_update(struct CartTitle *title)
@@ -418,7 +419,7 @@ s32 cart_setup_step_run(struct CartStep *step, struct CartGame *game)
     cart_light_set(game->light, &centre, &pos, 50);
     cart_light_grow_to(game->light, 0xFE01);
     cart_light_turn_on(game->light);
-    music_play(0, MUSIC_CART, -1);
+    music_play(0, SONG_CART, -1);
 
     hblank_irq_off();
     set_irq_callback(IRQ_SLOT_VBLANK, cart_irq_vblank);

@@ -2239,7 +2239,7 @@ void glurp_go_home(struct Room *room, struct FieldObj *enemy, struct EnemySteps 
 }
 
 /* Entity mode 42 (the mode table's entry for it) does nothing. */
-void entity_mode_42_noop(void)
+void enemy_mode_42_noop(void)
 {
 }
 

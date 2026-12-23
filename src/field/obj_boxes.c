@@ -14,7 +14,7 @@
 
 /* What a bro can touch during each action (enum BroAction), for the one in front and the one behind: bits for
  * FieldObjBro.meetsChars and the ones after it */
-extern u8 *gAttachedSpriteCodePtrTable[];
+extern u8 *gBroTouchableKinds[];
 #define MEETS_BOARDS 2
 
 /* The bottom of the unit's box: posZ, moved by zOffset while that is above 0 (or below 0 while it was in the
@@ -341,7 +341,7 @@ void bro_clear_contacts(struct FieldObj *bro)
     if (bro->u.bro.onlyMeetsBoards)
         kinds = MEETS_BOARDS;
     else
-        kinds = gAttachedSpriteCodePtrTable[BRO_PLACE(bro)][bro->action];
+        kinds = gBroTouchableKinds[BRO_PLACE(bro)][bro->action];
     one = 1;
     bro->u.bro.meetsChars = kinds & one;
     kinds >>= 1;

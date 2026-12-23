@@ -62,7 +62,7 @@ extern const u8 gPointModelVertsTag[];
 extern const u8 gPointModelOrderTag[];
 extern const u8 gPointModelDepthTag[];
 extern const u16 gGradientPaletteTable[];
-extern const u16 gSlotValueTable[]; /* sounds by enum BattleStart: for both bros, Mario and Luigi */
+extern const u16 gRoomBattleStartSounds[]; /* sounds by enum BattleStart: for both bros, Mario and Luigi */
 extern const s16 gBattleStarVertices[][3];
 extern const u8 gBattleStarFaces[][STAR_FACE_BYTES]; /* 0: triangle, else quad; then its vertices */
 
@@ -150,11 +150,11 @@ void room_step_battle_star(struct Room *room)
         gSys.bgPalDirty |= 0x8000;
         gBgRequestPtr->bg0On = 1;
         if (room->together || room->switching)
-            play_sound(gSlotValueTable[room->battleStart], -1);
+            play_sound(gRoomBattleStartSounds[room->battleStart], -1);
         else if (room->transitionToBattle)
-            play_sound(gSlotValueTable[(room->battleBro + 1) * 6 + room->battleStart], -1);
+            play_sound(gRoomBattleStartSounds[(room->battleBro + 1) * 6 + room->battleStart], -1);
         else
-            play_sound(gSlotValueTable[(room->leader + 1) * 6 + room->battleStart], -1);
+            play_sound(gRoomBattleStartSounds[(room->leader + 1) * 6 + room->battleStart], -1);
         room->gfxState++;
         break;
     case 3:
@@ -596,7 +596,7 @@ void room_run_triggers(struct Task *task)
 
 /* Where the hammer's head is among the parts of the sprite, for each direction: a hit, one high up, and both for
  * mini Mario */
-extern const u8 gCarrierTrackStepTable[];
+extern const u8 gHammerHeadNodes[];
 
 /* Draws the bros' button icons and the sprites of the map. The hammer's head is brought in front of what it hits. */
 void room_draw_sprites(struct Task *task)
@@ -684,8 +684,7 @@ void room_draw_sprites(struct Task *task)
                 rowStart = 0;
             /* the part of his sprite that is the hammer's head */
             node = hammerBro->sprite->oamNodes;
-            for (nodesBefore = gCarrierTrackStepTable[rowStart + hammerBro->dir]; nodesBefore != 0;
-                 nodesBefore--)
+            for (nodesBefore = gHammerHeadNodes[rowStart + hammerBro->dir]; nodesBefore != 0; nodesBefore--)
                 node = node->next;
             node->key = target->sprite->oamNodes->key - 1;
         }
@@ -707,11 +706,12 @@ void room_draw_sprites(struct Task *task)
     gSys.oamCur = oam;
 }
 
-extern const s16 gOamPartBaseOffsetTable[]; /* x and y of the front bro's button, of the other one's */
+extern const s16 gButtonIconPlaces[]; /* x and y of the front bro's button, of the other one's */
 /* the same for each of 8 steps while they change places: x, y and 0 */
-extern const s16 gOamPartRingOffsetTable[];
-extern const s8 gOamPartOffsetTable[]; /* x and y of the picture of an action (enum BroButton) in the frame */
-extern const u16 gOamPartAttrTable[]; /* and its shape and size (attributes 0 and 1) */
+extern const s16 gButtonIconSwapPlaces[];
+extern const s8
+    gButtonPictureOffsets[]; /* x and y of the picture of an action (enum BroButton) in the frame */
+extern const u16 gButtonPictureAttrs[]; /* and its shape and size (attributes 0 and 1) */
 
 /* The tiles of the buttons */
 #define BUTTON_FRAME_TILE(index) ((index) * 16 + 0x46)
@@ -749,13 +749,13 @@ u16 *room_draw_button(struct Task *task, u16 *oam, u32 broIndex, u32 small)
 
     if (!ICON_SWAP_ON(swapBits))
     {
-        x = room->iconsX + gOamPartBaseOffsetTable[second * 2];
-        y = room->iconsY + gOamPartBaseOffsetTable[second * 2 + 1];
+        x = room->iconsX + gButtonIconPlaces[second * 2];
+        y = room->iconsY + gButtonIconPlaces[second * 2 + 1];
     }
     else
     {
-        x = room->iconsX + gOamPartRingOffsetTable[second * 24 + ICON_SWAP_STEP(swapBits) * 3];
-        y = room->iconsY + gOamPartRingOffsetTable[second * 24 + ICON_SWAP_STEP(swapBits) * 3 + 1];
+        x = room->iconsX + gButtonIconSwapPlaces[second * 24 + ICON_SWAP_STEP(swapBits) * 3];
+        y = room->iconsY + gButtonIconSwapPlaces[second * 24 + ICON_SWAP_STEP(swapBits) * 3 + 1];
     }
     if (bro->u.bro.button->blocked)
     {
@@ -764,11 +764,11 @@ u16 *room_draw_button(struct Task *task, u16 *oam, u32 broIndex, u32 small)
         oam[2] = BUTTON_CROSS_TILE((s32)broIndex) | BUTTON_PALETTE;
         oam += 4;
     }
-    actionX = gOamPartOffsetTable[bro->u.bro.button->action * 2] + x;
-    actionY = gOamPartOffsetTable[bro->u.bro.button->action * 2 + 1] + y;
+    actionX = gButtonPictureOffsets[bro->u.bro.button->action * 2] + x;
+    actionY = gButtonPictureOffsets[bro->u.bro.button->action * 2 + 1] + y;
     affine = small ? OAM_AFFINE_ON : 0;
-    oam[0] = affine | gOamPartAttrTable[bro->u.bro.button->action * 2] | OAM_Y(actionY);
-    oam[1] = gOamPartAttrTable[bro->u.bro.button->action * 2 + 1] | OAM_X(actionX);
+    oam[0] = affine | gButtonPictureAttrs[bro->u.bro.button->action * 2] | OAM_Y(actionY);
+    oam[1] = gButtonPictureAttrs[bro->u.bro.button->action * 2 + 1] | OAM_X(actionX);
     tile = BUTTON_ACTION_TILE(broIndex);
     if (bro->u.bro.button->action == BUTTON_LOOK && (gSys.updateCount & 8))
         tileAttr = (tile + 16) | BUTTON_PALETTE; /* it blinks */

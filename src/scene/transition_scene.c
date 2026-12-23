@@ -31,6 +31,7 @@
 #include "struct/tile_ring.h"
 #include "struct/cart_obj.h"
 #include "struct/task.h"
+#include "struct/songs.h"
 
 /* The game. In a level with water the interrupts use darker colours below the water line and shift BG1 there
  * by the waves. Positions and scrolls are 24.8. */
@@ -2634,7 +2635,7 @@ s32 old_cart_setup_step_run(struct CartStep *prevStep, struct OldCartGame *game)
     pos.y -= game->scroll.y;
     old_cart_light_set(game->light, &ref, &pos, 126);
     old_cart_light_turn_on(game->light);
-    music_play(0, 1, -1);
+    music_play(0, SONG_OLD_CART, -1);
     hblank_irq_off();
     set_irq_callback(IRQ_SLOT_VBLANK, old_cart_irq_vblank);
     set_irq_callback(IRQ_SLOT_HBLANK, old_cart_irq_hblank);

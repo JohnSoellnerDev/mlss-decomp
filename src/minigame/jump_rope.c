@@ -738,13 +738,8 @@ extern const u8 gBorderFireworksHideScript[];
 extern const u8 gBorderScoreHideScript[];
 
 extern const u8 gBorderBroRecords[];
-extern const u8 gBorderTurnerRecords[];
-
-/* The first animation of each way to face */
-#define BORDER_DIRECTION_ANIMS (gBorderBroRecords + 4)
-
-/* The animations of the turners' states, for the first way to face */
-#define BORDER_TURNER_ANIMS (gBorderTurnerRecords + 1)
+extern const u8 gBorderDirectionAnims[]; /* the first animation of each way to face */
+extern const u8 gBorderTurnerAnims[]; /* those of the turners' states, for the first way to face */
 
 /* One frame of a slide. Returns 1 once it is over. */
 u8 dialog_slide_step(struct DialogWindow *win)
@@ -1026,9 +1021,9 @@ void border_turner_draw(struct MiniObj *turner)
         case BORDER_TURNER_TALK:
         case BORDER_TURNER_SWING:
             sprite = turner->sprite;
-            directionAnims = BORDER_DIRECTION_ANIMS;
-            sprite_set_anim(sprite, directionAnims[turner->frame] + BORDER_TURNER_ANIMS[turner->anim], 0,
-                            NULL, 0);
+            directionAnims = gBorderDirectionAnims;
+            sprite_set_anim(sprite, directionAnims[turner->frame] + gBorderTurnerAnims[turner->anim], 0, NULL,
+                            0);
             if (turner->anim == BORDER_TURNER_STAND)
                 turner->sprite->flags.bits.hold = 1;
             break;

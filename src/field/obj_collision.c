@@ -770,7 +770,7 @@ extern const s8 gWallSnapCommandTable[];
 #define NOTE_STOP(side) obj->tileSides |= side
 #define SLIDE_POS(pos) ((pos) & ~0xFF)
 
-#define SHOT_TILE_HEIGHTS(col, row) cell_offsets(obj, col, row, &floor, &blockBottom, &blockTop)
+#define SHOT_TILE_HEIGHTS(col, row) shot_tile_heights(obj, col, row, &floor, &blockBottom, &blockTop)
 
 /* The floor of the cell is higher than the shot was and is. */
 #define SHOT_FLOOR_STOPS (floor > obj->prevZ && floor > bottom)
@@ -1268,8 +1268,8 @@ void shot_settle_on_tiles(struct WaterShot *shot)
 
 /* The map cell at (x, y) and its heights: the floor, the upper floor and the ceiling, -1 for the last two if
  * there is no block in it. */
-struct MapTile *cell_offsets(struct WaterShot *shot, s32 x, s32 y, s32 *floor, s32 *blockBottom,
-                             s32 *blockTop)
+struct MapTile *shot_tile_heights(struct WaterShot *shot, s32 x, s32 y, s32 *floor, s32 *blockBottom,
+                                  s32 *blockTop)
 {
     struct MapTile *tile = field_map_tile_at(shot->map, (s16)x, (s16)y);
     s32 z = TILE_HEIGHT(tile, floor);

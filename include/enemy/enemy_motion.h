@@ -252,7 +252,7 @@ void lakipea_start(struct Room *room, struct FieldObj *enemy);
 void lakipea_run(struct Room *room, struct FieldObj *enemy);
 void lakipea_wait_throw(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void lakipea_throw_sharpea(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
-void lakipea_push_bro(struct Room *room, struct FieldObj *enemy);
+void lakipea_move_thrown(struct Room *room, struct FieldObj *enemy);
 void lakipea_follow_bro(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 
 void dry_bones_wait_throw(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);

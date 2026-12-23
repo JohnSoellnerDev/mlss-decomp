@@ -326,7 +326,7 @@ void block_use_up(struct FieldObj *block)
 }
 
 extern const u8 gObjAnimOffsetTable[];
-extern u8 gObjAnimWaveTable[]; /* not const: its frames are tested as plain bytes */
+extern u8 gBlockBumpOffsets[]; /* not const: its frames are tested as plain bytes */
 
 /* One frame of the block: it bobs, or jumps when it has been hit. When the time for more hits is over it is used up. */
 void block_step_anim(struct FieldObj *block, u32 frame)
@@ -340,7 +340,7 @@ void block_step_anim(struct FieldObj *block, u32 frame)
         else if (block->u.block.bumpStep >= 0)
         {
             block->u.block.bumpStep++;
-            block->spriteOfsY = gObjAnimWaveTable[block->u.block.bumpStep];
+            block->spriteOfsY = gBlockBumpOffsets[block->u.block.bumpStep];
             if (block->spriteOfsY == 0)
             {
                 block->u.block.bumpStep = -1;

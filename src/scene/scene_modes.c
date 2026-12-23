@@ -40,6 +40,8 @@
 #include "struct/field_obj.h"
 #include "struct/field_map.h"
 #include "struct/map_tile.h"
+#include "struct/file_select.h"
+#include "struct/game_vars.h"
 
 extern const u8 gHeapTagCircleWipe[];
 extern const u8 gHeapTagBattle[];
@@ -577,7 +579,7 @@ void room_start_game_over(struct Room *obj)
         set_irq_callback(2, NULL);
         obj->gameOver = 0;
     }
-    gameOverKind = read_var(0x1BE5);
+    gameOverKind = read_var(VAR_GAME_OVER);
     if (gameOverKind != 0)
     {
         task_pause(&obj->task);
@@ -600,7 +602,7 @@ void room_start_game_over(struct Room *obj)
         }
         else
         {
-            block = heap_new(0x164, 0, gHeapTagFileScreen, 0);
+            block = heap_new(sizeof(struct FileSelect), 0, gHeapTagFileScreen, 0);
             file_select_create(block, 8, gHeapTagFileScreen, 0);
         }
     }

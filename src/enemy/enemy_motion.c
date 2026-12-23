@@ -5089,7 +5089,7 @@ void lakipea_throw_sharpea(struct Room *room, struct FieldObj *enemy, struct Ene
 }
 
 /* Unused, an older form of sharpea_fly: moves the Sharpea it has thrown, but not behind a barrier. */
-void lakipea_push_bro(struct Room *room, struct FieldObj *enemy)
+void lakipea_move_thrown(struct Room *room, struct FieldObj *enemy)
 {
     struct FieldObj *sharpea = (&room->entries[enemy->index])[enemy->ai.timer];
     const struct LakipeaSensor *sensor = enemy->ai.sensor;

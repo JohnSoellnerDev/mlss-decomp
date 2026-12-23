@@ -26,6 +26,7 @@
 #include "struct/battle_params.h"
 #include "struct/task.h"
 #include "struct/room.h"
+#include "struct/songs.h"
 
 struct BattleMap;
 
@@ -33,8 +34,6 @@ extern const u8 gBattleTaskClass[];
 extern const u8 gRoomBattleBackgrounds[];
 
 extern void (*gBattleFrameFunc)(void);
-
-#define SONG_BATTLE 0xA /* the usual one */
 
 /* BattleParams.music */
 #define BATTLE_MUSIC_NONE 0
