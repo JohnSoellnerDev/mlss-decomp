@@ -742,24 +742,9 @@ void canvas_upload_tiles(struct Canvas *canvas)
 /* Fills the bitmap with one colour. */
 void canvas_fill(struct Canvas *canvas, u32 value)
 {
-    register u32 nibble asm("r3") = value;
-    register u32 word asm("r1");
-    u32 shifted;
-
-    word = (nibble << 4) | nibble;
-    shifted = nibble << 8;
-    word |= shifted;
-    shifted = nibble << 12;
-    word |= shifted;
-    shifted = nibble << 16;
-    word |= shifted;
-    shifted = nibble << 20;
-    word |= shifted;
-    shifted = nibble << 24;
-    word |= shifted;
-    shifted = nibble << 28;
-    word |= shifted;
-    CpuFastFill(word, canvas->bitmap, CANVAS_TILES_SIZE);
+    value = (value << 4) | value | (value << 8) | (value << 12) | (value << 16) | (value << 20) |
+            (value << 24) | (value << 28);
+    CpuFastFill(value, canvas->bitmap, CANVAS_TILES_SIZE);
 }
 
 /* Turns the bitmap into tiles. */
