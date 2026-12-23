@@ -23,7 +23,7 @@ extern u8 line_1px_4bpp[];
 
 /* A drawing routine in the canvas' RAM copy of the code */
 #define CANVAS_ROUTINE(type, canvas, routine) \
-    ((type)((canvas)->code + ((u8 *)(routine) - fill_rect_4bpp_clip)))
+    ((type)((canvas)->code + ((u8 *)(routine) - tile_canvas_routines)))
 
 /* Fills the polygon whose edges have been added, when the canvas has a row buffer. */
 void tile_canvas_fill_spans(struct TileCanvas *canvas, u16 color)
@@ -106,8 +106,8 @@ void tile_canvas_draw_dot3(struct TileCanvas *canvas, u32 x, u32 y, u16 color)
 /* Fills a rectangle. */
 void tile_canvas_fill_rect(struct TileCanvas *canvas, const s32 *rect, u16 color)
 {
-    CANVAS_ROUTINE(void (*)(u32 *, const s32 *, u32), canvas, fill_rect_4bpp_clip_routine)(canvas->tiles,
-                                                                                           rect, color);
+    CANVAS_ROUTINE(void (*)(u32 *, const s32 *, u32), canvas, fill_rect_4bpp_clip)(canvas->tiles, rect,
+                                                                                   color);
 }
 
 void tile_canvas_clear(struct TileCanvas *canvas)

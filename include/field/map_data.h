@@ -143,7 +143,7 @@ static inline void set_map_bg_controls(void)
     {                                       \
         gTileUnpackJob.src = source;        \
         gTileUnpackJob.dst = dest;          \
-        gTileUnpackJob.unused = 0;          \
+        gTileUnpackJob.onDone = NULL;       \
         submit_unpack_job(&gTileUnpackJob); \
     }
 

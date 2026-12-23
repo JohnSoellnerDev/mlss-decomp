@@ -24,12 +24,13 @@ struct HeapBlock
 #define HEAP_BLOCK_FREE 1
 #define HEAP_FREE_TAG gHeapTagBootFree /* tag of a free block */
 
-/* Makes both heaps one free block each: heap 0 in IWRAM, heap 1 in EWRAM. */
+/* Makes both heaps one free block each: heap 0 in IWRAM, heap 1 in EWRAM. Between heap 0 and the other stacks
+   there is room for the stack of the unpack task. */
 void init_heaps(void)
 {
     u32 fill;
     struct HeapBlock *heap;
-    u32 *top;
+    const u32 *top;
     u32 start;
     u8 tag0;
     u8 tag1;
@@ -38,8 +39,8 @@ void init_heaps(void)
 
     fill = 0;
     heap = &end;
-    top = (u32 *)&gRomBootWords[1];
-    start = (u32)heap + 0x200;
+    top = &gUnpackStackTop;
+    start = (u32)heap + UNPACK_STACK_SIZE;
     cpu_set(&fill, heap, CPU_SET_SRC_FIXED | CPU_SET_32BIT | ((*top - start) / 4 & 0x1FFFFF));
     heap->prev = NULL;
     heap->next = NULL;

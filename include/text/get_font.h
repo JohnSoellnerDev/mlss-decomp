@@ -5,10 +5,11 @@
 
 u32 **get_font(u32 index);
 
-extern u8 *gTileShiftCodeRam;
-extern u8 var_block_routines[];
-extern u8 rle_row_draw_routine[];
-extern u8 var_block_routine[];
-extern u8 tile_shift_copy[];
+extern u8 *gTileDrawRoutines;
+extern u8 tile_shape_routines[];
+extern u8 tile_shape_routines_end[];
+extern u8 tile_run_copy[];
+extern u8 tile_draw[]; /* the block of the tile drawing routines starts with it */
+extern u8 tile_draw_routines_end[];
 
 #endif /* GUARD_TEXT_GET_FONT_H */

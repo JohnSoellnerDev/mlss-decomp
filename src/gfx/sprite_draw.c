@@ -16,7 +16,7 @@ extern const u8 gHeapTagSpriteNodes[];
 #define SPRITE_HEAP_SIZE 0x3FFB8 /* all of EWRAM below gObjLists */
 
 /* Copies the nodes in use after head to the OAM entries from dst on and returns the end. This is the C
- * version of oam_nodes_write_routine, which the game runs from RAM. */
+ * version of oam_nodes_write_arm, which the game runs from RAM. */
 struct OamSlot *oam_nodes_write(struct OamNode *head, struct OamSlot *dst)
 {
     struct OamSlot *out = dst;
@@ -36,7 +36,7 @@ struct OamSlot *oam_nodes_write(struct OamNode *head, struct OamSlot *dst)
     return out;
 }
 
-/* Insertion sort of the nodes up to stop by their key (C version of oam_nodes_sort_routine). */
+/* Insertion sort of the nodes up to stop by their key (C version of oam_nodes_sort_arm). */
 void oam_nodes_sort(struct OamNode *list, struct OamNode *stop)
 {
     struct OamNode *node = list->next;
@@ -69,7 +69,7 @@ void oam_nodes_sort(struct OamNode *list, struct OamNode *stop)
     } while (node != stop);
 }
 
-/* Marks all nodes behind the first one as unused (C version of oam_nodes_clear_routine). */
+/* Marks all nodes behind the first one as unused (C version of oam_nodes_clear_arm). */
 void oam_nodes_clear(struct OamNode *first, s32 nodeCount)
 {
     nodeCount--;
@@ -109,7 +109,7 @@ void sprite_init_unpack_job(struct Sprite *src)
     job->state = UNPACK_PENDING;
     job->src = src->packedTiles;
     job->dst = src->tiles;
-    job->unused = 0;
+    job->onDone = NULL;
 }
 
 /* Frees the drawing routines that sprite_routines_init copied to RAM. */

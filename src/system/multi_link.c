@@ -31,11 +31,11 @@ struct LinkState
     u8 connected; /* bit per GBA that ever sent a packet */
     u8 received; /* bit per GBA whose packet came this frame */
     u8 packetReady; /* packet is finished */
-    u8 filler5;
+    u8 packetsArrived; /* a whole transfer came in since the packets were taken */
     u8 sendRequested; /* parent: multi_link_request_send */
     u8 error; /* SIOCNT's error bit when the last transfer started */
     u8 settled; /* frames since the first GBA connected, up to 8 */
-    u8 keepSerialOff; /* for one frame; nothing sets it */
+    u8 serialRan; /* the serial interrupt came since the last frame */
     u8 fillerA;
     u8 counter; /* LinkPacket.counter of the next packet */
     u8 fillerC[0x14 - 0xC];
@@ -48,8 +48,8 @@ struct LinkState
     struct LinkPacket *records; /* being read */
     struct LinkPacket sendBufs[2];
     struct LinkPacket recvBufs[3][4];
-    u32 *code; /* heap copy of the serial IRQ handlers irq_handler_2 and irq_handler_3 */
-    u32 *code2; /* irq_handler_3's copy inside it: the serial IRQ callback */
+    u32 *code; /* heap copy of multi_link_take_packets, with multi_link_serial_irq after it */
+    u32 *code2; /* multi_link_serial_irq's copy inside it: the serial IRQ callback */
 };
 
 /* gMultiLinkBuf, the link's transfer buffer (0x54 bytes); multi_link_frame fills in the status bits
@@ -90,10 +90,11 @@ struct SioMultiCnt
     u16 send; /* REG_SIOMLT_SEND */
 };
 
-extern u8 irq_handler_2[];
-extern u8 irq_handler_2_end[]; /* = irq_handler_3: the end of the first handler's code */
-extern u8 irq_handler_3[];
-extern u8 gIrqHandler3End[]; /* the end of irq_handler_3's code */
+/* The routines that run in RAM (system/multi_link_irq.s) */
+extern u8 multi_link_take_packets[];
+extern u8 multi_link_take_packets_end[];
+extern u8 multi_link_serial_irq[];
+extern u8 multi_link_serial_irq_end[];
 
 void multi_link_open(void)
 {
@@ -112,12 +113,12 @@ void multi_link_open(void)
     gMultiLinkBuf = heap_new(sizeof(struct LinkBuf), 0, HEAP_TAG_MULTI_LINK_BUF, 0);
     CpuFillFrom(zero, 0, gMultiLinkBuf, 0x54);
     code = &gMultiLink->code;
-    size1 = (u32)irq_handler_2_end - (u32)irq_handler_2;
-    size2 = (u32)gIrqHandler3End - (u32)irq_handler_3;
+    size1 = (u32)multi_link_take_packets_end - (u32)multi_link_take_packets;
+    size2 = (u32)multi_link_serial_irq_end - (u32)multi_link_serial_irq;
     *code = heap_new_array((size1 + size2) / 4 * 4, 0, HEAP_TAG_MULTI_LINK_CODE, 0);
     gMultiLink->code2 = gMultiLink->code + size1 / 4;
-    CpuCopy32(irq_handler_2, gMultiLink->code, size1);
-    CpuCopy32(irq_handler_3, gMultiLink->code2, size2);
+    CpuCopy32(multi_link_take_packets, gMultiLink->code, size1);
+    CpuCopy32(multi_link_serial_irq, gMultiLink->code2, size2);
     gMultiLink->sendPos = 0x17;
     gMultiLink->recvPos = 0x17;
     gMultiLink->packet = &gMultiLink->sendBufs[0];
@@ -291,13 +292,13 @@ void multi_link_vblank(void)
         }
         else
         {
-            if (gMultiLink->keepSerialOff == 0)
+            if (gMultiLink->serialRan == 0)
             {
                 REG_IME = 0;
                 *(vu16 *)&INTR_CHECK = *(vu16 *)&INTR_CHECK | IRQ_SERIAL;
                 REG_IME = 1;
             }
-            gMultiLink->keepSerialOff = 0;
+            gMultiLink->serialRan = 0;
         }
     }
 }

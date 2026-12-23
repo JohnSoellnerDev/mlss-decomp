@@ -125,10 +125,10 @@ struct TileCanvas *tile_canvas_init(struct TileCanvas *canvas, u16 layer, u16 ch
     canvas->scrollX = -56;
     canvas->scrollY = -16;
     SET_UP_LAYER(canvas, layer, screenBlock, charBlock, vu16);
-    size = (u32)frame_9slice_tiles - (u32)fill_rect_4bpp_clip;
+    size = (u32)tile_canvas_routines_end - (u32)tile_canvas_routines;
     canvas->codeBlock = heap_alloc_block(0, size + 3, gHeapTagTileCanvasCode);
     code = (u8 *)ALIGN_UP(canvas->codeBlock, 4);
-    CpuCopy32(fill_rect_4bpp_clip, code, size);
+    CpuCopy32(tile_canvas_routines, code, size);
     canvas->code = code;
     return canvas;
 }
@@ -211,12 +211,12 @@ struct DialogWindow *dialog_init(struct DialogWindow *win, u16 layer, u16 charBl
     cpu_fast_set(&zero, win->printerBlock, CPU_SET_SRC_FIXED | (size / 4 & 0x1FFFFF));
     text_printer_init(win->printerBlock, gFonts);
     text_set_control_handler(text_insert_command);
-    codeSize = (u32)gCartTilesPack - (u32)frame_9slice_tiles;
+    codeSize = (u32)dialog_frame_routine_end - (u32)dialog_frame_routine;
     win->codeBlock = heap_alloc_block(0, codeSize + 3, gHeapTagDialogTiles);
     if (win->codeBlock == NULL)
         return win;
     code = (u8 *)ALIGN_UP(win->codeBlock, 4);
-    CpuCopy32(frame_9slice_tiles, code, codeSize);
+    CpuCopy32(dialog_frame_routine, code, codeSize);
     win->code = code;
     LOAD_SPRITE(2, SPRITE_DIALOG);
     obj_palettes_load(2, 0x8001, 0, 0, 0, (u16 *)&slot, -1);
@@ -298,9 +298,9 @@ static inline s32 text_height(struct DialogWindow *win, u8 *text)
     return height;
 }
 
-/* Calls the RAM copy of frame_9slice_tiles_routine: empties the window and draws its frame. */
-#define DRAW_DIALOG_FRAME(win)                                                                           \
-    ((void (*)(struct DialogFrame *))((win)->code + (frame_9slice_tiles_routine - frame_9slice_tiles)))( \
+/* Calls the RAM copy of dialog_frame_draw: empties the window and draws its frame. */
+#define DRAW_DIALOG_FRAME(win)                                                                    \
+    ((void (*)(struct DialogFrame *))((win)->code + (dialog_frame_draw - dialog_frame_routine)))( \
         &(win)->frame)
 
 /* Goes to the start of a text. */

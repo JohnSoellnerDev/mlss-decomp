@@ -14,9 +14,6 @@ extern const u8 gHeapTagCanvasSpans[];
 extern const u8 gHeapTagCanvasTilesRoutine[];
 extern const u8 gHeapTagCanvasClearRoutine[];
 
-/* The end of the routine, counted from another symbol: the original had a name of its own for it. */
-#define CLEAR_SPANS_ROUTINE_END (oam_nodes_clear_routine + 0x9C)
-
 /* Cuts off what is above or below the screen. Returns 0 when nothing of the line is left. */
 static inline u8 clip_edge_rows(s16 *x0, s16 *y0, s16 *x1, s16 *y1)
 {
@@ -85,18 +82,18 @@ struct Canvas *canvas_init(struct Canvas *canvas, u16 tilesVram, u16 mapVram, u8
     canvas->tiles = canvas->bitmap + CANVAS_TILES_SIZE;
     canvas->spans = heap_new_array(0x280, 0, gHeapTagCanvasSpans, 1);
     {
-        u32 size = gRamRoutinesRomEnd - canvas_tiles_routine;
+        u32 size = canvas_make_tiles_arm_end - canvas_make_tiles_arm;
 
         buf = heap_new_array(size, 0, gHeapTagCanvasTilesRoutine, 0);
         canvas->makeTiles = buf;
-        CpuCopy32(canvas_tiles_routine, buf, size);
+        CpuCopy32(canvas_make_tiles_arm, buf, size);
     }
     {
-        u32 size = CLEAR_SPANS_ROUTINE_END - clear_spans_routine;
+        u32 size = canvas_clear_spans_arm_end - canvas_clear_spans_arm;
 
         buf = heap_new_array(size, 0, gHeapTagCanvasClearRoutine, 0);
         canvas->clearSpans = buf;
-        CpuCopy32(clear_spans_routine, buf, size);
+        CpuCopy32(canvas_clear_spans_arm, buf, size);
     }
     canvas->tilesVram = tilesVram;
     canvas->mapVram = mapVram;

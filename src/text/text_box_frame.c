@@ -9,35 +9,34 @@
 #include "text/text_box_frame.h"
 #include "text/text_box_tiles.h"
 
-extern u8 tile_shift_upload[];
-extern u8 tile_column_copy[];
-extern u8 tile_shift_column[];
-extern u8 tile_shift_merge[];
-extern u8 tile_shift_copy_wide[];
+extern u8 tile_draw_row[];
+extern u8 tile_repeat_right[];
+extern u8 tile_repeat_down[];
+extern u8 tile_row_repeat_right[];
+extern u8 tile_column_repeat_down[];
 extern const u8 gHeapTagTiles[];
 
-/* The tile drawing routines run from their copy in the heap (gTileShiftCodeRam). They draw 4bpp tiles
+/* The tile drawing routines run from their copy in the heap (gTileDrawRoutines). They draw 4bpp tiles
  * at any pixel position into a picture `stride` tiles wide. */
-#define TILE_ROUTINE(type, name) ((type)(gTileShiftCodeRam + ((u32)name - (u32)tile_shift_copy)))
+#define TILE_ROUTINE(type, name) ((type)(gTileDrawRoutines + ((u32)name - (u32)tile_draw)))
 #define DRAW_TILE(dst, tiles, x, y, stride) \
-    TILE_ROUTINE(void (*)(u32, const u8 *, u16, u16, u8), tile_shift_copy)(dst, tiles, x, y, stride)
+    TILE_ROUTINE(void (*)(u32, const u8 *, u16, u16, u8), tile_draw)(dst, tiles, x, y, stride)
 /* `count` tiles side by side */
-#define DRAW_TILES(dst, tiles, x, y, stride, count)                                                         \
-    TILE_ROUTINE(void (*)(u32, const u8 *, u16, u16, u8, u16), tile_shift_upload)(dst, tiles, x, y, stride, \
-                                                                                  count)
+#define DRAW_TILES(dst, tiles, x, y, stride, count) \
+    TILE_ROUTINE(void (*)(u32, const u8 *, u16, u16, u8, u16), tile_draw_row)(dst, tiles, x, y, stride, count)
 /* one tile `count` times, to the right or down */
-#define REPEAT_TILE_RIGHT(dst, tiles, x, y, stride, count)                                                 \
-    TILE_ROUTINE(void (*)(u32, const u8 *, u16, u16, u8, u16), tile_column_copy)(dst, tiles, x, y, stride, \
-                                                                                 count)
-#define REPEAT_TILE_DOWN(dst, tiles, x, y, stride, count)                                                   \
-    TILE_ROUTINE(void (*)(u32, const u8 *, u16, u16, u8, u16), tile_shift_column)(dst, tiles, x, y, stride, \
+#define REPEAT_TILE_RIGHT(dst, tiles, x, y, stride, count)                                                  \
+    TILE_ROUTINE(void (*)(u32, const u8 *, u16, u16, u8, u16), tile_repeat_right)(dst, tiles, x, y, stride, \
                                                                                   count)
-/* `n` tiles side by side, `count` times */
-#define REPEAT_TILES_RIGHT(dst, tiles, x, y, stride, n, count)                        \
-    TILE_ROUTINE(void (*)(u32, const u8 *, u16, u16, u8, u16, u16), tile_shift_merge) \
+#define REPEAT_TILE_DOWN(dst, tiles, x, y, stride, count)                                                  \
+    TILE_ROUTINE(void (*)(u32, const u8 *, u16, u16, u8, u16), tile_repeat_down)(dst, tiles, x, y, stride, \
+                                                                                 count)
+/* `n` tiles side by side `count` times to the right; `n` tiles one below the other `count` times down */
+#define REPEAT_TILES_RIGHT(dst, tiles, x, y, stride, n, count)                             \
+    TILE_ROUTINE(void (*)(u32, const u8 *, u16, u16, u8, u16, u16), tile_row_repeat_right) \
     (dst, tiles, x, y, stride, n, count)
-#define REPEAT_TILES_DOWN(dst, tiles, x, y, stride, n, count)                             \
-    TILE_ROUTINE(void (*)(u32, const u8 *, u16, u16, u8, u16, u16), tile_shift_copy_wide) \
+#define REPEAT_TILES_DOWN(dst, tiles, x, y, stride, n, count)                                \
+    TILE_ROUTINE(void (*)(u32, const u8 *, u16, u16, u8, u16, u16), tile_column_repeat_down) \
     (dst, tiles, x, y, stride, n, count)
 
 /* Loads a tile of the frame set as the i-th tile to draw */
@@ -253,19 +252,19 @@ void text_box_set_pointer(struct TextLayer *unused0, struct TextBox *rec, u32 un
  * inlined: fill the tile rectangle at (x, y), cols x rows tiles, with a pattern. */
 static inline void fill_white(s16 x, s16 y, u8 cols, u8 rows, u32 tiles)
 {
-    gRectFillRoutinePtr(tiles, (u8)(cols + 1), x + 8, y + 8, x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8,
-                        TEXT_FILL_WHITE);
+    gTileRectFill(tiles, (u8)(cols + 1), x + 8, y + 8, x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8,
+                  TEXT_FILL_WHITE);
 }
 
 static inline void fill_blue(s16 x, s16 y, u8 cols, u8 rows, u32 tiles)
 {
-    gRectFillRoutinePtr(tiles, (u8)(cols + 1), x + 8, y + 8, x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8,
-                        TEXT_FILL_BLUE);
+    gTileRectFill(tiles, (u8)(cols + 1), x + 8, y + 8, x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8,
+                  TEXT_FILL_BLUE);
 }
 
 static inline void fill_none(s16 x, s16 y, u8 cols, u8 rows, u32 tiles)
 {
-    gRectFillRoutinePtr(tiles, (u8)(cols + 1), x, y, x + (cols << 3), y + (rows << 3), 0);
+    gTileRectFill(tiles, (u8)(cols + 1), x, y, x + (cols << 3), y + (rows << 3), 0);
 }
 
 /* Empties a box for the next page: fills it, copies it to VRAM and puts the printer back to its first

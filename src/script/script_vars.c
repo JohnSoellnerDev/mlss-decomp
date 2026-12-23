@@ -13,6 +13,8 @@
 #include "text/get_font.h"
 
 extern u32 (*gScriptReadBits)(u32 *pc, s16 *bits, u32 count);
+extern u8 script_read_bits[];
+extern u8 script_read_bits_end[];
 extern u8 gHeapTagGameVars[];
 extern u8 gHeapTagScriptReader[];
 
@@ -303,11 +305,11 @@ void script_reader_alloc(void)
     void *block;
     u32 size;
 
-    size = (u32)tile_shift_copy;
-    size -= (u32)var_block_routine;
+    size = (u32)script_read_bits_end;
+    size -= (u32)script_read_bits;
     block = heap_alloc_block(0, size, gHeapTagScriptReader);
     *dst = block;
-    CpuCopy16(var_block_routine, block, size);
+    CpuCopy16(script_read_bits, block, size);
 }
 
 /* Counts a 16-bit game variable down to 0 and returns it (not used). */

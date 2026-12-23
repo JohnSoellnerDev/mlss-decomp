@@ -61,7 +61,7 @@ struct Logos *logos_init(struct Logos *logos, u32 prio, const u8 *tag)
     drawTask->vtable = gLogosDrawTaskClass;
     logos->drawTask = drawTask;
     drawTask->parent = &logos->task;
-    gUnpackMode = NULL;
+    gUnpackTask = NULL;
     sprites_init(0, 0, 0, 0x80);
     ((struct {
         u8 lo2 : 2;
@@ -97,7 +97,7 @@ struct Logos *logos_init(struct Logos *logos, u32 prio, const u8 *tag)
     CpuFastCopy(block, (void *)0x0600C000, read_packed_length(gDeveloperLogoTiles));
     CpuFastCopy(gDeveloperLogoMap, (void *)0x0600E800, 0x500);
     heap_delete(block);
-    gUnpackMode = decompress_routine_tail;
+    gUnpackTask = unpack_queue_run;
     record = save_record_get();
     gResetInfo.score = record->score;
     gResetInfo.phase = record->phase;

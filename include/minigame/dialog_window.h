@@ -9,7 +9,8 @@ struct TileCanvas;
 
 #define TEXT_GAME_OVER 0x11C1BC /* said in both games */
 
-extern u8 fill_rect_4bpp_clip[];
+extern u8 tile_canvas_routines[];
+extern u8 tile_canvas_routines_end[];
 
 #define CANVAS_SIZE (16 * 16 * 0x20)
 

@@ -175,7 +175,7 @@ void file_select_update(struct FileSelect *obj)
         break;
     case FILE_SELECT_UNPACK_TILES:
     {
-        gUnpackMode = NULL;
+        gUnpackTask = NULL;
         gSys.palMask = 0;
         obj->packed = menu_gfx_get(MENU_GFX_SAVE_SPRITES, NULL);
         obj->objTilesSize = read_packed_length(obj->packed);
@@ -466,7 +466,7 @@ void file_select_update(struct FileSelect *obj)
         obj->keys->delay = obj->savedKeyDelay;
         obj->keys->interval = obj->savedKeyInterval;
         text_system_close();
-        gUnpackMode = decompress_routine_tail;
+        gUnpackTask = unpack_queue_run;
         if (obj->action != SAVE_ACTION_NONE)
         {
             if (obj != NULL)

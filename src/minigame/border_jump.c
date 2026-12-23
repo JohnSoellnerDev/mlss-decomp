@@ -142,7 +142,7 @@ extern const u8 gHeapTagBorderFade[];
 extern const u8 gHeapTagRopeCode[];
 
 /* A routine in the rope's RAM copy of the code */
-#define ROPE_ROUTINE(type, rope, routine) ((type)((rope)->code + ((u8 *)(routine) - (u8 *)path_step_main)))
+#define ROPE_ROUTINE(type, rope, routine) ((type)((rope)->code + ((u8 *)(routine) - (u8 *)rope_routines)))
 
 /* border_turner_init, inline */
 static inline struct MiniObj *turner_init(struct MiniObj *turner, const void *script)
@@ -173,7 +173,7 @@ static inline struct BorderBro *bro_init(struct BorderBro *bro, u32 sprite, cons
 /* rope_init, inline */
 static inline struct Rope *rope_make(struct Rope *rope, u32 gravity, u32 damping, u32 segmentLength)
 {
-    u32 size = (u32)fill_rect_4bpp_clip - (u32)path_step_main;
+    u32 size = (u32)rope_routines_end - (u32)rope_routines;
     void *block;
     u8 *code;
     s32 i;
@@ -181,7 +181,7 @@ static inline struct Rope *rope_make(struct Rope *rope, u32 gravity, u32 damping
     block = heap_alloc_block(0, size + 3, gHeapTagRopeCode);
     rope->codeBlock = block;
     code = (u8 *)ALIGN_UP(block, 4);
-    CpuCopy32(path_step_main, code, size);
+    CpuCopy32(rope_routines, code, size);
     rope->code = code;
     for (i = 0; i < ROPE_POINTS; i++)
     {
@@ -567,8 +567,8 @@ static inline u32 rope_near(struct BorderJump *game, u32 x, u32 y, u32 z, u32 di
     point[0] = x;
     point[1] = y;
     point[2] = z;
-    hit =
-        ROPE_ROUTINE(u32 (*)(struct Rope *, u32 *, u32), rope, path_step_loop)(rope, point, dist * dist) != 0;
+    hit = ROPE_ROUTINE(u32 (*)(struct Rope *, u32 *, u32), rope, rope_stop_points_near)(rope, point,
+                                                                                        dist * dist) != 0;
     return hit;
 }
 
@@ -1454,7 +1454,7 @@ void border_jump_move_rope(struct BorderJump *game)
     {
         PUT_ROPE_END(game, 0, game->turners[0]);
         PUT_ROPE_END(game, ROPE_POINTS - 1, game->turners[1]);
-        ROPE_ROUTINE(void (*)(struct Rope *), game->rope, path_step_main_routine)(game->rope);
+        ROPE_ROUTINE(void (*)(struct Rope *), game->rope, rope_move)(game->rope);
     }
 }
 
@@ -1590,15 +1590,15 @@ u32 rope_touches(struct Rope *rope, u32 x, u32 y, u32 z, u32 dist)
     point[0] = x;
     point[1] = y;
     point[2] = z;
-    hit =
-        ROPE_ROUTINE(u32 (*)(struct Rope *, u32 *, u32), rope, path_step_loop)(rope, point, dist * dist) != 0;
+    hit = ROPE_ROUTINE(u32 (*)(struct Rope *, u32 *, u32), rope, rope_stop_points_near)(rope, point,
+                                                                                        dist * dist) != 0;
     return hit;
 }
 
 /* Moves the rope by a frame. */
 void rope_step(struct Rope *rope)
 {
-    ROPE_ROUTINE(void (*)(struct Rope *), rope, path_step_main_routine)(rope);
+    ROPE_ROUTINE(void (*)(struct Rope *), rope, rope_move)(rope);
 }
 
 void rope_destroy(struct Rope *rope, u32 flags)
@@ -1610,7 +1610,7 @@ void rope_destroy(struct Rope *rope, u32 flags)
 
 struct Rope *rope_init(struct Rope *rope, u32 gravity, u32 damping, u32 segmentLength)
 {
-    u32 size = (u32)fill_rect_4bpp_clip - (u32)path_step_main;
+    u32 size = (u32)rope_routines_end - (u32)rope_routines;
     void *block;
     u8 *code;
     s32 i;
@@ -1618,7 +1618,7 @@ struct Rope *rope_init(struct Rope *rope, u32 gravity, u32 damping, u32 segmentL
     block = heap_alloc_block(0, size + 3, gHeapTagRopeCode);
     rope->codeBlock = block;
     code = (u8 *)ALIGN_UP(block, 4);
-    CpuCopy32(path_step_main, code, size);
+    CpuCopy32(rope_routines, code, size);
     rope->code = code;
     for (i = 0; i < ROPE_POINTS; i++)
     {

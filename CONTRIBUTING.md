@@ -310,8 +310,12 @@ function start, calls show the relocation (the called symbol). A worked example 
   Then `python3 configure.py` (rewrites `asm/`) and check `tools/bin/ninja expected` is OK.
 - A routine that is copied to RAM and starts its block is called as `base + (routine - block)` with
   two names for one address. GCC keeps both pool words, so config/symbols.txt gives the routine a
-  second name with `dup=NAME` (`path_step_main_routine`, `fill_rect_4bpp_clip_routine`); the
+  second name with `dup=NAME` (`rope_routines` is the block, `rope_move` the routine); the
   disassembler writes the first of the two words with it. Use that name for the routine in C.
+- The size of a block that is copied is the difference of two symbols, and its end is the start of
+  the next routine: `end=NAME` gives that place its second name (`rope_routines_end`).
+- A symbol of kind `label` is a place inside a function that other code refers to; it does not
+  start a function.
 - Shared structs and prototypes go into headers in `include/` (one per subsystem, e.g.
   `include/scene.h`); things only one unit uses can stay in its `.c` file.
 

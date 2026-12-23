@@ -81,7 +81,7 @@ class Disassembler:
     def next_symbol(self, addr):
         import bisect
         i = bisect.bisect_right(self.order, addr)
-        while i < len(self.order) and self.syms[self.order[i]].kind == "ram":
+        while i < len(self.order) and self.syms[self.order[i]].kind in ("ram", "label"):
             i += 1
         return self.order[i] if i < len(self.order) else ROM_BASE + len(self.rom)
 
@@ -372,7 +372,7 @@ class Writer:
         if s is not None and s.is_func and (s.kind == "thumb") == bool(w & 1):
             return s.name  # functions outside the code units are PROVIDEd by the linker script
         s = self.syms.get(w)
-        if s is not None and s.kind in ("data", "ram"):
+        if s is not None and not s.is_func:
             return s.name
         import bisect
         i = bisect.bisect_right(self.data_starts, w) - 1
@@ -386,7 +386,9 @@ class Writer:
         """Text for the pool word at a. GCC keeps one entry per constant in a pool, so two words with
         the same value in one pool are different expressions for it: gSineTable[64] for a second
         gCosineTable (the sine table runs straight into the cosine table), and the `dup=` name of
-        config/symbols.txt for the first of two words of a RAM routine that starts its block."""
+        config/symbols.txt for the first of two words of a RAM routine that starts its block. Code that
+        copies a block of routines has its end and its start in two words next to each other: the end
+        gets the `end=` name."""
         if a in self.numeric_pool:
             text = self.numeric_pool[a]
             if text is None:
@@ -398,7 +400,12 @@ class Writer:
             return text  # the original reached this address as an offset into another object
         text = self.symbolize(self.dis.u32(a), f)
         s = self.syms.get(self.dis.u32(a) & ~1)
-        dup = [x[4:] for x in s.flags if x.startswith("dup=")] if s is not None and s.name == text else []
+        named = s is not None and s.name == text
+        if named and s.names("end") and any(
+                q in f.pool and self.dis.u32(q) in self.syms and 0 < s.addr - self.dis.u32(q) < 0x1000
+                for q in (a - 4, a + 4)):
+            return s.names("end")[0]
+        dup = s.names("dup") if named else []
         if dup:
             # the routine and its block start: two names for one address, the routine comes first
             p = a + 4

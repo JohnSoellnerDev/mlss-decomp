@@ -352,11 +352,11 @@ void room_load_tiles(struct Room *obj, u16 bank)
     s32 i;
 
     obj->spriteList = (u16 *)room_objs_sprites(bank, &obj->spriteCount);
-    gUnpackMode = NULL;
+    gUnpackTask = NULL;
     idPtr = obj->spriteList;
     for (i = 0; i < obj->spriteCount; i++, idPtr++)
         obj->gfx->roomTiles[i] = sprite_load_tiles(0, *idPtr, -1, 1);
-    gUnpackMode = decompress_routine_tail;
+    gUnpackTask = unpack_queue_run;
 }
 
 /* Copies the tiles of the popups and the buttons to the video memory. */
@@ -382,11 +382,11 @@ void room_load_shared_tiles(struct Room *obj)
     const u16 *id;
     s32 i;
 
-    gUnpackMode = NULL;
+    gUnpackTask = NULL;
     id = gSharedTileSprites;
     for (i = 0; i < SHARED_SPRITES; id++, i++)
         obj->gfx->tiles[i] = sprite_load_tiles(0, *id, -1, 1);
-    gUnpackMode = decompress_routine_tail;
+    gUnpackTask = unpack_queue_run;
 }
 
 /* Moves the popups along with the camera. */

@@ -11,7 +11,7 @@ struct TileHeap;
 #define TEXT_FILL_WHITE 0x55555555
 #define TEXT_FILL_BLUE 0x88888888
 
-extern void (*gRectFillRoutinePtr)(u32, u32, u32, u32, u32, u32, u32);
+extern void (*gTileRectFill)(u32, u32, u32, u32, u32, u32, u32);
 
 u32 text_tile_number(struct TextLayer *layer, u32 addr);
 void text_sound_update(struct TextLayer *unused, u32 sound, u32 mode);

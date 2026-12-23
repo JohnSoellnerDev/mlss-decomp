@@ -22,7 +22,7 @@ struct ChainLink
 };
 
 /* RAM copies of REG_BG0HOFS..REG_BG3VOFS (HOFS, VOFS per BG) */
-extern u8 rect_fill_routine[];
+extern u8 tile_rect_fill[];
 
 /* The index of v in a model's list of distinct vertices (it is in it). */
 static inline s32 model_find_vertex(const struct Vec3 **verts, const struct Vec3 *v)

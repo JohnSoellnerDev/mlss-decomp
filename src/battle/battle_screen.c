@@ -16,10 +16,10 @@
 #include "text/get_font.h"
 
 extern u8 gShadowShapeTiles[];
-/* RAM copy of rect_fill_routine, copied by var_block_routines_load */
-extern void *gRectFillRoutinePtr;
-/* RAM copy of the var-block routines (base of the block starting at var_block_routines) */
-extern void *gVarBlockRoutineBase;
+/* RAM copy of tile_rect_fill, copied by tile_shape_routines_load */
+extern void *gTileRectFill;
+/* RAM copy of tile_shape_routines */
+extern void *gTileShapeRoutines;
 extern s8 gObjPaletteOwners[];
 
 void shadow_upload_tiles(void)
@@ -213,9 +213,10 @@ s32 jump_solve_speed(s32 *outVx, s32 *outVy, s32 startX, s32 startY, s32 endX, s
     return 1;
 }
 
-/* Draws a run-length coded picture in one colour into tiles, clipped at the top and bottom. A row is
- * pairs of the pixels to skip and to draw, ended by 0xFF; a length of 0 ends the picture. */
-void tile_draw_rle_rows(u32 *dst, s32 pitch, s32 h, unsigned int x0, s32 row, s32 color, u8 *data)
+/* Draws a run-length coded picture into tiles, clipped at the top and bottom. A row is pairs of the pixels
+ * to skip and to draw, ended by 0xFF; a length of 0 ends the picture. The pixels to draw come one after the
+ * other from pixels, eight in a word. */
+void tile_draw_rle_rows(u32 *dst, s32 pitch, s32 h, unsigned int x0, s32 row, const u32 *pixels, u8 *data)
 {
     s32 acc;
     s32 x;
@@ -223,7 +224,7 @@ void tile_draw_rle_rows(u32 *dst, s32 pitch, s32 h, unsigned int x0, s32 row, s3
     u32 *line;
     s32 end;
 
-    if (dst == NULL || color == 0 || data == NULL || pitch < 0 || h < 0)
+    if (dst == NULL || pixels == NULL || data == NULL || pitch < 0 || h < 0)
         return;
     end = h * 8;
     if (row >= end)
@@ -257,15 +258,15 @@ draw_run:
     len = *data++;
     if (len == 0)
         return;
-    ((void (*)(u32 *, u8, s32, s32, s32, s32))(
-        gVarBlockRoutineBase + (rle_row_draw_routine - var_block_routines)))(line, pitch, x, len, color, acc);
+    ((void (*)(u32 *, u8, s32, s32, const u32 *, s32))(
+        gTileShapeRoutines + (tile_run_copy - tile_shape_routines)))(line, pitch, x, len, pixels, acc);
     acc += len;
     goto draw_run;
 }
 
-/* Copies the rect fill routine into IWRAM; returns the first free byte. Without buf the one in ROM is
- * used. */
-u8 *rect_fill_load(u8 *buf)
+/* Copies tile_rect_fill, the last of the tile shape routines, into IWRAM; returns the first free byte.
+ * Without buf the one in ROM is used. */
+u8 *tile_rect_fill_load(u8 *buf)
 {
     u32 size;
     u8 *dst;
@@ -273,19 +274,19 @@ u8 *rect_fill_load(u8 *buf)
 
     if (buf == NULL)
     {
-        gRectFillRoutinePtr = rect_fill_routine;
+        gTileRectFill = tile_rect_fill;
         return NULL;
     }
     dst = (u8 *)(((u32)buf + 3) & -4);
-    src = rect_fill_routine;
-    size = var_block_routine - src;
+    src = tile_rect_fill;
+    size = tile_shape_routines_end - src;
     CpuCopy16(src, dst, size);
-    gRectFillRoutinePtr = dst;
+    gTileRectFill = dst;
     return dst + size;
 }
 
-/* The same for all routines of the text printer that draw blocks. */
-u8 *var_block_routines_load(u8 *buf)
+/* The same for all tile shape routines. */
+u8 *tile_shape_routines_load(u8 *buf)
 {
     u8 *dst;
     u8 *src;
@@ -294,14 +295,14 @@ u8 *var_block_routines_load(u8 *buf)
 
     if (buf == NULL)
     {
-        gVarBlockRoutineBase = var_block_routines;
+        gTileShapeRoutines = tile_shape_routines;
         return NULL;
     }
     dst = (u8 *)(((u32)buf + 3) & -4);
-    src = var_block_routines;
-    size = var_block_routine - src;
+    src = tile_shape_routines;
+    size = tile_shape_routines_end - src;
     CpuCopy16(src, dst, size);
-    gVarBlockRoutineBase = dst;
-    gRectFillRoutinePtr = dst + (off = rect_fill_routine - src);
+    gTileShapeRoutines = dst;
+    gTileRectFill = dst + (off = tile_rect_fill - src);
     return dst + size;
 }

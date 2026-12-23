@@ -51,10 +51,10 @@ struct PaletteFader *palette_fader_init(struct PaletteFader *fader, u8 kind, con
     fader->task.vtable = gPaletteFaderClass;
     fader->palettes = heap_new_array(0x400, 0, gHeapTagFaderPalettes, 0);
     fader->routines = heap_new_array(0x258, 0, gHeapTagFaderRoutines, 0);
-    CpuCopy32(palette_blend_code, fader->routines, 0x258); /* 0x96 words */
+    CpuCopy32(palette_routines, fader->routines, 0x258); /* 0x96 words */
     fader->blendRows = fader->routines;
-    fader->blend = fader->routines + 0x88;
-    fader->blendSlot = fader->routines + 0x13C;
+    fader->blend = fader->routines + 0x88; /* palette_blend_to_color */
+    fader->rotate = fader->routines + 0x13C; /* palette_rotate */
     fader->slotCount = entryCount;
     fader->takenRows = 0;
     entryWords = entryCount * 7; /* sizeof(struct PaletteSlot) / 4 per entry */
@@ -450,8 +450,8 @@ void palette_fader_step(struct PaletteFader *fader)
             rem = MOD(e->timer, colors[0]);
             if (rem != 0)
                 break;
-            fader->blendSlot(fader->palettes + fader->colourIndex, e->colours, e->rows.bits.first,
-                             e->altRow.bits.last, 0x10, e->extraTimer);
+            fader->rotate(fader->palettes + fader->colourIndex, e->colours, e->rows.bits.first,
+                          e->altRow.bits.last, 0x10, e->extraTimer);
             e->extraTimer++;
             if (e->altRow.bits.last < e->extraTimer)
                 e->extraTimer = e->rows.bits.first;
@@ -476,8 +476,8 @@ void palette_fader_step(struct PaletteFader *fader)
                 colors[0] = e->frames;
             if (MOD(e->timer, colors[0]) != 0)
                 break;
-            fader->blendSlot(fader->palettes + fader->colourIndex, e->colours, e->rows.bits.first,
-                             e->altRow.bits.last, 0x10, e->extraTimer);
+            fader->rotate(fader->palettes + fader->colourIndex, e->colours, e->rows.bits.first,
+                          e->altRow.bits.last, 0x10, e->extraTimer);
             if (e->direction == -1 && e->extraTimer == 0)
                 e->direction = 1;
             else if (e->direction == 1 && e->extraTimer == e->altRow.bits.last - e->rows.bits.first)

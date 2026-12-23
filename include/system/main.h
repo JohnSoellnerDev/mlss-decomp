@@ -8,10 +8,11 @@ struct LinkState;
 
 extern u32 gIrqHandlerTable[];
 extern const u8 gHeapTags[];
-extern const u32 gRomBootWords[];
 
-/* A word of the ROM's start-up code: the end of the IWRAM the game may use, above it are the stacks. */
-#define IWRAM_HEAP_END (((const u32 *)gRomBootWords)[1])
+/* The stacks at the end of IWRAM, from below: that of the unpack task (system/unpack_task.s), the main one and
+   that of the interrupts. The heap ends below them. */
+extern const u32 gUnpackStackTop; /* a word in the start code (system/crt0.s) */
+#define UNPACK_STACK_SIZE 0x200
 
 /* The task that shows the Game Boy Player logo at boot. The player only answers a game that shows it. */
 struct GbPlayerLogoTask
@@ -27,7 +28,7 @@ struct GbPlayerLogoTask
     void (*onDone)(void); /* runs once the picture has faded out */
 };
 
-extern u8 gUnpackBusy;
+extern u8 gUnpackSuspended;
 extern struct LinkState *gMultiLink;
 
 /* A packet of the multiplayer link */

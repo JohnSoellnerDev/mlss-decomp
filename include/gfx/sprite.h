@@ -33,7 +33,7 @@ DrawPartsFn draw_parts_format5;
 
 /* The object-list routines copied into a heap block: gSortOamNodes is the block itself and its
  * first routine (sorts the OAM nodes between the first and the last), gWriteOamNodes writes
- * the objects to OAM and returns the next OAM entry, gClearOamNodes a third routine. */
+ * the objects to OAM and returns the next OAM entry, gClearOamNodes marks the nodes as unused. */
 extern void (*gSortOamNodes)(struct OamNode *first, struct OamNode *last);
 extern u16 *(*gWriteOamNodes)(struct OamNode *list, u16 *oam);
 extern void (*gClearOamNodes)(struct OamNode *nodes, u32 count);
@@ -42,7 +42,5 @@ extern struct OamNode *(*gDrawPartsRoutines[])(struct OamNode *node, struct Spri
                                                s32 count, u8 *tiles, s8 *matrices, u32 nextMatrix, u8 *drawn);
 /* Bit i set: sprite-command handler i (gDrawPartsRoutines[i]) has been loaded into its own heap block. */
 extern u8 gDrawPartsInRam;
-extern u8 oam_nodes_clear_routine[];
-extern u8 gRamRoutinesRomEnd[];
 
 #endif /* GUARD_GFX_SPRITE_H */

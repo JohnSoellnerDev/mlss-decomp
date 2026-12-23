@@ -446,7 +446,7 @@ void shop_menu_step(struct ShopMenu *menu)
         break;
     }
     case SHOP_LOAD_SPRITES:
-        gUnpackMode = NULL;
+        gUnpackTask = NULL;
         gSys.palMask = 0;
         menu->packed = menu_gfx_get(MENU_GFX_SPRITES, NULL);
         menu->gfxSize = read_packed_length(menu->packed);
@@ -558,7 +558,7 @@ void shop_menu_step(struct ShopMenu *menu)
     case SHOP_WAIT_UNPACK:
         if (gUnpackQueueCount != 0)
             break;
-        gUnpackMode = decompress_routine_tail;
+        gUnpackTask = unpack_queue_run;
         menu->redraw = SHOP_TEXTS_DRAW;
         menu->task.state = SHOP_FADE_IN;
         break;

@@ -330,7 +330,7 @@ struct Credits *credits_init(struct Credits *credits, u8 kind, const u8 *tag)
         heap_delete_array(tilemap);
     MEM_FILL(0, BG_TILES(2, 0), 0x7800);
     sprites_init(0, 0, 0, 0x80);
-    gUnpackMode = NULL;
+    gUnpackTask = NULL;
 
     credits->tilesSize = read_packed_length(gCreditsEndTiles[gSysLang]);
     STORE_NEW(credits->tiles, heap_new_array(credits->tilesSize, 1, gHeapTagCreditsEndTiles, 1));
@@ -376,7 +376,7 @@ struct Credits *credits_init(struct Credits *credits, u8 kind, const u8 *tag)
         credits->spriteY[i] = gCreditsSpriteStarts[i * 2 + 1] << 8;
         credits->spriteAction[i] = 0;
     }
-    gUnpackMode = decompress_routine_tail;
+    gUnpackTask = unpack_queue_run;
 
     STORE_NEW(credits->drawTask, new_draw_task(heap_new(sizeof(struct Task), 0, gHeapTagCreditsDrawTask, 0),
                                                8, gHeapTagCreditsDrawTask));

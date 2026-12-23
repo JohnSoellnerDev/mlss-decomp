@@ -5,8 +5,8 @@
 #include "struct/text_printer.h"
 
 /* A 16x16-tile 4bpp canvas on a BG layer (tile_canvas_init): its tiles are drawn in a RAM buffer
-   and copied to the char block, with the drawing routines (fill_rect_4bpp_clip up to
-   frame_9slice_tiles) copied to RAM. */
+   and copied to the char block, with the drawing routines (tile_canvas_routines)
+   copied to RAM. */
 struct TileCanvas
 {
     void *tilesBlock;

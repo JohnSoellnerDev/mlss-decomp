@@ -43,22 +43,24 @@ extern s16 gCosineTable[];
 
 /* From now on data is unpacked in the frame task, not at once. */
 #define QUEUE_UNPACKING()    \
-    if (gUnpackMode == NULL) \
-    gUnpackMode = decompress_routine_tail
+    if (gUnpackTask == NULL) \
+    gUnpackTask = unpack_queue_run
 
-/* The end of the RAM decompress routine. As the load mode of submit_unpack_job (gUnpackMode)
-   it queues the blocks it gets for loading later; 0 decompresses each one at once. */
-void decompress_routine_tail(void);
+/* Unpacks what is in the queue (gUnpackQueue), in the time a frame has left. As long as it is the
+   gUnpackTask, submit_unpack_job queues its jobs; without one it unpacks them at once. */
+void unpack_queue_run(void);
 
-/* The original code subtracts two names that sit at the same ROM address, so each of these has a
-   second name: path_step_main_routine, fill_rect_4bpp_clip_routine (= fill_rect_4bpp_clip) and
-   frame_9slice_tiles_routine. */
-void path_step_main(void);
-void path_step_main_routine(void);
-void path_step_loop(void);
-void fill_rect_4bpp_clip_routine(void);
-void frame_9slice_tiles(void);
-void frame_9slice_tiles_routine(void);
+/* Routines of a block are called as copy + (routine - block). The block and its first routine have a name
+   each, although both are the same place: rope_routines and rope_move, tile_canvas_routines and
+   fill_rect_4bpp_clip, dialog_frame_routine and dialog_frame_draw. */
+void rope_routines(void);
+void rope_routines_end(void);
+void rope_move(void);
+void rope_stop_points_near(void);
+void fill_rect_4bpp_clip(void);
+void dialog_frame_routine(void);
+void dialog_frame_routine_end(void);
+void dialog_frame_draw(void);
 
 /* Start-up helpers (system/ram_routines.c). */
 u8 *mem_routines_init(u8 *buf);

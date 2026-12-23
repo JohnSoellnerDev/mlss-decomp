@@ -98,35 +98,35 @@ void text_box_mark_dirty(struct TextLayer *unused, struct TextBox *slot, s16 lef
 /* Fills the inside of a box of cols x rows tiles with the colour of a plaque; the frame is one tile wide. */
 void text_box_fill_blue(struct TextLayer *unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows)
 {
-    gRectFillRoutinePtr(tiles, (u8)(cols + 1), x + 8, y + 8, x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8,
-                        TEXT_FILL_BLUE);
+    gTileRectFill(tiles, (u8)(cols + 1), x + 8, y + 8, x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8,
+                  TEXT_FILL_BLUE);
 }
 
 /* The same as text_box_fill_white (not used). */
 void text_box_fill_white_2(struct TextLayer *unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows)
 {
-    gRectFillRoutinePtr(tiles, (u8)(cols + 1), x + 8, y + 8, x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8,
-                        TEXT_FILL_WHITE);
+    gTileRectFill(tiles, (u8)(cols + 1), x + 8, y + 8, x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8,
+                  TEXT_FILL_WHITE);
 }
 
 /* Fills the inside of a box with the colour of a balloon. */
 void text_box_fill_white(struct TextLayer *unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows)
 {
-    gRectFillRoutinePtr(tiles, (u8)(cols + 1), x + 8, y + 8, x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8,
-                        TEXT_FILL_WHITE);
+    gTileRectFill(tiles, (u8)(cols + 1), x + 8, y + 8, x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8,
+                  TEXT_FILL_WHITE);
 }
 
 /* Clears a box with its frame (not used). */
 void text_box_clear(struct TextLayer *unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows)
 {
-    gRectFillRoutinePtr(tiles, (u8)(cols + 1), x, y, x + (cols << 3), y + (rows << 3), 0);
+    gTileRectFill(tiles, (u8)(cols + 1), x, y, x + (cols << 3), y + (rows << 3), 0);
 }
 
 /* Fills cols x rows tiles from the start of the buffer (not used). */
 void text_box_fill_buffer(struct TextLayer *unused0, u32 tiles, u32 unused2, u32 unused3, u8 cols, u8 rows,
                           u32 pattern)
 {
-    gRectFillRoutinePtr(tiles, (u8)(cols + 1), 0, 0, cols << 3, rows << 3, pattern);
+    gTileRectFill(tiles, (u8)(cols + 1), 0, 0, cols << 3, rows << 3, pattern);
 }
 
 struct TileHeap *text_layer_heap(struct TextLayer *layer)

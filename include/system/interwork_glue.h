@@ -6,7 +6,7 @@
 /* Thumb entries of ARM routines (the linker's interworking glue, system/interwork_glue.s). */
 
 void __mb_rom_entry_branch_from_thumb(void); /* enters the multiboot image's ARM entry point */
-void __irq_registry_hook_from_thumb(void); /* calls irq_registry_hook */
+void __unpack_task_resume_from_thumb(void); /* calls unpack_task_resume */
 s32 rand_below(s32 range, u32 seed); /* umull_high: the high word of range * seed, below range */
 
 #endif /* GUARD_SYSTEM_INTERWORK_GLUE_H */

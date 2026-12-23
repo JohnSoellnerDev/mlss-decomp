@@ -13,25 +13,25 @@
 /* Size of the decompression queue gUnpackQueue (a ring) */
 #define UNPACK_QUEUE_SIZE 32
 
-extern u32 gIwramHeapEnd;
-extern const u8 decompress_routine[];
-extern const u8 decompress_routine_end[]; /* = decompress_routine_tail, the end of the routine block */
-/* decompress function: the RAM copy of decompress_routine, (src, dst) */
+extern u32 gUnpackSp; /* the stack pointer of gUnpackTask while it does not run */
+extern const u8 decompress[];
+extern const u8 decompress_end[];
+/* the RAM copy of decompress */
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 extern u8 gUnpackQueueHead; /* unpack queue head: the slot the search for a free one starts at */
 
 void unpack_reset(void)
 {
-    gUnpackBusy = 0;
-    gIwramHeapEnd = IWRAM_HEAP_END;
-    gUnpackMode = NULL;
+    gUnpackSuspended = 0;
+    gUnpackSp = gUnpackStackTop;
+    gUnpackTask = NULL;
 }
 
-/* Decompresses a block: queued for the unpack interrupt, or at once when gUnpackMode is NULL. Returns 1 if
+/* Decompresses a block: queued for the time a frame has left, or at once when gUnpackTask is NULL. Returns 1 if
  * the job was queued. */
 u32 submit_unpack_job(struct UnpackJob *job)
 {
-    if (gUnpackMode == decompress_routine_tail)
+    if (gUnpackTask == unpack_queue_run)
     {
         if (job->state <= UNPACK_PENDING)
         {
@@ -95,16 +95,16 @@ u32 read_packed_length(const u8 *src)
 /* Copies the decompression routine to RAM and starts the queue. */
 void unpack_init(void)
 {
-    s32 len = (u32)decompress_routine_end;
+    s32 len = (u32)decompress_end;
     u8 *buf;
 
-    len -= (u32)decompress_routine;
+    len -= (u32)decompress;
     buf = heap_new_array(len, 0, HEAP_TAG_UNPACK, 0);
     gRamDecompressRoutine = (void (*)(const void *, void *))buf;
     if (len < 0)
         len += 3;
-    CpuCopy32(decompress_routine, buf, (u32)len);
-    gUnpackMode = decompress_routine_tail;
+    CpuCopy32(decompress, buf, (u32)len);
+    gUnpackTask = unpack_queue_run;
     gUnpackQueueHead = 0;
     gUnpackQueueCount = 0;
 }

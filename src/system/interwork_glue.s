@@ -16,15 +16,15 @@
 	b mb_rom_entry_branch
 	func_end __mb_rom_entry_branch_change_to_arm
 
-@ Calls irq_registry_hook (ARM).
-	thumb_func_start __irq_registry_hook_from_thumb
+@ Calls unpack_task_resume (ARM).
+	thumb_func_start __unpack_task_resume_from_thumb
 	bx pc
 	mov r8, r8
-	func_end __irq_registry_hook_from_thumb
+	func_end __unpack_task_resume_from_thumb
 
-	arm_func_start __irq_registry_hook_change_to_arm
-	b irq_registry_hook
-	func_end __irq_registry_hook_change_to_arm
+	arm_func_start __unpack_task_resume_change_to_arm
+	b unpack_task_resume
+	func_end __unpack_task_resume_change_to_arm
 
 @ rand_below(n, r): a number below n from the random word r, the high word of the 64-bit
 @ product n * r (umull_high, ARM).

@@ -309,7 +309,7 @@ void save_menu_update(struct SaveMenu *obj)
         break;
     }
     case SAVE_MENU_UNPACK_TILES:
-        gUnpackMode = NULL;
+        gUnpackTask = NULL;
         gSys.palMask = 0;
         obj->packed = menu_gfx_get(MENU_GFX_SAVE_SPRITES, NULL);
         obj->objTilesSize = read_packed_length(obj->packed);
@@ -591,7 +591,7 @@ void save_menu_update(struct SaveMenu *obj)
         gSys.keyMask = obj->savedKeyMask;
         obj->keys->delay = obj->savedKeyDelay;
         obj->keys->interval = obj->savedKeyInterval;
-        gUnpackMode = decompress_routine_tail;
+        gUnpackTask = unpack_queue_run;
         if (obj != NULL)
             save_menu_destroy(obj, 3);
         if (row == SAVE_MENU_ROW_TITLE)

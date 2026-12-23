@@ -15,11 +15,13 @@ struct Canvas
     u16 tilesVram;  /* where the tiles go in VRAM */
     u16 mapVram;    /* where the tile map goes */
     u8 palette;     /* never read: the tile map always takes palette 15 */
-    void (*makeTiles)(u8 *bitmap, u8 *tiles, u8 *bitmapAgain); /* canvas_tiles_routine, copied to RAM */
-    void (*clearSpans)(s16 *spans);                            /* clear_spans_routine, copied to RAM */
+    void (*makeTiles)(u8 *bitmap, u8 *tiles, u8 *bitmapAgain); /* canvas_make_tiles_arm, copied to RAM */
+    void (*clearSpans)(s16 *spans);                            /* canvas_clear_spans_arm, copied to RAM */
 };
 
-extern u8 clear_spans_routine[];
-extern u8 canvas_tiles_routine[];
+extern u8 canvas_clear_spans_arm[];
+extern u8 canvas_clear_spans_arm_end[];
+extern u8 canvas_make_tiles_arm[];
+extern u8 canvas_make_tiles_arm_end[];
 
 #endif /* GUARD_STRUCT_CANVAS_H */

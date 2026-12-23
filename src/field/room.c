@@ -470,8 +470,8 @@ void room_step(struct Room *obj)
         obj->savedDpadTurns = 0;
         obj->savedSwapUpDown = 0;
         obj->savedSwapRightLeft = 0;
-        if (gUnpackMode == NULL)
-            gUnpackMode = decompress_routine_tail;
+        if (gUnpackTask == NULL)
+            gUnpackTask = unpack_queue_run;
         if (obj->map != NULL)
         {
             field_map_reload_vram(obj->map);
@@ -851,7 +851,7 @@ void room_step(struct Room *obj)
         obj->menuId = NO_MENU;
         room_restart_waves(obj);
         gbplayer_link_open();
-        gUnpackMode = NULL;
+        gUnpackTask = NULL;
         gRunningScreen = SCREEN_ROOM;
         break;
     case ROOM_FADE_IN:

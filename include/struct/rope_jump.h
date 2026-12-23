@@ -22,7 +22,7 @@ struct Rope
     u32 segmentLength;
     u8 filler228[0x230 - 0x228];
     void *codeBlock;
-    u8 *code; /* codeBlock aligned to 4 bytes: the RAM copy of path_step_main and path_step_loop */
+    u8 *code; /* codeBlock aligned to 4 bytes: the RAM copy of rope_routines */
 };
 
 /* Mario or Luigi */

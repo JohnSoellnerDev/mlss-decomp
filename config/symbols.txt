@@ -1,5 +1,6 @@
 # Symbols of Mario & Luigi: Superstar Saga (EU, A88P): ADDR NAME KIND [size=N]
-# KIND: thumb/arm = function, data = ROM data, ram = EWRAM/IWRAM variable
+# KIND: thumb/arm = function, data = ROM data, ram = EWRAM/IWRAM variable,
+# label = a place inside a function that other code refers to
 02000001 gDispCntHiShadow ram
 02000004 gDispStatShadow ram
 02000008 gBg0CntShadow ram
@@ -56,9 +57,13 @@
 03000BD4 gSysLinkModeByte ram
 03000C0C gSysLang ram
 03000C24 gRunningScreen ram
-03000C28 gUnpackBusy ram
-03000C6C gIwramHeapEnd ram
-03000C78 gUnpackMode ram
+03000C28 gUnpackSuspended ram
+03000C2C gUnpackRegs ram
+03000C6C gUnpackSp ram
+03000C70 gMainSp ram
+03000C74 gUnpackPc ram
+03000C78 gUnpackTask ram
+03000C7C gUnpackRunning ram
 03000C80 gUnpackQueueCount ram
 03000C84 gRamDecompressRoutine ram
 03000C88 gUnpackQueue ram
@@ -132,8 +137,8 @@
 03000F6C gSoulHelperSpot ram
 03000F70 gTileWindowSavedDispcnt ram
 03000F78 gObjPaletteOwners ram
-03000F88 gVarBlockRoutineBase ram
-03000F8C gRectFillRoutinePtr ram
+03000F88 gTileShapeRoutines ram
+03000F8C gTileRectFill ram
 03000F90 gLightShadeCtx ram
 03000F94 gWindowLineTable ram
 03000F98 gWindowLineBank ram
@@ -143,7 +148,7 @@
 03000FA8 gLineScrollBank ram
 03000FAC gLineScrollFirstCol ram
 03000FB0 gLineScrollColCount ram
-03000FB4 gTileShiftCodeRam ram
+03000FB4 gTileDrawRoutines ram
 03000FB8 gTextCursor ram
 03000FBC gTextInsert ram
 03000FC0 gGameVars ram
@@ -235,63 +240,59 @@
 0300686C sub_0300686c_6 ram
 08000000 sub_08000000 arm
 080000C0 crt0_start arm
-080000C8 sub_080000C8 arm
-080000D4 sub_080000D4 arm
-080000F0 gRomBootWords data size=8
-080000F8 crt0_pool_stacks thumb
-08000104 crt0_pool_vector thumb
-0800010C irq_handler data
-080003A4 irq_handler_2 data
-080003E8 irq_handler_3 data dup=irq_handler_2_end
-08000530 gIrqHandler3End data
-08000534 decompress_routine data
-0800063C decompress_routine_tail arm dup=decompress_routine_end
-08000688 sub_08000688 arm
-080006B4 registry_drain_advance arm
-08000708 irq_registry_hook arm
-080007B8 irq_registry_hook_tail arm
-080007C4 sub_080007C4 arm
-08000800 reg_save_stub arm
-0800081C irq_registry_hook_pool data
-08000840 irq_registry_hook_pool_2 data
-08000850 oam_nodes_sort_routine data
-080008B8 oam_nodes_write_routine data
-080008F0 oam_nodes_clear_routine data
-08000914 clear_spans_routine arm
-0800098C canvas_tiles_routine arm
-08000AF0 gRamRoutinesRomEnd data size=80
-08000B70 var_block_routines data size=178
-08000CE8 rle_row_draw_routine data size=CC
-08000DB4 rect_fill_routine data
-08000F9C var_block_routine data
-08001010 tile_shift_copy data
-0800112C tile_shift_upload data
-080013E4 tile_shift_merge data
-08001778 tile_column_copy data
-080018A8 tile_shift_column data
-08001A60 tile_shift_copy_wide data
-08001AF8 palette_blend_code data
-08001D50 copy_menu_obj_head arm
-08001D98 copy_masked_routine arm
-08001DBC masked_block_copy arm
-08001DF8 path_step_main arm dup=path_step_main_routine
-08001FA0 path_step_loop arm
-08002004 isqrt_bits arm
-0800210C div_signed_path arm
-080022A4 fill_rect_4bpp_clip arm dup=fill_rect_4bpp_clip_routine
+080000F4 gUnpackStackTop label
+0800010C irq_handler arm
+080003A4 multi_link_take_packets arm
+080003E8 multi_link_serial_irq arm end=multi_link_take_packets_end
+08000530 multi_link_serial_irq_end label
+08000534 decompress arm
+0800063C unpack_queue_run arm end=decompress_end
+08000708 unpack_task_resume arm
+08000800 unpack_task_suspend label
+08000850 oam_nodes_sort_arm arm
+080008B8 oam_nodes_write_arm arm end=oam_nodes_sort_arm_end
+080008F0 oam_nodes_clear_arm arm end=oam_nodes_write_arm_end
+08000914 canvas_clear_spans_arm arm end=oam_nodes_clear_arm_end
+0800098C canvas_make_tiles_arm arm end=canvas_clear_spans_arm_end
+08000AF0 table_copy_bytes arm end=canvas_make_tiles_arm_end
+08000B20 table_copy_words arm
+08000B3C tile_copy_or_8888 arm
+08000B70 tile_shape_routines arm dup=tile_hline
+08000C2C tile_vline arm
+08000CA0 tile_pixel arm
+08000CE8 tile_run_copy arm
+08000DB4 tile_rect_fill arm
+08000F9C script_read_bits arm end=tile_shape_routines_end
+08001010 tile_draw arm end=script_read_bits_end
+0800112C tile_draw_row arm
+080013E4 tile_row_repeat_right arm
+08001778 tile_repeat_right arm
+080018A8 tile_repeat_down arm
+08001A60 tile_column_repeat_down arm
+08001AF8 palette_routines arm dup=palette_blend end=tile_draw_routines_end
+08001B80 palette_blend_to_color arm
+08001C34 palette_rotate arm
+08001D50 palette_blend_load arm
+08001D98 palette_upload_load arm
+08001DBC palette_upload_masked arm
+08001DF8 rope_routines arm dup=rope_move
+08001FA0 rope_stop_points_near arm
+08002004 rope_sqrt arm
+0800210C rope_div arm
+080022A4 tile_canvas_routines arm dup=fill_rect_4bpp_clip end=rope_routines_end
 080024B4 dot3x3_4bpp arm
 080025D4 dot3x3_4bpp_clip arm
 0800261C line_3px_4bpp arm
-080026F0 pixel_4bpp_clip data
+080026F0 pixel_4bpp_clip arm
 08002750 pixel_4bpp arm
 08002794 line_1px_4bpp arm
 0800285C dot2x2_4bpp arm
 08002934 dot2x2_4bpp_clip arm
 08002984 span_extents_line arm
 08002A84 span_fill_rows arm
-08002BE8 span_clear_rows data
-08002C28 frame_9slice_tiles arm dup=frame_9slice_tiles_routine
-08002D2C gCartTilesPack data size=A0E4
+08002BE8 span_clear_rows arm
+08002C28 dialog_frame_routine arm dup=dialog_frame_draw end=tile_canvas_routines_end
+08002D2C gCartTilesPack data size=A0E4 end=dialog_frame_routine_end
 0800CE10 gCartPalette data size=200
 0800D010 gCartPaletteBright data size=200
 0800D210 gCartDarknessMap data size=1000
@@ -3780,8 +3781,8 @@
 080E460C battle_fill_palettes thumb
 080E467C jump_solve_speed thumb
 080E4740 tile_draw_rle_rows thumb
-080E4814 rect_fill_load thumb
-080E4860 var_block_routines_load thumb
+080E4814 tile_rect_fill_load thumb
+080E4860 tile_shape_routines_load thumb
 080E48C0 chain_links_step thumb
 080E4B44 spin_mesh_build thumb
 080E4D98 spin_mesh_emit_oam thumb
@@ -7672,8 +7673,8 @@
 081DE7E4 obj_list_clear thumb
 081DE840 __mb_rom_entry_branch_from_thumb thumb
 081DE844 __mb_rom_entry_branch_change_to_arm arm
-081DE848 __irq_registry_hook_from_thumb thumb
-081DE84C __irq_registry_hook_change_to_arm arm
+081DE848 __unpack_task_resume_from_thumb thumb
+081DE84C __unpack_task_resume_change_to_arm arm
 081DE850 rand_below thumb
 081DE854 __umull_high_change_to_arm arm
 081DE858 gHeapTags data size=6C

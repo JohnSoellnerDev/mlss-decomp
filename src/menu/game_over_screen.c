@@ -188,7 +188,7 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
     gRamDecompressRoutine(src, unpacked);
     label_tiles_unpack(unpacked);
     CpuFastCopy(unpacked, (void *)0x06010400, read_packed_length(src));
-    gUnpackMode = NULL;
+    gUnpackTask = NULL;
     if (unpacked != NULL)
         heap_delete_array(unpacked);
     sprites_init(0x4000, 0, 0, 0);
@@ -331,7 +331,7 @@ done:
         for (x = 0; x < 32; x++)
             *map++ = tile++;
     CpuFastCopy(screen->canvasBuf + screen->cursor * 0x80, (void *)0x0600C400, 0x80);
-    gUnpackMode = decompress_routine_tail;
+    gUnpackTask = unpack_queue_run;
     CpuFastCopy(gSys.gbPlayer == 0 ? gGameOverObjPalette : gGameOverObjPaletteGbPlayer, OBJ_PALETTE(12),
                 0x20);
     gSys.objPalDirty = 0xFFFF;

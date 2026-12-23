@@ -106,7 +106,7 @@ struct PaletteFader
 {
     struct Task task;
     u16 *palettes; /* copy of the 16 BG and the 16 OBJ palettes */
-    void *routines; /* 0x258 bytes: RAM copy of the code at palette_blend_code */
+    void *routines; /* 0x258 bytes: RAM copy of palette_routines */
     u8 slotCount;
     u8 filler25[0x28 - 0x25];
     u32 takenRows; /* palette rows the slots use: BG, then OBJ */
@@ -128,13 +128,14 @@ struct PaletteFader
     u16 fadeLevel; /* fade level: 0 = original colours, fadeFrames = all fade colour */
     u16 colourIndex; /* of the palette row being worked on */
     u8 filler4E[0x50 - 0x4E];
-    /* the three routines in the RAM copy */
+    /* the three routines in the RAM copy (gfx/palette_blend.s) */
     void (*blendRows)(void *dst, const void *from, const void *to, u32 count, u32 level);
     /* blends count colours of src towards colour by level, into dst */
     void (*blend)(void *dst, const void *src, u16 colour, u16 count, u16 level);
-    void (*blendSlot)(void *dst, const void *src, u32 first, u32 last, u32 count, u32 level);
+    /* copies count colours of src to dst with the colours first..last moved up by `by` places */
+    void (*rotate)(void *dst, const void *src, u32 first, u32 last, u32 count, u32 by);
 };
 
-extern u8 palette_blend_code[];
+extern u8 palette_routines[];
 
 #endif /* GUARD_STRUCT_PALETTE_FADER_H */

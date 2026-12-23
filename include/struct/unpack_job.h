@@ -9,7 +9,7 @@ struct UnpackJob
     u32 state; /* UNPACK_* */
     const void *src; /* packed data */
     void *dst; /* where it unpacks to; also the job's key in the queue */
-    u32 unused;
+    void (*onDone)(void); /* called without interrupts when it is unpacked; no job has one */
 };
 
 /* UnpackJob.state */
@@ -17,7 +17,7 @@ struct UnpackJob
 #define UNPACK_PENDING 1 /* to submit */
 #define UNPACK_QUEUED 2 /* waiting in gUnpackQueue */
 
-extern void (*gUnpackMode)(void);
+extern void (*gUnpackTask)(void);
 extern u8 gUnpackQueueCount;
 extern struct UnpackJob *gUnpackQueue[]; /* unpack queue: jobs waiting to decompress */
 

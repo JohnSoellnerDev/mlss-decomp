@@ -13,8 +13,8 @@ u8 battle_setup_busy(void);
 void battle_fill_palettes(void);
 s32 jump_solve_speed(s32 *outVx, s32 *outVy, s32 startX, s32 startY, s32 endX, s32 endY, s32 topY,
                      s32 gravity);
-void tile_draw_rle_rows(u32 *dst, s32 pitch, s32 h, unsigned int x0, s32 row, s32 color, u8 *data);
-u8 *rect_fill_load(u8 *buf);
-u8 *var_block_routines_load(u8 *buf);
+void tile_draw_rle_rows(u32 *dst, s32 pitch, s32 h, unsigned int x0, s32 row, const u32 *pixels, u8 *data);
+u8 *tile_rect_fill_load(u8 *buf);
+u8 *tile_shape_routines_load(u8 *buf);
 
 #endif /* GUARD_BATTLE_BATTLE_SCREEN_H */

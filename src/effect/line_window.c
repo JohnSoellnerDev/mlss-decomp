@@ -351,7 +351,7 @@ void line_scroll_vblank(void)
 
 void free_engine_block(void)
 {
-    heap_free(gTileShiftCodeRam);
+    heap_free(gTileDrawRoutines);
 }
 
 /* Loads the text printer: its code and tables go to IWRAM. */
@@ -362,12 +362,12 @@ void load_engine_block(void)
     u32 size;
     u8 **block;
 
-    block = &gTileShiftCodeRam;
-    driverOff = palette_blend_code - tile_shift_copy;
+    block = &gTileDrawRoutines;
+    driverOff = tile_draw_routines_end - tile_draw;
     textOff = driverOff + ((u32)umull_high - (u32)iwram_overlay);
-    size = textOff + (var_block_routine - rect_fill_routine);
+    size = textOff + (tile_shape_routines_end - tile_rect_fill);
     *block = heap_alloc_block(0, size, gEngineBlockTag);
-    CpuCopy32(tile_shift_copy, *block, driverOff);
+    CpuCopy32(tile_draw, *block, driverOff);
     text_printer_init(*block + driverOff, gFonts);
-    rect_fill_load(*block + textOff);
+    tile_rect_fill_load(*block + textOff);
 }

@@ -285,7 +285,7 @@ struct TitleScreen *title_init(struct TitleScreen *title, u32 prio, const u8 *ta
     title->parts[0] = 0;
     for (i = 1; i < TITLE_PARTS; i++)
         title->parts[i] = -1;
-    gUnpackMode = NULL;
+    gUnpackTask = NULL;
     block = heap_new_array(0x8000, 1, gHeapTagTitleUnpack, 0);
     gRamDecompressRoutine(gTitleSkyCopyright, block);
     CpuFastCopy(block, (void *)0x06000000, read_packed_length(gTitleSkyCopyright));
@@ -322,7 +322,7 @@ struct TitleScreen *title_init(struct TitleScreen *title, u32 prio, const u8 *ta
     }
     else
         title_show_menu(title, mode);
-    gUnpackMode = decompress_routine_tail;
+    gUnpackTask = unpack_queue_run;
     REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
     REG_BUF_BLDY = FADE_FRAMES;
     REG_BUF_BG0CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(24);

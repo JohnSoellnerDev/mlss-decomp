@@ -55,7 +55,7 @@ void agb_main(void)
     REG_SOUNDCNT_H &= 0xCCFF;
     register_ram_reset(0xFC);
     REG_WAITCNT = 0x4014;
-    CpuFillFrom(tmp, 0, (void *)IWRAM_START, IWRAM_HEAP_END - (IWRAM_START + 0x200));
+    CpuFillFrom(tmp, 0, (void *)IWRAM_START, gUnpackStackTop - (IWRAM_START + UNPACK_STACK_SIZE));
     CpuFillFrom(tmp, 0, (void *)EWRAM_START, 0x3FFF8);
     gSys.gbPlayer = gResetInfo.gbPlayer;
     gSys.maySleep = 0;
@@ -142,7 +142,7 @@ void agb_main(void)
     for (;;)
     {
         run_tasks();
-        __irq_registry_hook_from_thumb();
+        __unpack_task_resume_from_thumb();
         frame_update();
     }
 }
@@ -194,7 +194,7 @@ void frame_update(void)
 
     if (!gSys.waitIntr)
     {
-        if (gUnpackBusy == 0)
+        if (gUnpackSuspended == 0)
             vblank_intr_wait();
     }
     else
@@ -308,11 +308,11 @@ struct LinkState
     u8 connected; /* bit per GBA that ever sent a packet */
     u8 received; /* bit per GBA whose packet came this frame */
     u8 packetReady; /* packet is finished */
-    u8 filler5;
+    u8 packetsArrived; /* a whole transfer came in since the packets were taken */
     u8 sendRequested; /* parent: multi_link_request_send */
     u8 error; /* SIOCNT's error bit when the last transfer started */
     u8 settled; /* frames since the first GBA connected, up to 8 */
-    u8 keepSerialOff; /* for one frame; nothing sets it */
+    u8 serialRan; /* the serial interrupt came since the last frame */
     u8 fillerA;
     u8 counter; /* LinkPacket.counter of the next packet */
     u8 fillerC[0x14 - 0xC];
@@ -325,6 +325,6 @@ struct LinkState
     struct LinkPacket *records; /* being read */
     struct LinkPacket sendBufs[2];
     struct LinkPacket recvBufs[3][4];
-    u32 *code; /* heap copy of the serial IRQ handlers irq_handler_2 and irq_handler_3 */
-    u32 *code2; /* irq_handler_3's copy inside it: the serial IRQ callback */
+    u32 *code; /* heap copy of the serial IRQ handlers multi_link_take_packets and multi_link_serial_irq */
+    u32 *code2; /* multi_link_serial_irq's copy inside it: the serial IRQ callback */
 };

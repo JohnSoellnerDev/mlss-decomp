@@ -432,7 +432,7 @@ void pause_menu_step(struct PauseMenu *menu)
         menu->task.state = PAUSE_UNPACK_SPRITES;
         break;
     case PAUSE_UNPACK_SPRITES:
-        gUnpackMode = NULL;
+        gUnpackTask = NULL;
         gSys.palMask = 0;
         menu->packed = menu_gfx_get(MENU_GFX_SPRITES, NULL);
         menu->gfxSize = read_packed_length(menu->packed);
@@ -567,7 +567,7 @@ void pause_menu_step(struct PauseMenu *menu)
             CpuCopy32(menu->mapPicture->paletteBuf, BG_PALETTE(7), 0xA0);
             gSys.bgPalDirty = 0xFFFF;
         }
-        gUnpackMode = decompress_routine_tail;
+        gUnpackTask = unpack_queue_run;
         menu->task.state = PAUSE_SHOW_TITLE;
         menu->redraw = PAUSE_REDRAW_TEXTS;
         if (menu->mode != PAUSE_MODE_PLAYER)
