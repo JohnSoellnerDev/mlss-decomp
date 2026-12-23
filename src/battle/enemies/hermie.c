@@ -20,6 +20,61 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
+/* All parts of Hermie, his claws too, play the action with the same number. */
+enum HermieAction
+{
+    HERMIE_STANDS = 0,
+    HERMIE_FAR_CLAW_REACHES_OUT = 7,
+    HERMIE_FAR_CLAW_OPENS = 8,
+    HERMIE_FAR_CLAW_DRAWS_BACK = 9,
+    HERMIE_FAR_CLAW_STRIKES = 10,
+    HERMIE_FAR_CLAW_SNAPS = 12, /* then it goes back */
+    HERMIE_NEAR_CLAW_REACHES_OUT = 13,
+    HERMIE_NEAR_CLAW_OPENS = 14,
+    HERMIE_NEAR_CLAW_DRAWS_BACK = 15,
+    HERMIE_NEAR_CLAW_STRIKES = 16,
+    HERMIE_NEAR_CLAW_SNAPS = 18,
+    HERMIE_STANDS_STILL = 20, /* one picture, before he spits */
+    HERMIE_STRETCHES_UP = 21,
+    HERMIE_SPITS = 22,
+    HERMIE_FAR_CLAW_WINDS_UP = 30,
+    HERMIE_NEAR_CLAW_WINDS_UP = 31
+};
+
+enum HermieShotAction
+{
+    HERMIE_SHOT_FLIES = 0,
+    HERMIE_SHOT_APPEARS = 1
+};
+
+/* ActorWork.turn.side: the claw he strikes with */
+enum HermieClaw
+{
+    CLAW_FAR = 0,
+    CLAW_NEAR = 1
+};
+
+/* Rows for actor_spawn_hitbox */
+enum HermieHitbox
+{
+    HITBOX_HERMIE_FAR_CLAW_STRIKES = 0x163A,
+    HITBOX_HERMIE_FAR_CLAW_SNAPS = 0x1660,
+    HITBOX_HERMIE_NEAR_CLAW_STRIKES = 0x16BC,
+    HITBOX_HERMIE_NEAR_CLAW_SNAPS = 0x16E2
+};
+
+enum HermieEffect
+{
+    EFFECT_HERMIE_SPIT_START = 0x1DE6, /* the screen gets dark for a moment */
+    EFFECT_HERMIE_SPITS = 0x1DF0,
+    EFFECT_HERMIE_SHOT_SMASHED = 0x1DF8, /* four puffs of pink smoke */
+    EFFECT_HERMIE_SHOT_HITS = 0x1E01 /* the same */
+};
+
+#define SPRITE_HERMIE_SHOT 0x4101 /* a pink ball */
+
+#define SE_HERMIE_CLAW_STRIKES 0x44
+
 void hermie_slam_wait(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
@@ -27,18 +82,18 @@ void hermie_slam_wait(struct Actor *obj)
         sound_stop_song(SE_SOFT_LANDING);
         if (obj->work.turn.action != 0)
         {
-            if (obj->work.turn.side == 0)
-                sprite_set_action(obj, 9, 0, 0);
+            if (obj->work.turn.side == CLAW_FAR)
+                sprite_set_action(obj, HERMIE_FAR_CLAW_DRAWS_BACK, 0, 0);
             else
-                sprite_set_action(obj, 0xF, 0, 0);
+                sprite_set_action(obj, HERMIE_NEAR_CLAW_DRAWS_BACK, 0, 0);
             obj->state = hermie_slam_switch;
         }
         else
         {
-            if (obj->work.turn.side == 0)
-                sprite_set_action(obj, 0x1E, 0, 0);
+            if (obj->work.turn.side == CLAW_FAR)
+                sprite_set_action(obj, HERMIE_FAR_CLAW_WINDS_UP, 0, 0);
             else
-                sprite_set_action(obj, 0x1F, 0, 0);
+                sprite_set_action(obj, HERMIE_NEAR_CLAW_WINDS_UP, 0, 0);
             obj->timer = 3;
             obj->state = hermie_slam_strike;
         }
@@ -47,23 +102,23 @@ void hermie_slam_wait(struct Actor *obj)
 
 void hermie_slam_strike(struct Actor *obj)
 {
-    u32 effectId;
+    u32 hitbox;
 
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
-        play_sound(0x44, -1);
+        play_sound(SE_HERMIE_CLAW_STRIKES, -1);
         obj->work.turn.time = 0;
-        if (obj->work.turn.side == 0)
+        if (obj->work.turn.side == CLAW_FAR)
         {
-            sprite_set_action(obj, 0xA, 0, 0);
-            effectId = 0x163A;
+            sprite_set_action(obj, HERMIE_FAR_CLAW_STRIKES, 0, 0);
+            hitbox = HITBOX_HERMIE_FAR_CLAW_STRIKES;
         }
         else
         {
-            sprite_set_action(obj, 0x10, 0, 0);
-            effectId = 0x16BC;
+            sprite_set_action(obj, HERMIE_NEAR_CLAW_STRIKES, 0, 0);
+            hitbox = HITBOX_HERMIE_NEAR_CLAW_STRIKES;
         }
-        gEffectFollower = actor_spawn_hitbox(obj, effectId);
+        gEffectFollower = actor_spawn_hitbox(obj, hitbox);
         obj->touchFlags.hitOnce = 1;
         obj->handlers[CONTACT_BODY] = hermie_claw_touch;
         obj->handlers[CONTACT_JUMP] = hermie_claw_hit_by_jump;
@@ -83,15 +138,16 @@ void hermie_spit_shoot(struct Actor *obj)
         if (!(gWorld->slots[SLOT_LUIGI]->body.mode.side == SIDE_HERO ||
               marioPart->body.mode.side == SIDE_HERO))
         {
-            sprite_set_action(obj, 0, 0, 0);
+            sprite_set_action(obj, HERMIE_STANDS, 0, 0);
             obj->state = NULL;
         }
         else
         {
-            sprite_set_action(obj, 0x16, 0, 0);
-            effect_spawn_at(0x1DF0, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, obj);
-            shot = actor_spawn(obj->part, 0x4101, obj->baseX / 256 - 26, obj->baseY / 256 + 2,
-                               obj->baseZ / 256 + 11, obj->sprite->oam.flipX, 1);
+            sprite_set_action(obj, HERMIE_SPITS, 0, 0);
+            effect_spawn_at(EFFECT_HERMIE_SPITS, BASE_PX(obj), obj);
+            shot =
+                actor_spawn(obj->part, SPRITE_HERMIE_SHOT, TO_PIXELS(obj->baseX) - 26,
+                            TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ) + 11, obj->sprite->oam.flipX, 1);
             obj->child = shot;
             shot->showFlags.shadow = 2;
             shot->touchFlags.hitOnce = obj->touchFlags.hitOnce;
@@ -104,7 +160,7 @@ void hermie_spit_shoot(struct Actor *obj)
             shot->handlers[CONTACT_HAMMER] = hermie_shot_hit_by_hammer;
             shot->state = hermie_shot_aim;
             shot->work.bob.speed = obj->work.spit.speed;
-            sprite_set_action(shot, 1, 0, 0);
+            sprite_set_action(shot, HERMIE_SHOT_APPEARS, 0, 0);
             shot->dh = 0;
             play_sound(SE_HEAVY_BLOW, -1);
             obj->state = hermie_spit_next;
@@ -153,7 +209,7 @@ void hermie_shot_aim(struct Actor *obj)
     obj->state = hermie_shot_fly;
 }
 
-/* On a line through the hero, bobbing up and down. */
+/* On a line through the hero, bobbing up and down. dh is 1 once it has appeared. */
 void hermie_shot_fly(struct Actor *obj)
 {
     s32 offsetY;
@@ -166,7 +222,7 @@ void hermie_shot_fly(struct Actor *obj)
     if (obj->sprite->flags.animDone && obj->dh == 0)
     {
         obj->dh++;
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action(obj, HERMIE_SHOT_FLIES, 0, 0);
     }
     if (TO_PIXELS(obj->posX) <= -0x20)
         actor_release(obj);
@@ -174,12 +230,12 @@ void hermie_shot_fly(struct Actor *obj)
 
 s32 hermie_shot_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    return smash_shot(obj, partner, kind, 0x1DF8);
+    return smash_shot(obj, partner, kind, EFFECT_HERMIE_SHOT_SMASHED);
 }
 
 s32 hermie_shot_touch(struct Actor *obj, struct Actor *other, s32 kind)
 {
-    effect_spawn_at(0x1E01, BASE_PX(obj), obj);
+    effect_spawn_at(EFFECT_HERMIE_SHOT_HITS, BASE_PX(obj), obj);
     enemy_attack_hit(obj, other, 0xFF);
     actor_release(obj);
     return 0;
@@ -189,7 +245,7 @@ void hermie_spit_next(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action(obj, HERMIE_STANDS, 0, 0);
         if (--obj->work.spit.shots <= 0)
         {
             obj->state = NULL;
@@ -211,7 +267,7 @@ s32 hermie_claw_hit_by_jump(struct Actor *obj, struct Actor *other, s32 kind)
 
     if (contact != 0)
         return contact;
-    if (obj->work.turn.side == 0)
+    if (obj->work.turn.side == CLAW_FAR)
         part = gWorld->slots[2];
     else
         part = gWorld->slots[1];
@@ -229,22 +285,22 @@ s32 hermie_claw_touch(struct Actor *obj, struct Actor *other, s32 kind)
 
 void hermie_slam_follow_through(struct Actor *obj)
 {
-    u32 effectId;
+    u32 hitbox;
 
     if (obj->sprite->flags.animDone)
     {
         obj->sprite->animSpeed = 0x10;
-        if (obj->work.turn.side == 0)
+        if (obj->work.turn.side == CLAW_FAR)
         {
-            sprite_set_action(obj, 0xC, 0, 0);
-            effectId = 0x1660;
+            sprite_set_action(obj, HERMIE_FAR_CLAW_SNAPS, 0, 0);
+            hitbox = HITBOX_HERMIE_FAR_CLAW_SNAPS;
         }
         else
         {
-            sprite_set_action(obj, 0x12, 0, 0);
-            effectId = 0x16E2;
+            sprite_set_action(obj, HERMIE_NEAR_CLAW_SNAPS, 0, 0);
+            hitbox = HITBOX_HERMIE_NEAR_CLAW_SNAPS;
         }
-        gEffectFollower = actor_spawn_hitbox(obj, effectId);
+        gEffectFollower = actor_spawn_hitbox(obj, hitbox);
         obj->handlers[CONTACT_BODY] = hermie_claw_touch;
         obj->handlers[CONTACT_JUMP] = hermie_claw_hit_by_jump;
         obj->state = hermie_slam_end;
@@ -259,10 +315,10 @@ void hermie_slam_switch(struct Actor *obj)
         obj->work.turn.side = (obj->work.turn.side + 1) & 1;
         obj->work.turn.time = 0;
         obj->work.turn.action = 0;
-        if (obj->work.turn.side == 0)
-            sprite_set_action(obj, 7, 0, 0);
+        if (obj->work.turn.side == CLAW_FAR)
+            sprite_set_action(obj, HERMIE_FAR_CLAW_REACHES_OUT, 0, 0);
         else
-            sprite_set_action(obj, 0xD, 0, 0);
+            sprite_set_action(obj, HERMIE_NEAR_CLAW_REACHES_OUT, 0, 0);
         obj->state = hermie_slam_raise;
     }
 }
@@ -271,10 +327,10 @@ void hermie_slam_raise(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        if (obj->work.turn.side == 0)
-            sprite_set_action(obj, 8, 0, 0);
+        if (obj->work.turn.side == CLAW_FAR)
+            sprite_set_action(obj, HERMIE_FAR_CLAW_OPENS, 0, 0);
         else
-            sprite_set_action(obj, 0xE, 0, 0);
+            sprite_set_action(obj, HERMIE_NEAR_CLAW_OPENS, 0, 0);
         obj->timer = obj->work.turn.time;
         play_sound(SE_SOFT_LANDING, -1);
         obj->state = hermie_slam_wait;
@@ -284,13 +340,13 @@ void hermie_slam_raise(struct Actor *obj)
 /* The arguments: how many shots (0: chosen by chance), their speed and the pause between them. */
 u32 hermie_spit(struct Actor *obj)
 {
-    s32 prevCount = obj->work.spit.shots;
+    s32 given = obj->work.spit.shots;
 
     if (obj->work.spit.shots == 0)
     {
         obj->work.spit.shots = mt19937_next() % 5;
         obj->work.spit.speed = 0x100;
-        obj->work.spit.pause = prevCount;
+        obj->work.spit.pause = given;
     }
     obj->state = hermie_spit_start;
     return 1;
@@ -310,7 +366,7 @@ u32 hermie_spit(struct Actor *obj)
 u32 hermie_slam_other_claw(struct Actor *obj)
 {
     SLAM_DEFAULT_ARGS(obj);
-    obj->work.turn.side = 1;
+    obj->work.turn.side = CLAW_NEAR;
     obj->state = hermie_slam_start;
     return 1;
 }
@@ -319,7 +375,7 @@ u32 hermie_slam_other_claw(struct Actor *obj)
 u32 hermie_slam(struct Actor *obj)
 {
     SLAM_DEFAULT_ARGS(obj);
-    obj->work.turn.side = 0;
+    obj->work.turn.side = CLAW_FAR;
     obj->state = hermie_slam_start;
     return 1;
 }
@@ -328,15 +384,15 @@ void hermie_spit_wait(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        sprite_set_action(obj, 0x15, 0, 0);
+        sprite_set_action(obj, HERMIE_STRETCHES_UP, 0, 0);
         obj->state = hermie_spit_shoot;
     }
 }
 
 void hermie_spit_start(struct Actor *obj)
 {
-    sprite_set_action(obj, 0x14, 0, 0);
-    effect_spawn_at(0x1DE6, BASE_PX(obj), obj);
+    sprite_set_action(obj, HERMIE_STANDS_STILL, 0, 0);
+    effect_spawn_at(EFFECT_HERMIE_SPIT_START, BASE_PX(obj), obj);
     obj->state = hermie_spit_open;
 }
 
@@ -344,7 +400,7 @@ void hermie_slam_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action(obj, HERMIE_STANDS, 0, 0);
         obj->sprite->animSpeed = 0x10;
         obj->state = NULL;
     }
@@ -352,10 +408,10 @@ void hermie_slam_end(struct Actor *obj)
 
 void hermie_slam_start(struct Actor *obj)
 {
-    if (obj->work.turn.side == 0)
-        sprite_set_action(obj, 7, 0, 0);
+    if (obj->work.turn.side == CLAW_FAR)
+        sprite_set_action(obj, HERMIE_FAR_CLAW_REACHES_OUT, 0, 0);
     else
-        sprite_set_action(obj, 0xD, 0, 0);
+        sprite_set_action(obj, HERMIE_NEAR_CLAW_REACHES_OUT, 0, 0);
     obj->state = hermie_slam_raise;
 }
 
@@ -363,7 +419,7 @@ void hermie_spit_open(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 0x15, 0, 0);
+        sprite_set_action(obj, HERMIE_STRETCHES_UP, 0, 0);
         obj->state = hermie_spit_shoot;
     }
 }

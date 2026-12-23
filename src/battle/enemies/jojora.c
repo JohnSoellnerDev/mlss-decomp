@@ -8,6 +8,7 @@
 #include "battle/damage.h"
 #include "battle/enemies/jojora.h"
 #include "effect/battle_effects.h"
+#include "effect/point_model.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/battle_sound.h"
@@ -15,6 +16,13 @@
 #include "struct/sys.h"
 #include "struct/world.h"
 #include "system/sound.h"
+
+/* Of the ice around a hero */
+enum JojoraEffect
+{
+    EFFECT_ICE_CHIPPED = 0xDF,
+    EFFECT_ICE_BREAKS = 0xE8 /* five times as many drops */
+};
 
 /* The button of the hero the data belongs to. */
 #define HERO_BUTTON(data) (((data)->id == PART_ID_MARIO) ? A_BUTTON : B_BUTTON)
@@ -25,7 +33,7 @@ void jojora_breath_walk(struct Actor *obj)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     s32 y;
 
-    sprite_set_action(obj, 8, 0, 0);
+    sprite_set_action(obj, JOJORA_FLOATS_TO_HEROES, 0, 0);
     if (mario->mode.side != SIDE_HERO)
         y = TO_PIXELS(luigi->baseY);
     else if (luigi->mode.side != SIDE_HERO)
@@ -34,7 +42,7 @@ void jojora_breath_walk(struct Actor *obj)
         y = (mario->baseY + luigi->baseY) / 0x200;
     path_set_end(obj, TO_PIXELS(obj->target->baseX) + 0x38, y, 0, 0x100);
     path_set_speed(obj, 0x180);
-    play_sound(0x99, -1);
+    play_sound(SE_JOJORA_FLOATS, -1);
     obj->state = jojora_breath_inhale;
 }
 
@@ -42,9 +50,9 @@ void jojora_breath_blow(struct Actor *obj)
 {
     s32 slot;
 
-    if (obj->sprite->flags.animDone && obj->sprite->anim == 9)
+    if (obj->sprite->flags.animDone && obj->sprite->anim == JOJORA_WHIRLS_WAND)
     {
-        PLAY_LOOP(obj, 10);
+        PLAY_LOOP(obj, JOJORA_HOLDS_UP_WAND);
     }
     if (--obj->timer <= 0)
     {
@@ -54,7 +62,7 @@ void jojora_breath_blow(struct Actor *obj)
 
             if (hero->mode.side == SIDE_HERO)
             {
-                struct Actor *child = actor_spawn_child(hero, 0x208E, NULL);
+                struct Actor *child = actor_spawn_child(hero, FX_SPRITE_ICE, NULL);
 
                 child->flags.noShadow = 1;
                 child->drawDepth = hero->drawDepth - 1;
@@ -83,7 +91,7 @@ void jojora_breath_end(struct Actor *obj)
         if (luigi->mode.side == SIDE_HERO && luigi->child->state != NULL)
             return;
     }
-    sprite_set_action(obj, 0xB, 0, 0);
+    sprite_set_action(obj, JOJORA_FLOATS_BACK, 0, 0);
     for (slot = SLOT_MARIO; slot <= SLOT_LUIGI; slot++)
     {
         struct Actor *hero = &gWorld->slots[slot]->body;
@@ -96,12 +104,12 @@ void jojora_breath_end(struct Actor *obj)
             {
                 if (attachment->sprite->scaleY == 0x100)
                 {
-                    effect_spawn_at(0xE8, BASE_PX(attachment), hero);
+                    effect_spawn_at(EFFECT_ICE_BREAKS, BASE_PX(attachment), hero);
                     enemy_attack_hit(obj, hero, 0xFF);
                 }
                 else
                 {
-                    effect_spawn_at(0xDF, BASE_PX(attachment), hero);
+                    effect_spawn_at(EFFECT_ICE_CHIPPED, BASE_PX(attachment), hero);
                 }
                 if (hero->child != NULL)
                     actor_release(hero->child);
@@ -139,10 +147,10 @@ void ice_block_grow(struct Actor *obj)
     obj->sprite->scaleY = scale - 0x18;
     if (obj->sprite->scaleY <= 0)
         obj->sprite->scaleY = 2;
-    effect_spawn_at(0xDF, BASE_PX(obj), obj);
+    effect_spawn_at(EFFECT_ICE_CHIPPED, BASE_PX(obj), obj);
     path_set_end(obj, POS_PX(obj), fullScale);
     obj->part->body.mode.hold = 0;
-    sprite_set_action(&obj->part->body, 5, 0, 0);
+    sprite_set_action(&obj->part->body, HERO_JUMP, 0, 0);
     obj->part->body.mode.hold = 1;
     obj->part->body.posZ = obj->posZ += PIXELS(2);
     obj->state = ice_block_land;
@@ -161,7 +169,7 @@ void ice_block_land(struct Actor *obj)
     if (height == 0)
     {
         part->body.mode.hold = 0;
-        sprite_set_action(&obj->part->body, 0, 0, 0);
+        sprite_set_action(&obj->part->body, HERO_STAND, 0, 0);
         obj->part->body.mode.hold = 1;
         obj->state = ice_block_grow;
     }
@@ -171,7 +179,7 @@ void jojora_breath_inhale(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
-        sprite_set_action(obj, 9, 0, 0);
+        sprite_set_action(obj, JOJORA_WHIRLS_WAND, 0, 0);
         play_sound(SE_CAST, -1);
         play_sound(SE_INHALE, -1);
         effect_spawn_at(EFFECT_JOJORA_INHALES, BASE_PX(obj), obj);

@@ -17,15 +17,46 @@
 #include "struct/sprite.h"
 #include "system/sound.h"
 
+enum IceSnifitAction
+{
+    ICE_SNIFIT_STRAIGHTENS_UP = 2,
+    ICE_SNIFIT_DRAWS_BREATH = 3,
+    ICE_SNIFIT_SPITS_BLOCK = 4,
+    ICE_SNIFIT_RUNS_TO_HERO = 5,
+    ICE_SNIFIT_TAKES_AIM = 6,
+    ICE_SNIFIT_LOADS = 7,
+    ICE_SNIFIT_SHOOTS = 8,
+    ICE_SNIFIT_RUNS_HOME = 9
+};
+
+/* Of SPRITE_ICE_BLOCK; it tumbles through the air with action 0 */
+#define ICE_BLOCK_SPIKES 1 /* a row of spikes that runs along the ground */
+
+enum IceSnifitSprite
+{
+    SPRITE_ICE_BLOCK = 0x4106,
+    SPRITE_ICE_SHOT = 0x4107
+};
+
+enum IceSnifitEffect
+{
+    EFFECT_ICE_SNIFIT_SPITS_BLOCK = 0x1092, /* dust at the muzzle */
+    EFFECT_ICE_BLOCK_LANDS = 0x10A5,
+    EFFECT_ICE_BLOCK_SMASHED = 0x10AD,
+    EFFECT_ICE_SNIFIT_SHOOTS = 0x10B5, /* dust at the muzzle */
+    EFFECT_ICE_SHOT_BURSTS = 0x10BE,
+    EFFECT_ICE_SHOT_STOMPED = 0x10C6
+};
+
 void ice_snifit_toss_throw(struct Actor *obj)
 {
     struct Actor *child;
 
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 4, 0, 0);
-        effect_spawn_at(0x1092, BASE_PX(obj), obj);
-        child = actor_spawn(obj->part, 0x4106, TO_PIXELS(obj->baseX) - 0x12, TO_PIXELS(obj->baseY),
+        sprite_set_action(obj, ICE_SNIFIT_SPITS_BLOCK, 0, 0);
+        effect_spawn_at(EFFECT_ICE_SNIFIT_SPITS_BLOCK, BASE_PX(obj), obj);
+        child = actor_spawn(obj->part, SPRITE_ICE_BLOCK, TO_PIXELS(obj->baseX) - 0x12, TO_PIXELS(obj->baseY),
                             TO_PIXELS(obj->baseZ) + 0x10, obj->sprite->oam.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
@@ -37,7 +68,7 @@ void ice_snifit_toss_throw(struct Actor *obj)
         child->targetY = obj->target->part->homeY;
         child->targetZ = child->baseZ;
         ARC_FROM_BASE(child);
-        START_ARC(child, 0x3000, 0x200);
+        START_ARC(child, PIXELS(48), 0x200);
         child->timer = 0;
         child->state = ice_block_fly;
         child->targetZ = obj->work.iceToss.spin;
@@ -55,8 +86,8 @@ void ice_block_fly(struct Actor *obj)
     {
         obj->posZ = 8;
         obj->posY = obj->target->part->homeY + 2;
-        effect_spawn_at(0x10A5, BASE_PX(obj), obj);
-        sprite_set_action(obj, 1, 0, 0);
+        effect_spawn_at(EFFECT_ICE_BLOCK_LANDS, BASE_PX(obj), obj);
+        sprite_set_action(obj, ICE_BLOCK_SPIKES, 0, 0);
         obj->flags.noShadow = 1;
         switch (obj->targetZ)
         {
@@ -79,7 +110,7 @@ void ice_snifit_shoot_approach(struct Actor *obj)
 {
     if (is_unpacking() == 0)
     {
-        sprite_set_action(obj, 5, 0, 0);
+        sprite_set_action(obj, ICE_SNIFIT_RUNS_TO_HERO, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX + PIXELS(56), obj->target->part->homeY, obj->baseZ, 0x200);
         obj->timer = obj->work.burst.shots;
         play_sound(SE_ENEMY_RUN, -1);
@@ -94,9 +125,9 @@ void ice_snifit_shoot_fire(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 8, 0, 0);
-        effect_spawn_at(0x10B5, BASE_PX(obj), obj);
-        spawned = actor_spawn(obj->part, 0x4107, TO_PIXELS(obj->baseX) - 0x12, TO_PIXELS(obj->baseY),
+        sprite_set_action(obj, ICE_SNIFIT_SHOOTS, 0, 0);
+        effect_spawn_at(EFFECT_ICE_SNIFIT_SHOOTS, BASE_PX(obj), obj);
+        spawned = actor_spawn(obj->part, SPRITE_ICE_SHOT, TO_PIXELS(obj->baseX) - 0x12, TO_PIXELS(obj->baseY),
                               TO_PIXELS(obj->baseZ) + 4, obj->sprite->oam.flipX, 1);
         /* the walk always ends at NULL: a bug of the original, the store goes to address 0x30 */
         for (tail = obj->child; tail != NULL; tail = tail->child)
@@ -115,28 +146,29 @@ void ice_snifit_shoot_fire(struct Actor *obj)
     }
 }
 
+/* u.dx counts the frames until the next shot, timer the shots. */
 void ice_snifit_shoot_next(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
         if (obj->timer == 0)
         {
-            sprite_set_action(obj, 9, 0, 0);
+            sprite_set_action(obj, ICE_SNIFIT_RUNS_HOME, 0, 0);
             obj->state = enemy_go_home_when_there;
             return;
         }
-        sprite_set_action(obj, 6, 0, 0);
+        sprite_set_action(obj, ICE_SNIFIT_TAKES_AIM, 0, 0);
     }
     if (--obj->u.dx > 0)
         return;
     if (--obj->timer > 0)
     {
-        sprite_set_action(obj, 7, 0, 0);
+        sprite_set_action(obj, ICE_SNIFIT_LOADS, 0, 0);
         obj->state = ice_snifit_shoot_fire;
     }
     else
     {
-        sprite_set_action(obj, 9, 0, 0);
+        sprite_set_action(obj, ICE_SNIFIT_RUNS_HOME, 0, 0);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -148,7 +180,7 @@ s32 ice_shot_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
     if (result != 0)
         return result;
     obj->state = ice_shot_fall;
-    effect_spawn_at(0x10C6, BASE_PX(obj), obj);
+    effect_spawn_at(EFFECT_ICE_SHOT_STOMPED, BASE_PX(obj), obj);
     return 0;
 }
 
@@ -170,7 +202,7 @@ void ice_snifit_shoot_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, 6, 0, 0);
+        sprite_set_action(obj, ICE_SNIFIT_TAKES_AIM, 0, 0);
         obj->u.dx = obj->work.burst.shots;
         obj->state = ice_snifit_shoot_charge;
     }
@@ -180,7 +212,7 @@ s32 ice_block_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
 {
     if (other != other->part->body.child)
         return 1;
-    effect_spawn_at(0x10AD, BASE_PX(obj), obj);
+    effect_spawn_at(EFFECT_ICE_BLOCK_SMASHED, BASE_PX(obj), obj);
     obj->state = ice_block_remove;
     return 0;
 }
@@ -226,7 +258,7 @@ void ice_shot_fall(struct Actor *obj)
 
 void ice_shot_burst(struct Actor *obj)
 {
-    effect_spawn_at(0x10BE, BASE_PX(obj), obj);
+    effect_spawn_at(EFFECT_ICE_SHOT_BURSTS, BASE_PX(obj), obj);
     actor_release(obj);
 }
 
@@ -234,7 +266,7 @@ void ice_snifit_shoot_charge(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone && --obj->u.dx <= 0)
     {
-        sprite_set_action(obj, 7, 0, 0);
+        sprite_set_action(obj, ICE_SNIFIT_LOADS, 0, 0);
         obj->state = ice_snifit_shoot_fire;
     }
 }
@@ -248,7 +280,7 @@ void ice_snifit_toss_start(struct Actor *obj)
 {
     if (!is_unpacking())
     {
-        sprite_set_action(obj, 2, 0, 0);
+        sprite_set_action(obj, ICE_SNIFIT_STRAIGHTENS_UP, 0, 0);
         obj->state = ice_snifit_toss_raise;
     }
 }
@@ -257,7 +289,7 @@ void ice_snifit_toss_raise(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 3, 0, 0);
+        sprite_set_action(obj, ICE_SNIFIT_DRAWS_BREATH, 0, 0);
         obj->state = ice_snifit_toss_throw;
     }
 }
