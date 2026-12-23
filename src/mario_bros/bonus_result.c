@@ -108,8 +108,8 @@ void mb_bonus_result_load(void)
             player->y = gBonusPlayerY[gMb.game->playerMax][gMb.game->localPlayer] + (gMb.scroll[1].y << 8);
             player->pose = POSE_BONUS_RESULT;
             player->facesRight = FALSE;
-            player->ducking = FALSE;
-            mb_load_palette_bank(player->id);
+            player->helpless = FALSE;
+            mb_player_load_palette(player->id);
         }
         m4a_song_start(SONG_BONUS_RESULT);
         gMb.phase++;
@@ -160,7 +160,7 @@ void mb_bonus_result_begin(void)
     if (timer > 59)
     {
         for (i = 0; i < PLAYER_COUNT; i++)
-            gMb.players[i]->counter = 0;
+            gMb.players[i]->frame = 0;
         gMb.game->timer = 0;
         gMb.phase++;
     }
@@ -172,7 +172,7 @@ void mb_bonus_count_coins(void)
     u8 id = (gMb.phase - CLASSIC_COUNT_COINS) >> 1;
     u16 timer = gMb.game->timer;
     struct MbPlayer *player = gMb.players[id];
-    u8 shown = player->counter;
+    u8 shown = player->frame;
     u16 *map;
 
     mb_bonus_draw_players();
@@ -189,7 +189,7 @@ void mb_bonus_count_coins(void)
             *(map + shown + RESULT_ROW * 2 + 3) = COIN_TILE + 0x20;
             shown++;
             player->coins--;
-            player->counter = shown;
+            player->frame = shown;
             gMb.game->bonusCoins--;
             mb_add_score(id, POINTS_800);
             mb_redraw_panel();
@@ -202,7 +202,7 @@ void mb_bonus_count_coins(void)
             map[RESULT_ROW + 17] = RESULT_DIGIT;
             map[RESULT_ROW + 18] = RESULT_DIGIT;
             gMb.game->timer = 0;
-            player->counter = 0;
+            player->frame = 0;
             if (id >= gMb.game->playerMax)
                 gMb.phase = CLASSIC_ALL_COUNTED;
             else

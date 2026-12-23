@@ -503,16 +503,16 @@
 08F6609C mb_pipe_bulge thumb
 08F660E4 mb_pipe_rest thumb
 08F66108 mb_pipe_update thumb
-08F66140 mb_load_palette_bank thumb
-08F66198 mb_init_figures thumb
-08F66324 mb_free_figure_blocks thumb
-08F66360 mb_set_anim_frames thumb
-08F663B4 mb_mover_enter_phase3 thumb
-08F663E0 mb_mover_load_pose_palette thumb
-08F66490 mb_mover_anim_tick thumb
-08F6655C mb_find_hit_mover thumb
-08F667EC mb_mover_knockout thumb
-08F6695C mb_mover_init_state thumb
+08F66140 mb_player_load_palette thumb
+08F66198 mb_players_init thumb
+08F66324 mb_players_free thumb
+08F66360 mb_player_set_posture thumb
+08F663B4 mb_player_squash thumb
+08F663E0 mb_player_flash_step thumb
+08F66490 mb_player_star_step thumb
+08F6655C mb_player_find_actor thumb
+08F667EC mb_player_hit thumb
+08F6695C mb_player_start thumb
 08F669A4 mb_obj_unplace thumb
 08F66A40 mb_state_class thumb
 08F66A54 mb_special_tile thumb
@@ -1010,7 +1010,7 @@
 08FA0F2C gLowerPipeTiles data size=60
 08FA0F8C gLowerPipeImages data size=10
 08FA0F9C gPipeStateTable data size=C
-08FA0FA8 gFigureBlockTemplate data size=64
+08FA0FA8 gPlayerInit data size=64
 08FA100C gFigurePosePartTableB data size=78
 08FA1084 gFigurePosePartTableA data size=78
 08FA10FC gFigureOamXNormal data size=10
@@ -1025,17 +1025,17 @@
 08FA1134 gWalkPoseC data size=4
 08FA1138 gFigureSfxIds data size=10
 08FA1148 gPosePalettes data size=100
-08FA1248 gPosePaletteTable data size=40
+08FA1248 gPlayerFlashPalettes data size=40
 08FA1288 gFigurePalettes data size=60
-08FA12E8 gPaletteBankTable data size=40
+08FA12E8 gPlayerPalettes data size=40
 08FA1328 gPoseExtraColors data size=12
-08FA133C gPoseExtraColorTable data size=10
+08FA133C gStarSparkleColors data size=10
 08FA134C gObjectPaletteA data size=20
 08FA136C gObjectPaletteB data size=20
 08FA138C gObjectKindDestTable data size=10
 08FA139C gFigureMaskTable data size=4
-08FA13A0 gFigureInitImage data size=10
-08FA13B0 gFigureInitWidth data size=8
+08FA13A0 gPlayerStartX data size=10
+08FA13B0 gPlayerStartCameraX data size=8
 08FA13B8 gAnimCellRows data size=50
 08FA1408 gFxTileTable data size=6
 08FA140E gBlinkMaskTable data size=10
@@ -1043,7 +1043,7 @@
 08FA1428 gStageSfxIds data size=A
 08FA1432 gSpriteXOffsets data size=A
 08FA143C gFixedSprites data size=3C
-08FA1478 gFigureStackFlags data size=4
+08FA1478 gPlayerStartFacesRight data size=4
 08FA147C gAnimPoseByCounter data size=8
 08FA1484 gObjStateHandlers data size=68
 08FA14EC gRowTileIds data size=E

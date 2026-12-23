@@ -52,6 +52,14 @@ struct MbCoinWork
     u8 player; /* who has hit the POW block that shakes it */
 };
 
+/* MbActor.work of a trash can */
+struct MbCanWork
+{
+    u32 unk0;
+    struct MbPlayer *inside; /* who has fallen into it */
+    struct MbPlayer *onLid; /* who stands on it */
+};
+
 /* An enemy, a coin or another thing that moves over the playing field (gMb.actors) */
 struct MbActor
 {
@@ -96,6 +104,7 @@ struct MbActor
     {
         void *any;
         struct MbEggWork *egg;
+        struct MbCanWork *can;
         struct MbSidestepperWork *sidestepper;
         struct MbCoinWork *coin;
     } work;

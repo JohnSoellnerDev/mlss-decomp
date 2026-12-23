@@ -137,7 +137,7 @@ void mb_battle_load(void)
     gMb.unk458F = 0;
     gMb.game->playerMax = gMbPlayerCount - 1;
     mb_battle_draw_meters();
-    mb_init_figures();
+    mb_players_init();
     for (i = 0; i <= gMb.game->playerMax; i++)
     {
         player = gMb.players[i];

@@ -147,7 +147,7 @@ void mb_game_free(void)
 {
     mb_effect_pool_free();
     mb_slot_pool_free();
-    mb_free_figure_blocks();
+    mb_players_free();
     mb_free_cell_grid();
     if (gMb.scene != NULL)
     {

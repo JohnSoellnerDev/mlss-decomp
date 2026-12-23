@@ -61,9 +61,9 @@ void mb_draw_player_sign(struct MbPlayer *player, s32 lift)
 
     memcpy(numbers, gPlayerNumberTiles, sizeof(numbers));
     y = (player->y >> 8) - gMb.scroll[1].y;
-    if (player->inactive > 1)
+    if (player->size > 1)
         y -= 8;
-    if (player->ducking)
+    if (player->helpless)
         y -= 6;
     sprite.x = (player->x >> 8) - gMb.scroll[1].x;
     sprite.y = y - lift;
@@ -96,7 +96,7 @@ void mb_draw_local_player_sign(void)
         {
             struct MbPlayer *player = gMb.players[i];
 
-            if (player->inactive)
+            if (player->size)
                 mb_draw_player_sign(player, gPlayerSignLift[gMb.frameCounter >> 2 & 7]);
         }
     }
@@ -175,9 +175,9 @@ void mb_battle_draw_players(void)
 
         gMb.game->drawPlayer(player);
         mb_figure_draw_points(player);
-        if (player->unk4C != 0 && !player->unk4F_0)
+        if (player->signTimer != 0 && !player->holds)
         {
-            player->unk4C--;
+            player->signTimer--;
             mb_draw_player_sign(player, 0);
         }
         mb_figure_display_step(player);

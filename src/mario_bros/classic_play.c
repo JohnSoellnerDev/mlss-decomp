@@ -207,7 +207,7 @@ void mb_classic_load(void)
     gMb.game->playerMax = gMbPlayerCount - 1;
     if (gMb.level == 1)
         gMb.game->credits = gMbPlayerCount;
-    mb_init_figures();
+    mb_players_init();
     gMb.game->redrawPanel = TRUE;
     mb_redraw_panel();
     mb_init_actors();
