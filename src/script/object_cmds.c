@@ -73,10 +73,10 @@ s8 cmd_entry_control_sprite(struct ScriptTask *script, void *unused, u32 *block)
         obj_free_entry(obj, 1);
         break;
     case 1:
-        obj_entry_release(obj);
+        obj_palette_anim_pause(obj);
         break;
     case 2:
-        obj_entry_activate(obj);
+        obj_palette_anim_resume(obj);
         break;
     }
     return 1;
@@ -98,10 +98,10 @@ s8 cmd_control_sprite(void *unused0, struct FieldObj *obj, void *unused2, s32 *a
         obj_free_entry(obj, 1);
         break;
     case 1:
-        obj_entry_release(obj);
+        obj_palette_anim_pause(obj);
         break;
     case 2:
-        obj_entry_activate(obj);
+        obj_palette_anim_resume(obj);
         break;
     }
     return 1;

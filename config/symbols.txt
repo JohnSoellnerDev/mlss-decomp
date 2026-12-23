@@ -749,8 +749,8 @@
 08047C2C obj_compare_depth thumb
 08047C7C obj_update_depth thumb
 08047CFC obj_clear_contacts thumb
-08047D58 obj_entry_activate thumb
-08047D78 obj_entry_release thumb
+08047D58 obj_palette_anim_resume thumb
+08047D78 obj_palette_anim_pause thumb
 08047D98 obj_free_entry thumb
 08047DDC obj_alloc_entry thumb
 08047E64 obj_request_entry thumb

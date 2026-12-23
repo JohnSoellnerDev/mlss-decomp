@@ -326,12 +326,12 @@ void obj_clear_contacts(struct FieldObj *obj)
     obj->tileContact = 0;
 }
 
-void obj_entry_activate(struct FieldObj *obj)
+void obj_palette_anim_resume(struct FieldObj *obj)
 {
     palette_anim_resume(obj->spriteTable, obj->entry);
 }
 
-void obj_entry_release(struct FieldObj *obj)
+void obj_palette_anim_pause(struct FieldObj *obj)
 {
     palette_anim_pause(obj->spriteTable, obj->entry);
 }
