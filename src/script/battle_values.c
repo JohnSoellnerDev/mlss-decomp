@@ -203,8 +203,7 @@ u32 battle_change_goods(u16 id, u16 amount)
     u8 *addr;
     s16 count;
     s16 delta;
-    u32 result;
-    s32 diff;
+    s8 changed = FALSE;
 
     switch (id >> 7)
     {
@@ -221,10 +220,9 @@ u32 battle_change_goods(u16 id, u16 amount)
         addr = &gParty->accessoryCount[id & 0x7F];
         break;
     case GOODS_ITEM:
-        result = battle_change_item_count(id, amount);
-        goto done;
+        return battle_change_item_count(id, amount);
     case GOODS_KEY_ITEM:
-        return 0;
+        return changed; /* the battle leaves them alone */
     }
     count = (*addr == 0xFF) ? 0 : *addr;
     delta = amount;
@@ -234,17 +232,14 @@ u32 battle_change_goods(u16 id, u16 amount)
         party_give(id >> 7, id & 0x7F, amount);
         return *addr == count;
     }
-    diff = (count + delta) << 16;
-    count = diff >> 16;
-    if (diff < 0)
+    count += delta;
+    if (count >= 0)
     {
-        *addr = 0;
-        result = 0;
-    done:
-        return result;
+        *addr = count;
+        return TRUE;
     }
-    *addr = count;
-    return 1;
+    *addr = 0;
+    return FALSE;
 }
 
 /* GEAR_EFFECT_MUSHROOM_LUCK: the stache of a bro who wears it is his own value
