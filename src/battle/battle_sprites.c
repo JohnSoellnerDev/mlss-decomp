@@ -288,7 +288,7 @@ void hammer_sprites_set_colour(void)
     s32 i;
     struct Sprite *obj;
     u32 bit;
-    u8 *pal;
+    u16 *pal;
     struct ActorPart *hero;
 
     if (test_flag(gGameVars->roomFlags, NULL, 0x205) == 0)
@@ -313,7 +313,7 @@ void hammer_sprites_set_colour(void)
         bit = 0;
         while (((obj->palMask >> bit) & 1) == 0)
             bit++;
-        pal = (u8 *)((bit << 5) + palBase);
+        pal = (u16 *)((bit << 5) + palBase);
         hero = gWorld->slots[SLOT_MARIO];
         if (hero->body.sprite != obj)
         {
@@ -338,23 +338,23 @@ void hammer_sprites_set_colour(void)
         if (gSys.gbPlayer == 0)
         {
             if (level == 1)
-                ((u16 *)pal)[1] = 0x214A;
+                pal[1] = 0x214A;
             else if (level == 2)
-                ((u16 *)pal)[1] = 0x56F7;
+                pal[1] = 0x56F7;
             else if (level == 3)
-                ((u16 *)pal)[1] = 0x33BF;
+                pal[1] = 0x33BF;
         }
         else if (level == 1)
         {
-            ((u16 *)pal)[1] = 0x14E6;
+            pal[1] = 0x14E6;
         }
         else if (level == 2)
         {
-            ((u16 *)pal)[1] = 0x4A93;
+            pal[1] = 0x4A93;
         }
         else if (level == 3)
         {
-            ((u16 *)pal)[1] = 0x275B;
+            pal[1] = 0x275B;
         }
     }
 }

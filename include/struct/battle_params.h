@@ -138,8 +138,8 @@ struct BattleMap
     u8 filler771[0x774 - 0x771];
     s16 cameraX;
     s16 cameraY;
-    u16 targetX; /* where the camera moves next */
-    u16 targetY;
+    s16 targetX; /* where the camera moves next */
+    s16 targetY;
 };
 
 extern const struct BattleEntry gBattles[];

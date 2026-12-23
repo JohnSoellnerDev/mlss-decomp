@@ -104,7 +104,7 @@ struct OldCartGame
     struct CartObj *luigi;
     s16 gravity; /* passed to every object's update */
     u8 filler1CA2[2];
-    struct Vec2 scroll; /* BG1's */
+    union ScrollPos scroll; /* BG1's */
     u8 filler1CAC[4];
     u16 unused;
     u8 unused2;

@@ -832,17 +832,8 @@ void sprite_enlist(struct Sprite *obj)
     {
         if (obj->prev == obj->next)
         {
-            list = &gObjLists;
-            if (list->first == NULL)
-                list->first = obj;
-            else
-            {
-                obj->next = (*(struct Sprite *volatile *)&list->last)->next;
-                list->last->next = obj;
-            }
-            obj->prev = list->last;
-            list->last = obj;
-            list->count++;
+            list = OBJ_LISTS;
+            list_append(list, obj);
         }
         sprite_turn_on(obj);
     }

@@ -712,7 +712,7 @@ void field_map_set_metatiles(struct FieldMap *map, u16 first, u16 count, u16 *sr
 
     first *= 4;
     for (i = 0; i < count * 4; i++)
-        ((u16 *)map->metatiles)[first + i] = src[i];
+        map->metatiles[0][first + i] = src[i];
 }
 
 /* Copies the tiles of an animation's frame to VRAM. */

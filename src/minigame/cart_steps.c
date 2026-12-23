@@ -200,8 +200,8 @@ s32 cart_setup_step_run(struct CartStep *step, struct CartGame *game)
     centre.x = SCREEN_WIDTH / 2 << 8;
     centre.y = game->luigi->pos.y;
     VEC2_COPY(&pos, &game->mario->pos);
-    pos.x -= game->scroll.x;
-    pos.y -= game->scroll.y;
+    pos.x -= game->scroll.pos.x;
+    pos.y -= game->scroll.pos.y;
     cart_light_set(game->light, &centre, &pos, 50);
     cart_light_grow_to(game->light, 0xFE01);
     cart_light_turn_on(game->light);
@@ -531,8 +531,8 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         play_sound(SOUND_CART_LIGHT_ON, -1);
         game->light->offset.x += 60 << 8;
         VEC2_COPY(&pos, &game->mario->pos);
-        pos.x -= game->scroll.x;
-        pos.y -= game->scroll.y;
+        pos.x -= game->scroll.pos.x;
+        pos.y -= game->scroll.pos.y;
         cart_light_follow_mario(game->light, &pos);
         cart_light_turn_on(game->light);
         dialog_close(game->window, 1);
@@ -1062,21 +1062,21 @@ u32 cart_next_step_run(struct CartNextStep *step, struct CartGame *game)
     case NEXT_BANNER:
         if (slide_banner_step(game->clearBanner) == 0)
             break;
-        OBJ_CALL(game->mario, update, &game->tileBufs[MARIO_GROUND], game->gravity, &game->scroll,
+        OBJ_CALL(game->mario, update, &game->tileBufs[MARIO_GROUND], game->gravity, &game->scroll.pos,
                  CART_MSG_LEVEL_END);
-        OBJ_CALL(game->luigi, update, &game->tileBufs[LUIGI_GROUND], game->gravity, &game->scroll,
+        OBJ_CALL(game->luigi, update, &game->tileBufs[LUIGI_GROUND], game->gravity, &game->scroll.pos,
                  CART_MSG_LEVEL_END);
-        OBJ_CALL(step->marioSign, update, &game->tileBufs[MARIO_GROUND], game->gravity, &game->scroll,
+        OBJ_CALL(step->marioSign, update, &game->tileBufs[MARIO_GROUND], game->gravity, &game->scroll.pos,
                  CART_MSG_LEVEL_END);
-        OBJ_CALL(step->luigiSign, update, &game->tileBufs[MARIO_GROUND], game->gravity, &game->scroll,
+        OBJ_CALL(step->luigiSign, update, &game->tileBufs[MARIO_GROUND], game->gravity, &game->scroll.pos,
                  CART_MSG_LEVEL_END);
         step->timer = 65;
         step->base.state++;
         break;
     case NEXT_SIGNS:
-        OBJ_CALL(step->marioSign, update, &game->tileBufs[MARIO_GROUND], game->gravity, &game->scroll,
+        OBJ_CALL(step->marioSign, update, &game->tileBufs[MARIO_GROUND], game->gravity, &game->scroll.pos,
                  CART_MSG_FRAME);
-        OBJ_CALL(step->luigiSign, update, &game->tileBufs[MARIO_GROUND], game->gravity, &game->scroll,
+        OBJ_CALL(step->luigiSign, update, &game->tileBufs[MARIO_GROUND], game->gravity, &game->scroll.pos,
                  CART_MSG_FRAME);
         if (--step->timer > 0)
             break;
@@ -1306,7 +1306,7 @@ struct CartStep *cart_game_over_step_init(struct CartGameOverStep *step)
 /* Shows a text at the guide. */
 void cart_tutorial_show_text(struct CartTutorialStep *step, u8 *text)
 {
-    s32 x = (step->guide->pos.x - gCartGame->scroll.x) >> 8;
+    s32 x = (step->guide->pos.x - gCartGame->scroll.pos.x) >> 8;
 
     dialog_say(gCartGame->window, text, x, 0x50, 1);
 }

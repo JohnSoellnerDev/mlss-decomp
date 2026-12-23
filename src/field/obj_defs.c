@@ -135,15 +135,15 @@ extern u8 *const gRoomBlockTables[];
 u8 enemy_find_body_def(u16 objList, u8 *index, struct FieldObj *obj)
 {
     u8 *header;
-    u8 *sprites;
+    u16 *sprites;
     u8 *entry;
     u16 sprite;
     u16 bodySprite;
 
     header = *(gRoomObjLists + objList);
-    sprites = ROOM_OBJS_SPRITES(header);
+    sprites = (u16 *)ROOM_OBJS_SPRITES(header);
     entry = (u8 *)(ENEMY_BODY_DEFS);
-    sprite = ((u16 *)sprites)[obj->spriteKindIndex];
+    sprite = sprites[obj->spriteKindIndex];
     bodySprite = entry[1] << 8 | entry[0];
     for (*index = 0; bodySprite != 0; (*index)++)
     {

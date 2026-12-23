@@ -60,7 +60,7 @@ struct CartGame
     struct CartStep *step; /* the step running now */
     struct CartCounter *counter;
     struct CartLight *light;
-    struct Vec2 scroll;
+    union ScrollPos scroll;
     u8 filler1CC0[4];
     u16 flags; /* enum CartGameFlags */
     u16 unused;

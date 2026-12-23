@@ -46,7 +46,7 @@ static inline s32 obj_in_view(struct Vec2 *scroll, struct CartObj *obj)
 
 /* A frame of an object that stands on the ground of level `ground`, or the message it gets there */
 #define UPDATE_OBJ(obj, ground, msg) \
-    OBJ_CALL(obj, update, &game->tileBufs[ground], game->gravity, &game->scroll, msg)
+    OBJ_CALL(obj, update, &game->tileBufs[ground], game->gravity, &game->scroll.pos, msg)
 
 static inline void hero_set_pos(struct CartObj *hero, struct Vec2 *pos)
 {
@@ -131,8 +131,8 @@ static inline void hero_show_lost(struct CartObj *hero)
     hero_move_by_speed((game)->luigi, (game)->gravity);                     \
     hero_keep_above_ground((game)->mario, &(game)->tileBufs[MARIO_GROUND]); \
     hero_keep_above_ground((game)->luigi, &(game)->tileBufs[LUIGI_GROUND]); \
-    OBJ_CALL((game)->mario, placeSprite, &(game)->scroll);                  \
-    OBJ_CALL((game)->luigi, placeSprite, &(game)->scroll)
+    OBJ_CALL((game)->mario, placeSprite, &(game)->scroll.pos);              \
+    OBJ_CALL((game)->luigi, placeSprite, &(game)->scroll.pos)
 
 /* The HBlank interrupt is off while its handler is exchanged. */
 static inline void hblank_irq_off(void)

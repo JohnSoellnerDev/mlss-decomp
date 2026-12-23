@@ -7,6 +7,7 @@
 08021634  obj_palettes_load: 0x0203FFC4 written as a number
 0802178C  obj_palettes_load: 0x0203FFB8 written as a number
 08021838  obj_palettes_load: 0x0203FFC4 written as a number
+08021F10  sprite_enlist: 0x0203FFB8 written as a number
 0802189C  obj_palettes_load: 0x0203FFC4 written as a number
 08021904  obj_palettes_load: 0x0203FFC4 written as a number
 08019E3C  multi_link_open: heap tag 0x081DE8A8 written as a number

@@ -531,10 +531,10 @@ s8 cmd_set_party_sprite(struct ScriptTask *script, void *unused, u32 *args)
     u16 recordSet = SCRIPT_ROOM(script)->objList;
     u8 *block = *(gRoomObjLists + recordSet);
     /* the block's bytes 2-3 hold how far back its sprite id table starts */
-    u8 *spriteIds = block - ((block[3] << 8) | block[2]);
+    u16 *spriteIds = (u16 *)(block - ((block[3] << 8) | block[2]));
     u32 entry = *args++;
 
-    rec->spriteId = ((u16 *)spriteIds)[entry];
+    rec->spriteId = spriteIds[entry];
     record = *args++;
     sprite_dir_anim((rec->spriteId >> 12) - 1, rec->spriteId & 0xFFF, record, &record, &flipped);
     rec->record = record;

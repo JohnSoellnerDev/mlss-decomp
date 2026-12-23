@@ -88,8 +88,8 @@ static inline void light_mario(struct CartGame *game)
     struct Vec2 pos;
 
     VEC2_COPY(&pos, &game->mario->pos);
-    pos.x -= game->scroll.x;
-    pos.y -= game->scroll.y;
+    pos.x -= game->scroll.pos.x;
+    pos.y -= game->scroll.pos.y;
     cart_light_follow_mario(game->light, &pos);
 }
 

@@ -994,7 +994,7 @@ u8 pause_gear_input(struct PauseMenu *menu)
 u32 pause_status_input(struct PauseMenu *menu)
 {
     struct Room *room;
-    struct BgLayer *volatile *layers;
+    struct BgLayer **layers;
     struct Sprite *sprite;
 
     room = (struct Room *)menu->task.parent;
@@ -1068,7 +1068,7 @@ s32 pause_map_input(struct PauseMenu *menu)
     u16 pressed;
     struct Sprite **sprites;
     struct Sprite **beans;
-    struct BgLayer *volatile *layers;
+    struct BgLayer **layers;
     s32 i;
     u8 *form;
 

@@ -10,6 +10,14 @@ struct Vec2
     s32 y;
 };
 
+/* A scroll position, as a point or by axis. Because it is a union the compiler reads it again after every store
+ * (docs/matching.md). */
+union ScrollPos
+{
+    struct Vec2 pos;
+    s32 axis[2];
+};
+
 #define VEC2_COPY(dst, src) (*(dst) = *(src))
 
 struct Vec3

@@ -338,8 +338,8 @@ void cart_game_load_level(struct CartGame *game)
     game->bg3OffsetX = 0;
     game->bg3OffsetY = 0;
     game->gravity = game->startGravity;
-    game->scroll.x = 0;
-    game->scroll.y = 0;
+    game->scroll.pos.x = 0;
+    game->scroll.pos.y = 0;
     game->unused2 = 0;
 
     game->waterLine = gCartLevels[game->level].waterLine;
@@ -456,7 +456,7 @@ s32 cart_game_update_objects(struct CartGame *game)
 
     result = CART_PLAYING;
     cart_game_update_sound(game);
-    cam = game->scroll;
+    cam = game->scroll.pos;
     if (!(game->flags & CART_FLAG_STOPPED))
     {
         s32 dx = game->mario->pos.x - game->luigi->pos.x;
@@ -495,18 +495,18 @@ s32 cart_game_update_objects(struct CartGame *game)
 
         if (obj == NULL)
             continue;
-        if (obj_in_view(&game->scroll, obj))
+        if (obj_in_view(&game->scroll.pos, obj))
         {
             if (!obj_is_near(obj))
             {
                 obj_set_near(obj);
-                OBJ_CALL(obj, update, NULL, 0, &game->scroll, CART_MSG_ENTER);
+                OBJ_CALL(obj, update, NULL, 0, &game->scroll.pos, CART_MSG_ENTER);
             }
         }
         else if (obj_is_near(obj))
         {
             obj_clear_near(obj);
-            OBJ_CALL(obj, update, NULL, 0, &game->scroll, CART_MSG_LEAVE);
+            OBJ_CALL(obj, update, NULL, 0, &game->scroll.pos, CART_MSG_LEAVE);
         }
 
         switch (obj->kind)
@@ -517,10 +517,10 @@ s32 cart_game_update_objects(struct CartGame *game)
             break;
         case CART_OBJ_POLE:
             if (obj->variant == 1)
-                obj->u.pole.drift = (game->scroll.x - cam.x) * 3;
+                obj->u.pole.drift = (game->scroll.pos.x - cam.x) * 3;
             else
-                obj->u.pole.drift = (game->scroll.x - cam.x) * 3 / 2;
-            OBJ_CALL(obj, update, NULL, 0, &game->scroll, CART_MSG_FRAME);
+                obj->u.pole.drift = (game->scroll.pos.x - cam.x) * 3 / 2;
+            OBJ_CALL(obj, update, NULL, 0, &game->scroll.pos, CART_MSG_FRAME);
             break;
         case CART_OBJ_MARIO_DROPPER:
             if (obj_is_near(obj))
@@ -663,7 +663,7 @@ s32 cart_game_update_objects(struct CartGame *game)
         struct CartObj *o = game->objects[j];
 
         if (o != NULL)
-            OBJ_CALL(o, placeSprite, &game->scroll);
+            OBJ_CALL(o, placeSprite, &game->scroll.pos);
     }
     cart_counter_update(game->counter);
     if (result == CART_NEXT_LEVEL)
@@ -688,8 +688,8 @@ void cart_game_move_light(struct CartGame *game)
     }
 
     VEC2_COPY(&pos, &game->mario->pos);
-    pos.x -= game->scroll.x;
-    pos.y -= game->scroll.y;
+    pos.x -= game->scroll.pos.x;
+    pos.y -= game->scroll.pos.y;
     cart_light_follow_mario(game->light, &pos);
 }
 
@@ -698,19 +698,19 @@ void cart_game_center_camera(struct CartGame *game)
 {
     s32 dx = game->mario->pos.x - game->luigi->pos.x;
 
-    game->scroll.x = game->luigi->pos.x + dx / 2 - (SCREEN_WIDTH / 2 << 8);
-    if (game->scroll.x < 0)
-        game->scroll.x = 0;
+    game->scroll.pos.x = game->luigi->pos.x + dx / 2 - (SCREEN_WIDTH / 2 << 8);
+    if (game->scroll.pos.x < 0)
+        game->scroll.pos.x = 0;
     else
     {
-        if (game->scroll.x >> 8 >= (gCartLevels[game->level].width - 1) << 8)
-            game->scroll.x = (gCartLevels[game->level].width - 1) << 16;
+        if (game->scroll.pos.x >> 8 >= (gCartLevels[game->level].width - 1) << 8)
+            game->scroll.pos.x = (gCartLevels[game->level].width - 1) << 16;
     }
 
-    if (game->scroll.y < 0)
-        game->scroll.y = 0;
-    else if (game->scroll.y >> 8 >= 96)
-        game->scroll.y = 96 << 8;
+    if (game->scroll.pos.y < 0)
+        game->scroll.pos.y = 0;
+    else if (game->scroll.pos.y >> 8 >= 96)
+        game->scroll.pos.y = 96 << 8;
 }
 
 /* Makes an object of a level. NULL for a kind that does not exist. */
@@ -827,27 +827,27 @@ void cart_draw_task_update(struct Task *task)
     WRITE_OAM_NODES(oam);
     gSys.oamCur = oam;
 
-    tile_ring_scroll(&game->tileBufs[0], (game->bg1OffsetX + game->scroll.x) >> 8,
-                     (game->bg1OffsetY + game->scroll.y) >> 8);
-    tile_ring_scroll(&game->tileBufs[1], (game->bg3OffsetX + game->scroll.x) >> 8,
-                     (game->bg3OffsetY + game->scroll.y) >> 8);
+    tile_ring_scroll(&game->tileBufs[0], (game->bg1OffsetX + game->scroll.pos.x) >> 8,
+                     (game->bg1OffsetY + game->scroll.pos.y) >> 8);
+    tile_ring_scroll(&game->tileBufs[1], (game->bg3OffsetX + game->scroll.pos.x) >> 8,
+                     (game->bg3OffsetY + game->scroll.pos.y) >> 8);
     if (game->flags & CART_FLAG_BG0)
     {
-        tile_ring_scroll(&game->tileBufs[2], (game->bg3OffsetX + game->scroll.x) / 4 >> 8,
-                         (game->bg3OffsetY + game->scroll.y) / 4 >> 8);
-        REG_BUF_BG0HOFS = (game->bg3OffsetX + game->scroll.x) / 4 >> 8;
-        REG_BUF_BG0VOFS = (game->bg3OffsetY + game->scroll.y) / 4 >> 8;
+        tile_ring_scroll(&game->tileBufs[2], (game->bg3OffsetX + game->scroll.pos.x) / 4 >> 8,
+                         (game->bg3OffsetY + game->scroll.pos.y) / 4 >> 8);
+        REG_BUF_BG0HOFS = (game->bg3OffsetX + game->scroll.pos.x) / 4 >> 8;
+        REG_BUF_BG0VOFS = (game->bg3OffsetY + game->scroll.pos.y) / 4 >> 8;
     }
 
-    REG_BUF_BG1HOFS = (game->bg1OffsetX + *(vs32 *)&game->scroll) >> 8;
-    REG_BUF_BG1VOFS = (game->bg1OffsetY + game->scroll.y) >> 8;
+    REG_BUF_BG1HOFS = (game->bg1OffsetX + game->scroll.pos.x) >> 8;
+    REG_BUF_BG1VOFS = (game->bg1OffsetY + game->scroll.pos.y) >> 8;
     REG_BUF_BG2HOFS = 0;
     REG_BUF_BG2VOFS = 0;
-    REG_BUF_BG3HOFS = (game->bg3OffsetX + *(vs32 *)&game->scroll) >> 8;
-    REG_BUF_BG3VOFS = (game->bg3OffsetY + *(vs32 *)&game->scroll.y) >> 8;
+    REG_BUF_BG3HOFS = (game->bg3OffsetX + game->scroll.pos.x) >> 8;
+    REG_BUF_BG3VOFS = (game->bg3OffsetY + game->scroll.pos.y) >> 8;
 
     waterLine = game->waterLine;
-    scrollX = game->scroll.x >> 8;
+    scrollX = game->scroll.pos.x >> 8;
     if (waterLine != 0)
     {
         gCartLines->wavePhase += 4;

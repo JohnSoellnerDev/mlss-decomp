@@ -11,9 +11,7 @@
 /* Scrolls the map to where the camera is to go. */
 void battle_map_scroll(struct BattleMap *obj)
 {
-    u32 target = *(u32 *)&obj->targetX;
-
-    if (target != *(u32 *)&obj->cameraX)
+    if (obj->targetX != obj->cameraX || obj->targetY != obj->cameraY)
     {
         s32 dx = (s16)(obj->targetX - obj->cameraX);
         s16 dy = obj->targetY - obj->cameraY;

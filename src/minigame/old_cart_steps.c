@@ -103,8 +103,8 @@ s32 old_cart_setup_step_run(struct CartStep *prevStep, struct OldCartGame *game)
     ref.x = SCREEN_WIDTH / 2 << 8;
     ref.y = game->luigi->pos.y;
     VEC2_COPY(&pos, &game->mario->pos);
-    pos.x -= game->scroll.x;
-    pos.y -= game->scroll.y;
+    pos.x -= game->scroll.pos.x;
+    pos.y -= game->scroll.pos.y;
     old_cart_light_set(game->light, &ref, &pos, 126);
     old_cart_light_turn_on(game->light);
     music_play(0, SONG_OLD_CART, -1);
@@ -261,22 +261,22 @@ s32 old_cart_next_step_run(struct CartNextStep *step, struct OldCartGame *game)
         game->flags &= ~CART_FLAG_JUMP_KEYS;
         if (old_cart_end_banner_update(game->endBanner) != 2)
             break;
-        OBJ_CALL(game->mario, update, &game->tileBufs[MARIO_GROUND], game->gravity, &game->scroll,
+        OBJ_CALL(game->mario, update, &game->tileBufs[MARIO_GROUND], game->gravity, &game->scroll.pos,
                  CART_MSG_LEVEL_END);
-        OBJ_CALL(game->luigi, update, &game->tileBufs[LUIGI_GROUND], game->gravity, &game->scroll,
+        OBJ_CALL(game->luigi, update, &game->tileBufs[LUIGI_GROUND], game->gravity, &game->scroll.pos,
                  CART_MSG_LEVEL_END);
-        OBJ_CALL(step->marioSign, update, &game->tileBufs[MARIO_GROUND], game->gravity, &game->scroll,
+        OBJ_CALL(step->marioSign, update, &game->tileBufs[MARIO_GROUND], game->gravity, &game->scroll.pos,
                  CART_MSG_LEVEL_END);
-        OBJ_CALL(step->luigiSign, update, &game->tileBufs[MARIO_GROUND], game->gravity, &game->scroll,
+        OBJ_CALL(step->luigiSign, update, &game->tileBufs[MARIO_GROUND], game->gravity, &game->scroll.pos,
                  CART_MSG_LEVEL_END);
         step->timer = 65;
         step->base.state++;
         break;
     case NEXT_CHEER:
         MOVE_BROS(game);
-        OBJ_CALL(step->marioSign, update, &game->tileBufs[MARIO_GROUND], game->gravity, &game->scroll,
+        OBJ_CALL(step->marioSign, update, &game->tileBufs[MARIO_GROUND], game->gravity, &game->scroll.pos,
                  CART_MSG_FRAME);
-        OBJ_CALL(step->luigiSign, update, &game->tileBufs[MARIO_GROUND], game->gravity, &game->scroll,
+        OBJ_CALL(step->luigiSign, update, &game->tileBufs[MARIO_GROUND], game->gravity, &game->scroll.pos,
                  CART_MSG_FRAME);
         if (--step->timer > 0)
             break;
@@ -337,8 +337,8 @@ s32 old_cart_end_step_run(struct OldCartEndStep *step, struct OldCartGame *game)
             break;
         }
         MOVE_BROS(game);
-        marioX = game->mario->pos.x - game->scroll.x;
-        luigiX = game->luigi->pos.x - game->scroll.x;
+        marioX = game->mario->pos.x - game->scroll.pos.x;
+        luigiX = game->luigi->pos.x - game->scroll.pos.x;
         if (marioX < (SCREEN_WIDTH + 20) << 8 || luigiX < (SCREEN_WIDTH + 20) << 8)
             break;
         REG_BUF_BLDCNT = BLDCNT_DARKEN_ALL;
