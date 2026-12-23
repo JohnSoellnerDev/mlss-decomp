@@ -124,23 +124,23 @@ void battle_update_sprites(void)
             followHero = gWorld->slots[SLOT_LUIGI];
             dst = &followHero->body;
             spr = dst->sprite;
-            if (SPRITE_ID(spr) == 0x206D)
+            if (SPRITE_ID(spr) == SPRITE_LUIGI_ON_BACK_DOWN)
                 followHero->body.drawDepth = leadHero->body.drawDepth + 1;
-            else if (SPRITE_ID(spr) == 0x206E)
+            else if (SPRITE_ID(spr) == SPRITE_LUIGI_ON_BACK_TRIPPED)
             {
                 if (spr->anim == 1 && spr->frame <= 9)
                     followHero->body.drawDepth = leadHero->body.drawDepth + 1;
                 else
                     dst->drawDepth = src->drawDepth - 1;
             }
-            else if (SPRITE_ID(spr) == 0x2075)
+            else if (SPRITE_ID(spr) == SPRITE_LUIGI_ON_BACK_FLEE)
             {
                 if (spr->anim == 0)
                     followHero->body.drawDepth = leadHero->body.drawDepth + 1;
                 else
                     followHero->body.drawDepth = leadHero->body.drawDepth - 1;
             }
-            else if (SPRITE_ID(spr) != 0x206C)
+            else if (SPRITE_ID(spr) != SPRITE_LUIGI_ON_BACK_HAMMER)
                 followHero->body.drawDepth = leadHero->body.drawDepth - 1;
             else if ((spr->anim == 2 && spr->frame > 3) || spr->anim == 3 ||
                      (spr->anim == 5 && spr->frame > 1))
@@ -156,23 +156,23 @@ void battle_update_sprites(void)
             src = &followHero->body;
             dst = &leadHero->body;
             spr = dst->sprite;
-            if (SPRITE_ID(spr) == 0x203E)
+            if (SPRITE_ID(spr) == SPRITE_MARIO_ON_BACK_DOWN)
                 leadHero->body.drawDepth = followHero->body.drawDepth + 1;
-            else if (SPRITE_ID(spr) == 0x203F)
+            else if (SPRITE_ID(spr) == SPRITE_MARIO_ON_BACK_TRIPPED)
             {
                 if (spr->anim == 1 && spr->frame <= 9)
                     leadHero->body.drawDepth = followHero->body.drawDepth + 1;
                 else
                     dst->drawDepth = src->drawDepth - 1;
             }
-            else if (SPRITE_ID(spr) == 0x2046)
+            else if (SPRITE_ID(spr) == SPRITE_MARIO_ON_BACK_FLEE)
             {
                 if (spr->anim == 0)
                     leadHero->body.drawDepth = followHero->body.drawDepth + 1;
                 else
                     leadHero->body.drawDepth = followHero->body.drawDepth - 1;
             }
-            else if (SPRITE_ID(spr) != 0x203D)
+            else if (SPRITE_ID(spr) != SPRITE_MARIO_ON_BACK_HAMMER)
                 leadHero->body.drawDepth = followHero->body.drawDepth - 1;
             else if ((spr->anim == 2 && spr->frame > 3) || spr->anim == 3 ||
                      (spr->anim == 5 && spr->frame > 1))

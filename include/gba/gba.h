@@ -57,6 +57,7 @@
 #define REG_BUF_BG2VOFS (*(vu16 *)(EWRAM_START + 0x01A))
 #define REG_BUF_BG3HOFS (*(vu16 *)(EWRAM_START + 0x01C))
 #define REG_BUF_BG3VOFS (*(vu16 *)(EWRAM_START + 0x01E))
+#define BG_SCROLL_BUF(bg) ((u16 *)&REG_BUF_BG0HOFS + (bg) * 2) /* the two of a background: x, y */
 #define REG_BUF_BG2PA (*(vu16 *)(EWRAM_START + 0x020))
 #define REG_BUF_BG2PB (*(vu16 *)(EWRAM_START + 0x022))
 #define REG_BUF_BG2PC (*(vu16 *)(EWRAM_START + 0x024))

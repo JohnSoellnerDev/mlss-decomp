@@ -377,19 +377,19 @@ void battle_setup_load_sprites(struct TaskNode *task)
             s32 j;
 
             load_sprite_tiles(SPRITE_MARIO_KO);
-            load_sprite_tiles(0x2025);
-            load_sprite_tiles(0x203A);
-            load_sprite_tiles(0x203B);
-            load_sprite_tiles(0x203C);
-            load_sprite_tiles(0x203D);
+            load_sprite_tiles(SPRITE_MARIO_DODGE_HAMMER);
+            load_sprite_tiles(SPRITE_MARIO_CARRIES);
+            load_sprite_tiles(SPRITE_MARIO_ON_BACK);
+            load_sprite_tiles(SPRITE_MARIO_CARRIES_HAMMER);
+            load_sprite_tiles(SPRITE_MARIO_ON_BACK_HAMMER);
             load_sprite_tiles(SPRITE_MARIO_REST);
             load_sprite_tiles(SPRITE_MARIO_TRIPPED);
-            load_sprite_tiles(0x203F);
+            load_sprite_tiles(SPRITE_MARIO_ON_BACK_TRIPPED);
             load_sprite_tiles(SPRITE_MARIO_DOWN);
-            load_sprite_tiles(0x203E);
-            load_sprite_tiles(0x202A);
-            load_sprite_tiles(0x202C);
-            load_sprite_tiles(0x2020);
+            load_sprite_tiles(SPRITE_MARIO_ON_BACK_DOWN);
+            load_sprite_tiles(SPRITE_MARIO_POISONED_SHORT);
+            load_sprite_tiles(SPRITE_MARIO_POISONED);
+            load_sprite_tiles(SPRITE_MARIO_POISON_HURTS);
             for (j = 0; j < 6; j++)
             {
                 load_sprite_tiles(gHeroPoseSprites[0][j][0]);
@@ -405,19 +405,19 @@ void battle_setup_load_sprites(struct TaskNode *task)
             s32 k;
 
             load_sprite_tiles(SPRITE_LUIGI_KO);
-            load_sprite_tiles(0x2054);
-            load_sprite_tiles(0x2069);
-            load_sprite_tiles(0x206A);
-            load_sprite_tiles(0x206B);
-            load_sprite_tiles(0x206C);
+            load_sprite_tiles(SPRITE_LUIGI_DODGE_HAMMER);
+            load_sprite_tiles(SPRITE_LUIGI_CARRIES);
+            load_sprite_tiles(SPRITE_LUIGI_ON_BACK);
+            load_sprite_tiles(SPRITE_LUIGI_CARRIES_HAMMER);
+            load_sprite_tiles(SPRITE_LUIGI_ON_BACK_HAMMER);
             load_sprite_tiles(SPRITE_LUIGI_REST);
             load_sprite_tiles(SPRITE_LUIGI_TRIPPED);
-            load_sprite_tiles(0x206E);
+            load_sprite_tiles(SPRITE_LUIGI_ON_BACK_TRIPPED);
             load_sprite_tiles(SPRITE_LUIGI_DOWN);
-            load_sprite_tiles(0x206D);
-            load_sprite_tiles(0x2059);
-            load_sprite_tiles(0x205B);
-            load_sprite_tiles(0x2021);
+            load_sprite_tiles(SPRITE_LUIGI_ON_BACK_DOWN);
+            load_sprite_tiles(SPRITE_LUIGI_POISONED_SHORT);
+            load_sprite_tiles(SPRITE_LUIGI_POISONED);
+            load_sprite_tiles(SPRITE_LUIGI_POISON_HURTS);
             for (k = 0; k < 6; k++)
             {
                 load_sprite_tiles(gHeroPoseSprites[0][k][0] + 1);
@@ -701,7 +701,7 @@ void opening_stun_start(struct TaskNode *task)
     s32 anim;
     s32 part;
 
-    anim = !gWorld->status.luigiLeads ? 0x2025 : 0x2054;
+    anim = !gWorld->status.luigiLeads ? SPRITE_MARIO_DODGE_HAMMER : SPRITE_LUIGI_DODGE_HAMMER;
     sprite_set_action(obj, 3, anim, 0);
     obj->sprite->flags.mode = ANIM_LOOP;
     effect_spawn_at(0x1E0, BASE_PX(obj), obj);
@@ -955,11 +955,11 @@ void load_attack_nop(void)
 /* Loads the sprites of the bros running away. */
 void load_flee_sprites(void)
 {
-    load_sprite_tiles(0x2027);
-    load_sprite_tiles(0x2046);
-    load_sprite_tiles(0x2056);
-    load_sprite_tiles(0x2075);
-    load_sprite_tiles(0x2089);
+    load_sprite_tiles(SPRITE_MARIO_FLEE);
+    load_sprite_tiles(SPRITE_MARIO_ON_BACK_FLEE);
+    load_sprite_tiles(SPRITE_LUIGI_FLEE);
+    load_sprite_tiles(SPRITE_LUIGI_ON_BACK_FLEE);
+    load_sprite_tiles(SPRITE_COIN);
 }
 
 /* Loads the picture and the effects of the item in use. index is not used. */
@@ -1229,21 +1229,16 @@ void battle_update_vram(u8 startLine)
     u32 dirty;
     u16 *palDst;
     u16 *palSrc;
-    u16 *palMask;
-    struct Sys *sys;
     struct DispEntry *upload;
     s32 state;
     s32 i;
 
     if (palette_fade_state(gWorld->fader) != PALETTE_FADE_NONE)
     {
-        sys = &gSys;
-        palMask = (u16 *)&sys->palMask;
-        dirty = palMask[1]; /* of the OBJ palettes */
-        dirty &= sys->objPalDirty;
-        dirty &= gWorld->usedPalettes;
+        /* the OBJ palettes */
+        dirty = (gSys.palMask >> 16) & gSys.objPalDirty & gWorld->usedPalettes;
         palDst = OBJ_PALETTE(0);
-        palSrc = gWorld->fader->palettes + 16 * 16;
+        palSrc = &gWorld->fader->palettes[16 * 16];
         while (dirty != 0)
         {
             if ((dirty & 1) != 0)
@@ -1260,9 +1255,9 @@ void battle_update_vram(u8 startLine)
     if (upload != NULL)
     {
         state = upload->job.state;
-        if (state != 0)
+        if (state != UNPACK_DONE)
         {
-            if (state == 1)
+            if (state == UNPACK_PENDING)
                 submit_unpack_job(&upload->job);
         }
         else
@@ -1282,7 +1277,7 @@ void battle_update_vram(u8 startLine)
             if (upload == gWorkBuf->uploads)
                 gWorld->uploadTop = NULL;
             else
-                gWorld->uploadTop = gWorld->uploadTop - 1;
+                gWorld->uploadTop--;
         }
     }
     gWorld->displayFlags.unpackBusy = 0;

@@ -352,7 +352,7 @@ s32 soul_hand_on_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
     bro_attack_hit(partner, obj, 0, 0,
                    partner->part->id == PART_ID_MARIO ? HIT_MARIO | HIT_COUNTER_HAMMER
                                                       : HIT_LUIGI | HIT_COUNTER_HAMMER);
-    obj->jumpInit = 0x1B58;
+    obj->hitEffect = 0x1B58;
     obj->work.soulHand.busy = 1;
     obj->state = NULL;
     obj->onHit = NULL;

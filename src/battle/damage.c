@@ -412,7 +412,7 @@ u32 poison_hurt(struct Actor *actor)
     actor->popupZ = actor->posZ / 0x100 + actor->part->setup->ofsZ;
     if (battler->id < 0)
     {
-        actor->jumpInit = 0x2020;
+        actor->hitEffect = SPRITE_MARIO_POISON_HURTS;
         if (battler->hp == 0)
         {
             gWorld->ko.state = KO_DOWN;
@@ -422,7 +422,7 @@ u32 poison_hurt(struct Actor *actor)
     }
     else
     {
-        actor->jumpInit = 0x193;
+        actor->hitEffect = 0x193;
     }
     return 1;
 }
@@ -519,9 +519,9 @@ void hit_apply(struct Actor *attacker, struct Actor *target, s32 amount, s32 row
     {
         codes = attacker->attack->codes;
         if (codes[0] != 0x193)
-            target->jumpInit = codes[row];
+            target->hitEffect = codes[row];
         else
-            target->jumpInit = codes[0];
+            target->hitEffect = codes[0];
     }
     target->damage = amount;
     target->popupKind = popupKind;
@@ -567,7 +567,7 @@ void hit_apply_to_bro(struct Actor *attacker, struct Actor *target, s32 damage, 
         part->hp -= damage;
     }
     attack = attacker->attack;
-    target->jumpInit =
+    target->hitEffect =
         attack != NULL ? gHeroPoseSprites[gWorld->brosFlags.carrying][attack->codes[0]][column] : 0;
     if (attack != NULL && attack->codes[0] != 0)
     {

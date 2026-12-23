@@ -26,7 +26,7 @@ void battle_vblank(void);
 void raster_irq_vcount(void);
 void actor_show_number(struct Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32 z);
 void actor_show_hit(struct Actor *obj);
-void hero_hurt_start(struct Actor *obj, s32 mode);
+void hero_hurt_start(struct Actor *obj, s32 status);
 void hero_hurt_end(struct TaskNode *task);
 void hero_ko_start(struct TaskNode *task);
 void contact_check_hero(struct Actor *obj, struct Actor *part);

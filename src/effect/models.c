@@ -390,10 +390,10 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
     s32 rotIndex;
     s32 attr2;
     struct ModelFace *face;
-    s32 a1;
-    s32 b1;
-    s32 a2;
-    s32 b2;
+    s32 e1x;
+    s32 e1y;
+    s32 e2x;
+    s32 e2y;
     s32 det;
     struct ModelVertex *vertex;
     const struct Vec3 *p0;
@@ -407,8 +407,8 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
     s32 pb;
     s32 pc;
     s32 pd;
-    vu16 *cell;
     s32 pos[3];
+    struct OamAffineParams *affine;
 
     oam = gModelCtx->oamCur;
     for (i = 0; i < model->vertexCount; i++)
@@ -441,11 +441,11 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
         y1 = -p1->y;
         x2 = p2->x;
         y2 = -p2->y;
-        a1 = (((x1 - pos[0]) * 31) << 3) / 0x100;
-        b1 = (((y1 - pos[1]) * 31) << 3) / 0x100;
-        a2 = (((x2 - pos[0]) * 31) << 3) / 0x100;
-        b2 = (((y2 - pos[1]) * 31) << 3) / 0x100;
-        det = (b2 * a1 - b1 * a2) / 0x100;
+        e1x = (x1 - pos[0]) * 0xF8 / 0x100;
+        e1y = (y1 - pos[1]) * 0xF8 / 0x100;
+        e2x = (x2 - pos[0]) * 0xF8 / 0x100;
+        e2y = (y2 - pos[1]) * 0xF8 / 0x100;
+        det = (e2y * e1x - e1y * e2x) / 0x100;
         if (det <= 0)
             continue;
         pos[0] = ((x1 + x2 + 0x100) / 0x200) - 0x10;
@@ -456,38 +456,34 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
         world_to_screen(&pos[0], &pos[1], &pos[2], 0);
         if (pos[0] < -0x10 || pos[1] < -0x10 || pos[0] > 0x100 || pos[1] > 0xB0)
             continue;
-        pa = DIV(b2 << 12, det);
+        pa = DIV(e2y << 12, det);
         if (pa > 0x7FFF)
             continue;
         if (pa < -0x7FFF)
             continue;
-        pb = DIV((-a2) << 12, det);
+        pb = DIV((-e2x) << 12, det);
         if (pb > 0x7FFF)
             continue;
         if (pb < -0x7FFF)
             continue;
-        pc = DIV((-b1) << 12, det);
+        pc = DIV((-e1y) << 12, det);
         if (pc > 0x7FFF)
             continue;
         if (pc < -0x7FFF)
             continue;
-        pd = DIV(a1 << 12, det);
+        pd = DIV(e1x << 12, det);
         if (pd > 0x7FFF)
             continue;
         if (pd < -0x7FFF)
             continue;
-        cell = (vu16 *)OAM_AFFINE(rotIndex);
-        cell[3];
-        cell[3] = pa;
-        cell[7];
-        cell[7] = pb;
-        cell[11];
-        cell[11] = pc;
-        cell[15];
-        cell[15] = pd;
+        affine = OAM_AFFINE(rotIndex);
+
+        affine->pa = pa;
+        affine->pb = pb;
+        affine->pc = pc;
+        affine->pd = pd;
         oam->attr0 = (pos[1] & 0xFF) | 0x300;
-        oam->attr1 = (pos[0] & 0x1FF) | 0x4000;
-        oam->attr1 |= rotIndex << 9;
+        oam->attr1 = (pos[0] & 0x1FF) | 0x4000 | (rotIndex << 9);
         rotIndex++;
         oam->attr2 = attr2 | face->tile;
         oam->key = (pos[2] << 14) | 0x80000000;

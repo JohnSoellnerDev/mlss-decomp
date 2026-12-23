@@ -563,7 +563,7 @@ void larry_tennis_miss(struct Actor *obj)
     {
         bro_attack_hit(obj->target, obj, obj->posX / 0x100, obj->posZ / 0x100,
                        HIT_BY(obj->target) | HIT_HAMMER | HIT_COUNTER);
-        obj->jumpInit = 0x1B45;
+        obj->hitEffect = 0x1B45;
         obj->state = larry_tennis_go_home;
         play_sound(0xAD, -1);
     }
@@ -582,9 +582,9 @@ void larry_tennis_follow_through(struct Actor *obj)
 void koopaling_whirl_bro_is_carried(struct Actor *bro)
 {
     if (-bro->part->id != -PART_ID_MARIO)
-        sprite_set_action(bro, 1, 0x2057, 0);
+        sprite_set_action(bro, 1, SPRITE_LUIGI_DOWN, 0);
     else
-        sprite_set_action(bro, 1, 0x2028, 0);
+        sprite_set_action(bro, 1, SPRITE_MARIO_DOWN, 0);
     bro->state = koopaling_whirl_bro_waits;
 }
 

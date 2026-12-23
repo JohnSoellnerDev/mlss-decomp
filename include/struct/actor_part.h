@@ -21,6 +21,8 @@ enum HeroSprite
     SPRITE_MARIO_STUMBLE = 0x2004,
     SPRITE_LUIGI_STUMBLE = 0x2005,
     SPRITE_LUIGI_BURNT = 0x2009,
+    SPRITE_MARIO_POISON_HURTS = 0x2020, /* loses HP from it */
+    SPRITE_LUIGI_POISON_HURTS = 0x2021,
     SPRITE_MARIO_ITEM = 0x2022,
     SPRITE_MARIO_REVIVE = 0x2023,
     SPRITE_MARIO_HAMMER = 0x2024,
@@ -29,7 +31,9 @@ enum HeroSprite
     SPRITE_MARIO_FLEE = 0x2027,
     SPRITE_MARIO_DOWN = 0x2028,
     SPRITE_MARIO_TRIPPED = 0x2029,
+    SPRITE_MARIO_POISONED_SHORT = 0x202A, /* gets STATUS_POISON_SHORT */
     SPRITE_MARIO_CURED = 0x202B,
+    SPRITE_MARIO_POISONED = 0x202C, /* gets STATUS_POISON */
     SPRITE_MARIO_GET_READY = 0x202F,
     SPRITE_MARIO_SPLASH = 0x2030, /* the Bros. Attacks */
     SPRITE_MARIO_BOUNCE = 0x2031,
@@ -43,6 +47,11 @@ enum HeroSprite
     SPRITE_MARIO_KO = 0x2039, /* also: cheers after he helped the other one up */
     SPRITE_MARIO_CARRIES = 0x203A, /* with the other bro on his back */
     SPRITE_MARIO_ON_BACK = 0x203B,
+    SPRITE_MARIO_CARRIES_HAMMER = 0x203C, /* the same for SPRITE_MARIO_DODGE_HAMMER */
+    SPRITE_MARIO_ON_BACK_HAMMER = 0x203D,
+    SPRITE_MARIO_ON_BACK_DOWN = 0x203E, /* while the one below has the sprite without ON_BACK */
+    SPRITE_MARIO_ON_BACK_TRIPPED = 0x203F,
+    SPRITE_MARIO_ON_BACK_FLEE = 0x2046,
 
     SPRITE_LUIGI = 0x204D,
     SPRITE_LUIGI_LOOK = 0x204E,
@@ -56,7 +65,9 @@ enum HeroSprite
     SPRITE_LUIGI_FLEE = 0x2056,
     SPRITE_LUIGI_DOWN = 0x2057,
     SPRITE_LUIGI_TRIPPED = 0x2058,
+    SPRITE_LUIGI_POISONED_SHORT = 0x2059,
     SPRITE_LUIGI_CURED = 0x205A,
+    SPRITE_LUIGI_POISONED = 0x205B,
     SPRITE_LUIGI_GET_READY = 0x205E,
     SPRITE_LUIGI_SPLASH = 0x205F,
     SPRITE_LUIGI_BOUNCE = 0x2060,
@@ -70,6 +81,11 @@ enum HeroSprite
     SPRITE_LUIGI_KO = 0x2068,
     SPRITE_LUIGI_CARRIES = 0x2069,
     SPRITE_LUIGI_ON_BACK = 0x206A,
+    SPRITE_LUIGI_CARRIES_HAMMER = 0x206B,
+    SPRITE_LUIGI_ON_BACK_HAMMER = 0x206C,
+    SPRITE_LUIGI_ON_BACK_DOWN = 0x206D,
+    SPRITE_LUIGI_ON_BACK_TRIPPED = 0x206E,
+    SPRITE_LUIGI_ON_BACK_FLEE = 0x2075,
 
     SPRITE_COIN = 0x2089, /* lost while they flee */
     SPRITE_FLAME = 0x208A, /* over Mario's hand */
@@ -81,6 +97,15 @@ enum HeroSprite
     SPRITE_THUNDER_GLOW = 0x2095 /* around the charged Luigi, with the same actions as he */
 };
 
+/* The sprites of a hurt hero (gHeroPoseSprites) by the kind of the attack (Attack.codes[0]: 0, 1, 3 or 4) and how it
+ * touched him (0-2). These are Mario's, Luigi's is always the next one. */
+#define SPRITE_HURT(kind, touch) (((kind) < 3 ? 0x2004 : 0x200C) + (kind) * 2 + (touch) * 4)
+/* instead of (kind, 0) for kinds 0 and 3 when he carries the other one */
+#define SPRITE_HURT_CARRYING(kind) ((kind) == 0 ? 0x2010 : 0x201E)
+/* and of the one on his back meanwhile */
+#define SPRITE_MARIO_HURT_ON_BACK(kind, touch) (0x2040 + (kind) * 3 - ((kind) < 3 ? 0 : 2) + (touch))
+#define SPRITE_LUIGI_HURT_ON_BACK(kind, touch) (0x206F + (kind) * 3 - ((kind) < 3 ? 0 : 2) + (touch))
+
 /* Actions of SPRITE_MARIO and SPRITE_LUIGI */
 enum HeroAction
 {
@@ -88,7 +113,8 @@ enum HeroAction
     HERO_WIND_UP = 4, /* crouches before a jump */
     HERO_JUMP = 5,
     HERO_FALL = 6,
-    HERO_LAND = 8
+    HERO_LAND = 8,
+    HERO_STAND_WEAK = 14 /* in place of HERO_STAND at less than 15% of the HP */
 };
 
 /* ActorPart.attackFlags */

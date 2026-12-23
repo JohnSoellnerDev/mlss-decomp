@@ -490,8 +490,8 @@ u32 cmd_own_pass_damage(struct BattleScript *script, struct BattleThread *thread
     src = gWorld->slots[srcIdx];
     srcSprite = &src->body;
     dst->body.attacker = src->body.attacker;
-    v = src->body.jumpInit;
-    dst->body.jumpInit = v;
+    v = src->body.hitEffect;
+    dst->body.hitEffect = v;
     dst->body.damage = src->body.damage;
     field = &src->body.popupX;
     v = (dstSprite->baseX - srcSprite->baseX) / 0x100 + *field;

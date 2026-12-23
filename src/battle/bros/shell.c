@@ -68,7 +68,7 @@ u32 shell_start_bouncing(struct Actor *self)
     self->handlers[1] = shell_contact_jump;
     self->handlers[2] = shell_contact_jump;
     self->handlers[3] = shell_contact_jump;
-    self->jumpInit = 0x1AA8;
+    self->hitEffect = 0x1AA8;
     self->vx = 0x200;
     self->vy = SHELL_TO_MARIO;
     if (target->part->id == PART_ID_MARIO)

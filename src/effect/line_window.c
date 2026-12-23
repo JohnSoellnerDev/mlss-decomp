@@ -278,7 +278,8 @@ void line_scroll_fill_wave(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
 
         for (; col < last; col++)
         {
-            *((u32 *)dst)++ = ((u32 *)&REG_BUF_BG0HOFS)[col];
+            *(u32 *)dst = *(u32 *)BG_SCROLL_BUF(col);
+            dst += 2;
         }
     }
     for (k = 0, i = lines; i < 0xA0; i++)
@@ -289,11 +290,9 @@ void line_scroll_fill_wave(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
         end = gLineScrollFirstCol + gLineScrollColCount;
         for (j = gLineScrollFirstCol; j < end; j++)
         {
-            src = (u16 *)&REG_BUF_BG0HOFS + j * 2;
-            *dst = *src;
-            src++;
-            *++dst = *src - off;
-            dst++;
+            src = BG_SCROLL_BUF(j);
+            *dst++ = *src++;
+            *dst++ = *src - off;
         }
     }
     REG_BUF_DISPCNT |= DISPCNT_WIN0_ON;

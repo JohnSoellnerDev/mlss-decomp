@@ -150,7 +150,7 @@ void wand_fireball_fly_back(struct Actor *obj)
         bro_attack_hit(member, partner, 0, 0,
                        (member->part->id != -1) ? HIT_LUIGI | HIT_HAMMER | HIT_COUNTER
                                                 : HIT_MARIO | HIT_HAMMER | HIT_COUNTER);
-        partner->jumpInit = 0x193;
+        partner->hitEffect = 0x193;
         effect_spawn_at(0x2659, POS_PX(partner), partner);
         sprite_hide(obj->sprite);
         obj->state = wand_fireball_wait;

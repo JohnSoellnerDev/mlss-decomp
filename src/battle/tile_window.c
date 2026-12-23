@@ -391,31 +391,22 @@ void tile_window_fill_rows(struct TileWindow *win, u32 map, u16 *src, u32 rows, 
     u16 *dst;
     s32 cells;
     s32 i;
-    u16 *cell;
 
-    dst = (u16 *)((u8 *)win->tilemap + map * TILE_WINDOW_MAP_CELLS * 2);
+    dst = win->tilemap + map * TILE_WINDOW_MAP_CELLS;
     if (src != NULL)
     {
-        MEM_COPY(src, dst, rows << 6);
+        MEM_COPY(src, dst, rows * TILE_WINDOW_MAP_WIDTH * sizeof(u16));
     }
     else
     {
-        MEM_FILL((value << 16) | value, dst, rows << 6);
+        MEM_FILL((value << 16) | value, dst, rows * TILE_WINDOW_MAP_WIDTH * sizeof(u16));
     }
-    tile_window_mark_changed(win, map * TILE_WINDOW_MAP_CELLS, rows << 5);
+    tile_window_mark_changed(win, map * TILE_WINDOW_MAP_CELLS, rows * TILE_WINDOW_MAP_WIDTH);
     if (value != 0 && src != NULL)
     {
-        cells = rows << 5;
-        if (cells > 0)
-        {
-            cell = dst;
-            i = cells;
-            do
-            {
-                *cell = *cell + value;
-                cell++;
-            } while (--i != 0);
-        }
+        cells = rows * TILE_WINDOW_MAP_WIDTH;
+        for (i = 0; i < cells; i++)
+            dst[i] += value;
     }
 }
 
@@ -516,16 +507,15 @@ void tile_slot_release(struct TileWindow *win, u8 idx)
 void tile_window_flush(struct TileWindow *win)
 {
     struct SpanNode *span;
-    u32 mapVram;
+    u16 *map;
 
     while ((span = win->dirtySpans) != NULL)
     {
-        if (span->start <= TILE_WINDOW_MAP_CELLS - 1)
-            mapVram = 0x0600F000;
+        if (span->start < TILE_WINDOW_MAP_CELLS)
+            map = (u16 *)BG_MAP(30);
         else
-            mapVram = 0x0600F300;
-        cpu_set((u8 *)win->tilemap + span->start * 2, (void *)(mapVram + span->start * 2),
-                span->len & 0x1FFFFF);
+            map = (u16 *)BG_MAP(31) - TILE_WINDOW_MAP_CELLS;
+        cpu_set(win->tilemap + span->start, map + span->start, span->len & 0x1FFFFF);
         win->dirtySpans = span->next;
         span->next = win->freeSpans;
         win->freeSpans = span;

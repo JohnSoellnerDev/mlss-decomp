@@ -125,15 +125,15 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
             }
             if (image == headImage)
             {
-                if (mode == 0)
+                if (mode == HERO_STAND)
                 {
                     if (obj->part->status & STATUS_TRIPPED)
                         image = altA;
                     else if (obj->part->status & STATUS_DOWN)
                         image = altB;
                 }
-                if (image == headImage && obj->part->hp * 100 < obj->part->maxHp * 15 && mode == 0)
-                    mode = 0xE;
+                if (image == headImage && obj->part->hp * 100 < obj->part->maxHp * 15 && mode == HERO_STAND)
+                    mode = HERO_STAND_WEAK;
             }
 
             if (gWorld->brosFlags.carrying)
@@ -141,16 +141,16 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
                 switch (image)
                 {
                 case SPRITE_MARIO:
-                    image = 0x203A;
+                    image = SPRITE_MARIO_CARRIES;
                     break;
                 case SPRITE_LUIGI:
-                    image = 0x2069;
+                    image = SPRITE_LUIGI_CARRIES;
                     break;
-                case 0x2025:
-                    image = 0x203C;
+                case SPRITE_MARIO_DODGE_HAMMER:
+                    image = SPRITE_MARIO_CARRIES_HAMMER;
                     break;
-                case 0x2054:
-                    image = 0x206B;
+                case SPRITE_LUIGI_DODGE_HAMMER:
+                    image = SPRITE_LUIGI_CARRIES_HAMMER;
                     break;
                 }
                 if (image != 0 && image != defImage)
@@ -166,113 +166,113 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
                 defImage = SPRITE_ID(part);
                 switch (image)
                 {
-                case 0x203A:
-                    image = 0x206A;
+                case SPRITE_MARIO_CARRIES:
+                    image = SPRITE_LUIGI_ON_BACK;
                     break;
-                case 0x2069:
-                    image = 0x203B;
+                case SPRITE_LUIGI_CARRIES:
+                    image = SPRITE_MARIO_ON_BACK;
                     break;
-                case 0x203C:
-                    if (mode == 6)
+                case SPRITE_MARIO_CARRIES_HAMMER:
+                    if (mode == HERO_FALL)
                         return;
-                    image = 0x206C;
+                    image = SPRITE_LUIGI_ON_BACK_HAMMER;
                     break;
-                case 0x206B:
-                    if (mode == 6)
+                case SPRITE_LUIGI_CARRIES_HAMMER:
+                    if (mode == HERO_FALL)
                         return;
-                    image = 0x203D;
+                    image = SPRITE_MARIO_ON_BACK_HAMMER;
                     break;
                 case SPRITE_MARIO_TRIPPED:
-                    image = 0x206E;
+                    image = SPRITE_LUIGI_ON_BACK_TRIPPED;
                     break;
                 case SPRITE_LUIGI_TRIPPED:
-                    image = 0x203F;
+                    image = SPRITE_MARIO_ON_BACK_TRIPPED;
                     break;
                 case SPRITE_MARIO_DOWN:
-                    image = 0x206D;
+                    image = SPRITE_LUIGI_ON_BACK_DOWN;
                     break;
                 case SPRITE_LUIGI_DOWN:
-                    image = 0x203E;
+                    image = SPRITE_MARIO_ON_BACK_DOWN;
                     break;
-                case 0x2027:
-                    image = 0x2075;
+                case SPRITE_MARIO_FLEE:
+                    image = SPRITE_LUIGI_ON_BACK_FLEE;
                     break;
-                case 0x2056:
-                    image = 0x2046;
+                case SPRITE_LUIGI_FLEE:
+                    image = SPRITE_MARIO_ON_BACK_FLEE;
                     break;
-                case 0x2010:
-                    image = 0x206F;
+                case SPRITE_HURT_CARRYING(0):
+                    image = SPRITE_LUIGI_HURT_ON_BACK(0, 0);
                     break;
-                case 0x2011:
-                    image = 0x2040;
+                case SPRITE_HURT_CARRYING(0) + 1:
+                    image = SPRITE_MARIO_HURT_ON_BACK(0, 0);
                     break;
-                case 0x2008:
-                    image = 0x2070;
+                case SPRITE_HURT(0, 1):
+                    image = SPRITE_LUIGI_HURT_ON_BACK(0, 1);
                     break;
-                case 0x2009:
-                    image = 0x2041;
+                case SPRITE_HURT(0, 1) + 1:
+                    image = SPRITE_MARIO_HURT_ON_BACK(0, 1);
                     break;
-                case 0x200C:
-                    image = 0x2071;
+                case SPRITE_HURT(0, 2):
+                    image = SPRITE_LUIGI_HURT_ON_BACK(0, 2);
                     break;
-                case 0x200D:
-                    image = 0x2042;
+                case SPRITE_HURT(0, 2) + 1:
+                    image = SPRITE_MARIO_HURT_ON_BACK(0, 2);
                     break;
-                case 0x2006:
-                    image = 0x2072;
+                case SPRITE_HURT(1, 0):
+                    image = SPRITE_LUIGI_HURT_ON_BACK(1, 0);
                     break;
-                case 0x2007:
-                    image = 0x2043;
+                case SPRITE_HURT(1, 0) + 1:
+                    image = SPRITE_MARIO_HURT_ON_BACK(1, 0);
                     break;
-                case 0x200A:
-                    image = 0x2073;
+                case SPRITE_HURT(1, 1):
+                    image = SPRITE_LUIGI_HURT_ON_BACK(1, 1);
                     break;
-                case 0x200B:
-                    image = 0x2044;
+                case SPRITE_HURT(1, 1) + 1:
+                    image = SPRITE_MARIO_HURT_ON_BACK(1, 1);
                     break;
-                case 0x200E:
-                    image = 0x2074;
+                case SPRITE_HURT(1, 2):
+                    image = SPRITE_LUIGI_HURT_ON_BACK(1, 2);
                     break;
-                case 0x200F:
-                    image = 0x2045;
+                case SPRITE_HURT(1, 2) + 1:
+                    image = SPRITE_MARIO_HURT_ON_BACK(1, 2);
                     break;
-                case 0x2016:
-                    image = 0x2077;
+                case SPRITE_HURT(3, 1):
+                    image = SPRITE_LUIGI_HURT_ON_BACK(3, 1);
                     break;
-                case 0x201A:
-                    image = 0x2078;
+                case SPRITE_HURT(3, 2):
+                    image = SPRITE_LUIGI_HURT_ON_BACK(3, 2);
                     break;
-                case 0x2014:
-                    image = 0x2079;
+                case SPRITE_HURT(4, 0):
+                    image = SPRITE_LUIGI_HURT_ON_BACK(4, 0);
                     break;
-                case 0x2018:
-                    image = 0x207A;
+                case SPRITE_HURT(4, 1):
+                    image = SPRITE_LUIGI_HURT_ON_BACK(4, 1);
                     break;
-                case 0x201C:
-                    image = 0x207B;
+                case SPRITE_HURT(4, 2):
+                    image = SPRITE_LUIGI_HURT_ON_BACK(4, 2);
                     break;
-                case 0x2012:
-                case 0x201E:
-                    image = 0x2076;
+                case SPRITE_HURT(3, 0):
+                case SPRITE_HURT_CARRYING(3):
+                    image = SPRITE_LUIGI_HURT_ON_BACK(3, 0);
                     break;
-                case 0x2017:
-                    image = 0x2048;
+                case SPRITE_HURT(3, 1) + 1:
+                    image = SPRITE_MARIO_HURT_ON_BACK(3, 1);
                     break;
-                case 0x201B:
-                    image = 0x2049;
+                case SPRITE_HURT(3, 2) + 1:
+                    image = SPRITE_MARIO_HURT_ON_BACK(3, 2);
                     break;
-                case 0x2015:
-                    image = 0x204A;
+                case SPRITE_HURT(4, 0) + 1:
+                    image = SPRITE_MARIO_HURT_ON_BACK(4, 0);
                     break;
-                case 0x2019:
-                    image = 0x204B;
+                case SPRITE_HURT(4, 1) + 1:
+                    image = SPRITE_MARIO_HURT_ON_BACK(4, 1);
                     break;
-                case 0x201D:
-                    image = 0x204C;
+                case SPRITE_HURT(4, 2) + 1:
+                    image = SPRITE_MARIO_HURT_ON_BACK(4, 2);
                     break;
-                case 0x2013:
-                case 0x201F:
-                    image = 0x2047;
+                case SPRITE_HURT(3, 0) + 1:
+                case SPRITE_HURT_CARRYING(3) + 1:
+                    image = SPRITE_MARIO_HURT_ON_BACK(3, 0);
                     break;
                 default:
                     return;

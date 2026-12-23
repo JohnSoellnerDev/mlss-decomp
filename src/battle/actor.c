@@ -447,7 +447,7 @@ void hero_drop_back_walk(struct Actor *obj)
 
         path_set_end(obj, HOME_PX(hero), 0x100);
         path_set_speed(obj, 0x400);
-        sprite_set_action(obj, 0, (hero->id == PART_ID_MARIO) ? 0x2002 : 0x204F, 0);
+        sprite_set_action(obj, 0, (hero->id == PART_ID_MARIO) ? SPRITE_MARIO_REST : SPRITE_LUIGI_REST, 0);
         obj->sprite->oam.flipX = 1;
         obj->sprite->flags.mode = ANIM_LOOP;
         obj->state = NULL;

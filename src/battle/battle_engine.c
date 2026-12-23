@@ -596,7 +596,7 @@ void actor_show_hit(struct Actor *obj)
     s8 action;
     s32 shift;
 
-    pose = obj->jumpInit;
+    pose = obj->hitEffect;
     popupValue = obj->damage;
     posX = obj->popupX;
     posY = obj->popupY.start;
@@ -665,15 +665,15 @@ void actor_show_hit(struct Actor *obj)
 }
 
 /* Lets a bro show how he is hurt: 0x100 down, 0x200 tripped, 1 and 2 the two hurt poses. */
-void hero_hurt_start(struct Actor *obj, s32 mode)
+void hero_hurt_start(struct Actor *obj, s32 status)
 {
     struct ActorPart *ring = obj->part;
     struct World **worldSlot;
     void *step;
 
-    switch (mode)
+    switch (status)
     {
-    case 0x100:
+    case STATUS_DOWN:
         if (ring->id == PART_ID_MARIO)
         {
             sprite_set_action(obj, 1, SPRITE_MARIO_DOWN, 0);
@@ -685,7 +685,7 @@ void hero_hurt_start(struct Actor *obj, s32 mode)
             play_sound(0x14C, -1);
         }
         break;
-    case 0x200:
+    case STATUS_TRIPPED:
         if (ring->id == PART_ID_MARIO)
         {
             sprite_set_action(obj, 1, SPRITE_MARIO_TRIPPED, 0);
@@ -697,27 +697,27 @@ void hero_hurt_start(struct Actor *obj, s32 mode)
             play_sound(0x14B, -1);
         }
         break;
-    case 1:
+    case STATUS_POISON_SHORT:
         if (ring->id == PART_ID_MARIO)
         {
-            sprite_set_action(obj, 0, 0x202A, 0);
+            sprite_set_action(obj, 0, SPRITE_MARIO_POISONED_SHORT, 0);
             play_sound(0x149, -1);
         }
         else
         {
-            sprite_set_action(obj, 0, 0x2059, 0);
+            sprite_set_action(obj, 0, SPRITE_LUIGI_POISONED_SHORT, 0);
             play_sound(0x104, -1);
         }
         break;
-    case 2:
+    case STATUS_POISON:
         if (ring->id == PART_ID_MARIO)
         {
-            sprite_set_action(obj, 0, 0x202C, 0);
+            sprite_set_action(obj, 0, SPRITE_MARIO_POISONED, 0);
             play_sound(0x149, -1);
         }
         else
         {
-            sprite_set_action(obj, 0, 0x205B, 0);
+            sprite_set_action(obj, 0, SPRITE_LUIGI_POISONED, 0);
             play_sound(0x104, -1);
         }
         break;
@@ -726,7 +726,7 @@ void hero_hurt_start(struct Actor *obj, s32 mode)
     }
     obj->sprite->flags.mode = ANIM_LOOP;
     obj->mode.hold = 1;
-    obj->jumpInit = 0;
+    obj->hitEffect = 0;
     step = hero_hurt_step;
     worldSlot = &gWorld;
     new_late_task(step, *worldSlot)->obj = obj;
@@ -1496,7 +1496,7 @@ s32 enemy_take_damage(void *attacker, struct Actor *victim, u32 damage)
     if (victim->sprite == NULL)
         body = &owner->body;
     hit_apply(attacker, body, damage, 0, body->posX / 0x100 + body->ofsX, body->posZ / 0x100 + body->ofsZ, 0);
-    body->jumpInit = HIT_EFFECT_DEFAULT;
+    body->hitEffect = HIT_EFFECT_DEFAULT;
     if (owner->battleFlags.staysUp)
         return 0;
     if (owner->hp != 0)

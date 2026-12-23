@@ -835,7 +835,7 @@ struct Actor
     s16 dy;
     s16 dh; /* height offset above baseZ; negative once the arc is falling */
     struct Actor *attacker; /* 0xB4: object that last hit this actor */
-    u16 jumpInit;
+    u16 hitEffect; /* the effect that shows the hit; for a bro his sprite for it */
     u16 damage; /* 0xBA: hit/popup value */
     s16 popupX; /* where its number popup starts, in pixels */
 
