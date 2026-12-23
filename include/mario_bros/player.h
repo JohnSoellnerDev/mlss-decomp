@@ -5,7 +5,7 @@
 
 struct MbActor;
 
-/* MbPlayer.state: index into gObjStateHandlers */
+/* MbPlayer.state: index into gPlayerStateHandlers */
 enum MbPlayerState
 {
     PLAYER_START = 0,
@@ -131,7 +131,7 @@ struct MbPlayer
     /* 4E */ u8 headInside : 1; /* his head is in a floor from which it has to come out */
     /* 4E */ u8 hidden : 1;
     /* 4E */ u8 unk4E_5 : 2; /* never set */
-    /* 4E */ u8 unk4E_7 : 1; /* not used */
+    /* 4E */ u8 unk4E_7 : 1; /* set when he pushes a player with unk4E_5, never read */
     /* 4F */ u8 holds : 2; /* enum MbPlayerHolds */
     /* 4F */ u8 safe : 1; /* safeTimer runs */
     /* 4F */ u8 onIce : 1;

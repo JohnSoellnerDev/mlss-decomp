@@ -10,7 +10,6 @@
 #include "mario_bros/pipe.h"
 #include "mario_bros/sprite_list.h"
 
-#define NO_EFFECT 0xFFFF
 #define NO_PLAYER 0xFF
 
 /* Battle: an enemy that has left the field comes out of a pipe again after a while. */

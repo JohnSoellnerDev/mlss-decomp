@@ -203,6 +203,4 @@ void mb_fade_tick(void);
 void mb_dispatch_stage(void);
 u8 mb_shift_bit_row(void);
 
-void mb_subphase3_blend(void);
-
 #endif /* GUARD_MARIO_BROS_MAIN_H */

@@ -14,11 +14,6 @@
 #define KICK_FRAMES 20
 #define COMBO_FRAMES 52
 
-/* 24.8 pixels a frame; the limits after which a player is pulled back */
-#define WALK_SPEED 0x11F
-#define RUN_SPEED 0x13E
-#define STAR_SPEED 0x154
-
 /* In a battle the coins of a player turn as soon as he has four of them. */
 void mb_player_turn_coins(struct MbPlayer *player)
 {
@@ -386,10 +381,10 @@ void mb_player_run(struct MbPlayer *player)
                 }
                 else
                 {
-                    if (vx < STAR_SPEED)
+                    if (vx < STAR_RUN_SPEED)
                         vx += 8;
                     else
-                        vx = STAR_SPEED;
+                        vx = STAR_RUN_SPEED;
                 }
             }
             else
@@ -411,10 +406,10 @@ void mb_player_run(struct MbPlayer *player)
                 }
                 else
                 {
-                    if (vx > -STAR_SPEED)
+                    if (vx > -STAR_RUN_SPEED)
                         vx -= 8;
                     else
-                        vx = -STAR_SPEED;
+                        vx = -STAR_RUN_SPEED;
                 }
             }
         }

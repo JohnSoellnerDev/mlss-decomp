@@ -543,34 +543,37 @@
 08F68534 mb_player_friction thumb
 08F68574 mb_player_throw thumb
 08F685B8 mb_player_touch_thing thumb
-08F6883C mb_obj_hit_effect thumb
-08F6892C mb_obj_state1_walk thumb
-08F68CA0 sub_08F68CA0 thumb
-08F68F3C mb_find_support thumb
-08F68FFC mb_obj_state3_stand thumb
-08F69270 mb_obj_state4_rise thumb
-08F692F8 mb_obj_state7_bump thumb
-08F69640 mb_obj_state6_rise thumb
-08F696B0 mb_obj_state8_timer thumb
-08F69740 mb_obj_state9_arc thumb
-08F697E0 mb_obj_spawn thumb
-08F6984C mb_obj_state10_wait thumb
-08F69AC0 mb_spawn_panel_fx thumb
-08F69B04 mb_obj_state11_slide thumb
-08F69BA8 mb_obj_state5_fx thumb
-08F69CE4 mb_obj_state14_pose thumb
-08F69D30 mb_obj_state15_pose_cycle thumb
-08F69DA4 mb_obj_state12_sway thumb
-08F69E2C mb_obj_idle_tick thumb
-08F69E54 mb_obj_dpad_move thumb
-08F69F0C mb_obj_state17_release thumb
-08F6A004 mb_subphase3_blend thumb
-08F6A058 mb_obj_state18_place thumb
-08F6A370 mb_obj_state19_wait thumb
-08F6A520 mb_figures_missing thumb
-08F6A58C mb_obj_state20_fall thumb
-08F6A5EC mb_obj_state21_last_figure thumb
-08F6A744 mb_noop_stubs_4 thumb
+08F6883C mb_player_hurt thumb
+08F6892C mb_player_state_walk thumb
+08F68CA0 mb_player_state_crouch thumb
+08F68F3C mb_player_find_rider thumb
+08F68FFC mb_player_state_squashed thumb
+08F69270 mb_player_state_lift_player thumb
+08F692F8 mb_player_state_carried thumb
+08F69640 mb_player_state_lift_thing thumb
+08F696B0 mb_player_state_hit thumb
+08F69740 mb_player_state_drop thumb
+08F697E0 mb_player_come_back thumb
+08F6984C mb_player_state_lost thumb
+08F69AC0 mb_draw_platform thumb
+08F69B04 mb_player_state_come_back thumb
+08F69BA8 mb_player_state_on_platform thumb
+08F69CE4 mb_player_state_grow thumb
+08F69D30 mb_player_state_shrink thumb
+08F69DA4 mb_player_state_bubble thumb
+08F69E2C mb_player_state_idle thumb
+08F69E54 mb_player_move_camera thumb
+08F69F0C mb_player_state_winner thumb
+08F6A004 mb_classic_leave thumb
+08F6A058 mb_player_state_continue thumb
+08F6A370 mb_player_state_over thumb
+08F6A520 mb_count_players_left thumb
+08F6A58C mb_player_state_sign_fall thumb
+08F6A5EC mb_player_state_watch thumb
+08F6A744 mb_player_state_22 thumb
+08F6A748 mb_player_state_23 thumb
+08F6A74C mb_player_state_24 thumb
+08F6A750 mb_player_state_25 thumb
 08F6A754 mb_figure_pose_update thumb
 08F6AA78 mb_figure_hop_height thumb
 08F6ABA0 mb_figure_pair_entry thumb
@@ -1029,22 +1032,22 @@
 08FA12E8 gPlayerPalettes data size=40
 08FA1328 gPoseExtraColors data size=12
 08FA133C gStarSparkleColors data size=10
-08FA134C gObjectPaletteA data size=20
-08FA136C gObjectPaletteB data size=20
+08FA134C gBurntPalette data size=20
+08FA136C gFrozenPalette data size=20
 08FA138C gMeterTilemaps data size=10
 08FA139C gFigureMaskTable data size=4
 08FA13A0 gPlayerStartX data size=10
 08FA13B0 gPlayerStartCameraX data size=8
 08FA13B8 gCoinTurnTiles data size=50
-08FA1408 gFxTileTable data size=6
+08FA1408 gPlatformTiles data size=6
 08FA140E gBlinkMaskTable data size=10
 08FA141E gKickPoints data size=A
 08FA1428 gKickSongs data size=A
 08FA1432 gSpriteXOffsets data size=A
 08FA143C gFixedSprites data size=3C
 08FA1478 gPlayerStartFacesRight data size=4
-08FA147C gAnimPoseByCounter data size=8
-08FA1484 gObjStateHandlers data size=68
+08FA147C gGrowPoses data size=8
+08FA1484 gPlayerStateHandlers data size=68
 08FA14EC gRowTileIds data size=E
 08FA14FA gRowXOffsets data size=E
 08FA1508 gEffectStageTiles data size=14

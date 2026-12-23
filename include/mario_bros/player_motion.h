@@ -12,6 +12,12 @@ struct MbPlayer;
 #define CAMERA_Y_MIN 263
 #define CAMERA_Y_MAX 336
 
+/* 24.8 pixels a frame; the limits after which a player is pulled back */
+#define WALK_SPEED 0x11F
+#define RUN_SPEED 0x13E
+#define STAR_WALK_SPEED 0x127 /* with a star */
+#define STAR_RUN_SPEED 0x154
+
 #define COIN_TURN_FRAMES 10
 
 extern const u16 gCoinTurnTiles[COIN_TURN_FRAMES][4]; /* tiles of the four coins that turn */

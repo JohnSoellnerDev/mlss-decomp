@@ -8,6 +8,7 @@
 #include "mario_bros/song.h"
 #include "mario_bros/m4a.h"
 #include "mario_bros/pause.h"
+#include "mario_bros/player_states.h"
 #include "struct/reset_info.h"
 
 /* Restarts the console, which goes back to the title of the game; passes the record on to it. */
@@ -34,7 +35,7 @@ void mb_main_step(void)
         {
             if (gMb.pause == PAUSE_QUIT)
             {
-                mb_subphase3_blend();
+                mb_classic_leave();
                 if (gMb.game->playerMax)
                     gMb.game->playersOver = 0;
             }
