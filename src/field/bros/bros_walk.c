@@ -484,31 +484,34 @@ void room_slide_buttons(struct Room *room)
     }
 }
 
+/* Where the icon of the bro's button is among the tiles of the sprites */
+#define BUTTON_ICON_TILES(bro) OBJ_TILES(0x6E + (bro)->index * 32)
+
 /* For the scripts: puts the button of bro `idx` on action `count` and loads its icon. Lists without the spin
  * and high jump are one shorter. */
 void bro_select_button(struct Room *room, u32 idx, s32 count)
 {
-    struct FieldObj *part = room->entries[idx];
-    struct BroButtonState *frame = part->u.bro.button;
-    const u8 *tileStart;
-    u32 kind;
-    struct UnpackJob *tiles;
+    struct FieldObj *bro = room->entries[idx];
+    struct BroButtonState *button = bro->u.bro.button;
+    const u8 *iconTiles;
+    u32 icon;
+    struct UnpackJob *icons;
 
-    if (part->u.bro.leads)
+    if (bro->u.bro.leads)
     {
         if (count > 0)
             count--;
     }
     else if (!room->together && count > 0)
         count--;
-    else if (frame->actionSet == ACTIONS_BARREL_RIDE)
+    else if (button->actionSet == ACTIONS_BARREL_RIDE)
         count--;
-    frame->listPos[!part->u.bro.leads] = count;
-    tiles = room->gfx->tiles[4];
-    tileStart = gButtonIconTiles;
-    kind = part->u.bro.button->action;
-    dma_copy_or_queue(tiles->dst + (tileStart[kind] << 5), (void *)(0x06010DC0 + (part->index << 10)),
-                      gButtonIconSizes[kind] << 5, 0x20, 0);
+    button->listPos[!bro->u.bro.leads] = count;
+    icons = room->gfx->tiles[4];
+    iconTiles = gButtonIconTiles;
+    icon = bro->u.bro.button->action;
+    dma_copy_or_queue(icons->dst + (iconTiles[icon] << 5), BUTTON_ICON_TILES(bro),
+                      gButtonIconSizes[icon] << 5, 0x20, 0);
 }
 
 /* Stops the one in front and the one behind; the latter turns to the other one. */
@@ -1167,55 +1170,58 @@ extern const u16 gButtonSwitchFlags[];
 extern const u16 gButtonActionFlags[];
 extern const u8 gButtonActionSounds[];
 
+/* The place of an action in these two tables: for each bro, and each of his two lists */
+#define BUTTON_ACTION(bro, list, action) ((bro)->index * 28 + (list) * 14 + (action))
+
 /* Shows the action of the bro's button. With `switchable` his switch button takes the next action he has
  * learnt; the buzzer sounds if there is no other. */
-void bro_update_button(struct Room *room, struct FieldObj *sub, u32 part, u32 animate)
+void bro_update_button(struct Room *room, struct FieldObj *bro, u32 list, u32 switchable)
 {
-    struct BroButtonState *frames;
-    s8 *seq;
-    s8 prevFrame;
+    struct BroButtonState *button;
+    s8 *actions;
+    s8 prevAction;
     u8 advanced;
-    s8 frameId;
-    u16 slotFlag;
+    s8 action;
+    u16 learntFlag;
     struct UnpackJob *icons;
-    const u8 *tileOfs;
-    u32 frame;
+    const u8 *iconTiles;
+    u32 icon;
     u8 sound;
 
-    frames = sub->u.bro.button;
-    seq = frames->actionLists[part][frames->actionSet];
-    if (seq[0] == -1)
+    button = bro->u.bro.button;
+    actions = button->actionLists[list][button->actionSet];
+    if (actions[0] == -1)
         return;
-    prevFrame = frames->action;
+    prevAction = button->action;
     advanced = false;
-    if (!sub->moveMode && !sub->moveHeld && animate != 0 &&
-        room_test_keys(room, KEYS_FRONT_SWITCH + bro_is_behind(sub)) &&
-        test_flag(gGameVars->roomFlags, NULL, gButtonSwitchFlags[sub->index * 2 + part]))
+    if (!bro->moveMode && !bro->moveHeld && switchable &&
+        room_test_keys(room, KEYS_FRONT_SWITCH + bro_is_behind(bro)) &&
+        test_flag(gGameVars->roomFlags, NULL, gButtonSwitchFlags[bro->index * 2 + list]))
     {
         do
         {
-            frames->listPos[part]++;
-            frameId = seq[frames->listPos[part]];
-            if (seq[frames->listPos[part]] == -1)
+            button->listPos[list]++;
+            action = actions[button->listPos[list]];
+            if (action == -1)
             {
-                frames->listPos[part] = 0;
-                frameId = seq[0];
+                button->listPos[list] = 0;
+                action = actions[0];
             }
-            slotFlag = gButtonActionFlags[sub->index * 28 + part * 14 + frameId];
-        } while (slotFlag != 0 && !test_flag(gGameVars->roomFlags, NULL, slotFlag));
+            learntFlag = gButtonActionFlags[BUTTON_ACTION(bro, list, action)];
+        } while (learntFlag != 0 && !test_flag(gGameVars->roomFlags, NULL, learntFlag));
         advanced = true;
     }
-    frames->action = seq[frames->listPos[part]];
-    if (frames->action != prevFrame)
+    button->action = actions[button->listPos[list]];
+    if (button->action != prevAction)
     {
         icons = room->gfx->tiles[4];
-        tileOfs = gButtonIconTiles;
-        frame = sub->u.bro.button->action;
-        dma_copy_or_queue((u8 *)icons->dst + (tileOfs[frame] << 5), (void *)(0x06010DC0 + (sub->index << 10)),
-                          gButtonIconSizes[frame] << 5, 0x20, 0);
+        iconTiles = gButtonIconTiles;
+        icon = bro->u.bro.button->action;
+        dma_copy_or_queue((u8 *)icons->dst + (iconTiles[icon] << 5), BUTTON_ICON_TILES(bro),
+                          gButtonIconSizes[icon] << 5, 0x20, 0);
         if (advanced)
         {
-            sound = gButtonActionSounds[sub->index * 28 + part * 14 + frames->action];
+            sound = gButtonActionSounds[BUTTON_ACTION(bro, list, button->action)];
             if (sound != 0)
                 play_sound(sound, -1);
         }
@@ -1497,7 +1503,7 @@ bool front_bro_at_passage(struct Room *room, u32 underground)
 }
 
 /* The bros walk on their own from now on. */
-void bros_part(struct Room *room, u8 a, u8 b, u8 c)
+void bros_part(struct Room *room, u8 switching, u8 shrinksOtherButton, u8 joinsOnLeave)
 {
     if (room->together)
     {
@@ -1505,10 +1511,10 @@ void bros_part(struct Room *room, u8 a, u8 b, u8 c)
             room->pairMove == PAIR_MOVE_SURF)
             bros_set_pair_move(room, PAIR_MOVE_NONE, 0);
         room->together = 0;
-        room->switching = a;
-        room->joinsOnLeave = c;
+        room->switching = switching;
+        room->joinsOnLeave = joinsOnLeave;
         room->maySwitch = 1;
-        room->shrinksOtherButton = b;
+        room->shrinksOtherButton = shrinksOtherButton;
         room->front->stoppedByBros = room->front->touchable = room->front->solidToBros = 0;
         room->back->stoppedByBros = room->back->touchable = room->back->solidToBros = 0;
         room->back->sprite->animSpeed = 0x10;

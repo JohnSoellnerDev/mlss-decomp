@@ -74,11 +74,9 @@ extern const u16 gKonamiCodeKeys[KONAMI_CODE_LENGTH];
 void room_update(struct Room *room)
 {
     struct FieldObj **parts; /* walks obj->entries or a slice of it */
-    s32 a;
-    s32 b;
     struct FieldObj *support;
     s32 prio;
-    struct WaterShot **p; /* walks obj->shots (the advance and the OAM loops) */
+    struct WaterShot **shot;
     struct RoomZone *zone;
     s32 i;
 
@@ -320,12 +318,12 @@ void room_update(struct Room *room)
             gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = room->leader;
             room->back = room->entries[room->leader ^ 1];
             {
-                u16 id = room->leftBroRoom;
+                u16 leftRoom = room->leftBroRoom;
                 u8 dir = room->leftBroDir;
                 s32 x = room->leftBroX;
                 s32 y = room->leftBroY;
                 s32 z = room->leftBroZ;
-                s32 zb = room->leftBroZOffset;
+                s32 zOffset = room->leftBroZOffset;
 
                 room->leftBro = room->leader ^ 1;
                 room->leftBroRoom = room->room;
@@ -336,7 +334,7 @@ void room_update(struct Room *room)
                 room->leftBroZOffset = room->back->zOffset;
                 room->front->u.bro.busy = 0;
                 room->back->u.bro.busy = 0;
-                room_change_room(room, id, 0, dir, x, y, z + zb, 0, 0, -1, true);
+                room_change_room(room, leftRoom, 0, dir, x, y, z + zOffset, 0, 0, -1, true);
                 room->front->u.bro.leads = 1;
                 room->back->u.bro.leads = 0;
             }
@@ -472,9 +470,9 @@ void room_update(struct Room *room)
             for (; j != 0; j--, list++)
                 enemy_step_toss(*list);
         }
-        p = room->shots;
-        for (i = 0; i < ROOM_SHOTS; i++, p++)
-            shot_step(*p, room->entries, room->entryCount);
+        shot = room->shots;
+        for (i = 0; i < ROOM_SHOTS; i++, shot++)
+            shot_step(*shot, room->entries, room->entryCount);
     }
 
     if (!room->inTransition || (s8)room->gfxState <= 0)
@@ -517,12 +515,12 @@ void room_update(struct Room *room)
         {
             s32 j;
 
-            p = room->shots;
+            shot = room->shots;
             j = ROOM_SHOTS;
-            for (; j != 0; j--, p++)
+            for (; j != 0; j--, shot++)
             {
-                shot_place_sprite(*p, room->camX, room->camY);
-                shot_update_priority(*p);
+                shot_place_sprite(*shot, room->camX, room->camY);
+                shot_update_priority(*shot);
             }
         }
     }
@@ -538,8 +536,8 @@ void room_update(struct Room *room)
         }
         BRO_DRAW_ABOVE_SUPPORT(room, room->front)
         BRO_DRAW_ABOVE_SUPPORT(room, room->back)
-        if ((a = room->front->posY) / 256 < (b = room->back->posY) / 256 ||
-            (a / 256 == b / 256 && room->drawnInFront == 2))
+        if (TO_PIXELS(room->front->posY) < TO_PIXELS(room->back->posY) ||
+            (TO_PIXELS(room->front->posY) == TO_PIXELS(room->back->posY) && room->drawnInFront == 2))
         {
             obj_sort_among(room->front, room->entries, room->entryCount);
             obj_sort_among(room->back, room->entries, room->entryCount);

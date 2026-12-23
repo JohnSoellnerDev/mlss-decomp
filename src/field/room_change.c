@@ -158,8 +158,8 @@ void room_start_fade(struct Room *room, u32 mode, u32 drawArgA, u16 colour, u16 
 void room_start_circle_wipe(struct Room *room, u32 mode, u32 duration, s16 x, s16 y)
 {
     s16 pos;
-    s16 dist_x;
-    s16 dist_y;
+    s16 distX;
+    s16 distY;
 
     field_script_clear_text_box(room->script);
     room->messageDelay = 0;
@@ -176,10 +176,10 @@ void room_start_circle_wipe(struct Room *room, u32 mode, u32 duration, s16 x, s1
         room->circleWipe.y = y;
         room->circleWipe.mode = mode;
         pos = x;
-        dist_x = pos < SCREEN_WIDTH / 2 ? SCREEN_WIDTH - pos : pos;
+        distX = pos < SCREEN_WIDTH / 2 ? SCREEN_WIDTH - pos : pos;
         pos = y;
-        dist_y = pos < SCREEN_HEIGHT / 2 ? SCREEN_HEIGHT - pos : pos;
-        room->circleWipe.radius = SQRT(dist_x * dist_x + dist_y * dist_y);
+        distY = pos < SCREEN_HEIGHT / 2 ? SCREEN_HEIGHT - pos : pos;
+        room->circleWipe.radius = SQRT(distX * distX + distY * distY);
         room->wipe = NEW(wipe_init(heap_new(sizeof(struct WipeTask), 0, gHeapTagCircleWipe, 0), 1,
                                    gHeapTagCircleWipe, mode - FADE_CIRCLE_OPEN + WIPE_CIRCLE_OPEN, duration,
                                    &room->circleWipe, 3, 0x3E, room_circle_wipe_done));

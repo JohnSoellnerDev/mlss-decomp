@@ -783,25 +783,25 @@ void field_map_draw_column(struct FieldMap *map, u16 layer, s16 col, s16 row)
  * dstRow) that on the screen. */
 void field_map_draw_wrapped_row(struct FieldMap *map, u16 layer, s16 col, s16 row, u16 dstCol, u16 dstRow)
 {
-    u16 stride;
+    u16 layerStride;
     u16 i;
     u16 size;
-    s16 y;
+    s16 mapRow;
 
     map->bgDirty = 1;
     if (LAYER_LAYOUT(map, layer) == NO_LAYOUT)
         return;
-    stride = map->stride[layer];
+    layerStride = map->stride[layer];
     if (row < 0)
     {
         size = map->mapRows[layer];
-        y = size + row;
+        mapRow = size + row;
     }
     else
     {
         if (row >= map->mapRows[layer])
             row -= map->mapRows[layer];
-        y = row;
+        mapRow = row;
     }
     if (col < 0)
     {
@@ -812,13 +812,13 @@ void field_map_draw_wrapped_row(struct FieldMap *map, u16 layer, s16 col, s16 ro
         col -= map->mapCols[layer];
     for (i = 0; i < 18; i++)
     {
-        s32 dstRowWord = dstRow << 16;
-        s32 rowStart = stride * y;
-        s16 x = (s16)(i + col) % map->mapCols[layer];
+        s32 dstRowHigh = dstRow << 16;
+        s32 rowStart = layerStride * mapRow;
+        s16 mapCol = (s16)(i + col) % map->mapCols[layer];
 
-        /* This call passes the screen position as full words. */
+        /* The casts keep the shift of dstRow in front of that of the row on the map. */
         ((void (*)(struct FieldMap *, u32, s32, s32, u16))field_map_draw_metatile)(
-            map, layer, (s16)(i + dstCol), dstRowWord >> 16, map->tilemap[(layer << 11) + rowStart + x]);
+            map, layer, (s16)(i + dstCol), dstRowHigh >> 16, map->tilemap[(layer << 11) + rowStart + mapCol]);
     }
 }
 

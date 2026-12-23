@@ -86,6 +86,9 @@ below for all of them). For the code it hardly matters, so this is C.
 - A bit set from a comparison is assigned directly: `sprite->mirror = span[0] >= span[1];`.
 - A bit copied from object to object: both sides as bit fields of the whole struct, not of a struct cast onto
   the byte.
+- What is stored into a bit field depends on the operator: `kinds % 2` of a `u8` is not `kinds & 1`
+  (`bro_clear_contacts`), and `dir -= turn / -32` not `dir += turn / 32` (`bros_step_surf`). Try both before a
+  helper variable or a struct for one byte.
 
 ## Constants
 
@@ -103,6 +106,8 @@ below for all of them). For the code it hardly matters, so this is C.
   sum cannot be negative, but it lives a few instructions longer before that and can turn the registers
   around. Halves are `/ 2` in the original.
 - `A - (B + 0x500)` is folded into `(A - 0x500) - B`. `x <= -y` gives `cmn`, `x + y <= 0` an addition.
+- The terms of a sum keep their order, a constant in the middle as well: `z + PIXELS(15) + PIXELS(offset)`
+  (`room_show_popup_above`).
 
 - `cond ? A : B` with two constants loads the one for "false", tests, and adds the difference. If the constants
   come out the other way around, the condition was negated.
@@ -214,6 +219,10 @@ below for all of them). For the code it hardly matters, so this is C.
   their registers. Nearly every `register` variable that was here once became unnecessary this way.
 - A pointer to a field in a variable of its own is loaded once; the field written out at every use lets the
   compiler share the address.
+- An address that is copied as soon as it is made (`adds r4, r0, #0`) has two pointers, mostly of different types:
+  `s16 *edge = record + 1; u8 *flags = (u8 *)record;` (`enemy_load_area`).
+- Long comparisons of the same fields need no copies of them in locals: the compiler loads them once, ahead of the
+  branches (`obj_settle_on_tiles`).
 - After `if (x == 0)` the register of `x` serves for every 0 of that branch, and a 0 that was just stored is passed on
   as an argument. Both are a plain `0` in the source, not the variable (`pause_items_input`, `menu_open`).
 - A local array that nothing uses still gets space on the stack (`s32 unused[4]` in `virus_wander` in

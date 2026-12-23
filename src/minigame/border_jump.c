@@ -281,12 +281,12 @@ struct BorderJump *border_jump_init(struct BorderJump *game, u8 prio, const u8 *
 {
     s32 i;
     struct Rope *rope;
-    s32 x1;
-    s32 z1;
+    s32 endX;
+    s32 endZ;
     u16 slots;
     struct MiniDrawTask *drawTask;
-    s32 x0;
-    s32 z0;
+    s32 startX;
+    s32 startZ;
     s32 level;
 
     task_insert(&game->task, prio, tag);
@@ -392,10 +392,10 @@ struct BorderJump *border_jump_init(struct BorderJump *game, u8 prio, const u8 *
     }
     rope = rope_make(heap_new(sizeof(struct Rope), 0, gHeapTagRope, 0), 0x20, 0xE8, 0x600);
     game->rope = rope;
-    x0 = game->turners[0]->pos.x;
-    z0 = game->turners[0]->pos.z;
-    x1 = game->turners[1]->pos.x;
-    z1 = game->turners[1]->pos.z;
+    startX = game->turners[0]->pos.x;
+    startZ = game->turners[0]->pos.z;
+    endX = game->turners[1]->pos.x;
+    endZ = game->turners[1]->pos.z;
     i = 0;
     {
         s32 *points;
@@ -412,13 +412,13 @@ struct BorderJump *border_jump_init(struct BorderJump *game, u8 prio, const u8 *
         turner = game->turners[0];
         for (; i < ROPE_POINTS; i++)
         {
-            game->rope->points[i].x = (x1 - x0) * i / (ROPE_POINTS - 1) + x0;
+            game->rope->points[i].x = (endX - startX) * i / (ROPE_POINTS - 1) + startX;
             y = turner->pos.y + turner->jumpY;
             /* rope->points[i].y, which only this form of the address matches */
             pointY = points + 1;
             offset = i * sizeof(struct Vec3);
             *(s32 *)((u8 *)pointY + offset) = y - ROPE_HAND_HEIGHT;
-            game->rope->points[i].z = (z1 - z0) * i / (ROPE_POINTS - 1) + z0;
+            game->rope->points[i].z = (endZ - startZ) * i / (ROPE_POINTS - 1) + startZ;
         }
         mini_obj_list_place_sprites(objs, 0, view->pixelY);
     }
