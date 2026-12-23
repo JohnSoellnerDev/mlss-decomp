@@ -2592,7 +2592,6 @@ struct MiniDrawTask *border_draw_task_init(struct MiniDrawTask *drawTask, u8 pri
 /* The second minigame of this file: enemies circle around a pair of parts with a line between them, which
  * the player moves and turns. A part that caught a shot fires it back, and shots bounce off the line. */
 
-/* ChuckolaBro.flags */
 /* What is said in the game: offsets for LANG_TEXT */
 #define TEXT_CHUCKOLA_WELCOME 0x11C6F8 /* "Welcome to Winkle Colosseum." */
 #define TEXT_CHUCKOLA_RULES 0x11C734
@@ -2610,20 +2609,87 @@ struct MiniDrawTask *border_draw_task_init(struct MiniDrawTask *drawTask, u8 pri
 #define TEXT_CHUCKOLA_ASK 0x11C978
 #define TEXT_CHUCKOLA_ASK_AGAIN 0x11C98C
 
-#define CHUCKOLA_BRO_BARRIER 1 /* caught a shot and can fire it */
+/* Variables and flags of the game */
+#define VAR_CHUCKOLA_BEST_SCORE 0x1CDB /* of this visit */
+#define VAR_CHUCKOLA_RECORD 0x1CE1
+#define FLAG_CHUCKOLA_NEW_BEST 0x1EB
+#define FLAG_CHUCKOLA_VISITED 0x1EE
+#define FLAG_CHUCKOLA_RECORD_SET 0x1EF /* the first record has been beaten */
+
+#define CHUCKOLA_FIRST_RECORD 20
+#define SONG_CHUCKOLA_BOUNCE 3
+
+#define SE_CHUCKOLA_BOUNCE 0x36 /* a rock bounces off the line */
+#define SE_CHUCKOLA_BARRIER 0x37 /* a brother gets a barrier */
+#define SE_CHUCKOROK_HIT 0x40
+#define SE_CHUCKOLA_FIRE 0x4C /* a brother fires a rock */
+#define SE_CHUCKOLA_HIT 0x50 /* a brother is hit */
+#define SE_CHUCKOLA_TALK 0x6F
+#define SE_CHUCKOROK_IN_PLACE 0x120
+
+#define SPRITE_CHUCKOLA_TRAIL 0x415A
+#define SPRITE_CHUCKOLA_TRAIL_COLORS 0x40CF /* the sprite whose palettes the trail uses */
+#define SPRITE_CHUCKOLA_BOUNCE 0x5006
+
+/* The animations of SPRITE_CHUCKOLA_BOUNCE */
+enum ChuckolaAnim
+{
+    CHUCKOLA_ANIM_LINE,
+    CHUCKOLA_ANIM_MARIO, /* + 1: hit */
+    CHUCKOLA_ANIM_LUIGI = 3, /* + 1: hit */
+    CHUCKOROK_ANIM_THROW = 5,
+    CHUCKOROK_ANIM_HIT,
+    CHUCKOLA_ANIM_ROCK,
+    CHUCKOLA_ANIM_ROCK_BOUNCED,
+    CHUCKOLA_ANIM_MUSHROOM,
+    CHUCKOLA_ANIM_BARRIER,
+    CHUCKOLA_ANIM_ROCK_FIRED,
+    CHUCKOLA_ANIM_HOST_WALK = 14,
+    CHUCKOROK_ANIM_CHARGE = 16,
+    CHUCKOROK_ANIM_HURT_THROW,
+    CHUCKOROK_ANIM_HURT_HIT,
+    CHUCKOROK_ANIM_HURT_CHARGE,
+    CHUCKOLA_ANIM_HOST_RUN
+};
+
+/* The field: a square with its corners cut off */
+#define FIELD_LOW 0x5800
+#define FIELD_HIGH 0xA800
+#define FIELD_CENTER 0x8000
+#define CORNER_SIZE 0x1800
+#define CORNER_LOW (FIELD_LOW + CORNER_SIZE)
+#define CORNER_HIGH (FIELD_HIGH - CORNER_SIZE)
+
+#define SINE(angle) (gSineTable[(angle) & 0xFF] / 64)
+#define COSINE(angle) (gCosineTable[(angle) & 0xFF] / 64)
+#define CLAMP_FROM_0(x, max) ((x) > 0 ? ((x) > (max) ? (max) : (x)) : 0)
+
+/* Takes an object out of the list and destroys it. */
+#define DELETE_OBJ(list, obj)                 \
+    mini_obj_list_unlink(list, &(obj)->base); \
+    if ((obj) != NULL)                        \
+    MINI_OBJ_DELETE(&(obj)->base)
+
+/* ChuckolaBro.flags */
+#define CHUCKOLA_BRO_BARRIER 1 /* wrapped in a barrier: R or L, or a rock that hits him, fires it */
 #define CHUCKOLA_BRO_NO_HITS 2
 #define CHUCKOLA_BRO_HIT 8 /* was hit: the clock runs faster for a while */
 
-/* One of the two parts of the player's pair */
+/* ChuckolaBro.base.anim while he blinks after a hit; otherwise whether he moves */
+#define CHUCKOLA_BRO_ANIM_HIT 4
+
+#define PAIR_HALF_LENGTH 18
+
+/* Mario or Luigi, at one end of the line */
 struct ChuckolaBro
 {
     struct MiniObj base;
-    u16 flags; /* PART_* */
+    u16 flags; /* CHUCKOLA_BRO_... */
     s16 hitTime; /* frames left of the hit animation */
     u16 index;
     s32 sine; /* of the pair's angle */
     s32 cosine;
-    s32 distance; /* from the middle of the pair, in pixels, negative for the first part */
+    s32 distance; /* from the middle of the pair, in pixels, negative for Mario */
 };
 
 /* ChuckolaPair.mode */
@@ -2631,37 +2697,37 @@ enum ChuckolaPairMode
 {
     PAIR_PLAY,
     PAIR_NO_INPUT,
-    PAIR_ENDING, /* no input, and the enemies fade out or vanish */
-    PAIR_ENEMIES_STOP /* no input, and the enemies stop moving */
+    PAIR_ENDING, /* no input, and the Chuckoroks fade out or vanish */
+    PAIR_CHUCKOROKS_STOP /* no input, and the Chuckoroks stop moving */
 };
 
-/* The player's pair (chuckola_pair_step): the d-pad moves it, A/B turn it, R/L fire from the
-   first/second part. */
+/* The two brothers with the line between them: the d-pad moves them, A and B turn them, R fires Mario's barrier and L
+   Luigi's. */
 struct ChuckolaPair
 {
     struct ChuckolaBro *bros[2];
-    struct MiniObj *line; /* flashes when a shot bounces off the line */
-    struct MiniObj *barriers[2]; /* shown at a part while it is loaded */
+    struct MiniObj *line; /* flashes when a rock bounces off it */
+    struct MiniObj *barriers[2]; /* shown around a brother while he has one */
     struct Vec3 pos;
     struct Vec3 step; /* this frame's d-pad step */
     s32 angle; /* 0-255 */
     s32 sine;
     s32 cosine;
-    struct Vec3 lineStart; /* the line shots bounce off */
+    struct Vec3 lineStart; /* the line rocks bounce off */
     struct Vec3 lineEnd;
     u32 mode; /* enum ChuckolaPairMode */
-    s32 score; /* enemies hit */
-    s32 catchable; /* goes up with each enemy hit, 4 of them make an enemy fire a shot that can be caught */
-    s32 turnSpeed; /* of the ring of enemies, reversed each time one is hit */
+    s32 score; /* Chuckoroks hit */
+    s32 catchable; /* goes up with each hit, for 4 of them a Barrier Mushroom is thrown */
+    s32 turnSpeed; /* of the ring of Chuckoroks, reversed each time one is hit */
 };
 
 /* ChuckolaRock.state */
 enum ChuckolaRockState
 {
-    ROCK_BARRIER_MUSHROOM, /* a part it touches catches it */
-    ROCK_THROWN, /* hits the parts, bounces off the line */
-    ROCK_BOUNCED, /* bounced: hits enemies within 10 (18) px */
-    ROCK_FIRED, /* fired by a part: hits enemies within 12 (24) px */
+    ROCK_BARRIER_MUSHROOM, /* wraps the brother it touches in a barrier */
+    ROCK_THROWN, /* hits the brothers, bounces off the line */
+    ROCK_BOUNCED, /* hits Chuckoroks within 18 px (hurt ones: 10) */
+    ROCK_FIRED, /* fired by a brother: hits Chuckoroks within 24 px (hurt ones: 12) */
     ROCK_VANISH, /* missed: sets up the fade */
     ROCK_FADE, /* shrinks away */
     ROCK_HIT, /* stops moving, then fades */
@@ -2670,7 +2736,7 @@ enum ChuckolaRockState
 
 #define ROCK_LIFETIME 120
 
-/* A shot (chuckola_rock_init, stepped by chuckola_rock_step). */
+/* What the Chuckoroks throw: a rock or a Barrier Mushroom */
 struct ChuckolaRock
 {
     struct MiniObj base;
@@ -2687,14 +2753,14 @@ enum ChuckorokState
     CHUCKOROK_ORBIT,
     CHUCKOROK_HIT, /* set from outside when it gets hit */
     CHUCKOROK_KNOCKED, /* flies outward, leaving a trail */
-    CHUCKOROK_CHARGE, /* set by chuckorok_start_throw: fires after 30 frames */
-    CHUCKOROK_THROWN, /* waits for the firing animation to end */
+    CHUCKOROK_CHARGE, /* throws after 30 frames */
+    CHUCKOROK_THROWN, /* waits for the animation to end */
     CHUCKOROK_FADE_OUT, /* the game is over: shrinks away */
     CHUCKOROK_GONE, /* hidden for 120 frames */
     CHUCKOROK_REAPPEAR
 };
 
-/* An enemy circling the screen's middle on an ellipse (built by chuckorok_init). */
+/* A Chuckorok circling the middle of the field on an ellipse */
 struct Chuckorok
 {
     struct MiniObj base;
@@ -2703,19 +2769,43 @@ struct Chuckorok
     u32 angle; /* baseAngle plus the turn of the ring */
     s32 radiusX;
     s32 radiusZ;
-    u16 idleTime; /* frames spent orbiting; the one that waited longest fires next */
+    u16 idleTime; /* frames spent orbiting; the one that waited longest throws next */
     s16 hitTimer;
     s16 state; /* enum ChuckorokState */
     s16 stateTimer;
     u16 flags;
-    u16 shotKind; /* ROCK_BARRIER_MUSHROOM or ROCK_THROWN */
-    struct Vec3 *shotTarget;
-    u16 hits; /* after the first hit, the damaged animations are used */
+    u16 rockKind; /* ROCK_BARRIER_MUSHROOM or ROCK_THROWN */
+    struct Vec3 *target;
+    u16 hits; /* from the second hit on it looks hurt */
 };
 
 #define CHUCKOROKS 11
+#define CHUCKOROKS_TURN_SPEED 16
+#define ORBIT_RADIUS_X 90
+#define ORBIT_RADIUS_Z 80
+#define CHUCKOLA_MAX_ROCKS 3
+#define CHUCKOLA_HIT_BOOST 30 /* frames for which a hit makes the clock run faster */
 
-/* The kinds of objects in the ring game's list (MiniObj.kind) */
+#define IS_HURT(chuckorok) ((chuckorok)->hits > 1)
+
+/* Its place on the orbit, or on one that is `size` times as large */
+#define ORBIT_X(chuckorok, size) \
+    ((chuckorok)->center.x + SINE((chuckorok)->angle) * (chuckorok)->radiusX * (size))
+#define ORBIT_Z(chuckorok, size) \
+    ((chuckorok)->center.z + COSINE((chuckorok)->angle) * (chuckorok)->radiusZ * (size))
+
+#define SHOW_CHUCKOROK(chuckorok, anim, hurtAnim)                        \
+    if (IS_HURT(chuckorok))                                              \
+        sprite_set_anim((chuckorok)->base.sprite, hurtAnim, 0, NULL, 0); \
+    else                                                                 \
+        sprite_set_anim((chuckorok)->base.sprite, anim, 0, NULL, 0)
+
+/* Number i of the ring: they come in one after the other. */
+#define NEW_CHUCKOROK(i)                                                                                    \
+    chuckorok_init(heap_new(sizeof(struct Chuckorok), 0, gHeapTagChuckorok, 0), FIELD_CENTER, FIELD_CENTER, \
+                   ((i) << 8) / CHUCKOROKS, ORBIT_RADIUS_X, ORBIT_RADIUS_Z, CHUCKOROKS - (i))
+
+/* MiniObj.kind in Chuckola Bounce */
 enum ChuckolaObjKind
 {
     CHUCKOLA_OBJ_MARIO,
@@ -2728,15 +2818,22 @@ enum ChuckolaObjKind
     CHUCKOLA_OBJ_BARRIER
 };
 
-/* The time bar (time_bar_init): an icon that crosses the screen towards a label as time runs. */
+/* The clock: the host walks across the screen to the goal and arrives when the time is over. */
+#define TIME_BAR_START (16 << 8)
+#define TIME_BAR_END (224 << 8)
+
 struct TimeBar
 {
-    s32 limit; /* frames the bar takes to fill: 0x1C20 (2 minutes) */
+    s32 limit; /* frames he takes: two minutes */
     s32 elapsed; /* frames counted so far */
     s32 boostFrames; /* while nonzero, time runs 4 times as fast */
-    struct MiniObj *icon;
+    struct MiniObj *icon; /* the host */
     struct MiniObj *label;
 };
+
+/* TimeBar.icon->anim */
+#define TIME_BAR_ANIM_WALK 0
+#define TIME_BAR_ANIM_RUN 1
 
 /* ChuckolaGame.stage */
 enum ChuckolaGameStage
@@ -2756,15 +2853,63 @@ enum ChuckolaGameStage
 #define CHUCKOLA_GAME_RECORD_SET 0x02 /* the player has beaten the first record before: the short menu */
 #define CHUCKOLA_GAME_HOLD 0x04 /* the tutorial holds the objects still */
 #define CHUCKOLA_GAME_SHOW_SCORE 0x08
-#define CHUCKOLA_GAME_OFFER_TUTORIAL 0x10 /* the menu's cursor starts on the tutorial */
+#define CHUCKOLA_GAME_OFFER_TUTORIAL 0x10 /* the cursor starts on "practice" */
 
-/* The task of the ring game (chuckola_game_init, chuckola_game_step, chuckola_game_destroy). */
+/* ChuckolaGame.step in CHUCKOLA_GAME_MENU */
+enum ChuckolaMenuStep
+{
+    CHUCKOLA_MENU_ASK,
+    CHUCKOLA_MENU_WELCOME,
+    CHUCKOLA_MENU_ANSWER,
+    CHUCKOLA_MENU_START, /* the game or the tutorial */
+    CHUCKOLA_MENU_LEAVE
+};
+
+/* ChuckolaGame.step in CHUCKOLA_GAME_TUTORIAL */
+enum ChuckolaTutorialStep
+{
+    LESSON_CHUCKOROKS_ENTER,
+    LESSON_ROCK_THROWN,
+    LESSON_ROCK_STOPS,
+    LESSON_ROCK_TEXT,
+    LESSON_ROCK_BOUNCES,
+    LESSON_COLOR_TEXT,
+    LESSON_WAIT_FOR_HIT,
+    LESSON_MUSHROOM_THROWN,
+    LESSON_MUSHROOM_STOPS,
+    LESSON_MUSHROOM_TEXT,
+    LESSON_CATCH_MUSHROOM,
+    LESSON_BARRIER_TEXT,
+    LESSON_WAIT_FOR_FIRE,
+    LESSON_BARRIER_OFF,
+    LESSON_BARRIER_OFF_TEXT,
+    LESSON_OVER
+};
+
+/* ChuckolaGame.step in CHUCKOLA_GAME_PLAY */
+enum ChuckolaPlayStep
+{
+    ROUND_SHOW_RECORD,
+    ROUND_RECORD_SHOWN,
+    ROUND_HIDE_RECORD,
+    ROUND_SHOW_SCORE,
+    ROUND_CHUCKOROKS_ENTER,
+    ROUND_PLAY,
+    ROUND_TIME_OVER,
+    ROUND_SAY_SCORE,
+    ROUND_ANSWER,
+    ROUND_AGAIN,
+    ROUND_SAY_GOODBYE,
+    ROUND_LEAVE
+};
+
+/* The task of Chuckola Bounce */
 struct ChuckolaGame
 {
     struct Task task;
     struct MiniObjList *objs;
     struct ChuckolaPair *pair;
-    void *field; /* argument of chuckola_pair_step, not used */
+    void *field; /* an object without contents */
     struct Banner *banner;
     struct MiniDrawTask *drawTask;
     struct Scroller *view;
@@ -2774,81 +2919,75 @@ struct ChuckolaGame
     struct Chuckorok *chuckoroks[CHUCKOROKS]; /* of the tutorial */
     struct NumberLabel *scoreLabel;
     struct Timer wait; /* of the fades and of the score label */
-    s16 scroll[0x100][2]; /* BG3 HBlank scroll rows (x, y) for start_hblank_scroll_dma (gHBlankScrollRows) */
+    s16 scroll[0x100][2]; /* of BG3 in each line (x, y) */
     u32 stage; /* enum ChuckolaGameStage */
     u32 step; /* within the stage */
     s32 stepTime; /* frames counted in the current step */
-    s32 turn; /* of the ring of enemies, 1/256 */
-    s32 record; /* at least 20; kept in var 0x1CE1 */
-    s32 bestScore; /* of this visit, at least 20; kept in var 0x1CDB */
-    u32 wavePhase; /* advanced by chuckola_game_draw */
-    u32 flags; /* RING_GAME_* */
+    s32 turn; /* of the ring of Chuckoroks, 1/256 */
+    s32 record; /* at least CHUCKOLA_FIRST_RECORD */
+    s32 bestScore; /* of this visit */
+    u32 wavePhase; /* of the waves of BG3 */
+    u32 flags; /* CHUCKOLA_GAME_... */
 };
 
 extern const struct MiniObjClass gClassChuckolaBro[];
 
-static inline struct ChuckolaBro *chuckola_bro_init_inline(struct ChuckolaBro *obj, u32 kind, s32 distance,
-                                                           u32 index)
+/* The step a direction of the d-pad makes */
+#define STEP_ALONG(vel, keys)                           \
+    (vel)->x = gChuckolaDirectionSteps[(keys) >> 4][0]; \
+    (vel)->z = gChuckolaDirectionSteps[(keys) >> 4][1]
+
+static inline struct ChuckolaBro *bro_init_at(struct ChuckolaBro *bro, u32 kind, s32 distance, u32 index)
 {
-    mini_obj_init(&obj->base, kind);
-    obj->base.vtable = gClassChuckolaBro;
-    obj->flags = 0;
-    obj->hitTime = 0;
-    obj->index = index;
-    obj->sine = 0;
-    obj->cosine = 0x100;
-    obj->distance = distance;
-    return obj;
+    mini_obj_init(&bro->base, kind);
+    bro->base.vtable = gClassChuckolaBro;
+    bro->flags = 0;
+    bro->hitTime = 0;
+    bro->index = index;
+    bro->sine = 0;
+    bro->cosine = 0x100;
+    bro->distance = distance;
+    return bro;
 }
 
-/* Places one child of an object group: at the group's center (x, y, z) moved by the child's
-   (-offX, +offY) times its scale, with its sprite turned to angle (a byte, stored as angle << 8).
-   While the child's counter runs down it plays animation anim + 1 (mode 4) and blinks, hidden
-   every other 2 frames, and is shown again once the counter ends. Otherwise, when mode differs
-   from mode58, it plays animation anim (in mode 0 with bit 4 of the sprite's attr12 set). */
-void chuckola_bro_place(struct ChuckolaBro *obj, u32 mode, u32 angle, struct Vec3 *center, u32 anim)
+/* Places a brother at his end of the line, and turns him. After a hit he blinks and shows animation anim + 1 until
+   hitTime is over. */
+void chuckola_bro_place(struct ChuckolaBro *bro, u32 mode, u32 angle, struct Vec3 *center, u32 anim)
 {
-    s32 distance = obj->distance;
-    s32 left;
-    u32 angle_byte;
+    s32 distance = bro->distance;
 
-    obj->base.pos.x = center->x - distance * obj->cosine;
-    obj->base.pos.z = center->z + distance * obj->sine;
-    angle_byte = angle & 0xFF;
-    obj->base.sprite->rotation = angle_byte << 8;
-    if (obj->hitTime != 0)
+    bro->base.pos.x = center->x - distance * bro->cosine;
+    bro->base.pos.z = center->z + distance * bro->sine;
+    angle &= 0xFF;
+    bro->base.sprite->rotation = angle << 8;
+    if (bro->hitTime != 0)
     {
-        if (obj->base.anim != 4)
+        if (bro->base.anim != CHUCKOLA_BRO_ANIM_HIT)
         {
-            obj->base.anim = 4;
-            sprite_set_anim(obj->base.sprite, anim + 1, 0, NULL, 0);
+            bro->base.anim = CHUCKOLA_BRO_ANIM_HIT;
+            sprite_set_anim(bro->base.sprite, anim + 1, 0, NULL, 0);
         }
-        // blink: hidden while bit 1 of the hitTime is set
-        if ((obj->hitTime >> 1) & 1)
+        if ((bro->hitTime >> 1) & 1)
         {
-            mini_obj_hide(&obj->base);
+            mini_obj_hide(&bro->base);
         }
         else
         {
-            mini_obj_show(&obj->base);
+            mini_obj_show(&bro->base);
         }
-        left = (u16)obj->hitTime - 1;
-        obj->hitTime = left;
-        if ((left << 16) <= 0)
+        if (--bro->hitTime <= 0)
         {
-            obj->hitTime = 0;
-            mini_obj_show(&obj->base);
+            bro->hitTime = 0;
+            mini_obj_show(&bro->base);
         }
     }
-    else if (mode != obj->base.prevAnim)
+    else if (mode != bro->base.prevAnim)
     {
-        sprite_set_anim(obj->base.sprite, anim, 0, NULL, 0);
-        obj->base.anim = mode;
+        sprite_set_anim(bro->base.sprite, anim, 0, NULL, 0);
+        bro->base.anim = mode;
         if (mode == 0)
         {
-            u8 attr = obj->base.sprite->flags.byte;
-
-            obj->base.sprite->flags.byte = attr | 0x10;
+            bro->base.sprite->flags.bits.hold = 1;
         }
     }
 }
@@ -2858,60 +2997,59 @@ extern const u8 gHeapTagChuckolaLuigi[];
 extern const u8 gHeapTagChuckolaLine[];
 extern const u8 gHeapTagChuckolaBarrier[];
 
-/* Sets up an object group at (x, y, z) facing +X: its ends are zeroed, objA..objC are the three
- * sprites (objA and objB are the ends, objC the middle), and objD and objE are the two followers,
- * each released until chuckola_pair_place shows it. */
-struct ChuckolaPair *chuckola_pair_init(struct ChuckolaPair *group, struct MiniObjList *objList, s32 x, s32 y,
+/* Sets up the two brothers, the line between them and their barriers, hidden at first. */
+struct ChuckolaPair *chuckola_pair_init(struct ChuckolaPair *pair, struct MiniObjList *objList, s32 x, s32 y,
                                         s32 z)
 {
     const u8 *followerTag = gHeapTagChuckolaBarrier;
 
-    group->mode = PAIR_NO_INPUT;
-    group->sine = 0;
-    group->angle = 0;
-    group->cosine = 0x100;
-    triple_set(&group->pos, x, y, z);
-    triple_set(&group->step, 0, 0, 0);
-    triple_set(&group->lineStart, 0, 0, 0);
-    triple_set(&group->lineEnd, 0, 0, 0);
-    group->score = 0;
-    group->catchable = 0;
-    group->turnSpeed = 0x10;
-    group->bros[0] = chuckola_bro_init_inline(
-        heap_new(sizeof(struct ChuckolaBro), 0, gHeapTagChuckolaMario, 0), 0, -18, 0);
-    mini_obj_list_append(objList, &group->bros[0]->base);
-    group->bros[1] =
-        chuckola_bro_init_inline(heap_new(sizeof(struct ChuckolaBro), 0, gHeapTagChuckolaLuigi, 0), 1, 18, 1);
-    mini_obj_list_append(objList, &group->bros[1]->base);
-    group->line = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagChuckolaLine, 0), 2);
-    mini_obj_list_append(objList, group->line);
-    mini_obj_create_sprite(group->line, 4, 0x5006, 0, 0, 2);
-    group->line->sprite->flags.bits.hold = 1;
-    mini_obj_create_sprite(&group->bros[0]->base, 4, 0x5006, 0, 1, 2);
-    group->bros[0]->base.sprite->flags.bits.hold = 1;
+    pair->mode = PAIR_NO_INPUT;
+    pair->sine = 0;
+    pair->angle = 0;
+    pair->cosine = 0x100;
+    triple_set(&pair->pos, x, y, z);
+    triple_set(&pair->step, 0, 0, 0);
+    triple_set(&pair->lineStart, 0, 0, 0);
+    triple_set(&pair->lineEnd, 0, 0, 0);
+    pair->score = 0;
+    pair->catchable = 0;
+    pair->turnSpeed = CHUCKOROKS_TURN_SPEED;
+    pair->bros[0] = bro_init_at(heap_new(sizeof(struct ChuckolaBro), 0, gHeapTagChuckolaMario, 0),
+                                CHUCKOLA_OBJ_MARIO, -PAIR_HALF_LENGTH, 0);
+    mini_obj_list_append(objList, &pair->bros[0]->base);
+    pair->bros[1] = bro_init_at(heap_new(sizeof(struct ChuckolaBro), 0, gHeapTagChuckolaLuigi, 0),
+                                CHUCKOLA_OBJ_LUIGI, PAIR_HALF_LENGTH, 1);
+    mini_obj_list_append(objList, &pair->bros[1]->base);
+    pair->line =
+        mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagChuckolaLine, 0), CHUCKOLA_OBJ_LINE);
+    mini_obj_list_append(objList, pair->line);
+    mini_obj_create_sprite(pair->line, 4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOLA_ANIM_LINE, 2);
+    pair->line->sprite->flags.bits.hold = 1;
+    mini_obj_create_sprite(&pair->bros[0]->base, 4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOLA_ANIM_MARIO, 2);
+    pair->bros[0]->base.sprite->flags.bits.hold = 1;
     do
     {
-        group->barriers[0] = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, followerTag, 0), 7);
-        mini_obj_list_append(objList, group->barriers[0]);
-        mini_obj_create_sprite(group->barriers[0], 4, 0x5006, 0, 10, 2);
-        mini_obj_hide(group->barriers[0]);
-        mini_obj_create_sprite(&group->bros[1]->base, 4, 0x5006, 0, 3, 2);
-        group->bros[1]->base.sprite->flags.bits.hold = 1;
-        group->barriers[1] = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, followerTag, 0), 7);
-        mini_obj_list_append(objList, group->barriers[1]);
-        mini_obj_create_sprite(group->barriers[1], 4, 0x5006, 0, 10, 2);
-        mini_obj_hide(group->barriers[1]);
+        pair->barriers[0] =
+            mini_obj_init(heap_new(sizeof(struct MiniObj), 0, followerTag, 0), CHUCKOLA_OBJ_BARRIER);
+        mini_obj_list_append(objList, pair->barriers[0]);
+        mini_obj_create_sprite(pair->barriers[0], 4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOLA_ANIM_BARRIER, 2);
+        mini_obj_hide(pair->barriers[0]);
+        mini_obj_create_sprite(&pair->bros[1]->base, 4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOLA_ANIM_LUIGI, 2);
+        pair->bros[1]->base.sprite->flags.bits.hold = 1;
+        pair->barriers[1] =
+            mini_obj_init(heap_new(sizeof(struct MiniObj), 0, followerTag, 0), CHUCKOLA_OBJ_BARRIER);
+        mini_obj_list_append(objList, pair->barriers[1]);
+        mini_obj_create_sprite(pair->barriers[1], 4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOLA_ANIM_BARRIER, 2);
+        mini_obj_hide(pair->barriers[1]);
     } while (0);
-    chuckola_pair_place(group, 0);
-    return group;
+    chuckola_pair_place(pair, 0);
+    return pair;
 }
 
-/* Lays out the pair around its middle: places the two players with chuckola_bro_place, puts each
- * loadedMarks sprite on its player and shows it only while he has a shot to fire, turns the
- * middle object to the pair's angle, and stores the two end points of the line between them. */
-void chuckola_pair_place(struct ChuckolaPair *group, u32 mode)
+/* Places the brothers, their barriers and the line around the middle of the pair. */
+void chuckola_pair_place(struct ChuckolaPair *pair, u32 mode)
 {
-    u32 loadedBit = CHUCKOLA_BRO_BARRIER;
+    u32 barrier = CHUCKOLA_BRO_BARRIER;
     s32 side;
     s32 offX;
     s32 offZ;
@@ -2920,29 +3058,31 @@ void chuckola_pair_place(struct ChuckolaPair *group, u32 mode)
 
     for (side = 0; side < 2; side++)
     {
-        chuckola_bro_place(group->bros[side], mode, group->angle + 0x80, &group->pos, side * 2 + 1);
-        triple_copy(&group->barriers[side]->pos, &group->bros[side]->base.pos);
-        if ((group->bros[side]->flags & loadedBit) != 0)
-            mini_obj_show(group->barriers[side]);
+        chuckola_bro_place(pair->bros[side], mode, pair->angle + 0x80, &pair->pos,
+                           CHUCKOLA_ANIM_MARIO + side * 2);
+        triple_copy(&pair->barriers[side]->pos, &pair->bros[side]->base.pos);
+        if (pair->bros[side]->flags & barrier)
+            mini_obj_show(pair->barriers[side]);
         else
-            mini_obj_hide(group->barriers[side]);
+            mini_obj_hide(pair->barriers[side]);
     }
-    triple_copy(&group->line->pos, &group->pos);
-    group->line->sprite->rotation = group->angle << 8;
-    offX = group->cosine * 18;
-    centerX = group->pos.x;
-    group->lineStart.x = centerX - offX;
-    offZ = group->sine * 18;
-    centerZ = group->pos.z;
-    group->lineStart.z = centerZ + offZ;
-    group->lineEnd.x = centerX + offX;
-    group->lineEnd.z = centerZ - offZ;
+    triple_copy(&pair->line->pos, &pair->pos);
+    pair->line->sprite->rotation = pair->angle << 8;
+    offX = pair->cosine * PAIR_HALF_LENGTH;
+    centerX = pair->pos.x;
+    pair->lineStart.x = centerX - offX;
+    offZ = pair->sine * PAIR_HALF_LENGTH;
+    centerZ = pair->pos.z;
+    pair->lineStart.z = centerZ + offZ;
+    pair->lineEnd.x = centerX + offX;
+    pair->lineEnd.z = centerZ - offZ;
 }
 
 extern const struct MiniObjClass gClassChuckolaRock[];
 extern const struct MiniObjClass gClassChuckorok[];
 extern const u8 gChuckorokWaitScript[];
-extern const s16 gChuckolaDirectionSteps[];
+/* The step (x, z) of a frame for each combination of the d-pad's keys, DPAD_... >> 4 */
+extern const s16 gChuckolaDirectionSteps[][2];
 extern const u8 gHeapTagChuckolaRock[];
 
 extern const struct TaskClass gClassChuckolaGame[];
@@ -2951,168 +3091,227 @@ extern const s16 gCounterSpriteRecordByLang[];
 
 extern const u8 gHeapTagChuckolaTrail[];
 
-/* Tests a flag bit of a part's flag halfword. */
-static inline u32 bro_has_flag(struct ChuckolaBro *p, u16 mask)
+static inline u32 bro_has_flag(struct ChuckolaBro *bro, u16 mask)
 {
-    return p->flags & mask;
+    return bro->flags & mask;
 }
 
-/* Sets flag bits of a part's flag halfword. */
-static inline void bro_set_flag(struct ChuckolaBro *p, u16 mask)
+static inline void bro_set_flag(struct ChuckolaBro *bro, u16 mask)
 {
-    p->flags |= mask;
+    bro->flags |= mask;
 }
 
-/* Plays sound `id` at the current volume. */
 static inline void play_sound_default(u32 id)
 {
     play_sound(id, -1);
 }
 
-/* Clears flag bits of a part's flag halfword. */
-static inline void bro_clear_flag(struct ChuckolaBro *p, u32 mask)
+static inline void bro_clear_flag(struct ChuckolaBro *bro, u32 mask)
 {
-    p->flags &= ~mask;
+    bro->flags &= ~mask;
 }
 
-/* One frame of the player-steered part pair: unless input is locked (unk50), the d-pad gives this
-   frame's step (gChuckolaDirectionSteps), A/B turn the pair (by 2, or by 4 on their own while a part's
-   counter runs), and a new R or L press fires a projectile from the first or second part when it
-   is active. Then the angle's sine/cosine go to both parts, the pair is moved and clamped to the
-   region, the parts' scripts run and chuckola_pair_place lays them out (moved: anything changed). */
-void chuckola_pair_step(struct ChuckolaPair *obj, void *region, struct MiniObjList *list)
+/* Fires the barrier of a brother: the rock flies away from the middle of the pair. */
+static inline void fire_rock(struct ChuckolaRock *rock, struct ChuckolaBro *bro)
+{
+    s32 distance;
+
+    bro_clear_flag(bro, CHUCKOLA_BRO_BARRIER);
+    play_sound_default(SE_CHUCKOLA_FIRE);
+    rock->time = ROCK_LIFETIME;
+    sprite_set_anim(rock->base.sprite, CHUCKOLA_ANIM_ROCK_FIRED, 0, NULL, 0);
+    distance = bro->distance;
+    rock->velocity.x = -distance * (bro->cosine >> 3);
+    rock->velocity.z = distance * (bro->sine >> 3);
+    rock->state = ROCK_FIRED;
+}
+
+static inline void pair_reset(struct ChuckolaPair *pair)
+{
+    pair->turnSpeed = CHUCKOROKS_TURN_SPEED;
+    pair->catchable = 0;
+    bro_clear_flag(pair->bros[0], CHUCKOLA_BRO_HIT | CHUCKOLA_BRO_BARRIER);
+    bro_clear_flag(pair->bros[1], CHUCKOLA_BRO_HIT | CHUCKOLA_BRO_BARRIER);
+}
+
+static inline void trail_step(struct MiniObj *trail, struct MiniObjList *list)
+{
+    if (trail->sprite->flags.bits.hold)
+    {
+        mini_obj_list_unlink(list, trail);
+        if (trail != NULL)
+            MINI_OBJ_DELETE(trail);
+    }
+}
+
+static inline void time_reset(struct TimeBar *bar)
+{
+    bar->elapsed = 0;
+    bar->boostFrames = 0;
+}
+
+static inline void time_boost(struct TimeBar *bar, s32 frames)
+{
+    bar->boostFrames += frames;
+}
+
+static inline u32 time_is_over(struct TimeBar *bar)
+{
+    if (bar->elapsed >= bar->limit)
+        return 1;
+    else
+        return 0;
+}
+
+static inline void time_bar_delete(struct TimeBar *bar)
+{
+    if (bar->label != NULL)
+        MINI_OBJ_DELETE(bar->label);
+    if (bar->icon != NULL)
+        MINI_OBJ_DELETE(bar->icon);
+    heap_delete(bar);
+}
+
+/* One frame of the pair: the d-pad moves it, A and B turn it (a hit of one brother turns it too), R and L fire the
+   barriers. */
+void chuckola_pair_step(struct ChuckolaPair *pair, void *region, struct MiniObjList *list)
 {
     s32 i;
     struct KeyRecord *keys = &gSys.keys[0];
     u32 moved;
-    s32 stepY;
+    s32 stepZ;
     u32 turn;
     s32 stepX;
     u32 dpad;
-    struct ChuckolaRock *proj;
-    struct ChuckolaBro *partA;
-    struct ChuckolaBro *partB;
-    s32 sinValue;
-    s32 cosValue;
+    struct ChuckolaRock *rock;
 
     moved = 0;
     turn = 0;
-    stepY = 0;
+    stepZ = 0;
     stepX = 0;
-    if (obj->mode == PAIR_PLAY)
+    if (pair->mode == PAIR_PLAY)
     {
-        if ((keys->held & (DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN)) != 0)
+        if (keys->held & DPAD_ANY)
         {
             dpad = (keys->held >> 4) & 0xF;
-            stepX = gChuckolaDirectionSteps[dpad << 1];
-            stepY = (gChuckolaDirectionSteps + 1)[dpad << 1];
+            stepX = gChuckolaDirectionSteps[dpad][0];
+            stepZ = gChuckolaDirectionSteps[dpad][1];
         }
-        if (obj->bros[0]->hitTime + obj->bros[1]->hitTime > 0)
+        if (pair->bros[0]->hitTime + pair->bros[1]->hitTime > 0)
         {
-            if (obj->bros[0]->hitTime != 0)
-            {
+            if (pair->bros[0]->hitTime != 0)
                 turn = 4;
-            }
-            if (obj->bros[1]->hitTime != 0)
-            {
+            if (pair->bros[1]->hitTime != 0)
                 turn -= 4;
-            }
         }
         else
         {
-            if ((keys->held & B_BUTTON) != 0)
-            {
+            if (keys->held & B_BUTTON)
                 turn = 2;
-            }
-            if ((keys->held & A_BUTTON) != 0)
-            {
+            if (keys->held & A_BUTTON)
                 turn -= 2;
-            }
         }
-        if (stepX != 0 || stepY != 0 || turn != 0)
-        {
+        if (stepX != 0 || stepZ != 0 || turn != 0)
             moved = 1;
-        }
-        if ((keys->pressed & R_BUTTON) && bro_has_flag(obj->bros[0], CHUCKOLA_BRO_BARRIER))
+        if ((keys->pressed & R_BUTTON) && bro_has_flag(pair->bros[0], CHUCKOLA_BRO_BARRIER))
         {
-            proj = chuckola_rock_init(heap_new(sizeof(struct ChuckolaRock), 0, gHeapTagChuckolaRock, 0),
-                                      &obj->bros[0]->base.pos, &obj->pos, ROCK_THROWN);
-            mini_obj_list_append(list, &proj->base);
-            chuckola_rock_fire(proj, obj->bros[0]);
+            rock = chuckola_rock_init(heap_new(sizeof(struct ChuckolaRock), 0, gHeapTagChuckolaRock, 0),
+                                      &pair->bros[0]->base.pos, &pair->pos, ROCK_THROWN);
+            mini_obj_list_append(list, &rock->base);
+            chuckola_rock_fire(rock, pair->bros[0]);
         }
-        else if ((keys->pressed & L_BUTTON) && bro_has_flag(obj->bros[1], CHUCKOLA_BRO_BARRIER))
+        else if ((keys->pressed & L_BUTTON) && bro_has_flag(pair->bros[1], CHUCKOLA_BRO_BARRIER))
         {
-            proj = chuckola_rock_init(heap_new(sizeof(struct ChuckolaRock), 0, gHeapTagChuckolaRock, 0),
-                                      &obj->bros[1]->base.pos, &obj->pos, ROCK_THROWN);
-            mini_obj_list_append(list, &proj->base);
-            chuckola_rock_fire(proj, obj->bros[1]);
+            rock = chuckola_rock_init(heap_new(sizeof(struct ChuckolaRock), 0, gHeapTagChuckolaRock, 0),
+                                      &pair->bros[1]->base.pos, &pair->pos, ROCK_THROWN);
+            mini_obj_list_append(list, &rock->base);
+            chuckola_rock_fire(rock, pair->bros[1]);
         }
     }
-    obj->angle = (obj->angle + turn) & 0xFF;
-    partA = obj->bros[0];
-    partB = obj->bros[1];
-    sinValue = gSineTable[obj->angle & 0xFF] / 0x40;
-    obj->sine = sinValue;
-    partB->sine = sinValue;
-    partA->sine = sinValue;
-    cosValue = gCosineTable[obj->angle & 0xFF] / 0x40;
-    obj->cosine = cosValue;
-    partB->cosine = cosValue;
-    partA->cosine = cosValue;
-    obj->step.x = stepX;
-    obj->step.z = stepY;
-    chuckola_field_keep_inside(region, &obj->pos, &obj->step);
+    pair->angle = (pair->angle + turn) & 0xFF;
+    pair->bros[0]->sine = pair->bros[1]->sine = pair->sine = SINE(pair->angle);
+    pair->bros[0]->cosine = pair->bros[1]->cosine = pair->cosine = COSINE(pair->angle);
+    pair->step.x = stepX;
+    pair->step.z = stepZ;
+    chuckola_field_keep_inside(region, &pair->pos, &pair->step);
     for (i = 0; i < 2; i++)
     {
-        mini_obj_keep_frame(&obj->bros[i]->base);
-        mini_obj_run_script(&obj->bros[i]->base);
+        mini_obj_keep_frame(&pair->bros[i]->base);
+        mini_obj_run_script(&pair->bros[i]->base);
     }
-    chuckola_pair_place(obj, moved);
+    chuckola_pair_place(pair, moved);
 }
 
-/* Sets up a shot (class Ebb8) at src aimed at dst, with 120 frames to live. A player shot
- * (fromPlayer != 0) uses sprite 7, flies at 9/8 of a unit per frame and starts one step ahead
- * of src; an enemy shot uses sprite 9 and flies at 13/16 of a unit. Returns obj. */
-struct ChuckolaRock *chuckola_rock_init(struct ChuckolaRock *obj, struct Vec3 *src, struct Vec3 *dst,
+/* Sets up a rock or a Barrier Mushroom that flies from src towards dst. */
+struct ChuckolaRock *chuckola_rock_init(struct ChuckolaRock *rock, struct Vec3 *src, struct Vec3 *dst,
                                         u32 kind)
 {
     u32 angle;
     s32 sinValue;
     s32 cosValue;
 
-    mini_obj_init(&obj->base, CHUCKOLA_OBJ_ROCK);
-    obj->base.vtable = gClassChuckolaRock;
+    mini_obj_init(&rock->base, CHUCKOLA_OBJ_ROCK);
+    rock->base.vtable = gClassChuckolaRock;
     angle = arc_tan2((dst->x - src->x) >> 8, (dst->z - src->z) >> 8) >> 8;
-    obj->angle = angle;
-    sinValue = gSineTable[angle] / 0x40;
-    cosValue = gCosineTable[angle] / 0x40;
-    obj->velocity.y = 0;
-    obj->time = ROCK_LIFETIME;
+    rock->angle = angle;
+    sinValue = gSineTable[angle] / 64;
+    cosValue = gCosineTable[angle] / 64;
+    rock->velocity.y = 0;
+    rock->time = ROCK_LIFETIME;
     if (kind != ROCK_BARRIER_MUSHROOM)
     {
-        mini_obj_create_sprite(&obj->base, 4, 0x5006, 0, 7, 2);
-        obj->state = ROCK_THROWN;
-        obj->velocity.x = (cosValue * 9) >> 3;
-        obj->velocity.z = (sinValue * 9) >> 3;
-        mini_obj_set_pos(&obj->base, src->x + obj->velocity.x, 0, src->z + obj->velocity.z);
+        mini_obj_create_sprite(&rock->base, 4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOLA_ANIM_ROCK, 2);
+        rock->state = ROCK_THROWN;
+        rock->velocity.x = (cosValue * 9) >> 3;
+        rock->velocity.z = (sinValue * 9) >> 3;
+        mini_obj_set_pos(&rock->base, src->x + rock->velocity.x, 0, src->z + rock->velocity.z);
     }
     else
     {
-        mini_obj_create_sprite(&obj->base, 4, 0x5006, 0, 9, 2);
-        obj->state = ROCK_BARRIER_MUSHROOM;
-        obj->velocity.x = (cosValue * 0xD0) >> 8;
-        obj->velocity.z = (sinValue * 0xD0) >> 8;
+        mini_obj_create_sprite(&rock->base, 4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOLA_ANIM_MUSHROOM, 2);
+        rock->state = ROCK_BARRIER_MUSHROOM;
+        rock->velocity.x = (cosValue * 208) >> 8;
+        rock->velocity.z = (sinValue * 208) >> 8;
     }
-    return obj;
+    return rock;
 }
 
-/* One frame of a shot: moves it, then by state. Enemy shots (ROCK_BARRIER_MUSHROOM) check the pair's two parts;
-   player shots (ROCK_THROWN) bounce off the pair's line and turn into ROCK_BOUNCED, which hits orbiters
-   (ROCK_FIRED uses a wider hit radius). The shot then fades (ROCK_VANISH, ROCK_FADE) or stops on a
-   hit (ROCK_HIT, ROCK_HIT_FADE), and is unlinked from the orbiter list when it is done. */
-void chuckola_rock_step(struct ChuckolaRock *shot, struct ChuckolaPair *pair, struct MiniObjList *objs)
+/* A rock that comes near a Chuckorok on its orbit hits it: within `small` px of a hurt one, `big` px of another. */
+#define HIT_CHUCKOROKS(small, big)                                      \
+    for (chuckorok = (struct Chuckorok *)objs->head; chuckorok != NULL; \
+         chuckorok = (struct Chuckorok *)chuckorok->base.next)          \
+    {                                                                   \
+        if (chuckorok->base.kind == CHUCKOLA_OBJ_CHUCKOROK)             \
+        {                                                               \
+            dx = (rock->base.pos.x - chuckorok->base.pos.x) >> 8;       \
+            dy = (rock->base.pos.z - chuckorok->base.pos.z) >> 8;       \
+            distSq = dx * dx + dy * dy;                                 \
+            if (IS_HURT(chuckorok))                                     \
+            {                                                           \
+                if (distSq < (small) * (small))                         \
+                {                                                       \
+                    HIT_CHUCKOROK(rock, chuckorok);                     \
+                    break;                                              \
+                }                                                       \
+            }                                                           \
+            else if (distSq < (big) * (big))                            \
+            {                                                           \
+                HIT_CHUCKOROK(rock, chuckorok);                         \
+                break;                                                  \
+            }                                                           \
+        }                                                               \
+    }
+
+#define HIT_CHUCKOROK(rock, chuckorok)                    \
+    (chuckorok)->base.kind = CHUCKOLA_OBJ_CHUCKOROK_AWAY; \
+    (chuckorok)->state = CHUCKOROK_HIT;                   \
+    (rock)->time = ROCK_LIFETIME;                         \
+    (rock)->state = ROCK_HIT
+
+/* One frame of a rock: it flies on and hits whatever its state says, then fades away. */
+void chuckola_rock_step(struct ChuckolaRock *rock, struct ChuckolaPair *pair, struct MiniObjList *objs)
 {
-    struct Chuckorok *orbiter;
+    struct Chuckorok *chuckorok;
     s32 dx;
     s32 dy;
     s32 distSq;
@@ -3123,26 +3322,26 @@ void chuckola_rock_step(struct ChuckolaRock *shot, struct ChuckolaPair *pair, st
     s32 dist;
     s32 insideSegment;
 
-    triple_add(&shot->base.pos, &shot->velocity);
-    switch (shot->state)
+    triple_add(&rock->base.pos, &rock->velocity);
+    switch (rock->state)
     {
     case ROCK_BARRIER_MUSHROOM:
-        if (!chuckola_rock_try_catch(shot, pair->bros[0]))
-            chuckola_rock_try_catch(shot, pair->bros[1]);
-        if (--shot->time <= 0)
-            shot->state = ROCK_VANISH;
+        if (!chuckola_rock_try_catch(rock, pair->bros[0]))
+            chuckola_rock_try_catch(rock, pair->bros[1]);
+        if (--rock->time <= 0)
+            rock->state = ROCK_VANISH;
         break;
     case ROCK_THROWN:
         dx = (pair->lineEnd.x - pair->lineStart.x) >> 8;
         dy = (pair->lineEnd.z - pair->lineStart.z) >> 8;
         distSq = dx * dx + dy * dy;
-        relX = (shot->base.pos.x - pair->lineStart.x) >> 8;
-        relY = (shot->base.pos.z - pair->lineStart.z) >> 8;
+        relX = (rock->base.pos.x - pair->lineStart.x) >> 8;
+        relY = (rock->base.pos.z - pair->lineStart.z) >> 8;
         proj = relX * dx + relY * dy;
         if (distSq < proj)
         {
-            relX = (pair->lineEnd.x - shot->base.pos.x) >> 8;
-            relY = (pair->lineEnd.z - shot->base.pos.z) >> 8;
+            relX = (pair->lineEnd.x - rock->base.pos.x) >> 8;
+            relY = (pair->lineEnd.z - rock->base.pos.z) >> 8;
             proj = relX * dx + relY * dy;
         }
         if (proj < 0)
@@ -3157,172 +3356,100 @@ void chuckola_rock_step(struct ChuckolaRock *shot, struct ChuckolaPair *pair, st
         }
         if (dist <= 3)
         {
-            play_sound(0x36, -1);
-            shot->time = ROCK_LIFETIME;
-            sprite_set_anim(shot->base.sprite, 8, 0, NULL, 0);
-            sprite_set_anim(pair->line->sprite, 0, 0, NULL, 0);
+            play_sound(SE_CHUCKOLA_BOUNCE, -1);
+            rock->time = ROCK_LIFETIME;
+            sprite_set_anim(rock->base.sprite, CHUCKOLA_ANIM_ROCK_BOUNCED, 0, NULL, 0);
+            sprite_set_anim(pair->line->sprite, CHUCKOLA_ANIM_LINE, 0, NULL, 0);
             pair->line->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             dx = pair->lineEnd.x - pair->lineStart.x;
             dy = pair->lineEnd.z - pair->lineStart.z;
-            proj = DIV((shot->velocity.x * dx + shot->velocity.z * dy) << 4, (dx * dx + dy * dy) >> 8);
-            dx = (((dx * proj) >> 12) - shot->velocity.x) << 1;
-            dy = (((dy * proj) >> 12) - shot->velocity.z) << 1;
+            proj = DIV((rock->velocity.x * dx + rock->velocity.z * dy) << 4, (dx * dx + dy * dy) >> 8);
+            dx = (((dx * proj) >> 12) - rock->velocity.x) << 1;
+            dy = (((dy * proj) >> 12) - rock->velocity.z) << 1;
             if (insideSegment)
             {
-                shot->velocity.x += dx;
-                shot->velocity.z += dy;
+                rock->velocity.x += dx;
+                rock->velocity.z += dy;
             }
             else
             {
-                shot->velocity.x = -shot->velocity.x;
-                shot->velocity.z = -shot->velocity.z;
+                rock->velocity.x = -rock->velocity.x;
+                rock->velocity.z = -rock->velocity.z;
             }
-            shot->velocity.x += pair->step.x >> 1;
-            shot->velocity.z += pair->step.z >> 1;
-            shot->state = ROCK_BOUNCED;
+            rock->velocity.x += pair->step.x >> 1;
+            rock->velocity.z += pair->step.z >> 1;
+            rock->state = ROCK_BOUNCED;
         }
         else if (dist <= 6)
         {
-            if (!chuckola_rock_touches(shot, pair->bros[0]))
-                chuckola_rock_touches(shot, pair->bros[1]);
+            if (!chuckola_rock_touches(rock, pair->bros[0]))
+                chuckola_rock_touches(rock, pair->bros[1]);
         }
-        if (--shot->time <= 0)
-            shot->state = ROCK_VANISH;
+        if (--rock->time <= 0)
+            rock->state = ROCK_VANISH;
         break;
     case ROCK_BOUNCED:
-        for (orbiter = (struct Chuckorok *)objs->head; orbiter != NULL;
-             orbiter = (struct Chuckorok *)orbiter->base.next)
-        {
-            if (orbiter->base.kind == CHUCKOLA_OBJ_CHUCKOROK)
-            {
-                dx = (shot->base.pos.x - orbiter->base.pos.x) >> 8;
-                dy = (shot->base.pos.z - orbiter->base.pos.z) >> 8;
-                distSq = dx * dx + dy * dy;
-                if (orbiter->hits > 1)
-                {
-                    if (distSq < 10 * 10)
-                    {
-                        orbiter->base.kind = CHUCKOLA_OBJ_CHUCKOROK_AWAY;
-                        orbiter->state = CHUCKOROK_HIT;
-                        shot->time = ROCK_LIFETIME;
-                        shot->state = ROCK_HIT;
-                        break;
-                    }
-                }
-                else if (distSq < 18 * 18)
-                {
-                    orbiter->base.kind = CHUCKOLA_OBJ_CHUCKOROK_AWAY;
-                    orbiter->state = CHUCKOROK_HIT;
-                    shot->time = ROCK_LIFETIME;
-                    shot->state = ROCK_HIT;
-                    break;
-                }
-            }
-        }
-        if (--shot->time <= 0)
-            shot->state = ROCK_VANISH;
+        HIT_CHUCKOROKS(10, 18);
+        if (--rock->time <= 0)
+            rock->state = ROCK_VANISH;
         break;
     case ROCK_FIRED:
-        for (orbiter = (struct Chuckorok *)objs->head; orbiter != NULL;
-             orbiter = (struct Chuckorok *)orbiter->base.next)
-        {
-            if (orbiter->base.kind == CHUCKOLA_OBJ_CHUCKOROK)
-            {
-                dx = (shot->base.pos.x - orbiter->base.pos.x) >> 8;
-                dy = (shot->base.pos.z - orbiter->base.pos.z) >> 8;
-                distSq = dx * dx + dy * dy;
-                if (orbiter->hits > 1)
-                {
-                    if (distSq < 12 * 12)
-                    {
-                        orbiter->base.kind = CHUCKOLA_OBJ_CHUCKOROK_AWAY;
-                        orbiter->state = CHUCKOROK_HIT;
-                        shot->time = ROCK_LIFETIME;
-                        shot->state = ROCK_HIT;
-                        break;
-                    }
-                }
-                else if (distSq < 24 * 24)
-                {
-                    orbiter->base.kind = CHUCKOLA_OBJ_CHUCKOROK_AWAY;
-                    orbiter->state = CHUCKOROK_HIT;
-                    shot->time = ROCK_LIFETIME;
-                    shot->state = ROCK_HIT;
-                    break;
-                }
-            }
-        }
-        if (--shot->time <= 0)
-            shot->state = ROCK_VANISH;
+        HIT_CHUCKOROKS(12, 24);
+        if (--rock->time <= 0)
+            rock->state = ROCK_VANISH;
         break;
     case ROCK_VANISH:
-        shot->time = 0;
-        shot->state = ROCK_FADE;
+        rock->time = 0;
+        rock->state = ROCK_FADE;
     case ROCK_FADE:
-        if (++shot->time > 9)
+        if (++rock->time > 9)
         {
-            mini_obj_list_unlink(objs, &shot->base);
-            if (shot != NULL)
-                MINI_OBJ_DELETE(&shot->base);
+            DELETE_OBJ(objs, rock);
             return;
         }
-        shot->base.sprite->scaleX = shot->base.sprite->scaleY = smoothstep_lerp(0x100, 0x10, 10, shot->time);
+        rock->base.sprite->scaleX = rock->base.sprite->scaleY = smoothstep_lerp(0x100, 0x10, 10, rock->time);
         break;
     case ROCK_HIT:
-        shot->velocity.z = 0;
-        shot->velocity.x = 0;
-        shot->time = 0;
-        shot->state = ROCK_HIT_FADE;
+        rock->velocity.z = 0;
+        rock->velocity.x = 0;
+        rock->time = 0;
+        rock->state = ROCK_HIT_FADE;
     case ROCK_HIT_FADE:
-        if (++shot->time > 19)
+        if (++rock->time > 19)
         {
-            mini_obj_list_unlink(objs, &shot->base);
-            if (shot != NULL)
-                MINI_OBJ_DELETE(&shot->base);
+            DELETE_OBJ(objs, rock);
             return;
         }
-        shot->base.sprite->scaleX = shot->base.sprite->scaleY = smoothstep_lerp(0x200, 0x10, 20, shot->time);
+        rock->base.sprite->scaleX = rock->base.sprite->scaleY = smoothstep_lerp(0x200, 0x10, 20, rock->time);
         break;
     }
 }
 
-/*
- * A shot against a grid part. If the part is not cooling down (ctr6E == 0) and the shot is within range, the
- * contact counts: flag 1 on the part reflects the shot (sound 0x4C, it flies off at the part's angle, state 3);
- * with neither flag 1 nor 2 the part is hit (slot 0x50, cooldown 0x3C, flag 8, state 6). Returns 1 on contact.
- */
-u8 chuckola_rock_touches(struct ChuckolaRock *shot, struct ChuckolaBro *target)
+/* A rock against a brother: within 7 px it hits him, or fires his barrier. Returns whether it touched him. */
+u8 chuckola_rock_touches(struct ChuckolaRock *rock, struct ChuckolaBro *bro)
 {
     s32 dx;
-    s32 dy;
-    s32 distance;
+    s32 dz;
 
-    if (target->hitTime == 0)
+    if (bro->hitTime == 0)
     {
-        dx = shot->base.pos.x - target->base.pos.x;
-        dy = shot->base.pos.z - target->base.pos.z;
-        if ((dx * dx + dy * dy) >> 8 <= 0x30FF)
+        dx = rock->base.pos.x - bro->base.pos.x;
+        dz = rock->base.pos.z - bro->base.pos.z;
+        if (((dx * dx + dz * dz) >> 8) < ((7 * 7) << 8))
         {
-            if (!bro_has_flag(target, CHUCKOLA_BRO_BARRIER))
+            if (!bro_has_flag(bro, CHUCKOLA_BRO_BARRIER))
             {
-                if (!bro_has_flag(target, CHUCKOLA_BRO_NO_HITS))
+                if (!bro_has_flag(bro, CHUCKOLA_BRO_NO_HITS))
                 {
-                    play_sound(0x50, -1);
-                    target->hitTime = 0x3C;
-                    bro_set_flag(target, CHUCKOLA_BRO_HIT);
-                    shot->state = ROCK_HIT;
+                    play_sound(SE_CHUCKOLA_HIT, -1);
+                    bro->hitTime = 60;
+                    bro_set_flag(bro, CHUCKOLA_BRO_HIT);
+                    rock->state = ROCK_HIT;
                 }
             }
             else
             {
-                bro_clear_flag(target, CHUCKOLA_BRO_BARRIER);
-                play_sound_default(0x4C);
-                shot->time = ROCK_LIFETIME;
-                sprite_set_anim(shot->base.sprite, 0xB, 0, NULL, 0);
-                distance = target->distance;
-                shot->velocity.x = -distance * (target->cosine >> 3);
-                shot->velocity.z = distance * (target->sine >> 3);
-                shot->state = ROCK_FIRED;
+                fire_rock(rock, bro);
             }
             return 1;
         }
@@ -3330,306 +3457,257 @@ u8 chuckola_rock_touches(struct ChuckolaRock *shot, struct ChuckolaBro *target)
     return 0;
 }
 
-// Sets up an orbiter (class Eba8) circling (centerX, centerY) on an ellipse with radii radiusX,
-// radiusY at the given angle: it starts at twice the radius and moves onto its orbit over
-// moveTime + 60 frames, at double size, in the CHUCKOROK_APPEAR state.
-struct Chuckorok *chuckorok_init(struct Chuckorok *obj, s32 centerX, s32 centerZ, s32 angle, u32 radiusX,
-                                 u32 radiusZ, s32 moveTime)
+/* Sets up a Chuckorok: it comes in from twice the radius of its orbit, over moveTime + 60 frames. */
+struct Chuckorok *chuckorok_init(struct Chuckorok *chuckorok, s32 centerX, s32 centerZ, s32 angle,
+                                 u32 radiusX, u32 radiusZ, s32 moveTime)
 {
-    u8 one = 1;
     s32 orbitX;
-    s32 orbitY;
+    s32 orbitZ;
     s32 startX;
-    s32 startY;
+    s32 startZ;
     struct Sprite *sprite;
 
-    mini_obj_init(&obj->base, CHUCKOLA_OBJ_CHUCKOROK);
-    obj->base.vtable = gClassChuckorok;
-    mini_obj_create_sprite(&obj->base, 4, 0x5006, 0, 5, 2);
-    obj->base.sprite->flags.bits.hold = 1;
-    sprite = obj->base.sprite;
+    mini_obj_init(&chuckorok->base, CHUCKOLA_OBJ_CHUCKOROK);
+    chuckorok->base.vtable = gClassChuckorok;
+    mini_obj_create_sprite(&chuckorok->base, 4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOROK_ANIM_THROW, 2);
+    chuckorok->base.sprite->flags.bits.hold = 1;
+    sprite = chuckorok->base.sprite;
     sprite->scaleY = 0x200;
     sprite->scaleX = 0x200;
-    obj->stateTimer = 0;
-    obj->hitTimer = 0;
-    obj->angle = angle;
-    obj->baseAngle = angle;
-    obj->radiusX = radiusX;
-    obj->radiusZ = radiusZ;
-    obj->flags = 0;
-    obj->hits = 0;
-    obj->idleTime = rand_scaled(0, 0x80);
-    triple_set(&obj->center, centerX, 0, centerZ);
-    startX = centerX + (((gSineTable[angle & 0xFF] / 0x40) * radiusX) << 1);
-    startY = (((gCosineTable[angle & 0xFF] / 0x40) * radiusZ) << 1) + centerZ;
-    mini_obj_set_pos(&obj->base, startX, 0, startY);
-    orbitX = centerX + (gSineTable[angle & 0xFF] / 0x40) * radiusX;
-    orbitY = (gCosineTable[angle & 0xFF] / 0x40) * radiusZ + centerZ;
-    mini_obj_move_to(&obj->base, orbitX, 0, orbitY, moveTime + 60, one);
-    mini_obj_set_script(&obj->base, gChuckorokWaitScript);
-    obj->state = CHUCKOROK_APPEAR;
-    return obj;
+    chuckorok->stateTimer = 0;
+    chuckorok->hitTimer = 0;
+    chuckorok->angle = angle;
+    chuckorok->baseAngle = angle;
+    chuckorok->radiusX = radiusX;
+    chuckorok->radiusZ = radiusZ;
+    chuckorok->flags = 0;
+    chuckorok->hits = 0;
+    chuckorok->idleTime = rand_scaled(0, 128);
+    triple_set(&chuckorok->center, centerX, 0, centerZ);
+    startX = centerX + (((SINE(angle)) * radiusX) << 1);
+    startZ = (((COSINE(angle)) * radiusZ) << 1) + centerZ;
+    mini_obj_set_pos(&chuckorok->base, startX, 0, startZ);
+    orbitX = centerX + (SINE(angle)) * radiusX;
+    orbitZ = (COSINE(angle)) * radiusZ + centerZ;
+    mini_obj_move_to(&chuckorok->base, orbitX, 0, orbitZ, moveTime + 60, MOVE_EASED);
+    mini_obj_set_script(&chuckorok->base, gChuckorokWaitScript);
+    chuckorok->state = CHUCKOROK_APPEAR;
+    return chuckorok;
 }
 
-// Per-frame update of an orbiter: runs its state machine (appear, orbit, charge and
-// fire at shotTarget, get hit and knocked out, reappear, fade out when the hub ends)
-// and turns its sprite to face the hub. Returns 1 while it is orbiting, 0 otherwise
-// (also when it destroyed itself).
-u8 chuckorok_step(struct Chuckorok *obj, struct ChuckolaPair *pair, u32 turn, struct MiniObjList *list)
+/* One frame of a Chuckorok, which always looks at the pair. Returns whether it is free to throw something. */
+u8 chuckorok_step(struct Chuckorok *chuckorok, struct ChuckolaPair *pair, u32 turn, struct MiniObjList *list)
 {
-    struct ChuckolaRock *proj;
+    struct ChuckolaRock *rock;
     struct Sprite *sprite;
     struct MiniObj *trail;
     u32 pairMode;
     s32 scale;
-    u8 zeroFlag = 0;
-    u8 oneFlag = 1;
 
-    obj->angle = (turn + obj->baseAngle) & 0xFF;
-    mini_obj_keep_frame(&obj->base);
-    mini_obj_run_script(&obj->base);
-    switch (obj->state)
+    chuckorok->angle = (turn + chuckorok->baseAngle) & 0xFF;
+    mini_obj_keep_frame(&chuckorok->base);
+    mini_obj_run_script(&chuckorok->base);
+    switch (chuckorok->state)
     {
     case CHUCKOROK_APPEAR:
-        if (mini_obj_is_done(&obj->base))
+        if (mini_obj_is_done(&chuckorok->base))
         {
-            play_sound(0x120, -1);
-            obj->base.kind = CHUCKOLA_OBJ_CHUCKOROK;
-            obj->state = CHUCKOROK_ORBIT;
-            sprite = obj->base.sprite;
+            play_sound(SE_CHUCKOROK_IN_PLACE, -1);
+            chuckorok->base.kind = CHUCKOLA_OBJ_CHUCKOROK;
+            chuckorok->state = CHUCKOROK_ORBIT;
+            sprite = chuckorok->base.sprite;
             sprite->scaleY = 0x100;
             sprite->scaleX = 0x100;
         }
         else
         {
-            scale = smoothstep_lerp(0x200, 0x100, 60, obj->stateTimer);
-            sprite = obj->base.sprite;
+            scale = smoothstep_lerp(0x200, 0x100, 60, chuckorok->stateTimer);
+            sprite = chuckorok->base.sprite;
             sprite->scaleY = scale;
             sprite->scaleX = scale;
-            obj->stateTimer++;
+            chuckorok->stateTimer++;
         }
         break;
     case CHUCKOROK_ORBIT:
         pairMode = pair->mode;
         if (pairMode == PAIR_ENDING)
         {
-            obj->state = CHUCKOROK_FADE_OUT;
-            obj->base.kind = CHUCKOLA_OBJ_CHUCKOROK_AWAY;
+            chuckorok->state = CHUCKOROK_FADE_OUT;
+            chuckorok->base.kind = CHUCKOLA_OBJ_CHUCKOROK_AWAY;
         }
-        else if (pairMode != PAIR_ENEMIES_STOP)
+        else if (pairMode != PAIR_CHUCKOROKS_STOP)
         {
-            obj->idleTime++;
-            chuckorok_orbit(obj);
+            chuckorok->idleTime++;
+            chuckorok_orbit(chuckorok);
         }
         break;
     case CHUCKOROK_CHARGE:
         pairMode = pair->mode;
         if (pairMode == PAIR_ENDING)
         {
-            mini_obj_list_unlink(list, &obj->base);
-            if (obj != NULL)
-                MINI_OBJ_DELETE(&obj->base);
+            DELETE_OBJ(list, chuckorok);
             return 0;
         }
-        if (pairMode != PAIR_ENEMIES_STOP)
-            chuckorok_orbit(obj);
-        if (++obj->stateTimer > 29)
+        if (pairMode != PAIR_CHUCKOROKS_STOP)
+            chuckorok_orbit(chuckorok);
+        if (++chuckorok->stateTimer >= 30)
         {
-            proj = chuckola_rock_init(heap_new(sizeof(struct ChuckolaRock), 0, gHeapTagChuckolaRock, 0),
-                                      &obj->base.pos, obj->shotTarget, obj->shotKind);
-            mini_obj_list_append(list, &proj->base);
-            if (obj->hits > 1)
+            rock = chuckola_rock_init(heap_new(sizeof(struct ChuckolaRock), 0, gHeapTagChuckolaRock, 0),
+                                      &chuckorok->base.pos, chuckorok->target, chuckorok->rockKind);
+            mini_obj_list_append(list, &rock->base);
+            if (IS_HURT(chuckorok))
             {
-                mini_obj_set_pos(&proj->base, obj->base.pos.x + (proj->velocity.x << 3), 0,
-                                 obj->base.pos.z + (proj->velocity.z << 3));
-                sprite_set_anim(obj->base.sprite, 0x11, 0, NULL, 0);
+                mini_obj_set_pos(&rock->base, chuckorok->base.pos.x + (rock->velocity.x << 3), 0,
+                                 chuckorok->base.pos.z + (rock->velocity.z << 3));
+                sprite_set_anim(chuckorok->base.sprite, CHUCKOROK_ANIM_HURT_THROW, 0, NULL, 0);
             }
             else
             {
-                mini_obj_set_pos(&proj->base, obj->base.pos.x + (proj->velocity.x << 4), 0,
-                                 obj->base.pos.z + (proj->velocity.z << 4));
-                sprite_set_anim(obj->base.sprite, 5, 0, NULL, 0);
+                mini_obj_set_pos(&rock->base, chuckorok->base.pos.x + (rock->velocity.x << 4), 0,
+                                 chuckorok->base.pos.z + (rock->velocity.z << 4));
+                sprite_set_anim(chuckorok->base.sprite, CHUCKOROK_ANIM_THROW, 0, NULL, 0);
             }
-            obj->base.sprite->flags.bits.mode = ANIM_HOLD_LAST;
-            obj->state = CHUCKOROK_THROWN;
+            chuckorok->base.sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            chuckorok->state = CHUCKOROK_THROWN;
         }
         break;
     case CHUCKOROK_THROWN:
         pairMode = pair->mode;
         if (pairMode == PAIR_ENDING)
         {
-            mini_obj_list_unlink(list, &obj->base);
-            if (obj != NULL)
-                MINI_OBJ_DELETE(&obj->base);
+            DELETE_OBJ(list, chuckorok);
             return 0;
         }
-        if (pairMode != PAIR_ENEMIES_STOP)
-            chuckorok_orbit(obj);
-        if (obj->base.sprite->flags.byte & 0x10)
+        if (pairMode != PAIR_CHUCKOROKS_STOP)
+            chuckorok_orbit(chuckorok);
+        if (chuckorok->base.sprite->flags.bits.hold)
         {
-            obj->idleTime = rand_scaled(0, 0x80);
-            if (obj->hits > 1)
-                sprite_set_anim(obj->base.sprite, 0x11, 0, NULL, 0);
-            else
-                sprite_set_anim(obj->base.sprite, 5, 0, NULL, 0);
-            obj->base.sprite->flags.bits.hold = 1;
-            obj->state = CHUCKOROK_ORBIT;
+            chuckorok->idleTime = rand_scaled(0, 128);
+            SHOW_CHUCKOROK(chuckorok, CHUCKOROK_ANIM_THROW, CHUCKOROK_ANIM_HURT_THROW);
+            chuckorok->base.sprite->flags.bits.hold = 1;
+            chuckorok->state = CHUCKOROK_ORBIT;
         }
         break;
     case CHUCKOROK_HIT:
-        play_sound(0x40, -1);
+        play_sound(SE_CHUCKOROK_HIT, -1);
         pair->turnSpeed = -pair->turnSpeed;
         pair->score++;
         pair->catchable++;
-        if (obj->hits > 1)
-            sprite_set_anim(obj->base.sprite, 0x12, 0, NULL, 0);
-        else
-            sprite_set_anim(obj->base.sprite, 6, 0, NULL, 0);
-        // Fly out to twice the orbit's radius over 60 frames.
-        mini_obj_move_to(
-            &obj->base, obj->center.x + (((gSineTable[obj->angle & 0xFF] / 0x40) * obj->radiusX) << 1), 0,
-            obj->center.z + (((gCosineTable[obj->angle & 0xFF] / 0x40) * obj->radiusZ) << 1), 60, zeroFlag);
-        obj->state = CHUCKOROK_KNOCKED;
-        obj->hits++;
+        SHOW_CHUCKOROK(chuckorok, CHUCKOROK_ANIM_HIT, CHUCKOROK_ANIM_HURT_HIT);
+        mini_obj_move_to(&chuckorok->base, ORBIT_X(chuckorok, 2), 0, ORBIT_Z(chuckorok, 2), 60, MOVE_STEADY);
+        chuckorok->state = CHUCKOROK_KNOCKED;
+        chuckorok->hits++;
         /* fall through */
     case CHUCKOROK_KNOCKED:
-        if (++obj->hitTimer > 59)
+        if (++chuckorok->hitTimer >= 60)
         {
-            obj->stateTimer = 0;
-            mini_obj_hide(&obj->base);
-            obj->state = CHUCKOROK_GONE;
+            chuckorok->stateTimer = 0;
+            mini_obj_hide(&chuckorok->base);
+            chuckorok->state = CHUCKOROK_GONE;
         }
-        else if ((obj->hitTimer & 7) == 1)
+        else if ((chuckorok->hitTimer & 7) == 1)
         {
             trail = heap_new(sizeof(struct MiniObj), 1, gHeapTagChuckolaTrail, 0);
-            mini_obj_list_append(list, chuckola_trail_init(trail, &obj->base.pos,
-                                                           (gSineTable[obj->angle & 0xFF] / 0x40) << 3,
-                                                           (gCosineTable[obj->angle & 0xFF] / 0x40) << 3));
+            mini_obj_list_append(list,
+                                 chuckola_trail_init(trail, &chuckorok->base.pos, SINE(chuckorok->angle) << 3,
+                                                     COSINE(chuckorok->angle) << 3));
         }
         break;
     case CHUCKOROK_FADE_OUT:
-        if (++obj->hitTimer > 59)
+        if (++chuckorok->hitTimer >= 60)
         {
-            mini_obj_list_unlink(list, &obj->base);
-            if (obj != NULL)
-                MINI_OBJ_DELETE(&obj->base);
+            DELETE_OBJ(list, chuckorok);
             return 0;
         }
-        scale = smoothstep_lerp(0x100, 0x10, 60, obj->hitTimer);
-        sprite = obj->base.sprite;
+        scale = smoothstep_lerp(0x100, 0x10, 60, chuckorok->hitTimer);
+        sprite = chuckorok->base.sprite;
         sprite->scaleY = scale;
         sprite->scaleX = scale;
         break;
     case CHUCKOROK_GONE:
         if (pair->mode == PAIR_ENDING)
         {
-            mini_obj_list_unlink(list, &obj->base);
-            if (obj != NULL)
-                MINI_OBJ_DELETE(&obj->base);
+            DELETE_OBJ(list, chuckorok);
             return 0;
         }
-        if (++obj->stateTimer > 119)
+        if (++chuckorok->stateTimer >= 120)
         {
-            obj->hitTimer = 0;
-            obj->stateTimer = 0;
-            obj->state = CHUCKOROK_REAPPEAR;
+            chuckorok->hitTimer = 0;
+            chuckorok->stateTimer = 0;
+            chuckorok->state = CHUCKOROK_REAPPEAR;
         }
         break;
     case CHUCKOROK_REAPPEAR:
         if (pair->mode == PAIR_ENDING)
         {
-            mini_obj_list_unlink(list, &obj->base);
-            if (obj != NULL)
-                MINI_OBJ_DELETE(&obj->base);
+            DELETE_OBJ(list, chuckorok);
             return 0;
         }
-        obj->idleTime = rand_scaled(0, 0x80);
-        mini_obj_show(&obj->base);
-        if (obj->hits > 1)
-            sprite_set_anim(obj->base.sprite, 0x11, 0, NULL, 0);
-        else
-            sprite_set_anim(obj->base.sprite, 5, 0, NULL, 0);
-        obj->base.sprite->flags.bits.hold = 1;
-        // Start at twice the orbit's radius and move back onto it over 60 frames.
-        mini_obj_set_pos(&obj->base,
-                         obj->center.x + (((gSineTable[obj->angle & 0xFF] / 0x40) * obj->radiusX) << 1), 0,
-                         obj->center.z + (((gCosineTable[obj->angle & 0xFF] / 0x40) * obj->radiusZ) << 1));
-        mini_obj_move_to(&obj->base, obj->center.x + (gSineTable[obj->angle & 0xFF] / 0x40) * obj->radiusX, 0,
-                         obj->center.z + (gCosineTable[obj->angle & 0xFF] / 0x40) * obj->radiusZ, 60,
-                         oneFlag);
-        obj->state = CHUCKOROK_APPEAR;
+        chuckorok->idleTime = rand_scaled(0, 128);
+        mini_obj_show(&chuckorok->base);
+        SHOW_CHUCKOROK(chuckorok, CHUCKOROK_ANIM_THROW, CHUCKOROK_ANIM_HURT_THROW);
+        chuckorok->base.sprite->flags.bits.hold = 1;
+        mini_obj_set_pos(&chuckorok->base, ORBIT_X(chuckorok, 2), 0, ORBIT_Z(chuckorok, 2));
+        mini_obj_move_to(&chuckorok->base, ORBIT_X(chuckorok, 1), 0, ORBIT_Z(chuckorok, 1), 60, MOVE_EASED);
+        chuckorok->state = CHUCKOROK_APPEAR;
         break;
     }
-    obj->base.sprite->rotation =
-        arc_tan2(((pair->pos.z - obj->base.pos.z) << 8) >> 16, ((pair->pos.x - obj->base.pos.x) << 8) >> 16);
-    if (obj->state == CHUCKOROK_ORBIT)
+    chuckorok->base.sprite->rotation = arc_tan2(((pair->pos.z - chuckorok->base.pos.z) << 8) >> 16,
+                                                ((pair->pos.x - chuckorok->base.pos.x) << 8) >> 16);
+    if (chuckorok->state == CHUCKOROK_ORBIT)
         return 1;
     return 0;
 }
 
-/* Creates the time bar: its icon (animation 0xE) at y 0xA0 and the current language's label at
-   x 0xE0, y 0xA0 (positions in 8.8 fixed point), with 0x1C20 frames to fill, and places them. */
 struct TimeBar *time_bar_init(struct TimeBar *bar)
 {
     bar->icon = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagChuckolaRock, 0), 0);
-    mini_obj_create_sprite(bar->icon, 4, 0x5006, 0, 0xE, 2);
-    bar->icon->pos.y = 0xA0 << 8;
+    mini_obj_create_sprite(bar->icon, 4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOLA_ANIM_HOST_WALK, 2);
+    bar->icon->pos.y = 160 << 8;
     bar->label = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagTimeBarGoal, 0), 0);
-    mini_obj_create_sprite(bar->label, 4, 0x5006, 0, gCounterSpriteRecordByLang[gSys.lang], 2);
-    bar->label->pos.x = 0xE0 << 8;
-    bar->label->pos.y = 0xA0 << 8;
+    mini_obj_create_sprite(bar->label, 4, SPRITE_CHUCKOLA_BOUNCE, 0, gCounterSpriteRecordByLang[gSys.lang],
+                           2);
+    bar->label->pos.x = TIME_BAR_END;
+    bar->label->pos.y = 160 << 8;
     bar->boostFrames = 0;
     bar->elapsed = 0;
-    bar->limit = 0x1C20; /* 2 minutes at 60 frames a second */
+    bar->limit = 2 * 60 * 60;
     time_bar_step(bar);
     return bar;
 }
 
-/* One frame of the time bar (see time_bar_init): until it is full, time runs on by 4 frames
-   while boostFrames last (the icon on its fast animation 0x14), else by 1 (animation 0xE), and the
-   icon moves from x 0x10 to 0xE0 with it. Then the icon and the label are placed. */
+/* One frame of the clock: the host walks on, or runs at four times the speed while boostFrames last. */
 void time_bar_step(struct TimeBar *bar)
 {
-    s32 boost;
-    s32 elapsed;
-    u16 *animMode;
-    u16 mode;
-
     mini_obj_keep_frame(bar->icon);
-    elapsed = bar->elapsed;
-    if (elapsed < bar->limit)
+    if (bar->elapsed < bar->limit)
     {
-        boost = bar->boostFrames;
-        if (boost != 0)
+        if (bar->boostFrames != 0)
         {
-            bar->boostFrames = boost - 1;
-            bar->elapsed = elapsed + 4;
-            animMode = &bar->icon->anim;
-            boost = 1;
+            bar->boostFrames--;
+            bar->elapsed += 4;
+            bar->icon->anim = TIME_BAR_ANIM_RUN;
         }
         else
         {
-            bar->elapsed = elapsed + 1;
-            animMode = &bar->icon->anim;
+            bar->elapsed++;
+            bar->icon->anim = TIME_BAR_ANIM_WALK;
         }
-        // 1 while boosted, else 0
-        *animMode = boost;
-        bar->icon->pos.x = lerp_step(0x1000, 0xE000, bar->limit, bar->elapsed);
+        bar->icon->pos.x = lerp_step(TIME_BAR_START, TIME_BAR_END, bar->limit, bar->elapsed);
     }
     else
     {
-        bar->icon->anim = 0;
+        bar->icon->anim = TIME_BAR_ANIM_WALK;
     }
     if (bar->icon->anim != bar->icon->prevAnim)
     {
-        mode = bar->icon->anim;
-        switch (mode)
+        switch (bar->icon->anim)
         {
-        case 0:
-            sprite_set_anim(bar->icon->sprite, 0xE, 0, NULL, mode);
+        case TIME_BAR_ANIM_WALK:
+            sprite_set_anim(bar->icon->sprite, CHUCKOLA_ANIM_HOST_WALK, 0, NULL, 0);
             break;
-        case 1:
-            sprite_set_anim(bar->icon->sprite, 0x14, 0, NULL, 0);
+        case TIME_BAR_ANIM_RUN:
+            sprite_set_anim(bar->icon->sprite, CHUCKOLA_ANIM_HOST_RUN, 0, NULL, 0);
             break;
         }
     }
@@ -3639,60 +3717,56 @@ void time_bar_step(struct TimeBar *bar)
     bar->label->sprite->depth = 4;
 }
 
+/* Moves pos by vel but not over the edge of the field. A step straight against a cut corner turns to go along it; if
+   that does not work either, the edge stops it. */
 void chuckola_field_keep_inside(void *unused, struct Vec3 *pos, struct Vec3 *vel)
 {
-    s32 retried;
+    s32 turned;
     s32 x, y;
     s32 dx, dy;
     s32 d;
 
-    retried = 0;
+    turned = 0;
     for (;;)
     {
         x = pos->x + vel->x;
         y = pos->z + vel->z;
         if (vel->x < 0 && vel->z == 0)
         {
-            if (y <= 0x6FFF)
+            if (y < CORNER_LOW)
             {
-                if (x <= 0x6FFF)
+                if (x < CORNER_LOW)
                 {
-                    dx = x - 0x5800;
-                    dy = pos->z - 0x5800;
-                    if (dx + dy <= 0x17FE)
+                    dx = x - FIELD_LOW;
+                    dy = pos->z - FIELD_LOW;
+                    if (dx + dy < CORNER_SIZE - 1)
                     {
-                        if (retried != 0)
-                        {
-                            x = 0x6FFF - dy;
-                        }
+                        if (turned != 0)
+                            x = CORNER_LOW - 1 - dy;
                         else
                         {
-                            vel->x = gChuckolaDirectionSteps[20];
-                            vel->z = gChuckolaDirectionSteps[21];
-                            retried = 1;
+                            STEP_ALONG(vel, DPAD_LEFT | DPAD_DOWN);
+                            turned = 1;
                             continue;
                         }
                     }
                 }
             }
-            else if (y > 0x8FFF && x <= 0x6FFF)
+            else if (y >= CORNER_HIGH && x < CORNER_LOW)
             {
-                dx = x - 0x5800;
-                d = 0x9000;
+                dx = x - FIELD_LOW;
+                d = CORNER_HIGH;
                 dy = pos->z - d;
-                if (pos->z < -0x9000)
+                if (pos->z < -CORNER_HIGH)
                     d = 0;
                 if (dx < dy)
                 {
-                    if (retried != 0)
-                    {
-                        x = pos->z - 0x3800;
-                    }
+                    if (turned != 0)
+                        x = pos->z - (CORNER_HIGH - FIELD_LOW);
                     else
                     {
-                        vel->x = gChuckolaDirectionSteps[12];
-                        vel->z = gChuckolaDirectionSteps[13];
-                        retried = 1;
+                        STEP_ALONG(vel, DPAD_LEFT | DPAD_UP);
+                        turned = 1;
                         continue;
                     }
                 }
@@ -3700,43 +3774,37 @@ void chuckola_field_keep_inside(void *unused, struct Vec3 *pos, struct Vec3 *vel
         }
         else if (vel->x > 0 && vel->z == 0)
         {
-            if (y <= 0x6FFF)
+            if (y < CORNER_LOW)
             {
-                if (x > 0x8FFF)
+                if (x >= CORNER_HIGH)
                 {
-                    dx = x - 0x9000;
-                    dy = y - 0x5800;
+                    dx = x - CORNER_HIGH;
+                    dy = y - FIELD_LOW;
                     if (dx > dy)
                     {
-                        if (retried != 0)
-                        {
-                            x = y + 0x3800;
-                        }
+                        if (turned != 0)
+                            x = y + (CORNER_HIGH - FIELD_LOW);
                         else
                         {
-                            vel->x = gChuckolaDirectionSteps[18];
-                            vel->z = gChuckolaDirectionSteps[19];
-                            retried = 1;
+                            STEP_ALONG(vel, DPAD_RIGHT | DPAD_DOWN);
+                            turned = 1;
                             continue;
                         }
                     }
                 }
             }
-            else if (y > 0x8FFF && x > 0x8FFF)
+            else if (y >= CORNER_HIGH && x >= CORNER_HIGH)
             {
-                dx = x - 0x9000;
-                dy = y - 0x9000;
-                if (dx + dy > 0x17FF)
+                dx = x - CORNER_HIGH;
+                dy = y - CORNER_HIGH;
+                if (dx + dy >= CORNER_SIZE)
                 {
-                    if (retried != 0)
-                    {
-                        x = 0xA7FF - dy;
-                    }
+                    if (turned != 0)
+                        x = FIELD_HIGH - 1 - dy;
                     else
                     {
-                        vel->x = gChuckolaDirectionSteps[10];
-                        vel->z = gChuckolaDirectionSteps[11];
-                        retried = 1;
+                        STEP_ALONG(vel, DPAD_RIGHT | DPAD_UP);
+                        turned = 1;
                         continue;
                     }
                 }
@@ -3744,43 +3812,37 @@ void chuckola_field_keep_inside(void *unused, struct Vec3 *pos, struct Vec3 *vel
         }
         else if (vel->z < 0 && vel->x == 0)
         {
-            if (x <= 0x6FFF)
+            if (x < CORNER_LOW)
             {
-                if (y <= 0x6FFF)
+                if (y < CORNER_LOW)
                 {
-                    dx = x - 0x5800;
-                    dy = y - 0x5800;
-                    if (dx + dy <= 0x17FE)
+                    dx = x - FIELD_LOW;
+                    dy = y - FIELD_LOW;
+                    if (dx + dy < CORNER_SIZE - 1)
                     {
-                        if (retried != 0)
-                        {
-                            y = 0x6FFF - dx;
-                        }
+                        if (turned != 0)
+                            y = CORNER_LOW - 1 - dx;
                         else
                         {
-                            vel->x = gChuckolaDirectionSteps[10];
-                            vel->z = gChuckolaDirectionSteps[11];
-                            retried = 1;
+                            STEP_ALONG(vel, DPAD_RIGHT | DPAD_UP);
+                            turned = 1;
                             continue;
                         }
                     }
                 }
             }
-            else if (x > 0x8FFF && y <= 0x6FFF)
+            else if (x >= CORNER_HIGH && y < CORNER_LOW)
             {
-                dx = x - 0x9000;
-                dy = y - 0x5800;
+                dx = x - CORNER_HIGH;
+                dy = y - FIELD_LOW;
                 if (dx > dy)
                 {
-                    if (retried != 0)
-                    {
-                        y = x - 0x3800;
-                    }
+                    if (turned != 0)
+                        y = x - (CORNER_HIGH - FIELD_LOW);
                     else
                     {
-                        vel->x = gChuckolaDirectionSteps[12];
-                        vel->z = gChuckolaDirectionSteps[13];
-                        retried = 1;
+                        STEP_ALONG(vel, DPAD_LEFT | DPAD_UP);
+                        turned = 1;
                         continue;
                     }
                 }
@@ -3788,43 +3850,37 @@ void chuckola_field_keep_inside(void *unused, struct Vec3 *pos, struct Vec3 *vel
         }
         else if (vel->z > 0 && vel->x == 0)
         {
-            if (x <= 0x6FFF)
+            if (x < CORNER_LOW)
             {
-                if (y > 0x8FFF)
+                if (y >= CORNER_HIGH)
                 {
-                    dx = x - 0x5800;
-                    dy = y - 0x9000;
+                    dx = x - FIELD_LOW;
+                    dy = y - CORNER_HIGH;
                     if (dx < dy)
                     {
-                        if (retried != 0)
-                        {
-                            y = x + 0x3800;
-                        }
+                        if (turned != 0)
+                            y = x + (CORNER_HIGH - FIELD_LOW);
                         else
                         {
-                            vel->x = gChuckolaDirectionSteps[18];
-                            vel->z = gChuckolaDirectionSteps[19];
-                            retried = 1;
+                            STEP_ALONG(vel, DPAD_RIGHT | DPAD_DOWN);
+                            turned = 1;
                             continue;
                         }
                     }
                 }
             }
-            else if (x > 0x8FFF && y > 0x8FFF)
+            else if (x >= CORNER_HIGH && y >= CORNER_HIGH)
             {
-                dx = x - 0x9000;
-                dy = y - 0x9000;
-                if (dx + dy > 0x17FF)
+                dx = x - CORNER_HIGH;
+                dy = y - CORNER_HIGH;
+                if (dx + dy >= CORNER_SIZE)
                 {
-                    if (retried != 0)
-                    {
-                        y = 0xA7FF - dx;
-                    }
+                    if (turned != 0)
+                        y = FIELD_HIGH - 1 - dx;
                     else
                     {
-                        vel->x = gChuckolaDirectionSteps[20];
-                        vel->z = gChuckolaDirectionSteps[21];
-                        retried = 1;
+                        STEP_ALONG(vel, DPAD_LEFT | DPAD_DOWN);
+                        turned = 1;
                         continue;
                     }
                 }
@@ -3832,13 +3888,13 @@ void chuckola_field_keep_inside(void *unused, struct Vec3 *pos, struct Vec3 *vel
         }
         else if (vel->x < 0 && vel->z < 0)
         {
-            if (x <= 0x6FFF && y <= 0x6FFF)
+            if (x < CORNER_LOW && y < CORNER_LOW)
             {
-                dx = x - 0x5800;
-                dy = y - 0x5800;
-                if (dx + dy <= 0x17FE)
+                dx = x - FIELD_LOW;
+                dy = y - FIELD_LOW;
+                if (dx + dy < CORNER_SIZE - 1)
                 {
-                    d = ((0x17FF - dy - dx) >> 1) + 0x5800;
+                    d = ((CORNER_SIZE - 1 - dy - dx) >> 1) + FIELD_LOW;
                     x = dx + d;
                     y = dy + d;
                 }
@@ -3846,13 +3902,13 @@ void chuckola_field_keep_inside(void *unused, struct Vec3 *pos, struct Vec3 *vel
         }
         else if (vel->x > 0 && vel->z > 0)
         {
-            if (x > 0x8FFF && y > 0x8FFF)
+            if (x >= CORNER_HIGH && y >= CORNER_HIGH)
             {
-                dx = x - 0x9000;
-                dy = y - 0x9000;
-                if (dx + dy > 0x17FF)
+                dx = x - CORNER_HIGH;
+                dy = y - CORNER_HIGH;
+                if (dx + dy >= CORNER_SIZE)
                 {
-                    d = ((0x17FF - dy - dx) >> 1) + 0x9000;
+                    d = ((CORNER_SIZE - 1 - dy - dx) >> 1) + CORNER_HIGH;
                     x = dx + d;
                     y = dy + d;
                 }
@@ -3860,42 +3916,42 @@ void chuckola_field_keep_inside(void *unused, struct Vec3 *pos, struct Vec3 *vel
         }
         else if (vel->x < 0 && vel->z > 0)
         {
-            if (x <= 0x6FFF && y > 0x8FFF)
+            if (x < CORNER_LOW && y >= CORNER_HIGH)
             {
-                dx = x - 0x5800;
-                dy = y - 0x9000;
+                dx = x - FIELD_LOW;
+                dy = y - CORNER_HIGH;
                 if (dx < dy)
                 {
                     d = ((dy - dx) >> 1) + dx;
-                    x = d + 0x5800;
-                    y = d + 0x9000;
+                    x = d + FIELD_LOW;
+                    y = d + CORNER_HIGH;
                 }
             }
         }
         else if (vel->x > 0 && vel->z < 0)
         {
-            if (x > 0x8FFF && y <= 0x6FFF)
+            if (x >= CORNER_HIGH && y < CORNER_LOW)
             {
-                dx = x - 0x9000;
-                dy = y - 0x5800;
+                dx = x - CORNER_HIGH;
+                dy = y - FIELD_LOW;
                 if (dx > dy)
                 {
                     d = ((dx - dy) >> 1) + dy;
-                    x = d + 0x9000;
-                    y = d + 0x5800;
+                    x = d + CORNER_HIGH;
+                    y = d + FIELD_LOW;
                 }
             }
         }
         break;
     }
-    if (x < 0x5800)
-        x = 0x5800;
-    if (x > 0xA7FF)
-        x = 0xA7FF;
-    if (y < 0x5800)
-        y = 0x5800;
-    if (y > 0xA7FF)
-        y = 0xA7FF;
+    if (x < FIELD_LOW)
+        x = FIELD_LOW;
+    if (x >= FIELD_HIGH)
+        x = FIELD_HIGH - 1;
+    if (y < FIELD_LOW)
+        y = FIELD_LOW;
+    if (y >= FIELD_HIGH)
+        y = FIELD_HIGH - 1;
     pos->x = x;
     pos->z = y;
 }
@@ -3917,503 +3973,434 @@ extern const u8 gChuckolaPalettesBright[];
 extern const u8 gChuckolaPalettes[];
 extern void *gHBlankScrollRows;
 
-struct ChuckolaGame *chuckola_game_init(struct ChuckolaGame *screen, u8 prio, const u8 *tag)
+/* chuckola_draw_task_init, inline */
+static inline struct MiniDrawTask *chuckola_draw_task(struct MiniDrawTask *drawTask, u8 prio, const u8 *tag)
+{
+    task_insert(&drawTask->task, prio, tag);
+    drawTask->task.vtable = gClassChuckolaDrawTask;
+    drawTask->scrollY = 0;
+    drawTask->scrollX = 0;
+    return drawTask;
+}
+
+/* What the host says, from his place on the clock */
+#define CHUCKOLA_HOST_SAYS(game, text)                                                \
+    dialog_say((game)->window, LANG_TEXT(text), (game)->timeBar->icon->sprite->x + 8, \
+               (game)->timeBar->icon->sprite->y - 16, 0)
+
+struct ChuckolaGame *chuckola_game_init(struct ChuckolaGame *game, u8 prio, const u8 *tag)
 {
     u16 slots;
     struct MiniDrawTask *task;
-    vu16 *reg;
-    u16 winPrio;
     s32 i;
 
-    task_insert(&screen->task, prio, tag);
-    screen->task.vtable = gClassChuckolaGame;
-    timer_init_default(&screen->wait);
-    timer_set(&screen->wait, 0x20);
+    task_insert(&game->task, prio, tag);
+    game->task.vtable = gClassChuckolaGame;
+    timer_init_default(&game->wait);
+    timer_set(&game->wait, 0x20);
     fade_task_create(heap_new(sizeof(struct FadeTask), 0, gHeapTagChuckolaFade, 0), 8, gHeapTagChuckolaFade,
                      FADE_FROM_BLACK, 0x20);
-    screen->stage = CHUCKOLA_GAME_START;
-    screen->step = 0;
-    screen->stepTime = 0;
-    screen->record = 0;
-    screen->flags = 0;
-    screen->wavePhase = 0;
-    screen->turn = 0;
-    screen->bestScore = 20;
-    game_flag_set(0x1EB, 0);
-    write_var(0x1CDB, 0);
-    screen->record = read_var(0x1CE1);
-    if (screen->record < 20)
-        screen->record = 20;
-    if (!game_flag_get(0x1EE))
+    game->stage = CHUCKOLA_GAME_START;
+    game->step = 0;
+    game->stepTime = 0;
+    game->record = 0;
+    game->flags = 0;
+    game->wavePhase = 0;
+    game->turn = 0;
+    game->bestScore = CHUCKOLA_FIRST_RECORD;
+    game_flag_set(FLAG_CHUCKOLA_NEW_BEST, 0);
+    write_var(VAR_CHUCKOLA_BEST_SCORE, 0);
+    game->record = read_var(VAR_CHUCKOLA_RECORD);
+    if (game->record < CHUCKOLA_FIRST_RECORD)
+        game->record = CHUCKOLA_FIRST_RECORD;
+    if (!game_flag_get(FLAG_CHUCKOLA_VISITED))
     {
-        game_flag_set(0x1EE, 1);
-        screen->flags |= CHUCKOLA_GAME_OFFER_TUTORIAL | CHUCKOLA_GAME_FIRST_TIME;
+        game_flag_set(FLAG_CHUCKOLA_VISITED, 1);
+        game->flags |= CHUCKOLA_GAME_OFFER_TUTORIAL | CHUCKOLA_GAME_FIRST_TIME;
     }
-    if (game_flag_get(0x1EF))
-        screen->flags |= CHUCKOLA_GAME_RECORD_SET;
-    sprite_load_tiles(4, 0x5006, -1, 1);
-    sprite_load_tile_map(4, 0x5006, -1, 1);
-    obj_palettes_load(4, 0x5006, 0, 0, 0, &slots, -1);
-    sprite_load_tiles(3, 0x415A, -1, 1);
-    sprite_load_tile_map(3, 0x415A, -1, 1);
-    obj_palettes_load(3, 0x40CF, 0, 0, 0, &slots, -1);
-    screen->objs = mini_obj_list_init(heap_new(sizeof(struct MiniObjList), 0, gHeapTagChuckolaObjs, 0));
-    {
-        struct DialogWindow *window =
-            dialog_init(heap_new(sizeof(struct DialogWindow), 0, gHeapTagChuckolaWindow, 0), 1, 2, 0x17, 0xD);
-        screen->window = window;
-        winPrio = 0x6F;
-        window->soundId = winPrio;
-    }
-    task = heap_new(sizeof(struct MiniDrawTask), 0, gHeapTagChuckolaDrawTask, 0);
-    task_insert(&task->task, 8, gHeapTagChuckolaDrawTask);
-    task->task.vtable = gClassChuckolaDrawTask;
-    task->scrollY = 0;
-    task->scrollX = 0;
-    screen->drawTask = task;
-    task->task.parent = &screen->task;
-    screen->banner = banner_init(heap_new(sizeof(struct Banner), 0, gHeapTagChuckolaBanner, 0));
-    screen->field = heap_new(4, 0, gHeapTagChuckolaField, 0);
-    screen->timeBar = time_bar_init(heap_new(sizeof(struct TimeBar), 0, gHeapTagChuckolaTimeBar, 0));
-    screen->scoreLabel = number_label_init(heap_new(sizeof(struct NumberLabel), 0, gHeapTagChuckolaScore, 0));
-    vram_load_packed(gChuckolaTiles, (void *)0x06000000);
-    vram_load_packed(gChuckolaFieldMap, (void *)0x06007000);
-    vram_load_packed(gChuckolaFloorMap, (void *)0x06007800);
+    if (game_flag_get(FLAG_CHUCKOLA_RECORD_SET))
+        game->flags |= CHUCKOLA_GAME_RECORD_SET;
+    LOAD_SPRITE(4, SPRITE_CHUCKOLA_BOUNCE);
+    obj_palettes_load(4, SPRITE_CHUCKOLA_BOUNCE, 0, 0, 0, &slots, -1);
+    LOAD_SPRITE(3, SPRITE_CHUCKOLA_TRAIL);
+    obj_palettes_load(3, SPRITE_CHUCKOLA_TRAIL_COLORS, 0, 0, 0, &slots, -1);
+    game->objs = mini_obj_list_init(heap_new(sizeof(struct MiniObjList), 0, gHeapTagChuckolaObjs, 0));
+    game->window =
+        dialog_init(heap_new(sizeof(struct DialogWindow), 0, gHeapTagChuckolaWindow, 0), 1, 2, 0x17, 0xD);
+    dialog_set_sound(game->window, SE_CHUCKOLA_TALK);
+    task = chuckola_draw_task(heap_new(sizeof(struct MiniDrawTask), 0, gHeapTagChuckolaDrawTask, 0), 8,
+                              gHeapTagChuckolaDrawTask);
+    game->drawTask = task;
+    task->task.parent = &game->task;
+    game->banner = banner_init(heap_new(sizeof(struct Banner), 0, gHeapTagChuckolaBanner, 0));
+    game->field = heap_new(4, 0, gHeapTagChuckolaField, 0);
+    game->timeBar = time_bar_init(heap_new(sizeof(struct TimeBar), 0, gHeapTagChuckolaTimeBar, 0));
+    game->scoreLabel = number_label_init(heap_new(sizeof(struct NumberLabel), 0, gHeapTagChuckolaScore, 0));
+    vram_load_packed(gChuckolaTiles, (void *)VRAM);
+    vram_load_packed(gChuckolaFieldMap, (void *)(VRAM + 0x7000));
+    vram_load_packed(gChuckolaFloorMap, (void *)(VRAM + 0x7800));
     if (gSys.gbPlayer == 1)
         vram_load_packed(gChuckolaPalettesBright, BG_PALETTE(0));
     else
         vram_load_packed(gChuckolaPalettes, BG_PALETTE(0));
-    REG_BUF_BG2CNT = 0x2E02;
-    REG_BUF_BG3CNT = 0x2F03;
-    REG_BUF_DISPCNT = 0x1E40;
-    screen->pair = chuckola_pair_init(heap_new(sizeof(struct ChuckolaPair), 0, gHeapTagChuckolaPair, 0),
-                                      screen->objs, 0x8000, 0, 0x8000);
-    screen->view = scroller_init(heap_new(sizeof(struct Scroller), 0, gHeapTagChuckolaScore, 0), 4);
-    chuckola_game_draw(screen);
-    for (i = 0; i < 0x100; i++)
+    REG_BUF_BG2CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(14) | BGCNT_WRAP;
+    REG_BUF_BG3CNT = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(15) | BGCNT_WRAP;
+    REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
+    game->pair = chuckola_pair_init(heap_new(sizeof(struct ChuckolaPair), 0, gHeapTagChuckolaPair, 0),
+                                    game->objs, FIELD_CENTER, 0, FIELD_CENTER);
+    game->view = scroller_init(heap_new(sizeof(struct Scroller), 0, gHeapTagChuckolaScore, 0), 4);
+    chuckola_game_draw(game);
+    for (i = 0; i < 256; i++)
     {
-        s32 value;
-        s32 sinValue;
+        s32 value = gSineTable[(i * 8) & 0xFF];
+        s32 sine;
 
-        value = gSineTable[(i * 8) & 0xFF];
         if (value < 0)
-            value += 0x3F;
-        sinValue = value >> 6;
-        value = gCosineTable[(i * 8) & 0xFF] / 0x40;
-        screen->scroll[i][0] = (value >> 6) + 8;
-        screen->scroll[i][1] = (sinValue >> 7) + 0x30;
+            value += 63;
+        sine = value >> 6;
+        value = COSINE(i * 8);
+        game->scroll[i][0] = (value >> 6) + 8;
+        game->scroll[i][1] = (sine >> 7) + 48;
     }
-    gHBlankScrollRows = screen->scroll;
-    set_irq_callback(2, start_hblank_scroll_dma);
-    reg = BG_PALETTE(0);
-    *reg = 0;
+    gHBlankScrollRows = game->scroll;
+    set_irq_callback(IRQ_SLOT_VBLANK, start_hblank_scroll_dma);
+    BG_PALETTE(0)[0] = 0;
     gSys.bgPalDirty = 0xFFFF;
-    return screen;
+    return game;
 }
 
-/* Destructor of the screen task (chuckola_game_init): stops the HBlank scroll DMA, destroys or frees
- * everything the screen made (tween, controls, groups, counter, region, child task, window, list),
- * then its timer, and removes the task (freeing it when freeMem says so). */
-void chuckola_game_destroy(struct ChuckolaGame *screen, u32 freeMem)
+void chuckola_game_destroy(struct ChuckolaGame *game, u32 flags)
 {
-    struct TimeBar *timeBar;
-    struct MiniObjList *objs;
-    struct MiniDrawTask *drawTask;
-
-    screen->task.vtable = gClassChuckolaGame;
-    set_irq_callback(2, NULL);
+    game->task.vtable = gClassChuckolaGame;
+    set_irq_callback(IRQ_SLOT_VBLANK, NULL);
     REG_DMA0CNT_H = 0;
-    if (screen->view != NULL)
-    {
-        scroller_destroy(screen->view, 3);
-    }
-    if (screen->pair != NULL)
-    {
-        heap_delete(screen->pair);
-    }
-    if (screen->scoreLabel != NULL)
-    {
-        number_label_destroy(screen->scoreLabel, 3);
-    }
-    timeBar = screen->timeBar;
-    if (timeBar != NULL)
-    {
-        if (timeBar->label != NULL)
-        {
-            MINI_OBJ_DELETE(timeBar->label);
-        }
-        if (timeBar->icon != NULL)
-        {
-            MINI_OBJ_DELETE(timeBar->icon);
-        }
-        heap_delete(timeBar);
-    }
-    if (screen->field != NULL)
-    {
-        heap_delete(screen->field);
-    }
-    if (screen->banner != NULL)
-    {
-        banner_destroy(screen->banner, 3);
-    }
-    drawTask = screen->drawTask;
-    if (drawTask != NULL)
-    {
-        task_delete(&drawTask->task);
-    }
-    if (screen->window != NULL)
-    {
-        dialog_destroy(screen->window, 3);
-    }
-    objs = screen->objs;
-    if (objs != NULL)
-    {
-        MINI_OBJ_DELETE(objs);
-    }
+    if (game->view != NULL)
+        scroller_destroy(game->view, 3);
+    if (game->pair != NULL)
+        heap_delete(game->pair);
+    if (game->scoreLabel != NULL)
+        number_label_destroy(game->scoreLabel, 3);
+    if (game->timeBar != NULL)
+        time_bar_delete(game->timeBar);
+    if (game->field != NULL)
+        heap_delete(game->field);
+    if (game->banner != NULL)
+        banner_destroy(game->banner, 3);
+    if (game->drawTask != NULL)
+        task_delete(&game->drawTask->task);
+    if (game->window != NULL)
+        dialog_destroy(game->window, 3);
+    if (game->objs != NULL)
+        MINI_OBJ_DELETE(game->objs);
     minigame_free_sprites();
-    task_resume(screen->task.parent);
-    timer_destroy(&screen->wait, 2);
-    task_remove(&screen->task, freeMem);
+    task_resume(game->task.parent);
+    timer_destroy(&game->wait, 2);
+    task_remove(&game->task, flags);
 }
 
-/* Runs the screen's state machine for a frame: 0 reloads every palette and starts fading in,
- * 1 lets the player steer until the fade-in timer runs out, 2-5 are the screen's stages, 6 waits
- * for the fade-out timer, and 7 ends the screen: clears palettes, the fade and the blend shadow
- * registers, stores the result in var 0x1CE1 and destroys the task. */
-void chuckola_game_step(struct ChuckolaGame *screen)
+/* One frame of Chuckola Bounce. */
+void chuckola_game_step(struct ChuckolaGame *game)
 {
     rand_scaled(0, 2);
-    switch (screen->stage)
+    switch (game->stage)
     {
     case CHUCKOLA_GAME_START:
-        gSys.palMask = -1; /* reload every palette */
-        music_play(0, 3, -1);
-        screen->stage = CHUCKOLA_GAME_FADE_IN;
+        gSys.palMask = -1;
+        music_play(0, SONG_CHUCKOLA_BOUNCE, -1);
+        game->stage = CHUCKOLA_GAME_FADE_IN;
     case CHUCKOLA_GAME_FADE_IN:
-        if (timer_tick(&screen->wait))
-        {
-            screen->stage = CHUCKOLA_GAME_MENU;
-        }
+        if (timer_tick(&game->wait))
+            game->stage = CHUCKOLA_GAME_MENU;
         else
-        {
-            chuckola_pair_step(screen->pair, screen->field, screen->objs);
-        }
+            chuckola_pair_step(game->pair, game->field, game->objs);
         break;
     case CHUCKOLA_GAME_MENU:
-        chuckola_game_menu(screen);
+        chuckola_game_menu(game);
         break;
     case CHUCKOLA_GAME_TUTORIAL:
-        chuckola_game_tutorial(screen);
+        chuckola_game_tutorial(game);
         break;
     case CHUCKOLA_GAME_PLAY:
-        chuckola_game_play(screen);
+        chuckola_game_play(game);
         break;
     case CHUCKOLA_GAME_PAUSED:
-        chuckola_game_paused(screen);
+        chuckola_game_paused(game);
         break;
     case CHUCKOLA_GAME_FADE_OUT:
-        if (timer_tick(&screen->wait))
-        {
-            screen->stage = CHUCKOLA_GAME_EXIT;
-        }
+        if (timer_tick(&game->wait))
+            game->stage = CHUCKOLA_GAME_EXIT;
         break;
     case CHUCKOLA_GAME_EXIT:
         palette_fill(0);
         music_stop(0);
-        write_var(0x1CE1, screen->record);
+        write_var(VAR_CHUCKOLA_RECORD, game->record);
         REG_BUF_BLDCNT = 0;
         REG_BUF_BLDY = 0;
-        if (screen != NULL)
-        {
-            task_delete(&screen->task);
-        }
+        if (game != NULL)
+            task_delete(&game->task);
         return;
     }
-    scroller_apply(screen->view);
-    chuckola_game_draw(screen);
+    scroller_apply(game->view);
+    chuckola_game_draw(game);
 }
 
 extern const struct MiniObjClass gClassChuckolaTrail[];
 
-// Inlined copy of chuckola_bro_has_flag's test: the bits of mask set in field 0x6C.
-static inline u32 bro_test_flag(struct ChuckolaBro *part, u32 mask)
-{
-    return part->flags & mask;
-}
-
 /* Makes an orbiter fire a shot at target: it charges first. */
-static inline void chuckorok_throw(struct Chuckorok *obj, struct Vec3 *target, u16 shotKind)
+static inline void chuckorok_throw(struct Chuckorok *chuckorok, struct Vec3 *target, u16 rockKind)
 {
-    obj->shotTarget = target;
-    obj->shotKind = shotKind;
-    obj->stateTimer = 0;
-    obj->state = CHUCKOROK_CHARGE;
-    if (obj->hits > 1)
-        sprite_set_anim(obj->base.sprite, 0x13, 0, NULL, 0);
-    else
-        sprite_set_anim(obj->base.sprite, 0x10, 0, NULL, 0);
+    chuckorok->target = target;
+    chuckorok->rockKind = rockKind;
+    chuckorok->stateTimer = 0;
+    chuckorok->state = CHUCKOROK_CHARGE;
+    SHOW_CHUCKOROK(chuckorok, CHUCKOROK_ANIM_CHARGE, CHUCKOROK_ANIM_HURT_CHARGE);
 }
 
-/* One step of the screen's stage script, next to chuckola_game_tutorial: phase is the step of the script
-   (0 waits 60 frames, then shows a line picked by the screen's flags; 1 waits for the window to clear;
-   2 waits for the player's answer and picks the next step; 3 and 4 finish a step and wait),
-   and state is the stage to move to next. Then the shots and the object list step. */
-void chuckola_game_menu(struct ChuckolaGame *s)
+/* The talk before the game: welcome, then the question whether to play, to practice or to leave. */
+void chuckola_game_menu(struct ChuckolaGame *game)
 {
-    s32 pos[2];
-    u32 flag;
-    u32 *flags;
-    s32 result;
+    struct DialogSpot spot;
+    u32 flags;
 
-    pos[0] = s->timeBar->icon->sprite->x;
-    pos[1] = s->timeBar->icon->sprite->y - 0x18;
-    flag = 0;
-    switch (s->step)
+    spot.x = game->timeBar->icon->sprite->x;
+    spot.y = game->timeBar->icon->sprite->y - 24;
+    flags = 0;
+    switch (game->step)
     {
-    case 0:
-        if (++s->stepTime < 0x3C)
+    case CHUCKOLA_MENU_ASK:
+        if (++game->stepTime < 60)
             break;
-        s->pair->mode = PAIR_NO_INPUT;
-        flags = &s->flags;
-        if (*flags & CHUCKOLA_GAME_FIRST_TIME)
+        game->pair->mode = PAIR_NO_INPUT;
+        if (game->flags & CHUCKOLA_GAME_FIRST_TIME)
         {
-            dialog_say(s->window, LANG_TEXT(TEXT_CHUCKOLA_WELCOME), pos[0], pos[1], flag);
-            s->step = 1;
+            dialog_say(game->window, LANG_TEXT(TEXT_CHUCKOLA_WELCOME), spot.x, spot.y, flags);
+            game->step = CHUCKOLA_MENU_WELCOME;
             break;
         }
-        if (*flags & CHUCKOLA_GAME_RECORD_SET)
+        if (game->flags & CHUCKOLA_GAME_RECORD_SET)
         {
-            dialog_say(s->window, LANG_TEXT(TEXT_CHUCKOLA_ASK), pos[0], pos[1], flag);
+            dialog_say(game->window, LANG_TEXT(TEXT_CHUCKOLA_ASK), spot.x, spot.y, flags);
         }
         else
         {
-            dialog_say(s->window, LANG_TEXT(TEXT_CHUCKOLA_FIRST_ASK), pos[0], pos[1], flag);
-            if (*flags & CHUCKOLA_GAME_OFFER_TUTORIAL)
+            dialog_say(game->window, LANG_TEXT(TEXT_CHUCKOLA_FIRST_ASK), spot.x, spot.y, flags);
+            if (game->flags & CHUCKOLA_GAME_OFFER_TUTORIAL)
             {
-                *flags &= ~CHUCKOLA_GAME_OFFER_TUTORIAL;
-                s->window->startChoice = 2;
-                s->window->choice = 2;
+                game->flags &= ~CHUCKOLA_GAME_OFFER_TUTORIAL;
+                game->window->startChoice = ANSWER_PRACTICE - 1;
+                game->window->choice = ANSWER_PRACTICE - 1;
             }
         }
-        s->step = 2;
+        game->step = CHUCKOLA_MENU_ANSWER;
         break;
-    case 1:
-        if (dialog_update(s->window) != 0)
+    case CHUCKOLA_MENU_WELCOME:
+        if (dialog_update(game->window) != 0)
             break;
-        s->flags &= ~CHUCKOLA_GAME_FIRST_TIME;
-        s->step = 0;
+        game->flags &= ~CHUCKOLA_GAME_FIRST_TIME;
+        game->step = CHUCKOLA_MENU_ASK;
         break;
-    case 2:
-        result = dialog_update(s->window);
-        switch (result)
+    case CHUCKOLA_MENU_ANSWER:
+        switch (dialog_update(game->window))
         {
-        case 1:
-            dialog_close(s->window, 0);
-            s->step = 3;
+        case ANSWER_YES:
+            dialog_close(game->window, 0);
+            game->step = CHUCKOLA_MENU_START;
             break;
-        case 2:
+        case ANSWER_NO:
         case DIALOG_CANCEL:
-            dialog_close(s->window, 0);
-            dialog_say(s->window, LANG_TEXT(TEXT_CHUCKOLA_GOODBYE), pos[0], pos[1], flag);
-            s->step = 4;
+            dialog_close(game->window, 0);
+            dialog_say(game->window, LANG_TEXT(TEXT_CHUCKOLA_GOODBYE), spot.x, spot.y, flags);
+            game->step = CHUCKOLA_MENU_LEAVE;
             break;
-        case 3:
-            dialog_close(s->window, 0);
-            dialog_say(s->window, LANG_TEXT(TEXT_CHUCKOLA_RULES), pos[0], pos[1], flag);
-            s->pair->mode = PAIR_ENEMIES_STOP;
-            s->step = 3;
+        case ANSWER_PRACTICE:
+            dialog_close(game->window, 0);
+            dialog_say(game->window, LANG_TEXT(TEXT_CHUCKOLA_RULES), spot.x, spot.y, flags);
+            game->pair->mode = PAIR_CHUCKOROKS_STOP;
+            game->step = CHUCKOLA_MENU_START;
             break;
         }
         break;
-    case 3:
-        result = dialog_update(s->window);
-        if (result != 0)
+    case CHUCKOLA_MENU_START:
+        if (dialog_update(game->window) != 0)
             break;
-        dialog_close(s->window, 0);
-        if (s->pair->mode == PAIR_ENEMIES_STOP)
+        dialog_close(game->window, 0);
+        if (game->pair->mode == PAIR_CHUCKOROKS_STOP)
         {
-            s->stage = CHUCKOLA_GAME_TUTORIAL;
-            s->stepTime = 0;
+            game->stage = CHUCKOLA_GAME_TUTORIAL;
+            game->stepTime = 0;
         }
         else
         {
-            s->stage = CHUCKOLA_GAME_PLAY;
+            game->stage = CHUCKOLA_GAME_PLAY;
         }
-        s->step = 0;
+        game->step = 0;
         break;
-    case 4:
-        if (dialog_update(s->window) != 0)
+    case CHUCKOLA_MENU_LEAVE:
+        if (dialog_update(game->window) != 0)
             break;
-        dialog_close(s->window, 0);
-        timer_set(&s->wait, 0x20);
+        dialog_close(game->window, 0);
+        timer_set(&game->wait, 0x20);
         fade_task_create(heap_new(sizeof(struct FadeTask), 0, gHeapTagChuckolaFade, 0), 8,
                          gHeapTagChuckolaFade, FADE_TO_BLACK, 0x20);
-        s->stage = CHUCKOLA_GAME_FADE_OUT;
+        game->stage = CHUCKOLA_GAME_FADE_OUT;
         break;
     }
-    chuckola_pair_step(s->pair, s->field, s->objs);
+    chuckola_pair_step(game->pair, game->field, game->objs);
     sprites_step_anims();
 }
 
 extern const u8 gHeapTagChuckorok[];
 
-/* One frame of the screen's phase script: fills the ring with shots, then steps through the
-   messages and the orbiter record targets (phase 0-15), and runs the shots, orbiters and
-   children on the list unless the script holds them still (flags bit 2). */
-void chuckola_game_tutorial(struct ChuckolaGame *s)
+/* The tutorial: the host explains the rocks, the Barrier Mushroom and the barrier, one after the other. */
+void chuckola_game_tutorial(struct ChuckolaGame *game)
 {
-    s32 x;
-    s32 y;
-    u32 textFlag;
-    struct MiniObjList *list;
-    struct Chuckorok **slot;
-    s32 ofs;
+    struct DialogSpot spot;
+    u32 flags;
     struct MiniObj *node;
     struct MiniObj *next;
 
-    x = s->timeBar->icon->sprite->x;
-    y = s->timeBar->icon->sprite->y - 0x18;
-    textFlag = 0;
-    switch (s->step)
+    spot.x = game->timeBar->icon->sprite->x;
+    spot.y = game->timeBar->icon->sprite->y - 24;
+    flags = 0;
+    switch (game->step)
     {
-    case 0:
-        s->turn = 0;
-        if (mini_obj_list_count_kind(s->objs, CHUCKOLA_OBJ_CHUCKOROK) == CHUCKOROKS)
+    case LESSON_CHUCKOROKS_ENTER:
+        game->turn = 0;
+        if (mini_obj_list_count_kind(game->objs, CHUCKOLA_OBJ_CHUCKOROK) == CHUCKOROKS)
         {
-            if (++s->stepTime <= 0x46)
+            if (++game->stepTime <= 70)
                 break;
-            s->stepTime = 0;
-            dialog_say(s->window, LANG_TEXT(TEXT_CHUCKOLA_CHUCKOROKS), x, y, textFlag);
-            s->step = 1;
+            game->stepTime = 0;
+            dialog_say(game->window, LANG_TEXT(TEXT_CHUCKOLA_CHUCKOROKS), spot.x, spot.y, flags);
+            game->step = LESSON_ROCK_THROWN;
         }
         else
         {
-            list = s->objs;
-            ofs = s->stepTime * 4;
-            slot = s->chuckoroks;
-            slot = (struct Chuckorok **)((u8 *)slot + ofs);
-            *slot =
-                chuckorok_init(heap_new(sizeof(struct Chuckorok), 0, gHeapTagChuckorok, 0), 0x8000, 0x8000,
-                               (s->stepTime << 8) / CHUCKOROKS, 0x5A, 0x50, CHUCKOROKS - s->stepTime);
+            struct MiniObjList *list = game->objs;
+            s32 offset = game->stepTime * sizeof(struct Chuckorok *);
+            struct Chuckorok **slot = game->chuckoroks;
+
+            slot = (struct Chuckorok **)((u8 *)slot + offset);
+            *slot = NEW_CHUCKOROK(game->stepTime);
             mini_obj_list_append(list, &(*slot)->base);
-            s->stepTime = s->stepTime + 1;
+            game->stepTime++;
         }
         break;
-    case 1:
-        if (dialog_update(s->window) != 0)
+    case LESSON_ROCK_THROWN:
+        if (dialog_update(game->window) != 0)
             break;
-        s->stepTime = 0;
-        dialog_close(s->window, 0);
-        chuckorok_throw(s->chuckoroks[5], &s->pair->pos, 1);
-        s->step = 2;
+        game->stepTime = 0;
+        dialog_close(game->window, 0);
+        chuckorok_throw(game->chuckoroks[5], &game->pair->pos, ROCK_THROWN);
+        game->step = LESSON_ROCK_STOPS;
         break;
-    case 2:
-        if (++s->stepTime <= 0x3C)
+    case LESSON_ROCK_STOPS:
+        if (++game->stepTime <= 60)
             break;
-        s->flags |= CHUCKOLA_GAME_HOLD;
-        dialog_say(s->window, LANG_TEXT(TEXT_CHUCKOLA_ROCK), x, y, textFlag);
-        s->step = 3;
+        game->flags |= CHUCKOLA_GAME_HOLD;
+        dialog_say(game->window, LANG_TEXT(TEXT_CHUCKOLA_ROCK), spot.x, spot.y, flags);
+        game->step = LESSON_ROCK_TEXT;
         break;
-    case 3:
-        if (dialog_update(s->window) != 0)
+    case LESSON_ROCK_TEXT:
+        if (dialog_update(game->window) != 0)
             break;
-        dialog_close(s->window, 0);
-        s->flags &= ~CHUCKOLA_GAME_HOLD;
-        s->step = 4;
+        dialog_close(game->window, 0);
+        game->flags &= ~CHUCKOLA_GAME_HOLD;
+        game->step = LESSON_ROCK_BOUNCES;
         break;
-    case 4:
-        if (++s->stepTime <= 0x78)
+    case LESSON_ROCK_BOUNCES:
+        if (++game->stepTime <= 120)
             break;
-        s->flags |= CHUCKOLA_GAME_HOLD;
-        dialog_say(s->window, LANG_TEXT(TEXT_CHUCKOLA_COLOR), x, y, textFlag);
-        s->step = 5;
+        game->flags |= CHUCKOLA_GAME_HOLD;
+        dialog_say(game->window, LANG_TEXT(TEXT_CHUCKOLA_COLOR), spot.x, spot.y, flags);
+        game->step = LESSON_COLOR_TEXT;
         break;
-    case 5:
-        if (dialog_update(s->window) != 0)
+    case LESSON_COLOR_TEXT:
+        if (dialog_update(game->window) != 0)
             break;
-        dialog_close(s->window, 0);
-        s->flags &= ~CHUCKOLA_GAME_HOLD;
-        s->step = 6;
+        dialog_close(game->window, 0);
+        game->flags &= ~CHUCKOLA_GAME_HOLD;
+        game->step = LESSON_WAIT_FOR_HIT;
         break;
-    case 6:
-        if (mini_obj_list_count_kind(s->objs, CHUCKOLA_OBJ_CHUCKOROK) > 10)
+    case LESSON_WAIT_FOR_HIT:
+        if (mini_obj_list_count_kind(game->objs, CHUCKOLA_OBJ_CHUCKOROK) >= CHUCKOROKS)
             break;
-        s->stepTime = 0;
-        s->step = 7;
+        game->stepTime = 0;
+        game->step = LESSON_MUSHROOM_THROWN;
         break;
-    case 7:
-        if (++s->stepTime <= 0x3C)
+    case LESSON_MUSHROOM_THROWN:
+        if (++game->stepTime <= 60)
             break;
-        s->stepTime = 0;
-        chuckorok_throw(s->chuckoroks[4], &s->pair->bros[0]->base.pos, 0);
-        s->step = 8;
+        game->stepTime = 0;
+        chuckorok_throw(game->chuckoroks[4], &game->pair->bros[0]->base.pos, ROCK_BARRIER_MUSHROOM);
+        game->step = LESSON_MUSHROOM_STOPS;
         break;
-    case 8:
-        if (++s->stepTime <= 0x3C)
+    case LESSON_MUSHROOM_STOPS:
+        if (++game->stepTime <= 60)
             break;
-        s->flags |= CHUCKOLA_GAME_HOLD;
-        dialog_say(s->window, LANG_TEXT(TEXT_CHUCKOLA_MUSHROOM), x, y, textFlag);
-        s->step = 9;
+        game->flags |= CHUCKOLA_GAME_HOLD;
+        dialog_say(game->window, LANG_TEXT(TEXT_CHUCKOLA_MUSHROOM), spot.x, spot.y, flags);
+        game->step = LESSON_MUSHROOM_TEXT;
         break;
-    case 9:
-        if (dialog_update(s->window) != 0)
+    case LESSON_MUSHROOM_TEXT:
+        if (dialog_update(game->window) != 0)
             break;
-        dialog_close(s->window, 0);
-        s->flags &= ~CHUCKOLA_GAME_HOLD;
-        s->step = 10;
-        s->stepTime = 0;
+        dialog_close(game->window, 0);
+        game->flags &= ~CHUCKOLA_GAME_HOLD;
+        game->step = LESSON_CATCH_MUSHROOM;
+        game->stepTime = 0;
         break;
-    case 10:
-        if (!bro_test_flag(s->pair->bros[0], CHUCKOLA_BRO_BARRIER))
+    case LESSON_CATCH_MUSHROOM:
+        if (!bro_has_flag(game->pair->bros[0], CHUCKOLA_BRO_BARRIER))
             break;
-        if (++s->stepTime < 0x3C)
+        if (++game->stepTime < 60)
             break;
-        dialog_say(s->window, LANG_TEXT(TEXT_CHUCKOLA_BARRIER), x, y, textFlag);
-        s->step = 11;
+        dialog_say(game->window, LANG_TEXT(TEXT_CHUCKOLA_BARRIER), spot.x, spot.y, flags);
+        game->step = LESSON_BARRIER_TEXT;
         break;
-    case 11:
-        if (dialog_update(s->window) != 0)
+    case LESSON_BARRIER_TEXT:
+        if (dialog_update(game->window) != 0)
             break;
-        dialog_close(s->window, 0);
-        chuckorok_throw(s->chuckoroks[1], &s->pair->bros[0]->base.pos, 1);
-        s->step = 12;
+        dialog_close(game->window, 0);
+        chuckorok_throw(game->chuckoroks[1], &game->pair->bros[0]->base.pos, ROCK_THROWN);
+        game->step = LESSON_WAIT_FOR_FIRE;
         break;
-    case 12:
-        if (mini_obj_list_count_kind(s->objs, CHUCKOLA_OBJ_CHUCKOROK) > 10)
+    case LESSON_WAIT_FOR_FIRE:
+        if (mini_obj_list_count_kind(game->objs, CHUCKOLA_OBJ_CHUCKOROK) >= CHUCKOROKS)
             break;
-        s->stepTime = 0;
-        s->step = 13;
+        game->stepTime = 0;
+        game->step = LESSON_BARRIER_OFF;
         break;
-    case 13:
-        if (++s->stepTime <= 0x3C)
+    case LESSON_BARRIER_OFF:
+        if (++game->stepTime <= 60)
             break;
-        s->stepTime = 0;
-        dialog_close(s->window, 0);
-        dialog_say(s->window, LANG_TEXT(TEXT_CHUCKOLA_BARRIER_OFF), x, y, textFlag);
-        s->step = 14;
+        game->stepTime = 0;
+        dialog_close(game->window, 0);
+        dialog_say(game->window, LANG_TEXT(TEXT_CHUCKOLA_BARRIER_OFF), spot.x, spot.y, flags);
+        game->step = LESSON_BARRIER_OFF_TEXT;
         break;
-    case 14:
-        if (dialog_update(s->window) != 0)
+    case LESSON_BARRIER_OFF_TEXT:
+        if (dialog_update(game->window) != 0)
             break;
-        dialog_close(s->window, 0);
-        dialog_say(s->window, LANG_TEXT(TEXT_CHUCKOLA_HOW_MANY), x, y, textFlag);
-        s->pair->mode = PAIR_ENDING;
-        s->step = 15;
+        dialog_close(game->window, 0);
+        dialog_say(game->window, LANG_TEXT(TEXT_CHUCKOLA_HOW_MANY), spot.x, spot.y, flags);
+        game->pair->mode = PAIR_ENDING;
+        game->step = LESSON_OVER;
         break;
-    case 15:
-        if (dialog_update(s->window) != 0)
+    case LESSON_OVER:
+        if (dialog_update(game->window) != 0)
             break;
-        if (mini_obj_list_count_kind(s->objs, CHUCKOLA_OBJ_CHUCKOROK_AWAY) != 0)
+        if (mini_obj_list_count_kind(game->objs, CHUCKOLA_OBJ_CHUCKOROK_AWAY) != 0)
             break;
-        s->pair->score = 0;
-        dialog_close(s->window, 0);
-        s->step = 0;
-        s->stage = CHUCKOLA_GAME_MENU;
+        game->pair->score = 0;
+        dialog_close(game->window, 0);
+        game->step = CHUCKOLA_MENU_ASK;
+        game->stage = CHUCKOLA_GAME_MENU;
         break;
     }
-    if (!(s->flags & CHUCKOLA_GAME_HOLD))
+    if (!(game->flags & CHUCKOLA_GAME_HOLD))
     {
-        node = s->objs->head;
+        node = game->objs->head;
         while (node != NULL)
         {
             next = node->next;
@@ -4421,219 +4408,175 @@ void chuckola_game_tutorial(struct ChuckolaGame *s)
             {
             case CHUCKOLA_OBJ_CHUCKOROK:
             case CHUCKOLA_OBJ_CHUCKOROK_AWAY:
-                chuckorok_step((struct Chuckorok *)node, s->pair, 0, s->objs);
+                chuckorok_step((struct Chuckorok *)node, game->pair, 0, game->objs);
                 break;
             case CHUCKOLA_OBJ_ROCK:
-                chuckola_rock_step((struct ChuckolaRock *)node, s->pair, s->objs);
+                chuckola_rock_step((struct ChuckolaRock *)node, game->pair, game->objs);
                 break;
             case CHUCKOLA_OBJ_TRAIL:
-            {
-                struct MiniObjList *objs = s->objs;
-
-                if (node->sprite->flags.bits.hold)
-                {
-                    mini_obj_list_unlink(objs, node);
-                    MINI_OBJ_DELETE(node);
-                }
+                trail_step(node, game->objs);
                 break;
-            }
             }
             node = next;
         }
     }
-    chuckola_pair_step(s->pair, s->field, s->objs);
+    chuckola_pair_step(game->pair, game->field, game->objs);
     sprites_step_anims();
 }
 
-void chuckola_game_play(struct ChuckolaGame *obj)
+/* One round: first the record is shown, then the Chuckoroks come in and throw until the time is over. At the end the
+   host tells the result and asks whether to play again. */
+void chuckola_game_play(struct ChuckolaGame *game)
 {
-    s32 count;
-    s32 bestKey;
-    struct Chuckorok *best;
+    s32 rocks;
+    s32 longestWait;
+    struct Chuckorok *thrower;
     struct MiniObj *node;
     struct MiniObj *next;
-    struct ChuckolaPair *pair;
-    u32 done;
-    u16 low;
-    s32 cur;
-    s32 max;
+    u16 kind;
 
-    switch (obj->step)
+    switch (game->step)
     {
-    case 0:
-        obj->turn = 0;
-        obj->stepTime = 0;
-        obj->pair->mode = PAIR_NO_INPUT;
-        number_label_show(obj->scoreLabel, 1);
-        obj->step = 1;
-    case 1:
-        number_label_set_value(obj->scoreLabel, obj->record);
-        if (!number_label_is_done(obj->scoreLabel))
+    case ROUND_SHOW_RECORD:
+        game->turn = 0;
+        game->stepTime = 0;
+        game->pair->mode = PAIR_NO_INPUT;
+        number_label_show(game->scoreLabel, 1);
+        game->step = ROUND_RECORD_SHOWN;
+    case ROUND_RECORD_SHOWN:
+        number_label_set_value(game->scoreLabel, game->record);
+        if (!number_label_is_done(game->scoreLabel))
             break;
-        timer_set(&obj->wait, 0x1E);
-        obj->step = 2;
+        timer_set(&game->wait, 30);
+        game->step = ROUND_HIDE_RECORD;
         break;
-    case 2:
-        if (!timer_tick(&obj->wait))
+    case ROUND_HIDE_RECORD:
+        if (!timer_tick(&game->wait))
             break;
-        number_label_hide(obj->scoreLabel);
-        obj->step = 3;
+        number_label_hide(game->scoreLabel);
+        game->step = ROUND_SHOW_SCORE;
         break;
-    case 3:
-        if (!number_label_is_done(obj->scoreLabel))
+    case ROUND_SHOW_SCORE:
+        if (!number_label_is_done(game->scoreLabel))
             break;
-        chuckola_game_show_score(obj);
-        number_label_set_value(obj->scoreLabel, 0);
-        number_label_show(obj->scoreLabel, 0);
-        obj->step = 4;
+        chuckola_game_show_score(game);
+        number_label_set_value(game->scoreLabel, 0);
+        number_label_show(game->scoreLabel, 0);
+        game->step = ROUND_CHUCKOROKS_ENTER;
         break;
-    case 4:
-        if (mini_obj_list_count_kind(obj->objs, CHUCKOLA_OBJ_CHUCKOROK) == CHUCKOROKS)
+    case ROUND_CHUCKOROKS_ENTER:
+        if (mini_obj_list_count_kind(game->objs, CHUCKOLA_OBJ_CHUCKOROK) == CHUCKOROKS)
         {
-            obj->pair->mode = PAIR_PLAY;
-            if (++obj->stepTime <= 0x28)
+            game->pair->mode = PAIR_PLAY;
+            if (++game->stepTime <= 40)
                 break;
-            obj->stepTime = 0;
-            banner_show_level(obj->banner, 0);
-            obj->step = 5;
+            game->stepTime = 0;
+            banner_show_level(game->banner, 0);
+            game->step = ROUND_PLAY;
         }
         else
         {
-            mini_obj_list_append(obj->objs,
-                                 &chuckorok_init(heap_new(sizeof(struct Chuckorok), 0, gHeapTagChuckorok, 0),
-                                                 0x8000, 0x8000, (obj->stepTime << 8) / CHUCKOROKS, 0x5A,
-                                                 0x50, CHUCKOROKS - obj->stepTime)
-                                      ->base);
-            obj->stepTime = obj->stepTime + 1;
+            mini_obj_list_append(game->objs, &NEW_CHUCKOROK(game->stepTime)->base);
+            game->stepTime++;
         }
         break;
-    case 5:
-        obj->turn = (obj->turn + obj->pair->turnSpeed) & 0xFFFF;
-        cur = obj->timeBar->elapsed;
-        max = obj->timeBar->limit;
-
-        done = 0;
-        if (cur >= max)
-            done = 1;
-        if (done)
+    case ROUND_PLAY:
+        game->turn = (game->turn + game->pair->turnSpeed) & 0xFFFF;
+        if (time_is_over(game->timeBar))
         {
-            obj->pair->mode = PAIR_ENDING;
-            obj->step = 6;
-            obj->stepTime = 0;
+            game->pair->mode = PAIR_ENDING;
+            game->step = ROUND_TIME_OVER;
+            game->stepTime = 0;
         }
         break;
-    case 6:
-        if (++obj->stepTime > 0x78)
+    case ROUND_TIME_OVER:
+        if (++game->stepTime > 120)
         {
-            if (obj->pair->score > obj->bestScore)
+            if (game->pair->score > game->bestScore)
             {
-                obj->bestScore = obj->pair->score;
-                write_var(0x1CDB, obj->bestScore);
-                game_flag_set(0x1EB, 1);
+                game->bestScore = game->pair->score;
+                write_var(VAR_CHUCKOLA_BEST_SCORE, game->bestScore);
+                game_flag_set(FLAG_CHUCKOLA_NEW_BEST, 1);
             }
-            if (obj->pair->score > obj->record)
+            if (game->pair->score > game->record)
             {
-                number_label_flash_text(obj->scoreLabel);
-                obj->record = obj->pair->score;
-                if (!game_flag_get(0x1EF))
+                number_label_flash_text(game->scoreLabel);
+                game->record = game->pair->score;
+                if (!game_flag_get(FLAG_CHUCKOLA_RECORD_SET))
                 {
-                    game_flag_set(0x1EF, 1);
-                    dialog_say(obj->window, LANG_TEXT(TEXT_CHUCKOLA_FIRST_RECORD),
-                               obj->timeBar->icon->sprite->x + 8, obj->timeBar->icon->sprite->y - 0x10, 0);
-                    obj->step = 11;
+                    game_flag_set(FLAG_CHUCKOLA_RECORD_SET, 1);
+                    CHUCKOLA_HOST_SAYS(game, TEXT_CHUCKOLA_FIRST_RECORD);
+                    game->step = ROUND_LEAVE;
                 }
                 else
                 {
-                    dialog_say(obj->window, LANG_TEXT(TEXT_CHUCKOLA_RECORD),
-                               obj->timeBar->icon->sprite->x + 8, obj->timeBar->icon->sprite->y - 0x10, 0);
-                    obj->step = 7;
+                    CHUCKOLA_HOST_SAYS(game, TEXT_CHUCKOLA_RECORD);
+                    game->step = ROUND_SAY_SCORE;
                 }
             }
             else
             {
-                dialog_say(obj->window, LANG_TEXT(TEXT_GAME_OVER), obj->timeBar->icon->sprite->x + 8,
-                           obj->timeBar->icon->sprite->y - 0x10, 0);
-                obj->step = 7;
+                CHUCKOLA_HOST_SAYS(game, TEXT_GAME_OVER);
+                game->step = ROUND_SAY_SCORE;
             }
         }
-        pair = obj->pair;
-        pair->turnSpeed = 0x10;
-        pair->catchable = 0;
-        {
-            u16 *f = &pair->bros[0]->flags;
-            s32 m = ~9;
-
-            *f &= m;
-            pair->bros[1]->flags &= m;
-        }
+        pair_reset(game->pair);
         break;
-    case 7:
-        if (dialog_update(obj->window) == 0 && number_label_is_done(obj->scoreLabel))
+    case ROUND_SAY_SCORE:
+        if (dialog_update(game->window) == 0 && number_label_is_done(game->scoreLabel))
         {
-            dialog_say(obj->window, LANG_TEXT(TEXT_CHUCKOLA_ASK_AGAIN), obj->timeBar->icon->sprite->x + 8,
-                       obj->timeBar->icon->sprite->y - 0x10, 0);
-            obj->step = 8;
+            CHUCKOLA_HOST_SAYS(game, TEXT_CHUCKOLA_ASK_AGAIN);
+            game->step = ROUND_ANSWER;
         }
-        pair = obj->pair;
-        pair->turnSpeed = 0x10;
-        pair->catchable = 0;
-        {
-            u16 *f = &pair->bros[0]->flags;
-            s32 m = ~9;
-
-            *f &= m;
-            pair->bros[1]->flags &= m;
-        }
+        pair_reset(game->pair);
         break;
-    case 8:
-        switch (dialog_update(obj->window))
+    case ROUND_ANSWER:
+        switch (dialog_update(game->window))
         {
-        case 1:
-            dialog_close(obj->window, 0);
-            number_label_hide(obj->scoreLabel);
-            obj->step = 9;
+        case ANSWER_YES:
+            dialog_close(game->window, 0);
+            number_label_hide(game->scoreLabel);
+            game->step = ROUND_AGAIN;
             break;
-        case 2:
+        case ANSWER_NO:
         case DIALOG_CANCEL:
-            dialog_close(obj->window, 0);
-            number_label_hide(obj->scoreLabel);
-            obj->step = 10;
+            dialog_close(game->window, 0);
+            number_label_hide(game->scoreLabel);
+            game->step = ROUND_SAY_GOODBYE;
             break;
         }
         break;
-    case 9:
-        if (!number_label_is_done(obj->scoreLabel))
+    case ROUND_AGAIN:
+        if (!number_label_is_done(game->scoreLabel))
             break;
-        chuckola_game_hide_score(obj);
-        obj->step = 0;
-        obj->timeBar->elapsed = 0;
-        obj->timeBar->boostFrames = 0;
-        obj->pair->score = 0;
-        obj->pair->catchable = 0;
+        chuckola_game_hide_score(game);
+        game->step = ROUND_SHOW_RECORD;
+        time_reset(game->timeBar);
+        game->pair->score = 0;
+        game->pair->catchable = 0;
         break;
-    case 10:
-        if (!number_label_is_done(obj->scoreLabel))
+    case ROUND_SAY_GOODBYE:
+        if (!number_label_is_done(game->scoreLabel))
             break;
-        dialog_say(obj->window, LANG_TEXT(TEXT_CHUCKOLA_GOODBYE), obj->timeBar->icon->sprite->x + 8,
-                   obj->timeBar->icon->sprite->y - 0x10, 0);
-        chuckola_game_hide_score(obj);
-        obj->step = 11;
+        CHUCKOLA_HOST_SAYS(game, TEXT_CHUCKOLA_GOODBYE);
+        chuckola_game_hide_score(game);
+        game->step = ROUND_LEAVE;
         break;
-    case 11:
-        if (dialog_update(obj->window) != 0)
+    case ROUND_LEAVE:
+        if (dialog_update(game->window) != 0)
             break;
-        dialog_close(obj->window, 0);
-        timer_set(&obj->wait, 0x20);
+        dialog_close(game->window, 0);
+        timer_set(&game->wait, 0x20);
         fade_task_create(heap_new(sizeof(struct FadeTask), 0, gHeapTagChuckolaFade, 0), 8,
                          gHeapTagChuckolaFade, FADE_TO_BLACK, 0x20);
-        obj->stage = CHUCKOLA_GAME_FADE_OUT;
+        game->stage = CHUCKOLA_GAME_FADE_OUT;
         break;
     }
 
-    count = 0;
-    bestKey = 0;
-    best = NULL;
-    node = obj->objs->head;
+    rocks = 0;
+    longestWait = 0;
+    thrower = NULL;
+    node = game->objs->head;
     while (node != NULL)
     {
         next = node->next;
@@ -4641,217 +4584,156 @@ void chuckola_game_play(struct ChuckolaGame *obj)
         {
         case CHUCKOLA_OBJ_CHUCKOROK:
         case CHUCKOLA_OBJ_CHUCKOROK_AWAY:
-            if (chuckorok_step((struct Chuckorok *)node, obj->pair, obj->turn >> 8, obj->objs))
+            if (chuckorok_step((struct Chuckorok *)node, game->pair, game->turn >> 8, game->objs))
             {
-                if (bestKey < ((struct Chuckorok *)node)->idleTime)
+                if (longestWait < ((struct Chuckorok *)node)->idleTime)
                 {
-                    best = (struct Chuckorok *)node;
-                    bestKey = ((struct Chuckorok *)node)->idleTime;
+                    thrower = (struct Chuckorok *)node;
+                    longestWait = ((struct Chuckorok *)node)->idleTime;
                 }
             }
             else if (((struct Chuckorok *)node)->state == CHUCKOROK_CHARGE)
             {
-                count++;
+                rocks++;
             }
             break;
         case CHUCKOLA_OBJ_ROCK:
-            chuckola_rock_step((struct ChuckolaRock *)node, obj->pair, obj->objs);
-            count++;
+            chuckola_rock_step((struct ChuckolaRock *)node, game->pair, game->objs);
+            rocks++;
             break;
         case CHUCKOLA_OBJ_TRAIL:
-        {
-            struct MiniObjList *objs = obj->objs;
-
-            if (node->sprite->flags.bits.hold)
-            {
-                mini_obj_list_unlink(objs, node);
-                MINI_OBJ_DELETE(node);
-            }
+            trail_step(node, game->objs);
             break;
-        }
         }
         node = next;
     }
 
-    if (best != NULL && count < 3 && rand_scaled(0, 8) == 0)
+    if (thrower != NULL && rocks < CHUCKOLA_MAX_ROCKS && rand_scaled(0, 8) == 0)
     {
-        if (obj->pair->catchable > 3)
+        if (game->pair->catchable > 3)
         {
-            obj->pair->catchable -= 4;
-            low = 0;
+            game->pair->catchable -= 4;
+            kind = ROCK_BARRIER_MUSHROOM;
         }
         else
         {
-            low = 1;
+            kind = ROCK_THROWN;
         }
         if (rand_scaled(0, 1) == 0)
-            chuckorok_throw(best, &obj->pair->bros[0]->base.pos, low);
+            chuckorok_throw(thrower, &game->pair->bros[0]->base.pos, kind);
         else
-            chuckorok_throw(best, &obj->pair->bros[1]->base.pos, low);
+            chuckorok_throw(thrower, &game->pair->bros[1]->base.pos, kind);
     }
 
-    chuckola_pair_step(obj->pair, obj->field, obj->objs);
-    banner_update(obj->banner);
-    number_label_update(obj->scoreLabel);
-    if (obj->pair->mode == PAIR_PLAY)
+    chuckola_pair_step(game->pair, game->field, game->objs);
+    banner_update(game->banner);
+    number_label_update(game->scoreLabel);
+    if (game->pair->mode == PAIR_PLAY)
     {
-        if (bro_has_flag(obj->pair->bros[0], CHUCKOLA_BRO_HIT))
+        if (bro_has_flag(game->pair->bros[0], CHUCKOLA_BRO_HIT))
         {
-            bro_clear_flag(obj->pair->bros[0], CHUCKOLA_BRO_HIT);
-            obj->timeBar->boostFrames += 0x1E;
+            bro_clear_flag(game->pair->bros[0], CHUCKOLA_BRO_HIT);
+            time_boost(game->timeBar, CHUCKOLA_HIT_BOOST);
         }
-        else if (bro_has_flag(obj->pair->bros[1], CHUCKOLA_BRO_HIT))
+        else if (bro_has_flag(game->pair->bros[1], CHUCKOLA_BRO_HIT))
         {
-            bro_clear_flag(obj->pair->bros[1], CHUCKOLA_BRO_HIT);
-            obj->timeBar->boostFrames += 0x1E;
+            bro_clear_flag(game->pair->bros[1], CHUCKOLA_BRO_HIT);
+            time_boost(game->timeBar, CHUCKOLA_HIT_BOOST);
         }
-        time_bar_step(*&obj->timeBar);
+        time_bar_step(game->timeBar);
     }
-    else if (obj->pair->mode == PAIR_ENDING)
+    else if (game->pair->mode == PAIR_ENDING)
     {
-        obj->timeBar->boostFrames = 0;
-        time_bar_step(obj->timeBar);
+        game->timeBar->boostFrames = 0;
+        time_bar_step(game->timeBar);
     }
     sprites_step_anims();
 }
 
-/* Per-frame scene update: the view follows the pair of players, halved and
- * clamped to 0..0x1000 / 0..0x6000; every child in the list (objs) is drawn relative to it with a
- * depth by its state; CHUCKOLA_GAME_SHOW_SCORE reloads the score's sprites.
- * Last, wavePhase advances and the BG3 HBlank scroll table that
- * start_hblank_scroll_dma reads (gHBlankScrollRows) starts at row 2..0x1F of scroll, by its sine. */
-void chuckola_game_draw(struct ChuckolaGame *obj)
+/* Places everything for the frame. The view follows the pair at half its speed; BG3 waves, by a scroll table whose
+   first row moves on. */
+void chuckola_game_draw(struct ChuckolaGame *game)
 {
-    struct ChuckolaPair *tracked;
-    struct Scroller *camera;
-    s32 x;
-    s32 y;
-    s32 clamped;
-    struct MiniObj *child;
-    u32 idx;
+    struct ChuckolaPair *pair = game->pair;
+    s32 x = (pair->pos.x + FIELD_CENTER) / 2 - (120 << 8);
+    s32 z = (pair->pos.z + FIELD_CENTER) / 2 - (80 << 8);
+    struct MiniObj *obj;
     s32 row;
-    s16 *rows;
-    s16(*waveRows)[2];
-    s16 **scrollTable;
-    const s16 *sineTab;
 
-    tracked = obj->pair;
-    x = (tracked->pos.x + 0x8000) / 2 - 0x7800;
-    y = (tracked->pos.z + 0x8000) / 2 - 0x5000;
-    if (x > 0)
+    x = CLAMP_FROM_0(x, 16 << 8);
+    z = CLAMP_FROM_0(z, 96 << 8);
+    scroller_set_pos(game->view, x, z);
+    for (obj = game->objs->head; obj != NULL; obj = obj->next)
     {
-        clamped = x;
-        if (clamped > 0x1000)
-            clamped = 0x1000;
-    }
-    else
-        clamped = 0;
-    x = clamped;
-    if (y > 0)
-    {
-        if (y > 0x6000)
-            y = 0x6000;
-    }
-    else
-        y = 0;
-    camera = obj->view;
-    scroller_set_pos(camera, x, y);
-    child = obj->objs->head;
-    waveRows = obj->scroll;
-    while (child != NULL)
-    {
-        camera = obj->view;
-        mini_obj_place_sprites(child, camera->pixelX, camera->pixelY);
-        switch (child->kind)
+        mini_obj_place_sprites(obj, game->view->pixelX, game->view->pixelY);
+        switch (obj->kind)
         {
         case CHUCKOLA_OBJ_MARIO:
         case CHUCKOLA_OBJ_LUIGI:
-            child->sprite->depth = 0x40;
+            obj->sprite->depth = 0x40;
             break;
         case CHUCKOLA_OBJ_BARRIER:
-            child->sprite->depth = 0x20;
+            obj->sprite->depth = 0x20;
             break;
         case CHUCKOLA_OBJ_LINE:
-            child->sprite->depth = 0x80;
+            obj->sprite->depth = 0x80;
             break;
         case CHUCKOLA_OBJ_CHUCKOROK:
         case CHUCKOLA_OBJ_CHUCKOROK_AWAY:
-            child->sprite->depth = 0x80;
+            obj->sprite->depth = 0x80;
             break;
         case CHUCKOLA_OBJ_ROCK:
         case CHUCKOLA_OBJ_TRAIL:
-            child->sprite->depth = 0x10;
+            obj->sprite->depth = 0x10;
             break;
         }
-        child = child->next;
     }
-    if (obj->flags & CHUCKOLA_GAME_SHOW_SCORE)
-        number_label_set_value(obj->scoreLabel, obj->pair->score);
-    obj->wavePhase = (obj->wavePhase + 1) & 0xFF;
-    sineTab = gSineTable;
-    idx = obj->wavePhase & 0xFF;
-    row = sineTab[idx];
-    if (row < 0)
-        row += 0x3F;
-    row = (row >> 10) + 0x10;
-    scrollTable = (s16 **)&gHBlankScrollRows;
-    if (row > 1)
-    {
-        if (row > 0x1F)
-            row = 0x1F;
-        rows = waveRows[row];
-    }
-    else
-        rows = obj->scroll[1];
-    *scrollTable = rows;
+    if (game->flags & CHUCKOLA_GAME_SHOW_SCORE)
+        number_label_set_value(game->scoreLabel, game->pair->score);
+    game->wavePhase = (game->wavePhase + 1) & 0xFF;
+    row = (SINE(game->wavePhase) >> 4) + 16;
+    gHBlankScrollRows = game->scroll[row > 1 ? (row > 31 ? 31 : row) : 1];
 }
 
-/* Sorts the object list with the copied sort routine (gSortOamNodes), then has the copied emit
- * routine (gWriteOamNodes) write its sprites into the OAM buffer, and keeps its result in gSys.oamCur. */
+/* Draws the sprites of the frame: sorts them, then writes them to the OAM buffer. */
 void chuckola_draw_task_step(void)
 {
     sprites_draw();
     WRITE_OAM_NODES(gSys.oamCur);
 }
 
-/* Clears bit 3 (value 8) of the object's flag word at 0x490. */
-void chuckola_game_hide_score(struct ChuckolaGame *obj)
+void chuckola_game_hide_score(struct ChuckolaGame *game)
 {
-    obj->flags &= ~CHUCKOLA_GAME_SHOW_SCORE;
+    game->flags &= ~CHUCKOLA_GAME_SHOW_SCORE;
 }
 
-/* Sets bit 3 (value 8) of the screen's flags word (0x490): the scaled anims get reloaded. */
-void chuckola_game_show_score(struct ChuckolaGame *obj)
+void chuckola_game_show_score(struct ChuckolaGame *game)
 {
-    obj->flags |= CHUCKOLA_GAME_SHOW_SCORE;
+    game->flags |= CHUCKOLA_GAME_SHOW_SCORE;
 }
 
-/* While the held-keys bit 3 (Start on the GBA) is down, sets this object's state word (obj + 0x474) to 4. */
-void chuckola_game_paused(struct ChuckolaGame *obj)
+/* START goes on with the game. */
+void chuckola_game_paused(struct ChuckolaGame *game)
 {
     if (gSys.keys[0].pressed & START_BUTTON)
-        obj->stage = CHUCKOLA_GAME_PLAY;
+        game->stage = CHUCKOLA_GAME_PLAY;
 }
 
-/* Frees obj when bit 0 of flags is set, as the destructors' free flag asks. */
-void chuckola_field_destroy(u8 *obj, u32 flags)
+void chuckola_field_destroy(void *field, u32 flags)
 {
     if (flags & 1)
-        heap_delete(obj);
+        heap_delete(field);
 }
 
-/* Empty callback: does nothing. */
 void chuckola_field_init(void)
 {
 }
 
-/* Adds delta to the 32-bit counter at obj+8. */
 void time_bar_boost(struct TimeBar *bar, s32 frames)
 {
-    bar->boostFrames += frames;
+    time_boost(bar, frames);
 }
 
-/* Returns 1 once the count at obj+4 has reached the limit at obj+0, else 0. */
 s32 time_bar_is_over(struct TimeBar *bar)
 {
     if (bar->elapsed >= bar->limit)
@@ -4860,199 +4742,122 @@ s32 time_bar_is_over(struct TimeBar *bar)
         return 0;
 }
 
-/* Resets the count at obj+4 and the running total at obj+8 to zero, starting a new count. */
 void time_bar_reset(struct TimeBar *bar)
 {
-    bar->elapsed = 0;
-    bar->boostFrames = 0;
+    time_reset(bar);
 }
 
-/* Destroys the object's two child objects (each through its vtable's destroy slot, mode 3), then
-   frees obj itself when freeObj bit 0 is set. Called as the destructor of an TimeBar. */
-void time_bar_destroy(struct TimeBar *bar, u32 freeObj)
+void time_bar_destroy(struct TimeBar *bar, u32 flags)
 {
-    struct MiniObj *child;
-
-    child = bar->label;
-    if (child != NULL)
-        MINI_OBJ_DELETE(child);
-    child = bar->icon;
-    if (child != NULL)
-        MINI_OBJ_DELETE(child);
-    if (freeObj & 1)
+    if (bar->label != NULL)
+        MINI_OBJ_DELETE(bar->label);
+    if (bar->icon != NULL)
+        MINI_OBJ_DELETE(bar->icon);
+    if (flags & 1)
         heap_delete(bar);
 }
 
-/* If obj's sprite holds (flags bit 4), takes obj out of the list and calls its vtable's
- * slot 8 handler with message 3. */
-void chuckola_trail_step(struct MiniObj *obj, struct MiniObjList *list)
+/* The trail vanishes once its animation is over. */
+void chuckola_trail_step(struct MiniObj *trail, struct MiniObjList *list)
 {
-    if (obj->sprite->flags.bits.hold)
-    {
-        mini_obj_list_unlink(list, obj);
-        if (obj != NULL)
-            MINI_OBJ_DELETE(obj);
-    }
+    trail_step(trail, list);
 }
 
-/* Gives obj the gClassChuckolaTrail class (stored at offset 0xC) and destroys its sprites (flags as in
- * mini_obj_destroy). */
-void chuckola_trail_destroy(struct MiniObj *obj, u32 flags)
+void chuckola_trail_destroy(struct MiniObj *trail, u32 flags)
 {
-    obj->vtable = gClassChuckolaTrail;
-    mini_obj_destroy(obj, flags);
+    trail->vtable = gClassChuckolaTrail;
+    mini_obj_destroy(trail, flags);
 }
 
-/* Sets up obj as a sprite-carrying object of kind 6 with class gClassChuckolaTrail: it gets sprite 0x415A
- * from bank 3 (mode 1) and is placed at pos, moved back by offX in x and offZ in z. Returns obj. */
-struct MiniObj *chuckola_trail_init(struct MiniObj *obj, struct Vec3 *pos, s32 offX, s32 offZ)
+struct MiniObj *chuckola_trail_init(struct MiniObj *trail, struct Vec3 *pos, s32 offX, s32 offZ)
 {
-    mini_obj_init(obj, CHUCKOLA_OBJ_TRAIL);
-    obj->vtable = gClassChuckolaTrail;
-    mini_obj_create_sprite(obj, 3, 0x415A, 0, 0, 2);
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    mini_obj_set_pos(obj, pos->x - offX, pos->y, pos->z - offZ);
-    return obj;
+    mini_obj_init(trail, CHUCKOLA_OBJ_TRAIL);
+    trail->vtable = gClassChuckolaTrail;
+    mini_obj_create_sprite(trail, 3, SPRITE_CHUCKOLA_TRAIL, 0, 0, 2);
+    trail->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    mini_obj_set_pos(trail, pos->x - offX, pos->y, pos->z - offZ);
+    return trail;
 }
 
-/* Makes an orbiter fire a shot at target (chuckorok_throw). */
-void chuckorok_start_throw(struct Chuckorok *obj, struct Vec3 *target, u16 shotKind)
+void chuckorok_start_throw(struct Chuckorok *chuckorok, struct Vec3 *target, u16 rockKind)
 {
-    chuckorok_throw(obj, target, shotKind);
+    chuckorok_throw(chuckorok, target, rockKind);
 }
 
-/* Moves an orbiting object around its centre once its current motion is done: the
-   angle at +0x7C (0-255) picks a point on the sine and cosine tables, scaled by the
-   X and Y radii at +0x80 and +0x84 and added to the centre at +0x6C and +0x74. The
-   object is then placed there with slot 0x16. */
-void chuckorok_orbit(struct Chuckorok *obj)
+/* Moves a Chuckorok on along its orbit once it has got where it was going. */
+void chuckorok_orbit(struct Chuckorok *chuckorok)
 {
-    u8 zero = 0;
-    s32 posX;
-    s32 posZ;
-    u32 angle;
-    const s16 *sineTab;
-
-    if (mini_obj_is_done(&obj->base))
-    {
-        sineTab = gSineTable;
-        angle = obj->angle & 0xFF;
-        posX = obj->center.x + (sineTab[angle] / 0x40) * obj->radiusX;
-        posZ = obj->center.z + (gCosineTable[angle] / 0x40) * obj->radiusZ;
-        mini_obj_move_to(&obj->base, posX, 0, posZ, 0x16, zero);
-    }
+    if (mini_obj_is_done(&chuckorok->base))
+        mini_obj_move_to(&chuckorok->base, ORBIT_X(chuckorok, 1), 0, ORBIT_Z(chuckorok, 1), 22, MOVE_STEADY);
 }
 
-/* Sets the object's class (its +0xC behaviour pointer) to gClassChuckorok, then destroys its sprites with
-   mini_obj_destroy; bit 0 of flags frees the object. */
-void chuckorok_destroy(struct MiniObj *obj, u32 flags)
+void chuckorok_destroy(struct MiniObj *chuckorok, u32 flags)
 {
-    obj->vtable = gClassChuckorok;
-    mini_obj_destroy(obj, flags);
+    chuckorok->vtable = gClassChuckorok;
+    mini_obj_destroy(chuckorok, flags);
 }
 
-/* If other isn't marked yet and lies within about 0x8FFF (distance squared, scaled by 1/256) of obj,
-   marks other (bit 0 of its flags at 0x6C), sets obj's state at 0x6C to 6 and returns 1. */
-u8 chuckola_rock_try_catch(struct ChuckolaRock *shot, struct ChuckolaBro *part)
+/* A Barrier Mushroom against a brother: within 12 px it wraps him in a barrier. Returns whether it did. */
+u8 chuckola_rock_try_catch(struct ChuckolaRock *rock, struct ChuckolaBro *bro)
 {
-    u16 markBit;
-    u16 *flags;
     s32 dx;
-    s32 dy;
+    s32 dz;
 
-    markBit = CHUCKOLA_BRO_BARRIER;
-    flags = &part->flags;
-    if ((*flags & markBit) != 0)
+    if (bro_has_flag(bro, CHUCKOLA_BRO_BARRIER))
         return 0;
-    dx = shot->base.pos.x - part->base.pos.x;
-    dy = shot->base.pos.z - part->base.pos.z;
-    if (((dx * dx + dy * dy) >> 8) > 0x8FFF)
+    dx = rock->base.pos.x - bro->base.pos.x;
+    dz = rock->base.pos.z - bro->base.pos.z;
+    if (((dx * dx + dz * dz) >> 8) >= ((12 * 12) << 8))
         return 0;
-    play_sound(0x37, -1);
-    *flags |= markBit;
-    shot->state = ROCK_HIT;
+    play_sound(SE_CHUCKOLA_BARRIER, -1);
+    bro_set_flag(bro, CHUCKOLA_BRO_BARRIER);
+    rock->state = ROCK_HIT;
     return 1;
 }
 
-/* Launches proj from src: clears bit 0 of src's flags, starts proj's 0x78-frame timer, loads record 0xB
- * for proj, sets its velocity from src's speed values (scaled by 1/8) and switches proj to state 3. */
-void chuckola_rock_fire(struct ChuckolaRock *shot, struct ChuckolaBro *part)
+void chuckola_rock_fire(struct ChuckolaRock *rock, struct ChuckolaBro *bro)
 {
-    u16 *flags;
-    s32 mask;
-    u16 cleared;
-    s32 zero;
     s32 distance;
 
-    flags = &part->flags;
-    mask = ~CHUCKOLA_BRO_BARRIER;
-    cleared = mask & *flags;
-    zero = 0;
-    *flags = cleared;
-    play_sound(0x4C, -1);
-    shot->time = ROCK_LIFETIME;
-    sprite_set_anim(shot->base.sprite, 0xB, 0, NULL, zero);
-    distance = part->distance;
-    shot->velocity.x = -distance * (part->cosine >> 3);
-    shot->velocity.z = distance * (part->sine >> 3);
-    shot->state = ROCK_FIRED;
+    bro_clear_flag(bro, CHUCKOLA_BRO_BARRIER);
+    play_sound(SE_CHUCKOLA_FIRE, -1);
+    rock->time = ROCK_LIFETIME;
+    sprite_set_anim(rock->base.sprite, CHUCKOLA_ANIM_ROCK_FIRED, 0, NULL, 0);
+    distance = bro->distance;
+    rock->velocity.x = -distance * (bro->cosine >> 3);
+    rock->velocity.z = distance * (bro->sine >> 3);
+    rock->state = ROCK_FIRED;
 }
 
-/* Switches the object's class (+0x0C) to gClassChuckolaRock, then destroys its sprites. flags go to
- * mini_obj_destroy. */
-void chuckola_rock_destroy(struct MiniObj *obj, u32 flags)
+void chuckola_rock_destroy(struct MiniObj *rock, u32 flags)
 {
-    obj->vtable = gClassChuckolaRock;
-    mini_obj_destroy(obj, flags);
+    rock->vtable = gClassChuckolaRock;
+    mini_obj_destroy(rock, flags);
 }
 
-/* Sets the pair's field 0x5C to 0x10 and its field 0x58 to 0, then clears bits 0 and 3
- * (mask ~9) of the flags word at 0x6C in both of the pair's objects. */
 void chuckola_pair_reset(struct ChuckolaPair *pair)
 {
-    s32 mask;
-    u16 *flags;
-
-    pair->turnSpeed = 0x10;
-    pair->catchable = 0;
-    flags = &pair->bros[0]->flags;
-
-    mask = ~(CHUCKOLA_BRO_HIT | CHUCKOLA_BRO_BARRIER);
-    *flags = mask & *flags;
-    pair->bros[1]->flags = mask & pair->bros[1]->flags;
+    pair_reset(pair);
 }
 
-/* Frees obj only when bit 0 of flag is set. */
-void chuckola_pair_destroy(u8 *obj, u32 flag)
+void chuckola_pair_destroy(struct ChuckolaPair *pair, u32 flags)
 {
-    if (flag & 1)
-        heap_delete(obj);
+    if (flags & 1)
+        heap_delete(pair);
 }
 
-/* Destroys a big object of the gClassChuckolaBro class: switches its class, then mini_obj_destroy (which frees
- * it when flags bit 0 is set). */
-void chuckola_bro_destroy(struct MiniObj *obj, u32 flags)
+void chuckola_bro_destroy(struct MiniObj *bro, u32 flags)
 {
-    obj->vtable = gClassChuckolaBro;
-    mini_obj_destroy(obj, flags);
+    bro->vtable = gClassChuckolaBro;
+    mini_obj_destroy(bro, flags);
 }
 
-/* Sets up a part of the player's pair. Returns it. */
-struct ChuckolaBro *chuckola_bro_init(struct ChuckolaBro *obj, u32 kind, s32 distance, u32 index)
+struct ChuckolaBro *chuckola_bro_init(struct ChuckolaBro *bro, u32 kind, s32 distance, u32 index)
 {
-    mini_obj_init(&obj->base, kind);
-    obj->base.vtable = gClassChuckolaBro;
-    obj->flags = 0;
-    obj->hitTime = 0;
-    obj->index = index;
-    obj->sine = 0;
-    obj->cosine = 0x100;
-    obj->distance = distance;
-    return obj;
+    return bro_init_at(bro, kind, distance, index);
 }
 
-/* HBlank IRQ handler: copies the first row of the BG3 scroll table (gHBlankScrollRows, rows of x, y) into
- * BG3HOFS/BG3VOFS, then starts DMA channel 0 to feed the remaining rows to BG3HOFS on each scanline. */
+/* At each VBlank: the first row of the scroll table goes to BG3, and DMA 0 copies one more at each HBlank. */
 void start_hblank_scroll_dma(void)
 {
     REG_BG3HOFS = ((u16 *)gHBlankScrollRows)[0];
@@ -5061,60 +4866,47 @@ void start_hblank_scroll_dma(void)
               DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_RELOAD, 1));
 }
 
-/* Points the task's class (offset 0x18) at gClassChuckolaDrawTask, then removes it from the task list. flags as for
- * task_remove: bit 0 also frees the task's memory. */
-void chuckola_draw_task_destroy(struct MiniDrawTask *task, u32 flags)
+void chuckola_draw_task_destroy(struct MiniDrawTask *drawTask, u32 flags)
 {
-    task->task.vtable = gClassChuckolaDrawTask;
-    task_remove(&task->task, flags);
+    drawTask->task.vtable = gClassChuckolaDrawTask;
+    task_remove(&drawTask->task, flags);
 }
 
-/* Initialises a freshly allocated object of class gClassChuckolaDrawTask: inserts it into the task list with
- * priority `kind`, sets its class pointer (+0x18) and clears the two words at +0x1C and +0x20. */
-struct MiniDrawTask *chuckola_draw_task_init(struct MiniDrawTask *obj, u8 kind, const u8 *tag)
+struct MiniDrawTask *chuckola_draw_task_init(struct MiniDrawTask *drawTask, u8 prio, const u8 *tag)
 {
-    task_insert(&obj->task, kind, tag);
-    obj->task.vtable = gClassChuckolaDrawTask;
-    obj->scrollY = 0;
-    obj->scrollX = 0;
-    return obj;
+    return chuckola_draw_task(drawTask, prio, tag);
 }
 
-/* Returns 1 when any bit of mask is set in the object's u16 flags at 0x90, else 0. */
-u32 chuckorok_has_flag(struct Chuckorok *obj, u32 mask)
+u32 chuckorok_has_flag(struct Chuckorok *chuckorok, u32 mask)
 {
-    u32 bits = obj->flags & mask;
-    return (-bits | bits) >> 31;
+    u8 has = (chuckorok->flags & mask) != 0;
+
+    return has;
 }
 
-/* Clears the bits in `mask` in the u16 flags at offset 0x90 of the object. */
-void chuckorok_clear_flag(struct Chuckorok *obj, u16 mask)
+void chuckorok_clear_flag(struct Chuckorok *chuckorok, u16 mask)
 {
-    obj->flags &= ~mask;
+    chuckorok->flags &= ~mask;
 }
 
-/* Sets the bits in `mask` in the u16 flags at offset 0x90 of the object. */
-void chuckorok_set_flag(struct Chuckorok *obj, u16 mask)
+void chuckorok_set_flag(struct Chuckorok *chuckorok, u16 mask)
 {
-    obj->flags |= mask;
+    chuckorok->flags |= mask;
 }
 
-/* Returns 1 if any bit of mask is set in the u16 flags at offset 0x6C of the object, otherwise 0 (the test
- * of bro_test_flag). */
-u32 chuckola_bro_has_flag(struct ChuckolaBro *part, u32 mask)
+u32 chuckola_bro_has_flag(struct ChuckolaBro *bro, u32 mask)
 {
-    u32 bits = part->flags & mask;
-    return (-bits | bits) >> 31;
+    u8 has = (bro->flags & mask) != 0;
+
+    return has;
 }
 
-/* Clears the bits in `mask` in the u16 flags at offset 0x6C of the object. */
-void chuckola_bro_clear_flag(struct ChuckolaBro *part, u16 mask)
+void chuckola_bro_clear_flag(struct ChuckolaBro *bro, u16 mask)
 {
-    part->flags &= ~mask;
+    bro->flags &= ~mask;
 }
 
-/* Sets the bits of mask in the object's flags word at 0x6C (the counterpart of bro_test_flag). */
-void chuckola_bro_set_flag(struct ChuckolaBro *part, u16 mask)
+void chuckola_bro_set_flag(struct ChuckolaBro *bro, u16 mask)
 {
-    part->flags |= mask;
+    bro->flags |= mask;
 }

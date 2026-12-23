@@ -237,6 +237,7 @@
 #define BGCNT_CHARBASE(n) ((n) << 2) // tiles at VRAM + n * 0x4000
 #define BGCNT_SCREENBASE(n) ((n) << 8) // tilemap at VRAM + n * 0x800
 #define BGCNT_256COLOR 0x0080
+#define BGCNT_WRAP 0x2000 // BG2 and BG3: an affine layer repeats
 // Text BG sizes (bits 14-15)
 #define BGCNT_TXT256x256 0x0000
 #define BGCNT_TXT512x256 0x4000
