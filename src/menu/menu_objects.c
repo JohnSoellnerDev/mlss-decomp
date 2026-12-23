@@ -1,6 +1,5 @@
 /* agbcc: -fno-builtin */
-/* Menu object tasks: per-frame menu step, palette fades, sprite slots and the palette test
- * screen. */
+/* The debug menu, the palette fader (fades all palettes, animates single ones) and the palette test */
 
 #include "global.h"
 #include "struct/palette_fader.h"
@@ -120,13 +119,7 @@ static inline void debug_menu_close(struct DebugMenu *menu)
     }
 }
 
-/*
- * Per-frame update of a three-entry menu. state: 0 = choosing, 1 = waiting for the fade-out
- * started by entry 0, 2 = closing and opening the menu object. In state 0, A picks the entry under
- * cursor (0: fade out first, 1: open the small screen, 2: open the large screen), SELECT closes the
- * menu, and up/down move the cursor with wrap-around. palette_fade_start starts a palette fade (mode 4 =
- * fade out) on the fader in child24; palette_fade_state returns 0 once it has finished.
- */
+/* One frame of the debug menu: Up and Down choose an entry, A opens it, SELECT closes the menu. */
 void debug_menu_step(struct DebugMenu *menu)
 {
     u16 pressed;
@@ -200,13 +193,10 @@ void debug_menu_step(struct DebugMenu *menu)
     }
 }
 
-/* Empty menu object method: a placeholder that does nothing. */
 void debug_menu_view_draw(void)
 {
 }
 
-/* Releases a menu object: points its vtable at gDebugMenuClass, frees the child task at +0x20 and the
- * child at +0x24 if they exist, then removes the object's own task with the given kind. */
 void debug_menu_destroy(struct DebugMenu *menu, u32 kind)
 {
     menu->task.vtable = gDebugMenuClass;
@@ -221,8 +211,6 @@ void debug_menu_destroy(struct DebugMenu *menu, u32 kind)
     task_remove(&menu->task, kind);
 }
 
-/* Sets up a menu object as task `kind` with the menu vtable and cursor at 0, then creates its
-   sprite child (task kind 8, vtable gDebugMenuViewClass, parent = obj) and its fade child (palette_fader_init). */
 struct DebugMenu *debug_menu_init(struct DebugMenu *menu, u8 kind, const u8 *tag)
 {
     struct Task *view;
@@ -242,8 +230,6 @@ struct DebugMenu *debug_menu_init(struct DebugMenu *menu, u8 kind, const u8 *tag
     return menu;
 }
 
-/* Inserts obj as task `kind` with the sprite class vtable (gDebugMenuViewClass) and returns it. Unlike
- * debug_menu_init, it creates no sprite or fade children. */
 struct Task *debug_menu_view_init(struct Task *obj, u8 kind, const u8 *tag)
 {
     task_insert(obj, kind, tag);
@@ -251,9 +237,8 @@ struct Task *debug_menu_view_init(struct Task *obj, u8 kind, const u8 *tag)
     return obj;
 }
 
-/* Sets up a palette manager task: inserts it as task `kind`, allocates the palette backup (palettes) and a
-   RAM copy of the routines at palette_blend_code (routines, entry points in blendRows, blend and blendSlot), and
-   `entryCount` zeroed struct PaletteSlot slots; no fade is running afterwards. */
+/* Sets up a palette fader: it fades all palettes and keeps `entryCount` palettes that animate. The blend routines are
+   copied to RAM. */
 struct PaletteFader *palette_fader_init(struct PaletteFader *fader, u8 kind, const u8 *tag, u8 entryCount)
 {
     u32 entryWords;
@@ -437,10 +422,8 @@ u8 palette_anim_start(struct PaletteFader *fader, u8 mode, u16 key, u8 attr, u16
     return slot;
 }
 
-/* Frees sprite slot `slotIndex` of `obj` (the counterpart of palette_anim_start): releases its palette
- * row in takenRows, optionally copies the row's saved colours back into the palette buffer and
- * marks the row dirty (gSys.objPalDirty, bgPalDirty), frees its palette copies and clears
- * the slot. Returns 0 if the slot was already empty, 1 otherwise. */
+/* Stops the animated palette of a slot and frees its row, with restorePalette after putting its colours back. Returns 0
+   if the slot was free. */
 u32 palette_anim_stop(struct PaletteFader *fader, u8 slotIndex, u8 restorePalette)
 {
     if (fader->slots[slotIndex].frames == 0)
@@ -497,10 +480,8 @@ u32 palette_anim_stop(struct PaletteFader *fader, u8 slotIndex, u8 restorePalett
     return 1;
 }
 
-/* Starts a palette fade on `obj` unless one is running: the BG rows in bgRows and the OBJ rows in
- * objRows (plus 0xA0 colours from extraSrc to extraDst, when both are set) blend towards `colour`
- * over `frames` frames (flags & PALETTE_FADE_OUT), or start as `colour` and blend back. Both
- * palette shadows are saved in palettes first. */
+/* Starts fading the given rows of the BG and the OBJ palettes to a colour (PALETTE_FADE_OUT) or from it, over `frames`
+   frames, and 160 more colours from extraSrc to extraDst. Does nothing while a fade runs. */
 void palette_fade_start(struct PaletteFader *fader, u8 mode, u16 colour, u16 frames, u32 bgRows, u32 objRows,
                         u16 *extraSrc, u16 *extraDst)
 {
@@ -548,9 +529,7 @@ void palette_fade_start(struct PaletteFader *fader, u8 mode, u16 colour, u16 fra
     gSys.objPalDirty |= fader->fadeObjRows;
 }
 
-/* Looks up a graphic key (bits 12-15: bank + 1, bits 0-11: id) in the lookup table of its bank and
-   returns its code, (table number << 12) | index in that table, or 0xFFFF when no entry of the
-   table has that id. The first argument (gWorld->fader at the call) is not used. */
+/* The number of the animated palette that a graphic (bank + 1 in bits 12-15, id) has, or 0xFFFF */
 u16 palette_anim_find(u32 unused, u16 key)
 {
     const struct PaletteAnim *const *entries;
@@ -1098,9 +1077,7 @@ extern const u8 gPaletteTestTiles[];
 extern const u8 gPaletteTestMap[];
 extern const u8 gPaletteTestPalette[];
 
-/* Draws the palette fade: each run of consecutive palettes whose bit is set in rows (16 in all) is blended from
- * src to dst towards colour by level, or filled with colour when fill is set. Then the extra 0xA0 colours, if
- * both pointers are set. */
+/* Blends the rows whose bits are set, or fills them with the colour. */
 void palette_fader_blend_rows(struct PaletteFader *fader, u16 *src, u16 *dst, u16 level, u16 rows, u16 colour,
                               u8 fill)
 {
@@ -1162,8 +1139,7 @@ void palette_fader_blend_rows(struct PaletteFader *fader, u16 *src, u16 *dst, u1
     }
 }
 
-/* Moves savedFrames to fadeFrames and clears it. When `fade` is set, toggles the
- * fade: if it is fading out (PALETTE_FADE_OUT), it steps back from now on; otherwise it starts to fade out. */
+/* Goes on with a fade that was held, with fade set in the other direction. */
 void palette_fade_resume(struct PaletteFader *fader, u32 fade)
 {
     fader->fadeFrames = fader->savedFrames;
@@ -1183,16 +1159,14 @@ void palette_fade_resume(struct PaletteFader *fader, u32 fade)
     }
 }
 
-/* Pauses a menu: saves its running counter (unk34) in unk44 and clears it. battle_fade_hold calls this for
- * the display's menu. */
+/* Holds the fade. */
 void palette_fade_hold(struct PaletteFader *fader)
 {
     fader->savedFrames = fader->fadeFrames;
     fader->fadeFrames = 0;
 }
 
-/* Reports what a menu object is doing: 4 while its child (unk44) is still pending, 0 when it is
-   inactive (unk34 clear), 2 while its bit-2 flag (unk32) is set, and 1 otherwise. */
+/* What the fade does: 0 nothing, 1 it fades in, 2 it fades out, 4 it is held */
 u32 palette_fade_state(struct PaletteFader *fader)
 {
     if (fader->savedFrames != 0)
@@ -1210,34 +1184,24 @@ u32 palette_fade_state(struct PaletteFader *fader)
     return 1;
 }
 
-/* Moves entry `index` of the menu's entry table from mode 2 to mode 1 (other modes are left alone).
- * Entries are 0x1C bytes. */
 void palette_anim_resume(struct PaletteFader *fader, u8 index)
 {
     if (fader->slots[index].kind.bits.state == 2)
         fader->slots[index].kind.bits.state = 1;
 }
 
-/* Switches menu entry `index` from state 1 to state 2 (the reverse of palette_anim_resume). Other states are
- * left alone. */
 void palette_anim_pause(struct PaletteFader *fader, u8 index)
 {
     if (fader->slots[index].kind.bits.state == 1)
         fader->slots[index].kind.bits.state = 2;
 }
 
-// Frees a menu table: the heap blocks of each entry (the second group only for entries
-// whose flags bits 4-5 are set), then the entry array and the table's two other buffers,
-// and finally removes it from the task list under the given task kind.
 void palette_fader_destroy(struct PaletteFader *fader, u32 taskKind)
 {
     fader_free(fader, taskKind);
 }
 
-/* Sets up a screen object: links it into the task list at prio, creates its child (with its menu
- * object) and its sprite (record 4, placed at 0x50,0x78, bit 3 cleared and bit 1 set in its attribute
- * byte), copies the screen's background tiles and palette into VRAM and sets the BG control
- * registers. Returns obj. */
+/* Opens the palette test, a screen of the developers: the palettes, a cursor and a palette fader. */
 struct PaletteTest *palette_test_init(struct PaletteTest *test, u8 prio, const u8 *tag)
 {
     struct PaletteTestView *child;
@@ -1275,10 +1239,8 @@ struct PaletteTest *palette_test_init(struct PaletteTest *test, u8 prio, const u
     return test;
 }
 
-/* Per-frame input of the palette test screen: Up/Down move the cursor over palettes 0-7, A loads the
-   selected one into slot 0 of the screen's PaletteFader (palette_anim_start) or frees it again
-   (palette_anim_stop), R fades the palettes to black over 8 frames, B toggles the child task and
-   Start closes the screen (as palette_test_destroy does). */
+/* One frame of the palette test: Up and Down choose a palette, A starts or stops its animation, R fades everything out, B
+   switches the view on and off, START closes the test. */
 void palette_test_step(struct PaletteTest *test)
 {
     if (gSys.keys[0].pressed & DPAD_UP)
@@ -1328,9 +1290,7 @@ void palette_test_step(struct PaletteTest *test)
     }
 }
 
-// One frame of the object pass: updates the object list, sorts it (the sort routine copied to
-// gSortOamNodes), then writes its sprites into the OAM buffer (gWriteOamNodes). The OAM write
-// pointer lives at gSys.oamCur and is saved and restored around the pass.
+/* Draws the sprites of the frame. */
 void palette_test_view_draw(void)
 {
     u16 *oam;
@@ -1342,14 +1302,11 @@ void palette_test_view_draw(void)
     gSys.oamCur = oam;
 }
 
-/* Flips bit 0 of the flag byte at 0x1C; the B-button handler uses it to toggle the child menu object. */
 void palette_test_view_toggle(struct PaletteTestView *view)
 {
     view->drawn ^= 1;
 }
 
-/* Releases a palette test screen: resets its class, runs the pending object callbacks, then frees its
- * menu table and its child task (if any) and removes the screen's own task. */
 void palette_test_destroy(struct PaletteTest *test, u32 kind)
 {
     test->task.vtable = gPaletteTestClass;
@@ -1365,8 +1322,6 @@ void palette_test_destroy(struct PaletteTest *test, u32 kind)
     task_remove(&test->task, kind);
 }
 
-/* Sets up a screen's child object: inserts its task (kind, data), points its class at
- * gPaletteTestViewClass and clears unk1C. Returns obj. */
 struct PaletteTestView *palette_test_view_init(struct PaletteTestView *view, u8 kind, const u8 *tag)
 {
     task_insert(&view->task, kind, tag);

@@ -66,8 +66,16 @@ struct TweenEntry
     u16 speed; /* of moves that give none, 8.8 pixels per frame */
     /* 0x3C */
     u8 shown : 1; /* 0: the sprite's slots are released */
-    u8 mode : 2; /* 0 idle, 2 to the end in duration frames, else by the velocity until it is there */
+    u8 mode : 2; /* enum TweenMode */
     u8 height; /* text boxes point to a place this far above it */
+};
+
+/* TweenEntry.mode */
+enum TweenMode
+{
+    TWEEN_IDLE,
+    TWEEN_AT_SPEED, /* moves by its velocity until it is there */
+    TWEEN_IN_TIME /* is there after `duration` frames */
 };
 
 /* PauseMenu.page */
@@ -220,6 +228,10 @@ enum PauseItemList
 
 /* PauseMenu.itemPick: the item is chosen, now its target is */
 #define ITEM_CHOSEN 0x80
+#define ITEM_PICK(menu) ((menu)->itemPick[(menu)->itemList] & 0x7F)
+
+/* The item under the cursor of the first list */
+#define PICKED_ITEM(menu) gItemTable[(menu)->items[ITEM_PICK(menu)]]
 
 /* PauseMenu.reelMode */
 enum StatReel

@@ -1,5 +1,5 @@
 /* agbcc: -fno-builtin */
-/* Item drops and item lists, and choosing the bro an item is used on and applying it. */
+/* What blocks drop, the lists of items, and using an item on a bro */
 
 #include <string.h>
 #include "global.h"
@@ -25,12 +25,8 @@ struct DropRoll
 
 extern const struct DropRoll gDropRollTable[];
 
-/* Rolls what a hit block drops and gives it. The block's gDropRollTable entry
- * holds two drops. Blocks of kind 0x10 and 0x20 give the first
- * drop when bro is 0 and the second otherwise; other blocks give the first one when a roll of
- * 0-3 is at most the entry's chance, the second one else. Kinds above 7 are given without an
- * amount. Returns what the block shows in bits 0-3 (mapped from the reward kind), bit 4 set and
- * the amount in bits 5-11. */
+/* Rolls which of its two drops a block gives, and gives it. Returns what comes out of the block: bits 0-3 the picture,
+   bit 4 set, and the amount from bit 5 on. */
 u32 drop_roll(u16 index, u8 blockKind, u8 bro)
 {
     u8 drop;
@@ -109,10 +105,8 @@ u32 drop_roll(u16 index, u8 blockKind, u8 bro)
 
 extern const u16 gItemListSizes[];
 
-/* Collects the ids of list `mode` that are present: modes 0 and 2 read one byte per id (gParty->items
- * and pieces) and take ids whose byte is neither 0 nor 0xFF, mode 1 takes ids whose bit is set in
- * gParty->flagBits. Mode 0 also needs a bit of `mask` in flags4 of the item's gItemTable entry. Writes the
- * ids to `out` unless it is NULL, pads up to the list's length with 0xFF and returns the count. */
+/* Lists the items, key items (mode 1) or beans (mode 2) that the bros have; an item also has to have one of the bits of
+   mask in its flags. The rest of the list is filled up with 0xFF. Returns how many there are; out may be NULL. */
 u8 item_list_fill(u8 *out, u8 mask, u8 mode)
 {
     u8 count = 0;
@@ -141,9 +135,7 @@ u8 item_list_fill(u8 *out, u8 mask, u8 mode)
     return count;
 }
 
-/* Picks the hero who needs HP most: of the heroes who are hurt but not knocked out (0 < hp < hpMax),
-   returns the one with the lower share of HP left (PARTY_LUIGI only when his is strictly lower),
-   or 0xFF when neither is. */
+/* The bro who has lost the larger share of his HP, 0xFF if nobody needs any. A bro who is down does not count. */
 u32 bro_needing_hp(void)
 {
     struct BroStats *heroes;
@@ -172,6 +164,7 @@ u32 bro_needing_hp(void)
     return marioPercent > luigiPercent;
 }
 
+/* The same for BP */
 u32 bro_needing_bp(void)
 {
     struct Party **party = &gParty;
@@ -216,9 +209,7 @@ u32 bro_needing_bp(void)
     return result;
 }
 
-/* Which bro an owned item can be used on, by item kind (item->kind): 0 or 1, 0xFD or 0xFE when either
- * bro can take it, 0xFF when it is not owned or would have no effect. Case 10 picks the first bro whose
- * six base stats are not all at 999. */
+/* Whom an item can be used on: a bro or an ITEM_TARGET_..., ITEM_TARGET_NONE also if the bros do not have it. */
 u32 item_find_target(u8 id)
 {
     const struct ItemEntry *item = &gItemTable[id];
@@ -438,11 +429,8 @@ static inline s32 points_raised(u16 *p, s32 range, s32 step)
 #define ITEM_TARGET_BOTH 0xFD // item_apply target: both bros
 #define ITEM_STAT_NONE 0xFF   // item_apply stat: none chosen
 
-// What an item does when used (item_apply).
-// Uses one of item `id` on bro `target` (or both, ITEM_TARGET_BOTH): restores HP/BP,
-// revives, or raises a stat (by amount, up to STAT_MAX), `stat` picking the stat for
-// ITEM_KIND_RAISE_CHOSEN. Returns 1 and takes the item if it was used, 0 if not.
-// Note: raising max BP clamps maxBpBase twice and never maxBp (original behaviour).
+/* Uses an item on a bro or on both, and takes it away. stat is the stat that ITEM_KIND_RAISE_CHOSEN raises. Returns 0
+   if it had no effect. Raising the BP limits maxBpBase twice and never maxBp, as in the original game. */
 u8 item_apply(u8 id, u8 target, u8 stat)
 {
     const struct ItemEntry *item = &gItemTable[id];

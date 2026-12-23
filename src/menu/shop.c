@@ -1697,22 +1697,14 @@ u16 *shop_menu_draw(struct ShopMenu *menu, u16 *oam)
                                gParty->bros[menu->statsBro].gear[WORN_BADGE] };
                 if (GEAR_LIST(menu) == GEAR_PANTS)
                 {
-                    oam = DRAW_STAT_NAME(oam, 8, 0x64, TILE_HP);
-                    oam = DRAW_STAT_NAME(oam, 0x70, 0x64, TILE_DEF);
-                    oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1,
-                                              gParty->bros[menu->statsBro].maxHp, oam, 0x28, 0x64, 3, -1, -1);
-                    oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1,
-                                              gParty->bros[menu->statsBro].def, oam, 0x90, 0x64, 3, -1, -1);
+                    DRAW_GEAR_STATS(oam, TILE_HP, gParty->bros[menu->statsBro].maxHp, TILE_DEF,
+                                    gParty->bros[menu->statsBro].def);
                     oam = draw_pants_stats(oam, menu->statsBro, worn[GEAR_LIST(menu)], SHOP_ENTRY(menu), 1);
                 }
                 else if (GEAR_LIST(menu) == GEAR_BADGES)
                 {
-                    oam = DRAW_STAT_NAME(oam, 8, 0x64, TILE_BP);
-                    oam = DRAW_STAT_NAME(oam, 0x70, 0x64, TILE_POW);
-                    oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1,
-                                              gParty->bros[menu->statsBro].maxBp, oam, 0x28, 0x64, 3, -1, -1);
-                    oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1,
-                                              gParty->bros[menu->statsBro].pow, oam, 0x90, 0x64, 3, -1, -1);
+                    DRAW_GEAR_STATS(oam, TILE_BP, gParty->bros[menu->statsBro].maxBp, TILE_POW,
+                                    gParty->bros[menu->statsBro].pow);
                     oam = draw_badge_stats(oam, menu->statsBro, worn[GEAR_LIST(menu)], SHOP_ENTRY(menu), 1);
                 }
             }

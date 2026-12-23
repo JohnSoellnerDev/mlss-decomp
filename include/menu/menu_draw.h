@@ -53,6 +53,13 @@ enum MenuTile
 #define DRAW_ICON(oam, x, y, tile) draw_sprite(oam, x, y, 0, 0, 0, tile, 2, 2, 0, 0)
 #define DRAW_STAT_NAME(oam, x, y, tile) draw_sprite(oam, x, y, 0, 1, 2, tile, 2, 2, 0, 0)
 
+/* The two stats below a list of gear: those which that kind of gear raises */
+#define DRAW_GEAR_STATS(oam, name1, value1, name2, value2)                                          \
+    oam = DRAW_STAT_NAME(oam, 8, 0x64, name1);                                                      \
+    oam = DRAW_STAT_NAME(oam, 0x70, 0x64, name2);                                                   \
+    oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1, value1, oam, 0x28, 0x64, 3, -1, -1); \
+    oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1, value2, oam, 0x90, 0x64, 3, -1, -1)
+
 /* Colours of the texts (draw_text) */
 enum MenuTextColor
 {

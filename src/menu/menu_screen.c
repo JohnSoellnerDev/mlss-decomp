@@ -1,5 +1,5 @@
 /* agbcc: -fno-builtin */
-/* The shop screen (list, views and values) and the credits. */
+/* The texts and prices of the shop, the task that draws it, and the credits */
 
 #include "global.h"
 #include "struct/palette_fader.h"
@@ -576,7 +576,6 @@ void shop_fade_in(struct ShopMenu *menu)
     palette_fade_start(menu->fader, 0, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
 }
 
-/* Makes sub the task that draws the shop. Returns sub. */
 struct Task *shop_draw_task_init(struct Task *sub, u8 prio, const u8 *tag)
 {
     task_insert(sub, prio, tag);
@@ -2008,7 +2007,6 @@ void credits_vblank_irq(void)
     dma[2] = 0xA6600002;
 }
 
-/* Destructor of the credits (taskKind & 1: frees them too) */
 void credits_destroy(struct Credits *credits, u32 taskKind)
 {
     credits->task.vtable = gClassCredits;
@@ -2035,7 +2033,6 @@ void credits_destroy(struct Credits *credits, u32 taskKind)
     task_remove(&credits->task, taskKind);
 }
 
-/* Makes obj the task that draws the credits' sprites. */
 struct Task *credits_draw_task_init(struct Task *obj, u8 slot, const u8 *tag)
 {
     task_insert(obj, slot, tag);

@@ -1,4 +1,4 @@
-/* ChoiceScreen-in prompt with its two-choice cursor. */
+/* A question with two answers on a screen that fades in; nothing in the game opens it. */
 
 #include "global.h"
 #include "menu/fade_prompt.h"
@@ -11,9 +11,8 @@ extern const u8 gChoiceScreenViewClass[];
 extern const u8 gHeapTagChoiceScreenView[];
 extern const u8 gTaskTagChoiceScreenView[];
 
-/* One frame of the fade prompt: fades the screen in from black (darkness, written to the BLDY shadow),
- * moves the two-choice cursor (choice) with Up and Down, wrapping round, and ends the fade
- * (choice_screen_close) on A with the cursor on choice 1, or on Select. */
+/* One frame of a question with two answers: the screen gets bright, Up and Down choose, A on the second answer or
+   SELECT closes it. */
 void choice_screen_step(struct ChoiceScreen *screen)
 {
     s32 down;
@@ -70,19 +69,16 @@ void choice_screen_step(struct ChoiceScreen *screen)
     }
 }
 
-/* Empty task callback: does nothing. Used where a task class needs a method that must not act. */
 void choice_screen_view_draw(void)
 {
 }
 
-/* Destructor of the prompt's draw task. */
 void choice_screen_view_destroy(struct Task *task, u32 flags)
 {
     task->vtable = gChoiceScreenViewClass;
     task_remove(task, flags);
 }
 
-/* Constructor of the prompt's draw task. */
 struct Task *choice_screen_view_init(struct Task *task, u8 kind, const u8 *tag)
 {
     task_insert(task, kind, tag);
@@ -90,8 +86,7 @@ struct Task *choice_screen_view_init(struct Task *task, u8 kind, const u8 *tag)
     return task;
 }
 
-/* Ends a fade: restores the BLDCNT and BLDY shadows to their values from before choice_screen_init, drops the
- * fade's task callback and removes the fade task. */
+/* Closes the question and gives the blend registers back. */
 void choice_screen_close(struct ChoiceScreen *screen)
 {
     REG_BUF_BLDCNT = screen->savedBldcnt;
@@ -108,16 +103,13 @@ void choice_screen_close(struct ChoiceScreen *screen)
     }
 }
 
-/* Destructor of the prompt. */
 void choice_screen_destroy(struct ChoiceScreen *screen, u32 flags)
 {
     screen->task.vtable = gChoiceScreenClass;
     task_remove(&screen->task, flags);
 }
 
-/* Starts a screen fade-in: saves the current BLDCNT and BLDY values in obj for choice_screen_close to restore,
- * takes the blend registers over for the fade (BLDY starts at 16 and drops each frame), and inserts the
- * fade's task object. */
+/* Opens the question on a black screen. The blend registers are kept until it closes. */
 struct ChoiceScreen *choice_screen_init(struct ChoiceScreen *screen, u8 kind, const u8 *tag)
 {
     struct Task *task;
@@ -139,7 +131,6 @@ struct ChoiceScreen *choice_screen_init(struct ChoiceScreen *screen, u8 kind, co
     return screen;
 }
 
-/* The choice the cursor is on */
 s8 choice_screen_choice(struct ChoiceScreen *screen)
 {
     return screen->choice;

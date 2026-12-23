@@ -1,5 +1,5 @@
 /* agbcc: -fno-builtin */
-/* Character menu gear equip and gear lists, and the window task that hosts the menu. */
+/* The gear of the bros (putting it on, the lists of it) and the pause menu itself: opening, loading and closing it */
 
 #include <string.h>
 #include "global.h"
@@ -38,9 +38,8 @@
 
 #define BRO(i) (gParty->bros[i])
 
-/* Equips gear item `item` of kind `slotKind` (0 and 1 are the two gear rows, 2 is the stache) on party
- * member `member`, updating the member's stats. Returns 0 if the item can't go there (already worn by the
- * other member, or the member can't wear it); with `probeOnly` set it only tests that and changes nothing. */
+/* Puts a piece of gear on a bro and works out his stats. Returns 0 if he cannot wear it, or the other bro wears the only
+   one. With probeOnly set it only finds that out. */
 u8 gear_equip(u8 slotKind, u8 item, u8 member, u8 probeOnly)
 {
     u8 *slots[3] = { &BRO(member).gear[WORN_PANTS], &BRO(member).gear[WORN_BADGE],
@@ -93,10 +92,8 @@ u8 gear_equip(u8 slotKind, u8 item, u8 member, u8 probeOnly)
 
 extern const u8 gGearListSizes[];
 
-/* Lists the gear of one kind (0-2) that a gear menu offers, into out (up to the list's entry
- * count, padded with 0xFF). Items that are not owned are left out. With skipWorn set, the gear
- * the brothers are wearing (Mario's and Luigi's, by the owned state) is left out too. Returns
- * how many items are offered; out may be NULL to count only. */
+/* Lists the gear of one kind that the bros have, with skipWorn only what nobody wears. The rest of the list is filled up
+   with GEAR_NONE. Returns how many there are; out may be NULL. */
 u8 gear_list_fill(u8 kind, u8 *out, u8 skipWorn)
 {
     u8 count = 0;
@@ -139,8 +136,7 @@ u8 gear_list_fill(u8 kind, u8 *out, u8 skipWorn)
     return count;
 }
 
-/* Returns the stat kind of the first bonus of the gear bro `idx` wears in slot `kind` (0: gPantsTable,
- * 1: gBadgeTable), or GEAR_NONE when the slot is empty. Slot 2 has no first bonus: always GEAR_NONE. */
+/* What the first bonus of the gear a bro wears does (GearRow.stat1), or GEAR_NONE */
 u8 gear_first_bonus_stat(u8 kind, u8 idx)
 {
     u8 statKind;
@@ -166,9 +162,7 @@ u8 gear_first_bonus_stat(u8 kind, u8 idx)
     return statKind;
 }
 
-// Returns the stat kind of the second stat bonus of the gear bro `bro` wears in gear slot `slot`
-// (0: gPantsTable, 1: gBadgeTable, 2: gAccessoryTable, whose rows have only one bonus), or
-// GEAR_NONE when the slot is empty. gear_first_bonus_stat returns the first bonus's.
+/* The same for the second bonus; accessories have only this one. */
 u8 gear_second_bonus_stat(u8 slot, u8 bro)
 {
     u8 statKind;
@@ -197,8 +191,7 @@ u8 gear_second_bonus_stat(u8 slot, u8 bro)
     return statKind;
 }
 
-/* Adds amount to points, capped at maxPoints (HP, SP). ITEM_AMOUNT_QUARTER/HALF/FULL
- * instead set points to a quarter, half or all of maxPoints (quarter and half rounded up). */
+/* HP or BP after an item that gives `amount` of them, or a share of the most (ITEM_AMOUNT_...) */
 s32 points_restored(s32 points, s32 maxPoints, s32 amount)
 {
     switch (amount)
@@ -235,15 +228,13 @@ struct PauseMenuScript
     u8 fillerD[0x10 - 0xD];
 };
 
-#define KEYS_ALL 0x3FF              /* all 10 GBA buttons */
+#define KEYS_ALL 0x3FF /* all 10 GBA buttons */
 extern const u8 gPauseMenuClass[];
 extern const u8 gHeapTagPauseMenuView[];
 extern const u8 gHeapTagPauseMenuFader[];
 extern const u8 gHeapTagPauseMenuSpline[];
 
-/* Constructor of the window task: inserts it, saves the key input settings (enabled keys, repeat delay
- * and rate) and switches to all keys with repeat 10/8, blanks the display, and creates its child task,
- * menu object and animation record. pause_menu_destroy is its destructor. */
+/* Opens the pause menu. It changes the repeat of the keys until it is closed. */
 struct PauseMenu *pause_menu_init(struct PauseMenu *menu, u32 prio, const u8 *tag, u32 flags, s32 b, u32 flag)
 {
     struct Task *child;
@@ -271,9 +262,6 @@ struct PauseMenu *pause_menu_init(struct PauseMenu *menu, u32 prio, const u8 *ta
     return menu;
 }
 
-// Destructor of the window object built by pause_menu_init: blanks the display (DISPCNT,
-// windows and blending off), frees the object's buffers, its owner, menu and child task,
-// then removes the object itself from the task list.
 void pause_menu_destroy(struct PauseMenu *menu, u32 flags)
 {
     s32 j;
@@ -344,8 +332,7 @@ static inline u8 *map_place_name(u16 layout)
     return area_name(gMapPlaces[layout].text);
 }
 
-/* Steps the menu window object through its states: sets up its buffers, menu lists,
- * graphics and map labels, then runs the open menu. */
+/* One frame of the pause menu: loads its lists, graphics and maps in several steps, then runs the page that is open. */
 void pause_menu_step(struct PauseMenu *menu)
 {
     struct Room *room = (struct Room *)menu->task.parent;
@@ -813,7 +800,7 @@ void pause_menu_step(struct PauseMenu *menu)
         {
             if (menu->page == PAUSE_PAGE_GEAR)
             {
-                set_irq_callback(2, NULL);
+                set_irq_callback(IRQ_SLOT_VBLANK, NULL);
                 DmaStop(0);
             }
             BG_PALETTE(0)[0] = 0;

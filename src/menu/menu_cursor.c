@@ -505,7 +505,7 @@ u8 pause_items_input(struct PauseMenu *menu)
         if (++menu->reelTimer > 60)
         {
             oldCount = menu->itemCount[menu->itemList];
-            item_apply(menu->items[menu->itemPick[menu->itemList] & 0x7F], menu->target, menu->reelStat);
+            item_apply(menu->items[ITEM_PICK(menu)], menu->target, menu->reelStat);
             menu->target = 0;
             menu->itemCount[menu->itemList] = item_list_fill(menu->items, 3, 0);
             ITEM_LIST_FIX_CURSOR(menu, oldCount);
@@ -563,8 +563,7 @@ u8 pause_items_input(struct PauseMenu *menu)
                 };
 
                 result = 0;
-                if (gItemTable[menu->items[menu->itemPick[menu->itemList] & 0x7F]].kind ==
-                    ITEM_KIND_RAISE_CHOSEN)
+                if (PICKED_ITEM(menu).kind == ITEM_KIND_RAISE_CHOSEN)
                 {
                     /* the reel stops at a stat that is not at its maximum yet */
                     if (!room->together && room->leader == menu->target)
@@ -606,18 +605,15 @@ u8 pause_items_input(struct PauseMenu *menu)
                     if (!room->together)
                     {
                         if (room->leader == menu->target &&
-                            item_apply(menu->items[menu->itemPick[menu->itemList] & 0x7F], menu->target,
-                                       menu->reelStat) == 1)
+                            item_apply(menu->items[ITEM_PICK(menu)], menu->target, menu->reelStat) == 1)
                             result = 1;
                     }
-                    else if ((u8)(menu->items[menu->itemPick[menu->itemList] & 0x7F] - 4) <= 3)
+                    else if ((u8)(menu->items[ITEM_PICK(menu)] - 4) <= 3)
                     {
-                        if (item_apply(menu->items[menu->itemPick[menu->itemList] & 0x7F], menu->target,
-                                       menu->reelStat) == 1)
+                        if (item_apply(menu->items[ITEM_PICK(menu)], menu->target, menu->reelStat) == 1)
                             result = 1;
                     }
-                    else if (item_apply(menu->items[menu->itemPick[menu->itemList] & 0x7F], menu->target,
-                                        menu->reelStat) == 1)
+                    else if (item_apply(menu->items[ITEM_PICK(menu)], menu->target, menu->reelStat) == 1)
                     {
                         result = 1;
                     }
@@ -706,7 +702,7 @@ u8 pause_items_input(struct PauseMenu *menu)
                         gParty->bros[side ^ 1].hp = aPlace;
                     }
                     menu->target = item_find_target(menu->items[menu->itemPick[menu->itemList]]);
-                    if (!(gItemTable[menu->items[menu->itemPick[menu->itemList] & 0x7F]].flags & 1))
+                    if (!(PICKED_ITEM(menu).flags & 1))
                         menu->target |= 0xFF;
                     if (gParty->bros[(side = room->leader) ^ 1].hp == 0)
                         gParty->bros[side ^ 1].hp = savedHp;
@@ -814,7 +810,7 @@ u8 pause_gear_input(struct PauseMenu *menu)
             PAUSE_LAYER_BACK(menu->layers[1], menu->bgBase[1], -0xA0, -0x14, -0x88, 0x10, 1);
             PAUSE_LAYER_START(menu->layers[2], 0, 0x50, 8, 0, 0, 1);
             menu->redraw = mode;
-            set_irq_callback(2, NULL);
+            set_irq_callback(IRQ_SLOT_VBLANK, NULL);
             DmaStop(0);
             menu->slideSpeed = 1;
             menu->slidePhase = 0;
@@ -1018,7 +1014,7 @@ u32 pause_status_input(struct PauseMenu *menu)
             PAUSE_LAYER_BACK((*layers)[1], menu->bgBase[1], -0xA0, -0x10, -0x78, 0xF, 1);
             PAUSE_LAYER_START((*layers)[2], 0, -0xA0, -0x10, 0, 0, 1);
             menu->redraw = PAUSE_REDRAW_FREE;
-            set_irq_callback(2, NULL);
+            set_irq_callback(IRQ_SLOT_VBLANK, NULL);
             DmaStop(0);
             menu->slideSpeed = 1;
             menu->slidePhase = 0;
