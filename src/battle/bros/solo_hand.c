@@ -134,7 +134,7 @@ void mario_hand_weak_throw(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    play_sound(0xAD, -1);
+    play_sound(SE_SHOT_BURST, -1);
     hidden_sprite_release(mario->link.heroNode);
     mario->link.heroNode = NULL;
     HERO_PLAY_ONCE(mario, 2, SPRITE_MARIO_HAND);

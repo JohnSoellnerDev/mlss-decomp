@@ -10,6 +10,7 @@
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
+#include "struct/battle_sound.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "system/sound.h"
@@ -25,8 +26,8 @@ static inline void wave_add_node(struct Actor *self)
 /* Queen Bean strikes on the ground: a wave of `count` pictures starts at her left */
 #define QUEEN_BEAN_SEND_WAVE(self, action, effect, picture, count, spread)                       \
     {                                                                                            \
-        play_sound(0x8B, -1);                                                                    \
-        play_sound(0x8C, -1);                                                                    \
+        play_sound(SE_THUD, -1);                                                                 \
+        play_sound(SE_QUAKE, -1);                                                                \
         sprite_set_action(self, action, 0, 0);                                                   \
         effect_spawn_at(effect, BASE_PX(self), self);                                            \
         wave = actor_spawn(self->part, picture, self->baseX / 0x100 - 0x32, self->baseY / 0x100, \
@@ -53,8 +54,8 @@ void queen_bean_slow_wave(struct Actor *self)
 
     if (self->sprite->flags.animDone)
     {
-        play_sound(0x8B, -1);
-        play_sound(0x8C, -1);
+        play_sound(SE_THUD, -1);
+        play_sound(SE_QUAKE, -1);
         sprite_set_action(self, 0x14, 0, 0);
         effect_spawn_at(0x28DF, BASE_PX(self), self);
         wave = actor_spawn(self->part, 0x403D, self->baseX / 0x100 - 0x32, self->baseY / 0x100,

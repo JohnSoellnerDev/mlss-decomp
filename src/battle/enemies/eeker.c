@@ -34,7 +34,7 @@ void eeker_lob_charge(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        play_sound(0x116, -1);
+        play_sound(SE_SPIN, -1);
         obj->work.eeker.step = 0;
         sprite_set_action(obj, 5, 0, 0);
         child = actor_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
@@ -214,7 +214,7 @@ void eeker_lunge_arrive(struct Actor *obj)
         obj->timer = obj->work.eeker.count;
         obj->state = eeker_lunge_threaten;
         sound_stop_song(SE_ENEMY_RUN);
-        play_sound(0xAF, -1);
+        play_sound(SE_SWING, -1);
     }
 }
 
@@ -287,14 +287,14 @@ void eeker_lunge_threaten(struct Actor *obj)
     {
         if (--obj->timer > 0)
         {
-            play_sound(0xAF, -1);
+            play_sound(SE_SWING, -1);
         }
         else
         {
             sprite_set_action(obj, 0xA, 0, 0);
             obj->timer = obj->work.eeker.count - 1;
             obj->state = eeker_lunge_threaten_on;
-            play_sound(0xD5, -1);
+            play_sound(SE_APPARITION, -1);
         }
     }
 }
@@ -331,7 +331,7 @@ void eeker_lunge_threaten_on(struct Actor *obj)
     {
         if (--obj->timer > 0)
         {
-            play_sound(0xD5, -1);
+            play_sound(SE_APPARITION, -1);
         }
         else
         {

@@ -13,6 +13,7 @@
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_params.h"
+#include "struct/battle_sound.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/ram_routines.h"
@@ -96,7 +97,7 @@ void queen_bean_punch_strike(struct Actor *obj)
             obj->handlers[CONTACT_HAMMER] = queen_bean_punch_on_hammer;
             obj->state = queen_bean_punch_land;
             sound_stop_song(0x8A);
-            play_sound(0x119, -1);
+            play_sound(SE_VANISH, -1);
         }
     }
 }
@@ -109,7 +110,7 @@ void queen_bean_punch_land(struct Actor *obj)
         obj->sprite->animSpeed = 0x10;
         effect_spawn_at(obj->part->enemyState != 0 ? 0x2803 : 0x27F5, BASE_PX(obj), obj);
         obj->state = queen_bean_punch_go_home;
-        play_sound(0x55, -1);
+        play_sound(SE_BUMP, -1);
     }
 }
 
@@ -217,7 +218,7 @@ void beanie_bean_hatch(struct Actor *bean)
     effect_spawn_at(0x2900, BASE_PX(bean), bean);
     actor_release(bean);
     bean->state = NULL;
-    play_sound(0xAD, -1);
+    play_sound(SE_SHOT_BURST, -1);
 }
 
 s32 beanie_bean_on_jump(struct Actor *bean, struct Actor *bro, s32 kind)

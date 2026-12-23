@@ -24,9 +24,9 @@ void piranha_plant_spit_inhale(struct Actor *obj)
     {
         play_sound(0, -1);
         if (obj->work.aim.variant == 0)
-            play_sound(0x88, -1);
+            play_sound(SE_WIND_UP, -1);
         else
-            play_sound(0x88, -1);
+            play_sound(SE_WIND_UP, -1);
         switch (obj->work.aim.hero & 1)
         {
         case 0:

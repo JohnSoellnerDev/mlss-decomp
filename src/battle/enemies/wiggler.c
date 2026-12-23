@@ -14,6 +14,7 @@
 #include "gfx/archive.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
+#include "struct/battle_sound.h"
 #include "struct/battle_work.h"
 #include "struct/obj_list_head.h"
 #include "struct/sprite.h"
@@ -63,7 +64,7 @@ struct LayerTileTask
         self->posY = self->targetY + (*offsetY << 2);                                \
         if ((self->timer << 7) >= distance)                                          \
         {                                                                            \
-            play_sound(0xD5, -1);                                                    \
+            play_sound(SE_APPARITION, -1);                                           \
             sprite_set_action(self, 3, 0, 0);                                        \
             self->timer = 0;                                                         \
             target = self->target;                                                   \
@@ -82,7 +83,7 @@ struct LayerTileTask
         if (++self->timer >= frames)                                             \
         {                                                                        \
             sprite_set_action(self, 5, 0, 0);                                    \
-            play_sound(0x11A, -1);                                               \
+            play_sound(SE_ENEMY_ROLL, -1);                                       \
             entry = self->part->link;                                            \
             while (1)                                                            \
             {                                                                    \
@@ -147,7 +148,7 @@ struct LayerTileTask
             {                                                                          \
                 self->posX = stopX;                                                    \
                 sprite_set_action(self, -1, 0, 0);                                     \
-                sound_stop_song(0x11A);                                                \
+                sound_stop_song(SE_ENEMY_ROLL);                                        \
                 self->state = NULL;                                                    \
             }                                                                          \
         }                                                                              \
@@ -263,7 +264,7 @@ void wiggler_stamp_wave(struct Actor *self)
         }
         trail->state = wiggler_wave_spread;
         self->state = wiggler_wave_start_draw;
-        play_sound(0x8C, -1);
+        play_sound(SE_QUAKE, -1);
     }
 }
 
@@ -294,7 +295,7 @@ void wiggler_wave_spread(struct Actor *self)
     }
     if (radius > 0xC7)
     {
-        sound_stop_song(0x8C);
+        sound_stop_song(SE_QUAKE);
         actor_release(self);
     }
 }

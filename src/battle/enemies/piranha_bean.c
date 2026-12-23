@@ -296,7 +296,7 @@ void piranha_bean_boomerang_chewing(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 0xA, 0, 0);
-        play_sound(0x9F, -1);
+        play_sound(SE_ITEM_CAUGHT, -1);
         obj->state = piranha_bean_boomerang_release;
     }
 }

@@ -13,6 +13,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
+#include "struct/battle_sound.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "system/ram_routines.h"
@@ -82,7 +83,7 @@ void chain_balls_create(struct Actor *obj)
         part->showFlags.shadow = 2;
         part->flags.flatShadow = 1;
         contact_list_add_enemy(part);
-        play_sound(0xD5, -1);
+        play_sound(SE_APPARITION, -1);
         obj->state = NULL;
     }
 }
@@ -496,7 +497,7 @@ void twin_orbs_circle(struct Actor *obj)
             contact_list_add_enemy(obj->child);
             obj->child->handlers[CONTACT_BODY] = twin_orbs_touch;
             obj->handlers[CONTACT_BODY] = twin_orbs_touch;
-            play_sound(0x10F, -1);
+            play_sound(SE_WHIRR, -1);
         }
     }
     orb_move(obj);
@@ -519,7 +520,7 @@ void twin_orbs_circle(struct Actor *obj)
     }
     else
     {
-        sound_stop_song(0x10F);
+        sound_stop_song(SE_WHIRR);
         obj->u.dx = 0;
         obj->state = twin_orbs_fly_off;
     }
@@ -631,7 +632,7 @@ void twin_orbs_charge(struct Actor *obj)
 {
     PLAY_ONCE(obj, 0x20);
     effect_spawn_at(0x2AC7, POS_PX(obj), obj);
-    play_sound(0xD5, -1);
+    play_sound(SE_APPARITION, -1);
     obj->state = twin_orbs_create;
 }
 

@@ -145,7 +145,7 @@ void mario_jump_fly(struct Actor *self)
     }
     if (!mario->flags.arrived)
         return;
-    play_sound(0x2A, -1);
+    play_sound(SE_STOMP, -1);
     SET_HIT_STATUS(mario, 0, 0x100);
     result = bro_attack_hit(mario, target, 0, 0,
                             HIT_MARIO | HIT_JUMP | HIT_SOLO | HIT_STEP(0) | HIT_AS_JUMP | HIT_REACHES |
@@ -204,7 +204,7 @@ void mario_jump_weak_land(struct Actor *self)
     }
     if (mario->flags.arrived)
     {
-        play_sound(SE_BRO_FALL, -1);
+        play_sound(SE_FALL_FLAT, -1);
         HERO_PLAY_ONCE(mario, 0, SPRITE_MARIO_STUMBLE);
         effect_spawn_at(0x33, POS_PX(mario), mario);
         self->state = mario_jump_weak_return;
@@ -465,7 +465,7 @@ void luigi_jump_fly(struct Actor *self)
     }
     if (!luigi->flags.arrived)
         return;
-    play_sound(0x2A, -1);
+    play_sound(SE_STOMP, -1);
     SET_HIT_STATUS(luigi, 0, 0x100);
     result = bro_attack_hit(luigi, target, 0, 0,
                             HIT_LUIGI | HIT_JUMP | HIT_SOLO | HIT_STEP(0) | HIT_AS_JUMP | HIT_REACHES |
@@ -525,7 +525,7 @@ void luigi_jump_weak_land(struct Actor *self)
     }
     if (luigi->flags.arrived)
     {
-        play_sound(SE_BRO_FALL, -1);
+        play_sound(SE_FALL_FLAT, -1);
         HERO_PLAY_ONCE(luigi, 0, SPRITE_LUIGI_STUMBLE);
         effect_spawn_at(0x33, POS_PX(luigi), luigi);
         self->state = luigi_jump_weak_return;

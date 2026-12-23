@@ -308,7 +308,7 @@ void flee_stumble(struct Actor *self)
     else
         sprite_set_action(self, 3, 0, 0);
     self->sprite->flags.mode = ANIM_HOLD_LAST;
-    play_sound(SE_BRO_FALL, -1);
+    play_sound(SE_FALL_FLAT, -1);
     if (ACTOR_ACTIVE(self))
     {
         self->motionStart =

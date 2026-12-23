@@ -67,7 +67,7 @@ void koopaling_fireball_charge(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        play_sound(0x116, -1);
+        play_sound(SE_SPIN, -1);
         PLAY_LOOP(obj, 4);
         if (obj->part->hp != 0)
         {

@@ -93,7 +93,7 @@ void sniper_bill_fire_launch(struct Actor *obj)
         effect->drawGroup = obj->drawGroup;
         effect->state = sniper_bill_flame_wait;
         obj->timer = 0;
-        play_sound(0x86, -1);
+        play_sound(SE_ENEMY_FIRE, -1);
         obj->state = sniper_bill_fire_fly;
     }
 }

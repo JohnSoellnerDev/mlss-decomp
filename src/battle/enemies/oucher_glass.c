@@ -46,7 +46,7 @@ void oucher_glass_drop_release(struct Actor *obj)
     child->targetX = child->baseX;
     child->targetZ = child->baseZ;
     child->state = glass_drop_fall;
-    play_sound(0x10F, -1);
+    play_sound(SE_WHIRR, -1);
     obj->state = oucher_glass_drop_wait;
 }
 
@@ -63,7 +63,7 @@ void oucher_glass_spout_release(struct Actor *obj)
     SEND_SHOT(child, obj);
     child->timer = 8;
     child->state = glass_spout_rise;
-    play_sound(0x8C, -1);
+    play_sound(SE_QUAKE, -1);
     obj->state = oucher_glass_spout_wait;
 }
 
@@ -227,7 +227,7 @@ void oucher_glass_spout_raise(struct Actor *obj)
         sprite_set_action(obj, 3, 0, 0);
         effect_spawn_at(0x230A, BASE_PX(obj), obj);
         obj->timer = 0x4A;
-        play_sound(0x119, -1);
+        play_sound(SE_VANISH, -1);
         obj->state = oucher_glass_spout_release;
     }
 }

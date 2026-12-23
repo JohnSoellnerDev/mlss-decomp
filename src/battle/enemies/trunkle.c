@@ -19,6 +19,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
+#include "struct/battle_sound.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/sound.h"
@@ -38,7 +39,7 @@ void trunkle_shoot_charge(struct Actor *obj)
         obj->targetX -= 1;
         if (obj->targetX <= 0)
         {
-            sound_stop_song(0x6C);
+            sound_stop_song(SE_ENEMY_CHARGE);
             switch (obj->u.dx)
             {
             case 0:
@@ -108,7 +109,7 @@ void trunkle_shoot_fire(struct Actor *obj)
             sprite_set_action(obj, 13, 0, 0);
             break;
         }
-        play_sound(0x119, -1);
+        play_sound(SE_VANISH, -1);
         if (mt19937_next() % 10 < 4)
             obj->dy = 1;
         else
@@ -139,7 +140,7 @@ void trunkle_shoot_fire(struct Actor *obj)
             TRUNKLE_SHOT_SEND(obj, child, luigi, 0x3000, heightBias);
         }
         obj->state = trunkle_shoot_end;
-        play_sound(0x8C, -1);
+        play_sound(SE_QUAKE, -1);
     }
 }
 
@@ -191,7 +192,7 @@ void trunkle_shot_1_pass(struct Actor *obj)
     obj->posX -= obj->work.rowShot.speed;
     if (obj->posX / 0x100 <= -32)
     {
-        sound_stop_song(0x8C);
+        sound_stop_song(SE_QUAKE);
         actor_release(obj);
     }
 }
@@ -223,7 +224,7 @@ void trunkle_shot_2_pass(struct Actor *obj)
     if (obj->posX / 0x100 <= -32)
     {
         actor_release(obj);
-        sound_stop_song(0x8C);
+        sound_stop_song(SE_QUAKE);
     }
 }
 
@@ -351,7 +352,7 @@ void trunkle_inhale_pull(struct Actor *obj)
     TRAIL_EFFECT(obj, 0x23D5, 16);
     if (obj->sprite->flags.animDone && --obj->targetX <= 0)
     {
-        sound_stop_song(0x157);
+        sound_stop_song(SE_HAND_CHARGE);
         obj->state = trunkle_inhale_swallow;
     }
 }
@@ -406,7 +407,7 @@ void trunkle_punch_set_off(struct Actor *obj)
         MOVE_TO(obj, obj->target->part->homeX + 0x1C00, obj->target->part->homeY, obj->target->part->homeZ,
                 0x180);
         obj->timer = 8;
-        play_sound(0x58, -1);
+        play_sound(SE_GROUND_WAVE, -1);
         obj->state = trunkle_punch_run;
     }
 }
@@ -416,7 +417,7 @@ void trunkle_punch_run(struct Actor *obj)
     TRAIL_EFFECT(obj, 0x244B, 8);
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(0x58);
+        sound_stop_song(SE_GROUND_WAVE);
         play_sound(0x12B, -1);
         sprite_set_action(obj, 4, 0, 0);
         effect_spawn_at(0x2454, BASE_PX(obj), obj);
@@ -429,7 +430,7 @@ void trunkle_punch_hit(struct Actor *obj)
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         sprite_set_action(obj, 6, 0, 0);
-        play_sound(0xAF, -1);
+        play_sound(SE_SWING, -1);
         effect_spawn_at(0x2470, BASE_PX(obj), obj);
         gEffectFollower = actor_spawn_hitbox(obj, 0x183E);
         obj->handlers[CONTACT_BODY] = trunkle_punch_touch;
@@ -501,7 +502,7 @@ void trunkle_roll_start(struct Actor *obj)
     {
         obj->posZ += 0xC00;
         sprite_set_action(obj, 0xB, 0, 0);
-        play_sound(0x8C, -1);
+        play_sound(SE_QUAKE, -1);
         MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ + 0xC00,
                 0x380);
         contact_list_add_enemy(obj);
@@ -524,7 +525,7 @@ void trunkle_roll_run(struct Actor *obj)
     }
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(0x8C);
+        sound_stop_song(SE_QUAKE);
         obj->timer = 0x10;
         obj->state = trunkle_roll_turn;
     }
@@ -583,7 +584,7 @@ s32 trunkle_roll_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 
     if (slot != 0)
         return slot;
-    sound_stop_song(0x8C);
+    sound_stop_song(SE_QUAKE);
     obj->posZ = slot;
     obj->sprite->rotation = slot;
     sprite_set_action(obj, 1, 0, 0);
@@ -594,7 +595,7 @@ s32 trunkle_roll_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 
 s32 trunkle_roll_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    sound_stop_song(0x8C);
+    sound_stop_song(SE_QUAKE);
     enemy_attack_hit(obj, partner, 0xFF);
     obj->timer = 0;
     obj->state = trunkle_roll_turn;
@@ -727,7 +728,7 @@ s32 trunkle_shot_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kin
         return missed;
     effect_spawn_at(0x2423, BASE_PX(obj), obj);
     actor_release(obj);
-    sound_stop_song(0x8C);
+    sound_stop_song(SE_QUAKE);
     return 0;
 }
 
@@ -788,7 +789,7 @@ void trunkle_roll_crouch(struct Actor *obj)
 {
     sprite_set_action(obj, 0xA, 0, 0);
     obj->state = trunkle_roll_start;
-    play_sound(0xAF, -1);
+    play_sound(SE_SWING, -1);
 }
 
 void trunkle_punch_start(struct Actor *obj)
@@ -828,7 +829,7 @@ void trunkle_inhale_open(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        play_sound(0x157, -1);
+        play_sound(SE_HAND_CHARGE, -1);
         sprite_set_action(obj, 0xF, 0, 0);
         obj->timer = 0x10;
         obj->targetX = 0x32;
@@ -842,7 +843,7 @@ void trunkle_shoot_aim(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        play_sound(0x6C, -1);
+        play_sound(SE_ENEMY_CHARGE, -1);
         switch (obj->u.dx)
         {
         case 0:

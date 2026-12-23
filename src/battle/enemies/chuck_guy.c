@@ -70,7 +70,7 @@ void chuck_guy_ram_return(struct Actor *obj)
     obj->posX -= obj->work.charge.speed;
     if (obj->posX <= obj->part->homeX)
     {
-        sound_stop_song(0x11A);
+        sound_stop_song(SE_ENEMY_ROLL);
         sprite_set_action(obj, 0xC, 0, 0);
         obj->state = chuck_guy_ram_end;
     }
@@ -94,14 +94,14 @@ void chuck_guy_arrive(struct Actor *obj)
             sound_stop_song(SE_ENEMY_RUN);
             sprite_set_action(obj, 4, 0, 0);
             obj->timer = obj->work.charge.delay;
-            play_sound(0x88, -1);
+            play_sound(SE_WIND_UP, -1);
         }
         else
         {
             sound_stop_song(SE_ENEMY_RUN);
             sprite_set_action(obj, 7, 0, 0);
             obj->timer = obj->work.charge.delay;
-            play_sound(0x88, -1);
+            play_sound(SE_WIND_UP, -1);
         }
         obj->state = chuck_guy_wait;
     }
@@ -160,7 +160,7 @@ void chuck_guy_set_off(struct Actor *obj)
             contact_list_add_enemy(obj);
             obj->handlers[CONTACT_BODY] = chuck_guy_touch;
             obj->handlers[CONTACT_JUMP] = chuck_guy_hit_by_jump;
-            play_sound(0x11A, -1);
+            play_sound(SE_ENEMY_ROLL, -1);
         }
         else
         {
@@ -198,14 +198,14 @@ void chuck_guy_stab_run(struct Actor *obj)
         obj->posX = stopX;
         sprite_set_action(obj, 0xA, 0, 0);
         gEffectFollower = actor_spawn_hitbox(obj, 0x1608);
-        play_sound(0xAF, -1);
+        play_sound(SE_SWING, -1);
         obj->state = chuck_guy_stab_end;
     }
 }
 
 void chuck_guy_ram_stop(struct Actor *obj)
 {
-    sound_stop_song(0x11A);
+    sound_stop_song(SE_ENEMY_ROLL);
     obj->state = enemy_go_home_when_there;
 }
 

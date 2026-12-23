@@ -35,7 +35,7 @@ void chomp_bro_throw_whirl(struct Actor *obj)
                 sprite_set_action(obj, 5, 0, 0);
             else
                 sprite_set_action(obj, 8, 0, 0);
-            play_sound(0x8C, -1);
+            play_sound(SE_QUAKE, -1);
             obj->state = chomp_bro_throw_release;
         }
     }
@@ -125,7 +125,7 @@ void thrown_chomp_return(struct Actor *part)
     if (part->posX <= part->part->body.baseX - 0xA00)
     {
         sprite_set_action(&part->part->body, 0xA, 0, 0);
-        play_sound(0x2E, -1);
+        play_sound(SE_FALL_FLAT, -1);
         part->part->body.state = chomp_bro_throw_catch;
         actor_release(part);
     }
@@ -136,7 +136,7 @@ void chomp_bro_throw_mourn(struct Actor *obj)
     if (!obj->sprite->flags.animDone)
     {
         if (obj->sprite->animTime / 16 == 0x28)
-            play_sound(0x7E, -1);
+            play_sound(SE_HAMMER_WEAK_HIT, -1);
     }
     else
     {
@@ -210,7 +210,7 @@ void chomp_bro_throw_take_aim(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(0x6C);
+        sound_stop_song(SE_ENEMY_CHARGE);
         if (obj->work.aim.hero == 0)
             sprite_set_action(obj, 4, 0, 0);
         else

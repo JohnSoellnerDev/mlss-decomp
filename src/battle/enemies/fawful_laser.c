@@ -14,6 +14,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
+#include "struct/battle_sound.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "struct/world.h"
@@ -221,7 +222,7 @@ s32 laser_block_touch(struct Actor *obj, struct Actor *hitter, s32 kind)
     if (obj->u.dx == 0)
     {
         effect_spawn_at(0x22AB, BASE_PX(obj), NULL);
-        play_sound(0x55, -1);
+        play_sound(SE_BUMP, -1);
         actor_release(obj);
         return -2;
     }

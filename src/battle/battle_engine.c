@@ -25,6 +25,7 @@
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_params.h"
+#include "struct/battle_sound.h"
 #include "struct/battle_work.h"
 #include "struct/game_vars.h"
 #include "struct/obj_list_head.h"
@@ -706,7 +707,7 @@ void hero_hurt_start(struct Actor *obj, s32 status)
         else
         {
             sprite_set_action(obj, 0, SPRITE_LUIGI_POISONED_SHORT, 0);
-            play_sound(0x104, -1);
+            play_sound(SE_BURNT, -1);
         }
         break;
     case STATUS_POISON:
@@ -718,7 +719,7 @@ void hero_hurt_start(struct Actor *obj, s32 status)
         else
         {
             sprite_set_action(obj, 0, SPRITE_LUIGI_POISONED, 0);
-            play_sound(0x104, -1);
+            play_sound(SE_BURNT, -1);
         }
         break;
     default:

@@ -105,7 +105,7 @@ void tanoomba_mimic_start(struct Actor *obj)
 {
     if (is_unpacking() == 0)
     {
-        play_sound(0x55, -1);
+        play_sound(SE_BUMP, -1);
         if (obj->work.aim.hero == 1)
         {
             sprite_set_action(obj, 7, 0, 0);
@@ -174,7 +174,7 @@ void tanoomba_mimic_next_hop(struct Actor *obj)
             obj->state = tanoomba_mimic_hop_in_front;
         else
         {
-            play_sound(0x30, -1);
+            play_sound(SE_HOP, -1);
             peak = (mt19937_next() & 0xF) + 0x30;
             obj->targetZ = peak;
             goalX = obj->target->part->homeX;
@@ -207,7 +207,7 @@ void tanoomba_mimic_hop_closer(struct Actor *obj)
         s32 curve;
         s32 goalX;
 
-        play_sound(0x30, -1);
+        play_sound(SE_HOP, -1);
         goalX = obj->target->part->homeX + 0x1000;
         hopX = (obj->baseX - goalX) / (obj->targetX + 1);
         mt19937_next();
@@ -240,7 +240,7 @@ void tanoomba_mimic_hop_in_front(struct Actor *obj)
         s32 goalX;
         s32 goalY;
 
-        play_sound(0x30, -1);
+        play_sound(SE_HOP, -1);
         peak = (mt19937_next() & 0xF) + 0x30;
         obj->targetZ = peak;
         goalX = obj->target->part->homeX + 0x1C00;
@@ -517,7 +517,7 @@ void tanoomba_strike_hit(struct Actor *obj)
         sprite_set_action(obj, 5, 0, 0);
         gEffectFollower = actor_spawn_hitbox(obj, 0x1810);
         obj->state = tanoomba_strike_step_back;
-        play_sound(0xAF, -1);
+        play_sound(SE_SWING, -1);
     }
 }
 

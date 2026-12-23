@@ -262,7 +262,7 @@ void malibut_bubble_start(struct Actor *obj)
         }
         else
         {
-            play_sound(0xAF, -1);
+            play_sound(SE_SWING, -1);
             obj->state = malibut_bubble_breathe_out;
         }
     }

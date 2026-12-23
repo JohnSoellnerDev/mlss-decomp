@@ -13,6 +13,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
+#include "struct/battle_sound.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/sound.h"
@@ -25,7 +26,7 @@ void mom_piranha_fireball_spit(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 4, 0, 0);
-        play_sound(0x86, -1);
+        play_sound(SE_ENEMY_FIRE, -1);
         effect_spawn_at(0x1C07, BASE_PX(obj), obj);
         child = actor_spawn(obj->part, 0x40D3, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
                             obj->baseZ / 0x100 + 0x20, obj->sprite->oam.flipX, 1);
@@ -103,7 +104,7 @@ void mom_piranha_lash_walk(struct Actor *obj)
     }
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(0x6C);
+        sound_stop_song(SE_ENEMY_CHARGE);
         if (obj->work.turn.side == 0)
             sprite_set_action(obj, 6, 0, 0);
         else
@@ -140,7 +141,7 @@ void mom_piranha_lash_ready(struct Actor *obj)
     {                                                         \
         u32 effectId;                                         \
                                                               \
-        play_sound(0x119, -1);                                \
+        play_sound(SE_VANISH, -1);                            \
         if (obj->work.turn.side == 0)                         \
         {                                                     \
             sprite_set_action(obj, leftAction, 0, 0);         \
@@ -374,7 +375,7 @@ void mom_piranha_lash_approach(struct Actor *obj)
     sprite_set_action(obj, 5, 0, 0);
     MOVE_TO(obj, obj->baseX - 0x4800, obj->baseY, obj->baseZ, 0x180);
     obj->timer = 0xA;
-    play_sound(0x6C, -1);
+    play_sound(SE_ENEMY_CHARGE, -1);
     obj->state = mom_piranha_lash_walk;
 }
 

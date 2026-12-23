@@ -11,6 +11,7 @@
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
+#include "struct/battle_sound.h"
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
 #include "system/sound.h"
@@ -85,7 +86,7 @@ void boo_swoop_rise(struct Actor *obj)
         obj->posZ = obj->targetZ;
         obj->timer = 0x40; /* hover frames */
         sound_stop_song(0x8A);
-        play_sound(0x88, -1);
+        play_sound(SE_WIND_UP, -1);
         obj->state = boo_swoop_hover;
     }
 }
@@ -126,8 +127,8 @@ void boo_swoop_hover(struct Actor *obj)
         obj->arcHeight = 3;
         obj->ground = 4;
         obj->state = boo_swoop_fly;
-        sound_stop_song(0x88);
-        play_sound(0x10F, -1);
+        sound_stop_song(SE_WIND_UP);
+        play_sound(SE_WHIRR, -1);
     }
 }
 
@@ -181,7 +182,7 @@ void boo_swoop_fly(struct Actor *obj)
         obj->posX = obj->targetX = 256 << 8;
         obj->posY = obj->targetY = obj->part->homeY;
         obj->posZ = 300 << 8;
-        sound_stop_song(0x10F);
+        sound_stop_song(SE_WHIRR);
         obj->state = boo_swoop_return;
     }
 }
@@ -330,7 +331,7 @@ s32 boo_swoop_on_jump(struct Actor *obj, struct Actor *partner, s32 kind)
         for (node = obj->child; node != NULL; node = node->child)
             node->work.vars[3] = 1;
         obj->state = boo_fall;
-        sound_stop_song(0x10F);
+        sound_stop_song(SE_WHIRR);
         result = 0;
     }
     return result;
@@ -363,7 +364,7 @@ u32 boo_swoop_start(struct Actor *obj)
 void boo_ambush_vanish(struct Actor *obj)
 {
     PLAY_ONCE(obj, -obj->target->part->id + 0xD);
-    play_sound(0x119, -1);
+    play_sound(SE_VANISH, -1);
     obj->state = boo_ambush_hide;
 }
 
@@ -398,7 +399,7 @@ void boo_ambush_hide(struct Actor *obj)
         obj->posZ = obj->target->part->homeZ + 0x800;
         obj->baseZ = obj->posZ;
         sprite_hide(obj->sprite);
-        sound_stop_song(0x119);
+        sound_stop_song(SE_VANISH);
         obj->state = boo_ambush_appear;
     }
 }
@@ -415,7 +416,7 @@ void boo_ambush_appear(struct Actor *obj)
         effect_spawn_at(0x219E, 0, 0, 0, (struct Actor *)(u32)busy);
         contact_list_add_enemy(obj);
         obj->handlers[2] = boo_ambush_on_hammer;
-        play_sound(0xD5, -1);
+        play_sound(SE_APPARITION, -1);
         obj->state = boo_ambush_wind_up;
     }
 }
@@ -439,7 +440,7 @@ void boo_ambush_wind_up(struct Actor *obj)
         sprite_set_action(obj, 0x11, 0, 0);
         path_set_frames(obj, 0x10);
         obj->drawDepth = obj->target->drawDepth + 1;
-        sound_stop_song(0xD5);
+        sound_stop_song(SE_APPARITION);
         obj->state = boo_ambush_dash;
     }
 }
@@ -451,7 +452,7 @@ void boo_ambush_dash(struct Actor *obj)
         path_set_end(obj, -0x20, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
         path_set_speed(obj, 0x200);
         PLAY_ONCE(obj, 0x12);
-        play_sound(0x83, -1);
+        play_sound(SE_ENEMY_STRIKE, -1);
         obj->state = boo_ambush_come_back;
     }
 }
@@ -477,7 +478,7 @@ void boo_ambush_come_back(struct Actor *obj)
         sprite_set_action(obj, 3, 0, 0);
         path_set_end(obj, HOME_PX(part), 0x100);
         path_set_speed(obj, 0x300);
-        sound_stop_song(0x83);
+        sound_stop_song(SE_ENEMY_STRIKE);
         obj->state = boo_ambush_end;
     }
 }

@@ -16,6 +16,7 @@
 #include "math/spline_path.h"
 #include "struct/actor.h"
 #include "struct/actor_touch_flags.h"
+#include "struct/battle_sound.h"
 #include "struct/spline_path.h"
 #include "struct/sprite.h"
 #include "system/heap.h"
@@ -40,7 +41,7 @@ void starkiss_kiss_blow(struct Actor *obj)
         child->timer = 0;
         child->work.curve.path = obj->work.curve.path;
         child->state = kiss_start;
-        play_sound(0x11C, -1);
+        play_sound(SE_ENEMY_SCURRY, -1);
         obj->state = starkiss_kiss_end;
     }
 }
@@ -88,7 +89,7 @@ s32 kiss_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
     if (contact != 0)
         return contact;
     obj->state = kiss_burst;
-    sound_stop_song(0x11C);
+    sound_stop_song(SE_ENEMY_SCURRY);
     return 0;
 }
 
@@ -96,7 +97,7 @@ s32 kiss_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     enemy_attack_hit(obj, obj->target, 0xFF);
     obj->state = kiss_burst_on_hero;
-    sound_stop_song(0x11C);
+    sound_stop_song(SE_ENEMY_SCURRY);
     return 0;
 }
 

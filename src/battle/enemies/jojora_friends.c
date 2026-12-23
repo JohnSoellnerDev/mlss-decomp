@@ -14,6 +14,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
+#include "struct/battle_sound.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -40,7 +41,7 @@ void sister_hug_approach(struct Actor *obj)
     {
         SISTER_ACTION(obj, 4);
         WALK_TO(obj, obj->target->part->homeX + 0x6800, obj->target->part->homeY, obj->baseZ, 0x100);
-        play_sound(0x6C, -1);
+        play_sound(SE_ENEMY_CHARGE, -1);
         obj->state = sister_hug_arrive;
     }
 }
@@ -181,7 +182,7 @@ void sister_roll_start(struct Actor *obj)
         SISTER_ACTION(obj, 0xB);
         effect_spawn_at(0x1F95, BASE_PX(obj), obj);
     }
-    play_sound(0x88, -1);
+    play_sound(SE_WIND_UP, -1);
     obj->state = sister_roll_walk_off;
 }
 
@@ -228,8 +229,8 @@ void sister_roll_fall(struct Actor *obj)
     obj->sprite->rotation += 0x100;
     if (obj->posZ <= 0x3000)
     {
-        play_sound(0x8B, -1);
-        play_sound(0x6C, -1);
+        play_sound(SE_THUD, -1);
+        play_sound(SE_ENEMY_CHARGE, -1);
         effect_spawn_at(0x1FC7, BASE_PX(obj), obj);
         obj->posZ = 0x3000;
         obj->timer = 10;
@@ -252,7 +253,7 @@ void sister_roll_run(struct Actor *obj)
         obj->target->posX -= 0x300;
     if (obj->posX / 0x100 <= -0x40)
     {
-        sound_stop_song(0x6C);
+        sound_stop_song(SE_ENEMY_CHARGE);
         play_sound(0x40, -1);
         effect_spawn_at(0x1FCF, 0, obj->child->child->baseY / 0x100, obj->child->child->baseZ / 0x100 - 0x30,
                         obj);
@@ -459,7 +460,7 @@ s32 sister_roll_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind
     if (missed != 0)
         return missed;
     obj->state = sister_roll_knocked_back;
-    sound_stop_song(0x6C);
+    sound_stop_song(SE_ENEMY_CHARGE);
     play_sound(0x40, -1);
     return 0;
 }
@@ -481,7 +482,7 @@ void sister_roll_walk_off(struct Actor *obj)
     {
         SISTER_ACTION(obj, 0xC);
         WALK_TO(obj, obj->baseX + 0x8000, obj->baseY, obj->baseZ, 0x200);
-        play_sound(0x6C, -1);
+        play_sound(SE_ENEMY_CHARGE, -1);
         obj->state = sister_roll_curl_up;
     }
 }
@@ -526,7 +527,7 @@ void sister_hug_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(0x6C);
+        sound_stop_song(SE_ENEMY_CHARGE);
         SISTER_ACTION(obj, 5);
         obj->state = sister_hug_wind_up;
     }
@@ -600,8 +601,8 @@ void sister_roll_curl_up(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         SISTER_ACTION(obj, 0xD);
-        sound_stop_song(0x6C);
-        play_sound(0x8C, -1);
+        sound_stop_song(SE_ENEMY_CHARGE);
+        play_sound(SE_QUAKE, -1);
         effect_spawn_at(0x1FA6, BASE_PX(obj), obj);
         obj->state = sister_roll_launch;
     }

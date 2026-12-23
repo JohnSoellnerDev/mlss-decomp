@@ -88,7 +88,7 @@ void sharpea_dash_hop(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sound_stop_song(SE_ENEMY_RUN);
-        play_sound(0x30, -1);
+        play_sound(SE_HOP, -1);
         obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x4CC, 0x104, NULL);
         sprite_set_action(obj, 3, 0, 0);
         contact_list_add_enemy(obj);

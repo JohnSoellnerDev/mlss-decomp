@@ -28,9 +28,9 @@ void sand_fish_approach(struct Actor *obj)
         MOVE_TO(obj, target->part->homeX + 0x2000, target->part->homeY + 0x100, obj->baseZ, 0x100);
         sprite_set_action(obj, 4, 0, 0);
         if (obj->work.pick.variant == 0)
-            play_sound(0x58, -1);
+            play_sound(SE_GROUND_WAVE, -1);
         else
-            play_sound(0x58, -1);
+            play_sound(SE_GROUND_WAVE, -1);
         obj->state = sand_fish_arrive;
     }
 }

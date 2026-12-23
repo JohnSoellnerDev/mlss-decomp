@@ -401,7 +401,7 @@ void thunder_bros_weak_hit(struct Actor *self)
     if (luigi->flags.arrived)
     {
         actor_release(luigi->child);
-        play_sound(SE_BRO_BUMP, -1);
+        play_sound(SE_BUMP, -1);
         HIT_TARGET(luigi, target,
                    HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(1) | HIT_THUNDER | HIT_PIERCES |
                        HIT_REACHES | HIT_LOWERS_DEF | HIT_POPUP_ON_BODY);
@@ -633,7 +633,7 @@ void thunder_bros_strike_return(struct Actor *self)
     path_step(luigi);
     if (luigi->flags.arrived)
     {
-        play_sound(SE_BRO_FALL, -1);
+        play_sound(SE_FALL_FLAT, -1);
         play_sound(SE_BRO_HURRY, -1);
         BROS_RETURN_HOME(mario, luigi, 0x400);
     }
@@ -663,7 +663,7 @@ void thunder_adv_wait_mario(struct Actor *self)
 
     if (mario->state == 0)
     {
-        play_sound(SE_BRO_FALL, -1);
+        play_sound(SE_FALL_FLAT, -1);
         if (ACTOR_ACTIVE(luigi))
         {
             luigi->motionStart = DIV(PATH_END, 0x20);
@@ -710,7 +710,7 @@ void thunder_adv_swing(struct Actor *self)
     if (!luigi->flags.arrived)
         return;
 
-    play_sound(SE_BRO_SWING, -1);
+    play_sound(SE_SWING, -1);
     HERO_PLAY_ONCE(mario, 3, SPRITE_MARIO_HAMMER);
     HERO_START_PATH(luigi, 6);
     self->state = thunder_adv_weak_start;
@@ -744,7 +744,7 @@ void thunder_adv_weak_hit(struct Actor *self)
     PUT_AT_ACTOR(luigi->child, luigi);
     if (luigi->flags.arrived)
     {
-        play_sound(SE_BRO_BUMP, -1);
+        play_sound(SE_BUMP, -1);
         actor_release(luigi->child);
         SET_HIT_STATUS(luigi, 0, 0xE6);
         bro_attack_hit(luigi, target, 0, 0,
@@ -1030,7 +1030,7 @@ void thunder_adv_blast_land(struct Actor *self)
     path_step(luigi);
     if (luigi->flags.arrived)
     {
-        play_sound(SE_BRO_FALL, -1);
+        play_sound(SE_FALL_FLAT, -1);
         effect_spawn_at(0x1E, POS_PX(luigi), luigi);
         HERO_ACT_ONCE(luigi, HERO_LAND);
         luigi->sprite->oam.flipX = 1;
@@ -1123,7 +1123,7 @@ void thunder_adv_blasted_land(struct Actor *self)
     path_step(self);
     if (self->flags.arrived)
     {
-        play_sound(SE_BRO_FALL, -1);
+        play_sound(SE_FALL_FLAT, -1);
         self->state = NULL;
         target->part->battleFlags.staysUp = 0;
         if (target->part->hp == 0)
@@ -1140,7 +1140,7 @@ void thunder_adv_tossed_land(struct Actor *self)
     path_step(self);
     if (self->flags.arrived)
     {
-        play_sound(SE_BRO_FALL, -1);
+        play_sound(SE_FALL_FLAT, -1);
         self->state = NULL;
         target->part->battleFlags.staysUp = 0;
         if (target->part->hp == 0)

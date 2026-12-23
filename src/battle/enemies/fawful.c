@@ -233,7 +233,7 @@ void fawful_dive_knocked_up(struct Actor *obj)
         sprite_set_action(obj, 1, 0, 0);
         obj->sprite->rotation = 0x8000;
         MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ + 0x2000, 0x500);
-        play_sound(0x8B, -1);
+        play_sound(SE_THUD, -1);
         obj->state = fawful_dive_crash;
     }
 }
@@ -435,7 +435,7 @@ void fawful_beams_shoot(struct Actor *obj)
         break;
     }
     obj->targetX = 0x1E;
-    play_sound(0x5E, -1);
+    play_sound(SE_ENEMY_BEAM, -1);
 }
 
 /* The end of the beam at its angle on the circle it moves on */
@@ -620,8 +620,8 @@ void fawful_ring_create(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 5, 0, 0);
-        play_sound(0x116, -1);
-        play_sound(0xD5, -1);
+        play_sound(SE_SPIN, -1);
+        play_sound(SE_APPARITION, -1);
         effect_spawn_at(0x22E8, HOME_PX(obj->part), obj);
         chainLen = &obj->work.orbs.count;
 
@@ -889,7 +889,7 @@ void fawful_ring_stop(struct Actor *obj)
 {
     sprite_set_action(obj, 6, 0, 0);
     effect_spawn_at(0x22E2, BASE_PX(obj), obj);
-    sound_stop_song(0x116);
+    sound_stop_song(SE_SPIN);
     obj->state = fawful_ring_end;
 }
 
@@ -897,7 +897,7 @@ void fawful_ring_turn(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
-        sound_stop_song(0xD5);
+        sound_stop_song(SE_APPARITION);
         obj->state = fawful_ring_stop;
         return;
     }
@@ -927,7 +927,7 @@ void fawful_beams_end(struct Actor *obj)
     actor_release(child3);
     actor_release(child2);
     actor_release(child1);
-    sound_stop_song(0x5E);
+    sound_stop_song(SE_ENEMY_BEAM);
     obj->state = NULL;
 }
 

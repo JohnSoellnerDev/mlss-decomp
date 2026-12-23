@@ -176,7 +176,7 @@ void parabeanie_dash_land(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        play_sound(0x2E, -1);
+        play_sound(SE_FALL_FLAT, -1);
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = parabeanie_dash_touch;
         obj->handlers[CONTACT_JUMP] = parabeanie_dash_hit_by_jump;

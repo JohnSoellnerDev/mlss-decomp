@@ -12,6 +12,7 @@
 #include "battle/enemies/shot.h"
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
+#include "struct/battle_sound.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -124,7 +125,7 @@ void laser_snifit_beam_approach(struct Actor *obj)
             0x200);
     sprite_set_action(obj, 2, 0, 0);
     obj->state = laser_snifit_beam_arrive;
-    play_sound(0x11B, -1);
+    play_sound(SE_ENEMY_WALK, -1);
 }
 
 void laser_snifit_beam_arrive(struct Actor *obj)
@@ -132,7 +133,7 @@ void laser_snifit_beam_arrive(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         obj->state = laser_snifit_beam_ready;
-        sound_stop_song(0x11B);
+        sound_stop_song(SE_ENEMY_WALK);
     }
 }
 

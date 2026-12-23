@@ -10,6 +10,7 @@
 #include "gfx/palette_fader.h"
 #include "gfx/screen_wipe.h"
 #include "struct/actor.h"
+#include "struct/battle_sound.h"
 #include "struct/battle_work.h"
 #include "struct/palette_fader.h"
 #include "struct/sprite.h"
@@ -91,7 +92,7 @@ void game_over_text_falls(struct TaskNode *owner)
             menu->flags.mode = ANIM_HOLD_LAST;
             owner->timer = 0x60;
             owner->fn = game_over_wipe_start;
-            play_sound(0x8B, -1);
+            play_sound(SE_THUD, -1);
         }
     }
 }

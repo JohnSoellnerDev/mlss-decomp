@@ -124,7 +124,7 @@ void bounce_bros_over_mario(struct Actor *self)
     path_step(luigi);
     if (arc_mark_reached(luigi))
     {
-        play_sound(0x88, -1);
+        play_sound(SE_WIND_UP, -1);
         HERO_PLAY_LOOP(mario, 0, SPRITE_MARIO_BOUNCE);
     }
     perFrame = luigi->motionStart;
@@ -160,7 +160,7 @@ void bounce_bros_over_mario(struct Actor *self)
 
     if (luigi->flags.arrived)
     {
-        play_sound(SE_BRO_SWING, -1);
+        play_sound(SE_SWING, -1);
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_PX(mario) - 12, -1);
@@ -186,7 +186,7 @@ void bounce_bros_weak_land(struct Actor *self)
     if (bZ < aTop)
     {
         if (mario->sprite->scaleY == 0x100)
-            play_sound(0x7C, -1);
+            play_sound(SE_SOFT_LANDING, -1);
         mario->sprite->scaleY = DIV(bZ << 8, aTop);
     }
     if (luigi->flags.arrived)
@@ -254,7 +254,7 @@ void bounce_bros_low_fly(struct Actor *self)
 
     if (step_reached(luigi, PATH_END))
     {
-        play_sound(SE_BRO_BUMP, -1);
+        play_sound(SE_BUMP, -1);
         HERO_PLAY_LOOP(luigi, 6, SPRITE_LUIGI_BOUNCE);
     }
 
@@ -297,7 +297,7 @@ void bounce_bros_good_land(struct Actor *self)
     {
         if (mario->sprite->scaleY == 0x100)
         {
-            play_sound(0x7C, -1);
+            play_sound(SE_SOFT_LANDING, -1);
             HERO_PLAY_ONCE(luigi, 1, SPRITE_LUIGI_BOUNCE);
         }
         mario->sprite->scaleY = DIV(z << 8, ofsZ);
@@ -415,7 +415,7 @@ void bounce_bros_high_fall(struct Actor *self)
 
     if (step_reached(luigi, pressEnd))
     {
-        play_sound(SE_BRO_BUMP, -1);
+        play_sound(SE_BUMP, -1);
         HERO_PLAY_LOOP(luigi, 7, SPRITE_LUIGI_BOUNCE);
     }
 
@@ -513,7 +513,7 @@ void bounce_bros_joint_fall(struct Actor *self)
 
     if (step_reached(luigi, pressEnd))
     {
-        play_sound(SE_BRO_BUMP, -1);
+        play_sound(SE_BUMP, -1);
         HERO_PLAY_LOOP(mario, 3, SPRITE_MARIO_BOUNCE);
         HERO_PLAY_LOOP(luigi, 3, SPRITE_LUIGI_BOUNCE);
     }
@@ -634,7 +634,7 @@ void bounce_adv_land(struct Actor *self)
 
     if (step_reached(luigi, PATH_END))
     {
-        play_sound(SE_BRO_FALL, -1);
+        play_sound(SE_FALL_FLAT, -1);
         HERO_PLAY_ONCE(mario, 3, SPRITE_MARIO_BOUNCE);
         HERO_PLAY_ONCE(luigi, 3, SPRITE_LUIGI_BOUNCE);
     }
@@ -671,7 +671,7 @@ void bounce_adv_joint_fly(struct Actor *self)
     PUT_AT_ACTOR(mario, luigi);
     if (luigi->flags.arrived)
     {
-        play_sound(SE_BRO_BUMP, -1);
+        play_sound(SE_BUMP, -1);
         HERO_PLAY_ONCE(mario, 5, SPRITE_MARIO_BOUNCE);
         HERO_PLAY_ONCE(luigi, 5, SPRITE_LUIGI_BOUNCE);
         self->state = bounce_adv_joint_hit;
@@ -769,7 +769,7 @@ void bounce_adv_luigi_fly(struct Actor *self)
 
     if (luigi->flags.arrived)
     {
-        play_sound(SE_BRO_BUMP, -1);
+        play_sound(SE_BUMP, -1);
         HERO_PLAY_ONCE(luigi, 7, SPRITE_LUIGI);
         self->state = bounce_adv_luigi_return;
     }
@@ -890,7 +890,7 @@ void bounce_adv_mario_fly(struct Actor *self)
 
     if (mario->flags.absTarget == 0)
         return;
-    play_sound(SE_BRO_BUMP, -1);
+    play_sound(SE_BUMP, -1);
     HERO_PLAY_ONCE(mario, 7, SPRITE_MARIO);
     self->state = bounce_adv_mario_return;
 }
@@ -934,7 +934,7 @@ void bounce_adv_mario_land(struct Actor *self)
     path_step(mario);
     if (mario->flags.arrived)
     {
-        play_sound(SE_BRO_FALL, -1);
+        play_sound(SE_FALL_FLAT, -1);
         HERO_PLAY_ONCE(mario, 0xD, SPRITE_MARIO);
         self->state = bounce_adv_mario_end;
     }
@@ -947,7 +947,7 @@ void bounce_adv_luigi_land(struct Actor *self)
     path_step(luigi);
     if (luigi->flags.arrived)
     {
-        play_sound(SE_BRO_FALL, -1);
+        play_sound(SE_FALL_FLAT, -1);
         HERO_PLAY_ONCE(luigi, HERO_LAND, SPRITE_LUIGI);
         self->state = bounce_adv_luigi_end;
     }

@@ -12,6 +12,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
+#include "struct/battle_sound.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "struct/world.h"
@@ -296,7 +297,7 @@ s32 soul_ball_on_hammer(struct Actor *obj, struct Actor *bro, s32 kind)
     if (obj->u.dx >= obj->work.soulBall.lastHit)
         PLAY_ONCE(obj, 3);
     effect_spawn_at(0x2AFB, BASE_PX(obj), obj);
-    play_sound(0x119, -1);
+    play_sound(SE_VANISH, -1);
     return -1;
 }
 
@@ -348,7 +349,7 @@ s32 soul_hand_on_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     if (partner != partner->part->body.child)
         return 1;
-    play_sound(0x7D, -1);
+    play_sound(SE_HAMMER_HIT, -1);
     bro_attack_hit(partner, obj, 0, 0,
                    partner->part->id == PART_ID_MARIO ? HIT_MARIO | HIT_COUNTER_HAMMER
                                                       : HIT_LUIGI | HIT_COUNTER_HAMMER);
@@ -381,7 +382,7 @@ s32 soul_hand_on_touch(struct Actor *obj, struct Actor *partner, s32 kind)
         entry->body.state = soul_hand_partner_falls;
         gWorld->brosFlags.carrying = 0;
     }
-    play_sound(0x85, -1);
+    play_sound(SE_ENEMY_SHOOT, -1);
     return -1;
 }
 

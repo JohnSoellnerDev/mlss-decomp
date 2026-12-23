@@ -35,7 +35,7 @@ void sworm_ambush_burst_out(struct Actor *obj)
         obj->work.sworm.noSecondHit = 0;
         sprite_set_action(obj, 9, 0, 0);
         actor_spawn_hitbox(obj, 0x138A);
-        play_sound(0xAF, -1);
+        play_sound(SE_SWING, -1);
         obj->handlers[CONTACT_JUMP] = sworm_hit_by_jump;
         obj->onHit = (void(*))index;
         obj->timer = 0;
@@ -213,7 +213,7 @@ void sworm_home_surface(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        play_sound(0xAF, -1);
+        play_sound(SE_SWING, -1);
         PLAY_ONCE(obj, 3);
         obj->state = sworm_home_rise;
     }

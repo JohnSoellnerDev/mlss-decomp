@@ -11,6 +11,7 @@
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/actor_touch_flags.h"
+#include "struct/battle_sound.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/sound.h"
@@ -65,7 +66,7 @@ void mecha_blooper_launch_part(struct Actor *obj)
                     child->posY += y << 8;
                     child->posZ += z << 8;
                     effect_spawn_at(0xE82, POS_PX(child), child);
-                    play_sound(0x86, -1);
+                    play_sound(SE_ENEMY_FIRE, -1);
                     child->flags.attached = 0;
                     sprite_set_action(child, 0, 0x40EF, 0);
                     child->sprite->flags.mode = ANIM_LOOP;

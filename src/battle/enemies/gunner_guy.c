@@ -57,9 +57,9 @@ void gunner_guy_wait_cannon(struct Actor *obj)
         MOVE_TO(obj, obj->target->part->homeX + (((mt19937_next() % 0x30) + 0x30) << 8),
                 obj->target->part->homeY, obj->baseZ, 0x166);
         if (obj->work.charge.variant == 0)
-            play_sound(0x11B, -1);
+            play_sound(SE_ENEMY_WALK, -1);
         else
-            play_sound(0x11B, -1);
+            play_sound(SE_ENEMY_WALK, -1);
         obj->state = gunner_guy_arrive;
     }
 }
@@ -70,16 +70,16 @@ void gunner_guy_mount(struct Actor *obj)
     if (obj->work.charge.variant == 0)
     {
         if (obj->timer == 30)
-            play_sound(0x63, -1);
+            play_sound(SE_HIT, -1);
     }
     else if (obj->timer == 10)
-        play_sound(0x63, -1);
+        play_sound(SE_HIT, -1);
     if (obj->sprite->flags.animDone)
     {
         if (obj->work.charge.variant == 0)
-            sound_stop_song(0x11B);
+            sound_stop_song(SE_ENEMY_WALK);
         else
-            sound_stop_song(0x11B);
+            sound_stop_song(SE_ENEMY_WALK);
         if (obj->work.charge.variant == 0)
         {
             sprite_set_action(obj, 3, 0, 0);
@@ -131,7 +131,7 @@ void gunner_guy_fire(struct Actor *obj)
             effect_spawn_at(0x1C7A, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, obj);
             shot = cannon_shot_create(obj, 0x412D);
             shot->state = cannon_ball_fly;
-            play_sound(0x86, -1);
+            play_sound(SE_ENEMY_FIRE, -1);
         }
         obj->state = gunner_guy_go_home;
     }
@@ -199,9 +199,9 @@ void gunner_guy_arrive(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         if (obj->work.charge.variant == 0)
-            sound_stop_song(0x11B);
+            sound_stop_song(SE_ENEMY_WALK);
         else
-            sound_stop_song(0x11B);
+            sound_stop_song(SE_ENEMY_WALK);
         if (obj->work.charge.variant == 0)
             sprite_set_action(obj, 0xB, 0, 0);
         else

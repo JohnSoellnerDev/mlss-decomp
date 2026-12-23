@@ -94,7 +94,7 @@ void bowser_fire_go_home(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         actor_release(obj->child);
-        play_sound(0x6C, -1);
+        play_sound(SE_ENEMY_CHARGE, -1);
         MOVE_HOME(obj, 0x200);
         PLAY_LOOP(obj, 2);
         obj->sprite->oam.flipX = 0;
@@ -270,7 +270,7 @@ void pillar_beam_shoot(struct Actor *obj)
         obj->state = pillar_beam_end;
         obj->timer = 6;
         play_sound(0x5C, -1);
-        play_sound(0x5E, -1);
+        play_sound(SE_ENEMY_BEAM, -1);
     }
 }
 
@@ -301,7 +301,7 @@ void pillar_beam_fade(struct Actor *obj)
         if (obj->timer == 1)
         {
             obj->part->body.timer = 0;
-            sound_stop_song(0x5E);
+            sound_stop_song(SE_ENEMY_BEAM);
             actor_release(obj);
         }
     }
@@ -363,7 +363,7 @@ void hoohooros_beam_shoot(struct Actor *obj)
         obj->timer = 1;
         obj->state = hoohooros_beam_close_eyes;
         play_sound(0x5C, -1);
-        play_sound(0x5E, -1);
+        play_sound(SE_ENEMY_BEAM, -1);
     }
 }
 
@@ -410,7 +410,7 @@ void sweep_beam_fade(struct Actor *obj)
         beam_set_affine(obj, cosScaled, sinScaled);
         if (obj->timer <= 1)
         {
-            sound_stop_song(0x5E);
+            sound_stop_song(SE_ENEMY_BEAM);
             obj->part->body.timer = 0;
             actor_release(obj->child);
             actor_release(obj);
@@ -468,7 +468,7 @@ void tolstar_throw_swing(struct Actor *obj)
 {
     u16 wait;
 
-    play_sound(0xAF, -1);
+    play_sound(SE_SWING, -1);
     THROW_ACTION(obj, 3, 7);
     obj->sprite->flags.mode = ANIM_LOOP;
     BY_THROW_AT(obj, wait, 0x18, 0x18, 0x18);
@@ -490,7 +490,7 @@ void tolstar_throw_release(struct Actor *obj)
     {
         THROW_ACTION(obj, 5, 9);
         obj->state = tolstar_throw_end;
-        play_sound(0x11A, -1);
+        play_sound(SE_ENEMY_ROLL, -1);
         target = obj->target;
         BY_THROW_AT(obj, xOff, nearXOff, 0x35, 0x1B);
         x = (obj->posX / 0x100) - xOff;
@@ -586,7 +586,7 @@ void spike_ball_second_hop(struct Actor *obj)
     if (obj->targetZ >= obj->posZ)
     {
         effect_spawn_at(0xC67, obj->posX / 256, obj->posY / 256, obj->posZ / 256, obj);
-        sound_stop_song(0x11A);
+        sound_stop_song(SE_ENEMY_ROLL);
         play_sound(SE_SHOT_BURST, -1);
         actor_release(obj);
     }
@@ -674,7 +674,7 @@ void pillar_beam_burn(struct Actor *obj)
     {
         if (obj->part->body.child == NULL)
             obj->part->body.timer = 0;
-        sound_stop_song(0x5E);
+        sound_stop_song(SE_ENEMY_BEAM);
         actor_release(obj);
     }
 }
@@ -796,7 +796,7 @@ void bowser_fire_end(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(0x6C);
+        sound_stop_song(SE_ENEMY_CHARGE);
         obj->sprite->oam.flipX = 1;
         actor_end_attack(obj);
     }
@@ -839,7 +839,7 @@ void sweep_beam_past(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(0x5E);
+        sound_stop_song(SE_ENEMY_BEAM);
         obj->part->body.timer = 0;
         obj->state = sweep_beam_move_on;
     }
@@ -1029,7 +1029,7 @@ void bowser_fire_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(0x6C);
+        sound_stop_song(SE_ENEMY_CHARGE);
         obj->timer = 0x18;
         actor_play_timed(obj, 3, 0x20);
         obj->savedState = bowser_fire_inhale;
@@ -1079,7 +1079,7 @@ void fawful_ram_run(struct Actor *obj)
     MOVE_TO(obj, target->baseX, target->baseY, obj->baseZ, 0x200);
     obj->timer = 0xA;
     PLAY_LOOP(obj, 4);
-    play_sound(0xD5, -1);
+    play_sound(SE_APPARITION, -1);
     obj->state = fawful_ram_back_off;
 }
 

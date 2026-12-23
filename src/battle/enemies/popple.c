@@ -17,6 +17,7 @@
 #include "script/battle_values.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
+#include "struct/battle_sound.h"
 #include "struct/items.h"
 #include "struct/party.h"
 #include "struct/sprite.h"
@@ -92,7 +93,7 @@ void popple_steal_walk_up(struct Actor *obj)
     obj->motionSpeed = obj->work.args.speed << 8;
     obj->motionStart = 0;
     start_motion(obj);
-    play_sound(0x11C, -1);
+    play_sound(SE_ENEMY_SCURRY, -1);
     sprite_set_action(obj, 2, 0, 0);
     obj->state = popple_steal_wind_up;
 }
@@ -113,7 +114,7 @@ void popple_steal_dash(struct Actor *obj)
         obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, 7, 0, 0);
-        play_sound(0x11C, -1);
+        play_sound(SE_ENEMY_SCURRY, -1);
         obj->state = popple_steal_dash_end;
     }
 }
@@ -414,7 +415,7 @@ void popple_rush_walk_up(struct Actor *obj)
     obj->motionSpeed = obj->work.args.speed << 8;
     obj->motionStart = 0;
     start_motion(obj);
-    play_sound(0x11C, -1);
+    play_sound(SE_ENEMY_SCURRY, -1);
     sprite_set_action(obj, 0xD, 0, 0);
     obj->state = popple_rush_wind_up;
 }
@@ -423,7 +424,7 @@ void popple_rush_dash(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        play_sound(0x11A, -1);
+        play_sound(SE_ENEMY_ROLL, -1);
         contact_list_add_enemy(obj);
         obj->handlers[0] = popple_rush_touch;
         obj->handlers[1] = popple_rush_hit_by_jump;
@@ -447,7 +448,7 @@ void popple_rush_step_back(struct Actor *obj)
     {
         if (--obj->timer < 0)
         {
-            sound_stop_song(0x11A);
+            sound_stop_song(SE_ENEMY_ROLL);
             contact_list_remove(obj);
             aim_off_bros(obj, 0x4000, 0, 0);
             obj->flags.absTarget = 1;
@@ -468,13 +469,13 @@ void popple_rush_end(struct Actor *obj)
 
 s32 popple_rush_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    sound_stop_song(0x11A);
+    sound_stop_song(SE_ENEMY_ROLL);
     return enemy_hit_by_jump(obj, partner, kind);
 }
 
 s32 popple_rush_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    sound_stop_song(0x11A);
+    sound_stop_song(SE_ENEMY_ROLL);
     return enemy_attack_hit(obj, partner, kind);
 }
 
@@ -483,7 +484,7 @@ void popple_rush_wind_up(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(0x11C);
+        sound_stop_song(SE_ENEMY_SCURRY);
         sprite_set_action(obj, obj->target->part->id != PART_ID_MARIO ? 0x11 : 0xF, 0, 0);
         obj->timer = obj->work.args.delay;
         obj->state = popple_rush_dash;
@@ -552,7 +553,7 @@ void popple_steal_dash_end(struct Actor *obj)
 
 s32 popple_steal_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    sound_stop_song(0x11C);
+    sound_stop_song(SE_ENEMY_SCURRY);
     return enemy_hit_by_hammer(obj, partner, kind);
 }
 
@@ -562,7 +563,7 @@ void popple_steal_wind_up(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, obj->target->part->id != PART_ID_MARIO ? 6 : 4, 0, 0);
-        sound_stop_song(0x11C);
+        sound_stop_song(SE_ENEMY_SCURRY);
         obj->timer = obj->work.args.delay;
         obj->state = popple_steal_dash;
     }
@@ -706,7 +707,7 @@ void popple_use_item_swing(struct Actor *obj)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         obj->sprite->flags.mode = ANIM_HOLD_LAST;
-        play_sound(0x128, -1);
+        play_sound(SE_ITEM_THROWN, -1);
         obj->state = popple_use_item_toss;
     }
 }

@@ -27,7 +27,7 @@ void virus_infect_approach(struct Actor *obj)
         MOVE_TO(obj, obj->target->part->homeX + 0x3800, obj->target->part->homeY, obj->baseZ, 0x200);
         sprite_set_action(obj, 3, 0, 0);
         obj->state = virus_infect_arrive;
-        play_sound(0x11C, -1);
+        play_sound(SE_ENEMY_SCURRY, -1);
     }
 }
 
@@ -36,7 +36,7 @@ void virus_infect_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(0x11C);
+        sound_stop_song(SE_ENEMY_SCURRY);
         sprite_set_action(obj, 4, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX + 0x1600, obj->target->part->homeY, obj->baseZ, 0x200);
         contact_list_add_enemy(obj);

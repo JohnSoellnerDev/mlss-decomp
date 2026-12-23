@@ -50,12 +50,12 @@ void cheep_leap_dive(struct Actor *obj)
         if (obj->work.pick.variant == 0)
         {
             effect_spawn_at(0x1254, BASE_PX(obj), obj);
-            play_sound(0x88, -1);
+            play_sound(SE_WIND_UP, -1);
         }
         else
         {
             effect_spawn_at(0x126C, BASE_PX(obj), obj);
-            play_sound(0x88, -1);
+            play_sound(SE_WIND_UP, -1);
         }
         obj->state = cheep_leap_swim;
     }
@@ -128,12 +128,12 @@ void cheep_leap_arrive(struct Actor *obj)
         if (obj->work.pick.variant == 0)
         {
             sound_stop_song(0xD8);
-            play_sound(0x88, -1);
+            play_sound(SE_WIND_UP, -1);
         }
         else
         {
             sound_stop_song(SE_ENEMY_SWIM);
-            play_sound(0x88, -1);
+            play_sound(SE_WIND_UP, -1);
         }
         obj->state = cheep_leap_wind_up;
     }

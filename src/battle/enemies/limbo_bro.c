@@ -11,6 +11,7 @@
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
+#include "struct/battle_sound.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -105,11 +106,11 @@ void limbo_bro_light_burn(struct Actor *obj)
         /* child base in pixels (8.8 fixed point, rounded toward zero) */
         effect_spawn_at(effectId, child->baseX / 0x100, child->baseY / 0x100, child->baseZ / 0x100, child);
         actor_release(child);
-        sound_stop_song(0x10F);
+        sound_stop_song(SE_WHIRR);
         part = obj->part;
         path_set_end(obj, HOME_PX(part), 0x100);
         path_set_speed(obj, 0x300);
-        play_sound(0x11B, -1);
+        play_sound(SE_ENEMY_WALK, -1);
         obj->state = limbo_bro_light_end;
     }
 }
@@ -176,7 +177,7 @@ void limbo_bro_ram_dash(struct Actor *obj)
         obj->drawDepth = obj->target->drawDepth - 1;
         actor_spawn_hitbox(obj, 0x1830);
         obj->handlers[2] = contact_no_reaction;
-        play_sound(0x86, -1);
+        play_sound(SE_ENEMY_FIRE, -1);
         obj->state = limbo_bro_ram_come_back;
     }
 }
@@ -192,7 +193,7 @@ void limbo_bro_ram_come_back(struct Actor *obj)
         s32 y;
 
         contact_list_remove(obj);
-        sound_stop_song(0x86);
+        sound_stop_song(SE_ENEMY_FIRE);
         part = obj->part;
         obj->posX = 256 << 8;
         obj->baseX = 256 << 8;
@@ -277,7 +278,7 @@ void limbo_bro_light_end(struct Actor *obj)
     if (path_step(obj) == 0)
     {
         sprite_set_action(obj, -1, -1, 0);
-        sound_stop_song(0x11B);
+        sound_stop_song(SE_ENEMY_WALK);
         obj->state = NULL;
     }
 }
@@ -288,7 +289,7 @@ void limbo_bro_light_ignite(struct Actor *obj)
     {
         sprite_set_action(obj->child, 0, 0, 0);
         path_set_frames(obj, 0xC);
-        play_sound(0x10F, -1);
+        play_sound(SE_WHIRR, -1);
         obj->state = limbo_bro_light_burn;
     }
 }
@@ -409,7 +410,7 @@ void limbo_bro_ram_approach(struct Actor *obj)
         path_set_end(obj, part->homeX / 0x100 + 0x44, part->homeY / 0x100, part->homeZ / 0x100, 0x100);
         path_set_speed(obj, 0x280);
         sprite_set_action(obj, 3, 0, 0);
-        play_sound(0x11B, -1);
+        play_sound(SE_ENEMY_WALK, -1);
         obj->state = limbo_bro_ram_bend;
     }
 }
@@ -445,7 +446,7 @@ void limbo_bro_light_approach(struct Actor *obj)
         path_set_end(obj, part->homeX / 0x100 + 0x44, part->homeY / 0x100, part->homeZ / 0x100, 0x100);
         path_set_speed(obj, 0x280);
         sprite_set_action(obj, 3, 0, 0);
-        play_sound(0x11B, -1);
+        play_sound(SE_ENEMY_WALK, -1);
         obj->state = limbo_bro_light_bend;
     }
 }
@@ -455,7 +456,7 @@ void limbo_bro_ram_bend(struct Actor *obj)
     if (path_step(obj) == 0)
     {
         PLAY_ONCE(obj, 4);
-        sound_stop_song(0x11B);
+        sound_stop_song(SE_ENEMY_WALK);
         obj->state = limbo_bro_ram_limbo;
     }
 }
@@ -465,7 +466,7 @@ void limbo_bro_light_bend(struct Actor *obj)
     if (path_step(obj) == 0)
     {
         PLAY_ONCE(obj, 4);
-        sound_stop_song(0x11B);
+        sound_stop_song(SE_ENEMY_WALK);
         obj->state = limbo_bro_light_limbo;
     }
 }

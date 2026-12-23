@@ -17,6 +17,7 @@
 #include "math/mt19937.h"
 #include "struct/actor.h"
 #include "struct/actor_touch_flags.h"
+#include "struct/battle_sound.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/sound.h"
@@ -44,7 +45,7 @@ void rookie_throw_run(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        play_sound(0x6C, -1);
+        play_sound(SE_ENEMY_CHARGE, -1);
         sprite_set_action(obj, 3, 0x40B4, 0);
         sprite_set_action(obj->child, 3, 0, 0);
         WALK_TO(obj, obj->target->part->homeX + 0xA000, obj->target->part->homeY, obj->baseZ, 0x100);
@@ -76,7 +77,7 @@ void rookie_throw_release(struct Actor *obj)
     {
         sprite_set_action(obj, 6, 0x40B4, 0);
         sprite_set_action(obj->child, 6, 0, 0);
-        sound_stop_song(0x6C);
+        sound_stop_song(SE_ENEMY_CHARGE);
         effect_spawn_at(0x21C6, BASE_PX(obj), obj);
         shot = &gWorld->slots[0]->body;
         sprite_show(shot->sprite);
@@ -106,7 +107,7 @@ void rookie_throw_release(struct Actor *obj)
         shot->work.popple.frames = speed;
         shot->work.popple.dx = -dx;
         shot->timer = 0;
-        play_sound(0x8C, -1);
+        play_sound(SE_QUAKE, -1);
     }
 }
 
@@ -188,7 +189,7 @@ s32 popple_thrown_touch(struct Actor *obj, struct Actor *partner, s32 kind)
     obj->posY = obj->target->part->homeY;
     obj->posZ = obj->target->part->homeZ;
     enemy_attack_hit(obj, obj->target, 0xFF);
-    play_sound(0x55, -1);
+    play_sound(SE_BUMP, -1);
     obj->drawDepth = obj->target->drawDepth - 2;
     sprite_set_action(obj, 3, 0x40AE, 0);
     effect_spawn_at(0x21E1, BASE_PX(obj), obj);
@@ -486,13 +487,13 @@ void rookie_slam_charge(struct Actor *obj)
     if (obj->u.dx == 0x46)
         play_sound(0xA7, -1);
     if (obj->u.dx == 0x14)
-        play_sound(0x6C, -1);
+        play_sound(SE_ENEMY_CHARGE, -1);
     if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 3, 0x40B7, 0);
         sprite_set_action(obj->child, 3, 0, 0);
         obj->state = rookie_slam_leap;
-        sound_stop_song(0x6C);
+        sound_stop_song(SE_ENEMY_CHARGE);
     }
 }
 

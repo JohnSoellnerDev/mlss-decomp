@@ -102,7 +102,7 @@ void burr_fly(struct Actor *obj)
     if (obj->posZ < 0)
     {
         obj->posZ = 0;
-        play_sound(0x7C, -1);
+        play_sound(SE_SOFT_LANDING, -1);
         if (obj->posX / 0x100 < -0x20)
         {
             actor_release(obj);
@@ -210,7 +210,7 @@ void fuzzbush_throw_arrive(struct Actor *obj)
             sprite_set_action(obj, 5, 0, 0);
         obj->timer = 4;
         obj->state = fuzzbush_throw_shake;
-        play_sound(0xD5, -1);
+        play_sound(SE_APPARITION, -1);
     }
 }
 

@@ -16,6 +16,7 @@
 #include "math/mt19937.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
+#include "struct/battle_sound.h"
 #include "struct/battle_work.h"
 #include "struct/obj_list_head.h"
 #include "struct/sprite.h"
@@ -96,7 +97,7 @@ void roy_quake_fall(struct Actor *obj)
     if (obj->posZ <= 0)
     {
         effect_spawn_at(0x273D, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
-        play_sound(0x8B, -1);
+        play_sound(SE_THUD, -1);
 
         shock_wave_create(obj, true);
 
@@ -182,7 +183,7 @@ void shock_wave_spread(struct Actor *obj)
     node = ACTOR_NODE(obj);
     prev = node;
     if (radius == 10)
-        play_sound(0x8C, -1);
+        play_sound(SE_QUAKE, -1);
     i = 0;
     while (node != NULL)
     {
@@ -240,7 +241,7 @@ void roy_quake_next_spin(struct Actor *obj)
         {
             obj->posZ += 0x1000;
             sprite_set_action(obj, 0xC, 0, 0);
-            play_sound(0xD5, -1);
+            play_sound(SE_APPARITION, -1);
             obj->state = roy_quake_spin;
         }
         else
@@ -276,7 +277,7 @@ void roy_quake_rise(struct Actor *obj)
         obj->work.quake.x = 0xC;
         obj->work.quake.count = 0;
         sprite_set_action(obj, 0xC, 0, 0);
-        play_sound(0xD5, -1);
+        play_sound(SE_APPARITION, -1);
         obj->state = roy_quake_spin;
     }
 }

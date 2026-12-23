@@ -72,7 +72,7 @@ void mario_hammer_hold(struct Actor *self)
     if (mario->flags.arrived)
     {
         battle_raise_events(BATTLE_EVENT_CUE);
-        play_sound(0x7C, -1);
+        play_sound(SE_SOFT_LANDING, -1);
         HERO_PLAY_LOOP(mario, 1, SPRITE_MARIO_HAMMER);
         HERO_START_PATH(mario, 20);
         SET_TIMING_RESULT(mario, TIMING_PENDING);
@@ -292,7 +292,7 @@ void luigi_hammer_hold(struct Actor *self)
     if (luigi->flags.arrived)
     {
         battle_raise_events(BATTLE_EVENT_CUE);
-        play_sound(0x7C, -1);
+        play_sound(SE_SOFT_LANDING, -1);
         HERO_PLAY_LOOP(luigi, 1, SPRITE_LUIGI_HAMMER);
         HERO_START_PATH(luigi, 20);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);

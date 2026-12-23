@@ -14,6 +14,7 @@
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
+#include "struct/battle_sound.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "system/ram_routines.h"
@@ -212,7 +213,7 @@ void ring_fall_wind_up(struct Actor *obj)
     if (phase <= 0)
     {
         obj->state = ring_fall_drop;
-        play_sound(0x10F, -1);
+        play_sound(SE_WHIRR, -1);
     }
 }
 
@@ -287,7 +288,7 @@ void ring_sweep_wind_up(struct Actor *obj)
     {
         obj->dy = obj->work.ringSweep.y / 0x100;
         obj->state = ring_sweep_pass;
-        play_sound(0x10F, -1);
+        play_sound(SE_WHIRR, -1);
     }
 }
 
@@ -326,7 +327,7 @@ void ring_sweep_wind_up_behind(struct Actor *obj)
         obj->state = ring_sweep_return;
         obj->dh = 0x22;
         obj->work.ringSweep.speed = 0x180;
-        play_sound(0x10F, -1);
+        play_sound(SE_WHIRR, -1);
     }
 }
 
@@ -414,7 +415,7 @@ void ring_loop_wind_up(struct Actor *obj)
         obj->u.dx = 0x160;
         obj->dy = 0x22;
         obj->state = ring_loop_pass;
-        play_sound(0x10F, -1);
+        play_sound(SE_WHIRR, -1);
     }
 }
 
@@ -450,7 +451,7 @@ void ring_loop_turn(struct Actor *obj)
     RING_MOVE(obj, 0x22, obj->work.ringLoop.tilt / 0x100);
     obj->timer = (obj->timer + 2) & 0xFF;
     obj->u.dx = 0x160;
-    play_sound(0x10F, -1);
+    play_sound(SE_WHIRR, -1);
 }
 
 /* Back over the other hero to the Magikoopa, where it shrinks away. */

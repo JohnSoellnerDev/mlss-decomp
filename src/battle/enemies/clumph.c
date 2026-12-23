@@ -12,6 +12,7 @@
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
+#include "struct/battle_sound.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "struct/world.h"
@@ -36,8 +37,8 @@ static inline void body_push_part(struct Actor *obj)
                                                                                                      \
         if (obj->sprite->flags.animDone)                                                             \
         {                                                                                            \
-            play_sound(0x8B, -1);                                                                    \
-            play_sound(0x8C, -1);                                                                    \
+            play_sound(SE_THUD, -1);                                                                 \
+            play_sound(SE_QUAKE, -1);                                                                \
             sprite_set_action(obj, 7, 0, 0);                                                         \
             effect_spawn_at(0x1E47, BASE_PX(obj), obj);                                              \
             child = actor_spawn(obj->part, setNo, obj->baseX / 0x100 - 0x15, obj->baseY / 0x100 + 1, \
@@ -182,7 +183,7 @@ void clumph_init(struct Actor *obj)
 
 void clumph_slow_quake_start(struct Actor *obj)
 {
-    play_sound(0xAF, -1);
+    play_sound(SE_SWING, -1);
     sprite_set_action(obj, 4, 0, 0);
     effect_spawn_at(0x1E3D, BASE_PX(obj), obj);
     obj->state = clumph_slow_quake_raise;
@@ -190,7 +191,7 @@ void clumph_slow_quake_start(struct Actor *obj)
 
 void clumph_quake_start(struct Actor *obj)
 {
-    play_sound(0xAF, -1);
+    play_sound(SE_SWING, -1);
     sprite_set_action(obj, 4, 0, 0);
     effect_spawn_at(0x1E3D, BASE_PX(obj), obj);
     obj->state = clumph_quake_raise;

@@ -271,7 +271,7 @@ void spiky_snifit_throw_reach_back(struct Actor *obj)
             sprite_set_action(obj, 3, 0, 0);
         else
             sprite_set_action(obj, 4, 0, 0);
-        play_sound(0x88, -1);
+        play_sound(SE_WIND_UP, -1);
         obj->state = spiky_snifit_throw_swing;
     }
 }

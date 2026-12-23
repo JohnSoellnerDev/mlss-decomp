@@ -333,7 +333,7 @@ void rex_charge_back_off(struct Actor *obj)
 {
     if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
-        sound_stop_song(0x6C);
+        sound_stop_song(SE_ENEMY_CHARGE);
         contact_list_remove(obj);
         MOVE_TO(obj, obj->baseX + 0x3400, obj->baseY, obj->baseZ, 0x400);
         PLAY_LOOP(obj, 2);
@@ -468,19 +468,19 @@ s32 fighter_fly_hop(struct Actor *obj)
 
 s32 rex_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    sound_stop_song(0x6C);
+    sound_stop_song(SE_ENEMY_CHARGE);
     return enemy_hit_by_hammer(obj, partner, kind);
 }
 
 s32 rex_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    sound_stop_song(0x6C);
+    sound_stop_song(SE_ENEMY_CHARGE);
     return enemy_hit_by_jump(obj, partner, kind);
 }
 
 s32 rex_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    sound_stop_song(0x6C);
+    sound_stop_song(SE_ENEMY_CHARGE);
     return enemy_attack_hit(obj, partner, kind);
 }
 
@@ -655,7 +655,7 @@ void rex_charge_approach(struct Actor *obj)
 
     MOVE_TO(obj, target->part->homeX + 0x3400, target->part->homeY, target->part->homeZ, 0x600);
     sprite_set_action(obj, 2, 0, 0);
-    play_sound(0x6C, -1);
+    play_sound(SE_ENEMY_CHARGE, -1);
     obj->state = rex_charge_wind_up;
 }
 

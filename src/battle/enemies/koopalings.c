@@ -14,6 +14,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
+#include "struct/battle_sound.h"
 #include "struct/party.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
@@ -146,7 +147,7 @@ void koopaling_whirl_circle(struct Actor *obj)
             obj->dhStep = (obj->work.whirl.clockwise * 2 - 1) * 0x300;
             gWorld->turnFlags.canDodge = 0;
             obj->state = koopaling_whirl_carry_bros;
-            play_sound(0x116, -1);
+            play_sound(SE_SPIN, -1);
         }
     }
     if (obj->motionSpeed == 0)
@@ -237,7 +238,7 @@ void larry_tennis_serve(struct Actor *obj)
         ball->handlers[CONTACT_HAMMER] = tennis_ball_on_hammer;
         ball->state = tennis_ball_start;
         obj->state = larry_tennis_follow_through;
-        play_sound(0x85, -1);
+        play_sound(SE_ENEMY_SHOOT, -1);
     }
 }
 
@@ -392,7 +393,7 @@ void wendy_ring_wait_for_wendy(struct Actor *obj)
     {
         PLAY_ONCE(obj, 3);
         obj->state = wendy_ring_threaten;
-        play_sound(0x88, -1);
+        play_sound(SE_WIND_UP, -1);
     }
 }
 
@@ -565,7 +566,7 @@ void larry_tennis_miss(struct Actor *obj)
                        HIT_BY(obj->target) | HIT_HAMMER | HIT_COUNTER);
         obj->hitEffect = 0x1B45;
         obj->state = larry_tennis_go_home;
-        play_sound(0xAD, -1);
+        play_sound(SE_SHOT_BURST, -1);
     }
 }
 
@@ -737,7 +738,7 @@ void koopaling_whirl_hide(struct Actor *obj)
 {
     sprite_set_action(obj, 9, 0, 0);
     obj->state = koopaling_whirl_approach;
-    play_sound(0x86, -1);
+    play_sound(SE_ENEMY_FIRE, -1);
 }
 
 /* A bro who is down is not hit. */
@@ -834,7 +835,7 @@ void wendy_ring_hurt(struct Actor *obj)
     {
         effect_spawn_at(0x2764, BASE_PX(obj), obj);
         actor_release(obj);
-        play_sound(0x88, -1);
+        play_sound(SE_WIND_UP, -1);
         play_sound(0xA3, -1);
     }
 }
@@ -857,6 +858,6 @@ void larry_tennis_take_ball(struct Actor *obj)
         obj->timer = 0;
         obj->work.tennis.count = 4;
         obj->state = larry_tennis_bounce_ball;
-        play_sound(0x116, -1);
+        play_sound(SE_SPIN, -1);
     }
 }

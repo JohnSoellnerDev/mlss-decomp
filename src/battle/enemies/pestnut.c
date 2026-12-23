@@ -11,6 +11,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
+#include "struct/battle_sound.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -57,7 +58,7 @@ void pestnut_sneak_hopping(struct Actor *obj)
         obj->posZ = obj->ground;
         sprite_set_action(obj, 2, 0, 0);
         sprite_toggle_flip_x(obj->sprite);
-        play_sound(0x11A, -1);
+        play_sound(SE_ENEMY_ROLL, -1);
         obj->timer = 32;
         obj->state = pestnut_sneak_leave;
     }
@@ -142,7 +143,7 @@ void pestnut_roll_end(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(0x11A);
+        sound_stop_song(SE_ENEMY_ROLL);
         actor_end_attack(obj);
     }
 }
@@ -185,7 +186,7 @@ void pestnut_sneak_end(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(0x11A);
+        sound_stop_song(SE_ENEMY_ROLL);
         sprite_toggle_flip_x(obj->sprite);
         actor_end_attack(obj);
     }
@@ -210,14 +211,14 @@ void pestnut_sneak_hop(struct Actor *obj)
     obj->ground = ground_h = obj->part->homeZ;
     obj->dhStep =
         jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, ground_h - obj->baseZ, 0x1400, 0x4CC, 0xFD, NULL);
-    play_sound(0x30, -1);
+    play_sound(SE_HOP, -1);
     obj->state = pestnut_sneak_hopping;
 }
 
 void pestnut_roll_curl_up(struct Actor *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
-    play_sound(0x11A, -1);
+    play_sound(SE_ENEMY_ROLL, -1);
     obj->timer = 0x30;
     obj->state = pestnut_roll_approach;
 }

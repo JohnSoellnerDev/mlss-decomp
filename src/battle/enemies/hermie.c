@@ -14,6 +14,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
+#include "struct/battle_sound.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/ram_routines.h"
@@ -23,7 +24,7 @@ void hermie_slam_wait(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
-        sound_stop_song(0x7C);
+        sound_stop_song(SE_SOFT_LANDING);
         if (obj->work.turn.action != 0)
         {
             if (obj->work.turn.side == 0)
@@ -275,7 +276,7 @@ void hermie_slam_raise(struct Actor *obj)
         else
             sprite_set_action(obj, 0xE, 0, 0);
         obj->timer = obj->work.turn.time;
-        play_sound(0x7C, -1);
+        play_sound(SE_SOFT_LANDING, -1);
         obj->state = hermie_slam_wait;
     }
 }

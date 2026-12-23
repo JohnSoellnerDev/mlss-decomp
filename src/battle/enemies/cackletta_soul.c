@@ -523,7 +523,7 @@ void soul_dark_ball_throw(struct Actor *obj)
         child->drawGroup = obj->drawGroup;
         child->state = dark_ball_above_hero;
         child->u.dx = 0;
-        play_sound(0x86, -1);
+        play_sound(SE_ENEMY_FIRE, -1);
         obj->state = soul_dark_ball_end;
     }
 }
@@ -617,7 +617,7 @@ void soul_phantoms_send(struct Actor *obj)
         obj->work.turn.time = 0x50;
         if (--obj->timer >= 0)
         {
-            play_sound(0xD5, -1);
+            play_sound(SE_APPARITION, -1);
             effect_spawn_at(0x2A61, BASE_PX(obj), obj);
             child = actor_spawn(obj->part, 0x402F, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
                                 obj->baseZ / 0x100 + 0x30, obj->sprite->oam.flipX, 1);
@@ -668,7 +668,7 @@ void phantom_vanish(struct Actor *obj)
             sprite_set_action(obj, hero + 3, 0, 0);
             obj->state = phantom_face_hero;
         }
-        play_sound(0x119, -1);
+        play_sound(SE_VANISH, -1);
     }
 }
 
@@ -816,7 +816,7 @@ void helper_take_shape(struct Actor *obj)
             obj->posZ = 0x1800;
         obj->state = NULL;
         gSoulHelperTurns = 1;
-        play_sound(0x55, -1);
+        play_sound(SE_BUMP, -1);
     }
 }
 
@@ -1209,7 +1209,7 @@ void soul_helper_remove(struct Actor *obj)
     effect_spawn_at(0x2AA6, BASE_PX(child), child);
     actor_release(obj->child);
     obj->state = NULL;
-    play_sound(0x55, -1);
+    play_sound(SE_BUMP, -1);
     gSoulHelperTurns = 0;
 }
 
@@ -1254,7 +1254,7 @@ void soul_helper_call_charge(struct Actor *obj)
 {
     sprite_set_action(obj, 0xF, 0, 0);
     effect_spawn_at(0x2A8B, BASE_PX(obj), obj);
-    play_sound(0x119, -1);
+    play_sound(SE_VANISH, -1);
     obj->state = soul_helper_call_send;
 }
 
@@ -1388,7 +1388,7 @@ void helper_shoot_fan(struct Actor *obj)
     if (obj->work.helper.pause <= 0)
     {
         helper_shoot_add_shot(obj);
-        play_sound(0x86, -1);
+        play_sound(SE_ENEMY_FIRE, -1);
         obj->work.helper.pause = 6;
         obj->work.helper.shot += 1;
         if (obj->work.helper.shot > 5 && obj->sprite->flags.animDone)

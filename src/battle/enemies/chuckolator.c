@@ -52,7 +52,7 @@ void chuckolator_wave_release(struct Actor *obj)
         child->handlers[CONTACT_HAMMER] = chuckolator_wave_hit_by_hammer;
         child->drawGroup = obj->drawGroup;
         child->state = chuckolator_wave_roll;
-        play_sound(0x58, -1);
+        play_sound(SE_GROUND_WAVE, -1);
         obj->state = chuckolator_wave_end;
     }
 }
@@ -153,7 +153,7 @@ void chuckolator_charge_approach(struct Actor *obj)
         sprite_set_action(obj, 3, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX + 0x4000, obj->target->part->homeY, obj->baseZ, 0x100);
         obj->timer = 0xA;
-        play_sound(0x6C, -1);
+        play_sound(SE_ENEMY_CHARGE, -1);
         obj->state = chuckolator_charge_walk;
     }
 }
@@ -163,7 +163,7 @@ void chuckolator_charge_walk(struct Actor *obj)
     TRAIL_EFFECT(obj, 0xDB2, 0xA);
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(0x6C);
+        sound_stop_song(SE_ENEMY_CHARGE);
         obj->timer = 0x14;
         obj->state = chuckolator_charge_strike;
     }
@@ -261,7 +261,7 @@ void chuckolator_shot_pass(struct Actor *obj)
         sprite_set_action(obj, 1, 0, 0);
         MOVE_TO(obj, obj->u.dx << 8, obj->dy << 8, obj->dh << 8, 0x300);
         obj->state = chuckolator_shot_gone;
-        play_sound(0xD5, -1);
+        play_sound(SE_APPARITION, -1);
     }
 }
 
@@ -282,7 +282,7 @@ s32 chuckolator_wave_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32
         return missed;
     effect_spawn_at(0xD82, BASE_PX(obj), obj);
     actor_release(obj);
-    sound_stop_song(0x58);
+    sound_stop_song(SE_GROUND_WAVE);
     return 0;
 }
 
@@ -305,7 +305,7 @@ void chuckolator_wave_roll(struct Actor *obj)
     obj->posX -= obj->work.velocity.x;
     if (obj->posX / 0x100 <= -0x40)
     {
-        sound_stop_song(0x58);
+        sound_stop_song(SE_GROUND_WAVE);
         actor_release(obj);
     }
 }
@@ -375,7 +375,7 @@ void chuckolator_shot_gone(struct Actor *obj)
 void chuckolator_shoot_start(struct Actor *obj)
 {
     sprite_set_action(obj, obj->work.turn.action, 0, 0);
-    play_sound(0x88, -1);
+    play_sound(SE_WIND_UP, -1);
     obj->state = chuckolator_shoot_raise;
 }
 

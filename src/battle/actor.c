@@ -462,7 +462,7 @@ static inline s32 query_contact_inline(struct Actor *obj, struct Actor *other, s
         return 1;
     if (obj->mode.side == SIDE_ENEMY && obj->attack != NULL && (obj->attack->openFlags & ATTACK_OPEN) == 0)
         return 1;
-    play_sound(0x2A, -1);
+    play_sound(SE_STOMP, -1);
     if (other->part->id == PART_ID_MARIO)
         gWorld->attackKinds = 1;
     if (other->part->id == PART_ID_LUIGI)
@@ -727,7 +727,7 @@ u32 jump_contact_check(struct Actor *obj, struct Actor *other, u32 kind)
         return 1;
     if (obj->mode.side == SIDE_ENEMY && obj->attack != NULL && (obj->attack->openFlags & ATTACK_OPEN) == 0)
         return 1;
-    play_sound(0x2A, -1);
+    play_sound(SE_STOMP, -1);
     if (other->part->id == PART_ID_MARIO)
         gWorld->attackKinds = 1;
     if (other->part->id == PART_ID_LUIGI)
@@ -1169,7 +1169,7 @@ void hero_drop_back_land(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
-        play_sound(0x2E, -1);
+        play_sound(SE_FALL_FLAT, -1);
         obj->sprite->flags.hold = 0;
         effect_spawn_at(0x33, BASE_PX(obj), obj);
         obj->sprite->flags.mode = ANIM_HOLD_LAST;

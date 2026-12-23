@@ -349,7 +349,7 @@ void hole_ready(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY_SET_LOOP(obj, 1, 0x40C0);
-        play_sound(0x8C, -1);
+        play_sound(SE_QUAKE, -1);
         REG_BUF_WINOUT = 0xC0FF;
         obj->state = hole_next_spot;
     }
@@ -881,7 +881,7 @@ void bat_mario_start(struct Actor *obj)
     obj->baseZ = 0x7800;
     obj->showFlags.shadow = 1;
     BAT_FLY_TO(obj, gWorld->battleMap, 0xE0, 0x5C, 0x3C, 0x140);
-    play_sound(0x88, -1);
+    play_sound(SE_WIND_UP, -1);
     play_sound(SE_ENEMY_FLAP, -1);
     obj->state = bat_mario_hover;
 }
@@ -916,7 +916,7 @@ void bat_luigi_start(struct Actor *obj)
     obj->posZ = 0x7800;
     obj->baseZ = 0x7800;
     BAT_FLY_TO(obj, gWorld->battleMap, 0xD2, 0x7C, 0x3C, 0x140);
-    play_sound(0x88, -1);
+    play_sound(SE_WIND_UP, -1);
     play_sound(SE_ENEMY_FLAP, -1);
     obj->state = bat_luigi_hover;
 }
@@ -933,7 +933,7 @@ void bat_middle_start(struct Actor *obj)
     obj->posZ = 0x7800;
     obj->baseZ = 0x7800;
     BAT_FLY_TO(obj, gWorld->battleMap, 0xD9, 0x6C, 0x3C, 0xC0);
-    play_sound(0x88, -1);
+    play_sound(SE_WIND_UP, -1);
     play_sound(SE_ENEMY_FLAP, -1);
     obj->state = bat_middle_hover;
 }
@@ -1016,7 +1016,7 @@ void cackletta_bats_dissolve(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY_SET_ONCE(obj, 0xC, 0x40BF);
-        play_sound(0xD5, -1);
+        play_sound(SE_APPARITION, -1);
         effect_spawn_at(0x1B78, POS_PX(obj), obj);
         obj->state = cackletta_bats_prepare;
     }

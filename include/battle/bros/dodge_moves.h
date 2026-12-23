@@ -173,7 +173,7 @@ enum HammerPose
         hammer->onEnd = actor_end_attack;                                                               \
         hammer->flags.noShadow = 1;                                                                     \
         bro->timer = 0;                                                                                 \
-        play_sound(0x7C, -1);                                                                           \
+        play_sound(SE_SOFT_LANDING, -1);                                                                \
         raise(bro);                                                                                     \
     }
 

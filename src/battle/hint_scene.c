@@ -12,6 +12,7 @@
 #include "gfx/sprite.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
+#include "struct/battle_sound.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/task.h"
@@ -196,7 +197,7 @@ void hint_scene_cheer(struct TaskNode *owner)
         sprite_set_action(body, 3, 0, 0);
         body->sprite->flags.mode = ANIM_HOLD_LAST;
         owner->fn = hint_scene_cheer_end;
-        play_sound(0x53, -1);
+        play_sound(SE_BRO_HURRY, -1);
     }
 }
 

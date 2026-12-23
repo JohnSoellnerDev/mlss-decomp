@@ -54,7 +54,7 @@ void bowletta_countdown_add_blocks(struct Actor *obj)
             effect_spawn_at(0x24C2, children[i]->posX / 0x100, children[i]->posY / 0x100,
                             children[i]->posZ / 0x100, children[i]);
         }
-        play_sound(0x119, -1);
+        play_sound(SE_VANISH, -1);
         obj->state = bowletta_countdown_laugh;
     }
 }
@@ -183,7 +183,7 @@ void bowletta_spit_release(struct Actor *obj)
         aimDx -= obj->part->homeX / 0x100;
         aimDy = -8 - obj->part->homeZ / 0x100;
         child->work.spitBall.rotation = (arc_tan2(aimDx, aimDy) >> 8) - 0x4000;
-        play_sound(0x86, -1);
+        play_sound(SE_ENEMY_FIRE, -1);
         obj->state = bowletta_spit_end;
     }
 }
@@ -198,7 +198,7 @@ void spit_ball_fly(struct Actor *obj)
         {
             place_effect_at_base(obj, 0x254E);
             actor_release(obj);
-            play_sound(0x8B, -1);
+            play_sound(SE_THUD, -1);
         }
         else
         {
@@ -206,7 +206,7 @@ void spit_ball_fly(struct Actor *obj)
             obj->state = NULL;
             obj->posZ = 0;
             sprite_set_action(obj, 0, 0, 0);
-            play_sound(0x8B, -1);
+            play_sound(SE_THUD, -1);
         }
     }
 }
@@ -318,7 +318,7 @@ void bowletta_meteors_rain(struct Actor *obj)
             obj->work.meteors.wait = 0x32;
             if (--obj->timer <= 0)
                 obj->state = bowletta_meteors_last;
-            play_sound(0x8C, -1);
+            play_sound(SE_QUAKE, -1);
         }
         if (--obj->work.meteors.effectTimer <= 0)
         {
@@ -506,7 +506,7 @@ s32 count_block_touch(struct Actor *obj, struct Actor *other, s32 kind)
     }
     else
     {
-        play_sound(0x55, -1);
+        play_sound(SE_BUMP, -1);
         place_effect_at_base(obj, 0x24CB);
         actor_release(obj);
     }
